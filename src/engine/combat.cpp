@@ -1704,7 +1704,32 @@ int64_t __fastcall HookAddFloater(void* area, void* msg, int replace, int to_log
   }
   return g_add_floater(area, msg, replace, to_log);
 }
+using StartDeathFn = void(__fastcall*)(void* screen);
+StartDeathFn g_start_death = nullptr;
+DeathFn g_death_fn = nullptr;
+
+void __fastcall HookStartDeath(void* screen) {
+  g_start_death(screen);
+  if (g_death_fn) g_death_fn();
+}
 }  // namespace
+
+bool InstallDeathHook(DeathFn fn) {
+  if (g_start_death) {
+    g_death_fn = fn;
+    return true;
+  }
+  if (!AllOk({sym::kRvaStartDeath})) {
+    Log("combat: CScreenWorld::StartDeath differs; a fight goes on over the protagonist's death");
+    return false;
+  }
+  const uint64_t t = InlineHook(*Find(sym::kRvaStartDeath), 5, reinterpret_cast<void*>(&HookStartDeath));
+  if (!t) return false;
+  g_start_death = reinterpret_cast<StartDeathFn>(t);
+  g_death_fn = fn;
+  Log("combat: death hook installed (CScreenWorld::StartDeath)");
+  return true;
+}
 
 bool InstallFloaterHook(FloaterFn fn) {
   if (g_add_floater) {

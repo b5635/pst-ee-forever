@@ -221,6 +221,8 @@ struct State {
   StaleHold stale_hold;               // the stalemate's creatures: no new fight until one of them changed
   bool stale_logged = false;
   std::map<int32_t, int> timer_owed;  // whole seconds owed to its script timers at its next turn start
+  uint32_t revive_hold_until = 0;    // world time: no new fight while the engine moves the party after a death
+  bool revive_logged = false;
   int refunds = 0;                   // spent Spells handed back this turn
   int lead_skips = 0;                // Waits skipped before the current creature's action this turn
   bool freeze_ai = false;            // the current AI's turn is over (spell still landing): no ProcessAI
@@ -502,6 +504,20 @@ void EndFight(const char* why) {
   Say("Combat over: back to real time");
 }
 
+// The protagonist died and gets up (engine::InstallDeathHook, after CScreenWorld::StartDeath): the engine has
+// queued a party LeaveAreaLUA to the area's revival point (or the Mortuary). A held party never runs it (he got up
+// in place, beside his killer, again and again: scenario S46), so the fight ends now, as the area change would,
+// and none starts while the party gets there.
+constexpr uint32_t kReviveHoldTicks = 90;
+void OnProtagonistDeath() {
+  Log("tbc: the Nameless One gets up: the engine moves the party (revival point or the Mortuary)%s",
+      g.running ? ", the fight ends" : "");
+  CLog("DEATH", "the Nameless One gets up; the engine moves the party");
+  EndFight("the Nameless One died: the engine moves the party");
+  g.revive_hold_until = g.last_time + kReviveHoldTicks;
+  g.revive_logged = false;
+}
+
 Recruit ToRecruit(const Seen& s) {
   const bool party_side = s.party || IsFriendlyEa(s.ea) || s.ally;
   return {s.id, party_side ? Side::Party : Side::Hostile, 0, 2, 0};
@@ -598,6 +614,11 @@ void Scan(uint32_t now) {
       g.stale_hold.at.clear();
     }
     if (c.start && !g.no_fight) StartFight(c.join, now);
+    if (c.start && !g.no_fight && now < g.revive_hold_until) {
+      if (!g.revive_logged) Log("tbc: no new fight: the party is on its way to the Nameless One's revival point");
+      g.revive_logged = true;
+      return;
+    }
     return;
   }
   // A combatant whose EA crossed a cutoff (a neutral ally turned hostile by its script, a charmed foe) changes sides.
@@ -4258,6 +4279,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
   dev::AddLuaFunction("PSTF_RollProbe", &LuaRollProbe);
   dev::AddLuaFunction("PSTF_CenterOn", &LuaCenterOn);
+  engine::InstallDeathHook(&OnProtagonistDeath);
   dev::AddLuaFunction("PSTF_CenterAt", &LuaCenterAt);
   dev::AddLuaFunction("PSTF_IconSize", &LuaIconSize);
   dev::AddLuaFunction("PSTF_Status", &LuaStatus);

@@ -505,3 +505,6 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   nudged (log `not nudged: its script still sets a variable behind its Wait`): its turn ends, the queue carries over.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.
+  The Nameless One's death in a fight: a `CScreenWorld::StartDeath` hook (`engine::InstallDeathHook`) ends the fight so the
+  engine's queued party LeaveAreaLUA (revival point / Mortuary) runs; log `tbc: the Nameless One gets up: ...`, combat.log
+  `DEATH`; S46 asserts he gets up >= 300 px away, `S46b` = the real-time A/B.

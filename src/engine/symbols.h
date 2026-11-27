@@ -931,6 +931,14 @@ constexpr uint32_t kRvaEffResLea = 0x1D924C, kOffEffRes = 0x30;
 inline constexpr uint8_t kColorRefreshBytes[] = {0x83, 0xBE, 0xCC, 0x48, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaColorRefresh = 0x4239A1, kOffSpriteColorRefresh = 0x48CC;
 // Overhead text height: CMessageDisplayText::Run (lin 293970 L97, win 140234960) calls the creature's
+// CScreenWorld::StartDeath (lin 429990, win 140364630: sets CInfGame +0x78C1 = 4, SetCursor, then
+// CGameArea::HandleNamelessDeath 1401976F0 at L24; one caller, AsynchronousUpdate 140353B20): the protagonist's
+// death once its reaction movie is done. Both outcomes queue a party action: HandleNamelessDeath (lin 1A04B0)
+// heals him (op 17 at L207), JumpToPoint(own position), then CInfGame::PartyAction(LEAVEAREALUA to the area's
+// revival point, L522) and a SET_SPRITE_SEQUENCE get-up; otherwise LEAVEAREALUA AR0202 (the Mortuary, lin L135).
+// Prologue mov [rsp+10h],rbx (5 bytes, no RIP use).
+inline constexpr uint8_t kStartDeathBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
+constexpr uint32_t kRvaStartDeath = 0x364630;
 // animation CalculateFxRect(CRect&, CPoint& ref, z) (`mov rcx,[rax+3950h]; mov r9d,[rax+14h]; call
 // [r10+8]`: Windows slot +8, one destructor; lin slot 2) and puts the text ref.y + z (sprite +0x14) above
 // the feet. ref = the current frame's centre point (+1, or +6 for PST characters with a flag).
@@ -1335,6 +1343,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.g_PST", kRvaHitSoundPst, kHitSoundPstBytes, "win 1401C92AB"),
     PSTF_SYM("CMessageAddEffect::Run.AddEffect", kRvaAddEffectCall, kAddEffectCallBytes, "lin 2941E0 / win 140233237"),
+    PSTF_SYM("CScreenWorld::StartDeath", kRvaStartDeath, kStartDeathBytes, "lin 429990 / win 140364630"),
     PSTF_SYM("tolua.GetButtonArray", kRvaButtonArray, kButtonArrayBytes, "win 14046102E"),
     PSTF_SYM("PostRenderButton.icon", kRvaBarIcon, kBarIconBytes, "lin 3602F0 / win 1402C82F5"),
     PSTF_SYM("PostRenderButton.disabled", kRvaBarDisabled, kBarDisabledBytes, "win 1402C8097"),
