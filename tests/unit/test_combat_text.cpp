@@ -131,46 +131,58 @@ TEST_CASE("numbers glide out from the body's middle, ease out, stop, and stop ap
   CHECK(b.Add(7, 200, 60, CtKind::Miss, {"Miss!"}, 400).slot == 0);
 }
 
-TEST_CASE("heals: white +N, and heals within kCtMergeMs add up, never into damage") {
+TEST_CASE("heals: white +N, each heal its own number, never into damage") {
   CHECK(HealText(5) == "+5");
   CHECK(kCtHeal == kCtNumber);  // white
   CombatTextBook b;
   CHECK(b.Add(7, 0, 0, CtKind::Heal, {"5", kCtHeal, 5}, 1000).segs[0].text == "+5");
-  const CtLine& h = b.Add(7, 0, 0, CtKind::Heal, {"2", kCtHeal, 2}, 1050);
-  CHECK(b.Merged());
-  CHECK(h.segs[0].text == "+7");
-  b.Add(7, 0, 0, CtKind::Damage, {"3", kCtNumber, 3}, 1060);  // white weapon damage, same moment: its own number
+  b.Add(7, 0, 0, CtKind::Heal, {"2", kCtHeal, 2}, 1050);  // a heal is not a weapon hit: its own number
   CHECK(!b.Merged());
   CHECK(b.Lines().size() == 2);
-  CHECK(b.Lines().back().segs[0].text == "3");
-  b.Add(7, 0, 0, CtKind::Heal, {"1", kCtHeal, 1}, 1000 + kCtMergeMs);  // past the window: a new heal
+  CHECK(b.Lines().back().segs[0].text == "+2");
+  b.Add(7, 0, 0, CtKind::Damage, {"3", kCtNumber, 3, true}, 1060);  // white weapon damage, same moment: its own number
   CHECK(!b.Merged());
-  CHECK(b.Lines().back().segs[0].text == "+1");
+  CHECK(b.Lines().size() == 3);
+  CHECK(b.Lines().back().segs[0].text == "3");
 }
 
-TEST_CASE("numbers of one damage type within kCtMergeMs add up: a dagger's 1d6 + 1 shows 7") {
+TEST_CASE("spell numbers never add up: two Magic Missile bolts in one tick show 2 and 2") {
   CombatTextBook b;
-  b.Add(7, 0, 0, CtKind::Damage, {"6", kCtNumber, 6}, 1000);
+  b.Add(7, 0, 0, CtKind::Damage, {"2", kCtNumber, 2}, 1000);
+  b.Add(7, 0, 0, CtKind::Damage, {"2", kCtNumber, 2}, 1000);  // same tick, same type, not a weapon
   CHECK(!b.Merged());
-  const CtLine& n = b.Add(7, 0, 0, CtKind::Damage, {"1", kCtNumber, 1}, 1000);  // same tick
+  CHECK(b.Lines().size() == 2);
+  CHECK(b.Lines()[0].segs[0].text == "2");
+  CHECK(b.Lines()[1].segs[0].text == "2");
+  // a weapon hit right after a spell bolt does not add into the bolt either
+  b.Add(7, 0, 0, CtKind::Damage, {"5", kCtNumber, 5, true}, 1010);
+  CHECK(!b.Merged());
+  CHECK(b.Lines().size() == 3);
+}
+
+TEST_CASE("weapon numbers of one damage type within kCtMergeMs add up: a dagger's 1d6 + 1 shows 7") {
+  CombatTextBook b;
+  b.Add(7, 0, 0, CtKind::Damage, {"6", kCtNumber, 6, true}, 1000);
+  CHECK(!b.Merged());
+  const CtLine& n = b.Add(7, 0, 0, CtKind::Damage, {"1", kCtNumber, 1, true}, 1000);  // same tick
   CHECK(b.Merged());
   CHECK(n.segs.size() == 1);
   CHECK(n.segs[0].text == "7");
   CHECK(n.segs[0].value == 7);
   CHECK(b.Lines().size() == 1);
-  b.Add(7, 0, 0, CtKind::Damage, {"2", kCtNumber, 2}, 1000 + kCtMergeMs - 1);  // still within the window
+  b.Add(7, 0, 0, CtKind::Damage, {"2", kCtNumber, 2, true}, 1000 + kCtMergeMs - 1);  // still within the window
   CHECK(b.Lines().back().segs[0].text == "9");
   // another type: its own number
-  b.Add(7, 0, 0, CtKind::Damage, {"4", DamageColor(0x8), 4}, 1050);
+  b.Add(7, 0, 0, CtKind::Damage, {"4", DamageColor(0x8), 4, true}, 1050);
   CHECK(!b.Merged());
   CHECK(b.Lines().size() == 2);
   // the same type but later than the window: its own number
-  b.Add(7, 0, 0, CtKind::Damage, {"3", kCtNumber, 3}, 1000 + kCtMergeMs);
+  b.Add(7, 0, 0, CtKind::Damage, {"3", kCtNumber, 3, true}, 1000 + kCtMergeMs);
   CHECK(!b.Merged());
   CHECK(b.Lines().size() == 3);
   CHECK(b.Lines().back().segs[0].text == "3");
   // another creature's number never adds
-  b.Add(8, 0, 0, CtKind::Damage, {"1", kCtNumber, 1}, 1100);
+  b.Add(8, 0, 0, CtKind::Damage, {"1", kCtNumber, 1, true}, 1100);
   CHECK(!b.Merged());
   CHECK(b.Lines().size() == 4);
   // text (no value) never adds

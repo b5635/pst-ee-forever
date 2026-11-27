@@ -1653,6 +1653,8 @@ FloaterFn g_floater_fn = nullptr;
 struct DamageCtx {
   int32_t target = -1;
   uint32_t bits = 0;
+  uint32_t parent_type = 0;  // +0x90: 1 spell, 2 item
+  char parent_res[9] = {};
   bool on = false;
 };
 DamageCtx g_damage;
@@ -1662,7 +1664,11 @@ int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
   if (effect && sprite) {
     g_damage.on = true;
     g_damage.target = IdOf(sprite);
-    g_damage.bits = R<uint32_t>(reinterpret_cast<uint64_t>(effect) + sym::kOffEffParam2) >> 16;
+    const uint64_t e = reinterpret_cast<uint64_t>(effect);
+    g_damage.bits = R<uint32_t>(e + sym::kOffEffParam2) >> 16;
+    g_damage.parent_type = R<uint32_t>(e + sym::kOffEffParentType);
+    for (int i = 0; i < 8; ++i) g_damage.parent_res[i] = R<char>(e + sym::kOffEffParentRes + i);
+    g_damage.parent_res[8] = 0;
   }
   const int64_t r = g_damage_apply(effect, sprite);
   g_damage = prev;
@@ -1687,6 +1693,8 @@ int64_t __fastcall HookAddFloater(void* area, void* msg, int replace, int to_log
     f.in_damage = g_damage.on;
     f.damage_target = g_damage.target;
     f.damage_bits = g_damage.bits;
+    f.damage_parent_type = g_damage.parent_type;
+    f.damage_parent_res = g_damage.parent_res;
     f.caller_rva = static_cast<uint32_t>(reinterpret_cast<uint64_t>(_ReturnAddress()) - sym::kImageBase);
     if (!to_log && g_floater_fn(f)) {
       reinterpret_cast<DtorFn>(sym::kVaFloaterDtor)(msg);

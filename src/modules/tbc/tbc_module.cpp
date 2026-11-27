@@ -1773,8 +1773,9 @@ bool OnFloater(const engine::FloaterInfo& f) {
   static int logged = 0;
   if (logged < 80) {
     ++logged;
-    Log("tbc: floater \"%s\" owner %X type %u colour %06X caller %X%s", f.text.c_str(), static_cast<unsigned>(f.owner), f.type,
-        f.color, f.caller_rva, f.in_damage ? " (damage effect)" : "");
+    Log("tbc: floater \"%s\" owner %X type %u colour %06X caller %X%s parent %u %s", f.text.c_str(),
+        static_cast<unsigned>(f.owner), f.type, f.color, f.caller_rva, f.in_damage ? " (damage effect)" : "",
+        f.damage_parent_type, f.damage_parent_res.c_str());
   }
   if (!g.ctext || f.type == 5) return false;  // 5: a creature's own words (CGameAIBase::FloatMessage) stay the engine's
   const int32_t id = f.owner != -1 ? f.owner : f.damage_target;
@@ -1783,13 +1784,16 @@ bool OnFloater(const engine::FloaterInfo& f) {
   const FloaterParse p = ParseFloater(f.text, f.in_damage);
   if (p.kind == CtKind::Damage || p.kind == CtKind::Heal) {
     const uint32_t colour = p.kind == CtKind::Heal ? kCtHeal : DamageColor(f.damage_bits);
-    const CtLine* l = CtAdd(id, p.kind, {std::to_string(p.value), colour, p.value});
+    // floater type 3 = a weapon hit's damage (its base damage and the weapon's own extra damage effects); spells
+    // and scripts post type 2, heals type 0 (log of combat_text.lua: Swing 3, SPWI107 2, op 17 0)
+    const bool weapon = p.kind == CtKind::Damage && f.type == kFloaterWeaponHit;
+    const CtLine* l = CtAdd(id, p.kind, {std::to_string(p.value), colour, p.value, weapon});
     if (l && g.ct.Merged()) {
-      Log("tbc: text over %s: %d added to the same %s number (now \"%s\")", Who(id).c_str(), p.value,
-          p.kind == CtKind::Heal ? "heal" : "damage type's", l->segs[0].text.c_str());
+      Log("tbc: text over %s: %d added to the same damage type's weapon number (now \"%s\")", Who(id).c_str(), p.value,
+          l->segs[0].text.c_str());
     } else if (l) {
-      Log("tbc: number \"%s\" over %s glides %+d,%+d from the body's middle", l->segs[0].text.c_str(), Who(id).c_str(), l->ex,
-          l->ey);
+      Log("tbc: number \"%s\" over %s (%s) glides %+d,%+d from the body's middle", l->segs[0].text.c_str(), Who(id).c_str(),
+          weapon ? "weapon" : p.kind == CtKind::Heal ? "heal" : "spell/script, never added up", l->ex, l->ey);
     }
   } else if (g.rolls && f.text.compare(0, 8, "Critical") == 0) {
     // AttackCombatText says it
