@@ -107,8 +107,10 @@ function pstfTestTick()
 			(S.frame <= 24 or (PSTF_InDialog and PSTF_InDialog() == 1)) then
 		-- a node with replies does not step: pick its last reply (usually the way out), as tests/ingame/dlgroll.lua does
 		local last
-		if dialogTable then for _, v in ipairs(dialogTable) do if v.marker ~= nil then last = v.marker end end end
-		if last and S.clickReplies and S.frame % 6 == 1 then  -- opt-in: a reply can be a plot choice pcall(worldScreen.OnDialogReplyClick, worldScreen, last)
+		if dialogTable then for _, v in ipairs(dialogTable) do if v.marker ~= nil and not v.pstfRoll then last = v.marker end end end
+		if last and S.clickReplies and S.frame % 6 == 1 then  -- opt-in: a reply can be a plot choice
+			local ok, err = pcall(worldScreen.OnDialogReplyClick, worldScreen, last)
+			S.note('dialogue: clicked reply ' .. tostring(last) .. (ok and '' or (' failed: ' .. tostring(err))))
 		else pcall(worldScreen.StepDialog, worldScreen) end
 		if S.frame > 24 and not S.stepped then S.stepped = true S.note('stepping a dialogue closed at tick ' .. S.frame) end
 	end
