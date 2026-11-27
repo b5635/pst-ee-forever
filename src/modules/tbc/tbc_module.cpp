@@ -1621,6 +1621,14 @@ Pt BlockedCell(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::
       },
       [&](Pt c) { return target != -1 && std::max(std::abs(c.x - tc.x), std::abs(c.y - tc.y)) <= 2; });
 }
+// The pre-walk check's view of an engine path (combat.log, once per new path): free, or the blocked point.
+void LogPathCheck(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path, Pt b) {
+  std::string pts;
+  for (size_t i = 0; i < path.size() && i < 4; ++i) pts += std::to_string(path[i].first) + "," + std::to_string(path[i].second) + " ";
+  CLog("WALK", Name(cur) + " path check from " + std::to_string(s.x) + "," + std::to_string(s.y) + " via " + pts + "-> " +
+                   (b.x < 0 ? std::string("free") : "blocked at " + std::to_string(b.x) + "," + std::to_string(b.y)) +
+                   " (next cell byte " + std::to_string(path.empty() ? -1 : engine::SearchMapByte(cur, s.x / 16, s.y / 12)) + " own)");
+}
 
 void SmartOrder(int32_t cur, const std::string& order) {
   engine::ClearAI(cur);
@@ -1703,7 +1711,25 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   if (cells.size() < 2) return {};
   if (one_cell) return {{cells[1].x * grid.sx + grid.sx / 2, cells[1].y * grid.sy + grid.sy / 2}};
   auto plain = [&coster](int x, int y) { return coster.Cost(x, y); };
-  return WalkLegs(from, cells, *dest, plain, grid.sx, grid.sy);
+  std::vector<Pt> legs = WalkLegs(from, cells, *dest, plain, grid.sx, grid.sy);
+  if (!legs.empty()) {
+    // What the planner saw on its first leg (walker lifted): cell, occupancy byte, cost.
+    std::string seen = "cells " + Pts(std::vector<Pt>(cells.begin(), cells.begin() + std::min<size_t>(cells.size(), 6))) + "| leg 1:";
+    Pt last{-1, -1};
+    const int n = std::max(1, std::max(std::abs(legs[0].x - from.x), std::abs(legs[0].y - from.y)) / 2);
+    for (int i = 1; i <= n; ++i) {
+      const Pt c{(from.x + (legs[0].x - from.x) * i / n) / grid.sx, (from.y + (legs[0].y - from.y) * i / n) / grid.sy};
+      if (c.x == last.x && c.y == last.y) continue;
+      last = c;
+      seen += " " + std::to_string(c.x) + "," + std::to_string(c.y) + "=" + std::to_string(engine::SearchMapByte(cur, c.x, c.y)) +
+              "/" + std::to_string(coster.Cost(c.x, c.y));
+    }
+    engine::WalkProbe w;
+    engine::GetWalkProbe(cur, &w);
+    CLog("WALK", Name(cur) + " plan from " + std::to_string(from.x) + "," + std::to_string(from.y) + " (own bump " +
+                     std::to_string(w.bumpable) + "): " + seen);
+  }
+  return legs;
 }
 
 // Plans the walk round the creatures and starts it; why = what was wrong with the engine's path.
@@ -1793,6 +1819,7 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
   engine::SpriteInfo t;
   const bool attack = IsAttackAction(s.action) && s.target != -1 && engine::GetSprite(s.target, &t) && t.alive;
   const Pt b = BlockedCell(cur, s, path, attack ? s.target : -1, attack ? Pt{t.x, t.y} : Pt{0, 0});
+  LogPathCheck(cur, s, path, b);
   if (!stuck.now && b.x < 0) return;
   char why[160];
   if (stuck.now)
@@ -3861,6 +3888,29 @@ int __cdecl LuaWalkProbe(engine::LuaState* L) {
   engine::LuaPushString(L, out.c_str());
   return 1;
 }
+// PSTF_LiftProbe(id) -> "dx,dy:before>lifted;..." for the occupied cells of the 5x5 round it (engine::SearchMapLift check).
+int __cdecl LuaLiftProbe(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  engine::SpriteInfo s;
+  std::string out;
+  if (engine::GetSprite(id, &s)) {
+    const int cx = s.x / 16, cy = s.y / 12;
+    int before[5][5];
+    for (int dy = -2; dy <= 2; ++dy)
+      for (int dx = -2; dx <= 2; ++dx) before[dy + 2][dx + 2] = engine::SearchMapByte(id, cx + dx, cy + dy);
+    const engine::SearchMapLift lift(id);
+    for (int dy = -2; dy <= 2; ++dy)
+      for (int dx = -2; dx <= 2; ++dx) {
+        const int after = engine::SearchMapByte(id, cx + dx, cy + dy), b = before[dy + 2][dx + 2];
+        if (b || after)  // occupied cells only (the log line is short)
+          out += std::to_string(dx) + "," + std::to_string(dy) + ":" + std::to_string(b) + ">" + std::to_string(after) + ";";
+      }
+    out = WalkProbeText(id) + " | " + out;
+  }
+  Log("lua: PSTF_LiftProbe(%X) -> %s", static_cast<unsigned>(id), out.c_str());
+  engine::LuaPushString(L, out.c_str());
+  return 1;
+}
 int __cdecl LuaWalkStuck(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_walk_watch.Ticks());
   engine::LuaPushNumber(L, g_walk_stuck_reports);
@@ -4215,6 +4265,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SearchByte", &LuaSearchByte);
   dev::AddLuaFunction("PSTF_WalkProbe", &LuaWalkProbe);
   dev::AddLuaFunction("PSTF_WalkStuck", &LuaWalkStuck);
+  dev::AddLuaFunction("PSTF_LiftProbe", &LuaLiftProbe);
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
