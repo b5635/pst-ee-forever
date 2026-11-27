@@ -397,6 +397,15 @@ inline constexpr uint8_t kGridSxBytes[] = {0x0F, 0xB6, 0x05, 0x82, 0x72, 0x27, 0
 constexpr uint32_t kRvaPathPtr = 0x3B718E, kRvaPathIndex = 0x3B71FA;
 constexpr uint32_t kRvaGridX = 0x3B72E8, kRvaGridY = 0x3B72EF, kRvaGridSx = 0x3B72FF;
 constexpr uint32_t kOffSpritePath = 0x4470, kOffSpritePathIndex = 0x44F0, kOffSpritePathCount = 0x4478;
+// Bumping state of a sprite (CGameSprite::AIUpdate win 1403B4330 after its CheckBumpable call 1403B539B; lin 53A510
+// L842..L1994, Linux +4 bytes less): +0x4644 dword = the bumpable flag its search-map footprint was added with
+// (CSearchBitmap::AddObject a5: 1 = counted in the 0x0E bits, dear ground to the path search; 0 = the 0x70
+// bits, terrain[8]), +0x4648 byte = bump-back counter (5 after a push, walks back), +0x4658 dword = blocked-step
+// wait counter (AIUpdateWalk lin 51FFA0 L811: a party walker waits up to 24 ticks for an occupant to go),
+// +0x4FF8 dword = footprint is in the search map, +0x442C = position before the last step (a blocked step goes
+// back there, AIUpdateWalk L817).
+constexpr uint32_t kOffSpriteBumpable = 0x4644, kOffSpriteBumpBack = 0x4648, kOffSpriteBumpWait = 0x4658;
+constexpr uint32_t kOffSpriteInSearch = 0x4FF8, kOffSpriteLastPos = 0x442C;
 constexpr uint64_t kVaGridActualX = 0x14062E58Cull, kVaGridActualY = 0x14062E590ull;
 constexpr uint64_t kVaGridSquareX = 0x14062E588ull, kVaGridSquareY = 0x14062E589ull;
 // World -> UI point, as CGameAreaNotes::UpdateButtonPositions (lin 1C1920, win 1401A5B94):

@@ -385,6 +385,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   list longer than 12 (scroll arrows in slots 0/11, `CInfButtonArray::pList` + scroll index +0x2264): probes `PSTF_BarCount()`,
   `PSTF_BarScroll(index)` -> first, last slot. Right-click = `OnRButtonPressed` (engine spell/item description); maneuvers
   open our `PSTF_DESC` (Lua `pstfMoveDesc`).
+- Stuck walkers / smart paths (`[tbc] smart_paths`, pure `src/modules/tbc/walk_watch.h`): the engine's path runs through
+  standing combatants (a party walker's search ignores the party: real time would bump them; `no_push` and the turn keep
+  them still), the blocked step waits / steps back and re-asks the same path. Every new engine path of the walker whose
+  turn it is gets checked in pixel geometry (`FirstBlocked`: the engine walks a pixel line from its exact position, a cell
+  edge steps into the next column) against footprint bytes 0x01/0x70 with GetCost 255; a blocked one is walked round:
+  our A* (unsmoothed `FindCellPath`, `WalkLegs`), one engine `MoveToPoint` per leg, each planned from where it stands, a
+  leg whose engine path still clips someone becomes one cell; an attack is ordered again at the end (`Attack(PlayerN)` /
+  script name); an unreachable spot -> `NearestReachable`, nothing nearer -> the walk ends. combat.log `WALK` lines,
+  log `tbc: X stuck walking: ...` (30 ticks with a path within 24 px: bump flag, wait counter, terrain[8], next-step byte,
+  who stands near). Probes `PSTF_WalkProbe(id)`, `PSTF_WalkStuck()` -> ticks, reports; `PSTF_SmartPath([0|1])` -> on,
+  re-routes, walks ended, arrived. Engine facts: sprite +0x4644 bump flag (search map 0x0E counts if 1, else 0x70),
+  +0x4658 blocked-step wait (party waits up to 24 ticks), `SearchMapLift` takes out only the walker's own count.
+  Tests: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\tbc_crowd.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}
+  -Until 'tbc_crowd: ok|TEST FAIL' -Close -Timeout 700` (off: stuck reports = the bug and the toggle check; on: none, detours
+  arrive; ordered onto the foe: never stuck) and `tbc_crowd_hive.lua` (save 126, same env, `-Timeout 400`).
 - Enemy walk animation (no gliding) + AI Run by path length: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_walk.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_walk: ok|TEST FAIL' -Close -Timeout 300`. Engine fact: an AI's
   Attack chase turns running off every tick; re-setting the walk sequence each time froze its frame (ForceRun now only

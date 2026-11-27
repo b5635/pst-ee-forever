@@ -66,6 +66,7 @@
 #include "modules/tbc/combat_text.h"
 #include "modules/tbc/path_line.h"
 #include "modules/tbc/path_preview.h"
+#include "modules/tbc/walk_watch.h"
 #include "modules/tbc/turn_clock.h"
 #include "modules/tbc/ui_layout.h"
 
@@ -841,7 +842,7 @@ bool OurWindowFocused() {
 
 // The preview search: cells from the creature at `from` to world point `to`, on the engine's own walk
 // costs (A* in path_preview.h). Empty when unreachable.
-std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to) {
+std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to, bool smooth = true) {
   const Grid grid;
   const Pt goal{to.x / grid.sx, to.y / grid.sy}, start{from.x / grid.sx, from.y / grid.sy};
   const engine::CellCoster coster = engine::CosterFor(id);
@@ -864,7 +865,7 @@ std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to) {
   // RemoveObject): only the OTHER creatures block, as they will block the real walk.
   const engine::SearchMapLift lift(id);
   return FindCellPath(start, goal, cost, 30000, coster.width, coster.height,
-                      min_cost < kImpassable ? min_cost : 1);
+                      min_cost < kImpassable ? min_cost : 1, nullptr, smooth);
 }
 
 // World points after `from` along the preview cells, ending exactly on `to`.
@@ -1510,6 +1511,296 @@ bool ReactionTick(uint32_t dt) {
   CLog("AOO", Name(g.aoo.reactor) + (g.aoo.swung ? " swung; " : " could not swing; ") + Name(g.aoo.mover) + " walks on");
   g.aoo = Reaction{};
   return false;
+}
+
+// A walker with a path that gets nowhere (walk_watch.h): why, in the log (its next step, who stands there, the
+// bump flags and search-map bytes the engine's blocked-step code reads).
+WalkWatch g_walk_watch;
+int g_walk_stuck_reports = 0;
+std::string WalkProbeText(int32_t id) {
+  engine::WalkProbe w;
+  if (!engine::GetWalkProbe(id, &w)) return "-";
+  char b[96];
+  const engine::CellCoster c = engine::CosterFor(id);
+  std::snprintf(b, sizeof b, "bump %d back %d wait %d map %d ps %d terrain8 %d", w.bumpable, w.bump_back, w.wait, w.in_map,
+                c.personal_space, c.terrain ? c.terrain[8] : -1);
+  return b;
+}
+WalkStuck WatchWalk(int32_t cur, const engine::SpriteInfo& s, bool held = false) {
+  const WalkStuck st = g_walk_watch.Feed(cur, s.x, s.y, s.has_path && !held);
+  if (!st.now && g_walk_watch.Stuck() && st.ticks <= kWalkStuckTicks + 24) {
+    // The ticks after the report, one line each: what the engine's blocked-step code does with it.
+    const auto path = engine::PathPoints(cur);
+    CLog("WALK", Name(cur) + " at " + std::to_string(s.x) + "," + std::to_string(s.y) + " seq " +
+                     std::to_string(engine::SpriteSequence(cur)) + " " + WalkProbeText(cur) + ", " +
+                     std::to_string(path.size()) + " path points" +
+                     (path.empty() ? std::string() : " to " + std::to_string(path.back().first) + "," + std::to_string(path.back().second)));
+  }
+  if (!st.now) return st;
+  ++g_walk_stuck_reports;
+  const auto path = engine::PathPoints(cur);
+  std::string pts;
+  for (size_t i = 0; i < path.size() && i < 8; ++i)
+    pts += std::to_string(path[i].first) + "," + std::to_string(path[i].second) + " ";
+  // The cell of its next step: one cell toward its next path point.
+  int nx = s.x, ny = s.y;
+  if (!path.empty()) {
+    const double dx = path[0].first - s.x, dy = path[0].second - s.y, len = std::sqrt(dx * dx + dy * dy);
+    if (len > 1) nx = s.x + static_cast<int>(dx / len * 16), ny = s.y + static_cast<int>(dy / len * 12);
+  }
+  std::string around;
+  for (const int32_t oid : g.in) {
+    if (oid == cur) continue;
+    engine::SpriteInfo t;
+    if (!engine::GetSprite(oid, &t) || !t.alive || t.area != s.area) continue;
+    if (std::abs(t.x - nx) > 80 || std::abs(t.y - ny) > 60) continue;
+    around += " " + Name(oid) + " (" + WalkProbeText(oid) +
+            ", byte " + std::to_string(engine::SearchMapByte(cur, t.x / 16, t.y / 12)) + " at " + std::to_string(t.x) +
+            "," + std::to_string(t.y) + ")";
+  }
+  char b[256];
+  std::snprintf(b, sizeof b, " stuck walking: %d ticks within %d px of %d,%d (%d px back and forth), action %s; own %s; "
+                "next step %d,%d byte %d; path ",
+                st.ticks, kWalkFreePx, st.at.x, st.at.y, st.wiggle_px, ActionName(s.action).c_str(), WalkProbeText(cur).c_str(),
+                nx, ny, engine::SearchMapByte(cur, nx / 16, ny / 12));
+  const std::string line = Name(cur) + b + pts + "| near:" + (around.empty() ? " nobody" : around);
+  CLog("WALK", line);
+  Log("tbc: %s", line.c_str());
+  return st;
+}
+
+// [tbc] smart_paths: the engine's path is checked against the creatures standing in the fight (the live search map,
+// where a standing, unpushable creature's cells are walls to this walker; a party walker's own search ignores the
+// other party members, as it would bump them in real time); a path through one is walked round them instead
+// (walk_watch.h Detour: our A* legs in the engine's pixel geometry, each an engine MoveToPoint, each planned from where
+// the walker stands), and a spot nobody can reach becomes the reachable cell nearest to it. A stuck report (WatchWalk)
+// does the same for whatever the check missed.
+bool g_smart_paths = true;
+struct SmartWalkState {
+  int32_t id = -1;
+  Detour detour;
+  uint16_t action = 0;    // the action it walked for (an attack is ordered again at the detour's end)
+  int32_t target = -1;
+  size_t checked = 0;     // signature of the engine path already checked
+  bool gave_up = false;   // no nearer spot it can reach: no more re-routing this turn
+  bool short_legs = false;  // the engine's search cut through someone on a leg: one cell per leg from here
+  int reroutes = 0;
+};
+SmartWalkState g_sw;
+int g_smart_reroutes = 0, g_smart_endwalks = 0, g_smart_arrived = 0;  // probe PSTF_SmartPath
+
+std::string Pts(const std::vector<Pt>& v) {
+  std::string out;
+  for (const Pt& p : v) out += std::to_string(p.x) + "," + std::to_string(p.y) + " ";
+  return out;
+}
+size_t PathSig(const std::vector<std::pair<int, int>>& path) {
+  return path.empty() ? 0
+                      : path.size() * 1000003u + static_cast<size_t>(path.back().first) * 4099u + path.back().second +
+                            static_cast<size_t>(path.front().first) * 31u + path.front().second;
+}
+
+// The first point (px) along the walk (from its position through the engine path) whose cell a creature standing there
+// closes to it: a footprint byte with 0x01/0x70 set (standing, unpushable; CSearchBitmap::AddObject) where the walker's
+// own GetCost says impassable (its terrain[8] = 255). For an attack only up to 2 cells from its target (it stops in
+// reach). {-1,-1}: free.
+Pt BlockedCell(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path, int32_t target,
+               Pt target_at) {
+  const Grid grid;
+  const engine::CellCoster coster = engine::CosterFor(cur);
+  if (!coster.ok() || path.empty()) return {-1, -1};
+  const engine::SearchMapLift lift(cur);
+  const Pt tc{target_at.x / grid.sx, target_at.y / grid.sy};
+  std::vector<Pt> pts;
+  for (const auto& p : path) pts.push_back({p.first, p.second});
+  return FirstBlocked(
+      {s.x, s.y}, pts, grid.sx, grid.sy,
+      [&](int x, int y) {
+        const int b = engine::SearchMapByte(cur, x, y);
+        return b > 0 && (b & 0x71) && coster.Cost(x, y) >= kImpassable;
+      },
+      [&](Pt c) { return target != -1 && std::max(std::abs(c.x - tc.x), std::abs(c.y - tc.y)) <= 2; });
+}
+
+void SmartOrder(int32_t cur, const std::string& order) {
+  engine::ClearAI(cur);
+  engine::EvalAs(cur, order);
+  if (!g.econ.party) engine::SetNoInterrupt(cur);  // its script must not replace the order with its waits
+}
+void SmartMove(int32_t cur, Pt to, bool same = false) {
+  g_sw.detour.Ordered(to, same);
+  SmartOrder(cur, "MoveToPoint([" + std::to_string(to.x) + "." + std::to_string(to.y) + "])");
+}
+
+void SmartEndWalk(int32_t cur, const std::string& why) {
+  engine::ClearAI(cur);
+  engine::DropPath(cur);
+  g_sw.gave_up = true;
+  g_sw.detour.Cancel();
+  ++g_smart_endwalks;
+  if (!g.econ.party) g.econ.move_ft = 0;  // an AI does not try the same walk again and again
+  Log("tbc: %s: the walk ends where it stands (%s)", Who(cur).c_str(), why.c_str());
+  CLog("WALK", Name(cur) + " walk ends where it stands: " + why);
+}
+
+// After a detour: the attack it walked for, at the same target (party slot or script name; else the nearest foe).
+// It has not swung yet (it only walked): its action is still there (as an attack that only walked, economy.h).
+void SmartReattack(int32_t cur) {
+  engine::SpriteInfo t;
+  if (!IsAttackAction(g_sw.action) || g_sw.target == -1 || !engine::GetSprite(g_sw.target, &t) || !t.alive) return;
+  std::string order = "Attack(NearestEnemyOf(Myself))";
+  const int slot = PartySlot(g_sw.target);
+  const std::string name = engine::ScriptName(g_sw.target);
+  if (slot >= 0) order = "Attack(Player" + std::to_string(slot + 1) + ")";
+  else if (!name.empty() && name != "None") order = "Attack(\"" + name + "\")";
+  if (g.econ.swings == 0) g.econ.action_used = false, g.econ.acting = false;
+  SmartOrder(cur, order);
+  Log("tbc: %s: round the crowd, attacks again: %s", Who(cur).c_str(), order.c_str());
+  CLog("WALK", Name(cur) + " round the crowd: " + order);
+}
+
+// Cost of a cell for the re-route (the walker lifted): the engine's search cost (path_preview.h; creatures that cannot
+// be pushed are walls); a cell next to the walker only when the pixel line from where it stands gets there (from a cell
+// edge, the first step west is already the next column).
+CostFn SmartCost(const engine::CellCoster& coster, Pt from_px) {
+  const Grid grid;
+  const Pt start{from_px.x / grid.sx, from_px.y / grid.sy};
+  return [coster, from_px, start, grid](int x, int y) {
+    const int c = coster.SearchCost(x, y);
+    if (c >= kImpassable || std::max(std::abs(x - start.x), std::abs(y - start.y)) != 1) return c;
+    auto plain = [&coster](int cx, int cy) { return coster.Cost(cx, cy); };
+    return PixelLineFree(from_px, {x * grid.sx + grid.sx / 2, y * grid.sy + grid.sy / 2}, plain, grid.sx, grid.sy)
+               ? c
+               : kImpassable;
+  };
+}
+
+// Legs from where it stands to `goal` (an attack: its target's side): the goal itself when a way round exists, else
+// the reachable cell nearest to it (*dest). Empty: nowhere nearer.
+std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool one_cell, Pt* dest) {
+  const Grid grid;
+  const engine::CellCoster coster = engine::CosterFor(cur);
+  *dest = goal;
+  if (!coster.ok()) return {};
+  const Pt start{from.x / grid.sx, from.y / grid.sy}, goal_cell{goal.x / grid.sx, goal.y / grid.sy};
+  const engine::SearchMapLift lift(cur);  // only the OTHER creatures block
+  const CostFn cost = SmartCost(coster, from);
+  int min_cost = kImpassable;
+  for (int i = 0; i < 16; ++i)
+    if (coster.terrain[i] > 0 && coster.terrain[i] < min_cost) min_cost = coster.terrain[i];
+  if (min_cost >= kImpassable) min_cost = 1;
+  std::vector<Pt> cells;
+  if (!to_target && cost(goal_cell.x, goal_cell.y) < kImpassable)
+    cells = FindCellPath(start, goal_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false);
+  if (cells.size() < 2) {
+    const Pt near_cell = NearestReachable(start, goal_cell, cost, 20000, coster.width, coster.height);
+    if (CellDist(near_cell, goal_cell) >= CellDist(start, goal_cell) - 10 && !(to_target && near_cell.x != start.x))
+      return {};
+    if (near_cell.x == start.x && near_cell.y == start.y) return {};
+    *dest = {near_cell.x * grid.sx + grid.sx / 2, near_cell.y * grid.sy + grid.sy / 2};
+    cells = FindCellPath(start, near_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false);
+  }
+  if (cells.size() < 2) return {};
+  if (one_cell) return {{cells[1].x * grid.sx + grid.sx / 2, cells[1].y * grid.sy + grid.sy / 2}};
+  auto plain = [&coster](int x, int y) { return coster.Cost(x, y); };
+  return WalkLegs(from, cells, *dest, plain, grid.sx, grid.sy);
+}
+
+// Plans the walk round the creatures and starts it; why = what was wrong with the engine's path.
+void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path,
+                  const std::string& why) {
+  g_sw.action = s.action;
+  g_sw.target = -1;
+  g_sw.short_legs = false;
+  Pt goal{path.empty() ? s.x : path.back().first, path.empty() ? s.y : path.back().second};
+  engine::SpriteInfo t;
+  if (IsAttackAction(s.action) && s.target != -1 && s.target != cur && engine::GetSprite(s.target, &t) && t.alive &&
+      t.area == s.area) {
+    g_sw.target = s.target;
+    goal = {t.x, t.y};
+  }
+  if (++g_sw.reroutes > 3) return SmartEndWalk(cur, why + "; re-routed 3 times this turn already");
+  Pt dest;
+  const std::vector<Pt> legs = SmartLegs(cur, {s.x, s.y}, goal, g_sw.target != -1, false, &dest);
+  if (legs.empty())
+    return SmartEndWalk(cur, why + "; no cell nearer to " + std::to_string(goal.x) + "," + std::to_string(goal.y) +
+                                 " it can reach");
+  ++g_smart_reroutes;
+  const char* kind = dest.x == goal.x && dest.y == goal.y ? "walks round" : "goes as near as it can";
+  Log("tbc: %s: %s; %s to %d,%d (goal %d,%d), legs: %s", Who(cur).c_str(), why.c_str(), kind, dest.x, dest.y, goal.x,
+      goal.y, Pts(legs).c_str());
+  CLog("WALK", Name(cur) + " " + why + "; " + kind + " to " + std::to_string(dest.x) + "," + std::to_string(dest.y) +
+                   ", legs " + Pts(legs));
+  g_sw.detour.Start(cur, dest);
+  SmartMove(cur, legs[0]);
+}
+
+void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
+  // Held on purpose (an attack of opportunity swings at it, the economy holds its walk): standing is no sign of a
+  // block; the watch starts again when it walks.
+  const bool held = g.aoo.Active() || !g.aoo_queue.empty() || g.hold_current;
+  const WalkStuck stuck = WatchWalk(cur, s, held);
+  if (!g_smart_paths) return;
+  if (g_sw.id != cur) {
+    g_sw = SmartWalkState{};
+    g_sw.id = cur;
+  }
+  if (g_sw.detour.Active(cur)) {
+    if (stuck.now) return SmartEndWalk(cur, "stuck on its way round as well");
+    if (s.has_path) {
+      // The engine's path for this leg: its search may still cut through someone (a party walker's ignores the
+      // party); then the leg is one cell, which it cannot cut.
+      const auto path = engine::PathPoints(cur);
+      const size_t sig = PathSig(path);
+      if (sig != g_sw.checked) {
+        g_sw.checked = sig;
+        const Pt b = BlockedCell(cur, s, path, -1, {0, 0});
+        if (b.x >= 0) {
+          Pt dest;
+          const auto one = SmartLegs(cur, {s.x, s.y}, g_sw.detour.Dest(), false, true, &dest);
+          if (one.empty()) return SmartEndWalk(cur, "its leg runs through a creature and no cell beside it is free");
+          g_sw.short_legs = true;
+          CLog("WALK", Name(cur) + " leg path runs through a creature at " + std::to_string(b.x) + "," +
+                           std::to_string(b.y) + ": one cell, to " + std::to_string(one[0].x) + "," + std::to_string(one[0].y));
+          SmartMove(cur, one[0], true);
+        }
+      }
+    }
+    const DetourStep st = g_sw.detour.Tick(cur, {s.x, s.y}, s.has_path);
+    if (st.kind == DetourKind::NeedLeg) {
+      const bool same = !Detour::Near({s.x, s.y}, g_sw.detour.LegEnd());
+      Pt dest;
+      const auto legs = SmartLegs(cur, {s.x, s.y}, g_sw.detour.Dest(), false, g_sw.short_legs, &dest);
+      if (legs.empty()) return SmartEndWalk(cur, "no way on from " + std::to_string(s.x) + "," + std::to_string(s.y));
+      SmartMove(cur, legs[0], same);
+    } else if (st.kind == DetourKind::Arrived) {
+      ++g_smart_arrived;
+      Log("tbc: %s: got round at %d,%d (%d legs)", Who(cur).c_str(), s.x, s.y, g_sw.detour.Legs());
+      CLog("WALK", Name(cur) + " got round at " + std::to_string(s.x) + "," + std::to_string(s.y) + " in " +
+                       std::to_string(g_sw.detour.Legs()) + " legs");
+      SmartReattack(cur);
+    } else if (st.kind == DetourKind::Abort) {
+      SmartEndWalk(cur, "its way round got nowhere (" + std::to_string(g_sw.detour.Legs()) + " legs)");
+    }
+    return;
+  }
+  if (g_sw.gave_up || !s.has_path) return;
+  const auto path = engine::PathPoints(cur);
+  if (path.empty()) return;
+  const size_t sig = PathSig(path);
+  if (!stuck.now && sig == g_sw.checked) return;
+  g_sw.checked = sig;
+  engine::SpriteInfo t;
+  const bool attack = IsAttackAction(s.action) && s.target != -1 && engine::GetSprite(s.target, &t) && t.alive;
+  const Pt b = BlockedCell(cur, s, path, attack ? s.target : -1, attack ? Pt{t.x, t.y} : Pt{0, 0});
+  if (!stuck.now && b.x < 0) return;
+  char why[160];
+  if (stuck.now)
+    std::snprintf(why, sizeof why, "stuck %d ticks (%d px back and forth)", stuck.ticks, stuck.wiggle_px);
+  else
+    std::snprintf(why, sizeof why, "its engine path runs through a creature at %d,%d (byte %d)", b.x, b.y,
+                  engine::SearchMapByte(cur, b.x / 16, b.y / 12));
+  SmartReroute(cur, s, path, why);
 }
 
 // The directed AI: once per AI turn, when its script shows its intent (an attack or a flight).
@@ -2406,6 +2697,7 @@ void OnTick(uint64_t frame) {
   }
   const double moved = FeetBetween(g.last_x, g.last_y, s.x, s.y);
   g.last_x = s.x, g.last_y = s.y;
+  SmartWalk(cur, s);
   if (s.action != g.clog_action) {
     CLog("ACTION", Name(cur) + " " + ActionName(s.action) + (s.has_path ? " (walking)" : ""));
     g.prev_action = g.clog_action;
@@ -2462,6 +2754,17 @@ void OnTick(uint64_t frame) {
     }
   }
   EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed);
+  if (g_smart_paths && g_sw.detour.Active(cur) && !g.end_requested) {
+    // On its way round the crowd (SmartWalk): the economy sees an attack that never swung and an order it did not
+    // give; the walk goes on while it has feet left (no stop, hold, nudge or turn end clears the order).
+    if (g.econ.MoveLeft()) {
+      if (st.stop != Stop::OutOfMove) st.stop = Stop::None;
+      st.end_turn = st.hold_walk = st.nudge = false;
+    } else {
+      g_sw.detour.Cancel();
+      CLog("WALK", Name(cur) + " out of movement on its way round");
+    }
+  }
   if (g.cast_feedback) {
     const int casts = engine::SpellCasts(cur);
     if (casts > g.turn_casts && g.econ.SawCast()) {
@@ -3547,6 +3850,37 @@ int __cdecl LuaSearchByte(engine::LuaState* L) {
   engine::LuaPushNumber(L, b);
   return 1;
 }
+// PSTF_WalkProbe(id) -> "bump F back N wait W map M" (bumping state, symbols.h kOffSpriteBumpable) and the byte
+// under it; PSTF_WalkStuck() -> ticks without headway of the walker whose turn it is (walk_watch.h), stuck reports.
+int __cdecl LuaWalkProbe(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  engine::SpriteInfo s;
+  std::string out = WalkProbeText(id);
+  if (engine::GetSprite(id, &s)) out += " byte " + std::to_string(engine::SearchMapByte(id, s.x / 16, s.y / 12));
+  Log("lua: PSTF_WalkProbe(%X) -> %s", static_cast<unsigned>(id), out.c_str());
+  engine::LuaPushString(L, out.c_str());
+  return 1;
+}
+int __cdecl LuaWalkStuck(engine::LuaState* L) {
+  engine::LuaPushNumber(L, g_walk_watch.Ticks());
+  engine::LuaPushNumber(L, g_walk_stuck_reports);
+  return 2;
+}
+// PSTF_SmartPath([on]) -> on, re-routes, walks ended where they stood, detours that arrived (this game session);
+// on = 0/1 switches [tbc] smart_paths (the test's toggle check).
+int __cdecl LuaSmartPath(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) {
+    g_smart_paths = on == 1;
+    g_sw.detour.Cancel();
+    Log("tbc: smart paths %s (probe)", g_smart_paths ? "on" : "off");
+  }
+  engine::LuaPushNumber(L, g_smart_paths ? 1 : 0);
+  engine::LuaPushNumber(L, g_smart_reroutes);
+  engine::LuaPushNumber(L, g_smart_endwalks);
+  engine::LuaPushNumber(L, g_smart_arrived);
+  return 4;
+}
 // PSTF_PreviewPts(x, y) -> "x,y;x,y;..." of the leader's preview path to world point x,y (probe), and
 // PSTF_EnginePath(id) -> the same for the engine's current walk path of that creature.
 int __cdecl LuaPreviewPts(engine::LuaState* L) {
@@ -3669,6 +4003,7 @@ bool InstallTbc(const IniMap& ini) {
   g.maneuvers = IniBool(ini, "tbc.maneuvers", true);
   g.opportunity = IniBool(ini, "tbc.opportunity_attacks", true);
   g.no_push = IniBool(ini, "tbc.no_push", true);
+  g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
@@ -3878,6 +4213,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Status", &LuaStatus);
   dev::AddLuaFunction("PSTF_TbcAttacks", &LuaTbcAttacks);
   dev::AddLuaFunction("PSTF_SearchByte", &LuaSearchByte);
+  dev::AddLuaFunction("PSTF_WalkProbe", &LuaWalkProbe);
+  dev::AddLuaFunction("PSTF_WalkStuck", &LuaWalkStuck);
+  dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
   Log("tbc: installed (ProcessAI slot, 2 walk calls, tick); radii %d/%d/%d, end turn key %X%s, "
