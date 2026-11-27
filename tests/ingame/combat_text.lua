@@ -5,7 +5,8 @@
 -- 1. Blessing on the Nameless One: its name shows (status on); removed: shown again and struck through.
 -- 2. Damage effects on a companion: 4 fire -> a number in the fire colour, 3 crushing -> a white number, landing
 --    each glides out from the body's middle for ~0.3 s, then sits; the two stop apart (a second 1 crushing in the same
---    tick adds to the 3: "4"); a heal -> a white "+2". The engine's own "Damage: N" floaters are taken over.
+--    tick is not a weapon hit: its own "1", no "4"); a heal -> a white "+2"; two Magic Missile bolts in one tick on the
+--    Nameless One -> two numbers (spells never add up). The engine's own "Damage: N" floaters are taken over.
 -- 3. A fight against the nearest Hive thug (its AC raised: the party misses): "Miss!" or "Critical Miss!" over it,
 --    weapon damage as white numbers; a line never moves while the view does not (it stays where it appeared).
 -- Shots: pst_forever/logs/ctext_{status,strike,numbers,fight,hover}.bmp
@@ -14,6 +15,7 @@ local FIRE, WHITE = 0x287CF6, 0xFFFFFF
 local n, party, enemy, fight_at = 0, {}, -1, -1
 local got = {on = false, strike = false, fire = false, white = false, apart = false, glide = false, heal = false, miss = false, wnum = false}
 local shots = {}
+local bolts = 0  -- most damage numbers over the Nameless One at once (Magic Missile)
 local pos = {}  -- line key -> x, y, view centre when first seen
 
 local function lines()
@@ -35,21 +37,30 @@ end
 local function scan()
   local vx, vy = -1, -1
   if PSTF_ViewCenter then vx, vy = PSTF_ViewCenter() end
-  for _, l in ipairs(lines()) do
+  local mine = 0
+  local ls, seen = lines(), {}
+  for _, l in ipairs(ls) do  -- a key per line: equal lines of one moment (two "2" bolts) count up, in book order
+    local k = l.id .. '|' .. l.t0 .. '|' .. l.c .. '|' .. l.t
+    seen[k] = (seen[k] or 0) + 1
+    l.key = k .. '|' .. seen[k]
+    if fight_at < 0 and l.k == 3 and l.id == party[1] then mine = mine + 1 end
+  end
+  if mine > bolts then bolts = mine end
+  for _, l in ipairs(ls) do
     if l.k == 5 then got.on = true shot('status') end
     if l.k == 6 and l.s >= 1 then got.strike = true shot('strike') end
     if l.k == 3 then
       if l.c == FIRE or l.c2 == FIRE then got.fire = true end
       if l.c == WHITE or l.c2 == WHITE then got.white = true end
-      for j = 1, l.n do if l.cs[j] == WHITE and l.ts[j] == '4' then got.merged = true end end
+      if fight_at < 0 and l.id == party[2] and l.c == WHITE and l.t == '4' then got.merged = true end
       if fight_at > 0 and l.c == WHITE then got.wnum = true end
     end
     if l.k == 4 and l.c == WHITE and string.sub(l.t, 1, 1) == '+' then got.heal = true end
     if (l.k == 3 or l.k == 4) and fight_at < 0 then
-      for _, o in ipairs(lines()) do  -- two of this creature's numbers, both settled: stopped apart
-        local q = pos[o.id .. '|' .. o.t0 .. '|' .. o.c]
-        local mine = pos[l.id .. '|' .. l.t0 .. '|' .. l.c]
-        if o.id == l.id and (o.k == 3 or o.k == 4) and (o.t0 ~= l.t0 or o.c ~= l.c) and q and mine and n - q.t > 12
+      for _, o in ipairs(ls) do  -- two of this creature's numbers, both settled: stopped apart
+        local q = pos[o.key]
+        local mine = pos[l.key]
+        if o.id == l.id and (o.k == 3 or o.k == 4) and o.key ~= l.key and q and mine and n - q.t > 12
           and n - mine.t > 12 and (math.abs(o.x - l.x) > 12 or math.abs(o.y - l.y) > 14) then
           got.apart = true shot('numbers')
         end
@@ -63,7 +74,7 @@ local function scan()
     -- sitting still: the same line at the same UI point while the view stays put
     -- a number glides for kCtDriftMs (~9 ticks) first: its still check starts after that
     local num = l.k == 3 or l.k == 4
-    local key = l.id .. '|' .. l.t0 .. '|' .. l.c
+    local key = l.key
     local p = pos[key]
     if not p then
       pos[key] = {x = l.x, y = l.y, vx = vx, vy = vy, t = n, x0 = l.x, y0 = l.y}
@@ -98,10 +109,15 @@ function pstfTestTick()
     if not got.strike then return fail('no struck-through line when Blessing ended') end
     PSTF_StatusFxApply(party[2], 12, 4, 0x80000, 0)  -- 4 fire
     PSTF_StatusFxApply(party[2], 12, 3, 0, 0)        -- 3 crushing
-    PSTF_StatusFxApply(party[2], 12, 1, 0, 0)        -- + 1 crushing in the same tick: one white "4"
+    PSTF_StatusFxApply(party[2], 12, 1, 0, 0)        -- + 1 crushing in the same tick: scripted, its own "1"
     return
   end
-  if n == 84 then PSTF_StatusFxApply(party[2], 17, 2, 0, 0) return end  -- heal 2
+  if n == 84 then
+    PSTF_StatusFxApply(party[2], 17, 2, 0, 0)  -- heal 2
+    PSTF_EvalAs(party[1], 'ApplySpellRES("SPWI107",Myself)')  -- two Magic Missile hits in one tick
+    PSTF_EvalAs(party[1], 'ApplySpellRES("SPWI107",Myself)')
+    return
+  end
   if n == 110 then
     local cnt, floaters, taken = PSTF_CombatText()
     PSTF_Note(string.format('combat_text: lines %d, engine floaters %d, taken %d; fire %s white %s apart %s heal %s', cnt,
@@ -111,7 +127,9 @@ function pstfTestTick()
     if not got.glide then return fail('no number glided out from the body') end
     if not got.apart then return fail('the fire and crushing numbers did not stop apart') end
     if not got.heal then return fail('no white +N heal number') end
-    if not got.merged then return fail('3 + 1 crushing in one tick did not show one white 4') end
+    if got.merged then return fail('scripted 3 + 1 crushing added up to 4 (only weapon hits may)') end
+    PSTF_Note('combat_text: Magic Missile numbers ' .. bolts)
+    if bolts < 2 then return fail('two Magic Missile bolts in one tick showed ' .. bolts .. ' number(s): spells added up') end
     if (taken or 0) < 2 then return fail('the engine floaters were not taken over') end
     enemy = PSTF_MakeEnemyNearest()
     if enemy == -1 then return fail('no creature to fight') end

@@ -7,8 +7,8 @@
 // when they would really run into ours (CtOverlapX on the text widths): then we share their rows, else creatures
 // side by side keep their lines level over their own heads.
 // Damage is a bare number, white for weapon damage and coloured by damage type, a heal a white "+N"; numbers glide
-// out from the middle of the body and stop apart (kCtFan); one kind and colour within kCtMergeMs is one number (a
-// dagger's 1d6 + 1 shows "7", not "6 1").
+// out from the middle of the body and stop apart (kCtFan); a weapon hit's numbers of one colour within kCtMergeMs are one
+// number (a dagger's 1d6 + 1 shows "7", not "6 1"); spell and heal numbers each show alone (Magic Missile's bolts).
 // "Miss!" or "Critical Miss!" (never both), "Critical Hit!" in red. A buff or debuff shows its name
 // when it starts; when it ends the name shows again and a line is drawn through it from left to right.
 #include <cstdint>
@@ -24,7 +24,8 @@ constexpr uint32_t kCtFadeOutMs = 2300;   // fully shown until here (the clip: ~
 constexpr uint32_t kCtLifeMs = 2800;
 constexpr uint32_t kCtStrikeDelayMs = 300;  // a status that ends: shown plain, then struck through
 constexpr uint32_t kCtStrikeMs = 400;       // the line crosses the name in this time
-constexpr uint32_t kCtMergeMs = 100;        // numbers of one creature, kind and colour this close add up: 6 + 1 -> "7"
+constexpr uint32_t kCtMergeMs = 100;        // weapon numbers of one creature, kind and colour this close add up: 6 + 1 -> "7"
+constexpr uint32_t kFloaterWeaponHit = 3;  // AddToFloaterList type of a weapon hit's damage (spell/script damage: 2)
 constexpr int kCtLines = 24;                // on screen at once (UI menus PSTF_CT1..N)
 constexpr int kCtSegs = 4;                  // numbers in one row
 // Damage numbers: PTSERIF. The game's VOLLKORN has old-style figures, its "1" is a short capital I.
@@ -147,7 +148,8 @@ inline double CtStrike(uint32_t ms) {
 struct CtSeg {
   std::string text;  // "@123" = TLK strref 123 (the UI fetches it)
   uint32_t color = kCtWhite;
-  int value = -1;    // a damage/heal number (>= 0): numbers of one colour close together add up
+  int value = -1;    // a damage/heal number (>= 0)
+  bool weapon = false;  // a weapon hit's damage: weapon numbers of one colour close together add up (spells never)
   uint32_t t = 0;    // ms when it appeared (set by Add)
 };
 struct CtLine {
@@ -242,16 +244,17 @@ class CombatTextBook {
   }
 
  private:
-  // A damage/heal number over creature `id` whose body middle is (x, y) now. The same kind and colour within
-  // kCtMergeMs adds to the earlier number (a dagger's 6 + 1 shows 7; heals show "+N"). Otherwise it is a new line that
+  // A damage/heal number over creature `id` whose body middle is (x, y) now. A weapon hit's number of the same kind
+  // and colour within kCtMergeMs adds to the earlier weapon number (a dagger's 6 + 1 shows 7); spell, script and heal
+  // numbers never add up (each Magic Missile bolt shows its own). Otherwise it is a new line that
   // glides to the first spot of kCtFan whose end does not touch another number's end (any creature's).
   const CtLine& AddNumber(int32_t id, int x, int y, CtKind kind, CtSeg seg, uint32_t now) {
     const bool heal = kind == CtKind::Heal;
-    if (seg.value >= 0)
+    if (seg.weapon && seg.value >= 0)
       for (auto it = lines_.rbegin(); it != lines_.rend(); ++it) {
         if (it->id != id || it->kind != kind || it->segs.empty()) continue;
         CtSeg& s = it->segs[0];
-        if (s.value >= 0 && s.color == seg.color && now - s.t < kCtMergeMs) {
+        if (s.weapon && s.value >= 0 && s.color == seg.color && now - s.t < kCtMergeMs) {
           s.value += seg.value;
           s.text = heal ? HealText(s.value) : std::to_string(s.value);
           it->w = CtLineWidth(it->kind, it->segs);

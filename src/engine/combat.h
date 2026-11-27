@@ -217,6 +217,8 @@ struct FloaterInfo {
   bool in_damage = false;    // raised by a damage effect
   int32_t damage_target = -1;
   uint32_t damage_bits = 0;  // 0 crushing, 1 acid, 2 cold, 4 electricity, 8 fire, 0x10 piercing, ...
+  uint32_t damage_parent_type = 0;  // the damage effect's parent (+0x90): 0 none, 1 spell, 2 item
+  std::string damage_parent_res;    // its parent resref (+0x94)
   uint32_t caller_rva = 0;
 };
 using FloaterFn = bool (*)(const FloaterInfo&);
