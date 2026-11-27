@@ -223,6 +223,10 @@ struct FloaterInfo {
 };
 using FloaterFn = bool (*)(const FloaterInfo&);
 bool InstallFloaterHook(FloaterFn fn);
+// After CScreenWorld::StartDeath (the protagonist died and gets up: the engine has queued a party LeaveAreaLUA to
+// the revival point or the Mortuary, symbols.h kRvaStartDeath), fn runs on the game thread.
+using DeathFn = void (*)();
+bool InstallDeathHook(DeathFn fn);
 bool InstallRollHooks();
 // CheckSave posts no "Save vs. <type> : N" line for a save made (symbols.h kRvaSaveFeedbackRead): the save banner
 // shows every save instead. "Spell resisted" is untouched. False when the bytes differ (the line stays).
