@@ -395,7 +395,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   script name); an unreachable spot -> `NearestReachable`, nothing nearer -> the walk ends. combat.log `WALK` lines,
   log `tbc: X stuck walking: ...` (30 ticks with a path within 24 px: bump flag, wait counter, terrain[8], next-step byte,
   who stands near). Probes `PSTF_WalkProbe(id)`, `PSTF_WalkStuck()` -> ticks, reports; `PSTF_SmartPath([0|1])` -> on,
-  re-routes, walks ended, arrived. Engine facts: sprite +0x4644 bump flag (search map 0x0E counts if 1, else 0x70),
+  re-routes, walks ended, arrived; `PSTF_LiftProbe(id)` (occupied cells round it before/while `SearchMapLift` takes it out);
+  combat.log `WALK ... path check` (each new engine path: free / blocked at) and `WALK ... plan from` (cells, bytes and
+  costs the planner saw on its first leg). Engine facts: sprite +0x4644 bump flag (search map 0x0E counts if 1, else 0x70),
   +0x4658 blocked-step wait (party waits up to 24 ticks), `SearchMapLift` takes out only the walker's own count.
   Tests: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\tbc_crowd.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}
   -Until 'tbc_crowd: ok|TEST FAIL' -Close -Timeout 700` (off: stuck reports = the bug and the toggle check; on: none, detours
