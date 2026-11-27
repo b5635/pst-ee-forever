@@ -42,7 +42,12 @@ function pstfTestTick()
 		if not best then return fail('no party member near the protagonist') end
 		local dx, dy = bx - tx, by - ty
 		local len = math.sqrt(dx * dx + dy * dy)
-		goal = {math.floor(bx + dx / len * 96), math.floor(by + dy / len * 72)}
+		-- 3 cells straight behind it, or farther when another creature's footprint holds that cell (a goal nobody can
+		-- stand on has no path: the preview is right to give none)
+		for k = 6, 10 do
+			goal = {math.floor(bx + dx / len * 16 * k), math.floor(by + dy / len * 12 * k)}
+			if PSTF_SearchByte(goal[1], goal[2]) == 0 then break end
+		end
 		local occ = PSTF_SearchByte(bx, by)
 		PSTF_Note(string.format('tbc_path: member at %d,%d occupancy %d; goal %d,%d', bx, by, occ, goal[1], goal[2]))
 		if occ <= 0 then return fail('a standing party member is not in the search map') end

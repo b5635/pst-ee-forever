@@ -264,6 +264,13 @@ SearchMapLift::SearchMapLift(int32_t id) {
   int w = 0, h = 0, cx = 0, cy = 0;
   const uint64_t occ = SearchOcc(id, &w, &h, &cx, &cy);
   if (!occ) return;
+  const uint64_t p = Lookup(id);
+  // Only its own count comes out (CSearchBitmap::RemoveObject lin 33F860 / win 1402AE560: one count off the 0x0E bits
+  // when it was added bumpable, else off the 0x70 bits; symbols.h kOffSpriteBumpable): a neighbour's footprint
+  // overlapping it stays (clearing the whole byte made the cells round a crowd look free).
+  if (!p || !R<int32_t>(p + sym::kOffSpriteInSearch)) return;
+  const bool bumpable = R<int32_t>(p + sym::kOffSpriteBumpable) != 0;
+  const uint8_t mask = bumpable ? 0x0E : 0x70, one = bumpable ? 0x02 : 0x10;
   const int ps = CosterFor(id).personal_space;
   const int half = (ps - 1) / 2, diamond = ps / 2 + 1;
   for (int y = cy - half; y <= cy + half; ++y)
@@ -271,9 +278,9 @@ SearchMapLift::SearchMapLift(int32_t id) {
       if (x < 0 || y < 0 || x >= w || y >= h || std::abs(x - cx) + std::abs(y - cy) > diamond) continue;
       const uint64_t a = occ + static_cast<uint64_t>(y) * w + x;
       const uint8_t b = R<uint8_t>(a);
-      if (!(b & 0x7F)) continue;
+      if (!(b & mask)) continue;
       saved_.push_back({a, b});
-      *reinterpret_cast<volatile uint8_t*>(a) = static_cast<uint8_t>(b & 0x80);
+      *reinterpret_cast<volatile uint8_t*>(a) = static_cast<uint8_t>((b & ~mask) | ((b & mask) - one));
     }
   occ_ = occ;
 }
@@ -285,6 +292,17 @@ int SearchMapByte(int32_t id, int cx, int cy) {
   const uint64_t occ = SearchOcc(id, &w, &h, nullptr, nullptr);
   if (!occ || cx < 0 || cy < 0 || cx >= w || cy >= h) return -1;
   return R<uint8_t>(occ + static_cast<uint64_t>(cy) * w + cx);
+}
+bool GetWalkProbe(int32_t id, WalkProbe* out) {
+  const uint64_t p = HudAvailable() ? Lookup(id) : 0;
+  if (!p || !out) return false;
+  out->bumpable = R<int32_t>(p + sym::kOffSpriteBumpable);
+  out->bump_back = R<uint8_t>(p + sym::kOffSpriteBumpBack);
+  out->wait = R<int32_t>(p + sym::kOffSpriteBumpWait);
+  out->in_map = R<int32_t>(p + sym::kOffSpriteInSearch);
+  out->last_x = R<int32_t>(p + sym::kOffSpriteLastPos);
+  out->last_y = R<int32_t>(p + sym::kOffSpriteLastPos + 4);
+  return true;
 }
 
 int CellCoster::SearchCost(int cx, int cy) const {

@@ -48,7 +48,8 @@ inline bool LineWalkable(Pt a, Pt b, const CostFn& cost, int max_cost = kImpassa
 // `min_cost`: the cheapest walkable cell cost (the terrain table's minimum), so the heuristic stays
 // admissible and tight (the engine's open ground costs 5, not 1).
 inline std::vector<Pt> FindCellPath(Pt start, Pt goal, const CostFn& cost, int max_expand, int grid_w = 320,
-                                    int grid_h = 320, int min_cost = 1, int* expanded_out = nullptr) {
+                                    int grid_h = 320, int min_cost = 1, int* expanded_out = nullptr,
+                                    bool smooth = true) {
   std::vector<Pt> out;
   auto in = [&](int x, int y) { return x >= 0 && y >= 0 && x < grid_w && y < grid_h; };
   if (!in(goal.x, goal.y) || !in(start.x, start.y) || cost(goal.x, goal.y) >= kImpassable) return out;
@@ -99,6 +100,7 @@ inline std::vector<Pt> FindCellPath(Pt start, Pt goal, const CostFn& cost, int m
   std::vector<Pt> cells;
   for (int k = gk; k != -1; k = parent[k]) cells.push_back({k % grid_w, k / grid_w});
   std::reverse(cells.begin(), cells.end());
+  if (!smooth) return cells;  // every cell (walk_watch.h WalkLegs smooths in the engine's pixel geometry)
   // String pulling: from each kept point, jump to the farthest cell still in a straight walkable line
   // that is no dearer per cell than the path it replaces (detours round creatures stay detours).
   std::vector<int> cell_cost(cells.size());

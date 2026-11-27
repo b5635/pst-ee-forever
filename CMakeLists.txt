@@ -89,7 +89,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp
   tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_ini_doc.cpp tests/unit/test_statusfx.cpp
-  tests/unit/test_save_banner.cpp
+  tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

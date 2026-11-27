@@ -97,6 +97,15 @@ class SearchMapLift {
   std::vector<std::pair<uint64_t, uint8_t>> saved_;
 };
 int SearchMapByte(int32_t id, int cx, int cy);  // probe: occupancy byte of a cell in id's area (-1)
+// Bumping/walk state of a sprite (symbols.h kOffSpriteBumpable...): probe and stuck-walk log.
+struct WalkProbe {
+  int bumpable = -1;   // flag its search-map footprint carries (1: 0x0E bits, 0: 0x70 bits)
+  int bump_back = 0;   // >0 while it walks back after being pushed
+  int wait = 0;        // blocked-step wait counter
+  int in_map = 0;      // footprint in the search map
+  int last_x = 0, last_y = 0;  // position before its last step
+};
+bool GetWalkProbe(int32_t id, WalkProbe* out);
 void SelectOnly(int32_t id, bool sound = false);  // -1: select nobody; sound: its selection line
 
 // Sub-tick draw state (symbols.h "frame interpolation"). draw_x/draw_y are the integer positions the
