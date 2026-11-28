@@ -133,6 +133,18 @@ inline bool IsInstantFree(uint16_t id) {
 // Everything G12 reclassified (the instant/cosmetic ones above, the runs, RandomFace). [tbc] instant_free=0 = the
 // classes before G12: each of these is the turn's action.
 inline bool IsG12Action(uint16_t id) { return IsInstantFree(id) || id == 395 || id == 396 || id == 460 || id == 415; }
+// Timed cosmetics (S123): free, but they play for a while (Recoil, StaticSequence, PlaySequenceTimed, SetRenderable,
+// WaitSync, PlaySoundThroughVoice, the zoom ones, ShowFirstTimeHelp, SetNoOneOnTrigger, StartCutScenePST). While one
+// plays an AI is not idle: in real time the action queued behind it (Recoil; Attack) follows, so the turn must not end
+// on the idle rule. At most Economy::kCosmeticTicks of it (PlaySequenceTimed(75,10) = 10 s would hold the turn).
+inline bool IsTimedCosmetic(uint16_t id) {
+  switch (id) {
+    case 39: case 340: case 436: case 467: case 469: case 471: case 463: case 464: case 465: case 468: case 452: case 459:
+      return true;
+    default:
+      return false;
+  }
+}
 
 // Ambient idling from a creature's script (GemRB fork CombatDirector::WaitSeconds, same idea): Wait,
 // SmallWait, WaitRandom, RandomWalk, RandomTurn. In an AI's turn it never spends time: before the
@@ -300,6 +312,8 @@ struct Economy {
   // stands idle, not on the settle rule (a panicked thug stood still every turn of Horror).
   bool engine_driven = false;
   bool instant_free = true;  // [tbc] instant_free (G12); false = IsG12Action ones are the turn's action, as before
+  static constexpr uint32_t kCosmeticTicks = 30;  // a timed cosmetic keeps an AI busy this long at most (2 s)
+  uint32_t cosmetic_ticks = 0;
 
   // The engine cast a spell for it this turn (its "casts" feedback). A cast with no casting time (Identify,
   // speed 0) starts and ends inside one engine update, so Feed never sees its action: it still spends the action.
@@ -388,7 +402,9 @@ struct Economy {
     }
     since_act = acting ? 0 : since_act + dt;
     last_action = action;
-    const bool busy = acting || has_path || (!idle_action && out.stop == Stop::None);
+    const bool cosmetic = instant_free && IsTimedCosmetic(action) && cosmetic_ticks < kCosmeticTicks;
+    if (cosmetic) cosmetic_ticks += dt;
+    const bool busy = acting || has_path || cosmetic || (!idle_action && out.stop == Stop::None);
     idle = busy ? 0 : idle + dt;
     out.hold_walk = !MoveLeft() || (!party && action_used && !acting && !walk_only && !engine_driven);  // AI: no wandering off after it
     const bool spent = action_used && !acting && !MoveLeft();

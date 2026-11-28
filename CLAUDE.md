@@ -509,6 +509,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Until 'tbc_instant: ok|TEST FAIL' -Close -Timeout 1000` (X; Attack: the Attack takes the action). `PSTF_TbcCurrent()` 7th
   value = the action id that took the turn's action. Engine fact: queued instants resolve inside ProcessPendingTriggers
   (ResolveInstants), so the economy never sees one as current there. Unit `CHECK_MSG(expr, name)` (mini_test.h).
+  Runs and timed cosmetics (S123): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_run.lua -Env @{PSTF_TEST_TICK='1'}
+  -Until 'tbc_run: ok|TEST FAIL' -Close -Timeout 900` (party AI off; `instant_free=0` fails it: the toggle check). Timed
+  cosmetics (`IsTimedCosmetic`) ARE current actions for a while: an AI playing one is busy, 2 s at most.
 - Coverage plan (`docs/TBC_COVERAGE_PLAN.md`, S51 on). Engine features: `python -I tools/tbc_coverage.py summary | list KIND [REGEX] | cover [--list]` (actions with their economy class, triggers, opcodes, spells by origin, item abilities, area projectiles, states, key bindings, options, ini keys; rules `docs/tbc_cover.tsv`). Scripts: `python -I tools/world_scripts.py summary | blocks [--cat C]
   [--owner area|trap|info|door|box|global|cut|cre] [--script S] | areas [AREA] | dlg [--cat C] | cover [--list]` (every
   area/region/door/container/BALDUR/cutscene block, creature spawn/override/..., hour-scheduled actor and dialogue action,

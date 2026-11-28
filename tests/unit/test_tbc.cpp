@@ -1656,3 +1656,20 @@ TEST_CASE("tbc economy table: every used action decided; free ones leave the att
   off.Feed(1, 0, false, 0);
   CHECK(off.Feed(1, 0, false, 3).stop == Stop::NoAction);
 }
+
+// S123: a timed cosmetic after a walk does not end an AI's turn on the idle rule (Recoil; Attack attacked a turn late).
+TEST_CASE("tbc economy: an AI playing a timed cosmetic is busy, for 2 s at most") {
+  Economy e(31, 51, false);
+  e.Feed(1, 1.1, true, 48);  // JumpToPoint next to its target: it did something
+  e.Feed(1, 0, false, 0);
+  for (int i = 0; i < 12; ++i) CHECK(!e.Feed(1, 0, false, 39).end_turn);  // Recoil playing
+  e.Feed(1, 0, false, 3);
+  CHECK(e.action_used && e.act_action == 3);
+  Economy l(31, 51, false);
+  l.Feed(1, 1.1, true, 48);
+  bool ended = false;
+  int t = 0;
+  for (; t < 60 && !ended; ++t) ended = l.Feed(1, 0, false, 436).end_turn;  // PlaySequenceTimed(75,10)
+  CHECK(ended && t > 30 && t <= 40);  // busy 30 ticks, then idle 8: the turn ends
+  CHECK(IsTimedCosmetic(436) && !IsTimedCosmetic(48) && ClassOf(39) == ActClass::Free);
+}
