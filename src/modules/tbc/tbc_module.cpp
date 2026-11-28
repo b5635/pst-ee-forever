@@ -3532,6 +3532,16 @@ int __cdecl LuaRegionEnter(engine::LuaState* L) {
   engine::LuaPushNumber(L, c.y);
   return 2;
 }
+// PSTF_SetTrap(region id, trapped, detected) -> the region's ARE flags (-1: no such region). Test probe: arms or
+// disarms a trap region (a walkthrough save's traps are often sprung already).
+int __cdecl LuaSetTrap(engine::LuaState* L) {
+  const auto rid = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const bool tr = engine::LuaNumberArg(L, 2, 1) != 0, de = engine::LuaNumberArg(L, 3, 0) != 0;
+  const int64_t f = engine::SetRegionTrap(rid, tr, de);
+  Log("lua: PSTF_SetTrap(%X, %d, %d) -> flags %llX", static_cast<unsigned>(rid), tr ? 1 : 0, de ? 1 : 0, static_cast<long long>(f));
+  engine::LuaPushNumber(L, static_cast<double>(f));
+  return 1;
+}
 // PSTF_RoundTicks() -> world ticks of the last whole round, rounds measured, mean (this fight).
 int __cdecl LuaRoundTicks(engine::LuaState* L) {
   const double mean = g.rt_n ? static_cast<double>(g.rt_sum) / g.rt_n : 0.0;
@@ -4583,6 +4593,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_EvalAs", &LuaEvalAs);
   dev::AddLuaFunction("PSTF_Regions", &LuaRegions);
   dev::AddLuaFunction("PSTF_RegionEnter", &LuaRegionEnter);
+  dev::AddLuaFunction("PSTF_SetTrap", &LuaSetTrap);
   dev::AddLuaFunction("PSTF_RoundTicks", &LuaRoundTicks);
   dev::AddLuaFunction("PSTF_AreaRes", &LuaAreaRes);
   dev::AddLuaFunction("PSTF_Cutscene", &LuaCutscene);
