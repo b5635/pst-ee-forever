@@ -57,16 +57,16 @@ struct HudView {
   std::vector<int> red_dots;   // x,y pairs, beyond the movement left
   int path_ft = 0;             // whole path length, shown at its end
   int label_x = -1, label_y = -1;
+  std::string preview_block;  // why there is no hover move preview ("" = shown; path_line.h PreviewBlock); Lua pstfTbc.pv
   bool provokes = false;       // the previewed walk leaves a foe's reach: "Provokes attack of opportunity" under it
-  // Dice panel: the last attack roll or saving throw.
+  // Attack die panel (attack_die.h): the die itself is drawn by PSTF_AttackDieDraw from the menu.
   bool dice = false;
-  int dice_kind = 0;           // 0 attack, 1 saving throw
   int32_t dice_actor_ref = -1, dice_target_ref = -1;  // name strrefs (-1: use the strings)
   std::string dice_actor, dice_target;
-  int dice_face = 0;           // face shown now (tumbling, then the roll)
-  bool dice_landed = false, dice_verdict = false, dice_good = false;
-  std::string dice_sum;        // "17 + 2 = 19  vs 14"
-  std::string dice_result;     // "Hit" / "Miss" / "Saved" / "Failed"
+  bool dice_landed = false, dice_good = false;  // settled on the roll; the attack hit
+  int dice_look = 0;           // DieLook: 0 plain, 1 critical hit, 2 critical miss
+  std::string dice_sum;        // right of the die: "+ 3 = 17"
+  std::string dice_result;     // "Hit  (needs 15)" / "Miss  (needs 15)" / "Critical Hit!" / "Critical Miss!" / "Blocked!"
   double dice_alpha = 0;
 };
 

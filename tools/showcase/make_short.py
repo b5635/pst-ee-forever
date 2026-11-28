@@ -57,7 +57,9 @@ def fit(txt, size, width, k):
 
 
 def text(label, txt, size, y, font, start=0.15, color=GOLD):
-    # pops in: fades over 0.25 s and slides 30 px up
+    # pops in: fades over 0.25 s and slides 30 px up (start < 0: shown from the first frame); no text = nothing
+    if not txt:
+        return "null"
     a = f"if(lt(t\\,{start})\\,0\\,min(1\\,(t-{start})/0.25))"
     yy = f"{y}+30*(1-min(1\\,max(0\\,(t-{start})/0.25)))"
     return (f"drawtext=fontfile='{font}':text='{esc(txt)}':fontsize={size}:fontcolor={color}:alpha='{a}'"
@@ -76,14 +78,16 @@ def build(rec, out, preview):
         inputs += ["-ss", f"{ss}", "-t", f"{dur + XF}", "-i", os.path.join(rec, clip + ".mp4")]
         ch = f"ih/{zoom}"           # crop height, source pixels
         cw = f"ih/{zoom}*4/5"       # 4:5
+        same = i > 0 and SEGMENTS[i - 1][6] == title  # a title kept across segments does not pop in again
         crop = f"crop={cw}:{ch}:'max(0\\,min(iw-{cw}\\,iw*{fx}-{cw}/2))':'max(0\\,min(ih-{ch}\\,ih*{fy}-{ch}/2))'"
         fc.append(f"[{i}:v]fps={FPS},setpts=PTS-STARTPTS,split[a{i}][b{i}]")
         fc.append(f"[a{i}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=20:2,eq=brightness=-0.18[bg{i}]")
         fc.append(f"[b{i}]{crop},scale={sq}:{fh}:flags=lanczos[fg{i}]")
         fc.append(f"[bg{i}][fg{i}]overlay=0:{sq_y},"
                   f"drawbox=x=0:y={sq_y - 3}:w=iw:h=3:color={GOLD}@0.9:t=fill,drawbox=x=0:y={sq_y + fh}:w=iw:h=3:color={GOLD}@0.9:t=fill,"
-                  + text("t", title, fit(title, int(96 * scale), w, 0.74), int(sq_y - 215 * scale), FONT) + ","
-                  + text("s", sub, fit(sub, int(52 * scale), w, 0.5), int(sq_y - 100 * scale), FONT2, 0.35, "white") + ","
+                  + text("t", title, fit(title, int(96 * scale), w, 0.74), int(sq_y - 215 * scale), FONT, -1 if same else 0.15) + ","
+                  + text("s", sub, fit(sub, int(52 * scale), w, 0.5), int(sq_y - 100 * scale), FONT2,
+                         -1 if i > 0 and SEGMENTS[i - 1][7] == sub else 0.35, "white") + ","
                   + (text("n", NOTES[clip], fit(NOTES[clip], int(40 * scale), w, 0.5), int(sq_y + fh + 30 * scale), FONT2, 0.5, "white") + ","
                      if clip in NOTES else "")
                   + text("m", NAME, fit(NAME, int(40 * scale), w, 0.62), int(sq_y + fh + 110 * scale), FONT, 0.0)

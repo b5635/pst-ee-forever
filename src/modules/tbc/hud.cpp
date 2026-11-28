@@ -177,28 +177,47 @@ function pstfTbcLayout()
 	if pstfPathLabelOn() then area('pstfPathLabel', pstfTbc.lx - 40, pstfTbc.ly - 30, 80, 20) end
 	if pstfPathAooOn() then area('pstfPathAoo', pstfTbc.lx - 160, pstfTbc.ly - 50, 320, 20) end  -- above the distance, off the line's end
 	pstfBarLayout(sw, sh)
-	-- dice panel on the right, above the bottom bar (the d20 itself is drawn by the engine in the world pass)
-	local dx, dy = sw - 16 - 346, math.floor(sh * 0.30)
-	area('pstfDiceBg', dx + 96, dy, 250, 120)
-	area('pstfDiceTitle', dx + 100, dy + 6, 242, 18)
-	area('pstfDiceFace', dx + 18, dy + 42, 64, 40)
-	area('pstfDiceSum', dx + 104, dy + 36, 218, 22)
-	area('pstfDiceResult', dx + 104, dy + 64, 218, 26)
-	area('pstfDiceResultBad', dx + 104, dy + 64, 218, 26)
-	if PSTF_DiceAt then PSTF_DiceAt(dx + 50, dy + 62) end
+	-- attack die: above the bottom bar's left end, right of the portrait column (attack_die.h DiePanelRect)
+	local barTop = sh - 85
+	if not pstfBg3 and pstfBarTopY then barTop = pstfBarTopY end
+	if not PSTF_DiceRect then return end
+	local dx, dy, dw, dh, box, cx, cy, tx = PSTF_DiceRect(sw, sh, pstfBg3 and 1 or 0, barTop)
+	area('pstfDiceRim', dx - 1, dy - 1, dw + 2, dh + 2)
+	area('pstfDiceBg', dx, dy, dw, dh)
+	area('pstfDiceTitle', dx + 8, dy + 3, dw - 16, 18)
+	local r = math.floor(box * 52 / 150 * 1.14 + 0.5)
+	area('pstfDiceDie', cx - r, cy - r, 2 * r, 2 * r)
+	pstfDiceCx, pstfDiceCy, pstfDiceBox = cx, cy, box
+	-- the equation's row centred on the die's centre, the verdict under it
+	area('pstfDiceSum', tx, cy - 15, dx + dw - 8 - tx, 30)
+	area('pstfDiceResult', tx, cy + 17, dx + dw - 8 - tx, 20)
 end
 function pstfName(ref, str)
 	if ref and ref >= 0 then return Infinity_FetchString(ref) end
 	return str or ''
 end
 function pstfDiceTitle()
-	local a = pstfName(pstfTbc.dact, pstfTbc.dastr)
-	if pstfTbc.dkind == 1 then return a .. ':  saving throw' end
-	return a .. '  attacks  ' .. pstfName(pstfTbc.dtgt, pstfTbc.dtstr)
+	return pstfName(pstfTbc.dact, pstfTbc.dastr) .. '  attacks  ' .. pstfName(pstfTbc.dtgt, pstfTbc.dtstr)
 end
 function pstfDiceOn() return pstfTbc.on and pstfTbc.dice end
-function pstfDiceGood() return pstfDiceOn() and pstfTbc.dverdict and pstfTbc.dgood end
-function pstfDiceBad() return pstfDiceOn() and pstfTbc.dverdict and not pstfTbc.dgood end
+function pstfDiceLanded() return pstfDiceOn() and pstfTbc.dlanded end
+-- BGR: gold critical hit, blood red critical miss, ivory hit, ash grey miss
+function pstfDiceColor()
+	local l = pstfTbc.dlook or 0
+	if l == 1 then return 0x5AD6FF end
+	if l == 2 then return 0x3440E2 end
+	if pstfTbc.dgood then return 0xC8E2EC end
+	return 0x8C96A0
+end
+-- the die item: the GL d20 (attack_die.h, light brown / gold / red), the PFD20 BAM when GL is unavailable
+function pstfDiceDieFrame()
+	if PSTF_AttackDieDraw and pstfDiceCx then
+		local sw, sh = Infinity_GetScreenSize()
+		if PSTF_AttackDieDraw(pstfDiceCx, pstfDiceCy, pstfDiceBox or 126, sw, sh) == 1 then return 174 end
+	end
+	if PSTF_AttackDieFrame then return PSTF_AttackDieFrame() end
+	return 174
+end
 )LUA";
 
 const char* kLuaBar = R"LUA(
@@ -312,6 +331,8 @@ end
 function pstfBarPerPage() return pstfBg3 and PSTF_BAR_COLS * PSTF_BAR_ROWS or PSTF_BAR end
 function pstfBarPages() return math.max(1, math.ceil(#pstfBar / pstfBarPerPage())) end
 function pstfBarShown() return (pstfTbc.on and pstfTbc.party) or (pstfBg3 and not pstfTbc.on) end
+-- the engine's Talk button (kept by the BG3 layout, ui_layout.h) goes with the hotbar on a non-party turn
+function pstfTalkShown() return not (pstfTbc.on and not pstfTbc.party) end
 function pstfBarEntry(k)
 	if not pstfBarShown() or k > pstfBarPerPage() then return nil end
 	local off = pstfBg3 and (pstfBarPage - 1) * pstfBarPerPage() or 0
@@ -433,6 +454,7 @@ function pstfBarLayout(sw, sh)
 			end
 		end
 		hide('pstfPageUp') hide('pstfPageDn')
+		pstfBarTopY = py - 8 - rows * (size + gap)  -- the attack die sits above the hotbar rows
 		local stripX, stripY = math.floor(sw / 2) - 250, sh - 128
 		area('pstfPanel', stripX - 6, stripY - 2, 512, 28)
 		area('pstfActionPip', stripX + 2, stripY + 7, 10, 10)
@@ -963,13 +985,21 @@ std::string BuildHudMenu(bool bg3, int party_max) {
     m += "\tbutton\n\t{\n\t\tname \"pstfCardBtn" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + on +
          "\"\n\t\ttooltip lua \"pstfCardName(" + n + ")\"\n\t\taction \"pstfCardClick(" + n + ")\"\n\t}\n";
   }
-  // Dice panel.
-  m += Label("pstfDiceBg", "pstfDiceOn()", "\t\tfill 14 11 9 200\n");
-  m += Label("pstfDiceTitle", "pstfDiceOn()", "\t\ttext lua \"pstfDiceTitle()\"\n\t\ttext style \"normal\"\n\t\talign center center\n");
-  m += Label("pstfDiceFace", "pstfDiceOn()", "\t\ttext lua \"tostring(pstfTbc.dface or '')\"\n\t\ttext style \"title\"\n\t\talign center center\n");
-  m += Label("pstfDiceSum", "pstfDiceOn() and pstfTbc.dlanded", "\t\ttext lua \"pstfTbc.dsum or ''\"\n\t\ttext style \"normal\"\n\t\talign left center\n");
-  m += Label("pstfDiceResult", "pstfDiceGood()", "\t\ttext lua \"pstfTbc.dresult or ''\"\n\t\ttext style \"label\"\n\t\ttext color lua \"0x60DC78\"\n\t\talign left center\n");
-  m += Label("pstfDiceResultBad", "pstfDiceBad()", "\t\ttext lua \"pstfTbc.dresult or ''\"\n\t\ttext style \"label\"\n\t\ttext color lua \"0x3C52E2\"\n\t\talign left center\n");
+  // Attack die panel: "[d20] + 3 = 17" over the verdict; dark umber, bronze rim. The die item draws the GL d20 in
+  // the menu's own order (after the panel's fill, under the text).
+  {
+    auto dtext = [](const std::string& lua, int pt, const std::string& colour, const char* align) {
+      return "\t\ttext lua \"" + lua + "\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point " +
+             std::to_string(pt) + "\n\t\ttext shadow 1\n\t\ttext color lua \"" + colour + "\"\n\t\talign " + align + "\n";
+    };
+    m += Label("pstfDiceRim", "pstfDiceOn()", "\t\tfill 120 92 52 220\n");
+    m += Label("pstfDiceBg", "pstfDiceOn()", "\t\tfill 22 16 11 225\n");
+    m += Label("pstfDiceTitle", "pstfDiceOn()", dtext("pstfDiceTitle()", 13, "0xA8BCCC", "left center"));
+    m += "\tbutton\n\t{\n\t\tname \"pstfDiceDie\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfDiceOn()\"\n\t\tbam \"PFD20\"\n"
+         "\t\tframe lua \"pstfDiceDieFrame()\"\n\t\tignoreEvents\n\t}\n";
+    m += Label("pstfDiceSum", "pstfDiceLanded()", dtext("pstfTbc.dsum or ''", 20, "0xCCE4F0", "left center"));
+    m += Label("pstfDiceResult", "pstfDiceLanded()", dtext("pstfTbc.dresult or ''", 13, "pstfDiceColor()", "left center"));
+  }
   m += Label("pstfTitle", "pstfTbc.on",
              "\t\ttext lua \"pstfTitle()\"\n\t\ttext style \"label\"\n\t\talign center center\n");
   m += Label("pstfMsg", "pstfMsgOn()",
@@ -1062,11 +1092,11 @@ std::string BuildHudLua(const HudView& v) {
     s += "\"},";
   }
   s += "}";
-  std::snprintf(b, sizeof b, ",dice=%s,dface=%d,dlanded=%s,dverdict=%s,dgood=%s,dalpha=%.2f,dkind=%d,dact=%d,dtgt=%d",
-                v.dice ? "true" : "false", v.dice_face, v.dice_landed ? "true" : "false",
-                v.dice_verdict ? "true" : "false", v.dice_good ? "true" : "false", v.dice_alpha, v.dice_kind,
+  std::snprintf(b, sizeof b, ",dice=%s,dlanded=%s,dgood=%s,dlook=%d,dalpha=%.2f,dact=%d,dtgt=%d", v.dice ? "true" : "false",
+                v.dice_landed ? "true" : "false", v.dice_good ? "true" : "false", v.dice_look, v.dice_alpha,
                 v.dice_actor_ref, v.dice_target_ref);
   s += b;
+  str("pv", v.preview_block);
   str("dastr", v.dice_actor);
   str("dtstr", v.dice_target);
   str("dsum", v.dice_sum);

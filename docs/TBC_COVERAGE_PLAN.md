@@ -1,0 +1,448 @@
+# Turn-based combat coverage plan: everything a fight touches, beyond S01-S50
+
+`docs/SCENARIO_TEST_PLAN.md` (S01-S50) tested the **creature** scripts' queues: `tools/bcs.py audit` looked for
+Wait, spell and timer patterns that a turn end would cut. This plan covers everything else a turn-based fight can meet:
+
+- **Part 1, scripts (G1-G11).** Area, trap/info/travel regions, doors, containers, `BALDUR.BCS`, cutscenes; what
+  creature scripts *start* (spawns, `ActionOverride`, game over, doors); dialogue actions; actors with an hour
+  schedule; summons, area travel, rest, load, movies, freezes.
+- **Part 2, engine features (G12-G22).** The action economy for every action the game uses, triggers with time or
+  queue semantics, items and weapons, spells outside the player suite, lingering projectiles, states that take
+  control away, class/companion/thief mechanics, player input, game options, our own toggles, sessions and robustness.
+
+I (Claude) write each scenario or suite, run it alone, read the logs and screenshots, record the outcome here, and
+fix what is broken before going on. A fix must change no observable outcome compared with real time, and gets a
+toggle and a test.
+
+**No gap, enforced.** Two inventories list everything that can act or matter during a fight:
+- `python -I tools/world_scripts.py cover`: 7770 script items (blocks with a risk category, hour-scheduled actors,
+  risky dialogue actions);
+- `python -I tools/tbc_coverage.py cover`: 1699 engine items (actions, triggers, opcodes, spells, items, projectiles,
+  states, key bindings, options, ini keys).
+
+Each item is matched to a scenario, a suite, or an n/a reason by `docs/world_cover.tsv` / `docs/tbc_cover.tsv`.
+`tests/tools/test_world_cover.py` fails when:
+- an item is uncovered;
+- an inventory changes (a mod);
+- a scenario named in a cover file has no row here.
+
+A class rule ("area CreateCreature -> S53-S61") is allowed only where every member runs the same engine path. Each
+group says why its members share that path, and which differences (gate kind, place, EA) get a scenario of their own.
+
+# Part 1: scripts
+
+## Inventory (survey 2026-11-28, PST:EE 3.2.2 + PST-UB-Reloaded)
+
+`python -I tools/world_scripts.py summary` (blocks = script blocks; risk = a category other than bookkeeping or
+cosmetic):
+
+| Owner | Blocks | Risk | What they do in a fight |
+|---|---|---|---|
+| area (ARE +0x94, 91 scripts) | 673 | 239 | spawns 55, companion comments via ActionOverride 7, DestroySelf of others 4, global timers 17, own timers 76, Waits 21, cutscenes 52, TeleportParty 2, ForceAIScript 11, doors 51, game over 3 |
+| trap regions (+0x7C, type 0) | 177 | 127 | ForceSpell/ApplyDamage on the walker 36+11, cutscenes 35, Dialogue 18, portals with Wait+travel 22, spawns 17 |
+| info regions | 4 | 3 | Dialogue([EA=2]) |
+| doors (+0x80) | 20 | 16 | Dialogue 7, key doors 5, ActionOverride 1, alarms (SetGlobal) |
+| containers (+0x48) | 23 | 14 | ForceSpell/ReallyForceSpell on the opener 12 |
+| global (BALDUR) | 2 | 1 | Dead(FHJULL) -> Game_Over 3 |
+| cutscene scripts (StartCutScene targets, 341 blocks) | 341 | 341 | run only in cutscene mode: Enemy, spawns, moves, travel, Waits |
+| creature scripts (beyond the queue audit) | 4924 | 3857 | spawns 61, DestroySelf 90, ActionOverride 26, doors 40, game over 14, Kill 10, Polymorph 15, Dialogue 39, global timers 60 (the rest: S01-S50) |
+| actors with an hour schedule | 90 | 90 | appear or vanish when the hour changes (Hive thugs fe001f, dwellers 01ffe0) |
+| dialogue actions (10560) | 3085 risk | | Enemy/Attack 832, XP 981, travel 286, cutscene 245, Kill/Damage 217, Wait 315, StartStore 212, Join/Leave 89, spawns 23, game over 28 |
+
+None in vanilla PST: ARE spawn points (0), rest interruptions with creatures (0), projectile traps (0). Summoning
+spells: only SPIN103 Stories-Bones-Tell (op 177). `cover` lists 117 n/a items, and each line says why: entry-only
+blocks gated on `Current_Area` or `_Visited` (a fight ends on area change, S106), SetPortalCursor-only blocks
+(cursor state only), and BALDUR's one-time init.
+
+## How each scenario runs
+
+Same harness as S01-S50: `tools\scenario.ps1 -Id SNN [-Shots]` runs `tests\ingame\scenarios\SNN_*.lua` behind `lib.lua`
+(header `-- scenario: save=.. env=.. timeout=..`). The held, stuck and endless invariants and the log scan apply;
+exit 0 = ok, 1 = ISSUE, 2 = FAIL. Every scenario also checks, at the end:
+
+1. **Same outcome as real time.** Variables, spawns, deaths, hostility, dialogue, cutscene, area. For anything not
+   obvious, a real-time A/B run `SNNb` (same script, `[tbc] enabled=0`) records the vanilla outcome first.
+2. **Held.** No combatant moves, swings or casts outside its turn. That includes creatures that join mid-fight
+   (from the tick they join), and actions queued on them from outside.
+3. **Ends.** The fight ends, or hands back for a dialogue, cutscene, area change or game over. Nothing is held
+   afterwards (`PSTF_TbcState`, the hold flags) and no HUD of ours is left.
+4. **No fault.** No `faulted`, `CRASH`, Lua error or stale pointer (a destroyed creature's id read again).
+
+Outcome column: `-` not run; `ok`; `ISSUE: ...` (with the log line); `FIXED` (commit); `n/a: ...` (with evidence).
+
+## Phase 0: tooling (done or to build before the first scenario)
+
+| Item | State |
+|---|---|
+| `tools/world_scripts.py` (summary, blocks, areas, dlg, cover) + `docs/world_cover.tsv` + `tests/tools/test_world_cover.py` | done |
+| `lib.lua`: `S.areaVar(name, v)` (the save's own area scope), `S.walkInto(id, region)`, `S.openBox(id, box)`, `S.spawnAt(cre, x, y, ea[, script])`, `S.afterRounds(n, fn)`, `S.dialogPath{dlg, speaker, replies}` (opens a real DLG with a combatant as speaker and clicks the given reply numbers), `S.setHour(h)` | to build |
+| Probe `PSTF_Regions([radius])` -> `id:kind:trapped:detected:script:x,y;..` (regions, doors, containers near the party) | to build |
+| Probe `PSTF_RegionEnter(id, name)` (walk onto the region's centre, as a ground click) | to build |
+| Probe `PSTF_RoundTicks()` -> world ticks of the last round, rounds, mean; `PSTF_GlobalTimer(name, scope)` -> seconds left | to build |
+| Log `tbc: X: held, queue grew [..] (from outside its turn)` + combat.log `QUEUE ... from outside` | to build |
+| Log `tbc: X joins the fight (spawned at tick N)`; `tbc: X vanished (destroyed/schedule) mid-fight`; combat.log `TRAP` (region/box, who, spell or damage, walker's turn state) | to build |
+| Log `tbc: cutscene mode: fight N hands back` / `tbc: no fight in cutscene mode (N hostiles seen)` | to build |
+
+## G1. Actions queued on combatants by other scripts (ActionOverride)
+
+The engine path is the same for every owner. The owner's own action `ActionOverride(target, X)` puts X on the
+target's queue (area, door, creature or dialogue alike). The target may be held, so the differences that matter
+are whose turn it is and what X is: a dialogue, bookkeeping, or DestroySelf.
+
+| Id | Save | Setup | Expected (real time) | What I check | Outcome |
+|---|---|---|---|---|---|
+| S51 | 000700130 Inventory Management (AR0600) | A fight with Morte in the party (Hive thugs spawned near); mid-fight `AR0600Morte_Clerks_Comment`=0, while it is a foe's turn | The area script runs `ActionOverride("Morte",StartDialog("Morte","DMORTE"))`: Morte's comment dialogue opens | Opens (at once or at Morte's turn), never lost; `queue grew` line; dialogue handback (S36 rules); the fight goes on after | - |
+| S52 | 000700114 FallFromGrace Joins Party (AR0600) | Same with Grace (`AR0600Grace_Clerks_Comment`=0), set during Grace's own turn after she has moved | Same | Her turn's action is kept or spent as in real time; the dialogue opens once | - |
+| S88 | 000700062 The Number of Ku Yin (AR0109) | A fight near door 0109DOOR; force it (BashDoor) on a party turn | `ActionOverride([RACE=49],SetGlobal("AR0109BD_FORCEDDOOR",1))` sets the variable | Variable = 1; nothing faults when the RACE=49 target is held, or when there is none | - |
+| S68 | 000700182 Baator (AR1000); a Mortuary save (AR0201-0203) | A script replaced from outside: AR1000#4 `ChangeAIScript("ar1000ch",7)` re-run mid-fight (`Current_Area` != 1000); Mortuary `ForceAIScript("Morte","0201dmor",1)` while Morte is held | The new script runs | It runs from the creature's next own turn; the kept queue (`keep_queue`) of the old script is handled as in real time (record what the engine drops) | - |
+| S117 | 000700186 Carceri Return (AR0900) / AR0500 save 088 | Creature-to-creature: 0500THOK (Thorp/Zerb/Gort) `Die()` -> `ActionOverride("Red_Abishai",IncrementGlobal(..))`; kill one mid-fight while the Abishai is a held combatant | The Abishai's counter goes up | Counter set even though its owner is held (bookkeeping is instant) | - |
+
+## G2. Creatures created during a fight
+
+The engine path is the same for every owner (`CreateCreature*` adds a sprite to the area). What differs is the gate
+(variable, NearLocation crossed by a walker in its turn, a death, a timer), the place (inside or outside the join
+radius), the EA (hostile, neutral, ally), and a script given at once (ForceAIScript).
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S53 | 000700083 Got The Key (AR0403) | A fight with the thugs; mid-fight `AR0403Tenement_Alarm`=1 (AR0403#6) | SDThug1/2/4/6 spawn far off, walk in, join on arrival; the variable goes to 2 | `joins the fight (spawned)`; no swing before its first turn; one spawn set | - |
+| S54 | 000700073 Found the Bronze Sphere (AR1700) | Fight a ghoul; the walker whose turn it is reaches (1717,1273) (AR1700 NearLocation blocks) | GhoulM01-03 appear around the walker in its turn | Spawns held from the tick they appear (inside the radius); first turn next round; the walker's turn not cut | - |
+| S55 | 000700069 On to Dead Nations (AR1400) | A fight running; walk to (964,1093) | A Varg pack (5+) spawns next to the party | As S54, many at once; frame time | - |
+| S56 | 000700061 Cleared Trash Warrens (AR0108) | Mid-fight `AR0108Trash_Warren_Spawn`=1 (AR0108#4: spawns with `Wait(2)` between) | Every spawn of the response happens | Spawn count = the script's; the area's Waits run while combatants are held | - |
+| S57 | 000700027 Cleared Entrance (AR0208) | Spawn STRAHAN hostile, kill him mid-fight | `Dead(Strahan)` -> GSpirit spawns once (bit 2) | Spawn after the death, its side by EA | - |
+| S58 | 000700091 Got the Grimoire (AR0508) | `BitClear 0508_Status 1`, `Mantuok_Dead_KAPUTZ`=0 mid-fight (AR0508#3: CreateCreature + ForceAIScript "0508mant") | Mantuok appears with his script | His first action comes in his own turn, with his forced script | - |
+| S59 | 000700136 Spoke to Splinter (AR0601) | Mid-fight `GLOBALThorncombe`=4 / `Eli`=4 (AR0601 arrivals) | A neutral plot NPC arrives | A neutral spawn is not pulled into the fight; it walks in real time | - |
+| S60 | 000700130 (AR0600) | Mid-fight `SetGlobalTimer("0600_Dilg","AR0600",10)` + `BitSet 0600_Status 8` (AR0600#14-16) | Dilignc + HBDYGrd spawn when it ends; door ar0600d4 opens, `Wait(1)`, closes | Spawn and door as in real time; the door closing does not trap a walker (paths: S69) | - |
+| S61 | 000700130 (AR0600) | Rail rushers (AR0600#17-..: area `StartTimer(3..10,30)` + TimeOfDay) during a long fight | One wave per timer as in real time | The area's own timers count on world time; rushers join or pass by EA | - |
+| S80 | 000000126 Hive test save (AR0400) | `AR0400Know_Ambush`=1, a fight running; the walker enters "Ambush Trigger" (0400ABSH, HarmlessEntered) | Damthug1.. spawn | Trap-region spawn: same checks as S54. Also 1405DOOR (grave robber, SinisterPoof) by the same path | - |
+| S118 | 000700104 Coaxmetal (AR0501) | Coaxmetal hostile; let its own script create IGARM (`CreateCreatureImpassable`) | The arm joins; its sparks (`ForceSpellRESNoFeedback`) resolve on its turn | Impassable creature in path previews and smart paths; S41 was thin here | - |
+
+## G3. World time: global and area timers, TimeOfDay, against rounds
+
+A round with N combatants takes about N x 51 ticks of world time (`docs/TBC_RESEARCH.md`). Global timers, area
+timers, area Waits and the hour run on world time. Each round of a long fight therefore lets more script time pass
+than real time would. This is exact by the clock, but may be a playability issue.
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S114 | 000700083, 000000200, 000000126 | `PSTF_RoundTicks()` in the S53, S48 and S54 fights | - | Mean world ticks per round for 5, 8 and 14 combatants: recorded here | - |
+| S62 | 000700186 Carceri Return (AR0900) | Mid-fight `AR0900Thug_Dead`=3 (AR0900#13: IncrementGlobal, `Wait(2)`, SetGlobal) | Both steps happen, 2 s of world time apart | Area-script Waits are never held | - |
+| S64 | 000000126 Hive (AR0400) | `S.setHour(4)` at minute 55, then a fight across the hour (AR0400 RKCHSR/ADYZOEL `TimeOfDay` spawns) | The night/day spawns appear when the hour changes | Spawn while a fight runs: G2 checks | - |
+| S103 | 000000126 Hive (AR0400) | Fight the Hive thugs (THUGB1A-D, schedule fe001f = 17:00-04:59) from 04:50 until past 05:00 | At 05:00 the engine removes them from the area | The fight drops them (`vanished`), no stale id, the HUD card goes, and the fight ends if no foe is left. Dwellers (01ffe0) appear at 05:00 and are not pulled in | - |
+
+**Decision for the user** once S114/S60/S61/S103 are measured. I won't change this on my own:
+- **A. Keep it.** World time is the truth, and it matches `[tbc] script_timers` for creature timers.
+- **B. Pace world time per round.** Global and area timers and the hour advance one ROUND_LENGTH per round, so a
+  timer sees less than the wall clock. Toggle `[tbc] world_round_clock`.
+
+## G4. Deaths, destruction and game over watched by other scripts
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S63 | 000700077 Killed Many-As-One (AR1600) | Spawn Mantuok (1600mant) hostile, kill him mid-fight | AR1600#10: `ActionOverride("Mantuok",DestroySelf())`, the corpse goes | The director drops the id, no stale pointer (`Plausible`), the card goes | - |
+| S65 | 000700181 Spoke To Fjull (AR1101); 000700204 (AR1204) | Make Fjull hostile and kill him: BALDUR `Game_Over`=3. AR1204: `Quit_Game`=1 mid-fight (`QuitGame(1,3)`). AR0110 Pharod death: same Game_Over path | The engine's game-over sequence | The variable is set and the fight is over before the game-over screen; no fault on the way out (the run stops at the screen) | - |
+
+## G5. Cutscenes and movies while a fight runs
+
+Every cutscene starts with `StartCutSceneMode` (area, trap, dialogue, creature). After that the cutscene scripts
+(341 blocks) drive creatures with `CutSceneId`. Two rules: a running fight hands back at once, and no fight starts
+or holds a creature while cutscene mode is on. Hostiles made during the cutscene start their fight after
+`EndCutSceneMode`.
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S66 | 000000126 Hive (AR0400) | Fight the thugs, then `GLOBALDamsel_Ambush`=1 (AR0400#12 -> cutscene 0400cut2) | The cutscene plays; its Damsel turns Enemy and runs off (0400CT2B), the thugs spawn (0400CUT2) | The fight hands back at StartCutSceneMode; cutscene movement is not held; afterwards a new fight starts with the ambushers | - |
+| S92 | 000700196 First Companion (AR1201) | Trigger the Ignus shadow cutscene (1201CI13 -> CI14: `Enemy()` inside cutscene mode) | Cutscene, then the companion fight | `no fight in cutscene mode`; the fight starts after EndCutSceneMode and the shadow gets turns | - |
+| S76 | 000700162 Spoke To Ravel (AR0610); 000700204 (AR1204) | A party walker enters a cutscene trigger region (0610ICT1) during a fight; AR1204: 1204TRIG (cutscene + spawn) | Cutscene plays | As S66, triggered by a walker in its own turn | - |
+| S71 | 000000126 | `Disable Movies`=0 for this run only (restore after); mid-fight `StartMovie("Carceri")` from Lua | The movie plays, the fight goes on or ends | No stuck turn or fault after the movie screen; held state survives the screen switch | - |
+
+## G6. Area travel and teleport during a fight
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S106 | 000000126 | A party member walks into a travel region on its turn with foes near (the Hive exits) | The engine's rule: travel refused with foes near, or the party moves | Fight over on the area change; in the new area nobody is held, no HUD; the new area's entry blocks run (the basis of the entry-only n/a) | - |
+| S107 | 000000126 | Withdraw (maneuver) into a travel region | Same | Same, with the withdraw walk | - |
+| S67 | 000700162 (AR0610) | Mid-fight `GLOBALRavel_Curst_Portal`=2 (AR0610#0 TeleportParty AR0700) | The party lands in Curst | Same checks as S106 | - |
+| S78 | 000700181 (AR1101) or a save in AR1900/AR1800 | A walker enters a portal region with `Wait` then travel (1900PRT*, 1100PRT2) during a fight | The portal sequence runs | The region's Wait is not held; the area change ends the fight | - |
+| S79 | 000000126 | A hostile walks into a travel region in its turn (EscapeArea-like exit) | It leaves the area | `leaves the fight (left the area)` (S34 rules) | - |
+
+## G7. Trap regions crossed during a turn
+
+The engine path is the same for all of them. The region runs its own script on `Entered`; `ForceSpell([EA=2], N)`
+casts from the region at the walker. Differences: spell vs damage, a Wait first, a non-party walker, a detected trap.
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S72 | 000700083 (AR0403) | A fight next to trap1..4 (0403TRAP: ForceSpell 2001, 2003); the walker's path crosses one | Both spells hit the walker, once | combat.log `TRAP`; projectile lands within its flight time (a region is never a combatant); the walker's turn ends; one trigger | - |
+| S73 | 000700162 (AR0610) | The S01 Ravel fight with maze traps (0610TRAP, 2202) between the party and her | Traps go off on the way | As S72, inside a boss fight with spell steps | - |
+| S74 | 000700178 Prison Exploration (AR0702) | Spike, acid, frisbee and missile traps (0702SPIK/ACID/FRIZ/ARRW) | Same | Damage, combat text, death on a trap mid-turn (S113) | - |
+| S75 | 000700196 (AR1201) | 1201TRAP (Wait, then the cast) | Same | The region's Wait runs on world time while the walker waits for its turn | - |
+| S81 | 000700083 (AR0403) | A hostile walks over trap1 in its turn | `Entered([EA=2])` does not fire for it (vanilla) | Record vanilla; nothing for non-party walkers | - |
+| S91 | 000700083 (AR0403) | Detect a trap (flag), order a walk whose line crosses it, `smart_paths` on and off | Our detour is no worse than the engine path | Record what the engine does; a detour onto a detected trap that the engine path avoids = ISSUE | - |
+| S113 | 000700178 (AR0702) | A party member with 1 HP walks over a damage trap in its turn | Dies on the trap | `leaves the fight (dead)`; the order goes on (S47) | - |
+| S77 | 000700070 Spoke with Hargrimm (AR1500); 000700097 Inside the Foundry (AR0502) | A walker enters a dialogue region (1500LIPS, 0502FORG info region) during a fight | The region's Dialogue([EA=2]) opens | Dialogue from a region object: handback, then the fight goes on | - |
+
+## G8. Containers and doors during a fight
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S82 | 000700083 (AR0403) | On a party turn, open 0403BOX (ForceSpell 2003; DestroyPartyItem) | Trap spell on the opener; container screen | The turn's action is spent as in real time (record it); the container screen keeps the fight like the inventory | - |
+| S83 | 000700061 (AR0108) | 0108TRP2/3 (ForceSpell 2009/2008) | Same | Same | - |
+| S84 | 000700188 All Party Levelled Up (AR0901) | 0901TRP1-3 (ForceSpell 2009/2004, `ReallyForceSpell(..,2501,9)`) | Same | Same, with a caster-level spell | - |
+| S90 | 000000126 | A locked door/box with `[locks] rolls` mid-fight | Roll panel (world paused), then the engine's own action | The lock wait inside a turn: no stuck turn; the turn ends after the attempt | - |
+| S85 | 000700077 (AR1600) | Open 1600DOOR mid-fight (`Guards_Angry`=1; FailedToOpen -> Dialogue) | Guards turn hostile and join; the failed-open dialogue opens | Joiners (S27 rules); door dialogue handback | - |
+| S86 | 000700070 (AR1500) | Open 1500DOOR mid-fight | `AR1500Undead_Alert`=1, the undead come | Joiners | - |
+| S87 | 000000126 Hive (AR0400) | 0400DOOR `Dialogue([EA=2])` while a fight runs | The dialogue opens | Door-object dialogue handback | - |
+| S89 | 000700083 (AR0403) | Key doors 0403DOOR/DOR2 (DestroyPartyItem + SetDoorLocked) opened in a turn | As real time | Key taken once; door state | - |
+| S69 | 000700062 (AR0109); 000000126 | AR0109#2 `SetDoorLocked; OpenDoor` mid-fight; a party walk through a closed door; a door closed (CloseDoor) on a walker's path mid-walk | Doors and walks as in real time | Search map and our smart-path footprint cache follow the door; no stuck walker at the door (`WALK`, stuck report) | - |
+| S120 | 000700136 (AR0601) | Jumble (0601JUMB#15) or Montagu (0601MONT) opens a door in its own script while a fight runs | The door opens | A creature-opened door: same checks as S69 | - |
+
+## G9. Dialogue actions from a dialogue opened mid-fight
+
+All 3085 risky dialogue actions run the same engine path. The dialogue ends, and its actions go on the speaker's
+queue (or the target of an action inside it). S36-S40 showed that a dialogue can open mid-fight. Each scenario
+opens a real DLG with a combatant as speaker (`S.dialogPath`) and clicks to a node with that action kind. The route
+is found with `tools/dlg_checks.py dump DLG` when the scenario is written.
+
+| Id | Save | DLG / action (example) | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S93 | 000700061 (AR0108) | DBISH a20 `Enemy(); Help(); Attack(Protagonist)` | The speaker turns hostile, Help brings its team | Joins on the right side; Help joiners; its Attack in its own turn | - |
+| S94 | 000700080 Need to Speak to Dakkon (AR0400) | DANNAH a269 `LeaveParty(); Enemy(); Attack(Protagonist)` (Annah turns on the party) | Annah leaves the party and attacks | A party member changes sides mid-fight: slots, HUD, 8-party arrays, turn order | - |
+| S95 | 000000126 Hive | DBARKING a24 (ApplySpell + XP) and any `AddexperienceParty` node; area/creature XP blocks | XP mid-fight; the Level Up button shows | No level change until the button (PST); HP and the hover card right | - |
+| S96 | 000700130 (AR0600) | DAELWYN a11 `Kill(Protagonist)`; DFORGE `Damage(Protagonist,LOWER,10)` | TNO dies / takes damage | The death path from a dialogue (S46 rules) | - |
+| S97 | 000000126 | DGHIVERM `EscapeArea()`; CUBE a9 `TeleportParty` | The speaker leaves; the party travels | Speaker leaves the fight; area change ends it (S106) | - |
+| S98 | 000700195 In The Fortress (AR1200) | DDEIONS a37 `StartCutSceneMode(); StartCutSceneEx(..)`; BLADEIM a0 `StartMovie`+Game_Over | Cutscene / movie / game over | Handback (G5) | - |
+| S99 | 000700136 (AR0601) | DJOLMI a11 `FadeToColor; Wait(3); FadeFromColor` with Jolmi a held combatant | The fade goes out and back | The screen never stays black because the speaker's Wait is held | - |
+| S100 | 000000126 Hive | A merchant's `StartStore` (D300MER1 family) mid-fight | The store screen opens | Fight kept across the screen (like the inventory); nothing acts while it is open | - |
+| S101 | 000700202 Spoke With Practical One (AR1203) | DINCAR2 a1 `Polymorph; SmallWait; Enemy; Attack`; spawn (DMONJUG `CreateCreatureAtFeet`); DADAHN a1 `DestroySelf`; ApplySpell (DJUMBLE) | As real time | Polymorph card/name, spawn joins, destroyed speaker drops out | - |
+| S102 | 000700130 (AR0600) | DABLE a15 `SetGlobalTimerRandom`; a door or portal action (D610POR1) | As real time | Timer set; door/cursor | - |
+
+## G10. Summons, allies, companions
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S105 | 000000200 PSTF-8-Party | Mid-fight `CreateCreature` of a thug with EA ALLY (4), one with FAMILIAR, next to the 8-member party | It joins the party side with its own turns and card; party AI leaves it to its script | `PSTF_Side`, turns, card, 8 + 1 cards | - |
+| S115 | 000000200 | The S105 ally is destroyed in its own turn and in another's | It leaves; the order goes on | Like S47 | - |
+| S112 | 000700130 / save with Morte+Annah | A companion's own script opens a banter (`Dialogue(Player1)`) while it is held (find with `bcs.py who MORTE`, `grep Dialogue`) | Opens at its turn or at once; never lost | As S51 | - |
+
+## G11. Rest, save, load, menus during a fight
+
+| Id | Save | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S108 | 000000126 | Rest mid-fight (button and `RestParty()`) | Refused with foes near (`CanRestParty`) | No fault; the fight goes on | - |
+| S109 | 000000126 | Load a save from the menu mid-fight (the same one, then another) | The new game has no fight, nobody held, no HUD of ours | Hold hooks (ProcessAI, ProcessPendingTriggers) and the director reset; a new fight starts normally | - |
+| S110 | 000000126 | Main menu mid-fight, then Continue | As S109 | As S109 | - |
+| S111 | 000000126 | The world map button / travel screen mid-fight | Refused or allowed as in real time | No fault, the fight goes on or ends cleanly | - |
+| S116 | 000000126 | Container, store (S100), inventory and journal screens while an enemy is acting | Nothing acts while a screen is open; the turn resumes after | Held invariant across screens (tbc_apr covers the inventory only) | - |
+
+# Part 2: engine features beyond scripts
+
+Inventory: `python -I tools/tbc_coverage.py summary` (2026-11-28). It lists:
+
+- 159 actions used by any script or dialogue, each with its economy class read from `src/modules/tbc/economy.h`;
+- 80 triggers;
+- 131 effect opcodes in SPL/ITM/EFF;
+- 168 spells with an ability header, by origin (93 player, 22 innate, 53 creature/script/item/other);
+- 703 item abilities (463 magic, 227 melee, 12 ranged, 1 launcher);
+- 20 area projectiles;
+- 42 STATE bits;
+- 155 key bindings (BGEE.LUA `keybindings`);
+- 112 Baldur.lua options;
+- 129 of our ini keys.
+
+`tools/tbc_coverage.py cover` matches each item to `docs/tbc_cover.tsv` (1699 items, 0 uncovered).
+
+## G12. Action economy: every action the game uses has a deliberate class
+
+`economy.h` decides what costs the turn's one action. 110 used actions fall through to "the turn's action"
+(`class=turn`). 89 of them are **INSTANT.IDS** actions, which take no time in real time. Examples: SinisterPoof,
+SendTrigger, Shout, MoraleDec, ApplySpell, Kill, Damage, FullHeal, OpenDoor/CloseDoor, CreateCreatureImpassable/AtFeet,
+GiveItemCreate, SetDialog, FadeToColor, ForceAttack, CutSceneId, JoinParty, TeleportParty, StartStore,
+AddexperienceParty. An AI response such as `SinisterPoof(..); Attack(..)` may therefore lose its attack in that turn.
+
+Two more lists have no class at all:
+- walking actions missing from `IsMoveAction`: RunToPoint (118 uses), RunToObject, RunningAttack, RunToSavedPlace;
+- timed cosmetic actions: RandomFace (180 uses), Recoil, StaticSequence, PlaySequenceTimed, SetRenderable.
+
+| Id | What | Expected | What I check | Outcome |
+|---|---|---|---|---|
+| S122 | Unit test `test_economy_table`: a generated table of every used action id with its decided class (one decision per instant action, recorded below: free = bookkeeping, turn = a real act such as ForceAttack). Then an AI scenario (Hive, save 126) runs `X; Attack(Player1)` for each instant action in one turn | As in real time: the instant action, then the attack in the same turn | The attack lands in that turn for every free one; the table fails on a new unclassified action (a mod) | ok 2026-11-28: unit `tbc economy table` (159 actions: 125 free, 11 move, 11 idle, 7 turn, 3 cast, 2 forced, 0 undecided; every free one leaves the Attack its turn, party and AI); in game `tests\ingame\tbc_instant.lua` (10 instants, Attack took the action each turn). Engine fact: queued instants resolve inside ProcessPendingTriggers (`CGameSprite::ResolveInstants`, lin 56FC10 / win 14043B250, loops DoAction while the action is instant), so an instant is never the current action when the economy samples, even after a timed lead action: `instant_free=0` passes in game too; the unit table is the guard |
+| S123 | RunToPoint/RunToObject/RunningAttack/RunToSavedPlace by an AI and by the party (Always Run); RandomFace, Recoil, StaticSequence, PlaySequenceTimed, SetRenderable, WaitSync, PlaySoundThroughVoice, JumpToPoint, ApplyDamage, StartDialog | A run spends movement (run scale), not the action; timed cosmetic ones cost nothing | combat.log ACTION/MOVE lines per action; the economy table | - |
+
+Economy decisions (S122, 2026-11-28; `src/modules/tbc/economy.h`, table `tests/unit/economy_table.h` from
+`python -I tools/tbc_coverage.py economy`; toggle `[tbc] instant_free`, combat.log `ACTION ... (instant/cosmetic: not
+the turn's action)`):
+
+| Actions | Class | Why |
+|---|---|---|
+| The 88 INSTANT.IDS actions other than ForceAttack (rewards, party items/gold, journal, text, fades, cursor, sounds, view, dither, explore, doors, spawns, SinisterPoof, SendTrigger, Shout, morale, dialog/talk counters, SavePlace, Kill, Damage, ApplySpell, FullHeal, cutscene mode, StartStore, TeleportParty, Join/LeaveParty, StartMovie, QuitGame, SaveGame) | free (`IsInstantFree`) | instant in real time: "X; Attack" attacks in the same AI update. Kill/Damage/ApplySpell are plot effects with no swing or cast; the screen-leaving ones hand the fight back (G5/G6/G11) |
+| ForceAttack | turn | one real swing |
+| RunToPoint, RunToObject, RunToSavedPlace | move | walks at run speed; S123 checks the run feet |
+| RunningAttack | turn | runs up (movement), then the attack round, as Attack |
+| RandomFace | idle + wait | ambient idling like RandomTurn: an AI is nudged / its lead wait skipped |
+| Recoil, StaticSequence, PlaySequenceTimed, SetRenderable, WaitSync, PlaySoundThroughVoice, zoom (3), ShowFirstTimeHelp, SetNoOneOnTrigger, StartCutScenePST, JumpToPoint, ApplyDamage | free | timed cosmetics / cutscene plumbing / a jump / a damage effect: no attack, no cast |
+| Attack, Dialogue, StartDialog, UseItem, ProtectObject | turn (`IsTurnAction`) | a swing, a talk, an item use, a guard order |
+
+A new action (a mod) has class `undecided`: `tbc_coverage.py cover` leaves it uncovered and the unit test fails.
+
+## G13. Triggers whose meaning depends on time or the queue
+
+| Id | Trigger | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S124 | ActionListEmpty (12 uses) | A creature whose block reads `ActionListEmpty()` while `keep_queue` keeps actions across turns | Fires when it would in real time | A kept queue does not make it never-empty (script stalls) or always-empty | - |
+| S125 | PartyScriptsActive (12) + the Toggle AI key | Party AI on/off during a fight | Companion scripts gated on it behave as in real time | Our party-AI handling in turns does not change what scripts read | - |
+| S126 | Trigger/NextTriggerObject (SendTrigger 85 uses), Heard/Shout, ReceivedOrder, Help | The AR0605 bar patrons (0605DOL*/ECC* SendTrigger chains) and a Shout during a fight; receivers held | Delivered once, acted on in the receiver's turn | Pending triggers kept, not lost or doubled (ProcessPendingTriggers hold) | - |
+| S127 | RandomNum | A creature with a `RandomNum` block, held across rounds | Its choices are spread as in real time | Script passes per round vs real time (log the evaluations) | - |
+| S128 | NearSavedLocationPST (199 uses), SavePlace/ReturnToSavedPlace | A patroller pulled into a fight, then the fight ends | It walks back to its saved place | No stuck return walk; no new fight started by the return | - |
+
+## G14. Items and weapons (703 abilities; 70 opcodes outside the spell suite)
+
+The spell suite covers player spells only. `list opcode suite=0` shows 70 opcodes found only in items, weapons, innates
+or creature spells. Examples: op 146/147/148 cast spell (99/83/40 uses), op 319 item usability (102), op 54 THAC0
+(143), op 101 immunity, op 98 regeneration, the tattoos' thieving ops 90-92/104.
+
+| Id | Suite | What | What I check | Outcome |
+|---|---|---|---|---|
+| S130 | Item suite (`tools\item_suite.ps1`, generated `tests/unit/item_table.h`, like the spell suite) | Every usable magic ability (463: potions, charms, scrolls, wands, eyes, teeth) used once in a fight by a party member | The use is the turn's action; charges; effects on the round clock (on in the use turn, decaying per owner turn); spells cast by op 146/148 land in the user's turn; every opcode met is applied (asserted) | - |
+| S131 | Equip suite | Equipped effects (timing 2) of every wearable item: equip and unequip during a turn | Cost of an equip on a turn (vanilla: none; our rule decided here); stats change at once | - |
+| S132 | Weapon suite | Every weapon ability (227 melee, 12 ranged, 1 launcher) used once at a target in a fight | APR per weapon (tbc_apr rules); on-hit effects (poison, drain, op 7/25/54) on the round clock; ammo; weapon speed | - |
+| S164 | Quick weapon/item slots | Switching the weapon slot and using a quick item slot on a party turn | A switch costs what vanilla does; a quick item use = the action | - |
+
+## G15. Spells outside the player suite (75 of 168)
+
+| Id | Suite | What | What I check | Outcome |
+|---|---|---|---|---|
+| S134 | Creature-spell suite | Every other SPL with a header (trap spells SPWI001-010, IGSPARK/IGARM, BD* restored-content spells, PRAYERB/G and SPWI108A sub-spells, HOWL, DHELL ...), cast once by a hostile creature (`ForceSpellRES`) at the party | As the spell suite; a spell the engine refuses for a creature is recorded as vanilla | - |
+
+## G16. Lingering and delayed area projectiles
+
+| Id | What | Expected | What I check | Outcome |
+|---|---|---|---|---|
+| S135 | Cloudkill's lingering cloud (SPWI501: 10 pulses every 75 ticks; the suite vetted one cast's outcome, not the pulses per round) | Each pulse hits as in real time, with the same total on a creature standing in it | Pulses per round with N combatants: a round of ~N x 51 world ticks lets about N/1.5 pulses through while the victims are held. Record it, then decide with G3 whether pulses follow the round clock | - |
+
+## G17. Creature states that take control away
+
+The all-spells suite vetted each state's spell **on a foe** (`docs/SPELL_TEST_PLAN.md`: Horror, Confusion, Pacify,
+Blindness, Howl ...). Untested, and what these scenarios do: the same states **on a party member** (who acts in its
+turn, can the player order it, does the turn end), from non-spell sources (items, scripts, morale), and how our
+nudge and target choice treat them.
+
+| Id | State | Expected | What I check | Outcome |
+|---|---|---|---|---|
+| S136 | Panic (Horror, Ignus' Terror, morale break: MoraleLT/MoraleDec) | The panicked creature flees on its own, a party member too | Its turn runs the engine's flee, then ends; the player can't order it; the flee spends movement | - |
+| S137 | Confused (Confusion SPWI402) | Random acts as the engine picks them | Turn ends; a random target may be an ally | - |
+| S138 | Berserk | Attacks the nearest, ally or foe | Same | - |
+| S139 | Charmed party member | Fights for the other side for the duration | Side change and back (S49 did a foe) | - |
+| S140 | Sleeping, helpless, stunned, held, immobile, disabled | No act; its turn ends at once | Turn skipped quickly; attack bonuses as the engine has them; wakes on the round clock or when hit | - |
+| S141 | Hasted / slowed | APR and walk speed change | Movement feet per turn and APR follow the engine's speed (record vanilla, decide here) | - |
+| S142 | Invisible / improved invisible / nondetection | Foes can't target it by sight | Our nudge `Attack(PlayerN)` needs no sight (S50 note): an AI must not walk to and hit an invisible party member its own script can't see. **Likely ISSUE** | - |
+| S143 | Silenced caster | Its spells fail as the engine says | The failed cast spends the action as in real time; turn ends | - |
+| S144 | Blind | To-hit penalties; AI target choice | Turn ends | - |
+| S145 | Death states: stone, frozen, acid, flame, exploding, dead, really dead | The body changes or goes | Leaves the fight; gore; no stale id | - |
+| S146 | Not targetable, harmless, ranged target (Pacify, Blacksphere) | Others can't attack it | The nudge orders no attack it can't make; no stuck turn | - |
+| S148 | Feebleminded | No casting | As S143 | - |
+
+## G18. Class, companion and thief mechanics (the untested ones)
+
+| Id | What | What I check | Outcome |
+|---|---|---|---|
+| S152 | Thieving in a fight: Pick Pockets on a neutral and a hostile (PickPocketFailed -> hostile), Stealth, Find/Remove Traps on a turn, backstab from stealth (3E sneak attack on and off), Steal | Each is the turn's action; a failed pickpocket starts or joins the fight; backstab as vanilla | - |
+| S155 | Nordom: crossbows (ranged APR) | APR and turn end per crossbow | - |
+| S156 | Dak'kon: karach blade forms, his spells | Blade changes; casts | - |
+| S160 | Raise a dead party member mid-fight with the priest spell SPPR502 (SPIN108 is vetted) | Rejoins the order with a turn next round; card back | - |
+| S151 | The Nameless One's class change (SetNamelessClass, 39 uses) or disguise (SetNamelessDisguise) in a dialogue during a fight | APR, THAC0, spells and the hotbar follow the new class at once | - |
+
+## G19. Player input during turns
+
+| Id | Keys / input | What I check | Outcome |
+|---|---|---|---|
+| S161 | Page keys during an enemy turn and on a party turn: Journal, Map, Mage/Priest Spells, Character Stats, Return To Game (inventory and options: tbc_apr, tbc_screens) | Screens open; fight and order kept; nobody acts while a screen is open (S116) | - |
+| S162 | Action keys: Attack, Cast Spell, Guard, Equipment, Use Item, Special Abilities, Dialog, Formations, Stop | On a party turn each starts its act (Stop cancels the walk, keeps the action); during an enemy turn each is refused | - |
+| S163 | Select Character 1-6 and Multiselect keys, the drag box, during an enemy turn and on a party turn (the mouse selection lock: tbc_hud) | Selection lock: only the active member can be ordered | - |
+| S165 | Misc: Quick Save, Quick Load, Location, Open Dialogue Window, Center Character, Toggle Always Run (run vs walk feet), Zoom, scroll keys (with camera follow), Toggle Quick Loot, Toggle Combat Log | Each does what it does in real time or is refused with a message; camera follow and the keys don't fight | - |
+| S166 | Spell hotkeys (75 mage, 18 priest, 6 innate) | On a party turn the cast starts (the action); during an enemy turn: refused, not queued for later | - |
+| S167 | Pause (Space) and the engine's auto-pause during a fight; mouse: right-click cancel, double-click, a click on a foe during its turn | The pause holds the turn; unpause goes on; no input queues an act out of turn | - |
+
+## G20. Game options (Baldur.lua)
+
+| Id | Options | What I check | Outcome |
+|---|---|---|---|
+| S169 | Difficulty Level (all 5), Suppress Extra Difficulty Damage, Nightmare bonuses, Maximum HP | Damage scaling, HP, XP as vanilla (the engine applies them; we must not double or skip) | - |
+| S170 | Auto Pause State (every bit), Auto Pause Center, Pausing Map | An auto-pause in a turn holds and resumes it; "enemy seen" doesn't fire every turn | - |
+| S171 | 3E Thief Sneak Attack | The backstab rule follows the option (S152) | - |
+| S172 | Effect Text Level, Extra Feedback, Duplicate Floating Text, HP Over Head, Show Enemy Health, Health Bar Settings, Render Actions, Combat UI/CombatH/X/Y, Critical Hit Screen Shake, sounds, weather | Our combat text and cards next to each setting: no doubled lines, nothing hidden | - |
+| S173 | Always Run, Terrain Hugging, Ranged Weapon Switching, Quick Item Mapping, Bored Timeout (`no_bored`), Heal Party on Rest, Cheats, Maximum Frame Rate (30/60/120: tick_ms and smooth), Path Search Nodes, Disable Cosmetic Attacks 0 and 1 | Movement feet, APR, path previews and smooth frames right at each value | - |
+
+## G21. Our own toggles (129 ini keys)
+
+| Id | What | What I check | Outcome |
+|---|---|---|---|
+| S175 | Every 0/1 key off once in its feature's test (the existing toggle checks listed per key as they run); numeric keys at their min and max; all modules off at once in a fight | All toggles off: no hook installed (log), no menus of ours, the fight plays in real time like vanilla (`deploy -Remove` A/B on the same scripted scenario: same variables, same deaths) | - |
+
+## G22. Sessions and robustness
+
+| Id | What | What I check | Outcome |
+|---|---|---|---|
+| S176 | 30 fights in a row in one session | Memory, handles, fps, log and combat.log size flat | - |
+| S177 | Quick save right after a fight; load during a fight x10 | No held state left, no leak | - |
+| S178 | 20 area changes with fights between (walkthrough saves) | Director, caches and hooks reset per area (party8 arrays, path caches) | - |
+| S179 | A test-only env that faults inside each GuardedCall handler (tbc tick, overlay, smooth, lighting) | The feature turns off with `faulted`, the game runs on, the fight hands back to real time | - |
+| S180 | Two groups of hostiles far apart, both near party members | One fight or two as the join radius says; nobody outside a fight held | - |
+| S181 | A fight starts while a dialogue, store, container or rest screen is open (ambush) | The fight waits for the screen; nothing acts behind it | - |
+| S182 | A fight starts during an area transition or right after loading | No fight before the world is up; clean first frames | - |
+
+## G23. Player spells not vetted yet
+
+The all-spells suite cast all 93 player spells in a fight (`tests/unit/spell_results.h`: 93 ok, 2026-11-25).
+`docs/SPELL_TEST_PLAN.md` vetted 87 of them one by one. These are not vetted:
+
+| Id | Spell | Setup | Expected | What I check | Outcome |
+|---|---|---|---|---|---|
+| S183 | SPPR502 Raise Dead | A dead party member (S47 setup), Grace casts it in her turn | Alive at 50 % HP | Joins the turn order at its next round with a card (same run as S160) | - |
+| S184 | SPWI108 Pacify, real cast | Dak'kon casts it in a crowd (Hive thugs, level <= 6): the engine picks 2-8 creatures itself, never the clicked one | The picked ones stop fighting; damage ends it (SPWI108A) | Picked creatures lose their turns; a hit wakes them for their next turn; the suite only forced its effect | - |
+| S185 | SPWI307 Hold Undead | A Mortuary save with zombies (AR0200-0203 walkthrough saves), fight them | 1d3 undead held; living unaffected | Held undead lose their turns; held time on the round clock | - |
+| S186 | SPPR304 Speak with Dead | Cast at a corpse during a fight | The talk opens (OOC spell) | Dialogue handback; the fight goes on | - |
+| S187 | SPPR307 Remove Curse | A cursed item equipped, cast in a fight | The item can be removed | The cast is the action; the unequip after | - |
+| S188 | SPWI215 Knock | A locked door/box near a fight (S90 setup) | Unlocked (`PSTF_Locks` locked -> 0) | The cast is the action; lock rolls not opened for it | - |
+
+SPIN001-015 (hidden plumbing spells that give or remove the special abilities, hiccups, uncurse) never run in a
+fight on their own: the scripts and dialogues that cast them are covered in part 1 (n/a in `docs/tbc_cover.tsv`).
+
+## Already tested (not in this plan)
+
+These came up while building the plan, but existing tests already cover them:
+
+- **S70 idea**: cinematic spell freezes: spells finish in their turn (commit 4f48b61, the all-spells suite).
+- **S104 idea**: Stories-Bones-Tell: vetted 2026-11-25 (SPELL_TEST_PLAN: dialogue opens, its delayed EFF holds no fight).
+- **S119 idea**: DestroySelf of a combatant in its own turn: S20 (O destroyed by the bar's script, ok).
+- **S121 idea**: Kill(Player1) from Lothar's script: S22 (TNO dies, Mortuary, the fight ends cleanly).
+- **S133 idea**: innates SPIN101-108 and SPIN106 (Horror): each vetted by hand 2026-11-25 (SPELL_TEST_PLAN special abilities).
+- **S147 idea**: Blur / mirror images on the round clock: tbc_rules.lua; Enoll Eva's Duplication vetted (spell suite).
+- **S149 idea**: poison/disease damage over time per owner round: tbc_rules.lua, tbc_hive.lua (Adder's Kiss), spell suite.
+- **S153 idea**: Morte's Litany of Curses and Skull Mob: vetted (SPELL_TEST_PLAN); his teeth items go to S130.
+- **S154 idea**: Kiss (Grace's, SPIN107) vetted; Annah's backstab goes to S152.
+- **S157 idea**: Vhailor's polymorph join: S24; his weapon goes to S132.
+- **S158 idea**: Grace's priest casts: she is the all-spells suite's priest caster (18 priest spells ok).
+- **S159 idea**: Ignus: tbc_ignus_fire.lua (fire lands before his turn), floating walker (tbc_moves notes).
+
+# Run order
+
+1. Phase 0 tooling (part 1) and the generated tables of part 2 (economy table; item, weapon, innate and creature-spell tables).
+2. **G12 economy** (S122, S123), at unit level first: a wrong class affects every other scenario's turn.
+3. G2 spawns, G7/G8 traps and containers; S114 measured on the way.
+4. G5 cutscenes, G6 travel (S106 first: the entry-only n/a rests on it).
+5. G17 control states (S142 invisibility first: a likely ISSUE), G13 triggers.
+6. G1, G4, G9 dialogue actions, G10.
+7. Suites: S130 items, S131 equip, S132 weapons, S134 creature spells; S135 Cloudkill pulses; G23 unvetted spells.
+8. G18 class and companions, G19 input, G20 options, G11 sessions.
+9. G21 toggles (S175) and G22 robustness, last, on the fixed build.
+10. G3 and S135 decisions with the user (world time against rounds).
+
+One item at a time. Before calling anything an ISSUE, the log line that explains it must exist (CLAUDE.md). A fix
+re-runs its whole group and the S01-S50 scenarios that share the mechanism.
+
+## Findings so far
+
+- **S122 (G12), 2026-11-28.** 89 instant actions fell through to "the turn's action". In practice the engine resolves
+  queued instants within one AI update (ProcessPendingTriggers -> ResolveInstants), so the economy never saw them in
+  the S122 setups; reclassified anyway (unit-guarded) so a case where one is sampled cannot cost an AI its attack.

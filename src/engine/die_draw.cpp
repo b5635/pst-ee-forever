@@ -28,7 +28,8 @@ Gl g_gl = {};
 void(__stdcall* g_gen_mipmap)(unsigned) = nullptr;
 bool g_tried = false, g_ready = false;
 unsigned g_prog = 0, g_tex = 0;
-int u_tex = -1, u_e0 = -1, u_e1 = -1, u_e2 = -1, u_face = -1, u_w = -1, u_target = -1;
+int u_tex = -1, u_e0 = -1, u_e1 = -1, u_e2 = -1, u_face = -1, u_w = -1, u_target = -1, u_ink0 = -1, u_ink1 = -1,
+    u_line = -1, u_alpha = -1, u_centre = -1, u_rad = -1;
 int g_atlas_w = 0, g_atlas_h = 0;
 std::wstring g_atlas_path;
 int g_drawn = 0, g_failed = 0;
@@ -50,7 +51,21 @@ uniform sampler2D u_tex;
 uniform vec3 u_e0, u_e1, u_e2;  // edge lines: dot(n, p) + c, n unit and inward
 uniform vec4 u_face;            // lit face colour, number shade
 uniform float u_w;              // edge line half width, px
+uniform vec3 u_ink0, u_ink1;    // number outline, number fill
+uniform vec3 u_line;            // edge line colour
+uniform float u_alpha;          // whole die (fading out)
+uniform vec2 u_centre;          // die centre, window px (gl_FragCoord space)
+uniform float u_rad;            // die radius, window px
 in vec2 v_uv;
+// Material: value noise in face-local coordinates (distances to two edges: the grain turns with the face, never
+// swims), a bevel that darkens towards each edge (rounded, worn edges), a round light falloff over the whole die
+// and a fine speckle. Only the face colour gets it: numbers and edge lines stay crisp.
+float hash(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+float vnoise(vec2 q) {
+  vec2 i = floor(q), f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
 void main() {
   vec2 p = gl_FragCoord.xy;
   float d0 = dot(u_e0.xy, p) + u_e0.z, d1 = dot(u_e1.xy, p) + u_e1.z, d2 = dot(u_e2.xy, p) + u_e2.z;
@@ -58,11 +73,20 @@ void main() {
   // each face paints its own half of an edge line, inside itself: nothing outside the die's outline
   float line = max(clamp(u_w + 0.5 - d0, 0.0, 1.0), max(clamp(u_w + 0.5 - d1, 0.0, 1.0), clamp(u_w + 0.5 - d2, 0.0, 1.0)));
   vec2 t = texture(u_tex, v_uv).rg;
-  vec3 txt = mix(vec3(8.0, 30.0, 10.0) / 255.0, vec3(226.0, 255.0, 214.0) / 255.0, t.r);
+  vec3 txt = mix(u_ink0, u_ink1, t.r);
   float ta = t.r + t.g * (1.0 - t.r);
-  vec3 col = mix(u_face.rgb, txt, ta * u_face.a * inside);
-  col = mix(col, vec3(120.0, 236.0, 112.0) / 255.0, line);
-  gl_FragColor = vec4(col, inside);
+  float s = 60.0 / max(u_rad, 1.0);  // texture scale: the same look at any die size
+  vec2 fq = vec2(d0, d1) * s;
+  float grain = vnoise(fq * 0.09) * 0.6 + vnoise(fq * 0.23 + 7.0) * 0.4;   // mottled bone
+  float speck = hash(floor(fq * 0.9));                                    // fine speckle
+  float edge = min(d0, min(d1, d2));
+  float bevel = mix(0.70, 1.0, smoothstep(0.0, u_rad * 0.16, edge));      // darker towards the edges
+  vec2 rc = (p - u_centre) / max(u_rad, 1.0);
+  float lit = 1.10 - 0.28 * dot(rc, rc) + 0.10 * dot(rc, normalize(vec2(-0.45, 0.6)));  // lit from the upper left
+  vec3 face = u_face.rgb * bevel * lit * (0.86 + 0.24 * grain) * (0.96 + 0.08 * speck);
+  vec3 col = mix(face, txt, ta * u_face.a * inside);
+  col = mix(col, u_line, line);
+  gl_FragColor = vec4(col, inside * u_alpha);
 }
 )";
 
@@ -166,6 +190,12 @@ bool SetUp() {
   u_face = g_gl.GetUniformLocation(p, "u_face");
   u_w = g_gl.GetUniformLocation(p, "u_w");
   u_target = g_gl.GetUniformLocation(p, "u_target");
+  u_ink0 = g_gl.GetUniformLocation(p, "u_ink0");
+  u_ink1 = g_gl.GetUniformLocation(p, "u_ink1");
+  u_line = g_gl.GetUniformLocation(p, "u_line");
+  u_alpha = g_gl.GetUniformLocation(p, "u_alpha");
+  u_centre = g_gl.GetUniformLocation(p, "u_centre");
+  u_rad = g_gl.GetUniformLocation(p, "u_rad");
   GlState saved;
   SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
@@ -209,7 +239,8 @@ void DieDrawStats(int* drawn, int* failed, std::string* why) {
   *why = g_why;
 }
 
-bool DrawDie(const Frame& fr, float cx, float cy, float box, float ui_w, float ui_h) {
+bool DrawDie(const Frame& fr, float cx, float cy, float box, float ui_w, float ui_h, const Colors* colors, float alpha) {
+  const Colors& pal = colors ? *colors : RollPanelColors();
   if (!SetUp() || ui_w <= 0 || ui_h <= 0) {
     if (g_failed++ == 0) Log("die3d: not drawn (%s): the BAM die is shown", g_why.c_str());
     return false;
@@ -237,6 +268,12 @@ bool DrawDie(const Frame& fr, float cx, float cy, float box, float ui_w, float u
   gl.Uniform2f(u_target, float(vw), float(vh));
   gl.Uniform1i(u_tex, 0);
   gl.Uniform1f(u_w, float(half_w));
+  gl.Uniform3f(u_ink0, float(pal.ink_dark[0] / 255), float(pal.ink_dark[1] / 255), float(pal.ink_dark[2] / 255));
+  gl.Uniform3f(u_ink1, float(pal.ink_light[0] / 255), float(pal.ink_light[1] / 255), float(pal.ink_light[2] / 255));
+  gl.Uniform2f(u_centre, float(vx + ccx), float(vy + (vh - ccy)));
+  gl.Uniform1f(u_rad, float(radius));
+  gl.Uniform1f(u_alpha, alpha < 0 ? 0.0f : (alpha > 1 ? 1.0f : alpha));
+  gl.Uniform3f(u_line, float(pal.line[0] / 255), float(pal.line[1] / 255), float(pal.line[2] / 255));
   gl.ActiveTexture(kTexture0);
   gl.BindTexture(kTexture2D, g_tex);
   gl.Enable(kBlend);
@@ -268,7 +305,8 @@ bool DrawDie(const Frame& fr, float cx, float cy, float box, float ui_w, float u
     if (nrm.z <= 0.02) continue;
     const double lam = std::fmax(0.0, Dot(nrm, light)), spec = std::pow(lam, 18);
     float col[3];
-    const double base[3] = {22, 92, 34}, hi[3] = {150, 255, 150};
+    const double* base = pal.base;
+    const double* hi = pal.hi;
     for (int k = 0; k < 3; ++k)
       col[k] = float(std::fmin(255.0, base[k] * (0.45 + 0.75 * lam) + hi[k] * spec * 0.55) / 255.0);
     gl.Uniform4f(u_face, col[0], col[1], col[2], float(0.55 + 0.45 * nrm.z));

@@ -4,6 +4,8 @@
 in the saves of a full playthrough. I (Claude) run each one, read the logs and screenshots, and record the outcome
 here. Input: the creature-script audit (every one of the 793 creature scripts decompiled, `tools/bcs.py audit`),
 the D_Simpson walkthrough (`Documents\...\all saves\walkthrough.txt`) and the 187 walkthrough saves.
+Everything else a fight touches (world scripts, economy, items, states, input, options, sessions): `docs/TBC_COVERAGE_PLAN.md`
+(S51 on).
 
 ## How to run
 

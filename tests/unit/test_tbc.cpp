@@ -7,6 +7,7 @@
 #include "modules/tbc/director.h"
 #include "modules/tbc/tbc_rules.h"
 #include "modules/tbc/tbc_sim.h"
+#include "economy_table.h"
 
 using namespace pstf::tbc;
 
@@ -364,6 +365,8 @@ TEST_CASE("tbc turn clock: budget of busy ticks, AI idle end, party waits") {
 #include "modules/tbc/economy.h"
 #include "modules/tbc/combat_log.h"
 #include "modules/tbc/hover.h"
+#include "modules/tbc/attack_die.h"
+#include <cmath>
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/hud.h"
 #include "modules/tbc/path_line.h"
@@ -502,6 +505,38 @@ TEST_CASE("tbc path line: hidden while the creature casts") {
   CHECK(!ShowPathLine(true, 95));   // SpellPoint
   CHECK(!ShowPathLine(true, 191));  // SpellNoDec
   CHECK(!ShowPathLine(false, 0));   // not the party's turn
+  CHECK(!ShowPathLine(true, 34));   // UseItem
+  CHECK(!ShowPathLine(true, 97));   // UseItemPoint
+}
+
+TEST_CASE("tbc move preview: none until the caster can act again") {
+  PreviewGate g;
+  g.show_line = g.party = g.move_left = true;
+  CHECK(ShowMovePreview(g));
+  CHECK(std::string(PreviewBlock(g)).empty());
+  PreviewGate c = g;
+  c.cast_live = true;  // the action ended, the spell still goes off
+  CHECK(!ShowMovePreview(c));
+  CHECK(std::string(PreviewBlock(c)) == "casting");
+  c = g;
+  c.since_flying = 0;  // its projectile is in the air
+  CHECK(std::string(PreviewBlock(c)) == "projectile");
+  c.since_flying = kPreviewSettleTicks - 1;
+  CHECK(!ShowMovePreview(c));
+  c.since_flying = kPreviewSettleTicks;  // landed: it may walk again
+  CHECK(ShowMovePreview(c));
+  c = g;
+  c.acting = true;
+  CHECK(std::string(PreviewBlock(c)) == "acting");
+  c = g;
+  c.aiming = true;
+  CHECK(std::string(PreviewBlock(c)) == "aiming");
+  c = g;
+  c.move_left = false;
+  CHECK(!ShowMovePreview(c));
+  c = g;
+  c.show_line = false;  // SpellNoDec ordered (ShowPathLine false)
+  CHECK(std::string(PreviewBlock(c)) == "cast order");
 }
 
 TEST_CASE("tbc path line: cells decode as AIUpdateWalk, dots split at the budget") {
@@ -600,12 +635,130 @@ TEST_CASE("tbc hover: the engine's pick (what a click selects or attacks), candi
   CHECK(HoverPick({}, 0x180018) == -1);
 }
 
-TEST_CASE("tbc dice: tumble, land on the roll, verdict, fade") {
-  CHECK(DiceTiming::Face(700, 17) == 17 && DiceTiming::Landed(700) && !DiceTiming::Verdict(700));
-  CHECK(DiceTiming::Face(100, 17) >= 1 && DiceTiming::Face(100, 17) <= 20 && !DiceTiming::Landed(100));
-  CHECK(DiceTiming::Verdict(800) && DiceTiming::Alpha(1000) == 1.0);
-  CHECK(DiceTiming::Alpha(2800) > 0.49 && DiceTiming::Alpha(2800) < 0.51);
-  CHECK(!DiceTiming::Visible(3000) && DiceTiming::Visible(2999));
+TEST_CASE("tbc attack die: spins while the swing is on, settles on the roll, never waits") {
+  AttackDie d;
+  CHECK(!d.Visible());
+  d.Swinging(1000, 7, 9, true);  // its attack animation begins
+  CHECK(d.phase == AttackDie::Spin && d.actor == 7 && d.target == 9 && d.Alpha(1000) == 1.0);
+  d.Swinging(1500, 7, 9, false);
+  CHECK(d.phase == AttackDie::Spin && d.spin_t0 == 1000);  // keeps spinning, same throw
+  // the engine rolled: the settle starts at once (nothing is held for the die)
+  d.Rolled(1800, 7, 9, 14, 17, 15, true, false, 0);
+  CHECK(d.phase == AttackDie::Result && d.land_t == 1800 && !d.Settled(1800));
+  CHECK(d.settle_ms >= kSettleMin && d.settle_ms <= kSettleMax);
+  // no jump at the landing: the settle starts from the spin's own pose
+  const auto b = SpinPose(800, d.th);
+  CHECK(ad::PoseDistance(d.FrameAt(1800).pose, b) < 1e-6);
+  const uint32_t up = 1800 + static_cast<uint32_t>(d.settle_ms) + 1;
+  CHECK(d.Settled(up));
+  const auto fr = d.FrameAt(up);
+  CHECK(ad::FrontFace(fr.pose) == ad::FaceOf(14) && fr.front_face == ad::FaceOf(14) && fr.front_text == 14);
+  CHECK(d.Look(up) == DieLook::Plain);
+  // a swing that begins right away does not hide the result; it spins once the result stood kRespinMs
+  d.Swinging(up + 100, 7, 9, true);
+  CHECK(d.phase == AttackDie::Result && d.armed == 7);
+  d.Swinging(up + AttackDie::kRespinMs, 7, 9, false);
+  CHECK(d.phase == AttackDie::Spin && d.armed == -1);
+}
+
+TEST_CASE("tbc attack die: a roll with no swing seen settles at once; a lost swing fades; result fades") {
+  AttackDie d;
+  d.Rolled(5000, 3, 4, 20, 22, 12, true, true, 0);  // attack of opportunity: no spin seen
+  CHECK(d.phase == AttackDie::Result && d.land_t == 5000 && d.Alpha(5100) == 1.0);  // settles from the moment it resolved
+  CHECK(d.settle_ms <= kSettleMax && d.FrameAt(5100).front_face == -1);  // the last turn onto the face
+  // while that quick spin runs (the landing still ahead) the die stays and a swing does not restart it
+  d.Swinging(5100, -1, -1, false);
+  CHECK(d.phase == AttackDie::Result);
+  d.Swinging(5150, 3, 4, true);
+  CHECK(d.phase == AttackDie::Result && d.land_t == 5000);
+  const uint32_t up = d.land_t + static_cast<uint32_t>(d.settle_ms);
+  CHECK(d.Look(up - 1) == DieLook::Plain && d.Look(up) == DieLook::CritHit);
+  CHECK(ad::FrontFace(d.FrameAt(up + 300).pose) == ad::FaceOf(20));
+  d.Swinging(up + AttackDie::kShowMs + AttackDie::kFadeMs - 1, -1, -1, false);
+  CHECK(d.Visible());
+  d.Swinging(up + AttackDie::kShowMs + AttackDie::kFadeMs, -1, -1, false);
+  CHECK(!d.Visible());
+  // a swing that went away without a roll fades out
+  AttackDie e;
+  e.Swinging(100, 1, 2, true);
+  e.Swinging(100 + AttackDie::kGiveUpMs - 1, -1, -1, false);
+  CHECK(e.phase == AttackDie::Spin && !e.fade_t);
+  e.Swinging(100 + AttackDie::kGiveUpMs, -1, -1, false);
+  CHECK(e.fade_t != 0 && e.Alpha(e.fade_t + AttackDie::kFadeMs / 2) > 0.49 && e.Alpha(e.fade_t + AttackDie::kFadeMs / 2) < 0.51);
+  e.Swinging(e.fade_t + AttackDie::kFadeMs, -1, -1, false);
+  CHECK(!e.Visible());
+  // a swing that stays on but never rolls stops spinning after kMaxSpinMs
+  AttackDie m;
+  for (uint32_t t = 1000; t < 1000 + AttackDie::kMaxSpinMs; t += 25) m.Swinging(t, 5, 6, t == 1000);
+  CHECK(m.phase == AttackDie::Spin && !m.fade_t);
+  m.Swinging(1000 + AttackDie::kMaxSpinMs, 5, 6, false);
+  CHECK(m.fade_t == 1000 + AttackDie::kMaxSpinMs && m.stalled == 5);
+  // the stuck creature keeps its attack action: no new spin for it (it wiggles in place, log of attack_die.lua) ...
+  for (uint32_t t = m.fade_t; t < m.fade_t + 3000; t += 25) m.Swinging(t, 5, 6, true);
+  CHECK(!m.Visible());
+  // ... until it rolls, or another creature swings
+  m.Swinging(10000, 8, 6, true);
+  CHECK(m.phase == AttackDie::Spin && m.actor == 8 && m.stalled == -1);
+}
+
+TEST_CASE("tbc attack die: an attack order alone never spins it, only the attack animation's start") {
+  AttackDie d;
+  for (uint32_t t = 0; t < 5000; t += 25) d.Swinging(t, 7, 9, false);  // walking / running up with an attack order
+  CHECK(!d.Visible());
+  d.Swinging(5000, 7, 9, true);  // the swing animation begins
+  CHECK(d.phase == AttackDie::Spin && d.spin_t0 == 5000);
+  // a beginning that ends before the die is free (animation over) is dropped
+  AttackDie e;
+  e.Rolled(0, 7, 9, 12, 15, 10, true, false, 0);
+  e.Swinging(300, 7, 9, true);
+  e.Swinging(325, -1, -1, false);
+  e.Swinging(static_cast<uint32_t>(e.settle_ms) + AttackDie::kRespinMs + 10, 7, 9, false);
+  CHECK(e.phase == AttackDie::Result);
+}
+
+TEST_CASE("tbc attack die: every natural settles on its own face from any spin pose") {
+  for (int nat = 1; nat <= 20; ++nat)
+    for (uint32_t t : {0u, 137u, 999u, 4321u}) {
+      const ad::Throw th = ad::MakeThrow(nat * 7919u + t);
+      const ad::M3 from = SpinPose(t, th);
+      CHECK(ad::FrontFace(SettlePose(from, nat, 1.0)) == ad::FaceOf(nat));
+      CHECK(ad::PoseDistance(SettlePose(from, nat, 0.0), from) < 1e-6);
+      // half way it has turned about three quarters of the way (eased out: it leaves fast, stops gently)
+      const double all = ad::PoseDistance(from, ad::RestPose(nat));
+      if (all > 0.05) CHECK(std::fabs(ad::PoseDistance(from, SettlePose(from, nat, 0.5)) - 0.75 * all) < 1e-6);
+    }
+}
+
+TEST_CASE("tbc attack die: colours, equation and verdict") {
+  CHECK(AttackDieLook(1, false) == DieLook::CritMiss && AttackDieLook(1, true) == DieLook::CritMiss);
+  CHECK(AttackDieLook(20, false) == DieLook::CritHit && AttackDieLook(17, true) == DieLook::CritHit);
+  CHECK(AttackDieLook(14, false) == DieLook::Plain);
+  CHECK(DieColorsOf(DieLook::Plain).base[0] == 112 && DieColorsOf(DieLook::CritHit).base[0] == 150 &&
+        DieColorsOf(DieLook::CritMiss).base[0] == 120);
+  CHECK(DieEquation(14, 17) == "+ 3 = 17" && DieEquation(14, 12) == "- 2 = 12" && DieEquation(9, 9) == "+ 0 = 9");
+  CHECK(DieVerdict(14, true, false, 0, 15) == "Hit  (needs 15)" && DieVerdict(8, false, false, 0, 15) == "Miss  (needs 15)");
+  CHECK(DieVerdict(20, true, true, 0, 15) == "Critical Hit!" && DieVerdict(1, false, false, 0, 3) == "Critical Miss!");
+  CHECK(DieVerdict(16, true, false, 1, 15) == "Blocked!" && DieVerdict(16, true, false, 2, 15) == "Takedown");
+}
+
+TEST_CASE("tbc attack die panel: above the bar's left end, never over the BG3 portrait column") {
+  const int icon = kStatusPortraitPx, per = kStatusIcons / 2;
+  CHECK(PortraitColumnRight(icon, per) == 4 + 85 + 4 + 4 * 29 - 3);
+  for (int sw : {1024, 1280, 1366, 1600, 1920, 2560})
+    for (int sh : {720, 768, 900, 1080, 1440}) {
+      const DieRect r = DiePanelRect(sw, sh, true, icon, per, sh - 85);
+      CHECK(r.x >= PortraitColumnRight(icon, per) + 12);   // 8 portraits fill the column down to the bar
+      CHECK(r.y + r.h == sh - 85 - 8 && r.y > 0);          // just above the bar
+      CHECK(r.x >= std::max(0, (sw - 1024) / 2) + 8);      // at the bar's left end, not past it
+      CHECK(r.x + r.w <= sw);
+    }
+  // inside: the die (with its landing pop) below the title and clear of the text; the equation row on its centre
+  CHECK(kDieCy - kDieReach >= kDieTitleH && kDieCx - kDieReach >= 0 && kDieCy + kDieReach <= kDiePanelH);
+  CHECK(kDieTextX > kDieCx + kDieReach && kDieTextX + 140 <= kDiePanelW);
+  CHECK(kDieRadius == 43 && kDieReach == 50 && kDiePanelH == 128);
+  // the classic layout has no portrait column: the bar's left end, above the hotbar rows
+  const DieRect c = DiePanelRect(1920, 1080, false, icon, per, 900);
+  CHECK(c.x == 448 + 8 && c.y == 900 - 8 - kDiePanelH);
 }
 
 TEST_CASE("tbc portraits: red share of lost HP") {
@@ -809,6 +962,13 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   const auto left = MenuItems(out, "WORLD_ACTIONBAR_LEFT");
   CHECK(left.size() == 2);  // select-all and Talk (TACTBUTT 4) stay
   CHECK(out.find("sequence 4") != std::string::npos && out.find("sequence 3") == std::string::npos);
+  // Talk hides on a non-party turn: its own `enabled`, once, inside its item
+  {
+    const size_t en = out.find("enabled \"pstfTalkShown == nil or pstfTalkShown()\"");
+    CHECK(en != std::string::npos && out.find("pstfTalkShown()", en + 60) == std::string::npos);
+    const auto talk = left[1];
+    CHECK(en > talk.begin && en < talk.end && out.find("sequence 4", talk.begin) < talk.end);
+  }
   const auto port = MenuItems(out, "PSTF_PORTRAITS");
   CHECK(port.size() == 25);  // 24 moved + the layout ticker
   CHECK(out.find("name \"pstfPortPic5\"") != std::string::npos && out.find("name \"pstfPortLvl0\"") != std::string::npos);
@@ -1454,3 +1614,45 @@ TEST_CASE("tbc economy: a cosmetic action still playing is not nudged at once") 
   CHECK(nudge);  // a sequence that never ends still gets the attack
 }
 
+
+// G12 / S122 (docs/TBC_COVERAGE_PLAN.md): every action the game's scripts and dialogues use has a decided class, and
+// the table (tools/tbc_coverage.py economy) agrees with economy.h. Free actions never take the turn's action: an AI
+// response "X; Attack(Player1)" attacks in the same turn, as in real time (X is instant there).
+TEST_CASE("tbc economy table: every used action decided; free ones leave the attack its turn") {
+  int n = 0, free_n = 0;
+  for (const auto& r : kEconomyTable) {
+    ++n;
+    CHECK_MSG(r.cls != ActClass::Undecided, r.name);
+    CHECK_MSG(ClassOf(r.id) == r.cls, r.name);  // stale table: re-run tools/tbc_coverage.py economy
+    if (r.cls != ActClass::Free) continue;
+    ++free_n;
+    for (bool party : {false, true}) {
+      Economy e(31, 51, party);
+      auto st = e.Feed(1, 0, false, r.id);
+      CHECK_MSG(!e.action_used && st.stop == Stop::None, r.name);
+      st = e.Feed(1, 0, false, 3);  // then the Attack, in reach
+      CHECK_MSG(e.action_used && e.acting && e.act_action == 3 && st.stop == Stop::None, r.name);
+    }
+  }
+  CHECK(n == 159 && free_n == 125);
+  // The ones that ARE the action: a later attack is refused.
+  for (uint16_t id : {3, 8, 34, 137, 413}) {
+    Economy e(31, 51, false);
+    e.Feed(1, 0, false, id);
+    CHECK(e.action_used);
+  }
+  // Runs are walks (movement), RunningAttack is an attack, RandomFace is ambient idling (an AI is nudged).
+  CHECK(ClassOf(395) == ActClass::Move && ClassOf(396) == ActClass::Move && ClassOf(460) == ActClass::Move);
+  CHECK(ClassOf(400) == ActClass::Turn && IsWaitAction(415) && IsIdleAction(415));
+  Economy r(31, 51, false);
+  r.Feed(1, 8, true, 395);  // RunToPoint, 8 ft
+  CHECK(!r.action_used && r.move_ft == 23.0);
+  CHECK(ClassOf(9999) == ActClass::Undecided);
+  // [tbc] instant_free=0: the classes before G12 (SinisterPoof takes the action, the Attack after it is refused).
+  Economy off(31, 51, false);
+  off.instant_free = false;
+  off.Feed(1, 0, false, 444);
+  CHECK(off.action_used && off.act_action == 444);
+  off.Feed(1, 0, false, 0);
+  CHECK(off.Feed(1, 0, false, 3).stop == Stop::NoAction);
+}

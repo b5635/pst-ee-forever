@@ -51,6 +51,9 @@ inline bool IsMoveAction(uint16_t id) {
     case 411:  // RandomWalkContinuousTime
     case 447:  // TimedMoveToPoint
     case 449:  // ReturnToSavedPlace
+    case 395:  // RunToPoint (G12: a walk at run speed; RunningAttack 400 is an attack, IsTurnAction)
+    case 396:  // RunToObject
+    case 460:  // RunToSavedPlace
       return true;
     default:
       return false;
@@ -60,10 +63,11 @@ inline bool IsMoveAction(uint16_t id) {
 // Continue, StartTimer, Wait, Face, SmallWait, SetInterrupt, RandomTurn, the DisplayString family,
 // WaitRandom.
 inline bool IsFreeScriptAction(uint16_t id);
+inline bool IsInstantFree(uint16_t id);
 inline bool IsIdleAction(uint16_t id) {
   switch (id) {
     case 0: case 17: case 30: case 33: case 36: case 61: case 63: case 83: case 84: case 86: case 130:
-    case 151: case 262: case 269: case 292: case 311: case 342: case 346: case 368:
+    case 151: case 262: case 269: case 292: case 311: case 342: case 346: case 368: case 415:
       return true;
     default:
       return IsFreeScriptAction(id);
@@ -83,9 +87,52 @@ inline bool IsFreeScriptAction(uint16_t id) {
     case 439: case 440: case 453: case 454:
       return true;
     default:
+      return IsInstantFree(id);
+  }
+}
+inline bool IsInstantFree(uint16_t id) {
+  switch (id) {
+    // G12 (docs/TBC_COVERAGE_PLAN.md, S122; [tbc] instant_free): the rest of the INSTANT.IDS actions the game's
+    // scripts and dialogues use.
+    // Instant in real time too, so "X; Attack(Player1)" attacks in the same AI update: X is never the turn's action.
+    // Rewards and party bookkeeping: AddexperienceParty, GiveItemCreate, TakePartyGold, TransformPartyItem,
+    // GiveExperience, PermanentStatChange, DestroyPartyItem, GivePartyGold, TakePartyItemNum, GiveGoldForce,
+    // IncrementExtraProficiency, IncrementProficiency, DestroyPartyGold, DestroyItemObject, TakePartyItem, AddGlobals,
+    // SetGlobalTimerRandom, ChangeAlignment, SetNamelessClass, SetNamelessDisguise, AddJournalEntry, EraseJournalEntry.
+    case 164: case 140: case 117: case 432: case 462: case 430: case 431: case 118: case 204: case 171: case 442:
+    case 441: case 458: case 455: case 116: case 255: case 377: case 159: case 419: case 417: case 173: case 263:
+    // Text, sound, screen and cursor: FloatRebus, FadeToColor, FadeFromColor, SetPortalCursor, PlaySoundNotRanged,
+    // MoveViewPoint, MoveViewObject, KillFloatMessage, FloatMessageRnd, FloatMessageFixed, VerbalConstant, the four
+    // dither toggles, ExploreMapChunk, Explore, UndoExplore, CreateVisualEffect.
+    case 437: case 202: case 203: case 393: case 457: case 49: case 50: case 429: case 427: case 426: case 132:
+    case 423: case 421: case 422: case 420: case 435: case 65: case 64: case 272:
+    // Objects and scripts: SetCorpseEnabled, SetNumTimesTalkedTo, SinisterPoof, SendTrigger, Deactivate, Activate,
+    // MoraleDec, MoraleInc, MoraleSet, CreateCreatureAtFeet, CreateCreatureImpassable, OpenDoor, CloseDoor, ChangeDialog,
+    // SetDialog, GenerateModronMaze, ClearActions, ClearAllActions, TriggerActivation, ForceFacing, SavePlace,
+    // SetSequence, StaticStart, StaticStop, DetectSecretDoor, Shout, FixEngineRoom.
+    case 461: case 166: case 444: case 62: case 125: case 126: case 104: case 103: case 102: case 445: case 228:
+    case 143: case 144: case 438: case 138: case 414: case 133: case 123: case 177: case 443: case 448: case 345:
+    case 213: case 214: case 201: case 106: case 456:
+    // Plot effects the engine applies at once (no swing, no cast: a script's Kill(Myself), a dialogue's Damage):
+    // Kill, Damage, ApplySpell, FullHeal, FullHealEx; and the ones that leave the world (the fight hands back):
+    // StartStore, StartCutSceneMode, EndCutSceneMode, StartCutScene, CutSceneId, TeleportParty, JoinParty,
+    // LeaveParty, GeneratePartyMember, StartMovie, QuitGame, SaveGame.
+    case 131: case 424: case 160: case 450: case 451: case 150: case 121: case 122: case 120: case 127: case 407:
+    case 19: case 21: case 416: case 167: case 434: case 190:
+    // Non-instant cosmetics and cutscene plumbing (no attack, no cast; a few ticks of animation or camera at most):
+    // Recoil, StaticSequence, PlaySequenceTimed, SetRenderable, WaitSync, PlaySoundThroughVoice, SetZoomViewport,
+    // StoreZoomLevel, RestoreZoomLevel, ShowFirstTimeHelp, SetNoOneOnTrigger, StartCutScenePST, JumpToPoint,
+    // ApplyDamage.
+    case 39: case 340: case 436: case 467: case 469: case 471: case 463: case 464: case 465: case 468: case 452:
+    case 459: case 48: case 298:
+      return true;
+    default:
       return false;
   }
 }
+// Everything G12 reclassified (the instant/cosmetic ones above, the runs, RandomFace). [tbc] instant_free=0 = the
+// classes before G12: each of these is the turn's action.
+inline bool IsG12Action(uint16_t id) { return IsInstantFree(id) || id == 395 || id == 396 || id == 460 || id == 415; }
 
 // Ambient idling from a creature's script (GemRB fork CombatDirector::WaitSeconds, same idea): Wait,
 // SmallWait, WaitRandom, RandomWalk, RandomTurn. In an AI's turn it never spends time: before the
@@ -111,10 +158,36 @@ inline bool IsCastAction(uint16_t id) {
 inline bool IsWaitAction(uint16_t id) {
   switch (id) {
     case 63: case 83: case 368: case 85: case 130: case 200: case 410: case 411:  // waits, random walks/turns
+    case 415:  // RandomFace (G12: ambient idling like RandomTurn)
       return true;
     default:
       return false;
   }
+}
+
+// The actions that ARE the turn's one action (G12, decided one by one): Attack, Dialogue, UseItem, ProtectObject,
+// StartDialog, ForceAttack (one real swing), RunningAttack (runs up, then the attack round: the run is movement).
+inline bool IsTurnAction(uint16_t id) {
+  switch (id) {
+    case 3: case 8: case 34: case 87: case 137: case 197: case 400: case 413:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// The class of an action, as tools/tbc_coverage.py reads it (tests/unit/economy_table.h holds every action the game
+// uses with its class: an Undecided one fails test_economy_table).
+enum class ActClass : uint8_t { Undecided, Move, Idle, Free, Cast, Wait, Forced, Turn };
+inline ActClass ClassOf(uint16_t id) {
+  if (IsForcedCast(id)) return ActClass::Forced;
+  if (IsMoveAction(id)) return ActClass::Move;
+  if (IsIdleAction(id) && !IsFreeScriptAction(id)) return ActClass::Idle;
+  if (IsFreeScriptAction(id)) return ActClass::Free;
+  if (IsCastAction(id)) return ActClass::Cast;
+  if (IsWaitAction(id)) return ActClass::Wait;
+  if (IsTurnAction(id)) return ActClass::Turn;
+  return ActClass::Undecided;
 }
 
 // Script sequences across turns (docs/SCENARIO_TEST_PLAN.md, audit finding 1). `q` = current action then the queued
@@ -226,6 +299,7 @@ struct Economy {
   // after the Panic action). Its walk is not held after that action; the turn ends when its feet are spent or it
   // stands idle, not on the settle rule (a panicked thug stood still every turn of Horror).
   bool engine_driven = false;
+  bool instant_free = true;  // [tbc] instant_free (G12); false = IsG12Action ones are the turn's action, as before
 
   // The engine cast a spell for it this turn (its "casts" feedback). A cast with no casting time (Identify,
   // speed 0) starts and ends inside one engine update, so Feed never sees its action: it still spends the action.
@@ -251,7 +325,8 @@ struct Economy {
     EconomyStep out;
     total += dt;
     since_swing += dt;
-    if (!party && IsWaitAction(action) && !engine_driven) {
+    const bool g12_off = !instant_free && IsG12Action(action);
+    if (!party && IsWaitAction(action) && !engine_driven && !g12_off) {
       // Waits are ignored: no movement, no time. No action yet (it may have walked or fled): it picks
       // one, the nearest foe; acted (also when its script cut a running attack short with a wait),
       // or still waiting after that order: the turn is over (GemRB fork ActStep).
@@ -272,7 +347,7 @@ struct Economy {
       move_ft = move_ft > moved_ft ? move_ft - moved_ft : 0.0;
       did_something = true;
     }
-    const bool walk_action = IsMoveAction(action), idle_action = IsIdleAction(action);
+    const bool walk_action = IsMoveAction(action) && !g12_off, idle_action = IsIdleAction(action) && !g12_off;
     if (has_path) pathless = 0;
     if (has_path && !MoveLeft()) {
       out.stop = Stop::OutOfMove;  // walking (to a point or to a target) with no feet left

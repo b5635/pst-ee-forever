@@ -99,7 +99,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   YouTube Short: `tools\showcase\record_short.ps1 [-Only hammer,spells,moves,blood,dice,voice,party8]` records each clip
   alone (game music 0 while recording, put back after) to `build\rec\short\`; `python -I tools/showcase/make_short.py
   [--preview]` cuts `short.mp4` (1080x1920 60 fps; SEGMENTS table = clip, times, crop focus, titles, volumes; music
-  `sounds/planescape main title ambient guitar lofi.mp3`). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
+  `sounds/planescape main title ambient guitar lofi.mp3`). BG3 Short ("What if PST's combat was like BG3?"): `tools\showcase\record_bg3.ps1 [-Only melee,moves,spells,party8,hezobol,thorn]` -> `build\rec\bg3\<clip>.mp4`; mouse clips play the party with the REAL mouse (`tools/showcase/bg3_lib.lua`: step-queue director, the engine Lua has no coroutines; `showcase_mouse: move|click|rclick c|s|u X,Y [MS] [W,H]` log lines -> `tools/human_mouse.cs` arcs/overshoot/tremor in record.ps1 -Clicks; the engine mouse space is smaller than the desktop, aim with probe `PSTF_CursorWorld()` -> world x,y, engine mouse x,y, picked id); caster clips = scenarios S08/S05 delayed 420 ticks. `python -I tools/showcase/make_bg3.py [--preview] [--music FILE]` cuts `bg3_short.mp4` (music Sewer Battle from 0:50, not in git). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
   `tools\showcase\` wait that long. `python -I tools/readme_gifs.py [--only X.gif]` cuts docs/media GIFs (clip times in
   its table), `tools/readme_media.py` the stills. Blood clip: set `[tbc] start_radius=0`/`join_radius=0` while recording (real-time melee).
 - The engine writes a full minidump per crash to `Documents\Infinity Engine - Enhanced Edition\crash\dump.3.2.2.0.NNNN.dmp`.
@@ -276,10 +276,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   CInfGame party arrays; `python -I tools/party_scan.py` lists 6-sized locals / "%d" names in the functions we patched.
   Tests (Hive): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\party8.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'party8: ok|TEST FAIL' -Close -Timeout 200` (joins to 8, quick-saves = `000000001`), then with `-Save 000000001`:
-  `party8_load.lua` (`-Until 'party8_load: ok|TEST FAIL'`), `party8_formation.lua` (same env), `party8_fight.lua`
+  `party8_load.lua` (`-Until 'party8_load: ok|TEST FAIL'`), `party8_fight.lua`
   (env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Timeout 300`), `party8_screens.lua` (env `PSTF_DLG_TEST=1;
   PSTF_TBC_NOFIGHT=1`, `-Until 'party8_screens: ok|TEST FAIL|faulted'`: record/inventory/spells/map for all 8).
-  Probes: `PSTF_Party/PartyNames/Trigger/CanSave/Formation/UnselectAll/ScreenCaches`. Open menu screens in
+  Probes: `PSTF_Party/PartyNames/Trigger/CanSave/Formation/UnselectAll/ScreenCaches`.
+  8-point formations (`[party] formation8`, tables `party_layout.h` kFormationPts/kFormationFace: the engine's 7 + our
+  8th; GetOffsets + GetFacings hooked, the 8th rotated by the engine's RotateOffsets): `tools\launch.ps1 -Save 000000200
+  -Lua tests\ingame\party8_formation.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_formation: ok|TEST
+  FAIL' -Close -Timeout 300` (points = engine rotation, facings, 11 real walks: 8th within 48 px of its spot unless blocked;
+  `formation8=0` fails it at once: the toggle check). Probes `PSTF_Formation(f, angle)` (pts, rot, face, want, ids, calls),
+  `PSTF_GroupMove(x, y[, f])` (the selection walks there in formation, as a ground click). Engine fact: members past the
+  7th keep their current offset to the leader and their own facing (lin GetOffsets L401 / GetFacings). Open menu screens in
   tests with `e:GetActiveEngine():OnLeftPanelButtonClick(N)` (1 map, 3 inventory, 4 record, 5 mage, 6 priest),
   not `SelectEngine` (skips the screen's portrait update: empty record sheet).
   Screen objects with per-member arrays grown for 8 (party_patches.tsv): CScreenInventory ground-pile cache,
@@ -313,6 +320,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `pstfTbc.aoo`, log `tbc: preview: X walking to x,y provokes ...` when the set changes). Test: `tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\tbc_preview_aoo.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_preview_aoo: ok|TEST FAIL' -Close`
   (Withdraw clears the warning: the toggle check).
+  The hover move preview waits while the turn's party member casts (`PreviewBlock`, path_line.h: cast order / item use,
+  acting, spell still going off, its projectile in the air + 5 ticks, aiming); Lua `pstfTbc.pv` = the reason ("" = shown),
+  log `tbc: hover preview for X: <reason> (action N)` on each change. Test: `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\tbc_preview_cast.lua -Env @{PSTF_TEST_TICK='1'; PSTF_FEEDBACK_LOG='1'} -Until 'tbc_preview_cast: ok|TEST FAIL' -Close`
+  (Dak'kon's Magic Missile: no line from the order until the missiles land, then it comes back).
 - Maneuver ground effects = filled noisy puffs (`src/modules/tbc/ground_fx.h`, `engine::DrawSoftPuffs`): Run dust burst +
   trail, Withdraw smoke burst + trail, knock-down dust. Look at them: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_groundfx.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='150'}
@@ -490,6 +502,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   only inside the creature's own ProcessAI (CheckTimers every 15 of its AI updates), so held creatures' timers stand
   still; global timers run on world time. An AI turn ends at the first Wait after its action and ClearAI drops the
   rest of its queue: log `tbc: X: turn end drops queue [...] (script state lost)`, combat.log `QUEUE` / `TIMER` lines.
+- Action economy classes (G12): every action the scripts/dialogues use has a class in `economy.h` (`ClassOf`: move, idle,
+  free, cast, wait, forced, turn; `IsInstantFree` = the instant/cosmetic ones, `[tbc] instant_free`); `python -I
+  tools/tbc_coverage.py economy` regenerates `tests/unit/economy_table.h` (unit test fails on an `undecided` action: a mod).
+  In game: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_instant.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}
+  -Until 'tbc_instant: ok|TEST FAIL' -Close -Timeout 1000` (X; Attack: the Attack takes the action). `PSTF_TbcCurrent()` 7th
+  value = the action id that took the turn's action. Engine fact: queued instants resolve inside ProcessPendingTriggers
+  (ResolveInstants), so the economy never sees one as current there. Unit `CHECK_MSG(expr, name)` (mini_test.h).
+- Coverage plan (`docs/TBC_COVERAGE_PLAN.md`, S51 on). Engine features: `python -I tools/tbc_coverage.py summary | list KIND [REGEX] | cover [--list]` (actions with their economy class, triggers, opcodes, spells by origin, item abilities, area projectiles, states, key bindings, options, ini keys; rules `docs/tbc_cover.tsv`). Scripts: `python -I tools/world_scripts.py summary | blocks [--cat C]
+  [--owner area|trap|info|door|box|global|cut|cre] [--script S] | areas [AREA] | dlg [--cat C] | cover [--list]` (every
+  area/region/door/container/BALDUR/cutscene block, creature spawn/override/..., hour-scheduled actor and dialogue action,
+  categorised; walkthrough saves per area). `cover` matches each risk item to a scenario or n/a in `docs/world_cover.tsv`;
+  `tests/tools/test_world_cover.py` fails on an uncovered item or a changed inventory (a mod: re-run, extend the cover file).
 - Scenario tests in the player's walkthrough saves (`docs/SCENARIO_TEST_PLAN.md`: 50 hard fights/scripts, outcome per
   scenario): `tools\install_walk_saves.ps1` copies `Documents\...\all saves\save` as slot + 700000 (`000700162` = "144
   Spoke To Ravel"); `tools\scenario.ps1 -Id S14 [-Shots]` runs `tests\ingame\scenarios\S14_*.lua` behind `lib.lua`
@@ -502,11 +526,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the shown name; one action per `PSTF_EvalAs` (C:Eval runs only the first); saves that load in a banter dialogue are
   stepped closed (`worldScreen:StepDialog()`). `[tbc] keep_queue`: AI queue kept across turns (combat.log `QUEUE ... keeps`),
   held creatures' `ProcessPendingTriggers` waits for their turn.
-  `[tbc] stalemate_rounds` (3): quiet whole rounds end the fight (log `fight N over (stalemate: ...)`, then
-  `tbc: no new fight: the stalemate's creatures stand as they stood` until one moved/was hurt). `S.brawl{rounds = N}`. An AI waiting with a SetGlobal/IncrementGlobal/timer still queued is not
-  nudged (log `not nudged: its script still sets a variable behind its Wait`): its turn ends, the queue carries over.
-- Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
-  read it first after a fight.
   The Nameless One's death in a fight: a `CScreenWorld::StartDeath` hook (`engine::InstallDeathHook`) ends the fight so the
   engine's queued party LeaveAreaLUA (revival point / Mortuary) runs; log `tbc: the Nameless One gets up: ...`, combat.log
   `DEATH`; S46 asserts he gets up >= 300 px away, `S46b` = the real-time A/B.
+  `[tbc] stalemate_rounds` (3): quiet whole rounds end the fight (log `fight N over (stalemate: ...)`, then
+  `tbc: no new fight: the stalemate's creatures stand as they stood` until one moved/was hurt). `S.brawl{rounds = N}`. An AI waiting with a SetGlobal/IncrementGlobal/timer still queued is not
+  nudged (log `not nudged: its script still sets a variable behind its Wait`): its turn ends, the queue carries over.
+- Attack die (`[tbc] dice_panel`, default 1; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
+  palette): spins while the active creature (swings left, at its target, no path) or an AoO reactor swings, stops on the
+  engine's roll (settle <= 240 ms, never later), "[d20] + mod = total" + verdict; light brown, gold crit, red nat 1. Panel
+  above the bar's left end right of the BG3 portrait column (`DiePanelRect`). A spin with no roll fades after 2.5 s and that
+  creature gets no new spin until it rolls (stuck walkers). Test: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\attack_die.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'attack_die: ok|TEST FAIL' -Close -Timeout 600` (roll -> stop
+  <= 300 ms, panel clear of 8 portraits, crit colours). Probes `PSTF_AttackDie()` (phase roll total look settled alpha spins
+  rolls draws fails rect), `PSTF_RollProbe(0, ok, roll[, crit])`, `PSTF_DiceRect(sw, sh, bg3, bar_top)`; log `tbc: attack die ...`.
+- Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
+  read it first after a fight.

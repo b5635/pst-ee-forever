@@ -232,6 +232,16 @@ inline Frame At(double ms, double now_ms, int nat, int total, bool ok, const Thr
   return fr;
 }
 
+// Die colours (0..255): face base (lit by 0.45 + 0.75 lambert), specular highlight, number outline (dark) and
+// fill (light), edge line. The roll panel's die is green (as the BAM fallback).
+struct Colors {
+  double base[3], hi[3], ink_dark[3], ink_light[3], line[3];
+};
+inline const Colors& RollPanelColors() {
+  static const Colors c{{22, 92, 34}, {150, 255, 150}, {8, 30, 10}, {226, 255, 214}, {120, 236, 112}};
+  return c;
+}
+
 // Number atlas (tools/make_dice_bams.py d20_numbers.bin): cells kCell px in kCols columns; big (front
 // face) text n = -9..40 at cell n + 9, the small face numbers 1..20 at cell 49 + n. In a cell the face
 // triangle is apex (T/2, 0), base right (T, 0.866 T), base left (0, 0.866 T), y down.

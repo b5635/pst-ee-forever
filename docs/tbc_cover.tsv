@@ -1,0 +1,94 @@
+# Coverage of docs/TBC_COVERAGE_PLAN.md part 2 (engine features): every line of `python -I tools/tbc_coverage.py cover`
+# matches a rule (first match wins). Columns: regex TAB scenario ids / suite / "n/a: reason" TAB note.
+#
+# ---------- actions (class from src/modules/tbc/economy.h; uses = all scripts + dialogue actions)
+^A\d+ \S+ uses=\d+ class=(move|idle|wait) 	S122 S123	classified movement/idle/wait: unit test test_economy_table + the scenario plan's queue scenarios
+^A\d+ \S+ uses=\d+ class=(free) 	S122	instant bookkeeping: unit test test_economy_table (free: never the turn's action)
+^A\d+ \S+ uses=\d+ class=(cast|forced) 	S122 spell suite	casts: tbc_spells_all + S09/S10 chains
+^A3 Attack 	SCENARIO_TEST_PLAN A-F	the attack round: every fight
+^A(395|396|460) 	S122 S123	RunToPoint/RunToObject/RunToSavedPlace: walks at run speed (IsMoveAction, G12); S123 checks the run feet
+^A(8|137) 	S36 S123	Dialogue / StartDialog: the turn's action (a talk)
+^A(34|87|400|413) 	S122 S123	UseItem, ProtectObject, RunningAttack, ForceAttack: the turn's action (IsTurnAction, G12)
+# ---------- triggers
+^T\w+ ActionListEmpty 	S124	the kept queue (keep_queue) changes it
+^T\w+ PartyScriptsActive 	S125	party AI off in turns / Toggle AI
+^T\w+ (Trigger|NextTriggerObject|ReceivedOrder|Heard|Help) 	S126	SendTrigger / Shout / Help delivered to held creatures
+^T\w+ RandomNum 	S127	evaluated per script pass: held creatures pass less often
+^T\w+ (PickPocketFailed|StealFailed|PickLockFailed) 	S152 S90	thieving in a fight
+^T\w+ NamelessBitTheDust 	S46
+^T\w+ (TimerExpired|TimerActive|GlobalTimerExpired|GlobalTimerNotExpired|TimeOfDay|TimeGT|TimeLT) 	S02 S60 S61 S64 S114	timers and hours
+^T\w+ (Entered|HarmlessEntered|Opened|HarmlessOpened|HarmlessClosed|Unlocked|Clicked|FailedToOpen|IsLocked|Vacant|IsOverMe) 	S72 S77 S80 S82 S85 S89	regions, containers, doors
+^T\w+ (OnCreation) 	S53 S105	spawned creatures' first pass
+^T\w+ (WasInDialog|NullDialog|NumberOfTimesTalkedTo|InteractingWith|NearbyDialog) 	S36 S93
+^T\w+ (Die|Dead|NumCreature|NumCreatureLT|NumCreatureGT) 	S47 S57 S63
+^T\w+ (DifficultyGT|DifficultyLT) 	S169
+^T\w+ (NearSavedLocationPST) 	S128	patrol return (SavePlace/ReturnToSavedPlace) after a fight
+^T\w+ 	SCENARIO_TEST_PLAN A-F	state/sight/range/HP/variable triggers: evaluated by the creature's own script in its turn (the queue audit)
+# ---------- opcodes
+^O\d+ uses=\d+ suite=1	spell suite S130 S132	in a vetted player spell; items/weapons with the same op run in their suites too
+^O\d+ uses=\d+ suite=0	S130 S131 S132 S134	only in items/weapons/innates/creature spells: the item, equip, weapon, innate and creature-spell suites (each suite asserts every op it meets was applied)
+# ---------- spells
+^S:SPPR502 	S183	
+^S:SPWI108 	S184	
+^S:SPWI307 	S185	
+^S:SPPR304 	S186	
+^S:SPPR307 	S187	
+^S:SPWI215 	S188	
+^S:SPIN1\d\d origin=innate	SPELL_TEST_PLAN special abilities (vetted 2026-11-25)	
+^S:\S+ origin=player	spell suite	tbc_spells_all (spell_results.h)
+^S:SPIN0\d\d origin=innate	n/a: hidden plumbing (give/remove abilities, hiccups, uncurse), cast only by scripts and dialogues (part 1)	
+^S:\S+ origin=(creature|script|item|other)	S134	creature-spell suite: every SPL with a header cast once by a creature in a fight (ForceSpellRES)
+# ---------- items
+^I:\S+ type=magic	S130	item suite: every usable item ability used once in a fight (potions, charms, scrolls, wands)
+^I:\S+ type=(melee|ranged|launcher)	S132	weapon suite: every weapon ability swung/shot in a fight (on-hit effects, ammo, APR)
+# ---------- projectiles
+^P:\S+ .* lingering	S135	repeating area clouds (Cloudkill repeat 10 / 75 ticks, Elysium's Tears): hits per round vs real time
+^P:\S+ type=3 repeat=\d+ delay=[1-9]	S135 spell suite	delayed explosions
+^P:\S+ type=3	spell suite	single-burst area spells
+# ---------- states (STATE.IDS)
+^ST:\S+ STATE_PANIC	S136
+^ST:\S+ STATE_CONFUSED	S137
+^ST:\S+ STATE_BERSERK	S138
+^ST:\S+ STATE_CHARMED	S139 S49
+^ST:\S+ STATE_(SLEEPING|HELPLESS|STUNNED|IMMOBILE|DISABLED)	S140
+^ST:\S+ STATE_(HASTED|SLOWED)	S141
+^ST:\S+ STATE_(INVISIBLE|IMPROVEDINVISIBILITY|NONDETECTION)	S142 S50
+^ST:\S+ STATE_SILENCED	S143
+^ST:\S+ STATE_BLIND	S144
+^ST:\S+ STATE_(ACID_DEATH|FLAME_DEATH|FROZEN_DEATH|STONE_DEATH|EXPLODING_DEATH|DEAD|REALLY_DEAD)	S145 S47
+^ST:\S+ STATE_(NOT_TARGETABLE|HARMLESS|RANGED_TARGET)	S146
+^ST:\S+ STATE_(MIRRORIMAGE|BLUR|ILLUSIONS)	tbc_rules	Blur on the round clock (tbc_rules.lua)
+^ST:\S+ STATE_FEEBLEMINDED	S148
+^ST:\S+ STATE_(POISONED|DISEASED)	tbc_rules	Adder's Kiss DoT on the round clock
+^ST:\S+ STATE_(AID|BLESS|CHANT|CHANTBAD|LUCK|DEBUFF|DRAWUPONHOLYMIGHT|INFRAVISION)	tbc_decay spell suite	buff/debuff timing (tbc_decay.lua)
+^ST:\S+ (STATE_NORMAL|CD_STATE_NOTVALID)	n/a: no state
+# ---------- key bindings (BGEE.LUA keybindings; category 1 pages, 2 actions, 3 selection, 4 quick slots, 5 misc, 6/7/8 spells)
+^K:1/	S161 tbc_screens	page keys on a party turn and during an enemy turn
+^K:2/(Formations|Stop)	S162
+^K:2/(Thieving|Stealth|Trap Detection)	S152
+^K:2/(Toggle Quick Loot|Toggle Combat Log)	S165
+^K:2/	S162	action keys on a party turn and during an enemy turn
+^K:3/	S163 tbc_hud	selection keys (selection lock)
+^K:4/	S164	quick weapon/item slots (weapon swap cost)
+^K:5/(Quick Save|Quick Load)	S109 S165
+^K:5/Toggle AI	S125
+^K:5/	S165	misc keys
+^K:[678]/	S166	spell hotkeys on a party turn (cast) and during an enemy turn (refused)
+# ---------- Baldur.lua options
+^OPT:Game Options/(Difficulty Level|Suppress Extra Difficulty Damage|Nightmare Bonus Gold|Nightmare Bonus XP|No Difficulty Based XP Bonus|Maximum HP)$	S169
+^OPT:Game Options/(Auto Pause Center|Auto Pause State|Pausing Map)$	S170
+^OPT:Game Options/3E Thief Sneak Attack$	S171 S152
+^OPT:Game Options/(Effect Text Level|Extra Feedback|Duplicate Floating Text|GUI Feedback Level|HP Over Head|Show Character HP|Show Enemy Health Status|Health Bar Settings|Locator Feedback Level|Render Actions|Combat UI|CombatH|CombatX|CombatY|Critical Hit Screen Shake|Color Circles|Classic Selection Circles)$	S172	combat text, HP and feedback options next to our HUD
+^OPT:Game Options/(Always Run|Terrain Hugging|Ranged Weapon Switching|Quick Item Mapping|Bored Timeout|Heal Party on Rest|Cheats)$	S173	movement, weapon switching, bored barks, rest, console
+^OPT:Program Options/(Maximum Frame Rate|Path Search Nodes|Disable Cosmetic Attacks|Disable Movies)$	S173 S71	frame rate (tick_ms), path search, cosmetic attacks, movies
+^OPT:Game Options/(Attack Sounds|Footsteps|Command Sounds Frequency|Selection Sounds Frequency|Environmental Audio|Subtitles|Weather|Infravision|Area Effects Density|Always Dither|Render Explored Map|Render Travel Regions)$	S172	sound/visual options seen during turns
+^OPT:Game Options/(All Learn Spell Info|Cleric Ranger Spells|Show Learnable Spells|Show Actionbar Help|Hotkeys On Tooltips|Journal Popups|Message Box Top|Show Message Box Hint|Tutorial State|Filter Games|Last Save PST|Confirm Dialog|Over Confirm Everything|Keyboard Scroll Speed|Mouse Scroll Speed|Smooth Area Transitions|Memory Level|Tiles Precache Percent)$	n/a: UI text, tutorial, scrolling and loading settings; no combat rule reads them (scroll speed: our camera follow sets the view itself)
+^OPT:(FontZoom|Fonts|Graphics|Language|MOVIES|Window)/	n/a: display, font, language and movie-seen flags
+^OPT:Program Options/(3D Acceleration|Brightness Correction|Drop Capitals|Font Name|Never Show Nuisance PST|Sprite Mirror|Tooltips|Translucent Shadows|Use Touch Actionbar|Volume Ambients|Volume Movie|Volume Music|Volume SFX|Volume Voices)$	n/a: display and volume (battle music volume: tbc.battle_music in S175)
+^OPT:Multiplayer/	n/a: PST:EE has no multiplayer; Disable Banters: S112
+# ---------- our ini (data/pst_forever.ini): every key exercised by its suite, every 0/1 key toggled off in S175
+^INI:tbc\.	S175 tbc suites
+^INI:smooth\.	S175 smooth/smooth_lock/smooth_cam
+^INI:dev\.	n/a: test driver (autoload, Lua console)
+^INI:lighting\.	S175 lighting suites
+^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites

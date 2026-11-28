@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Turn-based HUD helpers (pure, unit-tested): which creature the cursor is over, the chance to hit
-// it, and the dice panel's timing.
+// it (the attack die's timing is attack_die.h).
 #pragma once
 #include <cstdint>
 #include <vector>
@@ -26,17 +26,6 @@ inline int32_t HoverPick(const std::vector<int32_t>& candidates, int32_t picked)
     if (id == picked) return id;
   return -1;
 }
-
-// Dice panel: the die tumbles, lands, the verdict shows, then it fades (ms since the roll).
-struct DiceTiming {
-  static constexpr uint32_t kTumble = 650, kVerdict = 800, kHold = 2600, kFade = 400;
-  static bool Visible(uint32_t ms) { return ms < kHold + kFade; }
-  static bool Landed(uint32_t ms) { return ms >= kTumble; }
-  static bool Verdict(uint32_t ms) { return ms >= kVerdict; }
-  static double Alpha(uint32_t ms) { return ms <= kHold ? 1.0 : ms >= kHold + kFade ? 0.0 : 1.0 - (ms - kHold) / double(kFade); }
-  // While it tumbles the face shown changes every 60 ms (deterministic from the roll and time).
-  static int Face(uint32_t ms, int roll) { return Landed(ms) ? roll : 1 + static_cast<int>((ms / 60 * 7 + roll * 3) % 20); }
-};
 
 // Initiative portrait: red fills from the bottom with the share of HP lost (BG3), no bar.
 inline double DamageShare(int hp, int max_hp) {

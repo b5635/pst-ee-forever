@@ -19,7 +19,7 @@ param(
   [string]$Ffmpeg = 'ffmpeg',
   [switch]$NoAudio,
   [switch]$DrawMouse,   # show the mouse pointer in the video
-  [switch]$Clicks       # a log line 'showcase_click: DX,DY' (pixels from the screen centre) glides the real mouse there and clicks
+  [switch]$Clicks       # log lines 'showcase_click: DX,DY' / 'showcase_mouse: ...' drive the real mouse (see below)
 )
 $ErrorActionPreference = 'Stop'
 $Out = [IO.Path]::GetFullPath($Out)
@@ -76,36 +76,41 @@ if ($job.State -eq 'Running') {
   Write-Host "record: ffmpeg pid $($ff.Id) -> $video"
 }
 if ($Clicks) {
-  Add-Type -Namespace Pstf -Name Mouse -MemberDefinition @'
-[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-[DllImport("user32.dll")] public static extern bool GetCursorPos(out System.Drawing.Point p);
-[DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
-[DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, System.UIntPtr e);
-'@ -ReferencedAssemblies System.Drawing
-  [Pstf.Mouse]::SetProcessDPIAware() | Out-Null
-  $sw, $sh = [Pstf.Mouse]::GetSystemMetrics(0), [Pstf.Mouse]::GetSystemMetrics(1)
-  $seen = @(Select-String -Path $log -Pattern 'showcase_click: ').Count   # lines of earlier runs
+  # Mouse commands from the scenario's log lines (tools\human_mouse.cs moves like a hand: arcs, overshoot, tremor):
+  #   showcase_click: DX,DY                        glide to DX,DY px from the screen centre and left-click (old form)
+  #   showcase_mouse: VERB c DX,DY [MS]            VERB move | click | rclick; DX,DY px from the screen centre
+  #   showcase_mouse: VERB s X,Y [MS]              X,Y screen px (the game runs full screen on the primary display)
+  #   showcase_mouse: VERB u X,Y [MS] UW,UH        X,Y in UI units of a UW x UH UI (Infinity_GetScreenSize)
+  #   showcase_mouse: fidget on|off                small idle wanders while no command comes (off by default)
+  Add-Type -Path (Join-Path $PSScriptRoot 'human_mouse.cs')
+  [Pstf.Human]::Init()
+  $sw, $sh = [Pstf.Human]::GetSystemMetrics(0), [Pstf.Human]::GetSystemMetrics(1)
+  $pat = 'showcase_(?:click: (-?\d+),(-?\d+)|mouse: (move|click|rclick) ([cus]) (-?\d+),(-?\d+)(?: (\d+))?(?: (\d+),(\d+))?|mouse: fidget (on|off))'
+  $seen = @(Select-String -Path $log -Pattern $pat).Count   # lines of earlier runs
+  $fidget, $idle = $false, [Diagnostics.Stopwatch]::StartNew()
   while ($job.State -eq 'Running') {
-    $hits = @(Select-String -Path $log -Pattern 'showcase_click: (-?[0-9.]+),(-?[0-9.]+)')
+    $hits = @(Select-String -Path $log -Pattern $pat)
     for ($i = $seen; $i -lt $hits.Count; $i++) {
-      $tx = [int]($sw / 2 + [double]$hits[$i].Matches[0].Groups[1].Value)
-      $ty = [int]($sh / 2 + [double]$hits[$i].Matches[0].Groups[2].Value)
-      $p = New-Object System.Drawing.Point
-      [Pstf.Mouse]::GetCursorPos([ref]$p) | Out-Null
-      for ($k = 1; $k -le 30; $k++) {   # ~0.5 s glide, eased
-        $e = 1 - [Math]::Pow(1 - $k / 30, 3)
-        [Pstf.Mouse]::SetCursorPos([int]($p.X + ($tx - $p.X) * $e), [int]($p.Y + ($ty - $p.Y) * $e)) | Out-Null
-        Start-Sleep -Milliseconds 16
+      $g = $hits[$i].Matches[0].Groups
+      if ($g[10].Success) { $fidget = $g[10].Value -eq 'on'; continue }
+      if ($g[1].Success) { $verb, $tx, $ty, $ms = 'click', ($sw / 2 + [int]$g[1].Value), ($sh / 2 + [int]$g[2].Value), 0 }
+      else {
+        $verb = $g[3].Value
+        $ms = if ($g[7].Success) { [int]$g[7].Value } else { 0 }
+        if ($g[4].Value -eq 'u') {
+          $uw, $uh = [double]$g[8].Value, [double]$g[9].Value
+          $tx, $ty = ([int]$g[5].Value * $sw / $uw), ([int]$g[6].Value * $sh / $uh)
+        } elseif ($g[4].Value -eq 's') { $tx, $ty = [int]$g[5].Value, [int]$g[6].Value }
+        else { $tx, $ty = ($sw / 2 + [int]$g[5].Value), ($sh / 2 + [int]$g[6].Value) }
       }
-      Start-Sleep -Milliseconds 350
-      [Pstf.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)   # left down
-      Start-Sleep -Milliseconds 60
-      [Pstf.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)   # left up
-      Write-Host "record: click $tx,$ty"
+      [Pstf.Human]::Move([int]$tx, [int]$ty, $ms)
+      if ($verb -eq 'click') { [Pstf.Human]::Click(0) } elseif ($verb -eq 'rclick') { [Pstf.Human]::Click(1) }
+      Write-Host "record: $verb $([int]$tx),$([int]$ty)"
+      $idle.Restart()
     }
     $seen = $hits.Count
-    Start-Sleep -Milliseconds 50
+    if ($fidget -and $idle.ElapsedMilliseconds -gt 2200) { [Pstf.Human]::Fidget(); $idle.Restart() }
+    Start-Sleep -Milliseconds 40
   }
 }
 $lines = Receive-Job $job -Wait

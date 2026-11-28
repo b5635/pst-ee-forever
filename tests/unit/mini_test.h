@@ -35,3 +35,11 @@ struct Reg {
       std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr);                \
     }                                                                            \
   } while (0)
+// CHECK with a context string printed on failure (a table row's name).
+#define CHECK_MSG(expr, msg)                                                     \
+  do {                                                                           \
+    if (!(expr)) {                                                               \
+      ++mt::Failures();                                                          \
+      std::printf("FAIL %s:%d: %s [%s]\n", __FILE__, __LINE__, #expr, (msg));    \
+    }                                                                            \
+  } while (0)

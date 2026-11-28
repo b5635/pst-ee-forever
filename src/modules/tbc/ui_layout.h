@@ -9,6 +9,8 @@
 //     column on the left edge of the screen (named items, placed by Lua; 8 slots with the 8-member
 //     party: slots 6 and 7 are copies of slot 5's group, renumbered);
 //   - the four select buttons are gone (the hotbar shows all of it at once);
+//   - the Talk button (TACTBUTT sequence 4) stays, but is hidden while a non-party creature has its
+//     turn, like the hotbar (Lua pstfTalkShown, hud.cpp);
 //   - the hotbar (menu PSTF_BAR) opens with the bar and sits where the portraits were.
 // Anything unexpected (a mod changed the bar) leaves UI.MENU exactly as it was.
 #pragma once
@@ -69,6 +71,10 @@ inline int PortraitPart(const std::string& item, int* slot) {
     if (Has(item, "Infinity_CanLevelUp(" + k + ")")) return *slot = n, 3;
   }
   return -1;
+}
+
+inline bool TalkButton(const std::string& item) {
+  return Has(item, "\"TACTBUTT\"") && (Has(item, "sequence 4\n") || Has(item, "sequence 4\r"));
 }
 
 inline bool SelectButton(const std::string& item) {
@@ -141,6 +147,9 @@ inline std::string OnlyIfFilled(int part, int slot) {
   return part == 0 ? "\n\t\tenabled \"Infinity_GetNumCharacters() > " + std::to_string(slot) + "\"" : std::string();
 }
 
+// Talk is hidden on a non-party creature's turn (the hotbar is too); without our HUD Lua it always shows.
+inline constexpr const char* kTalkEnabled = "\n\t\tenabled \"pstfTalkShown == nil or pstfTalkShown()\"";
+
 // UI.MENU with the BG3 layout, or `ui` itself (and *why set) when the bar is not as expected.
 // party_max > 6: slots 6.. get portrait groups of their own (copies of slot 5's, renumbered).
 inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, int party_max = 6) {
@@ -154,6 +163,7 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
   std::string moved;
   std::string slot5[4];
   std::vector<MenuItem> cut;
+  MenuItem talk;  // end == 0: none
   int parts = 0, selects = 0;
   for (const auto& it : items) {
     const std::string text = ui.substr(it.begin, it.end - it.begin);
@@ -169,6 +179,8 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
     } else if (SelectButton(text)) {
       cut.push_back(it);
       ++selects;
+    } else if (TalkButton(text) && !Has(text, "enabled")) {
+      talk = it;
     }
   }
   if (parts != 24 || selects != 4) {
@@ -191,8 +203,19 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
   std::string out;
   size_t from = 0;
   for (const auto& c : cut) {
+    if (talk.end && talk.begin >= from && talk.end <= c.begin) {
+      // the Talk button keeps its place; only an `enabled` is added after its brace
+      const size_t brace = ui.find('{', talk.begin) + 1;
+      out += ui.substr(from, brace - from) + kTalkEnabled;
+      from = brace;
+    }
     out += ui.substr(from, c.begin - from);
     from = c.end;
+  }
+  if (talk.end && talk.begin >= from) {
+    const size_t brace = ui.find('{', talk.begin) + 1;
+    out += ui.substr(from, brace - from) + kTalkEnabled;
+    from = brace;
   }
   out += ui.substr(from);
   // the portrait column and the hotbar go (back) on top of the bar whenever it opens (pstfHudGuard)
