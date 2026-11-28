@@ -515,7 +515,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Coverage plan G2/G7 drivers (`lib.lua`): `S.walkSpawn{x,y|region, from, foe|foeCre, foeAt, count, walker, pre, tick, check,
   done, clearBit}` (a walker in its own turn sets off a NearLocation/region block), `S.varSpawn{set, count, done, realtime}`
   (a variable mid-fight; `realtime = true` + env PSTF_TBC_NOFIGHT=1 = the A/B run), `S.clearBit/S.bitSet`; probe
-  `PSTF_SetTrap(region id, trapped, detected)` (walkthrough saves' traps are sprung: arm them first).
+  `PSTF_SetTrap(region|container id, trapped, detected)` (walkthrough saves' traps are sprung: arm them first; an
+  armed word alone may fire a trap that casts nothing: AR0702 in save 178, use 176). More drivers: `S.trapTurn`,
+  `S.boxTurn`, `S.doorTurn` (walkSpawn with `act`), walkSpawn `realtime`/`through`/`noHeal`, `S.heldOffUntil` (no held
+  check while a load/area change moves everyone). A/B pattern: `SNNb` = the same file with env PSTF_TBC_NOFIGHT=1 and
+  `realtime = S.id == 'SNNb'`. Engine facts: scripted UseContainer/OpenDoor/RestParty/walking onto a travel region do not
+  run the click paths (no Opened/FailedToOpen, no travel; RestParty rests even with foes near): those need real input.
+  New tbc toggles from the coverage runs: `stranded_end` (S53), `neutral_stands` (S58), `nudge_sees` (S142).
 - Coverage plan phase 0 (self-test `tools\scenario.ps1 -Id P00`, Hive): probes `PSTF_Regions([r])` (trigger regions trap/info/
   travel with a point inside + doors/boxes: `id:kind:trapped:detected:name:script:x,y;`), `PSTF_RegionEnter(actor, rid)`,
   `PSTF_RoundTicks()`, `PSTF_Clocks()` (world +0x7820, real +0xCE14: PST SetGlobalTimer counts on REAL time),
