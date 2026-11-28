@@ -4,7 +4,8 @@
 -- Needs env PSTF_TEST_TICK=1 (pstfTestTick runs on world ticks). Every scenario ends with one log line:
 --   scenario <ID>: ok | scenario <ID>: ISSUE <text> | TEST FAIL <text>
 -- Invariants checked on every tick while a fight runs (each is an ISSUE, not a crash):
---   held      a combatant whose turn it is not moves more than 6 px (it should stand still)
+--   held      a combatant whose turn it is not moves more than 6 px (it should stand still; S.heldOffUntil = a
+--             frame up to which it is not checked, for a load or an area change)
 --   stuck     one turn lasts more than S.turnCap ticks (default 900 = 60 s)
 --   endless   the fight passes S.roundCap rounds (default 40)
 S = S or {}
@@ -288,7 +289,9 @@ function pstfTestTick()
 			if id ~= cur then
 				local x, y = PSTF_SpritePos(id, 1)
 				local p = S.lastPos[id]
-				if p and x and math.abs(x - p[1]) + math.abs(y - p[2]) > 6 then
+				if S.heldOffUntil and S.frame <= S.heldOffUntil then
+					S.lastPos[id] = nil  -- a load / area change is under way (S109): positions jump, nothing walks
+				elseif p and x and math.abs(x - p[1]) + math.abs(y - p[2]) > 6 then
 					S.issue(string.format('held: %s moved outside its turn (%d,%d -> %d,%d)', S.hx(id), p[1], p[2], x, y))
 				end
 				if x and not p then S.lastPos[id] = {x, y} end
