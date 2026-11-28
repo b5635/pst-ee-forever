@@ -1191,6 +1191,9 @@ constexpr uint32_t kOffStatLockpicking = 0x36, kOffStatLuck = 0x42, kOffStatStrE
 constexpr uint8_t kObjTypeDoor = 33, kObjTypeContainer = 17;
 constexpr uint32_t kOffDoorFlags = 0x564, kOffDoorLock = 0x660, kOffDoorStand1 = 0x5A4, kOffDoorStand2 = 0x5AC;
 constexpr uint32_t kOffContainerLock = 0x952, kOffContainerFlags = 0x954;
+// Container trap words (ctor win 1401A6168/1401A6174: ARE +0x30 trapped -> +0x95C, ARE +0x32 detected -> +0x95E;
+// lin 1C6F40 copies ARE +0x2C..+0x33 to this+2392 in one qword).
+constexpr uint32_t kOffContainerTrapped = 0x95C, kOffContainerDetected = 0x95E;
 constexpr uint32_t kDoorLocked = 2, kContainerLocked = 1;
 constexpr int kPickRange2 = 16, kBashRange2 = 9;
 // Script name char[32] (the ARE entry's name, what scripts' object names match): container +0x478 (ctor win

@@ -20,9 +20,11 @@ struct RegionInfo {
 };
 // Every trigger region in the area of creature `actor` (any CGameObject id in that area).
 std::vector<RegionInfo> RegionsNear(int32_t actor);
-// Test probe: sets region `id`'s trapped / detected words (ARE +0x68/+0x6A, CGameTrigger +0x598/+0x59A) and
-// returns the region's flags (-1 = no such trigger). Game thread.
+// Test probe: sets region or container `id`'s trapped / detected words (CGameTrigger +0x598/+0x59A, CGameContainer
+// +0x95C/+0x95E) and returns its flags (-1 = no such trigger or container). Game thread.
 int64_t SetRegionTrap(int32_t id, bool trapped, bool detected);
+// A container's trapped / detected words (false, false when `id` is not a container).
+bool ContainerTrap(int32_t id, bool* trapped, bool* detected);
 // The area resref (CGameArea +0, as area-scoped variables name it) of `actor`'s area; "" if none.
 std::string ActorAreaRes(int32_t actor);
 // CBaldurChitin::CutsceneModeActive.
