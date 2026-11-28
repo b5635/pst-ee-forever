@@ -584,7 +584,8 @@ function S.bitSet(name, area, bit) local v = S.globalValue(name, area) or 0 retu
 -- the area script's NearLocation block spawns `count` creatures. o.clearBit = {name, area, bit} cleared first,
 -- o.bitSet() reads it. Checks: count spawns, the bit set, no spawn joins during its own turn (held invariant: none
 -- moves outside its turn), the walker's turn notes where it ended. o.region = a trigger region name instead of x, y;
--- o.pre() runs first; o.done = {name, scope, v} that must hold at the end.
+-- o.pre() runs first; o.done = {name, scope, v} that must hold at the end; o.tick(frame, cur, phase) each tick,
+-- o.check(spawned) at the end; o.walker(foe) -> the id that walks (default the protagonist; the foe for S81).
 function S.walkSpawn(o)
 	local st = {phase = 'setup', t = 0}
 	local before, spawned, joined = nil, {}, {}
@@ -626,6 +627,7 @@ function S.walkSpawn(o)
 	end
 	S.tick = function(frame, cur)
 		if not before then return end
+		if o.tick then o.tick(frame, cur, st.phase) end
 		for id in pairs(S.ids()) do
 			if not before[id] and not spawned[id] then
 				spawned[id] = frame
@@ -643,15 +645,17 @@ function S.walkSpawn(o)
 			end
 		end
 		if st.phase == 'fight?' then
-			if cur == tno then
-				PSTF_EvalAs(tno, string.format('MoveToPoint([%d.%d])', o.x, o.y), 1)
-				local x, y = S.pos(tno)
+			local w = o.walker and o.walker(foe) or tno
+			if cur == w then
+				PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.x, o.y), 1)
+				S.walkerId = w
+				local x, y = S.pos(w)
 				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.x, o.y))
 				st.phase, st.t = 'walking', frame
 			elseif frame - st.t > 1500 then return S.fail('no protagonist turn') end
 		elseif st.phase == 'walking' then
-			local x, y = S.pos(tno)
-			if cur ~= tno then
+			local x, y = S.pos(S.walkerId)
+			if cur ~= S.walkerId then
 				local d = math.sqrt((x - o.x) ^ 2 + (y - o.y) ^ 2)
 				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y, d))
 				st.walks = (st.walks or 0) + 1
@@ -661,6 +665,7 @@ function S.walkSpawn(o)
 		elseif st.phase == 'after' then
 			local n = 0 for _ in pairs(spawned) do n = n + 1 end
 			if frame - st.t > (o.watch or 1200) then
+				if o.check then o.check(spawned) end
 				if o.bitSet and not o.bitSet() then S.issue('the spawn bit was never set') end
 				if o.done and not S.global(o.done[1], o.done[2], o.done[3]) then S.issue(string.format('%s %s is not %d', o.done[2], o.done[1], o.done[3])) end
 				if n ~= o.count then S.issue(string.format('%d creatures appeared (expected %d)', n, o.count)) end

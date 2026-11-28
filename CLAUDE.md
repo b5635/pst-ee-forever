@@ -512,6 +512,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Runs and timed cosmetics (S123): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_run.lua -Env @{PSTF_TEST_TICK='1'}
   -Until 'tbc_run: ok|TEST FAIL' -Close -Timeout 900` (party AI off; `instant_free=0` fails it: the toggle check). Timed
   cosmetics (`IsTimedCosmetic`) ARE current actions for a while: an AI playing one is busy, 2 s at most.
+- Coverage plan G2/G7 drivers (`lib.lua`): `S.walkSpawn{x,y|region, from, foe|foeCre, foeAt, count, walker, pre, tick, check,
+  done, clearBit}` (a walker in its own turn sets off a NearLocation/region block), `S.varSpawn{set, count, done, realtime}`
+  (a variable mid-fight; `realtime = true` + env PSTF_TBC_NOFIGHT=1 = the A/B run), `S.clearBit/S.bitSet`; probe
+  `PSTF_SetTrap(region id, trapped, detected)` (walkthrough saves' traps are sprung: arm them first).
 - Coverage plan phase 0 (self-test `tools\scenario.ps1 -Id P00`, Hive): probes `PSTF_Regions([r])` (trigger regions trap/info/
   travel with a point inside + doors/boxes: `id:kind:trapped:detected:name:script:x,y;`), `PSTF_RegionEnter(actor, rid)`,
   `PSTF_RoundTicks()`, `PSTF_Clocks()` (world +0x7820, real +0xCE14: PST SetGlobalTimer counts on REAL time),
