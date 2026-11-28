@@ -221,6 +221,7 @@ struct State {
   bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
   bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
   bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
+  bool nudge_sees = true;            // [tbc] nudge_sees: the nudge never targets a party member invisible to the AI (S142)
   // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
   bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
   bool cut_on = false, cut_logged = false;
@@ -3024,22 +3025,38 @@ void OnTick(uint64_t frame) {
     const Combatant* me = g.dir->Find(cur);
     if (me && me->r.side == Side::Hostile) {
       long long best = -1;
+      int hidden = 0;
+      const int32_t see_inv = engine::DerivedStat(cur, 81), true_sight = engine::DerivedStat(cur, 118);
       for (size_t i = 0; i < g.party.size(); ++i) {
         engine::SpriteInfo p;
         if (!engine::GetSprite(g.party[i], &p) || !p.alive || p.area != s.area) continue;
+        if (!NudgeTargetSeen(engine::SpriteState(g.party[i]), see_inv, true_sight, g.nudge_sees)) {
+          ++hidden;
+          continue;
+        }
         const long long dx = p.x - s.x, dy = p.y - s.y, d = dx * dx + dy * dy;
         if (best < 0 || d < best) best = d, order = "Attack(Player" + std::to_string(i + 1) + ")";
       }
+      if (best < 0 && hidden > 0) {
+        // Every party member it could go for is invisible to it: real time its script's See() finds none either.
+        Log("tbc: %s idle on its turn: %d party member(s) invisible to it, no attack ordered", Who(cur).c_str(), hidden);
+        CLog("AI", Name(cur) + " chose nothing: " + std::to_string(hidden) + " party member(s) invisible to it, it stands");
+        order.clear();
+      }
     }
-    engine::ClearAI(cur);  // its script's WaitRandom would hold the order back
-    g.nudged = cur;
-    const bool ok = engine::EvalAs(cur, order);
-    // Its own script must not replace the order with its waits (SetInterrupt(FALSE), set directly:
-    // a queued SetInterrupt would itself be replaced). The engine lifts it when the queue is empty.
-    engine::SetNoInterrupt(cur);
-    Log("tbc: %s idle on its turn: ordered %s (%s)", Who(cur).c_str(), order.c_str(), ok ? "ok" : "failed");
-    CLog("AI", Name(cur) + (s.action ? " only waits (" + ActionName(s.action) + ", ignored)" : " chose nothing") +
-                   ": ordered " + order);
+    if (order.empty()) {
+      st.nudge = false;
+    } else {
+      engine::ClearAI(cur);  // its script's WaitRandom would hold the order back
+      g.nudged = cur;
+      const bool ok = engine::EvalAs(cur, order);
+      // Its own script must not replace the order with its waits (SetInterrupt(FALSE), set directly:
+      // a queued SetInterrupt would itself be replaced). The engine lifts it when the queue is empty.
+      engine::SetNoInterrupt(cur);
+      Log("tbc: %s idle on its turn: ordered %s (%s)", Who(cur).c_str(), order.c_str(), ok ? "ok" : "failed");
+      CLog("AI", Name(cur) + (s.action ? " only waits (" + ActionName(s.action) + ", ignored)" : " chose nothing") +
+                     ": ordered " + order);
+    }
   }
   if (g.cast_done && !st.end_turn) {
     g.econ.acting = false;
@@ -4395,6 +4412,7 @@ bool InstallTbc(const IniMap& ini) {
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
+  g.nudge_sees = IniBool(ini, "tbc.nudge_sees", true);
   g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
