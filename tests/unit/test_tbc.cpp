@@ -1675,6 +1675,27 @@ TEST_CASE("tbc economy: an AI playing a timed cosmetic is busy, for 2 s at most"
   CHECK(IsTimedCosmetic(436) && !IsTimedCosmetic(48) && ClassOf(39) == ActClass::Free);
 }
 
+// S53: an AI that ran out of feet, was stopped, and whose script queued its chase again (MoveToObject, no path: it
+// cannot step) ends on the idle rule, not at the 188-tick cap (Starved Dog thugs stood 9 s each).
+TEST_CASE("tbc economy: an AI out of feet re-queuing a chase ends its turn") {
+  Economy e(31, 51, false);
+  for (int i = 0; i < 6; ++i) e.Feed(1, 5.0, true, 23);  // walks 30 of its 31 ft on a MoveToPoint
+  CHECK(e.Feed(1, 1.5, true, 23).stop == Stop::OutOfMove);
+  int t = 0;
+  bool ended = false;
+  for (; t < 200 && !ended; ++t) ended = e.Feed(1, 0, false, 22).end_turn;  // MoveToObject, no path
+  CHECK(ended && t <= Economy::kIdleTicks + 1);
+  Economy off(31, 51, false);
+  off.stranded_end = false;
+  for (int i = 0; i < 7; ++i) off.Feed(1, 5.0, true, 23);
+  t = 0, ended = false;
+  for (; t < 200 && !ended; ++t) ended = off.Feed(1, 0, false, 22).end_turn;
+  CHECK(ended && t > 150);  // the cap (3 rounds + think + nudge)
+  Economy w(31, 51, false);  // feet left: a path search in progress is still busy
+  w.Feed(1, 2.0, true, 23);
+  for (int i = 0; i < 12; ++i) CHECK(!w.Feed(1, 0, false, 22).end_turn);
+}
+
 // Phase 0 (coverage plan): trigger region geometry for the TRAP log and PSTF_RegionEnter.
 TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to") {
   const std::vector<RegionPt> tri = {{0, 0}, {100, 0}, {0, 100}};

@@ -109,7 +109,7 @@ radius), the EA (hostile, neutral, ally), and a script given at once (ForceAIScr
 
 | Id | Save | Setup | Expected | What I check | Outcome |
 |---|---|---|---|---|---|
-| S53 | 000700083 Got The Key (AR0403) | A fight with the thugs; mid-fight `AR0403Tenement_Alarm`=1 (AR0403#6) | SDThug1/2/4/6 spawn far off, walk in, join on arrival; the variable goes to 2 | `joins the fight (spawned)`; no swing before its first turn; one spawn set | - |
+| S53 | 000700083 Got The Key (AR0403) | A fight with the thugs; mid-fight `AR0403Tenement_Alarm`=1 (AR0403#6) | SDThug1/2/4/6 spawn far off, walk in, join on arrival; the variable goes to 2 | `joins the fight (spawned)`; no swing before its first turn; one spawn set | ok 2026-11-28 (`S53_tenement_alarm.lua`, A/B `S53b`): alarm 1 -> 2 in 19 ticks, 4 creatures appear once at the script's points (EA 128; Help from the fighting thugs turns 2-3 of them 255, real time the same); none comes or joins in 1800 ticks, in real time none moves either (they never See the party 520-2250 px off). ISSUE found and fixed: thugs out of feet whose script re-queued its chase (MoveToObject, no path) stood until the 188-tick turn cap, 9 s each (`[tbc] stranded_end`, unit test; turns now 50-70 ticks) |
 | S54 | 000700073 Found the Bronze Sphere (AR1700) | Fight a ghoul; the walker whose turn it is reaches (1717,1273) (AR1700 NearLocation blocks) | GhoulM01-03 appear around the walker in its turn | Spawns held from the tick they appear (inside the radius); first turn next round; the walker's turn not cut | - |
 | S55 | 000700069 On to Dead Nations (AR1400) | A fight running; walk to (964,1093) | A Varg pack (5+) spawns next to the party | As S54, many at once; frame time | - |
 | S56 | 000700061 Cleared Trash Warrens (AR0108) | Mid-fight `AR0108Trash_Warren_Spawn`=1 (AR0108#4: spawns with `Wait(2)` between) | Every spawn of the response happens | Spawn count = the script's; the area's Waits run while combatants are held | - |
@@ -129,7 +129,7 @@ than real time would. This is exact by the clock, but may be a playability issue
 
 | Id | Save | Setup | Expected | What I check | Outcome |
 |---|---|---|---|---|---|
-| S114 | 000700083, 000000200, 000000126 | `PSTF_RoundTicks()` in the S53, S48 and S54 fights | - | Mean world ticks per round for 5, 8 and 14 combatants: recorded here | - |
+| S114 | 000700083, 000000200, 000000126 | `PSTF_RoundTicks()` in the S53, S48 and S54 fights | - | Mean world ticks per round for 5, 8 and 14 combatants: recorded here | partial: S53 5 combatants 202 ticks (round 1), 13 combatants 614 ticks (round 2, many walking up: ~47 per combatant) |
 | S62 | 000700186 Carceri Return (AR0900) | Mid-fight `AR0900Thug_Dead`=3 (AR0900#13: IncrementGlobal, `Wait(2)`, SetGlobal) | Both steps happen, 2 s of world time apart | Area-script Waits are never held | - |
 | S64 | 000000126 Hive (AR0400) | `S.setHour(4)` at minute 55, then a fight across the hour (AR0400 RKCHSR/ADYZOEL `TimeOfDay` spawns) | The night/day spawns appear when the hour changes | Spawn while a fight runs: G2 checks | - |
 | S103 | 000000126 Hive (AR0400) | Fight the Hive thugs (THUGB1A-D, schedule fe001f = 17:00-04:59) from 04:50 until past 05:00 | At 05:00 the engine removes them from the area | The fight drops them (`vanished`), no stale id, the HUD card goes, and the fight ends if no foe is left. Dwellers (01ffe0) appear at 05:00 and are not pulled in | - |
@@ -461,3 +461,7 @@ re-runs its whole group and the S01-S50 scenarios that share the mechanism.
 - **S123 (G12), 2026-11-28.** Timed cosmetics (Recoil, PlaySequenceTimed, ...) ARE seen as the current action. After
   any movement they ended an AI turn on the idle rule, so "Recoil; Attack" attacked a turn late. Fixed: busy while one
   plays, at most 2 s (`PlaySequenceTimed(75,10)` in 0900GRDS/SLV* would otherwise hold a turn 10 s).
+- **S53 (G2), 2026-11-28.** An AI that ran out of feet was stopped (ClearAI), then its script queued its Attack again;
+  the chase (MoveToObject) cannot step and has no path, yet counted as busy, so the turn ran to the 3-round cap
+  (188 ticks, ~9 s per thug in a 13-thug fight). Fixed: `[tbc] stranded_end` (economy.h `stranded`). Spawns from an
+  area script far from the party stand where they spawn in both modes.

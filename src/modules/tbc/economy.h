@@ -313,6 +313,9 @@ struct Economy {
   bool engine_driven = false;
   bool instant_free = true;  // [tbc] instant_free (G12); false = IsG12Action ones are the turn's action, as before
   static constexpr uint32_t kCosmeticTicks = 30;  // a timed cosmetic keeps an AI busy this long at most (2 s)
+  // [tbc] stranded_end (S53): an AI out of feet whose script queues a walk again (its Attack's chase = MoveToObject,
+  // no path: it cannot step) is not busy; it ends on the idle rule instead of standing until the turn cap (188 ticks).
+  bool stranded_end = true;
   uint32_t cosmetic_ticks = 0;
 
   // The engine cast a spell for it this turn (its "casts" feedback). A cast with no casting time (Identify,
@@ -404,7 +407,8 @@ struct Economy {
     last_action = action;
     const bool cosmetic = instant_free && IsTimedCosmetic(action) && cosmetic_ticks < kCosmeticTicks;
     if (cosmetic) cosmetic_ticks += dt;
-    const bool busy = acting || has_path || cosmetic || (!idle_action && out.stop == Stop::None);
+    const bool stranded = stranded_end && !party && walk_action && !has_path && !MoveLeft();
+    const bool busy = acting || has_path || cosmetic || (!idle_action && !stranded && out.stop == Stop::None);
     idle = busy ? 0 : idle + dt;
     out.hold_walk = !MoveLeft() || (!party && action_used && !acting && !walk_only && !engine_driven);  // AI: no wandering off after it
     const bool spent = action_used && !acting && !MoveLeft();
