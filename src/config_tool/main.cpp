@@ -8,6 +8,7 @@
 //   --upgrade           rewrite the ini in this build's layout, keeping the user's values (deploy)
 //   --set S.K=V         set an ini value (repeatable), then save
 //   --lua S/K=V         set a Baldur.lua value (repeatable), then save
+//   --keymap            apply the recommended key bindings (WASD camera) to Baldur.lua
 //   --shot FILE.bmp     open the window, save a picture of it (--section N picks the section), exit
 // Exit code 0 = done; 2 = no game folder; 3 = bad argument; 4 = write failed.
 #include <windows.h>
@@ -17,6 +18,7 @@
 #include <tlhelp32.h>
 
 #include <algorithm>
+#include <cwctype>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -32,7 +34,7 @@ namespace {
 constexpr int kResTemplate = 101;
 enum : int {
   ID_PF_SECTIONS = 100, ID_PF_LIST, ID_PF_HELP, ID_PF_CHECK, ID_PF_EDIT, ID_PF_DEFLABEL, ID_PF_DEFAULT,
-  ID_PF_STATUS, ID_PF_SECTION_DEFAULTS, ID_PF_SAVE, ID_PF_CLOSE
+  ID_PF_STATUS, ID_PF_SECTION_DEFAULTS, ID_PF_SAVE, ID_PF_CLOSE, ID_PF_KEYS
 };
 
 // ---- text helpers ----------------------------------------------------------------------------
@@ -236,6 +238,7 @@ std::string ShowValue(const Row& r, const std::string& v) {
 }
 
 // ---- window ----------------------------------------------------------------------------------
+HWND g_keys;
 HWND g_wnd, g_sec, g_list, g_help, g_check, g_edit, g_deflabel, g_default, g_status, g_secdef, g_save, g_close;
 HFONT g_font, g_bold;
 int g_dpi = 96;
@@ -372,7 +375,9 @@ void Layout() {
   MoveWindow(g_edit, x, y, S(220), editor_h, TRUE);
   MoveWindow(g_deflabel, x + cw - S(320), y + S(4), S(200), editor_h, TRUE);
   MoveWindow(g_default, x + cw - S(110), y - S(1), S(110), editor_h + S(2), TRUE);
-  MoveWindow(g_status, m, bottom + S(6), w - 3 * (btn_w + m) - 2 * m, btn_h, TRUE);
+  const int keys_w = S(150);
+  MoveWindow(g_status, m, bottom + S(6), w - 3 * (btn_w + m) - keys_w - 3 * m, btn_h, TRUE);
+  MoveWindow(g_keys, w - 3 * (m + btn_w) - m - keys_w, bottom, keys_w, btn_h, TRUE);
   MoveWindow(g_close, w - m - btn_w, bottom, btn_w, btn_h, TRUE);
   MoveWindow(g_save, w - 2 * (m + btn_w), bottom, btn_w, btn_h, TRUE);
   MoveWindow(g_secdef, w - 3 * (m + btn_w), bottom, btn_w, btn_h, TRUE);
@@ -395,6 +400,60 @@ bool ValidateAll() {
     return false;
   }
   return true;
+}
+
+// Recommended key bindings (WASD camera): written to Baldur.lua at once, after a confirmation.
+std::wstring KeymapText(const std::vector<std::string>& cleared) {
+  std::wstring t;
+  for (const KeyBinding& b : RecommendedKeymap()) {
+    wchar_t c = static_cast<wchar_t>(towupper(static_cast<wint_t>(b.code)));
+    t += L"  " + std::wstring(1, c) + L"  " + W(b.key) + L"  " + W(b.why) + L"\n";
+  }
+  for (const std::string& c : cleared) t += L"  unbound: " + W(c.substr(c.find('/') + 1)) + L" (used one of these keys)\n";
+  return t;
+}
+
+bool ApplyKeymapToLua(std::wstring* err) {
+  const std::string lua = ApplyKeymap(g_lua_text, RecommendedKeymap());
+  if (lua == g_lua_text) return true;
+  CopyFileW(g_lua.c_str(), (g_lua + L".bak").c_str(), FALSE);
+  if (!WriteFileAtomic(g_lua, lua)) {
+    *err = L"Could not write " + g_lua;
+    return false;
+  }
+  g_lua_text = lua;
+  return true;
+}
+
+void DoKeymap() {
+  const wchar_t* title = L"PST Forever options";
+  if (!g_lua_found) {
+    MessageBoxW(g_wnd, L"Baldur.lua was not found. Start the game once, then try again.", title, MB_ICONWARNING);
+    return;
+  }
+  if (GameRunning()) {
+    MessageBoxW(g_wnd, L"The game is running. It rewrites Baldur.lua when it closes, which would undo the "
+                       L"key bindings. Close the game, then try again.", title, MB_ICONWARNING);
+    return;
+  }
+  if (KeymapApplied(g_lua_text, RecommendedKeymap())) {
+    MessageBoxW(g_wnd, L"The recommended key bindings are already set.", title, MB_ICONINFORMATION);
+    return;
+  }
+  std::vector<std::string> cleared;
+  ApplyKeymap(g_lua_text, RecommendedKeymap(), &cleared);
+  const std::wstring msg =
+      L"Apply the recommended key bindings (WASD camera)?\n\n" + KeymapText(cleared) +
+      L"\nThe arrow keys no longer scroll. Every other key stays as it is. The game's own options "
+      L"screen (Options, Keyboard) shows them and can change them back (Default). Baldur.lua is backed up "
+      L"to Baldur.lua.bak.";
+  if (MessageBoxW(g_wnd, msg.c_str(), title, MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return;
+  std::wstring err;
+  if (!ApplyKeymapToLua(&err)) {
+    MessageBoxW(g_wnd, err.c_str(), title, MB_ICONERROR);
+    return;
+  }
+  SetStatus(L"Key bindings saved to Baldur.lua: W A S D move the camera.");
 }
 
 bool DoSave() {
@@ -464,6 +523,7 @@ void Create(HWND wnd) {
   g_default = Child(L"BUTTON", L"Use default", WS_TABSTOP, ID_PF_DEFAULT);
   g_status = Child(L"STATIC", L"", SS_LEFTNOWORDWRAP | SS_ENDELLIPSIS, ID_PF_STATUS);
   g_secdef = Child(L"BUTTON", L"Section defaults", WS_TABSTOP, ID_PF_SECTION_DEFAULTS);
+  g_keys = Child(L"BUTTON", L"WASD key bindings...", WS_TABSTOP, ID_PF_KEYS);
   g_save = Child(L"BUTTON", L"Save", WS_TABSTOP | BS_DEFPUSHBUTTON, ID_PF_SAVE);
   g_close = Child(L"BUTTON", L"Close", WS_TABSTOP, ID_PF_CLOSE);
 
@@ -527,7 +587,8 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         for (int i = 0; sec >= 0 && i < static_cast<int>(g_rows.size()); ++i)
           if (g_rows[i].section == g_sections[sec]) SetValue(i, g_rows[i].def);
         ShowEditor();
-      } else if (id == ID_PF_SAVE) DoSave();
+      } else if (id == ID_PF_KEYS) DoKeymap();
+      else if (id == ID_PF_SAVE) DoSave();
       else if (id == ID_PF_CLOSE || id == IDCANCEL) PostMessageW(wnd, WM_CLOSE, 0, 0);
       return 0;
     }
@@ -611,7 +672,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   std::wstring shot;
   int shot_section = 0;
-  bool upgrade = false;
+  bool upgrade = false, keymap = false;
   std::vector<std::wstring> sets, lua_sets;
   g_game = ExeDir();
   for (int i = 1; i < argc; ++i) {
@@ -619,6 +680,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     auto next = [&]() -> std::wstring { return i + 1 < argc ? argv[++i] : L""; };
     if (a == L"--game") g_game = next();
     else if (a == L"--upgrade") upgrade = true;
+    else if (a == L"--keymap") keymap = true;
     else if (a == L"--set") sets.push_back(next());
     else if (a == L"--lua") lua_sets.push_back(next());
     else if (a == L"--shot") shot = next();
@@ -629,7 +691,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     }
   }
   LocalFree(argv);
-  const bool cli = upgrade || !sets.empty() || !lua_sets.empty();
+  const bool cli = upgrade || keymap || !sets.empty() || !lua_sets.empty();
   g_ini = g_game + L"\\pst_forever\\pst_forever.ini";
   g_lua = BaldurLuaPath();
   if (!LoadTemplate()) return 4;
@@ -668,6 +730,16 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
       }
     }
     std::wstring err;
+    if (keymap) {
+      if (!g_lua_found) {
+        Print(L"pst_forever_config: --keymap: no Baldur.lua");
+        return 3;
+      }
+      if (!ApplyKeymapToLua(&err)) {
+        Print(L"pst_forever_config: " + err);
+        return 4;
+      }
+    }
     if (!SaveModel(&err)) {
       Print(L"pst_forever_config: " + err);
       return 4;
