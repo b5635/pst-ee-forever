@@ -60,7 +60,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `data/pst_forever.ini` is embedded as its schema (sections, defaults, the comment above a key = its help; 0/1 defaults are
   switches except the `kNotBool` keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). Section "Game (Baldur.lua)"
   = engine options we recommend (`kLuaOptions` in main.cpp: Disable Cosmetic Attacks = 1; refuses to save it while the game
-  runs, the engine rewrites Baldur.lua on exit). CLI: `--upgrade` (deploy runs it: an existing ini gets this build's layout and
+  runs, the engine rewrites Baldur.lua on exit). Button "WASD key bindings..." = `RecommendedKeymap()` (ini_doc: engine keymap lines
+  'Keymap <category>'/<action>/SDL keycode in Baldur.lua; W/A/S/D scroll, displaced Mage Spells B, Character Stats R, Attack F,
+  Always Run Z, any other action on those keys unbound; test `tests\ingame\keymap.lua` after `--keymap`). CLI: `--keymap`, `--upgrade` (deploy runs it: an existing ini gets this build's layout and
   new keys with defaults, values kept, old file `.bak`), `--set S.K=V`, `--lua S/K=V`, `--shot FILE.bmp [--section N]`
   (picture of the window), `--game DIR`. GUI subsystem: run it with `Start-Process -Wait -PassThru` for the exit code.
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)

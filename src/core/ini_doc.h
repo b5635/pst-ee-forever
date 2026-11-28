@@ -49,4 +49,26 @@ std::string LuaProfileGet(std::string_view text, std::string_view section, std::
 std::string LuaProfileSet(std::string_view text, std::string_view section, std::string_view key,
                           std::string_view value);
 
+// The engine's key bindings (UI: BGEE.LUA `keybindings`, UTIL.LUA loadBindings): one Baldur.lua line
+// per changed action, section = its category ('Keymap Page', 'Keymap Miscellaneous', ...), key = the
+// action's name, value = the SDL keycode (letters = lower-case ASCII; 0 = unbound). A missing line
+// = the BGEE.LUA default. One key per action; two actions on one key = the first wins, so a key we
+// give an action is taken off every other action.
+struct KeyBinding {
+  const char* section;
+  const char* key;
+  int code;          // ours
+  int engine_default;
+  const char* why;   // for the confirmation text
+};
+// WASD camera: Scroll Up/Left/Down/Right = W/A/S/D; the defaults that sat on those letters move
+// (Mage Spells W -> B, Character Stats S -> R, Attack A -> F, Always Run R -> Z).
+const std::vector<KeyBinding>& RecommendedKeymap();
+// The Baldur.lua text with `keys` set and every other 'Keymap ...' line that used one of their codes
+// set to 0. *cleared (optional) gets "Section/Key" of each line set to 0.
+std::string ApplyKeymap(std::string_view lua, const std::vector<KeyBinding>& keys,
+                        std::vector<std::string>* cleared = nullptr);
+// True when each binding's effective code (its line, else the engine default) is ours.
+bool KeymapApplied(std::string_view lua, const std::vector<KeyBinding>& keys);
+
 }  // namespace pstf

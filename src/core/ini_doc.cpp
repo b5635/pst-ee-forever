@@ -245,4 +245,51 @@ std::string LuaProfileSet(std::string_view text, std::string_view section, std::
   return out;
 }
 
+const std::vector<KeyBinding>& RecommendedKeymap() {
+  // Defaults from BGEE.LUA `keybindings` (PST:EE 3.2.2); arrows = SDL scancode | 1<<30.
+  static const std::vector<KeyBinding> k = {
+      {"Keymap Miscellaneous", "Scroll Up", 'w', 1073741906, "camera up (was the Up arrow)"},
+      {"Keymap Miscellaneous", "Scroll Left", 'a', 1073741904, "camera left (was the Left arrow)"},
+      {"Keymap Miscellaneous", "Scroll Down", 's', 1073741905, "camera down (was the Down arrow)"},
+      {"Keymap Miscellaneous", "Scroll Right", 'd', 1073741903, "camera right (was the Right arrow)"},
+      {"Keymap Page", "Mage Spells", 'b', 'w', "spell Book (was W)"},
+      {"Keymap Page", "Character Stats", 'r', 's', "character Record (was S)"},
+      {"Keymap Action", "Attack", 'f', 'a', "Fight (was A)"},
+      {"Keymap Miscellaneous", "Toggle Always Run", 'z', 'r', "(was R)"},
+  };
+  return k;
+}
+
+std::string ApplyKeymap(std::string_view lua, const std::vector<KeyBinding>& keys,
+                        std::vector<std::string>* cleared) {
+  std::set<std::string> ours, codes;
+  for (const KeyBinding& b : keys) {
+    ours.insert(Lower(b.section) + "/" + Lower(b.key));
+    codes.insert(std::to_string(b.code));
+  }
+  std::string out(lua);
+  std::vector<std::pair<std::string, std::string>> to_clear;
+  for (std::string_view raw : Lines(lua)) {
+    std::string_view a[3];
+    size_t vb, ve;
+    if (!ParseProfileLine(Body(raw), a, &vb, &ve)) continue;
+    if (Lower(a[0]).rfind("keymap ", 0) != 0) continue;
+    if (ours.count(Lower(a[0]) + "/" + Lower(a[1])) || !codes.count(std::string(Trim(a[2])))) continue;
+    to_clear.emplace_back(std::string(a[0]), std::string(a[1]));
+  }
+  for (const auto& [s, k] : to_clear) {
+    out = LuaProfileSet(out, s, k, "0");
+    if (cleared) cleared->push_back(s + "/" + k);
+  }
+  for (const KeyBinding& b : keys) out = LuaProfileSet(out, b.section, b.key, std::to_string(b.code));
+  return out;
+}
+
+bool KeymapApplied(std::string_view lua, const std::vector<KeyBinding>& keys) {
+  for (const KeyBinding& b : keys)
+    if (LuaProfileGet(lua, b.section, b.key, std::to_string(b.engine_default)) != std::to_string(b.code))
+      return false;
+  return true;
+}
+
 }  // namespace pstf
