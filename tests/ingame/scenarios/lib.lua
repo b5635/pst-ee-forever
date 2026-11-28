@@ -569,3 +569,198 @@ function S.brawl(o)
 	end
 	S.plot(o)
 end
+
+-- {name, area, bit}: SetGlobal with the bit taken out (as BitClear, which a test cannot rely on through C:Eval).
+function S.clearBit(b)
+	local n, a, bit = b[1], b[2], b[3]
+	local v = S.globalValue(n, a) or 0
+	S.note(string.format('%s %s = %d before the test', a, n, v))
+	if math.floor(v / bit) % 2 == 1 then PSTF_EvalAs(S.runner(), string.format('SetGlobal("%s","%s",%d)', n, a, v - bit), 1) end
+end
+function S.bitSet(name, area, bit) local v = S.globalValue(name, area) or 0 return math.floor(v / bit) % 2 == 1 end
+
+-- Spawn by a walker in its own turn (coverage plan G2, S54/S55): the party stands at (x, y) + from, a foe (o.foe() or
+-- a spawned o.foeCre) at foeAt from the protagonist is made hostile; on the protagonist's turn he walks onto (x, y),
+-- the area script's NearLocation block spawns `count` creatures. o.clearBit = {name, area, bit} cleared first,
+-- o.bitSet() reads it. Checks: count spawns, the bit set, no spawn joins during its own turn (held invariant: none
+-- moves outside its turn), the walker's turn notes where it ended.
+function S.walkSpawn(o)
+	local st = {phase = 'setup', t = 0}
+	local before, spawned, joined = nil, {}, {}
+	local foe, tno
+	S.maxFrames = o.maxFrames or 4000
+	S.steps[15] = function()
+		tno = S.tno()
+		if o.clearBit then S.clearBit(o.clearBit) end
+		for i = 0, 7 do
+			local p = PSTF_PartyId(i)
+			if p and p ~= -1 then
+				PSTF_SetHp(p, 400, 400)
+				PSTF_EvalAs(p, string.format('JumpToPoint([%d.%d])', o.x + o.from[1] + 40 * i, o.y + o.from[2] + 20 * i), i == 0 and 0 or 1)
+			end
+		end
+	end
+	local before0
+	S.steps[22] = function()
+		if o.foeCre then before0 = S.ids() S.spawn(o.foeCre, o.foeAt[1], o.foeAt[2]) end
+	end
+	S.steps[30] = function()
+		if o.foeCre then o.foe = function() return S.newIn(before0) end end
+		if o.bitSet() then return S.fail('the spawn bit is already set (clear did not work)') end
+		foe = o.foe()
+		if foe == -1 then return S.fail('no foe') end
+		local x, y = S.pos(tno)
+		PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', x + o.foeAt[1], y + o.foeAt[2]), 1)
+		PSTF_SetHp(foe, 300, 300)
+		PSTF_MakeEnemy(foe)
+		before = S.ids()
+		st.phase, st.t = 'fight?', S.frame
+	end
+	S.tick = function(frame, cur)
+		if not before then return end
+		for id in pairs(S.ids()) do
+			if not before[id] and not spawned[id] then
+				spawned[id] = frame
+				local x, y = S.pos(id)
+				local side, _, _, ea = PSTF_Side(id)
+				S.note(string.format('new creature %s at %d,%d (tick %d, turn of %s) side %s EA %s', S.hx(id), x or -1, y or -1, frame, S.hx(cur), tostring(side), tostring(ea)))
+				if st.phase ~= 'walking' then S.note('  (it appeared outside the walk turn: phase ' .. st.phase .. ')') end
+			end
+		end
+		for id, at in pairs(spawned) do
+			if not joined[id] and S.inFight(id) then
+				joined[id] = frame
+				S.note(string.format('%s joined the fight %d ticks after it appeared (turn of %s)', S.hx(id), frame - at, S.hx(cur)))
+				if cur == id then S.issue(S.hx(id) .. ' joined during its own turn') end
+			end
+		end
+		if st.phase == 'fight?' then
+			if cur == tno then
+				PSTF_EvalAs(tno, string.format('MoveToPoint([%d.%d])', o.x, o.y), 1)
+				local x, y = S.pos(tno)
+				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.x, o.y))
+				st.phase, st.t = 'walking', frame
+			elseif frame - st.t > 1500 then return S.fail('no protagonist turn') end
+		elseif st.phase == 'walking' then
+			local x, y = S.pos(tno)
+			if cur ~= tno then
+				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y,
+					math.sqrt((x - o.x) ^ 2 + (y - o.y) ^ 2)))
+				st.phase, st.t = 'after', frame
+			end
+		elseif st.phase == 'after' then
+			local n = 0 for _ in pairs(spawned) do n = n + 1 end
+			if frame - st.t > (o.watch or 1200) then
+				if not o.bitSet() then S.issue('the spawn bit was never set') end
+				if n ~= o.count then S.issue(string.format('%d creatures appeared (expected %d)', n, o.count)) end
+				local nj = 0 for _ in pairs(joined) do nj = nj + 1 end
+				for id in pairs(spawned) do
+					local side, tgt, act, ea = PSTF_Side(id)
+					local _, _, hp = PSTF_SpritePos(id, 1)
+					S.note(string.format('spawn %s: side %s EA %s hp %s target %s', S.hx(id), tostring(side), tostring(ea), tostring(hp), S.hx(tgt)))
+				end
+				local last, rounds, mean = PSTF_RoundTicks()
+				S.note(string.format('S114: %d combatants, %d rounds, mean %.1f world ticks per round (last %d)', S.fighters(), rounds, mean, last))
+				return S.finish(string.format('%d spawned, %d joined', n, nj))
+			end
+		end
+		for i = 0, 7 do
+			local p = PSTF_PartyId(i)
+			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) if h and h > 0 and h < 100 then PSTF_SetHp(p, 400, 400) end end
+		end
+	end
+end
+
+-- Spawn by a variable set mid-fight (coverage plan G2, S56-S61): a foe (o.foe() or a spawned o.foeCre at o.foeAt
+-- from the protagonist) is made hostile; after o.rounds (1) rounds o.set() runs (SetGlobal through S.runner());
+-- every new creature is logged with its tick, side and EA. ok when `count` appeared (exactly) and o.done (a
+-- {name, scope, v} the script sets at the end, if any) holds within o.watch (1500) ticks; the spread between the
+-- first and last spawn is noted (Waits inside the area script run on world time).
+function S.varSpawn(o)
+	local st = {phase = 'setup', t = 0}
+	local before, before0, spawned, joined, first, last = nil, nil, {}, {}, nil, nil
+	local foe
+	S.maxFrames = o.maxFrames or 4000
+	S.steps[15] = function()
+		for i = 0, 7 do local p = PSTF_PartyId(i) if p and p ~= -1 then PSTF_SetHp(p, 400, 400) end end
+		if o.pre then o.pre() end
+		if o.clearBit then S.clearBit(o.clearBit) end
+		if o.foeCre then before0 = S.ids() S.spawn(o.foeCre, (o.foeAt or {80, 60})[1], (o.foeAt or {80, 60})[2]) end
+	end
+	S.steps[25] = function()
+		foe = o.foeCre and S.newIn(before0) or o.foe()
+		if foe == -1 then return S.fail('no foe') end
+		if not o.foeCre then S.near(foe, (o.foeAt or {80, 60})[1], (o.foeAt or {80, 60})[2]) end
+		PSTF_SetHp(foe, 300, 300)
+		PSTF_MakeEnemy(foe)
+		st.phase, st.t = 'fight?', S.frame
+	end
+	S.tick = function(frame, cur)
+		if st.phase == 'fight?' and o.realtime then  -- A/B (env PSTF_TBC_NOFIGHT=1): set at the same tick, no fight
+			if frame >= (o.realtime == true and 445 or o.realtime) then
+				before = S.ids()
+				if o.done and S.global(o.done[1], o.done[2], o.done[3]) then st.doneBefore = true end
+				o.set(foe)
+				S.note(string.format('variable set at tick %d (real time)', S.frame))
+				st.phase, st.t = 'watch', S.frame
+			end
+		elseif st.phase == 'fight?' then
+			if cur ~= -1 then
+				st.phase = 'wait'
+				S.afterRounds(o.rounds or 1, function()
+					if o.done and S.global(o.done[1], o.done[2], o.done[3]) then st.doneBefore = true end
+					before = S.ids()
+					o.set(foe)
+					S.note(string.format('variable set at tick %d (turn of %s)', S.frame, S.hx(PSTF_TbcCurrent())))
+					st.phase, st.t = 'watch', S.frame
+				end)
+			elseif frame - st.t > 600 then return S.fail('no fight') end
+		elseif st.phase == 'watch' then
+			for id in pairs(S.ids()) do
+				if not before[id] and not spawned[id] then
+					spawned[id] = frame
+					first, last = first or frame, frame
+					local x, y = S.pos(id)
+					local side, _, _, ea = PSTF_Side(id)
+					S.note(string.format('new creature %s at %d,%d (tick %d, +%d, turn of %s) side %s EA %s', S.hx(id), x or -1, y or -1, frame, frame - st.t, S.hx(cur), tostring(side), tostring(ea)))
+				end
+			end
+			for id, at in pairs(spawned) do
+				if not joined[id] and S.inFight(id) then
+					joined[id] = frame
+					S.note(string.format('%s joined %d ticks after it appeared (turn of %s)', S.hx(id), frame - at, S.hx(cur)))
+					if cur == id then S.issue(S.hx(id) .. ' joined during its own turn') end
+				end
+			end
+			if o.done and st.doneBefore and first and not S.global(o.done[1], o.done[2], o.done[3]) then st.doneBefore = false end
+			if o.done and not st.doneAt and not st.doneBefore and S.global(o.done[1], o.done[2], o.done[3]) then
+				st.doneAt = frame
+				S.note(string.format('%s %s = %d after %d ticks', o.done[2], o.done[1], o.done[3], frame - st.t))
+			end
+			if frame - st.t > (o.watch or 1500) then
+				local n, nj = 0, 0
+				for _ in pairs(spawned) do n = n + 1 end
+				for _ in pairs(joined) do nj = nj + 1 end
+				if n ~= o.count then S.issue(string.format('%d creatures appeared (expected %d)', n, o.count)) end
+				if o.done and not st.doneAt then S.issue(string.format('%s %s never reached %d', o.done[2], o.done[1], o.done[3])) end
+				if first then S.note(string.format('spawns spread over %d ticks (first +%d)', last - first, first - st.t)) end
+				for id in pairs(spawned) do
+					local side, tgt, act, ea = PSTF_Side(id)
+					local _, _, hp = PSTF_SpritePos(id, 1)
+					local x, y = S.pos(id)
+					S.note(string.format('spawn %s: side %s EA %s hp %s target %s at %d,%d', S.hx(id), tostring(side), tostring(ea), tostring(hp), S.hx(tgt), x or -1, y or -1))
+				end
+				local tx, ty = S.pos(S.tno())
+				S.note(string.format('protagonist at %d,%d', tx, ty))
+				local lt, rounds, mean = PSTF_RoundTicks()
+				S.note(string.format('S114: %d combatants, %d rounds, mean %.1f world ticks per round (last %d)', S.fighters(), rounds, mean, lt))
+				if o.check then o.check(spawned) end
+				return S.finish(string.format('%d spawned, %d joined', n, nj))
+			end
+		end
+		for i = 0, 7 do
+			local p = PSTF_PartyId(i)
+			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) if h and h > 0 and h < 100 then PSTF_SetHp(p, 400, 400) end end
+		end
+	end
+end

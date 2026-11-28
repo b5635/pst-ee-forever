@@ -87,7 +87,8 @@ class _P:
       else: vals.append(s.nx()[1])
     s.nx()
     tid, i1, fl, i2 = vals[:4]
-    a = [x for x in vals[5:] if isinstance(x, str) and x] + [str(i1)] + ([str(i2)] if i2 else [])
+    i3 = vals[4] if len(vals) > 4 and isinstance(vals[4], int) else 0
+    a = [x for x in vals[5:] if isinstance(x, str) and x] + [str(i1)] + ([str(i2)] if i2 else []) + ([str(i3)] if i3 else [])
     if o and o != "-": a.insert(0, o)
     return ("!" if fl & 1 else "") + _nm(TRG.get(tid, "T%x" % tid)) + "(" + ",".join(a) + ")", tid
 
