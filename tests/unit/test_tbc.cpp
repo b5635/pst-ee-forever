@@ -1703,6 +1703,14 @@ TEST_CASE("tbc census: no nudge for a neutral that chose nothing") {
   CHECK(NudgeAllowed(128, false));
 }
 
+// S142: the nudge does not send a hostile after a party member it cannot see ([tbc] nudge_sees).
+TEST_CASE("tbc census: the nudge skips invisible party members unless the AI sees invisible") {
+  CHECK(NudgeTargetSeen(0, 0, 0, true) && NudgeTargetSeen(0x8, 0, 0, true));
+  CHECK(!NudgeTargetSeen(0x10, 0, 0, true) && !NudgeTargetSeen(0x400000, 0, 0, true) && !NudgeTargetSeen(0x400010, 0, 0, true));
+  CHECK(NudgeTargetSeen(0x10, 1, 0, true) && NudgeTargetSeen(0x400000, 0, 1, true));
+  CHECK(NudgeTargetSeen(0x10, 0, 0, false) && NudgeTargetSeen(-1, 0, 0, true));
+}
+
 // Phase 0 (coverage plan): trigger region geometry for the TRAP log and PSTF_RegionEnter.
 TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to") {
   const std::vector<RegionPt> tri = {{0, 0}, {100, 0}, {0, 100}};

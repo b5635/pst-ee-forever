@@ -58,6 +58,15 @@ constexpr int SideOfEa(uint8_t ea) { return IsFriendlyEa(ea) ? 1 : IsHostileEa(e
 // [tbc] neutral_stands is on: a neutral that picks nothing stands in real time too (S58).
 constexpr bool NudgeAllowed(uint8_t ea, bool neutral_stands) { return !neutral_stands || SideOfEa(ea) != 0; }
 
+// The nudge's target (S142): a party member hidden by STATE_INVISIBLE (0x10) or STATE_IMPROVEDINVISIBILITY
+// (0x400000) is not one, unless the attacker has SEEINVISIBLE (81) or TRUE_SIGHT (118): in real time its script's
+// See() would not find it, and Attack(PlayerN) needs no sight ([tbc] nudge_sees).
+constexpr int64_t kStateInvisible = 0x10, kStateImprovedInvisibility = 0x400000;
+constexpr bool NudgeTargetSeen(int64_t target_state, int32_t see_invisible, int32_t true_sight, bool nudge_sees) {
+  if (!nudge_sees || see_invisible > 0 || true_sight > 0) return true;
+  return target_state < 0 || (target_state & (kStateInvisible | kStateImprovedInvisibility)) == 0;
+}
+
 // `in_fight`: ids the director currently has; `hostile_side`: those of them on the hostile side.
 // `running`: a fight is on.
 inline CensusOut Census(const std::vector<Seen>& all, const std::vector<int32_t>& in_fight,

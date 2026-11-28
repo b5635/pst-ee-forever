@@ -339,7 +339,7 @@ nudge and target choice treat them.
 | S139 | Charmed party member | Fights for the other side for the duration | Side change and back (S49 did a foe) | - |
 | S140 | Sleeping, helpless, stunned, held, immobile, disabled | No act; its turn ends at once | Turn skipped quickly; attack bonuses as the engine has them; wakes on the round clock or when hit | - |
 | S141 | Hasted / slowed | APR and walk speed change | Movement feet per turn and APR follow the engine's speed (record vanilla, decide here) | - |
-| S142 | Invisible / improved invisible / nondetection | Foes can't target it by sight | Our nudge `Attack(PlayerN)` needs no sight (S50 note): an AI must not walk to and hit an invisible party member its own script can't see. **Likely ISSUE** | - |
+| S142 | Invisible / improved invisible / nondetection | Foes can't target it by sight | Our nudge `Attack(PlayerN)` needs no sight (S50 note): an AI must not walk to and hit an invisible party member its own script can't see. **Likely ISSUE** | FIXED 2026-11-28 (`S142_invisible_party.lua`, A/B `S142b`): the whole party invisible (op 20), a Hive thug hostile beside them: real time it never swings; turn-based the nudge ordered `Attack(Player3)` every turn (13 swings, once 12 HP). Now the nudge skips party members with STATE_INVISIBLE/IMPROVEDINVISIBILITY unless the AI has SEEINVISIBLE/TRUE_SIGHT (`[tbc] nudge_sees`, census.h `NudgeTargetSeen`, unit test; log `N party member(s) invisible to it, no attack ordered`); `nudge_sees=0` swings again (the toggle check); S50 still ok |
 | S143 | Silenced caster | Its spells fail as the engine says | The failed cast spends the action as in real time; turn ends | - |
 | S144 | Blind | To-hit penalties; AI target choice | Turn ends | - |
 | S145 | Death states: stone, frozen, acid, flame, exploding, dead, really dead | The body changes or goes | Leaves the fight; gore; no stale id | - |
@@ -479,3 +479,6 @@ re-runs its whole group and the S01-S50 scenarios that share the mechanism.
   `HarmlessOpened`) do not fire for a scripted `UseContainer` / `OpenDoor` in real time either: the engine raises
   them on the click path (UseContainer needs the UI's container target, lin 4A1AF0). Identical in both modes; the
   turn-based cases need real input (G19), so S83-S87, S89 move behind it. Traps on regions do fire for scripted walks.
+- **S142 (G17), 2026-11-28.** The nudge (`Attack(PlayerN)`, chosen because it needs no line of sight) also ignored
+  invisibility: a hostile beside an invisible party attacked every turn, where its script's See() finds nobody in real
+  time. Fixed with `[tbc] nudge_sees`.
