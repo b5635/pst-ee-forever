@@ -234,7 +234,7 @@ is found with `tools/dlg_checks.py dump DLG` when the scenario is written.
 | Id | Save | Setup | Expected | What I check | Outcome |
 |---|---|---|---|---|---|
 | S108 | 000000126 | Rest mid-fight (button and `RestParty()`) | Refused with foes near (`CanRestParty`) | No fault; the fight goes on | - |
-| S109 | 000000126 | Load a save from the menu mid-fight (the same one, then another) | The new game has no fight, nobody held, no HUD of ours | Hold hooks (ProcessAI, ProcessPendingTriggers) and the director reset; a new fight starts normally | - |
+| S109 | 000000126 | Load a save from the menu mid-fight (the same one, then another) | The new game has no fight, nobody held, no HUD of ours | Hold hooks (ProcessAI, ProcessPendingTriggers) and the director reset; a new fight starts normally | ok 2026-11-28 (`S109_load_mid_fight.lua`, `loadScreen:LoadGame` during the thug's turn): log `fight 1 over (area changed)`, after the load `idle`, no combatants, TNO walks 125 px when ordered; the thug made hostile again starts fight 2 in 15 ticks and its turns run. Another save not loaded yet |
 | S110 | 000000126 | Main menu mid-fight, then Continue | As S109 | As S109 | - |
 | S111 | 000000126 | The world map button / travel screen mid-fight | Refused or allowed as in real time | No fault, the fight goes on or ends cleanly | - |
 | S116 | 000000126 | Container, store (S100), inventory and journal screens while an enemy is acting | Nothing acts while a screen is open; the turn resumes after | Held invariant across screens (tbc_apr covers the inventory only) | - |
