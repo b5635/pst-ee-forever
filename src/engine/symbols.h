@@ -151,6 +151,10 @@ constexpr uint32_t kRvaWorldTimeChain = 0x35432E;
 constexpr uint64_t kVaBaldurChitin = 0x14072C278ull;
 constexpr uint32_t kOffChitinGame = 0x10C8;
 constexpr uint32_t kOffGameWorldTimer = 0x7820;
+// Real-time ticks: CInfGame +0xCE14 (lin +13189 dwords), ++ in CBaldurEngine::TimerUpdate (lin 15BE80); in PST (engine
+// mode 3) CGameAIBase::SetGlobalTimer (lin 6129C0 / win 140188AF0) sets value = it + 15 * seconds, as does
+// RealSetGlobalTimer; SetGlobalTimerRandom uses the world timer +0x7820. Loaded from the save (CInfGame::Unmarshal).
+constexpr uint32_t kOffGameRealTime = 0xCE14;
 constexpr uint64_t kVaTimerUpdateTime = 0x1402B3490ull;
 
 // --- more Lua: run a file later (dev autorun) ----------------------------------------------------
@@ -1192,6 +1196,19 @@ constexpr int kPickRange2 = 16, kBashRange2 = 9;
 // Script name char[32] (the ARE entry's name, what scripts' object names match): container +0x478 (ctor win
 // 1401A6052 `lea rcx,[r13+478h]` strncpy from the ARE entry), the same field as a creature's (party.h).
 constexpr uint32_t kOffObjScriptName = 0x478;
+// CGameTrigger (trap/info/travel regions; ctor lin 268C80 copies the ARE region record, offsets confirmed in win
+// CGameTrigger::IsOver 1402189F0 and CGameAIBase::SetTrigger's type-65 check): GetObjectType 65; kind u16 +0x538
+// (ARE +0x20: 0 trap, 1 info, 2 travel); bounding box i32 l,t,r,b +0x53C (r/b exclusive, ARE +0x22 + 1); cursor
+// +0x54C; flags u32 +0x578 (ARE +0x60; 0x900 = deactivated/hidden: IsOver refuses); vertices int32 x,y pairs at
+// the pointer +0x580, count u16 +0x588; region script resref +0x58C (ARE +0x7C, read into the override script);
+// trap detection difficulty u16 +0x594, trapped u16 +0x598, detected u16 +0x59A. Script name +0x478 (as containers).
+constexpr uint8_t kObjTypeTrigger = 65;
+constexpr uint32_t kOffTrigKind = 0x538, kOffTrigBounds = 0x53C, kOffTrigCursor = 0x54C, kOffTrigFlags = 0x578,
+                   kOffTrigVerts = 0x580, kOffTrigVertCount = 0x588, kOffTrigScript = 0x58C, kOffTrigTrapped = 0x598,
+                   kOffTrigDetected = 0x59A;
+// Cutscene mode: CBaldurChitin::CutsceneModeActive (lin 15C510 / win 140140300) = CInfGame +0xB558 == 0x1016E
+// (StartCutSceneMode sets it; CGameSprite::ResolveInstants lin 56FC10 reads the same dword).
+constexpr uint32_t kOffGameCutscene = 0xB558, kCutsceneModeOn = 0x1016E;
 // A door's name char[32] +0x5E8 (CGameDoor ctor win 1401B06AE `lea rcx,[rsi+5E8h]` strncpy from the ARE door entry).
 constexpr uint32_t kOffDoorName = 0x5E8;
 

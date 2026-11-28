@@ -41,4 +41,14 @@ bool WorldTime(uint32_t* ticks, bool* running) {
   return true;
 }
 
+bool RealTime(uint32_t* ticks) {
+  if (!WorldApiAvailable()) return false;
+  const uint64_t chitin = Read<uint64_t>(sym::kVaBaldurChitin);
+  if (!chitin) return false;
+  const uint64_t game = Read<uint64_t>(chitin + sym::kOffChitinGame);
+  if (!game) return false;
+  if (ticks) *ticks = Read<uint32_t>(game + sym::kOffGameRealTime);
+  return true;
+}
+
 }  // namespace pstf::engine

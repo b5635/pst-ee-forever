@@ -8,6 +8,7 @@
 #include "modules/tbc/tbc_rules.h"
 #include "modules/tbc/tbc_sim.h"
 #include "economy_table.h"
+#include "modules/tbc/region_rules.h"
 
 using namespace pstf::tbc;
 
@@ -1672,4 +1673,19 @@ TEST_CASE("tbc economy: an AI playing a timed cosmetic is busy, for 2 s at most"
   for (; t < 60 && !ended; ++t) ended = l.Feed(1, 0, false, 436).end_turn;  // PlaySequenceTimed(75,10)
   CHECK(ended && t > 30 && t <= 40);  // busy 30 ticks, then idle 8: the turn ends
   CHECK(IsTimedCosmetic(436) && !IsTimedCosmetic(48) && ClassOf(39) == ActClass::Free);
+}
+
+// Phase 0 (coverage plan): trigger region geometry for the TRAP log and PSTF_RegionEnter.
+TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to") {
+  const std::vector<RegionPt> tri = {{0, 0}, {100, 0}, {0, 100}};
+  CHECK(PointInPoly(tri, 10, 10) && !PointInPoly(tri, 80, 80) && !PointInPoly(tri, -1, 5));
+  CHECK(InRegion(tri, 0, 0, 101, 101, 10, 10) && !InRegion(tri, 0, 0, 101, 101, 80, 80));
+  CHECK(!InRegion({}, 0, 0, 10, 10, 10, 5) && InRegion({}, 0, 0, 10, 10, 9, 9));  // r/b exclusive, no polygon = box
+  const RegionPt c = InsidePoint(tri, 0, 0, 101, 101);  // centre 50,50 is on the hypotenuse's far side
+  CHECK(c.x >= 0 && PointInPoly(tri, c.x, c.y));
+  const std::vector<RegionPt> sq = {{10, 10}, {30, 10}, {30, 30}, {10, 30}};
+  const RegionPt m = InsidePoint(sq, 10, 10, 31, 31);
+  CHECK(m.x == 20 && m.y == 20);
+  CHECK(InsidePoint({{0, 0}, {5, 0}}, 0, 0, 6, 1).x == 3);  // degenerate (2 points) = the box: its centre
+  CHECK(std::string(RegionKindName(0)) == "trap" && std::string(RegionKindName(2)) == "travel");
 }
