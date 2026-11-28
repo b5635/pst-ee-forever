@@ -164,9 +164,9 @@ or holds a creature while cutscene mode is on. Hostiles made during the cutscene
 
 | Id | Save | Setup | Expected | What I check | Outcome |
 |---|---|---|---|---|---|
-| S106 | 000000126 | A party member walks into a travel region on its turn with foes near (the Hive exits) | The engine's rule: travel refused with foes near, or the party moves | Fight over on the area change; in the new area nobody is held, no HUD; the new area's entry blocks run (the basis of the entry-only n/a) | - |
+| S106 | 000000126 | A party member walks into a travel region on its turn with foes near (the Hive exits) | The engine's rule: travel refused with foes near, or the party moves | Fight over on the area change; in the new area nobody is held, no HUD; the new area's entry blocks run (the basis of the entry-only n/a) | partial 2026-11-28 (`S106_travel_region.lua` / `S106b`): walking onto the Hive's to0402 travel region in TNO's turn moves nobody in either mode: travel needs the region's click (G19). The area change itself is S67 |
 | S107 | 000000126 | Withdraw (maneuver) into a travel region | Same | Same, with the withdraw walk | - |
-| S67 | 000700162 (AR0610) | Mid-fight `GLOBALRavel_Curst_Portal`=2 (AR0610#0 TeleportParty AR0700) | The party lands in Curst | Same checks as S106 | - |
+| S67 | 000700162 (AR0610) | Mid-fight `GLOBALRavel_Curst_Portal`=2 (AR0610#0 TeleportParty AR0700) | The party lands in Curst | Same checks as S106 | ok 2026-11-28 (`S67_teleport_party.lua`): Ravel_Curst_Portal = 2 mid-fight, TeleportParty lands the party in AR0700 433 ticks later; 60 ticks after: `idle`, no combatants; TNO walks 103 px when ordered (not held) |
 | S78 | 000700181 (AR1101) or a save in AR1900/AR1800 | A walker enters a portal region with `Wait` then travel (1900PRT*, 1100PRT2) during a fight | The portal sequence runs | The region's Wait is not held; the area change ends the fight | - |
 | S79 | 000000126 | A hostile walks into a travel region in its turn (EscapeArea-like exit) | It leaves the area | `leaves the fight (left the area)` (S34 rules) | - |
 
