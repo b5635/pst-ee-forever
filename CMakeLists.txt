@@ -75,6 +75,7 @@ add_library(pst_forever SHARED
   src/modules/dlgroll/dlgroll_module.cpp
   src/modules/rolls/roll_panel.cpp
   src/engine/locks.cpp
+  src/engine/regions.cpp
   src/modules/locks/locks_module.cpp
   src/modules/statusfx/statusfx_module.cpp
 )

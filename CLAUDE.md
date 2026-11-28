@@ -512,6 +512,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Runs and timed cosmetics (S123): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_run.lua -Env @{PSTF_TEST_TICK='1'}
   -Until 'tbc_run: ok|TEST FAIL' -Close -Timeout 900` (party AI off; `instant_free=0` fails it: the toggle check). Timed
   cosmetics (`IsTimedCosmetic`) ARE current actions for a while: an AI playing one is busy, 2 s at most.
+- Coverage plan phase 0 (self-test `tools\scenario.ps1 -Id P00`, Hive): probes `PSTF_Regions([r])` (trigger regions trap/info/
+  travel with a point inside + doors/boxes: `id:kind:trapped:detected:name:script:x,y;`), `PSTF_RegionEnter(actor, rid)`,
+  `PSTF_RoundTicks()`, `PSTF_Clocks()` (world +0x7820, real +0xCE14: PST SetGlobalTimer counts on REAL time),
+  `PSTF_AreaRes([id])`, `PSTF_Cutscene()`; engine `src/engine/regions.*` (CGameTrigger, type 65), pure
+  `src/modules/tbc/region_rules.h`. `lib.lua`: `S.area/areaVar/globalValue/globalTimer/regions/region/walkInto/openBox/
+  spawnAt/afterRounds/dialogPath/setHour/runner` (queue test actions on `S.runner()`: held combatants run nothing). Logs:
+  `joins the fight (spawned at tick N)`, `vanished (destroyed/schedule) mid-fight`, `held, queue grew [..]`, combat.log
+  `TRAP`/`REGION`/`ROUND`, `cutscene mode on/off`, `fight N hands back` (`[tbc] cutscene_handback`).
 - Coverage plan (`docs/TBC_COVERAGE_PLAN.md`, S51 on). Engine features: `python -I tools/tbc_coverage.py summary | list KIND [REGEX] | cover [--list]` (actions with their economy class, triggers, opcodes, spells by origin, item abilities, area projectiles, states, key bindings, options, ini keys; rules `docs/tbc_cover.tsv`). Scripts: `python -I tools/world_scripts.py summary | blocks [--cat C]
   [--owner area|trap|info|door|box|global|cut|cre] [--script S] | areas [AREA] | dlg [--cat C] | cover [--list]` (every
   area/region/door/container/BALDUR/cutscene block, creature spawn/override/..., hour-scheduled actor and dialogue action,

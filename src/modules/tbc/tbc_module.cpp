@@ -44,6 +44,8 @@
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "engine/party.h"
+#include "engine/locks.h"
+#include "engine/regions.h"
 #include "engine/render.h"
 #include "engine/soft_draw.h"
 #include "engine/screens.h"
@@ -56,6 +58,7 @@
 #include "modules/tbc/combat_log.h"
 #include "modules/tbc/director.h"
 #include "modules/tbc/economy.h"
+#include "modules/tbc/region_rules.h"
 #include "modules/tbc/hud.h"
 #include "modules/tbc/hover.h"
 #include "modules/tbc/attack_die.h"
@@ -216,6 +219,17 @@ struct State {
   bool no_push = true;               // [tbc] no_push: walkers never push combatants aside in a fight
   bool keep_queue = true;            // [tbc] keep_queue: an AI's script sequence goes on at its next turn
   bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
+  // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
+  bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
+  bool cut_on = false, cut_logged = false;
+  uint64_t scan_area = 0;            // compare only: the area the per-area records below belong to
+  std::map<int32_t, uint32_t> first_seen;  // creature id -> world tick it was first seen in this area
+  uint32_t fight_tick = 0;           // world tick the running fight started
+  std::map<int32_t, int> qlen;       // combatant -> its action count last tick (a held one's growing = from outside)
+  std::vector<engine::RegionInfo> regions;  // this area's trigger regions (refreshed every 30 ticks)
+  uint32_t regions_at = 0;
+  std::map<int32_t, int32_t> in_region;    // combatant -> region id it stands in (-1 none)
+  uint32_t rt_round = 0, rt_t0 = 0, rt_last = 0, rt_n = 0, rt_sum = 0;  // world ticks per round
   bool script_timers = true;         // [tbc] script_timers: script timers run one round per round
   std::map<int32_t, TimerClock> timer_clock;
   int stalemate_rounds = 3;          // [tbc] stalemate_rounds: quiet whole rounds that end the fight (0 = never)
@@ -539,6 +553,10 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
   g.running = g.dir->Running();
   g.current = -1;
   ++g.fights;
+  g.fight_tick = now;
+  g.rt_round = 0, g.rt_t0 = 0;
+  g.qlen.clear();
+  g.in_region.clear();
   std::string order;
   for (int32_t id : g.dir->Order()) order += (order.empty() ? "" : ", ") + Who(id);
   Log("tbc: fight %u starts, %zu combatants, order: %s", g.fights, who.size(), order.c_str());
@@ -584,6 +602,65 @@ std::vector<StaleHold::At> StaleAt(const std::vector<Seen>& who) {
   return v;
 }
 
+// Phase 0 probes while a fight runs: world ticks per round, a held combatant's queue growing (an outside script,
+// a dialogue, our attack of opportunity), combatants stepping into trigger regions (combat.log TRAP/REGION).
+void WatchFight(uint32_t now) {
+  const uint32_t r = g.dir->Round();
+  if (r != g.rt_round) {
+    if (g.rt_round && g.rt_t0 && now > g.rt_t0) {
+      g.rt_last = now - g.rt_t0;
+      ++g.rt_n;
+      g.rt_sum += g.rt_last;
+      CLog("ROUND", "round " + std::to_string(g.rt_round) + " took " + std::to_string(g.rt_last) + " world ticks (" +
+                        std::to_string(g.in.size()) + " combatants)");
+    }
+    g.rt_round = r;
+    g.rt_t0 = now;
+  }
+  for (int32_t id : g.in) {
+    const std::vector<uint16_t> q = engine::ActionQueue(id);
+    int n = 0;
+    for (uint16_t a : q) n += a != 0;
+    const auto it = g.qlen.find(id);
+    // (an attack of opportunity is our own order to a held reactor: combat.log AOO says so)
+    if (id != g.current && id != g.aoo.reactor && it != g.qlen.end() && n > it->second) {
+      const std::string t = QueueText(q.data(), static_cast<int>(q.size()));
+      Log("tbc: %s: held, queue grew [%s] (from outside its turn)", Who(id).c_str(), t.c_str());
+      CLog("QUEUE", Name(id) + " held, queue grew [" + t + "] from outside its turn (in the turn of " + Name(g.current) + ")");
+    }
+    g.qlen[id] = n;
+  }
+  if (g.party.empty()) return;
+  if (g.regions_at == 0 || now - g.regions_at >= 30) {
+    g.regions = engine::RegionsNear(g.party[0]);
+    g.regions_at = now ? now : 1;
+  }
+  for (int32_t id : g.in) {
+    engine::SpriteInfo o;
+    if (!engine::GetSprite(id, &o)) continue;
+    int32_t at = -1;
+    const engine::RegionInfo* hit = nullptr;
+    for (const auto& ri : g.regions) {
+      std::vector<RegionPt> poly;
+      for (size_t i = 0; i + 1 < ri.xy.size(); i += 2) poly.push_back({ri.xy[i], ri.xy[i + 1]});
+      if (InRegion(poly, ri.l, ri.t, ri.r, ri.b, o.x, o.y)) {
+        at = ri.id, hit = &ri;
+        break;
+      }
+    }
+    int32_t& was = g.in_region.emplace(id, -2).first->second;
+    if (at != was && hit && was != -2) {
+      const std::string text = Name(id) + " enters " + RegionKindName(hit->kind) + " region " + hit->name + " (script " +
+                               (hit->script.empty() ? "-" : hit->script) + ", trapped " + (hit->trapped ? "1" : "0") +
+                               ", detected " + (hit->detected ? "1" : "0") + ") " +
+                               (id == g.current ? "in its own turn" : "while held, in the turn of " + Name(g.current));
+      CLog(hit->kind == 0 ? "TRAP" : "REGION", text);
+      Log("tbc: %s", text.c_str());
+    }
+    was = at;
+  }
+}
+
 void Scan(uint32_t now) {
   g.party = engine::PartyIds();
   if (g.party.empty()) return;
@@ -593,10 +670,30 @@ void Scan(uint32_t now) {
     EndFight("area changed");
   }
   g.area = leader.area;
+  if (g.scan_area != leader.area) {
+    g.scan_area = leader.area;
+    g.first_seen.clear();
+    g.regions.clear();
+    g.regions_at = 0;
+    g.in_region.clear();
+  }
+  // Cutscene mode (G5): a running fight hands back at once; none starts while it is on (the cutscene scripts drive
+  // the creatures, CutSceneId); hostiles made during it start their fight after EndCutSceneMode.
+  const bool cut = g.cutscene_handback && engine::CutsceneMode();
+  if (cut != g.cut_on) {
+    g.cut_on = cut;
+    g.cut_logged = false;
+    Log("tbc: cutscene mode %s", cut ? "on" : "off");
+  }
+  if (cut && g.running) {
+    Log("tbc: cutscene mode: fight %u hands back", g.fights);
+    EndFight("cutscene mode");
+  }
 
   std::vector<Seen> seen;
   for (const auto& s : engine::AllSprites()) {
     if (s.area != g.area) continue;
+    g.first_seen.emplace(s.id, now);
     seen.push_back({s.id, Contains(g.party, s.id), s.ea, s.alive, s.x, s.y, s.target,
                     IsAttackAction(s.action) || IsCastAction(s.action)});
   }
@@ -620,6 +717,15 @@ void Scan(uint32_t now) {
       g.revive_logged = true;
       return;
     }
+    if (c.start && !g.no_fight && cut) {
+      if (!g.cut_logged) {
+        size_t n = 0;
+        for (const auto& s : c.join) n += s.party ? 0 : 1;
+        Log("tbc: no fight in cutscene mode (%zu hostiles seen)", n);
+      }
+      g.cut_logged = true;
+      return;
+    }
     if (c.start && !g.no_fight) StartFight(c.join, now);
     return;
   }
@@ -638,9 +744,17 @@ void Scan(uint32_t now) {
   for (int32_t id : c.leave) {
     engine::SpriteInfo o;
     const bool there = engine::GetSprite(id, &o) && o.area == g.area;
-    Log("tbc: %s leaves the fight (%s, hp %d)", Who(id).c_str(),
-        !there ? "left the area" : !o.alive ? "dead" : "out of range", there ? o.hp : 0);
-    CLog("LEAVE", Name(id) + (!there ? " left the area" : !o.alive ? " died" : " is out of range"));
+    const bool gone = !engine::GetSprite(id, &o);  // no object any more: destroyed (DestroySelf) or its schedule
+    if (gone) {
+      Log("tbc: %s vanished (destroyed/schedule) mid-fight", Who(id).c_str());
+      CLog("LEAVE", Name(id) + " vanished (destroyed or removed by its schedule)");
+    } else {
+      Log("tbc: %s leaves the fight (%s, hp %d)", Who(id).c_str(),
+          !there ? "left the area" : !o.alive ? "dead" : "out of range", there ? o.hp : 0);
+      CLog("LEAVE", Name(id) + (!there ? " left the area" : !o.alive ? " died" : " is out of range"));
+    }
+    g.qlen.erase(id);
+    g.in_region.erase(id);
     g.dir->Remove(id);
     g.in.erase(std::remove(g.in.begin(), g.in.end(), id), g.in.end());
   }
@@ -656,9 +770,17 @@ void Scan(uint32_t now) {
     const Combatant* jc = g.dir->Find(s.id);
     const int ini = jc ? jc->initiative : 0;
     FloatText(s.id, "Initiative: " + std::to_string(ini), 3500);
-    CLog("JOIN", Name(s.id) + " hp " + HpText(s.id) + ", initiative " + std::to_string(ini));
+    const auto fs = g.first_seen.find(s.id);
+    const bool spawned = fs != g.first_seen.end() && fs->second > g.fight_tick;
+    if (spawned) Log("tbc: %s joins the fight (spawned at tick %u)", Who(s.id).c_str(), fs->second);
+    CLog("JOIN", Name(s.id) + " hp " + HpText(s.id) + ", initiative " + std::to_string(ini) +
+                     (spawned ? ", spawned at tick " + std::to_string(fs->second) : ""));
   }
-  if (!g.dir->Running()) EndFight("one side is gone");
+  if (!g.dir->Running()) {
+    EndFight("one side is gone");
+    return;
+  }
+  WatchFight(now);
 }
 
 void OnTurnChange(int32_t prev, int32_t next) {
@@ -3329,6 +3451,108 @@ int __cdecl LuaTbcCurrent(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.running ? g.econ.act_action : 0);  // the action that took the turn's action (G12)
   return 7;
 }
+// PSTF_Regions([radius px]) -> "id:kind:trapped:detected:name:script:x,y;..." trigger regions (kind trap|info|travel,
+// x,y = a point inside it), doors and containers (door|box: trapped/detected -1, script -) near the party leader.
+int __cdecl LuaRegions(engine::LuaState* L) {
+  const int radius = static_cast<int>(engine::LuaNumberArg(L, 1, 100000));
+  const std::vector<int32_t> party = engine::PartyIds();
+  std::string out;
+  engine::SpriteInfo me;
+  if (!party.empty() && engine::GetSprite(party[0], &me)) {
+    for (const auto& ri : engine::RegionsNear(party[0])) {
+      std::vector<RegionPt> poly;
+      for (size_t i = 0; i + 1 < ri.xy.size(); i += 2) poly.push_back({ri.xy[i], ri.xy[i + 1]});
+      const RegionPt c = InsidePoint(poly, ri.l, ri.t, ri.r, ri.b);
+      const double dx = c.x - me.x, dy = c.y - me.y;
+      if (dx * dx + dy * dy > static_cast<double>(radius) * radius) continue;
+      char b[200];
+      std::snprintf(b, sizeof b, "%d:%s:%d:%d:%s:%s:%d,%d;", ri.id, RegionKindName(ri.kind), ri.trapped ? 1 : 0,
+                    ri.detected ? 1 : 0, ri.name.c_str(), ri.script.empty() ? "-" : ri.script.c_str(), c.x, c.y);
+      out += b;
+    }
+    // doors/boxes: LockObjects gives "id:door|box:locked:difficulty:x,y:name;"
+    const std::string lk = engine::LockObjects(party[0], radius);
+    size_t p = 0;
+    while (p < lk.size()) {
+      const size_t e = lk.find(';', p);
+      const std::string item = lk.substr(p, e == std::string::npos ? std::string::npos : e - p);
+      p = e == std::string::npos ? lk.size() : e + 1;
+      std::vector<std::string> f;
+      size_t q = 0;
+      while (f.size() < 5) {
+        const size_t c2 = item.find(':', q);
+        if (c2 == std::string::npos || f.size() == 4) {
+          f.push_back(item.substr(q));
+          break;
+        }
+        f.push_back(item.substr(q, c2 - q));
+        q = c2 + 1;
+      }
+      // f: id, kind, locked, difficulty, "x,y:name"
+      if (f.size() == 5) {
+        const size_t c3 = f[4].find(':');
+        const std::string xy = f[4].substr(0, c3), name = c3 == std::string::npos ? "" : f[4].substr(c3 + 1);
+        out += f[0] + ":" + f[1] + ":-1:-1:" + name + ":-:" + xy + ";";
+      }
+    }
+  }
+  Log("lua: PSTF_Regions -> %s", out.c_str());
+  engine::LuaPushString(L, out.c_str());
+  return 1;
+}
+// PSTF_RegionEnter(actor, region id) -> x, y: the actor walks to a point inside the region (MoveToPoint, its queue
+// taken over: a ground click); -1, -1 when there is no such region.
+int __cdecl LuaRegionEnter(engine::LuaState* L) {
+  const auto actor = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const auto rid = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
+  RegionPt c{-1, -1};
+  for (const auto& ri : engine::RegionsNear(actor)) {
+    if (ri.id != rid) continue;
+    std::vector<RegionPt> poly;
+    for (size_t i = 0; i + 1 < ri.xy.size(); i += 2) poly.push_back({ri.xy[i], ri.xy[i + 1]});
+    c = InsidePoint(poly, ri.l, ri.t, ri.r, ri.b);
+  }
+  if (c.x >= 0) {
+    engine::ClearAI(actor);
+    engine::EvalAs(actor, "MoveToPoint([" + std::to_string(c.x) + "." + std::to_string(c.y) + "])");
+  }
+  Log("lua: PSTF_RegionEnter(%X, %X) -> %d,%d", static_cast<unsigned>(actor), static_cast<unsigned>(rid), c.x, c.y);
+  engine::LuaPushNumber(L, c.x);
+  engine::LuaPushNumber(L, c.y);
+  return 2;
+}
+// PSTF_RoundTicks() -> world ticks of the last whole round, rounds measured, mean (this fight).
+int __cdecl LuaRoundTicks(engine::LuaState* L) {
+  const double mean = g.rt_n ? static_cast<double>(g.rt_sum) / g.rt_n : 0.0;
+  Log("lua: PSTF_RoundTicks -> last %u, rounds %u, mean %.1f", g.rt_last, g.rt_n, mean);
+  engine::LuaPushNumber(L, g.rt_last);
+  engine::LuaPushNumber(L, g.rt_n);
+  engine::LuaPushNumber(L, mean);
+  return 3;
+}
+// PSTF_AreaRes([id]) -> the area resref of id's area (party leader by default): area-scoped variables use it.
+int __cdecl LuaAreaRes(engine::LuaState* L) {
+  const std::vector<int32_t> party = engine::PartyIds();
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, party.empty() ? -1 : party[0]));
+  const std::string r = engine::ActorAreaRes(id);
+  engine::LuaPushString(L, r.c_str());
+  return 1;
+}
+// PSTF_Clocks() -> world timer ticks (CInfGame +0x7820: effects, SetGlobalTimerRandom, area Waits), real-time ticks
+// (+0xCE14: PST SetGlobalTimer / RealSetGlobalTimer and their GlobalTimer* triggers; CBaldurEngine::TimerUpdate).
+int __cdecl LuaClocks(engine::LuaState* L) {
+  uint32_t w = 0, r = 0;
+  engine::WorldTime(&w, nullptr);
+  engine::RealTime(&r);
+  engine::LuaPushNumber(L, w);
+  engine::LuaPushNumber(L, r);
+  return 2;
+}
+// PSTF_Cutscene() -> 1 while the engine is in cutscene mode.
+int __cdecl LuaCutscene(engine::LuaState* L) {
+  engine::LuaPushNumber(L, engine::CutsceneMode() ? 1 : 0);
+  return 1;
+}
 // PSTF_FightId(i) -> id of the i-th combatant (1-based, initiative order), -1 past the end.
 int __cdecl LuaFightId(engine::LuaState* L) {
   const int i = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
@@ -4145,6 +4369,7 @@ bool InstallTbc(const IniMap& ini) {
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
+  g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
@@ -4343,6 +4568,12 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_WorldTicks", &LuaWorldTicks);
   dev::AddLuaFunction("PSTF_SetName", &LuaSetName);
   dev::AddLuaFunction("PSTF_EvalAs", &LuaEvalAs);
+  dev::AddLuaFunction("PSTF_Regions", &LuaRegions);
+  dev::AddLuaFunction("PSTF_RegionEnter", &LuaRegionEnter);
+  dev::AddLuaFunction("PSTF_RoundTicks", &LuaRoundTicks);
+  dev::AddLuaFunction("PSTF_AreaRes", &LuaAreaRes);
+  dev::AddLuaFunction("PSTF_Cutscene", &LuaCutscene);
+  dev::AddLuaFunction("PSTF_Clocks", &LuaClocks);
   dev::AddLuaFunction("PSTF_FightId", &LuaFightId);
   dev::AddLuaFunction("PSTF_Side", &LuaSide);
   dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);

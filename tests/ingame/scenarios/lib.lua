@@ -97,6 +97,147 @@ function S.fighters()
 end
 function S.hostile(id) PSTF_MakeEnemy(id) end
 
+-- Phase 0 helpers of the coverage plan (docs/TBC_COVERAGE_PLAN.md). Asynchronous ones (spawnAt, afterRounds,
+-- dialogPath) register here and are stepped by pstfTestTick before the scenario's own steps.
+S.pending = {}
+-- The party's area resref (area-scoped variables) and Global("NAME", <this area>, v).
+function S.area() return PSTF_AreaRes() end
+function S.areaVar(name, v) return S.global(name, PSTF_AreaRes(), v) end
+-- A variable's value (binary search with GlobalGT 0x4034); nil when it is below lo (default -1: unset = 0 is found).
+function S.globalValue(name, scope, who)
+	local key = (scope or 'GLOBAL') .. name
+	local function gt(v) return PSTF_Trigger(who or S.tno(), 0x4034, v, '', key, 1) == 1 end
+	local a, b = -1, 0x3FFFFFFF  -- value > a, value <= b
+	if not gt(a) then return nil end
+	if gt(b) then return b end
+	while b - a > 1 do
+		local m = math.floor((a + b) / 2)
+		if gt(m) then a = m else b = m end
+	end
+	return b
+end
+-- Seconds left on a global timer; nil = unset. PST's SetGlobalTimer stores the REAL-time tick it ends at (CInfGame
+-- +0xCE14, 15 a second; PSTF_Clocks 2nd value); `world` = a SetGlobalTimerRandom timer (world time).
+function S.globalTimer(name, scope, world)
+	local v = S.globalValue(name, scope)
+	if not v or v == 0 then return nil end
+	local w, r = PSTF_Clocks()
+	return (v - (world and w or r)) / 15
+end
+-- Trigger regions, doors and containers near the party: {id, kind, trapped, detected, name, script, x, y} by name.
+function S.regions()
+	local t = {}
+	for id, kind, tr, de, name, scr, x, y in string.gmatch(PSTF_Regions(), '(%-?%d+):(%a+):(%-?%d+):(%-?%d+):([^:]*):([^:]*):(%-?%d+),(%-?%d+);') do
+		t[#t + 1] = {id = tonumber(id), kind = kind, trapped = tonumber(tr), detected = tonumber(de), name = name,
+			script = scr, x = tonumber(x), y = tonumber(y)}
+	end
+	return t
+end
+function S.region(name)
+	for _, r in ipairs(S.regions()) do if r.name:lower() == name:lower() then return r end end
+	return nil
+end
+-- `id` walks into the region (a ground click on a point inside it); returns that point.
+function S.walkInto(id, region)
+	local r = type(region) == 'table' and region or S.region(region)
+	if not r then S.issue('walkInto: no region ' .. tostring(region)) return -1, -1 end
+	return PSTF_RegionEnter(id, r.id)
+end
+-- `id` opens a container: walks to it and uses it (UseContainer after MoveToObject by the box's script name).
+-- (verified with S82; the box's own trap script fires on the opener as in a real click)
+function S.openBox(id, box)
+	local r = type(box) == 'table' and box or S.region(box)
+	if not r then S.issue('openBox: no container ' .. tostring(box)) return false end
+	PSTF_EvalAs(id, 'MoveToObject("' .. r.name .. '")', 1)
+	PSTF_EvalAs(id, 'UseContainer()')
+	return true
+end
+-- A creature whose queue runs now, for actions a test queues on someone's behalf (CreateCreature, ...): out of a
+-- fight the protagonist; in one a living creature in the area that is not a combatant (held combatants run nothing,
+-- and a party turn's end clears the queue of the one whose turn it was).
+function S.runner()
+	if PSTF_TbcCurrent() == -1 then return S.tno() end
+	for id in pairs(S.ids()) do
+		local _, _, hp = PSTF_SpritePos(id, 1)
+		if hp and hp > 0 and not S.inFight(id) then return id end
+	end
+	return S.tno()
+end
+-- Spawns CRE `cre` at x, y (area px) and, once it exists, sets its EA (ChangeEnemyAlly) and script
+-- (ChangeAIScript level 0), then cb(id). An ISSUE if it never appears (60 ticks).
+function S.spawnAt(cre, x, y, ea, script, cb)
+	local before = S.ids()
+	PSTF_EvalAs(S.runner(), 'CreateCreature("' .. cre .. '",[' .. math.floor(x) .. '.' .. math.floor(y) .. '],0)')
+	S.pending[#S.pending + 1] = {kind = 'spawn', cre = cre, before = before, ea = ea, script = script, cb = cb, at = S.frame}
+end
+-- fn() once n rounds of the running fight have passed (counted from the round when this was called, or the fight's
+-- first round when none runs yet).
+function S.afterRounds(n, fn)
+	S.pending[#S.pending + 1] = {kind = 'rounds', n = n, fn = fn}
+end
+-- Opens dialogue `dlg` with `speaker` talking to the protagonist and clicks the given replies (1-based positions
+-- among the replies shown at each node), then done(). Dialogue stepping is off while it runs.
+function S.dialogPath(o)
+	PSTF_EvalAs(o.speaker, 'SetDialog("' .. o.dlg .. '")', 1)
+	PSTF_EvalAs(o.speaker, 'StartDialogueNoSet(Player1)')
+	S.keepDialog = true
+	S.pending[#S.pending + 1] = {kind = 'dialog', o = o, k = 1, at = S.frame, open = false}
+end
+-- Sets the hour (DayNight; the area's day/night tint follows on the engine's own schedule).
+function S.setHour(h) PSTF_EvalAs(S.tno(), 'DayNight(' .. math.floor(h) .. ')') end
+
+function S.stepPending()
+	local keep = {}
+	for _, p in ipairs(S.pending) do
+		local done = false
+		if p.kind == 'spawn' and S.frame - p.at >= 2 then
+			local id = S.newIn(p.before)
+			if id ~= -1 then
+				if p.ea then PSTF_EvalAs(id, 'ChangeEnemyAlly(Myself,' .. p.ea .. ')') end
+				if p.script then PSTF_EvalAs(id, 'ChangeAIScript("' .. p.script .. '",0)') end
+				S.note(string.format('spawned %s as %s at tick %d', p.cre, S.hx(id), S.frame))
+				if p.cb then p.cb(id) end
+				done = true
+			elseif S.frame - p.at > 60 then
+				S.issue('spawnAt: ' .. p.cre .. ' never appeared')
+				done = true
+			end
+		elseif p.kind == 'rounds' then
+			local cur, round = PSTF_TbcCurrent()
+			if cur ~= -1 and round and round > 0 then
+				p.base = p.base or round
+				if round >= p.base + p.n then p.fn() done = true end
+			end
+		elseif p.kind == 'dialog' then
+			if PSTF_InDialog() == 1 then p.open = true end
+			if p.open and (S.frame - p.at) % 10 == 0 then
+				local replies = {}
+				if dialogTable then for _, v in ipairs(dialogTable) do if v.marker ~= nil and not v.pstfRoll then replies[#replies + 1] = v.marker end end end
+				if #replies > 0 and p.k <= #p.o.replies then
+					local want = replies[p.o.replies[p.k]]
+					local ok, err = pcall(worldScreen.OnDialogReplyClick, worldScreen, want)
+					S.note('dialogPath ' .. p.o.dlg .. ': reply ' .. p.o.replies[p.k] .. ' (marker ' .. tostring(want) .. ')' .. (ok and '' or (' failed: ' .. tostring(err))))
+					p.k = p.k + 1
+				elseif #replies == 0 and PSTF_InDialog() == 1 then
+					pcall(worldScreen.StepDialog, worldScreen)
+				end
+			end
+			if p.open and PSTF_InDialog() == 0 then
+				S.keepDialog = false
+				S.note('dialogPath ' .. p.o.dlg .. ': closed after ' .. (p.k - 1) .. ' replies')
+				if p.o.done then p.o.done() end
+				done = true
+			elseif not p.open and S.frame - p.at > 300 then
+				S.keepDialog = false
+				S.issue('dialogPath: ' .. p.o.dlg .. ' never opened')
+				done = true
+			end
+		end
+		if not done then keep[#keep + 1] = p end
+	end
+	S.pending = keep
+end
+
 local lastCur, turnStart, started, lastRound = -2, 0, false, 0
 function pstfTestTick()
 	if finished then return end
@@ -113,6 +254,10 @@ function pstfTestTick()
 			S.note('dialogue: clicked reply ' .. tostring(last) .. (ok and '' or (' failed: ' .. tostring(err))))
 		else pcall(worldScreen.StepDialog, worldScreen) end
 		if S.frame > 24 and not S.stepped then S.stepped = true S.note('stepping a dialogue closed at tick ' .. S.frame) end
+	end
+	if #S.pending > 0 then
+		local ok, err = pcall(S.stepPending)
+		if not ok then return S.fail('helpers: ' .. tostring(err)) end
 	end
 	local f = S.steps[S.frame]
 	if f then

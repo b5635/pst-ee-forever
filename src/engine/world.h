@@ -13,5 +13,7 @@ int EngineMode();             // CChitin::ENGINE_MODE (3 = PST:EE)
 
 // CInfGame::m_worldTime. False if no game object yet (main menu before a game exists).
 bool WorldTime(uint32_t* ticks, bool* running);
+// The engine's real-time tick counter (CInfGame +0xCE14, 15 a second): PST's SetGlobalTimer counts on it.
+bool RealTime(uint32_t* ticks);
 
 }  // namespace pstf::engine

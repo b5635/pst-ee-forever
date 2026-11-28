@@ -70,18 +70,22 @@ exit 0 = ok, 1 = ISSUE, 2 = FAIL. Every scenario also checks, at the end:
 
 Outcome column: `-` not run; `ok`; `ISSUE: ...` (with the log line); `FIXED` (commit); `n/a: ...` (with evidence).
 
-## Phase 0: tooling (done or to build before the first scenario)
+## Phase 0: tooling (done 2026-11-28)
+
+Self-test: `tools\scenario.ps1 -Id P00` (Hive save 126: every probe and helper below, a spawn joining, a held queue growing,
+a combatant entering the Ambush Trigger, round ticks, cutscene handback and the fight after it, a destroyed combatant;
+`[tbc] cutscene_handback=0` fails it at the cutscene: the toggle check).
 
 | Item | State |
 |---|---|
 | `tools/world_scripts.py` (summary, blocks, areas, dlg, cover) + `docs/world_cover.tsv` + `tests/tools/test_world_cover.py` | done |
-| `lib.lua`: `S.areaVar(name, v)` (the save's own area scope), `S.walkInto(id, region)`, `S.openBox(id, box)`, `S.spawnAt(cre, x, y, ea[, script])`, `S.afterRounds(n, fn)`, `S.dialogPath{dlg, speaker, replies}` (opens a real DLG with a combatant as speaker and clicks the given reply numbers), `S.setHour(h)` | to build |
-| Probe `PSTF_Regions([radius])` -> `id:kind:trapped:detected:script:x,y;..` (regions, doors, containers near the party) | to build |
-| Probe `PSTF_RegionEnter(id, name)` (walk onto the region's centre, as a ground click) | to build |
-| Probe `PSTF_RoundTicks()` -> world ticks of the last round, rounds, mean; `PSTF_GlobalTimer(name, scope)` -> seconds left | to build |
-| Log `tbc: X: held, queue grew [..] (from outside its turn)` + combat.log `QUEUE ... from outside` | to build |
-| Log `tbc: X joins the fight (spawned at tick N)`; `tbc: X vanished (destroyed/schedule) mid-fight`; combat.log `TRAP` (region/box, who, spell or damage, walker's turn state) | to build |
-| Log `tbc: cutscene mode: fight N hands back` / `tbc: no fight in cutscene mode (N hostiles seen)` | to build |
+| `lib.lua`: `S.area()`, `S.areaVar(name, v)`, `S.globalValue(name, scope)`, `S.globalTimer(name, scope[, world])`, `S.regions()`, `S.region(name)`, `S.walkInto(id, region)`, `S.openBox(id, box)` (MoveToObject + UseContainer: verified with S82), `S.spawnAt(cre, x, y, ea, script, cb)`, `S.afterRounds(n, fn)`, `S.dialogPath{speaker, dlg, replies, done}`, `S.setHour(h)` (DayNight), `S.runner()` (a creature whose queue runs now) | done (P00; openBox, dialogPath, setHour first used by S82, G9, S64) |
+| Probe `PSTF_Regions([radius])` -> `id:kind:trapped:detected:name:script:x,y;..` (trap/info/travel regions with a point inside; doors and boxes with -1/-1/-) | done |
+| Probe `PSTF_RegionEnter(actor, region id)` (walks to a point inside, as a ground click) | done |
+| Probes `PSTF_RoundTicks()` -> last, rounds, mean; `PSTF_Clocks()` -> world ticks, real-time ticks; `PSTF_AreaRes([id])`; `PSTF_Cutscene()` | done (global timers: `S.globalTimer`, see the finding below) |
+| Log `tbc: X: held, queue grew [..] (from outside its turn)` + combat.log `QUEUE ... from outside` (our AoO reactor excluded) | done |
+| Log `tbc: X joins the fight (spawned at tick N)`; `tbc: X vanished (destroyed/schedule) mid-fight`; combat.log `TRAP`/`REGION` (who enters which region, script, trapped/detected, own turn or held) and `ROUND` (world ticks per round) | done |
+| Log `tbc: cutscene mode on/off`, `tbc: cutscene mode: fight N hands back`, `tbc: no fight in cutscene mode (N hostiles seen)`; the rule itself (`[tbc] cutscene_handback`) | done |
 
 ## G1. Actions queued on combatants by other scripts (ActionOverride)
 
@@ -446,6 +450,14 @@ re-runs its whole group and the S01-S50 scenarios that share the mechanism.
 - **S122 (G12), 2026-11-28.** 89 instant actions fell through to "the turn's action". In practice the engine resolves
   queued instants within one AI update (ProcessPendingTriggers -> ResolveInstants), so the economy never saw them in
   the S122 setups; reclassified anyway (unit-guarded) so a case where one is sampled cannot cost an AI its attack.
+- **Phase 0, 2026-11-28.** (1) PST's `SetGlobalTimer` / `RealSetGlobalTimer` count on the REAL-time counter
+  (CInfGame +0xCE14, ++ in CBaldurEngine::TimerUpdate), not the world timer +0x7820 (only `SetGlobalTimerRandom`
+  uses that). G3 must measure both clocks per round (`PSTF_Clocks`): the decision there covers global timers on real
+  time. (2) Queued script actions on a held combatant never run until its turn (party ones are cleared at its turn
+  end): a test, a dialogue or an area script that queues on a combatant is delayed; tests queue on `S.runner()`.
+  (3) The engine pushes Panic (action 24) onto a held creature's queue when its morale breaks: logged as "queue
+  grew" (G17). (4) Cutscene mode = the game's input mode 0x1016E (`CGameSave::SetInputMode`); 0x3016E "cutscene
+  lite" is not cutscene mode to the engine's own `CutsceneModeActive` either.
 - **S123 (G12), 2026-11-28.** Timed cosmetics (Recoil, PlaySequenceTimed, ...) ARE seen as the current action. After
   any movement they ended an AI turn on the idle rule, so "Recoil; Attack" attacked a turn late. Fixed: busy while one
   plays, at most 2 s (`PlaySequenceTimed(75,10)` in 0900GRDS/SLV* would otherwise hold a turn 10 s).
