@@ -190,9 +190,9 @@ casts from the region at the walker. Differences: spell vs damage, a Wait first,
 
 | Id | Save | Setup | Expected | What I check | Outcome |
 |---|---|---|---|---|---|
-| S82 | 000700083 (AR0403) | On a party turn, open 0403BOX (ForceSpell 2003; DestroyPartyItem) | Trap spell on the opener; container screen | The turn's action is spent as in real time (record it); the container screen keeps the fight like the inventory | - |
-| S83 | 000700061 (AR0108) | 0108TRP2/3 (ForceSpell 2009/2008) | Same | Same | - |
-| S84 | 000700188 All Party Levelled Up (AR0901) | 0901TRP1-3 (ForceSpell 2009/2004, `ReallyForceSpell(..,2501,9)`) | Same | Same, with a caster-level spell | - |
+| S82 | 000700083 (AR0403) | On a party turn, open 0403BOX (ForceSpell 2003; DestroyPartyItem) | Trap spell on the opener; container screen | The turn's action is spent as in real time (record it); the container screen keeps the fight like the inventory | partial 2026-11-28 (`S82_crate_trap.lua` / `S82b`, lib `S.boxTurn`, `PSTF_SetTrap` arms containers too: CGameContainer trapped +0x95C, detected +0x95E, PSTF_Regions now shows them): a script `UseContainer` after `MoveToObject` (S.openBox) walks TNO to the armed crate in his turn but opens nothing and sets off nothing, in real time the same: the engine's UseContainer (lin 4A1AF0) needs the UI's container target (sprite +0x38F0..), so OpenContainer (the only `Opened` trigger) never runs. The click path is left to G19 (S162/S167, real input) |
+| S83 | 000700061 (AR0108) | 0108TRP2/3 (ForceSpell 2009/2008) | Same | Same | waits for S82's click path (G19): a scripted open fires no container trap |
+| S84 | 000700188 All Party Levelled Up (AR0901) | 0901TRP1-3 (ForceSpell 2009/2004, `ReallyForceSpell(..,2501,9)`) | Same | Same, with a caster-level spell | waits for S82's click path (G19) |
 | S90 | 000000126 | A locked door/box with `[locks] rolls` mid-fight | Roll panel (world paused), then the engine's own action | The lock wait inside a turn: no stuck turn; the turn ends after the attempt | - |
 | S85 | 000700077 (AR1600) | Open 1600DOOR mid-fight (`Guards_Angry`=1; FailedToOpen -> Dialogue) | Guards turn hostile and join; the failed-open dialogue opens | Joiners (S27 rules); door dialogue handback | - |
 | S86 | 000700070 (AR1500) | Open 1500DOOR mid-fight | `AR1500Undead_Alert`=1, the undead come | Joiners | - |

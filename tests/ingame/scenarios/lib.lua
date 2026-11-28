@@ -648,7 +648,7 @@ function S.walkSpawn(o)
 		if st.phase == 'fight?' then
 			local w = o.walker and o.walker(foe) or tno
 			if cur == w or (o.realtime and frame - st.t >= 120) then  -- realtime: the A/B run, no fight (env NOFIGHT)
-				PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.tx or o.x, o.ty or o.y), 1)
+				if o.act then o.act(w) else PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.tx or o.x, o.ty or o.y), 1) end
 				S.walkerId = w
 				local x, y = S.pos(w)
 				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.tx or o.x, o.ty or o.y))
@@ -657,7 +657,7 @@ function S.walkSpawn(o)
 		elseif st.phase == 'walking' then
 			local x, y = S.pos(S.walkerId)
 			if cur ~= S.walkerId and not (o.realtime and frame - st.t < 150) then
-				local d = math.sqrt((x - (o.tx or o.x)) ^ 2 + (y - (o.ty or o.y)) ^ 2)
+				local d = o.act and 0 or math.sqrt((x - (o.tx or o.x)) ^ 2 + (y - (o.ty or o.y)) ^ 2)
 				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y, d))
 				st.walks = (st.walks or 0) + 1
 				if d > 40 and st.walks < 4 and next(spawned) == nil then st.phase, st.t = 'fight?', frame  -- walks on next turn
@@ -811,6 +811,47 @@ function S.trapTurn(o)
 		if not enterAt then S.issue('the trap never went off') end
 		if enterAt and not hitAt then S.note('the trap went off and hurt nobody') end
 		if hitAt and o.maxDelay and hitAt - enterAt > o.maxDelay then S.issue(string.format('the trap spell landed %d ticks after it went off (at most %d)', hitAt - enterAt, o.maxDelay)) end
+		if check then check(sp) end
+	end
+	S.walkSpawn(o)
+end
+
+-- A trapped container opened by the protagonist on his turn (coverage plan G8, S82-S84): o = {box (script name),
+-- foe|foeCre, from, maxDelay, realtime}. The box is armed (PSTF_SetTrap), the party stands at the box + from, a foe is
+-- made hostile; on his turn he walks to it and opens it (S.openBox). Notes: the trap going off (trapped -> 0), the
+-- party's first HP loss, the turn's end (combat.log END: action used or not), and the container screen if one opens.
+function S.boxTurn(o)
+	local hp0, hitAt, offAt
+	o.region = o.box
+	o.count = 0
+	o.watch = o.watch or 600
+	o.from = o.from or {-120, 60}
+	o.foeAt = o.foeAt or {60, 50}
+	local pre = o.pre
+	o.pre = function()
+		local r = S.region(o.box)
+		S.note(string.format('%s trapped %d detected %d before; armed (flags %X)', o.box, r.trapped, r.detected, PSTF_SetTrap(r.id, 1, 0)))
+		if pre then pre() end
+	end
+	o.act = function(w) S.openBox(w, o.box) end
+	o.tick = function(frame, cur, phase)
+		local r = S.region(o.box)
+		local sum = 0
+		for i = 0, 7 do
+			local p = PSTF_PartyId(i)
+			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) sum = sum + (h or 0) end
+		end
+		if phase == 'walking' and not offAt and r and r.trapped == 0 then offAt = frame hp0 = sum S.note('the box trap went off at tick ' .. frame .. ' (turn of ' .. S.hx(cur) .. ')') end
+		if offAt and not hitAt and sum < hp0 then
+			hitAt = frame
+			S.note(string.format('%s: box trap damage %d to the party +%d ticks after (turn of %s)', o.realtime and 'real time' or 'turn-based', hp0 - sum, frame - offAt, S.hx(cur)))
+		end
+	end
+	local check = o.check
+	o.check = function(sp)
+		if not offAt then S.issue('the box trap never went off') end
+		if offAt and not hitAt then S.note('the box trap went off and hurt nobody') end
+		if hitAt and o.maxDelay and hitAt - offAt > o.maxDelay then S.issue(string.format('the trap spell landed %d ticks after it went off (at most %d)', hitAt - offAt, o.maxDelay)) end
 		if check then check(sp) end
 	end
 	S.walkSpawn(o)

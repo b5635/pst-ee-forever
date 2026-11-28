@@ -3503,7 +3503,10 @@ int __cdecl LuaRegions(engine::LuaState* L) {
       if (f.size() == 5) {
         const size_t c3 = f[4].find(':');
         const std::string xy = f[4].substr(0, c3), name = c3 == std::string::npos ? "" : f[4].substr(c3 + 1);
-        out += f[0] + ":" + f[1] + ":-1:-1:" + name + ":-:" + xy + ";";
+        bool tr = false, de = false;
+        const bool box = f[1] == "box" && engine::ContainerTrap(static_cast<int32_t>(std::strtol(f[0].c_str(), nullptr, 10)), &tr, &de);
+        out += f[0] + ":" + f[1] + (box ? std::string(":") + (tr ? "1" : "0") + ":" + (de ? "1" : "0") : std::string(":-1:-1")) +
+               ":" + name + ":-:" + xy + ";";
       }
     }
   }
@@ -3532,7 +3535,7 @@ int __cdecl LuaRegionEnter(engine::LuaState* L) {
   engine::LuaPushNumber(L, c.y);
   return 2;
 }
-// PSTF_SetTrap(region id, trapped, detected) -> the region's ARE flags (-1: no such region). Test probe: arms or
+// PSTF_SetTrap(region or container id, trapped, detected) -> its flags (-1: none such). Test probe: arms or
 // disarms a trap region (a walkthrough save's traps are often sprung already).
 int __cdecl LuaSetTrap(engine::LuaState* L) {
   const auto rid = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));

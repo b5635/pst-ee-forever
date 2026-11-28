@@ -57,14 +57,28 @@ std::vector<RegionInfo> RegionsNear(int32_t actor) {
 
 int64_t SetRegionTrap(int32_t id, bool trapped, bool detected) {
   for (const ObjectInfo& o : AllObjects()) {
-    if (o.id != id || o.type != sym::kObjTypeTrigger) continue;
+    if (o.id != id || (o.type != sym::kObjTypeTrigger && o.type != sym::kObjTypeContainer)) continue;
     const uint64_t p = LookupObject(id);
     if (!p) return -1;
-    *reinterpret_cast<volatile uint16_t*>(p + sym::kOffTrigTrapped) = trapped ? 1 : 0;
-    *reinterpret_cast<volatile uint16_t*>(p + sym::kOffTrigDetected) = detected ? 1 : 0;
-    return R<uint32_t>(p + sym::kOffTrigFlags);
+    const bool box = o.type == sym::kObjTypeContainer;
+    *reinterpret_cast<volatile uint16_t*>(p + (box ? sym::kOffContainerTrapped : sym::kOffTrigTrapped)) = trapped ? 1 : 0;
+    *reinterpret_cast<volatile uint16_t*>(p + (box ? sym::kOffContainerDetected : sym::kOffTrigDetected)) = detected ? 1 : 0;
+    return R<uint32_t>(p + (box ? sym::kOffContainerFlags : sym::kOffTrigFlags));
   }
   return -1;
+}
+
+bool ContainerTrap(int32_t id, bool* trapped, bool* detected) {
+  *trapped = *detected = false;
+  for (const ObjectInfo& o : AllObjects()) {
+    if (o.id != id || o.type != sym::kObjTypeContainer) continue;
+    const uint64_t p = LookupObject(id);
+    if (!p) return false;
+    *trapped = R<uint16_t>(p + sym::kOffContainerTrapped) != 0;
+    *detected = R<uint16_t>(p + sym::kOffContainerDetected) != 0;
+    return true;
+  }
+  return false;
 }
 
 std::string ActorAreaRes(int32_t actor) {
