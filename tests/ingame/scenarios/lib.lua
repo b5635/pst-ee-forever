@@ -780,3 +780,37 @@ function S.varSpawn(o)
 		end
 	end
 end
+
+-- A trap region walked into by the protagonist on his turn (coverage plan G7, S73-S75): o = walkSpawn's options plus
+-- region (required), maxDelay (ticks from going off to the party's first HP loss that is still fine), realtime (the
+-- A/B run). The trap is armed first (PSTF_SetTrap). Notes when it went off and when (if at all) the party lost HP.
+function S.trapTurn(o)
+	local hp0, hitAt, enterAt
+	o.count = o.count or 0
+	o.watch = o.watch or 600
+	o.from = o.from or {-260, 120}
+	o.foeAt = o.foeAt or {60, 50}
+	local pre = o.pre
+	o.pre = function() local r = S.region(o.region) PSTF_SetTrap(r.id, 1, 0) if pre then pre() end end
+	o.tick = function(frame, cur, phase)
+		local r = S.region(o.region)
+		local sum = 0
+		for i = 0, 7 do
+			local p = PSTF_PartyId(i)
+			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) sum = sum + (h or 0) end
+		end
+		if phase == 'walking' and not enterAt and r and r.trapped == 0 then enterAt = frame hp0 = sum S.note('trap went off at tick ' .. frame) end
+		if enterAt and not hitAt and sum < hp0 then
+			hitAt = frame
+			S.note(string.format('%s: trap damage %d to the party +%d ticks after (turn of %s)', o.realtime and 'real time' or 'turn-based', hp0 - sum, frame - enterAt, S.hx(cur)))
+		end
+	end
+	local check = o.check
+	o.check = function(sp)
+		if not enterAt then S.issue('the trap never went off') end
+		if enterAt and not hitAt then S.note('the trap went off and hurt nobody') end
+		if hitAt and o.maxDelay and hitAt - enterAt > o.maxDelay then S.issue(string.format('the trap spell landed %d ticks after it went off (at most %d)', hitAt - enterAt, o.maxDelay)) end
+		if check then check(sp) end
+	end
+	S.walkSpawn(o)
+end
