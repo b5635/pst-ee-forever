@@ -598,6 +598,7 @@ function S.walkSpawn(o)
 			if not r then return S.fail('no region ' .. o.region) end
 			o.x, o.y = r.x, r.y
 			S.note(string.format('region %s (script %s) inside point %d,%d', r.name, r.script, r.x, r.y))
+			if o.through then o.tx, o.ty = r.x + o.through[1], r.y + o.through[2] end  -- walk across it to the far side
 		end
 		if o.pre then o.pre() end
 		if o.clearBit then S.clearBit(o.clearBit) end
@@ -647,16 +648,16 @@ function S.walkSpawn(o)
 		if st.phase == 'fight?' then
 			local w = o.walker and o.walker(foe) or tno
 			if cur == w or (o.realtime and frame - st.t >= 120) then  -- realtime: the A/B run, no fight (env NOFIGHT)
-				PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.x, o.y), 1)
+				PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.tx or o.x, o.ty or o.y), 1)
 				S.walkerId = w
 				local x, y = S.pos(w)
-				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.x, o.y))
+				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.tx or o.x, o.ty or o.y))
 				st.phase, st.t = 'walking', frame
 			elseif frame - st.t > 1500 then return S.fail('no protagonist turn') end
 		elseif st.phase == 'walking' then
 			local x, y = S.pos(S.walkerId)
 			if cur ~= S.walkerId and not (o.realtime and frame - st.t < 150) then
-				local d = math.sqrt((x - o.x) ^ 2 + (y - o.y) ^ 2)
+				local d = math.sqrt((x - (o.tx or o.x)) ^ 2 + (y - (o.ty or o.y)) ^ 2)
 				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y, d))
 				st.walks = (st.walks or 0) + 1
 				if d > 40 and st.walks < 4 and next(spawned) == nil then st.phase, st.t = 'fight?', frame  -- walks on next turn
