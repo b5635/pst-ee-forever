@@ -54,6 +54,10 @@ inline bool NearAnyParty(const Seen& s, const std::vector<Seen>& all, int r) {
 // The side an EA puts a creature on: 1 party side (good), 2 hostile side (evil), 0 neutral (no own side).
 constexpr int SideOfEa(uint8_t ea) { return IsFriendlyEa(ea) ? 1 : IsHostileEa(ea) ? 2 : 0; }
 
+// An AI whose script chose nothing on its turn is ordered to attack (the nudge), unless it is a neutral and
+// [tbc] neutral_stands is on: a neutral that picks nothing stands in real time too (S58).
+constexpr bool NudgeAllowed(uint8_t ea, bool neutral_stands) { return !neutral_stands || SideOfEa(ea) != 0; }
+
 // `in_fight`: ids the director currently has; `hostile_side`: those of them on the hostile side.
 // `running`: a fight is on.
 inline CensusOut Census(const std::vector<Seen>& all, const std::vector<int32_t>& in_fight,

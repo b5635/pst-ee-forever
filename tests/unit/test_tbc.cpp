@@ -1696,6 +1696,13 @@ TEST_CASE("tbc economy: an AI out of feet re-queuing a chase ends its turn") {
   for (int i = 0; i < 12; ++i) CHECK(!w.Feed(1, 0, false, 22).end_turn);
 }
 
+// S58: a neutral pulled into a fight whose script picks nothing is not ordered to attack ([tbc] neutral_stands).
+TEST_CASE("tbc census: no nudge for a neutral that chose nothing") {
+  CHECK(!NudgeAllowed(128, true) && !NudgeAllowed(31, true) && !NudgeAllowed(199, true));
+  CHECK(NudgeAllowed(255, true) && NudgeAllowed(200, true) && NudgeAllowed(4, true) && NudgeAllowed(30, true));
+  CHECK(NudgeAllowed(128, false));
+}
+
 // Phase 0 (coverage plan): trigger region geometry for the TRAP log and PSTF_RegionEnter.
 TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to") {
   const std::vector<RegionPt> tri = {{0, 0}, {100, 0}, {0, 100}};

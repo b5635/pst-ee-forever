@@ -220,6 +220,7 @@ struct State {
   bool keep_queue = true;            // [tbc] keep_queue: an AI's script sequence goes on at its next turn
   bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
   bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
+  bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
   // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
   bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
   bool cut_on = false, cut_logged = false;
@@ -2995,6 +2996,14 @@ void OnTick(uint64_t frame) {
     CLog("AI", Name(cur) + " is confused, panicked or berserk: its own choice stands (no attack ordered)");
     st.nudge = false;
   }
+  if (st.nudge && !g.econ.party && !NudgeAllowed(s.ea, g.neutral_stands)) {
+    // A neutral (EA 31..199) pulled in because it was fought or targeted: its script chose nothing, and in real
+    // time it would stand there too (S58: Mantuok, targeted for one tick by an order the party AI replaced, was
+    // ordered to attack the party every turn). No attack is ordered; the turn ends on the idle rule.
+    Log("tbc: %s: a neutral (EA %u) whose script chose nothing: it stands (no attack ordered)", Who(cur).c_str(), s.ea);
+    CLog("AI", Name(cur) + " is neutral (EA " + std::to_string(s.ea) + ") and chose nothing: it stands");
+    st.nudge = false;
+  }
   if (st.nudge && g.keep_queue && !g.econ.party) {
     const std::vector<uint16_t> q = engine::ActionQueue(cur);
     if (QueueHoldsScriptState(q.data(), static_cast<int>(q.size()))) {
@@ -4372,6 +4381,7 @@ bool InstallTbc(const IniMap& ini) {
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
+  g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
   g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
