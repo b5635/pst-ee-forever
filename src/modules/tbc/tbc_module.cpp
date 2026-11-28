@@ -219,6 +219,7 @@ struct State {
   bool no_push = true;               // [tbc] no_push: walkers never push combatants aside in a fight
   bool keep_queue = true;            // [tbc] keep_queue: an AI's script sequence goes on at its next turn
   bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
+  bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
   // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
   bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
   bool cut_on = false, cut_logged = false;
@@ -926,6 +927,7 @@ void OnTurnChange(int32_t prev, int32_t next) {
   g.clock = TurnClock(g.round_ticks, slot >= 0 && !g.auto_party);
   g.econ = Economy(g.move_feet, g.round_ticks, slot >= 0 && !g.auto_party);
   g.econ.instant_free = g.instant_free;
+  g.econ.stranded_end = g.stranded_end;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
   g.hold_current = false;
   g.preview_goal = {-1, -1};
@@ -4369,6 +4371,7 @@ bool InstallTbc(const IniMap& ini) {
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
+  g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
