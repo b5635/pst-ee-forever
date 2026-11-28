@@ -17,7 +17,9 @@ void SetDieAtlasPath(const std::wstring& path);
 // Draws `fr` centred at (cx, cy) in UI coordinates with the BAM's 150 px box `box` wide (radius 52/150
 // of it, times fr.scale). ui_w x ui_h = Infinity_GetScreenSize (the UI's size in the current viewport).
 // False (nothing drawn) when GL, the shaders or the atlas are unavailable: the caller shows the BAM.
-bool DrawDie(const rolls::die3d::Frame& fr, float cx, float cy, float box, float ui_w, float ui_h);
+// colors: nullptr = the roll panel's green die (rolls::die3d::RollPanelColors); alpha 0..1 for the whole die.
+bool DrawDie(const rolls::die3d::Frame& fr, float cx, float cy, float box, float ui_w, float ui_h,
+             const rolls::die3d::Colors* colors = nullptr, float alpha = 1.0f);
 
 // Draw calls that drew / failed since start (probe).
 void DieDrawStats(int* drawn, int* failed, std::string* why);

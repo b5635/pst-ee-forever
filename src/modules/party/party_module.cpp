@@ -65,6 +65,18 @@ int __cdecl LuaFormation(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_GroupMove(x, y[, formation]) -> formation used (-1 = unavailable): the selection walks there in
+// formation, as a ground click (CAIGroup::GroupSetTarget).
+int __cdecl LuaGroupMove(engine::LuaState* L) {
+  const int x = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
+  const int y = static_cast<int>(engine::LuaNumberArg(L, 2, 0));
+  const int f = static_cast<int>(engine::LuaNumberArg(L, 3, -1));
+  const int r = engine::GroupMove(x, y, f);
+  Log("lua: PSTF_GroupMove(%d, %d, %d) -> %d", x, y, f, r);
+  engine::LuaPushNumber(L, r);
+  return 1;
+}
+
 // PSTF_UnselectAll() -> 1/0 (CInfGame::UnselectAll).
 int __cdecl LuaUnselectAll(engine::LuaState* L) {
   const bool ok = engine::UnselectAll();
@@ -89,6 +101,7 @@ void InstallParty(const IniMap& ini) {
     Log("party: 8-member party disabled in ini");
     return;
   }
+  engine::SetFormation8(IniBool(ini, "party.formation8", true));
   if (!engine::InstallParty8()) return;
   dev::AddLuaFunction("PSTF_Party", &LuaParty);
   dev::AddLuaFunction("PSTF_PartyNames", &LuaPartyNames);
@@ -96,6 +109,7 @@ void InstallParty(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_CanSave", &LuaCanSave);
   dev::AddLuaFunction("PSTF_Formation", &LuaFormation);
   dev::AddLuaFunction("PSTF_UnselectAll", &LuaUnselectAll);
+  dev::AddLuaFunction("PSTF_GroupMove", &LuaGroupMove);
   dev::AddLuaFunction("PSTF_ScreenCaches", &LuaScreenCaches);
 }
 

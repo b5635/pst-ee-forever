@@ -38,6 +38,7 @@
 #include "core/tick.h"
 #include "engine/combat.h"
 #include "engine/dialog.h"
+#include "engine/die_draw.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
 #include "engine/lua.h"
@@ -57,6 +58,7 @@
 #include "modules/tbc/economy.h"
 #include "modules/tbc/hud.h"
 #include "modules/tbc/hover.h"
+#include "modules/tbc/attack_die.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
@@ -132,12 +134,12 @@ struct State {
   bool test_tick = false;            // env PSTF_TEST_TICK=1: call Lua pstfTestTick() every frame
   int32_t nudged = -1;               // AI creature we ordered this turn (its interrupt is restored)
   bool no_fight = false;             // env PSTF_TBC_NOFIGHT=1: probes only, fights stay real time
-  // Dice panel: the last roll and when it came (GetTickCount), its d20 centre in UI coordinates.
-  bool dice_on = false;
-  engine::RollEvent dice;
-  uint32_t dice_t0 = 0;
-  bool dice_sound = false;           // save result sound still to play (at the verdict)
-  bool dice_panel = false;           // [tbc] dice_panel: the d20 panel for attack rolls and saves
+  // Attack die (attack_die.h): spins while a combatant swings, settles on the engine's roll. Display only.
+  AttackDie die;
+  bool dice_panel = false;           // [tbc] dice_panel: the 3D d20 for attack rolls
+  int die_draws = 0, die_fails = 0, die_rolls = 0, die_spins = 0;  // probe PSTF_AttackDie
+  int die_rect[4] = {-1, -1, 0, 0};  // where the HUD placed the panel (UI px), probe
+  int32_t die_seq_id = -1;           // the creature in its attack animation at the previous tick (-1 none)
   bool sight = true;                 // [tbc] combat_sight: every combatant is in view during a fight
   bool items = false;                // item use hooks installed: an instant item use takes the action
   bool save_sounds = true;           // [tbc] save_sounds: success/fail sound with the engine's "Save vs." line
@@ -160,7 +162,6 @@ struct State {
   std::map<int32_t, std::map<std::string, int32_t>> ct_status;  // creature -> its statuses (parent -> name strref)
   std::map<int32_t, uint32_t> ct_no_miss;  // a takedown said "Trip: Missed" for this target: no "Miss!" too
   int ct_floaters = 0, ct_swallowed = 0, ct_added = 0;  // test probe counts
-  Pt dice_ui{-1, -1};
   Pt hover_at{-1, -1};               // test probe PSTF_HoverAt: this world point instead of the cursor
   bool rolls = false;                // the roll hooks are installed
   uint32_t bar_t0 = 0;               // GetTickCount of the last hotbar collection (0 = due)
@@ -214,15 +215,16 @@ struct State {
   bool opportunity = true;           // [tbc] opportunity_attacks
   bool no_push = true;               // [tbc] no_push: walkers never push combatants aside in a fight
   bool keep_queue = true;            // [tbc] keep_queue: an AI's script sequence goes on at its next turn
+  bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
   bool script_timers = true;         // [tbc] script_timers: script timers run one round per round
   std::map<int32_t, TimerClock> timer_clock;
   int stalemate_rounds = 3;          // [tbc] stalemate_rounds: quiet whole rounds that end the fight (0 = never)
   Stalemate stalemate;
   StaleHold stale_hold;               // the stalemate's creatures: no new fight until one of them changed
   bool stale_logged = false;
-  std::map<int32_t, int> timer_owed;  // whole seconds owed to its script timers at its next turn start
   uint32_t revive_hold_until = 0;    // world time: no new fight while the engine moves the party after a death
   bool revive_logged = false;
+  std::map<int32_t, int> timer_owed;  // whole seconds owed to its script timers at its next turn start
   int refunds = 0;                   // spent Spells handed back this turn
   int lead_skips = 0;                // Waits skipped before the current creature's action this turn
   bool freeze_ai = false;            // the current AI's turn is over (spell still landing): no ProcessAI
@@ -613,12 +615,12 @@ void Scan(uint32_t now) {
       Log("tbc: stalemate hold over (a creature moved, was hurt or arrived)");
       g.stale_hold.at.clear();
     }
-    if (c.start && !g.no_fight) StartFight(c.join, now);
     if (c.start && !g.no_fight && now < g.revive_hold_until) {
       if (!g.revive_logged) Log("tbc: no new fight: the party is on its way to the Nameless One's revival point");
       g.revive_logged = true;
       return;
     }
+    if (c.start && !g.no_fight) StartFight(c.join, now);
     return;
   }
   // A combatant whose EA crossed a cutoff (a neutral ally turned hostile by its script, a charmed foe) changes sides.
@@ -801,6 +803,7 @@ void OnTurnChange(int32_t prev, int32_t next) {
   const int slot = PartySlot(next);
   g.clock = TurnClock(g.round_ticks, slot >= 0 && !g.auto_party);
   g.econ = Economy(g.move_feet, g.round_ticks, slot >= 0 && !g.auto_party);
+  g.econ.instant_free = g.instant_free;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
   g.hold_current = false;
   g.preview_goal = {-1, -1};
@@ -1342,9 +1345,9 @@ void ManeuverTurnStart(int32_t id) {
   if (prone) {
     StandUp(id);
     g.econ.action_used = true;  // standing up is this turn's action
-    FloatText(id, "Stands up");
-    ++g.ms.stood;
+    ++g.ms.stood;  // no text over it: the get-up animation says it
     CLog("MOVE", Name(id) + " stands up and loses its action");
+    Log("tbc: %s stands up (its action this turn)", Who(id).c_str());
   }
 }
 
@@ -2054,7 +2057,6 @@ std::string ManeuverLua() {
 
 
 // --- dice panel and hover card --------------------------------------------------------------------
-uint32_t DiceMs() { return g.dice_on ? GetTickCount() - g.dice_t0 : 0; }
 
 void PlayResultSound(bool good) {
   if (g.sound_dir.empty()) return;
@@ -2189,7 +2191,45 @@ void AttackCombatText(const engine::RollEvent& e) {
   CtAdd(e.target, k, {t, k == CtKind::Crit ? kCtRed : kCtWhite});
 }
 
-// New rolls from the engine hooks: the last one involving a combatant goes on the dice panel.
+// The attack die spins from the moment a combatant's attack animation begins (its sprite sequence turns to an
+// attack one, engine::IsAttackSequence) while it holds an attack action: the creature whose turn it is, with swings
+// left, or an attack of opportunity's reactor. Walking or running up with an attack order never spins it.
+// Never waits for anything.
+void DieSwingTick() {
+  const uint32_t now = GetTickCount();
+  int32_t who = -1, at = -1;
+  int16_t seq = -1;
+  if (g.running) {
+    auto swinging = [&seq](int32_t id, int32_t* target) {
+      engine::SpriteInfo s;
+      if (id == -1 || !engine::GetSprite(id, &s) || !s.alive || !IsAttackAction(s.action) || s.target == -1) return false;
+      const int16_t q = engine::SpriteSequence(id);
+      if (!engine::IsAttackSequence(q)) return false;
+      *target = s.target;
+      seq = q;
+      return true;
+    };
+    // only a swing that will roll: an AoO not swung yet, or the active creature with swings left this round (unknown
+    // APR = no spin, the roll then settles at once)
+    if (g.aoo.reactor != -1 && !g.aoo.swung && swinging(g.aoo.reactor, &at)) who = g.aoo.reactor;
+    else if (Contains(g.in, g.current) && g.econ.want_swings > 0 && g.econ.SwingsLeft() > 0 && swinging(g.current, &at))
+      who = g.current;
+  }
+  // its attack animation began this tick: it was not in one at the previous tick (or another creature was)
+  const bool starting = who != -1 && who != g.die_seq_id;
+  g.die_seq_id = who;
+  const bool was = g.die.phase == AttackDie::Spin && !g.die.fade_t;
+  g.die.Swinging(now, who, at, starting);
+  if (!was && g.die.phase == AttackDie::Spin && !g.die.fade_t) {
+    ++g.die_spins;
+    Log("tbc: attack die spins: %s's attack animation began (sequence %d) at %s", Who(who).c_str(), seq, Who(at).c_str());
+  } else if (starting && g.die.armed == who) {
+    Log("tbc: attack die: %s's attack animation began (sequence %d) while the last result shows: spins when it is free",
+        Who(who).c_str(), seq);
+  }
+}
+
+// New rolls from the engine hooks: an attack roll of a combatant settles the attack die.
 void TakeRolls() {
   bool sound = false, sound_good = false;
   for (const auto& e : engine::TakeRollEvents()) {
@@ -2213,48 +2253,36 @@ void TakeRolls() {
         std::snprintf(b, sizeof b, " saving throw: d20 %d, total %d -> %s", e.roll, e.total, e.success ? "SAVED" : "failed");
       CLog("ROLL", Name(e.actor) + b);
     }
-    if (!g.dice_panel) continue;
-    g.dice = e;
-    g.dice_on = true;
-    g.dice_t0 = GetTickCount();
-    g.dice_sound = false;
+    if (!g.dice_panel || e.kind != engine::RollEvent::Attack) continue;
+    const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
+    g.die.Rolled(GetTickCount(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
+    ++g.die_rolls;
+    Log("tbc: attack die: %s -> %s: d20 %d %s, %s (%s)", Who(e.actor).c_str(), Who(e.target).c_str(), e.roll,
+        DieEquation(e.roll, e.total).c_str(), DieVerdict(e.roll, e.success, e.crit, e.outcome, e.needs).c_str(),
+        spun ? "was spinning since the swing began" : "no swing seen: settles at once");
   }
   if (sound) PlayResultSound(sound_good);
-  if (g.dice_on && g.dice_sound && DiceTiming::Verdict(DiceMs())) {
-    g.dice_sound = false;
-    PlayResultSound(g.dice.success);
-  }
-  if (g.dice_on && !DiceTiming::Visible(DiceMs())) g.dice_on = false;
+  if (g.dice_panel) DieSwingTick();
 }
 
 void FillDice(HudView* v) {
-  if (!g.dice_on) return;
-  const uint32_t ms = DiceMs();
-  const engine::RollEvent& e = g.dice;
+  const uint32_t now = GetTickCount();
+  const AttackDie& d = g.die;
+  if (!g.dice_panel || !d.Visible()) return;
   v->dice = true;
-  v->dice_kind = e.kind == engine::RollEvent::Save ? 1 : 0;
   engine::SpriteInfo a, t;
-  if (engine::GetSprite(e.actor, &a)) v->dice_actor_ref = a.name_ref;
-  if (engine::GetSprite(e.target, &t)) v->dice_target_ref = t.name_ref;
-  v->dice_actor = Who(e.actor);
-  v->dice_target = Who(e.target);
-  v->dice_face = DiceTiming::Face(ms, e.roll);
-  v->dice_landed = DiceTiming::Landed(ms);
-  v->dice_verdict = DiceTiming::Verdict(ms);
-  v->dice_good = e.success;
-  v->dice_alpha = DiceTiming::Alpha(ms);
-  char b[96];
-  const int mod = e.total - e.roll;
-  if (e.kind == engine::RollEvent::Attack) {
-    std::snprintf(b, sizeof b, "%d %s %d = %d     needs %d", e.roll, mod < 0 ? "-" : "+", mod < 0 ? -mod : mod, e.total,
-                  e.needs);
-    v->dice_result = e.outcome == 1 ? "Blocked!" : e.outcome == 2 ? (e.roll == 20 ? "Critical hit! Takedown" : "Hit: takedown")
-                     : e.roll == 20 ? "Critical hit!" : e.roll == 1 ? "Critical miss" : e.success ? "Hit" : "Miss";
-  } else {
-    std::snprintf(b, sizeof b, "%d %s %d = %d", e.roll, mod < 0 ? "-" : "+", mod < 0 ? -mod : mod, e.total);
-    v->dice_result = e.success ? "Saved" : "Failed";
+  if (engine::GetSprite(d.actor, &a)) v->dice_actor_ref = a.name_ref;
+  if (engine::GetSprite(d.target, &t)) v->dice_target_ref = t.name_ref;
+  v->dice_actor = Who(d.actor);
+  v->dice_target = Who(d.target);
+  v->dice_landed = d.Settled(now);
+  v->dice_look = static_cast<int>(d.Look(now));
+  v->dice_good = d.success;
+  v->dice_alpha = d.Alpha(now);
+  if (v->dice_landed) {
+    v->dice_sum = DieEquation(d.roll, d.total);
+    v->dice_result = DieVerdict(d.roll, d.success, d.crit, d.outcome, d.needs);
   }
-  v->dice_sum = b;
 }
 
 // A creature's status sources: its effects with their parent, and its PST attached spell objects
@@ -2408,48 +2436,9 @@ void UpdateStatusHud(engine::Screen scr) {
   }
 }
 
-// A d20 (icosahedron) tumbling in the dice panel, drawn by the engine in the world pass.
-void DrawDie() {
-  if (!g.dice_on || g.dice_ui.x < 0) return;
-  int cx = 0, cy = 0, ex = 0, ey = 0;
-  if (!engine::UiToWorld(g.dice_ui.x, g.dice_ui.y, &cx, &cy) || !engine::UiToWorld(g.dice_ui.x + 30, g.dice_ui.y, &ex, &ey))
-    return;
-  const double r = ex - cx;  // 30 UI px in world units
-  const uint32_t ms = DiceMs();
-  const double land = DiceTiming::Landed(ms) ? 1.0 : ms / double(DiceTiming::kTumble);
-  const double ang = (1.0 - land) * (1.0 - land) * 11.0 + 0.35;  // slows down as it lands
-  static const double p = 1.6180339887;
-  static const double V[12][3] = {{0, 1, p}, {0, -1, p}, {0, 1, -p}, {0, -1, -p}, {1, p, 0}, {-1, p, 0},
-                                  {1, -p, 0}, {-1, -p, 0}, {p, 0, 1}, {-p, 0, 1}, {p, 0, -1}, {-p, 0, -1}};
-  const double ca = std::cos(ang), sa = std::sin(ang), cb = std::cos(ang * 0.7 + 0.4), sb = std::sin(ang * 0.7 + 0.4);
-  double P[12][3];
-  for (int i = 0; i < 12; ++i) {
-    const double x = V[i][0], y = V[i][1], z = V[i][2];
-    const double x1 = x * ca + z * sa, z1 = -x * sa + z * ca;   // around y
-    const double y2 = y * cb - z1 * sb, z2 = y * sb + z1 * cb;  // around x
-    P[i][0] = x1 / 1.902, P[i][1] = y2 / 1.902, P[i][2] = z2 / 1.902;
-  }
-  const bool verdict = DiceTiming::Verdict(ms);
-  const uint32_t bone = 0xB0D4E2, gold = 0x48D0FF, red = 0x283CC8, ink = 0x0A0E14;
-  const uint32_t edge = !verdict ? bone : g.dice.success ? gold : red;
-  for (int pass = 0; pass < 2; ++pass) {
-    for (int i = 0; i < 12; ++i)
-      for (int j = i + 1; j < 12; ++j) {
-        const double dx = V[i][0] - V[j][0], dy = V[i][1] - V[j][1], dz = V[i][2] - V[j][2];
-        if (std::abs(dx * dx + dy * dy + dz * dz - 4.0) > 0.01) continue;  // icosahedron edge = 2
-        const bool front = P[i][2] + P[j][2] > -0.35;
-        if (!front) continue;
-        engine::DrawWorldLine(cx + static_cast<int>(P[i][0] * r), cy - static_cast<int>(P[i][1] * r),
-                              cx + static_cast<int>(P[j][0] * r), cy - static_cast<int>(P[j][1] * r),
-                              pass ? edge : ink, pass ? 1.3f : 2.6f);
-      }
-  }
-}
-
 void DrawOverlay() {
   DrawMovementLine();
   DrawManeuverFx();
-  DrawDie();
 }
 
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
@@ -2520,9 +2509,29 @@ void UpdateHud(uint32_t now) {
     if (!show) nodes.clear();  // enemies' and allies' paths, and a caster's (path_line.h ShowPathLine)
     // Aiming a spell, ability or item: no hover line (the engine's own path shows once the order
     // needs a walk, e.g. a touch spell out of reach).
-    const bool aiming = engine::GameCursorState() != 0;
+    // Casting (spell or item, the spell still going off, its projectile in the air): no hover line until the
+    // creature can do something again (path_line.h ShowMovePreview).
+    PreviewGate gate;
+    gate.show_line = show;
+    gate.party = g.econ.party;
+    gate.move_left = g.econ.MoveLeft();
+    gate.acting = g.econ.acting;
+    gate.cast_live = g.cast_live;
+    gate.aiming = engine::GameCursorState() != 0;
+    gate.since_flying = g.since_flying;
+    {  // logged when the reason changes on a party turn
+      static std::string logged = "?";
+      const std::string why = v.party_turn ? PreviewBlock(gate) : "-";
+      v.preview_block = why;
+      if (why != logged) {
+        logged = why;
+        if (v.party_turn)
+          Log("tbc: hover preview for %s: %s (action %u)", Who(g.current).c_str(), why.empty() ? "on" : why.c_str(),
+              static_cast<unsigned>(me.action));
+      }
+    }
     bool preview = false;
-    if (show && nodes.empty() && g.econ.party && g.econ.MoveLeft() && !g.econ.acting && !aiming) {
+    if (nodes.empty() && ShowMovePreview(gate)) {
       nodes = HoverPreview(me);
       preview = !nodes.empty();
     }
@@ -2747,7 +2756,10 @@ void OnTick(uint64_t frame) {
   g.last_x = s.x, g.last_y = s.y;
   SmartWalk(cur, s);
   if (s.action != g.clog_action) {
-    CLog("ACTION", Name(cur) + " " + ActionName(s.action) + (s.has_path ? " (walking)" : ""));
+    CLog("ACTION", Name(cur) + " " + ActionName(s.action) + (s.has_path ? " (walking)" : "") +
+                       (IsG12Action(s.action) ? (g.instant_free ? " (instant/cosmetic: not the turn's action)"
+                                                                : " (instant_free=0: the turn's action)")
+                                              : ""));
     g.prev_action = g.clog_action;
     g.clog_action = s.action;
   }
@@ -3314,7 +3326,8 @@ int __cdecl LuaTbcCurrent(engine::LuaState* L) {
   engine::LuaPushBool(L, g.running && g.econ.action_used);
   engine::LuaPushBool(L, g.running && g.econ.acting);
   engine::LuaPushNumber(L, g.running ? g.econ.move_ft : 0);
-  return 6;
+  engine::LuaPushNumber(L, g.running ? g.econ.act_action : 0);  // the action that took the turn's action (G12)
+  return 7;
 }
 // PSTF_FightId(i) -> id of the i-th combatant (1-based, initiative order), -1 past the end.
 int __cdecl LuaFightId(engine::LuaState* L) {
@@ -3390,32 +3403,87 @@ int __cdecl LuaSetHp(engine::LuaState* L) {
   engine::LuaPushNumber(L, ok ? 1 : 0);
   return 1;
 }
+// PSTF_CursorWorld() -> world x, y under the real cursor, its screen x, y (game window px), the engine's picked
+// object id; -1s when the cursor is off the world view. Showcase recordings aim the real mouse with it (screen = world - (wx - sx)).
+int __cdecl LuaCursorWorld(engine::LuaState* L) {
+  int wx = -1, wy = -1, sx = -1, sy = -1;
+  if (!engine::CursorWorld(&wx, &wy, &sx, &sy)) wx = wy = sx = sy = -1;
+  for (int v : {wx, wy, sx, sy}) engine::LuaPushNumber(L, v);
+  engine::LuaPushNumber(L, engine::PickedId());
+  return 5;
+}
 // PSTF_HoverAt(x, y): the hover card uses this world point instead of the cursor (-1,-1: cursor).
 int __cdecl LuaHoverAt(engine::LuaState* L) {
   g.hover_at = {static_cast<int>(engine::LuaNumberArg(L, 1, -1)), static_cast<int>(engine::LuaNumberArg(L, 2, -1))};
   return 0;
 }
-// PSTF_DiceAt(x, y): the HUD layout tells where the dice panel's d20 sits (UI coordinates).
-int __cdecl LuaDiceAt(engine::LuaState* L) {
-  g.dice_ui = {static_cast<int>(engine::LuaNumberArg(L, 1, -1)), static_cast<int>(engine::LuaNumberArg(L, 2, -1))};
-  return 0;
+// PSTF_DiceRect(sw, sh, bg3, bar_top) -> x, y, w, h, die box, die centre x, y, text x: the attack die panel above the
+// bar's left end, clear of the portrait column, and its inner layout (attack_die.h DiePanelRect, kDie*).
+int __cdecl LuaDiceRect(engine::LuaState* L) {
+  auto n = [L](int i) { return static_cast<int>(engine::LuaNumberArg(L, i, 0)); };
+  const DieRect r = DiePanelRect(n(1), n(2), n(3) != 0, kStatusPortraitPx, kStatusIcons / 2, n(4));
+  g.die_rect[0] = r.x, g.die_rect[1] = r.y, g.die_rect[2] = r.w, g.die_rect[3] = r.h;
+  for (int v : {r.x, r.y, r.w, r.h, kDieBox, r.x + kDieCx, r.y + kDieCy, r.x + kDieTextX}) engine::LuaPushNumber(L, v);
+  return 8;
 }
-// PSTF_RollProbe(kind, success, roll): test probe, puts a roll on the dice panel (and plays the
-// save sound) as if the engine had rolled it for the active creature.
+// PSTF_AttackDieDraw(cx, cy, box, ui_w, ui_h) -> 1 drawn (GL), 0 (the BAM shows). From the die item's frame lua.
+int __cdecl LuaAttackDieDraw(engine::LuaState* L) {
+  auto n = [L](int i) { return float(engine::LuaNumberArg(L, i, 0)); };
+  const uint32_t now = GetTickCount();
+  bool drawn = false;
+  if (g.dice_panel && g.die.Visible()) {
+    drawn = engine::DrawDie(g.die.FrameAt(now), n(1), n(2), n(3), n(4), n(5), &DieColorsOf(g.die.Look(now)),
+                            float(g.die.Alpha(now)));
+    ++(drawn ? g.die_draws : g.die_fails);
+  }
+  engine::LuaPushNumber(L, drawn ? 1 : 0);
+  return 1;
+}
+// PSTF_AttackDieFrame() -> the PFD20 BAM frame when GL is unavailable (33 + n = n at rest, 0..23 tumbling).
+int __cdecl LuaAttackDieFrame(engine::LuaState* L) {
+  const uint32_t now = GetTickCount();
+  const int f = g.die.Settled(now) ? 33 + g.die.roll : static_cast<int>((now - g.die.spin_t0) / 40 % 24);
+  engine::LuaPushNumber(L, f);
+  return 1;
+}
+// PSTF_AttackDie() -> "phase roll total look settled alpha spins rolls draws fails x,y,w,h" (probe).
+int __cdecl LuaAttackDie(engine::LuaState* L) {
+  const uint32_t now = GetTickCount();
+  const AttackDie& d = g.die;
+  char b[192];
+  std::snprintf(b, sizeof b, "%s %d %d %s %d %.2f %d %d %d %d %d,%d,%d,%d",
+                d.phase == AttackDie::Idle ? "idle" : d.phase == AttackDie::Spin ? "spin" : "result", d.roll, d.total,
+                d.Look(now) == DieLook::CritHit ? "crit" : d.Look(now) == DieLook::CritMiss ? "fumble" : "plain",
+                d.Settled(now) ? 1 : 0, d.Alpha(now), g.die_spins, g.die_rolls, g.die_draws, g.die_fails, g.die_rect[0],
+                g.die_rect[1], g.die_rect[2], g.die_rect[3]);
+  // tests call it every tick: logged when something but the draw count changed
+  char key[96];
+  std::snprintf(key, sizeof key, "%d %d %d %d %d %d %d %d", int(d.phase), d.roll, d.total, int(d.Look(now)),
+                d.Settled(now) ? 1 : 0, g.die_spins, g.die_rolls, g.die_fails);
+  static std::string last;
+  if (last != key) Log("lua: PSTF_AttackDie -> %s", b);
+  last = key;
+  engine::LuaPushString(L, b);
+  return 1;
+}
+// PSTF_RollProbe(kind, success, roll[, crit]): test probe. kind 0: an attack roll of the active creature on the
+// attack die (as if the engine had rolled it, total = roll + 2, needs 12); kind 1: the save result sound.
 int __cdecl LuaRollProbe(engine::LuaState* L) {
-  engine::RollEvent e;
-  e.kind = engine::LuaNumberArg(L, 1, 0) == 1 ? engine::RollEvent::Save : engine::RollEvent::Attack;
-  e.success = engine::LuaNumberArg(L, 2, 0) != 0;
-  e.roll = static_cast<int>(engine::LuaNumberArg(L, 3, 10));
-  e.total = e.roll + 2;
-  e.needs = 12;
-  e.actor = g.current;
-  e.target = g.party.empty() ? -1 : g.party[0];
-  g.dice = e;
-  g.dice_on = g.running;
-  g.dice_t0 = GetTickCount();
-  g.dice_sound = e.kind == engine::RollEvent::Save;
-  Log("lua: PSTF_RollProbe -> %s", g.dice_on ? "shown" : "no fight");
+  const int kind = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
+  const bool ok = engine::LuaNumberArg(L, 2, 0) != 0;
+  const int roll = static_cast<int>(engine::LuaNumberArg(L, 3, 10));
+  if (kind == 1) {
+    PlayResultSound(ok);
+    Log("lua: PSTF_RollProbe -> save sound");
+    return 0;
+  }
+  const bool shown = g.running && g.dice_panel;
+  if (shown) {
+    g.die.Rolled(GetTickCount(), g.current, g.party.empty() ? -1 : g.party[0], roll, roll + 2, 12, ok,
+                 engine::LuaNumberArg(L, 4, 0) != 0, 0);
+    ++g.die_rolls;
+  }
+  Log("lua: PSTF_RollProbe -> %s", shown ? "shown" : "no fight or dice_panel off");
   return 0;
 }
 // PSTF_SetName(id, name): the HUD's Lua tells the combat log a creature's TLK name.
@@ -4063,7 +4131,7 @@ bool InstallTbc(const IniMap& ini) {
   g.music = IniBool(ini, "tbc.battle_music", true);
   g.camera = IniBool(ini, "tbc.camera_follow", true);
   g.cam_smooth = IniBool(ini, "tbc.camera_smooth", true);
-  g.dice_panel = IniBool(ini, "tbc.dice_panel", false);
+  g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
   g.save_sound_ms = IniInt(ini, "tbc.save_sound_ms", 0);
@@ -4076,6 +4144,7 @@ bool InstallTbc(const IniMap& ini) {
   g.no_push = IniBool(ini, "tbc.no_push", true);
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
+  g.instant_free = IniBool(ini, "tbc.instant_free", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
@@ -4102,6 +4171,7 @@ bool InstallTbc(const IniMap& ini) {
     std::wstring dir(exe);
     dir = dir.substr(0, dir.find_last_of(L"\\/") + 1);
     g.sound_dir = dir + L"pst_forever\\sounds\\";
+    engine::SetDieAtlasPath(dir + L"pst_forever\\assets\\dice\\d20_numbers.bin");  // the attack die's numbers
     g.res = std::make_unique<GameRes>(dir.substr(0, dir.size() - 1));
     char exe8[MAX_PATH] = {};
     GetModuleFileNameA(nullptr, exe8, MAX_PATH);
@@ -4216,6 +4286,7 @@ bool InstallTbc(const IniMap& ini) {
       g.maneuvers = false;
     }
   }
+  engine::InstallDeathHook(&OnProtagonistDeath);
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
@@ -4275,11 +4346,14 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_FightId", &LuaFightId);
   dev::AddLuaFunction("PSTF_Side", &LuaSide);
   dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);
-  dev::AddLuaFunction("PSTF_DiceAt", &LuaDiceAt);
+  dev::AddLuaFunction("PSTF_DiceRect", &LuaDiceRect);
+  dev::AddLuaFunction("PSTF_AttackDieDraw", &LuaAttackDieDraw);
+  dev::AddLuaFunction("PSTF_AttackDieFrame", &LuaAttackDieFrame);
+  dev::AddLuaFunction("PSTF_AttackDie", &LuaAttackDie);
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
+  dev::AddLuaFunction("PSTF_CursorWorld", &LuaCursorWorld);
   dev::AddLuaFunction("PSTF_RollProbe", &LuaRollProbe);
   dev::AddLuaFunction("PSTF_CenterOn", &LuaCenterOn);
-  engine::InstallDeathHook(&OnProtagonistDeath);
   dev::AddLuaFunction("PSTF_CenterAt", &LuaCenterAt);
   dev::AddLuaFunction("PSTF_IconSize", &LuaIconSize);
   dev::AddLuaFunction("PSTF_Status", &LuaStatus);

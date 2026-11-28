@@ -41,7 +41,20 @@ int CanSaveGame(uint32_t* reason);
 // CAIGroup::GetOffsets(selection group, formation, angle, party=1) through its hooked entry, as area
 // moves call it: "selected=N pts=x,y;..." (8 points, x1000 grid units). "" without a game. Probe;
 // game thread only.
+// "selected=N f8=0|1 pts=x,y;.. rot=x,y;.. face=a,b,.. want=a,b,.. ids=a,b,.. calls=P,F": pts = the
+// hooked GetOffsets (8 points, x1000 grid units); rot = RotateOffsets of each table point (our 8th
+// included); face = GetFacings for the selection, want = the table facings rotated; ids = selection
+// order; calls = 8th points / facings our hooks wrote so far.
 std::string FormationPoints(int formation, int angle);
+
+// [party] formation8 (before InstallParty8): the 8th member's formation point and facing come from our
+// tables (party_layout.h kFormationPts/kFormationFace) instead of "where it stands now".
+void SetFormation8(bool on);
+
+// CAIGroup::GroupSetTarget(point, 0, formation, -1) on the selection, as a ground click does
+// (formation -1 = the game's current one, CInfGame +0xB56C). Returns the formation, -1 if unavailable.
+// Probe; game thread only.
+int GroupMove(int x, int y, int formation);
 
 // CInfGame::UnselectAll (probe: a selection smaller than the party). Game thread only.
 bool UnselectAll();

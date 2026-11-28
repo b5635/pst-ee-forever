@@ -64,17 +64,71 @@ void* __fastcall MarshalMemset(uint8_t* entry5, int value, size_t n) {
 }
 
 // CAIGroup::GetOffsets(this, formation, angle, party): for party moves (party != 0) it allocates
-// max(this+0x20 selected count, 7) points; the size patch doubles the buffer, we fill point 7.
+// max(this+0x20 selected count, 7) points; the size patch doubles the buffer. Point 7 (the 8th member):
+// with [party] formation8 our table point, rotated by the engine's RotateOffsets with the same angle
+// (formations 0..11); else, for a party move with fewer than 8 selected, 6 + (6 - 4).
 using OffsetsFn = int32_t*(__fastcall*)(uint8_t*, int16_t, int16_t, uint8_t);
+using FacingsFn = int16_t*(__fastcall*)(uint8_t*, int16_t, int16_t);
+using RotateFn = void(__fastcall*)(int32_t*, int16_t, int16_t);
 OffsetsFn g_offsets = nullptr;
+FacingsFn g_facings = nullptr;
+RotateFn g_rotate = nullptr;
+bool g_formation8 = true;
+int g_form8_points = 0, g_form8_faces = 0;  // probe counters (PSTF_Formation)
+
 int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle, uint8_t party) {
   int32_t* pts = g_offsets(group, formation, angle, party);
-  if (pts && party && group) {
+  if (pts && group) {
     const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
-    const int have = selected > 7 ? (selected > 255 ? 255 : selected) : 7;  // the engine's v8 (u8)
-    if (have < sym::party::kMax) party::ExtendFormation(pts, have);
+    const int floor = party ? 7 : 1;
+    const int have = selected > floor ? (selected > 255 ? 255 : selected) : floor;  // the engine's v8 (u8)
+    // Room for point 7: a party move's buffer is doubled (>= 14 points), a plain move's holds `have`.
+    const bool room = party ? true : have >= sym::party::kMax;
+    if (g_rotate && room && party::HasFormation8(formation)) {
+      party::Formation8Point(formation, &pts[14], &pts[15]);
+      g_rotate(&pts[14], 1, angle);
+      ++g_form8_points;
+    } else if (party && have < sym::party::kMax) {
+      party::ExtendFormation(pts, have);
+    }
   }
   return pts;
+}
+
+// CAIGroup::GetFacings(this, formation, angle): int16[selected]; the 8th gets our table facing.
+int16_t* __fastcall GetFacings(uint8_t* group, int16_t formation, int16_t angle) {
+  int16_t* f = g_facings(group, formation, angle);
+  if (f && group && g_rotate && party::HasFormation8(formation) &&
+      *reinterpret_cast<const int32_t*>(group + 0x20) >= sym::party::kMax) {
+    f[7] = party::Formation8Facing(formation, angle);
+    ++g_form8_faces;
+  }
+  return f;
+}
+
+uint64_t GameOrZero() {
+  const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
+  return chitin ? *reinterpret_cast<const uint64_t*>(chitin + sym::kOffChitinGame) : 0;
+}
+
+// The engine's own formation tables equal our copy (party_layout.h); false = formation8 stays off.
+bool FormationTablesMatch(int* bad) {
+  for (int f = 0; f < party::kFormations; ++f) {
+    const auto* p = reinterpret_cast<const int32_t*>(party::kFormationPtsVa[f]);
+    for (int i = 0; i < 7; ++i)
+      if (p[2 * i] != party::kFormationPts[f][i][0] || p[2 * i + 1] != party::kFormationPts[f][i][1]) {
+        *bad = f;
+        return false;
+      }
+    if (!party::kFormationFaceVa[f]) continue;
+    const auto* q = reinterpret_cast<const int16_t*>(party::kFormationFaceVa[f]);
+    for (int i = 0; i < 7; ++i)
+      if (q[i] != party::kFormationFace[f][i]) {
+        *bad = 100 + f;
+        return false;
+      }
+  }
+  return true;
 }
 
 }  // namespace
@@ -158,23 +212,80 @@ int CanSaveGame(uint32_t* reason) {
 }
 
 std::string FormationPoints(int formation, int angle) {
-  const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
-  const uint64_t game = chitin ? *reinterpret_cast<const uint64_t*>(chitin + sym::kOffChitinGame) : 0;
+  const uint64_t game = GameOrZero();
   if (!game || !g_offsets) return "";
   // CInfGame +0xA290 = the selection CAIGroup (lin 41616; win LeaveAreaName 14041AB35 lea rcx,[r13+0A290h]).
   auto* group = reinterpret_cast<uint8_t*>(game + 0xA290);
-  // Through the hooked entry, as the engine calls it. The buffer leaks (probe only, 128 bytes a call).
+  const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
+  // Through the hooked entries, as the engine calls them. The buffers leak (probe only).
   auto fn = reinterpret_cast<OffsetsFn>(Va(sym::kRvaGetOffsets));
   const int32_t* pts = fn(group, static_cast<int16_t>(formation), static_cast<int16_t>(angle), 1);
   if (!pts) return "";
-  char b[48];
-  std::snprintf(b, sizeof b, "selected=%d pts=", *reinterpret_cast<const int32_t*>(group + 0x20));
+  char b[64];
+  std::snprintf(b, sizeof b, "selected=%d f8=%d pts=", selected, g_rotate ? 1 : 0);
   std::string out = b;
   for (int i = 0; i < sym::party::kMax; ++i) {
     std::snprintf(b, sizeof b, "%s%d,%d", i ? ";" : "", pts[2 * i], pts[2 * i + 1]);
     out += b;
   }
+  // The engine's own rotation of each table point (RotateOffsets): equal to pts[0..6] = the table and
+  // the angle are the engine's; equal at 7 = our point went through the same rotation.
+  if (g_rotate && party::HasFormation8(formation)) {
+    out += " rot=";
+    for (int i = 0; i < sym::party::kMax; ++i) {
+      int32_t q[2] = {1000 * party::kFormationPts[formation][i][0], 1000 * party::kFormationPts[formation][i][1]};
+      g_rotate(q, 1, static_cast<int16_t>(angle));
+      std::snprintf(b, sizeof b, "%s%d,%d", i ? ";" : "", q[0], q[1]);
+      out += b;
+    }
+  }
+  // Facings for a move of the whole selection (GetFacings allocates one per selected member).
+  if (selected >= 1 && selected <= 16) {
+    auto ff = reinterpret_cast<FacingsFn>(Va(sym::kRvaGetFacings));
+    const int16_t* f = ff(group, static_cast<int16_t>(formation), static_cast<int16_t>(angle));
+    if (f) {
+      out += " face=";
+      for (int i = 0; i < selected; ++i) {
+        std::snprintf(b, sizeof b, "%s%d", i ? "," : "", f[i]);
+        out += b;
+      }
+      if (party::HasFormation8(formation)) {
+        out += " want=";
+        for (int i = 0; i < sym::party::kMax; ++i) {
+          const int16_t v = static_cast<int16_t>(party::kFormationFace[formation][i] + 16 * angle / 360);
+          std::snprintf(b, sizeof b, "%s%d", i ? "," : "", v % 16);
+          out += b;
+        }
+      }
+    }
+  }
+  // Selection order (the order points are handed out): CAIGroup +0x10 list head, node {next, .., id +0x10}.
+  out += " ids=";
+  int n = 0;
+  for (auto node = *reinterpret_cast<const uint64_t*>(group + 0x10); node && n < 16; ++n) {
+    std::snprintf(b, sizeof b, "%s%d", n ? "," : "", *reinterpret_cast<const int32_t*>(node + 0x10));
+    out += b;
+    node = *reinterpret_cast<const uint64_t*>(node);
+  }
+  std::snprintf(b, sizeof b, " calls=%d,%d", g_form8_points, g_form8_faces);
+  out += b;
   return out;
+}
+
+void SetFormation8(bool on) { g_formation8 = on; }
+
+int GroupMove(int x, int y, int formation) {
+  const uint64_t game = GameOrZero();
+  const sym::Symbol* s = Find(sym::kRvaGroupSetTarget);
+  if (!game || !s || !CheckSymbol(*s)) return -1;
+  auto* group = reinterpret_cast<uint8_t*>(game + 0xA290);
+  const int16_t f = formation >= 0 ? static_cast<int16_t>(formation)
+                                   : *reinterpret_cast<const int16_t*>(game + sym::kOffGameFormation);
+  const uint64_t target = (static_cast<uint64_t>(static_cast<uint32_t>(y)) << 32) | static_cast<uint32_t>(x);
+  // As the ground click: GroupSetTarget(group, point, add=0, formation, drag=-1,-1).
+  reinterpret_cast<void(__fastcall*)(uint8_t*, uint64_t, int32_t, int16_t, int64_t)>(Va(s->rva))(group, target, 0,
+                                                                                                  f, -1);
+  return f;
 }
 
 // CBaldurChitin screen pointers (lin CBaldurChitin::Init 157800: this[554] inventory, this[557] map; win
@@ -249,6 +360,23 @@ bool InstallParty8() {
   g_ctrl = reinterpret_cast<CtrlFn>(InlineHook(*ctrl, 6, reinterpret_cast<void*>(&GetControlled)));
   const bool mset_ok = RedirectCall(*mset, reinterpret_cast<void*>(&MarshalMemset)) != 0;
   g_offsets = reinterpret_cast<OffsetsFn>(InlineHook(*offs, 10, reinterpret_cast<void*>(&GetOffsets)));
+  if (g_formation8) {
+    const sym::Symbol* face = Find(sym::kRvaGetFacings);
+    const sym::Symbol* rot = Find(sym::kRvaRotateOffsets);
+    int tbad = -1;
+    if (!face || !rot || !CheckSymbol(*face) || !CheckSymbol(*rot)) {
+      Log("party: formation8: GetFacings/RotateOffsets differ from the manifest; the 8th member keeps the engine's rule");
+    } else if (!FormationTablesMatch(&tbad)) {
+      Log("party: formation8: engine formation table %d differs from ours; the 8th member keeps the engine's rule", tbad);
+    } else {
+      g_facings = reinterpret_cast<FacingsFn>(InlineHook(*face, 11, reinterpret_cast<void*>(&GetFacings)));
+      if (g_facings) g_rotate = reinterpret_cast<RotateFn>(Va(rot->rva));
+      Log("party: formation8 %s: 8-point formations (8th point and facing from our tables)",
+          g_facings ? "on" : "FAILED (GetFacings hook)");
+    }
+  } else {
+    Log("party: formation8 off in ini: the 8th member keeps the engine's rule");
+  }
   if (!g_ctor || !g_destroy || !g_ctrl || !mset_ok || !g_offsets) {
     // The sites are already written; without the ctor hook slots 6..7 would hold heap garbage.
     Log("party: FATAL hook install failed after patching (ctor %p destroy %p ctrl %p)", g_ctor, g_destroy, g_ctrl);

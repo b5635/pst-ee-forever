@@ -272,6 +272,24 @@ constexpr uint32_t kRvaMarshalMemsetCall = 0x2E799B;
 inline constexpr uint8_t kGetOffsetsBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x66, 0x89, 0x54,
                                                0x24, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41};
 constexpr uint32_t kRvaGetOffsets = 0x125720;
+// CAIGroup::GetFacings(short formation, short angle) (lin 5D9B70 / win 140125340): int16[selected] facings,
+// 7-entry tables, a member past the 7th keeps its own facing (+0x446E) + the angle. Hooked for the 8th
+// ([party] formation8). Prologue: push rbx/rbp/rsi/rdi/r12/r13/r15 (11 bytes), sub rsp,30h.
+inline constexpr uint8_t kGetFacingsBytes[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41,
+                                               0x55, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x30};
+constexpr uint32_t kRvaGetFacings = 0x125340;
+// CAIGroup::RotateOffsets(CPoint*, short count, short angle) (lin 5D9180 / win 140128700): the rotation
+// GetOffsets inlines (win 140125720 L183-199: same sqrtf/acos/cos/sin). Called for our 8th point.
+inline constexpr uint8_t kRotateOffsetsBytes[] = {0x4C, 0x8B, 0xDC, 0x41, 0x56, 0x41, 0x57, 0x48,
+                                                  0x81, 0xEC, 0x88, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaRotateOffsets = 0x128700;
+// CAIGroup::GroupSetTarget(CPoint target, int add, short formation, CPoint drag) (lin 5DDC80 / win
+// 140127320; the ground click CGameArea::OnActionButtonClickGround lin 1B4760 / win 14019BC10 calls it
+// with CInfGame +0xB56C formation, drag -1). Probe PSTF_GroupMove only.
+inline constexpr uint8_t kGroupSetTargetBytes[] = {0x48, 0x89, 0x54, 0x24, 0x10, 0x55, 0x53, 0x56,
+                                                   0x41, 0x55, 0x41, 0x57};
+constexpr uint32_t kRvaGroupSetTarget = 0x127320;
+constexpr uint32_t kOffGameFormation = 0xB56C;  // CInfGame i16 (Lua SetFormation lin 5D0800 / win 1404620D0)
 // Save probe (PSTF_CanSave): CInfGame::CanSaveGame(uint& reason, uchar, uchar, uchar) lin 369B50 / win 1402D2EB0.
 inline constexpr uint8_t kCanSaveGameBytes[] = {0x40, 0x55, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x30,
                                                 0x41, 0x0F, 0xB6, 0xF0, 0x48, 0x8B, 0xFA, 0x48};
@@ -913,6 +931,14 @@ inline constexpr uint8_t kFloaterDeleteCallBytes[] = {0xE8, 0x48, 0x81, 0x35, 0x
 constexpr uint32_t kRvaAddFloater = 0x18FED0, kRvaFloaterDtorCall = 0x18FFE6, kRvaFloaterDeleteCall = 0x18FFF3;
 constexpr uint64_t kVaFloaterDtor = 0x140161CB0ull, kVaSizedDelete = 0x1404E8140ull;
 constexpr uint32_t kOffFloatText = 0x28, kOffFloatOwner = 0x3C, kOffFloatColor = 0x40, kOffFloatType = 0x54;
+// CScreenWorld::StartDeath (lin 429990, win 140364630: sets CInfGame +0x78C1 = 4, SetCursor, then
+// CGameArea::HandleNamelessDeath 1401976F0 at L24; one caller, AsynchronousUpdate 140353B20): the protagonist's
+// death once its reaction movie is done. Both outcomes queue a party action: HandleNamelessDeath (lin 1A04B0)
+// heals him (op 17 at L207), JumpToPoint(own position), then CInfGame::PartyAction(LEAVEAREALUA to the area's
+// revival point, L522) and a SET_SPRITE_SEQUENCE get-up; otherwise LEAVEAREALUA AR0202 (the Mortuary, lin L135).
+// Prologue mov [rsp+10h],rbx (5 bytes, no RIP use).
+inline constexpr uint8_t kStartDeathBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
+constexpr uint32_t kRvaStartDeath = 0x364630;
 // CGameEffectDamage::ApplyEffect (lin 21F1B0, win 1401C7E50; prologue push rbp / push rbx / push r12 = 5 bytes):
 // its "Damage: N" floater (lin L886 strref 0x5614) carries no damage type; the effect's param2 (+0x20) high word
 // does (DisplayDamageAmount lin 1FD5D0 L203 `*(this+8)` with the low word cleared; win 14020397B reads +1Ch amount).
@@ -931,14 +957,6 @@ constexpr uint32_t kRvaEffResLea = 0x1D924C, kOffEffRes = 0x30;
 inline constexpr uint8_t kColorRefreshBytes[] = {0x83, 0xBE, 0xCC, 0x48, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaColorRefresh = 0x4239A1, kOffSpriteColorRefresh = 0x48CC;
 // Overhead text height: CMessageDisplayText::Run (lin 293970 L97, win 140234960) calls the creature's
-// CScreenWorld::StartDeath (lin 429990, win 140364630: sets CInfGame +0x78C1 = 4, SetCursor, then
-// CGameArea::HandleNamelessDeath 1401976F0 at L24; one caller, AsynchronousUpdate 140353B20): the protagonist's
-// death once its reaction movie is done. Both outcomes queue a party action: HandleNamelessDeath (lin 1A04B0)
-// heals him (op 17 at L207), JumpToPoint(own position), then CInfGame::PartyAction(LEAVEAREALUA to the area's
-// revival point, L522) and a SET_SPRITE_SEQUENCE get-up; otherwise LEAVEAREALUA AR0202 (the Mortuary, lin L135).
-// Prologue mov [rsp+10h],rbx (5 bytes, no RIP use).
-inline constexpr uint8_t kStartDeathBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
-constexpr uint32_t kRvaStartDeath = 0x364630;
 // animation CalculateFxRect(CRect&, CPoint& ref, z) (`mov rcx,[rax+3950h]; mov r9d,[rax+14h]; call
 // [r10+8]`: Windows slot +8, one destructor; lin slot 2) and puts the text ref.y + z (sprite +0x14) above
 // the feet. ref = the current frame's centre point (+1, or +6 for PST characters with a flag).
@@ -1237,6 +1255,9 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameAIBase::EvaluateStatusTrigger", kRvaEvalTrigger, kEvalTriggerBytes, "lin 186C30 / win 1401656B0"),
     PSTF_SYM("CInfGame::Marshal.memset5", kRvaMarshalMemsetCall, kMarshalMemsetCallBytes, "lin 365550 / win 1402E799B"),
     PSTF_SYM("CAIGroup::GetOffsets", kRvaGetOffsets, kGetOffsetsBytes, "lin 5D92D0 / win 140125720"),
+    PSTF_SYM("CAIGroup::GetFacings", kRvaGetFacings, kGetFacingsBytes, "lin 5D9B70 / win 140125340"),
+    PSTF_SYM("CAIGroup::RotateOffsets", kRvaRotateOffsets, kRotateOffsetsBytes, "lin 5D9180 / win 140128700"),
+    PSTF_SYM("CAIGroup::GroupSetTarget(CPoint)", kRvaGroupSetTarget, kGroupSetTargetBytes, "lin 5DDC80 / win 140127320"),
     PSTF_SYM("CInfGame::CanSaveGame", kRvaCanSaveGame, kCanSaveGameBytes, "lin 369B50 / win 1402D2EB0"),
     PSTF_SYM("CString assign (char const*)", kRvaCStringAssign, kCStringAssignBytes, "win 140484490 (from 14013E776)"),
     PSTF_SYM("CanRestParty.spriteArea", kRvaSpriteArea, kSpriteAreaBytes, "win 1402D29AA"),
@@ -1322,6 +1343,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::AddToFloaterList", kRvaAddFloater, kAddFloaterBytes, "lin 1BC4F0 / win 14018FED0"),
     PSTF_SYM("AddToFloaterList.dtor_call", kRvaFloaterDtorCall, kFloaterDtorCallBytes, "lin 1BC4F0 L41 / win 14018FFE6"),
     PSTF_SYM("AddToFloaterList.delete_call", kRvaFloaterDeleteCall, kFloaterDeleteCallBytes, "lin 1BC4F0 L42 / win 14018FFF3"),
+    PSTF_SYM("CScreenWorld::StartDeath", kRvaStartDeath, kStartDeathBytes, "lin 429990 / win 140364630"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect", kRvaDamageApply, kDamageApplyBytes, "lin 21F1B0 / win 1401C7E50"),
     PSTF_SYM("CGameEffectPlaySound.res", kRvaEffResLea, kEffResLeaBytes, "lin 1EE760 / win 1401D924C"),
     PSTF_SYM("ProcessEffectList.color_refresh", kRvaColorRefresh, kColorRefreshBytes, "lin 4E21F0 L543 / win 1404239A1"),
@@ -1343,7 +1365,6 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect.g_PST", kRvaHitSoundPst, kHitSoundPstBytes, "win 1401C92AB"),
     PSTF_SYM("CMessageAddEffect::Run.AddEffect", kRvaAddEffectCall, kAddEffectCallBytes, "lin 2941E0 / win 140233237"),
-    PSTF_SYM("CScreenWorld::StartDeath", kRvaStartDeath, kStartDeathBytes, "lin 429990 / win 140364630"),
     PSTF_SYM("tolua.GetButtonArray", kRvaButtonArray, kButtonArrayBytes, "win 14046102E"),
     PSTF_SYM("PostRenderButton.icon", kRvaBarIcon, kBarIconBytes, "lin 3602F0 / win 1402C82F5"),
     PSTF_SYM("PostRenderButton.disabled", kRvaBarDisabled, kBarDisabledBytes, "win 1402C8097"),

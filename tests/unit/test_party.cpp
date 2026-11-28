@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // 8-member party: the moved-array mapping and the generated site/patch tables (engine/party_layout.h).
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <vector>
@@ -168,4 +169,52 @@ TEST_CASE("party: manifest bytes after the layout (other modules' checks)") {
   uint8_t mov[5] = {0xB8, 0x08, 0x00, 0x00, 0x00};
   party::RewriteBytes(0x12577F, mov, 5);
   CHECK(mov[1] == 0x10);
+}
+
+TEST_CASE("party: 8-point formations (formation8)") {
+  // Our 8th points, exact (party_layout.h); 0..6 are the engine's tables (win 14071E080.., checked
+  // against live memory at install and in party8_formation.lua).
+  const int32_t want[party::kFormations][2] = {{0, 25}, {0, 25}, {-4, 10}, {4, 8},  {4, 8},  {0, 6},
+                                               {4, 12}, {16, 0}, {7, 12},  {4, 12}, {4, 14}, {0, 28}};
+  for (int f = 0; f < party::kFormations; ++f) {
+    int32_t x = 0, y = 0;
+    party::Formation8Point(f, &x, &y);
+    CHECK(x == 1000 * want[f][0] && y == 1000 * want[f][1]);
+    // A place of its own: at least 2 grid squares (Chebyshev) from each engine point, and no farther
+    // from its nearest neighbour than the widest nearest-neighbour gap of the engine's 7 (the shape
+    // stays as tight as the engine's).
+    int nearest = 1 << 30, widest = 0;
+    for (int i = 0; i < 7; ++i) {
+      const int dx = std::abs(party::kFormationPts[f][7][0] - party::kFormationPts[f][i][0]);
+      const int dy = std::abs(party::kFormationPts[f][7][1] - party::kFormationPts[f][i][1]);
+      const int d = dx > dy ? dx : dy;
+      CHECK(d >= 2);
+      if (d < nearest) nearest = d;
+      int own = 1 << 30;
+      for (int j = 0; j < 7; ++j) {
+        if (j == i) continue;
+        const int ex = std::abs(party::kFormationPts[f][j][0] - party::kFormationPts[f][i][0]);
+        const int ey = std::abs(party::kFormationPts[f][j][1] - party::kFormationPts[f][i][1]);
+        const int e = ex > ey ? ex : ey;
+        if (e < own) own = e;
+      }
+      if (own > widest) widest = own;
+    }
+    CHECK(nearest <= widest);
+  }
+  // Facings: the table value + 16 * angle / 360, mod 16 (GetFacings' own rule).
+  CHECK(party::Formation8Facing(1, 0) == 8);
+  CHECK(party::Formation8Facing(1, 90) == 12);   // 8 + 4
+  CHECK(party::Formation8Facing(1, 270) == 4);   // (8 + 12) % 16
+  CHECK(party::Formation8Facing(5, 0) == 0);     // protect: ours behind faces back
+  CHECK(party::Formation8Facing(5, 180) == 8);
+  CHECK(party::Formation8Facing(0, 45) == 2);    // follow: the engine's default 0 + 2
+  CHECK(party::HasFormation8(0) && party::HasFormation8(11) && !party::HasFormation8(12) &&
+        !party::HasFormation8(-1));
+  // Table VAs: distinct, 56 bytes apart (7 points x 8) / 16 bytes apart (facings), follow = T.
+  CHECK(party::kFormationPtsVa[0] == party::kFormationPtsVa[1] && party::kFormationFaceVa[0] == 0);
+  for (int f = 1; f < party::kFormations; ++f) {
+    CHECK((party::kFormationPtsVa[f] - 0x14071E080) % 56 == 0);
+    CHECK((party::kFormationFaceVa[f] - 0x14061EFE0) % 16 == 0);
+  }
 }

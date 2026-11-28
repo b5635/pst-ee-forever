@@ -219,10 +219,12 @@ bool SpriteIsOver(int32_t id, int x, int y) {
   return reinterpret_cast<int(__fastcall*)(uint64_t, const int32_t*)>(fn)(p, pt) != 0;
 }
 
-bool CursorWorld(int* x, int* y) {
+bool CursorWorld(int* x, int* y, int* sx, int* sy) {
   const uint64_t area = HudAvailable() && CostOk() ? VisibleArea() : 0;
   if (!area) return false;
   const int mx = R<int32_t>(area + sym::kOffAreaMouse), my = R<int32_t>(area + sym::kOffAreaMouse + 4);
+  if (sx) *sx = mx;
+  if (sy) *sy = my;
   const uint64_t inf = area + sym::kOffAreaInfinity;
   const int l = R<int32_t>(inf + sym::kOffInfRect), t = R<int32_t>(inf + sym::kOffInfRect + 4);
   const int r = R<int32_t>(inf + sym::kOffInfRect + 8), b = R<int32_t>(inf + sym::kOffInfRect + 12);

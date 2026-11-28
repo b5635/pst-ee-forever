@@ -56,6 +56,13 @@ their 6-slot arrays; see "Not covered").
   prologue hook fills point 7 = point 6 + (point 6 - point 4) (same side of the formation); the engine
   then finds the nearest open square for it. With all 8 selected the engine's own rule for groups
   past 7 applies (point 7 = member 8's place relative to the leader).
+- **8-point formations** (`[party] formation8`, default 1): that engine rule for members past the 7th
+  (GetOffsets: current offset to the leader; GetFacings lin 5D9B70 / win 140125340: own facing) left
+  member 8 wherever it stood. Point 7 and facing 7 now come from our tables (`party_layout.h`
+  kFormationPts/kFormationFace: the engine's 7 per formation, checked against its .data/.rdata at
+  install, plus an 8th that finishes each shape), the point rotated by the engine's own
+  `CAIGroup::RotateOffsets` (win 140128700) with the same angle, for party and plain moves alike.
+  Formation 12 (none) stays the engine's.
 - **Inventory ground-pile cache** (`CScreenInventory`, lin FetchGroundPile 3F60B0 / win 140331F30): one
   ground pile id (i32[6] at +0x6F0) and a "fetched" flag (i32[6] at +0x708) per portrait. Portraits 6/7
   read past them (pile[6] = flag[0], flag[6] = +0x720): a garbage pile id left `MapButtonIdToItemInfo`'s
@@ -84,7 +91,8 @@ their 6-slot arrays; see "Not covered").
   as the quick save asks it: 1/0 + refusal strref).
 - Unit: `tests/unit/test_party.cpp` (mapping, table consistency, key patches, all-or-nothing apply).
 - Static: `pstf_verify` checks every site and patch against the on-disk exe.
-- Lua (more): `PSTF_Formation(formation[, angle])` (GetOffsets through the hook: "selected=N pts=x,y;.."),
+- Lua (more): `PSTF_Formation(formation[, angle])` (GetOffsets/GetFacings through the hooks: "selected=N f8=1 pts=.. rot=.. face=.. want=.. ids=.. calls=.."),
+  `PSTF_GroupMove(x, y[, formation])`,
   `PSTF_UnselectAll()`.
 - Tools: `python -I tools/party_scan.py [--all]` (local arrays sized 6k, "%d" formats, 6k memsets in every
   function with a site or patch: the narrowing for the stack-array review), `python -I tools/crash.py
@@ -96,8 +104,9 @@ their 6-slot arrays; see "Not covered").
   portrait slot; then a quick save (stepping through banter dialogues first) - passing up to the save.
   `tests/ingame/party8_load.lua` loads that quick save (000000001): all 8 come back in the same order
   with the same portrait slots (Grace rejoined last but kept portrait 6; InPartySlot reads the portrait
-  slot). `party8_formation.lua` (same save): point 7 for 10 formation/angle pairs with a selection
-  smaller than 8. `party8_fight.lua` (same save, `PSTF_TBC_AUTOPARTY=1`): all 8 are in the initiative
+  slot). `party8_formation.lua` (save 000000200): every formation 0..11 at 6 angles (points = the
+  engine's rotation of the tables, facings), 11 real walks in formation (`PSTF_GroupMove`: the 8th lands
+  within 48 px of its spot), and a selection smaller than 8. `party8_fight.lua` (same save, `PSTF_TBC_AUTOPARTY=1`): all 8 are in the initiative
   order and each takes a turn; with `PSTF_SHOT_DIR` the shots show the 8-slot BG3 column and 9 cards.
   `party8_screens.lua` (same save, env `PSTF_DLG_TEST=1`): every member's record, inventory, mage and priest
   screens and the area map, opened through `OnLeftPanelButtonClick` as the radial buttons do (record shows

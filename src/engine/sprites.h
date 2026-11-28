@@ -55,7 +55,8 @@ bool UiToWorld(int ux, int uy, int* x, int* y);  // inverse of WorldToUi (zoom a
 bool IsSelected(int32_t id);
 
 // Cursor position in the world of the visible area (false when it is outside the world viewport).
-bool CursorWorld(int* x, int* y);
+// sx, sy (optional): the cursor in game window pixels.
+bool CursorWorld(int* x, int* y, int* sx = nullptr, int* sy = nullptr);
 // The object under the mouse as the engine picked it for clicks (select / attack): inside its selection
 // circle. -1 when nothing (may be a door or container id: check it is a sprite you want).
 int32_t PickedId();

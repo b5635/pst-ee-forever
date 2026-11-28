@@ -26,9 +26,39 @@ inline Pt CellCentre(int32_t c, const Grid& g) {
 
 // The movement line is for walking: none while the creature casts (its own action is a cast, also the walk
 // into range of a touch spell) and none for enemies' and allies' turns.
+// UseItem / UseItemSlot(Ability) = 34, UseItemPoint(Slot) = 97 (PST:EE ACTION.IDS): an item's cast, same as a spell.
+inline bool IsUseItemAction(uint16_t id) { return id == 34 || id == 97; }
+
 inline bool ShowPathLine(bool party_turn, uint16_t current_action) {
-  return party_turn && !IsCastAction(current_action);
+  return party_turn && !IsCastAction(current_action) && !IsUseItemAction(current_action);
 }
+
+// The hover move preview (line + distance + "provokes" warning) waits until the creature can act again: none while
+// its action runs (Economy::acting), its spell is still being cast (CurrentSpell set: cast_live), a projectile of
+// its is in the air or landed less than `kPreviewSettleTicks` ago (the effects arrive just after), or the player
+// aims a spell/item (cursor state != 0).
+struct PreviewGate {
+  bool show_line = false;   // ShowPathLine
+  bool party = false;       // the economy's turn is a party member's
+  bool move_left = false;
+  bool acting = false;
+  bool cast_live = false;
+  bool aiming = false;
+  uint32_t since_flying = 1000;  // world ticks
+};
+constexpr uint32_t kPreviewSettleTicks = 5;  // ~1/3 s at 15 ticks/s
+// Why there is no preview ("" = shown): for the log.
+inline const char* PreviewBlock(const PreviewGate& g) {
+  if (!g.party) return "not the party's turn";
+  if (!g.show_line) return "cast order";  // a party turn's line is hidden only for a cast / item use
+  if (!g.move_left) return "no movement left";
+  if (g.acting) return "acting";
+  if (g.cast_live) return "casting";
+  if (g.since_flying < kPreviewSettleTicks) return "projectile";
+  if (g.aiming) return "aiming";
+  return "";
+}
+inline bool ShowMovePreview(const PreviewGate& g) { return *PreviewBlock(g) == '\0'; }
 
 struct Dot {
   Pt p;

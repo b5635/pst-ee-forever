@@ -1,0 +1,112 @@
+# Coverage of docs/TBC_COVERAGE_PLAN.md: every risk item of `python -I tools/world_scripts.py cover` must match a
+# rule (first match wins). Columns: regex (Python, over the item line "ID OWNERS [CATS] IF trig THEN act" /
+# "AREA/feature AREA [KIND] text" / "DLG@aN dlg [CATS] text") TAB target (scenario ids, or "n/a: reason") TAB note.
+# A class rule names the scenario that runs the same engine path; the plan says why the siblings share it.
+#
+# ---------- entry-only blocks: run in the area's first script passes after arriving (no fight survives an area change: S106)
+IF (?:(?!THEN).)*Current_Area	n/a: entry-only (Current_Area gate = the first passes after an area change; a fight ends on area change, S106)
+IF (?:(?!THEN).)*_Visited,0\)	n/a: entry-only (first visit; S106)
+IF (?:(?!THEN).)*Exists\(Player1,0\)(?:(?!THEN).)*Visited	n/a: entry-only (first visit; S106)
+# ---------- area scripts: named scenario blocks
+^AR0600#1[456]\b	S60	Dilignc + guard on the 0600_Dilg global timer, door ar0600d4 opens/closes
+^AR0600#\d+ \S+ \[[^\]]*SPAWN	S61	rail rushers: area StartTimer + TimeOfDay
+^AR0403#6\b	S53	Tenement alarm: 6 thugs far off
+^AR1700#\d+ \S+ \[[^\]]*SPAWN	S54	NearLocation ghoul/varg waves
+^AR1400#\d+ \S+ \[[^\]]*SPAWN	S55	NearLocation varg pack
+^AR0108#4\b	S56	spawns with Wait(2) between
+^AR0208#\d+ \S+ \[[^\]]*SPAWN	S57	Dead(Strahan) -> GSpirit
+^AR(0508|1600)#\d+ \S+ \[[^\]]*SPAWN	S58	Mantuok CreateCreature + ForceAIScript
+^AR0601#\d+ \S+ \[[^\]]*SPAWN	S59	plot NPC arrival (Thorncombe/Eli) mid-fight
+^AR1600#10\b	S63	Dead(Mantuok) -> ActionOverride(DestroySelf)
+^AR1204#(19|20)\b	S65	QuitGame
+^AR0110#4\b	S65	Dead(Pharod) -> Game_Over (same variable path as BALDUR/Fjull)
+^AR0610#0\b	S67	TeleportParty from the area script mid-fight
+^AR1000#\d+ \S+ \[[^\]]*HOSTILE	S68	area ChangeAIScript on itself / ForceAIScript on a combatant
+^AR020[123]#\d+ \S+ \[[^\]]*HOSTILE	S68	ForceAIScript("Morte",..) (Mortuary)
+^AR0109#2\b	S69	SetDoorLocked + OpenDoor mid-fight
+^AR0900#1[345]\b	S62	area Wait between variable steps (Curst counters)
+# ---------- area scripts: classes
+^AR\S+ area@\S* \[[^\]]*OVERRIDE[^\]]*DIALOG	S51 S52	companion comment: ActionOverride(member, StartDialog) on a held party member
+^AR\S+ area@\S* \[[^\]]*SPAWN	S53 S54 S55 S56 S57 S58 S59 S60 S61	area CreateCreature: one scenario per gate kind (variable, NearLocation, Dead, script set, neutral, global timer, local timer) and per spawn place (inside / outside the join radius)
+^AR\S+ area@\S* \[[^\]]*DESTROY	S63	ActionOverride(X, DestroySelf()) of a creature that may be a combatant
+^AR\S+ area@\S* \[[^\]]*GAMEOVER	S65
+^AR\S+ area@\S* \[[^\]]*TRAVEL	S67	TeleportParty / LeaveArea from an area script
+^AR\S+ area@\S* \[[^\]]*CUTSCENE	S66	area StartCutSceneMode / StartMovie mid-fight (movies: S71)
+^AR\S+ area@\S* \[[^\]]*HOSTILE	S68
+^AR\S+ area@\S* \[[^\]]*DAMAGE	S64
+^AR\S+ area@\S* \[[^\]]*GTIMER	S60 S114	global timers on world time
+^AR\S+ area@\S* \[[^\]]*WAIT	S62	area-script Wait (the area's own queue, never held)
+^AR\S+ area@\S* \[[^\]]*DOOR(?:(?!THEN).)*THEN (?:(?!OpenDoor|CloseDoor|SetDoorLocked|Unlock|Lock\().)*$	n/a: SetPortalCursor/DetectSecretDoor only (cursor and map state, no creature or path change)
+^AR\S+ area@\S* \[[^\]]*DOOR	S69	OpenDoor/CloseDoor/SetDoorLocked during a fight (paths, search map)
+^AR\S+ area@\S* \[[^\]]*LTIMER	S61	area's own StartTimer/TimerExpired (area AI, real time)
+^AR\S+ area@\S* \[[^\]]*(PARTY|XP)	S95	XP / party membership from an area script
+^AR\S+ area@\S* \[[^\]]*POLY	S100
+# ---------- global script
+^BALDUR#1\b	S65	Dead(FHJULL) -> Game_Over 3
+^BALDUR#	n/a: one-time init (bd_var_var_init)
+# ---------- trap regions
+^0403TRAP#	S72	ForceSpell 2001+2003 on the walker in its turn
+^0610TRAP#	S73	maze traps inside the Ravel fight
+^0610ICT\d#	S76	cutscene trigger walked into mid-fight
+^0702(SPIK|ACID|FRIZ|ARRW|ACI2)#	S74	damage/missile/acid traps
+^1201TRAP#	S75	trap with Wait before the cast
+^1204TRIG#	S76	trap: cutscene + spawn (Fortress)
+^0400ABSH#	S80	Hive ambush trigger: Know_Ambush + HarmlessEntered -> Damthug spawns
+^1405DOOR#	S80	grave robber SinisterPoof spawn on a trigger
+^\S+ trap@\S* \[[^\]]*SPAWN	S76
+^\S+ trap@\S* \[[^\]]*CUTSCENE	S76	trap region starts a cutscene: the fight hands back (as S26)
+^\S+ trap@\S* \[[^\]]*DIALOG	S77	region Dialogue([EA=2]) mid-fight
+^\S+ trap@\S* \[[^\]]*WAIT[^\]]*TRAVEL	S78	portal regions: Wait then travel
+^\S+ trap@\S* \[[^\]]*TRAVEL	S78
+^\S+ trap@\S* \[[^\]]*(CAST|DAMAGE)	S72 S73 S74 S75 S81	trap spell/damage: on a party walker (S72-S75) and on a non-party walker (S81)
+^\S+ trap@\S* \[[^\]]*DOOR(?:(?!THEN).)*THEN (?:(?!OpenDoor|CloseDoor|SetDoorLocked|Unlock|Lock\().)*$	n/a: SetPortalCursor only
+^\S+ trap@\S* \[[^\]]*DOOR	S69
+^\S+ trap@\S* \[[^\]]*(PARTY|XP)	S95
+^\S+ trap@\S* \[[^\]]*HOSTILE	S68
+# ---------- info regions
+^\S+ info@\S* \[[^\]]*DIALOG	S77
+# ---------- doors
+^1600DOOR#	S85	Guards_Angry / dialogue
+^1500DOOR#	S86	Undead_Alert
+^0400DOOR#	S87	door Dialogue([EA=2]) mid-fight
+^0109DOOR#	S88	ActionOverride([RACE=49], SetGlobal)
+^\S+ door@\S* \[[^\]]*DIALOG	S87
+^\S+ door@\S* \[[^\]]*OVERRIDE	S88
+^\S+ door@\S* \[[^\]]*DOOR(?:(?!THEN).)*THEN (?:(?!OpenDoor|CloseDoor|SetDoorLocked|Unlock|Lock\().)*$	n/a: SetPortalCursor/DetectSecretDoor only
+^\S+ door@\S* \[[^\]]*(DOOR|PARTY)	S89	key doors: DestroyPartyItem + SetDoorLocked when opened in a turn
+# ---------- containers
+^0403BOX#	S82
+^0901TRP\d#	S84	Curst prison containers: ForceSpell 2009/2004, ReallyForceSpell 2501
+^0108TRP\d#	S83
+^\S+ box@\S* \[[^\]]*(CAST|DAMAGE)	S82 S83	container trap spell on the opener in its turn
+^\S+ box@\S* \[[^\]]*	S82
+# ---------- cutscene scripts: run only in cutscene mode; the fight is over by then (S66/S76/S97/S26) and none may start (S92)
+^\S+ (?:cut<\S*,?)+ \[	S92	no fight starts or holds creatures while cutscene mode runs; the fight that was running hands back at StartCutSceneMode (S66)
+# ---------- creature scripts: what the queue audit (docs/SCENARIO_TEST_PLAN.md A-F) did not look at
+^\S+ cre@\S* \[[^\]]*OVERRIDE	S117	a creature's ActionOverride onto another creature that may be a combatant
+^\S+ cre@\S* \[[^\]]*SPAWN	S118 S30	creature CreateCreature mid-fight (Coaxmetal's arm, Giltspur's call)
+^\S+ cre@\S* \[[^\]]*DESTROY	S20	DestroySelf of a combatant in its own turn (Adahn's fade: S20)
+^\S+ cre@\S* \[[^\]]*GAMEOVER	S19 S02 S65
+^\S+ cre@\S* \[[^\]]*CUTSCENE	S26
+^\S+ cre@\S* \[[^\]]*POLY	S24 S20
+^\S+ cre@\S* \[[^\]]*DIALOG	S36 S37 S38
+^\S+ cre@\S* \[[^\]]*GTIMER	S29 S114	global timers set/read by creatures (Alarm2_Timer)
+^\S+ cre@\S* \[[^\]]*DOOR	S120	a creature opens/locks a door mid-fight (Dilignc 0600DILG, Jumble)
+^\S+ cre@\S* \[[^\]]*DAMAGE	S22 S47	Kill(Player1) from a creature script: S22 (Lothar); Kill(Myself) of a combatant = a death in the fight: S47
+^\S+ cre@\S* \[[^\]]*(PARTY|XP)	S95
+^\S+ cre@\S* \[	SCENARIO_TEST_PLAN A-F	Wait/spell/attack/timer/move queues: the creature audit (tools/bcs.py audit)
+# ---------- area features
+/sched:	S103	actor with an hour schedule: appears/vanishes when the hour changes during a fight
+# ---------- dialogue actions (run on the speaker when a dialogue opened mid-fight, S36 path)
+^\S+@a\d+ dlg \[[^\]]*GAMEOVER	S98
+^\S+@a\d+ dlg \[[^\]]*CUTSCENE	S98	StartCutSceneEx / StartMovie from a dialogue opened mid-fight
+^\S+@a\d+ dlg \[[^\]]*TRAVEL	S97	EscapeArea / TeleportParty / MoveToPoint from a dialogue
+^\S+@a\d+ dlg \[[^\]]*DAMAGE	S96	Kill(Protagonist) / Damage from a dialogue
+^\S+@a\d+ dlg \[[^\]]*PARTY	S94	JoinParty / LeaveParty (+ Enemy) mid-fight
+^\S+@a\d+ dlg \[[^\]]*WAIT	S99	FadeToColor; Wait; FadeFromColor on a held speaker
+^\S+@a\d+ dlg \[[^\]]*STORE	S100	StartStore / rest from a dialogue mid-fight
+^\S+@a\d+ dlg \[[^\]]*(SPAWN|DESTROY|CAST|POLY)	S101
+^\S+@a\d+ dlg \[[^\]]*(GTIMER|DOOR|LTIMER)	S102
+^\S+@a\d+ dlg \[[^\]]*HOSTILE	S93	Enemy(); Help(); Attack(Protagonist) from a dialogue mid-fight
+^\S+@a\d+ dlg \[[^\]]*XP	S95	XP mid-fight (level-up button, HP)
+^\S+@a\d+ dlg \[[^\]]*OVERRIDE	S101
