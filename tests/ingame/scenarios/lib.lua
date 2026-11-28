@@ -856,3 +856,37 @@ function S.boxTurn(o)
 	end
 	S.walkSpawn(o)
 end
+
+-- A door opened (or tried) by the protagonist on his turn (coverage plan G8, S85-S89): o = {door (script name),
+-- foe|foeCre, from, lock = true|false|nil (set the door locked/unlocked first: PSTF_SetLock), check}. The party
+-- stands at the door's work point + from; on his turn he is ordered OpenDoor(door) (the engine walks him there; a
+-- locked door raises FailedToOpen, an open one Opened/HarmlessOpened). A dialogue that opens is noted with its turn
+-- and stepped closed (the last reply). S.doorDlg = {opened = tick, closed = tick, turnsAfter = n} for o.check.
+function S.doorTurn(o)
+	S.clickReplies = true
+	S.doorDlg = {turnsAfter = 0}
+	local last
+	o.region = o.door
+	o.count = o.count or 0
+	o.watch = o.watch or 700
+	o.from = o.from or {-160, 80}
+	o.foeAt = o.foeAt or {60, 50}
+	local pre = o.pre
+	o.pre = function()
+		local r = S.region(o.door)
+		if o.lock ~= nil then PSTF_SetLock(r.id, o.lock and 1 or 0, o.lock and 100 or 0) end
+		S.note(string.format('door %s (id %s) at %d,%d%s', o.door, S.hx(r.id), r.x, r.y, o.lock == nil and '' or (o.lock and ', locked' or ', unlocked')))
+		if pre then pre() end
+	end
+	o.act = function(w) PSTF_EvalAs(w, 'OpenDoor("' .. o.door .. '")', 1) end
+	local tick = o.tick
+	o.tick = function(frame, cur, phase)
+		local d = S.doorDlg
+		if not d.opened and PSTF_InDialog() == 1 then d.opened = frame S.note(string.format('dialogue open at tick %d (turn of %s, phase %s)', frame, S.hx(cur), phase)) end
+		if d.opened and not d.closed and PSTF_InDialog() == 0 then d.closed = frame S.note('dialogue closed at tick ' .. frame) end
+		if d.closed and cur ~= last and cur ~= -1 then d.turnsAfter = d.turnsAfter + 1 end
+		last = cur
+		if tick then tick(frame, cur, phase) end
+	end
+	S.walkSpawn(o)
+end
