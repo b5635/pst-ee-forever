@@ -196,8 +196,8 @@ casts from the region at the walker. Differences: spell vs damage, a Wait first,
 | S90 | 000000126 | A locked door/box with `[locks] rolls` mid-fight | Roll panel (world paused), then the engine's own action | The lock wait inside a turn: no stuck turn; the turn ends after the attempt | - |
 | S85 | 000700077 (AR1600) | Open 1600DOOR mid-fight (`Guards_Angry`=1; FailedToOpen -> Dialogue) | Guards turn hostile and join; the failed-open dialogue opens | Joiners (S27 rules); door dialogue handback | - |
 | S86 | 000700070 (AR1500) | Open 1500DOOR mid-fight | `AR1500Undead_Alert`=1, the undead come | Joiners | - |
-| S87 | 000000126 Hive (AR0400) | 0400DOOR `Dialogue([EA=2])` while a fight runs | The dialogue opens | Door-object dialogue handback | - |
-| S89 | 000700083 (AR0403) | Key doors 0403DOOR/DOR2 (DestroyPartyItem + SetDoorLocked) opened in a turn | As real time | Key taken once; door state | - |
+| S87 | 000000126 Hive (AR0400) | 0400DOOR `Dialogue([EA=2])` while a fight runs | The dialogue opens | Door-object dialogue handback | waits for G19 (`S87_hive_door_dialogue.lua` / `S87b`, lib `S.doorTurn`): with Know_Painted_Door set 0 and the door locked, a scripted `OpenDoor` raises no FailedToOpen in either mode (no dialogue); FailedToOpen comes from the click path |
+| S89 | 000700083 (AR0403) | Key doors 0403DOOR/DOR2 (DestroyPartyItem + SetDoorLocked) opened in a turn | As real time | Key taken once; door state | waits for G19 (`S89_key_door.lua` / `S89b`): a scripted `OpenDoor` on unlocked ar403d15 runs its HarmlessOpened block in neither mode (the door is not locked again); same in both |
 | S69 | 000700062 (AR0109); 000000126 | AR0109#2 `SetDoorLocked; OpenDoor` mid-fight; a party walk through a closed door; a door closed (CloseDoor) on a walker's path mid-walk | Doors and walks as in real time | Search map and our smart-path footprint cache follow the door; no stuck walker at the door (`WALK`, stuck report) | - |
 | S120 | 000700136 (AR0601) | Jumble (0601JUMB#15) or Montagu (0601MONT) opens a door in its own script while a fight runs | The door opens | A creature-opened door: same checks as S69 | - |
 
@@ -475,3 +475,7 @@ re-runs its whole group and the S01-S50 scenarios that share the mechanism.
   of the two is ahead depends on the save: in 000700130 (world > real) every such timer expires at its next check;
   in 000700083 (world < real) it never would until the world clock catches up. Vanilla; G3's decision has to treat
   these as "fire at the next pass" or "never", not as durations. `RealGlobalTimerExpired` (0x40B6) is consistent.
+- **G8 (S82, S87, S89), 2026-11-28.** Container and door scripts that answer the player (`Opened`, `FailedToOpen`,
+  `HarmlessOpened`) do not fire for a scripted `UseContainer` / `OpenDoor` in real time either: the engine raises
+  them on the click path (UseContainer needs the UI's container target, lin 4A1AF0). Identical in both modes; the
+  turn-based cases need real input (G19), so S83-S87, S89 move behind it. Traps on regions do fire for scripted walks.
