@@ -604,7 +604,7 @@ function S.walkSpawn(o)
 		for i = 0, 7 do
 			local p = PSTF_PartyId(i)
 			if p and p ~= -1 then
-				PSTF_SetHp(p, 400, 400)
+				if p ~= o.noHeal then PSTF_SetHp(p, 400, 400) end
 				PSTF_EvalAs(p, string.format('JumpToPoint([%d.%d])', o.x + o.from[1] + 40 * i, o.y + o.from[2] + 20 * i), i == 0 and 0 or 1)
 			end
 		end
@@ -646,7 +646,7 @@ function S.walkSpawn(o)
 		end
 		if st.phase == 'fight?' then
 			local w = o.walker and o.walker(foe) or tno
-			if cur == w then
+			if cur == w or (o.realtime and frame - st.t >= 120) then  -- realtime: the A/B run, no fight (env NOFIGHT)
 				PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.x, o.y), 1)
 				S.walkerId = w
 				local x, y = S.pos(w)
@@ -655,7 +655,7 @@ function S.walkSpawn(o)
 			elseif frame - st.t > 1500 then return S.fail('no protagonist turn') end
 		elseif st.phase == 'walking' then
 			local x, y = S.pos(S.walkerId)
-			if cur ~= S.walkerId then
+			if cur ~= S.walkerId and not (o.realtime and frame - st.t < 150) then
 				local d = math.sqrt((x - o.x) ^ 2 + (y - o.y) ^ 2)
 				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y, d))
 				st.walks = (st.walks or 0) + 1
@@ -682,7 +682,7 @@ function S.walkSpawn(o)
 		end
 		for i = 0, 7 do
 			local p = PSTF_PartyId(i)
-			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) if h and h > 0 and h < 100 then PSTF_SetHp(p, 400, 400) end end
+			if p and p ~= -1 and p ~= o.noHeal then local _, _, h = PSTF_SpritePos(p, 1) if h and h > 0 and h < 100 then PSTF_SetHp(p, 400, 400) end end
 		end
 	end
 end
