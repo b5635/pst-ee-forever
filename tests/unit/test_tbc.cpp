@@ -202,6 +202,25 @@ TEST_CASE("tbc director: reactions once per own turn, joiners wait if slot passe
   CHECK(!d.Find(10)->reaction_used);  // refreshed at its turn start
 }
 
+TEST_CASE("tbc director: one that left and comes back (raised) is in the order again") {
+  Director d(9, kRoundTicksPst);
+  d.Start({P(1, 0), P(2, -10), H(10, -50)}, 0);
+  d.Remove(2);  // died
+  auto has = [&](int32_t id) { const auto o = d.Order(); return std::find(o.begin(), o.end(), id) != o.end(); };
+  CHECK(!has(2) && d.Running());
+  d.Join(P(2, -10));  // Raise Dead: before, its inactive entry blocked the join (S183)
+  CHECK(has(2) && d.Find(2)->active);
+  bool turn = false;
+  for (int i = 0; i < 8 && !turn; ++i) {
+    turn = d.Current() == 2;
+    d.EndTurn(d.Current());
+  }
+  CHECK(turn);
+  d.Join(P(2, -10));  // already in: nothing changes
+  const auto order = d.Order();
+  CHECK(std::count(order.begin(), order.end(), 2) == 1);
+}
+
 TEST_CASE("tbc director: death ends the fight, removal of current advances") {
   Director d(5, kRoundTicksPst);
   d.Start({P(1, 50), H(10, 0), H(11, -50)}, 0);
