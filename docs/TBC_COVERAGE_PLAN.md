@@ -307,10 +307,10 @@ or creature spells. Examples: op 146/147/148 cast spell (99/83/40 uses), op 319 
 
 | Id | Suite | What | What I check | Outcome |
 |---|---|---|---|---|
-| S130 | Item suite (`tools\item_suite.ps1`, generated `tests/unit/item_table.h`, like the spell suite) | Every usable magic ability (463: potions, charms, scrolls, wands, eyes, teeth) used once in a fight by a party member | The use is the turn's action; charges; effects on the round clock (on in the use turn, decaying per owner turn); spells cast by op 146/148 land in the user's turn; every opcode met is applied (asserted) | - |
-| S131 | Equip suite | Equipped effects (timing 2) of every wearable item: equip and unequip during a turn | Cost of an equip on a turn (vanilla: none; our rule decided here); stats change at once | - |
-| S132 | Weapon suite | Every weapon ability (227 melee, 12 ranged, 1 launcher) used once at a target in a fight | APR per weapon (tbc_apr rules); on-hit effects (poison, drain, op 7/25/54) on the round clock; ammo; weapon speed | - |
-| S164 | Quick weapon/item slots | Switching the weapon slot and using a quick item slot on a party turn | A switch costs what vanilla does; a quick item use = the action | - |
+| S130 | Item suite (`tools\item_suite.ps1`, generated `tests/unit/item_table.h`, like the spell suite) | Every usable magic ability (463: potions, charms, scrolls, wands, eyes, teeth) used once in a fight by a party member | The use is the turn's action; charges; effects on the round clock (on in the use turn, decaying per owner turn); spells cast by op 146/148 land in the user's turn; every opcode met is applied (asserted) | partial 2026-11-28 (`S130_items.lua`, list `tools/cast_list.py items`, 463 abilities): stopped after 42 (ACID .. BAATORSK and on): every use spent the turn's action, every turn ended (74-375 ticks), no stall or fault. Resume: `tools\scenario.ps1 -Id S130` (~70 min; `-Only RES,..` for a part) |
+| S131 | Equip suite | Equipped effects (timing 2) of every wearable item: equip and unequip during a turn | Cost of an equip on a turn (vanilla: none; our rule decided here); stats change at once | - (driver ready: `S131_equip.lua`, list `wear`, 151 wearables: equip, read stats, unequip, read again, in one party turn) |
+| S132 | Weapon suite | Every weapon ability (227 melee, 12 ranged, 1 launcher) used once at a target in a fight | APR per weapon (tbc_apr rules); on-hit effects (poison, drain, op 7/25/54) on the round clock; ammo; weapon speed | - (driver ready: `S132_weapons.lua`, list `weapons`, 240 abilities: give, XEquipItem slot 35, Attack; swings via PSTF_TbcAttacks) |
+| S164 | Quick weapon/item slots | Switching the weapon slot and using a quick item slot on a party turn | A switch costs what vanilla does; a quick item use = the action | - (scenario ready: `S164_quick_slots.lua`: Bandages from quick slot 15 = the action; SelectWeaponAbility(36,0) = free) |
 
 ## G15. Spells outside the player suite (75 of 168)
 
@@ -371,7 +371,7 @@ nudge and target choice treat them.
 
 | Id | Options | What I check | Outcome |
 |---|---|---|---|
-| S169 | Difficulty Level (all 5), Suppress Extra Difficulty Damage, Nightmare bonuses, Maximum HP | Damage scaling, HP, XP as vanilla (the engine applies them; we must not double or skip) | - |
+| S169 | Difficulty Level (all 5), Suppress Extra Difficulty Damage, Nightmare bonuses, Maximum HP | Damage scaling, HP, XP as vanilla (the engine applies them; we must not double or skip) | - (scenario ready: `S169_difficulty.lua` / `S169b`, mean damage per hit; run each with `tools\with_option.ps1 -Set 'Game Options/Difficulty Level=N'`) |
 | S170 | Auto Pause State (every bit), Auto Pause Center, Pausing Map | An auto-pause in a turn holds and resumes it; "enemy seen" doesn't fire every turn | - |
 | S171 | 3E Thief Sneak Attack | The backstab rule follows the option (S152) | - |
 | S172 | Effect Text Level, Extra Feedback, Duplicate Floating Text, HP Over Head, Show Enemy Health, Health Bar Settings, Render Actions, Combat UI/CombatH/X/Y, Critical Hit Screen Shake, sounds, weather | Our combat text and cards next to each setting: no doubled lines, nothing hidden | - |
@@ -381,19 +381,19 @@ nudge and target choice treat them.
 
 | Id | What | What I check | Outcome |
 |---|---|---|---|
-| S175 | Every 0/1 key off once in its feature's test (the existing toggle checks listed per key as they run); numeric keys at their min and max; all modules off at once in a fight | All toggles off: no hook installed (log), no menus of ours, the fight plays in real time like vanilla (`deploy -Remove` A/B on the same scripted scenario: same variables, same deaths) | - |
+| S175 | Every 0/1 key off once in its feature's test (the existing toggle checks listed per key as they run); numeric keys at their min and max; all modules off at once in a fight | All toggles off: no hook installed (log), no menus of ours, the fight plays in real time like vanilla (`deploy -Remove` A/B on the same scripted scenario: same variables, same deaths) | - (tooling ready: `tools\with_ini.ps1 -AllOff`, `tests\ingame\alloff.lua` asserts only the dev sites 144254/22627A are written (`PSTF_Patches`); per-key toggle list not written yet) |
 
 ## G22. Sessions and robustness
 
 | Id | What | What I check | Outcome |
 |---|---|---|---|
-| S176 | 30 fights in a row in one session | Memory, handles, fps, log and combat.log size flat | - |
+| S176 | 30 fights in a row in one session | Memory, handles, fps, log and combat.log size flat | - (scenario ready: `S176_thirty_fights.lua`, PSTF_Mem after fight 5 vs 30) |
 | S177 | Quick save right after a fight; load during a fight x10 | No held state left, no leak | - |
 | S178 | 20 area changes with fights between (walkthrough saves) | Director, caches and hooks reset per area (party8 arrays, path caches) | - |
-| S179 | A test-only env that faults inside each GuardedCall handler (tbc tick, overlay, smooth, lighting) | The feature turns off with `faulted`, the game runs on, the fight hands back to real time | - |
-| S180 | Two groups of hostiles far apart, both near party members | One fight or two as the join radius says; nobody outside a fight held | - |
-| S181 | A fight starts while a dialogue, store, container or rest screen is open (ambush) | The fight waits for the screen; nothing acts behind it | - |
-| S182 | A fight starts during an area transition or right after loading | No fight before the world is up; clean first frames | - |
+| S179 | A test-only env that faults inside each GuardedCall handler (tbc tick, overlay, smooth, lighting) | The feature turns off with `faulted`, the game runs on, the fight hands back to real time | - (scenario ready: `S179_fault_injection.lua`, one run per handler: env `PSTF_FAULT=site:index[:call]`, handler indices in the log `tick: handler N = name`) |
+| S180 | Two groups of hostiles far apart, both near party members | One fight or two as the join radius says; nobody outside a fight held | - (scenario ready: `S180_two_groups.lua`) |
+| S181 | A fight starts while a dialogue, store, container or rest screen is open (ambush) | The fight waits for the screen; nothing acts behind it | - (scenario ready: `S181_ambush_behind_screen.lua`: inventory and dialogue) |
+| S182 | A fight starts during an area transition or right after loading | No fight before the world is up; clean first frames | - (scenario ready: `S182_fight_at_load.lua`, save 000700188) |
 
 ## G23. Player spells not vetted yet
 
