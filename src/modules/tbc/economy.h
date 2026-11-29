@@ -125,6 +125,10 @@ inline bool IsInstantFree(uint16_t id) {
     // ApplyDamage.
     case 39: case 340: case 436: case 467: case 469: case 471: case 463: case 464: case 465: case 468: case 452:
     case 459: case 48: case 298:
+    // Equipment (S131): EquipItem, XEquipItem, DestroyItem. No game script uses them, but tests and mods do; the
+    // player's own equip (the inventory screen) is no action at all, in real time and in a turn, so a scripted one
+    // must not be the turn's action either.
+    case 11: case 385: case 169:
       return true;
     default:
       return false;

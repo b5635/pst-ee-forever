@@ -1675,6 +1675,17 @@ TEST_CASE("tbc economy: an AI playing a timed cosmetic is busy, for 2 s at most"
   CHECK(IsTimedCosmetic(436) && !IsTimedCosmetic(48) && ClassOf(39) == ActClass::Free);
 }
 
+// S131: an equip (XEquipItem, as the equip suite and mods order it) is free like the inventory screen's: a party turn
+// that equips and unequips an item keeps its action (every one of the 151 wearables spent it before).
+TEST_CASE("tbc economy: equipping an item is not the turn's action") {
+  for (uint16_t id : {uint16_t{11}, uint16_t{385}, uint16_t{169}}) CHECK_MSG(ClassOf(id) == ActClass::Free, "equip actions");
+  Economy e(31, 51, true);
+  for (int i = 0; i < 10; ++i) e.Feed(1, 0, false, 385);
+  CHECK(!e.action_used);
+  e.Feed(1, 0, false, 3);
+  CHECK(e.action_used && e.act_action == 3);
+}
+
 // S53: an AI that ran out of feet, was stopped, and whose script queued its chase again (MoveToObject, no path: it
 // cannot step) ends on the idle rule, not at the 188-tick cap (Starved Dog thugs stood 9 s each).
 TEST_CASE("tbc economy: an AI out of feet re-queuing a chase ends its turn") {
