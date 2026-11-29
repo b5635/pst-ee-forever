@@ -561,5 +561,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'attack_die: ok|TEST FAIL' -Close -Timeout 600` (roll -> stop
   <= 300 ms, panel clear of 8 portraits, crit colours). Probes `PSTF_AttackDie()` (phase roll total look settled alpha spins
   rolls draws fails rect), `PSTF_RollProbe(0, ok, roll[, crit])`, `PSTF_DiceRect(sw, sh, bg3, bar_top)`; log `tbc: attack die ...`.
+- Real input (G19, `src/engine/input.*`, `src/modules/dev/input_probe.cpp`, pure `input_queue.h`): `PSTF_Input(script)` pushes
+  SDL events into the engine's own queue (`SDL_PushEvent`, read by `CChitin::ProcessEvents` like a hand), one per main-loop
+  iteration: `move X Y` (UI px) / `world X Y` (area px; a button press re-resolves it if the view moved) / `down|up|click B [2]`
+  / `key K [MOD]` / `kdown`/`kup` / `wait MS`; log `input: ...` per event (with the engine pick at a press). Probes
+  `PSTF_InputState()`, `PSTF_ScreenToWindow(x,y)`, `PSTF_ObjectPoint(id)` (a point the object's own IsOver takes),
+  `PSTF_ClickObject(id[,x,y])` (the object's own OnActionButton, vtable +0x78: what a left click on it runs; injected motion
+  never makes the area pick a container, so container/door/region clicks go through it). Engine facts: Escape in the world
+  opens the game menu; the map screen runs the world (vanilla too); the container panel and the rest refusal box pause it.
+  Test `tests\ingame\input.lua` (save 126, env `PSTF_DLG_TEST=1; PSTF_TBC_NOFIGHT=1`). lib: `S.clickWorld`, `S.clickObject`,
+  `S.key`, `S.inputIdle`; `click = true` in boxTurn/doorTurn/walkSpawn (party AI off, the others' turns ended: `o.manual`).
+  G19 suite `tools\scenario.ps1 -Id S161`. `tools\itest.ps1 -Lua F [-Save] [-Env] [-Until]` = launch.ps1 quiet + our lines.
+- Cast suites (G14/G15): `python -I tools/cast_list.py spells|items|weapons` (Lua tables); scenario header `list=...`
+  prepends one, `tools\scenario.ps1 -Id S134|S130|S132 [-Only RES,..] [-Env @{..}]`. One `S134:`/`S130:`/`S132:` line each.
+- Options and toggles: `tools\with_option.ps1 -Set 'Game Options/Difficulty Level=5' -Run { .. }` (Baldur.lua, restored after),
+  `tools\with_ini.ps1 -AllOff | -Set 'tbc.x=0' -Run { .. }` (deployed ini, restored). `PSTF_Patches()` = every write our DLL
+  made into Torment.exe (`tests\ingamelloff.lua`: with every switch off only the dev sites 144254/22627A).
+- Fault injection (G22 S179): env `PSTF_FAULT=site:index[:call]` (site tick|pre|overlay|composite|floor; tick handlers are
+  logged `tick: handler N = name`), `tools\scenario.ps1 -Id S179 -Env @{PSTF_FAULT='tick:3:600'}`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

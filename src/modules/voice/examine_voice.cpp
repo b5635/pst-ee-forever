@@ -77,7 +77,7 @@ bool InstallVoiceCuts() {
     Log("voice: CSoundMixer::ClearChannel differs from the manifest; voice cuts off");
     return false;
   }
-  if (!AddTickHandler(&CutTick)) return false;
+  if (!AddTickHandler(&CutTick, "voice cut")) return false;
   g_cut = true;
   Log("voice: cuts installed (examine on new examine / dialogue start, dialogue voice on dialogue end)");
   return true;

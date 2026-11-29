@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 #include "engine/symbols.h"
 
@@ -23,6 +25,9 @@ uint64_t RedirectCall(const sym::Symbol& site, void* detour);
 // Replaces the 8-byte pointer at `slot` (e.g. a vtable entry) after checking the manifest bytes.
 // Returns the old pointer, or 0 on failure.
 uint64_t ReplacePointer(const sym::Symbol& slot, void* repl);
+
+// Every write into the exe image so far: (rva, length), in order (a site written twice shows twice).
+const std::vector<std::pair<uint32_t, uint32_t>>& ImageWrites();
 
 // Executable memory within +-2 GB of the exe (rel32 reach), for code stubs. nullptr when full.
 uint8_t* AllocCode(size_t n);

@@ -81,7 +81,7 @@ add_library(pst_forever SHARED
   src/modules/locks/locks_module.cpp
   src/modules/statusfx/statusfx_module.cpp
 )
-target_link_libraries(pst_forever PRIVATE pstf_logic bcrypt winmm)
+target_link_libraries(pst_forever PRIVATE pstf_logic bcrypt winmm psapi)
 # Map file: tools/crash.py names pst_forever.dll addresses from it.
 target_link_options(pst_forever PRIVATE /MAP /DEBUG /OPT:REF /OPT:ICF)
 # PDB for cdb/WinDbg (tools\dbg.ps1): symbols for our frames in the engine's crash dumps.

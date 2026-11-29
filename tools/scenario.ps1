@@ -10,6 +10,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Id,
   [switch]$Shots,
   [string]$Save = '',          # override the header's save (S00 = list the actors of any save)
+  [hashtable]$Env = @{},       # extra game environment (on top of the header's env=)
+  [string]$Only = '',          # cast suites (header list=): just these resrefs, comma list (pstfCastOnly)
   [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition'
 )
 $ErrorActionPreference = 'Stop'
@@ -18,13 +20,14 @@ $file = Get-ChildItem (Join-Path $root 'tests\ingame\scenarios') -Filter "$($Id)
 if (-not $file) { Write-Host "scenario: no tests\ingame\scenarios\$($Id)_*.lua"; exit 2 }
 $head = (Get-Content $file.FullName -TotalCount 1)
 if ($head -notmatch '^-- scenario:') { Write-Host "scenario: $($file.Name) has no '-- scenario:' header"; exit 2 }
-$opt = @{ save = ''; timeout = '300'; env = '' }
+$opt = @{ save = ''; timeout = '300'; env = ''; list = '' }
 foreach ($kv in ($head -replace '^-- scenario:\s*', '') -split '\s+') {
   if ($kv -match '^(\w+)=(.*)$') { $opt[$Matches[1]] = $Matches[2] }
 }
 if ($Save) { $opt.save = $Save }
 $envs = @{ PSTF_TEST_TICK = '1' }
 foreach ($e in ($opt.env -split ',')) { if ($e -match '^(\w+)=(.*)$') { $envs[$Matches[1]] = $Matches[2] } }
+foreach ($k in $Env.Keys) { $envs[$k] = $Env[$k] }
 if ($Shots) {
   $dir = Join-Path $Game "pst_forever\logs\scen_$Id"
   New-Item -ItemType Directory -Force $dir | Out-Null
@@ -33,7 +36,11 @@ if ($Shots) {
 $out = Join-Path $root "build\scen"
 New-Item -ItemType Directory -Force $out | Out-Null
 $lua = Join-Path $out "$Id.lua"
-$text = "S = {id = '$Id'}`n" + (Get-Content -Raw (Join-Path $root 'tests\ingame\scenarios\lib.lua')) + "`n" + (Get-Content -Raw $file.FullName)
+$list = ''
+# header list=spells|items|weapons: the cast suites' tables (tools\cast_list.py), put in front of the scenario
+if ($opt.list) { $list = (python -I (Join-Path $PSScriptRoot 'cast_list.py') $opt.list) -join "`n" }
+if ($Only) { $list += "`npstfCastOnly = '$Only'" }
+$text = "S = {id = '$Id'}`n" + $list + "`n" + (Get-Content -Raw (Join-Path $root 'tests\ingame\scenarios\lib.lua')) + "`n" + (Get-Content -Raw $file.FullName)
 Set-Content -Path $lua -Value $text -Encoding utf8
 $log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
 $res = & (Join-Path $PSScriptRoot 'launch.ps1') -Save $opt.save -Lua $lua -Env $envs -Until "scenario $($Id): (ok|ISSUE summary)|TEST FAIL" -Close -Timeout ([int]$opt.timeout) *>&1

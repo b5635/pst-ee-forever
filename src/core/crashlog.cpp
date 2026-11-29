@@ -4,6 +4,8 @@
 #include <windows.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "core/log.h"
 
@@ -87,6 +89,33 @@ LONG CALLBACK Handler(EXCEPTION_POINTERS* ep) {
 void InstallCrashLog() {
   if (AddVectoredExceptionHandler(1, &Handler)) Log("crashlog: installed (engine dumps: Documents\\Infinity Engine - Enhanced Edition\\crash)");
 }
+
+bool FaultWanted(const char* site, int index, uint64_t count) {
+  static char want[32] = {};
+  static int want_index = -1;
+  static uint64_t want_count = 600;
+  static int state = 0;  // 0 unread, 1 armed, 2 none / done
+  if (state == 0) {
+    state = 2;
+    char* v = nullptr;
+    size_t n = 0;
+    if (_dupenv_s(&v, &n, "PSTF_FAULT") == 0 && v) {
+      unsigned long long c = 600;
+      if (sscanf_s(v, "%31[^:]:%d:%llu", want, static_cast<unsigned>(sizeof want), &want_index, &c) >= 2) {
+        want_count = c;
+        state = 1;
+        Log("crashlog: fault injection armed: %s handler %d at call %llu", want, want_index, c);
+      }
+      free(v);
+    }
+  }
+  if (state != 1 || index != want_index || count < want_count || strcmp(site, want) != 0) return false;
+  state = 2;
+  Log("crashlog: injecting a fault into %s handler %d (call %llu)", site, index, static_cast<unsigned long long>(count));
+  return true;
+}
+
+void InjectedFault(uint64_t) { *reinterpret_cast<volatile int*>(static_cast<uintptr_t>(0)) = 1; }
 
 bool GuardedCall(void (*fn)(uint64_t), uint64_t arg, uint32_t* code) {
   __try {

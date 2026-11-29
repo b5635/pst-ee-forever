@@ -73,10 +73,13 @@ bool g_armed = false, g_floor_armed = false;
 void CallCb(uint64_t p) { reinterpret_cast<Cb*>(p)->fn(); }
 
 void RunList(Cb* list, int n, const char* what) {
+  static uint64_t calls = 0;
+  ++calls;
   for (int i = 0; i < n; ++i) {
     if (list[i].faulted) continue;
     uint32_t code = 0;
-    if (!GuardedCall(&CallCb, reinterpret_cast<uint64_t>(&list[i]), &code)) {
+    const bool inject = FaultWanted(what, i, calls);
+    if (!GuardedCall(inject ? &InjectedFault : &CallCb, reinterpret_cast<uint64_t>(&list[i]), &code)) {
       list[i].faulted = true;
       Log("gl_world: %s callback %d faulted (%08X); it is off for this session", what, i, code);
     }

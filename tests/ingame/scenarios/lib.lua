@@ -30,14 +30,14 @@ function S.issue(t)
 end
 function S.finish(why)
 	if finished then return end
-	finished = true
+	finished = true S.finished = true
 	pstfTestTick = nil
 	S.note('finished (' .. why .. ') after ' .. S.frame .. ' ticks, ' .. #S.issues .. ' issue(s)')
 	if #S.issues > 0 then S.note('ISSUE summary: ' .. table.concat(S.issues, ' | ')) else S.note('ok') end
 end
 function S.fail(t)
 	if finished then return end
-	finished = true
+	finished = true S.finished = true
 	pstfTestTick = nil
 	PSTF_Note('TEST FAIL: scenario ' .. S.id .. ': ' .. t)
 end

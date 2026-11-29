@@ -4,6 +4,8 @@
 #include <windows.h>
 
 #include <cstring>
+#include <utility>
+#include <vector>
 
 #include "core/log.h"
 #include "core/patch_math.h"
@@ -33,7 +35,14 @@ uint8_t* AllocTrampoline(size_t n = 16) {
   return t;
 }
 
+// Every write into the exe image (rva, length): PSTF_Patches lists them (coverage plan G21: with every feature off
+// only the dev hooks may be there).
+std::vector<std::pair<uint32_t, uint32_t>> g_writes;
+
 bool WriteCode(void* dst, const void* src, size_t n) {
+  const uint64_t a = reinterpret_cast<uint64_t>(dst);
+  if (a >= sym::kImageBase && a < sym::kImageBase + 0x10000000ull)
+    g_writes.emplace_back(static_cast<uint32_t>(a - sym::kImageBase), static_cast<uint32_t>(n));
   DWORD old;
   if (!VirtualProtect(dst, n, PAGE_EXECUTE_READWRITE, &old)) return false;
   std::memcpy(dst, src, n);
@@ -45,6 +54,8 @@ bool WriteCode(void* dst, const void* src, size_t n) {
 }  // namespace
 
 uint8_t* AllocCode(size_t n) { return AllocTrampoline(n); }
+
+const std::vector<std::pair<uint32_t, uint32_t>>& ImageWrites() { return g_writes; }
 
 bool WriteBytesAt(uint32_t rva, const uint8_t* bytes, size_t n) { return WriteCode(Va(rva), bytes, n); }
 
