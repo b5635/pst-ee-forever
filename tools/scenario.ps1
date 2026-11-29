@@ -6,6 +6,7 @@
 #   tools\scenario.ps1 -Id S00 -Save 000700083   (lists every creature of that save's area: ids, names, EA, hp)
 #   tools\scenario.ps1 -Id S23 -Shots     (also PSTF_SHOT_DIR = logs\scen_S23, a half-size shot every 3 s)
 # Exit 0 = ran to "ok", 1 = ISSUE lines (read them), 2 = TEST FAIL / no result. Saves: tools\install_walk_saves.ps1.
+# Each run's logs are kept as build\scen\<Id>.log and build\scen\<Id>.combat.log.
 param(
   [Parameter(Mandatory = $true)][string]$Id,
   [switch]$Shots,
@@ -48,7 +49,20 @@ $res | Where-Object { $_ -match "scenario $Id|TEST FAIL|launch:" } | ForEach-Obj
 # Trouble the engine side logged during the run (the log is rewritten per launch)
 $trouble = Select-String -Path $log -Pattern 'script state lost|faulted|CRASH [(]|test tick error|lua error' -ErrorAction SilentlyContinue |
   Select-Object -First 25
+if ($envs.PSTF_FAULT) {
+  # S179: the injected fault's "faulted" line is the outcome under test: it must be there, and it is no trouble
+  $hit = $trouble | Where-Object { $_.Line -match 'faulted' }
+  $trouble = @($trouble | Where-Object { $_.Line -notmatch 'faulted' })
+  if ($hit) { Write-Host "  fault: $($hit[0].Line.Trim())" } else { Write-Host "  fault: no handler reported 'faulted' (PSTF_FAULT=$($envs.PSTF_FAULT))"; $trouble += 'no fault' }
+  if ($trouble.Count -eq 0) { $trouble = $null }
+}
 foreach ($t in $trouble) { Write-Host "  log: $($t.Line.Trim())" }
+# Keep this run's logs (the next launch rewrites them): build\scen\<Id>.log and <Id>.combat.log
+foreach ($pair in @(@($log, "$Id.log"), @((Join-Path $Game 'pst_forever\logs\combat.log'), "$Id.combat.log"))) {
+  for ($try = 0; $try -lt 20; $try++) {  # the closing game may still hold the file
+    try { Copy-Item $pair[0] (Join-Path $out $pair[1]) -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 250 }
+  }
+}
 $all = $res -join "`n"
 if ($all -match 'TEST FAIL' -or $all -notmatch "scenario $($Id): (ok|ISSUE summary)") { Write-Host "scenario ${Id}: FAIL"; exit 2 }
 if ($all -match "scenario $($Id): ISSUE" -or $trouble) { Write-Host "scenario ${Id}: ISSUES (see above, combat.log)"; exit 1 }
