@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "modules/cinematic/cinematic_module.h"
+
+#include <algorithm>
+
+#include "core/log.h"
+#include "engine/cinematic.h"
+#include "engine/lua.h"
+#include "engine/render.h"
+#include "engine/soft_draw.h"
+#include "modules/cinematic/cinematic_logic.h"
+#include "modules/dev/lua_bridge.h"
+
+namespace pstf::cinematic {
+namespace {
+
+bool g_keep_ui = false, g_no_zoom = false, g_soft = false;
+int g_strength = 100;
+float g_alpha = 1.0f;
+bool g_flash_due = false;
+uint32_t g_flash_bgr = 0;
+uint64_t g_drawn = 0, g_draw_fail = 0;
+
+void PreDraw() {
+  g_flash_due = engine::TakeAreaFlash(engine::WorldPassArea(), &g_flash_bgr);
+}
+
+void PostDraw() {
+  if (!g_flash_due) return;
+  g_flash_due = false;
+  engine::RestoreAreaFlash();
+  if (engine::DrawWorldTint(g_flash_bgr, g_alpha)) {
+    if (g_drawn++ % 60 == 0)
+      Log("cinematic: flash %06X drawn at %d%% over the world (%llu so far)", g_flash_bgr, g_strength,
+          static_cast<unsigned long long>(g_drawn));
+  } else if (g_draw_fail++ == 0) {
+    Log("cinematic: flash %06X not drawn (GL unavailable)", g_flash_bgr);
+  }
+}
+
+// PSTF_Cinematic() -> keep_ui, no_zoom, strength (0 = off), frozen, hidden, freezes, ui frames, zooms skipped,
+// zooms passed, flashes, flashes drawn, last flash colour.
+int __cdecl LuaState(engine::LuaState* L) {
+  const engine::CinematicStats& s = engine::Cinematic();
+  // log when something but the UI frame counter changed (tests call it every frame)
+  static uint64_t last_sig = ~0ull;
+  const uint64_t sig = s.freezes * 1000003ull + s.zoom_skipped * 10007ull + s.flashes * 101ull + g_drawn * 7ull +
+                       (engine::SpellFrozen() ? 3 : 0) + (engine::UiHidden() ? 1 : 0);
+  if (sig != last_sig)
+  Log("lua: PSTF_Cinematic -> keep_ui %d no_zoom %d strength %d frozen %d hidden %d freezes %llu ui %llu zoom "
+      "skipped %llu passed %llu flashes %llu drawn %llu last %06X",
+      g_keep_ui, g_no_zoom, g_soft ? g_strength : 0, engine::SpellFrozen(), engine::UiHidden(),
+      static_cast<unsigned long long>(s.freezes), static_cast<unsigned long long>(s.ui_frames),
+      static_cast<unsigned long long>(s.zoom_skipped), static_cast<unsigned long long>(s.zoom_passed),
+      static_cast<unsigned long long>(s.flashes), static_cast<unsigned long long>(g_drawn), s.last_flash);
+  last_sig = sig;
+  engine::LuaPushNumber(L, g_keep_ui);
+  engine::LuaPushNumber(L, g_no_zoom);
+  engine::LuaPushNumber(L, g_soft ? g_strength : 0);
+  engine::LuaPushNumber(L, engine::SpellFrozen());
+  engine::LuaPushNumber(L, engine::UiHidden());
+  engine::LuaPushNumber(L, double(s.freezes));
+  engine::LuaPushNumber(L, double(s.ui_frames));
+  engine::LuaPushNumber(L, double(s.zoom_skipped));
+  engine::LuaPushNumber(L, double(s.zoom_passed));
+  engine::LuaPushNumber(L, double(s.flashes));
+  engine::LuaPushNumber(L, double(g_drawn));
+  engine::LuaPushNumber(L, double(s.last_flash));
+  return 12;
+}
+
+}  // namespace
+
+void InstallCinematic(const IniMap& ini) {
+  const bool keep = IniBool(ini, "cinematic.keep_ui", false);
+  const bool zoom = IniBool(ini, "cinematic.no_zoom", false);
+  const bool soft = IniBool(ini, "cinematic.soft_flash", false);
+  g_strength = std::max(5, std::min(100, IniInt(ini, "cinematic.flash_strength", 70)));
+  g_alpha = FlashAlpha(g_strength);
+  if (keep) {
+    g_keep_ui = engine::InstallKeepUi();
+    if (!g_keep_ui) Log("cinematic: keep_ui sites differ: the UI hides as in vanilla");
+  }
+  if (zoom) {
+    g_no_zoom = engine::InstallNoZoom();
+    if (!g_no_zoom) Log("cinematic: no_zoom site differs: spells zoom as in vanilla");
+  }
+  if (FlashSoftened(soft, g_strength)) {
+    g_soft = engine::GlFlashSitesOk() && engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldPostDraw(&PostDraw);
+    if (!g_soft) Log("cinematic: flash sites differ: flashes stay solid");
+  }
+  if (keep || zoom || soft) dev::AddLuaFunction("PSTF_Cinematic", &LuaState);
+  Log("cinematic: keep_ui %d no_zoom %d soft_flash %d (strength %d%%)", g_keep_ui, g_no_zoom, g_soft, g_strength);
+}
+
+}  // namespace pstf::cinematic

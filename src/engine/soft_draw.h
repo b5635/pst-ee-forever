@@ -30,4 +30,8 @@ struct SoftPuff {
 // Draws n puffs (normal alpha blend). False when GL is unavailable.
 bool DrawSoftPuffs(const SoftPuff* p, int n);
 
+// One flat colour over the whole world viewport at `alpha` (normal blend): a translucent screen flash. Call from a
+// world post-draw hook. False when GL is unavailable.
+bool DrawWorldTint(uint32_t bgr, float alpha);
+
 }  // namespace pstf::engine

@@ -253,4 +253,38 @@ bool DrawSoftPuffs(const SoftPuff* s, int n) {
   return true;
 }
 
+bool DrawWorldTint(uint32_t bgr, float alpha) {
+  if (alpha <= 0.003f) return true;
+  if (!WorldPassArea()) return false;
+  EngineFlushBatch();
+  if (!SetUp()) return false;
+  auto& gl = g_gl;
+  GlState saved;
+  SaveGlState(gl, &saved);
+  const int vw = saved.viewport[2], vh = saved.viewport[3];
+  if (vw <= 0 || vh <= 0) {
+    RestoreGlState(gl, saved);
+    return false;
+  }
+  for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 0);
+  gl.UseProgram(g_prog);  // the strip program with t = 0 everywhere: a flat colour
+  gl.Uniform2f(g_u_target, float(vw), float(vh));
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+  gl.Begin(kQuads);
+  gl.Color4f(float(bgr & 0xFF) / 255.0f, float((bgr >> 8) & 0xFF) / 255.0f, float((bgr >> 16) & 0xFF) / 255.0f, alpha);
+  const float w = float(vw), h = float(vh);
+  const float pts[4][2] = {{0, 0}, {w, 0}, {w, h}, {0, h}};
+  for (const auto& c : pts) {
+    gl.TexCoord2f(0, 0);
+    gl.Vertex2f(c[0], c[1]);
+  }
+  gl.End();
+  gl.Color4f(1, 1, 1, 1);
+  RestoreGlState(gl, saved);
+  return true;
+}
+
 }  // namespace pstf::engine

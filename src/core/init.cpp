@@ -6,6 +6,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/version_guard.h"
+#include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
 #include "modules/dlgroll/dlgroll_module.h"
@@ -54,6 +55,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::lighting::InstallLighting(ini);
   pstf::gore::InstallGore(ini);
   pstf::statusfx::InstallStatusFx(ini);
+  pstf::cinematic::InstallCinematic(ini);
   pstf::dlgroll::InstallDialogueRolls(ini);
   pstf::locks::InstallLockRolls(ini);
   return 0;
