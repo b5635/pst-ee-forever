@@ -82,7 +82,7 @@ S.tick = function(frame, cur)
 		if pend.used and not (acting == 1 or acting == true) then pend.idle = pend.idle + 1 else pend.idle = 0 end
 		if (pend.used and pend.idle >= 30) or (not pend.used and frame - pend.frame >= 200) then PSTF_EndTurn() end
 		if frame - pend.frame == 300 then PSTF_Objects(pend.who) end  -- a long turn: what of the user's is still out (log)
-		if frame - pend.frame > 650 then S.issue('stall: ' .. pend.s[1] .. ' held the turn > 650 ticks') finishOne('stall') PSTF_EndTurn() end
+		if frame - pend.frame > 900 then S.issue('stall: ' .. pend.s[1] .. ' held the turn > 900 frames') finishOne('stall') PSTF_EndTurn() end  -- the spell hold cap: 300 world ticks (~2 frames each)
 	elseif cur ~= -1 and S.isParty(cur) and frame - tstart == 3 then
 		PSTF_EndTurn()
 	end

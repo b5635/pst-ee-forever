@@ -9,7 +9,7 @@
 --   S130: RES:hN name used=0|1 ticks=T target=X hp=+-d fx=+-n turn=ended|stall
 -- used = the turn's action was spent (the use is the action, G12); a use the engine refuses (class, usability,
 -- a quest item with no real ability) shows used=0 fx=0 (vanilla: recorded). Checks: no stall, nothing faults.
-local H = 0x180018
+local H = 0x180018  -- the foe; replaced by a spawned Hive thug when an item kills it outright (S130 run 2: at item 60)
 local list = {}
 local only = {}
 for r in (pstfCastOnly or ''):gmatch('[^,%s]+') do only[r:upper()] = true end
@@ -18,7 +18,8 @@ if #list == 0 then error('pstfItemList missing or -Only matched nothing') end
 S.maxFrames = 400000
 S.turnCap = 700
 S.roundCap = 100000
-local function hp(id) local _, _, h = PSTF_SpritePos(id, 1) return h or -1 end
+local function hp(id) local _, _, h = PSTF_SpritePos(id, 1) return h or -1 end  -- a dead one keeps the HP SetHp gave it: test STATE_DEAD 0x800 too
+local function alive(id) return hp(id) > 0 and math.floor((PSTF_State(id, 1) or 0) / 0x800) % 2 == 0 end
 local function nfx(id) local n = 0 for _ in string.gmatch(PSTF_Effects(id) or '', ';') do n = n + 1 end return n end
 local function healParty() for i = 0, 7 do local q = PSTF_PartyId(i) if q and q ~= -1 and hp(q) < 300 then PSTF_SetHp(q, 400, 400) end end end
 S.steps[10] = function()
@@ -43,7 +44,7 @@ local function finishOne(turn)
 	idx = idx + 1
 end
 local function foe()
-	if hp(H) > 0 then return H end
+	if alive(H) then return H end
 	for i = 1, 30 do local id = PSTF_FightId(i) if id == -1 then break end if not S.isParty(id) and hp(id) > 0 then return id end end
 	return H
 end
@@ -78,7 +79,7 @@ S.tick = function(frame, cur)
 		pend.fx1 = nfx(pend.who)
 		if pend.used and not (acting == 1 or acting == true) then pend.idle = pend.idle + 1 else pend.idle = 0 end
 		if (pend.used and pend.idle >= 30) or (not pend.used and frame - pend.frame >= 200) then PSTF_EndTurn() end
-		if frame - pend.frame > 650 then S.issue('stall: ' .. pend.s[1] .. ' held the turn > 650 ticks') finishOne('stall') PSTF_EndTurn() end
+		if frame - pend.frame > 900 then S.issue('stall: ' .. pend.s[1] .. ' held the turn > 900 frames') finishOne('stall') PSTF_EndTurn() end  -- the spell hold cap: 300 world ticks (~2 frames each)
 	elseif cur ~= -1 and S.isParty(cur) and frame - tstart == 3 then
 		PSTF_EndTurn()
 	end
@@ -86,5 +87,30 @@ S.tick = function(frame, cur)
 		S.note(string.format('%d item abilities: %d used the action, %d not', #list, n.used, n.unused))
 		return S.finish('items')
 	end
-	if cur == -1 and frame % 300 == 0 then PSTF_SetHp(H, 3000, 3000) PSTF_MakeEnemy(H) S.near(H, 90, 40) end
+	if cur == -1 and frame % 100 == 0 and not alive(H) and not S.respawning then  -- held runners queue nothing mid-fight
+		S.respawning = true
+		local x, y = S.pos(S.tno())
+		S.note('the foe ' .. S.hx(H) .. ' is dead: a new Hive thug (THUGB1A) is spawned')
+		-- taken over (1): the protagonist's queue may still hold the last item use, and a queued CreateCreature waits
+		S.respawnBefore, S.respawnAt = S.ids(), frame
+		PSTF_EvalAs(S.tno(), string.format('CreateCreature("THUGB1A",[%d.%d],0)', math.floor(x + 90), math.floor(y + 40)), 1)
+	end
+	if S.respawning and S.respawnBefore and frame > S.respawnAt then
+		local id = S.newIn(S.respawnBefore)
+		if id ~= -1 then
+			H, S.respawning, S.respawnBefore = id, false, nil
+			PSTF_SetHp(id, 3000, 3000) PSTF_MakeEnemy(id) S.near(id, 90, 40)
+			S.note('new foe ' .. S.hx(id))
+		end
+		if S.respawning and frame - S.respawnAt > 90 then S.issue('the new thug never appeared') S.respawning = false end
+	end
+	if cur == -1 and frame % 300 == 0 then
+		PSTF_SetHp(H, 3000, 3000) PSTF_MakeEnemy(H) S.near(H, 90, 40)
+		-- no fight between items: why not (side, EA, state, the director's state); a stretch of them = a stall
+		S.idleChecks = (S.idleChecks or 0) + 1
+		local side, tgt, act, ea = PSTF_Side(H)
+		S.note(string.format('no fight at tick %d: thug side %s EA %s state %s action %s; %s', frame, tostring(side), tostring(ea),
+			S.hx(PSTF_State(H, 1)), tostring(act), PSTF_TbcState()))
+		if S.idleChecks >= 6 then S.issue('no fight for 6 tries after ' .. tostring(list[idx - 1] and list[idx - 1][1])) return S.finish('stalled') end
+	elseif cur ~= -1 then S.idleChecks = 0 end
 end
