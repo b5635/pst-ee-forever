@@ -582,5 +582,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   The injected fault logs `injected fault (PSTF_FAULT)`, not `CRASH (` (launch.ps1 stops at that); a tick handler may
   register an on-fault cleanup (`AddTickHandler(fn, name, on_fault)`: tbc ends its fight). `scenario.ps1` keeps each run's
   logs as `build\scen\<Id>.log` / `<Id>.combat.log`.
+- G23 / G22 drivers (2026-11-29): `lib.lua` `S.trackTurns(cur, frame)` (call each tick; `S.turns[id]` = per-turn round,
+  ticks, action used, swings; `S.lastTurn`, `S.turnText`), `S.dead(id)` (HP or STATE_DEAD), `S.slotOf(id)` (PlayerN = slot+1:
+  dead party members are targeted that way). Engine facts: an early-save Nameless One is a fighter, his mage level counts
+  only after `SetNamelessClass(MAGE)`; a scripted Knock unlocks a door only when cast at the door's script name; a
+  scripted Speak with Dead at a corpse is never cast (both modes); Hold Undead's op109 has no status icon in real time
+  (read `PSTF_StatusFxEffects`). A game load is detected by the world clock going back (`fight N over (game loaded)`).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

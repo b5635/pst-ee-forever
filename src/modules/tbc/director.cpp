@@ -222,7 +222,12 @@ bool Director::Reaction(int32_t id) {
 }
 
 void Director::Join(const Recruit& r) {
-  if (!running_ || Find(r.id)) return;
+  if (!running_ || Get(r.id)) return;
+  // One that left earlier (died and was raised, walked out of range and back) comes back with a new initiative;
+  // its old entry is reused (own_rounds keeps its APR alternation). Before, its inactive entry blocked the join.
+  Combatant* back = nullptr;
+  for (auto& o : all_)
+    if (o.r.id == r.id) back = &o;
   Combatant c;
   c.r = r;
   c.roll = rng_.Die(10);
@@ -232,8 +237,13 @@ void Director::Join(const Recruit& r) {
   if (const Combatant* cur = Find(current_)) {
     if (InitBefore(Key(c), Key(*cur))) c.first_round = round_ + 1;
   }
-  all_.push_back(c);
-  events_.push_back({EvType::Joined, r.id, static_cast<int32_t>(all_.back().first_round)});
+  if (back) {
+    c.own_rounds = back->own_rounds;
+    *back = c;
+  } else {
+    all_.push_back(c);
+  }
+  events_.push_back({EvType::Joined, r.id, static_cast<int32_t>(c.first_round)});
 }
 
 void Director::Remove(int32_t id) {

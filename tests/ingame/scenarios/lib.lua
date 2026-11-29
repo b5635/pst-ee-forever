@@ -212,6 +212,34 @@ end
 function S.key(k, mod) S.note('key ' .. k) return PSTF_Input('key ' .. k .. (mod and (' ' .. mod) or '')) end
 function S.inputIdle() return (PSTF_InputState()) == 0 end
 
+-- Per-turn record of every combatant: call S.trackTurns(cur, frame) from S.tick each tick. On a turn change the
+-- turn that ended goes to S.turns[id] = {{round, ticks, used (action), swings}, ...}; returns true on a change.
+S.turns = {}
+local tk = {cur = -2}
+function S.trackTurns(cur, frame)
+	if cur == tk.cur then
+		if cur ~= -1 then
+			local _, _, _, u = PSTF_TbcCurrent()
+			if u == 1 or u == true then tk.used = true end
+			local _, sw = PSTF_TbcAttacks()
+			if sw and sw > (tk.sw or 0) then tk.sw = sw end
+		end
+		return false
+	end
+	if tk.cur ~= -1 and tk.cur ~= -2 then
+		local t = S.turns[tk.cur] or {}
+		S.turns[tk.cur] = t
+		t[#t + 1] = {round = tk.round, ticks = frame - tk.t0, used = tk.used or false, swings = tk.sw or 0}
+	end
+	local _, r = PSTF_TbcCurrent()
+	tk = {cur = cur, t0 = frame, round = r}
+	return true
+end
+function S.lastTurn(id) local t = S.turns[id] return t and t[#t] end
+function S.turnText(t) return t and string.format('round %s, %d ticks, action %s, %d swings', tostring(t.round), t.ticks, t.used and 'used' or 'unused', t.swings) or 'none' end
+function S.dead(id) local _, _, h = PSTF_SpritePos(id, 1) return not h or h <= 0 or (math.floor((PSTF_State(id, 1) or 0) / 0x800) % 2 == 1) end
+function S.slotOf(id) for i = 0, 7 do if PSTF_PartyId(i) == id then return i end end return -1 end
+
 function S.stepPending()
 	local keep = {}
 	for _, p in ipairs(S.pending) do

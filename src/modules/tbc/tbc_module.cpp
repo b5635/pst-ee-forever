@@ -1897,6 +1897,17 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
   g_sw.action = s.action;
   g_sw.target = -1;
   g_sw.short_legs = false;
+  if (!IsAttackAction(s.action) && !IsMoveAction(s.action)) {
+    // Our legs replace its action with MoveToPoint and only an attack is ordered again at their end: anything else
+    // (a touch spell's walk to its target, S187: Grace walked round the crowd and stood there, the cast gone) keeps
+    // the engine's own path, as in real time. (A cast on its way has no spell resref yet to order it again by.)
+    Log("tbc: %s: %s; keeps the engine's path (action %u is not ordered again after a detour)", Who(cur).c_str(),
+        why.c_str(), s.action);
+    CLog("WALK", Name(cur) + " " + why + "; keeps the engine's path: action " + std::to_string(s.action) +
+                     " is not ordered again after a detour");
+    g_sw.gave_up = true;
+    return;
+  }
   Pt goal{path.empty() ? s.x : path.back().first, path.empty() ? s.y : path.back().second};
   engine::SpriteInfo t;
   if (IsAttackAction(s.action) && s.target != -1 && s.target != cur && engine::GetSprite(s.target, &t) && t.alive &&
@@ -2753,6 +2764,12 @@ void OnTick(uint64_t frame) {
   uint32_t now = 0;
   bool running = false;
   if (!engine::WorldTime(&now, &running)) return;
+  if (g.running && g.have_time && now < g.last_time) {
+    // A game was loaded (S177): the world clock never goes back otherwise. Loading the same area can give its
+    // CGameArea the same address, so Scan's area check alone kept the old fight (and its held creatures) running.
+    Log("tbc: the world clock went back from %u to %u: a game was loaded", g.last_time, now);
+    EndFight("game loaded");
+  }
   const uint32_t dt = g.have_time && now >= g.last_time ? now - g.last_time : 0;
   g.last_time = now;
   g.have_time = true;
