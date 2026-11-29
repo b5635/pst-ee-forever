@@ -576,8 +576,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   prepends one, `tools\scenario.ps1 -Id S134|S130|S132 [-Only RES,..] [-Env @{..}]`. One `S134:`/`S130:`/`S132:` line each.
 - Options and toggles: `tools\with_option.ps1 -Set 'Game Options/Difficulty Level=5' -Run { .. }` (Baldur.lua, restored after),
   `tools\with_ini.ps1 -AllOff | -Set 'tbc.x=0' -Run { .. }` (deployed ini, restored). `PSTF_Patches()` = every write our DLL
-  made into Torment.exe (`tests\ingamelloff.lua`: with every switch off only the dev sites 144254/22627A).
+  made into Torment.exe (`tests\ingame\alloff.lua`: with every switch off only the dev sites 144254/22627A).
 - Fault injection (G22 S179): env `PSTF_FAULT=site:index[:call]` (site tick|pre|overlay|composite|floor; tick handlers are
   logged `tick: handler N = name`), `tools\scenario.ps1 -Id S179 -Env @{PSTF_FAULT='tick:3:600'}`.
+  The injected fault logs `injected fault (PSTF_FAULT)`, not `CRASH (` (launch.ps1 stops at that); a tick handler may
+  register an on-fault cleanup (`AddTickHandler(fn, name, on_fault)`: tbc ends its fight). `scenario.ps1` keeps each run's
+  logs as `build\scen\<Id>.log` / `<Id>.combat.log`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

@@ -53,8 +53,17 @@ bool Fatal(DWORD code) {
   }
 }
 
+volatile LONG g_injecting = 0;  // set by InjectedFault: the next fault is the test's own (PSTF_FAULT)
+
 LONG CALLBACK Handler(EXCEPTION_POINTERS* ep) {
   const EXCEPTION_RECORD* er = ep->ExceptionRecord;
+  if (Fatal(er->ExceptionCode) && InterlockedExchange(&g_injecting, 0)) {
+    // Not a crash: S179's deliberate fault. A distinct line, so launch.ps1 (which stops at "CRASH (") runs on and
+    // the scenario can check that the feature turned itself off.
+    Log("injected fault (PSTF_FAULT) %08lX on thread %lu: the GuardedCall around it must catch it",
+        er->ExceptionCode, GetCurrentThreadId());
+    return EXCEPTION_CONTINUE_SEARCH;
+  }
   if (!Fatal(er->ExceptionCode) || InterlockedIncrement(&g_logged) > 8) return EXCEPTION_CONTINUE_SEARCH;
   const CONTEXT* c = ep->ContextRecord;
   char at[160];
@@ -115,7 +124,10 @@ bool FaultWanted(const char* site, int index, uint64_t count) {
   return true;
 }
 
-void InjectedFault(uint64_t) { *reinterpret_cast<volatile int*>(static_cast<uintptr_t>(0)) = 1; }
+void InjectedFault(uint64_t) {
+  InterlockedExchange(&g_injecting, 1);
+  *reinterpret_cast<volatile int*>(static_cast<uintptr_t>(0)) = 1;
+}
 
 bool GuardedCall(void (*fn)(uint64_t), uint64_t arg, uint32_t* code) {
   __try {

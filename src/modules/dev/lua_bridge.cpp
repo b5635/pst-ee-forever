@@ -126,6 +126,12 @@ int __cdecl Mem(LuaState* L) {
   return 4;
 }
 
+// PSTF_Note(text): writes text to our log (test scripts; here so it exists with every feature module off).
+int __cdecl Note(LuaState* L) {
+  Log("lua note: %s", engine::LuaStringArg(L, 1).c_str());
+  return 0;
+}
+
 int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
   struct {
     const char* name;
@@ -135,7 +141,7 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_RoundsForSeconds", RoundsForSeconds},
                    {"PSTF_TbcSim", TbcSim},           {"PSTF_SelfTest", SelfTest},
                    {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
-                   {"PSTF_Mem", Mem}};
+                   {"PSTF_Mem", Mem},                 {"PSTF_Note", Note}};
   for (const auto& f : fns) engine::LuaRegister(L, f.name, f.fn);
   for (const auto& f : Extra()) engine::LuaRegister(L, f.first, f.second);
   Log("dev: %zu PSTF_* Lua functions registered (round length %u, engine mode %d)",

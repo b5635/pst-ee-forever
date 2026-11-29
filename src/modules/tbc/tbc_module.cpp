@@ -523,6 +523,15 @@ void EndFight(const char* why) {
   Say("Combat over: back to real time");
 }
 
+// The tbc tick handler faulted and is off (core/tick.cpp): the fight it ran would stay held forever (Held() reads
+// g.running; nobody ends a turn any more). End it as a hand-back, and start no new one this session (S179).
+void OnTickFault(uint64_t) {
+  Log("tbc: the turn-based tick faulted: %s, no new fight this session (real time)",
+      g.running ? "the fight hands back" : "no fight was running");
+  g.no_fight = true;
+  EndFight("the turn-based tick faulted");
+}
+
 // The protagonist died and gets up (engine::InstallDeathHook, after CScreenWorld::StartDeath): the engine has
 // queued a party LeaveAreaLUA to the area's revival point (or the Mortuary). A held party never runs it (he got up
 // in place, beside his killer, again and again: scenario S46), so the fight ends now, as the area change would,
@@ -3372,12 +3381,6 @@ int __cdecl LuaPreviewAt(engine::LuaState* L) {
   return 0;
 }
 
-// PSTF_Note(text): writes text to our log (for test scripts and engine-state checks).
-int __cdecl LuaNote(engine::LuaState* L) {
-  Log("lua note: %s", engine::LuaStringArg(L, 1).c_str());
-  return 0;
-}
-
 // PSTF_PathFt(x, y) -> feet of the preview path of the party leader to world point x,y, or -1 when
 // it cannot get there (same search as the hover preview).
 int __cdecl LuaPathFt(engine::LuaState* L) {
@@ -4494,7 +4497,7 @@ bool InstallTbc(const IniMap& ini) {
   if (!g_pending) {
     Log("tbc: ProcessPendingTriggers slot differs from the manifest: held creatures' triggers run at once");
   }
-  if (!AddTickHandler(&OnTick, "tbc")) return false;
+  if (!AddTickHandler(&OnTick, "tbc", &OnTickFault)) return false;
   // Presentation, so it belongs to the draw pass, not to world ticks (CameraStep). If that hook cannot be
   // installed, the camera still follows, just once per tick as before.
   g.cam_pre = g.camera ? engine::InstallWorldPreDraw(&CameraStep) : false;
@@ -4584,7 +4587,6 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_CameraSteps", &LuaCameraSteps);
   dev::AddLuaFunction("PSTF_PreviewAt", &LuaPreviewAt);
   dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
-  dev::AddLuaFunction("PSTF_Note", &LuaNote);
   dev::AddLuaFunction("PSTF_PathFt", &LuaPathFt);
   dev::AddLuaFunction("PSTF_WalkCost", &LuaWalkCost);
   dev::AddLuaFunction("PSTF_Effects", &LuaEffects);

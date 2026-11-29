@@ -37,7 +37,7 @@ function pstfDlgTest()
 		go('end1')
 	elseif ph == 'end1' and PSTF_TbcCurrent() ~= -1 then
 		-- end that fight: the thug back to neutral far away, then the dialogue case
-		PSTF_SetHp(H, 0) go('wait_over')
+		PSTF_SetHp(H, 1, 3000) PSTF_StatusFxApply(H, 12, 20, 0, 0) go('wait_over')  -- 20 crushing damage: a real death
 	elseif ph == 'wait_over' and PSTF_TbcCurrent() == -1 and ms > 1500 then
 		d.H2 = 0x220022
 		S.near(d.H2, 70, 30) PSTF_SetHp(d.H2, 3000, 3000)

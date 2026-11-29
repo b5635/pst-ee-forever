@@ -13,6 +13,7 @@ namespace {
 using SyncFn = void(__fastcall*)(void* chitin);
 SyncFn g_sync = nullptr;
 std::vector<TickFn> g_handlers;
+std::vector<TickFn> g_on_fault;  // per handler, may be null
 uint64_t g_frame = 0;
 int g_state = 0;  // 0 not tried, 1 installed, -1 failed
 
@@ -28,6 +29,10 @@ void __fastcall FrameTick(void* chitin) {
       Log("tick: handler %d faulted (%08X) at frame %llu; it is turned off for this session", idx, code,
           static_cast<unsigned long long>(g_frame));
       fn = nullptr;
+      if (TickFn undo = g_on_fault[idx]) {
+        g_on_fault[idx] = nullptr;
+        if (!GuardedCall(undo, g_frame, &code)) Log("tick: handler %d's fault cleanup faulted too (%08X)", idx, code);
+      }
     }
   }
 }
@@ -48,11 +53,12 @@ bool Install() {
 }
 }  // namespace
 
-bool AddTickHandler(TickFn fn, const char* name) {
+bool AddTickHandler(TickFn fn, const char* name, TickFn on_fault) {
   if (g_state == 0) g_state = Install() ? 1 : -1;
   if (g_state < 0) return false;
   Log("tick: handler %zu = %s", g_handlers.size(), name);
   g_handlers.push_back(fn);
+  g_on_fault.push_back(on_fault);
   return true;
 }
 

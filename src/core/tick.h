@@ -9,6 +9,8 @@ namespace pstf {
 using TickFn = void (*)(uint64_t frame);
 
 // Installs the hook on first use. False if the manifest bytes differ (then no tick ever runs).
-bool AddTickHandler(TickFn fn, const char* name = "?");
+// on_fault: run once (guarded) when fn faults and is turned off, so the module can leave the game as real time
+// would have it (tbc ends its fight: nobody stays held by a handler that no longer runs).
+bool AddTickHandler(TickFn fn, const char* name = "?", TickFn on_fault = nullptr);
 
 }  // namespace pstf
