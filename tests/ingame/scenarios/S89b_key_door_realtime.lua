@@ -9,7 +9,7 @@ local function doorLocked()
 	for id, kind, locked in string.gmatch(PSTF_Locks(S.tno(), 100000), '(%-?%d+):(%a+):(%-?%d+):[^;]*ar403d15;') do return tonumber(locked) end
 	return -1
 end
-S.doorTurn{door = 'ar403d15', lock = false, foe = function() return 0x30003 end, foeAt = {100, 40}, realtime = S.id == 'S89b',
+S.doorTurn{click = true, door = 'ar403d15', lock = false, foe = function() return 0x30003 end, foeAt = {100, 40}, realtime = S.id == 'S89b',
 	pre = function() PSTF_EvalAs(S.tno(), 'SetGlobal("Sybil_Quest","GLOBAL",0)') end,
 	tick = function(frame, cur, phase)
 		if phase == 'walking' and not S.relocked and doorLocked() == 1 then

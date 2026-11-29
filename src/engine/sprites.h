@@ -62,6 +62,12 @@ bool CursorWorld(int* x, int* y, int* sx = nullptr, int* sy = nullptr);
 int32_t PickedId();
 // The engine's own hit test (CGameSprite::IsOver): is world point x,y inside the creature's selection circle?
 bool SpriteIsOver(int32_t id, int x, int y);
+// A world point where the object's own IsOver holds (creature, container, door, trigger region), nearest its
+// position; false if none within 320 px or the object is of another kind. Test probe (where to click).
+bool ObjectPointOver(int32_t id, int* x, int* y);
+// What a left click on the picked object runs: its own OnActionButton(x, y) (container: walk there, trap, open;
+// door: open/locked feedback; trigger: examine/travel; creature: talk/attack per the cursor). Test probe.
+bool ObjectClick(int32_t id, int x, int y);
 
 // Walk cost of search-map cells for one creature, as CGameSprite::SetTarget asks the engine
 // (CSearchBitmap::GetCost with its terrain table and personal space). 0xFF = impassable.

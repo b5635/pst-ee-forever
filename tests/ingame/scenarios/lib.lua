@@ -42,6 +42,7 @@ function S.fail(t)
 	PSTF_Note('TEST FAIL: scenario ' .. S.id .. ': ' .. t)
 end
 function S.tno() return PSTF_PartyId(0) end
+function S.isParty(id) for i = 0, 7 do if PSTF_PartyId(i) == id then return true end end return false end
 function S.pos(id) local x, y = PSTF_SpritePos(id, 1) return x, y end
 -- Moves `id` next to the protagonist (dx, dy px from it).
 function S.near(id, dx, dy)
@@ -186,6 +187,30 @@ function S.dialogPath(o)
 end
 -- Sets the hour (DayNight; the area's day/night tint follows on the engine's own schedule).
 function S.setHour(h) PSTF_EvalAs(S.tno(), 'DayNight(' .. math.floor(h) .. ')') end
+-- Real input (coverage plan G19, PSTF_Input: SDL events the engine reads as a hand's). S.clickWorld centres the view
+-- on the world point, then moves the mouse there and clicks (button 1 left, 3 right); the click runs the engine's own
+-- click path (containers, doors, travel regions, the ground). S.key(k) = one key press (input_queue.h names).
+-- S.inputIdle() = every queued event pushed.
+function S.clickWorld(x, y, button, center)
+	if center ~= false then PSTF_CenterAt(x, y) end
+	S.note(string.format('click %d at world %d,%d', button or 1, x, y))
+	return PSTF_Input(string.format('wait 80; world %d %d; wait 80; click %d', x, y, button or 1))
+end
+function S.clickUi(x, y, button) return PSTF_Input(string.format('move %d %d; wait 60; click %d', x, y, button or 1)) end
+-- Click an object (a S.region() row or an id): at the point its own IsOver accepts (PSTF_ObjectPoint).
+-- The mouse goes there too (cursor, hover), then the object's own click handler runs (PSTF_ClickObject: the
+-- engine does not pick containers for an injected cursor, so OnActionButtonUp's pick step is skipped).
+function S.clickObject(r)
+	local id = type(r) == 'table' and r.id or r
+	local x, y = PSTF_ObjectPoint(id)
+	if x == -1 then S.issue('no point over object ' .. S.hx(id)) return end
+	PSTF_CenterAt(x, y)
+	PSTF_Input(string.format('wait 60; world %d %d', x, y))
+	S.note(string.format('click object %s at %d,%d', S.hx(id), x, y))
+	return PSTF_ClickObject(id, x, y)
+end
+function S.key(k, mod) S.note('key ' .. k) return PSTF_Input('key ' .. k .. (mod and (' ' .. mod) or '')) end
+function S.inputIdle() return (PSTF_InputState()) == 0 end
 
 function S.stepPending()
 	local keep = {}
@@ -590,6 +615,7 @@ function S.bitSet(name, area, bit) local v = S.globalValue(name, area) or 0 retu
 -- o.pre() runs first; o.done = {name, scope, v} that must hold at the end; o.tick(frame, cur, phase) each tick,
 -- o.check(spawned) at the end; o.walker(foe) -> the id that walks (default the protagonist; the foe for S81).
 function S.walkSpawn(o)
+	if o.manual == nil then o.manual = o.click and not o.realtime end
 	local st = {phase = 'setup', t = 0}
 	local before, spawned, joined = nil, {}, {}
 	local foe, tno
@@ -631,6 +657,15 @@ function S.walkSpawn(o)
 	end
 	S.tick = function(frame, cur)
 		if not before then return end
+		if o.manual and cur ~= -1 and S.isParty(cur) then  -- no party AI (click runs): the player's End Turn for the others
+			if st.ptCur ~= cur then st.ptCur, st.pt = cur, frame end
+			local mine = cur == (o.walker and o.walker(foe) or tno) and (st.phase == 'fight?' or st.phase == 'walking')
+			if not mine and frame - st.pt == 4 then PSTF_EndTurn() end
+			if mine and st.phase == 'walking' and frame - st.pt == (o.turnWait or 450) then
+				S.note(string.format('the walker turn is still open %d ticks after the click: End Turn', frame - st.pt))
+				PSTF_EndTurn()
+			end
+		end
 		if o.tick then o.tick(frame, cur, st.phase) end
 		for id in pairs(S.ids()) do
 			if not before[id] and not spawned[id] then
@@ -651,7 +686,7 @@ function S.walkSpawn(o)
 		if st.phase == 'fight?' then
 			local w = o.walker and o.walker(foe) or tno
 			if cur == w or (o.realtime and frame - st.t >= 120) then  -- realtime: the A/B run, no fight (env NOFIGHT)
-				if o.act then o.act(w) else PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.tx or o.x, o.ty or o.y), 1) end
+				if o.act then o.act(w) elseif o.click then S.clickWorld(o.tx or o.x, o.ty or o.y) else PSTF_EvalAs(w, string.format('MoveToPoint([%d.%d])', o.tx or o.x, o.ty or o.y), 1) end
 				S.walkerId = w
 				local x, y = S.pos(w)
 				S.note(string.format('protagonist\'s turn (round %d): walks from %d,%d to %d,%d', select(2, PSTF_TbcCurrent()), x, y, o.tx or o.x, o.ty or o.y))
@@ -660,10 +695,10 @@ function S.walkSpawn(o)
 		elseif st.phase == 'walking' then
 			local x, y = S.pos(S.walkerId)
 			if cur ~= S.walkerId and not (o.realtime and frame - st.t < 150) then
-				local d = o.act and 0 or math.sqrt((x - (o.tx or o.x)) ^ 2 + (y - (o.ty or o.y)) ^ 2)
+				local d = (o.act and not o.click) and 0 or math.sqrt((x - (o.tx or o.x)) ^ 2 + (y - (o.ty or o.y)) ^ 2)
 				S.note(string.format('protagonist\'s turn over after %d ticks at %d,%d (%.0f px from the point)', frame - st.t, x, y, d))
 				st.walks = (st.walks or 0) + 1
-				if d > 40 and st.walks < 4 and next(spawned) == nil then st.phase, st.t = 'fight?', frame  -- walks on next turn
+				if d > (o.reach or 40) and st.walks < (o.walks or 4) and next(spawned) == nil and not S.boxOff then st.phase, st.t = 'fight?', frame  -- walks on next turn
 				else st.phase, st.t = 'after', frame end
 			end
 		elseif st.phase == 'after' then
@@ -836,18 +871,24 @@ function S.boxTurn(o)
 		S.note(string.format('%s trapped %d detected %d before; armed (flags %X)', o.box, r.trapped, r.detected, PSTF_SetTrap(r.id, 1, 0)))
 		if pre then pre() end
 	end
-	o.act = function(w) S.openBox(w, o.box) end
+	o.act = function(w)
+		if o.click then S.clickObject(S.region(o.box)) else S.openBox(w, o.box) end
+	end
 	o.tick = function(frame, cur, phase)
 		local r = S.region(o.box)
-		local sum = 0
-		for i = 0, 7 do
-			local p = PSTF_PartyId(i)
-			if p and p ~= -1 then local _, _, h = PSTF_SpritePos(p, 1) sum = sum + (h or 0) end
+		-- the opener's HP only: a foe's swing at another party member is no trap damage
+		local _, _, sum = PSTF_SpritePos(S.walkerId or S.tno(), 1)
+		sum = sum or 0
+		if phase == 'walking' and not offAt and r and r.trapped == 0 then offAt = frame hp0 = sum S.boxOff = true S.note('the box trap went off at tick ' .. frame .. ' (turn of ' .. S.hx(cur) .. ')') end
+		if o.click and offAt and not o.closed and frame - offAt >= 45 then  -- the player closes the container panel
+			o.closed = frame
+			S.note(string.format('closing the container panel (Escape) at tick %d, world clock %d', frame, PSTF_Clocks()))
+			S.key('escape')
 		end
-		if phase == 'walking' and not offAt and r and r.trapped == 0 then offAt = frame hp0 = sum S.note('the box trap went off at tick ' .. frame .. ' (turn of ' .. S.hx(cur) .. ')') end
+		if o.closed and frame - o.closed == 30 then S.note('30 ticks after Escape: world clock ' .. PSTF_Clocks() .. ', ' .. PSTF_TbcState()) end
 		if offAt and not hitAt and sum < hp0 then
 			hitAt = frame
-			S.note(string.format('%s: box trap damage %d to the party +%d ticks after (turn of %s)', o.realtime and 'real time' or 'turn-based', hp0 - sum, frame - offAt, S.hx(cur)))
+			S.note(string.format('%s: box trap damage %d to the opener +%d ticks after (turn of %s)', o.realtime and 'real time' or 'turn-based', hp0 - sum, frame - offAt, S.hx(cur)))
 		end
 	end
 	local check = o.check
@@ -881,7 +922,9 @@ function S.doorTurn(o)
 		S.note(string.format('door %s (id %s) at %d,%d%s', o.door, S.hx(r.id), r.x, r.y, o.lock == nil and '' or (o.lock and ', locked' or ', unlocked')))
 		if pre then pre() end
 	end
-	o.act = function(w) PSTF_EvalAs(w, 'OpenDoor("' .. o.door .. '")', 1) end
+	o.act = function(w)
+		if o.click then S.clickObject(S.region(o.door)) else PSTF_EvalAs(w, 'OpenDoor("' .. o.door .. '")', 1) end
+	end
 	local tick = o.tick
 	o.tick = function(frame, cur, phase)
 		local d = S.doorDlg

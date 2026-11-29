@@ -219,6 +219,41 @@ bool SpriteIsOver(int32_t id, int x, int y) {
   return reinterpret_cast<int(__fastcall*)(uint64_t, const int32_t*)>(fn)(p, pt) != 0;
 }
 
+bool ObjectPointOver(int32_t id, int* x, int* y) {
+  const uint64_t p = HudAvailable() ? LookupAny(id) : 0;
+  if (!p) return false;
+  const uint64_t fn = R<uint64_t>(R<uint64_t>(p) + sym::kVtblSpriteIsOver);
+  if (fn != sym::kVaSpriteIsOver && fn != sym::kVaContainerIsOver && fn != sym::kVaDoorIsOver &&
+      fn != sym::kVaTriggerIsOver)
+    return false;
+  using IsOverFn = int(__fastcall*)(uint64_t, const int32_t*);
+  const int cx = R<int32_t>(p + sym::kOffSpritePos), cy = R<int32_t>(p + sym::kOffSpritePos + 4);
+  // Rings of growing radius round the object's position, 4 px apart: the first point the engine accepts.
+  for (int r = 0; r <= 320; r += 4)
+    for (int dy = -r; dy <= r; dy += 4)
+      for (int dx = -r; dx <= r; dx += 4) {
+        if (dx != -r && dx != r && dy != -r && dy != r) continue;
+        const int32_t pt[2] = {cx + dx, cy + dy};
+        if (reinterpret_cast<IsOverFn>(fn)(p, pt) != 0) {
+          *x = pt[0], *y = pt[1];
+          return true;
+        }
+      }
+  return false;
+}
+
+bool ObjectClick(int32_t id, int x, int y) {
+  const uint64_t p = HudAvailable() ? LookupAny(id) : 0;
+  if (!p) return false;
+  const uint64_t fn = R<uint64_t>(R<uint64_t>(p) + sym::kVtblOnActionButton);
+  if (fn != sym::kVaContainerOnAction && fn != sym::kVaDoorOnAction && fn != sym::kVaTriggerOnAction &&
+      fn != sym::kVaSpriteOnAction)
+    return false;
+  const int32_t pt[2] = {x, y};
+  reinterpret_cast<void(__fastcall*)(uint64_t, const int32_t*)>(fn)(p, pt);
+  return true;
+}
+
 bool CursorWorld(int* x, int* y, int* sx, int* sy) {
   const uint64_t area = HudAvailable() && CostOk() ? VisibleArea() : 0;
   if (!area) return false;

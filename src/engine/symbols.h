@@ -510,6 +510,18 @@ constexpr uint32_t kRvaMouseStore = 0x19D8A2, kOffAreaMouse = 0x25C;
 // feet, dx^2 + (4dy/3)^2 <= right^2.
 constexpr uint32_t kOffAreaPicked = 0x244, kVtblSpriteIsOver = 0x60;
 constexpr uint64_t kVaSpriteIsOver = 0x1403D1A60ull;
+// The same vtable slot (+0x60) in the other clickable objects (vtables found by the slot pointer, test probe
+// PSTF_ObjectPoint only): CGameContainer::IsOver lin 1C40A0 / win 1401A8F30 (vtable 140623440: bounding rect +0x538,
+// polygon), CGameDoor::IsOver lin 1CC720 / win 1401B27E0 (vtable 140623B78), CGameTrigger::IsOver lin 2672B0 /
+// win 1402189F0 (vtable 14062CF38).
+constexpr uint64_t kVaContainerIsOver = 0x1401A8F30ull, kVaDoorIsOver = 0x1401B27E0ull, kVaTriggerIsOver = 0x1402189F0ull;
+// A left click on the picked object: CGameArea::OnActionButtonUp (lin 1B5770 L171-180, win 14019C750) calls the
+// object's vtable +0x80 (lin; win +0x78) OnActionButton(click point): CGameContainer 1401A9960, CGameDoor 1401B2F10,
+// CGameTrigger 140218DD0 (the examine / travel click, see kExamineFetchCall), CGameSprite 1403D52D0 (vtable slots
+// read from the exe: container 1406234B8, door 140623BF0, trigger 14062CFB0, sprite 1406493A0).
+constexpr uint32_t kVtblOnActionButton = 0x78;
+constexpr uint64_t kVaContainerOnAction = 0x1401A9960ull, kVaDoorOnAction = 0x1401B2F10ull,
+                   kVaTriggerOnAction = 0x140218DD0ull, kVaSpriteOnAction = 0x1403D52D0ull;
 
 // --- frame interpolation -------------------------------------------------------------------------
 // EE advances the world exactly once per main-loop iteration (CTimerWorld::UpdateTime win 1402B3490 /
@@ -1215,6 +1227,23 @@ constexpr uint32_t kOffGameCutscene = 0xB558, kCutsceneModeOn = 0x1016E;
 // A door's name char[32] +0x5E8 (CGameDoor ctor win 1401B06AE `lea rcx,[rsi+5E8h]` strncpy from the ARE door entry).
 constexpr uint32_t kOffDoorName = 0x5E8;
 
+// --- input injection (test probe, engine/input.*) ----------------------------------
+// SDL_PushEvent (statically linked SDL2): lin A9BF70, win 1404D0960 (body: SDL_GetTicks into +4, the event
+// watchers, SDL_PeepEvents ADD). CChitin::ProcessEvents (lin 65EF00 / win 1404A5100) polls it on the game thread:
+// type +0, mouse `which` +0xC (-1 = touch: dropped), button byte +0x10, x/y +0x14/+0x18 in WINDOW px, converted by
+// CVidMode::mouseToScreen (lin 680470 / win 1404A7FE0): sx = SCREENWIDTH*(wx - vm[+0x18C]) / vm[+0x150],
+// sy = SCREENHEIGHT*(wy + 2*vm[+0x190] - vm[+0x188]) / vm[+0x154]; SCREENWIDTH/HEIGHT = words 14072120C/140721210.
+// Keys: SDL_KEYDOWN 0x300, keysym.sym +0x14 (ProcessEvents `(v189 & ~4) == 0x400000E0` = LCTRL/RCTRL).
+inline constexpr uint8_t kSdlPushEventBytes[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x8B,
+                                                 0xF9, 0xE8, 0xD2, 0x11, 0x00, 0x00, 0x89, 0x47};
+inline constexpr uint8_t kMouseToScreenBytes[] = {0x44, 0x2B, 0x81, 0x8C, 0x01, 0x00, 0x00, 0x4C, 0x8B, 0xDA, 0x0F,
+                                                  0xB7, 0x05, 0x1B, 0x92, 0x27, 0x00, 0x4C, 0x8B, 0xD1, 0x41, 0x0F,
+                                                  0xAF, 0xC0, 0x99, 0xF7, 0xB9, 0x50, 0x01, 0x00, 0x00};
+constexpr uint32_t kRvaSdlPushEvent = 0x4D0960, kRvaMouseToScreen = 0x4A7FE0;
+constexpr uint64_t kVaScreenWidth = 0x14072120Cull, kVaScreenHeight = 0x140721210ull;
+constexpr uint32_t kOffVidWinW = 0x150, kOffVidWinH = 0x154, kOffVidOffY = 0x188, kOffVidOffX = 0x18C,
+                   kOffVidBarY = 0x190;
+
 inline constexpr Symbol kAll[] = {
     PSTF_SYM("entry", kEntryRva, kEntryBytes, "PE AddressOfEntryPoint"),
     PSTF_SYM("CTlkTable::Fetch", kRvaTlkFetch, kTlkFetchBytes, "lin 673C70 / win 1404A0840"),
@@ -1326,6 +1355,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::Select.flag", kRvaSelectedFlag, kSelectedFlagBytes, "lin 509460 / win 1403E4CCD"),
     PSTF_SYM("RenderZoomed.render", kRvaAreaRenderCall, kAreaRenderCallBytes, "lin 1BC300 / win 14019F91C"),
     PSTF_SYM("RenderZoomed.vidmode", kRvaVidMode, kVidModeBytes, "win 14019F8DD"),
+    PSTF_SYM("SDL_PushEvent", kRvaSdlPushEvent, kSdlPushEventBytes, "lin A9BF70 / win 1404D0960"),
+    PSTF_SYM("CVidMode::mouseToScreen", kRvaMouseToScreen, kMouseToScreenBytes, "lin 680470 / win 1404A7FE0"),
     PSTF_SYM("CVidMode::DrawLine2d", kRvaDrawLine2d, kDrawLine2dBytes, "lin 6774B0 / win 14049D870"),
     PSTF_SYM("RenderActions.line", kRvaRenderActionsLine, kRenderActionsLineBytes, "lin 5610A0 / win 1403DF80A"),
     PSTF_SYM("RenderActions.view", kRvaRenderView, kRenderViewBytes, "win 1403DF4F3"),

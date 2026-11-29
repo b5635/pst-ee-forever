@@ -7,6 +7,7 @@
 #include "core/log.h"
 #include "core/version_guard.h"
 #include "modules/dev/autoload.h"
+#include "modules/dev/input_probe.h"
 #include "modules/dlgroll/dlgroll_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
@@ -47,6 +48,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
     pstf::Log("dev: Lua bridge disabled in ini");
   }
   pstf::dev::InstallAutoload(ini);
+  pstf::dev::RegisterInputProbe();
   pstf::smooth::InstallSmooth(ini);
   pstf::tbc::InstallTbc(ini);
   pstf::lighting::InstallLighting(ini);
