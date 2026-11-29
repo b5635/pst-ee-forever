@@ -105,8 +105,9 @@ bool CheckSymbol(const sym::Symbol& s) {
   return false;
 }
 
-uint64_t RedirectCall(const sym::Symbol& site, void* detour) {
-  if (site.len != 5 || !CheckSymbol(site)) return 0;
+namespace {
+uint64_t RedirectRel32(const sym::Symbol& site, void* detour, uint8_t opcode) {
+  if (site.len != 5 || site.bytes[0] != opcode || !CheckSymbol(site)) return 0;
   uint8_t* p = Va(site.rva);
   const uint64_t va = reinterpret_cast<uint64_t>(p);
   auto original = Rel32Target(va, p);
@@ -118,11 +119,15 @@ uint64_t RedirectCall(const sym::Symbol& site, void* detour) {
   WriteAbsJmp(tramp, reinterpret_cast<uint64_t>(detour));
   auto rel = Rel32For(va, reinterpret_cast<uint64_t>(tramp));
   if (!rel) return 0;
-  uint8_t insn[5] = {0xE8};
+  uint8_t insn[5] = {opcode};
   std::memcpy(insn + 1, &*rel, 4);
   if (!WriteCode(p, insn, 5)) return 0;
   return *original;
 }
+}  // namespace
+
+uint64_t RedirectCall(const sym::Symbol& site, void* detour) { return RedirectRel32(site, detour, 0xE8); }
+uint64_t RedirectJump(const sym::Symbol& site, void* detour) { return RedirectRel32(site, detour, 0xE9); }
 
 uint64_t ReplacePointer(const sym::Symbol& slot, void* repl) {
   if (slot.len != 8 || !CheckSymbol(slot)) return 0;

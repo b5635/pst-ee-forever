@@ -129,6 +129,19 @@ function pstfFloatOn(i) return pstfFloat(i) ~= nil end
 function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
 function pstfCardClick(i) local c = pstfCard(i) if c and PSTF_CenterOn then PSTF_CenterOn(c.id) end end
 function pstfActionReady() return pstfParty() and not pstfTbc.used end
+-- turn strip icons (tools/make_hud_bams.py): green gem = action available, turning hourglass = in progress,
+-- red gem = no action left; the bars' fill BAMs hold one frame per 2 % (frame 0..50), so the texture never stretches
+function pstfActWaitOn() return pstfParty() and pstfTbc.acting == true end
+function pstfActNoOn() return pstfParty() and pstfTbc.used and not pstfTbc.acting end
+function pstfHourglassFrame() return math.floor(Infinity_GetClockTicks() / 85) % 24 end
+function pstfShareFrame(v, max)
+	if not max or max <= 0 then return 0 end
+	local f = math.floor(math.max(0, math.min(1, v / max)) * 50 + 0.5)
+	if f == 0 and v > 0 then f = 1 end
+	return f
+end
+function pstfMoveFrame() return pstfShareFrame(pstfTbc.move or 0, pstfTbc.maxMove) end
+function pstfHovHpFrame() return pstfShareFrame(pstfHov.hp or 0, pstfHov.max) end
 function pstfActionUsed() return pstfParty() and pstfTbc.used end
 function pstfDotOn(i) return pstfTbc.on and pstfTbc.dots[2 * i] ~= nil end
 function pstfRDotOn(i) return pstfTbc.on and pstfTbc.rdots[2 * i] ~= nil end
@@ -420,15 +433,15 @@ function pstfBarLayout(sw, sh)
 		area('pstfEndTurn', x0 + 788, y0 + 13, 60, 60)
 		local sx, sy = x0 + 112, y0
 		area('pstfPanel', sx - 2, sy + 3, 182, 79)
-		area('pstfActionPip', sx + 6, sy + 13, 10, 10)
-		area('pstfActionPipUsed', sx + 6, sy + 13, 10, 10)
-		area('pstfActionText', sx + 22, sy + 6, 154, 24)
-		area('pstfActionTextUsed', sx + 22, sy + 6, 154, 24)
+		area('pstfActOk', sx + 4, sy + 8, 20, 20)
+		area('pstfActWait', sx + 4, sy + 8, 20, 20)
+		area('pstfActNo', sx + 4, sy + 8, 20, 20)
+		area('pstfActionText', sx + 28, sy + 6, 150, 24)
+		area('pstfActionTextUsed', sx + 28, sy + 6, 150, 24)
 		area('pstfAttacksText', sx + 6, sy + 30, 170, 22)
-		area('pstfMoveBack', sx + 4, sy + 56, 170, 20)
-		local share = 0
-		if pstfTbc.maxMove and pstfTbc.maxMove > 0 then share = math.max(0, math.min(1, pstfTbc.move / pstfTbc.maxMove)) end
-		area('pstfMoveFill', sx + 4, sy + 56, math.max(1, math.floor(170 * share)), 20)
+		area('pstfMoveBack', sx + 1, sy + 54, 176, 24)
+		area('pstfMoveFill', sx + 4, sy + 56, 170, 20)
+		area('pstfMoveGlass', sx + 1, sy + 54, 176, 24)
 		area('pstfMoveText', sx + 4, sy + 56, 170, 20)
 	else
 		-- one row (BG3) above the turn strip, a wider gap between the groups; wraps past 18
@@ -458,15 +471,15 @@ function pstfBarLayout(sw, sh)
 		pstfBarTopY = py - 8 - rows * (size + gap)  -- the attack die sits above the hotbar rows
 		local stripX, stripY = math.floor(sw / 2) - 250, sh - 128
 		area('pstfPanel', stripX - 6, stripY - 2, 512, 28)
-		area('pstfActionPip', stripX + 2, stripY + 7, 10, 10)
-		area('pstfActionPipUsed', stripX + 2, stripY + 7, 10, 10)
-		area('pstfActionText', stripX + 18, stripY, 150, 24)
-		area('pstfActionTextUsed', stripX + 18, stripY, 150, 24)
+		area('pstfActOk', stripX - 2, stripY + 2, 20, 20)
+		area('pstfActWait', stripX - 2, stripY + 2, 20, 20)
+		area('pstfActNo', stripX - 2, stripY + 2, 20, 20)
+		area('pstfActionText', stripX + 22, stripY, 146, 24)
+		area('pstfActionTextUsed', stripX + 22, stripY, 146, 24)
 		area('pstfAttacksText', stripX + 170, stripY, 100, 24)
-		area('pstfMoveBack', stripX + 276, stripY + 4, 200, 18)
-		local share = 0
-		if pstfTbc.maxMove and pstfTbc.maxMove > 0 then share = math.max(0, math.min(1, pstfTbc.move / pstfTbc.maxMove)) end
-		area('pstfMoveFill', stripX + 276, stripY + 4, math.max(1, math.floor(200 * share)), 18)
+		area('pstfMoveBack', stripX + 273, stripY + 2, 206, 22)
+		area('pstfMoveFill', stripX + 276, stripY + 4, 200, 18)
+		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
 		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
 	end
@@ -634,24 +647,16 @@ function pstfHovLayout(sw, sh)
 		y = y + 21
 	end
 	if pstfHovHpOn() then
-		local bw, bh = 340, 16
+		-- PFHPBAR: the track in its iron frame with bronze spear-point ends (30 px each side, 4 px above and
+		-- below), the fill frame for the share, then the glass; 1:1 with the BAMs (340 x 14 bar)
+		local bw, bh = 340, 14
 		local bx = cx - bw / 2
-		y = y + 4
-		-- the bronze tips past both ends (BG3's spear-point bar ends)
-		area('pstfHoverTipL', bx - 26, y + bh / 2 - 1, 26, 2)
-		area('pstfHoverTipR', bx + bw, y + bh / 2 - 1, 26, 2)
-		area('pstfHoverKnobL', bx - 30, y + bh / 2 - 3, 6, 6)
-		area('pstfHoverKnobR', bx + bw + 24, y + bh / 2 - 3, 6, 6)
-		area('pstfHoverRim', bx - 2, y - 2, bw + 4, bh + 4)
-		area('pstfHoverBarBack', bx, y, bw, bh)
-		local hs = math.max(0, math.min(1, pstfHov.hp / pstfHov.max))
-		local fw = math.max(hs > 0 and 1 or 0, math.floor(bw * hs))
-		area('pstfHoverBar', bx, y, fw, bh)
-		area('pstfHoverBarHi', bx, y + 2, fw, 4)
-		area('pstfHoverHp', bx, y - 2, bw, bh + 4)
-		y = y + bh + 8
-	else
-		hide('pstfHoverTipL') hide('pstfHoverTipR') hide('pstfHoverKnobL') hide('pstfHoverKnobR')
+		y = y + 5
+		area('pstfHoverTrack', bx - 30, y - 4, bw + 60, bh + 8)
+		area('pstfHoverFill', bx, y, bw, bh)
+		area('pstfHoverGlass', bx - 30, y - 4, bw + 60, bh + 8)
+		area('pstfHoverHp', bx, y - 3, bw, bh + 6)
+		y = y + bh + 9
 	end
 	if pstfHovHitOn() then area('pstfHoverHit', pstfHov.cx + pstfCursorClear(), pstfHov.cy - 13, 80, 26) end
 	local n = #(pstfHov.icons or {})
@@ -880,6 +885,13 @@ end
   return m;
 }
 
+// A picture-only button: `bam` at `frame` ("0", or "lua \"expr\"") stretched to its area, no clicks.
+static std::string BamItem(const std::string& name, const std::string& enabled, const std::string& bam,
+                           const std::string& frame) {
+  return "\tbutton\n\t{\n\t\tname \"" + name + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + enabled + "\"\n\t\tbam \"" + bam +
+         "\"\n\t\tframe " + frame + "\n\t\tignoreEvents\n\t}\n";
+}
+
 std::string BuildHudMenu(bool bg3, int party_max) {
   const int slots = party_max > kStatusSlots ? kStatusSlots : party_max;
   std::string m = "`\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
@@ -896,16 +908,18 @@ std::string BuildHudMenu(bool bg3, int party_max) {
   // The turn strip: "Action available" / "No actions left", "Attacks: N", the movement bar with
   // "23 / 31 ft" in it; End Turn.
   m += Label("pstfPanel", "pstfParty()", "\t\tfill 12 10 8 200\n");
-  m += Label("pstfActionPip", "pstfActionFree()", "\t\tfill 90 200 90 255\n");
-  m += Label("pstfActionPipUsed", "pstfActionGone()", "\t\tfill 70 60 50 255\n");
+  m += BamItem("pstfActOk", "pstfActionFree()", "PFACTOK", "0");
+  m += BamItem("pstfActWait", "pstfActWaitOn()", "PFACTHG", "lua \"pstfHourglassFrame()\"");
+  m += BamItem("pstfActNo", "pstfActNoOn()", "PFACTNO", "0");
   m += Label("pstfActionText", "pstfActionFree()",
              "\t\ttext lua \"pstfActionText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0x78E08C\"\n\t\talign left center\n");
   m += Label("pstfActionTextUsed", "pstfActionGone()",
              "\t\ttext lua \"pstfActionText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0x8C9AA0\"\n\t\talign left center\n");
   m += Label("pstfAttacksText", "pstfAttacksOn()",
              "\t\ttext lua \"pstfAttacksText()\"\n\t\ttext style \"normal\"\n\t\talign left center\n");
-  m += Label("pstfMoveBack", "pstfParty()", "\t\tfill 0 0 0 220\n");
-  m += Label("pstfMoveFill", "pstfParty()", "\t\tfill 150 108 34 240\n");
+  m += BamItem("pstfMoveBack", "pstfParty()", "PFMVBAR", "0");
+  m += BamItem("pstfMoveFill", "pstfParty()", "PFMVFIL", "lua \"pstfMoveFrame()\"");
+  m += BamItem("pstfMoveGlass", "pstfParty()", "PFMVBAR", "1");
   m += Label("pstfMoveText", "pstfParty()",
              "\t\ttext lua \"pstfMoveText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   m += "\tbutton\n\t{\n\t\tname \"pstfEndTurn\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfParty()\"\n"
@@ -939,14 +953,9 @@ std::string BuildHudMenu(bool bg3, int party_max) {
   m += Label("pstfHoverName", "pstfHovOn()", text("pstfHovName()", 22, "0xE8ECF0", "left center"));
   m += Label("pstfHoverLv", "pstfHovLvOn()", text("pstfHovLv()", 14, "0xA8B4BC", "left center"));
   m += Label("pstfHoverSub", "pstfHovSubOn()", text("pstfHov.sub", 15, "0xB8C8D2", "center center"));
-  m += Label("pstfHoverTipL", "pstfHovHpOn()", "\t\tfill 150 116 64 230\n");
-  m += Label("pstfHoverTipR", "pstfHovHpOn()", "\t\tfill 150 116 64 230\n");
-  m += Label("pstfHoverKnobL", "pstfHovHpOn()", "\t\tfill 190 150 86 255\n");
-  m += Label("pstfHoverKnobR", "pstfHovHpOn()", "\t\tfill 190 150 86 255\n");
-  m += Label("pstfHoverRim", "pstfHovHpOn()", "\t\tfill 120 92 52 240\n");
-  m += Label("pstfHoverBarBack", "pstfHovHpOn()", "\t\tfill 26 6 6 245\n");
-  m += Label("pstfHoverBar", "pstfHovHpOn()", "\t\tfill 168 26 24 255\n");
-  m += Label("pstfHoverBarHi", "pstfHovHpOn()", "\t\tfill 222 84 70 110\n");
+  m += BamItem("pstfHoverTrack", "pstfHovHpOn()", "PFHPBAR", "0");
+  m += BamItem("pstfHoverFill", "pstfHovHpOn()", "PFHPFIL", "lua \"pstfHovHpFrame()\"");
+  m += BamItem("pstfHoverGlass", "pstfHovHpOn()", "PFHPBAR", "1");
   m += Label("pstfHoverHp", "pstfHovHpOn()", text("pstfHovHp()", 14, "0xF4F4F4", "center center"));
   m += Label("pstfHoverHit", "pstfHovHitOn()", text("pstfHovHit()", 20, "0xF4F4F4", "left center"));
   for (int i = 1; i <= kHoverIcons; ++i) {

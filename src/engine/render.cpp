@@ -25,6 +25,10 @@ constexpr int kMaxPre = 8;  // lighting, gore, tbc camera, tbc ground effects, s
 WorldDrawFn g_pre[kMaxPre] = {};
 bool g_pre_faulted[kMaxPre] = {};
 int g_pre_n = 0;
+constexpr int kMaxPost = 4;  // cinematic flash, ...
+WorldDrawFn g_post[kMaxPost] = {};
+bool g_post_faulted[kMaxPost] = {};
+int g_post_n = 0;
 bool g_faulted = false;
 
 // Valid while the callback runs.
@@ -33,6 +37,7 @@ uint64_t g_area = 0;
 
 void CallFn(uint64_t) { g_fn(); }
 void CallPre(uint64_t i) { g_pre[i](); }
+void CallPost(uint64_t i) { g_post[i](); }
 
 uint64_t g_calls = 0;
 void __fastcall AreaRender(void* area, void* vid) {
@@ -54,6 +59,14 @@ void __fastcall AreaRender(void* area, void* vid) {
     if (!GuardedCall(FaultWanted("overlay", 0, g_calls) ? &InjectedFault : &CallFn, 0, &code)) {
       g_faulted = true;
       Log("render: world overlay faulted (%08X); overlay off for this session", code);
+    }
+  }
+  for (int i = 0; i < g_post_n; ++i) {
+    if (g_post_faulted[i]) continue;
+    uint32_t code = 0;
+    if (!GuardedCall(&CallPost, static_cast<uint64_t>(i), &code)) {
+      g_post_faulted[i] = true;
+      Log("render: post-draw hook %d faulted (%08X); it is turned off for this session", i, code);
     }
   }
   g_vid = nullptr;
@@ -92,6 +105,12 @@ bool InstallWorldDraw(WorldDrawFn fn) {
 bool InstallWorldPreDraw(WorldDrawFn fn) {
   if (!fn || g_pre_n >= kMaxPre || !InstallSite()) return false;
   g_pre[g_pre_n++] = fn;
+  return true;
+}
+
+bool InstallWorldPostDraw(WorldDrawFn fn) {
+  if (!fn || g_post_n >= kMaxPost || !InstallSite()) return false;
+  g_post[g_post_n++] = fn;
   return true;
 }
 

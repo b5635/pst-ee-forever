@@ -14,6 +14,10 @@ bool InstallWorldDraw(WorldDrawFn fn);
 // camera) lands on the frame being drawn. Game thread only, guarded like the overlay.
 bool InstallWorldPreDraw(WorldDrawFn fn);
 
+// Runs right after CGameArea::Render and the world overlay, still inside the zoom-scaled pass (over the world, fog
+// and overhead text, under the UI). Game thread only, each under its own SEH guard.
+bool InstallWorldPostDraw(WorldDrawFn fn);
+
 // The CGameArea being drawn: valid from the pre-draw hooks through the post-draw callback (0 outside).
 uint64_t WorldPassArea();
 // Draw space -> area: area = draw + off (off = view - rect.left; CGameSprite::RenderActions 1403DF4F3).

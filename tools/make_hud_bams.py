@@ -1,0 +1,386 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Turn-strip and hover-card art for the turn-based HUD, in the Planescape: Torment UI style (worn bronze and iron,
+dark umber, verdigris and blood-red accents, a thin dark rim), drawn 4x and box-filtered:
+
+  PFACTOK.BAM  action available: a verdigris-green enamel gem in a bronze bezel (as the bar's round metal knobs)
+  PFACTNO.BAM  no action left: the same bezel with a blood-garnet gem
+  PFACTHG.BAM  action in progress: a bronze hourglass whose ivory sand runs down, then it turns over (24 frames,
+               ~85 ms each: Lua picks the frame from Infinity_GetClockTicks)
+  PFHPBAR.BAM  hover-card health bar (BG3's long enemy bar): frame 0 = the recessed track in an iron-and-bronze frame
+               with spear-point ends, frame 1 = the glass over the fill (sheen, inner shadow, quarter ticks)
+  PFHPFIL.BAM  its fill: 51 frames, frame i = i*2 % (no stretching of the texture: Lua picks the frame)
+  PFMVBAR.BAM  movement bar track (frame 0) and glass (frame 1)
+  PFMVFIL.BAM  its amber fill, 51 frames as above
+
+  python -I tools/make_hud_bams.py [--only NAME,..] [--preview OUT.png]
+"""
+import argparse
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_dice_bams import OUT, write_bam  # noqa: E402
+
+SS = 4
+RIM = np.array((18, 12, 8), np.float64)
+BRONZE = np.array((150, 110, 58), np.float64)
+BRONZE_HI = np.array((226, 190, 124), np.float64)
+BRONZE_LO = np.array((64, 44, 24), np.float64)
+IRON = np.array((58, 54, 50), np.float64)
+IVORY = np.array((236, 226, 202), np.float64)
+UMBER = np.array((22, 15, 10), np.float64)
+
+
+def value_noise(h, w, cell, seed):
+  """Smooth value noise in 0..1 (bicubic-interpolated random lattice)."""
+  rng = np.random.default_rng(seed)
+  gh, gw = h // cell + 3, w // cell + 3
+  g = rng.random((gh, gw))
+  y = np.arange(h) / cell
+  x = np.arange(w) / cell
+  y0, x0 = y.astype(int), x.astype(int)
+  fy, fx = y - y0, x - x0
+  fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+  a = g[y0][:, x0]
+  b = g[y0][:, x0 + 1]
+  c = g[y0 + 1][:, x0]
+  d = g[y0 + 1][:, x0 + 1]
+  top = a + (b - a) * fx[None, :]
+  bot = c + (d - c) * fx[None, :]
+  return top + (bot - top) * fy[:, None]
+
+
+def grain(h, w, seed, octaves=((6, 0.5), (14, 0.3), (40, 0.2))):
+  n = np.zeros((h, w))
+  for k, (cell, wgt) in enumerate(octaves):
+    n += wgt * value_noise(h, w, cell, seed + k * 101)
+  return n
+
+
+class Canvas:
+  """Premultiplied RGBA float canvas at 4x."""
+
+  def __init__(self, w, h):
+    self.w, self.h = w * SS, h * SS
+    self.c = np.zeros((self.h, self.w, 3))
+    self.a = np.zeros((self.h, self.w))
+
+  def over(self, mask, col, alpha=1.0):
+    m = np.clip(mask * alpha, 0, 1)
+    col = np.broadcast_to(np.asarray(col, np.float64), self.c.shape) if np.ndim(col) == 1 else col
+    self.c = self.c * (1 - m[..., None]) + col * m[..., None]
+    self.a = self.a * (1 - m) + m
+
+  def rgba(self):
+    h, w = self.h // SS, self.w // SS
+    c = self.c.reshape(h, SS, w, SS, 3).mean((1, 3))
+    a = self.a.reshape(h, SS, w, SS).mean((1, 3))
+    # c is "colour over transparent black" weighted by coverage: un-premultiply
+    out = np.zeros((h, w, 4))
+    nz = a > 1e-4
+    out[..., :3][nz] = c[nz] / a[nz][:, None]
+    out[..., 3] = a * 255
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def grid(cv):
+  y, x = np.mgrid[0:cv.h, 0:cv.w].astype(np.float64)
+  return (x + 0.5) / SS, (y + 0.5) / SS  # in 1x px
+
+
+def soft(d, w=0.6):
+  """Coverage of a signed distance (negative inside), anti-aliased over w px."""
+  return np.clip(0.5 - d / w, 0, 1)
+
+
+def lerp(a, b, t):
+  t = np.clip(t, 0, 1)
+  return a + (b - a) * t[..., None] if np.ndim(t) else a + (b - a) * t
+
+
+# --- action gems ---------------------------------------------------------------------------------------------------
+GEMS = {
+    "ok": (np.array((10, 52, 30)), np.array((58, 150, 92)), np.array((150, 226, 170)), np.array((70, 140, 120))),
+    "no": (np.array((44, 4, 4)), np.array((150, 22, 18)), np.array((236, 110, 86)), np.array((120, 30, 24))),
+}
+
+
+def bezel(cv, cx, cy, r_out, r_in, seed):
+  x, y = grid(cv)
+  dx, dy = x - cx, y - cy
+  r = np.hypot(dx, dy)
+  ring = soft(r - r_out) * (1 - soft(r - r_in + 0.2, 0.8))
+  # bevel: lit from the top left; a worn, grainy bronze with verdigris in the low side
+  ang = (-dx - dy) / np.maximum(r, 1e-3) / math.sqrt(2)  # +1 top-left .. -1 bottom-right
+  mid = (r - r_in) / max(r_out - r_in, 1e-3)  # 0 inner edge .. 1 outer edge
+  ridge = 1 - np.abs(mid - 0.45) * 2.2
+  n = grain(cv.h, cv.w, seed)
+  shade = 0.55 + 0.35 * ang * np.clip(ridge, 0, 1) + 0.25 * (n - 0.5)
+  col = lerp(BRONZE_LO, BRONZE, np.clip(shade * 1.4, 0, 1)) + np.clip(shade - 0.7, 0, 1)[..., None] * (BRONZE_HI - BRONZE)
+  verd = np.clip((n - 0.62) * 4, 0, 1) * np.clip(-ang, 0, 1) * 0.6
+  col = lerp(col, np.array((70, 120, 96)), verd)
+  cv.over(soft(r - r_out - 0.9), RIM)  # thin dark rim so it reads over anything
+  cv.over(ring, col)
+  # a dark groove between bezel and gem
+  cv.over(soft(np.abs(r - r_in) - 0.45, 0.7), RIM, 0.85)
+
+
+def gem(kind, size=20, seed=7):
+  dark, mid, hi, glow = GEMS[kind]
+  cv = Canvas(size, size)
+  c = size / 2
+  r_out, r_in = size * 0.47, size * 0.31
+  bezel(cv, c, c, r_out, r_in, seed)
+  x, y = grid(cv)
+  dx, dy = x - c, y - c
+  r = np.hypot(dx, dy)
+  n = grain(cv.h, cv.w, seed + 5, ((3, 0.5), (7, 0.35), (16, 0.15)))
+  # domed enamel: darker rim, light pooled low right (light passing through), crackled grain
+  t = np.clip(1 - r / r_in, 0, 1)
+  base = lerp(dark, mid, np.clip(t * 1.3 + 0.25 * (n - 0.5), 0, 1))
+  pool = np.clip(1 - np.hypot(dx - r_in * 0.3, dy - r_in * 0.35) / (r_in * 0.9), 0, 1) ** 2
+  base = base + pool[..., None] * (glow - dark) * 0.55
+  crack = np.clip(1 - np.abs(n - 0.5) * 18, 0, 1) * 0.25
+  base = base * (1 - crack[..., None])
+  cv.over(soft(r - r_in + 0.35), base)
+  # inner shadow under the bezel's top edge
+  sh = soft(r - r_in + 0.35) * np.clip((r / r_in - 0.55) * 2.2, 0, 1) * np.clip((-dy) / r_in + 0.2, 0, 1)
+  cv.over(sh, RIM, 0.55)
+  # specular glint, top left: an ivory crescent and a small hot spot
+  g1 = soft(np.hypot(dx + r_in * 0.32, dy + r_in * 0.36) - r_in * 0.36, 1.2)
+  g2 = soft(np.hypot(dx + r_in * 0.12, dy + r_in * 0.18) - r_in * 0.42, 1.2)
+  cv.over(np.clip(g1 - g2 * 0.85, 0, 1), hi, 0.75)
+  cv.over(soft(np.hypot(dx + r_in * 0.38, dy + r_in * 0.42) - r_in * 0.13, 0.7), IVORY, 0.9)
+  return cv.rgba()
+
+
+# --- hourglass ------------------------------------------------------------------------------------------------------
+HG_FRAMES, HG_FLOW = 24, 18
+
+
+def hourglass(i, size=20, seed=11):
+  """Frame i: sand runs for HG_FLOW frames, then the glass turns over (180 deg) in the rest."""
+  cv = Canvas(size, size)
+  x, y = grid(cv)
+  c = size / 2
+  if i < HG_FLOW:
+    ang, fill = 0.0, i / (HG_FLOW - 1)
+  else:
+    ang, fill = math.pi * (i - HG_FLOW + 1) / (HG_FRAMES - HG_FLOW + 1), 1.0
+  ca, sa = math.cos(ang), math.sin(ang)
+  # local coordinates (u across, v down) of the unrotated glass
+  u = (x - c) * ca + (y - c) * sa
+  v = -(x - c) * sa + (y - c) * ca
+  H, W = size * 0.40, size * 0.30  # half height of the glass, half width of a bulb
+  n = grain(cv.h, cv.w, seed)
+  # glass: two bulbs pinched at the waist (|u| < W * profile(v))
+  prof = 0.10 + 0.62 * np.clip(np.abs(v) / (H * 0.82), 0, 1) ** 0.8
+  inside = soft(np.abs(u) - W * prof, 0.7) * soft(np.abs(v) - H * 0.82, 0.7)
+  glass = np.array((60, 54, 46))
+  cv.over(soft(np.abs(u) - W * prof - 0.9, 0.7) * soft(np.abs(v) - H * 0.82 - 0.6, 0.7), RIM, 0.9)
+  cv.over(inside, glass, 0.45)
+  # sand (in screen space: it lies at the bottom of each bulb whatever the turn): upper bulb empties, lower fills
+  if i < HG_FLOW:
+    top_lvl = -H * 0.82 + (H * 0.8) * fill  # the upper sand's surface moves down to the waist
+    upper = inside * (v < 0) * np.clip((v - top_lvl) * 2, 0, 1)
+    low_lvl = H * 0.82 - (H * 0.78) * fill
+    lower = inside * (v > 0) * np.clip((v - low_lvl) * 2, 0, 1)
+    stream = soft(np.abs(u) - 0.35, 0.5) * (v > -H * 0.1) * (v < H * 0.82) * (fill < 0.98)
+    sand = np.clip(upper + lower + stream * 0.9, 0, 1)
+  else:
+    # turning over: all the sand in the (now upper) bulb that was the lower one
+    sand = inside * (v > 0) * np.clip((v - H * 0.04) * 2, 0, 1)
+  sand_col = lerp(np.array((170, 146, 104)), IVORY, n)
+  cv.over(sand, sand_col)
+  # glass sheen on the left of each bulb
+  sheen = inside * soft(np.abs(u + W * prof * 0.55) - W * 0.12, 0.6) * (np.abs(v) > H * 0.25)
+  cv.over(sheen, IVORY, 0.35)
+  # bronze caps and posts
+  cap = soft(np.abs(u) - W * 1.25, 0.6) * soft(np.abs(np.abs(v) - H * 0.92) - size * 0.055, 0.6)
+  posts = soft(np.abs(np.abs(u) - W * 1.08) - size * 0.035, 0.5) * soft(np.abs(v) - H * 0.9, 0.6)
+  metal = np.clip(cap + posts, 0, 1)
+  lit = 0.55 + 0.35 * np.clip(-(x - c) / size - (y - c) / size, -1, 1) + 0.3 * (n - 0.5)
+  mcol = lerp(BRONZE_LO, BRONZE_HI, np.clip(lit, 0, 1))
+  rim = soft(np.abs(u) - W * 1.25 - 0.8, 0.6) * soft(np.abs(np.abs(v) - H * 0.92) - size * 0.055 - 0.8, 0.6)
+  rim = np.clip(rim + soft(np.abs(np.abs(u) - W * 1.08) - size * 0.035 - 0.8, 0.5) * soft(np.abs(v) - H * 0.9 - 0.6, 0.6), 0, 1)
+  cv.over(rim, RIM, 0.9)
+  cv.over(metal, mcol)
+  return cv.rgba()
+
+
+# --- bars -----------------------------------------------------------------------------------------------------------
+def bar_frame(W, H, ends, seed, track_col, ornate):
+  """Frame 0 of a bar: a recessed dark track (bar W x H at (ends, pad)) in an iron frame with a bronze lip and, if
+  ornate, BG3-like spear-point ends of `ends` px each side."""
+  pad = 4 if ornate else 2
+  TW, TH = W + 2 * ends, H + 2 * pad
+  cv = Canvas(TW, TH)
+  x, y = grid(cv)
+  n = grain(cv.h, cv.w, seed)
+  bx0, bx1, by0, by1 = ends, ends + W, pad, pad + H
+  cy = (by0 + by1) / 2
+  # box distance to the bar rect
+  def box(m):
+    qx = np.maximum(np.abs(x - (bx0 + bx1) / 2) - ((bx1 - bx0) / 2 + m), 0)
+    qy = np.maximum(np.abs(y - cy) - ((by1 - by0) / 2 + m), 0)
+    return np.hypot(qx, qy) - 0.01
+  if ornate:
+    # spear points: a long thin bronze shaft from each end, a leaf-shaped blade, a small ring at the bar
+    for side in (-1, 1):
+      ex = bx0 if side < 0 else bx1
+      tip = ex + side * (ends - 1.5)
+      t = (x - ex) * side  # 0 at the bar end .. ends at the tip
+      shaft = soft(np.abs(y - cy) - 0.75, 0.5) * (t > 0) * (t < ends * 0.62)
+      # leaf blade from 0.5 .. 1.0 of the length: width bulges then points
+      s = np.clip((t - ends * 0.48) / (ends * 0.52), 0, 1)
+      half = (H * 0.42) * np.sin(np.pi * np.clip(s, 0, 1)) ** 0.9 * (1 - s) ** 0.35 + 0.3
+      blade = soft(np.abs(y - cy) - half, 0.6) * (t > ends * 0.48) * ((x - tip) * side < 0.5)
+      ring = soft(np.abs(np.hypot(x - (ex + side * 3.2), y - cy) - 2.4) - 0.8, 0.5)
+      m = np.clip(shaft + blade + ring, 0, 1)
+      outline = np.clip(soft(np.abs(y - cy) - 1.7, 0.5) * (t > 0) * (t < ends * 0.62) +
+                        soft(np.abs(y - cy) - half - 1.0, 0.6) * (t > ends * 0.46) * ((x - tip) * side < 1.4) +
+                        soft(np.abs(np.hypot(x - (ex + side * 3.2), y - cy) - 2.4) - 1.8, 0.5), 0, 1)
+      cv.over(outline, RIM, 0.95)
+      lit = 0.6 + 0.6 * np.clip((cy - y) / (H * 0.5), -1, 1) * 0.5 + 0.35 * (n - 0.5)
+      cv.over(m, lerp(BRONZE_LO, BRONZE_HI, np.clip(lit, 0, 1)))
+      # a central ridge line on the blade
+      cv.over(blade * soft(np.abs(y - cy) - 0.3, 0.4), BRONZE_HI, 0.7)
+  # the frame: dark rim, iron band, bronze lip on top edge, then the track
+  cv.over(soft(box(2.6), 0.7), RIM)
+  iron = lerp(IRON * 0.7, IRON * 1.5, np.clip(0.5 + (cy - y) / (H + 4) + 0.4 * (n - 0.5), 0, 1))
+  cv.over(soft(box(1.8), 0.7), iron)
+  lip = soft(box(1.8), 0.7) * (1 - soft(box(0.9), 0.6)) * np.clip((cy - y) / (H * 0.5) + 0.2, 0, 1)
+  cv.over(lip, BRONZE_HI, 0.55)
+  cv.over(soft(box(0.6), 0.6), RIM)
+  # recessed track: very dark, a little lighter at the bottom, faint grain
+  tr = track_col * (0.65 + 0.5 * np.clip((y - by0) / max(H, 1), 0, 1))[..., None] * (0.85 + 0.3 * n)[..., None]
+  cv.over(soft(box(0.0), 0.6), tr)
+  return cv.rgba(), (bx0, by0)
+
+
+def bar_glass(W, H, ends, seed, ornate, ticks):
+  pad = 4 if ornate else 2
+  cv = Canvas(W + 2 * ends, H + 2 * pad)
+  x, y = grid(cv)
+  bx0, bx1, by0, by1 = ends, ends + W, pad, pad + H
+  inside = (x > bx0) & (x < bx1) & (y > by0) & (y < by1)
+  inside = inside.astype(np.float64)
+  # top sheen band and a soft inner shadow along the top and both ends
+  t = (y - by0) / H
+  sheen = inside * np.clip(1 - np.abs(t - 0.22) / 0.14, 0, 1) ** 1.5
+  cv.over(sheen, IVORY, 0.22)
+  shadow = inside * np.clip(1 - t / 0.22, 0, 1)
+  cv.over(shadow, RIM, 0.35)
+  edge = inside * np.clip(1 - np.minimum(x - bx0, bx1 - x) / 3.0, 0, 1)
+  cv.over(edge, RIM, 0.45)
+  bottom = inside * np.clip((t - 0.8) / 0.2, 0, 1)
+  cv.over(bottom, RIM, 0.3)
+  for k in range(1, ticks):
+    tx = bx0 + W * k / ticks
+    cv.over(inside * soft(np.abs(x - tx) - 0.45, 0.5) * (t > 0.12) * (t < 0.88), RIM, 0.55)
+  return cv.rgba()
+
+
+def bar_fills(W, H, cols, seed, frames=51):
+  """Fill frames: frame i covers i/(frames-1) of the bar. cols = (dark, mid, light) from the bottom to the top band.
+  Brushed horizontal streaks, a brighter leading edge, the texture fixed in bar space (no stretching)."""
+  dark, mid, light = (np.array(c, np.float64) for c in cols)
+  base = Canvas(W, H)
+  x, y = grid(base)
+  t = y / H
+  n = grain(base.h, base.w, seed, ((10, 0.35), (30, 0.25), (80, 0.15)))
+  streak = value_noise(base.h, base.w * 1, 1 * SS, seed + 3)  # fine horizontal streaks
+  streak = np.repeat(streak[:, :1], base.w, 1) * 0.5 + streak * 0.5
+  # vertical profile: dark bottom, mid body, light band near the top, darker very top line
+  prof = np.where(t < 0.18, 0.55 + t * 2.2, np.where(t < 0.36, 1.0, 0.95 - (t - 0.36) * 0.75))
+  col = lerp(dark, mid, np.clip(prof, 0, 1))
+  col = col + np.clip(1 - np.abs(t - 0.27) / 0.09, 0, 1)[..., None] * (light - mid) * 0.8
+  col = col * (0.88 + 0.22 * n + 0.10 * (streak - 0.5))[..., None]
+  out = []
+  for i in range(frames):
+    cv = Canvas(W, H)
+    fw = W * i / (frames - 1)
+    if fw > 0:
+      m = soft(x - fw, 0.8)
+      cv.over(m, col)
+      # leading edge: a bright sliver and a dark cut right behind it
+      cv.over(m * soft(np.abs(x - (fw - 1.2)) - 0.6, 0.6), light, 0.55)
+    out.append(cv.rgba())
+  return out
+
+
+def make_all(only):
+  made = {}
+  def want(n): return not only or n in only
+  if want("PFACTOK"): made["PFACTOK"] = [gem("ok")]
+  if want("PFACTNO"): made["PFACTNO"] = [gem("no")]
+  if want("PFACTHG"): made["PFACTHG"] = [hourglass(i) for i in range(HG_FRAMES)]
+  HPW, HPH, HPE = 340, 14, 30
+  if want("PFHPBAR"):
+    f0, _ = bar_frame(HPW, HPH, HPE, 21, np.array((40, 10, 8), np.float64), True)
+    made["PFHPBAR"] = [f0, bar_glass(HPW, HPH, HPE, 21, True, 4)]
+  if want("PFHPFIL"):
+    made["PFHPFIL"] = bar_fills(HPW, HPH, ((70, 6, 6), (168, 22, 20), (240, 104, 84)), 31)
+  MVW, MVH = 170, 18
+  if want("PFMVBAR"):
+    f0, _ = bar_frame(MVW, MVH, 3, 41, np.array((28, 20, 12), np.float64), False)
+    made["PFMVBAR"] = [f0, bar_glass(MVW, MVH, 3, 41, False, 1)]
+  if want("PFMVFIL"):
+    made["PFMVFIL"] = bar_fills(MVW, MVH, ((92, 58, 14), (186, 136, 44), (250, 214, 120)), 51)
+  return made
+
+
+def main():
+  ap = argparse.ArgumentParser()
+  ap.add_argument("--only", help="comma list of BAM names")
+  ap.add_argument("--preview", help="PNG sheet (3x) of every BAM over a dark floor and over the bar's umber")
+  a = ap.parse_args()
+  only = set(a.only.upper().split(",")) if a.only else None
+  made = make_all(only)
+  for name, fr in made.items():
+    write_bam(OUT / f"{name}.BAM", fr)
+    print(f"{name}.BAM: {len(fr)} frame(s) {fr[0].shape[1]}x{fr[0].shape[0]}")
+  if a.preview:
+    z = 3
+    rows = []
+    for name, fr in made.items():
+      pick = fr if len(fr) <= 24 else [fr[k] for k in (0, 10, 25, 40, 50)]
+      if name in ("PFHPBAR", "PFMVBAR"):  # track + half fill + glass together
+        fill = made.get("PFHPFIL" if name == "PFHPBAR" else "PFMVFIL")
+        comp = Image.fromarray(fr[0], "RGBA")
+        if fill:
+          ends = 30 if name == "PFHPBAR" else 3
+          pad = 4 if name == "PFHPBAR" else 2
+          for k in (30,):
+            f = Image.fromarray(fill[k], "RGBA")
+            comp.alpha_composite(f, (ends, pad))
+        comp.alpha_composite(Image.fromarray(fr[1], "RGBA"))
+        pick = [fr[0], np.array(comp)]
+      w = sum(p.shape[1] for p in pick) * z + 8 * len(pick)
+      h = max(p.shape[0] for p in pick) * z
+      row = Image.new("RGB", (w, h * 2 + 4), (0, 0, 0))
+      xx = 0
+      for p in pick:
+        im = Image.fromarray(p, "RGBA").resize((p.shape[1] * z, p.shape[0] * z), Image.NEAREST)
+        for k, bg in enumerate(((52, 44, 36), (24, 18, 13))):
+          tile = Image.new("RGB", im.size, bg)
+          tile.paste(im, (0, 0), im)
+          row.paste(tile, (xx, k * (h + 4)))
+        xx += im.size[0] + 8
+      rows.append(row)
+    W = max(r.size[0] for r in rows)
+    sheet = Image.new("RGB", (W, sum(r.size[1] + 10 for r in rows)), (90, 90, 90))
+    yy = 0
+    for r in rows:
+      sheet.paste(r, (0, yy))
+      yy += r.size[1] + 10
+    sheet.save(a.preview)
+    print("preview", a.preview)
+
+
+if __name__ == "__main__":
+  main()

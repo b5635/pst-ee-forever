@@ -597,5 +597,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   only after `SetNamelessClass(MAGE)`; a scripted Knock unlocks a door only when cast at the door's script name; a
   scripted Speak with Dead at a corpse is never cast (both modes); Hold Undead's op109 has no status icon in real time
   (read `PSTF_StatusFxEffects`). A game load is detected by the world clock going back (`fight N over (game loaded)`).
+- Spell cinematics (`[cinematic]`, `src/modules/cinematic/`, adapter `engine/cinematic.*`, symbols.h "spell cinematics"): PST's
+  CPsSpell* objects call `CPlanescape::SetGameFreeze` (world frozen, g_PST +0x670, UI hidden byte 1407B832A, input off) and
+  `CInfinity::SetZoom`, and flash solid frames (`CGameArea::SetScreenFlash`: area +0xFCC count / +0xFD0 colour; the world is not
+  drawn under it). `keep_ui` redirects CBaldurEngine::RenderUI's `jmp uiDrawMenu` and draws the menus with the byte cleared (input
+  stays blocked), `no_zoom` skips SetZoom calls returning into the spell code (kVaSpellCodeLo/Hi), `soft_flash` + `flash_strength`
+  (%) takes the flash frame over and draws it translucent after the world pass (`InstallWorldPostDraw`, `DrawWorldTint`). Test:
+  `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\cinematic.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'cinematic: ok|TEST FAIL' -Close -Timeout 300` (Ax of Torment: freeze + UI + 6 blue flashes; Rune of Torment: zooms skipped).
+  Probe `PSTF_Cinematic()` (toggles, frozen, hidden, freezes, ui frames, zooms skipped/passed, flashes, drawn, last colour).
+- HUD art (turn strip action icons, hover-card HP bar, movement bar): `python -I tools/make_hud_bams.py [--only NAME,..]
+  [--preview OUT.png]` -> `data/override/PFACT{OK,NO,HG}.BAM` (green / red enamel gems in a bronze bezel, 24-frame hourglass that
+  drains and turns over; Lua `pstfHourglassFrame()`), `PFHPBAR`/`PFMVBAR` (frame 0 track in an iron frame, frame 1 glass) and
+  `PFHPFIL`/`PFMVFIL` (51 frames, one per 2 %: Lua `pstfShareFrame` picks it, the texture is never stretched). Unit test
+  `test_hud_art.cpp`. HUD icons follow the PST UI, not flat or cartoon shapes: worn bronze/iron bezels like the bar's round
+  metal knobs, enamel or glass with grain and a small ivory glint, a thin dark rim; look at a fight shot (`tbc_hud.lua` with
+  `PSTF_SHOT_DIR`) next to the engine's own bar before keeping one.
+  Look test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hud_art.lua -Env @{PSTF_TEST_TICK='1'; PSTF_SHOT_DIR='<dir>';
+  PSTF_SHOT_EVERY_MS='300'} -Until 'hud_art: ok|TEST FAIL' -Close` (hover card on an enemy, green gem -> hourglass -> red gem).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

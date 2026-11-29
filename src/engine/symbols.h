@@ -1244,6 +1244,43 @@ constexpr uint64_t kVaScreenWidth = 0x14072120Cull, kVaScreenHeight = 0x14072121
 constexpr uint32_t kOffVidWinW = 0x150, kOffVidWinH = 0x154, kOffVidOffY = 0x188, kOffVidOffX = 0x18C,
                    kOffVidBarY = 0x190;
 
+// --- spell cinematics ([cinematic], src/modules/cinematic/) ----------------------------------------------------
+// PST's scripted spells (CPsSpell*/CPSTSpell* objects) freeze the world while they play: CPlanescape::SetGameFreeze
+// (lin 5A0BE0, win 14025AB10) sets g_PST +0x670 = 1, input mode 0, the cursor, and hides the UI (uiSetHidden(1),
+// call 14025AC5D; lin 58C270 / win 14045AB20 stores byte 1407B832A at 14045AB24). The hidden byte gates both
+// uiDrawMenu (win 140456F60 `cmp [1407B832A],0` at 140456F73: no menus drawn on the world screen) and
+// uiEventMenuStack (no UI input). CBaldurEngine::RenderUI (vtable target, lin 15C7A0 / win 1401429D0) is a bare
+// `jmp uiDrawMenu`: [cinematic] keep_ui redirects that jump and draws the menus with the byte cleared while the
+// freeze runs, so the UI shows and still takes no input (vanilla's blocked input stays as it is).
+inline constexpr uint8_t kRenderUiJmpBytes[] = {0xE9, 0x8B, 0x45, 0x31, 0x00};  // -> 140456F60 uiDrawMenu
+inline constexpr uint8_t kUiDrawHiddenBytes[] = {0x80, 0x3D, 0xB0, 0x13, 0x36, 0x00, 0x00};
+inline constexpr uint8_t kUiHiddenStoreBytes[] = {0x88, 0x0D, 0x00, 0xD8, 0x35, 0x00};
+inline constexpr uint8_t kFreezeHideCallBytes[] = {0xE8, 0xBE, 0xFE, 0x1F, 0x00};  // SetGameFreeze -> uiSetHidden(1)
+constexpr uint32_t kRvaRenderUiJmp = 0x1429D0, kRvaUiDrawHidden = 0x456F73, kRvaUiHiddenStore = 0x45AB24,
+                   kRvaFreezeHideCall = 0x25AC5D;
+constexpr uint64_t kVaUiDrawMenu = 0x140456F60ull, kVaUiHidden = 0x1407B832Aull;
+constexpr uint32_t kOffPstFrozen = 0x670;  // g_PST (kVaPlanescape) +0x670: SetGameFreeze's freeze flag
+// CInfinity::SetZoom(float, bool) (lin 3AD900, win 1403096B0): the spells zoom the camera in with it while the world is
+// frozen (it forces the zoom then: `cmp [g_PST+670h],0` at 1403096F3). Its spell callers all lie in the PST spell code,
+// win 140261040 (CPSTSpellMechanusCannon::AIUpdate) .. 140277C70 (CPsSpellStygianIceStorm::AIUpdate); the others
+// (ZoomIn 1401A40D0, SetOption 14020FB50, CScreenWorld 140353B20..1403684C0, 1402E3B30, 140302550, 140306230) are
+// outside [kVaSpellCodeLo, kVaSpellCodeHi). Prologue push rbx; sub rsp,20h; movaps xmm2,xmm1 (9 bytes, no RIP use).
+inline constexpr uint8_t kSetZoomBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0x28, 0xD1};
+inline constexpr uint8_t kSetZoomFrozenBytes[] = {0x83, 0xB8, 0x70, 0x06, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaSetZoom = 0x3096B0, kRvaSetZoomFrozen = 0x3096F3;
+constexpr uint64_t kVaSpellCodeLo = 0x14025F000ull, kVaSpellCodeHi = 0x140286000ull;
+// Screen flashes: CGameArea::SetScreenFlash(short count, short fade, uint rgb) (lin 1B3530, win 1401A0A50) stores
+// area +0xFCC count, +0xFCE fade, +0xFD0 colour 0x00BBGGRR. CGameArea::Render (win 14019E572..14019E5A8) draws, while
+// count > 0 and count >= fade, one frame of the colour INSTEAD of the world (CInfinity::RenderFlash -> DrawColor(c |
+// 0xFF000000) + DrawQuad over the viewport: always opaque) and counts down; the Windows build has no fading branch
+// (Linux 1BB560 L593 does). Ax of Torment (CPsSpellAxOfTorment::AIUpdate lin 30B4D0 L126) flashes one frame of a
+// random blue (R 0..20, G 100..140, B 170..240) on each axe hit; Call Lightning, Bladestorm, Swarm Curse, Celestial
+// Host, Power Word Blind, Elysium's Tears/Fires and Chromatic Orb flash too.
+inline constexpr uint8_t kAreaFlashReadBytes[] = {0x41, 0x0F, 0xB7, 0x86, 0xCC, 0x0F, 0x00, 0x00, 0x66, 0x85, 0xC0,
+                                                  0x7E, 0x73, 0x66, 0x41, 0x3B, 0x86, 0xCE, 0x0F, 0x00, 0x00};
+constexpr uint32_t kRvaAreaFlashRead = 0x19E572;
+constexpr uint32_t kOffAreaFlashCount = 0xFCC, kOffAreaFlashFade = 0xFCE, kOffAreaFlashColor = 0xFD0;
+
 inline constexpr Symbol kAll[] = {
     PSTF_SYM("entry", kEntryRva, kEntryBytes, "PE AddressOfEntryPoint"),
     PSTF_SYM("CTlkTable::Fetch", kRvaTlkFetch, kTlkFetchBytes, "lin 673C70 / win 1404A0840"),
@@ -1512,6 +1549,14 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::ExecuteAction.BashDoor", kRvaBashDoorCall, kBashDoorCallBytes, "lin 4FDCC0 / win 14040D70C"),
     PSTF_SYM("CGameSprite::PickLock.UtilRandInt", kRvaPickLockRand, kPickLockRandBytes, "lin 4DC5D0 / win 14041EC9C"),
     PSTF_SYM("CGameSprite::BashDoor.UtilRandInt", kRvaBashRand, kBashRandBytes, "lin 4DD980 / win 1403FE7CB"),
+    PSTF_SYM("CBaldurEngine::RenderUI", kRvaRenderUiJmp, kRenderUiJmpBytes, "lin 15C7A0 / win 1401429D0"),
+    PSTF_SYM("uiDrawMenu.hidden", kRvaUiDrawHidden, kUiDrawHiddenBytes, "lin 593DE0 / win 140456F73"),
+    PSTF_SYM("uiSetHidden.store", kRvaUiHiddenStore, kUiHiddenStoreBytes, "lin 58C270 / win 14045AB24"),
+    PSTF_SYM("CPlanescape::SetGameFreeze.uiSetHidden", kRvaFreezeHideCall, kFreezeHideCallBytes,
+             "lin 5A0BE0 L216 / win 14025AC5D"),
+    PSTF_SYM("CInfinity::SetZoom", kRvaSetZoom, kSetZoomBytes, "lin 3AD900 / win 1403096B0"),
+    PSTF_SYM("CInfinity::SetZoom.frozen", kRvaSetZoomFrozen, kSetZoomFrozenBytes, "lin 3AD900 / win 1403096F3"),
+    PSTF_SYM("CGameArea::Render.flash", kRvaAreaFlashRead, kAreaFlashReadBytes, "lin 1BB560 L109 / win 14019E572"),
 };
 
 // Data-section entries (vtable slots): checked like kAll but not required to be executable.

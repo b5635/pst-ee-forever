@@ -22,6 +22,10 @@ void SetManifestRewrite(ManifestRewrite fn);
 // Verifies the manifest bytes first. Returns the original call target, or 0 on failure.
 uint64_t RedirectCall(const sym::Symbol& site, void* detour);
 
+// The same for a 5-byte `jmp rel32` (a tail jump such as CBaldurEngine::RenderUI): the jump goes to `detour`,
+// which returns to the original caller. Returns the original jump target, or 0 on failure.
+uint64_t RedirectJump(const sym::Symbol& site, void* detour);
+
 // Replaces the 8-byte pointer at `slot` (e.g. a vtable entry) after checking the manifest bytes.
 // Returns the old pointer, or 0 on failure.
 uint64_t ReplacePointer(const sym::Symbol& slot, void* repl);
