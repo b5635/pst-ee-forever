@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "core/flash_lights.h"
 #include "core/log.h"
 #include "core/shot.h"
 #include "engine/frame.h"
@@ -1040,6 +1041,24 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
   if (!lights.empty()) ++g_fx_frames_with_light;
   g_last_fx = lights;
   GatherBuffLights(vm, ox, oy, vw, vh, t, &fixed);
+  // damage hit flashes (statusfx, core/flash_lights.h): carried by the creature hit, gone in under a second
+  if (PruneFlashes(t / 1000.0)) {
+    for (const FlashLight& f : g_flash_lights) {
+      const float k = FlashGain(f, t / 1000.0 - f.t0);
+      if (k <= 0.0f) continue;
+      BakedLight l;
+      l.x = f.x;
+      l.y = f.y;
+      l.z = f.z;
+      l.radius = f.radius;
+      l.r = f.r * k;
+      l.g = f.g * k;
+      l.b = f.b * k;
+      l.owned = true;
+      fixed.push_back(l);
+    }
+    ++g_flash_lit_frames;
+  }
   lights.insert(lights.end(), fixed.begin(), fixed.end());
   return lights;
 }

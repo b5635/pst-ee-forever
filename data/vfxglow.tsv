@@ -4,3 +4,6 @@
 # and is softened (normal-alpha draw turned into the screen blend) or not, whatever vfxscan found.
 # Dark BAMs (smoke, shadows) are already left out of vfxemit.txt by tools/vfxscan.py.
 # pattern   glow  soften
+# Nordom's crossbow bolts (BOLT01.PRO, also SPWI001): solid wood and iron, not light: drawn as the engine
+# draws them (no glow mask, bloom, effect light or soften).
+NDMAROE	0	0

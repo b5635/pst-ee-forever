@@ -2,6 +2,7 @@
 #include "modules/tbc/hud.h"
 #include "modules/tbc/save_banner.h"
 #include "modules/tbc/combat_text.h"
+#include "modules/tbc/ui_layout.h"
 
 #include <cmath>
 #include <cstdio>
@@ -917,7 +918,7 @@ std::string BuildHudMenu(bool bg3, int party_max) {
        "\t\taction \"pstfBarNext()\"\n\t}\n";
   for (int i = 1; i <= kHudBar; ++i) {
     const std::string n = std::to_string(i);
-    m += Label("pstfBarBg" + n, "pstfBarOn(" + n + ")", "\t\tfill 30 24 16 220\n");
+    m += Label("pstfBarBg" + n, "pstfBarOn(" + n + ")", kBarSlotFill);
     // the icon at its own aspect (pstfBarBtn), the click and tooltip on the whole square (pstfBarHit)
     m += "\tbutton\n\t{\n\t\tname \"pstfBarBtn" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarOn(" + n +
          ")\"\n\t\tbam lua \"pstfBarIcon(" + n + ")\"\n\t\tgreyscale lua \"not pstfBarUsable(" + n + ")\"\n\t\tignoreEvents\n\t}\n";

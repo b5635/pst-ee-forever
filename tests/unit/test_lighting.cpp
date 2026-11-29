@@ -650,3 +650,15 @@ TEST_CASE("lighting: hand area lights (arealights.tsv)") {
   CHECK(Near(out[2].radius, 600) && out[2].r == 1.0f && out[2].b == 0.0f && !out[2].casts_shadow);  // clamps
   CHECK(AddAreaLights(t, "AR0106", &out) == 0 && out.size() == 3);
 }
+
+#include <fstream>
+#include <sstream>
+TEST_CASE("lighting: Nordom's bolts are solid (shipped vfxglow.tsv: no glow, no soften)") {
+  std::ifstream f(PSTF_SOURCE_DIR "/data/vfxglow.tsv", std::ios::binary);
+  CHECK(f.good());
+  std::stringstream ss;
+  ss << f.rdbuf();
+  const auto t = pstf::lighting::ParseGlowOverrides(ss.str());
+  const pstf::lighting::GlowOverride* o = pstf::lighting::FindGlowOverride(t, "NDMAROE");
+  CHECK(o && !o->glow && !o->soften);
+}

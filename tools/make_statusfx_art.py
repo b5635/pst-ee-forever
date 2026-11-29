@@ -19,12 +19,14 @@ import math, os, struct, sys, zlib
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CELL, COLS, ROWS = 128, 8, 5
+CELL, COLS, ROWS = 128, 8, 6
 SS = 2  # supersampling
 N = CELL * SS
 # Cell indices (statusfx_logic.h Cell): row 0 GLINT0..3 DUST STREAK BURST SHARD, row 1 BOLT0..3 RING0..3,
-# row 2 SMOKE0..7, row 3 FIRE0..7, row 4 SKULL0 SKULL1 GLOW WISP0..3.
+# row 2 SMOKE0..7, row 3 FIRE0..7, row 4 SKULL0 SKULL1 GLOW WISP0..3, row 5 ICE0..3 DROP0 DROP1 BUBBLE FLAKE
+# (the damage-type hit effects).
 GLINT, DUST, STREAK, BURST, SHARD, BOLT, RING, SMOKE, FIRE, SKULL, GLOW, WISP = 0, 4, 5, 6, 7, 8, 12, 16, 24, 32, 34, 35
+ICE, DROP, BUBBLE, FLAKE = 40, 44, 46, 47
 
 yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
 X, Y = (xx - (N - 1) / 2) / (N / 2), (yy - (N - 1) / 2) / (N / 2)  # -1..1, y down
@@ -286,6 +288,63 @@ def glow():
   return light(gauss(R, 0.38) * (0.85 + 0.3 * fbm(X * 3, Y * 3, 700)), 34, 0.12)
 
 
+def ice(k):
+  """A shard of ice: a long faceted crystal, sharp tip, a bright ridge down one facet, a broken bright rim,
+  frosted (grainy) inside. White with alpha: tinted pale blue and drawn normal-blend, so it reads solid."""
+  r = np.random.default_rng(800 + k)
+  ln, wd = [0.92, 0.75, 0.85, 0.6][k], [0.26, 0.32, 0.2, 0.36][k]
+  rot = r.uniform(-0.25, 0.25)
+  u, v = X * math.cos(rot) + Y * math.sin(rot), -X * math.sin(rot) + Y * math.cos(rot)
+  # diamond profile, the upper part longer (the tip)
+  up = np.where(v < 0, -v / ln, v / (ln * 0.45))
+  half = wd * np.clip(1 - up, 0, 1) ** 0.9
+  d = np.abs(u) - half
+  body = smooth(0.02, -0.02, d) * (up < 1)
+  ridge = np.exp(-np.abs(u - 0.18 * half) / 0.02) * body
+  facet = np.where(u > 0.18 * half, 0.85, 0.5)
+  rim = np.exp(-np.abs(d) / 0.018) * (up < 1) * (0.5 + 0.6 * fbm(X * 7, Y * 7, 810 + k))
+  frost = 0.2 * fbm(u * 9, v * 9, 820 + k, 4)
+  a = body * (facet * 0.55 + frost) + ridge * 0.7 + rim * 0.8 + speckle(830 + k, 0.03) * body * 0.5
+  return light(a, 40 + k, 0.12)
+
+
+def drop(k):
+  """A drop of acid: a round bead (the cell's top: it flies bead first) with a pointed tail below it, a hot
+  highlight; normal blend."""
+  tail = [0.55, 0.3][k]
+  v = -Y - 0.3
+  rad = np.where(v < 0, 0.42 * np.clip(1 + v / (0.42 + tail), 0, 1) ** 1.6, 0.42)
+  d = np.where(v >= 0, np.hypot(X, v) - 0.42, np.abs(X) - rad)
+  body = smooth(0.03, -0.03, d) * (v > -(0.42 + tail))
+  hi = gauss(np.hypot(X + 0.14, v - 0.06), 0.07) * 1.2
+  shade = 0.55 + 0.45 * smooth(0.4, -0.3, X + v * 0.5)
+  return light(body * shade * 0.9 + hi * body, 44 + k, 0.1)
+
+
+def bubble():
+  """A sizzling bubble: a thin bright film ring, a highlight, near-clear inside."""
+  film = np.exp(-np.abs(R - 0.6) / 0.05) * (0.6 + 0.5 * fbm(X * 5, Y * 5, 860))
+  hi = gauss(np.hypot(X + 0.25, Y + 0.28), 0.08) * 1.1
+  return light(film + hi + smooth(0.62, 0.5, R) * 0.12, 46, 0.1)
+
+
+def flake():
+  """A frost flake: six thin arms with side barbs, a bright centre."""
+  a = np.zeros_like(R)
+  for i in range(6):
+    t = i * math.pi / 3
+    u, v = X * math.cos(t) + Y * math.sin(t), -X * math.sin(t) + Y * math.cos(t)
+    arm = np.exp(-np.abs(v) / 0.018) * (u > 0) * np.clip(1 - u / 0.85, 0, 1)
+    for b in (0.35, 0.6):
+      bu, bv = u - b, v
+      for sgn in (1, -1):
+        bx = bu * math.cos(sgn * 1.0) + bv * math.sin(sgn * 1.0)
+        by = -bu * math.sin(sgn * 1.0) + bv * math.cos(sgn * 1.0)
+        arm = np.maximum(arm, np.exp(-np.abs(by) / 0.015) * (bx > 0) * np.clip(1 - bx / (0.32 - b * 0.25), 0, 1) * 0.8)
+    a = np.maximum(a, arm)
+  return light(a + gauss(R, 0.08) * 1.2 + gauss(R, 0.3) * 0.12, 47, 0.12)
+
+
 def downsample(img):
   return img.reshape(CELL, SS, CELL, SS, 4).mean(axis=(1, 3))
 
@@ -311,6 +370,10 @@ def build():
   for k in range(2): put(SKULL + k, skull(k))
   put(GLOW, glow())
   for k in range(4): put(WISP + k, wisp(k))
+  for k in range(4): put(ICE + k, ice(k))
+  for k in range(2): put(DROP + k, drop(k))
+  put(BUBBLE, bubble())
+  put(FLAKE, flake())
   return (np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
@@ -325,7 +388,7 @@ def preview(rgba, path):
   from PIL import Image
   f = rgba.astype(np.float32) / 255
   bg = np.zeros_like(f[..., :3]) + np.array([0.1, 0.085, 0.075])
-  tints = {0: (0.75, 0.9, 1.0), 1: (0.55, 0.85, 1.0), 2: (0.7, 1.0, 0.5), 3: None, 4: (0.6, 1.0, 0.85)}
+  tints = {0: (0.75, 0.9, 1.0), 1: (0.55, 0.85, 1.0), 2: (0.7, 1.0, 0.5), 3: None, 4: (0.6, 1.0, 0.85), 5: (0.7, 0.9, 1.0)}
   out = bg.copy()
   for r in range(ROWS):
     for c in range(COLS):

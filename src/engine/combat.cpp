@@ -1649,6 +1649,7 @@ using SizedDeleteFn = void(__fastcall*)(void*, size_t);
 AddFloaterFn g_add_floater = nullptr;
 DamageApplyFn g_damage_apply = nullptr;
 FloaterFn g_floater_fn = nullptr;
+DamageFn g_damage_fn = nullptr;
 // The damage effect being applied (nested applies keep the outer one's after they return).
 struct DamageCtx {
   int32_t target = -1;
@@ -1661,6 +1662,9 @@ DamageCtx g_damage;
 
 int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
   const DamageCtx prev = g_damage;
+  const uint64_t sp = reinterpret_cast<uint64_t>(sprite);
+  const bool watch = g_damage_fn && effect && sprite && PlausiblePtr(sp);
+  const int hp0 = watch ? R<int16_t>(sp + sym::kOffSpriteHp) : 0;
   if (effect && sprite) {
     g_damage.on = true;
     g_damage.target = IdOf(sprite);
@@ -1671,7 +1675,12 @@ int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
     g_damage.parent_res[8] = 0;
   }
   const int64_t r = g_damage_apply(effect, sprite);
+  const DamageCtx cur = g_damage;
   g_damage = prev;
+  if (watch) {
+    const int hp1 = R<int16_t>(sp + sym::kOffSpriteHp);
+    if (hp1 < hp0) g_damage_fn(cur.target, cur.bits, hp0 - hp1);
+  }
   return r;
 }
 
@@ -1731,6 +1740,27 @@ bool InstallDeathHook(DeathFn fn) {
   return true;
 }
 
+namespace {
+bool EnsureDamageHook() {
+  if (g_damage_apply) return true;
+  if (!AllOk({sym::kRvaDamageApply})) return false;
+  const uint64_t d = InlineHook(*Find(sym::kRvaDamageApply), 5, reinterpret_cast<void*>(&HookDamageApply));
+  if (!d) return false;
+  g_damage_apply = reinterpret_cast<DamageApplyFn>(d);
+  return true;
+}
+}  // namespace
+
+bool InstallDamageListener(DamageFn fn) {
+  if (!EnsureDamageHook()) {
+    Log("combat: CGameEffectDamage::ApplyEffect differs; no damage listener");
+    return false;
+  }
+  g_damage_fn = fn;
+  Log("combat: damage listener installed (CGameEffectDamage::ApplyEffect)");
+  return true;
+}
+
 bool InstallFloaterHook(FloaterFn fn) {
   if (g_add_floater) {
     g_floater_fn = fn;
@@ -1740,9 +1770,7 @@ bool InstallFloaterHook(FloaterFn fn) {
     Log("combat: floating text functions differ; the engine's rising text stays");
     return false;
   }
-  const uint64_t d = InlineHook(*Find(sym::kRvaDamageApply), 5, reinterpret_cast<void*>(&HookDamageApply));
-  if (!d) return false;
-  g_damage_apply = reinterpret_cast<DamageApplyFn>(d);
+  if (!EnsureDamageHook()) return false;
   const uint64_t a = InlineHook(*Find(sym::kRvaAddFloater), 8, reinterpret_cast<void*>(&HookAddFloater));
   if (!a) return false;
   g_add_floater = reinterpret_cast<AddFloaterFn>(a);

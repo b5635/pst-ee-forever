@@ -223,3 +223,127 @@ TEST_CASE("statusfx: px per metre follows the creature's height, clamped") {
   CHECK(Near(PxPerMetre(5), 18.0));
   CHECK(Near(PxPerMetre(1000), 80.0));
 }
+
+// --- damage hits -------------------------------------------------------------------------------------------
+#include "core/flash_lights.h"
+
+TEST_CASE("statusfx: damage type bits -> hit effects (none for weapons and plain magic)") {
+  Fx f[8];
+  CHECK(DamageFx(0x0, f) == 0);    // crushing
+  CHECK(DamageFx(0x10, f) == 0);   // piercing
+  CHECK(DamageFx(0x80, f) == 0);   // missile
+  CHECK(DamageFx(0x100, f) == 0);  // slashing
+  CHECK(DamageFx(0x40, f) == 0);   // magic
+  CHECK(DamageFx(0x8, f) == 1 && f[0] == Fx::Burn);
+  CHECK(DamageFx(0x200, f) == 1 && f[0] == Fx::Spectral);  // magic fire: its own flame, no plain fire
+  CHECK(DamageFx(0x208, f) == 1 && f[0] == Fx::Spectral);
+  CHECK(DamageFx(0x2, f) == 1 && f[0] == Fx::Frost);
+  CHECK(DamageFx(0x400, f) == 1 && f[0] == Fx::Rime);      // magic cold
+  CHECK(DamageFx(0x402, f) == 1 && f[0] == Fx::Rime);
+  CHECK(DamageFx(0x4, f) == 1 && f[0] == Fx::Shock);
+  CHECK(DamageFx(0x1, f) == 1 && f[0] == Fx::Corrode);
+  CHECK(DamageFx(0x20, f) == 1 && f[0] == Fx::Toxin);
+  CHECK(DamageFx(0x800, f) == 1 && f[0] == Fx::Daze);
+  CHECK(DamageFx(0x8 | 0x4, f) == 2 && f[0] == Fx::Burn && f[1] == Fx::Shock);
+  CHECK(DamageFx(0x8 | 0x40 | 0x100, f) == 1);  // the weapon and magic parts add nothing
+  for (int i = static_cast<int>(Fx::Burn); i < static_cast<int>(Fx::Count); ++i) {
+    HitLight hl;
+    CHECK(IsDamageFx(static_cast<Fx>(i)) && DamageLight(static_cast<Fx>(i), &hl) && hl.radius > 0 && hl.decay > 0);
+    CHECK(FxLength(static_cast<Fx>(i)) > 0.3f && !IsLoop(static_cast<Fx>(i)));
+  }
+  CHECK(!IsDamageFx(Fx::Mantle));
+}
+
+TEST_CASE("statusfx: hit power grows with the damage (absolute and of max HP)") {
+  CHECK(Near(DamagePower(0, 50), 0.7));
+  CHECK(Near(DamagePower(30, 0), 2.0));
+  CHECK(Near(DamagePower(60, 500), 2.0));
+  CHECK(Near(DamagePower(3, 0), 0.7 + 1.3 * 0.1));
+  CHECK(Near(DamagePower(5, 30), 0.7 + 1.3 * 0.5));  // 5 of 30 HP: half way
+  CHECK(DamagePower(10, 200) < DamagePower(10, 20));
+}
+
+TEST_CASE("statusfx: hits within the gap grow the running effect instead of stacking") {
+  System s;
+  HitThrottle t;
+  Fx st[8];
+  CHECK(t.Hit(7, 0x8, 4, 40, 10.0, &s, st) == 1 && st[0] == Fx::Burn);
+  CHECK(s.inst.size() == 1 && Near(s.inst[0].power, DamagePower(4, 40)));
+  CHECK(t.Hit(7, 0x8, 4, 40, 10.2, &s, st) == 0);  // 0.2 s later: grows it
+  CHECK(s.inst.size() == 1 && s.inst[0].power > DamagePower(4, 40));
+  CHECK(t.Hit(8, 0x8, 4, 40, 10.2, &s, st) == 1);  // another creature: its own
+  CHECK(t.Hit(7, 0x2, 4, 40, 10.25, &s, st) == 1 && st[0] == Fx::Frost);  // another type: its own
+  CHECK(t.Hit(7, 0x0, 9, 40, 10.3, &s, st) == 0 && s.inst.size() == 3);   // a sword hit: nothing
+  s.Update(1.0f);  // the burn is over
+  CHECK(t.Hit(7, 0x8, 4, 40, 11.3, &s, st) == 1);
+}
+
+TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in time") {
+  for (int i = static_cast<int>(Fx::Burn); i < static_cast<int>(Fx::Count); ++i) {
+    const Fx fx = static_cast<Fx>(i);
+    System lo, hi;
+    lo.Start(fx, 1, 0.7f);
+    hi.Start(fx, 1, 2.0f);
+    size_t nlo = 0, nhi = 0;
+    for (int k = 0; k < 30; ++k) {  // 1 s at 30 fps: count every particle born
+      const size_t a = lo.p.size(), b = hi.p.size();
+      lo.Update(1.0f / 30);
+      hi.Update(1.0f / 30);
+      nlo += lo.p.size() > a ? lo.p.size() - a : 0;
+      nhi += hi.p.size() > b ? hi.p.size() - b : 0;
+    }
+    CHECK_MSG(nlo > 3, FxName(fx));
+    CHECK_MSG(nhi > nlo, FxName(fx));
+    CHECK_MSG(lo.inst.empty(), FxName(fx));  // a one-shot: its emitter is gone after its length
+    Run(lo, 3.0f);
+    CHECK_MSG(lo.p.empty(), FxName(fx));  // and every particle by 4 s
+  }
+}
+
+TEST_CASE("statusfx: ice shards and acid drops fall, land and lie on the floor") {
+  for (Fx fx : {Fx::Frost, Fx::Corrode}) {
+    System s;
+    s.Start(fx, 1);
+    s.Update(0.02f);
+    int falling = 0;
+    for (const Particle& q : s.p) falling += q.floor && q.gz < 0 && q.mode == 4;
+    CHECK_MSG(falling >= 5, FxName(fx));
+    Run(s, 0.9f);
+    int landed = 0;
+    for (const Particle& q : s.p)
+      if (q.floor) {
+        CHECK(q.z >= 0.0f);
+        landed += q.z == 0.0f && q.mode == 0;
+      }
+    CHECK_MSG(landed >= 3, FxName(fx));
+  }
+  // drops and shards draw turned along their flight, a little taller than wide
+  System s;
+  Particle& q = s.p.emplace_back();
+  q.owner = 1, q.mode = 4, q.vx = 1, q.vz = 0, q.size0 = q.size1 = 0.2f, q.life = 1, q.cell = kDrop;
+  std::vector<Quad> out;
+  Anchor a;
+  s.Draw(1, a, &out);
+  CHECK(out.size() == 1 && Near(out[0].rot, 3.14159265 / 2, 1e-3) && Near(out[0].h / out[0].w, 1.25));
+}
+
+TEST_CASE("statusfx: flash lights rise, fall and go") {
+  pstf::FlashLight f;
+  f.attack = 0.1f;
+  f.decay = 0.5f;
+  CHECK(pstf::FlashGain(f, -0.1) == 0.0f);
+  CHECK(Near(pstf::FlashGain(f, 0.05), 0.5));
+  CHECK(Near(pstf::FlashGain(f, 0.1), 1.0));
+  CHECK(Near(pstf::FlashGain(f, 0.35), 0.25));  // half way down: (1 - 0.5)^2
+  CHECK(pstf::FlashGain(f, 0.6) == 0.0f);
+  f.flicker = 2;  // lightning strobes: some frames dim
+  CHECK(pstf::FlashGain(f, 1.0 / 30 + 0.101) < 0.5f);
+  pstf::g_flash_lights.clear();
+  for (int i = 0; i < 30; ++i) {
+    f.t0 = i;
+    pstf::PushFlash(f);
+  }
+  CHECK(pstf::g_flash_lights.size() == pstf::kMaxFlashes && pstf::g_flash_lights.front().t0 == 6);
+  CHECK(pstf::PruneFlashes(29.3) == 1);  // only the newest is still lit
+  CHECK(pstf::PruneFlashes(40) == 0);
+}

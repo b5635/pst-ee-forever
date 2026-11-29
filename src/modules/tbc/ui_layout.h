@@ -147,6 +147,10 @@ inline std::string OnlyIfFilled(int part, int slot) {
   return part == 0 ? "\n\t\tenabled \"Infinity_GetNumCharacters() > " + std::to_string(slot) + "\"" : std::string();
 }
 
+// Hotbar slot background: black under every entry, as the spell icons' own black squares, so item and
+// weapon icons (transparent, drawn at their own aspect) sit on the same black square.
+inline constexpr const char* kBarSlotFill = "\t\tfill 0 0 0 255\n";
+
 // Talk is hidden on a non-party creature's turn (the hotbar is too); without our HUD Lua it always shows.
 inline constexpr const char* kTalkEnabled = "\n\t\tenabled \"pstfTalkShown == nil or pstfTalkShown()\"";
 

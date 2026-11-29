@@ -1755,3 +1755,7 @@ TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to"
   CHECK(InsidePoint({{0, 0}, {5, 0}}, 0, 0, 6, 1).x == 3);  // degenerate (2 points) = the box: its centre
   CHECK(std::string(RegionKindName(0)) == "trap" && std::string(RegionKindName(2)) == "travel");
 }
+
+TEST_CASE("tbc: hotbar slots sit on black (items and weapons as the spell icons' own squares)") {
+  CHECK(std::string(pstf::tbc::kBarSlotFill) == "\t\tfill 0 0 0 255\n");
+}

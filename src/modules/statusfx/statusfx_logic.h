@@ -29,11 +29,20 @@ enum Cell : uint8_t {
   kFire = 24,   // 8 frames, own colour
   kSkull = 32,  // 2 variants, own colour, normal blend
   kGlow = 34,
-  kWisp = 35    // 4 frames
+  kWisp = 35,   // 4 frames
+  kIce = 40,    // 4 variants, normal blend (tinted)
+  kDrop = 44,   // 2 variants, normal blend, bead at the top (mode 4: flies bead first)
+  kBubble = 46,
+  kFlake = 47
 };
-constexpr int kAtlasCell = 128, kAtlasCols = 8, kAtlasRows = 5;
+constexpr int kAtlasCell = 128, kAtlasCols = 8, kAtlasRows = 6;
 
-enum class Fx : uint8_t { Fear, Stun, StunLoop, Blind, Acid, Sonic, Mantle, Count };
+// Fear .. Mantle: states and spell resistance. Burn .. Daze: a hit of one damage type (DamageFx).
+enum class Fx : uint8_t {
+  Fear, Stun, StunLoop, Blind, Acid, Sonic, Mantle,
+  Burn, Spectral, Frost, Rime, Shock, Corrode, Toxin, Daze,
+  Count
+};
 const char* FxName(Fx f);
 bool FxFromName(const std::string& name, Fx* out);  // any case
 bool IsLoop(Fx f);       // runs until stopped (Fear, StunLoop)
@@ -65,7 +74,8 @@ struct Particle {
   uint8_t cell = 0, frames = 1;
   float fps = 0;                     // 0: frame0 for life
   uint8_t frame0 = 0;
-  uint8_t mode = 0;                  // 0 sprite, 1 streak along the velocity, 2 floor ring, 3 mantle pane
+  uint8_t mode = 0;                  // 0 sprite, 1 streak along the velocity, 2 floor ring, 3 mantle pane,
+                                     // 4 turned along the velocity at its own aspect (drops), 5 bolt flicker
   bool additive = true;
   float theta = 0, rad0 = 0, rad1 = 0, close_t = 0.3f;  // mode 3: angle about the owner, radius rad0 -> rad1
   float trail = 0, trail_acc = 0;    // fire puffs per second left behind (burning skulls)
@@ -75,6 +85,8 @@ struct Particle {
   float grav = 0, tx = 0, ty = 0, tz = 0, tphase = 0, tspin = 0;
   int32_t owner = -1;
   float delay = 0;                   // s before it shows (mantle panes in turn)
+  float gz = 0;                      // m/s^2 along z (negative: falls)
+  bool floor = false;                // stops on the floor (z = 0): slides a little and lies there
 };
 
 struct Instance {
@@ -84,6 +96,7 @@ struct Instance {
   bool stopping = false;
   float acc[6] = {};    // emitter accumulators
   bool fired = false;   // one-shot parts done (detonations)
+  float power = 1.0f;   // damage hits: more and bigger particles for a heavier hit (DamagePower)
 };
 
 // Where a creature is drawn: feet (area px) and the engine's overhead text height (px above the feet).
@@ -115,7 +128,7 @@ class System {
   std::vector<Instance> inst;
   std::vector<Particle> p;
 
-  void Start(Fx fx, int32_t owner);
+  void Start(Fx fx, int32_t owner, float power = 1.0f);
   void Stop(Fx fx, int32_t owner);           // a loop stops emitting; its particles finish
   bool Active(Fx fx, int32_t owner) const;   // emitting (not stopping)
   int Count(int32_t owner) const;            // particles of that owner
@@ -154,6 +167,37 @@ class Watcher {
     double last[5] = {};
   };
   std::map<int32_t, S> s_;
+};
+
+// --- damage hits --------------------------------------------------------------------------------------
+// Damage type bits (CGameEffectDamage param2 >> 16, IESDP opcode 12, PST): the effects of a hit, in this
+// order: magic fire 0x200 Spectral, magic cold 0x400 Rime, fire 0x8 Burn, cold 0x2 Frost, electricity 0x4
+// Shock, acid 0x1 Corrode, poison 0x20 Toxin, stunning 0x800 Daze. Weapon damage (crushing 0, piercing 0x10,
+// missile 0x80, slashing 0x100) and plain magic 0x40 have none. -> how many written (<= 8).
+int DamageFx(uint32_t bits, Fx out[8]);
+bool IsDamageFx(Fx f);
+// A hit of `amount` HP on a creature of `max_hp`: 0.7 (a scratch) .. 2.0 (a third of its life or 30 HP).
+float DamagePower(int amount, int max_hp);
+
+// The light a damage hit throws (lighting module flash, core/flash_lights.h): colour, radius px, height px,
+// rise s, fade s, flicker (0 steady, 1 fire, 2 strobe).
+struct HitLight {
+  float r, g, b, radius, z, attack, decay;
+  int flicker;
+};
+bool DamageLight(Fx f, HitLight* out);
+
+// Starts the hit effects one damage event earns: the same effect on the same creature within `gap` s grows
+// the running one instead (damage over time, several dice of one spell). -> effects newly started.
+class HitThrottle {
+ public:
+  float gap = 0.35f;
+  int Hit(int32_t owner, uint32_t bits, int amount, int max_hp, double now, System* sys, Fx started[8]);
+  void Forget(int32_t owner);
+  void Clear() { last_.clear(); }
+
+ private:
+  std::map<std::pair<int32_t, int>, double> last_;
 };
 
 // --- the engine's colour glows ---------------------------------------------------------------------------
