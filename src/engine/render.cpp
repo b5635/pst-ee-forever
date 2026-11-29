@@ -34,14 +34,16 @@ uint64_t g_area = 0;
 void CallFn(uint64_t) { g_fn(); }
 void CallPre(uint64_t i) { g_pre[i](); }
 
+uint64_t g_calls = 0;
 void __fastcall AreaRender(void* area, void* vid) {
+  ++g_calls;
   g_vid = vid;
   g_area = reinterpret_cast<uint64_t>(area);
   // Presentation first: a camera step here is on the frame being drawn, not one frame late.
   for (int i = 0; i < g_pre_n; ++i) {
     if (g_pre_faulted[i]) continue;
     uint32_t code = 0;
-    if (!GuardedCall(&CallPre, static_cast<uint64_t>(i), &code)) {
+    if (!GuardedCall(FaultWanted("pre", i, g_calls) ? &InjectedFault : &CallPre, static_cast<uint64_t>(i), &code)) {
       g_pre_faulted[i] = true;
       Log("render: pre-draw hook %d faulted (%08X); it is turned off for this session", i, code);
     }
@@ -49,7 +51,7 @@ void __fastcall AreaRender(void* area, void* vid) {
   g_render(area, vid);
   if (g_fn && !g_faulted) {
     uint32_t code = 0;
-    if (!GuardedCall(&CallFn, 0, &code)) {
+    if (!GuardedCall(FaultWanted("overlay", 0, g_calls) ? &InjectedFault : &CallFn, 0, &code)) {
       g_faulted = true;
       Log("render: world overlay faulted (%08X); overlay off for this session", code);
     }

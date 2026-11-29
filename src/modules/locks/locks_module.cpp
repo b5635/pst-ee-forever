@@ -289,7 +289,7 @@ void InstallLockRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Locks", &LuaLocks);
   dev::AddLuaFunction("PSTF_SetLock", &LuaSetLock);
   dev::AddLuaFunction("PSTF_LockForget", &LuaForget);
-  AddTickHandler(&Tick);
+  AddTickHandler(&Tick, "locks");
   g.on = true;
   Log("locks: installed (sounds %s, retry after %d game hour(s))", g.sounds ? "on" : "off", g.retry_hours);
 }

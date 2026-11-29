@@ -15,4 +15,11 @@ void InstallCrashLog();
 // taking the game down.
 bool GuardedCall(void (*fn)(uint64_t), uint64_t arg, uint32_t* code = nullptr);
 
+// Test-only fault injection (coverage plan G22 S179): env PSTF_FAULT=site:index[:frame] (site tick | pre | overlay |
+// composite | floor; index = the handler's registration index, logged when it is added; frame = the site's call
+// count, default 600). True once, at that call: the site then runs a function that faults inside its GuardedCall.
+bool FaultWanted(const char* site, int index, uint64_t count);
+// A guarded body that faults (a write through a null pointer).
+void InjectedFault(uint64_t);
+
 }  // namespace pstf

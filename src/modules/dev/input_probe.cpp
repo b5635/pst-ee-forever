@@ -94,7 +94,7 @@ int __cdecl LuaInput(engine::LuaState* L) {
   } else {
     const size_t before = g_q.q.size();
     if (ParseInput(script, &g_q.q, &err)) n = static_cast<int>(g_q.q.size() - before);
-    if (!g_tick && n >= 0) g_tick = AddTickHandler(&OnTick);
+    if (!g_tick && n >= 0) g_tick = AddTickHandler(&OnTick, "dev input");
   }
   Log("input: script \"%s\" -> %d events%s%s", script.c_str(), n, err.empty() ? "" : ": ", err.c_str());
   engine::LuaPushNumber(L, n);

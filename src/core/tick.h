@@ -9,6 +9,6 @@ namespace pstf {
 using TickFn = void (*)(uint64_t frame);
 
 // Installs the hook on first use. False if the manifest bytes differ (then no tick ever runs).
-bool AddTickHandler(TickFn fn);
+bool AddTickHandler(TickFn fn, const char* name = "?");
 
 }  // namespace pstf

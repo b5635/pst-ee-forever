@@ -4494,11 +4494,11 @@ bool InstallTbc(const IniMap& ini) {
   if (!g_pending) {
     Log("tbc: ProcessPendingTriggers slot differs from the manifest: held creatures' triggers run at once");
   }
-  if (!AddTickHandler(&OnTick)) return false;
+  if (!AddTickHandler(&OnTick, "tbc")) return false;
   // Presentation, so it belongs to the draw pass, not to world ticks (CameraStep). If that hook cannot be
   // installed, the camera still follows, just once per tick as before.
   g.cam_pre = g.camera ? engine::InstallWorldPreDraw(&CameraStep) : false;
-  if (g.camera && !g.cam_pre) AddTickHandler(&CameraTick);
+  if (g.camera && !g.cam_pre) AddTickHandler(&CameraTick, "tbc camera");
   if (g.round_effects && !engine::InstallEffectClock(&FrozenCombatant)) g.round_effects = false;
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.

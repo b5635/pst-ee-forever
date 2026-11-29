@@ -121,7 +121,7 @@ bool InstallAutoload(const IniMap& ini) {
     Log("dev: autoload: screen/world functions differ from the manifest; off");
     return false;
   }
-  if (!AddTickHandler(&OnTick)) return false;
+  if (!AddTickHandler(&OnTick, "dev autoload")) return false;
   Log("dev: autoload on (script: %s)", g_script.empty() ? "none" : g_script.c_str());
   return true;
 }

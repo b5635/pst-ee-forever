@@ -391,7 +391,7 @@ void InstallDialogueRolls(const IniMap& ini) {
   {
     char* v = nullptr;
     size_t n = 0;
-    if (_dupenv_s(&v, &n, "PSTF_DLG_TEST") == 0 && v && v[0] == '1') AddTickHandler(&TestTick);
+    if (_dupenv_s(&v, &n, "PSTF_DLG_TEST") == 0 && v && v[0] == '1') AddTickHandler(&TestTick, "dialogue test");
     free(v);
   }
   g.on = true;

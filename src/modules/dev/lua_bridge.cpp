@@ -6,6 +6,9 @@
 // Every call is also written to pst_forever.log, so an agent can read results without a screen.
 #include "modules/dev/lua_bridge.h"
 
+#include <windows.h>
+#include <psapi.h>
+
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -89,6 +92,40 @@ int __cdecl SelfTest(LuaState* L) {
   return Ret(L, "PSTF_SelfTest", fails.empty() ? std::string("ok") : fails);
 }
 
+// PSTF_Patches() -> number of writes into Torment.exe, "rva+len,..." (each distinct site once): what our modules
+// changed in the engine (G21: with every feature off, only the dev sites: frame tick, luaAuto call).
+int __cdecl Patches(LuaState* L) {
+  std::string out;
+  std::vector<std::pair<uint32_t, uint32_t>> seen;
+  for (const auto& w : ImageWrites()) {
+    bool dup = false;
+    for (const auto& s : seen) dup = dup || s == w;
+    if (dup) continue;
+    seen.push_back(w);
+    char b[32];
+    std::snprintf(b, sizeof b, "%s%X+%u", out.empty() ? "" : ",", w.first, w.second);
+    out += b;
+  }
+  Log("lua: PSTF_Patches -> %zu sites: %s", seen.size(), out.c_str());
+  engine::LuaPushNumber(L, static_cast<double>(seen.size()));
+  engine::LuaPushString(L, out.c_str());
+  return 2;
+}
+
+// PSTF_Mem() -> private MB, working set MB, handles, GDI objects of the game process (G22 S176: flat across fights).
+int __cdecl Mem(LuaState* L) {
+  PROCESS_MEMORY_COUNTERS_EX pm{};
+  pm.cb = sizeof pm;
+  GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pm), sizeof pm);
+  DWORD handles = 0;
+  GetProcessHandleCount(GetCurrentProcess(), &handles);
+  const DWORD gdi = GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
+  const double priv = pm.PrivateUsage / 1048576.0, ws = pm.WorkingSetSize / 1048576.0;
+  Log("lua: PSTF_Mem -> private %.1f MB, working set %.1f MB, %lu handles, %lu GDI", priv, ws, handles, gdi);
+  for (double v : {priv, ws, static_cast<double>(handles), static_cast<double>(gdi)}) engine::LuaPushNumber(L, v);
+  return 4;
+}
+
 int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
   struct {
     const char* name;
@@ -97,7 +134,8 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_EngineMode", EngineMode},   {"PSTF_WorldTime", WorldTime},
                    {"PSTF_RoundsForSeconds", RoundsForSeconds},
                    {"PSTF_TbcSim", TbcSim},           {"PSTF_SelfTest", SelfTest},
-                   {"PSTF_Screen", Screen}};
+                   {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
+                   {"PSTF_Mem", Mem}};
   for (const auto& f : fns) engine::LuaRegister(L, f.name, f.fn);
   for (const auto& f : Extra()) engine::LuaRegister(L, f.first, f.second);
   Log("dev: %zu PSTF_* Lua functions registered (round length %u, engine mode %d)",
