@@ -11,6 +11,8 @@ S.maxFrames = 6000
 local hits, sum, last, t0 = 0, 0, nil, 0
 S.steps[10] = function()
 	PSTF_SetHp(S.tno(), 400, 400)
+	-- AC 10: the thug needs ~10 on the d20, so 24 hits come in time (with his own AC it needed 17-21: 1-13 hits)
+	PSTF_EvalAs(S.tno(), 'ChangeStat(Myself,ARMORCLASS,10,SET)', 1)
 	for i = 1, 7 do local p = PSTF_PartyId(i) if p and p ~= -1 then PSTF_EvalAs(p, 'JumpToPoint([200.200])', 1) end end
 	S.near(H, 50, 30)
 	PSTF_SetHp(H, 3000, 3000)
