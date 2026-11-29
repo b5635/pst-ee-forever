@@ -14,6 +14,8 @@ local only = {}
 for r in (pstfCastOnly or ''):gmatch('[^,%s]+') do only[r:upper()] = true end
 for _, s in ipairs(pstfItemList or {}) do if next(only) == nil or only[s[1]] then list[#list + 1] = s end end
 if #list == 0 then error('pstfItemList missing or -Only matched nothing') end
+-- -Only with one ability: every party member uses it once (6 turns: who it is changes what happens, S132 Ice Knife)
+if next(only) ~= nil and #list == 1 then for _ = 1, 5 do list[#list + 1] = list[1] end end
 S.maxFrames = 400000
 S.turnCap = 700
 S.roundCap = 100000
@@ -79,6 +81,7 @@ S.tick = function(frame, cur)
 		if sw then pend.swings = math.max(pend.swings or 0, sw) end
 		if pend.used and not (acting == 1 or acting == true) then pend.idle = pend.idle + 1 else pend.idle = 0 end
 		if (pend.used and pend.idle >= 30) or (not pend.used and frame - pend.frame >= 200) then PSTF_EndTurn() end
+		if frame - pend.frame == 300 then PSTF_Objects(pend.who) end  -- a long turn: what of the user's is still out (log)
 		if frame - pend.frame > 650 then S.issue('stall: ' .. pend.s[1] .. ' held the turn > 650 ticks') finishOne('stall') PSTF_EndTurn() end
 	elseif cur ~= -1 and S.isParty(cur) and frame - tstart == 3 then
 		PSTF_EndTurn()

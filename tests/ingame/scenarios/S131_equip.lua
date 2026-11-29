@@ -48,16 +48,21 @@ S.tick = function(frame, cur)
 			for i = 0, 7 do local p = PSTF_PartyId(i) if p and p ~= -1 and hp(p) < 200 then PSTF_SetHp(p, 400, 400) end end
 			PSTF_SetHp(H, 3000, 3000)
 			local s = list[idx]
-			pend = {s = s, user = cur, frame = frame, base = snap(cur), phase = 'on', used = false}
-			PSTF_EvalAs(cur, string.format('GiveItemCreate("%s",Myself,0,0,0)', s[1]), 1)
-			PSTF_EvalAs(cur, string.format('XEquipItem("%s",Myself,%d,TRUE)', s[1], s[2]), 0)
+			-- the base is read 5 ticks into the turn: the turn start's effect step (a knock-down's AC ending, S131
+			-- first run: EMBCHRM 'AC +4' on and off) lands in the derived stats a tick or two later
+			pend = {s = s, user = cur, frame = frame, phase = 'wait', used = false}
 		end
 	end
 	if pend and cur == pend.user then
 		local _, _, _, used = PSTF_TbcCurrent()
 		if used == 1 or used == true then pend.used = true end
 		local p = pend
-		if p.phase == 'on' and frame - p.frame >= 25 then
+		if p.phase == 'wait' and frame - p.frame >= 5 then
+			p.base, p.phase, p.frame = snap(cur), 'on', frame
+			p.fx0 = PSTF_Effects(cur)
+			PSTF_EvalAs(cur, string.format('GiveItemCreate("%s",Myself,0,0,0)', p.s[1]), 1)
+			PSTF_EvalAs(cur, string.format('XEquipItem("%s",Myself,%d,TRUE)', p.s[1], p.s[2]), 0)
+		elseif p.phase == 'on' and frame - p.frame >= 25 then
 			p.on = delta(p.base, snap(cur))
 			PSTF_EvalAs(cur, string.format('XEquipItem("%s",Myself,%d,FALSE)', p.s[1], p.s[2]), 1)
 			p.phase, p.t = 'off', frame
@@ -66,7 +71,19 @@ S.tick = function(frame, cur)
 			PSTF_EvalAs(cur, string.format('DestroyItem("%s")', p.s[1]), 1)
 			S.note(string.format('S131: %s slot=%d %s on=%s off=%s used=%d', p.s[1], p.s[2], p.s[5] ~= '' and p.s[5] or '-', p.on, p.off, p.used and 1 or 0))
 			if p.on ~= '-' then changed = changed + 1 else none = none + 1 end
-			if p.on ~= '-' and p.off ~= '-' then S.issue(p.s[1] .. ': stats did not go back when it came off (' .. p.off .. ')') end
+			if p.on ~= '-' and p.off ~= '-' then
+				-- XEquipItem into a slot already in use takes the worn item off, and it does not come back: its own
+				-- equipped (timing 2) effects are gone after (S131: Annah's ring under Adahn's Ring, AC +1). Not the
+				-- item under test; recorded as displaced.
+				local fx1 = PSTF_Effects(cur)
+				local function worn(t) local n = 0 for _ in tostring(t):gmatch(':2:') do n = n + 1 end return n end
+				S.note(p.s[1] .. ': effects before ' .. tostring(p.fx0) .. ' | after ' .. tostring(fx1) .. ' | state ' .. S.hx(PSTF_State(cur, 1)))
+				if worn(fx1) < worn(p.fx0) then
+					S.note(string.format('%s: displaced the item worn in slot %d (%d equipped effects before, %d after): %s left', p.s[1], p.s[2], worn(p.fx0), worn(fx1), p.off))
+				else
+					S.issue(p.s[1] .. ': stats did not go back when it came off (' .. p.off .. ')')
+				end
+			end
 			pend = nil
 			idx = idx + 1
 			PSTF_EndTurn()
