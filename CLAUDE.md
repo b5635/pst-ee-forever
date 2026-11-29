@@ -467,6 +467,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   re-evaluates its effects every tick but its expiry ticks are held, so a cut glow is also made colourless at once
   (`engine::QuietColorEffect`: param1 neutral + colour refresh flag sprite +0x48CC): `tests\ingame\statusfx_tbc.lua`
   (env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'statusfx_tbc: ok|TEST FAIL'`, shots `logs\statusfx_tbc_{pulse,quiet}.bmp`).
+  Damage hits (`[statusfx] damage`, `damage_light`): `engine::InstallDamageListener` (HP before/after
+  CGameEffectDamage::ApplyEffect) -> `DamageFx` (fire burn, magic fire spectral, cold frost, magic cold rime,
+  electricity shock, acid corrode, poison toxin, stunning daze; weapons/plain magic none), `HitThrottle` (same type
+  within 0.35 s grows the running one), a light flash through `core/flash_lights.h` drawn by the lighting pass. Log
+  `statusfx: X takes N damage of type T ...`. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\statusfx_damage.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'statusfx_damage: ok|TEST FAIL' -Close` (shots `logs\dmg_<fx>.bmp`;
+  party members resisting a type are skipped). Probes `PSTF_StatusFxHit(id, bits, amount)` (fake hit),
+  `PSTF_StatusFxHits()` (events, starts, flashes, lighting frames with a flash, live, last).
+  Nordom's bolts (`NDMAROE`) are solid: `data/vfxglow.tsv` glow 0 soften 0.
 - Saving-throw banner (`[tbc] save_banner`, rules `src/modules/tbc/save_banner.h`, art `python -I tools/make_save_bams.py
   [--preview OUT.png]` -> `data/override/PFSVOK.BAM`/`PFSVBAD.BAM`, reference clip youtube.com/shorts/WyovFSwwKvg): every save,
   made or failed, shows "[icon] Save Success: N (Death)" over the creature (UI menus PSTF_SAVE1..6, one each so each fades

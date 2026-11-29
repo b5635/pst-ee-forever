@@ -223,6 +223,11 @@ struct FloaterInfo {
 };
 using FloaterFn = bool (*)(const FloaterInfo&);
 bool InstallFloaterHook(FloaterFn fn);
+// After each CGameEffectDamage::ApplyEffect that took hit points: fn(target id, damage type bits (param2 >> 16,
+// as FloaterInfo::damage_bits), HP lost (sprite +0x574 before - after)). Game thread. Shares the damage hook
+// with InstallFloaterHook (either installs it).
+using DamageFn = void (*)(int32_t target, uint32_t bits, int amount);
+bool InstallDamageListener(DamageFn fn);
 // After CScreenWorld::StartDeath (the protagonist died and gets up: the engine has queued a party LeaveAreaLUA to
 // the revival point or the Mortuary, symbols.h kRvaStartDeath), fn runs on the game thread.
 using DeathFn = void (*)();

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "core/flash_lights.h"
 #include "core/inflate.h"
 #include "core/log.h"
 #include "engine/combat.h"
@@ -36,6 +37,16 @@ constexpr unsigned kQuads = 0x0007, kBlend = 0x0BE2, kVertexShader = 0x8B31, kFr
 System g_sys;
 Watcher g_watch;
 GlowCutter g_cut;
+HitThrottle g_hits;
+bool g_damage_light = true;
+struct PendingHit {
+  int32_t id;
+  uint32_t bits;
+  int amount;
+};
+std::vector<PendingHit> g_pending;  // damage events from inside the engine's apply, handled in PreDraw
+uint64_t g_hit_events = 0, g_hit_starts = 0, g_flashes = 0;
+std::string g_last_hit = "-";
 bool g_resist_on = true;
 std::wstring g_resist_sound;  // pst_forever\sounds\spell_resist.wav, "" = silent
 engine::Gl g_gl = {};
@@ -203,6 +214,53 @@ void OnResist(int32_t target) {
   Log("statusfx: %X resisted a spell: mantle", static_cast<unsigned>(target));
 }
 
+// CGameEffectDamage::ApplyEffect took hit points (inside the engine's effect pass): kept for PreDraw.
+void OnDamage(int32_t target, uint32_t bits, int amount) {
+  ++g_hit_events;
+  if (g_pending.size() < 64) g_pending.push_back({target, bits, amount});
+}
+
+// Damage hits -> their effects and light flashes.
+void HandleHits(uint64_t area, double now) {
+  for (const PendingHit& h : g_pending) {
+    engine::SpriteInfo sp;
+    if (!engine::GetSprite(h.id, &sp) || sp.area != area) continue;
+    Fx all[8];
+    const int k = DamageFx(h.bits, all);
+    if (!k) continue;  // weapon or plain magic damage: nothing of ours
+    Fx started[8];
+    const int n = g_hits.Hit(h.id, h.bits, h.amount, sp.max_hp, now, &g_sys, started);
+    std::string names;
+    for (int i = 0; i < k; ++i) names += std::string(names.empty() ? "" : ",") + FxName(all[i]);
+    Remember(h.id);
+    g_hit_starts += static_cast<uint64_t>(n);
+    g_last_hit = names;
+    const float power = DamagePower(h.amount, sp.max_hp);
+    Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f%s", static_cast<unsigned>(h.id),
+        h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
+    if (!g_damage_light) continue;
+    int x = sp.x, y = sp.y;
+    engine::InterpDrawPos(h.id, &x, &y);
+    for (int i = 0; i < n; ++i) {
+      HitLight hl;
+      if (!DamageLight(started[i], &hl)) continue;
+      FlashLight f;
+      f.x = float(x);
+      f.y = float(y);
+      f.z = hl.z;
+      f.radius = hl.radius * (0.8f + 0.2f * power);
+      f.r = hl.r, f.g = hl.g, f.b = hl.b;
+      f.t0 = now;
+      f.attack = hl.attack;
+      f.decay = hl.decay;
+      f.flicker = hl.flicker;
+      PushFlash(f);
+      ++g_flashes;
+    }
+  }
+  g_pending.clear();
+}
+
 // States -> effects, and the engine's colour glows cut (10 times a second).
 void Scan(double now) {
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
@@ -255,11 +313,14 @@ void PreDraw() {
   if (area != g_area) {  // another area: nothing carries over
     g_sys.Clear();
     g_watch.Clear();
+    g_hits.Clear();
+    g_pending.clear();
     g_owners.clear();
     g_area = area;
     dt = 0;
   }
   if (!area) return;
+  if (!g_pending.empty()) HandleHits(area, double(now) / 1000.0);
   if (now - g_last_scan >= 100) {
     g_last_scan = now;
     Scan(double(now) / 1000.0);
@@ -442,6 +503,35 @@ int __cdecl LuaEffects(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_StatusFxHit(id, bits, amount) -> 1: a damage event as the engine's damage effect reports one (its
+// effects and flash; no hit points taken).
+int __cdecl LuaHit(engine::LuaState* L) {
+  const int32_t id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const uint32_t bits = static_cast<uint32_t>(engine::LuaNumberArg(L, 2, 0));
+  const int amount = static_cast<int>(engine::LuaNumberArg(L, 3, 5));
+  engine::SpriteInfo sp;
+  const bool ok = engine::GetSprite(id, &sp);
+  if (ok) OnDamage(id, bits, amount);
+  Log("lua: PSTF_StatusFxHit(%X, %X, %d) -> %d", static_cast<unsigned>(id), bits, amount, ok ? 1 : 0);
+  engine::LuaPushNumber(L, ok ? 1 : 0);
+  return 1;
+}
+
+// PSTF_StatusFxHits() -> damage events seen, hit effects started, light flashes thrown, frames the lighting
+// pass drew a flash, flashes in flight, the last hit's effect names.
+int __cdecl LuaHits(engine::LuaState* L) {
+  Log("lua: PSTF_StatusFxHits -> events %llu starts %llu flashes %llu lit frames %llu live %zu last %s",
+      static_cast<unsigned long long>(g_hit_events), static_cast<unsigned long long>(g_hit_starts),
+      static_cast<unsigned long long>(g_flashes), g_flash_lit_frames, g_flash_lights.size(), g_last_hit.c_str());
+  engine::LuaPushNumber(L, double(g_hit_events));
+  engine::LuaPushNumber(L, double(g_hit_starts));
+  engine::LuaPushNumber(L, double(g_flashes));
+  engine::LuaPushNumber(L, double(g_flash_lit_frames));
+  engine::LuaPushNumber(L, double(g_flash_lights.size()));
+  engine::LuaPushString(L, g_last_hit.c_str());
+  return 6;
+}
+
 }  // namespace
 
 void InstallStatusFx(const IniMap& ini) {
@@ -474,6 +564,9 @@ void InstallStatusFx(const IniMap& ini) {
     if (engine::InstallRollHooks()) engine::SetResistListener(&OnResist);
     else Log("statusfx: CheckSave hook failed: no spell mantle");
   }
+  const bool damage = IniBool(ini, "statusfx.damage", true);
+  g_damage_light = IniBool(ini, "statusfx.damage_light", true);
+  if (damage && !engine::InstallDamageListener(&OnDamage)) Log("statusfx: damage hook failed: no hit effects");
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
   if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
   dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
@@ -481,10 +574,12 @@ void InstallStatusFx(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_StatusFxPlay", &LuaPlay);
   dev::AddLuaFunction("PSTF_StatusFxApply", &LuaApply);
   dev::AddLuaFunction("PSTF_StatusFxEffects", &LuaEffects);
-  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, glows %.0f s, repeat %.0f s, "
-      "size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, g_cut.cut_after, g_watch.repeat,
-      g_sys.scale);
+  dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
+  dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
+  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, damage %d light %d, glows "
+      "%.0f s, repeat %.0f s, size %.2f)",
+      on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,
+      g_cut.cut_after, g_watch.repeat, g_sys.scale);
 }
 
 }  // namespace pstf::statusfx
