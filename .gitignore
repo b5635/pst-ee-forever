@@ -25,3 +25,7 @@ __pycache__/
 *.sqlite
 *.exe
 *.i64
+
+# media and showcase video scripts (local only)
+*.mp3
+/tools/showcase/
