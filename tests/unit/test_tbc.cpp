@@ -320,6 +320,43 @@ TEST_CASE("tbc census: start, join, leave") {
   CHECK((e.leave == std::vector<int32_t>{2}));
 }
 
+TEST_CASE("tbc census: unseen hostiles (closed room, S182) start nothing and do not join") {
+  Radii r;
+  auto ids = [](const CensusOut& c) {
+    std::vector<int32_t> v;
+    for (const auto& s : c.join) v.push_back(s.id);
+    std::sort(v.begin(), v.end());
+    return v;
+  };
+  std::vector<Seen> w = {
+      {1, true, 2, true, 1000, 1000},
+      {10, false, 255, true, 1300, 1000},  // guard behind a closed door, 300 px
+      {11, false, 255, true, 1400, 1000},  // its neighbour, seen
+  };
+  w[1].seen = false;
+  w[2].seen = false;
+  CHECK(!Census(w, {}, false, r).start);  // nobody seen, nobody engaged: no fight
+  r.sees = false;
+  CHECK(Census(w, {}, false, r).start);   // the toggle: distance alone
+  r.sees = true;
+  w[2].seen = true;
+  auto c = Census(w, {}, false, r);
+  CHECK(c.start);
+  CHECK((ids(c) == std::vector<int32_t>{1, 11}));  // the hidden guard stays out
+  // engaged although unseen: it attacks a party member, or a party member targets it
+  w[2].seen = false;
+  w[1].fighting = true, w[1].target = 1;
+  CHECK(Census(w, {}, false, r).start);
+  w[1].fighting = false, w[1].target = -1;
+  w[0].target = 10;
+  CHECK(Census(w, {}, false, r).start);
+  w[0].target = -1;
+  // running: an unseen one in join range waits; once it comes through the door (seen) it joins
+  CHECK(Census(w, {1, 11}, true, r).join.empty());
+  w[1].seen = true;
+  CHECK((ids(Census(w, {1, 11}, true, r)) == std::vector<int32_t>{10}));
+}
+
 TEST_CASE("tbc census: a neutral fighting a combatant joins on the other side") {
   Radii r;
   auto find = [](const CensusOut& c, int32_t id) -> const Seen* {

@@ -31,12 +31,14 @@ struct Seen {
   int32_t target = -1;    // its current action's target (engine UpdateTarget), -1: none
   bool fighting = false;  // its current action is an attack or a spell (target is a foe)
   bool ally = false;      // output only: a neutral joining on the party's side
+  bool seen = true;       // a party member sees its tile (engine vis map: walls and closed doors block it)
 };
 
 struct Radii {
   int start = 450;   // a hostile this close to a party member starts a fight
   int join = 650;    // creatures this close to a party member join (or are pulled in at start)
   int leave = 1100;  // a hostile farther than this from every party member has left the fight
+  bool sees = true;  // [tbc] start_sees: a hostile starts or joins only if the party sees it or it is engaged
 };
 
 struct CensusOut {
@@ -67,6 +69,24 @@ constexpr bool NudgeTargetSeen(int64_t target_state, int32_t see_invisible, int3
   return target_state < 0 || (target_state & (kStateInvisible | kStateImprovedInvisibility)) == 0;
 }
 
+// A hostile counts for the start and the join only when a party member sees it, or it is engaged: its attack
+// or spell targets a party member or a combatant, or a party member / combatant targets it. Guards behind a
+// closed door 400 px away do not start a fight (S182); in real time their scripts' See() finds nobody either.
+inline bool Engaged(const Seen& s, const std::vector<Seen>& all, const std::vector<int32_t>& in_fight) {
+  auto mine = [&](int32_t id) {
+    if (std::find(in_fight.begin(), in_fight.end(), id) != in_fight.end()) return true;
+    return std::any_of(all.begin(), all.end(), [&](const Seen& p) { return p.id == id && p.party; });
+  };
+  if (s.fighting && s.target != s.id && s.target != -1 && mine(s.target)) return true;
+  return std::any_of(all.begin(), all.end(), [&](const Seen& c) {
+    return c.alive && c.id != s.id && c.target == s.id && (c.fighting || c.party) && mine(c.id);
+  });
+}
+inline bool HostileCounts(const Seen& s, const std::vector<Seen>& all, const std::vector<int32_t>& in_fight,
+                          const Radii& r) {
+  return !r.sees || s.seen || Engaged(s, all, in_fight);
+}
+
 // `in_fight`: ids the director currently has; `hostile_side`: those of them on the hostile side.
 // `running`: a fight is on.
 inline CensusOut Census(const std::vector<Seen>& all, const std::vector<int32_t>& in_fight,
@@ -76,13 +96,15 @@ inline CensusOut Census(const std::vector<Seen>& all, const std::vector<int32_t>
   auto in = [&](int32_t id) { return has(in_fight, id); };
   if (!running) {
     out.start = std::any_of(all.begin(), all.end(), [&](const Seen& s) {
-      return s.alive && !s.party && IsHostileEa(s.ea) && NearAnyParty(s, all, r.start);
+      return s.alive && !s.party && IsHostileEa(s.ea) && NearAnyParty(s, all, r.start) &&
+             HostileCounts(s, all, in_fight, r);
     });
     if (!out.start) return out;
   }
   for (const auto& s : all) {
     if (!s.alive || in(s.id)) continue;
-    if (s.party || ((IsHostileEa(s.ea) || IsFriendlyEa(s.ea)) && NearAnyParty(s, all, r.join)))
+    if (s.party || (IsFriendlyEa(s.ea) && NearAnyParty(s, all, r.join)) ||
+        (IsHostileEa(s.ea) && NearAnyParty(s, all, r.join) && HostileCounts(s, all, in_fight, r)))
       out.join.push_back(s);
   }
   // Sides of everyone in the fight after this scan: 1 party side, 2 hostile side, 0 not in it.

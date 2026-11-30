@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -222,6 +223,7 @@ struct State {
   bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
   bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
   bool nudge_sees = true;            // [tbc] nudge_sees: the nudge never targets a party member invisible to the AI (S142)
+  std::set<int32_t> unseen;          // hostiles left out of the census as unseen (logged once each)
   // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
   bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
   bool cut_on = false, cut_logged = false;
@@ -688,6 +690,7 @@ void Scan(uint32_t now) {
     g.regions.clear();
     g.regions_at = 0;
     g.in_region.clear();
+    g.unseen.clear();
   }
   // Cutscene mode (G5): a running fight hands back at once; none starts while it is on (the cutscene scripts drive
   // the creatures, CutSceneId); hostiles made during it start their fight after EndCutSceneMode.
@@ -708,12 +711,25 @@ void Scan(uint32_t now) {
     g.first_seen.emplace(s.id, now);
     seen.push_back({s.id, Contains(g.party, s.id), s.ea, s.alive, s.x, s.y, s.target,
                     IsAttackAction(s.action) || IsCastAction(s.action)});
+    if (!seen.back().party && IsHostileEa(s.ea)) seen.back().seen = engine::PartyVisBits(s.id) != 0;  // -1 unreadable: seen
   }
   std::vector<int32_t> hostile_side;
   for (int32_t id : g.in)
     if (const Combatant* hc = g.dir ? g.dir->Find(id) : nullptr)
       if (hc->r.side == Side::Hostile) hostile_side.push_back(id);
   const CensusOut c = Census(seen, g.in, g.running, g.radii, hostile_side);
+  // A hostile in start/join range that the party cannot see and that fights nobody of ours (behind a wall or a
+  // closed door) is left out: logged once per creature and area each time it goes unseen.
+  for (const auto& s : seen) {
+    const bool hidden = g.radii.sees && s.alive && !s.party && IsHostileEa(s.ea) && !Contains(g.in, s.id) &&
+                        NearAnyParty(s, seen, g.running ? g.radii.join : g.radii.start) && !s.seen &&
+                        !Engaged(s, seen, g.in);
+    if (hidden && g.unseen.insert(s.id).second)
+      Log("tbc: %s is hostile and near but unseen (no party sight of its tile, engaged with nobody): %s",
+          Who(s.id).c_str(), g.running ? "does not join" : "starts no fight");
+    else if (!hidden && s.seen)
+      g.unseen.erase(s.id);
+  }
   if (!g.running) {
     if (c.start && !g.no_fight && !g.stale_hold.at.empty()) {
       if (g.stale_hold.Holds(StaleAt(c.join))) {
@@ -3644,6 +3660,22 @@ int __cdecl LuaSide(engine::LuaState* L) {
   engine::LuaPushString(L, engine::ScriptName(id).c_str());
   return 5;
 }
+// PSTF_Seen(id) -> the party's vis bits on its tile (0 unseen, -1 unreadable), engaged (1/0): the census's sight rule.
+int __cdecl LuaSeen(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const int bits = engine::PartyVisBits(id);
+  std::vector<Seen> all;
+  for (const auto& s : engine::AllSprites())
+    all.push_back({s.id, Contains(g.party, s.id), s.ea, s.alive, s.x, s.y, s.target,
+                   IsAttackAction(s.action) || IsCastAction(s.action)});
+  bool engaged = false;
+  for (const auto& s : all)
+    if (s.id == id) engaged = Engaged(s, all, g.in);
+  Log("lua: PSTF_Seen(%X) -> vis %X, engaged %d", static_cast<unsigned>(id), static_cast<unsigned>(bits), engaged ? 1 : 0);
+  engine::LuaPushNumber(L, bits);
+  engine::LuaPushNumber(L, engaged ? 1 : 0);
+  return 2;
+}
 // PSTF_MakeEnemy(id) -> the engine's Enemy() on that creature.
 // PSTF_GroundFx(kind, id) -> 1: plays a maneuver ground effect at the creature's feet (0 run burst, 1 run trail,
 // 2 withdraw smoke, 3 withdraw trail, 4 knock-down dust), as UseManeuver/RunDust/ApplyTrips do. For screenshots.
@@ -4433,6 +4465,7 @@ bool InstallTbc(const IniMap& ini) {
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
   g.nudge_sees = IniBool(ini, "tbc.nudge_sees", true);
+  g.radii.sees = IniBool(ini, "tbc.start_sees", true);
   g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
@@ -4640,6 +4673,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Clocks", &LuaClocks);
   dev::AddLuaFunction("PSTF_FightId", &LuaFightId);
   dev::AddLuaFunction("PSTF_Side", &LuaSide);
+  dev::AddLuaFunction("PSTF_Seen", &LuaSeen);
   dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);
   dev::AddLuaFunction("PSTF_DiceRect", &LuaDiceRect);
   dev::AddLuaFunction("PSTF_AttackDieDraw", &LuaAttackDieDraw);
