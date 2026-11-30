@@ -8,6 +8,9 @@
 # Sound: tools\audio_loop.py records the speakers (WASAPI loopback) beside ffmpeg; both log the wall clock
 # of their first sample/frame (ffmpeg via RTCTIME + showinfo in an FFREPORT log), and the mux lines them up.
 # -NoAudio = video only. Needs PyAudioWPatch (python -m pip install --user PyAudioWPatch).
+# -Grab dda | gdi | auto (default): Desktop Duplication, or GDI (gdigrab: slower, but works when Desktop
+# Duplication gives no frames, seen 2026-11-30 with the only display on DXGI output 0). auto tries one
+# Desktop Duplication frame first (5 s) and falls back to GDI; the choice is printed ('record: capture ...').
 param(
   [Parameter(Mandatory)] [string]$Out,
   [Parameter(Mandatory)] [hashtable]$Launch,
@@ -19,12 +22,22 @@ param(
   [string]$Ffmpeg = 'ffmpeg',
   [switch]$NoAudio,
   [switch]$DrawMouse,   # show the mouse pointer in the video
+  [ValidateSet('auto', 'dda', 'gdi')] [string]$Grab = 'auto',
   [switch]$Clicks       # log lines 'showcase_click: DX,DY' / 'showcase_mouse: ...' drive the real mouse (see below)
 )
 $ErrorActionPreference = 'Stop'
 $Out = [IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
 $log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
+$ffExe = (Get-Command $Ffmpeg).Source
+if ($Grab -eq 'auto') {
+  $probe = Join-Path $env:TEMP 'pstf_dda_probe.png'
+  Remove-Item $probe -ErrorAction SilentlyContinue
+  $p = Start-Process $ffExe -ArgumentList "-hide_banner -loglevel error -y -f lavfi -i ddagrab=output_idx=${Output}:framerate=10,hwdownload,format=bgra -frames:v 1 `"$probe`"" -PassThru -WindowStyle Hidden
+  if (-not $p.WaitForExit(5000)) { $p.Kill() }
+  $Grab = if (Test-Path $probe) { 'dda' } else { 'gdi' }
+}
+Write-Host "record: capture $Grab"
 $t0 = Get-Date
 
 $Launch['Close'] = $true
@@ -41,7 +54,6 @@ while ($job.State -eq 'Running') {
       (Select-String -Path $log -Pattern $StartAt -Quiet)) { break }
   Start-Sleep -Milliseconds 100
 }
-$ffExe = (Get-Command $Ffmpeg).Source
 $dir = Split-Path -Parent $Out
 $stem = [IO.Path]::GetFileNameWithoutExtension($Out)
 $video = if ($NoAudio) { $Out } else { Join-Path $dir "$stem.video.mp4" }
@@ -62,12 +74,35 @@ if ($job.State -eq 'Running') {
   }
   # Branch 2 of the graph logs the first frame's wall clock (RTCTIME, us since 1970) for the audio sync.
   $dm = if ($DrawMouse) { 1 } else { 0 }
-  $filter = "ddagrab=output_idx=${Output}:framerate=${Fps}:draw_mouse=${dm},hwdownload,format=bgra,split[v][s];" +
-            "[v]scale=${Width}:-2:flags=lanczos,format=yuv420p[out0];" +
-            "[s]select=eq(n\,0),setpts=RTCTIME/1000000/TB,showinfo,nullsink"
+  $tail = "[v]scale=${Width}:-2:flags=lanczos,format=yuv420p[out0];" +
+          "[s]select=eq(n\,0),setpts=RTCTIME/1000000/TB,showinfo,nullsink"
+  if ($Grab -eq 'gdi') {
+    # the desktop under the game window's client area when it is not full screen (GDI reads a GL window's
+    # own surface as one stale frame, the desktop it is composed into moves); else the whole desktop
+    $gw = Get-Process Torment -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    $src = 'desktop'
+    if ($gw) {
+      Add-Type -Namespace Pstf -Name Win -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetClientRect(System.IntPtr h, int[] r);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool ClientToScreen(System.IntPtr h, int[] p);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+'@ -ErrorAction SilentlyContinue
+      $r = New-Object int[] 4; $pt = New-Object int[] 2
+      if ([Pstf.Win]::GetClientRect($gw.MainWindowHandle, $r) -and [Pstf.Win]::ClientToScreen($gw.MainWindowHandle, $pt)) {
+        $cw, $ch = ($r[2] - $r[2] % 2), ($r[3] - $r[3] % 2)
+        $sw0, $sh0 = [Pstf.Win]::GetSystemMetrics(0), [Pstf.Win]::GetSystemMetrics(1)
+        if ($cw -gt 0 -and ($cw -lt $sw0 -or $ch -lt $sh0)) { $src = "-offset_x $($pt[0]) -offset_y $($pt[1]) -video_size ${cw}x${ch} -i desktop" }
+      }
+    }
+    Write-Host "record: gdigrab $src"
+    if ($src -eq 'desktop') { $src = '-i desktop' }
+    $in = "-f gdigrab -framerate $Fps -draw_mouse $dm $src -filter_complex `"[0:v]split[v][s];$tail`" -map `"[out0]`""
+  } else {
+    $in = "-f lavfi -i `"ddagrab=output_idx=${Output}:framerate=${Fps}:draw_mouse=${dm},hwdownload,format=bgra,split[v][s];$tail`""
+  }
   $psi = New-Object Diagnostics.ProcessStartInfo
   $psi.FileName = $ffExe
-  $psi.Arguments = "-hide_banner -loglevel error -y -f lavfi -i `"$filter`" -c:v libx264 -preset veryfast -crf 16 -r $Fps `"$video`""
+  $psi.Arguments = "-hide_banner -loglevel error -y $in -c:v libx264 -preset veryfast -crf 16 -r $Fps `"$video`""
   $psi.UseShellExecute = $false
   $psi.RedirectStandardInput = $true
   $psi.WorkingDirectory = $dir

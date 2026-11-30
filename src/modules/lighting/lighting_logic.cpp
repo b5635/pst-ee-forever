@@ -751,6 +751,9 @@ const char* DebugName(DebugMode m) {
     case DebugMode::Sprites: return "sprites";
     case DebugMode::EmisRaw: return "emisraw";
     case DebugMode::Untinted: return "untinted";
+    case DebugMode::Height: return "height";
+    case DebugMode::Normals: return "normals";
+    case DebugMode::Ao: return "ao";
   }
   return "?";
 }

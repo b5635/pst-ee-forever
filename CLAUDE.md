@@ -208,6 +208,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_LightCompareResult()` (falloff buffer vs `DebugFalloffAt`), `PSTF_LightShot(path)`; env `PSTF_LIGHT_DEBUG=N`.
   Log: `lighting: <WED>: N baked lights ...` per area. Data: `<game>\pst_forever\assets\lighting\<WED>\` (copied from GemRB).
   Script area travel from Lua does not work (tried LeaveAreaLUA/Panic, ActionOverride, MoveGlobalsTo): use a save.
+  Layer views + wipe (showcase): `PSTF_LightDebug` 9 height map (shaded by the normals; creatures amber), 10 normals
+  (creature x/z doubled for the view), 11 AO; `PSTF_LightSplit(f[, left_mode[, from, ms]])` shows left_mode (4/2 = the
+  engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn
+  frame, `WipeAt`). Test: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\lighting_layers.lua -Env @{PSTF_TEST_TICK='1';
+  PSTF_TBC_NOFIGHT='1'} -Until 'lighting_layers: ok|TEST FAIL' -Close` (shots `logs\layer_<mode>_<split>.bmp`).
+  Lighting Shorts: `tools\showcaseecord_light.ps1 [-Only walk,spells,layers] [-Dry]` (bg3_lib + `light_lib.lua` +
+  `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `buildec\light\dry_<clip>\`; parks the mouse mid-screen:
+  at a window edge it scrolls the view off the lock camera), `python -I tools/showcase/make_light.py [--only ignus|layers]
+  [--preview]` (cut points = the clips' `title X` notes, rows in SHORTS; reuses make_short.build).
+  `toolsecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
+  the display on the GTX 1660, D3D's default adapter the 4060 Ti without one; the game then runs in a 1024x768 window and
+  gdigrab takes the desktop under its client area: a GL window's own surface reads as one stale frame).
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_fx: ok|TEST FAIL' -Close` (Dak'kon casts SPWI107).
   Probes: `PSTF_LightFx()` (glows, table hits, fx lights, frames with one, strongest light x/y; logs RenderTexture call
