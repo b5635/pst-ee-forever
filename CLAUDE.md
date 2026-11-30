@@ -431,6 +431,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_walk: ok|TEST FAIL' -Close -Timeout 300`. Engine fact: an AI's
   Attack chase turns running off every tick; re-setting the walk sequence each time froze its frame (ForceRun now only
   re-sets when the cycle 4/5 must change). combat.log `AI ... path X ft of 31` lines.
+- Litany of Curses (op 358 queues RunningAttack(Morte) every AI update, no STATE bit): `tools\launch.ps1 -Save 000000990 -Lua
+  tests\ingame\tbc_litany.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_litany: ok|TEST FAIL' -Close -Timeout 400` (foe beside TNO targets Morte).
 - Missile of Patience: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_mop.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_FEEDBACK_LOG='1'} -Until 'tbc_mop: ok|TEST FAIL' -Close` (3 shots, then gone). Probes `PSTF_Cursor()` (CInfGame
   +0x78B8, 20 = a hovering missile waits), `PSTF_MopFire(caster, target)` (a target click: caster +0x5124 = id+1).
