@@ -341,7 +341,19 @@ enum class DebugMode : int {
   Sprites = 6,    // creatures violet, coverage-only (engine shadow blobs) green, buffer-only red, key shadows yellow
   EmisRaw = 7,    // the emissive capture as drawn (colour), over the scene dimmed to a quarter
   Untinted = 8,   // the untinted effect cover (red) and the unlit effect cover (green) over the dimmed scene
+  Height = 9,     // layer view: the area height map (grey, white = highest), creatures' depth maps amber
+  Normals = 10,   // layer view: area and creature normals as colour (x red, toward the camera green, up blue)
+  Ao = 11,        // layer view: the area's ambient occlusion (grey, black = enclosed)
 };
+constexpr int kDebugModeMax = 11;
+
+// The wipe's position (PSTF_LightSplit) after elapsed_ms of a ms-long sweep from -> to, eased in and out
+// (smoothstep); ms <= 0 = at `to` at once.
+inline float WipeAt(float from, float to, double elapsed_ms, double ms) {
+  if (ms <= 0 || elapsed_ms >= ms) return to;
+  const double t = elapsed_ms <= 0 ? 0.0 : elapsed_ms / ms;
+  return float(from + (to - from) * (t * t * (3.0 - 2.0 * t)));
+}
 const char* DebugName(DebugMode m);
 
 }  // namespace pstf::lighting

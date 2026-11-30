@@ -96,8 +96,13 @@ struct CompUni {
   int scene, light, vp_origin, vp_size, mode, keep, max_light, emis, bloom, height, map, texel, has_height,
       emis_keep, bloom_strength, atmo, haze_colour, fx_boost, fringe, info, cov, shadow, sprites, ambient,
       shadow_strength, cov_valid, engine_tint, lm, lm_pool, lm_mean, lm_area, ao, sprite_ao, ao_texel, fxm,
-      fxm_valid;
+      fxm_valid, normal_map, has_normals, height_max, split, split_mode;
 } g_cu = {};
+float g_height_max = 0;  // highest height of the area (layer view 9)
+float g_split = -1;      // wipe: viewport fraction (PSTF_LightSplit), < 0 off; sweeps from g_split_from
+float g_split_from = -1;
+double g_split_t0 = 0, g_split_ms = 0;
+DebugMode g_split_mode = DebugMode::Off;
 struct PaintUni {
   int target, scene, vp_origin, map, emitter, gain, engine_tint;
 } g_pnu = {};
@@ -422,6 +427,11 @@ uniform float u_spriteAO;  // sprite_ao strength (0 = off)
 uniform float u_aoTexel;
 uniform sampler2D u_fxm;   // effect mask: rgb what untinted draws added, a their alpha (window px)
 uniform int u_fxmValid;
+uniform sampler2D u_normalMap;  // normal.bin (layer view 10)
+uniform int u_hasNormals;
+uniform float u_heightMax;      // the area's highest height (layer view 9)
+uniform float u_split;          // wipe: window x left of which u_splitMode is shown (< 0 = off)
+uniform int u_splitMode;
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 // lighting_logic EmissiveWeight: brightness ramp raised by saturation.
 float emisWeight(vec3 c) {
@@ -434,13 +444,13 @@ float heightAt(vec2 area) {
   ivec2 t = clamp(ivec2(floor(area / max(u_texel, 1.0))), ivec2(0), sz - ivec2(1));
   return texelFetch(u_height, t, 0).r;
 }
-void main() {
+vec4 shade(int mode) {
   vec2 p = gl_FragCoord.xy - u_vpOrigin;
   vec4 c = texelFetch(u_scene, ivec2(floor(p)), 0);
-  if (u_mode == 2) { gl_FragColor = c; return; }
+  if (mode == 2 || mode == 4) return c;  // round trip; 4 only gets here as the wipe's vanilla side
   vec2 uv = p / u_vpSize;
   vec3 l = texture(u_light, uv).rgb;
-  if (u_mode == 1 || u_mode == 3) { gl_FragColor = vec4(l, c.a); return; }
+  if (mode == 1 || mode == 3) { return vec4(l, c.a); }
   vec4 ecs = texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy)), 0);
   vec3 ec = ecs.rgb * step(0.0001, u_emisKeep);
   // a.k.a. EffectCover; the capture's alpha = a self-lit creature (Ignus) drawn there: all of it unlit
@@ -457,9 +467,9 @@ void main() {
   // Colour fringe: red and blue of the halo sampled a little apart along the direction from the centre.
   vec2 fd = normalize(uv - 0.5 + 1e-5) * u_fringe / vec2(textureSize(u_bloom, 0));
   vec3 b = vec3(texture(u_bloom, uv + fd).r, texture(u_bloom, uv).g, texture(u_bloom, uv - fd).b);
-  if (u_mode == 5) { gl_FragColor = vec4(e, luma(b) * 4.0, luma(c.rgb) * 0.25, c.a); return; }
-  if (u_mode == 7) { gl_FragColor = vec4(max(ec, c.rgb * 0.25), c.a); return; }
-  if (u_mode == 8) { gl_FragColor = vec4(untinted, fxCover, luma(c.rgb) * 0.25, c.a); return; }
+  if (mode == 5) { return vec4(e, luma(b) * 4.0, luma(c.rgb) * 0.25, c.a); }
+  if (mode == 7) { return vec4(max(ec, c.rgb * 0.25), c.a); }
+  if (mode == 8) { return vec4(untinted, fxCover, luma(c.rgb) * 0.25, c.a); }
   vec4 si = texelFetch(u_info, ivec2(floor(p)), 0);
   bool spr = false;
   if (u_sprites == 1 && si.g >= 0.0) {
@@ -467,7 +477,7 @@ void main() {
     ivec2 cs = textureSize(u_cov, 0);
     spr = cp.x < cs.x && cp.y < cs.y && texelFetch(u_cov, cp, 0).a > 0.5;
   }
-  if (u_mode == 6) {  // creatures violet (brighter = normal facing right), engine shadow blobs and other
+  if (mode == 6) {  // creatures violet (brighter = normal facing right), engine shadow blobs and other
     // coverage-only pixels green, buffer-only red, key shadows yellow, the rest dimmed grey
     float cov = texelFetch(u_cov, ivec2(floor(gl_FragCoord.xy)), 0).a;
     float sh = texture(u_shadow, uv).r;
@@ -476,8 +486,31 @@ void main() {
     else if (si.g >= 0.0) g = vec3(0.8, 0.0, 0.0);
     else if (cov > 0.5) g = vec3(0.0, 0.7, 0.0);
     else g += vec3(sh, sh, 0.0) * 0.8;
-    gl_FragColor = vec4(g, c.a);
-    return;
+    return vec4(g, c.a);
+  }
+  if (mode >= 9 && mode <= 11) {  // layer views (lighting_logic DebugMode): what the lighting reads
+    vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
+    vec3 g;
+    // normals in area space (x right, y toward the camera, z up); creatures' x/z doubled for the view only
+    vec3 an = vec3(0.0, 0.0, 1.0);
+    if (u_hasNormals == 1)
+      an = texture(u_normalMap, (m / max(u_texel, 1.0) + 0.5) / vec2(textureSize(u_normalMap, 0))).rgb * 2.0 - 1.0;
+    vec3 sn = normalize(vec3(si.b * 2.0, sqrt(max(0.0, 1.0 - si.b * si.b - si.a * si.a)), si.a * 2.0));
+    vec3 key = normalize(vec3(-0.5, 0.6, 0.8));  // sculpted look: a light from the upper left
+    if (mode == 9) {  // height, shaded by the normals
+      float hh = u_hasHeight == 1 ? heightAt(m) : 0.0;
+      float v = 0.1 + 0.9 * pow(clamp(hh / max(u_heightMax, 1.0), 0.0, 1.0), 0.6);
+      g = vec3(v) * (0.45 + 0.75 * max(dot(normalize(an), key), 0.0));
+      if (spr) g = mix(vec3(0.3, 0.12, 0.03), vec3(1.0, 0.8, 0.45), clamp(si.r / 110.0, 0.0, 1.0)) * (0.35 + 0.85 * max(dot(sn, key), 0.0));
+    } else if (mode == 10) {
+      g = spr ? sn * 0.5 + 0.5 : an * 0.5 + 0.5;
+    } else {
+      ivec2 az = textureSize(u_ao, 0);
+      float a = az.x > 1 ? texelFetch(u_ao, clamp(ivec2(floor(m / max(u_aoTexel, 1.0))), ivec2(0), az - ivec2(1)), 0).r : 1.0;
+      g = vec3(a);
+      if (spr) g = vec3(0.55, 0.5, 0.6) * a;
+    }
+    return vec4(g, c.a);
   }
   if (spr) {
     // LM as the sprite's ambient: the scene's darkening, plus what the lights add above the area ambient,
@@ -528,7 +561,14 @@ void main() {
     vec3 bb = b * u_bloomStrength;
     lit = lit + bb * (1.0 - lit * 0.5);
   }
-  gl_FragColor = vec4(min(lit, vec3(1.0)), c.a);
+  return vec4(min(lit, vec3(1.0)), c.a);
+}
+void main() {
+  bool left = u_split >= 0.0 && gl_FragCoord.x < u_split;
+  vec4 o = shade(left ? u_splitMode : u_mode);
+  float d = abs(gl_FragCoord.x - u_split);
+  if (u_split >= 0.0 && d < 2.5) o.rgb = mix(o.rgb, vec3(0.93, 0.86, 0.68), 1.0 - smoothstep(1.0, 2.5, d));  // bone line
+  gl_FragColor = o;
 }
 )";
 
@@ -775,7 +815,10 @@ bool SetUp() {
           gl.GetUniformLocation(cp, "u_lmPool"), gl.GetUniformLocation(cp, "u_lmMean"),
           gl.GetUniformLocation(cp, "u_lmArea"), gl.GetUniformLocation(cp, "u_ao"),
           gl.GetUniformLocation(cp, "u_spriteAO"), gl.GetUniformLocation(cp, "u_aoTexel"),
-          gl.GetUniformLocation(cp, "u_fxm"), gl.GetUniformLocation(cp, "u_fxmValid")};
+          gl.GetUniformLocation(cp, "u_fxm"), gl.GetUniformLocation(cp, "u_fxmValid"),
+          gl.GetUniformLocation(cp, "u_normalMap"), gl.GetUniformLocation(cp, "u_hasNormals"),
+          gl.GetUniformLocation(cp, "u_heightMax"), gl.GetUniformLocation(cp, "u_split"),
+          gl.GetUniformLocation(cp, "u_splitMode")};
   const unsigned np = g_paint_prog;
   g_pnu = {gl.GetUniformLocation(np, "u_target"),  gl.GetUniformLocation(np, "u_scene"),
            gl.GetUniformLocation(np, "u_vpOrigin"), gl.GetUniformLocation(np, "u_map"),
@@ -869,6 +912,8 @@ void Upload() {
     gl.TexImage2D(kTex2D, 0, internal, m.w, m.h, 0, fmt, type, data);
   };
   const std::vector<float> h = HeightFloats(g_scene.height);
+  g_height_max = 0;
+  for (float v : h) g_height_max = std::max(g_height_max, v);
   put(&g_height_tex, g_scene.height, kR32F, kRed, kFloat, h.data(), kNearest);
   put(&g_normal_tex, g_scene.normal, kRgb8, kRgb, kUByte, g_scene.normal.data.data(), kLinear);
   put(&g_ao_tex, g_scene.ao, kR8, kRed, kUByte, g_scene.ao.data.data(), kNearest);  // sprite AO (AoAt)
@@ -1762,7 +1807,18 @@ void Composite() {
   gl.Uniform1f(g_cu.sprite_ao, ao_on ? g_set.sprite_ao : 0.0f);
   gl.Uniform1f(g_cu.ao_texel, float(g_scene.ao.texel > 0 ? g_scene.ao.texel : 2));
   gl.ActiveTexture(kTexture0 + 9);
-  gl.BindTexture(kTex2D, ao_on ? g_ao_tex : 0);
+  gl.BindTexture(kTex2D, (ao_on || g_mode == DebugMode::Ao || g_split_mode == DebugMode::Ao) ? g_ao_tex : 0);
+  const bool nm_on = g_normal_tex && !g_scene.normal.empty();
+  gl.Uniform1i(g_cu.normal_map, 11);
+  gl.Uniform1i(g_cu.has_normals, nm_on ? 1 : 0);
+  gl.Uniform1f(g_cu.height_max, g_height_max);
+  const float split = g_split < 0 ? -1.0f
+                                  : WipeAt(g_split_from < 0 ? g_split : g_split_from, g_split,
+                                           double(GetTickCount64()) - g_split_t0, g_split_ms);
+  gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
+  gl.Uniform1i(g_cu.split_mode, static_cast<int>(g_split_mode));
+  gl.ActiveTexture(kTexture0 + 11);
+  gl.BindTexture(kTex2D, nm_on ? g_normal_tex : 0);
   // The shadow buffer holds the final darkening (key and contact passes write their own strength).
   gl.Uniform1f(g_cu.shadow_strength, g_shadow_drawn && g_mode != DebugMode::RoundTrip ? 1.0f : 0.0f);
   gl.Uniform1i(g_cu.cov_valid, g_cov_used ? 1 : 0);
@@ -2036,10 +2092,33 @@ void FxMaskEnd() {
 }
 
 // --- Lua probes ------------------------------------------------------------------------------------
-// PSTF_LightDebug(mode) -> mode name. 0 lit, 1 light buffer, 2 round trip, 3 falloff, 4 off, 5 emissive.
+// PSTF_LightSplit(fraction[, left_mode[, from, ms]]) -> fraction: a wipe. Left of that fraction of the view the
+// screen shows left_mode (default 4 = the engine's own picture), right of it the PSTF_LightDebug mode, with a thin
+// bone line between. fraction < 0 = off. With from and ms the line sweeps from `from` to `fraction` in ms
+// (eased, per drawn frame: WipeAt). (Showcase videos: vanilla -> lit, one layer view into the next.)
+int __cdecl LuaSplit(engine::LuaState* L) {
+  const double f = engine::LuaNumberArg(L, 1, -1);
+  const int m = static_cast<int>(engine::LuaNumberArg(L, 2, 4));
+  const double from = engine::LuaNumberArg(L, 3, -1), ms = engine::LuaNumberArg(L, 4, 0);
+  g_split = f < 0 ? -1.0f : float(std::min(1.0, f));
+  g_split_from = from < 0 ? -1.0f : float(std::min(1.0, from));
+  g_split_ms = ms;
+  g_split_t0 = double(GetTickCount64());
+  if (m >= 0 && m <= kDebugModeMax && m != 3) g_split_mode = static_cast<DebugMode>(m);
+  static int logged = 0;  // a wipe calls this every frame: log the first call and each left-mode change
+  if (logged != m + 1 || f < 0 || ms > 0)
+    Log("lua: PSTF_LightSplit(%.2f, %d, %.2f, %.0f ms) -> left %s, right %s", f, m, from, ms, DebugName(g_split_mode),
+        DebugName(g_mode));
+  logged = f < 0 ? 0 : m + 1;
+  engine::LuaPushNumber(L, g_split);
+  return 1;
+}
+
+// PSTF_LightDebug(mode) -> mode name. 0 lit, 1 light buffer, 2 round trip, 3 falloff, 4 off, 5 emissive,
+// 6 sprites, 7 emissive raw, 8 untinted, 9 height map, 10 normals, 11 ambient occlusion (layer views).
 int __cdecl LuaDebug(engine::LuaState* L) {
   const int m = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
-  if (m >= 0 && m <= 8) g_mode = static_cast<DebugMode>(m);
+  if (m >= 0 && m <= kDebugModeMax) g_mode = static_cast<DebugMode>(m);
   Log("lua: PSTF_LightDebug(%d) -> %s", m, DebugName(g_mode));
   engine::LuaPushString(L, DebugName(g_mode));
   return 1;
@@ -2450,7 +2529,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.area_lights = IniBool(ini, "lighting.area_lights", true);
   int dbg = IniInt(ini, "lighting.debug", 0);
   if (const char* e = std::getenv("PSTF_LIGHT_DEBUG")) dbg = std::atoi(e);
-  if (dbg >= 0 && dbg <= 8) g_mode = static_cast<DebugMode>(dbg);
+  if (dbg >= 0 && dbg <= kDebugModeMax) g_mode = static_cast<DebugMode>(dbg);
 
   if (!engine::InstallWorldComposite(&Composite) || !engine::InstallWorldPreDraw(&PreDraw)) {
     Log("lighting: off, world pass sites do not match");
@@ -2518,6 +2597,7 @@ void InstallLighting(const IniMap& ini) {
       Log("lighting: no vfx table at %s: glow draws give no light (tools/vfxscan.py run)", path.c_str());
   }
   dev::AddLuaFunction("PSTF_LightDebug", &LuaDebug);
+  dev::AddLuaFunction("PSTF_LightSplit", &LuaSplit);
   dev::AddLuaFunction("PSTF_LightState", &LuaState);
   dev::AddLuaFunction("PSTF_LightCheck", &LuaCheck);
   dev::AddLuaFunction("PSTF_LightCheckResult", &LuaCheckResult);

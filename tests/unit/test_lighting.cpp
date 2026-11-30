@@ -671,3 +671,20 @@ TEST_CASE("lighting: Nordom's bolts are solid (shipped vfxglow.tsv: no glow, no 
   for (const char* bam : {"S030SWAT", "S004SIPH", "S039VPRP", "S039VRUP", "SPMAGMIS", "AR1501"})
     CHECK_MSG(pstf::lighting::FindGlowOverride(t, bam) == nullptr, bam);
 }
+
+TEST_CASE("lighting: layer view modes have names (PSTF_LightDebug 9..11)") {
+  CHECK(std::string(DebugName(DebugMode::Height)) == "height");
+  CHECK(std::string(DebugName(DebugMode::Normals)) == "normals");
+  CHECK(std::string(DebugName(DebugMode::Ao)) == "ao");
+  CHECK(kDebugModeMax == 11);
+  CHECK(std::string(DebugName(static_cast<DebugMode>(kDebugModeMax))) != "?");
+}
+
+TEST_CASE("lighting: the wipe sweeps eased (WipeAt)") {
+  CHECK(WipeAt(1.0f, 0.0f, 0, 1000) == 1.0f);
+  CHECK(std::fabs(WipeAt(1.0f, 0.0f, 500, 1000) - 0.5f) < 1e-6f);
+  CHECK(std::fabs(WipeAt(0.0f, 1.0f, 250, 1000) - 0.15625f) < 1e-6f);  // 3t^2 - 2t^3 at t = 1/4
+  CHECK(WipeAt(0.0f, 1.0f, 1000, 1000) == 1.0f);
+  CHECK(WipeAt(0.0f, 0.7f, 5000, 1000) == 0.7f);
+  CHECK(WipeAt(0.2f, 0.7f, 10, 0) == 0.7f);
+}
