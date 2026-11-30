@@ -214,6 +214,51 @@ void Particles::Simulate(float dt) {
                 flashes.end());
 }
 
+void Particles::Drip(float x, float y, float height) {
+  if (!Room()) return;
+  Particle q;
+  q.kind = Kind::Blood;
+  q.x = x + rng.Range(-5.0f, 5.0f);
+  q.y = y + rng.Range(-2.0f, 2.0f);
+  q.z = std::max(4.0f, height);
+  q.vx = rng.Range(-4.0f, 4.0f);
+  q.vy = rng.Range(-2.0f, 2.0f);
+  q.vz = rng.Range(-15.0f, 0.0f);
+  q.life = 4.0f;  // until it lands
+  q.size = rng.Range(0.55f, 1.0f);
+  q.r = rng.Range(0.38f, 0.52f);
+  q.g = q.b = 0.02f;
+  q.a = 0.95f;
+  p.push_back(q);
+}
+
+float WoundLevel(int hp, int max_hp) {
+  if (max_hp <= 0) return 0.0f;
+  if (hp <= 0) return 1.0f;
+  const float r = float(hp) / float(max_hp);
+  return std::max(0.0f, std::min(1.0f, (0.9f - r) / 0.75f));
+}
+
+float DripRate(int hp, int max_hp) {
+  if (max_hp <= 0 || hp <= 0) return 0.0f;
+  const float r = float(hp) / float(max_hp);
+  if (r >= 0.6f) return 0.0f;
+  return 0.3f + 2.7f * (0.6f - r) / 0.6f;
+}
+
+int DripClock::Step(int32_t id, float rate, float dt) {
+  if (rate <= 0.0f) {
+    acc.erase(id);
+    return 0;
+  }
+  if (dt <= 0.0f) return 0;  // a frame on the same clock tick: the carry stays
+  float& a = acc[id];
+  a += rate * dt;
+  const int n = int(a);
+  a -= float(n);
+  return n;
+}
+
 void Particles::Hit(const HitEvent& e) {
   const Material mat = e.mat;
   const bool gore = e.severity <= 0, crit = e.crit;

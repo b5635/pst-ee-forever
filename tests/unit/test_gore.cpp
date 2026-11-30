@@ -123,3 +123,31 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
   q.kind = Kind::Spark;
   CHECK(ShapeOf(q).additive && !ShapeOf(q).disc);
 }
+
+TEST_CASE("gore: wounds grow and drips quicken toward death") {
+  CHECK(Near(WoundLevel(100, 100), 0.0));
+  CHECK(Near(WoundLevel(90, 100), 0.0));   // scratched: clean
+  CHECK(Near(WoundLevel(50, 100), 0.4 / 0.75));
+  CHECK(Near(WoundLevel(15, 100), 1.0));
+  CHECK(Near(WoundLevel(5, 100), 1.0));
+  CHECK(Near(WoundLevel(0, 100), 1.0));    // a corpse stays bloody
+  CHECK(Near(WoundLevel(5, 0), 0.0));      // max unknown: nothing
+  CHECK(WoundLevel(40, 100) > WoundLevel(60, 100));
+  CHECK(Near(DripRate(60, 100), 0.0));
+  CHECK(Near(DripRate(59, 100), 0.3 + 2.7 * 0.01 / 0.6, 1e-3));
+  CHECK(Near(DripRate(30, 100), 1.65));
+  CHECK(Near(DripRate(1, 100), 0.3 + 2.7 * 0.59 / 0.6, 1e-3));
+  CHECK(Near(DripRate(0, 100), 0.0));      // dead: no more bleeding
+  DripClock c;
+  CHECK(c.Step(7, 1.65f, 0.5f) == 0);      // 0.825
+  CHECK(c.Step(7, 1.65f, 0.5f) == 1);      // 1.65 -> one drop, 0.65 carries
+  CHECK(c.Step(7, 1.65f, 0.0f) == 0 && c.acc.count(7) == 1);  // a frame without clock time keeps the carry
+  CHECK(c.Step(7, 1.65f, 0.5f) == 1);      // 1.475
+  CHECK(c.Step(7, 0.0f, 0.5f) == 0 && c.acc.count(7) == 0);  // healed: the clock is dropped
+  Particles ps;
+  ps.Drip(100, 200, 30);
+  CHECK(Count(ps, Kind::Blood) == 1 && Near(ps.p[0].z, 30.0));
+  for (int i = 0; i < 60; ++i) ps.Simulate(1.0f / 30.0f);
+  CHECK(Count(ps, Kind::Blood) == 0 && Count(ps, Kind::Stain) == 1);  // it fell and stained the floor
+  CHECK(std::fabs(ps.p[0].x - 100) < 10 && std::fabs(ps.p[0].y - 200) < 5);  // under the creature
+}

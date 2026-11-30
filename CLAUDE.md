@@ -256,6 +256,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   lit by the lighting pass). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'gore: ok|TEST FAIL' -Close -Timeout 300`. Probes: `PSTF_GoreState()`,
   `PSTF_GoreHit(id, severity[, crit[, anim]])`. Deploy upgrades an existing ini (new keys get their defaults).
+  Wounds (`[gore] wounds`, `wound_strength`, `drips`; rules `WoundLevel`/`DripRate`/`DripClock` in gore_logic.h): bleeding
+  materials only (`Bleeds`), blood on the sprite from 90 % HP, drops below 60 %. Each creature draw is re-drawn into a mask
+  (gl_world `SetOverlayCallbacks`; a cell without its frame header gets the blit rect, else every other frame had no blood:
+  the flicker) and the wound shader multiplies blood onto its opaque pixels only (the BAM shadow blob is part-transparent).
+  Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_wounds.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
+  -Until 'gore_wounds: ok|TEST FAIL' -Close` (Morte bone = none; no world pass without the blood; `PSTF_GoreWounds(0)` = the
+  toggle check). Probe `PSTF_GoreWounds([on])` -> wounded, draws, frames, drips, wounds, drips, drawn, checked, missed; log
+  `gore: X (MAT) wounds L at hp/max, drips R/s` per stage, `gore: wound overlay missed ...` per world pass without it.
 - Turn-based APR + menu screens: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_apr.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_apr: ok|TEST FAIL' -Close -Timeout 400`
   (TNO 1 1/2 APR swings 2,1,2,1; the inventory mid-fight keeps fight and order). Probe `PSTF_TbcAttacks()` -> wanted,
   swung, APR x2 of the active creature; combat.log `APR` lines. Path preview vs engine walk: `tests\ingame\tbc_path.lua`

@@ -160,6 +160,9 @@ int g_sprite_n = 0;
 SpriteWantFn g_sprite_want = nullptr;
 CaptureBeginFn g_cov_begin = nullptr;
 CaptureEndFn g_cov_end = nullptr;
+OverlayWantFn g_ov_want = nullptr;
+CaptureBeginFn g_ov_begin = nullptr;
+OverlayEndFn g_ov_end = nullptr;
 
 void ReadFrameHeader(uint64_t cell, FxCell* f) {
   const uint64_t hdr = R<uint64_t>(cell + sym::kOffCellFrameHdr);
@@ -375,6 +378,31 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       sprite = true;
     }
   }
+  // Creature overlay: the first cell of a creature blit the module wants (wounds).
+  int ov_token = 0;
+  EngineSpriteDraw ov_cell = {};
+  if (world && frame && fx_blit && !(emit & 1) && g_ov_want && g_scratch_ok) {
+    for (int i = 0; i < g_fx_n && !ov_token; ++i) {
+      FxCell c = g_fx_cells[i];
+      if (!c.res[0]) continue;
+      if (c.w <= 0) {  // frame header not loaded (still frames): the blit rect, as GatherFxCell
+        c.w = frame[2] - frame[0];
+        c.h = frame[3] - frame[1];
+        c.cx = c.x - frame[0];
+        c.cy = c.y - frame[1];
+      }
+      memcpy(ov_cell.resref, c.res, 9);
+      ov_cell.cycle = c.cyc;
+      ov_cell.frame = c.frm;
+      ov_cell.mirror = (flags & 0x10u) ? 1 : 0;
+      FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, ov_cell.mirror != 0, &ov_cell.anchor_x, &ov_cell.x);
+      ov_cell.anchor_y = y + c.y;
+      ov_cell.y = ov_cell.anchor_y - c.cy;
+      ov_cell.w = c.w;
+      ov_cell.h = c.h;
+      ov_token = g_ov_want(ov_cell);
+    }
+  }
   // Effect mask: a draw the engine made without its global tint (an FX blit when no cell in it is tinted).
   bool untinted = false;
   if (world && frame && g_fxm_begin) {
@@ -422,6 +450,17 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   if (sprite && g_cov_begin && g_scratch_ok) {  // coverage: the creature's pixels as drawn (wall clipping included)
     EngineFlushBatch();
     redraw(g_cov_begin(), flags & ~(0x208u | 0x20000000u), g_cov_end);
+  }
+  if (ov_token > 0 && g_ov_begin && g_ov_end) {
+    EngineFlushBatch();  // the engine's own draw lands first: the overlay goes over it
+    if (g_ov_begin()) {
+      const ScratchRegion after = ReadScratch();
+      WriteScratch(region);
+      g_render_texture(x, y, frame, size, clip, clip2, flags & ~(0x208u | 0x20000000u));
+      EngineFlushBatch();
+      WriteScratch(after);
+      g_ov_end(ov_token, ov_cell);
+    }
   }
   if ((emit & 1) && g_cap_begin && g_scratch_ok && (additive || g_cell || pure)) {
     EngineFlushBatch();
@@ -517,6 +556,12 @@ void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndF
   g_sprite_want = want;
   g_cov_begin = cov_begin;
   g_cov_end = cov_end;
+}
+
+void SetOverlayCallbacks(OverlayWantFn want, CaptureBeginFn begin, OverlayEndFn end) {
+  g_ov_want = want;
+  g_ov_begin = begin;
+  g_ov_end = end;
 }
 
 const EngineSpriteDraw* SpriteDraws(int* n) {

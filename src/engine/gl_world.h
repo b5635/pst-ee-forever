@@ -172,6 +172,15 @@ struct EngineSpriteDraw {
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);
 const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite
+// Creature overlay (gore wounds): every FX-surface blit that is not a pure effect asks want(cell) for each
+// of its cells (draw space, as EngineSpriteDraw); the first that returns a token > 0 has the blit drawn a
+// second time, right after the engine's own draw, into the module's mask between begin() and
+// end(token, cell): end draws the overlay over the engine's target (masked by that copy), so whatever the
+// engine draws later (objects in front, walls) still covers it. Independent of the sprite buffer. A cell
+// whose frame header is not loaded gets the blit's rect (w/h/x/y), so every draw of the creature is offered.
+using OverlayWantFn = int (*)(const EngineSpriteDraw& cell);
+using OverlayEndFn = void (*)(int token, const EngineSpriteDraw& cell);
+void SetOverlayCallbacks(OverlayWantFn want, CaptureBeginFn begin, OverlayEndFn end);
 // Pure: the feet and frame rect of an FX-surface cell drawn at (cell_x, cell_y) inside a surface whose
 // source rect is [f0, f2) and that is blitted at x (FXBltToBack: x = pos - ref; flag 0x10 mirrors).
 inline void FxCellRect(int x, int f0, int f2, int cell_x, int w, int cx, bool mirror, int* anchor_x, int* left) {
