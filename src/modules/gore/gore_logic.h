@@ -96,6 +96,9 @@ class Particles {
   std::vector<Flash> flashes;
 
   void Hit(const HitEvent& e);
+  // One drop running off a wounded body: from `height` px above the feet (x, y), straight down, a small
+  // stain where it lands.
+  void Drip(float x, float y, float height);
   void Simulate(float dt);
   void Clear() {
     p.clear();
@@ -115,5 +118,18 @@ struct Shape {
   bool disc, additive;
 };
 Shape ShapeOf(const Particle& q);
+
+// --- Wounds: the sprite gets bloodier and drips as the creature nears death (bleeding materials only) ---
+// How bloody the sprite looks, 0..1: 0 at 90 % HP or more, rising linearly to 1 at 15 % (and when dead).
+float WoundLevel(int hp, int max_hp);
+// Drops per second off the body: 0 at 60 % HP or more, then 0.3 rising to 3 toward 0 HP; 0 when dead
+// (hp <= 0) or max unknown.
+float DripRate(int hp, int max_hp);
+// Per-creature drip clock: Step adds rate * dt and returns how many drops fall now (the remainder carries).
+struct DripClock {
+  std::map<int32_t, float> acc;
+  int Step(int32_t id, float rate, float dt);
+  void Forget(int32_t id) { acc.erase(id); }
+};
 
 }  // namespace pstf::gore
