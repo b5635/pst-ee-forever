@@ -7,3 +7,23 @@
 # Nordom's crossbow bolts (BOLT01.PRO, also SPWI001): solid wood and iron, not light: drawn as the engine
 # draws them (no glow mask, bloom, effect light or soften).
 NDMAROE	0	0
+# Solid things, not light (audit 2026-11-29: contact sheets of vfxemit.txt + where each BAM is named):
+# trap darts, flying blade, ground spikes (steel) and falling-ceiling rubble (trap spells SPWI002/003/009/007).
+T_FDARTS	0	0
+T_FBLD02	0	0
+T_GSPIKE	0	0
+T_CEIL	0	0
+# a thrown skull (MOBSKULL.PRO), with its own shadow.
+K001SKMB	0	0
+# Vampiric Touch blood globs (SPWI309): S039VPRP, S039VRDN, S039VRUP.
+S039V???	0	0
+# Abyssal Fury gore chunks (CPsSpellAbyssalFury::AIUpdate).
+S077SPT2	0	0
+# AR0502 machinery: brass gears and a body (area script).
+GEARS1	0	0
+GEARS2	0	0
+GDMBODY	0	0
+# AR1501 area animations (bones and machinery).
+AR1501_?	0	0
+# the move-destination skull marker (CInfGame).
+LOCATER	0	0

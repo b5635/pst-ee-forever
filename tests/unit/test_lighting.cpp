@@ -661,4 +661,13 @@ TEST_CASE("lighting: Nordom's bolts are solid (shipped vfxglow.tsv: no glow, no 
   const auto t = pstf::lighting::ParseGlowOverrides(ss.str());
   const pstf::lighting::GlowOverride* o = pstf::lighting::FindGlowOverride(t, "NDMAROE");
   CHECK(o && !o->glow && !o->soften);
+  // the solid-object audit: steel, rubble, bone, blood, gore and machinery never glow or soften
+  for (const char* bam : {"T_FDARTS", "T_FBLD02", "T_GSPIKE", "T_CEIL", "K001SKMB", "S039VPRP", "S039VRDN", "S039VRUP",
+                          "S077SPT2", "GEARS1", "GEARS2", "GDMBODY", "AR1501_K", "AR1501_N", "LOCATER"}) {
+    const pstf::lighting::GlowOverride* s = pstf::lighting::FindGlowOverride(t, bam);
+    CHECK_MSG(s && !s->glow && !s->soften, bam);
+  }
+  // left glowing on purpose: Swarm Curse insects, Sensory Touch, real effects
+  for (const char* bam : {"S030SWAT", "S004SIPH", "SPMAGMIS", "S039XXXX", "AR1501"})
+    CHECK_MSG(pstf::lighting::FindGlowOverride(t, bam) == nullptr, bam);
 }
