@@ -15,8 +15,6 @@ T_GSPIKE	0	0
 T_CEIL	0	0
 # a thrown skull (MOBSKULL.PRO), with its own shadow.
 K001SKMB	0	0
-# Vampiric Touch blood globs (SPWI309): S039VPRP, S039VRDN, S039VRUP.
-S039V???	0	0
 # Abyssal Fury gore chunks (CPsSpellAbyssalFury::AIUpdate).
 S077SPT2	0	0
 # AR0502 machinery: brass gears and a body (area script).
