@@ -182,6 +182,10 @@ void KeepBattleMusic(int32_t id, int ticks);
 // member's), so the party sees every combatant; tiles marked by the previous call and not by this one
 // lose that bit again. An empty list clears all.
 void RevealCombatants(int32_t anchor, const std::vector<int32_t>& ids, int radius);
+// The party's sight of a creature: the vis-map tile word under it (the one CGameSprite::Render tests) with
+// our slot-14 combat bit taken out, & 0x3FFF = the character slots that see that tile. Walls and closed
+// doors block it (the engine's own LOS fills the map). -1: unreadable (no area, symbols off).
+int PartyVisBits(int32_t id);
 
 // Item use: true once for each creature whose UseItem/UseItemPoint action ran since the last call.
 bool InstallItemUseHooks();

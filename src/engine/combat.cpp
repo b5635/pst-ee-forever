@@ -891,6 +891,22 @@ void RevealCombatants(int32_t anchor, const std::vector<int32_t>& ids, int radiu
   g_revealed.swap(now);
 }
 
+int PartyVisBits(int32_t id) {
+  static const int ok = AllOk({sym::kRvaVisMapLea, sym::kRvaVisMasks}) ? 1 : 0;
+  if (!ok) return -1;
+  const uint64_t p = LookupSprite(id);
+  const uint64_t area = p ? R<uint64_t>(p + sym::kOffSpriteArea) : 0;
+  if (!area || !PlausiblePtr(area)) return -1;
+  const uint64_t tiles = R<uint64_t>(area + sym::kOffAreaVisMap);
+  const int w = R<int16_t>(area + sym::kOffAreaVisMap + 8);
+  const int h = (R<int32_t>(area + sym::kOffAreaHeightPx) + sym::kVisTile - 1) / sym::kVisTile;
+  if (!PlausiblePtr(tiles) || w <= 0 || h <= 0 || w > 4096 || h > 4096) return -1;
+  const int tx = R<int32_t>(p + sym::kOffSpritePos) / sym::kVisTile;
+  const int ty = R<int32_t>(p + sym::kOffSpritePos + 4) / sym::kVisTile;
+  if (tx < 0 || ty < 0 || tx >= w || ty >= h) return -1;
+  return R<uint16_t>(tiles + 2ull * (ty * w + tx)) & 0x7FFF & ~sym::kVisCombat;
+}
+
 namespace {
 using UseItemFn = int64_t(__fastcall*)(void*, void*);
 using UseItemPointFn = int64_t(__fastcall*)(void*);
