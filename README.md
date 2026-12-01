@@ -4,6 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AgRUs6wwVM)
 [![YouTube Short](https://img.shields.io/badge/YouTube-Watch%20the%20showcase-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/shorts/Tl6QsnAJjfI)
+[![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-D98F40?logo=nexusmods&logoColor=white)](https://www.nexusmods.com/planescapetormentenhancededition/mods/27)
 <p align="center"><img src="docs/media/tbc_fight.gif" alt="A turn-based fight in the Hive: initiative cards along the top, each character moving and attacking on its own turn" width="600"></p>
 <p align="center"><a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a></p>
 
@@ -103,7 +104,7 @@ including Steam builds with a different `Torment.exe`, are not supported yet: th
 code before it touches anything, and switches a feature off rather than crash if the code doesn't match.
 I don't offer support for anything other than this version, feel free to fork or make a PR.
 
-1. Download `pst_forever-<version>.zip` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases).
+1. Download `pst_forever-<version>.zip` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases) or [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27).
 2. Unzip it into your game folder, next to `Torment.exe` (for example `C:\GOG Games\Planescape Torment - Enhanced Edition`).
 3. Start the game as usual.
 
