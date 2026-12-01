@@ -232,18 +232,11 @@ void Particles::Drip(float x, float y, float height) {
   p.push_back(q);
 }
 
-float WoundLevel(int hp, int max_hp) {
-  if (max_hp <= 0) return 0.0f;
-  if (hp <= 0) return 1.0f;
-  const float r = float(hp) / float(max_hp);
-  return std::max(0.0f, std::min(1.0f, (0.9f - r) / 0.75f));
-}
-
 float DripRate(int hp, int max_hp) {
   if (max_hp <= 0 || hp <= 0) return 0.0f;
   const float r = float(hp) / float(max_hp);
-  if (r >= 0.6f) return 0.0f;
-  return 0.3f + 2.7f * (0.6f - r) / 0.6f;
+  if (r >= 0.75f) return 0.0f;
+  return 0.5f + 4.5f * (0.75f - r) / 0.75f;
 }
 
 int DripClock::Step(int32_t id, float rate, float dt) {

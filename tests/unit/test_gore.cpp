@@ -124,20 +124,16 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
   CHECK(ShapeOf(q).additive && !ShapeOf(q).disc);
 }
 
-TEST_CASE("gore: wounds grow and drips quicken toward death") {
-  CHECK(Near(WoundLevel(100, 100), 0.0));
-  CHECK(Near(WoundLevel(90, 100), 0.0));   // scratched: clean
-  CHECK(Near(WoundLevel(50, 100), 0.4 / 0.75));
-  CHECK(Near(WoundLevel(15, 100), 1.0));
-  CHECK(Near(WoundLevel(5, 100), 1.0));
-  CHECK(Near(WoundLevel(0, 100), 1.0));    // a corpse stays bloody
-  CHECK(Near(WoundLevel(5, 0), 0.0));      // max unknown: nothing
-  CHECK(WoundLevel(40, 100) > WoundLevel(60, 100));
-  CHECK(Near(DripRate(60, 100), 0.0));
-  CHECK(Near(DripRate(59, 100), 0.3 + 2.7 * 0.01 / 0.6, 1e-3));
-  CHECK(Near(DripRate(30, 100), 1.65));
-  CHECK(Near(DripRate(1, 100), 0.3 + 2.7 * 0.59 / 0.6, 1e-3));
+TEST_CASE("gore: drips start at 75 % HP and quicken toward death") {
+  CHECK(Near(DripRate(100, 100), 0.0));
+  CHECK(Near(DripRate(75, 100), 0.0));     // scratched: no drops
+  CHECK(Near(DripRate(74, 100), 0.5 + 4.5 * 0.01 / 0.75, 1e-3));
+  CHECK(Near(DripRate(50, 100), 2.0));
+  CHECK(Near(DripRate(30, 100), 3.2));
+  CHECK(Near(DripRate(1, 100), 0.5 + 4.5 * 0.74 / 0.75, 1e-3));
   CHECK(Near(DripRate(0, 100), 0.0));      // dead: no more bleeding
+  CHECK(Near(DripRate(5, 0), 0.0));        // max unknown: nothing
+  CHECK(DripRate(40, 100) > DripRate(60, 100));
   DripClock c;
   CHECK(c.Step(7, 1.65f, 0.5f) == 0);      // 0.825
   CHECK(c.Step(7, 1.65f, 0.5f) == 1);      // 1.65 -> one drop, 0.65 carries
