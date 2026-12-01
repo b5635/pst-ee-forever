@@ -4,6 +4,29 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults when you deploy or run `pst_forever_config.exe --upgrade` (your values are kept).
 
+## v0.1.5 - 2026-11-30
+
+### Added
+- **Shadows from torches and spells** (`[lighting] point_shadows`): a creature near a light casts a figure shadow
+  pointing away from it, longer the lower the light. These replace the old grainy ones. Ignus counts too: at
+  night his fire throws everyone's shadows away from him, though he doesn't cast one himself.
+- **Lights fill shadows** (`shadow_fill`): torchlight and spell light now brighten the floor inside a creature's
+  shadow instead of getting dimmed by it.
+- **Creatures shade each other** (`creature_shadows`): someone standing in another creature's shadow gets darker
+  where the shadow covers them.
+
+### Changed
+- **Creature shadows look like actual figures now.** Before, you got a dark blob at the feet next to a thin
+  line. The line was the sprite squashed flat along the light. Now the sprite gets laid on the ground facing
+  the light, so the shadow keeps its width and you can make out the head, arms and legs, whichever way the
+  light falls. Creatures that cast one don't get the blob anymore. The blob stays for areas with no main light.
+  New key `key_shadow_blur` (0 = hard edge). New defaults: `key_shadow_strength=75`, `key_shadow_length=95`,
+  `contact_shadow_strength=45`, `contact_shadow_size=18`. If you carried an old ini over (deploy or
+  `--upgrade`), it keeps your old values, so change these by hand to get the new look.
+- **No more blood painted on sprites.** It sat still while the sprite moved and looked pasted on. Hurt
+  creatures now drip on the floor instead, starting at 75 % HP (was 60 %) and up to 5 drops a second (was 3).
+  `[gore] wounds` and `wound_strength` are gone; `drips` still turns the drops off.
+
 ## v0.1.4 - 2026-11-29
 
 ### Added
