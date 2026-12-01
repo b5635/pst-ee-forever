@@ -61,7 +61,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - `tools\deploy.ps1` copies `version.dll`, `pst_forever.dll`, `pst_forever_config.exe` and `pst_forever\` into the game folder (closes the game first).
 - Options window `pst_forever_config.exe` (`src/config_tool/`, logic `src/core/ini_doc.*`, tests `test_ini_doc.cpp`): the shipped
   `data/pst_forever.ini` is embedded as its schema (sections, defaults, the comment above a key = its help; 0/1 defaults are
-  switches except the `kNotBool` keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). Section "Game (Baldur.lua)"
+  switches except the `kNotBool` keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). The release zip has no ini:
+  the DLL (embedded copy, `src/core/defaults.rc`) at start and the window when opened write it if missing or add new keys
+  to an old one, values kept (`IniForBuild`, old file `.bak`). Section "Game (Baldur.lua)"
   = engine options we recommend (`kLuaOptions` in main.cpp: Disable Cosmetic Attacks = 1; refuses to save it while the game
   runs, the engine rewrites Baldur.lua on exit). Button "WASD key bindings..." = `RecommendedKeymap()` (ini_doc: engine keymap lines
   'Keymap <category>'/<action>/SDL keycode in Baldur.lua; W/A/S/D scroll, displaced Mage Spells B, Character Stats R, Attack F,

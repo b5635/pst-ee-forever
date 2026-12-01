@@ -15,8 +15,8 @@ builds are not supported. Back up your saves first, especially before using the 
 (690 MB, about 1.4 GB unpacked), and unzip it into the same game folder. Lighting turns on by itself once the files are there. You
 only need to download it once; updating the mod keeps it.
 
-**Update:** the zip replaces `pst_forever\pst_forever.ini` with the defaults. If you changed settings, copy that
-file somewhere else first, then set them again in the options window.
+**Update:** unzip the new version over the old one. Your settings are kept, and new options show up with their
+defaults.
 
 **Uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder, and
 `override\PF*.*`, `override\PORTRT6.BMP` and `override\PORTRT7.BMP` from the game folder.

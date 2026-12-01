@@ -122,8 +122,8 @@ I don't offer support for anything other than this version, feel free to fork or
 
 Works alongside WeiDU mods (tested with PST-UB-Reloaded).
 
-**To update:** unzip the new version over the old one. This replaces `pst_forever\pst_forever.ini` with the
-defaults, so copy it somewhere else first if you changed settings, then set them again in the options window.
+**To update:** unzip the new version over the old one. Your settings are kept, and new options show up with
+their defaults.
 
 **To uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder,
 and `override\PF*.*`, `override\PORTRT6.BMP` and `override\PORTRT7.BMP` from the game folder.

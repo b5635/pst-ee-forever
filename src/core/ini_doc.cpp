@@ -109,6 +109,11 @@ std::vector<IniEntry> ParseIniEntries(std::string_view text) {
   return out;
 }
 
+std::string IniForBuild(std::string_view tmpl, std::string_view user) {
+  if (user.empty()) return std::string(tmpl);
+  return MergeIni(tmpl, ParseIni(user));
+}
+
 std::string MergeIni(std::string_view tmpl, const IniMap& values) {
   std::string out;
   std::set<std::string> used;

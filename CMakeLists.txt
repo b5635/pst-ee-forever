@@ -46,6 +46,7 @@ add_library(pst_forever SHARED
   src/core/init.cpp
   src/core/log.cpp
   src/core/config.cpp
+  src/core/defaults.rc
   src/core/version_guard.cpp
   src/core/patch.cpp
   src/core/crashlog.cpp
@@ -112,3 +113,4 @@ target_link_libraries(pstf_verify PRIVATE pstf_logic bcrypt)
 add_executable(pst_forever_config WIN32 src/config_tool/main.cpp src/config_tool/app.rc src/config_tool/app.manifest)
 target_link_libraries(pst_forever_config PRIVATE pstf_logic comctl32 shell32 ole32)
 set_source_files_properties(src/config_tool/app.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/data/pst_forever.ini)
+set_source_files_properties(src/core/defaults.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/data/pst_forever.ini)

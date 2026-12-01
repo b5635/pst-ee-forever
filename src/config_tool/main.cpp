@@ -825,6 +825,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     return 0;
   }
 
+  if (shot.empty() && IniForBuild(g_tmpl, g_user_ini_text) != g_user_ini_text) {
+    // No ini yet (the release zip has none) or one from an older build: write this build's, values kept.
+    std::wstring err;
+    SaveModel(&err);  // a failure shows again on the first Save
+  }
   INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES};
   InitCommonControlsEx(&icc);
   HWND w = MakeWindow(inst, shot.empty() ? show : SW_SHOWNOACTIVATE);

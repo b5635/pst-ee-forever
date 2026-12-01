@@ -38,6 +38,12 @@ bool IniValueValid(IniKind kind, std::string_view value);
 // comments and the BOM are the template's.
 std::string MergeIni(std::string_view tmpl, const IniMap& values);
 
+// The ini this build wants on disk, given the file's text ("" = no file): the template itself when there
+// is none, else the file's values in the template's layout (new keys with their defaults, unknown keys
+// kept). Equal to `user` = nothing to write. The release zip has no ini: the DLL and the options window
+// write this, so an update never resets anyone's settings.
+std::string IniForBuild(std::string_view tmpl, std::string_view user);
+
 // Display title of a section ("tbc" -> "Turn-based combat"); unknown -> the name capitalised.
 std::string SectionTitle(std::string_view section);
 
