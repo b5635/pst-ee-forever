@@ -2,8 +2,10 @@
 # Builds the release zip: its layout mirrors the game folder, so a player only unzips it into
 # "Planescape Torment - Enhanced Edition" (next to Torment.exe). Same files as tools\deploy.ps1.
 #   version.dll, pst_forever.dll, pst_forever_config.exe
-#   pst_forever\pst_forever.ini, sounds\, assets\{vfx,lighting,dice,gore}\
+#   pst_forever\sounds\, assets\{vfx,lighting,dice,gore}\
 #   override\PF*.BAM / PF*.WAV / PORTRT*.BMP
+# No pst_forever.ini: the DLL (first start) and pst_forever_config.exe write it, so unzipping an
+# update over the old one keeps the player's settings.
 # -Bin    folder with the built binaries (default build\Release; run tools\check.ps1 first)
 # -Out    output folder (default build\package)
 # -Version name in the zip file (default: git describe)
@@ -43,7 +45,6 @@ function Put($src, $dstDir) {
   New-Item -ItemType Directory -Force $d | Out-Null
   Copy-Item $s $d
 }
-Put 'data\pst_forever.ini' 'pst_forever'
 Put 'data\vfxlight.tsv'    'pst_forever\assets\vfx'
 Put 'data\vfxglow.tsv'     'pst_forever\assets\vfx'
 Put 'data\arealights.tsv'  'pst_forever\assets\lighting'
@@ -64,8 +65,8 @@ pst_forever $Version for Planescape: Torment: Enhanced Edition (GOG 3.2.2.0, 64-
 Install: unzip everything into the game folder, the one with Torment.exe
 (e.g. C:\GOG Games\Planescape Torment - Enhanced Edition). Start the game as usual.
 Options: run pst_forever_config.exe in the game folder.
-Updating: unzip over the old version. pst_forever\pst_forever.ini is replaced with the
-defaults; keep a copy first if you changed settings, or re-set them in pst_forever_config.exe.
+Updating: unzip over the old version. Your settings in pst_forever\pst_forever.ini are kept;
+new options show up with their defaults.
 Remove: delete version.dll, pst_forever.dll, pst_forever_config.exe, the pst_forever folder
 and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP) from the game folder.
 Log: pst_forever\logs\pst_forever.log.

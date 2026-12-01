@@ -2,7 +2,15 @@
 
 Every release of pst_forever. The release workflow (`.github/workflows/release.yml`) puts the section of the
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
-New ini keys get their defaults when you deploy or run `pst_forever_config.exe --upgrade` (your values are kept).
+New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
+
+## Unreleased
+
+### Changed
+- **Updating no longer resets your settings.** The zip doesn't ship `pst_forever\pst_forever.ini` anymore. The
+  mod writes it the first time the game starts (or when you open `pst_forever_config.exe`), and after an update
+  it adds any new options with their defaults and leaves your values alone. The previous file is kept as
+  `pst_forever.ini.bak`.
 
 ## v0.1.7 - 2026-11-30
 

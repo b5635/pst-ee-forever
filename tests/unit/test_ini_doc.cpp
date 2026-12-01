@@ -64,6 +64,19 @@ TEST_CASE("ini doc: merge keeps the template layout, takes values, keeps unknown
   CHECK(MergeIni(kTmpl, ParseIni(kTmpl)) == kTmpl);
 }
 
+TEST_CASE("ini doc: the ini on disk for this build (no file = defaults, old file = values kept)") {
+  CHECK(IniForBuild(kTmpl, "") == kTmpl);
+  CHECK(IniForBuild(kTmpl, kTmpl) == kTmpl);  // up to date: nothing to write
+  // An older ini: no [dev] section, a changed value, a key this build dropped.
+  const std::string old = "[voice]\nexamine=0\n[tbc]\nstart_radius=300\n[gone]\nx=1\n";
+  const std::string up = IniForBuild(kTmpl, old);
+  auto v = ParseIni(up);
+  CHECK(v["voice.examine"] == "0" && v["tbc.start_radius"] == "300");  // kept
+  CHECK(v["tbc.join_radius"] == "650" && v.count("dev.autorun") == 1);  // new keys, defaults
+  CHECK(v["gone.x"] == "1");
+  CHECK(IniForBuild(kTmpl, up) == up);  // stable: written once
+}
+
 TEST_CASE("ini doc: the shipped ini is a valid schema (every default valid, every key has help)") {
   std::ifstream f(PSTF_SOURCE_DIR "/data/pst_forever.ini", std::ios::binary);
   CHECK(static_cast<bool>(f));

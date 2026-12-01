@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The default ini, embedded so the DLL can write it when the game folder has none.
+101 RCDATA "../../data/pst_forever.ini"
