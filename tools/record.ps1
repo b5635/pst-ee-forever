@@ -50,7 +50,7 @@ $job = Start-Job -ScriptBlock {
 # Wait for the loaded world in a log written after we started.
 $ff = $null
 while ($job.State -eq 'Running') {
-  if ((Test-Path $log) -and (Get-Item $log).LastWriteTime -gt $t0 -and
+  if ((Test-Path $log) -and (Get-Item $log -ErrorAction SilentlyContinue).LastWriteTime -gt $t0 -and
       (Select-String -Path $log -Pattern $StartAt -Quiet)) { break }
   Start-Sleep -Milliseconds 100
 }

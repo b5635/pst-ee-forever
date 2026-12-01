@@ -27,20 +27,27 @@ When a fight starts, the world pauses and everyone rolls initiative. Each charac
 one action and 31 ft of movement, BG3-style.
 
 - **Initiative cards** across the top, a **hotbar** in the bottom bar and the party portraits on the left.
-- **Movement preview**: hover anywhere and a line shows how far you can walk this turn (gold) and what is out of reach (red).
+- **Movement preview**: hover anywhere and a line shows how far you can walk this turn (gold) and what is out of reach (red). It warns you when the walk would provoke an attack of opportunity.
+- Your **hit chance** shows next to the cursor when you hover an enemy.
 - **Maneuvers**: Run, Withdraw, Block, Trip and Knockdown, each with its own rules card.
 - **Attacks of opportunity** when someone walks out of melee.
-- The enemy AI gets the same turn rules: it runs to close in, blocks when it is hurt and surrounded, and sometimes tries to trip you.
+- An **attack die** spins for every swing and stops on the engine's real roll.
+- **Combat text** like BG3: damage numbers coloured by damage type, crits and misses, and a saving throw banner every time someone rolls a save.
+- The enemy AI gets the same turn rules: it runs to close in, blocks when it is hurt and surrounded, and sometimes tries to trip you. Enemies behind walls or closed doors stay out of the fight until they can see you.
 - Spell durations, regeneration and poisons tick on the round clock, so a 3-round Blur lasts 3 of your turns.
 - Press **End** to end a turn early. When the last enemy falls, the game goes back to real time.
 
 There are probably some broken stuff as I have barely tested but please make an issue / repro and I can look into it.
 
-<p align="center"><img src="docs/media/combat.gif" alt="Close-up of a turn-based melee: Morte runs in, swings land, an enemy is cut down" width="640"></p>
+<p align="center"><img src="docs/media/combat.gif" alt="Turn-based maneuvers in the Hive: the Nameless One runs in, Annah trips a thug and he fails his save" width="720"></p>
 
 <p align="center">
-<img src="docs/media/tbc_path.png" alt="Movement preview: a gold line for the walkable part, red past this turn's 31 ft" width="49%">
-<img src="docs/media/tbc_aoo.png" alt="An attack of opportunity as a Hive thug runs past" width="49%">
+<img src="docs/media/spells.gif" alt="The Nameless One casts Ax of Torment on a Hive thug at night, the spell lights up the street" width="49%">
+<img src="docs/media/maneuvers.gif" alt="A party member walks out of a thug's reach and draws an attack of opportunity; the attack die shows the miss" width="49%">
+</p>
+<p align="center">
+<img src="docs/media/tbc_path.png" alt="Movement preview: a gold line to the target with the distance, 29 of 31 ft left on the bar" width="49%">
+<img src="docs/media/tbc_aoo.png" alt="Attacks of opportunity at night as a party member walks past two thugs" width="49%">
 </p>
 <p align="center">
 <img src="docs/media/maneuver_run.png" alt="Right-clicking a maneuver opens its rules card" width="420">
@@ -75,8 +82,8 @@ moved to 8-slot copies and every check that assumed six is patched.
 ### Dynamic lighting _(optional download)_
 
 Fires, torches and glowing spells light the scene around them. Night is actually dark, with warm pools
-of light around braziers; characters cast shadows and pick up the colour of the light they stand in.
-Spell effects glow and bloom. The Hive-at-night fights in [this combat Short](https://www.youtube.com/shorts/_zjyLkb55OQ) show it moving: spells glowing in the dark and lighting up the street.
+of light around braziers. Characters cast figure-shaped shadows away from torches, spells and Ignus, and
+pick up the colour of the light they stand in. Spell effects glow and bloom. The Hive-at-night fights in [this combat Short](https://www.youtube.com/shorts/_zjyLkb55OQ) show it moving: spells glowing in the dark and lighting up the street.
 
 <p align="center"><img src="docs/media/lighting_night.png" alt="The Hive at night: vanilla (flat blue tint) vs PST Forever (Ignus lighting the street)"></p>
 <p align="center"><img src="docs/media/lighting_spell.gif" alt="Spiritual Hammer at night, vanilla vs lit" width="900"></p>
@@ -91,9 +98,14 @@ Without it, lighting just stays off. To use it:
 
 ### And more
 
-- **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, and stains stay on the floor for a while.
+- **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
+- **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, and fire, cold, lightning and acid hits each have their own look with a flash of light.
+- **Spell cinematics**: big spells keep the interface on screen, the camera zoom can be skipped, and the solid full-screen flashes are drawn see-through.
 - **Smooth motion**: creatures and projectiles glide between the engine's steps instead of hopping. Game timing doesn't change.
+- **Keyboard scrolling** at the same speed in every direction, and a one-click WASD layout in the options window.
 - **Examine voice-over**: with PST Revoiced installed, the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.
+
+<p align="center"><img src="docs/media/blood.gif" alt="Real-time melee on a Hive thug: blood splashes and sprays on crits, numbers coloured by damage type" width="640"></p>
 
 ---
 
@@ -121,7 +133,8 @@ Please backup your saves before trying this, in case something screws up or futu
 ## Options
 
 Run **`pst_forever_config.exe`** in the game folder. Every feature has its own switch and every setting
-explains itself in the box underneath. Changes apply the next time you start the game.
+explains itself in the box underneath. Changes apply the next time you start the game. If your
+`Torment.exe` is the wrong version, or lighting is on without its files, a band at the top of the window says so.
 
 <p align="center"><img src="docs/media/options_window.png" alt="The PST Forever options window, Turn-based combat section" width="640"></p>
 
