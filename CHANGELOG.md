@@ -4,6 +4,23 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults when you deploy or run `pst_forever_config.exe --upgrade` (your values are kept).
 
+## v0.1.6 - 2026-11-30
+
+### Added
+- **Better keyboard scrolling** (`[smooth] key_scroll`, on by default): the camera moves at the same speed in
+  all eight directions and stays smooth at any frame rate. Rolling from one key to another no longer drops a
+  press, and with two opposite keys held the last one wins. In vanilla, up/down is slower than left/right and
+  some key combinations get ignored.
+
+### Changed
+- **Creature shadows stay on the floor by default.** `[lighting] creature_shadows` is now off, so a shadow
+  passes under the creatures standing in it without darkening them with a hard edge. If you carried an old ini
+  over, it keeps your old value, so set it to 0 yourself (ini or options window).
+
+### Fixed
+- **Shadows in crowds** no longer turn into dark blocks over the floor and the creatures behind. Each shadow
+  now comes from its own creature's silhouette.
+
 ## v0.1.5 - 2026-11-30
 
 ### Added
