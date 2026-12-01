@@ -119,10 +119,8 @@ struct Shape {
 };
 Shape ShapeOf(const Particle& q);
 
-// --- Wounds: the sprite gets bloodier and drips as the creature nears death (bleeding materials only) ---
-// How bloody the sprite looks, 0..1: 0 at 90 % HP or more, rising linearly to 1 at 15 % (and when dead).
-float WoundLevel(int hp, int max_hp);
-// Drops per second off the body: 0 at 60 % HP or more, then 0.3 rising to 3 toward 0 HP; 0 when dead
+// --- Drips: a hurt creature bleeds onto the floor, faster as it nears death (bleeding materials only) ---
+// Drops per second off the body: 0 at 75 % HP or more, then 0.5 rising to 5 toward 0 HP; 0 when dead
 // (hp <= 0) or max unknown.
 float DripRate(int hp, int max_hp);
 // Per-creature drip clock: Step adds rate * dt and returns how many drops fall now (the remainder carries).
