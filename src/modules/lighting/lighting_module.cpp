@@ -59,9 +59,10 @@ struct Settings {
   // hand lights (vfxlight.tsv) and buff colour lights
   bool hand_lights = true, buff_lights = true;
   // phase 2: sprite buffer (depth maps), LM as the sprites' ambient, sprite occlusion, key-light shadows
-  bool sprite_lighting = true, sprite_occlusion = true, key_shadows = true;
+  bool sprite_lighting = true, sprite_occlusion = true, key_shadows = true, point_shadows = true,
+       shadow_fill = true, creature_shadows = true;
   float sprite_normal_strength = 0.6f, sprite_light_gain = 1.0f, key_shadow_strength = 0.8f,
-        key_shadow_length = 0.55f;
+        key_shadow_length = 0.55f, key_shadow_blur = 1.0f;
   float weapon_glow_radius = 70.0f, weapon_glow_gain = 0.3f;
   // our own contact shadow under every creature (replaces the BAM blob when bam_shadows = false)
   bool contact_shadows = true, bam_shadows = false;
@@ -90,13 +91,14 @@ int g_scene_w = 0, g_scene_h = 0, g_light_w = 0, g_light_h = 0;
 struct LightUni {
   int target, scene, height, normal, map, to_phys, light_pos, light_color, has_height, has_normals, occl_steps,
       occl_bias, occl_thick, texel, bump, normal_strength, debug, info, cov, sprites, sprite_occl, vp_origin,
-      sprite_gain, owner, sprite_shadow;
+      sprite_gain, owner, sprite_shadow, lshadow, use_ls;
 } g_lu = {};
 struct CompUni {
   int scene, light, vp_origin, vp_size, mode, keep, max_light, emis, bloom, height, map, texel, has_height,
       emis_keep, bloom_strength, atmo, haze_colour, fx_boost, fringe, info, cov, shadow, sprites, ambient,
       shadow_strength, cov_valid, engine_tint, lm, lm_pool, lm_mean, lm_area, ao, sprite_ao, ao_texel, fxm,
-      fxm_valid, normal_map, has_normals, height_max, split, split_mode;
+      fxm_valid, normal_map, has_normals, height_max, split, split_mode, key_l, key_w, key_k, shadow_fill, n_cast;
+  int cast_a[32], cast_w[32];
 } g_cu = {};
 float g_height_max = 0;  // highest height of the area (layer view 9)
 float g_split = -1;      // wipe: viewport fraction (PSTF_LightSplit), < 0 off; sweeps from g_split_from
@@ -188,10 +190,18 @@ struct InfoUni {
   int target, depth, map, rect, feet, mirror, lm, strength;
 } g_iu = {};
 struct ShadowUni {
-  int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode;
+  int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax;
 } g_su = {};
 bool g_shadow_drawn = false;  // the shadow buffer holds something this frame (key or contact shadows)
 int g_contact_drawn = 0;      // probe: contact shadows this frame
+int g_key_drawn = 0;          // probe: key shadows this frame
+// Creatures in the sprite buffer this frame (area px): they cast key shadows and point-light shadows.
+struct Caster {
+  float left, top, w, h, feet, ax;
+};
+std::vector<Caster> g_casters;
+unsigned g_lshadow_tex = 0, g_lshadow_fbo = 0;  // one light's creature shadows (light-buffer px), reused per light
+int g_lshadow_lights = 0, g_lshadow_casts = 0;  // probe: lights with creature shadows, shadows drawn (last frame)
 std::vector<uint64_t> g_dep_names;  // sorted packed names of the .DEP files in assets\sprites\depth
 struct DepEntry {
   uint64_t name = 0;
@@ -271,6 +281,8 @@ uniform vec2 u_vpOrigin;
 uniform float u_spriteGain;
 uniform float u_spriteShadow;  // how much a creature blocks the light (sprite_shadow_strength)
 uniform vec3 u_owner;  // owned light: owner x, feet y, 1 (lighting_logic OwnerSprite); 2 = unblocked; 0 none
+uniform sampler2D u_lshadow;  // this light's creature cut-out shadows (light-buffer px), when u_useLS = 1
+uniform int u_useLS;
 
 bool spriteAt(ivec2 ip, out vec4 inf) {
   inf = vec4(0.0, -1.0, 0.0, 0.0);
@@ -295,7 +307,7 @@ float heightAt(vec2 area) {
   ivec2 t = clamp(ivec2(floor(area / max(u_texel, 1.0))), ivec2(0), sz - ivec2(1));
   return texelFetch(u_height, t, 0).r;
 }
-float occlusion(vec3 P, vec3 Lp, float selfFeet) {
+float occlusion(vec3 P, vec3 Lp, float selfFeet, bool creatures) {
   const float T = 1.285714;
   float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float hits = 0.0, shits = 0.0;
@@ -314,11 +326,13 @@ float occlusion(vec3 P, vec3 Lp, float selfFeet) {
     }
     // Creatures block light: the screen point of Q is a sprite pixel whose feet are on Q's ground line,
     // so that pixel stands exactly Q.z above the floor there (not the creature the ray starts from).
-    if (u_spriteOccl == 1) {
+    if (u_spriteOccl == 1 && creatures) {
       vec4 si;
       if (spriteAt(ivec2(floor((scr - u_map.zw) / u_map.xy)), si)) {
         float sf = scr.y + si.r;
-        bool owner = u_owner.z > 1.5 || (u_owner.z > 0.5 && abs(sf - u_owner.y) < 8.0 && abs(Q.x - u_owner.x) < 40.0);
+        // the light's own creature never blocks it; a burning one (2, Ignus: flames all round) a little wider
+        bool owner = u_owner.z > 1.5 ? (abs(sf - u_owner.y) < 16.0 && abs(Q.x - u_owner.x) < 60.0)
+                                     : (u_owner.z > 0.5 && abs(sf - u_owner.y) < 8.0 && abs(Q.x - u_owner.x) < 40.0);
         if (abs(sf - Q.y) < 10.0 && abs(sf - selfFeet) > 4.0 && !owner) shits += 1.0;
       }
     }
@@ -340,7 +354,7 @@ void main() {
     if (ds >= 1.0) discard;
     float as = 1.0 - ds * ds;
     as *= as;
-    if (u_occlSteps > 0) as *= occlusion(vec3(m.x, feet, si.r), u_lightPos.xyz, feet);
+    if (u_occlSteps > 0) as *= occlusion(vec3(m.x, feet, si.r), u_lightPos.xyz, feet, true);
     vec3 ns = vec3(si.b, sqrt(max(0.0, 1.0 - si.b * si.b - si.a * si.a)), si.a);
     float lam = lambert(ns, normalize(Ls));
     if (u_debug == 1) {
@@ -360,7 +374,9 @@ void main() {
   if (dist >= 1.0) discard;
   float att = 1.0 - dist * dist;
   att *= att;
-  if (u_occlSteps > 0) att *= occlusion(P, u_lightPos.xyz, -1e9);
+  if (u_occlSteps > 0) att *= occlusion(P, u_lightPos.xyz, -1e9, u_useLS == 0);
+  // creatures' cut-out shadows from this light (point_shadows): whole figures, not the march's grainy band
+  if (u_useLS == 1) att *= 1.0 - texelFetch(u_lshadow, ivec2(floor(gl_FragCoord.xy)), 0).r * u_spriteShadow;
   vec3 n;
   if (u_hasNormals == 1) {
     vec2 uv = (m / max(u_texel, 1.0) + 0.5) / vec2(textureSize(u_normalMap, 0));
@@ -432,7 +448,42 @@ uniform int u_hasNormals;
 uniform float u_heightMax;      // the area's highest height (layer view 9)
 uniform float u_split;          // wipe: window x left of which u_splitMode is shown (< 0 = off)
 uniform int u_splitMode;
+// Key shadows on creatures (creature_shadows): the key frame (KeyShadowFrame L, W), darkness (0 = off),
+// fill (shadow_fill: the shadows take only the ambient share, lights fill them), and the casters.
+uniform vec2 u_keyL;
+uniform vec2 u_keyW;
+uniform float u_keyK;
+uniform int u_shadowFill;
+uniform int u_nCast;
+uniform vec4 u_castA[32];  // ax, feet, height above the feet, frame left (area px)
+uniform float u_castW[32]; // frame width
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float covAtArea(vec2 s) {  // creature coverage under an area point (window px)
+  ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
+  ivec2 cs = textureSize(u_cov, 0);
+  if (cp.x < 0 || cp.y < 0 || cp.x >= cs.x || cp.y >= cs.y) return 0.0;
+  return texelFetch(u_cov, cp, 0).a;
+}
+// lighting_logic KeyShadowOn: how much of the key light another creature's cut-out takes from a creature
+// pixel at (x, feet) h px up. The ray from it to the light lands on the floor at F = (x, feet) + h*L; a
+// caster whose cut-out point over F stands higher than h (nearer the light) on that ray blocks it.
+float keyShadowOn(float x, float feet, float h) {
+  vec2 F = vec2(x, feet) + h * u_keyL;
+  float det = u_keyW.x * u_keyL.y - u_keyW.y * u_keyL.x;
+  float best = 0.0;
+  for (int i = 0; i < 32; ++i) {
+    if (i >= u_nCast) break;
+    vec4 a = u_castA[i];
+    if (abs(a.y - feet) < 1.5 && x >= a.w && x < a.w + u_castW[i]) continue;  // itself
+    vec2 q = F - a.xy;
+    float hh = (u_keyW.x * q.y - u_keyW.y * q.x) / det;
+    if (hh <= h + 2.0 || hh > a.z) continue;
+    float sx = a.x + (q.x * u_keyL.y - q.y * u_keyL.x) / det;
+    if (sx < a.w || sx >= a.w + u_castW[i]) continue;
+    best = max(best, covAtArea(vec2(sx, a.y - hh)));
+  }
+  return best;
+}
 // lighting_logic EmissiveWeight: brightness ramp raised by saturation.
 float emisWeight(vec3 c) {
   float m = max(c.r, max(c.g, c.b)), n = min(c.r, min(c.g, c.b));
@@ -523,7 +574,13 @@ vec4 shade(int mode) {
       ivec2 at = clamp(ivec2(floor(vec2(m.x, m.y + si.r) / max(u_aoTexel, 1.0))), ivec2(0), az - ivec2(1));
       aof = 1.0 - (1.0 - texelFetch(u_ao, at, 0).r) * u_spriteAO;
     }
-    l = u_ambient * aof + max(l - u_ambient, vec3(0.0)) / max(lm, 0.3);
+    // standing in another creature's key shadow takes the key's share of its ambient (lights still reach it)
+    float ksh = 0.0;
+    if (u_keyK > 0.0) {
+      vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
+      ksh = keyShadowOn(m.x, m.y + si.r, si.r) * u_keyK;
+    }
+    l = u_ambient * aof * (1.0 - ksh) + max(l - u_ambient, vec3(0.0)) / max(lm, 0.3);
   } else {
     // never on a creature pixel (creatures without a depth file are not in the sprite buffer)
     ivec2 cq = ivec2(floor(gl_FragCoord.xy));
@@ -535,7 +592,13 @@ vec4 shade(int mode) {
       float over = luma(lmc) - u_lmMean;
       if (over > 0.0) l += lmc * (u_lmPool * over / max(luma(lmc), 1e-4));
     }
-    if (!creature && u_shadowStrength > 0.0) l *= 1.0 - texture(u_shadow, uv).r * u_shadowStrength;
+    if (!creature && u_shadowStrength > 0.0) {
+      float sh = texture(u_shadow, uv).r * u_shadowStrength;
+      // shadow_fill: a creature's shadow blocks the area's key light and ambient, not the torches and
+      // spells around it (those cast their own shadows in the light pass): their light fills it in
+      if (u_shadowFill == 1) l = u_ambient * (1.0 - sh) + max(l - u_ambient, vec3(0.0));
+      else l *= 1.0 - sh;
+    }
   }
   vec3 over = max(l - 1.0, vec3(0.0));
   l = min(l, vec3(1.0)) + over / (1.0 + over / max(u_maxLight - 1.0, 0.001));
@@ -677,9 +740,12 @@ uniform vec2 u_vpOrigin;
 uniform float u_toPhys;
 uniform vec4 u_src;   // frame left, top, w, h (area px)
 uniform float u_feet;
-uniform vec2 u_dir;   // KeyShadowAxes sx, sy
+uniform vec2 u_dir;   // KeyShadowFrame L (along the light)
+uniform vec2 u_wid;   // KeyShadowFrame W (across it)
+uniform float u_ax;   // the sprite's anchor x (area px)
 uniform float u_k;     // strength (the value written; the composite multiplies the light by 1 - value)
 uniform int u_mode;    // 0 key-light silhouette, 1 contact shadow: ellipse at (u_src.x, u_feet), radii u_dir
+uniform float u_blur;  // key_shadow_blur / 100 (0 = one tap)
 uniform float u_texel;
 uniform int u_hasHeight;
 bool wallAt(vec2 m) {
@@ -697,17 +763,36 @@ void main() {
     gl_FragColor = vec4(u_k * (1.0 - smoothstep(0.3, 1.0, r)));
     return;
   }
-  float z = (m.y - u_feet) / u_dir.y;
+  // lighting_logic KeyShadowSource: floor point = anchor + u*W (u_wid) + h*L (u_dir), solved for u and h
   float top = u_feet - u_src.y;
-  if (z <= 0.0 || z > top) discard;
-  vec2 s = vec2(m.x - u_dir.x * z, u_feet - z);
-  if (s.x < u_src.x || s.x >= u_src.x + u_src.z) discard;
-  if (wallAt(m)) discard;
-  ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
-  ivec2 cs = textureSize(u_cov, 0);
-  if (cp.x < 0 || cp.y < 0 || cp.x >= cs.x || cp.y >= cs.y) discard;
-  float a = texelFetch(u_cov, cp, 0).a;
-  gl_FragColor = vec4(u_k * a * (1.0 - 0.5 * z / max(top, 1.0)));  // GemRB: the tip at half
+  float det = u_wid.x * u_dir.y - u_wid.y * u_dir.x;
+  vec2 q0 = m - vec2(u_ax, u_feet);
+  float zc = clamp((u_wid.x * q0.y - u_wid.y * q0.x) / det, 0.0, top);
+  // lighting_logic KeyShadowBlur: a small disc of taps in floor space, a little wider toward the head
+  float rad = u_blur * (0.5 + 0.03 * zc);
+  float sum = 0.0, w = 0.0;
+  for (int i = 0; i < 13; ++i) {
+    vec2 o = vec2(0.0);
+    if (i > 0) {
+      float ang = float(i) * 0.9666 + (i > 6 ? 0.4833 : 0.0);  // 2*pi/6.5: two rings, offset
+      o = vec2(cos(ang), sin(ang)) * rad * (i > 6 ? 1.0 : 0.5);
+    }
+    w += 1.0;
+    vec2 q = m + o - vec2(u_ax, u_feet);
+    float z = (u_wid.x * q.y - u_wid.y * q.x) / det;
+    if (z <= 0.0 || z > top) continue;
+    vec2 s = vec2(u_ax + (q.x * u_dir.y - q.y * u_dir.x) / det, u_feet - z);
+    if (s.x < u_src.x || s.x >= u_src.x + u_src.z) continue;
+    ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
+    ivec2 cs = textureSize(u_cov, 0);
+    if (cp.x < 0 || cp.y < 0 || cp.x >= cs.x || cp.y >= cs.y) continue;
+    sum += texelFetch(u_cov, cp, 0).a;
+    if (u_blur <= 0.0) break;  // key_shadow_blur=0: one tap, the hard edge
+  }
+  float a = min(1.0, 1.25 * sum / max(w, 1.0));  // a little fuller so thin bodies stay solid
+  if (u_blur <= 0.0) a = sum;
+  if (a <= 0.004 || wallAt(m)) discard;
+  gl_FragColor = vec4(u_k * a * (1.0 - 0.25 * zc / max(top, 1.0)));  // lighting_logic KeyShadowFade
 }
 )";
 
@@ -797,7 +882,8 @@ bool SetUp() {
           gl.GetUniformLocation(lp, "u_cov"),          gl.GetUniformLocation(lp, "u_sprites"),
           gl.GetUniformLocation(lp, "u_spriteOccl"),   gl.GetUniformLocation(lp, "u_vpOrigin"),
           gl.GetUniformLocation(lp, "u_spriteGain"),   gl.GetUniformLocation(lp, "u_owner"),
-          gl.GetUniformLocation(lp, "u_spriteShadow")};
+          gl.GetUniformLocation(lp, "u_spriteShadow"), gl.GetUniformLocation(lp, "u_lshadow"),
+          gl.GetUniformLocation(lp, "u_useLS")};
   g_cu = {gl.GetUniformLocation(cp, "u_scene"),  gl.GetUniformLocation(cp, "u_light"),
           gl.GetUniformLocation(cp, "u_vpOrigin"), gl.GetUniformLocation(cp, "u_vpSize"),
           gl.GetUniformLocation(cp, "u_mode"),   gl.GetUniformLocation(cp, "u_keep"),
@@ -818,7 +904,16 @@ bool SetUp() {
           gl.GetUniformLocation(cp, "u_fxm"), gl.GetUniformLocation(cp, "u_fxmValid"),
           gl.GetUniformLocation(cp, "u_normalMap"), gl.GetUniformLocation(cp, "u_hasNormals"),
           gl.GetUniformLocation(cp, "u_heightMax"), gl.GetUniformLocation(cp, "u_split"),
-          gl.GetUniformLocation(cp, "u_splitMode")};
+          gl.GetUniformLocation(cp, "u_splitMode"), gl.GetUniformLocation(cp, "u_keyL"),
+          gl.GetUniformLocation(cp, "u_keyW"), gl.GetUniformLocation(cp, "u_keyK"),
+          gl.GetUniformLocation(cp, "u_shadowFill"), gl.GetUniformLocation(cp, "u_nCast")};
+  for (int i = 0; i < 32; ++i) {
+    char name[32];
+    snprintf(name, sizeof name, "u_castA[%d]", i);
+    g_cu.cast_a[i] = gl.GetUniformLocation(cp, name);
+    snprintf(name, sizeof name, "u_castW[%d]", i);
+    g_cu.cast_w[i] = gl.GetUniformLocation(cp, name);
+  }
   const unsigned np = g_paint_prog;
   g_pnu = {gl.GetUniformLocation(np, "u_target"),  gl.GetUniformLocation(np, "u_scene"),
            gl.GetUniformLocation(np, "u_vpOrigin"), gl.GetUniformLocation(np, "u_map"),
@@ -842,7 +937,8 @@ bool SetUp() {
           gl.GetUniformLocation(sp, "u_feet"),   gl.GetUniformLocation(sp, "u_dir"),
           gl.GetUniformLocation(sp, "u_k"),      gl.GetUniformLocation(sp, "u_height"),
           gl.GetUniformLocation(sp, "u_texel"),  gl.GetUniformLocation(sp, "u_hasHeight"),
-          gl.GetUniformLocation(sp, "u_mode")};
+          gl.GetUniformLocation(sp, "u_mode"),   gl.GetUniformLocation(sp, "u_blur"),
+          gl.GetUniformLocation(sp, "u_wid"),    gl.GetUniformLocation(sp, "u_ax")};
   gl.ActiveTexture(kTexture0);
   g_scene_tex = NewTexture(kNearest);
   g_light_tex = NewTexture(kLinear);
@@ -858,6 +954,8 @@ bool SetUp() {
   gl.GenFramebuffers(1, &g_info_fbo);
   gl.GenFramebuffers(1, &g_cov_fbo);
   gl.GenFramebuffers(1, &g_shadow_fbo);
+  g_lshadow_tex = NewTexture(kNearest);
+  gl.GenFramebuffers(1, &g_lshadow_fbo);
   g_fxm_tex = NewTexture(kNearest);
   gl.GenFramebuffers(1, &g_fxm_fbo);
   g_off = false;
@@ -954,6 +1052,7 @@ void EnsureTargets(int w, int h) {
     attach(g_bloom_tex[0], g_bloom_fbo[0], kRgba16F, kFloat, "bloom 0");
     attach(g_bloom_tex[1], g_bloom_fbo[1], kRgba16F, kFloat, "bloom 1");
     attach(g_shadow_tex, g_shadow_fbo, kRgba8, kUByte, "shadow");
+    attach(g_lshadow_tex, g_lshadow_fbo, kRgba8, kUByte, "light shadow");
     g_light_w = lw;
     g_light_h = lh;
   }
@@ -1335,6 +1434,52 @@ unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int
   return slot->tex;
 }
 
+// The shadow program with this frame's view, coverage and height map (mode 0, cut-out silhouettes).
+void SetUpShadowProg(const ViewMap& vm, float vx, float vy, float to_phys, bool has_h) {
+  auto& gl = g_gl;
+  gl.UseProgram(g_shadow_prog);
+  gl.Uniform1i(g_su.mode, 0);
+  gl.Uniform2f(g_su.target, float(g_light_w), float(g_light_h));
+  gl.Uniform4f(g_su.map, vm.ax, vm.ay, vm.bx, vm.by);
+  gl.Uniform2f(g_su.vp_origin, vx, vy);
+  gl.Uniform1f(g_su.to_phys, to_phys);
+  gl.Uniform1f(g_su.blur, g_set.key_shadow_blur);
+  gl.Uniform1f(g_su.texel, float(g_scene.height.texel > 0 ? g_scene.height.texel : 2));
+  gl.Uniform1i(g_su.has_height, has_h ? 1 : 0);
+  gl.Uniform1i(g_su.cov, 7);
+  gl.Uniform1i(g_su.height, 2);
+  gl.ActiveTexture(kTexture0 + 7);
+  gl.BindTexture(kTex2D, g_cov_tex);
+  gl.ActiveTexture(kTexture0 + 2);
+  gl.BindTexture(kTex2D, has_h ? g_height_tex : 0);
+  gl.ActiveTexture(kTexture0);
+}
+
+// One creature's cut-out shadow (lighting_logic KeyShadowFrame / KeyShadowSource) for frame f: a quad over
+// the projection of its frame rect's corners, padded by the soft edge (light-buffer px).
+void DrawCutout(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float to_phys) {
+  auto& gl = g_gl;
+  const float top_h = r.feet - r.top;  // tallest pixel above the feet
+  gl.Uniform2f(g_su.dir, f.lx, f.ly);
+  gl.Uniform2f(g_su.wid, f.wx, f.wy);
+  gl.Uniform4f(g_su.src, r.left, r.top, r.w, r.h);
+  gl.Uniform1f(g_su.feet, r.feet);
+  gl.Uniform1f(g_su.ax, r.ax);
+  const float pad = KeyShadowBlur(top_h, g_set.key_shadow_blur) + 1.0f;  // the soft edge reaches past it
+  float xa = 1e30f, xb = -1e30f, ya = 1e30f, yb = -1e30f;
+  for (int c = 0; c < 4; ++c) {
+    float px = 0, py = 0;
+    KeyShadowFloor(r.ax, r.feet, f, (c & 1 ? r.left + r.w : r.left) - r.ax, c & 2 ? top_h : 0.0f, &px, &py);
+    xa = std::min(xa, px), xb = std::max(xb, px), ya = std::min(ya, py), yb = std::max(yb, py);
+  }
+  xa -= pad, xb += pad, ya -= pad, yb += pad;
+  float x0, y0, x1, y1;
+  ToPhys(vm, xa, ya, &x0, &y0);
+  ToPhys(vm, xb, yb, &x1, &y1);
+  Quad(std::min(x0, x1) / to_phys - 1, std::min(y0, y1) / to_phys - 1, std::max(x0, x1) / to_phys + 1,
+       std::max(y0, y1) / to_phys + 1);
+}
+
 // Builds the sprite buffer (one quad per creature frame drawn this frame) and the key-light shadows.
 void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, int vy, int vw, int vh, bool has_h) {
   auto& gl = g_gl;
@@ -1346,6 +1491,8 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   g_spr_seen = n;
   g_shadow_drawn = false;
   g_contact_drawn = 0;
+  g_key_drawn = 0;
+  g_casters.clear();
   gl.BindFramebuffer(kFramebuffer, g_info_fbo);
   gl.Viewport(0, 0, vw, vh);
   gl.ClearColor(0, -1, 0, 0);
@@ -1363,14 +1510,14 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   gl.Uniform4f(g_iu.map, vm.ax, vm.ay, vm.bx, vm.by);
   gl.Uniform1f(g_iu.strength, g_set.sprite_normal_strength);
   gl.Uniform1i(g_iu.depth, 0);
-  struct Drawn {
-    float left, top, w, h, feet, ax;
-  };
-  std::vector<Drawn> drawn;
+  using Drawn = Caster;
+  std::vector<Drawn>& drawn = g_casters;
+  std::vector<char> in_buffer(size_t(n), 0);  // this draw is in the sprite buffer: it can cast a key shadow
   for (int i = 0; i < n; ++i) {
     int tw = 0, th = 0, tcx = 0, tcy = 0;
     const unsigned tex = DepthTexture(d[i].resref, d[i].cycle, d[i].frame, &tw, &th, &tcx, &tcy);
     if (!tex) continue;
+    in_buffer[size_t(i)] = 1;
     // frame rect from the depth file (FxCellRect with the BAM frame's own size and centre)
     const float left = float(d[i].mirror ? d[i].anchor_x - (tw - tcx) : d[i].anchor_x - tcx);
     const float top = float(d[i].anchor_y - tcy);
@@ -1398,32 +1545,17 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   const bool key = g_sprites_valid && g_set.key_shadows && g_scene.has_key && g_set.key_shadow_strength > 0;
   const bool contact = g_set.contact_shadows && g_set.contact_shadow_strength > 0 && g_set.contact_shadow_size > 0;
   if (!key && !contact) return;
-  float sx = 0, sy = 0;
-  KeyShadowAxes(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length, &sx, &sy);
+  const ShadowFrame sf = KeyShadowFrame(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length);
   gl.BindFramebuffer(kFramebuffer, g_shadow_fbo);
   gl.Viewport(0, 0, g_light_w, g_light_h);
-  gl.UseProgram(g_shadow_prog);
-  gl.Uniform1i(g_su.mode, 0);
+  SetUpShadowProg(vm, float(vx), float(vy), to_phys, has_h);
   gl.Uniform1f(g_su.k, KeyShadowK(g_set.key_shadow_strength, g_scene.key_strength));
-  gl.Uniform2f(g_su.target, float(g_light_w), float(g_light_h));
-  gl.Uniform4f(g_su.map, vm.ax, vm.ay, vm.bx, vm.by);
-  gl.Uniform2f(g_su.vp_origin, float(vx), float(vy));
-  gl.Uniform1f(g_su.to_phys, to_phys);
-  gl.Uniform2f(g_su.dir, sx, sy);
-  gl.Uniform1f(g_su.texel, float(g_scene.height.texel > 0 ? g_scene.height.texel : 2));
-  gl.Uniform1i(g_su.has_height, has_h ? 1 : 0);
-  gl.Uniform1i(g_su.cov, 7);
-  gl.Uniform1i(g_su.height, 2);
-  gl.ActiveTexture(kTexture0 + 7);
-  gl.BindTexture(kTex2D, g_cov_tex);
-  gl.ActiveTexture(kTexture0 + 2);
-  gl.BindTexture(kTex2D, has_h ? g_height_tex : 0);
-  gl.ActiveTexture(kTexture0);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(0x8008 /*MAX*/, 0x8008);
   gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
-  // Contact shadows: a soft ellipse at every creature's feet (all creature draws, depth file or not), so
-  // creatures stand on the floor without the BAM blob (bam_shadows=0) and in areas without a key line.
+  // Contact shadows: a soft ellipse at the feet of every creature that casts no key shadow (no key line
+  // here, or no depth file), so it stands on the floor without the BAM blob (bam_shadows=0). A creature
+  // with a key shadow gets none: the blob next to the cast shadow read as a dark splotch.
   if (contact) {
     const float rx = g_set.contact_shadow_size, ry = g_set.contact_shadow_size * g_set.contact_shadow_flat;
     gl.Uniform1i(g_su.mode, 1);
@@ -1432,6 +1564,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     for (int i = 0; i < n; ++i) {
       const float fx = float(d[i].anchor_x) + ox, fy = float(d[i].anchor_y) + oy;
       if (NoShadowAt(fx, fy)) continue;  // a burning creature is the light
+      if (key && in_buffer[size_t(i)]) continue;
       gl.Uniform4f(g_su.src, fx, fy, 0, 0);
       gl.Uniform1f(g_su.feet, fy);
       float x0, y0, x1, y1;
@@ -1444,26 +1577,51 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     g_shadow_drawn = g_contact_drawn > 0;
     gl.Uniform1i(g_su.mode, 0);
     gl.Uniform1f(g_su.k, KeyShadowK(g_set.key_shadow_strength, g_scene.key_strength));
-    gl.Uniform2f(g_su.dir, sx, sy);
+    gl.Uniform2f(g_su.dir, sf.lx, sf.ly);
   }
   if (key) g_shadow_drawn = g_shadow_drawn || !drawn.empty();
   for (size_t i = 0; key && i < drawn.size(); ++i) {
     const Drawn& r = drawn[i];
     if (NoShadowAt(r.ax, r.feet)) continue;
-    const float top_h = r.feet - r.top;  // tallest pixel above the feet
-    gl.Uniform4f(g_su.src, r.left, r.top, r.w, r.h);
-    gl.Uniform1f(g_su.feet, r.feet);
-    // bounds of the projection of the frame rect (area), then light-buffer px
-    const float xa = r.left + std::min(0.0f, sx * top_h), xb = r.left + r.w + std::max(0.0f, sx * top_h);
-    const float ya = r.feet + std::min(0.0f, sy * top_h), yb = r.feet + std::max(0.0f, sy * top_h);
-    float x0, y0, x1, y1;
-    ToPhys(vm, xa, ya, &x0, &y0);
-    ToPhys(vm, xb, yb, &x1, &y1);
-    Quad(std::min(x0, x1) / to_phys - 1, std::min(y0, y1) / to_phys - 1, std::max(x0, x1) / to_phys + 1,
-         std::max(y0, y1) / to_phys + 1);
+    DrawCutout(r, sf, vm, to_phys);
+    ++g_key_drawn;
   }
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   gl.Disable(kBlend);
+}
+
+// Creature shadows of one point light (lighting_logic PointShadowFrame) into g_lshadow_fbo: the light pass
+// multiplies that light's floor contribution by 1 - the mask. False (nothing drawn, mask not to be used)
+// when no creature stands in its reach. Leaves the shadow program bound and the light buffer unbound.
+bool PointLightShadows(const BakedLight& l, const ViewMap& vm, float to_phys, bool has_h) {
+  // A burning creature's light (unblocked: Ignus) is not blocked by his own flames, but the creatures
+  // round him still throw shadows away from him.
+  if (g_casters.empty()) return false;
+  auto& gl = g_gl;
+  bool any = false;
+  for (const Caster& c : g_casters) {
+    if (NoShadowAt(c.ax, c.feet)) continue;  // burning creatures cast none (they are the light)
+    if (l.owned && std::fabs(c.feet - l.y) < 8.0f && std::fabs(c.ax - l.x) < 40.0f) continue;  // its own light
+    ShadowFrame f;
+    if (!PointShadowFrame(l.x, l.y, l.z, l.radius, c.ax, c.feet, c.feet - c.top, &f)) continue;
+    if (!any) {
+      gl.BindFramebuffer(kFramebuffer, g_lshadow_fbo);
+      gl.Viewport(0, 0, g_light_w, g_light_h);
+      gl.ClearColor(0, 0, 0, 0);
+      gl.Clear(kColorBit);
+      SetUpShadowProg(vm, float(g_last_vx), float(g_last_vy), to_phys, has_h);
+      gl.Uniform1f(g_su.k, 1.0f);  // the light shader scales it by sprite_shadow_strength
+      gl.Enable(kBlend);
+      gl.BlendEquationSeparate(0x8008 /*MAX*/, 0x8008);
+      gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
+      any = true;
+      ++g_lshadow_lights;
+    }
+    DrawCutout(c, f, vm, to_phys);
+    ++g_lshadow_casts;
+  }
+  if (any) gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  return any;
 }
 
 // Probe: pixels of the sprite buffer with a sprite (G >= 0), of the coverage buffer (alpha > 0.5), and both.
@@ -1553,10 +1711,33 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   const float amb_luma = Luma(g_amb);
   const float ng = g_night_gain;  // lights matter more at night (DayNight night_light)
   const double t = double(GetTickCount64());
+  // Creatures' cut-out shadows from this light (point_shadows): drawn into the light-shadow mask, then the
+  // light's floor contribution is multiplied by 1 - mask (its sprite-occlusion march then skips creatures).
+  const bool point_sh = spr_occl && g_set.point_shadows && !dbg;
+  g_lshadow_lights = g_lshadow_casts = 0;
+  gl.Uniform1i(g_lu.lshadow, 4);
+  gl.Uniform1i(g_lu.use_ls, 0);
+  auto light_shadows = [&](const BakedLight& l) {
+    if (!point_sh) return;
+    const bool on = PointLightShadows(l, vm, to_phys, has_h);
+    if (on) {
+      gl.BindFramebuffer(kFramebuffer, g_light_fbo);
+      gl.Viewport(0, 0, g_light_w, g_light_h);
+      gl.UseProgram(g_light_prog);
+      gl.Enable(kBlend);
+      gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+      gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
+      gl.ActiveTexture(kTexture0 + 4);
+      gl.BindTexture(kTex2D, g_lshadow_tex);
+      gl.ActiveTexture(kTexture0);
+    }
+    gl.Uniform1i(g_lu.use_ls, on ? 1 : 0);
+  };
   for (size_t i = 0; baked && i < g_scene.lights.size() && g_drawn < g_set.budget; ++i) {
     const BakedLight& l = g_scene.lights[i];
     Rect r;
     if (!FootprintInBuffer(vm, l, to_phys, g_light_w, g_light_h, &r)) continue;
+    light_shadows(l);
     const float k = LightScale(l, g_set.light_gain, Flicker(l.kind, i, t), amb_luma) * ng;
     gl.Uniform4f(g_lu.light_pos, l.x, l.y, l.z, l.radius);
     gl.Uniform3f(g_lu.owner, 0, 0, 0);
@@ -1569,6 +1750,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
     const BakedLight& l = fx[i];
     Rect r;
     if (!FootprintInBuffer(vm, l, to_phys, g_light_w, g_light_h, &r)) continue;
+    light_shadows(l);
     gl.Uniform4f(g_lu.light_pos, l.x, l.y, l.z, l.radius);
     gl.Uniform3f(g_lu.owner, l.x, l.y, l.unblocked ? 2.0f : l.owned ? 1.0f : 0.0f);
     gl.Uniform3f(g_lu.light_color, l.r * ng, l.g * ng, l.b * ng);
@@ -1822,6 +2004,24 @@ void Composite() {
   // The shadow buffer holds the final darkening (key and contact passes write their own strength).
   gl.Uniform1f(g_cu.shadow_strength, g_shadow_drawn && g_mode != DebugMode::RoundTrip ? 1.0f : 0.0f);
   gl.Uniform1i(g_cu.cov_valid, g_cov_used ? 1 : 0);
+  gl.Uniform1i(g_cu.shadow_fill, g_set.shadow_fill ? 1 : 0);
+  {  // key shadows on creatures (creature_shadows): the casters this frame, nearest the view first-come
+    const bool on = g_set.creature_shadows && g_set.key_shadows && g_scene.has_key && g_sprites_valid &&
+                    g_cov_used && g_set.key_shadow_strength > 0 && g_mode != DebugMode::RoundTrip;
+    const ShadowFrame sf = KeyShadowFrame(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length);
+    gl.Uniform2f(g_cu.key_l, sf.lx, sf.ly);
+    gl.Uniform2f(g_cu.key_w, sf.wx, sf.wy);
+    gl.Uniform1f(g_cu.key_k, on ? KeyShadowK(g_set.key_shadow_strength, g_scene.key_strength) : 0.0f);
+    int nc = 0;
+    for (size_t i = 0; on && i < g_casters.size() && nc < 32; ++i) {
+      const Caster& c = g_casters[i];
+      if (NoShadowAt(c.ax, c.feet)) continue;
+      gl.Uniform4f(g_cu.cast_a[nc], c.ax, c.feet, c.feet - c.top, c.left);
+      gl.Uniform1f(g_cu.cast_w[nc], c.w);
+      ++nc;
+    }
+    gl.Uniform1i(g_cu.n_cast, nc);
+  }
   gl.Uniform1i(g_cu.fxm, 10);
   gl.Uniform1i(g_cu.fxm_valid, g_fxm_used ? 1 : 0);
   gl.ActiveTexture(kTexture0 + 10);
@@ -2252,6 +2452,10 @@ int __cdecl LuaSet(engine::LuaState* L) {
   else if (k == "contact_shadow_flat") g_set.contact_shadow_flat = float(v) / 100.0f;
   else if (k == "sprite_shadow_strength") g_set.sprite_shadow_strength = float(v) / 100.0f;
   else if (k == "key_shadow_length") g_set.key_shadow_length = float(v) / 100.0f;
+  else if (k == "key_shadow_blur") g_set.key_shadow_blur = float(v) / 100.0f;
+  else if (k == "point_shadows") g_set.point_shadows = v != 0;
+  else if (k == "shadow_fill") g_set.shadow_fill = v != 0;
+  else if (k == "creature_shadows") g_set.creature_shadows = v != 0;
   else if (k == "hand_lights") g_set.hand_lights = v != 0;
   else if (k == "day_night") g_set.day_night = v != 0;
   else if (k == "night_level") g_set.dn.night_level = float(v) / 100.0f;
@@ -2407,18 +2611,51 @@ int __cdecl LuaGlobal(engine::LuaState* L) {
 }
 
 // PSTF_LightShadows() -> contact shadows drawn last frame, BAM blobs hidden (1/0), shadow buffer used (1/0),
-// and the last creature light's x, y (area px) and red channel (-1 without one).
+// the last creature light's x, y (area px) and red channel (-1 without one), key shadows drawn last frame,
+// point lights that cast creature shadows and how many shadows they drew (point_shadows).
 bool g_bam_hidden = false;
 int __cdecl LuaShadows(engine::LuaState* L) {
-  Log("lua: PSTF_LightShadows -> contact %d bam_hidden %d buffer %d (key %d)", g_contact_drawn, g_bam_hidden ? 1 : 0,
-      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0);
+  Log("lua: PSTF_LightShadows -> contact %d key shadows %d bam_hidden %d buffer %d (key line %d), point lights "
+      "with creature shadows %d (%d shadows)", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
+      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0, g_lshadow_lights, g_lshadow_casts);
   engine::LuaPushNumber(L, g_contact_drawn);
   engine::LuaPushNumber(L, g_bam_hidden ? 1 : 0);
   engine::LuaPushNumber(L, g_shadow_drawn ? 1 : 0);
   engine::LuaPushNumber(L, g_cl_x);
   engine::LuaPushNumber(L, g_cl_y);
   engine::LuaPushNumber(L, g_cl_r);
-  return 6;
+  {  // why no point-light shadows: the casters and the baked light reaching nearest into one
+    float best = 1e9f, bz = 0, br = 0;
+    for (const Caster& c : g_casters)
+      for (const BakedLight& l : g_scene.lights) {
+        const float dx = c.ax - l.x, dy = (c.feet - l.y) / 0.72f;
+        const float d = std::sqrt(dx * dx + dy * dy + l.z * l.z);
+        if (l.radius > 0 && d / l.radius < best) best = d / l.radius, bz = l.z, br = l.radius;
+      }
+    Log("lighting: shadows: %d casters, %zu baked lights, nearest light at %.2f of its radius %.0f (height %.0f), "
+        "point_shadows %d sprite_occlusion %d", int(g_casters.size()), g_scene.lights.size(), best, br, bz,
+        g_set.point_shadows ? 1 : 0, g_set.sprite_occlusion ? 1 : 0);
+  }
+  engine::LuaPushNumber(L, g_key_drawn);
+  engine::LuaPushNumber(L, g_lshadow_lights);
+  engine::LuaPushNumber(L, g_lshadow_casts);
+  return 9;
+}
+
+// PSTF_LightAt(i) -> baked light i of the area: x, y (ground, area px), height, radius (-1 past the end),
+// and the count. Tests walk a creature into a light's reach with it.
+int __cdecl LuaLightAt(engine::LuaState* L) {
+  const int i = int(engine::LuaNumberArg(L, 1, -1));
+  const bool ok = i >= 0 && size_t(i) < g_scene.lights.size();
+  const BakedLight l = ok ? g_scene.lights[size_t(i)] : BakedLight{};
+  Log("lua: PSTF_LightAt(%d) -> %.0f,%.0f height %.0f radius %.0f of %zu", i, l.x, l.y, l.z, ok ? l.radius : -1.0f,
+      g_scene.lights.size());
+  engine::LuaPushNumber(L, l.x);
+  engine::LuaPushNumber(L, l.y);
+  engine::LuaPushNumber(L, l.z);
+  engine::LuaPushNumber(L, ok ? l.radius : -1.0f);
+  engine::LuaPushNumber(L, double(g_scene.lights.size()));
+  return 5;
 }
 
 // PSTF_LightSprites() -> creature draws seen, with a depth frame, drawn into the sprite buffer, frames
@@ -2493,11 +2730,15 @@ void InstallLighting(const IniMap& ini) {
   g_set.key_shadows = IniBool(ini, "lighting.key_shadows", true);
   g_set.sprite_normal_strength = pct("lighting.sprite_normal_strength", 60, 0, 200);
   g_set.sprite_light_gain = pct("lighting.sprite_light_gain", 100, 0, 300);
-  g_set.key_shadow_strength = pct("lighting.key_shadow_strength", 80, 0, 100);
-  g_set.key_shadow_length = pct("lighting.key_shadow_length", 85, 20, 200);
+  g_set.key_shadow_strength = pct("lighting.key_shadow_strength", 75, 0, 100);
+  g_set.key_shadow_length = pct("lighting.key_shadow_length", 95, 20, 200);
+  g_set.key_shadow_blur = pct("lighting.key_shadow_blur", 100, 0, 300);
+  g_set.point_shadows = IniBool(ini, "lighting.point_shadows", true);
+  g_set.shadow_fill = IniBool(ini, "lighting.shadow_fill", true);
+  g_set.creature_shadows = IniBool(ini, "lighting.creature_shadows", true);
   g_set.contact_shadows = IniBool(ini, "lighting.contact_shadows", true);
-  g_set.contact_shadow_strength = pct("lighting.contact_shadow_strength", 70, 0, 100);
-  g_set.contact_shadow_size = float(std::max(0, std::min(120, IniInt(ini, "lighting.contact_shadow_size", 22))));
+  g_set.contact_shadow_strength = pct("lighting.contact_shadow_strength", 45, 0, 100);
+  g_set.contact_shadow_size = float(std::max(0, std::min(120, IniInt(ini, "lighting.contact_shadow_size", 18))));
   g_set.contact_shadow_flat = pct("lighting.contact_shadow_flat", 50, 20, 100);
   g_set.sprite_shadow_strength = pct("lighting.sprite_shadow_strength", 100, 0, 100);
   g_set.bam_shadows = IniBool(ini, "lighting.bam_shadows", false);
@@ -2608,6 +2849,7 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightFxCells", &LuaFxCells);
   dev::AddLuaFunction("PSTF_LightSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_LightShadows", &LuaShadows);
+  dev::AddLuaFunction("PSTF_LightAt", &LuaLightAt);
   dev::AddLuaFunction("PSTF_LightGlobal", &LuaGlobal);
   dev::AddLuaFunction("PSTF_LightCreatureTrace", &LuaCreatureTrace);
   dev::AddLuaFunction("PSTF_LightSpriteCheck", &LuaSpriteCheck);

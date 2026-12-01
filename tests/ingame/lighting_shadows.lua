@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game test: BAM blob shadows hidden (bam_shadows=0), our contact shadows drawn, Ignus' creature light
+-- In-game test: BAM blob shadows hidden (bam_shadows=0), key shadows drawn (contact blobs only for creatures
+-- without one), Ignus' creature light
 -- fixed at his feet and steady (vfxlight.tsv anim:36).
 -- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_shadows.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_shadows: ok|TEST FAIL' -Close -Timeout 200
@@ -25,9 +26,14 @@ function pstfTestTick()
   end
   if n < 20 then return end
   if n <= 60 then
-    local contact, hidden, buf, lx, ly, lr = PSTF_LightShadows()
+    local contact, hidden, buf, lx, ly, lr, keyed = PSTF_LightShadows()
     if hidden ~= 1 then return fail('BAM shadows not hidden') end
-    if contact == 0 or buf ~= 1 then return fail('no contact shadows drawn') end
+    -- the Hive has a key line: creatures with a depth file cast a key shadow and get no contact blob
+    if keyed == 0 or buf ~= 1 then return fail('no key shadows drawn') end
+    if contact >= keyed then
+      return fail(string.format('contact blobs %d next to key shadows %d (only creatures without one get a blob)',
+        contact, keyed))
+    end
     local sx, sy = PSTF_SpritePos(ignus, 1)
     if lx >= 0 then
       seen = seen + 1

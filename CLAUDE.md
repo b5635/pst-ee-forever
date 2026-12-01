@@ -246,7 +246,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Shadows (`tests\ingame\lighting_shadows.lua`, same env, save 126): `[lighting] bam_shadows=0` NOPs the four
   "cell has shadow" checks so palette entry 1 (the BAM blob) is always cleared; our contact shadows (ellipse per
   creature draw) + key shadows replace it. Probe `PSTF_LightShadows()` -> contact count, bam hidden, buffer used,
-  last creature light x/y/red. Creature lights: `data/vfxlight.tsv` `anim:N` rows (Ignus `anim:36 ... noshadow
+  last creature light x/y/red, key shadow count, point lights with creature shadows, point shadows drawn (log line
+  `lighting: shadows: N casters, ... nearest light at F of its radius` says why there are none). Key shadows = the
+  sprite as a cut-out facing the key light (`KeyShadowFrame`: height along the light, width across it); contact
+  blobs only for creatures without one. `[lighting] point_shadows`: each baked/fx light draws its creatures' cut-outs
+  (`PointShadowFrame`, away from the light) into a mask its floor light is multiplied by (test
+  `tests\ingame\lighting_point_shadows.lua`, save 76; probe `PSTF_LightAt(i)` -> x, y, height, radius, count: baked
+  torches are small, many sit higher than they reach the floor). Ignus' glow (vfxlight `noshadow`) is never
+  blocked by Ignus himself but throws everyone else's shadows: `tests\ingame\lighting_ignus_shadows.lua` (save 990,
+  night, same env; shots `logs\ignus_shadows_{on,off}.bmp`). `shadow_fill`: key/contact shadows take only the
+  ambient share, lights fill them. `creature_shadows`: a creature in another's key shadow loses that share of its
+  ambient (`KeyShadowOn`, composite `keyShadowOn`, 32 casters); look test `lighting_creature_shadows.lua` (save 126)
+  + `python -I tools/shot_diff.py OFF.bmp ON.bmp [--rect ..] [--out DIFF.png]` (idle animations also differ: look
+  for a solid patch, not the speckle). Creature lights: `data/vfxlight.tsv` `anim:N` rows (Ignus `anim:36 ... noshadow
   glow=????IGYB`): at the creature's SHOWN position (`engine::InterpDrawPos`, smooth-interpolated), steady;
   noshadow = nothing blocks it, no contact/key shadow; glow = its BAMs are emissive. Probe
   `PSTF_LightCreatureTrace(frames)` then `()` -> samples, moving, holds, largest step px (light, sprite anchor):
@@ -271,14 +283,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   lit by the lighting pass). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'gore: ok|TEST FAIL' -Close -Timeout 300`. Probes: `PSTF_GoreState()`,
   `PSTF_GoreHit(id, severity[, crit[, anim]])`. Deploy upgrades an existing ini (new keys get their defaults).
-  Wounds (`[gore] wounds`, `wound_strength`, `drips`; rules `WoundLevel`/`DripRate`/`DripClock` in gore_logic.h): bleeding
-  materials only (`Bleeds`), blood on the sprite from 90 % HP, drops below 60 %. Each creature draw is re-drawn into a mask
-  (gl_world `SetOverlayCallbacks`; a cell without its frame header gets the blit rect, else every other frame had no blood:
-  the flicker) and the wound shader multiplies blood onto its opaque pixels only (the BAM shadow blob is part-transparent).
-  Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_wounds.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
-  -Until 'gore_wounds: ok|TEST FAIL' -Close` (Morte bone = none; no world pass without the blood; `PSTF_GoreWounds(0)` = the
-  toggle check). Probe `PSTF_GoreWounds([on])` -> wounded, draws, frames, drips, wounds, drips, drawn, checked, missed; log
-  `gore: X (MAT) wounds L at hp/max, drips R/s` per stage, `gore: wound overlay missed ...` per world pass without it.
+  Drips (`[gore] drips`; rules `DripRate`/`DripClock` in gore_logic.h): bleeding materials only (`Bleeds`), drops from
+  75 % HP, 0.5 to 5 a second, each lands as a floor stain. (Blood painted on the sprite was tried and dropped: a pattern
+  anchored at the feet and masked by the silhouette slides over moving limbs; gl_world `SetOverlayCallbacks` is unused now.)
+  Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_drips.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
+  -Until 'gore_drips: ok|TEST FAIL' -Close` (Morte bone = none; `PSTF_GoreDrips(0)` = the toggle check). Probe
+  `PSTF_GoreDrips([on])` -> bleeding in view, drops, on; log `gore: X (MAT) bleeds at hp/max, drips R/s` per whole drop/s.
 - Turn-based APR + menu screens: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_apr.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_apr: ok|TEST FAIL' -Close -Timeout 400`
   (TNO 1 1/2 APR swings 2,1,2,1; the inventory mid-fight keeps fight and order). Probe `PSTF_TbcAttacks()` -> wanted,
   swung, APR x2 of the active creature; combat.log `APR` lines. Path preview vs engine walk: `tests\ingame\tbc_path.lua`
