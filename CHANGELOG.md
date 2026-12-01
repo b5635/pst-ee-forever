@@ -4,6 +4,18 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults when you deploy or run `pst_forever_config.exe --upgrade` (your values are kept).
 
+## v0.1.7 - 2026-11-30
+
+### Added
+- **Install warnings in the options window.** A band at the top of `pst_forever_config.exe` tells you when
+  `Torment.exe` isn't the GOG 3.2.2.0 build the mod needs (and says so plainly if it's the old 32-bit one), or
+  when lighting is on but `pst_forever-assets.zip` isn't installed.
+
+### Changed
+- **Lighting turns itself on once the assets are there.** `[lighting] enabled` now defaults to 1. Without the
+  assets download it stays off, same as before, so nothing changes until you unzip it. An ini you carried over
+  keeps its old value: if yours says 0, switch lighting on once in the options window.
+
 ## v0.1.6 - 2026-11-30
 
 ### Added
