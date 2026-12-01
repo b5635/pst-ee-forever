@@ -658,5 +658,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_SHOT_DIR`) next to the engine's own bar before keeping one.
   Look test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hud_art.lua -Env @{PSTF_TEST_TICK='1'; PSTF_SHOT_DIR='<dir>';
   PSTF_SHOT_EVERY_MS='300'} -Until 'hud_art: ok|TEST FAIL' -Close` (hover card on an enemy, green gem -> hourglass -> red gem).
+- Keyboard camera (`[smooth] key_scroll`, rules `src/modules/smooth/key_scroll.h`, hook `engine/key_scroll.cpp` on
+  `CInfinity::AdjustViewPosition`): one speed in all eight directions, sub-pixel rest kept. Engine facts: vertical is 0.75
+  of across, diagonals 0.75/0.5, and the rest dropped per frame makes left/up faster than right/down (measured right 477,
+  left 644, up 495, down 330 px/s). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\key_scroll.lua -Env
+  @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'key_scroll: ok|TEST FAIL' -Close` (needs the WASD keymap). Probe
+  `PSTF_KeyScroll([reset[, on]])` -> on, key direction, frames, ms, dx, dy, view x, y; log `key scroll: direction N at P px/s`.
+  Held keys: the engine keeps one direction state (area+0x234) and drops a press that does not fit it (opposite keys,
+  three keys, left held + roll up->down: let go of up = left only); `CScreenWorld` vtable OnKeyDown/OnKeyUp slots track
+  the four keymap scroll keys (actions 189..192, game+0xBB80/+0xC350) and the newer of two opposite keys wins (`KeyHeld`);
+  log `key scroll: held keys give direction N, the engine had M`. Test `tests\ingame\key_scroll_seq.lua` (same env,
+  `-Until 'key_scroll_seq: ok|TEST FAIL'`; its second half = the engine's drop with our rule off, the toggle check).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

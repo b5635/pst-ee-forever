@@ -64,6 +64,7 @@ add_library(pst_forever SHARED
   src/engine/render.cpp
   src/engine/combat.cpp
   src/engine/frame.cpp
+  src/engine/key_scroll.cpp
   src/modules/smooth/smooth_module.cpp
   src/modules/tbc/tbc_module.cpp
   src/engine/gl_world.cpp
@@ -95,7 +96,8 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_party.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp
   tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_ini_doc.cpp tests/unit/test_statusfx.cpp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
-  tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp)
+  tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
+  tests/unit/test_key_scroll.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)
