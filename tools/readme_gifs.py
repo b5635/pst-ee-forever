@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Cuts the README GIFs (docs/media) out of screen recordings made with tools\\record.ps1.
 
-    python -I tools/readme_gifs.py [--rec build/rec] [--only NAME,...]
+    python -I tools/readme_gifs.py [--rec build/rec/short] [--only NAME,...]
 
-Needs ffmpeg and gifski on PATH. Recordings (1920x1080, 30 fps; scenarios in tools/showcase/, run with tools\\record.ps1):
-  tbc.mp4     showcase_fight.lua  turn-based fight, PSTF_TBC_AUTOPARTY=1
-  blood.mp4   showcase_blood.lua  real-time melee + every blood type ([tbc] start/join_radius 0 while recording)
-  dlg.mp4     tests/ingame/dlgroll.lua
-  hammer.mp4  showcase_hammer.lua (save 000000990: night off, then night lit; runs 200 frames)
-  party8.mp4  showcase_party8.lua (the 8-member quick save from tests/ingame/party8.lua; env PSTF_DLG_TEST=1, PSTF_TBC_NOFIGHT=1)
+Needs ffmpeg and gifski on PATH. Recordings (1920x1080, 30 fps) in build/rec/short:
+  tools\\showcase\\record_short.ps1 -Only dice,party8,blood,hammer,moves,spells -Fps 30
+    (hammer = Spiritual Hammer at night: lit, off, lit; moves = run, trip, AoO; spells = Ax of Torment, Hammer)
+  tbc.mp4: tools\\record.ps1 -Out build\\rec\\short\\tbc.mp4 -Width 1920 -Fps 30 -NoAudio -Launch @{Save='000000126';
+    Lua='tools\\showcase\\showcase_fight.lua'; Env=@{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}; Until='tbc: fight 1 over'; Timeout=300}
+The NVIDIA/Discord overlay toast shows for the first ~10 s: crop it out or start later.
 Times are seconds into the recording: re-check them after a new recording (the log line times minus
 'autoload: world ready' give them, ~0.3 s later in the video).
 """
@@ -23,15 +23,17 @@ OUT = os.path.join(ROOT, "docs", "media")
 
 # name: (inputs [(file, start, duration)], filter, fps, quality)
 CLIPS = {
-    "tbc_fight.gif": ([("tbc.mp4", 19.4, 12.5)], "scale=720:-2:flags=lanczos", 20, 75),
-    "combat.gif": ([("tbc.mp4", 19.6, 9.0)], "crop=1120:630:400:150,scale=640:-2:flags=lanczos", 20, 80),
-    "blood.gif": ([("blood.mp4", 21.0, 8.5)], "crop=960:540:800:230,scale=640:-2:flags=lanczos", 20, 80),
-    "dialogue_roll.gif": ([("dlg.mp4", 12.3, 10.0)], "crop=960:1080:480:0,scale=480:-2:flags=lanczos", 20, 80),
-    "party8.gif": ([("party8.mp4", 14.6, 27.4)], "scale=640:-2:flags=lanczos", 12, 70),
-    "lighting_spell.gif": ([("hammer.mp4", 11.2, 4.4), ("hammer.mp4", 16.0, 4.4)],
-                           "[0:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=150:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='Vanilla':x=16:y=14:fontsize=22:fontcolor=0xE8C478[a];"
-                           "[1:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=150:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='PST Forever':x=16:y=14:fontsize=22:fontcolor=0xE8C478[b];"
-                           "[a][b]hstack=inputs=2", 20, 80),
+    "tbc_fight.gif": ([("tbc.mp4", 19.4, 12.5)], "scale=720:-2:flags=lanczos", 15, 75),
+    "combat.gif": ([("moves.mp4", 14.6, 7.0)], "crop=1440:810:240:0,scale=720:-2:flags=lanczos", 18, 80),
+    "maneuvers.gif": ([("moves.mp4", 32.9, 3.5)], "crop=1280:720:320:200,scale=640:-2:flags=lanczos", 18, 80),
+    "spells.gif": ([("spells.mp4", 17.3, 9.0)], "crop=1440:810:240:0,scale=720:-2:flags=lanczos", 18, 80),
+    "blood.gif": ([("blood.mp4", 20.5, 8.5)], "crop=1120:630:520:180,scale=640:-2:flags=lanczos", 18, 80),
+    "dialogue_roll.gif": ([("dice.mp4", 12.5, 8.8)], "crop=960:1080:480:0,scale=420:-2:flags=lanczos", 18, 80),
+    "party8.gif": ([("party8.mp4", 13.6, 27.0)], "scale=640:-2:flags=lanczos", 12, 70),
+    "lighting_spell.gif": ([("hammer.mp4", 3.0, 2.9), ("hammer.mp4", 6.0, 2.9)],
+                           "[0:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=170:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='Vanilla':x=16:y=14:fontsize=22:fontcolor=0xE8C478[a];"
+                           "[1:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=170:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='PST Forever':x=16:y=14:fontsize=22:fontcolor=0xE8C478[b];"
+                           "[a][b]hstack=inputs=2", 18, 80),
 }
 
 
@@ -53,7 +55,7 @@ def make(name, rec):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rec", default=os.path.join(ROOT, "build", "rec"))
+    ap.add_argument("--rec", default=os.path.join(ROOT, "build", "rec", "short"))
     ap.add_argument("--only")
     a = ap.parse_args()
     for tool in ("ffmpeg", "gifski"):
