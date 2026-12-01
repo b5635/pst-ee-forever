@@ -393,4 +393,13 @@ inline float WipeAt(float from, float to, double elapsed_ms, double ms) {
 }
 const char* DebugName(DebugMode m);
 
+// Whether the module starts. The baked scene data comes in its own download (pst_forever-assets.zip):
+// with the switch on but no area folder holding a lights.txt, lighting stays off (no hooks), because
+// a lit pass with nothing baked would be neither vanilla nor the intended look.
+enum class Start : uint8_t { On, OffIni, OffNoAssets };
+inline Start StartDecision(bool ini_enabled, size_t baked_areas) {
+  if (!ini_enabled) return Start::OffIni;
+  return baked_areas == 0 ? Start::OffNoAssets : Start::On;
+}
+
 }  // namespace pstf::lighting

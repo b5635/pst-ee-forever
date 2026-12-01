@@ -756,3 +756,11 @@ TEST_CASE("lighting: the wipe sweeps eased (WipeAt)") {
   CHECK(WipeAt(0.0f, 0.7f, 5000, 1000) == 0.7f);
   CHECK(WipeAt(0.2f, 0.7f, 10, 0) == 0.7f);
 }
+
+TEST_CASE("lighting: on by default, off without the assets download (StartDecision)") {
+  CHECK(StartDecision(false, 0) == Start::OffIni);
+  CHECK(StartDecision(false, 123) == Start::OffIni);
+  CHECK(StartDecision(true, 0) == Start::OffNoAssets);
+  CHECK(StartDecision(true, 1) == Start::On);
+  CHECK(StartDecision(true, 123) == Start::On);  // pst_forever-assets.zip 2026-11-30: 123 areas
+}

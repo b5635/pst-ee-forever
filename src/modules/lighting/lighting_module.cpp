@@ -2813,10 +2813,37 @@ int __cdecl LuaShot(engine::LuaState* L) {
 
 }  // namespace
 
+// Area folders under assets\lighting that hold a lights.txt (the assets download; the release zip
+// ships only arealights.tsv there).
+static size_t CountBakedAreas(const std::string& dir) {
+  size_t n = 0;
+  WIN32_FIND_DATAA fd;
+  HANDLE h = FindFirstFileA((dir + "\\*").c_str(), &fd);
+  if (h == INVALID_HANDLE_VALUE) return 0;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == '.') continue;
+    const std::string f = dir + "\\" + fd.cFileName + "\\lights.txt";
+    if (GetFileAttributesA(f.c_str()) != INVALID_FILE_ATTRIBUTES) ++n;
+  } while (FindNextFileA(h, &fd));
+  FindClose(h);
+  return n;
+}
+
 void InstallLighting(const IniMap& ini) {
-  if (!IniBool(ini, "lighting.enabled", false)) {
-    Log("lighting: disabled in ini");
-    return;
+  const bool want = IniBool(ini, "lighting.enabled", true);
+  const std::string area_dir = std::string(DataDir()) + "\\assets\\lighting";
+  const size_t areas = want ? CountBakedAreas(area_dir) : 0;
+  switch (StartDecision(want, areas)) {
+    case Start::OffIni:
+      Log("lighting: disabled in ini");
+      return;
+    case Start::OffNoAssets:
+      Log("lighting: off, no baked areas in %s (install pst_forever-assets.zip for dynamic lighting)",
+          area_dir.c_str());
+      return;
+    case Start::On:
+      Log("lighting: %zu baked areas in the assets", areas);
+      break;
   }
   auto pct = [&](const char* key, int def, int lo, int hi) {
     return std::max(lo, std::min(hi, IniInt(ini, key, def))) / 100.0f;
