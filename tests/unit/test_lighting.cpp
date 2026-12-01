@@ -467,7 +467,7 @@ TEST_CASE("lighting: contact shadow (replaces the BAM blob)") {
   CHECK(ContactShadow(22, 0, 22, 11, 0.45f) == 0.0f && ContactShadow(0, 11.5f, 22, 11, 0.45f) == 0.0f);
   CHECK(ContactShadow(15, 0, 22, 11, 0.45f) > ContactShadow(15, 5, 22, 11, 0.45f));  // flatter than wide
   // key shadow darkness: a weak key light (0.5, the test lights.txt) is floored at 0.7, a strong one passes
-  CHECK(Near(KeyShadowK(0.8f, 0.5f), 0.56) && Near(KeyShadowK(0.8f, 0.9f), 0.72) && Near(KeyShadowK(0.8f, 2.0f), 0.8));
+  CHECK(Near(KeyShadowK(0.8f, 0.5f), 0.68) && Near(KeyShadowK(0.8f, 0.9f), 0.72) && Near(KeyShadowK(0.8f, 2.0f), 0.8));
   CHECK(ContactShadow(0, 0, 0, 11, 1.0f) == 0.0f);
 }
 
@@ -583,19 +583,58 @@ TEST_CASE("lighting: sprite buffer packing, sprite light, key shadow projection"
   CHECK(Near(SpriteLight(0.96f, 0.66f, 0.5f, 1.0f), 1.26));
   CHECK(Near(SpriteLight(0.96f, 0.66f, 0.1f, 1.0f), 1.66));  // LM floor 0.3: dark nooks do not explode
   CHECK(Near(SpriteLight(0.5f, 0.66f, 0.5f, 1.0f), 0.66));   // occluded floor value: never below ambient
-  // key shadow (GemRB project): dir (0.6, 0.8), k 0.85 -> sx 0.51, sy 0.85*0.8*0.72 - 0.15*0.2 = 0.4596
-  float ax = 0, ay = 0;
-  KeyShadowAxes(0.6f, 0.8f, 0.85f, &ax, &ay);
-  CHECK(Near(ax, 0.51) && Near(ay, 0.4596));
-  float sx = 0, sy = 0, z = 0;
-  CHECK(KeyShadowSource(100.0f + 40 * ax, 500.0f + 40 * ay, 500.0f, ax, ay, 90.0f, &sx, &sy, &z));
-  CHECK(Near(z, 40.0, 1e-3) && Near(sx, 100.0, 1e-3) && Near(sy, 460.0, 1e-3));
-  CHECK(!KeyShadowSource(112.0f, 499.0f, 500.0f, ax, ay, 90.0f, &sx, &sy, &z));  // up-screen of the feet
-  CHECK(!KeyShadowSource(112.0f, 560.0f, 500.0f, ax, ay, 90.0f, &sx, &sy, &z));  // past the head (130 px)
-  KeyShadowAxes(1.0f, 0.0f, 0.85f, &ax, &ay);  // sideways: GemRB -0.15 up-screen, at least 0.22
-  CHECK(Near(ax, 0.85) && Near(ay, -0.22));
-  KeyShadowAxes(0.9f, 0.2f, 0.85f, &ax, &ay);  // 0.1224 - 0.12 = 0.0024: clamped to 0.22
-  CHECK(Near(ay, 0.22));
+  // key shadow: the sprite as a cut-out facing the light. dir (0.6, 0.8), k 0.85 ->
+  // L = (0.51, 0.85*0.8*0.72 = 0.4896) along the light, W = (0.8, -0.6*0.72 = -0.432) across it
+  ShadowFrame f = KeyShadowFrame(0.6f, 0.8f, 0.85f);
+  CHECK(Near(f.lx, 0.51) && Near(f.ly, 0.4896) && Near(f.wx, 0.8) && Near(f.wy, -0.432));
+  float fx = 0, fy = 0, sx = 0, sy = 0, z = 0;
+  KeyShadowFloor(100.0f, 500.0f, f, 10.0f, 40.0f, &fx, &fy);  // 10 px right of the anchor, 40 px up
+  CHECK(Near(fx, 100 + 8 + 20.4, 1e-3) && Near(fy, 500 - 4.32 + 19.584, 1e-3));
+  CHECK(KeyShadowSource(fx, fy, 100.0f, 500.0f, f, 90.0f, &sx, &sy, &z));  // the round trip
+  CHECK(Near(z, 40.0, 1e-3) && Near(sx, 110.0, 1e-3) && Near(sy, 460.0, 1e-3));
+  KeyShadowFloor(100.0f, 500.0f, f, 0.0f, -5.0f, &fx, &fy);
+  CHECK(!KeyShadowSource(fx, fy, 100.0f, 500.0f, f, 90.0f, &sx, &sy, &z));  // below the feet
+  KeyShadowFloor(100.0f, 500.0f, f, 0.0f, 130.0f, &fx, &fy);
+  CHECK(!KeyShadowSource(fx, fy, 100.0f, 500.0f, f, 90.0f, &sx, &sy, &z));  // past the head
+  // AR0400's near-sideways key (0.9485, 0.3168) at 95: the width runs up-right, across the shadow, so a
+  // figure 20 px wide stays 20 ground px wide instead of folding onto its own length (the old "line")
+  f = KeyShadowFrame(0.9485f, 0.3168f, 0.95f);
+  CHECK(Near(f.lx, 0.9011, 1e-3) && Near(f.ly, 0.2167, 1e-3) && Near(f.wx, 0.3168) && Near(f.wy, -0.6829, 1e-3));
+  CHECK(Near(f.wx * f.ly - f.wy * f.lx, 0.72 * 0.95, 1e-3));  // det = 0.72 k for every direction
+  f = KeyShadowFrame(-1.0f, 0.0f, 1.0f);  // shadow to the left: width up, never mirrored
+  CHECK(Near(f.wx, 0.0) && Near(f.wy, -0.72) && Near(f.lx, -1.0));
+  f = KeyShadowFrame(0.0f, -1.0f, 1.0f);  // shadow up-screen: width still to the right
+  CHECK(Near(f.wx, 1.0) && Near(f.ly, -0.72));
+  f = KeyShadowFrame(0.0f, 0.0f, 1.0f);  // no direction: straight down-screen
+  CHECK(Near(f.ly, 0.72) && Near(f.wx, 1.0));
+  // creature in another's key shadow: light from the left (shadows fall right), k 1 -> L (1, 0), W (0, -0.72).
+  // Caster at x 100, feet 500, 90 px tall, frame 80..120. A creature at x 140 (40 px right, same feet):
+  // its pixel 10 px up lands at (150, 500) -> 50 px up the caster at its anchor: blocked by (100, 450)
+  ShadowFrame kf = KeyShadowFrame(1.0f, 0.0f, 1.0f);
+  float ox = 0, oy = 0;
+  CHECK(KeyShadowOn(140.0f, 500.0f, 10.0f, 100.0f, 500.0f, 90.0f, 80.0f, 40.0f, kf, &ox, &oy));
+  CHECK(Near(ox, 100.0, 1e-3) && Near(oy, 450.0, 1e-3));
+  CHECK(!KeyShadowOn(140.0f, 500.0f, 60.0f, 100.0f, 500.0f, 90.0f, 80.0f, 40.0f, kf, &ox, &oy));  // over its head
+  CHECK(!KeyShadowOn(60.0f, 500.0f, 10.0f, 100.0f, 500.0f, 90.0f, 80.0f, 40.0f, kf, &ox, &oy));   // the lit side
+  CHECK(!KeyShadowOn(100.0f, 500.0f, 10.0f, 100.0f, 500.0f, 90.0f, 80.0f, 40.0f, kf, &ox, &oy));  // itself
+  CHECK(!KeyShadowOn(140.0f, 520.0f, 10.0f, 100.0f, 500.0f, 90.0f, 80.0f, 40.0f, kf, &ox, &oy));  // 20 px nearer:
+  // its ray lands at (150, 520): across the cut-out u = -20/0.72 = -27.8, x 72.2 is outside the frame 80..120
+  // point light: a torch at ground (100, 500), 80 px up, radius 300; a 90 px creature 72 px to its right
+  ShadowFrame p;
+  CHECK(PointShadowFrame(100.0f, 500.0f, 80.0f, 300.0f, 172.0f, 500.0f, 90.0f, &p));
+  CHECK(Near(p.lx, 72.0 / 35.0, 1e-3) && Near(p.ly, 0.0) && Near(p.wx, 0.0) && Near(p.wy, -0.72));  // away: right
+  CHECK(PointShadowFrame(100.0f, 500.0f, 200.0f, 300.0f, 100.0f, 514.4f, 90.0f, &p));  // below it: 20 ground px
+  CHECK(Near(p.lx, 0.0) && Near(p.ly, 0.72 * 0.15, 1e-3));  // a high light: the shortest shadow (0.15)
+  CHECK(PointShadowFrame(100.0f, 500.0f, 20.0f, 300.0f, 250.0f, 500.0f, 90.0f, &p) && Near(p.lx, 3.0));  // low: capped
+  CHECK(!PointShadowFrame(100.0f, 500.0f, 80.0f, 300.0f, 103.0f, 500.0f, 90.0f, &p));  // at the light
+  CHECK(!PointShadowFrame(100.0f, 500.0f, 80.0f, 300.0f, 400.0f, 500.0f, 90.0f, &p));  // past its radius
+  // edge: half a px at the feet, + 0.03 px per px of height (limbs stay apart); 0 = hard
+  CHECK(Near(KeyShadowBlur(0.0f, 1.0f), 0.5) && Near(KeyShadowBlur(100.0f, 1.0f), 3.5));
+  CHECK(Near(KeyShadowBlur(100.0f, 2.0f), 7.0) && KeyShadowBlur(100.0f, 0.0f) == 0.0f);
+  CHECK(Near(KeyShadowBlur(-5.0f, 1.0f), 0.5));
+  // darkness: full at the feet, 75 % at the head (was GemRB's half: the far end vanished)
+  CHECK(Near(KeyShadowFade(0.0f, 100.0f), 1.0) && Near(KeyShadowFade(50.0f, 100.0f), 0.875));
+  CHECK(Near(KeyShadowFade(100.0f, 100.0f), 0.75) && Near(KeyShadowFade(200.0f, 100.0f), 0.75));
 }
 
 TEST_CASE("lighting: sprite AO (ao.bin) darkens only the creature's ambient") {

@@ -653,24 +653,78 @@ float ContactShadow(float dx, float dy, float rx, float ry, float k) {
 }
 
 float KeyShadowK(float strength, float key_strength) {
-  return strength * std::max(0.7f, std::min(1.0f, key_strength));
+  return strength * std::max(0.85f, std::min(1.0f, key_strength));
 }
 
-void KeyShadowAxes(float dir_x, float dir_y, float k, float* sx, float* sy) {
-  *sx = k * dir_x;
-  float y = k * dir_y * 0.72f - 0.15f * (1.0f - std::fabs(dir_y));
-  if (std::fabs(y) < 0.22f) y = y < 0 ? -0.22f : 0.22f;
-  *sy = y;
+ShadowFrame KeyShadowFrame(float dir_x, float dir_y, float k) {
+  float gx = dir_x, gy = dir_y;
+  const float len = std::sqrt(gx * gx + gy * gy);
+  if (len < 1e-4f) {
+    gx = 0;
+    gy = 1;
+  } else {
+    gx /= len;
+    gy /= len;
+  }
+  ShadowFrame f;
+  f.lx = k * gx;
+  f.ly = k * gy * 0.72f;
+  f.wx = gy;
+  f.wy = -gx * 0.72f;
+  if (f.wx < 0 || (f.wx == 0 && f.wy > 0)) {  // never mirrored: the sprite's right stays right (or up)
+    f.wx = -f.wx;
+    f.wy = -f.wy;
+  }
+  return f;
 }
 
-bool KeyShadowSource(float mx, float my, float feet, float sx, float sy, float max_h, float* src_x, float* src_y,
-                     float* h) {
-  const float hh = (my - feet) / sy;
+bool KeyShadowOn(float x, float feet, float h, float cax, float cfeet, float ctop, float cleft, float cw,
+                 const ShadowFrame& f, float* sx, float* sy) {
+  if (std::fabs(cfeet - feet) < 1.5f && x >= cleft && x < cleft + cw) return false;  // itself
+  float fx = 0, fy = 0;
+  KeyShadowFloor(x, feet, f, 0.0f, h, &fx, &fy);
+  float srcx = 0, srcy = 0, hh = 0;
+  if (!KeyShadowSource(fx, fy, cax, cfeet, f, ctop, &srcx, &srcy, &hh)) return false;
+  if (hh <= h + 2.0f || srcx < cleft || srcx >= cleft + cw) return false;
+  *sx = srcx;
+  *sy = srcy;
+  return true;
+}
+
+bool PointShadowFrame(float lx, float ly, float lz, float radius, float fx, float fy, float top_h, ShadowFrame* f) {
+  const float dx = fx - lx, dy = (fy - ly) / 0.72f;
+  const float d = std::sqrt(dx * dx + dy * dy);
+  if (d < 6.0f || std::sqrt(d * d + lz * lz) >= radius) return false;  // at the light, or out of its reach
+  const float k = std::max(0.15f, std::min(3.0f, d / std::max(lz - 0.5f * top_h, 16.0f)));
+  *f = KeyShadowFrame(dx, dy, k);
+  return true;
+}
+
+void KeyShadowFloor(float ax, float feet, const ShadowFrame& f, float u, float h, float* x, float* y) {
+  *x = ax + u * f.wx + h * f.lx;
+  *y = feet + u * f.wy + h * f.ly;
+}
+
+bool KeyShadowSource(float mx, float my, float ax, float feet, const ShadowFrame& f, float max_h, float* src_x,
+                     float* src_y, float* h) {
+  const float det = f.wx * f.ly - f.wy * f.lx;
+  if (std::fabs(det) < 1e-6f) return false;
+  const float qx = mx - ax, qy = my - feet;
+  const float u = (qx * f.ly - qy * f.lx) / det;
+  const float hh = (f.wx * qy - f.wy * qx) / det;
   if (hh <= 0 || hh > max_h) return false;
   *h = hh;
-  *src_x = mx - sx * hh;
+  *src_x = ax + u;
   *src_y = feet - hh;
   return true;
+}
+
+float KeyShadowBlur(float z, float blur) {
+  return blur * (0.5f + 0.03f * std::max(0.0f, z));
+}
+
+float KeyShadowFade(float z, float top) {
+  return 1.0f - 0.25f * std::max(0.0f, std::min(1.0f, z / std::max(top, 1.0f)));
 }
 
 Rgb Saturate(const Rgb& c, float k) {

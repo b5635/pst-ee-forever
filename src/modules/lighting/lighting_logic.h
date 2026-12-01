@@ -20,7 +20,8 @@ struct BakedLight {
   bool casts_shadow = false;
   // Carried by a creature standing at (x, y): its own sprite does not block it (no self-shadow ring).
   bool owned = false;
-  // A burning creature (Ignus): no creature blocks this light at all (it is all around him).
+  // A burning creature (Ignus): his own sprite never blocks this light (it is all around him, a wider owner
+  // test than `owned`); other creatures do, and throw shadows away from him.
   bool unblocked = false;
 };
 
@@ -190,19 +191,44 @@ struct AreaLight {
 std::vector<AreaLight> ParseAreaLights(const std::string& text);
 // Appends the rows of `wed` (case-insensitive) to `out`; returns how many.
 size_t AddAreaLights(const std::vector<AreaLight>& table, const std::string& wed, std::vector<BakedLight>* out);
-// Key-light shadow (projected silhouette, GemRB ScenePolish::DrawShadows `project`): the key line's dir
-// is where shadows fall; a sprite pixel h px above the feet lands on the floor at (x + h*sx, feet + h*sy)
-// with sx = k*dirX, sy = k*dirY*0.72 - 0.15*(1 - |dirY|) (sideways casts keep a little depth), |sy| >= 0.22
-// so the inverse stays defined and low key lights still give a readable silhouette. KeyShadowSource inverts it for a floor point: the source pixel and h;
-// false when no pixel of a sprite up to max_h lands there.
-void KeyShadowAxes(float dir_x, float dir_y, float k, float* sx, float* sy);
-bool KeyShadowSource(float mx, float my, float feet, float sx, float sy, float max_h, float* src_x, float* src_y,
-                     float* h);
+// Key-light shadow: the sprite as a cut-out turned to face the key light. The key line's dir is where
+// shadows fall (ground plane, screen y of the ground = 0.72 of its length). A sprite pixel u px right of
+// the anchor and h px above the feet lands on the floor at anchor + u*W + h*L: L = k*(gx, 0.72*gy) along
+// the light, W = (gy, -0.72*gx) across it (g = dir normalised; W points right or up, never mirrored).
+// Width and height never share an axis, so arms and legs stay apart in the shadow whatever the light's
+// angle (the old GemRB shear kept the width horizontal: a sideways light folded the figure into a line).
+// KeyShadowSource inverts it for a floor point: the source pixel and h; false when no pixel of a sprite
+// up to max_h lands there.
+struct ShadowFrame {
+  float lx = 0, ly = 0, wx = 1, wy = 0;
+};
+ShadowFrame KeyShadowFrame(float dir_x, float dir_y, float k);
+void KeyShadowFloor(float ax, float feet, const ShadowFrame& f, float u, float h, float* x, float* y);
+// A creature pixel at (x, feet), h px up, in another creature's key shadow (creature_shadows; the composite's
+// keyShadowOn): the pixel's ray to the light lands on the floor at (x, feet) + h*L; the caster (anchor cax,
+// feet cfeet, ctop px tall, frame cleft..cleft+cw) blocks it when its cut-out point over that floor spot is
+// higher than h + 2 (nearer the light) and inside its frame: true with that sprite point (sx, sy; its
+// coverage there is how much). A pixel of the caster itself (same feet, inside its frame) never is.
+bool KeyShadowOn(float x, float feet, float h, float cax, float cfeet, float ctop, float cleft, float cw,
+                 const ShadowFrame& f, float* sx, float* sy);
+// The same cut-out for a point light (torch, spell light) at ground (lx, ly), height lz: the shadow falls
+// away from the light, longer the farther the creature stands and the lower the light: k = ground distance
+// / (light height - half the creature's height), at least 16, clamped to 0.15..3. False when the feet
+// (fx, fy) are within 6 px of the light or out of its radius (no shadow to draw).
+bool PointShadowFrame(float lx, float ly, float lz, float radius, float fx, float fy, float top_h, ShadowFrame* f);
+bool KeyShadowSource(float mx, float my, float ax, float feet, const ShadowFrame& f, float max_h, float* src_x,
+                     float* src_y, float* h);
+// Soft key shadow edge: the floor-space blur radius (area px) at height z, half a pixel at the feet, a
+// little wider toward the head (penumbra) but small enough to keep limbs apart; blur = [lighting]
+// key_shadow_blur / 100 (0 = one tap, a hard edge).
+float KeyShadowBlur(float z, float blur);
+// Darkness along the shadow: full at the feet, 75 % at the head (top = the sprite's height above its feet).
+float KeyShadowFade(float z, float top);
 // Contact shadow (our replacement for the BAM blob, shadow shader mode 1): darkening at (dx, dy) area px
 // from a creature's feet, ellipse radii rx, ry: k at the centre, flat to r = 0.3, smooth to 0 at the rim.
 float ContactShadow(float dx, float dy, float rx, float ry, float k);
 // Key shadow darkness written at the feet: the ini strength scaled by the area's key-light strength,
-// which is floored at 0.7 so a weak key light still casts a readable shadow (was 0.4: too faint).
+// which is floored at 0.85 so a weak key light still casts a readable shadow (0.4, then 0.7: too faint).
 float KeyShadowK(float strength, float key_strength);
 
 // Hand glow overrides (assets/vfx/vfxglow.tsv, shipped from data/vfxglow.tsv): BAMs matching `pattern`
