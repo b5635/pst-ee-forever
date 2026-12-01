@@ -12,7 +12,7 @@ builds are not supported. Back up your saves first, especially before using the 
 
 **Dynamic lighting (optional):** also download
 [`pst_forever-assets.zip`](https://github.com/b5635/pst-ee-forever-assets/releases/latest/download/pst_forever-assets.zip)
-(690 MB, about 1.4 GB unpacked), unzip it into the same game folder, and switch lighting on in the options window. You
+(690 MB, about 1.4 GB unpacked), and unzip it into the same game folder. Lighting turns on by itself once the files are there. You
 only need to download it once; updating the mod keeps it.
 
 **Update:** the zip replaces `pst_forever\pst_forever.ini` with the defaults. If you changed settings, copy that

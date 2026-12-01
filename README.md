@@ -80,14 +80,13 @@ Spell effects glow and bloom. The Hive-at-night fights in [this combat Short](ht
 <p align="center"><img src="docs/media/lighting_night.png" alt="The Hive at night: vanilla (flat blue tint) vs PST Forever (Ignus lighting the street)"></p>
 <p align="center"><img src="docs/media/lighting_spell.gif" alt="Spiritual Hammer at night, vanilla vs lit" width="900"></p>
 
-Lighting needs per-area data (height, normals, baked lights, sprite depth), so it is a separate download and
-is **off by default**. To use it:
+Lighting needs per-area data (height, normals, baked lights, sprite depth), so it's a separate download.
+Without it, lighting just stays off. To use it:
 
 1. Install the mod first (see [Installing](#installing)).
 2. Download [`pst_forever-assets.zip`](https://github.com/b5635/pst-ee-forever-assets/releases/latest/download/pst_forever-assets.zip)
    (690 MB, about 1.4 GB unpacked).
-3. Unzip it into the same game folder, next to `Torment.exe`.
-4. Run `pst_forever_config.exe` and switch lighting on.
+3. Unzip it into the same game folder, next to `Torment.exe`. Lighting turns on by itself next time you start the game.
 
 ### And more
 
