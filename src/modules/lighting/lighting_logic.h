@@ -230,6 +230,17 @@ float ContactShadow(float dx, float dy, float rx, float ry, float k);
 // Key shadow darkness written at the feet: the ini strength scaled by the area's key-light strength,
 // which is floored at 0.85 so a weak key light still casts a readable shadow (0.4, then 0.7: too faint).
 float KeyShadowK(float strength, float key_strength);
+// Caster silhouettes: every cut-out (key, torch and spell shadows, creature_shadows) reads its caster's own
+// frame mask, never the shared coverage buffer. In a crowd the coverage inside one creature's frame rect is
+// everyone standing there, so each shadow was a dark rectangle. The composite reads up to kSilMax casters
+// from an atlas of kSilCols x kSilRows slots, kSilSlotW x kSilSlotH px each (a frame is scaled into its slot,
+// mirrored as drawn).
+constexpr int kSilCols = 8, kSilRows = 4, kSilSlotW = 128, kSilSlotH = 256, kSilMax = kSilCols * kSilRows;
+void SilSlotOrigin(int slot, int* x, int* y);
+// The atlas texel of frame pixel (fx, fy) of a fw x fh frame in its slot; false outside the frame.
+bool SilTexel(int slot, float fx, float fy, float fw, float fh, int* tx, int* ty);
+// The frame pixel an atlas texel (tx, ty) of a slot samples (its centre, scaled back); the writer's side.
+void SilSource(int slot, int tx, int ty, float fw, float fh, int* fx, int* fy);
 
 // Hand glow overrides (assets/vfx/vfxglow.tsv, shipped from data/vfxglow.tsv): BAMs matching `pattern`
 // ('?' = any char) glow or not, and are softened (screen blend) or not, whatever the scan says.

@@ -654,6 +654,35 @@ TEST_CASE("lighting: sprite AO (ao.bin) darkens only the creature's ambient") {
   CHECK(Near(SpriteLight(0.96f, 0.66f, 0.5f, 1.0f, 0.4f), 0.864));
 }
 
+TEST_CASE("lighting: caster silhouette atlas (own masks, not the crowd's coverage)") {
+  int x = 0, y = 0;
+  SilSlotOrigin(0, &x, &y);
+  CHECK(x == 0 && y == 0);
+  SilSlotOrigin(9, &x, &y);
+  CHECK(x == 128 && y == 256);
+  SilSlotOrigin(kSilMax - 1, &x, &y);
+  CHECK(x == 896 && y == 768);  // the atlas is 1024 x 1024
+  int tx = 0, ty = 0;
+  CHECK(SilTexel(9, 0.0f, 0.0f, 64.0f, 100.0f, &tx, &ty) && tx == 128 && ty == 256);
+  CHECK(SilTexel(9, 63.9f, 99.9f, 64.0f, 100.0f, &tx, &ty) && tx == 255 && ty == 511);  // last texel of the slot
+  CHECK(!SilTexel(9, 64.0f, 10.0f, 64.0f, 100.0f, &tx, &ty));  // right of the frame: no silhouette
+  CHECK(!SilTexel(9, 10.0f, -0.5f, 64.0f, 100.0f, &tx, &ty));  // above it
+  // reader and writer agree: every frame pixel's texel samples that same pixel (frames up to the slot size)
+  bool same = true;
+  for (int fy = 0; fy < 100; ++fy)
+    for (int fx = 0; fx < 64; ++fx) {
+      SilTexel(9, float(fx) + 0.5f, float(fy) + 0.5f, 64.0f, 100.0f, &tx, &ty);
+      int sx = 0, sy = 0;
+      SilSource(9, tx, ty, 64.0f, 100.0f, &sx, &sy);
+      same = same && sx == fx && sy == fy;
+    }
+  CHECK(same);
+  // a frame larger than the slot (300 px tall) is scaled: its texels sample inside the frame
+  int sx = 0, sy = 0;
+  SilSource(0, 127, 255, 200.0f, 300.0f, &sx, &sy);
+  CHECK(sx == 199 && sy == 299);
+}
+
 TEST_CASE("lighting: painted emitters of baked lights glow") {
   BakedLight l;  // AR0105 hanging lantern (GemRB LIGHTING_PLAN 14: emitter 1921,730, ground 1921,768, z 38)
   l.x = 1921;

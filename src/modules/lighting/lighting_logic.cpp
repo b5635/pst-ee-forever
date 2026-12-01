@@ -652,6 +652,27 @@ float ContactShadow(float dx, float dy, float rx, float ry, float k) {
   return k * (1.0f - t * t * (3.0f - 2.0f * t));
 }
 
+void SilSlotOrigin(int slot, int* x, int* y) {
+  *x = (slot % kSilCols) * kSilSlotW;
+  *y = (slot / kSilCols) * kSilSlotH;
+}
+
+bool SilTexel(int slot, float fx, float fy, float fw, float fh, int* tx, int* ty) {
+  if (fx < 0 || fy < 0 || fx >= fw || fy >= fh || fw <= 0 || fh <= 0) return false;
+  int ox = 0, oy = 0;
+  SilSlotOrigin(slot, &ox, &oy);
+  *tx = ox + std::min(kSilSlotW - 1, int(std::floor(fx / fw * kSilSlotW)));
+  *ty = oy + std::min(kSilSlotH - 1, int(std::floor(fy / fh * kSilSlotH)));
+  return true;
+}
+
+void SilSource(int slot, int tx, int ty, float fw, float fh, int* fx, int* fy) {
+  int ox = 0, oy = 0;
+  SilSlotOrigin(slot, &ox, &oy);
+  *fx = int(std::floor((float(tx - ox) + 0.5f) / kSilSlotW * fw));
+  *fy = int(std::floor((float(ty - oy) + 0.5f) / kSilSlotH * fh));
+}
+
 float KeyShadowK(float strength, float key_strength) {
   return strength * std::max(0.85f, std::min(1.0f, key_strength));
 }
