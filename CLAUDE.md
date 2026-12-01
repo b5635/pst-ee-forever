@@ -67,7 +67,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   'Keymap <category>'/<action>/SDL keycode in Baldur.lua; W/A/S/D scroll, displaced Mage Spells B, Character Stats R, Attack F,
   Always Run Z, any other action on those keys unbound; test `tests\ingame\keymap.lua` after `--keymap`). CLI: `--keymap`, `--upgrade` (deploy runs it: an existing ini gets this build's layout and
   new keys with defaults, values kept, old file `.bak`), `--set S.K=V`, `--lua S/K=V`, `--shot FILE.bmp [--section N]`
-  (picture of the window), `--game DIR`. GUI subsystem: run it with `Start-Process -Wait -PassThru` for the exit code.
+  (picture of the window), `--game DIR`, `--check` (install warnings, exit 5 if any). GUI subsystem: run it with
+  `Start-Process -Wait -PassThru [-RedirectStandardOutput F -NoNewWindow]` for the exit code and output (`cmd /c` does not wait).
+  Install warnings (band at the top of the window, printed by every CLI run): `src/core/install_check.*` (wrong
+  Torment.exe by SHA-256, the 32-bit build by PE machine; lighting on with no `assets\lighting\<WED>\lights.txt`, the
+  same count the lighting module starts by; unit `test_install_check.cpp`).
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)
   and runs FILE in the engine's Lua state once the world is up; prints our log lines; exit 0 = loaded and the
   script raised no error. ~3 s to a loaded save. Smoke test: `tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close`.

@@ -10,7 +10,9 @@
 //   --lua S/K=V         set a Baldur.lua value (repeatable), then save
 //   --keymap            apply the recommended key bindings (WASD camera) to Baldur.lua
 //   --shot FILE.bmp     open the window, save a picture of it (--section N picks the section), exit
-// Exit code 0 = done; 2 = no game folder; 3 = bad argument; 4 = write failed.
+//   --check             print the install warnings (wrong Torment.exe, lighting on without its files)
+// Exit code 0 = done; 2 = no game folder; 3 = bad argument; 4 = write failed; 5 = --check found warnings.
+// The window shows the same warnings in a band at the top; any CLI run prints them too.
 #include <windows.h>
 #include <commctrl.h>
 #include <shellapi.h>
@@ -26,6 +28,7 @@
 
 #include "core/ini.h"
 #include "core/ini_doc.h"
+#include "core/install_check.h"
 
 using namespace pstf;
 
@@ -34,7 +37,7 @@ namespace {
 constexpr int kResTemplate = 101;
 enum : int {
   ID_PF_SECTIONS = 100, ID_PF_LIST, ID_PF_HELP, ID_PF_CHECK, ID_PF_EDIT, ID_PF_DEFLABEL, ID_PF_DEFAULT,
-  ID_PF_STATUS, ID_PF_SECTION_DEFAULTS, ID_PF_SAVE, ID_PF_CLOSE, ID_PF_KEYS
+  ID_PF_STATUS, ID_PF_SECTION_DEFAULTS, ID_PF_SAVE, ID_PF_CLOSE, ID_PF_KEYS, ID_PF_WARN
 };
 
 // ---- text helpers ----------------------------------------------------------------------------
@@ -239,6 +242,10 @@ std::string ShowValue(const Row& r, const std::string& v) {
 
 // ---- window ----------------------------------------------------------------------------------
 HWND g_keys;
+HWND g_warn;                 // warning band at the top, hidden when all is fine
+HBRUSH g_warn_brush;
+ExeKind g_exe = ExeKind::Supported;
+size_t g_baked = 0;          // area folders with lights.txt (pst_forever-assets.zip)
 HWND g_wnd, g_sec, g_list, g_help, g_check, g_edit, g_deflabel, g_default, g_status, g_secdef, g_save, g_close;
 HFONT g_font, g_bold;
 int g_dpi = 96;
@@ -258,6 +265,32 @@ void UpdateTitle() {
 }
 
 void SetStatus(const std::wstring& s) { SetWindowTextW(g_status, s.c_str()); }
+
+std::vector<std::string> CurrentWarnings() {
+  const Row* light = FindRow("lighting", "enabled", false);
+  return InstallWarnings(g_exe, light && light->value == "1", g_baked);
+}
+
+std::wstring WarningText() {
+  std::wstring t;
+  for (const std::string& w : CurrentWarnings()) t += (t.empty() ? L"" : L"\r\n") + (L"\u26A0  " + W(w));
+  return t;
+}
+
+void Layout();
+
+// Re-reads the warnings (the lighting switch may have changed); lays out again only when they did.
+void UpdateWarnings() {
+  if (!g_warn) return;
+  const std::wstring t = WarningText();
+  wchar_t old[2048];
+  GetWindowTextW(g_warn, old, 2048);
+  if (t == old) return;
+  SetWindowTextW(g_warn, t.c_str());
+  ShowWindow(g_warn, t.empty() ? SW_HIDE : SW_SHOW);
+  Layout();
+  InvalidateRect(g_wnd, nullptr, TRUE);
+}
 
 void DefaultStatus() {
   const Row* cos = FindRow("Program Options", "Disable Cosmetic Attacks", true);
@@ -351,6 +384,7 @@ void SetValue(int row, const std::string& v) {
   EnableWindow(g_default, g_rows[row].value != g_rows[row].def);
   UpdateTitle();
   DefaultStatus();
+  UpdateWarnings();
 }
 
 void Layout() {
@@ -359,16 +393,32 @@ void Layout() {
   const int w = rc.right, h = rc.bottom, m = S(10), btn_h = S(28), btn_w = S(120);
   const int left_w = S(190);
   const int bottom = h - m - btn_h;
-  MoveWindow(g_sec, m, m, left_w, bottom - 2 * m, TRUE);
+  int top = m;  // below the warning band when there is one
+  // The style bit, not IsWindowVisible: during WM_CREATE the parent is not shown yet.
+  if (g_warn && (GetWindowLongW(g_warn, GWL_STYLE) & WS_VISIBLE)) {
+    wchar_t buf[2048];
+    GetWindowTextW(g_warn, buf, 2048);
+    const int pad = S(8), tw = w - 2 * m - 2 * pad;
+    RECT tr{0, 0, tw, 0};
+    HDC dc = GetDC(g_warn);
+    HGDIOBJ old = SelectObject(dc, g_font);
+    DrawTextW(dc, buf, -1, &tr, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, old);
+    ReleaseDC(g_warn, dc);
+    const int wh = tr.bottom + 2 * pad;
+    MoveWindow(g_warn, m, m, w - 2 * m, wh, TRUE);
+    top = m + wh + m;
+  }
+  MoveWindow(g_sec, m, top, left_w, bottom - top - m, TRUE);
   const int x = m + left_w + m, cw = w - x - m;
   const int editor_h = S(26), help_h = S(110);
-  const int list_h = bottom - m - editor_h - m - help_h - 2 * m;
-  MoveWindow(g_list, x, m, cw, list_h, TRUE);
+  const int list_h = bottom - top - editor_h - help_h - 3 * m;
+  MoveWindow(g_list, x, top, cw, list_h, TRUE);
   const int lw = cw - GetSystemMetrics(SM_CXVSCROLL) - S(6);
   ListView_SetColumnWidth(g_list, 0, lw * 50 / 100);
   ListView_SetColumnWidth(g_list, 1, lw * 25 / 100);
   ListView_SetColumnWidth(g_list, 2, lw * 25 / 100);
-  int y = m + list_h + m;
+  int y = top + list_h + m;
   MoveWindow(g_help, x, y, cw, help_h, TRUE);
   y += help_h + m;
   MoveWindow(g_check, x, y, cw - S(330), editor_h, TRUE);
@@ -526,6 +576,9 @@ void Create(HWND wnd) {
   g_keys = Child(L"BUTTON", L"WASD key bindings...", WS_TABSTOP, ID_PF_KEYS);
   g_save = Child(L"BUTTON", L"Save", WS_TABSTOP | BS_DEFPUSHBUTTON, ID_PF_SAVE);
   g_close = Child(L"BUTTON", L"Close", WS_TABSTOP, ID_PF_CLOSE);
+  g_warn = Child(L"STATIC", L"", SS_LEFT | SS_NOPREFIX, ID_PF_WARN);
+  g_warn_brush = CreateSolidBrush(RGB(255, 243, 205));
+  ShowWindow(g_warn, SW_HIDE);
 
   for (const std::string& s : g_sections) SendMessageW(g_sec, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(SectionLabel(s).c_str()));
   SendMessageW(g_sec, LB_SETCURSEL, 0, 0);
@@ -533,6 +586,7 @@ void Create(HWND wnd) {
   FillList();
   UpdateTitle();
   DefaultStatus();
+  UpdateWarnings();
 }
 
 LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -597,6 +651,11 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
         SetBkColor(reinterpret_cast<HDC>(wp), GetSysColor(COLOR_WINDOW));
         return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_WINDOW));
       }
+      if (reinterpret_cast<HWND>(lp) == g_warn) {  // pale amber band, dark red text
+        SetTextColor(reinterpret_cast<HDC>(wp), RGB(138, 28, 0));
+        SetBkColor(reinterpret_cast<HDC>(wp), RGB(255, 243, 205));
+        return reinterpret_cast<LRESULT>(g_warn_brush);
+      }
       break;
     case WM_CLOSE:
       if (ConfirmClose()) DestroyWindow(wnd);
@@ -641,7 +700,8 @@ bool SaveShot(HWND w, const std::wstring& path) {
   void* bits = nullptr;
   HBITMAP bmp = CreateDIBSection(wdc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
   HGDIOBJ old = SelectObject(mem, bmp);
-  if (!PrintWindow(w, mem, 0)) PrintWindow(w, mem, PW_RENDERFULLCONTENT);
+  // Full content first: the plain PrintWindow gave blank child controls (2026-11-30, Windows 11).
+  if (!PrintWindow(w, mem, PW_RENDERFULLCONTENT)) PrintWindow(w, mem, 0);
   GdiFlush();
   const DWORD size = static_cast<DWORD>(cw) * 4 * ch;
   BITMAPFILEHEADER fh{0x4D42, sizeof(fh) + sizeof(BITMAPINFOHEADER) + size, 0, 0, sizeof(fh) + sizeof(BITMAPINFOHEADER)};
@@ -656,10 +716,13 @@ bool SaveShot(HWND w, const std::wstring& path) {
   return static_cast<bool>(f);
 }
 
-void Print(const std::wstring& s) {  // to the console that started us, if any
-  static bool attached = AttachConsole(ATTACH_PARENT_PROCESS) != 0;
-  if (!attached) return;
-  HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+void Print(const std::wstring& s) {  // to a redirected stdout, else the console that started us, if any
+  static HANDLE out = [] {
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    if (h && h != INVALID_HANDLE_VALUE) return h;
+    return AttachConsole(ATTACH_PARENT_PROCESS) ? GetStdHandle(STD_OUTPUT_HANDLE) : INVALID_HANDLE_VALUE;
+  }();
+  if (!out || out == INVALID_HANDLE_VALUE) return;
   std::string u = U8(s + L"\r\n");
   DWORD n;
   WriteFile(out, u.data(), static_cast<DWORD>(u.size()), &n, nullptr);
@@ -672,7 +735,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   std::wstring shot;
   int shot_section = 0;
-  bool upgrade = false, keymap = false;
+  bool upgrade = false, keymap = false, check = false;
   std::vector<std::wstring> sets, lua_sets;
   g_game = ExeDir();
   for (int i = 1; i < argc; ++i) {
@@ -681,6 +744,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     if (a == L"--game") g_game = next();
     else if (a == L"--upgrade") upgrade = true;
     else if (a == L"--keymap") keymap = true;
+    else if (a == L"--check") check = true;
     else if (a == L"--set") sets.push_back(next());
     else if (a == L"--lua") lua_sets.push_back(next());
     else if (a == L"--shot") shot = next();
@@ -691,19 +755,31 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     }
   }
   LocalFree(argv);
-  const bool cli = upgrade || keymap || !sets.empty() || !lua_sets.empty();
+  const bool cli = upgrade || keymap || check || !sets.empty() || !lua_sets.empty();
   g_ini = g_game + L"\\pst_forever\\pst_forever.ini";
   g_lua = BaldurLuaPath();
   if (!LoadTemplate()) return 4;
   if (GetFileAttributesW((g_game + L"\\Torment.exe").c_str()) == INVALID_FILE_ATTRIBUTES) {
     std::wstring msg = L"Torment.exe is not in " + g_game +
                        L".\nPut pst_forever_config.exe in the Planescape: Torment - Enhanced Edition folder.";
-    if (cli) Print(L"pst_forever_config: " + msg);
+    if (cli || !shot.empty()) Print(L"pst_forever_config: " + msg);  // no message box to wait on in scripts
     else MessageBoxW(nullptr, msg.c_str(), L"PST Forever options", MB_ICONERROR);
     return 2;
   }
   LoadModel();
+  {
+    const std::wstring exe = g_game + L"\\Torment.exe";
+    g_exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
+    g_baked = CountBakedAreas(g_game + L"\\pst_forever\\assets\\lighting");
+  }
 
+  if (check) {
+    const auto warnings = CurrentWarnings();
+    for (const std::string& w : warnings) Print(L"pst_forever_config: warning: " + W(w));
+    Print(L"pst_forever_config: " + std::to_wstring(warnings.size()) + L" warning(s), " + std::to_wstring(g_baked) +
+          L" lit areas");
+    return warnings.empty() ? 0 : 5;
+  }
   if (cli) {
     for (const std::wstring& s : sets) {  // section.key=value
       size_t dot = s.find(L'.'), eq = s.find(L'=');
@@ -744,6 +820,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
       Print(L"pst_forever_config: " + err);
       return 4;
     }
+    for (const std::string& w : CurrentWarnings()) Print(L"pst_forever_config: warning: " + W(w));  // as saved
     Print(L"pst_forever_config: ok " + g_ini);
     return 0;
   }
