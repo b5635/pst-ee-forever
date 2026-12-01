@@ -60,7 +60,7 @@ struct Settings {
   bool hand_lights = true, buff_lights = true;
   // phase 2: sprite buffer (depth maps), LM as the sprites' ambient, sprite occlusion, key-light shadows
   bool sprite_lighting = true, sprite_occlusion = true, key_shadows = true, point_shadows = true,
-       shadow_fill = true, creature_shadows = true;
+       shadow_fill = true, creature_shadows = false;
   float sprite_normal_strength = 0.6f, sprite_light_gain = 1.0f, key_shadow_strength = 0.8f,
         key_shadow_length = 0.55f, key_shadow_blur = 1.0f;
   float weapon_glow_radius = 70.0f, weapon_glow_gain = 0.3f;
@@ -2851,7 +2851,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.key_shadow_blur = pct("lighting.key_shadow_blur", 100, 0, 300);
   g_set.point_shadows = IniBool(ini, "lighting.point_shadows", true);
   g_set.shadow_fill = IniBool(ini, "lighting.shadow_fill", true);
-  g_set.creature_shadows = IniBool(ini, "lighting.creature_shadows", true);
+  g_set.creature_shadows = IniBool(ini, "lighting.creature_shadows", false);
   g_set.contact_shadows = IniBool(ini, "lighting.contact_shadows", true);
   g_set.contact_shadow_strength = pct("lighting.contact_shadow_strength", 45, 0, 100);
   g_set.contact_shadow_size = float(std::max(0, std::min(120, IniInt(ini, "lighting.contact_shadow_size", 18))));
