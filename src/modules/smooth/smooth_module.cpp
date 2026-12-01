@@ -6,6 +6,7 @@
 #include "core/ini.h"
 #include "core/log.h"
 #include "engine/frame.h"
+#include "engine/key_scroll.h"
 #include "engine/lua.h"
 #include "modules/dev/lua_bridge.h"
 
@@ -82,9 +83,30 @@ int __cdecl LuaLock(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_KeyScroll([reset[, on]]) -> on, key direction, frames, ms, dx, dy, view x, view y. Frames/ms/dx/dy add up
+// every frame the view scrolled by key since the last reset (1 = reset after reading); on = 0|1 switches our rule
+// (0 = the engine's own step, the toggle check).
+int __cdecl LuaKeyScroll(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
+  if (on == 0 || on == 1) engine::SetKeyScrollOn(on == 1);
+  const engine::KeyScrollStats s = engine::KeyScrollState(engine::LuaNumberArg(L, 1, 0) != 0);
+  Log("lua: PSTF_KeyScroll -> on %d key %d frames %d ms %.0f moved %d,%d view %d,%d", s.on ? 1 : 0, s.key, s.frames,
+      s.ms, s.dx, s.dy, s.view_x, s.view_y);
+  for (double v : {s.on ? 1.0 : 0.0, double(s.key), double(s.frames), s.ms, double(s.dx), double(s.dy),
+                   double(s.view_x), double(s.view_y)})
+    engine::LuaPushNumber(L, v);
+  return 8;
+}
+
 }  // namespace
 
 void InstallSmooth(const IniMap& ini) {
+  // Keyboard camera: independent of the interpolation.
+  if (!IniBool(ini, "smooth.key_scroll", false)) {
+    Log("key scroll: disabled in ini (the engine's keyboard scrolling)");
+  } else if (engine::InstallKeyScroll()) {
+    dev::AddLuaFunction("PSTF_KeyScroll", &LuaKeyScroll);
+  }
   if (!IniBool(ini, "smooth.interpolation", false)) {
     Log("smooth: interpolation disabled in ini");
     return;

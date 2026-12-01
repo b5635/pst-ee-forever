@@ -90,5 +90,6 @@
 ^INI:tbc\.	S175 tbc suites
 ^INI:smooth\.	S175 smooth/smooth_lock/smooth_cam
 ^INI:dev\.	n/a: test driver (autoload, Lua console)
+^INI:cinematic\.	tests/ingame/cinematic.lua
 ^INI:lighting\.	S175 lighting suites
 ^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites

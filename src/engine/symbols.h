@@ -600,6 +600,36 @@ constexpr uint32_t kRvaLockScrollDestCall = 0x354F8F, kRvaLockIdRead = 0x354EAF,
 constexpr uint32_t kRvaAreaDestRead = 0x19E5F2, kRvaAreaSpeedRead = 0x19E687;
 constexpr uint64_t kVaSetScrollDest = 0x140309450ull;
 constexpr uint32_t kOffWorldScrollLock = 0xA58, kOffAreaScrollSpeed = 0x894;
+// Keyboard scrolling. CScreenWorld::OnKeyDown/OnKeyUp (lin 4337F0 / 42E950) keep a direction 0..8 in
+// area+0x234 through CGameArea::SetKeyScrollState (lin 1B3340 / win 1401A0460: 0 while the scroll lock is on;
+// 1 up, 2 up-right, 3 right ... 8 up-left; the mouse edge scroll is area+0x230). CGameArea::Render (win
+// 14019E500) hands it, every frame, to CInfinity::AdjustViewPosition(inf, dir) (lin 3AF5B0 / win 140302090):
+//   speed = CInfGame::GetScrollSpeed (game+0xB914 with a key state, else +0xB8B8; win 1402DDCF0) [* (15-inf+0x2CC)/15]
+//           * (MAXZOOM_OUT / (MAXZOOM_OUT + 1 - zoom inf+0x43C)) / MAXZOOM_OUT, TRUNCATED to int;
+//   ms since inf+0x2B0 (500 cap); x step speed*ms/50, y step 0.75 of it, diagonals x 0.75 / y 0.5;
+//   the view (inf+0x60/+0x64, int) is re-read every call, so the sub-pixel rest is dropped each frame
+//   (left/up round away from zero, right/down toward it); then FitViewPosition(inf, &x, &y, &rect inf+0x78),
+//   view = x,y, inf+0x2B4/0x2B8 = 10000*pos, inf+0x2C0 (qword) = -1, inf+0x2F4 = 1.
+// Scroll lock: ENGINE_MODE 3 (always, PST:EE) and CScreenWorld+0xA58 != -1 => no key scroll.
+inline constexpr uint8_t kAdjustViewBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x56,
+                                               0x41, 0x57, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x30};
+inline constexpr uint8_t kGetScrollSpeedBytes[] = {0x0F, 0xB6, 0x81, 0x78, 0xA1, 0x00, 0x00, 0x48,
+                                                   0x8B, 0x94, 0xC1, 0x80, 0xA1, 0x00, 0x00, 0x83};
+inline constexpr uint8_t kFitViewBytes[] = {0x48, 0x8B, 0xC4, 0x53, 0x57, 0x48, 0x81, 0xEC};
+constexpr uint32_t kRvaAdjustView = 0x302090, kRvaGetScrollSpeed = 0x2DDCF0, kRvaFitView = 0x304C20;
+constexpr uint64_t kVaMaxZoomOut = 0x14071E554ull;  // CInfinity::MAXZOOM_OUT (float, 1.4)
+constexpr uint32_t kOffAreaKeyScroll = 0x234, kOffInfViewX = 0x60, kOffInfViewY = 0x64, kOffInfScrollSlow = 0x2CC,
+                   kOffInfZoom = 0x43C, kOffInfScrollMs = 0x2B0, kOffInfFineX = 0x2B4, kOffInfFineY = 0x2B8,
+                   kOffInfScrollDest = 0x2C0, kOffInfViewRect = 0x78, kOffInfMoved = 0x2F4;
+// The key handlers: CChitin::ProcessEvents (win 1404A5100) calls the screen's vtable +0x168 OnKeyDown(n) /
+// +0x170 OnKeyUp(n) with the n keycodes in screen+0x628. OnKeyDown matches them against the keymap
+// (win 14035CB14: game+0xBB80[i] keycode, game+0xC350[i] modifier == screen+0xBC); actions 189 up, 190 right,
+// 191 down, 192 left change the key-scroll direction (lin L2724..2773).
+inline constexpr uint8_t kSlotWorldKeyDownBytes[] = {0x40, 0xC6, 0x35, 0x40, 0x01, 0x00, 0x00, 0x00};  // 14035C640
+inline constexpr uint8_t kSlotWorldKeyUpBytes[] = {0xA0, 0x0F, 0x36, 0x40, 0x01, 0x00, 0x00, 0x00};    // 140360FA0
+constexpr uint32_t kRvaSlotWorldKeyDown = 0x6427F0, kRvaSlotWorldKeyUp = 0x6427F8;
+constexpr uint32_t kOffScreenKeys = 0x628, kOffScreenKeyMod = 0xBC, kOffGameKeymapKey = 0xBB80,
+                   kOffGameKeymapMod = 0xC350, kKeymapScrollUp = 189;  // 189..192 = up, right, down, left
 
 // --- lighting (docs/VISUALS_PLAN.md §4, phase 0) -------------------------------
 // The world pass draws, in CGameArea::Render (lin 1BB560, win 14019E500): tiles (CInfinity::Render
@@ -1495,6 +1525,9 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AIUpdateWalk.walkAccY", kRvaWalkAccYAdd, kWalkAccYAddBytes, "lin 51FFA0 / win 1403B76B2"),
     PSTF_SYM("AIUpdateWalk.posX", kRvaWalkPosX, kWalkPosXBytes, "lin 51FFA0 / win 1403B76E3"),
     PSTF_SYM("AIUpdateWalk.posY", kRvaWalkPosY, kWalkPosYBytes, "lin 51FFA0 / win 1403B76F8"),
+    PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
+    PSTF_SYM("CInfGame::GetScrollSpeed", kRvaGetScrollSpeed, kGetScrollSpeedBytes, "lin 378A40 / win 1402DDCF0"),
+    PSTF_SYM("CInfinity::FitViewPosition", kRvaFitView, kFitViewBytes, "lin 3ACA60 / win 140304C20"),
     PSTF_SYM("CGameSprite::Render", kRvaSpriteRender, kSpriteRenderBytes, "lin 562A10 / win 1403DD820"),
     PSTF_SYM("CGameSprite::RenderHealthBar", kRvaHealthBarRender, kHealthBarRenderBytes,
              "lin 5074D0 / win 1403E1110"),
@@ -1572,6 +1605,10 @@ inline constexpr Symbol kData[] = {
     PSTF_SYM("CGameSprite.vtbl.AIUpdate", kRvaSlotAIUpdate, kSlotAIUpdateBytes, "vtable win 140649328 slot 3"),
     PSTF_SYM("CBaldurChitin.vtbl.AsyncUpdate", kRvaSlotChitinAsync, kSlotChitinAsyncBytes,
              "vtable win 140620308 slot 29 / lin E44D78 slot 29"),
+    PSTF_SYM("CScreenWorld.vtbl.OnKeyDown", kRvaSlotWorldKeyDown, kSlotWorldKeyDownBytes,
+             "vtable win 140642688 +0x168 / lin slot 45 (4337F0)"),
+    PSTF_SYM("CScreenWorld.vtbl.OnKeyUp", kRvaSlotWorldKeyUp, kSlotWorldKeyUpBytes,
+             "vtable win 140642688 +0x170 / lin slot 46 (42E950)"),
 };
 #undef PSTF_SYM
 
