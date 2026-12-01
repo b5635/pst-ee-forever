@@ -98,7 +98,7 @@ struct CompUni {
       emis_keep, bloom_strength, atmo, haze_colour, fx_boost, fringe, info, cov, shadow, sprites, ambient,
       shadow_strength, cov_valid, engine_tint, lm, lm_pool, lm_mean, lm_area, ao, sprite_ao, ao_texel, fxm,
       fxm_valid, normal_map, has_normals, height_max, split, split_mode, key_l, key_w, key_k, shadow_fill, n_cast;
-  int cast_a[32], cast_w[32];
+  int cast_a[32], cast_w[32], cast_h[32], sil, crowd_cov;
 } g_cu = {};
 float g_height_max = 0;  // highest height of the area (layer view 9)
 float g_split = -1;      // wipe: viewport fraction (PSTF_LightSplit), < 0 off; sweeps from g_split_from
@@ -190,14 +190,26 @@ struct InfoUni {
   int target, depth, map, rect, feet, mirror, lm, strength;
 } g_iu = {};
 struct ShadowUni {
-  int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax;
+  int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax, depth,
+      mirror, crowd_cov;
 } g_su = {};
+// Caster silhouette atlas (lighting_logic kSil*): slot i = g_casters[i]'s own mask, rebuilt every frame.
+unsigned g_sil_prog = 0, g_sil_tex = 0, g_sil_fbo = 0;
+struct SilUni {
+  int target, depth, slot, frame, mirror;
+} g_slu = {};
+int g_sil_slots = 0;          // probe: casters in the atlas this frame
+bool g_crowd_cov = false;     // PSTF_LightSet crowd_coverage 1: the old shared-coverage read (A/B only)
+double g_shadow_sum = -1;     // probe: shadow buffer darkness summed (light-buffer px), last SpriteCheck
 bool g_shadow_drawn = false;  // the shadow buffer holds something this frame (key or contact shadows)
 int g_contact_drawn = 0;      // probe: contact shadows this frame
 int g_key_drawn = 0;          // probe: key shadows this frame
 // Creatures in the sprite buffer this frame (area px): they cast key shadows and point-light shadows.
 struct Caster {
   float left, top, w, h, feet, ax;
+  unsigned tex = 0;  // its depth frame (the silhouette the cut-outs read)
+  int mirror = 0;
+  int slot = -1;     // its silhouette atlas slot (-1: past kSilMax)
 };
 std::vector<Caster> g_casters;
 unsigned g_lshadow_tex = 0, g_lshadow_fbo = 0;  // one light's creature shadows (light-buffer px), reused per light
@@ -457,6 +469,9 @@ uniform int u_shadowFill;
 uniform int u_nCast;
 uniform vec4 u_castA[32];  // ax, feet, height above the feet, frame left (area px)
 uniform float u_castW[32]; // frame width
+uniform float u_castH[32]; // frame height
+uniform sampler2D u_sil;   // caster silhouettes (lighting_logic kSil*: slot i = caster i)
+uniform int u_crowdCov;    // 1 = the old shared-coverage read (A/B probe)
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float covAtArea(vec2 s) {  // creature coverage under an area point (window px)
   ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
@@ -480,7 +495,14 @@ float keyShadowOn(float x, float feet, float h) {
     if (hh <= h + 2.0 || hh > a.z) continue;
     float sx = a.x + (q.x * u_keyL.y - q.y * u_keyL.x) / det;
     if (sx < a.w || sx >= a.w + u_castW[i]) continue;
-    best = max(best, covAtArea(vec2(sx, a.y - hh)));
+    if (u_crowdCov == 1) { best = max(best, covAtArea(vec2(sx, a.y - hh))); continue; }  // old read (A/B)
+    // lighting_logic SilTexel: the caster's own mask in the atlas (frame px; its top = feet - height)
+    vec2 f = vec2(sx - a.w, a.z - hh);
+    vec2 wh = vec2(u_castW[i], u_castH[i]);
+    if (f.x < 0.0 || f.y < 0.0 || f.x >= wh.x || f.y >= wh.y) continue;
+    ivec2 o = ivec2((i - (i / 8) * 8) * 128, (i / 8) * 256);
+    ivec2 t = o + min(ivec2(floor(f / wh * vec2(128.0, 256.0))), ivec2(127, 255));
+    best = max(best, texelFetch(u_sil, t, 0).r);
   }
   return best;
 }
@@ -730,6 +752,22 @@ void main() {
 }
 )";
 
+// Caster silhouette atlas: one quad per slot, each texel = whether the frame pixel it samples (lighting_logic
+// SilSource) is the creature (depth > 0), mirrored as drawn.
+const char* kSilFs = R"(#version 130
+uniform sampler2D u_depth;
+uniform vec4 u_slot;    // slot origin x, y, size w, h (atlas px)
+uniform vec2 u_frame;   // frame w, h
+uniform int u_mirror;
+void main() {
+  ivec2 t = ivec2(floor((floor(gl_FragCoord.xy) - u_slot.xy + 0.5) / u_slot.zw * u_frame));
+  if (u_mirror == 1) t.x = int(u_frame.x) - 1 - t.x;
+  ivec2 s = textureSize(u_depth, 0);
+  float h = (t.x < 0 || t.y < 0 || t.x >= s.x || t.y >= s.y) ? 0.0 : texelFetch(u_depth, t, 0).r;
+  gl_FragColor = vec4(h > 0.0 ? 1.0 : 0.0);
+}
+)";
+
 // Key-light shadow of one creature (lighting_logic KeyShadowSource): for each floor point, the sprite pixel
 // whose projection lands there; its coverage darkens (blend MAX into the shadow buffer).
 const char* kShadowFs = R"(#version 130
@@ -748,6 +786,9 @@ uniform int u_mode;    // 0 key-light silhouette, 1 contact shadow: ellipse at (
 uniform float u_blur;  // key_shadow_blur / 100 (0 = one tap)
 uniform float u_texel;
 uniform int u_hasHeight;
+uniform sampler2D u_depth;  // the caster's own depth frame (R32F, frame px; > 0 = its silhouette)
+uniform int u_mirror;
+uniform int u_crowdCov;     // 1 = read the shared coverage instead (PSTF_LightSet crowd_coverage, A/B)
 bool wallAt(vec2 m) {
   if (u_hasHeight == 0) return false;
   ivec2 sz = textureSize(u_height, 0);
@@ -783,10 +824,18 @@ void main() {
     if (z <= 0.0 || z > top) continue;
     vec2 s = vec2(u_ax + (q.x * u_dir.y - q.y * u_dir.x) / det, u_feet - z);
     if (s.x < u_src.x || s.x >= u_src.x + u_src.z) continue;
-    ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
-    ivec2 cs = textureSize(u_cov, 0);
-    if (cp.x < 0 || cp.y < 0 || cp.x >= cs.x || cp.y >= cs.y) continue;
-    sum += texelFetch(u_cov, cp, 0).a;
+    if (u_crowdCov == 1) {  // the old read (A/B probe only): everyone's coverage inside this frame rect
+      ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
+      ivec2 cs = textureSize(u_cov, 0);
+      if (cp.x < 0 || cp.y < 0 || cp.x >= cs.x || cp.y >= cs.y) continue;
+      sum += texelFetch(u_cov, cp, 0).a;
+    } else {  // the caster's own silhouette (lighting_logic SilTexel: never a neighbour's pixels)
+      ivec2 t = ivec2(floor(s - u_src.xy));
+      if (u_mirror == 1) t.x = int(u_src.z) - 1 - t.x;
+      ivec2 ds = textureSize(u_depth, 0);
+      if (t.x < 0 || t.y < 0 || t.x >= ds.x || t.y >= ds.y) continue;
+      sum += texelFetch(u_depth, t, 0).r > 0.0 ? 1.0 : 0.0;
+    }
     if (u_blur <= 0.0) break;  // key_shadow_blur=0: one tap, the hard edge
   }
   float a = min(1.0, 1.25 * sum / max(w, 1.0));  // a little fuller so thin bodies stay solid
@@ -863,8 +912,9 @@ bool SetUp() {
   g_info_prog = Link(kLightVs, kInfoFs, "sprite info");
   g_shadow_prog = Link(kLightVs, kShadowFs, "key shadow");
   g_paint_prog = Link(kLightVs, kPaintFs, "painted glow");
+  g_sil_prog = Link(kLightVs, kSilFs, "silhouette atlas");
   if (!g_light_prog || !g_comp_prog || !g_fill_prog || !g_post_prog || !g_info_prog || !g_shadow_prog ||
-      !g_paint_prog) {
+      !g_paint_prog || !g_sil_prog) {
     Log("lighting: off, shaders did not build (GL %s)", ver ? ver : "?");
     return false;
   }
@@ -913,7 +963,14 @@ bool SetUp() {
     g_cu.cast_a[i] = gl.GetUniformLocation(cp, name);
     snprintf(name, sizeof name, "u_castW[%d]", i);
     g_cu.cast_w[i] = gl.GetUniformLocation(cp, name);
+    snprintf(name, sizeof name, "u_castH[%d]", i);
+    g_cu.cast_h[i] = gl.GetUniformLocation(cp, name);
   }
+  g_cu.sil = gl.GetUniformLocation(cp, "u_sil");
+  g_cu.crowd_cov = gl.GetUniformLocation(cp, "u_crowdCov");
+  g_slu = {gl.GetUniformLocation(g_sil_prog, "u_target"), gl.GetUniformLocation(g_sil_prog, "u_depth"),
+           gl.GetUniformLocation(g_sil_prog, "u_slot"), gl.GetUniformLocation(g_sil_prog, "u_frame"),
+           gl.GetUniformLocation(g_sil_prog, "u_mirror")};
   const unsigned np = g_paint_prog;
   g_pnu = {gl.GetUniformLocation(np, "u_target"),  gl.GetUniformLocation(np, "u_scene"),
            gl.GetUniformLocation(np, "u_vpOrigin"), gl.GetUniformLocation(np, "u_map"),
@@ -938,7 +995,9 @@ bool SetUp() {
           gl.GetUniformLocation(sp, "u_k"),      gl.GetUniformLocation(sp, "u_height"),
           gl.GetUniformLocation(sp, "u_texel"),  gl.GetUniformLocation(sp, "u_hasHeight"),
           gl.GetUniformLocation(sp, "u_mode"),   gl.GetUniformLocation(sp, "u_blur"),
-          gl.GetUniformLocation(sp, "u_wid"),    gl.GetUniformLocation(sp, "u_ax")};
+          gl.GetUniformLocation(sp, "u_wid"),    gl.GetUniformLocation(sp, "u_ax"),
+          gl.GetUniformLocation(sp, "u_depth"),  gl.GetUniformLocation(sp, "u_mirror"),
+          gl.GetUniformLocation(sp, "u_crowdCov")};
   gl.ActiveTexture(kTexture0);
   g_scene_tex = NewTexture(kNearest);
   g_light_tex = NewTexture(kLinear);
@@ -958,6 +1017,13 @@ bool SetUp() {
   gl.GenFramebuffers(1, &g_lshadow_fbo);
   g_fxm_tex = NewTexture(kNearest);
   gl.GenFramebuffers(1, &g_fxm_fbo);
+  g_sil_tex = NewTexture(kNearest);
+  gl.TexImage2D(kTex2D, 0, kRgba8, kSilCols * kSilSlotW, kSilRows * kSilSlotH, 0, kRgba, kUByte, nullptr);
+  gl.GenFramebuffers(1, &g_sil_fbo);
+  gl.BindFramebuffer(kFramebuffer, g_sil_fbo);
+  gl.FramebufferTexture2D(kFramebuffer, kColorAttach0, kTex2D, g_sil_tex, 0);
+  if (gl.CheckFramebufferStatus(kFramebuffer) != kFbComplete) Log("lighting: silhouette atlas incomplete");
+  gl.BindFramebuffer(kFramebuffer, 0);
   g_off = false;
   g_ready = true;
   Log("lighting: GL ready (%s), programs %u/%u, engine draw program %u", ver ? ver : "?", g_light_prog, g_comp_prog,
@@ -1448,6 +1514,8 @@ void SetUpShadowProg(const ViewMap& vm, float vx, float vy, float to_phys, bool 
   gl.Uniform1i(g_su.has_height, has_h ? 1 : 0);
   gl.Uniform1i(g_su.cov, 7);
   gl.Uniform1i(g_su.height, 2);
+  gl.Uniform1i(g_su.depth, 0);  // DrawCutout binds each caster's own depth frame there
+  gl.Uniform1i(g_su.crowd_cov, g_crowd_cov ? 1 : 0);
   gl.ActiveTexture(kTexture0 + 7);
   gl.BindTexture(kTex2D, g_cov_tex);
   gl.ActiveTexture(kTexture0 + 2);
@@ -1465,6 +1533,9 @@ void DrawCutout(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float 
   gl.Uniform4f(g_su.src, r.left, r.top, r.w, r.h);
   gl.Uniform1f(g_su.feet, r.feet);
   gl.Uniform1f(g_su.ax, r.ax);
+  gl.Uniform1i(g_su.mirror, r.mirror);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, r.tex);
   const float pad = KeyShadowBlur(top_h, g_set.key_shadow_blur) + 1.0f;  // the soft edge reaches past it
   float xa = 1e30f, xb = -1e30f, ya = 1e30f, yb = -1e30f;
   for (int c = 0; c < 4; ++c) {
@@ -1478,6 +1549,33 @@ void DrawCutout(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float 
   ToPhys(vm, xb, yb, &x1, &y1);
   Quad(std::min(x0, x1) / to_phys - 1, std::min(y0, y1) / to_phys - 1, std::max(x0, x1) / to_phys + 1,
        std::max(y0, y1) / to_phys + 1);
+}
+
+// The caster silhouette atlas: each of the first kSilMax casters' own mask in its slot (the composite's
+// creature_shadows reads it; one caster's frame rect is never its neighbours' pixels).
+void BuildSilhouettes() {
+  auto& gl = g_gl;
+  g_sil_slots = 0;
+  if (g_casters.empty() || !g_sil_fbo) return;
+  gl.BindFramebuffer(kFramebuffer, g_sil_fbo);
+  gl.Viewport(0, 0, kSilCols * kSilSlotW, kSilRows * kSilSlotH);
+  gl.ClearColor(0, 0, 0, 0);
+  gl.Clear(kColorBit);
+  gl.UseProgram(g_sil_prog);
+  gl.Uniform2f(g_slu.target, float(kSilCols * kSilSlotW), float(kSilRows * kSilSlotH));
+  gl.Uniform1i(g_slu.depth, 0);
+  gl.ActiveTexture(kTexture0);
+  for (Caster& c : g_casters) {
+    if (g_sil_slots >= kSilMax || NoShadowAt(c.ax, c.feet)) continue;  // the composite skips the same ones
+    c.slot = g_sil_slots++;
+    int x = 0, y = 0;
+    SilSlotOrigin(c.slot, &x, &y);
+    gl.BindTexture(kTex2D, c.tex);
+    gl.Uniform4f(g_slu.slot, float(x), float(y), float(kSilSlotW), float(kSilSlotH));
+    gl.Uniform2f(g_slu.frame, c.w, c.h);
+    gl.Uniform1i(g_slu.mirror, c.mirror);
+    Quad(float(x), float(y), float(x + kSilSlotW), float(y + kSilSlotH));
+  }
 }
 
 // Builds the sprite buffer (one quad per creature frame drawn this frame) and the key-light shadows.
@@ -1525,7 +1623,9 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     float lm = engine::AreaTintLuma(area, int(float(d[i].anchor_x) + ox), int(float(d[i].anchor_y) + oy));
     if (lm < 0) lm = 1.0f;
     g_spr_lm_sum += lm;
-    const Drawn r{left + ox, top + oy, float(tw), float(th), float(d[i].anchor_y) + oy, float(d[i].anchor_x) + ox};
+    Drawn r{left + ox, top + oy, float(tw), float(th), float(d[i].anchor_y) + oy, float(d[i].anchor_x) + ox};
+    r.tex = tex;
+    r.mirror = d[i].mirror ? 1 : 0;
     gl.UseProgram(g_info_prog);
     gl.ActiveTexture(kTexture0);
     gl.BindTexture(kTex2D, tex);
@@ -1542,6 +1642,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   }
   g_sprites_valid = g_spr_drawn > 0;
   if (g_sprites_valid) ++g_spr_frames;
+  BuildSilhouettes();
   const bool key = g_sprites_valid && g_set.key_shadows && g_scene.has_key && g_set.key_shadow_strength > 0;
   const bool contact = g_set.contact_shadows && g_set.contact_shadow_strength > 0 && g_set.contact_shadow_size > 0;
   if (!key && !contact) return;
@@ -1649,8 +1750,16 @@ void SpriteCheck(int vx, int vy, int vw, int vh) {
   g_spr_cov_px = nc;
   g_spr_both_px = nb;
   g_spr_check_req = false;
-  Log("lighting: sprite check: %lld px in the sprite buffer, %lld covered, %lld both (%d creatures)", ni, nc, nb,
-      g_spr_drawn);
+  // the floor shadows (key cut-outs + contact) this frame: darkness summed over the light buffer
+  std::vector<uint8_t> sh(size_t(g_light_w) * g_light_h * 4);
+  gl.BindFramebuffer(0x8CA8 /*read*/, g_shadow_fbo);
+  gl.ReadPixels(0, 0, g_light_w, g_light_h, kRgba, kUByte, sh.data());
+  double sum = 0;
+  for (size_t i = 0; i < sh.size(); i += 4) sum += sh[i] / 255.0;
+  g_shadow_sum = g_shadow_drawn ? sum : 0;
+  Log("lighting: sprite check: %lld px in the sprite buffer, %lld covered, %lld both (%d creatures); floor shadow "
+      "sum %.0f (%d key cut-outs, %d silhouettes in the atlas, %s)", ni, nc, nb, g_spr_drawn, g_shadow_sum,
+      g_key_drawn, g_sil_slots, g_crowd_cov ? "shared coverage (A/B)" : "own silhouettes");
 }
 
 void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& fx) {
@@ -2013,14 +2122,19 @@ void Composite() {
     gl.Uniform2f(g_cu.key_w, sf.wx, sf.wy);
     gl.Uniform1f(g_cu.key_k, on ? KeyShadowK(g_set.key_shadow_strength, g_scene.key_strength) : 0.0f);
     int nc = 0;
-    for (size_t i = 0; on && i < g_casters.size() && nc < 32; ++i) {
+    for (size_t i = 0; on && i < g_casters.size() && nc < kSilMax; ++i) {
       const Caster& c = g_casters[i];
-      if (NoShadowAt(c.ax, c.feet)) continue;
+      if (c.slot != nc) continue;  // slots are given in this order (BuildSilhouettes), NoShadowAt ones skipped
       gl.Uniform4f(g_cu.cast_a[nc], c.ax, c.feet, c.feet - c.top, c.left);
       gl.Uniform1f(g_cu.cast_w[nc], c.w);
+      gl.Uniform1f(g_cu.cast_h[nc], c.h);
       ++nc;
     }
     gl.Uniform1i(g_cu.n_cast, nc);
+    gl.Uniform1i(g_cu.crowd_cov, g_crowd_cov ? 1 : 0);
+    gl.Uniform1i(g_cu.sil, 12);
+    gl.ActiveTexture(kTexture0 + 12);
+    gl.BindTexture(kTex2D, g_sil_tex);
   }
   gl.Uniform1i(g_cu.fxm, 10);
   gl.Uniform1i(g_cu.fxm_valid, g_fxm_used ? 1 : 0);
@@ -2456,6 +2570,7 @@ int __cdecl LuaSet(engine::LuaState* L) {
   else if (k == "point_shadows") g_set.point_shadows = v != 0;
   else if (k == "shadow_fill") g_set.shadow_fill = v != 0;
   else if (k == "creature_shadows") g_set.creature_shadows = v != 0;
+  else if (k == "crowd_coverage") g_crowd_cov = v != 0;  // A/B only: cut-outs read everyone's coverage
   else if (k == "hand_lights") g_set.hand_lights = v != 0;
   else if (k == "day_night") g_set.day_night = v != 0;
   else if (k == "night_level") g_set.dn.night_level = float(v) / 100.0f;
@@ -2675,14 +2790,15 @@ int __cdecl LuaSprites(engine::LuaState* L) {
   return 6;
 }
 
-// PSTF_LightSpriteCheck() -> last measured sprite-buffer px, coverage px, both (-1 = none yet); asks for a
-// new measurement on the next frame with creatures.
+// PSTF_LightSpriteCheck() -> last measured sprite-buffer px, coverage px, both, floor shadow darkness sum
+// (light-buffer px; -1 = none yet); asks for a new measurement on the next frame with creatures.
 int __cdecl LuaSpriteCheck(engine::LuaState* L) {
   engine::LuaPushNumber(L, double(g_spr_info_px));
   engine::LuaPushNumber(L, double(g_spr_cov_px));
   engine::LuaPushNumber(L, double(g_spr_both_px));
+  engine::LuaPushNumber(L, g_shadow_sum);
   g_spr_check_req = true;
-  return 3;
+  return 4;
 }
 
 // PSTF_LightShot(path) -> "" or the error: saves the last presented frame (half-size BMP).

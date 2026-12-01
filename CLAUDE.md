@@ -258,7 +258,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   ambient share, lights fill them. `creature_shadows`: a creature in another's key shadow loses that share of its
   ambient (`KeyShadowOn`, composite `keyShadowOn`, 32 casters); look test `lighting_creature_shadows.lua` (save 126)
   + `python -I tools/shot_diff.py OFF.bmp ON.bmp [--rect ..] [--out DIFF.png]` (idle animations also differ: look
-  for a solid patch, not the speckle). Creature lights: `data/vfxlight.tsv` `anim:N` rows (Ignus `anim:36 ... noshadow
+  for a solid patch, not the speckle). Every cut-out reads its caster's OWN depth silhouette (floor/point shadows:
+  the caster's depth frame; creature_shadows: the per-frame atlas `kSil*`, lighting_logic `SilTexel`), never the
+  shared coverage buffer: inside one frame rect that is the whole crowd (the black-rectangle bug). Crowd test:
+  `tests\ingame\lighting_crowd_shadows.lua` (save 126, same env; `PSTF_LightSet('crowd_coverage', 1)` = the old
+  read, must be darker); `PSTF_LightSpriteCheck()` 4th value = floor shadow darkness sum. Creature lights: `data/vfxlight.tsv` `anim:N` rows (Ignus `anim:36 ... noshadow
   glow=????IGYB`): at the creature's SHOWN position (`engine::InterpDrawPos`, smooth-interpolated), steady;
   noshadow = nothing blocks it, no contact/key shadow; glow = its BAMs are emissive. Probe
   `PSTF_LightCreatureTrace(frames)` then `()` -> samples, moving, holds, largest step px (light, sprite anchor):
