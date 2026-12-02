@@ -14,6 +14,7 @@
 /resources/re/index.sqlite
 /resources/ext/
 /resources/iesdp-gh-pages/
+/resources/EEex-Torment-main/
 !/resources/re/win/manual_names.tsv
 
 # python

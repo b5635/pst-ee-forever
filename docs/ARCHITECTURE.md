@@ -28,6 +28,7 @@ Only this exact binary is supported. Any other hash: the loader logs it and inst
 | `resources/re/win/` | Windows `Torment.exe` IDB, **the hook target** |
 | `resources/re/win/dump/names_win.tsv` | Linux names ported onto Windows functions (method + score per row) |
 | `resources/ext/InfinityLoader/` | Bubb's loader (design reference only). Its `LuaBindings-PSTEE` header is for 3.1.4 x86: field **names/order** are hints, its offsets are wrong for 3.2.2 x64 |
+| `resources/EEex-Torment-main/` (git-ignored, from github.com/sad0/EEex-Torment) | The EEex port for our exact 3.2.2.0 x64 exe: 821 labels with RVAs, Torment struct layouts, per-hook register notes. Facts only, no code. Summary and what it confirmed: `docs/EEEX_FINDINGS.md` |
 | `resources/iesdp-gh-pages/` | IESDP file formats, opcodes, script actions/triggers |
 | `resources/re/notes/`, `resources/re/*.json`, `pssum.md`, `ee_pst_funcs.txt` | GemRB-era analysis of **3.1.4** (behaviour/data notes still useful; any addresses in them are stale) |
 
@@ -36,6 +37,11 @@ Rules:
   **Windows** side. Both are x64 3.2.2, so struct offsets usually agree (GCC and MSVC lay out plain
   classes the same; vtables and destructors differ) but confirm each in the Windows code before use.
   Windows uses the Microsoft x64 convention (`this` in `rcx`).
+- Calling engine functions: a CString passed by value is destroyed by the callee (build it in raw storage and do
+  not destroy it again); CAIAction has no out-of-line destructor in Torment (five inlined CString destructors), so
+  never free one through a name-map "destructor"; several signatures differ from BG2EE (list in
+  `docs/EEEX_FINDINGS.md` §6). Argument order comes from the Linux pseudocode, never from a BG header: our
+  CheckSave hook got the death/poly order wrong that way.
 - Ported names are evidence, not proof. Before hooking a function, confirm with `tools/re.py code X` on
   both sides (same strings/constants/calls) and record it in the symbol manifest.
 - `tools/re.py` is the only way to search the dumps (see CLAUDE.md). Don't grep the 40 MB `.c` files by hand.
@@ -170,4 +176,8 @@ docs/                   this file, symbol map, feature plans
 
 ## 7. Open decisions
 
-- Coexistence with EEex-PSTEE: it targets 3.1.4 x86 only and cannot run on 3.2.2; not a concern.
+- Coexistence with EEex-PSTEE (corrected 2026-12-01): the EEex port at `resources/EEex-Torment-main` targets 3.2.2.0 x64,
+  the same exe as ours, and runs through InfinityLoader. 24 functions hold both an EEex hook and one of our sites;
+  EEex writes into bytes we check in GetAtOffset and, with its Uncap FPS module, replaces the view functions our key
+  scroll, lock camera and cinematic code patch. Open: what is supported together, measured in a copy of the game
+  (`docs/EEEX_PLAN.md` phase 3).

@@ -4,6 +4,10 @@ Working map of the engine functions the modules need, for GOG 3.2.2.0 `Torment.e
 (SHA-256 `99ae1586…a3c5`). Snapshot of `resources/re/win/dump/names_win.tsv`, 2026-11-21:
 7,525 of 20,059 Windows functions carry a ported Linux name.
 
+Second source for the same exe: the EEex Torment port's `PATTERNS.md` (`resources/EEex-Torment-main`, 821 labels it resolves
+and uses at run time; BG names). Where its function labels and this map differ, the map was wrong in every case
+checked (`docs/EEEX_FINDINGS.md` §4).
+
 `lin` = Linux EA (read the logic there, `python -P tools/re.py code NAME`), `win` = Windows VA (hook target).
 `method`/`score` come from `match.py`.
 

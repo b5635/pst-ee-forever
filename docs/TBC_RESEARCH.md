@@ -182,10 +182,41 @@ lines (expected 15 per second at normal speed, unpaused).
 
 ### 3.5 Names the port got wrong (fix in `manual_names.tsv` when confirmed)
 - `lua_createtable` -> win 1400E49E0 is really **`lua_setfield`** (strlen's a key at r8).
-- `lua_setfield` -> win 1400E47D0 is something else (takes two ints and runs a GC step). Unknown.
+- `lua_setfield` -> win 1400E47D0 takes two ints and runs a GC step: it is **`lua_createtable`** (EEex's label
+  agrees, `docs/EEEX_FINDINGS.md` §4).
 - `isoc23_sscanf` = win 1400E3D00 is **`lua_type`** (index2addr, nil object -> -1, `type & 0xF`); the ported `lua_type` twin 140459E00 is wrong.
 - `luaL_loadfilex` = win 1400E6CA0 (unported; proved by the `luaAuto.cfg` call site).
+- EEex's run-time labels agree with all four above. They add 125 more corrections or missing names (65 wrong, 60
+  missing; list in `build/eeex_review/name_disagreements.tsv`, rows `LABELS`): plan phase 5 imports the confirmed ones.
+- win 14061BAE0 "`CAIAction::~CAIAction`" is an unwind stub: Torment inlines the CAIAction destructor as five CString
+  destructors. 1401656B0 is `CGameAIBase::EvaluateStatusTrigger` (symbols.h), not the CRT name the map gives it.
 - The Windows `CInfGame::LoadOptions` pseudocode is cut short by `__noreturn`: read `re.py asm ... --all`.
+
+### 3.6 Facts from the EEex Torment port (confirmed in our dumps; full list `docs/EEEX_FINDINGS.md` §6)
+- **CheckSave roll arguments** are (death, wands, poly, breath, spell, magic resistance): lin 1FBED0 L318 bit 0x04
+  -> `a3` vs stats +0x14, L341 bit 0x08 -> `a4` +0x16, L361 bit 0x10 -> `a5` +0x18. Our `HookCheckSave` has death and
+  poly swapped (plan phase 1).
+- **Roll bytes** sprite +0x49A0..+0x49A8 (death, wands, poly, breath, spell, MR, probability, wild level, wild surge)
+  are re-rolled by every `ProcessEffectList` pass (win 1404231E0 L173), `AIUpdate` (L230) and `QuickLoad` (L254).
+  A held combatant re-evaluates effects every tick, so its rolls change every tick; one spell's effects share a roll
+  only when they land in the same pass.
+- **Hit** (lin 4C29F0, win 1404147B0): threshold = THAC0 - AC, +3 vs a PC while the party holds NTOKEN and the
+  attacker's animation is 0x7703/0xF04E/0xF04F (L171-L176), +4 for an undead non-PC attacking a PC while
+  `Dead_Truce` == 1 (L178-L190); roll d20 + luck (stats +0x42) clamped 1..20 (L154-L167); + the target's AC modifier
+  for the ability's damage type (ability +0x1C, L200-L266); + HitMod (stats +0x200, L272); further terms from L275;
+  halved when sprite byte +0x48B0 is set (L613); hit = total >= threshold (L565); `FeedBack(4, total, hit, roll, ..)`
+  (L638) does not carry the threshold. Our hover chance uses THAC0 - AC only (plan phase 2).
+- **Renderable flag**, sprite +0x3910 (PST only): `CGameSprite::Render` returns early when it is 0 (win 1403DD820
+  L194); GetNearest/GetAllInRange/GetAllInPoly/GetAllTypeInArea/GetCharacterCriteria/Spell/GroupAttack skip such
+  sprites; Abyssal Fury, Celestial Host, Conflagration and Death Bolt read and write it; `CMessageSetRenderable::Run`
+  sets it. The fourth value of our `ActiveFlags` probe.
+- **CInfinity +0x45C**: a cinematic spell drives the camera; `SetScrollDest` stops clamping (win 140309478).
+- **Stagger**: `AIUpdate` runs some per-sprite work when `(worldTime & 7) == (id & 7)` (L403), some every 16 ticks
+  (L1006); mask byte 7 at 0x14062C8AB (BG2EE: 1).
+- **Scripted rest**: `RestParty()` and `RestPartyEx(Gold,HpBonus,DisableMovie)` are both action 230; ExecuteAction
+  case 0xE6 (lin 197460 L1536) passes `HpBonus + (ENGINE_MODE != 3)`, so a bare `RestParty()` heals 0 per pass in PST
+  and hangs the game while someone stays hurt (EEex reproduced it). Use `RestPartyEx(0,10,FALSE)` in tests, as the
+  inn dialogues do.
 
 ---
 

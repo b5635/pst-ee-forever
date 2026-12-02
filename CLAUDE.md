@@ -40,10 +40,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   offsets come from the **Windows** side; both are x64 so offsets usually agree, but confirm in the Windows code.
 - Ported names (`resources/re/win/dump/names_win.tsv`) are ~85–90% right. Confirm a function on both
   sides before hooking it. When you confirm or name one by hand, add it to `resources/re/win/manual_names.tsv`.
-  Then `bash tools/re_pipeline.sh rematch` (machine time, not tokens).
+  Then `FROM=match bash tools/re_pipeline.sh` (match + both full dumps + index; machine time, run in the background).
+  EEex's 345 run-time function labels are a second check: 65 of our names disagree, 60 are missing
+  (`docs/EEEX_FINDINGS.md` §4, plan phase 5).
 - IDA 9.1: `C:\Program Files\IDA Professional 9.1\idat.exe` (headless `-A -S"script.py"`); Hex-Rays works for x86 and x64.
 - Other references: `resources/iesdp-gh-pages` (formats/opcodes/actions), `resources/ext/InfinityLoader`
   (Bubb's loader, design reference; its PST:EE header is 3.1.4 x86), `D:\gemrb` (previous GemRB fork; reference only).
+- `resources/EEex-Torment-main` (git-ignored; https://github.com/sad0/EEex-Torment, credited in README): the EEex port
+  for OUR exact Torment.exe (3.2.2.0 x64, same addresses). Facts only, no code (no license file). Read `docs/EEEX_FINDINGS.md` first (what it confirmed, engine facts, where both mods touch the
+  same code), then its `AUDIT.md`, `PATTERNS.md` (821 labels with RVAs), `eeexlua/notes/*.md` (hook sites with
+  registers), `bindings/in/Torment-v3.2.2.0.h` (struct layouts; unproven bytes are `_ptpad_<offset>`). Work it
+  implies: `docs/EEEX_PLAN.md`. Audit scripts (layouts, our offsets, names, byte overlaps): `build/eeex_review/`
+  until plan phase 0 moves them to `tools/eeex_audit.py`. EEex-PSTEE CAN run on our build: coexistence is plan phase 3.
 
 ## Build, deploy, test
 
@@ -108,7 +116,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   YouTube Short: `tools\showcase\record_short.ps1 [-Only hammer,spells,moves,blood,dice,voice,party8]` records each clip
   alone (game music 0 while recording, put back after) to `build\rec\short\`; `python -I tools/showcase/make_short.py
   [--preview]` cuts `short.mp4` (1080x1920 60 fps; SEGMENTS table = clip, times, crop focus, titles, volumes; music
-  `sounds/planescape main title ambient guitar lofi.mp3`). BG3 Short ("What if PST's combat was like BG3?"): `tools\showcase\record_bg3.ps1 [-Only melee,moves,spells,party8,hezobol,thorn]` -> `build\rec\bg3\<clip>.mp4`; mouse clips play the party with the REAL mouse (`tools/showcase/bg3_lib.lua`: step-queue director, the engine Lua has no coroutines; `showcase_mouse: move|click|rclick c|s|u X,Y [MS] [W,H]` log lines -> `tools/human_mouse.cs` arcs/overshoot/tremor in record.ps1 -Clicks; the engine mouse space is smaller than the desktop, aim with probe `PSTF_CursorWorld()` -> world x,y, engine mouse x,y, picked id); caster clips = scenarios S08/S05 delayed 420 ticks. `python -I tools/showcase/make_bg3.py [--preview] [--music FILE]` cuts `bg3_short.mp4` (music Sewer Battle from 0:50, not in git). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
+  `sounds/planescape main title ambient guitar lofi.mp3`). BG3 Short ("What if PST's combat was like BG3?"): `tools\showcase\record_bg3.ps1 [-Only melee,moves,spells,party8,hezobol,thorn]` -> `build\rec\bg3\<clip>.mp4`; mouse clips play the party with the REAL mouse (`tools/showcase/bg3_lib.lua`: step-queue director, the engine Lua has no coroutines; `showcase_mouse: move|click|rclick c|s|u X,Y [MS] [W,H]` log lines -> `tools/human_mouse.cs` arcs/overshoot/tremor in record.ps1 -Clicks; the engine mouse space is smaller than the desktop, aim with probe `PSTF_CursorWorld()` -> world x,y, engine mouse x,y, picked id); caster clips = scenarios S08/S05 delayed 420 ticks. `python -I tools/showcase/make_bg3.py [--preview] [--music FILE]` cuts `bg3_short.mp4` (music Sewer Battle from 0:50, not in git).
+  4-minute 1920x1080 combat montage: `tools\showcase\record_bg3.ps1 -OutDir build\rec\montage` (all 11 clips, ~50 min) then
+  `python -I tools/showcase/make_montage.py [--preview]` -> `build\rec\montage\montage.mp4` (SEGMENTS = chapters top right;
+  music Sewer Battle then the game's BT5 battle theme from its ACMs; spells.mp4 goes black after ~122 s: camera off-map). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
   `tools\showcase\` wait that long. `python -I tools/readme_gifs.py [--only X.gif]` cuts docs/media GIFs (clip times in
   its table), `tools/readme_media.py` the stills. Blood clip: set `[tbc] start_radius=0`/`join_radius=0` while recording (real-time melee).
 - The engine writes a full minidump per crash to `Documents\Infinity Engine - Enhanced Edition\crash\dump.3.2.2.0.NNNN.dmp`.
@@ -198,6 +209,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   PST level-ups wait for the Level Up button, so AddXP alone leaves the level low: raise it with
   `ChangeStat(Myself,LEVEL|LEVEL2|LEVEL3,N,SET)` (TNO's class levels are kept apart). The engine picks the SPL
   ability for the caster level and refuses a spell whose first ability needs more, without a word (SpellPST).
+  Script strings parsed at run time (`C:Eval`, `PSTF_EvalAs`) lose spaces and most punctuation (EEex finding;
+  compiled BCS keep them). Never a bare `RestParty()` in tests: it heals 0 per pass in PST and hangs with a hurt
+  party; use `RestPartyEx(0,10,FALSE)` like the inn dialogues (TBC_RESEARCH.md §3.6).
 - Test save: the Hive, `-Save 000000126` (many Hive thugs to turn hostile; `tbc_rules`, `tbc_sim`, `tbc_hive`).
   `tbc_hive.lua`: Swarm Curse pacing, Adder's Kiss, Whispering Flask/Embalming take the action, save sound.
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
@@ -219,11 +233,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn
   frame, `WipeAt`). Test: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\lighting_layers.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'lighting_layers: ok|TEST FAIL' -Close` (shots `logs\layer_<mode>_<split>.bmp`).
-  Lighting Shorts: `tools\showcaseecord_light.ps1 [-Only walk,spells,layers] [-Dry]` (bg3_lib + `light_lib.lua` +
-  `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `buildec\light\dry_<clip>\`; parks the mouse mid-screen:
+  Lighting Shorts: `tools\showcase
+ecord_light.ps1 [-Only walk,spells,layers] [-Dry]` (bg3_lib + `light_lib.lua` +
+  `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `build
+ec\light\dry_<clip>\`; parks the mouse mid-screen:
   at a window edge it scrolls the view off the lock camera), `python -I tools/showcase/make_light.py [--only ignus|layers]
   [--preview]` (cut points = the clips' `title X` notes, rows in SHORTS; reuses make_short.build).
-  `toolsecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
+  `tools
+ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
   the display on the GTX 1660, D3D's default adapter the 4060 Ti without one; the game then runs in a 1024x768 window and
   gdigrab takes the desktop under its client area: a GL window's own surface reads as one stale frame).
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
@@ -441,7 +458,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_bar2: ok|TEST FAIL' -Close` (shot `logs\bar2_desc.bmp`). The engine shows 10 of a
   list longer than 12 (scroll arrows in slots 0/11, `CInfButtonArray::pList` + scroll index +0x2264): probes `PSTF_BarCount()`,
   `PSTF_BarScroll(index)` -> first, last slot. Right-click = `OnRButtonPressed` (engine spell/item description); maneuvers
-  open our `PSTF_DESC` (Lua `pstfMoveDesc`).
+  open our `PSTF_DESC` (Lua `pstfMoveDesc`). Engine quirk: list slot 11 (button type 56) right-clicks index start + 22
+  (lin 35F620 L165/L213), so the 12th entry of a 12-entry list shows no description (plan phase 4.6).
 - Stuck walkers / smart paths (`[tbc] smart_paths`, pure `src/modules/tbc/walk_watch.h`): the engine's path runs through
   standing combatants (a party walker's search ignores the party: real time would bump them; `no_push` and the turn keep
   them still), the blocked step waits / steps back and re-asks the same path. Every new engine path of the walker whose
