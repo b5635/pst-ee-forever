@@ -184,6 +184,10 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 
 - The [GemRB](https://gemrb.org) project, whose code and lighting data several features are ported from.
 - The [IESDP](https://gibberlings3.github.io/iesdp/) for decades of file-format documentation.
+- [EEex-Torment](https://github.com/sad0/EEex-Torment) by sad0, the EEex port for PST:EE 3.2.2.0. Its engine audit,
+  struct layouts and hook notes helped us check our offsets and function names and turned up bugs on our side.
+  Thanks also to Bubb for EEex and InfinityLoader, which that port builds on. We use their findings as research
+  only; no code from either project is in PST:EE Forever.
 - Beamdog and Black Isle for the game.
 
 PST:EE Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game
