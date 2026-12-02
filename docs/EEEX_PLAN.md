@@ -13,6 +13,24 @@ Ground rules for every step:
 - Each step lists its test (cheapest layer first), its log lines/probes, and what "done" means. New player-facing
   behaviour gets an ini toggle; with every toggle off the game stays vanilla.
 
+## How to work through this plan
+
+1. Read `CLAUDE.md` (working rules, probes, test commands), then `docs/EEEX_FINDINGS.md`, then the phase you take.
+2. Follow the order below. One phase (or one numbered step of phase 3/4) per commit, on `main`, no branches.
+3. Before each step, re-check the evidence it cites with `python -P tools/re.py code|asm|grep ...`; the line numbers
+   (`L318`) are pseudocode lines from `re.py code NAME`. If a fact does not hold, stop that step and write down why
+   here.
+4. After each change: `tools\check.ps1` (build, unit tests, static hook check) and the step's in-game test through
+   `tools\launch.ps1` (close a running game only after checking `Get-Process Torment`: the owner may be playing).
+5. When a step is done: tick it in the status table, add new probes/tests to CLAUDE.md "Saving tokens", add a
+   CHANGELOG line for anything players see, and note new engine facts in TBC_RESEARCH.md §3.6.
+6. Stop and ask the owner before: anything in phase 6, downloading the EEex release zip (3.5), touching the main game
+   install for coexistence tests, or changing default ini values.
+
+Inputs that live outside git: `resources/EEex-Torment-main/` (clone of https://github.com/sad0/EEex-Torment) and the
+audit scripts and outputs in `build/eeex_review/` (`layout.py`, `offcmp.py`, `cmpnames.py`, `compat.py`, `*.txt`,
+`name_disagreements.tsv`). On a fresh checkout without them, phase 0 rebuilds the scripts from its description.
+
 ## Status
 
 | Phase | What | Priority | Size | Status |
