@@ -55,8 +55,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   for OUR exact Torment.exe (3.2.2.0 x64, same addresses). Facts only, no code (no license file). Read `docs/EEEX_FINDINGS.md` first (what it confirmed, engine facts, where both mods touch the
   same code), then its `AUDIT.md`, `PATTERNS.md` (821 labels with RVAs), `eeexlua/notes/*.md` (hook sites with
   registers), `bindings/in/Torment-v3.2.2.0.h` (struct layouts; unproven bytes are `_ptpad_<offset>`). Work it
-  implies: `docs/EEEX_PLAN.md`. Audit scripts (layouts, our offsets, names, byte overlaps): `build/eeex_review/`
-  until plan phase 0 moves them to `tools/eeex_audit.py`. EEex-PSTEE CAN run on our build: coexistence is plan phase 3.
+  implies: `docs/EEEX_PLAN.md`. Compare with it: `python -I tools/eeex_audit.py layout STRUCT | offsets [--write] |
+  addrs | names [--all] | compat [--patches FILE]`. `tests/tools/test_eeex_audit.py` fails on a `kOff*`/shared address nobody
+  compared yet: look at its field, then `offsets --write` (`tools/eeex_offsets.tsv`). EEex-PSTEE CAN run on our build: coexistence is plan phase 3.
 
 ## Build, deploy, test
 
@@ -93,6 +94,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   **HD art is off in test runs**: launch.ps1 with `-Lua` sets env `PSTF_HIRES=0` (all three `[hires]` keys 0 for that run,
   ini untouched), so saves load faster. Only tests of the HD art itself want it: scripts named `hires*.lua` keep it by
   themselves, anything else needs `-Hires`. `record.ps1` keeps it; a launch without `-Lua` follows the ini.
+  **Several sessions share one game**: launch/deploy/with_ini/with_option take the lock in `tools\game_lock.ps1` and wait
+  for each other (`game lock: ... waiting`). A run that ended early: launch.ps1 prints `the game closed by itself` and the last
+  `dev: screen` line, which carries the age of the last real keyboard/mouse input (`a person did this?` = someone was in the menus).
   How: sets Baldur.lua `Last Save PST`, env `PSTF_AUTOLOAD=1`/`PSTF_RUN_LUA`, the `dev` module presses Continue.
   Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=1` (skips ALL movies, story ones too);
   backup of the original in `build\backup\`.
@@ -158,6 +162,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - License GPL-2.0-or-later (`COPYING`): every new source file starts with `// SPDX-License-Identifier: GPL-2.0-or-later`.
   GemRB code may be ported (keep its copyright lines); EEex/InfinityLoader code may not (no license).
 - New features get an ini toggle; with all toggles off the game must behave exactly like vanilla.
+- **Solid things never glow.** Some effect BAMs are objects, not light (Nordom's bolts, trap darts, blades, spikes, gears).
+  `data/vfxglow.tsv` (glow 0) is the one list of them: anything that adds glow, bloom, light or soft edges to effects, at run
+  time or baked into art, must read it. New solid BAM: add a row there with the reason, then rebuild its HD file
+  (`effects.py build --force --only RES`). `SOLID` in `tools/hires/effects.py` is only for things that do light the scene but
+  keep a crisp outline (ice spikes `S056ITRL`). BAMs not in `vfxemit.txt` (smoke, shadows) get no added glow.
+  Before an HD batch, look over its BAMs for solid ones. Test: `python -m pytest tests/tools/test_hires_effects.py -q`.
 - Designing graphics (icons, banners, panels, effects): when the user gives a reference (video, screenshot),
   download it (`yt-dlp` into `build\ref\`), pull frames every 0.1-0.2 s (and 30 fps around the key moments) with
   `ffmpeg -vf "crop=..,scale=..,tile=.."` and read them: timings, shapes, colours, fades, positions. Recreate it

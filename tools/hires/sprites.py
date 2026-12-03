@@ -406,7 +406,7 @@ def bc3(rgba):
   return buf.getvalue()[128:]
 
 
-def write_hds(dst, bam, raw, frames, regions):
+def write_hds(dst, bam, raw, frames, regions, margin=MARGIN):
   """frames: per BAM frame entry None or (RGBA x4, x1 texels, palette blocks or None). Returns the file size."""
   nf, nc, nl = len(bam.frames), len(bam.cycles), len(bam.lookup)
   o_fr = 32
@@ -422,7 +422,7 @@ def write_hds(dst, bam, raw, frames, regions):
     table += struct.pack("<HHhhII", f.w, f.h, f.cx, f.cy, at if blob else 0, len(blob))
     blobs.append(blob)
     at += len(blob)
-  head = struct.pack("<4sHBBHHIIIII", b"HDS1", 2 if regions else 1, SCALE, MARGIN, nf, nc, o_fr, o_cy, o_lu, nl, zlib.crc32(raw))
+  head = struct.pack("<4sHBBHHIIIII", b"HDS1", 2 if regions else 1, SCALE, margin, nf, nc, o_fr, o_cy, o_lu, nl, zlib.crc32(raw))
   body_ = head + table + b"".join(struct.pack("<HH", *c) for c in bam.cycles) + struct.pack(f"<{nl}H", *bam.lookup) + b"".join(blobs)
   with open(dst + ".part", "wb") as fo: fo.write(body_)
   os.replace(dst + ".part", dst)
