@@ -8,6 +8,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/combat.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
 #include "modules/smooth/key_scroll.h"
@@ -146,7 +147,8 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
 
   const auto inf = reinterpret_cast<uint64_t>(self);
   const uint64_t area = inf - sym::kOffAreaInfinity;
-  const bool by_key = dir >= 1 && dir <= 8 && R<int32_t>(area + sym::kOffAreaKeyScroll) == dir && !ScrollLocked();
+  const bool by_key = dir >= 1 && dir <= 8 && R<int32_t>(area + sym::kOffAreaKeyScroll) == dir && !ScrollLocked() &&
+                      !CinematicCamera();
   if (!by_key) {
     g_ks.Reset();
     g_last_dir = 0;

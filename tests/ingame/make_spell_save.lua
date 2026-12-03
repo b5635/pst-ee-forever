@@ -56,7 +56,7 @@ function pstfTestTick()
 		PSTF_Note(string.format('make_spell_save: learned %d mage spells (slots %s), %d priest spells (Grace, slot %d); party %s', mage,
 			table.concat(mages, ','), priest, grace, PSTF_PartyNames()))
 	elseif f == 120 then
-		C:Eval('RestParty()', 0)
+		C:Eval('RestPartyEx(0,10,FALSE)', 0)  -- a bare RestParty() heals 0 per pass in PST: it hangs with a hurt party
 	elseif f == 300 and pstfSpellSaveKeep then
 		C:Eval('DayNight(' .. hour0 .. ')', 0)  -- back to the hour it had (the rest moved it on)
 	elseif f == 360 then

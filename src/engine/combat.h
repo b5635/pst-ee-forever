@@ -194,6 +194,7 @@ bool TookItemAction(int32_t id);
 // The engine's cursor mode (CInfGame state word): 0 = normal, other = aiming a spell, ability or item.
 int GameCursorState();
 bool ViewCenter(int* x, int* y);
+bool CinematicCamera();       // a spell cinematic drives the view now (symbols.h kOffInfCineCamera)
 void CenterView(int x, int y);
 
 // --- rolls ---------------------------------------------------------------------------------------
@@ -317,6 +318,9 @@ std::string ActionBarHex(int slot, int bytes);  // probe
 int ActionBarListCount();
 // Scroll the engine's list to `index` and refill the 12 slots (UpdateButtons); false if not available.
 bool ActionBarScroll(int index);
+// The engine's right-click on list slot 11 looks up entry scroll + 22 (symbols.h kOffBarTypes): on = move the scroll
+// index so it finds entry scroll + 11, off = put it back. false = another slot or no list entry there (nothing done).
+bool ActionBarShiftSlot11(int slot, bool on);
 int ActionBarStateId();  // the state the bar is in (+0x1FE4)
 std::string ActiveFlags(int32_t id);
 std::string ScanBarStrings();                    // probe: resref-like strings in the button array

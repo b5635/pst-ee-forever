@@ -23,6 +23,7 @@ struct SpriteInfo {
   int32_t bestiary = -1;   // PST bestiary index of its animation (-1: none)
   uint16_t action = 0;     // current action id (ACTION.IDS)
   bool has_path = false;   // the engine has a walk path for it
+  bool renderable = true;  // false: the engine does not draw it (symbols.h kOffSpriteRenderable)
   int32_t target = -1;     // object id of its current action's target (UpdateTarget), -1: none or unreadable
 };
 
@@ -31,6 +32,10 @@ bool SpritesAvailable();
 std::vector<SpriteInfo> AllSprites();       // every CGameSprite in the object array
 std::vector<int32_t> PartyIds();            // CInfGame party slots, in order
 bool GetSprite(int32_t id, SpriteInfo* out);
+// For everything we draw over, under or for a creature: true = the engine does not draw it just now, so neither do we.
+// `what` names the feature: logged when the first creature goes out of sight for it and when all are back. Game thread only.
+bool HiddenSprite(const SpriteInfo& s, const char* what);
+uint64_t HiddenSkips();                     // HiddenSprite answers of true so far (probe PSTF_Renderable)
 int32_t SpriteIdOf(const void* sprite);     // for hooks that receive `this`
 int SpriteAnimId(int32_t id);               // animation id (RESDATA.INI section), -1 if unreadable
 

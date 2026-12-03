@@ -3,6 +3,11 @@
 #include "engine/party.h"
 
 #include <cstdlib>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include "core/log.h"
 
 #include "core/patch.h"
 #include "engine/symbols.h"
@@ -72,6 +77,14 @@ uint64_t LookupObject(int32_t id) { return SpritesAvailable() ? LookupAny(id) : 
 bool PlausiblePtr(uint64_t p) { return Plausible(p); }
 
 namespace {
+bool RenderableOk() {
+  static const bool ok = [] {
+    for (const auto& s : sym::kAll)
+      if (s.rva == sym::kRvaRenderableStore) return CheckSymbol(s);
+    return false;
+  }();
+  return ok;
+}
 SpriteInfo Info(uint64_t p) {
   SpriteInfo s;
   s.id = R<int32_t>(p + sym::kOffSpriteId);
@@ -84,6 +97,7 @@ SpriteInfo Info(uint64_t p) {
   s.hp = R<int16_t>(p + sym::kOffSpriteHp);
   s.busy = R<uint16_t>(p + sym::kOffSpriteCurAction) != 0 || R<int32_t>(p + sym::kOffSpriteQueueCount) > 0;
   s.action = R<uint16_t>(p + sym::kOffSpriteCurAction);
+  if (RenderableOk()) s.renderable = R<int32_t>(p + sym::kOffSpriteRenderable) != 0;
   if (TargetOk()) s.target = R<int32_t>(p + sym::kOffSpriteTargetId);
   if (HudOk()) {
     s.max_hp = R<int16_t>(p + (R<int32_t>(p + sym::kOffSpriteStatsSel) ? sym::kOffSpriteMaxHpA
@@ -561,6 +575,30 @@ bool GetSprite(int32_t id, SpriteInfo* out) {
   *out = Info(p);
   return true;
 }
+
+namespace {
+std::map<std::string, std::set<int32_t>> g_hidden;  // feature -> creatures out of sight now
+uint64_t g_hidden_skips = 0;
+}  // namespace
+
+bool HiddenSprite(const SpriteInfo& s, const char* what) {
+  if (s.renderable) {
+    if (!g_hidden.empty()) {
+      const auto it = g_hidden.find(what);
+      if (it != g_hidden.end() && it->second.erase(s.id) && it->second.empty())
+        Log("sprites: everyone is drawn again: %s back", what);
+    }
+    return false;
+  }
+  ++g_hidden_skips;
+  std::set<int32_t>& h = g_hidden[what];
+  if (h.empty())  // the first one only: a big spell hides everyone at once
+    Log("sprites: %X %s is not drawn by the engine (renderable 0): no %s for it and others like it",
+        static_cast<unsigned>(s.id), ScriptName(s.id).c_str(), what);
+  h.insert(s.id);
+  return true;
+}
+uint64_t HiddenSkips() { return g_hidden_skips; }
 
 int SpriteAnimId(int32_t id) {
   const uint64_t p = LookupSprite(id);

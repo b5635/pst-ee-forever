@@ -967,6 +967,12 @@ bool ViewCenter(int* x, int* y) {
   return true;
 }
 
+bool CinematicCamera() {
+  static const bool ok = AllOk({sym::kRvaCineCamera});
+  const uint64_t area = ok && CameraOk() ? ViewArea() : 0;
+  return area && R<int32_t>(area + sym::kOffAreaInfinity + sym::kOffInfCineCamera) != 0;
+}
+
 void CenterView(int x, int y) {
   const uint64_t area = CameraOk() ? ViewArea() : 0;
   if (!area) return;
@@ -1383,6 +1389,16 @@ bool ActionBarScroll(int index) {
   const uint64_t arr = g + sym::kOffGameButtonArray;
   W<int32_t>(arr + sym::kOffBarScroll, index);
   reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaUpdateButtons))(arr);
+  return true;
+}
+bool ActionBarShiftSlot11(int slot, bool on) {
+  static const int ok = AllOk({sym::kRvaButtonArray, sym::kRvaBarScroll}) ? 1 : 0;
+  const uint64_t g = ok ? GameObject() : 0;
+  if (!g || slot != 11) return false;
+  const uint64_t arr = g + sym::kOffGameButtonArray;
+  if (R<int32_t>(arr + sym::kOffBarTypes + 4 * 11) != sym::kBarTypeSlot11) return false;
+  const int32_t at = R<int32_t>(arr + sym::kOffBarScroll);
+  W<int32_t>(arr + sym::kOffBarScroll, on ? at - sym::kBarSlot11Shift : at + sym::kBarSlot11Shift);
   return true;
 }
 int ActionBarStateId() {

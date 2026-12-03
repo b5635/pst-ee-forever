@@ -343,7 +343,7 @@ void Draw() {
   std::vector<Quad> quads;
   for (int32_t id : g_owners) {
     engine::SpriteInfo sp;
-    if (!engine::GetSprite(id, &sp) || sp.area != area) continue;
+    if (!engine::GetSprite(id, &sp) || sp.area != area || engine::HiddenSprite(sp, "status effects")) continue;
     Anchor a;
     int x = sp.x, y = sp.y;
     engine::InterpDrawPos(id, &x, &y);

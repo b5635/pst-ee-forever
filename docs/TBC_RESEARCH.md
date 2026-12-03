@@ -187,15 +187,14 @@ lines (expected 15 per second at normal speed, unpaused).
 - `isoc23_sscanf` = win 1400E3D00 is **`lua_type`** (index2addr, nil object -> -1, `type & 0xF`); the ported `lua_type` twin 140459E00 is wrong.
 - `luaL_loadfilex` = win 1400E6CA0 (unported; proved by the `luaAuto.cfg` call site).
 - EEex's run-time labels agree with all four above. They add 125 more corrections or missing names (65 wrong, 60
-  missing; list in `build/eeex_review/name_disagreements.tsv`, rows `LABELS`): plan phase 5 imports the confirmed ones.
+  missing; `python -I tools/eeex_audit.py names`): plan phase 5 imports the confirmed ones.
 - win 14061BAE0 "`CAIAction::~CAIAction`" is an unwind stub: Torment inlines the CAIAction destructor as five CString
   destructors. 1401656B0 is `CGameAIBase::EvaluateStatusTrigger` (symbols.h), not the CRT name the map gives it.
 - The Windows `CInfGame::LoadOptions` pseudocode is cut short by `__noreturn`: read `re.py asm ... --all`.
 
 ### 3.6 Facts from the EEex Torment port (confirmed in our dumps; full list `docs/EEEX_FINDINGS.md` §6)
 - **CheckSave roll arguments** are (death, wands, poly, breath, spell, magic resistance): lin 1FBED0 L318 bit 0x04
-  -> `a3` vs stats +0x14, L341 bit 0x08 -> `a4` +0x16, L361 bit 0x10 -> `a5` +0x18. Our `HookCheckSave` has death and
-  poly swapped (plan phase 1).
+  -> `a3` vs stats +0x14, L341 bit 0x08 -> `a4` +0x16, L361 bit 0x10 -> `a5` +0x18 (`src/engine/save_rolls.h`).
 - **Roll bytes** sprite +0x49A0..+0x49A8 (death, wands, poly, breath, spell, MR, probability, wild level, wild surge)
   are re-rolled by every `ProcessEffectList` pass (win 1404231E0 L173), `AIUpdate` (L230) and `QuickLoad` (L254).
   A held combatant re-evaluates effects every tick, so its rolls change every tick; one spell's effects share a roll
@@ -210,7 +209,18 @@ lines (expected 15 per second at normal speed, unpaused).
   L194); GetNearest/GetAllInRange/GetAllInPoly/GetAllTypeInArea/GetCharacterCriteria/Spell/GroupAttack skip such
   sprites; Abyssal Fury, Celestial Host, Conflagration and Death Bolt read and write it; `CMessageSetRenderable::Run`
   sets it. The fourth value of our `ActiveFlags` probe.
-- **CInfinity +0x45C**: a cinematic spell drives the camera; `SetScrollDest` stops clamping (win 140309478).
+  The action `SetRenderable(object, bool)` (467) works from scripts. Celestial Host hides the whole street, caster and
+  party included, for about 40 s (`cinematic.lua`). We draw nothing for such a creature (`engine::HiddenSprite`), and one
+  that is not in the fight yet neither starts nor joins one.
+- **CInfinity +0x45C**: a cinematic spell drives the camera; `SetScrollDest` stops clamping (win 140309478). Celestial
+  Host keeps it set from start to end. `engine::CinematicCamera()`: follow camera, turn pan and key scroll wait.
+- **Pausing turns the clock back**: `CTimerWorld::StopTime` (lin 346150, win 1402B33C0) does `gameTime - 1` every time it
+  runs: the pause key, a description window opened from the hotbar, a dialogue, a container. `now < last` alone is no
+  sign of a loaded game (it ended fights until 2026-12-02): `ClockSaysLoaded` (round_rules.h) wants more than 8 ticks.
+- **Runtime script strings** (`C:Eval`, `PSTF_EvalAs`) lose spaces and most punctuation, compiled BCS keep them (EEex):
+  use names without spaces and compare strings loosely.
+- **StartDialog crash** (vanilla, EEex): a dialogue started while a party member is between areas (`m_pArea` null) crashes
+  `CScreenWorld::StartDialog` (PT 0x3658A1). Tests must not start one while members travel one by one.
 - **Stagger**: `AIUpdate` runs some per-sprite work when `(worldTime & 7) == (id & 7)` (L403), some every 16 ticks
   (L1006); mask byte 7 at 0x14062C8AB (BG2EE: 1).
 - **Scripted rest**: `RestParty()` and `RestPartyEx(Gold,HpBonus,DisableMovie)` are both action 230; ExecuteAction

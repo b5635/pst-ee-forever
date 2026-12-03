@@ -1180,7 +1180,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
   std::vector<std::pair<uint64_t, double>> seen;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
     if (!sp.alive || sp.area == 0 || sp.x < x0 - margin || sp.x > x1 + margin || sp.y < y0 - margin ||
-        sp.y > y1 + margin + 100)
+        sp.y > y1 + margin + 100 || engine::HiddenSprite(sp, "creature lights"))
       continue;
     if (creature_lights)
       if (const HandLight* h = FindCreatureLight(g_hand, engine::SpriteAnimId(sp.id))) {

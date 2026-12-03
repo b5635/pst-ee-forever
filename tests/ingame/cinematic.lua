@@ -3,7 +3,8 @@
 -- Rune of Torment (SPWI914, freeze + camera zoom) at a Hive thug in the all-spells save. Asserts: the spell freeze
 -- happened with the engine's UI hidden byte set and we drew the menus anyway (keep_ui), the flashes were taken over and
 -- drawn see-through (soft_flash), the Rune's zoom calls were skipped (no_zoom), and the freeze ends with the UI byte
--- cleared. Shots with PSTF_SHOT_DIR (menus included): look for the action bar during the axes and a blue veil, not a
+-- cleared. Last Celestial Host (SPWI901): it drives the camera itself (CInfinity +0x45C) and hides creatures (sprite
+-- +0x3910): the log says for how long, and both are back to normal when it is over. Shots with PSTF_SHOT_DIR (menus included): look for the action bar during the axes and a blue veil, not a
 -- solid blue frame.
 --   tools\launch.ps1 -Save 000000990 -Lua tests\ingame\cinematic.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cinematic: ok|TEST FAIL' -Close -Timeout 300
 -- Toggle check: [cinematic] keep_ui=0 / soft_flash=0 / no_zoom=0 fail it at the matching assert.
@@ -65,9 +66,29 @@ function pstfDlgTest()
 				stage, t0 = 'wait', f
 			else
 				if s.zskip <= 0 then return fail('rune: no spell zoom skipped') end
-				PSTF_Note('cinematic: ok')
-				pstfDlgTest = nil
+				seen.inFreeze = false
+				stage, t0 = 'wait2', f
 			end
+		end
+	elseif stage == 'wait2' and f - t0 > 120 then
+		cast(2901)
+		seen.cam, seen.hid = 0, 0
+		stage, t0 = 'host', f
+		PSTF_Note('cinematic: Celestial Host cast')
+	elseif stage == 'host' then
+		local r, _, cam = PSTF_Renderable(foe, 1)
+		local r0 = PSTF_Renderable(tno, 1)
+		if cam == 1 then seen.cam = seen.cam + 1 end
+		if r == 0 or r0 == 0 then seen.hid = seen.hid + 1 end
+		if s.frozen == 1 then seen.inFreeze = true end
+		if f - t0 > 12000 or (seen.inFreeze and s.frozen == 0 and f - t0 > 600) then
+			PSTF_Note(string.format('cinematic: Celestial Host over after %d frames: camera driven %d frames, a creature hidden %d frames; now camera %d, foe shown %d, caster shown %d',
+				f - t0, seen.cam, seen.hid, cam, r, r0))
+			if not seen.inFreeze then return fail('host: no spell freeze') end
+			if cam ~= 0 then return fail('host: the camera flag stays set') end
+			if r0 == 0 or r == 0 then return fail('host: a creature stays hidden') end
+			PSTF_Note('cinematic: ok')
+			pstfDlgTest = nil
 		end
 	elseif stage == 'wait' and f - t0 > 120 then
 		cast(2914)

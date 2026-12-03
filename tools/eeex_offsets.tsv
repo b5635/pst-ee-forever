@@ -132,6 +132,9 @@ kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
 kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
 kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
 kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
+kOffSpriteRenderable	0x3910	CGameSprite: _ptpad_3910
+kOffBarTypes	0x1fb0	CInfButtonArray: m_buttonTypes
+kOffInfCineCamera	0x45c	CInfinity: _ptpad_44c+0x10
 kOffEffSaveFlags	0x40	CGameEffect: CGameEffectBase::m_savingThrow
 kOffEffSaveBonus	0x44	CGameEffect: CGameEffectBase::m_saveMod
 kOffFloatText	0x28	-

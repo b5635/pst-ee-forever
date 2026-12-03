@@ -15,7 +15,7 @@ $bin = Join-Path $root 'build\Release'
 
 Get-Process -Name Torment -ErrorAction SilentlyContinue | ForEach-Object {
   Write-Host "closing Torment (pid $($_.Id))"
-  Stop-Process -Id $_.Id -Confirm:$false
+  Stop-Process -Id $_.Id -Confirm:$false -ErrorAction SilentlyContinue
   $_.WaitForExit(10000) | Out-Null
 }
 
