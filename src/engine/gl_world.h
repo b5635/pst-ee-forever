@@ -132,6 +132,7 @@ struct EngineGlowDraw {
   int anchor_x, anchor_y;  // the cell's draw point (FX-surface cells; creatures: the feet), else bottom centre
   uint8_t from_fx;         // 1 = one cell of an FX-surface blit (rect from the cell's frame header)
   uint8_t pure;            // the blit held only emitting cells (no creature): drawn per pixel, softened
+  uint32_t tint;           // 0x00BBGGRR the engine drew it in beyond its art (a missile's floor light), 0xFFFFFF = none
 };
 bool InstallGlowGather();
 // Hides the BAM contact shadows (palette entry 1 of cells with a shadow): the four cell draw paths clear
@@ -178,6 +179,7 @@ struct EngineSpriteDraw {
   uint8_t header;          // sprite replacement: w/h are the frame header's (0 = the blit rect stands in)
   uint8_t hd;              // drawn by the replacement module (smooth outline, up to ~1 px past the x1 one)
   uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
+  uint64_t cell;           // replacement: the engine's CVidCell (one per object on screen), only to tell them apart
 };
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);

@@ -38,6 +38,31 @@ int CountFiles(const std::wstring& dir, const wchar_t* pattern) {
   return n;
 }
 
+std::wstring HiresDir() {
+  wchar_t exe[MAX_PATH] = {};
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  const std::wstring game(exe);
+  return game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
+}
+
+// Paperdolls, character sheet portraits and the bottom bar's faces: bigger MOS / BAM V2 files with the same names
+// (tools/hires/portraits.py). The engine stretches all three into their UI rectangle (lin drawItem: CVidDrawable::Render and
+// CVidCell::Render with flag 0x8000; win 1404AE2E0, 1404AE640), so the folder is all they need.
+void InstallPortraits(const IniMap& ini) {
+  if (!IniBool(ini, "hires.portraits", false)) {
+    Log("hires: HD portraits disabled in ini");
+    return;
+  }
+  const std::wstring dir = HiresDir() + L"portraits\\";
+  const int mos = CountFiles(dir, L"*.MOS"), bam = CountFiles(dir, L"*.BAM");
+  if (mos + bam == 0) {
+    Log("hires: no HD portraits in pst_forever\\assets\\hires\\portraits; HD portraits off");
+    return;
+  }
+  if (!engine::InstallHiresFolder("pstf_portraits", "install:/pst_forever/assets/hires/portraits")) return;
+  Log("hires: HD portraits on: %d pictures, %d animated faces", mos, bam);
+}
+
 }  // namespace
 
 void InstallHires(const IniMap& file) {
@@ -46,18 +71,16 @@ void InstallHires(const IniMap& file) {
   // Test runs that are not about HD art load faster without it: tools\launch.ps1 sets PSTF_HIRES=0 for them.
   char env[8] = {};
   if (GetEnvironmentVariableA("PSTF_HIRES", env, sizeof env) && env[0] == '0') {
-    for (const char* key : {"hires.areas", "hires.sprites", "hires.effects"}) ini[key] = "0";
+    for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects"}) ini[key] = "0";
     Log("hires: PSTF_HIRES=0, all HD art off for this run");
   }
   InstallHiresSprites(ini);
+  InstallPortraits(ini);
   if (!IniBool(ini, "hires.areas", false)) {
     Log("hires: HD areas disabled in ini");
     return;
   }
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  const std::wstring game(exe);
-  const std::wstring dir = game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
+  const std::wstring dir = HiresDir();
   const int tis = CountFiles(dir, L"*.TIS"), pvrz = CountFiles(dir, L"*.PVRZ");
   if (tis == 0) {
     Log("hires: no HD areas in pst_forever\\assets\\hires (no .TIS); HD areas off");
@@ -68,7 +91,7 @@ void InstallHires(const IniMap& file) {
     Log("hires: tile hook failed; HD areas off");
     return;
   }
-  if (!engine::InstallHiresFolder("install:/pst_forever/assets/hires")) return;
+  if (!engine::InstallHiresFolder("pstf_hires", "install:/pst_forever/assets/hires")) return;
   Log("hires: HD areas on: %d TIS, %d PVRZ pages in pst_forever\\assets\\hires", tis, pvrz);
 }
 

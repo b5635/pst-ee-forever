@@ -1262,7 +1262,12 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
     }
     g_glows.push_back(g);
     BakedLight l;
-    if (g_set.fx_lights && FxLight(g, 2.6f, &l)) lights.push_back(l);
+    if (g_set.fx_lights && FxLight(g, 2.6f, &l)) {
+      l.r *= float(d[i].tint & 0xFF) / 255.0f;
+      l.g *= float(d[i].tint >> 8 & 0xFF) / 255.0f;
+      l.b *= float(d[i].tint >> 16 & 0xFF) / 255.0f;
+      lights.push_back(l);
+    }
   }
   g_fx_glows = int(g_glows.size());
   lights = MergeFxLights(std::move(lights), 48.0f, size_t(g_set.fx_budget));

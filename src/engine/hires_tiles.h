@@ -12,8 +12,9 @@
 
 namespace pstf::engine {
 
-// Must run before the engine starts (dimmInit): from PSTF_Init. folder = engine path ("install:/...").
-bool InstallHiresFolder(const std::string& folder);
+// Must run before the engine starts (dimmInit): from PSTF_Init. folder = engine path ("install:/..."), key = its name in
+// the OVERRIDES list. Call once per folder.
+bool InstallHiresFolder(const std::string& key, const std::string& folder);
 bool InstallHiresTiles();
 
 struct HiresTileStats {

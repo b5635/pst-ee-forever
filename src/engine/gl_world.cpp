@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/gl_world.h"
+
+#include "engine/cinematic.h"
 #include "engine/render.h"
 
 #include <windows.h>
@@ -158,6 +160,7 @@ Cell10Fn g_render3d = nullptr, g_fx_render3d = nullptr;
 struct FxCell {
   char res[9];
   uint16_t cyc, frm;
+  uint64_t cell;
   int x, y;          // draw point in the surface (FXRender3d x, y)
   int w, h, cx, cy;  // frame header (0 when unreadable)
   uint32_t flags;
@@ -193,6 +196,7 @@ EngineGlowDraw* NewGlow() {
   }
   EngineGlowDraw& d = g_glow[g_glow_n++];
   d = {};
+  d.tint = FloorLightTint();
   return &d;
 }
 
@@ -411,6 +415,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       memcpy(rep_cell.resref, c.res, 9);
       rep_cell.cycle = c.cyc;
       rep_cell.frame = c.frm;
+      rep_cell.cell = c.cell;
       rep_cell.mirror = (flags & 0x10u) ? 1 : 0;
       FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, rep_cell.mirror != 0, &rep_cell.anchor_x, &rep_cell.x);
       rep_cell.anchor_y = y + c.y;
@@ -537,6 +542,7 @@ uint64_t __fastcall FxRender3dDetour(uint64_t c, uint64_t a2, uint64_t a3, uint6
   if (g_armed && g_fx_n < kMaxFxCells && PlausiblePtr(c)) {
     FxCell& f = g_fx_cells[g_fx_n++];
     pushed = &f;
+    f.cell = c;
     ReadRes(c, f.res);
     f.cyc = R<uint16_t>(c + sym::kOffCellSeq);
     f.frm = R<uint16_t>(c + sym::kOffCellFrame);

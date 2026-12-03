@@ -4,6 +4,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 
 namespace pstf::cinematic {
 
@@ -31,5 +32,33 @@ inline bool SkipZoom(bool no_zoom, bool from_spell, float zoom) { return no_zoom
 
 // keep_ui: the menus are drawn with the hidden byte cleared while the spell freeze hides them.
 inline bool ShowUi(bool keep_ui, bool frozen, bool hidden) { return keep_ui && frozen && hidden; }
+
+// The light a missile throws on the floor (GRNDGLOW): the engine only has a brightness for it, so it is gray under every
+// spell. Percent of red, green, blue per missile BAM, from its own art; it is added squared, so these are paler than they look.
+// The six BAMs whose projectile has the light (PRO flag 0x40, CProjectilePSTMissile, CBallLightningSphere).
+struct FloorLight {
+  const char* bam;
+  uint8_t r, g, b;
+};
+inline constexpr FloorLight kFloorLights[] = {
+    {"SPMAGMIS", 100, 72, 100},  // Magic Missile
+    {"S045FMSL", 55, 74, 100},   // Force Missiles
+    {"FRBLGREN", 75, 95, 40},    // Elemental Strike
+    {"S034BALL", 90, 78, 100},   // Ball Lightning
+    {"FRBLYLLO", 100, 80, 35},   // Tongues of Flame
+    {"FRBLBLUE", 45, 65, 100},   // Reign of Anger
+};
+inline const FloorLight* FindFloorLight(const char* bam) {
+  for (const FloorLight& f : kFloorLights)
+    if (std::strncmp(f.bam, bam, 8) == 0) return &f;
+  return nullptr;
+}
+// The engine's colour `bgr` (0x00BBGGRR) as a light of `f`'s colour; no `f` = unchanged. Only its brightness counts: the engine
+// adds half of what the floor's tint lacks per channel, so on a red-lit floor its light is cyan.
+inline uint32_t TintFloorLight(uint32_t bgr, const FloorLight* f) {
+  if (!f) return bgr;
+  const uint32_t v = ((bgr & 0xFF) + (bgr >> 8 & 0xFF) + (bgr >> 16 & 0xFF)) / 3;
+  return v * f->r / 100 | (v * f->g / 100) << 8 | (v * f->b / 100) << 16;
+}
 
 }  // namespace pstf::cinematic

@@ -56,6 +56,7 @@ kOffSpritePs	0x3960	CGameSprite: m_animation.m_personalSpace
 kOffAreaSearch	0xa38	CGameArea: m_search.m_resSearch.CVidImage::m_cPalette.m_nAUCounter
 kOffAreaMouse	0x25c	CGameArea: m_mousePos.tagPOINT::x
 kOffAreaPicked	0x244	CGameArea: m_iPicked
+kOffInfShake	0x424	CInfinity: m_bScreenShake
 kOffSpriteWalkAccX	0x442c	CGameSprite: m_posExact.tagPOINT::x
 kOffSpriteWalkAccY	0x4430	CGameSprite: m_posExact.tagPOINT::y
 kOffSpriteWalkStepX	0x4434	CGameSprite: m_posDelta.tagPOINT::x
@@ -63,6 +64,7 @@ kOffSpriteWalkStepY	0x4438	CGameSprite: m_posDelta.tagPOINT::y
 kOffWorldScrollLock	0xa58	CScreenWorld: m_scrollLockId
 kOffAreaScrollSpeed	0x894	CGameArea: m_cInfinity.m_autoScrollSpeed
 kOffAreaKeyScroll	0x234	CGameArea: m_nKeyScrollState
+kOffAreaEdgeScroll	0x230	CGameArea: m_nScrollState
 kOffInfViewX	0x60	CInfinity: nNewX
 kOffInfViewY	0x64	CInfinity: nNewY
 kOffInfScrollSlow	0x2cc	CInfinity: m_nScrollDelay
@@ -98,6 +100,9 @@ kOffInfOverride	0x280	CInfinity: _ptpad_280
 kOffInfOverrideTint	0x298	CInfinity: _ptpad_280+0x18
 kOffInfDayness	0x2ac	CInfinity: m_dayLightIntensity
 kOffAreaFlags	0x880	CGameArea: m_cInfinity.m_areaType
+kOffSpriteFaceCell	0x5140	CGameSprite: _ptpad_50c8+0x78
+kOffCellCurFrame	0x128	CVidCell: m_pFrame
+kOffBamV2Header	0x70	-
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
@@ -224,6 +229,8 @@ kOffVidOffY	0x188	CVidMode: m_nScreenScrollY
 kOffVidOffX	0x18c	CVidMode: m_nScreenScrollX
 kOffVidBarY	0x190	CVidMode: nRShift
 kOffPstFrozen	0x670	-
+kOffProjSpotSize	0x244	CProjectile: (past its end)
+kOffProjCell	0x1f8	CProjectile: (past its end)
 kOffAreaFlashCount	0xfcc	CGameArea: m_nScreenFlash
 kOffAreaFlashFade	0xfce	CGameArea: m_nScreenFlashFade
 kOffAreaFlashColor	0xfd0	CGameArea: m_screenFlashRGB
@@ -260,6 +267,7 @@ kRvaSetViewPos	0x140309630	label: CInfinity::SetViewPosition
 kRvaSetZoom	0x1403096b0	label: CInfinity::SetZoom
 kRvaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
 kVaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
+kVaDrawTop	0x140452000	label: drawTop
 kVaCStringCopy	0x1404842c0	label: CString::Construct(CString*)
 kRvaCStringCtor	0x140484330	label: CString::Construct(char*)
 kRvaCStringDtor	0x1404843c0	label: CString::Destruct
@@ -284,6 +292,5 @@ kVaScreenWidth	0x14072120c	label: CVidMode::SCREENWIDTH
 kVaScreenHeight	0x140721210	label: CVidMode::SCREENHEIGHT
 kVaBaldurChitin	0x14072c278	label: g_pBaldurChitin
 kVaGLua	0x14072c8c8	label: g_lua
+kVaMenuFade	0x1407b82c8	label: transition
 kVaEngineMode	0x1407cb718	label: CChitin::ENGINE_MODE
-kOffInfShake	0x424	CInfinity: m_bScreenShake
-kOffAreaEdgeScroll	0x230	CGameArea: m_nScrollState

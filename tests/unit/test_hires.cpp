@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "mini_test.h"
+#include "modules/hires/effect_motion.h"
 #include "modules/hires/sprite_file.h"
 #include "modules/hires/tile_scale.h"
 
+#include <algorithm>
 #include <cstring>
 
 using namespace pstf::hires;
@@ -88,4 +90,64 @@ TEST_CASE("hires: an HD sprite covers the BAM frame's rect plus its margin, mirr
   const HdRect r = PlaceHd(f, 1, 100, 200, false), m = PlaceHd(f, 1, 100, 200, true);
   CHECK(r.x0 == 79 && r.x1 == 131 && r.y0 == 119 && r.y1 == 211);
   CHECK(m.x0 == 69 && m.x1 == 121 && m.y0 == 119 && m.y1 == 211);
+}
+
+TEST_CASE("hires: an effect glides from its last picture to the new one, one step late") {
+  EffectClock c;
+  CHECK(c.Step(0, 10, 0.5f, 1).from == -1);  // the first picture: nothing to come from
+  CHECK(c.Step(0, 11, 0.5f, 2).from == -1);
+  auto p = c.Step(1, 12, 0.0f, 3);  // 2 ticks a picture
+  CHECK(p.from == 0 && p.to == 1 && p.t == 0.0f);
+  p = c.Step(1, 12, 0.5f, 4);
+  CHECK(p.from == 0 && p.t == 0.25f);
+  p = c.Step(1, 13, 0.5f, 5);
+  CHECK(p.from == 0 && p.t == 0.75f);
+  CHECK(c.Step(1, 14, 0.0f, 6).from == -1);  // there
+  CHECK(c.Step(2, 40, 0.0f, 7).from == -1);  // it stood: a pause, not a slow motion
+  CHECK(c.Step(3, 41, 0.0f, 8).from == 2);
+  CHECK(c.Step(4, 41, 0.0f, 8).from == -1);  // two pictures of one cell in one frame: no motion of its own
+  CHECK(c.Step(5, 42, 0.0f, 9).from == -1);
+}
+
+TEST_CASE("hires: an effect the engine steps after 1, 3, 1, 3 ticks moves evenly") {
+  EffectClock c;
+  int frame = 0, left = 3;
+  bool longer = false;
+  double last = 0, lo = 9, hi = 0;
+  for (uint64_t i = 0; i < 4 * 80; ++i) {
+    const uint64_t tick = 100 + i / 4;
+    if (i % 4 == 0 && left-- == 0) {
+      ++frame;
+      longer = !longer;
+      left = longer ? 2 : 0;  // the new picture stands 3 or 1 ticks
+    }
+    c.Step(frame, tick, float(i % 4) / 4, i);
+    if (i >= 4 * 24) {  // it has seen a few steps
+      lo = std::min(lo, c.shown() - last);
+      hi = std::max(hi, c.shown() - last);
+    }
+    last = c.shown();
+  }
+  CHECK(lo > 0.125 * 0.7 && hi < 0.125 * 1.4);  // half a picture a tick, four draws a tick
+  CHECK(c.delay() < 4);
+}
+
+TEST_CASE("hires: .HDM motion table") {
+  std::vector<uint8_t> b(16 + 2 * 24 + 5, 0);
+  std::memcpy(b.data(), "HDM1", 4);
+  b[4] = 1;
+  b[6] = 2;
+  MotionPair p[2];
+  p[0].a = 3, p[0].b = 4, p[0].w = p[0].h = 8, p[0].offset = 64, p[0].size = 5;
+  p[1] = p[0], p[1].a = 4, p[1].b = 0;
+  std::memcpy(&b[16], p, 48);
+  CHECK(HdmTableSize(b.data(), b.size()) == 64);
+  std::vector<MotionPair> m;
+  CHECK(ParseHdm(b, b.size(), &m));
+  CHECK(FindPair(m, 3, 4) == 0 && FindPair(m, 4, 0) == 1 && FindPair(m, 4, 5) == -1 && FindPair(m, 0, 3) == -1);
+  CHECK(!ParseHdm(b, b.size() - 1, &m));  // a stream ends past the file
+  std::swap(b[16], b[40]);
+  CHECK(!ParseHdm(b, b.size(), &m));  // not sorted
+  b[0] = 'X';
+  CHECK(HdmTableSize(b.data(), b.size()) == 0);
 }

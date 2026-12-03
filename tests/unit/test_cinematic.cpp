@@ -42,3 +42,12 @@ TEST_CASE("cinematic: UI kept only during the spell freeze") {
   CHECK(!ShowUi(true, true, false));
   CHECK(!ShowUi(false, true, true));
 }
+
+TEST_CASE("cinematic: a missile's floor light takes the missile's colour") {
+  CHECK(TintFloorLight(0xFFFFFF, FindFloorLight("FRBLYLLO")) == 0x59CCFF);  // 0x00BBGGRR: orange
+  CHECK(TintFloorLight(0x808080, FindFloorLight("FRBLBLUE")) == 0x805339);
+  CHECK(TintFloorLight(0xFFFF83, FindFloorLight("FRBLYLLO")) == 0x4AAAD5);  // the engine's cyan on a red-lit floor: still orange
+  CHECK(FindFloorLight("SPMAGMIS") != nullptr);
+  CHECK(FindFloorLight("ARROWX") == nullptr);
+  CHECK(TintFloorLight(0x123456, nullptr) == 0x123456);  // any other projectile: the engine's own
+}

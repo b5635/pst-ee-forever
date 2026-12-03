@@ -23,6 +23,13 @@ New ini keys get their defaults the next time the game starts or the options win
   the engine always rolled the right save.
 
 ### Added
+- **HD portraits** (`[hires] portraits`, on by default). The paperdolls in the inventory, the portraits on the character
+  sheet and the animated faces on the bottom bar, all upscaled. You need the portrait files in
+  `pst_forever\assets\hires\portraits`; without them you see the originals.
+- **Smoother faces** (`[smooth] portraits`, on by default). With the HD portraits in, the faces on the bottom bar move at
+  60 frames a second instead of 15.
+- **Smoother spell effects** (`[smooth] effects`, on by default). HD spell effects (`[hires] effects`) move between their
+  pictures at the full frame rate. Without the HD effect files nothing changes.
 - **Dialogue effects reach your 7th and 8th companion** (`[party] player_series`, on by default). When a dialogue
   does something to the party one by one, like the wish scroll healing everyone, the last two members no longer
   miss out.
@@ -30,6 +37,8 @@ New ini keys get their defaults the next time the game starts or the options win
   before the game writes the save, and notes it in the log.
 
 ### Changed
+- **No more gray spot on the floor under missiles** (`[cinematic] floor_light`). Magic Missile and five other spells drew
+  one. Set it to 1 for a spot in the missile's colour, or 0 to get the gray one back.
 - **The chance to hit is the real one** (`[tbc] hover_engine_hits`, on by default). The number next to the cursor
   now comes from the game's own attack roll instead of THAC0 and AC alone. It counts luck, armor against your
   weapon's damage type, range, invisibility, weapon bonuses and an armed Trip.
