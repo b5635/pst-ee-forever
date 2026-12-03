@@ -3,6 +3,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstring>
 #include <utility>
 #include <vector>
@@ -99,6 +100,24 @@ bool CheckSymbol(const sym::Symbol& s) {
     std::memcpy(want, s.bytes, s.len);
     g_rewrite(s.rva, want, s.len);
     if (BytesEqual(Va(s.rva), want, s.len)) return true;
+  }
+  uint64_t to = 0;
+  const int at = s.call_only ? ForeignJump(sym::kImageBase + s.rva, Va(s.rva), s.bytes, s.len, &to) : -1;
+  if (at >= 0) {
+    static std::vector<uint32_t> told;
+    if (std::find(told.begin(), told.end(), s.rva) == told.end()) {
+      told.push_back(s.rva);
+      if (Va(s.rva)[at] == 0xFF) std::memcpy(&to, reinterpret_cast<const void*>(to), 8);  // through a pointer
+      HMODULE mod = nullptr;
+      char path[MAX_PATH] = "";
+      if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                             reinterpret_cast<const char*>(to), &mod))
+        GetModuleFileNameA(mod, path, MAX_PATH);
+      const char* name = std::strrchr(path, '\\');
+      Log("manifest: %s has a jump at +%d to %s+%llX (another mod's hook); calling through it", s.name, at,
+          name ? name + 1 : "allocated code", static_cast<unsigned long long>(to - reinterpret_cast<uint64_t>(mod)));
+    }
+    return true;
   }
   Log("manifest: %s at %llX: bytes differ from the manifest (%s)", s.name,
       static_cast<unsigned long long>(sym::kImageBase + s.rva), s.evidence);

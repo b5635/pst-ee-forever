@@ -245,6 +245,7 @@ HWND g_keys;
 HWND g_warn;                 // warning band at the top, hidden when all is fine
 HBRUSH g_warn_brush;
 ExeKind g_exe = ExeKind::Supported;
+bool g_eeex = false;          // EEex / InfinityLoader files in the game folder
 size_t g_baked = 0;          // area folders with lights.txt (pst_forever-assets.zip)
 HWND g_wnd, g_sec, g_list, g_help, g_check, g_edit, g_deflabel, g_default, g_status, g_secdef, g_save, g_close;
 HFONT g_font, g_bold;
@@ -268,7 +269,7 @@ void SetStatus(const std::wstring& s) { SetWindowTextW(g_status, s.c_str()); }
 
 std::vector<std::string> CurrentWarnings() {
   const Row* light = FindRow("lighting", "enabled", false);
-  return InstallWarnings(g_exe, light && light->value == "1", g_baked);
+  return InstallWarnings(g_exe, light && light->value == "1", g_baked, g_eeex);
 }
 
 std::wstring WarningText() {
@@ -770,6 +771,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   {
     const std::wstring exe = g_game + L"\\Torment.exe";
     g_exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
+    g_eeex = !OtherLoaders(g_game).empty();
     g_baked = CountBakedAreas(g_game + L"\\pst_forever\\assets\\lighting");
   }
 

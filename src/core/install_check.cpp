@@ -14,7 +14,7 @@ ExeKind ClassifyExe(const std::string& sha256, uint16_t machine) {
   return machine == kPeMachineX86 ? ExeKind::X86 : ExeKind::Other;
 }
 
-std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t baked_areas) {
+std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t baked_areas, bool eeex) {
   std::vector<std::string> w;
   switch (exe) {
     case ExeKind::Supported:
@@ -34,7 +34,22 @@ std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t b
   if (lighting_on && baked_areas == 0)
     w.push_back("Lighting is on, but the lighting files aren't installed, so it stays off in game. Unzip "
                 "pst_forever-assets.zip into the game folder to use it.");
+  if (eeex)
+    w.push_back("EEex is installed here. It changes the same parts of the game as PST Forever, and the two haven't been "
+                "tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe "
+                "directly or take one of them out.");
   return w;
+}
+
+std::string OtherLoaders(const std::wstring& game) {
+  std::string found;
+  for (const char* f : {"InfinityLoader.exe", "InfinityLoader.db", "InfinityLoaderDLL.dll", "EEex.dll", "EEex_scripts"}) {
+    if (GetFileAttributesW((game + L"\\" + std::wstring(f, f + std::char_traits<char>::length(f))).c_str()) ==
+        INVALID_FILE_ATTRIBUTES)
+      continue;
+    found += (found.empty() ? "" : ", ") + std::string(f);
+  }
+  return found;
 }
 
 std::string Sha256File(const wchar_t* path) {

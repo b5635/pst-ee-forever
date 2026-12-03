@@ -204,3 +204,34 @@ TEST_CASE("voice cut-offs: dialogue open cuts examine, dialogue close cuts dialo
   CHECK(voice::StepDialogWatch(w2, false) == DialogEdge::kNone);
   CHECK(voice::StepDialogWatch(w2, true) == DialogEdge::kStarted);
 }
+
+// Another mod's hook in a function we only call (EEex patches the same build, docs/EEEX_FINDINGS.md section 5).
+TEST_CASE("foreign jump: a hook in a function's first bytes is told from other bytes") {
+  const uint8_t want[16] = {0x48, 0x83, 0xEC, 0x28, 0x66, 0x83, 0xFA, 0x01, 0x7C, 0x10, 0x66, 0x81, 0xFA, 0xCA, 0x00, 0x7F};
+  uint8_t c[32] = {};
+  uint64_t to = 0;
+  auto reset = [&] { for (int i = 0; i < 32; ++i) c[i] = i < 16 ? want[i] : 0xCC; };
+  reset();
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == -1);  // untouched
+  c[0] = 0xE9, c[1] = 0x10, c[2] = c[3] = c[4] = 0;
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == 0);
+  CHECK(to == 0x140001015ull);
+  // EEex's OutOfBoundsJmp in CDerivedStats::GetAtOffset sits 14 bytes into our 16
+  reset();
+  c[14] = 0xE9, c[15] = 0xF0, c[16] = c[17] = c[18] = 0xFF;
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == 14);
+  CHECK(to == 0x140001003ull);
+  reset();
+  c[0] = 0xFF, c[1] = 0x25, c[2] = c[3] = c[4] = c[5] = 0;
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == 0);
+  CHECK(to == 0x140001006ull);
+  // mov rax, imm64; jmp rax: its first byte equals the manifest's
+  reset();
+  const uint8_t mr[12] = {0x48, 0xB8, 0x88, 0x77, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0xFF, 0xE0};
+  for (int i = 0; i < 12; ++i) c[i] = mr[i];
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == 0);
+  CHECK(to == 0x1122334455667788ull);
+  reset();
+  c[3] = 0x30;  // other code, no jump
+  CHECK(ForeignJump(0x140001000, c, want, 16, &to) == -1);
+}

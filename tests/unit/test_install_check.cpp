@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Install checks of the options window (core/install_check): which Torment.exe, lighting files there.
+#include <windows.h>
+
 #include <string>
 
 #include "core/install_check.h"
@@ -29,4 +31,22 @@ TEST_CASE("install: warnings for the exe and for lighting without its files (Ins
   CHECK(w[0].find("32-bit") != std::string::npos);  // the exe first: without it nothing runs
   CHECK(InstallWarnings(ExeKind::Other, false, 0)[0].find("3.2.2.0") != std::string::npos);
   CHECK(InstallWarnings(ExeKind::Unreadable, false, 0).size() == 1);
+  w = InstallWarnings(ExeKind::Supported, true, 123, true);
+  CHECK(w.size() == 1);
+  CHECK(w[0].find("EEex") != std::string::npos);
+}
+
+TEST_CASE("install: EEex files in the game folder are found (OtherLoaders)") {
+  wchar_t tmp[MAX_PATH];
+  GetTempPathW(MAX_PATH, tmp);
+  const std::wstring dir = std::wstring(tmp) + L"pstf_eeex_" + std::to_wstring(GetCurrentProcessId());
+  CreateDirectoryW(dir.c_str(), nullptr);
+  CHECK(OtherLoaders(dir) == "");
+  const std::wstring f = dir + L"\\InfinityLoader.exe", d = dir + L"\\EEex_scripts";
+  CloseHandle(CreateFileW(f.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr));
+  CreateDirectoryW(d.c_str(), nullptr);
+  CHECK(OtherLoaders(dir) == "InfinityLoader.exe, EEex_scripts");
+  DeleteFileW(f.c_str());
+  RemoveDirectoryW(d.c_str());
+  RemoveDirectoryW(dir.c_str());
 }
