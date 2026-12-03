@@ -180,16 +180,11 @@ lines (expected 15 per second at normal speed, unpaused).
   Pausing stops the whole world, so a "pause between turns" design breaks hard requirement 2. Keep it
   only as a fallback prototype.
 
-### 3.5 Names the port got wrong (fix in `manual_names.tsv` when confirmed)
-- `lua_createtable` -> win 1400E49E0 is really **`lua_setfield`** (strlen's a key at r8).
-- `lua_setfield` -> win 1400E47D0 takes two ints and runs a GC step: it is **`lua_createtable`** (EEex's label
-  agrees, `docs/EEEX_FINDINGS.md` §4).
-- `isoc23_sscanf` = win 1400E3D00 is **`lua_type`** (index2addr, nil object -> -1, `type & 0xF`); the ported `lua_type` twin 140459E00 is wrong.
-- `luaL_loadfilex` = win 1400E6CA0 (unported; proved by the `luaAuto.cfg` call site).
-- EEex's run-time labels agree with all four above. They add 125 more corrections or missing names (65 wrong, 60
-  missing; `python -I tools/eeex_audit.py names`): plan phase 5 imports the confirmed ones.
+### 3.5 Names the port got wrong
+- The Lua API block, `CString`, `CAIAction` and the other labels EEex disagreed on are right since 2026-12-02
+  (`manual_names.tsv`, plan phase 5). What is still off:
 - win 14061BAE0 "`CAIAction::~CAIAction`" is an unwind stub: Torment inlines the CAIAction destructor as five CString
-  destructors. 1401656B0 is `CGameAIBase::EvaluateStatusTrigger` (symbols.h), not the CRT name the map gives it.
+  destructors.
 - The Windows `CInfGame::LoadOptions` pseudocode is cut short by `__noreturn`: read `re.py asm ... --all`.
 
 ### 3.6 Facts from the EEex Torment port (confirmed in our dumps; full list `docs/EEEX_FINDINGS.md` §6)

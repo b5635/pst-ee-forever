@@ -38,9 +38,9 @@ Input that lives outside git: `resources/EEex-Torment-main/` (clone of https://g
 | 2 | Hover "NN% to hit" from the engine's own numbers | high | M | done 2026-12-02 |
 | 3 | Coexistence with EEex (detection, call-through, tested matrix) | high | M | 3.1-3.4 done 2026-12-02; 3.5/3.6 wait for the EEex release zip (owner) |
 | 4 | Engine facts applied (renderable flag, cinematic camera, RestParty, hotbar slot 11, ...) | medium | M | done 2026-12-02 |
-| 5 | Name map repair from EEex's verified labels | medium | M (mostly machine time) | open |
+| 5 | Name map repair from EEex's verified labels | medium | M (mostly machine time) | done 2026-12-02 |
 | 6 | Vanilla fixes EEex ships (owner decision each) | low | S each | decide |
-| 7 | Smooth mode: the camera paths EEex's Uncap FPS had to rewrite | medium | M | open |
+| 7 | Smooth mode: the camera paths EEex's Uncap FPS had to rewrite | medium | M | done 2026-12-02 |
 | 8 | Docs kept current (CLAUDE.md, TBC_RESEARCH.md, CHANGELOG) | with every phase | S | started |
 
 Order: 1, 0, 3.1-3.4, 4.5, 2, 4, 5, 7, 3.5, 6. Phase 1 is a shipped bug; phase 0 makes the rest checkable;
@@ -269,22 +269,17 @@ manifest already treats it as the CString destructor), 1401656B0 `CGameAIBase::E
 function), the Lua API block 1400E3A50..1400EF660, `eventMenu` 1404525F0, `CAIAction` constructors and
 `operator=`, `CVariableHash::FindKey`/`AddKey`, `CObList::AddTail`/`Find`, `CSpell` and `CSound` constructors.
 
-5.1 For each label: find the Linux name (`re.py find`; BG `Construct` = constructor, `Destruct` = destructor,
-overloads by argument list), confirm both sides with `re.py code` (same strings, constants, callees), add
-`win_ea<TAB>linux name` to `resources/re/win/manual_names.tsv`. Skip any that do not confirm and note them.
-Do not import from EEex's `function_names.db` wholesale: it has its own errors (140437B90 is `UseItemPoint`, not
-`UseItem`: EEex's own projectile notes put `UseItemPoint`'s DecodeProjectile return at 0x437BCC).
-
-5.2 `FROM=match bash tools/re_pipeline.sh` in the background (match, then both full dumps and `re.py build`; Git
-Bash from this tool works, the WSL `bash` does not), then `python -m pytest tests/tools -q`.
-
-5.3 Guard: `test_eeex_audit.py` asserts that every confirmed label now matches `names_win.tsv`.
-
-5.4 TBC_RESEARCH.md §3.5 already records that EEex agrees with our hand findings (`lua_createtable` 1400E47D0,
-`lua_setfield` 1400E49E0, `lua_type` 1400E3D00, `luaL_loadfilex` 1400E6CA0). Once they are in `manual_names.tsv` and
-the map is rebuilt, trim the section to what is still wrong.
-
-Done: the label check is clean; `re.py find` gives the right function for every EEex label.
+Done: all 126 disputed labels were read on both sides and are in `resources/re/win/manual_names.tsv`, with the Linux
+address as a third column (static Linux functions have no name there) or `-` when Linux has no such function. The 200
+labels where EEex and our matcher had agreed on their own are pinned too, so a re-match cannot lose them. `match.py` keeps
+`-` functions out of the matching, `full_dump.py` applies the names Linux does not have. 342 of 345 labels now agree; with
+the better seeds 141 more of our names agree with EEex's `function_names.db` and 19 fewer disagree.
+`test_eeex_audit.py::test_labels_match_our_names` keeps it that way. The three left:
+- 1403DA700: EEex says `ReadyOffInternalList`, it is `CGameSprite::ReadySpell(short,uchar)` (reads the quick spell at
+  +0x3610 + 52 * index like lin 534150; its other caller is `PickQuickSlot`);
+- 14042BBD1 is a place inside `SetCurrAction`, not a function; 140580078 is `operator new` in both.
+Not imported: the rest of `function_names.db`, it has its own errors (140437B90 is `UseItemPoint`, not `UseItem`).
+1404A68C0 is two Linux functions folded into one (`ApplyBrightnessContrast`, `ApplyFadeAmount`).
 
 ---
 
@@ -316,13 +311,21 @@ scrolling (`CScreenMap::TimerAsynchronousUpdate` 0x33CB23).
 
 Our smooth mode keeps the tick rate and adds draw-only iterations; ARCHITECTURE.md §6 accepts that edge and key
 panning run per draw frame. Steps:
-7.1 Measure each path with interpolation on and off: view px/s for edge scroll, middle drag, key scroll, local map;
-shake amplitude and duration (Baldur.lua "Critical Hit Screen Shake"); fade length. Probe
-`PSTF_ViewTrace(frames)` (view x/y, shake offsets +0x424.., per drawn frame).
-7.2 Fix what differs beyond "smoother": scale per-frame camera steps by the draw iteration's tick fraction, the way
-`key_scroll` keeps one speed (`[smooth] edge_scroll`, `[smooth] shake`).
-7.3 Test `tests/ingame/smooth_pan.lua`: same px/s within 5 % with interpolation on and off; shake ends on the same
-world tick.
+Done. What our draw-only iterations touch, path by path:
+
+| Path | Counted in | With 165 draws a second and 30 ticks | Now |
+|---|---|---|---|
+| Screen shake (`RenderShakeDisplace`, 1403078C0) | draws | 21 ticks instead of 68 | one step per tick |
+| Fade between menus (`drawTop`, 140452000) | draws | 2 ticks instead of 8 | one step per tick |
+| Edge scroll (`AdjustViewPosition`) | real time, but the fraction is dropped each frame | right 356, left 516, up 353, down 184 px/s | 440 px/s each way |
+| Scroll to a point (`CInfinity::Scroll`) | real time, fraction kept (+0x2B4) | same speed | - |
+| Middle-button drag (`OnMouseMove`) | mouse distance | same | - |
+| Local map scroll (`CScreenMap::TimerAsynchronousUpdate`) | world update | same | - |
+| Fade to black (`CVidMode::UpdateFade`, from `CInfinity::AIUpdate`) | world update | same | - |
+| Solid spell flashes (area +0xFCC) | draws | shorter | left as it is: `[cinematic] soft_flash` owns them, at a strength the owner picked |
+
+`[smooth] screen_effects` (shake, menu fade), `[smooth] edge_scroll` (the rule of `key_scroll`). Test
+`tests/ingame/smooth_pan.lua`, probe `PSTF_ScreenFx`, each with its toggle check.
 
 ---
 

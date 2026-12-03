@@ -4,6 +4,7 @@
 
 #include "mini_test.h"
 #include "modules/smooth/key_scroll.h"
+#include "modules/smooth/smooth_logic.h"
 
 using namespace pstf::smooth;
 
@@ -107,4 +108,32 @@ TEST_CASE("key scroll: rest dropped when something else moves the view or an edg
   CHECK(nx == 500);
   k.Settle(nx, ny, 400, ny);  // clamped at the edge
   CHECK(k.rx == 0);
+}
+
+// drawTop (lin 58F2D0): draws at alpha, then state 1 += 75, state 2 -= 75; at 255 it swaps the menus and goes to state 2.
+TEST_CASE("smooth: the menu fade steps once per tick") {
+  auto draw = [](MenuFade f, int* swaps) {
+    if (f.state <= 0) return f;
+    if (f.state == 1) f.alpha += 75;
+    if (f.state == 2) f.alpha -= 75;
+    if (f.alpha >= 255) f = {2, 255}, ++*swaps;
+    if (f.alpha <= 0) f = {0, 0};
+    return f;
+  };
+  MenuFade f{1, 0};
+  int ticks = 0, swaps = 0;
+  for (; f.state > 0 && ticks < 50; ++ticks) {
+    f = draw(f, &swaps);
+    for (int i = 0; i < 3 && f.state > 0; ++i) {  // three draw-only frames after each tick
+      const MenuFade held = HeldMenuFade(f);
+      int more = 0;
+      const MenuFade after = draw(held, &more);
+      CHECK(after.state == held.state && after.alpha == held.alpha && more == 0);
+      CHECK(std::abs(held.alpha - f.alpha) <= 1);
+    }
+  }
+  CHECK(ticks == 8 && swaps == 1);
+  CHECK(HeldMenuFade({0, 0}).state == 0);
+  // A fade that starts on a draw-only frame: alpha 0 would end it and clear its menus (crash at 14045229E a tick later).
+  CHECK(HeldMenuFade({1, 0}).state == 3 && HeldMenuFade({1, 0}).alpha == 1);
 }

@@ -169,10 +169,11 @@ docs/                   this file, symbol map, feature plans
   would scale walk speed, animation rate and the `tick % 15` effect gate, because the engine treats one
   tick as one frame everywhere. Instead the smooth module keeps the tick rate and adds draw-only
   iterations, which costs exactly one tick of display latency (same trade GemRB makes). Known side
-  effects, accepted as presentation: edge-scroll/keyboard panning accumulates per draw frame, so it moves
-  proportionally faster; UI screen animations and the tbc camera easing run at the draw rate; floating
+  effects, accepted as presentation: UI screen animations and the tbc camera easing run at the draw rate; floating
   damage and party-talk text (`CFloatMessage`/`CGameText`) keep the position they captured at spawn and
-  do not follow an interpolated sprite; picking stays one tick behind the drawn sprite.
+  do not follow an interpolated sprite; picking stays one tick behind the drawn sprite. Screen shakes, the fade between
+  menus, key and edge scrolling keep their length and speed (`[smooth] screen_effects`, `key_scroll`, `edge_scroll`; table in
+  `docs/EEEX_PLAN.md` phase 7).
 
 ## 7. Open decisions
 

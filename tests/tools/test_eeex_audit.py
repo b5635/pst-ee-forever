@@ -50,3 +50,14 @@ def test_names_of_one_function_agree():
     assert ea.same_name("CString::Destruct", "CString::~CString()")
     assert not ea.same_name("CString::Destruct", "CString::CString()")
     assert not ea.same_name("CAIAction::operator=", "CAIAction::CAIAction(void)")
+
+
+# EEex labels that are wrong or name no function (docs/EEEX_PLAN.md phase 5)
+LABEL_OK = {0x1403DA700, 0x14042BBD1, 0x140580078}
+
+
+def test_labels_match_our_names():
+    rows = ea.name_rows()
+    assert len(rows) >= 345
+    bad = [(st, hex(va), theirs, ours) for st, va, theirs, ours in rows if st != "agree" and va not in LABEL_OK]
+    assert bad == [], "read it on both sides (re.py code), then resources/re/win/manual_names.tsv and FROM=match re_pipeline.sh"

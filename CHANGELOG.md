@@ -7,6 +7,10 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Fixed
+- **Screen shakes last as long as they should** (`[smooth] screen_effects`, on by default). With the smooth frame rate
+  they were over several times too soon, and so was the fade between menus.
+- **Edge scrolling is even** (`[smooth] edge_scroll`, on by default). Moving the view with the mouse at the screen edge
+  now goes at the same speed in every direction and at any frame rate, like the scroll keys already did.
 - **Pausing no longer restarts a fight.** The game turns its clock back a tick when it pauses, for example when you
   right-click a spell on the hotbar to read it. The mod could take that for a loaded save: the fight ended and
   began again with new initiative rolls.

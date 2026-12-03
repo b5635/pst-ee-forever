@@ -76,7 +76,7 @@ Tool: `tools/eeex_audit.py` (`tests/tools/test_eeex_audit.py` guards the result)
 ## 4. Our name map against EEex's labels
 
 EEex resolved 345 function labels by pattern and calls them at run time, so they are high trust. Against
-`resources/re/win/dump/names_win.tsv`: 220 agree, 65 disagree, 60 have no name of ours. Where they disagree ours is
+`resources/re/win/dump/names_win.tsv`: 220 agree, 65 disagree, 60 have no name of ours. (Repaired on 2026-12-02: 342 agree now, plan phase 5.) Where they disagree ours is
 wrong in every case checked: 1404843C0 is `CString::~CString` (ours `_Unwind_Resume`), 1401656B0 is
 `CGameAIBase::EvaluateStatusTrigger` (ours a CRT `strtox` helper), the Lua API block (`lua_getfield` 1400E46D0,
 `lua_gettable` 1400E46A0, `lua_settable` 1400E49B0, `luaL_newmetatable` 1400E62B0, ...), `eventMenu` 1404525F0,

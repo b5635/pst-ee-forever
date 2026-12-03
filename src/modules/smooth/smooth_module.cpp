@@ -98,13 +98,23 @@ int __cdecl LuaKeyScroll(engine::LuaState* L) {
   return 8;
 }
 
+// PSTF_ScreenFx([on]) -> on, shakes finished, the last one's ticks, draws, steps; menu fades finished, ticks, draws, steps.
+int __cdecl LuaScreenFx(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) engine::SetScreenFxOn(on == 1);
+  const engine::ScreenFxStats s = engine::ScreenFxState();
+  for (int v : {s.on ? 1 : 0, s.shakes, s.shake.ticks, s.shake.draws, s.shake.steps, s.fades, s.fade.ticks, s.fade.draws, s.fade.steps})
+    engine::LuaPushNumber(L, v);
+  return 9;
+}
+
 }  // namespace
 
 void InstallSmooth(const IniMap& ini) {
   // Keyboard camera: independent of the interpolation.
   if (!IniBool(ini, "smooth.key_scroll", false)) {
     Log("key scroll: disabled in ini (the engine's keyboard scrolling)");
-  } else if (engine::InstallKeyScroll()) {
+  } else if (engine::InstallKeyScroll(IniBool(ini, "smooth.edge_scroll", false))) {
     dev::AddLuaFunction("PSTF_KeyScroll", &LuaKeyScroll);
   }
   if (!IniBool(ini, "smooth.interpolation", false)) {
@@ -115,8 +125,10 @@ void InstallSmooth(const IniMap& ini) {
   int fps = IniInt(ini, "smooth.frame_rate", 0);
   if (fps < 0) fps = 0;
   if (fps > 240) fps = 240;
-  if (!engine::InstallFrameInterpolation(static_cast<uint32_t>(fps), IniBool(ini, "smooth.lock_camera", true)))
+  if (!engine::InstallFrameInterpolation(static_cast<uint32_t>(fps), IniBool(ini, "smooth.lock_camera", true),
+                                         IniBool(ini, "smooth.screen_effects", false)))
     return;
+  dev::AddLuaFunction("PSTF_ScreenFx", &LuaScreenFx);
   dev::AddLuaFunction("PSTF_SmoothState", &LuaState);
   dev::AddLuaFunction("PSTF_SmoothFrames", &LuaFrames);
   dev::AddLuaFunction("PSTF_SmoothTicks", &LuaTicks);

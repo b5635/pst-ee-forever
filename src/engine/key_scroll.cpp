@@ -33,6 +33,7 @@ AdjustFn g_orig = nullptr;
 SpeedFn g_speed = nullptr;
 FitFn g_fit = nullptr;
 bool g_on = true;
+bool g_edge = false;  // edge (mouse) scrolling follows the same rule
 smooth::KeyScroller g_ks;
 LARGE_INTEGER g_freq{}, g_last{};
 int g_last_dir = 0;
@@ -147,9 +148,9 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
 
   const auto inf = reinterpret_cast<uint64_t>(self);
   const uint64_t area = inf - sym::kOffAreaInfinity;
-  const bool by_key = dir >= 1 && dir <= 8 && R<int32_t>(area + sym::kOffAreaKeyScroll) == dir && !ScrollLocked() &&
-                      !CinematicCamera();
-  if (!by_key) {
+  const int32_t key = R<int32_t>(area + sym::kOffAreaKeyScroll);
+  const bool by_key = key == dir, by_edge = g_edge && key == 0 && R<int32_t>(area + sym::kOffAreaEdgeScroll) == dir;
+  if (dir < 1 || dir > 8 || !(by_key || by_edge) || ScrollLocked() || CinematicCamera()) {
     g_ks.Reset();
     g_last_dir = 0;
     return g_orig(self, dir);
@@ -180,7 +181,7 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
     W<int32_t>(inf + sym::kOffInfViewY, y);
     W<int32_t>(inf + sym::kOffInfMoved, 1);
     if (dir != g_last_dir)
-      Log("key scroll: direction %d at %.0f px/s (engine speed %u, zoom %.2f)", dir, speed * 20.0,
+      Log("key scroll: %s direction %d at %.0f px/s (engine speed %u, zoom %.2f)", by_key ? "key" : "edge", dir, speed * 20.0,
           g ? g_speed(g) : 0u, double(R<float>(inf + sym::kOffInfZoom)));
   }
   g_last_dir = dir;
@@ -193,7 +194,8 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
 
 }  // namespace
 
-bool InstallKeyScroll() {
+bool InstallKeyScroll(bool edge) {
+  g_edge = edge;
   const sym::Symbol* adj = Find(sym::kRvaAdjustView);
   const sym::Symbol* spd = Find(sym::kRvaGetScrollSpeed);
   const sym::Symbol* fit = Find(sym::kRvaFitView);
@@ -210,7 +212,7 @@ bool InstallKeyScroll() {
     return false;
   }
   g_orig = reinterpret_cast<AdjustFn>(tramp);
-  Log("key scroll: installed (one speed in all eight directions)");
+  Log("key scroll: installed (one speed in all eight directions, edge scrolling %s)", edge ? "too" : "the engine's");
 
   // Held scroll keys: optional; without them the direction stays the engine's.
   const sym::Symbol* down = FindData(sym::kRvaSlotWorldKeyDown);

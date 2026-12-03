@@ -291,6 +291,79 @@ void __fastcall DelayDetour(uint32_t engine_ms) {
   WaitUntil(nominal);
 }
 
+// --- per-draw steps of the engine (screen shake, menu fade) -----------------------------------------------------------
+using ShakeFn = void(__fastcall*)(void*);
+using DrawTopFn = char(__fastcall*)(void*);
+ShakeFn g_shake = nullptr;
+DrawTopFn g_draw_top = nullptr;
+bool g_fx_on = false;
+ScreenFxStats g_fx;
+
+// One shake or fade: ticks from its first draw to its last, draws, and the steps the engine took.
+struct FxRun {
+  uint64_t tick0 = 0;
+  int draws = 0, steps = 0;
+  void Draw(bool step) {
+    if (!draws++) tick0 = g_ticks;
+    steps += step ? 1 : 0;
+  }
+  ScreenFxRun End() {
+    const ScreenFxRun r{static_cast<int>(g_ticks - tick0), draws, steps};
+    draws = steps = 0;
+    return r;
+  }
+} g_shake_run, g_fade_run;
+
+template <class T>
+void W(uint64_t va, T v) {
+  *reinterpret_cast<volatile T*>(va) = v;
+}
+
+void __fastcall ShakeDetour(void* inf) {
+  const uint64_t s = reinterpret_cast<uint64_t>(inf) + sym::kOffInfShake;
+  if (!R<int32_t>(s)) {
+    if (g_shake_run.draws) {
+      g_fx.shake = g_shake_run.End();
+      ++g_fx.shakes;
+      Log("smooth: screen shake over: %d ticks, %d draws, %d steps", g_fx.shake.ticks, g_fx.shake.draws, g_fx.shake.steps);
+    }
+    g_shake(inf);
+    return;
+  }
+  const bool hold = g_fx_on && g_on && !g_tick_frame;
+  int32_t v[5];
+  for (int i = 0; i < 5; ++i) v[i] = R<int32_t>(s + 4ull * i);
+  g_shake(inf);
+  if (hold)
+    for (int i = 0; i < 5; ++i) W<int32_t>(s + 4ull * i, v[i]);
+  bool stepped = false;
+  for (int i = 1; i < 3; ++i) stepped |= R<int32_t>(s + 4ull * i) != v[i];
+  if (stepped || g_shake_run.draws) g_shake_run.Draw(stepped);  // no step: the game is paused or not shown
+}
+
+char __fastcall DrawTopDetour(void* rect) {
+  const uint64_t f = sym::kVaMenuFade;
+  const smooth::MenuFade now{R<int32_t>(f), R<int32_t>(f + 4)};
+  if (now.state <= 0) return g_draw_top(rect);
+  const bool hold = g_fx_on && g_on && !g_tick_frame;
+  if (hold) {
+    const smooth::MenuFade held = smooth::HeldMenuFade(now);
+    W<int32_t>(f, held.state);
+    W<int32_t>(f + 4, held.alpha);
+  }
+  const char r = g_draw_top(rect);
+  if (hold) {
+    W<int32_t>(f, now.state);
+    W<int32_t>(f + 4, now.alpha);
+  }
+  g_fade_run.Draw(!hold);
+  if (R<int32_t>(f) > 0) return r;
+  g_fx.fade = g_fade_run.End();
+  ++g_fx.fades;
+  Log("smooth: menu fade over: %d ticks, %d draws, %d steps", g_fx.fade.ticks, g_fx.fade.draws, g_fx.fade.steps);
+  return r;
+}
+
 // --- draw shifts ---------------------------------------------------------------------------------
 // Shift this object's drawn position for the duration of one engine draw call; the caller restores it.
 bool ApplyShift(void* self, bool creature, int32_t* id, int* ox, int* oy) {
@@ -406,6 +479,30 @@ uint32_t DisplayHz() {
   return 60;
 }
 
+// Shake and menu fade at tick rate: optional, each call site on its own.
+void InstallScreenFx() {
+  const struct {
+    uint32_t rva;
+    void* to;
+    uint64_t want;
+    const char* what;
+  } sites[] = {{sym::kRvaShakeCall, reinterpret_cast<void*>(&ShakeDetour), sym::kVaShakeDisplace, "screen shake"},
+               {sym::kRvaDrawTopCall, reinterpret_cast<void*>(&DrawTopDetour), sym::kVaDrawTop, "menu fade"}};
+  g_shake = reinterpret_cast<ShakeFn>(sym::kVaShakeDisplace);
+  g_draw_top = reinterpret_cast<DrawTopFn>(sym::kVaDrawTop);
+  int n = 0;
+  for (const auto& s : sites) {
+    const sym::Symbol* m = Find(s.rva);
+    if (!m || !CheckSymbol(*m) || RedirectCall(*m, s.to) != s.want) {
+      Log("smooth: %s: the call differs; it runs at the draw rate", s.what);
+      continue;
+    }
+    ++n;
+  }
+  g_fx_on = n > 0;
+  if (n) Log("smooth: screen shakes and menu fades keep their length (%d of 2 sites)", n);
+}
+
 // The lock follow: optional. Without it the lock camera is the engine's (it jumps per tick).
 void InstallLockFollow() {
   const uint32_t need[] = {sym::kRvaLockScrollDestCall, sym::kRvaLockIdRead, sym::kRvaLockSpeedStore,
@@ -430,7 +527,7 @@ void InstallLockFollow() {
   g_lock_on = true;
 }
 
-bool Install(uint32_t frame_fps, bool lock_follow) {
+bool Install(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
   const uint32_t need[] = {sym::kRvaDelayCall, sym::kRvaGameSyncCall, sym::kRvaFpsRead,
                            sym::kRvaSpriteRender, sym::kRvaHealthBarRender, sym::kRvaMarkersRender,
                            sym::kRvaTemporalRender, sym::kRvaWalkStepXRead, sym::kRvaWalkAccXRead,
@@ -497,6 +594,7 @@ bool Install(uint32_t frame_fps, bool lock_follow) {
   timeBeginPeriod(1);
   g_on = true;
   if (lock_follow) InstallLockFollow();
+  if (screen_fx) InstallScreenFx();
   Log("smooth: interpolation installed, %.2f ms iterations (~%u draws/s), EE tick %.2f ms = %d ticks/s, "
       "%s timer, lock camera %s",
       g_frame_ms, hz, TickMsExact(), fps, g_timer ? "high-resolution" : "sleep",
@@ -506,10 +604,17 @@ bool Install(uint32_t frame_fps, bool lock_follow) {
 
 }  // namespace
 
-bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow) {
+bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
   if (g_on) return true;
-  return Install(frame_fps, lock_follow);
+  return Install(frame_fps, lock_follow, screen_fx);
 }
+
+ScreenFxStats ScreenFxState() {
+  ScreenFxStats s = g_fx;
+  s.on = g_fx_on;
+  return s;
+}
+void SetScreenFxOn(bool on) { g_fx_on = on && g_shake; }
 
 bool InterpDrawPos(int32_t id, int* x, int* y) {
   if (!x || !y) return false;
