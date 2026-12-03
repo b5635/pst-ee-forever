@@ -51,6 +51,19 @@ std::string FormationPoints(int formation, int angle);
 // tables (party_layout.h kFormationPts/kFormationFace) instead of "where it stands now".
 void SetFormation8(bool on);
 
+// [party] player_series (before InstallParty8; also at run time for the toggle check): dialogue actions
+// that list the party as Player1..Player6 one line each also run for members 7 and 8 (by script name;
+// rule in modules/party/party_rules.h, hook on CGameDialogReply::Pick's parse call).
+void SetPlayerSeries(bool on);
+// "on,hooked,texts,lines,guard": switch, hook installed, action texts extended and lines added so far,
+// save-guard repairs so far. Probe.
+std::string PlayerSeriesState();
+
+// Banter timing (probe): sets INTERACTION_FREQUENCY (world ticks, > 0) and INTERACTION_PROBABILITY (%, >= 0)
+// when given (-1 = keep) and returns "frequency,probability,last" (last = the party member
+// CScreenWorld::HandleInteraction picked last, -1 none). Game thread only.
+std::string Banter(int frequency, int probability);
+
 // CAIGroup::GroupSetTarget(point, 0, formation, -1) on the selection, as a ground click does
 // (formation -1 = the game's current one, CInfGame +0xB56C). Returns the formation, -1 if unavailable.
 // Probe; game thread only.

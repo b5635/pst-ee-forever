@@ -270,6 +270,24 @@ inline constexpr uint8_t kCStringAssignBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 
 // party_patches.tsv). Target 140583160 = memset (ported name CItem::GetMaxUsageCount is wrong).
 inline constexpr uint8_t kMarshalMemsetCallBytes[] = {0xE8, 0xC0, 0xB7, 0x29, 0x00};
 constexpr uint32_t kRvaMarshalMemsetCall = 0x2E799B;
+// CInfGame::Marshal entry (lin 365550 / win 1402E78F0): mov [rsp+20h],rbx; push rbp/rsi/rdi/r12..r15
+// (16 bytes, position independent; the frame patches start at 1402E7900). Hooked for the party save guard.
+inline constexpr uint8_t kGameMarshalBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x20, 0x55, 0x56, 0x57,
+                                                0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+constexpr uint32_t kRvaGameMarshal = 0x2E78F0;
+// CGameDialogReply::Pick (lin 62E820 L58-59 / win 1401AE470): the reply's action text (CString +0xB8) is
+// copied (win 1401AE51D) and parsed by CAIScriptFile::ParseResponseString(file, CString*) (lin 607B50 /
+// win 14013A940: Clear, NewResponse(100), split on '\n'; ported name "CString::operator=" is wrong) at
+// 1401AE52D. Redirected to extend Player1..6 series to the members past the 6th (party_rules.h).
+inline constexpr uint8_t kPickParseCallBytes[] = {0xE8, 0x0E, 0xC4, 0xF8, 0xFF};
+constexpr uint32_t kRvaPickParseCall = 0x1AE52D;
+// Banters: CScreenWorld::HandleInteraction (lin 425E80 / win 140359350) runs when world time (+0x7820) %
+// INTERACTION_FREQUENCY (.data dword 14071F5E8, 600 on disk) == 0 and rand()*100>>15 <= INTERACTION_PROBABILITY
+// (14071F5EC, 10); it picks a party member by order slot below the count (win 140359503..140359530, the order
+// read at 140359511 is a party site) other than the last one, kept at CScreenWorld +0xA84 (win 14035953C,
+// lin this+673). Probe PSTF_Banter only.
+constexpr uint64_t kVaInteractionFrequency = 0x14071F5E8, kVaInteractionProbability = 0x14071F5EC;
+constexpr uint32_t kOffWorldLastInteractor = 0xA84;
 // CAIGroup::GetOffsets(short formation, short angle, uchar party) (lin 5D92D0 / win 140125720): formation
 // points for party moves, max(selected +0x20, 7) of them; read per party slot by area moves. Hooked to
 // fill point 7 (buffer doubled by the patch at 14012577F). Prologue: mov [rsp+8],rbx; mov [rsp+10h],dx.
@@ -631,6 +649,43 @@ constexpr uint32_t kRvaSlotWorldKeyDown = 0x6427F0, kRvaSlotWorldKeyUp = 0x6427F
 constexpr uint32_t kOffScreenKeys = 0x628, kOffScreenKeyMod = 0xBC, kOffGameKeymapKey = 0xBB80,
                    kOffGameKeymapMod = 0xC350, kKeymapScrollUp = 189;  // 189..192 = up, right, down, left
 
+// --- HD area tiles (docs/HIRES_PLAN.md phase 1, `[hires] areas`) ----------------------------------
+// CVidTile::RenderTexture(tile, texId, rect, x, y) (lin 689820 / win 1404AED20; only caller
+// CInfTileSet::Render 140309E70) draws one 64x64 world quad: CRes::Demand(*(tile+0x100)), then, when the
+// tileset's record size (ts+0x48) is 12 (PVRZ), u/v = table (ts+0x40)[index tile+0x100->+8].{+4,+8};
+// texId 0 = DrawDisable(GL_TEXTURE_2D) + DrawColor(black); else DrawBindTexture unless -1; DrawPushState;
+// DrawColorTone(*(qword 14072C270)+0x1D4 ? 8 : 0); DrawBegin(2); six TexCoord/Vertex pairs with u/v + 64
+// and x/y + 64; DrawEnd; DrawPopState. TexCoords are int16 pixels of the bound page.
+// CResTileSet::Parse (lin 63F430 / win 14047F7B0): a file with a "TIS V1  " header sets ts+0x58 = header
+// (count +8, record size +0xC, header size +0x10, tile dimension +0x14), records at header+24; a BIF
+// tileset (no header) leaves ts+0x58 = 0. An HD TIS declares tile dimension 64 * scale (IEE / BG2HD).
+inline constexpr uint8_t kTileRenderBytes[] = {0x48, 0x8B, 0xC4, 0x44, 0x89, 0x48, 0x20, 0x48,
+                                               0x83, 0xEC, 0x48, 0x48, 0x89, 0x58, 0x08};  // mov rax,rsp ...
+inline constexpr uint8_t kCResDemandBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B};
+// The Draw* wrappers: "cmp [1407CB6A0], 1; jz <GL>" (bytes differ by the rel32).
+inline constexpr uint8_t kDrawBindTextureBytes[] = {0x83, 0x3D, 0x99, 0xF4, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawColorToneBytes[] = {0x83, 0x3D, 0xB9, 0xF3, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawPushStateBytes[] = {0x83, 0x3D, 0x89, 0xF1, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawBeginBytes[] = {0x83, 0x3D, 0x29, 0xF5, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawTexCoordBytes[] = {0x83, 0x3D, 0x39, 0xF0, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawVertexBytes[] = {0x83, 0x3D, 0x19, 0xF0, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawEndBytes[] = {0x83, 0x3D, 0x09, 0xF3, 0x32, 0x00, 0x01, 0x0F};
+inline constexpr uint8_t kDrawPopStateBytes[] = {0x83, 0x3D, 0xA9, 0xF1, 0x32, 0x00, 0x01, 0x0F};
+constexpr uint32_t kRvaTileRender = 0x4AED20, kRvaCResDemand = 0x47D9B0, kRvaDrawBindTexture = 0x49C200,
+                   kRvaDrawColorTone = 0x49C2E0, kRvaDrawPushState = 0x49C510, kRvaDrawBegin = 0x49C170,
+                   kRvaDrawTexCoord = 0x49C660, kRvaDrawVertex = 0x49C680, kRvaDrawEnd = 0x49C390,
+                   kRvaDrawPopState = 0x49C4F0;
+constexpr uint64_t kVaTileToneGlobal = 0x14072C270ull;  // qword; +0x1D4 nonzero = tone 8
+constexpr uint32_t kOffTileRes = 0x100, kOffTileIndex = 0x8, kOffTisTable = 0x40, kOffTisRecSize = 0x48,
+                   kOffTisCount = 0x4C, kOffTisHeader = 0x58, kOffTisHdrTileDim = 0x14;
+// Extra override folders: dimmInit (lin 6583D0 / win 14048A5B0) calls BGGetPrivateProfileSection("OVERRIDES",
+// add_overrides_callback, &n) (lin 65BDD0 / win 14048FC50 -> Lua getOptionsSection over options.OVERRIDES);
+// the callback (lin 651730) adds each value as a resource folder of priority 20 + n, then dimmInit scans
+// them (dimmScanOverrides). We call the same callback once more with our folder: nothing reaches Baldur.lua.
+inline constexpr uint8_t kGetProfileSectionBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74,
+                                                      0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x30};
+constexpr uint32_t kRvaGetProfileSection = 0x48FC50;
+
 // --- lighting (docs/VISUALS_PLAN.md §4, phase 0) -------------------------------
 // The world pass draws, in CGameArea::Render (lin 1BB560, win 14019E500): tiles (CInfinity::Render
 // 14019E725), edge fade, the object lists, then (order depends on ENGINE_MODE and the highlight flag):
@@ -760,6 +815,12 @@ constexpr size_t kRenderTextureCopy = 5, kRender3dCopy = 6, kFxRender3dCopy = 6;
 //   CVidCell::Render3d                            lin 688270 L87 / win 1404ADF36
 //   CPSRangedTranslucentVidCell::Blt8To32TranslucentFade  lin 68E2D0 / win 14049882C
 //   CVidCellFade::Blt8To32TranslucentFade         lin 68D9D0 L56 / win 140498E8E
+// Creatures whose shadow is another entry (data/bamshadow.tsv): FXRender3d (win 1404AD840) realizes into the temp
+// palette dword_1407CAE90 (`lea r14` at 1404AD901), clears entry 1 and calls 1404AD630, which we hook: our hook fixes
+// the palette before that function decodes the cell with it.
+inline constexpr uint8_t kTempPalLeaBytes[] = {0x4C, 0x8D, 0x35, 0x88, 0xD5, 0x31, 0x00};
+constexpr uint32_t kRvaTempPalLea = 0x4AD901;
+constexpr uint64_t kVaTempPal = 0x1407CAE90ull;
 inline constexpr uint8_t kShadowKeepFxBytes[] = {0x75, 0x0B, 0x0F, 0xB6, 0x05, 0x17, 0x01, 0x1B, 0x00};
 inline constexpr uint8_t kShadowKeep3dBytes[] = {0x75, 0x07, 0x0F, 0xB6, 0xC2, 0x44, 0x89, 0x24, 0x87};
 inline constexpr uint8_t kShadowKeepRangedBytes[] = {0x75, 0x0B, 0x0F, 0xB6, 0x0D, 0x05, 0x52, 0x1C, 0x00};
@@ -1202,6 +1263,9 @@ constexpr uint32_t kOffWorldInDialog = 0xAA0, kOffWorldDialogSprite = 0x898;
 constexpr uint32_t kOffDlgEntries = 0x10, kOffDlgEntryCount = 0x18, kOffDlgCurrent = 0x50, kOffDlgNumColor = 0x5C;
 // CGameDialogSprite +0x54: 1 while a dialogue runs (EnterDialog `+84 = 1` win 1401AD9C6; EndDialog lin 62E050 sets 0).
 constexpr uint32_t kOffDlgActive = 0x54;
+// CGameDialogSprite +0x4C: id of the creature speaking the node on screen (Reload lin 62C470 `a1 + 76` = the
+// GetNearestDialogMatch result for the DLG it jumps to; win 1401AEED3 `mov [rsi+4Ch], ebx`).
+constexpr uint32_t kOffDlgSpeaker = 0x4C;
 // Stats the CheckStat triggers read: sprite + (dword +0x4BBC ? 0xFE8 : 0x1C98) (kOffSpriteStats*,
 // EvaluateStatusTrigger win case 0x4045), abilities as shorts: STR +0x4E, INT +0x52, WIS +0x54, DEX +0x56,
 // CON +0x58, CHR +0x5A (CDerivedStats::GetAtOffset cases 36..42, win 14015F1F0).
@@ -1370,6 +1434,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CAITrigger::CAITrigger(short,int)", kRvaTriggerCtor, kTriggerCtorBytes, "lin 608BA0 / win 14013E7C0"),
     PSTF_SYM("CGameAIBase::EvaluateStatusTrigger", kRvaEvalTrigger, kEvalTriggerBytes, "lin 186C30 / win 1401656B0"),
     PSTF_SYM("CInfGame::Marshal.memset5", kRvaMarshalMemsetCall, kMarshalMemsetCallBytes, "lin 365550 / win 1402E799B"),
+    PSTF_SYM("CInfGame::Marshal", kRvaGameMarshal, kGameMarshalBytes, "lin 365550 / win 1402E78F0"),
+    PSTF_SYM("CGameDialogReply::Pick.parse", kRvaPickParseCall, kPickParseCallBytes, "lin 62E820 / win 1401AE52D"),
     PSTF_SYM("CAIGroup::GetOffsets", kRvaGetOffsets, kGetOffsetsBytes, "lin 5D92D0 / win 140125720"),
     PSTF_SYM("CAIGroup::GetFacings", kRvaGetFacings, kGetFacingsBytes, "lin 5D9B70 / win 140125340"),
     PSTF_SYM("CAIGroup::RotateOffsets", kRvaRotateOffsets, kRotateOffsetsBytes, "lin 5D9180 / win 140128700"),
@@ -1526,6 +1592,17 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AIUpdateWalk.posX", kRvaWalkPosX, kWalkPosXBytes, "lin 51FFA0 / win 1403B76E3"),
     PSTF_SYM("AIUpdateWalk.posY", kRvaWalkPosY, kWalkPosYBytes, "lin 51FFA0 / win 1403B76F8"),
     PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
+    PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
+    PSTF_SYM("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
+    PSTF_SYM("DrawBindTexture", kRvaDrawBindTexture, kDrawBindTextureBytes, "lin 639F80 / win 14049C200"),
+    PSTF_SYM("DrawColorTone", kRvaDrawColorTone, kDrawColorToneBytes, "lin 63A020 / win 14049C2E0"),
+    PSTF_SYM("DrawPushState", kRvaDrawPushState, kDrawPushStateBytes, "lin 639E60 / win 14049C510"),
+    PSTF_SYM("DrawBegin", kRvaDrawBegin, kDrawBeginBytes, "lin 63A080 / win 14049C170"),
+    PSTF_SYM("DrawTexCoord", kRvaDrawTexCoord, kDrawTexCoordBytes, "lin 63A0B0 / win 14049C660"),
+    PSTF_SYM("DrawVertex", kRvaDrawVertex, kDrawVertexBytes, "lin 63A0C0 / win 14049C680"),
+    PSTF_SYM("DrawEnd", kRvaDrawEnd, kDrawEndBytes, "lin 63A0E0 / win 14049C390"),
+    PSTF_SYM("DrawPopState", kRvaDrawPopState, kDrawPopStateBytes, "lin 639E70 / win 14049C4F0"),
+    PSTF_SYM("BGGetPrivateProfileSection", kRvaGetProfileSection, kGetProfileSectionBytes, "lin 65BDD0 / win 14048FC50"),
     PSTF_SYM("CInfGame::GetScrollSpeed", kRvaGetScrollSpeed, kGetScrollSpeedBytes, "lin 378A40 / win 1402DDCF0"),
     PSTF_SYM("CInfinity::FitViewPosition", kRvaFitView, kFitViewBytes, "lin 3ACA60 / win 140304C20"),
     PSTF_SYM("CGameSprite::Render", kRvaSpriteRender, kSpriteRenderBytes, "lin 562A10 / win 1403DD820"),
@@ -1574,6 +1651,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CVidCell::Render3d.shadowKeep", kRvaShadowKeep3d, kShadowKeep3dBytes, "lin 688270 / win 1404ADF36"),
     PSTF_SYM("CPSRangedTranslucentVidCell::Blt8To32TranslucentFade.shadowKeep", kRvaShadowKeepRanged,
              kShadowKeepRangedBytes, "lin 68E2D0 / win 14049882C"),
+    PSTF_SYM("CVidCell::FXRender3d.tempPal", kRvaTempPalLea, kTempPalLeaBytes, "lin 688C90 / win 1404AD901"),
     PSTF_SYM("CVidCellFade::Blt8To32TranslucentFade.shadowKeep", kRvaShadowKeepFade, kShadowKeepFadeBytes,
              "lin 68D9D0 / win 140498E8E"),
     PSTF_SYM("CGameDialogEntry::Display", kRvaDialogDisplay, kDialogDisplayBytes, "lin 6302B0 / win 1401AC580"),

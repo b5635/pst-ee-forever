@@ -123,3 +123,33 @@ def test_flicker_counts_only_static_pixels():
   assert n == 1 and s == pytest.approx(1.0)
   s, n = sd.flicker([ha, hb], [a.idx > 1, b.idx > 1], [a, b], [0, 1], static=False)
   assert s == pytest.approx((15 * 1 + 99) / 16)
+
+
+@needs_game
+def test_shadows_off_entry_1():
+  # data/bamshadow.tsv is what the tool finds; after load_bam the shadow is entry 1 as in every other creature.
+  rows = sd.read_shadows()
+  assert len(rows) == 59
+  assert rows["CWLKABSB"] == (250, 2) and rows["CWLKMDRB"] == (255, 0) and rows["CWLKTRZB"] == (0, 222)
+  raw = {n: sd.decode_bam(sd.read_res(n, "BAM")) for n in ("CWLKABSB", "CSTDEBBB", "CWLKMDRB", "CWLKTRZB")}
+  for n, b in raw.items():
+    assert sd.find_shadow(n, b) == rows[n]
+  count = lambda b, i: sum(int((f.idx == i).sum()) for f in b.frames)
+  assert count(raw["CWLKABSB"], 250) == 79344 and count(raw["CWLKABSB"], 1) == 58
+  b, _ = sd.load_bam("CWLKABSB")
+  assert count(b, 1) == 79344 and count(b, 250) == 0  # the green one's walk has 79391
+  assert count(sd.load_bam("CWLKTRZB")[0], 1) == 0
+
+
+def test_shadow_between_the_legs_is_not_body():
+  sys.path.append(os.path.join(ROOT, "tools", "hires"))
+  try: import sprites
+  except ImportError: pytest.skip("needs Pillow")
+  a = np.zeros((30, 20), np.uint8)
+  a[2:28, 4:16] = 9
+  a[18:25, 8:12] = 1   # floor shadow between the legs
+  a[22:28, 16:20] = 1  # and outside
+  a[8, 9] = 1          # a dark spot on the chest
+  m = sprites.body(a)
+  assert not m[18:25, 8:12].any() and not m[22:28, 16:20].any() and m[8, 9] and m[10, 10]
+  assert sd.body_mask(a)[20, 9]  # the depth files still fill it

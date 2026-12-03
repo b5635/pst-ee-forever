@@ -10,7 +10,9 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 
+namespace pstf::lighting { struct BamShadow; }
 namespace pstf::engine {
 
 // GL entry points we use (opengl32 exports + wglGetProcAddress). Loaded on the game thread with the
@@ -69,6 +71,8 @@ struct Gl {
   unsigned(__stdcall* CheckFramebufferStatus)(unsigned);
   void(__stdcall* BlendEquationSeparate)(unsigned, unsigned);
   void(__stdcall* BlendFuncSeparate)(unsigned, unsigned, unsigned, unsigned);
+  // 1.3, null when missing (not an error: only the HD sprites need it)
+  void(__stdcall* CompressedTexImage2D)(unsigned, int, unsigned, int, int, int, int, const void*);
 };
 // Loads once; "" on success, else what is missing. Needs a current GL context.
 std::string LoadGl(Gl* gl);
@@ -133,6 +137,9 @@ bool InstallGlowGather();
 // Hides the BAM contact shadows (palette entry 1 of cells with a shadow): the four cell draw paths clear
 // the entry for every cell (symbols.h kRvaShadowKeep*). All sites are checked first; false = nothing patched. Call once at install, before the first palette is realized.
 bool HideBamShadows();
+// With the shadows hidden: creatures whose shadow is another palette entry (FXRender3d draws). Call after HideBamShadows.
+bool SetBamShadowTable(std::unordered_map<std::string, lighting::BamShadow> table);
+uint64_t BamShadowDraws();  // draws whose palette was fixed
 // Which world draws emit (module decides from the cell's resref/sequence/frame and the blend flags; the
 // resref is "" when unknown). Emitting draws are gathered and, with the capture callbacks, drawn a second
 // time with the normal blend into the module's emissive buffer: begin binds it (false = skip), end
@@ -168,19 +175,27 @@ struct EngineSpriteDraw {
   int anchor_x, anchor_y;  // the feet (FXRender3d draw point), draw space
   int x, y, w, h;          // the frame rect from the cell's header (w = 0: header not loaded), draw space
   uint8_t mirror;          // blit flag 0x10 (FXBltToBack: x flipped inside the surface)
+  uint8_t header;          // sprite replacement: w/h are the frame header's (0 = the blit rect stands in)
+  uint8_t hd;              // drawn by the replacement module (smooth outline, up to ~1 px past the x1 one)
+  uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
 };
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);
 const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite
-// Creature overlay (gore wounds): every FX-surface blit that is not a pure effect asks want(cell) for each
-// of its cells (draw space, as EngineSpriteDraw); the first that returns a token > 0 has the blit drawn a
-// second time, right after the engine's own draw, into the module's mask between begin() and
-// end(token, cell): end draws the overlay over the engine's target (masked by that copy), so whatever the
-// engine draws later (objects in front, walls) still covers it. Independent of the sprite buffer. A cell
-// whose frame header is not loaded gets the blit's rect (w/h/x/y), so every draw of the creature is offered.
-using OverlayWantFn = int (*)(const EngineSpriteDraw& cell);
-using OverlayEndFn = void (*)(int token, const EngineSpriteDraw& cell);
-void SetOverlayCallbacks(OverlayWantFn want, CaptureBeginFn begin, OverlayEndFn end);
+// Sprite replacement (HD sprites): every normal-blend FX-surface blit that is not a pure effect asks want(cell)
+// for each of its cells (draw space, as EngineSpriteDraw). The first one wanted has the whole blit drawn into
+// the module's buffer between begin() and end() instead of the world; end draws the module's sprite over the
+// engine's target, at the same place in the draw order, so whatever the engine draws later still covers it.
+// blit = the blit's rect (left, top, right, bottom). begin false = the engine's own draw. The lighting module's
+// effect mask and emissive re-draws are still made from the engine's quad.
+using ReplaceWantFn = bool (*)(const EngineSpriteDraw& cell);
+// The coverage copy of a replaced creature is the module's sprite too: end is called again with again = true, the
+// coverage buffer bound, and must only draw. flags = the blit's (blend 0x208, see symbols.h kRvaRenderTexture).
+using ReplaceEndFn = void (*)(const EngineSpriteDraw& cell, const int blit[4], bool again, uint32_t flags);
+void SetSpriteReplace(ReplaceWantFn want, CaptureBeginFn begin, ReplaceEndFn end);
+// The same for spell effects: an FX-surface blit of one cell, whatever its blend (multiply excepted), asks this first.
+// Its effect mask and emissive copies are the module's image too. Needs SetSpriteReplace's begin and end.
+void SetEffectReplace(ReplaceWantFn want);
 // Pure: the feet and frame rect of an FX-surface cell drawn at (cell_x, cell_y) inside a surface whose
 // source rect is [f0, f2) and that is blitted at x (FXBltToBack: x = pos - ref; flag 0x10 mirrors).
 inline void FxCellRect(int x, int f0, int f2, int cell_x, int w, int cx, bool mirror, int* anchor_x, int* left) {

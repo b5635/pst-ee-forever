@@ -126,6 +126,11 @@ bool InstallDialogHooks(DialogShownFn shown) {
 }
 
 bool DialogActive() { return CurrentEntry() != 0; }
+
+int32_t DialogSpeaker() {
+  const uint64_t d = DialogSprite();
+  return d ? R<int32_t>(d + sym::kOffDlgSpeaker) : -1;
+}
 uint32_t DialogNodeSerial() { return CurrentEntry() ? g_serial : 0; }
 
 std::vector<DialogReply> DialogReplies() {

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "modules/hires/hires_module.h"
+
+#include <windows.h>
+
+#include <cstdio>
+
+#include "core/log.h"
+#include "engine/hires_tiles.h"
+#include "engine/lua.h"
+#include "modules/dev/lua_bridge.h"
+#include "modules/hires/hires_sprites.h"
+
+namespace pstf::hires {
+namespace {
+
+// PSTF_HiresState() -> "folder=1 tiles=1 calls=.. hd=.. fallback=.. scale=4".
+int __cdecl LuaState(engine::LuaState* L) {
+  const auto s = engine::HiresTileState();
+  char b[200];
+  std::snprintf(b, sizeof b, "folder=%d tiles=%d calls=%llu hd=%llu black=%llu fallback=%llu scale=%d",
+                s.folder ? 1 : 0, s.tiles ? 1 : 0, static_cast<unsigned long long>(s.calls),
+                static_cast<unsigned long long>(s.hd), static_cast<unsigned long long>(s.black),
+                static_cast<unsigned long long>(s.fallback), s.last_scale);
+  Log("lua: PSTF_HiresState -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
+int CountFiles(const std::wstring& dir, const wchar_t* pattern) {
+  WIN32_FIND_DATAW fd;
+  HANDLE h = FindFirstFileW((dir + pattern).c_str(), &fd);
+  if (h == INVALID_HANDLE_VALUE) return 0;
+  int n = 0;
+  do ++n;
+  while (FindNextFileW(h, &fd));
+  FindClose(h);
+  return n;
+}
+
+}  // namespace
+
+void InstallHires(const IniMap& ini) {
+  dev::AddLuaFunction("PSTF_HiresState", &LuaState);
+  InstallHiresSprites(ini);
+  if (!IniBool(ini, "hires.areas", false)) {
+    Log("hires: HD areas disabled in ini");
+    return;
+  }
+  wchar_t exe[MAX_PATH] = {};
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  const std::wstring game(exe);
+  const std::wstring dir = game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
+  const int tis = CountFiles(dir, L"*.TIS"), pvrz = CountFiles(dir, L"*.PVRZ");
+  if (tis == 0) {
+    Log("hires: no HD areas in pst_forever\\assets\\hires (no .TIS); HD areas off");
+    return;
+  }
+  // Tiles first: an HD TIS the engine loads but draws with 64-texel UVs would show a quarter of each tile.
+  if (!engine::InstallHiresTiles()) {
+    Log("hires: tile hook failed; HD areas off");
+    return;
+  }
+  if (!engine::InstallHiresFolder("install:/pst_forever/assets/hires")) return;
+  Log("hires: HD areas on: %d TIS, %d PVRZ pages in pst_forever\\assets\\hires", tis, pvrz);
+}
+
+}  // namespace pstf::hires

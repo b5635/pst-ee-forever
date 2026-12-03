@@ -15,6 +15,7 @@
 /resources/ext/
 /resources/iesdp-gh-pages/
 /resources/EEex-Torment-main/
+/resources/BG2-HD-Visual-Project/
 !/resources/re/win/manual_names.tsv
 
 # python
@@ -30,3 +31,4 @@ __pycache__/
 # media and showcase video scripts (local only)
 *.mp3
 /tools/showcase/
+/resources/InfinityEngine-Enhancer/

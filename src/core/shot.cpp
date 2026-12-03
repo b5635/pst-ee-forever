@@ -29,7 +29,7 @@ int GameClientWidth() {
   return wnd && GetClientRect(wnd, &rc) ? rc.right - rc.left : 0;
 }
 
-std::string SaveScreenshot(const std::string& path) {
+std::string SaveScreenshot(const std::string& path, bool full) {
   HMODULE gl = GetModuleHandleW(L"opengl32.dll");
   if (!gl) return "opengl32 not loaded";
   auto ctx = reinterpret_cast<GetCurrentContextFn>(GetProcAddress(gl, "wglGetCurrentContext"));
@@ -63,14 +63,15 @@ std::string SaveScreenshot(const std::string& path) {
   if (bindfb && read_fbo) bindfb(0x8CA8, static_cast<unsigned>(read_fbo));
 
   // Half size (2x2 box), bottom-up rows as BMP wants (GL rows are bottom-up too).
-  const int ow = w / 2, oh = h / 2, stride = (ow * 3 + 3) & ~3;
+  const int k = full ? 1 : 2, ow = w / k, oh = h / k, stride = (ow * 3 + 3) & ~3;
   std::vector<uint8_t> out(static_cast<size_t>(stride) * oh);
   for (int y = 0; y < oh; ++y)
     for (int x = 0; x < ow; ++x)
       for (int c = 0; c < 3; ++c) {
         auto at = [&](int yy, int xx) { return px[(static_cast<size_t>(yy) * w + xx) * 3 + c]; };
-        const int sum = at(2 * y, 2 * x) + at(2 * y, 2 * x + 1) + at(2 * y + 1, 2 * x) + at(2 * y + 1, 2 * x + 1);
-        out[static_cast<size_t>(y) * stride + x * 3 + (2 - c)] = static_cast<uint8_t>(sum / 4);  // BGR
+        const int v = full ? at(y, x)
+                           : (at(2 * y, 2 * x) + at(2 * y, 2 * x + 1) + at(2 * y + 1, 2 * x) + at(2 * y + 1, 2 * x + 1)) / 4;
+        out[static_cast<size_t>(y) * stride + x * 3 + (2 - c)] = static_cast<uint8_t>(v);  // BGR
       }
   BITMAPFILEHEADER fh = {};
   BITMAPINFOHEADER ih = {};

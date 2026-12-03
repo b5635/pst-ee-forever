@@ -12,9 +12,79 @@
 #include "engine/sprite_ptr.h"
 #include "engine/sprites.h"
 #include "engine/symbols.h"
+#include "modules/party/party_rules.h"
 
 namespace pstf::engine {
 namespace {
+
+// --- Player series in dialogue actions + save guard -------------------------------------------------
+
+using ParseFn = uint64_t(__fastcall*)(void*, uint64_t*);
+using MarshalFn = uint64_t(__fastcall*)(uint8_t*, void*, void*, uint64_t);
+ParseFn g_parse = nullptr;
+MarshalFn g_marshal = nullptr;
+bool g_series = true;
+int g_series_texts = 0, g_series_lines = 0, g_guard_fixes = 0;
+
+uint8_t* GamePtr() {
+  const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
+  return chitin ? *reinterpret_cast<uint8_t* const*>(chitin + sym::kOffChitinGame) : nullptr;
+}
+
+// CAIScriptFile::ParseResponseString(file, CString* text) called by CGameDialogReply::Pick with a copy of the
+// reply's action text: a FullHeal(Player1)..FullHeal(Player6) series gets members 7 and 8 (portrait slots
+// 6/7, as Player6 = slot 5) by script name before the engine parses it.
+uint64_t __fastcall PickParse(void* file, uint64_t* text) {
+  uint8_t* game = GamePtr();
+  const char* t = text ? *reinterpret_cast<const char* const*>(text) : nullptr;
+  if (g_series && game && t && *t) {
+    std::vector<std::string> extra;
+    std::string who;
+    for (int slot = 6; slot < sym::party::kMax; ++slot) {
+      const int32_t id = *reinterpret_cast<const int32_t*>(game + sym::party::kNewFixed + 4 * slot);
+      extra.push_back(id == -1 ? std::string() : ScriptName(id));
+      if (id != -1) who += (who.empty() ? "" : ", ") + (extra.back().empty() ? std::string("(no script name)") : extra.back());
+    }
+    int added = 0;
+    const std::string in(t);
+    const std::string out = party::ExtendPlayerSeries(in, extra, &added);
+    if (added) {
+      reinterpret_cast<void(__fastcall*)(void*, const char*)>(Va(sym::kRvaCStringAssign))(text, out.c_str());
+      ++g_series_texts;
+      g_series_lines += added;
+      const size_t p = party::detail::FindPlayer(in, 6);
+      const size_t a = in.rfind('\n', p) == std::string::npos ? 0 : in.rfind('\n', p) + 1;
+      const size_t e = in.find_first_of("\r\n", p);
+      Log("party: dialogue action %s also runs for members 7-8 (%s): %d lines added",
+          in.substr(a, (e == std::string::npos ? in.size() : e) - a).c_str(), who.c_str(), added);
+    }
+  }
+  return g_parse(file, text);
+}
+
+// CInfGame::Marshal(this, uchar** data, int* size, uchar): the save guard first.
+uint64_t __fastcall GameMarshal(uint8_t* game, void* data, void* size, uint64_t flag) {
+  if (game) {
+    auto* fixed = reinterpret_cast<int32_t*>(game + sym::party::kNewFixed);
+    auto* order = reinterpret_cast<int32_t*>(game + sym::party::kNewOrder);
+    auto* count = reinterpret_cast<int16_t*>(game + sym::party::kCount);
+    int32_t f[sym::party::kMax], o[sym::party::kMax];
+    for (int i = 0; i < sym::party::kMax; ++i) f[i] = fixed[i], o[i] = order[i];
+    int16_t c = *count;
+    if (party::SanitizeParty(f, o, &c, sym::party::kMax)) {
+      char b[256];
+      int n = std::snprintf(b, sizeof b, "count %d -> %d, order", *count, c);
+      for (int i = 0; i < sym::party::kMax && n < 200; ++i) n += std::snprintf(b + n, sizeof b - n, " %d", order[i]);
+      n += std::snprintf(b + n, sizeof b - n, " ->");
+      for (int i = 0; i < sym::party::kMax && n < 240; ++i) n += std::snprintf(b + n, sizeof b - n, " %d", o[i]);
+      Log("party: save guard: the join order disagreed with the portrait slots, fixed before saving (%s)", b);
+      for (int i = 0; i < sym::party::kMax; ++i) fixed[i] = f[i], order[i] = o[i];
+      *count = c;
+      ++g_guard_fixes;
+    }
+  }
+  return g_marshal(game, data, size, flag);
+}
 
 PartyLayout g_layout{sym::party::kOldFixed, sym::party::kOldOrder, sym::party::kCount, 6};
 
@@ -274,6 +344,28 @@ std::string FormationPoints(int formation, int angle) {
 
 void SetFormation8(bool on) { g_formation8 = on; }
 
+void SetPlayerSeries(bool on) { g_series = on; }
+
+std::string PlayerSeriesState() {
+  char b[96];
+  std::snprintf(b, sizeof b, "%d,%d,%d,%d,%d", g_series ? 1 : 0, g_parse ? 1 : 0, g_series_texts, g_series_lines,
+                g_guard_fixes);
+  return b;
+}
+
+std::string Banter(int frequency, int probability) {
+  auto* freq = reinterpret_cast<volatile int32_t*>(sym::kVaInteractionFrequency);
+  auto* prob = reinterpret_cast<volatile int32_t*>(sym::kVaInteractionProbability);
+  if (frequency > 0) *freq = frequency;
+  if (probability >= 0) *prob = probability;
+  const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
+  const uint64_t world = chitin ? *reinterpret_cast<const uint64_t*>(chitin + sym::kOffChitinWorldScreen) : 0;
+  const int32_t last = world ? *reinterpret_cast<const int32_t*>(world + sym::kOffWorldLastInteractor) : -1;
+  char b[64];
+  std::snprintf(b, sizeof b, "%d,%d,%d", *freq, *prob, last);
+  return b;
+}
+
 int GroupMove(int x, int y, int formation) {
   const uint64_t game = GameOrZero();
   const sym::Symbol* s = Find(sym::kRvaGroupSetTarget);
@@ -381,6 +473,20 @@ bool InstallParty8() {
     // The sites are already written; without the ctor hook slots 6..7 would hold heap garbage.
     Log("party: FATAL hook install failed after patching (ctor %p destroy %p ctrl %p)", g_ctor, g_destroy, g_ctrl);
     return false;
+  }
+  const sym::Symbol* marshal = Find(sym::kRvaGameMarshal);
+  if (marshal && CheckSymbol(*marshal))
+    g_marshal = reinterpret_cast<MarshalFn>(InlineHook(*marshal, 16, reinterpret_cast<void*>(&GameMarshal)));
+  Log("party: save guard %s", g_marshal ? "on (CInfGame::Marshal)" : "OFF: CInfGame::Marshal differs from the manifest");
+  const sym::Symbol* parse = Find(sym::kRvaPickParseCall);
+  if (!g_series) {
+    Log("party: player_series off in ini: dialogue Player1..6 series stay at 6");
+  } else if (parse && CheckSymbol(*parse)) {
+    g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
+    Log("party: player_series %s", g_parse ? "on: dialogue Player1..6 series also run for members 7-8"
+                                           : "FAILED (CGameDialogReply::Pick call)");
+  } else {
+    Log("party: player_series off: CGameDialogReply::Pick differs from the manifest");
   }
   SetManifestRewrite(&party::RewriteBytes);
   g_layout = {sym::party::kNewFixed, sym::party::kNewOrder, sym::party::kCount, sym::party::kMax};

@@ -8,6 +8,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace pstf::lighting {
@@ -251,6 +252,16 @@ struct GlowOverride {
 };
 std::vector<GlowOverride> ParseGlowOverrides(const std::string& text);
 const GlowOverride* FindGlowOverride(const std::vector<GlowOverride>& table, const char* resref);
+
+// Creature BAMs whose floor shadow is not (only) palette entry 1 (assets/sprites/bamshadow.tsv, shipped from
+// data/bamshadow.tsv, written by tools/sprite_depth/sprite_depth.py shadows). Line: BAM shadow stand_in.
+struct BamShadow {
+  int shadow = 0;    // the shadow's entry besides 1 (0 = none)
+  int stand_in = 0;  // entry 1 is body: it takes this entry's colour (0 = entry 1 is shadow)
+};
+std::unordered_map<std::string, BamShadow> ParseBamShadows(const std::string& text);
+// Realized palette (256 colours, entry 1 already cleared by the engine): only the shadow's entries end up clear.
+void FixShadowPalette(const BamShadow& s, uint32_t* pal);
 
 // Hand light table (assets/vfx/vfxlight.tsv, shipped from data/vfxlight.tsv): any world draw whose BAM
 // matches `pattern` ('?' = any one char, upper case, <= 8) carries a light: Ignus is always on fire.

@@ -46,6 +46,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - IDA 9.1: `C:\Program Files\IDA Professional 9.1\idat.exe` (headless `-A -S"script.py"`); Hex-Rays works for x86 and x64.
 - Other references: `resources/iesdp-gh-pages` (formats/opcodes/actions), `resources/ext/InfinityLoader`
   (Bubb's loader, design reference; its PST:EE header is 3.1.4 x86), `D:\gemrb` (previous GemRB fork; reference only).
+- `resources/BG2-HD-Visual-Project` (git-ignored; https://github.com/Gaurox/BG2-HD-Visual-Project, MIT incl. its
+  InfinityEngine-Enhancer fork: code may be ported with its notice): BG2EE HD maps/sprites/effects pipeline + renderer.
+  Plan for our `hires` module: `docs/HIRES_PLAN.md` (hook map to our addresses, recipes, phases).
+  Upstream InfinityEngine-Enhancer: `resources/InfinityEngine-Enhancer` (git-ignored, MIT); read its roadmap spec
+  `docs/superpowers/specs/2026-06-10-graphics-enhancement-roadmap-design.md` before proposing a rendering feature.
 - `resources/EEex-Torment-main` (git-ignored; https://github.com/sad0/EEex-Torment, credited in README): the EEex port
   for OUR exact Torment.exe (3.2.2.0 x64, same addresses). Facts only, no code (no license file). Read `docs/EEEX_FINDINGS.md` first (what it confirmed, engine facts, where both mods touch the
   same code), then its `AUDIT.md`, `PATTERNS.md` (821 labels with RVAs), `eeexlua/notes/*.md` (hook sites with
@@ -312,7 +317,7 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   `PSTF_GoreHit(id, severity[, crit[, anim]])`. Deploy upgrades an existing ini (new keys get their defaults).
   Drips (`[gore] drips`; rules `DripRate`/`DripClock` in gore_logic.h): bleeding materials only (`Bleeds`), drops from
   75 % HP, 0.5 to 5 a second, each lands as a floor stain. (Blood painted on the sprite was tried and dropped: a pattern
-  anchored at the feet and masked by the silhouette slides over moving limbs; gl_world `SetOverlayCallbacks` is unused now.)
+  anchored at the feet and masked by the silhouette slides over moving limbs.)
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_drips.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'gore_drips: ok|TEST FAIL' -Close` (Morte bone = none; `PSTF_GoreDrips(0)` = the toggle check). Probe
   `PSTF_GoreDrips([on])` -> bleeding in view, drops, on; log `gore: X (MAT) bleeds at hp/max, drips R/s` per whole drop/s.
@@ -693,5 +698,41 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   the four keymap scroll keys (actions 189..192, game+0xBB80/+0xC350) and the newer of two opposite keys wins (`KeyHeld`);
   log `key scroll: held keys give direction N, the engine had M`. Test `tests\ingame\key_scroll_seq.lua` (same env,
   `-Until 'key_scroll_seq: ok|TEST FAIL'`; its second half = the engine's drop with our rule off, the toggle check).
+- HD areas (`[hires] areas`, `src/engine/hires_tiles.*`, `src/modules/hires/`, `docs/HIRES_PLAN.md`): x4 TIS (header tile dimension 256)
+  + 2048 px PVRZ pages in `<game>\pst_forever\assets\hires`, which BGGetPrivateProfileSection("OVERRIDES") hands to the engine as an
+  override folder (nothing in Baldur.lua); CVidTile::RenderTexture draws them with the 64 px world quad and 256-texel UVs. Art pipeline
+  in `D:\hires` (ComfyUI + venv + SeedVR2 7B/3B INT8 models; start: `D:\hires\venv\Scripts\python.exe D:\hires\ComfyUI\main.py --port 8188`):
+  `D:\hires\venv\Scripts\python.exe -I tools/hires/batch.py [--only AR0205] [--status]` (extract, upscale in ~1024 px pieces,
+  doors, build, verify, install; resumable, log `D:\hires\work\batch.log`); single steps `tools/hires/area_x1.py`, `upscale.py`,
+  `build_area.py`, `verify_area.py`. Test: `tools\launch.ps1 -Save 000700024 -Lua tests\ingame\hires_area.lua -Env @{PSTF_TEST_TICK='1';
+  PSTF_TBC_NOFIGHT='1'} -Until 'hires_area: ok|TEST FAIL' -Close` (AR0205; vanilla look: `with_ini.ps1 -Set 'hires.areas=0'`). Probe
+  `PSTF_HiresState()` (hd, black = untextured tiles left to the engine, fallback must stay 0, scale).
+- HD creature sprites (`[hires] sprites`, ini default 0 until the art is complete; `src/modules/hires/hires_sprites.cpp`, format
+  `sprite_file.h`): a creature blit whose BAM has `<game>\pst_forever\assets\hires\sprites\<BAM>.HDS` goes into our buffer
+  (`gl_world SetSpriteReplace`) and the x4 frame is drawn in its place; colours (tint, night, glow, fade) and wall clipping come
+  from the engine's own pixels low-passed, the file adds detail and outline. Art: `D:\hires\venv\Scripts\python.exe -I
+  tools/hires/sprites.py run|build|status [--who "Nameless One"] [--only REGEX] [--server URL]` (SeedVR2 7B as video, directions in a
+  row, floor-brown background: black gives a dotted rim, key colours tint the body, looping the walk makes the skin mottled).
+  Clean-up is part of `build` (`matte()`): the outline is cut along the upscale's own edge (blurred x1 mask says where it may lie,
+  the difference from the floor brown where it does), leftover brown at the edge takes the nearest body colour. Never cut with the
+  x1 mask: it stamps the pixel staircase on the edges. A change there needs `build --force`, no new upscale. The lighting's
+  coverage and sprite buffers use the HD outline too (`EngineSpriteDraw::hd`). Recipe, tests and what is open: HIRES_PLAN phase 3.
+  Baked floor shadows (palette entry 1) are cut before the upscale; creatures with it elsewhere: `data/bamshadow.tsv` (written by
+  `python -I tools/sprite_depth/sprite_depth.py shadows`, read by `load_bam` and the lighting module). Probe `PSTF_LightBamShadow()`
+  -> rows, draws put right; test `tests\ingame\hires_shadow.lua` (same env, `-Until 'hires_shadow: ok|TEST FAIL'`).
+  Each weapon has its own BAM set (`*NOFB` = unarmed). Test: `tools\with_ini.ps1 -Set 'hires.sprites=1' -Run { tools\launch.ps1 -Save
+  000000126 -Lua tests\ingame\hires_sprites.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_sprites: ok|TEST FAIL'
+  -Close }`, then `python -I tools/hires/sprite_shots.py OUT.png` (old | new).
+  Creatures recoloured per CRE (townies, thugs, zombies: key-colour ramps in BAM palette blocks 4..7, PAL32.BMP rows from CRE bytes
+  0x2C..): upscaled once in a guide palette, .HDS version 2 carries each texel's palette block, the shader takes the colour from the
+  engine's x1 pixels of that block. Test `tests\ingame\hires_recolor.lua` (same env, `-Until 'hires_recolor: ok|TEST FAIL'`), sheet
+  `python -I tools/hires/recolor_shots.py OUT.png [--box L,T,R,B] [--zoom K]`; colour check without the game:
+  `D:\hiresenv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
+  = full-size shot.
+  All 123 areas are built (2026-12-02). More GPUs: one more `batch.py --server http://HOST:8188 [--largest-first] [--piece 640]` per
+  machine (640 = 8 GB card; whole areas are claimed with `work\AREA\claim.txt`; a lost server is waited for). Stitch lines:
+  `tools/hires/seam_check.py [--only ..] --crops DIR` (flags are mostly real edges in the art: compare with the x1). Download:
+  `tools/hires/package.py --version V` -> `build\package\pst_forever-hd-areas-V.zip`. Doors: `tests\ingame\hires_door.lua`
+  (save 000700064, same env, shots `logs\hires_door_{1,2,3}.bmp`); `hires_area.lua` runs with any save (shot `logs\hires_area.bmp`).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

@@ -4,6 +4,7 @@
 Offline data for the `lighting` module (docs/VISUALS_PLAN.md 5.2, phase 3). Format: FORMAT.md here.
 
   python -I tools/sprite_depth/sprite_depth.py list            rewrite character_bams.txt from RESDATA.INI
+  python -I tools/sprite_depth/sprite_depth.py shadows         rewrite data/bamshadow.tsv (shadows off palette entry 1)
   <venv python> -I tools/sprite_depth/sprite_depth.py run [--only REGEX] [--limit N] [--force] [--dome-only]
   <venv python> -I tools/sprite_depth/sprite_depth.py review BAM [BAM ...] [--out DIR]
   python -I tools/sprite_depth/sprite_depth.py stats           totals of the written .dep files
@@ -221,11 +222,72 @@ def decode_bam(data: bytes) -> Bam:
   return Bam(frames, cycles, lookup, pal)
 
 
+# Palette entry 1 is the shadow on the floor in every creature BAM but these. data/bamshadow.tsv says where theirs is;
+# load_bam puts it right, so every tool sees shadow = 1, and the DLL (gl_world) reads the same file.
+SHADOW_FILE = os.path.join(os.path.dirname(TOOLS), "data", "bamshadow.tsv")
+OWN_ENTRY = re.compile("ABSB$|EBBB$")  # plain abishai, Ebb Creakknees: the pure black entry near the end
+EXTRA_ENTRY = {"CWLKMDRB": 255}  # the modron's wings throw their shadow with a second entry
+NO_SHADOW = re.compile("TRZB$|SM3B$|^IG|UHDB$")  # entry 1 is the body's own black
+_shadows: dict[str, tuple[int, int]] | None = None
+
+
+def find_shadow(name: str, bam: Bam) -> tuple[int, int] | None:
+  """(shadow entry besides 1, 0 = none; entry that stands in for 1 where 1 is body, 0 = it is shadow), None = normal."""
+  if name in EXTRA_ENTRY:
+    return EXTRA_ENTRY[name], 0
+  own = OWN_ENTRY.search(name)
+  if not own and not NO_SHADOW.search(name):
+    return None
+  n = sum(np.bincount(f.idx.ravel(), minlength=256) for f in bam.frames)
+  n[:2] = 0
+  shadow = int(np.argmax(np.where(bam.palette.max(1) == 0, n, 0))) if own else 0
+  d = np.abs(bam.palette.astype(int) - bam.palette[1].astype(int)).sum(1) + np.where(n > 0, 0, 9999)
+  if shadow:
+    d[shadow] = 9999
+  return shadow, int(np.argmin(d))
+
+
+def write_shadows() -> int:
+  rows = []
+  for name in read_list():
+    r = find_shadow(name, decode_bam(read_res(name, "BAM")))
+    if r:
+      rows.append((name, *r))
+  with open(SHADOW_FILE, "w", encoding="utf-8", newline="\n") as f:
+    f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n"
+            "# Creature BAMs whose floor shadow is not (only) palette entry 1. Written by\n"
+            "# `python -I tools/sprite_depth/sprite_depth.py shadows`; read by that tool and by the lighting module.\n"
+            "# BAM, shadow entry besides 1 (0 = none), entry whose colour stands in for entry 1 (0 = entry 1 is shadow)\n")
+    for r in rows:
+      f.write("%s\t%d\t%d\n" % r)
+  return len(rows)
+
+
+def read_shadows() -> dict[str, tuple[int, int]]:
+  global _shadows
+  if _shadows is None:
+    rows = (x.split() for x in open(SHADOW_FILE, encoding="utf-8") if x.strip() and x[0] != "#")
+    _shadows = {r[0]: (int(r[1]), int(r[2])) for r in rows}
+  return _shadows
+
+
+def normalise_shadow(bam: Bam, shadow: int, stand_in: int) -> None:
+  for f in bam.frames:
+    other = f.idx == shadow if shadow else None
+    if stand_in:
+      f.idx[f.idx == 1] = stand_in
+    if other is not None:
+      f.idx[other] = 1
+
+
 def load_bam(name: str) -> tuple[Bam, bytes]:
   d = read_res(name, "BAM")
   if d is None:
     raise FileNotFoundError(f"{name}.BAM")
-  return decode_bam(d), d
+  bam = decode_bam(d)
+  if name.upper() in read_shadows():
+    normalise_shadow(bam, *read_shadows()[name.upper()])
+  return bam, d
 
 
 # ---------------------------------------------------------------- height model (pure)
@@ -662,6 +724,7 @@ def main(argv: list[str]) -> None:
   ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
   sub = ap.add_subparsers(dest="cmd", required=True)
   sub.add_parser("list")
+  sub.add_parser("shadows")
   r = sub.add_parser("run")
   r.add_argument("--only")
   r.add_argument("--limit", type=int, default=0)
@@ -680,6 +743,8 @@ def main(argv: list[str]) -> None:
   if a.cmd == "list":
     rows = write_list()
     print(f"{len(rows)} BAMs -> {LIST_FILE}")
+  elif a.cmd == "shadows":
+    print(f"{write_shadows()} BAMs -> {SHADOW_FILE}")
   elif a.cmd == "run":
     run(a)
   elif a.cmd == "review":
