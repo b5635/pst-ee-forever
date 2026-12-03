@@ -917,6 +917,24 @@ inline constexpr uint8_t kHitFeedbackCallBytes[] = {0xE8, 0xC2, 0x93, 0xFF, 0xFF
 inline constexpr uint8_t kSwingHit1Bytes[] = {0xE8, 0x21, 0x09, 0xFE, 0xFF};
 inline constexpr uint8_t kSwingHit2Bytes[] = {0xE8, 0x1B, 0x08, 0xFE, 0xFF};
 inline constexpr uint8_t kSwingHit3Bytes[] = {0xE8, 0x7E, 0x05, 0xFE, 0xFF};
+// Dry run of Hit (engine::HitNeeds): its d20 (lin L154, CUtil::UtilRandInt(20, ..) + 1, win 1404148C2) is ours and its
+// two ApplyCriticals calls (a critical hit L~620 / a critical miss, win 1404154F8 and 1404156D0 -> 1403FC470) do nothing;
+// the FeedBack calls (1404153E9, 140415690, 140415759) go through our hooks, which drop them; the roll breakdown for the
+// combat log ("Roll:11 +Luck:0 ...") is posted only when CInfGame +0xB990 is set (cmp at 14041542E): 0 for the call.
+// Everything else in Hit only reads. The weapon: CGameSprite +0xFB8 m_equipment.m_items (CItem*[]), +0xFC0 selected
+// slot (byte), +0xFC2 selected ability (word); read the same way in Swing (win 1404335F0..140433637).
+inline constexpr uint8_t kHitRandBytes[] = {0xE8, 0xB9, 0x24, 0x07, 0x00};
+inline constexpr uint8_t kHitCrit1Bytes[] = {0xE8, 0x73, 0x6F, 0xFE, 0xFF};
+inline constexpr uint8_t kHitCrit2Bytes[] = {0xE8, 0x9B, 0x6D, 0xFE, 0xFF};
+inline constexpr uint8_t kHitVerboseBytes[] = {0x83, 0xB9, 0x90, 0xB9, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kSwingItemsBytes[] = {0x48, 0x8B, 0x8B, 0xB8, 0x0F, 0x00, 0x00};
+inline constexpr uint8_t kSwingSlotBytes[] = {0x0F, 0xB6, 0x83, 0xC0, 0x0F, 0x00, 0x00};
+inline constexpr uint8_t kSwingAbilityBytes[] = {0x0F, 0xB7, 0x83, 0xC2, 0x0F, 0x00, 0x00};
+constexpr uint32_t kRvaHitRand = 0x4148C2, kRvaHitCrit1 = 0x4154F8, kRvaHitCrit2 = 0x4156D0, kRvaHitVerbose = 0x41542E,
+                   kRvaSwingItems = 0x4335F0, kRvaSwingSlot = 0x433629, kRvaSwingAbility = 0x433637;
+constexpr uint64_t kVaApplyCriticals = 0x1403FC470ull;
+constexpr uint32_t kOffGameVerboseRolls = 0xB990, kOffSpriteItems = 0xFB8, kOffSpriteWeaponSlot = 0xFC0,
+                   kOffSpriteWeaponAbility = 0xFC2;
 constexpr uint32_t kRvaHitFeedbackCall = 0x415759, kRvaSwingHit1 = 0x433E8A, kRvaSwingHit2 = 0x433F90;
 constexpr uint32_t kRvaSwingHit3 = 0x43422D;
 // Bit n set = Swing.hitN is the melee roll (maneuvers filter only these). The Windows sites are not in the
@@ -1547,6 +1565,13 @@ inline constexpr Symbol kAll[] = {
              "lin 1B8840 / win 14018E30B"),
     PSTF_SYM("Hit.feedback4", kRvaHitFeedbackCall, kHitFeedbackCallBytes, "lin 4C29F0 L639 / win 140415759"),
     PSTF_SYM("CGameSprite::FeedBack", kRvaFeedBack, kFeedBackBytes, "lin 4BD4E0 / win 14040EB20"),
+    PSTF_SYM("Hit.rand", kRvaHitRand, kHitRandBytes, "lin 4C29F0 L154 / win 1404148C2"),
+    PSTF_SYM("Hit.criticals1", kRvaHitCrit1, kHitCrit1Bytes, "lin 4C29F0 / win 1404154F8"),
+    PSTF_SYM("Hit.criticals2", kRvaHitCrit2, kHitCrit2Bytes, "lin 4C29F0 / win 1404156D0"),
+    PSTF_SYM("Hit.verbose", kRvaHitVerbose, kHitVerboseBytes, "lin 4C29F0 (game +11876) / win 14041542E"),
+    PSTF_SYM("Swing.items", kRvaSwingItems, kSwingItemsBytes, "lin 4EAC10 / win 1404335F0"),
+    PSTF_SYM("Swing.slot", kRvaSwingSlot, kSwingSlotBytes, "lin 4EAC10 / win 140433629"),
+    PSTF_SYM("Swing.ability", kRvaSwingAbility, kSwingAbilityBytes, "lin 4EAC10 / win 140433637"),
     PSTF_SYM("Swing.hit1", kRvaSwingHit1, kSwingHit1Bytes, "lin 4EAC10 / win 140433E8A"),
     PSTF_SYM("Swing.hit2", kRvaSwingHit2, kSwingHit2Bytes, "win 140433F90"),
     PSTF_SYM("Swing.hit3", kRvaSwingHit3, kSwingHit3Bytes, "win 14043422D"),

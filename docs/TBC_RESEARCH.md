@@ -204,7 +204,9 @@ lines (expected 15 per second at normal speed, unpaused).
   `Dead_Truce` == 1 (L178-L190); roll d20 + luck (stats +0x42) clamped 1..20 (L154-L167); + the target's AC modifier
   for the ability's damage type (ability +0x1C, L200-L266); + HitMod (stats +0x200, L272); further terms from L275;
   halved when sprite byte +0x48B0 is set (L613); hit = total >= threshold (L565); `FeedBack(4, total, hit, roll, ..)`
-  (L638) does not carry the threshold. Our hover chance uses THAC0 - AC only (plan phase 2).
+  (L638) does not carry the threshold. The hover chance runs this function dry with a forced d20 (`engine::HitNeeds`:
+  d20 call 1404148C2, `ApplyCriticals` 1404154F8 / 1404156D0 skipped, verbose rolls CInfGame +0xB990 off), never a copy
+  of its terms.
 - **Renderable flag**, sprite +0x3910 (PST only): `CGameSprite::Render` returns early when it is 0 (win 1403DD820
   L194); GetNearest/GetAllInRange/GetAllInPoly/GetAllTypeInArea/GetCharacterCriteria/Spell/GroupAttack skip such
   sprites; Abyssal Fury, Celestial Host, Conflagration and Death Bolt read and write it; `CMessageSetRenderable::Run`
@@ -425,7 +427,8 @@ become 4 (no expiry during someone else's turn).
 ### 10.4 HUD
 - Hotbar: `const.ACTIONBAR_STATE_{WEAPONS,SPELLS,ITEMS,SPECIAL_ABILITES}` (115/116/117/...), slot =
   CInfGame+0x79C0 + 0x2A0 i, icon +0x128, disabled +0x29C; click = SetState + OnLButtonPressed(slot).
-- Hit chance: needs = THAC0 - AC (derived stats +0x10 / +0x06, Hit win 140414888), 5..95 %.
+- Hit chance: the engine's own Hit, run dry (§3.6); with `[tbc] hover_engine_hits=0` THAC0 - AC (derived stats +0x10 /
+  +0x06, Hit win 140414888), 5..95 %.
 - Dice: attack = FeedBack(this, 4, total, hit, roll) at 140415759; target from the three Swing -> Hit calls;
   saves = CheckSave inline hook (flags effect +0x40, bonus +0x44; rolls in the per-type bytes).
 

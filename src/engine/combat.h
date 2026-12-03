@@ -211,6 +211,8 @@ struct RollEvent {
   uint8_t outcome = 0;  // attack: 0 as the engine rolled, 1 blocked, 2 takedown (hit, no damage)
   uint8_t site = 0;     // attack: which of Swing's Hit calls rolled it (1..3, symbols.h Swing.hitN)
   bool crit = false;    // attack: the engine made it a critical hit (Hit's crit out-parameter)
+  int natural = 0;      // attack: the lowest natural d20 that hits, from a dry run right before the roll (0 unknown)
+  bool foreseen = true; // attack: the roll's verdict agreed with `natural`
 };
 // Floating text: every CFloatMessage the engine lists (CGameArea::AddToFloaterList, symbols.h kRvaAddFloater) is
 // shown to `fn` first; `fn` returns true to drop it (freed, never drawn; a combat-log copy is the caller's to make).
@@ -287,6 +289,12 @@ bool SpriteClass(int32_t id, uint8_t* cls, uint8_t* specific);
 int64_t SpriteState(int32_t id);
 
 // Derived stats for the hover card and hit chance.
+// The lowest natural d20 that hits `target` with the attacker's selected weapon (its main hand), by running the engine's
+// own CGameSprite::Hit dry: our d20, no feedback, no critical effects. 1 = always hits, 20 = only a natural 20; 0 = not
+// known (no weapon in the slot, hooks missing). Every term counts as the engine sees it now: luck, damage type AC, range,
+// invisibility, proficiency, Fist of Iron, an armed Trip. InstallHitDryRun needs InstallRollHooks. Game thread only.
+bool InstallHitDryRun();
+int HitNeeds(int32_t attacker, int32_t target);
 struct CombatStats {
   int thac0 = 0, ac = 0, hp = 0, max_hp = 0;
 };

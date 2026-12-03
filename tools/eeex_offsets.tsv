@@ -118,6 +118,10 @@ kOffAnimRunScale	0x1cf8	CGameAnimationType: (past its end)
 kOffAnimWalkScale	0x1cf0	CGameAnimationType: (past its end)
 kOffAnimMoveScale	0xa	CGameAnimationType: m_moveScale
 kOffAreaBattleCounter	0xfc4	CGameArea: m_nBattleSongCounter
+kOffGameVerboseRolls	0xb990	CInfGame: m_options.m_bDisplayExtraCombatInfo
+kOffSpriteItems	0xfb8	CGameSprite: m_equipment.m_items
+kOffSpriteWeaponSlot	0xfc0	CGameSprite: m_equipment.m_selectedWeapon
+kOffSpriteWeaponAbility	0xfc2	CGameSprite: m_equipment.m_selectedWeaponAbility
 kOffStatThac0	0x10	CDerivedStats: CDerivedStatsTemplate::m_nTHAC0
 kOffStatAc	0x6	CDerivedStats: CDerivedStatsTemplate::m_nArmorClass
 kOffSpriteAttackFudge	0x49bc	CGameSprite: m_startedSwing

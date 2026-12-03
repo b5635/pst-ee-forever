@@ -91,5 +91,6 @@
 ^INI:smooth\.	S175 smooth/smooth_lock/smooth_cam
 ^INI:dev\.	n/a: test driver (autoload, Lua console)
 ^INI:cinematic\.	tests/ingame/cinematic.lua
+^INI:hires\.	tests/ingame/hires_area.lua, hires_sprites.lua, hires_effects.lua
 ^INI:lighting\.	S175 lighting suites
 ^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites

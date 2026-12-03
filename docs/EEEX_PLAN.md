@@ -35,7 +35,7 @@ Input that lives outside git: `resources/EEex-Torment-main/` (clone of https://g
 |---|---|---|---|---|
 | 0 | Audit tooling in `tools/`, guards in `tests/tools` | high | S | done 2026-12-02 |
 | 1 | Save banner: death and polymorph rolls swapped | high (visible bug) | S | done 2026-12-02 |
-| 2 | Hover "NN% to hit" from the engine's own numbers | high | M | open |
+| 2 | Hover "NN% to hit" from the engine's own numbers | high | M | done 2026-12-02 |
 | 3 | Coexistence with EEex (detection, call-through, tested matrix) | high | M | 3.1-3.4 done 2026-12-02; 3.5/3.6 wait for the EEex release zip (owner) |
 | 4 | Engine facts applied (renderable flag, cinematic camera, RestParty, hotbar slot 11, ...) | medium | M | done 2026-12-02 |
 | 5 | Name map repair from EEex's verified labels | medium | M (mostly machine time) | open |
@@ -50,7 +50,7 @@ the coexistence warning (3.4) is cheap and protects players now.
 
 ## Phase 0: audit tooling and guards
 
-Today the audit lives in `build/eeex_review/` (not in git): `layout.py` (struct layouts from EEex's header),
+The audit started as scratch scripts (now folded into `tools/eeex_audit.py`): `layout.py` (struct layouts from EEex's header),
 `offcmp.py` (our `kOff*` constants against those layouts), `cmpnames.py` (EEex names against `names_win.tsv`),
 `compat.py` (EEex pattern windows and write sites against our checked bytes).
 
@@ -75,7 +75,7 @@ Today the audit lives in `build/eeex_review/` (not in git): `layout.py` (struct 
 - pad self-check is 0; sizes CGameSprite 0x52C8, CGameEffect 0x160, CAIAction 0x80, uiMenu 0x98, CInfGame 0xD140,
   CBaldurChitin 0x1910 (the EEex asserts and its PLAN.md);
 - each `kOff*` maps to the accepted field in `tools/eeex_offsets.tsv` (our constant, EEex field path; written once
-  from today's `build/eeex_review/offset_audit.txt`, reviewed by hand). A new offset with no row fails the test
+  from the first offset audit, reviewed by hand). A new offset with no row fails the test
   until someone adds the row: the offset gets a second, independent check;
 - the 51 shared addresses agree (`addrs`).
 
@@ -138,26 +138,17 @@ Done: unit + in-game pass; `tbc_moves2.lua` (knock-down) banners say "(Death)".
 - total halved when sprite byte +0x48B0 is set (L613); hit = total >= threshold (L565); then the critical paths.
 - `FeedBack(4, total, hit, roll, ...)` (L638) carries total, verdict and roll, not the threshold.
 
-2.1 RE first: finish the term list (L275-L560) into TBC_RESEARCH.md §3.2 with line numbers and Windows EAs; note
-which terms depend on the selected weapon/ability.
+Done differently from the first draft (a copied term list would have been a second rules engine): the hover asks
+the engine itself. `engine::HitNeeds` (combat.cpp) runs `CGameSprite::Hit` dry: its d20 call (win 1404148C2) answers
+with a forced number, the two `ApplyCriticals` calls (1404154F8, 1404156D0) do nothing, its feedback is dropped and the
+verbose rolls option (CInfGame +0xB990) is off for the call. A binary search finds the lowest natural roll that hits
+(five calls at most), so every term above is in it, the mod's armed Trip too. `hover.h HitChanceNatural` turns it into
+a percentage. THAC0 - AC is used only when the manifest bytes differ or `[tbc] hover_engine_hits=0`.
 
-2.2 Exact path (preferred): every attack RollEvent already has `roll`, `total`, `success`, `target`, `site`. Keep a
-small table in tbc keyed by (attacker, target, weapon slot, ability): the engine's `total - clamp(roll + luck)` and
-its threshold when the verdict pins it down (a miss at total T gives threshold > T, a hit gives <= T). The hover
-uses it when present. Log `tbc: hover X: N% to hit for Y (engine: bonus B, threshold >= T)`.
-
-2.3 First swing (no engine data yet): a pure `HitChance(threshold, bonus)` in hover.h (natural 1 and 20 rules as Hit
-applies them, 5..95 %) fed by an adapter `engine::HitTerms(attacker, target)` that only reads what Hit reads (stats,
-the selected ability's type and bonus, `PartyHasItem("NTOKEN")` through the engine function, the `Dead_Truce`
-global through the engine's variable lookup). This is presentation; it never decides a hit. Every real swing
-compares: combat.log `HITCHK attacker target estimate B engine B'`; a difference is a bug in the term list.
-
-2.4 Tests: unit for `HitChance` and the observation table (miss/hit narrowing). In game `tests/ingame/tbc_hit.lua`
-(save 126, `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`): ten swings by two party members with different weapons; every
-swing's `HITCHK` must agree; the hover value after the first swing equals the engine-derived one. Toggle check:
-`[tbc] hover_engine_hits=0` falls back to today's formula and the test reports the difference.
-
-Done: no `HITCHK` mismatch in `tbc_hit.lua`, `tbc_apr.lua`, `attack_die.lua`; the hover shows the engine's number.
+Every real swing is checked: `HookHit` makes the dry run with the swing's own arguments right before it and writes
+combat.log `HITCHK` when the verdict differs. `tests/ingame/tbc_hit.lua`: asking changes nothing, luck -3 makes it
+exactly 3 harder, 12 swings with 0 wrong (save 126: natural 3+ = 90 %, THAC0 - AC said 75 %). `tbc_apr.lua`,
+`attack_die.lua` and `tbc_moves.lua` run without a `HITCHK` line.
 
 ---
 
