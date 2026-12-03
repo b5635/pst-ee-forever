@@ -78,6 +78,19 @@ void main() {
   // normal blend (u_fx 1) the opacity goes into the colour, the light blends (2) do not look at it.
   if (u_fx != 0) {
     float away = 1.0 - smoothstep(0.0, 0.03, low.a);
+    // The glow outside the old outline has no engine pixel of its own: it follows the ones near it (+-9 px).
+    vec4 we = e, wl = low;
+    float out_of = 1.0 - smoothstep(0.1, 0.5, low.a);
+    if (out_of > 0.0) {
+      for (int j = -3; j <= 3; ++j)
+        for (int i = -3; i <= 3; ++i) {
+          vec2 o = vec2(i, j) * 3.0 * u_px, q = v_uv + 4.0 * (dx * o.x + dy * o.y);
+          we += texture(u_mask, (gl_FragCoord.xy + o) / u_mask_size);
+          if (inside(q)) wl += texture(u_low, q);
+        }
+      e = mix(e, we, out_of);
+      low = mix(low, wl, out_of);
+    }
     vec3 c = h.rgb * clamp((e.rgb + 0.02) / (low.rgb + 0.02), 0.0, 2.5);
     // The engine's alpha is the mean of the palette colour's channels (measured: PSTF_HiresEffects(1, n)), 1 for the
     // cells it adds to the scene: the HD colour's own mean, or the outline.

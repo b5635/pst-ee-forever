@@ -280,6 +280,13 @@ Recipe (`tools/hires/effects.py run`, then `build`; `SPELLS` lists each spell's 
 3. `GRNDGLOW` is stippled light: blurred, not upscaled (`SMOOTH`).
 4. Dim glows the old art cuts off at a level (ragged disc round a fireball) fade out towards the outline (`soft_rim`);
    brightness there is the strongest channel, not luma, or pure red flames go dark.
+   Fade the alpha, never the colour: opacity comes from brightness, so a dimmed colour leaves a dark ring (S056ICBM).
+5. Bright edges end in light (`glow_edge`): the art fades over its last 5 px into its own blurred light, which goes on up to 8 px
+   past the outline (file margin 8; the shader takes fades and tints for it from the engine's pixels nearby). BAMs that are no
+   light source get none (`vfxemit.txt`); `SOLID` and the glow 0 rows of `data/vfxglow.tsv` keep a crisp outline. A change here
+   needs `build --force`, no new upscale.
+   Check both blends: by day `fx_soften` draws with the screen blend (adds c * alpha), at night the normal one is kept.
+   Open: a faint warm rim round the glow on dark floor at night (the effect mask's soft edge).
 
 Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
 - Every spell effect is a one-cell FX-surface blit. Its alpha is the mean of the pixel's palette colour channels (1 for additive
@@ -287,6 +294,8 @@ Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
   with the screen blend, which keeps colour and alpha as they are.
 - Colour = HD times (engine low-pass / x1 art low-pass) per channel, so tint, gamma and wall clipping carry over. The blend of
   the blit (normal, screen, 0x208) is kept; effect mask and emissive copies are the HD image too.
+- `GRNDGLOW` is the light a projectile throws on the floor (`CInfinity::FXLockPrepForLighting`): an additive ellipse at its
+  ground point, tinted with the projectile's light colour plus half of what the floor's tint is short of white (darker = stronger).
 - Left to the engine: effects in one blit with a creature, upside-down blits (flag 0x20), multiply blits.
 
 Open: the rest of the effect BAMs (names by spell number, `S056*` = SPWI506; find a spell's own with `PSTF_LightTrace`), area

@@ -27,7 +27,7 @@ S = P.S
 
 WORK = r"D:\hires\work\effects"
 OUT = os.path.join(os.path.dirname(P.OUT), "effects")
-SCALE, MARGIN = P.SCALE, P.MARGIN
+SCALE, MARGIN = P.SCALE, 8   # the glow outside the outline needs the room (8 = the most the loader takes)
 # What a spell draws (the trace of tests/ingame/lighting_spellfx.lua plus the spell's own number range).
 CAST = ["A003INTR"]
 SPELLS = {
@@ -37,6 +37,10 @@ SPELLS = {
 }
 GHOST = 0.08            # drift of a clip's worst frame that sends its frames through one by one
 RIM = 24 * SCALE
+GLOW = 3.5 * SCALE      # sigma of the light that spills over the outline
+STRENGTH = 1.0          # of that light
+EDGE = 5 * SCALE        # depth over which a bright edge rises to full
+SOLID = {"S056ITRL"}    # things, not light: their outline stays crisp (with the glow 0 rows of data/vfxglow.tsv)
 SMOOTH = {"GRNDGLOW"}   # stippled light: blurred, not upscaled (the model would draw the dots)
 
 
@@ -45,6 +49,20 @@ def names(a):
   for s in (a.spell.split(",") if a.spell else SPELLS):
     out += [n for n in SPELLS[s] if n not in out and (not a.only or re.search(a.only, n, re.I))]
   return out
+
+
+def solid(name):
+  """Drawn as it is, no soft edge and no light of its own: SOLID and what the lighting module is told not to let glow."""
+  with open(os.path.join(HERE, "..", "..", "data", "vfxglow.tsv"), encoding="utf-8") as f:
+    rows = [l.split() for l in f if l.strip() and not l.startswith("#")]
+  hit = [r[1] for r in rows if re.fullmatch(re.escape(r[0]).replace(r"\?", "."), name, re.I)]
+  return name in SOLID or (bool(hit) and hit[0] == "0")
+
+
+def emits(name):
+  """Whether the lighting module counts the BAM as a light (tools/vfxscan.py leaves out smoke and shadows): only light spills."""
+  fn = os.path.join(os.path.dirname(os.path.dirname(OUT)), "vfx", "vfxemit.txt")
+  with open(fn, encoding="utf-8") as f: return name.upper() in {l.split()[0].upper() for l in f if l.strip() and l[0] != "#"}
 
 
 def cell_of(bam):
@@ -208,19 +226,49 @@ def upscaled(name, bam, cell, model):
 
 def soft_rim(rgb, alpha):
   """The old art cuts its glows off at a dim level (a ragged disc round a fireball): dim light fades out towards the outline,
-  over up to RIM texels and at most half as deep as the patch is thick. Bright edges (flames, ice) stay as they are."""
+  over up to RIM texels and at most half as deep as the patch is thick. Bright edges (flames, ice) stay as they are.
+  Returns the new alpha. The colour must stay: the opacity comes from the brightness, so a dimmed colour is darker than
+  the floor before it is transparent, and the glow gets a dark ring (S056ICBM)."""
   inside = alpha > 0.5
   depth = ndi.distance_transform_edt(inside)
   lab, n = ndi.label(inside)
-  if not n: return rgb
+  if not n: return alpha
   thick = np.concatenate([[1.0], ndi.maximum(depth, lab, range(1, n + 1))])[lab]
   x = np.clip(depth / np.clip(0.5 * thick, 1, RIM), 0, 1)
   top = ndi.gaussian_filter(rgb.max(-1).astype(np.float32), 4)  # not luma: pure red is a bright flame
   k = 1 - np.clip((top - 110) / 60, 0, 1)
-  return np.round(rgb * (1 - k * (1 - x * x * (3 - 2 * x)))[..., None]).astype(np.uint8)
+  return alpha * (1 - k * (1 - x * x * (3 - 2 * x)))
 
 
-def hd_frame(f, up, cell):
+def glow_edge(rgb, alpha):
+  """A bright edge ends in light instead of at a line: the art fades towards its outline over EDGE texels (thin parts keep their
+  middle) into its own blurred light, which goes on past the outline. Further in the art stays as it is. The same file is
+  drawn with a light blend (adds c * alpha) and the normal one (c at opacity mean(c) * alpha): the glow keeps the colour of the
+  bright texels near it, so it is neither stronger than the art in the first nor darker than the floor in the second."""
+  g = lambda v, s: ndi.gaussian_filter(v, (s, s, 0))
+  inside = alpha > 0.5
+  if not inside.any(): return rgb, alpha
+  depth = ndi.distance_transform_edt(inside)
+  thick = np.maximum(ndi.maximum_filter(depth, 2 * EDGE + 1), 1)  # of the part it is in: a thin spike on a big body is thin
+  x = np.clip(depth / np.clip(0.6 * thick, 1, EDGE), 0, 1)
+  f = (np.clip(alpha * 2, 0, 1) * (0.1 + 0.9 * x * x * (3 - 2 * x)))[..., None]
+  c1, a1 = rgb.astype(np.float32) / 255, alpha[..., None].astype(np.float32)
+  top = c1.max(-1, keepdims=True)
+  w = a1 * top * top + 1e-5 * a1
+  near = g(c1 * w, GLOW / 2) / np.maximum(g(w, GLOW / 2), 1e-7)
+  far = g(c1 * w, GLOW) / np.maximum(g(w, GLOW), 1e-7)
+  mix = np.clip(g(a1, GLOW / 2) * 4, 0, 1)
+  c2 = near * mix + far * (1 - mix)
+  h, wd = alpha.shape
+  rim = np.minimum.outer(np.minimum(np.arange(h), np.arange(h)[::-1]), np.minimum(np.arange(wd), np.arange(wd)[::-1]))
+  light = 0.6 * g(a1 * top, GLOW / 2) + 0.4 * g(a1 * top, GLOW)
+  a2 = np.clip(STRENGTH * light / np.maximum(c2.max(-1, keepdims=True), 0.05), 0, 1) * np.clip(rim / (4 * SCALE), 0, 1)[..., None]
+  a = a1 * f + a2 * (1 - f)
+  c = (c1 * a1 * f + c2 * a2 * (1 - f)) / np.maximum(a, 1e-5)
+  return np.clip(np.round(c * 255), 0, 255).astype(np.uint8), np.clip(a[..., 0], 0, 1)
+
+
+def hd_frame(f, up, cell, crisp=False, spill=True):
   """One BAM frame -> (RGBA x4, low-pass x1), MARGIN x1 px on every side. The alpha is the x1 outline without its
   staircase; sparks of a pixel or two keep theirs (blurred, then raised)."""
   w, h, ax, ay = cell
@@ -236,7 +284,10 @@ def hd_frame(f, up, cell):
     out[dst + (slice(0, 3),)] = up[src]
     out[dst + (3,)] = np.round(alpha[src] * 255)
   low = P.low_pass(out)  # before the rim is softened: the shader divides by it, so it must still match the x1 art
-  out[..., :3] = soft_rim(out[..., :3], out[..., 3] / 255.0)
+  if not crisp:
+    a = soft_rim(out[..., :3], out[..., 3] / 255.0)
+    if spill: out[..., :3], a = glow_edge(out[..., :3], a)
+    out[..., 3] = np.round(a * 255)
   return out, low
 
 
@@ -250,8 +301,9 @@ def build_one(job):
   if not all(f and os.path.exists(f) for f in files): return name, "missing"
   if not force and os.path.exists(dst) and os.path.getmtime(dst) >= max(map(os.path.getmtime, files)): return name, ""
   hd = upscaled(name, bam, cell, model)
-  frames = [hd_frame(f, hd[i], cell) + (None,) if i in hd else None for i, f in enumerate(bam.frames)]
-  size = P.write_hds(dst, bam, raw, frames, False)
+  crisp, spill = solid(name), emits(name)
+  frames = [hd_frame(f, hd[i], cell, crisp, spill) + (None,) if i in hd else None for i, f in enumerate(bam.frames)]
+  size = P.write_hds(dst, bam, raw, frames, False, MARGIN)
   return name, f"{name}: {len(hd)}/{len(bam.frames)} frames, {size / 1048576:.1f} MB"
 
 
