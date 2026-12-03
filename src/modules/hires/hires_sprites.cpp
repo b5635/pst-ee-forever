@@ -3,6 +3,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cwctype>
 #include <map>
@@ -72,11 +73,21 @@ void main() {
       w += k;
     }
   e /= w;
-  // An effect drawn with opacity t (SRC_ALPHA blend over nothing) left colour * t and alpha t * t.
+  // Effects (light on black): the HD light times how much brighter the engine's is than the x1 art, per channel, so a
+  // tint, the gamma and a wall's edge carry over. The buffer holds the engine's colour and alpha unmultiplied; with the
+  // normal blend (u_fx 1) the opacity goes into the colour, the light blends (2) do not look at it.
   if (u_fx != 0) {
-    top = sqrt(top);
-    e.a /= max(top, 0.01);
-    raw.a = sqrt(raw.a);
+    float away = 1.0 - smoothstep(0.0, 0.03, low.a);
+    vec3 c = h.rgb * clamp((e.rgb + 0.02) / (low.rgb + 0.02), 0.0, 2.5);
+    // The engine's alpha is the mean of the palette colour's channels (measured: PSTF_HiresEffects(1, n)), 1 for the
+    // cells it adds to the scene: the HD colour's own mean, or the outline.
+    const vec3 third = vec3(1.0 / 3.0);
+    float t = clamp(e.a / max(low.a, 0.05), 0.0, 1.0);
+    float glow = clamp(dot(h.rgb, third) * clamp(e.a / max(dot(low.rgb, third), 0.02), 0.0, 2.0), 0.0, 1.0);
+    float a = mix(glow, h.a * t, smoothstep(0.85, 0.97, t));
+    if (u_fx == 1) c *= a / max(h.a, 0.01);
+    gl_FragColor = vec4(c + raw.rgb * away * (u_fx == 1 ? raw.a : 1.0), a + raw.a * away);
+    return;
   }
   vec3 ec = e.rgb / max(e.a, 0.02), lc = low.rgb / max(low.a, 0.02), hc = h.rgb / max(h.a, 0.004);
   float gain = clamp(luma(ec) / max(luma(lc), 0.03), 0.0, 2.0);
@@ -193,6 +204,7 @@ using SpriteMap = std::map<std::string, Sprite>;
 SpriteMap g_sprites, g_effects;  // every .HDS found at install (hires\\sprites, hires\\effects), tables read on first use
 bool g_fx_on = false;
 uint64_t g_fx_draws = 0, g_fx_again = 0;
+int g_fx_dump = 0;  // probe: effect draws left to log
 std::string g_fx_last;
 std::unordered_map<std::string, Frame> g_frames;
 uint64_t g_frame_no = 0, g_draws = 0, g_recolored = 0, g_loads = 0, g_failed = 0, g_mismatch = 0, g_evicted = 0;
@@ -421,6 +433,31 @@ bool Begin() {
   return true;
 }
 
+// Probe: what the engine's own draw put into the buffer (colour and alpha as its shader gave them).
+void LogBuffer(const engine::EngineSpriteDraw& c, const lighting::ViewMap& vm, const int blit[4], uint32_t flags) {
+  float x0, y0, x1, y1;
+  lighting::ToPhys(vm, float(blit[0]), float(blit[1]), &x0, &y0);
+  lighting::ToPhys(vm, float(blit[2]), float(blit[3]), &x1, &y1);
+  int l = int(std::min(x0, x1)), b = int(std::min(y0, y1)), r = int(std::max(x0, x1)), t = int(std::max(y0, y1));
+  l = std::max(l, 0), b = std::max(b, 0), r = std::min(r, g_mask_w), t = std::min(t, g_mask_h);
+  if (r <= l || t <= b) return;
+  std::vector<uint8_t> px(size_t(r - l) * size_t(t - b) * 4);
+  g_gl.BindFramebuffer(kReadFb, g_mask_fbo);
+  g_gl.ReadPixels(l, b, r - l, t - b, kRgba, kUByte, px.data());
+  uint64_t n = 0, s[4] = {}, hist[4] = {};
+  for (size_t i = 0; i < px.size(); i += 4) {
+    if (!px[i] && !px[i + 1] && !px[i + 2] && !px[i + 3]) continue;
+    ++n;
+    for (int k = 0; k < 4; ++k) s[k] += px[i + k];
+    ++hist[px[i + 3] == 0 ? 0 : px[i + 3] < 128 ? 1 : px[i + 3] < 255 ? 2 : 3];
+  }
+  const double d = n ? double(n) : 1.0;
+  Log("hires: effect %s %d/%d flags %08X: %llu px, mean %.0f %.0f %.0f, alpha %.0f (0: %llu, low: %llu, high: %llu, 255: %llu)", c.resref,
+      c.cycle, c.frame, flags, static_cast<unsigned long long>(n), double(s[0]) / d, double(s[1]) / d, double(s[2]) / d, double(s[3]) / d,
+      static_cast<unsigned long long>(hist[0]), static_cast<unsigned long long>(hist[1]), static_cast<unsigned long long>(hist[2]),
+      static_cast<unsigned long long>(hist[3]));
+}
+
 void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint32_t flags) {
   auto& gl = g_gl;
   if (!again) {
@@ -446,7 +483,7 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.ActiveTexture(kTexture0 + 3);
       gl.BindTexture(kTex2D, g_cur_frame->reg);
     } else {
-      gl.Uniform1i(p.fx, c.fx);
+      gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) ? 2 : 1);
       gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
       gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
     }
@@ -480,6 +517,10 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
     }
     gl.End();
     if (c.fx) {
+      if (!again && g_fx_dump > 0) {
+        --g_fx_dump;
+        LogBuffer(c, vm, blit, flags);
+      }
       ++(again ? g_fx_again : g_fx_draws);
       g_fx_last = c.resref;
     } else {
@@ -510,11 +551,12 @@ int __cdecl LuaSprites(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_HiresEffects([on]) -> "on=1 files=.. draws=.. again=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. last=RES"
+// PSTF_HiresEffects([on[, n]]) (n = log what the engine drew for the next n effect draws) -> "on=1 files=.. draws=.. again=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. last=RES"
 // (again = effect mask and emissive copies; loads and later are shared with the sprites).
 int __cdecl LuaEffects(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on >= 0) g_fx_on = on != 0 && !g_effects.empty();
+  g_fx_dump = static_cast<int>(engine::LuaNumberArg(L, 2, g_fx_dump));
   char b[320];
   snprintf(b, sizeof b, "on=%d files=%zu draws=%llu again=%llu loads=%llu failed=%llu mismatch=%llu textures=%zu load_ms_max=%.1f last=%s",
            g_fx_on ? 1 : 0, g_effects.size(), static_cast<unsigned long long>(g_fx_draws), static_cast<unsigned long long>(g_fx_again),

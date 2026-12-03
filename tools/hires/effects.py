@@ -35,6 +35,8 @@ SPELLS = {
   "spiritual_hammer": CAST + ["SP24SPHM"],
   "fire_and_ice": CAST + ["S056FRBL", "S056FTRL", "S056FEXP", "S056ICBL", "S056ICBM", "S056ITRL", "S056CKLL"],
 }
+GHOST = 0.08            # drift of a clip's worst frame that sends its frames through one by one
+RIM = 24 * SCALE
 SMOOTH = {"GRNDGLOW"}   # stippled light: blurred, not upscaled (the model would draw the dots)
 
 
@@ -87,19 +89,65 @@ def frame_cell(bam, i, cell):
   return put(f, cell, np.zeros((cell[1], cell[0], 3), np.uint8), bam.palette[f.idx])
 
 
+def infer(comfy, tag, frames, mode):
+  """mode: 7b / 3b = the clip as it is. The video model squeezes four frames into one, so a burst that changes fast ghosts
+  (old sparks stay, new ones are missing). 7b-hold: every frame is held for four; 7b-still: every frame on its own."""
+  model, _, how = mode.partition("-")
+  if how == "still": return np.concatenate([P.infer(comfy, f"{tag}_{j:03d}", [f], model) for j, f in enumerate(frames)])
+  if how == "hold": return P.infer(comfy, tag, [frames[0]] + [f for f in frames[1:] for _ in range(4)], model)[np.r_[0, 3:4 * len(frames) - 3:4]]
+  return P.infer(comfy, tag, frames, model)
+
+
 def work_file(model, name, c): return os.path.join(WORK, model, f"{name}_{c:02d}.npz")
 
 
+def drift(x1, up):
+  """How far an upscaled frame's light is from the x1 one's, both blurred over a pixel (0 = same, 1 = all of it)."""
+  h, w = x1.shape[:2]
+  g = lambda v: ndi.gaussian_filter(v, (P.BLUR, P.BLUR, 0))
+  x = g(x1.astype(np.float32))
+  return float(np.abs(g(up.astype(np.float32).reshape(h, SCALE, w, SCALE, 3).mean((1, 3))) - x).sum() / max(x.sum(), 1.0))
+
+
+def clip_drift(fn, bam, cell):
+  z = np.load(fn)
+  rgb = z["rgb"]
+  return max(drift(frame_cell(bam, int(i), cell), rgb[j]) for j, i in enumerate(z["frame"]))
+
+
+def chosen(name, c, bam, cell):
+  """The clip file auto uses: the video one, or, where that ghosts, the frames upscaled one by one. None = still to do."""
+  video, still = work_file("7b", name, c), work_file("7b-still", name, c)
+  if os.path.exists(still): return still
+  return video if os.path.exists(video) and clip_drift(video, bam, cell) <= GHOST else None
+
+
 def run(a):
+  if a.model != "auto": return run_model(a)
+  a.model = "7b"
+  run_model(a)
+  bad = []
+  for n in names(a):
+    if n in SMOOTH: continue
+    bam, _ = S.load_bam(n)
+    cell = cell_of(bam)
+    bad += [(n, c) for c in range(len(clips(bam, cell))) if os.path.exists(work_file("7b", n, c)) and not chosen(n, c, bam, cell)]
+  print(f"{len(bad)} clips ghost: their frames one by one", flush=True)
+  a.model = "7b-still"
+  run_model(a, bad)
+
+
+def run_model(a, jobs=None):
   os.makedirs(os.path.join(WORK, a.model), exist_ok=True)
   os.makedirs(os.path.join(P.WORK, "tmp"), exist_ok=True)
   comfy = U.Comfy(a.server)
   say = lambda m: print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
-  jobs = []
-  for n in names(a):
-    if n in SMOOTH: continue
-    bam, _ = S.load_bam(n)
-    jobs += [(n, c) for c in range(len(clips(bam, cell_of(bam))))]
+  if jobs is None:
+    jobs = []
+    for n in names(a):
+      if n in SMOOTH: continue
+      bam, _ = S.load_bam(n)
+      jobs += [(n, c) for c in range(len(clips(bam, cell_of(bam))))]
   say(f"{len(jobs)} clips for {a.server}, {a.model}")
   bad = {}
   while True:
@@ -119,7 +167,7 @@ def run(a):
         bam, _ = S.load_bam(n)
         cell = cell_of(bam)
         fr = clips(bam, cell)[c]
-        up = P.infer(comfy, f"fx{a.model}_{n}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in fr], a.model)
+        up = infer(comfy, f"fx{a.model}_{n}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in fr], a.model)
         if up.shape[1:] != (cell[1] * SCALE, cell[0] * SCALE, 3): raise RuntimeError(f"{n}: {up.shape}, cell {cell}")
         keep = [j for j, (_, k) in enumerate(fr) if k]
         np.savez_compressed(done + ".part.npz", rgb=up[keep], frame=np.array([fr[j][0] for j in keep]), cell=np.array(cell))
@@ -149,13 +197,27 @@ def upscaled(name, bam, cell, model):
       out[i] = np.clip(ndi.gaussian_filter(x, (2.0 * SCALE, 2.0 * SCALE, 0)), 0, 255).astype(np.uint8)
     return out
   for c in range(len(clips(bam, cell))):
-    fn = work_file(model, name, c)
-    if not os.path.exists(fn): return None
+    fn = chosen(name, c, bam, cell) if model == "auto" else work_file(model, name, c)
+    if not fn or not os.path.exists(fn): return None
     z = np.load(fn)
     if tuple(z["cell"]) != cell: raise RuntimeError(f"{fn}: cell {z['cell']}, expected {cell}")
     rgb = z["rgb"]
     for j, i in enumerate(z["frame"]): out[int(i)] = rgb[j]
   return out
+
+
+def soft_rim(rgb, alpha):
+  """The old art cuts its glows off at a dim level (a ragged disc round a fireball): dim light fades out towards the outline,
+  over up to RIM texels and at most half as deep as the patch is thick. Bright edges (flames, ice) stay as they are."""
+  inside = alpha > 0.5
+  depth = ndi.distance_transform_edt(inside)
+  lab, n = ndi.label(inside)
+  if not n: return rgb
+  thick = np.concatenate([[1.0], ndi.maximum(depth, lab, range(1, n + 1))])[lab]
+  x = np.clip(depth / np.clip(0.5 * thick, 1, RIM), 0, 1)
+  top = ndi.gaussian_filter(rgb.max(-1).astype(np.float32), 4)  # not luma: pure red is a bright flame
+  k = 1 - np.clip((top - 110) / 60, 0, 1)
+  return np.round(rgb * (1 - k * (1 - x * x * (3 - 2 * x)))[..., None]).astype(np.uint8)
 
 
 def hd_frame(f, up, cell):
@@ -173,15 +235,19 @@ def hd_frame(f, up, cell):
     src = (slice(sy0 * SCALE, sy1 * SCALE), slice(sx0 * SCALE, sx1 * SCALE))
     out[dst + (slice(0, 3),)] = up[src]
     out[dst + (3,)] = np.round(alpha[src] * 255)
-  return out, P.low_pass(out)
+  low = P.low_pass(out)  # before the rim is softened: the shader divides by it, so it must still match the x1 art
+  out[..., :3] = soft_rim(out[..., :3], out[..., 3] / 255.0)
+  return out, low
 
 
 def build_one(job):
   name, dst, force, model = job
   bam, raw = S.load_bam(name)
   cell = cell_of(bam)
-  files = [work_file(model, name, c) for c in range(len(clips(bam, cell)))] if name not in SMOOTH else [__file__]
-  if not all(map(os.path.exists, files)): return name, "missing"
+  files = [__file__]
+  if name not in SMOOTH:
+    files = [chosen(name, c, bam, cell) if model == "auto" else work_file(model, name, c) for c in range(len(clips(bam, cell)))]
+  if not all(f and os.path.exists(f) for f in files): return name, "missing"
   if not force and os.path.exists(dst) and os.path.getmtime(dst) >= max(map(os.path.getmtime, files)): return name, ""
   hd = upscaled(name, bam, cell, model)
   frames = [hd_frame(f, hd[i], cell) + (None,) if i in hd else None for i, f in enumerate(bam.frames)]
@@ -205,7 +271,7 @@ def status(a):
     bam, _ = S.load_bam(n)
     cell = cell_of(bam)
     k = len(clips(bam, cell))
-    done = k if n in SMOOTH else sum(os.path.exists(work_file(a.model, n, c)) for c in range(k))
+    done = k if n in SMOOTH else sum(bool(chosen(n, c, bam, cell)) if a.model == "auto" else os.path.exists(work_file(a.model, n, c)) for c in range(k))
     print(f"{n}: {done}/{k} clips, {len(bam.frames)} frames, cell {cell[0]}x{cell[1]}")
 
 
@@ -218,7 +284,7 @@ def sheet(a):
   for m in a.models.split(","):
     hd = upscaled(a.args[1], bam, cell, m)
     if hd is None: print(f"{m}: not there yet")
-    else: rows.append([hd[i] for i in pick])
+    else: rows.append([hd.get(i, np.zeros((cell[1] * SCALE, cell[0] * SCALE, 3), np.uint8)) for i in pick])
   Image.fromarray(np.vstack([np.hstack(r) for r in rows])).save(a.args[0])
 
 
@@ -229,11 +295,11 @@ if __name__ == "__main__":
   ap.add_argument("--spell", default="", help="comma list of " + ", ".join(SPELLS))
   ap.add_argument("--only", default="")
   ap.add_argument("--server", default="http://127.0.0.1:8188")
-  ap.add_argument("--model", default="7b", choices=U.MODELS)
+  ap.add_argument("--model", default="auto", choices=["auto", "7b", "3b", "7b-hold", "7b-still"])
   ap.add_argument("--out", default=OUT)
   ap.add_argument("--force", action="store_true")
   ap.add_argument("--jobs", type=int, default=4)
   ap.add_argument("--frames", default="")
-  ap.add_argument("--models", default="7b,3b")
+  ap.add_argument("--models", default="auto")
   a = ap.parse_args()
   {"run": run, "build": build, "status": status, "sheet": sheet}[a.cmd](a)
