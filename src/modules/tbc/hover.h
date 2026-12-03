@@ -17,6 +17,9 @@ inline int HitChancePercent(int thac0, int ac) {
   return faces * 5;
 }
 
+// The same from the engine's own numbers: the lowest natural d20 that hits (engine::HitNeeds, 1 = always).
+inline int HitChanceNatural(int natural) { return natural < 1 ? 0 : natural > 20 ? 5 : (21 - natural) * 5; }
+
 // The creature the hover card is about: the one the engine picked under the mouse (engine::PickedId, the object a
 // click selects or attacks: the cursor is inside its selection circle), when it is one of the candidates (alive in
 // the leader's area; combatants only in a fight). -1 otherwise (nothing, a door, a container, a bystander).

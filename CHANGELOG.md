@@ -26,6 +26,9 @@ New ini keys get their defaults the next time the game starts or the options win
   before the game writes the save, and notes it in the log.
 
 ### Changed
+- **The chance to hit is the real one** (`[tbc] hover_engine_hits`, on by default). The number next to the cursor
+  now comes from the game's own attack roll instead of THAC0 and AC alone. It counts luck, armor against your
+  weapon's damage type, range, invisibility, weapon bonuses and an armed Trip.
 - **Updating no longer resets your settings.** The zip doesn't ship `pst_forever\pst_forever.ini` anymore. The
   mod writes it the first time the game starts (or when you open `pst_forever_config.exe`), and after an update
   it adds any new options with their defaults and leaves your values alone. The previous file is kept as

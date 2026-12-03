@@ -682,6 +682,11 @@ TEST_CASE("tbc hover: hit chance from THAC0 and AC, 5..95 %") {
   CHECK(HitChancePercent(12, 2) == 55);   // the 64-HP undead (THAC0 12) against AC 2: needs 10
   CHECK(HitChancePercent(20, -10) == 5);  // needs 30: only a natural 20
   CHECK(HitChancePercent(5, 10) == 95);   // needs -5: all but a natural 1
+  CHECK(HitChanceNatural(1) == 100);      // a helpless target: no roll can miss
+  CHECK(HitChanceNatural(2) == 95);
+  CHECK(HitChanceNatural(8) == 65);
+  CHECK(HitChanceNatural(20) == 5);
+  CHECK(HitChanceNatural(0) == 0);
 }
 
 TEST_CASE("tbc hover: the engine's pick (what a click selects or attacks), candidates only") {

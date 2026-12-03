@@ -129,6 +129,8 @@ struct State {
   bool camera = true;                // [tbc] camera_follow: centre on whoever's turn it is
   Pt cam_from{0, 0}, cam_to{0, 0};
   uint32_t cam_t0 = 0;               // GetTickCount at the pan start; 0 = no pan
+  bool hover_engine = true;          // [tbc] hover_engine_hits: the chance to hit comes from the engine's own Hit
+  int hit_checks = 0, hit_wrong = 0; // swings whose verdict was compared with the dry run before them
   bool cam_smooth = true;            // [tbc] camera_smooth: follow the DRAWN position, once per frame
   bool cam_pre = false;              // the camera runs in the draw pass (true) or on ticks (false)
   CameraEase cam_ease;               // eased view centre (camera_logic.h)
@@ -2423,11 +2425,20 @@ void TakeRolls() {
     {
       char b[128];
       if (e.kind == engine::RollEvent::Attack)
-        std::snprintf(b, sizeof b, " attacks %s: d20 %d, total %d, needs %d -> %s", Name(e.target).c_str(), e.roll, e.total,
-                      e.needs, e.outcome == 1 ? "hit, BLOCKED" : e.outcome == 2 ? "hit, takedown (no damage)" : e.success ? "HIT" : "miss");
+        std::snprintf(b, sizeof b, " attacks %s: d20 %d, total %d, needs %d, natural %d+ -> %s", Name(e.target).c_str(), e.roll,
+                      e.total, e.needs, e.natural, e.outcome == 1 ? "hit, BLOCKED" : e.outcome == 2 ? "hit, takedown (no damage)" : e.success ? "HIT" : "miss");
       else
         std::snprintf(b, sizeof b, " saving throw: d20 %d, total %d -> %s", e.roll, e.total, e.success ? "SAVED" : "failed");
       CLog("ROLL", Name(e.actor) + b);
+    }
+    if (e.kind == engine::RollEvent::Attack && e.natural) {
+      ++g.hit_checks;
+      if (!e.foreseen) {
+        ++g.hit_wrong;
+        Log("tbc: HITCHK %s attacks %s: the dry run said natural %d+ hits, the roll of %d did not agree", Who(e.actor).c_str(),
+            Who(e.target).c_str(), e.natural, e.roll);
+        CLog("HITCHK", Name(e.actor) + ": natural " + std::to_string(e.natural) + "+ foreseen, rolled " + std::to_string(e.roll));
+      }
     }
     if (!g.dice_panel || e.kind != engine::RollEvent::Attack) continue;
     const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
@@ -2573,14 +2584,25 @@ void FillHover(HoverView* v) {
     v->ac = t.ac;
     v->needs = NeedsToHit(a.thac0, t.ac);
     v->chance = HitChancePercent(a.thac0, t.ac);
+    // The engine's own answer (a dry run of its Hit), asked again when the pair changes or every quarter second.
+    static int32_t hit_me = -1, hit_id = -1;
+    static uint32_t hit_t0 = 0;
+    static int hit_natural = 0;
+    const uint32_t hit_now = GetTickCount();
+    if (g.hover_engine && (me != hit_me || id != hit_id || hit_now - hit_t0 >= 250)) {
+      hit_natural = engine::HitNeeds(me, id);
+      hit_me = me, hit_id = id, hit_t0 = hit_now;
+    }
+    const int natural = g.hover_engine ? hit_natural : 0;
+    if (natural) v->chance = HitChanceNatural(natural);
     // BG3: "80%" next to the attack cursor, on a party member's own turn while no spell/item is being aimed
     v->aim = PartySlot(g.current) >= 0 && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
     static int32_t logged = -1;
     if (v->aim && logged != id) {
       logged = id;
-      Log("tbc: hover %s: %d%% to hit for %s (THAC0 %d vs AC %d, needs %d)", Who(id).c_str(), v->chance, Who(me).c_str(), a.thac0,
-          t.ac, v->needs);
+      Log("tbc: hover %s: %d%% to hit for %s (natural %d+ by the engine's Hit; THAC0 %d vs AC %d alone needs %d, %d%%)",
+          Who(id).c_str(), v->chance, Who(me).c_str(), natural, a.thac0, t.ac, v->needs, HitChancePercent(a.thac0, t.ac));
     }
   }
 }
@@ -3762,6 +3784,18 @@ int __cdecl LuaBarShift(engine::LuaState* L) {
   engine::LuaPushNumber(L, did ? 1 : 0);
   return 1;
 }
+// PSTF_HitNeeds(attacker, target) -> lowest natural d20 that hits with the selected weapon (0 unknown), the chance in %,
+// the THAC0 - AC chance in %, swings checked against their dry run so far, wrong ones.
+int __cdecl LuaHitNeeds(engine::LuaState* L) {
+  const int32_t a = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1)), t = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
+  const int n = engine::HitNeeds(a, t);
+  engine::CombatStats sa, st;
+  const int plain = engine::GetCombatStats(a, &sa) && engine::GetCombatStats(t, &st) ? HitChancePercent(sa.thac0, st.ac) : -1;
+  Log("lua: PSTF_HitNeeds(%s, %s) -> natural %d+, %d%% (THAC0 - AC: %d%%), %d swings checked, %d wrong", Who(a).c_str(),
+      Who(t).c_str(), n, HitChanceNatural(n), plain, g.hit_checks, g.hit_wrong);
+  for (int v : {n, HitChanceNatural(n), plain, g.hit_checks, g.hit_wrong}) engine::LuaPushNumber(L, v);
+  return 5;
+}
 // PSTF_Renderable(id[, quiet]) -> 1 drawn by the engine / 0 hidden / -1 no creature, how often something of ours was left out
 // for a hidden creature, 1 while a spell cinematic drives the camera.
 int __cdecl LuaRenderable(engine::LuaState* L) {
@@ -4518,6 +4552,7 @@ bool InstallTbc(const IniMap& ini) {
   g.music = IniBool(ini, "tbc.battle_music", true);
   g.camera = IniBool(ini, "tbc.camera_follow", true);
   g.cam_smooth = IniBool(ini, "tbc.camera_smooth", true);
+  g.hover_engine = IniBool(ini, "tbc.hover_engine_hits", true);
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
@@ -4647,6 +4682,10 @@ bool InstallTbc(const IniMap& ini) {
       g.ground_fx = g.draw && IniBool(ini, "tbc.ground_fx", true) && engine::InstallWorldPreDraw(&FxPreDraw) &&
                     engine::InstallWorldFloor(&DrawGroundFx);
       g.rolls = engine::InstallRollHooks();
+      if (g.hover_engine && !(g.rolls && engine::InstallHitDryRun())) {
+        g.hover_engine = false;
+        Log("tbc: the engine's attack roll differs from the manifest; the hover chance falls back to THAC0 - AC");
+      }
       if (g.save_banner && g.rolls) {
         engine::AddMenuText(BuildSaveBannerMenu());
         g.save_silenced = engine::SilenceSaveFeedback();
@@ -4753,6 +4792,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AttackDie", &LuaAttackDie);
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
   dev::AddLuaFunction("PSTF_Renderable", &LuaRenderable);
+  dev::AddLuaFunction("PSTF_HitNeeds", &LuaHitNeeds);
   dev::AddLuaFunction("PSTF_BarShift", &LuaBarShift);
   dev::AddLuaFunction("PSTF_CursorWorld", &LuaCursorWorld);
   dev::AddLuaFunction("PSTF_RollProbe", &LuaRollProbe);

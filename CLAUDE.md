@@ -251,14 +251,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn
   frame, `WipeAt`). Test: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\lighting_layers.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'lighting_layers: ok|TEST FAIL' -Close` (shots `logs\layer_<mode>_<split>.bmp`).
-  Lighting Shorts: `tools\showcase
-ecord_light.ps1 [-Only walk,spells,layers] [-Dry]` (bg3_lib + `light_lib.lua` +
-  `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `build
-ec\light\dry_<clip>\`; parks the mouse mid-screen:
+  Lighting Shorts: `tools\showcase\record_light.ps1 [-Only walk,spells,layers] [-Dry]` (bg3_lib + `light_lib.lua` +
+  `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `build\rec\light\dry_<clip>\`; parks the mouse mid-screen:
   at a window edge it scrolls the view off the lock camera), `python -I tools/showcase/make_light.py [--only ignus|layers]
   [--preview]` (cut points = the clips' `title X` notes, rows in SHORTS; reuses make_short.build).
-  `tools
-ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
+  `tools\record.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
   the display on the GTX 1660, D3D's default adapter the 4060 Ti without one; the game then runs in a 1024x768 window and
   gdigrab takes the desktop under its client area: a GL window's own surface reads as one stale frame).
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
@@ -746,10 +743,10 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   0x2C..): upscaled once in a guide palette, .HDS version 2 carries each texel's palette block, the shader takes the colour from the
   engine's x1 pixels of that block. Test `tests\ingame\hires_recolor.lua` (same env, `-Until 'hires_recolor: ok|TEST FAIL'`), sheet
   `python -I tools/hires/recolor_shots.py OUT.png [--box L,T,R,B] [--zoom K]`; colour check without the game:
-  `D:\hiresenv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
+  `D:\hires\venv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
   = full-size shot.
-- HD spell effects (`[hires] effects`, ini default 0 until the art is complete): `<game>\pst_foreverssets\hires\effects\<BAM>.HDS`, same
-  file format and module as the sprites. Art: `D:\hiresenv\Scripts\python.exe -I tools/hires/effects.py run|build|status [--spell
+- HD spell effects (`[hires] effects`, ini default 0 until the art is complete): `<game>\pst_forever\assets\hires\effects\<BAM>.HDS`, same
+  file format and module as the sprites. Art: `D:\hires\venv\Scripts\python.exe -I tools/hires/effects.py run|build|status [--spell
   magic_missile,..] [--server URL]` (one `run` per PC), `sheet OUT.png BAM [--frames ..] [--models 7b,7b-still]`. Test: `tools\with_ini.ps1 -Set
   'hires.effects=1' -Run { tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_effects.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'hires_effects: ok|TEST FAIL' -Close -Timeout 400 }`, then `python -I tools/hires/effect_shots.py OUT.png [--only RES] [--when day]
@@ -767,6 +764,11 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   -Close`. Probe `PSTF_Renderable(id[, quiet])` -> shown, skips so far, cinematic camera. `cinematic.lua` ends with Celestial Host.
 - Saves: `PSTF_SaveTest(id, bits[, bonus])` (harmless effect with a save: 1 spell, 2 breath, 4 death, 8 wands, 16 polymorph),
   `PSTF_SaveRolls(id)` (the nine roll bytes); log `tbc: X: save vs Death: roll 14 (arg 3) +0 = 14, saved`.
+- Hover chance to hit (`[tbc] hover_engine_hits`): `engine::HitNeeds` runs `CGameSprite::Hit` dry with a forced d20 (nothing
+  applied); every real swing is checked against it, combat.log `HITCHK` = they disagree. Test: `tools\launch.ps1 -Save 000000126
+  -Lua tests\ingame\tbc_hit.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_hit: ok|TEST FAIL' -Close -Timeout 400`
+  (`hover_engine_hits=0` fails it: the toggle check). Probe `PSTF_HitNeeds(attacker, target)` -> natural roll needed, %,
+  THAC0 - AC %, swings checked, wrong.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.

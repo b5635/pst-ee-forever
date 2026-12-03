@@ -14,6 +14,7 @@
 #include <windows.h>
 #include <intrin.h>
 
+#include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "engine/sprite_ptr.h"
@@ -999,14 +1000,68 @@ int32_t IdOf(void* sprite) {
   return sprite ? R<int32_t>(reinterpret_cast<uint64_t>(sprite) + sym::kOffSpriteId) : -1;
 }
 
+// --- dry run of Hit (symbols.h kRvaHitRand) ---
+using RandFn = int64_t(__fastcall*)(int64_t, int64_t);
+using CriticalsFn = void(__fastcall*)(void*, void*, int, int, int, int);
+bool g_dry_ok = false, g_dry = false;
+int g_dry_roll = 0;  // natural d20
+RandFn g_hit_rand = nullptr;
+CriticalsFn g_criticals = nullptr;
+
+int64_t __fastcall HitRand(int64_t range, int64_t mod) { return g_dry ? g_dry_roll - 1 : g_hit_rand(range, mod); }
+void __fastcall HitCriticals(void* self, void* target, int a, int b, int c, int d) {
+  if (!g_dry) g_criticals(self, target, a, b, c, d);
+}
+struct DryCall {
+  void *self, *target, *item;
+  int ability, left, crit, roll;
+  uint8_t hit;
+};
+void DryHit(uint64_t p) {
+  DryCall& d = *reinterpret_cast<DryCall*>(p);
+  g_dry_roll = d.roll;
+  d.hit = g_hit(d.self, d.target, d.item, d.ability, &d.crit, d.left);
+}
+// 1..20, 0 = failed. Higher rolls never hit less, a natural 20 always hits: five calls at most.
+int DryNeeds(void* self, void* target, void* item, int ability, int left) {
+  if (!g_dry_ok || g_dry || !self || !target || !item) return 0;
+  const uint64_t game = GameObject();
+  if (!game) return 0;
+  const int32_t verbose = R<int32_t>(game + sym::kOffGameVerboseRolls);
+  W<int32_t>(game + sym::kOffGameVerboseRolls, 0);
+  g_dry = true;
+  bool ok = true;
+  int lo = 1, hi = 20;  // the answer is in [lo, hi]
+  while (ok && lo < hi) {
+    DryCall d{self, target, item, ability, left, 0, (lo + hi) / 2, 0};
+    ok = GuardedCall(&DryHit, reinterpret_cast<uint64_t>(&d));
+    if (d.hit) hi = d.roll;
+    else lo = d.roll + 1;
+  }
+  g_dry = false;
+  W<int32_t>(game + sym::kOffGameVerboseRolls, verbose);
+  if (!ok) {
+    g_dry_ok = false;
+    Log("combat: the dry run of CGameSprite::Hit faulted; hit chances fall back to THAC0 - AC");
+    return 0;
+  }
+  return lo;
+}
+
 uint8_t HookHit(uint8_t site, void* self, void* target, void* item, int ability, int* crit, int a6) {
   const int32_t prev = g_hit_target;
   const uint8_t prev_site = g_hit_site;
   g_hit_target = IdOf(target);
   g_hit_site = site;
+  const int natural = DryNeeds(self, target, item, ability, a6);  // with the same arguments, right before the real roll
   const size_t n0 = g_rolls.size();
   const uint8_t r = g_hit(self, target, item, ability, crit, a6);
-  if (r && crit && *crit && g_rolls.size() > n0 && g_rolls.back().actor == IdOf(self)) g_rolls.back().crit = true;
+  if (g_rolls.size() > n0 && g_rolls.back().actor == IdOf(self)) {
+    RollEvent& e = g_rolls.back();
+    if (r && crit && *crit) e.crit = true;
+    e.natural = natural;
+    e.foreseen = !natural || (e.roll >= natural) == (r != 0);
+  }
   g_hit_target = prev;
   g_hit_site = prev_site;
   return r;
@@ -1047,6 +1102,7 @@ uint8_t __fastcall HookHit2(void* s, void* t, void* i, int ab, int* c, int a6) {
 uint8_t __fastcall HookHit3(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitFiltered(3, s, t, i, ab, c, a6); }
 
 void __fastcall HookFeedBack4(void* self, uint32_t type, int total, int hit, uint32_t roll, int a6, int a7, void* str) {
+  if (g_dry) return;
   if (type == 4 && g_rolls.size() < 64) {
     RollEvent e;
     e.kind = RollEvent::Attack;
@@ -1093,6 +1149,7 @@ FeedBackFn g_feedback_all = nullptr;
 std::map<int32_t, int> g_casts;  // feedback 5 per sprite: the engine's "casts <spell>" line, sent when a cast fires
 bool g_feedback_log = false;     // env PSTF_FEEDBACK_LOG: also log every FeedBack
 void __fastcall HookFeedBackAll(void* self, uint32_t type, int a, int b, uint32_t c, int d, int e, void* str) {
+  if (g_dry) return;
   if (g_feedback_log) Log("combat: feedback %u (%d, %d, %u) from %X", type, a, b, c, static_cast<unsigned>(IdOf(self)));
   // FeedBack(5, 0|1, ...) comes from CGameSprite::Spell/SpellPoint/SpellPST/SpellPointPST when the spell goes off
   // (lin 4CDDC0 l.821/823, 4CF7E0 l.560/562); a cast the engine refuses (no ability for the caster level) sends none.
@@ -1146,6 +1203,40 @@ bool InstallRollHooks() {
   g_check_save = reinterpret_cast<CheckSaveFn>(cs);
   Log("combat: roll hooks installed (Hit, FeedBack 4, CheckSave)");
   return true;
+}
+
+bool InstallHitDryRun() {
+  if (g_dry_ok) return true;
+  if (!g_hit || !InstallFeedbackHook(false)) return false;
+  if (!AllOk({sym::kRvaHitRand, sym::kRvaHitCrit1, sym::kRvaHitCrit2, sym::kRvaHitVerbose, sym::kRvaSwingItems,
+              sym::kRvaSwingSlot, sym::kRvaSwingAbility}))
+    return false;
+  const uint64_t r = RedirectCall(*Find(sym::kRvaHitRand), reinterpret_cast<void*>(&HitRand));
+  const uint64_t c1 = RedirectCall(*Find(sym::kRvaHitCrit1), reinterpret_cast<void*>(&HitCriticals));
+  const uint64_t c2 = RedirectCall(*Find(sym::kRvaHitCrit2), reinterpret_cast<void*>(&HitCriticals));
+  g_hit_rand = reinterpret_cast<RandFn>(r ? r : sym::kVaUtilRandInt);
+  g_criticals = reinterpret_cast<CriticalsFn>(sym::kVaApplyCriticals);
+  g_dry_ok = r == sym::kVaUtilRandInt && c1 == sym::kVaApplyCriticals && c2 == sym::kVaApplyCriticals;
+  Log("combat: dry run of CGameSprite::Hit %s", g_dry_ok ? "installed (exact hit chances)" : "FAILED: call targets differ");
+  return g_dry_ok;
+}
+
+int HitNeeds(int32_t attacker, int32_t target) {
+  const uint64_t p = g_dry_ok ? LookupSprite(attacker) : 0, t = g_dry_ok ? LookupSprite(target) : 0;
+  if (!PlausiblePtr(p) || !PlausiblePtr(t)) return 0;
+  const uint64_t items = R<uint64_t>(p + sym::kOffSpriteItems);
+  if (!PlausiblePtr(items)) return 0;
+  const uint64_t item = R<uint64_t>(items + 8ull * R<uint8_t>(p + sym::kOffSpriteWeaponSlot));
+  if (!PlausiblePtr(item)) return 0;
+  // An armed Trip swings at -2 (HookHitFiltered adds it for the real roll).
+  const int add = g_melee_thac0 ? g_melee_thac0(attacker, target) : 0;
+  const uint64_t thac0 = Stats(p) + sym::kOffStatThac0;
+  const int16_t before = R<int16_t>(thac0);
+  if (add) W<int16_t>(thac0, static_cast<int16_t>(before + add));
+  const int n = DryNeeds(reinterpret_cast<void*>(p), reinterpret_cast<void*>(t), reinterpret_cast<void*>(item),
+                         R<uint16_t>(p + sym::kOffSpriteWeaponAbility), 0);
+  if (add) W<int16_t>(thac0, before);
+  return n;
 }
 
 bool SilenceSaveFeedback() {
