@@ -479,10 +479,12 @@ bool InstallParty8() {
     g_marshal = reinterpret_cast<MarshalFn>(InlineHook(*marshal, 16, reinterpret_cast<void*>(&GameMarshal)));
   Log("party: save guard %s", g_marshal ? "on (CInfGame::Marshal)" : "OFF: CInfGame::Marshal differs from the manifest");
   const sym::Symbol* parse = Find(sym::kRvaPickParseCall);
+  const sym::Symbol* parsed = Find(sym::kRvaPickParsedStore);
   if (!g_series) {
     Log("party: player_series off in ini: dialogue Player1..6 series stay at 6");
-  } else if (parse && CheckSymbol(*parse)) {
-    g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
+  } else if (parse && parsed && CheckSymbol(*parse) && CheckSymbol(*parsed)) {
+    static const uint8_t kNop7[] = {0x0F, 0x1F, 0x80, 0x00, 0x00, 0x00, 0x00};  // parse again on every pick
+    if (PatchCode(*parsed, kNop7, sizeof kNop7)) g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
     Log("party: player_series %s", g_parse ? "on: dialogue Player1..6 series also run for members 7-8"
                                            : "FAILED (CGameDialogReply::Pick call)");
   } else {

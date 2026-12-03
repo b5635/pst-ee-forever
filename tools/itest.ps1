@@ -10,5 +10,6 @@ if ($Save) { $a.Save = $Save }
 $code = $LASTEXITCODE
 $log = 'C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\logs\pst_forever.log'
 Select-String -Path $log -Pattern $Show | ForEach-Object Line
+Select-String -Path $log -Pattern 'a person did this' | ForEach-Object Line
 "itest: exit $code"
 exit $code

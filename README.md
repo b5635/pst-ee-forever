@@ -188,6 +188,9 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   struct layouts and hook notes helped us check our offsets and function names and turned up bugs on our side.
   Thanks also to Bubb for EEex and InfinityLoader, which that port builds on. We use their findings as research
   only; no code from either project is in PST:EE Forever.
+- [SadoEE](https://github.com/sad0/SadoEE), also by sad0 (MIT), a Baldur's Gate EE mod with parties of up to 32. Two
+  things in our 8-member party come from it: the rule that lets a dialogue action written for six companions reach
+  the 7th and 8th too, and the party check that runs before every save.
 - Beamdog and Black Isle for the game.
 
 PST:EE Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game

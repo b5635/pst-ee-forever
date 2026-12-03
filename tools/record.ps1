@@ -41,6 +41,7 @@ Write-Host "record: capture $Grab"
 $t0 = Get-Date
 
 $Launch['Close'] = $true
+$Launch['Hires'] = $true   # recordings show the game as the ini has it
 $job = Start-Job -ScriptBlock {
   param($script, $a)
   & $script @a *>&1 | ForEach-Object { "$_" }

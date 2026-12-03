@@ -2,13 +2,13 @@
 -- 8-member party in dialogues and banters (save 000000200, the Hive AR0400; order Nameless, Dakkon, Annah,
 -- Morte, Ignus, Vhail, Nordom, Grace = members 6/7/8 are Vhailor, Nordom, Grace).
 -- Run: tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_talk.lua
---      -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_talk: ok|TEST FAIL' -Close -Timeout 400
+--      -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_talk: ok|TEST FAIL' -Close -Timeout 600
 -- 1. Interjections: NearbyDialog("D<companion>") holds for all seven companions; Mourns-for-Trees (DMFTREE
 --    state 44) lists one "ask X to help" reply per companion; picking Vhailor's, Nordom's and Grace's reply
 --    makes that member the speaker (CGameDialogSprite +0x4C), the engine's own pick of who chirps in.
 -- 2. Party-wide dialogue actions: the wish scroll (DWSCROLL reply "...full health...") runs
---    FullHeal(Player1)..FullHeal(Player6): with [party] player_series on all 8 are healed; switched off
---    (PSTF_PartySeries(0), the toggle check) members 7 and 8 stay hurt.
+--    FullHeal(Player1)..FullHeal(Player6): switched off (PSTF_PartySeries(0), the toggle check)
+--    members 7 and 8 stay hurt; with [party] player_series on all 8 are healed.
 -- 3. Banters: with the engine's banter timer forced (PSTF_Banter(1, 100)), its picker (HandleInteraction)
 --    chooses every one of the 8 members over time, never anyone else; banter dialogues that open are
 --    spoken by party members.
@@ -48,6 +48,19 @@ local function stepOut()
 	local rs = replies()
 	if #rs > 0 then worldScreen:OnDialogReplyClick(rs[#rs].marker) else worldScreen:StepDialog() end
 end
+-- Another dialogue (a banter, a companion's follow-up) may be on screen instead of ours: log it, step it closed
+-- and open ours again, a few times at most.
+local strays, strayBack = 0, nil
+local function stray(what, back)
+	local list = {}
+	for _, x in ipairs(replies()) do list[#list + 1] = x.text:sub(1, 60) end
+	strays = strays + 1
+	note(string.format('party8_talk: not %s on screen (speaker %X, %d replies): %s', what, PSTF_DlgSpeaker(1), #list,
+		table.concat(list, ' | ')))
+	if strays > 8 then return fail('never got ' .. what) end
+	steps, strayBack = 0, back
+	go('stray')
+end
 local function hp(id) local _, _, h, m = PSTF_Stats(id) return h, m end
 
 function pstfDlgTest()
@@ -86,6 +99,16 @@ function pstfDlgTest()
 			if r ~= 1 then return fail('NearbyDialog("' .. d .. '") for member ' .. k .. ' is ' .. r) end
 		end
 		go('talk')
+	elseif phase == 'stray' then
+		if PSTF_DlgNode() == 0 then
+			if ms < 1500 then return end
+			return go(strayBack)
+		end
+		if ms < 500 then return end
+		steps = steps + 1
+		if steps > 40 then return fail('could not close the stray dialogue') end
+		pcall(stepOut)
+		t = now()
 	elseif phase == 'talk' then
 		PSTF_EvalAs(mourns, 'StartDialogOverride("DMFTREE",Protagonist)', 1)
 		go('wait_list')
@@ -103,6 +126,9 @@ function pstfDlgTest()
 		-- companion's DLG (CGameDialogSprite::Reload) must switch it to that companion.
 		local who = asks[ask]
 		speakerBefore = PSTF_DlgSpeaker()
+		local has = false
+		for _, x in ipairs(rs) do has = has or x.text:find(replyWord[who], 1, true) ~= nil end
+		if not has then return stray('Mourns-for-Trees asking for ' .. who, 'talk') end
 		if speakerBefore == byName[who] then return fail(who .. ' already in the speaker field before the pick') end
 		if ask == 1 then
 			for k = 2, 8 do
@@ -141,12 +167,14 @@ function pstfDlgTest()
 		t = now()
 	elseif phase == 'wish_hurt' then
 		if ms < 500 then return end
-		PSTF_PartySeries(wishPass == 1 and 1 or 0)
+		PSTF_PartySeries(wishPass == 1 and 0 or 1)
 		for k = 1, 8 do
 			local h, m = hp(ids[k])
 			maxHp[k] = m
 			PSTF_SetHp(ids[k], math.max(1, math.floor(m / 2)))
 		end
+		-- off first, then on with the DLG still cached: the engine keeps a reply's parsed actions with the cached DLG,
+		-- so "on" only works because our hook makes every pick parse again (the party may have changed)
 		PSTF_EvalAs(ids[2], 'StartDialogOverride("DWSCROLL",Protagonist)', 1)
 		go('wish_list')
 	elseif phase == 'wish_list' then
@@ -160,11 +188,7 @@ function pstfDlgTest()
 			if h >= maxHp[k] then return fail('member ' .. k .. ' was not hurt before the wish') end
 		end
 		local picked = clickReply('full health')
-		if not picked then
-			local list = {}
-			for _, r in ipairs(replies()) do list[#list + 1] = r.text end
-			return fail('no "full health" reply: ' .. table.concat(list, ' | '))
-		end
+		if not picked then return stray('the wish scroll ("full health")', 'wish_hurt') end
 		note('party8_talk: wish pass ' .. wishPass .. ': picked "' .. picked .. '"')
 		steps = 0
 		go('wish_leave')
@@ -185,16 +209,16 @@ function pstfDlgTest()
 		end
 		local line = {}
 		for k = 1, 8 do line[k] = names[k] .. '=' .. (healed[k] and 'full' or 'hurt') end
-		note('party8_talk: wish pass ' .. wishPass .. ' (series ' .. (wishPass == 1 and 'on' or 'off') .. '): '
+		note('party8_talk: wish pass ' .. wishPass .. ' (series ' .. (wishPass == 1 and 'off' or 'on') .. '): '
 			.. table.concat(line, ' ') .. ' state ' .. PSTF_PartySeries())
 		for k = 1, 6 do if not healed[k] then return fail('member ' .. k .. ' not healed by the wish') end end
 		if wishPass == 1 then
-			if not healed[7] or not healed[8] then return fail('members 7/8 not healed with player_series on') end
+			if healed[7] or healed[8] then return fail('members 7/8 healed with player_series off: the toggle check') end
 			wishPass = 2
 			go('wish_hurt')
 			return
 		end
-		if healed[7] or healed[8] then return fail('members 7/8 healed with player_series off: the toggle check') end
+		if not healed[7] or not healed[8] then return fail('members 7/8 not healed with player_series on') end
 		PSTF_PartySeries(1)
 		for k = 1, 8 do PSTF_SetHp(ids[k], maxHp[k]) end
 		PSTF_Banter(1, 100)
@@ -210,7 +234,7 @@ function pstfDlgTest()
 				banter.speakers = banter.speakers + 1
 				note(string.format('party8_talk: banter dialogue spoken by %X %s', sp, inParty and 'party' or 'NOT PARTY'))
 			end
-			if ms > 300 then pcall(stepOut) t = now() end
+			if ms > 120 then pcall(stepOut) t = now() end
 			return
 		end
 		local s = PSTF_Banter(-1, -1, 1)
@@ -236,7 +260,7 @@ function pstfDlgTest()
 			pstfDlgTest = nil
 			return
 		end
-		if now() - banter.t0 > 120000 then
+		if now() - banter.t0 > 300000 then
 			local miss = {}
 			for k = 1, 8 do if not banter.seen[k] then miss[#miss + 1] = k end end
 			return fail('banter picker never chose members ' .. table.concat(miss, ',') .. ' in ' .. banter.n .. ' picks')

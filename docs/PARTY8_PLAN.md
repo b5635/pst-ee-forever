@@ -79,6 +79,13 @@ their 6-slot arrays; see "Not covered").
 - **Other modules' manifest checks**: `CheckSymbol` accepts bytes the party layout retargeted
   (`SetManifestRewrite(party::RewriteBytes)`); the tbc selection lock (`OnPortraitLClick.select`,
   win 1402EA411, holds a retargeted `mov edx,[..+0A200h]`) was turned off by the mismatch before.
+- **Dialogue actions for the whole party** (`[party] player_series`, rule `party_rules.h ExtendPlayerSeries`, from SadoEE's
+  Player5-twin rule, MIT): `FullHeal(Player1)` .. `FullHeal(Player6)` in a reply's action text gets a line per member past
+  the 6th, by script name (there is no Player7 object). Hook: the parse call in `CGameDialogReply::Pick` (win 1401AE52D).
+  The engine parses a reply once and keeps the result while its DLG is cached (dword +0xC0, cleared at win
+  1401AE653): that store is NOPed, so each pick uses the members of that moment.
+- **Save guard** (`party_rules.h SanitizeParty`, hook on `CInfGame::Marshal`'s entry): the join order must hold every portrait
+  slot's member exactly once before a save is written; a repair logs `party: save guard: ...`.
 - **Own code** reads the party through `engine::Party()` (layout + max); `CanRestParty.partyIds` is
   allowed to differ from the manifest when the layout is moved (`pstf_verify` fails on any other
   manifest symbol that overlaps a site/patch).
@@ -92,11 +99,16 @@ their 6-slot arrays; see "Not covered").
 - Unit: `tests/unit/test_party.cpp` (mapping, table consistency, key patches, all-or-nothing apply).
 - Static: `pstf_verify` checks every site and patch against the on-disk exe.
 - Lua (more): `PSTF_Formation(formation[, angle])` (GetOffsets/GetFacings through the hooks: "selected=N f8=1 pts=.. rot=.. face=.. want=.. ids=.. calls=.."),
-  `PSTF_GroupMove(x, y[, formation])`,
+  `PSTF_GroupMove(x, y[, formation])`, `PSTF_PartySeries([0|1])` (on, hooked, texts, lines, save-guard repairs),
+  `PSTF_DlgSpeaker([quiet])` (who speaks the node on screen), `PSTF_Banter([frequency[, probability[, quiet]]])` (banter
+  timing + the member the engine's picker chose last),
   `PSTF_UnselectAll()`.
 - Tools: `python -I tools/party_scan.py [--all]` (local arrays sized 6k, "%d" formats, 6k memsets in every
   function with a site or patch: the narrowing for the stack-array review), `python -I tools/crash.py
   --va RVA ...` (names Torment.exe addresses from our log's CRASH block, no dump needed).
+- In-game: `tests/ingame/party8_talk.lua` (save 000000200): interjections (`NearbyDialog` for all seven companions,
+  Mourns-for-Trees, members 6..8 become the speaker), the wish scroll heals 7/8 with `player_series` on and not with it
+  off, the banter picker reaches all 8.
 - In-game: `tests/ingame/party8.lua` (Hive save 126): 3 companions join with the engine's JoinParty
   (party 8, a portrait slot each); triggers NumInParty(8)/GT/LT, InParty, InPartySlot(.., 6/7);
   GiveItemCreate on member 8 + PartyHasItem + TakePartyItem; a 9th is refused and waits in the engine's
@@ -144,7 +156,8 @@ use of a portrait number as an index:
 - Player1..Player6 object ids and `<PLAYER1>`..`<PLAYER6>` tokens stay 1..6 (OBJECT.IDS has no 7/8);
   Player6 now finds the 6th occupied of 8 portrait slots.
 - The world screen's first-3/last-3 group hotkeys and portrait number keys stay 6 (members 7/8 are
-  selected through their portraits). Banter selection is count-based already.
+  selected through their portraits). Banter selection is count-based already
+  (`party8_talk.lua` sees all 8 picked).
 - The save list (`BuildGameSlot`) shows PORTRT0..5 only.
 - HUD: checked on screen with 8 (party8_fight shots).
 - Test content, not party size: `CreateCreature("VHAIL")` is the chained statue (ANIMATE 0xF062

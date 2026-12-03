@@ -4,6 +4,8 @@
 #   tools\launch.ps1 -Save 000000013 -Lua tests\ingame\smoke.lua -Close
 # How: sets Baldur.lua 'Game Options','Last Save PST' to the save, starts Torment.exe with
 # PSTF_AUTOLOAD=1 (+ PSTF_RUN_LUA), then waits on pst_forever.log for "dev: autoload: done".
+# HD art ([hires]) is off in runs with -Lua, so they load faster: pass -Hires for a test that looks at it. Scripts
+# named hires*.lua get it without asking; a launch without -Lua (playing) follows the ini.
 # Needs the DLL deployed (tools\deploy.ps1). Prints the dev:/lua: log lines. Exit 0 = loaded, script ok.
 param(
   [string]$Save = '',                 # save folder name or a prefix of it; default: newest
@@ -11,6 +13,7 @@ param(
   [int]$Timeout = 120,
   [switch]$Close,                     # close the game afterwards (by PID)
   [string]$Until = '',                # after the script, keep waiting until this regex is in the log
+  [switch]$Hires,                     # keep the HD art on as the ini says (tests of it, recordings)
   [hashtable]$Env = @{},              # extra environment for the game process, e.g. @{PSTF_TBC_AUTOPARTY='1'}
   [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition',
   [string]$Docs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Planescape Torment - Enhanced Edition')
@@ -45,6 +48,8 @@ if ($Lua) {
   if (-not (Test-Path $cand)) { Write-Host "launch: no Lua file $cand"; exit 2 }
   $env:PSTF_RUN_LUA = (Resolve-Path $cand).Path
 }
+$Env = $Env.Clone()
+if ($Lua -and -not $Hires -and -not $Env.ContainsKey('PSTF_HIRES') -and (Split-Path -Leaf $Lua) -notmatch '^hires') { $Env.PSTF_HIRES = '0' }
 foreach ($k in $Env.Keys) { Set-Item -Path "Env:$k" -Value $Env[$k] }
 $p = Start-Process -FilePath (Join-Path $Game 'Torment.exe') -WorkingDirectory $Game -PassThru
 Remove-Item Env:PSTF_AUTOLOAD, Env:PSTF_RUN_LUA -ErrorAction SilentlyContinue
@@ -67,6 +72,11 @@ while ((Get-Date) -lt $deadline) {
 }
 Get-Content $log | Select-String -Pattern ' (dev|lua|lua note|tick|manifest|patch|tbc|combat|render|CRASH[^:]*): ' | Where-Object { $_.Line -notmatch 'dev: shot ' } | ForEach-Object { Write-Host "  $($_.Line)" }
 $scriptOk = -not (Select-String -Path $log -Pattern 'dev: autorun .*: lua error|TEST FAIL|test tick error|CRASH [(]' -CaseSensitive -Quiet)
+if ($state -eq 'exited') {
+  # closed before the test was done: a crash (CRASH block / dump), or a person in the menus (last screen line says)
+  $last = Select-String -Path $log -Pattern 'dev: screen ' | Select-Object -Last 1
+  Write-Host "launch: the game closed by itself, exit code $($p.ExitCode); $(if ($last) { $last.Line })"
+}
 if ($Close -and -not $p.HasExited) { Stop-Process -Id $p.Id -Confirm:$false; Write-Host "launch: closed pid $($p.Id)" }
 Write-Host "launch: $state"
 if ($state -eq 'done' -and $scriptOk) { exit 0 } else { exit 1 }
