@@ -457,7 +457,10 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     WriteScratch(region);  // the flush reset the quad's region
   }
   constexpr uint32_t kBlendBits = 0x208u | 0x20000000u;
-  r = g_render_texture(x, y, frame, size, clip, clip2, replace ? draw_flags & ~kBlendBits : draw_flags);
+  // Creatures go into the module's buffer with the normal blend, effects with the screen blend: over nothing that
+  // leaves their colour and alpha exactly as the engine's shader gave them (SRC_ALPHA would multiply them).
+  const uint32_t to_buffer = (draw_flags & ~kBlendBits) | (rep_cell.fx ? 8u : 0u);
+  r = g_render_texture(x, y, frame, size, clip, clip2, replace ? to_buffer : draw_flags);
   if (replace) {
     EngineFlushBatch();
     WriteScratch(rep_after);

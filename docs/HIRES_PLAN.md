@@ -271,11 +271,26 @@ Open:
 - Contour recipes from DECISIONS.md (CONTOUR-NET, Lower Edge Cover, spline fit 1 + feather).
 - Our painted-emitter glow and `vfxglow.tsv` must keep finding the resref.
 
-### Phase 5: spell effects x4
-- Start with what our showcase uses (Magic Missile, Spiritual Hammer, Stygian Ice Storm, Ignus' fire),
-  then the rest of the 54 PRO / 9 VVC / effect BAMs.
-- Hook at `FXRender` with the two owner scopes; LRU GPU cache. Our emissive capture (`PSTF_LightFxCells`)
-  and bloom must see the HD cell: run `lighting_fx.lua` / `lighting_spellfx.lua` with it on and off.
+### Phase 5: spell effects x4 (recipe settled 2026-12-02: Magic Missile, Spiritual Hammer, Fire and Ice in game)
+Recipe (`tools/hires/effects.py run`, then `build`; `SPELLS` lists each spell's BAMs):
+1. SeedVR2 7B (3B was no better), one cycle per clip on black, cell sides multiples of 16 and at least 64.
+2. The video model squeezes four frames into one, so a burst that changes fast ghosts (old sparks stay, new ones miss). Each
+   clip is measured against its x1 frames (`drift`, both blurred over a pixel). Above 8 % in the worst frame it is done again
+   frame by frame (`7b-still`, about 4 s a frame). Holding every frame for four (`7b-hold`) is as clean and eight times slower.
+3. `GRNDGLOW` is stippled light: blurred, not upscaled (`SMOOTH`).
+4. Dim glows the old art cuts off at a level (ragged disc round a fireball) fade out towards the outline (`soft_rim`);
+   brightness there is the strongest channel, not luma, or pure red flames go dark.
+
+Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
+- Every spell effect is a one-cell FX-surface blit. Its alpha is the mean of the pixel's palette colour channels (1 for additive
+  cells), so SRC_ALPHA into an empty buffer multiplies the light twice: reds went brown. The engine's quad goes into our buffer
+  with the screen blend, which keeps colour and alpha as they are.
+- Colour = HD times (engine low-pass / x1 art low-pass) per channel, so tint, gamma and wall clipping carry over. The blend of
+  the blit (normal, screen, 0x208) is kept; effect mask and emissive copies are the HD image too.
+- Left to the engine: effects in one blit with a creature, upside-down blits (flag 0x20), multiply blits.
+
+Open: the rest of the effect BAMs (names by spell number, `S056*` = SPWI506; find a spell's own with `PSTF_LightTrace`), area
+animations (phase 4), 30 fps in-between frames, behind-a-wall check in game.
 
 ### Phase 6: water, UI, portraits, icons, movies
 - Water/lava (Curst, Baator, Carceri), HUD/MOS panels and fonts at 2x, portraits and inventory icons,

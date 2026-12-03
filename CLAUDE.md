@@ -729,6 +729,14 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   `python -I tools/hires/recolor_shots.py OUT.png [--box L,T,R,B] [--zoom K]`; colour check without the game:
   `D:\hiresenv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
   = full-size shot.
+- HD spell effects (`[hires] effects`, ini default 0 until the art is complete): `<game>\pst_foreverssets\hires\effects\<BAM>.HDS`, same
+  file format and module as the sprites. Art: `D:\hiresenv\Scripts\python.exe -I tools/hires/effects.py run|build|status [--spell
+  magic_missile,..] [--server URL]` (one `run` per PC), `sheet OUT.png BAM [--frames ..] [--models 7b,7b-still]`. Test: `tools\with_ini.ps1 -Set
+  'hires.effects=1' -Run { tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_effects.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
+  -Until 'hires_effects: ok|TEST FAIL' -Close -Timeout 400 }`, then `python -I tools/hires/effect_shots.py OUT.png [--only RES] [--when day]
+  [--ticks ..] [--box L,T,R,B]` (old | new). Probe `PSTF_HiresEffects([on[, n]])` (n = log colour/alpha of the next n engine effect draws).
+  Recipe, engine facts, what is open: HIRES_PLAN phase 5.
+- HD areas, continued:
   All 123 areas are built (2026-12-02). More GPUs: one more `batch.py --server http://HOST:8188 [--largest-first] [--piece 640]` per
   machine (640 = 8 GB card; whole areas are claimed with `work\AREA\claim.txt`; a lost server is waited for). Stitch lines:
   `tools/hires/seam_check.py [--only ..] --crops DIR` (flags are mostly real edges in the art: compare with the x1). Download:

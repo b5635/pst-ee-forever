@@ -9,7 +9,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # static CRT: no redist needed
-add_compile_options(/W4 /permissive- /utf-8)
+add_compile_options(/W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path silently loses its backslash
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # Pure logic (no Windows, no engine): shared by the DLL and the unit tests.

@@ -48,7 +48,7 @@ bool WriteAll(const std::string& path, const std::string& text) {
 
 const IniMap& Config() {
   static const IniMap ini = [] {
-    const std::string path = std::string(DataDir()) + "\pst_forever.ini";
+    const std::string path = std::string(DataDir()) + "\\pst_forever.ini";
     std::string text;
     const bool found = ReadAll(path, &text);
     const std::string tmpl = DefaultIni();

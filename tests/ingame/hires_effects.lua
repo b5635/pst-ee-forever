@@ -9,10 +9,11 @@
 local list = pstfHfxList or {
   {'Nameless', 'SPWI107', 2107, 70, 4, 'S002'},
   {'Grace', 'SPPR204', 1204, 130, 10, 'SP24SPHM'},
-  {'Nameless', 'SPWI506', 2506, 320, 12, 'S056'},
+  {'Nameless', 'SPWI506', 2506, 492, 12, 'S056'},
 }
 local hours = pstfHfxHours or {'night', 'day'}
 local foe, f, step, hour, t0 = 0x180018, 0, 1, 1, nil
+local tries = 1
 local ids, seen, before, wait, tod0 = {}, {}, nil, nil, nil
 
 local function fail(msg)
@@ -71,7 +72,13 @@ function pstfTestTick()
     local last = string.match(PSTF_HiresEffects(), 'last=(%w+)')
     if last and last:sub(1, #s[6]) == s[6] then seen[s[2]] = true end
   elseif t == s[4] + 60 then
-    if not seen[s[2]] then return fail(s[2] .. ': no HD ' .. s[6] .. ' drawn: ' .. PSTF_HiresEffects()) end
+    if not seen[s[2]] then  -- a hit can interrupt the cast: once more
+      if tries == 2 then return fail(s[2] .. ': no HD ' .. s[6] .. ' drawn: ' .. PSTF_HiresEffects()) end
+      PSTF_Note('hires_effects: ' .. s[2] .. ' did not go off, again')
+      tries, t0 = 2, nil
+      return
+    end
+    seen, tries = {}, 1
     step, t0 = step + 1, nil
     if not list[step] then
       step, hour = 1, hour + 1
