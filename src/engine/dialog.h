@@ -28,6 +28,9 @@ bool InstallDialogHooks(DialogShownFn shown);
 
 // True while the world screen has a dialogue node up.
 bool DialogActive();
+// Id of the creature speaking the node on screen (CGameDialogSprite +0x4C: an interjection switches it
+// to the companion whose DLG the dialogue jumped into); -1 without a dialogue.
+int32_t DialogSpeaker();
 // The node on screen: an id that changes with every Display call (0 = none) and its replies.
 uint32_t DialogNodeSerial();
 std::vector<DialogReply> DialogReplies();

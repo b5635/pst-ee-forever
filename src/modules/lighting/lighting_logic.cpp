@@ -757,6 +757,27 @@ Rgb Saturate(const Rgb& c, float k) {
   return o;
 }
 
+std::unordered_map<std::string, BamShadow> ParseBamShadows(const std::string& text) {
+  std::unordered_map<std::string, BamShadow> out;
+  std::istringstream stream(text);
+  std::string line;
+  while (std::getline(stream, line)) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream in(line);
+    std::string bam;
+    BamShadow s;
+    if (!(in >> bam >> s.shadow >> s.stand_in) || bam.size() > 8) continue;
+    if (s.shadow < 0 || s.shadow > 255 || s.stand_in < 0 || s.stand_in > 255) continue;
+    out[bam] = s;
+  }
+  return out;
+}
+
+void FixShadowPalette(const BamShadow& s, uint32_t* pal) {
+  if (s.stand_in) pal[1] = pal[s.stand_in];
+  if (s.shadow) pal[s.shadow] = 0;
+}
+
 std::vector<GlowOverride> ParseGlowOverrides(const std::string& text) {
   std::vector<GlowOverride> out;
   std::istringstream stream(text);

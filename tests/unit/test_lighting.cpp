@@ -558,6 +558,22 @@ TEST_CASE("lighting: glow overrides (vfxglow.tsv)") {
   CHECK(!FindGlowOverride(t, "A003INTR") && !FindGlowOverride(t, ""));
 }
 
+TEST_CASE("lighting: creature shadows on another palette entry (bamshadow.tsv)") {
+  const auto t = ParseBamShadows("# c\nCWLKABSB\t250\t2\nCWLKMDRB 255 0\nCWLKTRZB 0 222\nBAD 300 0\nBAD2\n");
+  CHECK(t.size() == 3);
+  uint32_t pal[256];
+  auto fill = [&] { for (uint32_t i = 0; i < 256; ++i) pal[i] = 0xFF000000u + i; pal[1] = 0; };
+  fill();
+  FixShadowPalette(t.at("CWLKABSB"), pal);  // shadow 250, entry 1 is body
+  CHECK(pal[250] == 0 && pal[1] == 0xFF000002u && pal[251] == 0xFF0000FBu);
+  fill();
+  FixShadowPalette(t.at("CWLKMDRB"), pal);  // both are shadow
+  CHECK(pal[255] == 0 && pal[1] == 0);
+  fill();
+  FixShadowPalette(t.at("CWLKTRZB"), pal);  // no shadow at all
+  CHECK(pal[1] == 0xFF0000DEu && pal[222] == 0xFF0000DEu && pal[0] == 0xFF000000u);
+}
+
 TEST_CASE("lighting: effect light saturation") {
   const Rgb pale{1.0f, 0.85f, 0.99f};  // SPMAGMIS frame colour
   const Rgb v = Saturate(pale, 1.6f);

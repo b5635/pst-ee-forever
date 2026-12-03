@@ -42,6 +42,9 @@ $vfx = Join-Path $data 'assets\vfx'
 New-Item -ItemType Directory -Force $vfx | Out-Null
 Copy-Item (Join-Path $root 'data\vfxlight.tsv') $vfx -Force  # hand light table (lighting module)
 Copy-Item (Join-Path $root 'data\vfxglow.tsv') $vfx -Force   # hand glow overrides (lighting module)
+$sprdir = Join-Path $data 'assets\sprites'
+New-Item -ItemType Directory -Force $sprdir | Out-Null
+Copy-Item (Join-Path $root 'data\bamshadow.tsv') $sprdir -Force  # creatures whose shadow is not palette entry 1 (lighting module)
 $lightdir = Join-Path $data 'assets\lighting'
 New-Item -ItemType Directory -Force $lightdir | Out-Null
 Copy-Item (Join-Path $root 'data\arealights.tsv') $lightdir -Force  # hand area lights (lighting module)

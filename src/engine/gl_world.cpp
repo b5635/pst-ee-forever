@@ -124,6 +124,19 @@ bool HideBamShadows() {
 }
 
 namespace {
+std::unordered_map<std::string, lighting::BamShadow> g_shadow_table;
+uint64_t g_shadow_draws = 0;
+}  // namespace
+
+bool SetBamShadowTable(std::unordered_map<std::string, lighting::BamShadow> table) {
+  const sym::Symbol* s = Find(sym::kRvaTempPalLea);
+  if (!s || !CheckSymbol(*s)) return false;
+  g_shadow_table = std::move(table);
+  return true;
+}
+uint64_t BamShadowDraws() { return g_shadow_draws; }
+
+namespace {
 // --- glow gather -------------------------------------------------------------------------------------
 constexpr int kMaxGlow = 256;
 EngineGlowDraw g_glow[kMaxGlow];
@@ -160,9 +173,9 @@ int g_sprite_n = 0;
 SpriteWantFn g_sprite_want = nullptr;
 CaptureBeginFn g_cov_begin = nullptr;
 CaptureEndFn g_cov_end = nullptr;
-OverlayWantFn g_ov_want = nullptr;
-CaptureBeginFn g_ov_begin = nullptr;
-OverlayEndFn g_ov_end = nullptr;
+ReplaceWantFn g_rep_want = nullptr, g_rep_want_fx = nullptr;
+CaptureBeginFn g_rep_begin = nullptr;
+ReplaceEndFn g_rep_end = nullptr;
 
 void ReadFrameHeader(uint64_t cell, FxCell* f) {
   const uint64_t hdr = R<uint64_t>(cell + sym::kOffCellFrameHdr);
@@ -375,32 +388,37 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       sd.y = sd.anchor_y - c.cy;
       sd.w = c.w;
       sd.h = c.h;
+      sd.hd = 0;
       sprite = true;
     }
   }
-  // Creature overlay: the first cell of a creature blit the module wants (wounds).
-  int ov_token = 0;
-  EngineSpriteDraw ov_cell = {};
-  if (world && frame && fx_blit && !(emit & 1) && g_ov_want && g_scratch_ok) {
-    for (int i = 0; i < g_fx_n && !ov_token; ++i) {
+  // Sprite replacement: the first cell of a creature blit the module wants (HD sprites).
+  bool replace = false;
+  EngineSpriteDraw rep_cell = {};
+  const bool ask_fx = g_rep_want_fx && g_fx_n == 1 && !(flags & 0x20000020u);  // not multiply, not upside down
+  const bool ask_body = g_rep_want && !(emit & 1) && !(flags & (0x208u | 0x20000000u));
+  if (world && frame && fx_blit && (ask_fx || ask_body) && g_scratch_ok) {
+    for (int i = 0; i < g_fx_n && !replace; ++i) {
       FxCell c = g_fx_cells[i];
       if (!c.res[0]) continue;
+      rep_cell.header = c.w > 0 ? 1 : 0;
       if (c.w <= 0) {  // frame header not loaded (still frames): the blit rect, as GatherFxCell
         c.w = frame[2] - frame[0];
         c.h = frame[3] - frame[1];
         c.cx = c.x - frame[0];
         c.cy = c.y - frame[1];
       }
-      memcpy(ov_cell.resref, c.res, 9);
-      ov_cell.cycle = c.cyc;
-      ov_cell.frame = c.frm;
-      ov_cell.mirror = (flags & 0x10u) ? 1 : 0;
-      FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, ov_cell.mirror != 0, &ov_cell.anchor_x, &ov_cell.x);
-      ov_cell.anchor_y = y + c.y;
-      ov_cell.y = ov_cell.anchor_y - c.cy;
-      ov_cell.w = c.w;
-      ov_cell.h = c.h;
-      ov_token = g_ov_want(ov_cell);
+      memcpy(rep_cell.resref, c.res, 9);
+      rep_cell.cycle = c.cyc;
+      rep_cell.frame = c.frm;
+      rep_cell.mirror = (flags & 0x10u) ? 1 : 0;
+      FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, rep_cell.mirror != 0, &rep_cell.anchor_x, &rep_cell.x);
+      rep_cell.anchor_y = y + c.y;
+      rep_cell.y = rep_cell.anchor_y - c.cy;
+      rep_cell.w = c.w;
+      rep_cell.h = c.h;
+      rep_cell.fx = ask_fx && g_rep_want_fx(rep_cell) ? 1 : 0;
+      replace = rep_cell.fx || (ask_body && g_rep_want(rep_cell));
     }
   }
   // Effect mask: a draw the engine made without its global tint (an FX blit when no cell in it is tinted).
@@ -423,11 +441,38 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     draw_flags |= 8u;
     ++g_fx_soft;
   }
-  const uint64_t r = g_render_texture(x, y, frame, size, clip, clip2, draw_flags);
+  uint64_t r = 0;
+  ScratchRegion rep_after = {};
+  int rep_blit[4] = {};
+  if (replace) {
+    rep_blit[0] = x + frame[0];
+    rep_blit[1] = y + frame[1];
+    rep_blit[2] = x + frame[2];
+    rep_blit[3] = y + frame[3];
+  }
+  if (replace) {
+    EngineFlushBatch();  // what the engine queued before this creature lands first
+    replace = g_rep_begin();
+    rep_after = ReadScratch();
+    WriteScratch(region);  // the flush reset the quad's region
+  }
+  constexpr uint32_t kBlendBits = 0x208u | 0x20000000u;
+  r = g_render_texture(x, y, frame, size, clip, clip2, replace ? draw_flags & ~kBlendBits : draw_flags);
+  if (replace) {
+    EngineFlushBatch();
+    WriteScratch(rep_after);
+    g_rep_end(rep_cell, rep_blit, false, draw_flags);
+    if (sprite) g_sprites[g_sprite_n - 1].hd = 1;
+  }
   // Each re-draw: the engine's batch is flushed so each copy lands in its own target, then the quad's
   // scratch region is put back (the flush reset it to 0,0, which holds another object) for the copy.
   auto redraw = [&](bool begun, uint32_t f, CaptureEndFn end) {
     if (!begun) return;
+    if (replace && rep_cell.fx) {  // an effect's copies are the HD image too
+      g_rep_end(rep_cell, rep_blit, true, f);
+      end();
+      return;
+    }
     const ScratchRegion after = ReadScratch();
     WriteScratch(region);
     g_render_texture(x, y, frame, size, clip, clip2, f);
@@ -449,17 +494,11 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // their own cell (Render3d) are effect pixels only.
   if (sprite && g_cov_begin && g_scratch_ok) {  // coverage: the creature's pixels as drawn (wall clipping included)
     EngineFlushBatch();
-    redraw(g_cov_begin(), flags & ~(0x208u | 0x20000000u), g_cov_end);
-  }
-  if (ov_token > 0 && g_ov_begin && g_ov_end) {
-    EngineFlushBatch();  // the engine's own draw lands first: the overlay goes over it
-    if (g_ov_begin()) {
-      const ScratchRegion after = ReadScratch();
-      WriteScratch(region);
-      g_render_texture(x, y, frame, size, clip, clip2, flags & ~(0x208u | 0x20000000u));
-      EngineFlushBatch();
-      WriteScratch(after);
-      g_ov_end(ov_token, ov_cell);
+    if (!replace) {
+      redraw(g_cov_begin(), flags & ~(0x208u | 0x20000000u), g_cov_end);
+    } else if (g_cov_begin()) {
+      g_rep_end(rep_cell, rep_blit, true, 0);
+      g_cov_end();
     }
   }
   if ((emit & 1) && g_cap_begin && g_scratch_ok && (additive || g_cell || pure)) {
@@ -503,6 +542,15 @@ uint64_t __fastcall FxRender3dDetour(uint64_t c, uint64_t a2, uint64_t a3, uint6
     f.flags = uint32_t(a6);
     f.w = f.h = f.cx = f.cy = 0;
     ReadFrameHeader(c, &f);
+  }
+  if (!g_shadow_table.empty() && PlausiblePtr(c)) {
+    char res[9];
+    ReadRes(c, res);
+    const auto it = g_shadow_table.find(res);
+    if (it != g_shadow_table.end()) {
+      lighting::FixShadowPalette(it->second, reinterpret_cast<uint32_t*>(sym::kVaTempPal));
+      if (g_shadow_draws++ == 0) Log("lighting: %s: shadow is palette entry %d, hidden there", res, it->second.shadow);
+    }
   }
   const uint64_t r = g_fx_render3d(c, a2, a3, a4, a5, a6, a7, a8, a9, a10);
   // The frame header may be loaded lazily inside FXRender3d (vtable +64 when +0x128 is null): retry after.
@@ -558,11 +606,13 @@ void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndF
   g_cov_end = cov_end;
 }
 
-void SetOverlayCallbacks(OverlayWantFn want, CaptureBeginFn begin, OverlayEndFn end) {
-  g_ov_want = want;
-  g_ov_begin = begin;
-  g_ov_end = end;
+void SetSpriteReplace(ReplaceWantFn want, CaptureBeginFn begin, ReplaceEndFn end) {
+  g_rep_want = want;
+  g_rep_begin = begin;
+  g_rep_end = end;
 }
+
+void SetEffectReplace(ReplaceWantFn want) { g_rep_want_fx = want; }
 
 const EngineSpriteDraw* SpriteDraws(int* n) {
   *n = g_sprite_n;
@@ -620,6 +670,7 @@ std::string LoadGl(Gl* g) {
   L(FramebufferTexture2D, "glFramebufferTexture2D") L(CheckFramebufferStatus, "glCheckFramebufferStatus")
   L(BlendEquationSeparate, "glBlendEquationSeparate") L(BlendFuncSeparate, "glBlendFuncSeparate")
 #undef L
+  Get(&g->CompressedTexImage2D, gl, "glCompressedTexImage2D");
   return miss.empty() ? "" : "missing " + miss;
 }
 

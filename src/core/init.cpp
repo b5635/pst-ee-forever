@@ -13,6 +13,7 @@
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
 #include "modules/gore/gore_module.h"
+#include "modules/hires/hires_module.h"
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
 #include "modules/statusfx/statusfx_module.h"
@@ -58,6 +59,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::cinematic::InstallCinematic(ini);
   pstf::dlgroll::InstallDialogueRolls(ini);
   pstf::locks::InstallLockRolls(ini);
+  pstf::hires::InstallHires(ini);
   return 0;
 }
 

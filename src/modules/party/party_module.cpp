@@ -7,6 +7,7 @@
 #include <string>
 
 #include "core/log.h"
+#include "engine/dialog.h"
 #include "engine/lua.h"
 #include "engine/party.h"
 #include "modules/dev/lua_bridge.h"
@@ -94,6 +95,37 @@ int __cdecl LuaScreenCaches(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_PartySeries([on]) -> "on,hooked,texts,lines,guard" (player_series switch, hook, dialogue action texts
+// extended / lines added, save-guard repairs). on = 0/1 switches the series extension at run time.
+int __cdecl LuaPartySeries(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) engine::SetPlayerSeries(on == 1);
+  const std::string s = engine::PlayerSeriesState();
+  Log("lua: PSTF_PartySeries(%d) -> %s", on, s.c_str());
+  engine::LuaPushString(L, s.c_str());
+  return 1;
+}
+
+// PSTF_DlgSpeaker([quiet]) -> id of the creature speaking the dialogue node on screen (-1 none).
+int __cdecl LuaDlgSpeaker(engine::LuaState* L) {
+  const int32_t id = engine::DialogSpeaker();
+  if (engine::LuaNumberArg(L, 1, 0) == 0)
+    Log("lua: PSTF_DlgSpeaker -> %X %s", static_cast<unsigned>(id), engine::ScriptName(id).c_str());
+  engine::LuaPushNumber(L, id);
+  return 1;
+}
+
+// PSTF_Banter([frequency[, probability[, quiet]]]) -> "frequency,probability,last" (banter timing; last = the
+// party member the engine's banter picker chose last).
+int __cdecl LuaBanter(engine::LuaState* L) {
+  const int f = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  const int p = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
+  const std::string s = engine::Banter(f, p);
+  if (engine::LuaNumberArg(L, 3, 0) == 0) Log("lua: PSTF_Banter(%d, %d) -> %s", f, p, s.c_str());
+  engine::LuaPushString(L, s.c_str());
+  return 1;
+}
+
 }  // namespace
 
 void InstallParty(const IniMap& ini) {
@@ -102,7 +134,11 @@ void InstallParty(const IniMap& ini) {
     return;
   }
   engine::SetFormation8(IniBool(ini, "party.formation8", true));
+  engine::SetPlayerSeries(IniBool(ini, "party.player_series", true));
   if (!engine::InstallParty8()) return;
+  dev::AddLuaFunction("PSTF_PartySeries", &LuaPartySeries);
+  dev::AddLuaFunction("PSTF_DlgSpeaker", &LuaDlgSpeaker);
+  dev::AddLuaFunction("PSTF_Banter", &LuaBanter);
   dev::AddLuaFunction("PSTF_Party", &LuaParty);
   dev::AddLuaFunction("PSTF_PartyNames", &LuaPartyNames);
   dev::AddLuaFunction("PSTF_Trigger", &LuaTrigger);

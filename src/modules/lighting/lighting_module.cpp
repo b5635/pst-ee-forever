@@ -188,7 +188,7 @@ uint64_t g_fxm_draws = 0;
 int g_cov_mask[4] = {1, 1, 1, 1};  // the engine's colour write mask around a coverage draw
 bool g_sprites_valid = false;  // the info buffer holds this frame's creatures
 struct InfoUni {
-  int target, depth, map, rect, feet, mirror, lm, strength;
+  int target, depth, map, rect, feet, mirror, lm, strength, hd;
 } g_iu = {};
 struct ShadowUni {
   int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax, depth,
@@ -727,21 +727,47 @@ uniform float u_feet;       // area y of the feet
 uniform int u_mirror;
 uniform float u_lm;
 uniform float u_strength;
+uniform int u_hd;           // an HD sprite: smooth heights, reaching 2 px past the x1 silhouette
 float hAt(ivec2 t) {
   ivec2 s = textureSize(u_depth, 0);
   if (t.x < 0 || t.y < 0 || t.x >= s.x || t.y >= s.y) return 0.0;
   return texelFetch(u_depth, t, 0).r;
 }
+float hSoft(vec2 p) {  // mean of the body's heights around a point (frame px), 0 when there is none
+  ivec2 c = ivec2(floor(p));
+  float s = 0.0, w = 0.0;
+  for (int j = -2; j <= 2; ++j)
+    for (int i = -2; i <= 2; ++i) {
+      float h = hAt(c + ivec2(i, j));
+      if (h <= 0.0) continue;
+      vec2 d = vec2(c + ivec2(i, j)) + 0.5 - p;
+      float k = exp(-dot(d, d) / 1.6);
+      s += k * h;
+      w += k;
+    }
+  return w > 0.0 ? s / w : 0.0;
+}
 void main() {
   vec2 m = gl_FragCoord.xy * u_map.xy + u_map.zw;
   vec2 f = m - u_rect.xy;
-  if (f.x < 0.0 || f.y < 0.0 || f.x >= u_rect.z || f.y >= u_rect.w) discard;
-  ivec2 t = ivec2(floor(f));
-  if (u_mirror == 1) t.x = int(u_rect.z) - 1 - t.x;
-  float h = hAt(t);
-  if (h <= 0.0) discard;
-  float gx = (hAt(t + ivec2(1, 0)) - hAt(t - ivec2(1, 0))) * 0.5;
-  float gu = (hAt(t - ivec2(0, 1)) - hAt(t + ivec2(0, 1))) * 0.5;
+  float pad = u_hd == 1 ? 2.0 : 0.0;
+  if (f.x < -pad || f.y < -pad || f.x >= u_rect.z + pad || f.y >= u_rect.w + pad) discard;
+  float h, gx, gu;
+  if (u_hd == 1) {
+    if (u_mirror == 1) f.x = u_rect.z - f.x;
+    h = hSoft(f);
+    if (h <= 0.0) discard;
+    float l = hSoft(f - vec2(1, 0)), r = hSoft(f + vec2(1, 0)), u = hSoft(f - vec2(0, 1)), d = hSoft(f + vec2(0, 1));
+    gx = ((r > 0.0 ? r : h) - (l > 0.0 ? l : h)) * 0.5;
+    gu = ((u > 0.0 ? u : h) - (d > 0.0 ? d : h)) * 0.5;
+  } else {
+    ivec2 t = ivec2(floor(f));
+    if (u_mirror == 1) t.x = int(u_rect.z) - 1 - t.x;
+    h = hAt(t);
+    if (h <= 0.0) discard;
+    gx = (hAt(t + ivec2(1, 0)) - hAt(t - ivec2(1, 0))) * 0.5;
+    gu = (hAt(t - ivec2(0, 1)) - hAt(t + ivec2(0, 1))) * 0.5;
+  }
   if (u_mirror == 1) gx = -gx;
   vec3 n = normalize(vec3(-gx * u_strength, 1.0, -gu * u_strength));  // sprite_depth SpriteNormal
   if (n.y < 0.5) {  // never more than 60 degrees off the camera direction
@@ -988,7 +1014,8 @@ bool SetUp() {
   g_iu = {gl.GetUniformLocation(ip, "u_target"), gl.GetUniformLocation(ip, "u_depth"),
           gl.GetUniformLocation(ip, "u_map"),    gl.GetUniformLocation(ip, "u_rect"),
           gl.GetUniformLocation(ip, "u_feet"),   gl.GetUniformLocation(ip, "u_mirror"),
-          gl.GetUniformLocation(ip, "u_lm"),     gl.GetUniformLocation(ip, "u_strength")};
+          gl.GetUniformLocation(ip, "u_lm"),     gl.GetUniformLocation(ip, "u_strength"),
+          gl.GetUniformLocation(ip, "u_hd")};
   g_su = {gl.GetUniformLocation(sp, "u_target"), gl.GetUniformLocation(sp, "u_cov"),
           gl.GetUniformLocation(sp, "u_map"),    gl.GetUniformLocation(sp, "u_vpOrigin"),
           gl.GetUniformLocation(sp, "u_toPhys"), gl.GetUniformLocation(sp, "u_src"),
@@ -1634,9 +1661,11 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     gl.Uniform1f(g_iu.feet, r.feet);
     gl.Uniform1i(g_iu.mirror, d[i].mirror ? 1 : 0);
     gl.Uniform1f(g_iu.lm, lm);
+    gl.Uniform1i(g_iu.hd, d[i].hd ? 1 : 0);
+    const float pad = d[i].hd ? 2.0f : 0.0f;
     float x0, y0, x1, y1;
-    ToPhys(vm, r.left, r.top, &x0, &y0);
-    ToPhys(vm, r.left + r.w, r.top + r.h, &x1, &y1);
+    ToPhys(vm, r.left - pad, r.top - pad, &x0, &y0);
+    ToPhys(vm, r.left + r.w + pad, r.top + r.h + pad, &x1, &y1);
     Quad(std::min(x0, x1) - 1, std::min(y0, y1) - 1, std::max(x0, x1) + 1, std::max(y0, y1) + 1);
     drawn.push_back(r);
     ++g_spr_drawn;
@@ -2648,6 +2677,16 @@ int __cdecl LuaFx(engine::LuaState* L) {
   return 8;
 }
 
+// PSTF_LightBamShadow() -> creature BAMs in bamshadow.tsv (0 = not loaded or off), draws whose palette was put right.
+size_t g_bam_shadow_rows = 0;
+int __cdecl LuaBamShadow(engine::LuaState* L) {
+  const uint64_t d = engine::BamShadowDraws();
+  Log("lua: PSTF_LightBamShadow -> %zu rows, %llu draws", g_bam_shadow_rows, static_cast<unsigned long long>(d));
+  engine::LuaPushNumber(L, double(g_bam_shadow_rows));
+  engine::LuaPushNumber(L, double(d));
+  return 2;
+}
+
 // PSTF_LightFxCells() -> FX-surface blits, pure-effect blits, softened draws, cells (session totals), and
 // the last frame's FX-surface cell draws as "RES cycle/frame anchor x,y rect w x h pure;..." (area px).
 int __cdecl LuaFxCells(engine::LuaState* L) {
@@ -2805,7 +2844,7 @@ int __cdecl LuaSpriteCheck(engine::LuaState* L) {
 // PSTF_LightShot(path) -> "" or the error: saves the last presented frame (half-size BMP).
 int __cdecl LuaShot(engine::LuaState* L) {
   const std::string path = engine::LuaStringArg(L, 1);
-  const std::string err = SaveScreenshot(path);
+  const std::string err = SaveScreenshot(path, engine::LuaNumberArg(L, 2, 0) != 0);  // 1 = full size
   Log("lua: PSTF_LightShot(%s) -> %s (read fbo was %d)", path.c_str(), err.empty() ? "ok" : err.c_str(),
       g_last_read_fbo);
   engine::LuaPushString(L, err.c_str());
@@ -2941,6 +2980,14 @@ void InstallLighting(const IniMap& ini) {
     g_bam_hidden = engine::HideBamShadows();
     Log(g_bam_hidden ? "lighting: BAM contact shadows hidden (bam_shadows=0)"
                      : "lighting: BAM shadow sites do not match: engine blobs stay");
+    std::vector<uint8_t> buf;
+    if (g_bam_hidden && ReadFile(std::string(DataDir()) + "\\assets\\sprites\\bamshadow.tsv", &buf)) {
+      auto table = ParseBamShadows(std::string(buf.begin(), buf.end()));
+      const size_t n = table.size();
+      const bool ok = engine::SetBamShadowTable(std::move(table));
+      g_bam_shadow_rows = ok ? n : 0;
+      Log("lighting: %zu creature BAMs with a shadow of their own entry (bamshadow.tsv)%s", n, ok ? "" : ": palette site does not match, off");
+    }
   }
   if (g_set.sprite_lighting) {
     WIN32_FIND_DATAA fd;
@@ -2976,6 +3023,7 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightCompareResult", &LuaCompareResult);
   dev::AddLuaFunction("PSTF_LightFx", &LuaFx);
   dev::AddLuaFunction("PSTF_LightFxCells", &LuaFxCells);
+  dev::AddLuaFunction("PSTF_LightBamShadow", &LuaBamShadow);
   dev::AddLuaFunction("PSTF_LightSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_LightShadows", &LuaShadows);
   dev::AddLuaFunction("PSTF_LightAt", &LuaLightAt);
