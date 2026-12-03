@@ -6,6 +6,13 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ## Unreleased
 
+### Added
+- **Dialogue effects reach your 7th and 8th companion** (`[party] player_series`, on by default). When a dialogue
+  does something to the party one by one, like the wish scroll healing everyone, the last two members no longer
+  miss out.
+- **A party check before every save.** If the join order and the portraits ever disagree, the mod puts them right
+  before the game writes the save, and notes it in the log.
+
 ### Changed
 - **Updating no longer resets your settings.** The zip doesn't ship `pst_forever\pst_forever.ini` anymore. The
   mod writes it the first time the game starts (or when you open `pst_forever_config.exe`), and after an update

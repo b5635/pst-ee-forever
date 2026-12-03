@@ -281,6 +281,12 @@ constexpr uint32_t kRvaGameMarshal = 0x2E78F0;
 // 1401AE52D. Redirected to extend Player1..6 series to the members past the 6th (party_rules.h).
 inline constexpr uint8_t kPickParseCallBytes[] = {0xE8, 0x0E, 0xC4, 0xF8, 0xFF};
 constexpr uint32_t kRvaPickParseCall = 0x1AE52D;
+// The same function keeps the parsed actions: reply dword +0xC0 (1 = not parsed yet) is cleared after the first
+// pick (lin 62E820 `*((_DWORD *)this + 48) = 0`, win 1401AE653 mov [rbx+0C0h], r14d; its only reader is
+// 1401AE4F0) and stays so while the DLG is cached. NOPed with the redirect above: the members named in an
+// extended list must be those of this pick. CAIResponse::Set (win 14012CCC0) empties the old list first.
+inline constexpr uint8_t kPickParsedStoreBytes[] = {0x44, 0x89, 0xB3, 0xC0, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaPickParsedStore = 0x1AE653;
 // Banters: CScreenWorld::HandleInteraction (lin 425E80 / win 140359350) runs when world time (+0x7820) %
 // INTERACTION_FREQUENCY (.data dword 14071F5E8, 600 on disk) == 0 and rand()*100>>15 <= INTERACTION_PROBABILITY
 // (14071F5EC, 10); it picks a party member by order slot below the count (win 140359503..140359530, the order
@@ -1436,6 +1442,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CInfGame::Marshal.memset5", kRvaMarshalMemsetCall, kMarshalMemsetCallBytes, "lin 365550 / win 1402E799B"),
     PSTF_SYM("CInfGame::Marshal", kRvaGameMarshal, kGameMarshalBytes, "lin 365550 / win 1402E78F0"),
     PSTF_SYM("CGameDialogReply::Pick.parse", kRvaPickParseCall, kPickParseCallBytes, "lin 62E820 / win 1401AE52D"),
+    PSTF_SYM("CGameDialogReply::Pick.parsed", kRvaPickParsedStore, kPickParsedStoreBytes, "lin 62E820 / win 1401AE653"),
     PSTF_SYM("CAIGroup::GetOffsets", kRvaGetOffsets, kGetOffsetsBytes, "lin 5D92D0 / win 140125720"),
     PSTF_SYM("CAIGroup::GetFacings", kRvaGetFacings, kGetFacingsBytes, "lin 5D9B70 / win 140125340"),
     PSTF_SYM("CAIGroup::RotateOffsets", kRvaRotateOffsets, kRotateOffsetsBytes, "lin 5D9180 / win 140128700"),

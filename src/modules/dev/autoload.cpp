@@ -56,8 +56,12 @@ void OnTick(uint64_t frame) {
   MaybeShot();
   const engine::Screen s = engine::ActiveScreen();
   if (s != g_last) {
-    Log("dev: screen %s -> %s (frame %llu)", engine::ScreenName(g_last), engine::ScreenName(s),
-        static_cast<unsigned long long>(frame));
+    // A person at the keyboard during a test run opens menus and quits too: the age of the machine's last real
+    // input (events a test pushes into SDL do not count) tells that apart from something the test did.
+    LASTINPUTINFO in = {sizeof in, 0};
+    const unsigned long age = GetLastInputInfo(&in) ? GetTickCount() - in.dwTime : 0;
+    Log("dev: screen %s -> %s (frame %llu, last real input %lu ms ago%s)", engine::ScreenName(g_last),
+        engine::ScreenName(s), static_cast<unsigned long long>(frame), age, age < 300 ? ": a person did this?" : "");
     g_last = s;
   }
   switch (g_auto.Step(Map(s))) {

@@ -90,6 +90,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)
   and runs FILE in the engine's Lua state once the world is up; prints our log lines; exit 0 = loaded and the
   script raised no error. ~3 s to a loaded save. Smoke test: `tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close`.
+  **HD art is off in test runs**: launch.ps1 with `-Lua` sets env `PSTF_HIRES=0` (all three `[hires]` keys 0 for that run,
+  ini untouched), so saves load faster. Only tests of the HD art itself want it: scripts named `hires*.lua` keep it by
+  themselves, anything else needs `-Hires`. `record.ps1` keeps it; a launch without `-Lua` follows the ini.
   How: sets Baldur.lua `Last Save PST`, env `PSTF_AUTOLOAD=1`/`PSTF_RUN_LUA`, the `dev` module presses Continue.
   Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=1` (skips ALL movies, story ones too);
   backup of the original in `build\backup\`.
@@ -345,6 +348,11 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   (env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Timeout 300`), `party8_screens.lua` (env `PSTF_DLG_TEST=1;
   PSTF_TBC_NOFIGHT=1`, `-Until 'party8_screens: ok|TEST FAIL|faulted'`: record/inventory/spells/map for all 8).
   Probes: `PSTF_Party/PartyNames/Trigger/CanSave/Formation/UnselectAll/ScreenCaches`.
+  Dialogues and banters with 8 (`[party] player_series`, save guard; rules `party_rules.h`): `tools\launch.ps1 -Save 000000200 -Lua
+  tests\ingame\party8_talk.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_talk: ok|TEST FAIL' -Close -Timeout 600`.
+  Probes `PSTF_PartySeries([0|1])` -> on, hooked, texts, lines, save-guard repairs; `PSTF_DlgSpeaker([quiet])` (who speaks the
+  node on screen); `PSTF_Banter([frequency[, probability[, quiet]]])` -> frequency, probability, last picked member. Engine
+  fact: a reply's actions are parsed once per cached DLG (reply +0xC0); with player_series every pick parses again.
   8-point formations (`[party] formation8`, tables `party_layout.h` kFormationPts/kFormationFace: the engine's 7 + our
   8th; GetOffsets + GetFacings hooked, the 8th rotated by the engine's RotateOffsets): `tools\launch.ps1 -Save 000000200
   -Lua tests\ingame\party8_formation.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_formation: ok|TEST
