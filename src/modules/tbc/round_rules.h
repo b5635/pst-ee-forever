@@ -234,6 +234,12 @@ struct Stalemate {
 // After a stalemate the same creatures would start a new fight at once (they are still in range): a new fight
 // waits until something changed: a creature of the would-be fight not in the stalemate, an HP change, or one
 // moved more than kMovePx from where it stood.
+// Did the world clock going from `last` to `now` mean a game was loaded? CTimerWorld::StopTime takes one tick off the
+// clock every time it runs (lin 346150 `*this = v1 - 1`, win 1402B33C0): pausing, a spell description opened from the
+// hotbar, a dialogue. That must not end the fight.
+constexpr uint32_t kPauseBackTicks = 8;
+inline bool ClockSaysLoaded(uint32_t last, uint32_t now) { return now < last && last - now > kPauseBackTicks; }
+
 struct StaleHold {
   struct At { int32_t id; int x, y, hp; };
   static constexpr int kMovePx = 32;  // two search-map cells across

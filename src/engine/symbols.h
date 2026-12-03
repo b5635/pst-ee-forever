@@ -1024,6 +1024,22 @@ inline constexpr uint8_t kCheckSaveBytes[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41
 // surge. CGameSprite::ProcessEffectList (win 1404231E0 L173..) rolls all nine again on every pass, as do AIUpdate
 // (1403B4330 L230) and QuickLoad (1403D8DF0 L254): effects added in one pass share rolls, across passes they do not.
 constexpr uint32_t kOffSpriteRolls = 0x49A0;
+// Sprite +0x3910, renderable (PST only, 1 from the constructor): 0 = CGameSprite::Render returns at once in PST mode
+// (win 1403DD820 L194), CFloatMessage::Render skips its texts and the target searches skip the creature
+// (GetAllInRange, Spell, GroupAttack ...). Written by the action SetRenderable(object, bool) through
+// CMessageSetRenderable::Run (lin 292C20, win 140238B10 L26: mov [rax+3910h], ecx) and by the cinematic spells
+// (CPsSpellAbyssalFury / CelestialHost / Conflagration / DeathBolt::AIUpdate).
+inline constexpr uint8_t kRenderableStoreBytes[] = {0x89, 0x88, 0x10, 0x39, 0x00, 0x00};
+constexpr uint32_t kRvaRenderableStore = 0x238B4B, kOffSpriteRenderable = 0x3910;
+// CInfinity +0x45C: a spell cinematic drives the camera; CInfinity::SetScrollDest then takes a destination outside the
+// area unclamped (win 140309478: cmp dword ptr [rcx+45Ch], 0; jnz). Nothing of ours moves the view while it is set.
+inline constexpr uint8_t kCineCameraBytes[] = {0x83, 0xB9, 0x5C, 0x04, 0x00, 0x00, 0x00};
+// CInfButtonArray +0x1FB0: button type per slot (int32). OnRButtonPressed (lin 35F620 L165/L213, win 1402C7544) sends
+// list slot 11 (type 56) to the list branch with entry = type + scroll (+0x2264) - 34 = scroll + 22: no description for
+// the 12th entry of a 12-entry list. Our hotbar shifts the scroll index by 22 - 11 around that one call.
+constexpr uint32_t kOffBarTypes = 0x1FB0;
+constexpr int32_t kBarTypeSlot11 = 56, kBarSlot11Shift = 11;
+constexpr uint32_t kRvaCineCamera = 0x309478, kOffInfCineCamera = 0x45C;
 constexpr uint32_t kRvaCheckSave = 0x1EC460, kOffEffSaveFlags = 0x40, kOffEffSaveBonus = 0x44;
 // Magic resistance (statusfx "spell resisted"): CheckSave compares the target's derived magic resistance (word
 // +0x26, win 1401EC59F `movsx eax, word [rdx+26h]`) with the resist roll (its 8th argument, r12 =
@@ -1535,6 +1551,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("Swing.hit2", kRvaSwingHit2, kSwingHit2Bytes, "win 140433F90"),
     PSTF_SYM("Swing.hit3", kRvaSwingHit3, kSwingHit3Bytes, "win 14043422D"),
     PSTF_SYM("Hit.thac0ac", kRvaThac0Ac, kThac0AcBytes, "lin 4C29F0 / win 140414888"),
+    PSTF_SYM("CMessageSetRenderable::Run.store", kRvaRenderableStore, kRenderableStoreBytes, "lin 292C20 / win 140238B4B"),
+    PSTF_SYM("CInfinity::SetScrollDest.cinematic", kRvaCineCamera, kCineCameraBytes, "win 140309478"),
     PSTF_SYM("CGameEffect::CheckSave", kRvaCheckSave, kCheckSaveBytes, "lin 1FBED0 / win 1401EC460"),
     PSTF_SYM("CheckSave.resist_mark", kRvaResistMark, kResistMarkBytes, "lin 1FBED0 L179 / win 1401EC713"),
     PSTF_SYM("CheckSave.save_feedback_read", kRvaSaveFeedbackRead, kSaveFeedbackReadBytes, "lin 1FBED0 L443 / win 1401ECB3A"),

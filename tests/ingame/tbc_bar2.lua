@@ -4,6 +4,8 @@
 --              (scroll arrows), the bar scrolls the engine's list (PSTF_BarScroll) and takes every entry, once;
 --   Maneuvers  Trip and Block are not on the bar of someone who may not use them (the Nameless One unless he is a fighter), and are on a
 --              warrior's bar (Dak'kon);
+--   Slot 11    a list of exactly 12 entries (spells, taken away by the test until 12 are left) has no arrows: a right-click on
+--              the 12th entry opens its description (the engine alone looks up entry 22 and shows nothing);
 --   Right-click a spell (a later page) opens the game's SPELL_DESCRIPTION, an item ITEM_DESCRIPTION, a maneuver
 --              our PSTF_DESC with its name; a left click on a later-page spell starts that cast.
 --   tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_bar2.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_bar2: ok|TEST FAIL' -Close -Timeout 300
@@ -101,7 +103,7 @@ local function tnoTurn(t)
 		end
 		if not done.item then PSTF_Note('tbc_bar2: no quick item to right-click') end
 		popAll()
-	elseif t == 60 then
+	elseif t == 55 then
 		local before = game:GetState()
 		pstfBarPage = math.floor((#pstfBar - 1) / pstfBarPerPage()) + 1
 		local k = nil
@@ -112,6 +114,43 @@ local function tnoTurn(t)
 		PSTF_Note(string.format('tbc_bar2: left-click %s: game state %d -> %d', pstfBar[k].icon, before, game:GetState()))
 		if game:GetState() == before then return fail('a later-page spell click started no cast') end
 		game:SetState(0)
+	elseif t == 56 then
+		-- forget memorised spells (the mage book's own call) until exactly 12 are left
+		local n, calls = 999, 0
+		for lvl = 9, 1, -1 do
+			for _ = 1, 30 do
+				game:GetButtonArray():SetState(const.ACTIONBAR_STATE_SPELLS)
+				n = PSTF_BarCount()
+				if n <= 12 then break end
+				mageScreen:UnmemorizeSpell(lvl, 0)
+				calls = calls + 1
+				game:GetButtonArray():SetState(const.ACTIONBAR_STATE_SPELLS)
+				if PSTF_BarCount() == n then break end  -- this level is empty
+			end
+		end
+		PSTF_Note('tbc_bar2: ' .. calls .. ' spells forgotten, ' .. n .. ' left')
+	elseif t == 70 then
+		game:GetButtonArray():SetState(const.ACTIONBAR_STATE_SPELLS)
+		local n = PSTF_BarCount()
+		pstfBarCollect()
+		local k = nil
+		for i, e in ipairs(pstfBar) do if e.row == 2 and e.slot == 11 then k = i end end
+		PSTF_Note(string.format('tbc_bar2: %d spells left, slot 11 is button %s', n, tostring(k)))
+		if n ~= 12 or not k then return fail('no 12-entry list to test slot 11 with') end
+		-- the engine's own right-click first: the quirk this works around
+		game:GetButtonArray():SetState(const.ACTIONBAR_STATE_SPELLS)
+		game:GetButtonArray():OnRButtonPressed(11)
+		local engineOpens = Infinity_IsMenuOnStack('SPELL_DESCRIPTION')
+		popAll()
+		pstfBarPage = math.floor((k - 1) / pstfBarPerPage()) + 1
+		pstfBarRClick(k - (pstfBarPage - 1) * pstfBarPerPage())
+		local on = Infinity_IsMenuOnStack('SPELL_DESCRIPTION')
+		PSTF_Note(string.format('tbc_bar2: right-click slot 11: engine alone %s, hotbar %s (%s)', tostring(engineOpens), tostring(on),
+			tostring(currentSpell and Infinity_FetchString(currentSpell.name))))
+		popAll()
+		if not on then return fail('right-click on the 12th entry opened no description') end
+		if engineOpens == true or engineOpens == 1 then return fail('the engine describes slot 11 by itself: PSTF_BarShift is wrong here') end
+		done.slot11 = true
 		done.tno = true
 		PSTF_EndTurn()
 	end
@@ -144,6 +183,8 @@ function pstfTestTick()
 		PSTF_EndTurn()
 	end
 	if done.tno and (done.warrior or not warrior) then
+		-- the descriptions paused the game: that must not have restarted the fight
+		if not PSTF_TbcState():find('running') then return fail('the fight is not running: ' .. PSTF_TbcState()) end
 		PSTF_Note('tbc_bar2: ok')
 		pstfTestTick = nil
 	end

@@ -479,10 +479,11 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   `PSTF_DIE3D = false` = the toggle check). Probe `PSTF_DieState([1])` -> on/off, draws, failures, centre pixel, why.
 - Hotbar with long lists + right-click + hidden maneuvers: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_bar2.lua
   -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_bar2: ok|TEST FAIL' -Close` (shot `logs\bar2_desc.bmp`). The engine shows 10 of a
-  list longer than 12 (scroll arrows in slots 0/11, `CInfButtonArray::pList` + scroll index +0x2264): probes `PSTF_BarCount()`,
+  list longer than 12 (scroll arrows in slots 0/11, `CInfButtonArray::pList` + scroll index +0x2264; a list of exactly 12 has no arrows: `mageScreen:
+  UnmemorizeSpell(level, 0)` makes one in a test): probes `PSTF_BarCount()`,
   `PSTF_BarScroll(index)` -> first, last slot. Right-click = `OnRButtonPressed` (engine spell/item description); maneuvers
   open our `PSTF_DESC` (Lua `pstfMoveDesc`). Engine quirk: list slot 11 (button type 56) right-clicks index start + 22
-  (lin 35F620 L165/L213), so the 12th entry of a 12-entry list shows no description (plan phase 4.6).
+  (lin 35F620 L165/L213); `PSTF_BarShift(slot, on)` shifts the scroll index around that one call (hud.cpp `pstfBarRClick`).
 - Stuck walkers / smart paths (`[tbc] smart_paths`, pure `src/modules/tbc/walk_watch.h`): the engine's path runs through
   standing combatants (a party walker's search ignores the party: real time would bump them; `no_push` and the turn keep
   them still), the blocked step waits / steps back and re-asks the same path. Every new engine path of the walker whose
@@ -760,5 +761,14 @@ ecord.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplicati
   `tools/hires/seam_check.py [--only ..] --crops DIR` (flags are mostly real edges in the art: compare with the x1). Download:
   `tools/hires/package.py --version V` -> `build\package\pst_forever-hd-areas-V.zip`. Doors: `tests\ingame\hires_door.lua`
   (save 000700064, same env, shots `logs\hires_door_{1,2,3}.bmp`); `hires_area.lua` runs with any save (shot `logs\hires_area.bmp`).
+- Creatures the engine does not draw (sprite +0x3910, action `SetRenderable`; big spells hide the whole street): every overlay of
+  ours asks `engine::HiddenSprite(info, "feature")` first (log `sprites: X is not drawn by the engine ...`), a new one must too.
+  Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\renderable.lua -Env @{PSTF_TEST_TICK='1'} -Until 'renderable: ok|TEST FAIL'
+  -Close`. Probe `PSTF_Renderable(id[, quiet])` -> shown, skips so far, cinematic camera. `cinematic.lua` ends with Celestial Host.
+- Saves: `PSTF_SaveTest(id, bits[, bonus])` (harmless effect with a save: 1 spell, 2 breath, 4 death, 8 wands, 16 polymorph),
+  `PSTF_SaveRolls(id)` (the nine roll bytes); log `tbc: X: save vs Death: roll 14 (arg 3) +0 = 14, saved`.
+- Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
+  sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
+  `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

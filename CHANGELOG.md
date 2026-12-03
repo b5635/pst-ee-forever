@@ -7,6 +7,13 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Fixed
+- **Pausing no longer restarts a fight.** The game turns its clock back a tick when it pauses, for example when you
+  right-click a spell on the hotbar to read it. The mod could take that for a loaded save: the fight ended and
+  began again with new initiative rolls.
+- **Right-click works on every hotbar button.** With exactly 12 spells or abilities in a list, the last one
+  showed no description.
+- **Hidden creatures stay hidden.** While the game isn't drawing a creature (a script hid it, or a big spell is
+  playing), the mod no longer draws blood, status effects, lights or text for it, and it can't start a fight.
 - **Save banners name the right save.** Saves against death and polymorph were mixed up: a creature that made its
   save against a knock-down showed "(Polymorph)", and a failed one showed the wrong roll. Only the text was wrong,
   the engine always rolled the right save.

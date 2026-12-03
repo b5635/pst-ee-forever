@@ -108,7 +108,8 @@ RenderMarkers, CGameSprite::ExecuteAction, Hit, ProcessAI, ProcessEffectList, Sw
 CChitin::SynchronousUpdate, CChitin::Update. Most are different instructions in the same function and can coexist.
 
 Byte-level overlaps from the static check (`python -I tools/eeex_audit.py compat`; our side = the manifest's checked bytes,
-EEex's side = pattern windows found in the exe and approximate write lengths):
+EEex's side = pattern windows found in the exe and approximate write lengths; what we really write:
+`compat --patches LOG`, 8 overlaps, listed in plan step 3.2):
 - EEex writes over bytes we check: `CDerivedStats::GetAtOffset` (EEex `OutOfBoundsJmp` at 0x15F1FE, our check
   0x15F1F0-0x15F200), `AdjustViewPosition` (0x302090), `FitViewPosition` (0x304C20). Uncap FPS also replaces
   `SetScrollDest`, `SynchronousUpdate`, `CChitin::Update`, `uiDrawMenuStack` whole.

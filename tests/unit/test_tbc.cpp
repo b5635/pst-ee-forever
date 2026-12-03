@@ -1796,3 +1796,12 @@ TEST_CASE("tbc regions: point in polygon, box bounds, a point inside to walk to"
 TEST_CASE("tbc: hotbar slots sit on black (items and weapons as the spell icons' own squares)") {
   CHECK(std::string(pstf::tbc::kBarSlotFill) == "\t\tfill 0 0 0 255\n");
 }
+
+TEST_CASE("tbc clock: a pause takes a tick back, only a load takes many") {
+  CHECK(!ClockSaysLoaded(1625228, 1625227));  // tbc_bar2: right-click on a spell in a fight
+  CHECK(!ClockSaysLoaded(100, 100));
+  CHECK(!ClockSaysLoaded(100, 101));
+  CHECK(!ClockSaysLoaded(100, 92));
+  CHECK(ClockSaysLoaded(100, 91));
+  CHECK(ClockSaysLoaded(1156289, 1155834));  // S177: the Hive save loaded in round 2
+}

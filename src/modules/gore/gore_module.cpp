@@ -146,6 +146,7 @@ void UpdateDrips(uint64_t area, float dt) {
       continue;
     }
     const Material mat = g_table.Of(std::max(0, engine::SpriteAnimId(sp.id)));
+    if (engine::HiddenSprite(sp, "blood drips")) continue;
     if (!Bleeds(mat)) continue;  // bone, stone, spirits, constructs, Vhailor: the same rule as the hit effects
     ++g_bleeding;
     int x = sp.x, y = sp.y;

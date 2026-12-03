@@ -36,8 +36,8 @@ Input that lives outside git: `resources/EEex-Torment-main/` (clone of https://g
 | 0 | Audit tooling in `tools/`, guards in `tests/tools` | high | S | done 2026-12-02 |
 | 1 | Save banner: death and polymorph rolls swapped | high (visible bug) | S | done 2026-12-02 |
 | 2 | Hover "NN% to hit" from the engine's own numbers | high | M | open |
-| 3 | Coexistence with EEex (detection, call-through, tested matrix) | high | M | open |
-| 4 | Engine facts applied (renderable flag, cinematic camera, RestParty, hotbar slot 11, ...) | medium | M | open |
+| 3 | Coexistence with EEex (detection, call-through, tested matrix) | high | M | 3.1-3.4 done 2026-12-02; 3.5/3.6 wait for the EEex release zip (owner) |
+| 4 | Engine facts applied (renderable flag, cinematic camera, RestParty, hotbar slot 11, ...) | medium | M | done 2026-12-02 |
 | 5 | Name map repair from EEex's verified labels | medium | M (mostly machine time) | open |
 | 6 | Vanilla fixes EEex ships (owner decision each) | low | S each | decide |
 | 7 | Smooth mode: the camera paths EEex's Uncap FPS had to rewrite | medium | M | open |
@@ -181,6 +181,10 @@ with every toggle on to `logs/patches.tsv`; `tools/eeex_audit.py compat --patche
 pattern windows (pattern bytes found in the exe; label = window start + first `ADD`) and its write sites (JITAt 14
 bytes, other hooks by kind). Output kept in `docs/EEEX_FINDINGS.md` §5.
 
+Done 2026-12-02: `--patches` takes the game log of a `patches_dump.lua` run. 8 of our 658 writes lie in EEex pattern
+windows (GetFacings, GetOffsets, CheckSave, GetCharacterPortraitNum (party site), AdjustViewPosition, SetZoom, FeedBack,
+CVidTile::RenderTexture); EEex writes over two of them (AdjustViewPosition, RenderTexture).
+
 3.3 Call targets vs patch sites: the manifest checks the first bytes of functions we only call (Lua API, GetAtOffset,
 DecodeEffect, SetZoom, ...). For those, accept a function that starts with a jump another mod wrote (`E9 rel32`,
 `FF 25`, `48 B8 .. FF E0`) and call through it; log once `sym: X starts with a jump to <module>+RVA (another mod's
@@ -216,7 +220,9 @@ write it.
   value of `ActiveFlags` in the log.
 - Our per-creature drawing skips a creature the engine does not draw: statusfx particles, combat text anchors,
   ground fx, gore drips, lighting creature lights, key/contact/point shadows, sprite AO, the hover card pick.
-- tbc: a combatant with the flag 0 is hidden, not gone (no "vanished" line); its turn waits like a cinematic wait.
+- tbc: a combatant with the flag 0 is hidden, not gone (no "vanished" line); its turn waits like a cinematic wait (the
+  projectile hold does that already). Done; also: a hidden hostile starts and joins no fight, as the engine's own target
+  searches skip it. Test `tests/ingame/renderable.lua`.
 - Test: extend `tests/ingame/cinematic.lua` (Celestial Host on a crowd): while the flag is 0, our overlay draw
   counters for that creature stay flat (probe `PSTF_Renderable(id)` + per-feature draw counts).
 

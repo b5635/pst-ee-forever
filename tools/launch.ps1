@@ -26,7 +26,7 @@ $root = Split-Path -Parent $PSScriptRoot
 
 Get-Process -Name Torment -ErrorAction SilentlyContinue | ForEach-Object {
   Write-Host "closing Torment (pid $($_.Id))"
-  Stop-Process -Id $_.Id -Confirm:$false
+  Stop-Process -Id $_.Id -Confirm:$false -ErrorAction SilentlyContinue   # it may just have closed by itself
   $_.WaitForExit(10000) | Out-Null
 }
 

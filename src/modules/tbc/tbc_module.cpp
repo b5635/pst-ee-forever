@@ -708,6 +708,12 @@ void Scan(uint32_t now) {
   std::vector<Seen> seen;
   for (const auto& s : engine::AllSprites()) {
     if (s.area != g.area) continue;
+    // A creature a script hid (SetRenderable) is out of the engine's own target searches: it starts and joins no
+    // fight. One already in the fight stays in it: a spell cinematic hides its crowd for a few seconds.
+    if (!s.renderable && !Contains(g.in, s.id) && !Contains(g.party, s.id)) {
+      if (s.alive && IsHostileEa(s.ea)) engine::HiddenSprite(s, "turn-based fight");
+      continue;
+    }
     g.first_seen.emplace(s.id, now);
     seen.push_back({s.id, Contains(g.party, s.id), s.ea, s.alive, s.x, s.y, s.target,
                     IsAttackAction(s.action) || IsCastAction(s.action)});
@@ -2117,13 +2123,15 @@ void GroundFxPuffs(const State::Fx& f, int x, int y, double ms, std::vector<Puff
   PuffFx k;
   if (PuffKind(f.kind, &k)) PuffsFor(k, f.seed, ms, x, y, out);
 }
-int FxPos(const State::Fx& f, int* x, int* y) {
+// false: its creature is not drawn just now.
+bool FxPos(const State::Fx& f, int* x, int* y) {
   *x = f.x, *y = f.y;
   if (f.id != -1) {
     engine::SpriteInfo o;
+    if (engine::GetSprite(f.id, &o) && engine::HiddenSprite(o, "ground effects")) return false;
     if (engine::GetSprite(f.id, &o)) *x = o.x, *y = o.y, engine::InterpDrawPos(f.id, x, y);
   }
-  return 0;
+  return true;
 }
 void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
   if (g.fx.empty()) return;
@@ -2132,7 +2140,7 @@ void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
   for (const auto& f : g.fx) {
     if (!IsGroundFx(f.kind)) continue;
     int x, y;
-    FxPos(f, &x, &y);
+    if (!FxPos(f, &x, &y)) continue;
     GroundFxPuffs(f, x, y, now - f.t0, &puffs);
   }
   static_assert(sizeof(Puff) == sizeof(engine::SoftPuff), "ground_fx Puff mirrors engine::SoftPuff");
@@ -2150,7 +2158,7 @@ void DrawManeuverFx() {
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 1400; }), g.fx.end());
   for (auto& f : g.fx) {
     int x, y;
-    FxPos(f, &x, &y);
+    if (!FxPos(f, &x, &y)) continue;
     const double ms = now - f.t0;
     if (IsGroundFx(f.kind)) {
       if (g.ground_fx) continue;  // drawn at the floor point, under the creatures
@@ -2514,11 +2522,11 @@ void FillHover(HoverView* v) {
   if (g.running) {
     for (int32_t id : g.in) {
       engine::SpriteInfo o;
-      if (engine::GetSprite(id, &o) && o.alive) cand.push_back(id);
+      if (engine::GetSprite(id, &o) && o.alive && o.renderable) cand.push_back(id);
     }
   } else {
     for (const auto& s : engine::AllSprites())
-      if (s.area == g.area && s.alive) cand.push_back(s.id);
+      if (s.area == g.area && s.alive && s.renderable) cand.push_back(s.id);
   }
   // Whom a click would select or attack: the engine's pick (inside the selection circle). The probe point asks
   // the engine's own hit test (CGameSprite::IsOver) of each candidate instead.
@@ -2786,13 +2794,15 @@ void OnTick(uint64_t frame) {
   uint32_t now = 0;
   bool running = false;
   if (!engine::WorldTime(&now, &running)) return;
-  if (g.running && g.have_time && now < g.last_time) {
-    // A game was loaded (S177): the world clock never goes back otherwise. Loading the same area can give its
+  if (g.running && g.have_time && ClockSaysLoaded(g.last_time, now)) {
+    // A game was loaded (S177): the world clock never goes back that far otherwise. Loading the same area can give its
     // CGameArea the same address, so Scan's area check alone kept the old fight (and its held creatures) running.
     Log("tbc: the world clock went back from %u to %u: a game was loaded", g.last_time, now);
     EndFight("game loaded");
   }
   const uint32_t dt = g.have_time && now >= g.last_time ? now - g.last_time : 0;
+  // Pausing takes a tick or two back (round_rules.h): the held effects go back with the clock, as they moved on with it.
+  const uint32_t back = g.have_time && now < g.last_time && !ClockSaysLoaded(g.last_time, now) ? g.last_time - now : 0;
   g.last_time = now;
   g.have_time = true;
   g.round_ticks = engine::RoundLengthTicks() ? engine::RoundLengthTicks() : kRoundTicksPst;
@@ -2803,6 +2813,8 @@ void OnTick(uint64_t frame) {
   // Effect round clock: nobody's timed effects or natural regeneration move with world time.
   if (g.round_effects && engine::EffectClockInstalled() && dt > 0 && dt < 1000)
     for (int32_t id : g.in) engine::ShiftEffectClock(id, static_cast<int32_t>(dt));
+  if (g.round_effects && engine::EffectClockInstalled() && back > 0)
+    for (int32_t id : g.in) engine::ShiftEffectClock(id, -static_cast<int32_t>(back));
   CheckLostTurn(dt);
   if (g.current != -1) {  // when the current creature's last projectile went (its effects arrive just after)
     engine::SpriteInfo cs;
@@ -3275,6 +3287,12 @@ void CameraStep() {
   if (!g.camera || !g.running) return;
   if (!g.cam_smooth && !engine::InterpTickFrame()) return;  // camera_smooth=0: the old tick-rate camera
   if (engine::ActiveScreen() != engine::Screen::World) return;
+  if (engine::CinematicCamera()) {  // the spell moves the view: no follow, no pan until it is done
+    g.cam_t0 = 0;
+    g.cam_ease.locked = false;
+    g.cam_last = 0.0;
+    return;
+  }
   const int32_t cur = g.dir->Current();
   if (cur < 0) return;
 
@@ -3735,6 +3753,30 @@ int __cdecl LuaCursorWorld(engine::LuaState* L) {
   engine::LuaPushNumber(L, engine::PickedId());
   return 5;
 }
+// PSTF_BarShift(slot, on) -> 1 when that slot needed the engine's right-click entry put right (ActionBarShiftSlot11).
+int __cdecl LuaBarShift(engine::LuaState* L) {
+  const int slot = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  const bool on = engine::LuaNumberArg(L, 2, 0) != 0;
+  const bool did = engine::ActionBarShiftSlot11(slot, on);
+  if (did && on) Log("tbc: bar slot 11 right-click: list entry 11 asked for instead of 22");
+  engine::LuaPushNumber(L, did ? 1 : 0);
+  return 1;
+}
+// PSTF_Renderable(id[, quiet]) -> 1 drawn by the engine / 0 hidden / -1 no creature, how often something of ours was left out
+// for a hidden creature, 1 while a spell cinematic drives the camera.
+int __cdecl LuaRenderable(engine::LuaState* L) {
+  const int32_t id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  engine::SpriteInfo s;
+  const int r = engine::GetSprite(id, &s) ? (s.renderable ? 1 : 0) : -1;
+  const int cam = engine::CinematicCamera() ? 1 : 0;
+  if (engine::LuaNumberArg(L, 2, 0) == 0)
+    Log("lua: PSTF_Renderable(%s) -> %d, skips %llu, cinematic camera %d", Who(id).c_str(), r,
+        static_cast<unsigned long long>(engine::HiddenSkips()), cam);
+  engine::LuaPushNumber(L, r);
+  engine::LuaPushNumber(L, static_cast<double>(engine::HiddenSkips()));
+  engine::LuaPushNumber(L, cam);
+  return 3;
+}
 // PSTF_HoverAt(x, y): the hover card uses this world point instead of the cursor (-1,-1: cursor).
 int __cdecl LuaHoverAt(engine::LuaState* L) {
   g.hover_at = {static_cast<int>(engine::LuaNumberArg(L, 1, -1)), static_cast<int>(engine::LuaNumberArg(L, 2, -1))};
@@ -3894,7 +3936,7 @@ int __cdecl LuaSaveBanner(engine::LuaState* L) {
   const State::Banner* b = i <= static_cast<int>(g.banners.size()) ? &g.banners[i - 1] : nullptr;
   engine::SpriteInfo o;
   int ux = 0, uy = 0;
-  bool on = b && now - b->t0 < kSaveLifeMs && engine::GetSprite(b->id, &o);
+  bool on = b && now - b->t0 < kSaveLifeMs && engine::GetSprite(b->id, &o) && !engine::HiddenSprite(o, "save banner");
   if (on && b->slot >= 0) {  // its place in the combat text stack
     on = engine::WorldToUi(b->ax, b->ay, &ux, &uy);
     uy -= b->slot * kCtLinePx;  // slots stack upward from just above the head
@@ -3938,7 +3980,8 @@ int __cdecl LuaCombatText(engine::LuaState* L) {
     const auto a = g.ct_area.find(l->id);
     int px = 0, py = 0;
     CombatTextBook::Position(*l, now, &px, &py);  // a number glides out from the body, then sits
-    on = engine::GetSprite(l->id, &o) && a != g.ct_area.end() && a->second == o.area && engine::WorldToUi(px, py, &ux, &uy);
+    on = engine::GetSprite(l->id, &o) && !engine::HiddenSprite(o, "combat text") && a != g.ct_area.end() &&
+         a->second == o.area && engine::WorldToUi(px, py, &ux, &uy);
     if (!CombatTextBook::IsNumber(l->kind)) uy -= l->slot * kCtLinePx;  // text slots stack upward from just above the head
   }
   engine::LuaPushNumber(L, on ? 1 : 0);
@@ -4709,6 +4752,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AttackDieFrame", &LuaAttackDieFrame);
   dev::AddLuaFunction("PSTF_AttackDie", &LuaAttackDie);
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
+  dev::AddLuaFunction("PSTF_Renderable", &LuaRenderable);
+  dev::AddLuaFunction("PSTF_BarShift", &LuaBarShift);
   dev::AddLuaFunction("PSTF_CursorWorld", &LuaCursorWorld);
   dev::AddLuaFunction("PSTF_RollProbe", &LuaRollProbe);
   dev::AddLuaFunction("PSTF_CenterOn", &LuaCenterOn);

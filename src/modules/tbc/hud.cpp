@@ -391,7 +391,9 @@ function pstfBarRClick(k)
 	local ba = game:GetButtonArray()
 	ba:SetState(e.state)
 	if e.scroll then PSTF_BarScroll(e.scroll) end
+	local shifted = PSTF_BarShift and PSTF_BarShift(e.slot, 1) == 1  -- the engine looks up the wrong entry for slot 11
 	ba:OnRButtonPressed(e.slot)
+	if shifted then PSTF_BarShift(e.slot, 0) end
 end
 function pstfBarPagesOn() return pstfBg3 and pstfBarShown() and pstfBarPages() > 1 end
 function pstfBarCanPrev() return pstfBarPage > 1 end
