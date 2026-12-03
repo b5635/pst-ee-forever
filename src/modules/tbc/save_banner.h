@@ -55,7 +55,8 @@ inline std::string SaveBannerText(bool saved, int total, int save_bit) {
 }
 
 // A new save of a creature whose banner started `since_ms` ago: the same roll seen again (another effect of the
-// same spell) when it is that recent.
-inline bool SaveBannerSameRoll(uint32_t since_ms) { return since_ms < kSaveMergeMs; }
+// same spell) when it is that recent and reads the same. The engine rolls the saves again on every effect pass
+// (CGameSprite::ProcessEffectList, win 1404231E0), so two recent saves that differ are two rolls.
+inline bool SaveBannerSameRoll(uint32_t since_ms, bool same_text) { return same_text && since_ms < kSaveMergeMs; }
 
 }  // namespace pstf::tbc

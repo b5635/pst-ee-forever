@@ -29,7 +29,7 @@ Files worth opening, cheapest first:
 
 ## 2. Audits against our code (all pass)
 
-Scripts: `build/eeex_review/` today, `tools/eeex_audit.py` after plan phase 0.
+Tool: `tools/eeex_audit.py` (`tests/tools/test_eeex_audit.py` guards the result).
 
 - **Struct layouts.** A layout calculator over EEex's header (MSVC x64 rules) reproduces every `_ptpad_<offset>`
   anchor in the structs we use, and the sizes EEex asserts: CGameSprite 0x52C8, CGameEffect 0x160, CAIAction 0x80,
@@ -62,9 +62,9 @@ Scripts: `build/eeex_review/` today, `tools/eeex_audit.py` after plan phase 0.
 
 ## 3. Bugs and gaps in our code this exposed
 
-- **Save banner rolls swapped** (plan phase 1). CheckSave's roll arguments are (death, wands, poly, breath, spell,
+- **Save banner rolls swapped** (fixed, plan phase 1: `src/engine/save_rolls.h`). CheckSave's roll arguments are (death, wands, poly, breath, spell,
   magic resistance); lin 1FBED0 L318/L341/L361 tie bits 0x04/0x08/0x10 to `a3`/`a4`/`a5` and to stats +0x14/+0x16/
-  +0x18. Our `HookCheckSave` names them (poly, wand, death, ...), so death and polymorph saves show the wrong save
+  +0x18. Our `HookCheckSave` named them (poly, wand, death, ...), so death and polymorph saves showed the wrong save
   name when made and the wrong number when failed.
 - **Hover chance to hit** is THAC0 - AC only (plan phase 2). Torment's Hit adds luck, the target's AC modifier for
   the weapon's damage type, the HitMod stat, weapon/proficiency/strength/hand bonuses and three Torment-only terms:
@@ -100,14 +100,14 @@ join is 0x2030A6).
 
 ## 5. Where EEex and we touch the same code
 
-24 functions hold both an EEex hook and one of our sites (`build/eeex_review/shared_hook_functions.txt`):
+24 functions hold both an EEex hook and one of our sites:
 CBaldurChitin::Init, GetAtOffset, EvaluateStatusTrigger, CGameArea::OnMouseMove, RenderZoomed,
 CGameEffectDamage::ApplyEffect, DecodeEffect, CInfButtonArray::UpdateButtons, CInfGame::DestroyGame,
 AdjustViewPosition, FitViewPosition, SetScrollDest, CScreenWorld::AsynchronousUpdate, CGameSprite::IsOver, Render,
 RenderMarkers, CGameSprite::ExecuteAction, Hit, ProcessAI, ProcessEffectList, Swing, uiDrawMenu,
 CChitin::SynchronousUpdate, CChitin::Update. Most are different instructions in the same function and can coexist.
 
-Byte-level overlaps from the static check (`build/eeex_review/compat.txt`; our side = the manifest's checked bytes,
+Byte-level overlaps from the static check (`python -I tools/eeex_audit.py compat`; our side = the manifest's checked bytes,
 EEex's side = pattern windows found in the exe and approximate write lengths):
 - EEex writes over bytes we check: `CDerivedStats::GetAtOffset` (EEex `OutOfBoundsJmp` at 0x15F1FE, our check
   0x15F1F0-0x15F200), `AdjustViewPosition` (0x302090), `FitViewPosition` (0x304C20). Uncap FPS also replaces

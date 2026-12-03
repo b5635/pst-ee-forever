@@ -1,0 +1,280 @@
+# Our struct offsets and the field the EEex port has there (python -I tools/eeex_audit.py offsets --write).
+# '-' = no EEex struct for that prefix; _ptpad_* = bytes EEex has not proven, our evidence is the only one.
+# tests/tools/test_eeex_audit.py fails on a constant that is not here: check the field, then add its row.
+kOffChitinTlk	0x1180	CBaldurChitin: m_cTlkTable.m_mapTokens.CObject::__vftable
+kOffMixerVoiceHead	0x27b0	-
+kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
+kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
+kOffGameRealTime	0xce14	CInfGame: m_gameTime
+kOffChitinActiveEngine	0x260	CBaldurChitin: CChitin::pActiveEngine
+kOffChitinStartScreen	0x1138	CBaldurChitin: m_pEngineStart
+kOffChitinWorldScreen	0x1148	CBaldurChitin: m_pEngineWorld
+kOffChitinLoadScreen	0x1110	CBaldurChitin: m_pEngineLoad
+kOffGamePartyIds	0xa200	CInfGame: m_charactersPortrait
+kOffGamePartyCount	0xa218	CInfGame: m_nCharacters
+kOffWorldLastInteractor	0xa84	CScreenWorld: m_lastInteractionIndex
+kOffGameFormation	0xb56c	CInfGame: m_gameSave.m_curFormation
+kOffSpritePos	0xc	CGameSprite: CGameAIBase::CGameObject::m_pos.tagPOINT::x
+kOffSpriteArea	0x18	CGameSprite: CGameAIBase::CGameObject::m_pArea
+kOffSpriteEa	0x38	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x8
+kOffSpriteId	0x48	CGameSprite: CGameAIBase::CGameObject::m_id
+kOffSpriteQueueCount	0x348	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_nCount
+kOffSpriteCurAction	0x3f0	CGameSprite: CGameAIBase::m_curAction.m_actionID
+kOffSpriteQueueHead	0x338	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_pNodeHead
+kOffSpriteTimerHead	0x3b0	CGameSprite: CGameAIBase::m_timers.CPtrList::m_pNodeHead
+kOffSpriteStatsSel	0x4bbc	CGameSprite: m_bAllowEffectListCall
+kOffSpriteStatsA	0xfe8	CGameSprite: m_derivedStats.CDerivedStatsTemplate::m_generalState
+kOffSpriteStatsB	0x1c98	CGameSprite: m_tempStats.CDerivedStatsTemplate::m_generalState
+kOffSpriteHp	0x574	CGameSprite: m_baseStats.m_hitPoints
+kOffSpriteTargetId	0x4940	CGameSprite: m_targetId
+kOffSpriteActionDone	0x3e8	CGameSprite: CGameAIBase::m_interrupt
+kOffAnimBestiary	0x1d0c	CGameAnimationType: (past its end)
+kOffSpriteAnim	0x3950	CGameSprite: m_animation.m_animation
+kOffSpriteMaxHpA	0xfec	CGameSprite: m_derivedStats.CDerivedStatsTemplate::m_nMaxHitPoints
+kOffSpriteMaxHpB	0x1c9c	CGameSprite: m_tempStats.CDerivedStatsTemplate::m_nMaxHitPoints
+kOffSpriteNameRef	0x558	CGameSprite: m_baseStats.m_name
+kOffSpritePath	0x4470	CGameSprite: m_pPath
+kOffSpritePathIndex	0x44f0	CGameSprite: m_currPath
+kOffSpritePathCount	0x4478	CGameSprite: m_nPath
+kOffSpriteBumpable	0x4644	CGameSprite: m_bBumpable
+kOffSpriteBumpBack	0x4648	CGameSprite: m_bBumped
+kOffSpriteBumpWait	0x4658	CGameSprite: m_nBlockedTick
+kOffSpriteInSearch	0x4ff8	CGameSprite: m_bOnSearchMap
+kOffSpriteLastPos	0x442c	CGameSprite: m_posExact.tagPOINT::x
+kOffGameVisibleIdx	0xa178	CInfGame: m_visibleArea
+kOffGameAreas	0xa180	CInfGame: m_gameAreas
+kOffAreaInfinity	0x5d8	CGameArea: m_cInfinity.pTileSets
+kOffAreaZoom	0xa14	CGameArea: m_cInfinity.m_fZoom
+kOffInfView	0x60	CInfinity: nNewX
+kOffInfRect	0x78	CInfinity: rViewPort
+kOffSpriteSelected	0x3914	CGameSprite: m_bSelected
+kOffChitinVidMode	0x268	CBaldurChitin: CChitin::cVideo.pCurrentMode
+kOffAreaRenderView	0x698	CGameArea: m_cInfinity.nCurrentX
+kOffAreaRect	0x650	CGameArea: m_cInfinity.rViewPort
+kOffSpritePsFlag	0x3958	CGameSprite: m_animation.m_overrides
+kOffSpritePs	0x3960	CGameSprite: m_animation.m_personalSpace
+kOffAreaSearch	0xa38	CGameArea: m_search.m_resSearch.CVidImage::m_cPalette.m_nAUCounter
+kOffAreaMouse	0x25c	CGameArea: m_mousePos.tagPOINT::x
+kOffAreaPicked	0x244	CGameArea: m_iPicked
+kOffSpriteWalkAccX	0x442c	CGameSprite: m_posExact.tagPOINT::x
+kOffSpriteWalkAccY	0x4430	CGameSprite: m_posExact.tagPOINT::y
+kOffSpriteWalkStepX	0x4434	CGameSprite: m_posDelta.tagPOINT::x
+kOffSpriteWalkStepY	0x4438	CGameSprite: m_posDelta.tagPOINT::y
+kOffWorldScrollLock	0xa58	CScreenWorld: m_scrollLockId
+kOffAreaScrollSpeed	0x894	CGameArea: m_cInfinity.m_autoScrollSpeed
+kOffAreaKeyScroll	0x234	CGameArea: m_nKeyScrollState
+kOffInfViewX	0x60	CInfinity: nNewX
+kOffInfViewY	0x64	CInfinity: nNewY
+kOffInfScrollSlow	0x2cc	CInfinity: m_nScrollDelay
+kOffInfZoom	0x43c	CInfinity: m_fZoom
+kOffInfScrollMs	0x2b0	CInfinity: m_nLastTickCount
+kOffInfFineX	0x2b4	CInfinity: m_ptCurrentPosExact.tagPOINT::x
+kOffInfFineY	0x2b8	CInfinity: m_ptCurrentPosExact.tagPOINT::y
+kOffInfScrollDest	0x2c0	CInfinity: m_ptScrollDest.tagPOINT::x
+kOffInfViewRect	0x78	CInfinity: rViewPort
+kOffInfMoved	0x2f4	CInfinity: m_updateListenPosition
+kOffScreenKeys	0x628	-
+kOffScreenKeyMod	0xbc	-
+kOffGameKeymapKey	0xbb80	CInfGame: m_pKeymap
+kOffGameKeymapMod	0xc350	CInfGame: m_pKeymapFlags
+kOffTileRes	0x100	-
+kOffTileIndex	0x8	-
+kOffTisTable	0x40	-
+kOffTisRecSize	0x48	-
+kOffTisCount	0x4c	-
+kOffTisHeader	0x58	-
+kOffTisHdrTileDim	0x14	-
+kOffCellRes	0x108	CVidCell: CResHelper<CResCell,1000>::pRes
+kOffCellResRef	0x110	CVidCell: CResHelper<CResCell,1000>::cResRef.m_resRef
+kOffCellFrame	0x118	CVidCell: m_nCurrentFrame
+kOffCellSeq	0x11a	CVidCell: m_nCurrentSequence
+kOffCellFrameHdr	0x128	CVidCell: m_pFrame
+kOffAreaWed	0x0	CGameArea: m_header.m_areaName
+kOffAreaType	0x40	CGameArea: m_header.m_areaType
+kOffInfAddTint	0x2e0	CInfinity: m_rgbLightningGlobalLighting
+kOffInfWeatherTint	0x2e4	CInfinity: m_rgbOverCastGlobalLighting
+kOffInfTodTint	0x2ec	CInfinity: m_rgbTimeOfDayGlobalLighting
+kOffInfOverride	0x280	CInfinity: _ptpad_280
+kOffInfOverrideTint	0x298	CInfinity: _ptpad_280+0x18
+kOffInfDayness	0x2ac	CInfinity: m_dayLightIntensity
+kOffAreaFlags	0x880	CGameArea: m_cInfinity.m_areaType
+kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
+kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
+kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
+kOffSpriteForceEffects	0x48bc	CGameSprite: m_newEffect
+kOffEffType	0x24	CGameEffect: CGameEffectBase::m_durationType
+kOffEffTick	0x28	CGameEffect: CGameEffectBase::m_duration
+kOffEffOpcode	0x10	CGameEffect: CGameEffectBase::m_effectId
+kOffEffSpriteSel	0x4bbc	CGameEffect: (past its end)
+kOffEffParam1	0x1c	CGameEffect: CGameEffectBase::m_effectAmount
+kOffEffParam2	0x20	CGameEffect: CGameEffectBase::m_dWFlags
+kOffEffParentType	0x90	CGameEffect: CGameEffectBase::m_sourceType
+kOffEffParentRes	0x94	CGameEffect: CGameEffectBase::m_sourceRes.m_resRef
+kOffEffParentFlags	0x9c	CGameEffect: CGameEffectBase::m_sourceFlags
+kOffSpriteAiTick	0x3a0	CGameSprite: CGameAIBase::m_PAICallCounter
+kOffSpriteFlags	0x560	CGameSprite: m_baseStats.m_flags
+kOffAnimRunFlag	0x1d10	CGameAnimationType: (past its end)
+kOffAnimRunScale	0x1cf8	CGameAnimationType: (past its end)
+kOffAnimWalkScale	0x1cf0	CGameAnimationType: (past its end)
+kOffAnimMoveScale	0xa	CGameAnimationType: m_moveScale
+kOffAreaBattleCounter	0xfc4	CGameArea: m_nBattleSongCounter
+kOffStatThac0	0x10	CDerivedStats: CDerivedStatsTemplate::m_nTHAC0
+kOffStatAc	0x6	CDerivedStats: CDerivedStatsTemplate::m_nArmorClass
+kOffSpriteAttackFudge	0x49bc	CGameSprite: m_startedSwing
+kOffSpriteAttackRound	0x48b2	CGameSprite: m_attackFrame
+kOffSpriteAttachedCount	0x5120	CGameSprite: _ptpad_50c8+0x58
+kOffSpriteAttached	0x50d0	CGameSprite: _ptpad_50c8+0x8
+kOffAttachedEnd	0x3fc	-
+kOffAttachedKind	0x42c	-
+kOffAttachedPulse	0x434	-
+kOffAnimCycle	0x1ce8	CGameAnimationType: (past its end)
+kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
+kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
+kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
+kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
+kOffEffSaveFlags	0x40	CGameEffect: CGameEffectBase::m_savingThrow
+kOffEffSaveBonus	0x44	CGameEffect: CGameEffectBase::m_saveMod
+kOffFloatText	0x28	-
+kOffFloatOwner	0x3c	-
+kOffFloatColor	0x40	-
+kOffFloatType	0x54	-
+kOffEffRes	0x30	CGameEffect: CGameEffectBase::m_res.m_resRef
+kOffSpriteColorRefresh	0x48cc	CGameSprite: m_hasColorEffects
+kOffSpriteZ	0x14	CGameSprite: CGameAIBase::CGameObject::m_posZ
+kOffGameButtonArray	0x79c0	CInfGame: m_cButtonArray.m_buttonArray
+kOffBarIcon	0x128	CInfButtonArray: m_buttonArray+0x128
+kOffBarDisabled	0x29c	CInfButtonArray: m_buttonArray+0x29c
+kOffBarCount	0x294	CInfButtonArray: m_buttonArray+0x294
+kOffBarScroll	0x2264	CInfButtonArray: m_nListStartIndex
+kOffBarState	0x1fe4	CInfButtonArray: m_nState
+kOffPtrListCount	0x18	-
+kOffGameCursorMode	0x78b8	CInfGame: m_iconIndex
+kOffSpriteMopTarget	0x5124	CGameSprite: _ptpad_50c8+0x5c
+kOffAreaFrontHead	0xc18	CGameArea: m_lVertSort.CPtrList::m_pNodeHead
+kOffAreaBackHead	0xc50	CGameArea: m_lVertSortBack.CPtrList::m_pNodeHead
+kOffSpriteMultiLeft	0x5124	CGameSprite: _ptpad_50c8+0x5c
+kOffSpriteMultiSpell	0x5128	CGameSprite: _ptpad_50c8+0x60
+kOffPstMopUp	0x6b4	-
+kOffProjSource	0x68	CProjectile: m_sourceId
+kOffAreaVisMap	0xb88	CGameArea: m_visibility.m_pMap
+kOffAreaWidthPx	0x688	CGameArea: m_cInfinity.nAreaX
+kOffAreaHeightPx	0x68c	CGameArea: m_cInfinity.nAreaY
+kOffObjVisible	0x4c	CGameObject: m_canBeSeen
+kOffSpriteHalfAttack	0x50c4	CGameSprite: m_nHalfSwingCounter
+kOffStatNumAttacks	0x12	CDerivedStats: CDerivedStatsTemplate::m_nNumberOfAttacks
+kOffWorldBored	0xa8	CScreenWorld: m_boredCount
+kOffSpriteSequence	0x4428	CGameSprite: m_nSequence
+kOffGameState	0x78b0	CInfGame: m_nState
+kOffPstFreezeOwner	0x674	-
+kOffProjArrived	0x3e8	CProjectile: (past its end)
+kOffEntryReplies	0x8	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_pData
+kOffEntryReplyCount	0x10	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_nSize
+kOffReplyFlags	0x0	CGameDialogReply: m_flags
+kOffReplyText	0x4	CGameDialogReply: _ptpad_4
+kOffReplyNumber	0xa4	CGameDialogReply: _ptpad_4+0xa0
+kOffReplySelected	0xa0	CGameDialogReply: _ptpad_4+0x9c
+kOffReplyCond	0xa8	CGameDialogReply: _ptpad_4+0xa4
+kOffWorldInDialog	0xaa0	CScreenWorld: m_bInControlOfDialog
+kOffWorldDialogSprite	0x898	CScreenWorld: m_pCurrentDialog
+kOffDlgEntries	0x10	CGameDialogSprite: m_dialogEntries.CPtrArray::m_pData
+kOffDlgEntryCount	0x18	CGameDialogSprite: m_dialogEntries.CPtrArray::m_nSize
+kOffDlgCurrent	0x50	CGameDialogSprite: m_currentEntryIndex
+kOffDlgNumColor	0x5c	CGameDialogSprite: _ptpad_5c
+kOffDlgActive	0x54	CGameDialogSprite: m_waitingForResponse
+kOffDlgSpeaker	0x4c	CGameDialogSprite: m_talkerIndex
+kOffStatStr	0x4e	CDerivedStats: CDerivedStatsTemplate::m_nSTR
+kOffStatInt	0x52	CDerivedStats: CDerivedStatsTemplate::m_nINT
+kOffStatWis	0x54	CDerivedStats: CDerivedStatsTemplate::m_nWIS
+kOffStatDex	0x56	CDerivedStats: CDerivedStatsTemplate::m_nDEX
+kOffStatCon	0x58	CDerivedStats: CDerivedStatsTemplate::m_nCON
+kOffStatChr	0x5a	CDerivedStats: CDerivedStatsTemplate::m_nCHR
+kOffStatLockpicking	0x36	CDerivedStats: CDerivedStatsTemplate::m_nLockPicking
+kOffStatLuck	0x42	CDerivedStats: CDerivedStatsTemplate::m_nLuck
+kOffStatStrExtra	0x50	CDerivedStats: CDerivedStatsTemplate::m_nSTRExtra
+kOffDoorFlags	0x564	CGameDoor: m_dwFlags
+kOffDoorLock	0x660	CGameDoor: m_lockDifficulty
+kOffDoorStand1	0x5a4	CGameDoor: m_ptDest1.tagPOINT::x
+kOffDoorStand2	0x5ac	CGameDoor: m_ptDest2.tagPOINT::x
+kOffContainerLock	0x952	CGameContainer: m_lockDifficulty
+kOffContainerFlags	0x954	CGameContainer: m_dwFlags
+kOffContainerTrapped	0x95c	CGameContainer: m_trapActivated
+kOffContainerDetected	0x95e	CGameContainer: m_trapDetected
+kOffObjScriptName	0x478	CGameObject: (past its end)
+kOffTrigKind	0x538	CGameTrigger: m_triggerType
+kOffTrigBounds	0x53c	CGameTrigger: m_rBounding
+kOffTrigCursor	0x54c	CGameTrigger: m_cursorType
+kOffTrigFlags	0x578	CGameTrigger: m_dwFlags
+kOffTrigVerts	0x580	CGameTrigger: m_pPolygon
+kOffTrigVertCount	0x588	CGameTrigger: m_nPolygon
+kOffTrigScript	0x58c	CGameTrigger: m_scriptRes
+kOffTrigTrapped	0x598	CGameTrigger: m_trapActivated
+kOffTrigDetected	0x59a	CGameTrigger: m_trapDetected
+kOffGameCutscene	0xb558	CInfGame: m_gameSave.m_inputMode
+kOffDoorName	0x5e8	CGameDoor: _ptpad_5bc+0x2c
+kOffVidWinW	0x150	CVidMode: nWidth
+kOffVidWinH	0x154	CVidMode: nHeight
+kOffVidOffY	0x188	CVidMode: m_nScreenScrollY
+kOffVidOffX	0x18c	CVidMode: m_nScreenScrollX
+kOffVidBarY	0x190	CVidMode: nRShift
+kOffPstFrozen	0x670	-
+kOffAreaFlashCount	0xfcc	CGameArea: m_nScreenFlash
+kOffAreaFlashFade	0xfce	CGameArea: m_nScreenFlashFade
+kOffAreaFlashColor	0xfd0	CGameArea: m_screenFlashRGB
+kRvaLuaGetTop	0x1400e3b30	label: lua_gettop
+kRvaLuaSetTop	0x1400e3b50	label: lua_settop
+kRvaLuaToNumberX	0x1400e3e90	label: lua_tonumberx
+kRvaLuaToLString	0x1400e40e0	label: lua_tolstring
+kRvaLuaPushNumber	0x1400e4290	label: lua_pushnumber
+kRvaLuaPushString	0x1400e4350	label: lua_pushstring
+kRvaLuaPushCClosure	0x1400e44c0	label: lua_pushcclosure
+kRvaLuaPushBoolean	0x1400e45d0	label: lua_pushboolean
+kRvaLuaSetGlobal	0x1400e4920	label: lua_setglobal
+kRvaLuaPCallK	0x1400e4ef0	label: lua_pcallk
+kRvaLuaLoadFileX	0x1400e6ca0	label: luaL_loadfilex
+kVaLuaLoadFileX	0x1400e6ca0	label: luaL_loadfilex
+kRvaLuaLoadString	0x1400e7380	label: luaL_loadstring
+kRvaGetFacings	0x140125340	label: CAIGroup::GetFacings
+kRvaGetOffsets	0x140125720	label: CAIGroup::GetOffsets
+kRvaGroupSetTarget	0x140127320	label: CAIGroup::GroupSetTarget(CPoint,int,short,CPoint)
+kRvaStatAt	0x14015f1f0	label: CDerivedStats::GetAtOffset
+kRvaGetTintColor	0x140196f90	label: CGameArea::GetTintColor
+kVaAreaRender	0x14019e500	label: CGameArea::Render
+kRvaCheckSave	0x1401ec460	label: CGameEffect::CheckSave
+kRvaDecodeEffect	0x1401fe380	label: CGameEffect::DecodeEffect
+kRvaGetCost	0x1402adab0	label: CSearchBitmap::GetCost
+kRvaGetScrollSpeed	0x1402ddcf0	label: CInfGame::GetScrollSpeed
+kRvaSelectChar	0x1402f2230	label: CInfGame::SelectCharacter
+kRvaSelectToolbar	0x1402f24d0	label: CInfGame::SelectToolbar
+kRvaGameSetState	0x1402f3240	label: CInfGame::SetState
+kRvaUnselectAll	0x1402fbdc0	label: CInfGame::UnselectAll
+kRvaFitView	0x140304c20	label: CInfinity::FitViewPosition
+kVaSetScrollDest	0x140309450	label: CInfinity::SetScrollDest
+kRvaSetViewPos	0x140309630	label: CInfinity::SetViewPosition
+kRvaSetZoom	0x1403096b0	label: CInfinity::SetZoom
+kRvaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
+kVaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
+kVaCStringCopy	0x1404842c0	label: CString::Construct(CString*)
+kRvaCStringCtor	0x140484330	label: CString::Construct(char*)
+kRvaCStringDtor	0x1404843c0	label: CString::Destruct
+kRvaCStringAssign	0x140484490	label: CString::operator=(char*)
+kVaUtilRandInt	0x140486d80	label: CUtil::UtilRandInt
+kRvaSoundCtor	0x140493fe0	label: CSound::Construct
+kRvaSoundDtor	0x1404941a0	label: CSound::Destruct
+kRvaDrawBegin	0x14049c170	label: DrawBegin
+kRvaDrawBindTexture	0x14049c200	label: DrawBindTexture
+kRvaDrawColorTone	0x14049c2e0	label: DrawColorTone
+kRvaDrawEnd	0x14049c390	label: DrawEnd
+kRvaDrawPopState	0x14049c4f0	label: DrawPopState
+kRvaDrawPushState	0x14049c510	label: DrawPushState
+kRvaDrawTexCoord	0x14049c660	label: DrawTexCoord
+kRvaDrawVertex	0x14049c680	label: DrawVertex
+kRvaTlkFetch	0x1404a0840	label: CTlkTable::Fetch
+kVaSDLDelay	0x1404d1ad0	label: SDL_Delay
+kVaMaxZoomOut	0x14071e554	label: CInfinity::MAXZOOM_OUT
+kVaPchNil	0x1407210b0	label: afxPchNil
+kVaEngineFps	0x1407211fc	label: CChitin::TIMER_UPDATES_PER_SECOND
+kVaScreenWidth	0x14072120c	label: CVidMode::SCREENWIDTH
+kVaScreenHeight	0x140721210	label: CVidMode::SCREENHEIGHT
+kVaBaldurChitin	0x14072c278	label: g_pBaldurChitin
+kVaGLua	0x14072c8c8	label: g_lua
+kVaEngineMode	0x1407cb718	label: CChitin::ENGINE_MODE

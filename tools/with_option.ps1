@@ -5,6 +5,9 @@
 #   -Set takes several 'Section/Key=Value'; a key that is absent is added and removed again afterwards.
 param([Parameter(Mandatory)][string[]]$Set, [Parameter(Mandatory)][scriptblock]$Run)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'game_lock.ps1')
+$gameLock = Enter-Game   # one game, several sessions: wait for the other test
+try {
 if (Get-Process Torment -ErrorAction SilentlyContinue) { Write-Host 'with_option: the game is running; close it first'; exit 2 }
 $ini = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Planescape Torment - Enhanced Edition\Baldur.lua'
 $orig = [IO.File]::ReadAllText($ini)
@@ -27,3 +30,4 @@ finally {
   Write-Host 'with_option: Baldur.lua restored'
 }
 exit $rc
+} finally { Exit-Game $gameLock }

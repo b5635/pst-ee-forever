@@ -7,6 +7,9 @@ param(
   [switch]$ResetIni
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'game_lock.ps1')
+$gameLock = Enter-Game   # one game, several sessions: wait for the other test
+try {
 $root = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $root 'build\Release'
 
@@ -69,3 +72,4 @@ else {
   if ($p.ExitCode -ne 0) { Write-Host "deploy: ini upgrade failed (exit $($p.ExitCode))"; exit 1 }
 }
 Write-Host "deploy: ok -> $Game"
+} finally { Exit-Game $gameLock }

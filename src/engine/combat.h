@@ -206,6 +206,7 @@ struct RollEvent {
   int needs = 0;        // attack: THAC0 - AC of the target (the total that hits)
   bool success = false; // hit / saved
   int save_type = 0;    // bit index of the save (0 spell .. 4 polymorph)
+  int save_arg = 0;     // the CheckSave argument the roll came from (3 death, 4 wands, 5 polymorph, 6 breath, 7 spell)
   uint8_t outcome = 0;  // attack: 0 as the engine rolled, 1 blocked, 2 takedown (hit, no damage)
   uint8_t site = 0;     // attack: which of Swing's Hit calls rolled it (1..3, symbols.h Swing.hitN)
   bool crit = false;    // attack: the engine made it a critical hit (Hit's crit out-parameter)
@@ -274,6 +275,8 @@ struct EffectSpec {
   uint32_t special = 0;
 };
 bool EffectsAvailable();
+// The nine roll bytes of a creature (symbols.h kOffSpriteRolls), comma separated; "" = no such creature. Probe.
+std::string SaveRollBytes(int32_t id);
 bool ApplyEffect(int32_t target, int32_t source, const EffectSpec& e);
 
 // CAIObjectType class (CLASS.IDS) and specifics (SPECIFIC.IDS) of a creature.

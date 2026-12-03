@@ -27,16 +27,14 @@ Ground rules for every step:
 6. Stop and ask the owner before: anything in phase 6, downloading the EEex release zip (3.5), touching the main game
    install for coexistence tests, or changing default ini values.
 
-Inputs that live outside git: `resources/EEex-Torment-main/` (clone of https://github.com/sad0/EEex-Torment) and the
-audit scripts and outputs in `build/eeex_review/` (`layout.py`, `offcmp.py`, `cmpnames.py`, `compat.py`, `*.txt`,
-`name_disagreements.tsv`). On a fresh checkout without them, phase 0 rebuilds the scripts from its description.
+Input that lives outside git: `resources/EEex-Torment-main/` (clone of https://github.com/sad0/EEex-Torment).
 
 ## Status
 
 | Phase | What | Priority | Size | Status |
 |---|---|---|---|---|
-| 0 | Audit tooling in `tools/`, guards in `tests/tools` | high | S | open |
-| 1 | Save banner: death and polymorph rolls swapped | high (visible bug) | S | open |
+| 0 | Audit tooling in `tools/`, guards in `tests/tools` | high | S | done 2026-12-02 |
+| 1 | Save banner: death and polymorph rolls swapped | high (visible bug) | S | done 2026-12-02 |
 | 2 | Hover "NN% to hit" from the engine's own numbers | high | M | open |
 | 3 | Coexistence with EEex (detection, call-through, tested matrix) | high | M | open |
 | 4 | Engine facts applied (renderable flag, cinematic camera, RestParty, hotbar slot 11, ...) | medium | M | open |

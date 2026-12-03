@@ -49,7 +49,30 @@ function pstfTestTick()
   if n == t0 + 140 then
     local shown = PSTF_SaveBanner()
     if (shown or 0) ~= 0 then return fail('banners still up after ' .. 140 .. ' ticks: ' .. shown) end
-    PSTF_Note('save_banner: ok')
-    pstfTestTick = nil
+    -- death and polymorph saves (once swapped in the hook): always saves at 1, never at 30
+    for _, st in ipairs({'SAVEVSDEATH', 'SAVEVSPOLY'}) do
+      PSTF_EvalAs(pass, 'ChangeStat(Myself,' .. st .. ',1,SET)')
+      PSTF_EvalAs(flop, 'ChangeStat(Myself,' .. st .. ',30,SET)')
+    end
+  end
+  for k, c in ipairs({{4, 'Death'}, {16, 'Polymorph'}}) do
+    local at = t0 + 70 + 100 * k
+    if n == at then
+      if PSTF_SaveTest(pass, c[1], 2) ~= 1 or PSTF_SaveTest(flop, c[1], 2) ~= 1 then return fail('no save effect') end
+    elseif n == at + 10 then
+      local want = {[true] = 'Save Success: (%d+) %(' .. c[2] .. '%)$', [false] = 'Save Failed: (%d+) %(' .. c[2] .. '%)$'}
+      for i = 1, 2 do
+        local on, _, _, _, _, good, t = PSTF_SaveBanner(i)
+        PSTF_Note('save_banner: ' .. c[2] .. ' banner ' .. i .. ' "' .. tostring(t) .. '"')
+        local num = on == 1 and tonumber((t:match(want[good == 1])))
+        -- the d20 plus the effect's bonus of 2
+        if not num or num < 3 or num > 22 then return fail(c[2] .. ' save shows "' .. tostring(t) .. '"') end
+      end
+      if k == 2 then
+        PSTF_Note('save_banner: ok')
+        pstfTestTick = nil
+        return
+      end
+    end
   end
 end

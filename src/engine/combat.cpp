@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "engine/save_rolls.h"
 #include "engine/combat.h"
 
 #include <cstdio>
@@ -1056,28 +1057,27 @@ void __fastcall HookFeedBack4(void* self, uint32_t type, int total, int hit, uin
   g_feedback(self, type, total, hit, roll, a6, a7, str);
 }
 
-int64_t __fastcall HookCheckSave(void* eff, void* sprite, uint8_t* poly, uint8_t* wand, uint8_t* death, uint8_t* breath,
+// Argument order = the engine's (save_rolls.h has the evidence).
+int64_t __fastcall HookCheckSave(void* eff, void* sprite, uint8_t* death, uint8_t* wands, uint8_t* poly, uint8_t* breath,
                                  uint8_t* spell, uint8_t* resist) {
   const uint32_t flags = eff ? R<uint32_t>(reinterpret_cast<uint64_t>(eff) + sym::kOffEffSaveFlags) & 0x1F : 0;
-  uint8_t* by_bit[5] = {spell, breath, death, wand, poly};
-  uint8_t before[5] = {};
-  for (int i = 0; i < 5; ++i) before[i] = by_bit[i] ? *by_bit[i] : 0;
+  uint8_t* const args[kSaveRolls] = {death, wands, poly, breath, spell};
+  uint8_t before[kSaveRolls] = {}, after[kSaveRolls] = {};
+  for (int i = 0; i < kSaveRolls; ++i) before[i] = args[i] ? *args[i] : 0;
   const uint8_t resist_before = resist ? *resist : 0x80;
-  const int64_t r = g_check_save(eff, sprite, poly, wand, death, breath, spell, resist);
+  const int64_t r = g_check_save(eff, sprite, death, wands, poly, breath, spell, resist);
   // symbols.h kRvaResistMark: the engine marks the roll when it prints "Spell resisted" (once per spell).
   if (g_resist_fn && resist && !(resist_before & 0x80) && (*resist & 0x80) && r == 0) g_resist_fn(IdOf(sprite));
   if (flags && g_rolls.size() < 64) {
+    for (int i = 0; i < kSaveRolls; ++i) after[i] = args[i] ? *args[i] : 0;
+    const SaveRollRead read = ReadSaveRoll(flags, before, after);
     RollEvent e;
     e.kind = RollEvent::Save;
     e.actor = IdOf(sprite);
     e.success = r == 0;
-    int bit = -1;
-    for (int i = 0; i < 5 && bit < 0; ++i)
-      if (by_bit[i] && (*by_bit[i] & 0x80) && !(before[i] & 0x80)) bit = i;  // the save that succeeded
-    for (int i = 0; i < 5 && bit < 0; ++i)
-      if (flags & (1u << i)) bit = i;
-    e.save_type = bit;
-    e.roll = bit >= 0 && by_bit[bit] ? (*by_bit[bit] & 0x7F) : 0;
+    e.save_type = read.bit;
+    e.save_arg = read.arg;
+    e.roll = read.roll;
     e.total = e.roll + static_cast<int32_t>(R<int32_t>(reinterpret_cast<uint64_t>(eff) + sym::kOffEffSaveBonus));
     g_rolls.push_back(e);
   }
@@ -1184,6 +1184,14 @@ struct EnginePoint {
 using DecodeEffectFn = void*(__fastcall*)(ItemEffect*, const EnginePoint*, int, const EnginePoint*, int);
 using AddEffectFn = void(__fastcall*)(void* sprite, void* effect, uint8_t list, int no_save, int immediate);
 }  // namespace
+
+std::string SaveRollBytes(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  if (!p || !PlausiblePtr(p)) return "";
+  std::string s;
+  for (int i = 0; i < 9; ++i) s += (i ? "," : "") + std::to_string(R<uint8_t>(p + sym::kOffSpriteRolls + i) & 0x7F);
+  return s;
+}
 
 bool EffectsAvailable() {
   static const int ok = AllOk({sym::kRvaDecodeEffect, sym::kRvaAddEffectCall}) ? 1 : 0;

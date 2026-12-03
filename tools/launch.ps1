@@ -19,6 +19,9 @@ param(
   [string]$Docs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Planescape Torment - Enhanced Edition')
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'game_lock.ps1')
+$gameLock = Enter-Game   # one game, several sessions: wait for the other test
+try {
 $root = Split-Path -Parent $PSScriptRoot
 
 Get-Process -Name Torment -ErrorAction SilentlyContinue | ForEach-Object {
@@ -80,3 +83,4 @@ if ($state -eq 'exited') {
 if ($Close -and -not $p.HasExited) { Stop-Process -Id $p.Id -Confirm:$false; Write-Host "launch: closed pid $($p.Id)" }
 Write-Host "launch: $state"
 if ($state -eq 'done' -and $scriptOk) { exit 0 } else { exit 1 }
+} finally { Exit-Game $gameLock }
