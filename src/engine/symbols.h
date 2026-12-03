@@ -847,6 +847,16 @@ inline constexpr uint8_t kShadowKeepFadeBytes[] = {0x75, 0x1C, 0x48, 0x8B, 0x05,
 constexpr uint32_t kRvaShadowKeepFx = 0x4AD91A, kRvaShadowKeep3d = 0x4ADF36, kRvaShadowKeepRanged = 0x49882C,
                    kRvaShadowKeepFade = 0x498E8E;
 
+// --- Bottom bar faces (src/engine/portraits.*) -------------------------------------------------------------------------
+// CGameSprite::RenderPortraitPST (lin 5661E0 / win 1403E3760) draws the WMP*.BAM cell at sprite+0x5140 (lin +0x5128) with
+// CVidCell::Render and flag 0x8000 (stretched to the UI rectangle; BAM V2 blocks: lin 6873C0 / win 1404AE640).
+// CGameSprite::UpdatePortraitPST (lin 5086E0 / win 1403F9210) steps it. CVidCell: frame +0x118 (FrameSet win 140499B90),
+// cycle +0x11A (SequenceSet win 14049B340), res +0x108, frame entry of the next draw +0x128 (0 = look it up; Render3d win
+// 1404ADDC0). CResCell: BAM V2 header +0x70, V1 header +0x68 (IsEndOfSequence win 14049A960).
+inline constexpr uint8_t kRenderPortraitPstBytes[] = {0x4C, 0x8B, 0xDC, 0x55, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x70};
+constexpr uint32_t kRvaRenderPortraitPst = 0x3E3760;
+constexpr uint32_t kOffSpriteFaceCell = 0x5140, kOffCellCurFrame = 0x128, kOffBamV2Header = 0x70;
+
 #define PSTF_SYM(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev}
 // The same for an engine function we call and never patch (CheckSymbol lets another mod's jump in it pass).
 #define PSTF_FN(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev, true}
@@ -1413,6 +1423,17 @@ constexpr uint32_t kRvaRenderUiJmp = 0x1429D0, kRvaUiDrawHidden = 0x456F73, kRva
                    kRvaFreezeHideCall = 0x25AC5D;
 constexpr uint64_t kVaUiDrawMenu = 0x140456F60ull, kVaUiHidden = 0x1407B832Aull;
 constexpr uint32_t kOffPstFrozen = 0x670;  // g_PST (kVaPlanescape) +0x670: SetGameFreeze's freeze flag
+// CInfinity::FXLockPrepForLighting (lin 3A5FB0, win 140309990): draws GRNDGLOW (CInfinity +0x148) on the floor under a
+// projectile, then locks the FX surface for the projectile itself. Argument 5 points at the spot's size: in the three
+// projectile Renders (win 140290CE0, 140291180, 140291BF0 with RenderSmall 140293B30) that is the projectile's own field
+// +0x244 (lin +0x23C), its CVidCell is at +0x1F8 (lin +0x1F0). Argument 6 is the intensity, the same in r, g and b. Its one
+// SetTintColor call sets the light's final colour. CVEFVidCell::Render (win 1402B6CD0) passes a local: left alone.
+inline constexpr uint8_t kFloorLightBytes[] = {0x4C, 0x8B, 0xDC, 0x55, 0x41, 0x54, 0x41, 0x55, 0x41, 0x57};
+inline constexpr uint8_t kFloorLightTintBytes[] = {0xE8, 0x3B, 0x1B, 0x19, 0x00};
+constexpr uint32_t kRvaFloorLight = 0x309990, kRvaFloorLightTint = 0x309BC0;
+constexpr size_t kFloorLightCopy = 6;  // whole instructions
+constexpr uint64_t kVaProjRenderLo = 0x140290CE0, kVaProjRenderHi = 0x140294400;
+constexpr uint32_t kOffProjSpotSize = 0x244, kOffProjCell = 0x1F8;
 // CInfinity::SetZoom(float, bool) (lin 3AD900, win 1403096B0): the spells zoom the camera in with it while the world is
 // frozen (it forces the zoom then: `cmp [g_PST+670h],0` at 1403096F3). Its spell callers all lie in the PST spell code,
 // win 140261040 (CPSTSpellMechanusCannon::AIUpdate) .. 140277C70 (CPsSpellStygianIceStorm::AIUpdate); the others
@@ -1663,6 +1684,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.shake", kRvaShakeCall, kShakeCallBytes, "lin 1BB560 L175 / win 14019E707"),
     PSTF_SYM("uiDrawMenu.drawTop", kRvaDrawTopCall, kDrawTopCallBytes, "lin 58F2D0 / win 14045707B"),
     PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
+    PSTF_SYM("CGameSprite::RenderPortraitPST", kRvaRenderPortraitPst, kRenderPortraitPstBytes, "lin 5661E0 / win 1403E3760"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
     PSTF_FN("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
     PSTF_FN("DrawBindTexture", kRvaDrawBindTexture, kDrawBindTextureBytes, "lin 639F80 / win 14049C200"),
@@ -1736,6 +1758,9 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("uiSetHidden.store", kRvaUiHiddenStore, kUiHiddenStoreBytes, "lin 58C270 / win 14045AB24"),
     PSTF_SYM("CPlanescape::SetGameFreeze.uiSetHidden", kRvaFreezeHideCall, kFreezeHideCallBytes,
              "lin 5A0BE0 L216 / win 14025AC5D"),
+    PSTF_SYM("CInfinity::FXLockPrepForLighting", kRvaFloorLight, kFloorLightBytes, "lin 3A5FB0 / win 140309990"),
+    PSTF_SYM("CInfinity::FXLockPrepForLighting.SetTintColor", kRvaFloorLightTint, kFloorLightTintBytes,
+             "lin 3A5FB0 / win 140309BC0"),
     PSTF_SYM("CInfinity::SetZoom", kRvaSetZoom, kSetZoomBytes, "lin 3AD900 / win 1403096B0"),
     PSTF_SYM("CInfinity::SetZoom.frozen", kRvaSetZoomFrozen, kSetZoomFrozenBytes, "lin 3AD900 / win 1403096F3"),
     PSTF_SYM("CGameArea::Render.flash", kRvaAreaFlashRead, kAreaFlashReadBytes, "lin 1BB560 L109 / win 14019E572"),

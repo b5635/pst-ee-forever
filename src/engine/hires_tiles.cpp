@@ -4,6 +4,8 @@
 #include <windows.h>
 
 #include <cstring>
+#include <utility>
+#include <vector>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -29,14 +31,16 @@ const sym::Symbol* Find(uint32_t rva) {
 using SectionCb = void(__cdecl*)(const char*, const char*, void*);
 using GetSectionFn = uint64_t(__fastcall*)(const char*, SectionCb, void*);
 GetSectionFn g_get_section = nullptr;
-std::string g_folder;
+std::vector<std::pair<std::string, std::string>> g_folders;  // OVERRIDES key, engine path
 bool g_folder_added = false;
 
 uint64_t __fastcall GetSectionDetour(const char* section, SectionCb cb, void* batton) {
   const uint64_t r = g_get_section(section, cb, batton);
-  if (section && cb && !g_folder.empty() && _stricmp(section, "OVERRIDES") == 0) {
-    cb("pstf_hires", g_folder.c_str(), batton);
-    if (!g_folder_added) Log("hires: override folder %s added (after Baldur.lua's OVERRIDES)", g_folder.c_str());
+  if (section && cb && !g_folders.empty() && _stricmp(section, "OVERRIDES") == 0) {
+    for (const auto& f : g_folders) {
+      cb(f.first.c_str(), f.second.c_str(), batton);
+      if (!g_folder_added) Log("hires: override folder %s added (after Baldur.lua's OVERRIDES)", f.second.c_str());
+    }
     g_folder_added = true;
   }
   return r;
@@ -132,16 +136,20 @@ uint64_t __fastcall TileRenderDetour(void* tile, int32_t tex, const void* rect, 
 
 }  // namespace
 
-bool InstallHiresFolder(const std::string& folder) {
+bool InstallHiresFolder(const std::string& key, const std::string& folder) {
+  if (g_stats.folder) {  // hooked: one more folder for the same list
+    g_folders.emplace_back(key, folder);
+    return true;
+  }
   const sym::Symbol* s = Find(sym::kRvaGetProfileSection);
   if (!s || !CheckSymbol(*s)) {
-    Log("hires: BGGetPrivateProfileSection differs from the manifest; HD areas off");
+    Log("hires: BGGetPrivateProfileSection differs from the manifest; %s not added", folder.c_str());
     return false;
   }
-  g_folder = folder;
   const uint64_t t = InlineHook(*s, sizeof(sym::kGetProfileSectionBytes), reinterpret_cast<void*>(&GetSectionDetour));
   if (!t) return false;
   g_get_section = reinterpret_cast<GetSectionFn>(t);
+  g_folders.emplace_back(key, folder);
   g_stats.folder = true;
   return true;
 }

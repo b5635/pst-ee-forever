@@ -294,6 +294,10 @@ Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
   with the screen blend, which keeps colour and alpha as they are.
 - Colour = HD times (engine low-pass / x1 art low-pass) per channel, so tint, gamma and wall clipping carry over. The blend of
   the blit (normal, screen, 0x208) is kept; effect mask and emissive copies are the HD image too.
+- In-between pictures are made live (`[smooth] effects`, `effect_motion.h`): per step a motion map at x1 size from FILM's flow network,
+  and the shader warps both pictures with it. Leaving out every second picture and guessing it (share of the light that is off): warp
+  0.02 to 0.22 for fire, ice and hammer, 0.37 for the sparse sparks (`S002FWKS`, `A003INTR`); FILM's own in-between pictures are no better
+  (0.38, 0.42), a cross-fade is worse (up to 0.87, shows doubles). Maps for the three spells: 20 MB next to 53 MB of pictures.
 - `GRNDGLOW` is the light a projectile throws on the floor (`CInfinity::FXLockPrepForLighting`): an additive ellipse at its
   ground point, tinted with the projectile's light colour plus half of what the floor's tint is short of white (darker = stronger).
 - Left to the engine: effects in one blit with a creature, upside-down blits (flag 0x20), multiply blits.
@@ -302,7 +306,25 @@ Open: the rest of the effect BAMs (names by spell number, `S056*` = SPWI506; fin
 animations (phase 4), 30 fps in-between frames, behind-a-wall check in game.
 
 ### Phase 6: water, UI, portraits, icons, movies
-- Water/lava (Curst, Baator, Carceri), HUD/MOS panels and fonts at 2x, portraits and inventory icons,
+
+Portraits are done (2026-12-02), `tools/hires/portraits.py`, 38 files, 28 MB:
+
+| What | Original | HD | Recipe (SeedVR2 7B INT8) |
+|---|---|---|---|
+| Character sheet, `STP*.MOS` | 150x150 | 600x600 | one still at x4; Annah, Dak'kon and Grace half and half with a denoised take (dither came out as speckle) |
+| Paperdoll, `IVP*.MOS` | 581x790 / 701x956 | same size | EE blew the 1999 figure up x4.1 (Nameless One x5) over a new sharp background: shrunk back and upscaled x4, only the figure taken from it |
+| Bottom bar face, `WMP*.BAM` | 65x51, 58 frames used | 195x153 | one clip per mood, every frame held for four |
+
+- The figure mask comes from `IVP*.BMP`, the 1999 paperdoll on one flat colour, laid over EE's picture by correlation.
+- Shrinking by EE's whole factor cost Nordom his eyes and gave the Nameless One short hair: 3 and 4.6 there (`SHRINK`).
+- UI textures have no mipmaps: the faces are x3, not x4, or they would shimmer at 1080p. The paperdolls fill at most about 585 px on
+  a 4K screen, so more pixels than EE's would not show.
+- In-between frames (FILM, `tween`): x4 per engine frame, also from the idle picture into the animation and back. Ten extra
+  cycles of the same BAM; only our draw hook points at them. The engine's own ten cycles are unchanged.
+- Page numbers MOS9600 on, two per file. The game's end at MOS1072.
+
+Left:
+- Water/lava (Curst, Baator, Carceri), HUD/MOS panels and fonts at 2x, inventory icons,
   movies with SeedVR2 3B (+ optional 30 fps). Each its own toggle.
 
 ## 4. Risks

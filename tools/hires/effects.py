@@ -3,15 +3,18 @@
 
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/effects.py run    [--spell NAME,..] [--only REGEX] [--server URL] [--model 7b|3b]
   ...                                                         build  [--spell ..] [--only ..] [--out DIR] [--force]
+  ...                                                         motion [--spell ..] [--only ..] [--force]
   ...                                                         status [--spell ..] [--only ..]
   ...                                                         sheet OUT.png BAM [--frames 0,5,..] [--models 7b,3b]
 
 run: every BAM becomes clips of its cycles on black (an effect is light; that is how the art was rendered). One `run` per ComfyUI
 server; they share the work through lock files, as sprites.py does. build writes <game>\\pst_forever\\assets\\hires\\effects\\<BAM>.HDS
-(version 1, src/modules/hires/sprite_file.h). sheet: x1 | each model, for picking a recipe.
+(version 1, src/modules/hires/sprite_file.h). motion (after run, on this PC's GPU): <BAM>.HDM, how the light moves from each picture
+to the next ([smooth] effects, src/modules/hires/effect_motion.h), taken from FILM, the in-between model in ComfyUI.
+sheet: x1 | each model, for picking a recipe.
 Unlike creatures the palette has no shadow entry: every index but 0 is the effect, and the engine draws all of them opaque.
 """
-import argparse, os, re, sys, time
+import argparse, math, os, re, struct, sys, time, zlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -318,6 +321,85 @@ def build(a):
   return missing
 
 
+def film_net():
+  """FILM's network, for the motion it works out between two pictures (its own in-between pictures are no better than warping
+  with that motion: leave-one-out in docs/HIRES_PLAN.md)."""
+  sys.path.insert(0, r"D:\hires\ComfyUI")
+  keep, sys.argv = sys.argv, sys.argv[:1]  # ComfyUI reads the command line
+  import comfy.utils
+  from comfy_extras.frame_interpolation_models import film_net as N
+  sys.argv = keep
+  net = N.FILMNet()
+  net.load_state_dict(comfy.utils.load_torch_file(r"D:\hires\ComfyUI\models\frame_interpolation\film_net_fp16.safetensors"))
+  return N, net.float().cuda().eval()
+
+
+def flow_between(N, net, a, b):
+  """Two pictures x2 (RGB) -> per x1 pixel of the cell: the way to a's light at t = 1 and to b's at t = 0 (x1 px)."""
+  import torch
+  import torch.nn.functional as F
+  h, w = a.shape[:2]
+  t = [F.pad(torch.from_numpy(v.astype(np.float32) / 255).permute(2, 0, 1)[None].cuda(), (0, -w % 128, 0, -h % 128)) for v in (a, b)]
+  with torch.no_grad():
+    net._build_warp_grids(t[0].shape[2], t[0].shape[3], t[0].device)
+    f0, f1 = (net.extract_features(v)[1] for v in t)
+    to_b = N.flow_pyramid_synthesis(net.predict_flow(f0, f1, net.warp))[0]
+    to_a = N.flow_pyramid_synthesis(net.predict_flow(f1, f0, net.warp))[0]
+    m = F.avg_pool2d(torch.cat([to_a, to_b], 1), 2)[0] / 2
+  return m.permute(1, 2, 0)[: h // 2, : w // 2].cpu().numpy()
+
+
+def steps(bam, small):
+  """Pairs of frame entries that follow each other. The last and the first of a cycle too, where that step is no bigger than the
+  others (a loop); a burst ends."""
+  out = set()
+  diff = lambda i, j: float(np.abs(small[i].astype(int) - small[j]).sum())
+  for c in range(len(bam.cycles)):
+    s = [i for i in bam.cycle_frames(c)]
+    p = [(i, j) for i, j in zip(s, s[1:]) if i != j and i in small and j in small]
+    out.update(p)
+    if len(p) > 2 and s[0] != s[-1] and s[0] in small and s[-1] in small and diff(s[-1], s[0]) <= 1.5 * max(diff(*q) for q in p):
+      out.add((s[-1], s[0]))
+  return sorted(out)
+
+
+def motion(a):
+  N = net = None
+  for n in names(a):
+    dst = os.path.join(a.out, f"{n}.HDM")
+    if n in SMOOTH or (os.path.exists(dst) and not a.force): continue
+    bam, raw = S.load_bam(n)
+    cell = cell_of(bam)
+    hd = upscaled(n, bam, cell, a.model)
+    if hd is None:
+      print(f"{n}: not upscaled yet")
+      continue
+    small = {i: np.asarray(Image.fromarray(v).resize((cell[0] * 2, cell[1] * 2), Image.BOX)) for i, v in hd.items()}
+    pairs, blobs, t0 = steps(bam, small), [], time.time()
+    if not pairs: continue
+    if net is None: N, net = film_net()
+    for i, j in pairs:
+      m = flow_between(N, net, small[i], small[j])
+      fs = [bam.frames[i], bam.frames[j]]
+      x0, y0 = (max(0, at - max(c) - MARGIN) for at, c in ((cell[2], [f.cx for f in fs]), (cell[3], [f.cy for f in fs])))
+      x1 = min(cell[0], cell[2] + max(f.w - f.cx for f in fs) + MARGIN)
+      y1 = min(cell[1], cell[3] + max(f.h - f.cy for f in fs) + MARGIN)
+      lit = ndi.maximum_filter(np.maximum(small[i], small[j]).max(-1)[::2, ::2], 5)[y0:y1, x0:x1] > 12
+      m = m[y0:y1, x0:x1]
+      px = max(1.0, float(np.abs(m[lit]).max()) if lit.any() else 1.0)  # the dark around it moves anywhere: clipped
+      scale = min(65535, math.ceil(px * 16))
+      tex = np.clip(np.round(m / (scale / 16) * 127), -127, 127).astype(np.int16) + 128
+      blobs.append((i, j, x0 - cell[2], y0 - cell[3], x1 - x0, y1 - y0, scale, zlib.compress(tex.astype(np.uint8).tobytes(), 6)))
+    at, table = 16 + 24 * len(blobs), b""
+    for b in blobs:
+      table += struct.pack("<HHhhHHHHII", *b[:7], 0, at, len(b[7]))
+      at += len(b[7])
+    with open(dst + ".part", "wb") as f:
+      f.write(struct.pack("<4sHHII", b"HDM1", 1, len(blobs), zlib.crc32(raw), 0) + table + b"".join(b[7] for b in blobs))
+    os.replace(dst + ".part", dst)
+    print(f"{n}: {len(blobs)} steps, {at / 1048576:.1f} MB, {time.time() - t0:.0f} s", flush=True)
+
+
 def status(a):
   for n in names(a):
     bam, _ = S.load_bam(n)
@@ -342,7 +424,7 @@ def sheet(a):
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
-  ap.add_argument("cmd", choices=["run", "build", "status", "sheet"])
+  ap.add_argument("cmd", choices=["run", "build", "motion", "status", "sheet"])
   ap.add_argument("args", nargs="*")
   ap.add_argument("--spell", default="", help="comma list of " + ", ".join(SPELLS))
   ap.add_argument("--only", default="")
@@ -354,4 +436,4 @@ if __name__ == "__main__":
   ap.add_argument("--frames", default="")
   ap.add_argument("--models", default="auto")
   a = ap.parse_args()
-  {"run": run, "build": build, "status": status, "sheet": sheet}[a.cmd](a)
+  {"run": run, "build": build, "motion": motion, "status": status, "sheet": sheet}[a.cmd](a)

@@ -13,10 +13,12 @@
 
 #include "core/inflate.h"
 #include "core/log.h"
+#include "engine/frame.h"
 #include "engine/gl_world.h"
 #include "engine/lua.h"
 #include "engine/render.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/hires/effect_motion.h"
 #include "modules/hires/sprite_file.h"
 #include "modules/lighting/lighting_logic.h"
 
@@ -50,6 +52,12 @@ uniform sampler2D u_hd, u_low, u_mask;
 uniform int u_fx;
 uniform vec2 u_px;
 uniform vec2 u_mask_size;
+// Between two pictures of an effect (effect_motion.h): u_t 0 = u_from, 1 = u_hd, -1 = only u_hd. Rects: left, top, width,
+// height in x1 px from the anchor, of the engine's picture (u_low, v_uv), u_hd, u_from and the motion map. The engine's picture
+// can be a step past u_hd (u_ahead): then it only says how bright the effect is drawn round here.
+uniform float u_t, u_flow_px, u_ahead;
+uniform sampler2D u_from, u_flow;
+uniform vec4 u_rect, u_to_rect, u_from_rect, u_flow_rect;
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 bool inside(vec2 uv) { return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))); }
 vec4 hd(vec2 uv) {
@@ -57,17 +65,36 @@ vec4 hd(vec2 uv) {
   vec4 c = texture(u_hd, uv);
   return vec4(c.rgb * c.a, c.a);
 }
+vec4 from(vec2 uv) {
+  if (!inside(uv)) return vec4(0.0);
+  vec4 c = texture(u_from, uv);
+  return vec4(c.rgb * c.a, c.a);
+}
 void main() {
   vec2 dx = dFdx(v_uv) * 0.25, dy = dFdy(v_uv) * 0.25;
-  vec4 h = 0.25 * (hd(v_uv + dx + dy) + hd(v_uv + dx - dy) + hd(v_uv - dx + dy) + hd(v_uv - dx - dy));
-  vec4 low = inside(v_uv) ? texture(u_low, v_uv) : vec4(0.0);
-  vec4 raw = texelFetch(u_mask, ivec2(gl_FragCoord.xy), 0);
+  vec2 at_uv = v_uv, at_px = gl_FragCoord.xy;  // where this pixel's light is in the engine's picture
+  vec4 raw = texelFetch(u_mask, ivec2(gl_FragCoord.xy), 0), h;
+  if (u_t < 0.0) {
+    h = 0.25 * (hd(v_uv + dx + dy) + hd(v_uv + dx - dy) + hd(v_uv - dx + dy) + hd(v_uv - dx - dy));
+  } else {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    vec4 m = (texture(u_flow, (p - u_flow_rect.xy) / u_flow_rect.zw) * 255.0 - 128.0) / 127.0 * u_flow_px;
+    vec2 a = (p + u_t * m.xy - u_from_rect.xy) / u_from_rect.zw, s = u_rect.zw / u_from_rect.zw;
+    vec2 q = p + (1.0 - u_t) * m.zw, b = (q - u_to_rect.xy) / u_to_rect.zw, r = u_rect.zw / u_to_rect.zw;
+    at_uv = (q - u_rect.xy) / u_rect.zw;
+    at_px += (at_uv - v_uv) / (4.0 * vec2(dx.x, dy.y));
+    vec2 ax = dx * s, ay = dy * s, bx = dx * r, by = dy * r;
+    h = (1.0 - u_t) * 0.25 * (from(a + ax + ay) + from(a + ax - ay) + from(a - ax + ay) + from(a - ax - ay)) +
+        u_t * 0.25 * (hd(b + bx + by) + hd(b + bx - by) + hd(b - bx + by) + hd(b - bx - by));
+    raw = vec4(0.0);
+  }
+  vec4 low = inside(at_uv) ? texture(u_low, at_uv) : vec4(0.0);
   vec4 e = vec4(0.0);
   float w = 0.0, top = 0.0;
   for (int j = -2; j <= 2; ++j)
     for (int i = -2; i <= 2; ++i) {
       float k = exp(-float(i * i + j * j) / 2.88);
-      vec4 t = texture(u_mask, (gl_FragCoord.xy + vec2(i, j) * u_px) / u_mask_size);
+      vec4 t = texture(u_mask, (at_px + vec2(i, j) * u_px) / u_mask_size);
       e += k * t;
       top = max(top, t.a);
       w += k;
@@ -80,12 +107,12 @@ void main() {
     float away = 1.0 - smoothstep(0.0, 0.03, low.a);
     // The glow outside the old outline has no engine pixel of its own: it follows the ones near it (+-9 px).
     vec4 we = e, wl = low;
-    float out_of = 1.0 - smoothstep(0.1, 0.5, low.a);
+    float out_of = max(u_t < 0.0 ? 0.0 : u_ahead, 1.0 - smoothstep(0.1, 0.5, low.a));
     if (out_of > 0.0) {
       for (int j = -3; j <= 3; ++j)
         for (int i = -3; i <= 3; ++i) {
-          vec2 o = vec2(i, j) * 3.0 * u_px, q = v_uv + 4.0 * (dx * o.x + dy * o.y);
-          we += texture(u_mask, (gl_FragCoord.xy + o) / u_mask_size);
+          vec2 o = vec2(i, j) * 3.0 * u_px, q = at_uv + 4.0 * (dx * o.x + dy * o.y);
+          we += texture(u_mask, (at_px + o) / u_mask_size);
           if (inside(q)) wl += texture(u_low, q);
         }
       e = mix(e, we, out_of);
@@ -211,6 +238,7 @@ int g_mask_w = 0, g_mask_h = 0, g_prev_fbo = 0, g_cmask[4] = {1, 1, 1, 1};
 struct Program {
   unsigned id = 0;
   int target = -1, hd = -1, low = -1, mask = -1, px = -1, size = -1, reg = -1, fx = -1;
+  int t = -1, from = -1, flow = -1, flow_px = -1, rect = -1, to_rect = -1, ahead = -1, from_rect = -1, flow_rect = -1;
 };
 Program g_prog, g_prog_reg;  // version 1 / 2 files
 using SpriteMap = std::map<std::string, Sprite>;
@@ -227,6 +255,31 @@ std::string g_last;
 const Sprite* g_cur = nullptr;
 const Frame* g_cur_frame = nullptr;
 int g_cur_index = -1;
+
+// In-between pictures of effects ([smooth] effects, effect_motion.h).
+struct Motion {
+  std::wstring path;
+  bool read = false;
+  std::vector<MotionPair> pairs;
+};
+std::map<std::string, Motion> g_motion;  // every effects\\*.HDM found at install
+struct Clock {
+  std::string key;  // BAM and cycle: the engine reuses a cell's memory
+  EffectClock clock;
+};
+std::unordered_map<uint64_t, Clock> g_clocks;  // by the engine's cell
+bool g_motion_on = false;
+uint64_t g_between = 0;  // in-between pictures drawn
+double g_delay = 0;
+int g_steps_logged = 0;
+float g_hold_t = -1;  // probe: every step stands here (look at an in-between picture)
+struct Between {  // of the draw being taken over
+  const Frame *from = nullptr, *to = nullptr, *flow = nullptr;
+  const HdsFrame *from_frame = nullptr, *to_frame = nullptr;
+  bool ahead = false;  // the engine is past `to`
+  MotionPair pair;
+  float t = -1;
+} g_tw;
 
 unsigned Compile(unsigned type, const char* src) {
   const unsigned s = g_gl.CreateShader(type);
@@ -277,6 +330,15 @@ bool MakeProgram(const char* fs, Program* p) {
   p->size = g_gl.GetUniformLocation(p->id, "u_mask_size");
   p->reg = g_gl.GetUniformLocation(p->id, "u_reg");
   p->fx = g_gl.GetUniformLocation(p->id, "u_fx");
+  p->t = g_gl.GetUniformLocation(p->id, "u_t");
+  p->from = g_gl.GetUniformLocation(p->id, "u_from");
+  p->flow = g_gl.GetUniformLocation(p->id, "u_flow");
+  p->flow_px = g_gl.GetUniformLocation(p->id, "u_flow_px");
+  p->rect = g_gl.GetUniformLocation(p->id, "u_rect");
+  p->to_rect = g_gl.GetUniformLocation(p->id, "u_to_rect");
+  p->ahead = g_gl.GetUniformLocation(p->id, "u_ahead");
+  p->from_rect = g_gl.GetUniformLocation(p->id, "u_from_rect");
+  p->flow_rect = g_gl.GetUniformLocation(p->id, "u_flow_rect");
   return true;
 }
 
@@ -384,6 +446,80 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   return &fr;
 }
 
+// The motion map of pair i, in the frames' texture cache.
+const Frame* GetFlow(const char* res, const Motion& m, int i) {
+  char key[24];
+  snprintf(key, sizeof key, "%s/m%d", res, i);
+  const auto it = g_frames.find(key);
+  if (it != g_frames.end()) {
+    it->second.used = g_frame_no;
+    return it->second.hd ? &it->second : nullptr;
+  }
+  Evict();
+  Frame& fr = g_frames[key];
+  fr.used = g_frame_no;
+  const MotionPair& p = m.pairs[size_t(i)];
+  std::vector<uint8_t> z, raw;
+  if (!ReadAt(m.path, p.offset, p.size, &z) || !ZlibInflate(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4)) {
+    ++g_failed;
+    Log("hires: motion %s %d cannot be read", res, i);
+    return nullptr;
+  }
+  engine::GlState saved;
+  engine::SaveGlState(g_gl, &saved);
+  g_gl.ActiveTexture(kTexture0);
+  g_gl.PixelStorei(kUnpackAlign, 1);
+  g_gl.PixelStorei(kUnpackRow, 0);
+  fr.hd = NewTexture(kLinear);
+  g_gl.TexImage2D(kTex2D, 0, int(kRgba8), p.w, p.h, 0, kRgba, kUByte, raw.data());
+  engine::RestoreGlState(g_gl, saved);
+  ++g_loads;
+  return &fr;
+}
+
+// Where between its last picture and this one the effect about to be drawn is.
+void FindBetween(const engine::EngineSpriteDraw& c) {
+  g_tw = {};
+  if (!g_motion_on || !engine::InterpActive()) return;
+  const auto mi = g_motion.find(c.resref);
+  if (mi == g_motion.end()) return;
+  Motion& m = mi->second;
+  if (!m.read) {
+    m.read = true;
+    std::vector<uint8_t> b;
+    uint64_t size = 0;
+    const size_t need = ReadAt(m.path, 0, kHdmHeader, &b) ? HdmTableSize(b.data(), b.size()) : 0;
+    const bool ok = need && ReadAt(m.path, 0, need, &b, &size) && ParseHdm(b, size, &m.pairs);
+    Log(ok ? "hires: motion %s: %zu steps" : "hires: motion %s: bad .HDM file (no in-between pictures)", c.resref, m.pairs.size());
+  }
+  if (m.pairs.empty()) return;
+  if (g_clocks.size() > 512)
+    for (auto it = g_clocks.begin(); it != g_clocks.end();) it = it->second.clock.last_draw() + 600 < g_frame_no ? g_clocks.erase(it) : ++it;
+  char key[16];
+  snprintf(key, sizeof key, "%s/%d", c.resref, c.cycle);
+  Clock& k = g_clocks[c.cell];
+  if (k.key != key || k.clock.last_draw() + 60 < g_frame_no) k = {key, {}};
+  const int was = k.clock.frame();
+  const EffectClock::Pos at = k.clock.Step(g_cur_index, engine::InterpTicks(), engine::InterpAlpha(), g_frame_no);
+  const int i = at.from < 0 ? -1 : FindPair(m.pairs, at.from, at.to);
+  if (was != g_cur_index && g_steps_logged < 200) {  // how the engine steps the effects: ticks a picture, pictures skipped
+    ++g_steps_logged;
+    Log("hires: step %s cycle %d frame %d (entry %d to %d), %s, shown %.1f ticks late", c.resref, c.cycle, c.frame, was, g_cur_index,
+        i >= 0 ? "in-between pictures" : at.from < 0 ? "none (first, paused or shared)" : "none (no such step in the file)", k.clock.delay());
+  }
+  if (i < 0) return;
+  g_tw.from = GetFrame(c.resref, *g_cur, at.from);
+  g_tw.to = GetFrame(c.resref, *g_cur, at.to);
+  g_tw.flow = GetFlow(c.resref, m, i);
+  if (!g_tw.from || !g_tw.to || !g_tw.flow) return;
+  g_tw.to_frame = &g_cur->file.frames[size_t(at.to)];
+  g_tw.ahead = at.to != g_cur_index;
+  g_tw.from_frame = &g_cur->file.frames[size_t(at.from)];
+  g_tw.pair = m.pairs[size_t(i)];
+  g_tw.t = g_hold_t >= 0 ? g_hold_t : at.t;
+  g_delay = k.clock.delay();
+}
+
 bool WantFrom(SpriteMap& files, const engine::EngineSpriteDraw& c) {
   Sprite* s = GetSprite(files, c.resref);
   if (!s || !SetUpGl()) return false;
@@ -403,7 +539,11 @@ bool WantFrom(SpriteMap& files, const engine::EngineSpriteDraw& c) {
 
 // gl_world sprite replacement: is this cell ours?
 bool Want(const engine::EngineSpriteDraw& c) { return g_on && WantFrom(g_sprites, c); }
-bool WantFx(const engine::EngineSpriteDraw& c) { return g_fx_on && WantFrom(g_effects, c); }
+bool WantFx(const engine::EngineSpriteDraw& c) {
+  if (!g_fx_on || !WantFrom(g_effects, c)) return false;
+  FindBetween(c);
+  return true;
+}
 
 // The engine's quad goes into this buffer (as large as its viewport), cleared per creature.
 bool Begin() {
@@ -499,13 +639,32 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) ? 2 : 1);
       gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
       gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
+      const bool between = c.fx && g_tw.t >= 0;
+      gl.Uniform1f(p.t, between ? g_tw.t : -1.0f);
+      gl.Uniform1i(p.from, 3);
+      gl.Uniform1i(p.flow, 4);
+      if (between) {
+        const int m = g_cur->file.margin;
+        const auto rect = [&](int at, const HdsFrame& f) { gl.Uniform4f(at, float(-f.cx - m), float(-f.cy - m), float(f.w + 2 * m), float(f.h + 2 * m)); };
+        rect(p.rect, g_cur->file.frames[size_t(g_cur_index)]);
+        rect(p.to_rect, *g_tw.to_frame);
+        rect(p.from_rect, *g_tw.from_frame);
+        gl.Uniform1f(p.ahead, g_tw.ahead ? 1.0f : 0.0f);
+        gl.Uniform4f(p.flow_rect, g_tw.pair.x, g_tw.pair.y, g_tw.pair.w, g_tw.pair.h);
+        gl.Uniform1f(p.flow_px, float(g_tw.pair.scale) / 16.0f);
+        gl.ActiveTexture(kTexture0 + 3);
+        gl.BindTexture(kTex2D, g_tw.from->hd);
+        gl.ActiveTexture(kTexture0 + 4);
+        gl.BindTexture(kTex2D, g_tw.flow->hd);
+        if (!again) ++g_between;
+      }
     }
     gl.ActiveTexture(kTexture0 + 2);
     gl.BindTexture(kTex2D, g_mask_tex);
     gl.ActiveTexture(kTexture0 + 1);
     gl.BindTexture(kTex2D, g_cur_frame->low);
     gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTex2D, g_cur_frame->hd);
+    gl.BindTexture(kTex2D, c.fx && g_tw.t >= 0 ? g_tw.to->hd : g_cur_frame->hd);
     gl.Enable(kBlend);
     gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
     // The engine's blend of this blit; our colours are premultiplied (its 0x208: light on light, squared).
@@ -517,8 +676,13 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
     }
     const HdRect r = PlaceHd(g_cur->file.frames[size_t(g_cur_index)], g_cur->file.margin, c.anchor_x, c.anchor_y, c.mirror != 0);
     // Cover the engine's whole blit too: effects attached to the creature can reach past its frame.
-    const float x0 = r.x0 < blit[0] ? r.x0 : float(blit[0]), y0 = r.y0 < blit[1] ? r.y0 : float(blit[1]),
-                x1 = r.x1 > blit[2] ? r.x1 : float(blit[2]), y1 = r.y1 > blit[3] ? r.y1 : float(blit[3]);
+    float x0 = r.x0 < blit[0] ? r.x0 : float(blit[0]), y0 = r.y0 < blit[1] ? r.y0 : float(blit[1]),
+          x1 = r.x1 > blit[2] ? r.x1 : float(blit[2]), y1 = r.y1 > blit[3] ? r.y1 : float(blit[3]);
+    if (c.fx && g_tw.t >= 0)  // and the two pictures it is between
+      for (const HdsFrame* f : {g_tw.from_frame, g_tw.to_frame}) {
+        const HdRect a = PlaceHd(*f, g_cur->file.margin, c.anchor_x, c.anchor_y, c.mirror != 0);
+        x0 = std::min(x0, a.x0), y0 = std::min(y0, a.y0), x1 = std::max(x1, a.x1), y1 = std::max(y1, a.y1);
+      }
     const float xs[4] = {x0, x1, x1, x0}, ys[4] = {y0, y0, y1, y1};
     gl.Begin(kQuads);
     for (int i = 0; i < 4; ++i) {
@@ -580,9 +744,24 @@ int __cdecl LuaEffects(engine::LuaState* L) {
   return 1;
 }
 
-void FindFiles(const std::wstring& dir, SpriteMap* out) {
+// PSTF_EffectMotion([on[, t]]) (t 0..1 = every step stands there, -1 = runs) -> "on=1 files=.. between=.. cells=.. late=.. interp=.." (between = in-between pictures drawn,
+// late = world ticks the last one was shown behind the engine).
+int __cdecl LuaMotion(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on >= 0) g_motion_on = on != 0 && !g_motion.empty();
+  g_hold_t = static_cast<float>(engine::LuaNumberArg(L, 2, -1));
+  char b[200];
+  snprintf(b, sizeof b, "on=%d files=%zu between=%llu cells=%zu late=%.1f interp=%d", g_motion_on ? 1 : 0, g_motion.size(),
+           static_cast<unsigned long long>(g_between), g_clocks.size(), g_delay, engine::InterpActive() ? 1 : 0);
+  Log("lua: PSTF_EffectMotion -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
+template <class Map>
+void FindFiles(const std::wstring& dir, const wchar_t* pattern, Map* out) {
   WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW((dir + L"*.HDS").c_str(), &fd);
+  HANDLE h = FindFirstFileW((dir + pattern).c_str(), &fd);
   if (h == INVALID_HANDLE_VALUE) return;
   do {
     const std::wstring n(fd.cFileName);
@@ -600,6 +779,7 @@ void FindFiles(const std::wstring& dir, SpriteMap* out) {
 void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
+  dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
   g_on = IniBool(ini, "hires.sprites", false);
   g_fx_on = IniBool(ini, "hires.effects", false);
   if (!g_on) Log("hires: HD sprites disabled in ini");
@@ -609,8 +789,10 @@ void InstallHiresSprites(const IniMap& ini) {
   GetModuleFileNameW(nullptr, exe, MAX_PATH);
   const std::wstring game(exe);
   const std::wstring dir = game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
-  if (g_on) FindFiles(dir + L"sprites\\", &g_sprites);
-  if (g_fx_on) FindFiles(dir + L"effects\\", &g_effects);
+  if (g_on) FindFiles(dir + L"sprites\\", L"*.HDS", &g_sprites);
+  if (g_fx_on) FindFiles(dir + L"effects\\", L"*.HDS", &g_effects);
+  if (g_fx_on) FindFiles(dir + L"effects\\", L"*.HDM", &g_motion);
+  g_motion_on = IniBool(ini, "smooth.effects", false) && !g_motion.empty();
   if (g_on && g_sprites.empty()) Log("hires: no HD sprites in pst_forever\\assets\\hires\\sprites (no .HDS)");
   if (g_fx_on && g_effects.empty()) Log("hires: no HD effects in pst_forever\\assets\\hires\\effects (no .HDS)");
   g_on = g_on && !g_sprites.empty();
@@ -623,6 +805,7 @@ void InstallHiresSprites(const IniMap& ini) {
   }
   engine::SetSpriteReplace(g_on ? &Want : nullptr, &Begin, &End);
   if (g_fx_on) engine::SetEffectReplace(&WantFx);
+  if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
   Log("hires: HD sprites %s: %zu files, HD effects %s: %zu files", g_on ? "on" : "off", g_sprites.size(), g_fx_on ? "on" : "off",
       g_effects.size());
 }

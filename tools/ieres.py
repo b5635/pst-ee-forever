@@ -49,7 +49,10 @@ def read(name, ext):
   if f: return open(os.path.join(GAME, "override", f), "rb").read()
   _key = _key or load_key()
   if (name, ext) not in _key: return None
-  bif, idx = _key[(name, ext)]
+  return from_bif(*_key[(name, ext)])
+
+
+def from_bif(bif, idx):
   if bif not in _bifs: _bifs[bif] = open(os.path.join(GAME, bif), "rb").read()
   b = _bifs[bif]
   n, _, oe = struct.unpack_from("<3I", b, 8)

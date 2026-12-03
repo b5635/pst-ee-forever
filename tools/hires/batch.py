@@ -66,21 +66,7 @@ def claim(work, server):
   return True
 
 
-def lost_server(ex):
-  """The server went away (off, asleep, restarting), as opposed to a job it refused."""
-  return isinstance(ex, (urllib.error.URLError, ConnectionError, TimeoutError)) and       not isinstance(ex, urllib.error.HTTPError)
-
-
-def wait_for(comfy, log):
-  said = False
-  while True:
-    try:
-      return comfy.get("/system_stats")
-    except Exception as ex:
-      if not lost_server(ex): raise
-      if not said: log(f"batch: {comfy.server} does not answer, waiting for it")
-      said = True
-      time.sleep(30)
+lost_server, wait_for = upscale.lost_server, upscale.wait_for
 
 
 def run_area(area, work_root, comfy, model, install_dir, log, piece=PIECE_X1):

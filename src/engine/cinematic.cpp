@@ -3,8 +3,11 @@
 
 #include <intrin.h>
 
+#include <cstring>
+
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
 #include "modules/cinematic/cinematic_logic.h"
 
@@ -69,6 +72,52 @@ void __fastcall HookSetZoom(void* inf, float zoom, bool force) {
   g_zoom_orig(inf, zoom, force);
 }
 
+// The floor light under a missile: the outer hook finds whose it is, the inner one colours its tint.
+using FloorLightFn = uint64_t(__fastcall*)(uint64_t inf, uint64_t rect, uint64_t at, uint64_t ref, uint64_t size, uint32_t intensity,
+                                           uint32_t tint, uint32_t flags);
+using SetTintFn = uint64_t(__fastcall*)(uint64_t image, uint32_t bgr);
+FloorLightFn g_floor_orig = nullptr;
+SetTintFn g_floor_set_tint = nullptr;
+int g_floor_mode = 0;
+const cinematic::FloorLight* g_floor = nullptr;
+
+uint64_t __fastcall HookFloorLight(uint64_t inf, uint64_t rect, uint64_t at, uint64_t ref, uint64_t size, uint32_t intensity,
+                                   uint32_t tint, uint32_t flags) {
+  const uint64_t ret = reinterpret_cast<uint64_t>(_ReturnAddress());
+  g_floor = nullptr;
+  if (g_floor_mode && ret >= sym::kVaProjRenderLo && ret < sym::kVaProjRenderHi) {
+    const uint64_t cell = R<uint64_t>(size - sym::kOffProjSpotSize + sym::kOffProjCell);
+    if (PlausiblePtr(cell)) {
+      char bam[9] = {};
+      for (int i = 0; i < 8; ++i) bam[i] = R<char>(cell + sym::kOffCellResRef + i);
+      g_floor = cinematic::FindFloorLight(bam);
+      static char last[9] = "";
+      if (strncmp(last, bam, 8) != 0) {
+        memcpy(last, bam, 9);
+        Log("cinematic: floor light of %s: intensity %u, %s", bam, intensity & 0xFF, !g_floor ? "gray (not in the table)" : g_floor_mode == 2 ? "left out" : "in the missile's colour");
+      }
+    }
+  }
+  if (g_floor && g_floor_mode == 2) {  // no intensity: the engine skips the spot and goes on to the missile
+    g_floor = nullptr;
+    ++g_stats.floor_hidden;
+    return g_floor_orig(inf, rect, at, ref, size, 0, tint, flags);
+  }
+  const uint64_t r = g_floor_orig(inf, rect, at, ref, size, intensity, tint, flags);
+  g_floor = nullptr;
+  return r;
+}
+
+uint64_t __fastcall HookFloorTint(uint64_t image, uint32_t bgr) {
+  ++g_stats.floor_lights;
+  if (g_floor) {
+    bgr = cinematic::TintFloorLight(bgr, g_floor);
+    ++g_stats.floor_tinted;
+    g_stats.floor_color = bgr;
+  }
+  return g_floor_set_tint(image, bgr);
+}
+
 uint64_t g_flash_area = 0;
 int16_t g_flash_left = 0;
 
@@ -108,6 +157,22 @@ bool InstallNoZoom() {
       static_cast<unsigned long long>(sym::kVaSpellCodeLo), static_cast<unsigned long long>(sym::kVaSpellCodeHi));
   return true;
 }
+
+bool InstallFloorLight(int mode) {
+  g_floor_mode = mode;
+  if (g_floor_orig) return true;
+  if (!AllOk({sym::kRvaFloorLight, sym::kRvaFloorLightTint})) return false;
+  g_floor_set_tint =
+      reinterpret_cast<SetTintFn>(RedirectCall(*Find(sym::kRvaFloorLightTint), reinterpret_cast<void*>(&HookFloorTint)));
+  if (!g_floor_set_tint) return false;
+  g_floor_orig = reinterpret_cast<FloorLightFn>(
+      InlineHook(*Find(sym::kRvaFloorLight), sym::kFloorLightCopy, reinterpret_cast<void*>(&HookFloorLight)));
+  return g_floor_orig != nullptr;
+}
+
+void SetFloorLight(int mode) { g_floor_mode = mode; }
+
+uint32_t FloorLightTint() { return cinematic::TintFloorLight(0xFFFFFF, g_floor); }
 
 bool GlFlashSitesOk() { return AllOk({sym::kRvaAreaFlashRead}); }
 

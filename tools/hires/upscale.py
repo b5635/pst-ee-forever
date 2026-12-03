@@ -8,7 +8,7 @@ one step, cfg 1, denoise 1, VAE fp16 tiled 512/128, lanczos pre-resize, fixed se
 grid on 64 px tile boundaries with 128 px (x1) of overlap per inner side; after inference the overlap is
 cut off (no blend) and the pieces are put side by side. Each run writes OUT.json (settings, timings, GPU).
 """
-import argparse, json, os, sys, time, urllib.parse, urllib.request, uuid
+import argparse, http.client, json, os, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
 from PIL import Image
 
@@ -42,9 +42,74 @@ def prompt(image_name, model, scale, prefix):
   }
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOCAL_ROOT = r"D:\hires"
+LOCAL_ARGS = "--listen 127.0.0.1 --port 8188 --disable-auto-launch --cuda-device 0"
+
+
+def host_root(server):
+  """The folder of a server's ComfyUI: this PC's own, or the helper's share."""
+  host = urllib.parse.urlsplit(server).hostname
+  return LOCAL_ROOT if host in ("127.0.0.1", "localhost") else rf"\\{host}\helper"
+
+
+class KeepAlive(threading.Thread):
+  """Asks comfy_host.ps1 on the server's PC for ComfyUI as long as this script runs (a new number in comfy.want): it starts
+  it and restarts it after a crash. On this PC the watcher itself is started too; on a helper it runs since its
+  install_comfy_host.cmd was double-clicked once."""
+
+  def __init__(self, server):
+    super().__init__(daemon=True)
+    self.root = host_root(server)
+    self.local = self.root == LOCAL_ROOT
+
+  def ask(self):
+    with open(os.path.join(self.root, "comfy.want"), "w") as f: f.write(f"{time.time():.0f} {os.getpid()}")
+    if not self.local: return
+    args = os.path.join(self.root, "comfy.args")
+    if not os.path.exists(args):
+      with open(args, "w") as f: f.write(LOCAL_ARGS)
+    subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(HERE, "comfy_host.ps1"),
+                      "-Root", self.root, "-ExitWhenIdle"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, creationflags=0x08000000 | 0x00000200)  # no window; a second one ends at once
+
+  def run(self):
+    n = 0
+    while True:
+      try:
+        if n % 4 == 0 or not self.local: self.ask()
+      except OSError: pass  # the PC is off or asleep: the next round asks again
+      n += 1
+      time.sleep(30)
+
+
+def lost_server(ex):
+  """The server went away (off, asleep, restarting), as opposed to a job it refused."""
+  return isinstance(ex, (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError)) and \
+      not isinstance(ex, urllib.error.HTTPError)
+
+
+def wait_for(comfy, log):
+  said = False
+  while True:
+    try:
+      return comfy.get("/system_stats")
+    except Exception as ex:
+      if not lost_server(ex): raise
+      if not said: log(f"batch: {comfy.server} does not answer, waiting for it")
+      said = True
+      time.sleep(10)
+
+
+_alive = {}
+
+
 class Comfy:
   def __init__(self, server):
     self.server = server.rstrip("/")
+    if self.server not in _alive:
+      _alive[self.server] = KeepAlive(self.server)
+      _alive[self.server].start()
     self.client = uuid.uuid4().hex
 
   def get(self, path):
@@ -70,13 +135,17 @@ class Comfy:
       res = json.loads(r.read())
     if res.get("node_errors"): raise RuntimeError(json.dumps(res))
     pid = res["prompt_id"]
-    end = time.time() + timeout
+    end, gone = time.time() + timeout, 0
     while time.time() < end:
       h = self.get(f"/history/{pid}")
       if pid in h:
         st = h[pid].get("status", {})
         if st.get("status_str") != "success": raise RuntimeError(json.dumps(st)[:2000])
         return h[pid]
+      # a ComfyUI that was restarted knows nothing of the job (twice, so a job just leaving the queue is not taken for it)
+      q = self.get("/queue")
+      gone = 0 if any(j[1] == pid for k in ("queue_running", "queue_pending") for j in q[k]) else gone + 1
+      if gone > 2: raise ConnectionResetError(f"{self.server} was restarted, job {pid} is lost")
       time.sleep(2)
     raise TimeoutError(pid)
 
@@ -142,7 +211,7 @@ def main():
   ap.add_argument("--server", default="http://127.0.0.1:8188")
   a = ap.parse_args()
   comfy = Comfy(a.server)
-  stats = comfy.get("/system_stats")
+  stats = wait_for(comfy, lambda s: print(s, flush=True))
   out, pieces = upscale_image(Image.open(a.src).convert("RGB"), os.path.splitext(a.out)[0] + "-parts", comfy,
                               a.grid, a.model, a.scale, "part", lambda s: print(s, flush=True))
   out.save(a.out)

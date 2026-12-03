@@ -21,6 +21,11 @@ bool InstallNoZoom();
 bool GlFlashSitesOk();
 bool TakeAreaFlash(uint64_t area, uint32_t* bgr);
 void RestoreAreaFlash();
+// The light a missile throws on the floor: 0 = the engine's gray, 1 = in the missile's colour, 2 = none. False when the sites differ.
+bool InstallFloorLight(int mode);
+void SetFloorLight(int mode);  // probe
+// Tint of the floor light being drawn (0x00BBGGRR, 0xFFFFFF = none): the lighting module's light of it follows.
+uint32_t FloorLightTint();
 
 struct CinematicStats {
   uint64_t ui_frames = 0;     // RenderUI calls that drew the menus during a spell freeze
@@ -29,6 +34,10 @@ struct CinematicStats {
   uint64_t zoom_passed = 0;   // SetZoom calls from spell code passed (0 resets, or no_zoom off)
   uint64_t flashes = 0;       // flash frames taken over
   uint32_t last_flash = 0;    // its colour 0x00BBGGRR
+  uint64_t floor_lights = 0;  // floor lights drawn
+  uint64_t floor_hidden = 0;  // left out
+  uint64_t floor_tinted = 0;  // of them in their missile's colour
+  uint32_t floor_color = 0;   // the last tinted one's colour 0x00BBGGRR
 };
 const CinematicStats& Cinematic();
 

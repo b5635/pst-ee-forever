@@ -69,6 +69,21 @@ int __cdecl LuaState(engine::LuaState* L) {
   return 12;
 }
 
+// PSTF_FloorLight([0|1|2]) -> floor lights drawn, of them in their missile's colour, the last one's r, g, b, left out.
+int __cdecl LuaFloorLight(engine::LuaState* L) {
+  const int mode = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (mode >= 0 && mode <= 2) engine::SetFloorLight(mode);
+  const engine::CinematicStats& s = engine::Cinematic();
+  const uint32_t c = s.floor_color;
+  engine::LuaPushNumber(L, double(s.floor_lights));
+  engine::LuaPushNumber(L, double(s.floor_tinted));
+  engine::LuaPushNumber(L, c & 0xFF);
+  engine::LuaPushNumber(L, c >> 8 & 0xFF);
+  engine::LuaPushNumber(L, c >> 16 & 0xFF);
+  engine::LuaPushNumber(L, double(s.floor_hidden));
+  return 6;
+}
+
 }  // namespace
 
 void InstallCinematic(const IniMap& ini) {
@@ -88,6 +103,11 @@ void InstallCinematic(const IniMap& ini) {
   if (FlashSoftened(soft, g_strength)) {
     g_soft = engine::GlFlashSitesOk() && engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldPostDraw(&PostDraw);
     if (!g_soft) Log("cinematic: flash sites differ: flashes stay solid");
+  }
+  if (const int mode = IniInt(ini, "cinematic.floor_light", 0); mode == 1 || mode == 2) {
+    const bool ok = engine::InstallFloorLight(mode);
+    if (ok) dev::AddLuaFunction("PSTF_FloorLight", &LuaFloorLight);
+    Log("cinematic: floor_light %d %s", mode, ok ? "installed" : "off, its sites differ: missiles light the floor gray as in vanilla");
   }
   if (keep || zoom || soft) dev::AddLuaFunction("PSTF_Cinematic", &LuaState);
   Log("cinematic: keep_ui %d no_zoom %d soft_flash %d (strength %d%%)", g_keep_ui, g_no_zoom, g_soft, g_strength);

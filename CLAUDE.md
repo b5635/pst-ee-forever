@@ -695,6 +695,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\cinematic.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'cinematic: ok|TEST FAIL' -Close -Timeout 300` (Ax of Torment: freeze + UI + 6 blue flashes; Rune of Torment: zooms skipped).
   Probe `PSTF_Cinematic()` (toggles, frozen, hidden, freezes, ui frames, zooms skipped/passed, flashes, drawn, last colour).
+- Floor light of missiles (`[cinematic] floor_light`: 0 vanilla gray, 1 the missile's colour, 2 none = default; table `kFloorLights` in
+  `cinematic_logic.h`): the engine draws `GRNDGLOW` under six spells' missiles from `CInfinity::FXLockPrepForLighting` (hooked; intensity
+  0 = the engine skips it). Test: `tools\with_ini.ps1 -Set 'hires.effects=1' -Run { tools\launch.ps1 -Hires -Save 000000990 -Lua
+  tests\ingame\floor_light.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'floor_light: ok|TEST FAIL' -Close -Timeout 300 }`.
+  Probe `PSTF_FloorLight([0|1|2])` -> drawn, tinted, last r, g, b, left out; log `cinematic: floor light of BAM: ...`.
+- Live in-between pictures of HD spell effects (`[smooth] effects`, needs `[hires] effects` and `interpolation`; rules and `.HDM` format
+  `src/modules/hires/effect_motion.h`, shader `u_t` in `hires_sprites.cpp`): the shader warps the last picture and the new one towards
+  each other with a motion map per step. Maps: `D:/hires/venv/Scripts/python.exe -I tools/hires/effects.py motion [--spell ..] [--force]`
+  (after `run`; FILM's motion, this PC's GPU, seconds per BAM). Engine fact: some effects step unevenly (Spiritual Hammer 1, 3, 1, 3
+  ticks), so each has its own even clock, 2 to 3 ticks behind. Test: `tools\with_ini.ps1 -Set 'hires.effects=1' -Run { tools\launch.ps1 -Save
+  000000990 -Lua tests\ingame\hires_motion.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_motion: ok|TEST FAIL'
+  -Close -Timeout 300 }` (shots `logs/motion_<RES>_<tick>_{from,half,to}.bmp`). Probe `PSTF_EffectMotion([on[, t]])` (t = hold every
+  step there); log `hires: step RES cycle C frame F ...` (first 200 steps: how the engine steps it, why a step has no in-between).
 - HUD art (turn strip action icons, hover-card HP bar, movement bar): `python -I tools/make_hud_bams.py [--only NAME,..]
   [--preview OUT.png]` -> `data/override/PFACT{OK,NO,HG}.BAM` (green / red enamel gems in a bronze bezel, 24-frame hourglass that
   drains and turns over; Lua `pstfHourglassFrame()`), `PFHPBAR`/`PFMVBAR` (frame 0 track in an iron frame, frame 1 glass) and
@@ -758,6 +771,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Until 'hires_effects: ok|TEST FAIL' -Close -Timeout 400 }`, then `python -I tools/hires/effect_shots.py OUT.png [--only RES] [--when day]
   [--ticks ..] [--box L,T,R,B]` (old | new). Probe `PSTF_HiresEffects([on[, n]])` (n = log colour/alpha of the next n engine effect draws).
   Recipe, engine facts, what is open: HIRES_PLAN phase 5.
+- HD portraits (`[hires] portraits`, files in `<game>\pst_forever\assets\hires\portraits`, an engine override folder): paperdolls `IVP*.MOS`,
+  sheet portraits `STP*.MOS`, bottom bar faces `WMP*.BAM` as bigger MOS/BAM V2 with the same names; the engine stretches them, no draw
+  hook. Faces also carry ten extra cycles with in-between frames (FILM, 4 steps per engine frame), shown by `[smooth] portraits`
+  (`engine/portraits.*`, rules `smooth/portrait_anim.h`; HD files only). Art: `D:\hires\venv\Scripts\python.exe -I
+  tools/hires/portraits.py run --server URL,URL,..` then `tween`, `build`; `sheet OUT.png [--only REGEX]` = old | new. Download: `python -I
+  tools/hires/package.py portraits --version V` -> `build\package\pst_forever-hd-portraits-V.zip`. Test:
+  `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_portraits.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
+  PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='700'} -Until 'hires_portraits: ok|TEST FAIL' -Close`; `python -m pytest
+  tests/tools/test_hires_portraits.py -q`. Probe `PSTF_FaceTween([on])` -> installed, on, draws, smooth, between, steps, ms per step.
+- ComfyUI for the upscalers: every script that makes a `upscale.Comfy` asks for its server while it runs (`KeepAlive` writes
+  `comfy.want` into that PC's folder: `D:\hires` here, `\\HOST\helper` on the helpers 192.168.1.17 / .168), and `tools/hires/comfy_host.ps1`
+  on that PC starts ComfyUI, restarts it when it crashes or hangs (180 s) and stops its own after 20 idle minutes. Here the scripts
+  start the watcher themselves; a helper needs `\\HOST\helper\install_comfy_host.cmd` double-clicked on it once (Startup folder).
+  Flags per PC: `comfy.args`; logs `comfy_host.log`, `comfyui*.log` (`.prev` = the run before). After a change to `comfy_host.ps1`
+  copy it to both helper folders and restart the watcher there.
 - HD areas, continued:
   All 123 areas are built (2026-12-02). More GPUs: one more `batch.py --server http://HOST:8188 [--largest-first] [--piece 640]` per
   machine (640 = 8 GB card; whole areas are claimed with `work\AREA\claim.txt`; a lost server is waited for). Stitch lines:

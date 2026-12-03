@@ -8,6 +8,7 @@
 #include "engine/frame.h"
 #include "engine/key_scroll.h"
 #include "engine/lua.h"
+#include "engine/portraits.h"
 #include "modules/dev/lua_bridge.h"
 
 namespace pstf::smooth {
@@ -108,9 +109,29 @@ int __cdecl LuaScreenFx(engine::LuaState* L) {
   return 9;
 }
 
+// PSTF_FaceTween([on]) -> installed, on, draws, smooth, between, steps, step_ms: the bottom bar's faces (engine/portraits.h).
+int __cdecl LuaFaces(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) engine::SetFaceTweenOn(on == 1);
+  const engine::FaceStats s = engine::FaceTweenState();
+  Log("lua: PSTF_FaceTween -> installed %d on %d draws %llu smooth %llu between %llu steps %llu, %.1f ms a step", s.installed ? 1 : 0,
+      s.on ? 1 : 0, static_cast<unsigned long long>(s.draws), static_cast<unsigned long long>(s.smooth),
+      static_cast<unsigned long long>(s.between), static_cast<unsigned long long>(s.steps), s.step_ms);
+  for (double v : {s.installed ? 1.0 : 0.0, s.on ? 1.0 : 0.0, double(s.draws), double(s.smooth), double(s.between), double(s.steps),
+                   s.step_ms})
+    engine::LuaPushNumber(L, v);
+  return 7;
+}
+
 }  // namespace
 
 void InstallSmooth(const IniMap& ini) {
+  if (!IniBool(ini, "smooth.portraits", false)) {
+    Log("smooth: portrait in-between frames disabled in ini");
+  } else if (engine::InstallFaceTween()) {
+    dev::AddLuaFunction("PSTF_FaceTween", &LuaFaces);
+    Log("smooth: HD portrait faces are drawn with their in-between frames");
+  }
   // Keyboard camera: independent of the interpolation.
   if (!IniBool(ini, "smooth.key_scroll", false)) {
     Log("key scroll: disabled in ini (the engine's keyboard scrolling)");
