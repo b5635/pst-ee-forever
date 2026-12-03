@@ -1,4 +1,4 @@
-# win_ea<TAB>linux demangled name   (hand-confirmed; match.py seeds from these, full_dump.py applies them)
+# win_ea<TAB>linux demangled name[<TAB>linux_ea or '-' = no Linux function]   (hand-confirmed; match.py seeds from these, full_dump.py applies them)
 140218DD0	CGameTrigger::OnActionButton(CPoint const&)
 1404A0840	CTlkTable::Fetch(uint,STR_RES &,int)
 140495460	CSound::SetChannel(int,ulong)
@@ -31,7 +31,7 @@
 1403FB520	CGameSprite::Animate(void)
 1400E7380	luaL_loadstring
 140459E00	uiLoadMenu(CResText *)
-140456630	uiMenuNextToken
+140456630	uiMenuNextToken	-
 140484330	CString::CString(char const*)
 1404842C0	CString::CString(CString const&)
 14043A780	CGameSprite::FloatingHP(void)
@@ -39,3 +39,331 @@
 1404AD630	CVidCell::FXRender3d(int,int,CRect const&,CRect const&,uint,int)
 140435E60	CGameSprite::UpdateTarget(CGameObject *)
 140364630	CScreenWorld::StartDeath(void)
+# EEex's run-time labels our matcher had wrong or missed, read on both sides 2026-12-02 (tools/eeex_audit.py names).
+# 1404A68C0 is shared: the linker folded CVidMode::ApplyFadeAmount into it; the two CPtrList ones are CObList's too.
+1400E3A50	lua_checkstack	69FC80
+1400E3BA0	lua_remove	69FEE0
+1400E3BF0	lua_insert	69FFA0
+1400E3CD0	lua_pushvalue	6A0370
+1400E3D40	lua_iscfunction	6A04F0
+1400E3D70	lua_isnumber	6A05A0
+1400E3DC0	lua_isstring	6A06A0
+1400E3E00	lua_isuserdata	6A0750
+1400E3E30	lua_rawequal	6A0800
+1400E3FF0	lua_tounsignedx	6A0E50
+1400E40B0	lua_toboolean	6A0F90
+1400E41F0	lua_tocfunction	6A1310
+1400E4230	lua_touserdata	6A13E0
+1400E46A0	lua_gettable	6A1BC0
+1400E46D0	lua_getfield	6A1C80
+1400E4750	lua_rawget	6A1D70
+1400E4790	lua_rawgeti	6A1E30
+1400E47D0	lua_createtable	6A2000
+1400E4860	lua_getmetatable	6A2070
+1400E48D0	lua_getuservalue	6A2180
+1400E49B0	lua_settable	6A22C0
+1400E4B30	lua_rawseti	6A2590
+1400E5440	lua_next	6A2FB0
+1400E5550	lua_newuserdata	6A31F0
+1400E55E0	lua_setupvalue	6A33A0
+1400E5AB0	luaL_traceback	6A3BB0
+1400E6150	luaL_where	6A3F20
+1400E6260	luaL_error	6A3FC0
+1400E62B0	luaL_newmetatable	6A4380
+1400E63E0	luaL_checkudata	6A44C0
+1400E6560	luaL_checknumber	6A4920
+1400E6600	luaL_checkinteger	6A4AA0
+1400E6760	luaL_addlstring	6A4E40
+1400E67B0	luaL_addstring	6A4F10
+1400E6880	luaL_addvalue	6A5090
+1400E73E0	luaL_getmetafield	6A5910
+1400E7550	luaL_tolstring	6A5AC0
+1400E77F0	luaL_setfuncs	6A6060
+1400E7C30	luaL_getsubtable	6A5C40
+1400E7F40	luaL_gsub	6A5DD0
+1400EF660	luaopen_string	6B8320
+1400F50B0	luaopen_package	6B0160
+1401041C0	lua_getlocal	6A9120
+140104670	lua_getinfo	6A9410
+14011F5C0	class_index_event	6D8580
+14011F8E0	class_newindex_event	6D8870
+14011FC20	module_index_event	6D8090
+14011FD70	module_newindex_event	6D7F30
+140120A60	mapinheritance	-
+140120B00	mapsuper	6D64E0
+140123E40	CAITrigger::CAITrigger(CAITrigger const&)	-
+140124370	CAIAction::CAIAction(CAIAction const&)	56E180
+140124650	CAIAction::CAIAction(short,CPoint const&,int,int)	19F9F0
+140124990	CAIAction::operator=(CAIAction const&)	5E8610
+140125080	CAIGroup::FollowLeader(CPoint,int)	5DD460
+140128AF0	CAIIdList::CAIIdList(void)	5E1130
+1401291C0	CAIIdList::LoadList(CResRef,int)	5E1020
+140129420	CAIObjectType::operator==(CAIObjectType const&)	-
+14012C140	CAIObjectType::Set(CAIObjectType const&)	5E1A20
+14012DA40	CAIScriptFile::CAIScriptFile(void)	607D50
+14012DD70	CAIScriptFile::DecodeActionType(CString,int &)	5EBAB0
+1401397D0	CAIScriptFile::ParseConditionalString(CString)	607970
+14013A940	CAIScriptFile::ParseResponseString(CString)	607B50
+14013F4D0	C2DArray::~C2DArray()	15CB40
+140144BF0	l_log_print	1556F0
+140144DD0	panic	1556C0
+14015B350	CContingencyList::Process(CGameSprite *)	60A900
+14015B6F0	CContingencyList::ProcessTrigger(CGameSprite *,CAITrigger &)	60B390
+14015BFE0	CDerivedStats::CDerivedStats(void)	17DD70
+14015FE90	CDerivedStats::GetAverageLevel(uchar)	180900
+140160DB0	CDerivedStats::GetWizardLevelCast(uchar)	181330
+140163410	CVariable::CVariable(void)	-
+140172860	CGameSprite::GetActiveStats(void)	-
+140176D80	CAIScript::CAIScript(CResRef,int)	-
+140176E10	CAbilityId::CAbilityId(void)	-
+140176E80	CButtonData::CButtonData(void)	360A70
+140177240	CSpell::CSpell(CResRef)	22D1C0
+14017F950	CGameAIBase::ForceSpell(CGameSprite *)	625530
+1401819B0	CGameAIBase::ForceSpellPoint(void)	622460
+1401930E0	CGameArea::GetAllInRange(CPoint const&,CAIObjectType const&,short,uchar const*,CTypedPtrList<CPtrList,int *> &,int,int)	1A88B0
+1401932D0	CGameArea::GetAllInRange(__POSITION *,CPoint const&,CAIObjectType const&,short,uchar const*,CTypedPtrList<CPtrList,int *> &,int,int)	1A7F80
+140195210	CGameArea::GetNearest(CPoint,CAIObjectType const&,short,uchar const*,int,int,uchar)	1A96A0
+14019CFB0	CGameArea::OnActivation(void)	1B7250
+1401A0950	CVidBitmap::SetResRef(CResRef const&)	465B10
+1401AD730	CGameDialogSprite::EndDialog(void)	62E050
+1401BB690	CMessageStartVEF::CMessageStartVEF	-
+1401FCE30	CGameEffect::CopyFromBase(CGameEffectBase *)	1EE3F0
+1402036F0	CGameEffect::DecodeEffectFromBase(CGameEffectBase *)	206720
+140205400	CGameEffect::GetItemEffect(void)	1EF6C0
+14021A980	CGameTrigger::SetDrawPoly(short)	269640
+140294210	CInfGame::SetIconIndex(uchar)	-
+140294FA0	C2DArray::C2DArray(void)	-
+1402AE2F0	CSearchBitmap::GetStructureHeight(short)	33FA10
+1402B43B0	CVariableHash::AddKey(CVariable &)	347C60
+1402B4960	CVariableHash::FindKey(CString)	347020
+1402F3340	CInfGame::SetVisibleArea(uchar)	3813B0
+1403B09C0	CGameSprite::CGameSprite(uchar *,int,ushort,uint,ushort,ushort,uint,CPoint,ushort,int)	55D220
+1403D0E60	CGameObject::InControl(void)	-
+1403DA700	CGameSprite::ReadySpell(short,uchar)	534150
+1403DAA00	CGameSprite::ReadySpell(CButtonData,uchar)	534BD0
+140405080	CGameSprite::Damage(CItem *,CItem *,int,int,CAIObjectType const&,short,short,CGameSprite*,int)	4E8A20
+14043EE90	findMenu	5944D0
+14043F130	restoreMenuStack	5950A0
+140440500	uiVariantAsInt	594C80
+1404525F0	eventMenu	589AE0
+14045B120	uiDrawSlicedRect	586790
+14047D2A0	CRes::CRes(void)	64D5E0
+1404843C0	CString::~CString()	69BE30
+1404846A0	CString::operator+=(CString const&)	69C8B0
+1404866E0	CResRef::operator==(char const*)	6764C0
+1404870E0	CompareCResByTypeThenName	6513A0
+14048E2F0	CPtrList::AddTail(void *)	698400
+14048E420	CPtrList::Find(void *,__POSITION *)	698CE0
+14048FFC0	OpenIniFile	-
+140493D10	CNetwork::ThreadLoop(void)	666740
+140493FE0	CSound::CSound(void)	66D500
+14049B8D0	CVidFont::GetStringHeight(CString const&,int,bool)	683BF0
+1404A68C0	CVidMode::ApplyBrightnessContrast(uint)	680A80
+1404B35A0	DrawReadPixels_DX	-
+1404C8D00	drawLetters	71EEB0
+1404CF800	wordwrap	71FAD0
+1404D59B0	SDL_GetDisplayForWindow	AA8350
+140580078	operator new(ulong)	-
+140595A18	bsearch	-
+14059AEA0	fwrite	-
+# Labels where EEex and our matcher agreed on their own (two independent sources), pinned so a re-match keeps them.
+1400E3B10	lua_atpanic	69FDB0
+1400E3F40	lua_tointegerx	6A0D20
+1400E4270	lua_pushnil	6A1740
+1400E42B0	lua_pushinteger	6A1780
+1400E42D0	lua_pushlstring	6A17F0
+1400E43F0	lua_pushvfstring	6A18E0
+1400E4460	lua_pushfstring	6A1930
+1400E45F0	lua_pushlightuserdata	6A1AF0
+1400E4610	lua_getglobal	6A1B40
+1400E4A60	lua_rawset	6A2480
+1400E4BC0	lua_setmetatable	6A27E0
+1400E4CC0	lua_setuservalue	6A29A0
+1400E4D50	lua_callk	6A2AC0
+1400E50E0	lua_load	6A2D10
+1400E51D0	lua_gc	6A2E40
+1400E5480	lua_concat	6A3080
+1400E5FC0	luaL_argerror	6A4120
+1400E64D0	luaL_optlstring	6A4860
+1400E66A0	luaL_prepbuffsize	6A4D80
+1400E6810	luaL_pushresult	6A4FF0
+1400E69D0	luaL_ref	6A51F0
+1400E7330	luaL_loadbufferx	6A5850
+1400E74A0	luaL_len	6A5A40
+1400E7D70	luaL_requiref	6A5CC0
+1400E83F0	luaL_newstate	6A5F60
+1400EA530	luaopen_base	6A71E0
+1400F03B0	luaopen_bit32	6A7850
+1400F1020	luaopen_math	6AF0F0
+1400F3330	luaopen_debug	6A8C80
+140106770	lua_newstate	6B5010
+140120CC0	tolua_beginmodule	6D6F20
+140121090	tolua_cclass	6D70C0
+140121360	tolua_module	6D6F90
+140121510	tolua_open	6D6790
+1401219F0	tolua_usertype	6D6D70
+140122C50	C2DArray::GetAt(CString const&,CString const&)	5D6640
+140122DE0	C2DArray::Load(CResRef const&)	5D52F0
+140123BE0	CAIAction::Decode(CGameAIBase *)	5D75D0
+140123F70	CAICondition::Hold(CTypedPtrList<CPtrList,CAITrigger *> &,CGameAIBase *)	5D7820
+1401242B0	CAICondition::TriggerHolds(CAITrigger *,CTypedPtrList<CPtrList,CAITrigger *> &,CGameAIBase *)	5D7B50
+140124D40	CAIGroup::AddToSearch(CSearchBitmap *)	5DA200
+140125340	CAIGroup::GetFacings(short,short)	5D9B70
+140125720	CAIGroup::GetOffsets(short,short,uchar)	5D92D0
+140127320	CAIGroup::GroupSetTarget(CPoint,int,short,CPoint)	5DDC80
+140128610	CAIGroup::RemoveFromSearch(CSearchBitmap *)	5DA070
+140128B90	CAIIdList::~CAIIdList()	5E0A50
+140128D50	CAIIdList::Find(int)	5E10E0
+1401292F0	CAIObjectType::CAIObjectType(uchar,uchar,uchar,uchar,uchar,uchar,uchar,int)	5E1410
+140129470	CAIObjectType::Decode(CGameAIBase *)	5E2140
+14012B340	CAIObjectType::GetShare(CGameAIBase *,int,int)	5E1C50
+14012B6F0	CAIObjectType::GetShareType(CGameAIBase *,uchar,int)	5E20B0
+14012BA40	CAIObjectType::OfType(CAIObjectType const*,int,int,int)	5E1470
+14012CEF0	CAIScript::~CAIScript()	5E7050
+14012DB90	CAIScriptFile::~CAIScriptFile()	607F20
+140139CA0	CAIScriptFile::ParseObjectType(CString &)	5F43D0
+14013E870	CAITrigger::OfType(CAITrigger const&)	608C50
+140141E40	CBaldurEngine::OnLeftPanelButtonClick(uint)	1590A0
+14015F1F0	CDerivedStats::GetAtOffset(short)	180220
+1401601B0	CDerivedStats::GetCriticalValue(int,int,int,int)	180110
+1401608D0	CDerivedStats::GetPriestLevelCast(uchar)	181180
+140160C30	CDerivedStats::GetSpellState(uint)	1814E0
+140163BD0	CGameAIBase::ApplyEffectToParty(CGameEffect *)	1866A0
+1401731C0	CGameAIBase::GetTargetShare(int)	1843D0
+140173250	CGameAIBase::GetTargetShareType(CAIObjectType const&,uchar)	184790
+140173440	CGameAIBase::GetTargetShareType(uchar,int)	184490
+140190040	CGameArea::AdjustTarget(CPoint,tagPOINT *,uchar,short)	1A3900
+1401902D0	CGameArea::ApplyEffect(CGameEffect *,int,int,uchar,CGameObject *)	1AACF0
+140190790	CGameArea::CheckLOS(CPoint const&,CPoint const&,uchar const*,uchar,short)	1A3E30
+140190B30	CGameArea::CheckWalkable(CPoint const&,CPoint const&,uchar const*,uchar,uchar)	1A42B0
+1401948B0	CGameArea::GetNearest(int,CAIObjectType const&,short,uchar const*,int,int,int,uchar,int)	1AA020
+14019BC10	CGameArea::OnActionButtonClickGround(CPoint const&)	1B4760
+14019D450	CGameArea::OnDeactivation(void)	1B1070
+14019E500	CGameArea::Render(CVidMode *)	1BB560
+1401A0F90	CGameArea::ShowMonstersInArea(CGameAreaClairvoyanceEntry *)	1B8460
+1401A5AE0	CGameAreaNotes::UpdateButtonPositions(void)	1C1920
+1401AB490	CGameContainer::SetDrawPoly(short)	1C8290
+1401AF1A0	CGameDialogSprite::ResetDialogStates(void)	62C7E0
+1401B43F0	CGameDoor::SetDrawPoly(short)	1CE930
+1401B5440	CGameEffect::CGameEffect(Item_effect_st *,CPoint const&,int,CPoint,int,int)	1FB570
+1401BB9C0	CDerivedStats::~CDerivedStats()	22CC20
+1401EC460	CGameEffect::CheckSave(CGameSprite *,uchar &,uchar &,uchar &,uchar &,uchar &,uchar &)	1FBED0
+1401FE380	CGameEffect::DecodeEffect(Item_effect_st *,CPoint const&,int,CPoint const&,int)	2012B0
+14020F570	CGameSave::SetInputMode(uint)	25DDC0
+14021BD70	CSelectiveBonusList::GetBonus(CAIObjectType const&)	26EDD0
+14021BE60	CImmunitiesAIType::OnList(CAIObjectType const&)	26E810
+14021C0E0	CImmunitiesWeapon::OnList(CWeaponIdentification const&)	26EB00
+14021C200	CSelectiveWeaponTypeList::OverrideWeaponType(CAIObjectType const&,int,int,CWeaponIdentification &)	26F610
+14021DAB0	CItem::CItem(CResRef,ushort,ushort,ushort,ushort,uint)	2795E0
+14021DF60	CItem::Demand(void)	26FA80
+14021E4C0	CItem::GetAbility(int)	270FA0
+140228390	CMessageHandler::AddMessage(CMessage *,int)	298D90
+140279A80	CProjectile::AddEffect(CGameEffect *)	2B97C0
+14027BEB0	CProjectile::ClearEffects(void)	2C3770
+14027C4A0	CProjectile::DecodeProjectile(ushort,CGameAIBase *,short,CSpell *)	2EBCF0
+140283590	CProjectile::DetermineHeight(CGameObject *)	2C37B0
+14028DDE0	CProjectile::GetStart(int,CPoint &,uchar)	2C3A60
+1402AABF0	CRuleTables::IsProtectedFromSpell(int,CGameSprite *,CGameSprite *,int)	324C10
+1402AB690	CRuleTables::MapCharacterSpecializationToSchool(ushort)	327AC0
+1402ADAB0	CSearchBitmap::GetCost(CPoint const&,uchar const*,uchar,short &,int)	33F3D0
+1402ADDC0	CSearchBitmap::GetLOSCost(CPoint const&,uchar const*,short &,uchar)	33F0F0
+1402ADFD0	CSearchBitmap::GetNearestOpenSquare(CPoint,uchar const*,uchar,short)	3405E0
+1402AEAB0	SearchThreadMain(void)	341660
+1402B3360	CTimerWorld::StartTime(void)	3460F0
+1402BAED0	CVisualEffect::Load(CString,CGameArea *,CPoint &,int,CPoint const&,int,int,int)	34DB10
+1402C8880	CInfButtonArray::SetQuickSlot(CButtonData *,int,int)	357FA0
+1402C8A20	CInfButtonArray::SetState(int)	35BFB0
+1402CE280	CInfCursor::SetCursor(int,uchar,int)	361150
+1402DA390	CInfGame::GetArea(CString)	371FA0
+1402DB140	CInfGame::GetCharacterPortraitNum(int)	36DAD0
+1402DB2D0	CGameObjectArray::GetShare(int,CGameObject **)	362B10
+1402DB6F0	CInfGame::GetFamiliar(uchar,uchar,CString &)	36DBB0
+1402DDCF0	CInfGame::GetScrollSpeed(void)	378A40
+1402EA460	CInfGame::OnPortraitLDblClick(uint)	36EBA0
+1402F2230	CInfGame::SelectCharacter(int,uchar)	36A1A0
+1402F24D0	CInfGame::SelectToolbar(void)	36A4F0
+1402F3240	CInfGame::SetState(short,int)	36DA40
+1402FBDC0	CInfGame::UnselectAll(void)	36A0D0
+140304C20	CInfinity::FitViewPosition(int &,int &,CRect)	3ACA60
+140305C30	CInfinity::GetViewPosition(int &,int &)	3A9810
+140308360	CInfinity::ScreenToViewport(CPoint const&)	3A8220
+140308410	CInfinity::ScreenToWorld(CPoint const&)	3A82F0
+140309450	CInfinity::SetScrollDest(CPoint const&)	3AE370
+140309630	CInfinity::SetViewPosition(int,int,uchar)	3AE2B0
+1403096B0	CInfinity::SetZoom(float,bool)	3AD900
+1403678A0	CScreenWorld::TogglePauseGame(uchar,uchar,int,uchar,uchar)	42F250
+1403BEBD0	CGameSprite::CheckQuickLists(CAbilityId &,short,int,int)	516C20
+1403C1B70	CGameSprite::Copy(int,int,int,int)	560070
+1403C37A0	CGameSprite::DisableOffhand(short)	515840
+1403C6BF0	CGameSprite::GetInternalButtonList(void)	514B90
+1403C7820	CGameSprite::GetKnownSpellInnate(int,int)	51A670
+1403C7850	CGameSprite::GetKnownSpellMage(int,int)	51A630
+1403C7880	CGameSprite::GetKnownSpellPriest(int,int)	51A5F0
+1403C78B0	CGameSprite::GetLauncher(Item_ability_st const*,short &)	514E10
+1403C7B50	CGameSprite::GetLauncherSlot(short,short)	515070
+1403C9310	CGameSprite::GetName(int)	547A50
+1403C93F0	CGameSprite::GetNameRef(void)	521CB0
+1403C98D0	CGameSprite::GetQuickButtons(ushort,uchar)	53FFB0
+1403D28C0	CGameSprite::MakeGlobal(bool)	506B60
+1403D7C40	CGameSprite::PlaySound(uchar,int,int,int)	5389C0
+14040EB20	CGameSprite::FeedBack(uint,int,int,int,uint,int,CString const&)	4BD4E0
+1404130F0	CGameSprite::GetCasterLevel(CSpell const*,int)	4B96D0
+140413480	CGameSprite::GetKitMask(void)	4A20A0
+14042BE60	CGameSprite::ShouldAvertCriticalHit(void)	4A6340
+14042F770	CGameSprite::SpellPoint(void)	4CAE50
+14043F560	saveMenuStack	594F60
+140443850	Chitin_GetSectionCallback(lua_State *)	580050
+140451690	drawMenu(uiMenu *,SDL_Rect const*)	593630
+1404519E0	drawSlice(SDL_Rect const*,SDL_Rect const*,SDL_Rect const*,float,float,bool)	57AE40
+140451B20	drawSliceSide(SDL_Rect const*,SDL_Rect const*,SDL_Rect const*,float,float,bool)	57B630
+140452000	drawTop(SDL_Rect const*)	58F2D0
+140454F90	popupActive(void)	583D10
+140457D40	uiHandleTooltip(void)	588240
+1404582C0	uiIsMenuOnStack(CString)	589010
+14045A440	uiPop(char const*)	589600
+14045A660	uiPush(char const*)	5893C0
+14045AB20	uiSetHidden(bool)	58C270
+140478B80	fadeSounds	6E1CC0
+14047DA20	CResPVR::Demand(void)	650B90
+1404843F0	CString::operator=(CString const&)	69C0C0
+140486AA0	CResRef::CopyToString(CString &)	675A40
+140486D80	CUtil::UtilRandInt(long,long)	674E80
+140486DD0	va	677100
+140489C30	dimmDump(CRes *)	6537E0
+14048CB90	dimmServiceFromMemory(CRes *,void *,int,bool,bool)	653700
+14048E660	CPtrList::RemoveAll(void)	6981B0
+14048E6A0	CPtrList::RemoveAt(__POSITION *)	698C10
+14048E720	CPtrList::RemoveHead(void)	698730
+140496170	CSoundMixer::GetListenPosition(CPoint &,int &)	66DDA0
+14049A370	CVidBitmap::GetPixelColor(tagRGBQUAD &,int,int)	68BF60
+14049A3E0	CVidBitmap::GetPixelValue(int,int)	68C130
+14049B980	CVidFont::GetStringLength(CString const&,int,bool)	683AB0
+14049BA60	CVidFont::RenderTextWrap(char const*,int,int,int,int,CRect &,int,int,bool,bool,int,bool,float,float,bool)	6841B0
+14049C190	DrawBeginScaled(int,int,int,int,int,int,int,int)	639FA0
+14049E580	DrawQuad(CRect const&,CRect const&)	67B5C0
+14049F520	CVidMode::FillRect3d(CRect const&,CRect const&,uint)	67B690
+1404A4270	CChitin::ParseCommandLine(void)	65E040
+1404A5100	CChitin::ProcessEvents(void)	65EF00
+1404A6350	CChitin::Update(void)	6603A0
+1404A6F20	CVidMode::Flip(int)	682EC0
+1404AA9B0	CVidPalette::GetAdd(CVIDPALETTE_COLOR &,CVIDIMG_PALETTEAFFECT *,int &,uint)	690810
+1404AAA10	CVidPalette::GetLight(CVIDPALETTE_COLOR &,CVIDIMG_PALETTEAFFECT *,uint)	690880
+1404AAA60	CVidPalette::GetReservedEntries(uint)	6905F0
+1404AAAA0	CVidPalette::GetTint(CVIDPALETTE_COLOR &,CVIDIMG_PALETTEAFFECT *,int &,int &,uint)	690700
+1404AB820	CVidPalette::SetAUCounter(void)	6902A0
+1404B6ED0	DrawReadPixels_GL(int,int,int,int,uchar *)	63C7B0
+1404C8930	DecodeUTF8Char	71EAF0
+1404C9B80	fontAddTempGlyph	71D240
+1404CA710	fontGetGlyphIndex	71C810
+1404CA7F0	fontGetGlyphMap	71CFC0
+1404CA920	fontGetKernAdvance	71C950
+1404CAE40	fontIsCommandLetter	71E500
+1404CC760	stbtt_FindGlyphIndex	715730
+1404D0FA0	SDL_Log	A7A2E0
+1404D1B40	SDL_GetTicks	ABBFF0
+1404D2DC0	SDL_GetKeyFromName	A9E4A0
+1404D2F20	SDL_GetKeyName	A9E360
+1404D5380	SDL_GL_SetSwapInterval	AACB30
+1404D6180	SDL_GetWindowFlags	AA8C10
+1404D61D0	SDL_GetWindowFromID	AA8BD0
+1404D7DC0	SDL_ShowSimpleMessageBox	AADC30

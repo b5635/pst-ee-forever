@@ -13,8 +13,21 @@ namespace pstf::engine {
 // Installs the loop and draw hooks. frame_fps = how often the loop may iterate (the display rate).
 // False when any manifest byte differs: then nothing is patched and the game stays exactly vanilla.
 // frame_fps 0 = the display's refresh rate. lock_follow: the engine's lock camera follows the shown
-// position (else it keeps stepping once per tick).
-bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow);
+// position (else it keeps stepping once per tick). screen_fx: screen shakes and the fade between two menus, which the
+// engine steps once per draw, step once per tick (else they end several times too early).
+bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow, bool screen_fx);
+
+// Probe: the last finished shake and menu fade.
+struct ScreenFxRun {
+  int ticks = 0, draws = 0, steps = 0;
+};
+struct ScreenFxStats {
+  bool on = false;
+  int shakes = 0, fades = 0;
+  ScreenFxRun shake, fade;
+};
+ScreenFxStats ScreenFxState();
+void SetScreenFxOn(bool on);
 
 // Where a creature is SHOWN on this frame: its interpolated draw position while interpolation is on, the
 // engine's integer position when it is off. Game thread only; reads nothing but this creature.

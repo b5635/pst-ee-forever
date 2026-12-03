@@ -51,6 +51,23 @@ if os.path.exists(p):
         if ida_name.set_name(ea, cand, ida_name.SN_NOWARN | ida_name.SN_NOCHECK):
             idc.set_func_cmt(ea, "ported from Linux Torment %s (%s, score %s): %s" % (lea, how, sc, ldem), 1)
             applied += 1
+# hand-confirmed names with no named Linux function behind them (static there, or Windows only): match.py cannot carry them
+p = os.path.join(out, "..", "manual_names.tsv")
+if os.path.exists(p):
+    for line in open(p, encoding="utf-8"):
+        t = line.rstrip("\n").split("\t")
+        if line.startswith("#") or len(t) < 3:
+            continue
+        ea = int(t[0], 16)
+        if not idc.get_func_name(ea).startswith("sub_"):
+            continue
+        nm = re.sub(r"[^A-Za-z0-9_:~<>,]", "_", t[1].split("(")[0]).strip("_")
+        cand, k = nm, 2
+        while idc.get_name_ea_simple(cand) not in (idc.BADADDR, ea):
+            cand = "%s__%d" % (nm, k); k += 1
+        if ida_name.set_name(ea, cand, ida_name.SN_NOWARN | ida_name.SN_NOCHECK):
+            idc.set_func_cmt(ea, "ported from manual_names.tsv (linux %s): %s" % (t[2], t[1]), 1)
+            applied += 1
 p = os.path.join(out, "vtables_win.tsv")
 if os.path.exists(p):
     for line in list(open(p, encoding="utf-8"))[1:]:

@@ -113,4 +113,15 @@ struct Track {
 // exact position (AIUpdateWalk: acc >> 10), so a mover at rest is shown exactly where the engine has it.
 inline int Pixel(float v) { return int(std::floor(v)); }
 
+// The engine's fade between two menus steps once per draw (state 1 darker, 2 lighter, alpha 0..255; symbols.h
+// kVaMenuFade). What to show it on a draw-only frame so it draws the same alpha and changes nothing: a state it
+// does not step, and an alpha between the 0 at which it ends the fade and the 255 at which it swaps the menus.
+struct MenuFade {
+  int state = 0, alpha = 0;
+};
+inline MenuFade HeldMenuFade(MenuFade f) {
+  if (f.state <= 0) return f;
+  return {3, f.alpha > 254 ? 254 : f.alpha < 1 ? 1 : f.alpha};
+}
+
 }  // namespace pstf::smooth

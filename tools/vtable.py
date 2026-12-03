@@ -39,7 +39,7 @@ def win_names():
     for line in mn.read_text(errors="replace").splitlines():
         if line.startswith("#") or "\t" not in line:
             continue
-        a, b = line.split("\t", 1)
+        a, b = line.split("\t")[:2]
         n[int(a, 16)] = b + "  (manual)"
     return n
 

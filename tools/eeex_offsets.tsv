@@ -285,3 +285,5 @@ kVaScreenHeight	0x140721210	label: CVidMode::SCREENHEIGHT
 kVaBaldurChitin	0x14072c278	label: g_pBaldurChitin
 kVaGLua	0x14072c8c8	label: g_lua
 kVaEngineMode	0x1407cb718	label: CChitin::ENGINE_MODE
+kOffInfShake	0x424	CInfinity: m_bScreenShake
+kOffAreaEdgeScroll	0x230	CGameArea: m_nScrollState

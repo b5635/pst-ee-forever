@@ -61,8 +61,11 @@ def similarity(l, w):
     return s
 
 
+win_only = set()  # hand-named Windows functions with no Linux counterpart: never matched
+
+
 def add(l, w, how, sc=None, check=True):
-    if l in match_l2w or w in match_w2l:
+    if l in match_l2w or w in match_w2l or w in win_only:
         return False
     if check and not plausible(l, w):
         return False
@@ -76,14 +79,20 @@ l_by_dem = defaultdict(list)
 for ea, o in L.items():
     l_by_dem[o["d"].split("(")[0]].append(ea)
 
-# hand-confirmed names: win/manual_names.tsv  (win_ea<TAB>linux demangled name, '#' comments)
+# hand-confirmed names: win/manual_names.tsv  (win_ea<TAB>linux demangled name[<TAB>linux_ea, '-' = Linux has no such
+# function (inlined there, or Windows only)], '#' comments). With linux_ea the name may be ours: static Linux functions are sub_*.
 mp = os.path.join(HERE, "win", "manual_names.tsv")
 if os.path.exists(mp):
     for line in open(mp, encoding="utf-8"):
         if line.strip() and not line.startswith("#"):
-            w, nm = line.rstrip("\n").split("\t")[:2]
+            w, nm, lea = (line.rstrip("\n").split("\t") + [""])[:3]
+            if lea == "-":
+                win_only.add(int(w, 16))
+                continue
             cands = l_by_dem.get(nm.split("(")[0], [])
             cands = [l for l in cands if L[l]["d"] == nm] or cands
+            if lea:
+                cands = [int(lea, 16)] if int(lea, 16) in L else []
             if int(w, 16) in W and len(cands) == 1:
                 add(cands[0], int(w, 16), "manual", 10.0, check=False)
             else:

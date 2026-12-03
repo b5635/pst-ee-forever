@@ -41,8 +41,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Ported names (`resources/re/win/dump/names_win.tsv`) are ~85–90% right. Confirm a function on both
   sides before hooking it. When you confirm or name one by hand, add it to `resources/re/win/manual_names.tsv`.
   Then `FROM=match bash tools/re_pipeline.sh` (match + both full dumps + index; machine time, run in the background).
-  EEex's 345 run-time function labels are a second check: 65 of our names disagree, 60 are missing
-  (`docs/EEEX_FINDINGS.md` §4, plan phase 5).
+  Third column there = the Linux address (static functions are `sub_*` there) or `-` (Linux has no such function).
+  EEex's 345 run-time function labels are a second check: all agree but three (`docs/EEEX_PLAN.md` phase 5), and
+  `test_eeex_audit.py` fails when a new one does not. The re-dump takes minutes, not hours, when the IDBs exist.
 - IDA 9.1: `C:\Program Files\IDA Professional 9.1\idat.exe` (headless `-A -S"script.py"`); Hex-Rays works for x86 and x64.
 - Other references: `resources/iesdp-gh-pages` (formats/opcodes/actions), `resources/ext/InfinityLoader`
   (Bubb's loader, design reference; its PST:EE header is 3.1.4 x86), `D:\gemrb` (previous GemRB fork; reference only).
@@ -714,6 +715,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the four keymap scroll keys (actions 189..192, game+0xBB80/+0xC350) and the newer of two opposite keys wins (`KeyHeld`);
   log `key scroll: held keys give direction N, the engine had M`. Test `tests\ingame\key_scroll_seq.lua` (same env,
   `-Until 'key_scroll_seq: ok|TEST FAIL'`; its second half = the engine's drop with our rule off, the toggle check).
+- Screen shakes and menu fades at tick rate (`[smooth] screen_effects`), mouse at the screen edge by the key-scroll rule
+  (`[smooth] edge_scroll`): anything the engine steps once per DRAW ends too early with draw-only iterations, so a new one is
+  held on them (`engine::InterpTickFrame()`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_pan.lua -Env
+  @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'smooth_pan: ok|TEST FAIL' -Close`. Probe `PSTF_ScreenFx([on])` -> on, shakes,
+  last one's ticks/draws/steps, menu fades, ticks/draws/steps; logs `smooth: screen shake over`, `smooth: menu fade over`.
 - HD areas (`[hires] areas`, `src/engine/hires_tiles.*`, `src/modules/hires/`, `docs/HIRES_PLAN.md`): x4 TIS (header tile dimension 256)
   + 2048 px PVRZ pages in `<game>\pst_forever\assets\hires`, which BGGetPrivateProfileSection("OVERRIDES") hands to the engine as an
   override folder (nothing in Baldur.lua); CVidTile::RenderTexture draws them with the 64 px world quad and 256-texel UVs. Art pipeline

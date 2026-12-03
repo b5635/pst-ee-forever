@@ -577,6 +577,18 @@ constexpr uint64_t kVaEngineFps = 0x1407211FCull;
 inline constexpr uint8_t kGameSyncCallBytes[] = {0xE8, 0x17, 0x14, 0xF9, 0xFF};
 constexpr uint32_t kRvaGameSyncCall = 0x367824;
 constexpr uint64_t kVaGameSyncUpdate = 0x1402F8C40ull;
+// Two things advance once per DRAW (vanilla: one draw per tick), so draw-only iterations would finish them early:
+//   the screen shake: CGameArea::Render calls CInfinity::RenderShakeDisplace (lin 3ADE30 / win 1403078C0) at 14019E707;
+//     it shows the offset and steps it (inf+0x424 on, +0x428/+0x42C offset, +0x430/+0x434 step; SetScreenShake 1403093D0);
+//     RenderShakeRestore (140307A50) puts the view back and ends the shake when both offsets are 0.
+//   the fade between two menus (Infinity_TransitionMenu): drawTop (lin 58F2D0 / win 140452000, called at 14045707B) draws
+//     black at the alpha in 1407B82CC and adds or takes 75 (state 1407B82C8: 1 darker, 2 lighter, 0 off); at 255 it
+//     pops the old menu and pushes the new one. Any other state draws and changes nothing below 255.
+inline constexpr uint8_t kShakeCallBytes[] = {0xE8, 0xB4, 0x91, 0x16, 0x00};
+inline constexpr uint8_t kDrawTopCallBytes[] = {0xE8, 0x80, 0xAF, 0xFF, 0xFF};
+constexpr uint32_t kRvaShakeCall = 0x19E707, kRvaDrawTopCall = 0x45707B;
+constexpr uint64_t kVaShakeDisplace = 0x1403078C0ull, kVaDrawTop = 0x140452000ull, kVaMenuFade = 0x1407B82C8ull;
+constexpr uint32_t kOffInfShake = 0x424;
 // Sub-tick walk position: the engine already carries the fraction a tick cannot spend, as Q10 fixed
 // point per creature (CGameSprite::AIUpdateWalk lin 51FFA0 / win 1403B6D20):
 //   step = (moveScale*dx << 10) / dist  -> sprite+0x4434/+0x4438 (writes 1403B7433 / 1403B7476;
@@ -643,7 +655,7 @@ inline constexpr uint8_t kGetScrollSpeedBytes[] = {0x0F, 0xB6, 0x81, 0x78, 0xA1,
 inline constexpr uint8_t kFitViewBytes[] = {0x48, 0x8B, 0xC4, 0x53, 0x57, 0x48, 0x81, 0xEC};
 constexpr uint32_t kRvaAdjustView = 0x302090, kRvaGetScrollSpeed = 0x2DDCF0, kRvaFitView = 0x304C20;
 constexpr uint64_t kVaMaxZoomOut = 0x14071E554ull;  // CInfinity::MAXZOOM_OUT (float, 1.4)
-constexpr uint32_t kOffAreaKeyScroll = 0x234, kOffInfViewX = 0x60, kOffInfViewY = 0x64, kOffInfScrollSlow = 0x2CC,
+constexpr uint32_t kOffAreaKeyScroll = 0x234, kOffAreaEdgeScroll = 0x230, kOffInfViewX = 0x60, kOffInfViewY = 0x64, kOffInfScrollSlow = 0x2CC,
                    kOffInfZoom = 0x43C, kOffInfScrollMs = 0x2B0, kOffInfFineX = 0x2B4, kOffInfFineY = 0x2B8,
                    kOffInfScrollDest = 0x2C0, kOffInfViewRect = 0x78, kOffInfMoved = 0x2F4;
 // The key handlers: CChitin::ProcessEvents (win 1404A5100) calls the screen's vtable +0x168 OnKeyDown(n) /
@@ -1648,6 +1660,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AIUpdateWalk.walkAccY", kRvaWalkAccYAdd, kWalkAccYAddBytes, "lin 51FFA0 / win 1403B76B2"),
     PSTF_SYM("AIUpdateWalk.posX", kRvaWalkPosX, kWalkPosXBytes, "lin 51FFA0 / win 1403B76E3"),
     PSTF_SYM("AIUpdateWalk.posY", kRvaWalkPosY, kWalkPosYBytes, "lin 51FFA0 / win 1403B76F8"),
+    PSTF_SYM("CGameArea::Render.shake", kRvaShakeCall, kShakeCallBytes, "lin 1BB560 L175 / win 14019E707"),
+    PSTF_SYM("uiDrawMenu.drawTop", kRvaDrawTopCall, kDrawTopCallBytes, "lin 58F2D0 / win 14045707B"),
     PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
     PSTF_FN("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
