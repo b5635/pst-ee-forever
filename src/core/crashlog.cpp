@@ -2,11 +2,14 @@
 #include "core/crashlog.h"
 
 #include <windows.h>
+#include <psapi.h>
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
+#include "core/install_check.h"
 #include "core/log.h"
 
 namespace pstf {
@@ -137,6 +140,28 @@ bool GuardedCall(void (*fn)(uint64_t), uint64_t arg, uint32_t* code) {
     if (code) *code = GetExceptionCode();
     return false;
   }
+}
+
+void LogOtherModules() {
+  HMODULE mods[512];
+  DWORD got = 0;
+  if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &got)) return;
+  char win[MAX_PATH] = "", exe[MAX_PATH] = "";
+  const size_t nw = GetWindowsDirectoryA(win, MAX_PATH);
+  GetModuleFileNameA(nullptr, exe, MAX_PATH);
+  const std::string self(exe), game = self.substr(0, self.find_last_of('\\') + 1);
+  std::string others;
+  for (DWORD i = 0; i < got / sizeof(HMODULE) && i < 512; ++i) {
+    char f[MAX_PATH] = "";
+    if (!GetModuleFileNameA(mods[i], f, MAX_PATH) || _strnicmp(f, win, nw) == 0 || _stricmp(f, exe) == 0) continue;
+    const char* name = std::strrchr(f, '\\') ? std::strrchr(f, '\\') + 1 : f;
+    if (_stricmp(name, "pst_forever.dll") == 0 || _stricmp(name, "version.dll") == 0) continue;
+    others += (others.empty() ? "" : ", ") + std::string(name);
+    if (_strnicmp(f, game.c_str(), game.size()) != 0) others += " (not in the game folder)";
+  }
+  std::string eeex = OtherLoaders(std::wstring(game.begin(), game.end() - 1));
+  Log("other modules loaded: %s; EEex files in the game folder: %s", others.empty() ? "none" : others.c_str(),
+      eeex.empty() ? "none" : eeex.c_str());
 }
 
 }  // namespace pstf

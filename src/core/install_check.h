@@ -18,8 +18,9 @@ constexpr uint16_t kPeMachineX64 = 0x8664;
 // sha256 = lower-case hex ("" = could not read), machine = PE header Machine (0 = unknown).
 ExeKind ClassifyExe(const std::string& sha256, uint16_t machine);
 
-// Warnings for the options window, most serious first; empty = all fine.
-std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t baked_areas);
+// Warnings for the options window, most serious first; empty = all fine. `eeex`: EEex is in the game folder
+// (OtherLoaders), which patches the same engine functions (docs/EEEX_PLAN.md phase 3).
+std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t baked_areas, bool eeex = false);
 
 // ---- file reads (Windows) ----
 
@@ -30,5 +31,7 @@ uint16_t PeMachine(const wchar_t* path);
 // Area folders under dir (<game>\pst_forever\assets\lighting) that hold a lights.txt. The release
 // zip ships only arealights.tsv there; pst_forever-assets.zip brings the area folders.
 size_t CountBakedAreas(const std::wstring& dir);
+// Files of EEex / InfinityLoader in the game folder: their names, "" = none.
+std::string OtherLoaders(const std::wstring& game);
 
 }  // namespace pstf

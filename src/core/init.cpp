@@ -29,6 +29,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::Log("pst_forever " __DATE__ " " __TIME__);
   pstf::InstallCrashLog();
   if (!pstf::IsSupportedExe()) return 1;
+  pstf::LogOtherModules();
   const auto& ini = pstf::Config();
   pstf::party::InstallParty(ini);  // first: it rewrites engine code other modules check
   if (pstf::IniBool(ini, "voice.examine", false)) {

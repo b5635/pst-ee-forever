@@ -7,8 +7,9 @@
     python -I tools/eeex_audit.py addrs                    every kRva*/kVa* that EEex labels too, with their names
     python -I tools/eeex_audit.py names [--labels|--all]   EEex names against ours (--labels: the 345 they call at run time;
                                                             --all: their function_names.db as well, low trust)
-    python -I tools/eeex_audit.py compat [--patches FILE]  our checked bytes (or FILE = logs/patches.tsv, what our DLL really
-                                                            wrote: tests/ingame/patches_dump.lua) against EEex patterns and writes
+    python -I tools/eeex_audit.py compat [--patches LOG]   our checked bytes (or, with LOG = pst_forever.log of a run of
+                                                            tests/ingame/patches_dump.lua, the bytes our DLL wrote) against
+                                                            EEex's pattern windows and writes
 
 The EEex folder: env PSTF_EEEX, default resources/EEex-Torment-main (git-ignored). Missing = exit 3.
 Facts only: nothing of theirs is copied into this repository (they have no license file)."""
@@ -248,6 +249,13 @@ def shared_addrs():
   return sorted(out, key=lambda r: r[1])
 
 
+def _site_name(rva, _names=[]):
+  """our constant for an address ('party' for the generated party sites)"""
+  if not _names:
+    _names.append({(v - BASE if v >= BASE else v): n for pre in ("kRva", "kVa") for n, v in our_constants(pre).items()})
+  return _names[0].get(rva, "party site")
+
+
 def compat_rows(patches=None):
   """overlaps of our bytes with EEex: [(pattern|write, ours, a0, a1, theirs, b0, b1)], plus (found, total, ours)"""
   data = open(EXE, "rb").read()
@@ -275,18 +283,18 @@ def compat_rows(patches=None):
     win.append((r, r + len(p["pat"]), r + (int(add.group(1)) if add else 0), p["name"]))
   if patches:
     ours = []
-    for line in open(patches, encoding="utf-8"):
-      c = line.rstrip("\r\n").split("\t")
-      if len(c) >= 2 and re.match(r"^(0x)?[0-9A-Fa-f]+$", c[0]):
-        a = int(c[0], 16)
-        ours.append((a, a + int(c[1]), c[2] if len(c) > 2 else "patch"))
+    sites = re.findall(r"PSTF_Patches -> \d+ sites: (\S+)", open(patches, encoding="utf-8", errors="replace").read())
+    if not sites: raise SystemExit(f"eeex_audit: no 'PSTF_Patches' line in {patches} (run tests/ingame/patches_dump.lua)")
+    for w in sites[-1].split(","):
+      a, n = w.split("+")
+      ours.append((int(a, 16), int(a, 16) + int(n), _site_name(int(a, 16))))
   else:
     src = open(os.path.join(ROOT, "src", "engine", "symbols.h"), encoding="utf-8").read()
     consts = our_constants("k")
     arrays = {m.group(1): len(re.findall(r"0x[0-9A-Fa-f]{2}", m.group(2)))
               for m in re.finditer(r"(k\w+)\[\]\s*=\s*\{([^}]*)\}", src)}
     ours = [(consts[rv], consts[rv] + arrays[by], nm)
-            for nm, rv, by in re.findall(r'PSTF_\w*SYM\w*\("([^"]+)",\s*(k\w+),\s*(k\w+)', src) if rv in consts and by in arrays]
+            for nm, rv, by in re.findall(r'PSTF_(?:SYM|FN)\("([^"]+)",\s*(k\w+),\s*(k\w+)', src) if rv in consts and by in arrays]
   hits = set()
   for a0, a1, nm in ours:
     for p0, p1, lab, en in win:

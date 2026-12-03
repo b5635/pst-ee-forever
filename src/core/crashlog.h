@@ -10,6 +10,10 @@ namespace pstf {
 
 void InstallCrashLog();
 
+// One line with the loaded modules that are not Windows', ours or the game's: another mod's DLL (EEex), an overlay. A
+// crash report then shows who else is in the process.
+void LogOtherModules();
+
 // Runs fn(arg) and swallows a hardware exception (SEH). Returns false if it faulted; the fault was
 // logged by the crash log as well. For our own per-frame code: a bug turns the feature off instead of
 // taking the game down.

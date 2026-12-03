@@ -61,7 +61,7 @@ void OnTick(uint64_t frame) {
     LASTINPUTINFO in = {sizeof in, 0};
     const unsigned long age = GetLastInputInfo(&in) ? GetTickCount() - in.dwTime : 0;
     Log("dev: screen %s -> %s (frame %llu, last real input %lu ms ago%s)", engine::ScreenName(g_last),
-        engine::ScreenName(s), static_cast<unsigned long long>(frame), age, age < 300 ? ": a person did this?" : "");
+        engine::ScreenName(s), static_cast<unsigned long long>(frame), age, age < 300 && frame > 200 ? ": a person did this?" : "");
     g_last = s;
   }
   switch (g_auto.Step(Map(s))) {
