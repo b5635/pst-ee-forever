@@ -6,6 +6,11 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ## Unreleased
 
+### Fixed
+- **Save banners name the right save.** Saves against death and polymorph were mixed up: a creature that made its
+  save against a knock-down showed "(Polymorph)", and a failed one showed the wrong roll. Only the text was wrong,
+  the engine always rolled the right save.
+
 ### Added
 - **Dialogue effects reach your 7th and 8th companion** (`[party] player_series`, on by default). When a dialogue
   does something to the party one by one, like the wish scroll healing everyone, the last two members no longer

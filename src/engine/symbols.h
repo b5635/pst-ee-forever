@@ -1017,6 +1017,10 @@ constexpr uint32_t kOffSpriteClass = 0x3B, kOffSpriteSpecific = 0x45;
 // Saving throws: CGameEffect::CheckSave(effect, sprite, u8& x6) lin 1FBED0, win 1401EC460; returns
 // 0 = saved. Save flags effect +0x40 (bits 0..4), bonus +0x44 (lin L177/L226).
 inline constexpr uint8_t kCheckSaveBytes[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55};
+// The sprite's roll bytes: death, wands, polymorph, breath, spell, magic resistance, probability, wild mage level, wild
+// surge. CGameSprite::ProcessEffectList (win 1404231E0 L173..) rolls all nine again on every pass, as do AIUpdate
+// (1403B4330 L230) and QuickLoad (1403D8DF0 L254): effects added in one pass share rolls, across passes they do not.
+constexpr uint32_t kOffSpriteRolls = 0x49A0;
 constexpr uint32_t kRvaCheckSave = 0x1EC460, kOffEffSaveFlags = 0x40, kOffEffSaveBonus = 0x44;
 // Magic resistance (statusfx "spell resisted"): CheckSave compares the target's derived magic resistance (word
 // +0x26, win 1401EC59F `movsx eax, word [rdx+26h]`) with the resist roll (its 8th argument, r12 =

@@ -2230,12 +2230,15 @@ void PlayResultSound(bool good) {
 // A save shown over the creature that rolled (save_banner.h); the sound waits [tbc] save_sound_ms (0 = at once).
 void AddSaveBanner(const engine::RollEvent& e) {
   const uint32_t now = GetTickCount();
+  const std::string text = SaveBannerText(e.success, e.total, e.save_type);
   for (auto& b : g.banners)
-    if (b.id == e.actor && SaveBannerSameRoll(now - b.t0)) return;  // another effect of the same spell
-  g.banners.erase(std::remove_if(g.banners.begin(), g.banners.end(), [&](const State::Banner& b) { return b.id == e.actor; }),
-                  g.banners.end());
+    if (b.id == e.actor && SaveBannerSameRoll(now - b.t0, b.text == text)) return;  // another effect of the same spell
+  // A banner of an older save gives way; two different saves at once stay, one above the other (combat text slots).
+  g.banners.erase(std::remove_if(g.banners.begin(), g.banners.end(), [&](const State::Banner& b) {
+                    return b.id == e.actor && (!g.ctext || now - b.t0 >= kSaveMergeMs);
+                  }), g.banners.end());
   if (static_cast<int>(g.banners.size()) >= kSaveBanners) g.banners.erase(g.banners.begin());
-  g.banners.push_back({e.actor, e.success, SaveBannerText(e.success, e.total, e.save_type), now});
+  g.banners.push_back({e.actor, e.success, text, now});
   if (g.ctext) {  // it takes a slot in the creature's combat text stack and sits there
     if (const CtLine* l = CtAdd(e.actor, CtKind::Text, {"", kCtWhite})) {
       g.banners.back().ax = l->ax, g.banners.back().ay = l->ay, g.banners.back().slot = l->slot;
@@ -2397,6 +2400,9 @@ void TakeRolls() {
   for (const auto& e : engine::TakeRollEvents()) {
     // CheckSave posts its "Save vs. ...: N" feedback line in the same call that queued this event:
     // the sound goes with that line, this frame (the last save of the frame wins).
+    if (e.kind == engine::RollEvent::Save)
+      Log("tbc: %s: save vs %s: roll %d (arg %d) %+d = %d, %s", Who(e.actor).c_str(), SaveTypeName(e.save_type), e.roll,
+          e.save_arg, e.total - e.roll, e.total, e.success ? "saved" : "failed");
     if (e.kind == engine::RollEvent::Save && g.save_banner) AddSaveBanner(e);
     else if (e.kind == engine::RollEvent::Save && g.save_sounds) sound = true, sound_good = e.success;
     if (e.kind == engine::RollEvent::Attack && g.ctext) AttackCombatText(e);
@@ -3803,6 +3809,27 @@ int __cdecl LuaRollProbe(engine::LuaState* L) {
   Log("lua: PSTF_RollProbe -> %s", shown ? "shown" : "no fight or dice_panel off");
   return 0;
 }
+// PSTF_SaveTest(target, save_bits[, bonus]): a harmless effect (AC +0 for 1 s) with that save (1 spell, 2 breath,
+// 4 death, 8 wands, 16 polymorph), added the way a trip's knock-down is.
+int __cdecl LuaSaveTest(engine::LuaState* L) {
+  const int32_t id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  engine::EffectSpec e;
+  e.duration = 1;
+  e.save_type = static_cast<uint32_t>(engine::LuaNumberArg(L, 2, 1));
+  e.save_bonus = static_cast<int32_t>(engine::LuaNumberArg(L, 3, 0));
+  const bool ok = engine::ApplyEffect(id, id, e);
+  Log("lua: PSTF_SaveTest(%s, 0x%X, %+d) -> %d", Who(id).c_str(), e.save_type, e.save_bonus, ok ? 1 : 0);
+  engine::LuaPushNumber(L, ok ? 1 : 0);
+  return 1;
+}
+// PSTF_SaveRolls(id) -> "death,wands,poly,breath,spell,resist,prob,wildlevel,wildsurge": the roll bytes the next effect
+// pass rolls again (so a save's own roll is in the log line of that save, not here).
+int __cdecl LuaSaveRolls(engine::LuaState* L) {
+  const std::string s = engine::SaveRollBytes(static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1)));
+  Log("lua: PSTF_SaveRolls -> %s", s.c_str());
+  engine::LuaPushString(L, s.c_str());
+  return 1;
+}
 // PSTF_SetName(id, name): the HUD's Lua tells the combat log a creature's TLK name.
 int __cdecl LuaSetName(engine::LuaState* L) {
   g.names[static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1))] = engine::LuaStringArg(L, 2);
@@ -4646,6 +4673,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Stat", &LuaStat);
   dev::AddLuaFunction("PSTF_Bar", &LuaBar);
   dev::AddLuaFunction("PSTF_SaveBanner", &LuaSaveBanner);
+  dev::AddLuaFunction("PSTF_SaveTest", &LuaSaveTest);
+  dev::AddLuaFunction("PSTF_SaveRolls", &LuaSaveRolls);
   dev::AddLuaFunction("PSTF_CombatText", &LuaCombatText);
   dev::AddLuaFunction("PSTF_Near", &LuaNear);
   dev::AddLuaFunction("PSTF_BarSlots", &LuaBarSlots);

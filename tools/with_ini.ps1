@@ -6,6 +6,9 @@
 param([switch]$AllOff, [string[]]$Set = @(), [Parameter(Mandatory)][scriptblock]$Run,
       [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition')
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'game_lock.ps1')
+$gameLock = Enter-Game   # one game, several sessions: wait for the other test
+try {
 if (Get-Process Torment -ErrorAction SilentlyContinue) { Write-Host 'with_ini: the game is running; close it first'; exit 2 }
 $ini = Join-Path $Game 'pst_forever\pst_forever.ini'
 $orig = [IO.File]::ReadAllText($ini)
@@ -29,3 +32,4 @@ $rc = 1
 try { & $Run; $rc = $LASTEXITCODE }
 finally { [IO.File]::WriteAllText($ini, $orig, (New-Object Text.UTF8Encoding $false)); Write-Host 'with_ini: pst_forever.ini restored' }
 exit $rc
+} finally { Exit-Game $gameLock }
