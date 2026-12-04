@@ -57,6 +57,8 @@ kOffAreaSearch	0xa38	CGameArea: m_search.m_resSearch.CVidImage::m_cPalette.m_nAU
 kOffAreaMouse	0x25c	CGameArea: m_mousePos.tagPOINT::x
 kOffAreaPicked	0x244	CGameArea: m_iPicked
 kOffInfShake	0x424	CInfinity: m_bScreenShake
+kOffDeathBoltFlash	0x640	-
+kOffProjShown	0x268	CProjectile: (past its end)
 kOffSpriteWalkAccX	0x442c	CGameSprite: m_posExact.tagPOINT::x
 kOffSpriteWalkAccY	0x4430	CGameSprite: m_posExact.tagPOINT::y
 kOffSpriteWalkStepX	0x4434	CGameSprite: m_posDelta.tagPOINT::x
@@ -231,6 +233,13 @@ kOffVidBarY	0x190	CVidMode: nRShift
 kOffPstFrozen	0x670	-
 kOffProjSpotSize	0x244	CProjectile: (past its end)
 kOffProjCell	0x1f8	CProjectile: (past its end)
+kOffVidBrightness	0x184	CVidMode: _ptpad_181+0x3
+kOffVidGamma	0x180	CVidMode: m_nGammaCorrection
+kOffGameOptBrightness	0xb8e4	CInfGame: m_options.m_graphicsBrightness
+kOffGameOptGamma	0xb8ec	CInfGame: m_options._ptpad_3c
+kOffTintStep	0x38	-
+kOffTintLight	0x44	-
+kOffTintNow	0x48	-
 kOffAreaFlashCount	0xfcc	CGameArea: m_nScreenFlash
 kOffAreaFlashFade	0xfce	CGameArea: m_nScreenFlashFade
 kOffAreaFlashColor	0xfd0	CGameArea: m_screenFlashRGB

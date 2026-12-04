@@ -27,8 +27,51 @@ inline bool FlashSoftened(bool on, int strength_pct) { return on && strength_pct
 // A SetZoom call made by a PST spell object (its return address in the spell code, symbols.h kVaSpellCodeLo/Hi).
 inline bool FromSpellCode(uint64_t ret, uint64_t lo, uint64_t hi) { return ret >= lo && ret < hi; }
 
-// The zoom a spell asks for is skipped (no_zoom); 0 is the engine's "zoom off" reset and always goes through.
-inline bool SkipZoom(bool no_zoom, bool from_spell, float zoom) { return no_zoom && from_spell && zoom != 0.0f; }
+// Scenes painted for the zoomed view (640 px wide): without the zoom they are a box in the middle of the screen, with cut edges
+// and a white square for the lightning. Windows code range of each spell's AIUpdate.
+struct PaintedScene {
+  const char* spell;
+  uint64_t lo, hi;
+};
+inline constexpr PaintedScene kPaintedScenes[] = {
+    {"Mechanus Cannon", 0x140261040ull, 0x140261700ull},   {"Abyssal Fury", 0x140265960ull, 0x140267150ull},
+    {"Celestial Host", 0x140268EA0ull, 0x14026C750ull},    {"Deathbolt", 0x14026EA20ull, 0x140270A90ull},
+    {"Stygian Ice Storm", 0x140277C70ull, 0x1402783F0ull},
+};
+inline const PaintedScene* FindPaintedScene(uint64_t ret) {
+  for (const PaintedScene& s : kPaintedScenes)
+    if (FromSpellCode(ret, s.lo, s.hi)) return &s;
+  return nullptr;
+}
+
+// The zoom a spell asks for is skipped (no_zoom), but never a painted scene's; 0 is the engine's "zoom off" reset and always goes
+// through.
+inline bool SkipZoom(bool no_zoom, bool from_spell, bool painted, float zoom) {
+  return no_zoom && from_spell && !painted && zoom != 0.0f;
+}
+// Stygian Ice Storm asks for 0.5 whatever the screen; its sheet of ice is 640 px wide, so on a wide one black strips stay at the
+// sides. `max_in` = the zoom that shows 640 px.
+inline float FitZoom(const PaintedScene* s, float zoom, float max_in) {
+  return s && s->lo == 0x140277C70ull && zoom == 0.5f && max_in > 0 ? std::min(zoom, max_in) : zoom;
+}
+
+// One drawn frame of the way back to the player's zoom: half a zoom unit a second, so no jump; ends exactly there.
+inline float ZoomBackStep(float now, float before, float seconds) {
+  const float d = 0.5f * std::max(0.0f, std::min(0.1f, seconds));
+  return now < before ? std::min(before, now + d) : std::max(before, now - d);
+}
+
+// A white-out (Rune of Torment, Meteor Storm Bombardment ...): the engine multiplies every pixel by 1 + 32 * brightness / 255 after
+// the gamma. How white that is, 0..1: 0 = the player's own setting (`own`), near 1 = 9 x and a high gamma.
+inline float WhiteOut(int brightness, float gamma, int own, float own_gamma) {
+  const float gain = (1.0f + 32.0f * float(brightness) / 255.0f) / (1.0f + 32.0f * float(own) / 255.0f);
+  const float curve = own_gamma > 0 ? gamma / own_gamma : 1.0f;
+  return gain <= 1.0f && curve <= 1.0f ? 0.0f : 1.0f - 1.0f / (std::max(1.0f, gain) * std::max(1.0f, curve));
+}
+
+// A step of the tint's way back (CScreenRangeFlashTint::RestoreTint) that is 0 although the channel is not there yet: the tint
+// never ends. 4 per tick is what the spells use.
+inline int TintStep(int step, int now, int light) { return step != 0 || now == light ? step : now < light ? 4 : -4; }
 
 // keep_ui: the menus are drawn with the hidden byte cleared while the spell freeze hides them.
 inline bool ShowUi(bool keep_ui, bool frozen, bool hidden) { return keep_ui && frozen && hidden; }

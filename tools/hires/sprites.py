@@ -24,6 +24,7 @@ from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
 import sprite_depth as S  # noqa: E402
+import packing  # noqa: E402  (tools/, on the path since sprite_depth)
 import upscale as U  # noqa: E402
 
 WORK = r"D:\hires\work\sprites\each"
@@ -448,7 +449,7 @@ def write_hds(dst, bam, raw, frames, regions, margin=MARGIN, scale=SCALE):
     blob = b""
     if fr:
       rgba, low, blocks = fr
-      blob = zlib.compress(bc3(rgba) + low.tobytes() + (blocks.tobytes() if blocks is not None else b""), 6)
+      blob = packing.pack(bc3(rgba) + low.tobytes() + (blocks.tobytes() if blocks is not None else b""))
     table += struct.pack("<HHhhII", f.w, f.h, f.cx, f.cy, at if blob else 0, len(blob))
     blobs.append(blob)
     at += len(blob)

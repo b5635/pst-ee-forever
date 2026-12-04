@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "core/unpack.h"
 #include "core/flash_lights.h"
 #include "core/install_check.h"
 #include "core/log.h"
@@ -1126,9 +1127,13 @@ void LoadArea(const std::string& wed, uint16_t type) {
     if (!lights_ok) Log("lighting: %s: lights.txt rejected", wed.c_str());
   }
   g_area_added = g_set.area_lights ? AddAreaLights(g_area_lights, wed, &g_scene.lights) : 0;
-  if (ReadFile(dir + "height.bin", &buf)) ReadMap(buf.data(), buf.size(), "GLH1", 2, g_scene.height);
-  if (ReadFile(dir + "normal.bin", &buf)) ReadMap(buf.data(), buf.size(), "GLN1", 3, g_scene.normal);
-  if (ReadFile(dir + "ao.bin", &buf)) ReadMap(buf.data(), buf.size(), "GLA1", 1, g_scene.ao);
+  auto load_map = [&](const char* file, const char* magic, int bytes, SceneMap& map) {
+    if (!ReadFile(dir + file, &buf)) return;
+    if (!UnpackFile(&buf) || !ReadMap(buf.data(), buf.size(), magic, bytes, map)) Log("lighting: %s: %s rejected", wed.c_str(), file);
+  };
+  load_map("height.bin", "GLH1", 2, g_scene.height);
+  load_map("normal.bin", "GLN1", 3, g_scene.normal);
+  load_map("ao.bin", "GLA1", 1, g_scene.ao);
   g_ambient = Ambient(type, g_set.ambient, &g_scene, g_set.key_light);
   Log("lighting: %s: %zu baked lights (%zu by hand), key %d, height %dx%d, normals %d, ao %d, type 0x%04X, "
       "ambient %.3f %.3f %.3f",
@@ -3193,7 +3198,7 @@ void InstallLighting(const IniMap& ini) {
       Log("lighting: disabled in ini");
       return;
     case Start::OffNoAssets:
-      Log("lighting: off, no baked areas in %s (install pst_forever-assets.zip for dynamic lighting)",
+      Log("lighting: off, no baked areas in %s (dynamic lighting needs the lighting files from Nexus Mods)",
           area_dir.c_str());
       return;
     case Start::On:

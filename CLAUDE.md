@@ -66,13 +66,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   quote (Nsight entry) that breaks `vcvars64.bat`: build scripts must set a clean PATH before calling it.
 - **Default loop: `tools\check.ps1`**: build, L0 unit tests, static hook verification against the on-disk
   `Torment.exe`. Prints only errors and the summary.
-- Release zip: `tools\package.ps1 [-Version V] [-Assets '<game>\pst_forever\assets']` -> `build\package\pst_forever-V.zip`
-  (layout = the game folder: players unzip it next to Torment.exe; same files as deploy). `-Assets` also writes
-  `-lighting.zip` (GemRB maps + sprite depth, ~1.4 GB, not in git). `.github/workflows/release.yml`: a pushed `v*` tag
+- Release zips: `pack_release.bat` (window) or `python -I tools/pack_release.py --version V [--only mod,lighting,areas,creatures,
+  effects,portraits] [--no-build]` -> `build\package\V\*.zip` + `UPLOAD.txt` (what goes where). Every zip's layout = the game folder.
+  `--check-install [--move-to DIR]` = files in the game's `pst_forever` that no zip brings. The mod zip alone = `tools\package.ps1
+  [-Version V]` (same files as deploy). Lighting and HD art are on Nexus Mods only, never on GitHub. `.github/workflows/release.yml`: a pushed `v*` tag
   builds (VS 2022 runner), runs unit tests, packages and makes the GitHub release (notes = the tag's `## vX.Y.Z - DATE`
   section of `CHANGELOG.md` + `docs/RELEASE_INSTALL.md`, via `tools\release_notes.ps1 -Tag vX.Y.Z`; no section = the release
   fails; `tests/tools/test_changelog.py`). New version: add the section, commit, `git tag -a vX.Y.Z`, `git push origin main
-  --follow-tags`; the lighting zip is uploaded by hand to the `b5635/pst-ee-forever-assets` release as `pst_forever-assets.zip` (README and `docs/RELEASE_INSTALL.md` link its `latest/download` URL).
+  --follow-tags`; the zips of `pack_release.bat` are uploaded to Nexus Mods by hand.
+- Packed data (`.HDS`, `.HDM`, `.DEP`, the lighting maps `height/normal/ao.bin`) is zstd level 19, written by `tools/packing.py`
+  (`pack`/`unpack`), read by `src/core/unpack.*` (zlib and unpacked files still work), decoder `third_party/zstd`. Repack old files:
+  `python -I tools/packing.py [PATH ..]` (compares each with the old one first, keeps dates). `.PVRZ` stays zlib: the engine reads it.
 - `tools\deploy.ps1` copies `version.dll`, `pst_forever.dll`, `pst_forever_config.exe` and `pst_forever\` into the game folder (closes the game first).
 - Options window `pst_forever_config.exe` (`src/config_tool/`, logic `src/core/ini_doc.*`, tests `test_ini_doc.cpp`): the shipped
   `data/pst_forever.ini` is embedded as its schema (sections, defaults, the comment above a key = its help; 0/1 defaults are
@@ -92,14 +96,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)
   and runs FILE in the engine's Lua state once the world is up; prints our log lines; exit 0 = loaded and the
   script raised no error. ~3 s to a loaded save. Smoke test: `tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close`.
-  **HD art is off in test runs**: launch.ps1 with `-Lua` sets env `PSTF_HIRES=0` (all `[hires]` keys 0 for that run,
-  ini untouched), so saves load faster. Only tests of the HD art itself want it: scripts named `hires*.lua` keep it by
-  themselves, anything else needs `-Hires`. `record.ps1` keeps it; a launch without `-Lua` follows the ini.
+  **Test with everything on, like the player's game** (user's rule): all HD art as the ini has it, and movies on. `-NoHires` (env
+  `PSTF_HIRES=0`) is only for finding out whether a bug comes from the HD art. Keep `Disable Movies` = 0 in Baldur.lua: the autoload
+  skips the intro movies by itself (`engine::InstallMovieSkip`, log `movie: RES skipped|asked for`), all later ones play in full.
   **Several sessions share one game**: launch/deploy/with_ini/with_option take the lock in `tools\game_lock.ps1` and wait
   for each other (`game lock: ... waiting`). A run that ended early: launch.ps1 prints `the game closed by itself` and the last
   `dev: screen` line, which carries the age of the last real keyboard/mouse input (`a person did this?` = someone was in the menus).
   How: sets Baldur.lua `Last Save PST`, env `PSTF_AUTOLOAD=1`/`PSTF_RUN_LUA`, the `dev` module presses Continue.
-  Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=1` (skips ALL movies, story ones too);
+  Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=0` (1 skips ALL movies, the five spell movies too);
   backup of the original in `build\backup\`.
 - `python tools\pstf.py CMD` queries a running game over the dev pipe (`lua`, `actors`, `actor ID`, `hooks`, `shot`).
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings).
@@ -334,8 +338,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   ambient only), `painted_glow` (a baked light's painted flame at (x, y - z) goes into the emissive buffer), `area_lights`
   (`data/arealights.tsv` -> `assets\lighting\`, lights.txt fields after the WED). Probes `PSTF_LightAo(x,y)` -> AO
   factor, raw ao, hand area lights here, painted emitters drawn; `PSTF_LightSpriteMean()` -> mean luma of the lit
-  creature pixels (measured next frame). Baldur.lua `Disable Movies` must be 1: with movies on, `PSTF_TEST_TICK=1`
-  makes autoload fail at once (`autoload: FAILED, timeout (screen other)`).
+  creature pixels (measured next frame).
   Day/night (`tests\ingame\lighting_night.lua`, night save `000000166`): the engine's time-of-day tint (CInfinity
   +0x2EC; applied = min(+0x2E4, +0x2EC) + +0x2E0) is divided out in the composite and replaced by our ambient
   (moonlight / dusk warmth / night light gain / lightmap pools, `[lighting] day_night` keys). Probe
@@ -732,6 +735,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\cinematic.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'cinematic: ok|TEST FAIL' -Close -Timeout 300` (Ax of Torment: freeze + UI + 6 blue flashes; Rune of Torment: zooms skipped).
   Probe `PSTF_Cinematic()` (toggles, frozen, hidden, freezes, ui frames, zooms skipped/passed, flashes, drawn, last colour).
+  Painted scenes: Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host, Abyssal Fury are drawn for a view 640 px wide
+  (`CInfinity::MAXZOOM_IN`): never skip their zoom (`kPaintedScenes` in `cinematic_logic.h`). `fit_zoom` = ice storm fitted to the screen, the
+  player's zoom back after every spell. `tint_end` = a screen tint with a step of 0 gets one (`RestoreTint` hook; Infernal Orb at night).
+  White-outs = the engine's uBrightness/uGamma per draw (vid +0x184/+0x180), which clips the world before our lighting pass: taken over as
+  brighter + a veil (`TakeWhiteOut`). What we draw into the world asks `engine::SceneShown(area)` first (0 = a spell made it black).
+  Test of all of them, about 5 minutes with the movies CANNON, METEOR, CONFLAG, RUNE, DRAGON: `tools\itest.ps1 -Save 000000990 -Lua
+  tests\ingame\cinematic_spells.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cinematic_spells: ok|TEST FAIL' -Timeout 500`,
+  then `python -I tools/big_sheet.py OUT.png [RES[:every[:from-to]] ..]`. Probe `PSTF_Zoom([z])`.
 - Floor light of missiles (`[cinematic] floor_light`: 0 vanilla gray, 1 the missile's colour, 2 none = default; table `kFloorLights` in
   `cinematic_logic.h`): the engine draws `GRNDGLOW` under six spells' missiles from `CInfinity::FXLockPrepForLighting` (hooked; intensity
   0 = the engine skips it). Test: `tools\with_ini.ps1 -Set 'hires.effects=1' -Run { tools\launch.ps1 -Hires -Save 000000990 -Lua
@@ -828,8 +839,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   sheet portraits `STP*.MOS`, bottom bar faces `WMP*.BAM` as bigger MOS/BAM V2 with the same names; the engine stretches them, no draw
   hook. Faces also carry ten extra cycles with in-between frames (FILM, 4 steps per engine frame), shown by `[smooth] portraits`
   (`engine/portraits.*`, rules `smooth/portrait_anim.h`; HD files only). Art: `D:\hires\venv\Scripts\python.exe -I
-  tools/hires/portraits.py run --server URL,URL,..` then `tween`, `build`; `sheet OUT.png [--only REGEX]` = old | new. Download: `python -I
-  tools/hires/package.py portraits --version V` -> `build\package\pst_forever-hd-portraits-V.zip`. Test:
+  tools/hires/portraits.py run --server URL,URL,..` then `tween`, `build`; `sheet OUT.png [--only REGEX]` = old | new. Download: `pack_release.py --only portraits`. Test:
   `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_portraits.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
   PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='700'} -Until 'hires_portraits: ok|TEST FAIL' -Close`; `python -m pytest
   tests/tools/test_hires_portraits.py -q`. Probe `PSTF_FaceTween([on])` -> installed, on, draws, smooth, between, steps, ms per step.
@@ -843,7 +853,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   All 123 areas are built (2026-12-02). More GPUs: one more `batch.py --server http://HOST:8188 [--largest-first] [--piece 640]` per
   machine (640 = 8 GB card; whole areas are claimed with `work\AREA\claim.txt`; a lost server is waited for). Stitch lines:
   `tools/hires/seam_check.py [--only ..] --crops DIR` (flags are mostly real edges in the art: compare with the x1). Download:
-  `tools/hires/package.py --version V` -> `build\package\pst_forever-hd-areas-V.zip`. Doors: `tests\ingame\hires_door.lua`
+  `pack_release.py --only areas`. Doors: `tests\ingame\hires_door.lua`
   (save 000700064, same env, shots `logs\hires_door_{1,2,3}.bmp`); `hires_area.lua` runs with any save (shot `logs\hires_area.bmp`).
 - Creatures the engine does not draw (sprite +0x3910, action `SetRenderable`; big spells hide the whole street): every overlay of
   ours asks `engine::HiddenSprite(info, "feature")` first (log `sprites: X is not drawn by the engine ...`), a new one must too.

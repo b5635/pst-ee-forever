@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "core/inflate.h"
+#include "core/unpack.h"
 
 namespace pstf::lighting {
 namespace {
@@ -68,7 +68,7 @@ bool DepFile::Heights(int index, std::vector<float>* out) const {
   if (!f.size || !n) return true;
   std::vector<uint8_t> raw;
   const size_t bps = u16 ? 2 : 1;
-  if (!ZlibInflate(bytes.data() + f.offset, f.size, &raw, n * bps)) return false;
+  if (!Unpack(bytes.data() + f.offset, f.size, &raw, n * bps)) return false;
   for (size_t i = 0; i < n; ++i) {
     const float s = u16 ? float(raw[i * 2] | (raw[i * 2 + 1] << 8)) : float(raw[i]);
     (*out)[i] = s * f.scale;

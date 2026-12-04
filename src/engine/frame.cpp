@@ -227,6 +227,28 @@ void TraceOpen(bool tick) {
   g_row_open = true;
 }
 
+bool ScreenFxHold();  // below
+
+// Deathbolt's lightning stays until the next tick: the engine takes it away after one draw (symbols.h kRvaDeathBoltRender).
+uint64_t g_bolt_render = 0;  // trampoline
+uint64_t g_bolt_flash = 0;   // the flash picture we kept on (valid until the world updates: only AI removes it)
+uint64_t g_bolt_flashes = 0;
+
+void EndBoltFlash() {
+  if (g_bolt_flash) *reinterpret_cast<volatile int32_t*>(g_bolt_flash + sym::kOffProjShown) = 0;
+  g_bolt_flash = 0;
+}
+
+void __fastcall BoltRender(void* self, void* area, void* vid) {
+  const uint64_t flash = R<uint64_t>(reinterpret_cast<uint64_t>(self) + sym::kOffDeathBoltFlash);
+  const bool shown = PlausiblePtr(flash) && R<int32_t>(flash + sym::kOffProjShown) != 0;
+  reinterpret_cast<Render3Fn>(g_bolt_render)(self, area, vid);
+  if (!shown || !ScreenFxHold()) return;
+  if (g_bolt_flash != flash && g_bolt_flashes++ < 5) Log("smooth: Deathbolt's lightning stays on for its tick");
+  *reinterpret_cast<volatile int32_t*>(flash + sym::kOffProjShown) = 1;
+  g_bolt_flash = flash;
+}
+
 // --- loop ----------------------------------------------------------------------------------------
 void __fastcall AsyncDetour(void* chitin, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e) {
   ++g_frames;
@@ -239,6 +261,7 @@ void __fastcall AsyncDetour(void* chitin, uint32_t a, uint32_t b, uint32_t c, ui
   if (g_pacer.Due(NowMs(), tick)) {
     g_tick_frame = true;
     ++g_ticks;
+    EndBoltFlash();
     g_async(chitin, a, b, c, d, e);
     if (++g_serial == 0) ++g_serial;  // 0 stays reserved for "never observed"
     Observe();
@@ -297,6 +320,7 @@ using DrawTopFn = char(__fastcall*)(void*);
 ShakeFn g_shake = nullptr;
 DrawTopFn g_draw_top = nullptr;
 bool g_fx_on = false;
+bool ScreenFxHold() { return g_on && g_fx_on; }
 ScreenFxStats g_fx;
 
 // One shake or fade: ticks from its first draw to its last, draws, and the steps the engine took.
@@ -500,6 +524,11 @@ void InstallScreenFx() {
     ++n;
   }
   g_fx_on = n > 0;
+  const sym::Symbol* bolt = Find(sym::kRvaDeathBoltRender);
+  const sym::Symbol* off = Find(sym::kRvaDeathBoltFlashOff);
+  if (n && bolt && off && CheckSymbol(*off))
+    g_bolt_render = InlineHook(*bolt, sizeof sym::kDeathBoltRenderBytes, reinterpret_cast<void*>(&BoltRender));
+  if (!g_bolt_render) Log("smooth: Deathbolt's lightning: its draw differs; it shows for one drawn frame");
   if (n) Log("smooth: screen shakes and menu fades keep their length (%d of 2 sites)", n);
 }
 

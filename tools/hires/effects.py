@@ -26,6 +26,7 @@ from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(HERE))
+import packing  # noqa: E402
 import sprites as P  # noqa: E402
 S = P.S
 
@@ -393,7 +394,7 @@ def motion_of(todo, out, margin, force):
       px = max(1.0, float(np.abs(m[lit]).max()) if lit.any() else 1.0)  # the dark around it moves anywhere: clipped
       scale = min(65535, math.ceil(px * 16))
       tex = np.clip(np.round(m / (scale / 16) * 127), -127, 127).astype(np.int16) + 128
-      blobs.append((i, j, x0 - cell[2], y0 - cell[3], x1 - x0, y1 - y0, scale, zlib.compress(tex.astype(np.uint8).tobytes(), 6)))
+      blobs.append((i, j, x0 - cell[2], y0 - cell[3], x1 - x0, y1 - y0, scale, packing.pack(tex.astype(np.uint8).tobytes())))
     at, table = 16 + 24 * len(blobs), b""
     for b in blobs:
       table += struct.pack("<HHhhHHHHII", *b[:7], 0, at, len(b[7]))

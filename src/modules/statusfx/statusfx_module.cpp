@@ -484,7 +484,7 @@ void GatherSpellWarps(std::vector<Warp>* out) {
 
 void Draw() {
   const uint64_t area = engine::WorldPassArea();
-  if (!area) return;
+  if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
   std::vector<Quad> quads;
   std::vector<Warp> warps;
   if (g_warp_on) GatherSpellWarps(&warps);

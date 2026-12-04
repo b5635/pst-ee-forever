@@ -32,8 +32,8 @@ std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t b
       break;
   }
   if (lighting_on && baked_areas == 0)
-    w.push_back("Lighting is on, but the lighting files aren't installed, so it stays off in game. Unzip "
-                "pst_forever-assets.zip into the game folder to use it.");
+    w.push_back("Lighting is on, but the lighting files aren't installed, so it stays off in game. Download "
+                "them from the mod's Nexus Mods page and unzip them into the game folder.");
   if (eeex)
     w.push_back("EEex is installed here. It changes the same parts of the game as PST Forever, and the two haven't been "
                 "tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe "

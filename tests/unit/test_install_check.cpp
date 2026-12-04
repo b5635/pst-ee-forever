@@ -25,7 +25,7 @@ TEST_CASE("install: warnings for the exe and for lighting without its files (Ins
   CHECK(InstallWarnings(ExeKind::Supported, false, 0).empty());  // lighting off: no files needed
   auto w = InstallWarnings(ExeKind::Supported, true, 0);
   CHECK(w.size() == 1);
-  CHECK(w[0].find("pst_forever-assets.zip") != std::string::npos);
+  CHECK(w[0].find("Nexus Mods") != std::string::npos);
   w = InstallWarnings(ExeKind::X86, true, 0);
   CHECK(w.size() == 2);
   CHECK(w[0].find("32-bit") != std::string::npos);  // the exe first: without it nothing runs

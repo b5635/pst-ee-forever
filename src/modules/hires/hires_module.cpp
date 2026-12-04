@@ -68,7 +68,7 @@ void InstallPortraits(const IniMap& ini) {
 void InstallHires(const IniMap& file) {
   dev::AddLuaFunction("PSTF_HiresState", &LuaState);
   IniMap ini = file;
-  // Test runs that are not about HD art load faster without it: tools\launch.ps1 sets PSTF_HIRES=0 for them.
+  // One run without any HD art: tools\launch.ps1 -NoHires.
   char env[8] = {};
   if (GetEnvironmentVariableA("PSTF_HIRES", env, sizeof env) && env[0] == '0') {
     for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects", "hires.animations"}) ini[key] = "0";

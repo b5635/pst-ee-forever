@@ -92,15 +92,20 @@ Lighting needs per-area data (height, normals, baked lights, sprite depth), so i
 Without it, lighting just stays off. To use it:
 
 1. Install the mod first (see [Installing](#installing)).
-2. Download [`pst_forever-assets.zip`](https://github.com/b5635/pst-ee-forever-assets/releases/latest/download/pst_forever-assets.zip)
-   (690 MB, about 1.4 GB unpacked).
+2. Download the lighting file from [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files).
 3. Unzip it into the same game folder, next to `Torment.exe`. Lighting turns on by itself next time you start the game.
+
+### HD art _(optional download)_
+
+Areas, creatures, spell effects, area animations and portraits at four times the resolution. Each is its own download on
+[Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files), so you can pick the ones you want.
+Unzip them into the game folder, next to `Torment.exe`.
 
 ### And more
 
 - **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
 - **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, and fire, cold, lightning and acid hits each have their own look with a flash of light.
-- **Spell cinematics**: big spells keep the interface on screen, the camera zoom can be skipped, and the solid full-screen flashes are drawn see-through.
+- **Spell cinematics**: big spells keep the interface on screen, your own zoom comes back when they end, and the solid full-screen flashes are drawn see-through.
 - **Smooth motion**: creatures and projectiles glide between the engine's steps instead of hopping. Game timing doesn't change.
 - **Keyboard scrolling** at the same speed in every direction, and a one-click WASD layout in the options window.
 - **Examine voice-over**: with PST Revoiced installed, the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.

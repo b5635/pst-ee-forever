@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "core/log.h"
 #include "core/patch.h"
 #include "engine/symbols.h"
 
@@ -10,6 +11,17 @@ namespace pstf::engine {
 namespace {
 uint64_t Q(uint64_t va) { return *reinterpret_cast<const volatile uint64_t*>(va); }
 uint64_t Chitin() { return Q(sym::kVaBaldurChitin); }
+
+using PlayMovieFn = uint64_t(__fastcall*)(uint64_t projector, const char* res);
+PlayMovieFn g_play_movie = nullptr;
+bool (*g_skip_movie)() = nullptr;
+uint64_t __fastcall PlayMovieDetour(uint64_t projector, const char* res) {
+  char name[9] = {};
+  for (int i = 0; res && i < 8; ++i) name[i] = res[i];
+  const bool skip = g_skip_movie && g_skip_movie();
+  if (name[0]) Log("movie: %s %s", name, skip ? "skipped" : "asked for");
+  return skip ? 0 : g_play_movie(projector, res);
+}
 }  // namespace
 
 const char* ScreenName(Screen s) {
@@ -58,6 +70,15 @@ bool ContinueGame() {
   if (!start) return false;
   using Fn = uint8_t(__fastcall*)(uint64_t);
   return reinterpret_cast<Fn>(Va(sym::kRvaOnContinueGame))(start) != 0;
+}
+
+bool InstallMovieSkip(bool (*skip)()) {
+  if (!g_play_movie)
+    for (const auto& s : sym::kAll)
+      if (s.rva == sym::kRvaPlayMovie)
+        g_play_movie = reinterpret_cast<PlayMovieFn>(InlineHook(s, sizeof sym::kPlayMovieBytes, reinterpret_cast<void*>(&PlayMovieDetour)));
+  if (g_play_movie) g_skip_movie = skip;
+  return g_play_movie != nullptr;
 }
 
 }  // namespace pstf::engine

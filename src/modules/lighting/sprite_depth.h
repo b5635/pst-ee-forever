@@ -20,7 +20,7 @@ struct DepFile {
   std::vector<DepFrame> frames;
   std::vector<uint16_t> cycle_count, cycle_first;
   std::vector<uint16_t> lookup;
-  std::vector<uint8_t> bytes;  // the whole file (zlib streams are read from it on demand)
+  std::vector<uint8_t> bytes;  // the whole file (zstd or zlib streams are read from it on demand)
   // BAM frame entry of (cycle, frame index inside the cycle) as CVidCell keeps them; -1 if out of range.
   int FrameIndex(int cycle, int frame) const;
   // Heights of a frame entry in px, w*h, rows top-down. False on a bad stream; an empty stream (size 0)

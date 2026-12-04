@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Push a tag like v0.1.0 -> build, unit tests, zip (tools/package.ps1), GitHub release with the zip.
 # Run it by hand from the Actions tab (workflow_dispatch) to get the zip as a build artifact only.
-# Not in CI: pstf_verify (needs the game's Torment.exe) and the lighting/sprite assets (not in git;
-# build that zip locally: tools\package.ps1 -Assets '<game>\pst_forever\assets', upload it to the release).
+# Not in CI: pstf_verify (needs the game's Torment.exe) and the lighting and HD art zips (not in git;
+# pack_release.bat makes them, they are uploaded to Nexus Mods by hand).
 name: release
 
 on:

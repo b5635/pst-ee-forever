@@ -255,8 +255,8 @@ bool DrawSoftPuffs(const SoftPuff* s, int n) {
   return true;
 }
 
-bool DrawWorldTint(uint32_t bgr, float alpha) {
-  if (alpha <= 0.003f) return true;
+namespace {
+bool DrawWorldQuad(uint32_t bgr, float alpha, bool multiply) {
   if (!WorldPassArea()) return false;
   EngineFlushBatch();
   if (!SetUp()) return false;
@@ -274,7 +274,8 @@ bool DrawWorldTint(uint32_t bgr, float alpha) {
   gl.Uniform2f(g_u_target, float(vw), float(vh));
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
-  gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+  if (multiply) gl.BlendFuncSeparate(0x0306 /*DST_COLOR*/, 1 /*ONE*/, 0, 1);  // what is there * (1 + our colour)
+  else gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
   gl.Begin(kQuads);
   gl.Color4f(float(bgr & 0xFF) / 255.0f, float((bgr >> 8) & 0xFF) / 255.0f, float((bgr >> 16) & 0xFF) / 255.0f, alpha);
   const float w = float(vw), h = float(vh);
@@ -287,6 +288,16 @@ bool DrawWorldTint(uint32_t bgr, float alpha) {
   gl.Color4f(1, 1, 1, 1);
   RestoreGlState(gl, saved);
   return true;
+}
+}  // namespace
+
+bool DrawWorldTint(uint32_t bgr, float alpha) { return alpha <= 0.003f || DrawWorldQuad(bgr, alpha, false); }
+
+bool DrawWorldBrighter(float times) {
+  const float step = std::sqrt(std::min(4.0f, times)) - 1.0f;  // two passes, each at most twice as bright
+  if (step <= 0.004f) return true;
+  const uint32_t c = uint32_t(step * 255.0f + 0.5f);
+  return DrawWorldQuad(c | c << 8 | c << 16, 1.0f, true) && DrawWorldQuad(c | c << 8 | c << 16, 1.0f, true);
 }
 
 }  // namespace pstf::engine

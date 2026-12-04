@@ -4,9 +4,11 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.1.8 - 2026-12-03
 
 ### Fixed
+- **Spells glow with the lighting download alone.** Two lists that tell the mod which spell effects give off light were missing
+  from it, so some of them stayed dark. Download the lighting files again to get them.
 - **Shadows start at the feet** (`[lighting] shadow_feet`, on by default). A creature's shadow used to hang on one point
   between its feet, so in many poses it touched one foot and missed the other, or floated next to both. Now it
   starts under every foot on the ground, standing or walking. Morte still floats above his.
@@ -16,8 +18,17 @@ New ini keys get their defaults the next time the game starts or the options win
   shadow lets go of her feet and meets them again when she lands. The same goes for other creatures that jump.
 - **Blood no longer glows in the dark.** Stains, drips, bone dust and the dust from Run now take the light of the
   spot they are on. At night, blood used to show up bright red.
+- **Big spells fill the screen again.** Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury are painted for a
+  zoomed-in view, and the mod was blocking that zoom. You got a small picture with cut-off edges, and Deathbolt's lightning was a
+  white box. They zoom in now, and your own zoom comes back when the spell ends. Stygian Ice Storm also covers the full width of a
+  wide screen (`[cinematic] fit_zoom`, on by default).
+- **Infernal Orb no longer leaves the screen orange** (`[cinematic] tint_end`, on by default). If one hit at night, the tint
+  never went away. This one is a bug in the game itself.
+- **White flashes keep their picture.** Rune of Torment, Meteor Storm Bombardment, Celestial Host, Desert Hell and Chain Lightning Storm
+  turned the world into blank white shapes when lighting was on. They now brighten the scene and leave the interface alone.
+- **No more blood over a black sky.** Blood, hit effects and movement lines go dark when a spell blacks out the world.
 - **Screen shakes last as long as they should** (`[smooth] screen_effects`, on by default). With the smooth frame rate
-  they were over several times too soon, and so was the fade between menus.
+  they were over several times too soon, and so were the fade between menus and Deathbolt's lightning.
 - **Edge scrolling is even** (`[smooth] edge_scroll`, on by default). Moving the view with the mouse at the screen edge
   now goes at the same speed in every direction and at any frame rate, like the scroll keys already did.
 - **Pausing no longer restarts a fight.** The game turns its clock back a tick when it pauses, for example when you
@@ -43,10 +54,10 @@ New ini keys get their defaults the next time the game starts or the options win
   wave and cold puts frost over the target. The game's own fire, explosion and cold spells get it too
   (`spell_distortion`, needs the lighting module).
 - **HD creatures** (`[hires] sprites`, on by default). Everyone you meet, from the Nameless One to the Lady of Pain, redrawn at four
-  times the resolution. Townies keep their own colours. You need the files in `pst_forever\assets\hires\sprites`.
-- **HD spell effects** (`[hires] effects`, on by default). You need the files in `pst_forever\assets\hires\effects`.
+  times the resolution. Townies keep their own colours. You need the HD creatures download.
+- **HD spell effects** (`[hires] effects`, on by default). You need the HD spell effects download.
 - **HD area animations** (`[hires] animations`, on by default). Candles, portals, gears and other moving parts of an area now match
-  the HD areas. You need the files in `pst_forever\assets\hires\anims`.
+  the HD areas. They come with the HD spell effects.
 - **HD portraits** (`[hires] portraits`, on by default). The paperdolls in the inventory, the portraits on the character
   sheet and the animated faces on the bottom bar, all upscaled. You need the portrait files in
   `pst_forever\assets\hires\portraits`; without them you see the originals.
@@ -61,6 +72,14 @@ New ini keys get their defaults the next time the game starts or the options win
   before the game writes the save, and notes it in the log.
 
 ### Changed
+- **Spell zooms are on by default** (`[cinematic] no_zoom=0`). If you have an older `pst_forever.ini`, it keeps `no_zoom=1`: the five
+  spells above zoom anyway, the others don't.
+- **Lighting and HD art are on Nexus Mods now**, as separate downloads next to the mod. The GitHub release only has
+  the mod itself.
+- **Smaller lighting files.** Installed, they take about 0.6 GB instead of 1.5 GB. Download them again to get the smaller ones.
+  The old ones still work.
+- **Faster unpacking.** Creature depth, HD creatures, HD spell effects and area animations are packed with zstd now, which takes
+  much less time to unpack while you play.
 - **No more gray spot on the floor under missiles** (`[cinematic] floor_light`). Magic Missile and five other spells drew
   one. Set it to 1 for a spot in the missile's colour, or 0 to get the gray one back.
 - **The chance to hit is the real one** (`[tbc] hover_engine_hits`, on by default). The number next to the cursor

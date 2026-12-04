@@ -2,12 +2,12 @@
 -- Spell cinematics ([cinematic]): the Nameless One casts Ax of Torment (SPWI310, freeze + solid blue flashes) and then
 -- Rune of Torment (SPWI914, freeze + camera zoom) at a Hive thug in the all-spells save. Asserts: the spell freeze
 -- happened with the engine's UI hidden byte set and we drew the menus anyway (keep_ui), the flashes were taken over and
--- drawn see-through (soft_flash), the Rune's zoom calls were skipped (no_zoom), and the freeze ends with the UI byte
+-- drawn see-through (soft_flash), the Rune's zoom calls went through and the zoom is the old one after it (fit_zoom), and the freeze ends with the UI byte
 -- cleared. Last Celestial Host (SPWI901): it drives the camera itself (CInfinity +0x45C) and hides creatures (sprite
 -- +0x3910): the log says for how long, and both are back to normal when it is over. Shots with PSTF_SHOT_DIR (menus included): look for the action bar during the axes and a blue veil, not a
 -- solid blue frame.
 --   tools\launch.ps1 -Save 000000990 -Lua tests\ingame\cinematic.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cinematic: ok|TEST FAIL' -Close -Timeout 300
--- Toggle check: [cinematic] keep_ui=0 / soft_flash=0 / no_zoom=0 fail it at the matching assert.
+-- Toggle check: [cinematic] keep_ui=0 / soft_flash=0 / no_zoom=1 fail it at the matching assert.
 local f, tno, foe = 0, nil, 0x180018
 local stage, t0 = 'setup', 0
 local seen = {frozen = 0, hiddenUi = 0}
@@ -33,7 +33,7 @@ function pstfDlgTest()
 			PSTF_EvalAs(tno, string.format('JumpToPoint([%d.%d])', fx - 160, fy + 30), 1)
 		elseif f == 80 then
 			local s = stats()
-			if s.keep ~= 1 or s.zoom ~= 1 or s.strength <= 0 or s.strength >= 100 then
+			if s.keep ~= 1 or s.zoom ~= 0 or s.strength <= 0 or s.strength >= 100 then
 				return fail(string.format('toggles keep_ui %d no_zoom %d strength %d', s.keep, s.zoom, s.strength))
 			end
 			cast(2310)
@@ -50,7 +50,7 @@ function pstfDlgTest()
 	if stage == 'ax' or stage == 'rune' then
 		if s.frozen == 1 then seen.inFreeze = true end
 		local over = seen.inFreeze and s.frozen == 0
-		if over or f - t0 > 3000 then
+		if over or f - t0 > 30000 then  -- the Rune's movie counts too
 			if not seen.inFreeze then return fail(stage .. ': no spell freeze in ' .. (f - t0) .. ' frames') end
 			PSTF_Note(string.format('cinematic: %s over after %d frames: freezes %d ui %d flashes %d drawn %d last %06X zoom skipped %d passed %d hidden now %d',
 				stage, f - t0, s.freezes, s.ui, s.flashes, s.drawn, s.last, s.zskip, s.zpass, s.hidden))
@@ -65,12 +65,13 @@ function pstfDlgTest()
 				seen.inFreeze = false
 				stage, t0 = 'wait', f
 			else
-				if s.zskip <= 0 then return fail('rune: no spell zoom skipped') end
+				if s.zpass <= 0 then return fail('rune: no spell zoom') end
 				seen.inFreeze = false
 				stage, t0 = 'wait2', f
 			end
 		end
-	elseif stage == 'wait2' and f - t0 > 120 then
+	elseif stage == 'wait2' and f - t0 > 240 then
+		if math.abs(PSTF_Zoom() - seen.zoom) > 0.005 then return fail('rune: the zoom is not the old one') end
 		cast(2901)
 		seen.cam, seen.hid = 0, 0
 		stage, t0 = 'host', f
@@ -81,7 +82,7 @@ function pstfDlgTest()
 		if cam == 1 then seen.cam = seen.cam + 1 end
 		if r == 0 or r0 == 0 then seen.hid = seen.hid + 1 end
 		if s.frozen == 1 then seen.inFreeze = true end
-		if f - t0 > 12000 or (seen.inFreeze and s.frozen == 0 and f - t0 > 600) then
+		if f - t0 > 60000 or (seen.inFreeze and s.frozen == 0 and f - t0 > 600) then
 			PSTF_Note(string.format('cinematic: Celestial Host over after %d frames: camera driven %d frames, a creature hidden %d frames; now camera %d, foe shown %d, caster shown %d',
 				f - t0, seen.cam, seen.hid, cam, r, r0))
 			if not seen.inFreeze then return fail('host: no spell freeze') end
@@ -91,6 +92,7 @@ function pstfDlgTest()
 			pstfDlgTest = nil
 		end
 	elseif stage == 'wait' and f - t0 > 120 then
+		seen.zoom = PSTF_Zoom()
 		cast(2914)
 		stage, t0 = 'rune', f
 		PSTF_Note('cinematic: Rune of Torment cast')

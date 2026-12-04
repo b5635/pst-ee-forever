@@ -407,6 +407,16 @@ inline bool SoftenAt(float nightness) { return nightness < 0.5f; }
 // (0xC86464 = r g 0.39, b 0.78) out of those pixels raised red and green 2.5x: a white Spiritual Hammer went
 // yellow, dark layers became visible copies. An FX-surface blit is untinted when every cell in it is.
 inline bool UntintedCell(uint32_t cell_flags) { return (cell_flags & 0x10000u) == 0; }
+// How much of the scene's own light (min(tod, weather) + add) the tint in force leaves, by its brightest channel: 0 = a spell
+// has turned the world black, never over 1 (colours 0x00BBGGRR).
+inline float TintShown(uint32_t applied, uint32_t tod, uint32_t weather, uint32_t add) {
+  uint32_t have = 0, now = 0;
+  for (int sh = 0; sh < 24; sh += 8) {
+    have = std::max(have, std::min(255u, std::min(tod >> sh & 0xFF, weather >> sh & 0xFF) + (add >> sh & 0xFF)));
+    now = std::max(now, applied >> sh & 0xFF);
+  }
+  return have ? std::min(1.0f, float(now) / float(have)) : 1.0f;
+}
 // How an untinted draw marks the effect mask: 1 = colour and alpha (normal blend; FX blits are premultiplied,
 // glow pixels have alpha 0), 2 = colour only (additive blend: black adds nothing, so only the light counts),
 // 0 = not at all (multiply: a darkening layer).
@@ -463,7 +473,7 @@ inline float WipeAt(float from, float to, double elapsed_ms, double ms) {
 }
 const char* DebugName(DebugMode m);
 
-// Whether the module starts. The baked scene data comes in its own download (pst_forever-assets.zip):
+// Whether the module starts. The baked scene data comes in its own download (the lighting download):
 // with the switch on but no area folder holding a lights.txt, lighting stays off (no hooks), because
 // a lit pass with nothing baked would be neither vanilla nor the intended look.
 enum class Start : uint8_t { On, OffIni, OffNoAssets };

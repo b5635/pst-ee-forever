@@ -43,8 +43,6 @@ if (Test-Path $exe) {
 Write-Host 'In-game tests'
 Report (Test-Path (Join-Path $Docs 'Baldur.lua')) 'Baldur.lua' 'start the game once (looked in Documents; see -Docs)'
 $lua = Join-Path $Docs 'Baldur.lua'
-$movies = (Test-Path $lua) -and (Select-String -Path $lua -Pattern "'Disable Movies'\s*,\s*'1'" -Quiet)
-Report $movies "Baldur.lua 'Disable Movies' = 1" 'needed by tests that set PSTF_TEST_TICK=1'
 foreach ($s in Get-ChildItem (Join-Path $root 'tests\saves') -Directory) {
   Report (Test-Path (Join-Path $Docs "save\$($s.Name)")) "test save $($s.Name)" 'run tools\install_test_saves.ps1'
 }

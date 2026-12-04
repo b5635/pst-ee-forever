@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Install checks shared by the DLL and the options window: is Torment.exe the supported build, and
-// is the lighting download (pst_forever-assets.zip) there. The rules are pure; the file reads are in
+// is the lighting download (the lighting download) there. The rules are pure; the file reads are in
 // install_check.cpp.
 #pragma once
 #include <cstddef>
@@ -29,7 +29,7 @@ std::string Sha256File(const wchar_t* path);
 // PE header Machine of an exe, 0 when it is not one.
 uint16_t PeMachine(const wchar_t* path);
 // Area folders under dir (<game>\pst_forever\assets\lighting) that hold a lights.txt. The release
-// zip ships only arealights.tsv there; pst_forever-assets.zip brings the area folders.
+// zip ships only arealights.tsv there; the lighting download brings the area folders.
 size_t CountBakedAreas(const std::wstring& dir);
 // Files of EEex / InfinityLoader in the game folder: their names, "" = none.
 std::string OtherLoaders(const std::wstring& game);

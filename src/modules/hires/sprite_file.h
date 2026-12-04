@@ -4,9 +4,9 @@
 // Little endian. Header (32 bytes): char[4] "HDS1", u16 version, u8 scale, u8 margin (x1 px on every side of
 // a frame), u16 frame count, u16 cycle count, u32 offsets of the frame table, the cycle table and the lookup,
 // u32 lookup length, u32 CRC-32 of the source BAM file. Frame table (16 bytes, BAM frame-entry order): u16 w,
-// u16 h, i16 cx, i16 cy (the BAM's, x1), u32 offset, u32 size of a zlib stream (0 = no HD version).
+// u16 h, i16 cx, i16 cy (the BAM's, x1), u32 offset, u32 size of a zstd or zlib stream (0 = no HD version).
 // Cycles: u16 count, u16 first lookup index. Lookup: u16 frame entries.
-// A stream inflates to the BC3 image ((w + 2 margin) * scale by (h + 2 margin) * scale, straight alpha), then
+// A stream unpacks to the BC3 image ((w + 2 margin) * scale by (h + 2 margin) * scale, straight alpha), then
 // (w + 2 margin) * (h + 2 margin) RGBA8 texels: the same image, premultiplied, boxed down to x1 and blurred
 // (gaussian, 1.2 px, 5 taps), which the shader compares with the engine's own draw blurred the same way.
 // Version 2 = a creature the engine recolours by blocks of its palette (townies, thugs, zombies): the x1 texels

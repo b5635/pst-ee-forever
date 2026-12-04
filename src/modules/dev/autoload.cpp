@@ -29,6 +29,7 @@ engine::Screen g_last = engine::Screen::None;
 std::string g_shot_dir;
 uint64_t g_shot_every = 0, g_next_shot = 0;
 int g_shot_n = 0;
+bool BeforeStart() { return g_auto.phase == Autoload::Phase::WaitStart; }
 
 void MaybeShot() {
   if (g_shot_dir.empty() || g_auto.phase != Autoload::Phase::Done) return;
@@ -126,6 +127,8 @@ bool InstallAutoload(const IniMap& ini) {
     return false;
   }
   if (!AddTickHandler(&OnTick, "dev autoload")) return false;
+  // The movies before the start menu only: later ones (story, spells, rest) play as Baldur.lua has them.
+  if (!engine::InstallMovieSkip(&BeforeStart)) Log("dev: autoload: CBaldurProjector::PlayMovie differs: the intro movies play");
   Log("dev: autoload on (script: %s)", g_script.empty() ? "none" : g_script.c_str());
   return true;
 }

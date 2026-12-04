@@ -50,8 +50,7 @@ For the in-game tests:
    ```powershell
    tools\install_test_saves.ps1
    ```
-3. For tests that set `PSTF_TEST_TICK=1`, set `Disable Movies` to `1` in `Baldur.lua` while the game is closed.
-   This skips all movies, story ones included.
+3. Movies can stay on (`Disable Movies` = `0` in `Baldur.lua`). Test runs skip the ones before the start menu and play the rest.
 4. Run the smoke test:
    ```powershell
    tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close

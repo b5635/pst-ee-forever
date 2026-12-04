@@ -29,10 +29,10 @@ All integers little endian.
 | 0x04 | i16 | centre x (= BAM frame centre) |
 | 0x06 | i16 | centre y |
 | 0x08 | f32 | scale: pixels of height per sample unit |
-| 0x0C | u32 | offset of the zlib stream (0 when empty) |
-| 0x10 | u32 | size of the zlib stream (0 = the whole frame is 0) |
+| 0x0C | u32 | offset of the stream (0 when empty) |
+| 0x10 | u32 | size of the stream (0 = the whole frame is 0) |
 
-The zlib stream inflates to `width * height` samples (u16 or u8 by the flag), rows top-down,
+A stream is zstd (zlib in files from before v0.1.8) and unpacks to `width * height` samples (u16 or u8 by the flag), rows top-down,
 the same pixel grid as the BAM frame. Height in screen pixels = sample * scale.
 
 ## Cycle table and lookup

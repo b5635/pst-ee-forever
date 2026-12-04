@@ -5,7 +5,7 @@
 
 #include <thread>
 
-#include "core/inflate.h"
+#include "core/unpack.h"
 
 namespace pstf::hires {
 
@@ -73,7 +73,7 @@ void FrameReader::Run() {
     }
     l.unlock();
     std::vector<uint8_t> z, raw;
-    const bool ok = ReadAt(j.path, j.at, j.packed, &z) && ZlibInflate(z.data(), z.size(), &raw, j.size);
+    const bool ok = ReadAt(j.path, j.at, j.packed, &z) && Unpack(z.data(), z.size(), &raw, j.size);
     l.lock();
     const auto again = known_.find(j.key);
     if (!ok || again == known_.end() || again->second) {  // a bad frame is logged by the game thread, which reads it itself
