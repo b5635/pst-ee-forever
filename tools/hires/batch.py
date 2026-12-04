@@ -2,7 +2,7 @@
 """Make HD (x4) versions of every area: extract, SeedVR2 upscale, doors, build, verify, install.
 
   python -I tools/hires/batch.py [--only AR0205,AR0400] [--model 7b] [--work D:\\hires\\work] [--no-install]
-  python -I tools/hires/batch.py --status
+  python -I tools/hires/batch.py --status | --recolour
   python -I tools/hires/batch.py --server http://HOST:8188 [--largest-first] [--piece 640]   (one more GPU, run beside the first)
 
 Needs ComfyUI running with the SeedVR2 models (D:\\hires). Resumable: every upscaled piece is cached as a PNG
@@ -10,8 +10,10 @@ and an area whose build verified is skipped (work/AREA/done.json). Areas go smal
 leaves whole areas. Installed = the build copied into <game>\\pst_forever\\assets\\hires ([hires] areas=1).
 Log: work/batch.log (one line per area and per piece).
 """
-import argparse, glob, json, math, os, shutil, sys, time, urllib.error
+import argparse, glob, json, math, os, re, shutil, sys, time, urllib.error
+from concurrent.futures import ProcessPoolExecutor
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -85,6 +87,29 @@ def run_area(area, work_root, comfy, model, install_dir, log, piece=PIECE_X1):
     os.remove(os.path.join(work, "claim.txt"))
 
 
+def true_colours(up, x1):
+  """upscale.true_colours for a big picture, in strips."""
+  up, x1 = np.asarray(up).copy(), np.asarray(x1)
+  pad, out = 16, np.empty_like(up)
+  for y in range(0, x1.shape[0], 512):
+    a, b = max(0, y - pad), min(x1.shape[0], y + 512 + pad)
+    e = min(x1.shape[0], y + 512)
+    out[y * 4:e * 4] = upscale.true_colours(up[a * 4:b * 4], x1[a:b])[(y - a) * 4:(e - a) * 4]
+  return Image.fromarray(out)
+
+
+def recolour(area, work_root, install_dir):
+  """A finished area again with the original's colours (no upscale: from the cached pieces)."""
+  work = os.path.join(work_root, area)
+  done_file = os.path.join(work, "done.json")
+  rec = json.load(open(done_file))
+  if rec.get("colours"): return f"{area}: has them"
+  size = Image.open(os.path.join(work, f"{area}-x1.png")).size
+  sides = [int(d[5:] or PIECE_X1) for d in os.listdir(work) if re.fullmatch(r"parts[0-9]*", d)]
+  piece = next(p for p in sides if grid_for(*size, p) == rec["grid"])
+  return f"{area}: {build_one(area, work, done_file, None, '7b', install_dir, lambda s: None, piece)}"
+
+
 def build_one(area, work, done_file, comfy, model, install_dir, log, piece):
   t0 = time.time()
   img, a, _t = ie.render(area)
@@ -94,6 +119,7 @@ def build_one(area, work, done_file, comfy, model, install_dir, log, piece):
   log(f"{area}: {x1.width}x{x1.height}, grid {grid[0]}x{grid[1]}, {sum(s is not None for s in a['sec'])} door cells")
   master, pieces = upscale.upscale_image(x1, cache_dir(work, "parts", piece), comfy, grid, model, 4, "p",
                                          lambda s: log(f"{area} {s}"))
+  master = true_colours(master, x1)
   master_png = os.path.join(work, f"{area}-master-x4.png")
   master.save(master_png + ".tmp.png")
   os.replace(master_png + ".tmp.png", master_png)
@@ -105,7 +131,7 @@ def build_one(area, work, done_file, comfy, model, install_dir, log, piece):
       crop = sec.crop((cx0 * 64, cy0 * 64, cx1 * 64, cy1 * 64))
       up, _ = upscale.upscale_image(crop, cache_dir(work, "doors", piece), comfy, grid_for(*crop.size, piece), model, 4,
                                     f"d{n}_", lambda s: log(f"{area} door {s}"))
-      doors.append((up, cx0, cy0))
+      doors.append((true_colours(up, crop), cx0, cy0))
 
   build_dir = os.path.join(work, "build")
   build_area.build(area, master, build_dir, doors)
@@ -114,7 +140,7 @@ def build_one(area, work, done_file, comfy, model, install_dir, log, piece):
     return "fail"
   rec = {"area": area, "model": upscale.MODELS[model], "recipe": upscale.RECIPE, "grid": grid,
          "pieces": pieces, "doors": len(doors), "seconds": round(time.time() - t0),
-         "files": sorted(os.listdir(build_dir)), "installed": False}
+         "files": sorted(os.listdir(build_dir)), "installed": False, "colours": True}
   json.dump(rec, open(done_file, "w"), indent=1)
   log(f"{area}: built in {rec['seconds']} s ({len(rec['files'])} files)")
   if install_dir:
@@ -141,6 +167,7 @@ def main():
   ap.add_argument("--piece", type=int, default=PIECE_X1,
                   help="core piece side in x1 px, up to 256 more is sent (8 GB card: 640)")
   ap.add_argument("--status", action="store_true")
+  ap.add_argument("--recolour", action="store_true", help="finished areas made before 2026-12-03: give them the original's colours (CPU only)")
   ap.add_argument("--largest-first", action="store_true", help="for a second GPU: start from the other end")
   a = ap.parse_args()
 
@@ -159,6 +186,12 @@ def main():
     return 0
 
   install_dir = None if a.no_install else os.path.join(ieres.GAME, "pst_forever", "assets", "hires")
+  if a.recolour:
+    with ProcessPoolExecutor(2) as ex:
+      for f in [ex.submit(recolour, n, a.work, install_dir) for _, n in areas if os.path.exists(os.path.join(a.work, n, "done.json"))]:
+        try: print(time.strftime("%H:%M:%S"), f.result(), flush=True)
+        except Exception as e: print("FAILED", str(e)[-300:], flush=True)
+    return 0
   logf = open(os.path.join(a.work, "batch.log"), "a", encoding="utf-8")
 
   def log(s):

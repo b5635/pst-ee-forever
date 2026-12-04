@@ -19,6 +19,7 @@
 #include "engine/render.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/hires/effect_motion.h"
+#include "modules/hires/frame_reader.h"
 #include "modules/hires/sprite_file.h"
 #include "modules/lighting/lighting_logic.h"
 
@@ -32,14 +33,38 @@ constexpr unsigned kTex2D = 0x0DE1, kTexture0 = 0x84C0, kRgba = 0x1908, kRgba8 =
                    kBlend = 0x0BE2, kDepth = 0x0B71, kCull = 0x0B44, kStencil = 0x0B90, kAlphaTest = 0x0BC0,
                    kOne = 1, kOneMinusSrcA = 0x0303, kFuncAdd = 0x8006, kQuads = 7, kUnpackAlign = 0x0CF5,
                    kUnpackRow = 0x0CF2;
-constexpr size_t kMaxTextures = 400;  // frames on the GPU (about 100 KB each)
+constexpr size_t kMaxTextureBytes = 512u << 20;  // frames on the GPU (a townie's 60 KB, a big spell's 1 MB)
 
 const char* kVs = R"(#version 130
 uniform vec2 u_target;
+uniform int u_flat;
+uniform sampler2D u_low, u_mask;
+uniform vec4 u_px_of;  // uv -> pixel of u_mask: offset, scale
+uniform vec2 u_mask_size;
 out vec2 v_uv;
+flat out vec4 v_gain, v_alpha;
 void main() {
   gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
   v_uv = gl_MultiTexCoord0.xy;
+  v_gain = vec4(1.0);
+  v_alpha = vec4(1.0);
+  if (u_flat == 0) return;
+  // An area animation has one tint all over: the engine's light over the art's, summed over x1 pixels spread across the picture
+  // (the ones it shows). Per pixel, the engine's staircase came through as stripes.
+  vec4 e = vec4(0.0), l = vec4(0.0);
+  vec2 n = vec2(textureSize(u_low, 0));
+  for (int j = 0; j < 24; ++j)
+    for (int i = 0; i < 24; ++i) {
+      vec2 uv = (floor((vec2(i, j) + 0.5) / 24.0 * n) + 0.5) / n, at = u_px_of.xy + uv * u_px_of.zw;
+      if (any(lessThan(at, vec2(0.0))) || any(greaterThanEqual(at, u_mask_size))) continue;
+      vec4 a = texelFetch(u_mask, ivec2(at), 0), b = textureLod(u_low, uv, 0.0);
+      if (b.a < 0.9 || a.r + a.g + a.b + a.a < 0.004) continue;
+      e += a;
+      l += b;
+    }
+  v_gain.rgb = clamp((e.rgb + 0.05) / (l.rgb + 0.05), 0.0, 2.5);
+  v_alpha.x = (e.a + 0.05) / (l.a + 0.05);                                     // 1 = opaque
+  v_alpha.y = clamp((e.a + 0.02) / (dot(l.rgb, vec3(1.0 / 3.0)) + 0.02), 0.0, 2.0);  // else the colour's mean
 }
 )";
 // e = the engine's own sprite (premultiplied) low-passed over 5x5 of its pixels; low = the HD image low-passed
@@ -48,6 +73,7 @@ void main() {
 // body (a contact shadow, an attached effect) is kept as it is.
 const char* kFs = R"(#version 130
 in vec2 v_uv;
+flat in vec4 v_gain, v_alpha;
 uniform sampler2D u_hd, u_low, u_mask;
 uniform int u_fx;
 uniform vec2 u_px;
@@ -56,6 +82,7 @@ uniform vec2 u_mask_size;
 // height in x1 px from the anchor, of the engine's picture (u_low, v_uv), u_hd, u_from and the motion map. The engine's picture
 // can be a step past u_hd (u_ahead): then it only says how bright the effect is drawn round here.
 uniform float u_t, u_flow_px, u_ahead;
+uniform int u_flat;  // an area animation: one tint all over (v_gain)
 uniform sampler2D u_from, u_flow;
 uniform vec4 u_rect, u_to_rect, u_from_rect, u_flow_rect;
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -108,6 +135,16 @@ void main() {
     // The glow outside the old outline has no engine pixel of its own: it follows the ones near it (+-9 px).
     vec4 we = e, wl = low;
     float out_of = max(u_t < 0.0 ? 0.0 : u_ahead, 1.0 - smoothstep(0.1, 0.5, low.a));
+    if (u_flat == 1) {
+      const vec3 m = vec3(1.0 / 3.0);
+      float shown = (luma(e.rgb) + 0.004) / (luma(low.rgb * v_gain.rgb) + 0.004);  // behind a wall the engine has nothing here
+      h *= mix(1.0, smoothstep(0.1, 0.5, shown), smoothstep(0.2, 0.6, low.a));
+      vec3 c = h.rgb * v_gain.rgb;
+      float a = mix(clamp(dot(h.rgb, m) * v_alpha.y, 0.0, 1.0), h.a, smoothstep(0.85, 0.97, v_alpha.x));
+      if (u_fx == 1) c *= a / max(h.a, 0.01);
+      gl_FragColor = vec4(c, a);
+      return;
+    }
     if (out_of > 0.0) {
       for (int j = -3; j <= 3; ++j)
         for (int i = -3; i <= 3; ++i) {
@@ -222,13 +259,14 @@ void main() {
 )";
 
 struct Sprite {
-  bool ok = false;
+  bool ok = false, anim = false;  // anim: an area animation
   std::wstring path;
   HdsFile file;
 };
 struct Frame {
   unsigned hd = 0, low = 0, reg = 0;  // reg: version 2 files only
   uint64_t used = 0;
+  size_t bytes = 0;
 };
 
 bool g_on = true, g_gl_tried = false, g_gl_ok = false;
@@ -238,7 +276,7 @@ int g_mask_w = 0, g_mask_h = 0, g_prev_fbo = 0, g_cmask[4] = {1, 1, 1, 1};
 struct Program {
   unsigned id = 0;
   int target = -1, hd = -1, low = -1, mask = -1, px = -1, size = -1, reg = -1, fx = -1;
-  int t = -1, from = -1, flow = -1, flow_px = -1, rect = -1, to_rect = -1, ahead = -1, from_rect = -1, flow_rect = -1;
+  int flat = -1, px_of = -1, t = -1, from = -1, flow = -1, flow_px = -1, rect = -1, to_rect = -1, ahead = -1, from_rect = -1, flow_rect = -1;
 };
 Program g_prog, g_prog_reg;  // version 1 / 2 files
 using SpriteMap = std::map<std::string, Sprite>;
@@ -248,6 +286,9 @@ uint64_t g_fx_draws = 0, g_fx_again = 0;
 int g_fx_dump = 0;  // probe: effect draws left to log
 std::string g_fx_last;
 std::unordered_map<std::string, Frame> g_frames;
+size_t g_frame_bytes = 0;
+FrameReader g_reader;  // reads the rest of an animation ahead, off the game thread
+uint64_t g_ahead = 0;  // frames that were ready when they were needed
 uint64_t g_frame_no = 0, g_draws = 0, g_recolored = 0, g_loads = 0, g_failed = 0, g_mismatch = 0, g_evicted = 0;
 double g_load_ms_max = 0;
 std::string g_last;
@@ -331,6 +372,8 @@ bool MakeProgram(const char* fs, Program* p) {
   p->reg = g_gl.GetUniformLocation(p->id, "u_reg");
   p->fx = g_gl.GetUniformLocation(p->id, "u_fx");
   p->t = g_gl.GetUniformLocation(p->id, "u_t");
+  p->flat = g_gl.GetUniformLocation(p->id, "u_flat");
+  p->px_of = g_gl.GetUniformLocation(p->id, "u_px_of");
   p->from = g_gl.GetUniformLocation(p->id, "u_from");
   p->flow = g_gl.GetUniformLocation(p->id, "u_flow");
   p->flow_px = g_gl.GetUniformLocation(p->id, "u_flow_px");
@@ -356,20 +399,6 @@ bool SetUpGl() {
   return true;
 }
 
-bool ReadAt(const std::wstring& path, uint64_t at, size_t n, std::vector<uint8_t>* out, uint64_t* size = nullptr) {
-  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (h == INVALID_HANDLE_VALUE) return false;
-  LARGE_INTEGER fs, p;
-  p.QuadPart = LONGLONG(at);
-  DWORD got = 0;
-  out->resize(n);
-  const bool ok = GetFileSizeEx(h, &fs) && SetFilePointerEx(h, p, nullptr, FILE_BEGIN) &&
-                  ReadFile(h, out->data(), DWORD(n), &got, nullptr) && got == n;
-  if (ok && size) *size = uint64_t(fs.QuadPart);
-  CloseHandle(h);
-  return ok;
-}
-
 Sprite* GetSprite(SpriteMap& files, const char* res) {
   const auto it = files.find(res);
   if (it == files.end()) return nullptr;
@@ -389,7 +418,7 @@ Sprite* GetSprite(SpriteMap& files, const char* res) {
 }
 
 void Evict() {
-  while (g_frames.size() > kMaxTextures) {
+  while (g_frame_bytes > kMaxTextureBytes) {
     auto old = g_frames.end();
     for (auto it = g_frames.begin(); it != g_frames.end(); ++it)
       if (it->second.used + 2 < g_frame_no && (old == g_frames.end() || it->second.used < old->second.used)) old = it;
@@ -397,8 +426,23 @@ void Evict() {
     g_gl.DeleteTextures(1, &old->second.hd);
     g_gl.DeleteTextures(1, &old->second.low);
     if (old->second.reg) g_gl.DeleteTextures(1, &old->second.reg);
+    g_frame_bytes -= old->second.bytes;
     g_frames.erase(old);
     ++g_evicted;
+  }
+}
+
+// The frames the engine shows after this one (the rest of its cycle), read ahead.
+void ReadAhead(const char* res, const Sprite& s, int cycle, int frame) {
+  if (cycle < 0 || size_t(cycle) >= s.file.cycle_count.size()) return;
+  const int n = s.file.cycle_count[size_t(cycle)];
+  for (int k = 1; k < n && k <= 24; ++k) {
+    const int i = s.file.FrameIndex(cycle, (frame + k) % n);
+    if (i < 0) continue;
+    const HdsFrame& f = s.file.frames[size_t(i)];
+    char key[24];
+    snprintf(key, sizeof key, "%s/%d", res, i);
+    if (f.size && !g_frames.count(key)) g_reader.Ask(key, s.path, f.offset, f.size, s.file.Bc3Bytes(f) + s.file.LowBytes(f) + s.file.RegionBytes(f));
   }
 }
 
@@ -420,7 +464,9 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   QueryPerformanceCounter(&t0);
   std::vector<uint8_t> z, raw;
   const size_t bc = s.file.Bc3Bytes(f), low = s.file.LowBytes(f), reg = s.file.RegionBytes(f);
-  if (!ReadAt(s.path, f.offset, f.size, &z) || !ZlibInflate(z.data(), z.size(), &raw, bc + low + reg)) {
+  if (g_reader.Take(key, &raw)) {
+    ++g_ahead;
+  } else if (!ReadAt(s.path, f.offset, f.size, &z) || !ZlibInflate(z.data(), z.size(), &raw, bc + low + reg)) {
     ++g_failed;
     Log("hires: sprite %s frame %d cannot be read", res, index);
     return nullptr;
@@ -438,6 +484,8 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
     fr.reg = NewTexture(kNearest);
     g_gl.TexImage2D(kTex2D, 0, int(kR8), s.file.TexW(f), s.file.TexH(f), 0, kRed, kUByte, raw.data() + bc + low);
   }
+  fr.bytes = bc + low + reg;
+  g_frame_bytes += fr.bytes;
   engine::RestoreGlState(g_gl, saved);
   QueryPerformanceCounter(&t1);
   const double ms = double(t1.QuadPart - t0.QuadPart) * 1000.0 / double(hz.QuadPart);
@@ -472,6 +520,8 @@ const Frame* GetFlow(const char* res, const Motion& m, int i) {
   g_gl.PixelStorei(kUnpackRow, 0);
   fr.hd = NewTexture(kLinear);
   g_gl.TexImage2D(kTex2D, 0, int(kRgba8), p.w, p.h, 0, kRgba, kUByte, raw.data());
+  fr.bytes = size_t(p.w) * p.h * 4;
+  g_frame_bytes += fr.bytes;
   engine::RestoreGlState(g_gl, saved);
   ++g_loads;
   return &fr;
@@ -531,6 +581,9 @@ bool WantFrom(SpriteMap& files, const engine::EngineSpriteDraw& c) {
       Log("hires: %s cycle %d frame %d is %dx%d in the game, %dx%d in the .HDS", c.resref, c.cycle, c.frame, c.w, c.h, f.w, f.h);
     return false;
   }
+  char key[24];
+  snprintf(key, sizeof key, "%s/%d", c.resref, i);
+  if (!g_frames.count(key)) ReadAhead(c.resref, *s, c.cycle, c.frame);
   g_cur_frame = GetFrame(c.resref, *s, i);
   g_cur = s;
   g_cur_index = i;
@@ -639,6 +692,14 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) ? 2 : 1);
       gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
       gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
+      gl.Uniform1i(p.flat, g_cur->anim ? 1 : 0);
+      if (g_cur->anim) {
+        const HdRect at = PlaceHd(g_cur->file.frames[size_t(g_cur_index)], g_cur->file.margin, c.anchor_x, c.anchor_y, c.mirror != 0);
+        float ax, ay, bx, by;
+        lighting::ToPhys(vm, c.mirror ? at.x1 : at.x0, at.y0, &ax, &ay);
+        lighting::ToPhys(vm, c.mirror ? at.x0 : at.x1, at.y1, &bx, &by);
+        gl.Uniform4f(p.px_of, ax, ay, bx - ax, by - ay);
+      }
       const bool between = c.fx && g_tw.t >= 0;
       gl.Uniform1f(p.t, between ? g_tw.t : -1.0f);
       gl.Uniform1i(p.from, 3);
@@ -718,10 +779,11 @@ void PreDraw() {
 int __cdecl LuaSprites(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on >= 0) g_on = on != 0;
-  char b[320];
-  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu recolored=%llu loads=%llu failed=%llu mismatch=%llu textures=%zu evicted=%llu load_ms_max=%.1f last=%s",
+  char b[400];
+  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu recolored=%llu loads=%llu ahead=%llu failed=%llu mismatch=%llu textures=%zu mb=%zu evicted=%llu load_ms_max=%.1f last=%s",
            g_on ? 1 : 0, g_sprites.size(), static_cast<unsigned long long>(g_draws), static_cast<unsigned long long>(g_recolored), static_cast<unsigned long long>(g_loads),
-           static_cast<unsigned long long>(g_failed), static_cast<unsigned long long>(g_mismatch), g_frames.size(),
+           static_cast<unsigned long long>(g_ahead),
+           static_cast<unsigned long long>(g_failed), static_cast<unsigned long long>(g_mismatch), g_frames.size(), g_frame_bytes >> 20,
            static_cast<unsigned long long>(g_evicted), g_load_ms_max, g_last.c_str());
   Log("lua: PSTF_HiresSprites -> %s", b);
   engine::LuaPushString(L, b);
@@ -781,20 +843,33 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
   g_on = IniBool(ini, "hires.sprites", false);
-  g_fx_on = IniBool(ini, "hires.effects", false);
+  const bool fx = IniBool(ini, "hires.effects", false), anims = IniBool(ini, "hires.animations", false);
+  g_fx_on = fx || anims;  // one set of files: the engine draws an area animation as it draws an effect
   if (!g_on) Log("hires: HD sprites disabled in ini");
-  if (!g_fx_on) Log("hires: HD effects disabled in ini");
+  if (!fx) Log("hires: HD effects disabled in ini");
+  if (!anims) Log("hires: HD area animations disabled in ini");
   if (!g_on && !g_fx_on) return;
   wchar_t exe[MAX_PATH] = {};
   GetModuleFileNameW(nullptr, exe, MAX_PATH);
   const std::wstring game(exe);
   const std::wstring dir = game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
   if (g_on) FindFiles(dir + L"sprites\\", L"*.HDS", &g_sprites);
-  if (g_fx_on) FindFiles(dir + L"effects\\", L"*.HDS", &g_effects);
-  if (g_fx_on) FindFiles(dir + L"effects\\", L"*.HDM", &g_motion);
+  for (const auto& [on, sub] : {std::pair(fx, L"effects\\"), std::pair(anims, L"anims\\")}) {
+    if (!on) continue;
+    const size_t had = g_effects.size();
+    if (sub[0] == L'a') {
+      SpriteMap found;
+      FindFiles(dir + sub, L"*.HDS", &found);
+      for (auto& [res, s] : found) s.anim = true;
+      g_effects.merge(found);
+    } else {
+      FindFiles(dir + sub, L"*.HDS", &g_effects);
+    }
+    FindFiles(dir + sub, L"*.HDM", &g_motion);
+    Log("hires: HD %s: %zu files", sub[0] == L'a' ? "area animations" : "effects", g_effects.size() - had);
+  }
   g_motion_on = IniBool(ini, "smooth.effects", false) && !g_motion.empty();
   if (g_on && g_sprites.empty()) Log("hires: no HD sprites in pst_forever\\assets\\hires\\sprites (no .HDS)");
-  if (g_fx_on && g_effects.empty()) Log("hires: no HD effects in pst_forever\\assets\\hires\\effects (no .HDS)");
   g_on = g_on && !g_sprites.empty();
   g_fx_on = g_fx_on && !g_effects.empty();
   if (!g_on && !g_fx_on) return;
@@ -806,8 +881,8 @@ void InstallHiresSprites(const IniMap& ini) {
   engine::SetSpriteReplace(g_on ? &Want : nullptr, &Begin, &End);
   if (g_fx_on) engine::SetEffectReplace(&WantFx);
   if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
-  Log("hires: HD sprites %s: %zu files, HD effects %s: %zu files", g_on ? "on" : "off", g_sprites.size(), g_fx_on ? "on" : "off",
-      g_effects.size());
+  Log("hires: HD sprites %s: %zu files, HD effects and area animations %s: %zu files", g_on ? "on" : "off", g_sprites.size(),
+      g_fx_on ? "on" : "off", g_effects.size());
 }
 
 }  // namespace pstf::hires

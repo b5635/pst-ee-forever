@@ -41,7 +41,27 @@ PST is easier than BG2 in places:
 - We already have the GemRB-side tools (`D:\gemrb\tools\upscale`: BAM/TIS readers, OpenModelDB 4x models
   UltraSharp, Nomos8kDAT, FatalPixels) and the lighting/depth data keyed to area pixels.
 
-## 2. Recipes we take from their decisions log
+## 2. The recipe: SeedVR2 for everything
+
+Every upscale in this project is SeedVR2 7B INT8 through ComfyUI, x4, LAB colour correction, one euler step, fixed seed
+(`tools/hires/upscale.py prompt`): areas, portraits, creatures, spell effects, area animations. No ESRGAN models, no 3B, no
+Topaz; what we tried of those lost (tables in phase 3 and 5). FILM is used too, for motion between pictures, never for upscaling.
+
+**Animations: one latent per frame** (`sprites.infer_each`, settled 2026-12-03). Fed as a plain video, SeedVR2 puts four frames into
+one latent. Whatever moves fast is then smeared: a sample of all 98 creatures showed wings and arms in rags in every attack and most
+walks, and only the first frame of a clip was clean. Now every frame is encoded alone, the latents are put in a row (`LatentConcat`, t), the model sees
+them all at once, and every frame is decoded alone (`LatentCut`). No ghosts, details stay put from step to step, and it takes about
+as long as the video did. Holding every frame for four (`infer` with held frames) looks the same and costs twice as much or more; only the faces on
+the bottom bar were made that way.
+
+**Colours** (2026-12-03): LAB matches a whole picture, so a small strong colour came out washed out (the crystals in AR0604, the pool in
+AR1202, blue portals). `upscale.true_colours` adds back what differs once old and new are blurred over 2 x1 pixels. Areas, effects and area
+animations have it (areas made earlier: `batch.py --recolour`, CPU only); creatures get their colours from the engine's own pixels.
+
+**Checking**: `tools/hires/audit.py sprites|effects|anims|areas [--sheet OUT.png]` shrinks every finished picture back to x1 and lists the
+worst spots. It compares the raw upscale of effects and animations, before `true_colours`.
+
+What BG2HD chose, for comparison:
 
 | Asset | Their winning recipe | For us |
 |---|---|---|
@@ -95,10 +115,13 @@ slightly between GPUs, drivers and precision (BG2HD measured 1-2 RGB levels from
   machine, GPU, driver and versions.
 - CPU steps (TIS/PVRZ rebuild, catalogs, packaging) only on the main PC.
 - A redo re-runs the whole asset; accepted runs never change.
-- Rough split, to confirm with phase 1 measurements: 7B maps on the 16 GB card, 3B effects/animations/videos on
-  the 4070 Super, ReboutCX sprites and small jobs on the 3070. Topaz needs its own install and licence per PC.
+- `tools/hires/farm.py` on the main PC feeds all three ComfyUI servers (two clips in each queue) and builds the game files. It
+  resumes where it stopped, gives a lost PC's clip to the others and restarts itself. `--detach`, `--status`, `--stop`; log
+  `D:\hires\work\farm.log`. The helpers only need ComfyUI and `comfy_host.ps1`. About 2 million x1 pixels a minute together.
 
-Design: a shared job folder, workers pull. Git carries code and recipes only; Claude only sets up and debugs.
+An earlier, bigger design, not built because the above is enough while all PCs are in one network:
+
+A shared job folder, workers pull. Git carries code and recipes only; Claude only sets up and debugs.
 - Coordinator (main PC): SMB share `D:\hires-farm` (`jobs/`, `claimed/<pc>/`, `done/`, `failed/`, `runs/`).
   `tools/hires/queue.py plan` writes one job file per asset (asset, recipe + settings, pipeline git commit,
   `min_vram`); `status`; `collect` runs the CPU rebuild and fills the review table.
@@ -210,23 +233,27 @@ CLAUDE.md. With every `[hires]` key off the game is vanilla.
   the party at 1440p; test that hover pick, selection circles and our sprite depth still line up.
 - Soft fog of war around `CInfinity::RenderFog`, `[hires] soft_fog`.
 
-### Phase 3: creature sprites x4 (recipe settled 2026-12-02, unarmed Nameless One in game)
-Recipe (`tools/hires/sprites.py`, `run` then `build`):
+### Phase 3: creature sprites x4
+Recipe (`farm.py --kinds sprites`, code in `tools/hires/sprites.py`; new frame recipe 2026-12-03, see section 2):
 1. One clip per BAM, one creature per frame, directions in a row: the whole cycle of one direction, then the next.
-   Every frame in the same cell (feet at one point, sides multiples of 16) on floor brown (92, 78, 64).
-   4n+1 frames, up to 225 frames of 64x112 a clip on 16 GB; longer cycles are cut with 8 frames of overlap.
-2. SeedVR2 7B INT8, x4, same settings as the maps, fed as video.
+   Every frame of a clip in the same cell (feet at one point, as small as the clip allows, sides multiples of 16) on floor brown (92, 78, 64).
+   At most 800,000 x1 pixels a clip (fine on 8 GB); longer cycles are cut with up to 8 frames of overlap.
+2. SeedVR2 7B INT8, x4, same settings as the maps, one latent per frame.
 3. Clean-up (`matte()` in `build`): cut along the upscale's own outline, never the x1 mask, and replace leftover brown.
-4. `.HDS` per BAM (BC3 + zlib, about 4 MB for a 144-frame walk) in `assets\hires\sprites`. Ini `[hires] sprites`.
+4. `.HDS` per BAM (BC3 + zlib) in `assets\hires\sprites`. Ini `[hires] sprites`.
+
+Look before a batch: `farm.py --kinds sample` upscales one direction of two animations of all 98 creatures (about 20 minutes),
+`sample.py sheets DIR` / `check` show them. That is how the smearing was found.
 
 Baked shadows never reach the upscaler (all 100 creatures checked 2026-12-02, every BAM by numbers, one frame each by eye):
 - The floor shadow is palette entry 1. Exceptions are in `data/bamshadow.tsv` (`sprite_depth.py shadows` writes it, `load_bam`
   applies it, the lighting module hides the same entries in game): plain abishai and Ebb Creakknees (a black entry near the
   end), the modron's walk (a second entry), and creatures with no shadow, whose entry 1 is body (Transcendent One, Shadow Mark
   III, Iron Golem, the head of AR0510).
-- `sprites.py body()` also drops shadow seen between legs, tails and weapons (`S.body_mask` fills those gaps).
+- `sprites.py body()` also drops shadow seen between legs, tails and weapons (`S.body_mask` fills those gaps), and since 2026-12-03
+  single specks of it in the open space under an arm (abishai, trelon).
 
-Tried on the Nameless One's walk and dropped:
+Tried on the Nameless One's walk and dropped (with the old video feed, but nothing in it depends on that):
 
 | Variant | Why not |
 |---|---|
@@ -258,27 +285,37 @@ lower-class townie woman's stand, fidget and walk and the female zombie's stand 
   `tools/hires/recolor_sim.py`), and GemRB's way (live minus original palette added per nearest-neighbour index: staircase edges).
 
 Open:
-- Art: the Nameless One has 137 BAMs, 10,433 frames, 146 clips; 12 unarmed BAMs are done (`sprites.py status`). Then the party
-  (Morte, Annah, Dak'kon, Grace, Nordom, Ignus, Vhailor), then Sigil commoners and monsters.
+- Art: all 1,152 BAMs are in `farm.py` (`farm.py --status`), the party first.
 - Check in game: partly behind a wall, at night, fading / invisible, with a spell effect on him; first-use load hitches
   (22 ms worst, measured with the upscaler running).
 - `lighting_shadows.lua` with HD sprites on (`lighting_sprites.lua` passes). Selection circles, hover pick (`IsOver`) and text
   heights stay engine-side: test they are unchanged.
 
-### Phase 4: area animations x4 + 30 fps
-- Fires, signs, smoke, Curst/Ravel's maze effects. Port their TimedTimeline (pause aware, cycle length kept)
-  and the occlusion bridge around `FXRenderClippingPolys`.
-- Contour recipes from DECISIONS.md (CONTOUR-NET, Lower Edge Cover, spline fit 1 + feather).
-- Our painted-emitter glow and `vfxglow.tsv` must keep finding the resref.
+### Phase 4: area animations x4 (done 2026-12-03)
+Recipe (`farm.py --kinds anims`, code in `tools/hires/area_anims.py`): 107 BAMs placed 400 times in 96 areas (candles, portals,
+furnace, gears, the Pillar of Skulls).
+- They are painted to fit the map, so the model sees every frame in its place on the x1 map, with the animations next to it, 24 px
+  of map all round. What is cut out then fits the x4 map. A BAM used in many places is made where it stands first.
+- Outline = the x1 mask without its staircase. Where the next piece of the same portal goes on there is no edge: each piece ends at
+  the border, one texel over it on one side (the glowing ones are see-through, any overlap is a bright line).
+- The `POSSHAD` floor shadow stays vanilla (soft and dark).
 
-### Phase 5: spell effects x4 (recipe settled 2026-12-02: Magic Missile, Spiritual Hammer, Fire and Ice in game)
-Recipe (`tools/hires/effects.py run`, then `build`; `SPELLS` lists each spell's BAMs):
+Engine: `CGameStatic::RenderBam` draws them like a spell effect (one cell on the FX surface, one `FXBltFrom`), so the files are in
+the effect hook's list (`assets\hires\anims`, `[hires] animations`). Facts: position = point minus the frame's centre, the height word
+moves nothing; all 107 use the normal blend; the opacity is the colour's mean where the draw flag is 0x41; pieces of one portal
+start at random frames, so they are never in step (vanilla too).
+Shader (`u_flat`): one tint for the whole picture, the engine's light over the art's, summed in the vertex shader over x1 pixels spread
+across it. Per pixel, as for effects, the engine's staircase came through as stripes.
+In-between maps: `area_anims.py motion` (FILM), the same `.HDM` and `[smooth] effects`.
+
+### Phase 5: spell effects x4
+Recipe (`farm.py --kinds effects`, code in `tools/hires/effects.py`; the list is `effect_bams.txt`, 237 BAMs, `effects.py list`):
 1. SeedVR2 7B (3B was no better), one cycle per clip on black, cell sides multiples of 16 and at least 64.
-2. The video model squeezes four frames into one, so a burst that changes fast ghosts (old sparks stay, new ones miss). Each
-   clip is measured against its x1 frames (`drift`, both blurred over a pixel). Above 8 % in the worst frame it is done again
-   frame by frame (`7b-still`, about 4 s a frame). Holding every frame for four (`7b-hold`) is as clean and eight times slower.
+2. One latent per frame (section 2). Before that a burst ghosted (old sparks stayed, new ones were missing) and its clips were done
+   again frame by frame; neither is needed any more.
+   BAMs with a frame over 90,000 x1 pixels (screen-filling light) are stored at x2: a x4 frame takes 100 ms to load.
 3. `GRNDGLOW` is stippled light: blurred, not upscaled (`SMOOTH`).
-4. Dim glows the old art cuts off at a level (ragged disc round a fireball) fade out towards the outline (`soft_rim`);
+4. Dim glows the old art cuts off at a level (ragged disc round a fireball) fade out towards the outline (`soft_rim`; thin lines that leave the thick part stay whole: an arrow shaft, ribs, claws);
    brightness there is the strongest channel, not luma, or pure red flames go dark.
    Fade the alpha, never the colour: opacity comes from brightness, so a dimmed colour leaves a dark ring (S056ICBM).
 5. Bright edges end in light (`glow_edge`): the art fades over its last 5 px into its own blurred light, which goes on up to 8 px
@@ -302,8 +339,8 @@ Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
   ground point, tinted with the projectile's light colour plus half of what the floor's tint is short of white (darker = stronger).
 - Left to the engine: effects in one blit with a creature, upside-down blits (flag 0x20), multiply blits.
 
-Open: the rest of the effect BAMs (names by spell number, `S056*` = SPWI506; find a spell's own with `PSTF_LightTrace`), area
-animations (phase 4), 30 fps in-between frames, behind-a-wall check in game.
+Left out: cursors, counters, HUD markers, and BAMs nothing names that still have their green key colour painted in.
+Open: behind-a-wall check in game.
 
 ### Phase 6: water, UI, portraits, icons, movies
 
@@ -324,8 +361,9 @@ Portraits are done (2026-12-02), `tools/hires/portraits.py`, 38 files, 28 MB:
 - Page numbers MOS9600 on, two per file. The game's end at MOS1072.
 
 Left:
-- Water/lava (Curst, Baator, Carceri), HUD/MOS panels and fonts at 2x, inventory icons,
-  movies with SeedVR2 3B (+ optional 30 fps). Each its own toggle.
+- Map screens (AR*.MOS, 600 to 800 px: shrink our x4 masters, no upscale needed), item and spell icons (536 BAMs), movies (33, 12.5
+  minutes, mostly 960x480 at 15 fps: SeedVR2 7B, FILM to 30 fps). Each its own toggle.
+- Nothing to do: water and lava (no PST area has an overlay layer, only AR0201 has animated tiles), panels and fonts (EE's are sharp).
 
 ## 4. Risks
 
@@ -333,7 +371,7 @@ Left:
 - PVRZ stutter on first view: BG2HD still has it after many attempts (their phases B0..B2f, default off).
   Start with what they found works (2048/4096 pages) and measure ours with a probe before building any
   preloader.
-- Model weights (SeedVR2, ReboutCX, Topaz) are local tools; their output may be shipped, the weights never.
+- Model weights (SeedVR2, FILM) are local tools; their output may be shipped, the weights never.
 - Our renderer hooks (lighting, gl_world redraw, scratch-surface regions, emissive capture) touch the same
   draw paths: each phase re-runs the lighting suites.
 - EEex-PSTEE coexistence (EEEX_PLAN.md phase 3): IEE itself runs under EEex, so its hooks show where EEex

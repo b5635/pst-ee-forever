@@ -20,6 +20,11 @@ int CountCell(const System& s, int lo, int hi) {
   for (const Particle& q : s.p) n += q.cell >= lo && q.cell < hi;
   return n;
 }
+int CountStrip(const System& s, uint8_t strip) {
+  int n = 0;
+  for (const Particle& q : s.p) n += q.strip == strip;
+  return n;
+}
 EffectInfo Eff(uint64_t key, int op, uint32_t type, const char* parent, const char* res = "", bool equipped = false) {
   EffectInfo e;
   e.key = key;
@@ -120,23 +125,18 @@ TEST_CASE("statusfx: stun impact = stars round the head and a lightning burst, g
   CHECK(s.p.empty());
 }
 
-TEST_CASE("statusfx: acid bursts once at 0.6 s: one green glint and five smoke puffs") {
+TEST_CASE("statusfx: silence bursts once at 0.6 s: one white glint and five smoke puffs") {
   System s;
-  s.Start(Fx::Acid, 2);
+  s.Start(Fx::Sonic, 2);
   Run(s, 0.55f);  // 17 frames: 0.567 s
   CHECK(CountCell(s, kBurst, kBurst + 1) == 0);
   Run(s, 0.06f);
   CHECK(CountCell(s, kBurst, kBurst + 1) == 1);
-  CHECK(CountCell(s, kSmoke, kSmoke + 8) == 5);
+  CHECK(CountStrip(s, kSmokeStrip) == 5);
   for (const Particle& q : s.p)
-    if (q.cell == kBurst) CHECK(Near(q.r0, 0.05) && Near(q.g0, 1.0) && Near(q.b0, 0.0));
+    if (q.cell == kBurst) CHECK(Near(q.r0, 1) && Near(q.g0, 1) && Near(q.b0, 1));
   Run(s, 0.3f);
   CHECK(CountCell(s, kBurst, kBurst + 1) == 0);
-  System w;
-  w.Start(Fx::Sonic, 2);
-  Run(w, 0.65f);
-  for (const Particle& q : w.p)
-    if (q.cell == kBurst) CHECK(Near(q.r0, 1) && Near(q.g0, 1) && Near(q.b0, 1));
 }
 
 TEST_CASE("statusfx: spell mantle = 48 panes round the body, gone by 0.86 s") {
@@ -157,28 +157,160 @@ TEST_CASE("statusfx: spell mantle = 48 panes round the body, gone by 0.86 s") {
   CHECK(CountCell(s, kShard, kShard + 1) == 0);
 }
 
-TEST_CASE("statusfx: fear throws burning skulls while it lasts; skulls draw over their fire") {
+TEST_CASE("statusfx: flipbook cells lie inside the atlas and do not overlap") {
+  for (int i = 1; i < kStripCount; ++i) {
+    const StripDef& a = kStrips[i];
+    const int ax1 = a.x + a.cols * a.w, ay1 = a.y + (a.n + a.cols - 1) / a.cols * a.h;
+    CHECK(a.n > 1 && ax1 <= kVfxW && ay1 <= kVfxH);
+    for (int j = i + 1; j < kStripCount; ++j) {
+      const StripDef& b = kStrips[j];
+      const int bx1 = b.x + b.cols * b.w, by1 = b.y + (b.n + b.cols - 1) / b.cols * b.h;
+      CHECK(ax1 <= b.x || bx1 <= a.x || ay1 <= b.y || by1 <= a.y);
+    }
+  }
+}
+
+TEST_CASE("statusfx: fear = one skull that hangs over the head until the fear ends, then tears apart") {
   System s;
   s.Start(Fx::Fear, 4);
-  Run(s, 1.5f);
-  const int skulls = CountCell(s, kSkull, kSkull + 2), fire = CountCell(s, kFire, kFire + 8);
-  CHECK(skulls >= 3 && skulls <= 7);  // 4/s after a 0.3 s ramp, living 2 s
-  CHECK(fire > skulls);
+  Run(s, 0.1f);
+  CHECK(CountStrip(s, kSkullStrip) == 1);
+  Run(s, 20.0f);
+  CHECK(CountStrip(s, kSkullStrip) == 1);
   std::vector<Quad> q;
   Anchor a;
   s.Draw(4, a, &q);
-  bool normal_seen = false, order_ok = true;
-  for (const Quad& d : q) {
-    if (!d.additive) normal_seen = true;
-    else if (normal_seen) order_ok = false;
-  }
-  CHECK(normal_seen && order_ok);
+  for (size_t i = 1; i < q.size(); ++i) CHECK(q[i - 1].layer <= q[i].layer);
+  auto skull = [&] {
+    for (const Quad& d : q)
+      if (d.strip == kSkullStrip) return d;
+    return Quad{};
+  };
+  CHECK(skull().frame >= 3.9f && skull().frame <= 8.1f);  // whole, screaming
+  CHECK(skull().y + skull().h * 0.3f < a.y - 70);         // its chin clear of the head
+  CHECK(q.size() > 2 && q.back().additive && q.back().cell == kGlow);  // the eyes, over it
   s.Stop(Fx::Fear, 4);
-  Run(s, 3.5f);
+  Run(s, 0.5f);
+  q.clear();
+  s.Draw(4, a, &q);
+  CHECK(skull().frame > 12);
+  Run(s, 0.5f);
+  CHECK(CountStrip(s, kSkullStrip) == 0);
+  Run(s, 2.0f);
   CHECK(s.p.empty());
   s.Start(Fx::Fear, 4);
+  Run(s, 0.1f);
   s.Forget(4);
-  CHECK(s.inst.empty());
+  CHECK(s.inst.empty() && s.p.empty());
+}
+
+TEST_CASE("statusfx: acid and poison run down from the chest and drip; nothing of them goes over the head") {
+  for (Fx fx : {Fx::Corrode, Fx::Acid}) {
+  System s;
+  s.Start(fx, 1, 2.0f);
+  int runs = 0, drops = 0, puddles = 0;
+  std::vector<Quad> q;
+  Anchor a;
+  for (int i = 0; i < 150; ++i) {
+    s.Update(1.0f / 30);
+    for (const Particle& p : s.p) {
+      CHECK(p.z <= 1.6f);
+      if (p.mode == 6) {
+        CHECK(p.z <= p.top_z && p.top_z >= 1.1f && p.top_z <= 1.45f);
+        ++runs;
+      }
+      drops += p.cell == kDrop && p.mode == 4 && p.vz < 0;
+      puddles += p.strip == kSplatStrip && p.mode == 2 && p.z == 0;
+    }
+    q.clear();
+    s.Draw(1, a, &q);
+    for (const Quad& d : q) CHECK(d.y - d.h * 0.5f >= a.y - a.head_px * 1.12f);
+  }
+  CHECK_MSG(runs > 20 && drops > 20 && puddles > 20, FxName(fx));
+  CHECK(s.p.empty());
+  }
+}
+
+TEST_CASE("statusfx: fire = burst, standing flames on their point, shimmer; a heavy hit adds a shock wave") {
+  for (float power : {0.8f, 1.8f}) {
+    System s;
+    s.Start(Fx::Burn, 1, power);
+    Run(s, 0.25f);
+    CHECK(CountStrip(s, kBoomStrip) == 1);
+    std::vector<Quad> q;
+    std::vector<Warp> w;
+    Anchor a;
+    s.Draw(1, a, &q, &w);
+    int haze = 0, shock = 0;
+    for (const Warp& k : w) haze += k.kind == WarpKind::Haze, shock += k.kind == WarpKind::Shock;
+    CHECK(haze == 1 && shock == (power > 1.3f ? 1 : 0));
+    for (const Quad& d : q) CHECK(!d.mono && d.frame >= 0 && (d.strip == kNoStrip || d.frame < kStrips[d.strip].n));
+  }
+  System b;  // a standing flame's foot is its point
+  Particle& p = b.p.emplace_back();
+  p.owner = 1, p.strip = kFlameStrip, p.base = true, p.size0 = p.size1 = 1, p.life = 1;
+  std::vector<Quad> q;
+  Anchor a;
+  b.Draw(1, a, &q);
+  CHECK(q.size() == 1 && Near(q[0].y + q[0].h * 0.5f, a.y) && Near(q[0].w * 2, q[0].h));
+}
+
+TEST_CASE("statusfx: magic fire and cold play like the plain ones in other sprites and the same colours") {
+  auto strips = [](Fx fx, float t) {
+    System s;
+    s.Start(fx, 1);
+    Run(s, t);
+    std::vector<int> n(kStripCount);
+    for (const Particle& p : s.p) {
+      ++n[p.strip];
+      CHECK(!p.mono);
+      if (fx == Fx::Spectral) CHECK(p.r0 >= p.b0);  // fire, never violet
+      else if (fx == Fx::Rime) CHECK(p.g0 >= p.r0);  // ice, never violet
+    }
+    return n;
+  };
+  const std::vector<int> f = strips(Fx::Burn, 0.3f), mf = strips(Fx::Spectral, 0.3f);
+  CHECK(f[kBoomStrip] == 1 && f[kFlameStrip] + f[kLickStrip] >= 2 && f[kOrbStrip] + f[kGlowFlameStrip] == 0);
+  CHECK(mf[kOrbStrip] == 1 && mf[kGlowFlameStrip] >= 2 && mf[kBoomStrip] + mf[kFlameStrip] + mf[kLickStrip] + mf[kSmokeStrip] == 0);
+  const std::vector<int> c = strips(Fx::Frost, 0.1f), mc = strips(Fx::Rime, 0.1f);
+  CHECK(c[kChunkStrip] == 0 && mc[kChunkStrip] == 11);
+  HitLight a, b;
+  CHECK(DamageLight(Fx::Frost, &a) && DamageLight(Fx::Rime, &b) && a.r == b.r && a.g == b.g && a.b == b.b);
+}
+
+TEST_CASE("statusfx: a hit is over in under 2 s, however heavy; no snowflakes in the cold") {
+  for (int i = 0; i < static_cast<int>(Fx::Count); ++i) {
+    const Fx fx = static_cast<Fx>(i);
+    if (IsLoop(fx)) continue;
+    System s;
+    s.Start(fx, 1, 2.0f);
+    for (int k = 0; k < 56; ++k) {  // 1.87 s
+      s.Update(1.0f / 30);
+      for (const Particle& p : s.p)
+        if (p.strip == kNoStrip && p.warp == WarpKind::None) CHECK_MSG(p.cell != kFlake, FxName(fx));
+    }
+    if (IsDamageFx(fx) || fx == Fx::Acid) CHECK_MSG(s.p.empty(), FxName(fx));
+    Run(s, 0.1f);
+    CHECK_MSG(s.p.empty() && s.inst.empty(), FxName(fx));
+  }
+}
+
+TEST_CASE("statusfx: spell distortion rows; one shock wave per explosion") {
+  SpellWarps w;
+  w.rows = ParseSpellWarps("# note\nBOOM\tshock\t200\t80\nFI??\thaze\t150\t90\nX\tfoo\t1\t1\nICE\tfrost\t0\t50\n");
+  CHECK(w.rows.size() == 2 && w.rows[0].kind == WarpKind::Shock && Near(w.rows[0].size, 2) && Near(w.rows[0].strength, 0.8));
+  std::vector<Warp> out;
+  w.Step({{"FIRE", 100, 100, 40, 60}, {"FIREX", 0, 0, 9, 9}}, 1.0, &out);
+  CHECK(out.size() == 1 && out[0].kind == WarpKind::Haze && Near(out[0].w, 60) && out[0].y < 100);
+  for (int i = 0; i < 20; ++i) {  // 1 s of the same explosion, growing: one wave, over in 0.55 s
+    out.clear();
+    w.Step({{"BOOM", 300, 300, 10.0f + i, 10}}, 2.0 + i * 0.05, &out);
+    CHECK(out.size() == (i < 11 ? 1u : 0u));
+  }
+  CHECK(w.shocks == 1);
+  w.Step({}, 4.0, &out);
+  w.Step({{"BOOM", 300, 300, 10, 10}, {"BOOM", 900, 300, 10, 10}}, 4.1, &out);
+  CHECK(w.shocks == 3);
 }
 
 TEST_CASE("statusfx: glows of other spells end after 2 s, those of a replaced state at once") {
@@ -254,28 +386,41 @@ TEST_CASE("statusfx: damage type bits -> hit effects (none for weapons and plain
   CHECK(!IsDamageFx(Fx::Mantle));
 }
 
-TEST_CASE("statusfx: hit power grows with the damage (absolute and of max HP)") {
-  CHECK(Near(DamagePower(0, 50), 0.7));
-  CHECK(Near(DamagePower(30, 0), 2.0));
-  CHECK(Near(DamagePower(60, 500), 2.0));
-  CHECK(Near(DamagePower(3, 0), 0.7 + 1.3 * 0.1));
-  CHECK(Near(DamagePower(5, 30), 0.7 + 1.3 * 0.5));  // 5 of 30 HP: half way
-  CHECK(DamagePower(10, 200) < DamagePower(10, 20));
+TEST_CASE("statusfx: hit power: under 5 minor, 10 medium, 20 or more a lot") {
+  CHECK(Near(DamagePower(0), 0.35) && Near(DamagePower(1), 0.35));
+  CHECK(Near(DamagePower(5), 0.5) && DamagePower(4) < 0.5f);
+  CHECK(Near(DamagePower(10), 1.0) && Near(PowerSize(1.0f), 1.0));
+  CHECK(Near(DamagePower(15), 1.5));
+  CHECK(Near(DamagePower(20), 2.0) && Near(DamagePower(90), 2.0));
+  for (int i = 1; i < 20; ++i) CHECK(DamagePower(i) < DamagePower(i + 1));
+}
+
+TEST_CASE("statusfx: damage that comes together adds up; a much heavier sum bursts again") {
+  System s;
+  HitThrottle t;
+  Fx st[8];
+  CHECK(t.Hit(1, 0x8, 3, 1.0, &s, st) == 1);
+  Run(s, 0.1f);
+  CHECK(t.Hit(1, 0x8, 1, 1.1, &s, st) == 0 && s.inst[0].amount == 4);
+  CHECK(t.Hit(1, 0x8, 16, 1.2, &s, st) == 1 && st[0] == Fx::Burn);  // 20 in all
+  CHECK(s.inst.size() == 1 && Near(s.inst[0].power, 2.0));
+  Run(s, 0.1f);
+  CHECK(CountStrip(s, kBoomStrip) == 1);  // the 3 HP only licked, the 20 burst
 }
 
 TEST_CASE("statusfx: hits within the gap grow the running effect instead of stacking") {
   System s;
   HitThrottle t;
   Fx st[8];
-  CHECK(t.Hit(7, 0x8, 4, 40, 10.0, &s, st) == 1 && st[0] == Fx::Burn);
-  CHECK(s.inst.size() == 1 && Near(s.inst[0].power, DamagePower(4, 40)));
-  CHECK(t.Hit(7, 0x8, 4, 40, 10.2, &s, st) == 0);  // 0.2 s later: grows it
-  CHECK(s.inst.size() == 1 && s.inst[0].power > DamagePower(4, 40));
-  CHECK(t.Hit(8, 0x8, 4, 40, 10.2, &s, st) == 1);  // another creature: its own
-  CHECK(t.Hit(7, 0x2, 4, 40, 10.25, &s, st) == 1 && st[0] == Fx::Frost);  // another type: its own
-  CHECK(t.Hit(7, 0x0, 9, 40, 10.3, &s, st) == 0 && s.inst.size() == 3);   // a sword hit: nothing
+  CHECK(t.Hit(7, 0x8, 4, 10.0, &s, st) == 1 && st[0] == Fx::Burn);
+  CHECK(s.inst.size() == 1 && Near(s.inst[0].power, DamagePower(4)));
+  CHECK(t.Hit(7, 0x8, 4, 10.2, &s, st) == 0);  // 0.2 s later: grows it
+  CHECK(s.inst.size() == 1 && s.inst[0].power > DamagePower(4));
+  CHECK(t.Hit(8, 0x8, 4, 10.2, &s, st) == 1);  // another creature: its own
+  CHECK(t.Hit(7, 0x2, 4, 10.25, &s, st) == 1 && st[0] == Fx::Frost);  // another type: its own
+  CHECK(t.Hit(7, 0x0, 9, 10.3, &s, st) == 0 && s.inst.size() == 3);   // a sword hit: nothing
   s.Update(1.0f);  // the burn is over
-  CHECK(t.Hit(7, 0x8, 4, 40, 11.3, &s, st) == 1);
+  CHECK(t.Hit(7, 0x8, 4, 11.3, &s, st) == 1);
 }
 
 TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in time") {
@@ -285,7 +430,7 @@ TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in ti
     lo.Start(fx, 1, 0.7f);
     hi.Start(fx, 1, 2.0f);
     size_t nlo = 0, nhi = 0;
-    for (int k = 0; k < 30; ++k) {  // 1 s at 30 fps: count every particle born
+    for (int k = 0; k < 45; ++k) {  // 1.5 s at 30 fps: count every particle born
       const size_t a = lo.p.size(), b = hi.p.size();
       lo.Update(1.0f / 30);
       hi.Update(1.0f / 30);
@@ -300,8 +445,8 @@ TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in ti
   }
 }
 
-TEST_CASE("statusfx: ice shards and acid drops fall, land and lie on the floor") {
-  for (Fx fx : {Fx::Frost, Fx::Corrode}) {
+TEST_CASE("statusfx: ice shards fall, land and lie on the floor") {
+  for (Fx fx : {Fx::Frost}) {
     System s;
     s.Start(fx, 1);
     s.Update(0.02f);

@@ -100,10 +100,10 @@ if __name__ == "__main__":
   ap.add_argument("--zoom", type=float, default=2.15, help="screen px per x1 px (the game at 2560x1440: 2.15)")
   a = ap.parse_args()
   bam, _ = P.S.load_bam(a.bam)
-  cell, up = P.cell_of(bam), None
+  cell = up = None
   for fn in glob.glob(os.path.join(P.WORK, a.bam + "_??.npz")):
     z = np.load(fn)
-    for j in np.nonzero(z["frame"] == a.frame)[0]: up = z["rgb"][j]
+    for j in np.nonzero(z["frame"] == a.frame)[0]: up, cell = z["rgb"][j], tuple(int(v) for v in z["cell"])
   if up is None: sys.exit(f"{a.bam} frame {a.frame}: not upscaled")
   r, g = x1(bam, a.frame, cell, P.guide_palette(bam))
   rgb, alpha = P.matte(up, r != P.NO_REGION)

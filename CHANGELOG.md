@@ -7,6 +7,15 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Fixed
+- **Shadows start at the feet** (`[lighting] shadow_feet`, on by default). A creature's shadow used to hang on one point
+  between its feet, so in many poses it touched one foot and missed the other, or floated next to both. Now it
+  starts under every foot on the ground, standing or walking. Morte still floats above his.
+- **Bodies on the ground no longer cast a standing shadow** (`[lighting] shadow_fall`, on by default). When someone falls
+  dead, the shadow slides into the body and leaves a thin dark edge around it. It comes back out when they get up.
+- **Shadows stay on the floor in a leap** (`[lighting] shadow_jump`, on by default). When Annah does her flip attack, her
+  shadow lets go of her feet and meets them again when she lands. The same goes for other creatures that jump.
+- **Blood no longer glows in the dark.** Stains, drips, bone dust and the dust from Run now take the light of the
+  spot they are on. At night, blood used to show up bright red.
 - **Screen shakes last as long as they should** (`[smooth] screen_effects`, on by default). With the smooth frame rate
   they were over several times too soon, and so was the fade between menus.
 - **Edge scrolling is even** (`[smooth] edge_scroll`, on by default). Moving the view with the mouse at the screen edge
@@ -23,6 +32,21 @@ New ini keys get their defaults the next time the game starts or the options win
   the engine always rolled the right save.
 
 ### Added
+- **Ignus casts a shadow** (`[lighting] shadow_burning`, on by default). Only his body throws it, the flames don't. It hangs
+  a little away from his feet because he floats, and it slides under him when he dies. `shadow_burning_strength` sets how dark it is.
+- **New hit and fear effects.** A fire hit bursts and leaves the target in flames. Acid sticks to the chest, runs down
+  and drips into small puddles, and poison does the same more quietly. Lightning crawls over the body.
+  Magical fire burns white-hot and golden with no smoke, and magical cold throws broken lumps of ice.
+  Frightened creatures have a violet skull screaming over their heads until the fear ends. Hits look as heavy as the
+  damage they do: under 5 is small, 10 is medium and 20 or more is the full thing.
+- **Air that bends** (`[statusfx] distortion`, on by default). Heat shimmers over fire, heavy hits send out a shock
+  wave and cold puts frost over the target. The game's own fire, explosion and cold spells get it too
+  (`spell_distortion`, needs the lighting module).
+- **HD creatures** (`[hires] sprites`, on by default). Everyone you meet, from the Nameless One to the Lady of Pain, redrawn at four
+  times the resolution. Townies keep their own colours. You need the files in `pst_forever\assets\hires\sprites`.
+- **HD spell effects** (`[hires] effects`, on by default). You need the files in `pst_forever\assets\hires\effects`.
+- **HD area animations** (`[hires] animations`, on by default). Candles, portals, gears and other moving parts of an area now match
+  the HD areas. You need the files in `pst_forever\assets\hires\anims`.
 - **HD portraits** (`[hires] portraits`, on by default). The paperdolls in the inventory, the portraits on the character
   sheet and the animated faces on the bottom bar, all upscaled. You need the portrait files in
   `pst_forever\assets\hires\portraits`; without them you see the originals.

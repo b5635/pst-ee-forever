@@ -205,6 +205,65 @@ struct ShadowFrame {
 };
 ShadowFrame KeyShadowFrame(float dir_x, float dir_y, float k);
 void KeyShadowFloor(float ax, float feet, const ShadowFrame& f, float u, float h, float* x, float* y);
+// The feet (shadow_feet). The cut-out above is hinged at the anchor alone: a foot beside it swings away from where
+// it stands and one below the anchor line casts nothing, so the shadow floated or hung on one foot. The ground
+// line is the lower hull of a frame's silhouette (both feet lie on it, whatever the pose): every point of it
+// maps to itself, and the figure turns into the cut-out by `fade` px above it. Same code: tools/shadow_sheet.py.
+struct GroundLine {
+  std::vector<float> y;      // per frame column: the ground's y (frame px, unmirrored; bottom edge of the lowest pixel)
+  std::vector<char> touch;   // per frame column: the figure reaches the ground there
+  float fade = 0;            // px above the line where the plain cut-out takes over
+  float stand = 0;           // 1 = stands on it, 0 = hovers (its lowest pixel 14 px over the anchor: Morte)
+  // One per foot on the ground: centre (frame px) and the radii of its contact patch. The cut-out has no
+  // thickness: where the ground line runs along the light it folds to less than a pixel, the patch does not.
+  struct Foot {
+    float x = 0, y = 0, rx = 0, ry = 0;
+  };
+  std::vector<Foot> feet;
+  // ground y at frame x (columns' centres at +0.5, clamped to the ends)
+  float At(float x) const;
+};
+// From a depth frame (w x h, > 0 = the creature; its outermost ring is 0, so one px is added below). A point
+// more than max(10, a quarter of the figure's height) over the lowest one counts as that high: a lifted foot or
+// an arm moves the line smoothly instead of popping in. False for an empty frame.
+bool FindGroundLine(const std::vector<float>& heights, int w, int h, int cy, GroundLine* out);
+// Where a sprite point u px right of the anchor and z px above it (screen) falls on the floor, relative to the
+// anchor; zg = the ground line's z in that column. On the line (z = zg, stand 1): (u, -zg), its own spot.
+// lie (shadow_fall): 1 = the body lies on the floor: every point falls on its own spot, kLieHeight px of shadow past it.
+constexpr float kLieHeight = 6.0f;
+// lift (shadow_jump): px the feet are off the floor: the shadow of a figure standing `lift` px lower, moved along the
+// light by that height. Nothing touches the floor then, so by kLiftFree px it is the plain cut-out.
+constexpr float kLiftFree = 12.0f;
+void ShadowPoint(const ShadowFrame& f, float u, float z, float zg, float fade, float stand, float* x, float* y,
+                 float lie = 0.0f, float lift = 0.0f);
+// Falling and getting up (shadow_fall). PST names them in the BAM: ?DFB* dies (RESDATA diebackward), ?GUP* gets up.
+enum class FallKind { None, Die, GetUp };
+FallKind FallOf(const std::string& resref);
+struct PoseFrame {
+  int w = 0, h = 0, cx = 0, cy = 0;
+  std::vector<float> heights;  // depth frame, > 0 = the creature
+};
+// How alike two silhouettes are, laid over each other at their anchors: shared px / px of either (both empty: 1).
+float PoseOverlap(const PoseFrame& a, const PoseFrame& b);
+// Per frame of a fall (or a get-up, the other way round) how far the body is down, 0..1: how close its silhouette has
+// come to the lying pose (the last frame; the first one of a get-up). Never goes back up while it falls, at most
+// kLieStep per frame so the shadow slides. Same code: tools/shadow_sheet.py lie_curve.
+// All 0 for a creature that floats when it is up (Morte): its shadow meets it by itself as it drops.
+constexpr float kLieStep = 0.25f;
+std::vector<float> LieCurve(const std::vector<PoseFrame>& cycle, FallKind kind);
+// Bottom edge of the lowest pixel, px below the anchor (negative: above it). False for an empty frame.
+bool PoseLow(const PoseFrame& f, float* low);
+// The upright end of a fall or get-up hovers (Morte): its shadow is the plain cut-out all the way down.
+bool FloatsUp(const std::vector<PoseFrame>& cycle, FallKind kind);
+// Leaps (shadow_jump; Annah's second attack flips 49 px up). Animations that can hold one: attacks, spells, hits, ...;
+// not walks and runs (the far leg's step looks like a hop), not standing, falling or getting up.
+bool CanLeap(const std::string& resref);
+// Per frame how many px the feet are off the floor, from the SIDE view of the animation (the middle cycle): there a
+// step forward does not move the feet up or down the screen, so what rises is height. Every direction uses it.
+// Measured from the lower of the first and last frame's height. All 0 unless the animation rises kLeapMin px, and
+// for creatures that float anyway. Same code: tools/shadow_sheet.py leap_curve.
+constexpr float kLeapMin = 16.0f;
+std::vector<float> LeapCurve(const std::vector<PoseFrame>& side);
 // A creature pixel at (x, feet), h px up, in another creature's key shadow (creature_shadows; the composite's
 // keyShadowOn): the pixel's ray to the light lands on the floor at (x, feet) + h*L; the caster (anchor cax,
 // feet cfeet, ctop px tall, frame cleft..cleft+cw) blocks it when its cut-out point over that floor spot is

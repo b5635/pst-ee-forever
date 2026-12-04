@@ -1,19 +1,21 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Creature sprites x4 with SeedVR2 as video, and the .HDS files the hires module draws.
+"""Creature sprites x4 with SeedVR2, and the .HDS files the hires module draws.
 
-  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/sprites.py run    [--who "Nameless One"] [--only REGEX] [--server URL] [--max-px N]
-  ...                                                         build  [--who ..] [--only ..] [--out DIR]
-  ...                                                         status [--who ..]
+  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/farm.py --kinds sprites ...    upscales (all PCs) and builds
+  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/sprites.py build  [--who "Nameless One"] [--only REGEX] [--out DIR] [--force]
+  ...                                                         status [--who ..] [--only ..]
 
-run: every BAM of the creature (tools/sprite_depth/character_bams.txt) becomes clips of one frame after the other,
-cycle by cycle (directions in a row), on floor brown. --who "" = every creature, what is seen most first; start two `run`s per server, all share the work (ComfyUI does one clip at a time; the second run's clip is
-queued while the first one's is saved, or the GPU waits 10 s a clip). SeedVR2 sees neighbouring frames, so details stay put; on
-black the frames get a dotted rim, on a key colour the body takes the tint. Clips are cached in WORK (resumable).
-build: WORK -> <game>\\pst_forever\\assets\\hires\\sprites\\<BAM>.HDS (format: src/modules/hires/sprite_file.h).
+Every BAM of the creatures (tools/sprite_depth/character_bams.txt) becomes clips of one frame after the other, cycle by cycle
+(directions in a row), on floor brown: on black the frames get a dotted rim, on a key colour the body takes the tint.
+infer_each(): every frame is encoded and decoded alone, and the model sees them all in a row, so details stay put and nothing
+smears. (As a plain video, infer(), four frames share one latent: fast arms and wings turn to rags. Only for pictures held for four.)
+Clips are cached in WORK (resumable). build: WORK -> <game>\\pst_forever\\assets\\hires\\sprites\\<BAM>.HDS
+(format: src/modules/hires/sprite_file.h).
 """
-import argparse, io, os, re, struct, sys, time, zlib
+import argparse, io, os, re, struct, sys, zlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # else numpy reserves 1.5 GB per process
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "sprite_depth"))
@@ -22,15 +24,15 @@ from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
 import sprite_depth as S  # noqa: E402
-import batch as B  # noqa: E402
 import upscale as U  # noqa: E402
 
-WORK = r"D:\hires\work\sprites"
+WORK = r"D:\hires\work\sprites\each"
+TMP = r"D:\hires\work\tmp"
 OUT = r"C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\assets\hires\sprites"
 SCALE, BG = 4, (92, 78, 64)
 MARGIN = 1              # x1 px around a frame in the .HDS (the smooth outline reaches a little past the frame)
-CLIP_PX = 225 * 64 * 112  # x1 pixels per clip: what ComfyUI estimates for a free 16 GB card
-OVERLAP = 8             # frames shared by two clips when a cycle has to be cut
+CLIP_PX = 800_000       # x1 pixels per clip: 50,000 tokens, fine on 8 GB
+OVERLAP = 8             # frames shared by two clips when a cycle has to be cut (a third of a short clip at most)
 NO_REGION = 255
 CONTOUR = 0.5           # how much darker the line between two palette blocks is
 HAIR, SKIN = 4, 6        # palette blocks of every recoloured creature that has both
@@ -57,23 +59,28 @@ def bams(who, only):
 
 def body(idx):
   """S.body_mask without the floor shadow seen between legs, arms and weapons. A gap of the shadow entry inside the
-  figure is the artist's dark spot only where it is tiny, or small and above where the shadow lies on the floor."""
+  figure is the artist's dark spot only where it is tiny, or small and above where the shadow lies on the floor, and where
+  the body goes on all round it: in the open space under an arm it is a speck of shadow (the abishai's)."""
   m = S.surface_mask(idx)
   inner = S.body_mask(idx) & ~m
   if not inner.any(): return m
+  solid = m.copy()
   rows = np.nonzero(((idx == 1) & ~inner).any(1))[0]
   top = rows[0] - 3 if len(rows) else idx.shape[0]
   lab, _ = ndi.label(inner, np.ones((3, 3)))
   for j, sl in enumerate(ndi.find_objects(lab), 1):
     n = int((lab[sl] == j).sum())
-    if n < 4 or (n < 12 and sl[0].start < top): m |= lab == j
+    if n >= 4 and (n >= 12 or sl[0].start >= top): continue
+    blob = lab == j
+    ring = ndi.binary_dilation(blob, np.ones((3, 3))) & ~blob
+    if solid[ring].mean() > 0.7: m |= blob
   return m
 
 
-def cell_of(bam):
-  """(w, h, ax, ay) of the x1 cell every frame fits in, feet at (ax, ay); sides are multiples of 16."""
+def cell_of(bam, frames=None):
+  """(w, h, ax, ay) of the x1 cell every frame (or the given frame entries) fits in, feet at (ax, ay); sides are multiples of 16."""
   l = r = t = d = 1
-  for f in bam.frames:
+  for f in bam.frames if frames is None else [bam.frames[i] for i in frames]:
     ys, xs = np.nonzero(body(f.idx))
     if not len(xs): continue
     l, r = max(l, f.cx - xs.min()), max(r, xs.max() + 1 - f.cx)
@@ -82,12 +89,12 @@ def cell_of(bam):
   return w, h, int(l + (w - l - r) // 2), int(t + (h - t - d) // 2)
 
 
-def clip_cap(cell): return max(5, (CLIP_PX // (cell[0] * cell[1]) - 1) // 4 * 4 + 1)
+def clip_cap(cell): return max(5, CLIP_PX // (cell[0] * cell[1]))
 
 
 def clips(bam, cap):
   """Lists of (frame entry, keep): whole cycles together where they fit, long cycles cut with overlap."""
-  seen, seqs = set(), []
+  seen, seqs, overlap = set(), [], min(OVERLAP, cap // 3)
   for c in range(len(bam.cycles)):
     s = []
     for i in bam.cycle_frames(c):
@@ -105,8 +112,8 @@ def clips(bam, cap):
       continue
     at = 0
     while at < len(s):  # a cut cycle: the overlap frames give both sides neighbours, half belongs to each
-      a, b = max(0, at - OVERLAP), min(len(s), max(0, at - OVERLAP) + cap)
-      end = b if b == len(s) else b - OVERLAP // 2
+      a, b = max(0, at - overlap), min(len(s), max(0, at - overlap) + cap)
+      end = b if b == len(s) else b - overlap // 2
       out.append([(s[k], at <= k < end) for k in range(a, b)])
       at = end
   if cur: out.append(cur)
@@ -160,92 +167,115 @@ def frame_cell(bam, i, cell):
   return a
 
 
-def infer(comfy, tag, frames, model="7b"):
-  p = U.prompt("x", model, SCALE, f"pstf_sprites/{tag}")
-  del p["1"], p["2"]
-  n = -(-(len(frames) - 1) // 4) * 4 + 1  # SeedVR2 takes 4n+1 frames
-  lv = []
+def send(comfy, p, tag, frames):
+  """LoadImage nodes for the frames; the PNGs' names on the server."""
+  os.makedirs(TMP, exist_ok=True)
+  names = []
   for i, f in enumerate(frames):
-    buf = os.path.join(WORK, "tmp", f"pstf_{tag}_{i:03d}.png")
+    buf = os.path.join(TMP, f"pstf_{tag}_{i:03d}.png")
     Image.fromarray(f).save(buf)
-    p[f"L{i}"] = {"class_type": "LoadImage", "inputs": {"image": comfy.upload(buf)}}
+    names.append(comfy.upload(buf))
+    p[f"L{i}"] = {"class_type": "LoadImage", "inputs": {"image": names[-1]}}
     os.remove(buf)
-    lv.append([f"L{i}", 0])
-  lv += [lv[-1]] * (n - len(frames))
+  return names
+
+
+def join(p, tag, node, a, b, items, **more):
+  """All items in one, two by two."""
   k = 0
-  while len(lv) > 1:
+  while len(items) > 1:
     nx = []
-    for i in range(0, len(lv) - 1, 2):
+    for i in range(0, len(items) - 1, 2):
       k += 1
-      p[f"B{k}"] = {"class_type": "ImageBatch", "inputs": {"image1": lv[i], "image2": lv[i + 1]}}
-      nx.append([f"B{k}", 0])
-    lv = nx + ([lv[-1]] if len(lv) % 2 else [])
-  p["3"]["inputs"]["input"] = lv[0]
+      p[f"{tag}{k}"] = {"class_type": node, "inputs": {a: items[i], b: items[i + 1], **more}}
+      nx.append([f"{tag}{k}", 0])
+    items = nx + ([items[-1]] if len(items) % 2 else [])
+  return items[0]
+
+
+def fetch(comfy, p, tag, n, sent):
+  """Runs the job and brings its first n pictures back; nothing stays on the server's disk."""
   hist = comfy.run(p)
   ims = [i for o in hist["outputs"].values() for i in o.get("images", [])]
-  if len(ims) < len(frames): raise RuntimeError(f"{tag}: {len(ims)} images for {len(frames)} frames")
-  out, tmp = [], os.path.join(WORK, "tmp", f"{tag}.dl.png")
-  for im in ims[:len(frames)]:
+  if len(ims) < n: raise RuntimeError(f"{tag}: {len(ims)} images for {n} frames")
+  out, tmp = [], os.path.join(TMP, f"{tag}.dl.png")
+  for im in ims[:n]:
     comfy.download(im, tmp)
     out.append(np.asarray(Image.open(tmp).convert("RGB")))
   os.remove(tmp)
+  comfy.forget(ims, sent)
   return np.stack(out)
 
 
-def run(a):
-  """Several workers (one per ComfyUI server) share WORK: a .lock file claims a clip. A server that goes away is waited
-  for, its clip is free for the others meanwhile. The list is gone through again until nothing is left to do."""
-  os.makedirs(os.path.join(WORK, "tmp"), exist_ok=True)
-  comfy = U.Comfy(a.server)
-  say = lambda m: print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
-  jobs = []
-  for name in bams(a.who, a.only):
-    bam, _ = S.load_bam(name)
-    cell = cell_of(bam)
-    for c, frames in enumerate(clips(bam, clip_cap(cell))):
-      if len(frames) * cell[0] * cell[1] <= a.max_px: jobs.append((name, c, len(frames)))
-  say(f"{len(jobs)} clips for {a.server}")
-  fails, owner = {}, f"{a.server} {os.getpid()}"
-  while True:
-    B.wait_for(comfy, say)
-    worked = busy = 0
-    for k, (name, c, _) in enumerate(jobs):
-      done = os.path.join(WORK, f"{name}_{c:02d}.npz")
-      lock = done + ".lock"
-      if os.path.exists(done) or fails.get((name, c), 0) >= 2: continue
-      try: fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-      except FileExistsError:  # another worker has it (a lock left by a killed run: delete it)
-        busy += 1
-        continue
-      os.write(fd, owner.encode())
-      os.close(fd)
-      t0 = time.time()
-      try:
-        if os.path.exists(done): continue  # finished between the check and the lock
-        bam, _ = S.load_bam(name)
-        cell = cell_of(bam)
-        frames = clips(bam, clip_cap(cell))[c]
-        up = infer(comfy, f"{name}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in frames])
-        want = (cell[1] * SCALE, cell[0] * SCALE, 3)
-        if up.shape[1:] != want: raise RuntimeError(f"{name}: {up.shape[1:]}, expected {want}")
-        keep = np.array([j for j, (_, kp) in enumerate(frames) if kp])
-        np.savez_compressed(done + ".part.npz", rgb=up[keep], frame=np.array([frames[j][0] for j in keep]), cell=np.array(cell))
-        os.replace(done + ".part.npz", done)
-        worked += 1
-        say(f"{k + 1}/{len(jobs)} {name} clip {c}: {len(frames)} frames of {cell[0]}x{cell[1]} in {time.time() - t0:.0f} s")
-      except Exception as e:
-        lost = B.lost_server(e)
-        if not lost: fails[name, c] = fails.get((name, c), 0) + 1
-        say(f"{name} clip {c}: FAILED {str(e)[-400:]}")
-        os.remove(lock)
-        if lost: B.wait_for(comfy, say)
-        continue
-      finally:
-        if os.path.exists(lock) and open(lock).read() == owner: os.remove(lock)
-    if not worked:
-      if not busy: break
-      time.sleep(60)  # the last clips are with other workers: one may come back
-  say(f"run: done, {len(fails)} clips failed {sorted(fails)[:20]}")
+def infer(comfy, tag, frames, model="7b"):
+  """The frames as a video: four share one latent, so only for pictures held for four (see effects.infer)."""
+  p = U.prompt("x", model, SCALE, f"pstf_sprites/{tag}")
+  del p["1"], p["2"]
+  sent = send(comfy, p, tag, frames)
+  lv = [[f"L{i}", 0] for i in range(len(frames))]
+  lv += [lv[-1]] * (-(-(len(frames) - 1) // 4) * 4 + 1 - len(frames))  # SeedVR2 takes 4n+1 frames
+  p["3"]["inputs"]["input"] = join(p, "B", "ImageBatch", "image1", "image2", lv)
+  return fetch(comfy, p, tag, len(frames), sent)
+
+
+def infer_each(comfy, tag, frames, model="7b"):
+  """One latent per frame, put in a row for the model, each decoded alone."""
+  p = U.prompt("x", model, SCALE, f"pstf_sprites/{tag}")
+  for k in ("1", "2", "4", "7", "10"): del p[k]
+  n = len(frames)
+  sent = send(comfy, p, tag, frames)
+  p["3"]["inputs"]["input"] = join(p, "B", "ImageBatch", "image1", "image2", [[f"L{i}", 0] for i in range(n)])
+  for i in range(n):
+    p[f"I{i}"] = {"class_type": "ImageFromBatch", "inputs": {"image": ["3", 0], "batch_index": i, "length": 1}}
+    p[f"P{i}"] = {"class_type": "SeedVR2Preprocess", "inputs": {"resized_images": [f"I{i}", 0]}}
+    p[f"E{i}"] = {"class_type": "VAEEncode", "inputs": {"pixels": [f"P{i}", 0], "vae": ["5", 0]}}
+    p[f"T{i}"] = {"class_type": "LatentCut", "inputs": {"samples": ["9", 0], "dim": "t", "index": i, "amount": 1}}
+    p[f"D{i}"] = {"class_type": "VAEDecode", "inputs": {"samples": [f"T{i}", 0], "vae": ["5", 0]}}
+  z = join(p, "C", "LatentConcat", "samples1", "samples2", [[f"E{i}", 0] for i in range(n)], dim="t")
+  p["8"]["inputs"]["vae_conditioning"] = p["9"]["inputs"]["latent_image"] = z
+  p["11"]["inputs"]["images"] = join(p, "J", "ImageBatch", "image1", "image2", [[f"D{i}", 0] for i in range(n)])
+  return fetch(comfy, p, tag, n, sent)
+
+
+# What farm.py asks of every kind of art: names(only), jobs(name) -> [(clip, x1 pixels)], clip_file, make(comfy, name, clip), build_job.
+NOT_HERE = {"POSMAIN", "IGHEAD"}  # placed as area animations: area_anims.py makes them in their map
+
+
+def names(only=""): return [n for n in bams("", only) if n not in NOT_HERE]
+
+
+def clip_file(name, c): return os.path.join(WORK, f"{name}_{c:02d}.npz")
+
+
+def jobs(name):
+  bam, _ = S.load_bam(name)
+  cell = cell_of(bam)
+  out = []
+  for c, f in enumerate(clips(bam, clip_cap(cell))):
+    w, h, _, _ = cell_of(bam, [i for i, _ in f])
+    out.append((c, len(f) * w * h))
+  return out
+
+
+def save_clip(fn, up, frames, cell):
+  """frames: [(frame entry, keep)]."""
+  if up.shape[1:] != (cell[1] * SCALE, cell[0] * SCALE, 3): raise RuntimeError(f"{fn}: {up.shape[1:]}, cell {cell}")
+  keep = [j for j, (_, k) in enumerate(frames) if k]
+  os.makedirs(os.path.dirname(fn), exist_ok=True)
+  np.savez_compressed(fn + ".part.npz", rgb=up[keep], frame=np.array([frames[j][0] for j in keep]), cell=np.array(cell))
+  os.replace(fn + ".part.npz", fn)
+
+
+def make(comfy, name, c):
+  bam, _ = S.load_bam(name)
+  frames = clips(bam, clip_cap(cell_of(bam)))[c]
+  cell = cell_of(bam, [i for i, _ in frames])  # an arm stretched to the left needs no room on the right
+  up = infer_each(comfy, f"{name}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in frames])
+  save_clip(clip_file(name, c), up, frames, cell)
+  return f"{len(frames)} frames of {cell[0]}x{cell[1]}"
+
+
+def build_job(name, force=False): return build_one((name, os.path.join(OUT, f"{name}.HDS"), force))
 
 
 def matte(up, m):
@@ -406,7 +436,7 @@ def bc3(rgba):
   return buf.getvalue()[128:]
 
 
-def write_hds(dst, bam, raw, frames, regions, margin=MARGIN):
+def write_hds(dst, bam, raw, frames, regions, margin=MARGIN, scale=SCALE):
   """frames: per BAM frame entry None or (RGBA x4, x1 texels, palette blocks or None). Returns the file size."""
   nf, nc, nl = len(bam.frames), len(bam.cycles), len(bam.lookup)
   o_fr = 32
@@ -422,7 +452,7 @@ def write_hds(dst, bam, raw, frames, regions, margin=MARGIN):
     table += struct.pack("<HHhhII", f.w, f.h, f.cx, f.cy, at if blob else 0, len(blob))
     blobs.append(blob)
     at += len(blob)
-  head = struct.pack("<4sHBBHHIIIII", b"HDS1", 2 if regions else 1, SCALE, margin, nf, nc, o_fr, o_cy, o_lu, nl, zlib.crc32(raw))
+  head = struct.pack("<4sHBBHHIIIII", b"HDS1", 2 if regions else 1, scale, margin, nf, nc, o_fr, o_cy, o_lu, nl, zlib.crc32(raw))
   body_ = head + table + b"".join(struct.pack("<HH", *c) for c in bam.cycles) + struct.pack(f"<{nl}H", *bam.lookup) + b"".join(blobs)
   with open(dst + ".part", "wb") as fo: fo.write(body_)
   os.replace(dst + ".part", dst)
@@ -433,17 +463,17 @@ def build_one(job):
   name, dst, force = job
   bam, raw = S.load_bam(name)
   cell = cell_of(bam)
-  files = [os.path.join(WORK, f"{name}_{c:02d}.npz") for c in range(len(clips(bam, clip_cap(cell))))]
+  files = [clip_file(name, c) for c in range(len(clips(bam, clip_cap(cell))))]
+  if not files: return name, ""  # a BAM with no picture
   if not all(os.path.exists(f) for f in files): return name, "missing"
   if not force and os.path.exists(dst) and os.path.getmtime(dst) >= max(map(os.path.getmtime, files)): return name, ""
   hd = {}
   for fn in files:
     z = np.load(fn)
-    if tuple(z["cell"]) != cell: raise RuntimeError(f"{fn}: cell {z['cell']}, expected {cell}")
-    rgb = z["rgb"]
-    for j, i in enumerate(z["frame"]): hd[int(i)] = rgb[j]
+    rgb, at = z["rgb"], tuple(int(v) for v in z["cell"])
+    for j, i in enumerate(z["frame"]): hd[int(i)] = rgb[j], at
   pal, reg = guide_palette(bam), used_regions(bam)
-  size = write_hds(dst, bam, raw, (hd_frame(f, hd[i], cell, pal, reg) if i in hd else None for i, f in enumerate(bam.frames)), reg.any())
+  size = write_hds(dst, bam, raw, (hd_frame(f, *hd[i], pal, reg) if i in hd else None for i, f in enumerate(bam.frames)), reg.any())
   return name, f"{name}: {len(hd)}/{len(bam.frames)} frames, {size / 1048576:.1f} MB"
 
 
@@ -474,19 +504,17 @@ def status(a):
     cl = clips(bam, clip_cap(cell))
     tot += len(cl)
     fr += sum(kp for c in cl for _, kp in c)
-    done += sum(os.path.exists(os.path.join(WORK, f"{name}_{c:02d}.npz")) for c in range(len(cl)))
+    done += sum(os.path.exists(clip_file(name, c)) for c in range(len(cl)))
   print(f"{done}/{tot} clips done, {fr} frames in all")
 
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
-  ap.add_argument("cmd", choices=["run", "build", "status"])
+  ap.add_argument("cmd", choices=["build", "status"])
   ap.add_argument("--who", default="Nameless One")
   ap.add_argument("--only", default="")
-  ap.add_argument("--server", default="http://127.0.0.1:8188")
   ap.add_argument("--out", default=OUT)
   ap.add_argument("--force", action="store_true")
-  ap.add_argument("--max-px", type=int, default=1 << 30, help="run: leave clips with more x1 pixels than this to bigger cards")
   ap.add_argument("--jobs", type=int, default=6, help="build: BAMs at a time")
   a = ap.parse_args()
-  {"run": run, "build": build, "status": status}[a.cmd](a)
+  {"build": build, "status": status}[a.cmd](a)

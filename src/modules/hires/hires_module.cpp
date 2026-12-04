@@ -71,7 +71,7 @@ void InstallHires(const IniMap& file) {
   // Test runs that are not about HD art load faster without it: tools\launch.ps1 sets PSTF_HIRES=0 for them.
   char env[8] = {};
   if (GetEnvironmentVariableA("PSTF_HIRES", env, sizeof env) && env[0] == '0') {
-    for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects"}) ini[key] = "0";
+    for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects", "hires.animations"}) ini[key] = "0";
     Log("hires: PSTF_HIRES=0, all HD art off for this run");
   }
   InstallHiresSprites(ini);

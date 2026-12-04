@@ -11,6 +11,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -61,7 +62,9 @@ struct Settings {
   bool hand_lights = true, buff_lights = true;
   // phase 2: sprite buffer (depth maps), LM as the sprites' ambient, sprite occlusion, key-light shadows
   bool sprite_lighting = true, sprite_occlusion = true, key_shadows = true, point_shadows = true,
-       shadow_fill = true, creature_shadows = false;
+       shadow_fill = true, creature_shadows = false, shadow_feet = true, shadow_fall = true,
+       shadow_jump = true, shadow_burning = true;
+  float shadow_burning_strength = 0.7f;  // share of his own light a burning creature's shadow takes
   float sprite_normal_strength = 0.6f, sprite_light_gain = 1.0f, key_shadow_strength = 0.8f,
         key_shadow_length = 0.55f, key_shadow_blur = 1.0f;
   float weapon_glow_radius = 70.0f, weapon_glow_gain = 0.3f;
@@ -192,7 +195,7 @@ struct InfoUni {
 } g_iu = {};
 struct ShadowUni {
   int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax, depth,
-      mirror, crowd_cov;
+      mirror, crowd_cov, lie;
 } g_su = {};
 // Caster silhouette atlas (lighting_logic kSil*): slot i = g_casters[i]'s own mask, rebuilt every frame.
 unsigned g_sil_prog = 0, g_sil_tex = 0, g_sil_fbo = 0;
@@ -211,11 +214,21 @@ struct Caster {
   unsigned tex = 0;  // its depth frame (the silhouette the cut-outs read)
   int mirror = 0;
   int slot = -1;     // its silhouette atlas slot (-1: past kSilMax)
+  bool burning = false;  // the body inside a self-lit creature's flames (shadow_burning)
+  bool casts = true;  // false: a burning creature with no body file (it is the light)
+  std::shared_ptr<const GroundLine> ground;  // where its feet stand (null: none found)
+  float stand = 0;  // ground->stand, 0 in the fall of a creature that floats
+  float lie = 0;   // 1 = lies on the floor (shadow_fall)
+  float lift = 0;  // px its feet are off the floor in a leap (shadow_jump)
 };
 std::vector<Caster> g_casters;
 unsigned g_lshadow_tex = 0, g_lshadow_fbo = 0;  // one light's creature shadows (light-buffer px), reused per light
 int g_lshadow_lights = 0, g_lshadow_casts = 0;  // probe: lights with creature shadows, shadows drawn (last frame)
 std::vector<uint64_t> g_dep_names;  // sorted packed names of the .DEP files in assets\sprites\depth
+// Burning creatures (Ignus): the body without its flames, same format (assets\sprites\body, data/shadowbody).
+std::vector<uint64_t> g_body_names;
+constexpr uint64_t kBodyKey = 1ull << 63;  // resrefs are ASCII: marks a body file in the caches below
+int g_body_casts = 0;  // probe: burning creatures casting their body's shadow this frame
 struct DepEntry {
   uint64_t name = 0;
   DepFile file;
@@ -229,7 +242,20 @@ struct DepTex {
   unsigned tex = 0;
   int w = 0, h = 0;
   uint64_t used = 0;
+  std::shared_ptr<const GroundLine> ground;
 };
+struct Fall {
+  uint64_t name = 0;
+  int cycle = 0;
+  bool floats = false;     // Morte: hovers when it is up (FloatsUp)
+  std::vector<float> lie;  // per frame of the cycle (lighting_logic LieCurve)
+};
+struct Leap {
+  uint64_t name = 0;
+  std::vector<float> lift;  // per frame, every direction (lighting_logic LeapCurve); empty = no leap
+};
+std::vector<Leap> g_leaps;  // every animation that could hold a leap seen this session
+std::vector<Fall> g_falls;  // every death / get-up cycle seen this session (a few floats each)
 std::vector<DepTex> g_dep_tex;  // uploaded frames (LRU, 384)
 int g_spr_drawn = 0, g_spr_depth = 0, g_spr_seen = 0;  // probe: this frame
 float g_spr_lm_sum = 0;
@@ -795,9 +821,20 @@ void main() {
 }
 )";
 
-// Key-light shadow of one creature (lighting_logic KeyShadowSource): for each floor point, the sprite pixel
+// The shadow mesh hands each floor point its sprite point (area px) as the texture coordinate.
+const char* kShadowVs = R"(#version 130
+uniform vec2 u_target;
+out vec2 v_src;
+void main() {
+  v_src = gl_MultiTexCoord0.xy;
+  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
+}
+)";
+
+// Key-light shadow of one creature (lighting_logic KeyShadowSource; u_mode 2 = the mesh of ShadowPoint): for each floor point, the sprite pixel
 // whose projection lands there; its coverage darkens (blend MAX into the shadow buffer).
 const char* kShadowFs = R"(#version 130
+in vec2 v_src;
 uniform sampler2D u_cov;
 uniform sampler2D u_height;
 uniform vec4 u_map;
@@ -809,12 +846,14 @@ uniform vec2 u_dir;   // KeyShadowFrame L (along the light)
 uniform vec2 u_wid;   // KeyShadowFrame W (across it)
 uniform float u_ax;   // the sprite's anchor x (area px)
 uniform float u_k;     // strength (the value written; the composite multiplies the light by 1 - value)
-uniform int u_mode;    // 0 key-light silhouette, 1 contact shadow: ellipse at (u_src.x, u_feet), radii u_dir
+uniform int u_mode;    // 0 silhouette hinged at the anchor, 1 contact shadow: ellipse at (u_src.x, u_feet), radii
+                       // u_dir, 2 silhouette standing on its feet (DrawCutoutFeet's mesh, v_src = the sprite point)
 uniform float u_blur;  // key_shadow_blur / 100 (0 = one tap)
 uniform float u_texel;
 uniform int u_hasHeight;
 uniform sampler2D u_depth;  // the caster's own depth frame (R32F, frame px; > 0 = its silhouette)
 uniform int u_mirror;
+uniform float u_lie;        // 1 = the body lies on the floor: no head far from its shadow (soft edge, fade)
 uniform int u_crowdCov;     // 1 = read the shared coverage instead (PSTF_LightSet crowd_coverage, A/B)
 bool wallAt(vec2 m) {
   if (u_hasHeight == 0) return false;
@@ -825,6 +864,7 @@ bool wallAt(vec2 m) {
 void main() {
   vec2 phys = gl_FragCoord.xy * u_toPhys;
   vec2 m = phys * u_map.xy + u_map.zw;
+  vec2 jx = dFdx(v_src), jy = dFdy(v_src);  // sprite px per light-buffer px (mode 2)
   if (u_mode == 1) {  // lighting_logic ContactShadow
     float r = length((m - vec2(u_src.x, u_feet)) / u_dir);
     if (r >= 1.0 || wallAt(m)) discard;
@@ -835,7 +875,7 @@ void main() {
   float top = u_feet - u_src.y;
   float det = u_wid.x * u_dir.y - u_wid.y * u_dir.x;
   vec2 q0 = m - vec2(u_ax, u_feet);
-  float zc = clamp((u_wid.x * q0.y - u_wid.y * q0.x) / det, 0.0, top);
+  float zc = clamp(u_mode == 2 ? u_feet - v_src.y : (u_wid.x * q0.y - u_wid.y * q0.x) / det, 0.0, top) * (1.0 - u_lie);
   // lighting_logic KeyShadowBlur: a small disc of taps in floor space, a little wider toward the head
   float rad = u_blur * (0.5 + 0.03 * zc);
   float sum = 0.0, w = 0.0;
@@ -846,10 +886,17 @@ void main() {
       o = vec2(cos(ang), sin(ang)) * rad * (i > 6 ? 1.0 : 0.5);
     }
     w += 1.0;
-    vec2 q = m + o - vec2(u_ax, u_feet);
-    float z = (u_wid.x * q.y - u_wid.y * q.x) / det;
-    if (z <= 0.0 || z > top) continue;
-    vec2 s = vec2(u_ax + (q.x * u_dir.y - q.y * u_dir.x) / det, u_feet - z);
+    vec2 s;
+    if (u_mode == 2) {
+      vec2 b = o / (u_map.xy * u_toPhys);
+      vec2 d = jx * b.x + jy * b.y;
+      s = v_src + d * min(1.0, 24.0 / max(length(d), 0.001));  // a folded leg: the step stays near it
+    } else {
+      vec2 q = m + o - vec2(u_ax, u_feet);
+      float z = (u_wid.x * q.y - u_wid.y * q.x) / det;
+      if (z <= 0.0 || z > top) continue;
+      s = vec2(u_ax + (q.x * u_dir.y - q.y * u_dir.x) / det, u_feet - z);
+    }
     if (s.x < u_src.x || s.x >= u_src.x + u_src.z) continue;
     if (u_crowdCov == 1) {  // the old read (A/B probe only): everyone's coverage inside this frame rect
       ivec2 cp = ivec2(floor((s - u_map.zw) / u_map.xy + u_vpOrigin));
@@ -937,7 +984,7 @@ bool SetUp() {
   g_fill_prog = Link(kLightVs, kFillFs, "fill");
   g_post_prog = Link(kLightVs, kPostFs, "bloom");
   g_info_prog = Link(kLightVs, kInfoFs, "sprite info");
-  g_shadow_prog = Link(kLightVs, kShadowFs, "key shadow");
+  g_shadow_prog = Link(kShadowVs, kShadowFs, "key shadow");
   g_paint_prog = Link(kLightVs, kPaintFs, "painted glow");
   g_sil_prog = Link(kLightVs, kSilFs, "silhouette atlas");
   if (!g_light_prog || !g_comp_prog || !g_fill_prog || !g_post_prog || !g_info_prog || !g_shadow_prog ||
@@ -1025,7 +1072,7 @@ bool SetUp() {
           gl.GetUniformLocation(sp, "u_mode"),   gl.GetUniformLocation(sp, "u_blur"),
           gl.GetUniformLocation(sp, "u_wid"),    gl.GetUniformLocation(sp, "u_ax"),
           gl.GetUniformLocation(sp, "u_depth"),  gl.GetUniformLocation(sp, "u_mirror"),
-          gl.GetUniformLocation(sp, "u_crowdCov")};
+          gl.GetUniformLocation(sp, "u_crowdCov"), gl.GetUniformLocation(sp, "u_lie")};
   gl.ActiveTexture(kTexture0);
   g_scene_tex = NewTexture(kNearest);
   g_light_tex = NewTexture(kLinear);
@@ -1459,8 +1506,15 @@ bool HasDepth(const char* res) {
   return std::binary_search(g_dep_names.begin(), g_dep_names.end(), PackResRef(res));
 }
 
-const DepFile* LoadDep(const char* res) {
-  const uint64_t name = PackResRef(res);
+bool HasBody(const char* res) {
+  return res && res[0] && std::binary_search(g_body_names.begin(), g_body_names.end(), PackResRef(res));
+}
+
+uint64_t DepKey(const char* res, bool body) { return PackResRef(res) | (body ? kBodyKey : 0); }
+
+// body: the flameless body file instead of the depth file.
+const DepFile* LoadDep(const char* res, bool body = false) {
+  const uint64_t name = DepKey(res, body);
   for (DepEntry& e : g_deps)
     if (e.name == name) {
       e.used = g_frames;
@@ -1477,7 +1531,7 @@ const DepFile* LoadDep(const char* res) {
   e.used = g_frames;
   std::vector<uint8_t> buf;
   std::string r(res);
-  const std::string path = std::string(DataDir()) + "\\assets\\sprites\\depth\\" + r + ".DEP";
+  const std::string path = std::string(DataDir()) + "\\assets\\sprites\\" + (body ? "body\\" : "depth\\") + r + ".DEP";
   e.ok = ReadFile(path, &buf) && ParseDep(std::move(buf), &e.file);
   if (!e.ok) Log("lighting: depth file %s unreadable", path.c_str());
   g_deps.push_back(std::move(e));
@@ -1486,12 +1540,13 @@ const DepFile* LoadDep(const char* res) {
 
 // The depth texture of a creature draw's frame (R32F, frame px) and the frame's size and centre; 0 when
 // there is none.
-unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int* cx, int* cy) {
-  const DepFile* dep = LoadDep(res);
+unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int* cx, int* cy,
+                      std::shared_ptr<const GroundLine>* ground, bool body = false) {
+  const DepFile* dep = LoadDep(res, body);
   if (!dep) return 0;
   const int index = dep->FrameIndex(cycle, frame);
   if (index < 0) return 0;
-  const uint64_t name = PackResRef(res);
+  const uint64_t name = DepKey(res, body);
   for (DepTex& t : g_dep_tex)
     if (t.name == name && t.index == index) {
       t.used = g_frames;
@@ -1499,6 +1554,7 @@ unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int
       *h = t.h;
       *cx = dep->frames[size_t(index)].cx;
       *cy = dep->frames[size_t(index)].cy;
+      *ground = t.ground;
       return t.tex;
     }
   std::vector<float> heights;
@@ -1520,6 +1576,9 @@ unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int
   slot->w = f.w;
   slot->h = f.h;
   slot->used = g_frames;
+  auto line = std::make_shared<GroundLine>();
+  slot->ground = FindGroundLine(heights, f.w, f.h, f.cy, line.get()) ? line : nullptr;
+  *ground = slot->ground;
   auto& gl = g_gl;
   gl.ActiveTexture(kTexture0);
   gl.BindTexture(kTex2D, slot->tex);
@@ -1531,6 +1590,82 @@ unsigned DepthTexture(const char* res, int cycle, int frame, int* w, int* h, int
   *cx = f.cx;
   *cy = f.cy;
   return slot->tex;
+}
+
+// The silhouettes of one cycle. False when the depth file has no such cycle or a frame cannot be read.
+bool ReadCycle(const DepFile& dep, int cycle, std::vector<PoseFrame>* poses) {
+  if (cycle < 0 || size_t(cycle) >= dep.cycle_count.size()) return false;
+  poses->assign(dep.cycle_count[size_t(cycle)], PoseFrame());
+  for (size_t i = 0; i < poses->size(); ++i) {
+    const int index = dep.FrameIndex(cycle, int(i));
+    PoseFrame& p = (*poses)[i];
+    if (index < 0 || !dep.Heights(index, &p.heights)) return false;
+    const DepFrame& f = dep.frames[size_t(index)];
+    p.w = f.w, p.h = f.h, p.cx = f.cx, p.cy = f.cy;
+  }
+  return true;
+}
+
+// How many px the feet are off the floor in this frame (0 unless the animation leaps). The first frame of an
+// animation reads its side view once.
+float LiftAt(const char* res, int cycle, int frame) {
+  if (!g_set.shadow_jump || frame < 0 || !CanLeap(res)) return 0.0f;
+  const uint64_t name = PackResRef(res);
+  auto at = [&](const Leap& l) { return size_t(frame) < l.lift.size() ? l.lift[size_t(frame)] : 0.0f; };
+  for (const Leap& l : g_leaps)
+    if (l.name == name) return at(l);
+  const DepFile* dep = LoadDep(res);
+  if (!dep) return 0.0f;
+  Leap leap;
+  leap.name = name;
+  const size_t cycles = dep->cycle_count.size();
+  bool same = cycles >= 5;  // a direction each, and the same frames in each
+  for (size_t c = 1; same && c < cycles; ++c) same = dep->cycle_count[c] == dep->cycle_count[0];
+  std::vector<PoseFrame> side;
+  if (same && ReadCycle(*dep, int(cycles / 2), &side)) leap.lift = LeapCurve(side);
+  if (std::any_of(leap.lift.begin(), leap.lift.end(), [](float v) { return v > 0; })) {
+    std::string row;
+    for (float v : leap.lift) row += " " + std::to_string(int(v + 0.5f));
+    Log("lighting: leap: %s, px off the floor per frame:%s", res, row.c_str());
+  } else {
+    leap.lift.clear();
+  }
+  g_leaps.push_back(std::move(leap));
+  return at(g_leaps.back());
+}
+
+// How far down the body is in this frame of a death or get-up (0 for every other animation). The first frame of a
+// cycle reads the whole cycle's silhouettes once.
+float LieAt(const char* res, int cycle, int frame, bool* floats, bool body) {
+  *floats = false;
+  const FallKind kind = FallOf(res);
+  if (!g_set.shadow_fall || kind == FallKind::None || frame < 0) return 0.0f;
+  const uint64_t name = DepKey(res, body);
+  for (const Fall& f : g_falls)
+    if (f.name == name && f.cycle == cycle) {
+      *floats = f.floats;
+      return size_t(frame) < f.lie.size() ? f.lie[size_t(frame)] : 0.0f;
+    }
+  const DepFile* dep = LoadDep(res, body);
+  if (!dep) return 0.0f;
+  LARGE_INTEGER t0, t1, hz;
+  QueryPerformanceCounter(&t0);
+  std::vector<PoseFrame> poses;
+  const bool ok = ReadCycle(*dep, cycle, &poses);
+  Fall fall;
+  fall.name = name;
+  fall.cycle = cycle;
+  if (ok) fall.lie = LieCurve(poses, kind);
+  *floats = fall.floats = ok && FloatsUp(poses, kind);
+  QueryPerformanceCounter(&t1);
+  QueryPerformanceFrequency(&hz);
+  std::string row;
+  for (float v : fall.lie) row += " " + std::to_string(int(100.0f * v + 0.5f));
+  Log("lighting: fall: %s cycle %d (%s%s), %% down per frame:%s (%.1f ms)", res, cycle,
+      kind == FallKind::Die ? "dies" : "gets up", fall.floats ? ", floats" : "", ok ? row.c_str() : " depth file unreadable",
+      1000.0 * double(t1.QuadPart - t0.QuadPart) / double(hz.QuadPart));
+  g_falls.push_back(std::move(fall));
+  return size_t(frame) < g_falls.back().lie.size() ? g_falls.back().lie[size_t(frame)] : 0.0f;
 }
 
 // The shadow program with this frame's view, coverage and height map (mode 0, cut-out silhouettes).
@@ -1556,6 +1691,66 @@ void SetUpShadowProg(const ViewMap& vm, float vx, float vy, float to_phys, bool 
   gl.ActiveTexture(kTexture0);
 }
 
+// One creature's cut-out standing on its feet (lighting_logic ShadowPoint, shadow_feet): a mesh over its frame,
+// fine from the ground line to where the plain cut-out takes over, one row above that. Leaves u_mode at 0.
+void DrawCutoutFeet(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float to_phys) {
+  auto& gl = g_gl;
+  const GroundLine& g = *r.ground;
+  const float reach = KeyShadowBlur(r.feet - r.top, g_set.key_shadow_blur) + 1.0f;
+  const float pad = std::min(16.0f, reach / std::max(0.1f, std::sqrt(f.lx * f.lx + f.ly * f.ly)));  // sprite px
+  constexpr int kRows = 10;  // below the line, 8 steps up to the fade height, the rest
+  const int cols = std::max(4, std::min(20, int((r.w + 2 * pad) / 4.0f)));
+  struct V {
+    float x, y, s, t;
+  };
+  std::vector<V> v(size_t(cols + 1) * (kRows + 1));
+  for (int i = 0; i <= cols; ++i) {
+    const float sx = -pad + (r.w + 2 * pad) * float(i) / float(cols);      // screen x in the frame
+    const float gy = g.At(r.mirror ? r.w - sx : sx);                       // frame y of the ground there
+    const float zg = r.feet - (r.top + gy), u = r.left + sx - r.ax;
+    for (int j = 0; j <= kRows; ++j) {
+      float fy = j == 0 ? gy + pad : j == kRows ? -pad : gy - g.fade * float(j - 1) / float(kRows - 2);
+      fy = std::max(fy, -pad);
+      const float z = r.feet - (r.top + fy);
+      float px = 0, py = 0;
+      ShadowPoint(f, u, z, zg, g.fade, r.stand, &px, &py, r.lie, r.lift);
+      V& o = v[size_t(j) * (cols + 1) + i];
+      ToPhys(vm, r.ax + px, r.feet + py, &o.x, &o.y);
+      o.x /= to_phys, o.y /= to_phys;
+      o.s = r.left + sx, o.t = r.top + fy;
+    }
+  }
+  gl.Uniform1i(g_su.mode, 2);
+  gl.Begin(kQuads);
+  for (int j = 0; j < kRows; ++j)
+    for (int i = 0; i < cols; ++i) {
+      const size_t a = size_t(j) * (cols + 1) + i, b = a + cols + 1;
+      for (size_t k : {a, a + 1, b + 1, b}) {
+        gl.TexCoord2f(v[k].s, v[k].t);
+        gl.Vertex2f(v[k].x, v[k].y);
+      }
+    }
+  gl.End();
+  const float near_floor = (1.0f - r.lie) * std::max(0.0f, 1.0f - r.lift / 16.0f);
+  if (r.stand >= 0.5f && near_floor > 0.1f) {  // a patch under each foot on the ground, as dark as the shadow (blend MAX joins them)
+    gl.Uniform1i(g_su.mode, 1);
+    for (const GroundLine::Foot& foot : g.feet) {
+      const float fx = r.left + (r.mirror ? r.w - foot.x : foot.x) + r.lift * f.lx;
+      const float fy = r.top + foot.y - 1.0f + r.lift * (1.0f + f.ly);
+      gl.Uniform4f(g_su.src, fx, fy, 0, 0);
+      gl.Uniform1f(g_su.feet, fy);
+      const float rx = foot.rx * near_floor, ry = foot.ry * near_floor;  // gone once it lies or is in the air
+      gl.Uniform2f(g_su.dir, rx, ry);
+      float x0, y0, x1, y1;
+      ToPhys(vm, fx - rx, fy - ry, &x0, &y0);
+      ToPhys(vm, fx + rx, fy + ry, &x1, &y1);
+      Quad(std::min(x0, x1) / to_phys - 1, std::min(y0, y1) / to_phys - 1, std::max(x0, x1) / to_phys + 1,
+           std::max(y0, y1) / to_phys + 1);
+    }
+  }
+  gl.Uniform1i(g_su.mode, 0);
+}
+
 // One creature's cut-out shadow (lighting_logic KeyShadowFrame / KeyShadowSource) for frame f: a quad over
 // the projection of its frame rect's corners, padded by the soft edge (light-buffer px).
 void DrawCutout(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float to_phys) {
@@ -1567,8 +1762,10 @@ void DrawCutout(const Caster& r, const ShadowFrame& f, const ViewMap& vm, float 
   gl.Uniform1f(g_su.feet, r.feet);
   gl.Uniform1f(g_su.ax, r.ax);
   gl.Uniform1i(g_su.mirror, r.mirror);
+  gl.Uniform1f(g_su.lie, g_set.shadow_feet && r.ground ? r.lie : 0.0f);
   gl.ActiveTexture(kTexture0);
   gl.BindTexture(kTex2D, r.tex);
+  if (g_set.shadow_feet && r.ground) return DrawCutoutFeet(r, f, vm, to_phys);
   const float pad = KeyShadowBlur(top_h, g_set.key_shadow_blur) + 1.0f;  // the soft edge reaches past it
   float xa = 1e30f, xb = -1e30f, ya = 1e30f, yb = -1e30f;
   for (int c = 0; c < 4; ++c) {
@@ -1599,7 +1796,7 @@ void BuildSilhouettes() {
   gl.Uniform1i(g_slu.depth, 0);
   gl.ActiveTexture(kTexture0);
   for (Caster& c : g_casters) {
-    if (g_sil_slots >= kSilMax || NoShadowAt(c.ax, c.feet)) continue;  // the composite skips the same ones
+    if (g_sil_slots >= kSilMax || !c.casts) continue;  // the composite skips the same ones
     c.slot = g_sil_slots++;
     int x = 0, y = 0;
     SilSlotOrigin(c.slot, &x, &y);
@@ -1611,6 +1808,31 @@ void BuildSilhouettes() {
   }
 }
 
+// shadow_burning: self-lit creatures (Ignus) cast the shadow of the solid body inside the flames. They are in no
+// sprite buffer: casters only. Returns how many.
+int AddBurningBodies(const engine::EngineSpriteDraw* d, int n, float ox, float oy) {
+  int added = 0;
+  for (int i = 0; i < n; ++i) {
+    if (!d[i].self_lit || !HasBody(d[i].resref)) continue;
+    int w = 0, h = 0, cx = 0, cy = 0;
+    std::shared_ptr<const GroundLine> ground;
+    const unsigned tex = DepthTexture(d[i].resref, d[i].cycle, d[i].frame, &w, &h, &cx, &cy, &ground, true);
+    if (!tex || !ground) continue;
+    Caster c{float(d[i].mirror ? d[i].anchor_x - (w - cx) : d[i].anchor_x - cx) + ox, float(d[i].anchor_y - cy) + oy,
+             float(w), float(h), float(d[i].anchor_y) + oy, float(d[i].anchor_x) + ox};
+    c.tex = tex;
+    c.mirror = d[i].mirror ? 1 : 0;
+    c.ground = ground;
+    bool floats = false;
+    c.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, true);
+    c.burning = true;
+    c.stand = 0.0f;  // he hovers in every pose (feet up to 38 px off the floor): the plain cut-out, until he falls
+    g_casters.push_back(c);
+    ++added;
+  }
+  return added;
+}
+
 // Builds the sprite buffer (one quad per creature frame drawn this frame) and the key-light shadows.
 void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, int vy, int vw, int vh, bool has_h) {
   auto& gl = g_gl;
@@ -1619,10 +1841,16 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   g_spr_lm_sum = 0;
   int n = 0;
   const engine::EngineSpriteDraw* d = engine::SpriteDraws(&n);
-  g_spr_seen = n;
+  g_spr_seen = 0;
+  bool bodies = false;  // a burning creature can cast with no other creature in view
+  for (int i = 0; i < n; ++i) {
+    g_spr_seen += !d[i].self_lit;
+    bodies = bodies || (d[i].self_lit && g_set.shadow_burning);
+  }
   g_shadow_drawn = false;
   g_contact_drawn = 0;
   g_key_drawn = 0;
+  g_body_casts = 0;
   g_casters.clear();
   gl.BindFramebuffer(kFramebuffer, g_info_fbo);
   gl.Viewport(0, 0, vw, vh);
@@ -1632,7 +1860,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   gl.Viewport(0, 0, g_light_w, g_light_h);
   gl.ClearColor(0, 0, 0, 0);
   gl.Clear(kColorBit);
-  if (!g_set.sprite_lighting || n == 0 || !g_cov_used) return;
+  if (!g_set.sprite_lighting || n == 0 || (!g_cov_used && !bodies)) return;
   const uint64_t area = engine::WorldPassArea();
   gl.BindFramebuffer(kFramebuffer, g_info_fbo);
   gl.Viewport(0, 0, vw, vh);
@@ -1645,8 +1873,10 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   std::vector<Drawn>& drawn = g_casters;
   std::vector<char> in_buffer(size_t(n), 0);  // this draw is in the sprite buffer: it can cast a key shadow
   for (int i = 0; i < n; ++i) {
+    if (d[i].self_lit) continue;  // AddBurningBodies
     int tw = 0, th = 0, tcx = 0, tcy = 0;
-    const unsigned tex = DepthTexture(d[i].resref, d[i].cycle, d[i].frame, &tw, &th, &tcx, &tcy);
+    std::shared_ptr<const GroundLine> ground;
+    const unsigned tex = DepthTexture(d[i].resref, d[i].cycle, d[i].frame, &tw, &th, &tcx, &tcy, &ground);
     if (!tex) continue;
     in_buffer[size_t(i)] = 1;
     // frame rect from the depth file (FxCellRect with the BAM frame's own size and centre)
@@ -1659,6 +1889,12 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     Drawn r{left + ox, top + oy, float(tw), float(th), float(d[i].anchor_y) + oy, float(d[i].anchor_x) + ox};
     r.tex = tex;
     r.mirror = d[i].mirror ? 1 : 0;
+    r.ground = ground;
+    r.casts = !NoShadowAt(r.ax, r.feet);
+    bool floats = false;
+    r.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, false);
+    r.stand = r.ground && !floats ? r.ground->stand : 0.0f;
+    r.lift = LiftAt(d[i].resref, d[i].cycle, d[i].frame);
     gl.UseProgram(g_info_prog);
     gl.ActiveTexture(kTexture0);
     gl.BindTexture(kTex2D, tex);
@@ -1676,9 +1912,10 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     ++g_spr_drawn;
   }
   g_sprites_valid = g_spr_drawn > 0;
+  if (g_set.shadow_burning) g_body_casts = AddBurningBodies(d, n, ox, oy);
   if (g_sprites_valid) ++g_spr_frames;
   BuildSilhouettes();
-  const bool key = g_sprites_valid && g_set.key_shadows && g_scene.has_key && g_set.key_shadow_strength > 0;
+  const bool key = !g_casters.empty() && g_set.key_shadows && g_scene.has_key && g_set.key_shadow_strength > 0;
   const bool contact = g_set.contact_shadows && g_set.contact_shadow_strength > 0 && g_set.contact_shadow_size > 0;
   if (!key && !contact) return;
   const ShadowFrame sf = KeyShadowFrame(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length);
@@ -1699,7 +1936,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     gl.Uniform2f(g_su.dir, rx, ry);
     for (int i = 0; i < n; ++i) {
       const float fx = float(d[i].anchor_x) + ox, fy = float(d[i].anchor_y) + oy;
-      if (NoShadowAt(fx, fy)) continue;  // a burning creature is the light
+      if (d[i].self_lit || NoShadowAt(fx, fy)) continue;  // a burning creature is the light
       if (key && in_buffer[size_t(i)]) continue;
       gl.Uniform4f(g_su.src, fx, fy, 0, 0);
       gl.Uniform1f(g_su.feet, fy);
@@ -1718,7 +1955,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   if (key) g_shadow_drawn = g_shadow_drawn || !drawn.empty();
   for (size_t i = 0; key && i < drawn.size(); ++i) {
     const Drawn& r = drawn[i];
-    if (NoShadowAt(r.ax, r.feet)) continue;
+    if (!r.casts) continue;
     DrawCutout(r, sf, vm, to_phys);
     ++g_key_drawn;
   }
@@ -1736,10 +1973,14 @@ bool PointLightShadows(const BakedLight& l, const ViewMap& vm, float to_phys, bo
   auto& gl = g_gl;
   bool any = false;
   for (const Caster& c : g_casters) {
-    if (NoShadowAt(c.ax, c.feet)) continue;  // burning creatures cast none (they are the light)
-    if (l.owned && std::fabs(c.feet - l.y) < 8.0f && std::fabs(c.ax - l.x) < 40.0f) continue;  // its own light
+    if (!c.casts) continue;
+    const bool own = l.owned && std::fabs(c.feet - l.y) < 8.0f && std::fabs(c.ax - l.x) < 40.0f;
+    // Ignus' own glow would fill his key shadow completely: his body takes a share of it along that same shadow.
+    const bool dent = own && c.burning && l.unblocked && g_set.key_shadows && g_scene.has_key && g_set.shadow_burning_strength > 0;
+    if (own && !dent) continue;
     ShadowFrame f;
-    if (!PointShadowFrame(l.x, l.y, l.z, l.radius, c.ax, c.feet, c.feet - c.top, &f)) continue;
+    if (dent) f = KeyShadowFrame(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length);
+    else if (!PointShadowFrame(l.x, l.y, l.z, l.radius, c.ax, c.feet, c.feet - c.top, &f)) continue;
     if (!any) {
       gl.BindFramebuffer(kFramebuffer, g_lshadow_fbo);
       gl.Viewport(0, 0, g_light_w, g_light_h);
@@ -1753,15 +1994,55 @@ bool PointLightShadows(const BakedLight& l, const ViewMap& vm, float to_phys, bo
       any = true;
       ++g_lshadow_lights;
     }
+    if (dent) gl.Uniform1f(g_su.k, g_set.shadow_burning_strength);
     DrawCutout(c, f, vm, to_phys);
-    ++g_lshadow_casts;
+    if (dent) gl.Uniform1f(g_su.k, 1.0f);
+    else ++g_lshadow_casts;
   }
   if (any) gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   return any;
 }
 
+// Probe: how many places where a creature's feet touch the floor have its key shadow within 1.5 area px
+// (sh = the floor shadow buffer, RGBA rows from the bottom). Hovering and burning creatures are left out.
+int g_feet_seen = -1, g_feet_shadowed = -1;
+void FeetCheck(const std::vector<uint8_t>& sh, const ViewMap& vm, float to_phys) {
+  g_feet_seen = g_feet_shadowed = 0;
+  for (const Caster& c : g_casters) {
+    if (!c.ground || c.stand < 1.0f || c.lie > 0.0f || c.lift > 0.0f || NoShadowAt(c.ax, c.feet)) continue;
+    const int w = int(c.ground->y.size());
+    int seen = 0, hit = 0, wall = 0;
+    for (int x = 0; x < w; ++x) {
+      if (!c.ground->touch[size_t(x)]) continue;
+      const float ax = c.left + (c.mirror ? float(w - x) - 0.5f : float(x) + 0.5f);
+      const float ay = c.top + c.ground->y[size_t(x)];
+      int best = -1;
+      for (int oy = -1; oy <= 1; ++oy)
+        for (int ox = -1; ox <= 1; ++ox) {
+          float px = 0, py = 0;
+          ToPhys(vm, ax + 1.5f * float(ox), ay + 1.5f * float(oy), &px, &py);
+          const int bx = int(std::floor(px / to_phys)), by = int(std::floor(py / to_phys));
+          if (bx < 0 || by < 0 || bx >= g_light_w || by >= g_light_h) continue;
+          best = std::max(best, int(sh[(size_t(by) * g_light_w + bx) * 4]));
+        }
+      if (best < 0) continue;  // out of view
+      if (!g_scene.height.empty() && HeightAt(g_scene.height, ax, ay) > 6.0f) {
+        ++wall;  // the shader pastes no shadow where the height map rises (wallAt): not counted
+        continue;
+      }
+      ++seen;
+      hit += best > 20;
+    }
+    g_feet_seen += seen;
+    g_feet_shadowed += hit;
+    if (hit < seen || wall)
+      Log("lighting: feet: creature at %.0f,%.0f (frame %.0fx%.0f): shadow at %d of %d foot points, %d more on raised "
+          "ground (none drawn there)", c.ax, c.feet, c.w, c.h, hit, seen, wall);
+  }
+}
+
 // Probe: pixels of the sprite buffer with a sprite (G >= 0), of the coverage buffer (alpha > 0.5), and both.
-void SpriteCheck(int vx, int vy, int vw, int vh) {
+void SpriteCheck(int vx, int vy, int vw, int vh, const ViewMap& vm, float to_phys) {
   auto& gl = g_gl;
   std::vector<float> info(size_t(vw) * vh * 4);
   gl.BindFramebuffer(0x8CA8 /*read*/, g_info_fbo);
@@ -1792,9 +2073,11 @@ void SpriteCheck(int vx, int vy, int vw, int vh) {
   double sum = 0;
   for (size_t i = 0; i < sh.size(); i += 4) sum += sh[i] / 255.0;
   g_shadow_sum = g_shadow_drawn ? sum : 0;
+  FeetCheck(sh, vm, to_phys);
   Log("lighting: sprite check: %lld px in the sprite buffer, %lld covered, %lld both (%d creatures); floor shadow "
-      "sum %.0f (%d key cut-outs, %d silhouettes in the atlas, %s)", ni, nc, nb, g_spr_drawn, g_shadow_sum,
-      g_key_drawn, g_sil_slots, g_crowd_cov ? "shared coverage (A/B)" : "own silhouettes");
+      "sum %.0f (%d key cut-outs, %d silhouettes in the atlas, %s), shadow at %d of %d foot points", ni, nc, nb, g_spr_drawn, g_shadow_sum,
+      g_key_drawn, g_sil_slots, g_crowd_cov ? "shared coverage (A/B)" : "own silhouettes", g_feet_shadowed,
+      g_feet_seen);
 }
 
 void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& fx) {
@@ -2159,7 +2442,7 @@ void Composite() {
     int nc = 0;
     for (size_t i = 0; on && i < g_casters.size() && nc < kSilMax; ++i) {
       const Caster& c = g_casters[i];
-      if (c.slot != nc) continue;  // slots are given in this order (BuildSilhouettes), NoShadowAt ones skipped
+      if (c.slot != nc) continue;  // slots are given in this order (BuildSilhouettes), those that cast none skipped
       gl.Uniform4f(g_cu.cast_a[nc], c.ax, c.feet, c.feet - c.top, c.left);
       gl.Uniform1f(g_cu.cast_w[nc], c.w);
       gl.Uniform1f(g_cu.cast_h[nc], c.h);
@@ -2192,7 +2475,7 @@ void Composite() {
   gl.ActiveTexture(kTexture0);
   gl.BindTexture(kTex2D, g_scene_tex);
   if (g_spr_check_req && g_sprites_valid) {
-    SpriteCheck(vx, vy, vw, vh);
+    SpriteCheck(vx, vy, vw, vh, vm, to_phys);
     gl.BindFramebuffer(kFramebuffer, static_cast<unsigned>(saved.draw_fbo));
   }
   Quad(-1, -1, 1, 1);
@@ -2604,6 +2887,11 @@ int __cdecl LuaSet(engine::LuaState* L) {
   else if (k == "key_shadow_blur") g_set.key_shadow_blur = float(v) / 100.0f;
   else if (k == "point_shadows") g_set.point_shadows = v != 0;
   else if (k == "shadow_fill") g_set.shadow_fill = v != 0;
+  else if (k == "shadow_feet") g_set.shadow_feet = v != 0;
+  else if (k == "shadow_fall") g_set.shadow_fall = v != 0;
+  else if (k == "shadow_jump") g_set.shadow_jump = v != 0;
+  else if (k == "shadow_burning") g_set.shadow_burning = v != 0;
+  else if (k == "shadow_burning_strength") g_set.shadow_burning_strength = float(v) / 100.0f;
   else if (k == "creature_shadows") g_set.creature_shadows = v != 0;
   else if (k == "crowd_coverage") g_crowd_cov = v != 0;  // A/B only: cut-outs read everyone's coverage
   else if (k == "hand_lights") g_set.hand_lights = v != 0;
@@ -2772,12 +3060,13 @@ int __cdecl LuaGlobal(engine::LuaState* L) {
 
 // PSTF_LightShadows() -> contact shadows drawn last frame, BAM blobs hidden (1/0), shadow buffer used (1/0),
 // the last creature light's x, y (area px) and red channel (-1 without one), key shadows drawn last frame,
-// point lights that cast creature shadows and how many shadows they drew (point_shadows).
+// point lights that cast creature shadows and how many shadows they drew (point_shadows), burning creatures whose
+// body cast last frame (shadow_burning).
 bool g_bam_hidden = false;
 int __cdecl LuaShadows(engine::LuaState* L) {
   Log("lua: PSTF_LightShadows -> contact %d key shadows %d bam_hidden %d buffer %d (key line %d), point lights "
-      "with creature shadows %d (%d shadows)", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
-      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0, g_lshadow_lights, g_lshadow_casts);
+      "with creature shadows %d (%d shadows), burning bodies %d", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
+      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0, g_lshadow_lights, g_lshadow_casts, g_body_casts);
   engine::LuaPushNumber(L, g_contact_drawn);
   engine::LuaPushNumber(L, g_bam_hidden ? 1 : 0);
   engine::LuaPushNumber(L, g_shadow_drawn ? 1 : 0);
@@ -2799,7 +3088,8 @@ int __cdecl LuaShadows(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_key_drawn);
   engine::LuaPushNumber(L, g_lshadow_lights);
   engine::LuaPushNumber(L, g_lshadow_casts);
-  return 9;
+  engine::LuaPushNumber(L, g_body_casts);
+  return 10;
 }
 
 // PSTF_LightAt(i) -> baked light i of the area: x, y (ground, area px), height, radius (-1 past the end),
@@ -2836,13 +3126,48 @@ int __cdecl LuaSprites(engine::LuaState* L) {
 }
 
 // PSTF_LightSpriteCheck() -> last measured sprite-buffer px, coverage px, both, floor shadow darkness sum
-// (light-buffer px; -1 = none yet); asks for a new measurement on the next frame with creatures.
+// (light-buffer px; -1 = none yet), places where feet touch the floor and how many of them have a shadow there
+// (key shadows; hovering creatures and raised ground left out); asks for a new measurement on the next frame with creatures.
 int __cdecl LuaSpriteCheck(engine::LuaState* L) {
   engine::LuaPushNumber(L, double(g_spr_info_px));
   engine::LuaPushNumber(L, double(g_spr_cov_px));
   engine::LuaPushNumber(L, double(g_spr_both_px));
   engine::LuaPushNumber(L, g_shadow_sum);
+  engine::LuaPushNumber(L, g_feet_seen);
+  engine::LuaPushNumber(L, g_feet_shadowed);
   g_spr_check_req = true;
+  return 6;
+}
+
+// PSTF_LightFall(x, y) -> of the creature drawn nearest to (x, y): how far down it is (0..1, -1 = none within 40 px)
+// and how far its key shadow reaches from its body (px, from the middle of its frame's top edge), how many px its feet
+// are off the floor (shadow_jump), and how far its lowest point's shadow is from that point (px; 0 = standing on it).
+int __cdecl LuaFall(engine::LuaState* L) {
+  const float x = float(engine::LuaNumberArg(L, 1, 0)), y = float(engine::LuaNumberArg(L, 2, 0));
+  const Caster* best = nullptr;
+  float bd = 40.0f;
+  for (const Caster& c : g_casters) {
+    const float d = std::hypot(c.ax - x, c.feet - y);
+    if (d < bd) bd = d, best = &c;
+  }
+  float reach = -1.0f, gap = -1.0f;
+  if (best && best->ground) {
+    const ShadowFrame f = KeyShadowFrame(g_scene.key_dir[0], g_scene.key_dir[1], g_set.key_shadow_length);
+    const GroundLine& g = *best->ground;
+    const float u = best->left + 0.5f * best->w - best->ax, z = best->feet - best->top;
+    float px = 0, py = 0;
+    ShadowPoint(f, u, z, z - g.At(0.5f * best->w), g.fade, best->stand, &px, &py, best->lie, best->lift);
+    reach = std::hypot(px - u, py + z);
+    const size_t c = size_t(std::max_element(g.y.begin(), g.y.end()) - g.y.begin());
+    const float cu = best->left + (best->mirror ? best->w - float(c) - 0.5f : float(c) + 0.5f) - best->ax;
+    const float cz = z - g.y[c];
+    ShadowPoint(f, cu, cz, cz, g.fade, best->stand, &px, &py, best->lie, best->lift);
+    gap = std::hypot(px - cu, py + cz);
+  }
+  engine::LuaPushNumber(L, best ? best->lie : -1.0);
+  engine::LuaPushNumber(L, reach);
+  engine::LuaPushNumber(L, best ? best->lift : -1.0);
+  engine::LuaPushNumber(L, gap);
   return 4;
 }
 
@@ -2908,6 +3233,11 @@ void InstallLighting(const IniMap& ini) {
   g_set.key_shadow_blur = pct("lighting.key_shadow_blur", 100, 0, 300);
   g_set.point_shadows = IniBool(ini, "lighting.point_shadows", true);
   g_set.shadow_fill = IniBool(ini, "lighting.shadow_fill", true);
+  g_set.shadow_feet = IniBool(ini, "lighting.shadow_feet", true);
+  g_set.shadow_fall = IniBool(ini, "lighting.shadow_fall", true);
+  g_set.shadow_jump = IniBool(ini, "lighting.shadow_jump", true);
+  g_set.shadow_burning = IniBool(ini, "lighting.shadow_burning", true);
+  g_set.shadow_burning_strength = pct("lighting.shadow_burning_strength", 70, 0, 100);
   g_set.creature_shadows = IniBool(ini, "lighting.creature_shadows", false);
   g_set.contact_shadows = IniBool(ini, "lighting.contact_shadows", true);
   g_set.contact_shadow_strength = pct("lighting.contact_shadow_strength", 45, 0, 100);
@@ -2995,20 +3325,25 @@ void InstallLighting(const IniMap& ini) {
     }
   }
   if (g_set.sprite_lighting) {
-    WIN32_FIND_DATAA fd;
-    const std::string pat = std::string(DataDir()) + "\\assets\\sprites\\depth\\*.DEP";
-    HANDLE h = FindFirstFileA(pat.c_str(), &fd);
-    if (h != INVALID_HANDLE_VALUE) {
-      do {
-        std::string n(fd.cFileName);
-        const size_t dot = n.find('.');
-        if (dot != std::string::npos && dot <= 8) g_dep_names.push_back(PackResRef(n.substr(0, dot).c_str()));
-      } while (FindNextFileA(h, &fd));
-      FindClose(h);
-    }
-    std::sort(g_dep_names.begin(), g_dep_names.end());
+    auto scan = [](const char* dir, std::vector<uint64_t>* names) {
+      WIN32_FIND_DATAA fd;
+      const std::string pat = std::string(DataDir()) + "\\assets\\sprites\\" + dir + "\\*.DEP";
+      const HANDLE h = FindFirstFileA(pat.c_str(), &fd);
+      if (h != INVALID_HANDLE_VALUE) {
+        do {
+          std::string n(fd.cFileName);
+          const size_t dot = n.find('.');
+          if (dot != std::string::npos && dot <= 8) names->push_back(PackResRef(n.substr(0, dot).c_str()));
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+      }
+      std::sort(names->begin(), names->end());
+    };
+    scan("depth", &g_dep_names);
+    scan("body", &g_body_names);
     engine::SetSpriteCallbacks(&SpriteWant, &CovBegin, &CovEnd);
-    Log("lighting: sprite buffer on, %zu sprite depth files", g_dep_names.size());
+    Log("lighting: sprite buffer on, %zu sprite depth files, %zu bodies of burning creatures (shadow_burning=%d)",
+        g_dep_names.size(), g_body_names.size(), g_set.shadow_burning ? 1 : 0);
   }
   if (g_set.fx_lights) {
     std::vector<uint8_t> buf;
@@ -3035,6 +3370,7 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightGlobal", &LuaGlobal);
   dev::AddLuaFunction("PSTF_LightCreatureTrace", &LuaCreatureTrace);
   dev::AddLuaFunction("PSTF_LightSpriteCheck", &LuaSpriteCheck);
+  dev::AddLuaFunction("PSTF_LightFall", &LuaFall);
   dev::AddLuaFunction("PSTF_LightBloom", &LuaBloom);
   dev::AddLuaFunction("PSTF_LightAtmo", &LuaAtmo);
   dev::AddLuaFunction("PSTF_LightSet", &LuaSet);

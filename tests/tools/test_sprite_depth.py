@@ -153,3 +153,39 @@ def test_shadow_between_the_legs_is_not_body():
   m = sprites.body(a)
   assert not m[18:25, 8:12].any() and not m[22:28, 16:20].any() and m[8, 9] and m[10, 10]
   assert sd.body_mask(a)[20, 9]  # the depth files still fill it
+
+
+def test_flameless_body():
+  pal = np.zeros((256, 3), np.uint8)
+  pal[2], pal[3], pal[4] = (255, 214, 8), (123, 90, 33), (115, 41, 8)  # fire, skin, a dark flame tip
+  assert list(np.where(sd.flame_entries(pal))[0]) == [2]
+  a = np.zeros((40, 30), np.uint8)
+  a[4:36, 4:26] = 2
+  a[10:32, 11:19] = 3  # the body
+  a[15, 14] = 2        # an ember on it
+  a[4:6, 4:7] = 4      # a tip at the edge of the fire
+  m = sd.flameless_body(a, pal)
+  want = np.zeros_like(m)
+  want[10:32, 11:19] = True
+  assert (m == want).all()
+  a[a == 2] = 0  # burnt out: everything left is body
+  assert (sd.flameless_body(a, pal) == (a > 1)).all()
+
+
+@needs_game
+def test_ignus_bodies_are_up_to_date():
+  # data/shadowbody is what the tool writes: every Ignus BAM, same frames, the body well inside the fire.
+  names = [n for n in sd.read_list() if sd.BURNING.search(n)]
+  assert len(names) == 17 and sorted(os.listdir(sd.BODY_DIR)) == sorted(n + ".DEP" for n in names)
+  for n in names:
+    bam, raw = sd.load_bam(n)
+    blob = open(os.path.join(sd.BODY_DIR, n + ".DEP"), "rb").read()
+    d = sd.decode_dep(blob)
+    assert d.bam_crc == sd.zlib.crc32(raw) and d.lookup == bam.lookup
+    assert [f[:4] for f in d.frames] == [(f.w, f.h, f.cx, f.cy) for f in bam.frames]
+    for f, h in zip(bam.frames, d.heights):
+      assert ((h > 0) == sd.flameless_body(f.idx, bam.palette)).all()
+      assert (h > 0).sum() > 150  # never an empty shadow
+    if n == "CSTDIGYB":
+      share = np.mean([(h > 0).sum() / (f.idx > 1).sum() for f, h in zip(bam.frames, d.heights)])
+      assert 0.2 < share < 0.5

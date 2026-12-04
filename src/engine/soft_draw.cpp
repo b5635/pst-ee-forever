@@ -237,8 +237,10 @@ bool DrawSoftPuffs(const SoftPuff* s, int n) {
   for (int i = 0; i < n; ++i) {
     const SoftPuff& q = s[i];
     if (q.alpha <= 0.003f || q.rx <= 0 || q.ry <= 0) continue;
-    gl.Color4f(float(q.bgr & 0xFF) / 255.0f, float((q.bgr >> 8) & 0xFF) / 255.0f, float((q.bgr >> 16) & 0xFF) / 255.0f,
-               q.alpha);
+    float k[3];  // dust is as bright as the ground it comes from
+    SceneTint(WorldPassArea(), int(q.x), int(q.y), k);
+    gl.Color4f(float(q.bgr & 0xFF) / 255.0f * k[0], float((q.bgr >> 8) & 0xFF) / 255.0f * k[1],
+               float((q.bgr >> 16) & 0xFF) / 255.0f * k[2], q.alpha);
     static const float kCorner[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
     for (const auto& c : kCorner) {
       float px, py;
