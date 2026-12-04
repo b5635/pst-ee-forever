@@ -589,6 +589,12 @@ inline constexpr uint8_t kDrawTopCallBytes[] = {0xE8, 0x80, 0xAF, 0xFF, 0xFF};
 constexpr uint32_t kRvaShakeCall = 0x19E707, kRvaDrawTopCall = 0x45707B;
 constexpr uint64_t kVaShakeDisplace = 0x1403078C0ull, kVaDrawTop = 0x140452000ull, kVaMenuFade = 0x1407B82C8ull;
 constexpr uint32_t kOffInfShake = 0x424;
+//   Deathbolt's lightning: CPsSpellDeathBolt::Render (lin 2CB210, win 140293AF0) takes the flash picture (+0x640, shown while its
+//     +0x268 is 1) away again after one draw: `mov dword [rax+268h], 0` at 140293B13. AIUpdate only ever sets it to 1.
+inline constexpr uint8_t kDeathBoltRenderBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x83, 0xB9, 0x68, 0x02, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kDeathBoltFlashOffBytes[] = {0xC7, 0x80, 0x68, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaDeathBoltRender = 0x293AF0, kRvaDeathBoltFlashOff = 0x293B13;
+constexpr uint32_t kOffDeathBoltFlash = 0x640, kOffProjShown = 0x268;
 // Sub-tick walk position: the engine already carries the fraction a tick cannot spend, as Q10 fixed
 // point per creature (CGameSprite::AIUpdateWalk lin 51FFA0 / win 1403B6D20):
 //   step = (moveScale*dx << 10) / dist  -> sprite+0x4434/+0x4438 (writes 1403B7433 / 1403B7476;
@@ -1442,7 +1448,34 @@ constexpr uint32_t kOffProjSpotSize = 0x244, kOffProjCell = 0x1F8;
 inline constexpr uint8_t kSetZoomBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0x28, 0xD1};
 inline constexpr uint8_t kSetZoomFrozenBytes[] = {0x83, 0xB8, 0x70, 0x06, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaSetZoom = 0x3096B0, kRvaSetZoomFrozen = 0x3096F3;
+// Screen brightness of the frame: the draw flush (win 1404B51E0) gives every shader uBrightness = vid+0x184 (byte / 255) and uGamma =
+// vid+0x180 (float); they do colour = pow(c, 1/gamma) * (1 + 32 * brightness) (FPDRAW/FPTONE.GLSL). The options' own values are
+// game+0xB8E4 and game+0xB8EC / 100 (CGameArea::AIUpdate 14018E1E1, 14018E292). Rune of Torment, Meteor Storm Bombardment, Celestial
+// Host, Desert Hell and Chain Lightning Storm run both up (CScreenRangeFlashBrightness lin 5ACD20 / win 1402ACD50: 0..64 = 9 x; Gamma
+// lin 5ACB20 / win 1402ACE60) for a white-out. Each draw is brightened by itself, before our lighting pass, so it relit clipped white.
+inline constexpr uint8_t kFlushBrightnessBytes[] = {0x0F, 0xB6, 0x81, 0x84, 0x01, 0x00, 0x00};
+inline constexpr uint8_t kFlushGammaBytes[] = {0xF3, 0x0F, 0x10, 0x89, 0x80, 0x01, 0x00, 0x00};
+inline constexpr uint8_t kOptGammaReadBytes[] = {0x8B, 0x88, 0xEC, 0xB8, 0x00, 0x00};
+inline constexpr uint8_t kOptBrightReadBytes[] = {0x0F, 0xB6, 0x81, 0xE4, 0xB8, 0x00, 0x00};
+constexpr uint32_t kRvaFlushBrightness = 0x4B55D6, kRvaFlushGamma = 0x4B560C, kRvaOptGammaRead = 0x18E1E1, kRvaOptBrightRead = 0x18E292;
+constexpr uint32_t kOffVidBrightness = 0x184, kOffVidGamma = 0x180, kOffGameOptBrightness = 0xB8E4, kOffGameOptGamma = 0xB8EC;
+// CBaldurProjector::PlayMovie(CResRef const&) (lin 177CA0, win 140159150): returns at once with 'Disable Movies'. Prologue
+// mov [rsp+10h],rsi; push rdi; sub rsp,20h (10 bytes).
+inline constexpr uint8_t kPlayMovieBytes[] = {0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x20};
+constexpr uint32_t kRvaPlayMovie = 0x159150;
 constexpr uint64_t kVaSpellCodeLo = 0x14025F000ull, kVaSpellCodeHi = 0x140286000ull;
+constexpr uint64_t kVaMaxZoomIn = 0x14071E550ull;  // CInfinity::MAXZOOM_IN (float): SetZoom's lower limit, a view 640 px wide
+// The screen tint (CScreenRangeFlashTint, CInfinity +0x280; AIUpdate lin 5AD670 / win 1402ACF80) goes from +0x48 to +0x44 (the
+// light before the spell, both 0x00BBGGRR) by the steps +0x38/+0x3C/+0x40 (r, g, b) per tick and is deleted there.
+// RestoreTint (lin 5ACFD0, win 1402AD3C0) turns the steps round but leaves a 0 at 0, and the spells give 0 for a channel that
+// equals the light's last colour: Infernal Orb (CPsChromaticOrb::OnArrival lin 2D8CE0) at night stays at 0064FF for good.
+// Prologue mov [rsp+8],rcx; push rbx; push rbp; push rsi (8 bytes).
+inline constexpr uint8_t kRestoreTintBytes[] = {0x48, 0x89, 0x4C, 0x24, 0x08, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41,
+                                                0x55, 0x41, 0x56, 0x41, 0x57, 0x8B, 0x69, 0x48, 0x0F, 0xB7, 0xC5, 0x44,
+                                                0x8B, 0x79, 0x44};
+constexpr uint32_t kRvaRestoreTint = 0x2AD3C0;
+constexpr size_t kRestoreTintCopy = 8;
+constexpr uint32_t kOffTintStep = 0x38, kOffTintLight = 0x44, kOffTintNow = 0x48;
 // Screen flashes: CGameArea::SetScreenFlash(short count, short fade, uint rgb) (lin 1B3530, win 1401A0A50) stores
 // area +0xFCC count, +0xFCE fade, +0xFD0 colour 0x00BBGGRR. CGameArea::Render (win 14019E572..14019E5A8) draws, while
 // count > 0 and count >= fade, one frame of the colour INSTEAD of the world (CInfinity::RenderFlash -> DrawColor(c |
@@ -1762,6 +1795,14 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CInfinity::FXLockPrepForLighting.SetTintColor", kRvaFloorLightTint, kFloorLightTintBytes,
              "lin 3A5FB0 / win 140309BC0"),
     PSTF_SYM("CInfinity::SetZoom", kRvaSetZoom, kSetZoomBytes, "lin 3AD900 / win 1403096B0"),
+    PSTF_SYM("CScreenRangeFlashTint::RestoreTint", kRvaRestoreTint, kRestoreTintBytes, "lin 5ACFD0 / win 1402AD3C0"),
+    PSTF_SYM("CPsSpellDeathBolt::Render", kRvaDeathBoltRender, kDeathBoltRenderBytes, "lin 2CB210 / win 140293AF0"),
+    PSTF_SYM("CPsSpellDeathBolt::Render.flash", kRvaDeathBoltFlashOff, kDeathBoltFlashOffBytes, "lin 2CB210 / win 140293B13"),
+    PSTF_SYM("DrawFlush_GL.uBrightness", kRvaFlushBrightness, kFlushBrightnessBytes, "lin 63A370 / win 1404B55D6"),
+    PSTF_SYM("DrawFlush_GL.uGamma", kRvaFlushGamma, kFlushGammaBytes, "lin 63A370 / win 1404B560C"),
+    PSTF_SYM("CGameArea::AIUpdate.optGamma", kRvaOptGammaRead, kOptGammaReadBytes, "win 14018E1E1"),
+    PSTF_SYM("CGameArea::AIUpdate.optBrightness", kRvaOptBrightRead, kOptBrightReadBytes, "win 14018E292"),
+    PSTF_SYM("CBaldurProjector::PlayMovie", kRvaPlayMovie, kPlayMovieBytes, "lin 177CA0 / win 140159150"),
     PSTF_SYM("CInfinity::SetZoom.frozen", kRvaSetZoomFrozen, kSetZoomFrozenBytes, "lin 3AD900 / win 1403096F3"),
     PSTF_SYM("CGameArea::Render.flash", kRvaAreaFlashRead, kAreaFlashReadBytes, "lin 1BB560 L109 / win 14019E572"),
 };

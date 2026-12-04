@@ -2136,7 +2136,7 @@ bool FxPos(const State::Fx& f, int* x, int* y) {
   return true;
 }
 void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
-  if (g.fx.empty()) return;
+  if (g.fx.empty() || engine::SceneShown(engine::WorldPassArea()) < 0.04f) return;
   const uint32_t now = GetTickCount();
   std::vector<Puff> puffs;
   for (const auto& f : g.fx) {
@@ -2635,6 +2635,7 @@ void UpdateStatusHud(engine::Screen scr) {
 }
 
 void DrawOverlay() {
+  if (engine::SceneShown(engine::WorldPassArea()) < 0.04f) return;  // a spell has turned the world black
   DrawMovementLine();
   DrawManeuverFx();
 }

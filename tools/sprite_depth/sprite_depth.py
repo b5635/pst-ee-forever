@@ -46,6 +46,7 @@ TOOLS = os.path.dirname(HERE)
 if TOOLS not in sys.path:
   sys.path.append(TOOLS)  # append: tools/re.py must not shadow the stdlib re
 import ieres  # noqa: E402
+import packing  # noqa: E402
 
 GAME = ieres.GAME
 OUT_DIR = os.path.join(GAME, "pst_forever", "assets", "sprites", "depth")
@@ -493,7 +494,7 @@ def encode_dep(frames: list[Frame], heights: list[np.ndarray], cycles, lookup, b
     scale = hm / vmax
     q = np.clip(np.rint(h / scale), 0, vmax).astype("<u2" if u16 else np.uint8)
     q[h <= 0] = 0
-    blob = zlib.compress(q.tobytes(), 9)
+    blob = packing.pack(q.tobytes())
     table.append(FRM.pack(f.w, f.h, f.cx, f.cy, scale, pos, len(blob)))
     blobs.append(blob)
     pos += len(blob)
@@ -528,7 +529,7 @@ def decode_dep(b: bytes) -> Dep:
     if cs == 0:
       heights.append(np.zeros((h, w), np.float32))
     else:
-      q = np.frombuffer(zlib.decompress(b[off:off + cs]), "<u2" if u16 else np.uint8).reshape(h, w)
+      q = np.frombuffer(packing.unpack(b[off:off + cs]), "<u2" if u16 else np.uint8).reshape(h, w)
       heights.append(q.astype(np.float32) * np.float32(scale))
   cycles = [struct.unpack_from("<HH", b, ocyc + i * 4) for i in range(nc)]
   nl = max((c + f for c, f in cycles), default=0)

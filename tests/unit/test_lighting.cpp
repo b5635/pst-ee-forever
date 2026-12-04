@@ -887,6 +887,14 @@ TEST_CASE("lighting: layer view modes have names (PSTF_LightDebug 9..11)") {
   CHECK(std::string(DebugName(static_cast<DebugMode>(kDebugModeMax))) != "?");
 }
 
+TEST_CASE("lighting: a spell's dark tint takes our drawings out with the scene (TintShown)") {
+  CHECK(TintShown(0xC86464, 0xC86464, 0xFFFFFF, 0) == 1.0f);  // night, no spell
+  CHECK(TintShown(0x000000, 0xC86464, 0xFFFFFF, 0) == 0.0f);  // Deathbolt's sky
+  CHECK(TintShown(0x646464, 0xC86464, 0xFFFFFF, 0) == 0.5f);  // on the way there
+  CHECK(TintShown(0x0064FF, 0xC86464, 0xFFFFFF, 0) == 1.0f);  // Infernal Orb: coloured, not dark
+  CHECK(TintShown(0x000000, 0x000000, 0xFFFFFF, 0) == 1.0f);  // a black area is its own business
+}
+
 TEST_CASE("lighting: the wipe sweeps eased (WipeAt)") {
   CHECK(WipeAt(1.0f, 0.0f, 0, 1000) == 1.0f);
   CHECK(std::fabs(WipeAt(1.0f, 0.0f, 500, 1000) - 0.5f) < 1e-6f);
@@ -901,5 +909,5 @@ TEST_CASE("lighting: on by default, off without the assets download (StartDecisi
   CHECK(StartDecision(false, 123) == Start::OffIni);
   CHECK(StartDecision(true, 0) == Start::OffNoAssets);
   CHECK(StartDecision(true, 1) == Start::On);
-  CHECK(StartDecision(true, 123) == Start::On);  // pst_forever-assets.zip 2026-11-30: 123 areas
+  CHECK(StartDecision(true, 123) == Start::On);  // the lighting download 2026-11-30: 123 areas
 }

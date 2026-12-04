@@ -830,14 +830,21 @@ bool AreaGlobalLight(uint64_t area, GlobalLight* out) {
   return true;
 }
 
+float SceneShown(uint64_t area) {
+  GlobalLight g;
+  if (!AreaGlobalLight(area, &g)) return 1.0f;
+  return lighting::TintShown(g.applied, g.tod, g.weather, g.add);
+}
+
 void SceneTint(uint64_t area, int x, int y, float rgb[3]) {
+  const float least = 0.12f * SceneShown(area);
   GlobalLight g;
   const uint32_t all = AreaGlobalLight(area, &g) ? g.applied : 0xFFFFFFu;
   const uint32_t lm = AreaTintColor(area, x, y);
   for (int i = 0; i < 3; ++i) {
     const float a = float((all >> (8 * i)) & 0xFF) / 255.0f;
     const float b = lm == 0xFFFFFFFFu ? 1.0f : float((lm >> (8 * i)) & 0xFF) / 255.0f;
-    rgb[i] = std::max(0.12f, a * b);
+    rgb[i] = std::max(least, a * b);
   }
 }
 

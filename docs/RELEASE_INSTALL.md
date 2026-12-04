@@ -10,10 +10,12 @@ builds are not supported. Back up your saves first, especially before using the 
 
 **Options:** run `pst_forever_config.exe` in the game folder.
 
-**Dynamic lighting (optional):** also download
-[`pst_forever-assets.zip`](https://github.com/b5635/pst-ee-forever-assets/releases/latest/download/pst_forever-assets.zip)
-(690 MB, about 1.4 GB unpacked), and unzip it into the same game folder. Lighting turns on by itself once the files are there. You
-only need to download it once; updating the mod keeps it.
+**Dynamic lighting and HD art (optional):** these are separate downloads on
+[Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files): lighting, HD areas, HD creatures,
+HD spell effects and HD portraits. Take the ones you want and unzip them into the same game folder. Each turns on by
+itself once its files are there.
+
+If you already have the lighting files from an older version, download them again. The new ones are much smaller on disk.
 
 **Update:** unzip the new version over the old one. Your settings are kept, and new options show up with their
 defaults.

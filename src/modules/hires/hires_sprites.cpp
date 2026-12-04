@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/inflate.h"
+#include "core/unpack.h"
 #include "core/log.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
@@ -466,7 +466,7 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   const size_t bc = s.file.Bc3Bytes(f), low = s.file.LowBytes(f), reg = s.file.RegionBytes(f);
   if (g_reader.Take(key, &raw)) {
     ++g_ahead;
-  } else if (!ReadAt(s.path, f.offset, f.size, &z) || !ZlibInflate(z.data(), z.size(), &raw, bc + low + reg)) {
+  } else if (!ReadAt(s.path, f.offset, f.size, &z) || !Unpack(z.data(), z.size(), &raw, bc + low + reg)) {
     ++g_failed;
     Log("hires: sprite %s frame %d cannot be read", res, index);
     return nullptr;
@@ -508,7 +508,7 @@ const Frame* GetFlow(const char* res, const Motion& m, int i) {
   fr.used = g_frame_no;
   const MotionPair& p = m.pairs[size_t(i)];
   std::vector<uint8_t> z, raw;
-  if (!ReadAt(m.path, p.offset, p.size, &z) || !ZlibInflate(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4)) {
+  if (!ReadAt(m.path, p.offset, p.size, &z) || !Unpack(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4)) {
     ++g_failed;
     Log("hires: motion %s %d cannot be read", res, i);
     return nullptr;

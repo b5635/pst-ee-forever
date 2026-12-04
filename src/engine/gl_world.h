@@ -110,8 +110,12 @@ struct GlobalLight {
 };
 bool AreaGlobalLight(uint64_t area, GlobalLight* out);
 
+// How much of the scene a spell's screen tint leaves: 1 = all (no tint, or a coloured one as bright), 0 = the spell has turned the
+// world black (Deathbolt's sky, Celestial Host). What we draw into the world (blood, effects, lines) goes out with it.
+float SceneShown(uint64_t area);
 // What the engine multiplies the floor and the creatures at an area point by: the global tint (time of day,
-// weather) times the area lightmap there, 0..1 per channel, never under 0.12. Anything solid of ours that is drawn
+// weather) times the area lightmap there, 0..1 per channel, never under 0.12 (under a
+// spell's dark screen tint less, down to 0). Anything solid of ours that is drawn
 // into the world before the composite (blood, dust) takes it: without it, it shines at night, and the lighting pass,
 // which divides the tint back out, makes that worse. White when unreadable.
 void SceneTint(uint64_t area, int x, int y, float rgb[3]);

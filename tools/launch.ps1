@@ -4,8 +4,9 @@
 #   tools\launch.ps1 -Save 000000013 -Lua tests\ingame\smoke.lua -Close
 # How: sets Baldur.lua 'Game Options','Last Save PST' to the save, starts Torment.exe with
 # PSTF_AUTOLOAD=1 (+ PSTF_RUN_LUA), then waits on pst_forever.log for "dev: autoload: done".
-# HD art ([hires]) is off in runs with -Lua, so they load faster: pass -Hires for a test that looks at it. Scripts
-# named hires*.lua get it without asking; a launch without -Lua (playing) follows the ini.
+# Tests run with the HD art ([hires]) as the ini has it, like the player's game. -NoHires turns all of it off for one run
+# (is a bug ours or the HD art's?).
+# Movies play as Baldur.lua has them ('Disable Movies'), but the ones before the start menu are skipped (dev autoload).
 # Needs the DLL deployed (tools\deploy.ps1). Prints the dev:/lua: log lines. Exit 0 = loaded, script ok.
 param(
   [string]$Save = '',                 # save folder name or a prefix of it; default: newest
@@ -13,7 +14,8 @@ param(
   [int]$Timeout = 120,
   [switch]$Close,                     # close the game afterwards (by PID)
   [string]$Until = '',                # after the script, keep waiting until this regex is in the log
-  [switch]$Hires,                     # keep the HD art on as the ini says (tests of it, recordings)
+  [switch]$NoHires,                   # all [hires] keys 0 for this run (env PSTF_HIRES=0)
+  [switch]$Hires,                     # old name of the default, does nothing
   [hashtable]$Env = @{},              # extra environment for the game process, e.g. @{PSTF_TBC_AUTOPARTY='1'}
   [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition',
   [string]$Docs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Planescape Torment - Enhanced Edition')
@@ -52,7 +54,7 @@ if ($Lua) {
   $env:PSTF_RUN_LUA = (Resolve-Path $cand).Path
 }
 $Env = $Env.Clone()
-if ($Lua -and -not $Hires -and -not $Env.ContainsKey('PSTF_HIRES') -and (Split-Path -Leaf $Lua) -notmatch '^hires') { $Env.PSTF_HIRES = '0' }
+if ($NoHires) { $Env.PSTF_HIRES = '0' }
 foreach ($k in $Env.Keys) { Set-Item -Path "Env:$k" -Value $Env[$k] }
 $p = Start-Process -FilePath (Join-Path $Game 'Torment.exe') -WorkingDirectory $Game -PassThru
 Remove-Item Env:PSTF_AUTOLOAD, Env:PSTF_RUN_LUA -ErrorAction SilentlyContinue

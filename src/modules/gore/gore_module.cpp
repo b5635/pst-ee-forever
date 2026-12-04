@@ -220,7 +220,7 @@ enum class Pass { Floor, Air, Glow };
 void Draw(Pass pass) {
   if (g_ps.p.empty() && (pass != Pass::Glow || g_ps.flashes.empty())) return;
   const uint64_t area = engine::WorldPassArea();
-  if (!area) return;
+  if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
   engine::EngineFlushBatch();
   if (!SetUpGl()) return;
   auto& gl = g_gl;

@@ -3,7 +3,7 @@
 //
 // <BAM>.HDM (tools/hires/effects.py motion), little endian: char[4] "HDM1", u16 version 1, u16 pair count, u32 CRC-32 of the BAM,
 // u32 0; then per pair of frame entries that follow each other in a cycle (24 bytes, sorted by a, b): u16 a, u16 b, i16 x, i16 y
-// (the map's top left from the anchor, x1 px), u16 w, u16 h, u16 scale (1/16 px), u16 0, u32 offset, u32 size of a zlib stream.
+// (the map's top left from the anchor, x1 px), u16 w, u16 h, u16 scale (1/16 px), u16 0, u32 offset, u32 size of a zstd or zlib stream.
 // A stream is w * h RGBA8 texels, one per x1 pixel, 128 = 0, +-127 = +-scale px. At time t (0 = a, 1 = b) the picture at p is
 // (1 - t) * a(p + t * rg) + t * b(p + (1 - t) * ba).
 //

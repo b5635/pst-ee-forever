@@ -9,14 +9,12 @@
 # -Bin    folder with the built binaries (default build\Release; run tools\check.ps1 first)
 # -Out    output folder (default build\package)
 # -Version name in the zip file (default: git describe)
-# -Assets optional pst_forever\assets folder whose lighting\ and sprites\ (GemRB maps, sprite depth;
-#         not in git, ~1.4 GB) go into a separate pst_forever-<ver>-lighting.zip
+# The lighting and HD art zips (not in git) are made by tools\pack_release.py.
 # Used by .github/workflows/release.yml. Exit 0 = zip(s) written; prints their paths.
 param(
   [string]$Bin = '',
   [string]$Out = '',
-  [string]$Version = '',
-  [string]$Assets = ''
+  [string]$Version = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -95,19 +93,4 @@ if (Test-Path $zip) { Remove-Item $zip -Force -Confirm:$false }
 Write-Zip $stage $zip
 Write-Host "package: $zip"
 
-if ($Assets) {
-  $lstage = Join-Path $Out 'stage_lighting'
-  if (Test-Path $lstage) { Remove-Item $lstage -Recurse -Force -Confirm:$false }
-  $dst = Join-Path $lstage 'pst_forever\assets'
-  New-Item -ItemType Directory -Force $dst | Out-Null
-  foreach ($d in 'lighting', 'sprites') {
-    $s = Join-Path $Assets $d
-    if (-not (Test-Path $s)) { Write-Host "package: missing $s"; exit 1 }
-    Copy-Item $s $dst -Recurse
-  }
-  $lzip = Join-Path $Out "pst_forever-$Version-lighting.zip"
-  if (Test-Path $lzip) { Remove-Item $lzip -Force -Confirm:$false }
-  Write-Zip $lstage $lzip
-  Write-Host "package: $lzip"
-}
 exit 0

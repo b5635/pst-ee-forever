@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Minimal zlib (RFC 1950) / deflate (RFC 1951) decoder for our own offline data files (sprite depth
-// .DEP streams). Pure logic, no allocation beyond the output vector.
+// Minimal zlib (RFC 1950) / deflate (RFC 1951) decoder for the game's packed files, our small
+// atlases and older data files (core/unpack.h picks). Pure logic, no allocation beyond the output vector.
 #pragma once
 #include <cstddef>
 #include <cstdint>

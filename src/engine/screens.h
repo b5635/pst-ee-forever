@@ -15,4 +15,7 @@ Screen ActiveScreen();
 // False if there is no such save name (the engine then does nothing).
 bool ContinueGame();
 
+// Every movie goes through CBaldurProjector::PlayMovie: while `skip` says so it does nothing there, as with 'Disable Movies'.
+// Without a hook (skip null) nothing changes. Logs each movie asked for.
+bool InstallMovieSkip(bool (*skip)());
 }  // namespace pstf::engine

@@ -246,7 +246,7 @@ HWND g_warn;                 // warning band at the top, hidden when all is fine
 HBRUSH g_warn_brush;
 ExeKind g_exe = ExeKind::Supported;
 bool g_eeex = false;          // EEex / InfinityLoader files in the game folder
-size_t g_baked = 0;          // area folders with lights.txt (pst_forever-assets.zip)
+size_t g_baked = 0;          // area folders with lights.txt (the lighting download)
 HWND g_wnd, g_sec, g_list, g_help, g_check, g_edit, g_deflabel, g_default, g_status, g_secdef, g_save, g_close;
 HFONT g_font, g_bold;
 int g_dpi = 96;

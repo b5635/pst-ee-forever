@@ -33,5 +33,7 @@ bool DrawSoftPuffs(const SoftPuff* p, int n);
 // One flat colour over the whole world viewport at `alpha` (normal blend): a translucent screen flash. Call from a
 // world post-draw hook. False when GL is unavailable.
 bool DrawWorldTint(uint32_t bgr, float alpha);
+// The world drawn so far `times` as bright (1..4), as an over-exposed picture. Same rules.
+bool DrawWorldBrighter(float times);
 
 }  // namespace pstf::engine
