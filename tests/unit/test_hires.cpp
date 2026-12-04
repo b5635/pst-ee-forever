@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "mini_test.h"
 #include "modules/hires/effect_motion.h"
+#include "modules/hires/frame_reader.h"
 #include "modules/hires/sprite_file.h"
 #include "modules/hires/tile_scale.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 
 using namespace pstf::hires;
@@ -79,6 +81,32 @@ TEST_CASE("hires: .HDS tables") {
   bad[0] = 'X';
   CHECK(HdsTablesSize(bad.data(), bad.size()) == 0);
   CHECK(!ParseHds(std::vector<uint8_t>(b.begin(), b.begin() + 40), b.size(), &f));
+}
+
+TEST_CASE("hires: frames read ahead come out whole, once, and a bad one is left to the game thread") {
+  // Two zlib streams of one stored block each ("HD!" and "x4"), the second with its size asked for wrong.
+  const uint8_t file[] = {0x78, 0x01, 1, 3, 0, 0xFC, 0xFF, 'H', 'D', '!', 0x01, 0x84, 0x00, 0xAE,
+                          0x78, 0x01, 1, 2, 0, 0xFD, 0xFF, 'x', '4', 0x01, 0x26, 0x00, 0xAD};
+  const wchar_t* path = L"pstf_test_reader.bin";
+  FILE* f = _wfopen(path, L"wb");
+  CHECK(f != nullptr);
+  if (!f) return;
+  fwrite(file, 1, sizeof file, f);
+  fclose(f);
+  static pstf::hires::FrameReader r;  // its thread is never joined
+  std::vector<uint8_t> out;
+  CHECK(!r.Take("A/0", &out));  // never asked for
+  r.Ask("A/0", path, 0, 14, 3);
+  r.Ask("A/0", path, 0, 14, 3);  // twice is once
+  r.Ask("A/1", path, 14, 13, 5);
+  r.Settle();
+  CHECK(r.ready_bytes() == 3);
+  CHECK(r.Take("A/0", &out));
+  CHECK(out == (std::vector<uint8_t>{'H', 'D', '!'}));
+  CHECK(!r.Take("A/0", &out));
+  CHECK(!r.Take("A/1", &out));
+  CHECK(r.ready_bytes() == 0);
+  _wremove(path);
 }
 
 TEST_CASE("hires: an HD sprite covers the BAM frame's rect plus its margin, mirrored round the feet") {

@@ -1,34 +1,35 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Spell effects x4 with SeedVR2 as video, and the .HDS files the hires module draws ([hires] effects).
+"""Spell effects x4 with SeedVR2, and the .HDS files the hires module draws ([hires] effects).
 
-  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/effects.py run    [--spell NAME,..] [--only REGEX] [--server URL] [--model 7b|3b]
-  ...                                                         build  [--spell ..] [--only ..] [--out DIR] [--force]
+  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/farm.py --kinds effects ...    upscales (all PCs) and builds
+  D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/effects.py list   -> effect_bams.txt (after a mod added effects)
+  ...                                                         build  [--spell NAME,..] [--only REGEX] [--out DIR] [--force]
   ...                                                         motion [--spell ..] [--only ..] [--force]
   ...                                                         status [--spell ..] [--only ..]
-  ...                                                         sheet OUT.png BAM [--frames 0,5,..] [--models 7b,3b]
+  ...                                                         sheet OUT.png BAM [--frames 0,5,..]
 
-run: every BAM becomes clips of its cycles on black (an effect is light; that is how the art was rendered). One `run` per ComfyUI
-server; they share the work through lock files, as sprites.py does. build writes <game>\\pst_forever\\assets\\hires\\effects\\<BAM>.HDS
-(version 1, src/modules/hires/sprite_file.h). motion (after run, on this PC's GPU): <BAM>.HDM, how the light moves from each picture
-to the next ([smooth] effects, src/modules/hires/effect_motion.h), taken from FILM, the in-between model in ComfyUI.
-sheet: x1 | each model, for picking a recipe.
+Without --spell: every BAM in effect_bams.txt. Every BAM becomes clips of its cycles on black (an effect is light; that is how
+the art was rendered), upscaled like the creatures (sprites.infer_each: one latent per frame, or bursts ghost).
+build writes <game>\\pst_forever\\assets\\hires\\effects\\<BAM>.HDS (version 1, src/modules/hires/sprite_file.h).
+motion (after the upscaling, on this PC's GPU): <BAM>.HDM, how the light moves from each picture to the next ([smooth] effects,
+src/modules/hires/effect_motion.h), taken from FILM, the in-between model in ComfyUI. sheet: x1 above x4.
 Unlike creatures the palette has no shadow entry: every index but 0 is the effect, and the engine draws all of them opaque.
 """
 import argparse, math, os, re, struct, sys, time, zlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # else numpy reserves 1.5 GB per process
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(HERE))
 import sprites as P  # noqa: E402
-import batch as B  # noqa: E402
-import upscale as U  # noqa: E402
 S = P.S
 
-WORK = r"D:\hires\work\effects"
+WORK = r"D:\hires\work\effects\each"
 OUT = os.path.join(os.path.dirname(P.OUT), "effects")
 SCALE, MARGIN = P.SCALE, 8   # the glow outside the outline needs the room (8 = the most the loader takes)
 # What a spell draws (the trace of tests/ingame/lighting_spellfx.lua plus the spell's own number range).
@@ -38,7 +39,14 @@ SPELLS = {
   "spiritual_hammer": CAST + ["SP24SPHM"],
   "fire_and_ice": CAST + ["S056FRBL", "S056FTRL", "S056FEXP", "S056ICBL", "S056ICBM", "S056ITRL", "S056CKLL"],
 }
-GHOST = 0.08            # drift of a clip's worst frame that sends its frames through one by one
+LIST = os.path.join(HERE, "effect_bams.txt")
+# Named by the exe or by effect data but not something the world shows: cursors, counters, HUD markers, one-off screens.
+NOT_WORLD = re.compile(r"^(CURS(2X|ARW|ICON|ORS?)|MOUSE|NUMBER2?|LOCATER|E001PAUS|FOGOWAR|IFIST|WMC|AMG|GDMBODY|PF|II\d|SP\d{3}$|SPL\d|TRAVEL|FIST)")
+# Nothing names these in full (the exe puts some names together): the world art among the BAMs no data refers to. The rest of
+# them (D001BLST, S055HEAD, ..) still has its green key colour painted in: leftovers the game never shows.
+UNNAMED = ["S006OPWR", "S013FLSH", "S034GDAM", "S064CLOD", "SE11SMKY", "T_FBLD01", "T_FBLD03", "T_FBLD04", "T_FIRE01", "T_SMOKE",
+           "NDMAROE", "T_FBLD02", "T_FDARTS", "FRBLYLLO"]  # these four are item pictures too
+BIG = 90000             # x1 pixels of a BAM's biggest frame above which the file is x2: screen-filling light, x4 takes 100 ms to load
 RIM = 24 * SCALE
 GLOW = 3.5 * SCALE      # sigma of the light that spills over the outline
 STRENGTH = 1.0          # of that light
@@ -47,11 +55,55 @@ SOLID = {"S056ITRL"}    # things, not light: their outline stays crisp (with the
 SMOOTH = {"GRNDGLOW"}   # stippled light: blurred, not upscaled (the model would draw the dots)
 
 
-def names(a):
+def load_bam(name):
+  """S.load_bam, with the green key colour see-through in whatever entry it is (IGSPARK has a second one)."""
+  bam, raw = S.load_bam(name)
+  green = np.nonzero((bam.palette[1:] == (0, 255, 0)).all(1))[0] + 1
+  for f in bam.frames if len(green) else (): f.idx[np.isin(f.idx, green)] = 0
+  return bam, raw
+
+
+def names(only="", spell=""):
+  if spell: out = list(dict.fromkeys(n for s in spell.split(",") for n in SPELLS[s]))
+  else:
+    with open(LIST, encoding="utf-8") as f: rows = [l.split("\t") for l in f if l.strip() and l[0] != "#"]
+    out = [x[0] for x in sorted(rows, key=lambda x: int(x[2]))]
+  return [n for n in out if not only or re.search(only, n, re.I)]
+
+
+def make_list(a):
+  """effect_bams.txt: BAM, frames, x1 pixels of the biggest one, who names it."""
+  import vfxscan as V
+  I, key = S.ieres, S.ieres.load_key()
+  cand, src, other = set(V.candidates(None)), {n: {"unnamed"} for n in UNNAMED}, set()
+  res = lambda b: b.split(b"\0")[0].decode("latin1").upper()
+  for m in re.finditer(rb"([A-Za-z0-9_#]{3,8})\x00", open(os.path.join(I.GAME, "Torment.exe"), "rb").read()):
+    n = m.group(1).decode().upper()
+    if n in cand: src.setdefault(n, set()).add("exe")
+  for n, e in key:
+    if e not in V.EMIT_DATA and e != "ARE": continue
+    d = I.read(n, e)
+    if not d: continue
+    if e == "ARE":  # area animations have their own script (area_anims.py)
+      c, o = struct.unpack_from("<II", d, 0xAC)
+      other |= {res(d[o + i * 76 + 0x28:o + i * 76 + 0x30]) for i in range(c)}
+      continue
+    if e in ("ITM", "SPL"):  # icons
+      other |= {res(d[o:o + 8]) for o in ((0x3A, 0x44, 0x58) if e == "ITM" else (0x3A,))}
+    for t in V.TOKEN.findall(d):
+      t = t.decode().upper()
+      if t in cand: src.setdefault(t, set()).add(e)
   out = []
-  for s in (a.spell.split(",") if a.spell else SPELLS):
-    out += [n for n in SPELLS[s] if n not in out and (not a.only or re.search(a.only, n, re.I))]
-  return out
+  for n in sorted(src):
+    if (n in other and n not in UNNAMED) or NOT_WORLD.match(n): continue
+    try: bam, _ = load_bam(n)
+    except Exception: continue  # V2 (the interface), or missing
+    px = [f.w * f.h for f in bam.frames if f.idx.any()]
+    if px: out.append(f"{n}\t{len(px)}\t{max(px)}\t{'+'.join(sorted(src[n]))}\n")
+  with open(LIST, "w", encoding="utf-8", newline="\n") as f:
+    f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n# Effect BAMs the game draws in the world, written by `effects.py list`.\n"
+            "# BAM, frames, x1 pixels of the biggest one, what names it\n" + "".join(out))
+  print(f"{len(out)} effect BAMs in {LIST}")
 
 
 def solid(name):
@@ -110,105 +162,26 @@ def frame_cell(bam, i, cell):
   return put(f, cell, np.zeros((cell[1], cell[0], 3), np.uint8), bam.palette[f.idx])
 
 
-def infer(comfy, tag, frames, mode):
-  """mode: 7b / 3b = the clip as it is. The video model squeezes four frames into one, so a burst that changes fast ghosts
-  (old sparks stay, new ones are missing). 7b-hold: every frame is held for four; 7b-still: every frame on its own."""
-  model, _, how = mode.partition("-")
-  if how == "still": return np.concatenate([P.infer(comfy, f"{tag}_{j:03d}", [f], model) for j, f in enumerate(frames)])
-  if how == "hold": return P.infer(comfy, tag, [frames[0]] + [f for f in frames[1:] for _ in range(4)], model)[np.r_[0, 3:4 * len(frames) - 3:4]]
-  return P.infer(comfy, tag, frames, model)
+def clip_file(name, c): return os.path.join(WORK, f"{name}_{c:02d}.npz")
 
 
-def work_file(model, name, c): return os.path.join(WORK, model, f"{name}_{c:02d}.npz")
+def jobs(name):
+  if name in SMOOTH: return []
+  bam, _ = load_bam(name)
+  cell = cell_of(bam)
+  return [(c, len(f) * cell[0] * cell[1]) for c, f in enumerate(clips(bam, cell))]
 
 
-def drift(x1, up):
-  """How far an upscaled frame's light is from the x1 one's, both blurred over a pixel (0 = same, 1 = all of it)."""
-  h, w = x1.shape[:2]
-  g = lambda v: ndi.gaussian_filter(v, (P.BLUR, P.BLUR, 0))
-  x = g(x1.astype(np.float32))
-  return float(np.abs(g(up.astype(np.float32).reshape(h, SCALE, w, SCALE, 3).mean((1, 3))) - x).sum() / max(x.sum(), 1.0))
+def make(comfy, name, c):
+  bam, _ = load_bam(name)
+  cell = cell_of(bam)
+  fr = clips(bam, cell)[c]
+  up = P.infer_each(comfy, f"fx_{name}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in fr])
+  P.save_clip(clip_file(name, c), up, fr, cell)
+  return f"{len(fr)} frames of {cell[0]}x{cell[1]}"
 
 
-def clip_drift(fn, bam, cell):
-  z = np.load(fn)
-  rgb = z["rgb"]
-  return max(drift(frame_cell(bam, int(i), cell), rgb[j]) for j, i in enumerate(z["frame"]))
-
-
-def chosen(name, c, bam, cell):
-  """The clip file auto uses: the video one, or, where that ghosts, the frames upscaled one by one. None = still to do."""
-  video, still = work_file("7b", name, c), work_file("7b-still", name, c)
-  if os.path.exists(still): return still
-  return video if os.path.exists(video) and clip_drift(video, bam, cell) <= GHOST else None
-
-
-def run(a):
-  if a.model != "auto": return run_model(a)
-  a.model = "7b"
-  run_model(a)
-  bad = []
-  for n in names(a):
-    if n in SMOOTH: continue
-    bam, _ = S.load_bam(n)
-    cell = cell_of(bam)
-    bad += [(n, c) for c in range(len(clips(bam, cell))) if os.path.exists(work_file("7b", n, c)) and not chosen(n, c, bam, cell)]
-  print(f"{len(bad)} clips ghost: their frames one by one", flush=True)
-  a.model = "7b-still"
-  run_model(a, bad)
-
-
-def run_model(a, jobs=None):
-  os.makedirs(os.path.join(WORK, a.model), exist_ok=True)
-  os.makedirs(os.path.join(P.WORK, "tmp"), exist_ok=True)
-  comfy = U.Comfy(a.server)
-  say = lambda m: print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
-  if jobs is None:
-    jobs = []
-    for n in names(a):
-      if n in SMOOTH: continue
-      bam, _ = S.load_bam(n)
-      jobs += [(n, c) for c in range(len(clips(bam, cell_of(bam))))]
-  say(f"{len(jobs)} clips for {a.server}, {a.model}")
-  bad = {}
-  while True:
-    B.wait_for(comfy, say)
-    worked = busy = 0
-    for n, c in jobs:
-      done = work_file(a.model, n, c)
-      if os.path.exists(done) or bad.get((n, c), 0) >= 2: continue
-      try: fd = os.open(done + ".lock", os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-      except FileExistsError:  # another worker has it (a lock left by a killed run: delete it)
-        busy += 1
-        continue
-      os.close(fd)
-      t0 = time.time()
-      try:
-        if os.path.exists(done): continue
-        bam, _ = S.load_bam(n)
-        cell = cell_of(bam)
-        fr = clips(bam, cell)[c]
-        up = infer(comfy, f"fx{a.model}_{n}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in fr], a.model)
-        if up.shape[1:] != (cell[1] * SCALE, cell[0] * SCALE, 3): raise RuntimeError(f"{n}: {up.shape}, cell {cell}")
-        keep = [j for j, (_, k) in enumerate(fr) if k]
-        np.savez_compressed(done + ".part.npz", rgb=up[keep], frame=np.array([fr[j][0] for j in keep]), cell=np.array(cell))
-        os.replace(done + ".part.npz", done)
-        worked += 1
-        say(f"{n} clip {c}: {len(fr)} frames of {cell[0]}x{cell[1]} in {time.time() - t0:.0f} s")
-      except Exception as e:
-        lost = B.lost_server(e)
-        if not lost: bad[n, c] = bad.get((n, c), 0) + 1
-        say(f"{n} clip {c}: FAILED {str(e)[-400:]}")
-        if lost: B.wait_for(comfy, say)
-      finally:
-        os.remove(done + ".lock")
-    if not worked:
-      if not busy: break
-      time.sleep(20)
-  say(f"run: done, failed {sorted(bad)}")
-
-
-def upscaled(name, bam, cell, model):
+def upscaled(name, bam, cell):
   """{frame entry: RGB x4 cell}, None = a clip is missing."""
   out = {}
   if name in SMOOTH:
@@ -218,12 +191,12 @@ def upscaled(name, bam, cell, model):
       out[i] = np.clip(ndi.gaussian_filter(x, (2.0 * SCALE, 2.0 * SCALE, 0)), 0, 255).astype(np.uint8)
     return out
   for c in range(len(clips(bam, cell))):
-    fn = chosen(name, c, bam, cell) if model == "auto" else work_file(model, name, c)
-    if not fn or not os.path.exists(fn): return None
+    fn = clip_file(name, c)
+    if not os.path.exists(fn): return None
     z = np.load(fn)
     if tuple(z["cell"]) != cell: raise RuntimeError(f"{fn}: cell {z['cell']}, expected {cell}")
     rgb = z["rgb"]
-    for j, i in enumerate(z["frame"]): out[int(i)] = rgb[j]
+    for j, i in enumerate(z["frame"]): out[int(i)] = P.U.true_colours(rgb[j], frame_cell(bam, int(i), cell))
   return out
 
 
@@ -240,6 +213,17 @@ def soft_rim(rgb, alpha):
   x = np.clip(depth / np.clip(0.5 * thick, 1, RIM), 0, 1)
   top = ndi.gaussian_filter(rgb.max(-1).astype(np.float32), 4)  # not luma: pure red is a bright flame
   k = 1 - np.clip((top - 110) / 60, 0, 1)
+  # A dim thin part on a thick one (the shaft between an arrow's glows) has no disc to fade: it would be gone altogether.
+  # It is a line brighter than what is beside it that leaves the thick part; it stays whole, the stretch inside the glow too.
+  r = int(2.5 * SCALE)
+  far = ndi.distance_transform_edt(depth <= r)
+  out = inside & (far > r + 3 * SCALE) & (thick > r)
+  if out.any():
+    v = ndi.gaussian_filter(np.where(inside, rgb.max(-1), 0).astype(np.float32), 1)
+    line = inside & (v > 1.2 * ndi.grey_opening(v, size=(2 * r + 1, 2 * r + 1)) + 4)
+    lab, n = ndi.label(line | out)
+    hit = np.unique(lab[out])
+    k = k * (1 - np.clip(ndi.gaussian_filter(ndi.binary_dilation(np.isin(lab, hit[hit > 0]), iterations=2).astype(np.float32), 1.5), 0, 1))
   return alpha * (1 - k * (1 - x * x * (3 - 2 * x)))
 
 
@@ -294,30 +278,42 @@ def hd_frame(f, up, cell, crisp=False, spill=True):
   return out, low
 
 
+def half(rgba):
+  """x4 -> x2, colour weighted by opacity."""
+  v = rgba.astype(np.float32).reshape(rgba.shape[0] // 2, 2, rgba.shape[1] // 2, 2, 4)
+  a = v[..., 3:].mean((1, 3))
+  c = np.where(a > 0, (v[..., :3] * v[..., 3:]).mean((1, 3)) / np.maximum(a, 1e-6), v[..., :3].mean((1, 3)))
+  return np.round(np.concatenate([c, a], -1)).clip(0, 255).astype(np.uint8)
+
+
 def build_one(job):
-  name, dst, force, model = job
-  bam, raw = S.load_bam(name)
+  name, dst, force = job
+  bam, raw = load_bam(name)
   cell = cell_of(bam)
-  files = [__file__]
-  if name not in SMOOTH:
-    files = [chosen(name, c, bam, cell) if model == "auto" else work_file(model, name, c) for c in range(len(clips(bam, cell)))]
-  if not all(f and os.path.exists(f) for f in files): return name, "missing"
+  files = [__file__] if name in SMOOTH else [clip_file(name, c) for c, _ in jobs(name)]
+  if not all(os.path.exists(f) for f in files): return name, "missing"
   if not force and os.path.exists(dst) and os.path.getmtime(dst) >= max(map(os.path.getmtime, files)): return name, ""
-  hd = upscaled(name, bam, cell, model)
+  hd = upscaled(name, bam, cell)
   crisp, spill = solid(name), emits(name)
-  frames = [hd_frame(f, hd[i], cell, crisp, spill) + (None,) if i in hd else None for i, f in enumerate(bam.frames)]
-  size = P.write_hds(dst, bam, raw, frames, False, MARGIN)
+  big = max(f.w * f.h for f in bam.frames) > BIG
+  done = (hd_frame(f, hd[i], cell, crisp, spill) if i in hd else None for i, f in enumerate(bam.frames))
+  frames = [f and (half(f[0]) if big else f[0], f[1], None) for f in done]
+  size = P.write_hds(dst, bam, raw, frames, False, MARGIN, SCALE // 2 if big else SCALE)
   return name, f"{name}: {len(hd)}/{len(bam.frames)} frames, {size / 1048576:.1f} MB"
+
+
+def build_job(name, force=False): return build_one((name, os.path.join(OUT, f"{name}.HDS"), force))
 
 
 def build(a):
   os.makedirs(a.out, exist_ok=True)
   missing = 0
   with ProcessPoolExecutor(a.jobs) as ex:
-    for f in as_completed([ex.submit(build_one, (n, os.path.join(a.out, f"{n}.HDS"), a.force, a.model)) for n in names(a)]):
+    for f in as_completed([ex.submit(build_one, (n, os.path.join(a.out, f"{n}.HDS"), a.force)) for n in names(a.only, a.spell)]):
       n, msg = f.result()
       missing += msg == "missing"
-      if msg: print(f"{n}: not upscaled yet" if msg == "missing" else msg, flush=True)
+      if msg and msg != "missing": print(msg, flush=True)
+  print(f"build: {missing} BAMs not upscaled yet")
   return missing
 
 
@@ -364,13 +360,21 @@ def steps(bam, small):
 
 
 def motion(a):
+  def todo():
+    for n in names(a.only, a.spell):
+      if n in SMOOTH: continue
+      bam, _ = load_bam(n)
+      yield n, bam, cell_of(bam), lambda: upscaled(n, bam, cell_of(bam))
+  motion_of(todo(), a.out, MARGIN, a.force)
+
+
+def motion_of(todo, out, margin, force):
+  """<BAM>.HDM for every (name, bam, cell, a function that gives its x4 pictures) with an .HDS newer than it."""
   N = net = None
-  for n in names(a):
-    dst = os.path.join(a.out, f"{n}.HDM")
-    if n in SMOOTH or (os.path.exists(dst) and not a.force): continue
-    bam, raw = S.load_bam(n)
-    cell = cell_of(bam)
-    hd = upscaled(n, bam, cell, a.model)
+  for n, bam, cell, load in todo:
+    dst, src = (os.path.join(out, f"{n}.{e}") for e in ("HDM", "HDS"))
+    if not os.path.exists(src) or (os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src) and not force): continue
+    hd, raw = load(), load_bam(n)[1]
     if hd is None:
       print(f"{n}: not upscaled yet")
       continue
@@ -381,9 +385,9 @@ def motion(a):
     for i, j in pairs:
       m = flow_between(N, net, small[i], small[j])
       fs = [bam.frames[i], bam.frames[j]]
-      x0, y0 = (max(0, at - max(c) - MARGIN) for at, c in ((cell[2], [f.cx for f in fs]), (cell[3], [f.cy for f in fs])))
-      x1 = min(cell[0], cell[2] + max(f.w - f.cx for f in fs) + MARGIN)
-      y1 = min(cell[1], cell[3] + max(f.h - f.cy for f in fs) + MARGIN)
+      x0, y0 = (max(0, at - max(c) - margin) for at, c in ((cell[2], [f.cx for f in fs]), (cell[3], [f.cy for f in fs])))
+      x1 = min(cell[0], cell[2] + max(f.w - f.cx for f in fs) + margin)
+      y1 = min(cell[1], cell[3] + max(f.h - f.cy for f in fs) + margin)
       lit = ndi.maximum_filter(np.maximum(small[i], small[j]).max(-1)[::2, ::2], 5)[y0:y1, x0:x1] > 12
       m = m[y0:y1, x0:x1]
       px = max(1.0, float(np.abs(m[lit]).max()) if lit.any() else 1.0)  # the dark around it moves anywhere: clipped
@@ -401,39 +405,29 @@ def motion(a):
 
 
 def status(a):
-  for n in names(a):
-    bam, _ = S.load_bam(n)
-    cell = cell_of(bam)
-    k = len(clips(bam, cell))
-    done = k if n in SMOOTH else sum(bool(chosen(n, c, bam, cell)) if a.model == "auto" else os.path.exists(work_file(a.model, n, c)) for c in range(k))
-    print(f"{n}: {done}/{k} clips, {len(bam.frames)} frames, cell {cell[0]}x{cell[1]}")
+  for n in names(a.only, a.spell):
+    j = jobs(n)
+    print(f"{n}: {sum(os.path.exists(clip_file(n, c)) for c, _ in j)}/{len(j)} clips")
 
 
 def sheet(a):
-  bam, _ = S.load_bam(a.args[1])
+  bam, _ = load_bam(a.args[1])
   cell = cell_of(bam)
   full = [i for i, f in enumerate(bam.frames) if f.idx.any()]
   pick = [int(x) for x in a.frames.split(",")] if a.frames else [full[int(k)] for k in np.linspace(0, len(full) - 1, 5)]
-  rows = [[np.asarray(Image.fromarray(frame_cell(bam, i, cell)).resize((cell[0] * SCALE, cell[1] * SCALE), 0)) for i in pick]]
-  for m in a.models.split(","):
-    hd = upscaled(a.args[1], bam, cell, m)
-    if hd is None: print(f"{m}: not there yet")
-    else: rows.append([hd.get(i, np.zeros((cell[1] * SCALE, cell[0] * SCALE, 3), np.uint8)) for i in pick])
-  Image.fromarray(np.vstack([np.hstack(r) for r in rows])).save(a.args[0])
+  hd = upscaled(a.args[1], bam, cell)
+  Image.fromarray(np.vstack([np.hstack([P.big(frame_cell(bam, i, cell)) for i in pick]), np.hstack([hd[i] for i in pick])])).save(a.args[0])
 
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
-  ap.add_argument("cmd", choices=["run", "build", "motion", "status", "sheet"])
+  ap.add_argument("cmd", choices=["list", "build", "motion", "status", "sheet"])
   ap.add_argument("args", nargs="*")
   ap.add_argument("--spell", default="", help="comma list of " + ", ".join(SPELLS))
   ap.add_argument("--only", default="")
-  ap.add_argument("--server", default="http://127.0.0.1:8188")
-  ap.add_argument("--model", default="auto", choices=["auto", "7b", "3b", "7b-hold", "7b-still"])
   ap.add_argument("--out", default=OUT)
   ap.add_argument("--force", action="store_true")
   ap.add_argument("--jobs", type=int, default=4)
   ap.add_argument("--frames", default="")
-  ap.add_argument("--models", default="auto")
   a = ap.parse_args()
-  {"run": run, "build": build, "motion": motion, "status": status, "sheet": sheet}[a.cmd](a)
+  {"list": make_list, "build": build, "motion": motion, "status": status, "sheet": sheet}[a.cmd](a)

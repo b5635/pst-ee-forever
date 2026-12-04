@@ -92,7 +92,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)
   and runs FILE in the engine's Lua state once the world is up; prints our log lines; exit 0 = loaded and the
   script raised no error. ~3 s to a loaded save. Smoke test: `tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close`.
-  **HD art is off in test runs**: launch.ps1 with `-Lua` sets env `PSTF_HIRES=0` (all three `[hires]` keys 0 for that run,
+  **HD art is off in test runs**: launch.ps1 with `-Lua` sets env `PSTF_HIRES=0` (all `[hires]` keys 0 for that run,
   ini untouched), so saves load faster. Only tests of the HD art itself want it: scripts named `hires*.lua` keep it by
   themselves, anything else needs `-Hires`. `record.ps1` keeps it; a launch without `-Lua` follows the ini.
   **Several sessions share one game**: launch/deploy/with_ini/with_option take the lock in `tools\game_lock.ps1` and wait
@@ -278,6 +278,28 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   blit whose cell is an emitter is the effect's exact pixels (captured per pixel, softened with the screen blend,
   `[lighting] fx_soften`). Probe `PSTF_LightFxCells()` -> blits, pure, softened, cells, "RES cyc/frame anchor x,y rect
   wxh pure;..." (area px; the cell's anchor = the owner's feet). Hand glow overrides: `data/vfxglow.tsv`.
+  Feet (`[lighting] shadow_feet`; lighting_logic `FindGroundLine`/`ShadowPoint`, drawn as a mesh by `DrawCutoutFeet`): the
+  ground line = lower hull of the frame's silhouette, every point on it keeps its own spot, the figure turns into the plain
+  cut-out (hinged at the anchor) higher up the legs; a small patch per foot; hovering frames (Morte) keep the plain one. Look without the
+  game: `python -I tools/shadow_sheet.py OUT.png BAM[:cycle] .. [--dir X,Y,K]` (old over new; `gaps [REGEX]` = px the old one
+  missed by); change it together with the C++. Test: `tests\ingame\lighting_feet.lua` (save 126, same env; `PSTF_LightSpriteCheck()`
+  5th/6th value = foot points, with a shadow; log `lighting: feet: creature at ..` names the ones that miss). Ground the height
+  map has over 6 px gets no shadow at all (`wallAt`), also for a creature standing on it. `creature_shadows` still uses the plain one.
+  Falling (`[lighting] shadow_fall`; `LieCurve`): in ?DFB* (dies) and ?GUP* (gets up) BAMs the shadow slides into the body, timed by
+  how much each frame's silhouette overlaps the lying pose, at most 25 % per frame; down = every point on its own spot + `kLieHeight`
+  px. `shadow_sheet.py` shows it for those BAMs. Test: `tests\ingame\lighting_fall.lua` (save 126, same env, `-Until 'lighting_fall: ok|TEST
+  FAIL'`, shots `logs\fall_*.bmp`). Probe `PSTF_LightFall(x, y)` -> how far down, shadow reach px, px off
+  the floor, px from the lowest point to its shadow; log `lighting: fall: BAM cycle C ...`. Creatures that float when up (Morte,
+  `FloatsUp`) skip the slide: the plain cut-out meets them as they drop.
+  Leaps (`[lighting] shadow_jump`; `LeapCurve`): height per frame from the animation's side view (middle cycle; a step forward moves
+  the feet up/down the screen in the other directions), from 16 px on, not in WLK/RUN/STD/STC; in the air = the plain cut-out. Annah's
+  DAT2ANNB = 49 px. Log `lighting: leap: BAM ...`. Test: `tests\ingame\lighting_jump.lua` (save 000000200, same env, `-Until
+  'lighting_jump: ok|TEST FAIL'`, shots `logs\jump_*.bmp`).
+  Ignus (`[lighting] shadow_burning`, `AddBurningBodies`): self-lit draws (emit 8) are in no sprite buffer, they only cast, with the body
+  mask in `data/shadowbody/*.DEP` (`python -I tools/sprite_depth/sprite_depth.py bodies`: palette split flame/body; deployed to
+  `assets\sprites\body`). His own light would fill the shadow, so it takes `shadow_burning_strength` % of that light too, along the key
+  direction. Test: `tests\ingame\lighting_ignus_body.lua` (save 126 day / 000000990 night, same env, `-Until 'lighting_ignus_body: ok|TEST
+  FAIL'`, shots `logs\ignus_body_*.bmp`; prefix `pstfStrengths = {0,40,70,100}` = one shot per strength). `PSTF_LightShadows()` 10th value = bodies cast.
   Phase 2 (sprite buffer, `tests\ingame\lighting_sprites.lua`, same env as lighting_fx): `PSTF_LightSprites()` (creature
   draws seen / with depth / drawn, frames, mean LM, depth files), `PSTF_LightSpriteCheck()` (buffer px, coverage px,
   both; measured on the next frame), debug mode 6 (creatures violet, engine shadow blobs green, key shadows yellow).
@@ -536,8 +558,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_Examine(strref)` (plays through the examine path; 828/856 = voiced Mortuary lines). Log `voice: dialogue ...`.
   Engine fact: channels 0 and 7..13 are "clear on play" yet a fire-and-forget examine line still stacks on channel 0.
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
-  effects (panic = black burning skulls swirling round the head, stunned = stars + lightning, blind = growing glints,
-  poisoned = acid sparks + green burst, silenced = the same white), timings/rates/sizes ported from the NWN models
+  effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,
+  poisoned = venom dripping from the chest, silenced = white sparks + burst), timings/rates/sizes ported from the NWN models
   vdr_mindhit04/vim_mentstun/vdr_mindhit03/vim_blinddeaf/vim_shwng*01/vim_cntmantle (numbers only; art ours:
   `python -I tools/make_statusfx_art.py [--preview OUT.png]` -> `data/statusfx_atlas.bin` + `data/override/PFVBLANK.BAM`).
   Timed colour glows (op 8/9/51/52/61) end after `glow_seconds` (engine::ExpireEffectNow), at once for a replaced
@@ -561,6 +583,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   party members resisting a type are skipped). Probes `PSTF_StatusFxHit(id, bits, amount)` (fake hit),
   `PSTF_StatusFxHits()` (events, starts, flashes, lighting frames with a flash, live, last).
   Nordom's bolts (`NDMAROE`) are solid: `data/vfxglow.tsv` glow 0 soften 0.
+- Flipbook effects (`data/vfx_atlas.bin`, `python -I tools/make_vfx_atlas.py [--preview OUT.png]`: CC0 Unity Labs fire/smoke + CDmir's
+  skull, downloaded to `build\vfx_src` and hash-checked; strips = `kStrips` in statusfx_logic.cpp, colour premultiplied). Fire, smoke,
+  fear skulls, acid/poison (`Fx::Acid` = the POISONED state, `Corrode` = acid damage: both run down from the chest). Look: `statusfx_look.lua`
+  (prefix `pstfLookOnly = 'burn,corrode'`) + `python -I tools/statusfx_sheet.py --crop 420,420`. Size by damage (`DamagePower`: <5, 10, 20+;
+  hits within 0.35 s add up): `statusfx_scale.lua` (save 126, shots `logs\scale_<type>_<hp>.bmp`).
+  Distortion shaders (`statusfx_shaders.h`: haze, shock, frost, arc; `[statusfx] distortion`), on the engine's own spell BAMs by
+  `data/spellwarp.tsv` (`spell_distortion`; finds draws through the lighting module's glow gather, so a row's BAM must be in vfxemit.txt). Test:
+  `tools\itest.ps1 -Save 000000990 -Lua tests\ingame\statusfx_spellwarp.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'statusfx_spellwarp: ok|TEST FAIL' -Timeout 300` (shots `logs\swarp_<tick>_{on,off}.bmp`). Probe `PSTF_StatusFxWarp([on])`.
+- Effect design rules (user): a hit effect is a moment, all of it gone within 1-2 s (`kShowTime` 1.8 s caps every one-shot and what its
+  particles turn into; unit test asserts it); only a state's loop (fear, stun) stays. Realistic, not pixel or cartoon: no
+  snowflake/star shapes. Magic fire/cold = the plain hit's colours, timing and shape in other sprites.
+- Solid things of ours drawn before the lighting composite (blood, dust) must be multiplied by `engine::SceneTint` (global tint x
+  lightmap): the composite divides the night tint out of every pixel, so untinted blood turned neon red at night. Test: save 000000166,
+  `tests\ingame\gore_night.lua` (`-Until 'gore_night: ok|TEST FAIL'`, shots `logs\gore_night_{lit,raw,torch}.bmp`). Probe `PSTF_GoreTint([on])`.
 - Saving-throw banner (`[tbc] save_banner`, rules `src/modules/tbc/save_banner.h`, art `python -I tools/make_save_bams.py
   [--preview OUT.png]` -> `data/override/PFSVOK.BAM`/`PFSVBAD.BAM`, reference clip youtube.com/shorts/WyovFSwwKvg): every save,
   made or failed, shows "[icon] Save Success: N (Death)" over the creature (UI menus PSTF_SAVE1..6, one each so each fades
@@ -742,12 +779,22 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `build_area.py`, `verify_area.py`. Test: `tools\launch.ps1 -Save 000700024 -Lua tests\ingame\hires_area.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'hires_area: ok|TEST FAIL' -Close` (AR0205; vanilla look: `with_ini.ps1 -Set 'hires.areas=0'`). Probe
   `PSTF_HiresState()` (hd, black = untextured tiles left to the engine, fallback must stay 0, scale).
-- HD creature sprites (`[hires] sprites`, ini default 0 until the art is complete; `src/modules/hires/hires_sprites.cpp`, format
+- **HD art farm** (`tools/hires/farm.py`, run it with `D:\hires\venv\Scripts\python.exe -I`): upscales creatures, effects and area
+  animations on all three PCs and builds the game files; resumable. `--detach` (runs on without the session, restarts itself),
+  `--status`, `--stop`, `--kinds sprites,effects,anims,sample`, `--only REGEX`; log `D:\hires\work\farm.log` (percent, hours left,
+  `FAILED`, `built`). A code change in `sprites.py`/`effects.py`/`area_anims.py` counts for a running farm only after `--stop` and a new
+  start; build-side changes need `<kind>.py build --force`. Every upscale is SeedVR2 7B, one latent per frame
+  (`sprites.infer_each`): never feed an animation as a plain video, four frames share a latent and fast limbs smear.
+  Check what is done: `audit.py sprites|effects|anims|areas [--top N] [--sheet OUT.png]` (worst spots against the x1 art).
+  Before a new recipe goes into a batch: `farm.py --kinds sample`, then `sample.py sheets DIR` (one direction of all 98 creatures).
+- HD creature sprites (`[hires] sprites`; `src/modules/hires/hires_sprites.cpp`, format
   `sprite_file.h`): a creature blit whose BAM has `<game>\pst_forever\assets\hires\sprites\<BAM>.HDS` goes into our buffer
   (`gl_world SetSpriteReplace`) and the x4 frame is drawn in its place; colours (tint, night, glow, fade) and wall clipping come
-  from the engine's own pixels low-passed, the file adds detail and outline. Art: `D:\hires\venv\Scripts\python.exe -I
-  tools/hires/sprites.py run|build|status [--who "Nameless One"] [--only REGEX] [--server URL]` (SeedVR2 7B as video, directions in a
-  row, floor-brown background: black gives a dotted rim, key colours tint the body, looping the walk makes the skin mottled).
+  from the engine's own pixels low-passed, the file adds detail and outline. Frames are read ahead on a thread
+  (`frame_reader.*`; `PSTF_HiresSprites()` -> `ahead=`, `mb=`, `load_ms_max=`), 512 MB of them stay on the GPU. Speed in a crowd (frames/s
+  against the engine's sprites, longest load): `tests\ingame\hires_crowd.lua`, save 000000200, `-Until 'hires_crowd: ok|TEST FAIL'`. Art: `farm.py --kinds
+  sprites`, then `tools/hires/sprites.py build|status [--who "Nameless One"] [--only REGEX]` (directions in a
+  row, floor-brown background: black gives a dotted rim, key colours tint the body).
   Clean-up is part of `build` (`matte()`): the outline is cut along the upscale's own edge (blurred x1 mask says where it may lie,
   the difference from the floor brown where it does), leftover brown at the edge takes the nearest body colour. Never cut with the
   x1 mask: it stamps the pixel staircase on the edges. A change there needs `build --force`, no new upscale. The lighting's
@@ -762,11 +809,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   0x2C..): upscaled once in a guide palette, .HDS version 2 carries each texel's palette block, the shader takes the colour from the
   engine's x1 pixels of that block. Test `tests\ingame\hires_recolor.lua` (same env, `-Until 'hires_recolor: ok|TEST FAIL'`), sheet
   `python -I tools/hires/recolor_shots.py OUT.png [--box L,T,R,B] [--zoom K]`; colour check without the game:
-  `D:\hires\venv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
+  `D:\hires\venv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Weapons in party hands are the same case
+  (palette block 7, item opcode 7 place 21 = PAL32 row): `tests\ingame\hires_weapon_colour.lua` (run line in its header), sheet
+  `python -I tools/hires/weapon_shots.py OUT.png`. Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
   = full-size shot.
-- HD spell effects (`[hires] effects`, ini default 0 until the art is complete): `<game>\pst_forever\assets\hires\effects\<BAM>.HDS`, same
-  file format and module as the sprites. Art: `D:\hires\venv\Scripts\python.exe -I tools/hires/effects.py run|build|status [--spell
-  magic_missile,..] [--server URL]` (one `run` per PC), `sheet OUT.png BAM [--frames ..] [--models 7b,7b-still]`. Test: `tools\with_ini.ps1 -Set
+- HD area animations (`[hires] animations`, files `assets\hires\anims`): drawn through the effect hook, one tint per picture (shader
+  `u_flat`). Art: `farm.py --kinds anims`, `tools/hires/area_anims.py list|build|motion|sheet OUT.png BAM`. Test: `tools\launch.ps1 -Save
+  000700019 -Lua tests\ingame\hires_anims.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_anims: ok|TEST FAIL' -Close`
+  (shots `logs\anim_<AREA>_{hd,sd}.bmp`; more saves in its header). Recipe and engine facts: HIRES_PLAN phase 4.
+- HD spell effects (`[hires] effects`): `<game>\pst_forever\assets\hires\effects\<BAM>.HDS`, same
+  file format and module as the sprites. Art: `farm.py --kinds effects`, then `D:\hires\venv\Scripts\python.exe -I tools/hires/effects.py
+  build|motion|status [--spell magic_missile,..] [--only REGEX]`, `sheet OUT.png BAM [--frames ..]`, `list` (writes `effect_bams.txt`: run it after a mod added effects). Test: `tools\with_ini.ps1 -Set
   'hires.effects=1' -Run { tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_effects.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'hires_effects: ok|TEST FAIL' -Close -Timeout 400 }`, then `python -I tools/hires/effect_shots.py OUT.png [--only RES] [--when day]
   [--ticks ..] [--box L,T,R,B]` (old | new). Probe `PSTF_HiresEffects([on[, n]])` (n = log colour/alpha of the next n engine effect draws).

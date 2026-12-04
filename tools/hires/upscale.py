@@ -19,6 +19,19 @@ RECIPE = "euler/simple 1 step cfg 1 denoise 1, LAB, VAE tiled 512/128, lanczos"
 MODELS = {"7b": "seedvr2_7b_int8_convrot.safetensors", "3b": "seedvr2_3b_int8_convrot.safetensors"}
 
 
+def true_colours(up, x1, sigma=2.0):
+  """The upscale with the original's colours: what differs once both are blurred over a few x1 pixels is added back. The LAB correction
+  matches a whole picture's colours, so a small strong one (a cyan crystal on a brown map) came out washed out. uint8 RGB arrays, x4 and x1."""
+  import numpy as np
+  from scipy import ndimage as ndi
+  h, w = x1.shape[:2]
+  k = up.shape[0] // h
+  g = lambda v: ndi.gaussian_filter(v, (sigma, sigma, 0))
+  d = g(x1.astype(np.float32)) - g(up.reshape(h, k, w, k, 3).mean((1, 3), dtype=np.float32))
+  big = np.stack([np.asarray(Image.fromarray(d[..., c]).resize((w * k, h * k), Image.BILINEAR)) for c in range(3)], -1)
+  return np.clip(np.round(up + big), 0, 255).astype(np.uint8)
+
+
 def prompt(image_name, model, scale, prefix):
   return {
     "1": {"class_type": "LoadImage", "inputs": {"image": image_name}},
@@ -104,6 +117,9 @@ def wait_for(comfy, log):
 _alive = {}
 
 
+QUIET = 400  # s a server may not answer while it has a job of ours (comfy_host.ps1 restarts a hung one after 180)
+
+
 class Comfy:
   def __init__(self, server):
     self.server = server.rstrip("/")
@@ -129,25 +145,44 @@ class Comfy:
       return json.loads(r.read())["name"]
 
   def run(self, p, timeout=7200):
-    req = urllib.request.Request(self.server + "/prompt", data=json.dumps({"prompt": p, "client_id": self.client}).encode(),
+    # Our own id: a ComfyUI that is busy loading a model can take longer than any timeout to answer, yet has the job. Sent again, the
+    # old one would still be worked through, the queue grows and nothing gets done any more (2026-12-03, the 8 GB PC).
+    pid = str(uuid.uuid4())
+    req = urllib.request.Request(self.server + "/prompt", data=json.dumps({"prompt": p, "client_id": self.client, "prompt_id": pid}).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-      res = json.loads(r.read())
-    if res.get("node_errors"): raise RuntimeError(json.dumps(res))
-    pid = res["prompt_id"]
-    end, gone = time.time() + timeout, 0
+    try:
+      with urllib.request.urlopen(req, timeout=60) as r: res = json.loads(r.read())
+      if res.get("node_errors"): raise RuntimeError(json.dumps(res))
+      pid = res.get("prompt_id", pid)
+    except TimeoutError: pass
+    end, gone, quiet = time.time() + timeout, 0, None
     while time.time() < end:
-      h = self.get(f"/history/{pid}")
+      try:
+        h = self.get(f"/history/{pid}")
+        q = self.get("/queue") if pid not in h else None
+        quiet = None
+      except OSError as e:  # no answer (urllib's errors too): the job is still there unless the server stays away
+        quiet = quiet or time.time()
+        if time.time() - quiet > QUIET: raise
+        time.sleep(5)
+        continue
       if pid in h:
         st = h[pid].get("status", {})
         if st.get("status_str") != "success": raise RuntimeError(json.dumps(st)[:2000])
         return h[pid]
       # a ComfyUI that was restarted knows nothing of the job (twice, so a job just leaving the queue is not taken for it)
-      q = self.get("/queue")
       gone = 0 if any(j[1] == pid for k in ("queue_running", "queue_pending") for j in q[k]) else gone + 1
       if gone > 2: raise ConnectionResetError(f"{self.server} was restarted, job {pid} is lost")
       time.sleep(2)
     raise TimeoutError(pid)
+
+  def forget(self, images, inputs):
+    """Deletes a finished job's pictures from the server's folders (90,000 frames would fill its disk)."""
+    root = os.path.join(host_root(self.server), "ComfyUI")
+    for f in [os.path.join(root, i.get("type", "output"), i.get("subfolder", ""), i["filename"]) for i in images] + \
+        [os.path.join(root, "input", n) for n in inputs]:
+      try: os.remove(f)
+      except OSError: pass
 
   def download(self, info, dest):
     q = urllib.parse.urlencode({"filename": info["filename"], "subfolder": info.get("subfolder", ""),

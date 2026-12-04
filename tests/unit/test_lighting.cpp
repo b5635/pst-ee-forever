@@ -653,6 +653,129 @@ TEST_CASE("lighting: sprite buffer packing, sprite light, key shadow projection"
   CHECK(Near(KeyShadowFade(100.0f, 100.0f), 0.75) && Near(KeyShadowFade(200.0f, 100.0f), 0.75));
 }
 
+TEST_CASE("lighting: a shadow starts at both feet") {
+  // 30 x 60 frame, centre (15, 50): body, left leg down to y 55 (below the anchor line), right leg to y 45
+  std::vector<float> hm(30 * 60, 0.0f);
+  auto fill = [&](int x0, int x1, int y0, int y1) {
+    for (int y = y0; y <= y1; ++y)
+      for (int x = x0; x <= x1; ++x) hm[size_t(y) * 30 + x] = 1.0f;
+  };
+  fill(5, 25, 2, 30);
+  fill(5, 5, 30, 55);
+  fill(25, 25, 30, 45);
+  GroundLine g;
+  CHECK(FindGroundLine(hm, 30, 60, 50, &g));
+  CHECK(g.y.size() == 30 && Near(g.y[5], 57.0) && Near(g.y[25], 47.0) && Near(g.y[15], 52.0));  // edge + the ring
+  CHECK(Near(g.At(5.5f), 57.0) && Near(g.At(16.0f), 51.75) && Near(g.At(-9.0f), 57.0) && Near(g.At(99.0f), 47.0));
+  CHECK(g.touch[5] && g.touch[25] && !g.touch[15]);
+  CHECK(g.stand == 1.0f && Near(g.fade, 0.45 * 55, 1e-3));  // 55 px tall
+  CHECK(g.feet.size() == 2 && Near(g.feet[0].x, 5.5) && Near(g.feet[0].y, 57.0) && Near(g.feet[1].x, 25.5) &&
+        Near(g.feet[1].y, 47.0) && Near(g.feet[0].rx, 3.5) && Near(g.feet[0].ry, 3.0));  // a patch under each
+  // both feet map to their own spot for any light; the old cut-out moved them by many px
+  const float dirs[4][2] = {{0.9485f, 0.3168f}, {-1.0f, 0.0f}, {0.0f, -1.0f}, {0.6f, 0.8f}};
+  for (const auto& d : dirs)
+    for (float k : {0.15f, 0.95f, 3.0f}) {
+      const ShadowFrame f = KeyShadowFrame(d[0], d[1], k);
+      for (int c : {5, 25}) {
+        const float u = float(c) + 0.5f - 15.0f, z = 50.0f - g.y[size_t(c)];
+        float x = 0, y = 0;
+        ShadowPoint(f, u, z, z, g.fade, g.stand, &x, &y);
+        CHECK(Near(x, u, 1e-3) && Near(y, -z, 1e-3));
+        // from the fade height up it is the plain cut-out
+        float px = 0, py = 0;
+        ShadowPoint(f, u, z + g.fade, z, g.fade, g.stand, &x, &y);
+        KeyShadowFloor(0, 0, f, u, z + g.fade, &px, &py);
+        CHECK(Near(x, px, 1e-3) && Near(y, py, 1e-3));
+      }
+    }
+  // hovering (Morte: lowest pixel 40 px over the anchor): the plain cut-out, away from the body
+  GroundLine m;
+  CHECK(FindGroundLine(hm, 30, 60, 97, &m) && m.stand == 0.0f);
+  const ShadowFrame f = KeyShadowFrame(1.0f, 0.0f, 1.0f);
+  float x = 0, y = 0;
+  ShadowPoint(f, 0.0f, 40.0f, 40.0f, m.fade, m.stand, &x, &y);
+  CHECK(Near(x, 40.0) && Near(y, 0.0));
+  // a foot lifted past the cap (a quarter of the height, 13.75) counts as that high
+  std::vector<float> one(30 * 60, 0.0f);
+  for (int yy = 2; yy <= 55; ++yy) one[size_t(yy) * 30 + 5] = 1.0f;
+  for (int yy = 2; yy <= 20; ++yy) one[size_t(yy) * 30 + 25] = 1.0f;
+  CHECK(FindGroundLine(one, 30, 60, 50, &g) && Near(g.y[25], 57.0 - 13.75, 1e-3) && !g.touch[25]);
+  CHECK(!FindGroundLine(std::vector<float>(30 * 60, 0.0f), 30, 60, 50, &g));  // nothing drawn
+}
+
+TEST_CASE("lighting: the shadow slides into a falling body") {
+  CHECK(FallOf("DDFBNOFB") == FallKind::Die && FallOf("cgupabsb") == FallKind::GetUp);
+  CHECK(FallOf("DSTDNOFB") == FallKind::None && FallOf("DFB") == FallKind::None);
+  auto box = [](int w, int h, int cx, int cy) {
+    PoseFrame f;
+    f.w = w, f.h = h, f.cx = cx, f.cy = cy;
+    f.heights.assign(size_t(w) * h, 1.0f);
+    return f;
+  };
+  const PoseFrame up = box(10, 40, 5, 40), down = box(40, 10, 5, 10);
+  CHECK(Near(PoseOverlap(up, up), 1.0) && Near(PoseOverlap(up, down), 100.0 / 700.0));  // 10 x 10 shared
+  CHECK(Near(PoseOverlap(PoseFrame(), PoseFrame()), 1.0));
+  // stands for six frames, lies in the last two: a quarter per frame on the way down, never back up
+  const std::vector<PoseFrame> die = {up, up, up, up, up, up, down, down};
+  const std::vector<float> a = LieCurve(die, FallKind::Die);
+  const float want[8] = {0, 0, 0, 0.25f, 0.5f, 0.75f, 1, 1};
+  CHECK(a.size() == 8);
+  for (size_t i = 0; i < 8; ++i) CHECK(Near(a[i], want[i]));
+  const std::vector<float> b = LieCurve({down, down, up, up, up, up, up, up}, FallKind::GetUp);
+  for (size_t i = 0; i < 8; ++i) CHECK(Near(b[i], want[7 - i]));
+  CHECK(LieCurve({}, FallKind::Die).empty() && LieCurve({down}, FallKind::Die)[0] == 1.0f);
+  CHECK(LieCurve({up, down}, FallKind::None)[1] == 0.0f);
+  // lying: every point falls on its own spot, kLieHeight px of shadow past it, wherever the light is
+  for (const auto& d : {KeyShadowFrame(0.9485f, 0.3168f, 0.95f), KeyShadowFrame(-1.0f, 0.0f, 3.0f)}) {
+    float x = 0, y = 0, sx = 0, sy = 0, hx = 0, hy = 0;
+    ShadowPoint(d, 30.0f, 12.0f, -5.0f, 12.0f, 1.0f, &x, &y, 1.0f);
+    CHECK(Near(x, 30.0 + 6.0 * d.lx, 1e-3) && Near(y, -12.0 + 6.0 * d.ly, 1e-3));
+    ShadowPoint(d, 30.0f, 12.0f, -5.0f, 12.0f, 1.0f, &sx, &sy);
+    ShadowPoint(d, 30.0f, 12.0f, -5.0f, 12.0f, 1.0f, &hx, &hy, 0.5f);
+    CHECK(Near(hx, 0.5 * (x + sx), 1e-3) && Near(hy, 0.5 * (y + sy), 1e-3));
+  }
+}
+
+TEST_CASE("lighting: the shadow stays on the floor in a leap") {
+  CHECK(CanLeap("DAT2ANNB") && CanLeap("chitvgyb"));
+  CHECK(!CanLeap("DWLKANNB") && !CanLeap("DRUNANNB") && !CanLeap("DSTDANNB") && !CanLeap("DDFBANNB") && !CanLeap("AT2"));
+  auto at = [](int low) {  // a 4 x 20 body whose lowest pixel's bottom edge is `low` px below the anchor
+    PoseFrame f;
+    f.w = 4, f.h = 20, f.cx = 2, f.cy = 21 - low;
+    f.heights.assign(80, 1.0f);
+    return f;
+  };
+  float low = 0;
+  CHECK(PoseLow(at(10), &low) && Near(low, 10.0) && !PoseLow(PoseFrame(), &low));
+  // DAT2ANNB's side view (cycle 2): the flip, 49 px up at its top
+  const int annah[16] = {10, 10, 9, -10, -23, -39, -15, -3, 1, 8, 9, 8, 6, 8, 10, 10};
+  std::vector<PoseFrame> side;
+  for (int v : annah) side.push_back(at(v));
+  const std::vector<float> lift = LeapCurve(side);
+  CHECK(lift.size() == 16 && lift[0] == 0 && lift[2] == 0 && lift[12] == 0 && lift[15] == 0);
+  CHECK(Near(lift[3], 20) && Near(lift[4], 33) && Near(lift[5], 49) && Near(lift[6], 25) && Near(lift[7], 13));
+  for (float v : LeapCurve({at(10), at(0), at(-5), at(10)})) CHECK(v == 0);   // 15 px: a step, no leap
+  for (float v : LeapCurve({at(-38), at(-70), at(-38)})) CHECK(v == 0);       // Morte floats
+  CHECK(LeapCurve({}).empty());
+  // Morte's fall: no slide, his own shadow meets him
+  CHECK(FloatsUp({at(-38), at(2)}, FallKind::Die) && FloatsUp({at(2), at(-38)}, FallKind::GetUp));
+  CHECK(!FloatsUp({at(2), at(-38)}, FallKind::Die) && !FloatsUp({at(10), at(4)}, FallKind::Die));
+  for (float v : LieCurve({at(-38), at(-25), at(2)}, FallKind::Die)) CHECK(v == 0);
+  // a foot 20 px up: nothing touches the floor
+  const ShadowFrame f = KeyShadowFrame(0.9485f, 0.3168f, 0.95f);
+  float x = 0, y = 0, px = 0, py = 0;
+  ShadowPoint(f, 7.0f, 10.0f, 10.0f, 30.0f, 0.0f, &x, &y, 0.0f, 20.0f);
+  KeyShadowFloor(0.0f, 0.0f, f, 7.0f, 10.0f, &px, &py);
+  CHECK(Near(x, px, 1e-3) && Near(y, py, 1e-3));  // the plain cut-out from kLiftFree on
+  ShadowPoint(f, 7.0f, -4.0f, -4.0f, 30.0f, 1.0f, &x, &y, 0.0f, 6.0f);  // 6 px up: half way there
+  KeyShadowFloor(0.0f, 0.0f, f, 7.0f, -4.0f, &px, &py);
+  CHECK(Near(x, 0.5 * (px + 7.0 + 6.0 * f.lx), 1e-3) && Near(y, 0.5 * (py + 10.0 + 6.0 * f.ly), 1e-3));
+  // far above the feet the plain cut-out holds, leap or not
+  ShadowPoint(f, 7.0f, 60.0f, 10.0f, 30.0f, 1.0f, &x, &y, 0.0f, 20.0f);
+  KeyShadowFloor(0.0f, 0.0f, f, 7.0f, 60.0f, &px, &py);
+  CHECK(Near(x, px, 1e-3) && Near(y, py, 1e-3));
+}
+
 TEST_CASE("lighting: sprite AO (ao.bin) darkens only the creature's ambient") {
   SceneMap ao;  // 2x2 texels of 2 px: open, half, enclosed, open
   ao.w = 2;

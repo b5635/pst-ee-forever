@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -22,6 +24,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/statusfx/statusfx_logic.h"
+#include "modules/statusfx/statusfx_shaders.h"
 
 namespace pstf::statusfx {
 namespace {
@@ -54,6 +57,15 @@ void(__stdcall* g_gen_mipmap)(unsigned) = nullptr;
 bool g_gl_tried = false;
 unsigned g_prog = 0, g_tex = 0;
 int u_target = -1, u_tex = -1;
+unsigned g_vfx_tex = 0, g_strip_prog = 0;  // flipbooks (data/vfx_atlas.bin); 0 = missing: strips are not drawn
+int s_target = -1, s_tex = -1, u_mono = -1;
+unsigned g_warp_prog = 0, g_scene_tex = 0;  // distortion and arcs
+int g_scene_w = 0, g_scene_h = 0;
+int w_target = -1, w_scene = -1, w_origin = -1, w_px = -1, w_kind = -1;
+bool g_warp_on = true, g_warp_tried = false, g_spell_on = true;
+SpellWarps g_spells;
+uint64_t g_warps[5] = {};  // drawn, per WarpKind
+uint64_t g_spell_warps = 0;
 std::string g_why = "not drawn yet";
 uint64_t g_area = 0;
 ULONGLONG g_last_tick = 0, g_last_scan = 0;
@@ -129,6 +141,54 @@ bool LoadAtlas(std::vector<uint8_t>* rgba, int* w, int* h) {
   return true;
 }
 
+unsigned Link(const char* vs, const char* fs) {
+  const unsigned v = Compile(kVertexShader, vs), f = Compile(kFragmentShader, fs);
+  if (!v || !f) return 0;
+  const unsigned p = g_gl.CreateProgram();
+  g_gl.AttachShader(p, v);
+  g_gl.AttachShader(p, f);
+  g_gl.LinkProgram(p);
+  g_gl.DeleteShader(v);
+  g_gl.DeleteShader(f);
+  int ok = 0;
+  g_gl.GetProgramiv(p, kLinkStatus, &ok);
+  return ok ? p : 0;
+}
+
+std::string ReadAsset(const char* name) {
+  std::ifstream f(std::string(DataDir()) + "\\assets\\statusfx\\" + name, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+
+// data/vfx_atlas.bin (tools/make_vfx_atlas.py): "PFV1", u16 w, h, zlib RGBA8, premultiplied.
+bool LoadStrips(std::vector<uint8_t>* rgba) {
+  const std::string s = ReadAsset("vfx_atlas.bin");
+  const uint8_t* in = reinterpret_cast<const uint8_t*>(s.data());
+  if (s.size() < 8 || s.compare(0, 4, "PFV1") != 0 || (in[4] | in[5] << 8) != kVfxW || (in[6] | in[7] << 8) != kVfxH) return false;
+  const size_t want = size_t(kVfxW) * kVfxH * 4;
+  return ZlibInflate(in + 8, s.size() - 8, rgba, want) && rgba->size() == want;
+}
+
+unsigned NewAtlas(int w, int h, const uint8_t* rgba, int max_level) {
+  unsigned tex = 0;
+  g_gl.GenTextures(1, &tex);
+  g_gl.BindTexture(kTexture2D, tex);
+  g_gl.PixelStorei(kUnpackAlignment, 4);
+  g_gl.PixelStorei(kUnpackRowLength, 0);
+  g_gl.TexImage2D(kTexture2D, 0, kRgba, w, h, 0, kRgba, kUnsignedByte, rgba);
+  g_gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
+  g_gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
+  g_gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
+  if (g_gen_mipmap) {
+    g_gl.TexParameteri(kTexture2D, kMaxLevel, max_level);  // no further: cells would bleed into each other
+    g_gen_mipmap(kTexture2D);
+    g_gl.TexParameteri(kTexture2D, kMinFilter, kLinearMipLinear);
+  } else {
+    g_gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
+  }
+  return tex;
+}
+
 bool SetUpGl() {
   if (g_prog) return true;
   if (g_gl_tried) return false;
@@ -153,22 +213,10 @@ bool SetUpGl() {
     Log("statusfx: drawing off, %s", g_why.c_str());
     return false;
   }
-  const unsigned v = Compile(kVertexShader, kVs), f = Compile(kFragmentShader, kFs);
-  if (!v || !f) {
-    g_why = "shader compile";
-    return false;
-  }
-  const unsigned p = g_gl.CreateProgram();
-  g_gl.AttachShader(p, v);
-  g_gl.AttachShader(p, f);
-  g_gl.LinkProgram(p);
-  g_gl.DeleteShader(v);
-  g_gl.DeleteShader(f);
-  int ok = 0;
-  g_gl.GetProgramiv(p, kLinkStatus, &ok);
-  if (!ok) {
-    g_why = "program link";
-    Log("statusfx: drawing off, %s", g_why.c_str());
+  const unsigned p = Link(kVs, kFs), sp = Link(kVs, kFsStrip);
+  if (!p || !sp) {
+    g_why = "shader";
+    Log("statusfx: drawing off, a shader does not build");
     return false;
   }
   u_target = g_gl.GetUniformLocation(p, "u_target");
@@ -176,25 +224,18 @@ bool SetUpGl() {
   engine::GlState saved;
   engine::SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
-  g_gl.GenTextures(1, &g_tex);
-  g_gl.BindTexture(kTexture2D, g_tex);
-  g_gl.PixelStorei(kUnpackAlignment, 4);
-  g_gl.PixelStorei(kUnpackRowLength, 0);
-  g_gl.TexImage2D(kTexture2D, 0, kRgba, w, h, 0, kRgba, kUnsignedByte, rgba.data());
-  g_gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
-  g_gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
-  g_gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
-  if (g_gen_mipmap) {
-    g_gl.TexParameteri(kTexture2D, kMaxLevel, 4);  // 128 px cells -> 8 px: no bleeding between cells
-    g_gen_mipmap(kTexture2D);
-    g_gl.TexParameteri(kTexture2D, kMinFilter, kLinearMipLinear);
-  } else {
-    g_gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
-  }
+  g_tex = NewAtlas(w, h, rgba.data(), 4);  // 128 px cells -> 8 px
+  if (LoadStrips(&rgba)) g_vfx_tex = NewAtlas(kVfxW, kVfxH, rgba.data(), 3);
+  else Log("statusfx: assets\\statusfx\\vfx_atlas.bin missing or from another build: no fire, smoke, skulls or acid");
   engine::RestoreGlState(g_gl, saved);
   g_prog = p;
+  g_strip_prog = sp;
+  s_target = g_gl.GetUniformLocation(sp, "u_target");
+  s_tex = g_gl.GetUniformLocation(sp, "u_tex");
+  u_mono = g_gl.GetUniformLocation(sp, "u_mono");
   g_why = "ok";
-  Log("statusfx: GL ready (atlas %dx%d, mipmaps %s)", w, h, g_gen_mipmap ? "on" : "off");
+  Log("statusfx: GL ready (atlas %dx%d, flipbooks %s, mipmaps %s)", w, h, g_vfx_tex ? "in" : "missing",
+      g_gen_mipmap ? "on" : "off");
   return true;
 }
 
@@ -229,13 +270,15 @@ void HandleHits(uint64_t area, double now) {
     const int k = DamageFx(h.bits, all);
     if (!k) continue;  // weapon or plain magic damage: nothing of ours
     Fx started[8];
-    const int n = g_hits.Hit(h.id, h.bits, h.amount, sp.max_hp, now, &g_sys, started);
+    const int n = g_hits.Hit(h.id, h.bits, h.amount, now, &g_sys, started);
     std::string names;
     for (int i = 0; i < k; ++i) names += std::string(names.empty() ? "" : ",") + FxName(all[i]);
     Remember(h.id);
     g_hit_starts += static_cast<uint64_t>(n);
     g_last_hit = names;
-    const float power = DamagePower(h.amount, sp.max_hp);
+    float power = DamagePower(h.amount);
+    for (const Instance& in : g_sys.inst)  // with what hit it just before
+      if (in.owner == h.id && in.amount > h.amount && std::find(all, all + k, in.fx) != all + k) power = std::max(power, in.power);
     Log("statusfx: %X takes %d damage of type %X (max HP %d): %s, power %.2f%s", static_cast<unsigned>(h.id),
         h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
     if (!g_damage_light) continue;
@@ -248,8 +291,9 @@ void HandleHits(uint64_t area, double now) {
       f.x = float(x);
       f.y = float(y);
       f.z = hl.z;
-      f.radius = hl.radius * (0.8f + 0.2f * power);
-      f.r = hl.r, f.g = hl.g, f.b = hl.b;
+      f.radius = hl.radius * PowerSize(power);
+      const float bright = std::min(1.2f, 0.4f + 0.6f * power);
+      f.r = hl.r * bright, f.g = hl.g * bright, f.b = hl.b * bright;
       f.t0 = now;
       f.attack = hl.attack;
       f.decay = hl.decay;
@@ -315,6 +359,7 @@ void PreDraw() {
     g_watch.Clear();
     g_hits.Clear();
     g_pending.clear();
+    g_spells.Clear();
     g_owners.clear();
     g_area = area;
     dt = 0;
@@ -336,11 +381,113 @@ void PreDraw() {
                  g_owners.end());
 }
 
+// Distortions (arcs = false) or arcs, in the current GL state (saved by the caller).
+void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState& saved, const lighting::ViewMap& vm) {
+  bool any = false;
+  for (const Warp& w : warps) any |= (w.kind == WarpKind::Arc) == arcs;
+  if (!any) return;
+  auto& gl = g_gl;
+  if (!g_warp_prog) {
+    if (g_warp_tried) return;
+    g_warp_tried = true;
+    g_warp_prog = Link(kWarpVs, kWarpFs);
+    if (!g_warp_prog) {
+      Log("statusfx: distortion and arcs off, the shader does not build");
+      return;
+    }
+    w_target = gl.GetUniformLocation(g_warp_prog, "u_target");
+    w_scene = gl.GetUniformLocation(g_warp_prog, "u_scene");
+    w_origin = gl.GetUniformLocation(g_warp_prog, "u_origin");
+    w_px = gl.GetUniformLocation(g_warp_prog, "u_px");
+    w_kind = gl.GetUniformLocation(g_warp_prog, "u_kind");
+  }
+  const int vx = saved.viewport[0], vy = saved.viewport[1], vw = saved.viewport[2], vh = saved.viewport[3];
+  gl.UseProgram(g_warp_prog);
+  gl.Uniform2f(w_target, float(vw), float(vh));
+  gl.Uniform2f(w_origin, float(vx), float(vy));
+  gl.Uniform1f(w_px, 1.0f / std::fabs(vm.ax));
+  gl.Uniform1i(w_scene, 0);
+  gl.ActiveTexture(kTexture0);
+  if (arcs) {
+    gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
+  } else {
+    if (!g_scene_tex || g_scene_w != vw || g_scene_h != vh) {
+      if (!g_scene_tex) gl.GenTextures(1, &g_scene_tex);
+      gl.BindTexture(kTexture2D, g_scene_tex);
+      gl.TexImage2D(kTexture2D, 0, kRgba, vw, vh, 0, kRgba, kUnsignedByte, nullptr);
+      gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
+      gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
+      gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
+      gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
+      g_scene_w = vw, g_scene_h = vh;
+    }
+    gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+  }
+  const int k0 = arcs ? int(WarpKind::Arc) : int(WarpKind::Haze), k1 = arcs ? int(WarpKind::Arc) : int(WarpKind::Frost);
+  for (int kind = k0; kind <= k1; ++kind) {
+    bool begun = false;
+    for (const Warp& w : warps) {
+      if (int(w.kind) != kind) continue;
+      float nx = w.w * 0.5f, ny = 0, x2 = w.x, y1 = w.y - w.h * 0.5f, y2 = w.y + w.h * 0.5f;  // a rect ...
+      if (arcs) {  // ... or a strip from one end to the other
+        const float dx = w.x2 - w.x, dy = w.y2 - w.y, len = std::sqrt(dx * dx + dy * dy);
+        if (len < 4) continue;
+        nx = -dy / len * w.w * 0.5f, ny = dx / len * w.w * 0.5f;
+        x2 = w.x2, y1 = w.y, y2 = w.y2;
+      }
+      const float c[4][2] = {{w.x - nx, y1 - ny}, {w.x + nx, y1 + ny}, {x2 + nx, y2 + ny}, {x2 - nx, y2 - ny}};
+      if (!begun) {
+        if (!arcs) {  // each kind bends what the one before left
+          gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(saved.draw_fbo));
+          gl.BindTexture(kTexture2D, g_scene_tex);
+          gl.CopyTexSubImage2D(kTexture2D, 0, 0, 0, vx, vy, vw, vh);
+        }
+        gl.Uniform1i(w_kind, kind);
+        gl.Begin(kQuads);
+        begun = true;
+      }
+      gl.Color4f(w.a, w.f, 0, 1);
+      static const float kUv[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+      for (int i = 0; i < 4; ++i) {
+        float px, py;
+        lighting::ToPhys(vm, c[i][0], c[i][1], &px, &py);
+        gl.TexCoord4f(kUv[i][0], kUv[i][1], w.seed, w.age);
+        gl.Vertex2f(px, py);
+      }
+      ++g_warps[kind];
+    }
+    if (begun) gl.End();
+  }
+}
+
+// The effect cells the engine drew this frame that a spellwarp.tsv row names.
+void GatherSpellWarps(std::vector<Warp>* out) {
+  if (!g_spell_on || g_spells.rows.empty()) return;
+  int n = 0;
+  const engine::EngineGlowDraw* d = engine::GlowDraws(&n);
+  float ox, oy;
+  engine::WorldPassOffset(&ox, &oy);
+  std::vector<SpellDraw> draws;
+  for (int i = 0; i < n; ++i) {
+    if (!d[i].resref[0] || d[i].w <= 0 || d[i].h <= 0) continue;
+    draws.push_back({d[i].resref, float(d[i].x) + ox + float(d[i].w) * 0.5f, float(d[i].y) + oy + float(d[i].h) * 0.5f,
+                     float(d[i].w), float(d[i].h)});
+  }
+  const size_t before = out->size();
+  const uint64_t shocks = g_spells.shocks;
+  g_spells.Step(draws, double(GetTickCount64()) / 1000.0, out);
+  g_spell_warps += out->size() - before;
+  static int logged = 0;
+  if (g_spells.shocks != shocks && logged++ < 40)
+    Log("statusfx: shock wave %llu from a spell effect", static_cast<unsigned long long>(g_spells.shocks));
+}
+
 void Draw() {
-  if (g_sys.p.empty()) return;
   const uint64_t area = engine::WorldPassArea();
   if (!area) return;
   std::vector<Quad> quads;
+  std::vector<Warp> warps;
+  if (g_warp_on) GatherSpellWarps(&warps);
   for (int32_t id : g_owners) {
     engine::SpriteInfo sp;
     if (!engine::GetSprite(id, &sp) || sp.area != area || engine::HiddenSprite(sp, "status effects")) continue;
@@ -351,9 +498,22 @@ void Draw() {
     a.y = float(y);
     const int h = engine::SpriteTextHeight(id);
     a.head_px = h > 0 ? float(h) : 70.0f;
-    g_sys.Draw(id, a, &quads);
+    const size_t first = quads.size();
+    g_sys.Draw(id, a, &quads, &warps);
+    float k[3];
+    engine::SceneTint(area, x, y, k);
+    for (size_t i = first; i < quads.size(); ++i) {  // solid things and smoke only as bright as the scene there
+      Quad& q = quads[i];
+      if (q.lit <= 0) continue;
+      q.r *= 1 - q.lit + q.lit * std::max(0.3f, k[0]);
+      q.g *= 1 - q.lit + q.lit * std::max(0.3f, k[1]);
+      q.b *= 1 - q.lit + q.lit * std::max(0.3f, k[2]);
+    }
   }
-  if (quads.empty()) return;
+  if (!g_warp_on)  // arcs stay: they are the lightning itself
+    warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
+                warps.end());
+  if (quads.empty() && warps.empty()) return;
   engine::EngineFlushBatch();
   if (!SetUpGl()) return;
   auto& gl = g_gl;
@@ -370,37 +530,62 @@ void Draw() {
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 0);
-  gl.UseProgram(g_prog);
-  gl.Uniform2f(u_target, float(vw), float(vh));
-  gl.ActiveTexture(kTexture0);
-  gl.BindTexture(kTexture2D, g_tex);
-  gl.Uniform1i(u_tex, 0);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  DrawWarps(warps, false, saved, vm);
   const float cw = 1.0f / kAtlasCols, ch = 1.0f / kAtlasRows;
-  for (int pass = 0; pass < 2; ++pass) {
-    const bool add = pass == 0;
-    if (add) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
-    else gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
-    gl.Begin(kQuads);
-    for (const Quad& q : quads) {
-      if (q.additive != add) continue;
-      const float u0 = (q.cell % kAtlasCols) * cw, v0 = (q.cell / kAtlasCols) * ch;
-      const float c = std::cos(q.rot), s = std::sin(q.rot), hw = q.w * 0.5f, hh = q.h * 0.5f;
-      const float cx[4] = {-hw, hw, hw, -hw}, cy[4] = {-hh, -hh, hh, hh};
-      const float tu[4] = {u0, u0 + cw, u0 + cw, u0}, tv[4] = {v0, v0, v0 + ch, v0 + ch};
-      gl.Color4f(q.r, q.g, q.b, q.a);
-      for (int i = 0; i < 4; ++i) {
-        const float ax = q.x + cx[i] * c - cy[i] * s, ay = q.y + cx[i] * s + cy[i] * c;
-        float px, py;
-        lighting::ToPhys(vm, ax, ay, &px, &py);
-        gl.TexCoord2f(tu[i], tv[i]);
-        gl.Vertex2f(px, py);
-      }
-      ++g_quads;
+  int state = -1;  // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
+  auto emit = [&](const Quad& q, float u0, float v0, float u1, float v1) {
+    const float c = std::cos(q.rot), s = std::sin(q.rot), hw = q.w * 0.5f, hh = q.h * 0.5f;
+    const float cx[4] = {-hw, hw, hw, -hw}, cy[4] = {-hh, -hh, hh, hh};
+    const float tu[4] = {u0, u1, u1, u0}, tv[4] = {v0, v0, v1, v1};
+    for (int i = 0; i < 4; ++i) {
+      const float ax = q.x + cx[i] * c - cy[i] * s, ay = q.y + cx[i] * s + cy[i] * c;
+      float px, py;
+      lighting::ToPhys(vm, ax, ay, &px, &py);
+      gl.TexCoord2f(tu[i], tv[i]);
+      gl.Vertex2f(px, py);
     }
-    gl.End();
+    ++g_quads;
+  };
+  for (const Quad& q : quads) {
+    if (q.strip != kNoStrip && !g_vfx_tex) continue;
+    const int want = q.strip == kNoStrip ? (q.additive ? 0 : 1) : (q.mono ? 3 : 2);
+    if (want != state) {
+      if (state >= 0) gl.End();
+      state = want;
+      const bool strip = want >= 2;
+      gl.UseProgram(strip ? g_strip_prog : g_prog);
+      gl.Uniform2f(strip ? s_target : u_target, float(vw), float(vh));
+      gl.Uniform1i(strip ? s_tex : u_tex, 0);
+      if (strip) gl.Uniform1i(u_mono, q.mono ? 1 : 0);
+      gl.ActiveTexture(kTexture0);
+      gl.BindTexture(kTexture2D, strip ? g_vfx_tex : g_tex);
+      if (want == 0) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
+      else if (want == 1) gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+      else gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
+      gl.Begin(kQuads);
+    }
+    if (q.strip == kNoStrip) {
+      gl.Color4f(q.r, q.g, q.b, q.a);
+      const float u0 = (q.cell % kAtlasCols) * cw, v0 = (q.cell / kAtlasCols) * ch;
+      emit(q, u0, v0, u0 + cw, v0 + ch);
+      continue;
+    }
+    const StripDef& s = kStrips[q.strip];
+    const int f0 = std::min(s.n - 1, std::max(0, int(q.frame)));
+    const float mix = q.frame - float(f0);
+    for (int k = 0; k < 2; ++k) {  // this frame and the next, each by its share
+      const float a = q.a * (k ? mix : 1 - mix);
+      if (a <= 0.003f) continue;
+      const int f = (f0 + k) % s.n;
+      const float x0 = float(s.x + (f % s.cols) * s.w), y0 = float(s.y + (f / s.cols) * s.h);
+      gl.Color4f(q.r * a, q.g * a, q.b * a, a);
+      emit(q, (x0 + 0.5f) / kVfxW, (y0 + 0.5f) / kVfxH, (x0 + s.w - 0.5f) / kVfxW, (y0 + s.h - 0.5f) / kVfxH);
+    }
   }
+  if (state >= 0) gl.End();
+  DrawWarps(warps, true, saved, vm);
   ++g_frames;
   gl.Color4f(1, 1, 1, 1);
   engine::RestoreGlState(gl, saved);
@@ -451,7 +636,7 @@ int __cdecl LuaOn(engine::LuaState* L) {
   return 4;
 }
 
-// PSTF_StatusFxPlay(id, name) -> 1: plays an effect on a creature (screenshots; "stop:<name>" stops a loop).
+// PSTF_StatusFxPlay(id, name[, power]) -> 1: plays an effect on a creature (screenshots; "stop:<name>" stops a loop).
 int __cdecl LuaPlay(engine::LuaState* L) {
   const int32_t id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   std::string name = engine::LuaStringArg(L, 2);
@@ -462,7 +647,7 @@ int __cdecl LuaPlay(engine::LuaState* L) {
   const bool ok = FxFromName(name, &fx) && engine::GetSprite(id, &sp);
   if (ok) {
     if (stop) g_sys.Stop(fx, id);
-    else g_sys.Start(fx, id);
+    else g_sys.Start(fx, id, float(engine::LuaNumberArg(L, 3, 1)));
     Remember(id);
     g_last = name;
   }
@@ -532,6 +717,22 @@ int __cdecl LuaHits(engine::LuaState* L) {
   return 6;
 }
 
+// PSTF_StatusFxWarp([on]) -> on, haze, shock, frost, arc quads drawn, warps on engine spells, spell shock waves.
+// on: 0/1 = distortion off / on (A/B in tests; arcs stay).
+int __cdecl LuaWarp(engine::LuaState* L) {
+  const double on = engine::LuaNumberArg(L, 1, -1);
+  if (on >= 0) g_warp_on = on != 0;
+  Log("lua: PSTF_StatusFxWarp -> on %d haze %llu shock %llu frost %llu arc %llu spells %llu waves %llu", g_warp_on ? 1 : 0,
+      static_cast<unsigned long long>(g_warps[1]), static_cast<unsigned long long>(g_warps[2]),
+      static_cast<unsigned long long>(g_warps[3]), static_cast<unsigned long long>(g_warps[4]),
+      static_cast<unsigned long long>(g_spell_warps), static_cast<unsigned long long>(g_spells.shocks));
+  engine::LuaPushNumber(L, g_warp_on ? 1 : 0);
+  for (int i = 1; i <= 4; ++i) engine::LuaPushNumber(L, double(g_warps[i]));
+  engine::LuaPushNumber(L, double(g_spell_warps));
+  engine::LuaPushNumber(L, double(g_spells.shocks));
+  return 7;
+}
+
 }  // namespace
 
 void InstallStatusFx(const IniMap& ini) {
@@ -567,6 +768,10 @@ void InstallStatusFx(const IniMap& ini) {
   const bool damage = IniBool(ini, "statusfx.damage", true);
   g_damage_light = IniBool(ini, "statusfx.damage_light", true);
   if (damage && !engine::InstallDamageListener(&OnDamage)) Log("statusfx: damage hook failed: no hit effects");
+  g_warp_on = IniBool(ini, "statusfx.distortion", true);
+  g_spell_on = IniBool(ini, "statusfx.spell_distortion", true);
+  if (g_spell_on) g_spells.rows = ParseSpellWarps(ReadAsset("spellwarp.tsv"));
+  Log("statusfx: distortion %d, on spells %d (%zu rows)", g_warp_on ? 1 : 0, g_spell_on ? 1 : 0, g_spells.rows.size());
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
   if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
   dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
@@ -576,6 +781,7 @@ void InstallStatusFx(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_StatusFxEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
   dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
+  dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
   Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, damage %d light %d, glows "
       "%.0f s, repeat %.0f s, size %.2f)",
       on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,

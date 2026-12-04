@@ -25,3 +25,9 @@ GDMBODY	0	0
 AR1501_?	0	0
 # the move-destination skull marker (CInfGame).
 LOCATER	0	0
+# more trap blades (steel), the same set as T_FBLD02.
+T_FBLD0?	0	0
+# pieces of map a script shows: the stone face in AR0405, the doors of the modron maze.
+A0405FAC	0	0
+A13XXD?	0	0
+A13XXFDN	0	0

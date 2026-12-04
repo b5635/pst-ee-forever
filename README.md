@@ -191,6 +191,8 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 - [SadoEE](https://github.com/sad0/SadoEE), also by sad0 (MIT), a Baldur's Gate EE mod with parties of up to 32. Two
   things in our 8-member party come from it: the rule that lets a dialogue action written for six companions reach
   the 7th and 8th too, and the party check that runs before every save.
+- Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
+  (CC0). The screaming skull: [Human Skull](https://opengameart.org/content/human-skull-0) by CDmir (CC0).
 - Beamdog and Black Isle for the game.
 
 PST:EE Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game

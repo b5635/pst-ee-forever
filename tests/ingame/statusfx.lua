@@ -3,7 +3,7 @@
 -- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\statusfx.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'statusfx: ok|TEST FAIL' -Close -Timeout 240
 -- 1. Horror (op 24), stun (op 45), poison (op 25), silence (op 38) on four party members: each state starts
---    its own effect (fear skulls, stun stars + loop, acid, sonic) at the head.
+--    its own effect (fear skulls, stun stars + loop, sonic at the head; "acid" = poison, dripping from the chest).
 -- 2. A colour pulse (op 9, 30 s) next to the poison runs ~2 s and ends; the poison stays.
 -- 3. Blindness, the real spell (SPWI115, saves made hopeless): blind state, blind effect, and its pending
 --    S115BLND overlay is pointed at the blank BAM.

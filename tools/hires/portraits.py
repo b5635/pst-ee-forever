@@ -24,7 +24,7 @@ D:\\hires\\work\\portraits. Recipe (docs/HIRES_PLAN.md phase 6):
 import argparse, hashlib, io, os, re, struct, sys, threading, time, zlib
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-import mos, upscale as U, sprites as P, effects as E  # noqa: E402
+import mos, upscale as U, sprites as P  # noqa: E402
 
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
@@ -77,7 +77,9 @@ def infer(comfy, tag, frames, hold=False):
   cells = [padded(f) for f in frames]
   h, w = frames[0].shape[:2]
   _, x, y = cells[0]
-  up = E.infer(comfy, tag, [c[0] for c in cells], "7b-hold" if hold else "7b")
+  c = [x[0] for x in cells]
+  if hold: up = P.infer(comfy, tag, c[:1] + [f for f in c[1:] for _ in range(4)])[np.r_[0, 3:4 * len(c) - 3:4]]
+  else: up = P.infer(comfy, tag, c)
   return up[:, y * SCALE:(y + h) * SCALE, x * SCALE:(x + w) * SCALE]
 
 
@@ -119,7 +121,7 @@ def tween_file(name): return os.path.join(WORK, f"{name}_tween.npz")
 def tween(a):
   comfy = U.Comfy(a.server)
   say = lambda m: print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
-  os.makedirs(os.path.join(P.WORK, "tmp"), exist_ok=True)
+  os.makedirs(P.TMP, exist_ok=True)
   for n in names(a):
     if n[:3] != "WMP": continue
     if os.path.exists(tween_file(n)): continue
@@ -140,7 +142,7 @@ def film(comfy, tag, frames):
   """FILM on a run of pictures: TWEEN * (n - 1) + 1 pictures."""
   g, lv = {}, []
   for i, f in enumerate(frames):
-    buf = os.path.join(P.WORK, "tmp", f"pstf_{tag}_{i:03d}.png")
+    buf = os.path.join(P.TMP, f"pstf_{tag}_{i:03d}.png")
     Image.fromarray(f).save(buf)
     g[f"L{i}"] = {"class_type": "LoadImage", "inputs": {"image": comfy.upload(buf)}}
     os.remove(buf)
@@ -153,7 +155,7 @@ def film(comfy, tag, frames):
   g["S"] = {"class_type": "SaveImage", "inputs": {"filename_prefix": f"pstf_portraits/{tag}", "images": ["I", 0]}}
   ims = [i for o in comfy.run(g)["outputs"].values() for i in o.get("images", [])]
   if len(ims) != TWEEN * (len(frames) - 1) + 1: raise RuntimeError(f"{tag}: {len(ims)} pictures for {len(frames)}")
-  out, buf = [], os.path.join(P.WORK, "tmp", f"{tag}.dl.png")
+  out, buf = [], os.path.join(P.TMP, f"{tag}.dl.png")
   for im in ims:
     comfy.download(im, buf)
     out.append(np.asarray(Image.open(buf).convert("RGB")))
@@ -234,7 +236,7 @@ def names(a): return [n for n in NAMES if re.search(a.only, n)]
 def run(a):
   """One thread per server takes the next piece; a server that goes away gives its piece back and is waited for."""
   os.makedirs(WORK, exist_ok=True)
-  os.makedirs(os.path.join(P.WORK, "tmp"), exist_ok=True)
+  os.makedirs(P.TMP, exist_ok=True)
   say = lambda m: print(f"{time.strftime('%H:%M:%S')} {m}", flush=True)
   todo, seen = [], set()
   for n in names(a):

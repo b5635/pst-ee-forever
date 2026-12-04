@@ -4,6 +4,7 @@
 Offline data for the `lighting` module (docs/VISUALS_PLAN.md 5.2, phase 3). Format: FORMAT.md here.
 
   python -I tools/sprite_depth/sprite_depth.py list            rewrite character_bams.txt from RESDATA.INI
+  python -I tools/sprite_depth/sprite_depth.py bodies          rewrite data/shadowbody/*.DEP (burning creatures: body only)
   python -I tools/sprite_depth/sprite_depth.py shadows         rewrite data/bamshadow.tsv (shadows off palette entry 1)
   <venv python> -I tools/sprite_depth/sprite_depth.py run [--only REGEX] [--limit N] [--force] [--dome-only]
   <venv python> -I tools/sprite_depth/sprite_depth.py review BAM [BAM ...] [--out DIR]
@@ -38,7 +39,7 @@ import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.ndimage import binary_fill_holes, distance_transform_edt
+from scipy.ndimage import binary_closing, binary_fill_holes, binary_opening, distance_transform_edt, label
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
@@ -288,6 +289,51 @@ def load_bam(name: str) -> tuple[Bam, bytes]:
   if name.upper() in read_shadows():
     normalise_shadow(bam, *read_shadows()[name.upper()])
   return bam, d
+
+
+# ---------------------------------------------------------------- burning creatures: the body without its flames
+
+BODY_DIR = os.path.join(os.path.dirname(TOOLS), "data", "shadowbody")
+BURNING = re.compile("IGYB$")  # Ignus: fire painted round the body in every frame
+
+
+def flame_entries(palette: np.ndarray) -> np.ndarray:
+  """Palette entries that are fire: strong red or yellow with next to no blue. The body is the same hue, but duller."""
+  r, b = palette[:, 0].astype(int), palette[:, 2].astype(int)
+  return (r >= 140) & (b <= 40) & (r - b >= 125)
+
+
+def flameless_body(idx: np.ndarray, palette: np.ndarray) -> np.ndarray:
+  """The solid figure inside the fire: what throws a shadow. Flame tips are as dark as the body, but thin and at the edge."""
+  surface = surface_mask(idx)
+  flame = flame_entries(palette)[idx] & surface
+  if flame.sum() < 0.04 * surface.sum():  # burnt out (the end of his death): all of it is body
+    return surface
+  parts, n = label(binary_opening(surface & ~flame, np.ones((2, 2))), np.ones((3, 3)))
+  if n == 0:
+    return np.zeros_like(surface)
+  depth = np.minimum(distance_transform_edt(np.pad(surface, 1))[1:-1, 1:-1], 8)  # a part deep in the fire counts for more
+  score = np.bincount(parts.ravel(), depth.ravel(), n + 1)[1:]
+  body = np.isin(parts, 1 + np.where(score >= 0.06 * score.max())[0])
+  body = binary_closing(np.pad(body, 2))[2:-2, 2:-2] & surface
+  holes, n = label(~body)  # embers on the chest, not the gap between arm and side
+  small = np.bincount(holes.ravel(), minlength=n + 1) <= 8
+  small[0] = False
+  return body | small[holes]
+
+
+def write_bodies() -> tuple[int, int]:
+  """data/shadowbody/<BAM>.DEP: the same file format, 1 px high wherever the body is."""
+  os.makedirs(BODY_DIR, exist_ok=True)
+  count = size = 0
+  for name in (n for n in read_list() if BURNING.search(n)):
+    bam, raw = load_bam(name)
+    masks = [flameless_body(f.idx, bam.palette).astype(np.float32) for f in bam.frames]
+    blob = encode_dep(bam.frames, masks, bam.cycles, bam.lookup, zlib.crc32(raw), 0, u16=False)
+    with open(os.path.join(BODY_DIR, f"{name}.DEP"), "wb") as f:
+      f.write(blob)
+    count, size = count + 1, size + len(blob)
+  return count, size
 
 
 # ---------------------------------------------------------------- height model (pure)
@@ -725,6 +771,7 @@ def main(argv: list[str]) -> None:
   sub = ap.add_subparsers(dest="cmd", required=True)
   sub.add_parser("list")
   sub.add_parser("shadows")
+  sub.add_parser("bodies")
   r = sub.add_parser("run")
   r.add_argument("--only")
   r.add_argument("--limit", type=int, default=0)
@@ -745,6 +792,8 @@ def main(argv: list[str]) -> None:
     print(f"{len(rows)} BAMs -> {LIST_FILE}")
   elif a.cmd == "shadows":
     print(f"{write_shadows()} BAMs -> {SHADOW_FILE}")
+  elif a.cmd == "bodies":
+    print("%d BAMs, %d bytes -> %s" % (*write_bodies(), BODY_DIR))
   elif a.cmd == "run":
     run(a)
   elif a.cmd == "review":

@@ -110,6 +110,12 @@ struct GlobalLight {
 };
 bool AreaGlobalLight(uint64_t area, GlobalLight* out);
 
+// What the engine multiplies the floor and the creatures at an area point by: the global tint (time of day,
+// weather) times the area lightmap there, 0..1 per channel, never under 0.12. Anything solid of ours that is drawn
+// into the world before the composite (blood, dust) takes it: without it, it shines at night, and the lighting pass,
+// which divides the tint back out, makes that worse. White when unreadable.
+void SceneTint(uint64_t area, int x, int y, float rgb[3]);
+
 using CompositeFn = void (*)();
 // Installs the four call-site hooks (once) and adds the callback; callbacks run in `order` (lighting 50:
 // gore draws blended particles at 40, before the light pass, and glowing ones at 60, after). Each runs
@@ -178,6 +184,7 @@ struct EngineSpriteDraw {
   uint8_t mirror;          // blit flag 0x10 (FXBltToBack: x flipped inside the surface)
   uint8_t header;          // sprite replacement: w/h are the frame header's (0 = the blit rect stands in)
   uint8_t hd;              // drawn by the replacement module (smooth outline, up to ~1 px past the x1 one)
+  uint8_t self_lit;        // SpriteDraws: captured as an emitter (Ignus), not in the coverage buffer
   uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
   uint64_t cell;           // replacement: the engine's CVidCell (one per object on screen), only to tell them apart
 };

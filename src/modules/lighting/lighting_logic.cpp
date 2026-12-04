@@ -726,6 +726,186 @@ void KeyShadowFloor(float ax, float feet, const ShadowFrame& f, float u, float h
   *y = feet + u * f.wy + h * f.ly;
 }
 
+float GroundLine::At(float x) const {
+  if (y.empty()) return 0.0f;
+  const float c = std::max(0.0f, std::min(float(y.size() - 1), x - 0.5f));
+  const size_t i = size_t(c), j = std::min(i + 1, y.size() - 1);
+  return y[i] + (y[j] - y[i]) * (c - float(i));
+}
+
+bool FindGroundLine(const std::vector<float>& heights, int w, int h, int cy, GroundLine* out) {
+  *out = GroundLine();
+  if (w <= 0 || h <= 0 || heights.size() < size_t(w) * size_t(h)) return false;
+  std::vector<float> low(size_t(w), -1.0f);  // bottom edge of each column's lowest pixel, -1 = empty
+  float lowest = -1.0f;
+  int top = h;
+  for (int x = 0; x < w; ++x) {
+    for (int y = h - 1; y >= 0; --y) {
+      if (heights[size_t(y) * w + x] <= 0.0f) continue;
+      if (low[size_t(x)] < 0) low[size_t(x)] = float(y) + 2.0f;  // + the ring the depth frame leaves out
+      top = std::min(top, y);
+    }
+    lowest = std::max(lowest, low[size_t(x)]);
+  }
+  if (lowest < 0) return false;
+  const float tall = lowest - float(top), cap = std::max(10.0f, 0.25f * tall);
+  struct P {
+    float x, y;
+  };
+  std::vector<P> hull;  // the lower hull on screen (y grows down)
+  int first = -1, last = -1;
+  for (int x = 0; x < w; ++x) {
+    if (low[size_t(x)] < 0) continue;
+    if (low[size_t(x)] >= lowest - cap) {
+      if (first < 0) first = x;
+      last = x;
+    }
+    const P p{float(x) + 0.5f, std::max(low[size_t(x)], lowest - cap)};
+    while (hull.size() >= 2) {
+      const P &a = hull[hull.size() - 2], &b = hull.back();
+      if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0) break;
+      hull.pop_back();
+    }
+    hull.push_back(p);
+  }
+  out->y.resize(size_t(w));
+  out->touch.resize(size_t(w));
+  size_t k = 0;
+  for (int x = 0; x < w; ++x) {
+    const float c = float(x) + 0.5f;
+    while (k + 2 < hull.size() && hull[k + 1].x < c) ++k;
+    float g = hull[k].y;
+    if (k + 1 < hull.size()) {
+      const P &a = hull[k], &b = hull[k + 1];
+      g = a.y + (b.y - a.y) * std::max(0.0f, std::min(1.0f, (c - a.x) / (b.x - a.x)));
+    }
+    out->y[size_t(x)] = g;
+    out->touch[size_t(x)] = low[size_t(x)] >= g - 1.0f;
+  }
+  for (int x = 0; x < w; ++x) {  // feet: runs of touching columns, gaps up to 3 px closed
+    if (!out->touch[size_t(x)]) continue;
+    int end = x;
+    for (int i = x + 1; i < w && i <= end + 4; ++i)
+      if (out->touch[size_t(i)]) end = i;
+    GroundLine::Foot foot;
+    foot.x = 0.5f * float(x + end + 1);
+    foot.y = out->At(foot.x);
+    foot.rx = std::min(12.0f, 0.5f * float(end - x + 1) + 3.0f);
+    foot.ry = std::max(3.0f, 0.5f * foot.rx);
+    out->feet.push_back(foot);
+    x = end;
+  }
+  out->fade = std::max(12.0f, std::max(0.45f * tall, 0.6f * float(last - first + 1)));
+  const float t = std::max(0.0f, std::min(1.0f, (lowest - float(cy) + 14.0f) / 10.0f));
+  out->stand = t * t * (3.0f - 2.0f * t);
+  return true;
+}
+
+void ShadowPoint(const ShadowFrame& f, float u, float z, float zg, float fade, float stand, float* x, float* y,
+                 float lie, float lift) {
+  z -= lift, zg -= lift;
+  if (lift > 0) {
+    const float a = std::min(1.0f, lift / kLiftFree);
+    stand = 1.0f - a * a * (3.0f - 2.0f * a);
+  }
+  const float t = std::max(0.0f, std::min(1.0f, (z - zg) / std::max(fade, 1.0f)));
+  const float k = stand * (1.0f - t * t * (3.0f - 2.0f * t));
+  float gx = 0, gy = 0;  // where the plain cut-out puts this column's ground point
+  KeyShadowFloor(0.0f, 0.0f, f, u, zg, &gx, &gy);
+  KeyShadowFloor(0.0f, 0.0f, f, u, z, x, y);
+  *x += k * (u - gx);
+  *y += k * (-zg - gy);
+  *x += lift * f.lx;
+  *y += lift * f.ly;
+  *x += lie * (u + kLieHeight * f.lx - *x);
+  *y += lie * (-z + kLieHeight * f.ly - *y);
+}
+
+FallKind FallOf(const std::string& resref) {
+  if (resref.size() < 4) return FallKind::None;
+  std::string k = resref.substr(1, 3);
+  for (char& c : k)
+    if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
+  return k == "DFB" ? FallKind::Die : k == "GUP" ? FallKind::GetUp : FallKind::None;
+}
+
+float PoseOverlap(const PoseFrame& a, const PoseFrame& b) {
+  auto on = [](const PoseFrame& f, int x, int y) {  // x, y from the anchor
+    x += f.cx, y += f.cy;
+    return x >= 0 && y >= 0 && x < f.w && y < f.h && f.heights[size_t(y) * f.w + x] > 0.0f;
+  };
+  long long both = 0, any = 0;
+  for (int y = std::min(-a.cy, -b.cy); y < std::max(a.h - a.cy, b.h - b.cy); ++y)
+    for (int x = std::min(-a.cx, -b.cx); x < std::max(a.w - a.cx, b.w - b.cx); ++x) {
+      const bool p = on(a, x, y), q = on(b, x, y);
+      both += p && q;
+      any += p || q;
+    }
+  return any ? float(double(both) / double(any)) : 1.0f;
+}
+
+bool PoseLow(const PoseFrame& f, float* low) {
+  for (int y = f.h - 1; y >= 0; --y)
+    for (int x = 0; x < f.w; ++x)
+      if (f.heights[size_t(y) * f.w + x] > 0.0f) {
+        *low = float(y + 2 - f.cy);  // + the ring the depth frame leaves out
+        return true;
+      }
+  return false;
+}
+
+bool FloatsUp(const std::vector<PoseFrame>& cycle, FallKind kind) {
+  float low = 0;
+  return cycle.size() > 1 && kind != FallKind::None &&
+         PoseLow(kind == FallKind::Die ? cycle.front() : cycle.back(), &low) && low <= -14.0f;
+}
+
+bool CanLeap(const std::string& resref) {
+  if (resref.size() < 4 || FallOf(resref) != FallKind::None) return false;
+  std::string k = resref.substr(1, 3);
+  for (char& c : k)
+    if (c >= 'a' && c <= 'z') c = char(c - 'a' + 'A');
+  return k != "WLK" && k != "RUN" && k != "STD" && k != "STC";
+}
+
+std::vector<float> LeapCurve(const std::vector<PoseFrame>& side) {
+  std::vector<float> out(side.size(), 0.0f);
+  float first = 0, last = 0, peak = 0;
+  if (side.empty() || !PoseLow(side.front(), &first) || !PoseLow(side.back(), &last)) return out;
+  const float base = std::min(first, last);
+  if (base < -4.0f) return out;  // floats (FindGroundLine: stand < 1)
+  for (size_t i = 0; i < side.size(); ++i) {
+    float low = base;
+    PoseLow(side[i], &low);
+    const float rise = std::max(0.0f, base - low);
+    const float t = std::max(0.0f, std::min(1.0f, (rise - 4.0f) / 8.0f));  // a lifted heel is no leap
+    peak = std::max(peak, rise);
+    out[i] = rise * t * t * (3.0f - 2.0f * t);
+  }
+  if (peak < kLeapMin) std::fill(out.begin(), out.end(), 0.0f);
+  return out;
+}
+
+std::vector<float> LieCurve(const std::vector<PoseFrame>& cycle, FallKind kind) {
+  const size_t n = cycle.size();
+  std::vector<float> out(n, 0.0f);
+  if (!n || kind == FallKind::None) return out;
+  auto at = [&](size_t i) { return kind == FallKind::Die ? n - 1 - i : i; };  // i = frames away from the lying pose
+  const PoseFrame& down = cycle[at(0)];
+  if (FloatsUp(cycle, kind)) return out;
+  const float base = n > 1 ? PoseOverlap(cycle[at(n - 1)], down) : 0.0f;  // what a standing body shares with it
+  const float span = std::max(0.15f, 0.8f - base);
+  float v = 1.0f;
+  for (size_t i = 0; i < n; ++i) {
+    if (i) {
+      const float o = std::max(0.0f, std::min(1.0f, (PoseOverlap(cycle[at(i)], down) - base) / span));
+      v = std::max(v - kLieStep, std::min(v, o));
+    }
+    out[at(i)] = v;
+  }
+  return out;
+}
+
 bool KeyShadowSource(float mx, float my, float ax, float feet, const ShadowFrame& f, float max_h, float* src_x,
                      float* src_y, float* h) {
   const float det = f.wx * f.ly - f.wy * f.lx;

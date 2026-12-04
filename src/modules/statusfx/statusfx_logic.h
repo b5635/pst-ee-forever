@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Status-effect visuals instead of the engine's colour pulses: fear (floating burning skulls), stun (stars
+// Status-effect visuals instead of the engine's colour pulses: fear (a spectral skull over the head), stun (stars
 // circling the head, a lightning burst), blindness (growing glints), poison (acid sparks spiralling up into a
 // green burst), silence (the same in white) and a spell mantle when magic resistance stops a spell. Every
 // effect is a small particle system whose timings, rates, speeds, sizes and colours follow the matching
@@ -36,6 +36,22 @@ enum Cell : uint8_t {
   kFlake = 47
 };
 constexpr int kAtlasCell = 128, kAtlasCols = 8, kAtlasRows = 6;
+
+// Flipbooks (tools/make_vfx_atlas.py STRIPS, data/vfx_atlas.bin): simulated fire, explosion and smoke, the
+// screaming skull, acid. Colour premultiplied by alpha; neighbouring frames are blended when drawn.
+enum Strip : uint8_t {
+  kNoStrip, kFlameStrip, kLickStrip, kBoomStrip, kSmokeStrip, kSplatStrip, kDripStrip, kSkullStrip,
+  kChunkStrip, kOrbStrip, kGlowFlameStrip,  // magic cold and magic fire
+  kStripCount
+};
+struct StripDef {
+  int x, y, w, h, cols, n;  // first cell, cell size (px), cells per row, frames
+};
+extern const StripDef kStrips[kStripCount];
+constexpr int kVfxW = 2048, kVfxH = 3200;
+
+// Drawn by a shader of their own: what is behind them bent (heat haze, shock wave, frost), or an electric arc.
+enum class WarpKind : uint8_t { None, Haze, Shock, Frost, Arc };
 
 // Fear .. Mantle: states and spell resistance. Burn .. Daze: a hit of one damage type (DamageFx).
 enum class Fx : uint8_t {
@@ -87,6 +103,18 @@ struct Particle {
   float delay = 0;                   // s before it shows (mantle panes in turn)
   float gz = 0;                      // m/s^2 along z (negative: falls)
   bool floor = false;                // stops on the floor (z = 0): slides a little and lies there
+  // flipbooks (strip != kNoStrip; cell/frames/fps above are not used): size0/1 = the cell's height in metres
+  uint8_t strip = kNoStrip;
+  float sframe = 0, sfps = 0;        // first frame, frames/s (0: the whole strip once over its life)
+  bool still = false;                // one frame (sframe) for life: a variant
+  bool base = false;                 // stands on its point instead of being centred on it (flames)
+  bool mono = false;                 // recoloured: the tint by brightness, white-hot where brightest
+  float lit = 0;                     // 0 shines by itself .. 1 only as bright as the scene where it is
+  bool acid = false;                 // a run (mode 6: thread from top_z down to z) lets go a drop, a drop makes a puddle
+  float top_z = 0;
+  float ttl = 1e9f;                  // s left of its effect's kShowTime
+  bool haunt = false;                // the fear skull: hangs there until Stop, then tears apart over kHauntEnd
+  WarpKind warp = WarpKind::None;    // Arc: from x, y, z to tx, ty, tz
 };
 
 struct Instance {
@@ -97,6 +125,8 @@ struct Instance {
   float acc[6] = {};    // emitter accumulators
   bool fired = false;   // one-shot parts done (detonations)
   float power = 1.0f;   // damage hits: more and bigger particles for a heavier hit (DamagePower)
+  int amount = 0;       // damage hits: the HP behind it (hits that came together add up)
+  float burst = 0;      // the power its one-shot burst went off with
 };
 
 // Where a creature is drawn: feet (area px) and the engine's overhead text height (px above the feet).
@@ -111,11 +141,29 @@ struct Quad {
   uint8_t cell;
   float r, g, b, a;
   bool additive;
+  uint8_t strip = kNoStrip;
+  float frame = 0;   // strips: the fraction blends into the next frame
+  bool mono = false;
+  float lit = 0;
+  uint8_t layer = 2; // draw order: 0 smoke and floor, 1 flames, 2 additive sprites, 3 normal-blend ones
+};
+// A bent patch of the scene or an arc, area px.
+struct Warp {
+  WarpKind kind;
+  float x, y, w, h;    // centre and size; Arc: start (x, y) -> end (x2, y2), w = its width
+  float x2 = 0, y2 = 0;
+  float a = 1;         // strength 0..1
+  float f = 0;         // 0..1 of its life (Shock: how far the ring is)
+  float age = 0, seed = 0;
 };
 
 // The IE 3/4 view, ~35 degrees down: a height z rises z * cos, depth y rises y * sin.
 constexpr float kCosE = 0.819f, kSinE = 0.574f;
 constexpr float kSmallBoost = 1.8f;  // small particles' size over NWN's (System::Draw)
+// Every effect but a state's loop is gone this long after its hit, whatever its particles' own lives (and what they
+// turn into: a run of acid, its drop, the puddle): the last kShowFade s it fades out. A hit is a moment, not a state.
+constexpr float kShowTime = 1.8f, kShowFade = 0.35f;
+constexpr float kHauntEnd = 0.9f;  // s the fear skull takes to tear apart
 constexpr float kHeadM = 1.75f;  // the NWN head attach point of a human, metres above the feet
 // Px per metre for a creature whose overhead text sits head_px above its feet (the top of its frame ~ 1.9 m).
 float PxPerMetre(float head_px);
@@ -138,10 +186,11 @@ class System {
     p.clear();
   }
   void Forget(int32_t owner);  // creature gone or left the area
-  // Quads of one owner: the additive ones first, then the normal-blend ones (skulls over their fire).
-  void Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out) const;
+  // Quads of one owner in draw order (Quad::layer) and, when asked for, its warps.
+  void Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::vector<Warp>* warps = nullptr) const;
 
  private:
+  float ttl_ = 1e9f;  // for the particles being emitted
   Particle& Add(int32_t owner);
   void Emit(Instance& in, float t0, float t1);
 };
@@ -176,8 +225,10 @@ class Watcher {
 // missile 0x80, slashing 0x100) and plain magic 0x40 have none. -> how many written (<= 8).
 int DamageFx(uint32_t bits, Fx out[8]);
 bool IsDamageFx(Fx f);
-// A hit of `amount` HP on a creature of `max_hp`: 0.7 (a scratch) .. 2.0 (a third of its life or 30 HP).
-float DamagePower(int amount, int max_hp);
+// How heavy a hit of `amount` HP looks: under 5 minor (0.35 .. 0.5), 10 medium (1), 20 or more a lot (2).
+float DamagePower(int amount);
+// Size of a hit effect of that power (medium = 1).
+inline float PowerSize(float power) { return 0.55f + 0.45f * power; }
 
 // The light a damage hit throws (lighting module flash, core/flash_lights.h): colour, radius px, height px,
 // rise s, fade s, flicker (0 steady, 1 fire, 2 strobe).
@@ -188,16 +239,47 @@ struct HitLight {
 bool DamageLight(Fx f, HitLight* out);
 
 // Starts the hit effects one damage event earns: the same effect on the same creature within `gap` s grows
-// the running one instead (damage over time, several dice of one spell). -> effects newly started.
+// the running one instead (several dice of one spell): their damage adds up, and when that makes it a much heavier hit
+// the burst goes off again at the new size. -> effects newly started or gone off again.
 class HitThrottle {
  public:
   float gap = 0.35f;
-  int Hit(int32_t owner, uint32_t bits, int amount, int max_hp, double now, System* sys, Fx started[8]);
+  int Hit(int32_t owner, uint32_t bits, int amount, double now, System* sys, Fx started[8]);
   void Forget(int32_t owner);
   void Clear() { last_.clear(); }
 
  private:
   std::map<std::pair<int32_t, int>, double> last_;
+};
+
+// --- distortion on the engine's own spell effects ---------------------------------------------------------
+// data/spellwarp.tsv rows: BAM pattern ('?' = any one char), haze | shock | frost, size % of the drawn frame, strength %.
+struct SpellWarpRow {
+  std::string pattern;
+  WarpKind kind;
+  float size, strength;
+};
+std::vector<SpellWarpRow> ParseSpellWarps(const std::string& text);
+struct SpellDraw {  // one effect cell the engine drew this frame, area px
+  std::string resref;
+  float x, y, w, h;  // centre, size
+};
+// Haze and frost lie over the effect while it is drawn. Shock: one wave when the effect appears, from where it did;
+// the same BAM within 96 px counts as still there until it has been gone for half a second.
+class SpellWarps {
+ public:
+  std::vector<SpellWarpRow> rows;
+  uint64_t shocks = 0;  // waves started
+  void Step(const std::vector<SpellDraw>& draws, double now, std::vector<Warp>* out);
+  void Clear() { live_.clear(); }
+
+ private:
+  struct Live {
+    std::string resref;
+    float x, y, size, strength;
+    double born, seen;
+  };
+  std::vector<Live> live_;
 };
 
 // --- the engine's colour glows ---------------------------------------------------------------------------

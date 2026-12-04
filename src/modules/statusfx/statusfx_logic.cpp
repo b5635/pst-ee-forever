@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <sstream>
 
 namespace pstf::statusfx {
 namespace {
@@ -50,6 +51,58 @@ void Tint(Particle* q, float r0, float g0, float b0, float r1, float g1, float b
   q->r0 = r0, q->g0 = g0, q->b0 = b0, q->r1 = r1, q->g1 = g1, q->b1 = b1;
 }
 
+int Pick(Rng& r, int n) { return static_cast<int>(r.Next() * static_cast<float>(n)) % n; }
+
+// A puff of simulated smoke, its frame and turn by chance.
+void Smoke(Rng& r, Particle* q, float lit) {
+  q->strip = kSmokeStrip;
+  q->sframe = r.Range(0, 32);
+  q->sfps = r.Range(9, 14);
+  q->rot = r.Range(0, 2 * kPi);
+  q->vrot = r.Range(-0.5f, 0.5f);
+  q->lit = lit;
+}
+
+// Acid and venom. Tints over the atlas' olive green (premultiplied: over 1 brightens).
+struct Liquid {
+  float r, g, b;     // runs, patch, puddles
+  float dr, dg, db;  // the flying drop (a white cell)
+};
+const Liquid kAcidTint = {1.35f, 1.5f, 1.2f, 0.7f, 0.95f, 0.18f};
+const Liquid kVenomTint = {0.65f, 1.3f, 1.0f, 0.22f, 0.62f, 0.14f};
+
+void MakeLiquid(Particle* q, const Liquid& c) {
+  q->additive = false;
+  q->lit = 0.4f;  // some light of its own
+  q->acid = true;
+  Tint(q, c.r, c.g, c.b, c.r, c.g, c.b);
+}
+
+// A thread running down from the chest (mode 6); Update lets its bead go at the end.
+void Run(Rng& r, Particle* q, const Liquid& c, float size) {
+  q->x = r.Range(-0.21f, 0.21f), q->y = -0.13f;
+  q->top_z = q->z = r.Range(1.12f, 1.42f);
+  q->vz = -r.Range(0.65f, 1.1f);
+  q->gz = -r.Range(0.1f, 0.6f);
+  q->life = r.Range(0.4f, 0.7f);
+  q->size0 = q->size1 = r.Range(0.13f, 0.21f) * size;
+  q->a0 = q->a1 = 0.97f;
+  q->fade_in = 0.04f;
+  q->strip = kDripStrip;
+  q->still = true;
+  q->sframe = static_cast<float>(Pick(r, 4));
+  q->mode = 6;
+  MakeLiquid(q, c);
+}
+
+void Warped(Particle* q, WarpKind k, float x, float z, float life, float size0, float size1, float strength) {
+  q->warp = k;
+  q->x = x, q->z = z;
+  q->life = life;
+  q->size0 = size0, q->size1 = size1;
+  q->a0 = strength, q->a1 = 0;
+}
+
 int Scaled(float n, float power, Rng& r) {  // n x power, the fraction rounded by chance
   const float v = n * power;
   const int k = static_cast<int>(v);
@@ -57,6 +110,11 @@ int Scaled(float n, float power, Rng& r) {  // n x power, the fraction rounded b
 }
 
 }  // namespace
+
+const StripDef kStrips[kStripCount] = {{0, 0, 1, 1, 1, 1},         {0, 0, 128, 256, 16, 32},   {0, 512, 128, 256, 16, 32},
+                                       {0, 1024, 204, 204, 10, 25}, {0, 1636, 128, 128, 16, 32}, {0, 1892, 128, 128, 4, 4},
+                                       {512, 1892, 64, 128, 4, 4},  {0, 2020, 204, 204, 10, 20},
+                                       {768, 1892, 128, 128, 4, 4}, {0, 2428, 128, 128, 16, 32}, {0, 2684, 128, 256, 16, 32}};
 
 const char* FxName(Fx f) { return f < Fx::Count ? kNames[static_cast<int>(f)] : "?"; }
 
@@ -75,20 +133,20 @@ bool IsLoop(Fx f) { return f == Fx::Fear || f == Fx::StunLoop; }
 
 float FxLength(Fx f) {
   switch (f) {
-    case Fx::Fear: return 1.667f;      // vdr_mindhit04 "duration" cycle
+    case Fx::Fear: return 1.5f;
     case Fx::Stun: return 0.967f;      // vim_mentstun emits 0.033..0.967 (1.97 s with its tail)
     case Fx::StunLoop: return 1.0f;    // vdr_mindhit03 "duration"
     case Fx::Blind: return 1.0f;       // vim_blinddeaf emits 0..1.0
-    case Fx::Acid:
-    case Fx::Sonic: return 0.967f;     // vim_shwng*01 "impact"
+    case Fx::Acid: return 0.65f;
+    case Fx::Sonic: return 0.967f;     // vim_shwngsonc01 "impact"
     case Fx::Mantle: return 0.833f;    // vim_cntmantle "impact"
     case Fx::Burn:
-    case Fx::Spectral: return 0.9f;
+    case Fx::Spectral: return 0.8f;
     case Fx::Frost:
     case Fx::Rime: return 0.6f;
     case Fx::Shock: return 0.45f;
-    case Fx::Corrode:
-    case Fx::Toxin: return 0.8f;
+    case Fx::Corrode: return 0.65f;
+    case Fx::Toxin: return 0.6f;
     case Fx::Daze: return 0.4f;
     default: return 1.0f;
   }
@@ -110,6 +168,7 @@ Particle& System::Add(int32_t owner) {
   if (p.size() >= max_particles) p.erase(p.begin());  // oldest first
   p.emplace_back();
   p.back().owner = owner;
+  p.back().ttl = ttl_;
   return p.back();
 }
 
@@ -127,6 +186,9 @@ void System::Start(Fx fx, int32_t owner, float power) {
 void System::Stop(Fx fx, int32_t owner) {
   for (Instance& in : inst)
     if (in.fx == fx && in.owner == owner) in.stopping = true;
+  if (fx == Fx::Fear)
+    for (Particle& q : p)
+      if (q.haunt && q.owner == owner && q.life > q.age + kHauntEnd) q.life = q.age + kHauntEnd;
 }
 
 bool System::Active(Fx fx, int32_t owner) const {
@@ -153,45 +215,54 @@ void System::Emit(Instance& in, float t0, float t1) {
   const float h = kHeadM;
   switch (in.fx) {
     case Fx::Fear: {
-      // vdr_mindhit04: a dummy 0.54 m above the head turns 4.71 rad/s (a quarter turn per 0.333 s) and carries
-      // two emitters, 2 skulls/s each (ramp 0 -> 2 over the 0.3 s impact). A skull (chunk fx_skull) leaves at
-      // 1.5 + 0.5 m/s in any direction, drag 1, and is pulled (p2p gravity 2.3 m/s^2) toward its emitter's
-      // reference node: (0.225, -0.309, -0.602) and (-0.225, 0.330, -0.603) from the emitter in the turning
-      // frame, i.e. two points circling the head 0.38 m out at head height, on opposite sides. So the skulls
-      // burst up, fall back and swirl round the head. Life 2 s, alpha 0.8, turning +-0.2; each trails fire
-      // (fxpa_FireBb) at 10/s for its first 1.1 s (life 1 s, growing, rising 0.2 m/s).
-      constexpr float kSpin = 4.71f, kUp = 0.54f;
-      static const float kRef[2][3] = {{0.225f, -0.309f, -0.602f}, {-0.225f, 0.330f, -0.603f}};
-      const float ramp = Clamp01(t1 / 0.3f);
-      for (int e = 0; e < 2; ++e) {
-        const int n = Births(&in.acc[e], 2.0f * ramp, t0, t1);
-        for (int i = 0; i < n; ++i) {
-          const float t = Lerp(t0, t1, r.Next());
-          Particle& q = Add(o);
-          float dx, dy, dz;
-          Direction(r, kPi, &dx, &dy, &dz);
-          const float v = 1.5f + r.Range(0, 0.5f);
-          q.z = h + kUp;
-          q.vx = dx * v, q.vy = dy * v, q.vz = dz * v;
-          q.drag = 1.0f;
-          q.grav = 2.3f;
-          q.tx = kRef[e][0], q.ty = kRef[e][1], q.tz = h + kUp + kRef[e][2];
-          q.tphase = kSpin * t;
-          q.tspin = kSpin;
-          q.life = 2.0f;
-          q.size0 = q.size1 = 0.22f;
-          q.a0 = 0.85f;
-          q.a1 = 0.0f;
-          q.fade_in = 0.15f;
-          q.hold = 0.75f;
-          q.cell = kSkull;
-          q.frame0 = static_cast<uint8_t>(r.Next() < 0.5f ? 0 : 1);
-          q.additive = false;
-          q.rot = r.Range(-0.3f, 0.3f);
-          q.vrot = e ? -0.2f : 0.2f;
-          q.trail = 10.0f;
-          q.trail_until = 1.1f;
-        }
+      // A spectral skull slams in over the head and hangs there as long as the fear lasts, bobbing and screaming,
+      // in violet shadow flame; shadow streams off it and round the shoulders. Stop lets it tear apart.
+      constexpr float kSkullZ = 0.74f;  // of the skull's centre over the head
+      if (!in.fired) {
+        in.fired = true;
+        Particle& q = Add(o);
+        q.haunt = true;
+        q.z = h + kSkullZ;
+        q.life = 1e9f;
+        q.size0 = q.size1 = 1.25f;
+        q.a0 = q.a1 = 0.72f;  // the flame behind it shows through
+        q.fade_in = 0.15f;
+        q.strip = kSkullStrip;
+        Tint(&q, 0.78f, 0.62f, 1.1f, 0.78f, 0.62f, 1.1f);
+      }
+      const int nf = Births(&in.acc[0], 13.0f, t0, t1);
+      for (int i = 0; i < nf; ++i) {  // shadow flame behind the skull
+        Particle& q = Add(o);
+        q.x = r.Range(-0.3f, 0.3f);
+        q.z = h + kSkullZ - r.Range(0.35f, 0.6f);
+        q.vz = r.Range(0.05f, 0.25f);
+        q.life = r.Range(0.5f, 0.8f);
+        q.size0 = r.Range(1.5f, 2.2f);
+        q.size1 = q.size0 * 1.15f;
+        q.a0 = 0.6f, q.a1 = 0.0f;
+        q.fade_in = 0.15f;
+        q.hold = 0.3f;
+        q.strip = r.Next() < 0.5f ? kFlameStrip : kLickStrip;
+        q.base = q.mono = true;
+        q.sframe = r.Range(0, 32);
+        q.sfps = 22;
+        q.rot = r.Range(-0.25f, 0.25f);
+        Tint(&q, 0.5f, 0.2f, 0.95f, 0.24f, 0.07f, 0.55f);
+      }
+      const int n = Births(&in.acc[1], 11.0f, t0, t1);
+      for (int i = 0; i < n; ++i) {  // shadow round the head and shoulders
+        Particle& q = Add(o);
+        BodyPoint(r, 0.36f, 1.2f, 2.0f, &q);
+        q.vx = q.x * 0.3f, q.vy = q.y * 0.3f, q.vz = r.Range(0.1f, 0.35f);
+        q.life = r.Range(1.0f, 1.5f);
+        q.size0 = 0.5f;
+        q.size1 = 1.15f;
+        q.a0 = 0.5f;
+        q.a1 = 0.0f;
+        q.fade_in = 0.3f;
+        Smoke(r, &q, 0);
+        q.spin = 1.4f;
+        Tint(&q, 0.26f, 0.15f, 0.42f, 0.08f, 0.05f, 0.16f);
       }
       break;
     }
@@ -301,15 +372,34 @@ void System::Emit(Instance& in, float t0, float t1) {
       }
       break;
     }
-    case Fx::Acid:
+    case Fx::Acid: {
+      // Poisoned: venom sweats out of the chest, runs down and drips, a thin sick vapour hangs on the body. It
+      // plays again every few seconds while the state lasts, so it is kept small. Nothing over the head.
+      const int nr = Births(&in.acc[0], 11.0f, t0, t1);
+      for (int i = 0; i < nr; ++i) Run(r, &Add(o), kVenomTint, 0.85f);
+      const int nv = Births(&in.acc[1], 7.0f, t0, t1);
+      for (int i = 0; i < nv; ++i) {
+        Particle& q = Add(o);
+        BodyPoint(r, 0.24f, 0.5f, 1.1f, &q);
+        q.vz = r.Range(0.06f, 0.2f);
+        q.life = r.Range(0.9f, 1.3f);
+        q.size0 = 0.35f;
+        q.size1 = 0.75f;
+        q.a0 = 0.3f;
+        q.a1 = 0.0f;
+        q.fade_in = 0.25f;
+        q.additive = false;
+        Smoke(r, &q, 0.7f);
+        Tint(&q, 0.45f, 0.75f, 0.28f, 0.28f, 0.45f, 0.2f);
+      }
+      break;
+    }
     case Fx::Sonic: {
-      // vim_shwngacid01 / vim_shwngsonc01: four spark emitters wait at the head (0.2 m below the attach
-      // point), then from 0.3 to 0.6 s swing out 0.37 m on the diagonals and in again to 0.5 m above it,
-      // 10 sparks/s each all along (life 0.2 s, 0.6 -> 0.1 m, 3 frames at 15 fps; acid: green -> white,
-      // one white). At 0.6 s it bursts there: one big glint (2 m in NWN) to 0.93 s and 5 smoke puffs
-      // (0.5 + 0.3 m/s in a 120 degree cone up, life 1 s, 0.2 -> 1 m, white -> green, turning 1 rad/s).
-      const bool acid = in.fx == Fx::Acid;
-      const float gr = acid ? 0.05f : 1.0f, gg = 1.0f, gb = acid ? 0.0f : 1.0f;
+      // vim_shwngsonc01: four spark emitters wait at the head (0.2 m below the attach point), then from 0.3 to
+      // 0.6 s swing out 0.37 m on the diagonals and in again to 0.5 m above it, 10 sparks/s each all along (life
+      // 0.2 s, 0.6 -> 0.1 m, 3 frames at 15 fps). At 0.6 s it bursts there: one big glint (2 m in NWN) to 0.93 s
+      // and 5 smoke puffs (0.5 + 0.3 m/s in a 120 degree cone up, life 1 s, 0.2 -> 1 m, turning 1 rad/s).
+      const float gr = 1.0f, gg = 1.0f, gb = 1.0f;
       for (int e = 0; e < 4; ++e) {
         const int n = Births(&in.acc[e], 10.0f, t0, t1, 0.0f, 0.933f);
         for (int i = 0; i < n; ++i) {
@@ -324,8 +414,6 @@ void System::Emit(Instance& in, float t0, float t1) {
           q.life = 0.2f;
           q.size0 = 0.6f;
           q.size1 = 0.1f;
-          const bool white = !acid || e == 0;
-          q.r0 = white ? 1 : gr, q.g0 = white ? 1 : gg, q.b0 = white ? 1 : gb;
           q.cell = kGlint;
           q.frames = 3;
           q.fps = 15;
@@ -359,11 +447,7 @@ void System::Emit(Instance& in, float t0, float t1) {
           q.a1 = 0.0f;
           q.r1 = gr, q.g1 = gg, q.b1 = gb;
           q.cell = kSmoke;
-          q.frames = 8;
-          q.fps = 15;
-          q.frame0 = static_cast<uint8_t>(r.Next() * 8) % 8;
-          q.rot = r.Range(0, 2 * kPi);
-          q.vrot = 1.0f;
+          Smoke(r, &q, 0.3f);
         }
       }
       break;
@@ -407,102 +491,139 @@ void System::Emit(Instance& in, float t0, float t1) {
     }
     case Fx::Burn:
     case Fx::Spectral: {
-      // Fire: flames lick up the body for half a second, embers spray up and fall, soot rises after, an
-      // orange flash. Magic fire: the same in spectral violet-blue flame (light cells), a violet haze.
+      // Fire: a fireball bursts at the chest and rolls into black smoke, tall flames stand on the body for a
+      // second, small ones lick off it, embers spray, the air shimmers, a heavy hit sends out a shock wave.
+      // Magic fire: the same hit in other sprites: a white-hot ball that burns out without smoke, soft golden flames,
+      // twinkling sparks that float up instead of embers that fall.
       const bool magic = in.fx == Fx::Spectral;
-      const float P = in.power, grow = 0.85f + 0.15f * P;
-      const int n = Births(&in.acc[0], 42.0f * P, t0, t1, 0.0f, 0.5f);
-      for (int i = 0; i < n; ++i) {
-        Particle& q = Add(o);
-        BodyPoint(r, 0.24f, 0.15f, 1.35f, &q);
-        q.vz = r.Range(0.6f, 1.15f);
-        q.vx = q.x * 0.4f, q.vy = q.y * 0.4f;
-        q.life = r.Range(0.5f, 0.8f);
-        q.size0 = 0.22f * grow;
-        q.size1 = 0.42f * grow;
-        q.a0 = 0.95f;
-        q.a1 = 0.0f;
-        q.hold = 0.35f;
-        q.fade_in = 0.05f;
-        if (magic) {
-          q.cell = kWisp;
-          q.frames = 4;
-          Tint(&q, 0.78f, 0.42f, 1.0f, 0.3f, 0.38f, 1.0f);
-        } else {
-          q.cell = kFire;
-          q.frames = 8;
-        }
-        q.fps = 16;
-        q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 8) % q.frames);
-        q.rot = r.Range(-0.25f, 0.25f);
-      }
+      const float P = in.power, grow = PowerSize(P);
       if (!in.fired) {
         in.fired = true;
-        const int ne = Scaled(14, P, r);
+        in.acc[0] = in.acc[1] = 0.99f;  // the first flames at once, however light the hit
+        if (P >= 0.6f) {  // a minor hit only licks and sparks
+        Particle& b = Add(o);
+        b.z = 1.0f;
+        b.vz = 0.3f;
+        b.life = 0.85f;
+        b.size0 = 2.1f * grow;
+        b.size1 = 2.6f * grow;
+        b.a0 = 1.0f, b.a1 = 0.0f;
+        b.hold = 0.55f;
+        b.strip = kBoomStrip;
+        if (magic) {  // swells, then burns out
+          b.strip = kOrbStrip;
+          b.sframe = r.Range(0, 32);
+          b.sfps = 30;
+          b.life = 0.6f;
+          b.hold = 0.25f;
+          b.size0 = 0.9f * grow;
+          b.size1 = 2.3f * grow;
+          Tint(&b, 1, 1, 1, 1.0f, 0.6f, 0.25f);
+        }
+        b.rot = r.Range(-0.5f, 0.5f);
+        }
+        const int ne = Scaled(20, P, r);
         for (int i = 0; i < ne; ++i) {  // embers
           Particle& q = Add(o);
           BodyPoint(r, 0.15f, 0.7f, 1.3f, &q);
           float dx, dy, dz;
           Direction(r, kPi * 0.42f, &dx, &dy, &dz);
-          const float v = r.Range(1.6f, 3.2f);
+          const float v = r.Range(1.4f, 3.4f);
           q.vx = dx * v, q.vy = dy * v, q.vz = dz * v;
-          q.gz = -3.5f;
-          q.drag = 0.6f;
-          q.life = r.Range(0.6f, 1.1f);
-          q.size0 = 0.09f;
-          q.size1 = 0.03f;
-          if (magic) Tint(&q, 0.85f, 0.6f, 1.0f, 0.35f, 0.2f, 1.0f);
-          else Tint(&q, 1.0f, 0.75f, 0.3f, 0.85f, 0.18f, 0.02f);
+          q.gz = -3.0f;
+          q.drag = 0.8f;
+          q.life = r.Range(0.6f, 1.3f);
+          q.size0 = 0.07f;
+          q.size1 = 0.02f;
+          Tint(&q, 1.0f, 0.75f, 0.3f, 0.85f, 0.18f, 0.02f);
           q.cell = kStreak;
           q.mode = 1;
+          if (magic) {
+            q.cell = kGlint;
+            q.frames = 4;
+            q.fps = 14;
+            q.mode = 0;
+            q.gz = 0.8f;
+            q.drag = 2.6f;
+            q.size0 = 0.17f;
+            q.size1 = 0.03f;
+            Tint(&q, 1.0f, 0.88f, 0.5f, 1.0f, 0.45f, 0.08f);
+          }
         }
-        Particle& g = Add(o);  // flash
-        g.z = 0.95f;
-        g.life = 0.4f;
-        g.size0 = 1.3f * grow;
-        g.size1 = 1.8f * grow;
-        g.a0 = 0.55f;
+        Particle& g = Add(o);  // the glow on the ground under it
+        g.life = 1.1f;
+        g.size0 = 1.6f * grow;
+        g.size1 = 2.0f * grow;
+        g.a0 = 0.4f;
         g.a1 = 0.0f;
-        if (magic) Tint(&g, 0.55f, 0.3f, 1.0f, 0.55f, 0.3f, 1.0f);
-        else Tint(&g, 1.0f, 0.5f, 0.15f, 1.0f, 0.5f, 0.15f);
+        g.mode = 2;
+        Tint(&g, 1.0f, 0.45f, 0.12f, 1.0f, 0.3f, 0.06f);
         g.cell = kGlow;
+        Warped(&Add(o), WarpKind::Haze, 0, 1.45f, 1.4f, 1.9f * grow, 2.3f * grow, std::min(1.0f, P));
+        if (P >= 1.5f) Warped(&Add(o), WarpKind::Shock, 0, 0.9f, 0.4f, 4.0f * grow, 4.0f * grow, 0.8f);
       }
-      const int ns = Births(&in.acc[1], 8.0f * P, t0, t1, 0.3f, 0.9f);
-      for (int i = 0; i < ns; ++i) {  // soot / spectral haze
+      const int nt = Births(&in.acc[0], 8.0f * P, t0, t1, 0.0f, 0.45f);
+      for (int i = 0; i < nt; ++i) {  // standing flames
         Particle& q = Add(o);
-        BodyPoint(r, 0.2f, 1.1f, 1.7f, &q);
-        q.vz = r.Range(0.35f, 0.6f);
-        q.vx = r.Range(-0.1f, 0.1f);
-        q.life = r.Range(1.0f, 1.4f);
-        q.size0 = 0.28f;
-        q.size1 = 0.9f;
-        q.a0 = magic ? 0.3f : 0.5f;
+        BodyPoint(r, 0.32f, 0.0f, 0.6f, &q);
+        q.life = r.Range(0.65f, 0.95f);
+        q.size0 = r.Range(1.6f, 2.3f) * grow;
+        q.size1 = q.size0 * 1.25f;
+        q.a0 = 0.8f, q.a1 = 0.0f;
+        q.fade_in = 0.1f;
+        q.hold = 0.45f;
+        q.strip = magic ? kGlowFlameStrip : r.Next() < 0.5f ? kFlameStrip : kLickStrip;
+        q.base = true;
+        q.sframe = r.Range(0, 32);
+        q.sfps = 26;
+        q.rot = r.Range(-0.12f, 0.12f);
+        Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
+      }
+      const int nl = Births(&in.acc[1], 14.0f * P, t0, t1, 0.1f, 0.75f);
+      for (int i = 0; i < nl; ++i) {  // small ones that let go and rise
+        Particle& q = Add(o);
+        BodyPoint(r, 0.3f, 0.3f, 1.35f, &q);
+        q.vz = r.Range(0.35f, 0.8f);
+        q.life = r.Range(0.35f, 0.6f);
+        q.size0 = r.Range(0.7f, 1.1f) * grow;
+        q.size1 = q.size0 * 0.8f;
+        q.a0 = 0.75f, q.a1 = 0.0f;
+        q.fade_in = 0.06f;
+        q.hold = 0.3f;
+        q.strip = magic ? kGlowFlameStrip : kLickStrip;
+        q.base = true;
+        q.sframe = r.Range(0, 32);
+        q.sfps = 30;
+        q.rot = r.Range(-0.3f, 0.3f);
+        Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
+      }
+      const int ns = magic ? 0 : Births(&in.acc[2], 9.0f * P, t0, t1, 0.25f, 0.75f);
+      for (int i = 0; i < ns; ++i) {  // soot
+        Particle& q = Add(o);
+        BodyPoint(r, 0.2f, 1.2f, 1.7f, &q);
+        q.vz = r.Range(0.4f, 0.7f);
+        q.vx = r.Range(-0.12f, 0.12f);
+        q.life = r.Range(0.8f, 1.05f);
+        q.size0 = 0.5f;
+        q.size1 = 1.35f;
+        q.a0 = 0.5f;
         q.a1 = 0.0f;
-        q.fade_in = 0.15f;
-        if (magic) {
-          Tint(&q, 0.5f, 0.3f, 0.9f, 0.2f, 0.15f, 0.6f);
-        } else {
-          Tint(&q, 0.16f, 0.13f, 0.11f, 0.08f, 0.07f, 0.07f);
-          q.additive = false;
-        }
-        q.cell = kSmoke;
-        q.frames = 8;
-        q.fps = 10;
-        q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 8) % 8);
-        q.rot = r.Range(0, 2 * kPi);
-        q.vrot = r.Range(-0.8f, 0.8f);
+        q.fade_in = 0.2f;
+        Smoke(r, &q, 1.0f);
+        Tint(&q, 0.22f, 0.19f, 0.17f, 0.12f, 0.11f, 0.11f);
       }
       break;
     }
     case Fx::Frost:
     case Fx::Rime: {
-      // Cold: ice shards burst from the chest and fall, lying on the floor a moment; frost flakes swirl round
-      // the body, a cold mist rolls out at the feet over a frost ring, a white flash. Magic cold: violet-blue
-      // ice and mist, and cold spectral flame rising off the body.
+      // Cold: ice shards burst from the chest and fall, lying on the floor a moment; frost dust swirls round
+      // the body, a cold mist rolls out at the feet over a frost ring, a white flash. Magic cold: the
+      // same hit in other sprites: broken lumps of ice are thrown out and tumble down instead of shards, over a shock wave, and
+      // glints twinkle where the frost dust was. Nothing star or snowflake shaped in either.
       const bool magic = in.fx == Fx::Rime;
-      const float P = in.power, grow = 0.85f + 0.15f * P;
-      const float ir = magic ? 0.62f : 0.8f, ig = magic ? 0.68f : 0.92f, ib = 1.0f;  // ice
-      const float mr = magic ? 0.5f : 0.65f, mg = magic ? 0.4f : 0.85f, mb = 1.0f;   // mist, ring, flash
+      const float P = in.power, grow = PowerSize(P);
+      const float ir = 0.8f, ig = 0.92f, ib = 1.0f;  // ice
+      const float mr = 0.65f, mg = 0.85f, mb = 1.0f; // mist, ring, flash
       if (!in.fired) {
         in.fired = true;
         const int ns = Scaled(11, P, r);
@@ -521,30 +642,43 @@ void System::Emit(Instance& in, float t0, float t1) {
           q.hold = 0.7f;
           Tint(&q, ir, ig, ib, ir, ig, ib);
           q.cell = static_cast<uint8_t>(kIce + static_cast<int>(r.Next() * 4) % 4);
+          q.lit = 0.5f;
           q.additive = false;
           q.mode = 4;
+          if (magic) {
+            q.strip = kChunkStrip;
+            q.still = true;
+            q.sframe = static_cast<float>(Pick(r, 4));
+            q.mode = 0;
+            q.size0 = r.Range(0.2f, 0.4f) * grow;
+            q.size1 = q.size0 * 0.85f;
+            q.gz = -6.0f;
+
+            q.rot = r.Range(0, 2 * kPi);
+            q.vrot = r.Range(-6.0f, 6.0f);
+            Tint(&q, 1, 1, 1, 1, 1, 1);
+          }
         }
         const int nm = Scaled(6, P, r);
         for (int i = 0; i < nm; ++i) {  // mist rolling out at the feet
           Particle& q = Add(o);
-          const float th = r.Range(0, 2 * kPi), v = r.Range(0.4f, 0.8f);
-          q.z = 0.15f;
+          const float th = r.Range(0, 2 * kPi), v = r.Range(1.0f, 1.7f);
+          q.x = 0.3f * std::cos(th), q.y = 0.3f * std::sin(th);
+          q.z = 0.12f;
           q.vx = std::cos(th) * v, q.vy = std::sin(th) * v;
           q.drag = 1.5f;
           q.life = r.Range(1.2f, 1.6f);
-          q.size0 = 0.4f;
-          q.size1 = 1.2f;
-          q.a0 = 0.45f;
+          q.size0 = 0.7f;
+          q.size1 = 1.6f;
+          q.a0 = 0.2f;
           q.a1 = 0.0f;
           q.fade_in = 0.1f;
           Tint(&q, mr, mg, mb, mr * 0.6f, mg * 0.6f, mb * 0.7f);
-          q.cell = kSmoke;
-          q.frames = 8;
-          q.fps = 8;
-          q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 8) % 8);
-          q.rot = r.Range(0, 2 * kPi);
-          q.vrot = r.Range(-0.6f, 0.6f);
+          q.additive = false;
+          Smoke(r, &q, 0.5f);
         }
+        Warped(&Add(o), WarpKind::Frost, 0, 1.0f, 1.15f, 2.1f * grow, 2.3f * grow, std::min(1.0f, 0.2f + 0.8f * P));
+        if (magic) Warped(&Add(o), WarpKind::Shock, 0, 0.9f, 0.4f, 3.0f * grow, 3.0f * grow, std::min(1.0f, 0.3f + 0.5f * P));
         Particle& ring = Add(o);
         ring.life = 0.8f;
         ring.size0 = 0.6f * grow;
@@ -569,7 +703,7 @@ void System::Emit(Instance& in, float t0, float t1) {
         g.rot = r.Range(0, 2 * kPi);
       }
       const int nf = Births(&in.acc[0], 26.0f * P, t0, t1, 0.0f, 0.6f);
-      for (int i = 0; i < nf; ++i) {  // flakes
+      for (int i = 0; i < nf; ++i) {  // frost dust
         Particle& q = Add(o);
         BodyPoint(r, 0.42f, 0.3f, 1.8f, &q);
         q.vz = r.Range(-0.3f, 0.05f);
@@ -579,44 +713,35 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.size1 = 0.04f;
         q.vrot = r.Range(-2.0f, 2.0f);
         Tint(&q, 0.85f, 0.95f, 1.0f, mr, mg, mb);
-        q.cell = kFlake;
-      }
-      if (magic) {
-        const int nw = Births(&in.acc[1], 18.0f * P, t0, t1, 0.0f, 0.5f);
-        for (int i = 0; i < nw; ++i) {  // cold spectral flame
-          Particle& q = Add(o);
-          BodyPoint(r, 0.22f, 0.2f, 1.4f, &q);
-          q.vz = r.Range(0.5f, 0.9f);
-          q.life = r.Range(0.5f, 0.75f);
-          q.size0 = 0.2f * grow;
-          q.size1 = 0.38f * grow;
-          q.a0 = 0.7f;
-          q.a1 = 0.0f;
-          q.hold = 0.3f;
-          Tint(&q, 0.55f, 0.75f, 1.0f, 0.45f, 0.3f, 1.0f);
-          q.cell = kWisp;
+        q.cell = kDust;
+        q.size0 = 0.2f;
+        q.size1 = 0.1f;
+        if (magic) {
+          q.cell = kGlint;
           q.frames = 4;
-          q.fps = 14;
-          q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 4) % 4);
+          q.fps = 12;
+          q.size0 = 0.2f;
         }
       }
       break;
     }
     case Fx::Shock: {
-      // Electricity: lightning crawls over the body in short flickers, sparks spray out and die on the floor,
+      // Electricity: arcs (WarpKind::Arc) crawl over the body in short flickers, sparks spray out and die on the floor,
       // a blue-white flash and a crackle ring at the feet.
-      const float P = in.power, grow = 0.85f + 0.15f * P;
-      const int nb = Births(&in.acc[0], 34.0f * P, t0, t1, 0.0f, 0.42f);
-      for (int i = 0; i < nb; ++i) {
+      const float P = in.power, grow = PowerSize(P);
+      const int nb = Births(&in.acc[0], 30.0f * P, t0, t1, 0.0f, 0.42f);
+      for (int i = 0; i < nb; ++i) {  // arcs over the body; every fourth strikes the floor beside it
         Particle& q = Add(o);
-        BodyPoint(r, 0.2f, 0.4f, 1.5f, &q);
-        q.life = r.Range(0.06f, 0.12f);
-        q.size0 = q.size1 = r.Range(0.35f, 0.6f) * grow;
+        BodyPoint(r, 0.26f, 0.5f, 1.65f, &q);
+        Particle e;
+        const bool down = r.Next() < 0.25f;
+        BodyPoint(r, down ? 0.95f : 0.34f, down ? 0.0f : 0.2f, down ? 0.02f : 1.6f, &e);
+        q.tx = e.x, q.ty = e.y, q.tz = e.z;
+        q.warp = WarpKind::Arc;
+        q.life = r.Range(0.07f, 0.15f);
+        q.size0 = q.size1 = r.Range(0.34f, 0.5f) * grow;
         q.a0 = 1.0f;
-        q.a1 = 0.6f;
-        Tint(&q, 0.72f, 0.86f, 1.0f, 0.72f, 0.86f, 1.0f);
-        q.cell = static_cast<uint8_t>(kBolt + static_cast<int>(r.Next() * 4) % 4);
-        q.rot = r.Range(0, 2 * kPi);
+        q.a1 = 0.4f;
       }
       if (!in.fired) {
         in.fired = true;
@@ -661,101 +786,79 @@ void System::Emit(Instance& in, float t0, float t1) {
       break;
     }
     case Fx::Corrode: {
-      // Acid: a splash of drops flies off the body and spatters the floor, bubbles sizzle on the skin,
-      // yellow-green fumes rise.
-      const float P = in.power, grow = 0.85f + 0.15f * P;
+      // Acid: it hits the chest, sticks there and runs down the body in threads. Each thread ends in a heavy
+      // drop that lets go, falls and makes a small fuming puddle. Nothing of it rises over the head.
+      const float P = in.power, grow = PowerSize(P);
       if (!in.fired) {
         in.fired = true;
-        const int nd = Scaled(15, P, r);
-        for (int i = 0; i < nd; ++i) {
+        for (int i = 0; i < 2; ++i) {  // the patch on the chest, sagging as it eats
           Particle& q = Add(o);
-          BodyPoint(r, 0.15f, 0.85f, 1.3f, &q);
-          float dx, dy, dz;
-          Direction(r, kPi * 0.4f, &dx, &dy, &dz);
-          const float v = r.Range(1.2f, 2.5f);
-          q.vx = dx * v, q.vy = dy * v, q.vz = dz * v;
+          q.x = r.Range(-0.13f, 0.13f), q.y = -0.12f, q.z = r.Range(1.25f, 1.42f);
+          q.vz = -0.05f;
+          q.life = r.Range(1.4f, 1.8f);
+          q.size0 = r.Range(0.2f, 0.27f) * grow;
+          q.size1 = q.size0 * 1.15f;
+          q.a0 = 0.95f, q.a1 = 0.0f;
+          q.hold = 0.6f;
+          q.strip = kSplatStrip;
+          q.still = true;
+          q.sframe = static_cast<float>(Pick(r, 4));
+          q.rot = r.Range(0, 2 * kPi);
+          MakeLiquid(&q, kAcidTint);
+        }
+        const int nd = Scaled(6, P, r);
+        for (int i = 0; i < nd; ++i) {  // the splash: a few drops knocked off, low and short
+          Particle& q = Add(o);
+          q.x = r.Range(-0.12f, 0.12f), q.y = -0.12f, q.z = r.Range(1.2f, 1.4f);
+          const float th = r.Range(0, 2 * kPi), v = r.Range(0.4f, 1.1f);
+          q.vx = std::cos(th) * v, q.vy = -std::fabs(std::sin(th)) * v, q.vz = r.Range(0.0f, 0.7f);  // toward the viewer
           q.gz = -7.5f;
           q.floor = true;
-          q.life = r.Range(1.0f, 1.5f);
-          q.size0 = 0.13f * grow;
-          q.size1 = 0.1f * grow;
-          q.a0 = 0.95f;
-          q.a1 = 0.0f;
-          q.hold = 0.6f;
-          Tint(&q, 0.62f, 1.0f, 0.12f, 0.45f, 0.75f, 0.05f);
-          q.cell = static_cast<uint8_t>(kDrop + static_cast<int>(r.Next() * 2) % 2);
-          q.additive = false;
+          q.life = 3.0f;
+          q.size0 = q.size1 = r.Range(0.05f, 0.075f) * grow;
+          q.a0 = q.a1 = 0.95f;
+          q.cell = static_cast<uint8_t>(kDrop + Pick(r, 2));
           q.mode = 4;
+          MakeLiquid(&q, kAcidTint);
+          Tint(&q, kAcidTint.dr, kAcidTint.dg, kAcidTint.db, kAcidTint.dr, kAcidTint.dg, kAcidTint.db);
         }
-        Particle& g = Add(o);
-        g.z = 1.05f;
-        g.life = 0.3f;
-        g.size0 = 0.9f * grow;
-        g.size1 = 1.1f * grow;
-        g.a0 = 0.7f;
-        g.a1 = 0.0f;
-        Tint(&g, 0.55f, 0.95f, 0.1f, 0.55f, 0.95f, 0.1f);
-        g.cell = kBurst;
-        g.rot = r.Range(0, 2 * kPi);
       }
-      const int nb = Births(&in.acc[0], 20.0f * P, t0, t1, 0.05f, 0.8f);
-      for (int i = 0; i < nb; ++i) {
+      const int nr = Births(&in.acc[0], 11.0f * P, t0, t1, 0.0f, 0.6f);
+      for (int i = 0; i < nr; ++i) Run(r, &Add(o), kAcidTint, grow);
+      const int nf = Births(&in.acc[1], 8.0f * P, t0, t1, 0.1f, 0.65f);
+      for (int i = 0; i < nf; ++i) {  // thin fumes off the chest
         Particle& q = Add(o);
-        BodyPoint(r, 0.24f, 0.4f, 1.5f, &q);
-        q.vz = r.Range(0.25f, 0.55f);
-        q.life = r.Range(0.4f, 0.6f);
-        q.size0 = 0.05f;
-        q.size1 = 0.13f;
-        q.a0 = 0.85f;
+        BodyPoint(r, 0.16f, 0.8f, 1.1f, &q);
+        q.vz = r.Range(0.12f, 0.25f);
+        q.life = r.Range(0.7f, 1.0f);
+        q.size0 = 0.2f;
+        q.size1 = 0.5f;
+        q.a0 = 0.28f;
         q.a1 = 0.0f;
-        q.hold = 0.6f;
-        Tint(&q, 0.7f, 1.0f, 0.3f, 0.5f, 0.9f, 0.1f);
-        q.cell = kBubble;
-      }
-      const int nf = Births(&in.acc[1], 10.0f * P, t0, t1, 0.1f, 0.8f);
-      for (int i = 0; i < nf; ++i) {
-        Particle& q = Add(o);
-        BodyPoint(r, 0.22f, 0.8f, 1.5f, &q);
-        q.vz = r.Range(0.4f, 0.65f);
-        q.life = r.Range(0.9f, 1.2f);
-        q.size0 = 0.25f;
-        q.size1 = 0.8f;
-        q.a0 = 0.35f;
-        q.a1 = 0.0f;
-        q.fade_in = 0.12f;
-        Tint(&q, 0.55f, 0.8f, 0.12f, 0.3f, 0.45f, 0.05f);
-        q.cell = kSmoke;
-        q.frames = 8;
-        q.fps = 10;
-        q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 8) % 8);
-        q.rot = r.Range(0, 2 * kPi);
-        q.vrot = r.Range(-0.8f, 0.8f);
+        q.fade_in = 0.2f;
+        Smoke(r, &q, 0.7f);
+        Tint(&q, 0.75f, 0.85f, 0.4f, 0.5f, 0.55f, 0.3f);
       }
       break;
     }
     case Fx::Toxin: {
       // Poison: a sickly green cloud wells out of the body (dark, normal blend), motes and a few bubbles
       // drift up through it.
-      const float P = in.power;
+      const float P = in.power, grow = PowerSize(P);
       const int nc = Births(&in.acc[0], 15.0f * P, t0, t1, 0.0f, 0.8f);
       for (int i = 0; i < nc; ++i) {
         Particle& q = Add(o);
         BodyPoint(r, 0.28f, 0.5f, 1.6f, &q);
         q.vx = q.x * 0.5f, q.vy = q.y * 0.5f, q.vz = r.Range(0.1f, 0.3f);
-        q.life = r.Range(1.1f, 1.5f);
-        q.size0 = 0.3f;
-        q.size1 = 1.0f;
-        q.a0 = 0.5f;
+        q.life = r.Range(0.9f, 1.15f);
+        q.size0 = 0.5f * grow;
+        q.size1 = 1.5f * grow;
+        q.a0 = std::min(0.55f, 0.25f + 0.2f * P);
         q.a1 = 0.0f;
         q.fade_in = 0.2f;
-        Tint(&q, 0.32f, 0.5f, 0.12f, 0.2f, 0.3f, 0.08f);
+        Tint(&q, 0.48f, 0.68f, 0.2f, 0.28f, 0.4f, 0.13f);
         q.additive = false;
-        q.cell = kSmoke;
-        q.frames = 8;
-        q.fps = 8;
-        q.frame0 = static_cast<uint8_t>(static_cast<int>(r.Next() * 8) % 8);
-        q.rot = r.Range(0, 2 * kPi);
-        q.vrot = r.Range(-0.6f, 0.6f);
+        Smoke(r, &q, 0.7f);
       }
       const int nm = Births(&in.acc[1], 16.0f * P, t0, t1, 0.0f, 0.8f);
       for (int i = 0; i < nm; ++i) {
@@ -815,6 +918,7 @@ void System::Update(float dt) {
   // emitters
   for (Instance& in : inst) {
     const float t0 = in.t, t1 = in.t + dt;
+    ttl_ = IsLoop(in.fx) ? 1e9f : kShowTime - t0;
     if (!in.stopping) {
       if (IsLoop(in.fx)) {
         Emit(in, t0, t1);
@@ -830,6 +934,7 @@ void System::Update(float dt) {
   // particles
   std::vector<Particle> born;
   for (Particle& q : p) {
+    q.ttl -= dt;
     if (q.delay > 0) {
       q.delay -= dt;
       continue;
@@ -859,6 +964,56 @@ void System::Update(float dt) {
       q.gz = 0;
       q.vx *= 0.3f, q.vy *= 0.3f;
       q.drag = 6.0f;
+      if (q.acid) {  // a small puddle that fumes a moment
+        q.acid = false;
+        q.strip = kSplatStrip;
+        q.still = true;
+        q.sframe = static_cast<float>(Pick(rng, 4));
+        q.mode = 2;
+        q.vx = q.vy = 0;
+        q.rot = 0;
+        q.age = 0;
+        q.life = rng.Range(1.0f, 1.5f);
+        q.size0 = q.size0 * 4.0f;
+        q.size1 = q.size0 * 1.35f;
+        q.a0 = 0.9f, q.a1 = 0.0f;
+        q.hold = 0.5f;
+        const Liquid& c = q.r0 < 0.5f ? kVenomTint : kAcidTint;
+        Tint(&q, c.r, c.g, c.b, c.r, c.g, c.b);
+        if (rng.Next() < 0.4f) {
+          Particle f;
+          f.owner = q.owner;
+          f.ttl = q.ttl;
+          f.x = q.x, f.y = q.y, f.z = 0.05f;
+          f.vz = rng.Range(0.1f, 0.22f);
+          f.life = rng.Range(0.6f, 0.9f);
+          f.size0 = 0.12f, f.size1 = 0.4f;
+          f.a0 = 0.25f, f.a1 = 0.0f;
+          f.fade_in = 0.15f;
+          Smoke(rng, &f, 0.7f);
+          Tint(&f, 0.75f, 0.85f, 0.4f, 0.5f, 0.55f, 0.3f);
+          born.push_back(f);
+        }
+      }
+    }
+    if (q.mode == 6 && q.acid && q.age >= q.life) {  // the thread breaks: its bead falls
+      Particle d;
+      d.owner = q.owner;
+      d.ttl = q.ttl;
+      d.x = q.x, d.y = q.y, d.z = std::max(0.02f, q.z);
+      d.vz = q.vz;
+      d.gz = -7.5f;
+      d.floor = d.acid = true;
+      d.life = 3.0f;
+      d.size0 = d.size1 = q.size0 * 0.32f;
+      d.a0 = d.a1 = 0.95f;
+      d.additive = false;
+      d.lit = q.lit;
+      const Liquid& c = q.r0 < 1.0f ? kVenomTint : kAcidTint;
+      Tint(&d, c.dr, c.dg, c.db, c.dr, c.dg, c.db);
+      d.cell = kDrop;
+      d.mode = 4;
+      born.push_back(d);
     }
     q.rot += q.vrot * dt;
     if (q.trail > 0 && q.age < q.life && q.age < (q.trail_until > 0 ? q.trail_until : q.life)) {
@@ -885,14 +1040,14 @@ void System::Update(float dt) {
       }
     }
   }
-  p.erase(std::remove_if(p.begin(), p.end(), [](const Particle& q) { return q.age >= q.life; }), p.end());
+  p.erase(std::remove_if(p.begin(), p.end(), [](const Particle& q) { return q.age >= q.life || q.ttl <= 0; }), p.end());
   for (const Particle& f : born) {
     if (p.size() >= max_particles) break;
     p.push_back(f);
   }
 }
 
-void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out) const {
+void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::vector<Warp>* warps) const {
   const float ppm = PxPerMetre(a.head_px) * scale;
   const size_t first = out->size();
   for (const Particle& q : p) {
@@ -901,12 +1056,90 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out) const 
     float alpha = q.a0;
     if (f > q.hold) alpha = Lerp(q.a0, q.a1, Clamp01((f - q.hold) / std::max(1e-3f, 1 - q.hold)));
     if (q.fade_in > 0) alpha *= Clamp01(q.age / q.fade_in);
+    alpha *= Clamp01(q.ttl / kShowFade);
     float x = q.x, y = q.y;
     const float z = q.z;
     if (q.spin != 0) {
       const float ang = q.spin * q.age, c = std::cos(ang), s = std::sin(ang);
       x = q.x * c - q.y * s;
       y = q.x * s + q.y * c;
+    }
+    if (q.warp != WarpKind::None) {
+      if (!warps || alpha <= 0.004f) continue;
+      Warp w;
+      w.kind = q.warp;
+      w.x = a.x + x * ppm;
+      w.y = a.y - (z * kCosE + y * kSinE) * ppm;
+      w.w = w.h = Lerp(q.size0, q.size1, f) * ppm;
+      if (q.warp == WarpKind::Shock) w.h *= 0.8f;
+      if (q.warp == WarpKind::Arc) {
+        w.x2 = a.x + q.tx * ppm;
+        w.y2 = a.y - (q.tz * kCosE + q.ty * kSinE) * ppm;
+      }
+      w.a = Clamp01(alpha);
+      w.f = f;
+      w.age = q.age;
+      w.seed = std::fmod(std::fabs(q.tx * 37.0f + q.ty * 91.0f + q.x * 53.0f) + static_cast<float>(owner % 97), 64.0f);
+      warps->push_back(w);
+      continue;
+    }
+    if (q.strip != kNoStrip) {
+      const StripDef& s = kStrips[q.strip];
+      Quad d{};
+      d.h = Lerp(q.size0, q.size1, f) * ppm;
+      d.w = d.h * static_cast<float>(s.w) / static_cast<float>(s.h);
+      d.rot = q.rot;
+      d.x = a.x + x * ppm;
+      d.y = a.y - (z * kCosE + y * kSinE) * ppm;
+      if (q.haunt) {  // slams in from twice its size, then bobs and sways
+        const float k = 1 + std::exp(-q.age * 9.0f);
+        d.w *= k, d.h *= k;
+        d.x += 0.05f * ppm * std::sin(q.age * 1.7f);
+        d.y += 0.06f * ppm * std::sin(q.age * 2.6f);
+        d.rot = 0.09f * std::sin(q.age * 1.7f);
+      }
+      if (q.mode == 2) d.h *= kSinE;
+      if (q.mode == 6) {  // a thread from top_z down to z, its width kept
+        d.w = Lerp(q.size0, q.size1, f) * ppm;
+        d.h = std::max(d.w * 1.1f, (q.top_z - z) * kCosE * ppm + d.w);
+        d.y = a.y - (q.top_z * kCosE + y * kSinE) * ppm + d.h * 0.5f;
+      } else if (q.base) {  // stands on its point, leaning about it
+        d.x += std::sin(q.rot) * d.h * 0.5f;
+        d.y -= std::cos(q.rot) * d.h * 0.5f;
+      }
+      if (alpha <= 0.004f || d.w < 0.5f) continue;
+      d.strip = q.strip;
+      if (q.haunt) {  // frames 4..8: the jaw opens and shuts; 9..19: it tears apart
+        const float left = q.life - q.age;
+        d.frame = left < kHauntEnd ? 9.0f + 10.0f * Clamp01(1 - left / kHauntEnd) : 6.0f - 2.0f * std::cos(q.age * 3.6f);
+      } else if (q.still) d.frame = q.sframe;
+      else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(s.n));
+      else d.frame = f * static_cast<float>(s.n - 1);
+      d.mono = q.mono;
+      d.lit = q.lit;
+      d.r = Lerp(q.r0, q.r1, f), d.g = Lerp(q.g0, q.g1, f), d.b = Lerp(q.b0, q.b1, f);
+      d.a = Clamp01(alpha);
+      d.additive = false;
+      d.layer = q.strip == kSmokeStrip || q.mode == 2 ? 0 : (q.strip == kSplatStrip || q.strip == kDripStrip || q.strip == kSkullStrip ||
+                                                        q.strip == kChunkStrip) ? 3 : 1;
+      out->push_back(d);
+      if (q.haunt) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
+        const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f), gone = Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1);
+        const float c = std::cos(d.rot), s2 = std::sin(d.rot);
+        for (float ex : {-0.17f, 0.04f}) {
+          Quad e{};
+          const float ox = ex * d.w, oy = -0.06f * d.h;
+          e.x = d.x + ox * c - oy * s2, e.y = d.y + ox * s2 + oy * c;
+          e.w = e.h = 0.17f * d.h;
+          e.cell = kGlow;
+          e.r = 0.85f, e.g = 0.5f, e.b = 1.0f;
+          e.a = d.a * flick * gone;
+          e.additive = true;
+          e.layer = 3;
+          if (e.a > 0.004f) out->push_back(e);
+        }
+      }
+      continue;
     }
     // PST's sprites are small next to NWN's models: small particles (stars, skulls, sparks, flames, smoke)
     // draw kSmallBoost times their NWN size so they read; positions, glows and mantle panes keep theirs.
@@ -934,7 +1167,7 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out) const 
       hh *= kSinE;
     }
     if (alpha <= 0.004f || w < 0.5f) continue;
-    Quad d;
+    Quad d{};
     d.x = a.x + x * ppm;
     d.y = a.y - (z * kCosE + y * kSinE) * ppm;
     d.w = w;
@@ -948,9 +1181,12 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out) const 
     d.b = Lerp(q.b0, q.b1, f);
     d.a = Clamp01(alpha);
     d.additive = q.additive;
+    d.lit = q.lit;
+    d.layer = q.mode == 2 ? 0 : q.additive ? 2 : 3;
     out->push_back(d);
   }
-  std::stable_partition(out->begin() + static_cast<std::ptrdiff_t>(first), out->end(), [](const Quad& d) { return d.additive; });
+  std::stable_sort(out->begin() + static_cast<std::ptrdiff_t>(first), out->end(),
+                   [](const Quad& m, const Quad& n) { return m.layer < n.layer; });
 }
 
 // --- watcher -----------------------------------------------------------------------------------------
@@ -1021,19 +1257,19 @@ int DamageFx(uint32_t bits, Fx out[8]) {
 
 bool IsDamageFx(Fx f) { return f >= Fx::Burn && f < Fx::Count; }
 
-float DamagePower(int amount, int max_hp) {
-  if (amount <= 0) return 0.7f;
-  float s = static_cast<float>(amount) / 30.0f;
-  if (max_hp > 0) s = std::max(s, static_cast<float>(amount) * 3.0f / static_cast<float>(max_hp));
-  return 0.7f + 1.3f * Clamp01(s);
+float DamagePower(int amount) {
+  const float n = static_cast<float>(std::max(1, amount));
+  if (n <= 5) return Lerp(0.35f, 0.5f, (n - 1) / 4);
+  if (n <= 10) return Lerp(0.5f, 1.0f, (n - 5) / 5);
+  return Lerp(1.0f, 2.0f, Clamp01((n - 10) / 10));
 }
 
 bool DamageLight(Fx f, HitLight* out) {
   switch (f) {
-    case Fx::Burn: *out = {1.0f, 0.52f, 0.18f, 200, 45, 0.05f, 0.75f, 1}; return true;
-    case Fx::Spectral: *out = {0.62f, 0.32f, 1.0f, 200, 45, 0.05f, 0.75f, 1}; return true;
+    case Fx::Burn: *out = {1.0f, 0.52f, 0.18f, 210, 45, 0.05f, 1.2f, 1}; return true;
+    case Fx::Spectral: *out = {1.0f, 0.6f, 0.24f, 230, 45, 0.05f, 1.2f, 1}; return true;
     case Fx::Frost: *out = {0.55f, 0.78f, 1.0f, 170, 40, 0.03f, 0.55f, 0}; return true;
-    case Fx::Rime: *out = {0.45f, 0.5f, 1.0f, 170, 40, 0.03f, 0.55f, 0}; return true;
+    case Fx::Rime: *out = {0.55f, 0.78f, 1.0f, 190, 40, 0.03f, 0.9f, 0}; return true;
     case Fx::Shock: *out = {0.65f, 0.78f, 1.0f, 220, 50, 0.01f, 0.4f, 2}; return true;
     case Fx::Corrode: *out = {0.5f, 0.9f, 0.12f, 120, 35, 0.05f, 0.5f, 0}; return true;
     case Fx::Toxin: *out = {0.3f, 0.6f, 0.15f, 90, 35, 0.15f, 0.6f, 0}; return true;
@@ -1042,24 +1278,33 @@ bool DamageLight(Fx f, HitLight* out) {
   }
 }
 
-int HitThrottle::Hit(int32_t owner, uint32_t bits, int amount, int max_hp, double now, System* sys, Fx started[8]) {
+int HitThrottle::Hit(int32_t owner, uint32_t bits, int amount, double now, System* sys, Fx started[8]) {
   Fx fx[8];
   const int n = DamageFx(bits, fx);
-  const float power = DamagePower(amount, max_hp);
   int k = 0;
   for (int i = 0; i < n; ++i) {
     const auto key = std::make_pair(owner, static_cast<int>(fx[i]));
     const auto it = last_.find(key);
-    bool grown = false;
+    Instance* run = nullptr;
     if (it != last_.end() && now - it->second < gap)
       for (Instance& in : sys->inst)
-        if (in.owner == owner && in.fx == fx[i] && !in.stopping) {
-          in.power = std::min(2.0f, std::max(in.power, power) + 0.15f);
-          grown = true;
-        }
+        if (in.owner == owner && in.fx == fx[i] && !in.stopping) run = &in;
     last_[key] = now;
-    if (grown) continue;
-    sys->Start(fx[i], owner, power);
+    if (run) {
+      run->amount += amount;
+      const float power = DamagePower(run->amount);
+      if (power >= run->burst + 0.4f) {  // a much heavier hit than the one shown: its burst again, at this size
+        run->t = 0;
+        run->fired = false;
+        run->burst = power;
+        started[k++] = fx[i];
+      }
+      run->power = power;
+      continue;
+    }
+    sys->Start(fx[i], owner, DamagePower(amount));
+    sys->inst.back().amount = amount;
+    sys->inst.back().burst = sys->inst.back().power;
     started[k++] = fx[i];
   }
   return k;
@@ -1067,6 +1312,74 @@ int HitThrottle::Hit(int32_t owner, uint32_t bits, int amount, int max_hp, doubl
 
 void HitThrottle::Forget(int32_t owner) {
   for (auto it = last_.lower_bound({owner, -1}); it != last_.end() && it->first.first == owner;) it = last_.erase(it);
+}
+
+// --- spell distortion ----------------------------------------------------------------------------------
+std::vector<SpellWarpRow> ParseSpellWarps(const std::string& text) {
+  std::vector<SpellWarpRow> out;
+  std::istringstream in(text);
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream f(line);
+    std::string pat, kind;
+    float size = 0, strength = 0;
+    if (!(f >> pat >> kind >> size >> strength) || size <= 0 || strength <= 0) continue;
+    SpellWarpRow r{pat, WarpKind::None, size / 100.0f, Clamp01(strength / 100.0f)};
+    if (kind == "haze") r.kind = WarpKind::Haze;
+    else if (kind == "shock") r.kind = WarpKind::Shock;
+    else if (kind == "frost") r.kind = WarpKind::Frost;
+    else continue;
+    out.push_back(r);
+  }
+  return out;
+}
+
+namespace {
+bool Matches(const std::string& pat, const std::string& name) {
+  if (pat.size() != name.size()) return false;
+  for (size_t i = 0; i < pat.size(); ++i)
+    if (pat[i] != '?' && pat[i] != name[i]) return false;
+  return true;
+}
+constexpr double kShockLife = 0.55, kShockGone = 0.5;
+}  // namespace
+
+void SpellWarps::Step(const std::vector<SpellDraw>& draws, double now, std::vector<Warp>* out) {
+  for (const SpellDraw& d : draws)
+    for (const SpellWarpRow& r : rows) {
+      if (!Matches(r.pattern, d.resref)) continue;
+      if (r.kind == WarpKind::Shock) {
+        Live* l = nullptr;
+        for (Live& k : live_)
+          if (k.resref == d.resref && std::fabs(k.x - d.x) <= 96 && std::fabs(k.y - d.y) <= 96) l = &k;
+        if (!l) {
+          live_.push_back({d.resref, d.x, d.y, 0, r.strength, now, now});
+          l = &live_.back();
+          ++shocks;
+        }
+        l->seen = now;
+        l->size = std::max(l->size, std::max(d.w, d.h) * r.size);  // an explosion's first frames are small
+        continue;
+      }
+      Warp w{r.kind, d.x, d.y, d.w * r.size, d.h * r.size};
+      if (r.kind == WarpKind::Haze) w.y -= w.h * 0.18f;  // hot air rises
+      w.a = r.strength;
+      w.age = static_cast<float>(std::fmod(now, 512.0));
+      w.seed = static_cast<float>(d.resref.back() % 61);
+      out->push_back(w);
+    }
+  live_.erase(std::remove_if(live_.begin(), live_.end(),
+                             [&](const Live& l) { return now - l.seen > kShockGone && now - l.born > kShockLife; }),
+              live_.end());
+  for (const Live& l : live_) {
+    const float f = static_cast<float>((now - l.born) / kShockLife);
+    if (f >= 1.0f) continue;
+    Warp w{WarpKind::Shock, l.x, l.y, l.size, l.size * 0.8f};
+    w.a = l.strength;
+    w.f = f;
+    out->push_back(w);
+  }
 }
 
 // --- glows -------------------------------------------------------------------------------------------

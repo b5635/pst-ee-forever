@@ -36,6 +36,7 @@ struct Settings {
   bool custom_blood = true, crits = true;
   float particle_scale = 1.5f;
   bool drips = true;
+  bool tint = true;  // blood, dust and chips as bright as the scene where they are (probe PSTF_GoreTint)
 } g_set;
 
 // Drips: bleeding creatures in view, their drop clocks and logged stages.
@@ -55,6 +56,7 @@ ULONGLONG g_last_tick = 0;
 // probes
 uint64_t g_events = 0, g_swallowed = 0, g_hits = 0, g_crits = 0, g_draws = 0;
 std::string g_last_material = "-";
+float g_last_tint[3] = {1, 1, 1};
 
 const char* kVs = R"(#version 130
 uniform vec2 u_target;
@@ -256,7 +258,12 @@ void Draw(Pass pass) {
       lighting::ToPhys(vm, s.x, s.y, &cx, &cy);
       const float rx = s.rx * k * px_per_area, ry = s.ry * k * px_per_area;
       if (cx + rx < 0 || cy + ry < 0 || cx - rx > float(vw) || cy - ry > float(vh)) continue;
-      gl.Color4f(s.r, s.g, s.b, std::min(1.0f, s.a));
+      float tint[3] = {1, 1, 1};
+      if (!glow && g_set.tint) {  // sparks and embers shine, the rest is lit like the floor (engine::SceneTint)
+        engine::SceneTint(area, int(q.x), int(q.y), tint);
+        std::copy(tint, tint + 3, g_last_tint);
+      }
+      gl.Color4f(s.r * tint[0], s.g * tint[1], s.b * tint[2], std::min(1.0f, s.a));
       gl.TexCoord2f(-1, -1);
       gl.Vertex2f(cx - rx, cy - ry);
       gl.TexCoord2f(1, -1);
@@ -371,6 +378,17 @@ int __cdecl LuaDrips(engine::LuaState* L) {
   return 3;
 }
 
+// PSTF_GoreTint([on]) -> on, the tint r, g, b of the last solid particle drawn. on: 0/1 = blood drawn at full
+// brightness / as bright as the scene (A/B in tests).
+int __cdecl LuaTint(engine::LuaState* L) {
+  const double on = engine::LuaNumberArg(L, 1, -1);
+  if (on >= 0) g_set.tint = on != 0;
+  Log("lua: PSTF_GoreTint -> on %d tint %.3f %.3f %.3f", g_set.tint ? 1 : 0, g_last_tint[0], g_last_tint[1], g_last_tint[2]);
+  engine::LuaPushNumber(L, g_set.tint ? 1 : 0);
+  for (float v : g_last_tint) engine::LuaPushNumber(L, v);
+  return 4;
+}
+
 }  // namespace
 
 void InstallGore(const IniMap& ini) {
@@ -402,6 +420,7 @@ void InstallGore(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_GoreState", &LuaState);
   dev::AddLuaFunction("PSTF_GoreHit", &LuaHit);
   dev::AddLuaFunction("PSTF_GoreDrips", &LuaDrips);
+  dev::AddLuaFunction("PSTF_GoreTint", &LuaTint);
   Log("gore: installed (custom blood %d, crits %d, linger %.0f s, max %zu particles, scale %.2f, drips %d)",
       g_set.custom_blood ? 1 : 0, g_set.crits ? 1 : 0, g_ps.linger, g_ps.max_particles, g_set.particle_scale,
       g_set.drips ? 1 : 0);

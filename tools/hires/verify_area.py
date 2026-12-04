@@ -42,9 +42,11 @@ def main(area, master, build):
     worst = max(worst, err)
     # placement: the right cell must match far better than the next cell over (a shifted or swapped tile)
     ox = cx + nt if cx + nt < src.shape[1] else cx - nt
-    other = float(np.abs(got - src[cy:cy + nt, ox:ox + nt]).mean())
+    beside = src[cy:cy + nt, ox:ox + nt]
+    other = float(np.abs(got - beside).mean())
     # near-black / uniform cells match any neighbour; dark low-detail cells reach 0.7 (AR1001, AR0606)
-    if other > 4 and err > 0.85 * other:
+    # two cells of the same near-black (the void in AR0208) cannot be told apart: DXT1 is 4 levels off there
+    if other > 4 and err > 0.85 * other and float(np.abs(want - beside).mean()) > 2:
       misplaced += 1
       print(f"  cell {i} ({i % a['w']},{i // a['w']}) tile {p}: error {err:.2f}, next cell {other:.2f}")
     n += 1

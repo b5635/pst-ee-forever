@@ -48,6 +48,9 @@ Copy-Item (Join-Path $root 'data\vfxglow.tsv') $vfx -Force   # hand glow overrid
 $sprdir = Join-Path $data 'assets\sprites'
 New-Item -ItemType Directory -Force $sprdir | Out-Null
 Copy-Item (Join-Path $root 'data\bamshadow.tsv') $sprdir -Force  # creatures whose shadow is not palette entry 1 (lighting module)
+$bodydir = Join-Path $sprdir 'body'
+New-Item -ItemType Directory -Force $bodydir | Out-Null
+Copy-Item (Join-Path $root 'data\shadowbody\*.DEP') $bodydir -Force  # burning creatures without their flames (sprite_depth.py bodies)
 $lightdir = Join-Path $data 'assets\lighting'
 New-Item -ItemType Directory -Force $lightdir | Out-Null
 Copy-Item (Join-Path $root 'data\arealights.tsv') $lightdir -Force  # hand area lights (lighting module)
@@ -61,6 +64,8 @@ Copy-Item (Join-Path $root 'data\hitarmor.tsv') $gore -Force  # animation -> arm
 $sfx = Join-Path $data 'assets\statusfx'
 New-Item -ItemType Directory -Force $sfx | Out-Null
 Copy-Item (Join-Path $root 'data\statusfx_atlas.bin') $sfx -Force  # status-effect particle art (tools/make_statusfx_art.py)
+Copy-Item (Join-Path $root 'data\vfx_atlas.bin') $sfx -Force       # fire, smoke, skull, acid flipbooks (tools/make_vfx_atlas.py)
+Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze / shock waves / frost on the engine's spell effects
 # Turn-based hotbar BAMs (tools/make_ui_bams.py): PF* names, nothing of the game's is replaced.
 Get-ChildItem (Join-Path $root 'data\override') -File -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $Game 'override') -Force }
 $ini = Join-Path $data 'pst_forever.ini'

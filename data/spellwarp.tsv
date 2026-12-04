@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Distortion on the engine's own spell effects (statusfx module, [statusfx] spell_distortion; deployed to
+# pst_forever\assets\statusfx). Picked by eye from a contact sheet of the BAMs, not by name. Needs [lighting]
+# (it finds the effect draws): a BAM that is not a light there (vfxemit.txt, vfxglow.tsv) is never seen here.
+# BAM ('?' = any one char)   haze | shock | frost   size % of the drawn frame   strength %
+# fire: the air over it shimmers
+S056FRBL	haze	130	90
+S056FTRL	haze	150	80
+S056FEXP	haze	140	100
+FRBLYLLO	haze	200	80
+T_FIRE02	haze	140	80
+S055BURN	haze	140	80
+S087BLST	haze	115	80
+S095PROJ	haze	140	70
+CRITIGNS	haze	140	90
+# Ignus himself (his glow cells, vfxlight.tsv)
+????IGYB	haze	115	45
+# explosions and strikes: one wave from where they go off
+S056FEXP	shock	230	100
+S056ICBM	shock	170	80
+S070BOOM	shock	190	80
+S095FHIT	shock	170	100
+S091SMHT	shock	230	100
+S083DBHT	shock	160	100
+S031EXPL	shock	210	60
+S113BLEX	shock	170	70
+CRITIGNS	shock	200	80
+CH01NUKE	shock	190	90
+# cold: the scene seen through ice
+S056ICBL	frost	115	90
+S056ICBM	frost	120	90
+S025COLD	frost	130	60
+S025CICY	frost	130	80
+S052CONE	frost	105	70

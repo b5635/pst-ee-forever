@@ -374,9 +374,10 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       if (emit) Gather(x, y, frame, flags);
     }
   }
-  // Sprite buffer: a creature (one cell, not an effect, with a depth file).
+  // Sprite buffer: a creature (one cell, not an effect, with a depth file). A self-lit one (emit 8: Ignus) is only
+  // listed, for the shadow of his body: his pixels are in the emissive capture.
   bool sprite = false;
-  if (world && frame && fx_blit && g_fx_n == 1 && !(emit & 1) && g_sprite_want && g_fx_cells[0].res[0] &&
+  if (world && frame && fx_blit && g_fx_n == 1 && (!(emit & 1) || (emit & 8)) && g_sprite_want && g_fx_cells[0].res[0] &&
       g_sprite_want(g_fx_cells[0].res)) {
     if (g_sprite_n < kMaxSprites) {
       const FxCell& c = g_fx_cells[0];
@@ -393,7 +394,8 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       sd.w = c.w;
       sd.h = c.h;
       sd.hd = 0;
-      sprite = true;
+      sd.self_lit = (emit & 8) ? 1 : 0;
+      sprite = !sd.self_lit;
     }
   }
   // Sprite replacement: the first cell of a creature blit the module wants (HD sprites).
@@ -826,6 +828,17 @@ bool AreaGlobalLight(uint64_t area, GlobalLight* out) {
   }
   out->applied = c;
   return true;
+}
+
+void SceneTint(uint64_t area, int x, int y, float rgb[3]) {
+  GlobalLight g;
+  const uint32_t all = AreaGlobalLight(area, &g) ? g.applied : 0xFFFFFFu;
+  const uint32_t lm = AreaTintColor(area, x, y);
+  for (int i = 0; i < 3; ++i) {
+    const float a = float((all >> (8 * i)) & 0xFF) / 255.0f;
+    const float b = lm == 0xFFFFFFFFu ? 1.0f : float((lm >> (8 * i)) & 0xFF) / 255.0f;
+    rgb[i] = std::max(0.12f, a * b);
+  }
 }
 
 uint16_t AreaTypeFlags(uint64_t area) { return PlausiblePtr(area) ? R<uint16_t>(area + sym::kOffAreaType) : 0; }

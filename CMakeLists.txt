@@ -24,6 +24,7 @@ add_library(pstf_logic STATIC
   src/modules/lighting/lighting_logic.cpp
   src/modules/lighting/sprite_depth.cpp
   src/modules/hires/sprite_file.cpp
+  src/modules/hires/frame_reader.cpp
   src/core/inflate.cpp
   src/core/gameres.cpp
   src/modules/gore/gore_logic.cpp

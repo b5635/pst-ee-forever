@@ -5,7 +5,7 @@
 # pattern   r     g     b     radius  z   kind   [strength]
 # "anim:N" instead of a pattern = a creature light: every creature of animation id N (RESDATA.INI [N])
 # carries it at its own position (feet), z px up, whatever frame it draws (no jumping with the sprite).
-# Flags after the strength: noshadow (the creature is the light: no contact/key shadow, nothing blocks
-# its light), glow=PATTERN (its BAMs keep their full brightness: emissive, bloom).
+# Flags after the strength: noshadow (the creature is the light: nothing blocks its light, and it casts no
+# shadow but that of its body, data/shadowbody, if it has one), glow=PATTERN (its BAMs keep their full brightness: emissive, bloom).
 # Ignus burns permanently: RESDATA.INI [36] (his BAMs are ????IGYB). Steady: no flicker.
 anim:36     1.00  0.55  0.22  260     55  steady 1.0  noshadow glow=????IGYB
