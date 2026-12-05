@@ -179,6 +179,9 @@ CaptureEndFn g_cov_end = nullptr;
 ReplaceWantFn g_rep_want = nullptr, g_rep_want_fx = nullptr;
 CaptureBeginFn g_rep_begin = nullptr;
 ReplaceEndFn g_rep_end = nullptr;
+MarkWantFn g_mark_want = nullptr;
+CaptureBeginFn g_mark_begin = nullptr;
+CaptureEndFn g_mark_end = nullptr;
 
 void ReadFrameHeader(uint64_t cell, FxCell* f) {
   const uint64_t hdr = R<uint64_t>(cell + sym::kOffCellFrameHdr);
@@ -438,6 +441,16 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       untinted = lighting::UntintedCell(g_cell_flags);
     }
   }
+  // A creature the module marks: its first cell's draw point is the feet.
+  bool mark = false;
+  if (world && frame && fx_blit && g_mark_want && g_scratch_ok && !rep_cell.fx && (!(emit & 1) || (emit & 8)) &&
+      !(flags & (0x208u | 0x20000000u))) {
+    const FxCell& c = g_fx_cells[0];
+    const int blit[4] = {x + frame[0], y + frame[1], x + frame[2], y + frame[3]};
+    int ax = 0, left = 0;
+    FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, (flags & 0x10u) != 0, &ax, &left);
+    mark = g_mark_want(ax, y + c.y, blit);
+  }
   if (fx_blit) g_fx_n = 0;  // the surface has been blitted; the next FXRender3d starts a new one
   const bool additive = (flags & 0x208u) && !(flags & 0x20000000u);
   const bool multiply = (flags & 0x20000000u) != 0;
@@ -509,6 +522,15 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     } else if (g_cov_begin()) {
       g_rep_end(rep_cell, rep_blit, true, 0);
       g_cov_end();
+    }
+  }
+  if (mark) {
+    EngineFlushBatch();
+    if (!replace) {
+      redraw(g_mark_begin(), flags, g_mark_end);
+    } else if (g_mark_begin()) {
+      g_rep_end(rep_cell, rep_blit, true, 0);
+      g_mark_end();
     }
   }
   if ((emit & 1) && g_cap_begin && g_scratch_ok && (additive || g_cell || pure)) {
@@ -624,6 +646,12 @@ void SetSpriteReplace(ReplaceWantFn want, CaptureBeginFn begin, ReplaceEndFn end
 }
 
 void SetEffectReplace(ReplaceWantFn want) { g_rep_want_fx = want; }
+
+void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end) {
+  g_mark_want = want;
+  g_mark_begin = begin;
+  g_mark_end = end;
+}
 
 const EngineSpriteDraw* SpriteDraws(int* n) {
   *n = g_sprite_n;

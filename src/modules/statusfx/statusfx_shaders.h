@@ -116,4 +116,31 @@ void main() {
 }
 )";
 
+// Paralysis: the marked creatures' outline (alpha of u_tex, window px) as a yellow glow: strongest along the edge, a tint over
+// the body, a soft halo outside. v_col.r = brightness. Screen blend (1, 1 - SRC_COLOR), so a bright spot does not burn out.
+inline const char* kPulseFs = R"(#version 130
+uniform sampler2D u_tex;
+uniform vec2 u_size;   // the buffer's size
+uniform float u_px;    // framebuffer px per area px
+in vec2 v_uv;
+in vec4 v_col;
+float maskAt(vec2 p) { return texture(u_tex, p / u_size).a; }
+void main() {
+  vec2 p = gl_FragCoord.xy;
+  float m = maskAt(p), nearby = 0.0, wide = 0.0;
+  for (int i = 0; i < 12; ++i) {
+    float a = 6.2831853 * float(i) / 12.0;
+    vec2 d = vec2(cos(a), sin(a)) * u_px;
+    nearby += maskAt(p + d * 2.0) + maskAt(p + d * 4.0);
+    wide += maskAt(p + d * 7.0) + maskAt(p + d * 11.0);
+  }
+  nearby /= 24.0;
+  wide /= 24.0;
+  float inside = m * (0.20 + 0.75 * (1.0 - nearby));
+  float halo = (1.0 - m) * (0.75 * nearby + 0.55 * wide);
+  vec3 c = vec3(1.0, 0.78, 0.18) * (inside + halo) + vec3(0.25, 0.22, 0.12) * inside;
+  gl_FragColor = vec4(min(c * v_col.r, vec3(1.0)), 0.0);
+}
+)";
+
 }  // namespace pstf::statusfx

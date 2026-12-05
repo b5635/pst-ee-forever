@@ -7,10 +7,11 @@
 // when they would really run into ours (CtOverlapX on the text widths): then we share their rows, else creatures
 // side by side keep their lines level over their own heads.
 // Damage is a bare number, white for weapon damage and coloured by damage type, a heal a white "+N"; numbers glide
-// out from the middle of the body and stop apart (kCtFan); a weapon hit's numbers of one colour within kCtMergeMs are one
+// out from the middle of the body and stop at random spots round it; a weapon hit's numbers of one colour within kCtMergeMs are one
 // number (a dagger's 1d6 + 1 shows "7", not "6 1"); spell and heal numbers each show alone (Magic Missile's bolts).
 // "Miss!" or "Critical Miss!" (never both), "Critical Hit!" in red. A buff or debuff shows its name
 // when it starts; when it ends the name shows again and a line is drawn through it from left to right.
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -49,14 +50,22 @@ inline std::string HealText(int v) { return "+" + std::to_string(v); }
 
 // Damage and heal numbers (reference clip at 25-30 fps: the dagger's 12 at 0:10, Magic Missile's 3 5 3 at 0:41):
 // a number appears at the middle of the body, glides out ~30 px with an ease-out in kCtDriftMs and stops, then sits
-// until it fades. Numbers that come one after another each take another end spot round the body (kCtFan, the
-// first free one), so where they stop they do not overlap. Offsets are world px at zoom 1.
+// until it fades. Each number stops at a random spot round the body; it may cover a little of another number
+// (kCtCoverMax), never so much that one cannot be read. Offsets are world px at zoom 1.
 constexpr uint32_t kCtDriftMs = 300;
-constexpr int kCtFanN = 8;
-// Round the body like a clock: up, the sides, short ones down (not onto the legs or a neighbour's head), then
-// further out above. Each end spot is 26+ px (kCtNumH) in y or 38+ px in x from the others: two-digit numbers fit.
-constexpr int kCtFan[kCtFanN][2] = {{0, -30}, {-38, -10}, {38, -10}, {24, 18}, {-24, 18}, {-30, -56}, {30, -56}, {0, -82}};
-constexpr int kCtNumH = 26;  // a number's height: end spots closer than this in y and touching in x collide
+// Where a number may stop, from the middle of the body: mostly up and to the sides, a little down (not onto the legs
+// or a neighbour's head). Never nearer than kCtMinGlide: it must be seen to fly out.
+constexpr int kCtSpotX = 44, kCtSpotUp = 62, kCtSpotDown = 18, kCtMinGlide = 24;
+constexpr int kCtSpotTries = 48;         // random spots looked at; the second half of them from a region half as large again
+constexpr double kCtCoverMax = 0.2;      // the part of the smaller number another may cover
+constexpr int kCtGlyphH = 20;            // how tall the digits are (26 pt)
+// The share of the smaller of two boxes (centres, widths, both kCtGlyphH tall) the other one covers, 0..1.
+inline double CtCover(int ax, int ay, int aw, int bx, int by, int bw) {
+  const int ix = std::min(2 * ax + aw, 2 * bx + bw) - std::max(2 * ax - aw, 2 * bx - bw);  // in half px
+  const int iy = 2 * kCtGlyphH - 2 * std::abs(ay - by);
+  const int w = std::min(aw, bw);
+  return ix <= 0 || iy <= 0 || w <= 0 ? 0.0 : (ix / 2.0) * (iy / 2.0) / (static_cast<double>(w) * kCtGlyphH);
+}
 // Share of the glide done at ms since the number appeared (ease-out cubic).
 inline double CtDrift(uint32_t ms) {
   if (ms >= kCtDriftMs) return 1.0;
@@ -155,7 +164,7 @@ struct CtSeg {
 struct CtLine {
   int32_t id = -1;        // the creature it is about
   int ax = 0, ay = 0;     // world point of slot 0 (fixed when the creature's first line appeared); a number: its start
-  int ex = 0, ey = 0;     // a number: where it glides to, from (ax, ay) (kCtFan)
+  int ex = 0, ey = 0;     // a number: where it glides to, from (ax, ay) (a random spot)
   int slot = 0;           // 0 just above the head; higher slots stack upward (kCtLinePx each)
   int w = 0;              // estimated width (CtLineWidth), world px at zoom 1
   uint32_t t0 = 0;        // ms when it appeared
@@ -227,6 +236,7 @@ class CombatTextBook {
       it = now - it->t0 >= kCtLifeMs ? lines_.erase(it) : it + 1;
   }
   void Clear() { lines_.clear(); }
+  void Seed(uint32_t s) { rng_ = s | 1u; }  // the end spots differ from game to game
   const std::vector<CtLine>& Lines() const { return lines_; }
   bool Merged() const { return merged_; }  // the last Add added its number to an earlier one
   static bool IsNumber(CtKind k) { return k == CtKind::Damage || k == CtKind::Heal; }
@@ -247,7 +257,8 @@ class CombatTextBook {
   // A damage/heal number over creature `id` whose body middle is (x, y) now. A weapon hit's number of the same kind
   // and colour within kCtMergeMs adds to the earlier weapon number (a dagger's 6 + 1 shows 7); spell, script and heal
   // numbers never add up (each Magic Missile bolt shows its own). Otherwise it is a new line that
-  // glides to the first spot of kCtFan whose end does not touch another number's end (any creature's).
+  // glides to a random spot that covers at most kCtCoverMax of another number's end (any creature's); in a crowd, the
+  // one that covers least.
   const CtLine& AddNumber(int32_t id, int x, int y, CtKind kind, CtSeg seg, uint32_t now) {
     const bool heal = kind == CtKind::Heal;
     if (seg.weapon && seg.value >= 0)
@@ -267,24 +278,28 @@ class CombatTextBook {
     l.id = id, l.kind = kind, l.t0 = now, l.ax = x, l.ay = y;
     l.segs.push_back(std::move(seg));
     l.w = CtLineWidth(kind, l.segs);
-    int best = -1, best_hits = 1 << 30;
-    for (int k = 0; k < kCtFanN; ++k) {
-      const int ex = x + kCtFan[k][0], ey = y + kCtFan[k][1];
-      int hits = 0;
-      for (const CtLine& o : lines_) {
-        if (!IsNumber(o.kind)) continue;
-        if (std::abs(o.ay + o.ey - ey) < kCtNumH && CtOverlapX(o.ax + o.ex, o.w, ex, l.w)) ++hits;
-      }
-      if (hits < best_hits) best_hits = hits, best = k;
-      if (hits == 0) break;
+    double best = 1e9;
+    for (int k = 0; k < kCtSpotTries && best > kCtCoverMax; ++k) {
+      const int grow = k < kCtSpotTries / 2 ? 2 : 3;
+      const int dx = Between(-kCtSpotX * grow / 2, kCtSpotX * grow / 2), dy = Between(-kCtSpotUp * grow / 2, kCtSpotDown);
+      if (dx * dx + dy * dy < kCtMinGlide * kCtMinGlide) continue;
+      double worst = 0;
+      for (const CtLine& o : lines_)
+        if (IsNumber(o.kind)) worst = std::max(worst, CtCover(o.ax + o.ex, o.ay + o.ey, o.w, x + dx, y + dy, l.w));
+      if (worst < best) best = worst, l.ex = dx, l.ey = dy;
     }
-    l.ex = kCtFan[best][0], l.ey = kCtFan[best][1];
     if (static_cast<int>(lines_.size()) >= kCtLines) lines_.erase(lines_.begin());
     lines_.push_back(std::move(l));
     return lines_.back();
   }
 
+  int Between(int lo, int hi) {
+    rng_ ^= rng_ << 13, rng_ ^= rng_ >> 17, rng_ ^= rng_ << 5;
+    return lo + static_cast<int>(rng_ % static_cast<uint32_t>(hi - lo + 1));
+  }
+
   std::vector<CtLine> lines_;  // oldest first
+  uint32_t rng_ = 0x2545F491u;
   bool merged_ = false;
 };
 

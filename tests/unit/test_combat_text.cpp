@@ -3,6 +3,8 @@
 // (youtube.com/watch?v=mfZz9N57glw at 5 fps): "Miss!" stays put ~2.4 s then fades, an ended status is struck
 // through from the left ~0.3 s after it shows; at 25-30 fps: a number glides ~0.3 s out from the body and stops,
 // numbers one after another stop apart (Magic Missile's 3 5 3 at 0:41).
+#include <set>
+#include <utility>
 #include "mini_test.h"
 #include "modules/tbc/combat_text.h"
 
@@ -101,16 +103,18 @@ TEST_CASE("numbers glide out from the body's middle, ease out, stop, and stop ap
   const CtLine& a = b.Add(7, 200, 100, CtKind::Damage, {"3", DamageColor(0x40), 3}, 0);
   CHECK(a.ax == 200);  // starts at the point given: the body's middle
   CHECK(a.ay == 100);
-  CHECK(a.ex == kCtFan[0][0]);
-  CHECK(a.ey == kCtFan[0][1]);
+  CHECK(a.ex * a.ex + a.ey * a.ey >= kCtMinGlide * kCtMinGlide);
+  const int ex = a.ex, ey = a.ey;
   int x = 0, y = 0;
   CombatTextBook::Position(a, 0, &x, &y);
   CHECK(x == 200);
   CHECK(y == 100);
   CombatTextBook::Position(a, kCtDriftMs / 2, &x, &y);
-  CHECK(y == 100 - 26);  // -30 * 0.875 = -26.25
+  CHECK(std::abs(x - (200 + ex * 0.875)) <= 1.0);
+  CHECK(std::abs(y - (100 + ey * 0.875)) <= 1.0);
   CombatTextBook::Position(a, 1500, &x, &y);
-  CHECK(y == 100 + kCtFan[0][1]);  // stopped there
+  CHECK(x == 200 + ex);  // stopped there
+  CHECK(y == 100 + ey);
   // Magic Missile: three more bolts, 80 ms apart (no merge: past kCtMergeMs) -> three other end spots
   b.Add(7, 200, 100, CtKind::Damage, {"5", DamageColor(0x40), 5}, 120);
   b.Add(7, 200, 100, CtKind::Damage, {"3", DamageColor(0x40), 3}, 240);
@@ -120,15 +124,45 @@ TEST_CASE("numbers glide out from the body's middle, ease out, stop, and stop ap
     for (size_t j = i + 1; j < b.Lines().size(); ++j) {
       const CtLine& p = b.Lines()[i];
       const CtLine& q = b.Lines()[j];
-      const bool touch = std::abs((p.ay + p.ey) - (q.ay + q.ey)) < kCtNumH && CtOverlapX(p.ax + p.ex, p.w, q.ax + q.ex, q.w);
-      CHECK(!touch);
+      CHECK(CtCover(p.ax + p.ex, p.ay + p.ey, p.w, q.ax + q.ex, q.ay + q.ey, q.w) <= kCtCoverMax);
     }
-  CHECK(b.Lines()[1].ex == kCtFan[1][0]);  // left, then right, then down-right (any direction, as in the clip)
-  CHECK(b.Lines()[2].ex == kCtFan[2][0]);
-  CHECK(b.Lines()[3].ey == kCtFan[3][1]);
-  CHECK(b.Lines()[3].ey > 0);  // below the body's middle
   // numbers take no text slot: a "Miss!" over the same creature is still slot 0
   CHECK(b.Add(7, 200, 60, CtKind::Miss, {"Miss!"}, 400).slot == 0);
+}
+
+TEST_CASE("number spots are random: all over the region, a slight overlap happens, a heavy one does not") {
+  // two 1-digit boxes (14 x 20): 4 px of x shared over the full height = 4/14
+  CHECK(std::abs(CtCover(0, 0, 14, 10, 0, 14) - 4.0 / 14.0) < 1e-9);
+  CHECK(CtCover(0, 0, 14, 14, 0, 14) == 0.0);
+  CHECK(CtCover(0, 0, 14, 0, 20, 14) == 0.0);
+  CHECK(CtCover(5, 5, 28, 5, 5, 14) == 1.0);  // the small one wholly on the big one
+  std::set<std::pair<int, int>> spots;
+  int left = 0, right = 0, down = 0, slight = 0;
+  for (uint32_t seed = 1; seed <= 300; ++seed) {
+    CombatTextBook b;
+    b.Seed(seed * 7919u);
+    for (int i = 0; i < 4; ++i) b.Add(7, 200, 100, CtKind::Damage, {"12", kCtNumber, 12}, 120 * i);
+    CHECK(b.Lines().size() == 4);
+    for (size_t i = 0; i < 4; ++i) {
+      const CtLine& p = b.Lines()[i];
+      spots.insert({p.ex, p.ey});
+      left += p.ex < -10, right += p.ex > 10, down += p.ey > 0;
+      CHECK(std::abs(p.ex) <= kCtSpotX * 3 / 2);
+      CHECK(p.ey <= kCtSpotDown);
+      CHECK(p.ey >= -kCtSpotUp * 3 / 2);
+      for (size_t j = i + 1; j < 4; ++j) {
+        const CtLine& q = b.Lines()[j];
+        const double c = CtCover(p.ax + p.ex, p.ay + p.ey, p.w, q.ax + q.ex, q.ay + q.ey, q.w);
+        CHECK(c <= kCtCoverMax);
+        slight += c > 0;
+      }
+    }
+  }
+  CHECK(spots.size() > 800);  // of 1200: no fixed list of places
+  CHECK(left > 300);
+  CHECK(right > 300);
+  CHECK(down > 100);
+  CHECK(slight > 50);
 }
 
 TEST_CASE("heals: white +N, each heal its own number, never into damage") {

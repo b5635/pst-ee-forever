@@ -218,6 +218,16 @@ class Watcher {
   std::map<int32_t, S> s_;
 };
 
+// --- paralysis pulse -------------------------------------------------------------------------------------
+// Brightness of the yellow glow `t` s after it began, 0.25 .. 1: starts at full (the moment it takes hold), then breathes.
+constexpr float kPulseSeconds = 1.6f;
+float PulseAt(double t);
+// Is a creature blit with its draw point at (ax, ay) the creature standing at (x, y)? (no draw hook to tell us who it is)
+// Floating ones (Morte) are drawn above their spot.
+constexpr bool SameFeet(int ax, int ay, int x, int y) {
+  return ax - x <= 2 && x - ax <= 2 && ay - y <= 2 && y - ay <= 48;
+}
+
 // --- damage hits --------------------------------------------------------------------------------------
 // Damage type bits (CGameEffectDamage param2 >> 16, IESDP opcode 12, PST): the effects of a hit, in this
 // order: magic fire 0x200 Spectral, magic cold 0x400 Rime, fire 0x8 Burn, cold 0x2 Frost, electricity 0x4

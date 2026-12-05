@@ -96,6 +96,7 @@ struct EffectEntry {
   char parent[9] = {};
   char res[9] = {};
   uint32_t param1 = 0;
+  int32_t left = 0;  // ticks to its end (type 4096 only)
 };
 std::vector<EffectEntry> EffectEntries(int32_t id);
 // A colour effect (op 8 glow, 9 pulse, 51 tint, 52 light) of the creature shows nothing from now on: its colour
@@ -212,6 +213,9 @@ struct RollEvent {
   uint8_t site = 0;     // attack: which of Swing's Hit calls rolled it (1..3, symbols.h Swing.hitN)
   bool crit = false;    // attack: the engine made it a critical hit (Hit's crit out-parameter)
   int natural = 0;      // attack: the lowest natural d20 that hits, from a dry run right before the roll (0 unknown)
+  bool sure = false;    // attack: the engine hit without rolling (roll 0): Hit returns at once for a helpless target, an
+                        // auto-hit weapon or a target stopped in time, with no FeedBack 4 (lin 4C29F0 L199, L419-427)
+  bool helpless = false;  // sure: the target has STATE_HELPLESS 0x20 (held, unconscious)
   bool foreseen = true; // attack: the roll's verdict agreed with `natural`
 };
 // Floating text: every CFloatMessage the engine lists (CGameArea::AddToFloaterList, symbols.h kRvaAddFloater) is

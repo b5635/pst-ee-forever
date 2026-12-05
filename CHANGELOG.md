@@ -4,6 +4,40 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.9 - 2026-12-04
+
+### Added
+- **The main menu says Torment Forever** (`[menu] title`, on by default): FOREVER sits on the title plate where "Enhanced Edition" was.
+- **Quests, journal, biographies, bestiary, items and spells can be read aloud** (`[voice] quests`, `journal`, `biography`, `bestiary`,
+  `items`, `spells`, on by default). Pick a quest and the Nameless One reads it. In the journal, click an entry or the speaker next to it, and click again
+  to stop. Open a character's biography and they tell it in their own voice. The narrator reads the bestiary and the descriptions of items and spells, without the numbers and the notes. The voice
+  stops when you close the screen or pick something else. The voice files are not included: you make them with
+  [pst-voiceover-engine](https://github.com/b5635/pst-voiceover-engine). Without them the screens look and sound as before.
+- **Conditions have names** (`[tbc] conditions`, on by default). Paralyzed, Unconscious, Stunned, Panic, Confused, Blinded, Poisoned and
+  a few more show over a creature when they start and get struck through when they end, no matter what caused them. They are
+  also listed under the health bar of whoever you point at, and next to the portraits.
+- **Paralyzed creatures pulse yellow** (`[statusfx] paralysis`, on by default) until they can move again.
+- **More sounds at once** (`[sound] max_voices`, 64 by default, up to 240). The game plays 12 sounds at a time, and only 8 after you travel
+  on the world map, so footsteps and hits could go missing in a big fight. Set it to 0 for the game's own limit.
+- **Unconscious creatures lie down** (`[tbc] lie_down`, on by default) and get up when they wake. They used to sleep standing.
+- **The line shows where you will walk to cast or attack** (`[tbc] too_far`, on by default). Point at a target with a spell, an item or your
+  weapon and the line ends at the spot where the character will stop. If that's more than you can walk this turn, it says "Too far!".
+
+### Changed
+- **New movement line** (`[tbc] path_glow`, on by default). It lies on the floor under everyone, bends round corners, and light runs along it to a
+  mark where you will stop. The part you can't reach this turn breaks up into red dashes.
+- **Damage numbers land in random spots** around the body. They may overlap a little, but you can always read both.
+- **New icons for Trip, Run, Block and Withdraw**, bone on black like the game's own buttons. Block used to borrow the Guard icon.
+
+### Fixed
+- **Casting at someone too far away no longer gets stuck on "Action in progress".** With no movement left the character waited for a walk
+  that never came. The order is refused now with "Too far!", and you keep your action. The same goes for items and attacks.
+- **You can click people under the health bar** (`[tbc] click_through`, on by default). The damage numbers, names and messages over the world
+  no longer block the mouse either.
+- **No movement line while the mouse is on the portraits, the bottom bar or another creature you can't attack.**
+- **The attack die no longer spins at helpless targets.** The game always hits someone who is paralyzed or unconscious and never rolls,
+  so the die kept spinning for a result that never came. It stays still now and the box says "Guaranteed hit, due to helplessness".
+
 ## v0.1.8 - 2026-12-03
 
 ### Fixed

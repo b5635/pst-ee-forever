@@ -30,6 +30,26 @@ struct SoftPuff {
 // Draws n puffs (normal alpha blend). False when GL is unavailable.
 bool DrawSoftPuffs(const SoftPuff* p, int n);
 
+// The movement line: a ribbon along points a few px apart, drawn in one piece (no beads at the joints). A dark edge, a
+// soft glow of the point's colour, a thin bright core, and faint waves of light that run along it towards its end.
+struct PathPt {
+  float x, y;      // area px
+  float s;         // px from the start of the line
+  float rgb[3];    // 0..1
+  float alpha;     // 0..1
+  float broken;    // 1: dashes that stand still (the part past the feet left), 0: one line with running light
+};
+bool DrawPathRibbon(const PathPt* p, int n, float seconds);
+// Marks on the ground (seen at the isometric 4:3): where the walk ends.
+enum class PathMark : int { Ring = 0, Cross = 1, Notch = 2 };
+struct PathMarkDraw {
+  PathMark kind;
+  float x, y, radius;  // area px
+  float rgb[3];
+  float alpha;
+};
+bool DrawPathMarks(const PathMarkDraw* m, int n, float seconds);
+
 // One flat colour over the whole world viewport at `alpha` (normal blend): a translucent screen flash. Call from a
 // world post-draw hook. False when GL is unavailable.
 bool DrawWorldTint(uint32_t bgr, float alpha);

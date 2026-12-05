@@ -32,6 +32,9 @@ void SetScreenFxOn(bool on);
 // Where a creature is SHOWN on this frame: its interpolated draw position while interpolation is on, the
 // engine's integer position when it is off. Game thread only; reads nothing but this creature.
 bool InterpDrawPos(int32_t id, int* x, int* y);
+// The creature the engine is drawing right now (inside CGameSprite::Render), -1 outside. Needs the interpolation's draw
+// hooks: without them `known` is false and the caller has to tell by the draw point.
+int32_t RenderingSprite(bool* known);
 
 // Trace probe: log one row per loop iteration for creature id, for the next frames iterations.
 // The result once the trace is complete: frames drawn, frames of the walk (first to last frame the shown

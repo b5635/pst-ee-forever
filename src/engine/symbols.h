@@ -82,6 +82,10 @@ inline constexpr uint8_t kSoundCtorBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48
                                               0x24, 0x18, 0x56, 0x57, 0x41, 0x56, 0x48, 0x83};
 inline constexpr uint8_t kSoundDtorBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8D,
                                               0x05, 0x3B, 0x88, 0x1C, 0x00, 0x48, 0x8B, 0xD9};
+// CSound::SetResRef(CResRef const&, int, int)  lin 669960, win 140495840 "mov rcx,[rcx+18h]; add rcx,8; jmp": called
+//   by CLUAConsole::PlaySound (win 14022657B) between the constructor and SetFireForget.
+inline constexpr uint8_t kSoundSetResRefBytes[] = {0x48, 0x8B, 0x49, 0x18, 0x48, 0x83, 0xC1, 0x08, 0xE9, 0x13, 0xFF, 0xFF, 0xFF};
+constexpr uint32_t kRvaSoundSetResRef = 0x495840;
 inline constexpr uint8_t kCStringDtorBytes[] = {0x48, 0x8B, 0x11, 0x48, 0x83, 0xC2, 0xF4, 0x48,
                                                 0x3B, 0x15, 0xFA, 0xCC};
 constexpr uint32_t kRvaClearChannel = 0x495FD0, kRvaVoiceGetChannel = 0x4B1190,
@@ -90,6 +94,19 @@ constexpr uint32_t kRvaClearChannel = 0x495FD0, kRvaVoiceGetChannel = 0x4B1190,
 constexpr uint64_t kVaSoundMixer = 0x1407CAE88ull, kVaPchNil = 0x1407210B0ull;
 constexpr uint32_t kOffChitinTlk = 0x1180;          // win 1402196F2 "add rcx,1180h"
 constexpr uint32_t kOffMixerVoiceHead = 0x27B0;     // win 140495FE6
+// --- how many sounds play at once ([sound] max_voices) ---------------------------------------------------------
+// CSoundMixer::Initialize(int voices, int channels)  lin 670DA0, win 1404961C0: "mov [rbx+27A4h], edx"; the only
+// writer. Two callers: CChitin::InitializeServices (lin 65C7C0, win 1404A3729 "mov edx, 0Ch") at start and
+// CChitin::InitSound (lin 65DEF0, win 1404A3504 "mov edx, 8") after UninitSound in CScreenWorldMap::OnAreaMouseClick
+// (lin 444B70 L347) and CInfGame::LeaveAreaLuaMultiplayer. CSoundMixerImp::UpdateSoundList(int priority) (lin 66FD10,
+// win 140497150) compares it with the voice list's count (+0x27C0).
+inline constexpr uint8_t kStartVoicesBytes[] = {0xBA, 0x0C, 0x00, 0x00, 0x00, 0x44, 0x0F, 0xB6, 0xC0};
+inline constexpr uint8_t kRestartVoicesBytes[] = {0xBA, 0x08, 0x00, 0x00, 0x00, 0x44, 0x0F, 0xB6, 0xC0};
+inline constexpr uint8_t kInitSoundBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x83, 0xB9,
+                                              0x40, 0x01, 0x00, 0x00, 0x00, 0x48, 0x8B, 0xD9};
+constexpr uint32_t kRvaStartVoices = 0x4A3729, kRvaRestartVoices = 0x4A3504, kRvaInitSound = 0x4A34D0,
+                   kRvaUninitSound = 0x4A62C0;  // same prologue bytes as InitSound
+constexpr uint32_t kOffMixerMaxVoices = 0x27A4, kOffMixerVoiceCount = 0x27C0;
 constexpr int kChannelNarration = 0, kChannelDialog = 7;  // lin CGameDialogEntry::Display SetChannel(7)
 
 
@@ -863,6 +880,51 @@ inline constexpr uint8_t kRenderPortraitPstBytes[] = {0x4C, 0x8B, 0xDC, 0x55, 0x
 constexpr uint32_t kRvaRenderPortraitPst = 0x3E3760;
 constexpr uint32_t kOffSpriteFaceCell = 0x5140, kOffCellCurFrame = 0x128, kOffBamV2Header = 0x70;
 
+// --- walking into reach (turn-based orders: cast, use an item, attack) ----------------------------
+// A walk path is searched on a thread: CGameSprite::SetTarget puts a CSearchRequest at sprite+0x4508 and only
+// AIUpdateWalk (win 1403B6D20 L140..; lin 51FFA0) takes its result. CGameSprite::DropSearchRequest (lin 505FB0, win
+// 1403C42B0: `mov rbx,[rcx+4508h]`) ends it. CGameArea::CheckLOS(from, to, sprite's visible terrain table, 0, range 0 = the
+// area's view distance): lin 1A3E30, win 140190790; SpellPST passes its own spot first and sprite+0x392D (14042E7AD).
+inline constexpr uint8_t kDropSearchBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48,
+                                               0x8B, 0x99, 0x08, 0x45, 0x00, 0x00};
+inline constexpr uint8_t kCheckLosBytes[] = {0x4C, 0x89, 0x4C, 0x24, 0x20, 0x53, 0x57, 0x41, 0x54, 0x41, 0x57,
+                                             0x48, 0x83, 0xEC, 0x48, 0x0F, 0xB7, 0x84, 0x24, 0x98, 0x00, 0x00};
+inline constexpr uint8_t kLosTerrainBytes[] = {0x4C, 0x8D, 0x8B, 0x2D, 0x39, 0x00, 0x00, 0x48, 0x8D, 0x53, 0x0C};
+constexpr uint32_t kRvaDropSearch = 0x3C42B0, kRvaCheckLos = 0x190790, kRvaLosTerrain = 0x42E7AD;
+constexpr uint32_t kOffSpriteSearch = 0x4508, kOffSpriteLosTerrain = 0x392D;
+// The button the player aims with, m_currentUseButton.m_abilityId (CInfGame::UseMagicOnObject lin 385AF0: type +18772,
+// slot +18774, ability +18776, resref +18778; Windows +24: CInfGame::PartyAction 140300FAB / 1403012B0, the resref in
+// CGameSprite::OnActionButton 1403D5678). Type 2 item, 5 fired on the spot, 1 / 3 / 4 a spell by its
+// resref (PartyAction's other cases all copy it).
+inline constexpr uint8_t kUseButtonTypeBytes[] = {0x41, 0x0F, 0xBF, 0x8F, 0x6C, 0x49, 0x00, 0x00};
+inline constexpr uint8_t kUseButtonItemBytes[] = {0x0F, 0xBF, 0xB7, 0x6E, 0x49, 0x00, 0x00};
+inline constexpr uint8_t kUseButtonResBytes[] = {0x48, 0x8B, 0x92, 0x72, 0x49, 0x00, 0x00};
+constexpr uint32_t kRvaUseButtonType = 0x300FAB, kRvaUseButtonItem = 0x3012B0, kRvaUseButtonRes = 0x3D5678;
+constexpr uint32_t kOffUseButton = 0x496C;
+// Equipment: kOffSpriteItems, kOffSpriteWeaponSlot and -Ability below (the hit dry run); an item's resref is at CItem+0x10
+// (CItem::Demand win 14021DF60).
+constexpr uint32_t kOffItemRes = 0x10;
+// The running action (CAIAction at +0x3F0): specific id +0x50 and +0x54 (UseItem: slot, ability; Spell: its number),
+// string 1 +0x60 (a resref), destination point +0x70 (SpellPoint). UseItem win 140436751..14043682A, SpellPoint 14042F7D6.
+inline constexpr uint8_t kActionStringBytes[] = {0x48, 0x8D, 0x93, 0x50, 0x04, 0x00, 0x00};
+inline constexpr uint8_t kActionSlotBytes[] = {0x48, 0x63, 0x83, 0x40, 0x04, 0x00, 0x00};
+inline constexpr uint8_t kActionAbilityBytes[] = {0x8B, 0x93, 0x44, 0x04, 0x00, 0x00};
+inline constexpr uint8_t kActionDestBytes[] = {0x48, 0x8B, 0x83, 0x60, 0x04, 0x00, 0x00};
+constexpr uint32_t kRvaActionString = 0x436751, kRvaActionSlot = 0x436787, kRvaActionAbility = 0x43682A,
+                   kRvaActionDest = 0x42F7D6;
+constexpr uint32_t kOffActionId1 = 0x50, kOffActionString1 = 0x60, kOffActionDest = 0x70;
+
+// --- mouse over the interface ---------------------------------------------------------------------
+// uiIsPointOverMenu(CPoint) (lin 58C040, win 140458370): true when any enabled item of a menu on the stack covers the
+// point, ignoreEvents or not. Asked by CInfinity::GetWorldCoordinates (the pick and the clicks), double click, wheel and
+// keys with the mouse at CChitin+0xFD0 (140305C89).
+inline constexpr uint8_t kOverMenuBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10,
+                                             0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56,
+                                             0x41, 0x57, 0x48, 0x83, 0xEC, 0x60};
+inline constexpr uint8_t kChitinMouseBytes[] = {0x48, 0x8B, 0x0D, 0xE8, 0x65, 0x42, 0x00, 0x48, 0x8B, 0x89, 0xD0, 0x0F, 0x00, 0x00};
+constexpr uint32_t kRvaOverMenu = 0x458370, kRvaChitinMouse = 0x305C89, kOffChitinMouse = 0xFD0;
+constexpr size_t kOverMenuCopy = 5;
+
 #define PSTF_SYM(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev}
 // The same for an engine function we call and never patch (CheckSymbol lets another mod's jump in it pass).
 #define PSTF_FN(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev, true}
@@ -1501,9 +1563,14 @@ inline constexpr Symbol kAll[] = {
              "lin 26A680+L533 / win 1402196FC"),
     PSTF_FN("CSoundMixer::ClearChannel", kRvaClearChannel, kClearChannelBytes, "lin 66E390 / win 140495FD0"),
     PSTF_FN("CVoice::GetChannel", kRvaVoiceGetChannel, kVoiceGetChannelBytes, "lin 693C30 / win 1404B1190"),
+    PSTF_SYM("InitializeServices.voices", kRvaStartVoices, kStartVoicesBytes, "lin 65C7C0 L46 / win 1404A3729"),
+    PSTF_SYM("InitSound.voices", kRvaRestartVoices, kRestartVoicesBytes, "lin 65DEF0 L21 / win 1404A3504"),
+    PSTF_FN("CChitin::InitSound", kRvaInitSound, kInitSoundBytes, "lin 65DEF0 / win 1404A34D0"),
+    PSTF_FN("CChitin::UninitSound", kRvaUninitSound, kInitSoundBytes, "lin 65DFC0 / win 1404A62C0"),
     PSTF_SYM("CSound::Play.mixer", kRvaPlayMixerLoad, kPlayMixerLoadBytes, "win 140494D8A -> 1407CAE88"),
     PSTF_SYM("OnActionButton.afxPchNil", kRvaPchNilLoad, kPchNilLoadBytes, "win 1402196CC -> 1407210B0"),
     PSTF_FN("CSound::CSound", kRvaSoundCtor, kSoundCtorBytes, "lin 66D500 / win 140493FE0"),
+    PSTF_FN("CSound::SetResRef", kRvaSoundSetResRef, kSoundSetResRefBytes, "lin 669960 / win 140495840"),
     PSTF_FN("CSound::~CSound", kRvaSoundDtor, kSoundDtorBytes, "lin 669810 / win 1404941A0"),
     PSTF_FN("CString::~CString", kRvaCStringDtor, kCStringDtorBytes, "lin 69BE30 / win 1404843C0"),
     PSTF_FN("lua_pushcclosure", kRvaLuaPushCClosure, kLuaPushCClosureBytes, "lin 6A1A10 / win 1400E44C0"),
@@ -1573,6 +1640,18 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AIUpdate.walk2", kRvaWalkCall2, kWalkCall2Bytes, "win 1403B677F"),
     PSTF_FN("CGameSprite::ClearAI", kRvaClearAI, kClearAIBytes, "lin 4A5320 / win 140404B90"),
     PSTF_FN("CGameSprite::DropPath", kRvaDropPath, kDropPathBytes, "lin 505F80 / win 1403C4280"),
+    PSTF_FN("CGameSprite::DropSearchRequest", kRvaDropSearch, kDropSearchBytes, "lin 505FB0 / win 1403C42B0"),
+    PSTF_FN("CGameArea::CheckLOS", kRvaCheckLos, kCheckLosBytes, "lin 1A3E30 / win 140190790"),
+    PSTF_SYM("SpellPST.losTerrain", kRvaLosTerrain, kLosTerrainBytes, "lin 4CDDC0 / win 14042E7AD"),
+    PSTF_SYM("PartyAction.useButtonType", kRvaUseButtonType, kUseButtonTypeBytes, "lin 385AF0 / win 140300FAB"),
+    PSTF_SYM("PartyAction.useButtonItem", kRvaUseButtonItem, kUseButtonItemBytes, "lin 385AF0 / win 1403012B0"),
+    PSTF_SYM("OnActionButton.useButtonRes", kRvaUseButtonRes, kUseButtonResBytes, "lin 549370 / win 1403D5678"),
+    PSTF_SYM("UseItem.string1", kRvaActionString, kActionStringBytes, "lin 4D5180 / win 140436751"),
+    PSTF_SYM("UseItem.slot", kRvaActionSlot, kActionSlotBytes, "lin 4D5180 / win 140436787"),
+    PSTF_SYM("UseItem.ability", kRvaActionAbility, kActionAbilityBytes, "lin 4D5180 / win 14043682A"),
+    PSTF_SYM("SpellPoint.dest", kRvaActionDest, kActionDestBytes, "lin 4CAE50 / win 14042F7D6"),
+    PSTF_SYM("uiIsPointOverMenu", kRvaOverMenu, kOverMenuBytes, "lin 58C040 / win 140458370"),
+    PSTF_SYM("GetWorldCoordinates.mouse", kRvaChitinMouse, kChitinMouseBytes, "lin 3A8160 / win 140305C89"),
     PSTF_FN("CGameSprite::Enemy", kRvaEnemy, kEnemyBytes, "lin 4AEA80 / win 140408B00"),
     PSTF_FN("CGameSprite::UnapplySpell", kRvaUnapplySpell, kUnapplySpellBytes, "lin 523AC0 / win 1403ED230"),
     PSTF_SYM("FloatingHP.hp", kRvaHp, kHpBytes, "lin 571E90 / win 14043A900"),

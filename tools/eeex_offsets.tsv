@@ -3,6 +3,8 @@
 # tests/tools/test_eeex_audit.py fails on a constant that is not here: check the field, then add its row.
 kOffChitinTlk	0x1180	CBaldurChitin: m_cTlkTable.m_mapTokens.CObject::__vftable
 kOffMixerVoiceHead	0x27b0	-
+kOffMixerMaxVoices	0x27a4	-
+kOffMixerVoiceCount	0x27c0	-
 kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
 kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
 kOffGameRealTime	0xce14	CInfGame: m_gameTime
@@ -105,6 +107,14 @@ kOffAreaFlags	0x880	CGameArea: m_cInfinity.m_areaType
 kOffSpriteFaceCell	0x5140	CGameSprite: _ptpad_50c8+0x78
 kOffCellCurFrame	0x128	CVidCell: m_pFrame
 kOffBamV2Header	0x70	-
+kOffSpriteSearch	0x4508	CGameSprite: m_currentSearchRequest
+kOffSpriteLosTerrain	0x392d	CGameSprite: m_visibleTerrainTable
+kOffUseButton	0x496c	-
+kOffItemRes	0x10	-
+kOffActionId1	0x50	-
+kOffActionString1	0x60	-
+kOffActionDest	0x70	-
+kOffChitinMouse	0xfd0	CBaldurChitin: CChitin::cMousePosition.tagPOINT::x
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
@@ -260,6 +270,7 @@ kRvaGetFacings	0x140125340	label: CAIGroup::GetFacings
 kRvaGetOffsets	0x140125720	label: CAIGroup::GetOffsets
 kRvaGroupSetTarget	0x140127320	label: CAIGroup::GroupSetTarget(CPoint,int,short,CPoint)
 kRvaStatAt	0x14015f1f0	label: CDerivedStats::GetAtOffset
+kRvaCheckLos	0x140190790	label: CGameArea::CheckLOS
 kRvaGetTintColor	0x140196f90	label: CGameArea::GetTintColor
 kVaAreaRender	0x14019e500	label: CGameArea::Render
 kRvaCheckSave	0x1401ec460	label: CGameEffect::CheckSave

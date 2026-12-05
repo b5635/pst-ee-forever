@@ -129,6 +129,8 @@ bool ParseSpell(const std::vector<uint8_t>& d, SpellFacts* out) {
   out->flags = U32(d, 0x18);
   out->icon = Str(d, 0x3A, 8);
   if (out->icon.empty() && U16(d, 0x68) > 0) out->icon = Str(d, U32(d, 0x64) + 4, 8);
+  const size_t a = U32(d, 0x64);
+  if (U16(d, 0x68) > 0 && a + 40 <= d.size()) out->target = d[a + 0x0C], out->range = U16(d, a + 0x0E);
   return true;
 }
 
@@ -137,6 +139,11 @@ bool ParseItem(const std::vector<uint8_t>& d, ItemFacts* out) {
   const int32_t idn = static_cast<int32_t>(U32(d, 0x0C)), un = static_cast<int32_t>(U32(d, 0x08));
   out->name = idn >= 0 ? idn : un;
   out->icon = Str(d, 0x3A, 8);
+  out->desc = static_cast<int32_t>(U32(d, 0x50));
+  out->desc_identified = static_cast<int32_t>(U32(d, 0x54));
+  const size_t a = U32(d, 0x64);
+  for (size_t i = 0; i < U16(d, 0x68) && a + (i + 1) * 56 <= d.size(); ++i)
+    out->abilities.push_back({d[a + i * 56], d[a + i * 56 + 0x0C], U16(d, a + i * 56 + 0x0E)});
   return true;
 }
 

@@ -426,6 +426,7 @@ TEST_CASE("tbc turn clock: budget of busy ticks, AI idle end, party waits") {
 #include <cmath>
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/hud.h"
+#include "modules/tbc/approach.h"
 #include "modules/tbc/path_line.h"
 
 TEST_CASE("tbc economy: feet on the 16x12 cell metric") {
@@ -596,6 +597,119 @@ TEST_CASE("tbc move preview: none until the caster can act again") {
   CHECK(std::string(PreviewBlock(c)) == "cast order");
 }
 
+TEST_CASE("tbc move preview: none over the interface or a creature, but the walk into reach shows while aiming") {
+  PreviewGate g;
+  g.show_line = g.party = g.move_left = true;
+  PreviewGate c = g;
+  c.over_ui = true;
+  CHECK(std::string(PreviewBlock(c)) == "over the interface");
+  c.approach = true;  // aiming, with the mouse back on the hotbar: still none
+  CHECK(!ShowMovePreview(c));
+  c = g;
+  c.creature = true;  // an ally: a click selects or talks
+  CHECK(std::string(PreviewBlock(c)) == "a creature");
+  c.approach = true;  // a foe: the walk into reach
+  CHECK(ShowMovePreview(c));
+  c = g;
+  c.aiming = c.approach = true;
+  CHECK(ShowMovePreview(c));
+  c.move_left = false;  // no feet: the line is red and says "Too far!"
+  CHECK(ShowMovePreview(c));
+  c.acting = true;
+  CHECK(!ShowMovePreview(c));
+}
+
+TEST_CASE("tbc path line: rounded corners, even points, px and feet along it") {
+  const auto l = SmoothLine({0, 0}, {{160, 0}, {160, 120}});
+  CHECK(l.front().x == 0 && l.front().y == 0 && l.front().px == 0);
+  CHECK(l.back().x == 160 && l.back().y == 120);
+  bool corner = false;
+  for (size_t i = 1; i < l.size(); ++i) {
+    CHECK(l[i].px > l[i - 1].px);
+    CHECK(l[i].feet > l[i - 1].feet);
+    CHECK(std::hypot(l[i].x - l[i - 1].x, l[i].y - l[i - 1].y) <= 6.01);
+    corner = corner || (l[i].x == 160 && l[i].y == 0);
+    // never further than the corner's own cut from the walk
+    CHECK((l[i].y <= 22.f && l[i].x <= 160.f) || std::abs(l[i].x - 160.f) < 0.01f);
+  }
+  CHECK(!corner);                                        // rounded off
+  CHECK(l.back().feet < 20.0 && l.back().feet > 18.0);   // 20 ft of walk, a little less over the curve
+  CHECK(SmoothLine({5, 5}, {{5, 5}}).empty());
+  CHECK(SmoothLine({0, 0}, {{0, 0}, {0, 30}, {0, 30}}).back().px == 30.f);
+}
+
+TEST_CASE("tbc approach: the engine's ranges") {
+  // Litany of Curses: range 50 -> 52 cells, round
+  const Reach s = SpellReach(50);
+  CHECK(s.cells == 52 && s.limit && s.sight && !s.squares);
+  CHECK(WithinReach(s, {0, 0}, {52 * 16, 0}));
+  CHECK(!WithinReach(s, {0, 0}, {53 * 16, 0}));
+  CHECK(!WithinReach(s, {0, 0}, {52 * 16, 12}));  // 52^2 + 1^2 > 52^2
+  CHECK(WithinReach(SpellReach(kNoRangeLimit), {0, 0}, {5000, 5000}));
+  CHECK(WithinReach(SpellReach(1), {0, 0}, {48, 0}) && !WithinReach(SpellReach(1), {0, 0}, {64, 0}));  // touch: 3 cells
+  const Reach i = ItemReach(20, 3, 3);  // 20 + (1 + 1 - 1)
+  CHECK(i.cells == 21 && i.sight);
+  CHECK(ItemReach(1, 3, 0).cells == 2 && !ItemReach(1, 3, 0).sight);
+  CHECK(!ItemReach(kNoRangeLimit, 3, 3).limit && !ItemReach(kNoRangeLimit, 3, 3).sight);
+  const Reach m = AttackReach(1, false, 3, 3, false);  // melee: squares
+  CHECK(m.cells == ReachCells(1, 3, 3) && m.squares);
+  CHECK(WithinReach(m, {0, 0}, {m.cells * 16, m.cells * 12}));  // a corner counts as near as a side
+  CHECK(AttackReach(1, false, 3, 3, true).cells == m.cells + 1);
+  CHECK(!AttackReach(30, true, 3, 3, false).squares);
+}
+
+TEST_CASE("tbc approach: walks just close enough, and says when that is too far") {
+  // a touch spell (3 cells) at a target 320 px east: it stops 3 cells short
+  const Pt target{328, 6};
+  const auto can = [&](Pt p) { return WithinReach(SpellReach(1), p, target); };
+  Approach a = WalkIntoReach({8, 6}, {target}, can);
+  CHECK(a.reached && a.pts.size() == 1);
+  CHECK(target.x / 16 - a.pts[0].x / 16 == 3);
+  CHECK(std::abs(a.feet - (a.pts[0].x - 8) / 16.0) < 1e-9);
+  CHECK(!TooFar(a, 31.0));
+  CHECK(!TooFar(a, a.feet + 0.5));
+  CHECK(TooFar(a, a.feet));
+  CHECK(TooFar(a, 0.0));  // no feet left
+  // in reach already: no walk, never too far
+  a = WalkIntoReach({300, 6}, {target}, can);
+  CHECK(a.reached && a.pts.empty() && a.feet == 0);
+  CHECK(!TooFar(a, 0.0));
+  // no way there
+  a = WalkIntoReach({8, 6}, {}, can);
+  CHECK(!a.reached && TooFar(a, 31.0));
+  // a wall until the corner is turned (line of sight): the first spot past it
+  const auto sees = [&](Pt p) { return p.y >= 60; };
+  a = WalkIntoReach({0, 0}, {{100, 0}, {100, 120}}, sees);
+  CHECK(a.reached && a.pts.size() == 2 && a.pts[1].x == 100 && a.pts[1].y >= 60 && a.pts[1].y < 65);
+}
+
+TEST_CASE("tbc economy: a party order that has to walk is not the action; out of feet it stops at once") {
+  // the bug: Morte, no feet left, Litany of Curses at someone too far. The engine searches a path it never gets.
+  Economy e(31, 51, true);
+  e.move_ft = 0;
+  EconomyStep st = e.Feed(1, 0, false, 191, true);
+  CHECK(st.stop == Stop::OutOfMove);
+  CHECK(!e.action_used && !e.acting);
+  st = e.Feed(1, 0, false, 0);  // the order was cleared: the turn goes on, the action is still there
+  CHECK(st.stop == Stop::None && !st.end_turn && !e.action_used);
+  // feet left: searching, walking, then the cast takes the action
+  Economy w(31, 51, true);
+  CHECK(w.Feed(1, 0, false, 191, true).stop == Stop::None);
+  CHECK(!w.action_used);
+  w.Feed(1, 1, true, 191);
+  CHECK(!w.action_used);
+  w.Feed(1, 0, false, 191);
+  CHECK(w.action_used && w.acting);
+  w.Feed(1, 0, false, 0);
+  // the action is spent: a second order is refused before it walks anywhere
+  st = w.Feed(1, 0, false, 191, true);
+  CHECK(st.stop == Stop::NoAction);
+  // a move order in search with no feet stops too
+  Economy m(31, 51, true);
+  m.move_ft = 0;
+  CHECK(m.Feed(1, 0, false, 23, true).stop == Stop::OutOfMove);
+}
+
 TEST_CASE("tbc path line: cells decode as AIUpdateWalk, dots split at the budget") {
   const Grid g;
   // cell = (GRID_ACTUALY - 1 - y) * GRID_ACTUALX + x
@@ -721,6 +835,21 @@ TEST_CASE("tbc attack die: spins while the swing is on, settles on the roll, nev
   CHECK(d.phase == AttackDie::Result && d.armed == 7);
   d.Swinging(up + AttackDie::kRespinMs, 7, 9, false);
   CHECK(d.phase == AttackDie::Spin && d.armed == -1);
+}
+
+TEST_CASE("tbc attack die: a hit without a roll shows its text at once, the die lies still") {
+  AttackDie d;
+  d.Swinging(1000, 7, 9, true);
+  d.Sure(1200, 7, 9, true);
+  CHECK(d.Settled(1200) && d.sure && d.success && d.Look(1200) == DieLook::Plain && d.Alpha(1200) == 1.0);
+  CHECK(std::string(SureReason(d.sure_helpless)) == "due to helplessness");
+  CHECK(ad::PoseDistance(d.FrameAt(1200).pose, d.FrameAt(2900).pose) < 1e-9 && d.FrameAt(1200).front_face == -1);
+  d.Swinging(1200 + AttackDie::kShowMs + AttackDie::kFadeMs, -1, -1, false);
+  CHECK(!d.Visible());
+  d.Sure(5000, 7, 9, true);
+  d.Rolled(5100, 8, 9, 20, 22, 10, true, true, 0);  // the next one rolls again
+  CHECK(!d.sure && d.Look(5100 + 400) == DieLook::CritHit);
+  CHECK(HitChanceNatural(1) == 100);
 }
 
 TEST_CASE("tbc attack die: a roll with no swing seen settles at once; a lost swing fades; result fades") {
@@ -1056,6 +1185,7 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   CHECK(m.find("name 'PSTF_BAR'") != std::string::npos);
   CHECK(m.find("bam \"PFENDTRN\"") != std::string::npos);
   CHECK(m.find("pstfBg3 = pstfBg3Ok == true") != std::string::npos);
+  CHECK(m.find("icon = 'PFBLOCK'") != std::string::npos);
   CHECK(m.find("'PFTRIP'") != std::string::npos && m.find("'AMGUARD'") == std::string::npos);  // no Block/Guard
   CHECK(m.find("bam \"PFPAGEUP\"") != std::string::npos && m.find("action \"pstfBarNext()\"") != std::string::npos);
   CHECK(m.find("PSTF_BAR_COLS = 10") != std::string::npos && m.find("PSTF_BAR_ROWS = 2") != std::string::npos);

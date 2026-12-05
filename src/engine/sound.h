@@ -23,6 +23,22 @@ uint32_t PlayTimeMs(StrRes* r);        // CSound::GetPlayTime
 // SetFireForget(1), Play(0). Fire-and-forget: survives the STR_RES destructor.
 bool PlayNarration(StrRes* r);
 
+// Plays NAME.WAV (override / BIFF) the same way, no TLK entry needed. Returns its length in ms, 0 when it did not
+// play. Built as CLUAConsole::PlaySound does (lin 27DB00, win 140226530): CSound(), SetResRef, SetFireForget, Play.
+bool PlayFileAvailable();
+uint32_t PlayNarrationFile(const char* resref);
+uint32_t PlaySoundFile(const char* resref, int channel);  // the same on any SNDCHANN.2DA channel, no area
+
+// How many sounds the mixer plays at once. SetStartVoices writes `mov_edx` (5 bytes, sound_logic.h MovEdx) over the
+// number in both places that start the mixer; call it before the engine starts. False = nothing was changed.
+bool SetStartVoices(const uint8_t* mov_edx);
+struct MixerVoices {
+  int limit = -1, used = -1;  // -1 = no mixer yet
+};
+MixerVoices ReadMixerVoices();
+int FreeSoundSources();  // OpenAL sources the driver still gives (takes and returns them; 256 at most, -1 unknown)
+bool RestartSound();     // CChitin::UninitSound + InitSound, as world map travel does. Probe for tests.
+
 // Cut-offs. CSoundMixer::ClearChannel: every voice on the channel stops (what CSound::Play itself does
 // for a type-3 channel before a new sound). False if the manifest bytes differ or there is no mixer.
 bool ClearChannelAvailable();
