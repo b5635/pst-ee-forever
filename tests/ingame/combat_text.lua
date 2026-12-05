@@ -12,6 +12,7 @@
 -- Shots: pst_forever/logs/ctext_{status,strike,numbers,fight,hover}.bmp
 local function fail(msg) PSTF_Note('TEST FAIL: ' .. msg) pstfTestTick = nil end
 local FIRE, WHITE = 0x287CF6, 0xFFFFFF
+local warm = 30  -- ticks before the test: the status watch takes what a creature has at its first look (every 250 ms) as old
 local n, party, enemy, fight_at = 0, {}, -1, -1
 local got = {on = false, strike = false, fire = false, white = false, apart = false, glide = false, heal = false, miss = false, wnum = false}
 local shots = {}
@@ -88,6 +89,7 @@ local function scan()
 end
 
 function pstfTestTick()
+  if warm > 0 then warm = warm - 1 return end
   n = n + 1
   if n == 3 then
     for s = 0, 7 do

@@ -32,7 +32,7 @@ one action and 31 ft of movement, BG3-style.
 - **Maneuvers**: Run, Withdraw, Block, Trip and Knockdown, each with its own rules card.
 - **Attacks of opportunity** when someone walks out of melee.
 - An **attack die** spins for every swing and stops on the engine's real roll.
-- **Combat text** like BG3: damage numbers coloured by damage type, crits and misses, and a saving throw banner every time someone rolls a save.
+- **Combat text** like BG3: damage numbers coloured by damage type, crits and misses, and a saving throw banner every time someone rolls a save. Conditions like Paralyzed or Unconscious show when they start, get struck through when they end, and are listed under the target's health bar.
 - The enemy AI gets the same turn rules: it runs to close in, blocks when it is hurt and surrounded, and sometimes tries to trip you. Enemies behind walls or closed doors stay out of the fight until they can see you.
 - Spell durations, regeneration and poisons tick on the round clock, so a 3-round Blur lasts 3 of your turns.
 - Press **End** to end a turn early. When the last enemy falls, the game goes back to real time.
@@ -104,11 +104,14 @@ Unzip them into the game folder, next to `Torment.exe`.
 ### And more
 
 - **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
-- **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, and fire, cold, lightning and acid hits each have their own look with a flash of light.
+- **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, paralyzed creatures pulse yellow, unconscious ones lie down, and fire, cold, lightning and acid hits each have their own look with a flash of light.
 - **Spell cinematics**: big spells keep the interface on screen, your own zoom comes back when they end, and the solid full-screen flashes are drawn see-through.
 - **Smooth motion**: creatures and projectiles glide between the engine's steps instead of hopping. Game timing doesn't change.
+- **Main menu title**: the plate on the main menu reads "Torment Forever". There's a switch if you want the old one back.
 - **Keyboard scrolling** at the same speed in every direction, and a one-click WASD layout in the options window.
+- **More sounds at once**: up to 64 instead of 12, so footsteps and hits don't drop out in big fights. You can change the number.
 - **Examine voice-over**: with PST Revoiced installed, the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.
+- **Journal, biographies, bestiary and descriptions read aloud**: the Nameless One reads your quests and journal entries, each companion tells their own biography, and the narrator reads the bestiary, items and spells. It stops when you move on. Needs `VT<strref>.WAV` voice files in `override` (not included).
 
 <p align="center"><img src="docs/media/blood.gif" alt="Real-time melee on a Hive thug: blood splashes and sprays on crits, numbers coloured by damage type" width="640"></p>
 

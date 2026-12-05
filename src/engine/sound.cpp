@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/sound.h"
 
+#include <windows.h>
+
+#include <cctype>
 #include <cstring>
 #include <initializer_list>
 
@@ -24,6 +27,7 @@ constexpr size_t kSoundImp = 0x18;
 constexpr size_t kImpResRef = 0x10;
 
 using SetChannelFn = int(__fastcall*)(void* snd, int channel, void* area);
+using SetResRefFn = void*(__fastcall*)(void* snd, const char* resref, int, int);
 using SetFireForgetFn = int(__fastcall*)(void* snd, int on);
 using PlayFn = int(__fastcall*)(void* snd, int replay);
 using GetPlayTimeFn = uint32_t(__fastcall*)(void* snd);
@@ -84,6 +88,81 @@ bool PlayNarration(StrRes* r) {
   reinterpret_cast<SetChannelFn>(Va(sym::kRvaSetChannel))(snd, sym::kChannelNarration, nullptr);
   reinterpret_cast<SetFireForgetFn>(Va(sym::kRvaSetFireForget))(snd, 1);
   return reinterpret_cast<PlayFn>(Va(sym::kRvaPlay))(snd, 0) != 0;
+}
+
+bool PlayFileAvailable() {
+  static const bool ok = SoundApiAvailable() && Checked({sym::kRvaSoundCtor, sym::kRvaSoundDtor, sym::kRvaSoundSetResRef});
+  return ok;
+}
+
+uint32_t PlayNarrationFile(const char* resref) { return PlaySoundFile(resref, sym::kChannelNarration); }
+
+uint32_t PlaySoundFile(const char* resref, int channel) {
+  if (!PlayFileAvailable()) return 0;
+  // CResRef: 8 bytes, upper case, zero padded (compared as one qword: lin SetResRef 669960 L14)
+  alignas(8) char name[8] = {};
+  for (size_t i = 0; i < sizeof name && resref[i]; ++i) name[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(resref[i])));
+  alignas(16) uint8_t snd[0x100] = {};
+  reinterpret_cast<SoundCtorFn>(Va(sym::kRvaSoundCtor))(snd);
+  reinterpret_cast<SetResRefFn>(Va(sym::kRvaSoundSetResRef))(snd, name, 1, 1);
+  uint32_t ms = 0;
+  const uint8_t* imp = *reinterpret_cast<const uint8_t* const*>(snd + kSoundImp);
+  if (imp && imp[kImpResRef] != 0) {  // SetResRef leaves it empty when there is no such WAV
+    reinterpret_cast<SetChannelFn>(Va(sym::kRvaSetChannel))(snd, channel, nullptr);
+    reinterpret_cast<SetFireForgetFn>(Va(sym::kRvaSetFireForget))(snd, 1);
+    ms = reinterpret_cast<GetPlayTimeFn>(Va(sym::kRvaGetPlayTime))(snd);
+    if (!reinterpret_cast<PlayFn>(Va(sym::kRvaPlay))(snd, 0)) ms = 0;
+  }
+  reinterpret_cast<SoundDtorFn>(Va(sym::kRvaSoundDtor))(snd);
+  return ms;
+}
+
+bool SetStartVoices(const uint8_t* mov_edx) {
+  if (!Checked({sym::kRvaStartVoices, sym::kRvaRestartVoices})) return false;
+  bool ok = true;
+  for (const auto& s : sym::kAll)
+    if (s.rva == sym::kRvaStartVoices || s.rva == sym::kRvaRestartVoices) ok = PatchCode(s, mov_edx, 5) && ok;
+  return ok;
+}
+
+MixerVoices ReadMixerVoices() {
+  static const bool ok = Checked({sym::kRvaPlayMixerLoad});
+  void* m = ok ? Mixer() : nullptr;
+  if (!m) return {};
+  const uint64_t imp = *reinterpret_cast<const uint64_t*>(m);
+  if (!PlausiblePtr(imp)) return {};
+  return {*reinterpret_cast<const int*>(imp + sym::kOffMixerMaxVoices),
+          *reinterpret_cast<const int*>(imp + sym::kOffMixerVoiceCount)};
+}
+
+int FreeSoundSources() {
+  using GenFn = void(__cdecl*)(int n, uint32_t* ids);
+  using DeleteFn = void(__cdecl*)(int n, const uint32_t* ids);
+  using ErrorFn = int(__cdecl*)();
+  HMODULE al = GetModuleHandleA("OpenAL32.dll");  // Torment.exe imports it
+  if (!al) return -1;
+  const auto gen = reinterpret_cast<GenFn>(GetProcAddress(al, "alGenSources"));
+  const auto del = reinterpret_cast<DeleteFn>(GetProcAddress(al, "alDeleteSources"));
+  const auto err = reinterpret_cast<ErrorFn>(GetProcAddress(al, "alGetError"));
+  if (!gen || !del || !err) return -1;
+  uint32_t ids[256] = {};
+  int n = 0;
+  err();  // an older error of the engine's is not ours
+  while (n < 256) {
+    gen(1, &ids[n]);
+    if (err() != 0) break;
+    ++n;
+  }
+  if (n) del(n, ids);
+  return n;
+}
+
+bool RestartSound() {
+  if (!Checked({sym::kRvaInitSound, sym::kRvaUninitSound})) return false;
+  using Fn = char(__fastcall*)(void* chitin);
+  void* chitin = *reinterpret_cast<void* const*>(sym::kVaBaldurChitin);
+  if (!PlausiblePtr(reinterpret_cast<uint64_t>(chitin))) return false;
+  return reinterpret_cast<Fn>(Va(sym::kRvaUninitSound))(chitin) && reinterpret_cast<Fn>(Va(sym::kRvaInitSound))(chitin);
 }
 
 bool ClearChannelAvailable() {

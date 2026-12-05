@@ -11,6 +11,7 @@ dark umber, verdigris and blood-red accents, a thin dark rim), drawn 4x and box-
   PFHPFIL.BAM  its fill: 51 frames, frame i = i*2 % (no stretching of the texture: Lua picks the frame)
   PFMVBAR.BAM  movement bar track (frame 0) and glass (frame 1)
   PFMVFIL.BAM  its amber fill, 51 frames as above
+  PFVOICE.BAM  journal speaker: a bronze horn (frame 0), then 1, 2, 3 amber sound waves while its entry is read
 
   python -I tools/make_hud_bams.py [--only NAME,..] [--preview OUT.png]
 """
@@ -212,6 +213,37 @@ def hourglass(i, size=20, seed=11):
   return cv.rgba()
 
 
+# --- journal speaker --------------------------------------------------------------------------------------------------
+def speaker(waves, size=30, seed=61):
+  """A worn bronze ear-trumpet horn pointing right; `waves` amber arcs in front of it, none = silent (a duller horn)."""
+  cv = Canvas(size, size)
+  x, y = grid(cv)
+  cy = size / 2
+  n = grain(cv.h, cv.w, seed, ((5, 0.4), (12, 0.35), (30, 0.25)))
+  x0, x1, x2 = size * 0.10, size * 0.28, size * 0.54  # back of the driver box, throat, mouth of the horn
+  half = np.where(x < x1, size * 0.125, size * 0.125 + (np.clip((x - x1) / (x2 - x1), 0, 1) ** 1.35) * size * 0.235)
+  body = np.maximum(np.abs(y - cy) - half, np.maximum(x0 - x, x - x2))
+  lip = np.hypot((x - x2) * 2.4, (y - cy)) - size * 0.375  # the mouth, seen a little from the side
+  cv.over(soft(np.minimum(body, lip) - 1.1, 0.9), RIM)
+  lit = 0.62 + 0.55 * np.clip((cy - y) / (size * 0.36), -1, 1) * 0.75 + 0.45 * (n - 0.5)
+  metal = lerp(BRONZE_LO, BRONZE_HI, np.clip(lit, 0, 1))
+  verd = np.clip((n - 0.6) * 4, 0, 1) * np.clip((y - cy) / (size * 0.2), 0, 1) * 0.7
+  cv.over(soft(body, 0.7), lerp(metal, np.array((70, 120, 96)), verd))
+  cv.over(soft(np.abs(x - x1) - 0.45, 0.6) * soft(body, 0.7), RIM, 0.7)  # seam between box and horn
+  cv.over(soft(lip, 0.7), lerp(BRONZE, BRONZE_HI, np.clip(lit, 0, 1)))
+  cv.over(soft(lip + 1.5, 0.8), UMBER, 0.95)
+  cv.over(soft(np.hypot((x - x2) * 2.0, y - cy) - size * 0.085, 0.8), IVORY if waves else BRONZE, 0.9)
+  for k in range(3):
+    r = size * (0.17 + 0.105 * k)
+    dx = x - x2 - size * 0.04
+    d = np.hypot(dx, y - cy)
+    arc = soft(np.abs(d - r) - size * 0.022, 0.8) * np.clip((dx / np.maximum(d, 1e-3) - 0.62) * 8, 0, 1)
+    if k < waves:
+      cv.over(soft(np.abs(d - r) - size * 0.022 - 0.9, 0.9) * np.clip((dx / np.maximum(d, 1e-3) - 0.58) * 8, 0, 1), RIM, 0.8)
+      cv.over(arc, np.array((250, 206, 112), np.float64))
+  return cv.rgba()
+
+
 # --- bars -----------------------------------------------------------------------------------------------------------
 def bar_frame(W, H, ends, seed, track_col, ornate):
   """Frame 0 of a bar: a recessed dark track (bar W x H at (ends, pad)) in an iron frame with a bronze lip and, if
@@ -319,6 +351,7 @@ def make_all(only):
   if want("PFACTOK"): made["PFACTOK"] = [gem("ok")]
   if want("PFACTNO"): made["PFACTNO"] = [gem("no")]
   if want("PFACTHG"): made["PFACTHG"] = [hourglass(i) for i in range(HG_FRAMES)]
+  if want("PFVOICE"): made["PFVOICE"] = [speaker(k) for k in range(4)]
   HPW, HPH, HPE = 340, 14, 30
   if want("PFHPBAR"):
     f0, _ = bar_frame(HPW, HPH, HPE, 21, np.array((40, 10, 8), np.float64), True)

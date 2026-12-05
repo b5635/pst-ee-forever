@@ -94,3 +94,5 @@
 ^INI:hires\.	tests/ingame/hires_area.lua, hires_sprites.lua, hires_effects.lua
 ^INI:lighting\.	S175 lighting suites
 ^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites
+INI:sound\.	tests/ingame/sound_voices.lua
+INI:menu\.	tests/ingame/menu_title.lua

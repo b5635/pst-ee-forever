@@ -21,6 +21,7 @@ add_library(pstf_logic STATIC
   src/modules/tbc/director.cpp
   src/modules/tbc/tbc_sim.cpp
   src/modules/tbc/hud.cpp
+  src/modules/voice/text_voice_lua.cpp
   src/modules/lighting/lighting_logic.cpp
   src/modules/lighting/sprite_depth.cpp
   src/modules/hires/sprite_file.cpp
@@ -57,6 +58,8 @@ add_library(pst_forever SHARED
   src/core/crashlog.cpp
   src/engine/sound.cpp
   src/modules/voice/examine_voice.cpp
+  src/modules/sound/sound_module.cpp
+  src/modules/voice/text_voice.cpp
   src/engine/world.cpp
   src/engine/lua.cpp
   src/modules/dev/lua_bridge.cpp
@@ -78,6 +81,8 @@ add_library(pst_forever SHARED
   src/modules/tbc/tbc_module.cpp
   src/engine/gl_world.cpp
   src/engine/soft_draw.cpp
+  src/engine/reach.cpp
+  src/engine/ui_point.cpp
   src/engine/die_draw.cpp
   src/modules/lighting/lighting_module.cpp
   src/engine/blood.cpp
@@ -94,6 +99,7 @@ add_library(pst_forever SHARED
   src/modules/cinematic/cinematic_module.cpp
   src/engine/hires_tiles.cpp
   src/modules/hires/hires_module.cpp
+  src/modules/menu/menu_title.cpp
   src/modules/hires/hires_sprites.cpp
 )
 target_link_libraries(pst_forever PRIVATE pstf_logic bcrypt winmm psapi)
@@ -109,7 +115,8 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_ini_doc.cpp tests/unit/test_statusfx.cpp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
-  tests/unit/test_key_scroll.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp)
+  tests/unit/test_key_scroll.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
+  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)

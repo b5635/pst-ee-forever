@@ -7,6 +7,7 @@
 #include "mini_test.h"
 #include "modules/smooth/smooth_logic.h"
 #include "modules/tbc/camera_logic.h"
+#include "modules/sound/sound_logic.h"
 #include "modules/voice/voice_logic.h"
 
 using namespace pstf;
@@ -190,6 +191,19 @@ TEST_CASE("replay guard: same line while playing is skipped, others play") {
   CHECK(voice::ShouldPlay(g, 828, 3600, 4000));    // 828 again: last line changed
   CHECK(!voice::ShouldPlay(g, 828, 7599, 4000));
   CHECK(voice::ShouldPlay(g, 828, 7600, 4000));    // finished
+}
+
+TEST_CASE("sound voice limit: ini value, and the instruction both mixer starts get") {
+  CHECK(sound::VoiceLimit(64) == 64);
+  CHECK(sound::VoiceLimit(0) == 0);  // vanilla
+  CHECK(sound::VoiceLimit(-3) == 0);
+  CHECK(sound::VoiceLimit(1) == 1);
+  CHECK(sound::VoiceLimit(240) == 240);
+  CHECK(sound::VoiceLimit(9999) == 240);  // sources left for music and movies
+  CHECK(BytesEqual(sound::MovEdx(12).data(), sym::kStartVoicesBytes, 5));  // the engine's own numbers
+  CHECK(BytesEqual(sound::MovEdx(8).data(), sym::kRestartVoicesBytes, 5));
+  const uint8_t want[5] = {0xBA, 0x40, 0, 0, 0};
+  CHECK(BytesEqual(sound::MovEdx(64).data(), want, 5));
 }
 
 TEST_CASE("voice cut-offs: dialogue open cuts examine, dialogue close cuts dialogue voice") {

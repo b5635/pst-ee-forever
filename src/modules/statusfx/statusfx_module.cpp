@@ -25,6 +25,7 @@
 #include "modules/lighting/lighting_logic.h"
 #include "modules/statusfx/statusfx_logic.h"
 #include "modules/statusfx/statusfx_shaders.h"
+#include "modules/tbc/conditions.h"
 
 namespace pstf::statusfx {
 namespace {
@@ -71,6 +72,15 @@ uint64_t g_area = 0;
 ULONGLONG g_last_tick = 0, g_last_scan = 0;
 std::vector<int32_t> g_owners;  // creatures with particles or instances (draw list)
 // probes
+// Paralysis pulse: the outlines of this frame's paralyzed creatures (window px) and the area they cover.
+bool g_pulse_on = true, g_pulse_tried = false;
+std::vector<int32_t> g_paralyzed;
+double g_pulse_t0 = 0;
+unsigned g_mark_tex = 0, g_mark_fbo = 0, g_pulse_prog = 0;
+int g_mark_w = 0, g_mark_h = 0, g_mark_prev = 0, g_mark_cmask[4] = {1, 1, 1, 1};
+int p_target = -1, p_tex = -1, p_size = -1, p_px = -1;
+int g_mark_n = 0, g_mark_box[4] = {};  // creatures in the buffer this frame; union of their blits, draw space
+uint64_t g_pulse_marks = 0, g_pulse_frames = 0;
 uint64_t g_quads = 0, g_frames = 0, g_cut_glows = 0, g_blanked = 0, g_resists = 0, g_starts = 0;
 std::string g_last = "-";
 
@@ -307,6 +317,7 @@ void HandleHits(uint64_t area, double now) {
 
 // States -> effects, and the engine's colour glows cut (10 times a second).
 void Scan(double now) {
+  std::vector<int32_t> held;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
     if (sp.area != g_area) continue;
     const int64_t st = engine::SpriteState(sp.id);
@@ -320,7 +331,13 @@ void Scan(double now) {
       Log("statusfx: %X state %X: %s", static_cast<unsigned>(sp.id), static_cast<unsigned>(st), g_last.c_str());
     }
     std::vector<EffectInfo> effs;
-    for (const engine::EffectEntry& e : engine::EffectEntries(sp.id)) {
+    const std::vector<engine::EffectEntry> entries = engine::EffectEntries(sp.id);
+    if (g_pulse_on && sp.alive && (st & tbc::kCondHelpless)) {
+      std::vector<tbc::ConditionEffect> fx;
+      for (const engine::EffectEntry& e : entries) fx.push_back({e.opcode, e.type, e.left, e.parent});
+      if (tbc::IsParalyzed(static_cast<uint32_t>(st), fx)) held.push_back(sp.id);
+    }
+    for (const engine::EffectEntry& e : entries) {
       if (!IsGlowOpcode(e.opcode) && !ReplacedStateOpcode(e.opcode, g_cut.on) && e.opcode != 369 && e.opcode != 74)
         continue;
       EffectInfo i;
@@ -346,10 +363,100 @@ void Scan(double now) {
         Log("statusfx: %X: blinding overlay blanked", static_cast<unsigned>(sp.id));
       }
   }
+  if (held != g_paralyzed) {
+    for (int32_t id : held)
+      if (std::find(g_paralyzed.begin(), g_paralyzed.end(), id) == g_paralyzed.end())
+        Log("statusfx: %X paralyzed: pulse on", static_cast<unsigned>(id));
+    for (int32_t id : g_paralyzed)
+      if (std::find(held.begin(), held.end(), id) == held.end()) Log("statusfx: %X pulse off", static_cast<unsigned>(id));
+    if (g_paralyzed.empty()) g_pulse_t0 = now;
+    g_paralyzed = held;
+  }
+}
+
+// --- paralysis pulse: the marked creatures' pixels into our buffer (gl_world SetSpriteMark) ----------------
+bool MarkWant(int ax, int ay, const int blit[4]) {
+  if (g_paralyzed.empty() || !g_prog) return false;
+  bool known = false;
+  const int32_t who = engine::RenderingSprite(&known);
+  bool hit = false;
+  if (known) {
+    hit = who != -1 && std::find(g_paralyzed.begin(), g_paralyzed.end(), who) != g_paralyzed.end();
+  } else {
+    float ox, oy;
+    engine::WorldPassOffset(&ox, &oy);
+    for (int32_t id : g_paralyzed) {
+      int x = 0, y = 0;
+      if (engine::InterpDrawPos(id, &x, &y)) hit |= SameFeet(ax + int(ox), ay + int(oy), x, y);
+    }
+  }
+  if (!hit) return false;
+  if (!g_mark_n) {
+    std::copy(blit, blit + 4, g_mark_box);
+  } else {
+    g_mark_box[0] = std::min(g_mark_box[0], blit[0]), g_mark_box[1] = std::min(g_mark_box[1], blit[1]);
+    g_mark_box[2] = std::max(g_mark_box[2], blit[2]), g_mark_box[3] = std::max(g_mark_box[3], blit[3]);
+  }
+  return true;
+}
+
+bool MarkBegin() {
+  auto& gl = g_gl;
+  int vp[4];
+  gl.GetIntegerv(0x0BA2 /*viewport*/, vp);
+  const int w = vp[0] + vp[2], h = vp[1] + vp[3];
+  if (w <= 0 || h <= 0 || w > 16384 || h > 16384) return false;
+  gl.GetIntegerv(0x8CA6 /*draw fbo*/, &g_mark_prev);
+  if (w != g_mark_w || h != g_mark_h) {
+    engine::GlState saved;
+    engine::SaveGlState(gl, &saved);
+    gl.ActiveTexture(kTexture0);
+    if (!g_mark_tex) gl.GenTextures(1, &g_mark_tex);
+    if (!g_mark_fbo) gl.GenFramebuffers(1, &g_mark_fbo);
+    gl.BindTexture(kTexture2D, g_mark_tex);
+    gl.TexImage2D(kTexture2D, 0, 0x8058 /*RGBA8*/, w, h, 0, kRgba, kUnsignedByte, nullptr);
+    gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
+    gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
+    gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
+    gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
+    gl.BindFramebuffer(0x8D40, g_mark_fbo);
+    gl.FramebufferTexture2D(0x8D40, 0x8CE0, kTexture2D, g_mark_tex, 0);
+    const bool complete = gl.CheckFramebufferStatus(0x8D40) == 0x8CD5;
+    engine::RestoreGlState(gl, saved);
+    if (!complete) {
+      Log("statusfx: pulse buffer %dx%d incomplete: no paralysis pulse", w, h);
+      g_pulse_on = false;
+      g_paralyzed.clear();
+      return false;
+    }
+    g_mark_w = w, g_mark_h = h;
+  }
+  gl.BindFramebuffer(0x8CA9 /*draw*/, g_mark_fbo);
+  gl.GetIntegerv(0x0C23 /*colour writemask*/, g_mark_cmask);
+  gl.ColorMask(1, 1, 1, 1);  // the engine draws with alpha writes off
+  if (!g_mark_n++) {
+    float cc[4];
+    gl.GetFloatv(0x0C22, cc);
+    const bool sc = gl.IsEnabled(kScissor) != 0;
+    if (sc) gl.Disable(kScissor);
+    gl.ClearColor(0, 0, 0, 0);
+    gl.Clear(0x4000);
+    gl.ClearColor(cc[0], cc[1], cc[2], cc[3]);
+    if (sc) gl.Enable(kScissor);
+  }
+  ++g_pulse_marks;
+  return true;
+}
+
+void MarkEnd() {
+  g_gl.ColorMask(g_mark_cmask[0] != 0, g_mark_cmask[1] != 0, g_mark_cmask[2] != 0, g_mark_cmask[3] != 0);
+  g_gl.BindFramebuffer(0x8CA9 /*draw*/, unsigned(g_mark_prev));
 }
 
 void PreDraw() {
   engine::ArmWorldComposite();
+  g_mark_n = 0;
+  if (!g_paralyzed.empty()) SetUpGl();  // before the creatures are drawn
   const uint64_t area = engine::WorldPassArea();
   const ULONGLONG now = GetTickCount64();
   float dt = g_last_tick ? float(std::min<ULONGLONG>(now - g_last_tick, 100)) / 1000.0f : 0.0f;
@@ -361,6 +468,7 @@ void PreDraw() {
     g_pending.clear();
     g_spells.Clear();
     g_owners.clear();
+    g_paralyzed.clear();
     g_area = area;
     dt = 0;
   }
@@ -482,6 +590,49 @@ void GatherSpellWarps(std::vector<Warp>* out) {
     Log("statusfx: shock wave %llu from a spell effect", static_cast<unsigned long long>(g_spells.shocks));
 }
 
+// The glow over the marked creatures, in the current GL state (saved by the caller).
+void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
+  if (!g_mark_n) return;
+  auto& gl = g_gl;
+  if (!g_pulse_prog) {
+    if (g_pulse_tried) return;
+    g_pulse_tried = true;
+    g_pulse_prog = Link(kVs, kPulseFs);
+    if (!g_pulse_prog) {
+      Log("statusfx: paralysis pulse off, the shader does not build");
+      return;
+    }
+    p_target = gl.GetUniformLocation(g_pulse_prog, "u_target");
+    p_tex = gl.GetUniformLocation(g_pulse_prog, "u_tex");
+    p_size = gl.GetUniformLocation(g_pulse_prog, "u_size");
+    p_px = gl.GetUniformLocation(g_pulse_prog, "u_px");
+  }
+  gl.UseProgram(g_pulse_prog);
+  gl.Uniform2f(p_target, float(saved.viewport[2]), float(saved.viewport[3]));
+  gl.Uniform1i(p_tex, 0);
+  gl.Uniform2f(p_size, float(g_mark_w), float(g_mark_h));
+  gl.Uniform1f(p_px, std::fabs(vm.ax) > 0 ? 1.0f / std::fabs(vm.ax) : 1.0f);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTexture2D, g_mark_tex);
+  gl.BlendFuncSeparate(kOne, 0x0301 /*1-SRC_COLOR*/, kOne, kOne);
+  float ox, oy;
+  engine::WorldPassOffset(&ox, &oy);
+  constexpr float kPad = 14;  // the halo
+  const float x0 = float(g_mark_box[0]) + ox - kPad, y0 = float(g_mark_box[1]) + oy - kPad,
+              x1 = float(g_mark_box[2]) + ox + kPad, y1 = float(g_mark_box[3]) + oy + kPad;
+  const float xs[4] = {x0, x1, x1, x0}, ys[4] = {y0, y0, y1, y1};
+  gl.Color4f(PulseAt(double(GetTickCount64()) / 1000.0 - g_pulse_t0), 0, 0, 1);
+  gl.Begin(kQuads);
+  for (int i = 0; i < 4; ++i) {
+    float px, py;
+    lighting::ToPhys(vm, xs[i], ys[i], &px, &py);
+    gl.TexCoord2f(0, 0);
+    gl.Vertex2f(px, py);
+  }
+  gl.End();
+  ++g_pulse_frames;
+}
+
 void Draw() {
   const uint64_t area = engine::WorldPassArea();
   if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
@@ -513,7 +664,7 @@ void Draw() {
   if (!g_warp_on)  // arcs stay: they are the lightning itself
     warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
                 warps.end());
-  if (quads.empty() && warps.empty()) return;
+  if (quads.empty() && warps.empty() && !g_mark_n) return;
   engine::EngineFlushBatch();
   if (!SetUpGl()) return;
   auto& gl = g_gl;
@@ -532,6 +683,7 @@ void Draw() {
   gl.ColorMask(1, 1, 1, 0);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  DrawPulse(saved, vm);
   DrawWarps(warps, false, saved, vm);
   const float cw = 1.0f / kAtlasCols, ch = 1.0f / kAtlasRows;
   int state = -1;  // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
@@ -717,6 +869,22 @@ int __cdecl LuaHits(engine::LuaState* L) {
   return 6;
 }
 
+// PSTF_StatusFxPulse([on]) -> on, paralyzed creatures in the area, creature draws marked, frames with the glow, their ids ("X,Y").
+int __cdecl LuaPulse(engine::LuaState* L) {
+  const double on = engine::LuaNumberArg(L, 1, -1);
+  if (on >= 0) g_pulse_on = on != 0;
+  std::string ids;
+  for (int32_t id : g_paralyzed) ids += (ids.empty() ? "" : ",") + std::to_string(id);
+  Log("lua: PSTF_StatusFxPulse -> on %d, paralyzed %s, marks %llu, frames %llu", g_pulse_on ? 1 : 0, ids.empty() ? "-" : ids.c_str(),
+      static_cast<unsigned long long>(g_pulse_marks), static_cast<unsigned long long>(g_pulse_frames));
+  engine::LuaPushNumber(L, g_pulse_on ? 1 : 0);
+  engine::LuaPushNumber(L, double(g_paralyzed.size()));
+  engine::LuaPushNumber(L, double(g_pulse_marks));
+  engine::LuaPushNumber(L, double(g_pulse_frames));
+  engine::LuaPushString(L, ids.c_str());
+  return 5;
+}
+
 // PSTF_StatusFxWarp([on]) -> on, haze, shock, frost, arc quads drawn, warps on engine spells, spell shock waves.
 // on: 0/1 = distortion off / on (A/B in tests; arcs stay).
 int __cdecl LuaWarp(engine::LuaState* L) {
@@ -782,6 +950,12 @@ void InstallStatusFx(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
   dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
   dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
+  dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
+  g_pulse_on = IniBool(ini, "statusfx.paralysis", true);
+  if (g_pulse_on) {
+    if (engine::InstallGlowGather()) engine::SetSpriteMark(&MarkWant, &MarkBegin, &MarkEnd);
+    else g_pulse_on = false, Log("statusfx: creature draw hooks failed: no paralysis pulse");
+  }
   Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, damage %d light %d, glows "
       "%.0f s, repeat %.0f s, size %.2f)",
       on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,

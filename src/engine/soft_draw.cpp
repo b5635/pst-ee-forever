@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/soft_draw.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
+#include <vector>
 
 #include "core/log.h"
 #include "engine/gl_world.h"
@@ -75,6 +77,83 @@ void main() {
   gl_FragColor = vec4(min(v_col.rgb * shade, vec3(1.0)), v_col.a * a);
 }
 )";
+
+// The movement line. Premultiplied output (ONE, ONE_MINUS_SRC_ALPHA): the dark edge covers, the glow adds.
+// v_uv: across in area px, px along the line, broken.
+const char* kVsPath = R"(#version 130
+uniform vec2 u_target;
+out vec4 v_uv;
+out vec4 v_col;
+void main() {
+  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
+  v_uv = gl_MultiTexCoord0;
+  v_col = gl_Color;
+}
+)";
+const char* kFsPath = R"(#version 130
+uniform float u_time;
+in vec4 v_uv;
+in vec4 v_col;
+void main() {
+  float d = abs(v_uv.x), s = v_uv.y;
+  float dash = mix(1.0, smoothstep(2.0, 4.0, abs(fract(s / 20.0) * 20.0 - 10.0) ), v_uv.z);
+  // slow, long waves of light: brighter, hardly wider (a wave that widens the line reads as beads on a string)
+  float f = fract((s + d * 1.5 - u_time * 52.0) / 84.0);
+  float wave = smoothstep(0.15, 0.80, f) * (1.0 - smoothstep(0.80, 1.0, f)) * (1.0 - v_uv.z);
+  float core = 1.0 - smoothstep(0.5, 1.5 + wave * 0.15, d);
+  float glow = exp(-d * d / (5.0 + wave * 1.5));
+  float edge = 1.0 - smoothstep(1.6, 5.2, d);
+  vec3 ivory = vec3(1.0, 0.72 + 0.33 * v_col.g, 0.84);  // follows the line's own green (less at night)
+  vec3 c = v_col.rgb * glow * (0.42 + 0.28 * wave) + mix(v_col.rgb, ivory, 0.40 + 0.35 * wave) * core * (0.62 + 0.25 * wave);
+  float a = max(edge * 0.5, core * 0.85);
+  float k = v_col.a * dash;
+  gl_FragColor = vec4(c * k, a * k);
+}
+)";
+// Marks: uv -1..1 over the quad, z = kind.
+const char* kFsMark = R"(#version 130
+uniform float u_time;
+in vec4 v_uv;
+in vec4 v_col;
+const float TAU = 6.2831853;
+float band(float r, float at, float w) { return 1.0 - smoothstep(w * 0.4, w, abs(r - at)); }
+void main() {
+  vec2 p = v_uv.xy;
+  float r = length(p), light = 0.0, dark = 0.0, hot = 0.0;
+  if (v_uv.z < 0.5) {
+    // a worn ring with a gap at each quarter, four blades turning inside it, a slow ripple, a spark in the middle
+    float a = atan(p.y, p.x);
+    float gap = smoothstep(0.05, 0.16, abs(fract(a / TAU * 4.0 + 0.5) - 0.5));
+    float ring = band(r, 0.70, 0.075) * gap;
+    float t = a - u_time * 0.7;
+    float q = abs(fract(t / TAU * 4.0) - 0.5) * 2.0;             // 0 on a blade's axis
+    float blade = (1.0 - smoothstep(0.0, 0.46 - r * 0.42, q)) * smoothstep(0.26, 0.36, r) * (1.0 - smoothstep(0.50, 0.60, r));
+    float w = fract(u_time * 0.55);
+    float ripple = band(r, 0.70 + 0.26 * w, 0.05) * (1.0 - w) * 0.55;
+    float spark = exp(-r * r * 70.0) * (0.75 + 0.25 * sin(u_time * 4.0));
+    light = ring + blade * 0.8 + ripple + spark + 0.28 * exp(-pow((r - 0.68) * 5.0, 2.0));
+    hot = ring * 0.55 + spark + blade * 0.25;
+    dark = band(r, 0.70, 0.17) * 0.5 + (1.0 - smoothstep(0.2, 0.66, r)) * 0.22;
+  } else if (v_uv.z < 1.5) {
+    float m = 1.0 - smoothstep(0.62, 0.82, max(abs(p.x), abs(p.y)));
+    float d = min(abs(p.x - p.y), abs(p.x + p.y)) * 0.707;
+    float stroke = (1.0 - smoothstep(0.05, 0.12, d)) * m;
+    light = stroke + exp(-d * d * 60.0) * m * 0.5;
+    hot = stroke * 0.35;
+    dark = (1.0 - smoothstep(0.08, 0.26, d)) * m * 0.55;
+  } else {
+    light = band(r, 0.6, 0.2) + exp(-r * r * 9.0) * 0.5;
+    hot = band(r, 0.6, 0.12) * 0.6;
+    dark = (1.0 - smoothstep(0.6, 0.95, r)) * 0.5;
+  }
+  vec3 c = mix(v_col.rgb, vec3(1.0, 0.95, 0.84), clamp(hot, 0.0, 0.85)) * light;
+  gl_FragColor = vec4(c * v_col.a, clamp(max(dark, light * 0.6), 0.0, 1.0) * v_col.a);
+}
+)";
+constexpr float kPathHalf = 7.0f;  // the ribbon's half width with its glow, area px
+unsigned g_prog_path = 0, g_prog_mark = 0;
+int g_u_path_target = -1, g_u_path_time = -1, g_u_mark_target = -1, g_u_mark_time = -1;
+bool g_off_path = false;
 
 unsigned g_prog_puff = 0;
 int g_u_target_puff = -1;
@@ -150,7 +229,113 @@ bool SetUpPuff() {
   return true;
 }
 
+bool SetUpPath() {
+  if (g_prog_path) return true;
+  if (g_off_path) return false;
+  g_off_path = true;
+  if (!LoadOnce() || !EngineProgram(0)) return false;
+  const unsigned p = Link(kVsPath, kFsPath), m = Link(kVsPath, kFsMark);
+  if (!p || !m) return false;
+  g_prog_path = p, g_prog_mark = m;
+  g_u_path_target = g_gl.GetUniformLocation(p, "u_target");
+  g_u_path_time = g_gl.GetUniformLocation(p, "u_time");
+  g_u_mark_target = g_gl.GetUniformLocation(m, "u_target");
+  g_u_mark_time = g_gl.GetUniformLocation(m, "u_time");
+  g_off_path = false;
+  return true;
+}
+
+// Saves the GL state and sets up one of the path programs; false (state put back) when there is no view.
+struct PathPass {
+  GlState saved;
+  lighting::ViewMap vm;
+  bool ok = false;
+  PathPass(bool marks, float seconds) {
+    EngineFlushBatch();
+    if (!SetUpPath()) return;
+    auto& gl = g_gl;
+    SaveGlState(gl, &saved);
+    const int vw = saved.viewport[2], vh = saved.viewport[3];
+    float st[4], ox, oy;
+    WorldMatrix(st);
+    WorldPassOffset(&ox, &oy);
+    if (vw <= 0 || vh <= 0 || st[0] == 0 || st[1] == 0) {
+      RestoreGlState(gl, saved);
+      return;
+    }
+    vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+    for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+    gl.ColorMask(1, 1, 1, 0);
+    gl.UseProgram(marks ? g_prog_mark : g_prog_path);
+    gl.Uniform2f(marks ? g_u_mark_target : g_u_path_target, float(vw), float(vh));
+    gl.Uniform1f(marks ? g_u_mark_time : g_u_path_time, seconds);
+    gl.Enable(kBlend);
+    gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+    gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
+    ok = true;
+  }
+  ~PathPass() {
+    if (!ok) return;
+    g_gl.Color4f(1, 1, 1, 1);
+    RestoreGlState(g_gl, saved);
+  }
+};
+
 }  // namespace
+
+bool DrawPathRibbon(const PathPt* p, int n, float seconds) {
+  if (n < 2) return true;
+  if (!WorldPassArea()) return false;
+  PathPass pass(false, seconds);
+  if (!pass.ok) return false;
+  auto& gl = g_gl;
+  // each point's two sides: across the line through its neighbours
+  struct Side {
+    float lx, ly, rx, ry;
+  };
+  std::vector<Side> side(static_cast<size_t>(n));
+  for (int i = 0; i < n; ++i) {
+    const PathPt &a = p[i > 0 ? i - 1 : 0], &b = p[i + 1 < n ? i + 1 : n - 1];
+    const float dx = b.x - a.x, dy = b.y - a.y, len = std::max(0.001f, std::sqrt(dx * dx + dy * dy));
+    const float nx = -dy / len * kPathHalf, ny = dx / len * kPathHalf;
+    Side& q = side[static_cast<size_t>(i)];
+    lighting::ToPhys(pass.vm, p[i].x + nx, p[i].y + ny, &q.lx, &q.ly);
+    lighting::ToPhys(pass.vm, p[i].x - nx, p[i].y - ny, &q.rx, &q.ry);
+  }
+  gl.Begin(kQuads);
+  const auto v = [&](int i, bool left) {
+    const PathPt& q = p[i];
+    const Side& s = side[static_cast<size_t>(i)];
+    gl.Color4f(q.rgb[0], q.rgb[1], q.rgb[2], q.alpha);
+    gl.TexCoord4f(left ? kPathHalf : -kPathHalf, q.s, q.broken, 0);
+    gl.Vertex2f(left ? s.lx : s.rx, left ? s.ly : s.ry);
+  };
+  for (int i = 0; i + 1 < n; ++i) v(i, true), v(i + 1, true), v(i + 1, false), v(i, false);
+  gl.End();
+  return true;
+}
+
+bool DrawPathMarks(const PathMarkDraw* m, int n, float seconds) {
+  if (n <= 0) return true;
+  if (!WorldPassArea()) return false;
+  PathPass pass(true, seconds);
+  if (!pass.ok) return false;
+  auto& gl = g_gl;
+  gl.Begin(kQuads);
+  for (int i = 0; i < n; ++i) {
+    const PathMarkDraw& q = m[i];
+    gl.Color4f(q.rgb[0], q.rgb[1], q.rgb[2], q.alpha);
+    static const float kCorner[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+    for (const auto& c : kCorner) {
+      float px, py;
+      lighting::ToPhys(pass.vm, q.x + c[0] * q.radius, q.y + c[1] * q.radius * 0.75f, &px, &py);
+      gl.TexCoord4f(c[0], c[1], float(static_cast<int>(q.kind)), 0);
+      gl.Vertex2f(px, py);
+    }
+  }
+  gl.End();
+  return true;
+}
 
 bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {
   if (n <= 0) return true;

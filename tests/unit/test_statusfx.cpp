@@ -492,3 +492,13 @@ TEST_CASE("statusfx: flash lights rise, fall and go") {
   CHECK(pstf::PruneFlashes(29.3) == 1);  // only the newest is still lit
   CHECK(pstf::PruneFlashes(40) == 0);
 }
+
+TEST_CASE("statusfx: paralysis pulse starts bright, breathes between a quarter and full") {
+  CHECK(PulseAt(0) > 0.999f);
+  CHECK(PulseAt(kPulseSeconds / 2) < 0.251f && PulseAt(kPulseSeconds / 2) > 0.249f);
+  CHECK(PulseAt(kPulseSeconds) > 0.999f);
+  CHECK(SameFeet(100, 200, 100, 200));
+  CHECK(SameFeet(100, 170, 100, 200));   // floats
+  CHECK(!SameFeet(100, 206, 100, 200));  // someone in front
+  CHECK(!SameFeet(108, 200, 100, 200));
+}

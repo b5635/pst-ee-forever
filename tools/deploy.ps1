@@ -66,6 +66,9 @@ New-Item -ItemType Directory -Force $sfx | Out-Null
 Copy-Item (Join-Path $root 'data\statusfx_atlas.bin') $sfx -Force  # status-effect particle art (tools/make_statusfx_art.py)
 Copy-Item (Join-Path $root 'data\vfx_atlas.bin') $sfx -Force       # fire, smoke, skull, acid flipbooks (tools/make_vfx_atlas.py)
 Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze / shock waves / frost on the engine's spell effects
+$menu = Join-Path $data 'assets\menu'
+New-Item -ItemType Directory -Force $menu | Out-Null
+Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main menu (tools/make_menu_title.py)
 # Turn-based hotbar BAMs (tools/make_ui_bams.py): PF* names, nothing of the game's is replaced.
 Get-ChildItem (Join-Path $root 'data\override') -File -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $Game 'override') -Force }
 $ini = Join-Path $data 'pst_forever.ini'

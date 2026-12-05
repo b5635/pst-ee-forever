@@ -418,10 +418,15 @@ void RevertShift(int32_t id, bool creature, int x, int y) {
     RestoreObjectPos(id, x, y);
 }
 
+int32_t g_rendering = -1;  // RenderingSprite
+
 void __fastcall SpriteRender(void* self, void* area, void* vid) {
   int32_t id = -1, ox = 0, oy = 0;
   const bool shifted = ApplyShift(self, true, &id, &ox, &oy);
+  const int32_t keep = g_rendering;
+  g_rendering = PlausiblePtr(reinterpret_cast<uint64_t>(self)) ? SpriteIdOf(self) : -1;
   reinterpret_cast<Render3Fn>(g_sprite_render)(self, area, vid);
+  g_rendering = keep;
   if (shifted) RevertShift(id, true, ox, oy);
 }
 
@@ -644,6 +649,11 @@ ScreenFxStats ScreenFxState() {
   return s;
 }
 void SetScreenFxOn(bool on) { g_fx_on = on && g_shake; }
+
+int32_t RenderingSprite(bool* known) {
+  *known = g_sprite_render != 0;
+  return g_rendering;
+}
 
 bool InterpDrawPos(int32_t id, int* x, int* y) {
   if (!x || !y) return false;

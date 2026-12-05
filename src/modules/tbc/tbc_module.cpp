@@ -47,11 +47,13 @@
 #include "engine/party.h"
 #include "engine/locks.h"
 #include "engine/regions.h"
+#include "engine/reach.h"
 #include "engine/render.h"
 #include "engine/soft_draw.h"
 #include "engine/screens.h"
 #include "engine/sprites.h"
 #include "engine/symbols.h"
+#include "engine/ui_point.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/tbc/camera_logic.h"
@@ -70,6 +72,8 @@
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/save_banner.h"
 #include "modules/tbc/combat_text.h"
+#include "modules/tbc/conditions.h"
+#include "modules/tbc/approach.h"
 #include "modules/tbc/path_line.h"
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
@@ -106,6 +110,14 @@ struct State {
   bool unreachable = false;       // the hovered spot cannot be walked to: a red cross there
   Pt cursor{0, 0};
   bool logged_preview = false;
+  bool too_far = true;            // [tbc] too_far: orders out of reach are refused, the walk into reach is previewed
+  int order_ticks = 0;            // ticks its order has waited to start (no walk yet, not the action yet)
+  std::pair<int, int> order_checked{-1, -1};  // the end of the order's walk that was checked for "Too far!"
+  bool click_through = true;      // [tbc] click_through: the mouse goes through the health bar and the numbers
+  bool path_glow = true;          // [tbc] path_glow: the movement line as a ribbon on the floor (engine/soft_draw.h)
+  bool line_far = false;          // the line leads to something out of reach this turn
+  Pt aim_at{-1, -1};              // what the walker will cast at / use it on from the line's end (-1: nothing)
+  uint32_t line_t0 = 0;           // GetTickCount when the line appeared
   std::string notice;             // HUD notice and when it expires (world ticks)
   uint32_t notice_until = 0;
   uint32_t last_time = 0;
@@ -143,7 +155,7 @@ struct State {
   // Attack die (attack_die.h): spins while a combatant swings, settles on the engine's roll. Display only.
   AttackDie die;
   bool dice_panel = false;           // [tbc] dice_panel: the 3D d20 for attack rolls
-  int die_draws = 0, die_fails = 0, die_rolls = 0, die_spins = 0;  // probe PSTF_AttackDie
+  int die_draws = 0, die_fails = 0, die_rolls = 0, die_spins = 0, die_sure = 0;  // probe PSTF_AttackDie
   int die_rect[4] = {-1, -1, 0, 0};  // where the HUD placed the panel (UI px), probe
   int32_t die_seq_id = -1;           // the creature in its attack animation at the previous tick (-1 none)
   bool sight = true;                 // [tbc] combat_sight: every combatant is in view during a fight
@@ -165,7 +177,10 @@ struct State {
   bool ctext = false;                // [tbc] combat_text: BG3 combat text (combat_text.h) instead of rising text
   CombatTextBook ct;
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
-  std::map<int32_t, std::map<std::string, int32_t>> ct_status;  // creature -> its statuses (parent -> name strref)
+  StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
+  bool lie_down = true;              // [tbc] lie_down: unconscious creatures lie on the ground (SpriteUpdate)
+  std::set<int32_t> asleep;          // those lying for it
+  bool conditions = true;            // [tbc] conditions: Paralyzed, Unconscious, ... (conditions.h) as statuses of their own
   std::map<int32_t, uint32_t> ct_no_miss;  // a takedown said "Trip: Missed" for this target: no "Miss!" too
   int ct_floaters = 0, ct_swallowed = 0, ct_added = 0;  // test probe counts
   Pt hover_at{-1, -1};               // test probe PSTF_HoverAt: this world point instead of the cursor
@@ -303,6 +318,8 @@ struct State {
 
 void FloatText(int32_t id, const std::string& text, uint32_t ms = 1800);
 std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons);
+std::vector<ConditionEffect> ConditionEffects(int32_t id);
+std::vector<Condition> ConditionsOf(int32_t id, const std::vector<ConditionEffect>& fx);
 
 // The creature's spell is still on its way (a projectile object it cast is in the area): its turn
 // waits for flying ones (Adder's Kiss circles 60 ticks before it flies) and for lingering ones that
@@ -966,6 +983,8 @@ void OnTurnChange(int32_t prev, int32_t next) {
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
   g.hold_current = false;
   g.preview_goal = {-1, -1};
+  g.order_checked = {-1, -1};
+  g.order_ticks = 0;
   if (slot >= 0 && !g.auto_party) engine::ClearAI(next);  // nothing queued while it waited: player orders only
   // Attacks this round with the engine's own APR: 3/2 = 2 swings in the creature's 1st, 3rd... round,
   // 1 in the others. The engine's half-attack switch is set to match, so its round has exactly that many.
@@ -1025,7 +1044,8 @@ bool OurWindowFocused() {
 
 // The preview search: cells from the creature at `from` to world point `to`, on the engine's own walk
 // costs (A* in path_preview.h). Empty when unreachable.
-std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to, bool smooth = true) {
+// `nearest`: to the reachable cell nearest to `to` instead.
+std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to, bool smooth = true, bool nearest = false) {
   const Grid grid;
   const Pt goal{to.x / grid.sx, to.y / grid.sy}, start{from.x / grid.sx, from.y / grid.sy};
   const engine::CellCoster coster = engine::CosterFor(id);
@@ -1047,7 +1067,8 @@ std::vector<Pt> PreviewCells(int32_t id, Pt from, Pt to, bool smooth = true) {
   // The walker itself is out of the search map while the engine searches its path (SetTarget's
   // RemoveObject): only the OTHER creatures block, as they will block the real walk.
   const engine::SearchMapLift lift(id);
-  return FindCellPath(start, goal, cost, 30000, coster.width, coster.height,
+  const Pt end = nearest ? NearestReachable(start, goal, cost, 20000, coster.width, coster.height) : goal;
+  return FindCellPath(start, end, cost, 30000, coster.width, coster.height,
                       min_cost < kImpassable ? min_cost : 1, nullptr, smooth);
 }
 
@@ -1092,10 +1113,8 @@ std::vector<Pt> HoverPreview(const engine::SpriteInfo& me) {
   return pts;
 }
 
-// World pass (engine render): the movement line as a thin glowing thread (BG3): a soft amber halo,
-// a bright core, red past the feet left; a small glowing ring where the walk ends. The engine's line
-// is drawn at alpha 0xAA at least (DrawLine2d), so the glow is layered colours, wide and dim to thin
-// and bright.
+// The movement line when the ribbon (DrawPathFloor) is off or has no GL: the engine's own lines over the world. They are
+// drawn at alpha 0xAA at least (DrawLine2d), so the glow is layered colours, wide and dim to thin and bright.
 struct GlowColors {
   uint32_t halo, mid, core;
 };
@@ -1120,6 +1139,7 @@ void GlowRing(Pt e, const GlowColors& c) {
   }
 }
 void DrawMovementLine() {
+  if (g.path_glow) return;
   if (g.running && g.unreachable && g.line.empty()) {
     const Pt c = g.cursor;
     GlowSegment({c.x - 8, c.y - 6}, {c.x + 8, c.y + 6}, kGlowRed, 1.0f);
@@ -1146,6 +1166,89 @@ void DrawMovementLine() {
     left -= seg;
   }
   GlowRing(g.line.back(), total <= g.econ.move_ft + 0.01 ? kGlowGold : kGlowRed);
+}
+
+// The movement line on the floor, under the creatures: a ribbon with light running along it to where the walk ends, a turning
+// mark there; past the feet left it breaks up into red dashes behind a small ring. What it will cast at from there is
+// joined to the mark by faint dashes.
+void DrawPathFloor() {
+  if (!g.path_glow || !g.running) return;
+  const bool cross = g.unreachable && g.line.empty();
+  if (!cross && g.line.size() < 2) {
+    g.line_t0 = 0;
+    return;
+  }
+  const float shown = engine::SceneShown(engine::WorldPassArea());
+  if (shown < 0.04f) return;
+  // The lighting pass takes the floor, and this line on it, into moonlight at night: gold went green and red went
+  // orange there. Less green in the colour puts them back.
+  float tint[3] = {1, 1, 1};
+  const Pt at = cross ? g.cursor : g.line.front();
+  engine::SceneTint(engine::WorldPassArea(), at.x, at.y, tint);
+  const float night = std::clamp((1.0f - tint[0]) / 0.5f, 0.0f, 1.0f);
+  const float kPathGold[3] = {1.0f, 0.70f - 0.24f * night, 0.30f - 0.12f * night};
+  const float kPathRed[3] = {0.90f + 0.10f * night, 0.15f - 0.13f * night, 0.09f - 0.05f * night};
+  const float kPathAim[3] = {0.80f, 0.74f - 0.10f * night, 0.62f - 0.06f * night};
+  const uint32_t ms = GetTickCount();
+  if (!g.line_t0) g.line_t0 = ms | 1u;
+  const float ease = shown * std::min(1.0f, static_cast<float>(ms - g.line_t0) / 140.0f);
+  const float t = static_cast<float>(ms % 3600000u) / 1000.0f;
+  std::vector<engine::PathMarkDraw> marks;
+  const auto mark = [&](engine::PathMark k, float x, float y, float r, const float* c, float a) {
+    marks.push_back({k, x, y, r, {c[0], c[1], c[2]}, a});
+  };
+  static int logged_night = -1;
+  if (logged_night != static_cast<int>(night * 10)) {
+    logged_night = static_cast<int>(night * 10);
+    Log("tbc: movement line: scene tint %.2f %.2f %.2f, night colours %.1f", tint[0], tint[1], tint[2], night);
+  }
+  bool ok = true;
+  if (cross) {
+    mark(engine::PathMark::Cross, float(g.cursor.x), float(g.cursor.y), 15.0f, kPathRed, ease);
+  } else {
+    Pt from = g.line.front();
+    engine::InterpDrawPos(g.current, &from.x, &from.y);  // where it is drawn, between two ticks too
+    const std::vector<LinePt> l = SmoothLine(from, std::vector<Pt>(g.line.begin() + 1, g.line.end()));
+    if (l.size() < 2) return;
+    const float total = l.back().px;
+    const double left = g.econ.move_ft;
+    const bool ends_short = l.back().feet > left + 0.5;
+    const auto fade = [&](float s) {  // out from under its feet, and up to the mark's ring
+      return std::clamp((s - 8.0f) / 22.0f, 0.0f, 1.0f) * std::clamp((total - 11.0f - s) / 8.0f, 0.0f, 1.0f);
+    };
+    std::vector<engine::PathPt> pts;
+    bool notch = false;
+    for (const LinePt& p : l) {
+      const bool past = ends_short && p.feet > left;
+      const float* c = past ? kPathRed : kPathGold;
+      if (past && !notch) {
+        notch = true;
+        if (p.px > 24.0f) mark(engine::PathMark::Notch, p.x, p.y, 9.0f, kPathGold, 0.9f * ease);
+        if (!pts.empty()) {  // a hard change of colour at the limit
+          engine::PathPt q = pts.back();
+          q.broken = 1.0f, q.rgb[0] = c[0], q.rgb[1] = c[1], q.rgb[2] = c[2];
+          pts.push_back(q);
+        }
+      }
+      pts.push_back({p.x, p.y, p.px, {c[0], c[1], c[2]}, fade(p.px) * ease * (past ? 0.85f : 1.0f), past ? 1.0f : 0.0f});
+    }
+    ok = engine::DrawPathRibbon(pts.data(), static_cast<int>(pts.size()), t);
+    if (ok && g.aim_at.x >= 0 && !g.line_far) {
+      const std::vector<LinePt> a = SmoothLine({int(l.back().x), int(l.back().y)}, {g.aim_at});
+      std::vector<engine::PathPt> d;
+      for (const LinePt& p : a)
+        d.push_back({p.x, p.y, p.px, {kPathAim[0], kPathAim[1], kPathAim[2]},
+                     0.5f * ease * std::clamp((p.px - 14.0f) / 12.0f, 0.0f, 1.0f) * std::clamp((a.back().px - 12.0f - p.px) / 12.0f, 0.0f, 1.0f),
+                     1.0f});
+      if (d.size() > 1) engine::DrawPathRibbon(d.data(), static_cast<int>(d.size()), t);
+    }
+    mark(engine::PathMark::Ring, l.back().x, l.back().y, 19.0f, ends_short || g.line_far ? kPathRed : kPathGold, ease);
+  }
+  ok = ok && engine::DrawPathMarks(marks.data(), static_cast<int>(marks.size()), t);
+  if (!ok) {
+    g.path_glow = false;
+    Log("tbc: the movement line's shader is not available; the engine's own lines instead");
+  }
 }
 
 // --- maneuvers: Run, Withdraw, Block, Trip/Knockdown, attacks of opportunity (maneuvers.h) -------------
@@ -1390,7 +1493,7 @@ void ApplyTrips() {
     g.stance[it->target].prone = down;
     if (down) {
       ++g.ms.prone;
-      g.poses[it->target].Fall();
+      if (!g.asleep.count(it->target)) g.poses[it->target].Fall();  // the unconscious lie there already
       AddFxAtFeet(State::FxKind::KnockDust, it->target);  // dust thrown up when the body lands
       StopKeepingScript(it->target, "knocked down");
       engine::DropPath(it->target);
@@ -1420,8 +1523,33 @@ void StopKeepingScript(int32_t id, const char* why) {
 
 void StandUp(int32_t id) {
   g.stance[id].prone = false;
+  if (g.asleep.count(id)) return;  // knocked down and unconscious: stays down
   auto it = g.poses.find(id);
   if (it != g.poses.end()) it->second.Rise();
+}
+
+// Unconscious: falls over as a knocked down one does, lies there and gets up when it wakes. The pose only: what it can do and
+// what hits it stay the engine's (STATE_HELPLESS).
+void UnconsciousPose(int32_t id) {
+  const int64_t state = engine::SpriteState(id);
+  const bool was = g.asleep.count(id) != 0;
+  if (state < 0 || (state & sym::kStateDead)) {
+    if (was) g.asleep.erase(id);
+    return;
+  }
+  const bool is = (state & kCondHelpless) && IsUnconscious(static_cast<uint32_t>(state), ConditionEffects(id));
+  if (is == was) return;
+  const auto st = g.stance.find(id);
+  const bool prone = st != g.stance.end() && st->second.prone;  // already on the ground, or staying there
+  if (is) {
+    g.asleep.insert(id);
+    if (!prone) g.poses[id].Fall();
+  } else {
+    g.asleep.erase(id);
+    const auto it = g.poses.find(id);
+    if (it != g.poses.end() && !prone) it->second.Rise();
+  }
+  Log("tbc: %s %s", Who(id).c_str(), is ? "is unconscious: lies down" : "wakes: gets up");
 }
 
 // Every sprite's per-tick update (CGameSprite::AIUpdate): the trip swing's pace and the prone poses.
@@ -1438,6 +1566,7 @@ void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
   // round start) may be late in the round, and a reaction must not hold the mover for a whole round.
   if (g.aoo.Active() && id == g.aoo.reactor && !g.aoo.swung) n = kReactionPace;
   for (int i = 0; i < n; ++i) orig(sprite);
+  if (g.lie_down) UnconsciousPose(id);
   if (g.poses.empty()) return;
   const auto it = g.poses.find(id);
   if (it == g.poses.end()) return;
@@ -2320,40 +2449,48 @@ bool OnFloater(const engine::FloaterInfo& f) {
   return true;
 }
 
-// A buff or debuff that starts shows its name over the creature; one that ends shows it struck through. Party
-// members and everyone in the fight, 4 times a second; a creature's first look only records what it has.
+// A buff, debuff or condition that starts shows its name over the creature; one that ends shows it struck through. The party,
+// everyone in the fight and whoever the party sees, 4 times a second (StatusWatch: what a creature had when we met it is no news).
 void WatchStatuses() {
   static uint32_t t0 = 0;
-  const uint32_t now = GetTickCount();
-  if (!g.ctext || !g.res || now - t0 < 250) return;
-  t0 = now;
+  const uint32_t ms = GetTickCount();
+  if (!g.ctext || !g.res || ms - t0 < 250) return;
+  t0 = ms;
+  uint32_t now = 0;
+  bool running = false;
+  engine::WorldTime(&now, &running);
   std::vector<int32_t> ids = engine::PartyIds();
   if (g.running)
     for (int32_t id : g.in)
       if (!Contains(ids, id)) ids.push_back(id);
-  std::map<int32_t, std::map<std::string, int32_t>> next;
-  for (int32_t id : ids) {
+  const size_t known = ids.size();
+  if (g.conditions)
+    for (const engine::SpriteInfo& s : engine::AllSprites())
+      if (s.area == g.area && s.alive && s.renderable && !Contains(ids, s.id) && engine::PartyVisBits(s.id) > 0) ids.push_back(s.id);
+  for (size_t i = 0; i < ids.size(); ++i) {
+    const int32_t id = ids[i];
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o) || !o.alive) continue;
-    std::map<std::string, int32_t> have;
+    std::map<std::string, std::string> have;
+    std::set<std::string> quiet;
     for (const StatusIconView& v : StatusIconsOf(id, kStatusHoverPx, 24))
-      if (v.name_ref >= 0) have[v.parent] = v.name_ref;
-    const auto it = g.ct_status.find(id);
-    if (it != g.ct_status.end()) {
-      for (const auto& [parent, ref] : have)
-        if (!it->second.count(parent)) {
-          CtAdd(id, CtKind::StatusOn, {"@" + std::to_string(ref), kCtWhite});
-          Log("tbc: %s: status %s on", Who(id).c_str(), parent.c_str());
-        }
-      for (const auto& [parent, ref] : it->second)
-        if (!have.count(parent)) {
-          CtAdd(id, CtKind::StatusOff, {"@" + std::to_string(ref), kCtWhite});
-          Log("tbc: %s: status %s off", Who(id).c_str(), parent.c_str());
-        }
+      if (v.name_ref >= 0) have[v.parent] = "@" + std::to_string(v.name_ref);
+    if (g.conditions) {
+      const std::vector<ConditionEffect> fx = ConditionEffects(id);
+      quiet = ConditionSources(fx);
+      for (const Condition& c : ConditionsOf(id, fx))
+        have[std::string("#") + c.def->name] = c.def->name_ref >= 0 ? "@" + std::to_string(c.def->name_ref) : c.def->name;
     }
-    next[id] = std::move(have);
+    if (i >= known)  // a bystander: its conditions are news, the spells on it are not (until it joins a fight)
+      for (const auto& [key, label] : have)
+        if (key[0] != '#') quiet.insert(key);
+    for (const StatusEvent& e : g.ct_status.Step(id, now, have, quiet)) {
+      CtAdd(id, e.on ? CtKind::StatusOn : CtKind::StatusOff, {e.label, kCtWhite});
+      const bool cond = e.key[0] == '#';
+      Log("tbc: %s: %s %s %s", Who(id).c_str(), cond ? "condition" : "status", e.key.c_str() + (cond ? 1 : 0), e.on ? "on" : "off");
+    }
   }
-  g.ct_status = std::move(next);
+  g.ct_status.EndLook();
 }
 
 // "Miss!" / "Critical Miss!" / "Critical Hit!" over the target of an attack roll (combat_text.h).
@@ -2393,6 +2530,13 @@ void DieSwingTick() {
   // its attack animation began this tick: it was not in one at the previous tick (or another creature was)
   const bool starting = who != -1 && who != g.die_seq_id;
   g.die_seq_id = who;
+  if (who != -1) {  // at a helpless target the engine hits without a roll: nothing to spin for
+    const int64_t state = engine::SpriteState(at);
+    if (state >= 0 && (state & kCondHelpless)) {
+      if (starting) g.die.Sure(now, who, at, true);
+      who = -1;
+    }
+  }
   const bool was = g.die.phase == AttackDie::Spin && !g.die.fade_t;
   g.die.Swinging(now, who, at, starting);
   if (!was && g.die.phase == AttackDie::Spin && !g.die.fade_t) {
@@ -2424,7 +2568,10 @@ void TakeRolls() {
         e.success ? (e.kind == engine::RollEvent::Attack ? "hit" : "saved") : (e.kind == engine::RollEvent::Attack ? "miss" : "failed"));
     {
       char b[128];
-      if (e.kind == engine::RollEvent::Attack)
+      if (e.sure)
+        std::snprintf(b, sizeof b, " attacks %s: no roll, sure hit%s%s", Name(e.target).c_str(), e.helpless ? " (helpless)" : "",
+                      e.outcome == 1 ? ", BLOCKED" : e.outcome == 2 ? ", takedown (no damage)" : "");
+      else if (e.kind == engine::RollEvent::Attack)
         std::snprintf(b, sizeof b, " attacks %s: d20 %d, total %d, needs %d, natural %d+ -> %s", Name(e.target).c_str(), e.roll,
                       e.total, e.needs, e.natural, e.outcome == 1 ? "hit, BLOCKED" : e.outcome == 2 ? "hit, takedown (no damage)" : e.success ? "HIT" : "miss");
       else
@@ -2441,6 +2588,12 @@ void TakeRolls() {
       }
     }
     if (!g.dice_panel || e.kind != engine::RollEvent::Attack) continue;
+    if (e.sure) {
+      g.die.Sure(GetTickCount(), e.actor, e.target, e.helpless);
+      ++g.die_sure;
+      Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), kSureText, SureReason(e.helpless));
+      continue;
+    }
     const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
     g.die.Rolled(GetTickCount(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
     ++g.die_rolls;
@@ -2467,8 +2620,8 @@ void FillDice(HudView* v) {
   v->dice_good = d.success;
   v->dice_alpha = d.Alpha(now);
   if (v->dice_landed) {
-    v->dice_sum = DieEquation(d.roll, d.total);
-    v->dice_result = DieVerdict(d.roll, d.success, d.crit, d.outcome, d.needs);
+    v->dice_sum = d.sure ? kSureText : DieEquation(d.roll, d.total);
+    v->dice_result = d.sure ? SureReason(d.sure_helpless) : DieVerdict(d.roll, d.success, d.crit, d.outcome, d.needs);
   }
 }
 
@@ -2516,6 +2669,67 @@ std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons)
     out.push_back(MakeIconView(s, bam, name, size.first, size.second, box));
     if (out.size() >= max_icons) break;
   }
+  return out;
+}
+
+// An effect the engine built itself has no parent (Hold Undead's hold comes from its projectile): it takes the one
+// AttributeOrphans gave it, so call this after StatusIconsOf.
+std::vector<ConditionEffect> ConditionEffects(int32_t id) {
+  std::vector<ConditionEffect> fx;
+  const auto given = g.orphans.given.find(id);
+  for (const engine::EffectEntry& e : engine::EffectEntries(id)) {
+    ConditionEffect c{e.opcode, e.type, e.left, e.parent};
+    if (c.parent.empty() && given != g.orphans.given.end())
+      if (const auto it = given->second.find(e.key); it != given->second.end() && it->second.op == e.opcode) c.parent = it->second.res;
+    fx.push_back(std::move(c));
+  }
+  return fx;
+}
+std::vector<Condition> ConditionsOf(int32_t id, const std::vector<ConditionEffect>& fx) {
+  const int64_t state = engine::SpriteState(id);
+  return state < 0 ? std::vector<Condition>{} : FindConditions(static_cast<uint32_t>(state), fx);
+}
+
+// What the player sees on the hover card and next to the portraits: the conditions first, then the spells and items with
+// timed effects, without those whose condition is already there.
+std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons) {
+  if (!g.conditions || !g.res) return StatusIconsOf(id, box, max_icons);
+  std::vector<StatusIconView> out, spells = StatusIconsOf(id, box, max_icons + 8);  // first: it names the parentless effects
+  std::set<std::string> covered;
+  const int round = std::max(1, static_cast<int>(g.effect_round_ticks));
+  for (const Condition& c : ConditionsOf(id, ConditionEffects(id))) {
+    std::string bam;
+    const auto usable = [&](const std::string& b) {
+      if (bam.empty() && !b.empty() && g.res->BamSize(b).first > 0) bam = b;
+    };
+    const auto spell = [&](const std::string& res) {
+      if (const SpellFacts* f = bam.empty() && !res.empty() ? g.res->Spell(res) : nullptr) usable(f->icon);
+    };
+    spell(c.def->icon);
+    for (const std::string& src : c.sources) {
+      covered.insert(src);
+      spell(src);
+      if (const ItemFacts* f = bam.empty() ? g.res->Item(src) : nullptr) usable(f->icon);
+    }
+    spell(kConditionIconSpell);
+    if (bam.empty()) continue;
+    StatusIcon s;
+    s.parent = std::string("#") + c.def->name;
+    s.debuff = true;
+    s.rounds = (c.left + round - 1) / round;
+    if (c.left > 0) {  // the frame drains over its length, as CollectStatus
+      auto& span = g.status_spans.spans[{id, s.parent}];
+      if (span.last_left < 0 || c.left > span.last_left + 1) span.length = c.left;
+      span.last_left = c.left;
+      s.share = std::clamp(double(c.left) / double(span.length), 0.0, 1.0);
+    }
+    const auto size = g.res->BamSize(bam);
+    StatusIconView v = MakeIconView(s, bam, c.def->name_ref, size.first, size.second, box);
+    if (c.def->name_ref < 0) v.label = c.def->name;
+    if (out.size() < max_icons) out.push_back(std::move(v));
+  }
+  for (StatusIconView& v : spells)
+    if (out.size() < max_icons && !covered.count(v.parent)) out.push_back(std::move(v));
   return out;
 }
 
@@ -2569,7 +2783,7 @@ void FillHover(HoverView* v) {
   v->name = Who(id);
   v->hp = o.hp;
   v->max_hp = o.max_hp;
-  v->icons = StatusIconsOf(id, kStatusHoverPx, kHoverIcons);
+  v->icons = ShownStatuses(id, kStatusHoverPx, kHoverIcons);
   v->level = HoverLevel(engine::DerivedStat(id, 34), engine::DerivedStat(id, 68), engine::DerivedStat(id, 69));  // LEVEL, LEVEL2, LEVEL3
   if (v->level < 0 || v->level > 99) v->level = 0;
   uint8_t cls = 0, spec = 0;
@@ -2595,6 +2809,8 @@ void FillHover(HoverView* v) {
     }
     const int natural = g.hover_engine ? hit_natural : 0;
     if (natural) v->chance = HitChanceNatural(natural);
+    const int64_t target_state = engine::SpriteState(id);
+    if (target_state >= 0 && (target_state & kCondHelpless)) v->chance = 100;  // Hit: no roll (combat.h RollEvent::sure)
     // BG3: "80%" next to the attack cursor, on a party member's own turn while no spell/item is being aimed
     v->aim = PartySlot(g.current) >= 0 && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
@@ -2620,7 +2836,7 @@ void UpdateStatusHud(engine::Screen scr) {
       if (ms - g.status_t0 >= 250 || g.status_t0 == 0) {
         g.status_t0 = ms | 1u;
         g.status_party.clear();
-        for (int32_t id : engine::PartyIds()) g.status_party.push_back(StatusIconsOf(id, kStatusPortraitPx, kStatusIcons));
+        for (int32_t id : engine::PartyIds()) g.status_party.push_back(ShownStatuses(id, kStatusPortraitPx, kStatusIcons));
       }
       HoverView h;
       if (world) FillHover(&h);
@@ -2638,6 +2854,161 @@ void DrawOverlay() {
   if (engine::SceneShown(engine::WorldPassArea()) < 0.04f) return;  // a spell has turned the world black
   DrawMovementLine();
   DrawManeuverFx();
+}
+
+// --- walking into reach (approach.h): what the cursor points at, or the running order ------------------------------
+struct Want {
+  bool on = false;
+  Reach reach;
+  Pt at;                  // what it is about: a creature's feet or a point
+  int32_t target = -1;    // that creature
+  bool use = false;       // a spell or an item (else an attack)
+  std::string what;       // log
+};
+Want UseWant(int32_t cur, const engine::AimedUse& u, int32_t target, Pt at) {
+  Want w;
+  if (!g.res || u.kind == engine::AimedUse::None || at.x < 0) return w;
+  int range = -1, kind = 0;
+  if (u.kind == engine::AimedUse::Spell) {
+    // The first ability's range: the few spells whose range grows with the level start at 30 or more, and the line of
+    // sight ends at 28 cells (CheckLOS: 448 px) anyway.
+    const SpellFacts* f = g.res->Spell(u.res);
+    if (f) range = f->range, kind = f->target;
+    w.reach = SpellReach(range);
+  } else {
+    const ItemFacts* f = g.res->Item(u.res);
+    if (f && u.ability < static_cast<int>(f->abilities.size()))
+      range = f->abilities[static_cast<size_t>(u.ability)].range, kind = f->abilities[static_cast<size_t>(u.ability)].target;
+    w.reach = ItemReach(range, PersonalSpace(cur), target != -1 ? PersonalSpace(target) : 0);
+  }
+  if (range < 0 || kind == 5 || kind == 7) return w;             // unknown, or on itself
+  if ((kind == 1 || kind == 3) && target == -1) return w;        // it needs a creature
+  w.on = true, w.use = true, w.at = at, w.target = target, w.what = u.res;
+  return w;
+}
+Want AttackWant(int32_t cur, int32_t target) {
+  Want w;
+  engine::SpriteInfo t;
+  if (!g.res || target == -1 || target == cur || !engine::GetSprite(target, &t)) return w;
+  int range = kMeleeRangeField, ability = 0;
+  bool ranged = false;
+  std::string res;
+  if (engine::SelectedWeapon(cur, &res, &ability)) {
+    const ItemFacts* f = g.res->Item(res);
+    if (f && ability < static_cast<int>(f->abilities.size())) {
+      range = f->abilities[static_cast<size_t>(ability)].range;
+      ranged = f->abilities[static_cast<size_t>(ability)].type == 2;
+    }
+  }
+  w.reach = AttackReach(range, ranged, PersonalSpace(cur), PersonalSpace(target), engine::InAttackRound(cur));
+  w.on = true, w.at = {t.x, t.y}, w.target = target, w.what = "attack";
+  return w;
+}
+bool CanFrom(int32_t cur, const Want& w, Pt p) {
+  return WithinReach(w.reach, p, w.at) && (!w.reach.sight || engine::SeesPoint(cur, p.x, p.y, w.at.x, w.at.y));
+}
+// The order it runs now.
+Want OrderWant(int32_t cur, const engine::SpriteInfo& me) {
+  engine::SpriteInfo t;
+  const int32_t target = me.target != -1 && engine::GetSprite(me.target, &t) ? me.target : -1;
+  if (IsAttackAction(me.action)) return AttackWant(cur, target);
+  const engine::AimedUse u = engine::OrderedUseOf(cur);
+  if (u.kind == engine::AimedUse::None) return {};
+  if (me.action == 95 || me.action == 192 || me.action == 97) {  // SpellPoint, SpellPointNoDec, UseItemPoint
+    Pt p;
+    engine::OrderedPoint(cur, &p.x, &p.y);
+    return UseWant(cur, u, -1, p);
+  }
+  return target == -1 ? Want{} : UseWant(cur, u, target, {t.x, t.y});
+}
+// What a click would do now: use the spell or item in hand there, attack the foe there. *creature: it points at someone.
+Want HoverWant(int32_t cur, bool* creature) {
+  Pt at;
+  int32_t picked = -1;
+  if (g.preview_at.x >= 0) {  // test probe PSTF_PreviewAt
+    at = g.preview_at;
+    for (int32_t id : g.in)
+      if (id != cur && engine::SpriteIsOver(id, at.x, at.y)) {
+        picked = id;
+        break;
+      }
+  } else {
+    if (!engine::CursorWorld(&at.x, &at.y)) return {};
+    picked = engine::PickedId();
+  }
+  engine::SpriteInfo t;
+  if (picked == -1 || !engine::GetSprite(picked, &t)) picked = -1;
+  *creature = picked != -1;
+  if (g.econ.action_used) return {};
+  const int mode = engine::GameCursorMode();
+  constexpr int kModeAttack = 12, kModeTalk = 18, kModePick = 24, kModeThief = 28;  // CGameSprite::OnActionButton win 1403D52D0
+  if (engine::GameCursorState() == 0) {
+    const Combatant* c = picked != -1 && g.dir ? g.dir->Find(picked) : nullptr;
+    return c && c->r.side == Side::Hostile && t.alive ? AttackWant(cur, picked) : Want{};
+  }
+  if (mode == kModeAttack) return AttackWant(cur, picked);
+  if (mode == kModeTalk || mode == kModePick || mode == kModeThief) return {};
+  const engine::AimedUse u = engine::AimedUseOf(cur);
+  const Want w = UseWant(cur, u, picked, picked != -1 ? Pt{t.x, t.y} : at);
+  static std::string logged;
+  const std::string say = "aims " + (u.res.empty() ? std::string("nothing known") : u.res) + " (button type " + std::to_string(u.type) +
+                          ", cursor mode " + std::to_string(mode) + ") at " + (picked == -1 ? "the ground" : Who(picked)) +
+                          (w.on ? ": range " + std::to_string(w.reach.limit ? w.reach.cells : -1) : ": no range to show");
+  if (say != logged) {
+    logged = say;
+    Log("tbc: %s %s", Who(cur).c_str(), say.c_str());
+  }
+  return w;
+}
+// The walk from where it stands until it can do it (cached until it, the target or the order changes).
+const Approach& PlanApproach(int32_t cur, const engine::SpriteInfo& me, const Want& w) {
+  static std::string key;
+  static Approach plan;
+  char b[96];
+  std::snprintf(b, sizeof b, "%X %d,%d %X %d,%d %d %d ", static_cast<unsigned>(cur), me.x, me.y, static_cast<unsigned>(w.target),
+                w.at.x / 8, w.at.y / 6, w.reach.cells, g.preview_goal.x);
+  if (key == b + w.what) return plan;
+  key = b + w.what;
+  const auto can = [&](Pt p) { return CanFrom(cur, w, p); };
+  plan = WalkIntoReach({me.x, me.y}, {}, can);
+  if (!plan.reached) {
+    const engine::SearchMapLift lift(w.target);  // the target itself is no obstacle on the way to it
+    std::vector<Pt> pts = PreviewPoints(PreviewCells(cur, {me.x, me.y}, w.at), w.at);
+    if (pts.empty()) {  // a point nobody can stand on (a pit, a wall): as near as it gets
+      const std::vector<Pt> cells = PreviewCells(cur, {me.x, me.y}, w.at, true, true);
+      if (cells.size() > 1) pts = PreviewPoints(cells, {cells.back().x * 16 + 8, cells.back().y * 12 + 6});
+    }
+    plan = WalkIntoReach({me.x, me.y}, pts, can);
+  }
+  static std::string logged;  // once per target and answer, not for every px of the mouse
+  const std::string say = Who(cur) + w.what + std::to_string(w.target) + (TooFar(plan, g.econ.move_ft) ? "f" : plan.pts.empty() ? "r" : "w");
+  if (say == logged) return plan;
+  logged = say;
+  Log("tbc: %s: %s at %d,%d (%s): reach %d cells, %s, %.1f ft to walk, %.1f ft left%s", Who(cur).c_str(), w.what.c_str(), w.at.x,
+      w.at.y, w.target == -1 ? "point" : Who(w.target).c_str(), w.reach.limit ? w.reach.cells : -1,
+      plan.reached ? (plan.pts.empty() ? "in reach" : "walks into reach") : "no way into reach", plan.feet, g.econ.move_ft,
+      TooFar(plan, g.econ.move_ft) ? ": too far" : "");
+  return plan;
+}
+// A party member's cast or item use starts its walk: would it get into reach with the feet it has? Asked once per walk. An
+// attack walks as near as it can instead.
+bool OrderTooFar(int32_t cur, const engine::SpriteInfo& s) {
+  if (!s.has_path || !(IsCastAction(s.action) || IsUseItemAction(s.action))) {
+    g.order_checked = {-1, -1};
+    return false;
+  }
+  const auto path = engine::PathPoints(cur);
+  if (path.empty() || path.back() == g.order_checked) return false;
+  g.order_checked = path.back();
+  const Want w = OrderWant(cur, s);
+  if (!w.on) return false;
+  std::vector<Pt> pts;
+  for (const auto& p : path) pts.push_back({p.first, p.second});
+  const Approach a = WalkIntoReach({s.x, s.y}, pts, [&](Pt p) { return CanFrom(cur, w, p); });
+  const bool too = TooFar(a, g.econ.move_ft);
+  Log("tbc: %s: order %s at %d,%d: %.1f ft to walk into reach (%d cells), %.1f ft left: %s", Who(cur).c_str(), w.what.c_str(),
+      w.at.x, w.at.y, a.feet, w.reach.limit ? w.reach.cells : -1, g.econ.move_ft, too ? "too far" : "walks");
+  return too;
 }
 
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
@@ -2705,7 +3076,16 @@ void UpdateHud(uint32_t now) {
     g.line_preview = false;
     g.unreachable = false;
     const bool show = ShowPathLine(v.party_turn, me.action);
-    if (!show) nodes.clear();  // enemies' and allies' paths, and a caster's (path_line.h ShowPathLine)
+    g.aim_at = {-1, -1};
+    g.line_far = false;
+    Want order;
+    if (g.too_far && g.econ.party && !nodes.empty()) order = OrderWant(g.current, me);
+    if (order.on) {  // walking up to cast, use or attack: the line ends where it will stop
+      nodes = WalkIntoReach({me.x, me.y}, nodes, [&](Pt p) { return CanFrom(g.current, order, p); }).pts;
+      if (order.use) g.aim_at = order.at;
+    } else if (!show) {
+      nodes.clear();  // enemies' and allies' paths, and a caster's (path_line.h ShowPathLine)
+    }
     // Aiming a spell, ability or item: no hover line (the engine's own path shows once the order
     // needs a walk, e.g. a touch spell out of reach).
     // Casting (spell or item, the spell still going off, its projectile in the air): no hover line until the
@@ -2718,6 +3098,12 @@ void UpdateHud(uint32_t now) {
     gate.cast_live = g.cast_live;
     gate.aiming = engine::GameCursorState() != 0;
     gate.since_flying = g.since_flying;
+    Want want;
+    gate.over_ui = g.econ.party && g.preview_at.x < 0 && engine::CursorOverUi();
+    if (g.too_far && g.econ.party && !gate.over_ui) {
+      want = HoverWant(g.current, &gate.creature);
+      gate.approach = want.on;
+    }
     {  // logged when the reason changes on a party turn
       static std::string logged = "?";
       const std::string why = v.party_turn ? PreviewBlock(gate) : "-";
@@ -2731,7 +3117,17 @@ void UpdateHud(uint32_t now) {
     }
     bool preview = false;
     if (nodes.empty() && ShowMovePreview(gate)) {
-      nodes = HoverPreview(me);
+      if (want.on) {
+        const Approach& plan = PlanApproach(g.current, me, want);
+        nodes = plan.pts;
+        v.too_far = g.line_far = TooFar(plan, g.econ.move_ft);
+        g.line_preview = true;
+        if (nodes.empty() && v.too_far) g.unreachable = true, g.cursor = want.at;
+        if (want.use && !nodes.empty()) g.aim_at = want.at;
+        if (v.too_far) engine::WorldToUi(want.at.x, want.at.y, &v.label_x, &v.label_y);
+      } else {
+        nodes = HoverPreview(me);
+      }
       preview = !nodes.empty();
     }
     // the walk under the cursor would leave a foe's reach: say so under the distance (BG3)
@@ -2754,7 +3150,7 @@ void UpdateHud(uint32_t now) {
       g.line.push_back(from);
       g.line.insert(g.line.end(), nodes.begin(), nodes.end());
       v.path_ft = static_cast<int>(PathFeet(from, nodes) + 0.5);
-      engine::WorldToUi(nodes.back().x, nodes.back().y, &v.label_x, &v.label_y);
+      if (!v.too_far) engine::WorldToUi(nodes.back().x, nodes.back().y, &v.label_x, &v.label_y);
     }
   }
   // BG3 hotbar: every weapon, spell, quick item and ability of the active party member, collected from
@@ -3022,7 +3418,24 @@ void OnTick(uint64_t frame) {
       g.econ.total = 0;  // its script picks its action now: the think time starts again
     }
   }
-  EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed);
+  // Its walk is still being searched (party only: the AI's turns have their own caps). An order that is out of reach
+  // ends here, with the action kept.
+  bool pending = g.too_far && g.econ.party && engine::PathPending(cur);
+  if (g.too_far && g.econ.party) {
+    // The engine first turns to the target and only then asks for a path: until it stands in reach the order is a walk
+    // (with no feet left: refused). Its target id is the running action's from the second tick on.
+    const bool order = !g.econ.acting && !g.econ.action_used && !s.has_path &&
+                       (IsAttackAction(s.action) || IsCastAction(s.action) || IsUseItemAction(s.action));
+    g.order_ticks = order ? g.order_ticks + 1 : 0;
+    g.econ.defer_act = g.order_ticks == 1;
+    if (g.order_ticks > 1 && !pending) {
+      const Want w = OrderWant(cur, s);
+      pending = w.on && !CanFrom(cur, w, {s.x, s.y});
+    }
+  }
+  const bool refuse = g.too_far && g.econ.party && !g.econ.acting && !g.econ.action_used && OrderTooFar(cur, s);
+  EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed, pending);
+  if (refuse) st.stop = Stop::OutOfMove;
   if (g_smart_paths && g_sw.detour.Active(cur) && !g.end_requested) {
     // On its way round the crowd (SmartWalk): the economy sees an attack that never swung and an order it did not
     // give; the walk goes on while it has feet left (no stop, hold, nudge or turn end clears the order).
@@ -3157,13 +3570,15 @@ void OnTick(uint64_t frame) {
     g.freeze_ai = true;
   }
   if (st.stop != Stop::None) {
-    static const char* kStop[] = {"", "Can't get there this turn: no movement left",
-                                  "No action left this turn", "Attack round done"};
+    const bool reach = g.too_far && g.econ.party && !IsMoveAction(s.action) && !IsIdleAction(s.action);
+    const char* kStop[] = {"", reach ? "Too far!" : "Can't get there this turn: no movement left",
+                           "No action left this turn", "Attack round done"};
     CLog("STOP", Name(cur) + ": " + kStop[static_cast<int>(st.stop)]);
     Log("tbc: %s: stop (%s), action %u, %.1f/%.1f ft left", Who(cur).c_str(),
         kStop[static_cast<int>(st.stop)], s.action, g.econ.move_ft, g.econ.max_ft);
     engine::ClearAI(cur);
     engine::DropPath(cur);
+    if (g.too_far && g.econ.party) engine::DropSearch(cur);
     if (g.econ.party && st.stop != Stop::RoundDone) {
       g.notice = kStop[static_cast<int>(st.stop)];
       g.notice_until = now + 45;
@@ -3459,6 +3874,18 @@ int __cdecl LuaPreviewAt(engine::LuaState* L) {
   g.logged_preview = false;
   Log("lua: PSTF_PreviewAt -> %d,%d", g.preview_at.x, g.preview_at.y);
   return 0;
+}
+
+// PSTF_OverUi(x, y) -> plain, through: is UI point x,y on a menu item, as the engine counts them and with the text the
+// mouse goes through left out ([tbc] click_through). No arguments: the mouse.
+int __cdecl LuaOverUi(engine::LuaState* L) {
+  bool plain = false;
+  const int x = static_cast<int>(engine::LuaNumberArg(L, 1, -1)), y = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
+  const bool through = x < 0 ? engine::CursorOverUi(&plain) : engine::PointOverUi(x, y, &plain);
+  Log("lua: PSTF_OverUi(%d, %d) -> %d, %d", x, y, plain ? 1 : 0, through ? 1 : 0);
+  engine::LuaPushNumber(L, plain ? 1 : 0);
+  engine::LuaPushNumber(L, through ? 1 : 0);
+  return 2;
 }
 
 // PSTF_PathFt(x, y) -> feet of the preview path of the party leader to world point x,y, or -1 when
@@ -3842,7 +4269,7 @@ int __cdecl LuaAttackDieDraw(engine::LuaState* L) {
 // PSTF_AttackDieFrame() -> the PFD20 BAM frame when GL is unavailable (33 + n = n at rest, 0..23 tumbling).
 int __cdecl LuaAttackDieFrame(engine::LuaState* L) {
   const uint32_t now = GetTickCount();
-  const int f = g.die.Settled(now) ? 33 + g.die.roll : static_cast<int>((now - g.die.spin_t0) / 40 % 24);
+  const int f = g.die.sure ? 1 : g.die.Settled(now) ? 33 + g.die.roll : static_cast<int>((now - g.die.spin_t0) / 40 % 24);
   engine::LuaPushNumber(L, f);
   return 1;
 }
@@ -4495,6 +4922,18 @@ int __cdecl LuaStatus(engine::LuaState* L) {
   return 2;
 }
 
+// PSTF_Conditions(id) -> "Paralyzed BAM strref rN;..." as the hover card shows them (conditions first, then the spells and
+// items not covered by one); logs it.
+int __cdecl LuaConditions(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  std::string out;
+  for (const StatusIconView& v : ShownStatuses(id, kStatusHoverPx, kHoverIcons))
+    out += v.parent + " " + v.bam + " " + std::to_string(v.name_ref) + " r" + std::to_string(v.rounds) + ";";
+  Log("lua: PSTF_Conditions(%X) -> %s (state %llX)", static_cast<unsigned>(id), out.c_str(), static_cast<long long>(engine::SpriteState(id)));
+  engine::LuaPushString(L, out.c_str());
+  return 1;
+}
+
 // PSTF_Stat(id, stat[, stat...]) -> one string "v1,v2,..." of the derived stats (STATS.IDS number: 2 AC, 7 THAC0,
 // 9..13 saves, 32 LUCK, 36 STR, 42 CHR, ...) as the engine reads them (CDerivedStats::GetAtOffset), effects included;
 // -32768 = no such creature. One string, not one value per stat: a C function may push only LUA_MINSTACK (20)
@@ -4554,6 +4993,12 @@ bool InstallTbc(const IniMap& ini) {
   g.camera = IniBool(ini, "tbc.camera_follow", true);
   g.cam_smooth = IniBool(ini, "tbc.camera_smooth", true);
   g.hover_engine = IniBool(ini, "tbc.hover_engine_hits", true);
+  g.too_far = IniBool(ini, "tbc.too_far", true);
+  g.click_through = IniBool(ini, "tbc.click_through", true);
+  g.path_glow = IniBool(ini, "tbc.path_glow", true);
+  g.ct.Seed(GetTickCount());
+  g.conditions = IniBool(ini, "tbc.conditions", true);
+  g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
@@ -4682,6 +5127,13 @@ bool InstallTbc(const IniMap& ini) {
       // maneuver ground effects under the creatures ([tbc] ground_fx=0: over them, engine lines)
       g.ground_fx = g.draw && IniBool(ini, "tbc.ground_fx", true) && engine::InstallWorldPreDraw(&FxPreDraw) &&
                     engine::InstallWorldFloor(&DrawGroundFx);
+      g.path_glow = g.path_glow && g.draw && (g.ground_fx || engine::InstallWorldPreDraw(&FxPreDraw)) &&
+                    engine::InstallWorldFloor(&DrawPathFloor);
+      if (g.too_far && !engine::ReachAvailable()) {
+        g.too_far = false;
+        Log("tbc: the engine's range fields differ from the manifest; no \"Too far!\"");
+      }
+      if (g.click_through && !engine::InstallClickThrough()) Log("tbc: uiIsPointOverMenu differs; the HUD's text blocks the mouse");
       g.rolls = engine::InstallRollHooks();
       if (g.hover_engine && !(g.rolls && engine::InstallHitDryRun())) {
         g.hover_engine = false;
@@ -4705,6 +5157,7 @@ bool InstallTbc(const IniMap& ini) {
       Log("tbc: HUD functions differ from the manifest; turn-based HUD off (combat still on)");
     }
   }
+  if (g.lie_down && !engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; unconscious creatures stay on their feet");
   if (g.maneuvers) {
     // Trip, knockdown and block live in the engine's melee swing; knocked down = opcode 0 AC -4 (+4 to hit it).
     if (!g.rolls) g.rolls = engine::InstallRollHooks();
@@ -4746,6 +5199,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ViewCenter", &LuaViewCenter);
   dev::AddLuaFunction("PSTF_CameraSteps", &LuaCameraSteps);
   dev::AddLuaFunction("PSTF_PreviewAt", &LuaPreviewAt);
+  dev::AddLuaFunction("PSTF_OverUi", &LuaOverUi);
   dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
   dev::AddLuaFunction("PSTF_PathFt", &LuaPathFt);
   dev::AddLuaFunction("PSTF_WalkCost", &LuaWalkCost);
@@ -4786,6 +5240,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_FightId", &LuaFightId);
   dev::AddLuaFunction("PSTF_Side", &LuaSide);
   dev::AddLuaFunction("PSTF_Seen", &LuaSeen);
+  dev::AddLuaFunction("PSTF_Conditions", &LuaConditions);
   dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);
   dev::AddLuaFunction("PSTF_DiceRect", &LuaDiceRect);
   dev::AddLuaFunction("PSTF_AttackDieDraw", &LuaAttackDieDraw);

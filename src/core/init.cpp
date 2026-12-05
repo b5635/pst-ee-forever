@@ -14,12 +14,15 @@
 #include "modules/lighting/lighting_module.h"
 #include "modules/gore/gore_module.h"
 #include "modules/hires/hires_module.h"
+#include "modules/menu/menu_title.h"
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
+#include "modules/sound/sound_module.h"
 #include "modules/statusfx/statusfx_module.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/examine_voice.h"
+#include "modules/voice/text_voice.h"
 
 extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   static bool done = false;
@@ -43,9 +46,11 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
     pstf::Log("voice: voice cuts disabled in ini");
   }
   pstf::voice::RegisterVoiceProbes();
+  pstf::voice::InstallTextVoice(ini);
+  pstf::sound::InstallSound(ini);
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
-      pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false)) {
+      pstf::voice::TextVoiceInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");
@@ -61,6 +66,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::dlgroll::InstallDialogueRolls(ini);
   pstf::locks::InstallLockRolls(ini);
   pstf::hires::InstallHires(ini);
+  pstf::menu::InstallMenuTitle(ini);
   return 0;
 }
 

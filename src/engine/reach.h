@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Engine adapter: what a creature aims or was ordered to use, its line of sight, and its path search. Plain values for
+// approach.h (the range rules). Game thread only. Evidence: src/engine/symbols.h ("walking into reach").
+#pragma once
+#include <cstdint>
+#include <string>
+
+namespace pstf::engine {
+
+bool ReachAvailable();
+
+// The engine is still searching a walk path for it (CGameSprite::m_currentSearchRequest). Only AIUpdateWalk takes the
+// result, so a creature whose walk is held never gets it.
+bool PathPending(int32_t id);
+void DropSearch(int32_t id);  // CGameSprite::DropSearchRequest: ends that search
+
+// CGameArea::CheckLOS between two points of the creature's area, as its spells ask it: walls and closed doors, and the
+// engine's view distance.
+bool SeesPoint(int32_t id, int x1, int y1, int x2, int y2);
+
+// What the cursor holds for it (a spell or an item picked on the action bar, waiting for a target).
+struct AimedUse {
+  enum Kind { None, Spell, Item } kind = None;
+  std::string res;  // SPL or ITM
+  int ability = 0;  // item: its ability
+  int type = 0;     // the engine's button type (2 item, 5 fired on the spot, else a spell); log
+};
+AimedUse AimedUseOf(int32_t id);
+// The spell or item of the action it runs now (Spell*, UseItem*), and the point it is aimed at (the Point ones).
+AimedUse OrderedUseOf(int32_t id);
+void OrderedPoint(int32_t id, int* x, int* y);
+
+// Its selected weapon: ITM and ability. False with none.
+bool SelectedWeapon(int32_t id, std::string* res, int* ability);
+
+}  // namespace pstf::engine

@@ -145,8 +145,16 @@ function pstfHovHpFrame() return pstfShareFrame(pstfHov.hp or 0, pstfHov.max) en
 function pstfActionUsed() return pstfParty() and pstfTbc.used end
 function pstfDotOn(i) return pstfTbc.on and pstfTbc.dots[2 * i] ~= nil end
 function pstfRDotOn(i) return pstfTbc.on and pstfTbc.rdots[2 * i] ~= nil end
-function pstfPathLabelOn() return pstfTbc.on and (pstfTbc.pathFt or 0) > 0 and (pstfTbc.lx or -1) >= 0 end
-function pstfPathText() return tostring(pstfTbc.pathFt or 0) .. ' ft' end
+function pstfPathLabelOn() return pstfTbc.on and ((pstfTbc.pathFt or 0) > 0 or pstfTbc.far) and (pstfTbc.lx or -1) >= 0 end
+function pstfPathText()
+	if pstfTbc.far then return 'Too far!' end
+	return tostring(pstfTbc.pathFt or 0) .. ' ft'
+end
+-- BGR: ivory while the feet last, red past them
+function pstfPathColor()
+	if pstfTbc.far or (pstfTbc.pathFt or 0) > (pstfTbc.move or 0) + 0.5 then return 0x5A5CF0 end
+	return 0xC4E2F2
+end
 function pstfPathAooOn() return pstfPathLabelOn() and pstfTbc.aoo end
 function pstfMsgOn() return pstfTbc.on and (pstfTbc.msg or '') ~= '' end
 function pstfMsg() return pstfTbc.msg or '' end
@@ -188,8 +196,8 @@ function pstfTbcLayout()
 		if f then area('pstfFloat' .. i, f.x - 80, f.y - 11, 160, 22) end
 	end
 	area('pstfMsg', 0, sh - 85 - (pstfBg3 and 32 or 160), sw, 22)
-	if pstfPathLabelOn() then area('pstfPathLabel', pstfTbc.lx - 40, pstfTbc.ly - 30, 80, 20) end
-	if pstfPathAooOn() then area('pstfPathAoo', pstfTbc.lx - 160, pstfTbc.ly - 50, 320, 20) end  -- above the distance, off the line's end
+	if pstfPathLabelOn() then area('pstfPathLabel', pstfTbc.lx - 60, pstfTbc.ly - 36, 120, 24) end
+	if pstfPathAooOn() then area('pstfPathAoo', pstfTbc.lx - 160, pstfTbc.ly - 58, 320, 20) end  -- above the distance, off the line's end
 	pstfBarLayout(sw, sh)
 	-- attack die: above the bottom bar's left end, right of the portrait column (attack_die.h DiePanelRect)
 	local barTop = sh - 85
@@ -245,22 +253,21 @@ pstfBarOwner = nil
 pstfBarRows = {{'Weapons', 'ACTIONBAR_STATE_WEAPONS'}, {'Spells', 'ACTIONBAR_STATE_SPELLS'},
 	{'Items', 'ACTIONBAR_STATE_ITEMS'}, {'Abilities', 'ACTIONBAR_STATE_SPECIAL_ABILITES'}}
 -- Turn-based maneuvers (maneuvers.h): usable states come from C++ as pstfMv every frame of a fight.
--- Block wears the icon of the engine's own Guard button, which the hotbar leaves out (Block replaces it).
+-- The hotbar leaves out the engine's own Guard button: Block replaces it.
 pstfMv = pstfMv or {}
-pstfGuardIcon = pstfGuardIcon or nil
 -- Hover shows the name; right-click opens the description (pstfMoveDesc, PSTF_DESC), written as the game's
 -- own spell and item descriptions are, by the 2nd Edition rules the maneuvers follow (maneuvers.h).
 pstfMoves = {
 	{id = 'run', icon = 'PFSPRINT', tip = 'Run', desc = 'Run\n\nAction: 1 (the round\'s action)\nRange: Personal\nDuration: Until the start of the next turn\n\nThe character gives up attacking and spellcasting for the round to cover ground at speed. The full movement allowance is added again to whatever remains this round (31 of 31 becomes 62 of 31), so the character may move up to twice the normal rate. As with any running character, no attack may be made and no spell cast in the same round.'},
 	{id = 'withdraw', icon = 'PFWITHDR', tip = 'Withdraw', desc = 'Withdraw\n\nAction: 1 (the round\'s action)\nRange: Personal\nDuration: Until the start of the next turn\n\nThe character backs carefully out of melee, keeping a guard toward every foe in reach. Only one third of the movement left this round remains, and the character moves at a walk, but no opponent may make an attack of opportunity as the character leaves its reach. A character who simply turns and walks away from melee instead allows each foe in reach one free attack.'},
 	{id = 'trip', icon = 'PFTRIP', tip = 'Trip', desc = 'Trip\n\nRequirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter)\nAction: The first melee attack of the round\nSaving Throw: Death negates\n\nRather than seeking to wound, the warrior strikes at an opponent\'s legs and balance. The first melee attack this round is made at a -2 penalty to the attack roll and inflicts no damage. If it hits, the target must save vs. death or be knocked down. A prone creature suffers a 4-point penalty to its Armor Class (+4 to hit it) until its next turn, when it must spend its action regaining its feet. Selecting Trip again before the attack gives up the attempt, and the blow is struck normally.'},
-	{id = 'block', icon = 'PFTRIP', guard = true, tip = 'Block', desc = 'Block\n\nRequirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter); not Morte\nAction: 1 (the round\'s action)\nDuration: Until the start of the next turn\n\nThe warrior forgoes the attacks remaining this round to parry. Each such attack becomes one block. When a melee attack would hit the warrior, a block is spent: the warrior rolls 1d20 + 4 against its own THAC0, as an attack against Armor Class 4. If that roll succeeds and the die equals or exceeds the attacker\'s own roll, the blow is turned aside harmlessly. A natural 1 always fails and a natural 20 always succeeds.'},
+	{id = 'block', icon = 'PFBLOCK', tip = 'Block', desc = 'Block\n\nRequirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter); not Morte\nAction: 1 (the round\'s action)\nDuration: Until the start of the next turn\n\nThe warrior forgoes the attacks remaining this round to parry. Each such attack becomes one block. When a melee attack would hit the warrior, a block is spent: the warrior rolls 1d20 + 4 against its own THAC0, as an attack against Armor Class 4. If that roll succeeds and the die equals or exceeds the attacker\'s own roll, the blow is turned aside harmlessly. A natural 1 always fails and a natural 20 always succeeds.'},
 }
 -- the description panel of a maneuver (right-click on its hotbar button)
 pstfDesc = {icon = '', name = '', text = ''}
 function pstfMoveDesc(m)
 	local name, rest = string.match(m.desc, '^([^\n]*)\n\n(.*)$')
-	pstfDesc = {icon = m.guard and pstfGuardIcon or m.icon, name = name or m.tip, text = rest or m.desc}
+	pstfDesc = {icon = m.icon, name = name or m.tip, text = rest or m.desc}
 	Infinity_PushMenu('PSTF_DESC')
 end
 local function isGuard(tip)
@@ -301,9 +308,7 @@ function pstfBarCollect()
 					if icon ~= '' and i >= sc[2] and i <= sc[3] then
 						local tip = actionBarTooltip and actionBarTooltip[i]
 						-- the engine's Guard button (weapons / abilities rows; a spell such as Protection from Evil is no Guard)
-						if pstfMv.on and (r == 1 or r == 4) and isGuard(tip) then
-							pstfGuardIcon = icon  -- Block takes its place and its icon
-						else
+						if not (pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) then
 							local w, h = iconSize(icon)
 							table.insert(engineBar, {row = r, state = st, slot = i, scroll = sc[1], icon = icon, on = on == '1', tip = tip, w = w, h = h})
 						end
@@ -319,7 +324,7 @@ function pstfBarCollect()
 			-- who cannot trip or block (not a warrior now, Morte for Block) does not get the button
 			local hidden = (m.id == 'trip' and pstfMv.mayTrip == false) or (m.id == 'block' and pstfMv.mayBlock == false)
 			if not hidden then
-				local icon = m.guard and pstfGuardIcon or m.icon
+				local icon = m.icon
 				local w, h = iconSize(icon)
 				table.insert(bar, {row = 0, move = true, id = m.id, m = m, icon = icon, on = true, tip = m.tip, w = w, h = h})
 			end
@@ -503,7 +508,7 @@ end
 const char* kLuaStatus = R"LUA(
 -- Status icons (buffs red-framed debuffs gold-framed... as in the GemRB fork): next to each party
 -- portrait and on the hover card. The DLL fills pstfStat[slot] / pstfHov.icons with
--- {b = bam, n = name strref, r = rounds left, d = debuff, fit = {x,y,w,h}, f = {x,y,w,h, ...}} where fit is
+-- {b = bam, n = name strref (t = the name itself when there is none), r = rounds left, d = debuff, fit = {x,y,w,h}, f = {x,y,w,h, ...}} where fit is
 -- the icon inside its box and f the drained frame (offsets in the box), then calls pstfStatusLayout().
 pstfStat = {}
 pstfHov = {on = false, icons = {}}
@@ -517,7 +522,7 @@ function pstfStIcon(p, i) local s = pstfSt(p, i) return s and s.b or '' end
 function pstfStTip(p, i)
 	local s = pstfSt(p, i)
 	if not s then return nil end
-	local name = (s.n and s.n >= 0) and Infinity_FetchString(s.n) or s.b
+	local name = (s.n and s.n >= 0) and Infinity_FetchString(s.n) or s.t or s.b
 	if s.r == 0 then return name .. '\n' .. (s.d and 'Debuff' or 'Buff') .. ': until it ends' end  -- Armor: no countdown
 	return name .. '\n' .. (s.d and 'Debuff' or 'Buff') .. ': ' .. s.r .. (s.r == 1 and ' round' or ' rounds') .. ' left'
 end
@@ -597,7 +602,7 @@ end
 function pstfHovIconName(i)
 	local s = pstfSt(-1, i)
 	if not s then return '' end
-	return (s.n and s.n >= 0) and Infinity_FetchString(s.n) or ''
+	return (s.n and s.n >= 0) and Infinity_FetchString(s.n) or s.t or ''
 end
 -- a text's width at a point size (cached). Infinity_GetContentHeight only grows when a line breaks, and a line
 -- breaks between words only: the narrowest one-line width of the text plus ' |' is its width + space + bar; the space and
@@ -691,6 +696,10 @@ function pstfHovLayout(sw, sh)
 end
 )LUA";
 
+// Text and pictures over the world that are only there to be read: the mouse goes through them, so whoever stands
+// under the health bar or a damage number can be picked (engine/ui_point.h asks with pstfThru set).
+std::string Thru(const std::string& enabled) { return "not pstfThru and (" + enabled + ")"; }
+
 std::string Label(const std::string& name, const std::string& enabled, const std::string& body) {
   return "\tlabel\n\t{\n\t\tname \"" + name + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + enabled +
          "\"\n\t\tignoreEvents\n" + body + "\t}\n";
@@ -701,15 +710,18 @@ std::string Label(const std::string& name, const std::string& enabled, const std
 std::string StatusIconItems(const std::string& p, int i) {
   const std::string n = "pstfSt" + (p == "-1" ? std::string("H") : p) + "_" + std::to_string(i);
   const std::string args = p + ", " + std::to_string(i);
+  const bool hover = p == "-1";  // the hover card's: names next to them, no tooltip, the mouse goes through
+  const auto on = [&](const std::string& e) { return hover ? Thru(e) : e; };
   std::string m;
-  m += Label(n + "O", "pstfStOn(" + args + ")", "\t\tfill 70 56 34 255\n");
-  m += Label(n + "B", "pstfStOn(" + args + ")", "\t\tfill 14 11 8 240\n");
-  m += "\tbutton\n\t{\n\t\tname \"" + n + "I\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfStOn(" + args +
-       ")\"\n\t\tbam lua \"pstfStIcon(" + args + ")\"\n\t\ttooltip lua \"pstfStTip(" + args + ")\"\n\t}\n";
+  m += Label(n + "O", on("pstfStOn(" + args + ")"), "\t\tfill 70 56 34 255\n");
+  m += Label(n + "B", on("pstfStOn(" + args + ")"), "\t\tfill 14 11 8 240\n");
+  m += "\tbutton\n\t{\n\t\tname \"" + n + "I\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + on("pstfStOn(" + args + ")") +
+       "\"\n\t\tbam lua \"pstfStIcon(" + args + ")\"\n" +
+       (hover ? std::string("\t\tignoreEvents\n") : "\t\ttooltip lua \"pstfStTip(" + args + ")\"\n") + "\t}\n";
   for (int k = 1; k <= 5; ++k) {
     const std::string ks = std::to_string(k);
-    m += Label(n + "G" + ks, "pstfStSeg(" + args + ", " + ks + ", false)", "\t\tfill 232 192 96 255\n");
-    m += Label(n + "R" + ks, "pstfStSeg(" + args + ", " + ks + ", true)", "\t\tfill 226 84 60 255\n");
+    m += Label(n + "G" + ks, on("pstfStSeg(" + args + ", " + ks + ", false)"), "\t\tfill 232 192 96 255\n");
+    m += Label(n + "R" + ks, on("pstfStSeg(" + args + ", " + ks + ", true)"), "\t\tfill 226 84 60 255\n");
   }
   return m;
 }
@@ -776,7 +788,7 @@ function pstfSvGuard(world)
 end
 )LUA" + "`\n";
   for (int i = 1; i <= kSaveBanners; ++i) {
-    const std::string n = std::to_string(i), on = "pstfSv[" + n + "].on";
+    const std::string n = std::to_string(i), on = Thru("pstfSv[" + n + "].on");
     m += "menu\n{\n\tname 'PSTF_SAVE" + n + "'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n\topacity lua \"pstfSvAlpha(" + n +
          ")\"\n";
     m += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfSvTick(" + n + ")\"\n\t}\n";
@@ -869,19 +881,18 @@ end
     m += "menu\n{\n\tname 'PSTF_CT" + n + "'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n\topacity lua \"pstfCtAlpha(" + n + ")\"\n";
     m += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfCtTick(" + n + ")\"\n\t}\n";
     // text lines (white, red for criticals); the engine's text shadow as the clip's dark drop shadow
-    m += "\tlabel\n\t{\n\t\tname \"pstfCtT" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + c + ".on and not " + c +
-         ".num\"\n\t\ttext lua \"" + c + ".t[1]\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point 18\n"
+    m += "\tlabel\n\t{\n\t\tname \"pstfCtT" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + Thru(c + ".on and not " + c + ".num") + "\"\n\t\ttext lua \"" + c + ".t[1]\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point 18\n"
          "\t\ttext shadow 1\n\t\ttext color lua \"" + c + ".c[1]\"\n\t\talign left center\n\t\tignoreEvents\n\t}\n";
     for (int k = 1; k <= kCtSegs; ++k) {
       const std::string ks = std::to_string(k);
-      m += "\tlabel\n\t{\n\t\tname \"pstfCtN" + n + "_" + ks + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + c + ".on and " + c +
-           ".num and " + c + ".n >= " + ks + "\"\n\t\ttext lua \"" + c + ".t[" + ks +
+      m += "\tlabel\n\t{\n\t\tname \"pstfCtN" + n + "_" + ks + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" +
+           Thru(c + ".on and " + c + ".num and " + c + ".n >= " + ks) + "\"\n\t\ttext lua \"" + c + ".t[" + ks +
            "]\"\n\t\ttext style \"normal\"\n\t\ttext font \"" + kCtNumFont + "\"\n\t\ttext point 26\n\t\ttext shadow 1\n\t\ttext color lua \"" + c +
            ".c[" + ks + "]\"\n\t\talign left center\n\t\tignoreEvents\n\t}\n";
     }
     // the strike: a dark rim under a bone line
-    m += Label("pstfCtSd" + n, c + ".on and " + c + ".s > 0", "\t\tfill 16 12 10 200\n");
-    m += Label("pstfCtSl" + n, c + ".on and " + c + ".s > 0", "\t\tfill 236 232 224 255\n");
+    m += Label("pstfCtSd" + n, Thru(c + ".on and " + c + ".s > 0"), "\t\tfill 16 12 10 200\n");
+    m += Label("pstfCtSl" + n, Thru(c + ".on and " + c + ".s > 0"), "\t\tfill 236 232 224 255\n");
     m += "}\n";
   }
   return m;
@@ -952,31 +963,30 @@ std::string BuildHudMenu(bool bg3, int party_max) {
     return "\t\ttext lua \"" + lua + "\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point " +
            std::to_string(pt) + "\n\t\ttext shadow 1\n\t\ttext color lua \"" + bgr + "\"\n\t\talign " + align + "\n";
   };
-  m += Label("pstfHoverName", "pstfHovOn()", text("pstfHovName()", 22, "0xE8ECF0", "left center"));
-  m += Label("pstfHoverLv", "pstfHovLvOn()", text("pstfHovLv()", 14, "0xA8B4BC", "left center"));
-  m += Label("pstfHoverSub", "pstfHovSubOn()", text("pstfHov.sub", 15, "0xB8C8D2", "center center"));
-  m += BamItem("pstfHoverTrack", "pstfHovHpOn()", "PFHPBAR", "0");
-  m += BamItem("pstfHoverFill", "pstfHovHpOn()", "PFHPFIL", "lua \"pstfHovHpFrame()\"");
-  m += BamItem("pstfHoverGlass", "pstfHovHpOn()", "PFHPBAR", "1");
-  m += Label("pstfHoverHp", "pstfHovHpOn()", text("pstfHovHp()", 14, "0xF4F4F4", "center center"));
-  m += Label("pstfHoverHit", "pstfHovHitOn()", text("pstfHovHit()", 20, "0xF4F4F4", "left center"));
+  m += Label("pstfHoverName", Thru("pstfHovOn()"), text("pstfHovName()", 22, "0xE8ECF0", "left center"));
+  m += Label("pstfHoverLv", Thru("pstfHovLvOn()"), text("pstfHovLv()", 14, "0xA8B4BC", "left center"));
+  m += Label("pstfHoverSub", Thru("pstfHovSubOn()"), text("pstfHov.sub", 15, "0xB8C8D2", "center center"));
+  m += BamItem("pstfHoverTrack", Thru("pstfHovHpOn()"), "PFHPBAR", "0");
+  m += BamItem("pstfHoverFill", Thru("pstfHovHpOn()"), "PFHPFIL", "lua \"pstfHovHpFrame()\"");
+  m += BamItem("pstfHoverGlass", Thru("pstfHovHpOn()"), "PFHPBAR", "1");
+  m += Label("pstfHoverHp", Thru("pstfHovHpOn()"), text("pstfHovHp()", 14, "0xF4F4F4", "center center"));
+  m += Label("pstfHoverHit", Thru("pstfHovHitOn()"), text("pstfHovHit()", 20, "0xF4F4F4", "left center"));
   for (int i = 1; i <= kHoverIcons; ++i) {
     m += StatusIconItems("-1", i);
     const std::string n = std::to_string(i);
-    m += Label("pstfHovIN" + n, "pstfStOn(-1, " + n + ")", text("pstfHovIconName(" + n + ")", 14, "0xD8E0E6", "left center"));
+    m += Label("pstfHovIN" + n, Thru("pstfStOn(-1, " + n + ")"), text("pstfHovIconName(" + n + ")", 14, "0xD8E0E6", "left center"));
   }
   m += "}\n";
   // --- the fight overlay ---
   m += "menu\n{\n\tname 'PSTF_TBC'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfTbcOpen = true\"\n\tonclose \"pstfTbcOpen = false\"\n";
-  m += Label("pstfPathLabel", "pstfPathLabelOn()",
-             "\t\ttext lua \"pstfPathText()\"\n\t\ttext style \"normal\"\n\t\talign center center\n");
-  m += Label("pstfPathAoo", "pstfPathAooOn()",
+  m += Label("pstfPathLabel", Thru("pstfPathLabelOn()"), text("pstfPathText()", 17, "pstfPathColor()", "center center"));
+  m += Label("pstfPathAoo", Thru("pstfPathAooOn()"),
              "\t\ttext lua \"'Provokes attack of opportunity'\"\n\t\ttext style \"normal\"\n\t\ttext shadow 1\n"
              "\t\ttext color lua \"0x4A5AE8\"\n\t\talign center center\n");
   for (int i = 1; i <= kHudFloats; ++i) {
     const std::string n = std::to_string(i);
-    m += Label("pstfFloat" + n, "pstfFloatOn(" + n + ")",
+    m += Label("pstfFloat" + n, Thru("pstfFloatOn(" + n + ")"),
                "\t\ttext lua \"pstfFloatText(" + n + ")\"\n\t\ttext style \"label\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   }
   for (int i = 1; i <= kHudCards; ++i) {
@@ -1012,9 +1022,9 @@ std::string BuildHudMenu(bool bg3, int party_max) {
     m += Label("pstfDiceSum", "pstfDiceLanded()", dtext("pstfTbc.dsum or ''", 20, "0xCCE4F0", "left center"));
     m += Label("pstfDiceResult", "pstfDiceLanded()", dtext("pstfTbc.dresult or ''", 13, "pstfDiceColor()", "left center"));
   }
-  m += Label("pstfTitle", "pstfTbc.on",
+  m += Label("pstfTitle", Thru("pstfTbc.on"),
              "\t\ttext lua \"pstfTitle()\"\n\t\ttext style \"label\"\n\t\talign center center\n");
-  m += Label("pstfMsg", "pstfMsgOn()",
+  m += Label("pstfMsg", Thru("pstfMsgOn()"),
              "\t\ttext lua \"pstfMsg()\"\n\t\ttext style \"label\"\n\t\talign center center\n");
   m += "}\n";
   // --- a maneuver's description (right-click on its hotbar button): the game's SPELL_DESCRIPTION panel ---
@@ -1043,6 +1053,10 @@ void AppendIcons(std::string* s, const std::vector<StatusIconView>& icons) {
   for (const StatusIconView& v : icons) {
     *s += "{b=\"";
     AppendEscaped(s, v.bam);
+    if (!v.label.empty()) {
+      *s += "\",t=\"";
+      AppendEscaped(s, v.label);
+    }
     std::snprintf(b, sizeof b, "\",n=%d,r=%d,d=%s,fit={%d,%d,%d,%d},f={", v.name_ref, v.rounds, v.debuff ? "true" : "false",
                   v.fit.x, v.fit.y, v.fit.w, v.fit.h);
     *s += b;
@@ -1082,10 +1096,10 @@ std::string BuildHudLua(const HudView& v) {
   std::string s = "pstfTbc = {on=";
   s += v.on ? "true" : "false";
   char b[256];
-  std::snprintf(b, sizeof b, ",round=%u,slot=%d,party=%s,move=%.2f,maxMove=%.2f,used=%s,acting=%s,pathFt=%d,lx=%d,ly=%d,aoo=%s",
+  std::snprintf(b, sizeof b, ",round=%u,slot=%d,party=%s,move=%.2f,maxMove=%.2f,used=%s,acting=%s,pathFt=%d,lx=%d,ly=%d,aoo=%s,far=%s",
                 v.round, v.slot, v.party_turn ? "true" : "false", v.move_ft, v.max_ft,
                 v.action_used ? "true" : "false", v.acting ? "true" : "false", v.path_ft, v.label_x,
-                v.label_y, v.provokes ? "true" : "false");
+                v.label_y, v.provokes ? "true" : "false", v.too_far ? "true" : "false");
   s += b;
   auto str = [&](const char* key, const std::string& val) {
     s += ",";

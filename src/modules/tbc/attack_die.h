@@ -8,6 +8,8 @@
 // face (speed carried on, no jump) and shows "[d20] + mod = total". A roll with no spin before it (an
 // attack of opportunity, a reaction) settles at once, as if it had spun kQuickMs. A spin whose swing went away without a roll
 // (target died, action cleared) fades out.
+// A hit the engine does not roll for (the target is helpless: held, unconscious) leaves the die still, no number up:
+// "Guaranteed hit" and why.
 //
 // Placement: above the bottom bar's left end, right of the BG3 portrait column and its status icons
 // (with 8 party members the column runs down to the bar), so the panel never covers a portrait.
@@ -57,6 +59,11 @@ inline std::string DieVerdict(int roll, bool success, bool crit, int outcome, in
   std::snprintf(b, sizeof b, "%s  (needs %d)", success ? "Hit" : "Miss", needs);
   return b;
 }
+
+// A hit without a roll: the big line and the small one.
+constexpr const char* kSureText = "Guaranteed hit";
+constexpr double kSurePoseMs = 60;
+inline const char* SureReason(bool helpless) { return helpless ? "due to helplessness" : "no roll needed"; }
 
 // --- motion ----------------------------------------------------------------------------------------
 constexpr double kSpinW1 = 0.0150, kSpinW2 = 0.0062;  // rad/ms about the throw's two axes
@@ -130,6 +137,8 @@ struct AttackDie {
   int32_t actor = -1, target = -1;
   int roll = 0, total = 0, needs = 0, outcome = 0;
   bool success = false, crit = false;
+  bool sure = false;       // Result: no roll; the die lies still and the text says why
+  bool sure_helpless = false;
   uint32_t fade_t = 0;     // Spin given up: fading since (0 = not)
   int32_t stalled = -1;    // gave up on this creature's swing (it never rolled): no new spin for it until it rolls
   int32_t armed = -1;      // its attack animation began: spins as soon as the die is free (while it still swings)
@@ -180,10 +189,24 @@ struct AttackDie {
     fade_t = 0;
     stalled = -1;
     armed = -1;
+    sure = false;
     actor = who, target = at;
     roll = nat < 1 ? 1 : (nat > 20 ? 20 : nat), total = tot, needs = need;
     success = ok, crit = is_crit, outcome = out;
     settle_ms = std::ceil(SettleMs(SpinPose(double(land_t - spin_t0), th), roll));  // whole ms: Settled and FrameAt agree
+  }
+
+  // The engine will hit, or just did, without a roll: the text shows at once.
+  void Sure(uint32_t now, int32_t who, int32_t at, bool helpless) {
+    phase = Result;
+    land_t = now;
+    settle_ms = 0;
+    fade_t = 0;
+    stalled = armed = -1;
+    actor = who, target = at;
+    roll = total = needs = outcome = 0;
+    success = sure = true, crit = false;
+    sure_helpless = helpless;
   }
 
   bool Visible() const { return phase != Idle; }
@@ -195,11 +218,15 @@ struct AttackDie {
     const double t = Since(now, land_t) - settle_ms - kShowMs;
     return t <= 0 ? 1.0 : std::max(0.0, 1.0 - t / kFadeMs);
   }
-  DieLook Look(uint32_t now) const { return Settled(now) ? AttackDieLook(roll, crit) : DieLook::Plain; }
+  DieLook Look(uint32_t now) const { return Settled(now) && !sure ? AttackDieLook(roll, crit) : DieLook::Plain; }
 
   ad::Frame FrameAt(uint32_t now) const {
     ad::Frame fr;
     fr.front_face = -1;  // spinning: every face its own small number
+    if (sure) {  // always the same pose, on an edge: it shows no result
+      fr.pose = SpinPose(kSurePoseMs, ad::MakeThrow(1));
+      return fr;
+    }
     if (phase == Spin || (phase == Result && Since(now, land_t) < 0)) {
       fr.pose = SpinPose(Since(now, spin_t0), th);
       return fr;

@@ -118,4 +118,17 @@ TEST_CASE("gameres: spell and item facts") {
   itm.resize(0x72);
   ItemFacts i;
   CHECK(ParseItem(itm, &i) && i.name == 7 && i.icon == "II020");
+  // abilities: 56 bytes each, type 0x00, target 0x0C, range 0x0E
+  CHECK(i.abilities.empty());
+  Put32(&itm, 0x64, 0x72), Put16(&itm, 0x68, 2);
+  itm.resize(0x72 + 2 * 56);
+  itm[0x72] = 1, itm[0x72 + 0x0C] = 1, itm[0x72 + 0x0E] = 2;
+  itm[0x72 + 56] = 3, itm[0x72 + 56 + 0x0C] = 4, itm[0x72 + 56 + 0x0E] = 180;
+  CHECK(ParseItem(itm, &i) && i.abilities.size() == 2);
+  CHECK(i.abilities[0].type == 1 && i.abilities[0].target == 1 && i.abilities[0].range == 2);
+  CHECK(i.abilities[1].type == 3 && i.abilities[1].target == 4 && i.abilities[1].range == 180);
+  // a spell: the first ability's target and range
+  spl.resize(0x72 + 40);
+  spl[0x72 + 0x0C] = 1, spl[0x72 + 0x0E] = 50;
+  CHECK(ParseSpell(spl, &s) && s.target == 1 && s.range == 50);
 }

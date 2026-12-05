@@ -400,7 +400,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   quick saves 000000001-* get overwritten by party8.lua). Spawned companions need their joining dialogue's
   own actions (Vhailor: `Polymorph(Vhailor)`, else the statue animation has no portrait/paper doll). `CheckSymbol` accepts bytes the party layout retargeted (manifest rewrite).
 - Maneuvers (`[tbc] maneuvers`, `opportunity_attacks`; rules in `src/modules/tbc/maneuvers.h`, GemRB fork port): Run,
-  Withdraw (party side only), Block, Trip/Knockdown on the hotbar (Block wears the engine's Guard icon; Guard is left out),
+  Withdraw (party side only), Block, Trip/Knockdown on the hotbar (icons: `python -I tools/make_move_bams.py
+  [--preview OUT.png]` from `graphics/move_*.jpg`; the engine's Guard button is left out),
   directed AI (`DirectedAi`: run to close, block when hurt and surrounded, 20 % takedowns), attacks of opportunity.
   Melee swings are Swing's Hit call **site 3** on Windows (Ignus' fire = site 1; roll log `(site N)`): the THAC0 / outcome
   filter sits there. Knocked down = op 0 AC -4 for 5 s (save vs death; +4 to hit it, gone with its round clock at its
@@ -431,6 +432,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   log `tbc: hover preview for X: <reason> (action N)` on each change. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_preview_cast.lua -Env @{PSTF_TEST_TICK='1'; PSTF_FEEDBACK_LOG='1'} -Until 'tbc_preview_cast: ok|TEST FAIL' -Close`
   (Dak'kon's Magic Missile: no line from the order until the missiles land, then it comes back).
+- Walking into reach (`[tbc] too_far`; pure rules `approach.h`, fields `engine/reach.*`): while aiming (hotbar spell/item, or a foe under the plain
+  cursor) the line ends where the creature will stop; not enough feet = red line, "Too far!" (Lua `pstfTbc.far`), and the order is refused with the
+  action kept. Engine fact: a walk path is searched on a thread and only `AIUpdateWalk` takes it (sprite +0x4508), which we hold at 0 feet, so
+  an order out of reach waited for ever; `Economy::Feed(.., pending)` sees the search (party turns only). Attacks with feet left still walk as near
+  as they can. Logs `tbc: X: order RES at ..: N ft to walk into reach ..: too far|walks`. Mouse and HUD (`[tbc] click_through`, `engine/ui_point.*`): the
+  engine's `uiIsPointOverMenu` takes every enabled item for solid, `ignoreEvents` or not; text over the world has `Thru(...)` in hud.cpp
+  (`not pstfThru and (..)`), a new label of that kind needs it too. Probe `PSTF_OverUi([x, y])` -> plain, through. Test: `tools\launch.ps1 -Save
+  000000126 -Lua tests\ingame\tbc_reach.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_reach: ok|TEST FAIL' -Close -Timeout 400`
+  (`tbc.too_far=0` or `tbc.click_through=0` fails it: the toggle checks). Look of the line (`[tbc] path_glow`, `DrawPathFloor`, shaders in
+  `soft_draw.cpp`): `tests\ingame\path_look.lua` (run line in its header).
 - Maneuver ground effects = filled noisy puffs (`src/modules/tbc/ground_fx.h`, `engine::DrawSoftPuffs`): Run dust burst +
   trail, Withdraw smoke burst + trail, knock-down dust. Look at them: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_groundfx.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='150'}
@@ -560,6 +571,22 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Close` (`cut=0` fails with 2 voices on NARRATIO: the toggle check). Probes `PSTF_VoiceCount(channel)`,
   `PSTF_Examine(strref)` (plays through the examine path; 828/856 = voiced Mortuary lines). Log `voice: dialogue ...`.
   Engine fact: channels 0 and 7..13 are "clear on play" yet a fire-and-forget examine line still stacks on channel 0.
+- Sounds at once (`[sound] max_voices`, default 64, 0 = vanilla, at most 240: OpenAL gives 256 sources, music and movies need some;
+  `src/modules/sound/`): the number both callers pass to `CSoundMixer::Initialize` (12 at start, 8 in `InitSound` after world map travel).
+  Engine fact: when full, a new sound replaces the one of lowest priority only if its own is higher (100 * (20 - channel) + 0..99), else it
+  is never played. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\sound_voices.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
+  -Until 'sound_voices: ok|TEST FAIL' -Close` (`sound.max_voices=0` fails it: the toggle check). Probes `PSTF_SoundVoices()` -> limit, in use,
+  peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
+- Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
+  which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
+  off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
+  play by themselves when shown, the journal on a click (icon `PFVOICE`, `make_hud_bams.py --only PFVOICE`). Test: `tools\launch.ps1 -Save 000000126
+  -Lua tests\ingame\text_voice.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'text_voice: ok|TEST FAIL' -Close -Timeout 240`
+  (`voice.quests=0` fails it: the toggle check). Probes `PSTF_TextVoiceHas(strref)`, `PSTF_ItemDescription(res, identified)`, Lua `pstfTv` (ref = what
+  plays); log `voice: text quest strref N ... played|stopped (why)`. Engine facts: quest state, journal entries and bestiary variants are strrefs in
+  Lua (`quests[i].entries[n].id`, `journalDisplay[row].text`, `bestiary[i].descN` by a script variable); white NOTE text is `^N...^-` in the TLK.
+  Biographies: `characters[currentID].biography` = one fixed strref per member (`CPlanescape::GetBiography`, 38787, 39423..39429); test
+  `tests\ingame	ext_voice_bio.lua` (save 000000200, env as above, `-Until 'text_voice_bio: ok|TEST FAIL'`; `voice.biography=0` fails it).
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
   effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,
   poisoned = venom dripping from the chest, silenced = white sparks + burst), timings/rates/sizes ported from the NWN models
@@ -611,8 +638,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Save stats in tests: `ChangeStat(Myself,SAVEVSSPELL,1,SET)` always saves, 30 never (-10 does not save).
 - BG3 combat text (`[tbc] combat_text`, rules `src/modules/tbc/combat_text.h`, reference youtube.com/watch?v=mfZz9N57glw):
   nothing rises; a line sits at the world point where the creature's head was (slots from the top down, neighbours
-  share rows), fades at 2.3-2.8 s. Damage = bare number coloured by damage type (white weapons), numbers within
-  0.4 s share a row, a weapon hit's numbers of one colour within 0.1 s add up (`kCtMergeMs`; weapon = floater type 3,
+  share rows), fades at 2.3-2.8 s. Damage = bare number coloured by damage type (white weapons), each glides to a random
+  spot round the body (at most a fifth of a number covered, `CtCover`), a weapon hit's numbers of one colour within 0.1 s add up (`kCtMergeMs`; weapon = floater type 3,
   `kFloaterWeaponHit`; dagger 1d6+1 = "7", log `tbc: text over X: N added to the same damage type's weapon number`;
   spells/scripts (type 2) and heals never add up: Magic Missile bolts show each; floater log has the damage effect's parent), heals green, "Miss!" xor "Critical Miss!", "Critical Hit!" red, a status's name on start and
   struck through (left to right) on end, casts show the spell name, "Trip: Missed/Failed/Success"; the save banner takes a slot.
@@ -624,6 +651,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   seen, taken, added. Log `tbc: floater "..."` (first 80) and `tbc: text over X: ...`. UI text widths: Lua
   `pstfTextWidth(t, pt)` (Infinity_GetContentHeight only wraps between words: one word needs the ' |' calibration).
   Shots of UI need `PSTF_SHOT_DIR` (`PSTF_LightShot` is the world pass only, no menus).
+- Conditions (`[tbc] conditions`, pure `src/modules/tbc/conditions.h`: STATE bits + running effects -> Paralyzed, Unconscious, ...): combat
+  text on start / struck through on end (`StatusWatch`; also bystanders the party sees), hover card and portraits (`ShownStatuses`; the spell
+  behind a condition is left out there; `PSTF_Status` stays per spell/item). Engine fact: PST has one bit, STATE_HELPLESS 0x20, for
+  sleep (op 39) and holds (109/157/175/185): the effect's opcode tells them apart. Yellow pulse (`[statusfx] paralysis`): the creature's blit drawn again
+  into our mask (`gl_world SetSpriteMark`, `engine::RenderingSprite`), glow shader `kPulseFs`. Test: `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\conditions.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'conditions: ok|TEST FAIL' -Close` (`tbc.conditions=0` fails it:
+  the toggle check). Probes `PSTF_Conditions(id)`, `PSTF_StatusFxPulse([on])` -> on, paralyzed, marks, frames, ids. Log `tbc: X: condition N on|off`.
+- Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
+  hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
+  set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).
+  S185 reports `held zombie acted` when a held one's script picks Attack in the tick before `cannot act` ends its turn (action used, 0 swings): depends on who is held.
 - Neutrals in fights (census.h): a neutral (EA 31..199) joins only while fighting a combatant (its attack/spell target
   is one, or a combatant targets it: sprite +0x4940 target id, `UpdateTarget`), on the other side; a combatant whose EA
   crosses a cutoff changes sides (`Director::SetSide`, log `tbc: X changes sides`). Test: `tools\launch.ps1 -Save 000000126
@@ -855,6 +893,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools/hires/seam_check.py [--only ..] --crops DIR` (flags are mostly real edges in the art: compare with the x1). Download:
   `pack_release.py --only areas`. Doors: `tests\ingame\hires_door.lua`
   (save 000700064, same env, shots `logs\hires_door_{1,2,3}.bmp`); `hires_area.lua` runs with any save (shot `logs\hires_area.bmp`).
+- Main menu title (`[menu] title`, `src/modules/menu/`): `python -I tools/make_menu_title.py [--preview OUT.png]` -> `data/menu/STARTBG.MOS` +
+  `MOS9500.PVRZ` (only the changed rectangle; the rest points at the game's own pages), deployed to `assets\menu`, an engine override folder.
+  Letters: `graphics/forever_title.png`. Tests: `python -m pytest tests/tools/test_menu_title.py -q`, look: `tests\ingame\menu_title.lua`
+  (run line in its header; `Infinity_PushMenu('BACKGROUND_START')` shows the menu picture over the world).
 - Creatures the engine does not draw (sprite +0x3910, action `SetRenderable`; big spells hide the whole street): every overlay of
   ours asks `engine::HiddenSprite(info, "feature")` first (log `sprites: X is not drawn by the engine ...`), a new one must too.
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\renderable.lua -Env @{PSTF_TEST_TICK='1'} -Until 'renderable: ok|TEST FAIL'

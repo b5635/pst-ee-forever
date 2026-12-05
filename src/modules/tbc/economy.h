@@ -342,8 +342,15 @@ struct Economy {
     return true;
   }
 
-  EconomyStep Feed(uint32_t dt, double moved_ft, bool has_path, uint16_t action) {
+  // `pending`: the engine still searches its walk path (a party member's own turn only; the caller passes false for
+  // the AI). An order that has to walk first is not the action yet. The path comes only through AIUpdateWalk, which is
+  // held once the feet are spent: without this a cast at someone out of range was "in progress" forever.
+  EconomyStep Feed(uint32_t dt, double moved_ft, bool path_now, uint16_t action, bool pending = false) {
     EconomyStep out;
+    // a new order with the action already spent is refused at once, not after its walk
+    const bool no_action = pending && !path_now && action_used && !acting && !walk_only && !IsMoveAction(action) &&
+                           !IsIdleAction(action) && !IsForcedCast(action);
+    const bool has_path = path_now || (pending && !no_action);
     total += dt;
     since_swing += dt;
     const bool g12_off = !instant_free && IsG12Action(action);

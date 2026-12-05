@@ -538,6 +538,7 @@ std::vector<EffectEntry> EffectEntries(int32_t id) {
   static const int ok = AllOk({sym::kRvaEffResLea}) ? 1 : 0;
   const uint64_t p = ok && ClockSymbolsOk() ? LookupSprite(id) : 0;
   if (!p) return out;
+  const uint64_t g = GameObject();
   for (uint32_t off : {sym::kOffSpriteEffTimed, sym::kOffSpriteEffEquip}) {
     uint64_t node = R<uint64_t>(p + off + 8);
     for (int guard = 0; node && guard < 4096 && PlausiblePtr(node); ++guard) {
@@ -550,6 +551,7 @@ std::vector<EffectEntry> EffectEntries(int32_t id) {
       e.type = R<uint32_t>(eff + sym::kOffEffType);
       e.equipped = off == sym::kOffSpriteEffEquip;
       e.param1 = R<uint32_t>(eff + sym::kOffEffParam1);
+      if (g && e.type == 4096) e.left = static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffTick) - R<uint32_t>(g + 0x7820));
       for (int i = 0; i < 8; ++i) {
         const char c = R<char>(eff + sym::kOffEffParentRes + i), r = R<char>(eff + sym::kOffEffRes + i);
         e.parent[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -1061,6 +1063,14 @@ uint8_t HookHit(uint8_t site, void* self, void* target, void* item, int ability,
     if (r && crit && *crit) e.crit = true;
     e.natural = natural;
     e.foreseen = !natural || (e.roll >= natural) == (r != 0);
+  } else if (g_rolls.size() == n0 && r && self && target && g_rolls.size() < 64) {
+    RollEvent e;
+    e.actor = IdOf(self);
+    e.target = IdOf(target);
+    e.success = e.sure = true;
+    e.helpless = (R<uint32_t>(Stats(reinterpret_cast<uint64_t>(target))) & 0x20) != 0;
+    e.site = site;
+    g_rolls.push_back(e);
   }
   g_hit_target = prev;
   g_hit_site = prev_site;

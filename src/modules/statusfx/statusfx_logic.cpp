@@ -1238,6 +1238,10 @@ void Watcher::Step(int32_t id, uint32_t state, double now, System* sys) {
   }
 }
 
+float PulseAt(double t) {
+  return 0.625f + 0.375f * static_cast<float>(std::cos(2 * 3.14159265358979 * t / kPulseSeconds));
+}
+
 // --- damage hits ---------------------------------------------------------------------------------------
 int DamageFx(uint32_t bits, Fx out[8]) {
   static const struct {

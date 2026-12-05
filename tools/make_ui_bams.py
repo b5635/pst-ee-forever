@@ -1,16 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """BAMs for the turn-based hotbar (deployed into the game's override folder by tools/deploy.ps1).
 
-    python -I tools/make_ui_bams.py [--gemrb D:\\gemrb]
+    python -I tools/make_ui_bams.py
 
   PFENDTRN.BAM  End Turn button from graphics/end_turn.jpg (72x72; frames 0 normal, 1 pressed/lit,
                 2 = 1, 3 disabled)
-  PFTRIP.BAM, PFWITHDR.BAM, PFSPRINT.BAM  the GemRB fork's turn-based move icons (tbtrip, tbwithdr,
-                tbrun: 32x32, same frame layout), copied as they are
   PFPAGEUP.BAM, PFPAGEDN.BAM  hotbar page buttons: gold arrow on a dark plate (22x36, same frames)
+The maneuver icons come from make_move_bams.py.
 """
-import argparse
-import shutil
 import struct
 from pathlib import Path
 
@@ -96,16 +93,10 @@ def page_arrow(name, up, w=22, h=36):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--gemrb", default=r"D:\gemrb")
-    a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     end_turn()
     page_arrow("PFPAGEUP.BAM", True)
     page_arrow("PFPAGEDN.BAM", False)
-    src = Path(a.gemrb) / "gemrb" / "override" / "pst"
-    for name, out in (("tbtrip.bam", "PFTRIP.BAM"), ("tbwithdr.bam", "PFWITHDR.BAM"), ("tbrun.bam", "PFSPRINT.BAM")):
-        shutil.copyfile(src / name, OUT / out)
     for p in sorted(OUT.glob("*.BAM")):
         print(p.name, p.stat().st_size)
 

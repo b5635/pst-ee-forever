@@ -28,11 +28,21 @@ struct SpellFacts {
   int32_t name = -1;    // identified name strref (0x08)
   uint32_t flags = 0;   // 0x18 (bit 10 = hostile)
   std::string icon;     // spellbook icon (0x3A), else the first ability's icon
+  int range = -1;       // first ability's range in search-map cells (0x0E; 0xFFFF = no limit), -1: no ability
+  int target = 0;       // first ability's target type (0x0C: 1 creature, 3 dead one, 4 any point, 5/7 the caster)
 };
 bool ParseSpell(const std::vector<uint8_t>& spl, SpellFacts* out);
+struct ItemAbility {
+  int type = 0;    // 0x00: 1 melee, 2 ranged, 3 magical, 4 launcher
+  int target = 0;  // 0x0C, as SpellFacts
+  int range = 0;   // 0x0E
+};
 struct ItemFacts {
   int32_t name = -1;    // identified name (0x0C), else unidentified (0x08)
   std::string icon;     // inventory icon (0x3A)
+  int32_t desc = -1;             // unidentified description (0x50)
+  int32_t desc_identified = -1;  // identified description (0x54)
+  std::vector<ItemAbility> abilities;
 };
 bool ParseItem(const std::vector<uint8_t>& itm, ItemFacts* out);
 

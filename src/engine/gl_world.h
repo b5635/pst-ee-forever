@@ -209,6 +209,10 @@ void SetSpriteReplace(ReplaceWantFn want, CaptureBeginFn begin, ReplaceEndFn end
 // The same for spell effects: an FX-surface blit of one cell, whatever its blend (multiply excepted), asks this first.
 // Its effect mask and emissive copies are the module's image too. Needs SetSpriteReplace's begin and end.
 void SetEffectReplace(ReplaceWantFn want);
+// Marked creatures (statusfx's paralysis pulse): each normal-blend creature blit asks want(feet, blit rect), draw space;
+// a wanted one is drawn a second time, as it shows (HD or not, walls cut out), between begin and end into the module's buffer.
+using MarkWantFn = bool (*)(int anchor_x, int anchor_y, const int blit[4]);
+void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end);
 // Pure: the feet and frame rect of an FX-surface cell drawn at (cell_x, cell_y) inside a surface whose
 // source rect is [f0, f2) and that is blitted at x (FXBltToBack: x = pos - ref; flag 0x10 mirrors).
 inline void FxCellRect(int x, int f0, int f2, int cell_x, int w, int cx, bool mirror, int* anchor_x, int* left) {
