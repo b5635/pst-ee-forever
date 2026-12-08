@@ -287,18 +287,27 @@ void Trace(char path, uint64_t cell, uint32_t flags, int w, int h) {
 struct ScratchRegion {
   int v[4];
 };
+// The base is read from the engine's own `lea` at install, not folded from a constant. MSVC 17.x at /O2
+// vectorises a write to a *constant* address into four MOVD stores, and MOVD cannot carry a 64-bit
+// absolute displacement: the shipped build folded all four to disp32 = 0 and every HD sprite
+// replacement died writing to address 0 (pst_forever.dll+0x95343, right after the batch flush below).
+// A base computed at run time keeps the address in a register, whatever the optimiser does.
+uint64_t g_scratch = 0;  // scratch surface base; 0 until InstallGlowGather checked the reference
+
 ScratchRegion ReadScratch() {
-  ScratchRegion r;
+  ScratchRegion r = {};
+  if (!g_scratch) return r;
   for (int i = 0; i < 2; ++i) {
-    r.v[2 * i] = R<int>(sym::kVaScratch + i * sym::kScratchStride + sym::kOffScratchX);
-    r.v[2 * i + 1] = R<int>(sym::kVaScratch + i * sym::kScratchStride + sym::kOffScratchY);
+    r.v[2 * i] = R<int>(g_scratch + i * sym::kScratchStride + sym::kOffScratchX);
+    r.v[2 * i + 1] = R<int>(g_scratch + i * sym::kScratchStride + sym::kOffScratchY);
   }
   return r;
 }
 void WriteScratch(const ScratchRegion& r) {
+  if (!g_scratch) return;
   for (int i = 0; i < 2; ++i) {
-    *reinterpret_cast<int*>(sym::kVaScratch + i * sym::kScratchStride + sym::kOffScratchX) = r.v[2 * i];
-    *reinterpret_cast<int*>(sym::kVaScratch + i * sym::kScratchStride + sym::kOffScratchY) = r.v[2 * i + 1];
+    *reinterpret_cast<int*>(g_scratch + i * sym::kScratchStride + sym::kOffScratchX) = r.v[2 * i];
+    *reinterpret_cast<int*>(g_scratch + i * sym::kScratchStride + sym::kOffScratchY) = r.v[2 * i + 1];
   }
 }
 bool g_scratch_ok = false;  // the scratch reference checked (InstallGlowGather); no re-draws without it
@@ -607,7 +616,14 @@ bool InstallGlowGather() {
     return false;
   const sym::Symbol* sc = Find(sym::kRvaScratchLea);
   g_scratch_ok = sc && CheckSymbol(*sc);
-  if (!g_scratch_ok) Log("lighting: scratch surface reference changed: no emissive/coverage/mask re-draws");
+  // The base is read out of the lea we just verified, so it is a run-time value: MSVC folds a constant
+  // destination into MOVD stores that cannot encode it (gl_world.cpp WriteScratch).
+  const uint64_t site = g_scratch_ok ? sym::kImageBase + sc->rva : 0;
+  g_scratch = g_scratch_ok ? sym::LeaTarget(site, R<uint32_t>(site + 3)) : 0;
+  if (!g_scratch_ok)
+    Log("lighting: scratch surface reference changed: no emissive/coverage/mask re-draws");
+  else
+    Log("lighting: scratch quad at %llX", static_cast<unsigned long long>(g_scratch));
   // Cell hooks first: RenderTexture only reads what they set.
   g_render3d = reinterpret_cast<Cell10Fn>(InlineHook(*r3, sym::kRender3dCopy, reinterpret_cast<void*>(&Render3dDetour)));
   g_fx_render3d =
@@ -663,6 +679,12 @@ void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_
   *pure = g_fx_pure;
   *softened = g_fx_soft;
   *cells = g_fx_cells_seen;
+}
+
+void ScratchQuad(uint64_t* base, int xy[4]) {
+  *base = g_scratch;
+  const ScratchRegion r = ReadScratch();
+  for (int i = 0; i < 4; ++i) xy[i] = r.v[i];
 }
 
 void SetEmissiveCallbacks(EmitFn emit, EmisBeginFn begin, CaptureEndFn end) {

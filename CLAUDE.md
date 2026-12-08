@@ -147,6 +147,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   vectored handler in `src/core/crashlog.cpp`. Every tick handler and the world overlay run under SEH (`GuardedCall`):
   a fault there logs `faulted` and turns that feature off instead of closing the game.
 - Release builds have a PDB and `build/Release/pst_forever.map`. Live debugging: `cdbX64 -p <pid>` (attach) is fine.
+- A DLL from CI or a release zip has **no matching .map**: the GitHub runner builds with VS 2022, whose layout differs
+  from our VS 2019 `build/Release` (so `tools/crash.py` misnames our frames there). Name a deployed RVA with
+  `python -I tools/dll_off.py --dll <that DLL> [--map <a local build's .map>] [--bytes|--func|--str|--scan] RVA ...`:
+  RVA -> file offset, disassembly, and the map symbol of a local build whose instruction sequence matches (compare
+  `--bytes` of the crash RVA in both files first: same bytes = same bug). `--scan` lists every `.text` instruction whose
+  memory operand is the absolute address 0 — see the next bullet.
+- **Compiler hazard:** MSVC 2022 at /O2 vectorises a write to a *constant* engine address into MOVD stores, and MOVD
+  cannot carry a 64-bit absolute displacement, so the emitted `disp32` is 0 and the write lands at address 0 (the 0.1.9
+  crash: `pst_forever.dll+0x95343`, `engine::RenderTextureDetour` putting the scratch-surface region back after a batch
+  flush; the `/Fa` listing still prints the semantic address, only the bytes say `[0]`). VS 2019 does not fold it, so
+  `check.ps1` cannot see this. Fixed by taking the base from the engine's own bytes at install (`sym::LeaTarget`,
+  `gl_world.cpp g_scratch`): an address in a register is never folded. Guard: `tests/tools/test_dll_codegen.py` scans
+  every built DLL for address-0 operands (only `pstf::InjectedFault`, the `PSTF_FAULT` probe, may write to 0).
 - Never dereference engine pointers without `Plausible()` (sprites.cpp): free object-array slots hold -1.
 
 ## Working rules
@@ -861,7 +874,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `D:\hires\venv\Scripts\python.exe -I tools/hires/recolor_sim.py BAM FRAME OUT.png` (hue leak, exit 1 over the limit). Weapons in party hands are the same case
   (palette block 7, item opcode 7 place 21 = PAL32 row): `tests\ingame\hires_weapon_colour.lua` (run line in its header), sheet
   `python -I tools/hires/weapon_shots.py OUT.png`. Probe `PSTF_HiresSprites([on])`; `PSTF_LightShot(path, 1)`
-  = full-size shot.
+  = full-size shot. Probe `PSTF_ScratchQuad()` -> `base=14601AEC0 s0=x,y s1=x,y`: the scratch-surface region an HD
+  sprite replacement re-draws after a batch flush (`engine::ScratchQuad`); `base=0` = the engine's scratch reference
+  did not match, so no re-draw is made and the sprite samples the first object of the batch. `hires_sprites.lua`
+  asserts the base is the engine's own quad (0.1.9 crashed writing that region to address 0 — see "Compiler hazard").
 - HD area animations (`[hires] animations`, files `assets\hires\anims`): drawn through the effect hook, one tint per picture (shader
   `u_flat`). Art: `farm.py --kinds anims`, `tools/hires/area_anims.py list|build|motion|sheet OUT.png BAM`. Test: `tools\launch.ps1 -Save
   000700019 -Lua tests\ingame\hires_anims.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_anims: ok|TEST FAIL' -Close`

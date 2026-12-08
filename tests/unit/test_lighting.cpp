@@ -78,6 +78,21 @@ TEST_CASE("lighting: manifest call sites reach the functions they name") {
   CHECK(sym::kAreaTypeReadBytes[4] == sym::kOffAreaType);
 }
 
+TEST_CASE("lighting: the scratch region our re-draws write back is the engine's own quad") {
+  // gl_world.cpp takes the base from these bytes at install (sym::LeaTarget), not from a constant:
+  // MSVC 2022 folds a constant destination into four MOVD stores, and MOVD cannot carry a 64-bit
+  // absolute displacement - the shipped 0.1.9 build emitted disp32 = 0 and every HD sprite
+  // replacement died writing to address 0 (pst_forever.dll+0x95343, right after the batch flush).
+  int32_t d = 0;
+  std::memcpy(&d, sym::kScratchLeaBytes + 3, 4);
+  CHECK(sym::LeaTarget(sym::kImageBase + sym::kRvaScratchLea, static_cast<uint32_t>(d)) == sym::kVaScratch);
+  // The two surfaces' [2]/[3], the region the next textured quad samples: nearest at +0, linear at +48.
+  CHECK(sym::kVaScratch + sym::kOffScratchX == 0x14601AEC8ull);
+  CHECK(sym::kVaScratch + sym::kOffScratchY == 0x14601AECCull);
+  CHECK(sym::kVaScratch + sym::kScratchStride + sym::kOffScratchX == 0x14601AEF8ull);
+  CHECK(sym::kVaScratch + sym::kScratchStride + sym::kOffScratchY == 0x14601AEFCull);
+}
+
 TEST_CASE("lighting: lights.txt parse (GemRB ParseValid / ParseKeyLine)") {
   const char* text =
       "# GemRB baked scene lights\nversion 1\nsize 100 80\nunknown 1 2 3\n"

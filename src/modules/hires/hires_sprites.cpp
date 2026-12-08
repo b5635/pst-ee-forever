@@ -790,6 +790,21 @@ int __cdecl LuaSprites(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_ScratchQuad() -> "base=14601AEC0 s0=x,y s1=x,y". The scratch-surface region our HD sprite
+// replacement re-draws after a batch flush; base 0 = the engine's scratch reference did not match, so
+// no re-draw is made (the sprites would then sample the first object of the batch).
+int __cdecl LuaScratchQuad(engine::LuaState* L) {
+  uint64_t base = 0;
+  int xy[4] = {0, 0, 0, 0};
+  engine::ScratchQuad(&base, xy);
+  char b[160];
+  snprintf(b, sizeof b, "base=%llX s0=%d,%d s1=%d,%d", static_cast<unsigned long long>(base),
+           xy[0], xy[1], xy[2], xy[3]);
+  Log("lua: PSTF_ScratchQuad -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
 // PSTF_HiresEffects([on[, n]]) (n = log what the engine drew for the next n effect draws) -> "on=1 files=.. draws=.. again=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. last=RES"
 // (again = effect mask and emissive copies; loads and later are shared with the sprites).
 int __cdecl LuaEffects(engine::LuaState* L) {
@@ -842,6 +857,7 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
+  dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible
   g_on = IniBool(ini, "hires.sprites", false);
   const bool fx = IniBool(ini, "hires.effects", false), anims = IniBool(ini, "hires.animations", false);
   g_fx_on = fx || anims;  // one set of files: the engine draws an area animation as it draws an effect

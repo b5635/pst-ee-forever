@@ -39,6 +39,10 @@ function pstfTestTick()
   if n == 205 then
     local s = PSTF_HiresSprites()
     PSTF_Note('moving on ' .. (string.match(s, 'last=(%w+)') or '?'))
+    -- The replacement re-draws the engine's quad after a batch flush: it needs the scratch-surface
+    -- region from the engine's own reference (0.1.9 crashed writing it to address 0).
+    local q = PSTF_ScratchQuad()
+    if string.match(q, 'base=14601AEC0') == nil then return fail('scratch quad: ' .. q) end
   end
   if n == 395 then PSTF_CenterOn(tno) end
   pair(400, 'stand')
@@ -53,7 +57,7 @@ function pstfTestTick()
   if n == 430 then
     local s = PSTF_HiresSprites()
     if field(s, 'draws') ~= field(before, 'draws') then return fail('still drawing with sprites off: ' .. s) end
-    PSTF_Note('hires_sprites: ok ' .. PSTF_HiresSprites(1))
+    PSTF_Note('hires_sprites: ok ' .. PSTF_HiresSprites(1) .. ' ' .. PSTF_ScratchQuad())
     pstfTestTick = nil
   end
 end

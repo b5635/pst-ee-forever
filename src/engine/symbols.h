@@ -773,6 +773,10 @@ inline constexpr uint8_t kScratchLeaBytes[] = {0x48, 0x8D, 0x05, 0xDE, 0x42, 0xB
 constexpr uint32_t kRvaScratchLea = 0x4B6BDB;
 constexpr uint64_t kVaScratch = 0x14601AEC0ull;
 constexpr uint32_t kScratchStride = 48, kOffScratchX = 8, kOffScratchY = 12;
+// The target of an engine `lea reg, [rip+disp32]` (REX.W 8D 05 disp32: 7 bytes) standing at `site`.
+// Takes a data address from the bytes we verified at run time rather than folding a constant: a
+// constant destination address can be folded into an SSE store that cannot encode it (gl_world.cpp).
+constexpr uint64_t LeaTarget(uint64_t site, uint32_t disp) { return site + 7ull + disp; }
 // Prologues (phase 2 replaces program handles after DrawInit_GL; listed now so a game update is caught):
 // DrawInit_GL lin 63CD40 / win 1404B6080, DrawCreateProgram_GL(slot, vs, fs) lin 63C990 / win 1404B4A60,
 // DrawBeginScaled_GL lin 63B330 / win 1404B4340, DrawEndScaled_GL lin 63C340 / win 1404B4E20,

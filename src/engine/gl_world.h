@@ -226,6 +226,11 @@ inline void FxCellRect(int x, int f0, int f2, int cell_x, int w, int cx, bool mi
 }
 // Probe: FX-surface blits this session (all / pure effect / softened draws) and cells seen in them.
 void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_t* cells);
+// Probe: the scratch-surface quad our re-draws put back after a batch flush (symbols.h kVaScratch).
+// base = the VA the engine's own DrawLockSurface_GL lea points at (0 = that reference did not match,
+// so no re-draw is made); xy[0..1] = the nearest surface's last locked region, xy[2..3] = the linear
+// one's (what the next textured quad samples). Game thread.
+void ScratchQuad(uint64_t* base, int xy[4]);
 // Probe: RenderTexture calls (all / in the armed world pass), Render3d calls, OR of world-pass flags.
 // Probe: log each distinct draw (Render3d '3', FXRender3d 'X', RenderTexture with cell 'R' / from the FX
 // surface 'F') of cells whose resref starts with `prefix` ("" = off).
