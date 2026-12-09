@@ -21,14 +21,23 @@ jobs:
         with:
           fetch-depth: 0   # git describe for the version
 
+      # -T v142 = the VS 2019 compiler, the one every local build and in-game test uses. The VS 2022 compiler
+      # turned a write to a fixed engine address into a write to address 0 (the 0.1.9 crash,
+      # docs/CRASH_SCRATCH_MOVD.md), and its DLL layout does not match our local .map files.
       - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T v142
 
       - name: Build
         run: cmake --build build --config Release -- /m /nologo /v:m
 
       - name: Unit tests
         run: build\Release\pstf_tests.exe
+
+      # Fails on any instruction in the DLL that reads or writes address 0 (only the PSTF_FAULT probe may).
+      - name: Codegen guard
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest tests/tools/test_dll_codegen.py -q
 
       - name: Package
         shell: powershell

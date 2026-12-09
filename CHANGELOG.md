@@ -4,6 +4,13 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.10 - 2026-12-08
+
+### Fixed
+- **The game no longer crashes with HD creatures, effects or area animations on.** In 0.1.9 it closed the moment the first HD sprite was
+  drawn, usually right after loading a save. The release build put one of our writes at address 0. If you turned `sprites` or `animations`
+  off to get around it, you can turn them back on.
+
 ## v0.1.9 - 2026-12-04
 
 ### Added
