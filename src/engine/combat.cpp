@@ -846,6 +846,17 @@ uint64_t ViewArea() {
   const uint64_t a = R<uint64_t>(g + sym::kOffGameAreas + 8ull * R<uint8_t>(g + sym::kOffGameVisibleIdx));
   return PlausiblePtr(a) ? a : 0;
 }
+}  // namespace
+
+uint64_t VisibleAreaKey() { return ViewArea(); }
+
+int VisibleBattleCounter() {
+  static const int ok = AllOk({sym::kRvaBattleCounter}) ? 1 : 0;
+  const uint64_t a = ok ? ViewArea() : 0;
+  return a ? R<int32_t>(a + sym::kOffAreaBattleCounter) : -1;
+}
+
+namespace {
 bool CameraOk() {
   static const int ok = AllOk({sym::kRvaSetViewPos, sym::kRvaCenterLeaderJmp, sym::kRvaVisibleArea}) ? 1 : 0;
   return ok != 0;

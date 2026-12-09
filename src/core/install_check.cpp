@@ -23,12 +23,12 @@ std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t b
       w.push_back("Couldn't read Torment.exe to check its version.");
       break;
     case ExeKind::X86:
-      w.push_back("This Torment.exe is the old 32-bit build. PST Forever needs the 64-bit GOG 3.2.2.0 build, so "
-                  "the mod stays off. Update the game in GOG Galaxy or reinstall it from a current GOG installer.");
+      w.push_back("This Torment.exe is the old 32-bit build. PST Forever needs the 64-bit 3.2.2.0 build, so "
+                  "the mod stays off. Update the game in GOG Galaxy or Steam, or reinstall it.");
       break;
     case ExeKind::Other:
-      w.push_back("This Torment.exe isn't the GOG 3.2.2.0 build PST Forever is made for, so the mod stays off. "
-                  "Other versions (Steam, older GOG builds) aren't supported.");
+      w.push_back("This Torment.exe isn't the 3.2.2.0 build (GOG or Steam) PST Forever is made for, so the mod stays off. "
+                  "Older versions aren't supported.");
       break;
   }
   if (lighting_on && baked_areas == 0)

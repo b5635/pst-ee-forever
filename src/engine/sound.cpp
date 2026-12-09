@@ -25,6 +25,9 @@ constexpr ptrdiff_t kCStringLength = -8;
 // CSoundImp CResRef at +0x10 (win Play body 140494C44 "lea rcx,[rdi+10h]; call CResRef::GetResRef").
 constexpr size_t kSoundImp = 0x18;
 constexpr size_t kImpResRef = 0x10;
+// CSoundImp OpenAL source id at +0x68, set by Play: win CSoundImp::Stop 140495AE0 "mov ecx,[rbx+68h]; ... call
+// cs:__imp_alSourceStop" (lin 66B490 L19 `alSourceStop()` with this+26 dwords as the test).
+constexpr size_t kImpSource = 0x68;
 
 using SetChannelFn = int(__fastcall*)(void* snd, int channel, void* area);
 using SetResRefFn = void*(__fastcall*)(void* snd, const char* resref, int, int);
@@ -52,6 +55,37 @@ void* Mixer() {
 }
 
 uint8_t* Sound(StrRes* r) { return reinterpret_cast<uint8_t*>(r) + kStrResSound; }
+
+// OpenAL (Torment.exe imports OpenAL32.dll): source state, buffer, offset.
+constexpr int kAlBuffer = 0x1009, kAlSourceState = 0x1010, kAlPlaying = 0x1012, kAlSecOffset = 0x1024;
+struct Al {
+  void(__cdecl* geti)(uint32_t, int, int*) = nullptr;
+  void(__cdecl* getf)(uint32_t, int, float*) = nullptr;
+  void(__cdecl* setf)(uint32_t, int, float) = nullptr;
+  void(__cdecl* stop)(uint32_t) = nullptr;
+  bool ok = false;
+};
+const Al& AlApi() {
+  static const Al al = [] {
+    Al a;
+    HMODULE m = GetModuleHandleA("OpenAL32.dll");
+    if (!m) return a;
+    a.geti = reinterpret_cast<decltype(a.geti)>(GetProcAddress(m, "alGetSourcei"));
+    a.getf = reinterpret_cast<decltype(a.getf)>(GetProcAddress(m, "alGetSourcef"));
+    a.setf = reinterpret_cast<decltype(a.setf)>(GetProcAddress(m, "alSourcef"));
+    a.stop = reinterpret_cast<decltype(a.stop)>(GetProcAddress(m, "alSourceStop"));
+    a.ok = a.geti && a.getf && a.setf && a.stop;
+    return a;
+  }();
+  return al;
+}
+int AlGet(uint32_t source, int what) {
+  int v = 0;
+  if (AlApi().ok && source) AlApi().geti(source, what, &v);
+  return v;
+}
+// Our source still plays our buffer (the mixer reuses sources: the buffer tells ours apart).
+bool Ours(const SoundHandle& h) { return h.source && h.buffer && AlGet(h.source, kAlBuffer) == static_cast<int>(h.buffer); }
 
 }  // namespace
 
@@ -97,7 +131,10 @@ bool PlayFileAvailable() {
 
 uint32_t PlayNarrationFile(const char* resref) { return PlaySoundFile(resref, sym::kChannelNarration); }
 
-uint32_t PlaySoundFile(const char* resref, int channel) {
+uint32_t PlaySoundFile(const char* resref, int channel) { return PlaySoundFileHandle(resref, channel, nullptr); }
+
+uint32_t PlaySoundFileHandle(const char* resref, int channel, SoundHandle* out) {
+  if (out) *out = {};
   if (!PlayFileAvailable()) return 0;
   // CResRef: 8 bytes, upper case, zero padded (compared as one qword: lin SetResRef 669960 L14)
   alignas(8) char name[8] = {};
@@ -112,9 +149,36 @@ uint32_t PlaySoundFile(const char* resref, int channel) {
     reinterpret_cast<SetFireForgetFn>(Va(sym::kRvaSetFireForget))(snd, 1);
     ms = reinterpret_cast<GetPlayTimeFn>(Va(sym::kRvaGetPlayTime))(snd);
     if (!reinterpret_cast<PlayFn>(Va(sym::kRvaPlay))(snd, 0)) ms = 0;
+    // the voice the mixer just started: its source, and the buffer it plays (a source is reused once it ends)
+    const uint8_t* now_imp = *reinterpret_cast<const uint8_t* const*>(snd + kSoundImp);
+    if (ms && out && now_imp) {
+      out->source = *reinterpret_cast<const uint32_t*>(now_imp + kImpSource);
+      out->buffer = out->source ? static_cast<uint32_t>(AlGet(out->source, kAlBuffer)) : 0;
+    }
   }
   reinterpret_cast<SoundDtorFn>(Va(sym::kRvaSoundDtor))(snd);
   return ms;
+}
+
+bool SoundOwned(const SoundHandle& h) { return Ours(h); }
+
+bool SoundAudible(const SoundHandle& h) { return Ours(h) && AlGet(h.source, kAlSourceState) == kAlPlaying; }
+
+void StopSound(const SoundHandle& h) {
+  if (Ours(h) && AlGet(h.source, kAlSourceState) == kAlPlaying) AlApi().stop(h.source);  // the mixer frees the voice
+}
+
+bool SeekSound(const SoundHandle& h, uint32_t ms) {
+  if (!SoundAudible(h)) return false;
+  AlApi().setf(h.source, kAlSecOffset, ms / 1000.0f);
+  return true;
+}
+
+int SoundOffsetMs(const SoundHandle& h) {
+  if (!SoundAudible(h)) return -1;
+  float sec = 0;
+  AlApi().getf(h.source, kAlSecOffset, &sec);
+  return static_cast<int>(sec * 1000.0f + 0.5f);
 }
 
 bool SetStartVoices(const uint8_t* mov_edx) {

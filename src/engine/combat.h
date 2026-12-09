@@ -176,6 +176,10 @@ std::string AnimProbe(int32_t id);
 
 // Keeps the battle song playing in the area the creature is in (the engine's own counter).
 void KeepBattleMusic(int32_t id, int ticks);
+// The area on screen, as a number to compare only (0 = none, e.g. while an area loads). Never dereference it.
+uint64_t VisibleAreaKey();
+// Its battle counter (area +0xFC4): above 0 the engine is in battle (battle music), -1 unreadable.
+int VisibleBattleCounter();
 
 // Camera: the view's top left in world pixels (false outside an area) and moving it.
 // Line of sight in a fight: in the area `anchor` (a party member) stands in, the vis-map tiles within

@@ -1,11 +1,12 @@
 ## Install
 
-**Needs:** _Planescape: Torment: Enhanced Edition_, **GOG 3.2.2.0** (64-bit), on Windows. Other `Torment.exe`
-builds are not supported. Back up your saves first, especially before using the 8-member party.
+**Needs:** _Planescape: Torment: Enhanced Edition_, **3.2.2.0** (64-bit, GOG or Steam), on Windows. Older
+`Torment.exe` builds are not supported. Back up your saves first, especially before using the 8-member party.
 
 1. Download `pst_forever-<version>.zip` below (not "Source code").
 2. Unzip it into the game folder, next to `Torment.exe`
-   (for example `C:\GOG Games\Planescape Torment - Enhanced Edition`). Let it merge the `override` folder.
+   (for example `C:\GOG Games\Planescape Torment - Enhanced Edition`, or on Steam
+   `steamapps\common\Project P`). Let it merge the `override` folder.
 3. Start the game as usual.
 
 **Options:** run `pst_forever_config.exe` in the game folder.

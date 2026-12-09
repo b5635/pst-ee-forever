@@ -13,6 +13,7 @@
 #include "engine/sound.h"
 #include "engine/symbols.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/voice/narration.h"
 
 namespace pstf::voice {
 namespace {
@@ -40,6 +41,7 @@ int __cdecl LuaPlay(engine::LuaState* L) {
   const std::string name = TextVoiceName(ref), what = engine::LuaStringArg(L, 2);
   uint32_t ms = 0;
   if (Installed(name)) {
+    NarrationYield("a screen text");  // the read-aloud panel stops and keeps its place
     engine::ClearChannel(sym::kChannelNarration);
     ms = engine::PlayNarrationFile(name.c_str());
   }

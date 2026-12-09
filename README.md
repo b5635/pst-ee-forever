@@ -27,7 +27,8 @@ When a fight starts, the world pauses and everyone rolls initiative. Each charac
 one action and 31 ft of movement, BG3-style.
 
 - **Initiative cards** across the top, a **hotbar** in the bottom bar and the party portraits on the left.
-- **Movement preview**: hover anywhere and a line shows how far you can walk this turn (gold) and what is out of reach (red). It warns you when the walk would provoke an attack of opportunity.
+- **Movement line**: hover anywhere and a line on the floor shows where you'll walk, bending round corners, with a mark where you'll stop. The part you can't reach this turn breaks into red dashes. It warns you when the walk would provoke an attack of opportunity.
+- **Aiming shows the walk too**: point at a target with a spell, an item or your weapon and the line ends where the character will stop to use it. If that's too far for this turn it says "Too far!" and you keep your action.
 - Your **hit chance** shows next to the cursor when you hover an enemy.
 - **Maneuvers**: Run, Withdraw, Block, Trip and Knockdown, each with its own rules card.
 - **Attacks of opportunity** when someone walks out of melee.
@@ -97,35 +98,54 @@ Without it, lighting just stays off. To use it:
 
 ### HD art _(optional download)_
 
-Areas, creatures, spell effects, area animations and portraits at four times the resolution. Each is its own download on
+Areas, creatures, spell effects, area animations and portraits at four times the resolution. All 123 areas are done.
+The portraits in the bottom bar also get extra in-between frames, so the faces move smoothly. Each part is its own download on
 [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files), so you can pick the ones you want.
 Unzip them into the game folder, next to `Torment.exe`.
+
+<p align="center"><img src="docs/media/hires_hive.png" alt="The Hive at full size, vanilla on the left and with the HD areas, creatures and effects on the right: sharper ground, walls, people and Ignus" width="900"></p>
+
+### Smooth motion
+
+The engine moves everything in steps, usually 30 times a second, and many spell animations step slower than that. PST Forever
+draws the in-between pictures at your screen's frame rate: creatures walk and projectiles fly without hopping, the camera
+glides, and with the HD spell effects even the spell's own frames blend into each other. The game's timing doesn't change,
+only what you see between two steps.
+
+<p align="center"><img src="docs/media/smooth_ax.gif" alt="Ax of Torment cast twice side by side: the original steps from frame to frame, the HD and smoothed one flies through in-between pictures; then the same flight in slow motion" width="960"></p>
 
 ### And more
 
 - **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
 - **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, paralyzed creatures pulse yellow, unconscious ones lie down, and fire, cold, lightning and acid hits each have their own look with a flash of light.
 - **Spell cinematics**: big spells keep the interface on screen, your own zoom comes back when they end, and the solid full-screen flashes are drawn see-through.
-- **Smooth motion**: creatures and projectiles glide between the engine's steps instead of hopping. Game timing doesn't change.
 - **Main menu title**: the plate on the main menu reads "Torment Forever". There's a switch if you want the old one back.
 - **Keyboard scrolling** at the same speed in every direction, and a one-click WASD layout in the options window.
 - **More sounds at once**: up to 64 instead of 12, so footsteps and hits don't drop out in big fights. You can change the number.
-- **Examine voice-over**: with PST Revoiced installed, the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.
-- **Journal, biographies, bestiary and descriptions read aloud**: the Nameless One reads your quests and journal entries, each companion tells their own biography, and the narrator reads the bestiary, items and spells. It stops when you move on. Needs `VT<strref>.WAV` voice files in `override` (not included).
+- **Examine voice-over**: the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.
+- **Journal, biographies, bestiary and descriptions read aloud**: the Nameless One reads your quests and journal entries, each companion tells their own biography, and the narrator reads the bestiary, items and spells. It stops when you move on.
 
 <p align="center"><img src="docs/media/blood.gif" alt="Real-time melee on a Hive thug: blood splashes and sprays on crits, numbers coloured by damage type" width="640"></p>
+
+### Voice-over
+
+The voices come from **[PST Revoiced EE](https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee)**
+by guoling222, which voices the game's dialogue. I worked with them on it so the mod can read the rest aloud too: examine
+text, quests, the journal, biographies, the bestiary and item and spell descriptions. Install PST Revoiced EE and those
+switch on by themselves. Without it the game sounds as it always did.
 
 ---
 
 ## Installing
 
-**You need:** _Planescape: Torment: Enhanced Edition_ **GOG version 3.2.2.0** (64-bit). Other versions,
-including Steam builds with a different `Torment.exe`, are not supported yet: the plugin checks the game's
-code before it touches anything, and switches a feature off rather than crash if the code doesn't match.
-I don't offer support for anything other than this version, feel free to fork or make a PR.
+**You need:** _Planescape: Torment: Enhanced Edition_ **version 3.2.2.0** (64-bit), from **GOG or Steam**. Both stores
+ship the same `Torment.exe`. Older versions are not supported: the plugin checks the game's code before it touches
+anything, and switches a feature off rather than crash if the code doesn't match. I don't offer support for anything
+other than this version, feel free to fork or make a PR.
 
 1. Download `pst_forever-<version>.zip` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases) or [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27).
-2. Unzip it into your game folder, next to `Torment.exe` (for example `C:\GOG Games\Planescape Torment - Enhanced Edition`).
+2. Unzip it into your game folder, next to `Torment.exe` (for example `C:\GOG Games\Planescape Torment - Enhanced Edition`,
+   or on Steam `steamapps\common\Project P`; in Steam: right-click the game, Manage, Browse local files).
 3. Start the game as usual.
 
 Works alongside WeiDU mods (tested with PST-UB-Reloaded).

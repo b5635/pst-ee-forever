@@ -18,7 +18,7 @@ It changes nothing. Only the first group is needed to build.
 You need:
 
 - Windows x64.
-- _Planescape: Torment: Enhanced Edition_, **GOG 3.2.2.0**. Other `Torment.exe` builds are not supported.
+- _Planescape: Torment: Enhanced Edition_, **3.2.2.0** (GOG or Steam, the same `Torment.exe`). Older builds are not supported.
 - Visual Studio 2019 Build Tools (v142) with "Desktop development with C++".
 - CMake, installed in `C:\Program Files\CMake`.
 

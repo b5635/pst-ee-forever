@@ -29,6 +29,20 @@ bool PlayFileAvailable();
 uint32_t PlayNarrationFile(const char* resref);
 uint32_t PlaySoundFile(const char* resref, int channel);  // the same on any SNDCHANN.2DA channel, no area
 
+// The voice a PlaySoundFileHandle started: the engine's own OpenAL source (CSoundImp +0x68) and the buffer it plays.
+// The mixer owns the voice; we only ask whether it still plays, stop it (the mixer then frees it as a finished
+// sound) or move it (AL_SEC_OFFSET). A paused source would be thrown away by the mixer (it keeps only PLAYING
+// ones, lin 66D9A0), so a pause is a stop plus a later play from the same offset.
+struct SoundHandle {
+  uint32_t source = 0, buffer = 0;
+};
+uint32_t PlaySoundFileHandle(const char* resref, int channel, SoundHandle* out);
+bool SoundAudible(const SoundHandle& h);  // still playing, and still our buffer
+bool SoundOwned(const SoundHandle& h);    // the source still has our buffer (stopped or not: the mixer still lists it)
+void StopSound(const SoundHandle& h);
+bool SeekSound(const SoundHandle& h, uint32_t ms);  // false: not ours any more
+int SoundOffsetMs(const SoundHandle& h);            // where it plays, -1 not ours
+
 // How many sounds the mixer plays at once. SetStartVoices writes `mov_edx` (5 bytes, sound_logic.h MovEdx) over the
 // number in both places that start the mixer; call it before the engine starts. False = nothing was changed.
 bool SetStartVoices(const uint8_t* mov_edx);

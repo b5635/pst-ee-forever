@@ -87,10 +87,11 @@ end
 function pstfDrMs() return pstfDr.t0 and (Infinity_GetClockTicks() - pstfDr.t0) or -1 end
 function pstfDrRolled() return pstfDr.t0 ~= nil end
 function pstfDrCanRoll() return pstfDr.open and not pstfDr.t0 and not pstfDr.r.note end
-function pstfDrRollClick()
+function pstfDrRollClick(how)
 	if pstfDr.t0 or pstfDr.r.note then return end
 	local nat, total, out = pstfDr.r.roll()
 	if not nat or nat < 0 then return end
+	if PSTF_Note then PSTF_Note('roll panel: rolled by ' .. (how or 'the Roll Dice button') .. ': d20 ' .. nat .. ', total ' .. total) end
 	pstfDr.nat, pstfDr.total, pstfDr.out = nat, total, out
 	pstfDr.ok = (out == 1 or out == 3)
 	pstfDr.t0 = Infinity_GetClockTicks()
@@ -208,6 +209,7 @@ function pstfDrTick()
 	local dx, dy = cx + ox, barY + oy
 	pstfDr.dx, pstfDr.dy = dx, dy
 	area('pstfDrDie', dx - 75, dy - 75, 150, 150)
+	area('pstfDrDieHit', dx - 60, dy - 60, 120, 120)  -- the die itself rolls it too (only before the throw)
 	area('pstfDrSpark', dx - 110, dy - 110, 220, 220)
 	area('pstfDrSmoke', dx - 110, dy - 110, 220, 220)
 	area('pstfDrRoll', cx - 100, barY + 72, 200, 34)
@@ -277,6 +279,9 @@ std::string BuildMenu() {
   m += Item("button", "pstfDrBack", "pstfDr.open and not pstfDrRolled()",
             "\t\ttext \"Back\"\n\t\ttext style \"button\"\n\t\ttext point 15\n\t\taction \"pstfDrBack()\"\n");
   m += Item("button", "pstfDrDie", "pstfDr.open", "\t\tbam \"PFD20\"\n\t\tframe lua \"pstfDrDieFrame()\"\n" + ign);
+  // a click on the die rolls it, as the Roll Dice button does (no art: the die above draws itself)
+  m += Item("button", "pstfDrDieHit", "pstfDrCanRoll()",
+            "\t\ttooltip \"Roll the die\"\n\t\taction \"pstfDrRollClick('die')\"\n");
   m += Item("button", "pstfDrSpark", "pstfDr.open and pstfDrSparkOn()",
             "\t\tbam \"PFDSPRK\"\n\t\tframe lua \"pstfDrSparkFrame()\"\n" + ign);
   m += Item("button", "pstfDrSmoke", "pstfDr.open and pstfDrSmokeOn()",

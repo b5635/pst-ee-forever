@@ -22,6 +22,7 @@
 #include "modules/tbc/tbc_module.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/examine_voice.h"
+#include "modules/voice/narration.h"
 #include "modules/voice/text_voice.h"
 
 extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
@@ -47,10 +48,11 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   }
   pstf::voice::RegisterVoiceProbes();
   pstf::voice::InstallTextVoice(ini);
+  pstf::voice::InstallNarration(ini);
   pstf::sound::InstallSound(ini);
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
-      pstf::voice::TextVoiceInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false)) {
+      pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");

@@ -8,6 +8,9 @@ Needs ffmpeg and gifski on PATH. Recordings (1920x1080, 30 fps) in build/rec/sho
     (hammer = Spiritual Hammer at night: lit, off, lit; moves = run, trip, AoO; spells = Ax of Torment, Hammer)
   tbc.mp4: tools\\record.ps1 -Out build\\rec\\short\\tbc.mp4 -Width 1920 -Fps 30 -NoAudio -Launch @{Save='000000126';
     Lua='tools\\showcase\\showcase_fight.lua'; Env=@{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}; Until='tbc: fight 1 over'; Timeout=300}
+smooth_ax.gif: build/rec/spells/outlands.mp4 (60 fps) from tools\\showcase\\record_spells.ps1 -Only outlands: Ax of Torment
+  cast twice, engine art first ('title before ax'), then HD + in-between pictures ('title after ax'); times = those
+  notes in outlands.events.txt + 1.9 s (as make_spells.py COMPARE).
 The NVIDIA/Discord overlay toast shows for the first ~10 s: crop it out or start later.
 Times are seconds into the recording: re-check them after a new recording (the log line times minus
 'autoload: world ready' give them, ~0.3 s later in the video).
@@ -37,13 +40,35 @@ CLIPS = {
 }
 
 
+# Ax of Torment, same moment of two casts side by side: real time, then the flight again at 40 % speed (60 fps source:
+# every recorded frame is kept, so the in-between pictures show).
+_AX = "../spells/outlands.mp4"
+_AX_BEFORE, _AX_AFTER = 22.58 + 1.9, 39.47 + 1.9
+_FONT = "fontfile='C\\:/Windows/Fonts/georgiab.ttf'"
+
+
+def _ax_half(i, label, speed, tag):
+    rate = f",setpts=(PTS-STARTPTS)/{speed}" if speed != 1.0 else ",setpts=PTS-STARTPTS"
+    return (f"[{i}:v]crop=800:500:600:220{rate},fps=30,scale=480:-2:flags=lanczos,"
+            f"drawbox=x=6:y=6:w={len(label) * 12 + 18}:h=30:color=black@0.7:t=fill,"
+            f"drawtext={_FONT}:text='{label}':x=14:y=11:fontsize=19:fontcolor=0xE8C478[{tag}]")
+
+
+CLIPS["smooth_ax.gif"] = (
+    [(_AX, _AX_BEFORE, 5.0), (_AX, _AX_AFTER, 5.0), (_AX, _AX_BEFORE + 0.4, 1.8), (_AX, _AX_AFTER + 0.4, 1.8)],
+    ";".join([_ax_half(0, "Original", 1.0, "a"), _ax_half(1, "HD + smoothed", 1.0, "b"),
+              _ax_half(2, "Original (slow)", 0.4, "c"), _ax_half(3, "HD + smoothed (slow)", 0.4, "d"),
+              "[a][b]hstack=inputs=2[r]", "[c][d]hstack=inputs=2[s]", "[r][s]concat=n=2:v=1:a=0"]),
+    30, 80)
+
+
 def make(name, rec):
     inputs, vf, fps, quality = CLIPS[name]
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
     for f, start, dur in inputs:
         cmd += ["-ss", str(start), "-t", str(dur), "-i", os.path.join(rec, f)]
     cmd += ["-filter_complex" if len(inputs) > 1 else "-vf", f"{vf},fps={fps}" if len(inputs) == 1 else f"{vf}[c];[c]fps={fps}",
-            "-f", "yuv4mpegpipe", "-"]
+            "-an", "-f", "yuv4mpegpipe", "-"]
     out = os.path.join(OUT, name)
     gif = ["gifski", "--fps", str(fps), "--quality", str(quality), "--lossy-quality", "50",
            "--motion-quality", "50", "-o", out, "-"]

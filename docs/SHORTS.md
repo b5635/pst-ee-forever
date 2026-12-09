@@ -4,7 +4,7 @@ All YouTube Shorts are cut to **1080x1920, 60 fps** (4:5 gameplay centered over 
 
 ## Links & Outro (Going Forward)
 
-Every Short must mention **both GitHub and Nexus Mods** in its outro card (and include both links in the YouTube description):
+Every Short must mention **both GitHub and Nexus Mods** in its outro card (and include both links in the YouTube description). Lighting and HD art are downloads from Nexus Mods only, so a Short about them is never GitHub only:
 
 - **Outro text:** e.g. `"Available on GitHub & Nexus Mods"` / `"Links in description"`
 - **GitHub:** `https://github.com/b5635/pst-ee-forever`
@@ -13,15 +13,19 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 ## Music & In-Game Audio
 
 1. **No in-game music while recording:** Set `SetPrivateProfileString('Program Options','Volume Music','0')` in `Documents\Planescape Torment - Enhanced Edition\Baldur.lua` before launching, re-apply `0` between clips (the engine writes `Baldur.lua` on exit), and restore the original value in a `finally` block. All `tools\showcase\record_*.ps1` scripts handle this automatically.
-2. **Background music:** Randomly pick a track from `build\music\` for each Short (e.g. via Python `random.choice`), unless a specific track or theme is requested.
+2. **Background music:** Randomly pick a track from `build\music\` for each Short (e.g. via Python `random.choice`), unless a specific track or theme is requested. A theme such as "Lysan's Lair" means a random one of the files whose names start with it (`make_spells.py` does this and prints its pick; `--music FILE` repeats a cut with the same track).
 
 ## Recording & Cutting Workflow
 
 1. **Record raw clips** into `build\rec\<name>\` with `tools\showcase\record_<name>.ps1`:
    - Waits ~13–15 s after launch so Discord/NVIDIA overlay toasts clear before action begins.
    - Logs `title <mark>` notes via `H.note('title ...')` so `make_<name>.py` can anchor segments to `<clip>.events.txt` without hardcoding timestamps.
-   - Parks the mouse cursor at screen center so edge-scrolling does not drift the camera.
+   - Parks the mouse cursor off the creatures and away from the screen edges (an edge scrolls the camera, a creature
+     under it opens a hover card).
    - Disables `dice_panel` in `pst_forever.ini` during recording and restores it afterwards.
+   - Show the mod as played: turn-based fights on (no `PSTF_TBC_NOFIGHT`), our combat text and save banner on, the
+     game's text options untouched. Keep the turn order and hotbar in at least some of the framing.
+   - Vary the areas: not the Hive every time. The walkthrough saves (`tools\install_walk_saves.ps1`) cover the whole game.
 2. **Preview & cut** with `python -I tools/showcase/make_<name>.py [--preview]`:
    - `--preview` renders at half resolution (`ultrafast`) to check framing, text, and timing quickly before the full `slow` CRF 17 render.
 
@@ -34,3 +38,26 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 | Lighting / Layers / Shadows | `tools\showcase\record_light.ps1` | `tools\showcase\make_light.py` |
 | Fully Revoiced | `tools\showcase\record_revoiced.ps1` | `tools\showcase\make_revoiced.py` |
 | Spell Effects + Interpolation | `tools\showcase\record_spells.ps1` | `tools\showcase\make_spells.py` |
+| Journal + bestiary read aloud (Dhall's journal entry, a door shows a new creature; music `bg2 lofi trap 2`) | `tools\showcase\record_narration.ps1` (`narr_clip.lua`) | `tools\showcase\make_narration.py` |
+| HD art vs original (areas, creatures) | `tools\showcase\record_hires.ps1` (each save twice, `PSTF_HIRES=0` for the original) | `tools\showcase\make_hires.py` (wipe + before/after per area; random Friendly Arm Inn lofi from `D:\ambientmusic2`) |
+
+## Staging spells in any save (`spells_lib.lua`)
+
+`SP.stage(CRE, dx, dy, zoom)` spawns a still enemy next to the Nameless One and zooms in, which starts a turn-based fight.
+`SP.cast(title, spell, ms)` ends the other turns until it is the caster's, then casts at the enemy.
+`SP.compare(name, spell, ms)` does it twice: engine art, then HD + in-between pictures. Things that cost time:
+
+- Some saves have the Nameless One as a fighter or thief: set `SetNamelessClass(MAGE)` and the levels, then wait before
+  anything takes over his action queue, or the engine drops the casts without a word. Some areas (Ravel's Maze) are in a
+  fight from the start, and a held creature runs nothing: `stage` does the levels again in his turn. A cast that never
+  happens fails the run.
+- Priest spells need Fall-from-Grace in the party.
+- The target needs line of sight. If a cast never happens, move the spawn offset.
+- A compare's hold must be longer than the whole spell (Ax of Torment 9 s), or the toggle flips while the first cast is
+  still on screen. Only compare spells that fly the same way every time: Fire and Ice comes in from a random side.
+- Ax of Torment can kill the target: cast it last.
+- Set the camera once per cast, never every few ticks: spells pan it themselves and the two fight (the picture tugs).
+  Check a clip with `python -I tools/showcase/camera_check.py CLIP.mp4`.
+- Look at frames of each cast before naming a segment: Fiery Rain drops columns of light long after its first flame, which
+  are easy to take for the next spell.
+- If `record.ps1` says `no audio sync`, record that clip again: its `.events.txt` is the old run's.

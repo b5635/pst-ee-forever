@@ -19,6 +19,7 @@
 #include "engine/sound.h"
 #include "engine/symbols.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/voice/narration.h"
 #include "modules/voice/voice_logic.h"
 
 namespace pstf::voice {
@@ -35,6 +36,7 @@ char __fastcall ExamineFetch(void* tlk, uint32_t strref, engine::StrRes* out, in
   if (engine::TextLength(out) == 0 || !engine::HasSound(out)) return ret;
   const uint32_t ms = engine::PlayTimeMs(out);
   if (!ShouldPlay(g_guard, strref, GetTickCount64(), ms)) return ret;
+  NarrationYield("an examine line");  // the read-aloud panel stops and keeps its place (the cut below would end it)
   if (g_cut) engine::ClearChannel(sym::kChannelNarration);  // the previous examine line stops
   const bool ok = engine::PlayNarration(out);
   Log("voice: examine strref %u (%u ms) %s", strref, ms, ok ? "played" : "play failed");

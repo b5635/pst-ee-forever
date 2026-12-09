@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Builds the README stills in docs/media (GIFs: tools/readme_gifs.py) from in-game screenshots (BMPs the tests write).
 
-    python -I tools/readme_media.py [--logs DIR] [--fight DIR] [--config DIR]
+    python -I tools/readme_media.py [--logs DIR] [--fight DIR] [--config DIR] [--hires DIR]
 
 --logs   the game's pst_forever\\logs (lighting, dice, lock, gore, hotbar shots of the in-game suites)
 --fight  shot_NNN.bmp of a fight run with PSTF_SHOT_DIR (turn-based GIF and stills)
 --config cfg2.bmp from `pst_forever_config.exe --shot cfg2.bmp --section 2`
+--hires  <area>_sd.mp4 / <area>_hd.mp4 recorded with the HD art off / on (build/rec/hires; needs ffmpeg)
 A missing source is skipped with a note.
 """
 import argparse
 import os
+import subprocess
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
@@ -54,6 +56,17 @@ def side_by_side(left, right, names, gap=4):
     return out
 
 
+def video_frame(path, at, crop):
+    """One frame of a recording at `at` seconds, cropped to (x, y, w, h) at full size (ffmpeg on PATH or C:/ffmpeg)."""
+    ffmpeg = "ffmpeg" if subprocess.run("where ffmpeg", shell=True, capture_output=True).returncode == 0 \
+        else r"C:\ffmpeg\bin\ffmpeg.exe"
+    x, y, w, h = crop
+    raw = subprocess.run([ffmpeg, "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1",
+                          "-vf", f"crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, check=True).stdout
+    return Image.frombytes("RGB", (w, h), raw)
+
+
 def save_png(im, name):
     path = os.path.join(OUT, name)
     im.save(path, optimize=True)
@@ -72,6 +85,7 @@ def main():
     ap.add_argument("--logs", default=GAME_LOGS)
     ap.add_argument("--fight")
     ap.add_argument("--config")
+    ap.add_argument("--hires")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     L = lambda n: os.path.join(a.logs, n)
@@ -91,6 +105,13 @@ def main():
         save_png(load(L("lock_bash_ok.bmp"), (420, 60, 860, 680)), "lock_roll.png")
     if have(L("bar2_desc.bmp")):
         save_png(load(L("bar2_desc.bmp"), (230, 0, 1030, 720), 640), "maneuver_run.png")
+    # HD art: the Hive at the same second without and with it, full size (no scaling: that would hide the detail).
+    if a.hires:
+        sd, hd = (os.path.join(a.hires, f"hive_{k}.mp4") for k in ("sd", "hd"))
+        if have(sd, hd):
+            crop = (760, 260, 560, 420)
+            save_png(side_by_side(video_frame(sd, 3.0, crop), video_frame(hd, 3.0, crop), ("Vanilla", "HD art")),
+                     "hires_hive.png")
     if a.config and have(os.path.join(a.config, "cfg2.bmp")):
         save_png(load(os.path.join(a.config, "cfg2.bmp")), "options_window.png")
     return 0

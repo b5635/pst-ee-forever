@@ -263,7 +263,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_LightState()`, `PSTF_LightCheck()`+`PSTF_LightCheckResult()` (pixels our pass changed), `PSTF_LightCompare()`+
   `PSTF_LightCompareResult()` (falloff buffer vs `DebugFalloffAt`), `PSTF_LightShot(path)`; env `PSTF_LIGHT_DEBUG=N`.
   Log: `lighting: <WED>: N baked lights ...` per area. Data: `<game>\pst_forever\assets\lighting\<WED>\` (copied from GemRB).
-  Script area travel from Lua does not work (tried LeaveAreaLUA/Panic, ActionOverride, MoveGlobalsTo): use a save.
+  Area travel in a test = a player's click on a travel region: `JumpToPoint` the party next to it, then `PSTF_ObjectPoint(id)`,
+  `PSTF_CenterAt`, `PSTF_ClickObject(id, x, y)` (the region's own OnActionButton: the party walks in, the engine changes the area;
+  ids/points from `PSTF_Regions()`; Hive 126 `to0402` -> AR0402, ~3 s; used by S106 and `narration.lua`). Scripted LeaveAreaLUA/Panic,
+  ActionOverride, MoveGlobalsTo do not travel. The engine is in cutscene mode during the transition.
   Layer views + wipe (showcase): `PSTF_LightDebug` 9 height map (shaded by the normals; creatures amber), 10 normals
   (creature x/z doubled for the view), 11 AO; `PSTF_LightSplit(f[, left_mode[, from, ms]])` shows left_mode (4/2 = the
   engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn
@@ -517,6 +520,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `logs\lock_*.bmp`). Probes: `PSTF_Locks(actor, radius)` (id:door|box:locked:difficulty:x,y:name), `PSTF_SetLock(id,
   locked, difficulty)`, `PSTF_LockState()`, `PSTF_LockForget()`; log `locks: ...` per approach/roll. The saves on disk
   have no containers in view (Hive outdoor = doors only); a door's script name is +0x5E8, a container's +0x478.
+- Roll panel: a click on the die itself rolls, as the Roll Dice button (`pstfDrDieHit`, an invisible button over the resting die,
+  enabled only while a roll can be made; Lua `pstfDrRollClick(how)`, log `lua note: roll panel: rolled by die|the Roll Dice button`).
+  `die3d.lua` rolls by a real click on the die (PSTF_Input at `pstfDr.dx, dy`).
 - Real-time 3D d20 (`[rolls] die_3d`, default 1): motion/geometry pure in `src/modules/rolls/die3d.h` (faces, numbers
   and rest poses equal `make_dice_bams.py`'s; unit `test_die3d.cpp`), GL in `src/engine/die_draw.cpp`, drawn from the
   die item's `frame lua` (drawItem evaluates it mid-UI-pass: flush, draw, restore, so later items stay on top), frame 174
@@ -600,6 +606,22 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Lua (`quests[i].entries[n].id`, `journalDisplay[row].text`, `bestiary[i].descN` by a script variable); white NOTE text is `^N...^-` in the TLK.
   Biographies: `characters[currentID].biography` = one fixed strref per member (`CPlanescape::GetBiography`, 38787, 39423..39429); test
   `tests\ingame	ext_voice_bio.lua` (save 000000200, env as above, `-Until 'text_voice_bio: ok|TEST FAIL'`; `voice.biography=0` fails it).
+- Read-aloud panel (`[voice] narration`, `narration_journal`, `narration_bestiary`, `narration_delay_ms`; queue + clock pure in
+  `src/modules/voice/narration_queue.h`, adapter `narration.cpp`, Lua/menu `narration_lua.cpp`, art `python -I tools/make_narration_bams.py
+  [--preview OUT.png]` -> `data/override/PFNQ*.BAM`): new Journal-tab entries (the Lua `updateJournalEntry` wrapped; read only on the world
+  screen and not from BGEE.LUA's `onSetGlobal`, which fills the Quests tab and replays at load) and bestiary entries (`pst:GetBestiaryKnown` scan
+  every 500 ms: newly known, or its `descN` changed by its script variable) are read `delay_ms` later in the PSTF_NARR panel (drag = Baldur.lua
+  'PST Forever'/'Narration X|Y'). Holds (log `voice: narration held by ...`): Pause, dialogue, fight (area battle counter +0xFC4 > 0, a tbc fight
+  keeps it up), area change (`VisibleAreaKey` changed < 2 s ago), cinematic/cutscene, menu screens (+ JOURNAL, item/spell description, biography,
+  PSTF_ROLL), another voice on NARRATIO, and the mod's examine / screen-text voices (`NarrationYield` before they play). Pause = stop + play again
+  from the same offset: the engine's OpenAL source (CSoundImp +0x68, `engine::PlaySoundFileHandle`, `SeekSound` AL_SEC_OFFSET); a paused
+  source would be thrown away by the mixer. Load = `updateJournalEntry` called off the world screen (the save's entries replayed): queue reset,
+  bestiary baseline again. Engine facts: `Infinity_GetGameTicks` steps back a little when a menu screen closes (-240 after the inventory); a
+  finished voice stays in the mixer's list a moment (our own one is not "another voice": `SoundOwned`). Test: `tools\launch.ps1 -Save 000000126
+  -Lua tests\ingame\narration.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'narration: ok|TEST FAIL' -Close -Timeout 400`
+  (`voice.narration=0` fails it at once: the toggle check; its last step travels to AR0402 by a travel-region click and checks the hold
+  and the same offset after). Probes `PSTF_Narration([quiet])` -> cur kind play pos len wait holds audible offset
+  cuts paused source; `PSTF_NarrControl('pause'|'skip'|'close'|'reset', why)`; Lua `pstfNqS` (panel state), `pstfNqLines()`, `pstfNqFirst()`.
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
   effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,
   poisoned = venom dripping from the chest, silenced = white sparks + burst), timings/rates/sizes ported from the NWN models

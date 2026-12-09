@@ -60,6 +60,8 @@ add_library(pst_forever SHARED
   src/modules/voice/examine_voice.cpp
   src/modules/sound/sound_module.cpp
   src/modules/voice/text_voice.cpp
+  src/modules/voice/narration.cpp
+  src/modules/voice/narration_lua.cpp
   src/engine/world.cpp
   src/engine/lua.cpp
   src/modules/dev/lua_bridge.cpp
@@ -116,7 +118,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
-  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp)
+  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)

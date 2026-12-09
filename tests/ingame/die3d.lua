@@ -48,8 +48,15 @@ function pstfDlgTest()
 		end
 		shot('idle')
 		d0 = s.drawn
-		pstfDrRollClick()
-		if not pstfDr.t0 then return fail('roll did not start') end
+		-- a real click on the die itself rolls it (as the Roll Dice button)
+		PSTF_Input(('move %d %d; wait 60; click 1'):format(pstfDr.dx, pstfDr.dy))
+		go('click')
+	elseif phase == 'click' then
+		if not pstfDr.t0 then
+			if ms > 3000 then return fail('a click on the die did not roll it') end
+			return
+		end
+		note('die3d: a click on the die rolled it')
 		go('roll')
 	elseif phase == 'roll' then
 		local rm = pstfDrMs()
