@@ -6,6 +6,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/symbols.h"
 
 namespace pstf {
@@ -14,16 +15,21 @@ using SyncFn = void(__fastcall*)(void* chitin);
 SyncFn g_sync = nullptr;
 std::vector<TickFn> g_handlers;
 std::vector<TickFn> g_on_fault;  // per handler, may be null
+std::vector<const char*> g_names;  // per handler, for perf lines
 uint64_t g_frame = 0;
 int g_state = 0;  // 0 not tried, 1 installed, -1 failed
 
 void __fastcall FrameTick(void* chitin) {
+  perf::IterationStart(g_frame + 1);
+  const double t0 = perf::NowMs();
   g_sync(chitin);
+  perf::EngineFrame(perf::NowMs() - t0);
   ++g_frame;
   for (TickFn& fn : g_handlers) {
     if (!fn) continue;
     uint32_t code = 0;
     const int idx = static_cast<int>(&fn - g_handlers.data());
+    perf::Scope timed(g_names[size_t(idx)]);
     if (!GuardedCall(FaultWanted("tick", idx, g_frame) ? &InjectedFault : fn, g_frame, &code)) {
       // A bug in a module must not take the game down: that module stops ticking.
       Log("tick: handler %d faulted (%08X) at frame %llu; it is turned off for this session", idx, code,
@@ -59,6 +65,7 @@ bool AddTickHandler(TickFn fn, const char* name, TickFn on_fault) {
   Log("tick: handler %zu = %s", g_handlers.size(), name);
   g_handlers.push_back(fn);
   g_on_fault.push_back(on_fault);
+  g_names.push_back(name);
   return true;
 }
 

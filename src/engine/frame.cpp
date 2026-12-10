@@ -10,6 +10,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "engine/sprite_ptr.h"
@@ -284,6 +285,7 @@ void __fastcall GameSyncDetour(void* game) {
 void WaitUntil(double target) {
   const double now = NowMs();
   if (target <= now) return;
+  perf::Scope waited("(smooth pacing wait)");
   const double wait = target - now;
   if (g_timer) {
     LARGE_INTEGER due;

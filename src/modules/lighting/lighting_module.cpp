@@ -11,11 +11,15 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
+#include "core/bg_loads.h"
+#include "core/perf.h"
 #include "core/unpack.h"
 #include "core/flash_lights.h"
 #include "core/install_check.h"
@@ -27,6 +31,7 @@
 #include "engine/combat.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
+#include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/sprite_depth.h"
@@ -81,7 +86,7 @@ struct Settings {
   // glow (the bright pixels of a baked light's painted flame are emissive: kept bright, bloom), hand area
   // lights (arealights.tsv)
   float sprite_ao = 0.6f, painted_glow_gain = 1.0f, painted_core = 0.2f;
-  bool painted_glow = true, area_lights = true;
+  bool painted_glow = true, area_lights = true, anim_lights = true;
 };
 Settings g_set;
 DebugMode g_mode = DebugMode::Lit;
@@ -114,6 +119,18 @@ struct PaintUni {
   int target, scene, vp_origin, map, emitter, gain, engine_tint;
 } g_pnu = {};
 std::vector<AreaLight> g_area_lights;  // assets/lighting/arealights.tsv
+// Area animations that light the scene (animlights.tsv): built per area from the engine's CGameStatic objects (RebuildAnimLights),
+// appended to g_scene.lights from g_anim_first on; each one's strength is its row's while the engine draws it, else 0.
+std::vector<AnimLightRow> g_anim_table;
+std::vector<BakedLight> g_base_lights;  // the area's baked + hand lights as loaded, before the animations' lights
+struct AnimLightSlot {
+  int32_t id;
+  float strength;
+};
+std::vector<AnimLightSlot> g_anim_slots;
+size_t g_anim_first = 0, g_anim_pools = 0, g_anim_statics = 0, g_anim_shown = 0, g_anim_seated = 0;
+uint64_t g_anim_area = 0;
+std::string g_anim_names;  // log/probe: "AR0202F1 x20, .."
 size_t g_area_added = 0;               // hand area lights in the current area
 int g_painted = 0;                     // probe: painted emitters drawn into the emissive buffer this frame
 bool g_sprmean_req = false;            // probe: mean luma of the lit creature pixels on the next frame
@@ -236,7 +253,15 @@ struct DepEntry {
   bool ok = false;
   uint64_t used = 0;
 };
-std::vector<DepEntry> g_deps;  // loaded depth files (LRU, 48)
+std::unordered_map<uint64_t, DepEntry> g_deps;  // loaded depth files, least recently used out past g_max_deps or g_max_dep_bytes
+// A party of eight has ~120 animation BAMs: the old 48 made a creature that came back to an animation read its depth
+// file again on the game thread (one more frame hitch).
+// [hires] preload_area raises both: every creature on the map keeps all its depth files.
+size_t g_max_deps = 256, g_max_dep_bytes = size_t(160) << 20;
+std::vector<std::string> g_dep_pending;  // asked for by PreloadDepth, not taken from the thread yet
+uint64_t g_deps_preloaded = 0;
+size_t g_dep_bytes = 0;
+uint64_t g_deps_ahead = 0, g_deps_sync = 0;
 struct DepTex {
   uint64_t name = 0;
   int index = -1;
@@ -1107,11 +1132,15 @@ bool SetUp() {
   return true;
 }
 
+// The whole file in one read (any thread).
 bool ReadFile(const std::string& path, std::vector<uint8_t>* out) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(path, std::ios::binary | std::ios::ate);
   if (!f) return false;
-  out->assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
-  return true;
+  const std::streamoff n = f.tellg();
+  if (n < 0) return false;
+  out->resize(size_t(n));
+  f.seekg(0);
+  return n == 0 || bool(f.read(reinterpret_cast<char*>(out->data()), n));
 }
 
 void LoadArea(const std::string& wed, uint16_t type) {
@@ -1127,6 +1156,8 @@ void LoadArea(const std::string& wed, uint16_t type) {
     if (!lights_ok) Log("lighting: %s: lights.txt rejected", wed.c_str());
   }
   g_area_added = g_set.area_lights ? AddAreaLights(g_area_lights, wed, &g_scene.lights) : 0;
+  g_base_lights = g_scene.lights;
+  g_anim_area = 0;  // the animations' lights are added by the frame (UpdateAnimLights), which knows the area
   auto load_map = [&](const char* file, const char* magic, int bytes, SceneMap& map) {
     if (!ReadFile(dir + file, &buf)) return;
     if (!UnpackFile(&buf) || !ReadMap(buf.data(), buf.size(), magic, bytes, map)) Log("lighting: %s: %s rejected", wed.c_str(), file);
@@ -1139,6 +1170,83 @@ void LoadArea(const std::string& wed, uint16_t type) {
       "ambient %.3f %.3f %.3f",
       wed.c_str(), g_scene.lights.size(), g_area_added, g_scene.has_key ? 1 : 0, g_scene.height.w, g_scene.height.h,
       g_scene.normal.empty() ? 0 : 1, g_scene.ao.empty() ? 0 : 1, type, g_ambient.r, g_ambient.g, g_ambient.b);
+}
+
+// The area animations' lights (animlights.tsv): rebuilt from the engine's CGameStatic objects when the area (or the number of
+// them) changes, and each one switched with the engine's own draw test (StaticShown) every 15 frames, so a torch a script puts
+// out, or one shown only at night, lights only while it burns. With anim_lights off the area keeps its loaded lights.
+std::vector<bool> g_anim_on;
+std::vector<std::string> g_anim_bams;
+constexpr float kAnimFront = 12.0f;  // px an animation's light hangs in front of the surface its flame is painted on
+
+void UpdateAnimLights(uint64_t area) {
+  static uint32_t frames = 0;
+  const bool rebuild = area != g_anim_area;
+  if (!rebuild && (++frames % 15) != 0) return;
+  std::vector<engine::StaticInfo> statics;
+  if (g_set.anim_lights && !g_anim_table.empty()) statics = engine::AllStatics(area);
+  if (rebuild || statics.size() != g_anim_statics) {
+    g_anim_area = area;
+    g_anim_statics = statics.size();
+    g_scene.lights = g_base_lights;
+    g_anim_slots.clear();
+    g_anim_on.clear();
+    g_anim_bams.clear();
+    std::vector<BakedLight> add;
+    std::map<std::string, int> lit, unknown;
+    size_t& seated = g_anim_seated;
+    seated = 0;
+    for (const engine::StaticInfo& s : statics) {
+      const AnimLightRow* row = FindAnimLight(g_anim_table, s.bam);
+      if (!row) ++unknown[s.bam];
+      if (!row || !row->lit) continue;
+      BakedLight l = AnimLightAt(*row, float(s.x), float(s.y));
+      if (!g_scene.height.empty() && SeatOnSurface(&l, HeightAt(g_scene.height, l.x, l.y - l.z), kAnimFront) > 0)
+        ++seated;
+      add.push_back(l);
+      g_anim_slots.push_back({s.id, row->light.strength});
+      g_anim_on.push_back(true);
+      g_anim_bams.push_back(s.bam);
+      ++lit[s.bam];
+    }
+    g_anim_pools = add.empty() ? 0 : DropPoolsNear(&g_scene.lights, add, 80.0f);
+    g_anim_first = g_scene.lights.size();
+    g_scene.lights.insert(g_scene.lights.end(), add.begin(), add.end());
+    g_anim_names.clear();
+    for (const auto& [bam, n] : lit) g_anim_names += (g_anim_names.empty() ? "" : ", ") + bam + " x" + std::to_string(n);
+    if (!statics.empty() || g_set.anim_lights)
+      Log("lighting: %s: %zu animation lights (%s), %zu pool lights they replace, %zu raised in front of the wall they hang on; "
+          "%zu area animations", g_wed.c_str(), add.size(), g_anim_names.empty() ? "none" : g_anim_names.c_str(), g_anim_pools,
+          seated, statics.size());
+    for (const auto& [bam, n] : unknown)
+      Log("lighting: %s: area animation %s (x%d) is not in animlights.tsv: no light (tools/anim_lights.py check)", g_wed.c_str(),
+          bam.c_str(), n);
+  }
+  if (g_anim_slots.empty()) {
+    g_anim_shown = 0;
+    return;
+  }
+  uint32_t t = 0;
+  engine::WorldTime(&t, nullptr);
+  const bool slow = engine::SlowMachine();
+  g_anim_shown = 0;
+  for (size_t i = 0; i < g_anim_slots.size(); ++i) {
+    bool shown = false;
+    uint32_t flags = 0;
+    for (const engine::StaticInfo& s : statics)
+      if (s.id == g_anim_slots[i].id) {
+        shown = StaticShown(s.flags, s.schedule, s.ready, slow, t);
+        flags = s.flags;
+      }
+    g_scene.lights[g_anim_first + i].strength = shown ? g_anim_slots[i].strength : 0.0f;
+    g_anim_shown += shown ? 1 : 0;
+    if (shown != g_anim_on[i]) {
+      g_anim_on[i] = shown;
+      const BakedLight& l = g_scene.lights[g_anim_first + i];
+      Log("lighting: animation light %s at %.0f,%.0f %s (flags %X, world time %u%s)", g_anim_bams[i].c_str(), l.x, l.y,
+          shown ? "on" : "off: the engine does not draw it", flags, t, slow ? ", slow machine" : "");
+    }
+  }
 }
 
 void Upload() {
@@ -1376,6 +1484,7 @@ void PaintPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
   std::vector<Em> em;
   for (size_t i = 0; i < g_scene.lights.size(); ++i) {
     Em e{0, 0, 0, i};
+    if (g_scene.lights[i].strength <= 0) continue;  // an area animation the engine does not draw now
     if (!PaintedEmitter(g_scene.lights[i], g_set.painted_core, &e.x, &e.y, &e.core)) continue;
     if (e.x + e.core < std::min(ax0, ax1) || e.x - e.core > std::max(ax0, ax1) ||
         e.y + e.core < std::min(ay0, ay1) || e.y - e.core > std::max(ay0, ay1))
@@ -1517,30 +1626,104 @@ bool HasBody(const char* res) {
 
 uint64_t DepKey(const char* res, bool body) { return PackResRef(res) | (body ? kBodyKey : 0); }
 
+std::string DepPath(const std::string& res, bool body) {
+  return std::string(DataDir()) + "\\assets\\sprites\\" + (body ? "body\\" : "depth\\") + res + ".DEP";
+}
+std::string Unpacked(uint64_t packed) {
+  std::string r;
+  for (int i = 0; i < 8 && char(packed >> (8 * i)); ++i) r += char(packed >> (8 * i));
+  return r;
+}
+
+// Depth files of a creature's other animations, read on a thread when its first one is drawn (same reason as the HD
+// tables: the party turns to a new animation together when a fight starts or ends).
+BackgroundLoads& DepLoads() {
+  static BackgroundLoads* b = new BackgroundLoads(size_t(128) << 20);  // never destroyed: its thread lives as long as the game
+  return *b;
+}
+std::vector<uint64_t> g_dep_families;  // creature codes (high 32 bits of the packed name) already asked for
+
+void AskDepFamily(uint64_t name) {
+  if (!(name >> 56)) return;  // not 8 letters: no creature code
+  const uint64_t code = name >> 32;
+  if (std::find(g_dep_families.begin(), g_dep_families.end(), code) != g_dep_families.end()) return;
+  g_dep_families.push_back(code);
+  for (uint64_t other : g_dep_names) {
+    if (other >> 32 != code || other == name) continue;
+    if (g_deps.count(other)) continue;
+    const std::string r = Unpacked(other), path = DepPath(r, false);
+    DepLoads().Ask(r, [path](std::vector<uint8_t>* b, uint64_t*) { return ReadFile(path, b); });
+  }
+}
+
+// body: the flameless body file instead of the depth file.
+void DropOldestDeps(size_t more) {
+  while (!g_deps.empty() && (g_deps.size() >= g_max_deps || g_dep_bytes + more > g_max_dep_bytes)) {  // least recently used
+    auto old = g_deps.begin();
+    for (auto it = g_deps.begin(); it != g_deps.end(); ++it)
+      if (it->second.used < old->second.used) old = it;
+    g_dep_bytes -= old->second.file.bytes.size();
+    g_deps.erase(old);
+  }
+}
+
 // body: the flameless body file instead of the depth file.
 const DepFile* LoadDep(const char* res, bool body = false) {
   const uint64_t name = DepKey(res, body);
-  for (DepEntry& e : g_deps)
-    if (e.name == name) {
-      e.used = g_frames;
-      return e.ok ? &e.file : nullptr;
-    }
-  if (g_deps.size() >= 48) {  // evict the least recently used
-    size_t old = 0;
-    for (size_t i = 1; i < g_deps.size(); ++i)
-      if (g_deps[i].used < g_deps[old].used) old = i;
-    g_deps.erase(g_deps.begin() + std::ptrdiff_t(old));
+  const auto found = g_deps.find(name);
+  if (found != g_deps.end()) {
+    found->second.used = g_frames;
+    return found->second.ok ? &found->second.file : nullptr;
   }
+  DropOldestDeps(0);
   DepEntry e;
   e.name = name;
   e.used = g_frames;
   std::vector<uint8_t> buf;
-  std::string r(res);
-  const std::string path = std::string(DataDir()) + "\\assets\\sprites\\" + (body ? "body\\" : "depth\\") + r + ".DEP";
-  e.ok = ReadFile(path, &buf) && ParseDep(std::move(buf), &e.file);
-  if (!e.ok) Log("lighting: depth file %s unreadable", path.c_str());
-  g_deps.push_back(std::move(e));
-  return g_deps.back().ok ? &g_deps.back().file : nullptr;
+  const std::string r = Unpacked(PackResRef(res));
+  bool read = !body && DepLoads().Take(r, &buf);
+  if (read) {
+    ++g_deps_ahead;
+  } else {
+    perf::Scope timed(body ? "lighting body file read" : "lighting depth file read");
+    ++g_deps_sync;
+    read = ReadFile(DepPath(r, body), &buf);
+  }
+  e.ok = read && ParseDep(std::move(buf), &e.file);
+  if (!e.ok) Log("lighting: depth file %s unreadable", DepPath(r, body).c_str());
+  g_dep_bytes += e.file.bytes.size();
+  DepEntry& in = g_deps[name] = std::move(e);
+  if (!body) AskDepFamily(name);
+  return in.ok ? &in.file : nullptr;
+}
+
+// Depth files the preload threads have read go into the cache, a few per frame (parsing is the tables only).
+void PumpDepthPreload() {
+  if (g_dep_pending.empty()) return;
+  perf::Scope timed("lighting depth preload");
+  size_t moved = 0;
+  for (auto it = g_dep_pending.begin(); it != g_dep_pending.end() && moved < 8;) {
+    std::vector<uint8_t> buf;
+    const uint64_t name = PackResRef(it->c_str());
+    if (g_deps.count(name)) {
+      it = g_dep_pending.erase(it);
+      continue;
+    }
+    if (!DepLoads().Take(*it, &buf)) {
+      it = DepLoads().Pending(*it) ? it + 1 : g_dep_pending.erase(it);  // still reading / dropped or unreadable
+      continue;
+    }
+    DropOldestDeps(buf.size());
+    DepEntry e;
+    e.name = name;
+    e.used = g_frames;
+    e.ok = ParseDep(std::move(buf), &e.file);
+    g_dep_bytes += e.file.bytes.size();
+    g_deps[name] = std::move(e);
+    ++g_deps_preloaded;
+    ++moved;
+    it = g_dep_pending.erase(it);
+  }
 }
 
 // The depth texture of a creature draw's frame (R32F, frame px) and the frame's size and centre; 0 when
@@ -1655,6 +1838,7 @@ float LieAt(const char* res, int cycle, int frame, bool* floats, bool body) {
   if (!dep) return 0.0f;
   LARGE_INTEGER t0, t1, hz;
   QueryPerformanceCounter(&t0);
+  perf::Scope timed("lighting fall curve");
   std::vector<PoseFrame> poses;
   const bool ok = ReadCycle(*dep, cycle, &poses);
   Fall fall;
@@ -2167,6 +2351,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   };
   for (size_t i = 0; baked && i < g_scene.lights.size() && g_drawn < g_set.budget; ++i) {
     const BakedLight& l = g_scene.lights[i];
+    if (l.strength <= 0) continue;  // an area animation the engine does not draw now
     Rect r;
     if (!FootprintInBuffer(vm, l, to_phys, g_light_w, g_light_h, &r)) continue;
     light_shadows(l);
@@ -2288,6 +2473,7 @@ void SpriteMean(int draw_fbo, int vx, int vy, int vw, int vh) {
 
 // The composite (engine/gl_world.h): once per frame, after all tiles and objects, before fog.
 void Composite() {
+  PumpDepthPreload();
   if (g_mode == DebugMode::Off || g_off) return;
   const uint64_t area = engine::WorldPassArea();
   if (!area) return;
@@ -2314,6 +2500,7 @@ void Composite() {
 
   const std::string wed = engine::AreaWed(area);
   if (!wed.empty() && wed != g_wed) LoadArea(wed, engine::AreaTypeFlags(area));
+  UpdateAnimLights(area);
   Upload();
   DayNightFrame(area);
 
@@ -2844,6 +3031,25 @@ int __cdecl LuaAtmo(engine::LuaState* L) {
 
 // PSTF_LightAo(x, y) -> sprite AO factor at area px (x, y) with the current sprite_ao, raw ao (0..1, 1 = open or
 // no map), hand area lights in this area, painted emitters drawn last frame.
+// PSTF_LightAnim([i]) -> "lights=N shown=M pools=K statics=S rows=R seated=Z names=BAM xN,.." (the area animations' lights,
+// seated = raised in front of the wall their flame is painted on,
+// animlights.tsv); with i: "x y z radius strength on BAM" of the i-th of them.
+int __cdecl LuaAnim(engine::LuaState* L) {
+  const int i = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  char b[512];
+  if (i >= 0 && size_t(i) < g_anim_slots.size() && g_anim_first + size_t(i) < g_scene.lights.size()) {
+    const BakedLight& l = g_scene.lights[g_anim_first + size_t(i)];
+    snprintf(b, sizeof b, "%.0f %.0f %.0f %.0f %.2f %d %s", l.x, l.y, l.z, l.radius, l.strength, g_anim_on[size_t(i)] ? 1 : 0,
+             g_anim_bams[size_t(i)].c_str());
+  } else {
+    snprintf(b, sizeof b, "lights=%zu shown=%zu pools=%zu statics=%zu rows=%zu seated=%zu names=%s", g_anim_slots.size(), g_anim_shown,
+             g_anim_pools, g_anim_statics, g_anim_table.size(), g_anim_seated, g_anim_names.c_str());
+  }
+  Log("lua: PSTF_LightAnim -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
 int __cdecl LuaAo(engine::LuaState* L) {
   const float x = float(engine::LuaNumberArg(L, 1, 0)), y = float(engine::LuaNumberArg(L, 2, 0));
   const float ao = AoAt(g_scene.ao, x, y);
@@ -2916,6 +3122,10 @@ int __cdecl LuaSet(engine::LuaState* L) {
   else if (k == "sprite_ao") g_set.sprite_ao = float(v) / 100.0f;
   else if (k == "painted_glow") g_set.painted_glow = v != 0;
   else if (k == "painted_glow_gain") g_set.painted_glow_gain = float(v) / 100.0f;
+  else if (k == "anim_lights") {
+    g_set.anim_lights = v != 0;
+    g_anim_area = 0;  // rebuilt on the next frame
+  }
   else if (k == "area_lights") {
     g_set.area_lights = v != 0;
     g_wed.clear();  // reload the area's lights on the next frame
@@ -3114,13 +3324,14 @@ int __cdecl LuaLightAt(engine::LuaState* L) {
 }
 
 // PSTF_LightSprites() -> creature draws seen, with a depth frame, drawn into the sprite buffer, frames
-// with a valid sprite buffer, mean LM luma of the drawn ones, depth files known. Logs.
+// with a valid sprite buffer, mean LM luma of the drawn ones, depth files known. Logs (also depth files read ahead / on the game thread).
 int __cdecl LuaSprites(engine::LuaState* L) {
   const float lm = g_spr_depth ? g_spr_lm_sum / float(g_spr_depth) : -1.0f;
-  Log("lua: PSTF_LightSprites -> seen %d depth %d drawn %d frames %llu lm %.3f (depth files %zu, loaded %zu, "
-      "textures %zu, coverage %dx%d)",
+  Log("lua: PSTF_LightSprites -> seen %d depth %d drawn %d frames %llu lm %.3f (depth files %zu, loaded %zu = %zu MB, "
+      "read ahead %llu, on the game thread %llu, textures %zu, coverage %dx%d)",
       g_spr_seen, g_spr_depth, g_spr_drawn, static_cast<unsigned long long>(g_spr_frames), lm, g_dep_names.size(),
-      g_deps.size(), g_dep_tex.size(), g_cov_w, g_cov_h);
+      g_deps.size(), g_dep_bytes >> 20, static_cast<unsigned long long>(g_deps_ahead + g_deps_preloaded),
+      static_cast<unsigned long long>(g_deps_sync), g_dep_tex.size(), g_cov_w, g_cov_h);
   engine::LuaPushNumber(L, g_spr_seen);
   engine::LuaPushNumber(L, g_spr_depth);
   engine::LuaPushNumber(L, g_spr_drawn);
@@ -3276,6 +3487,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.painted_glow_gain = pct("lighting.painted_glow_gain", 100, 0, 300);
   g_set.painted_core = pct("lighting.painted_glow_size", 20, 5, 50);
   g_set.area_lights = IniBool(ini, "lighting.area_lights", true);
+  g_set.anim_lights = IniBool(ini, "lighting.anim_lights", true);
   int dbg = IniInt(ini, "lighting.debug", 0);
   if (const char* e = std::getenv("PSTF_LIGHT_DEBUG")) dbg = std::atoi(e);
   if (dbg >= 0 && dbg <= kDebugModeMax) g_mode = static_cast<DebugMode>(dbg);
@@ -3313,6 +3525,12 @@ void InstallLighting(const IniMap& ini) {
     const std::string path = std::string(DataDir()) + "\\assets\\lighting\\arealights.tsv";
     if (ReadFile(path, &buf)) g_area_lights = ParseAreaLights(std::string(buf.begin(), buf.end()));
     Log("lighting: %zu hand area lights (arealights.tsv)", g_area_lights.size());
+  buf.clear();
+  if (ReadFile(std::string(DataDir()) + "\\assets\\lighting\\animlights.tsv", &buf)) g_anim_table = ParseAnimLights(std::string(buf.begin(), buf.end()));
+  size_t lit_rows = 0;
+  for (const AnimLightRow& a : g_anim_table) lit_rows += a.lit ? 1 : 0;
+  Log("lighting: %zu area animations in animlights.tsv, %zu of them lights%s", g_anim_table.size(), lit_rows,
+      g_set.anim_lights ? "" : " (anim_lights off)");
   }
   engine::SetEmissiveCallbacks(&EmitDecision, &CaptureBegin, &CaptureEnd);
   engine::SetFxMaskCallbacks(&FxMaskBegin, &FxMaskEnd);
@@ -3380,11 +3598,29 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightAtmo", &LuaAtmo);
   dev::AddLuaFunction("PSTF_LightSet", &LuaSet);
   dev::AddLuaFunction("PSTF_LightAo", &LuaAo);
+  dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
   dev::AddLuaFunction("PSTF_LightTrace", &LuaTrace);
   dev::AddLuaFunction("PSTF_LightCoverage", &LuaCoverage);
   Log("lighting: installed (mode %s, gain %.2f, ambient %.2f, occlusion %d x%d, normals %d)", DebugName(g_mode),
       g_set.light_gain, g_set.ambient, g_set.occlusion ? 1 : 0, g_set.occlusion_steps, g_set.area_normals ? 1 : 0);
+}
+
+void PreloadDepth(const std::vector<std::string>& codes) {
+  if (g_dep_names.empty() || codes.empty()) return;
+  g_max_deps = 1024;
+  g_max_dep_bytes = size_t(512) << 20;
+  size_t n = 0;
+  for (uint64_t name : g_dep_names) {
+    if (!(name >> 56)) continue;
+    const std::string r = Unpacked(name), code = r.substr(4, 3);
+    if (std::find(codes.begin(), codes.end(), code) == codes.end() || g_deps.count(name)) continue;
+    const std::string path = DepPath(r, false);
+    DepLoads().Ask(r, [path](std::vector<uint8_t>* b, uint64_t*) { return ReadFile(path, b); });
+    g_dep_pending.push_back(r);
+    ++n;
+  }
+  if (n) Log("lighting: preload: %zu depth files of %zu creature kinds asked for", n, codes.size());
 }
 
 }  // namespace pstf::lighting

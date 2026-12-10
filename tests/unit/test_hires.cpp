@@ -179,3 +179,75 @@ TEST_CASE("hires: .HDM motion table") {
   b[0] = 'X';
   CHECK(HdmTableSize(b.data(), b.size()) == 0);
 }
+
+#include "modules/hires/preload_logic.h"
+
+TEST_CASE("hires preload: creature codes from RESDATA.INI") {
+  const std::string ini =
+      "[2]\t// Annah\nhitsound=ana141b\nhitframe=0\nattack1=dat1ann\nwalk=dwlkann\nwalkscale=5\nbestiary=4\n\n"
+      "[49]\t// Nameless One with Dagger\r\nAt1Sound=swi_01a\r\nwalk=dwlknod\r\nstand=dstdnof\r\nstance=DSTCNOD\r\n"
+      "[50] // fists\nwalk=dwlknof\n";
+  const auto m = pstf::hires::ParseAnimCodes(ini);
+  CHECK(m.size() == 3);
+  CHECK(m.at(2) == std::vector<std::string>{"ANN"});
+  CHECK((m.at(49) == std::vector<std::string>{"NOD", "NOF"}));
+  CHECK(m.at(50) == std::vector<std::string>{"NOF"});
+  CHECK(pstf::hires::AnimCode("DWLKHLMB") == "HLM");
+  CHECK(pstf::hires::AnimCode("spwi107").empty());
+}
+
+TEST_CASE("hires preload: cache size from the ini and the card") {
+  using pstf::hires::CacheBudgetMb;
+  CHECK(CacheBudgetMb(6144, 16384) == 6144);  // 16 GB card: as asked
+  CHECK(CacheBudgetMb(6144, 8192) == 6144);
+  CHECK(CacheBudgetMb(6144, 6144) == 4608);   // 6 GB card: 1.5 GB left for the rest
+  CHECK(CacheBudgetMb(6144, 4096) == 2560);
+  CHECK(CacheBudgetMb(6144, 1024) == 256);    // never below 256
+  CHECK(CacheBudgetMb(6144, 0) == 6144);      // the driver did not say
+  CHECK(CacheBudgetMb(0, 0) == 512);          // the old size
+}
+
+#include "modules/hires/preloader.h"
+
+TEST_CASE("hires preload: a whole .HDS file comes out as its tables and every frame, urgent ones first") {
+  // SmallHds's 2x3 frame at x4 with margin 1 unpacks to 400 bytes (BC3 320 + low 80): one stored zlib block.
+  std::vector<uint8_t> b = SmallHds();
+  b.resize(56);
+  std::vector<uint8_t> data(400);
+  for (size_t i = 0; i < data.size(); ++i) data[i] = uint8_t(i * 7);
+  uint32_t a = 1, s2 = 0;
+  for (uint8_t v : data) a = (a + v) % 65521, s2 = (s2 + a) % 65521;
+  const uint32_t adler = (s2 << 16) | a;
+  const uint8_t head[] = {0x78, 0x01, 1, 0x90, 0x01, 0x6F, 0xFE};
+  b.insert(b.end(), head, head + 7);
+  b.insert(b.end(), data.begin(), data.end());
+  for (int k = 3; k >= 0; --k) b.push_back(uint8_t(adler >> (8 * k)));
+  const uint32_t stream = uint32_t(7 + 400 + 4);
+  std::memcpy(&b[44], &stream, 4);
+  const wchar_t* path = L"pstf_test_preload.hds";
+  FILE* f = _wfopen(path, L"wb");
+  CHECK(f != nullptr);
+  if (!f) return;
+  fwrite(b.data(), 1, b.size(), f);
+  fclose(f);
+  Preloader p;
+  CHECK(p.Ask({"DWLKTSTB", path, PreloadSet::kEffect, false}));
+  CHECK(!p.Ask({"DWLKTSTB", path, PreloadSet::kEffect, false}));  // once
+  CHECK(p.Ask({"DWLKTSTB", path, PreloadSet::kCreature, true}));  // another set: its own
+  p.Start(1);
+  p.Settle();
+  PreloadItem it;
+  CHECK(p.Pop(&it) && it.urgent && it.index == -1 && it.file.frames.size() == 1);
+  CHECK(p.Pop(&it) && it.urgent && it.index == 0 && it.raw == data);
+  CHECK(p.Pop(&it) && !it.urgent && it.index == -1);
+  p.DropLowPriority();
+  CHECK(!p.Pop(&it));
+  const auto st = p.stats();
+  CHECK(st.files_asked == 2 && st.files_done == 2 && st.failed == 0 && st.dropped == 0 && st.ready_bytes == 0 && st.busy == 0);
+  CHECK(p.Ask({"DSTDTSTB", path, PreloadSet::kEffect, false}));  // queued, never started: a full cache drops it
+  Preloader q;
+  CHECK(q.Ask({"DSTDTSTB", path, PreloadSet::kEffect, false}));
+  q.DropLowPriority();
+  CHECK(q.stats().dropped == 1 && q.stats().queued == 0);
+  _wremove(path);
+}

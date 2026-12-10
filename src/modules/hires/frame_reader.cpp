@@ -3,23 +3,65 @@
 
 #include <windows.h>
 
+#include <list>
+#include <memory>
 #include <thread>
 
 #include "core/unpack.h"
 
 namespace pstf::hires {
 
+namespace {
+// Open files, the most recently used first. Opening a file is what costs (an antivirus scans it on every open: ms, on a
+// hard disk more), so the HD files stay open while they are in use. A handle is shared by both threads: each read gives
+// its own offset (OVERLAPPED on a synchronous handle), and one that is dropped from the list closes after its last read.
+struct OpenFile {
+  std::wstring path;
+  std::shared_ptr<void> h;
+  uint64_t size = 0;
+};
+constexpr size_t kMaxOpen = 96;
+std::mutex g_open_m;
+std::list<OpenFile> g_open;
+
+bool Open(const std::wstring& path, std::shared_ptr<void>* h, uint64_t* size) {
+  std::lock_guard<std::mutex> l(g_open_m);
+  for (auto it = g_open.begin(); it != g_open.end(); ++it)
+    if (it->path == path) {
+      g_open.splice(g_open.begin(), g_open, it);
+      *h = it->h;
+      *size = it->size;
+      return true;
+    }
+  HANDLE raw = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                           FILE_FLAG_RANDOM_ACCESS, nullptr);
+  if (raw == INVALID_HANDLE_VALUE) return false;
+  LARGE_INTEGER fs;
+  if (!GetFileSizeEx(raw, &fs)) {
+    CloseHandle(raw);
+    return false;
+  }
+  OpenFile f{path, std::shared_ptr<void>(raw, [](void* p) { CloseHandle(p); }), uint64_t(fs.QuadPart)};
+  *h = f.h;
+  *size = f.size;
+  g_open.push_front(std::move(f));
+  if (g_open.size() > kMaxOpen) g_open.pop_back();
+  return true;
+}
+}  // namespace
+
 bool ReadAt(const std::wstring& path, uint64_t at, size_t n, std::vector<uint8_t>* out, uint64_t* size) {
-  HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (h == INVALID_HANDLE_VALUE) return false;
-  LARGE_INTEGER fs, p;
-  p.QuadPart = LONGLONG(at);
-  DWORD got = 0;
+  std::shared_ptr<void> h;
+  uint64_t fs = 0;
+  if (!Open(path, &h, &fs)) return false;
+  if (at + n > fs) return false;
   out->resize(n);
-  const bool ok = GetFileSizeEx(h, &fs) && SetFilePointerEx(h, p, nullptr, FILE_BEGIN) &&
-                  ReadFile(h, out->data(), DWORD(n), &got, nullptr) && got == n;
-  if (ok && size) *size = uint64_t(fs.QuadPart);
-  CloseHandle(h);
+  OVERLAPPED o{};
+  o.Offset = DWORD(at);
+  o.OffsetHigh = DWORD(at >> 32);
+  DWORD got = 0;
+  const bool ok = ReadFile(h.get(), out->data(), DWORD(n), &got, &o) && got == n;
+  if (ok && size) *size = fs;
   return ok;
 }
 

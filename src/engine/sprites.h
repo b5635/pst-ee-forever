@@ -154,6 +154,20 @@ struct ObjectInfo {
 };
 std::vector<ObjectInfo> AllObjects();
 
+// The area animations (CGameStatic, symbols.h kObjTypeStatic) of `area` (0 = any): their ARE entry as the engine holds it now
+// (a script's StaticStart/Stop changes the flags), and whether its resource is loaded.
+struct StaticInfo {
+  int32_t id = -1;
+  char bam[9] = {};
+  int x = 0, y = 0;        // the ARE point (where the BAM's frames are anchored)
+  uint32_t flags = 0;      // ARE animation flags (1 enabled, 0x1000 shown on slow machines)
+  uint32_t schedule = 0;   // ARE hours bitmask
+  bool ready = false;
+};
+std::vector<StaticInfo> AllStatics(uint64_t area);
+// CInfGame's slow-machine switches (symbols.h kOffGameSlowA/B): the engine hides most area animations while one is set.
+bool SlowMachine();
+
 // Queues BCS actions on any creature through the engine's own console path (CLUAConsole::Eval,
 // lin 27BFE0): Eval(text, slot) inserts the parsed actions into the creature in party slot `slot`;
 // party slot 0 holds `id` for the duration of that one synchronous call. Game thread only.

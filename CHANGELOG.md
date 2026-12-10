@@ -4,6 +4,21 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.11 - 2026-12-09
+
+### Added
+- **Torches, crucibles and glowing orbs light the scene** (`[lighting] anim_lights`, on by default). Area animations that give off light now
+  do it while the game draws them, and the light sits in front of the wall the flame is painted on.
+- **HD art loads ahead of time** (`[hires] cache_mb`, `preload_area`, `preload_effects`). On arrival the game reads every animation of every
+  creature on the map in the background, and every HD spell effect once you're in the game, so a fight doesn't stop to load files.
+  `cache_mb` is the video memory for it (6144 by default, capped at your card's memory minus 1.5 GB). Set the two preloads to 0 to load
+  things when they are first drawn.
+
+### Fixed
+- **Fewer stutters at the start of a fight.** Creature animation tables and depth files are read on a background thread now, not
+  in the middle of a frame. Slow frames are logged with the cause (`perf: hitch ...`).
+- **A torch next to a highlighted container no longer picks up the highlight's picture.**
+
 ## v0.1.10 - 2026-12-08
 
 ### Fixed

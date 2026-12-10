@@ -643,6 +643,94 @@ size_t AddAreaLights(const std::vector<AreaLight>& table, const std::string& wed
   return n;
 }
 
+std::vector<AnimLightRow> ParseAnimLights(const std::string& text) {
+  std::vector<AnimLightRow> out;
+  std::istringstream stream(text);
+  std::string line;
+  while (std::getline(stream, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    const size_t hash = line.find('#');
+    if (hash != std::string::npos) line.erase(hash);
+    std::istringstream in(line);
+    std::string bam, what;
+    if (!(in >> bam >> what) || bam.size() > 8) continue;
+    AnimLightRow a;
+    for (size_t i = 0; i < bam.size(); ++i) a.bam[i] = char(std::toupper(static_cast<unsigned char>(bam[i])));
+    if (what == "none") {
+      out.push_back(a);
+      continue;
+    }
+    if (what != "light") continue;
+    BakedLight& l = a.light;
+    std::string kind;
+    float radius = 0;
+    if (!(in >> l.r >> l.g >> l.b >> radius >> l.z >> kind >> l.strength >> a.dx >> a.dy) || !ParseKind(kind, &l.kind)) continue;
+    l.radius = std::max(10.0f, std::min(600.0f, radius));
+    l.r = Clamp01(l.r);
+    l.g = Clamp01(l.g);
+    l.b = Clamp01(l.b);
+    l.strength = std::max(0.0f, std::min(2.0f, l.strength));  // up to 2: a torch outshines the pool lights it replaces
+    l.z = std::max(0.0f, l.z);
+    l.casts_shadow = true;
+    a.lit = true;
+    out.push_back(a);
+  }
+  return out;
+}
+
+const AnimLightRow* FindAnimLight(const std::vector<AnimLightRow>& table, const char* bam) {
+  if (!bam || !bam[0]) return nullptr;
+  char up[9] = {};
+  for (int i = 0; i < 8 && bam[i]; ++i) up[i] = char(std::toupper(static_cast<unsigned char>(bam[i])));
+  for (const AnimLightRow& a : table)
+    if (std::strcmp(a.bam, up) == 0) return &a;
+  return nullptr;
+}
+
+BakedLight AnimLightAt(const AnimLightRow& row, float ax, float ay) {
+  BakedLight l = row.light;
+  l.x = ax + row.dx;
+  l.y = ay + row.dy + l.z;  // the glow is at (x, y - z): its ground point is z px below it
+  return l;
+}
+
+float SeatOnSurface(BakedLight* l, float surface_h, float front) {
+  const float want = surface_h + front;
+  if (want <= l->z) return 0.0f;
+  const float d = want - l->z;
+  l->z = want;
+  l->y += d;
+  return d;
+}
+
+bool StaticShown(uint32_t flags, uint32_t schedule, bool ready, bool slow_machine, uint32_t world_time) {
+  if (slow_machine && !(flags & 0x1000u)) return false;  // "show in combat" = kept on slow machines too
+  if (!(flags & 1u) || !ready) return false;
+  const uint32_t turned = (schedule << 1) | ((schedule >> 23) & 1u);  // CUtil::BarrelShiftLeft(schedule, 24, 1)
+  const uint32_t hour = (world_time + 2250u) % 108000u / 4500u;    // TIMESCALE: 4500 per hour, half an hour on
+  return (turned >> hour) & 1u;
+}
+
+size_t DropPoolsNear(std::vector<BakedLight>* lights, const std::vector<BakedLight>& near, float reach) {
+  size_t n = 0;
+  for (size_t i = 0; i < lights->size();) {
+    const BakedLight& l = (*lights)[i];
+    bool drop = false;
+    if (l.kind == Kind::Pool)
+      for (const BakedLight& a : near) {
+        const float dx = l.x - a.x, dy = l.y - a.y;
+        if (dx * dx + dy * dy <= reach * reach) drop = true;
+      }
+    if (drop) {
+      lights->erase(lights->begin() + long(i));
+      ++n;
+    } else {
+      ++i;
+    }
+  }
+  return n;
+}
+
 float ContactShadow(float dx, float dy, float rx, float ry, float k) {
   if (rx <= 0 || ry <= 0) return 0.0f;
   const float r = std::sqrt((dx / rx) * (dx / rx) + (dy / ry) * (dy / ry));

@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Area animations that light the scene (lighting module, [lighting] anim_lights).
+# BAM light r g b radius z kind strength dx dy   or   BAM none [# why]
+# dx dy = where the glow sits from the animation's anchor (mean of its bright pixels: tools/anim_lights.py offsets);
+# z = how far above the floor that is. Every BAM an area places has a row: tools/anim_lights.py check.
+
+# Mortuary wall torches
+AR0202F1  light 1.00 0.74 0.40  220  40 fire   1.60   -0.6  -12.9
+AR0203F1  light 1.00 0.74 0.40  220  40 fire   1.60   -0.6  -12.9
+# open flames
+A0403_F1  light 1.00 0.70 0.90  110  20 fire   0.60   30.5   35.9
+A0511F1   light 1.00 0.66 0.22  200  10 fire   1.00   16.3   29.2
+# Foundry crucibles and pours
+A050214A  light 1.00 0.70 0.16  200  10 fire   0.80   43.8   20.1
+A050214B  light 1.00 0.70 0.16  200  10 fire   0.80   47.3   22.6
+A050215A  light 1.00 0.70 0.16  200  10 fire   0.80   33.1   16.2
+A050216A  light 1.00 0.70 0.16  200  10 fire   0.80   38.3   18.8
+A050216B  light 1.00 0.70 0.16  200  10 fire   0.80   51.0   26.4
+A050216C  light 1.00 0.70 0.16  200  10 fire   0.80   37.8   16.6
+A050216D  light 1.00 0.70 0.16  200  10 fire   0.80   50.9   26.2
+A050218A  light 1.00 0.70 0.16  200  10 fire   0.80   48.4   30.5
+A050218B  light 1.00 0.70 0.16  200  10 fire   0.80   49.1   29.2
+A0502B1   light 1.00 0.70 0.16  260  10 fire   1.00   82.4   59.4
+A0502B2   light 1.00 0.70 0.16  260  10 fire   1.00   11.2   51.9
+# coloured orbs
+A0603_G1  light 1.00 0.45 0.94   80  30 magic  0.60    0.5   -8.0
+A0603_G2  light 0.83 0.51 1.00   80  30 magic  0.60    0.4   -8.3
+A0603_G3  light 0.52 1.00 0.95   80  30 magic  0.60    0.5   -8.2
+A0603_G4  light 0.81 1.00 0.52   80  30 magic  0.60    0.5   -8.2
+A0603_G5  light 1.00 0.62 0.38   80  30 magic  0.60    0.5   -8.0
+A0604_G1  light 1.00 0.41 0.70   80  30 magic  0.60    0.6  -11.1
+A0604_G2  light 0.64 0.56 1.00   80  30 magic  0.60    0.9  -11.5
+A0604_G3  light 0.52 1.00 0.12   80  30 magic  0.60    0.9  -11.1
+A0606G1Y  light 0.96 1.00 0.33   80  30 magic  0.60   -0.3  -16.4
+A0606G2O  light 1.00 0.74 0.35   80  30 magic  0.60   -0.4  -16.5
+A0606G3C  light 0.41 1.00 0.99   80  30 magic  0.60   -1.4  -16.9
+A0606G4M  light 0.74 0.34 1.00   80  30 magic  0.60   -0.4  -16.4
+A0606G5G  light 0.33 1.00 0.35   80  30 magic  0.60   -0.3  -16.4
+A0606G6R  light 1.00 0.45 0.44   80  30 magic  0.60   -1.7  -16.7
+A0606G7B  light 0.32 0.34 1.00   80  30 magic  0.60   -0.3  -16.5
+A0606G9W  light 0.97 1.00 0.99   80  30 magic  0.60   -1.5  -16.7
+# portals and glow fields
+A1201G1L  light 0.40 0.99 1.00  180   0 magic  0.70   75.2   96.5
+A1201G1R  light 0.40 0.99 1.00  180   0 magic  0.70   15.1   96.0
+A1201G3L  light 0.40 0.99 1.00  180   0 magic  0.70   75.3  125.0
+A1201G3R  light 0.40 0.99 1.00  180   0 magic  0.70   18.7  123.2
+A1202G01  light 0.59 1.00 0.90  140   0 magic  0.70   25.8 -147.2
+A1202GB1  light 0.20 1.00 0.57  160   0 magic  0.40   -8.8 -147.1
+A1202GB2  light 0.20 1.00 0.57  160   0 magic  0.40   62.1 -146.3
+A1202GB3  light 0.20 1.00 0.57  160   0 magic  0.60   -7.7  -74.5
+A1202GB4  light 0.20 1.00 0.57  160   0 magic  0.60   63.9  -75.2
+A0508BL1  light 0.50 1.00 0.27  120   0 magic  0.45   66.1   43.0
+A0508BL2  light 0.50 1.00 0.27  120   0 magic  0.45   60.0   49.7
+A0508BL3  light 0.50 1.00 0.27  120   0 magic  0.45   35.5   45.6
+A0508BL4  light 0.50 1.00 0.27  120   0 magic  0.45   51.4   45.8
+A0508TR1  light 0.50 1.00 0.27  120   0 magic  0.45   39.9  107.8
+A0508TR2  light 0.50 1.00 0.27  120   0 magic  0.45   85.0   28.4
+A0508TR3  light 0.50 1.00 0.27  120   0 magic  0.45   40.1   70.4
+A0110G01  light 1.00 0.25 0.98   90   0 magic  0.35   32.5   99.1
+A0110G02  light 1.00 0.25 0.98   90   0 magic  0.35   64.8   77.5
+A0110G03  light 1.00 0.25 0.98   90   0 magic  0.35   69.6   21.8
+A0110G04  light 1.00 0.25 0.98   90   0 magic  0.35   59.8   82.8
+A0110G05  light 1.00 0.25 0.98   90   0 magic  0.35   49.5   17.2
+A0110G06  light 1.00 0.25 0.98   90   0 magic  0.20   11.0   26.5
+A0110G07  light 1.00 0.25 0.98   90   0 magic  0.35   11.8  123.2
+A0110G08  light 1.00 0.25 0.98   90   0 magic  0.35  102.6   90.5
+A0110G09  light 1.00 0.25 0.98   90   0 magic  0.35   62.6   51.0
+A0110G10  light 1.00 0.25 0.98   90   0 magic  0.20   45.5   19.3
+A0110G11  light 1.00 0.25 0.98   90   0 magic  0.35   61.3  108.9
+A0110G12  light 1.00 0.25 0.98   90   0 magic  0.20   95.8   81.9
+A0110G13  light 1.00 0.25 0.98   90   0 magic  0.35  104.7   38.8
+A0110G14  light 1.00 0.25 0.98   90   0 magic  0.35   56.0   72.1
+A0110G15  light 1.00 0.25 0.98   50   0 magic  0.35    0.5    1.2
+A0110G16  light 1.00 0.25 0.98   90   0 magic  0.20   71.7   31.6
+EF01TPRT  light 0.10 0.55 1.00   90  20 magic  0.70    0.2   -9.6
+
+# no light: solid things, machines, bodies, statues
+A0509_G1  none   # gear-like machine parts
+A0509_G2  none   # gear-like machine parts
+A0509_G3  none   # gear-like machine parts
+A13EN01   none   # Modron maze machinery
+A13EN02   none   # Modron maze machinery
+A13EN03   none   # Modron maze machinery
+A13G101   none   # Modron maze machinery
+A13G102   none   # Modron maze machinery
+A13G201   none   # Modron maze machinery
+A13G202   none   # Modron maze machinery
+A13G301   none   # Modron maze machinery
+A13G302   none   # Modron maze machinery
+A13WZC01  none   # Modron maze machinery
+A13WZC2A  none   # Modron maze machinery
+A13WZC2B  none   # Modron maze machinery
+A13WZCA   none   # Modron maze machinery
+A13WZCB   none   # Modron maze machinery
+A13WZCH1  none   # Modron maze machinery
+ALLEY_S   none   # alley shadow
+AR0608A1  none   # moving scenery, not a light
+AR0608A2  none   # moving scenery, not a light
+AR0608A3  none   # moving scenery, not a light
+AR0608A4  none   # moving scenery, not a light
+AR0608A5  none   # moving scenery, not a light
+AR0608A6  none   # moving scenery, not a light
+AR0608A7  none   # moving scenery, not a light
+AR1501_K  none   # sign
+AR1501_N  none   # sign
+CRATEYE1  none   # eyes in crates
+CRATEYE2  none   # eyes in crates
+CRATEYE3  none   # eyes in crates
+DAB_DEAD  none   # corpse
+DEADCTF   none   # corpse
+DEADHLC7  none   # corpse
+GEARS1    none   # gears
+GEARS2    none   # gears
+IGHEAD    none   # stone head
+POSMAIN   none   # Pillar of Skulls
+POSSHAD   none   # Pillar of Skulls' shadow
+SCOLDNW   none   # body
+SGHMDNE   none   # body
+STFMDSW   none   # body
+STRCDSW   none   # body
+TSWORD    none   # sword in stone

@@ -201,6 +201,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Prefer `re.py code X --lines` slices over whole functions; prefer `xref`/`find` over reading code.
 - Probes so far: runtime log above (`voice: examine strref N (ms) played`; `tbc: X: stop (...)`, `ends turn (... ft left)`, `menu: UI.MENU ... bytes`;
   `smooth: interpolation installed, N ms iterations (~R draws/s, EE tick M ms = T ticks/s, fps F)` and `lua note: smooth: ok frames=.. ticks=..`).
+- Stutters (`src/core/perf.*`, rules `perf_logic.h`, unit `test_perf.cpp`): every main-loop iteration is timed in the frame tick;
+  one over max(20 ms, 3 x the median of the last 64) logs `perf: hitch N ms ... engine frame E ms, ours M ms: <what> ms (count), ..`
+  (tick handlers by name, world pre-draw / composite / floor / overlay, HD table/frame reads and uploads, depth file reads; rows in
+  "(...)" are waits or spans holding other rows, not counted). A slow path of ours gets `perf::Scope s("what")`. Probe
+  `PSTF_Perf([reset])` -> frames, hitches, worst, median, p99, p999, ours_worst, last hitch line. Test: `tools\launch.ps1 -Save
+  000000126 -Lua tests\ingame\perf_fight.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'perf_fight: ok|TEST FAIL'
+  -Close -Timeout 500` (fails when HD tables were read on the game thread in the fight or our work in a frame reached 10 ms).
+  Engine fact: a fight's start and end turn the whole party to new animation BAMs in the same frame (S2C/STC, C2S): a creature's
+  other BAMs (same last four letters) get their `.HDS` tables and `.DEP` depth files read on a thread at its first draw
+  (`core/bg_loads.*`; `PSTF_HiresSprites()` `tables_ahead`/`tables_sync`, `PSTF_LightSprites()` log: read ahead / on the game
+  thread). HD files stay open (`frame_reader.cpp` `Open`, 96 handles): an antivirus scans every open. The engine's own BAM
+  loads at a fight's start (~50 ms, `the rest is the engine`) are left.
 - HUD check: add `PSTF_SHOT_DIR`/`PSTF_SHOT_EVERY_MS` to the fight test and look at a shot (cards, panel, line).
 - Manual-turn HUD test (hover preview, selection lock, party AI off): `tools\launch.ps1 -Lua tests\ingame\tbc_hud.lua
   -Env @{PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1500'} -Until 'shot_003' -Close`. Probes: `PSTF_PreviewAt(x,y)`
@@ -355,6 +367,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (`data/arealights.tsv` -> `assets\lighting\`, lights.txt fields after the WED). Probes `PSTF_LightAo(x,y)` -> AO
   factor, raw ao, hand area lights here, painted emitters drawn; `PSTF_LightSpriteMean()` -> mean luma of the lit
   creature pixels (measured next frame).
+  Area animation lights (`[lighting] anim_lights`; `data/animlights.tsv` -> `assets\lighting\`, one row per BAM an area places:
+  `light r g b radius z kind strength(0..2) dx dy` or `none`): torches, crucibles, orbs, portals light the scene while the engine draws
+  them (`StaticShown` = CGameStatic::Render's tests: flag 1, ready, slow machine, hour bit of the schedule), each replaces the GemRB
+  pool lights within 80 px, and is raised in front of the wall its flame is painted on (`SeatOnSurface`: height map at the glow + 12 px;
+  a lower light sat behind the wall and was blocked). Table: `python -I tools/anim_lights.py list|sheet OUT.png|offsets|check [--only RE]`
+  (`check` = every placed BAM has a row; `tests/tools/test_anim_lights.py`). Probe `PSTF_LightAnim([i])` -> lights shown pools statics
+  rows seated names / one light's x y z radius strength on BAM; log `lighting: <WED>: N animation lights ...`, `animation light X ... on|off`.
+  Test: `tools\launch.ps1 -Save 000700012 -Lua tests\ingame\lighting_anim.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'lighting_anim: ok|TEST FAIL' -Close` (AR0202 torches; `anim_lights` 0 = the toggle check; shots `logs\anim_light_{on,off}.bmp`).
   Day/night (`tests\ingame\lighting_night.lua`, night save `000000166`): the engine's time-of-day tint (CInfinity
   +0x2EC; applied = min(+0x2E4, +0x2EC) + +0x2E0) is divided out in the composite and replaced by our ambient
   (moonlight / dusk warmth / night light gain / lightmap pools, `[lighting] day_night` keys). Probe
@@ -875,7 +896,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `sprite_file.h`): a creature blit whose BAM has `<game>\pst_forever\assets\hires\sprites\<BAM>.HDS` goes into our buffer
   (`gl_world SetSpriteReplace`) and the x4 frame is drawn in its place; colours (tint, night, glow, fade) and wall clipping come
   from the engine's own pixels low-passed, the file adds detail and outline. Frames are read ahead on a thread
-  (`frame_reader.*`; `PSTF_HiresSprites()` -> `ahead=`, `mb=`, `load_ms_max=`), 512 MB of them stay on the GPU. Speed in a crowd (frames/s
+  (`frame_reader.*`; `PSTF_HiresSprites()` -> `ahead=`, `mb=`, `load_ms_max=`), `[hires] cache_mb` of them stay on the GPU (LRU). Speed in a crowd (frames/s
   against the engine's sprites, longest load): `tests\ingame\hires_crowd.lua`, save 000000200, `-Until 'hires_crowd: ok|TEST FAIL'`. Art: `farm.py --kinds
   sprites`, then `tools/hires/sprites.py build|status [--who "Nameless One"] [--only REGEX]` (directions in a
   row, floor-brown background: black gives a dotted rim, key colours tint the body).
@@ -900,6 +921,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   sprite replacement re-draws after a batch flush (`engine::ScratchQuad`); `base=0` = the engine's scratch reference
   did not match, so no re-draw is made and the sprite samples the first object of the batch. `hires_sprites.lua`
   asserts the base is the engine's own quad (0.1.9 crashed writing that region to address 0 — see "Compiler hazard").
+- HD preloading (`[hires] cache_mb` 6144, `preload_area`, `preload_effects`; rules `src/modules/hires/preload_logic.h`, threads
+  `preloader.*`, upload `PumpPreload` in hires_sprites.cpp at most 2 ms per drawn frame): the cache size is the ini's, capped at the
+  card's memory - 1.5 GB (NVX/ATI meminfo; log `hires: frame cache N MB (... video memory M MB ...)`). Area: once a second every creature
+  on the map -> its animation id -> RESDATA.INI codes (`DWLKHLMB` -> `HLM`; NOD+NOF for the Nameless One with a dagger) -> every .HDS of
+  those codes (urgent queue) + `lighting::PreloadDepth` (.DEP; depth cache grows to 1024 files / 512 MB). Effects: every effect, area
+  animation and .HDM from the first world frame, stopped at 85 % of the cache (`dropped`). Threads run in Windows background mode (low
+  disk priority). Probe `PSTF_HiresPreload()` -> cache, vram, used, preloaded MB/frames, hits, wasted, asked/done/failed/dropped, full,
+  fx_s, area, fx, kinds. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hires_preload.lua -Env @{PSTF_TEST_TICK='1';
+  PSTF_TBC_AUTOPARTY='1'} -Until 'hires_preload: ok|TEST FAIL' -Close -Timeout 500` (no HD frame loaded on the game thread in a fight +
+  Magic Missile; both preloads off fails it). Engine resources: `GameRes` reads one BIF entry at a time (BIF entry tables cached): reading
+  gui.bif/Spells.bif whole held the first fight up for a second.
 - HD area animations (`[hires] animations`, files `assets\hires\anims`): drawn through the effect hook, one tint per picture (shader
   `u_flat`). Art: `farm.py --kinds anims`, `tools/hires/area_anims.py list|build|motion|sheet OUT.png BAM`. Test: `tools\launch.ps1 -Save
   000700019 -Lua tests\ingame\hires_anims.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_anims: ok|TEST FAIL' -Close`
@@ -909,7 +941,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   build|motion|status [--spell magic_missile,..] [--only REGEX]`, `sheet OUT.png BAM [--frames ..]`, `list` (writes `effect_bams.txt`: run it after a mod added effects). Test: `tools\with_ini.ps1 -Set
   'hires.effects=1' -Run { tools\launch.ps1 -Save 000000990 -Lua tests\ingame\hires_effects.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'hires_effects: ok|TEST FAIL' -Close -Timeout 400 }`, then `python -I tools/hires/effect_shots.py OUT.png [--only RES] [--when day]
-  [--ticks ..] [--box L,T,R,B]` (old | new). Probe `PSTF_HiresEffects([on[, n]])` (n = log colour/alpha of the next n engine effect draws).
+  [--ticks ..] [--box L,T,R,B]` (old | new). Probe `PSTF_HiresEffects([on[, n[, flat[, texfix]]]])` (n = log colour/alpha/HD entry/rect of the next n engine effect draws;
+  flat = shader debug 2 no wall test, 3 no gain, 4 the engine's picture; texfix 0 = the old re-draw; result adds `texfix= logged= empty=`).
+  Engine fact: a batch flush leaves the draw state's texture field (14601ADC0 bits 21-29) at the flushed surface, so a re-draw after our
+  pre-flush must put the caller's field back (`gl_world PutTexField`), or a torch next to a highlighted container samples the highlight.
+  Test: `tools\launch.ps1 -Save 000700012 -Lua tests\ingame\hires_hover.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'hires_hover: ok|TEST FAIL' -Close` (mouse on the 2nd Shelf in AR0202; texfix 0 must give empty draws: the toggle check).
   Recipe, engine facts, what is open: HIRES_PLAN phase 5.
 - HD portraits (`[hires] portraits`, files in `<game>\pst_forever\assets\hires\portraits`, an engine override folder): paperdolls `IVP*.MOS`,
   sheet portraits `STP*.MOS`, bottom bar faces `WMP*.BAM` as bigger MOS/BAM V2 with the same names; the engine stretches them, no draw

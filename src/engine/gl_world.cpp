@@ -13,6 +13,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/sprite_ptr.h"
 #include "modules/lighting/lighting_logic.h"
 #include "engine/symbols.h"
@@ -77,6 +78,7 @@ void CallCb(uint64_t p) { reinterpret_cast<Cb*>(p)->fn(); }
 void RunList(Cb* list, int n, const char* what) {
   static uint64_t calls = 0;
   ++calls;
+  perf::Scope timed(what[0] == 'c' ? "world composite (lighting, statusfx)" : "floor draws (gore, ground effects)");
   for (int i = 0; i < n; ++i) {
     if (list[i].faulted) continue;
     uint32_t code = 0;
@@ -311,6 +313,34 @@ void WriteScratch(const ScratchRegion& r) {
   }
 }
 bool g_scratch_ok = false;  // the scratch reference checked (InstallGlowGather); no re-draws without it
+int g_rep_trace = 0;  // probe (SetReplaceTrace): replacement draws left to log with the scratch surface's dwords
+uint64_t g_tex_state = 0;  // the draw state dword (symbols.h kVaTexState), read out of the flush's own `mov` at install
+uint64_t g_tex_kept = 0;   // probe: re-draws whose texture field the flush had moved to the other surface
+
+uint32_t TexField() { return g_tex_state ? R<uint32_t>(g_tex_state) & sym::kTexStateMask : 0; }
+// After our extra flush, the quad we queue again must sample the surface its cell was decoded into (symbols.h
+// kTexStateReadBytes): the field as the engine had it when it asked for this quad.
+bool g_tex_fix = true;  // probe: SetTexFieldFix(false) = the old re-draw (test toggle check)
+void PutTexField(uint32_t field) {
+  if (!g_tex_state || !g_tex_fix) return;
+  const uint32_t v = R<uint32_t>(g_tex_state);
+  if ((v & sym::kTexStateMask) == field) return;
+  *reinterpret_cast<uint32_t*>(g_tex_state) = (v & ~sym::kTexStateMask) | field;
+  ++g_tex_kept;
+}
+std::string ScratchDump() {
+  std::string s;
+  if (!g_scratch) return s;
+  char b[16];
+  for (int i = 0; i < 2; ++i) {
+    s += i ? " | " : "";
+    for (int k = 0; k < 12; ++k) {  // [10] = the surface's texture id
+      snprintf(b, sizeof b, "%s%d", k ? "," : "", R<int>(g_scratch + i * sym::kScratchStride + 4 * k));
+      s += b;
+    }
+  }
+  return s;
+}
 
 void GatherFxCell(int x, int y, const int* frame, const FxCell& c, uint32_t flags, bool pure) {
   EngineGlowDraw* d = NewGlow();
@@ -332,6 +362,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
                                         const int* clip2, uint32_t flags) {
   ++g_rt_calls;
   const ScratchRegion region = ReadScratch();  // the region this quad samples (a flush resets it)
+  const uint32_t tex = TexField();             // and its surface's texture (a flush can move it to the other one)
   const bool world = g_armed && WorldPassArea();
   if (world) {
     ++g_rt_world;
@@ -479,17 +510,30 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     rep_blit[2] = x + frame[2];
     rep_blit[3] = y + frame[3];
   }
+  const bool trace = replace && g_rep_trace > 0;
+  std::string tr;
+  if (trace) {
+    --g_rep_trace;
+    tr = "entry " + ScratchDump() + " tex " + std::to_string(tex >> 21);
+  }
   if (replace) {
     EngineFlushBatch();  // what the engine queued before this creature lands first
+    if (trace) tr += "; flushed " + ScratchDump() + " tex " + std::to_string(TexField() >> 21);
     replace = g_rep_begin();
     rep_after = ReadScratch();
     WriteScratch(region);  // the flush reset the quad's region
+    PutTexField(tex);      // and may have left the other surface's texture current
   }
   constexpr uint32_t kBlendBits = 0x208u | 0x20000000u;
   // Creatures go into the module's buffer with the normal blend, effects with the screen blend: over nothing that
   // leaves their colour and alpha exactly as the engine's shader gave them (SRC_ALPHA would multiply them).
   const uint32_t to_buffer = (draw_flags & ~kBlendBits) | (rep_cell.fx ? 8u : 0u);
   r = g_render_texture(x, y, frame, size, clip, clip2, replace ? to_buffer : draw_flags);
+  if (trace) {
+    tr += "; queued " + ScratchDump();
+    Log("gl_world: replace %s %u/%u at %d,%d frame %d,%d..%d,%d: %s", rep_cell.resref, rep_cell.cycle, rep_cell.frame, x, y, frame[0], frame[1],
+        frame[2], frame[3], tr.c_str());
+  }
   if (replace) {
     EngineFlushBatch();
     WriteScratch(rep_after);
@@ -507,6 +551,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     }
     const ScratchRegion after = ReadScratch();
     WriteScratch(region);
+    PutTexField(tex);
     g_render_texture(x, y, frame, size, clip, clip2, f);
     EngineFlushBatch();
     WriteScratch(after);
@@ -620,6 +665,13 @@ bool InstallGlowGather() {
   // destination into MOVD stores that cannot encode it (gl_world.cpp WriteScratch).
   const uint64_t site = g_scratch_ok ? sym::kImageBase + sc->rva : 0;
   g_scratch = g_scratch_ok ? sym::LeaTarget(site, R<uint32_t>(site + 3)) : 0;
+  const sym::Symbol* ts = Find(sym::kRvaTexStateRead);
+  if (g_scratch_ok && ts && CheckSymbol(*ts)) {
+    const uint64_t at = sym::kImageBase + ts->rva;  // mov eax, [rip+disp32]: 6 bytes
+    g_tex_state = at + 6ull + R<uint32_t>(at + 2);
+  } else {
+    Log("lighting: draw state reference changed: re-drawn quads keep whatever texture the flush left");
+  }
   if (!g_scratch_ok)
     Log("lighting: scratch surface reference changed: no emissive/coverage/mask re-draws");
   else
@@ -680,6 +732,10 @@ void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_
   *softened = g_fx_soft;
   *cells = g_fx_cells_seen;
 }
+
+void SetReplaceTrace(int n) { g_rep_trace = n; }
+uint64_t TexFieldFixes() { return g_tex_kept; }
+void SetTexFieldFix(bool on) { g_tex_fix = on; }
 
 void ScratchQuad(uint64_t* base, int xy[4]) {
   *base = g_scratch;

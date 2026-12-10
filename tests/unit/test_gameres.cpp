@@ -95,6 +95,10 @@ TEST_CASE("gameres: KEY V1 and BIFF V1 locate a file") {
   const auto f = BifFile(bif, 3);
   CHECK(f.size() == 3 && f[0] == 'a' && f[2] == 'c');
   CHECK(BifFile(bif, 9).empty());
+  BifTable t;  // the same file read as header + table only
+  CHECK(ParseBifTable(std::vector<uint8_t>(bif.begin(), bif.begin() + 20), std::vector<uint8_t>(bif.begin() + 20, bif.begin() + 52), &t));
+  CHECK(t.size() == 2 && t.at(3) == std::make_pair(54u, 3u) && t.at(2) == std::make_pair(52u, 2u));
+  CHECK(!ParseBifTable(std::vector<uint8_t>(bif.begin(), bif.begin() + 20), std::vector<uint8_t>(bif.begin() + 20, bif.begin() + 40), &t));
 }
 
 TEST_CASE("gameres: spell and item facts") {
@@ -131,4 +135,12 @@ TEST_CASE("gameres: spell and item facts") {
   spl.resize(0x72 + 40);
   spl[0x72 + 0x0C] = 1, spl[0x72 + 0x0E] = 50;
   CHECK(ParseSpell(spl, &s) && s.target == 1 && s.range == 50);
+}
+
+TEST_CASE("gameres: RESDATA.INI from the game, one BIF entry read alone (when it is installed)") {
+  pstf::GameRes res(L"C:/GOG Games/Planescape Torment - Enhanced Edition");
+  const auto ini = res.Read("RESDATA", pstf::kResIni);
+  if (ini.empty()) return;  // another machine: nothing to check
+  const std::string text(ini.begin(), ini.end());
+  CHECK(text.find("[2]") != std::string::npos && text.find("dwlkann") != std::string::npos);
 }

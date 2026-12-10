@@ -773,6 +773,15 @@ inline constexpr uint8_t kScratchLeaBytes[] = {0x48, 0x8D, 0x05, 0xDE, 0x42, 0xB
 constexpr uint32_t kRvaScratchLea = 0x4B6BDB;
 constexpr uint64_t kVaScratch = 0x14601AEC0ull;
 constexpr uint32_t kScratchStride = 48, kOffScratchX = 8, kOffScratchY = 12;
+// The draw state dword (xmmword_14601ADC0 low dword): bits 21..29 = the texture the next queued quad samples. The flush
+// sets it to each dirty surface's texture id (surface int [10]) in turn (win 1404B523E `mov eax, [14601ADC0]` ..
+// `shl ecx, 15h` .. `and ecx, 3FE00000h` .. 1404B5254 `mov [14601ADC0], eax`; lin 63A370 the same): with both
+// surfaces dirty the last one (the FBO surface) wins, so a quad queued again after our extra flush sampled the
+// other surface (AR0202's HD torch flame vanished while a container next to it was highlighted). Our re-draws put
+// the field back. Taken from the read at 1404B523E (8B 05 disp32: 6 bytes).
+inline constexpr uint8_t kTexStateReadBytes[] = {0x8B, 0x05, 0x7C, 0x5B, 0xB6, 0x05};  // -> 14601ADC0
+constexpr uint32_t kRvaTexStateRead = 0x4B523E, kTexStateMask = 0x3FE00000u;
+constexpr uint64_t kVaTexState = 0x14601ADC0ull;
 // The target of an engine `lea reg, [rip+disp32]` (REX.W 8D 05 disp32: 7 bytes) standing at `site`.
 // Takes a data address from the bytes we verified at run time rather than folding a constant: a
 // constant destination address can be folded into an SSE store that cannot encode it (gl_world.cpp).
@@ -1436,6 +1445,16 @@ constexpr uint32_t kOffStatLockpicking = 0x36, kOffStatLuck = 0x42, kOffStatStrE
 // locked), stand at its position +0x0C. Range: (x/16, y/12) cells, dx^2+dy^2 <= 16 (pick, win L71/L80) / 9 (bash,
 // win L77), else MoveToPoint.
 constexpr uint8_t kObjTypeDoor = 33, kObjTypeContainer = 17;
+// Area animations: CGameStatic, GetObjectType 48 (CGameObject::TYPE_STATIC; seen in game: AR0202's 20 AR0202F1 torches).
+// The ctor (lin 264250 / win 1402134E2) copies the ARE animation entry (IESDP ARE V1.0 Animations, 0x4C bytes) to +92 on
+// Linux, +0x60 on Windows: CGameStatic::Render win 140214370 reads flags +148 (entry +0x34) and the schedule +132 (entry
+// +0x24), GetHeaderFlags win 1402142B0 = +148; then x/y +0x80/+0x82 (entry +0x20), BAM resref +0x88 (entry +0x28). The
+// resource is ready while dword +0xC8 is set (Render: lin +192 / win +200). Slow-machine flags CInfGame +0xBA10 / +0xB98C
+// (CScreenWorld::CheckAutomatedSpeedOptions lin 42CA90; Render hides an animation without flag 0x1000 while either is set).
+constexpr uint8_t kObjTypeStatic = 48;
+constexpr uint32_t kOffStaticX = 0x80, kOffStaticY = 0x82, kOffStaticSchedule = 0x84, kOffStaticBam = 0x88,
+                   kOffStaticFlags = 0x94, kOffStaticReady = 0xC8;
+constexpr uint32_t kOffGameSlowA = 0xBA10, kOffGameSlowB = 0xB98C;
 constexpr uint32_t kOffDoorFlags = 0x564, kOffDoorLock = 0x660, kOffDoorStand1 = 0x5A4, kOffDoorStand2 = 0x5AC;
 constexpr uint32_t kOffContainerLock = 0x952, kOffContainerFlags = 0x954;
 // Container trap words (ctor win 1401A6168/1401A6174: ARE +0x30 trapped -> +0x95C, ARE +0x32 detected -> +0x95E;
@@ -1836,6 +1855,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("DrawFlush (sub_63A370)", kRvaDrawFlush, kDrawFlushBytes, "lin 63A370 / win 1404B51E0"),
     PSTF_SYM("DrawColor_GL.store", kRvaDrawColorStore, kDrawColorStoreBytes, "lin 63C1F0 / win 1404B4726"),
     PSTF_SYM("DrawLockSurface_GL.scratch", kRvaScratchLea, kScratchLeaBytes, "lin 63B8B0 / win 1404B6BDB"),
+    PSTF_SYM("DrawFlush_GL.texture state", kRvaTexStateRead, kTexStateReadBytes, "lin 63A370 / win 1404B523E"),
     PSTF_SYM("DrawBeginScaled_GL.flush", kRvaBeginScaledFlushCall, kBeginScaledFlushCallBytes, "win 1404B4405"),
     PSTF_SYM("DrawEndScaled_GL.flush", kRvaEndScaledFlushCall, kEndScaledFlushCallBytes, "win 1404B4E64"),
     PSTF_SYM("DrawBeginScaled_GL.uST", kRvaWorldStStore, kWorldStStoreBytes, "lin 63B330 / win 1404B4394"),

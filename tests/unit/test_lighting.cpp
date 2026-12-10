@@ -926,3 +926,65 @@ TEST_CASE("lighting: on by default, off without the assets download (StartDecisi
   CHECK(StartDecision(true, 1) == Start::On);
   CHECK(StartDecision(true, 123) == Start::On);  // the lighting download 2026-11-30: 123 areas
 }
+
+TEST_CASE("lighting: animation light table (ParseAnimLights / FindAnimLight / AnimLightAt)") {
+  const std::vector<lighting::AnimLightRow> t = lighting::ParseAnimLights(
+      "# comment\r\n"
+      "AR0202F1 light 1.0 0.74 0.40 170 40 fire 0.95 -0.6 -12.9\r\n"
+      "gears1 none # gears\n"
+      "BADKIND1 light 1 1 1 100 0 lava 1 0 0\n"
+      "SHORT1 light 1 1 1 100\n"
+      "TOOLONGNAME none\n"
+      "HUGE1 light 2 -1 0.5 9000 -5 magic 3 0 0\n");
+  CHECK(t.size() == 3);
+  const lighting::AnimLightRow* torch = lighting::FindAnimLight(t, "ar0202f1");
+  CHECK(torch && torch->lit && torch->light.kind == lighting::Kind::Fire && torch->light.casts_shadow);
+  CHECK(std::fabs(torch->light.r - 1.0f) < 1e-6f && std::fabs(torch->light.b - 0.40f) < 1e-6f);
+  CHECK(torch->light.radius == 170 && torch->light.z == 40);
+  const lighting::AnimLightRow* gears = lighting::FindAnimLight(t, "GEARS1");
+  CHECK(gears && !gears->lit);
+  CHECK(lighting::FindAnimLight(t, "BADKIND1") == nullptr);
+  CHECK(lighting::FindAnimLight(t, "") == nullptr);
+  const lighting::AnimLightRow* huge = lighting::FindAnimLight(t, "HUGE1");
+  CHECK(huge && huge->light.r == 1 && huge->light.g == 0 && huge->light.radius == 600 && huge->light.z == 0 &&
+        huge->light.strength == 2);
+  // glow at (x + dx, y + dy), so its ground point is z px further down
+  const lighting::BakedLight l = lighting::AnimLightAt(*torch, 1000, 500);
+  CHECK(std::fabs(l.x - 999.4f) < 1e-3f && std::fabs(l.y - (500 - 12.9f + 40)) < 1e-3f);
+  CHECK(std::fabs((l.y - l.z) - (500 - 12.9f)) < 1e-3f);
+}
+
+TEST_CASE("lighting: SeatOnSurface keeps the glow where it is drawn, in front of the wall") {
+  BakedLight l;
+  l.x = 1002; l.y = 2264; l.z = 40;  // AR0202's torch: the vat surface at its glow (1002, 2224) is 58 px up
+  CHECK(Near(SeatOnSurface(&l, 58, 12), 30) && Near(l.z, 70) && Near(l.y, 2294) && Near(l.y - l.z, 2224));
+  CHECK(SeatOnSurface(&l, 10, 12) == 0.0f && Near(l.z, 70));  // high enough already: unchanged
+}
+
+TEST_CASE("lighting: StaticShown = CGameStatic::Render's tests (slow machine, enabled, ready, hour bit)") {
+  const uint32_t all = 0xFFFFFFu;
+  CHECK(lighting::StaticShown(1, all, true, false, 0));
+  CHECK(!lighting::StaticShown(0, all, true, false, 0));        // not enabled
+  CHECK(!lighting::StaticShown(1, all, false, false, 0));       // resource not ready
+  CHECK(!lighting::StaticShown(1, all, true, true, 0));         // slow machine hides it
+  CHECK(lighting::StaticShown(0x1001, all, true, true, 0));     // unless "show in combat"
+  // schedule bit 0 = hour 1 after the barrel shift; bit 23 = hour 0
+  CHECK(!lighting::StaticShown(1, 1u, true, false, 0));
+  CHECK(lighting::StaticShown(1, 1u, true, false, 4500));       // (4500 + 2250) / 4500 = hour 1
+  CHECK(lighting::StaticShown(1, 1u << 23, true, false, 0));
+  CHECK(!lighting::StaticShown(1, 1u << 23, true, false, 4500));
+  CHECK(lighting::StaticShown(1, 1u << 23, true, false, 108000 - 2250));  // a whole day on: hour 0 again
+  CHECK(!lighting::StaticShown(1, 1u << 23, true, false, 2250));          // half an hour in = hour 1
+}
+
+TEST_CASE("lighting: DropPoolsNear removes only pool lights within reach") {
+  std::vector<lighting::BakedLight> v(3);
+  v[0].kind = lighting::Kind::Pool; v[0].x = 100; v[0].y = 100;
+  v[1].kind = lighting::Kind::Fire; v[1].x = 100; v[1].y = 100;
+  v[2].kind = lighting::Kind::Pool; v[2].x = 300; v[2].y = 100;
+  std::vector<lighting::BakedLight> near(1);
+  near[0].x = 150; near[0].y = 100;
+  CHECK(lighting::DropPoolsNear(&v, near, 80) == 1);
+  CHECK(v.size() == 2 && v[0].kind == lighting::Kind::Fire && v[1].x == 300);
+  CHECK(lighting::DropPoolsNear(&v, {}, 80) == 0);
+}

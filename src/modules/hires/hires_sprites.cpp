@@ -6,22 +6,32 @@
 #include <algorithm>
 #include <cstdio>
 #include <cwctype>
+#include <list>
 #include <map>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "core/bg_loads.h"
+#include "core/gameres.h"
+#include "core/perf.h"
 #include "core/unpack.h"
 #include "core/log.h"
+#include "engine/combat.h"
 #include "engine/frame.h"
+#include "engine/sprites.h"
 #include "engine/gl_world.h"
 #include "engine/lua.h"
 #include "engine/render.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/hires/effect_motion.h"
 #include "modules/hires/frame_reader.h"
+#include "modules/hires/preload_logic.h"
+#include "modules/hires/preloader.h"
 #include "modules/hires/sprite_file.h"
 #include "modules/lighting/lighting_logic.h"
+#include "modules/lighting/lighting_module.h"
 
 namespace pstf::hires {
 namespace {
@@ -33,7 +43,6 @@ constexpr unsigned kTex2D = 0x0DE1, kTexture0 = 0x84C0, kRgba = 0x1908, kRgba8 =
                    kBlend = 0x0BE2, kDepth = 0x0B71, kCull = 0x0B44, kStencil = 0x0B90, kAlphaTest = 0x0BC0,
                    kOne = 1, kOneMinusSrcA = 0x0303, kFuncAdd = 0x8006, kQuads = 7, kUnpackAlign = 0x0CF5,
                    kUnpackRow = 0x0CF2;
-constexpr size_t kMaxTextureBytes = 512u << 20;  // frames on the GPU (a townie's 60 KB, a big spell's 1 MB)
 
 const char* kVs = R"(#version 130
 uniform vec2 u_target;
@@ -135,11 +144,16 @@ void main() {
     // The glow outside the old outline has no engine pixel of its own: it follows the ones near it (+-9 px).
     vec4 we = e, wl = low;
     float out_of = max(u_t < 0.0 ? 0.0 : u_ahead, 1.0 - smoothstep(0.1, 0.5, low.a));
-    if (u_flat == 1) {
+    if (u_flat >= 1) {
       const vec3 m = vec3(1.0 / 3.0);
-      float shown = (luma(e.rgb) + 0.004) / (luma(low.rgb * v_gain.rgb) + 0.004);  // behind a wall the engine has nothing here
-      h *= mix(1.0, smoothstep(0.1, 0.5, shown), smoothstep(0.2, 0.6, low.a));
-      vec3 c = h.rgb * v_gain.rgb;
+      if (u_flat == 4) {  // probe: the engine's own picture
+        gl_FragColor = e;
+        return;
+      }
+      vec3 gain = u_flat == 3 ? vec3(1.0) : v_gain.rgb;
+      float shown = (luma(e.rgb) + 0.004) / (luma(low.rgb * gain) + 0.004);  // behind a wall the engine has nothing here
+      if (u_flat != 2) h *= mix(1.0, smoothstep(0.1, 0.5, shown), smoothstep(0.2, 0.6, low.a));
+      vec3 c = h.rgb * gain;
       float a = mix(clamp(dot(h.rgb, m) * v_alpha.y, 0.0, 1.0), h.a, smoothstep(0.85, 0.97, v_alpha.x));
       if (u_fx == 1) c *= a / max(h.a, 0.01);
       gl_FragColor = vec4(c, a);
@@ -267,6 +281,8 @@ struct Frame {
   unsigned hd = 0, low = 0, reg = 0;  // reg: version 2 files only
   uint64_t used = 0;
   size_t bytes = 0;
+  std::list<std::string>::iterator lru;
+  bool preloaded = false;  // uploaded by a preload and not drawn yet
 };
 
 bool g_on = true, g_gl_tried = false, g_gl_ok = false;
@@ -284,9 +300,32 @@ SpriteMap g_sprites, g_effects;  // every .HDS found at install (hires\\sprites,
 bool g_fx_on = false;
 uint64_t g_fx_draws = 0, g_fx_again = 0;
 int g_fx_dump = 0;  // probe: effect draws left to log
+int g_flat_mode = 1;  // probe (PSTF_HiresEffects 3rd argument): area animation shader mode, u_flat
+uint64_t g_fx_logged = 0, g_fx_logged_empty = 0;  // probe: logged effect draws, those whose engine picture was empty
 std::string g_fx_last;
 std::unordered_map<std::string, Frame> g_frames;
+std::list<std::string> g_lru;  // keys of g_frames, most recently drawn first
 size_t g_frame_bytes = 0;
+// Frames on the GPU (a townie's 60 KB, a big spell's 1 MB): [hires] cache_mb, at most the card's memory less
+// kVramReserveMb (preload_logic.h CacheBudgetMb). Set when GL is first up.
+size_t g_cache_bytes = size_t(512) << 20;
+int g_cache_ini_mb = 6144, g_vram_mb = 0;
+bool g_preload_area = false, g_preload_fx = false, g_preloading = false, g_preload_full = false;
+uint64_t g_preload_hits = 0, g_preload_wasted = 0, g_preload_bytes = 0, g_preload_frames = 0;
+double g_preload_t0 = 0, g_fx_preload_done_ms = 0;
+std::map<int, std::vector<std::string>> g_anim_codes;  // RESDATA.INI: animation id -> creature codes
+std::set<std::string> g_area_codes;                    // creature codes asked for so far
+Preloader& Pre() {
+  static Preloader* p = new Preloader();  // never destroyed: its threads live as long as the game
+  return *p;
+}
+void PreloadFull() {
+  if (g_preload_full) return;
+  g_preload_full = true;
+  Pre().DropLowPriority();
+  Log("hires: preload: the cache is %zu of %zu MB full (%d %% for preloads), the rest of the effects load when they are drawn",
+      g_frame_bytes >> 20, g_cache_bytes >> 20, kPreloadSharePct);
+}
 FrameReader g_reader;  // reads the rest of an animation ahead, off the game thread
 uint64_t g_ahead = 0;  // frames that were ready when they were needed
 uint64_t g_frame_no = 0, g_draws = 0, g_recolored = 0, g_loads = 0, g_failed = 0, g_mismatch = 0, g_evicted = 0;
@@ -396,7 +435,43 @@ bool SetUpGl() {
   if (!MakeProgram(kFs, &g_prog) || !MakeProgram(kFsRegions, &g_prog_reg)) return false;
   g_gl.GenFramebuffers(1, &g_mask_fbo);
   g_gl_ok = true;
+  // The card's memory: NVIDIA (GL_NVX_gpu_memory_info, dedicated KB) or AMD (GL_ATI_meminfo, free texture KB). Others: unknown.
+  while (g_gl.GetError && g_gl.GetError()) {
+  }
+  int kb[4] = {-1, -1, -1, -1};
+  g_gl.GetIntegerv(0x9047 /*GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX*/, kb);
+  const char* how = "NVIDIA";
+  if (kb[0] <= 0 || (g_gl.GetError && g_gl.GetError())) {
+    kb[0] = -1;
+    g_gl.GetIntegerv(0x87FC /*TEXTURE_FREE_MEMORY_ATI*/, kb);
+    how = "AMD, free";
+    if (kb[0] <= 0 || (g_gl.GetError && g_gl.GetError())) kb[0] = -1, how = "unknown";
+  }
+  g_vram_mb = kb[0] > 0 ? kb[0] / 1024 : 0;
+  g_cache_bytes = size_t(CacheBudgetMb(g_cache_ini_mb, g_vram_mb)) << 20;
+  const unsigned char* name = g_gl.GetString ? g_gl.GetString(0x1F01 /*GL_RENDERER*/) : nullptr;
+  Log("hires: frame cache %zu MB (ini cache_mb=%d, video memory %d MB, %s, %s)", g_cache_bytes >> 20, g_cache_ini_mb, g_vram_mb, how,
+      name ? reinterpret_cast<const char*>(name) : "?");
   return true;
+}
+
+// Tables of a creature's other animations, read on a thread when its first one is drawn: a fight's end (or start)
+// turns the whole party to a new animation in the same frame, and these reads on the game thread were that stutter.
+BackgroundLoads& Tables() {
+  static BackgroundLoads* b = new BackgroundLoads(16u << 20);  // never destroyed: its thread lives as long as the game
+  return *b;
+}
+std::set<std::string> g_families;  // creature codes whose tables were asked for
+uint64_t g_tables_ahead = 0, g_tables_sync = 0;
+
+void AskFamily(const std::string& res) {
+  const std::string code = CreatureCode(res);
+  if (code.empty() || !g_families.insert(code).second) return;
+  for (const auto& [name, s] : g_sprites)
+    if (!s.ok && !s.path.empty() && name != res && CreatureCode(name) == code) {
+      const std::wstring path = s.path;
+      Tables().Ask(name, [path](std::vector<uint8_t>* b, uint64_t* size) { return ReadHdsTables(path, b, size); });
+    }
 }
 
 Sprite* GetSprite(SpriteMap& files, const char* res) {
@@ -404,32 +479,67 @@ Sprite* GetSprite(SpriteMap& files, const char* res) {
   if (it == files.end()) return nullptr;
   Sprite& s = it->second;
   if (!s.ok && !s.path.empty()) {
+    const bool creature = &files == &g_sprites;
     const std::wstring path = std::move(s.path);
     s.path.clear();  // a bad file is tried once
     std::vector<uint8_t> b;
     uint64_t size = 0;
-    const size_t need = ReadAt(path, 0, kHdsHeader, &b) ? HdsTablesSize(b.data(), b.size()) : 0;
-    s.ok = need && ReadAt(path, 0, need, &b, &size) && ParseHds(b, size, &s.file);
+    const bool ahead = creature && Tables().Take(it->first, &b, &size);
+    bool got = ahead;
+    if (ahead) {
+      ++g_tables_ahead;
+    } else {
+      perf::Scope timed("hires .HDS tables read");
+      ++g_tables_sync;
+      got = ReadHdsTables(path, &b, &size);
+    }
+    s.ok = got && ParseHds(b, size, &s.file);
     if (s.ok) s.path = path;
-    Log(s.ok ? "hires: sprite %s: %zu frames, x%d" : "hires: sprite %s: bad .HDS file (engine sprite stays)", res,
-        s.file.frames.size(), s.file.scale);
+    if (s.ok)
+      Log("hires: sprite %s: %zu frames, x%d%s", res, s.file.frames.size(), s.file.scale, ahead ? " (read ahead)" : "");
+    else
+      Log("hires: sprite %s: bad .HDS file (engine sprite stays)", res);
+    if (creature) AskFamily(it->first);
   }
   return s.ok ? &s : nullptr;
 }
 
-void Evict() {
-  while (g_frame_bytes > kMaxTextureBytes) {
-    auto old = g_frames.end();
-    for (auto it = g_frames.begin(); it != g_frames.end(); ++it)
-      if (it->second.used + 2 < g_frame_no && (old == g_frames.end() || it->second.used < old->second.used)) old = it;
-    if (old == g_frames.end()) return;
-    g_gl.DeleteTextures(1, &old->second.hd);
-    g_gl.DeleteTextures(1, &old->second.low);
-    if (old->second.reg) g_gl.DeleteTextures(1, &old->second.reg);
-    g_frame_bytes -= old->second.bytes;
-    g_frames.erase(old);
+// The cache, least recently drawn at the back. Frames drawn in the last two frames are never taken out.
+void Touch(Frame& fr) {
+  fr.used = g_frame_no;
+  if (fr.lru != g_lru.begin()) g_lru.splice(g_lru.begin(), g_lru, fr.lru);
+  if (fr.preloaded) {
+    fr.preloaded = false;
+    ++g_preload_hits;
+  }
+}
+Frame& NewFrame(const std::string& key) {
+  Frame& fr = g_frames[key];
+  g_lru.push_front(key);
+  fr.lru = g_lru.begin();
+  return fr;
+}
+void DropFrame(std::unordered_map<std::string, Frame>::iterator it) {
+  Frame& fr = it->second;
+  if (fr.hd) g_gl.DeleteTextures(1, &fr.hd);
+  if (fr.low) g_gl.DeleteTextures(1, &fr.low);
+  if (fr.reg) g_gl.DeleteTextures(1, &fr.reg);
+  g_frame_bytes -= fr.bytes;
+  if (fr.preloaded) ++g_preload_wasted;
+  g_lru.erase(fr.lru);
+  g_frames.erase(it);
+}
+// Makes room for `more` bytes. False: everything in the cache was drawn just now.
+bool Evict(size_t more = 0) {
+  if (g_frame_bytes + more <= g_cache_bytes) return true;
+  perf::Scope timed("hires evict");
+  while (g_frame_bytes + more > g_cache_bytes && !g_lru.empty()) {
+    const auto it = g_frames.find(g_lru.back());
+    if (it->second.used + 2 >= g_frame_no && it->second.used) return false;
+    DropFrame(it);
     ++g_evicted;
   }
+  return g_frame_bytes + more <= g_cache_bytes;
 }
 
 // The frames the engine shows after this one (the rest of its cycle), read ahead.
@@ -446,49 +556,70 @@ void ReadAhead(const char* res, const Sprite& s, int cycle, int frame) {
   }
 }
 
-const Frame* GetFrame(const char* res, const Sprite& s, int index) {
-  char key[24];
-  snprintf(key, sizeof key, "%s/%d", res, index);
-  const auto it = g_frames.find(key);
-  if (it != g_frames.end()) {
-    it->second.used = g_frame_no;
-    return it->second.hd ? &it->second : nullptr;
-  }
-  Evict();
-  Frame& fr = g_frames[key];  // a frame that cannot be read stays here with no texture: not tried every draw
-  fr.used = g_frame_no;
-  const HdsFrame& f = s.file.frames[size_t(index)];
-  if (!f.size) return nullptr;
-  LARGE_INTEGER hz, t0, t1;
-  QueryPerformanceFrequency(&hz);
-  QueryPerformanceCounter(&t0);
-  std::vector<uint8_t> z, raw;
-  const size_t bc = s.file.Bc3Bytes(f), low = s.file.LowBytes(f), reg = s.file.RegionBytes(f);
-  if (g_reader.Take(key, &raw)) {
-    ++g_ahead;
-  } else if (!ReadAt(s.path, f.offset, f.size, &z) || !Unpack(z.data(), z.size(), &raw, bc + low + reg)) {
-    ++g_failed;
-    Log("hires: sprite %s frame %d cannot be read", res, index);
-    return nullptr;
-  }
+void UploadFrame(Frame& fr, const HdsFile& file, const HdsFrame& f, const std::vector<uint8_t>& raw) {
+  const size_t bc = file.Bc3Bytes(f), low = file.LowBytes(f), reg = file.RegionBytes(f);
   engine::GlState saved;
   engine::SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
   g_gl.PixelStorei(kUnpackAlign, 1);
   g_gl.PixelStorei(kUnpackRow, 0);
   fr.hd = NewTexture(kLinear);
-  g_gl.CompressedTexImage2D(kTex2D, 0, kBc3, s.file.TexW(f), s.file.TexH(f), 0, int(bc), raw.data());
+  g_gl.CompressedTexImage2D(kTex2D, 0, kBc3, file.TexW(f), file.TexH(f), 0, int(bc), raw.data());
   fr.low = NewTexture(kLinear);
-  g_gl.TexImage2D(kTex2D, 0, int(kRgba8), f.w + 2 * s.file.margin, f.h + 2 * s.file.margin, 0, kRgba, kUByte, raw.data() + bc);
+  g_gl.TexImage2D(kTex2D, 0, int(kRgba8), f.w + 2 * file.margin, f.h + 2 * file.margin, 0, kRgba, kUByte, raw.data() + bc);
   if (reg) {
     fr.reg = NewTexture(kNearest);
-    g_gl.TexImage2D(kTex2D, 0, int(kR8), s.file.TexW(f), s.file.TexH(f), 0, kRed, kUByte, raw.data() + bc + low);
+    g_gl.TexImage2D(kTex2D, 0, int(kR8), file.TexW(f), file.TexH(f), 0, kRed, kUByte, raw.data() + bc + low);
   }
   fr.bytes = bc + low + reg;
   g_frame_bytes += fr.bytes;
   engine::RestoreGlState(g_gl, saved);
-  QueryPerformanceCounter(&t1);
-  const double ms = double(t1.QuadPart - t0.QuadPart) * 1000.0 / double(hz.QuadPart);
+}
+
+void UploadFlow(Frame& fr, const MotionPair& p, const std::vector<uint8_t>& raw) {
+  engine::GlState saved;
+  engine::SaveGlState(g_gl, &saved);
+  g_gl.ActiveTexture(kTexture0);
+  g_gl.PixelStorei(kUnpackAlign, 1);
+  g_gl.PixelStorei(kUnpackRow, 0);
+  fr.hd = NewTexture(kLinear);
+  g_gl.TexImage2D(kTex2D, 0, int(kRgba8), p.w, p.h, 0, kRgba, kUByte, raw.data());
+  fr.bytes = size_t(p.w) * p.h * 4;
+  g_frame_bytes += fr.bytes;
+  engine::RestoreGlState(g_gl, saved);
+}
+
+const Frame* GetFrame(const char* res, const Sprite& s, int index) {
+  char key[24];
+  snprintf(key, sizeof key, "%s/%d", res, index);
+  const auto it = g_frames.find(key);
+  if (it != g_frames.end()) {
+    Touch(it->second);
+    return it->second.hd ? &it->second : nullptr;
+  }
+  Evict();
+  Frame& fr = NewFrame(key);  // a frame that cannot be read stays here with no texture: not tried every draw
+  fr.used = g_frame_no;
+  const HdsFrame& f = s.file.frames[size_t(index)];
+  if (!f.size) return nullptr;
+  const double t0 = perf::NowMs();
+  std::vector<uint8_t> z, raw;
+  if (g_reader.Take(key, &raw)) {
+    ++g_ahead;
+  } else {
+    perf::Scope timed("hires frame read on the game thread");
+    if (!ReadAt(s.path, f.offset, f.size, &z) ||
+        !Unpack(z.data(), z.size(), &raw, s.file.Bc3Bytes(f) + s.file.LowBytes(f) + s.file.RegionBytes(f))) {
+      ++g_failed;
+      Log("hires: sprite %s frame %d cannot be read", res, index);
+      return nullptr;
+    }
+  }
+  {
+    perf::Scope upload("hires frame upload");
+    UploadFrame(fr, s.file, f, raw);
+  }
+  const double ms = perf::NowMs() - t0;
   if (ms > g_load_ms_max) g_load_ms_max = ms;
   ++g_loads;
   return &fr;
@@ -500,31 +631,93 @@ const Frame* GetFlow(const char* res, const Motion& m, int i) {
   snprintf(key, sizeof key, "%s/m%d", res, i);
   const auto it = g_frames.find(key);
   if (it != g_frames.end()) {
-    it->second.used = g_frame_no;
+    Touch(it->second);
     return it->second.hd ? &it->second : nullptr;
   }
   Evict();
-  Frame& fr = g_frames[key];
+  Frame& fr = NewFrame(key);
   fr.used = g_frame_no;
   const MotionPair& p = m.pairs[size_t(i)];
+  perf::Scope timed("hires motion map read+upload");
   std::vector<uint8_t> z, raw;
   if (!ReadAt(m.path, p.offset, p.size, &z) || !Unpack(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4)) {
     ++g_failed;
     Log("hires: motion %s %d cannot be read", res, i);
     return nullptr;
   }
-  engine::GlState saved;
-  engine::SaveGlState(g_gl, &saved);
-  g_gl.ActiveTexture(kTexture0);
-  g_gl.PixelStorei(kUnpackAlign, 1);
-  g_gl.PixelStorei(kUnpackRow, 0);
-  fr.hd = NewTexture(kLinear);
-  g_gl.TexImage2D(kTex2D, 0, int(kRgba8), p.w, p.h, 0, kRgba, kUByte, raw.data());
-  fr.bytes = size_t(p.w) * p.h * 4;
-  g_frame_bytes += fr.bytes;
-  engine::RestoreGlState(g_gl, saved);
+  UploadFlow(fr, p, raw);
   ++g_loads;
   return &fr;
+}
+
+// --- preloading ([hires] preload_area, preload_effects) -------------------------------------------------------------
+// Pieces the preload threads unpacked go into the cache here, at most kPumpMs per drawn frame. Creatures on the map
+// (urgent) may push older frames out; effects stop at kPreloadSharePct of the cache.
+constexpr double kPumpMs = 2.0;
+
+void PumpPreload() {
+  if (!g_preloading || !SetUpGl()) return;
+  perf::Scope timed("hires preload upload");
+  const double t0 = perf::NowMs();
+  const size_t share = g_cache_bytes / 100 * kPreloadSharePct;
+  PreloadItem it;
+  int n = 0;
+  while (++n <= 256 && perf::NowMs() - t0 < kPumpMs && Pre().Pop(&it)) {
+    if (it.set == PreloadSet::kMotion) {
+      const auto mi = g_motion.find(it.res);
+      if (mi == g_motion.end()) continue;
+      Motion& m = mi->second;
+      if (it.index < 0) {
+        if (!m.read) {
+          m.pairs = std::move(it.pairs);
+          m.read = true;
+        }
+        continue;
+      }
+      if (size_t(it.index) >= m.pairs.size()) continue;
+      char key[24];
+      snprintf(key, sizeof key, "%s/m%d", it.res.c_str(), it.index);
+      if (g_frames.count(key)) continue;
+      if (!it.urgent && g_frame_bytes + it.raw.size() > share) {
+        PreloadFull();
+        continue;
+      }
+      if (!Evict(it.raw.size())) continue;
+      Frame& fr = NewFrame(key);
+      UploadFlow(fr, m.pairs[size_t(it.index)], it.raw);
+      fr.preloaded = true;
+      g_preload_bytes += fr.bytes;
+      ++g_preload_frames;
+      continue;
+    }
+    SpriteMap& files = it.set == PreloadSet::kCreature ? g_sprites : g_effects;
+    const auto si = files.find(it.res);
+    if (si == files.end()) continue;
+    Sprite& s = si->second;
+    if (it.index < 0) {
+      if (!s.ok && !s.path.empty()) {
+        s.file = std::move(it.file);
+        s.ok = true;
+      }
+      continue;
+    }
+    if (!s.ok || size_t(it.index) >= s.file.frames.size()) continue;
+    char key[24];
+    snprintf(key, sizeof key, "%s/%d", it.res.c_str(), it.index);
+    if (g_frames.count(key)) continue;
+    const HdsFrame& f = s.file.frames[size_t(it.index)];
+    if (it.raw.size() != s.file.Bc3Bytes(f) + s.file.LowBytes(f) + s.file.RegionBytes(f)) continue;
+    if (!it.urgent && g_frame_bytes + it.raw.size() > share) {
+      PreloadFull();
+      continue;
+    }
+    if (!Evict(it.raw.size())) continue;
+    Frame& fr = NewFrame(key);
+    UploadFrame(fr, s.file, f, it.raw);
+    fr.preloaded = true;
+    g_preload_bytes += fr.bytes;
+    ++g_preload_frames;
+  }
 }
 
 // Where between its last picture and this one the effect about to be drawn is.
@@ -657,15 +850,28 @@ void LogBuffer(const engine::EngineSpriteDraw& c, const lighting::ViewMap& vm, c
     for (int k = 0; k < 4; ++k) s[k] += px[i + k];
     ++hist[px[i + 3] == 0 ? 0 : px[i + 3] < 128 ? 1 : px[i + 3] < 255 ? 2 : 3];
   }
+  ++g_fx_logged;
+  if (n == 0) ++g_fx_logged_empty;  // the engine's quad left nothing in our buffer: the HD image would be erased as "behind a wall"
   const double d = n ? double(n) : 1.0;
-  Log("hires: effect %s %d/%d flags %08X: %llu px, mean %.0f %.0f %.0f, alpha %.0f (0: %llu, low: %llu, high: %llu, 255: %llu)", c.resref,
-      c.cycle, c.frame, flags, static_cast<unsigned long long>(n), double(s[0]) / d, double(s[1]) / d, double(s[2]) / d, double(s[3]) / d,
+  Log("hires: effect %s %d/%d (HD entry %d) at %d,%d blit %d,%d..%d,%d flags %08X: %llu px, mean %.0f %.0f %.0f, alpha %.0f (0: %llu, "
+      "low: %llu, high: %llu, 255: %llu)", c.resref, c.cycle, c.frame, g_cur_index, c.anchor_x, c.anchor_y, blit[0], blit[1], blit[2],
+      blit[3], flags, static_cast<unsigned long long>(n), double(s[0]) / d, double(s[1]) / d, double(s[2]) / d, double(s[3]) / d,
       static_cast<unsigned long long>(hist[0]), static_cast<unsigned long long>(hist[1]), static_cast<unsigned long long>(hist[2]),
       static_cast<unsigned long long>(hist[3]));
 }
 
 void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint32_t flags) {
   auto& gl = g_gl;
+  if (!again && g_fx_dump > 0 && c.fx) {
+    int fb = -1, st = -1, sc = -1;
+    gl.GetIntegerv(0x8CA6 /*draw fbo*/, &fb);
+    st = gl.IsEnabled(kStencil) ? 1 : 0;
+    sc = gl.IsEnabled(kScissor) ? 1 : 0;
+    int box[4] = {};
+    gl.GetIntegerv(0x0C10 /*scissor box*/, box);
+    Log("hires: effect %s end: draw fbo %d (ours %u, before %d), stencil %d, scissor %d %d,%d %dx%d", c.resref, fb, g_mask_fbo, g_prev_fbo, st, sc,
+        box[0], box[1], box[2], box[3]);
+  }
   if (!again) {
     gl.ColorMask(g_cmask[0] != 0, g_cmask[1] != 0, g_cmask[2] != 0, g_cmask[3] != 0);
     gl.BindFramebuffer(kDrawFb, unsigned(g_prev_fbo));
@@ -692,7 +898,7 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) ? 2 : 1);
       gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
       gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
-      gl.Uniform1i(p.flat, g_cur->anim ? 1 : 0);
+      gl.Uniform1i(p.flat, g_cur->anim ? g_flat_mode : 0);
       if (g_cur->anim) {
         const HdRect at = PlaceHd(g_cur->file.frames[size_t(g_cur_index)], g_cur->file.margin, c.anchor_x, c.anchor_y, c.mirror != 0);
         float ax, ay, bx, by;
@@ -769,22 +975,125 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
   engine::RestoreGlState(gl, saved);
 }
 
+// Creatures on the map: every animation of each kind (RESDATA.INI codes), checked once a second; a new area starts over.
+void ScanArea() {
+  static double next = 0;
+  static uint64_t last_area = 0;
+  const double now = perf::NowMs();
+  if (now < next) return;
+  next = now + 1000.0;
+  const uint64_t area = engine::VisibleAreaKey();
+  if (!area) return;
+  if (area != last_area) {
+    last_area = area;
+    g_area_codes.clear();
+    Pre().ForgetSet(PreloadSet::kCreature);
+  }
+  std::vector<std::string> fresh;
+  int sprites = 0, unknown = 0;
+  for (const auto& o : engine::AllSprites()) {
+    if (o.area != area) continue;
+    ++sprites;
+    const int id = engine::SpriteAnimId(o.id);
+    auto it = g_anim_codes.find(id);
+    if (it == g_anim_codes.end()) it = g_anim_codes.find(id & 0xFF);  // classic PST ids (as gore's armour table)
+    if (it == g_anim_codes.end()) {
+      ++unknown;
+      continue;
+    }
+    for (const std::string& c : it->second)
+      if (g_area_codes.insert(c).second) fresh.push_back(c);
+  }
+  if (fresh.empty()) return;
+  size_t files = 0;
+  std::string list;
+  for (const auto& [name, s] : g_sprites) {
+    if (s.path.empty() || std::find(fresh.begin(), fresh.end(), AnimCode(name)) == fresh.end()) continue;
+    if (s.ok && !s.file.frames.empty()) {  // all of it still in the cache: nothing to read
+      char key[24];
+      snprintf(key, sizeof key, "%s/%zu", name.c_str(), s.file.frames.size() - 1);
+      if (g_frames.count(key)) continue;
+    }
+    files += Pre().Ask({name, s.path, PreloadSet::kCreature, true}) ? 1 : 0;
+  }
+  for (const std::string& c : fresh) list += (list.empty() ? "" : ",") + c;
+  Log("hires: preload: %d creatures on the map, new kinds %s: %zu HD files%s", sprites, list.c_str(), files,
+      unknown ? " (some animation ids are not in RESDATA.INI)" : "");
+  lighting::PreloadDepth(fresh);
+}
+
+// Every effect and area animation (and their in-between maps), once, from the first world frame on.
+void StartEffectPreload() {
+  static bool started = false;
+  if (started || !g_preload_fx) return;
+  started = true;
+  size_t n = 0, m = 0;
+  for (const auto& [name, s] : g_effects)
+    if (!s.path.empty()) n += Pre().Ask({name, s.path, PreloadSet::kEffect, false}) ? 1 : 0;
+  if (g_motion_on)
+    for (const auto& [name, mo] : g_motion) m += Pre().Ask({name, mo.path, PreloadSet::kMotion, false}) ? 1 : 0;
+  g_preload_t0 = perf::NowMs();
+  Log("hires: preload: %zu effect and area animation files, %zu in-between files", n, m);
+}
+
+void PreloadReport() {
+  static bool done = false;
+  if (done || !g_preload_fx || g_preload_t0 <= 0) return;
+  const auto st = Pre().stats();
+  if (st.queued || st.ready_bytes || st.busy) return;
+  done = true;
+  g_fx_preload_done_ms = perf::NowMs() - g_preload_t0;
+  Log("hires: preload: done after %.1f s: %llu files (%llu left for later, %llu unreadable), %llu MB in the cache (%llu frames), "
+      "cache %zu of %zu MB%s",
+      g_fx_preload_done_ms / 1000.0, static_cast<unsigned long long>(st.files_done), static_cast<unsigned long long>(st.dropped),
+      static_cast<unsigned long long>(st.failed), static_cast<unsigned long long>(g_preload_bytes >> 20),
+      static_cast<unsigned long long>(g_preload_frames), g_frame_bytes >> 20, g_cache_bytes >> 20, g_preload_full ? ", stopped when full" : "");
+}
+
 void PreDraw() {
   ++g_frame_no;
   engine::ArmWorldComposite();
+  if (!g_preloading) return;
+  if (g_preload_area) ScanArea();
+  StartEffectPreload();
+  PumpPreload();
+  PreloadReport();
 }
 
-// PSTF_HiresSprites([on]) -> "on=1 files=.. draws=.. recolored=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. last=RES".
+// PSTF_HiresPreload() -> "cache=MB vram=MB used=MB frames=N preloaded=MB/N hits=N wasted=N asked=N done=N failed=N
+// dropped=N (effects left for later: the cache filled) queued=N ready=MB full=0|1 fx_s=seconds (0 = not done) area=0|1 fx=0|1 (the two preloads on) kinds=HLM,ANN,..".
+int __cdecl LuaPreload(engine::LuaState* L) {
+  const auto st = Pre().stats();
+  std::string kinds;
+  for (const auto& k : g_area_codes) kinds += (kinds.empty() ? "" : ",") + k;
+  char b[512];
+  snprintf(b, sizeof b,
+           "cache=%zu vram=%d used=%zu frames=%zu preloaded=%llu/%llu hits=%llu wasted=%llu asked=%llu done=%llu failed=%llu dropped=%llu "
+           "queued=%zu ready=%zu full=%d fx_s=%.1f area=%d fx=%d kinds=%s",
+           g_cache_bytes >> 20, g_vram_mb, g_frame_bytes >> 20, g_frames.size(), static_cast<unsigned long long>(g_preload_bytes >> 20),
+           static_cast<unsigned long long>(g_preload_frames), static_cast<unsigned long long>(g_preload_hits),
+           static_cast<unsigned long long>(g_preload_wasted), static_cast<unsigned long long>(st.files_asked),
+           static_cast<unsigned long long>(st.files_done), static_cast<unsigned long long>(st.failed),
+           static_cast<unsigned long long>(st.dropped), st.queued, st.ready_bytes >> 20,
+           g_preload_full ? 1 : 0, g_fx_preload_done_ms / 1000.0, g_preload_area ? 1 : 0, g_preload_fx ? 1 : 0, kinds.c_str());
+  Log("lua: PSTF_HiresPreload -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
+// PSTF_HiresSprites([on]) -> "on=1 files=.. draws=.. recolored=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. tables_ahead=.. tables_sync=.. last=RES"
+// (tables_ahead: animations whose tables a thread had read when first drawn; tables_sync: read on the game thread).
 // on: 0/1 draws the engine's own sprites / ours (A/B shots).
 int __cdecl LuaSprites(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on >= 0) g_on = on != 0;
   char b[400];
-  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu recolored=%llu loads=%llu ahead=%llu failed=%llu mismatch=%llu textures=%zu mb=%zu evicted=%llu load_ms_max=%.1f last=%s",
+  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu recolored=%llu loads=%llu ahead=%llu failed=%llu mismatch=%llu textures=%zu mb=%zu evicted=%llu load_ms_max=%.1f tables_ahead=%llu tables_sync=%llu last=%s",
            g_on ? 1 : 0, g_sprites.size(), static_cast<unsigned long long>(g_draws), static_cast<unsigned long long>(g_recolored), static_cast<unsigned long long>(g_loads),
            static_cast<unsigned long long>(g_ahead),
            static_cast<unsigned long long>(g_failed), static_cast<unsigned long long>(g_mismatch), g_frames.size(), g_frame_bytes >> 20,
-           static_cast<unsigned long long>(g_evicted), g_load_ms_max, g_last.c_str());
+           static_cast<unsigned long long>(g_evicted), g_load_ms_max, static_cast<unsigned long long>(g_tables_ahead),
+           static_cast<unsigned long long>(g_tables_sync), g_last.c_str());
   Log("lua: PSTF_HiresSprites -> %s", b);
   engine::LuaPushString(L, b);
   return 1;
@@ -805,17 +1114,26 @@ int __cdecl LuaScratchQuad(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_HiresEffects([on[, n]]) (n = log what the engine drew for the next n effect draws) -> "on=1 files=.. draws=.. again=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=.. last=RES"
+// PSTF_HiresEffects([on[, n[, flat[, texfix]]]]) (n = log what the engine drew for the next n effect draws, with the scratch
+// surfaces round them; flat = area animation shader debug: 1 normal, 2 without the per-pixel wall test, 3 without the one tint
+// (v_gain 1), 4 the engine's own picture; texfix 0 = the old re-draw that left the other scratch surface's texture current, the
+// toggle check of hires_hover.lua) -> "on=1 files=.. draws=.. again=.. loads=.. failed=.. mismatch=.. textures=.. load_ms_max=..
+// last=RES texfix=.. logged=.. empty=.." (texfix = re-draws put right; logged/empty = logged draws, those whose engine picture was empty)
 // (again = effect mask and emissive copies; loads and later are shared with the sprites).
 int __cdecl LuaEffects(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on >= 0) g_fx_on = on != 0 && !g_effects.empty();
   g_fx_dump = static_cast<int>(engine::LuaNumberArg(L, 2, g_fx_dump));
-  char b[320];
-  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu again=%llu loads=%llu failed=%llu mismatch=%llu textures=%zu load_ms_max=%.1f last=%s",
+  g_flat_mode = static_cast<int>(engine::LuaNumberArg(L, 3, g_flat_mode));
+  if (g_fx_dump > 0) engine::SetReplaceTrace(g_fx_dump);  // the scratch surface round the same draws
+  const int texfix = static_cast<int>(engine::LuaNumberArg(L, 4, -1));
+  if (texfix >= 0) engine::SetTexFieldFix(texfix != 0);
+  char b[400];
+  snprintf(b, sizeof b, "on=%d files=%zu draws=%llu again=%llu loads=%llu failed=%llu mismatch=%llu textures=%zu load_ms_max=%.1f last=%s texfix=%llu logged=%llu empty=%llu",
            g_fx_on ? 1 : 0, g_effects.size(), static_cast<unsigned long long>(g_fx_draws), static_cast<unsigned long long>(g_fx_again),
            static_cast<unsigned long long>(g_loads), static_cast<unsigned long long>(g_failed), static_cast<unsigned long long>(g_mismatch),
-           g_frames.size(), g_load_ms_max, g_fx_last.c_str());
+           g_frames.size(), g_load_ms_max, g_fx_last.c_str(), static_cast<unsigned long long>(engine::TexFieldFixes()),
+           static_cast<unsigned long long>(g_fx_logged), static_cast<unsigned long long>(g_fx_logged_empty));
   Log("lua: PSTF_HiresEffects -> %s", b);
   engine::LuaPushString(L, b);
   return 1;
@@ -858,7 +1176,9 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible
+  dev::AddLuaFunction("PSTF_HiresPreload", &LuaPreload);
   g_on = IniBool(ini, "hires.sprites", false);
+  g_cache_ini_mb = IniInt(ini, "hires.cache_mb", 6144);
   const bool fx = IniBool(ini, "hires.effects", false), anims = IniBool(ini, "hires.animations", false);
   g_fx_on = fx || anims;  // one set of files: the engine draws an area animation as it draws an effect
   if (!g_on) Log("hires: HD sprites disabled in ini");
@@ -897,6 +1217,22 @@ void InstallHiresSprites(const IniMap& ini) {
   engine::SetSpriteReplace(g_on ? &Want : nullptr, &Begin, &End);
   if (g_fx_on) engine::SetEffectReplace(&WantFx);
   if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
+  g_preload_area = g_on && IniBool(ini, "hires.preload_area", true);
+  g_preload_fx = g_fx_on && IniBool(ini, "hires.preload_effects", true);
+  g_preloading = g_preload_area || g_preload_fx;
+  if (g_preload_area) {
+    wchar_t exe2[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, exe2, MAX_PATH);
+    std::wstring gd(exe2);
+    gd = gd.substr(0, gd.find_last_of(L"\\/"));
+    GameRes res(gd);
+    const std::vector<uint8_t> ini_bytes = res.Read("RESDATA", kResIni);
+    g_anim_codes = ParseAnimCodes(std::string(ini_bytes.begin(), ini_bytes.end()));
+    Log("hires: preload_area: %zu animations in RESDATA.INI", g_anim_codes.size());
+    if (g_anim_codes.empty()) g_preload_area = false;
+  }
+  if (g_preloading) Pre().Start(2);
+  Log("hires: preload: creatures on the map %s, every effect %s", g_preload_area ? "on" : "off", g_preload_fx ? "on" : "off");
   Log("hires: HD sprites %s: %zu files, HD effects and area animations %s: %zu files", g_on ? "on" : "off", g_sprites.size(),
       g_fx_on ? "on" : "off", g_effects.size());
 }

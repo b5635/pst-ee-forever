@@ -26,6 +26,8 @@ add_library(pstf_logic STATIC
   src/modules/lighting/sprite_depth.cpp
   src/modules/hires/sprite_file.cpp
   src/modules/hires/frame_reader.cpp
+  src/modules/hires/preloader.cpp
+  src/core/bg_loads.cpp
   src/core/inflate.cpp
   src/core/unpack.cpp
   third_party/zstd/zstddeclib.c  # decoder only, see its README.md
@@ -70,6 +72,7 @@ add_library(pst_forever SHARED
   src/engine/input.cpp
   src/engine/screens.cpp
   src/core/tick.cpp
+  src/core/perf.cpp
   src/core/shot.cpp
   src/engine/sprites.cpp
   src/engine/party.cpp
@@ -118,7 +121,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
-  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp)
+  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)

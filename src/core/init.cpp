@@ -21,6 +21,7 @@
 #include "modules/statusfx/statusfx_module.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/dev/lua_bridge.h"
+#include "core/perf.h"
 #include "modules/voice/examine_voice.h"
 #include "modules/voice/narration.h"
 #include "modules/voice/text_voice.h"
@@ -59,6 +60,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   }
   pstf::dev::InstallAutoload(ini);
   pstf::dev::RegisterInputProbe();
+  pstf::perf::InstallProbe();
   pstf::smooth::InstallSmooth(ini);
   pstf::tbc::InstallTbc(ini);
   pstf::lighting::InstallLighting(ini);

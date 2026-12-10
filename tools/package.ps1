@@ -48,6 +48,7 @@ Put 'data\vfxglow.tsv'     'pst_forever\assets\vfx'
 Put 'data\bamshadow.tsv'   'pst_forever\assets\sprites'
 Put 'data\shadowbody\*.DEP' 'pst_forever\assets\sprites\body'
 Put 'data\arealights.tsv'  'pst_forever\assets\lighting'
+if (Test-Path 'data\animlights.tsv') { Put 'data\animlights.tsv'  'pst_forever\assets\lighting' }
 Put 'data\d20_numbers.bin' 'pst_forever\assets\dice'
 Put 'data\hitmat.2da'      'pst_forever\assets\gore'
 Put 'data\hitarmor.tsv'    'pst_forever\assets\gore'

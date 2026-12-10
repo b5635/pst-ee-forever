@@ -466,6 +466,40 @@ std::vector<ObjectInfo> AllObjects() {
   return out;
 }
 
+std::vector<StaticInfo> AllStatics(uint64_t area) {
+  std::vector<StaticInfo> out;
+  if (!SpritesAvailable()) return out;
+  const int max = R<int16_t>(sym::kVaObjMax);
+  for (int i = 0; i <= max; ++i) {
+    const uint64_t e = sym::kVaObjArray + 16ull * i;
+    const uint64_t p = R<uint64_t>(e + 8);
+    if (!Plausible(p) || IsSprite(p) || R<uint8_t>(p + 8) != sym::kObjTypeStatic) continue;
+    if (R<int32_t>(p + sym::kOffSpriteId) != ((i << 16) | R<uint16_t>(e))) continue;
+    if (area && R<uint64_t>(p + sym::kOffSpriteArea) != area) continue;
+    StaticInfo s;
+    s.id = R<int32_t>(p + sym::kOffSpriteId);
+    for (int k = 0; k < 8; ++k) {
+      const char c = R<char>(p + sym::kOffStaticBam + k);
+      if (!c) break;
+      s.bam[k] = char(std::toupper(static_cast<unsigned char>(c)));
+    }
+    s.x = R<int16_t>(p + sym::kOffStaticX);
+    s.y = R<int16_t>(p + sym::kOffStaticY);
+    s.flags = R<uint32_t>(p + sym::kOffStaticFlags);
+    s.schedule = R<uint32_t>(p + sym::kOffStaticSchedule);
+    s.ready = R<int32_t>(p + sym::kOffStaticReady) != 0;
+    out.push_back(s);
+  }
+  return out;
+}
+
+bool SlowMachine() {
+  const uint64_t chitin = R<uint64_t>(sym::kVaBaldurChitin);
+  const uint64_t game = Plausible(chitin) ? R<uint64_t>(chitin + sym::kOffChitinGame) : 0;
+  if (!Plausible(game)) return false;
+  return R<int32_t>(game + sym::kOffGameSlowA) != 0 || R<int32_t>(game + sym::kOffGameSlowB) != 0;
+}
+
 bool SpriteMoveState(int32_t id, MoveState* out) {
   if (!out) return false;
   const uint64_t p = SpritesAvailable() ? Lookup(id) : 0;

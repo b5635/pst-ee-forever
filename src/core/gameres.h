@@ -21,6 +21,10 @@ using KeyIndex = std::map<std::pair<std::string, uint16_t>, KeyEntry>;
 bool ParseKey(const std::vector<uint8_t>& key, KeyIndex* out);
 // The bytes of file `index` in a BIFF V1 image; empty when absent.
 std::vector<uint8_t> BifFile(const std::vector<uint8_t>& bif, uint32_t index);
+// A BIFF V1 file's entry table (from its first bytes: header, then the table at its offset): file index -> offset, size.
+// Empty on a bad header. `start` = where `bytes` begins in the file.
+using BifTable = std::map<uint32_t, std::pair<uint32_t, uint32_t>>;
+bool ParseBifTable(const std::vector<uint8_t>& header, const std::vector<uint8_t>& table, BifTable* out);
 // Frame 0 of the first cycle of a BAM V1 (or BAMC, inflated): width/height; false on a bad file.
 bool BamFirstFrameSize(const std::vector<uint8_t>& bam, int* w, int* h);
 
@@ -46,7 +50,7 @@ struct ItemFacts {
 };
 bool ParseItem(const std::vector<uint8_t>& itm, ItemFacts* out);
 
-constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE;
+constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE, kResIni = 0x802;
 
 class GameRes {
  public:
@@ -61,7 +65,8 @@ class GameRes {
   std::wstring dir_;
   bool key_loaded_ = false;
   KeyIndex key_;
-  std::map<std::string, std::vector<uint8_t>> bifs_;
+  // Entry tables of the BIFs read from so far: an entry is read alone (gui.bif is 250 MB: reading it whole took a second).
+  std::map<std::string, BifTable> bifs_;
   std::map<std::string, std::pair<int, int>> bam_sizes_;
   std::map<std::string, SpellFacts> spells_;
   std::map<std::string, ItemFacts> items_;

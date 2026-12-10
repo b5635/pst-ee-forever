@@ -192,6 +192,34 @@ struct AreaLight {
 std::vector<AreaLight> ParseAreaLights(const std::string& text);
 // Appends the rows of `wed` (case-insensitive) to `out`; returns how many.
 size_t AddAreaLights(const std::vector<AreaLight>& table, const std::string& wed, std::vector<BakedLight>* out);
+
+// Area animations that light the scene (assets/lighting/animlights.tsv, shipped from data/animlights.tsv; audit and offsets:
+// tools/anim_lights.py). One row per BAM placed in an area:
+//   BAM light r g b radius z kind strength dx dy   (dx, dy = the glow's centre from the animation's point, area px;
+//                                                   strength 0..2)
+//   BAM none [why]                                  (looked at: gears, corpses, statues; no light)
+// The light stands z px below its glow (BakedLight convention: glow at (x, y - z)) and casts creature shadows.
+struct AnimLightRow {
+  char bam[9] = {};
+  bool lit = false;
+  BakedLight light;  // x/y unused
+  float dx = 0, dy = 0;
+};
+std::vector<AnimLightRow> ParseAnimLights(const std::string& text);
+const AnimLightRow* FindAnimLight(const std::vector<AnimLightRow>& table, const char* bam);  // exact BAM, any case
+// The light of the animation whose point (ARE x, y) is (ax, ay).
+BakedLight AnimLightAt(const AnimLightRow& row, float ax, float ay);
+// A flame painted on a wall or a bulging vat: the height map says the surface at its glow point stands `surface_h` px up,
+// so a light lower than that sits behind the surface and the occlusion blocks it. Raises the light to surface_h + front
+// and moves its ground point down as much, so the glow stays where it is drawn (x, y - z unchanged). Returns how far.
+float SeatOnSurface(BakedLight* l, float surface_h, float front);
+// Does the engine draw this area animation now? CGameStatic::Render (lin 265560 / win 140214370): hidden on a slow machine
+// (CInfGame +0xBA10 / +0xB98C) unless flag 0x1000, needs flag 1 (enabled) and its resource (+0xC8), then the hour's bit
+// of the schedule turned left by one in 24 bits (CUtil::BarrelShiftLeft): hour = (world time + 2250) % 108000 / 4500.
+bool StaticShown(uint32_t flags, uint32_t schedule, bool ready, bool slow_machine, uint32_t world_time);
+// Removes the "pool" lights (the GemRB pipeline's guess from a bright patch of floor) whose ground point is within `reach`
+// px of one of `near`: those patches are the light of an animation we now place where it burns. Returns how many.
+size_t DropPoolsNear(std::vector<BakedLight>* lights, const std::vector<BakedLight>& near, float reach);
 // Key-light shadow: the sprite as a cut-out turned to face the key light. The key line's dir is where
 // shadows fall (ground plane, screen y of the ground = 0.72 of its length). A sprite pixel u px right of
 // the anchor and h px above the feet lands on the floor at anchor + u*W + h*L: L = k*(gx, 0.72*gy) along

@@ -27,9 +27,24 @@ std::string Upper(std::string s) {
 bool Sig(const std::vector<uint8_t>& d, const char* s) { return d.size() >= 8 && std::memcmp(d.data(), s, 8) == 0; }
 
 std::vector<uint8_t> ReadFile(const std::wstring& path) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(path, std::ios::binary | std::ios::ate);
   if (!f) return {};
-  return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  const std::streamoff n = f.tellg();
+  if (n <= 0) return {};
+  std::vector<uint8_t> d(static_cast<size_t>(n));
+  f.seekg(0);
+  if (!f.read(reinterpret_cast<char*>(d.data()), n)) return {};
+  return d;
+}
+
+// n bytes at `at`; empty when the file is shorter.
+std::vector<uint8_t> ReadPart(const std::wstring& path, uint64_t at, size_t n) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f || !n) return {};
+  std::vector<uint8_t> d(n);
+  f.seekg(std::streamoff(at));
+  if (!f.read(reinterpret_cast<char*>(d.data()), std::streamsize(n))) return {};
+  return d;
 }
 
 const char* Ext(uint16_t type) {
@@ -37,6 +52,7 @@ const char* Ext(uint16_t type) {
     case kResBam: return "BAM";
     case kResItm: return "ITM";
     case kResSpl: return "SPL";
+    case kResIni: return "INI";
     default: return "";
   }
 }
@@ -79,6 +95,18 @@ std::vector<uint8_t> BifFile(const std::vector<uint8_t>& b, uint32_t index) {
     return std::vector<uint8_t>(b.begin() + off, b.begin() + off + size);
   }
   return {};
+}
+
+bool ParseBifTable(const std::vector<uint8_t>& header, const std::vector<uint8_t>& table, BifTable* out) {
+  out->clear();
+  if (!Sig(header, "BIFFV1  ") || header.size() < 20) return false;
+  const uint32_t n = U32(header, 8);
+  if (table.size() < size_t(n) * 16) return false;
+  for (uint32_t i = 0; i < n; ++i) {
+    const size_t e = size_t(i) * 16;
+    (*out)[U32(table, e) & 0x3FFF] = {U32(table, e + 4), U32(table, e + 8)};
+  }
+  return true;
 }
 
 bool BamFirstFrameSize(const std::vector<uint8_t>& in, int* w, int* h) {
@@ -160,13 +188,19 @@ std::vector<uint8_t> GameRes::Read(const std::string& raw, uint16_t type) {
   }
   const auto it = key_.find({name, type});
   if (it == key_.end()) return {};
+  std::wstring rel(it->second.bif.begin(), it->second.bif.end());
+  std::replace(rel.begin(), rel.end(), L'/', L'\\');
+  const std::wstring path = dir_ + L"\\" + rel;
   auto b = bifs_.find(it->second.bif);
   if (b == bifs_.end()) {
-    std::wstring rel(it->second.bif.begin(), it->second.bif.end());
-    std::replace(rel.begin(), rel.end(), L'/', L'\\');
-    b = bifs_.emplace(it->second.bif, ReadFile(dir_ + L"\\" + rel)).first;
+    BifTable t;
+    const std::vector<uint8_t> head = ReadPart(path, 0, 20);
+    if (Sig(head, "BIFFV1  ") && head.size() >= 20) ParseBifTable(head, ReadPart(path, U32(head, 16), size_t(U32(head, 8)) * 16), &t);
+    b = bifs_.emplace(it->second.bif, std::move(t)).first;
   }
-  return BifFile(b->second, it->second.index);
+  const auto e = b->second.find(it->second.index);
+  if (e == b->second.end()) return {};
+  return ReadPart(path, e->second.first, e->second.second);
 }
 
 std::pair<int, int> GameRes::BamSize(const std::string& raw) {

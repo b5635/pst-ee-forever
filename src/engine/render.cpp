@@ -4,6 +4,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/symbols.h"
 
 namespace pstf::engine {
@@ -45,6 +46,7 @@ void __fastcall AreaRender(void* area, void* vid) {
   g_vid = vid;
   g_area = reinterpret_cast<uint64_t>(area);
   // Presentation first: a camera step here is on the frame being drawn, not one frame late.
+  double t = perf::NowMs();
   for (int i = 0; i < g_pre_n; ++i) {
     if (g_pre_faulted[i]) continue;
     uint32_t code = 0;
@@ -53,7 +55,11 @@ void __fastcall AreaRender(void* area, void* vid) {
       Log("render: pre-draw hook %d faulted (%08X); it is turned off for this session", i, code);
     }
   }
+  perf::Add("world pre-draw hooks", perf::NowMs() - t);
+  t = perf::NowMs();
   g_render(area, vid);
+  perf::Add("(area render, our sprite hooks inside)", perf::NowMs() - t);
+  t = perf::NowMs();
   if (g_fn && !g_faulted) {
     uint32_t code = 0;
     if (!GuardedCall(FaultWanted("overlay", 0, g_calls) ? &InjectedFault : &CallFn, 0, &code)) {
@@ -69,6 +75,7 @@ void __fastcall AreaRender(void* area, void* vid) {
       Log("render: post-draw hook %d faulted (%08X); it is turned off for this session", i, code);
     }
   }
+  perf::Add("world overlay and post-draw hooks", perf::NowMs() - t);
   g_vid = nullptr;
   g_area = 0;
 }

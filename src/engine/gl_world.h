@@ -231,6 +231,11 @@ void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_
 // so no re-draw is made); xy[0..1] = the nearest surface's last locked region, xy[2..3] = the linear
 // one's (what the next textured quad samples). Game thread.
 void ScratchQuad(uint64_t* base, int xy[4]);
+// Probe: log the next n replacement draws with the scratch surface's dwords at entry, after the flush, after the quad.
+void SetReplaceTrace(int n);
+// Re-queued quads whose texture field our extra flush had moved to the other scratch surface (symbols.h kTexStateReadBytes).
+uint64_t TexFieldFixes();
+void SetTexFieldFix(bool on);  // probe: false = the old re-draw (for the test's toggle check)
 // Probe: RenderTexture calls (all / in the armed world pass), Render3d calls, OR of world-pass flags.
 // Probe: log each distinct draw (Render3d '3', FXRender3d 'X', RenderTexture with cell 'R' / from the FX
 // surface 'F') of cells whose resref starts with `prefix` ("" = off).
