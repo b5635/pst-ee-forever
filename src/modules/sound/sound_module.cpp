@@ -52,9 +52,47 @@ int __cdecl LuaSoundRestart(engine::LuaState* L) {
   return 1;
 }
 
+// Probe: PSTF_ListenGuard([on[, unexplored]]) -> on, engine calls, guarded calls, cells past the end not read, the last guarded
+// scan's largest index, the map's cells, then the last call's view x, y, rect w, h, map w, h. on = 0 hands every call
+// to the engine (the toggle check; the crash comes back); unexplored = 1: every cell reads as unexplored to the guard.
+int __cdecl LuaListenGuard(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) engine::SetListenGuardOn(engine::LuaNumberArg(L, 1, 1) != 0);
+  if (engine::LuaTop(L) >= 2) engine::SetListenGuardUnexplored(engine::LuaNumberArg(L, 2, 0) != 0);
+  const engine::ListenGuardStats s = engine::ListenGuardState();
+  const double v[] = {s.on ? 1.0 : 0.0, double(s.calls), double(s.guarded), double(s.past), double(s.last_index),
+                      double(s.map_cells), double(s.view_x), double(s.view_y), double(s.rect_w), double(s.rect_h),
+                      double(s.vis_w), double(s.vis_h)};
+  for (double x : v) engine::LuaPushNumber(L, x);
+  Log("lua: PSTF_ListenGuard -> on %d, calls %llu, guarded %llu, past %lld, last index %d of %d, view %d,%d rect %dx%d, "
+      "map %dx%d", s.on ? 1 : 0, static_cast<unsigned long long>(s.calls), static_cast<unsigned long long>(s.guarded),
+      static_cast<long long>(s.past), s.last_index, s.map_cells, s.view_x, s.view_y, s.rect_w, s.rect_h, s.vis_w,
+      s.vis_h);
+  return 12;
+}
+
+// Probe: PSTF_VisGuardPage(on) -> the visibility map's bytes (0 = nothing done). on = 1 puts the visible area's
+// visibility map at the end of a page followed by a no-access page (a read past its end faults at once: the reporter's
+// crash, every time); 0 puts it back. Tests only; turn it off before the area changes.
+int __cdecl LuaVisGuardPage(engine::LuaState* L) {
+  const bool on = engine::LuaNumberArg(L, 1, 1) != 0;
+  const int n = engine::VisMapGuardPage(on);
+  Log("lua: PSTF_VisGuardPage(%d) -> %d bytes", on ? 1 : 0, n);
+  engine::LuaPushNumber(L, n);
+  return 1;
+}
+
 }  // namespace
 
 void InstallSound(const IniMap& ini) {
+  dev::AddLuaFunction("PSTF_VisGuardPage", &LuaVisGuardPage);
+  dev::AddLuaFunction("PSTF_ListenGuard", &LuaListenGuard);
+  if (IniInt(ini, "sound.listen_guard", 1) == 0) {
+    Log("sound: listen_guard 0: the listener scan is the engine's (it can read past the visibility map)");
+  } else if (engine::InstallListenGuard()) {
+    Log("sound: listen guard installed (CGameArea::SetListenPosition reads no cell past the visibility map)");
+  } else {
+    Log("sound: SetListenPosition differs from the manifest; listen_guard off");
+  }
   dev::AddLuaFunction("PSTF_SoundVoices", &LuaSoundVoices);
   dev::AddLuaFunction("PSTF_PlaySound", &LuaPlaySound);
   dev::AddLuaFunction("PSTF_SoundRestart", &LuaSoundRestart);

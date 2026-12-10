@@ -251,3 +251,12 @@ TEST_CASE("hires preload: a whole .HDS file comes out as its tables and every fr
   CHECK(q.stats().dropped == 1 && q.stats().queued == 0);
   _wremove(path);
 }
+
+#include "modules/hires/page_preload.h"
+
+TEST_CASE("hires: page names of a tileset (TIS v2: first letter + last four)") {
+  CHECK(pstf::hires::PagePrefix("AR0208") == "A0208");  // pages A020800.PVRZ ..
+  CHECK(pstf::hires::PagePrefix("AR0100") == "A0100");
+  CHECK(pstf::hires::PagePrefix("AR02") == "");
+  CHECK(pstf::hires::PagePrefix("ARXY08") == "");
+}

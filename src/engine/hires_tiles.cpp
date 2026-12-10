@@ -46,6 +46,28 @@ uint64_t __fastcall GetSectionDetour(const char* section, SectionCb cb, void* ba
   return r;
 }
 
+// --- file turns ------------------------------------------------------------------------------------------
+using ServiceFn = uint64_t(__fastcall*)(void* res);
+ServiceFn g_service = nullptr;
+std::mutex g_file_mutex;
+FileTurnStats g_turns;
+
+uint64_t __fastcall ServiceDetour(void* res) {
+  ++g_turns.engine_loads;
+  std::unique_lock<std::mutex> l(g_file_mutex, std::try_to_lock);
+  if (!l.owns_lock()) {
+    LARGE_INTEGER f, a, b;
+    QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&a);
+    l.lock();
+    QueryPerformanceCounter(&b);
+    ++g_turns.waits;
+    const double ms = double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart);
+    if (ms > g_turns.wait_ms_max) g_turns.wait_ms_max = ms;
+  }
+  return g_service(res);
+}
+
 // --- tile draw ---------------------------------------------------------------------------------------
 using TileRenderFn = uint64_t(__fastcall*)(void*, int32_t, const void*, int32_t, int32_t);
 using VoidFn = uint64_t(__fastcall*)();
@@ -153,6 +175,19 @@ bool InstallHiresFolder(const std::string& key, const std::string& folder) {
   g_stats.folder = true;
   return true;
 }
+
+bool InstallFileTurns() {
+  if (g_service) return true;
+  const sym::Symbol* s = Find(sym::kRvaServiceFromFile);
+  if (!s || !CheckSymbol(*s)) return false;
+  const uint64_t t = InlineHook(*s, sym::kServiceFromFileCopy, reinterpret_cast<void*>(&ServiceDetour));
+  if (!t) return false;
+  g_service = reinterpret_cast<ServiceFn>(t);
+  return true;
+}
+
+std::mutex& EngineFileMutex() { return g_file_mutex; }
+FileTurnStats FileTurnState() { return g_turns; }
 
 bool InstallHiresTiles() {
   const uint32_t need[] = {sym::kRvaTileRender, sym::kRvaCResDemand, sym::kRvaDrawBindTexture,

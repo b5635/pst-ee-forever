@@ -371,3 +371,5 @@
 1404961C0	CSoundMixer::Initialize	670DA0
 1404B1190	CVoice::GetChannel	693C30
 1404B11C0	CVoice::GetPriority	693CB0
+1401A0490	CGameArea::SetListenPosition(void)	1B0E90
+140496790	CSoundMixer::SetListenPosition(int,int,int)	66E110

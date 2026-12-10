@@ -94,6 +94,24 @@ constexpr uint32_t kRvaClearChannel = 0x495FD0, kRvaVoiceGetChannel = 0x4B1190,
 constexpr uint64_t kVaSoundMixer = 0x1407CAE88ull, kVaPchNil = 0x1407210B0ull;
 constexpr uint32_t kOffChitinTlk = 0x1180;          // win 1402196F2 "add rcx,1180h"
 constexpr uint32_t kOffMixerVoiceHead = 0x27B0;     // win 140495FE6
+// --- sound listener vs. the visibility map ([sound] listen_guard) ----------------------------------------------
+// CGameArea::SetListenPosition(void)  lin 1B0E90, win 1401A0490 (ported name right; callers CInfinity::AIUpdate
+// 140301D43, every frame, and CGameArea::OnActivation 14019D0B4): view centre = area+0x638/+0x63C (CInfinity at
+// area+0x5D8, view +0x60/+0x64) + half the rect area+0x650 (kOffAreaRect); reads the CVisibilityMap at area+0xB88
+// (+0 tiles, +8 width, +0xA height: CVisibilityMap::Init lin 349C40, width = w/32+1, height = h/32+1) with no bound,
+// then tail-jumps (1401A0625) to CSoundMixer::SetListenPosition(int,int,int) lin 66E110 / win 140496790 with the
+// mixer [g_pBaldurChitin]+0x120 (1401A05F7). Prologue: three `mov [rsp+N], reg` (15 bytes, no RIP operand).
+inline constexpr uint8_t kSetListenBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C,
+                                              0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57};
+inline constexpr uint8_t kSetListenMixerBytes[] = {0x48, 0x8B, 0x05, 0x7A, 0xBC, 0x58, 0x00, 0x45, 0x33, 0xC9, 0x44,
+                                                   0x8B, 0xC5, 0x8B, 0xD6, 0x48, 0x8B, 0x88, 0x20, 0x01, 0x00, 0x00};
+inline constexpr uint8_t kSetListenJmpBytes[] = {0xE9, 0x66, 0x61, 0x2F, 0x00};  // jmp 140496790
+inline constexpr uint8_t kMixerSetListenBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x19, 0xB9};
+constexpr uint32_t kRvaSetListen = 0x1A0490, kRvaSetListenMixer = 0x1A05F7, kRvaSetListenJmp = 0x1A0625,
+                   kRvaMixerSetListen = 0x496790;
+constexpr size_t kSetListenCopy = 15;
+constexpr uint32_t kOffChitinMixer = 0x120, kOffAreaViewX = 0x638, kOffAreaViewY = 0x63C, kOffVisWidth = 8,
+                   kOffVisHeight = 0xA;
 // --- how many sounds play at once ([sound] max_voices) ---------------------------------------------------------
 // CSoundMixer::Initialize(int voices, int channels)  lin 670DA0, win 1404961C0: "mov [rbx+27A4h], edx"; the only
 // writer. Two callers: CChitin::InitializeServices (lin 65C7C0, win 1404A3729 "mov edx, 0Ch") at start and
@@ -718,6 +736,14 @@ constexpr uint32_t kRvaTileRender = 0x4AED20, kRvaCResDemand = 0x47D9B0, kRvaDra
                    kRvaDrawColorTone = 0x49C2E0, kRvaDrawPushState = 0x49C510, kRvaDrawBegin = 0x49C170,
                    kRvaDrawTexCoord = 0x49C660, kRvaDrawVertex = 0x49C680, kRvaDrawEnd = 0x49C390,
                    kRvaDrawPopState = 0x49C4F0;
+// dimmServiceFromFile(CRes*)  lin 654DF0 / win 140489770 (callers CRes::Demand, CResPVR::Demand): opens a loose
+// (override) file with CFile::Open(path, 0x8000) = modeRead | shareCompat -> CreateFileW share mode 0 (CFile::Open
+// lin 696460 / win 14048F160): exclusive, so the open fails while anyone else has the file open, and the resource
+// comes back empty (a crash in the tile draw, 2026-12-10). Prologue: push rdi; sub rsp,50h; cmp qword [rcx+40h],0
+// (11 bytes, no RIP operand). Hooked by the HD page read-ahead so the engine and our reader take turns.
+inline constexpr uint8_t kServiceFromFileBytes[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x50, 0x48, 0x83, 0x79, 0x40, 0x00, 0x48, 0x8B, 0xF9};
+constexpr uint32_t kRvaServiceFromFile = 0x489770;
+constexpr size_t kServiceFromFileCopy = 11;
 constexpr uint64_t kVaTileToneGlobal = 0x14072C270ull;  // qword; +0x1D4 nonzero = tone 8
 constexpr uint32_t kOffTileRes = 0x100, kOffTileIndex = 0x8, kOffTisTable = 0x40, kOffTisRecSize = 0x48,
                    kOffTisCount = 0x4C, kOffTisHeader = 0x58, kOffTisHdrTileDim = 0x14;
@@ -1586,6 +1612,10 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("OnActionButton.examine.Fetch", kRvaExamineFetchCall, kExamineFetchCallBytes,
              "lin 26A680+L533 / win 1402196FC"),
     PSTF_FN("CSoundMixer::ClearChannel", kRvaClearChannel, kClearChannelBytes, "lin 66E390 / win 140495FD0"),
+    PSTF_SYM("CGameArea::SetListenPosition", kRvaSetListen, kSetListenBytes, "lin 1B0E90 / win 1401A0490"),
+    PSTF_SYM("CGameArea::SetListenPosition.mixer", kRvaSetListenMixer, kSetListenMixerBytes, "win 1401A05F7"),
+    PSTF_SYM("CGameArea::SetListenPosition.jmp", kRvaSetListenJmp, kSetListenJmpBytes, "win 1401A0625"),
+    PSTF_FN("CSoundMixer::SetListenPosition", kRvaMixerSetListen, kMixerSetListenBytes, "lin 66E110 / win 140496790"),
     PSTF_FN("CVoice::GetChannel", kRvaVoiceGetChannel, kVoiceGetChannelBytes, "lin 693C30 / win 1404B1190"),
     PSTF_SYM("InitializeServices.voices", kRvaStartVoices, kStartVoicesBytes, "lin 65C7C0 L46 / win 1404A3729"),
     PSTF_SYM("InitSound.voices", kRvaRestartVoices, kRestartVoicesBytes, "lin 65DEF0 L21 / win 1404A3504"),
@@ -1822,6 +1852,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
     PSTF_SYM("CGameSprite::RenderPortraitPST", kRvaRenderPortraitPst, kRenderPortraitPstBytes, "lin 5661E0 / win 1403E3760"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
+    PSTF_SYM("dimmServiceFromFile", kRvaServiceFromFile, kServiceFromFileBytes, "lin 654DF0 / win 140489770"),
     PSTF_FN("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
     PSTF_FN("DrawBindTexture", kRvaDrawBindTexture, kDrawBindTextureBytes, "lin 639F80 / win 14049C200"),
     PSTF_FN("DrawColorTone", kRvaDrawColorTone, kDrawColorToneBytes, "lin 63A020 / win 14049C2E0"),

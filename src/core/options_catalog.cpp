@@ -570,6 +570,9 @@ const std::vector<RowInfo>& RowInfos() {
       {"hires.preload_effects", "Preload spell effects",
        "Loads every HD effect and area animation in the background after you enter the game, about 3.7 GB. It "
        "stops when the cache is 85% full. Turn it off on a card with little memory."},
+      {"hires.preload_pages", "Preload area pictures",
+       "Reads an area's HD pictures from disk in the background when you arrive, so the map doesn't stutter the first "
+       "time you open it there."},
       // motion
       {"smooth.screen_effects", "Screen shakes at normal length",
        "Screen shakes, Deathbolt's lightning and menu fades last as long as they do at 30 fps. The game counts them "
@@ -652,6 +655,10 @@ const std::vector<RowInfo>& RowInfos() {
       {"lighting.area_lights", "Hand-placed lights", "Extra lights placed by hand where the generated data missed one."},
       {"lighting.light_budget", "Area lights at once", "Most area lights drawn per frame. Lower it if a big area slows down."},
       {"lighting.debug", "Debug view", "Shows the lighting's inner buffers. 0 = normal picture. For development only."},
+      // audio
+      {"sound.listen_guard", "Map screen crash fix",
+       "Stops a crash in the game itself: with the map open it could read past the end of the area's fog of war. "
+       "Leave it on."},
       // effects
       {"gore.custom_blood", "New hit effects",
        "Off keeps the game's own blood animations while gore stays on. Only useful for comparing."},

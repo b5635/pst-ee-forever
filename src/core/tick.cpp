@@ -25,16 +25,19 @@ void __fastcall FrameTick(void* chitin) {
   g_sync(chitin);
   perf::EngineFrame(perf::NowMs() - t0);
   ++g_frame;
-  for (TickFn& fn : g_handlers) {
+  // By index, the handler copied out: a handler may add another one (PSTF_Input installs its own on first use), and
+  // the push_back moves the vectors under a range-for (the test crash of 2026-12-10 in perf::Scope's name).
+  for (size_t i = 0; i < g_handlers.size(); ++i) {
+    const TickFn fn = g_handlers[i];
     if (!fn) continue;
     uint32_t code = 0;
-    const int idx = static_cast<int>(&fn - g_handlers.data());
-    perf::Scope timed(g_names[size_t(idx)]);
+    const int idx = static_cast<int>(i);
+    perf::Scope timed(g_names[i]);
     if (!GuardedCall(FaultWanted("tick", idx, g_frame) ? &InjectedFault : fn, g_frame, &code)) {
       // A bug in a module must not take the game down: that module stops ticking.
       Log("tick: handler %d faulted (%08X) at frame %llu; it is turned off for this session", idx, code,
           static_cast<unsigned long long>(g_frame));
-      fn = nullptr;
+      g_handlers[i] = nullptr;
       if (TickFn undo = g_on_fault[idx]) {
         g_on_fault[idx] = nullptr;
         if (!GuardedCall(undo, g_frame, &code)) Log("tick: handler %d's fault cleanup faulted too (%08X)", idx, code);

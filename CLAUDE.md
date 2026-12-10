@@ -1018,6 +1018,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Lua tests\ingame\tbc_hit.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_hit: ok|TEST FAIL' -Close -Timeout 400`
   (`hover_engine_hits=0` fails it: the toggle check). Probe `PSTF_HitNeeds(attacker, target)` -> natural roll needed, %,
   THAC0 - AC %, swings checked, wrong.
+- Map screen (`CScreenWorld::ZoomToMap`: the map IS the area drawn zoomed out; its view rect is in area px, e.g. AR0208
+  -1736,-683 8964x5043). Sound listener guard (`[sound] listen_guard`, rules `src/modules/sound/listen_logic.h`, hook
+  `engine/sound.cpp` on `CGameArea::SetListenPosition`): the engine scans the visibility map with no bound and read past it on
+  the map (Nexus crash 2026-12-10, Torment.exe+1A05DF). HD page read-ahead (`[hires] preload_pages`, `modules/hires/page_preload.*`):
+  an area's `A<area>NN.PVRZ` read on a thread when it shows. Engine fact: `dimmServiceFromFile` opens loose files with
+  `CFile::Open(path, 0x8000)` = share mode 0 (exclusive): any handle of ours on a file the engine may load makes its load fail
+  (crash in the tile draw); `engine::InstallFileTurns` hooks it to hold `EngineFileMutex()`, which our reader holds per file.
+  Test: `tools\launch.ps1 -Save 000700027 -Lua tests\ingame\map_listen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'map_listen: ok|TEST FAIL' -Close` (`sound.listen_guard=0` / `hires.preload_pages=0` fail it: the toggle checks). Probes
+  `PSTF_ListenGuard([on[, unexplored]])` (calls, guarded, cells past the end, view, rect, map size; unexplored = every cell reads
+  unexplored), `PSTF_HiresPages()` (area, pages read, MB, ms, engine file loads, loads that waited for the reader, longest wait).
+  A tick handler may add another (`AddTickHandler` mid-tick): `FrameTick` loops by index.
+  The crash itself, as a player gets it: `tools\itest.ps1 -Save 000700026 -Lua tests\ingame\map_crash.lua -Env @{PSTF_DLG_TEST='1';
+  PSTF_TBC_NOFIGHT='1'} -Until 'map_crash: ok|TEST FAIL' -Timeout 240` (Hive -> TravelTrigger1 -> fresh AR0208 -> map; prefix
+  `pstfGuardOff = true` = the crash at Torment.exe+1A05DF, every time). Probe `PSTF_VisGuardPage(1|0)`: the visible area's
+  visibility map moved to the end of a page before a no-access page (page heap for one buffer; put it back before travel).
+  AR0200's `to0208` region has no click point; `TravelTrigger1` on the same door travels.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.

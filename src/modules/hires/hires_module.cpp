@@ -6,10 +6,14 @@
 #include <cstdio>
 
 #include "core/log.h"
+#include "core/tick.h"
+#include "engine/combat.h"
+#include "engine/gl_world.h"
 #include "engine/hires_tiles.h"
 #include "engine/lua.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/hires/hires_sprites.h"
+#include "modules/hires/page_preload.h"
 
 namespace pstf::hires {
 namespace {
@@ -36,6 +40,57 @@ int CountFiles(const std::wstring& dir, const wchar_t* pattern) {
   while (FindNextFileW(h, &fd));
   FindClose(h);
   return n;
+}
+
+PageReadAhead& Pages() {
+  static PageReadAhead* p = new PageReadAhead();  // never destroyed: its thread lives as long as the game
+  return *p;
+}
+bool g_pages_on = false;
+
+// Twice a second: a new area shown -> its HD pages are read ahead; a finished read is logged here (game thread).
+void PagesTick(uint64_t) {
+  static DWORD next = 0;
+  static std::string last;
+  static int logged = 0;
+  const DWORD now = GetTickCount();
+  if (static_cast<int32_t>(now - next) < 0) return;
+  next = now + 500;
+  const std::string wed = engine::AreaWed(engine::VisibleAreaKey());
+  if (!wed.empty() && wed != last) {
+    last = wed;
+    Pages().Ask(wed);
+  }
+  const PageReadAhead::Stats s = Pages().stats();
+  if (!s.busy && s.areas + (s.dropped ? 1 : 0) > logged) {
+    logged = s.areas + (s.dropped ? 1 : 0);
+    if (s.total > 0)
+      Log("hires: pages: %s: %d of %d HD tile pages (%.1f MB) read ahead in %.0f ms%s", s.area.c_str(), s.files, s.total,
+          double(s.bytes) / 1048576.0, s.ms, s.dropped ? ", the rest dropped: another area came first" : "");
+  }
+}
+
+// PSTF_HiresPages() -> on, area, pages read, its pages, MB, ms, busy, areas read to the end, engine file loads, loads
+// that waited for the reader, longest wait ms.
+int __cdecl LuaPages(engine::LuaState* L) {
+  const PageReadAhead::Stats s = g_pages_on ? Pages().stats() : PageReadAhead::Stats{};
+  engine::LuaPushNumber(L, g_pages_on ? 1 : 0);
+  engine::LuaPushString(L, s.area.c_str());
+  engine::LuaPushNumber(L, s.files);
+  engine::LuaPushNumber(L, s.total);
+  engine::LuaPushNumber(L, double(s.bytes) / 1048576.0);
+  engine::LuaPushNumber(L, s.ms);
+  engine::LuaPushNumber(L, s.busy ? 1 : 0);
+  engine::LuaPushNumber(L, s.areas);
+  const engine::FileTurnStats t = engine::FileTurnState();
+  engine::LuaPushNumber(L, double(t.engine_loads));
+  engine::LuaPushNumber(L, double(t.waits));
+  engine::LuaPushNumber(L, t.wait_ms_max);
+  Log("lua: PSTF_HiresPages -> on %d, %s: %d of %d pages, %.1f MB, %.0f ms, busy %d, areas %d; engine file loads %llu, "
+      "%llu waited for the reader (longest %.1f ms)", g_pages_on ? 1 : 0, s.area.c_str(), s.files, s.total,
+      double(s.bytes) / 1048576.0, s.ms, s.busy ? 1 : 0, s.areas, static_cast<unsigned long long>(t.engine_loads),
+      static_cast<unsigned long long>(t.waits), t.wait_ms_max);
+  return 11;
 }
 
 std::wstring HiresDir() {
@@ -66,6 +121,7 @@ void InstallPortraits(const IniMap& ini) {
 }  // namespace
 
 void InstallHires(const IniMap& file) {
+  dev::AddLuaFunction("PSTF_HiresPages", &LuaPages);
   dev::AddLuaFunction("PSTF_HiresState", &LuaState);
   IniMap ini = file;
   // One run without any HD art: tools\launch.ps1 -NoHires.
@@ -93,6 +149,17 @@ void InstallHires(const IniMap& file) {
   }
   if (!engine::InstallHiresFolder("pstf_hires", "install:/pst_forever/assets/hires")) return;
   Log("hires: HD areas on: %d TIS, %d PVRZ pages in pst_forever\\assets\\hires", tis, pvrz);
+  if (!IniBool(ini, "hires.preload_pages", true)) {
+    Log("hires: preload_pages 0: an area's HD pages load from disk when the engine first draws them (the map: all at once)");
+    return;
+  }
+  if (!engine::InstallFileTurns()) {
+    Log("hires: dimmServiceFromFile differs from the manifest; preload_pages off (the engine opens files exclusively)");
+    return;
+  }
+  Pages().Start(dir, &engine::EngineFileMutex());
+  g_pages_on = AddTickHandler(&PagesTick, "hires pages");
+  Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)");
 }
 
 }  // namespace pstf::hires

@@ -3,6 +3,10 @@
 # tests/tools/test_eeex_audit.py fails on a constant that is not here: check the field, then add its row.
 kOffChitinTlk	0x1180	CBaldurChitin: m_cTlkTable.m_mapTokens.CObject::__vftable
 kOffMixerVoiceHead	0x27b0	-
+kOffChitinMixer	0x120	CBaldurChitin: CChitin::cSoundMixer
+kOffAreaViewX	0x638	CGameArea: m_cInfinity.nNewX
+kOffAreaViewY	0x63c	CGameArea: m_cInfinity.nNewY
+kOffVisHeight	0xa	-
 kOffMixerMaxVoices	0x27a4	-
 kOffMixerVoiceCount	0x27c0	-
 kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
@@ -215,6 +219,14 @@ kOffStatChr	0x5a	CDerivedStats: CDerivedStatsTemplate::m_nCHR
 kOffStatLockpicking	0x36	CDerivedStats: CDerivedStatsTemplate::m_nLockPicking
 kOffStatLuck	0x42	CDerivedStats: CDerivedStatsTemplate::m_nLuck
 kOffStatStrExtra	0x50	CDerivedStats: CDerivedStatsTemplate::m_nSTRExtra
+kOffStaticX	0x80	-
+kOffStaticY	0x82	-
+kOffStaticSchedule	0x84	-
+kOffStaticBam	0x88	-
+kOffStaticFlags	0x94	-
+kOffStaticReady	0xc8	-
+kOffGameSlowA	0xba10	CInfGame: m_options.m_bAutomatedVeryLowPerformance
+kOffGameSlowB	0xb98c	CInfGame: m_options.m_bVeryLowPerformance
 kOffDoorFlags	0x564	CGameDoor: m_dwFlags
 kOffDoorLock	0x660	CGameDoor: m_lockDifficulty
 kOffDoorStand1	0x5a4	CGameDoor: m_ptDest1.tagPOINT::x

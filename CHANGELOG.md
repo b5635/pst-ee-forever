@@ -4,6 +4,16 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.14 - 2026-12-10
+
+### Fixed
+- **Crash with the map open.** The game itself has a bug here: every frame it works out where sounds are heard from, and
+  with the map open it could read past the end of the area's fog-of-war data. Usually that's harmless, but sometimes it
+  crashes. We now check the bounds for it (`[sound] listen_guard`). Thanks to sergeysavin for the report and logs.
+- **The map no longer stutters the first time you open it in an area.** The map shows the whole area at once, so with HD
+  areas every picture of the area was loaded from disk in the same second. They're now read in the background when you
+  arrive (`[hires] preload_pages`).
+
 ## v0.1.13 - 2026-12-10
 
 ### Added

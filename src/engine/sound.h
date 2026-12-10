@@ -63,4 +63,26 @@ int VoicesOn(int channel);
 // destroys it. Probe for tests (plays nothing by itself). False if the manifest bytes differ.
 bool WithFetchedStrref(uint32_t strref, TlkFetchFn fetch);
 
+// The sound listener (CGameArea::SetListenPosition, every frame) scans the visibility map with no bound and reads
+// past its end when the view reaches past the bottom of the area (map screen, zoomed-in view at the edge): a crash
+// when that memory is not mapped. The guard hooks it: a scan that stays inside runs the engine's own function, one
+// that would leave the map is done by modules/sound/listen_logic.h with the cells past the end unexplored.
+bool InstallListenGuard();
+void SetListenGuardOn(bool on);  // probe: off = every call goes to the engine (the crash comes back)
+// Probe: every cell of the map reads as unexplored to the guard (a fresh area), so the map screen's view takes the
+// guarded path. Only for tests.
+void SetListenGuardUnexplored(bool on);
+struct ListenGuardStats {
+  bool installed = false, on = false;
+  uint64_t calls = 0, guarded = 0;     // engine calls seen; calls whose scan would have left the map
+  int64_t past = 0;                    // cells past the end that were not read
+  int last_index = -1, map_cells = -1; // largest index the last guarded scan wanted, and the map's size
+  int view_x = 0, view_y = 0, rect_w = 0, rect_h = 0, vis_w = 0, vis_h = 0;  // the last call's view and map
+};
+ListenGuardStats ListenGuardState();
+// Test probe (page heap for one buffer): on = the visible area's visibility map is copied to the end of a page with a
+// no-access page after it, so any read past its end faults at once (the reporter's unlucky heap layout, every time);
+// off = copied back to the engine's own buffer. Must be off before the area is unloaded. Returns the map's bytes, 0 = no.
+int VisMapGuardPage(bool on);
+
 }  // namespace pstf::engine

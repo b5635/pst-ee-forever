@@ -7,9 +7,12 @@
 #include <cstring>
 #include <initializer_list>
 
+#include "core/log.h"
 #include "core/patch.h"
+#include "engine/combat.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
+#include "modules/sound/listen_logic.h"
 
 namespace pstf::engine {
 namespace {
@@ -272,6 +275,126 @@ bool WithFetchedStrref(uint32_t strref, TlkFetchFn fetch) {
   reinterpret_cast<SoundDtorFn>(Va(sym::kRvaSoundDtor))(res + kStrResSound);
   reinterpret_cast<CStringDtorFn>(Va(sym::kRvaCStringDtor))(res);
   return true;
+}
+
+// --- listen guard ---------------------------------------------------------------------------------------------
+namespace {
+
+using ListenFn = uint64_t(__fastcall*)(void* area);
+using MixerListenFn = uint64_t(__fastcall*)(void* mixer, int32_t x, int32_t y, int32_t z);
+ListenFn g_listen_orig = nullptr;
+MixerListenFn g_mixer_listen = nullptr;
+bool g_listen_on = true;
+bool g_listen_unexplored = false;  // test probe
+ListenGuardStats g_listen;
+uint64_t g_listen_logged_area = 0;
+int g_listen_logs = 20;
+
+template <class T>
+T Rd(uint64_t va) {
+  return *reinterpret_cast<const volatile T*>(va);
+}
+
+uint64_t __fastcall ListenDetour(void* area_ptr) {
+  ++g_listen.calls;
+  const uint64_t area = reinterpret_cast<uint64_t>(area_ptr);
+  if (!g_listen_on || !PlausiblePtr(area)) return g_listen_orig(area_ptr);
+  const uint64_t vis = area + sym::kOffAreaVisMap;
+  const uint64_t tiles = Rd<uint64_t>(vis);
+  sound::ListenView v;
+  v.view_x = Rd<int32_t>(area + sym::kOffAreaViewX);
+  v.view_y = Rd<int32_t>(area + sym::kOffAreaViewY);
+  v.rect_w = Rd<int32_t>(area + sym::kOffAreaRect + 8) - Rd<int32_t>(area + sym::kOffAreaRect);
+  v.rect_h = Rd<int32_t>(area + sym::kOffAreaRect + 12) - Rd<int32_t>(area + sym::kOffAreaRect + 4);
+  v.vis_w = Rd<int16_t>(vis + sym::kOffVisWidth);
+  v.vis_h = Rd<int16_t>(vis + sym::kOffVisHeight);
+  g_listen.view_x = v.view_x, g_listen.view_y = v.view_y, g_listen.rect_w = v.rect_w, g_listen.rect_h = v.rect_h;
+  g_listen.vis_w = v.vis_w, g_listen.vis_h = v.vis_h;
+  // The tile words need only 2-byte alignment: PlausiblePtr (8-aligned) would hand an odd-placed map to the engine.
+  if (tiles < 0x10000 || tiles >= 0x00007FFFFFFF0000ull || (tiles & 1) || v.vis_w <= 0 || v.vis_h <= 0)
+    return g_listen_orig(area_ptr);
+  const sound::ListenResult r = sound::ListenScan(
+      v, [&](uint16_t i) { return !g_listen_unexplored && (Rd<uint16_t>(tiles + 2ull * i) & 0x8000) != 0; }, true);
+  if (r.past_end == 0) return g_listen_orig(area_ptr);  // the engine reads only cells of the map: its own call
+  ++g_listen.guarded;
+  g_listen.past += r.past_end;
+  g_listen.last_index = r.last_index;
+  g_listen.map_cells = v.vis_w * v.vis_h;
+  if (area != g_listen_logged_area && g_listen_logs > 0) {
+    --g_listen_logs;
+    g_listen_logged_area = area;
+    Log("sound: listener: %.8s view %d,%d rect %dx%d would read %d cells past the visibility map (index %d of %d, "
+        "%dx%d cells); those count as unexplored, listener at %d,%d",
+        reinterpret_cast<const char*>(area + sym::kOffAreaWed), v.view_x, v.view_y, v.rect_w, v.rect_h, r.past_end,
+        r.last_index, v.vis_w * v.vis_h, v.vis_w, v.vis_h, r.x, r.y);
+  }
+  const uint64_t chitin = Rd<uint64_t>(sym::kVaBaldurChitin);
+  const uint64_t mixer = PlausiblePtr(chitin) ? Rd<uint64_t>(chitin + sym::kOffChitinMixer) : 0;
+  if (!PlausiblePtr(mixer)) return 0;
+  return g_mixer_listen(reinterpret_cast<void*>(mixer), r.x, r.y, 0);
+}
+
+}  // namespace
+
+bool InstallListenGuard() {
+  if (!Checked({sym::kRvaSetListen, sym::kRvaSetListenMixer, sym::kRvaSetListenJmp, sym::kRvaMixerSetListen,
+                sym::kRvaVisMapLea, sym::kRvaVisMasks}))
+    return false;
+  const sym::Symbol* s = nullptr;
+  for (const auto& x : sym::kAll)
+    if (x.rva == sym::kRvaSetListen) s = &x;
+  if (!s) return false;
+  g_mixer_listen = reinterpret_cast<MixerListenFn>(Va(sym::kRvaMixerSetListen));
+  const uint64_t tramp = InlineHook(*s, sym::kSetListenCopy, reinterpret_cast<void*>(&ListenDetour));
+  if (!tramp) return false;
+  g_listen_orig = reinterpret_cast<ListenFn>(tramp);
+  g_listen.installed = true;
+  return true;
+}
+
+void SetListenGuardOn(bool on) { g_listen_on = on; }
+void SetListenGuardUnexplored(bool on) { g_listen_unexplored = on; }
+
+ListenGuardStats ListenGuardState() {
+  ListenGuardStats s = g_listen;
+  s.on = g_listen_on && g_listen.installed;
+  return s;
+}
+
+namespace {
+uint64_t g_gp_area = 0, g_gp_orig = 0, g_gp_block = 0, g_gp_buf = 0;
+size_t g_gp_bytes = 0;
+}  // namespace
+
+int VisMapGuardPage(bool on) {
+  if (!on) {
+    if (!g_gp_block) return 0;
+    if (Rd<uint64_t>(g_gp_area + sym::kOffAreaVisMap) == g_gp_buf) {
+      std::memcpy(reinterpret_cast<void*>(g_gp_orig), reinterpret_cast<void*>(g_gp_buf), g_gp_bytes);
+      *reinterpret_cast<uint64_t*>(g_gp_area + sym::kOffAreaVisMap) = g_gp_orig;
+    }
+    VirtualFree(reinterpret_cast<void*>(g_gp_block), 0, MEM_RELEASE);
+    const int n = static_cast<int>(g_gp_bytes);
+    g_gp_block = g_gp_buf = g_gp_orig = g_gp_area = 0;
+    return n;
+  }
+  if (g_gp_block) return static_cast<int>(g_gp_bytes);
+  const uint64_t area = VisibleAreaKey();
+  if (!PlausiblePtr(area)) return 0;
+  const uint64_t tiles = Rd<uint64_t>(area + sym::kOffAreaVisMap);
+  const int w = Rd<int16_t>(area + sym::kOffAreaVisMap + sym::kOffVisWidth);
+  const int h = Rd<int16_t>(area + sym::kOffAreaVisMap + sym::kOffVisHeight);
+  if (!PlausiblePtr(tiles) || w <= 0 || h <= 0) return 0;
+  const size_t bytes = size_t(w) * size_t(h) * 2, page = 4096, pages = (bytes + page - 1) / page + 1;
+  void* block = VirtualAlloc(nullptr, pages * page, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+  if (!block) return 0;
+  DWORD old = 0;
+  VirtualProtect(static_cast<uint8_t*>(block) + (pages - 1) * page, page, PAGE_NOACCESS, &old);
+  const uint64_t buf = reinterpret_cast<uint64_t>(block) + (pages - 1) * page - bytes;
+  std::memcpy(reinterpret_cast<void*>(buf), reinterpret_cast<void*>(tiles), bytes);
+  *reinterpret_cast<uint64_t*>(area + sym::kOffAreaVisMap) = buf;
+  g_gp_area = area, g_gp_orig = tiles, g_gp_block = reinterpret_cast<uint64_t>(block), g_gp_buf = buf, g_gp_bytes = bytes;
+  return static_cast<int>(bytes);
 }
 
 }  // namespace pstf::engine

@@ -8,6 +8,7 @@
 //    engine's own draw. Game thread only.
 #pragma once
 #include <cstdint>
+#include <mutex>
 #include <string>
 
 namespace pstf::engine {
@@ -16,6 +17,18 @@ namespace pstf::engine {
 // the OVERRIDES list. Call once per folder.
 bool InstallHiresFolder(const std::string& key, const std::string& folder);
 bool InstallHiresTiles();
+
+// The engine opens loose resource files exclusively (dimmServiceFromFile, share mode 0): any other open handle makes
+// its load fail. InstallFileTurns hooks it to hold EngineFileMutex() while it loads; a thread of ours that opens files
+// the engine may load (the HD page read-ahead) holds the same mutex while its handle is open. False = not hooked: such
+// a thread must not run.
+bool InstallFileTurns();
+std::mutex& EngineFileMutex();
+struct FileTurnStats {
+  uint64_t engine_loads = 0, waits = 0;  // engine file loads; loads that had to wait for our reader
+  double wait_ms_max = 0;                 // the longest such wait
+};
+FileTurnStats FileTurnState();
 
 struct HiresTileStats {
   bool folder = false, tiles = false;
