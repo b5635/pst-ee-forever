@@ -133,8 +133,10 @@ def off_to_rva(secs, off):
 
 def abs_zero_ops(t, srva):
     """(RVA, encoding bytes) of every instruction in a .text slice whose memory operand is the absolute
-    address 0. Linear disassembly of .text desynchronizes, so match the encodings instead: mod=00 with
-    rm=100 (SIB, base = disp32) or rm=101 (RIP-relative), and disp32 = 0. A folded constant destination
+    address 0. Linear disassembly of .text desynchronizes, so match the encodings instead: mod=00,
+    rm=100 and a SIB with no index and no base (the only absolute disp32 form in 64-bit code), and
+    disp32 = 0. rm=101 is RIP-relative in 64-bit code: [rip+0] is the next instruction, never address 0
+    (CI's v0.1.11 DLL had `8B 15 00000000` at RVA B76DA, which the old rule took for one). A folded constant destination
     is how MSVC 2022 emits a store to a fixed engine address in an SSE form (MOVD) that cannot encode
     it: the write lands at 0 and the game dies with a null AV. One hit per instruction: the 66-prefixed
     form also matches at its unprefixed second byte."""
@@ -153,12 +155,9 @@ def abs_zero_ops(t, srva):
             if t[k] not in opcodes:
                 continue
             modrm = t[k + 1]
-            if (modrm >> 6) != 0 or (modrm & 7) not in (4, 5):
+            if (modrm >> 6) != 0 or (modrm & 7) != 4 or (t[k + 2] & 0x3F) != 0x25:
                 continue
-            disp_at = k + 3 if (modrm & 7) == 4 else k + 2
-            if (modrm & 7) == 4 and t[k + 2] not in (0x25, 0x2D):
-                continue
-            if t[disp_at:disp_at + 4] != b"\0\0\0\0":
+            if t[k + 3:k + 7] != b"\0\0\0\0":
                 continue
             hits.append((srva + i, t[i:i + 6].hex()))
         # Gp: mov r/m32,r32 (89), mov r32,r/m (8B), mov r/m32,imm (C7), mov r/m8,imm/8 (C6/88).
@@ -166,10 +165,8 @@ def abs_zero_ops(t, srva):
             if t[i] != opc:
                 continue
             modrm = t[i + 1]
-            if (modrm >> 6) == 0 and (modrm & 7) in (4, 5):
-                sib_ok = (modrm & 7) == 5 or t[i + 2] in (0x25, 0x2D)
-                disp_at = i + 2 if (modrm & 7) == 5 else i + 3
-                if sib_ok and t[disp_at:disp_at + 4] == b"\0\0\0\0":
+            if (modrm >> 6) == 0 and (modrm & 7) == 4 and (t[i + 2] & 0x3F) == 0x25:
+                if t[i + 3:i + 7] == b"\0\0\0\0":
                     hits.append((srva + i, t[i:i + 6].hex()))
     kept = []
     for rva, hexs in sorted(set(hits)):

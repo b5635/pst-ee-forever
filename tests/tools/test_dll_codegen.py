@@ -31,6 +31,17 @@ def text_slice(dll):
     return open(dll, "rb").read()[rawoff:rawoff + rawsize], srva
 
 
+def test_scanner_tells_absolute_from_rip_relative():
+    pad = b"\x90" * 8
+    # The 0.1.9 crash bytes: movd dword ptr [0], xmm6 (SIB, no base, no index).
+    assert [h[1] for h in abs_zero_ops(pad + bytes.fromhex("660f7e342500000000") + pad, 0)] == ["660f7e342500"]
+    # The probe: mov dword ptr [0], 1.
+    assert [h[1] for h in abs_zero_ops(pad + bytes.fromhex("c7042500000000" "01000000") + pad, 0)] == [INJECTED_FAULT]
+    # mov edx, [rip+0] (CI v0.1.11, RVA B76DA) and movd xmm0, [rip+0]: the next instruction, not address 0.
+    assert abs_zero_ops(pad + bytes.fromhex("8b1500000000") + pad, 0) == []
+    assert abs_zero_ops(pad + bytes.fromhex("660f6e0500000000") + pad, 0) == []
+
+
 def test_built_dll_has_no_folded_absolute_zero_operand():
     import pytest
     built = [os.path.join(ROOT, p) for p in DLLS if os.path.exists(os.path.join(ROOT, p))]
