@@ -4,6 +4,29 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.13 - 2026-12-10
+
+### Added
+- **A new options window.** `pst_forever_config.exe` is now a proper settings app. Options are grouped into pages (turn-based
+  combat, HD art, lighting, effects, motion, rolls, party, voice), most have a short looping clip or a before/after slider,
+  and every switch says whether we recommend it. Numbers get sliders, search is at the top, and everything else sits in an
+  Advanced list at the bottom of each page with a plain explanation. It follows Windows light or dark mode. The Start page
+  checks your install and offers WASD keys, Always Run and no cosmetic attacks.
+- **Update button.** The options window checks GitHub once a day (or when you click Check for updates). When a new version
+  is out, Update now downloads it, checks it against GitHub's SHA-256, copies the mod's files into the game folder and
+  restarts the window. Close the game first. Your settings are kept. Lighting and HD art still come as separate downloads.
+- `pst_forever_config.exe --version`, `--check-update` and `--install-zip FILE` for scripts.
+
+### Changed
+- **Softer screen flashes are softer by default** (`[cinematic] flash_strength` 40, was 70). If you never changed it, it
+  moves to 40 on its own.
+- The dice and save sounds always play with their roll now: `[dialogue] roll_sounds`, `[locks] roll_sounds` and
+  `[tbc] save_sound_ms` are gone from the ini.
+
+### Fixed
+- Preview clips in the options window play smoothly with the window maximized (smaller clips on the cards, each frame scaled
+  once, only the clips redrawn).
+
 ## v0.1.12 - 2026-12-09
 
 The v0.1.11 build never made it out: a check in the release build mistook a harmless instruction for a write to address 0

@@ -79,21 +79,40 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (`pack`/`unpack`), read by `src/core/unpack.*` (zlib and unpacked files still work), decoder `third_party/zstd`. Repack old files:
   `python -I tools/packing.py [PATH ..]` (compares each with the old one first, keeps dates). `.PVRZ` stays zlib: the engine reads it.
 - `tools\deploy.ps1` copies `version.dll`, `pst_forever.dll`, `pst_forever_config.exe` and `pst_forever\` into the game folder (closes the game first).
-- Options window `pst_forever_config.exe` (`src/config_tool/`, logic `src/core/ini_doc.*`, tests `test_ini_doc.cpp`): the shipped
-  `data/pst_forever.ini` is embedded as its schema (sections, defaults, the comment above a key = its help; 0/1 defaults are
-  switches except the `kNotBool` keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). The release zip has no ini:
-  the DLL (embedded copy, `src/core/defaults.rc`) at start and the window when opened write it if missing or add new keys
-  to an old one, values kept (`IniForBuild`, old file `.bak`). Section "Game (Baldur.lua)"
-  = engine options we recommend (`kLuaOptions` in main.cpp: Disable Cosmetic Attacks = 1; refuses to save it while the game
-  runs, the engine rewrites Baldur.lua on exit). Button "WASD key bindings..." = `RecommendedKeymap()` (ini_doc: engine keymap lines
-  'Keymap <category>'/<action>/SDL keycode in Baldur.lua; W/A/S/D scroll, displaced Mage Spells B, Character Stats R, Attack F,
-  Always Run Z, any other action on those keys unbound; test `tests\ingame\keymap.lua` after `--keymap`). CLI: `--keymap`, `--upgrade` (deploy runs it: an existing ini gets this build's layout and
-  new keys with defaults, values kept, old file `.bak`), `--set S.K=V`, `--lua S/K=V`, `--shot FILE.bmp [--section N]`
-  (picture of the window), `--game DIR`, `--check` (install warnings, exit 5 if any). GUI subsystem: run it with
-  `Start-Process -Wait -PassThru [-RedirectStandardOutput F -NoNewWindow]` for the exit code and output (`cmd /c` does not wait).
-  Install warnings (band at the top of the window, printed by every CLI run): `src/core/install_check.*` (wrong
-  Torment.exe by SHA-256, the 32-bit build by PE machine; lighting on with no `assets\lighting\<WED>\lights.txt`, the
-  same count the lighting module starts by; unit `test_install_check.cpp`).
+- Options window `pst_forever_config.exe` (`src/config_tool/`): one custom-painted GDI+ canvas (`ui.cpp`), model in `config_model.*` (ini + Baldur.lua
+  rows, install probes, `config_tool.ini` for the window's own theme/first-run flag), CLI and entry in `main.cpp`. What it shows is the catalog
+  `src/core/options_catalog.*` (pure; categories, featured options with blurb, formatted `details` ("- " bullets, "# " headings), preview media
+  name, needs, sample sounds, slider keys, sub switches `subs`; every ini key it does not claim becomes a row in the Advanced part at the end of
+  its page (`AdvancedCategory`; testing keys like `tbc.auto_party` and `[dev]` go to the Advanced page) with a plain label and explanation from
+  `RowInfos()`, the ini comment behind "Technical note"; `test_options_catalog.cpp` fails on an id that is not in the shipped ini or a row with
+  no `RowInfo`). The shipped
+  `data/pst_forever.ini` is still the schema (defaults, the comment above a key = its details text; 0/1 defaults are switches except the `kNotBool`
+  keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). New option: add the key to the ini, a `Feature` row to the catalog
+  or a `RowInfo`, media if it has any. Badges say what we suggest, not the switch's state: Recommended / Optional / Not recommended
+  (`Rec`, from the shipped default unless the row says otherwise; `BadgeFor`; Baldur.lua rows: `kLuaOptions` in
+  config_model.cpp, Disable Cosmetic Attacks + Always Run = 1, WASD keymap staged by `g_wasd_want`). Previews: `data/config_media/` ->
+  `<game>\pst_forever\config_media` (deploy, mod zip): `tools\record_config_media.ps1` records the footage (helpers `tests\ingame\cfg_hold.lua`,
+  `cfg_ab.lua`), `python -I tools/make_config_media.py` cuts it (1280x720, plus `NAME_card.mp4` 480x270 for the cards; `--cards`); playback cost:
+  `pst_forever_config.exe --page combat --bench OUT.txt` (decode/paint ms, frames per clip, thread busy %); clip checks
+  `tests/tools/test_config_media.py` (no stray last frame, every clip has its card copy); HD effects compare = one BAM frame
+  from the files (`tools/hires/effect_compare.py`, venv python); record_config_media rows with `ini` must be shot rows (a
+  clip row's game runs in record.ps1's job, which waits for the lock with_ini holds: a deadlock). Updates
+  (`src/config_tool/updater.*`, pure `core/update_logic.*`, unit `test_update_logic.cpp`): GitHub latest release -> the
+  mod zip `pst_forever-vX.Y.Z.zip`, SHA-256 from the asset digest, unpacked with System32 tar.exe, only `SafeInstallPath`
+  files copied, the running exe renamed `.old` (deleted at the next start); version = CMake `git describe` (`PSTF_VERSION`).
+  Probes `--version`, `--check-update`, `--install-zip FILE --game DIR`, env `PSTF_FAKE_VERSION=v0.1.0` (pretend older: the
+  band shows, also in `--shot`) and `PSTF_UPDATE_AUTO=1` (clicks Update now: the full flow; use a scratch `--game` folder with
+  a dummy Torment.exe); how, and what has no preview, in `docs/CONFIG_MEDIA.md`; mp4 is decoded by `media.cpp` (Media Foundation source reader). Icon `src/config_tool/app.ico` from
+  `tools/make_config_icon.py`. The release zip has no ini: the DLL (embedded copy, `src/core/defaults.rc`) at start and the window
+  write it if missing or add new keys to an old one, values kept (`IniForBuild`, old file `.bak`). A removed key goes in `kRetiredKeys`, a changed
+  default in `kOldDefaults` (ini_doc.cpp `UpgradeValues`: a value still at the old default takes the new one). CLI: `--keymap`, `--upgrade` (deploy runs it),
+  `--set S.K=V`, `--lua S/K=V`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
+  [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, audio, game, advanced). GUI
+  subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
+  (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
+  `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
+  overwrite the exe then, test the `build\Release` copy with `--game`.
 - **`tools\launch.ps1 [-Save PREFIX] [-Lua FILE] [-Close]`**: starts the game straight into a save (newest by default)
   and runs FILE in the engine's Lua state once the world is up; prints our log lines; exit 0 = loaded and the
   script raised no error. ~3 s to a loaded save. Smoke test: `tools\launch.ps1 -Lua tests\ingame\smoke.lua -Close`.
@@ -688,7 +707,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Saving-throw banner (`[tbc] save_banner`, rules `src/modules/tbc/save_banner.h`, art `python -I tools/make_save_bams.py
   [--preview OUT.png]` -> `data/override/PFSVOK.BAM`/`PFSVBAD.BAM`, reference clip youtube.com/shorts/WyovFSwwKvg): every save,
   made or failed, shows "[icon] Save Success: N (Death)" over the creature (UI menus PSTF_SAVE1..6, one each so each fades
-  alone with menu `opacity lua`), sound at once (`[tbc] save_sound_ms`, 0; 700 = the icon's verdict), gone at 3 s. The engine's own "Save vs." line is
+  alone with menu `opacity lua`), sound at once, gone at 3 s. The engine's own "Save vs." line is
   patched out (`engine::SilenceSaveFeedback`, symbols.h kRvaSaveFeedbackRead). Saves are taken out of fights too. Test:
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\save_banner.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'save_banner: ok|TEST FAIL' -Close` (shots `logs\save_banner_NN.bmp`). Probe `PSTF_SaveBanner([i])`.

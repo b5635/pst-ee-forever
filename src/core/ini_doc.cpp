@@ -49,7 +49,6 @@ const std::set<std::string, std::less<>> kNotBool = {
     "lighting.debug",     // debug view 0..8
     "smooth.frame_rate",  // 0 = display refresh rate
     "locks.retry_hours",  // hours
-    "tbc.save_sound_ms",  // milliseconds
 };
 
 }  // namespace
@@ -109,9 +108,31 @@ std::vector<IniEntry> ParseIniEntries(std::string_view text) {
   return out;
 }
 
+// Keys a build removed: an upgrade drops them instead of keeping them at the end of the file.
+static const std::set<std::string, std::less<>> kRetiredKeys = {
+    "dialogue.roll_sounds",  // the roll sounds come with the rolls
+    "locks.roll_sounds",
+    "tbc.save_sound_ms",     // the save sound plays as the banner appears
+};
+// Defaults a build changed: a value still at the old default was never picked by the player, so it takes the
+// new one. {id, old default}.
+static const std::pair<const char*, const char*> kOldDefaults[] = {
+    {"cinematic.flash_strength", "70"},
+};
+
+IniMap UpgradeValues(IniMap values) {
+  for (auto it = values.begin(); it != values.end();)
+    it = kRetiredKeys.count(it->first) ? values.erase(it) : std::next(it);
+  for (const auto& [id, old] : kOldDefaults) {
+    auto it = values.find(id);
+    if (it != values.end() && it->second == old) values.erase(it);  // the template's value is used
+  }
+  return values;
+}
+
 std::string IniForBuild(std::string_view tmpl, std::string_view user) {
   if (user.empty()) return std::string(tmpl);
-  return MergeIni(tmpl, ParseIni(user));
+  return MergeIni(tmpl, UpgradeValues(ParseIni(user)));
 }
 
 std::string MergeIni(std::string_view tmpl, const IniMap& values) {

@@ -56,6 +56,7 @@ Put 'data\statusfx_atlas.bin' 'pst_forever\assets\statusfx'
 Put 'data\vfx_atlas.bin' 'pst_forever\assets\statusfx'
 Put 'data\spellwarp.tsv' 'pst_forever\assets\statusfx'
 Put 'data\menu\*' 'pst_forever\assets\menu'
+Put 'data\config_media\*' 'pst_forever\config_media'
 $sounds = Join-Path $stage 'pst_forever\sounds'
 New-Item -ItemType Directory -Force $sounds | Out-Null
 Get-ChildItem (Join-Path $root 'sounds') -Filter *.wav | ForEach-Object { Copy-Item $_.FullName $sounds }

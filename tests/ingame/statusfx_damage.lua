@@ -13,6 +13,16 @@ local steps = {
   {0x00040000, 'shock'}, {0x00010000, 'corrode'}, {0x00200000, 'toxin'}, {0x08000000, 'daze'},
   {0x01000000, ''},  -- slashing: no effect
 }
+-- Optional prefix (the options window's preview, tools\record_config_media.ps1): pstfDmgAmount = HP per hit (3),
+-- pstfDmgOnly = 'burn,frost,..' (only those steps, no slashing).
+local amount = pstfDmgAmount or 3
+if pstfDmgOnly then
+  local keep = {}
+  for _, s in ipairs(steps) do
+    if s[2] ~= '' and (',' .. pstfDmgOnly .. ','):find(',' .. s[2] .. ',', 1, true) then keep[#keep + 1] = s end
+  end
+  steps = keep
+end
 local n, party, step, at, try = 0, {}, 0, 0, 0
 local ev0, st0, fl0, lit0
 local function has(list, name) return (',' .. list .. ','):find(',' .. name .. ',', 1, true) ~= nil end
@@ -39,7 +49,7 @@ function pstfTestTick()
         PSTF_Note('statusfx_damage: ' .. string.format('%X', s[1]) .. ' took no HP from ' .. string.format('%X', id) .. ', next member')
         try = try + 1
         at = n
-        PSTF_StatusFxApply(party[(step - 1 + try) % #party + 1], 12, 3, s[1], 0)
+        PSTF_StatusFxApply(party[(step - 1 + try) % #party + 1], 12, amount, s[1], 0)
         return
       end
       local names, parts = PSTF_StatusFxOn(id)
@@ -65,7 +75,7 @@ function pstfTestTick()
     at, try = n, 0
     ev0, st0, fl0, lit0 = PSTF_StatusFxHits()
     local id = party[(step - 1) % #party + 1]
-    PSTF_StatusFxApply(id, 12, 3, steps[step][1], 0)
+    PSTF_StatusFxApply(id, 12, amount, steps[step][1], 0)
     return
   end
   if n - at == 8 and steps[step][2] ~= '' then

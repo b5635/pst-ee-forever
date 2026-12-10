@@ -26,7 +26,7 @@ On GitHub, HD areas and HD creatures come as `.zip.001` and `.zip.002`; the rele
 
 If you already have the lighting files from an older version, download them again. The new ones are much smaller on disk.
 
-**Update:** unzip the new version over the old one. Your settings are kept, and new options show up with their
+**Update:** click Update now in the options window when it says a new version is out, or unzip the new version over the old one. Your settings are kept, and new options show up with their
 defaults.
 
 **Uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder, and

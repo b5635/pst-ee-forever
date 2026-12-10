@@ -5,7 +5,7 @@
 -- Run (save 76: AR1400 has baked lights):
 --   tools\launch.ps1 -Save 000000076 -Lua tests\ingame\lighting_point_shadows.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_point_shadows: ok|TEST FAIL' -Close
--- Shots: pst_forever/logs/point_shadows_on.bmp and _off.bmp.
+-- Shots: pst_forever/logs/point_shadows_on.bmp and _off.bmp (half size; prefix pstfFullShot = 1 for full size).
 local function fail(msg) PSTF_Note('TEST FAIL: ' .. msg) pstfTestTick = nil end
 local n, lights, casts, tno = 0, 0, 0, -1
 
@@ -37,10 +37,10 @@ function pstfTestTick()
     lights = math.max(lights, pl or 0)
     casts = math.max(casts, pc or 0)
   end
-  if n == 40 then PSTF_LightShot('pst_forever/logs/point_shadows_on.bmp') PSTF_LightSet('point_shadows', 0) end
+  if n == 40 then PSTF_LightShot('pst_forever/logs/point_shadows_on.bmp', pstfFullShot) PSTF_LightSet('point_shadows', 0) end
   if n == 44 then
     local _, _, _, _, _, _, _, pl = PSTF_LightShadows()
-    PSTF_LightShot('pst_forever/logs/point_shadows_off.bmp')
+    PSTF_LightShot('pst_forever/logs/point_shadows_off.bmp', pstfFullShot)
     PSTF_LightSet('point_shadows', 1)
     PSTF_Note(string.format('lighting_point_shadows: lights with creature shadows %d, shadows %d; off: %d',
       lights, casts, pl or -1))

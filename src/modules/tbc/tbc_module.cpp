@@ -163,7 +163,7 @@ struct State {
   bool sight = true;                 // [tbc] combat_sight: every combatant is in view during a fight
   bool items = false;                // item use hooks installed: an instant item use takes the action
   bool save_sounds = true;           // [tbc] save_sounds: success/fail sound with the engine's "Save vs." line
-  int save_sound_ms = 0;             // [tbc] save_sound_ms: banner sound delay (0 = at once, 700 = icon verdict)
+  int save_sound_ms = 0;             // banner sound delay: 0 = at once (SaveSoundDue keeps the rule testable)
   bool save_banner = false;          // [tbc] save_banner: icon + "Save Success: N (Death)" over every save
   bool save_silenced = false;        // the engine's own "Save vs." line is patched out
   struct Banner {
@@ -2472,7 +2472,7 @@ void PlayResultSound(bool good) {
   Log("tbc: save sound %s (%s)", good ? "success" : "failed", ok ? "playing" : "not played");
 }
 
-// A save shown over the creature that rolled (save_banner.h); the sound waits [tbc] save_sound_ms (0 = at once).
+// A save shown over the creature that rolled (save_banner.h); the sound plays at once.
 void AddSaveBanner(const engine::RollEvent& e) {
   const uint32_t now = GetTickCount();
   const std::string text = SaveBannerText(e.success, e.total, e.save_type);
@@ -5260,7 +5260,7 @@ bool InstallTbc(const IniMap& ini) {
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
-  g.save_sound_ms = IniInt(ini, "tbc.save_sound_ms", 0);
+  g.save_sound_ms = 0;  // the save sound plays as the banner appears (the delay key is gone)
   g.sight = IniBool(ini, "tbc.combat_sight", true);
   g.sight_radius = IniInt(ini, "tbc.sight_radius", g.sight_radius);
   g.select_voice = IniBool(ini, "tbc.select_voice", true);

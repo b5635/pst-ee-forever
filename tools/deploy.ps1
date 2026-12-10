@@ -70,6 +70,9 @@ Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze /
 $menu = Join-Path $data 'assets\menu'
 New-Item -ItemType Directory -Force $menu | Out-Null
 Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main menu (tools/make_menu_title.py)
+$cm = Join-Path $data 'config_media'
+New-Item -ItemType Directory -Force $cm | Out-Null
+Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)
 # Turn-based hotbar BAMs (tools/make_ui_bams.py): PF* names, nothing of the game's is replaced.
 Get-ChildItem (Join-Path $root 'data\override') -File -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $Game 'override') -Force }
 $ini = Join-Path $data 'pst_forever.ini'

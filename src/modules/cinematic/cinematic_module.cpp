@@ -107,7 +107,7 @@ void InstallCinematic(const IniMap& ini) {
   const bool keep = IniBool(ini, "cinematic.keep_ui", false);
   const bool zoom = IniBool(ini, "cinematic.no_zoom", false);
   const bool soft = IniBool(ini, "cinematic.soft_flash", false);
-  g_strength = std::max(5, std::min(100, IniInt(ini, "cinematic.flash_strength", 70)));
+  g_strength = std::max(5, std::min(100, IniInt(ini, "cinematic.flash_strength", 40)));
   g_alpha = FlashAlpha(g_strength);
   if (keep) {
     g_keep_ui = engine::InstallKeepUi();

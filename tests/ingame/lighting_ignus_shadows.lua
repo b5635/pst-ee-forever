@@ -5,7 +5,7 @@
 -- point_shadows=0 none (the toggle check). Save 990 is at night (hour 1) with Ignus in the party.
 -- Run: tools\launch.ps1 -Save 000000990 -Lua tests\ingame\lighting_ignus_shadows.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_ignus_shadows: ok|TEST FAIL' -Close
--- Shots: pst_forever/logs/ignus_shadows_{on,off}.bmp (python -I tools/shot_diff.py OFF ON --out DIFF.png).
+-- Shots: pst_forever/logs/ignus_shadows_{on,off}.bmp (python -I tools/shot_diff.py OFF ON --out DIFF.png). Prefix pstfFullShot = 1: full size.
 local function fail(msg) PSTF_Note('TEST FAIL: ' .. msg) pstfTestTick = nil end
 local function name(id)
   local _, _, _, _, ref = PSTF_SpritePos(id, 1)
@@ -38,10 +38,10 @@ function pstfTestTick()
     lights = math.max(lights, pl or 0)
     casts = math.max(casts, pc or 0)
   end
-  if n == 40 then PSTF_LightShot('pst_forever/logs/ignus_shadows_on.bmp') PSTF_LightSet('point_shadows', 0) end
+  if n == 40 then PSTF_LightShot('pst_forever/logs/ignus_shadows_on.bmp', pstfFullShot) PSTF_LightSet('point_shadows', 0) end
   if n == 44 then
     local _, _, _, _, _, _, _, pl = PSTF_LightShadows()
-    PSTF_LightShot('pst_forever/logs/ignus_shadows_off.bmp')
+    PSTF_LightShot('pst_forever/logs/ignus_shadows_off.bmp', pstfFullShot)
     PSTF_LightSet('point_shadows', 1)
     local _, _, tod = PSTF_LightGlobal()
     PSTF_Note(string.format('lighting_ignus_shadows: lights with creature shadows %d, shadows %d; off: %d (tod %s)',

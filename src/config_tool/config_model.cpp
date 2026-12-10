@@ -1,0 +1,335 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "config_model.h"
+
+#include <shlobj.h>
+#include <tlhelp32.h>
+
+#include <algorithm>
+#include <fstream>
+#include <sstream>
+
+#include "core/ini.h"
+
+namespace cfg {
+
+using namespace pstf;
+
+constexpr int kResTemplate = 101;
+
+
+const LuaOption kLuaOptions[] = {
+    {"Program Options", "Disable Cosmetic Attacks", "1",
+     "Recommended: on. The engine's own option (Baldur.lua, also on the game's options screen). Between "
+     "its real attacks a fighter plays extra swing animations that roll nothing and deal nothing. With "
+     "turn-based combat every swing you see should be one attack roll, and the extra swings also stretch a "
+     "turn; turning them off keeps the fight readable. Saved to Baldur.lua: close the game first, it "
+     "rewrites the file when it exits."},
+    {"Game Options", "Always Run", "1",
+     "Recommended: on. The engine's own option (Baldur.lua). Characters run instead of walk. The toggle key flips it "
+     "while you play."},
+};
+const size_t kLuaOptionCount = sizeof(kLuaOptions) / sizeof(kLuaOptions[0]);
+
+std::wstring g_game, g_ini, g_lua;
+std::string g_tmpl, g_user_ini_text, g_lua_text;
+bool g_lua_found = false;
+std::vector<Row> g_rows;
+bool g_wasd_want = false;
+Install g_inst;
+
+std::wstring W(std::string_view s) {
+  if (s.empty()) return {};
+  int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+  std::wstring w(n, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), n);
+  return w;
+}
+std::string U8(std::wstring_view w) {
+  if (w.empty()) return {};
+  int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+  std::string s(n, '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
+  return s;
+}
+bool ReadText(const std::wstring& path, std::string* out) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) return false;
+  std::stringstream ss;
+  ss << f.rdbuf();
+  *out = ss.str();
+  return true;
+}
+bool WriteFileAtomic(const std::wstring& path, const std::string& text) {
+  const std::wstring tmp = path + L".tmp";
+  {
+    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+    if (!f) return false;
+    f.write(text.data(), static_cast<std::streamsize>(text.size()));
+    if (!f) return false;
+  }
+  return MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+
+bool LoadTemplate() {
+  HRSRC res = FindResourceW(nullptr, MAKEINTRESOURCEW(kResTemplate), RT_RCDATA);
+  if (!res) return false;
+  HGLOBAL h = LoadResource(nullptr, res);
+  const char* p = static_cast<const char*>(LockResource(h));
+  if (!p) return false;
+  g_tmpl.assign(p, SizeofResource(nullptr, res));
+  return true;
+}
+
+std::wstring ExeDir() {
+  wchar_t buf[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  std::wstring s(buf, n);
+  return s.substr(0, s.find_last_of(L"\\/"));
+}
+
+std::wstring BaldurLuaPath() {
+  PWSTR docs = nullptr;
+  std::wstring p;
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
+    p = std::wstring(docs) + L"\\Planescape Torment - Enhanced Edition\\Baldur.lua";
+  CoTaskMemFree(docs);
+  return p;
+}
+
+bool GameRunning() {
+  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snap == INVALID_HANDLE_VALUE) return false;
+  PROCESSENTRY32W pe{sizeof(pe)};
+  bool found = false;
+  for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+    found = _wcsicmp(pe.szExeFile, L"Torment.exe") == 0;
+  CloseHandle(snap);
+  return found;
+}
+
+bool WasdApplied() { return g_lua_found && KeymapApplied(g_lua_text, RecommendedKeymap()); }
+
+void LoadModel() {
+  g_rows.clear();
+  g_lua_found = ReadText(g_lua, &g_lua_text);
+  for (size_t i = 0; i < kLuaOptionCount; ++i) {
+    const LuaOption& o = kLuaOptions[i];
+    Row r;
+    r.section = "game";
+    r.key = o.key;
+    r.lua_section = o.section;
+    r.help = o.help;
+    r.kind = IniKind::Bool;
+    r.def = o.recommended;
+    r.available = g_lua_found;
+    r.value = r.saved = g_lua_found ? LuaProfileGet(g_lua_text, o.section, o.key, "0") : "0";
+    g_rows.push_back(r);
+  }
+  g_user_ini_text.clear();
+  ReadText(g_ini, &g_user_ini_text);
+  const IniMap user = UpgradeValues(ParseIni(g_user_ini_text));
+  for (const IniEntry& e : ParseIniEntries(g_tmpl)) {
+    Row r;
+    r.section = e.section;
+    r.key = e.key;
+    r.help = e.help;
+    r.kind = e.kind;
+    r.def = e.value;
+    auto it = user.find(e.Id());
+    r.value = r.saved = it != user.end() ? it->second : e.value;
+    g_rows.push_back(r);
+  }
+  g_wasd_want = WasdApplied();
+}
+
+bool Dirty() {
+  for (const Row& r : g_rows)
+    if (r.value != r.saved) return true;
+  return g_lua_found && g_wasd_want != WasdApplied();
+}
+
+bool ApplyKeymapToLua(std::wstring* err) {
+  const std::string lua = ApplyKeymap(g_lua_text, RecommendedKeymap());
+  if (lua == g_lua_text) return true;
+  CopyFileW(g_lua.c_str(), (g_lua + L".bak").c_str(), FALSE);
+  if (!WriteFileAtomic(g_lua, lua)) {
+    *err = L"Could not write " + g_lua;
+    return false;
+  }
+  g_lua_text = lua;
+  return true;
+}
+
+// Back to the engine's own bindings for the keys we move.
+static bool RevertKeymapInLua(std::wstring* err) {
+  std::string lua = g_lua_text;
+  for (const KeyBinding& b : RecommendedKeymap()) lua = LuaProfileSet(lua, b.section, b.key, std::to_string(b.engine_default));
+  if (lua == g_lua_text) return true;
+  CopyFileW(g_lua.c_str(), (g_lua + L".bak").c_str(), FALSE);
+  if (!WriteFileAtomic(g_lua, lua)) {
+    *err = L"Could not write " + g_lua;
+    return false;
+  }
+  g_lua_text = lua;
+  return true;
+}
+
+bool SaveModel(std::wstring* err) {
+  IniMap values = UpgradeValues(ParseIni(g_user_ini_text));  // keeps keys this build does not know
+  bool ini_dirty = g_user_ini_text.empty();
+  for (const Row& r : g_rows) {
+    if (!r.lua_section.empty()) continue;
+    values[r.section + "." + r.key] = r.value;
+    ini_dirty |= r.value != r.saved;
+  }
+  const std::string merged = MergeIni(g_tmpl, values);
+  if (ini_dirty || merged != g_user_ini_text) {
+    CreateDirectoryW((g_game + L"\\pst_forever").c_str(), nullptr);
+    if (!g_user_ini_text.empty()) CopyFileW(g_ini.c_str(), (g_ini + L".bak").c_str(), FALSE);
+    if (!WriteFileAtomic(g_ini, merged)) {
+      *err = L"Could not write " + g_ini;
+      return false;
+    }
+    g_user_ini_text = merged;
+  }
+  std::string lua = g_lua_text;
+  bool lua_dirty = false;
+  for (const Row& r : g_rows) {
+    if (r.lua_section.empty() || r.value == r.saved || !r.available) continue;
+    lua = LuaProfileSet(lua, r.lua_section, r.key, r.value);
+    lua_dirty = true;
+  }
+  if (lua_dirty) {
+    CopyFileW(g_lua.c_str(), (g_lua + L".bak").c_str(), FALSE);
+    if (!WriteFileAtomic(g_lua, lua)) {
+      *err = L"Could not write " + g_lua;
+      return false;
+    }
+    g_lua_text = lua;
+  }
+  if (g_lua_found && g_wasd_want != WasdApplied()) {
+    if (g_wasd_want ? !ApplyKeymapToLua(err) : !RevertKeymapInLua(err)) return false;
+  }
+  for (Row& r : g_rows) r.saved = r.value;
+  return true;
+}
+
+Row* FindRow(std::string_view section, std::string_view key, bool lua) {
+  for (Row& r : g_rows) {
+    if (lua != !r.lua_section.empty()) continue;
+    const std::string s = lua ? r.lua_section : r.section;
+    if (_stricmp(s.c_str(), std::string(section).c_str()) == 0 &&
+        _stricmp(r.key.c_str(), std::string(key).c_str()) == 0)
+      return &r;
+  }
+  return nullptr;
+}
+
+Row* FindById(std::string_view id) {
+  if (id.substr(0, 4) == "lua:") {
+    id.remove_prefix(4);
+    const size_t sl = id.find('/');
+    return sl == std::string_view::npos ? nullptr : FindRow(id.substr(0, sl), id.substr(sl + 1), true);
+  }
+  const size_t dot = id.find('.');
+  return dot == std::string_view::npos ? nullptr : FindRow(id.substr(0, dot), id.substr(dot + 1), false);
+}
+
+std::string ShowValue(const Row& r, const std::string& v) {
+  if (r.kind == IniKind::Bool) return v == "1" ? "on" : v == "0" ? "off" : v;
+  return v.empty() ? "(empty)" : v;
+}
+
+// ---- install facts ----
+static int CountFiles(const std::wstring& pattern, int cap) {
+  WIN32_FIND_DATAW fd;
+  HANDLE h = FindFirstFileW(pattern.c_str(), &fd);
+  if (h == INVALID_HANDLE_VALUE) return 0;
+  int n = 0;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && ++n >= cap) break;
+  } while (FindNextFileW(h, &fd));
+  FindClose(h);
+  return n;
+}
+
+std::string g_inst_time;
+
+static std::string ExeStamp() {  // size and write time: when this changes the cache is stale
+  WIN32_FILE_ATTRIBUTE_DATA d{};
+  if (!GetFileAttributesExW((g_game + L"\\Torment.exe").c_str(), GetFileExInfoStandard, &d)) return "";
+  return std::to_string((static_cast<unsigned long long>(d.nFileSizeHigh) << 32) | d.nFileSizeLow) + "/" +
+         std::to_string((static_cast<unsigned long long>(d.ftLastWriteTime.dwHighDateTime) << 32) | d.ftLastWriteTime.dwLowDateTime);
+}
+
+static bool LoadInstallCache() {
+  if (UiGet("inst_checked", "0") != "1" || UiGet("inst_exe_stamp", "") != ExeStamp()) return false;
+  auto n = [](const char* k) { return atoi(UiGet(k, "0").c_str()); };
+  g_inst.exe = static_cast<ExeKind>(n("inst_exe"));
+  g_inst.eeex = n("inst_eeex") != 0;
+  g_inst.baked = static_cast<size_t>(n("inst_baked"));
+  g_inst.hd_areas = n("inst_hd_areas");
+  g_inst.hd_sprites = n("inst_hd_sprites");
+  g_inst.hd_effects = n("inst_hd_effects");
+  g_inst.hd_anims = n("inst_hd_anims");
+  g_inst.hd_portraits = n("inst_hd_portraits");
+  g_inst.voice_files = n("inst_voice");
+  g_inst_time = UiGet("inst_time", "");
+  return true;
+}
+
+static void SaveInstallCache() {
+  auto set = [](const char* k, long long v) { UiSet(k, std::to_string(v).c_str()); };
+  set("inst_exe", static_cast<int>(g_inst.exe));
+  set("inst_eeex", g_inst.eeex);
+  set("inst_baked", static_cast<long long>(g_inst.baked));
+  set("inst_hd_areas", g_inst.hd_areas);
+  set("inst_hd_sprites", g_inst.hd_sprites);
+  set("inst_hd_effects", g_inst.hd_effects);
+  set("inst_hd_anims", g_inst.hd_anims);
+  set("inst_hd_portraits", g_inst.hd_portraits);
+  set("inst_voice", g_inst.voice_files);
+  UiSet("inst_exe_stamp", ExeStamp().c_str());
+  SYSTEMTIME t;
+  GetLocalTime(&t);
+  char buf[32];
+  snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute);
+  g_inst_time = buf;
+  UiSet("inst_time", buf);
+  UiSet("inst_checked", "1");
+}
+
+void ProbeInstall(bool force) {
+  if (!force && LoadInstallCache()) return;
+  const std::wstring exe = g_game + L"\\Torment.exe";
+  g_inst.exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
+  g_inst.eeex = !OtherLoaders(g_game).empty();
+  g_inst.baked = CountBakedAreas(g_game + L"\\pst_forever\\assets\\lighting");
+  const std::wstring hd = g_game + L"\\pst_forever\\assets\\hires";
+  g_inst.hd_areas = CountFiles(hd + L"\\*.TIS", 5);
+  g_inst.hd_sprites = CountFiles(hd + L"\\sprites\\*.HDS", 5);
+  g_inst.hd_effects = CountFiles(hd + L"\\effects\\*.HDS", 5);
+  g_inst.hd_anims = CountFiles(hd + L"\\anims\\*.HDS", 5);
+  g_inst.hd_portraits = CountFiles(hd + L"\\portraits\\*.*", 5);
+  g_inst.voice_files = CountFiles(g_game + L"\\override\\VT*.WAV", 50);
+  SaveInstallCache();
+}
+
+std::vector<std::string> CurrentWarnings() {
+  const Row* light = FindRow("lighting", "enabled", false);
+  return InstallWarnings(g_inst.exe, light && light->value == "1", g_inst.baked, g_inst.eeex);
+}
+
+static std::wstring UiPath() { return g_game + L"\\pst_forever\\config_tool.ini"; }
+
+std::string UiGet(const char* key, const char* fallback) {
+  wchar_t buf[256];
+  GetPrivateProfileStringW(L"ui", W(key).c_str(), W(fallback).c_str(), buf, 256, UiPath().c_str());
+  return U8(buf);
+}
+void UiSet(const char* key, const char* value) {
+  CreateDirectoryW((g_game + L"\\pst_forever").c_str(), nullptr);
+  WritePrivateProfileStringW(L"ui", W(key).c_str(), W(value).c_str(), UiPath().c_str());
+}
+
+}  // namespace cfg

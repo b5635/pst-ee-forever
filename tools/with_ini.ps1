@@ -12,7 +12,7 @@ try {
 if (Get-Process Torment -ErrorAction SilentlyContinue) { Write-Host 'with_ini: the game is running; close it first'; exit 2 }
 $ini = Join-Path $Game 'pst_forever\pst_forever.ini'
 $orig = [IO.File]::ReadAllText($ini)
-$notBool = @('lighting.debug', 'smooth.frame_rate', 'locks.retry_hours', 'tbc.save_sound_ms')
+$notBool = @('lighting.debug', 'smooth.frame_rate', 'locks.retry_hours')
 $want = @{}
 foreach ($s in $Set) { if ($s -match '^([^.]+)\.([^=]+)=(.*)$') { $want["$($Matches[1]).$($Matches[2])"] = $Matches[3] } }
 $sec = ''

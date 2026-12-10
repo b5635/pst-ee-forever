@@ -13,9 +13,24 @@ add_compile_options(/W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path sil
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # Pure logic (no Windows, no engine): shared by the DLL and the unit tests.
+# The version every binary reports: the git tag (v0.1.13 on a tagged build; v0.1.12-3-gabc past it), or -DPSTF_VERSION=..
+# The options window compares it with the latest GitHub release.
+if(NOT PSTF_VERSION)
+  # tools\check.ps1 builds with a clean PATH: look in Git for Windows' usual places too
+  find_program(PSTF_GIT git HINTS "C:/Program Files/Git/cmd" "C:/Program Files/Git/bin" "$ENV{LOCALAPPDATA}/Programs/Git/cmd")
+  execute_process(COMMAND ${PSTF_GIT} describe --tags --always --dirty WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+                  OUTPUT_VARIABLE PSTF_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(NOT PSTF_VERSION)
+    set(PSTF_VERSION "dev")
+  endif()
+endif()
+message(STATUS "pst_forever version ${PSTF_VERSION}")
+
 add_library(pstf_logic STATIC
   src/core/ini.cpp
   src/core/ini_doc.cpp
+  src/core/options_catalog.cpp
+  src/core/update_logic.cpp
   src/core/patch_math.cpp
   src/modules/tbc/tbc_rules.cpp
   src/modules/tbc/director.cpp
@@ -117,7 +132,7 @@ target_compile_options(pst_forever PRIVATE /Zi)
 add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
   tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp
-  tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_statusfx.cpp
+  tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
@@ -131,7 +146,8 @@ add_executable(pstf_verify tools/pstf_verify.cpp src/core/version_guard.cpp src/
 target_link_libraries(pstf_verify PRIVATE pstf_logic bcrypt)
 
 # Options window, deployed next to Torment.exe (tools\deploy.ps1). The shipped ini is embedded (schema).
-add_executable(pst_forever_config WIN32 src/config_tool/main.cpp src/config_tool/app.rc src/config_tool/app.manifest)
-target_link_libraries(pst_forever_config PRIVATE pstf_logic comctl32 shell32 ole32)
-set_source_files_properties(src/config_tool/app.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/data/pst_forever.ini)
+add_executable(pst_forever_config WIN32 src/config_tool/main.cpp src/config_tool/config_model.cpp src/config_tool/ui.cpp src/config_tool/media.cpp src/config_tool/updater.cpp src/config_tool/app.rc src/config_tool/app.manifest)
+target_link_libraries(pst_forever_config PRIVATE pstf_logic comctl32 shell32 ole32 gdiplus dwmapi winmm mfplat mfreadwrite mfuuid mf shlwapi propsys winhttp bcrypt)
+target_compile_definitions(pst_forever_config PRIVATE PSTF_VERSION="${PSTF_VERSION}")
+set_source_files_properties(src/config_tool/app.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/data/pst_forever.ini;${CMAKE_SOURCE_DIR}/src/config_tool/app.ico")
 set_source_files_properties(src/core/defaults.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/data/pst_forever.ini)

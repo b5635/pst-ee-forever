@@ -1,0 +1,747 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "core/options_catalog.h"
+
+#include <set>
+
+namespace pstf {
+
+const std::vector<Category>& Categories() {
+  static const std::vector<Category> k = {
+      {"start", "Start here", "Check your install and set up the basics."},
+      {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
+      {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
+      {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
+      {"fx", "Effects and gore", "Blood, status effects and the big spell scenes."},
+      {"motion", "Smooth motion", "High frame rates and a camera that behaves."},
+      {"rolls", "Rolls and dialogue", "Dice you can see for dialogue checks, locks and bashing."},
+      {"party", "Party", "More than six companions at once."},
+      {"audio", "Voice and sound", "Read-aloud text, examine voice-over and how many sounds can play at once."},
+      {"game", "Game and controls", "Engine options and key bindings (Baldur.lua)."},
+      {"advanced", "Advanced", "Testing and debugging switches. Fine-tuning for each feature sits at the bottom of its own page."},
+  };
+  return k;
+}
+
+const std::vector<Feature>& Features() {
+  static const std::vector<Feature> k = {
+      // ---- combat
+      {"tbc.enabled", "combat", "Turn-based combat",
+       "Fights go turn by turn: initiative order, a movement budget in feet and one action each. It all runs on the "
+       "game's own rules, so scripts, spells and items work like they always did.",
+       Preview::Video, "tbc_fight", Need::None, "", Rec::Default,
+       {{"tbc.start_radius", "A fight starts this close", 100, 2000, 25, "px"},
+        {"tbc.join_radius", "Others join this close", 100, 2500, 25, "px"},
+        {"tbc.leave_radius", "A foe has left the fight past", 200, 4000, 50, "px"},
+        {"tbc.move_feet", "Movement per turn", 5, 120, 1, "ft"}},
+       {},
+       "When a hostile gets close to the party, the game switches to turns. Everyone in range rolls initiative and "
+       "goes in that order.\n"
+       "\n"
+       "# On your turn\n"
+       "- Walk up to your movement budget (31 ft by default). The line on the floor shows the cost before you click.\n"
+       "- Take one action: attack, cast, use an item or a maneuver. A character with more than one attack per round "
+       "swings them all with that action.\n"
+       "- Press End (or the End Turn button) when you're done.\n"
+       "\n"
+       "# What stays the same\n"
+       "Hit rolls, damage, saves, spell effects and scripts are the engine's own. A buff that lasts 5 rounds lasts 5 "
+       "of your turns. When the last foe is down or gone, the game goes back to real time.\n"
+       "\n"
+       "# The sliders\n"
+       "Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin "
+       "too late, lower it if they start before you've even seen the enemy."},
+      {"tbc.hud", "combat", "Combat HUD",
+       "Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a "
+       "card for whoever you point at.",
+       Preview::Image, "tbc_hud", Need::None, "", Rec::Default, {},
+       {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"}},
+       "# What you get\n"
+       "- Turn order along the top, with each creature's bestiary picture. It fills red as they take damage.\n"
+       "- A turn strip: is your action used, attacks left, feet of movement left, and End Turn.\n"
+       "- A hotbar with weapons, spells, items, abilities and maneuvers. Two rows a page, arrows for more.\n"
+       "- A hover card on whoever you point at: name, health, conditions.\n"
+       "\n"
+       "# Bottom bar layout\n"
+       "With the layout switch on, party portraits move into a column on the left edge with their buffs next to "
+       "them, and the hotbar takes their place in the bottom bar. Off keeps the game's own bar and shows the hotbar "
+       "only in fights."},
+      {"tbc.opportunity_attacks", "combat", "Attacks of opportunity",
+       "Walk away from someone in melee and they get a free swing at you. The move preview warns you first.",
+       Preview::Video, "tbc_aoo", Need::None, "", Rec::Default, {}, {},
+       "# How it works\n"
+       "- Starting a walk inside an enemy's melee reach and leaving it provokes. The walker stops, every enemy it "
+       "leaves gets one swing, then it walks on.\n"
+       "- Just passing through someone's reach later on the path doesn't count.\n"
+       "- Each creature gets one of these swings until its own next turn, however many attacks it normally has.\n"
+       "- Sleeping or knocked-down creatures don't react. Neither do Nordom (crossbows) or Ignus (fire).\n"
+       "\n"
+       "# Avoiding it\n"
+       "Use Withdraw (a maneuver) before you walk away. The move preview says \"Provokes attack of opportunity\" when "
+       "a path would provoke."},
+      {"tbc.maneuvers", "combat", "Maneuvers",
+       "Run, Withdraw, Block and Trip on the hotbar. Each one uses your action. Enemies use them too.",
+       Preview::Video, "maneuvers", Need::None, "", Rec::Default, {},
+       {{"tbc.ground_fx", "Dust and smoke rings under Run and Withdraw"}},
+       "Maneuvers sit at the start of the hotbar. Each one costs your action for the turn.\n"
+       "\n"
+       "# Run\n"
+       "Double your movement this turn. With 31 ft left you get 62.\n"
+       "\n"
+       "# Withdraw\n"
+       "Back off safely: you keep a third of the movement you had left and walk, but nobody gets an attack of "
+       "opportunity on you until your next turn. Party only.\n"
+       "\n"
+       "# Block\n"
+       "Fighters only (not Morte or Nordom). The attacks you have left this round become blocks until your next "
+       "turn. Each melee hit on you uses one: you roll a d20, and the hit is stopped if that roll would hit AC 4 "
+       "with your THAC0 and comes up at least as high as the attacker's.\n"
+       "\n"
+       "# Trip\n"
+       "Fighters only. Click it, then attack. Your first swing gets -2 to hit and does no damage. If it hits, the "
+       "target saves vs. death or falls down:\n"
+       "- Everyone gets +4 to hit it while it's down.\n"
+       "- It gets up at the start of its next turn, and that uses its action.\n"
+       "- Click Trip again before you swing to cancel it.\n"
+       "\n"
+       "# Enemies\n"
+       "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
+       "fighters (THAC0 15 or better) can knock you down the same way, without the -2."},
+      {"tbc.dice_panel", "combat", "Attack dice",
+       "A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a "
+       "natural 1. It's only a display, nothing waits for it.",
+       Preview::Video, "attack_die", Need::None, "", Rec::Default, {}, {},
+       "The die shows the engine's own attack roll as \"[d20] + modifier = total\", with hit or miss under it.\n"
+       "\n"
+       "- Gold on a critical hit, red on a natural 1.\n"
+       "- Attacks of opportunity get it too.\n"
+       "- A helpless target (asleep, held) is hit without a roll. The die stays still and says why.\n"
+       "\n"
+       "Attacks are never held up waiting for it."},
+      {"tbc.initiative_dice", "combat", "Initiative dice",
+       "When a fight starts, everyone's initiative d10 gets thrown across the screen. It's only for show, the turn "
+       "order is the same either way. Off by default because it's a lot.",
+       Preview::Video, "init_dice", Need::None, "", Rec::Default, {},
+       {{"tbc.initiative_dice_sounds", "Dice sounds"}},
+       "The dice come in from the edge of the screen, bounce, sometimes knock into each other, and stop on the "
+       "number each creature rolled, with its name underneath.\n"
+       "\n"
+       "- Foes roll red dice. Each companion has a die of their own.\n"
+       "- The turn order portraits show up once the dice are gone.\n"
+       "- The rolls and the order don't change. Turn it off if it gets old."},
+      {"tbc.combat_text", "combat", "Floating combat text",
+       "Damage numbers in the colour of their damage type, heals, misses, crits and status names. They stay where "
+       "the creature's head was instead of floating up.",
+       Preview::Video, "combat_text", Need::None, "", Rec::Default, {}, {},
+       "# What shows\n"
+       "- Damage as a plain number: white for weapons, coloured by type for fire, cold, acid and the rest.\n"
+       "- Heals in green.\n"
+       "- \"Miss!\", \"Critical Miss!\" and \"Critical Hit!\".\n"
+       "- A buff or debuff's name when it starts, struck through when it ends.\n"
+       "- The name of the spell someone casts.\n"
+       "\n"
+       "Numbers from one weapon hit add up into one. Text sits still and fades after about 2.5 seconds. Off brings "
+       "back the game's rising text."},
+      {"tbc.save_banner", "combat", "Saving throw banner",
+       "Every saving throw, made or failed, shows over the creature with its roll and type, like \"Save Success: 18 "
+       "(Death)\".",
+       Preview::Video, "save_banner", Need::None, "save_success.wav|save_failed.wav", Rec::Default, {},
+       {{"tbc.save_sounds", "Success and failure sounds"}},
+       "A d20 tumbles in a hexagon over the creature and turns into the result. It stays about 3 seconds, then "
+       "fades.\n"
+       "\n"
+       "- Shows for made and failed saves. The game only told you about made ones.\n"
+       "- Replaces the engine's \"Save vs. death : 18\" line.\n"
+       "- Works out of fights too."},
+      {"tbc.conditions", "combat", "Conditions",
+       "Paralyzed, unconscious, stunned, blinded and the rest get a name. It pops up over the creature, sits on its "
+       "hover card and next to the portraits.",
+       Preview::Video, "conditions", Need::None, "", Rec::Default, {},
+       {{"tbc.lie_down", "Unconscious creatures fall over and get back up"}},
+       "Conditions are named for what they do, whatever caused them. A hold, a sleep spell and a stun each show up "
+       "as the condition they cause, so you can tell at a glance who can't act.\n"
+       "\n"
+       "- The name pops up when it starts and is struck through when it ends.\n"
+       "- It's listed under the health bar of whoever you point at, and next to the portraits.\n"
+       "- With the lie-down switch, unconscious creatures fall over and get up when they wake. In the game they "
+       "sleep standing.\n"
+       "\n"
+       "Off lists only the spells and items on someone."},
+      {"tbc.camera_follow", "combat", "Camera follows the turn",
+       "The camera pans to whoever's turn it is and follows them while they move.",
+       Preview::None, "", Need::None, "", Rec::Default, {},
+       {{"tbc.camera_smooth", "Follow smoothly at your frame rate"}}},
+
+      // ---- HD art
+      {"hires.areas", "hd", "HD areas",
+       "Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.",
+       Preview::Compare, "hd_areas", Need::HdAreas, "", Rec::Default, {}, {},
+       "All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, "
+       "travel spots and everything else work exactly as before.\n"
+       "\n"
+       "Areas without an HD version stay as they were. Needs the HD areas download."},
+      {"hires.sprites", "hd", "HD creatures",
+       "Upscaled creature animations. The Nameless One, the companions and most of the street, still lit and tinted "
+       "by the game.",
+       Preview::Compare, "hd_sprites", Need::HdSprites, "", Rec::Default, {}, {},
+       "Creatures with an HD version are drawn from it, at four times the detail. Colours, tints, the day and night "
+       "light, fading and wall clipping still come from the game, so a poisoned or invisible creature looks the way "
+       "it should.\n"
+       "\n"
+       "Creatures without one stay as they are. Needs the HD creatures download."},
+      {"hires.effects", "hd", "HD spell effects",
+       "Spells and effects drawn at four times the detail, with the same blending and timing.",
+       Preview::Compare, "hd_effects", Need::HdEffects, "", Rec::Default, {}, {},
+       "Fire, lightning, missiles, hammers and the rest are drawn from HD versions, with the same blending, glow and "
+       "timing as the originals. Effects without one stay as they are. Needs the HD effects download."},
+      {"hires.animations", "hd", "HD area animations",
+       "Candles, fires, portals and machines redrawn to match the HD areas.",
+       Preview::Video, "hd_anims", Need::HdAnims, "", Rec::Default, {}, {},
+       "The moving parts of the areas (flames, smoke, portals, machines, water) get HD versions too, so they don't "
+       "look blurry next to the HD backgrounds. Needs the HD area animations download."},
+      {"hires.portraits", "hd", "HD portraits",
+       "Paperdolls, character sheet portraits and the faces on the bottom bar.",
+       Preview::Compare, "hd_portraits", Need::HdPortraits, "", Rec::Default, {}, {},
+       "The inventory paperdolls, the portraits on the character sheet and the animated faces on the bottom bar get "
+       "sharper versions. If the files aren't installed you get the originals. Needs the HD portraits download."},
+
+      // ---- lighting
+      {"lighting.enabled", "light", "Dynamic lighting",
+       "Torches, spells and the sky light the scene for real. Creatures get shadows, walls block light, and night "
+       "looks like night. Needs the lighting download.",
+       Preview::Compare, "lighting", Need::LightingData, "", Rec::Default,
+       {{"lighting.light_gain", "Light strength", 0, 300, 5, "%"},
+        {"lighting.ambient", "Darkness of unlit parts", 0, 300, 5, "%"},
+        {"lighting.night_level", "Night brightness", 0, 100, 1, "%"}},
+       {},
+       "Each area comes with a height map, surface normals and the positions of its lights. From that the scene is "
+       "lit every frame:\n"
+       "- Lights reach up walls and stop behind them.\n"
+       "- Creatures are lit by what's near them and cast shadows.\n"
+       "- Night gets cool moonlight and dusk gets a warm cast, instead of a flat blue tint.\n"
+       "\n"
+       "It's only a picture: stealth and everything else the game checks still uses the original light.\n"
+       "\n"
+       "# The sliders\n"
+       "- Light strength: how bright torches and other lights are.\n"
+       "- Darkness of unlit parts: 0 keeps the original brightness, 100 is the intended look.\n"
+       "- Night brightness: how much of the day's light is left at night."},
+      {"lighting.key_shadows", "light", "Creature shadows",
+       "Creatures cast a shadow from the sun or moon, shaped like the creature.",
+       Preview::Compare, "shadows", Need::LightingData, "", Rec::Default,
+       {{"lighting.key_shadow_strength", "Strength", 0, 100, 5, "%"},
+        {"lighting.key_shadow_length", "Length", 20, 300, 5, "%"}}},
+      {"lighting.point_shadows", "light", "Shadows from nearby lights",
+       "Torches, lamps, braziers and spell lights each throw creatures' shadows away from them. The lower the light, "
+       "the longer the shadow.",
+       Preview::Compare, "point_shadows", Need::LightingData, "", Rec::Default, {}},
+      {"lighting.bloom", "light", "Bloom",
+       "A soft glow around bright things: flames, spells, Ignus.", Preview::Compare, "bloom", Need::LightingData, "",
+       Rec::Default, {{"lighting.bloom_strength", "Strength", 0, 100, 5, "%"}}},
+      {"lighting.fx_lights", "light", "Spell lights",
+       "Spells light up the area around them while they're on screen.", Preview::Video, "lighting_spell",
+       Need::LightingData, "", Rec::Default, {{"lighting.fx_light_gain", "Strength", 0, 300, 5, "%"}}},
+      {"lighting.anim_lights", "light", "Torches and orbs",
+       "Animated torches, crucibles, glowing orbs and portals light the room while they burn.", Preview::Compare,
+       "anim_lights", Need::LightingData, "", Rec::Default, {}, {},
+       "The torches and orbs placed in an area light their surroundings as long as the game shows them. One that "
+       "only burns at night only lights at night.\n"
+       "\n"
+       "Each one replaces the generic light baked into the area at that spot, so nothing gets lit twice."},
+      {"lighting.day_night", "light", "Day and night",
+       "Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.",
+       Preview::None, "", Need::LightingData, "", Rec::Default, {}},
+      {"lighting.atmosphere", "light", "Atmosphere",
+       "Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.",
+       Preview::None, "", Need::LightingData, "", Rec::Default,
+       {{"lighting.atmosphere_strength", "Strength", 0, 200, 5, "%"}}},
+
+      // ---- effects and gore
+      {"gore.enabled", "fx", "Blood and gore",
+       "Hits spray what the creature is made of: blood, bone chips, sparks, embers. It stains the floor and lingers. "
+       "Crits get a bigger spray.",
+       Preview::Video, "blood", Need::None, "", Rec::Default,
+       {{"gore.linger", "Stains last", 5, 300, 5, "s"}, {"gore.particle_scale", "Amount", 25, 400, 25, "%"}},
+       {{"gore.crits", "Bigger spray on critical hits"}},
+       "What comes out depends on what the creature is made of:\n"
+       "- Flesh and leather bleed. Armour over a body gives blood and sparks.\n"
+       "- Vhailor and constructs spark. Morte and skeletons throw bone dust and chips.\n"
+       "- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers.\n"
+       "\n"
+       "Blood and chips land on the floor under the creatures and stay for a while (the slider)."},
+      {"gore.drips", "fx", "Bleeding",
+       "Creatures below 75% health drip blood where they stand. The lower their health, the faster it drips.",
+       Preview::Video, "bleeding", Need::None, "", Rec::Default, {}, {},
+       "From half a drop to five drops a second, depending on how hurt the creature is. Each drop leaves a stain. "
+       "Bone, metal and spirits don't bleed, so Morte stays clean."},
+      {"statusfx.enabled", "fx", "Status effect visuals",
+       "Fear, stun, blindness, poison and silence get effects of their own instead of a colour pulse.",
+       Preview::Video, "statusfx", Need::None, "", Rec::Default, {{"statusfx.size", "Size", 25, 300, 5, "%"}},
+       {{"statusfx.fear", "Fear: a screaming skull over the head"},
+        {"statusfx.stun", "Stun: stars circling the head"},
+        {"statusfx.paralysis", "Paralysis: a yellow glow"},
+        {"statusfx.blind", "Blindness: glints round the head"},
+        {"statusfx.poison", "Poison: venom dripping from the chest"},
+        {"statusfx.silence", "Silence: white sparks"},
+        {"statusfx.resist", "Spell resisted: a mantle of blue panes"},
+        {"statusfx.resist_sound", "Spell resisted: a sound"}},
+       "Each status gets its own effect while it lasts. Turn off the ones you don't want.\n"
+       "\n"
+       "- Fear and horror: a violet skull screaming over the head.\n"
+       "- Stun: a burst of lightning, then stars circling the head.\n"
+       "- Paralysis: a yellow glow pulsing until it can move again.\n"
+       "- Blindness: glints growing round the head.\n"
+       "- Poison: venom dripping down from the chest.\n"
+       "- Silence: white sparks spiralling into a burst.\n"
+       "- Magic resistance: a mantle of blue panes when a spell is resisted.\n"
+       "\n"
+       "Other colour glows from timed spells show for a moment and stop, so nobody stays green for a minute."},
+      {"statusfx.damage", "fx", "Damage hit effects",
+       "Fire burns, cold leaves frost, lightning crawls over the body, acid runs down. They grow with the damage.",
+       Preview::Video, "damage", Need::None, "", Rec::Default, {},
+       {{"statusfx.damage_light", "Each hit lights the scene for a moment"},
+        {"statusfx.distortion", "Heat shimmer and frost in the air"},
+        {"statusfx.spell_distortion", "The same on the game's fire and cold spells"}},
+       "- Fire: a burst of flame, fire on the body, embers and smoke.\n"
+       "- Magic fire: a white-hot ball and golden flames.\n"
+       "- Cold: ice shards, frost dust and mist. Magic cold adds lumps of ice.\n"
+       "- Electricity: arcs crawling over the body.\n"
+       "- Acid: sticks to the chest and runs down.\n"
+       "- Poison: a green cloud.\n"
+       "\n"
+       "Weapon hits and plain magic damage show nothing extra. Under 5 damage is small, 20 or more is the full "
+       "thing. Every one is gone within two seconds."},
+      {"cinematic.keep_ui", "fx", "Keep the HUD in big spells",
+       "The interface stays on screen while big spells like Ax of Torment play.", Preview::Video, "big_spell", Need::None, "",
+       Rec::Default, {}, {},
+       "PST's big spells stop the world while they play and hide the interface. With this the action bar, portraits "
+       "and turn panels stay on screen. You still can't click anything until the spell is over, same as the game."},
+      {"cinematic.soft_flash", "fx", "Softer screen flashes",
+       "Spell flashes go see-through instead of turning the whole screen white or blue.", Preview::None, "",
+       Need::None, "", Rec::Default, {{"cinematic.flash_strength", "Strength", 0, 100, 5, "%"}}, {},
+       "Ax of Torment flashes blue on every blow, Call Lightning white, Bladestorm and others their own colour. In the "
+       "game each flash is a solid frame. Here it's drawn over the scene instead.\n"
+       "\n"
+       "- 100% = solid, like the game.\n"
+       "- 40% = a clear flash you can see through (the default).\n"
+       "- Lower = a light tint.\n"
+       "\n"
+       "The white-outs of Rune of Torment, Meteor Storm and Celestial Host become a white veil over the scene too."},
+      {"cinematic.no_zoom", "fx", "No zoom in big spells",
+       "Spells like Rune of Torment and Power Word Kill don't zoom the camera in. A few spells painted for the zoom "
+       "still use it.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "Rune of Torment, Power Word Kill, Bladestorm, Desert Hell and others zoom in while they play. With this they "
+       "don't, and the camera still follows them.\n"
+       "\n"
+       "Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures "
+       "are painted for the zoomed view and look cut off without it."},
+
+      // ---- motion
+      {"smooth.interpolation", "motion", "Smooth movement",
+       "Creatures and projectiles glide between steps instead of hopping. The game runs at its normal speed "
+       "underneath.",
+       Preview::Video, "smooth", Need::None, "", Rec::Default,
+       {{"smooth.frame_rate", "Frame rate (0 = your display)", 0, 360, 10, "fps"}}, {},
+       "The game moves a walker one step every other tick, about 15 times a second. With this, frames in between "
+       "are drawn at your display's rate, so everything slides instead of hopping.\n"
+       "\n"
+       "Game logic, scripts, saves and combat timing stay exactly the same. What you see is about one step behind "
+       "the game's own state, too little to notice."},
+      {"smooth.key_scroll", "motion", "Even keyboard scrolling",
+       "The camera scrolls at one speed in every direction, diagonals too, at any frame rate.", Preview::None, "",
+       Need::None, "", Rec::Default, {}, {},
+       "In the game, up and down scroll slower than left and right, diagonals slower still, and left is faster than "
+       "right. Some key combinations also get dropped. With this every direction is the same speed and every key "
+       "you hold counts."},
+      {"smooth.edge_scroll", "motion", "Even edge scrolling",
+       "The same for scrolling with the mouse at the edge of the screen.", Preview::None, "", Need::None, "",
+       Rec::Default, {}},
+      {"smooth.lock_camera", "motion", "Steady lock camera",
+       "The scroll-lock camera keeps the creature still on screen while the world glides past.", Preview::None, "",
+       Need::None, "", Rec::Default, {}},
+      {"smooth.portraits", "motion", "Smooth portrait faces",
+       "The animated faces on the bottom bar run at 60 frames a second. Needs the HD portraits.", Preview::None, "",
+       Need::HdPortraits, "", Rec::Default, {}},
+      {"smooth.effects", "motion", "Smooth spell effects",
+       "Spell effects move between their pictures at your full frame rate. Needs the HD effects.", Preview::None, "",
+       Need::HdEffects, "", Rec::Default, {}},
+
+      // ---- rolls and dialogue
+      {"dialogue.rolls", "rolls", "Dialogue ability rolls",
+       "A reply that's hidden only because an ability is too low shows up greyed out. Click it to roll a d20 for it.",
+       Preview::Video, "dialogue_roll", Need::None, "check_success.wav|check_failed.wav", Rec::Default, {}, {},
+       "Some replies only show up if the Nameless One's Strength, Dexterity, Constitution, Intelligence, Wisdom or "
+       "Charisma is high enough. With this they show up anyway, greyed out, with the ability they need.\n"
+       "\n"
+       "# The roll\n"
+       "- You roll a d20 and add (ability - 10) / 2.\n"
+       "- The target is (needed - 10) x 2, and never below 10.\n"
+       "- A natural 20 always wins, a natural 1 always loses.\n"
+       "\n"
+       "# What a win does\n"
+       "The replies are checked again as if your ability were high enough, for that one line of dialogue. The "
+       "dialogue goes on exactly as the game would have it with the higher stat.\n"
+       "\n"
+       "Replies hidden for other reasons (a quest not done, a choice you made) stay hidden. Sounds play with the "
+       "result."},
+      {"locks.rolls", "rolls", "Lock rolls",
+       "Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.",
+       Preview::Image, "lock_roll", Need::None, "check_success.wav|check_failed.wav", Rec::Default,
+       {{"locks.retry_hours", "Try again after", 0, 48, 1, "h"}}, {},
+       "When a party member reaches a locked door or chest to pick or bash it, the game pauses and the roll panel "
+       "comes up.\n"
+       "\n"
+       "# Picking\n"
+       "d20 + lockpicking / 5 + luck, against 10 + the lock's difficulty / 5.\n"
+       "\n"
+       "# Bashing\n"
+       "d20 + (Strength - 10) / 2 + luck, against 12 + difficulty / 4. 18/xx Strength adds +1 to +3.\n"
+       "\n"
+       "A natural 20 always opens, a 1 always fails. After a failed roll that character can try the same lock again "
+       "after the hours on the slider (a rest passes 8). Locks that need a key still need it."},
+      {"rolls.die_3d", "rolls", "3D die",
+       "The roll panel's d20 tumbles in real 3D and lands on the rolled number. Off uses a flat, pre-drawn die.",
+       Preview::Video, "die3d", Need::None, "", Rec::Default, {}},
+
+      // ---- party
+      {"party.enabled", "party", "Bigger party",
+       "Up to eight party members at once, with the record, inventory, spell and map screens to match.",
+       Preview::Video, "party8", Need::None, "", Rec::Default, {{"party.size", "Party size", 6, 8, 1, ""}}, {},
+       "The Nameless One and all seven companions can travel together. Joining, leaving, scripts, saves and "
+       "portraits all use the game's own code, just with room for eight.\n"
+       "\n"
+       "The bottom bar's portrait column grows to match. Single player only."},
+      {"party.formation8", "party", "Eight-place formations",
+       "Every formation gets an eighth place, so the last member walks in line instead of wandering behind.",
+       Preview::Video, "formation8", Need::None, "", Rec::Default, {}, {},
+       "The game's formations have seven places. Without this, the eighth member keeps whatever spot it was in and "
+       "faces any which way. With it, every formation has a proper eighth place and facing, turned with the rest of "
+       "the party."},
+      {"party.player_series", "party", "Dialogues for all eight",
+       "Scenes that do something for each party member in turn (Mebbeth's heal, the wish scroll) include members 7 "
+       "and 8.",
+       Preview::None, "", Need::None, "", Rec::Default, {}},
+
+      // ---- voice and sound
+      {"voice.examine", "audio", "Examine voice-over",
+       "Clicking an info point plays its voiced line, using the game's own sound files.", Preview::None, "",
+       Need::None, "", Rec::Default, {}},
+      {"voice.cut", "audio", "Cut old lines off",
+       "A new line or a new dialogue stops the one still playing, so voices don't talk over each other.",
+       Preview::None, "", Need::None, "", Rec::Default, {}},
+      {"voice.quests", "audio", "Read quests aloud", "The Nameless One reads the quest entry you pick.", Preview::None,
+       "", Need::Voice, "", Rec::Default, {}},
+      {"voice.journal", "audio", "Read the journal aloud",
+       "A speaker icon next to each journal entry. Click it and the Nameless One reads it.", Preview::None, "",
+       Need::Voice, "", Rec::Default, {}},
+      {"voice.bestiary", "audio", "Read the bestiary aloud", "A narrator reads the creature or companion you pick.",
+       Preview::None, "", Need::Voice, "", Rec::Default, {}},
+      {"voice.items", "audio", "Read item descriptions", "The narrator reads the description, not the numbers.",
+       Preview::None, "", Need::Voice, "", Rec::Default, {}},
+      {"voice.spells", "audio", "Read spell descriptions", "The same for spells and abilities.", Preview::None, "",
+       Need::Voice, "", Rec::Default, {}},
+      {"voice.biography", "audio", "Read biographies", "Each character reads their own on the character screen.",
+       Preview::None, "", Need::Voice, "", Rec::Default, {}},
+      {"voice.narration", "audio", "Read-aloud panel",
+       "A few seconds after a new journal or bestiary entry, a small panel shows it and reads it out. It waits out "
+       "fights, dialogues and menus.",
+       Preview::Image, "narration", Need::Voice, "", Rec::Default,
+       {{"voice.narration_delay_ms", "Wait before reading", 0, 10000, 250, "ms"}},
+       {{"voice.narration_journal", "New journal entries"}, {"voice.narration_bestiary", "New bestiary entries"}},
+       "The panel shows the entry's title, picture and text while it's read.\n"
+       "\n"
+       "- Pause it, skip to the next entry or close it.\n"
+       "- Drag it wherever you like. It remembers the spot.\n"
+       "- More entries wait in line (+1, +2).\n"
+       "- It holds during dialogues, fights, area changes and menu screens, then picks up where it stopped."},
+      {"sound.max_voices", "audio", "Sounds at once",
+       "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
+       "footsteps and hits.",
+       Preview::None, "", Need::None, "", Rec::Default, {{"sound.max_voices", "Sounds", 0, 240, 4, ""}}, {},
+       "When the game runs out of sound slots, a new sound only plays if it's more important than one already "
+       "playing. In a big fight that means missing swings and footsteps.\n"
+       "\n"
+       "64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts."},
+
+      // ---- game and controls
+      {"action:wasd", "game", "WASD camera keys",
+       "W A S D scroll the camera. The keys that were on those letters move: Mage Spells to B, Character Stats to R, "
+       "Attack to F, Always Run to Z. Everything else stays put.",
+       Preview::None, "", Need::None, "", Rec::Recommended, {}},
+      {"lua:Program Options/Disable Cosmetic Attacks", "game", "Disable cosmetic attacks",
+       "Between real attacks, fighters play extra swings that roll nothing and deal nothing. With turn-based combat "
+       "every swing you see should be one roll, so this keeps fights readable.",
+       Preview::None, "", Need::None, "", Rec::Recommended, {}},
+      {"lua:Game Options/Always Run", "game", "Always run",
+       "Characters run instead of walk. Hold the toggle key (Z with the WASD keys) to flip it.", Preview::None, "",
+       Need::None, "", Rec::Recommended, {}},
+      {"menu.title", "game", "Main menu title",
+       "The title on the main menu says Torment Forever.", Preview::Image, "menu_title", Need::None, "", Rec::Default,
+       {}},
+  };
+  return k;
+}
+
+// Every ini key without a card. Label = a short name; simple = what it does and why it is set that way.
+const std::vector<RowInfo>& RowInfos() {
+  static const std::vector<RowInfo> k = {
+      // combat
+      {"tbc.end_turn_key", "End turn key",
+       "The key that ends your turn, as a Windows key code. 0x23 is End. Change it if End is awkward on your "
+       "keyboard."},
+      {"tbc.round_effects", "Effects tick per turn",
+       "Buffs, debuffs and damage over time move on one round at the start of their owner's turn. Leave it on: "
+       "without it, durations run on the clock while everyone waits, and a 5-round buff can be gone before you use "
+       "it."},
+      {"tbc.round_seconds", "Seconds per round",
+       "How much game time one round is. 5 is the game's own round. Leave it."},
+      {"tbc.run", "Everyone runs in a fight",
+       "Fights go faster when nobody strolls. Movement in feet is the same either way."},
+      {"tbc.run_scale", "Run speed for walkers",
+       "How fast creatures without a run animation move when everyone runs. 11 matches the others."},
+      {"tbc.hover_engine_hits", "Hit chance from the real roll",
+       "The % to hit next to the cursor comes from the game's own attack roll, so armour against your weapon type, "
+       "luck and range all count. Leave it on, the other way is a rough guess from THAC0 and AC."},
+      {"tbc.click_through", "Click through text over the world",
+       "Health bars, damage numbers and other text don't block your clicks, so you can still pick the creature "
+       "under them."},
+      {"tbc.combat_sight", "See everyone in the fight",
+       "Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for."},
+      {"tbc.sight_radius", "Fog lifted round each foe",
+       "In pixels. 448 is how far a party member sees."},
+      {"tbc.select_voice", "Voice line at turn start",
+       "A party member says their selection line when their turn starts, like when you click their portrait."},
+      {"tbc.no_bored", "No bored lines in fights",
+       "Stops \"I'm bored\" lines while everyone waits for their turn, which would otherwise happen a lot."},
+      {"tbc.mop_shots", "Missile of Patience shots",
+       "How many shots the hovering Missile of Patience gets in a fight. The turn waits while it hovers. 0 = "
+       "unlimited until it runs out, like real time, which can stall a turn."},
+      {"tbc.path_glow", "Glowing move line",
+       "The move preview on your turn is drawn as light on the floor, under the creatures. Off draws plain lines on "
+       "top of everything."},
+      {"tbc.too_far", "\"Too far!\" warning",
+       "Aim at someone you can't reach with the feet you have left and the line turns red with \"Too far!\", and the "
+       "click costs nothing. Without it the order just waits, because the game won't walk you past your budget."},
+      {"tbc.battle_music", "Keep the battle music going",
+       "The battle theme plays for the whole fight instead of dropping out between turns."},
+      {"tbc.no_push", "No pushing in fights",
+       "Walkers never push someone in the fight aside. Turns stand still, so pushing would make people run in "
+       "place."},
+      {"tbc.smart_paths", "Walk around people",
+       "A path through creatures that won't step aside goes round them instead. Without it walkers can wiggle on "
+       "the spot."},
+      {"tbc.keep_queue", "Keep script queues",
+       "What a creature's script planned after its turn ended (a spell, a variable it sets) runs on its next turn. "
+       "Leave it on: dropping it can break scripted fights."},
+      {"tbc.instant_free", "Instant actions are free",
+       "Script actions that take no time in real time (messages, rewards, doors, a puff of smoke) don't use up a "
+       "creature's turn. Leave it on so scripted foes still attack."},
+      {"tbc.stranded_end", "End turns out of movement",
+       "A creature out of feet that still wants to walk ends its turn after a moment, instead of standing there "
+       "for about 12 seconds."},
+      {"tbc.neutral_stands", "Neutrals stand",
+       "A neutral pulled into a fight whose script does nothing just stands, like in real time, instead of "
+       "attacking you."},
+      {"tbc.nudge_sees", "Idle foes skip the invisible",
+       "A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility "
+       "still protects you."},
+      {"tbc.start_sees", "Fights start on sight",
+       "A foe starts a fight only if your party can see it. Leave it on, otherwise guards behind a closed door can "
+       "start a fight."},
+      {"tbc.cutscene_handback", "Cutscenes end fights",
+       "A cutscene ends a running fight and no fight starts until it's over. Cutscenes move creatures around and "
+       "need real time."},
+      {"tbc.script_timers", "Script timers per round",
+       "Creature script timers run one round per round, like effects. Off, a 30-second timer lasts about twice as "
+       "many rounds."},
+      {"tbc.stalemate_rounds", "End stuck fights after",
+       "Rounds in which nobody walks, swings, casts or gets hurt before a fight ends on its own (a foe behind a "
+       "wall). 0 = never."},
+      {"tbc.auto_party", "Party plays itself",
+       "Not for normal play. Your party attacks the nearest enemy on their own turns. It's for testing fights "
+       "unattended."},
+      // HD
+      {"hires.cache_mb", "Video memory for HD art",
+       "How much graphics memory HD creatures and effects can use, in MB. It caps itself at your card's memory "
+       "minus 1.5 GB, so a big number is safe. More means fewer reads from disk."},
+      {"hires.preload_area", "Preload the area",
+       "Loads every creature on the map in the background when you arrive, so nothing loads from disk mid-fight. "
+       "Leave it on unless you're short on memory."},
+      {"hires.preload_effects", "Preload spell effects",
+       "Loads every HD effect and area animation in the background after you enter the game, about 3.7 GB. It "
+       "stops when the cache is 85% full. Turn it off on a card with little memory."},
+      // motion
+      {"smooth.screen_effects", "Screen shakes at normal length",
+       "Screen shakes, Deathbolt's lightning and menu fades last as long as they do at 30 fps. The game counts them "
+       "in frames, so at 120 fps they'd be over four times too fast."},
+      // lighting
+      {"lighting.creature_shadows", "Shadows on other creatures",
+       "Shadows fall across creatures standing in them, not just the floor. Leave it off: in a crowd it looks "
+       "glitchy."},
+      {"lighting.baked_lights", "Area lights",
+       "The fires, magic and light pools placed in each area. They're most of the lighting, leave them on."},
+      {"lighting.night_light_gain", "Lights at night", "How much stronger lights are at night, in percent."},
+      {"lighting.dusk_warmth", "Dusk warmth", "How warm the light gets at dusk and dawn, in percent."},
+      {"lighting.lightmap_night", "Painted light pools at night",
+       "How much the area's painted pools of light glow at night, in percent."},
+      {"lighting.night_tint_luma", "Full night point",
+       "Where the game's night tint counts as full night. Leave it unless nights look off."},
+      {"lighting.height_map", "Walls block light",
+       "Uses the area's height map so light climbs walls and stops behind them. Without it light goes through "
+       "walls."},
+      {"lighting.occlusion", "Light blocking", "Whether walls cast light shadows at all. Leave it on."},
+      {"lighting.occlusion_steps", "Light blocking quality",
+       "Steps per light ray, 4 to 32. Lower is faster, higher catches thin walls."},
+      {"lighting.area_normals", "Surface shape", "Light picks out the shape of walls and floors."},
+      {"lighting.normal_strength", "Surface shape strength", "0 to 100. How strongly the shape shows."},
+      {"lighting.key_light", "Area light colour", "Tints the ambient light with the area's own main light colour."},
+      {"lighting.max_light", "Brightest light", "Cap on how bright a pixel can get, in percent."},
+      {"lighting.highlight_keep", "Keep highlights",
+       "How much of very bright pixels skips the darkening, so painted highlights don't go dull."},
+      {"lighting.emissive", "Glowing effects keep their brightness",
+       "Fires and spells aren't darkened at night or in shade. Leave it on."},
+      {"lighting.emissive_keep", "Glow brightness", "How much of their own brightness glowing effects keep, in percent."},
+      {"lighting.bloom_threshold", "Bloom threshold", "How bright something must be before it blooms."},
+      {"lighting.fx_light_saturation", "Spell light colour",
+       "How strongly spell lights show their colour. White-hot cores look pale at 100."},
+      {"lighting.fx_budget", "Spell lights at once", "Most spell lights per frame. Lower it if big fights slow down."},
+      {"lighting.fx_soften", "Soft spell edges",
+       "Effects drawn as solid paint use a screen blend, so their dark parts let the scene through and they read "
+       "as light."},
+      {"lighting.untinted_fx", "Spells keep their colour at night",
+       "Spell effects the game draws untinted stay that way. Off, spells turn blue at night."},
+      {"lighting.self_lit", "Ignus glows at night", "Ignus keeps his daytime brightness at night, since he's on fire."},
+      {"lighting.fx_boost", "Glow boost", "How far glowing pixels shine past their own colour, in percent."},
+      {"lighting.fx_fringe", "Glow fringe", "Colour fringe of the glow halo, in pixels. 0 = off."},
+      {"lighting.bloom_passes", "Bloom width", "1 = a tight halo, 3 = a wide soft one."},
+      {"lighting.hand_lights", "Creature lights", "Lights carried by certain creatures and effects, like Ignus."},
+      {"lighting.hand_light_gain", "Creature light strength", "In percent."},
+      {"lighting.buff_lights", "Buff lights",
+       "A creature glowing from a buff carries a light of that colour."},
+      {"lighting.buff_light_gain", "Buff light strength", "In percent."},
+      {"lighting.weapon_glow_gain", "Magic weapon glow",
+       "Glowing weapons (Annah's daggers) give off a small light. Percent of the buff light strength, 0 = none."},
+      {"lighting.weapon_glow_radius", "Magic weapon glow size", "In pixels."},
+      {"lighting.sprite_lighting", "Light on creatures",
+       "Creatures are lit by the lights near them and get shape from depth maps. Leave it on."},
+      {"lighting.sprite_normal_strength", "Creature shape strength", "How much depth shows on lit creatures."},
+      {"lighting.sprite_light_gain", "Light on creatures strength", "In percent."},
+      {"lighting.sprite_occlusion", "Creatures block light", "Creatures block torches and spell lights behind them."},
+      {"lighting.key_shadow_blur", "Shadow softness",
+       "0 = a hard pixel edge. 100 = soft, sharper at the feet than at the head."},
+      {"lighting.shadow_feet", "Shadows start at the feet", "Shadows follow each foot instead of hanging from one point."},
+      {"lighting.shadow_fall", "Shadows when falling", "The shadow slides under the body when someone falls, and back when they get up."},
+      {"lighting.shadow_jump", "Shadows when leaping", "The shadow stays on the floor when someone jumps, like Annah's flip."},
+      {"lighting.shadow_burning", "Ignus casts a shadow", "From his body inside the flames."},
+      {"lighting.shadow_burning_strength", "Ignus' shadow darkness",
+       "Against the light of his own fire. 0 = washed out, 100 = black."},
+      {"lighting.shadow_fill", "Lights fill shadows",
+       "Torches and spells light up the inside of a shadow instead of being darkened by it."},
+      {"lighting.sprite_shadow_strength", "Torch shadow darkness", "100 = fully blocked."},
+      {"lighting.contact_shadows", "Contact shadows", "A soft dark patch at the feet of creatures that have no proper shadow."},
+      {"lighting.contact_shadow_strength", "Contact shadow darkness", "In percent."},
+      {"lighting.contact_shadow_size", "Contact shadow size", "Radius in pixels."},
+      {"lighting.contact_shadow_flat", "Contact shadow shape", "Height as a percent of width."},
+      {"lighting.bam_shadows", "Old blob shadows",
+       "The round blobs baked into the creature art. Off by default: the new shadows replace them. Needs a restart."},
+      {"lighting.sprite_ao", "Creatures in corners",
+       "A creature under an arch or in a corner loses this much of its ambient light, in percent. 0 = off."},
+      {"lighting.painted_glow", "Painted lamps glow", "Lamps and braziers painted in the background art glow like real ones."},
+      {"lighting.painted_glow_gain", "Painted glow strength", "In percent."},
+      {"lighting.painted_glow_size", "Painted glow size", "The glowing core as a percent of the light's radius."},
+      {"lighting.area_lights", "Hand-placed lights", "Extra lights placed by hand where the generated data missed one."},
+      {"lighting.light_budget", "Area lights at once", "Most area lights drawn per frame. Lower it if a big area slows down."},
+      {"lighting.debug", "Debug view", "Shows the lighting's inner buffers. 0 = normal picture. For development only."},
+      // effects
+      {"gore.custom_blood", "New hit effects",
+       "Off keeps the game's own blood animations while gore stays on. Only useful for comparing."},
+      {"gore.max_particles", "Particle limit", "Most blood and debris particles at once. Lower it if big fights slow down."},
+      {"statusfx.glow_seconds", "Colour glows last",
+       "Seconds the colour glow of a timed spell stays on a creature. 0 = as long as the game draws it, which can "
+       "be a minute."},
+      {"statusfx.repeat", "Repeat every",
+       "Blindness, poison and silence play their effect again every this many seconds while they last. 0 = once."},
+      {"cinematic.fit_zoom", "Fit zoomed spells to the screen",
+       "Spells that zoom in fill a wide screen instead of leaving black bars, and the camera goes back to your zoom "
+       "after."},
+      {"cinematic.tint_end", "Spell tints always fade",
+       "Fixes an Infernal Orb at night leaving the screen orange for good."},
+      {"cinematic.floor_light", "Light spot under missiles",
+       "The grey spot on the floor under Magic Missile and a few others. 2 = none (the default, the spell lights "
+       "look better), 1 = the missile's colour, 0 = the game's grey."},
+      // dev
+      {"dev.lua", "Lua probes",
+       "Adds PSTF_* functions to the game's console for testing. They only read, so it's harmless."},
+      {"dev.autoload", "Load a save at start", "Skips the start screen and loads the last save. For testing."},
+      {"dev.autorun", "Lua file to run", "Runs this Lua file once the world is up. For testing."},
+  };
+  return k;
+}
+
+std::vector<const Feature*> FeaturesOf(std::string_view category) {
+  std::vector<const Feature*> out;
+  for (const Feature& f : Features())
+    if (category == f.category) out.push_back(&f);
+  return out;
+}
+
+const Feature* FindFeature(std::string_view id) {
+  for (const Feature& f : Features())
+    if (id == f.id) return &f;
+  return nullptr;
+}
+
+const RowInfo* FindRowInfo(std::string_view id) {
+  for (const RowInfo& r : RowInfos())
+    if (id == r.id) return &r;
+  return nullptr;
+}
+
+std::vector<std::string> UnclaimedIds(const std::vector<IniEntry>& entries) {
+  std::set<std::string, std::less<>> claimed;
+  for (const Feature& f : Features()) {
+    claimed.insert(f.id);
+    for (const TuneKey& t : f.tune) claimed.insert(t.id);
+    for (const SubKey& s : f.subs) claimed.insert(s.id);
+  }
+  std::vector<std::string> out;
+  for (const IniEntry& e : entries)
+    if (!claimed.count(e.Id())) out.push_back(e.Id());
+  return out;
+}
+
+std::string AdvancedCategory(std::string_view id) {
+  if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
+  const std::string_view sec = id.substr(0, id.find('.'));
+  if (sec == "tbc") return "combat";
+  if (sec == "hires") return "hd";
+  if (sec == "lighting") return "light";
+  if (sec == "gore" || sec == "statusfx" || sec == "cinematic") return "fx";
+  if (sec == "smooth") return "motion";
+  if (sec == "rolls" || sec == "dialogue" || sec == "locks") return "rolls";
+  if (sec == "party") return "party";
+  if (sec == "voice" || sec == "sound") return "audio";
+  if (sec == "menu") return "game";
+  return "advanced";
+}
+
+Badge BadgeFor(Rec rec, std::string_view def) {
+  switch (rec) {
+    case Rec::Recommended: return Badge::Recommended;
+    case Rec::Optional: return Badge::Optional;
+    case Rec::NotRecommended: return Badge::NotRecommended;
+    case Rec::Default: break;
+  }
+  return def == "0" ? Badge::Optional : Badge::Recommended;
+}
+
+const char* BadgeText(Badge b) {
+  switch (b) {
+    case Badge::Recommended: return "Recommended";
+    case Badge::Optional: return "Optional";
+    case Badge::NotRecommended: return "Not recommended";
+  }
+  return "";
+}
+
+}  // namespace pstf

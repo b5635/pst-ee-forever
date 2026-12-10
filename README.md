@@ -160,11 +160,19 @@ Please backup your saves before trying this, in case something screws up or futu
 
 ## Options
 
-Run **`pst_forever_config.exe`** in the game folder. Every feature has its own switch and every setting
-explains itself in the box underneath. Changes apply the next time you start the game. If your
-`Torment.exe` is the wrong version, or lighting is on without its files, a band at the top of the window says so.
+Run **`pst_forever_config.exe`** in the game folder. Options are grouped by what they do, and most come with a short
+looping clip or a before/after slider (drag it, or just hover). Each switch says whether it's the recommended setting,
+numbers have sliders, and the plain list of every other setting is under Advanced. Search is at the top. It follows your
+Windows light or dark mode, or you can pick one.
 
-<p align="center"><img src="docs/media/options_window.png" alt="The PST Forever options window, Turn-based combat section" width="640"></p>
+The first time you open it, it offers a few engine settings that suit the mod: WASD camera keys, Always Run and no cosmetic
+attacks. The Start page also checks what's installed (HD art, lighting data, PST Revoiced EE voices) and links to the
+downloads you're missing. Changes apply the next time you start the game.
+
+It also checks GitHub for a new version once a day (or when you click Check for updates). Update now downloads the release,
+checks it and puts it in the game folder for you; close the game first. Lighting and HD art are still separate downloads.
+
+<p align="center"><img src="docs/media/options_window.png" alt="The PST Forever options window, Turn-based combat page" width="640"></p>
 
 Everything lives in `pst_forever\pst_forever.ini` if you prefer a text editor. Setting a module to `0`
 removes its hooks completely.

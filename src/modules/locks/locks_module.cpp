@@ -270,7 +270,7 @@ void InstallLockRolls(const IniMap& ini) {
     Log("locks: lock rolls disabled in ini");
     return;
   }
-  g.sounds = IniBool(ini, "locks.roll_sounds", true);
+  g.sounds = true;  // the roll sounds come with the rolls (no switch of their own)
   g.retry_hours = IniInt(ini, "locks.retry_hours", 1);
   if (!rolls::InstallRollPanel()) {
     Log("locks: no roll panel; lock rolls off");

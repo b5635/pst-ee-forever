@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// What the options window shows (pure data + rules): categories, the featured options with their blurbs,
+// details, preview media and requirements, the numeric "fine tuning" keys and the extra switches that belong
+// under a feature, and a plain-language label and explanation for every other ini key. Keys no feature claims
+// show up as rows in the Advanced part of their page (AdvancedCategory), so a new key is never hidden.
+#pragma once
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/ini_doc.h"
+
+namespace pstf {
+
+enum class Preview : unsigned char { None, Video, Compare, Image };
+
+// What a feature needs on disk to do anything. The window checks it and shows a note + link when missing.
+enum class Need : unsigned char { None, Voice, HdAreas, HdSprites, HdEffects, HdAnims, HdPortraits, LightingData };
+
+// The badge a feature carries. It says what we suggest, not what the switch is set to.
+enum class Rec : unsigned char {
+  Default,         // from the shipped default: 1 = Recommended, 0 = Optional; numbers = Recommended
+  Recommended,     // a switch whose shipped value is off but we suggest on (Baldur.lua rows)
+  Optional,
+  NotRecommended,
+};
+
+struct TuneKey {
+  const char* id;     // ini id "section.key" (an Int key)
+  const char* label;
+  int lo, hi, step;
+  const char* unit;   // "", "%", "ms", "px", "MB", ...
+};
+
+// An extra switch shown inside a feature's card (a part of the feature that can be turned off on its own).
+struct SubKey {
+  const char* id;     // ini id of a 0/1 key
+  const char* label;
+};
+
+struct Feature {
+  const char* id;        // ini id of the switch ("lighting.enabled"), "lua:Section/Key", or "action:wasd"
+  const char* category;  // Category::id
+  const char* title;
+  const char* blurb;     // plain text, 1-3 sentences
+  Preview preview;
+  const char* media;     // base name in config_media: <media>.mp4, <media>_before/_after.jpg, <media>.jpg
+  Need need;
+  const char* sample;    // sound file(s) in pst_forever\sounds the Sample buttons play ("a.wav|b.wav"), or ""
+  Rec rec;
+  std::vector<TuneKey> tune;
+  std::vector<SubKey> subs = {};
+  // The details view. Lines; "- " starts a bullet, "# " a small heading, an empty line a gap. "" = the ini comment.
+  const char* details = "";
+};
+
+struct Category {
+  const char* id;
+  const char* title;
+  const char* blurb;
+};
+
+// A plain-language face for an ini key that has no feature card (it shows as a row under Advanced).
+struct RowInfo {
+  const char* id;      // ini id
+  const char* label;   // short name
+  const char* simple;  // what it does and why it is set the way it is, or "" (the ini comment is the only text)
+};
+
+const std::vector<Category>& Categories();
+const std::vector<Feature>& Features();
+const std::vector<RowInfo>& RowInfos();
+
+// Features of one category in display order.
+std::vector<const Feature*> FeaturesOf(std::string_view category);
+const Feature* FindFeature(std::string_view id);
+const RowInfo* FindRowInfo(std::string_view id);
+
+// Ini ids no feature (as switch, tune key or sub switch) claims: they get plain rows.
+std::vector<std::string> UnclaimedIds(const std::vector<IniEntry>& entries);
+// The page an unclaimed key's row goes to (its Advanced part); "advanced" = the Advanced page itself.
+std::string AdvancedCategory(std::string_view id);
+
+enum class Badge : unsigned char { Recommended, Optional, NotRecommended };
+// `def` is the shipped default of the feature's key ("" for a feature without one).
+Badge BadgeFor(Rec rec, std::string_view def);
+const char* BadgeText(Badge b);
+
+// Where the media of a feature lives relative to the game folder.
+inline const char* MediaDir() { return "pst_forever\\config_media"; }
+
+}  // namespace pstf

@@ -372,7 +372,7 @@ void InstallDialogueRolls(const IniMap& ini) {
     Log("dlgroll: dialogue rolls disabled in ini");
     return;
   }
-  g.sounds = IniBool(ini, "dialogue.roll_sounds", true);
+  g.sounds = true;  // the roll sounds come with the rolls (no switch of their own)
   if (!rolls::InstallRollPanel()) {
     Log("dlgroll: no roll panel; dialogue rolls off");
     return;

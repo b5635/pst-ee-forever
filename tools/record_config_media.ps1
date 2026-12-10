@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Records the game footage and shots the options window's previews are cut from (docs/CONFIG_MEDIA.md).
+#   tools\record_config_media.ps1 [-Only combat_text,statusfx,..] [-List]
+# Clips go to build\rec\cfg\<name>.mp4 (full screen, no sound: tools\record.ps1), shots to build\cfgshots\<name>.bmp.
+# Then python -I tools/make_config_media.py cuts and crops them into data/config_media. Each row: the save, the Lua (with an
+# optional prefix line for the scenario), the env, the line that ends it, and ini keys set for the run (tools\with_ini.ps1).
+# ini works only on shot rows: a clip row records through record.ps1, whose game runs in a background job (another
+# process) that waits for the game lock with_ini already holds here, for ever.
+param([string[]]$Only = @(), [switch]$List)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$game = 'C:\GOG Games\Planescape Torment - Enhanced Edition'
+$logs = Join-Path $game 'pst_forever\logs'
+$tick = @{PSTF_TEST_TICK = '1'; PSTF_TBC_NOFIGHT = '1'}
+$fight = @{PSTF_TEST_TICK = '1'; PSTF_TBC_AUTOPARTY = '1'}
+$dlg = @{PSTF_DLG_TEST = '1'; PSTF_TBC_NOFIGHT = '1'}
+
+$rows = @(
+  # clips
+  @{name = 'save_banner'; save = '000000126'; lua = 'save_banner.lua'; env = $tick; until = 'save_banner: ok|TEST FAIL'}
+  @{name = 'combat_text'; save = '000000126'; lua = 'combat_text.lua'; env = $fight; until = 'combat_text: ok|TEST FAIL'; timeout = 400}
+  @{name = 'attack_die'; save = '000000200'; lua = 'attack_die.lua'; env = $fight; until = 'attack_die: ok|TEST FAIL'; timeout = 600}
+  @{name = 'conditions'; save = '000000126'; lua = 'conditions.lua'; env = $tick; until = 'conditions: ok|TEST FAIL'}
+  @{name = 'statusfx'; save = '000000126'; lua = 'statusfx_look.lua'; prefix = "pstfLookOnly = 'stunloop,fear'"; env = $tick
+    until = 'statusfx_look: ok|TEST FAIL'; timeout = 300}
+  @{name = 'damage'; save = '000000126'; lua = 'statusfx_damage.lua'; env = $tick; until = 'statusfx_damage: ok|TEST FAIL'
+    prefix = "pstfDmgAmount = 24; pstfDmgOnly = 'burn,frost,shock,corrode,spectral'"; timeout = 300}
+  @{name = 'bleeding'; save = '000000126'; lua = 'gore_drips.lua'; env = $tick; until = 'gore_drips: ok|TEST FAIL'}
+  @{name = 'formation8'; save = '000000200'; lua = 'party8_formation.lua'; env = $tick; until = 'party8_formation: ok|TEST FAIL'; timeout = 300}
+  @{name = 'hd_anims'; save = '000700066'; lua = 'cfg_hold.lua'; prefix = 'pstfHold = {x = 1638, y = 1200, ticks = 300}'; env = $tick
+    until = 'cfg_hold: ok|TEST FAIL'}
+  @{name = 'hd_anims_candles'; save = '000700019'; lua = 'cfg_hold.lua'; prefix = 'pstfHold = {x = 922, y = 693, ticks = 300}'
+    env = $tick; until = 'cfg_hold: ok|TEST FAIL'}
+  @{name = 'cinematic'; save = '000000990'; lua = 'cinematic.lua'; env = $dlg; until = 'cinematic: ok|TEST FAIL'; timeout = 300}
+  # shots (PSTF_LightShot full size): file = what the scenario writes into the logs folder
+  @{name = 'ab_atmosphere'; shots = 'ab_atmosphere_*'; save = '000700164'; lua = 'cfg_ab.lua'
+    prefix = "pstfAB = {name = 'atmosphere', set = 'atmosphere', at = {40}}"; env = $tick; until = 'cfg_ab: ok|TEST FAIL'}
+  @{name = 'ab_bloom'; shots = 'ab_bloom_*'; save = '000000990'; lua = 'cfg_ab.lua'
+    prefix = "pstfAB = {name = 'bloom', set = 'bloom', at = {40, 55, 70, 85, 100, 115, 130}, cast = {'Nameless', 2506}}"; env = $tick
+    until = 'cfg_ab: ok|TEST FAIL'; ini = @('tbc.combat_text=0', 'tbc.save_banner=0')}
+  @{name = 'point_shadows'; shots = 'ignus_shadows_*'; save = '000000990'; lua = 'lighting_ignus_shadows.lua'; env = $tick
+    prefix = 'pstfFullShot = 1'; until = 'lighting_ignus_shadows: ok|TEST FAIL'; ini = @('tbc.combat_text=0', 'tbc.save_banner=0')}
+  @{name = 'hfx'; shots = 'hfx_SPWI506_day_*'; save = '000000990'; lua = 'hires_effects.lua'
+    prefix = "pstfHfxList = {{'Nameless', 'SPWI506', 2506, 300, 6, 'S056'}}; pstfHfxHours = {'day'}"; env = $tick
+    until = 'hires_effects: ok|TEST FAIL'; timeout = 400; ini = @('tbc.combat_text=0', 'tbc.save_banner=0')}
+)
+if ($List) { $rows | ForEach-Object { $_.name }; exit 0 }
+
+$cfgLua = Join-Path $root 'build\cfg_lua'
+$recDir = Join-Path $root 'build\rec\cfg'
+$shotDir = Join-Path $root 'build\cfgshots'
+New-Item -ItemType Directory -Force $cfgLua, $recDir, $shotDir | Out-Null
+$failed = @()
+foreach ($r in $rows) {
+  if ($Only.Count -and $Only -notcontains $r.name) { continue }
+  $lua = Join-Path $root "tests\ingame\$($r.lua)"
+  if ($r.prefix) {  # a copy with the prefix line in front
+    $copy = Join-Path $cfgLua "$($r.name).lua"
+    [IO.File]::WriteAllText($copy, $r.prefix + "`n" + [IO.File]::ReadAllText($lua), (New-Object Text.UTF8Encoding $false))
+    $lua = $copy
+  }
+  $timeout = if ($r.timeout) { $r.timeout } else { 240 }
+  $launch = @{Save = $r.save; Lua = $lua; Env = $r.env; Until = $r.until; Timeout = $timeout}
+  Write-Host "record_config_media: $($r.name)"
+  $run = if ($r.shot -or $r.shots) {
+    { $a = $launch.Clone(); $a.Close = $true; & (Join-Path $PSScriptRoot 'launch.ps1') @a | Select-Object -Last 3 }
+  } else {
+    { & (Join-Path $PSScriptRoot 'record.ps1') -Out (Join-Path $recDir "$($r.name).mp4") -Width 2560 -NoAudio -Launch $launch | Select-Object -Last 2 }
+  }
+  for ($w = 0; $w -lt 100 -and (Get-Process Torment -ErrorAction SilentlyContinue); $w++) { Start-Sleep -Milliseconds 200 }  # the last run closing
+  if ($r.ini) { & (Join-Path $PSScriptRoot 'with_ini.ps1') -Set $r.ini -Run $run } else { & $run }
+  if ($LASTEXITCODE -ne 0) { $failed += $r.name }
+  if ($r.shot) { Copy-Item (Join-Path $logs $r.shot) (Join-Path $shotDir "$($r.name).bmp") -Force }
+  if ($r.shots) { Get-ChildItem $logs -Filter "$($r.shots).bmp" | Copy-Item -Destination $shotDir -Force }
+}
+if ($failed.Count) { Write-Host "record_config_media: failed: $($failed -join ', ')"; exit 1 }
+Write-Host 'record_config_media: ok'

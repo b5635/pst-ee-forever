@@ -77,6 +77,15 @@ TEST_CASE("ini doc: the ini on disk for this build (no file = defaults, old file
   CHECK(IniForBuild(kTmpl, up) == up);  // stable: written once
 }
 
+TEST_CASE("ini doc: an upgrade drops retired keys and moves values still at an old default") {
+  const std::string tmpl = "[cinematic]\n; help\nflash_strength=40\n[dialogue]\n; help\nrolls=1\n";
+  auto v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=70\n[dialogue]\nrolls=1\nroll_sounds=0\n"));
+  CHECK(v["cinematic.flash_strength"] == "40");  // 70 was the old default
+  CHECK(v.count("dialogue.roll_sounds") == 0);   // retired, not kept at the end
+  v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=55\n"));
+  CHECK(v["cinematic.flash_strength"] == "55");  // the player's own pick stays
+}
+
 TEST_CASE("ini doc: the shipped ini is a valid schema (every default valid, every key has help)") {
   std::ifstream f(PSTF_SOURCE_DIR "/data/pst_forever.ini", std::ios::binary);
   CHECK(static_cast<bool>(f));

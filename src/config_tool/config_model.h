@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The options tool's model: the ini (schema = the shipped ini), Baldur.lua rows, and what is installed.
+// No window code here; main.cpp (command line) and ui.cpp (window) both use it.
+#pragma once
+#include <windows.h>
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "core/ini_doc.h"
+#include "core/install_check.h"
+
+namespace cfg {
+
+using pstf::IniKind;
+
+struct Row {
+  std::string section;      // ini section ("game" for Baldur.lua rows)
+  std::string key;          // ini key, or the Baldur.lua key
+  std::string lua_section;  // Baldur.lua section ("" = ini row)
+  std::string help;
+  IniKind kind = IniKind::Text;
+  std::string def, value, saved;  // def = shipped default (Baldur.lua rows: our recommendation)
+  bool available = true;
+  std::string Id() const { return lua_section.empty() ? section + "." + key : "lua:" + lua_section + "/" + key; }
+};
+
+struct LuaOption {
+  const char* section;
+  const char* key;
+  const char* recommended;
+  const char* help;
+};
+extern const LuaOption kLuaOptions[];
+extern const size_t kLuaOptionCount;
+
+extern std::wstring g_game, g_ini, g_lua;
+extern std::string g_tmpl, g_user_ini_text, g_lua_text;
+extern bool g_lua_found;
+extern std::vector<Row> g_rows;
+extern bool g_wasd_want;  // staged: the recommended key bindings on/off, written by SaveModel
+
+std::wstring W(std::string_view s);
+std::string U8(std::wstring_view w);
+bool ReadText(const std::wstring& path, std::string* out);
+bool WriteFileAtomic(const std::wstring& path, const std::string& text);
+
+bool LoadTemplate();
+std::wstring ExeDir();
+std::wstring BaldurLuaPath();
+bool GameRunning();
+void LoadModel();
+bool Dirty();
+bool WasdApplied();                   // what Baldur.lua has now
+bool SaveModel(std::wstring* err);    // both files (+ keymap if staged); *err names what failed
+bool ApplyKeymapToLua(std::wstring* err);
+Row* FindRow(std::string_view section, std::string_view key, bool lua);
+Row* FindById(std::string_view id);  // "section.key" or "lua:Section/Key"
+std::string ShowValue(const Row& r, const std::string& v);
+
+// ---- what is installed ----
+struct Install {
+  pstf::ExeKind exe = pstf::ExeKind::Supported;
+  bool eeex = false;
+  size_t baked = 0;      // lit area folders
+  int hd_areas = 0;      // .TIS files in assets\hires
+  int hd_sprites = 0, hd_effects = 0, hd_anims = 0, hd_portraits = 0;  // files in the matching folder
+  int voice_files = 0;   // VT*.WAV in override (PST Revoiced), capped
+};
+extern Install g_inst;
+extern std::string g_inst_time;  // when the install was last checked ("YYYY-MM-DD HH:MM")
+// Reads the install once and keeps the answer in config_tool.ini; later runs reuse it (until Torment.exe changes or
+// force = true: the Recheck button, --check). The probe hashes Torment.exe and walks the HD folders, so not every start.
+void ProbeInstall(bool force = false);
+std::vector<std::string> CurrentWarnings();
+
+// ---- the tool's own small settings (pst_forever\config_tool.ini) ----
+std::string UiGet(const char* key, const char* fallback);
+void UiSet(const char* key, const char* value);
+
+}  // namespace cfg
