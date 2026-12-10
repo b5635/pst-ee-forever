@@ -11,10 +11,18 @@
 
 **Options:** run `pst_forever_config.exe` in the game folder.
 
-**Dynamic lighting and HD art (optional):** these are separate downloads on
-[Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files): lighting, HD areas, HD creatures,
-HD spell effects and HD portraits. Take the ones you want and unzip them into the same game folder. Each turns on by
-itself once its files are there.
+**Dynamic lighting and HD art (optional):** these are separate downloads, too big for this page. Get them from
+[Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files) or from the
+[asset repo's releases](https://github.com/b5635/pst-ee-forever-assets/releases) (newest on top). The files:
+
+- `pst_forever-lighting.zip`: dynamic lighting
+- `pst_forever-hd-areas.zip`: HD areas
+- `pst_forever-hd-creatures.zip`: HD creatures
+- `pst_forever-hd-effects.zip`: HD spell effects
+- `pst_forever-hd-portraits.zip`: HD portraits and paperdolls
+
+Take the ones you want and unzip them into the same game folder. Each turns on by itself once its files are there.
+On GitHub, HD areas and HD creatures come as `.zip.001` and `.zip.002`; the release notes show how to join them.
 
 If you already have the lighting files from an older version, download them again. The new ones are much smaller on disk.
 
