@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 
+#include "modules/rolls/d10.h"
 #include "modules/rolls/die3d.h"
 
 namespace pstf::engine {
@@ -20,6 +21,19 @@ void SetDieAtlasPath(const std::wstring& path);
 // colors: nullptr = the roll panel's green die (rolls::die3d::RollPanelColors); alpha 0..1 for the whole die.
 bool DrawDie(const rolls::die3d::Frame& fr, float cx, float cy, float box, float ui_w, float ui_h,
              const rolls::die3d::Colors* colors = nullptr, float alpha = 1.0f);
+
+// The initiative d10 (modules/rolls/d10.h) in pose `pose`, centred at (cx, cy) UI px, `radius` UI px.
+// mat: the shader's material (tbc/init_dice.h DieMat, all still), accent 0..255.
+struct D10Look {
+  const rolls::die3d::Colors* colors = nullptr;
+  int mat = 0;
+  double accent[3] = {0, 0, 0};
+  float alpha = 1;
+  int shadow = 0;     // 1: the die's silhouette in black (its rim, drawn a little bigger first); 2: a soft round shadow
+  float speck = 0;    // glitter flecks (0 none, 1 many)
+};
+constexpr double kD10TextSpan = 1.4;  // one atlas cell covers this much of a kite's pole-to-tip length
+bool DrawD10(const rolls::die3d::M3& pose, float cx, float cy, float radius, float ui_w, float ui_h, const D10Look& look);
 
 // Draw calls that drew / failed since start (probe).
 void DieDrawStats(int* drawn, int* failed, std::string* why);

@@ -58,6 +58,7 @@ struct HudView {
   int path_ft = 0;             // whole path length, shown at its end
   int label_x = -1, label_y = -1;
   std::string preview_block;  // why there is no hover move preview ("" = shown; path_line.h PreviewBlock); Lua pstfTbc.pv
+  bool init_roll = false;      // the initiative dice are out: no portraits yet (init_dice.h); Lua pstfTbc.ini
   bool too_far = false;        // what it points at is out of reach this turn: "Too far!" instead of the distance
   bool provokes = false;       // the previewed walk leaves a foe's reach: "Provokes attack of opportunity" under it
   // Attack die panel (attack_die.h): the die itself is drawn by PSTF_AttackDieDraw from the menu.
@@ -113,6 +114,8 @@ std::string BuildHudMenu(bool bg3 = false, int party_max = 6);
 std::string BuildSaveBannerMenu();
 // UI menus PSTF_CT1..N: the combat text lines (combat_text.h), fed by PSTF_CombatText(i).
 std::string BuildCombatTextMenu();
+// UI menu PSTF_INIT: the initiative throw (init_dice.h), fed by PSTF_InitTick / PSTF_InitDraw / PSTF_InitLabel.
+std::string BuildInitDiceMenu();
 std::string BuildHudLua(const HudView& v);  // "pstfTbc = {...}"
 
 }  // namespace pstf::tbc

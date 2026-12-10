@@ -2,6 +2,7 @@
 #include "modules/tbc/hud.h"
 #include "modules/tbc/save_banner.h"
 #include "modules/tbc/combat_text.h"
+#include "modules/tbc/init_dice.h"
 #include "modules/tbc/ui_layout.h"
 
 #include <cmath>
@@ -64,6 +65,7 @@ function pstfHudGuard()
 	local pushed = false
 	if pstfSvGuard then pushed = pstfSvGuard(world) or pushed end
 	if pstfCtGuard then pushed = pstfCtGuard(world) or pushed end
+	if pstfIniGuard then pushed = pstfIniGuard(world) or pushed end
 	-- the HUD stays over the world's text: the fight overlay (initiative portraits, round title), then the hover
 	-- card (its health bar) and status icons on top of everything, above combat text and save banners
 	if pushed and pstfTbc.on and world then pstfMenuSync('PSTF_TBC', true, true) end
@@ -80,7 +82,8 @@ function pstfHudAfterOpen()
 	pstfMenuSync('PSTF_BAR', pstfBg3 or pstfTbc.on, true)
 	pstfMenuSync('PSTF_STATUS', true, true)
 end
-function pstfCard(i) return pstfTbc.on and pstfTbc.cards[i] or nil end
+-- while the initiative dice are out the portraits wait (init_dice.h)
+function pstfCard(i) return pstfTbc.on and not pstfTbc.ini and pstfTbc.cards[i] or nil end
 function pstfCardOn(i) return pstfCard(i) ~= nil end
 function pstfCardImage(i)
 	local c = pstfCard(i)
@@ -106,7 +109,7 @@ function pstfActiveName()
 	return ''
 end
 function pstfTitle()
-	if not pstfTbc.on then return '' end
+	if not pstfTbc.on or pstfTbc.ini then return '' end
 	local who = pstfActiveName()
 	if who == '' then return 'Round ' .. pstfTbc.round end
 	return 'Round ' .. pstfTbc.round .. ':  ' .. who
@@ -803,6 +806,108 @@ end
   return m;
 }
 
+// The initiative throw (init_dice.h): one menu over the world, read once per drawn frame (pstfIniTick, the first
+// item). The full-screen item draws every die (PSTF_InitDraw), the banner "Roll for initiative!" goes over them,
+// "Initiative N" under each die once it lies still. Everything lets the mouse through.
+std::string BuildInitDiceMenu() {
+  std::string m = "`\nPSTF_INIT_N = " + std::to_string(kInitDiceMax) + R"LUA(
+pstfIni = {on = false, a = 0, ba = 0, bs = 1, mo = 0, l = {}}
+for i = 1, PSTF_INIT_N do pstfIni.l[i] = {on = false, t = ''} end
+pstfIniText = 'ROLL FOR INITIATIVE!'
+local function iniHide(n) Infinity_SetArea(n, -100, -100, 1, 1) end
+local iniBanner = {'pstfIniRim', 'pstfIniBg', 'pstfIniLn1', 'pstfIniLn2', 'pstfIniBoxRim', 'pstfIniBox', 'pstfIniIcon', 'pstfIniTitle'}
+function pstfIniTick()
+	local sw, sh = Infinity_GetScreenSize()
+	local on, a, ba, bs = PSTF_InitTick(sw, sh)
+	pstfIni.on = on == 1
+	if not pstfIni.on then pstfIni.a = 0 pstfIni.mo = 0 return false end
+	pstfIni.a, pstfIni.ba, pstfIni.bs = a, ba, bs
+	pstfIni.mo = ba > 0 and ba or a
+	Infinity_SetArea('pstfIniDice', 0, 0, sw, sh)
+	if ba > 0 then
+		-- as the clip's: a dark plate with a gold rim and an inner gold line, the die in a gold-framed box at its left,
+		-- gold capitals; it pops from 115 %
+		local tw = pstfTextWidth and pstfTextWidth(pstfIniText, 30) or 330
+		local h = math.floor(76 * bs)
+		local box = h - math.floor(16 * bs)
+		local w = math.floor((tw + 60) * bs) + box + 24
+		local x, y = math.floor(sw / 2 - w / 2), math.floor(sh * 0.24 - h / 2)
+		Infinity_SetArea('pstfIniRim', x - 2, y - 2, w + 4, h + 4)
+		Infinity_SetArea('pstfIniBg', x, y, w, h)
+		Infinity_SetArea('pstfIniLn1', x + 5, y + 5, w - 10, 1)
+		Infinity_SetArea('pstfIniLn2', x + 5, y + h - 6, w - 10, 1)
+		local bx, by = x + math.floor(8 * bs), y + math.floor(8 * bs)
+		Infinity_SetArea('pstfIniBoxRim', bx - 2, by - 2, box + 4, box + 4)
+		Infinity_SetArea('pstfIniBox', bx, by, box, box)
+		local ir = math.floor(box * 0.40)
+		pstfIni.icx, pstfIni.icy, pstfIni.ir = bx + math.floor(box / 2), by + math.floor(box / 2), ir
+		Infinity_SetArea('pstfIniIcon', bx, by, box, box)
+		Infinity_SetArea('pstfIniTitle', bx + box + math.floor(22 * bs), y, tw + 16, h)
+	else
+		for _, n in ipairs(iniBanner) do iniHide(n) end
+		pstfIni.ir = nil
+	end
+	for i = 1, PSTF_INIT_N do
+		local l = pstfIni.l[i]
+		local lon, lx, ly, lt = PSTF_InitLabel(i)
+		l.on = lon == 1
+		if l.on then
+			l.t = lt
+			local tw = pstfTextWidth and pstfTextWidth(lt, 15) or 90
+			Infinity_SetArea('pstfIniL' .. i, math.floor(lx - tw / 2 - 6), math.floor(ly - 11), math.floor(tw + 12), 22)
+		else
+			iniHide('pstfIniL' .. i)
+		end
+	end
+	return false
+end
+function pstfIniAlpha() return pstfIni.mo end
+-- the dice and the banner's die: drawn by GL from the item's frame (PFD20 frame 174 is blank)
+function pstfIniDraw()
+	if PSTF_InitDraw and pstfIni.on then
+		local sw, sh = Infinity_GetScreenSize()
+		PSTF_InitDraw(sw, sh)
+	end
+	return 174
+end
+function pstfIniIconDraw()
+	if PSTF_InitIcon and pstfIni.ir then
+		local sw, sh = Infinity_GetScreenSize()
+		PSTF_InitIcon(pstfIni.icx, pstfIni.icy, pstfIni.ir, sw, sh)
+	end
+	return 174
+end
+function pstfIniGuard(world)
+	local want = world and PSTF_InitOn ~= nil and PSTF_InitOn() == 1
+	return pstfMenuSync('PSTF_INIT', want)
+end
+)LUA" + "`\n";
+  m += "menu\n{\n\tname 'PSTF_INIT'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n\topacity lua \"pstfIniAlpha()\"\n";
+  m += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfIniTick()\"\n\t}\n";
+  m += "\tbutton\n\t{\n\t\tname \"pstfIniDice\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + Thru("pstfIni.on") +
+       "\"\n\t\tbam \"PFD20\"\n\t\tframe lua \"pstfIniDraw()\"\n\t\tignoreEvents\n\t}\n";
+  const std::string bon = Thru("pstfIni.on and pstfIni.ba > 0");
+  m += Label("pstfIniRim", bon, "\t\tfill 196 156 74 255\n");
+  m += Label("pstfIniBg", bon, "\t\tfill 22 18 16 238\n");
+  m += Label("pstfIniLn1", bon, "\t\tfill 196 156 74 150\n");
+  m += Label("pstfIniLn2", bon, "\t\tfill 196 156 74 150\n");
+  m += Label("pstfIniBoxRim", bon, "\t\tfill 196 156 74 255\n");
+  m += Label("pstfIniBox", bon, "\t\tfill 12 10 9 245\n");
+  m += "\tbutton\n\t{\n\t\tname \"pstfIniIcon\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + bon +
+       "\"\n\t\tbam \"PFD20\"\n\t\tframe lua \"pstfIniIconDraw()\"\n\t\tignoreEvents\n\t}\n";
+  m += Label("pstfIniTitle", bon,
+             "\t\ttext lua \"pstfIniText\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point 30\n"
+             "\t\ttext shadow 1\n\t\ttext color lua \"0x5CC4EC\"\n\t\talign left center\n");
+  for (int i = 1; i <= kInitDiceMax; ++i) {
+    const std::string n = std::to_string(i);
+    m += Label("pstfIniL" + n, Thru("pstfIni.on and pstfIni.l[" + n + "].on"),
+               "\t\ttext lua \"pstfIni.l[" + n + "].t\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n"
+               "\t\ttext point 15\n\t\ttext shadow 1\n\t\ttext color lua \"0xC8DEE8\"\n\t\talign center center\n");
+  }
+  m += "}\n";
+  return m;
+}
+
 // The combat text lines (combat_text.h): one small menu per line, so each fades on its own (menu opacity).
 // PSTF_CombatText(i) is read once per drawn frame (pstfCtTick, the first item); the labels use that copy.
 std::string BuildCombatTextMenu() {
@@ -1108,7 +1213,7 @@ std::string BuildHudLua(const HudView& v) {
     AppendEscaped(&s, val);
     s += "\"";
   };
-  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d", v.attacks_left, v.attacks_round);
+  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s", v.attacks_left, v.attacks_round, v.init_roll ? "true" : "false");
   s += b;
   s += ",floats={";
   for (const HudFloat& f : v.floats) {

@@ -71,6 +71,8 @@
 #include "core/gameres.h"
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/save_banner.h"
+#include "modules/tbc/init_dice.h"
+#include "engine/sound.h"
 #include "modules/tbc/combat_text.h"
 #include "modules/tbc/conditions.h"
 #include "modules/tbc/approach.h"
@@ -217,6 +219,25 @@ struct State {
   bool no_bored = true;              // [tbc] no_bored: no bored voice lines during a fight
   bool steady_ai = false;            // the AI walker of this turn got SetInterrupt(FALSE) (walks in one go)
   bool paused_screen = false;        // a menu screen (inventory, character...) is up: the fight waits
+  // Initiative dice (init_dice.h): thrown when a fight starts (and for a joiner), display only.
+  bool init_dice = false;            // [tbc] initiative_dice
+  bool init_sounds = true;           // [tbc] initiative_dice_sounds
+  struct IniDie {
+    int32_t id = -1;
+    int roll = 1, initiative = 0;
+    bool foe = false;
+    const InitDieStyle* style = nullptr;
+  };
+  std::vector<IniDie> ini_pending;   // thrown at the next drawn frame (the throw needs the UI's size)
+  std::vector<IniDie> ini_dice;      // the throw's dice, in InitThrow order
+  bool ini_banner = false;           // "Roll for initiative!" (a fight's start; not a joiner's die)
+  bool ini_on = false;
+  double ini_t0 = 0;                 // NowMs at the first drawn frame
+  InitThrow ini;
+  std::vector<InitSoundPick> ini_snd;  // the throw's sounds to play (PickSounds), in order
+  size_t ini_snd_next = 0;
+  int ini_snd_played = 0, ini_snd_failed = 0;
+  int ini_throws = 0, ini_draws = 0, ini_fails = 0;
   // Floating text over creatures ("Initiative 7"), until GetTickCount passes `until`.
   struct Float {
     int32_t id;
@@ -317,6 +338,7 @@ struct State {
 } g;
 
 void FloatText(int32_t id, const std::string& text, uint32_t ms = 1800);
+void ThrowInitiative(const std::vector<int32_t>& ids, bool banner);
 std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons);
 std::vector<ConditionEffect> ConditionEffects(int32_t id);
 std::vector<Condition> ConditionsOf(int32_t id, const std::vector<ConditionEffect>& fx);
@@ -519,6 +541,9 @@ void EndFight(const char* why) {
   if (g.sight && !g.party.empty()) engine::RevealCombatants(g.party[0], {}, 0);
   g.nudged = -1;
   ManeuverFightEnd();  // prone combatants stand up (before g.running goes: their effects are ours)
+  if (g.ini_on || !g.ini_pending.empty()) Log("tbc: initiative dice put away: the fight is over");
+  g.ini_on = false;
+  g.ini_pending.clear();
   g.running = false;
   engine::ForgetOnsets();
   g.pulses.Clear();
@@ -599,9 +624,9 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
           s.ally ? "party" : "hostile");
   RegisterNames(g.dir->Order());
   g.floats.clear();
-  for (int32_t id : g.dir->Order())
-    if (const Combatant* c = g.dir->Find(id))
-      FloatText(id, "Initiative: " + std::to_string(c->initiative), 3500);
+  g.ini_on = false;
+  g.ini_pending.clear();
+  ThrowInitiative(g.dir->Order(), true);
   {
     std::string lines;
     for (int32_t id : g.dir->Order()) {
@@ -822,7 +847,7 @@ void Scan(uint32_t now) {
     RegisterNames({s.id});
     const Combatant* jc = g.dir->Find(s.id);
     const int ini = jc ? jc->initiative : 0;
-    FloatText(s.id, "Initiative: " + std::to_string(ini), 3500);
+    ThrowInitiative({s.id}, false);
     const auto fs = g.first_seen.find(s.id);
     const bool spawned = fs != g.first_seen.end() && fs->second > g.fight_tick;
     if (spawned) Log("tbc: %s joins the fight (spawned at tick %u)", Who(s.id).c_str(), fs->second);
@@ -1294,6 +1319,87 @@ void FloatText(int32_t id, const std::string& text, uint32_t ms) {
   }
   g.floats.push_back({id, text, GetTickCount() + ms});
 }
+// --- initiative dice (init_dice.h) -----------------------------------------------------------------
+double NowMs() {
+  static LARGE_INTEGER f = [] {
+    LARGE_INTEGER q;
+    QueryPerformanceFrequency(&q);
+    return q;
+  }();
+  LARGE_INTEGER c;
+  QueryPerformanceCounter(&c);
+  return double(c.QuadPart) * 1000.0 / double(f.QuadPart);
+}
+// A die for each of `ids` (up to kInitDiceMax), thrown at the next drawn frame; the rest, or everyone while dice are
+// still out or with the option off, get "Initiative: N" over them as before.
+void ThrowInitiative(const std::vector<int32_t>& ids, bool banner) {
+  auto texts = [&](size_t from) {
+    for (size_t i = from; i < ids.size(); ++i)
+      if (const Combatant* c = g.dir ? g.dir->Find(ids[i]) : nullptr) FloatText(ids[i], "Initiative: " + std::to_string(c->initiative), 3500);
+  };
+  if (!g.init_dice || !g.hud || !g.dir) return texts(0);
+  if (g.ini_on || !g.ini_pending.empty()) {
+    Log("tbc: initiative dice still out: %zu newcomer(s) get the floating text", ids.size());
+    return texts(0);
+  }
+  const std::vector<int32_t> party = engine::PartyIds();
+  const int32_t tno = party.empty() ? -1 : party[0];
+  size_t n = 0;
+  for (; n < ids.size() && n < static_cast<size_t>(kInitDiceMax); ++n) {
+    const Combatant* c = g.dir->Find(ids[n]);
+    if (!c) continue;
+    State::IniDie d;
+    d.id = ids[n];
+    d.roll = c->roll;
+    d.initiative = c->initiative;
+    d.foe = c->r.side == Side::Hostile;
+    d.style = &InitStyleFor(engine::ScriptName(ids[n]), ids[n] == tno, d.foe);
+    g.ini_pending.push_back(d);
+  }
+  texts(n);
+  g.ini_banner = banner;
+}
+// The throw itself, at the first drawn frame (it needs the UI's size): rest spots beside each creature, the whole
+// throw simulated, the sounds picked.
+void StartInitThrow(double sw, double sh) {
+  const double r = InitDieRadius(sh);
+  const uint32_t rs = GetTickCount() | 1u;
+  // scattered over the screen as in the clip, clear of the banner, the portrait column and the bottom bar
+  const std::vector<InitRect> avoid = {{sw / 2 - 250, sh * 0.24 - 40, sw / 2 + 250, sh * 0.24 + 40},
+                                       {0, 0, 64, sh}, {0, sh * 0.86, sw, sh}};
+  const std::vector<InitSpot> spots = InitScatterSpots(g.ini_pending.size(), sw, sh, r, rs, avoid);
+  std::vector<InitDieSpec> specs;
+  for (size_t i = 0; i < g.ini_pending.size(); ++i)
+    specs.push_back({g.ini_pending[i].id, g.ini_pending[i].roll, spots[i].x, spots[i].y, rs + uint32_t(i) * 7919u});
+  g.ini.Simulate(specs, sw, sh, r, rs);
+  g.ini_snd = PickSounds(g.ini.Sounds());
+  g.ini_snd_next = 0;
+  g.ini_dice = g.ini_pending;
+  g.ini_pending.clear();
+  g.ini_on = true;
+  g.ini_t0 = NowMs();
+  ++g.ini_throws;
+  std::string who;
+  for (const auto& d : g.ini_dice)
+    who += "\n      " + Name(d.id) + ": d10 " + std::to_string(d.roll) + ", initiative " + std::to_string(d.initiative) + ", " +
+           (d.style ? d.style->name : "?") + " die";
+  Log("tbc: initiative dice: %zu thrown%s, radius %.0f px, still after %.0f ms, %d knocks, %zu of %zu sounds", g.ini_dice.size(),
+      g.ini_banner ? " with the banner" : "", r, g.ini.SettleMs(), g.ini.Knocks(), g.ini_snd.size(), g.ini.Sounds().size());
+  CLog("INIT", std::to_string(g.ini_dice.size()) + " initiative dice" + who);
+}
+// The throw's sounds that are due by `t` (ms into it), on the GUI channel. Late ones (a long frame) are dropped.
+void PlayInitSounds(double t) {
+  const auto& all = g.ini.Sounds();
+  while (g.ini_snd_next < g.ini_snd.size() && all[g.ini_snd[g.ini_snd_next].i].ms <= t) {
+    const InitSoundPick pk = g.ini_snd[g.ini_snd_next++];
+    if (!g.init_sounds || t - all[pk.i].ms > 150) continue;
+    const std::string res = InitSoundRes(pk.kind, static_cast<uint32_t>((pk.i + 1) * 2654435761u >> 9));
+    if (engine::PlaySoundFile(res.c_str(), sym::kChannelGui)) ++g.ini_snd_played;
+    else if (g.ini_snd_failed++ == 0) Log("tbc: initiative dice sound %s did not play (no such WAV in override, or no voice free)", res.c_str());
+  }
+}
+double IniMs() { return NowMs() - g.ini_t0; }
+
 void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   engine::SpriteInfo o;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
@@ -3046,6 +3152,7 @@ void UpdateHud(uint32_t now) {
     v.cards.push_back(card);
   }
   v.party_turn = PartySlot(g.current) >= 0;  // also with party AI (tests, demos)
+  v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
   v.slot = PartySlot(g.current);
   v.move_ft = g.econ.move_ft;
@@ -4266,6 +4373,155 @@ int __cdecl LuaAttackDieDraw(engine::LuaState* L) {
   engine::LuaPushNumber(L, drawn ? 1 : 0);
   return 1;
 }
+// PSTF_InitOn() -> 1 while initiative dice are out or about to be thrown (the menu PSTF_INIT is up).
+int __cdecl LuaInitOn(engine::LuaState* L) {
+  engine::LuaPushNumber(L, (g.ini_on || !g.ini_pending.empty()) && g.running ? 1 : 0);
+  return 1;
+}
+// PSTF_InitTick(sw, sh) -> on, alpha, banner alpha, banner scale: once per drawn frame from the menu (throws pending
+// dice, follows the view, plays the sounds that are due, ends the throw).
+int __cdecl LuaInitTick(engine::LuaState* L) {
+  const double sw = engine::LuaNumberArg(L, 1, 0), sh = engine::LuaNumberArg(L, 2, 0);
+  if (!g.ini_pending.empty() && sw > 0 && sh > 0 && g.running) StartInitThrow(sw, sh);
+  double t = g.ini_on ? IniMs() : 0;
+  if (g.ini_on && t >= g.ini.EndMs()) {
+    g.ini_on = false;
+    Log("tbc: initiative dice put away after %.0f ms (%d sounds played)%s", t, g.ini_snd_played,
+        g.ini_banner ? ": the portraits show" : "");
+  }
+  if (!g.ini_on) {
+    engine::LuaPushNumber(L, 0);
+    engine::LuaPushNumber(L, 0);
+    engine::LuaPushNumber(L, 0);
+    engine::LuaPushNumber(L, 1);
+    return 4;
+  }
+  PlayInitSounds(t);
+  engine::LuaPushNumber(L, 1);
+  engine::LuaPushNumber(L, g.ini.Alpha(t));
+  engine::LuaPushNumber(L, g.ini_banner ? BannerAlpha(t, g.ini.FadeStartMs()) : 0.0);
+  engine::LuaPushNumber(L, BannerScale(t));
+  return 4;
+}
+// PSTF_InitDraw(sw, sh): every die, shadows first, then the dice lowest first (from the full-screen item's frame).
+int __cdecl LuaInitDraw(engine::LuaState* L) {
+  const float sw = static_cast<float>(engine::LuaNumberArg(L, 1, 0)), sh = static_cast<float>(engine::LuaNumberArg(L, 2, 0));
+  int drawn = 0;
+  if (g.ini_on) {
+    const double t = IniMs(), alpha = g.ini.Alpha(t), r = g.ini.Radius();
+    std::vector<std::pair<double, size_t>> order;
+    std::vector<InitDieAt> at;
+    for (size_t i = 0; i < g.ini_dice.size() && i < g.ini.Dice().size(); ++i) {
+      at.push_back(g.ini.At(i, t));
+      order.push_back({at.back().z, i});
+    }
+    std::sort(order.begin(), order.end());
+    auto lookOf = [&](size_t i, int shadow, double a) {
+      const InitDieStyle& st = g.ini_dice[i].style ? *g.ini_dice[i].style : InitStyleFor("", false, g.ini_dice[i].foe);
+      engine::D10Look look;
+      look.colors = &st.c;
+      look.mat = static_cast<int>(st.mat);
+      for (int k = 0; k < 3; ++k) look.accent[k] = st.accent[k];
+      look.speck = static_cast<float>(st.speck);
+      look.shadow = shadow;
+      look.alpha = static_cast<float>(a);
+      return look;
+    };
+    // soft shadows on the floor first, then each die (lowest first) over its own dark rim
+    for (const auto& o : order) {
+      const size_t i = o.second;
+      if (!g.ini.Started(i, t)) continue;
+      const InitDieAt& a = at[i];
+      const InitLift lift = LiftAt(a.z, r);
+      if (engine::DrawD10(a.pose, float(a.x + lift.shadow_dx), float(a.y + lift.shadow_dy), float(r * lift.shadow_size), sw, sh,
+                          lookOf(i, 2, alpha * lift.shadow_alpha))) ++drawn;
+      else ++g.ini_fails;
+    }
+    for (const auto& o : order) {
+      const size_t i = o.second;
+      if (!g.ini.Started(i, t)) continue;
+      const InitDieAt& a = at[i];
+      const double size = r * LiftAt(a.z, r).scale;
+      engine::DrawD10(a.pose, float(a.x), float(a.y), float(size + std::max(1.5, size * 0.045)), sw, sh, lookOf(i, 1, alpha * 0.9));
+      if (engine::DrawD10(a.pose, float(a.x), float(a.y), float(size), sw, sh, lookOf(i, 0, alpha))) ++drawn;
+      else ++g.ini_fails;
+    }
+    ++g.ini_draws;
+  }
+  engine::LuaPushNumber(L, drawn);
+  return 1;
+}
+// PSTF_InitIcon(cx, cy, r, sw, sh): the banner's die, a white d10 turning once as the banner pops, then swaying.
+int __cdecl LuaInitIcon(engine::LuaState* L) {
+  if (!g.ini_on) return 0;
+  const double t = IniMs();
+  const float cx = float(engine::LuaNumberArg(L, 1, 0)), cy = float(engine::LuaNumberArg(L, 2, 0)), r = float(engine::LuaNumberArg(L, 3, 20));
+  const float sw = float(engine::LuaNumberArg(L, 4, 0)), sh = float(engine::LuaNumberArg(L, 5, 0));
+  const double turn = t < 500 ? (1 - t / 500) * (1 - t / 500) * 6.283185307179586 : 0;
+  const ad::M3 pose = ad::Mul(ad::Mul(ad::AxisAngle({0, 1, 0}, turn + 0.12 * std::sin(t * 0.0021)),
+                                      ad::AxisAngle({1, 0, 0}, 0.08 * std::sin(t * 0.0017 + 1.1))),
+                              d10::RestPose(10));
+  engine::D10Look look;
+  // white with dark numbers and edges, as the clip's banner die
+  static const ad::Colors white{{232, 230, 224}, {255, 255, 255}, {250, 250, 248}, {26, 24, 22}, {70, 66, 60}};
+  look.colors = &white;
+  look.alpha = static_cast<float>(g.ini_banner ? BannerAlpha(t, g.ini.FadeStartMs()) : 0.0);
+  engine::DrawD10(pose, cx, cy, r, sw, sh, look);
+  return 0;
+}
+// PSTF_InitLabel(i) -> on, x, y, its owner's name: under die i once it lies still (the dice are scattered, as in the clip).
+int __cdecl LuaInitLabel(engine::LuaState* L) {
+  const int i = static_cast<int>(engine::LuaNumberArg(L, 1, 0)) - 1;
+  bool on = g.ini_on && i >= 0 && i < static_cast<int>(g.ini_dice.size()) && i < static_cast<int>(g.ini.Dice().size());
+  double x = 0, y = 0;
+  std::string text;
+  if (on) {
+    const double t = IniMs();
+    const InitSimDie& d = g.ini.Dice()[i];
+    on = t >= d.stop_ms + kLabelDelayMs;
+    if (on) {
+      const InitDieAt a = g.ini.At(i, t);
+      x = a.x, y = a.y + g.ini.Radius() * 1.05 + 10;
+      const auto nm = g.names.find(g.ini_dice[i].id);
+      text = nm != g.names.end() && !nm->second.empty() ? nm->second : (g.ini_dice[i].foe ? "Foe" : "Ally");
+    }
+  }
+  engine::LuaPushNumber(L, on ? 1 : 0);
+  engine::LuaPushNumber(L, x);
+  engine::LuaPushNumber(L, y);
+  engine::LuaPushString(L, text.c_str());
+  return 4;
+}
+// PSTF_InitDice([quiet]) -> on, dice, throws, ms into the throw, ms when all lie still, end ms, dice showing their roll,
+// knocks, sounds played, draws, failed draws, portraits hidden (probe; logged unless quiet).
+int __cdecl LuaInitDice(engine::LuaState* L) {
+  const bool quiet = engine::LuaNumberArg(L, 1, 0) != 0;
+  int match = 0;
+  for (size_t i = 0; i < g.ini_dice.size() && i < g.ini.Dice().size(); ++i) {
+    const InitDieAt a = g.ini.At(i, 1e9);
+    if (d10::D10().num[d10::FrontFace(a.pose)] == g.ini_dice[i].roll) ++match;
+  }
+  const double t = g.ini_on ? IniMs() : -1;
+  const bool hidden = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
+  engine::LuaPushNumber(L, g.ini_on ? 1 : (g.ini_pending.empty() ? 0 : 2));
+  engine::LuaPushNumber(L, static_cast<double>(g.ini_dice.size()));
+  engine::LuaPushNumber(L, g.ini_throws);
+  engine::LuaPushNumber(L, t);
+  engine::LuaPushNumber(L, g.ini.SettleMs());
+  engine::LuaPushNumber(L, g.ini.EndMs());
+  engine::LuaPushNumber(L, match);
+  engine::LuaPushNumber(L, g.ini.Knocks());
+  engine::LuaPushNumber(L, g.ini_snd_played);
+  engine::LuaPushNumber(L, g.ini_draws);
+  engine::LuaPushNumber(L, g.ini_fails);
+  engine::LuaPushNumber(L, hidden ? 1 : 0);
+  if (!quiet)
+    Log("lua: PSTF_InitDice -> %s, %zu dice, %d throws, t %.0f, still at %.0f, end %.0f, %d showing their roll, %d knocks, "
+        "%d sounds, %d draws, %d failed, portraits %s",
+        g.ini_on ? "on" : g.ini_pending.empty() ? "off" : "pending", g.ini_dice.size(), g.ini_throws, t, g.ini.SettleMs(),
+        g.ini.EndMs(), match, g.ini.Knocks(), g.ini_snd_played, g.ini_draws, g.ini_fails, hidden ? "hidden" : "shown");
+  return 12;
+}
 // PSTF_AttackDieFrame() -> the PFD20 BAM frame when GL is unavailable (33 + n = n at rest, 0..23 tumbling).
 int __cdecl LuaAttackDieFrame(engine::LuaState* L) {
   const uint32_t now = GetTickCount();
@@ -5000,6 +5256,8 @@ bool InstallTbc(const IniMap& ini) {
   g.conditions = IniBool(ini, "tbc.conditions", true);
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
+  g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
+  g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
   g.save_sound_ms = IniInt(ini, "tbc.save_sound_ms", 0);
@@ -5145,6 +5403,10 @@ bool InstallTbc(const IniMap& ini) {
       } else {
         g.save_banner = false;
       }
+      if (g.init_dice) {
+        engine::AddMenuText(BuildInitDiceMenu());
+        Log("tbc: initiative dice on (a d10 per combatant at a fight's start%s)", g.init_sounds ? ", with sounds" : "");
+      }
       if (IniBool(ini, "tbc.combat_text", true) && engine::InstallFloaterHook(&OnFloater)) {
         g.ctext = true;
         engine::AddMenuText(BuildCombatTextMenu());
@@ -5246,6 +5508,12 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AttackDieDraw", &LuaAttackDieDraw);
   dev::AddLuaFunction("PSTF_AttackDieFrame", &LuaAttackDieFrame);
   dev::AddLuaFunction("PSTF_AttackDie", &LuaAttackDie);
+  dev::AddLuaFunction("PSTF_InitOn", &LuaInitOn);
+  dev::AddLuaFunction("PSTF_InitTick", &LuaInitTick);
+  dev::AddLuaFunction("PSTF_InitDraw", &LuaInitDraw);
+  dev::AddLuaFunction("PSTF_InitIcon", &LuaInitIcon);
+  dev::AddLuaFunction("PSTF_InitLabel", &LuaInitLabel);
+  dev::AddLuaFunction("PSTF_InitDice", &LuaInitDice);
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
   dev::AddLuaFunction("PSTF_Renderable", &LuaRenderable);
   dev::AddLuaFunction("PSTF_HitNeeds", &LuaHitNeeds);

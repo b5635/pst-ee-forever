@@ -108,6 +108,7 @@ constexpr uint32_t kRvaStartVoices = 0x4A3729, kRvaRestartVoices = 0x4A3504, kRv
                    kRvaUninitSound = 0x4A62C0;  // same prologue bytes as InitSound
 constexpr uint32_t kOffMixerMaxVoices = 0x27A4, kOffMixerVoiceCount = 0x27C0;
 constexpr int kChannelNarration = 0, kChannelDialog = 7;  // lin CGameDialogEntry::Display SetChannel(7)
+constexpr int kChannelGui = 6;  // lin CBaldurEngine::PlayGUISound SetChannel(6, 0) (Infinity_PlaySound, win 140447AD0)
 
 
 // --- Lua 5.2 API (engine's own state; console + .menu UI) --------------------------------------

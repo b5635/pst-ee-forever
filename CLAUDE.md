@@ -74,6 +74,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   section of `CHANGELOG.md` + `docs/RELEASE_INSTALL.md`, via `tools\release_notes.ps1 -Tag vX.Y.Z`; no section = the release
   fails; `tests/tools/test_changelog.py`). New version: add the section, commit, `git tag -a vX.Y.Z`, `git push origin main
   --follow-tags`; the zips of `pack_release.bat` are uploaded to Nexus Mods by hand.
+  After asset zips are built: `tools\sync_assets.ps1 -Version V` imports them into the asset repo `E:\pst-ee-forever-assets` and pushes (GitHub rebuilds the 5 zips as a release); `docs/ASSET_REPO.md`.
 - Packed data (`.HDS`, `.HDM`, `.DEP`, the lighting maps `height/normal/ao.bin`) is zstd level 19, written by `tools/packing.py`
   (`pack`/`unpack`), read by `src/core/unpack.*` (zlib and unpacked files still work), decoder `third_party/zstd`. Repack old files:
   `python -I tools/packing.py [PATH ..]` (compares each with the old one first, keeps dates). `.PVRZ` stays zlib: the engine reads it.
@@ -793,6 +794,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'attack_die: ok|TEST FAIL' -Close -Timeout 600` (roll -> stop
   <= 300 ms, panel clear of 8 portraits, crit colours). Probes `PSTF_AttackDie()` (phase roll total look settled alpha spins
   rolls draws fails rect), `PSTF_RollProbe(0, ok, roll[, crit])`, `PSTF_DiceRect(sw, sh, bg3, bar_top)`; log `tbc: attack die ...`.
+- Initiative dice (`[tbc] initiative_dice` (default 0), `initiative_dice_sounds`; pure `src/modules/tbc/init_dice.h`, d10 `src/modules/rolls/d10.h`,
+  GL `engine::DrawD10` (die_draw.cpp: kite faces, still materials `u_mat` bone/ink/ember/metal/gem/smoke, glitter `u_speck`, `u_shadow`
+  1 = black silhouette rim, 2 = soft round floor shadow), menu PSTF_INIT (hud.cpp `BuildInitDiceMenu`); reference clip
+  `build\ref\initiative\clip.mp4`, frames in that folder): one d10 per combatant (16 at most) thrown from off screen, all from one
+  side (`InitThrow::Side`), to spots scattered over the screen (`InitScatterSpots`, clear of the banner and bars), fixed to the screen;
+  the throw is simulated whole and its start pose = turn(end)^T * rest, so it lands on the roll, turned its own way. Red for foes, a
+  resin look per companion (`InitStyleFor` by script name), the owner's name under each die; the portraits wait (`pstfTbc.ini`).
+  Sounds: Kenney's CC0 Casino Audio (`python -I tools/make_dice_sounds.py` downloads it from OpenGameArt to `build\sfx_src\`, SHA-256
+  checked) -> `data/override/PFDTHR1..4.WAV` (one die), `PFDMNY1..3.WAV` (a handful), on the GUI channel (`sym::kChannelGui`) at each
+  die's landing and hard knocks (`PickSounds`). Off by default. Test: `tools\with_ini.ps1 -Set 'tbc.initiative_dice=1' -Run {
+  tools\launch.ps1 -Save 000000200 -Lua tests\ingame\init_dice.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
+  'init_dice: ok|TEST FAIL' -Close }` (the default, off, fails it: the toggle check); a video with sound: `tools\record.ps1 -Out build\rec\init_dice\initiative.mp4 -Width 1920 -Launch @{Save='000000200';
+  Lua='tests\ingame\init_dice.lua'; Env=@{..}; Until='init_dice: ok|TEST FAIL'}`. Probe `PSTF_InitDice([quiet])` -> on, dice, throws,
+  t, still ms, end ms, dice on their roll, knocks, sounds, draws, fails, portraits hidden; log `tbc: initiative dice: N thrown ...`,
+  combat.log `INIT`.
 - Real input (G19, `src/engine/input.*`, `src/modules/dev/input_probe.cpp`, pure `input_queue.h`): `PSTF_Input(script)` pushes
   SDL events into the engine's own queue (`SDL_PushEvent`, read by `CChitin::ProcessEvents` like a hand), one per main-loop
   iteration: `move X Y` (UI px) / `world X Y` (area px; a button press re-resolves it if the view moved) / `down|up|click B [2]`

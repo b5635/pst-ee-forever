@@ -1202,7 +1202,7 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.attacks_round = 2;
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
-  CHECK(lua.find(",atk=1,atkRound=2,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  CHECK(lua.find(",atk=1,atkRound=2,ini=false,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
 }
 
 #include "modules/tbc/status.h"
