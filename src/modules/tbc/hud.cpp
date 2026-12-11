@@ -59,7 +59,8 @@ function pstfHudGuard()
 	local world = e:GetActiveEngine() == worldScreen
 	if optionsScreen and e:GetActiveEngine() == optionsScreen then bar = false end
 	pstfMenuSync('PSTF_PORTRAITS', bar and pstfBg3)
-	pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or (pstfTbc.on and world)))
+	-- (the classic layout keeps it up out of fights too: the combat mode button lives in it)
+	pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))
 	pstfMenuSync('PSTF_STATUS', bar)
 	pstfMenuSync('PSTF_TBC', pstfTbc.on and world)
 	local pushed = false
@@ -79,7 +80,7 @@ function pstfHudAfterOpen()
 	if not pstfHudRaising then return end
 	pstfHudRaising = false
 	pstfMenuSync('PSTF_PORTRAITS', pstfBg3, true)
-	pstfMenuSync('PSTF_BAR', pstfBg3 or pstfTbc.on, true)
+	pstfMenuSync('PSTF_BAR', true, true)
 	pstfMenuSync('PSTF_STATUS', true, true)
 end
 -- while the initiative dice are out the portraits wait (init_dice.h)
@@ -355,6 +356,20 @@ function pstfBarPages() return math.max(1, math.ceil(#pstfBar / pstfBarPerPage()
 function pstfBarShown() return (pstfTbc.on and pstfTbc.party) or (pstfBg3 and not pstfTbc.on) end
 -- the engine's Talk button (kept by the BG3 layout, ui_layout.h) goes with the hotbar on a non-party turn
 function pstfTalkShown() return not (pstfTbc.on and not pstfTbc.party) end
+-- Combat mode button just above the turn strip: a bronze plaque that says the mode fights are in now, "Turn-based combat"
+-- (gold) or "Real-time combat" (pale verdigris). The DLL sets pstfTurnBased every frame; a click asks for the other mode (taken on the
+-- next world tick, with its sound).
+pstfTurnBased = true
+function pstfModeText() return pstfTurnBased and 'Turn-based combat' or 'Real-time combat' end
+function pstfModeColor() return pstfTurnBased and 0x78C4E8 or 0xC4D6AA end
+-- it sits where the attack die's box comes down, and the box's fill is see-through: gone while the box shows
+function pstfModeShown() return pstfBarOpen and not (pstfDiceOn and pstfDiceOn()) end
+function pstfModeTip()
+	local k = PSTF_MODE_KEY ~= '' and (' (' .. PSTF_MODE_KEY .. ')') or ''
+	if pstfTurnBased then return 'Turn-based combat' .. k .. ': click for real time with pause' end
+	return 'Real-time combat' .. k .. ': click for turn-based'
+end
+function pstfModeClick() PSTF_CombatMode(-1, 'the HUD button') end
 function pstfBarEntry(k)
 	if not pstfBarShown() or k > pstfBarPerPage() then return nil end
 	local off = pstfBg3 and (pstfBarPage - 1) * pstfBarPerPage() or 0
@@ -442,6 +457,11 @@ function pstfBarLayout(sw, sh)
 		area('pstfPageDn', px, y0 + 44, 22, 36)
 		area('pstfEndTurn', x0 + 788, y0 + 13, 60, 60)
 		local sx, sy = x0 + 112, y0
+		-- the mode plaque just above the turn strip (the action gem and "Action available"), on the bar's top edge; hidden while
+		-- the attack die's box shows (pstfModeShown)
+		pstfModeAt = {sx + 2, sy - 24, 150, 22}  -- (tests click its middle)
+		area('pstfMode', sx + 2, sy - 24, 150, 22)
+		area('pstfModeText', sx + 2, sy - 24, 150, 22)
 		area('pstfPanel', sx - 2, sy + 3, 182, 79)
 		area('pstfActOk', sx + 4, sy + 8, 20, 20)
 		area('pstfActWait', sx + 4, sy + 8, 20, 20)
@@ -492,6 +512,9 @@ function pstfBarLayout(sw, sh)
 		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
 		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
+		pstfModeAt = {stripX + 576, stripY + 2, 150, 22}
+		area('pstfMode', stripX + 576, stripY + 2, 150, 22)
+		area('pstfModeText', stripX + 576, stripY + 2, 150, 22)
 	end
 	for k = 1, PSTF_BAR do
 		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) end
@@ -1010,9 +1033,33 @@ static std::string BamItem(const std::string& name, const std::string& enabled, 
          "\"\n\t\tframe " + frame + "\n\t\tignoreEvents\n\t}\n";
 }
 
-std::string BuildHudMenu(bool bg3, int party_max) {
+std::string KeyName(int vk) {
+  if (vk <= 0) return "";
+  if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) return std::string(1, static_cast<char>(vk));
+  if (vk >= 0x70 && vk <= 0x87) return "F" + std::to_string(vk - 0x70 + 1);
+  if (vk >= 0x60 && vk <= 0x69) return "Num " + std::to_string(vk - 0x60);
+  switch (vk) {
+    case 0x08: return "Backspace";
+    case 0x09: return "Tab";
+    case 0x13: return "Pause";
+    case 0x14: return "Caps Lock";
+    case 0x21: return "Page Up";
+    case 0x22: return "Page Down";
+    case 0x23: return "End";
+    case 0x24: return "Home";
+    case 0x2D: return "Insert";
+    case 0x2E: return "Delete";
+    case 0x91: return "Scroll Lock";
+    default: break;
+  }
+  char b[16];
+  std::snprintf(b, sizeof b, "key 0x%X", static_cast<unsigned>(vk));
+  return b;
+}
+
+std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
   const int slots = party_max > kStatusSlots ? kStatusSlots : party_max;
-  std::string m = "`\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
+  std::string m = "`\nPSTF_MODE_KEY = '" + mode_key + "'\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
                   "\nPSTF_BAR_ROWS = " + std::to_string(kBarRows) + "\nPSTF_CARDS = " + std::to_string(kHudCards) +
                   "\nPSTF_DOTS = " + std::to_string(kHudDots) + "\nPSTF_FLOATS = " + std::to_string(kHudFloats) +
                   "\nPSTF_PARTY_MAX = " + std::to_string(party_max) + "\nPSTF_ST_SLOTS = " + std::to_string(slots) +
@@ -1042,6 +1089,11 @@ std::string BuildHudMenu(bool bg3, int party_max) {
              "\t\ttext lua \"pstfMoveText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   m += "\tbutton\n\t{\n\t\tname \"pstfEndTurn\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfParty()\"\n"
        "\t\tbam \"PFENDTRN\"\n\t\ttooltip \"End Turn (End key)\"\n\t\taction \"PSTF_EndTurn()\"\n\t}\n";
+  m += "\tbutton\n\t{\n\t\tname \"pstfMode\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfModeShown()\"\n"
+       "\t\tbam \"PFMODE\"\n\t\ttooltip lua \"pstfModeTip()\"\n\t\taction \"pstfModeClick()\"\n\t}\n";
+  m += Label("pstfModeText", "pstfModeShown()",
+             "\t\ttext lua \"pstfModeText()\"\n\t\ttext style \"normal\"\n\t\ttext font \"VOLLKORN\"\n\t\ttext point 11\n"
+             "\t\ttext shadow 1\n\t\ttext color lua \"pstfModeColor()\"\n\t\talign center center\n");
   m += "\tbutton\n\t{\n\t\tname \"pstfPageUp\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarPagesOn()\"\n"
        "\t\tbam \"PFPAGEUP\"\n\t\tgreyscale lua \"not pstfBarCanPrev()\"\n\t\ttooltip lua \"pstfBarPageTip()\"\n"
        "\t\taction \"pstfBarPrev()\"\n\t}\n";

@@ -111,7 +111,7 @@ struct CompUni {
       emis_keep, bloom_strength, atmo, haze_colour, fx_boost, fringe, info, cov, shadow, sprites, ambient,
       shadow_strength, cov_valid, engine_tint, lm, lm_pool, lm_mean, lm_area, ao, sprite_ao, ao_texel, fxm,
       fxm_valid, normal_map, has_normals, height_max, split, split_mode, key_l, key_w, key_k, shadow_fill, n_cast;
-  int cast_a[32], cast_w[32], cast_h[32], sil, crowd_cov;
+  int cast_a[32], cast_w[32], cast_h[32], sil, crowd_cov, emis_valid;
 } g_cu = {};
 float g_height_max = 0;  // highest height of the area (layer view 9)
 float g_split = -1;      // wipe: viewport fraction (PSTF_LightSplit), < 0 off; sweeps from g_split_from
@@ -489,6 +489,7 @@ uniform vec4 u_map;      // area = phys * xy + zw
 uniform float u_texel;
 uniform int u_hasHeight;
 uniform float u_emisKeep;
+uniform int u_emisValid;  // 1 = the emissive buffer was cleared and drawn this frame (else it holds old pixels)
 uniform float u_bloomStrength;
 uniform vec4 u_atmo;     // haze, desat, contrast, strength (0 = off)
 uniform vec3 u_hazeColour;
@@ -580,7 +581,9 @@ vec4 shade(int mode) {
   vec2 uv = p / u_vpSize;
   vec3 l = texture(u_light, uv).rgb;
   if (mode == 1 || mode == 3) { return vec4(l, c.a); }
-  vec4 ecs = texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy)), 0);
+  // Not captured this frame = nothing emits: the buffer is not cleared then, and its alpha (the self-lit
+  // cover) left from an older frame or a fresh allocation kept the whole view unlit, shadows and all.
+  vec4 ecs = u_emisValid == 1 ? texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy)), 0) : vec4(0.0);
   vec3 ec = ecs.rgb * step(0.0001, u_emisKeep);
   // a.k.a. EffectCover; the capture's alpha = a self-lit creature (Ignus) drawn there: all of it unlit
   float fxCover = max(smoothstep(0.01, 0.12, max(ec.r, max(ec.g, ec.b))), ecs.a);
@@ -1072,6 +1075,7 @@ bool SetUp() {
   }
   g_cu.sil = gl.GetUniformLocation(cp, "u_sil");
   g_cu.crowd_cov = gl.GetUniformLocation(cp, "u_crowdCov");
+  g_cu.emis_valid = gl.GetUniformLocation(cp, "u_emisValid");
   g_slu = {gl.GetUniformLocation(g_sil_prog, "u_target"), gl.GetUniformLocation(g_sil_prog, "u_depth"),
            gl.GetUniformLocation(g_sil_prog, "u_slot"), gl.GetUniformLocation(g_sil_prog, "u_frame"),
            gl.GetUniformLocation(g_sil_prog, "u_mirror")};
@@ -2633,6 +2637,7 @@ void Composite() {
   gl.Uniform1f(g_cu.texel, float(g_scene.height.texel > 0 ? g_scene.height.texel : 2));
   gl.Uniform1i(g_cu.has_height, has_h ? 1 : 0);
   gl.Uniform1f(g_cu.emis_keep, g_set.emissive && g_cap_used ? g_set.emissive_keep : 0.0f);
+  gl.Uniform1i(g_cu.emis_valid, g_cap_used ? 1 : 0);
   gl.Uniform1f(g_cu.bloom_strength, g_set.bloom && g_cap_used ? g_set.bloom_strength : 0.0f);
   const Atmosphere atmo;
   gl.Uniform4f(g_cu.atmo, atmo.haze, atmo.desat, atmo.contrast, g_set.atmosphere ? g_set.atmosphere_strength : 0.0f);

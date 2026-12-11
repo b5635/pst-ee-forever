@@ -11,6 +11,7 @@ dark umber, verdigris and blood-red accents, a thin dark rim), drawn 4x and box-
   PFHPFIL.BAM  its fill: 51 frames, frame i = i*2 % (no stretching of the texture: Lua picks the frame)
   PFMVBAR.BAM  movement bar track (frame 0) and glass (frame 1)
   PFMVFIL.BAM  its amber fill, 51 frames as above
+  PFMODE.BAM   combat mode button plaque (150x22; frames 0 normal, 1 pressed, 2 = 1, 3 disabled); the words are an engine label
   PFVOICE.BAM  journal speaker: a bronze horn (frame 0), then 1, 2, 3 amber sound waves while its entry is read
 
   python -I tools/make_hud_bams.py [--only NAME,..] [--preview OUT.png]
@@ -213,6 +214,35 @@ def hourglass(i, size=20, seed=11):
   return cv.rgba()
 
 
+# --- combat mode button -----------------------------------------------------------------------------------------------
+def mode_plate(state, W=150, H=22, seed=71):
+  """The turn-based / real-time switch above the turn strip: a worn bronze plaque with an umber face; the words are an engine
+  label on top (game font, sharp at any UI scale). state 0 normal, 1 pressed (lit face), 2 disabled (grey)."""
+  cv = Canvas(W, H)
+  x, y = grid(cv)
+  cx, cy = W / 2, H / 2
+  def rbox(hw, hh, r):  # signed distance of a rounded box
+    qx, qy = np.abs(x - cx) - (hw - r), np.abs(y - cy) - (hh - r)
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+  n = grain(cv.h, cv.w, seed, ((4, 0.45), (10, 0.35), (26, 0.2)))
+  outer, inner = rbox(W / 2 - 1.0, H / 2 - 1.0, 5.0), rbox(W / 2 - 3.6, H / 2 - 3.6, 3.0)
+  cv.over(soft(outer - 0.9), RIM)
+  # bronze frame lit from the top left, verdigris in its low side
+  lit = 0.55 + 0.35 * np.clip((cy - y) / (H / 2) * 0.8 + (cx - x) / (W / 2) * 0.2, -1, 1) + 0.3 * (n - 0.5)
+  frame = lerp(BRONZE_LO, BRONZE_HI, np.clip(lit, 0, 1))
+  frame = lerp(frame, np.array((70, 120, 96)), np.clip((n - 0.64) * 4, 0, 1) * np.clip((y - cy) / (H / 2), 0, 1) * 0.6)
+  if state == 2:
+    frame = frame @ np.array((0.3, 0.59, 0.11))[:, None] * np.ones(3) * 0.7
+  cv.over(soft(outer), frame)
+  cv.over(soft(np.abs(inner) - 0.45, 0.7), RIM, 0.85)  # groove between frame and face
+  t = np.clip((y - (cy - H / 2 + 3)) / (H - 6), 0, 1)
+  top, bot = {0: ((58, 40, 24), (20, 13, 8)), 1: ((96, 66, 34), (36, 24, 12)), 2: ((40, 38, 36), (16, 15, 14))}[state]
+  face = lerp(np.array(top, np.float64), np.array(bot, np.float64), t) * (0.9 + 0.2 * n[..., None])
+  cv.over(soft(inner + 0.3), face)
+  # a thin ivory line just inside the face's top edge, the PST UI's bone trim
+  cv.over(soft(np.abs(inner + 1.6) - 0.35, 0.6) * (y < cy) * soft(np.abs(x - cx) - (W / 2 - 9), 3), IVORY, 0.35)
+  return cv.rgba()
+
 # --- journal speaker --------------------------------------------------------------------------------------------------
 def speaker(waves, size=30, seed=61):
   """A worn bronze ear-trumpet horn pointing right; `waves` amber arcs in front of it, none = silent (a duller horn)."""
@@ -352,6 +382,7 @@ def make_all(only):
   if want("PFACTNO"): made["PFACTNO"] = [gem("no")]
   if want("PFACTHG"): made["PFACTHG"] = [hourglass(i) for i in range(HG_FRAMES)]
   if want("PFVOICE"): made["PFVOICE"] = [speaker(k) for k in range(4)]
+  if want("PFMODE"): made["PFMODE"] = [mode_plate(0), mode_plate(1), mode_plate(1), mode_plate(2)]
   HPW, HPH, HPE = 340, 14, 30
   if want("PFHPBAR"):
     f0, _ = bar_frame(HPW, HPH, HPE, 21, np.array((40, 10, 8), np.float64), True)

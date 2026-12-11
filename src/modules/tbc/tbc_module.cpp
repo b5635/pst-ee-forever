@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+#include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -155,6 +156,17 @@ struct State {
   bool test_tick = false;            // env PSTF_TEST_TICK=1: call Lua pstfTestTick() every frame
   int32_t nudged = -1;               // AI creature we ordered this turn (its interrupt is restored)
   bool no_fight = false;             // env PSTF_TBC_NOFIGHT=1: probes only, fights stay real time
+  // [tbc] turn_based: the player's choice, switched in play by the HUD button or mode_key (0 = real time with pause:
+  // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
+  bool turn_based = true;
+  int mode_vk = VK_HOME;             // [tbc] mode_key (0 = none)
+  bool mode_key_down = false;
+  int mode_request = -1;             // -1 none, else the mode asked for by the button/key/probe (taken on the tick)
+  std::string mode_how;              // who asked (log)
+  int mode_switches = 0;             // since install (probe PSTF_CombatMode)
+  int mode_sounds = 0;               // enter/exit sounds the HUD button played (probe PSTF_CombatMode, 6th value)
+  std::vector<int32_t> pre_select;   // party members selected when the fight started (SelectionAfterFight)
+  bool rt_hit_chance = true;         // [tbc] realtime_hit_chance: "NN%" by the cursor over a foe out of fights too
   // Attack die (attack_die.h): spins while a combatant swings, settles on the engine's roll. Display only.
   AttackDie die;
   bool dice_panel = false;           // [tbc] dice_panel: the 3D d20 for attack rolls
@@ -540,6 +552,24 @@ void EndFight(const char* why) {
   if (g.run)
     for (int32_t id : g.in) engine::ForceRun(id, false, g.run_scale_other);
   if (g.sight && !g.party.empty()) engine::RevealCombatants(g.party[0], {}, 0);
+  if (engine::ActiveScreen() == engine::Screen::World) {
+    // The fight's selection lock may leave nobody selected (a foe's turn): the selection from before the fight comes back.
+    const std::vector<int32_t> party = engine::PartyIds();
+    std::vector<bool> alive;
+    bool any = false;
+    for (int32_t id : party) {
+      engine::SpriteInfo o;
+      alive.push_back(engine::GetSprite(id, &o) && o.alive);
+      any = any || engine::IsSelected(id);
+    }
+    const std::vector<int32_t> sel = SelectionAfterFight(party, alive, g.pre_select, any);
+    if (!sel.empty()) {
+      std::string names;
+      for (int32_t id : sel) names += (names.empty() ? "" : ", ") + Who(id);
+      Log("tbc: nobody selected as the fight ends: selecting %s", names.c_str());
+      engine::SelectSet(sel);
+    }
+  }
   g.nudged = -1;
   ManeuverFightEnd();  // prone combatants stand up (before g.running goes: their effects are ours)
   if (g.ini_on || !g.ini_pending.empty()) Log("tbc: initiative dice put away: the fight is over");
@@ -579,6 +609,34 @@ void OnTickFault(uint64_t) {
   EndFight("the turn-based tick faulted");
 }
 
+// No new fight: the player chose real time, a test asked for none, or the tick faulted.
+bool NoFights() { return g.no_fight || !g.turn_based; }
+
+// The player's combat mode (button, key, options panel). Real time hands a running fight back at once, the way a
+// cutscene does; turn-based lets the next scan start one if hostiles are near. The HUD reads it as Lua pstfTurnBased
+// (UpdateStatusHud, every frame).
+constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who` from pstfModeClick (hud.cpp)
+void SetTurnBased(bool on, const std::string& how, bool save) {
+  if (on == g.turn_based) return;
+  const bool was_running = g.running;
+  g.turn_based = on;
+  ++g.mode_switches;
+  Log("tbc: combat mode: %s (%s)%s", on ? "turn-based" : "real time with pause", how.c_str(),
+      !on && was_running ? ", the running fight hands back" : (on && g.no_fight ? ", but fights are off (test or fault)" : ""));
+  CLog("MODE", std::string(on ? "turn-based" : "real time with pause") + " (" + how + ")");
+  if (!on && was_running) EndFight("switched to real time");
+  if (save && !SaveConfigValue("tbc.turn_based", on ? "1" : "0")) Log("tbc: combat mode not saved to pst_forever.ini");
+  if (g.hud) engine::LuaDoString(on ? "pstfTurnBased = true" : "pstfTurnBased = false");  // the button now, not next tick
+  Say(on ? "Turn-based combat" : "Real-time combat");
+  // The HUD button's own sound (not the key, the options panel or a probe): sounds\turn_based_enter|exit.wav.
+  if (how == kModeButton && !g.sound_dir.empty()) {
+    const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
+    const BOOL ok = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+    ++g.mode_sounds;
+    Log("tbc: combat mode sound %s (%s)", on ? "turn_based_enter.wav" : "turn_based_exit.wav", ok ? "playing" : "not played");
+  }
+}
+
 // The protagonist died and gets up (engine::InstallDeathHook, after CScreenWorld::StartDeath): the engine has
 // queued a party LeaveAreaLUA to the area's revival point (or the Mortuary). A held party never runs it (he got up
 // in place, beside his killer, again and again: scenario S46), so the fight ends now, as the area change would,
@@ -601,6 +659,9 @@ Recruit ToRecruit(const Seen& s) {
 void StartFight(const std::vector<Seen>& join, uint32_t now) {
   std::vector<Recruit> who;
   for (const auto& s : join) who.push_back(ToRecruit(s));
+  g.pre_select.clear();
+  for (int32_t id : engine::PartyIds())
+    if (engine::IsSelected(id)) g.pre_select.push_back(id);
   g.dir = std::make_unique<Director>(GetTickCount() | 1u, g.round_ticks);
   g.stalemate = Stalemate{};
   g.dir->Start(who, now);
@@ -649,7 +710,8 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
         "PSTF_Note('party AI on: ' .. tostring(game:GetPartyAI()) .. ', will restore: ' .. tostring(pstfAiRestore))");
     if (!e.empty()) Log("tbc: party AI off failed: %s", e.c_str());
   }
-  Say("Combat! Turn-based. End turn: End key");
+  Say(g.mode_vk > 0 ? "Combat! Turn-based. End turn: " + KeyName(g.end_turn_vk) + ", real time: " + KeyName(g.mode_vk)
+                    : "Combat! Turn-based. End turn: " + KeyName(g.end_turn_vk));
 }
 
 std::vector<StaleHold::At> StaleAt(const std::vector<Seen>& who) {
@@ -782,7 +844,7 @@ void Scan(uint32_t now) {
       g.unseen.erase(s.id);
   }
   if (!g.running) {
-    if (c.start && !g.no_fight && !g.stale_hold.at.empty()) {
+    if (c.start && !NoFights() && !g.stale_hold.at.empty()) {
       if (g.stale_hold.Holds(StaleAt(c.join))) {
         if (!g.stale_logged) Log("tbc: no new fight: the stalemate's creatures stand as they stood");
         g.stale_logged = true;
@@ -791,12 +853,12 @@ void Scan(uint32_t now) {
       Log("tbc: stalemate hold over (a creature moved, was hurt or arrived)");
       g.stale_hold.at.clear();
     }
-    if (c.start && !g.no_fight && now < g.revive_hold_until) {
+    if (c.start && !NoFights() && now < g.revive_hold_until) {
       if (!g.revive_logged) Log("tbc: no new fight: the party is on its way to the Nameless One's revival point");
       g.revive_logged = true;
       return;
     }
-    if (c.start && !g.no_fight && cut) {
+    if (c.start && !NoFights() && cut) {
       if (!g.cut_logged) {
         size_t n = 0;
         for (const auto& s : c.join) n += s.party ? 0 : 1;
@@ -805,7 +867,7 @@ void Scan(uint32_t now) {
       g.cut_logged = true;
       return;
     }
-    if (c.start && !g.no_fight) StartFight(c.join, now);
+    if (c.start && !NoFights()) StartFight(c.join, now);
     return;
   }
   // A combatant whose EA crossed a cutoff (a neutral ally turned hostile by its script, a charmed foe) changes sides.
@@ -2843,6 +2905,13 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
 // The creature under the cursor (anyone alive in the leader's area; combatants only in a fight), its
 // status icons and, for a foe in a fight, the chance that the active party member (or the leader) hits it
 // with the engine's own THAC0 and AC.
+// Real time: the party member an attack click would send first (the first selected, in party order); -1 = none selected.
+int32_t RealTimeAttacker() {
+  for (int32_t id : engine::PartyIds())
+    if (engine::IsSelected(id)) return id;
+  return -1;
+}
+
 void FillHover(HoverView* v) {
   int wx = 0, wy = 0;
   if (g.hover_at.x >= 0) {
@@ -2896,10 +2965,17 @@ void FillHover(HoverView* v) {
   uint8_t cls = 0, spec = 0;
   engine::SpriteClass(id, &cls, &spec);
   v->sub = HoverSubtitle(cls, o.ea, PartySlot(id) >= 0);
-  if (!g.running) return;
-  const Combatant* c = g.dir->Find(id);
-  v->foe = c && c->r.side == Side::Hostile;
-  const int32_t me = PartySlot(g.current) >= 0 ? g.current : (g.party.empty() ? -1 : g.party[0]);
+  // Who would swing: in a fight the party member whose turn it is (else the leader, for the chance on the card); in real
+  // time the first selected party member (with none selected nobody would attack: no chance shown).
+  int32_t me = -1;
+  if (g.running) {
+    const Combatant* c = g.dir->Find(id);
+    v->foe = c && c->r.side == Side::Hostile;
+    me = PartySlot(g.current) >= 0 ? g.current : (g.party.empty() ? -1 : g.party[0]);
+  } else {
+    v->foe = o.alive && IsHostileEa(o.ea) && PartySlot(id) < 0;
+    me = RealTimeAttacker();
+  }
   engine::CombatStats a, t;
   if (v->foe && me != -1 && engine::GetCombatStats(me, &a) && engine::GetCombatStats(id, &t)) {
     v->ac = t.ac;
@@ -2918,14 +2994,17 @@ void FillHover(HoverView* v) {
     if (natural) v->chance = HitChanceNatural(natural);
     const int64_t target_state = engine::SpriteState(id);
     if (target_state >= 0 && (target_state & kCondHelpless)) v->chance = 100;  // Hit: no roll (combat.h RollEvent::sure)
-    // BG3: "80%" next to the attack cursor, on a party member's own turn while no spell/item is being aimed
-    v->aim = PartySlot(g.current) >= 0 && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
+    // BG3: "80%" next to the attack cursor while no spell/item is being aimed: on a party member's own turn in a fight,
+    // for the selected party member in real time ([tbc] realtime_hit_chance)
+    const bool who_ok = g.running ? PartySlot(g.current) >= 0 : g.rt_hit_chance;
+    v->aim = who_ok && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
-    static int32_t logged = -1;
-    if (v->aim && logged != id) {
-      logged = id;
-      Log("tbc: hover %s: %d%% to hit for %s (natural %d+ by the engine's Hit; THAC0 %d vs AC %d alone needs %d, %d%%)",
-          Who(id).c_str(), v->chance, Who(me).c_str(), natural, a.thac0, t.ac, v->needs, HitChancePercent(a.thac0, t.ac));
+    static int32_t logged = -1, logged_me = -1;
+    if (v->aim && (logged != id || logged_me != me)) {
+      logged = id, logged_me = me;
+      Log("tbc: hover %s: %d%% to hit for %s%s (natural %d+ by the engine's Hit; THAC0 %d vs AC %d alone needs %d, %d%%)",
+          Who(id).c_str(), v->chance, Who(me).c_str(), g.running ? "" : " (real time, selected)", natural, a.thac0, t.ac,
+          v->needs, HitChancePercent(a.thac0, t.ac));
     }
   }
 }
@@ -2934,7 +3013,8 @@ void FillHover(HoverView* v) {
 // screens, the status icons next to the portraits (4 times a second) and the hover card (world only).
 void UpdateStatusHud(engine::Screen scr) {
   if (!g.hud) return;
-  std::string code = "if pstfHudGuard then pstfHudGuard() end";
+  std::string code = std::string(g.turn_based ? "pstfTurnBased = true" : "pstfTurnBased = false") +
+                     " if pstfHudGuard then pstfHudGuard() end";
   if (!g.running) code += g.maneuvers ? " if pstfMv then pstfMv.on = true end" : " if pstfMv then pstfMv.on = false end";
   const bool world = scr == engine::Screen::World;
   if (world || scr == engine::Screen::Other) {
@@ -3317,6 +3397,17 @@ void OnTick(uint64_t frame) {
   if (g.paused_screen) {
     g.paused_screen = false;
     Log("tbc: back on the world screen, the fight goes on");
+  }
+  // Combat mode key (edge, world screen, our window focused) and the HUD button's request.
+  {
+    const bool down = g.mode_vk > 0 && (GetAsyncKeyState(g.mode_vk) & 0x8000) != 0 && OurWindowFocused();
+    if (down && !g.mode_key_down) g.mode_request = g.turn_based ? 0 : 1, g.mode_how = "the combat mode key";
+    g.mode_key_down = down;
+    if (g.mode_request >= 0) {
+      const bool on = g.mode_request == 1;
+      g.mode_request = -1;
+      SetTurnBased(on, g.mode_how, true);
+    }
   }
   uint32_t now = 0;
   bool running = false;
@@ -3912,6 +4003,22 @@ int __cdecl LuaEndTurn(engine::LuaState* L) {
   if (ok) g.end_requested = true;
   Log("lua: PSTF_EndTurn -> %d", ok ? 1 : 0);
   engine::LuaPushBool(L, ok);
+  return 1;
+}
+// PSTF_CombatMode([mode[, who]]): mode 1 turn-based, 0 real time, -1 the other one (the HUD button); the switch is
+// made on the next tick on the world screen. -> "turn_based running fights switches pending button_sounds".
+int __cdecl LuaCombatMode(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) {
+    const int m = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+    g.mode_request = m < 0 ? (g.turn_based ? 0 : 1) : (m != 0 ? 1 : 0);
+    const std::string who = engine::LuaStringArg(L, 2);
+    g.mode_how = who.empty() ? "PSTF_CombatMode" : who;
+  }
+  char b[96];
+  std::snprintf(b, sizeof b, "%d %d %u %d %d %d", g.turn_based ? 1 : 0, g.running ? 1 : 0, g.fights, g.mode_switches,
+                g.mode_request, g.mode_sounds);
+  Log("lua: PSTF_CombatMode -> %s", b);
+  engine::LuaPushString(L, b);
   return 1;
 }
 // Test helper: the nearest living non-party creature in the party's area becomes an enemy through
@@ -5247,13 +5354,19 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.camera_follow") g.camera = on;
   else if (id == "tbc.camera_smooth") g.cam_smooth = on;
   else if (id == "tbc.ground_fx") g.ground_fx = on;
+  else if (id == "tbc.turn_based") g.mode_request = on ? 1 : 0, g.mode_how = "the options panel";  // saved by the panel
+  else if (id == "tbc.mode_key") {
+    g.mode_vk = v;
+    if (g.hud) engine::LuaDoString(("PSTF_MODE_KEY = '" + KeyName(v) + "'").c_str());  // the button's tooltip
+  }
+  else if (id == "tbc.realtime_hit_chance") g.rt_hit_chance = on;
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
 void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
-                         "tbc.opportunity_attacks"})
+                         "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -5273,6 +5386,9 @@ bool InstallTbc(const IniMap& ini) {
   g.radii.join = IniInt(ini, "tbc.join_radius", g.radii.join);
   g.radii.leave = IniInt(ini, "tbc.leave_radius", g.radii.leave);
   g.end_turn_vk = IniInt(ini, "tbc.end_turn_key", VK_END);
+  g.turn_based = IniBool(ini, "tbc.turn_based", true);
+  g.mode_vk = IniInt(ini, "tbc.mode_key", VK_HOME);
+  g.rt_hit_chance = IniBool(ini, "tbc.realtime_hit_chance", true);
   g.auto_party = IniBool(ini, "tbc.auto_party", false);
   g.round_effects = IniBool(ini, "tbc.round_effects", true);
   {
@@ -5414,7 +5530,7 @@ bool InstallTbc(const IniMap& ini) {
   if (IniBool(ini, "tbc.hud", true)) {
     if (engine::HudAvailable() && engine::InstallMenuHook()) {
       const bool bg3 = IniBool(ini, "tbc.bg3_layout", true);
-      engine::AddMenuText(BuildHudMenu(bg3, g.party_max));
+      engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk)));
       if (bg3) engine::AddMenuTransform(&Bg3Transform);
       g.hud = true;
       g.draw = engine::InstallWorldDraw(&DrawOverlay);
@@ -5492,6 +5608,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Class", &LuaClass);
   dev::AddLuaFunction("PSTF_TbcState", &LuaState);
   dev::AddLuaFunction("PSTF_EndTurn", &LuaEndTurn);
+  dev::AddLuaFunction("PSTF_CombatMode", &LuaCombatMode);
   dev::AddLuaFunction("PSTF_MakeEnemyNearest", &LuaMakeEnemyNearest);
   dev::AddLuaFunction("PSTF_SpritePos", &LuaSpritePos);
   dev::AddLuaFunction("PSTF_ViewCenter", &LuaViewCenter);
@@ -5569,8 +5686,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
   RegisterLiveTbc();
-  Log("tbc: installed (ProcessAI slot, 2 walk calls, tick); radii %d/%d/%d, end turn key %X%s, "
+  Log("tbc: installed (ProcessAI slot, 2 walk calls, tick); %s, mode key %X, radii %d/%d/%d, end turn key %X%s, "
       "move %.0f ft, hud %s, camera %s, maneuvers %s",
+      g.turn_based ? "fights turn-based" : "fights in real time (turn_based=0)", g.mode_vk,
       g.radii.start, g.radii.join, g.radii.leave, g.end_turn_vk, g.auto_party ? ", auto party" : "",
       g.move_feet, g.hud ? "on" : "off",
       !g.camera ? "off" : (!g.cam_pre ? "tick handler" : (g.cam_smooth ? "eased in draw pass" : "tick rate")),

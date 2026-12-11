@@ -16,7 +16,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 
 - Game: `C:\GOG Games\Planescape Torment - Enhanced Edition` (GOG **3.2.2.0**). Deploying and testing there is fine.
   `linux\Torment` there is the same release's Linux binary (not stripped): our named reference.
-- `Torment.exe`: **x64**, base `0x140000000`, no ASLR, no RTTI/PDB, SHA-256 `99ae1586…a3c5`. The DLL is x64.
+- `Torment.exe`: **x64**, base `0x140000000`, no ASLR, no RTTI/PDB, SHA-256 `99ae1586â€¦a3c5`. The DLL is x64.
   If the game updates again, everything in `resources/re/` is stale: re-fingerprint and re-run `tools/re_pipeline.sh`.
 - PST-UB-Reloaded is installed (WeiDU). Don't uninstall mods without asking.
 
@@ -24,11 +24,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 
 - **`python -P tools/re.py <cmd>`** is the way into the dumps (`-P`: the script name shadows stdlib `re`) (SQLite index `resources/re/index.sqlite`;
   rebuild with `python tools/re.py build` after any dump change):
-  - `find REGEX` names in both binaries with the Linux↔Windows mapping
+  - `find REGEX` names in both binaries with the Linuxâ†”Windows mapping
   - `code NAME [--win] [--lines A-B]` pseudocode (Linux is named; `--win` is the hook target)
-  - `xref NAME [--win]` callers/callees · `str TEXT` strings + users · `grep REGEX [--win]` over all pseudocode
+  - `xref NAME [--win]` callers/callees Â· `str TEXT` strings + users Â· `grep REGEX [--win]` over all pseudocode
   - `asm NAME [--lin] [--lines A-B]` disassembly + IDA prototype (Windows by default: hook prologues)
-  - `data REGEX [--win]` who reads/writes a global · `data FUNC --uses [--win]` globals a function touches
+  - `data REGEX [--win]` who reads/writes a global Â· `data FUNC --uses [--win]` globals a function touches
   - `addr NAME` Windows VA/RVA/bytes/unique signature (for the symbol manifest)
 - `python -I tools/vtable.py lin CLASS | win VA [N]`: vtable slots with names (Linux) / ported names (Windows).
 - `python -I tools/exe_bytes.py VA N [--rel32|--u32]`: raw bytes of the on-disk exe at any VA (code or
@@ -38,7 +38,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Never open `all_Torment.c`/`.asm` (tens of MB) or list `dec_all/` directly.
 - Logic comes from the **Linux** pseudocode (`resources/re/lin`, real names, same 3.2.2 release). Addresses and
   offsets come from the **Windows** side; both are x64 so offsets usually agree, but confirm in the Windows code.
-- Ported names (`resources/re/win/dump/names_win.tsv`) are ~85–90% right. Confirm a function on both
+- Ported names (`resources/re/win/dump/names_win.tsv`) are ~85â€“90% right. Confirm a function on both
   sides before hooking it. When you confirm or name one by hand, add it to `resources/re/win/manual_names.tsv`.
   Then `FROM=match bash tools/re_pipeline.sh` (match + both full dumps + index; machine time, run in the background).
   Third column there = the Linux address (static functions are `sub_*` there) or `-` (Linux has no such function).
@@ -127,12 +127,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   backup of the original in `build\backup\`.
 - `python tools\pstf.py CMD` queries a running game over the dev pipe (`lua`, `actors`, `actor ID`, `hooks`, `shot`).
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings).
-- RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` §2); ~2.5 h, run in the background.
+- RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
 - Exist now: `check.ps1`, `deploy.ps1` (`-Remove` = back to vanilla), `launch.ps1`. Not yet: `pstf.py` (pipe).
 - **Turn-based fight test**: `tools\launch.ps1 -Lua tests\ingame\tbc_fight.lua -Env @{PSTF_TBC_AUTOPARTY='1'} -Until 'tbc: fight 1 over' -Close`
   (exit 0 = a full fight ran; `tbc:` log lines carry turns, reasons and HP). Screenshots of the running game:
   add `PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='5000'` to `-Env` (half-size BMPs from the game's own GL frame;
-  create the directory first — the log says `shot <path> cannot write` when it is missing).
+  create the directory first â€” the log says `shot <path> cannot write` when it is missing).
 - Symbol manifest is compiled in: `src/engine/symbols.h` (shared by the DLL and `pstf_verify`). Unit tests use
   `tests/unit/mini_test.h` (no doctest dependency).
 - Runtime log: `<game>\pst_forever\logs\pst_forever.log` (hook status, every examine line played).
@@ -172,7 +172,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `python -I tools/dll_off.py --dll <that DLL> [--map <a local build's .map>] [--bytes|--func|--str|--scan] RVA ...`:
   RVA -> file offset, disassembly, and the map symbol of a local build whose instruction sequence matches (compare
   `--bytes` of the crash RVA in both files first: same bytes = same bug). `--scan` lists every `.text` instruction whose
-  memory operand is the absolute address 0 — see the next bullet.
+  memory operand is the absolute address 0 â€” see the next bullet.
 - **Compiler hazard:** MSVC 2022 at /O2 vectorises a write to a *constant* engine address into MOVD stores, and MOVD
   cannot carry a 64-bit absolute displacement, so the emitted `disp32` is 0 and the write lands at address 0 (the 0.1.9
   crash: `pst_forever.dll+0x95343`, `engine::RenderTextureDetour` putting the scratch-surface region back after a batch
@@ -256,7 +256,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   temporary `<game>\luaAuto.cfg` (runs at boot, before LoadOptions). Every call logs `lua: NAME -> value`.
   Details, engine facts and open questions for turn-based combat: `docs/TBC_RESEARCH.md`.
 - Test-driver probes (env `PSTF_TEST_TICK=1`: Lua `pstfTestTick()` runs after the round-clock shift on the
-  iterations that advance the world — with `[smooth] interpolation=1` the extra draw-only iterations are
+  iterations that advance the world â€” with `[smooth] interpolation=1` the extra draw-only iterations are
   skipped, so frame counts in tests stay calibrated to the tick rate):
   `PSTF_TbcCurrent()` (id, round, party, used, acting, ft), `PSTF_FightId(i)`, `PSTF_EvalAs(id, bcs[, 1])`
   (queue BCS on any creature; 1 = take over), `PSTF_MakeEnemy`, `PSTF_SetHp`, `PSTF_Effects/HasEffect(id, op)`,
@@ -270,12 +270,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth.lua -Env @{PSTF_TEST_TICK='1'} -Until 'smooth: ok|TEST FAIL' -Close -Timeout 200`),
   `smooth_lock.lua` (walk under the engine lock camera: no hold >= 0.75 tick, wobble <= 1 px; run
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_lock.lua -Env @{PSTF_TEST_TICK='1'} -Until 'smooth_lock: ok|TEST FAIL' -Close`;
-  `[smooth] lock_camera=0` must fail it with wobble — the toggle check), engine fact: a walker's step lands every OTHER tick,
+  `[smooth] lock_camera=0` must fail it with wobble â€” the toggle check), engine fact: a walker's step lands every OTHER tick,
   `smooth_cam.lua` (the follow camera runs in the draw pass: while the creature whose turn it is walks, the
   camera steps once per drawn frame instead of once per tick; run
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_cam.lua -Env @{PSTF_TBC_AUTOPARTY='1'; PSTF_TEST_TICK='1'} -Until 'smooth_cam: ok|TEST FAIL' -Close -Timeout 220`;
-  `[tbc] camera_smooth=0` makes it report `camera stepped once per tick` instead — that is the toggle check).
-  After a run: `bash tools/tlog.sh [pattern]` — `bash` is broken on this machine (WSL `/bin/bash` missing), so
+  `[tbc] camera_smooth=0` makes it report `camera stepped once per tick` instead â€” that is the toggle check).
+  After a run: `bash tools/tlog.sh [pattern]` â€” `bash` is broken on this machine (WSL `/bin/bash` missing), so
   grep the log with `Select-String -Path '<game>\pst_forever\logs\pst_forever.log' -Pattern 'smooth|tbc:'`.
 - Spells in tests as in a real game: `AddXPObject(Myself,3000000)` (real level-ups), then
   `SpellNoDec(target, 2xxx)` (PST:EE: needs the caster's own level, not memorised); items with
@@ -285,7 +285,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   ability for the caster level and refuses a spell whose first ability needs more, without a word (SpellPST).
   Script strings parsed at run time (`C:Eval`, `PSTF_EvalAs`) lose spaces and most punctuation (EEex finding;
   compiled BCS keep them). Never a bare `RestParty()` in tests: it heals 0 per pass in PST and hangs with a hurt
-  party; use `RestPartyEx(0,10,FALSE)` like the inn dialogues (TBC_RESEARCH.md §3.6).
+  party; use `RestPartyEx(0,10,FALSE)` like the inn dialogues (TBC_RESEARCH.md Â§3.6).
 - Test save: the Hive, `-Save 000000126` (many Hive thugs to turn hostile; `tbc_rules`, `tbc_sim`, `tbc_hive`).
   `tbc_hive.lua`: Swarm Curse pacing, Adder's Kiss, Whispering Flask/Embalming take the action, save sound.
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
@@ -317,6 +317,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools\record.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
   the display on the GTX 1660, D3D's default adapter the 4060 Ti without one; the game then runs in a 1024x768 window and
   gdigrab takes the desktop under its client area: a GL window's own surface reads as one stale frame).
+  Lighting right after a load where nothing glows (the emissive buffer is only valid on frames with a capture,
+  `u_emisValid`; its stale alpha once left the view unlit): `tools\launch.ps1 -Save 000000202 -Lua tests\ingame\load_shadows.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'load_shadows: ok|TEST FAIL' -Close` (AR0200, tests\saves; any save with no glow
+  in view; fails at < 50 % of the view changed by our pass). Saves with Ignus (126, 990) capture every frame and never show it.
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_fx: ok|TEST FAIL' -Close` (Dak'kon casts SPWI107).
   Probes: `PSTF_LightFx()` (glows, table hits, fx lights, frames with one, strongest light x/y; logs RenderTexture call
@@ -387,7 +391,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_LightCreatureTrace(frames)` then `()` -> samples, moving, holds, largest step px (light, sprite anchor):
   per drawn frame, so it sees the draw-only frames between ticks (the walk check in lighting_shadows.lua). Engine fact: PST realizes creature palettes without flag 4
   (cdb: 0x300C0), the blob alpha is the BAM palette's own alpha byte.
-  Sprite AO + painted emitter glow + hand area lights (`tests\ingame\lighting_ao.lua`, save `000000076` — 126 has no
+  Sprite AO + painted emitter glow + hand area lights (`tests\ingame\lighting_ao.lua`, save `000000076` â€” 126 has no
   baked emitter in view; same env as lighting_sprites): `[lighting] sprite_ao` (ao.bin at the creature's feet scales its
   ambient only), `painted_glow` (a baked light's painted flame at (x, y - z) goes into the emissive buffer), `area_lights`
   (`data/arealights.tsv` -> `assets\lighting\`, lights.txt fields after the WED). Probes `PSTF_LightAo(x,y)` -> AO
@@ -484,6 +488,20 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_MoveStats()` (13th = AI short runs), `PSTF_AnimProbe(id)` (run flag, cycle, frame, sequence), `PSTF_Pose(id)`,
   `PSTF_Attached(id)` (PST attached spell objects: ticks to each end); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
+- Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR
+  (BG3 layout: on the bar's top edge just above the turn strip, 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
+  "Turn-based combat"/"Real-time combat" are label `pstfModeText` (VOLLKORN, `pstfModeText()`/`pstfModeColor()`); hidden while the attack
+  die's box shows (`pstfModeShown()`: its fill is see-through and it covers the spot; the box stays ~2.75 s per roll, so tests click only
+  when `pstfModeShown()` and run without AUTOPARTY); a click plays
+  `sounds\turn_based_enter|exit.wav` (button only: `kModeButton`, 6th PSTF_CombatMode value counts them); the classic layout keeps
+  PSTF_BAR up out of fights for it) or the key asks for the other mode, taken on the next world tick (`SetTurnBased`: real time = `NoFights()` + the running
+  fight handed back, saved to the ini). Lua `pstfTurnBased`, `pstfModeAt` (button rect). A fight's end re-selects the party's
+  pre-fight selection when the lock left nobody selected (`SelectionAfterFight`, census.h; `engine::SelectSet`). Real time: the hover
+  "NN%" is for the first selected party member. Probe `PSTF_CombatMode([mode[, who]])` -> turn_based running fights switches pending
+  (mode -1 = the other one). Log `tbc: combat mode: ...`, combat.log `MODE`. Test: `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
+  (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
+  The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
 - Cursor hints on a party turn (BG3): the hover card no longer lists hit chance/AC/needs; "NN%" sits next to the cursor
   over a foe (plain cursor; Lua `pstfHov.aim/cx/cy`, log `tbc: hover X: N% to hit for Y`), and a move preview that leaves a
   foe's reach shows "Provokes attack of opportunity" above its distance (`PreviewProvokes`, same rule as the walk start; Lua
@@ -961,7 +979,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   = full-size shot. Probe `PSTF_ScratchQuad()` -> `base=14601AEC0 s0=x,y s1=x,y`: the scratch-surface region an HD
   sprite replacement re-draws after a batch flush (`engine::ScratchQuad`); `base=0` = the engine's scratch reference
   did not match, so no re-draw is made and the sprite samples the first object of the batch. `hires_sprites.lua`
-  asserts the base is the engine's own quad (0.1.9 crashed writing that region to address 0 — see "Compiler hazard").
+  asserts the base is the engine's own quad (0.1.9 crashed writing that region to address 0 â€” see "Compiler hazard").
 - HD preloading (`[hires] cache_mb` 6144, `preload_area`, `preload_effects`; rules `src/modules/hires/preload_logic.h`, threads
   `preloader.*`, upload `PumpPreload` in hires_sprites.cpp at most 2 ms per drawn frame): the cache size is the ini's, capped at the
   card's memory - 1.5 GB (NVX/ATI meminfo; log `hires: frame cache N MB (... video memory M MB ...)`). Area: once a second every creature

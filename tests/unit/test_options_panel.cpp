@@ -150,7 +150,8 @@ TEST_CASE("options window: pages are catalog features with their parts") {
     for (const FeatureView& f : p.features) {
       CHECK_MSG(!f.title.empty() && !f.blurb.empty(), f.id);
       for (const OptRow& r : f.rows) CHECK_MSG(r.indent == 1, r.id);
-      if (f.id == "tbc.enabled") tbc = f.has_switch && !f.rows.empty() && f.rows[0].id == "tbc.start_radius";
+      if (f.id == "tbc.enabled")  // the combat mode switch first, then the sliders
+        tbc = f.has_switch && f.rows.size() >= 2 && f.rows[0].id == "tbc.turn_based" && f.rows[1].id == "tbc.start_radius";
       if (f.id == "sound.max_voices") voices = !f.has_switch && f.rows.size() == 1;
     }
   CHECK(tbc);
@@ -210,7 +211,8 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   bool set = false;
   for (const Action& a : f.actions) set |= a.kind == Action::Set && a.id == "tbc.enabled" && a.value == 1;
   CHECK(set);
-  const Rect s = v.HitRect("sld:0");
+  CHECK(v.HitRect("sub:0").w > 0);  // tbc.turn_based
+  const Rect s = v.HitRect("sld:1");
   CHECK(s.w > 0);
   v.Build(At(1366, 768, s.x + s.w / 2, s.y + s.h / 2, true), fk.Make());
   v.Build(At(1366, 768, s.x - 50, s.y + s.h / 2, true), fk.Make());

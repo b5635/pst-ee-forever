@@ -109,7 +109,10 @@ std::string BuildStatusLua(const std::vector<std::vector<StatusIconView>>& party
 // out of fights too; else it shows in fights only, above the turn panel.
 // menu PSTF_STATUS (status icons next to the portraits + hover card), shown with the bottom bar.
 // pstfHudGuard() (called every frame) keeps our menus on the stack exactly when they belong there.
-std::string BuildHudMenu(bool bg3 = false, int party_max = 6);
+// `mode_key`: the combat mode key's name for the mode button's tooltip ("" = no key).
+std::string BuildHudMenu(bool bg3 = false, int party_max = 6, const std::string& mode_key = "Home");
+// A Windows virtual-key code as a player reads it: 0x24 "Home", 0x70 "F1", 0x54 "T"; 0 = "".
+std::string KeyName(int vk);
 // UI menus PSTF_SAVE1..N: the saving-throw banners (save_banner.h), fed by PSTF_SaveBanner(i).
 std::string BuildSaveBannerMenu();
 // UI menus PSTF_CT1..N: the combat text lines (combat_text.h), fed by PSTF_CombatText(i).

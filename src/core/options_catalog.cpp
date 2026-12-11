@@ -48,9 +48,14 @@ const std::vector<Feature>& Features() {
         {"tbc.join_radius", "Others join this close", 100, 2500, 25, "px"},
         {"tbc.leave_radius", "A foe has left the fight past", 200, 4000, 50, "px"},
         {"tbc.move_feet", "Movement per turn", 5, 120, 1, "ft"}},
-       {},
+       {{"tbc.turn_based", "Fights are turn-based (off: real time with pause, the HUD stays)"}},
        "When a hostile gets close to the party, the game switches to turns. Everyone in range rolls initiative and "
        "goes in that order.\n"
+       "\n"
+       "# Switching in play\n"
+       "Not every fight needs turns. The Turn-based / Real-time combat button on top of the bar (or Home) switches to real time with pause "
+       "and back, whenever you like, even in the middle of a fight. The hotbar, the hover card and the hit chance "
+       "by the cursor stay in real time. The game remembers your choice.\n"
        "\n"
        "# On your turn\n"
        "- Walk up to your movement budget (31 ft by default). The line on the floor shows the cost before you click.\n"
@@ -69,12 +74,15 @@ const std::vector<Feature>& Features() {
        "Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a "
        "card for whoever you point at.",
        Preview::Image, "tbc_hud", Need::None, "", Rec::Default, {},
-       {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"}},
+       {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"},
+        {"tbc.realtime_hit_chance", "Hit chance by the cursor in real time too"}},
        "# What you get\n"
        "- Turn order along the top, with each creature's bestiary picture. It fills red as they take damage.\n"
        "- A turn strip: is your action used, attacks left, feet of movement left, and End Turn.\n"
        "- A hotbar with weapons, spells, items, abilities and maneuvers. Two rows a page, arrows for more.\n"
        "- A hover card on whoever you point at: name, health, conditions.\n"
+       "- The chance to hit next to the cursor when you point at an enemy. Outside turn-based fights it's for the "
+       "first party member you have selected.\n"
        "\n"
        "# Bottom bar layout\n"
        "With the layout switch on, party portraits move into a column on the left edge with their buffs next to "
@@ -518,6 +526,9 @@ const std::vector<RowInfo>& RowInfos() {
       {"tbc.end_turn_key", "End turn key",
        "The key that ends your turn, as a Windows key code. 0x23 is End. Change it if End is awkward on your "
        "keyboard."},
+      {"tbc.mode_key", "Turn-based / real time key",
+       "The key that switches fights between turn-based and real time with pause, as a Windows key code. 0x24 is "
+       "Home, 0 means no key (the button on top of the bar still works)."},
       {"tbc.round_effects", "Effects tick per turn",
        "Buffs, debuffs and damage over time move on one round at the start of their owner's turn. Leave it on: "
        "without it, durations run on the clock while everyone waits, and a 5-round buff can be gone before you use "

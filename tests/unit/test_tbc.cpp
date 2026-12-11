@@ -1180,6 +1180,37 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   CHECK(out8.find("enabled \"Infinity_GetNumCharacters() > 7\"") != std::string::npos);  // empty slot: no ornament
 }
 
+TEST_CASE("tbc: selection after a fight") {
+  const std::vector<int32_t> party = {10, 11, 12, 13};
+  const std::vector<bool> alive = {true, true, false, true};
+  CHECK(SelectionAfterFight(party, alive, {11, 12}, true).empty());                        // someone is selected: kept
+  CHECK((SelectionAfterFight(party, alive, {11, 12}, false) == std::vector<int32_t>{11}));  // before, alive only
+  CHECK((SelectionAfterFight(party, alive, {12}, false) == std::vector<int32_t>{10, 11, 13}));  // all dead: every living one
+  CHECK((SelectionAfterFight(party, alive, {}, false) == std::vector<int32_t>{10, 11, 13}));
+  CHECK((SelectionAfterFight(party, alive, {99, 13}, false) == std::vector<int32_t>{13}));  // left the party: dropped
+}
+
+TEST_CASE("tbc hud: combat mode button and key names") {
+  const std::string m = BuildHudMenu(true, 6, KeyName(0x24));
+  CHECK(m.find("PSTF_MODE_KEY = 'Home'") != std::string::npos);
+  CHECK(m.find("name \"pstfMode\"") != std::string::npos && m.find("bam \"PFMODE\"") != std::string::npos);
+  CHECK(m.find("action \"pstfModeClick()\"") != std::string::npos);
+  CHECK(m.find("PSTF_CombatMode(-1, 'the HUD button')") != std::string::npos);
+  // laid out in both layouts, and the classic layout keeps PSTF_BAR up out of fights for it
+  size_t n = 0;
+  for (size_t at = m.find("area('pstfMode'"); at != std::string::npos; at = m.find("area('pstfMode'", at + 1)) ++n;
+  CHECK(n == 2);
+  CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
+  CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
+  CHECK(KeyName(0) == "");
+  CHECK(KeyName(0x23) == "End");
+  CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");
+  CHECK(KeyName('T') == "T" && KeyName('7') == "7");
+  CHECK(KeyName(0x63) == "Num 3");
+  CHECK(KeyName(0xDE) == "key 0xDE");
+  for (int vk = 1; vk < 256; ++vk) CHECK(KeyName(vk).find_first_of("`'\"\\") == std::string::npos);  // safe in the menu text
+}
+
 TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua data") {
   const std::string m = BuildHudMenu(true);
   CHECK(m.find("name 'PSTF_BAR'") != std::string::npos);

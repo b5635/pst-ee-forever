@@ -141,4 +141,21 @@ inline CensusOut Census(const std::vector<Seen>& all, const std::vector<int32_t>
   return out;
 }
 
+// Who is selected once a fight ends. The fight locks the selection to the party member whose turn it is (nobody on a
+// foe's turn), so a fight that ends on a foe's turn, or is switched to real time then, leaves nobody selected. If anyone
+// is selected the player (or the last party turn) chose it: kept (empty = no change). Else the selection from before the
+// fight, those still in the party and alive; none of them = every living party member.
+inline std::vector<int32_t> SelectionAfterFight(const std::vector<int32_t>& party, const std::vector<bool>& alive,
+                                                const std::vector<int32_t>& before, bool any_selected) {
+  if (any_selected) return {};
+  std::vector<int32_t> out;
+  for (size_t i = 0; i < party.size(); ++i)
+    if (i < alive.size() && alive[i] && std::find(before.begin(), before.end(), party[i]) != before.end())
+      out.push_back(party[i]);
+  if (out.empty())
+    for (size_t i = 0; i < party.size(); ++i)
+      if (i < alive.size() && alive[i]) out.push_back(party[i]);
+  return out;
+}
+
 }  // namespace pstf::tbc

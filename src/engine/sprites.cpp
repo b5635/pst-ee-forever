@@ -408,6 +408,15 @@ void SelectOnly(int32_t id, bool sound) {
   reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaSelectToolbar))(g);
 }
 
+void SelectSet(const std::vector<int32_t>& ids) {
+  const uint64_t g = SelectOk() && SpritesAvailable() ? Game() : 0;
+  if (!g) return;
+  reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaUnselectAll))(g);
+  for (int32_t id : ids)  // SelectCharacter adds to the selection, as a shift-click on a portrait does
+    reinterpret_cast<int64_t(__fastcall*)(uint64_t, int32_t, uint8_t)>(Va(sym::kRvaSelectChar))(g, id, 0);
+  reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaSelectToolbar))(g);
+}
+
 bool SpritesAvailable() {
   static const int ok = [] {
     const uint32_t need[] = {sym::kRvaObjArrayLea, sym::kRvaObjMaxCmp, sym::kRvaObjNextCmp,

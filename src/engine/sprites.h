@@ -119,6 +119,7 @@ struct WalkProbe {
 };
 bool GetWalkProbe(int32_t id, WalkProbe* out);
 void SelectOnly(int32_t id, bool sound = false);  // -1: select nobody; sound: its selection line
+void SelectSet(const std::vector<int32_t>& ids);  // exactly these party members selected (no sound)
 
 // Sub-tick draw state (symbols.h "frame interpolation"). draw_x/draw_y are the integer positions the
 // engine draws at (object +0x0C/+0x10); x/y are exact positions. For a walking creature x/y carry the

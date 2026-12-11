@@ -4,6 +4,25 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.0 - 2026-12-10
+
+### Added
+- **Switch between turn-based and real time while you play.** Some fights, like the Hive thugs, don't need turns. A new button
+  sits on top of the bar, just above where "Action available" shows, and says which mode you're in: "Turn-based combat" or
+  "Real-time combat". Click it (or press Home) to switch, with a sound for each way. It works in the middle of a fight too:
+  the turns stop right away. The hotbar, the hover card and the rest of the HUD stay in real time. The choice is saved, so
+  it stays the same in every save and after a restart until you switch again. `[tbc] turn_based`, `mode_key`.
+- **Hit chance by the cursor in real time.** Pointing at an enemy outside a turn-based fight shows the chance to hit for
+  the first party member you have selected, worked out by the game's own attack roll. `[tbc] realtime_hit_chance=0` turns
+  it off.
+
+### Fixed
+- **Nobody selected after a fight.** A fight that ended on an enemy's turn left the whole party unselected. Whoever you
+  had selected before the fight is selected again.
+- **No lighting or shadows right after loading a save.** In places where nothing glows, the dynamic lighting could stay
+  mostly off after a load, shadows included, until the first spell or glowing effect showed up. It now works from the
+  first frame.
+
 ## v0.1.15 - 2026-12-10
 
 ### Added
