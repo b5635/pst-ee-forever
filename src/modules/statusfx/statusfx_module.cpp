@@ -8,13 +8,16 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <future>
 #include <iterator>
 #include <string>
 #include <vector>
 
 #include "core/flash_lights.h"
 #include "core/inflate.h"
+#include "core/live_options.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "engine/combat.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
@@ -199,6 +202,72 @@ unsigned NewAtlas(int w, int h, const uint8_t* rgba, int max_level) {
   return tex;
 }
 
+// Both atlases are inflated on a thread from the install on (vfx_atlas.bin is 26 MB of RGBA: ~200 ms on the game thread
+// in the area's first frame, 2026-12-10); the first frame only uploads them.
+struct Decoded {
+  bool atlas_ok = false, strips_ok = false;
+  std::vector<uint8_t> atlas, strips;
+  int w = 0, h = 0;
+  std::string why;
+  double ms = 0;
+};
+std::future<Decoded> g_decode;
+
+Decoded DecodeAtlases() {
+  LARGE_INTEGER f, a, b;
+  QueryPerformanceFrequency(&f);
+  QueryPerformanceCounter(&a);
+  Decoded d;
+  d.atlas_ok = LoadAtlas(&d.atlas, &d.w, &d.h);
+  d.why = g_why;  // LoadAtlas says why it failed there; the game thread copies it back
+  d.strips_ok = LoadStrips(&d.strips);
+  QueryPerformanceCounter(&b);
+  d.ms = double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart);
+  return d;
+}
+
+unsigned g_strip_pending = 0;      // the flipbook texture while its rows go up
+std::vector<uint8_t> g_strip_rgba;  // its pixels until then
+int g_strip_row = 0, g_strip_frames = 0;
+constexpr int kStripRowsPerFrame = 256;  // 2 MB a frame: 13 frames
+
+// One slice of the flipbook atlas per drawn frame; the last one builds its mipmaps and turns the flipbooks on.
+void PumpStrips() {
+  if (!g_strip_pending) return;
+  static auto sub = reinterpret_cast<void(__stdcall*)(unsigned, int, int, int, int, int, unsigned, unsigned, const void*)>(
+      GetProcAddress(GetModuleHandleW(L"opengl32.dll"), "glTexSubImage2D"));
+  if (!sub) {  // no slices: the whole picture at once
+    g_gl.DeleteTextures(1, &g_strip_pending);
+    g_strip_pending = 0;
+    g_vfx_tex = NewAtlas(kVfxW, kVfxH, g_strip_rgba.data(), 3);
+    g_strip_rgba = {};
+    return;
+  }
+  perf::Scope timed("statusfx flipbook upload slice");
+  engine::GlState saved;
+  engine::SaveGlState(g_gl, &saved);
+  g_gl.ActiveTexture(kTexture0);
+  g_gl.BindTexture(kTexture2D, g_strip_pending);
+  g_gl.PixelStorei(kUnpackAlignment, 4);
+  g_gl.PixelStorei(kUnpackRowLength, 0);
+  const int rows = std::min(kStripRowsPerFrame, kVfxH - g_strip_row);
+  sub(kTexture2D, 0, 0, g_strip_row, kVfxW, rows, kRgba, kUnsignedByte, g_strip_rgba.data() + size_t(g_strip_row) * kVfxW * 4);
+  g_strip_row += rows;
+  ++g_strip_frames;
+  if (g_strip_row >= kVfxH) {
+    if (g_gen_mipmap) {
+      g_gl.TexParameteri(kTexture2D, kMaxLevel, 3);  // no further: cells would bleed into each other
+      g_gen_mipmap(kTexture2D);
+      g_gl.TexParameteri(kTexture2D, kMinFilter, kLinearMipLinear);
+    }
+    g_vfx_tex = g_strip_pending;
+    g_strip_pending = 0;
+    g_strip_rgba = {};
+    Log("statusfx: flipbooks uploaded over %d frames", g_strip_frames);
+  }
+  engine::RestoreGlState(g_gl, saved);
+}
+
 bool SetUpGl() {
   if (g_prog) return true;
   if (g_gl_tried) return false;
@@ -217,9 +286,15 @@ bool SetUpGl() {
   if (HMODULE gl = GetModuleHandleW(L"opengl32.dll"))
     if (auto wgl = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(gl, "wglGetProcAddress")))
       g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(wgl("glGenerateMipmap"));
-  std::vector<uint8_t> rgba;
-  int w = 0, h = 0;
-  if (!LoadAtlas(&rgba, &w, &h)) {
+  perf::Scope timed("statusfx GL set-up");
+  const double t0 = perf::NowMs();
+  Decoded d = g_decode.valid() ? g_decode.get() : DecodeAtlases();
+  const double waited = perf::NowMs() - t0;
+  Log("statusfx: atlases inflated in %.0f ms on a thread (the first frame waited %.1f ms for them)", d.ms, waited);
+  std::vector<uint8_t>& rgba = d.atlas;
+  const int w = d.w, h = d.h;
+  if (!d.atlas_ok) {
+    g_why = d.why;
     Log("statusfx: drawing off, %s", g_why.c_str());
     return false;
   }
@@ -235,7 +310,17 @@ bool SetUpGl() {
   engine::SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
   g_tex = NewAtlas(w, h, rgba.data(), 4);  // 128 px cells -> 8 px
-  if (LoadStrips(&rgba)) g_vfx_tex = NewAtlas(kVfxW, kVfxH, rgba.data(), 3);
+  if (d.strips_ok) {  // 26 MB: uploaded a slice per frame (PumpStrips), not in the area's first frame (22 ms there)
+    g_gl.GenTextures(1, &g_strip_pending);
+    g_gl.BindTexture(kTexture2D, g_strip_pending);
+    g_gl.TexImage2D(kTexture2D, 0, kRgba, kVfxW, kVfxH, 0, kRgba, kUnsignedByte, nullptr);
+    g_gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
+    g_gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
+    g_gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
+    g_gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
+    g_strip_rgba = std::move(d.strips);
+    g_strip_row = 0;
+  }
   else Log("statusfx: assets\\statusfx\\vfx_atlas.bin missing or from another build: no fire, smoke, skulls or acid");
   engine::RestoreGlState(g_gl, saved);
   g_prog = p;
@@ -244,7 +329,7 @@ bool SetUpGl() {
   s_tex = g_gl.GetUniformLocation(sp, "u_tex");
   u_mono = g_gl.GetUniformLocation(sp, "u_mono");
   g_why = "ok";
-  Log("statusfx: GL ready (atlas %dx%d, flipbooks %s, mipmaps %s)", w, h, g_vfx_tex ? "in" : "missing",
+  Log("statusfx: GL ready (atlas %dx%d, flipbooks %s, mipmaps %s)", w, h, g_strip_pending ? "uploading" : "missing",
       g_gen_mipmap ? "on" : "off");
   return true;
 }
@@ -636,6 +721,11 @@ void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
 void Draw() {
   const uint64_t area = engine::WorldPassArea();
   if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
+  if (!g_prog && !g_gl_tried) {  // set up in the first world frame, so the flipbooks are up before the first effect
+    engine::EngineFlushBatch();
+    SetUpGl();
+  }
+  if (g_prog) PumpStrips();
   std::vector<Quad> quads;
   std::vector<Warp> warps;
   if (g_warp_on) GatherSpellWarps(&warps);
@@ -901,6 +991,25 @@ int __cdecl LuaWarp(engine::LuaState* L) {
   return 7;
 }
 
+// The in-game options panel ([statusfx] keys read at each use).
+void LiveStatusFx(std::string_view id, int v) {
+  const bool on = v != 0;
+  Toggles& t = g_watch.on;
+  if (id == "statusfx.fear") t.fear = on;
+  else if (id == "statusfx.stun") t.stun = on;
+  else if (id == "statusfx.blind") t.blind = on;
+  else if (id == "statusfx.poison") t.poison = on;
+  else if (id == "statusfx.silence") t.silence = on;
+  else if (id == "statusfx.size") g_sys.scale = float(std::max(25, std::min(400, v))) / 100.0f;
+  else if (id == "statusfx.distortion") g_warp_on = on;
+  else if (id == "statusfx.spell_distortion") g_spell_on = on;
+  else if (id == "statusfx.damage_light") g_damage_light = on;
+  else if (id == "statusfx.paralysis") g_pulse_on = on;
+  else if (id == "statusfx.resist") g_resist_on = on;
+  g_cut.on = g_watch.on;
+  Log("statusfx: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+}
+
 }  // namespace
 
 void InstallStatusFx(const IniMap& ini) {
@@ -942,6 +1051,7 @@ void InstallStatusFx(const IniMap& ini) {
   Log("statusfx: distortion %d, on spells %d (%zu rows)", g_warp_on ? 1 : 0, g_spell_on ? 1 : 0, g_spells.rows.size());
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
   if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
+  if (draw) g_decode = std::async(std::launch::async, &DecodeAtlases);
   dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
   dev::AddLuaFunction("PSTF_StatusFxOn", &LuaOn);
   dev::AddLuaFunction("PSTF_StatusFxPlay", &LuaPlay);
@@ -956,6 +1066,13 @@ void InstallStatusFx(const IniMap& ini) {
     if (engine::InstallGlowGather()) engine::SetSpriteMark(&MarkWant, &MarkBegin, &MarkEnd);
     else g_pulse_on = false, Log("statusfx: creature draw hooks failed: no paralysis pulse");
   }
+  for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence",
+                         "statusfx.size", "statusfx.distortion"})
+    RegisterLive(id, &LiveStatusFx);
+  if (damage) RegisterLive("statusfx.damage_light", &LiveStatusFx);
+  if (g_spell_on) RegisterLive("statusfx.spell_distortion", &LiveStatusFx);
+  if (g_pulse_on) RegisterLive("statusfx.paralysis", &LiveStatusFx);
+  if (g_resist_on) RegisterLive("statusfx.resist", &LiveStatusFx);
   Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, damage %d light %d, glows "
       "%.0f s, repeat %.0f s, size %.2f)",
       on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,

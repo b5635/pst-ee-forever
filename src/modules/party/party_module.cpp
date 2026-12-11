@@ -6,6 +6,7 @@
 
 #include <string>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "engine/dialog.h"
 #include "engine/lua.h"
@@ -126,6 +127,12 @@ int __cdecl LuaBanter(engine::LuaState* L) {
   return 1;
 }
 
+void LiveParty(std::string_view id, int v) {
+  if (id == "party.formation8") engine::SetFormation8(v != 0);
+  else if (id == "party.player_series") engine::SetPlayerSeries(v != 0);
+  Log("party: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+}
+
 }  // namespace
 
 void InstallParty(const IniMap& ini) {
@@ -136,6 +143,8 @@ void InstallParty(const IniMap& ini) {
   engine::SetFormation8(IniBool(ini, "party.formation8", true));
   engine::SetPlayerSeries(IniBool(ini, "party.player_series", true));
   if (!engine::InstallParty8()) return;
+  if (engine::Formation8Hooked()) RegisterLive("party.formation8", &LiveParty);
+  if (engine::PlayerSeriesHooked()) RegisterLive("party.player_series", &LiveParty);
   dev::AddLuaFunction("PSTF_PartySeries", &LuaPartySeries);
   dev::AddLuaFunction("PSTF_DlgSpeaker", &LuaDlgSpeaker);
   dev::AddLuaFunction("PSTF_Banter", &LuaBanter);

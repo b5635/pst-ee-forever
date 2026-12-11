@@ -4,6 +4,26 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.1.15 - 2026-12-10
+
+### Added
+- **Options inside the game.** There's a PST Forever button on the game's options screen (Esc in a game) and in the main
+  menu's Options list. It opens the same pages as the options window, drawn in the game's own UI style, with the same
+  previews. Most changes apply right away; the ones marked * need a restart. `[menu] ingame_options=0` hides the button.
+
+### Fixed
+- **The map's first open in an area is smooth now.** 0.1.14 read the area's HD pictures from disk ahead of time, but the
+  game still unpacked every one of them on the spot when the map opened, about 6 ms each. That unpacking now happens in the
+  background too, right after you arrive. On the Hive map the first open went from ~3 s of choppy frames to none.
+- **Loading a save is a lot less jerky.** The first frame after a load went from about 400 ms to about 100 ms in the
+  Hive. The area's pictures, the lighting maps and the effect art are now prepared in the background while the game
+  loads, so they're ready when the area first shows.
+- **No more hitch when your party starts walking right after a load.** The background loader now gets your party's
+  animations ready first, then everyone else's.
+- **Screens open smoothly the first time.** The inventory, record, spell screens, journal, the map and the fight HUD
+  used to hitch for 20-50 ms on their first open in a session while the game unpacked its own UI art. The mod now
+  remembers which art the game needed and gets it ready at startup (about 120 MB of RAM until it's used).
+
 ## v0.1.14 - 2026-12-10
 
 ### Fixed

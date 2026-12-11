@@ -229,6 +229,8 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   the 7th and 8th too, and the party check that runs before every save.
 - Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
   (CC0). The screaming skull: [Human Skull](https://opengameart.org/content/human-skull-0) by CDmir (CC0).
+- The frames in the in-game options window are cut from Beamdog's PST:EE UI renders, which they put out for
+  modders to use ([PlanescapeTormentUI.zip](https://files.beamdog.com/files/PlanescapeTormentUI.zip)).
 - Beamdog and Black Isle for the game.
 
 PST:EE Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game

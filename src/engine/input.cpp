@@ -112,4 +112,48 @@ bool PushKey(int keycode, int scancode, int mod, bool down) {
   return Push(e);
 }
 
+namespace {
+MouseWatchFn g_watch = nullptr;
+int __cdecl OnSdlEvent(void*, SdlEvent* e) {
+  if (!g_watch || !e) return 1;
+  uint32_t type = 0;
+  std::memcpy(&type, e->b, 4);
+  MouseEvent m;
+  if (type == kButtonDown || type == kButtonUp) {
+    m.kind = type == kButtonDown ? 1 : 2;
+    m.button = e->b[0x10];
+  } else if (type == 0x403) {
+    int32_t dy = 0;
+    std::memcpy(&dy, e->b + 0x14, 4);
+    m.kind = 3, m.dy = dy;
+  } else {
+    return 1;
+  }
+  g_watch(m);
+  return 1;
+}
+}  // namespace
+
+bool WatchMouse(MouseWatchFn fn) {
+  if (g_watch) {
+    g_watch = fn;
+    return true;
+  }
+  const sym::Symbol* add = nullptr;
+  for (const auto& s : sym::kAll)
+    if (s.rva == sym::kRvaSdlAddEventWatch) add = &s;
+  if (!add || !CheckSymbol(*add)) return false;
+  g_watch = fn;
+  using AddFn = void*(__fastcall*)(int(__cdecl*)(void*, SdlEvent*), void*);
+  return reinterpret_cast<AddFn>(Va(sym::kRvaSdlAddEventWatch))(&OnSdlEvent, nullptr) != nullptr;
+}
+
+bool MouseUi(int* x, int* y) {
+  const uint64_t c = R<uint64_t>(sym::kVaBaldurChitin);
+  if (!c) return false;
+  *x = R<int32_t>(c + sym::kOffChitinMouse);
+  *y = R<int32_t>(c + sym::kOffChitinMouse + 4);
+  return true;
+}
+
 }  // namespace pstf::engine

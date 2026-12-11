@@ -10,6 +10,7 @@
 
 #include "core/config.h"
 #include "core/ini.h"
+#include "core/live_options.h"
 #include "core/log.h"
 #include "engine/die_draw.h"
 #include "engine/lua.h"
@@ -298,6 +299,14 @@ std::string BuildMenu() {
 
 }  // namespace
 
+namespace {
+void LiveDie3d(std::string_view, int v) {
+  g.use3d = v != 0;
+  engine::LuaDoString(g.use3d ? "PSTF_DIE3D = true" : "PSTF_DIE3D = false");
+  Log("rolls: die_3d = %d from the options panel", v);
+}
+}  // namespace
+
 bool InstallRollPanel() {
   if (g.installed) return g.ok;
   g.installed = true;
@@ -317,6 +326,7 @@ bool InstallRollPanel() {
   dev::AddLuaFunction("PSTF_DieDraw", &LuaDieDraw);
   dev::AddLuaFunction("PSTF_DieState", &LuaDieState);
   g.ok = true;
+  RegisterLive("rolls.die_3d", &LiveDie3d);
   Log("rolls: roll panel installed (die %s)", g.use3d ? "3D" : "BAM");
   return true;
 }

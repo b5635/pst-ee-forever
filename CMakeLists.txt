@@ -30,6 +30,10 @@ add_library(pstf_logic STATIC
   src/core/ini.cpp
   src/core/ini_doc.cpp
   src/core/options_catalog.cpp
+  src/core/live_options.cpp
+  src/modules/options/options_logic.cpp
+  src/modules/options/options_view.cpp
+  src/core/media_reader.cpp
   src/core/update_logic.cpp
   src/core/patch_math.cpp
   src/modules/tbc/tbc_rules.cpp
@@ -105,6 +109,7 @@ add_library(pst_forever SHARED
   src/engine/reach.cpp
   src/engine/ui_point.cpp
   src/engine/die_draw.cpp
+  src/engine/ui_draw.cpp
   src/modules/lighting/lighting_module.cpp
   src/engine/blood.cpp
   src/modules/gore/gore_module.cpp
@@ -121,6 +126,7 @@ add_library(pst_forever SHARED
   src/engine/hires_tiles.cpp
   src/modules/hires/hires_module.cpp
   src/modules/menu/menu_title.cpp
+  src/modules/options/options_module.cpp
   src/modules/hires/hires_sprites.cpp
 )
 target_link_libraries(pst_forever PRIVATE pstf_logic bcrypt winmm psapi)
@@ -133,7 +139,7 @@ target_compile_options(pst_forever PRIVATE /Zi)
 add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
   tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp
-  tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp
+  tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp

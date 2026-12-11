@@ -154,7 +154,7 @@ int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle,
     const int have = selected > floor ? (selected > 255 ? 255 : selected) : floor;  // the engine's v8 (u8)
     // Room for point 7: a party move's buffer is doubled (>= 14 points), a plain move's holds `have`.
     const bool room = party ? true : have >= sym::party::kMax;
-    if (g_rotate && room && party::HasFormation8(formation)) {
+    if (g_formation8 && g_rotate && room && party::HasFormation8(formation)) {
       party::Formation8Point(formation, &pts[14], &pts[15]);
       g_rotate(&pts[14], 1, angle);
       ++g_form8_points;
@@ -168,7 +168,7 @@ int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle,
 // CAIGroup::GetFacings(this, formation, angle): int16[selected]; the 8th gets our table facing.
 int16_t* __fastcall GetFacings(uint8_t* group, int16_t formation, int16_t angle) {
   int16_t* f = g_facings(group, formation, angle);
-  if (f && group && g_rotate && party::HasFormation8(formation) &&
+  if (f && group && g_formation8 && g_rotate && party::HasFormation8(formation) &&
       *reinterpret_cast<const int32_t*>(group + 0x20) >= sym::party::kMax) {
     f[7] = party::Formation8Facing(formation, angle);
     ++g_form8_faces;
@@ -343,6 +343,9 @@ std::string FormationPoints(int formation, int angle) {
 }
 
 void SetFormation8(bool on) { g_formation8 = on; }
+
+bool Formation8Hooked() { return g_rotate != nullptr; }
+bool PlayerSeriesHooked() { return g_parse != nullptr; }
 
 void SetPlayerSeries(bool on) { g_series = on; }
 

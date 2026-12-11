@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/cinematic.h"
@@ -101,6 +102,12 @@ int __cdecl LuaFloorLight(engine::LuaState* L) {
   return 6;
 }
 
+void LiveStrength(std::string_view, int v) {
+  g_strength = std::max(5, std::min(100, v));
+  g_alpha = FlashAlpha(g_strength);
+  Log("cinematic: flash_strength = %d from the options panel", g_strength);
+}
+
 }  // namespace
 
 void InstallCinematic(const IniMap& ini) {
@@ -133,6 +140,7 @@ void InstallCinematic(const IniMap& ini) {
     if (ok) dev::AddLuaFunction("PSTF_FloorLight", &LuaFloorLight);
     Log("cinematic: floor_light %d %s", mode, ok ? "installed" : "off, its sites differ: missiles light the floor gray as in vanilla");
   }
+  if (g_soft) RegisterLive("cinematic.flash_strength", &LiveStrength);
   if (g_zoom_hook) dev::AddLuaFunction("PSTF_Zoom", &LuaZoom);
   if (keep || g_zoom_hook || soft) dev::AddLuaFunction("PSTF_Cinematic", &LuaState);
   Log("cinematic: keep_ui %d no_zoom %d soft_flash %d (strength %d%%)", g_keep_ui, g_no_zoom, g_soft, g_strength);

@@ -744,6 +744,13 @@ constexpr uint32_t kRvaTileRender = 0x4AED20, kRvaCResDemand = 0x47D9B0, kRvaDra
 inline constexpr uint8_t kServiceFromFileBytes[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x50, 0x48, 0x83, 0x79, 0x40, 0x00, 0x48, 0x8B, 0xF9};
 constexpr uint32_t kRvaServiceFromFile = 0x489770;
 constexpr size_t kServiceFromFileCopy = 11;
+// CResPVR::Demand (lin 650B90 / win 14047DA20) inflates a page that is not in its 128-texture cache on the game
+// thread: `call CUtil::Uncompress` (lin 674CC0 / win 140486D50: (dst, u32* dst_len, src, src_len) -> zlib result, 0 =
+// ok) at win 14047DB7F, then uploads it (DrawCompressedTexImage2D). Our HD area pages are 2 MB of DXT1 each, ~6 ms to
+// inflate: the map screen asks for all of an area's at once. Redirected by the HD page read-ahead, which has them
+// inflated already (modules/hires/page_preload.h).
+inline constexpr uint8_t kPvrUncompressCallBytes[] = {0xE8, 0xCC, 0x91, 0x00, 0x00};
+constexpr uint32_t kRvaPvrUncompressCall = 0x47DB7F;
 constexpr uint64_t kVaTileToneGlobal = 0x14072C270ull;  // qword; +0x1D4 nonzero = tone 8
 constexpr uint32_t kOffTileRes = 0x100, kOffTileIndex = 0x8, kOffTisTable = 0x40, kOffTisRecSize = 0x48,
                    kOffTisCount = 0x4C, kOffTisHeader = 0x58, kOffTisHdrTileDim = 0x14;
@@ -1521,6 +1528,12 @@ inline constexpr uint8_t kMouseToScreenBytes[] = {0x44, 0x2B, 0x81, 0x8C, 0x01, 
                                                   0xB7, 0x05, 0x1B, 0x92, 0x27, 0x00, 0x4C, 0x8B, 0xD1, 0x41, 0x0F,
                                                   0xAF, 0xC0, 0x99, 0xF7, 0xB9, 0x50, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaSdlPushEvent = 0x4D0960, kRvaMouseToScreen = 0x4A7FE0;
+// SDL_AddEventWatch (lin A9C1B0 / win 1404D0310, same body: SDL_malloc(0x18) {fn, userdata, next} appended to the
+// watcher list SDL_PushEvent calls): the in-game options window gets the mouse wheel and buttons from it.
+// SDL_MouseButtonEvent: type 0x401/0x402, button byte +0x10; SDL_MouseWheelEvent: type 0x403, y int32 +0x14.
+inline constexpr uint8_t kSdlAddEventWatchBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC,
+                                                     0x20, 0x48, 0x8B, 0xF9, 0x48, 0x8B, 0xDA, 0xB9, 0x18};
+constexpr uint32_t kRvaSdlAddEventWatch = 0x4D0310;
 constexpr uint64_t kVaScreenWidth = 0x14072120Cull, kVaScreenHeight = 0x140721210ull;
 constexpr uint32_t kOffVidWinW = 0x150, kOffVidWinH = 0x154, kOffVidOffY = 0x188, kOffVidOffX = 0x18C,
                    kOffVidBarY = 0x190;
@@ -1736,6 +1749,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("RenderZoomed.render", kRvaAreaRenderCall, kAreaRenderCallBytes, "lin 1BC300 / win 14019F91C"),
     PSTF_SYM("RenderZoomed.vidmode", kRvaVidMode, kVidModeBytes, "win 14019F8DD"),
     PSTF_FN("SDL_PushEvent", kRvaSdlPushEvent, kSdlPushEventBytes, "lin A9BF70 / win 1404D0960"),
+    PSTF_FN("SDL_AddEventWatch", kRvaSdlAddEventWatch, kSdlAddEventWatchBytes, "lin A9C1B0 / win 1404D0310"),
     PSTF_SYM("CVidMode::mouseToScreen", kRvaMouseToScreen, kMouseToScreenBytes, "lin 680470 / win 1404A7FE0"),
     PSTF_FN("CVidMode::DrawLine2d", kRvaDrawLine2d, kDrawLine2dBytes, "lin 6774B0 / win 14049D870"),
     PSTF_SYM("RenderActions.line", kRvaRenderActionsLine, kRenderActionsLineBytes, "lin 5610A0 / win 1403DF80A"),
@@ -1853,6 +1867,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::RenderPortraitPST", kRvaRenderPortraitPst, kRenderPortraitPstBytes, "lin 5661E0 / win 1403E3760"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
     PSTF_SYM("dimmServiceFromFile", kRvaServiceFromFile, kServiceFromFileBytes, "lin 654DF0 / win 140489770"),
+    PSTF_SYM("CResPVR::Demand.Uncompress", kRvaPvrUncompressCall, kPvrUncompressCallBytes, "lin 650B90 / win 14047DB7F"),
     PSTF_FN("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
     PSTF_FN("DrawBindTexture", kRvaDrawBindTexture, kDrawBindTextureBytes, "lin 639F80 / win 14049C200"),
     PSTF_FN("DrawColorTone", kRvaDrawColorTone, kDrawColorToneBytes, "lin 63A020 / win 14049C2E0"),

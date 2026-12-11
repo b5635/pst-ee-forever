@@ -194,6 +194,16 @@ function pstfTestTick()
 				n = n + 1
 			end
 		end
+		-- the options panel switches it while the game runs: off = the engine's rule, our point not asked for
+		if PSTF_OptSet then
+			local function calls() return tonumber(PSTF_Formation(1, 0):match('calls=(%d+)')) or -1 end
+			local c0 = calls()
+			if PSTF_OptSet('party.formation8', 0) ~= 1 then return fail('party.formation8 is not live') end
+			local c1 = calls()
+			PSTF_OptSet('party.formation8', 1)
+			local c2 = calls()
+			if c1 ~= c0 or c2 ~= c1 + 1 then return fail(('live switch: calls %d -> %d off -> %d on'):format(c0, c1, c2)) end
+		end
 		local s = PSTF_Formation(1, 0)
 		if blocked > 2 then return fail(blocked .. ' of ' .. #forms .. ' walks had the spot of the 8th blocked: too few checked') end
 		PSTF_Note(('party8_formation: ok (12 formations x 6 angles, %d walks, 8th within %d px, %d spots blocked, %d small-selection pairs; %s)')

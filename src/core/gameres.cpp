@@ -53,6 +53,7 @@ const char* Ext(uint16_t type) {
     case kResItm: return "ITM";
     case kResSpl: return "SPL";
     case kResIni: return "INI";
+    case kResPvrz: return "PVRZ";
     default: return "";
   }
 }
@@ -180,7 +181,7 @@ std::vector<uint8_t> GameRes::Read(const std::string& raw, uint16_t type) {
   if (name.empty() || !*Ext(type)) return {};
   const std::wstring file(name.begin(), name.end());
   const char* ext = Ext(type);
-  std::vector<uint8_t> d = ReadFile(dir_ + L"\\override\\" + file + L"." + std::wstring(ext, ext + 3));
+  std::vector<uint8_t> d = ReadFile(dir_ + L"\\override\\" + file + L"." + std::wstring(ext, ext + std::strlen(ext)));
   if (!d.empty()) return d;
   if (!key_loaded_) {
     key_loaded_ = true;

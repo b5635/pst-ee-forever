@@ -86,6 +86,9 @@ enum class Badge : unsigned char { Recommended, Optional, NotRecommended };
 Badge BadgeFor(Rec rec, std::string_view def);
 const char* BadgeText(Badge b);
 
+// What to tell the player when a feature's files are missing ("" for Need::None).
+const char* NeedNote(Need n);
+
 // Where the media of a feature lives relative to the game folder.
 inline const char* MediaDir() { return "pst_forever\\config_media"; }
 

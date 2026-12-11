@@ -5,7 +5,8 @@
 -- Run: tools\launch.ps1 -Save 000700027 -Lua tests\ingame\map_listen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
 --      -Until 'map_listen: ok|TEST FAIL' -Close
 -- 0. [hires] preload_pages: AR0208's 60 HD pages are read ahead before the map opens (PSTF_HiresPages; with
---    preload_pages=0 the test fails here: the toggle check). The map's first frames are then logged (PSTF_Perf).
+--    preload_pages=0 the test fails here: the toggle check), and inflated ahead; the map copies them instead of
+--    inflating each on the game thread. The map's first frames are then logged (PSTF_Perf).
 -- 1. the world: the listener runs through our hook every frame (calls grow).
 -- 2. the map screen opens (OnLeftPanelButtonClick(1)): logs the view the engine scans with, the frames it took
 --    (PSTF_Perf worst), and whether the scan would leave the map (guarded calls).
@@ -18,6 +19,7 @@ local function now() return Infinity_GetClockTicks() end
 local phase, t = 'start', now()
 local function go(p) phase, t = p, now() end
 local base = {}
+local pagesBase = {}
 
 local function guard()
 	local g = {PSTF_ListenGuard()}
@@ -48,7 +50,10 @@ function pstfDlgTest()
 			return
 		end
 		if p[4] == 0 or p[3] ~= p[4] then return fail(('%d of %d pages of %s read ahead'):format(p[3], p[4], p[2])) end
-		note(('map_listen: %d HD pages (%.1f MB) of %s read ahead in %.0f ms'):format(p[3], p[5], p[2], p[6]))
+		note(('map_listen: %d HD pages (%.1f MB) of %s read ahead in %.0f ms, %d inflated ahead (%.0f MB held)')
+			:format(p[3], p[5], p[2], p[6], p[12], p[16]))
+		if p[12] == 0 then return fail('no page of AR0208 was inflated ahead: the map inflates them on the game thread') end
+		pagesBase = {served = p[14], inflates = p[15]}
 		local g = guard()
 		if g.on ~= 1 then return fail('listen guard is off') end
 		if g.calls == 0 then return fail('no SetListenPosition call came through the hook') end
@@ -61,6 +66,10 @@ function pstfDlgTest()
 	elseif phase == 'map' then
 		if ms < 3000 then return end
 		note('map_listen: map open: ' .. tostring(PSTF_Perf()))
+		local p = {PSTF_HiresPages()}
+		note(('map_listen: the map took %d pages inflated ahead, the engine inflated %d itself (longest %.1f ms)')
+			:format(p[14] - pagesBase.served, p[15] - pagesBase.inflates, p[17]))
+		if p[14] <= pagesBase.served then return fail('the map took no page inflated ahead') end
 		local g = guard()
 		describe(g, 'map')
 		if g.calls <= base.calls then return fail('the listener is not called with the map open') end

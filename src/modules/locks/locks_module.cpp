@@ -6,6 +6,7 @@
 #include <string>
 #include <tuple>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/locks.h"
@@ -263,6 +264,11 @@ void Tick(uint64_t) {
   }
 }
 
+void LiveRetry(std::string_view, int v) {
+  g.retry_hours = v;
+  Log("locks: retry_hours = %d from the options panel", v);
+}
+
 }  // namespace
 
 void InstallLockRolls(const IniMap& ini) {
@@ -290,6 +296,7 @@ void InstallLockRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SetLock", &LuaSetLock);
   dev::AddLuaFunction("PSTF_LockForget", &LuaForget);
   AddTickHandler(&Tick, "locks");
+  RegisterLive("locks.retry_hours", &LiveRetry);
   g.on = true;
   Log("locks: installed (sounds %s, retry after %d game hour(s))", g.sounds ? "on" : "off", g.retry_hours);
 }

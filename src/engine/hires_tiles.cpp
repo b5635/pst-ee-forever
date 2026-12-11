@@ -9,6 +9,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
 #include "modules/hires/tile_scale.h"
@@ -52,8 +53,17 @@ ServiceFn g_service = nullptr;
 std::mutex g_file_mutex;
 FileTurnStats g_turns;
 
+FileLoadFn g_file_listeners[4] = {};
+int g_file_listener_n = 0;
+
 uint64_t __fastcall ServiceDetour(void* res) {
   ++g_turns.engine_loads;
+  if (g_file_listener_n && PlausiblePtr(reinterpret_cast<uint64_t>(res))) {
+    const char* name = *reinterpret_cast<const char* const*>(static_cast<const uint8_t*>(res) + 8);
+    const int type = *reinterpret_cast<const int*>(static_cast<const uint8_t*>(res) + 0x10);
+    if (PlausiblePtr(reinterpret_cast<uint64_t>(name)))
+      for (int i = 0; i < g_file_listener_n; ++i) g_file_listeners[i](name, type);
+  }
   std::unique_lock<std::mutex> l(g_file_mutex, std::try_to_lock);
   if (!l.owns_lock()) {
     LARGE_INTEGER f, a, b;
@@ -67,6 +77,63 @@ uint64_t __fastcall ServiceDetour(void* res) {
   }
   return g_service(res);
 }
+
+// --- page inflate --------------------------------------------------------------------------------------
+UncompressFn g_uncompress = nullptr;
+PageTakeFn g_take = nullptr;
+PageMissedFn g_missed = nullptr;
+PageInflateStats g_inflate;
+
+double NowMs() {
+  static LARGE_INTEGER f = [] {
+    LARGE_INTEGER q;
+    QueryPerformanceFrequency(&q);
+    return q;
+  }();
+  LARGE_INTEGER t;
+  QueryPerformanceCounter(&t);
+  return double(t.QuadPart) * 1000.0 / double(f.QuadPart);
+}
+
+int64_t __fastcall PvrUncompressDetour(uint8_t* dst, uint32_t* dst_len, const uint8_t* src, uint32_t src_len) {
+  ++g_inflate.calls;
+  const double t0 = NowMs();
+  uint32_t got = 0;
+  if (dst && dst_len && g_take(src, src_len, dst, *dst_len, &got)) {
+    *dst_len = got;
+    ++g_inflate.taken;
+    g_inflate.take_ms += NowMs() - t0;
+    return 0;  // Z_OK
+  }
+  g_missed(src, src_len);
+  perf::Scope timed("(engine PVRZ page inflate)");  // the engine's own work: shown, not counted as ours
+  const double t1 = NowMs();
+  const int64_t r = g_uncompress(dst, dst_len, src, src_len);
+  const double ms = NowMs() - t1;
+  g_inflate.engine_ms += ms;
+  if (ms > g_inflate.engine_ms_max) g_inflate.engine_ms_max = ms;
+  return r;
+}
+
+}  // namespace
+
+bool InstallPageInflate(PageTakeFn take, PageMissedFn missed) {
+  if (g_uncompress) return true;
+  if (!take || !missed) return false;
+  const sym::Symbol* s = Find(sym::kRvaPvrUncompressCall);
+  if (!s || !CheckSymbol(*s)) return false;
+  g_take = take;
+  g_missed = missed;
+  const uint64_t t = RedirectCall(*s, reinterpret_cast<void*>(&PvrUncompressDetour));
+  if (!t) return false;
+  g_uncompress = reinterpret_cast<UncompressFn>(t);
+  return true;
+}
+
+PageInflateStats PageInflateState() { return g_inflate; }
+UncompressFn EngineUncompress() { return g_uncompress; }
+
+namespace {
 
 // --- tile draw ---------------------------------------------------------------------------------------
 using TileRenderFn = uint64_t(__fastcall*)(void*, int32_t, const void*, int32_t, int32_t);
@@ -187,6 +254,11 @@ bool InstallFileTurns() {
 }
 
 std::mutex& EngineFileMutex() { return g_file_mutex; }
+bool AddFileLoadListener(FileLoadFn fn) {
+  if (!fn || g_file_listener_n >= 4 || !InstallFileTurns()) return false;
+  g_file_listeners[g_file_listener_n++] = fn;
+  return true;
+}
 FileTurnStats FileTurnState() { return g_turns; }
 
 bool InstallHiresTiles() {

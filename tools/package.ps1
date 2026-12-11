@@ -45,6 +45,7 @@ function Put($src, $dstDir) {
 }
 Put 'data\vfxlight.tsv'    'pst_forever\assets\vfx'
 Put 'data\vfxglow.tsv'     'pst_forever\assets\vfx'
+Put 'data\pvrz_warm.txt'   'pst_forever\assets'
 Put 'data\bamshadow.tsv'   'pst_forever\assets\sprites'
 Put 'data\shadowbody\*.DEP' 'pst_forever\assets\sprites\body'
 Put 'data\arealights.tsv'  'pst_forever\assets\lighting'
@@ -56,6 +57,7 @@ Put 'data\statusfx_atlas.bin' 'pst_forever\assets\statusfx'
 Put 'data\vfx_atlas.bin' 'pst_forever\assets\statusfx'
 Put 'data\spellwarp.tsv' 'pst_forever\assets\statusfx'
 Put 'data\menu\*' 'pst_forever\assets\menu'
+Put 'data\ui\*' 'pst_forever\assets\ui'
 Put 'data\config_media\*' 'pst_forever\config_media'
 $sounds = Join-Path $stage 'pst_forever\sounds'
 New-Item -ItemType Directory -Force $sounds | Out-Null

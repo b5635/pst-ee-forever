@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "engine/blood.h"
 #include "engine/combat.h"
@@ -389,6 +390,16 @@ int __cdecl LuaTint(engine::LuaState* L) {
   return 4;
 }
 
+// The in-game options panel ([gore] keys read at each hit).
+void LiveGore(std::string_view id, int v) {
+  if (id == "gore.crits") g_set.crits = v != 0;
+  else if (id == "gore.drips") g_set.drips = v != 0;
+  else if (id == "gore.custom_blood") g_set.custom_blood = v != 0;
+  else if (id == "gore.particle_scale") g_set.particle_scale = float(std::max(50, std::min(400, v))) / 100.0f;
+  else if (id == "gore.linger") g_ps.linger = float(std::max(2, std::min(600, v)));
+  Log("gore: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+}
+
 }  // namespace
 
 void InstallGore(const IniMap& ini) {
@@ -417,6 +428,8 @@ void InstallGore(const IniMap& ini) {
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldFloor(&DrawFloor) &&
                     engine::InstallWorldComposite(&DrawAir, 40) && engine::InstallWorldComposite(&DrawGlow, 60);
   if (!draw) Log("gore: draw hooks failed (effects are computed but not drawn)");
+  for (const char* id : {"gore.crits", "gore.drips", "gore.custom_blood", "gore.particle_scale", "gore.linger"})
+    RegisterLive(id, &LiveGore);
   dev::AddLuaFunction("PSTF_GoreState", &LuaState);
   dev::AddLuaFunction("PSTF_GoreHit", &LuaHit);
   dev::AddLuaFunction("PSTF_GoreDrips", &LuaDrips);

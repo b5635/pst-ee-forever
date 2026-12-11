@@ -51,6 +51,7 @@ class Preloader {
   void DropLowPriority();       // the cache is full: no more effects
   void Forget(const std::string& res, PreloadSet set);
   void ForgetSet(PreloadSet set);  // a new area: its creatures may be asked for again
+  bool Asked(const std::string& res, PreloadSet set);  // asked for and not forgotten (the log of a game-thread read)
   void Settle();                // waits until everything asked for was read (tests)
   void Start(int threads);      // threads at below-normal priority; Ask before Start just queues
 

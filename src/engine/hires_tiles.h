@@ -29,6 +29,28 @@ struct FileTurnStats {
   double wait_ms_max = 0;                 // the longest such wait
 };
 FileTurnStats FileTurnState();
+// Called on the game thread for every loose file the engine loads, before it opens it: the resource name (CRes +8) and
+// type (CRes +0x10; TIS 0x3EB). An area's TIS loads when the engine starts loading the area (CInfinity::AttachWED ->
+// CInfTileSet::SetResID), well before its first frame: the HD page read-ahead starts there.
+using FileLoadFn = void (*)(const char* name, int type);
+// Adds one (at most 4); installs the dimmServiceFromFile hook (InstallFileTurns) if it is not in yet. False = no hook.
+bool AddFileLoadListener(FileLoadFn fn);
+
+// Redirects CResPVR::Demand's inflate of a page (sym::kRvaPvrUncompressCall). take(z, n, dst, cap, got) runs first:
+// true = it filled dst with the decoded page (*got bytes); false = the engine inflates it as before, after
+// missed(z, n). Game thread. False = not hooked.
+using PageTakeFn = bool (*)(const uint8_t* z, uint32_t n, uint8_t* dst, uint32_t cap, uint32_t* got);
+using PageMissedFn = void (*)(const uint8_t* z, uint32_t n);
+bool InstallPageInflate(PageTakeFn take, PageMissedFn missed);
+struct PageInflateStats {
+  uint64_t calls = 0, taken = 0;   // pages CResPVR::Demand decoded; of them, copied from ours
+  double engine_ms = 0, engine_ms_max = 0;  // the engine's own inflates: all, the longest
+  double take_ms = 0;              // our copies, all
+};
+PageInflateStats PageInflateState();
+// The game's CUtil::Uncompress (zlib, pure: any thread), once InstallPageInflate has run; nullptr before.
+using UncompressFn = int64_t(__fastcall*)(uint8_t* dst, uint32_t* dst_len, const uint8_t* src, uint32_t src_len);
+UncompressFn EngineUncompress();
 
 struct HiresTileStats {
   bool folder = false, tiles = false;

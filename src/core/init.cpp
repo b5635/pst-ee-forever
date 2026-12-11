@@ -15,6 +15,7 @@
 #include "modules/gore/gore_module.h"
 #include "modules/hires/hires_module.h"
 #include "modules/menu/menu_title.h"
+#include "modules/options/options_module.h"
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
 #include "modules/sound/sound_module.h"
@@ -53,7 +54,8 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::sound::InstallSound(ini);
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
-      pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false)) {
+      pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false) ||
+      pstf::IniBool(ini, "menu.ingame_options", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");
@@ -71,6 +73,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::locks::InstallLockRolls(ini);
   pstf::hires::InstallHires(ini);
   pstf::menu::InstallMenuTitle(ini);
+  pstf::options::InstallOptions(ini);  // last: the modules above register their live keys
   return 0;
 }
 

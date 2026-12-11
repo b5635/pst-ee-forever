@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/shot.h"
@@ -5226,6 +5227,41 @@ int IniInt(const IniMap& ini, const char* key, int fallback) {
   }
 }
 
+// The in-game options panel: [tbc] keys the module reads at each use. Ones that need a hook or menu made at the
+// start are live only when that part was installed (off at the start = the next start).
+void LiveTbc(std::string_view id, int v) {
+  const bool on = v != 0;
+  if (id == "tbc.start_radius") g.radii.start = v;
+  else if (id == "tbc.join_radius") g.radii.join = v;
+  else if (id == "tbc.leave_radius") g.radii.leave = v;
+  else if (id == "tbc.move_feet") g.move_feet = v > 0 ? v : 31;  // from the next turn
+  else if (id == "tbc.stalemate_rounds") g.stalemate_rounds = v;
+  else if (id == "tbc.dice_panel") g.dice_panel = on;
+  else if (id == "tbc.initiative_dice") g.init_dice = on;
+  else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
+  else if (id == "tbc.save_banner") g.save_banner = on;
+  else if (id == "tbc.save_sounds") g.save_sounds = on;
+  else if (id == "tbc.conditions") g.conditions = on;
+  else if (id == "tbc.lie_down") g.lie_down = on;
+  else if (id == "tbc.opportunity_attacks") g.opportunity = on;
+  else if (id == "tbc.camera_follow") g.camera = on;
+  else if (id == "tbc.camera_smooth") g.cam_smooth = on;
+  else if (id == "tbc.ground_fx") g.ground_fx = on;
+  Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+}
+
+void RegisterLiveTbc() {
+  for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
+                         "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
+                         "tbc.opportunity_attacks"})
+    RegisterLive(id, &LiveTbc);
+  if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
+  if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
+  if (g.init_dice) RegisterLive("tbc.initiative_dice", &LiveTbc);
+  if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
+  if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
+}
+
 }  // namespace
 
 bool InstallTbc(const IniMap& ini) {
@@ -5532,6 +5568,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
+  RegisterLiveTbc();
   Log("tbc: installed (ProcessAI slot, 2 walk calls, tick); radii %d/%d/%d, end turn key %X%s, "
       "move %.0f ft, hud %s, camera %s, maneuvers %s",
       g.radii.start, g.radii.join, g.radii.leave, g.end_turn_vk, g.auto_party ? ", auto party" : "",

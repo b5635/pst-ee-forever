@@ -622,6 +622,18 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   const double ms = perf::NowMs() - t0;
   if (ms > g_load_ms_max) g_load_ms_max = ms;
   ++g_loads;
+  static int sync_logged = 0;
+  if (ms >= 4.0 && sync_logged < 300) {  // a slow read the engine waited for: why was it not ready?
+    ++sync_logged;
+    const auto st = Pre().stats();
+    const auto ci = g_sprites.find(res);
+    const bool creature = ci != g_sprites.end() && &ci->second == &s;
+    Log("hires: %s frame %d read on the game thread (%.1f ms): %s, preload %s (queued %zu files, reading %d, %zu MB "
+        "unpacked waiting), cache %zu of %zu MB", res, index, ms, creature ? "creature" : "effect",
+        !g_preloading ? "off" : Pre().Asked(res, creature ? PreloadSet::kCreature : PreloadSet::kEffect) ? "asked for it"
+                                                                                                        : "never asked for it",
+        st.queued, st.busy, st.ready_bytes >> 20, g_frame_bytes >> 20, g_cache_bytes >> 20);
+  }
   return &fr;
 }
 
@@ -662,7 +674,21 @@ void PumpPreload() {
   const size_t share = g_cache_bytes / 100 * kPreloadSharePct;
   PreloadItem it;
   int n = 0;
+  // A piece far over the budget names itself. Engine fact: right after an area's first frame (~400 ms) the next GL call
+  // waits for the GPU (a 191 KB upload took 90 ms; skipped, the area render took the wait instead).
+  static int slow_logged = 0;
+  double ti = perf::NowMs();
+  auto slow = [&](const PreloadItem& item, const char* what) {  // one piece far over the frame's budget: which and why
+    const double now = perf::NowMs();
+    if (now - ti > 10.0 && slow_logged < 40) {
+      ++slow_logged;
+      Log("hires: preload upload of %s piece %d (%zu KB) took %.1f ms: %s", item.res.c_str(), item.index, item.raw.size() >> 10,
+          now - ti, what);
+    }
+    ti = now;
+  };
   while (++n <= 256 && perf::NowMs() - t0 < kPumpMs && Pre().Pop(&it)) {
+    ti = perf::NowMs();
     if (it.set == PreloadSet::kMotion) {
       const auto mi = g_motion.find(it.res);
       if (mi == g_motion.end()) continue;
@@ -688,6 +714,7 @@ void PumpPreload() {
       fr.preloaded = true;
       g_preload_bytes += fr.bytes;
       ++g_preload_frames;
+      slow(it, "motion map upload");
       continue;
     }
     SpriteMap& files = it.set == PreloadSet::kCreature ? g_sprites : g_effects;
@@ -699,6 +726,7 @@ void PumpPreload() {
         s.file = std::move(it.file);
         s.ok = true;
       }
+      slow(it, "file tables");
       continue;
     }
     if (!s.ok || size_t(it.index) >= s.file.frames.size()) continue;
@@ -712,11 +740,13 @@ void PumpPreload() {
       continue;
     }
     if (!Evict(it.raw.size())) continue;
+    slow(it, "making room in the cache");
     Frame& fr = NewFrame(key);
     UploadFrame(fr, s.file, f, it.raw);
     fr.preloaded = true;
     g_preload_bytes += fr.bytes;
     ++g_preload_frames;
+    slow(it, "frame upload");
   }
 }
 
@@ -989,9 +1019,19 @@ void ScanArea() {
     g_area_codes.clear();
     Pre().ForgetSet(PreloadSet::kCreature);
   }
+  // The party first: the player moves them at once (a walk started a few seconds after a load read its frames on the
+  // game thread, 119 ms, 2026-12-10: the party's kinds came last of 255 files). Then the rest, as the engine lists them.
+  std::vector<engine::SpriteInfo> order;
+  const std::vector<int32_t> party = engine::PartyIds();
+  std::vector<engine::SpriteInfo> all = engine::AllSprites();
+  for (int32_t pid : party)
+    for (const auto& o : all)
+      if (o.id == pid) order.push_back(o);
+  for (const auto& o : all)
+    if (std::find(party.begin(), party.end(), o.id) == party.end()) order.push_back(o);
   std::vector<std::string> fresh;
   int sprites = 0, unknown = 0;
-  for (const auto& o : engine::AllSprites()) {
+  for (const auto& o : order) {
     if (o.area != area) continue;
     ++sprites;
     const int id = engine::SpriteAnimId(o.id);
@@ -1007,17 +1047,24 @@ void ScanArea() {
   if (fresh.empty()) return;
   size_t files = 0;
   std::string list;
-  for (const auto& [name, s] : g_sprites) {
-    if (s.path.empty() || std::find(fresh.begin(), fresh.end(), AnimCode(name)) == fresh.end()) continue;
-    if (s.ok && !s.file.frames.empty()) {  // all of it still in the cache: nothing to read
-      char key[24];
-      snprintf(key, sizeof key, "%s/%zu", name.c_str(), s.file.frames.size() - 1);
-      if (g_frames.count(key)) continue;
+  for (const std::string& code : fresh)  // in that order: the threads read the urgent queue first in, first out
+    for (const auto& [name, s] : g_sprites) {
+      if (s.path.empty() || AnimCode(name) != code) continue;
+      if (s.ok && !s.file.frames.empty()) {  // all of it still in the cache: nothing to read
+        char key[24];
+        snprintf(key, sizeof key, "%s/%zu", name.c_str(), s.file.frames.size() - 1);
+        if (g_frames.count(key)) continue;
+      }
+      files += Pre().Ask({name, s.path, PreloadSet::kCreature, true}) ? 1 : 0;
+      // Its tables at once, on the small-loads thread: the preload hands them over only at upload speed, behind the
+      // frames before them, and a creature drawn first reads them on the game thread (a fight 1.5 s after a load).
+      if (!s.ok) {
+        const std::wstring path = s.path;
+        Tables().Ask(name, [path](std::vector<uint8_t>* b, uint64_t* size) { return ReadHdsTables(path, b, size); });
+      }
     }
-    files += Pre().Ask({name, s.path, PreloadSet::kCreature, true}) ? 1 : 0;
-  }
   for (const std::string& c : fresh) list += (list.empty() ? "" : ",") + c;
-  Log("hires: preload: %d creatures on the map, new kinds %s: %zu HD files%s", sprites, list.c_str(), files,
+  Log("hires: preload: %d creatures on the map, new kinds %s (the party's first): %zu HD files%s", sprites, list.c_str(), files,
       unknown ? " (some animation ids are not in RESDATA.INI)" : "");
   lighting::PreloadDepth(fresh);
 }

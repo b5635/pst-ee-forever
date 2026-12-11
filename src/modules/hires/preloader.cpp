@@ -70,6 +70,11 @@ void Preloader::Forget(const std::string& res, PreloadSet set) {
   asked_.erase(Key(res, set));
 }
 
+bool Preloader::Asked(const std::string& res, PreloadSet set) {
+  std::lock_guard<std::mutex> l(m_);
+  return asked_.count(Key(res, set)) != 0;
+}
+
 void Preloader::ForgetSet(PreloadSet set) {
   std::lock_guard<std::mutex> l(m_);
   const char k = char('0' + int(set));

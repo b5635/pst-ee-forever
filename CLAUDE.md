@@ -200,6 +200,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - License GPL-2.0-or-later (`COPYING`): every new source file starts with `// SPDX-License-Identifier: GPL-2.0-or-later`.
   GemRB code may be ported (keep its copyright lines); EEex/InfinityLoader code may not (no license).
 - New features get an ini toggle; with all toggles off the game must behave exactly like vanilla.
+- **Every new or changed option shows in both options windows**: the external `pst_forever_config.exe` and the in-game
+  panel (`[menu] ingame_options`) both build their pages from `src/core/options_catalog.*`, so add the ini key plus a
+  `Feature` row or `RowInfo` there (not to one window). Then make it apply in game where feasible: a `RegisterLive(id, setter)`
+  in the module's install, registered only when the hook/menu/data it needs exists (off at the start = restart), and the
+  setter must change what the module reads at run time (a flag read only at install is not live). Run
+  `tests\ingame\options_audit.lua` (every live key flipped in a fight; run line in the options window bullet below).
 - **Solid things never glow.** Some effect BAMs are objects, not light (Nordom's bolts, trap darts, blades, spikes, gears).
   `data/vfxglow.tsv` (glow 0) is the one list of them: anything that adds glow, bloom, light or soft edges to effects, at run
   time or baked into art, must read it. New solid BAM: add a row there with the reason, then rebuild its HD file
@@ -1025,16 +1031,73 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   an area's `A<area>NN.PVRZ` read on a thread when it shows. Engine fact: `dimmServiceFromFile` opens loose files with
   `CFile::Open(path, 0x8000)` = share mode 0 (exclusive): any handle of ours on a file the engine may load makes its load fail
   (crash in the tile draw); `engine::InstallFileTurns` hooks it to hold `EngineFileMutex()`, which our reader holds per file.
+  The reader also inflates each page and holds it (at most 256 MB) until `CResPVR::Demand` asks: its `CUtil::Uncompress` call
+  (win 14047DB7F) is redirected (`engine::InstallPageInflate`) and copies a held page matched by its own zlib bytes
+  (`PageKey`: length, start, middle, Adler-32); engine inflates show in hitch lines as `(engine PVRZ page inflate)` (the
+  engine's own work: not counted as ours) and each one logs `hires: pages: the engine inflates NAME itself (why)`. Inflating
+  runs on 2-4 worker threads with the game's own zlib (`engine::EngineUncompress`, pure: 6-7 ms a page, our ZlibInflate 13-17);
+  waiting for a page mid-inflate was slower than the engine's own inflate, so it never waits. Engine fact:
+  CResPVR keeps 128 textures (LRU, `qword_1407C2850`), a page out of it is inflated and uploaded again. The reader leaves
+  background mode while it holds the file mutex (the engine waited 264 ms on it). A new area drops the old one's held pages. Stutter around a travel
+  (hitch lines in the log, held pages before/after): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\area_travel_perf.lua -Env
+  @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'area_travel_perf: ok|TEST FAIL' -Close` (Hive -> AR0402). The reader starts when the engine loads the area's TIS
+  (`engine::AddFileLoadListener`, up to 4, in the dimmServiceFromFile hook; 100-300 ms before the first frame on a save load,
+  20-80 ms on travel); lighting reads its area maps on a thread from the same signal (log `lighting: AREA: maps read ahead`).
+  Env `PSTF_FILE_LOG=1` logs every file the engine loads (`file: the engine loads NAME type 0xT`; loose and BIF).
+  Warm list: the game's own PVRZ pages (UI art of the start screen, world bar, menu screens, fight HUD, map; not area pages)
+  the engine loaded are written to `pst_forever\cache\pvrz_warm.txt` (every 5 s when new, newest session first, 400 at most;
+  pure `MergeWarmList`), else the shipped `data/pvrz_warm.txt` (deploy/package -> `pst_forever\assets`); at the start they are
+  read (GameRes: override, BIFs, then our override folders) and inflated ahead, 128 MB at most, kept across areas. Statusfx
+  uploads its 26 MB flipbook atlas in 256-row slices over 13 frames (log `statusfx: flipbooks uploaded over N frames`).
+  Survey of first opens (inventory, record, spells, journal, options window, first spell): `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\hitch_survey.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hitch_survey: ok|TEST FAIL' -Close
+  -Timeout 300`. PSTF_Perf flags a hitch only from the 8th frame after a reset: reset, then act later. Engine fact: right after
+  the area's first frame the next GL call waits ~50 ms for the driver with HD art on (34 ms without): left. Benchmark of an area's
+  first seconds (load, first walk, first map open, back): `tools\launch.ps1 -Save 000000126|000700027|000700012 -Lua
+  tests\ingame\load_bench.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'load_bench: ok|TEST FAIL' -Close`. An HD frame
+  the engine waits for logs `hires: RES frame N read on the game thread (ms): ..., preload asked for it|never asked for it`; a
+  preload piece over 10 ms logs `hires: preload upload of RES piece N ... took`. The area preload asks for the party's kinds first.
   Test: `tools\launch.ps1 -Save 000700027 -Lua tests\ingame\map_listen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'map_listen: ok|TEST FAIL' -Close` (`sound.listen_guard=0` / `hires.preload_pages=0` fail it: the toggle checks). Probes
   `PSTF_ListenGuard([on[, unexplored]])` (calls, guarded, cells past the end, view, rect, map size; unexplored = every cell reads
-  unexplored), `PSTF_HiresPages()` (area, pages read, MB, ms, engine file loads, loads that waited for the reader, longest wait).
+  unexplored), `PSTF_HiresPages()` (area, pages read, MB, ms, engine file loads, loads that waited for the reader, longest wait,
+  decoded ahead, not, served, engine's own inflates, MB held, longest engine inflate ms).
   A tick handler may add another (`AddTickHandler` mid-tick): `FrameTick` loops by index.
   The crash itself, as a player gets it: `tools\itest.ps1 -Save 000700026 -Lua tests\ingame\map_crash.lua -Env @{PSTF_DLG_TEST='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'map_crash: ok|TEST FAIL' -Timeout 240` (Hive -> TravelTrigger1 -> fresh AR0208 -> map; prefix
   `pstfGuardOff = true` = the crash at Torment.exe+1A05DF, every time). Probe `PSTF_VisGuardPage(1|0)`: the visible area's
   visibility map moved to the end of a page before a no-access page (page heap for one buffer; put it back before travel).
   AR0200's `to0208` region has no click point; `TravelTrigger1` on the same door travels.
+- In-game options window (`[menu] ingame_options`, `src/modules/options/`): a PST Forever button on ESC_MENU (the Android
+  Import spot) and a row in START_OPTIONS' `OptionsButtons` open PSTF_OPTIONS, a full-screen menu laid out by the pure
+  `options_view.*` (View::Build: layout for any UI size, mouse, what to draw; pages/cards from the catalog via `BuildPages`;
+  `test_options_panel.cpp` fits every page at UI 1024x768..2560x1440 and clicks gems/sliders/reset). Art = the game's own UI
+  cut by `python -I tools/make_options_ui.py [--preview OUT.png]` (OPTPOP4 stone box, NORMBUTT, CHECKBUT, SLDRSTAR, CGSCRL1,
+  sliderbg; `tools/ui_art.py mos|bam NAME OUT.png` reads MOS V2 / BAM V1+V2 / PVRZ; the title icon = `src/config_tool/app.ico`;
+  header/footer plaque and preview/description bezel cut from Beamdog's modder UI renders, `PlanescapeTormentUI.zip` 05.png,
+  unzipped into `build\ref\beamdog_ui\` (git-ignored, 500 MB). The bezel is hollow (stone under it). UI art
+  keeps its alpha: `media::LoadImageFile(.., keep_alpha)` (previews are made opaque; the atlas once was: black boxes round every
+  piece); the atlas is refused with no see-through texel, log `options: art loaded (N see-through texels)`; see-through texels
+  carry their neighbours' colour (`bleed`) so filtered edges have no dark fringe)
+  -> `data/ui/options_ui.png` (deployed to `assets\ui`) + `ui_atlas.h`; drawn as 9-slices by `engine::UiDrawSprite`
+  (`engine/ui_draw.*`, our GL from the chrome item's `frame lua`, like the 3D die; edges/middle mirror-tiled). Text = engine
+  labels in slot groups (`SlotCount`) placed from `PSTF_OptFrame` records; mouse buttons + wheel from an SDL event watch
+  (`engine::WatchMouse`, SDL_AddEventWatch in the manifest), position `engine::MouseUi`. Previews = `config_media` (mp4 on a
+  Media Foundation thread, jpg via WIC: `core/media_reader.*`). Engine facts: Infinity_SetArea on a `list` moves its frame
+  but not its rows (move a menu with Infinity_SetOffset instead); mosaics and BAMs scale to the item area (UI art is HD).
+  Each change is saved at once (`SaveConfigValue`); a key registered with `RegisterLive` (only when its hook/menu is in place)
+  applies at once, the rest show `*`. Test (real injected clicks, a slider drag, Escape): `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\options_panel.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'options_panel: ok|TEST FAIL' -Close`
+  (`menu.ingame_options=0` fails it); other sizes: wrap it in `tools\with_option.ps1 -Set 'Window/Full Screen=0','Window/w=1024',
+  'Window/h=768'` (or `Graphics/Scale UI=0`). Probes `PSTF_OptWin()` -> open page selected shapes texts frames uploads
+  preview_ready art ui_draw_stats, `PSTF_OptHit(id)` (`nav:<page>`, `card:<ini id>`, `tog:<ini id>`, `sld:N`, `done`),
+  `PSTF_OptState()`, `PSTF_OptGet/Set/Step`, `PSTF_OptPending()`, `PSTF_OptRows([live])` (id:num:lo:hi:live;...); log `options: ID =
+  V, applied now|saved; ...`, `options: art ...`. A setter only counts as live if what it sets is read at run time and its hook exists:
+  glow keys (emissive/bloom/fx_lights) need the glow gather, `sprite_lighting` the sprite callbacks, `party.formation8`/`player_series`
+  their hooks, all made only when on at the start; off then = registered as restart. Audit (each live key flipped / to its far end
+  for 40 ticks in a fight, each restart key saved; all put back): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\options_audit.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'options_audit: ok|TEST FAIL' -Close -Timeout 900`; the other direction
+  under `tools\with_ini.ps1 -Set` with every live switch 0.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.

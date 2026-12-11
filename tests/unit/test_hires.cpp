@@ -260,3 +260,123 @@ TEST_CASE("hires: page names of a tileset (TIS v2: first letter + last four)") {
   CHECK(pstf::hires::PagePrefix("AR02") == "");
   CHECK(pstf::hires::PagePrefix("ARXY08") == "");
 }
+
+#include <windows.h>
+
+#include <mutex>
+#include <vector>
+
+namespace {
+// A zlib stream of one stored deflate block (no compression) with its Adler-32: what the engine hands CUtil::Uncompress.
+std::vector<uint8_t> StoredZlib(const std::vector<uint8_t>& raw) {
+  std::vector<uint8_t> z = {0x78, 0x01, 0x01};
+  const uint16_t len = static_cast<uint16_t>(raw.size()), nlen = static_cast<uint16_t>(~len);
+  z.push_back(uint8_t(len)), z.push_back(uint8_t(len >> 8)), z.push_back(uint8_t(nlen)), z.push_back(uint8_t(nlen >> 8));
+  z.insert(z.end(), raw.begin(), raw.end());
+  uint32_t a = 1, b = 0;
+  for (uint8_t c : raw) a = (a + c) % 65521, b = (b + a) % 65521;
+  const uint32_t ad = (b << 16) | a;
+  for (int s = 24; s >= 0; s -= 8) z.push_back(uint8_t(ad >> s));
+  return z;
+}
+}  // namespace
+
+TEST_CASE("hires: pages inflated ahead are handed to the engine once, matched by their own bytes") {
+  using pstf::hires::PageKey;
+  using pstf::hires::PageReadAhead;
+  wchar_t tmp[MAX_PATH];
+  GetTempPathW(MAX_PATH, tmp);
+  const std::wstring dir = std::wstring(tmp) + L"pstf_pages_test\\";
+  CreateDirectoryW(dir.c_str(), nullptr);
+  std::vector<uint8_t> raw0(3000), raw1(3000);
+  for (size_t i = 0; i < raw0.size(); ++i) raw0[i] = uint8_t(i * 7), raw1[i] = uint8_t(i * 7 + (i == 2999));
+  const std::vector<uint8_t> z0 = StoredZlib(raw0), z1 = StoredZlib(raw1);
+  CHECK(z0.size() == z1.size() && PageKey(z0.data(), z0.size()) != PageKey(z1.data(), z1.size()));
+  CHECK(PageKey(z0.data(), 31) == 0);
+  auto write = [&](const wchar_t* name, const std::vector<uint8_t>& z, uint32_t size) {
+    FILE* f = _wfopen((dir + name).c_str(), L"wb");
+    fwrite(&size, 4, 1, f);
+    fwrite(z.data(), 1, z.size(), f);
+    fclose(f);
+  };
+  write(L"A020800.PVRZ", z0, 3000);
+  write(L"A020801.PVRZ", z1, 3000);
+  std::mutex files;
+  PageReadAhead r;
+  r.Start(dir, &files);
+  r.Ask("AR0208");
+  for (int i = 0; i < 200 && (r.stats().busy || r.stats().areas == 0); ++i) Sleep(10);
+  PageReadAhead::Stats st = r.stats();
+  CHECK(st.files == 2 && st.total == 2 && st.decoded == 2 && st.skipped == 0 && st.held == 6000);
+  std::vector<uint8_t> out(4000, 0xEE);
+  uint32_t got = 0;
+  CHECK(!r.Take(z0.data(), static_cast<uint32_t>(z0.size()), out.data(), 2999, &got));  // engine's buffer too small
+  CHECK(r.Take(z0.data(), static_cast<uint32_t>(z0.size()), out.data(), 4000, &got));
+  CHECK(got == 3000 && std::memcmp(out.data(), raw0.data(), 3000) == 0 && out[3000] == 0xEE);
+  CHECK(!r.Take(z0.data(), static_cast<uint32_t>(z0.size()), out.data(), 4000, &got));  // let go once taken
+  std::vector<uint8_t> other = z1;
+  other[other.size() / 2] ^= 1;  // same length, start and checksum, another stream: never handed out
+  CHECK(!r.Take(other.data(), static_cast<uint32_t>(other.size()), out.data(), 4000, &got));
+  st = r.stats();
+  CHECK(st.served == 1 && st.held == 3000 && st.engine_inflates == 0);
+  r.Ask("AR0100");  // another area: the held page is let go
+  CHECK(r.stats().held == 0);
+  CHECK(!r.Take(z1.data(), static_cast<uint32_t>(z1.size()), out.data(), 4000, &got));
+  // Back in AR0208: the page the engine took is on the GPU (not decoded again), the other one, never taken, is.
+  for (int i = 0; i < 200 && r.stats().busy; ++i) Sleep(10);
+  const int areas = r.stats().areas;
+  r.Ask("AR0208");
+  for (int i = 0; i < 200 && r.stats().areas == areas; ++i) Sleep(10);
+  st = r.stats();
+  CHECK(st.files == 2 && st.decoded == 1 && st.skipped == 1 && st.held == 3000);
+  r.Missed(z1.data(), static_cast<uint32_t>(z1.size()));  // the engine inflated it itself after all: let go
+  st = r.stats();
+  CHECK(st.held == 0 && st.engine_inflates == 1);
+  _wremove((dir + L"A020800.PVRZ").c_str());
+  _wremove((dir + L"A020801.PVRZ").c_str());
+  RemoveDirectoryW(dir.c_str());
+}
+
+TEST_CASE("hires: warm list: this session's game pages first, no area pages, no repeats, capped") {
+  using pstf::hires::IsAreaPage;
+  using pstf::hires::MergeWarmList;
+  CHECK(IsAreaPage("A020800") && IsAreaPage("a040048") && !IsAreaPage("MOS0312") && !IsAreaPage("A0208") &&
+        !IsAreaPage("AR02080"));
+  const auto m = MergeWarmList({"MOS0431", "A040048", "MOS0312"}, {"MOS0312", "MOS9648", "MOS0001"}, 4);
+  CHECK(m.size() == 4 && m[0] == "MOS0431" && m[1] == "MOS0312" && m[2] == "MOS9648" && m[3] == "MOS0001");
+  CHECK(MergeWarmList({"MOS1", "MOS2", "MOS3"}, {}, 2).size() == 2);
+}
+
+TEST_CASE("hires: warm pages come from the game's override, outlive an area change, are handed out once") {
+  using pstf::hires::PageReadAhead;
+  wchar_t tmp[MAX_PATH];
+  GetTempPathW(MAX_PATH, tmp);
+  const std::wstring game = std::wstring(tmp) + L"pstf_warm_test";
+  CreateDirectoryW(game.c_str(), nullptr);
+  CreateDirectoryW((game + L"\\override").c_str(), nullptr);
+  std::vector<uint8_t> raw(2000);
+  for (size_t i = 0; i < raw.size(); ++i) raw[i] = uint8_t(i * 13);
+  const std::vector<uint8_t> z = StoredZlib(raw);
+  FILE* f = _wfopen((game + L"\\override\\MOS0312.PVRZ").c_str(), L"wb");
+  const uint32_t size = 2000;
+  fwrite(&size, 4, 1, f);
+  fwrite(z.data(), 1, z.size(), f);
+  fclose(f);
+  std::mutex files;
+  PageReadAhead r;
+  r.Start(game + L"\\", &files);
+  r.Warm({"MOS0312", "MOS9999"}, game);  // the second one is nowhere: skipped
+  for (int i = 0; i < 300 && (r.stats().warm_read < 1 || r.stats().warm_decoded < 1); ++i) Sleep(10);
+  PageReadAhead::Stats st = r.stats();
+  CHECK(st.warm_listed == 2 && st.warm_read == 1 && st.warm_decoded == 1 && st.warm_held == 2000);
+  r.Ask("AR0208");  // a new area keeps warm pages
+  CHECK(r.stats().warm_held == 2000);
+  std::vector<uint8_t> out(2000);
+  uint32_t got = 0;
+  CHECK(r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
+  CHECK(got == 2000 && out == raw && r.stats().warm_served == 1 && r.stats().warm_held == 0);
+  CHECK(!r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
+  _wremove((game + L"\\override\\MOS0312.PVRZ").c_str());
+  RemoveDirectoryW((game + L"\\override").c_str());
+  RemoveDirectoryW(game.c_str());
+}

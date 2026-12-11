@@ -1380,7 +1380,7 @@ void PaintHeader(Graphics* g) {
   g->DrawLine(&edge, 0.f, Sf(64) - 1, static_cast<float>(rc.right), Sf(64) - 1);
   if (g_logo) g->DrawImage(g_logo, Sf(18), Sf(14), Sf(36), Sf(36));
   Txt(g, L"PST Forever", F.title.get(), RectF(Sf(64), Sf(10), Sf(160), Sf(26)), P->text, false);
-  Txt(g, L"Options  " + W(upd::Version()), F.sm.get(), RectF(Sf(64), Sf(34), Sf(220), Sf(20)), P->accent, false);
+  Txt(g, W(upd::Version()), F.sm.get(), RectF(Sf(64), Sf(34), Sf(220), Sf(20)), P->accent, false);
   // theme button
   const std::wstring tl = g_theme_pref == "auto" ? L"◐  Auto" : g_theme_pref == "light" ? L"☀  Light" : L"☾  Dark";
   RectF tb(static_cast<float>(rc.right) - Sf(112), Sf(15), Sf(96), Sf(34));

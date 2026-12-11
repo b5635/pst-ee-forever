@@ -5,6 +5,21 @@
 
 namespace pstf {
 
+const char* NeedNote(Need n) {
+  switch (n) {
+    case Need::None: return "";
+    case Need::Voice:
+      return "The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that "
+             "mod, then come back.";
+    case Need::LightingData:
+      return "The lighting download is not installed (no light data in pst_forever\\assets\\lighting), so this has "
+             "nothing to light yet.";
+    default:
+      return "The HD files for this are not in pst_forever\\assets\\hires yet. The switch works, but you see the "
+             "original art until you install the HD download.";
+  }
+}
+
 const std::vector<Category>& Categories() {
   static const std::vector<Category> k = {
       {"start", "Start here", "Check your install and set up the basics."},
@@ -478,6 +493,20 @@ const std::vector<Feature>& Features() {
       {"menu.title", "game", "Main menu title",
        "The title on the main menu says Torment Forever.", Preview::Image, "menu_title", Need::None, "", Rec::Default,
        {}},
+      {"menu.ingame_options", "game", "Options inside the game",
+       "A PST Forever button on the game's options screen and in the main menu's Options list. It opens a panel where "
+       "you can switch features and change their numbers while you play.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "# Where\n"
+       "- In a game: Esc (or the options button), then PST Forever at the bottom right.\n"
+       "- At the main menu: Options, then PST Forever.\n"
+       "\n"
+       "# What applies when\n"
+       "Most changes take effect at once. Ones marked with * need a restart of the game, because they decide what "
+       "the mod hooks into while the game starts. The panel tells you when a restart is waiting.\n"
+       "\n"
+       "Everything is saved to pst_forever.ini, the same file this window edits. The Advanced rows are only here, "
+       "in this window."},
   };
   return k;
 }

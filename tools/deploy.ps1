@@ -45,6 +45,7 @@ $vfx = Join-Path $data 'assets\vfx'
 New-Item -ItemType Directory -Force $vfx | Out-Null
 Copy-Item (Join-Path $root 'data\vfxlight.tsv') $vfx -Force  # hand light table (lighting module)
 Copy-Item (Join-Path $root 'data\vfxglow.tsv') $vfx -Force   # hand glow overrides (lighting module)
+Copy-Item (Join-Path $root 'data\pvrz_warm.txt') (Join-Path $data 'assets') -Force  # default warm list (hires page read-ahead)
 $sprdir = Join-Path $data 'assets\sprites'
 New-Item -ItemType Directory -Force $sprdir | Out-Null
 Copy-Item (Join-Path $root 'data\bamshadow.tsv') $sprdir -Force  # creatures whose shadow is not palette entry 1 (lighting module)
@@ -70,6 +71,9 @@ Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze /
 $menu = Join-Path $data 'assets\menu'
 New-Item -ItemType Directory -Force $menu | Out-Null
 Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main menu (tools/make_menu_title.py)
+$ui = Join-Path $data 'assets\ui'
+New-Item -ItemType Directory -Force $ui | Out-Null
+Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)
 $cm = Join-Path $data 'config_media'
 New-Item -ItemType Directory -Force $cm | Out-Null
 Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)

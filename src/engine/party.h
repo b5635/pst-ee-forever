@@ -55,6 +55,10 @@ void SetFormation8(bool on);
 // that list the party as Player1..Player6 one line each also run for members 7 and 8 (by script name;
 // rule in modules/party/party_rules.h, hook on CGameDialogReply::Pick's parse call).
 void SetPlayerSeries(bool on);
+// The hooks behind formation8 / player_series were installed at the start (on then): only then can they be
+// switched while the game runs.
+bool Formation8Hooked();
+bool PlayerSeriesHooked();
 // "on,hooked,texts,lines,guard": switch, hook installed, action texts extended and lines added so far,
 // save-guard repairs so far. Probe.
 std::string PlayerSeriesState();

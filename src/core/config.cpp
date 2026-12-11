@@ -44,11 +44,39 @@ bool WriteAll(const std::string& path, const std::string& text) {
   return MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
 }
 
+std::string IniPath() { return std::string(DataDir()) + "\\pst_forever.ini"; }
+
 }  // namespace
+
+std::string EmbeddedIni() { return DefaultIni(); }
+
+IniMap ConfigOnDisk() {
+  std::string text;
+  if (!ReadAll(IniPath(), &text)) return Config();
+  return ParseIni(text);
+}
+
+bool SaveConfigValue(const std::string& id, const std::string& value) {
+  std::string text;
+  ReadAll(IniPath(), &text);
+  IniMap values = ParseIni(text);
+  values[id] = value;
+  const std::string tmpl = DefaultIni();
+  if (tmpl.empty()) {
+    Log("config: no embedded defaults; %s = %s not saved", id.c_str(), value.c_str());
+    return false;
+  }
+  CreateDirectoryA(DataDir(), nullptr);
+  if (!WriteAll(IniPath(), MergeIni(tmpl, values))) {
+    Log("config: could not write pst_forever.ini (%s = %s)", id.c_str(), value.c_str());
+    return false;
+  }
+  return true;
+}
 
 const IniMap& Config() {
   static const IniMap ini = [] {
-    const std::string path = std::string(DataDir()) + "\\pst_forever.ini";
+    const std::string path = IniPath();
     std::string text;
     const bool found = ReadAll(path, &text);
     const std::string tmpl = DefaultIni();

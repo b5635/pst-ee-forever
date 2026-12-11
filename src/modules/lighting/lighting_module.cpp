@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <future>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -23,10 +24,12 @@
 #include "core/unpack.h"
 #include "core/flash_lights.h"
 #include "core/install_check.h"
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/shot.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
+#include "engine/hires_tiles.h"
 #include "engine/lua.h"
 #include "engine/combat.h"
 #include "engine/render.h"
@@ -999,6 +1002,7 @@ unsigned NewTexture(int filter) {
 bool SetUp() {
   if (g_ready) return true;
   if (g_off) return false;
+  perf::Scope timed("lighting GL set-up (shaders)");
   g_off = true;  // until everything below succeeded
   if (!engine::EngineProgram(0)) {
     Log("lighting: off, the engine runs without shaders (Baldur.lua Shaders=0)");
@@ -1143,7 +1147,43 @@ bool ReadFile(const std::string& path, std::vector<uint8_t>* out) {
   return n == 0 || bool(f.read(reinterpret_cast<char*>(out->data()), n));
 }
 
+// The area's maps are read and unpacked on a thread from the moment the engine loads its TIS (the area starts loading,
+// 100-300 ms before its first frame): they took 23-29 ms of that frame on the game thread (2026-12-10).
+struct AreaMaps {
+  std::string wed;
+  SceneMap height, normal, ao;
+  std::vector<std::string> rejected;
+};
+std::future<AreaMaps> g_maps_ahead;
+std::string g_maps_ahead_wed;
+
+AreaMaps ReadAreaMaps(const std::string& wed) {  // any thread: files and pure parsers only
+  AreaMaps m;
+  m.wed = wed;
+  const std::string dir = std::string(DataDir()) + "\\assets\\lighting\\" + wed + "\\";
+  std::vector<uint8_t> buf;
+  auto load_map = [&](const char* file, const char* magic, int bytes, SceneMap& map) {
+    if (!ReadFile(dir + file, &buf)) return;
+    if (!UnpackFile(&buf) || !ReadMap(buf.data(), buf.size(), magic, bytes, map)) m.rejected.push_back(file);
+  };
+  load_map("height.bin", "GLH1", 2, m.height);
+  load_map("normal.bin", "GLN1", 3, m.normal);
+  load_map("ao.bin", "GLA1", 1, m.ao);
+  return m;
+}
+
+// engine::AddFileLoadListener: a TIS load = an area starts loading (its WED and TIS share the name).
+void OnLightingFileLoad(const char* name, int type) {
+  if (type != 0x3EB) return;
+  std::string wed;
+  for (int i = 0; i < 8 && name[i]; ++i) wed += char(toupper(static_cast<unsigned char>(name[i])));
+  if (wed == g_wed || wed == g_maps_ahead_wed) return;
+  g_maps_ahead_wed = wed;
+  g_maps_ahead = std::async(std::launch::async, &ReadAreaMaps, wed);
+}
+
 void LoadArea(const std::string& wed, uint16_t type) {
+  perf::Scope timed("lighting area maps read+unpack");
   g_wed = wed;
   g_area_type = type;
   g_scene = AreaScene();
@@ -1158,13 +1198,19 @@ void LoadArea(const std::string& wed, uint16_t type) {
   g_area_added = g_set.area_lights ? AddAreaLights(g_area_lights, wed, &g_scene.lights) : 0;
   g_base_lights = g_scene.lights;
   g_anim_area = 0;  // the animations' lights are added by the frame (UpdateAnimLights), which knows the area
-  auto load_map = [&](const char* file, const char* magic, int bytes, SceneMap& map) {
-    if (!ReadFile(dir + file, &buf)) return;
-    if (!UnpackFile(&buf) || !ReadMap(buf.data(), buf.size(), magic, bytes, map)) Log("lighting: %s: %s rejected", wed.c_str(), file);
-  };
-  load_map("height.bin", "GLH1", 2, g_scene.height);
-  load_map("normal.bin", "GLN1", 3, g_scene.normal);
-  load_map("ao.bin", "GLA1", 1, g_scene.ao);
+  AreaMaps maps;
+  const bool ahead = g_maps_ahead.valid() && g_maps_ahead_wed == wed;
+  if (ahead) {
+    maps = g_maps_ahead.get();  // done, or nearly: it started when the area began to load
+  } else {
+    maps = ReadAreaMaps(wed);
+  }
+  g_maps_ahead_wed.clear();
+  for (const std::string& f : maps.rejected) Log("lighting: %s: %s rejected", wed.c_str(), f.c_str());
+  g_scene.height = std::move(maps.height);
+  g_scene.normal = std::move(maps.normal);
+  g_scene.ao = std::move(maps.ao);
+  Log("lighting: %s: maps %s", wed.c_str(), ahead ? "read ahead (from the area's load on)" : "read now (on the game thread)");
   g_ambient = Ambient(type, g_set.ambient, &g_scene, g_set.key_light);
   Log("lighting: %s: %zu baked lights (%zu by hand), key %d, height %dx%d, normals %d, ao %d, type 0x%04X, "
       "ambient %.3f %.3f %.3f",
@@ -1252,6 +1298,7 @@ void UpdateAnimLights(uint64_t area) {
 void Upload() {
   if (g_uploaded) return;
   g_uploaded = true;
+  perf::Scope timed("lighting area maps upload");
   auto& gl = g_gl;
   gl.ActiveTexture(kTexture0);
   gl.PixelStorei(kUnpackAlign, 1);
@@ -2380,6 +2427,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
 // The area lightmap (LM: what the engine tints creatures with) as a texture, one texel per LM cell (16x12
 // area px, CGameArea::GetTintColor's grid), and its mean luma: at night its bright pools light the floor.
 void BuildLightmap(uint64_t area) {
+  perf::Scope timed("lighting lightmap build");
   g_lm_area = area;
   g_lm_ok = false;
   int aw = g_scene.size_w, ah = g_scene.size_h;
@@ -2532,7 +2580,10 @@ void Composite() {
 
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest, kDither, kBlend}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 1);
-  EnsureTargets(vw, vh);
+  {
+    perf::Scope timed("lighting render targets");
+    EnsureTargets(vw, vh);
+  }
   // 1. the scene so far (current framebuffer, viewport rect) into our texture
   gl.BindFramebuffer(0x8CA8 /*read*/, static_cast<unsigned>(saved.draw_fbo));
   gl.ActiveTexture(kTexture0);
@@ -3072,10 +3123,9 @@ int __cdecl LuaSpriteMean(engine::LuaState* L) {
   return 2;
 }
 
-// PSTF_LightSet(name, value) -> 1 if known: runtime toggles for A/B tests (ini names; percents as 0..300).
-int __cdecl LuaSet(engine::LuaState* L) {
-  const std::string k = engine::LuaStringArg(L, 1);
-  const double v = engine::LuaNumberArg(L, 2, 0);
+// A [lighting] key set while the game runs (ini names and values; percents as 0..300). False = not one of them.
+// PSTF_LightSet and the in-game options panel both come here.
+bool SetByName(const std::string& k, double v) {
   bool ok = true;
   if (k == "atmosphere") g_set.atmosphere = v != 0;
   else if (k == "atmosphere_strength") g_set.atmosphere_strength = float(v) / 100.0f;
@@ -3136,6 +3186,32 @@ int __cdecl LuaSet(engine::LuaState* L) {
     g_set.ambient = float(v) / 100.0f;
     g_ambient = Ambient(g_area_type, g_set.ambient, &g_scene, g_set.key_light);
   } else ok = false;
+  return ok;
+}
+
+// The keys SetByName knows that the ini has (crowd_coverage is A/B only): live in the in-game options panel.
+const char* const kLiveKeys[] = {
+    "atmosphere", "atmosphere_strength", "bloom", "bloom_strength", "emissive", "fx_lights", "fx_soften",
+    "untinted_fx", "self_lit", "sprite_lighting", "sprite_occlusion", "key_shadows", "contact_shadows",
+    "contact_shadow_strength", "contact_shadow_size", "contact_shadow_flat", "sprite_shadow_strength",
+    "key_shadow_length", "key_shadow_blur", "point_shadows", "shadow_fill", "shadow_feet", "shadow_fall",
+    "shadow_jump", "shadow_burning", "shadow_burning_strength", "creature_shadows", "hand_lights", "day_night",
+    "night_level", "night_light_gain", "dusk_warmth", "lightmap_night", "night_tint_luma", "key_shadow_strength",
+    "sprite_normal_strength", "sprite_light_gain", "fx_boost", "fx_fringe", "bloom_passes", "baked_lights",
+    "sprite_ao", "painted_glow", "painted_glow_gain", "anim_lights", "area_lights", "occlusion", "light_gain",
+    "ambient"};
+
+void LiveSet(std::string_view id, int value) {
+  const std::string k(id.substr(id.find('.') + 1));
+  SetByName(k, double(value));
+  Log("lighting: %s = %d from the options panel", k.c_str(), value);
+}
+
+// PSTF_LightSet(name, value) -> 1 if known: runtime toggles for A/B tests.
+int __cdecl LuaSet(engine::LuaState* L) {
+  const std::string k = engine::LuaStringArg(L, 1);
+  const double v = engine::LuaNumberArg(L, 2, 0);
+  const bool ok = SetByName(k, v);
   Log("lua: PSTF_LightSet(%s, %g) -> %d", k.c_str(), v, ok ? 1 : 0);
   engine::LuaPushNumber(L, ok ? 1 : 0);
   return 1;
@@ -3496,9 +3572,12 @@ void InstallLighting(const IniMap& ini) {
     Log("lighting: off, world pass sites do not match");
     return;
   }
+  if (!engine::AddFileLoadListener(&OnLightingFileLoad))
+    Log("lighting: dimmServiceFromFile differs from the manifest: area maps are read in the area's first frame");
   // Phase 4: glow draws need the sprite hooks; without them the rest still runs.
   const bool want_glow = g_set.emissive || g_set.bloom || g_set.fx_lights;
-  if (want_glow && !engine::InstallGlowGather()) {
+  const bool glow_ok = want_glow && engine::InstallGlowGather();
+  if (want_glow && !glow_ok) {
     Log("lighting: glow hooks do not match: no emissive, bloom or effect lights");
     g_set.emissive = g_set.bloom = g_set.fx_lights = false;
   }
@@ -3568,7 +3647,7 @@ void InstallLighting(const IniMap& ini) {
     Log("lighting: sprite buffer on, %zu sprite depth files, %zu bodies of burning creatures (shadow_burning=%d)",
         g_dep_names.size(), g_body_names.size(), g_set.shadow_burning ? 1 : 0);
   }
-  if (g_set.fx_lights) {
+  if (glow_ok) {  // also with fx_lights off: the options panel may turn it on
     std::vector<uint8_t> buf;
     const std::string path = std::string(DataDir()) + "\\assets\\vfx\\vfxauto.tsv";
     if (ReadFile(path, &buf) && ParseVfxTable(std::string(buf.begin(), buf.end()), &g_vfx))
@@ -3597,6 +3676,14 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightBloom", &LuaBloom);
   dev::AddLuaFunction("PSTF_LightAtmo", &LuaAtmo);
   dev::AddLuaFunction("PSTF_LightSet", &LuaSet);
+  // Glow draws and the sprite buffer need hooks set up at the start: off then, they wait for a restart.
+  const bool sprite_cb = g_set.sprite_lighting;
+  for (const char* k : kLiveKeys) {
+    const std::string_view key(k);
+    if (!glow_ok && (key == "emissive" || key == "bloom" || key == "fx_lights")) continue;
+    if (!sprite_cb && key == "sprite_lighting") continue;
+    RegisterLive((std::string("lighting.") + k).c_str(), &LiveSet);
+  }
   dev::AddLuaFunction("PSTF_LightAo", &LuaAo);
   dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
