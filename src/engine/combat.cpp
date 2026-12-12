@@ -942,7 +942,26 @@ int64_t __fastcall HookUseItemPoint(void* self) {
   NoteItemUser(self);
   return g_use_item_point(self);
 }
+using InvApplyFn = uint64_t(__fastcall*)(void*, int16_t, int32_t, void*, void*, void*);
+InvApplyFn g_inv_apply = nullptr;
+InventoryUseGate g_inv_gate = nullptr;
+uint64_t __fastcall HookInvApply(void* screen, int16_t slot, int32_t sprite, void* ability, void* type, void* item) {
+  if (g_inv_gate && !g_inv_gate(sprite)) return 0;  // refused: nothing applied, no charge used
+  return g_inv_apply(screen, slot, sprite, ability, type, item);
+}
 }  // namespace
+
+bool InstallInventoryUseHook(InventoryUseGate gate) {
+  g_inv_gate = gate;
+  if (g_inv_apply) return true;
+  if (!AllOk({sym::kRvaInvApplyItem})) return false;
+  // push rbp; push rbx; push rsi; push r12 = 6 bytes of whole instructions
+  const uint64_t a = InlineHook(*Find(sym::kRvaInvApplyItem), 6, reinterpret_cast<void*>(&HookInvApply));
+  if (!a) return false;
+  g_inv_apply = reinterpret_cast<InvApplyFn>(a);
+  Log("combat: inventory potion hook installed (CScreenInventory::ApplyItemOnSprite)");
+  return true;
+}
 
 bool InstallItemUseHooks() {
   if (g_use_item) return true;

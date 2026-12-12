@@ -274,6 +274,10 @@ struct State {
   bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
   bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
   bool nudge_sees = true;            // [tbc] nudge_sees: the nudge never targets a party member invisible to the AI (S142)
+  bool handback_attack = true;       // [tbc] handback_attack: switching to real time orders idle foes to attack (HandBackOrders)
+  bool inventory_items = true;       // [tbc] inventory_items: a potion drunk on the inventory screen is the turn's action
+  int inv_used = 0, inv_refused = 0; // inventory items used / refused in fights (PSTF_InventoryUse)
+  int hb_backs = 0, hb_ordered = 0, hb_busy = 0, hb_left = 0;  // last hand-back to real time (PSTF_HandBack)
   std::set<int32_t> unseen;          // hostiles left out of the census as unseen (logged once each)
   // Coverage plan phase 0 (docs/TBC_COVERAGE_PLAN.md): what the world does to a fight from outside it.
   bool cutscene_handback = true;     // [tbc] cutscene_handback: cutscene mode ends a fight and starts none (G5)
@@ -612,6 +616,101 @@ void OnTickFault(uint64_t) {
 // No new fight: the player chose real time, a test asked for none, or the tick faulted.
 bool NoFights() { return g.no_fight || !g.turn_based; }
 
+// A potion drunk on the inventory screen (engine::InstallInventoryUseHook): in a fight, the turn's action of the one
+// whose turn it is; anyone else is told why and nothing is drunk.
+bool InventoryGate(int32_t sprite) {
+  const bool turn = g.running && sprite == g.current;
+  const InvUse u = InventoryUse(g.inventory_items, g.running, Contains(g.in, sprite), turn, turn && g.econ.action_used);
+  if (u == InvUse::Free) return true;
+  if (u == InvUse::Spend) {
+    g.econ.SpendItem();
+    ++g.inv_used;
+    Log("tbc: %s drinks an item from the inventory: its action this turn", Who(sprite).c_str());
+    CLog("ACTION", Name(sprite) + " uses an item from the inventory (the turn's action)");
+    return true;
+  }
+  ++g.inv_refused;
+  Log("tbc: %s may not use an inventory item now (%s)", Who(sprite).c_str(),
+      u == InvUse::NotTurn ? "not its turn" : "its action is used");
+  CLog("ACTION", Name(sprite) + " inventory item refused: " + (u == InvUse::NotTurn ? "not its turn" : "action used"));
+  Say(u == InvUse::NotTurn ? "Only the character whose turn it is can use an item."
+                           : "This character has already used its action this turn.");
+  return false;
+}
+
+// The attack order for a combatant whose own script has nothing for it (the turn nudge, the hand-back to real time).
+// Hostiles go for the nearest living party member it can see (PlayerN needs no line of sight, unlike NearestEnemyOf);
+// allies for the nearest enemy they can see. "" = every party member is invisible to it (`hidden` counts them).
+std::string AttackOrderFor(int32_t id, const engine::SpriteInfo& s, int* hidden) {
+  std::string order = "Attack(NearestEnemyOf(Myself))";
+  *hidden = 0;
+  const Combatant* me = g.dir ? g.dir->Find(id) : nullptr;
+  if (!me || me->r.side != Side::Hostile) return order;
+  long long best = -1;
+  const int32_t see_inv = engine::DerivedStat(id, 81), true_sight = engine::DerivedStat(id, 118);
+  for (size_t i = 0; i < g.party.size(); ++i) {
+    engine::SpriteInfo p;
+    if (!engine::GetSprite(g.party[i], &p) || !p.alive || p.area != s.area) continue;
+    if (!NudgeTargetSeen(engine::SpriteState(g.party[i]), see_inv, true_sight, g.nudge_sees)) {
+      ++*hidden;
+      continue;
+    }
+    const long long dx = p.x - s.x, dy = p.y - s.y, d = dx * dx + dy * dy;
+    if (best < 0 || d < best) best = d, order = "Attack(Player" + std::to_string(i + 1) + ")";
+  }
+  return best < 0 && *hidden > 0 ? std::string() : order;
+}
+
+// The player switched to real time mid-fight. Each turn end cleared the AI's actions, and the turn nudge gave the
+// idle ones their attack; many scripts attack only once, on a trigger (Enemy() then Attack in a dialogue), so in real
+// time they would stand there for good. Each combatant that is not in the party and has nothing to do now gets the
+// nudge's attack order, as the fight it was in would go on in real time ([tbc] handback_attack).
+void HandBackOrders() {
+  if (!g.dir) return;
+  if (!g.handback_attack) {
+    ++g.hb_backs, g.hb_ordered = g.hb_busy = g.hb_left = 0;
+    Log("tbc: hand-back to real time: no attack orders (handback_attack=0)");
+    return;
+  }
+  int ordered = 0, busy = 0, skipped = 0;
+  for (int32_t id : g.in) {
+    if (PartySlot(id) >= 0) continue;
+    engine::SpriteInfo s;
+    if (!engine::GetSprite(id, &s)) continue;
+    const int64_t state = engine::SpriteState(id);
+    const bool idle = IsIdleAction(s.action) || IsWaitAction(s.action);
+    const HandBack h = HandBackFor(s.alive, idle, s.has_path, EngineDrivesAi(state), NudgeAllowed(s.ea, g.neutral_stands));
+    if (h == HandBack::Busy) {
+      ++busy;
+      CLog("MODE", Name(id) + " keeps its " + ActionName(s.action) + (s.has_path ? " (walking)" : "") + " in real time");
+      continue;
+    }
+    if (h != HandBack::Order) {
+      if (h != HandBack::Dead) ++skipped;
+      if (h != HandBack::Dead)
+        Log("tbc: %s: no attack ordered at the hand-back (%s)", Who(id).c_str(), HandBackName(h));
+      continue;
+    }
+    int hidden = 0;
+    const std::string order = AttackOrderFor(id, s, &hidden);
+    if (order.empty()) {
+      ++skipped;
+      Log("tbc: %s: no attack ordered at the hand-back (%d party member(s) invisible to it)", Who(id).c_str(), hidden);
+      continue;
+    }
+    engine::ClearAI(id);  // its script's waits would hold the order back
+    const bool ok = engine::EvalAs(id, order);
+    engine::SetNoInterrupt(id);  // its script must not replace it with its waits; lifted when its queue is empty
+    ++ordered;
+    Log("tbc: %s idle at the hand-back to real time (%s): ordered %s (%s)", Who(id).c_str(), ActionName(s.action).c_str(),
+        order.c_str(), ok ? "ok" : "failed");
+    CLog("MODE", Name(id) + " idle at the hand-back (" + ActionName(s.action) + "): ordered " + order);
+  }
+  ++g.hb_backs, g.hb_ordered = ordered, g.hb_busy = busy, g.hb_left = skipped;
+  Log("tbc: hand-back to real time: %d attack order(s), %d busy with their own action, %d left standing", ordered, busy,
+      skipped);
+}
+
 // The player's combat mode (button, key, options panel). Real time hands a running fight back at once, the way a
 // cutscene does; turn-based lets the next scan start one if hostiles are near. The HUD reads it as Lua pstfTurnBased
 // (UpdateStatusHud, every frame).
@@ -624,7 +723,10 @@ void SetTurnBased(bool on, const std::string& how, bool save) {
   Log("tbc: combat mode: %s (%s)%s", on ? "turn-based" : "real time with pause", how.c_str(),
       !on && was_running ? ", the running fight hands back" : (on && g.no_fight ? ", but fights are off (test or fault)" : ""));
   CLog("MODE", std::string(on ? "turn-based" : "real time with pause") + " (" + how + ")");
-  if (!on && was_running) EndFight("switched to real time");
+  if (!on && was_running) {
+    HandBackOrders();  // before EndFight: it needs the fight's combatants and sides
+    EndFight("switched to real time");
+  }
   if (save && !SaveConfigValue("tbc.turn_based", on ? "1" : "0")) Log("tbc: combat mode not saved to pst_forever.ini");
   if (g.hud) engine::LuaDoString(on ? "pstfTurnBased = true" : "pstfTurnBased = false");  // the button now, not next tick
   Say(on ? "Turn-based combat" : "Real-time combat");
@@ -3714,30 +3816,12 @@ void OnTick(uint64_t frame) {
   if (st.nudge) {
     // Its own script picked nothing (many creatures only wait or wander): the engine's attack on the
     // nearest enemy it can see, as a real-time fight would have it retaliate.
-    // Hostiles go for the nearest living party member (PlayerN needs no line of sight, unlike
-    // NearestEnemyOf); allies for the nearest enemy they can see.
-    std::string order = "Attack(NearestEnemyOf(Myself))";
-    const Combatant* me = g.dir->Find(cur);
-    if (me && me->r.side == Side::Hostile) {
-      long long best = -1;
-      int hidden = 0;
-      const int32_t see_inv = engine::DerivedStat(cur, 81), true_sight = engine::DerivedStat(cur, 118);
-      for (size_t i = 0; i < g.party.size(); ++i) {
-        engine::SpriteInfo p;
-        if (!engine::GetSprite(g.party[i], &p) || !p.alive || p.area != s.area) continue;
-        if (!NudgeTargetSeen(engine::SpriteState(g.party[i]), see_inv, true_sight, g.nudge_sees)) {
-          ++hidden;
-          continue;
-        }
-        const long long dx = p.x - s.x, dy = p.y - s.y, d = dx * dx + dy * dy;
-        if (best < 0 || d < best) best = d, order = "Attack(Player" + std::to_string(i + 1) + ")";
-      }
-      if (best < 0 && hidden > 0) {
-        // Every party member it could go for is invisible to it: real time its script's See() finds none either.
-        Log("tbc: %s idle on its turn: %d party member(s) invisible to it, no attack ordered", Who(cur).c_str(), hidden);
-        CLog("AI", Name(cur) + " chose nothing: " + std::to_string(hidden) + " party member(s) invisible to it, it stands");
-        order.clear();
-      }
+    int hidden = 0;
+    const std::string order = AttackOrderFor(cur, s, &hidden);
+    if (order.empty() && hidden > 0) {
+      // Every party member it could go for is invisible to it: real time its script's See() finds none either.
+      Log("tbc: %s idle on its turn: %d party member(s) invisible to it, no attack ordered", Who(cur).c_str(), hidden);
+      CLog("AI", Name(cur) + " chose nothing: " + std::to_string(hidden) + " party member(s) invisible to it, it stands");
     }
     if (order.empty()) {
       st.nudge = false;
@@ -4967,6 +5051,30 @@ int __cdecl LuaAnimProbe(engine::LuaState* L) {
   engine::LuaPushString(L, s.c_str());
   return 1;
 }
+// PSTF_InventoryUse([on]) -> "used refused on action_used": potions drunk on the inventory screen in fights (the turn's
+// action) and refused (not the drinker's turn, or its action used), [tbc] inventory_items, the current turn's action.
+// on = 0/1 sets inventory_items for this session (the toggle check; the options window has it as an Advanced row).
+int __cdecl LuaInventoryUse(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) g.inventory_items = on == 1;
+  char b[64];
+  std::snprintf(b, sizeof b, "%d %d %d %d", g.inv_used, g.inv_refused, g.inventory_items ? 1 : 0,
+                g.running && g.econ.action_used ? 1 : 0);
+  engine::LuaPushString(L, b);
+  Log("lua: PSTF_InventoryUse -> %s", b);
+  return 1;
+}
+// PSTF_HandBack([on]) -> "on backs ordered busy left": [tbc] handback_attack and the last switch to real time mid-fight
+// (attack orders given, combatants busy with their own action, left standing). on = 0/1 sets it for this session.
+int __cdecl LuaHandBack(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) g.handback_attack = on == 1;
+  char b[64];
+  std::snprintf(b, sizeof b, "%d %d %d %d %d", g.handback_attack ? 1 : 0, g.hb_backs, g.hb_ordered, g.hb_busy, g.hb_left);
+  engine::LuaPushString(L, b);
+  Log("lua: PSTF_HandBack -> %s", b);
+  return 1;
+}
 // PSTF_FindActor(scriptName[, nth]) -> id of the nth (1-based) creature in the party's area with that script name
 // (case-insensitive; CreateCreature gives a spawn its CRE's), living ones only, -1 none. Scenario tests find their actors with it.
 int __cdecl LuaFindActor(engine::LuaState* L) {
@@ -5360,13 +5468,16 @@ void LiveTbc(std::string_view id, int v) {
     if (g.hud) engine::LuaDoString(("PSTF_MODE_KEY = '" + KeyName(v) + "'").c_str());  // the button's tooltip
   }
   else if (id == "tbc.realtime_hit_chance") g.rt_hit_chance = on;
+  else if (id == "tbc.handback_attack") g.handback_attack = on;
+  else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
 void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
-                         "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance"})
+                         "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
+                         "tbc.handback_attack"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -5426,6 +5537,8 @@ bool InstallTbc(const IniMap& ini) {
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
   g.nudge_sees = IniBool(ini, "tbc.nudge_sees", true);
+  g.handback_attack = IniBool(ini, "tbc.handback_attack", true);
+  g.inventory_items = IniBool(ini, "tbc.inventory_items", true);
   g.radii.sees = IniBool(ini, "tbc.start_sees", true);
   g.cutscene_handback = IniBool(ini, "tbc.cutscene_handback", true);
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
@@ -5518,6 +5631,8 @@ bool InstallTbc(const IniMap& ini) {
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
   if (g.round_effects) engine::SetProjectileGate(&ProjectileRuns);
   g.items = engine::InstallItemUseHooks();
+  if (engine::InstallInventoryUseHook(&InventoryGate)) RegisterLive("tbc.inventory_items", &LiveTbc);
+  else Log("tbc: inventory potion hook differs: potions drunk on the inventory screen take no action");
   g.mop_hook = g.mop_limit > 0 && engine::InstallMopShotHook(&MopShot);
   {
     char* v = nullptr;
@@ -5589,6 +5704,8 @@ bool InstallTbc(const IniMap& ini) {
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
+  dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);
+  dev::AddLuaFunction("PSTF_HandBack", &LuaHandBack);
   dev::AddLuaFunction("PSTF_Action", &LuaAction);
   dev::AddLuaFunction("PSTF_Queue", &LuaQueue);
   dev::AddLuaFunction("PSTF_AnimId", &LuaAnimId);

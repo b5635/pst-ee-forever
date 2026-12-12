@@ -373,3 +373,5 @@
 1404B11C0	CVoice::GetPriority	693CB0
 1401A0490	CGameArea::SetListenPosition(void)	1B0E90
 140496790	CSoundMixer::SetListenPosition(int,int,int)	66E110
+140331920	CScreenInventory::DrinkPotion(int)	3F86D0
+140330940	CScreenInventory::ApplyItemOnSprite(int,int,Item_ability_st const*,CAIObjectType &,CItem *)	3F82B0

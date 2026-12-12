@@ -85,3 +85,57 @@ TEST_CASE("party rules: the save guard rebuilds a broken join order") {
   CHECK(party::SanitizeParty(f2, o2, &c2, 8));
   CHECK(f2[2] == -1 && c2 == 2);
 }
+
+// Reform Party (pick_party.h): the engine's six-slot WORLD_PICKPARTY, built as UI.MENU writes it.
+#include "modules/party/pick_party.h"
+
+static std::string PickMenu() {
+  static const int kX[6] = {252, 334, 417, 501, 585, 669};
+  std::string m =
+      "`\n\tfunction getPickBackground(num)\n\t\treturn \"topem\"\n\tend\n`\nmenu\n{\n\tname 'WORLD_PICKPARTY'\n"
+      "\talign center bottom\n\tsize 1024 85\n\tonOpen \"confirmRemove = nil; Infinity_SetBackground('BACKGROUND_PICKPARTY')\"\n";
+  for (int k = 0; k < 6; ++k) {
+    const std::string n = std::to_string(k);
+    m += "\tlabel\n\t{\n\t\tarea " + std::to_string(kX[k]) + " 5 80 63\n\t\tmosaic lua \"getPickBackground(" + n + ")\"\n\t}\n";
+    m += "\tbutton\n\t{\n\t\tarea " + std::to_string(kX[k] + 2) + " 7 76 59\n\t\tbam lua \"worldScreen:GetPickPartyPortrait(" + n +
+         ")\"\n\t\tglow lua \"getPickEmptySlotGlow(" + n + ")\"\n\t\tgreyscale lua \"worldScreen:IsPickPartySpriteDead(" + n +
+         ")\"\n\t\taction\n\t\t\"\n\t\t\tworldScreen:OnPickPartyPortraitButtonClick(" + n + ")\n\t\t\"\n\t}\n";
+  }
+  m += "\tbutton\n\t{\n\t\tenabled \"not confirmRemove\"\n\t\tarea 845 3 145 39\n\t\tbam SHRTBUTT\n\t}\n"
+       "\ttext\n\t{\n\t\tenabled \"not reformFromRecord\" -- only display the help text when party overflows.\n"
+       "\t\tarea 215 72 586 10\n\t}\n\t\n}\nmenu\n{\n\tname 'NEXT'\n\tlabel\n\t{\n\t\tarea 252 5 80 63\n\t}\n}\n";
+  return m;
+}
+
+static int Count(const std::string& s, const std::string& what) {
+  int n = 0;
+  for (size_t at = s.find(what); at != std::string::npos; at = s.find(what, at + 1)) ++n;
+  return n;
+}
+
+TEST_CASE("party pick: Reform Party gets eight portrait slots left of the buttons") {
+  const std::string ui = PickMenu();
+  std::string why = "x";
+  const std::string out = party::PickPartyLayout(ui, 8, &why);
+  CHECK(why.empty());
+  for (int k = 0; k < 8; ++k) {
+    const std::string n = "(" + std::to_string(k) + ")";
+    CHECK_MSG(Count(out, "getPickBackground" + n + "\"") == 1, n.c_str());
+    CHECK_MSG(Count(out, "GetPickPartyPortrait" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "OnPickPartyPortraitButtonClick" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "IsPickPartySpriteDead" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "getPickEmptySlotGlow" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k)) + " 5 80 63") == 1, n.c_str());
+    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k) + 2) + " 7 76 59") == 1, n.c_str());
+  }
+  CHECK(party::PickSlotX(7) + 80 < 845);  // the last slot ends before Remove/Done
+  CHECK(Count(out, "area 845 3 145 39") == 1 && Count(out, "area 215 72 586 10") == 1);
+  // the slot 7 button comes before the Remove button, and the next menu is untouched
+  CHECK(out.find("OnPickPartyPortraitButtonClick(7)") < out.find("area 845"));
+  CHECK(out.substr(out.find("name 'NEXT'")) == ui.substr(ui.find("name 'NEXT'")));
+  CHECK(out.substr(0, out.find("\tlabel")) == ui.substr(0, ui.find("\tlabel")));
+  // the engine's own menu with 6, or run twice: as it is
+  CHECK(party::PickPartyLayout(ui, 6, &why) == ui && !why.empty());
+  CHECK(party::PickPartyLayout(out, 8, &why) == out && why == "the menu already has a seventh slot");
+  CHECK(party::PickPartyLayout("menu\n{\n}\n", 8, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
+}

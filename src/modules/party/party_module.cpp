@@ -10,8 +10,10 @@
 #include "core/log.h"
 #include "engine/dialog.h"
 #include "engine/lua.h"
+#include "engine/menu.h"
 #include "engine/party.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/party/pick_party.h"
 
 namespace pstf::party {
 namespace {
@@ -127,6 +129,16 @@ int __cdecl LuaBanter(engine::LuaState* L) {
   return 1;
 }
 
+// Reform Party: eight portrait slots (seven companions besides the Nameless One, and one who wants to join).
+constexpr int kPickSlots = 8;
+std::string PickTransform(const std::string& ui) {
+  std::string why;
+  std::string out = PickPartyLayout(ui, kPickSlots, &why);
+  if (why.empty()) Log("party: Reform Party menu has %d portrait slots", kPickSlots);
+  else Log("party: Reform Party menu left as it is: %s", why.c_str());
+  return out;
+}
+
 void LiveParty(std::string_view id, int v) {
   if (id == "party.formation8") engine::SetFormation8(v != 0);
   else if (id == "party.player_series") engine::SetPlayerSeries(v != 0);
@@ -143,6 +155,7 @@ void InstallParty(const IniMap& ini) {
   engine::SetFormation8(IniBool(ini, "party.formation8", true));
   engine::SetPlayerSeries(IniBool(ini, "party.player_series", true));
   if (!engine::InstallParty8()) return;
+  engine::AddMenuTransform(&PickTransform);
   if (engine::Formation8Hooked()) RegisterLive("party.formation8", &LiveParty);
   if (engine::PlayerSeriesHooked()) RegisterLive("party.player_series", &LiveParty);
   dev::AddLuaFunction("PSTF_PartySeries", &LuaPartySeries);

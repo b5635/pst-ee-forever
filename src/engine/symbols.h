@@ -1368,6 +1368,12 @@ constexpr uint16_t kSeqReady = 7, kSeqWalk = 10;
 inline constexpr uint8_t kUseItemBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55};
 inline constexpr uint8_t kUseItemPointBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
 constexpr uint32_t kRvaUseItem = 0x436690, kRvaUseItemPoint = 0x437B90;
+// Potions drunk on the inventory screen: CScreenInventory::DrinkPotion (lin 3F86D0 L78-82, win 140331920 L42-46)
+// applies an item with file flag 0x4000 and ability type 1/5 straight onto the sprite through
+// CScreenInventory::ApplyItemOnSprite(this, slot, sprite id, ability, CAIObjectType&, CItem*) (lin 3F82B0,
+// win 140330940; its only caller): no UseItem action, so a turn-based fight never saw it. Item charges go down inside it.
+inline constexpr uint8_t kInvApplyItemBytes[] = {0x40, 0x55, 0x53, 0x56, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+constexpr uint32_t kRvaInvApplyItem = 0x330940;
 // Cursor mode: CInfGame::SetState(state, arg) (lin 36DA40, win 1402F3240) stores the state word at
 // CInfGame+0x78B0 (1402F327A `mov [rbx+78B0h], si`): 0 = normal, other = aiming a spell/ability/item.
 inline constexpr uint8_t kGameStateStoreBytes[] = {0x66, 0x89, 0xB3, 0xB0, 0x78, 0x00, 0x00};
@@ -1843,6 +1849,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("CGameSprite::SetSequence", kRvaSetSequence, kSetSequenceBytes, "lin 50A270 / win 1403E8800"),
     PSTF_SYM("CGameSprite::UseItem", kRvaUseItem, kUseItemBytes, "lin 4D5180 / win 140436690"),
     PSTF_SYM("CGameSprite::UseItemPoint", kRvaUseItemPoint, kUseItemPointBytes, "lin 4D6CB0 / win 140437B90"),
+    PSTF_SYM("CScreenInventory::ApplyItemOnSprite", kRvaInvApplyItem, kInvApplyItemBytes, "lin 3F82B0 / win 140330940"),
     PSTF_SYM("CInfGame::SetState.store", kRvaGameStateStore, kGameStateStoreBytes, "lin 36DA40 / win 1402F327A"),
     PSTF_SYM("CProjectileArea::AIUpdate", kRvaAreaAI, kAreaAIBytes, "lin 308680 / win 140262180"),
     PSTF_SYM("CPsSpellSwarmCurse::AIUpdate", kRvaSwarmAI, kSwarmAIBytes, "lin 2F8E30 / win 1402783F0"),

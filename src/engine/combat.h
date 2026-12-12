@@ -195,6 +195,10 @@ int PartyVisBits(int32_t id);
 // Item use: true once for each creature whose UseItem/UseItemPoint action ran since the last call.
 bool InstallItemUseHooks();
 bool TookItemAction(int32_t id);
+// Potions drunk on the inventory screen (CScreenInventory::ApplyItemOnSprite, symbols.h kRvaInvApplyItem): no
+// action, the effects land at once. `gate(sprite id)` runs first on the game thread; false = not drunk (no charge used).
+using InventoryUseGate = bool (*)(int32_t sprite);
+bool InstallInventoryUseHook(InventoryUseGate gate);
 
 // The engine's cursor mode (CInfGame state word): 0 = normal, other = aiming a spell, ability or item.
 int GameCursorState();

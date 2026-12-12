@@ -623,6 +623,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_walk: ok|TEST FAIL' -Close -Timeout 300`. Engine fact: an AI's
   Attack chase turns running off every tick; re-setting the walk sequence each time froze its frame (ForceRun now only
   re-sets when the cycle 4/5 must change). combat.log `AI ... path X ft of 31` lines.
+- Inventory potions in fights (`[tbc] inventory_items`; rule `InventoryUse` in economy.h, hook `engine::InstallInventoryUseHook` on
+  `CScreenInventory::ApplyItemOnSprite`, symbols.h kRvaInvApplyItem): the engine drinks a potion (item flag 0x4000, target 1/5) straight from
+  `DrinkPotion` with no UseItem action; in a fight it is the action of the one whose turn it is, anyone else is refused (log `tbc: X drinks an item
+  from the inventory` / `may not use an inventory item now`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame	bc_inventory.lua -Env
+  @{PSTF_TEST_TICK='1'} -Until 'tbc_inventory: ok|TEST FAIL' -Close` (`PSTF_InventoryUse(0)` = the toggle check). Probe `PSTF_InventoryUse([on])` ->
+  used refused on action_used. Lua: the inventory's character is global `id` after a portrait click there (`CScreenInventory::OnPortraitLClick`),
+  `characters` is keyed by sprite id and its equipment items carry no resref (match the `icon`); in a fight the portrait click is wrapped
+  (hud.cpp), tests call `pstfOrigPortraitL`.
+- Switching to real time mid-fight (`[tbc] handback_attack`, `HandBackOrders`, rule `HandBackFor` in census.h): each turn end cleared the AI's
+  actions and the nudge re-ordered the idle ones, so a script that attacks only once (on a trigger) stood still after the switch; at the hand-back
+  every idle non-party combatant gets the nudge's attack order (log `tbc: X idle at the hand-back to real time ...: ordered ...`, combat.log
+  `MODE`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_handback.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
+  'tbc_handback: ok|TEST FAIL' -Close -Timeout 400` (a thug with its scripts cleared; its first half is the toggle check). Probe `PSTF_HandBack([on])`
+  -> on backs ordered busy left. Hive thugs' own scripts attack every cycle, so they never showed it.
+- Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become eight (the engine's pick list
+  holds 10 ids). Test: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_reform.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'party8_reform: ok|TEST FAIL' -Close` (log `party: Reform Party menu has 8 portrait slots`).
 - Litany of Curses (op 358 queues RunningAttack(Morte) every AI update, no STATE bit): `tools\launch.ps1 -Save 000000990 -Lua
   tests\ingame\tbc_litany.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_litany: ok|TEST FAIL' -Close -Timeout 400` (foe beside TNO targets Morte).
 - Missile of Patience: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_mop.lua -Env @{PSTF_TEST_TICK='1';

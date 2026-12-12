@@ -1936,6 +1936,32 @@ TEST_CASE("tbc census: no nudge for a neutral that chose nothing") {
   CHECK(NudgeAllowed(128, false));
 }
 
+// Switching to real time mid-fight: idle foes get the nudge's attack, busy ones keep their own action.
+TEST_CASE("tbc census: hand-back to real time orders only the idle") {
+  CHECK(HandBackFor(true, true, false, false, true) == HandBack::Order);
+  CHECK(HandBackFor(true, false, false, false, true) == HandBack::Busy);   // its own Attack/Spell goes on
+  CHECK(HandBackFor(true, true, true, false, true) == HandBack::Busy);     // walking somewhere
+  CHECK(HandBackFor(false, true, false, false, true) == HandBack::Dead);
+  CHECK(HandBackFor(true, true, false, true, true) == HandBack::EngineDriven);  // panicked: the engine moves it
+  CHECK(HandBackFor(true, true, false, false, false) == HandBack::Neutral);
+  CHECK(std::string(HandBackName(HandBack::Busy)) == "busy with its own action");
+}
+
+// A potion drunk on the inventory screen: the drinker's turn and action, or refused; outside a fight it is free.
+TEST_CASE("tbc economy: inventory potions are the turn's action") {
+  CHECK(InventoryUse(true, true, true, true, false) == InvUse::Spend);
+  CHECK(InventoryUse(true, true, true, true, true) == InvUse::NoAction);
+  CHECK(InventoryUse(true, true, true, false, false) == InvUse::NotTurn);  // another party member's turn, or a foe's
+  CHECK(InventoryUse(true, false, true, false, false) == InvUse::Free);   // no fight
+  CHECK(InventoryUse(true, true, false, false, false) == InvUse::Free);   // the drinker is not in the fight
+  CHECK(InventoryUse(false, true, true, false, true) == InvUse::Free);    // [tbc] inventory_items=0
+  Economy e(31, 51, true);
+  e.SpendItem();
+  CHECK(e.action_used && e.act_action == 34 && !e.acting);
+  // the next order wants an action: refused, the walk is still free
+  CHECK(e.Feed(1, 0, false, 3).stop == Stop::NoAction);
+}
+
 // S142: the nudge does not send a hostile after a party member it cannot see ([tbc] nudge_sees).
 TEST_CASE("tbc census: the nudge skips invisible party members unless the AI sees invisible") {
   CHECK(NudgeTargetSeen(0, 0, 0, true) && NudgeTargetSeen(0x8, 0, 0, true));

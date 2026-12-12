@@ -60,6 +60,24 @@ constexpr int SideOfEa(uint8_t ea) { return IsFriendlyEa(ea) ? 1 : IsHostileEa(e
 // [tbc] neutral_stands is on: a neutral that picks nothing stands in real time too (S58).
 constexpr bool NudgeAllowed(uint8_t ea, bool neutral_stands) { return !neutral_stands || SideOfEa(ea) != 0; }
 
+// The player switches to real time mid-fight (the hand-back): what a combatant outside the party does next. One that
+// is idle or only waits gets the nudge's attack order (its turn ends had cleared its script's attack); one with its
+// own action or walk keeps it; a confused/panicked/berserk one and a neutral that the nudge leaves alone stand.
+enum class HandBack : uint8_t { Order, Busy, Dead, EngineDriven, Neutral };
+constexpr HandBack HandBackFor(bool alive, bool idle_action, bool has_path, bool engine_driven, bool nudge_allowed) {
+  if (!alive) return HandBack::Dead;
+  if (engine_driven) return HandBack::EngineDriven;
+  if (!idle_action || has_path) return HandBack::Busy;
+  return nudge_allowed ? HandBack::Order : HandBack::Neutral;
+}
+constexpr const char* HandBackName(HandBack h) {
+  return h == HandBack::Order          ? "attack ordered"
+         : h == HandBack::Busy         ? "busy with its own action"
+         : h == HandBack::Dead         ? "dead"
+         : h == HandBack::EngineDriven ? "confused, panicked or berserk"
+                                       : "a neutral that chose nothing";
+}
+
 // The nudge's target (S142): a party member hidden by STATE_INVISIBLE (0x10) or STATE_IMPROVEDINVISIBILITY
 // (0x400000) is not one, unless the attacker has SEEINVISIBLE (81) or TRUE_SIGHT (118): in real time its script's
 // See() would not find it, and Attack(PlayerN) needs no sight ([tbc] nudge_sees).

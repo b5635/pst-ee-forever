@@ -255,6 +255,15 @@ inline double FeetBetween(int x1, int y1, int x2, int y2) {
 
 enum class Stop : uint8_t { None, OutOfMove, NoAction, RoundDone };
 
+// A potion drunk on the inventory screen (engine: no UseItem action, the effects land at once). In a fight it is the
+// turn's action of the one whose turn it is, as a quick item on the hotbar; anyone else is refused ([tbc] inventory_items).
+enum class InvUse : uint8_t { Free, Spend, NotTurn, NoAction };
+constexpr InvUse InventoryUse(bool on, bool fight, bool user_in_fight, bool user_has_turn, bool action_used) {
+  if (!on || !fight || !user_in_fight) return InvUse::Free;  // no fight, or the drinker is not in it: vanilla
+  if (!user_has_turn) return InvUse::NotTurn;
+  return action_used ? InvUse::NoAction : InvUse::Spend;
+}
+
 struct EconomyStep {
   Stop stop = Stop::None;  // caller: ClearAI(0) + DropPath, tell the player why
   bool hold_walk = false;  // caller: skip AIUpdateWalk for this creature this frame
@@ -333,6 +342,12 @@ struct Economy {
     act_action = 0;
     did_something = false;
     nudged = false;
+  }
+  // A potion drunk on the inventory screen (InventoryUse said Spend): the action, used up at once.
+  void SpendItem() {
+    action_used = true;
+    act_action = 34;  // UseItem
+    did_something = true;
   }
   bool SawCast() {
     if (action_used) return false;

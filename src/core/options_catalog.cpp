@@ -55,12 +55,14 @@ const std::vector<Feature>& Features() {
        "# Switching in play\n"
        "Not every fight needs turns. The Turn-based / Real-time combat button on top of the bar (or Home) switches to real time with pause "
        "and back, whenever you like, even in the middle of a fight. The hotbar, the hover card and the hit chance "
-       "by the cursor stay in real time. The game remembers your choice.\n"
+       "by the cursor stay in real time. Foes you were fighting keep fighting after the switch. The game remembers "
+       "your choice.\n"
        "\n"
        "# On your turn\n"
        "- Walk up to your movement budget (31 ft by default). The line on the floor shows the cost before you click.\n"
        "- Take one action: attack, cast, use an item or a maneuver. A character with more than one attack per round "
-       "swings them all with that action.\n"
+       "swings them all with that action. A potion from the inventory is that action too, and only the character "
+       "whose turn it is can drink one.\n"
        "- Press End (or the End Turn button) when you're done.\n"
        "\n"
        "# What stays the same\n"
@@ -585,6 +587,12 @@ const std::vector<RowInfo>& RowInfos() {
       {"tbc.nudge_sees", "Idle foes skip the invisible",
        "A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility "
        "still protects you."},
+      {"tbc.handback_attack", "Foes keep fighting in real time",
+       "When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, "
+       "so they don't just stand there."},
+      {"tbc.inventory_items", "Inventory potions use your action",
+       "In a turn-based fight, drinking a potion from the inventory uses that character's action, and only the "
+       "character whose turn it is can do it."},
       {"tbc.start_sees", "Fights start on sight",
        "A foe starts a fight only if your party can see it. Leave it on, otherwise guards behind a closed door can "
        "start a fight."},

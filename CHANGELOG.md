@@ -4,6 +4,20 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.1 - 2026-12-11
+
+### Added
+- **Potions from the inventory use your action.** In a turn-based fight, drinking a potion on the inventory screen now
+  counts as that turn's action, and only the character whose turn it is can drink one. Before, anyone could drink
+  as many as they liked for free. `[tbc] inventory_items=0` brings the old behaviour back.
+
+### Fixed
+- **Foes stood still after switching to real time mid-fight.** Enemies that were between actions waited for their
+  scripts to pick something, and some scripts only attack once. Now each idle foe goes for the nearest party member it
+  can see. `[tbc] handback_attack=0` turns it off.
+- **Reform Party only showed six slots.** With an 8-member party, the last companions couldn't be seen or removed
+  there. The screen now has eight slots.
+
 ## v0.2.0 - 2026-12-10
 
 ### Added
