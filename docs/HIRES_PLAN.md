@@ -291,6 +291,20 @@ Open:
 - `lighting_shadows.lua` with HD sprites on (`lighting_sprites.lua` passes). Selection circles, hover pick (`IsOver`) and text
   heights stay engine-side: test they are unchanged.
 
+### Loot piles' ground icons x4 (done 2026-12-13)
+The items a loot pile holds (an ARE container of type 4) draw with each item's **Ground icon** field (ITM +0x44,
+iesdp itm_v1; `CItem::GetGroundIcon` lin 2714B0, up to three per pile in `CGameContainer::RefreshRenderPile` lin
+1C6CC0, drawn as FX-surface cells by `CGameContainer::Render` lin 1CADC0). PST:EE points them at five BAMs,
+`tools/hires/ground_bams.txt` (`sprites.py list` scans every ITM; the empty-field fallback GSACK01 is not in the
+game's files and never draws): WMTCOIN, WMTJEWL, WMTPOT, WMTREZR, WMTSCRL.
+
+They go through the same pipeline and the same replacement path as the creatures (`bams()` merges the list, so
+`farm.py --kinds sprites` picks them up; a pile's blit is a normal-blend FX blit like a creature composite, and
+`gl_world`'s body replacement takes the first cell whose resref has a .HDS). Probe `PSTF_HiresDrawn([PREFIX])`
+counts the replacement draws per resref. Test: `tests\ingame\hires_ground.lua` (drops one item of every icon next
+to the party, checks the counts and the `sprites` toggle; shots `logs\hground_<hd|sd>.bmp`),
+`tests\tools\test_hires_ground.py`.
+
 ### Phase 4: area animations x4 (done 2026-12-03)
 Recipe (`farm.py --kinds anims`, code in `tools/hires/area_anims.py`): 107 BAMs placed 400 times in 96 areas (candles, portals,
 furnace, gears, the Pillar of Skulls).

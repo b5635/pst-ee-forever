@@ -331,6 +331,7 @@ uint64_t g_ahead = 0;  // frames that were ready when they were needed
 uint64_t g_frame_no = 0, g_draws = 0, g_recolored = 0, g_loads = 0, g_failed = 0, g_mismatch = 0, g_evicted = 0;
 double g_load_ms_max = 0;
 std::string g_last;
+std::map<std::string, uint64_t> g_res_draws;  // replacement draws per resref (probe PSTF_HiresDrawn)
 // The draw being taken over (Want -> End).
 const Sprite* g_cur = nullptr;
 const Frame* g_cur_frame = nullptr;
@@ -990,6 +991,7 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.Vertex2f(px, py);
     }
     gl.End();
+    if (!again) ++g_res_draws[c.resref];  // probe PSTF_HiresDrawn: which .HDS files are really drawn
     if (c.fx) {
       if (!again && g_fx_dump > 0) {
         --g_fx_dump;
@@ -1146,6 +1148,27 @@ int __cdecl LuaSprites(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_HiresDrawn([PREFIX]) -> "WMTREZR=12,WMTSCRL=3": replacement draws per .HDS resref since the start (the
+// re-draws that put an HD picture over the engine's), PREFIX filters by resref prefix, case-insensitive.
+// Test probe: which sprites the module really draws — the loot piles' ground icons (WMT*, ground_bams.txt) too.
+int __cdecl LuaDrawn(engine::LuaState* L) {
+  const std::string pref = engine::LuaStringArg(L, 1);
+  std::string b;
+  size_t n = 0;
+  for (const auto& [res, count] : g_res_draws) {
+    if (!pref.empty() && _strnicmp(res.c_str(), pref.c_str(), pref.size()) != 0) continue;
+    if (n) b += ",";
+    b += res;
+    b += "=";
+    b += std::to_string(count);
+    if (++n >= 64) break;
+  }
+  if (b.empty()) b = "none";
+  Log("lua: PSTF_HiresDrawn(%s) -> %s", pref.c_str(), b.c_str());
+  engine::LuaPushString(L, b.c_str());
+  return 1;
+}
+
 // PSTF_ScratchQuad() -> "base=14601AEC0 s0=x,y s1=x,y". The scratch-surface region our HD sprite
 // replacement re-draws after a batch flush; base 0 = the engine's scratch reference did not match, so
 // no re-draw is made (the sprites would then sample the first object of the batch).
@@ -1220,6 +1243,7 @@ void FindFiles(const std::wstring& dir, const wchar_t* pattern, Map* out) {
 
 void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
+  dev::AddLuaFunction("PSTF_HiresDrawn", &LuaDrawn);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible

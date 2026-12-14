@@ -4,8 +4,10 @@
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/farm.py --kinds sprites ...    upscales (all PCs) and builds
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/sprites.py build  [--who "Nameless One"] [--only REGEX] [--out DIR] [--force]
   ...                                                         status [--who ..] [--only ..]
+  python -I tools/hires/sprites.py list                     rewrite ground_bams.txt from the ITM files
 
-Every BAM of the creatures (tools/sprite_depth/character_bams.txt) becomes clips of one frame after the other, cycle by cycle
+Every BAM of the creatures (tools/sprite_depth/character_bams.txt) and of the loot piles' ground icons
+(ground_bams.txt, `list` writes it: the ITM Ground icon field) becomes clips of one frame after the other, cycle by cycle
 (directions in a row), on floor brown: on black the frames get a dotted rim, on a key colour the body takes the tint.
 infer_each(): every frame is encoded and decoded alone, and the model sees them all in a row, so details stay put and nothing
 smears. (As a plain video, infer(), four frames share one latent: fast arms and wings turn to rags. Only for pictures held for four.)
@@ -30,6 +32,7 @@ import upscale as U  # noqa: E402
 WORK = r"D:\hires\work\sprites\each"
 TMP = r"D:\hires\work\tmp"
 OUT = r"C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\assets\hires\sprites"
+GROUND_FILE = os.path.join(HERE, "ground_bams.txt")
 SCALE, BG = 4, (92, 78, 64)
 MARGIN = 1              # x1 px around a frame in the .HDS (the smooth outline reaches a little past the frame)
 CLIP_PX = 800_000       # x1 pixels per clip: 50,000 tokens, fine on 8 GB
@@ -55,7 +58,53 @@ def bams(who, only):
     for k, pat in enumerate(FIRST):
       if re.match(pat, src): return k, x[0]
     return len(FIRST), x[0]
-  return [n for n, _ in sorted(out, key=order)]
+  names = [n for n, _ in sorted(out, key=order)]
+  # the loot piles' ground icons (ground_bams.txt): the same pipeline, after the creatures
+  if os.path.exists(GROUND_FILE):
+    have = set(names)
+    for line in open(GROUND_FILE, encoding="utf-8"):
+      if line[0] == "#" or "\t" not in line: continue
+      name = line.rstrip("\n").split("\t")[0]
+      if name not in have and (not only or re.search(only, name, re.I)):
+        names.append(name)
+  return names
+
+
+def ground_scan():
+  """(BAM, why) for every ground-icon BAM an ITM points at, for ground_bams.txt.
+
+  The engine draws the items of a loot pile (an ARE container of type 4) with each item's Ground icon field
+  (ITM +0x44, iesdp itm_v1; CItem::GetGroundIcon lin 2714B0 reads it, up to three per pile in
+  CGameContainer::RefreshRenderPile lin 1C6CC0). The fallback for an empty field, GSACK01, is not in
+  PST:EE's files, so it never draws. Items whose field holds anything but a resref the game has draw nothing."""
+  import ieres
+  key = ieres.load_key()
+  have = {n for n, e in key if e == "BAM"}
+  cnt = {}
+  for n, e in key:
+    if e != "ITM": continue
+    d = ieres.read(n, "ITM")
+    if d is None or len(d) < 0x4C: continue
+    r = d[0x44:0x4C].decode("latin1").strip("\x00 ").strip()
+    if r and r.isalnum() and r.upper() in have: cnt[r.upper()] = cnt.get(r.upper(), 0) + 1
+  return [(b, f"ITM ground icon, {c} items") for b, c in sorted(cnt.items())]
+
+
+def list_ground():
+  rows = ground_scan()
+  with open(GROUND_FILE, "w", encoding="utf-8", newline="\n") as f:
+    f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n")
+    f.write("# Ground-icon BAMs of PST:EE 3.2.2's loot piles, written by `python -I tools/hires/sprites.py list`.\n")
+    f.write("# How: every ITM's Ground icon field (+0x44) that names a BAM the game has (CItem::GetGroundIcon;\n")
+    f.write("# the empty-field fallback GSACK01 is not in the game's files and never draws). The hires module\n")
+    f.write("# draws these through the same .HDS path as the creatures: a pile's icons are FX-surface cells\n")
+    f.write("# (CGameContainer::Render lin 1CADC0), replaced like any other sprite blit.\n")
+    f.write(f"# {len(rows)} BAMs. Columns: BAM <tab> source\n")
+    for name, src in rows:
+      f.write(f"{name}\t{src}\n")
+  print(f"list: {len(rows)} ground-icon BAMs written to {GROUND_FILE}")
+  for name, src in rows:
+    print(f"  {name}  {src}")
 
 
 def body(idx):
@@ -511,11 +560,11 @@ def status(a):
 
 if __name__ == "__main__":
   ap = argparse.ArgumentParser()
-  ap.add_argument("cmd", choices=["build", "status"])
+  ap.add_argument("cmd", choices=["build", "status", "list"])
   ap.add_argument("--who", default="Nameless One")
   ap.add_argument("--only", default="")
   ap.add_argument("--out", default=OUT)
   ap.add_argument("--force", action="store_true")
   ap.add_argument("--jobs", type=int, default=6, help="build: BAMs at a time")
   a = ap.parse_args()
-  {"build": build, "status": status}[a.cmd](a)
+  {"build": build, "status": status, "list": lambda a: list_ground()}[a.cmd](a)

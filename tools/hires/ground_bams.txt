@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Ground-icon BAMs of PST:EE 3.2.2's loot piles, written by `python -I tools/hires/sprites.py list`.
+# How: every ITM's Ground icon field (+0x44) that names a BAM the game has (CItem::GetGroundIcon;
+# the empty-field fallback GSACK01 is not in the game's files and never draws). The hires module
+# draws these through the same .HDS path as the creatures: a pile's icons are FX-surface cells
+# (CGameContainer::Render lin 1CADC0), replaced like any other sprite blit.
+# 5 BAMs. Columns: BAM <tab> source
+WMTCOIN	ITM ground icon, 3 items
+WMTJEWL	ITM ground icon, 61 items
+WMTPOT	ITM ground icon, 10 items
+WMTREZR	ITM ground icon, 313 items
+WMTSCRL	ITM ground icon, 184 items
