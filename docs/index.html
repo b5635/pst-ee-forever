@@ -28,13 +28,14 @@
       <span class="sub">Planescape: Torment · Enhanced Edition</span>
     </div>
     <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
-    <nav class="main">
-      <a href="#features">Features</a>
-      <a href="#compare">Compare</a>
-      <a href="#gameplay">Gameplay</a>
-      <a href="#tech">Technical</a>
-      <a class="cta" href="#download">Download</a>
-    </nav>
+    <nav class="main" id="mainnav">
+        <a href="index.html#features">Features</a>
+        <a href="compare.html">Compare</a>
+        <a href="gameplay.html">Gameplay</a>
+        <a href="index.html#tech">Technical</a>
+        <a href="index.html#download">Download</a>
+        <a class="btn btn-gold" href="index.html#download">Download</a>
+      </nav>
   </div>
 </header>
 
@@ -387,360 +388,65 @@
 </section>
 
 <!-- ================= GALLERY ================= -->
-<section id="compare" class="alt">
+<section id="compare-teaser">
   <div class="wrap">
     <div class="reveal">
-      <div class="kicker">Interactive Gallery</div>
+      <div class="kicker">Interactive gallery</div>
       <h2>Before / after, side by side</h2>
-      <p class="lede">Drag the handle on any picture, or play the clips. Every pair is the same
-        scene, the same frame or the same sequence — captured from the installed game.</p>
+      <p class="lede">Drag the handle on any picture, play the clips: same scene, same frame, captured from the
+        installed game with the mod on and off. The full gallery - thirty-plus pairs, the raw sprite strips and the
+        animated wipes - lives on its own page.</p>
     </div>
-    <div class="filters reveal" role="group" aria-label="Gallery categories">
-      <button class="on" data-cat="all">All</button>
-      <button data-cat="areas">Areas</button>
-      <button data-cat="creatures">Creatures</button>
-      <button data-cat="spells">Spells</button>
-      <button data-cat="effects">Effects</button>
-      <button data-cat="lighting">Lighting</button>
-      <button data-cat="animations">Animations</button>
-      <button data-cat="interface">Interface</button>
-      <button data-cat="combat">Combat</button>
-    </div>
-    <div class="gal">
-      <div class="item" data-cat="areas">
+    <div class="grid2 reveal">
+      <div>
         <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/areas/mortuary_enh.jpg" alt="Mortuary enhanced" loading="lazy">
-          <div class="top"><img src="assets/img/areas/mortuary_van.jpg" alt="Mortuary vanilla" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Forever</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare Mortuary">
+          <img class="img-after" src="assets/img/areas/hivenight_enh.jpg" alt="The Hive at night with HD art and dynamic lighting" loading="lazy">
+          <div class="top"><img src="assets/img/areas/hivenight_van.jpg" alt="The Hive at night, vanilla" loading="lazy"></div>
+          <span class="tag l">Vanilla</span><span class="tag r">HD + Lighting</span>
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare vanilla and enhanced">
         </div>
-        <h4>The Mortuary</h4><p>HD areas, creatures and effects at the game's first rooms.</p>
+        <p class="cap"><b>The Hive, night.</b> Same save, same position, both builds.</p>
       </div>
-      <div class="item" data-cat="areas">
+      <div>
         <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/areas/corpse_enh.jpg" alt="Smoldering Corpse Bar enhanced" loading="lazy">
-          <div class="top"><img src="assets/img/areas/corpse_van.jpg" alt="Smoldering Corpse Bar vanilla" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Forever</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare Smoldering Corpse Bar">
-        </div>
-        <h4>Smoldering Corpse Bar</h4><p>Where Ignus holds court — interior HD art.</p>
-      </div>
-      <div class="item" data-cat="areas">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/areas/festhall_enh.jpg" alt="Civic Festhall enhanced" loading="lazy">
-          <div class="top"><img src="assets/img/areas/festhall_van.jpg" alt="Civic Festhall vanilla" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Forever</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare Civic Festhall">
-        </div>
-        <h4>Civic Festhall, Clerk's Ward</h4><p>Interiors at 4× resolution.</p>
-      </div>
-      <div class="item" data-cat="areas">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/areas/curst_enh.jpg" alt="Curst enhanced" loading="lazy">
-          <div class="top"><img src="assets/img/areas/curst_van.jpg" alt="Curst vanilla" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Forever</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare Curst">
-        </div>
-        <h4>Curst</h4><p>Cracked stone and dust in the outland town.</p>
-      </div>
-      <div class="item" data-cat="areas">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Animated vanilla to HD wipe" poster="assets/img/hero/emoric_wipe_poster.jpg">
-            <source src="assets/video/emoric_wipe.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Vanilla ⇄ HD, animated</h4><p>A wipe that sweeps between the two, same recording.</p>
-      </div>
-      <div class="item" data-cat="creatures">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/hd_sprites_after.jpg" alt="HD sprites" loading="lazy">
-          <div class="top"><img src="assets/img/compare/hd_sprites_before.jpg" alt="Original sprites" loading="lazy"></div>
+          <img class="img-after" src="assets/img/compare/hd_sprites_after.jpg" alt="Creature sprites, upscaled" loading="lazy">
+          <div class="top"><img src="assets/img/compare/hd_sprites_before.jpg" alt="Creature sprites, original" loading="lazy"></div>
           <span class="tag l">Original</span><span class="tag r">HD</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare sprites">
+          <div class="handle"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Compare original and upscaled sprites">
         </div>
-        <h4>Creature sprites</h4><p>Upscaled frames, crisp outlines, same palette.</p>
-      </div>
-      <div class="item" data-cat="creatures">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/hd_portraits_after.jpg" alt="HD portraits" loading="lazy">
-          <div class="top"><img src="assets/img/compare/hd_portraits_before.jpg" alt="Original portraits" loading="lazy"></div>
-          <span class="tag l">Original</span><span class="tag r">HD</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare portraits">
-        </div>
-        <h4>Portraits</h4><p>The cast at 4×, with extra in-between frames for the bottom bar.</p>
-      </div>
-      <div class="item" data-cat="spells">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/hd_effects_after.jpg" alt="HD effects" loading="lazy">
-          <div class="top"><img src="assets/img/compare/hd_effects_before.jpg" alt="Original effects" loading="lazy"></div>
-          <span class="tag l">Original</span><span class="tag r">HD</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare effects">
-        </div>
-        <h4>Spell effects</h4><p>One animation frame, original vs upscaled and cleaned.</p>
-      </div>
-      <div class="item" data-cat="spells">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Big spell clip" poster="assets/img/hero/big_spell_poster.jpg">
-            <source src="assets/video/big_spell.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Big spells</h4><p>HD effect frames with the interface kept on screen.</p>
-      </div>
-      <div class="item" data-cat="effects">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/bloom_after.jpg" alt="Bloom" loading="lazy">
-          <div class="top"><img src="assets/img/compare/bloom_before.jpg" alt="No bloom" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">Bloom</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare bloom gallery">
-        </div>
-        <h4>Bloom &amp; glow</h4><p>Run-time emissive pass; solid objects never glow.</p>
-      </div>
-      <div class="item" data-cat="effects">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Status effects clip" poster="assets/img/hero/statusfx_poster.jpg">
-            <source src="assets/video/statusfx.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Status particles</h4><p>Panic, stun, blindness, poison, silence; elemental hit flashes.</p>
-      </div>
-      <div class="item" data-cat="lighting">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/lighting_after.jpg" alt="Lit" loading="lazy">
-          <div class="top"><img src="assets/img/compare/lighting_before.jpg" alt="Unlit" loading="lazy"></div>
-          <span class="tag l">Vanilla</span><span class="tag r">Lit</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare lighting gallery">
-        </div>
-        <h4>Spell lighting</h4><p>Spells light the ground they fall on.</p>
-      </div>
-      <div class="item" data-cat="lighting">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/anim_lights_after.jpg" alt="Animation lights" loading="lazy">
-          <div class="top"><img src="assets/img/compare/anim_lights_before.jpg" alt="No animation lights" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">On</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare area lights">
-        </div>
-        <h4>Torches &amp; braziers</h4><p>Area flames become real lights, seated on their walls.</p>
-      </div>
-      <div class="item" data-cat="lighting">
-        <div class="ba" data-ba>
-          <img class="img-after" src="assets/img/compare/point_shadows_after.jpg" alt="Point shadows" loading="lazy">
-          <div class="top"><img src="assets/img/compare/point_shadows_before.jpg" alt="No point shadows" loading="lazy"></div>
-          <span class="tag l">Off</span><span class="tag r">On</span>
-          <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare point shadows">
-        </div>
-        <h4>Shadows from every light</h4><p>Each torch throws the crowd's cut-out shadows.</p>
-      </div>
-      <div class="item" data-cat="lighting">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Night lighting clip" poster="assets/img/hero/lighting_spells_night_poster.jpg">
-            <source src="assets/video/lighting_spells_night.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Fights in the dark</h4><p>The Hive at night: spell glow lighting the street.</p>
-      </div>
-      <div class="item" data-cat="animations">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Interpolation side-by-side" poster="assets/img/hero/smooth_poster.jpg">
-            <source src="assets/video/smooth.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Original ⇄ interpolated</h4><p>Same sequence, synced, side by side.</p>
-      </div>
-      <div class="item" data-cat="animations">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Ax of Torment smooth clip" poster="assets/img/hero/smooth_ax_poster.jpg">
-            <source src="assets/video/smooth_ax.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Ax of Torment</h4><p>Stepped vs blended flight, then slow motion.</p>
-      </div>
-      <div class="item" data-cat="interface">
-        <div class="frame"><img src="assets/img/ui/options_window.png" alt="Options window" loading="lazy"></div>
-        <h4>Options window</h4><p>Pages, clips, sliders, badges, search, update button.</p>
-      </div>
-      <div class="item" data-cat="interface">
-        <div class="frame"><img src="assets/img/ui/menu_title.jpg" alt="Menu title" loading="lazy"></div>
-        <h4>Main menu</h4><p>The plate reads “Torment Forever”.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Maneuvers clip" poster="assets/img/hero/maneuvers_poster.jpg">
-            <source src="assets/video/maneuvers.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Maneuvers</h4><p>Run, Withdraw, Block, Trip, Knockdown — and the attack die.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame"><img src="assets/img/ui/tbc_aoo.png" alt="Attack of opportunity" loading="lazy"></div>
-        <h4>Attacks of opportunity</h4><p>Walking out of a thug's reach costs you.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Gore clip gallery" poster="assets/img/hero/blood_poster.jpg">
-            <source src="assets/video/blood.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Gore</h4><p>Material-aware blood, crits, drips and floor stains.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Turn-based fight HUD clip" poster="assets/img/hero/tbc_fight_poster.jpg">
-            <source src="assets/video/tbc_fight.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>The fight HUD</h4><p>Initiative strip, hotbar and party column in action.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Attack die clip" poster="assets/img/hero/attack_die_poster.jpg">
-            <source src="assets/video/attack_die.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>The attack die</h4><p>Spins for every swing, stops on the engine's real roll.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Initiative dice clip" poster="assets/img/hero/init_dice_poster.jpg">
-            <source src="assets/video/init_dice.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Initiative</h4><p>Everyone rolls when the fight starts.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Combat text clip" poster="assets/img/hero/combat_text_poster.jpg">
-            <source src="assets/video/combat_text.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Combat text</h4><p>Numbers coloured by damage type, crits, misses, save banners.</p>
-      </div>
-      <div class="item" data-cat="combat">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Conditions clip" poster="assets/img/hero/conditions_poster.jpg">
-            <source src="assets/video/conditions.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Conditions</h4><p>Paralyzed, unconscious and friends, shown and struck through.</p>
-      </div>
-      <div class="item" data-cat="effects">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Damage numbers clip" poster="assets/img/hero/damage_poster.jpg">
-            <source src="assets/video/damage.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Damage by element</h4><p>Fire, cold, lightning and acid hits each read differently.</p>
-      </div>
-      <div class="item" data-cat="effects">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Bleeding clip" poster="assets/img/hero/bleeding_poster.jpg">
-            <source src="assets/video/bleeding.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Bleeding out</h4><p>Hurt creatures drip, and the floor keeps the stains.</p>
-      </div>
-      <div class="item" data-cat="areas">
-        <div class="frame"><img src="assets/img/ui/hires_hive.png" alt="Hive vanilla vs HD composite" loading="lazy"></div>
-        <h4>The Hive, full size</h4><p>Vanilla left, HD areas, creatures and effects right.</p>
-      </div>
-      <div class="item" data-cat="lighting">
-        <div class="frame"><img src="assets/img/ui/lighting_night.png" alt="Hive night vanilla vs Forever composite" loading="lazy"></div>
-        <h4>Night, vanilla vs Forever</h4><p>The flat blue tint replaced by real pools of light.</p>
-      </div>
-      <div class="item" data-cat="creatures">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="8-member formation clip" poster="assets/img/hero/formation8_poster.jpg">
-            <source src="assets/video/formation8.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Eight in formation</h4><p>The party column grows to eight, formations included.</p>
-      </div>
-      <div class="item" data-cat="areas">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="Animated vanilla to HD wipe, fortress" poster="assets/img/hero/fortress_wipe_poster.jpg">
-            <source src="assets/video/fortress_wipe.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>Vanilla ⇄ HD, animated II</h4><p>Another sweep of the same recording.</p>
-      </div>
-      <div class="item" data-cat="spells">
-        <div class="frame player">
-          <video muted loop playsinline preload="metadata" aria-label="3D d20 clip" poster="assets/img/hero/die3d_poster.jpg">
-            <source src="assets/video/die3d.mp4" type="video/mp4">
-          </video>
-          <button class="playbtn" aria-label="Play">▶</button>
-          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-        </div>
-        <h4>The d20</h4><p>A real 3D die that tumbles, lands and shows the total.</p>
+        <p class="cap"><b>Creature sprites.</b> The same frame, upscaled and edge-cleaned.</p>
       </div>
     </div>
+    <p class="reveal"><a class="btn btn-gold" href="compare.html">Open the compare gallery</a></p>
   </div>
 </section>
 
+
 <!-- ================= GAMEPLAY ================= -->
-<section id="gameplay">
+<section id="gameplay-teaser" class="alt">
   <div class="wrap">
     <div class="reveal">
-      <div class="kicker">Gameplay</div>
-      <h2>Recorded from the installed game</h2>
-      <p class="lede">Every clip below was captured from a real play session — exploration,
-        spellcasting, turn-based fights and the lighting they cast. Click any card to play it large.</p>
+      <div class="kicker">Recorded from the installed game</div>
+      <h2>Gameplay</h2>
+      <p class="lede">Three of the recordings - the rest, plus the vertical Shorts, on the gameplay page.</p>
     </div>
     <div class="vgrid reveal">
-      <div class="frame" data-modal="assets/video/exploration_hive.mp4" data-caption="<b>The Hive, day.</b> HD areas and creatures while the party explores." style="cursor:pointer">
-        <img src="assets/img/hero/exploration_hive_poster.jpg" alt="Exploring the Hive" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/combat_curst.mp4" data-caption="<b>Curst.</b> A turn-based fight against zombie workers." style="cursor:pointer">
-        <img src="assets/img/hero/combat_curst_poster.jpg" alt="Combat in Curst" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/combat_melee_night.mp4" data-caption="<b>The Hive, night.</b> Turn-based melee with the attack die and dynamic lighting." style="cursor:pointer">
-        <img src="assets/img/hero/combat_melee_night_poster.jpg" alt="Night melee" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/hero_night.mp4" data-caption="<b>Ignus in the Hive.</b> Firelight in the dark." style="cursor:pointer">
-        <img src="assets/img/hero/hero_night_poster.jpg" alt="Ignus lighting the street" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/lighting_spells_night.mp4" data-caption="<b>Spells at night.</b> Glow and bloom over the street." style="cursor:pointer">
-        <img src="assets/img/hero/lighting_spells_night_poster.jpg" alt="Spells at night" loading="lazy">
+      <div class="frame" data-modal="assets/video/hero_night.mp4" data-caption="<b>Ignus in the Hive.</b> Night melee under firelight." style="cursor:pointer">
+        <img src="assets/img/hero/hero_night_poster.jpg" alt="<b>Ignus in the Hive.</b> Night melee under firelight." loading="lazy">
       </div>
       <div class="frame" data-modal="assets/video/combat_turnbased.mp4" data-caption="<b>Turn-based combat.</b> Initiative cards, turns and combat text." style="cursor:pointer">
-        <img src="assets/img/hero/combat_turnbased_poster.jpg" alt="Turn-based combat" loading="lazy">
+        <img src="assets/img/hero/combat_turnbased_poster.jpg" alt="<b>Turn-based combat.</b> Initiative cards, turns and combat text." loading="lazy">
+      </div>
+      <div class="frame" data-modal="assets/video/lighting_spells_night.mp4" data-caption="<b>Spells at night.</b> Glow and bloom over the street." style="cursor:pointer">
+        <img src="assets/img/hero/lighting_spells_night_poster.jpg" alt="<b>Spells at night.</b> Glow and bloom over the street." loading="lazy">
       </div>
     </div>
+    <p class="reveal"><a class="btn btn-gold" href="gameplay.html">Open the gameplay page</a></p>
   </div>
 </section>
+
 
 <!-- ================= TECH ================= -->
 <section id="tech" class="alt">
@@ -850,6 +556,53 @@
   </div>
 </section>
 
+<section id="shorts" class="alt">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Sixty seconds each</div>
+      <h2>Shorts from the capture rig</h2>
+      <p class="lede">Vertical clips cut from the same recordings - every one of them the installed
+        game, mod on. Click a cover to load the player here; nothing loads until you ask.</p>
+    </div>
+    <div class="shorts reveal">
+      <button class="short" data-vid="Tl6QsnAJjfI" data-title="PST:EE Forever beta trailer">
+        <img src="https://i.ytimg.com/vi/Tl6QsnAJjfI/oar2.jpg" alt="PST:EE Forever beta trailer" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">PST:EE Forever beta trailer</span>
+      </button>
+      <button class="short" data-vid="_zjyLkb55OQ" data-title="What if Planescape Torment had Baldur's Gate 3 combat?">
+        <img src="https://i.ytimg.com/vi/_zjyLkb55OQ/oar2.jpg" alt="What if Planescape Torment had Baldur's Gate 3 combat?" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">What if Planescape Torment had Baldur's Gate 3 combat?</span>
+      </button>
+      <button class="short" data-vid="wi5b9JIyea0" data-title="Planescape Torment, but high resolution">
+        <img src="https://i.ytimg.com/vi/wi5b9JIyea0/oar2.jpg" alt="Planescape Torment, but high resolution" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">Planescape Torment, but high resolution</span>
+      </button>
+      <button class="short" data-vid="4Vi0npYPT44" data-title="Spells with dynamic lights and fluid animation">
+        <img src="https://i.ytimg.com/vi/4Vi0npYPT44/oar2.jpg" alt="Spells with dynamic lights and fluid animation" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">Spells with dynamic lights and fluid animation</span>
+      </button>
+      <button class="short" data-vid="Jecto2J84dk" data-title="Light casting shadows and sun shadows">
+        <img src="https://i.ytimg.com/vi/Jecto2J84dk/oar2.jpg" alt="Light casting shadows and sun shadows" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">Light casting shadows and sun shadows</span>
+      </button>
+      <button class="short" data-vid="LeBOyU9dYSU" data-title="What if Planescape Torment was fully voiced?">
+        <img src="https://i.ytimg.com/vi/LeBOyU9dYSU/oar2.jpg" alt="What if Planescape Torment was fully voiced?" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">What if Planescape Torment was fully voiced?</span>
+      </button>
+      <button class="short" data-vid="tAdvb-4W1hY" data-title="Reading the journal out loud as you play">
+        <img src="https://i.ytimg.com/vi/tAdvb-4W1hY/oar2.jpg" alt="Reading the journal out loud as you play" loading="lazy">
+        <span class="playbtn">&#9654;</span>
+        <span class="stitle">Reading the journal out loud as you play</span>
+      </button>
+    </div>
+  </div>
+</section>
 <footer>
   <div class="wrap cols">
     <div>

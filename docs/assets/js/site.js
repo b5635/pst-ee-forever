@@ -181,4 +181,18 @@
       a.addEventListener('click', function () { nav.classList.remove('open'); });
     });
   }
+
+  // Shorts: covers stay plain until clicked, then the player loads in place.
+  document.addEventListener('click', function (e) {
+    var s = e.target.closest ? e.target.closest('.short') : null;
+    if (!s || s.dataset.loaded) return;
+    s.dataset.loaded = '1';
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube.com/embed/' + s.dataset.vid + '?autoplay=1';
+    f.title = s.dataset.title || 'YouTube short';
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    f.allowFullscreen = true;
+    s.textContent = '';
+    s.appendChild(f);
+  });
 })();

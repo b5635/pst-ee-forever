@@ -72,6 +72,7 @@ class CDP:
         return await fut
 
 
+TAG = "main"
 async def shot(cdp, name, width, height, dsf, mobile, url):
     for m, kw in (("Page.enable", {}), ("Runtime.enable", {}), ("Log.enable", {}),
                   ("Network.enable", {}),
@@ -100,7 +101,7 @@ async def shot(cdp, name, width, height, dsf, mobile, url):
     if "result" not in m:
         print(f"shot {name} failed: {m}")
         return
-    path = os.path.join(OUT, f"_qa_{name}.png")
+    path = os.path.join(OUT, f"_qa_{TAG}_{name}.png")
     with open(path, "wb") as f:
         f.write(base64.b64decode(m["result"]["data"]))
     print(f"shot {name}: {os.path.getsize(path) / 1e3:.0f} KB")
@@ -109,7 +110,10 @@ async def shot(cdp, name, width, height, dsf, mobile, url):
 async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://127.0.0.1:8123/")
+    ap.add_argument("--tag", default="main")
     args = ap.parse_args()
+    global TAG
+    TAG = args.tag
 
     profile = tempfile.mkdtemp(prefix="pstf_qa_")
     proc = subprocess.Popen([
