@@ -14,47 +14,31 @@
 <link rel="icon" href="assets/img/favicon.ico">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
-<body class="sub">
+<body>
 <header class="site">
   <div class="wrap">
-    <div class="brand">
-      <span class="mark">PST:EE&nbsp;FOREVER</span>
-      <span class="sub">Planescape: Torment · Enhanced Edition</span>
-    </div>
+    <div class="brand"><a href="index.html">PST:EE Forever</a></div>
     <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
-        <a href="index.html#features">Features</a>
-        <a href="compare.html">Compare</a>
-        <a href="gameplay.html">Gameplay</a>
-        <a href="index.html#tech">Technical</a>
-        <a href="index.html#download">Download</a>
-        <a class="btn btn-gold" href="index.html#download">Download</a>
-      </nav>
+      <a href="compare.html">Compare</a>
+      <a href="gameplay.html">Gameplay</a>
+      <a href="index.html#download">Download</a>
+    </nav>
   </div>
 </header><main>
   <section class="subhero">
     <div class="wrap">
-      <div class="kicker">PST:EE Forever</div>
       <h1 class="title">Compare</h1>
-      <p class="tagline">Vanilla next to the mod: the effect pipeline, draggable sliders, synced clips and the raw sprite files, frame by frame.</p>
+      <p class="tagline">Vanilla next to the mod: sliders, synced clips and the raw sprite files, frame by frame.</p>
       <p><a class="btn" href="index.html">Back to the landing page</a></p>
     </div>
   </section>
 <section id="effects-process" class="alt">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker">Spell effects &middot; the process</div>
-      <h2>Detail without losing the energy</h2>
-      <p class="lede">Every effect combines light, motion and transparency. The image improves while its
-        duration and its exact place in the fight stay unchanged - the mod never touches timing.</p>
-    </div>
-    <div class="stat-strip reveal">
-      <div class="stat"><b>237</b><span>effect BAMs upscaled</span></div>
-      <div class="stat"><b>&times;4</b><span>SeedVR2, offline</span></div>
-      <div class="stat"><b>2</b><span>lists: glow vs solid</span></div>
-      <div class="stat"><b>0</b><span>ticks of timing changed</span></div>
-    </div>
-    <div class="steps reveal">
+    <h2>Making the spell effects</h2>
+    <p class="lede">237 effect animations were upscaled and cleaned offline; durations and timing
+      in the fight stay exactly as they are.</p>
+    <div class="steps">
       <div class="step"><b>01</b><h3>SeedVR &times;4</h3><p>Each source frame is enlarged and given back
         readable detail, one frame at a time so fast limbs and flames do not smear.</p></div>
       <div class="step"><b>02</b><h3>Alpha rebuilt</h3><p>Transparency is treated on its own: a
@@ -62,28 +46,22 @@
       <div class="step"><b>03</b><h3>Per-asset rules</h3><p>Two lists decide the rest: emitters light the
         scene and bloom; solid blades, darts and gears keep their outline and never glow.</p></div>
     </div>
-    <div class="reveal">
-      <div class="kicker">Same frame &middot; before and after</div>
-      <h2>Each asset treated case by case</h2>
-      <p class="lede">One spell ships as a family of assets, and a bright projectile, a transparent symbol
-        and a ground placement do not share the same problems. Every retained file is reviewed in game,
-        not just on a clean background - the gallery's spell-effects slider below is the same scene with
-        the pass on and off.</p>
-    </div>
+    <p class="lede" style="margin-top:46px">One spell ships as a family of assets, and a bright projectile,
+      a transparent symbol and a ground placement do not share the same problems. Four cases:</p>
     <div class="eff-grid">
-      <figure class="eff-card reveal">
+      <figure class="eff-card">
         <img src="assets/img/effects/fire_ice.png" alt="Fire and Ice, at its fullest: vanilla pixel grid next to the upscaled frame" loading="lazy">
         <figcaption><b>S056FEXP</b> &middot; Fire and Ice, at its fullest<br>An emitter: the run-time lighting pass adds bloom and light from these exact pixels.</figcaption>
       </figure>
-      <figure class="eff-card reveal">
+      <figure class="eff-card">
         <img src="assets/img/effects/ice_missile.png" alt="The ice half of the same family: vanilla pixel grid next to the upscaled frame" loading="lazy">
         <figcaption><b>S056ICBM</b> &middot; The ice half of the same family<br>A missile in flight: alpha rebuilt so the trail stays translucent instead of blocky.</figcaption>
       </figure>
-      <figure class="eff-card reveal">
+      <figure class="eff-card">
         <img src="assets/img/effects/ice_trail.png" alt="Solid ice keeps its edge: vanilla pixel grid next to the upscaled frame" loading="lazy">
         <figcaption><b>S056ITRL</b> &middot; Solid ice keeps its edge<br>On the no-glow list with blades and trap darts: crisp outline, never a soft halo.</figcaption>
       </figure>
-      <figure class="eff-card reveal">
+      <figure class="eff-card">
         <img src="assets/img/effects/fire_burst.png" alt="The burst that opens the spell: vanilla pixel grid next to the upscaled frame" loading="lazy">
         <figcaption><b>S056FRBL</b> &middot; The burst that opens the spell<br>Light and transparency together; the cycle's duration and position are untouched.</figcaption>
       </figure>
@@ -92,16 +70,12 @@
 </section>
 <section id="sprites">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker">Raw files, not renders</div>
-      <h2>The sprites themselves, original over HD</h2>
-      <p class="lede">Every frame below is the game's own BAM file on top and the .HDS the mod deploys
-        underneath, at the same size and anchor: the pixel grid of the original next to the upscaled
-        art, frame by frame, looping. The floor shadow is left out of both halves on purpose - in game
-        the lighting module draws it, not the sprite.</p>
-    </div>
+    <h2>Sprites, frame by frame</h2>
+    <p class="lede">Each clip is the game's own BAM file over the deployed HD file, at the same size
+      and anchor, looping. The floor shadow is left out of both halves: in game the lighting module
+      draws it, not the sprite.</p>
     <div class="spr-grid">
-      <figure class="spr-card reveal">
+      <figure class="spr-card">
         <div class="frame player">
           <video muted loop playsinline preload="metadata" aria-label="The Nameless One, fists - original over HD">
             <source src="assets/video/tno_fist.mp4" type="video/mp4">
@@ -111,7 +85,7 @@
         </div>
         <figcaption><h3>The Nameless One, fists</h3><p class="lede">attack cycle, raw BAM frames over the deployed .HDS.</p></figcaption>
       </figure>
-      <figure class="spr-card reveal">
+      <figure class="spr-card">
         <div class="frame player">
           <video muted loop playsinline preload="metadata" aria-label="Annah's leap - original over HD">
             <source src="assets/video/annah_leap.mp4" type="video/mp4">
@@ -121,7 +95,7 @@
         </div>
         <figcaption><h3>Annah's leap</h3><p class="lede">the 49 px jump the shadow has to follow.</p></figcaption>
       </figure>
-      <figure class="spr-card reveal">
+      <figure class="spr-card">
         <div class="frame player">
           <video muted loop playsinline preload="metadata" aria-label="Ignus - original over HD">
             <source src="assets/video/ignus.mp4" type="video/mp4">
@@ -131,7 +105,7 @@
         </div>
         <figcaption><h3>Ignus</h3><p class="lede">the party's own light source, frame by frame.</p></figcaption>
       </figure>
-      <figure class="spr-card reveal">
+      <figure class="spr-card">
         <div class="frame player">
           <video muted loop playsinline preload="metadata" aria-label="The Nameless One, running - original over HD">
             <source src="assets/video/tno_run.mp4" type="video/mp4">
@@ -141,7 +115,7 @@
         </div>
         <figcaption><h3>The Nameless One, running</h3><p class="lede">the walk-and-run cycle the interpolation smooths.</p></figcaption>
       </figure>
-      <figure class="spr-card reveal">
+      <figure class="spr-card">
         <div class="frame player">
           <video muted loop playsinline preload="metadata" aria-label="Fire and Ice - original over HD">
             <source src="assets/video/fire_ice.mp4" type="video/mp4">
@@ -156,13 +130,10 @@
 </section>
 <section id="compare" class="alt">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker">Interactive Gallery</div>
-      <h2>Before / after, side by side</h2>
-      <p class="lede">Drag the handle on any picture, or play the clips. Every pair is the same
-        scene, the same frame or the same sequence — captured from the installed game.</p>
-    </div>
-    <div class="filters reveal" role="group" aria-label="Gallery categories">
+    <h2>Before / after</h2>
+    <p class="lede">Drag the handle on any picture, or play the clips. Every pair is the same scene,
+      the same frame or sequence, captured from the installed game.</p>
+    <div class="filters" role="group" aria-label="Gallery categories">
       <button class="on" data-cat="all">All</button>
       <button data-cat="areas">Areas</button>
       <button data-cat="creatures">Creatures</button>
@@ -190,7 +161,7 @@
           <span class="tag l">Vanilla</span><span class="tag r">Forever</span>
           <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare Smoldering Corpse Bar">
         </div>
-        <h4>Smoldering Corpse Bar</h4><p>Where Ignus holds court — interior HD art.</p>
+        <h4>Smoldering Corpse Bar</h4><p>Where Ignus holds court: interior HD art.</p>
       </div>
       <div class="item" data-cat="areas">
         <div class="ba" data-ba>
@@ -349,7 +320,7 @@
           <button class="playbtn" aria-label="Play">▶</button>
           <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
         </div>
-        <h4>Maneuvers</h4><p>Run, Withdraw, Block, Trip, Knockdown — and the attack die.</p>
+        <h4>Maneuvers</h4><p>Run, Withdraw, Block, Trip, Knockdown, and the attack die.</p>
       </div>
       <div class="item" data-cat="combat">
         <div class="frame"><img src="assets/img/ui/tbc_aoo.png" alt="Attack of opportunity" loading="lazy"></div>
