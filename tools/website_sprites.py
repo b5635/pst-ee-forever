@@ -124,28 +124,47 @@ def main():
         frames = bam.cycle_frames(cyc)
         font = ImageFont.load_default(size=15)
 
-        picked = []
+        src = []
         for i in frames:
             f = bam.frames[i]
             hd = hd_rgba(d, table[i], margin, scale) if i in table else None
             if hd is None:
                 continue
-            fw, fh = f.w + 2 * margin, f.h + 2 * margin
-            z = max(1, min(4, 420 // fw))
-            og = Image.fromarray(orig_rgba(bam, f, excl)).resize((f.w * z, f.h * z), Image.NEAREST)
-            hdi = Image.fromarray(hd).resize((fw * z, fh * z), Image.LANCZOS)
-            W, H = fw * z, fh * z * 2 + BAR
-            canvas = Image.new("RGBA", (W, H), BG + (255,))
-            canvas.paste(og, (margin * z, 0), og)
-            canvas.paste(hdi, (0, fh * z), hdi)
-            dr = ImageDraw.Draw(canvas)
-            dr.line([(0, fh * z - 1), (W, fh * z - 1)], fill=LINE + (200,), width=1)
-            dr.text((6, 4), "ORIGINAL x1", font=font, fill=BONE + (255,))
-            dr.text((6, fh * z + 4), "HD x4 (deployed .HDS)", font=font, fill=BONE + (255,))
-            picked.append(canvas)
-        if not picked:
+            src.append((i, f, hd))
+        if not src:
             print(f"{tag}: no frames with an upscale")
             continue
+
+        # One scale and one canvas for the whole cycle. A per-frame zoom made every frame a
+        # different size, and the video encoder then scaled frames against each other: the
+        # labels and the figures swam while the loop played.
+        fw_max = max(f.w + 2 * margin for _i, f, _hd in src)
+        fh_max = max(f.h + 2 * margin for _i, f, _hd in src)
+        z = max(1, min(4, 420 // fw_max))
+        # the foot line sits low enough that no frame's anchor puts its top edge off the row
+        cy_max = max(f.cy for _i, f, _hd in src)
+        RH = fh_max * z + 32
+        W = fw_max * z + 16
+        H = 2 * RH + BAR
+        y0 = RH + BAR
+        foot1, foot2 = 12 + (cy_max + margin) * z, y0 + 12 + (cy_max + margin) * z
+        font = ImageFont.load_default(size=15)
+
+        picked = []
+        for i, f, hd in src:
+            fw, fh = f.w + 2 * margin, f.h + 2 * margin
+            og = Image.fromarray(orig_rgba(bam, f, excl)).resize((f.w * z, f.h * z), Image.NEAREST)
+            hdi = Image.fromarray(hd).resize((fw * z, fh * z), Image.LANCZOS)
+            canvas = Image.new("RGBA", (W, H), BG + (255,))
+            # anchor on the frame's own foot point, so a leap or a run keeps its real motion
+            x0 = W // 2 - f.cx * z
+            canvas.paste(og, (x0, foot1 - f.cy * z), og)
+            canvas.paste(hdi, (x0 - margin * z, foot2 - f.cy * z - margin * z), hdi)
+            dr = ImageDraw.Draw(canvas)
+            dr.line([(0, RH + 4), (W, RH + 4)], fill=LINE + (200,), width=1)
+            dr.text((6, 4), "ORIGINAL x1", font=font, fill=BONE + (255,))
+            dr.text((6, RH + 10), "HD x4 (deployed .HDS)", font=font, fill=BONE + (255,))
+            picked.append(canvas)
 
         # video + poster
         tmp = os.path.join(ROOT, "build", "rec", "website", f"spr_{tag}")
