@@ -23,6 +23,17 @@ SHORTS = [
     ("tAdvb-4W1hY", "Reading the journal out loud as you play"),
 ]
 
+EFFECTS = [
+    ("fire_ice", "S056FEXP", "Fire and Ice, at its fullest",
+     "An emitter: the run-time lighting pass adds bloom and light from these exact pixels."),
+    ("ice_missile", "S056ICBM", "The ice half of the same family",
+     "A missile in flight: alpha rebuilt so the trail stays translucent instead of blocky."),
+    ("ice_trail", "S056ITRL", "Solid ice keeps its edge",
+     "On the no-glow list with blades and trap darts: crisp outline, never a soft halo."),
+    ("fire_burst", "S056FRBL", "The burst that opens the spell",
+     "Light and transparency together; the cycle's duration and position are untouched."),
+]
+
 SPRITES = [
     ("tno_fist", "The Nameless One, fists", "attack cycle, raw BAM frames over the deployed .HDS"),
     ("annah_leap", "Annah's leap", "the 49 px jump the shadow has to follow"),
@@ -72,10 +83,57 @@ def main():
     header = idx[idx.index("<header"):idx.index("</header>") + len("</header>")]
     footer = idx[idx.index("<footer"):idx.index("</footer>") + len("</footer>")]
     header = re.sub(r'<nav class="main".*?</nav>', NAV, header, flags=re.S)
-    compare = block(idx, '<section id="compare"')
-    gameplay = block(idx, '<section id="gameplay"')
+    # the gallery and the video grid live on the sub-pages now: lift them from there when
+    # they exist (index only carries teasers after the first run)
+    cmp_path, gp_path = os.path.join(DOCS, "compare.html"), os.path.join(DOCS, "gameplay.html")
+    cmp_src = open(cmp_path, encoding="utf-8").read() if os.path.exists(cmp_path) else idx
+    gp_src = open(gp_path, encoding="utf-8").read() if os.path.exists(gp_path) else idx
+    compare = block(cmp_src, '<section id="compare"')
+    compare = compare.replace("<h4>Spell effects</h4>", '<h4 id="eff-ingame">Spell effects</h4>', 1)
+    gameplay = block(gp_src, '<section id="gameplay"')
 
-    sprite_sec = """<section id="sprites" class="alt">
+    effects_sec = """<section id="effects-process" class="alt">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Spell effects &middot; the process</div>
+      <h2>Detail without losing the energy</h2>
+      <p class="lede">Every effect combines light, motion and transparency. The image improves while its
+        duration and its exact place in the fight stay unchanged - the mod never touches timing.</p>
+    </div>
+    <div class="stat-strip reveal">
+      <div class="stat"><b>237</b><span>effect BAMs upscaled</span></div>
+      <div class="stat"><b>&times;4</b><span>SeedVR2, offline</span></div>
+      <div class="stat"><b>2</b><span>lists: glow vs solid</span></div>
+      <div class="stat"><b>0</b><span>ticks of timing changed</span></div>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><b>01</b><h3>SeedVR &times;4</h3><p>Each source frame is enlarged and given back
+        readable detail, one frame at a time so fast limbs and flames do not smear.</p></div>
+      <div class="step"><b>02</b><h3>Alpha rebuilt</h3><p>Transparency is treated on its own: a
+        premultiplied matte, cleaned edges and a darkened rim keep glows and soft edges crisp.</p></div>
+      <div class="step"><b>03</b><h3>Per-asset rules</h3><p>Two lists decide the rest: emitters light the
+        scene and bloom; solid blades, darts and gears keep their outline and never glow.</p></div>
+    </div>
+    <div class="reveal">
+      <div class="kicker">Same frame &middot; before and after</div>
+      <h2>Each asset treated case by case</h2>
+      <p class="lede">One spell ships as a family of assets, and a bright projectile, a transparent symbol
+        and a ground placement do not share the same problems. Every retained file is reviewed in game,
+        not just on a clean background - the gallery's spell-effects slider below is the same scene with
+        the pass on and off.</p>
+    </div>
+    <div class="eff-grid">
+""" + "\n".join(
+        f"""      <figure class="eff-card reveal">
+        <img src="assets/img/effects/{tag}.png" alt="{cap}: vanilla pixel grid next to the upscaled frame" loading="lazy">
+        <figcaption><b>{res}</b> &middot; {cap}<br>{note}</figcaption>
+      </figure>""" for tag, res, cap, note in EFFECTS) + """
+    </div>
+  </div>
+</section>
+"""
+
+    sprite_sec = """<section id="sprites">
   <div class="wrap">
     <div class="reveal">
       <div class="kicker">Raw files, not renders</div>
@@ -141,8 +199,8 @@ def main():
 """)
 
     open(os.path.join(DOCS, "compare.html"), "w", encoding="utf-8").write(subpage(
-        "Compare", "Vanilla next to the mod: draggable sliders, synced clips and the raw sprite files, frame by frame.",
-        "compare.html", "sub", sprite_sec + compare))
+        "Compare", "Vanilla next to the mod: the effect pipeline, draggable sliders, synced clips and the raw sprite files, frame by frame.",
+        "compare.html", "sub", effects_sec + sprite_sec + compare))
     open(os.path.join(DOCS, "gameplay.html"), "w", encoding="utf-8").write(subpage(
         "Gameplay", "Recorded from the installed game: exploration, spellcasting, turn-based fights and the lighting they cast.",
         "gameplay.html", "sub", gameplay + shorts_sec))

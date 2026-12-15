@@ -316,3 +316,17 @@ section#sprites h3, section#gameplay h3 { margin: 4px 0 6px; font-size: 22px; co
 /* the raw sprite strips are tall and narrow: keep them a sane height in their column */
 #sprites .frame { display: flex; align-items: center; justify-content: center; }
 #sprites .frame video { width: auto; max-width: 100%; max-height: 540px; }
+
+/* effects-process: numbered steps and before/after case cards */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 44px 0 60px; }
+@media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
+.step { border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; background: rgba(255, 250, 240, .02); }
+.step b { font-size: 13px; letter-spacing: .2em; color: var(--crimson); }
+.step h3 { margin: 8px 0 6px; font-size: 20px; color: var(--bone); }
+.step p { color: var(--muted); font-size: 14.5px; }
+.eff-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; margin-top: 40px; }
+@media (max-width: 900px) { .eff-grid { grid-template-columns: 1fr; } }
+.eff-card { margin: 0; border: 1px solid var(--line); border-radius: 6px; padding: 14px; background: rgba(255, 250, 240, .02); }
+.eff-card img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.eff-card figcaption { margin-top: 10px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.eff-card figcaption b { color: var(--gold); letter-spacing: .08em; }

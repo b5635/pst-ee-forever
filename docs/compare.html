@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compare - PST:EE Forever</title>
-<meta name="description" content="Vanilla next to the mod: draggable sliders, synced clips and the raw sprite files, frame by frame.">
+<meta name="description" content="Vanilla next to the mod: the effect pipeline, draggable sliders, synced clips and the raw sprite files, frame by frame.">
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/compare.html">
 <meta property="og:title" content="Compare - PST:EE Forever">
-<meta property="og:description" content="Vanilla next to the mod: draggable sliders, synced clips and the raw sprite files, frame by frame.">
+<meta property="og:description" content="Vanilla next to the mod: the effect pipeline, draggable sliders, synced clips and the raw sprite files, frame by frame.">
 <meta property="og:image" content="assets/img/hero/og.jpg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d0b09">
@@ -36,11 +36,61 @@
     <div class="wrap">
       <div class="kicker">PST:EE Forever</div>
       <h1 class="title">Compare</h1>
-      <p class="tagline">Vanilla next to the mod: draggable sliders, synced clips and the raw sprite files, frame by frame.</p>
+      <p class="tagline">Vanilla next to the mod: the effect pipeline, draggable sliders, synced clips and the raw sprite files, frame by frame.</p>
       <p><a class="btn" href="index.html">Back to the landing page</a></p>
     </div>
   </section>
-<section id="sprites" class="alt">
+<section id="effects-process" class="alt">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="kicker">Spell effects &middot; the process</div>
+      <h2>Detail without losing the energy</h2>
+      <p class="lede">Every effect combines light, motion and transparency. The image improves while its
+        duration and its exact place in the fight stay unchanged - the mod never touches timing.</p>
+    </div>
+    <div class="stat-strip reveal">
+      <div class="stat"><b>237</b><span>effect BAMs upscaled</span></div>
+      <div class="stat"><b>&times;4</b><span>SeedVR2, offline</span></div>
+      <div class="stat"><b>2</b><span>lists: glow vs solid</span></div>
+      <div class="stat"><b>0</b><span>ticks of timing changed</span></div>
+    </div>
+    <div class="steps reveal">
+      <div class="step"><b>01</b><h3>SeedVR &times;4</h3><p>Each source frame is enlarged and given back
+        readable detail, one frame at a time so fast limbs and flames do not smear.</p></div>
+      <div class="step"><b>02</b><h3>Alpha rebuilt</h3><p>Transparency is treated on its own: a
+        premultiplied matte, cleaned edges and a darkened rim keep glows and soft edges crisp.</p></div>
+      <div class="step"><b>03</b><h3>Per-asset rules</h3><p>Two lists decide the rest: emitters light the
+        scene and bloom; solid blades, darts and gears keep their outline and never glow.</p></div>
+    </div>
+    <div class="reveal">
+      <div class="kicker">Same frame &middot; before and after</div>
+      <h2>Each asset treated case by case</h2>
+      <p class="lede">One spell ships as a family of assets, and a bright projectile, a transparent symbol
+        and a ground placement do not share the same problems. Every retained file is reviewed in game,
+        not just on a clean background - the gallery's spell-effects slider below is the same scene with
+        the pass on and off.</p>
+    </div>
+    <div class="eff-grid">
+      <figure class="eff-card reveal">
+        <img src="assets/img/effects/fire_ice.png" alt="Fire and Ice, at its fullest: vanilla pixel grid next to the upscaled frame" loading="lazy">
+        <figcaption><b>S056FEXP</b> &middot; Fire and Ice, at its fullest<br>An emitter: the run-time lighting pass adds bloom and light from these exact pixels.</figcaption>
+      </figure>
+      <figure class="eff-card reveal">
+        <img src="assets/img/effects/ice_missile.png" alt="The ice half of the same family: vanilla pixel grid next to the upscaled frame" loading="lazy">
+        <figcaption><b>S056ICBM</b> &middot; The ice half of the same family<br>A missile in flight: alpha rebuilt so the trail stays translucent instead of blocky.</figcaption>
+      </figure>
+      <figure class="eff-card reveal">
+        <img src="assets/img/effects/ice_trail.png" alt="Solid ice keeps its edge: vanilla pixel grid next to the upscaled frame" loading="lazy">
+        <figcaption><b>S056ITRL</b> &middot; Solid ice keeps its edge<br>On the no-glow list with blades and trap darts: crisp outline, never a soft halo.</figcaption>
+      </figure>
+      <figure class="eff-card reveal">
+        <img src="assets/img/effects/fire_burst.png" alt="The burst that opens the spell: vanilla pixel grid next to the upscaled frame" loading="lazy">
+        <figcaption><b>S056FRBL</b> &middot; The burst that opens the spell<br>Light and transparency together; the cycle's duration and position are untouched.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+<section id="sprites">
   <div class="wrap">
     <div class="reveal">
       <div class="kicker">Raw files, not renders</div>
@@ -212,7 +262,7 @@
           <span class="tag l">Original</span><span class="tag r">HD</span>
           <div class="handle"></div><input type="range" min="0" max="100" value="50" aria-label="Compare effects">
         </div>
-        <h4>Spell effects</h4><p>One animation frame, original vs upscaled and cleaned.</p>
+        <h4 id="eff-ingame">Spell effects</h4><p>One animation frame, original vs upscaled and cleaned.</p>
       </div>
       <div class="item" data-cat="spells">
         <div class="frame player">
