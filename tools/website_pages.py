@@ -260,7 +260,23 @@ def main():
 </section>
 """
         idx = idx.replace(compare, teaser_compare).replace(gameplay, teaser_gameplay)
-        idx = idx.replace("<footer", shorts_sec + "<footer", 1)
+        # the landing page carries four of them, next to the gameplay teaser: trailer,
+        # resolution, spell lighting, combat - the four things the page above sells
+        idx_shorts = shorts_sec.replace(
+            '<div class="kicker">Sixty seconds each</div>',
+            '<div class="kicker">Sixty seconds each</div>', 1)
+        keep = ("Tl6QsnAJjfI", "wi5b9JIyea0", "4Vi0npYPT44", "_zjyLkb55OQ")
+        import re as _re
+        for m in _re.finditer(r'      <button class="short".*?</button>\n', idx_shorts, _re.S):
+            if not any(v in m.group(0) for v in keep):
+                idx_shorts = idx_shorts.replace(m.group(0), "")
+        idx_shorts = idx_shorts.replace(
+            "game, mod on. Click a cover to load the player here; nothing loads until you ask.</p>",
+            "game, mod on. Click a cover to load the player here; nothing loads until you ask.\n"
+            "        The other three live on the gameplay page.</p>")
+        idx_shorts = idx_shorts.replace('  </div>\n</section>\n',
+                                         '    <p class="reveal"><a class="btn" href="gameplay.html">All seven on the gameplay page</a></p>\n  </div>\n</section>\n', 1)
+        idx = idx.replace("<!-- ================= TECH ================= -->", idx_shorts + "\n<!-- ================= TECH ================= -->", 1)
         idx = re.sub(r'<nav class="main".*?</nav>', NAV, idx, flags=re.S)
         open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8").write(idx)
         print("index split into teasers + shorts")
