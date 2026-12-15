@@ -81,11 +81,27 @@ def hd_rgba(d, entry, margin, scale):
     return np.asarray(img.convert("RGBA"))
 
 
-def orig_rgba(bam, f):
+def orig_rgba(bam, f, excl=()):
+    """The frame as the engine has it, optionally without the floor-shadow entries: the HD
+    files carry the figure only (the lighting module owns the shadow in game), so the
+    comparison strips drop the blob too or the HD half looks shrunken."""
     a = np.zeros((f.h, f.w, 4), np.uint8)
     a[..., :3] = bam.palette[f.idx]
-    a[..., 3] = np.where(f.idx > 0, 255, 0)
+    keep = f.idx > 0
+    for e in excl:
+        keep &= f.idx != e
+    a[..., 3] = np.where(keep, 255, 0)
     return a
+
+
+def shadow_entries(name, bam):
+    """Palette entries that are the floor shadow (not the figure), per sprite_depth's rules."""
+    r = sd.find_shadow(name, bam)
+    if r is None:
+        return (1,)
+    if r[0]:
+        return (1, r[0]) if r[1] == 0 else (r[0],)
+    return () if r[1] == 1 else (r[1],)
 
 
 def main():
@@ -102,6 +118,7 @@ def main():
             print(f"{tag}: no deployed HDS ({bam_name})")
             continue
         bam, _raw = sd.load_bam(bam_name)
+        excl = shadow_entries(bam_name, bam)
         d, table, margin, scale = load_hds(hds_path)
         cyc = max(range(len(bam.cycles)), key=lambda c: bam.cycles[c][0])
         frames = bam.cycle_frames(cyc)
@@ -115,7 +132,7 @@ def main():
                 continue
             fw, fh = f.w + 2 * margin, f.h + 2 * margin
             z = max(1, min(4, 420 // fw))
-            og = Image.fromarray(orig_rgba(bam, f)).resize((f.w * z, f.h * z), Image.NEAREST)
+            og = Image.fromarray(orig_rgba(bam, f, excl)).resize((f.w * z, f.h * z), Image.NEAREST)
             hdi = Image.fromarray(hd).resize((fw * z, fh * z), Image.LANCZOS)
             W, H = fw * z, fh * z * 2 + BAR
             canvas = Image.new("RGBA", (W, H), BG + (255,))
@@ -129,17 +146,6 @@ def main():
         if not picked:
             print(f"{tag}: no frames with an upscale")
             continue
-
-        # sheet: every frame in a row
-        sheet_w = sum(p.width for p in picked)
-        sheet = Image.new("RGBA", (sheet_w, picked[0].height), BG + (255,))
-        x = 0
-        for p in picked:
-            sheet.paste(p, (x, 0))
-            x += p.width
-        if sheet.width > 6000:
-            sheet = sheet.resize((6000, round(sheet.height * 6000 / sheet.width)), Image.LANCZOS)
-        sheet.convert("RGB").save(os.path.join(IMG, f"{tag}_sheet.png"))
 
         # video + poster
         tmp = os.path.join(ROOT, "build", "rec", "website", f"spr_{tag}")
@@ -155,7 +161,7 @@ def main():
                         "-frames:v", "1", "-q:v", "5",
                         os.path.join(ROOT, "docs", "assets", "img", "hero", f"{tag}_poster.jpg")],
                        check=True)
-        print(f"{tag}: {len(picked)} frames, cycle {cyc}, sheet {sheet.width}px")
+        print(f"{tag}: {len(picked)} frames, cycle {cyc}")
 
 
 if __name__ == "__main__":

@@ -330,3 +330,11 @@ section#sprites h3, section#gameplay h3 { margin: 4px 0 6px; font-size: 22px; co
 .eff-card img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .eff-card figcaption { margin-top: 10px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .eff-card figcaption b { color: var(--gold); letter-spacing: .08em; }
+
+/* characters: two strips per row, caption under each */
+.spr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; margin-top: 40px; }
+@media (max-width: 900px) { .spr-grid { grid-template-columns: 1fr; } }
+.spr-card { margin: 0; border: 1px solid var(--line); border-radius: 6px; padding: 14px; background: rgba(255, 250, 240, .02); }
+.spr-card .frame { border: 0; padding: 0; background: transparent; }
+.spr-card figcaption h3 { margin: 10px 0 4px; font-size: 20px; color: var(--bone); }
+.spr-card figcaption .lede { font-size: 14.5px; }

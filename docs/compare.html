@@ -97,77 +97,60 @@
       <h2>The sprites themselves, original over HD</h2>
       <p class="lede">Every frame below is the game's own BAM file on top and the .HDS the mod deploys
         underneath, at the same size and anchor: the pixel grid of the original next to the upscaled
-        art, frame by frame, looping. Open the sheet to see every frame of the cycle in a row.</p>
+        art, frame by frame, looping. The floor shadow is left out of both halves on purpose - in game
+        the lighting module draws it, not the sprite.</p>
     </div>
-    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="The Nameless One, fists - original over HD">
-          <source src="assets/video/tno_fist.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>The Nameless One, fists</h3>
-        <p class="lede">attack cycle, raw BAM frames over the deployed .HDS.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/tno_fist_sheet.png" data-caption="The Nameless One, fists - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
-    </div>
-    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="Annah's leap - original over HD">
-          <source src="assets/video/annah_leap.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>Annah's leap</h3>
-        <p class="lede">the 49 px jump the shadow has to follow.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/annah_leap_sheet.png" data-caption="Annah's leap - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
-    </div>
-    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="Ignus - original over HD">
-          <source src="assets/video/ignus.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>Ignus</h3>
-        <p class="lede">the party's own light source, frame by frame.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/ignus_sheet.png" data-caption="Ignus - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
-    </div>
-    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="The Nameless One, running - original over HD">
-          <source src="assets/video/tno_run.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>The Nameless One, running</h3>
-        <p class="lede">the walk-and-run cycle the interpolation smooths.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/tno_run_sheet.png" data-caption="The Nameless One, running - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
-    </div>
-    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="Fire and Ice - original over HD">
-          <source src="assets/video/fire_ice.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>Fire and Ice</h3>
-        <p class="lede">the explosion at its fullest, original cells over upscaled ones.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/fire_ice_sheet.png" data-caption="Fire and Ice - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
+    <div class="spr-grid">
+      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="The Nameless One, fists - original over HD">
+            <source src="assets/video/tno_fist.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>The Nameless One, fists</h3><p class="lede">attack cycle, raw BAM frames over the deployed .HDS.</p></figcaption>
+      </figure>
+      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="Annah's leap - original over HD">
+            <source src="assets/video/annah_leap.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>Annah's leap</h3><p class="lede">the 49 px jump the shadow has to follow.</p></figcaption>
+      </figure>
+      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="Ignus - original over HD">
+            <source src="assets/video/ignus.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>Ignus</h3><p class="lede">the party's own light source, frame by frame.</p></figcaption>
+      </figure>
+      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="The Nameless One, running - original over HD">
+            <source src="assets/video/tno_run.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>The Nameless One, running</h3><p class="lede">the walk-and-run cycle the interpolation smooths.</p></figcaption>
+      </figure>
+      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="Fire and Ice - original over HD">
+            <source src="assets/video/fire_ice.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>Fire and Ice</h3><p class="lede">the explosion at its fullest, original cells over upscaled ones.</p></figcaption>
+      </figure>
     </div>
   </div>
 </section>

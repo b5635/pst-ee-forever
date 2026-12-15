@@ -140,23 +140,22 @@ def main():
       <h2>The sprites themselves, original over HD</h2>
       <p class="lede">Every frame below is the game's own BAM file on top and the .HDS the mod deploys
         underneath, at the same size and anchor: the pixel grid of the original next to the upscaled
-        art, frame by frame, looping. Open the sheet to see every frame of the cycle in a row.</p>
+        art, frame by frame, looping. The floor shadow is left out of both halves on purpose - in game
+        the lighting module draws it, not the sprite.</p>
     </div>
+    <div class="spr-grid">
 """ + "\n".join(
-        f"""    <div class="grid2 rev">
-      <div class="frame player">
-        <video muted loop playsinline preload="metadata" aria-label="{cap} - original over HD">
-          <source src="assets/video/{tag}.mp4" type="video/mp4">
-        </video>
-        <button class="playbtn" aria-label="Play">&#9654;</button>
-        <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
-      </div>
-      <div>
-        <h3>{cap}</h3>
-        <p class="lede">{sub}.</p>
-        <p><button class="btn" data-modal="assets/img/sprites/{tag}_sheet.png" data-caption="{cap} - every frame of the cycle, original over HD">Open the full frame sheet</button></p>
-      </div>
-    </div>""" for tag, cap, sub in SPRITES) + """
+        f"""      <figure class="spr-card reveal">
+        <div class="frame player">
+          <video muted loop playsinline preload="metadata" aria-label="{cap} - original over HD">
+            <source src="assets/video/{tag}.mp4" type="video/mp4">
+          </video>
+          <button class="playbtn" aria-label="Play">&#9654;</button>
+          <div class="ctrl"><button data-act="pause">Pause</button><button data-act="play">Play</button></div>
+        </div>
+        <figcaption><h3>{cap}</h3><p class="lede">{sub}.</p></figcaption>
+      </figure>""" for tag, cap, sub in SPRITES) + """
+    </div>
   </div>
 </section>
 """

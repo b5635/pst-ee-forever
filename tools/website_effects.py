@@ -70,6 +70,10 @@ def main():
         if hd is None:
             print(f"{tag}: frame {i} has no upscale")
             continue
+        # the .HDS frame carries a one-pixel margin around the art: crop it off so both
+        # panels show the effect itself at the same size, not the effect plus a border
+        fh4, fw4 = hd.shape[:2]
+        hd = hd[margin * scale:fh4 - margin * scale, margin * scale:fw4 - margin * scale]
         og = WS.orig_rgba(bam, f)
         p1, p2 = panel(og, H, True), panel(hd, H, False)
         W = p1.width + p2.width + PAD * 3
