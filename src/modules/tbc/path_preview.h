@@ -42,14 +42,21 @@ inline bool LineWalkable(Pt a, Pt b, const CostFn& cost, int max_cost = kImpassa
   }
 }
 
+// A diagonal step past a blocked cell: the walker's pixel line clips that cell unless it stands exactly on the cell's
+// centre (a walk stops a few px off it), so the step is refused and the walker stands there.
+inline bool CornerCut(Pt from, int dx, int dy, const CostFn& cost) {
+  return dx && dy && (cost(from.x + dx, from.y) >= kImpassable || cost(from.x, from.y + dy) >= kImpassable);
+}
+
 // Cells from start to goal (both included), smoothed to turning points; empty when unreachable
 // or when the search exceeds `max_expand` cells. The start cell is never tested (the creature stands
 // there).
+// `strict`: a diagonal step needs both cells beside it free (CornerCut), for paths the engine has to walk in pixels.
 // `min_cost`: the cheapest walkable cell cost (the terrain table's minimum), so the heuristic stays
 // admissible and tight (the engine's open ground costs 5, not 1).
 inline std::vector<Pt> FindCellPath(Pt start, Pt goal, const CostFn& cost, int max_expand, int grid_w = 320,
                                     int grid_h = 320, int min_cost = 1, int* expanded_out = nullptr,
-                                    bool smooth = true) {
+                                    bool smooth = true, bool strict = false) {
   std::vector<Pt> out;
   auto in = [&](int x, int y) { return x >= 0 && y >= 0 && x < grid_w && y < grid_h; };
   if (!in(goal.x, goal.y) || !in(start.x, start.y) || cost(goal.x, goal.y) >= kImpassable) return out;
@@ -86,6 +93,7 @@ inline std::vector<Pt> FindCellPath(Pt start, Pt goal, const CostFn& cost, int m
         if (!in(nx, ny)) continue;
         const int c = cost(nx, ny);
         if (c >= kImpassable) continue;
+        if (strict && n.k != sk && CornerCut({x, y}, dx, dy, cost)) continue;
         const int nk = key(nx, ny), ng = n.g + c * (dx && dy ? 14 : 10);
         auto it = g.find(nk);
         if (it != g.end() && it->second <= ng) continue;

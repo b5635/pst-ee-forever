@@ -978,10 +978,11 @@ bool InstallItemUseHooks() {
 
 bool TookItemAction(int32_t id) {
   const auto it = std::find(g_item_users.begin(), g_item_users.end(), id);
-  const bool took = it != g_item_users.end();
-  g_item_users.clear();  // one frame's worth: only the active creature is asked
-  return took;
+  if (it == g_item_users.end()) return false;
+  g_item_users.erase(it);
+  return true;
 }
+void ForgetItemActions() { g_item_users.clear(); }
 
 int GameCursorState() {
   static const int ok = AllOk({sym::kRvaGameStateStore}) ? 1 : 0;
@@ -1454,6 +1455,16 @@ int32_t DerivedStat(int32_t id, int stat) {
   if (!p) return INT32_MIN;
   return static_cast<int32_t>(
       reinterpret_cast<int64_t(__fastcall*)(uint64_t, int16_t)>(Va(sym::kRvaStatAt))(Stats(p), static_cast<int16_t>(stat)));
+}
+
+int HasMemorizedSpells(int32_t id) {
+  static const int ok = AllOk({sym::kRvaMemPriest, sym::kRvaMemMage}) ? 1 : 0;
+  const uint64_t p = ok ? LookupSprite(id) : 0;
+  if (!p) return -1;
+  for (const auto& [off, levels] : {std::pair<uint32_t, int>{sym::kOffSpriteMemPriest, 7}, {sym::kOffSpriteMemMage, 9}})
+    for (int i = 0; i < levels; ++i)
+      if (R<int32_t>(p + off + static_cast<uint64_t>(i) * sym::kPtrListSize + sym::kOffPtrListCount) > 0) return 1;
+  return 0;
 }
 
 void SetHalfAttackReal(int32_t id, bool real) {

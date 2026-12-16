@@ -57,7 +57,8 @@ constexpr int AttacksThisRound(int apr_halves, uint32_t round_index) {
 
 // --- initiative -------------------------------------------------------------------------------
 // Rolled once per combat; lower acts first: d10 - dexterity reaction bonus (TURN_BASED plan §1.4).
-// Ties: party first (BG3 feel: the player is not robbed of a turn), then lower roll, then id.
+// Ties: party first (BG3 feel: the player is not robbed of a turn), then lower roll, then the swarm kind (swarm.h: equal
+// rolls of one kind stand together instead of in id order; 0 = none), then id.
 constexpr int Initiative(int d10, int dex_reaction_bonus) { return d10 - dex_reaction_bonus; }
 
 struct InitKey {
@@ -65,11 +66,13 @@ struct InitKey {
   bool party;
   int roll;
   int32_t id;
+  int32_t swarm = 0;
 };
 constexpr bool InitBefore(const InitKey& a, const InitKey& b) {
   if (a.initiative != b.initiative) return a.initiative < b.initiative;
   if (a.party != b.party) return a.party;
   if (a.roll != b.roll) return a.roll < b.roll;
+  if (a.swarm != b.swarm) return a.swarm < b.swarm;
   return a.id < b.id;
 }
 

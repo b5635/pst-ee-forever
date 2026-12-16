@@ -131,6 +131,26 @@ const std::vector<Feature>& Features() {
        "# Enemies\n"
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
        "fighters (THAC0 15 or better) can knock you down the same way, without the -2."},
+      {"tbc.swarm", "combat", "Swarms act together",
+       "Weak enemies of the same kind that are next to each other in the turn order take their turns at the same time, "
+       "so a pack of cranium rats doesn't take all day.",
+       Preview::None, "", Need::None, "", Rec::Default,
+       {{"tbc.swarm_max", "At once, at most", 2, 8, 1, ""},
+        {"tbc.swarm_hp", "Weak: HP up to this share of your party's average", 0, 200, 5, "%"}}, {},
+       "# Who swarms\n"
+       "Everyone still rolls their own initiative. When an enemy's turn comes up and the next ones in the order are "
+       "the same kind, they all go at once. If a party member or a different enemy sits between two rats, those two "
+       "rats act separately.\n"
+       "\n"
+       "# Who always acts alone\n"
+       "- Anyone with mage or priest spells, like the rat that leads a pack.\n"
+       "- Enemies with a lot of HP next to your party. The same thug can be a real opponent early on and part of a mob "
+       "later.\n"
+       "- Enemies worth a lot of XP at your strength. Some of them hit hard even with few HP.\n"
+       "- Enemies too far from the first one to fit on the same screen.\n"
+       "\n"
+       "Each one still gets its own movement, action and attack rolls, and each can provoke its own attack of "
+       "opportunity."},
       {"tbc.dice_panel", "combat", "Attack dice",
        "A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a "
        "natural 1. It's only a display, nothing waits for it.",

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <functional>
 #include <queue>
 #include <unordered_map>
 #include <vector>
@@ -95,8 +96,10 @@ inline int CellDist(Pt a, Pt b) {
 
 // The cell nearest to `goal` (octile) that the walker can reach from `start` (cells of cost < kImpassable,
 // 8 neighbours, breadth first over at most `max_expand` cells; ties go to the one found first, the fewest steps
-// away). `start` when nothing reachable is nearer.
-inline Pt NearestReachable(Pt start, Pt goal, const CostFn& cost, int max_expand, int grid_w = 320, int grid_h = 320) {
+// away). `start` when nothing reachable is nearer. `taken` (optional): cells it may cross but not end on (SpotTaken).
+using CellFn = std::function<bool(int, int)>;
+inline Pt NearestReachable(Pt start, Pt goal, const CostFn& cost, int max_expand, int grid_w = 320, int grid_h = 320,
+                           const CellFn& taken = nullptr, bool strict = false) {
   auto in = [&](int x, int y) { return x >= 0 && y >= 0 && x < grid_w && y < grid_h; };
   std::unordered_map<int, bool> seen;
   std::queue<Pt> open;
@@ -109,19 +112,36 @@ inline Pt NearestReachable(Pt start, Pt goal, const CostFn& cost, int max_expand
     open.pop();
     ++expanded;
     const int d = CellDist(c, goal);
-    if (d < best_d) best_d = d, best = c;
-    if (d == 0) break;
+    if (d < best_d && !(taken && taken(c.x, c.y))) {
+      best_d = d, best = c;
+      if (d == 0) break;
+    }
     for (int dy = -1; dy <= 1; ++dy)
       for (int dx = -1; dx <= 1; ++dx) {
         if (!dx && !dy) continue;
         const Pt n{c.x + dx, c.y + dy};
         if (!in(n.x, n.y) || seen[n.y * grid_w + n.x]) continue;
+        if (strict && !(c.x == start.x && c.y == start.y) && CornerCut(c, dx, dy, cost)) continue;
         seen[n.y * grid_w + n.x] = true;
         if (cost(n.x, n.y) >= kImpassable) continue;
         open.push(n);
       }
   }
   return best;
+}
+
+// Swarm mates walk at the same time (swarm.h): where each will stop, and how big it is. A walker may pass over such a
+// spot (its owner is not there yet) but must not choose to stop so close that the two footprints overlap.
+struct Spot {
+  Pt cell;
+  int personal_space = 1;
+};
+inline bool SpotTaken(const std::vector<Spot>& spots, Pt c, int personal_space) {
+  for (const Spot& s : spots) {
+    const int apart = (s.personal_space - 1) / 2 + (personal_space - 1) / 2;
+    if (std::max(std::abs(c.x - s.cell.x), std::abs(c.y - s.cell.y)) <= apart) return true;
+  }
+  return false;
 }
 
 // The engine walks a pixel line from where the creature stands (AIUpdateWalk: fixed-point steps, the cell of each new
@@ -162,6 +182,33 @@ Pt FirstBlocked(Pt from, const std::vector<Pt>& pts, int sx, int sy, const Block
     a = b;
   }
   return {-1, -1};
+}
+
+// The last cell (px of its centre) along a walk from `from` through `pts` before the first `blocked` one, where the
+// walker may stop (`taken` no): how far the straight way goes. {-1,-1}: not one cell.
+template <class Blocked, class Taken>
+Pt LastFree(Pt from, const std::vector<Pt>& pts, int sx, int sy, const Blocked& blocked, const Taken& taken) {
+  const Pt c0{from.x / sx, from.y / sy};
+  Pt best{-1, -1};
+  FirstBlocked(from, pts, sx, sy,
+               [&](int x, int y) {
+                 if (blocked(x, y)) return true;
+                 if (!(x == c0.x && y == c0.y) && !taken(x, y)) best = {x * sx + sx / 2, y * sy + sy / 2};
+                 return false;
+               },
+               [](Pt) { return false; });
+  return best;
+}
+
+// An AI whose way round the crowd is longer than its feet left does not set off on it when the straight way still brings
+// it nearer: it walks up to the crowd (running round a block for a whole turn looked like flight). Already at the crowd
+// (under kNearCrowdFt to go) it goes round if that takes at most two turns, else it waits there.
+enum class CrowdWalk : uint8_t { Round, Up, Wait };
+constexpr double kNearCrowdFt = 3.0;
+constexpr CrowdWalk CrowdWalkFor(double round_ft, double left_ft, double max_ft, double up_ft) {
+  if (round_ft <= left_ft) return CrowdWalk::Round;
+  if (up_ft >= kNearCrowdFt) return CrowdWalk::Up;
+  return round_ft <= left_ft + max_ft ? CrowdWalk::Round : CrowdWalk::Wait;
 }
 
 // Legs (world px) from `from` along a full cell path (FindCellPath(..., smooth = false), cells[0] = the walker's cell)
@@ -214,6 +261,8 @@ class Detour {
     since_ = 0;
     walked_ = false;
   }
+  // The spot it was going to was taken meanwhile (a swarm mate stopped there): another one, the legs count on.
+  void Retarget(Pt dest) { dest_ = dest; }
   bool Active(int32_t id) const { return id_ != -1 && id == id_; }
   bool Any() const { return id_ != -1; }
   void Cancel() { id_ = -1; }

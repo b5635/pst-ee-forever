@@ -233,6 +233,7 @@ lines (expected 15 per second at normal speed, unpaused).
 |---|---|---|
 | Initiative once per fight | `d10 - dex reaction bonus`, lower first; ties: party, roll, id | `Initiative`, `InitBefore` |
 | Shared initiative for adjacent party members | consecutive party slots form a group; switch freely, budgets kept | `Director::SwitchTo` |
+| Swarm AI: weak foes act at once | hostile neighbours in the order of one kind (`swarm.h`: same name, no spells, few HP and little XP beside the party, one view) act together, 4 at most; each has its own turn state | `Director::FormSwarm`, `Acting`, `ActAs` |
 | Action | one action: attack round **or** cast **or** use item/swap | `BeginSwing`, `BeginAction` |
 | Extra Attack | native APR: 3/2 = 2 swings, then 1, alternating per own round | `AttacksThisRound` |
 | Movement | pixel budget; path clipped once and reused for preview and walk | `ClipPath`, `BeginMove` |

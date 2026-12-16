@@ -372,6 +372,14 @@ constexpr uint32_t kRvaQueueList = 0x172D3E, kOffSpriteQueueHead = 0x338;
 // CheckTimers(1) runs from ProcessAI once every 15 of the creature's own AI updates: held creatures' timers stand still.
 inline constexpr uint8_t kTimerListBytes[] = {0x48, 0x8B, 0x99, 0xB0, 0x03, 0x00, 0x00};
 constexpr uint32_t kRvaTimerList = 0x164C0A, kOffSpriteTimerHead = 0x3B0;
+// Memorised spells (engine::HasMemorizedSpells): CPtrLists of 0x38 bytes, one per spell level, the same layout as the
+// action queue's (count at +0x18). Priest 7 levels at sprite +0xC00 (GetMemorizedSpellPriest lin 51A6D0 / win 1403C8B10
+// `add rcx, 0C00h; imul rdx, rax, 38h`), mage 9 at +0xD88 (GetMemorizedSpellMage lin 51A710 / win 1403C8AE0), innate 1
+// at +0xF80 (not read: a vargouille's kiss is no spell book).
+inline constexpr uint8_t kMemPriestBytes[] = {0x48, 0x81, 0xC1, 0x00, 0x0C, 0x00, 0x00};
+inline constexpr uint8_t kMemMageBytes[] = {0x48, 0x81, 0xC1, 0x88, 0x0D, 0x00, 0x00};
+constexpr uint32_t kRvaMemPriest = 0x3C8B17, kRvaMemMage = 0x3C8AE7;
+constexpr uint32_t kOffSpriteMemPriest = 0xC00, kOffSpriteMemMage = 0xD88, kPtrListSize = 0x38;
 // CGameAIBase::CheckTimers(int seconds) itself (lin 1912E0 / win 140164BF0): every script timer -= seconds; one at
 // <= 0 sets TIMEREXPIRED and is removed. ProcessAI calls it with 1 every 15 of the creature's AI updates; tbc calls it
 // at a creature's turn start with the round time its turn did not run (round_rules.h TimerCatchUp).
@@ -1705,6 +1713,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("GetNextAction.queueList", kRvaQueueList, kQueueListBytes, "lin 183B00 / win 140172D3E"),
     PSTF_FN("CGameAIBase::CheckTimers", kRvaCheckTimers, kCheckTimersBytes, "lin 1912E0 / win 140164BF0"),
     PSTF_SYM("CheckTimers.listHead", kRvaTimerList, kTimerListBytes, "lin 1912E0 / win 140164C0A"),
+    PSTF_SYM("GetMemorizedSpellPriest.lists", kRvaMemPriest, kMemPriestBytes, "lin 51A6D0 / win 1403C8B17"),
+    PSTF_SYM("GetMemorizedSpellMage.lists", kRvaMemMage, kMemMageBytes, "lin 51A710 / win 1403C8AE7"),
     PSTF_SYM("ProcessPendingTriggers.actionDone", kRvaActionDone, kActionDoneBytes, "lin 4A24B0 / win 140425E55"),
     PSTF_SYM("ClearAI.setNullAction", kRvaSetNullAction, kSetNullActionBytes, "lin 4A5320 / win 140404BB6"),
     PSTF_SYM("ClearAI.curAction", kRvaClearAICurAction, kClearAICurActionBytes, "win 140404BC6"),

@@ -28,6 +28,8 @@ kOffSpriteQueueCount	0x348	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m
 kOffSpriteCurAction	0x3f0	CGameSprite: CGameAIBase::m_curAction.m_actionID
 kOffSpriteQueueHead	0x338	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_pNodeHead
 kOffSpriteTimerHead	0x3b0	CGameSprite: CGameAIBase::m_timers.CPtrList::m_pNodeHead
+kOffSpriteMemPriest	0xc00	CGameSprite: m_memorizedSpellsPriest
+kOffSpriteMemMage	0xd88	CGameSprite: m_memorizedSpellsMage
 kOffSpriteStatsSel	0x4bbc	CGameSprite: m_bAllowEffectListCall
 kOffSpriteStatsA	0xfe8	CGameSprite: m_derivedStats.CDerivedStatsTemplate::m_generalState
 kOffSpriteStatsB	0x1c98	CGameSprite: m_tempStats.CDerivedStatsTemplate::m_generalState

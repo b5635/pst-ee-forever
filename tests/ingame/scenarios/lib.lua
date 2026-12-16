@@ -336,10 +336,13 @@ function pstfTestTick()
 		if S.frame - turnStart > S.turnCap then S.issue(string.format('stuck: turn of %s runs > %d ticks%s', S.hx(cur), S.turnCap,
 			(PSTF_InDialog and PSTF_InDialog() == 1) and ' (a dialogue with replies is open: the world waits for a reply)' or '')) end
 		if round and round > S.roundCap then S.issue('endless: fight passed round ' .. S.roundCap) end
+		local acts = ',' .. (PSTF_Swarm and PSTF_Swarm() or tostring(cur)) .. ','  -- a swarm: several act at once
 		for i = 1, 30 do
 			local id = PSTF_FightId(i)
 			if id == -1 then break end
-			if id ~= cur then
+			if string.find(acts, ',' .. tostring(id) .. ',', 1, true) then
+				S.lastPos[id] = nil
+			elseif id ~= cur then
 				local x, y = PSTF_SpritePos(id, 1)
 				local p = S.lastPos[id]
 				if S.heldOffUntil and S.frame <= S.heldOffUntil then

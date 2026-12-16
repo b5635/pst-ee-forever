@@ -2,6 +2,7 @@
 
 **Turn-based combat, real lighting, dice rolls and a bigger party for _Planescape: Torment: Enhanced Edition_.**
 
+[![Website](https://img.shields.io/badge/Website-Features%20and%20comparisons-8A6D3F)](https://b5635.github.io/pst-ee-forever/)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AgRUs6wwVM)
 [![YouTube Short](https://img.shields.io/badge/YouTube-Watch%20the%20showcase-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/shorts/Tl6QsnAJjfI)
 [![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-D98F40?logo=nexusmods&logoColor=white)](https://www.nexusmods.com/planescapetormentenhancededition/mods/27)
@@ -35,6 +36,7 @@ one action and 31 ft of movement, BG3-style.
 - An **attack die** spins for every swing and stops on the engine's real roll.
 - **Combat text** like BG3: damage numbers coloured by damage type, crits and misses, and a saving throw banner every time someone rolls a save. Conditions like Paralyzed or Unconscious show when they start, get struck through when they end, and are listed under the target's health bar.
 - The enemy AI gets the same turn rules: it runs to close in, blocks when it is hurt and surrounded, and sometimes tries to trip you. Enemies behind walls or closed doors stay out of the fight until they can see you.
+- **Swarms**: weak enemies of the same kind that are next to each other in the turn order act at the same time, so a pack of cranium rats is over quickly. Spellcasters and tougher enemies still take their own turns.
 - Spell durations, regeneration and poisons tick on the round clock, so a 3-round Blur lasts 3 of your turns.
 - Press **End** to end a turn early. When the last enemy falls, the game goes back to real time.
 

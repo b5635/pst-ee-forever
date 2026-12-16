@@ -7,7 +7,7 @@ namespace pstf::tbc {
 
 namespace {
 InitKey Key(const Combatant& c) {
-  return {c.initiative, c.r.side == Side::Party, c.roll, c.r.id};
+  return {c.initiative, c.r.side == Side::Party, c.roll, c.r.id, c.r.swarm};
 }
 }  // namespace
 
@@ -52,6 +52,7 @@ void Director::Start(const std::vector<Recruit>& who, uint32_t world_tick) {
   rounds_done_ = 0;
   busy_ = Busy::None;
   current_ = -1;
+  swarm_.clear();
   running_ = true;
   for (const auto& r : who) {
     Combatant c;
@@ -94,6 +95,7 @@ void Director::Advance() {
   for (auto* c : Sorted()) {
     if (c->done_this_round || c->first_round > round_) continue;
     BeginTurn(*c);
+    FormSwarm(*c);
     return;
   }
   ++rounds_done_;
@@ -103,6 +105,11 @@ void Director::Advance() {
 void Director::BeginTurn(Combatant& c) {
   current_ = c.r.id;
   busy_ = Busy::None;
+  swarm_.clear();
+  Grant(c);
+}
+
+void Director::Grant(Combatant& c) {
   c.started = true;
   c.move_left = c.r.move_budget;
   c.actions_left = 1;
@@ -111,12 +118,55 @@ void Director::BeginTurn(Combatant& c) {
   events_.push_back({EvType::TurnStart, c.r.id, static_cast<int32_t>(round_)});
 }
 
+// The creatures right behind `first` in the order, of its kind, hostile and near it: up to swarm_max_ with it. A late
+// joiner of the kind that has to wait for the next round is stepped over; anybody else ends the swarm.
+void Director::FormSwarm(const Combatant& first) {
+  if (swarm_max_ < 2 || !first.r.swarm || first.r.side != Side::Hostile) return;
+  bool past = false;
+  for (auto* c : Sorted()) {
+    if (c == &first) {
+      past = true;
+      swarm_.push_back(first.r.id);
+      continue;
+    }
+    if (!past) continue;
+    if (c->r.swarm != first.r.swarm || c->r.side != Side::Hostile) break;
+    if (c->done_this_round || c->first_round > round_) continue;
+    if (static_cast<int>(swarm_.size()) >= swarm_max_ || (together_ && !together_(first.r.id, c->r.id))) break;
+    Grant(*c);
+    swarm_.push_back(c->r.id);
+  }
+  if (swarm_.size() < 2) swarm_.clear();
+}
+
+std::vector<int32_t> Director::Acting() const {
+  if (current_ == -1) return {};
+  std::vector<int32_t> v{current_};
+  for (int32_t id : swarm_)
+    if (id != current_) v.push_back(id);
+  return v;
+}
+
+void Director::SetSwarm(int32_t id, int32_t kind) {
+  if (Combatant* c = Get(id)) c->r.swarm = kind;
+}
+void Director::SetSwarmRule(int max, std::function<bool(int32_t, int32_t)> together) {
+  swarm_max_ = max;
+  together_ = std::move(together);
+}
+
 void Director::FinishTurn(Combatant& c) {
   c.done_this_round = true;
   ++c.own_rounds;
   c.move_left = c.actions_left = c.attacks_left = 0;
   events_.push_back({EvType::TurnEnd, c.r.id, static_cast<int32_t>(round_)});
+  swarm_.erase(std::remove(swarm_.begin(), swarm_.end(), c.r.id), swarm_.end());
+  if (c.r.id != current_) return;  // one of a swarm, not its first: the others' turns go on
   busy_ = Busy::None;
+  if (!swarm_.empty()) {
+    current_ = swarm_.front();
+    return;
+  }
   // Another party member of the same group still to act keeps the group's turn.
   for (auto& o : all_) {
     if (o.active && !o.done_this_round && o.r.id != c.r.id && o.first_round <= round_ &&
@@ -208,14 +258,15 @@ void Director::ActionResolved(int32_t id) {
 
 bool Director::EndTurn(int32_t id) {
   Combatant* c = Get(id);
-  if (!c || id != current_ || busy_ != Busy::None) return false;  // never end mid-walk/mid-swing
+  const bool member = std::find(swarm_.begin(), swarm_.end(), id) != swarm_.end();
+  if (!c || (id != current_ && !member) || (id == current_ && busy_ != Busy::None)) return false;  // never mid-walk/mid-swing
   FinishTurn(*c);
   return true;
 }
 
 bool Director::Reaction(int32_t id) {
   Combatant* c = Get(id);
-  if (!c || id == current_ || c->reaction_used) return false;
+  if (!c || id == current_ || c->reaction_used || std::find(swarm_.begin(), swarm_.end(), id) != swarm_.end()) return false;
   c->reaction_used = true;
   events_.push_back({EvType::Reaction, id, current_});
   return true;
@@ -251,10 +302,15 @@ void Director::Remove(int32_t id) {
   if (!c) return;
   const bool was_current = id == current_;
   c->active = false;
+  swarm_.erase(std::remove(swarm_.begin(), swarm_.end(), id), swarm_.end());
   events_.push_back({EvType::Left, id, static_cast<int32_t>(round_)});
   if (CheckEnd()) return;
   if (was_current) {
     busy_ = Busy::None;
+    if (!swarm_.empty()) {  // the rest of its swarm goes on
+      current_ = swarm_.front();
+      return;
+    }
     current_ = -1;
     Advance();
   }
@@ -277,6 +333,7 @@ bool Director::CheckEnd() {
   if (party && hostile) return false;
   running_ = false;
   current_ = -1;
+  swarm_.clear();
   busy_ = Busy::None;
   events_.push_back({EvType::CombatEnd, -1, party ? 0 : 1});
   return true;

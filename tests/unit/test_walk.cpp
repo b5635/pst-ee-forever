@@ -68,6 +68,66 @@ TEST_CASE("nearest reachable: a goal inside a ring of creatures gives the ring's
   CHECK(stay.y == 1);
 }
 
+TEST_CASE("swarm mates: a spot one of them walks to is crossed but not chosen, and the next one beside it is") {
+  const Map m{{"..........", "....ccc...", "....c.c...", "....ccc...", ".........."}};
+  // Alone it stops at 3,2 (above). A mate of one cell is on its way there: the cell next to the ring above or below.
+  const std::vector<Spot> one{{{3, 2}, 1}};
+  const Pt got = NearestReachable({0, 2}, {5, 2}, m.Cost(), 5000, m.W(), m.H(), [&](int x, int y) { return SpotTaken(one, {x, y}, 1); });
+  CHECK(!(got.x == 3 && got.y == 2));
+  CHECK(CellDist(got, {5, 2}) == 20);  // another side of the ring, as near
+  // A taken goal is not the end either, and a corridor through a taken cell stays open.
+  const Map hall{{"#########", ".........", "#########"}};
+  const std::vector<Spot> mid{{{4, 1}, 1}};
+  const Pt past = NearestReachable({0, 1}, {8, 1}, hall.Cost(), 5000, hall.W(), hall.H(), [&](int x, int y) { return SpotTaken(mid, {x, y}, 1); });
+  CHECK(past.x == 8);
+  // Footprints: two of 3 cells overlap up to 2 cells apart.
+  const std::vector<Spot> big{{{10, 10}, 3}};
+  CHECK(SpotTaken(big, {12, 10}, 3));
+  CHECK(!SpotTaken(big, {13, 10}, 3));
+  CHECK(!SpotTaken({}, {10, 10}, 3));
+}
+
+TEST_CASE("strict paths: no diagonal step past a creature (Cranium Rat at 1256,2476 turned round before it)") {
+  // The only way on is the diagonal between the two creatures: a pixel walk clips one of them.
+  const Map gap{{".....", "..c..", ".c...", "....."}};
+  CHECK(CornerCut({1, 1}, 1, 1, gap.Cost()));
+  CHECK(!CornerCut({3, 1}, 1, 1, gap.Cost()));
+  CHECK(!CornerCut({1, 1}, 1, 0, gap.Cost()));
+  const auto cells = FindCellPath({0, 1}, {4, 2}, gap.Cost(), 5000, gap.W(), gap.H(), 5, nullptr, false, true);
+  CHECK(!cells.empty());
+  for (size_t i = 2; i < cells.size(); ++i)
+    CHECK(!CornerCut(cells[i - 1], cells[i].x - cells[i - 1].x, cells[i].y - cells[i - 1].y, gap.Cost()));
+  // Closed but for the diagonal: not strict gets through, strict does not.
+  const Map shut{{"..c..", "..c..", ".c...", ".c..."}};
+  CHECK(!FindCellPath({0, 0}, {4, 3}, shut.Cost(), 5000, shut.W(), shut.H(), 5, nullptr, false, false).empty());
+  CHECK(FindCellPath({0, 0}, {4, 3}, shut.Cost(), 5000, shut.W(), shut.H(), 5, nullptr, false, true).empty());
+  CHECK(NearestReachable({0, 0}, {4, 3}, shut.Cost(), 5000, shut.W(), shut.H(), nullptr, true).x <= 1);
+}
+
+TEST_CASE("up to the crowd or round it: by the feet left") {
+  CHECK(CrowdWalkFor(20, 31, 31, 12) == CrowdWalk::Round);  // fits this turn
+  CHECK(CrowdWalkFor(45, 31, 31, 12) == CrowdWalk::Up);     // does not: nearer first
+  CHECK(CrowdWalkFor(45, 31, 31, 0) == CrowdWalk::Round);   // at the crowd: two turns are fine
+  CHECK(CrowdWalkFor(80, 31, 31, 0) == CrowdWalk::Wait);
+  // How far the straight way goes: three cells, the fourth is a creature's; a mate's spot before it is not for us.
+  auto wall = [](int x, int) { return x >= 4; };
+  const Pt up = LastFree({8, 6}, {{200, 6}}, 16, 12, wall, [](int, int) { return false; });
+  CHECK(up.x == 3 * 16 + 8);
+  CHECK(LastFree({8, 6}, {{200, 6}}, 16, 12, wall, [](int x, int) { return x == 3; }).x == 2 * 16 + 8);
+  CHECK(LastFree({8, 6}, {{200, 6}}, 16, 12, [](int x, int) { return x >= 1; }, [](int, int) { return false; }).x == -1);
+}
+
+TEST_CASE("detour driver: a new spot keeps the leg count, and arriving means the new spot") {
+  Detour d;
+  d.Start(5, {200, 100});
+  d.Ordered({100, 100});
+  d.Retarget({300, 100});
+  CHECK(d.Legs() == 1);
+  CHECK(d.Tick(5, {100, 100}, true).kind == DetourKind::None);
+  CHECK(d.Tick(5, {200, 100}, false).kind != DetourKind::Arrived);
+  CHECK(d.Tick(5, {300, 100}, false).kind == DetourKind::Arrived);
+}
+
 TEST_CASE("re-route: the path round a line of creatures avoids every creature cell") {
   // The engine's path ran straight through the creatures at x=4 (the measured wiggle); ours goes round.
   const Map m{{"..........", "....c.....", "....c.....", "....c.....", ".........."}};

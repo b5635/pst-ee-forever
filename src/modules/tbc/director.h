@@ -9,9 +9,11 @@
 // An attack spends the action and opens the native attack round: AttacksThisRound swings.
 // A turn only ends on an event (EndTurn, or nothing left to spend and nothing in flight),
 // never on a timer. Party members in consecutive initiative slots form a group the player can
-// switch between (BG3 shared initiative).
+// switch between (BG3 shared initiative). Weak foes of one kind in consecutive slots form a swarm (swarm.h): their
+// turns start together, each with its own budgets, and each ends on its own.
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "modules/tbc/tbc_rules.h"
@@ -26,6 +28,7 @@ struct Recruit {
   int dex_reaction_bonus;
   int apr_halves;   // AprHalvesFromStat(engine stat)
   int move_budget;  // pixels per turn
+  int32_t swarm = 0;  // swarm kind (swarm.h SwarmKind), 0 = always acts alone
 };
 
 struct Combatant {
@@ -65,10 +68,17 @@ class Director {
   // Its allegiance changed mid-fight (a neutral's script turned it hostile): it keeps its place in the
   // initiative order and its turn; the fight ends if a side is left empty. False: not in it / same side.
   bool SetSide(int32_t id, Side side);
+  // Its swarm kind changed (it changed sides); 0 = acts alone. A swarm that is already acting is not touched.
+  void SetSwarm(int32_t id, int32_t kind);
+  // Swarms from the next turn on: at most `max` act at once (< 2 = none); `together(first, other)` = close enough to the
+  // swarm's first creature (nullptr = always).
+  void SetSwarmRule(int max, std::function<bool(int32_t first, int32_t other)> together = nullptr);
   bool Running() const { return running_; }
 
   // Queries.
   int32_t Current() const { return current_; }
+  // Everyone whose turn it is: the current creature first, then the rest of its swarm that has not ended its turn.
+  std::vector<int32_t> Acting() const;
   uint32_t Round() const { return round_; }
   Busy BusyState() const { return busy_; }
   const Combatant* Find(int32_t id) const;
@@ -84,7 +94,7 @@ class Director {
   void SwingResolved(int32_t id);
   bool BeginAction(int32_t id);                  // cast / use item / swap / quick slot
   void ActionResolved(int32_t id);
-  bool EndTurn(int32_t id);
+  bool EndTurn(int32_t id);                      // also a swarm member that is not the current creature
   bool Reaction(int32_t id);                     // opportunity attack (off-turn, once per own turn)
 
  private:
@@ -97,6 +107,8 @@ class Director {
   void StartRound();
   bool CheckEnd();
   bool InCurrentGroup(const Combatant& c) const;
+  void FormSwarm(const Combatant& first);  // the first one's turn has begun: its neighbours of the same kind begin theirs
+  void Grant(Combatant& c);                // a turn's budgets
   std::vector<Combatant*> Sorted();
 
   Rng rng_;
@@ -106,6 +118,9 @@ class Director {
   uint32_t rounds_done_ = 0;
   bool running_ = false;
   int32_t current_ = -1;
+  std::vector<int32_t> swarm_;  // a swarm's turn: its members still acting, current_ among them (empty: no swarm)
+  int swarm_max_ = 0;
+  std::function<bool(int32_t, int32_t)> together_;
   Busy busy_ = Busy::None;
   std::vector<Combatant> all_;
   std::vector<Event> events_;

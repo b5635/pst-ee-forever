@@ -104,10 +104,15 @@ function pstfCardFoe(i) local c = pstfCard(i) return c ~= nil and c.foe end
 function pstfCardFriend(i) local c = pstfCard(i) return c ~= nil and not c.foe end
 function pstfCardDone(i) local c = pstfCard(i) return c ~= nil and c.done and not c.active end
 function pstfActiveName()
+	local who, n = '', 0
 	for i, c in ipairs(pstfTbc.cards) do
-		if c.active then return pstfCardName(i) end
+		if c.active then
+			n = n + 1
+			if who == '' then who = pstfCardName(i) end
+		end
 	end
-	return ''
+	if n > 1 then who = who .. ' x' .. n end -- a swarm acts (swarm.h): one kind, so one name
+	return who
 end
 function pstfTitle()
 	if not pstfTbc.on or pstfTbc.ini then return '' end

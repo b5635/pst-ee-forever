@@ -619,6 +619,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Tests: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\tbc_crowd.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'}
   -Until 'tbc_crowd: ok|TEST FAIL' -Close -Timeout 700` (off: stuck reports = the bug and the toggle check; on: none, detours
   arrive; ordered onto the foe: never stuck) and `tbc_crowd_hive.lua` (save 126, same env, `-Timeout 400`).
+  Swarm mates (`MatesLift`, `MateSpots`, `SmartNextLegs`): a mate that walks is no wall, the spot it will stop on is taken. Planned paths
+  never cut a corner past a blocked cell (`CornerCut`: the pixel walk clips it, the walker turned round). An AI goes round the crowd only
+  if its feet last, else up to it (`CrowdWalkFor`); no engine path for 10 ticks = we look for a way; a walk that ends attacks whoever is in
+  reach (`SmartReattack`). Test: `tools\itest.ps1 -Save 000700077 -Lua tests\ingame\tbc_swarm_path.lua -Env @{PSTF_TEST_TICK='1';
+  PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_swarm_path: ok|TEST FAIL' -Timeout 500` (12 rats on 3; one line per foe turn: walked, way back, nearest foe).
 - Enemy walk animation (no gliding) + AI Run by path length: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_walk.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_walk: ok|TEST FAIL' -Close -Timeout 300`. Engine fact: an AI's
   Attack chase turns running off every tick; re-setting the walk sequence each time froze its frame (ForceRun now only
@@ -785,6 +790,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Lua tests\ingame\tbc_neutral.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_neutral: ok|TEST FAIL' -Close
   -Timeout 600`. Probe `PSTF_Side(id)` -> side (0/1 party/2 hostile), target, action, EA, script name. Hive thug 0x140014's AI
   does not run as a neutral (actions never start): stage with 0x220022. PST EA.IDS has no GOODCUTOFF/EVILCUTOFF (`[ENEMY]` works).
+- Swarms (`[tbc] swarm`, `swarm_max`, `swarm_hp`; rules `src/modules/tbc/swarm.h`, grouping `Director::FormSwarm`): weak hostile neighbours of one kind
+  in the turn order act at once; everybody keeps the initiative it rolled, anyone between two rats splits them. Kind = shown name, given once as a
+  creature joins (combat.log `SWARM  X: swarms | has spells | too many HP beside the party | worth too much XP`, then `N act together: ..`): a test that
+  raises HP before the fight starts gets no swarms. Survey of all creatures: `python -I tools/swarm_scan.py kinds [REGEX] | groups`.
+  **Per-turn state lives in `struct Turn`** (tbc_module.cpp; `g` derives from it = the turn at hand, the other members wait in `g.mates`): a new field
+  that belongs to one creature's turn goes there, never in `State` or a `static`. Code that runs for a given creature (hooks, rolls) opens
+  `const ActAs as(id)` first; "is it its turn" = `IsActing(id)`, never `id == g.current`; per tick `WatchCast` + `ActingTick` run once per member, what
+  belongs to the fight once in `OnTick`. One attack of opportunity at a time, it holds only its mover (`AooHolds`).
+  Probe `PSTF_Swarm([on[, max]])` -> "id,id,.." acting now, on, max, swarms, turns in them, largest. Tests: `tools\itest.ps1 -Save 000000126 -Lua
+  tests\ingame\tbc_swarm.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_swarm: ok|TEST FAIL' -Timeout 500` (rules on every tick; ends with
+  swarm = 0, the toggle check) and `tbc_swarm_edge.lua` (same, `-Until 'tbc_swarm_edge: ok|TEST FAIL' -Timeout 900`: deaths, stun, attacks of
+  opportunity, charm, real time and the Nameless One's death in the middle of one).
 - Creature scripts: `python -I tools/bcs.py dump NAME | users NAME | who CRE | grep REGEX | audit` (BCS decompiler,
   which CRE/area actor runs a script, turn-based risk audit; index cache `build/bcs_index.json`, delete it after a mod
   changes scripts). Engine facts: INSTANT.IDS actions run at once; per-creature script timers (`StartTimer`) count down

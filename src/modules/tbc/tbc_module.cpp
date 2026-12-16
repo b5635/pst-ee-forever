@@ -70,6 +70,7 @@
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
+#include "modules/tbc/swarm.h"
 #include "core/gameres.h"
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/save_banner.h"
@@ -93,16 +94,83 @@ using PendingFn = uint64_t(__fastcall*)(void*, int);
 PendingFn g_pending = nullptr;
 SpriteFn g_walk = nullptr;
 
-struct State {
+// [tbc] smart_paths: the walk round the crowd in one creature's turn (SmartWalk).
+struct SmartWalkState {
+  int32_t id = -1;
+  Detour detour;
+  uint16_t action = 0;    // the action it walked for (an attack is ordered again at the detour's end)
+  int32_t target = -1;
+  size_t checked = 0;     // signature of the engine path already checked
+  bool gave_up = false;   // no nearer spot it can reach: no more re-routing this turn
+  bool short_legs = false;  // the engine's search cut through someone on a leg: one cell per leg from here
+  int reroutes = 0;
+  Pt goal{0, 0};          // where the walk was meant to go (an attack: its target stands there)
+  bool up = false;        // this turn it walked up to the crowd (CrowdWalk::Up): no way round it any more
+  int no_path = 0;        // ticks its attack has been out of reach with no path and no search running
+  bool ordered = false;   // we ordered something this tick: what the sprite showed before it is not its choice
+  bool leg_free = false;  // this leg's engine path was free when it was checked (blocked later = a mate stopped in it)
+};
+
+// Everything that belongs to one creature's turn. `g` is the turn at hand (State derives from it); while a swarm acts
+// (swarm.h), the turns of its other members wait in g.mates and ActAs swaps one in for the code that runs for it.
+struct Turn {
+  int32_t current = -1;           // whose ProcessAI may run
+  TurnClock clock;                // kept for the log line format (busy ticks)
+  Economy econ;                   // its action + movement
+  bool hold_current = false;      // its movement is spent: no AIUpdateWalk
+  int last_x = 0, last_y = 0;     // its position last frame
+  int order_ticks = 0;            // ticks its order has waited to start (no walk yet, not the action yet)
+  std::pair<int, int> order_checked{-1, -1};  // the end of the order's walk that was checked for "Too far!"
+  bool end_requested = false;
+  int turn_casts = 0;             // its cast count seen so far this turn
+  int32_t nudged = -1;            // AI creature we ordered this turn (its interrupt is restored)
+  uint16_t nudge_action = 0xFFFF;  // ... the action and path last logged for it
+  bool nudge_path = false;
+  uint32_t turn_w0 = 0;           // world tick the turn started at
+  uint16_t clog_action = 0xFFFF;  // its last action (combat log)
+  uint16_t prev_action = 0xFFFF;  // the action before clog_action (a Spell that just ended)
+  uint32_t resolve_ticks = 0;     // world ticks the turn has waited for its spell to land
+  uint32_t since_action = 1000;   // world ticks since its action stopped running
+  SpellWait resolving_why = SpellWait::None;  // what the turn's end last waited for (logged on a change)
+  bool resolving_capped = false;  // the spell hold cap fired this turn (logged once)
+  std::string turn_cast_res;      // the spell it cast this turn (orphan effects' parent)
+  uint32_t turn_cast_flags = 0;
+  std::string cast_logged;        // the spell being cast that was last logged
+  uint32_t since_flying = 1000;   // ticks since its last projectile was in the air
+  LoseTurnCheck lose_check;       // the "turn lost" check, a few ticks into the turn
+  bool steady_ai = false;         // the AI walker of this turn got SetInterrupt(FALSE) (walks in one go)
+  int apr_halves = 0;             // its APR x2 (0: unknown) for the HUD
+  int refunds = 0;                // spent Spells handed back this turn
+  int lead_skips = 0;             // Waits skipped before its action this turn
+  bool freeze_ai = false;         // the AI's turn is over (spell still landing): no ProcessAI
+  bool keep_current = false;      // its turn ended at a second action: that action and the queue wait for its next turn
+  bool cast_live = false;         // its spell is being cast (CurrentSpell set)
+  bool cast_done = false;         // an AI's spell went off this turn: one cast per turn
+  int aoo_trace = 0;              // env PSTF_AOO_TRACE=N: log the first N reach checks of each turn
+  int ai_path_wait = 0;           // ticks the directed AI waited for its attack's walk path
+  std::vector<int32_t> aoo_queue;  // reactors still to swing before it walks (one after the other)
+  bool aoo_walk_checked = false;  // this walk (its destination) was checked as it started
+  std::pair<int, int> aoo_walk_dest{-1, -1};
+  std::map<int32_t, bool> aoo_was_in;  // this turn: it stood in this foe's reach last tick
+  bool takedown_swung = false;    // the armed takedown's first swing came
+  bool ai_moved = false;          // the directed AI chose its maneuver this turn
+  uint32_t dust_t = 0;            // last dust/smoke puff under it as a runner or withdrawer
+  TripPace trip_pace;             // the armed takedown swing: slow wind-up, quick follow-through
+  SmartWalkState smart_walk;
+  WalkWatch walk_watch;
+};
+
+struct State : Turn {
+  std::vector<Turn> mates;        // the other members of the acting swarm
+  uint32_t turn_gen = 0;          // counts changes of who acts: an ActAs open across one does not swap back
+  bool swarm = true;              // [tbc] swarm
+  int swarm_max = kSwarmMax;      // [tbc] swarm_max
+  int swarm_hp = kSwarmHpPercent;  // [tbc] swarm_hp
+  int swarms = 0, swarm_turns = 0, swarm_largest = 0;  // since install (probe PSTF_Swarm)
   bool running = false;
   std::unique_ptr<Director> dir;
   std::vector<int32_t> in;        // ids in the fight
   std::vector<int32_t> party;     // party ids (last scan)
-  int32_t current = -1;           // whose ProcessAI may run
-  TurnClock clock;                // kept for the log line format (busy ticks)
-  Economy econ;                   // the active creature's action + movement
-  bool hold_current = false;      // its movement is spent: no AIUpdateWalk
-  int last_x = 0, last_y = 0;     // its position last frame
   double move_feet = 31.0;        // [tbc] move_feet
   bool hud = false;               // [tbc] hud: the menu was added to UI.MENU
   std::vector<Pt> line;           // movement line in world pixels: creature, then path points
@@ -115,8 +183,6 @@ struct State {
   Pt cursor{0, 0};
   bool logged_preview = false;
   bool too_far = true;            // [tbc] too_far: orders out of reach are refused, the walk into reach is previewed
-  int order_ticks = 0;            // ticks its order has waited to start (no walk yet, not the action yet)
-  std::pair<int, int> order_checked{-1, -1};  // the end of the order's walk that was checked for "Too far!"
   bool click_through = true;      // [tbc] click_through: the mouse goes through the health bar and the numbers
   bool path_glow = true;          // [tbc] path_glow: the movement line as a ribbon on the floor (engine/soft_draw.h)
   bool line_far = false;          // the line leads to something out of reach this turn
@@ -131,14 +197,12 @@ struct State {
   Radii radii;
   int end_turn_vk = VK_END;
   bool key_down = false;
-  bool end_requested = false;
   bool auto_party = false;        // party turns: attack nearest enemy, end when idle
   uint32_t fights = 0;
   // Effects advance one round at their owner's turn start ([tbc] round_effects, round_seconds).
   bool round_effects = true;
   uint32_t effect_round_ticks = 75;  // 5 s x 15 ticks
   bool cast_feedback = false;          // FeedBack hook on: casts counted (engine::SpellCasts)
-  int turn_casts = 0;                  // the current creature's cast count seen so far this turn
   bool run = true;                   // [tbc] run: everyone runs in a fight
   uint8_t run_scale_other = 11;      // move scale for animations without a run sequence
   bool music = true;                 // [tbc] battle_music: keep the battle song for the whole fight
@@ -154,7 +218,6 @@ struct State {
   uint64_t cam_steps = 0;            // camera follow steps since install (probe PSTF_CameraSteps)
   int32_t step_logged = -1;
   bool test_tick = false;            // env PSTF_TEST_TICK=1: call Lua pstfTestTick() every frame
-  int32_t nudged = -1;               // AI creature we ordered this turn (its interrupt is restored)
   bool no_fight = false;             // env PSTF_TBC_NOFIGHT=1: probes only, fights stay real time
   // [tbc] turn_based: the player's choice, switched in play by the HUD button or mode_key (0 = real time with pause:
   // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
@@ -212,25 +275,13 @@ struct State {
   // turn. A pulse forces the effect list, which can drop and re-add a persistent effect (an op 25 poison onset):
   // the count went 0 -> 1 -> 0 -> 1 every frame and pulsed thousands of times (hang after SPWI217).
   std::map<int32_t, uint32_t> persist_pulsed;
-  uint32_t turn_w0 = 0;
-  uint16_t clog_action = 0xFFFF;
-  uint16_t prev_action = 0xFFFF;     // the action before clog_action (a Spell that just ended)
   bool follow = false;               // the camera keeps the active creature centred while it moves
   std::wstring sound_dir;            // <game>/pst_forever/sounds/
-  uint32_t resolve_ticks = 0;        // world ticks the turn has waited for its spell to land
-  uint32_t since_action = 1000;      // world ticks since its action stopped running
-  SpellWait resolving_why = SpellWait::None;  // what the turn's end last waited for (logged on a change)
-  bool resolving_capped = false;     // the spell hold cap fired this turn (logged once)
   PulseBudget pulses;                // lingering spells: one round of pulse ticks per caster round
-  std::string turn_cast_res;          // the spell the current creature cast this turn (orphan effects' parent)
-  uint32_t turn_cast_flags = 0;
-  uint32_t since_flying = 1000;       // ticks since the current creature's last projectile was in the air
-  LoseTurnCheck lose_check;          // the "turn lost" check, a few ticks into the turn
   ProjectilePace proj_pace;          // which projectiles move (theirs in their caster's turn; born free fly on)
   int sight_radius = 448;            // [tbc] sight_radius: px of fog lifted around each foe in the fight
   bool select_voice = true;          // [tbc] select_voice: a party member's turn plays its selection line
   bool no_bored = true;              // [tbc] no_bored: no bored voice lines during a fight
-  bool steady_ai = false;            // the AI walker of this turn got SetInterrupt(FALSE) (walks in one go)
   bool paused_screen = false;        // a menu screen (inventory, character...) is up: the fight waits
   // Initiative dice (init_dice.h): thrown when a fight starts (and for a joiner), display only.
   bool init_dice = false;            // [tbc] initiative_dice
@@ -258,7 +309,6 @@ struct State {
     uint32_t until;
   };
   std::vector<Float> floats;
-  int apr_halves = 0;                // the active creature's APR x2 (0: unknown) for the HUD
   int party_max = 6;                 // [party] size: portrait slots (6 vanilla, 8 with the party module)
   std::unique_ptr<GameRes> res;      // game resources: icon sizes, spell icons/names (status icons)
   StatusSpans status_spans;          // first-seen length of each buff on each creature
@@ -299,14 +349,7 @@ struct State {
   uint32_t revive_hold_until = 0;    // world time: no new fight while the engine moves the party after a death
   bool revive_logged = false;
   std::map<int32_t, int> timer_owed;  // whole seconds owed to its script timers at its next turn start
-  int refunds = 0;                   // spent Spells handed back this turn
-  int lead_skips = 0;                // Waits skipped before the current creature's action this turn
-  bool freeze_ai = false;            // the current AI's turn is over (spell still landing): no ProcessAI
-  bool keep_current = false;         // its turn ended at a second action: that action and the queue wait for its next turn
   engine::QueueStash aoo_stash;      // the reactor's script queue while it swings its attack of opportunity
-  bool cast_live = false;            // the current creature's spell is being cast (CurrentSpell set)
-  bool cast_done = false;            // an AI's spell went off this turn: one cast per turn
-  int aoo_trace = 0;                 // env PSTF_AOO_TRACE=N: log the first N reach checks of each turn
   int aoo_trace_react = 0;           // ... and the ticks of a reaction
   std::map<int32_t, Stance> stance;  // every combatant, from its turn start to the next
   Reaction aoo;                      // the attack of opportunity in progress
@@ -314,16 +357,9 @@ struct State {
   bool mop_hook = false;
   std::map<uint64_t, int> mop_shots;  // hovering missile -> shots fired
   bool mop_end = false;              // the missile fired its last shot: end it (cursor off targeting)
-  int ai_path_wait = 0;              // ticks the directed AI waited for its attack's walk path
-  std::vector<int32_t> aoo_queue;    // reactors still to swing before the mover walks (one after the other)
-  bool aoo_walk_checked = false;     // this walk (its destination) was checked as it started
-  std::pair<int, int> aoo_walk_dest{-1, -1};
-  std::map<int32_t, bool> aoo_was_in;  // this turn: the mover stood in this foe's reach last tick
   bool aoo_freeze = false;           // the mover (no walk path) pauses its sprite update for the swing
   bool aoo_fudge = false;            // the reactor keeps the engine's RANGE_FUDGE reach for this reaction
   bool aoo_swing = false;            // the reactor swung (TakeRolls)
-  bool takedown_swung = false;       // the armed takedown's first swing came
-  bool ai_moved = false;             // the directed AI chose its maneuver this turn
   struct Trip {
     int32_t target, attacker;
     Takedown kind;
@@ -331,7 +367,6 @@ struct State {
     int before = 0;  // its running AC effects (opcode 0) before ours
   };
   std::vector<Trip> trips, trip_checks;
-  TripPace trip_pace;                // the armed takedown swing: slow wind-up, quick follow-through
   std::map<int32_t, PronePose> poses;  // knocked down: lying / getting up (die cycle, backwards to rise)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
   // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), block glow, sparks.
@@ -345,7 +380,6 @@ struct State {
     uint32_t seed;
   };
   std::vector<Fx> fx;
-  uint32_t dust_t = 0;               // last dust/smoke puff under a runner or withdrawer
   uint32_t rng = 0x2545F491u;
   // Counters for tests (PSTF_MoveStats): since install.
   struct MoveStats {
@@ -390,7 +424,53 @@ bool Contains(const std::vector<int32_t>& v, int32_t id) {
   return std::find(v.begin(), v.end(), id) != v.end();
 }
 
-bool Held(int32_t id) { return g.running && id != g.current && id != g.aoo.reactor && Contains(g.in, id); }
+// It is this creature's turn: the current one or a member of the swarm acting with it.
+bool IsActing(int32_t id) {
+  if (id == -1) return false;
+  if (id == g.current) return true;
+  return std::any_of(g.mates.begin(), g.mates.end(), [&](const Turn& t) { return t.current == id; });
+}
+// While it lives, `g` holds this swarm member's turn. No effect for the current creature and for anyone not acting.
+// A fight that ends inside (the protagonist's death, a hook) drops the turns: nothing is swapped back then.
+class ActAs {
+ public:
+  explicit ActAs(int32_t id) {
+    if (g.mates.empty() || id == -1 || id == g.current) return;
+    for (size_t i = 0; i < g.mates.size(); ++i)
+      if (g.mates[i].current == id) {
+        slot_ = static_cast<int>(i);
+        gen_ = g.turn_gen;
+        std::swap(static_cast<Turn&>(g), g.mates[i]);
+        return;
+      }
+  }
+  ~ActAs() {
+    if (slot_ >= 0 && gen_ == g.turn_gen) std::swap(static_cast<Turn&>(g), g.mates[static_cast<size_t>(slot_)]);
+  }
+  ActAs(const ActAs&) = delete;
+  ActAs& operator=(const ActAs&) = delete;
+
+ private:
+  int slot_ = -1;
+  uint32_t gen_ = 0;
+};
+// Runs f with each acting creature's turn in `g`, the current one first; stops when who acts changes inside.
+template <class F>
+void ForActing(F f) {
+  std::vector<int32_t> ids{g.current};
+  for (const Turn& t : g.mates) ids.push_back(t.current);
+  const uint32_t gen = g.turn_gen;
+  for (int32_t id : ids) {
+    if (id == -1) continue;
+    const ActAs as(id);
+    f();
+    if (g.turn_gen != gen) return;
+  }
+}
+// An attack of opportunity holds its mover, and a mover with more of them to come. The rest of a swarm goes on.
+bool AooHolds(int32_t id) { return (g.aoo.Active() && g.aoo.mover == id) || !g.aoo_queue.empty(); }
+
+bool Held(int32_t id) { return g.running && !IsActing(id) && id != g.aoo.reactor && Contains(g.in, id); }
 
 void ManeuverTurnStart(int32_t id);
 bool WalkStartProvokes(int32_t cur);
@@ -403,7 +483,7 @@ void ManeuverFightEnd();
 // Casters outside the fight are not paced.
 bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
   if (!g.running || !Contains(g.in, caster)) return true;
-  return g.proj_pace.Runs(caster, proj, g.current, lingers, &g.pulses);
+  return g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
 }
 
 bool Rising(int32_t id) {
@@ -413,6 +493,7 @@ bool Rising(int32_t id) {
 
 void __fastcall HookProcessAI(void* sprite) {
   const int32_t sid = engine::SpriteIdOf(sprite);
+  const ActAs as(sid);
   // freeze_ai: an AI turn that is over but waits for its spell to land runs no more script (its queue is its next
   // turn's: Spell; Wait; IncrementGlobal must not do the next step in the same turn).
   if (Held(sid) || (g.running && Rising(sid)) || (g.running && g.freeze_ai && sid == g.current)) {
@@ -426,6 +507,7 @@ void __fastcall HookProcessAI(void* sprite) {
 // AttackedBy arrives; ResolveInstants runs instant actions and the next queued action starts). Held the same as
 // ProcessAI ([tbc] keep_queue): the triggers stay pending until its own turn. The dead still run theirs (Die()).
 uint64_t __fastcall HookPendingTriggers(void* sprite, int a2) {
+  const ActAs as(engine::SpriteIdOf(sprite));
   if (g.running && g.keep_queue) {
     const int32_t sid = engine::SpriteIdOf(sprite);
     if ((Held(sid) || (g.freeze_ai && sid == g.current)) && !(engine::SpriteState(sid) & sym::kStateDead)) return 0;
@@ -435,7 +517,8 @@ uint64_t __fastcall HookPendingTriggers(void* sprite, int a2) {
 void __fastcall HookWalk(void* sprite) {
   const int32_t id = engine::SpriteIdOf(sprite);
   if (Held(id)) return;
-  if (g.running && id == g.current && (g.aoo.Active() || !g.aoo_queue.empty())) {  // attacks of opportunity first
+  const ActAs as(id);
+  if (g.running && id == g.current && AooHolds(id)) {  // attacks of opportunity first
     HoldStance(id);
     return;
   }
@@ -536,7 +619,7 @@ void LogHpChanges() {
     if (it != g.hp_seen.end() && it->second != o.hp) {
       char b[64];
       std::snprintf(b, sizeof b, " %d -> %d (%+d)", it->second, o.hp, o.hp - it->second);
-      CLog(o.hp < it->second ? "DAMAGE" : "HEAL", Name(id) + b + (g.current != -1 ? ", in the turn of " + Name(g.current) : ""));
+      CLog(o.hp < it->second ? "DAMAGE" : "HEAL", Name(id) + b + (g.current != -1 ? ", in the turn of " + Name(g.current) + (g.mates.empty() ? "" : " and its swarm") : ""));
     }
     g.hp_seen[id] = o.hp;
   }
@@ -587,6 +670,8 @@ void EndFight(const char* why) {
   g.hp_seen.clear();
   g.persist_seen.clear();
   g.persist_pulsed.clear();
+  g.mates.clear();
+  ++g.turn_gen;
   g.current = -1;
   g.dir.reset();
   g.hold_current = false;
@@ -753,19 +838,57 @@ void OnProtagonistDeath() {
   g.revive_logged = false;
 }
 
+// The creature's swarm kind for this fight (swarm.h FitsSwarm), 0 = it acts alone. Its name must be registered.
+int32_t SwarmKindOf(int32_t id, uint8_t ea) {
+  if (!g.swarm) return 0;
+  std::vector<int> hps;
+  for (int32_t p : g.party) {
+    engine::SpriteInfo o;
+    if (engine::GetSprite(p, &o)) hps.push_back(o.max_hp);
+  }
+  const int avg = AverageHp(hps);
+  engine::SpriteInfo s;
+  SwarmView v;
+  const auto it = g.names.find(id);
+  if (it != g.names.end()) v.name = it->second;
+  v.hostile = IsHostileEa(ea);
+  v.caster = engine::HasMemorizedSpells(id) != 0;  // unknown: alone
+  if (engine::GetSprite(id, &s)) v.max_hp = s.max_hp;
+  v.xp = engine::DerivedStat(id, 43);  // XPVALUE
+  const SwarmFit f = FitsSwarm(v, avg, g.swarm_hp);
+  CLog("SWARM", Name(id) + ": " + SwarmFitName(f) + " (max hp " + std::to_string(v.max_hp) + ", at most " +
+                    std::to_string(SwarmHpLimit(avg, g.swarm_hp)) + "; xp " + std::to_string(v.xp) +
+                    ", at most " + std::to_string(SwarmXpLimit(avg)) + ")");
+  return f == SwarmFit::Yes ? SwarmKind(v.name) : 0;
+}
+
 Recruit ToRecruit(const Seen& s) {
   const bool party_side = s.party || IsFriendlyEa(s.ea) || s.ally;
-  return {s.id, party_side ? Side::Party : Side::Hostile, 0, 2, 0};
+  return {s.id, party_side ? Side::Party : Side::Hostile, 0, 2, 0, party_side ? 0 : SwarmKindOf(s.id, s.ea)};
+}
+// Two swarm members in one view (swarm.h kSwarmNearPx).
+bool SwarmNear(int32_t a, int32_t b) {
+  engine::SpriteInfo x, y;
+  return engine::GetSprite(a, &x) && engine::GetSprite(b, &y) && Near(x.x, x.y, y.x, y.y, kSwarmNearPx);
+}
+void ApplySwarmRule() {
+  if (g.dir) g.dir->SetSwarmRule(g.swarm ? g.swarm_max : 0, &SwarmNear);
 }
 
 void StartFight(const std::vector<Seen>& join, uint32_t now) {
   std::vector<Recruit> who;
+  {
+    std::vector<int32_t> ids;
+    for (const auto& s : join) ids.push_back(s.id);
+    RegisterNames(ids);  // the swarm kinds are names
+  }
   for (const auto& s : join) who.push_back(ToRecruit(s));
   g.pre_select.clear();
   for (int32_t id : engine::PartyIds())
     if (engine::IsSelected(id)) g.pre_select.push_back(id);
   g.dir = std::make_unique<Director>(GetTickCount() | 1u, g.round_ticks);
   g.stalemate = Stalemate{};
+  ApplySwarmRule();
   g.dir->Start(who, now);
   g.in.clear();
   for (const auto& r : who) {
@@ -773,6 +896,8 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
     engine::DropPath(r.id);  // nobody keeps walking into someone else's turn
   }
   g.running = g.dir->Running();
+  g.mates.clear();
+  ++g.turn_gen;
   g.current = -1;
   ++g.fights;
   g.fight_tick = now;
@@ -846,7 +971,7 @@ void WatchFight(uint32_t now) {
     for (uint16_t a : q) n += a != 0;
     const auto it = g.qlen.find(id);
     // (an attack of opportunity is our own order to a held reactor: combat.log AOO says so)
-    if (id != g.current && id != g.aoo.reactor && it != g.qlen.end() && n > it->second) {
+    if (!IsActing(id) && id != g.aoo.reactor && it != g.qlen.end() && n > it->second) {
       const std::string t = QueueText(q.data(), static_cast<int>(q.size()));
       Log("tbc: %s: held, queue grew [%s] (from outside its turn)", Who(id).c_str(), t.c_str());
       CLog("QUEUE", Name(id) + " held, queue grew [" + t + "] from outside its turn (in the turn of " + Name(g.current) + ")");
@@ -876,7 +1001,7 @@ void WatchFight(uint32_t now) {
       const std::string text = Name(id) + " enters " + RegionKindName(hit->kind) + " region " + hit->name + " (script " +
                                (hit->script.empty() ? "-" : hit->script) + ", trapped " + (hit->trapped ? "1" : "0") +
                                ", detected " + (hit->detected ? "1" : "0") + ") " +
-                               (id == g.current ? "in its own turn" : "while held, in the turn of " + Name(g.current));
+                               (IsActing(id) ? "in its own turn" : "while held, in the turn of " + Name(g.current));
       CLog(hit->kind == 0 ? "TRAP" : "REGION", text);
       Log("tbc: %s", text.c_str());
     }
@@ -983,6 +1108,7 @@ void Scan(uint32_t now) {
     CLog("SIDE", Name(s.id) + " now fights on the " + (want == 1 ? "party" : "hostile") + " side (EA " + std::to_string(s.ea) + ")");
     g.dir->SetSide(s.id, side);
     if (!g.dir->Running()) break;
+    g.dir->SetSwarm(s.id, side == Side::Hostile ? SwarmKindOf(s.id, s.ea) : 0);
   }
   for (int32_t id : c.leave) {
     engine::SpriteInfo o;
@@ -1003,13 +1129,13 @@ void Scan(uint32_t now) {
   }
   for (const auto& s : c.join) {
     if (!g.dir->Running()) break;
+    RegisterNames({s.id});
     g.dir->Join(ToRecruit(s));
     g.in.push_back(s.id);
     engine::DropPath(s.id);
     Log("tbc: %s joins (round %u)%s", Who(s.id).c_str(), g.dir->Round(),
         IsHostileEa(s.ea) || IsFriendlyEa(s.ea) || s.party ? ""
         : s.ally ? ", a neutral fighting the party's foes: party side" : ", a neutral fighting the party's side: hostile side");
-    RegisterNames({s.id});
     const Combatant* jc = g.dir->Find(s.id);
     const int ini = jc ? jc->initiative : 0;
     ThrowInitiative({s.id}, false);
@@ -1026,7 +1152,9 @@ void Scan(uint32_t now) {
   WatchFight(now);
 }
 
-void OnTurnChange(int32_t prev, int32_t next) {
+// The turn at hand (g) is over, or its creature has left the fight: a clean stop.
+void StopTurn() {
+  const int32_t prev = g.current;
   if (prev != -1 && Contains(g.in, prev)) {
     // Script audit probe: what the clean stop throws away (a real-time sequence cut short, e.g. a step counter
     // queued after a Wait) and its script timers (they only count down inside its own turns).
@@ -1078,6 +1206,7 @@ void OnTurnChange(int32_t prev, int32_t next) {
       engine::ClearAI(prev);
     }
     engine::DropPath(prev);
+    engine::DropSearch(prev);  // a search still running would hand it a path for its next turn: it walked off on that
   }
   MopFinish("turn over");  // a hovering Missile of Patience belongs to its caster's turn
   if (prev != -1 && engine::MultiFireLeft(prev) > 0) {  // so are the missiles a multi-fire spell left to aim
@@ -1086,26 +1215,41 @@ void OnTurnChange(int32_t prev, int32_t next) {
   }
   g.mop_shots.clear();
   g.mop_end = false;
-  g.nudged = -1;
-  g.lead_skips = 0;
-  g.refunds = 0;
-  g.freeze_ai = false;
-  g.keep_current = false;
-  g.cast_live = false;
-  g.cast_done = false;
-  g.steady_ai = false;
-  g.apr_halves = 0;
+}
+
+// The middle of everyone who acts, as they are drawn; *walking: one of them walks on a path.
+bool ActingCentre(int* x, int* y, bool* walking) {
+  long long sx = 0, sy = 0;
+  int n = 0;
+  *walking = false;
+  for (int32_t id : g.dir->Acting()) {
+    engine::SpriteInfo t;
+    if (!engine::GetSprite(id, &t)) continue;
+    int tx = t.x, ty = t.y;
+    engine::InterpDrawPos(id, &tx, &ty);  // where it is shown; integer position when interpolation is off
+    sx += tx, sy += ty, ++n;
+    *walking = *walking || t.has_path;
+  }
+  if (!n) return false;
+  *x = static_cast<int>(sx / n), *y = static_cast<int>(sy / n);
+  return true;
+}
+// The camera goes to whoever's turn begins.
+void PanToActing() {
+  int cx = 0, cy = 0, x = 0, y = 0;
+  bool walking = false;
+  if (!g.camera || !engine::ViewCenter(&cx, &cy) || !ActingCentre(&x, &y, &walking)) return;
+  g.cam_from = {cx, cy};
+  g.cam_to = {x, y};
+  g.cam_t0 = GetTickCount() | 1u;
+}
+
+// A creature's turn begins: `g` becomes its turn.
+void BeginTurn(int32_t next) {
+  static_cast<Turn&>(g) = Turn{};
   g.current = next;
-  g.end_requested = false;
-  g.resolve_ticks = 0;
-  g.resolving_why = SpellWait::None;
-  g.resolving_capped = false;
-  g.since_action = 1000;
   g.turn_w0 = g.last_time;
-  g.clog_action = 0xFFFF;
-  g.prev_action = 0xFFFF;
   g.follow = false;
-  if (next == -1) return;
   if (g.round_effects) {
     for (int32_t p : LingeringOf(next)) {
       g.pulses.NewRound(p);
@@ -1153,16 +1297,6 @@ void OnTurnChange(int32_t prev, int32_t next) {
     Log("tbc: %s runs: move scale %u -> %u", Who(next).c_str(), before, engine::MoveScale(next));
     CLog("RUN", Name(next) + " move scale " + std::to_string(before) + " -> " + std::to_string(engine::MoveScale(next)));
   }
-  if (g.camera) {
-    engine::SpriteInfo t;
-    int cx = 0, cy = 0;
-    if (engine::GetSprite(next, &t) && engine::ViewCenter(&cx, &cy)) {
-      g.cam_from = {cx, cy};
-      g.cam_to = {t.x, t.y};
-      engine::InterpDrawPos(next, &g.cam_to.x, &g.cam_to.y);  // pan to where the creature is shown
-      g.cam_t0 = GetTickCount() | 1u;
-    }
-  }
   const Combatant* c = g.dir->Find(next);
   const bool party = c && c->r.side == Side::Party;
   const int slot = PartySlot(next);
@@ -1171,10 +1305,7 @@ void OnTurnChange(int32_t prev, int32_t next) {
   g.econ.instant_free = g.instant_free;
   g.econ.stranded_end = g.stranded_end;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
-  g.hold_current = false;
   g.preview_goal = {-1, -1};
-  g.order_checked = {-1, -1};
-  g.order_ticks = 0;
   if (slot >= 0 && !g.auto_party) engine::ClearAI(next);  // nothing queued while it waited: player orders only
   // Attacks this round with the engine's own APR: 3/2 = 2 swings in the creature's 1st, 3rd... round,
   // 1 in the others. The engine's half-attack switch is set to match, so its round has exactly that many.
@@ -1209,10 +1340,68 @@ void OnTurnChange(int32_t prev, int32_t next) {
     std::snprintf(b, sizeof b, "Round %u: %s's turn", g.dir->Round(), Who(next).c_str());
   }
   (void)party;
-  Say(b);
-  g.turn_cast_res.clear();
-  g.since_flying = 1000;
+  if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
+}
+
+// Its attack of opportunity's mover is gone (killed by it, say) while the rest of its swarm goes on: the reactor is held
+// again, its script queue back. (With nobody left acting, the next turn's ManeuverTurnStart does it.)
+void DropReaction() {
+  engine::ClearAI(g.aoo.reactor);
+  engine::DropPath(g.aoo.reactor);
+  if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);
+  CLog("AOO", Name(g.aoo.reactor) + " is done: " + Name(g.aoo.mover) + " no longer acts");
+  g.aoo = Reaction{};
+}
+
+// The turns we hold follow the Director's: those that are over stop, new ones begin.
+void SyncTurns() {
+  const std::vector<int32_t> want = g.dir->Acting();
+  std::vector<int32_t> have;
+  if (g.current != -1) have.push_back(g.current);
+  for (const Turn& t : g.mates) have.push_back(t.current);
+  if (want == have) return;
+  ++g.turn_gen;
+  std::vector<Turn> old;
+  if (g.current != -1) old.push_back(static_cast<const Turn&>(g));
+  for (Turn& t : g.mates) old.push_back(std::move(t));
+  g.mates.clear();
+  std::map<int32_t, Turn> keep;
+  for (Turn& t : old) {
+    static_cast<Turn&>(g) = std::move(t);
+    const int32_t id = g.current;
+    if (Contains(want, id)) {
+      keep[id] = static_cast<const Turn&>(g);
+      continue;
+    }
+    StopTurn();
+    if (g.aoo.Active() && g.aoo.mover == id &&
+        std::any_of(have.begin(), have.end(), [&](int32_t h) { return Contains(want, h); }))
+      DropReaction();
+  }
+  static_cast<Turn&>(g) = Turn{};
+  g.turn_w0 = g.last_time;
+  if (want.empty()) return;
+  const bool fresh = keep.empty();
+  for (int32_t id : want) {
+    if (keep.count(id)) continue;
+    BeginTurn(id);
+    keep[id] = static_cast<const Turn&>(g);
+  }
+  static_cast<Turn&>(g) = std::move(keep[want[0]]);
+  for (size_t i = 1; i < want.size(); ++i) g.mates.push_back(std::move(keep[want[i]]));
+  if (!fresh) return;
+  PanToActing();
+  if (want.size() < 2) return;
+  ++g.swarms;
+  g.swarm_turns += static_cast<int>(want.size());
+  g.swarm_largest = std::max(g.swarm_largest, static_cast<int>(want.size()));
+  std::string who;
+  for (int32_t id : want) who += (who.empty() ? "" : ", ") + Name(id);
+  CLog("SWARM", std::to_string(want.size()) + " act together: " + who);
+  const auto nm = g.names.find(want[0]);
+  Say("Round " + std::to_string(g.dir->Round()) + ": " + std::to_string(want.size()) + " x " +
+      (nm != g.names.end() && !nm->second.empty() ? nm->second : Who(want[0])) + " act together");
 }
 
 // A creature that cannot act (asleep, stunned, helpless, frozen, stone) loses the turn, read once the engine has
@@ -1621,7 +1810,7 @@ void OnsetSync(const int32_t* left, const int* opcode, const uint64_t* source, i
 
 // The current creature takes a maneuver (button, Lua or the directed AI). False = not allowed now.
 bool UseManeuver(int32_t id, AiMove m) {
-  if (!g.running || !g.maneuvers || id != g.current || g.aoo.Active()) return false;
+  if (!g.running || !g.maneuvers || id != g.current || AooHolds(id)) return false;
   Stance& st = g.stance[id];
   bool ok = false;
   const char* what = "";
@@ -1681,11 +1870,13 @@ bool UseManeuver(int32_t id, AiMove m) {
 
 // Swing.hit1 (melee) filters, inside the engine's Swing: no Lua here, only our state.
 int __cdecl MeleeThac0(int32_t attacker, int32_t /*target*/) {
+  const ActAs as(attacker);
   if (!g.running || attacker != g.current || g.takedown_swung) return 0;
   const auto it = g.stance.find(attacker);
   return it == g.stance.end() ? 0 : TakedownThac0(it->second.takedown);
 }
 uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int roll) {
+  const ActAs as(attacker);
   if (!g.running || !Contains(g.in, target)) return 0;
   if (attacker == g.current && !g.takedown_swung) {
     Stance& a = g.stance[attacker];
@@ -1825,6 +2016,7 @@ void UnconsciousPose(int32_t id) {
 
 // Every sprite's per-tick update (CGameSprite::AIUpdate): the trip swing's pace and the prone poses.
 void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
+  const ActAs as(id);
   int n = 1;
   if (g.trip_pace.Active() && id == g.trip_pace.id) {
     const int ph = static_cast<int>(g.trip_pace.phase);
@@ -1961,9 +2153,10 @@ void HoldStance(int32_t id) {
     engine::SetSpriteSequence(id, sym::kSeqReady);
 }
 
-// A foe that may react to `mover` now: alive, able, its reaction unused, standing.
+// A foe that may react to `mover` now: alive, able, its reaction unused, standing, and not in a turn of its own (a
+// swarm member whose neighbour was charmed in the middle of it).
 bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::SpriteInfo* o) {
-  if (id == mover || !Foes(id, mover) || !MayOpportunityId(id)) return false;
+  if (id == mover || IsActing(id) || !Foes(id, mover) || !MayOpportunityId(id)) return false;
   if (!engine::GetSprite(id, o) || !o->alive || o->area != me.area || !CanReact(engine::SpriteState(id))) return false;
   const auto st = g.stance.find(id);
   return st == g.stance.end() || (!st->second.reaction_used && !st->second.prone);
@@ -1975,7 +2168,7 @@ bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::S
 // nothing.
 bool WalkStartProvokes(int32_t cur) {
   if (!g.running || !g.opportunity || !g.maneuvers) return false;
-  if (g.aoo.Active() || !g.aoo_queue.empty()) return true;
+  if (AooHolds(cur)) return true;
   engine::SpriteInfo me;
   if (!engine::GetSprite(cur, &me) || !me.has_path) return false;
   const auto path = engine::PathPoints(cur);
@@ -2028,14 +2221,14 @@ void CheckOpportunity(int32_t cur, const engine::SpriteInfo& me) {
     engine::SpriteInfo o;
     if (MayReact(id, cur, me, &o)) StartReaction(id, cur, false);
   }
-  if (g.aoo.Active() || me.has_path) return;
+  if (g.aoo.Active() || me.has_path) return;  // one reaction at a time: another swarm member's may be running
   // Creatures that move without a walk path (Ignus floats: AIUpdateFly) are caught one tick late: in reach
   // last tick, just outside it now.
   const std::vector<std::pair<int, int>> path;
   const bool withdrawn = g.stance[cur].withdrawn;
   const int ps_me = PersonalSpace(cur);
   for (int32_t id : g.in) {
-    if (id == cur || !Foes(id, cur) || !MayOpportunityId(id)) continue;
+    if (id == cur || IsActing(id) || !Foes(id, cur) || !MayOpportunityId(id)) continue;
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o) || !o.alive || o.area != me.area) continue;
     const int64_t state = engine::SpriteState(id);
@@ -2098,7 +2291,7 @@ bool ReactionTick(uint32_t dt) {
 
 // A walker with a path that gets nowhere (walk_watch.h): why, in the log (its next step, who stands there, the
 // bump flags and search-map bytes the engine's blocked-step code reads).
-WalkWatch g_walk_watch;
+WalkWatch& g_walk_watch = g.walk_watch;  // of the turn at hand
 int g_walk_stuck_reports = 0;
 std::string WalkProbeText(int32_t id) {
   engine::WalkProbe w;
@@ -2159,17 +2352,7 @@ WalkStuck WatchWalk(int32_t cur, const engine::SpriteInfo& s, bool held = false)
 // the walker stands), and a spot nobody can reach becomes the reachable cell nearest to it. A stuck report (WatchWalk)
 // does the same for whatever the check missed.
 bool g_smart_paths = true;
-struct SmartWalkState {
-  int32_t id = -1;
-  Detour detour;
-  uint16_t action = 0;    // the action it walked for (an attack is ordered again at the detour's end)
-  int32_t target = -1;
-  size_t checked = 0;     // signature of the engine path already checked
-  bool gave_up = false;   // no nearer spot it can reach: no more re-routing this turn
-  bool short_legs = false;  // the engine's search cut through someone on a leg: one cell per leg from here
-  int reroutes = 0;
-};
-SmartWalkState g_sw;
+SmartWalkState& g_sw = g.smart_walk;  // of the turn at hand
 int g_smart_reroutes = 0, g_smart_endwalks = 0, g_smart_arrived = 0;  // probe PSTF_SmartPath
 
 std::string Pts(const std::vector<Pt>& v) {
@@ -2183,6 +2366,76 @@ size_t PathSig(const std::vector<std::pair<int, int>>& path) {
                             static_cast<size_t>(path.front().first) * 31u + path.front().second;
 }
 
+// The others of its swarm that are on their way: no walls, they will be gone (without this a mate crossing its path
+// turned a walker round, and it ran back the way it came until its feet were spent). One that stands, is out of feet or
+// is held by an attack of opportunity stays in the map.
+bool MateWalks(const Turn& t, const engine::SpriteInfo& s) {
+  if (!s.alive || t.hold_current || !t.econ.MoveLeft() || AooHolds(t.current)) return false;
+  return s.has_path || t.smart_walk.detour.Active(t.current) || engine::PathPending(t.current);
+}
+// Takes them out of the search map while we plan; back in reverse order (a lift restores whole bytes).
+class MatesLift {
+ public:
+  MatesLift() {
+    for (const Turn& t : g.mates) {
+      engine::SpriteInfo s;
+      if (engine::GetSprite(t.current, &s) && MateWalks(t, s))
+        lifts_.push_back(std::make_unique<engine::SearchMapLift>(t.current));
+    }
+  }
+  ~MatesLift() {
+    while (!lifts_.empty()) lifts_.pop_back();
+  }
+  MatesLift(const MatesLift&) = delete;
+  MatesLift& operator=(const MatesLift&) = delete;
+
+ private:
+  std::vector<std::unique_ptr<engine::SearchMapLift>> lifts_;
+};
+// Where the walking ones will stop: the end of their way round, or of their path (an attack stops in reach of its target).
+std::vector<Spot> MateSpots(int32_t area_of) {
+  std::vector<Spot> out;
+  const Grid grid;
+  engine::SpriteInfo me;
+  if (g.mates.empty() || !engine::GetSprite(area_of, &me)) return out;
+  for (const Turn& t : g.mates) {
+    engine::SpriteInfo s, f;
+    if (!engine::GetSprite(t.current, &s) || s.area != me.area || !MateWalks(t, s)) continue;
+    const int ps = PersonalSpace(t.current);
+    Pt end{-1, -1};
+    if (t.smart_walk.detour.Active(t.current)) {
+      end = t.smart_walk.detour.Dest();
+    } else {
+      const auto path = engine::PathPoints(t.current);
+      if (path.empty()) continue;
+      end = {path.back().first, path.back().second};
+      if (IsAttackAction(s.action) && s.target != -1 && engine::GetSprite(s.target, &f)) {
+        std::vector<Pt> pts;
+        for (const auto& q : path) pts.push_back({q.first, q.second});
+        const int reach = ReachCells(kMeleeRangeField, ps, PersonalSpace(s.target));
+        const Pt in = FirstBlocked({s.x, s.y}, pts, grid.sx, grid.sy,
+                                   [&](int x, int y) {
+                                     return InReach(x * grid.sx, y * grid.sy, f.x, f.y, reach);
+                                   },
+                                   [](Pt) { return false; });
+        if (in.x >= 0) end = in;
+      }
+    }
+    out.push_back({{end.x / grid.sx, end.y / grid.sy}, ps});
+  }
+  return out;
+}
+// Which mates stand where: a change (one stopped) has the walk checked again.
+size_t StandingSig() {
+  size_t sig = 0;
+  for (const Turn& t : g.mates) {
+    engine::SpriteInfo s;
+    if (engine::GetSprite(t.current, &s) && s.alive && !MateWalks(t, s))
+      sig = sig * 1000003u + static_cast<size_t>(s.x) * 4099u + static_cast<size_t>(s.y) + 1;
+  }
+  return sig;
+}
+
 // The first point (px) along the walk (from its position through the engine path) whose cell a creature standing there
 // closes to it: a footprint byte with 0x01/0x70 set (standing, unpushable; CSearchBitmap::AddObject) where the walker's
 // own GetCost says impassable (its terrain[8] = 255). For an attack only up to 2 cells from its target (it stops in
@@ -2192,6 +2445,7 @@ Pt BlockedCell(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::
   const Grid grid;
   const engine::CellCoster coster = engine::CosterFor(cur);
   if (!coster.ok() || path.empty()) return {-1, -1};
+  const MatesLift mates;
   const engine::SearchMapLift lift(cur);
   const Pt tc{target_at.x / grid.sx, target_at.y / grid.sy};
   std::vector<Pt> pts;
@@ -2216,38 +2470,66 @@ void LogPathCheck(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
 void SmartOrder(int32_t cur, const std::string& order) {
   engine::ClearAI(cur);
   engine::EvalAs(cur, order);
+  g_sw.ordered = true;
   if (!g.econ.party) engine::SetNoInterrupt(cur);  // its script must not replace the order with its waits
 }
 void SmartMove(int32_t cur, Pt to, bool same = false) {
   g_sw.detour.Ordered(to, same);
+  g_sw.leg_free = false;
   SmartOrder(cur, "MoveToPoint([" + std::to_string(to.x) + "." + std::to_string(to.y) + "])");
+}
+
+// "Attack(..)" on that creature: party slot or script name; "" = it can only be named as the nearest enemy.
+std::string AttackOrderAt(int32_t target) {
+  const int slot = PartySlot(target);
+  const std::string name = engine::ScriptName(target);
+  if (slot >= 0) return "Attack(Player" + std::to_string(slot + 1) + ")";
+  if (!name.empty() && name != "None") return "Attack(\"" + name + "\")";
+  return "";
+}
+// It can hit that creature from where it stands, with the weapon in its hand (AttackWant, CanFrom below).
+bool HitsFromHere(int32_t cur, const engine::SpriteInfo& s, int32_t target);
+constexpr int kNoPathTicks = 10;  // an attack out of reach, no path, no search running: this long, then we look for a way
+
+// An AI whose walk to a foe is over (arrived, or nowhere to go): it attacks the one it wanted, else (that one is out
+// of reach behind the crowd) the nearest foe it can hit from here. It has not swung yet (it only walked): its action is
+// still there (as an attack that only walked, economy.h). `stuck`: no more walking, only a foe in reach will do.
+void SmartReattack(int32_t cur, bool stuck) {
+  engine::SpriteInfo s, t;
+  if (g_sw.target == -1 || !engine::GetSprite(cur, &s)) return;
+  int32_t target = engine::GetSprite(g_sw.target, &t) && t.alive ? g_sw.target : -1;
+  if (!g.econ.party && (target == -1 || !HitsFromHere(cur, s, target))) {
+    int best = -1;
+    for (int32_t id : g.in) {
+      engine::SpriteInfo o;
+      if (id == cur || !Foes(id, cur) || !HitsFromHere(cur, s, id) || !engine::GetSprite(id, &o)) continue;
+      if (!NudgeTargetSeen(engine::SpriteState(id), engine::DerivedStat(cur, 81), engine::DerivedStat(cur, 118), g.nudge_sees)) continue;
+      const int d = CellDist2(s.x, s.y, o.x, o.y);
+      if (best < 0 || d < best) best = d, target = id;
+    }
+    if (best < 0 && stuck) return;
+  }
+  if (target == -1 || (stuck && !HitsFromHere(cur, s, target))) return;
+  std::string order = AttackOrderAt(target);
+  if (order.empty()) order = "Attack(NearestEnemyOf(Myself))";
+  if (g.econ.swings == 0) g.econ.action_used = false, g.econ.acting = false;
+  if (g.econ.action_used) return;
+  SmartOrder(cur, order);
+  Log("tbc: %s: %s: %s", Who(cur).c_str(), stuck ? "no way on, attacks from here" : "round the crowd, attacks again", order.c_str());
+  CLog("WALK", Name(cur) + (stuck ? " no way on, attacks from here: " : " round the crowd: ") + order);
 }
 
 void SmartEndWalk(int32_t cur, const std::string& why) {
   engine::ClearAI(cur);
   engine::DropPath(cur);
+  engine::DropSearch(cur);
   g_sw.gave_up = true;
   g_sw.detour.Cancel();
   ++g_smart_endwalks;
   if (!g.econ.party) g.econ.move_ft = 0;  // an AI does not try the same walk again and again
   Log("tbc: %s: the walk ends where it stands (%s)", Who(cur).c_str(), why.c_str());
   CLog("WALK", Name(cur) + " walk ends where it stands: " + why);
-}
-
-// After a detour: the attack it walked for, at the same target (party slot or script name; else the nearest foe).
-// It has not swung yet (it only walked): its action is still there (as an attack that only walked, economy.h).
-void SmartReattack(int32_t cur) {
-  engine::SpriteInfo t;
-  if (!IsAttackAction(g_sw.action) || g_sw.target == -1 || !engine::GetSprite(g_sw.target, &t) || !t.alive) return;
-  std::string order = "Attack(NearestEnemyOf(Myself))";
-  const int slot = PartySlot(g_sw.target);
-  const std::string name = engine::ScriptName(g_sw.target);
-  if (slot >= 0) order = "Attack(Player" + std::to_string(slot + 1) + ")";
-  else if (!name.empty() && name != "None") order = "Attack(\"" + name + "\")";
-  if (g.econ.swings == 0) g.econ.action_used = false, g.econ.acting = false;
-  SmartOrder(cur, order);
-  Log("tbc: %s: round the crowd, attacks again: %s", Who(cur).c_str(), order.c_str());
-  CLog("WALK", Name(cur) + " round the crowd: " + order);
+  if (!g.econ.party) SmartReattack(cur, true);
 }
 
 // Cost of a cell for the re-route (the walker lifted): the engine's search cost (path_preview.h; creatures that cannot
@@ -2274,7 +2556,10 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   *dest = goal;
   if (!coster.ok()) return {};
   const Pt start{from.x / grid.sx, from.y / grid.sy}, goal_cell{goal.x / grid.sx, goal.y / grid.sy};
+  const std::vector<Spot> spots = MateSpots(cur);
+  const MatesLift mates;                  // a swarm's walking mates are no walls, but where they will stop is taken
   const engine::SearchMapLift lift(cur);  // only the OTHER creatures block
+  const CellFn taken = [&](int x, int y) { return SpotTaken(spots, {x, y}, coster.personal_space); };
   const CostFn cost = SmartCost(coster, from);
   int min_cost = kImpassable;
   for (int i = 0; i < 16; ++i)
@@ -2282,14 +2567,14 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   if (min_cost >= kImpassable) min_cost = 1;
   std::vector<Pt> cells;
   if (!to_target && cost(goal_cell.x, goal_cell.y) < kImpassable)
-    cells = FindCellPath(start, goal_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false);
+    cells = FindCellPath(start, goal_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false, true);
   if (cells.size() < 2) {
-    const Pt near_cell = NearestReachable(start, goal_cell, cost, 20000, coster.width, coster.height);
+    const Pt near_cell = NearestReachable(start, goal_cell, cost, 20000, coster.width, coster.height, taken, true);
     if (CellDist(near_cell, goal_cell) >= CellDist(start, goal_cell) - 10 && !(to_target && near_cell.x != start.x))
       return {};
     if (near_cell.x == start.x && near_cell.y == start.y) return {};
     *dest = {near_cell.x * grid.sx + grid.sx / 2, near_cell.y * grid.sy + grid.sy / 2};
-    cells = FindCellPath(start, near_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false);
+    cells = FindCellPath(start, near_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false, true);
   }
   if (cells.size() < 2) return {};
   if (one_cell) return {{cells[1].x * grid.sx + grid.sx / 2, cells[1].y * grid.sy + grid.sy / 2}};
@@ -2315,6 +2600,54 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   return legs;
 }
 
+// The next leg of a walk under way: to the spot it chose, while that is free and can be reached; a mate has stopped there
+// meanwhile: the best spot that is left round its goal (the target may have moved too).
+std::vector<Pt> SmartNextLegs(int32_t cur, Pt from, bool one_cell) {
+  const Pt was = g_sw.detour.Dest();
+  Pt dest;
+  std::vector<Pt> legs = SmartLegs(cur, from, was, false, one_cell, &dest);
+  if (!legs.empty() && dest.x == was.x && dest.y == was.y) return legs;
+  engine::SpriteInfo t;
+  const bool to_target = g_sw.target != -1 && !g_sw.up;
+  if (to_target && engine::GetSprite(g_sw.target, &t) && t.alive) g_sw.goal = {t.x, t.y};
+  legs = SmartLegs(cur, from, g_sw.goal, to_target, one_cell, &dest);
+  if (legs.empty()) return legs;
+  g_sw.detour.Retarget(dest);
+  CLog("WALK", Name(cur) + " its spot " + std::to_string(was.x) + "," + std::to_string(was.y) + " is taken: goes to " +
+                   std::to_string(dest.x) + "," + std::to_string(dest.y));
+  return legs;
+}
+
+// MoveToObject and its kin at a foe, with nothing queued behind it: many scripts walk up first and pick their Attack on
+// the next pass (the Starved Dogs). Our legs replace that action, so it counts as the walk of an attack: the foe at its
+// path's end. -1: some other walk.
+int32_t ChasedFoe(int32_t cur, const engine::SpriteInfo& s, Pt end) {
+  if (g.econ.party || !(s.action == 22 || s.action == 180 || s.action == 208 || s.action == 396 || s.action == 397)) return -1;
+  const std::vector<uint16_t> q = engine::ActionQueue(cur);
+  for (size_t i = 1; i < q.size(); ++i)
+    if (q[i] != 0) return -1;
+  for (int32_t id : g.in) {
+    engine::SpriteInfo t;
+    if (id == cur || !Foes(id, cur) || !engine::GetSprite(id, &t) || !t.alive || t.area != s.area) continue;
+    if (std::abs(t.x - end.x) <= 32 && std::abs(t.y - end.y) <= 24) return id;
+  }
+  return -1;
+}
+
+// How far its engine path goes before the first creature in it (LastFree; walking mates are no walls).
+Pt StraightUp(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path) {
+  const Grid grid;
+  const engine::CellCoster coster = engine::CosterFor(cur);
+  if (!coster.ok()) return {-1, -1};
+  std::vector<Pt> pts;
+  for (const auto& p : path) pts.push_back({p.first, p.second});
+  const std::vector<Spot> spots = MateSpots(cur);
+  const MatesLift mates;
+  const engine::SearchMapLift lift(cur);
+  return LastFree({s.x, s.y}, pts, grid.sx, grid.sy, [&](int x, int y) { return coster.Cost(x, y) >= kImpassable; },
+                  [&](int x, int y) { return SpotTaken(spots, {x, y}, coster.personal_space); });
+}
+
 // Plans the walk round the creatures and starts it; why = what was wrong with the engine's path.
 void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path,
                   const std::string& why) {
@@ -2338,13 +2671,41 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
       t.area == s.area) {
     g_sw.target = s.target;
     goal = {t.x, t.y};
+  } else if (const int32_t foe = path.empty() ? -1 : ChasedFoe(cur, s, goal); foe != -1 && engine::GetSprite(foe, &t)) {
+    g_sw.target = foe;
+    goal = {t.x, t.y};
   }
+  g_sw.goal = goal;
   if (++g_sw.reroutes > 3) return SmartEndWalk(cur, why + "; re-routed 3 times this turn already");
   Pt dest;
   const std::vector<Pt> legs = SmartLegs(cur, {s.x, s.y}, goal, g_sw.target != -1, false, &dest);
   if (legs.empty())
     return SmartEndWalk(cur, why + "; no cell nearer to " + std::to_string(goal.x) + "," + std::to_string(goal.y) +
                                  " it can reach");
+  if (!g.econ.party && g_sw.target != -1) {
+    double round_ft = 0;
+    Pt at{s.x, s.y};
+    for (const Pt& l : legs) round_ft += FeetBetween(at.x, at.y, l.x, l.y), at = l;
+    const Pt up = path.empty() ? Pt{-1, -1} : StraightUp(cur, s, path);
+    const double up_ft = up.x < 0 ? 0 : FeetBetween(s.x, s.y, up.x, up.y);
+    CrowdWalk w = CrowdWalkFor(round_ft, g.econ.move_ft, g.econ.max_ft, up_ft);
+    if (w != CrowdWalk::Round || round_ft > g.econ.move_ft)
+      if (g_sw.up) w = CrowdWalk::Wait;  // up to it and back round it in one turn is the running about we avoid
+    char b[160];
+    std::snprintf(b, sizeof b, "%.1f ft round the crowd, %.1f left, %.1f straight up to it", round_ft, g.econ.move_ft, up_ft);
+    if (w == CrowdWalk::Wait) return SmartEndWalk(cur, why + "; " + b + ": waits behind it");
+    if (w == CrowdWalk::Up) {
+      const std::vector<Pt> straight = SmartLegs(cur, {s.x, s.y}, up, false, false, &dest);
+      if (!straight.empty()) {
+        CLog("WALK", Name(cur) + " " + why + "; " + b + ": walks up to it, " + Pts(straight));
+        ++g_smart_reroutes;
+        g_sw.goal = up;
+        g_sw.up = true;
+        g_sw.detour.Start(cur, dest);
+        return SmartMove(cur, straight[0]);
+      }
+    }
+  }
   ++g_smart_reroutes;
   const char* kind = dest.x == goal.x && dest.y == goal.y ? "walks round" : "goes as near as it can";
   Log("tbc: %s: %s; %s to %d,%d (goal %d,%d), legs: %s", Who(cur).c_str(), why.c_str(), kind, dest.x, dest.y, goal.x,
@@ -2358,7 +2719,7 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
 void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
   // Held on purpose (an attack of opportunity swings at it, the economy holds its walk): standing is no sign of a
   // block; the watch starts again when it walks.
-  const bool held = g.aoo.Active() || !g.aoo_queue.empty() || g.hold_current;
+  const bool held = AooHolds(cur) || g.hold_current;
   const WalkStuck stuck = WatchWalk(cur, s, held);
   if (!g_smart_paths) return;
   if (g_sw.id != cur) {
@@ -2371,13 +2732,21 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
       // The engine's path for this leg: its search may still cut through someone (a party walker's ignores the
       // party); then the leg is one cell, which it cannot cut.
       const auto path = engine::PathPoints(cur);
-      const size_t sig = PathSig(path);
+      const size_t sig = PathSig(path) ^ (StandingSig() * 31u);
       if (sig != g_sw.checked) {
         g_sw.checked = sig;
         const Pt b = BlockedCell(cur, s, path, -1, {0, 0});
-        if (b.x >= 0) {
-          Pt dest;
-          const auto one = SmartLegs(cur, {s.x, s.y}, g_sw.detour.Dest(), false, true, &dest);
+        if (b.x < 0) {
+          g_sw.leg_free = true;
+        } else if (g_sw.leg_free && !g.mates.empty()) {
+          // It was free when the leg began: a mate has stopped in it. A new leg from here.
+          const auto legs = SmartNextLegs(cur, {s.x, s.y}, false);
+          if (legs.empty()) return SmartEndWalk(cur, "a mate stopped in its way and there is no other");
+          CLog("WALK", Name(cur) + " a mate stopped in its way at " + std::to_string(b.x) + "," + std::to_string(b.y));
+          SmartMove(cur, legs[0]);
+          return;
+        } else {
+          const auto one = SmartNextLegs(cur, {s.x, s.y}, true);
           if (one.empty()) return SmartEndWalk(cur, "its leg runs through a creature and no cell beside it is free");
           g_sw.short_legs = true;
           CLog("WALK", Name(cur) + " leg path runs through a creature at " + std::to_string(b.x) + "," +
@@ -2389,8 +2758,7 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
     const DetourStep st = g_sw.detour.Tick(cur, {s.x, s.y}, s.has_path);
     if (st.kind == DetourKind::NeedLeg) {
       const bool same = !Detour::Near({s.x, s.y}, g_sw.detour.LegEnd());
-      Pt dest;
-      const auto legs = SmartLegs(cur, {s.x, s.y}, g_sw.detour.Dest(), false, g_sw.short_legs, &dest);
+      const auto legs = SmartNextLegs(cur, {s.x, s.y}, g_sw.short_legs);
       if (legs.empty()) return SmartEndWalk(cur, "no way on from " + std::to_string(s.x) + "," + std::to_string(s.y));
       SmartMove(cur, legs[0], same);
     } else if (st.kind == DetourKind::Arrived) {
@@ -2398,16 +2766,29 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
       Log("tbc: %s: got round at %d,%d (%d legs)", Who(cur).c_str(), s.x, s.y, g_sw.detour.Legs());
       CLog("WALK", Name(cur) + " got round at " + std::to_string(s.x) + "," + std::to_string(s.y) + " in " +
                        std::to_string(g_sw.detour.Legs()) + " legs");
-      SmartReattack(cur);
+      SmartReattack(cur, false);
     } else if (st.kind == DetourKind::Abort) {
       SmartEndWalk(cur, "its way round got nowhere (" + std::to_string(g_sw.detour.Legs()) + " legs)");
     }
     return;
   }
-  if (g_sw.gave_up || !s.has_path) return;
+  if (g_sw.gave_up) return;
+  if (!s.has_path) {
+    // Its attack is out of reach and the engine's search came back empty (the crowd closes the way): in real time it asks
+    // again until someone moves; here it would stand for the whole round. As near as it can get.
+    engine::SpriteInfo t;
+    const bool waits = !g.econ.party && !held && IsAttackAction(s.action) && s.target != -1 && g.econ.swings == 0 &&
+                       g.econ.MoveLeft() && !engine::PathPending(cur) && engine::GetSprite(s.target, &t) && t.alive &&
+                       !HitsFromHere(cur, s, s.target);
+    g_sw.no_path = waits ? g_sw.no_path + 1 : 0;
+    if (g_sw.no_path < kNoPathTicks) return;
+    g_sw.no_path = 0;
+    return SmartReroute(cur, s, {}, "the engine finds no path to its target");
+  }
+  g_sw.no_path = 0;
   const auto path = engine::PathPoints(cur);
   if (path.empty()) return;
-  const size_t sig = PathSig(path);
+  const size_t sig = PathSig(path) ^ (StandingSig() * 31u);
   if (!stuck.now && sig == g_sw.checked) return;
   g_sw.checked = sig;
   engine::SpriteInfo t;
@@ -2795,8 +3176,13 @@ void DieSwingTick() {
     // only a swing that will roll: an AoO not swung yet, or the active creature with swings left this round (unknown
     // APR = no spin, the roll then settles at once)
     if (g.aoo.reactor != -1 && !g.aoo.swung && swinging(g.aoo.reactor, &at)) who = g.aoo.reactor;
-    else if (Contains(g.in, g.current) && g.econ.want_swings > 0 && g.econ.SwingsLeft() > 0 && swinging(g.current, &at))
-      who = g.current;
+    else
+      ForActing([&] {  // a swarm: the one the die already spins for, else the first that swings
+        int32_t t = -1;
+        if (who != -1 && g.current != g.die.actor) return;
+        if (Contains(g.in, g.current) && g.econ.want_swings > 0 && g.econ.SwingsLeft() > 0 && swinging(g.current, &t))
+          who = g.current, at = t;
+      });
   }
   // its attack animation began this tick: it was not in one at the previous tick (or another creature was)
   const bool starting = who != -1 && who != g.die_seq_id;
@@ -2832,7 +3218,10 @@ void TakeRolls() {
     else if (e.kind == engine::RollEvent::Save && g.save_sounds) sound = true, sound_good = e.success;
     if (e.kind == engine::RollEvent::Attack && g.ctext) AttackCombatText(e);
     if (!g.running || !Contains(g.in, e.actor)) continue;
-    if (e.kind == engine::RollEvent::Attack && e.actor == g.current) g.econ.Swing();
+    if (e.kind == engine::RollEvent::Attack && IsActing(e.actor)) {
+      const ActAs as(e.actor);
+      g.econ.Swing();
+    }
     if (e.kind == engine::RollEvent::Attack && e.actor == g.aoo.reactor) g.aoo_swing = true;
     Log("tbc: roll: %s %s d20 %d total %d needs %d (site %d) -> %s", Who(e.actor).c_str(),
         e.kind == engine::RollEvent::Attack ? ("attacks " + Who(e.target)).c_str() : "saves", e.roll, e.total, e.needs, e.site,
@@ -3196,6 +3585,13 @@ Want AttackWant(int32_t cur, int32_t target) {
 bool CanFrom(int32_t cur, const Want& w, Pt p) {
   return WithinReach(w.reach, p, w.at) && (!w.reach.sight || engine::SeesPoint(cur, p.x, p.y, w.at.x, w.at.y));
 }
+bool HitsFromHere(int32_t cur, const engine::SpriteInfo& s, int32_t target) {
+  engine::SpriteInfo t;
+  if (!engine::GetSprite(target, &t) || !t.alive || t.area != s.area) return false;
+  const Want w = AttackWant(cur, target);
+  if (w.on) return CanFrom(cur, w, {s.x, s.y});
+  return InReach(s.x, s.y, t.x, t.y, ReachCells(kMeleeRangeField, PersonalSpace(cur), PersonalSpace(target)));
+}
 // The order it runs now.
 Want OrderWant(int32_t cur, const engine::SpriteInfo& me) {
   engine::SpriteInfo t;
@@ -3330,7 +3726,7 @@ void UpdateHud(uint32_t now) {
     card.hp = o.hp;
     card.max_hp = o.max_hp;
     card.foe = c && c->r.side == Side::Hostile;
-    card.active = id == g.current;
+    card.active = IsActing(id);
     card.done = c && c->done_this_round;
     v.cards.push_back(card);
   }
@@ -3472,6 +3868,68 @@ void TestTick() {
   }
 }
 
+// Per world tick for a creature that acts: its lost turn, its projectiles, the spell it is casting.
+void WatchCast(uint32_t dt, uint32_t now) {
+  CheckLostTurn(dt);
+  if (g.current != -1) {  // when the current creature's last projectile went (its effects arrive just after)
+    engine::SpriteInfo cs;
+    const bool up = engine::GetSprite(g.current, &cs) && CasterProjectiles(g.current, cs.area).flying > 0;
+    g.since_flying = up ? 0 : std::min<uint32_t>(g.since_flying + dt, 1000);
+  }
+  if (g.current != -1 && g.keep_queue && !g.econ.party && !g.cast_done && g.current != g.nudged &&
+      IsCastAction(g.clog_action)) {
+    // A Spell its script queued after a spent one waits a whole casting aura (a round of its own ticks) before the
+    // engine finds it spent too: Shilandra's list of five took four turns of nothing. The turn already limits it to
+    // one cast, so the aura does not wait inside its turn: a spent spell fails at once, the next in the list goes.
+    int32_t in_progress = 0;
+    int16_t counter = -1;
+    if (engine::CastState(g.current, &in_progress, &counter, nullptr) && !in_progress && counter >= 0 &&
+        engine::CurrentSpell(g.current).empty()) {
+      engine::SetCastAura(g.current, -1);
+      CLog("QUEUE", Name(g.current) + ": casting aura " + std::to_string(counter) + " -> -1 (no cast yet this turn)");
+    }
+  }
+  if (g.current != -1 && !g.cast_live && g.econ.action_used && IsCastAction(g.clog_action) &&
+      !engine::CurrentSpell(g.current).empty())
+    g.cast_live = true;  // a cast after another action took the turn's action (its patrol's first step)
+  // The spell being cast now: parentless effects its projectile builds take it for their icon (status.h NoteCast).
+  if (g.current != -1 && g.res &&
+      ((g.econ.acting && IsCastAction(g.econ.act_action)) || g.cast_live)) {  // +0x47F8 outlives the cast
+    const std::string res = engine::CurrentSpell(g.current);
+    std::string& last_cast = g.cast_logged;
+    if (res != last_cast) {
+      Log("tbc: %s: spell being cast %s (parentless effects' fallback parent)", Who(g.current).c_str(),
+          res.empty() ? "none" : res.c_str());
+      last_cast = res;
+    }
+    if (!res.empty()) {
+      g.cast_live = true;
+    } else if (g.cast_live) {
+      // Its spell went off. An AI's script may queue the next one at once (Spell; Spell; Spell with no Wait): one
+      // cast per turn, the rest is its next turns' (the casting aura would start the next in about 2 s).
+      g.cast_live = false;
+      if (g.keep_queue && !g.econ.party && g.current != g.nudged && !g.cast_done) {
+        g.cast_done = true;
+        g.freeze_ai = true;
+        CLog("QUEUE", Name(g.current) + ": its spell went off: its script waits for its next turn");
+      }
+    }
+    if (!res.empty()) {
+      const SpellFacts* f = g.res->Spell(res);
+      g.orphans.NoteCast(res, f ? f->flags : 0, now);
+      g.turn_cast_res = res, g.turn_cast_flags = f ? f->flags : 0;
+    }
+  } else if (g.current != -1 && !g.turn_cast_res.empty()) {
+    // its projectile still on the way (Howl of Pandemonium's wind stuns the far ones seconds after the cast): what it
+    // builds belongs to that spell too, until the projectile is gone
+    engine::SpriteInfo cs;
+    if (engine::GetSprite(g.current, &cs) && CasterProjectiles(g.current, cs.area).flying > 0)
+      g.orphans.NoteCast(g.turn_cast_res, g.turn_cast_flags, now);
+  }
+}
+
+void ActingTick(uint32_t dt, uint32_t now);
+
 void OnTick(uint64_t frame) {
   // With sub-tick interpolation the loop runs faster than the world: turn decisions, scans and the test
   // tick belong to the iterations that advanced the world, not to the extra draw-only ones.
@@ -3535,62 +3993,7 @@ void OnTick(uint64_t frame) {
     for (int32_t id : g.in) engine::ShiftEffectClock(id, static_cast<int32_t>(dt));
   if (g.round_effects && engine::EffectClockInstalled() && back > 0)
     for (int32_t id : g.in) engine::ShiftEffectClock(id, -static_cast<int32_t>(back));
-  CheckLostTurn(dt);
-  if (g.current != -1) {  // when the current creature's last projectile went (its effects arrive just after)
-    engine::SpriteInfo cs;
-    const bool up = engine::GetSprite(g.current, &cs) && CasterProjectiles(g.current, cs.area).flying > 0;
-    g.since_flying = up ? 0 : std::min<uint32_t>(g.since_flying + dt, 1000);
-  }
-  if (g.current != -1 && g.keep_queue && !g.econ.party && !g.cast_done && g.current != g.nudged &&
-      IsCastAction(g.clog_action)) {
-    // A Spell its script queued after a spent one waits a whole casting aura (a round of its own ticks) before the
-    // engine finds it spent too: Shilandra's list of five took four turns of nothing. The turn already limits it to
-    // one cast, so the aura does not wait inside its turn: a spent spell fails at once, the next in the list goes.
-    int32_t in_progress = 0;
-    int16_t counter = -1;
-    if (engine::CastState(g.current, &in_progress, &counter, nullptr) && !in_progress && counter >= 0 &&
-        engine::CurrentSpell(g.current).empty()) {
-      engine::SetCastAura(g.current, -1);
-      CLog("QUEUE", Name(g.current) + ": casting aura " + std::to_string(counter) + " -> -1 (no cast yet this turn)");
-    }
-  }
-  if (g.current != -1 && !g.cast_live && g.econ.action_used && IsCastAction(g.clog_action) &&
-      !engine::CurrentSpell(g.current).empty())
-    g.cast_live = true;  // a cast after another action took the turn's action (its patrol's first step)
-  // The spell being cast now: parentless effects its projectile builds take it for their icon (status.h NoteCast).
-  if (g.current != -1 && g.res &&
-      ((g.econ.acting && IsCastAction(g.econ.act_action)) || g.cast_live)) {  // +0x47F8 outlives the cast
-    const std::string res = engine::CurrentSpell(g.current);
-    static std::string last_cast;
-    if (res != last_cast) {
-      Log("tbc: %s: spell being cast %s (parentless effects' fallback parent)", Who(g.current).c_str(),
-          res.empty() ? "none" : res.c_str());
-      last_cast = res;
-    }
-    if (!res.empty()) {
-      g.cast_live = true;
-    } else if (g.cast_live) {
-      // Its spell went off. An AI's script may queue the next one at once (Spell; Spell; Spell with no Wait): one
-      // cast per turn, the rest is its next turns' (the casting aura would start the next in about 2 s).
-      g.cast_live = false;
-      if (g.keep_queue && !g.econ.party && g.current != g.nudged && !g.cast_done) {
-        g.cast_done = true;
-        g.freeze_ai = true;
-        CLog("QUEUE", Name(g.current) + ": its spell went off: its script waits for its next turn");
-      }
-    }
-    if (!res.empty()) {
-      const SpellFacts* f = g.res->Spell(res);
-      g.orphans.NoteCast(res, f ? f->flags : 0, now);
-      g.turn_cast_res = res, g.turn_cast_flags = f ? f->flags : 0;
-    }
-  } else if (g.current != -1 && !g.turn_cast_res.empty()) {
-    // its projectile still on the way (Howl of Pandemonium's wind stuns the far ones seconds after the cast): what it
-    // builds belongs to that spell too, until the projectile is gone
-    engine::SpriteInfo cs;
-    if (engine::GetSprite(g.current, &cs) && CasterProjectiles(g.current, cs.area).flying > 0)
-      g.orphans.NoteCast(g.turn_cast_res, g.turn_cast_flags, now);
-  }
+  ForActing([&] { WatchCast(dt, now); });
   // A persistent effect added in a fight (Prayer's aura, Detect Evil) is frozen with its owner until the owner's next
   // turn start; real time would run its first update on the next tick: run it now, in the turn it was cast.
   if (g.round_effects && engine::EffectClockInstalled())
@@ -3637,9 +4040,22 @@ void OnTick(uint64_t frame) {
   TestTick();  // after the clock shift: tests read the same remaining ticks the engine compares
   if (!g.running) return;
 
-  const int32_t cur = g.dir->Current();
-  if (cur != g.current) OnTurnChange(g.current, cur);
-  if (cur == -1) return;
+  SyncTurns();
+  if (g.current == -1) return;
+  if (g.maneuvers) ApplyTrips();
+  ForActing([&] { ActingTick(dt, now); });
+  if (g.items) engine::ForgetItemActions();
+  if (!g.running) return;
+  LockSelection();
+  if (g.rolls) TakeRolls();
+  LogHpChanges();
+  FlushSounds();
+  UpdateHud(now);
+}
+
+// One world tick of the turn at hand.
+void ActingTick(uint32_t dt, uint32_t now) {
+  const int32_t cur = g.current;
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
   const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused();
@@ -3652,15 +4068,20 @@ void OnTick(uint64_t frame) {
     return;
   }
   if (cur == g.nudged) {
-    static uint16_t last = 0xFFFF;
-    static bool path = false;
-    if (s.action != last || s.has_path != path)
+    if (s.action != g.nudge_action || s.has_path != g.nudge_path)
       Log("tbc: %s after the order: action %u path %d at %d,%d", Who(cur).c_str(), s.action, s.has_path ? 1 : 0, s.x, s.y);
-    last = s.action, path = s.has_path;
+    g.nudge_action = s.action, g.nudge_path = s.has_path;
   }
   const double moved = FeetBetween(g.last_x, g.last_y, s.x, s.y);
   g.last_x = s.x, g.last_y = s.y;
   SmartWalk(cur, s);
+  if (g_sw.ordered) {
+    // Our order replaced its action this tick: `s` still shows the old one (a wait there ended the turn at once, and the
+    // attack ordered from a blocked way never ran).
+    g_sw.ordered = false;
+    s.action = 0, s.has_path = false;
+    g.econ.idle = 0;
+  }
   if (s.action != g.clog_action) {
     CLog("ACTION", Name(cur) + " " + ActionName(s.action) + (s.has_path ? " (walking)" : "") +
                        (IsG12Action(s.action) ? (g.instant_free ? " (instant/cosmetic: not the turn's action)"
@@ -3670,7 +4091,6 @@ void OnTick(uint64_t frame) {
     g.clog_action = s.action;
   }
   if (g.maneuvers) {
-    ApplyTrips();
     // The armed takedown's swing begins: its sound now, a slow wind-up (SpriteUpdate).
     const auto sit = g.stance.find(cur);
     if (sit != g.stance.end() && sit->second.takedown != Takedown::None && !g.takedown_swung && !g.trip_pace.Active() &&
@@ -3680,14 +4100,8 @@ void OnTick(uint64_t frame) {
       CLog("MOVE", Name(cur) + " " + TakedownName(sit->second.takedown) + " swing starts (slow wind-up)");
     }
   }
-  if (ReactionTick(dt)) {
-    // An attack of opportunity: the mover waits at the edge of the reach, its turn does not run.
-    if (g.rolls) TakeRolls();
-    LogHpChanges();
-    FlushSounds();
-    UpdateHud(now);
-    return;
-  }
+  // An attack of opportunity: the mover waits at the edge of the reach, its turn does not run.
+  if (g.aoo.Active() && g.aoo.mover == cur && ReactionTick(dt)) return;
   DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
   // The camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
   // position this tick recorded.
@@ -3746,6 +4160,11 @@ void OnTick(uint64_t frame) {
     } else {
       g_sw.detour.Cancel();
       CLog("WALK", Name(cur) + " out of movement on its way round");
+      if (!g.econ.party) {
+        engine::DropPath(cur);
+        SmartReattack(cur, true);  // a foe in reach of where it got to
+        if (g_sw.ordered) st = EconomyStep{};
+      }
     }
   }
   if (g.cast_feedback) {
@@ -3780,12 +4199,9 @@ void OnTick(uint64_t frame) {
   if (g.maneuvers) {
     RunDust(cur, moved);
     CheckOpportunity(cur, s);
-    if (g.aoo.Active() || !g.aoo_queue.empty()) {
+    if (AooHolds(cur)) {
       g.hold_current = true;
       HoldStance(cur);
-      FlushSounds();
-      if (g.rolls) TakeRolls();
-      UpdateHud(now);
       return;
     }
   }
@@ -3988,11 +4404,6 @@ void OnTick(uint64_t frame) {
       return;
     }
   }
-  LockSelection();
-  if (g.rolls) TakeRolls();
-  LogHpChanges();
-  FlushSounds();
-  UpdateHud(now);
 }
 
 double CamNowMs() {
@@ -4014,8 +4425,9 @@ void CameraStep() {
     g.cam_last = 0.0;
     return;
   }
-  const int32_t cur = g.dir->Current();
-  if (cur < 0) return;
+  int sx = 0, sy = 0;
+  bool walking = false;
+  if (!ActingCentre(&sx, &sy, &walking)) return;
 
   // Real time at sub-millisecond resolution: GetTickCount moves in 15.6 ms steps, so at 60 draws/s
   // most frames would see dt = 0 and the camera would stand still, then lurch.
@@ -4035,12 +4447,8 @@ void CameraStep() {
     return;
   }
 
-  engine::SpriteInfo s;
-  if (!engine::GetSprite(cur, &s)) return;
-  int sx = s.x, sy = s.y;
-  engine::InterpDrawPos(cur, &sx, &sy);  // where it is shown; integer position when interpolation is off
   // Standing still, the player scrolls freely: only a creature walking on a path pulls the camera.
-  if (!s.has_path) {
+  if (!walking) {
     g.cam_ease.locked = false;
     return;
   }
@@ -4057,7 +4465,7 @@ void CameraStep() {
   }
   engine::CenterView(g.cam_ease.X(), g.cam_ease.Y());
   if (!g.follow) {
-    CLog("CAMERA", "follows " + Name(cur));
+    CLog("CAMERA", "follows " + Name(g.dir->Current()) + (g.dir->Acting().size() > 1 ? " and its swarm" : ""));
     g.follow = true;
   }
   ++g.cam_steps;
@@ -4287,6 +4695,29 @@ int __cdecl LuaTbcCurrent(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.running ? g.econ.move_ft : 0);
   engine::LuaPushNumber(L, g.running ? g.econ.act_action : 0);  // the action that took the turn's action (G12)
   return 7;
+}
+// PSTF_Swarm([on[, max]]) -> "id,id,..." whose turn it is (one id: no swarm), [tbc] swarm on, max, swarms formed, turns
+// taken in them, the largest. on = 0/1 switches the option (from the next turn; kinds are given as a creature joins).
+int __cdecl LuaSwarm(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1)), max = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
+  if (on == 0 || on == 1) g.swarm = on == 1;
+  if (max >= 2) g.swarm_max = std::min(max, kSwarmMaxLimit);
+  if (on >= 0 || max >= 0) {
+    ApplySwarmRule();
+    Log("tbc: swarms %s, at most %d (probe)", g.swarm ? "on" : "off", g.swarm_max);
+  }
+  std::string ids;
+  if (g.running && g.current != -1) {
+    ids = std::to_string(g.current);
+    for (const Turn& t : g.mates) ids += "," + std::to_string(t.current);
+  }
+  engine::LuaPushString(L, ids.c_str());
+  engine::LuaPushNumber(L, g.swarm ? 1 : 0);
+  engine::LuaPushNumber(L, g.swarm_max);
+  engine::LuaPushNumber(L, g.swarms);
+  engine::LuaPushNumber(L, g.swarm_turns);
+  engine::LuaPushNumber(L, g.swarm_largest);
+  return 6;
 }
 // PSTF_Regions([radius px]) -> "id:kind:trapped:detected:name:script:x,y;..." trigger regions (kind trap|info|travel,
 // x,y = a point inside it), doors and containers (door|box: trapped/detected -1, script -) near the party leader.
@@ -5451,6 +5882,9 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.leave_radius") g.radii.leave = v;
   else if (id == "tbc.move_feet") g.move_feet = v > 0 ? v : 31;  // from the next turn
   else if (id == "tbc.stalemate_rounds") g.stalemate_rounds = v;
+  else if (id == "tbc.swarm") g.swarm = on, ApplySwarmRule();  // a fight's kinds are given as a creature joins it
+  else if (id == "tbc.swarm_max") g.swarm_max = std::clamp(v, 2, kSwarmMaxLimit), ApplySwarmRule();
+  else if (id == "tbc.swarm_hp") g.swarm_hp = std::clamp(v, 0, 1000);  // from the next creature that joins
   else if (id == "tbc.dice_panel") g.dice_panel = on;
   else if (id == "tbc.initiative_dice") g.init_dice = on;
   else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
@@ -5477,7 +5911,7 @@ void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
-                         "tbc.handback_attack"})
+                         "tbc.handback_attack", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -5544,6 +5978,9 @@ bool InstallTbc(const IniMap& ini) {
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
+  g.swarm = IniBool(ini, "tbc.swarm", true);
+  g.swarm_max = std::clamp(IniInt(ini, "tbc.swarm_max", kSwarmMax), 2, kSwarmMaxLimit);
+  g.swarm_hp = std::clamp(IniInt(ini, "tbc.swarm_hp", kSwarmHpPercent), 0, 1000);
   g.party_max = IniInt(ini, "party.size", 6) >= 8 && IniBool(ini, "party.enabled", false) ? 8 : 6;
   {
     const int feet = IniInt(ini, "tbc.move_feet", 31);
@@ -5757,6 +6194,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_BarScroll", &LuaBarScroll);
   dev::AddLuaFunction("PSTF_BarHex", &LuaBarHex);
   dev::AddLuaFunction("PSTF_TbcCurrent", &LuaTbcCurrent);
+  dev::AddLuaFunction("PSTF_Swarm", &LuaSwarm);
   dev::AddLuaFunction("PSTF_MakeEnemy", &LuaMakeEnemy);
   dev::AddLuaFunction("PSTF_GroundFx", &LuaGroundFx);
   dev::AddLuaFunction("PSTF_WorldTicks", &LuaWorldTicks);

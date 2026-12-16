@@ -195,6 +195,7 @@ int PartyVisBits(int32_t id);
 // Item use: true once for each creature whose UseItem/UseItemPoint action ran since the last call.
 bool InstallItemUseHooks();
 bool TookItemAction(int32_t id);
+void ForgetItemActions();  // at the end of a tick, once everyone who acts was asked
 // Potions drunk on the inventory screen (CScreenInventory::ApplyItemOnSprite, symbols.h kRvaInvApplyItem): no
 // action, the effects land at once. `gate(sprite id)` runs first on the game thread; false = not drunk (no charge used).
 using InventoryUseGate = bool (*)(int32_t sprite);
@@ -318,6 +319,8 @@ int NumAttacksStat(int32_t id);
 // Any derived stat (STATS.IDS number, the active stats: effects included) through the engine's own
 // CDerivedStats::GetAtOffset; INT32_MIN when there is no such creature or the symbol is off.
 int32_t DerivedStat(int32_t id, int stat);
+// Mage or priest spells in its memory, spent ones too (innates do not count): 1 yes, 0 no, -1 unknown.
+int HasMemorizedSpells(int32_t id);
 // Makes the engine's next half-attack slot real (true) or skipped (false) for this creature, so the
 // 1.5-APR alternation follows the creature's own turn-based rounds (symbols.h kRvaHalfAttack).
 void SetHalfAttackReal(int32_t id, bool real);

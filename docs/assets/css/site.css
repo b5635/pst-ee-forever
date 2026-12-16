@@ -15,7 +15,7 @@
   --bronze: #8a6d3f;
   --crimson: #a03a2e;
   --serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
-  --maxw: 1180px;
+  --maxw: 1600px;
 }
 
 * { box-sizing: border-box; }
@@ -244,8 +244,9 @@ footer .fine { margin-top: 30px; color: var(--dim); font-size: 12.5px; }
 }
 .filters button:hover { color: var(--gold-hi); border-color: var(--bronze); }
 .filters button.on { background: var(--gold); color: #171208; border-color: var(--gold); }
-.gal { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-@media (max-width: 860px) { .gal { grid-template-columns: 1fr; } }
+.gal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px;
+  /* one picture per row, and never taller than the window */
+  max-width: max(720px, calc((100vh - 150px) * 16 / 9)); margin: 0 auto; }
 .gal .item h3 { margin: 12px 2px 4px; color: var(--bone); font-size: 16px; font-weight: 600; }
 .gal .item p { margin: 0 2px; color: var(--dim); font-size: 14px; }
 .gal .item.hide { display: none; }

@@ -9,6 +9,7 @@
 #include "modules/tbc/tbc_sim.h"
 #include "economy_table.h"
 #include "modules/tbc/region_rules.h"
+#include "modules/tbc/swarm.h"
 
 using namespace pstf::tbc;
 
@@ -176,6 +177,128 @@ TEST_CASE("tbc director: hostile between party members splits the groups") {
   d.Start({P(1, 50), H(10, 0), P(2, -50)}, 0);
   CHECK((d.Order() == std::vector<int32_t>{1, 10, 2}));
   CHECK(!d.SwitchTo(2));
+}
+
+namespace {
+// Order forced by the DEX bonus: first in the list acts first whatever the d10 says.
+std::vector<Recruit> Line(const std::vector<std::pair<int32_t, int32_t>>& id_kind) {
+  std::vector<Recruit> v;
+  int bonus = 1000;
+  for (const auto& [id, kind] : id_kind)
+    v.push_back({id, id < 10 ? Side::Party : Side::Hostile, bonus -= 20, 2, 100, id < 10 ? 0 : kind});
+  return v;
+}
+using Ids = std::vector<int32_t>;
+}  // namespace
+
+TEST_CASE("tbc swarm: neighbours of one kind act together, anyone between them splits them") {
+  Director d(1, kRoundTicksPst);
+  d.SetSwarmRule(4);
+  // rat rat PARTY rat thug rat rat
+  d.Start(Line({{10, 7}, {11, 7}, {1, 0}, {12, 7}, {20, 9}, {13, 7}, {14, 7}}), 0);
+  CHECK(d.Acting() == (Ids{10, 11}));
+  CHECK(d.Find(11)->actions_left == 1);
+  CHECK(!d.EndTurn(12));          // not its turn
+  CHECK(!d.Reaction(11));         // it acts: no reaction
+  CHECK(d.EndTurn(11));           // the second one may finish first
+  CHECK(d.Acting() == (Ids{10}));
+  CHECK(!d.EndTurn(11));          // not twice
+  CHECK(d.EndTurn(10));
+  CHECK(d.Acting() == (Ids{1}));
+  CHECK(d.EndTurn(1));
+  CHECK(d.Acting() == (Ids{12}));
+  CHECK(d.EndTurn(12));
+  CHECK(d.Acting() == (Ids{20}));
+  CHECK(d.EndTurn(20));
+  CHECK(d.Acting() == (Ids{13, 14}));
+  CHECK(d.EndTurn(13));           // the first one first: the other leads
+  CHECK(d.Current() == 14);
+  CHECK(d.Round() == 1);
+  CHECK(d.EndTurn(14));
+  CHECK(d.Round() == 2);
+  CHECK(d.Acting() == (Ids{10, 11}));
+}
+
+TEST_CASE("tbc swarm: off, size limit, distance, two kinds side by side") {
+  const auto who = Line({{10, 7}, {11, 7}, {12, 7}, {13, 7}, {14, 7}, {20, 9}, {21, 9}, {30, 0}, {31, 0}, {1, 0}});
+  Director off(1, kRoundTicksPst);
+  off.Start(who, 0);
+  CHECK(off.Acting() == (Ids{10}));
+  Director d(1, kRoundTicksPst);
+  d.SetSwarmRule(3);
+  d.Start(who, 0);
+  CHECK(d.Acting() == (Ids{10, 11, 12}));
+  for (int32_t id : {10, 11, 12}) CHECK(d.EndTurn(id));
+  CHECK(d.Acting() == (Ids{13, 14}));  // the rest of the pack next, not the other kind with it
+  for (int32_t id : {13, 14}) CHECK(d.EndTurn(id));
+  CHECK(d.Acting() == (Ids{20, 21}));
+  for (int32_t id : {20, 21}) CHECK(d.EndTurn(id));
+  CHECK(d.Acting() == (Ids{30}));      // kind 0: alone
+  Director far(1, kRoundTicksPst);
+  far.SetSwarmRule(4, [](int32_t, int32_t b) { return b != 11; });  // 11 stands across the map
+  far.Start(who, 0);
+  CHECK(far.Acting() == (Ids{10}));    // the order is never jumped: 12 does not go ahead of 11
+}
+
+TEST_CASE("tbc swarm: deaths, side changes and joiners in the middle") {
+  Director d(1, kRoundTicksPst);
+  d.SetSwarmRule(4);
+  d.Start(Line({{10, 7}, {11, 7}, {12, 7}, {1, 0}}), 0);
+  CHECK(d.Acting() == (Ids{10, 11, 12}));
+  d.Remove(10);  // the first one dies (an attack of opportunity)
+  CHECK(d.Acting() == (Ids{11, 12}));
+  d.Remove(12);
+  CHECK(d.Acting() == (Ids{11}));
+  d.Join({13, Side::Hostile, -500, 2, 100, 7});  // last in the order, after the party member
+  CHECK(d.Acting() == (Ids{11}));                // nobody slips into a swarm that acts
+  d.Remove(11);
+  CHECK(d.Acting() == (Ids{1}));
+  CHECK(d.EndTurn(1));
+  CHECK(d.Acting() == (Ids{13}));
+
+  Director c(1, kRoundTicksPst);
+  c.SetSwarmRule(4);
+  c.Start(Line({{10, 7}, {11, 7}, {12, 7}, {1, 0}}), 0);
+  CHECK(c.SetSide(11, Side::Party));  // charmed in its turn: it ends that turn with the others
+  CHECK(c.Acting() == (Ids{10, 11, 12}));
+  for (int32_t id : {10, 11, 12, 1}) CHECK(c.EndTurn(id));
+  CHECK(c.Round() == 2);
+  CHECK(c.Acting() == (Ids{10}));     // now it stands between them, on the other side
+  c.Remove(10);
+  c.Remove(12);                       // no hostile left
+  CHECK(!c.Running());
+  CHECK(c.Acting().empty());
+}
+
+TEST_CASE("tbc swarm: equal rolls of one kind stand together") {
+  CHECK(InitBefore({4, false, 4, 30, 7}, {4, false, 4, 10, 9}));
+  CHECK(InitBefore({4, false, 4, 10}, {4, false, 4, 30}));  // no kinds: by id, as ever
+  CHECK(InitBefore({3, false, 3, 30, 9}, {4, false, 4, 10, 7}));
+}
+
+TEST_CASE("tbc swarm: who fits") {
+  const int avg = 60;  // weak = 36 HP at most
+  CHECK(FitsSwarm({"Cranium Rat", true, false, 3, 65}, avg, 60) == SwarmFit::Yes);
+  CHECK(FitsSwarm({"Cranium Rat", true, true, 3, 65}, avg, 60) == SwarmFit::Caster);        // SPELRAT
+  CHECK(FitsSwarm({"Curst Thug", true, false, 36, 300}, avg, 60) == SwarmFit::Yes);
+  CHECK(FitsSwarm({"Curst Guard", true, false, 55, 3250}, avg, 60) == SwarmFit::Strong);
+  CHECK(FitsSwarm({"Curst Guard", true, false, 55, 3250}, 100, 60) == SwarmFit::Yes);       // a later party
+  CHECK(FitsSwarm({"Black Abishai", true, false, 60, 7000}, 200, 60) == SwarmFit::Worth);  // never
+  CHECK(FitsSwarm({"Grillig", true, false, 24, 2300}, 40, 60) == SwarmFit::Worth);
+  CHECK(SwarmXpLimit(20) == 1500);
+  CHECK(SwarmXpLimit(65) == 3250);
+  CHECK(SwarmXpLimit(200) == 5000);
+  CHECK(FitsSwarm({"Hive Thug", false, false, 16, 65}, avg, 60) == SwarmFit::NotHostile);
+  CHECK(FitsSwarm({"", true, false, 3, 65}, avg, 60) == SwarmFit::NoName);
+  CHECK(FitsSwarm({"Cranium Rat", true, false, 10, 65}, 1, 60) == SwarmFit::Yes);           // vermin always
+  CHECK(FitsSwarm({"Cranium Rat", true, false, 11, 65}, 1, 60) == SwarmFit::Strong);
+  CHECK(FitsSwarm({"Cranium Rat", true, false, 0, 65}, avg, 60) == SwarmFit::Unknown);
+  CHECK(FitsSwarm({"Cranium Rat", true, false, 3, INT32_MIN}, avg, 60) == SwarmFit::Unknown);
+  CHECK(SwarmKind("Zombie") == SwarmKind("zombie"));
+  CHECK(SwarmKind("Zombie") != SwarmKind("Zombie Worker"));
+  CHECK(SwarmKind("") != 0);
+  CHECK(AverageHp({30, 0, 90}) == 60);
+  CHECK(AverageHp({}) == 0);
 }
 
 TEST_CASE("tbc director: reactions once per own turn, joiners wait if slot passed") {

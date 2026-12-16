@@ -4,6 +4,19 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Swarms act together.** Weak enemies of the same kind that come right after each other in the turn order now take
+  their turns at the same time, up to four at once. Two cranium rats in a row go together, but a rat that rolled a slot
+  after someone else waits for its own turn. Spellcasters and enemies with a lot of HP or XP next to your party still act
+  alone. `[tbc] swarm`, `swarm_max`, `swarm_hp`; `swarm=0` goes back to one at a time.
+
+### Fixed
+- **Enemies got lost in a crowd.** Some turned around halfway, ran a lap around the whole group, or walked right up to you
+  and then didn't attack. Now they take a way they can really walk, stop behind the crowd when the way around is too long,
+  and hit whoever they can reach from there.
+
 ## v0.2.1 - 2026-12-11
 
 ### Added
