@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features - PST:EE Forever</title>
+<meta name="description" content="What PST:EE Forever changes in Planescape: Torment: Enhanced Edition: the rules, worked examples and clips for each feature.">
+<link rel="canonical" href="https://b5635.github.io/pst-ee-forever/features.html">
+<meta property="og:title" content="Features - PST:EE Forever">
+<meta property="og:description" content="What PST:EE Forever changes in Planescape: Torment: Enhanced Edition: the rules, worked examples and clips for each feature.">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/features.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PST:EE Forever">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="brand"><a href="index.html">PST:EE Forever</a></div>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
+    <nav class="main" id="mainnav">
+      <a href="features.html" aria-current="page">Features</a>
+      <a href="compare.html">Compare</a>
+      <a href="gameplay.html">Gameplay</a>
+      <a href="index.html#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="subhero">
+    <div class="wrap">
+      <h1 class="title">Features</h1>
+      <p class="tagline">What each part does, the rules behind it and what it looks like in the game.</p>
+      <nav class="toc" aria-label="On this page">
+        <a href="#combat">Turn-based combat</a>
+        <a href="#reading">Reading a fight</a>
+        <a href="#dialogue">Dialogue rolls</a>
+        <a href="#locks">Locks and doors</a>
+        <a href="#lighting">Dynamic lighting</a>
+        <a href="#hd">HD art</a>
+        <a href="#motion">Smooth motion</a>
+        <a href="#effects">Blood and effects</a>
+        <a href="#party">Party of eight</a>
+        <a href="#voice">Voice and sound</a>
+        <a href="#options">Options and controls</a>
+        <a href="#limits">Before you install</a>
+      </nav>
+    </div>
+  </section>
+
+<section id="combat" class="doc alt">
+  <div class="wrap">
+    <h2>Turn-based combat</h2>
+    <p class="lede">A fight starts when a hostile that can see you comes within about 450 pixels, roughly as far as a party member sees. Everyone nearby rolls initiative and goes in that order. Enemies behind a wall or a closed door stay out until they can see you.</p>
+    <figure class="media wide">
+      <div class="frame"><img src="assets/img/ui/tbc_hud.jpg" width="1280" height="720" alt="The combat HUD in a Hive street fight" loading="lazy"></div>
+      <figcaption class="cap">The Nameless One's turn, after using Run. Turn order is along the top. The bar at the bottom says he has no actions left and 62 ft to walk. The die shows the last attack: Ignus rolled 16, plus 1, and needed 9.</figcaption>
+    </figure>
+    <h3>What you do on your turn</h3>
+    <ul class="plain">
+      <li>Walk up to 31 ft. A line on the floor shows the route and its length before you click, and the stretch you can't reach this turn breaks into red dashes.</li>
+      <li>Take one action: attack, cast, use an item or do a maneuver. If you have two attacks per round, that one action swings both.</li>
+      <li>Press <b>End</b> when you're done.</li>
+    </ul>
+    <p>Aim a spell or a weapon at something too far away and the cursor says "Too far!". The order is refused and you keep your action. Drinking a potion from the inventory screen counts as the action too, and only the character whose turn it is can do it.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/tbc_path.jpg" width="960" height="540" alt="Movement line bending round a corner" loading="lazy"></div>
+      <figcaption class="cap">The route bends and stops at the mark. 29 of 31 ft are left.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A few turns of combat" poster="assets/img/hero/tbc_fight_poster.jpg">
+          <source src="assets/video/tbc_fight.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">A few turns in the Hive.</figcaption>
+    </figure>
+    </div>
+    <h3>Maneuvers</h3>
+    <p>They sit at the start of the hotbar and each one costs your action. Right-click one for its rules card.</p>
+    <div class="tablewrap"><table>
+      <caption>What each maneuver does</caption>
+      <thead><tr><th scope="col">Maneuver</th><th scope="col">Who</th><th scope="col">Effect</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Run</th><td>Anyone</td><td>Adds a full turn of movement. With 31 ft left you get 62.</td></tr>
+        <tr><th scope="row">Withdraw</th><td>Your party</td><td>You keep a third of the feet you had left, and nobody gets a free swing at you until your next turn.</td></tr>
+        <tr><th scope="row">Block</th><td>Fighters, except Morte and Nordom</td><td>The attacks you had left become blocks. Each one can stop a melee hit until your next turn.</td></tr>
+        <tr><th scope="row">Trip</th><td>Fighters</td><td>Your first swing gets -2 to hit and does no damage. If it lands, the target saves vs. death or falls down.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Run, then a trip that lands" poster="assets/img/hero/maneuvers_poster.jpg">
+          <source src="assets/video/maneuvers.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">The Nameless One runs in, then Annah trips a drunk, who fails his save with a 7.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/maneuver_run.jpg" width="640" height="576" alt="The rules card for Run" loading="lazy"></div>
+      <figcaption class="cap">The rules card for Run.</figcaption>
+    </figure>
+    </div>
+    <div class="grid2">
+    <div class="example">
+      <h4>Example: tripping a thug</h4>
+      <p>Annah clicks Trip and attacks. Her first swing takes the -2 and hits. The thug takes no damage but has to save vs. death, and fails.</p>
+      <p>He's on the floor, so everyone gets +4 to hit him. At the start of his next turn he stands up, and that uses his action.</p>
+    </div>
+    <div class="example">
+      <h4>Example: blocking</h4>
+      <p>Say Dak'kon has THAC0 14 and blocks. A thug hits him with a natural 15.</p>
+      <p>Dak'kon rolls a d20. He needs 11 or more to "hit" AC 4, and he also has to match the thug's 15. He rolls 16, so the hit is stopped and one of his blocks is gone.</p>
+    </div>
+    </div>
+    <h3>Attacks of opportunity</h3>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="An attack of opportunity" poster="assets/img/hero/tbc_aoo_poster.jpg">
+          <source src="assets/video/tbc_aoo.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">The Nameless One walks off without Withdraw. The drunk gets one swing and misses.</figcaption>
+    </figure>
+    <div>
+    <ul class="plain">
+      <li>Start a walk inside an enemy's reach and leave it, and every enemy you leave gets one swing. The movement line warns you first.</li>
+      <li>Only passing through someone's reach further along the way is free.</li>
+      <li>Each creature gets one of these until its own next turn, however many attacks it has.</li>
+      <li>Nobody reacts while asleep or knocked down. Nordom (crossbows) and Ignus (fire) never do.</li>
+    </ul>
+    </div>
+    </div>
+    <h3>What the enemies do</h3>
+    <p>They play by the same turns. They run when walking won't reach you and block when they're hurt and surrounded. The better fighters (THAC0 15 or lower) sometimes try to knock you down. If three whole rounds pass with nothing happening, the fight ends.</p>
+    <h3>What stays the engine's</h3>
+    <p>Hit rolls, damage, saving throws, spell effects and scripts are the game's own. Durations count in turns, so a 3-round Blur lasts three of yours, and poison and regeneration tick on the same clock.</p>
+    <h3>Real time when you want it</h3>
+    <p>The button on top of the bar, or <b>Home</b>, switches between turns and real time with pause, in the middle of a fight too. The hotbar, hover card and hit chance stay. The game remembers what you picked.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A fight in Curst" poster="assets/img/hero/combat_curst_poster.jpg">
+          <source src="assets/video/combat_curst.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Zombie workers in Curst.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Melee in the Hive" poster="assets/img/hero/combat_melee_poster.jpg">
+          <source src="assets/video/combat_melee.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Ignus and Annah against Hive thugs.</figcaption>
+    </figure>
+    </div>
+  </div>
+</section>
+
+<section id="reading" class="doc">
+  <div class="wrap">
+    <h2>Reading a fight</h2>
+    <p class="lede">The game rolls a lot of dice and keeps most of them to itself. These put the rolls on screen.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="The attack die" poster="assets/img/hero/attack_die_poster.jpg">
+          <source src="assets/video/attack_die.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">The attack die. It stops on the number the engine rolled.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Saving throw banners" poster="assets/img/hero/save_banner_poster.jpg">
+          <source src="assets/video/save_banner.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Two saves vs. spell that both rolled 10. One fails and one holds.</figcaption>
+    </figure>
+    </div>
+    <ul class="plain">
+      <li><b>Attack die.</b> Reads as roll + modifier = total, with the number needed. Gold on a critical hit, red on a natural 1. A sleeping or held target is hit without a roll, so the die sits still and says why.</li>
+      <li><b>Hit chance.</b> Point at an enemy and the percentage sits next to the cursor, worked out with the game's own attack roll.</li>
+      <li><b>Saving throws.</b> Every save shows its roll and type, like "Save Success: 18 (Death)". The original only told you about the ones that were made.</li>
+      <li><b>Damage numbers.</b> White for weapons, coloured by type for fire, cold, acid and the rest. They stay where the creature's head was and fade after about 2.5 seconds.</li>
+      <li><b>Conditions.</b> Stunned, unconscious and paralyzed show by name when they start and get struck through when they end. They're also listed under the health bar of whoever you point at.</li>
+    </ul>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Damage numbers and hit chance" poster="assets/img/hero/combat_text_poster.jpg">
+          <source src="assets/video/combat_text.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Damage numbers, and the 95% next to the cursor.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Conditions starting and ending" poster="assets/img/hero/conditions_poster.jpg">
+          <source src="assets/video/conditions.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Three conditions starting, then struck through as they end.</figcaption>
+    </figure>
+    </div>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Initiative dice" poster="assets/img/hero/init_dice_poster.jpg">
+          <source src="assets/video/init_dice.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Initiative dice: one d10 per combatant, thrown across the screen. It's a lot, so it's off by default.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="An eight-member fight" poster="assets/img/hero/party8_fight_poster.jpg">
+          <source src="assets/video/party8_fight.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">A bigger fight, with eight party members and a street full of locals in the turn order.</figcaption>
+    </figure>
+    </div>
+  </div>
+</section>
+
+<section id="dialogue" class="doc alt">
+  <div class="wrap">
+    <h2>Dialogue rolls</h2>
+    <p class="lede">Planescape hides replies when a stat is too low, and you never find out they were there. With the mod you see them greyed out, with the ability they need, and you can roll for them.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="A Strength check in dialogue" poster="assets/img/hero/dialogue_roll_poster.jpg">
+          <source src="assets/video/dialogue_roll.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Prying the joint bolts out of a skeleton. Strength gives -1, the target is 10, and the die lands on 15.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="The d20 up close" poster="assets/img/hero/die3d_poster.jpg">
+          <source src="assets/video/die3d.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">The d20 is a real 3D die. Click it, or the Roll Dice button.</figcaption>
+    </figure>
+    </div>
+    <p>You roll a d20 and add (ability - 10) / 2, rounded down. The target is (needed - 10) x 2, and never below 10. A natural 20 always wins and a natural 1 always loses.</p>
+    <div class="tablewrap"><table>
+      <caption>Some rolls worked out</caption>
+      <thead><tr><th scope="col">The reply needs</th><th scope="col">You have</th><th scope="col">Target</th><th scope="col">Your bonus</th><th scope="col">You need to roll</th><th scope="col">Chance</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">13 Strength</th><td>9</td><td>10</td><td>-1</td><td>11 or more</td><td>50%</td></tr>
+        <tr><th scope="row">13 Strength</th><td>12</td><td>10</td><td>+1</td><td>9 or more</td><td>60%</td></tr>
+        <tr><th scope="row">16 Intelligence</th><td>12</td><td>12</td><td>+1</td><td>11 or more</td><td>50%</td></tr>
+        <tr><th scope="row">18 Charisma</th><td>14</td><td>16</td><td>+2</td><td>14 or more</td><td>35%</td></tr>
+        <tr><th scope="row">18 Charisma</th><td>9</td><td>16</td><td>-1</td><td>17 or more</td><td>20%</td></tr>
+      </tbody>
+    </table></div>
+    <p>If you win, the game checks that one line's replies again as if your stat were high enough, and the conversation goes on from there. Replies hidden for other reasons, like a quest you haven't done, stay hidden.</p>
+    <p>There's plenty to roll for. My install has ability checks in 175 dialogue files. Dak'kon and Fall-from-Grace have the most, 85 each, and Annah has 72.</p>
+  </div>
+</section>
+
+<section id="locks" class="doc">
+  <div class="wrap">
+    <h2>Locks and doors</h2>
+    <p class="lede">Picking or bashing a lock brings up the same panel. The game's own lock actions do the rest, so traps, sounds and XP work as before.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/lock_roll.jpg" width="1280" height="720" alt="A critical success on bashing a door" loading="lazy"></div>
+      <figcaption class="cap">Bashing a door with a target of 17. A natural 20, plus 1.</figcaption>
+    </figure>
+    <div>
+    <p><b>Picking:</b> d20 + lockpicking / 5 + luck, against 10 + the lock's difficulty / 5.</p>
+    <p><b>Bashing:</b> d20 + your Strength bonus + luck, against 12 + difficulty / 4. Strength of 18/xx adds another 1 to 3.</p>
+    <p>If you fail, that character can't try the same lock again for an hour of game time. Locks that need a key still need it.</p>
+    </div>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>Four tries at a lock of difficulty 40</caption>
+      <thead><tr><th scope="col">Who</th><th scope="col">How</th><th scope="col">Target</th><th scope="col">Bonus</th><th scope="col">Needs</th><th scope="col">Chance</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Annah, 45 lockpicking</th><td>Picks it</td><td>18</td><td>+9</td><td>9 or more</td><td>60%</td></tr>
+        <tr><th scope="row">Vhailor, Strength 18/51</th><td>Bashes it</td><td>22</td><td>+6</td><td>16 or more</td><td>25%</td></tr>
+        <tr><th scope="row">The Nameless One, no training</th><td>Picks it</td><td>18</td><td>+0</td><td>18 or more</td><td>15%</td></tr>
+        <tr><th scope="row">The Nameless One, Strength 12</th><td>Bashes it</td><td>22</td><td>+1</td><td>A natural 20</td><td>5%</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="lighting" class="doc alt">
+  <div class="wrap">
+    <h2>Dynamic lighting</h2>
+    <p class="lede">At night the original puts a blue tint over the whole screen. The mod takes that tint out and lights the scene from its actual lights, every frame. It needs the lighting download.</p>
+    <figure class="media wide">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="960" height="300" aria-label="Spiritual Hammer at night, vanilla next to lit" poster="assets/img/hero/hammer_compare_poster.jpg">
+          <source src="assets/video/hammer_compare.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Spiritual Hammer at night. Vanilla on the left, the mod on the right.</figcaption>
+    </figure>
+    <ul class="plain">
+      <li>Torches, crucibles, orbs and portals light the room while they burn. One that only burns at night only lights at night.</li>
+      <li>Spells light the street while they're on screen, and Ignus lights it all the time.</li>
+      <li>Light reaches up walls and stops behind them.</li>
+      <li>Creatures throw shadows in their own shape, away from each light. The lower the light, the longer the shadow.</li>
+      <li>A creature walking past a torch picks up its colour.</li>
+      <li>Flames and spells glow. Solid things like blades, darts and crossbow bolts don't.</li>
+    </ul>
+    <h3>What the lighting looks at</h3>
+    <p>The areas are flat paintings, so each one comes with extra maps that say how tall things are, which way they face and how closed-in each spot is. Creatures have depth too.</p>
+    <figure class="media wide">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="960" aria-label="The lighting maps, one after another" poster="assets/img/hero/lighting_layers_poster.jpg">
+          <source src="assets/video/lighting_layers.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">One scene in 30 seconds: vanilla, the height map, which way surfaces face, how closed-in they are, the creatures and their shadows, the light alone, and the finished picture.</figcaption>
+    </figure>
+    <div class="grid2">
+    <figure class="media">
+      <div class="ba" data-ba>
+        <img class="img-after" src="assets/img/compare/point_shadows_after.jpg" width="1280" height="720" alt="Shadows from nearby lights, with the mod" loading="lazy">
+        <div class="top"><img src="assets/img/compare/point_shadows_before.jpg" width="1280" height="720" alt="Shadows from nearby lights, without" loading="lazy"></div>
+        <span class="tag l">Off</span><span class="tag r">On</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Shadows from nearby lights">
+      </div>
+      <figcaption class="cap">Each nearby light throws its own shadows.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="ba" data-ba>
+        <img class="img-after" src="assets/img/compare/anim_lights_after.jpg" width="1280" height="720" alt="Area flames as lights, with the mod" loading="lazy">
+        <div class="top"><img src="assets/img/compare/anim_lights_before.jpg" width="1280" height="720" alt="Area flames as lights, without" loading="lazy"></div>
+        <span class="tag l">Off</span><span class="tag r">On</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Area flames as lights">
+      </div>
+      <figcaption class="cap">Flames placed in the area become real lights.</figcaption>
+    </figure>
+    </div>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Fiery Rain at night" poster="assets/img/hero/fiery_rain_poster.jpg">
+          <source src="assets/video/fiery_rain.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Ignus casts Fiery Rain in the Hive.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/lighting_night.jpg" width="1280" height="383" alt="The Hive at night, vanilla next to the mod" loading="lazy"></div>
+      <figcaption class="cap">The Hive at night, vanilla and lit.</figcaption>
+    </figure>
+    </div>
+    <p>It only changes the picture. Stealth and anything else the game checks still uses the original light. Light strength, darkness and night brightness each have a slider.</p>
+  </div>
+</section>
+
+<section id="hd" class="doc">
+  <div class="wrap">
+    <h2>HD art</h2>
+    <p class="lede">The art is upscaled four times with SeedVR2, an AI upscaler, then cleaned up by scripts. You can install any of the packs on their own, and anything without an HD version shows the original.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="ba" data-ba>
+        <img class="img-after" src="assets/img/compare/hd_sprites_after.jpg" width="1280" height="720" alt="Creature sprites, with the mod" loading="lazy">
+        <div class="top"><img src="assets/img/compare/hd_sprites_before.jpg" width="1280" height="720" alt="Creature sprites, without" loading="lazy"></div>
+        <span class="tag l">Original</span><span class="tag r">HD</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Creature sprites">
+      </div>
+      <figcaption class="cap">Creatures. Tints, fading and wall clipping still come from the game.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="ba" data-ba>
+        <img class="img-after" src="assets/img/compare/hd_portraits_after.jpg" width="1280" height="720" alt="Portraits, with the mod" loading="lazy">
+        <div class="top"><img src="assets/img/compare/hd_portraits_before.jpg" width="1280" height="720" alt="Portraits, without" loading="lazy"></div>
+        <span class="tag l">Original</span><span class="tag r">HD</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: Portraits">
+      </div>
+      <figcaption class="cap">The faces on the bottom bar.</figcaption>
+    </figure>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>What the HD art covers</caption>
+      <thead><tr><th scope="col">Part</th><th scope="col">What's in it</th><th scope="col">Good to know</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Areas</th><td>All 123</td><td>Walls, doors and travel spots stay exactly where they were.</td></tr>
+        <tr><th scope="row">Creatures</th><td>The Nameless One, the companions and most of the street</td><td>Recoloured townsfolk keep their own colours.</td></tr>
+        <tr><th scope="row">Spell effects</th><td>237 animations</td><td>Same timing and blending as the originals.</td></tr>
+        <tr><th scope="row">Area animations</th><td>Candles, fires, portals, machines</td><td>They would look blurry on an HD background otherwise.</td></tr>
+        <tr><th scope="row">Portraits</th><td>Paperdolls, character sheet, bottom bar</td><td>The bottom bar faces also get extra frames.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+    <figure class="media">
+      <div class="ba" data-ba>
+        <img class="img-after" src="assets/img/compare/hd_areas_after.jpg" width="1280" height="720" alt="An area in close-up, with the mod" loading="lazy">
+        <div class="top"><img src="assets/img/compare/hd_areas_before.jpg" width="1280" height="720" alt="An area in close-up, without" loading="lazy"></div>
+        <span class="tag l">Original</span><span class="tag r">HD</span>
+        <div class="handle"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare: An area in close-up">
+      </div>
+      <figcaption class="cap">An area up close, at the same zoom.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1920" height="1080" aria-label="Vanilla to HD, animated" poster="assets/img/hero/emoric_wipe_poster.jpg">
+          <source src="assets/video/emoric_wipe.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Vanilla to HD in one sweep.</figcaption>
+    </figure>
+    </div>
+    <p class="more"><a href="compare.html">More before and after pictures, and how the effects were made</a></p>
+  </div>
+</section>
+
+<section id="motion" class="doc alt">
+  <div class="wrap">
+    <h2>Smooth motion</h2>
+    <p class="lede">The game moves a walking creature about 15 times a second. The mod draws the frames in between at your screen's rate, so people glide instead of hop.</p>
+    <figure class="media wide">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="960" height="300" aria-label="Ax of Torment, original next to smoothed" poster="assets/img/hero/smooth_ax_poster.jpg">
+          <source src="assets/video/smooth_ax.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Ax of Torment. Original on the left, HD and smoothed on the right, then both in slow motion.</figcaption>
+    </figure>
+    <p>Scripts, saves and combat timing don't change. What you see runs about one step behind the game, which is too little to notice.</p>
+    <h3>Scrolling</h3>
+    <p>The original scrolls at a different speed in every direction. These were measured on one PC, holding one key at a time:</p>
+    <div class="tablewrap"><table>
+      <caption>Original keyboard scrolling</caption>
+      <thead><tr><th scope="col">Direction</th><th scope="col">Left</th><th scope="col">Up</th><th scope="col">Right</th><th scope="col">Down</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pixels per second</th><td>644</td><td>495</td><td>477</td><td>330</td></tr>
+      </tbody>
+    </table></div>
+    <p>With the mod every direction runs at the same speed, diagonals too, and no key gets dropped when you hold several. Scrolling with the mouse at the screen edge works the same way.</p>
+  </div>
+</section>
+
+<section id="effects" class="doc">
+  <div class="wrap">
+    <h2>Blood and effects</h2>
+    <p class="lede">Hits spray whatever the target is made of, and the stains stay on the floor for 30 seconds.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Blood in a melee" poster="assets/img/hero/blood_poster.jpg">
+          <source src="assets/video/blood.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">A real-time melee in the Hive.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Wounded creatures dripping" poster="assets/img/hero/bleeding_poster.jpg">
+          <source src="assets/video/bleeding.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Below 75% health creatures drip, faster as they get worse.</figcaption>
+    </figure>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>What comes out</caption>
+      <thead><tr><th scope="col">Target</th><th scope="col">You see</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Flesh and leather</th><td>Blood</td></tr>
+        <tr><th scope="row">Armour over a body</th><td>Blood and sparks</td></tr>
+        <tr><th scope="row">Morte and skeletons</th><td>Bone dust and chips</td></tr>
+        <tr><th scope="row">Vhailor and constructs</th><td>Sparks</td></tr>
+        <tr><th scope="row">Stone</th><td>Grit</td></tr>
+        <tr><th scope="row">Spirits</th><td>Wisps</td></tr>
+        <tr><th scope="row">Shadows</th><td>Smoke</td></tr>
+        <tr><th scope="row">Ignus</th><td>Embers</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Status effects</h3>
+    <p>The original shows most of these as a colour pulse. Each one can be switched off on its own.</p>
+    <div class="tablewrap"><table>
+      <caption>What each one looks like</caption>
+      <thead><tr><th scope="col">Effect</th><th scope="col">You see</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Fear</th><td>A violet skull screaming over the head</td></tr>
+        <tr><th scope="row">Stun</th><td>A burst of lightning, then stars circling</td></tr>
+        <tr><th scope="row">Paralysis</th><td>A yellow glow until it wears off</td></tr>
+        <tr><th scope="row">Blindness</th><td>Glints around the head</td></tr>
+        <tr><th scope="row">Poison</th><td>Venom running down from the chest</td></tr>
+        <tr><th scope="row">Silence</th><td>White sparks spiralling into a burst</td></tr>
+        <tr><th scope="row">Spell resisted</th><td>A mantle of blue panes, with a sound</td></tr>
+      </tbody>
+    </table></div>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Status effects on the Nameless One" poster="assets/img/hero/statusfx_poster.jpg">
+          <source src="assets/video/statusfx.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Fear, then stun.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Elemental damage" poster="assets/img/hero/damage_poster.jpg">
+          <source src="assets/video/damage.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Elemental hits grow with the damage and are gone within two seconds.</figcaption>
+    </figure>
+    </div>
+    <h3>Big spells</h3>
+    <p>Planescape's big spells stop the world, hide the interface and flash the whole screen. With the mod the interface stays up and the flashes are see-through (40% by default, with a slider). The camera doesn't zoom in either, apart from five spells painted for the zoomed view: Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury.</p>
+    <figure class="media wide">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Ax of Torment with the interface up" poster="assets/img/hero/big_spell_poster.jpg">
+          <source src="assets/video/big_spell.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Ax of Torment with the interface still on screen.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="party" class="doc alt">
+  <div class="wrap">
+    <h2>Party of eight</h2>
+    <p class="lede">The Nameless One and all seven companions can travel together.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Paging through eight character records" poster="assets/img/hero/party8_poster.jpg">
+          <source src="assets/video/party8.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Everyone gets a character record, an inventory, a spell book and a map marker.</figcaption>
+    </figure>
+    <figure class="media">
+      <div class="frame player">
+        <video muted loop playsinline preload="none" width="1280" height="720" aria-label="Eight members in formation" poster="assets/img/hero/formation8_poster.jpg">
+          <source src="assets/video/formation8.mp4" type="video/mp4">
+        </video>
+        <button class="playbtn" aria-label="Play">▶</button>
+        <div class="ctrl"><button data-act="pause">Pause</button></div>
+      </div>
+      <figcaption class="cap">Formations have an eighth place, so nobody wanders along behind.</figcaption>
+    </figure>
+    </div>
+    <ul class="plain">
+      <li>The Reform Party screen has eight slots.</li>
+      <li>Scenes that do something for each party member, like Mebbeth's healing, reach members seven and eight too.</li>
+      <li>Joining, leaving and saving go through the game's own code.</li>
+    </ul>
+    <p class="warn">Back up your saves before you go over six.</p>
+  </div>
+</section>
+
+<section id="voice" class="doc">
+  <div class="wrap">
+    <h2>Voice and sound</h2>
+    <p class="lede">With <a href="https://www.moddb.com/mods/planescape-torment-ee-ai-voiceovers/downloads/pst-revoiced-ee">PST Revoiced EE</a> by guoling222 installed, the mod also reads out text the game never voiced. Those voices are AI-made.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/narration.jpg" width="1280" height="720" alt="The read-aloud panel over the game" loading="lazy"></div>
+      <figcaption class="cap">A new journal entry being read out. You can pause it, skip it, close it or drag it somewhere else.</figcaption>
+    </figure>
+    <div>
+    <ul class="plain">
+      <li>The Nameless One reads quests and journal entries.</li>
+      <li>Each companion reads their own biography.</li>
+      <li>A narrator reads the bestiary, items and spells.</li>
+      <li>New journal and bestiary entries are read a few seconds after you get them. The panel waits through fights, dialogues and menus, then carries on where it stopped.</li>
+    </ul>
+    </div>
+    </div>
+    <p>Without it, the "examine" points that have a voiced line in the game's own files still play. A new line cuts off the old one.</p>
+    <p>The game plays 12 sounds at once, and only 8 after you travel on the world map, so big fights lose hits and footsteps. The mod raises that to 64.</p>
+  </div>
+</section>
+
+<section id="options" class="doc alt">
+  <div class="wrap">
+    <h2>Options and controls</h2>
+    <p class="lede">Every feature has a switch. With everything off, the game plays like the original.</p>
+    <div class="grid2">
+    <figure class="media">
+      <div class="frame"><img src="assets/img/ui/options_window.jpg" width="1180" height="760" alt="The options window" loading="lazy"></div>
+      <figcaption class="cap">The options window. Most features have a clip or a before and after slider.</figcaption>
+    </figure>
+    <div>
+    <p>Run <code>pst_forever_config.exe</code> from the game folder, or press <b>Esc</b> in the game and pick PST Forever. In the game most changes apply right away, and the ones marked * need a restart.</p>
+    <p>The window also checks your install, tells you which downloads are missing and can update the mod for you.</p>
+    <p>If you'd rather edit text, it's all in <code>pst_forever\pst_forever.ini</code>.</p>
+    </div>
+    </div>
+    <div class="tablewrap"><table>
+      <caption>Keys</caption>
+      <thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">End</th><td>Ends the turn</td></tr>
+        <tr><th scope="row">Home</th><td>Switches between turns and real time</td></tr>
+        <tr><th scope="row">W A S D</th><td>Scrolls the camera, if you turn it on in the options window</td></tr>
+        <tr><th scope="row">B, R, F, Z</th><td>Mage Spells, Character Stats, Attack and Always Run, moved out of the way of WASD</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="limits" class="doc">
+  <div class="wrap">
+    <h2>Before you install</h2>
+    <ul class="plain">
+      <li>You need <i>Planescape: Torment: Enhanced Edition</i> 3.2.2.0, 64-bit, on Windows. GOG and Steam have the same version. On any other, features switch themselves off.</li>
+      <li>It hasn't had much testing, so expect bugs and keep backups of your saves.</li>
+      <li>AI was used for a lot of this. The code was written with Claude Opus, the HD art is AI-upscaled, and PST Revoiced EE's voices are AI-made. The HD art and the voices are optional.</li>
+      <li>If something breaks, attach the log from <code>pst_forever\logs</code> to your bug report. Fights also write a round-by-round <code>combat.log</code> there.</li>
+    </ul>
+    <p class="btns"><a class="btn gold" href="index.html#download">Download</a> <a class="btn" href="https://github.com/b5635/pst-ee-forever/issues">Report a bug</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <h2>PST:EE Forever</h2>
+      <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
+        Free software, GPL-2.0-or-later.</p>
+    </div>
+    <div>
+      <h2>Links</h2>
+      <ul>
+        <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
+        <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
+        <li><a href="https://github.com/b5635/pst-ee-forever-assets">Asset repository</a></li>
+        <li><a href="https://www.nexusmods.com/planescapetormentenhancededition/mods/27">Nexus Mods</a></li>
+        <li><a href="https://discord.gg/AgRUs6wwVM">Discord</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Credits</h2>
+      <ul>
+        <li>GemRB: code &amp; lighting data</li>
+        <li>IESDP: file-format documentation</li>
+        <li>EEex-Torment, InfinityLoader: research only</li>
+        <li>SadoEE: party-array rules</li>
+        <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
+        <li>Beamdog &amp; Black Isle: the game</li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap fine">
+    Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
+    with or endorsed by Beamdog. All footage was recorded
+    from the installed game.
+  </div>
+</footer><script src="assets/js/site.js" defer></script>
+</body>
+</html>

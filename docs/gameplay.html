@@ -8,24 +8,32 @@
 <link rel="canonical" href="https://b5635.github.io/pst-ee-forever/gameplay.html">
 <meta property="og:title" content="Gameplay - PST:EE Forever">
 <meta property="og:description" content="Recorded from the installed game: exploration, spellcasting, turn-based fights and the lighting they cast.">
-<meta property="og:image" content="assets/img/hero/og.jpg">
+<meta property="og:image" content="https://b5635.github.io/pst-ee-forever/assets/img/hero/og.jpg">
+<meta property="og:url" content="https://b5635.github.io/pst-ee-forever/gameplay.html">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="PST:EE Forever">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0b09">
-<link rel="icon" href="assets/img/favicon.ico">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
     <div class="brand"><a href="index.html">PST:EE Forever</a></div>
-    <button class="burger" aria-label="Menu" aria-expanded="false">☰</button>
+    <button class="burger" type="button" aria-label="Menu" aria-controls="mainnav" aria-expanded="false">☰</button>
     <nav class="main" id="mainnav">
+      <a href="features.html">Features</a>
       <a href="compare.html">Compare</a>
-      <a href="gameplay.html">Gameplay</a>
+      <a href="gameplay.html" aria-current="page">Gameplay</a>
       <a href="index.html#download">Download</a>
     </nav>
   </div>
-</header><main>
+</header>
+
+<main>
   <section class="subhero">
     <div class="wrap">
       <h1 class="title">Gameplay</h1>
@@ -36,66 +44,68 @@
   </section>
 <section id="gameplay">
   <div class="wrap">
-    <p class="lede">Click any clip to play it large.</p>
+    <p class="lede">Click a clip to play it.</p>
     <div class="vgrid">
-      <div class="frame" data-modal="assets/video/exploration_hive.mp4" data-caption="<b>The Hive, day.</b> HD areas and creatures while the party explores." style="cursor:pointer">
-        <img src="assets/img/hero/exploration_hive_poster.jpg" alt="Exploring the Hive" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/combat_curst.mp4" data-caption="<b>Curst.</b> A turn-based fight against zombie workers." style="cursor:pointer">
-        <img src="assets/img/hero/combat_curst_poster.jpg" alt="Combat in Curst" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/combat_melee_night.mp4" data-caption="<b>The Hive, night.</b> Turn-based melee with the attack die and dynamic lighting." style="cursor:pointer">
-        <img src="assets/img/hero/combat_melee_night_poster.jpg" alt="Night melee" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/hero_night.mp4" data-caption="<b>Ignus in the Hive.</b> Firelight in the dark." style="cursor:pointer">
-        <img src="assets/img/hero/hero_night_poster.jpg" alt="Ignus lighting the street" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/lighting_spells_night.mp4" data-caption="<b>Spells at night.</b> Glow and bloom over the street." style="cursor:pointer">
-        <img src="assets/img/hero/lighting_spells_night_poster.jpg" alt="Spells at night" loading="lazy">
-      </div>
-      <div class="frame" data-modal="assets/video/combat_turnbased.mp4" data-caption="<b>Turn-based combat.</b> Initiative cards, turns and combat text." style="cursor:pointer">
-        <img src="assets/img/hero/combat_turnbased_poster.jpg" alt="Turn-based combat" loading="lazy">
-      </div>
+      <button class="frame clip" type="button" data-modal="assets/video/exploration_hive.mp4" data-caption="<b>The Hive, day.</b> HD areas and creatures while the party explores.">
+        <img src="assets/img/hero/exploration_hive_poster.jpg" width="1280" height="960" alt="Exploring the Hive" loading="lazy">
+      </button>
+      <button class="frame clip" type="button" data-modal="assets/video/combat_curst.mp4" data-caption="<b>Curst.</b> A turn-based fight against zombie workers.">
+        <img src="assets/img/hero/combat_curst_poster.jpg" width="1280" height="720" alt="Combat in Curst" loading="lazy">
+      </button>
+      <button class="frame clip" type="button" data-modal="assets/video/combat_melee.mp4" data-caption="<b>The Hive, day.</b> Turn-based melee with the attack die.">
+        <img src="assets/img/hero/combat_melee_poster.jpg" width="1280" height="720" alt="Melee in the Hive" loading="lazy">
+      </button>
+      <button class="frame clip" type="button" data-modal="assets/video/spiritual_hammer.mp4" data-caption="<b>Spiritual Hammer.</b> Fall-from-Grace casts it on a thug.">
+        <img src="assets/img/hero/spiritual_hammer_poster.jpg" width="1280" height="720" alt="Spiritual Hammer at night" loading="lazy">
+      </button>
+      <button class="frame clip" type="button" data-modal="assets/video/fiery_rain.mp4" data-caption="<b>Fiery Rain.</b> Ignus casts it in the Hive at night.">
+        <img src="assets/img/hero/fiery_rain_poster.jpg" width="1280" height="720" alt="Fiery Rain at night" loading="lazy">
+      </button>
+      <button class="frame clip" type="button" data-modal="assets/video/combat_turnbased.mp4" data-caption="<b>Turn-based combat.</b> Initiative cards, turns and combat text.">
+        <img src="assets/img/hero/combat_turnbased_poster.jpg" width="1280" height="720" alt="Turn-based combat" loading="lazy">
+      </button>
     </div>
   </div>
-</section><section id="shorts" class="alt">
+</section>
+
+<section id="shorts" class="alt">
   <div class="wrap">
     <h2>Shorts</h2>
-    <p class="lede">Vertical clips cut from the same recordings. Click a cover to load the player here.</p>
+    <p class="lede">Vertical clips, hosted on YouTube. Click a cover to load the player here.</p>
     <div class="shorts">
       <button class="short" data-vid="Tl6QsnAJjfI" data-title="PST:EE Forever beta trailer">
         <img src="https://i.ytimg.com/vi/Tl6QsnAJjfI/oar2.jpg" alt="PST:EE Forever beta trailer" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">PST:EE Forever beta trailer</span>
       </button>
       <button class="short" data-vid="_zjyLkb55OQ" data-title="What if Planescape Torment had Baldur's Gate 3 combat?">
         <img src="https://i.ytimg.com/vi/_zjyLkb55OQ/oar2.jpg" alt="What if Planescape Torment had Baldur's Gate 3 combat?" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">What if Planescape Torment had Baldur's Gate 3 combat?</span>
       </button>
       <button class="short" data-vid="wi5b9JIyea0" data-title="Planescape Torment, but high resolution">
         <img src="https://i.ytimg.com/vi/wi5b9JIyea0/oar2.jpg" alt="Planescape Torment, but high resolution" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">Planescape Torment, but high resolution</span>
       </button>
       <button class="short" data-vid="4Vi0npYPT44" data-title="Spells with dynamic lights and fluid animation">
         <img src="https://i.ytimg.com/vi/4Vi0npYPT44/oar2.jpg" alt="Spells with dynamic lights and fluid animation" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">Spells with dynamic lights and fluid animation</span>
       </button>
       <button class="short" data-vid="Jecto2J84dk" data-title="Light casting shadows and sun shadows">
         <img src="https://i.ytimg.com/vi/Jecto2J84dk/oar2.jpg" alt="Light casting shadows and sun shadows" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">Light casting shadows and sun shadows</span>
       </button>
       <button class="short" data-vid="LeBOyU9dYSU" data-title="What if Planescape Torment was fully voiced?">
         <img src="https://i.ytimg.com/vi/LeBOyU9dYSU/oar2.jpg" alt="What if Planescape Torment was fully voiced?" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">What if Planescape Torment was fully voiced?</span>
       </button>
       <button class="short" data-vid="tAdvb-4W1hY" data-title="Reading the journal out loud as you play">
         <img src="https://i.ytimg.com/vi/tAdvb-4W1hY/oar2.jpg" alt="Reading the journal out loud as you play" loading="lazy">
-        <span class="playbtn">&#9654;</span>
+        <span class="playbtn">▶</span>
         <span class="stitle">Reading the journal out loud as you play</span>
       </button>
     </div>
@@ -105,12 +115,12 @@
 <footer>
   <div class="wrap cols">
     <div>
-      <h5>PST:EE Forever</h5>
+      <h2>PST:EE Forever</h2>
       <p>A fan-made enhancement project for <i>Planescape: Torment: Enhanced Edition</i>.<br>
         Free software, GPL-2.0-or-later.</p>
     </div>
     <div>
-      <h5>Links</h5>
+      <h2>Links</h2>
       <ul>
         <li><a href="https://github.com/b5635/pst-ee-forever">GitHub</a></li>
         <li><a href="https://github.com/b5635/pst-ee-forever/releases">Releases</a></li>
@@ -120,24 +130,24 @@
       </ul>
     </div>
     <div>
-      <h5>Credits</h5>
+      <h2>Credits</h2>
       <ul>
-        <li>GemRB — code &amp; lighting data</li>
-        <li>IESDP — file-format documentation</li>
-        <li>EEex-Torment, InfinityLoader — research only</li>
-        <li>SadoEE — party-array rules</li>
+        <li>GemRB: code &amp; lighting data</li>
+        <li>IESDP: file-format documentation</li>
+        <li>EEex-Torment, InfinityLoader: research only</li>
+        <li>SadoEE: party-array rules</li>
         <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
-        <li>Beamdog &amp; Black Isle — the game</li>
+        <li>Beamdog &amp; Black Isle: the game</li>
       </ul>
     </div>
   </div>
   <div class="wrap fine">
     Planescape: Torment Enhanced Edition is © Beamdog Entertainment. This project is not affiliated
-    with or endorsed by Beamdog. All footage on this page was recorded from the installed game with
-    the mod active.
+    with or endorsed by Beamdog. All footage was recorded
+    from the installed game.
   </div>
 </footer>
-<div class="modal" id="modal" role="dialog" aria-modal="true">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Video player">
   <button class="x" aria-label="Close">✕</button>
   <div class="box">
     <video controls playsinline></video>

@@ -7,9 +7,8 @@ r"""Stitch the raw sprite files into original-vs-HD animation strips for the web
 For each subject: the BAM as the engine has it (sprite_depth decoder, x1 palette) over the
 HDS the mod deploys (assets/hires/{sprites,effects}/<NAME>.HDS, BC3 x4, decoded with Pillow),
 stacked per frame - original on top, HD below - at the same on-screen size, so the pixel grid
-of the original next to the upscaled art. Writes docs/assets/img/sprites/<tag>_sheet.png
-(all frames in a row) and docs/assets/video/<tag>.mp4 + poster, so the compare page can play
-the raw animation next to itself.
+of the original next to the upscaled art. Writes docs/assets/video/<tag>.mp4 + poster for the
+compare page.
 """
 import argparse
 import io
@@ -28,7 +27,6 @@ import sprite_depth as sd  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = r"C:\GOG Games\Planescape Torment - Enhanced Edition"
-IMG = os.path.join(ROOT, "docs", "assets", "img", "sprites")
 VID = os.path.join(ROOT, "docs", "assets", "video")
 FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe"
 
@@ -108,7 +106,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default=None)
     a = ap.parse_args()
-    os.makedirs(IMG, exist_ok=True)
     os.makedirs(VID, exist_ok=True)
     for tag, bam_name, folder, caption in SUBJECTS:
         if a.only and a.only != tag:

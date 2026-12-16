@@ -1,9 +1,7 @@
-// PST:EE Forever site: sliders, gallery filters, lazy/solo video playback, modal player,
-// reveal-on-scroll, hero embers, mobile nav. No dependencies.
+// PST:EE Forever site: before/after sliders, gallery filters, one clip playing at a time,
+// the pop-up player, mobile menu, YouTube covers. No dependencies.
 (function () {
   'use strict';
-
-  document.documentElement.classList.add('js');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -20,27 +18,17 @@
     }
     set(50);
     range.addEventListener('input', function () { set(parseFloat(range.value)); });
-    // drag anywhere on the picture
-    var dragging = false;
-    function px(e) {
-      var r = ba.getBoundingClientRect();
-      var x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
-      set(x / r.width * 100);
-    }
-    ba.addEventListener('pointerdown', function (e) {
-      if (e.target === range) return;
-      dragging = true; px(e);
-    });
-    window.addEventListener('pointermove', function (e) { if (dragging) px(e); });
-    window.addEventListener('pointerup', function () { dragging = false; });
   });
 
   /* ---------- gallery filters ---------- */
   var filters = document.querySelectorAll('.filters button');
   filters.forEach(function (btn) {
     btn.addEventListener('click', function () {
-      filters.forEach(function (b) { b.classList.remove('on'); });
-      btn.classList.add('on');
+      filters.forEach(function (b) {
+        b.classList.toggle('on', b === btn);
+        b.setAttribute('aria-pressed', b === btn);
+      });
+      pauseAll(null);
       var cat = btn.dataset.cat;
       document.querySelectorAll('.gal .item').forEach(function (it) {
         it.classList.toggle('hide', cat !== 'all' && it.dataset.cat !== cat);
@@ -48,43 +36,26 @@
     });
   });
 
-  /* ---------- videos: lazy, loop, only one at a time ---------- */
+  /* ---------- videos: one at a time, stopped when scrolled away ---------- */
   var players = [];
   function pauseAll(except) {
     players.forEach(function (p) {
-      if (p.el !== except && !p.el.paused) { p.el.pause(); p.wrap.classList.remove('playing'); }
+      if (p !== except && !p.paused) p.pause();
     });
   }
   document.querySelectorAll('.player').forEach(function (wrap) {
     var el = wrap.querySelector('video');
     if (!el) return;
-    var p = { el: el, wrap: wrap };
-    players.push(p);
+    players.push(el);
     var btn = wrap.querySelector('.playbtn');
-    function toggle() {
-      if (el.paused) { pauseAll(el); el.play(); wrap.classList.add('playing'); }
-      else { el.pause(); wrap.classList.remove('playing'); }
-    }
-    if (btn) btn.addEventListener('click', toggle);
-    wrap.querySelectorAll('.ctrl button').forEach(function (b) {
-      b.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (b.dataset.act === 'pause') { el.pause(); wrap.classList.remove('playing'); }
-        else toggle();
-      });
-    });
+    btn.addEventListener('click', function () { pauseAll(el); el.play().catch(function () {}); });
+    wrap.querySelector('[data-act=pause]').addEventListener('click', function () { el.pause(); });
     el.addEventListener('pause', function () { wrap.classList.remove('playing'); });
     el.addEventListener('play', function () { wrap.classList.add('playing'); });
-    // lazy: start when visible, pause when far away
-    if ('IntersectionObserver' in window && !reduceMotion) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) {
-            if (el.dataset.autoplay !== undefined) { pauseAll(el); el.play().catch(function () {}); }
-          } else if (!el.paused) { el.pause(); }
-        });
-      }, { rootMargin: '200px' });
-      io.observe(el);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        if (!entries[entries.length - 1].isIntersecting && !el.paused) el.pause();
+      }, { rootMargin: '200px' }).observe(el);
     }
   });
 
@@ -95,31 +66,32 @@
     else hero.play().catch(function () {});
   }
 
-  /* ---------- modal ---------- */
+  /* ---------- pop-up player ---------- */
   var modal = document.getElementById('modal');
-  var mvid = modal ? modal.querySelector('video') : null;
-  var mcap = modal ? modal.querySelector('.cap') : null;
-  function openModal(src, caption) {
-    if (!modal) return;
-    pauseAll(null);
-    mvid.src = src;
-    mcap.innerHTML = caption;
-    modal.classList.add('open');
-    mvid.play().catch(function () {});
-    document.body.style.overflow = 'hidden';
-  }
-  function closeModal() {
-    if (!modal) return;
-    mvid.pause(); mvid.removeAttribute('src'); mvid.load();
-    modal.classList.remove('open');
-    document.body.style.overflow = '';
-  }
-  document.querySelectorAll('[data-modal]').forEach(function (b) {
-    b.addEventListener('click', function () { openModal(b.dataset.modal, b.dataset.caption || ''); });
-  });
   if (modal) {
+    var mvid = modal.querySelector('video');
+    var close = modal.querySelector('.x');
+    var opener = null;
+    var closeModal = function () {
+      if (!modal.classList.contains('open')) return;
+      mvid.pause(); mvid.removeAttribute('src'); mvid.load();
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+      opener.focus();
+    };
+    document.querySelectorAll('[data-modal]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        opener = b;
+        mvid.src = b.dataset.modal;
+        modal.querySelector('.cap').innerHTML = b.dataset.caption;
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        close.focus();
+        mvid.play().catch(function () {});
+      });
+    });
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-    var x = modal.querySelector('.x'); if (x) x.addEventListener('click', closeModal);
+    close.addEventListener('click', closeModal);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
   }
 
@@ -132,7 +104,10 @@
       burger.setAttribute('aria-expanded', nav.classList.contains('open'));
     });
     nav.querySelectorAll('a').forEach(function (a) {
-      a.addEventListener('click', function () { nav.classList.remove('open'); });
+      a.addEventListener('click', function () {
+        nav.classList.remove('open');
+        burger.setAttribute('aria-expanded', 'false');
+      });
     });
   }
 
@@ -142,7 +117,7 @@
     if (!s || s.dataset.loaded) return;
     s.dataset.loaded = '1';
     var f = document.createElement('iframe');
-    f.src = 'https://www.youtube.com/embed/' + s.dataset.vid + '?autoplay=1';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + s.dataset.vid + '?autoplay=1';
     f.title = s.dataset.title || 'YouTube short';
     f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
     f.allowFullscreen = true;

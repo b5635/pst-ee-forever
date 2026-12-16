@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Website QA driver: loads docs/index.html in headless Edge over CDP, captures full-page
+# Website QA driver: loads a page in headless Edge over CDP, captures full-page
 # screenshots at desktop/tablet/mobile widths and collects console errors + failed requests.
-#   python -I tools/website_qa.py [--url http://127.0.0.1:8123/]
+#   python -I tools/website_qa.py [--url http://127.0.0.1:8123/features.html] [--tag NAME]
+# Needs a server on docs/: python -m http.server 8123 --bind 127.0.0.1 -d docs
 import argparse
 import asyncio
 import base64
@@ -79,10 +80,10 @@ async def shot(cdp, name, width, height, dsf, mobile, url):
                   ("Emulation.setDeviceMetricsOverride",
                    dict(width=width, height=height, deviceScaleFactor=dsf, mobile=mobile))):
         await cdp.call(m, **kw)
+    await cdp.call("Network.setCacheDisabled", cacheDisabled=True)
     await cdp.call("Page.navigate", url=url)
     await asyncio.sleep(4)
-    # full-page capture never scrolls, so lazy images and IO-based reveals would stay
-    # hidden: walk the page to trigger them, then mark the reveals in
+    # full-page capture never scrolls, so lazy images would stay empty: walk the page first
     height = await cdp.call("Runtime.evaluate",
                             expression="document.body.scrollHeight", returnByValue=True)
     total = height.get("result", {}).get("value", 20000)
@@ -94,8 +95,6 @@ async def shot(cdp, name, width, height, dsf, mobile, url):
         total = (await cdp.call("Runtime.evaluate",
                                 expression="document.body.scrollHeight")).get("result", {}).get("value", total)
     await cdp.call("Runtime.evaluate", expression="window.scrollTo(0,0)")
-    await cdp.call("Runtime.evaluate",
-                   expression="document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in'))")
     await asyncio.sleep(1.5)
     m = await cdp.call("Page.captureScreenshot", captureBeyondViewport=True)
     if "result" not in m:
@@ -122,6 +121,9 @@ async def main():
         "--hide-scrollbars", "about:blank",
     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
+        if proc.poll() is not None:
+            print(f"edge closed by itself: is port {PORT} taken by an older run?")
+            return 1
         try:
             http("/json/version")
             break
@@ -142,7 +144,9 @@ async def main():
             await shot(cdp, "mobile", 390, 844, 2, True, args.url)
             await asyncio.sleep(1)
     finally:
-        proc.kill()
+        # the whole tree: a child left behind keeps the port, and the next run then talks to
+        # that old browser and its cached stylesheet
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
 
     print("--- problems ---")
     seen = set()

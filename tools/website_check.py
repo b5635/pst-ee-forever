@@ -1,29 +1,58 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Quick website QA: every local src/href/poster in docs/index.html must exist on disk.
+# Website checks for docs/*.html, no browser needed (tests/tools/test_website.py runs them too):
+#   python -I tools/website_check.py
+# Every local link, anchor and file exists, no file under docs/assets is unused, pictures and videos carry
+# their size (no jumping layout), every player has a poster, link previews use full URLs, ids are unique,
+# and each page is in every page's menu. Looks at the pages in a browser: tools/website_qa.py.
 import os
 import re
 import sys
 
-base = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
-missing = []
-count = 0
-for page in ("index.html", "compare.html", "gameplay.html"):
-    src = open(os.path.join(base, page), encoding="utf-8").read()
-    refs = set(re.findall(r'(?:src|href|poster)="([^"]+)"', src))
-    for r in sorted(refs):
-        if r.startswith(("http", "mailto", "#", "data:")):
-            continue
-        r2 = r.split("#")[0].split("?")[0]
-        if not r2:
-            continue
-        count += 1
-        if not os.path.exists(os.path.join(base, r2)):
-            missing.append(page + ": " + r)
-if missing:
-    print("MISSING:")
-    for m in missing:
-        print("  ", m)
-else:
-    print("all local refs ok")
-print("local refs checked:", count)
-sys.exit(1 if missing else 0)
+DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
+SITE = "https://b5635.github.io/pst-ee-forever/"
+
+
+def check(docs=DOCS):
+    pages = sorted(f for f in os.listdir(docs) if f.endswith(".html"))
+    text = {p: open(os.path.join(docs, p), encoding="utf-8").read() for p in pages}
+    ids = {p: re.findall(r'\bid="([^"]+)"', t) for p, t in text.items()}
+    bad, used = [], set()
+    for p, t in text.items():
+        bad += [f"{p}: id {i} is there twice" for i in set(ids[p]) if ids[p].count(i) > 1]
+        for r in sorted(set(re.findall(r'(?:src|href|poster|data-modal)="([^"]+)"', t))):
+            if r.startswith(("http", "mailto:", "data:")):
+                continue
+            path, _, anchor = r.partition("#")
+            if path and not os.path.exists(os.path.join(docs, path)):
+                bad.append(f"{p}: missing file {r}")
+            elif anchor and anchor not in ids.get(path or p, ()):
+                bad.append(f"{p}: missing anchor {r}")
+            used.add(path)
+        for tag in re.findall(r"<(?:img|video)\b[^>]*>", t):
+            hosted = "i.ytimg.com" in tag
+            if not hosted and "controls" not in tag and "aria-hidden" not in tag and \
+                    not re.search(r'width="\d+" height="\d+"', tag):
+                bad.append(f"{p}: no size on {tag[:90]}")
+            if tag.startswith("<video") and "controls" not in tag and "poster=" not in tag:
+                bad.append(f"{p}: no poster on {tag[:90]}")
+            if tag.startswith("<img") and not re.search(r'alt="[^"]', tag):
+                bad.append(f"{p}: no alt text on {tag[:90]}")
+        og = re.search(r'property="og:image" content="([^"]+)"', t)
+        if not og or not og.group(1).startswith(SITE):
+            bad.append(f"{p}: og:image must be a full URL")
+        else:
+            used.add(og.group(1)[len(SITE):])
+        menu = t[t.index("<nav"):t.index("</nav>")]
+        bad += [f"{p}: {q} is not in the menu" for q in pages if q != "index.html" and f'href="{q}"' not in menu]
+    for root, _dirs, files in os.walk(os.path.join(docs, "assets")):
+        for f in files:
+            rel = os.path.relpath(os.path.join(root, f), docs).replace("\\", "/")
+            if rel not in used:
+                bad.append(f"no page uses {rel}")
+    return bad
+
+
+if __name__ == "__main__":
+    problems = check()
+    print("\n".join(problems) or "website ok")
+    sys.exit(1 if problems else 0)
