@@ -118,6 +118,7 @@ static const std::set<std::string, std::less<>> kRetiredKeys = {
 // new one. {id, old default}.
 static const std::pair<const char*, const char*> kOldDefaults[] = {
     {"cinematic.flash_strength", "70"},
+    {"tbc.swarm", "1"},  // v0.2.2 shipped it on; it is experimental, off since v0.2.3
 };
 
 IniMap UpgradeValues(IniMap values) {

@@ -4,6 +4,11 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.3 - 2026-12-16
+
+### Changed
+- **Swarms are off by default.** They're still experimental, so "Swarms act together" now starts switched off. Turn it on in the options window or with `[tbc] swarm=1`. If you never changed it from v0.2.2's default, it goes off on update; if you want it, switch it back on.
+
 ## v0.2.2 - 2026-12-16
 
 ### Added

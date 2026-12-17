@@ -163,7 +163,7 @@ struct Turn {
 struct State : Turn {
   std::vector<Turn> mates;        // the other members of the acting swarm
   uint32_t turn_gen = 0;          // counts changes of who acts: an ActAs open across one does not swap back
-  bool swarm = true;              // [tbc] swarm
+  bool swarm = false;             // [tbc] swarm (experimental, off by default)
   int swarm_max = kSwarmMax;      // [tbc] swarm_max
   int swarm_hp = kSwarmHpPercent;  // [tbc] swarm_hp
   int swarms = 0, swarm_turns = 0, swarm_largest = 0;  // since install (probe PSTF_Swarm)
@@ -5978,7 +5978,7 @@ bool InstallTbc(const IniMap& ini) {
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
-  g.swarm = IniBool(ini, "tbc.swarm", true);
+  g.swarm = IniBool(ini, "tbc.swarm", false);
   g.swarm_max = std::clamp(IniInt(ini, "tbc.swarm_max", kSwarmMax), 2, kSwarmMaxLimit);
   g.swarm_hp = std::clamp(IniInt(ini, "tbc.swarm_hp", kSwarmHpPercent), 0, 1000);
   g.party_max = IniInt(ini, "party.size", 6) >= 8 && IniBool(ini, "party.enabled", false) ? 8 : 6;

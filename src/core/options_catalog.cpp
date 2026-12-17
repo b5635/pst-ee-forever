@@ -132,8 +132,8 @@ const std::vector<Feature>& Features() {
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
        "fighters (THAC0 15 or better) can knock you down the same way, without the -2."},
       {"tbc.swarm", "combat", "Swarms act together",
-       "Weak enemies of the same kind that are next to each other in the turn order take their turns at the same time, "
-       "so a pack of cranium rats doesn't take all day.",
+       "Experimental. Weak enemies of the same kind that are next to each other in the turn order take their turns "
+       "at the same time, so a pack of cranium rats doesn't take all day.",
        Preview::None, "", Need::None, "", Rec::Default,
        {{"tbc.swarm_max", "At once, at most", 2, 8, 1, ""},
         {"tbc.swarm_hp", "Weak: HP up to this share of your party's average", 0, 200, 5, "%"}}, {},
