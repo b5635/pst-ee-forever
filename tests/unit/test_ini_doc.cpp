@@ -82,6 +82,8 @@ TEST_CASE("ini doc: an upgrade drops retired keys and moves values still at an o
   auto v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=70\n[dialogue]\nrolls=1\nroll_sounds=0\n"));
   CHECK(v["cinematic.flash_strength"] == "40");  // 70 was the old default
   CHECK(v.count("dialogue.roll_sounds") == 0);   // retired, not kept at the end
+  for (const char* pick : {"0", "1"})  // a switch stays where the player put it, whatever an older build shipped
+    CHECK(ParseIni(IniForBuild("[tbc]\n; help\nswarm=1\n", std::string("[tbc]\nswarm=") + pick + "\n"))["tbc.swarm"] == pick);
   v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=55\n"));
   CHECK(v["cinematic.flash_strength"] == "55");  // the player's own pick stays
 }

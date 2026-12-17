@@ -338,6 +338,32 @@ SearchMapLift::SearchMapLift(int32_t id) {
 SearchMapLift::~SearchMapLift() {
   for (const auto& s : saved_) *reinterpret_cast<volatile uint8_t*>(s.first) = s.second;
 }
+FootprintLift::FootprintLift(const std::vector<int32_t>& ids) {
+  for (const int32_t id : ids) {
+    int w = 0, h = 0, cx = 0, cy = 0;
+    const uint64_t occ = SearchOcc(id, &w, &h, &cx, &cy);
+    const uint64_t p = occ ? Lookup(id) : 0;
+    if (!p || !R<int32_t>(p + sym::kOffSpriteInSearch)) continue;
+    const bool bumpable = R<int32_t>(p + sym::kOffSpriteBumpable) != 0;  // as SearchMapLift above
+    const uint8_t mask = bumpable ? 0x0E : 0x70, one = bumpable ? 0x02 : 0x10;
+    const int ps = CosterFor(id).personal_space, half = (ps - 1) / 2, diamond = ps / 2 + 1;
+    for (int y = cy - half; y <= cy + half; ++y)
+      for (int x = cx - half; x <= cx + half; ++x) {
+        if (x < 0 || y < 0 || x >= w || y >= h || std::abs(x - cx) + std::abs(y - cy) > diamond) continue;
+        const uint64_t a = occ + static_cast<uint64_t>(y) * w + x;
+        const uint8_t b = R<uint8_t>(a);
+        if (!(b & mask)) continue;
+        *reinterpret_cast<volatile uint8_t*>(a) = static_cast<uint8_t>(b - one);
+        taken_.push_back({a, one});
+      }
+  }
+}
+FootprintLift::~FootprintLift() {
+  for (const auto& t : taken_) {
+    const uint8_t b = R<uint8_t>(t.first), mask = t.second == 0x02 ? 0x0E : 0x70;
+    if ((b & mask) != mask) *reinterpret_cast<volatile uint8_t*>(t.first) = static_cast<uint8_t>(b + t.second);
+  }
+}
 int SearchMapByte(int32_t id, int cx, int cy) {
   int w = 0, h = 0;
   const uint64_t occ = SearchOcc(id, &w, &h, nullptr, nullptr);

@@ -115,10 +115,9 @@ static const std::set<std::string, std::less<>> kRetiredKeys = {
     "tbc.save_sound_ms",     // the save sound plays as the banner appears
 };
 // Defaults a build changed: a value still at the old default was never picked by the player, so it takes the
-// new one. {id, old default}.
+// new one. {id, old default}. This runs at every start, so never a switch (0/1) here: the player could not keep it there.
 static const std::pair<const char*, const char*> kOldDefaults[] = {
     {"cinematic.flash_strength", "70"},
-    {"tbc.swarm", "1"},  // v0.2.2 shipped it on; it is experimental, off since v0.2.3
 };
 
 IniMap UpgradeValues(IniMap values) {

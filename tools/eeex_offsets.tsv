@@ -164,6 +164,7 @@ kOffAnimCycle	0x1ce8	CGameAnimationType: (past its end)
 kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
 kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
 kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
+kOffSpriteRace	0x3a	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xa
 kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
 kOffSpriteRenderable	0x3910	CGameSprite: _ptpad_3910
 kOffBarTypes	0x1fb0	CInfButtonArray: m_buttonTypes
@@ -298,6 +299,7 @@ kVaAreaRender	0x14019e500	label: CGameArea::Render
 kRvaCheckSave	0x1401ec460	label: CGameEffect::CheckSave
 kRvaDecodeEffect	0x1401fe380	label: CGameEffect::DecodeEffect
 kRvaGetCost	0x1402adab0	label: CSearchBitmap::GetCost
+kVaSearchThreadMain	0x1402aeab0	label: SearchThreadMain
 kRvaGetScrollSpeed	0x1402ddcf0	label: CInfGame::GetScrollSpeed
 kRvaSelectChar	0x1402f2230	label: CInfGame::SelectCharacter
 kRvaSelectToolbar	0x1402f24d0	label: CInfGame::SelectToolbar

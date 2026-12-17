@@ -1626,6 +1626,32 @@ bool InstallBumpGuard(BumpGuardFn guard) {
   return true;
 }
 
+namespace {
+SearchAroundFn g_search_around = nullptr;
+void(__fastcall* g_search_orig)() = nullptr;
+void OrigSearch() { g_search_orig(); }
+void __fastcall HookSearch() {
+  if (g_search_around) return g_search_around(&OrigSearch);
+  g_search_orig();
+}
+}  // namespace
+bool InstallSearchAround(SearchAroundFn around) {
+  if (!g_search_orig) {
+    const sym::Symbol* s = Find(sym::kRvaSearchCall);
+    if (!s || !CheckSymbol(*s)) return false;
+    const uint64_t was = RedirectCall(*s, reinterpret_cast<void*>(&HookSearch));
+    if (was != sym::kVaSearchThreadMain) return false;
+    g_search_orig = reinterpret_cast<void(__fastcall*)()>(was);
+    Log("combat: path search hook installed (CChitin::Update)");
+  }
+  g_search_around = around;
+  return true;
+}
+bool IsCraniumRat(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  return p && R<uint8_t>(p + sym::kOffSpriteRace) == sym::kRaceCraniumRat;
+}
+
 int16_t SpriteSequence(int32_t id) {
   const uint64_t p = LookupSprite(id);
   return p ? R<int16_t>(p + sym::kOffSpriteSequence) : -1;

@@ -1190,6 +1190,11 @@ inline constexpr uint8_t kBumpCall1Bytes[] = {0xE8, 0xD0, 0x74, 0x00, 0x00};
 inline constexpr uint8_t kBumpCall2Bytes[] = {0xE8, 0xE9, 0xCC, 0xFF, 0xFF};
 constexpr uint32_t kRvaBumpCall1 = 0x3B539B, kRvaBumpCall2 = 0x3BFB82;
 constexpr uint64_t kVaCheckBumpable = 0x1403BC870ull;
+// The path searches: CChitin::Update (lin 6603A0, win 1404A6350) calls SearchThreadMain (lin 341660, win 1402AEAB0)
+// itself, on the game thread; each search copies the live search map (memmove of bitmap +288) and works on the copy.
+inline constexpr uint8_t kSearchCallBytes[] = {0xE8, 0x4D, 0x86, 0xE0, 0xFF};
+constexpr uint32_t kRvaSearchCall = 0x4A645E;
+constexpr uint64_t kVaSearchThreadMain = 0x1402AEAB0ull;
 // Per-tick sprite update: CGameSprite vtable slot 3 (+0x18, VA 140649340) = CGameSprite::AIUpdate 1403B4330
 // (lin 53A510): Animate (frames), effects, walking. Turn-based pacing (Trip swing) and the prone frames hook it.
 inline constexpr uint8_t kSlotAIUpdateBytes[] = {0x30, 0x43, 0x3B, 0x40, 0x01, 0x00, 0x00, 0x00};
@@ -1224,6 +1229,8 @@ constexpr uint32_t kHitSoundCrushing = 0, kHitSoundPiercing = 0x100000;
 // alignment +23 (CAIObjectType::Set lin 5E1A20, FlushToString lin 5E4960). SPECIFIC.IDS: 2 Nameless One, 9 Morte;
 // checked live with PSTF_Class (tests/ingame/tbc_moves.lua logs every party member's class and specifics).
 constexpr uint32_t kOffSpriteClass = 0x3B, kOffSpriteSpecific = 0x45;
+constexpr uint32_t kOffSpriteRace = 0x3A;       // race +10 of the same object
+constexpr uint8_t kRaceCraniumRat = 10;         // RACE.IDS 10 Cranium_RAT
 // Saving throws: CGameEffect::CheckSave(effect, sprite, u8& x6) lin 1FBED0, win 1401EC460; returns
 // 0 = saved. Save flags effect +0x40 (bits 0..4), bonus +0x44 (lin L177/L226).
 inline constexpr uint8_t kCheckSaveBytes[] = {0x40, 0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55};
@@ -1880,6 +1887,7 @@ inline constexpr Symbol kAll[] = {
              "lin 2E7070 L498 / win 140264A0D"),
     PSTF_SYM("CGameSprite::AIUpdate.CheckBumpable", kRvaBumpCall1, kBumpCall1Bytes, "lin 53A510 / win 1403B539B"),
     PSTF_SYM("CGameSprite::ClearBumpPath.CheckBumpable", kRvaBumpCall2, kBumpCall2Bytes, "lin 50B260 / win 1403BFB82"),
+    PSTF_SYM("CChitin::Update.SearchThreadMain", kRvaSearchCall, kSearchCallBytes, "lin 6603A0 / win 1404A645E"),
     PSTF_SYM("CGameSprite::AIUpdate", kRvaAIUpdate, kAIUpdateBytes, "lin 53A510 / win 1403B4330"),
     PSTF_SYM("CGameSprite::Attack.rangeFudge", kRvaAttackFudge, kAttackFudgeBytes, "lin 4ED490 L354 / win 1403FE107"),
     PSTF_SYM("CGameSprite::Swing.roundPos", kRvaAttackRound, kAttackRoundBytes, "lin 4EAC10 L377 / win 1404338D6"),

@@ -4,6 +4,24 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.4 - 2026-12-16
+
+### Added
+- **Better attack spots.** In a turn-based fight, someone who has to go around the crowd takes the closest spot they can hit
+  from. They leave room for the next one, keep out of opportunity attacks when they can, and stop as soon as they're in
+  reach. If there's no room left around their target, enemies go for someone else they can get to. `[tbc] attack_spots`.
+- **Cranium rats climb over each other.** A pack no longer gets stuck behind its own front row in turn-based fights. They
+  don't stop on top of each other, and nobody else can walk through anyone. `[tbc] rat_pass`.
+
+### Changed
+- **Swarms are on by default again.** New installs get them. If you're coming from v0.2.3, yours is still off: switch on
+  "Swarms act together" in the options window.
+
+### Fixed
+- **Swarms wouldn't stay on.** In v0.2.3 the game switched them off again at every start. Now your choice sticks.
+- **Archers walking up to their target.** A crowd around the target could send a ranged attacker on a detour that ended
+  right next to it. Now only what's in the way before they can shoot counts.
+
 ## v0.2.3 - 2026-12-16
 
 ### Changed

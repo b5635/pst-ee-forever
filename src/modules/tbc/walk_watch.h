@@ -144,6 +144,15 @@ inline bool SpotTaken(const std::vector<Spot>& spots, Pt c, int personal_space) 
   return false;
 }
 
+// A creature standing on one of these covers the cell (its footprint in the search map: CSearchBitmap::AddObject).
+inline bool Covered(const std::vector<Spot>& standing, Pt c) {
+  for (const Spot& s : standing) {
+    const int dx = std::abs(c.x - s.cell.x), dy = std::abs(c.y - s.cell.y), half = (s.personal_space - 1) / 2;
+    if (dx <= half && dy <= half && dx + dy <= s.personal_space / 2 + 1) return true;
+  }
+  return false;
+}
+
 // The engine walks a pixel line from where the creature stands (AIUpdateWalk: fixed-point steps, the cell of each new
 // point is tested), not a line between cell centres: a creature on a cell edge (x = 2160 = 135 * 16) steps through a
 // cell the centre line misses (measured: Vhailor's step into cell 134,158). So lines are sampled in pixels, every 2 px;
@@ -271,8 +280,9 @@ class Detour {
   Pt Dest() const { return dest_; }
   Pt LegEnd() const { return leg_; }
 
-  // Every world tick while it is the walker's turn.
-  DetourStep Tick(int32_t id, Pt pos, bool has_path) {
+  // Every world tick while it is the walker's turn. `exact`: within kArrivePx of the end is not there yet while a leg is
+  // left or its last one has not begun (an attacker whose spot is the first one in reach would stop a cell short of it).
+  DetourStep Tick(int32_t id, Pt pos, bool has_path, bool exact = false) {
     if (id_ == -1) return {};
     if (id != id_) {
       Cancel();  // another creature's turn: a detour never carries over
@@ -283,7 +293,8 @@ class Detour {
       walked_ = true;
       return {};
     }
-    if (Near(pos, dest_)) {
+    const bool last = leg_.x == dest_.x && leg_.y == dest_.y && (walked_ || since_ >= kPathWaitTicks);
+    if (Near(pos, dest_) && (!exact || last || (std::abs(pos.x - dest_.x) <= 4 && std::abs(pos.y - dest_.y) <= 4))) {
       id_ = -1;
       return {DetourKind::Arrived};
     }

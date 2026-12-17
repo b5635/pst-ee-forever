@@ -139,6 +139,10 @@ bool InstallSpriteUpdate(SpriteUpdateFn fn);
 // Bumping: `guard(id)` true = a walker may not push this creature aside (as the engine never pushes enemies).
 using BumpGuardFn = bool (*)(int32_t id);
 bool InstallBumpGuard(BumpGuardFn guard);
+// The engine's path searches (once per main-loop iteration, game thread) go through `around(orig)`.
+using SearchAroundFn = void (*)(void (*orig)());
+bool InstallSearchAround(SearchAroundFn around);
+bool IsCraniumRat(int32_t id);                   // RACE.IDS Cranium_RAT
 int16_t SpriteSequence(int32_t id);              // CGameSprite sequence word (-1: none)
 bool InAttackRound(int32_t id);                  // its melee reach has the engine's RANGE_FUDGE (+1 cell) now
 void KeepAttackRound(int32_t id);                // sets that flag again (after a ClearAI that cleared it)

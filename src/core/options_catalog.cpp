@@ -132,7 +132,7 @@ const std::vector<Feature>& Features() {
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
        "fighters (THAC0 15 or better) can knock you down the same way, without the -2."},
       {"tbc.swarm", "combat", "Swarms act together",
-       "Experimental. Weak enemies of the same kind that are next to each other in the turn order take their turns "
+       "Weak enemies of the same kind that are next to each other in the turn order take their turns "
        "at the same time, so a pack of cranium rats doesn't take all day.",
        Preview::None, "", Need::None, "", Rec::Default,
        {{"tbc.swarm_max", "At once, at most", 2, 8, 1, ""},
@@ -593,6 +593,13 @@ const std::vector<RowInfo>& RowInfos() {
       {"tbc.smart_paths", "Walk around people",
        "A path through creatures that won't step aside goes round them instead. Without it walkers can wiggle on "
        "the spot."},
+      {"tbc.attack_spots", "Pick good attack spots",
+       "Someone who has to go around the crowd takes the closest spot they can hit from, avoids opportunity attacks if "
+       "they can, and stops once they're in reach. Archers keep their distance. Without it they walk right up to the "
+       "target."},
+      {"tbc.rat_pass", "Cranium rats climb over each other",
+       "In turn-based fights a pack of cranium rats isn't stuck behind its own front row. They never stop on top of "
+       "each other, and nobody else can walk through anyone."},
       {"tbc.keep_queue", "Keep script queues",
        "What a creature's script planned after its turn ended (a spell, a variable it sets) runs on its next turn. "
        "Leave it on: dropping it can break scripted fights."},
@@ -805,6 +812,8 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.mop_shots", {"tbc.enabled"}},
       {"tbc.no_push", {"tbc.enabled"}},
       {"tbc.smart_paths", {"tbc.enabled"}},
+      {"tbc.attack_spots", {"tbc.smart_paths"}},
+      {"tbc.rat_pass", {"tbc.smart_paths"}},
       {"tbc.keep_queue", {"tbc.enabled"}},
       {"tbc.instant_free", {"tbc.enabled"}},
       {"tbc.stranded_end", {"tbc.enabled"}},

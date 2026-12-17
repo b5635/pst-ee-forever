@@ -56,6 +56,14 @@
       new IntersectionObserver(function (entries) {
         if (!entries[entries.length - 1].isIntersecting && !el.paused) el.pause();
       }, { rootMargin: '200px' }).observe(el);
+      /* data-autoplay: starts when it scrolls into view, until the visitor pauses it */
+      if (wrap.hasAttribute('data-autoplay') && !reduceMotion) {
+        var stopped = false;
+        wrap.querySelector('[data-act=pause]').addEventListener('click', function () { stopped = true; });
+        new IntersectionObserver(function (entries) {
+          if (entries[entries.length - 1].isIntersecting && !stopped) el.play().catch(function () {});
+        }, { threshold: 0.4 }).observe(el);
+      }
     }
   });
 

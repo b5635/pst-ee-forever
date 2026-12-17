@@ -229,6 +229,14 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 - [SadoEE](https://github.com/sad0/SadoEE), also by sad0 (MIT), a Baldur's Gate EE mod with parties of up to 32. Two
   things in our 8-member party come from it: the rule that lets a dialogue action written for six companions reach
   the 7th and 8th too, and the party check that runs before every save.
+- [BG2 HD Visual Project](https://github.com/Gaurox/BG2-HD-Visual-Project) by Gaurox (MIT). Our HD art started from its
+  recipe: SeedVR2 7B for the maps, the upscaler settings, cutting maps into overlapping pieces, and rebuilding the map files.
+  The code that draws the bigger map tiles is ported from
+  [InfinityEngine-Enhancer](https://github.com/TheForgotten69/InfinityEngine-Enhancer) by TheForgotten69 (MIT), by way of
+  Gaurox's version of it. More in [Behind the HD art](https://b5635.github.io/pst-ee-forever/hd.html).
+- [BG Pathfinding Redux](https://github.com/zach-hopkins/bg-pathfinding-redux) by Zach Hopkins (MIT). The way attackers pick a
+  spot around their target comes from its attack positioning, and the cranium rats climbing over each other from its enemy
+  cooperation.
 - Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
   (CC0). The screaming skull: [Human Skull](https://opengameart.org/content/human-skull-0) by CDmir (CC0).
 - The frames in the in-game options window are cut from Beamdog's PST:EE UI renders, which they put out for

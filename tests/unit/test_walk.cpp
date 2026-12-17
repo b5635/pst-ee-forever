@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "mini_test.h"
+#include "modules/tbc/attack_spot.h"
 #include "modules/tbc/walk_watch.h"
 
 using namespace pstf::tbc;
@@ -209,4 +210,91 @@ TEST_CASE("detour driver: a leg that ends short twice aborts, so do too many leg
   d.Start(5, {300, 300});
   CHECK(d.Tick(6, {0, 0}, false).kind == DetourKind::None);
   CHECK(!d.Any());
+}
+
+// --- attack spots and cranium rats (attack_spot.h) ------------------------------------------------------------------
+namespace {
+CellFn Within(Pt t, int reach) {  // a melee weapon's reach: the larger cell delta
+  return [=](int x, int y) { return std::max(std::abs(x - t.x), std::abs(y - t.y)) <= reach; };
+}
+SpotQuery Query(const Map& m, Pt start, CellFn can) {
+  SpotQuery q;
+  q.start = start, q.cost = m.Cost(), q.min_cost = 5, q.width = m.W(), q.height = m.H(), q.can = std::move(can);
+  return q;
+}
+}  // namespace
+
+TEST_CASE("attack spot: an archer stops at the first cell in range, not beside the target") {
+  const Map m{{"....................", "....................", "...................."}};
+  const AttackSpot a = ChooseAttackSpot(Query(m, {0, 1}, Within({19, 1}, 10)));
+  CHECK(a.ok);
+  CHECK(a.cell.x == 9);  // 10 cells from the target; the nearest free cell to it would be 18
+  CHECK(a.cells.size() == 10u);
+}
+
+TEST_CASE("attack spot: the walk decides, not the distance to the target's middle") {
+  // A wall of bodies with its way round at the bottom: the cells right of it beside the target (T at 8,2) are nearer to
+  // T, the one in reach below is the shorter walk.
+  const Map m{{"......c.....", "......c.....", "......c.T...", "......c.....", "............", "............"}};
+  const AttackSpot a = ChooseAttackSpot(Query(m, {2, 2}, Within({8, 2}, 2)));
+  CHECK(a.ok);
+  CHECK(a.cell.y == 4);
+  CHECK(a.cell.x == 6);
+  for (const Pt& c : a.cells) CHECK(m.Cost()(c.x, c.y) < kImpassable);
+}
+
+TEST_CASE("attack spot: no cell in reach, none that is free to stop on") {
+  const Map sealed{{"......ccc", "......c.c", "......ccc"}};
+  CHECK(!ChooseAttackSpot(Query(sealed, {0, 1}, Within({7, 1}, 0))).ok);
+  const Map open{{"........"}};
+  SpotQuery q = Query(open, {0, 0}, Within({7, 0}, 2));
+  q.taken = [](int x, int) { return x == 5; };  // a swarm mate will stop there
+  const AttackSpot a = ChooseAttackSpot(q);
+  CHECK(a.ok);
+  CHECK(a.cell.x == 6);
+}
+
+TEST_CASE("attack spot: a gap nobody fits into costs, side by side and a whole body apart do not") {
+  const std::vector<Spot> ally{{{10, 10}, 3}};
+  CHECK(GapCost(ally, {12, 10}, 3) == 0);
+  CHECK(GapCost(ally, {13, 10}, 3) == kGapCost);
+  CHECK(GapCost(ally, {14, 10}, 3) == 0);
+  CHECK(GapCost(ally, {13, 13}, 3) == kGapCost);
+}
+
+TEST_CASE("attack spot: it walks a little farther to stay in a foe's reach it stands in") {
+  // The near way leaves the foe's reach (x <= 3) at once; the target can be hit from inside it, two cells farther.
+  const Map m{{"..........", "..........", "..........", "..........", "..........", ".........."}};
+  SpotQuery q = Query(m, {3, 0}, [](int x, int y) { return (x == 5 && y == 0) || (x == 2 && y == 5); });
+  CHECK(ChooseAttackSpot(q).cell.x == 5);
+  q.leaves = [](Pt a, Pt b) { return a.x <= 3 && b.x > 3 ? 1 : 0; };
+  CHECK(ChooseAttackSpot(q).cell.x == 2);
+}
+
+TEST_CASE("cranium rats: a footprint covers 3 x 3 cells, and a walk is never cut on one") {
+  const std::vector<Spot> rats{{{4, 0}, 3}};
+  CHECK(!Covered(rats, {2, 0}));
+  CHECK(Covered(rats, {3, 0}));
+  CHECK(Covered(rats, {5, 1}));
+  CHECK(!Covered(rats, {6, 0}));
+  std::vector<Pt> way;
+  for (int x = 0; x <= 9; ++x) way.push_back({x, 0});
+  const CellFn free = [&](int x, int y) { return !Covered(rats, {x, y}); };
+  const double cell = FeetBetween(0, 0, 16, 0);
+  CHECK(CutAtFeet(way, 20 * cell, free, 16, 12).size() == 10u);          // the feet last
+  CHECK(CutAtFeet(way, 6.5 * cell, free, 16, 12).back().x == 6);         // past the rat
+  CHECK(CutAtFeet(way, 5.5 * cell, free, 16, 12).back().x == 2);         // they would end on it: before it
+  CHECK(CutAtFeet({{3, 0}, {4, 0}}, 9 * cell, free, 16, 12).size() == 1u);  // nowhere to stop
+}
+
+TEST_CASE("detour driver: exact, the end of the last leg but one is not the end even when it is near") {
+  Detour d;
+  d.Start(1, {110, 100});
+  d.Ordered({100, 100});
+  CHECK(d.Tick(1, {100, 100}, true, true).kind == DetourKind::None);
+  CHECK(d.Tick(1, {100, 100}, false, true).kind == DetourKind::NeedLeg);
+  d.Ordered({110, 100});
+  CHECK(d.Tick(1, {100, 100}, false, true).kind == DetourKind::None);  // ordered, not begun: still a cell short
+  d.Tick(1, {104, 100}, true, true);
+  CHECK(d.Tick(1, {110, 100}, false, true).kind == DetourKind::Arrived);
 }

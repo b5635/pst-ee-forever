@@ -108,6 +108,19 @@ class SearchMapLift {
   uint64_t occ_ = 0;
   std::vector<std::pair<uint64_t, uint8_t>> saved_;
 };
+// While it lives, these creatures' footprints are out of the live search map: one count less per cell each, put back as a
+// count (not as bytes), so the engine may move another creature's own count in the meantime (a rat's step). The
+// creatures themselves must not move or leave while it lives.
+class FootprintLift {
+ public:
+  explicit FootprintLift(const std::vector<int32_t>& ids);
+  ~FootprintLift();
+  FootprintLift(const FootprintLift&) = delete;
+  FootprintLift& operator=(const FootprintLift&) = delete;
+
+ private:
+  std::vector<std::pair<uint64_t, uint8_t>> taken_;  // cell, the count taken from it
+};
 int SearchMapByte(int32_t id, int cx, int cy);  // probe: occupancy byte of a cell in id's area (-1)
 // Bumping/walk state of a sprite (symbols.h kOffSpriteBumpable...): probe and stuck-walk log.
 struct WalkProbe {

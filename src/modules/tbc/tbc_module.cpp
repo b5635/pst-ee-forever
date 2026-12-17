@@ -79,6 +79,7 @@
 #include "modules/tbc/combat_text.h"
 #include "modules/tbc/conditions.h"
 #include "modules/tbc/approach.h"
+#include "modules/tbc/attack_spot.h"
 #include "modules/tbc/path_line.h"
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
@@ -108,6 +109,9 @@ struct SmartWalkState {
   bool up = false;        // this turn it walked up to the crowd (CrowdWalk::Up): no way round it any more
   int no_path = 0;        // ticks its attack has been out of reach with no path and no search running
   bool ordered = false;   // we ordered something this tick: what the sprite showed before it is not its choice
+  bool cut = false;       // a rat's way over the others, cut where its feet end (CutAtFeet)
+  bool off = false;       // it is only getting off another rat (StepOff), then its walk is over
+  int grace = 0;          // ticks past its feet for that
   bool leg_free = false;  // this leg's engine path was free when it was checked (blocked later = a mate stopped in it)
 };
 
@@ -491,6 +495,11 @@ bool Rising(int32_t id) {
   return it != g.poses.end() && it->second.phase == PronePose::Phase::Rising;
 }
 
+// [tbc] rat_pass: cranium rats walk over each other (below, "cranium rats").
+bool PassesRats(int32_t id);
+std::vector<int32_t> OtherRats(int32_t id);
+std::vector<int32_t> StandingRats(int32_t id);
+
 void __fastcall HookProcessAI(void* sprite) {
   const int32_t sid = engine::SpriteIdOf(sprite);
   const ActAs as(sid);
@@ -500,6 +509,10 @@ void __fastcall HookProcessAI(void* sprite) {
     // No scripts or actions while it waits, but spells cast on it land now (round clock frozen).
     if (g.round_effects) engine::HeldEffectsTick(sprite);
     return;
+  }
+  if (g.smart_walk.detour.Active(sid) && PassesRats(sid)) {  // our leg may end on another rat (MoveToPoint looks at the map)
+    const engine::FootprintLift over(OtherRats(sid));
+    return g_process_ai(sprite);
   }
   g_process_ai(sprite);
 }
@@ -533,7 +546,27 @@ void __fastcall HookWalk(void* sprite) {
   } else if (g.running && g.run && id == g.current) {
     engine::ForceRun(id, true, g.run_scale_other);
   }
+  if (g.running && id == g.current && PassesRats(id)) {
+    const engine::FootprintLift over(OtherRats(id));  // the step tests its next cell against the live map
+    return g_walk(sprite);
+  }
   g_walk(sprite);
+}
+// The engine's path searches of this iteration: a rat's goes over the other rats. Only when all who act are rats (they
+// are one swarm or one creature), so that nobody else's search sees the gaps.
+void SearchAround(void (*orig)()) {
+  if (!g.running || g.current == -1 || !PassesRats(g.current)) return orig();
+  for (const Turn& t : g.mates)
+    if (!PassesRats(t.current)) return orig();
+  // Rats that walk stay: the search takes those out of its copy itself, and once more would turn an empty cell's count
+  // into a full one (SnapshotRemoveObject lin 340170 / win 1402AFDB0 does not look whether there is one).
+  std::vector<int32_t> rats;
+  engine::SpriteInfo s;
+  for (int32_t id : StandingRats(g.current))
+    if (engine::GetSprite(id, &s) && s.action != 23 && engine::SpriteSequence(id) != static_cast<int16_t>(sym::kSeqWalk))
+      rats.push_back(id);
+  const engine::FootprintLift over(rats);
+  orig();
 }
 
 // Effect round clock: every combatant's persistent effects (DoT, regeneration) wait for its turn.
@@ -2366,6 +2399,62 @@ size_t PathSig(const std::vector<std::pair<int, int>>& path) {
                             static_cast<size_t>(path.front().first) * 31u + path.front().second;
 }
 
+// [tbc] attack_spots: can it hit that creature from the middle of a cell, with the weapon in its hand (reach and line of
+// sight, without the cell of grace the engine gives it in an attack round)?
+bool g_attack_spots = true;
+int g_spots_chosen = 0, g_spots_early = 0;  // probe PSTF_AttackSpots
+CellFn HitTest(int32_t cur, int32_t target);
+
+// --- cranium rats ([tbc] rat_pass) --------------------------------------------------------------------------------
+// The only creatures that walk over each other, in a turn-based fight and on the enemy's side: the other rats are out of
+// the search map for a rat's path search, its steps and our planning (FootprintLift). Everyone else is a wall to a rat,
+// and a rat is a wall to everyone else. No rat stops on another one: spots under a rat are never chosen (Covered), a way
+// longer than its feet is cut before the rat it would end on (CutAtFeet), and one that is caught on a rat all the same
+// gets off it first (StepOff).
+bool g_rat_pass = true, g_rat_hook = false;
+int g_rat_over = 0, g_rat_offs = 0, g_rat_stacked = 0;  // probe PSTF_RatPass
+bool PassesRats(int32_t id) {
+  if (!g.running || !g_rat_pass || !g_rat_hook || !g_smart_paths || !engine::IsCraniumRat(id)) return false;
+  const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
+  return c && c->r.side == Side::Hostile;
+}
+std::vector<int32_t> OtherRats(int32_t id) {
+  std::vector<int32_t> out;
+  engine::SpriteInfo me, s;
+  if (!engine::GetSprite(id, &me)) return out;
+  for (int32_t o : g.in)
+    if (o != id && PassesRats(o) && engine::GetSprite(o, &s) && s.alive && s.area == me.area) out.push_back(o);
+  return out;
+}
+bool MateWalks(const Turn& t, const engine::SpriteInfo& s);
+// The rats that stand (a swarm mate on its way is MatesLift's and MateSpots' business).
+std::vector<int32_t> StandingRats(int32_t id) {
+  std::vector<int32_t> out;
+  if (!PassesRats(id)) return out;
+  for (int32_t o : OtherRats(id)) {
+    const auto walks = [&](const Turn& t) {
+      engine::SpriteInfo s;
+      return t.current == o && engine::GetSprite(o, &s) && MateWalks(t, s);
+    };
+    if (std::none_of(g.mates.begin(), g.mates.end(), walks)) out.push_back(o);
+  }
+  return out;
+}
+std::vector<Spot> SpotsOf(const std::vector<int32_t>& ids) {
+  const Grid grid;
+  std::vector<Spot> out;
+  engine::SpriteInfo s;
+  for (int32_t id : ids)
+    if (engine::GetSprite(id, &s)) out.push_back({{s.x / grid.sx, s.y / grid.sy}, PersonalSpace(id)});
+  return out;
+}
+bool OnRat(int32_t cur) {
+  const Grid grid;
+  engine::SpriteInfo s;
+  return PassesRats(cur) && engine::GetSprite(cur, &s) &&
+         Covered(SpotsOf(StandingRats(cur)), {s.x / grid.sx, s.y / grid.sy});
+}
+
 // The others of its swarm that are on their way: no walls, they will be gone (without this a mate crossing its path
 // turned a walker round, and it ran back the way it came until its feet were spent). One that stands, is out of feet or
 // is held by an attack of opportunity stays in the map.
@@ -2412,11 +2501,8 @@ std::vector<Spot> MateSpots(int32_t area_of) {
       if (IsAttackAction(s.action) && s.target != -1 && engine::GetSprite(s.target, &f)) {
         std::vector<Pt> pts;
         for (const auto& q : path) pts.push_back({q.first, q.second});
-        const int reach = ReachCells(kMeleeRangeField, ps, PersonalSpace(s.target));
-        const Pt in = FirstBlocked({s.x, s.y}, pts, grid.sx, grid.sy,
-                                   [&](int x, int y) {
-                                     return InReach(x * grid.sx, y * grid.sy, f.x, f.y, reach);
-                                   },
+        const CellFn hits = HitTest(t.current, s.target);
+        const Pt in = FirstBlocked({s.x, s.y}, pts, grid.sx, grid.sy, [&](int x, int y) { return hits(x, y); },
                                    [](Pt) { return false; });
         if (in.x >= 0) end = in;
       }
@@ -2440,23 +2526,32 @@ size_t StandingSig() {
 // closes to it: a footprint byte with 0x01/0x70 set (standing, unpushable; CSearchBitmap::AddObject) where the walker's
 // own GetCost says impassable (its terrain[8] = 255). For an attack only up to 2 cells from its target (it stops in
 // reach). {-1,-1}: free.
+// With attack_spots the attack's stop is where it first hits from (an archer's is far from the target, a big target's
+// own body no obstacle). `over`: a rat's leg, the standing rats are no walls.
 Pt BlockedCell(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path, int32_t target,
-               Pt target_at) {
+               Pt target_at, bool over = false) {
   const Grid grid;
   const engine::CellCoster coster = engine::CosterFor(cur);
   if (!coster.ok() || path.empty()) return {-1, -1};
   const MatesLift mates;
+  const engine::FootprintLift rats(over ? StandingRats(cur) : std::vector<int32_t>{});
   const engine::SearchMapLift lift(cur);
   const Pt tc{target_at.x / grid.sx, target_at.y / grid.sy};
+  const CellFn hits = target != -1 && g_attack_spots ? HitTest(cur, target) : CellFn{};
+  const auto blocked = [&](int x, int y) {
+    const int b = engine::SearchMapByte(cur, x, y);
+    return b > 0 && (b & 0x71) && coster.Cost(x, y) >= kImpassable;
+  };
   std::vector<Pt> pts;
   for (const auto& p : path) pts.push_back({p.first, p.second});
   return FirstBlocked(
       {s.x, s.y}, pts, grid.sx, grid.sy,
-      [&](int x, int y) {
-        const int b = engine::SearchMapByte(cur, x, y);
-        return b > 0 && (b & 0x71) && coster.Cost(x, y) >= kImpassable;
-      },
-      [&](Pt c) { return target != -1 && std::max(std::abs(c.x - tc.x), std::abs(c.y - tc.y)) <= 2; });
+      blocked,
+      [&](Pt c) {
+        if (target == -1) return false;
+        if (hits) return !blocked(c.x, c.y) && hits(c.x, c.y);
+        return std::max(std::abs(c.x - tc.x), std::abs(c.y - tc.y)) <= 2;
+      });
 }
 // The pre-walk check's view of an engine path (combat.log, once per new path): free, or the blocked point.
 void LogPathCheck(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::pair<int, int>>& path, Pt b) {
@@ -2519,7 +2614,41 @@ void SmartReattack(int32_t cur, bool stuck) {
   CLog("WALK", Name(cur) + (stuck ? " no way on, attacks from here: " : " round the crowd: ") + order);
 }
 
+// On another rat where its walk ends: the nearest cell no one holds, past its feet if need be. True: it is on its way.
+bool StepOff(int32_t cur) {
+  engine::SpriteInfo s;
+  if (g_sw.off || !OnRat(cur) || !engine::GetSprite(cur, &s)) return false;
+  const Grid grid;
+  const engine::CellCoster coster = engine::CosterFor(cur);
+  if (!coster.ok()) return false;
+  const std::vector<int32_t> ids = StandingRats(cur);
+  const std::vector<Spot> stood = SpotsOf(ids), spots = MateSpots(cur);
+  const MatesLift mates;
+  const engine::FootprintLift rats(ids);
+  const engine::SearchMapLift lift(cur);
+  SpotQuery q;
+  q.start = {s.x / grid.sx, s.y / grid.sy};
+  q.cost = [&](int x, int y) { return coster.Cost(x, y); };
+  q.width = coster.width, q.height = coster.height, q.max_expand = 2000;
+  q.can = [&](int x, int y) { return !Covered(stood, {x, y}) && !SpotTaken(spots, {x, y}, coster.personal_space); };
+  const AttackSpot a = ChooseAttackSpot(q);
+  if (!a.ok) return false;
+  const Pt to{a.cell.x * grid.sx + grid.sx / 2, a.cell.y * grid.sy + grid.sy / 2};
+  const std::vector<Pt> legs = WalkLegs({s.x, s.y}, a.cells, to, q.cost, grid.sx, grid.sy);
+  if (legs.empty()) return false;
+  ++g_rat_offs;
+  CLog("WALK", Name(cur) + " stands on another rat at " + std::to_string(s.x) + "," + std::to_string(s.y) +
+                   ": gets off it, to " + std::to_string(to.x) + "," + std::to_string(to.y));
+  engine::DropPath(cur);
+  engine::DropSearch(cur);
+  g_sw.off = true, g_sw.cut = false, g_sw.grace = 0, g_sw.goal = to;
+  g_sw.detour.Start(cur, to);
+  SmartMove(cur, legs[0]);
+  return true;
+}
+
 void SmartEndWalk(int32_t cur, const std::string& why) {
+  if (StepOff(cur)) return;
   engine::ClearAI(cur);
   engine::DropPath(cur);
   engine::DropSearch(cur);
@@ -2558,15 +2687,88 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
   const Pt start{from.x / grid.sx, from.y / grid.sy}, goal_cell{goal.x / grid.sx, goal.y / grid.sy};
   const std::vector<Spot> spots = MateSpots(cur);
   const MatesLift mates;                  // a swarm's walking mates are no walls, but where they will stop is taken
+  const std::vector<int32_t> rat_ids = StandingRats(cur);  // empty for all but cranium rats
+  const std::vector<Spot> stood = SpotsOf(rat_ids);
+  const engine::FootprintLift rats(rat_ids);
   const engine::SearchMapLift lift(cur);  // only the OTHER creatures block
-  const CellFn taken = [&](int x, int y) { return SpotTaken(spots, {x, y}, coster.personal_space); };
+  const CellFn taken = [&](int x, int y) {
+    return SpotTaken(spots, {x, y}, coster.personal_space) || Covered(stood, {x, y});
+  };
   const CostFn cost = SmartCost(coster, from);
   int min_cost = kImpassable;
   for (int i = 0; i < 16; ++i)
     if (coster.terrain[i] > 0 && coster.terrain[i] < min_cost) min_cost = coster.terrain[i];
   if (min_cost >= kImpassable) min_cost = 1;
   std::vector<Pt> cells;
-  if (!to_target && cost(goal_cell.x, goal_cell.y) < kImpassable)
+  if (to_target && g_attack_spots && g_sw.target != -1) {
+    SpotQuery q;
+    q.start = start, q.cost = cost, q.min_cost = min_cost, q.width = coster.width, q.height = coster.height;
+    q.can = HitTest(cur, g_sw.target), q.taken = taken;
+    // Those on its side round the target, and where its mates will stop.
+    std::vector<Spot> allies = spots;
+    struct Reactor {
+      Pt at;
+      int reach;
+    };
+    std::vector<Reactor> reactors;
+    engine::SpriteInfo me, o;
+    const bool swings = g.opportunity && g.maneuvers && !g.stance[cur].withdrawn && engine::GetSprite(cur, &me);
+    for (int32_t id : g.in) {
+      if (id == cur || id == g_sw.target || !engine::GetSprite(id, &o) || !o.alive) continue;
+      if (!Foes(id, cur) && CellDist({o.x / grid.sx, o.y / grid.sy}, goal_cell) <= 80)
+        allies.push_back({{o.x / grid.sx, o.y / grid.sy}, PersonalSpace(id)});
+    }
+    if (swings)
+      for (int32_t id : g.in)
+        if (MayReact(id, cur, me, &o))
+          reactors.push_back({{o.x, o.y}, ReachCells(kMeleeRangeField, PersonalSpace(id), coster.personal_space)});
+    q.extra = [&](Pt c) { return GapCost(allies, c, coster.personal_space); };
+    q.leaves = [&](Pt a, Pt b) {
+      int n = 0;
+      for (const Reactor& r : reactors)
+        n += InReach(r.at.x, r.at.y, a.x * grid.sx, a.y * grid.sy, r.reach) &&
+             !InReach(r.at.x, r.at.y, b.x * grid.sx, b.y * grid.sy, r.reach);
+      return n;
+    };
+    AttackSpot a = ChooseAttackSpot(q);
+    if (!a.ok && !g.econ.party) {
+      // Everything round its target is taken: an AI goes for another foe it can get at this turn (SmartReattack does the
+      // same for one it can hit from where it stands).
+      std::vector<std::pair<int32_t, CellFn>> others;
+      for (int32_t id : g.in)
+        if (id != cur && id != g_sw.target && Foes(id, cur) && engine::GetSprite(id, &o) && o.alive &&
+            NudgeTargetSeen(engine::SpriteState(id), engine::DerivedStat(cur, 81), engine::DerivedStat(cur, 118), g.nudge_sees))
+          others.emplace_back(id, HitTest(cur, id));
+      const auto whom = [&](int x, int y) {
+        for (const auto& f : others)
+          if (f.second(x, y)) return f.first;
+        return -1;
+      };
+      q.can = [&](int x, int y) { return whom(x, y) != -1; };
+      if (!others.empty()) a = ChooseAttackSpot(q);
+      if (a.ok) {
+        double ft = 0;
+        for (size_t i = 1; i < a.cells.size(); ++i)
+          ft += FeetBetween(a.cells[i - 1].x * grid.sx, a.cells[i - 1].y * grid.sy, a.cells[i].x * grid.sx, a.cells[i].y * grid.sy);
+        a.ok = ft <= g.econ.move_ft - 1.0;
+      }
+      if (a.ok) {
+        const int32_t foe = whom(a.cell.x, a.cell.y);
+        CLog("WALK", Name(cur) + " no free spot round " + Name(g_sw.target) + ": goes for " + Name(foe));
+        g_sw.target = foe;
+        if (engine::GetSprite(foe, &o)) g_sw.goal = {o.x, o.y};
+      }
+    }
+    if (a.ok) {
+      ++g_spots_chosen;
+      cells = std::move(a.cells);
+      *dest = {a.cell.x * grid.sx + grid.sx / 2, a.cell.y * grid.sy + grid.sy / 2};
+      CLog("WALK", Name(cur) + " attack spot " + std::to_string(dest->x) + "," + std::to_string(dest->y) + " for " +
+                       Name(g_sw.target) + " (" + std::to_string(cells.size() - 1) + " cells away, " +
+                       std::to_string(a.expanded) + " looked at)");
+    }
+  }
+  if (!to_target && cost(goal_cell.x, goal_cell.y) < kImpassable && !Covered(stood, goal_cell))
     cells = FindCellPath(start, goal_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false, true);
   if (cells.size() < 2) {
     const Pt near_cell = NearestReachable(start, goal_cell, cost, 20000, coster.width, coster.height, taken, true);
@@ -2577,6 +2779,21 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
     cells = FindCellPath(start, near_cell, cost, 30000, coster.width, coster.height, min_cost, nullptr, false, true);
   }
   if (cells.size() < 2) return {};
+  if (!stood.empty() && !g_sw.off) {
+    const size_t whole = cells.size();
+    cells = CutAtFeet(cells, g.econ.move_ft - 1.0, [&](int x, int y) { return !taken(x, y); }, grid.sx, grid.sy);
+    if (cells.size() < 2) return {};
+    const int over = static_cast<int>(std::count_if(cells.begin() + 1, cells.end(), [&](Pt c) { return Covered(stood, c); }));
+    if (cells.size() < whole) {
+      g_sw.cut = true;
+      *dest = {cells.back().x * grid.sx + grid.sx / 2, cells.back().y * grid.sy + grid.sy / 2};
+    }
+    if (over) {
+      ++g_rat_over;
+      CLog("WALK", Name(cur) + " goes over other rats (" + std::to_string(over) + " cells)" +
+                       (g_sw.cut ? ", cut where its feet end: " + std::to_string(dest->x) + "," + std::to_string(dest->y) : ""));
+    }
+  }
   if (one_cell) return {{cells[1].x * grid.sx + grid.sx / 2, cells[1].y * grid.sy + grid.sy / 2}};
   auto plain = [&coster](int x, int y) { return coster.Cost(x, y); };
   std::vector<Pt> legs = WalkLegs(from, cells, *dest, plain, grid.sx, grid.sy);
@@ -2608,7 +2825,7 @@ std::vector<Pt> SmartNextLegs(int32_t cur, Pt from, bool one_cell) {
   std::vector<Pt> legs = SmartLegs(cur, from, was, false, one_cell, &dest);
   if (!legs.empty() && dest.x == was.x && dest.y == was.y) return legs;
   engine::SpriteInfo t;
-  const bool to_target = g_sw.target != -1 && !g_sw.up;
+  const bool to_target = g_sw.target != -1 && !g_sw.up && !g_sw.off;
   if (to_target && engine::GetSprite(g_sw.target, &t) && t.alive) g_sw.goal = {t.x, t.y};
   legs = SmartLegs(cur, from, g_sw.goal, to_target, one_cell, &dest);
   if (legs.empty()) return legs;
@@ -2643,9 +2860,14 @@ Pt StraightUp(int32_t cur, const engine::SpriteInfo& s, const std::vector<std::p
   for (const auto& p : path) pts.push_back({p.first, p.second});
   const std::vector<Spot> spots = MateSpots(cur);
   const MatesLift mates;
+  const std::vector<int32_t> rat_ids = StandingRats(cur);
+  const std::vector<Spot> stood = SpotsOf(rat_ids);
+  const engine::FootprintLift rats(rat_ids);
   const engine::SearchMapLift lift(cur);
   return LastFree({s.x, s.y}, pts, grid.sx, grid.sy, [&](int x, int y) { return coster.Cost(x, y) >= kImpassable; },
-                  [&](int x, int y) { return SpotTaken(spots, {x, y}, coster.personal_space); });
+                  [&](int x, int y) {
+                    return SpotTaken(spots, {x, y}, coster.personal_space) || Covered(stood, {x, y});
+                  });
 }
 
 // Plans the walk round the creatures and starts it; why = what was wrong with the engine's path.
@@ -2654,6 +2876,7 @@ void SmartReroute(int32_t cur, const engine::SpriteInfo& s, const std::vector<st
   g_sw.action = s.action;
   g_sw.target = -1;
   g_sw.short_legs = false;
+  g_sw.cut = g_sw.off = false;
   if (!IsAttackAction(s.action) && !IsMoveAction(s.action)) {
     // Our legs replace its action with MoveToPoint and only an attack is ordered again at their end: anything else
     // (a touch spell's walk to its target, S187: Grace walked round the crowd and stood there, the cast gone) keeps
@@ -2728,6 +2951,22 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
   }
   if (g_sw.detour.Active(cur)) {
     if (stuck.now) return SmartEndWalk(cur, "stuck on its way round as well");
+    // In reach already (a leg may pass a spot as good as the one it chose, or the weapon reaches farther): it stops there.
+    const bool to_spot = g_attack_spots && g_sw.target != -1 && !g_sw.up && !g_sw.off;
+    if (to_spot && !OnRat(cur)) {
+      const Grid grid;
+      const Pt at{s.x / grid.sx, s.y / grid.sy};
+      if (HitTest(cur, g_sw.target)(at.x, at.y) && !SpotTaken(MateSpots(cur), at, PersonalSpace(cur))) {
+        ++g_smart_arrived, ++g_spots_early;
+        g_sw.detour.Cancel();
+        engine::DropPath(cur);
+        engine::DropSearch(cur);
+        Log("tbc: %s: got round at %d,%d (%d legs), in reach", Who(cur).c_str(), s.x, s.y, g_sw.detour.Legs());
+        CLog("WALK", Name(cur) + " got round at " + std::to_string(s.x) + "," + std::to_string(s.y) + " in " +
+                         std::to_string(g_sw.detour.Legs()) + " legs: in reach");
+        return SmartReattack(cur, false);
+      }
+    }
     if (s.has_path) {
       // The engine's path for this leg: its search may still cut through someone (a party walker's ignores the
       // party); then the leg is one cell, which it cannot cut.
@@ -2735,7 +2974,7 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
       const size_t sig = PathSig(path) ^ (StandingSig() * 31u);
       if (sig != g_sw.checked) {
         g_sw.checked = sig;
-        const Pt b = BlockedCell(cur, s, path, -1, {0, 0});
+        const Pt b = BlockedCell(cur, s, path, -1, {0, 0}, true);
         if (b.x < 0) {
           g_sw.leg_free = true;
         } else if (g_sw.leg_free && !g.mates.empty()) {
@@ -2755,13 +2994,18 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
         }
       }
     }
-    const DetourStep st = g_sw.detour.Tick(cur, {s.x, s.y}, s.has_path);
+    const DetourStep st = g_sw.detour.Tick(cur, {s.x, s.y}, s.has_path, to_spot || PassesRats(cur));
     if (st.kind == DetourKind::NeedLeg) {
       const bool same = !Detour::Near({s.x, s.y}, g_sw.detour.LegEnd());
       const auto legs = SmartNextLegs(cur, {s.x, s.y}, g_sw.short_legs);
       if (legs.empty()) return SmartEndWalk(cur, "no way on from " + std::to_string(s.x) + "," + std::to_string(s.y));
       SmartMove(cur, legs[0], same);
+    } else if (st.kind == DetourKind::Arrived && g_sw.off) {
+      SmartEndWalk(cur, "off the other rat");
+    } else if (st.kind == DetourKind::Arrived && g_sw.cut) {
+      SmartEndWalk(cur, "as far as its feet go without stopping on another rat");
     } else if (st.kind == DetourKind::Arrived) {
+      if (StepOff(cur)) return;
       ++g_smart_arrived;
       Log("tbc: %s: got round at %d,%d (%d legs)", Who(cur).c_str(), s.x, s.y, g_sw.detour.Legs());
       CLog("WALK", Name(cur) + " got round at " + std::to_string(s.x) + "," + std::to_string(s.y) + " in " +
@@ -3585,6 +3829,21 @@ Want AttackWant(int32_t cur, int32_t target) {
 bool CanFrom(int32_t cur, const Want& w, Pt p) {
   return WithinReach(w.reach, p, w.at) && (!w.reach.sight || engine::SeesPoint(cur, p.x, p.y, w.at.x, w.at.y));
 }
+CellFn HitTest(int32_t cur, int32_t target) {
+  Want w = AttackWant(cur, target);
+  engine::SpriteInfo t;
+  if (!w.on) {  // no item data: a melee weapon's reach
+    if (!engine::GetSprite(target, &t)) return [](int, int) { return false; };
+    w.reach = AttackReach(kMeleeRangeField, false, PersonalSpace(cur), PersonalSpace(target), false);
+    w.at = {t.x, t.y};
+  } else if (engine::InAttackRound(cur)) {
+    w.reach.cells -= kRangeFudge;
+  }
+  const Grid grid;
+  return [cur, w, grid](int x, int y) {
+    return CanFrom(cur, w, {x * grid.sx + grid.sx / 2, y * grid.sy + grid.sy / 2});
+  };
+}
 bool HitsFromHere(int32_t cur, const engine::SpriteInfo& s, int32_t target) {
   engine::SpriteInfo t;
   if (!engine::GetSprite(target, &t) || !t.alive || t.area != s.area) return false;
@@ -4154,7 +4413,10 @@ void ActingTick(uint32_t dt, uint32_t now) {
   if (g_smart_paths && g_sw.detour.Active(cur) && !g.end_requested) {
     // On its way round the crowd (SmartWalk): the economy sees an attack that never swung and an order it did not
     // give; the walk goes on while it has feet left (no stop, hold, nudge or turn end clears the order).
-    if (g.econ.MoveLeft()) {
+    // Out of feet on top of another rat: it may get off it.
+    const bool off = !g.econ.MoveLeft() && PassesRats(cur) && (g_sw.off || StepOff(cur)) && ++g_sw.grace <= 60;
+    if (off) st.stop = Stop::None;
+    if (g.econ.MoveLeft() || off) {
       if (st.stop != Stop::OutOfMove) st.stop = Stop::None;
       st.end_turn = st.hold_walk = st.nudge = false;
     } else {
@@ -4374,6 +4636,11 @@ void ActingTick(uint32_t dt, uint32_t now) {
       std::snprintf(b, sizeof b, " ends turn: %s; action %s, %.1f of %.1f ft walked, %u ticks", why,
                     g.econ.action_used ? "used" : "unused", g.econ.walked_ft, g.econ.max_ft, g.econ.total);
       CLog("END", Name(cur) + b);
+      if (OnRat(cur)) {
+        ++g_rat_stacked;
+        CLog("WALK", Name(cur) + " ends its turn on another rat");
+        Log("tbc: %s ends its turn on another rat at %d,%d", Who(cur).c_str(), s.x, s.y);
+      }
     }
     Log("tbc: %s ends turn (%s, action %s, %.1f/%.1f ft left, busy %u ticks, total %u) hp:%s",
         Who(cur).c_str(), g.end_requested ? "End Turn" : "economy",
@@ -5772,6 +6039,29 @@ int __cdecl LuaSmartPath(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_smart_arrived);
   return 4;
 }
+// PSTF_AttackSpots([on]) -> on, spots chosen, walks ended early in reach; [tbc] attack_spots.
+int __cdecl LuaAttackSpots(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) g_attack_spots = on == 1;
+  engine::LuaPushNumber(L, g_attack_spots ? 1 : 0);
+  engine::LuaPushNumber(L, g_spots_chosen);
+  engine::LuaPushNumber(L, g_spots_early);
+  return 3;
+}
+// PSTF_RatPass([on]) -> on and hooked, ways planned over other rats, rats that had to get off one, turns ended on one;
+// PSTF_RatPass(-1, id) adds: passes rats, stands on one now.
+int __cdecl LuaRatPass(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
+  if (on == 0 || on == 1) g_rat_pass = on == 1;
+  engine::LuaPushNumber(L, g_rat_pass && g_rat_hook ? 1 : 0);
+  engine::LuaPushNumber(L, g_rat_over);
+  engine::LuaPushNumber(L, g_rat_offs);
+  engine::LuaPushNumber(L, g_rat_stacked);
+  engine::LuaPushNumber(L, id != -1 && PassesRats(id) ? 1 : 0);
+  engine::LuaPushNumber(L, id != -1 && OnRat(id) ? 1 : 0);
+  return 6;
+}
 // PSTF_PreviewPts(x, y) -> "x,y;x,y;..." of the leader's preview path to world point x,y (probe), and
 // PSTF_EnginePath(id) -> the same for the engine's current walk path of that creature.
 int __cdecl LuaPreviewPts(engine::LuaState* L) {
@@ -5903,6 +6193,9 @@ void LiveTbc(std::string_view id, int v) {
   }
   else if (id == "tbc.realtime_hit_chance") g.rt_hit_chance = on;
   else if (id == "tbc.handback_attack") g.handback_attack = on;
+  else if (id == "tbc.smart_paths") g_smart_paths = on;
+  else if (id == "tbc.attack_spots") g_attack_spots = on;
+  else if (id == "tbc.rat_pass") g_rat_pass = on;
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
@@ -5911,12 +6204,13 @@ void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
-                         "tbc.handback_attack", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp"})
+                         "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
   if (g.init_dice) RegisterLive("tbc.initiative_dice", &LiveTbc);
   if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
+  if (g_rat_hook) RegisterLive("tbc.rat_pass", &LiveTbc);
   if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
 }
 
@@ -5966,6 +6260,8 @@ bool InstallTbc(const IniMap& ini) {
   g.opportunity = IniBool(ini, "tbc.opportunity_attacks", true);
   g.no_push = IniBool(ini, "tbc.no_push", true);
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
+  g_attack_spots = IniBool(ini, "tbc.attack_spots", true);
+  g_rat_pass = IniBool(ini, "tbc.rat_pass", true);
   g.keep_queue = IniBool(ini, "tbc.keep_queue", true);
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
@@ -5978,7 +6274,7 @@ bool InstallTbc(const IniMap& ini) {
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
-  g.swarm = IniBool(ini, "tbc.swarm", false);
+  g.swarm = IniBool(ini, "tbc.swarm", true);
   g.swarm_max = std::clamp(IniInt(ini, "tbc.swarm_max", kSwarmMax), 2, kSwarmMaxLimit);
   g.swarm_hp = std::clamp(IniInt(ini, "tbc.swarm_hp", kSwarmHpPercent), 0, 1000);
   g.party_max = IniInt(ini, "party.size", 6) >= 8 && IniBool(ini, "party.enabled", false) ? 8 : 6;
@@ -6139,6 +6435,8 @@ bool InstallTbc(const IniMap& ini) {
   }
   engine::InstallDeathHook(&OnProtagonistDeath);
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
+  if (g_rat_pass) g_rat_hook = engine::InstallSearchAround(&SearchAround);
+  if (g_rat_pass && !g_rat_hook) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);
@@ -6238,6 +6536,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_WalkStuck", &LuaWalkStuck);
   dev::AddLuaFunction("PSTF_LiftProbe", &LuaLiftProbe);
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
+  dev::AddLuaFunction("PSTF_AttackSpots", &LuaAttackSpots);
+  dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
   RegisterLiveTbc();

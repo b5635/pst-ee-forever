@@ -624,6 +624,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   if its feet last, else up to it (`CrowdWalkFor`); no engine path for 10 ticks = we look for a way; a walk that ends attacks whoever is in
   reach (`SmartReattack`). Test: `tools\itest.ps1 -Save 000700077 -Lua tests\ingame\tbc_swarm_path.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_swarm_path: ok|TEST FAIL' -Timeout 500` (12 rats on 3; one line per foe turn: walked, way back, nearest foe).
+- Attack spots (`[tbc] attack_spots`, pure `src/modules/tbc/attack_spot.h`, idea from BG Pathfinding Redux, MIT, notice in `third_party/`):
+  the walk round the crowd ends on the cell in reach (`HitTest`: weapon reach + line of sight) with the least walk + `GapCost` + opportunity
+  attacks; it stops early once in reach; no free spot = an AI takes another foe it reaches this turn. combat.log `WALK .. attack spot`.
+  Cranium rats (`[tbc] rat_pass`, RACE 10 on the hostile side, turn-based only): the others' counts are lifted (`engine::FootprintLift`) for a
+  rat's search (`InstallSearchAround`: CChitin::Update calls SearchThreadMain on the game thread), its steps and our plan; spots
+  under a rat are `Covered`, a way is cut where the feet end (`CutAtFeet`), a rat caught on another gets off (`StepOff`).
+  Probes `PSTF_AttackSpots([on])` -> on, chosen, early; `PSTF_RatPass([on][, id])` -> on, ways over, got off, turns ended on one (must
+  stay 0), passes, on one now. Tests: `tests\ingame\tbc_ratpass.lua` (save 000700077), `tbc_spots.lua` (save 000000200, Nordom); run lines and
+  toggle prefixes in their headers.
 - Enemy walk animation (no gliding) + AI Run by path length: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_walk.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_walk: ok|TEST FAIL' -Close -Timeout 300`. Engine fact: an AI's
   Attack chase turns running off every tick; re-setting the walk sequence each time froze its frame (ForceRun now only
@@ -1168,6 +1177,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.
+- HD making-of page `docs/hd.html`: pictures by `D:\hires\venv\Scripts\python.exe -I tools/website_hd.py [--only ..]` from the work files.
 - Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML): media
   `python -P tools/website_media.py [--only cuts,stills,gifs,wipes,clips,icons,areas]`, raw sprite strips `tools/website_sprites.py`, effect
   cards `tools/website_effects.py`, area captures `tools\website_captures.ps1`. Checks (links, unused files, posters, dice odds):
