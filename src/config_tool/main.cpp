@@ -19,6 +19,7 @@
 //   --install-zip FILE  install a release zip from disk into the game folder, as the update button does (exit 0 / 4)
 //   --version           print this build's version
 //   --check             print the install warnings (wrong Torment.exe, lighting on without its files)
+//   --installed         print what the install check sees of the downloads, as the window would at this start
 // Exit code 0 = done; 2 = no game folder; 3 = bad argument; 4 = write failed; 5 = --check found warnings.
 // The window shows the same warnings in a band at the top; any CLI run prints them too.
 #include <windows.h>
@@ -61,7 +62,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   std::string page, theme, search;
   int scroll = 0;
   std::vector<POINT> clicks;
-  bool upgrade = false, keymap = false, check = false;
+  bool upgrade = false, keymap = false, check = false, installed = false;
   std::vector<std::wstring> sets, lua_sets;
   g_game = ExeDir();
   for (int i = 1; i < argc; ++i) {
@@ -71,6 +72,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     else if (a == L"--upgrade") upgrade = true;
     else if (a == L"--keymap") keymap = true;
     else if (a == L"--check") check = true;
+    else if (a == L"--installed") installed = true;
     else if (a == L"--set") sets.push_back(next());
     else if (a == L"--lua") lua_sets.push_back(next());
     else if (a == L"--shot") shot = next();
@@ -104,7 +106,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   }
   LocalFree(argv);
   if (!install_zip.empty()) return upd::CliInstallZip(install_zip, g_game, Print);  // any folder: a test can use a scratch one
-  const bool cli = upgrade || keymap || check || !sets.empty() || !lua_sets.empty() || !install_zip.empty();
+  const bool cli = upgrade || keymap || check || installed || !sets.empty() || !lua_sets.empty() || !install_zip.empty();
   g_ini = g_game + L"\\pst_forever\\pst_forever.ini";
   g_lua = BaldurLuaPath();
   if (!LoadTemplate()) return 4;
@@ -116,8 +118,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     return 2;
   }
   LoadModel();
-  ProbeInstall(check);  // the window reads the cached answer, --check always looks
+  ProbeInstall(check);  // --check hashes the exe again too
 
+  if (installed) {  // what the window would say at this start (its notes and Install check)
+    Print(L"pst_forever_config: installed: areas=" + std::to_wstring(g_inst.hd_areas) + L" creatures=" + std::to_wstring(g_inst.hd_sprites) +
+          L" effects=" + std::to_wstring(g_inst.hd_effects) + L" animations=" + std::to_wstring(g_inst.hd_anims) + L" portraits=" +
+          std::to_wstring(g_inst.hd_portraits) + L" lighting=" + std::to_wstring(g_inst.baked) + L" voices=" +
+          std::to_wstring(g_inst.voice_files));
+    return 0;
+  }
   if (check) {
     const auto warnings = CurrentWarnings();
     for (const std::string& w : warnings) Print(L"pst_forever_config: warning: " + W(w));

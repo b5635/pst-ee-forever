@@ -4,18 +4,34 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.2.2 - 2026-12-16
 
 ### Added
 - **Swarms act together.** Weak enemies of the same kind that come right after each other in the turn order now take
   their turns at the same time, up to four at once. Two cranium rats in a row go together, but a rat that rolled a slot
   after someone else waits for its own turn. Spellcasters and enemies with a lot of HP or XP next to your party still act
   alone. `[tbc] swarm`, `swarm_max`, `swarm_hp`; `swarm=0` goes back to one at a time.
+- **Eight faces in the save list.** With a party of seven or eight, the save and load screens now show everyone. Your old saves
+  already have the pictures, so they show up there too.
+
+### Changed
+- **Options that need another option are greyed out.** Turn off Dynamic lighting, the combat HUD and the like, and
+  everything that depends on it goes grey and says what it needs. This works in both options windows.
 
 ### Fixed
+- **Silent clicks in the in-game options window.** Pages, cards, sliders and buttons asked for a sound Torment doesn't
+  have. Now they click, and so does opening and closing the window.
 - **Enemies got lost in a crowd.** Some turned around halfway, ran a lap around the whole group, or walked right up to you
   and then didn't attack. Now they take a way they can really walk, stop behind the crowd when the way around is too long,
   and hit whoever they can reach from there.
+- **Only six portraits in the classic bottom bar.** With an 8-member party and the portraits at the bottom, the last two
+  companions didn't show. Now all eight do. Past six members the buttons on both sides move outward to make room; on a narrow
+  screen (4:3) the portraits get smaller instead.
+- **Sprite outlines and highlights with HD creatures.** With Sprite Outlines on, HD creatures lost their dark outline and
+  the one under the cursor only got scraps of its highlight. Both now follow the HD shape.
+- **"Not installed" notes for things that are installed.** The options window remembered what it found the first time it
+  ran, so HD art, lighting or voices added later still showed as missing. It now looks every time you open it or switch
+  back to it.
 
 ## v0.2.1 - 2026-12-11
 

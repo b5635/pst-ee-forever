@@ -12,4 +12,9 @@ bool InstallClickThrough();
 bool CursorOverUi(bool* plain = nullptr);
 bool PointOverUi(int x, int y, bool* plain = nullptr);  // the same for a UI point; plain = as the engine alone counts
 
+// Infinity_SetArea for an item that has boundingPoints: the engine moves only the rectangle and the click shape stays
+// behind, so the item no longer takes clicks. This moves both. False: no item of that name, or bytes differ.
+bool MoveUiItem(const char* name, int x, int y, int w, int h);
+bool MoveUiItemAvailable();
+
 }  // namespace pstf::engine

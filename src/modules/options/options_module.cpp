@@ -514,10 +514,14 @@ if uiStrings then uiStrings.PSTF_OPTIONS_BUTTON = 'PST Forever' end
 pstfO = pstfO or { t = {}, e = {}, c = {} }
 function pstfOOpen()
 	pstfO = { t = {}, e = {}, c = {} }
+	Infinity_PlaySound('int_10')
 	PSTF_OptOpen()
 end
 function pstfOClose()
-	if Infinity_IsMenuOnStack('PSTF_OPTIONS') then Infinity_PopMenu('PSTF_OPTIONS') end
+	if Infinity_IsMenuOnStack('PSTF_OPTIONS') then
+		Infinity_PlaySound('int_10')
+		Infinity_PopMenu('PSTF_OPTIONS')
+	end
 end
 function pstfOTick()
 	local sw, sh = Infinity_GetScreenSize()

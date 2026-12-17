@@ -7,5 +7,7 @@ namespace pstf::party {
 
 // Runs first in PSTF_Init: it rewrites engine code other modules may check.
 void InstallParty(const IniMap& ini);
+// The classic bottom bar with 8 portraits. After InstallTbc: its BG3 layout takes the bar's portraits first.
+void InstallPartyBar();
 
 }  // namespace pstf::party

@@ -128,6 +128,7 @@ std::string AddEscButton(const std::string& ui) {
       "\t\ttext style \"button\"\n"
       "\t\ttext point 16\n"
       "\t\tpad 16 16 16 16\n"
+      "\t\tsound \"\"\n"  // the window clicks as it opens: the button's own click would double it
       "\t\taction \"Infinity_PushMenu('PSTF_OPTIONS')\"\n"
       "\t}";
   return ui.substr(0, end) + kButton + ui.substr(end);

@@ -1266,7 +1266,7 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
     bar += "\ttext\n\t{\n\t\tarea 763 0 85 85\n\t\tmosaic lua \"getPortraitBg(" + k + ")\"\n\t}\n";
     bar += "\tbutton\n\t{\n\t\tarea 769 4 74 58\n\t\tportrait " + k + "\n\t\taction \"Infinity_OnPortraitLClick(" + k + ")\"\n\t}\n";
     bar += "\tbutton\n\t{\n\t\tarea 767 64 78 16\n\t\thealthbar " + k + "\n\t}\n";
-    bar += "\tbutton \n\t{\n\t\tenabled \"Infinity_CanLevelUp(" + k + ")\"\n\t\tbam \"LVLBUTT\"\n\t}\n";
+    bar += "\tbutton \n\t{\n\t\tarea 832 67 10 10\n\t\tenabled \"Infinity_CanLevelUp(" + k + ")\"\n\t\tbam \"LVLBUTT\"\n\t}\n";
   }
   bar += "}\nmenu\n{\n\tname \"WORLD_ACTIONBAR_LEFT_TABLET\"\n\tbutton\n\t{\n\t\tportrait 0\n\t}\n}\n";
   CHECK(MenuItems(bar, "WORLD_ACTIONBAR_LEFT").size() == 30);
@@ -1301,6 +1301,22 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   CHECK(out8.find("getPortraitBg(7)") != std::string::npos && out8.find("Infinity_OnPortraitLClick(6)") != std::string::npos);
   CHECK(out8.find("Infinity_CanLevelUp(7)") != std::string::npos);
   CHECK(out8.find("enabled \"Infinity_GetNumCharacters() > 7\"") != std::string::npos);  // empty slot: no ornament
+
+  // the classic bar with 8: same menu, same buttons, slots 6 and 7 added, the engine's own areas kept for up to six
+  const std::string c8 = ClassicBar8(bar, &why);
+  CHECK(why.empty());
+  const auto cl = MenuItems(c8, "WORLD_ACTIONBAR_LEFT");
+  CHECK(cl.size() == 30 + 4 + 8);  // all of the bar, the layout ticker and the background pieces, two groups
+  CHECK(c8.find("sequence 3") != std::string::npos && c8.find("PSTF_PORTRAITS") == std::string::npos);
+  CHECK(c8.find("name \"pstfClassicPic7\"") != std::string::npos && c8.find("\tportrait 7\n") != std::string::npos);
+  CHECK(c8.find("\thealthbar 6\n") != std::string::npos && c8.find("Infinity_CanLevelUp(7)") != std::string::npos);
+  CHECK(c8.find("Pic5 = {769, 4, 74, 58}") != std::string::npos && c8.find("Hp0 = {767, 64, 78, 16}") != std::string::npos);
+  CHECK(c8.find("name \"pstfClassicBtn5\"") != std::string::npos && c8.find("Btn0 = {84, 57, 25, 24}") != std::string::npos);
+  CHECK(c8.find("mosaic \"PFBARM\"") < c8.find("mosaic \"PFBARL\"") && c8.find("mosaic \"PFBARR\"") < c8.find("pstfClassicBtn0"));  // under the buttons
+  CHECK(MenuItems(c8, "WORLD_ACTIONBAR_LEFT_TABLET").size() == 1);
+  CHECK(ClassicBar8(out8, &why) == out8 && !why.empty());  // the BG3 layout has been there
+  CHECK(ClassicBar8(c8, &why) == c8 && !why.empty());      // never twice
+  CHECK(ClassicBar8(odd, &why) == odd && !why.empty());
 }
 
 TEST_CASE("tbc: selection after a fight") {

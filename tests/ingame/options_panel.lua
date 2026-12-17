@@ -23,6 +23,9 @@ local steps = {
     if not PSTF_OptState then fail('no PSTF_OptState: the window is off'); return 'stop' end
     local sw, sh = Infinity_GetScreenSize()
     PSTF_Note('options_panel: UI size ' .. sw .. 'x' .. sh)
+    for _, res in ipairs({'int_10', 'int_01', 'int_02'}) do  -- the window's clicks: each one really plays
+      if PSTF_PlaySound(res, 6) <= 0 then fail('click sound ' .. res .. ' does not play') end
+    end
     e:GetActiveEngine():SelectEngine(optionsScreen)
   end},
   {200, function()
@@ -62,7 +65,7 @@ local steps = {
   end},
   {1000, function()
     keep.radius = PSTF_OptGet('tbc.start_radius')
-    local x, y = PSTF_OptHit('sld:0')
+    local x, y = PSTF_OptHit('sld:1')
     if x < 0 then fail('no slider on the open card'); return end
     PSTF_Input(string.format('move %d %d; wait 60; down 1; wait 60; move %d %d; wait 60; move %d %d; wait 60; up 1',
       x, y, x - 60, y, x - 400, y))

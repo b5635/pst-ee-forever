@@ -56,4 +56,25 @@ bool CursorOverUi(bool* plain) {
   return PointOverUi(pt[0], pt[1], plain);
 }
 
+bool MoveUiItemAvailable() {
+  static const bool ok = LuaApiAvailable() && Find(sym::kRvaUiFindItem) && CheckSymbol(*Find(sym::kRvaUiFindItem));
+  return ok;
+}
+
+bool MoveUiItem(const char* name, int x, int y, int w, int h) {
+  if (!MoveUiItemAvailable()) return false;
+  uint8_t* item = reinterpret_cast<uint8_t*(__fastcall*)(const char*)>(Va(sym::kRvaUiFindItem))(name);
+  if (!item) return false;
+  auto at = [item](uint32_t off) -> int32_t& { return *reinterpret_cast<int32_t*>(item + off); };
+  const int dx = x - at(sym::kOffUiItemX), dy = y - at(sym::kOffUiItemY);
+  at(sym::kOffUiItemX) = x;
+  at(sym::kOffUiItemY) = y;
+  at(sym::kOffUiItemW) = w;
+  at(sym::kOffUiItemH) = h;
+  int32_t* pts = *reinterpret_cast<int32_t**>(item + sym::kOffUiItemPoints);
+  const int n = pts ? at(sym::kOffUiItemPointCount) : 0;
+  for (int i = 0; i < n; ++i) pts[2 * i] += dx, pts[2 * i + 1] += dy;
+  return true;
+}
+
 }  // namespace pstf::engine

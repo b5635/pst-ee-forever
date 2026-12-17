@@ -4,6 +4,7 @@
 // under a feature, and a plain-language label and explanation for every other ini key. Keys no feature claims
 // show up as rows in the Advanced part of their page (AdvancedCategory), so a new key is never hidden.
 #pragma once
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -88,6 +89,24 @@ const char* BadgeText(Badge b);
 
 // What to tell the player when a feature's files are missing ("" for Need::None).
 const char* NeedNote(Need n);
+
+// An option that does nothing while another one is off. Rows with the same id must all hold; `any` = one is enough.
+struct Dependency {
+  const char* id;
+  std::vector<const char*> any;  // the parents (ini ids)
+  int min = 1;                   // the parent's value has to be at least this
+};
+const std::vector<Dependency>& Dependencies();
+
+struct Blocker {
+  std::string id;    // the parent to turn on ("" = nothing is in the way)
+  std::string text;  // "Requires Dynamic lighting"
+};
+// What keeps `id` from doing anything. `get` gives an ini key's value. A parent that is blocked itself is reported
+// by its own blocker, so the answer is the switch to start with.
+Blocker BlockedBy(std::string_view id, const std::function<int(const std::string&)>& get);
+// The name the windows call an ini key by: its card, row or part label.
+std::string OptionName(std::string_view id);
 
 // Where the media of a feature lives relative to the game folder.
 inline const char* MediaDir() { return "pst_forever\\config_media"; }

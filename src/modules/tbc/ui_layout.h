@@ -14,6 +14,7 @@
 //   - the hotbar (menu PSTF_BAR) opens with the bar and sits where the portraits were.
 // Anything unexpected (a mod changed the bar) leaves UI.MENU exactly as it was.
 #pragma once
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -227,6 +228,130 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
   out.replace(out.find(open_old), open_old.size(), open_new);
   out += "\n`" + std::string(kPortraitLua) + "`\nmenu\n{\n\tname 'PSTF_PORTRAITS'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n"
          "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfPortLayout()\"\n\t}\n" + moved + "}\n";
+  if (why) why->clear();
+  return out;
+}
+
+// --- the engine's own bar with 8 portraits (no BG3 layout) ---
+// The six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With more than six members the buttons
+// move apart into the empty grille beside the 1024 px bar, up to 85 px each way: then eight groups are as large as six were.
+// A narrower screen moves them as far as it can (4:3 not at all) and the portraits shrink to what is left, in their own
+// shape, with the gaps between them closed up. The bar's background has the sockets painted in, so it is laid over again in
+// three pieces (PFBARL/M/R.MOS, tools/make_bar_mos.py). Up to six members the bar is the engine's, pixel for pixel: the
+// original areas are kept in pstfBarOrig and put back.
+inline const char* kClassicLua = R"LUA(
+pstfBarKey = nil
+function pstfBarIsSmall() return Infinity_GetNumCharacters() > 6 end
+-- how far the buttons on each side move out
+function pstfBarShift()
+	if not pstfBarIsSmall() or not PSTF_MoveItem then return 0 end
+	local sw, sh = Infinity_GetScreenSize()
+	return math.max(0, math.min(85, math.floor((sw - 1024) / 2)))
+end
+function pstfBarWide() return pstfBarShift() > 0 end
+-- portrait group of slot p in the bar's own px (the bar is 1024 x 85, x may lie outside): x, y, width
+function pstfBarSlot(p)
+	if not pstfBarIsSmall() then return 338 + p * 85, 0, 85 end
+	local d = pstfBarShift()
+	local w = (510 + 2 * d) / 8
+	return 338 - d + math.floor(p * w), 4, w
+end
+function pstfBarFit()
+	local small, d = pstfBarIsSmall(), pstfBarShift()
+	local key = small and d or -1
+	if key == pstfBarKey then return false end
+	pstfBarKey = key
+	for n, o in pairs(pstfBarOrig) do
+		local x = o[1]
+		if n:sub(1, 3) == 'Btn' then x = x < 338 and x - d or x + d end
+		-- not Infinity_SetArea: the wheel buttons' click shapes (boundingPoints) must move along
+		(PSTF_MoveItem or Infinity_SetArea)('pstfClassic' .. n, x, o[2], o[3], o[4])
+	end
+	if not small then return false end
+	Infinity_SetArea('pstfClassicBackL', -d, 0, 111, 85)
+	Infinity_SetArea('pstfClassicBackM', 111 - d, 0, 736 + 2 * d, 85)
+	Infinity_SetArea('pstfClassicBackR', 847 + d, 0, 177, 85)
+	for p = 0, 7 do
+		local x, _, g = pstfBarSlot(p)
+		-- 60 x 47 in a 63.75 px group, the engine's 74 x 58 in an 85 px one
+		local w = math.min(74, math.floor(g - 3.75))
+		local h = math.floor(w * 58 / 74 + 0.5)
+		local t = (h - 47) / 11
+		local y, hy = math.floor(9 - 5 * t + 0.5), math.floor(60 + 4 * t + 0.5)
+		local hw = math.min(78, math.floor(g - 1.75))
+		local hx = x + math.floor((g - hw) / 2 + 0.5)
+		Infinity_SetArea('pstfClassicBg' .. p, x + 10, 20, 1, 1)  -- the frame art hides under the portrait: the bar is stone there
+		Infinity_SetArea('pstfClassicPic' .. p, x + math.floor((g - w) / 2 + 0.5), y, w, h)
+		Infinity_SetArea('pstfClassicHp' .. p, hx, hy, hw, 16)
+		Infinity_SetArea('pstfClassicLvl' .. p, hx + hw - 13, hy + 3, 10, 10)
+	end
+	return false
+end
+)LUA";
+
+// The four numbers of an item's `area` line.
+inline bool ItemArea(const std::string& item, int a[4]) {
+  const size_t at = item.find("area ");
+  if (at == std::string::npos) return false;
+  const char* p = item.c_str() + at + 5;
+  for (int i = 0; i < 4; ++i) {
+    char* end = nullptr;
+    a[i] = static_cast<int>(std::strtol(p, &end, 10));
+    if (end == p) return false;
+    p = end;
+  }
+  return true;
+}
+
+// UI.MENU whose bottom bar has 8 portrait groups, or `ui` itself (and *why set) when the bar is not the engine's: the BG3
+// layout has taken its portraits out already (and has 8 of them), or a mod changed it.
+inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr) {
+  auto fail = [&](const char* w) {
+    if (why) *why = w;
+    return ui;
+  };
+  static const char* kPart[] = {"Bg", "Pic", "Hp", "Lvl"};
+  const auto items = MenuItems(ui, "WORLD_ACTIONBAR_LEFT");
+  std::string out, lua, slot5[4], orig;
+  size_t from = 0, last = 0;
+  int parts = 0, buttons = 0;
+  auto named = [](const std::string& text, const std::string& name, const std::string& more) {
+    const size_t brace = text.find('{');
+    return text.substr(0, brace + 1) + "\n\t\tname \"pstfClassic" + name + "\"" + more + text.substr(brace + 1);
+  };
+  auto back = [](const char* piece) {
+    return std::string("\tlabel\n\t{\n\t\tname \"pstfClassicBack") + piece + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarWide()\"\n\t\tmosaic \"PFBAR" + piece +
+           "\"\n\t}\n";
+  };
+  for (const auto& it : items) {
+    const std::string text = ui.substr(it.begin, it.end - it.begin);
+    int slot = -1, a[4];
+    const int part = PortraitPart(text, &slot);
+    if (!ItemArea(text, a)) {
+      if (part < 0) continue;  // the frame times label
+      return fail("a portrait item has no area");
+    }
+    if (Has(text, "\tname ")) return fail("the bar's items already have names");
+    const std::string name = part < 0 ? "Btn" + std::to_string(buttons++) : std::string(kPart[part]) + std::to_string(slot);
+    out += ui.substr(from, it.begin - from);
+    if (!from) out += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarFit()\"\n\t}\n" + back("M") + back("L") + back("R");
+    out += named(text, name, "");
+    orig += name + " = {" + std::to_string(a[0]) + ", " + std::to_string(a[1]) + ", " +
+            std::to_string(a[2]) + ", " + std::to_string(a[3]) + "}, ";
+    from = it.end;
+    if (part < 0) continue;
+    last = out.size();
+    if (slot == 5) slot5[part] = text;
+    ++parts;
+  }
+  if (parts != 24) return fail("the bottom bar does not hold six portrait groups");
+  out += ui.substr(from);
+  std::string more;
+  for (int s = 6; s < 8; ++s)
+    for (int part = 0; part < 4; ++part)
+      more += "\n" + named(PortraitForSlot(slot5[part], s), std::string(kPart[part]) + std::to_string(s), OnlyIfFilled(part, s));
+  out.insert(last, more);
+  out += "\n`\npstfBarOrig = {" + orig + "}" + kClassicLua + "`\n";
   if (why) why->clear();
   return out;
 }

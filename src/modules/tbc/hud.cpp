@@ -586,7 +586,12 @@ end
 function pstfPortOrigin(p)
 	if pstfBg3 and pstfPortRect then return pstfPortRect(p) end
 	local sw, sh = Infinity_GetScreenSize()
-	return math.floor((sw - 1024) / 2) + 338 + p * 85, sh - 85, 85
+	local x0 = math.floor((sw - 1024) / 2)
+	if pstfBarSlot then  -- the bar with room for 8 (ui_layout.h ClassicBar8)
+		local x, y, g = pstfBarSlot(p)
+		return x0 + x, sh - 85 + y, g
+	end
+	return x0 + 338 + p * 85, sh - 85, 85
 end
 function pstfStatusLayout()
 	local size, gap, per = PSTF_ST_PX, 3, 4

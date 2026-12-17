@@ -121,6 +121,12 @@ kOffActionId1	0x50	-
 kOffActionString1	0x60	-
 kOffActionDest	0x70	-
 kOffChitinMouse	0xfd0	CBaldurChitin: CChitin::cMousePosition.tagPOINT::x
+kOffUiItemX	0x40	-
+kOffUiItemY	0x44	-
+kOffUiItemW	0x48	-
+kOffUiItemH	0x4c	-
+kOffUiItemPoints	0x398	-
+kOffUiItemPointCount	0x3a0	-
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
@@ -275,7 +281,9 @@ kRvaLuaPushNumber	0x1400e4290	label: lua_pushnumber
 kRvaLuaPushString	0x1400e4350	label: lua_pushstring
 kRvaLuaPushCClosure	0x1400e44c0	label: lua_pushcclosure
 kRvaLuaPushBoolean	0x1400e45d0	label: lua_pushboolean
+kRvaLuaPushLightUserdata	0x1400e45f0	label: lua_pushlightuserdata
 kRvaLuaSetGlobal	0x1400e4920	label: lua_setglobal
+kRvaLuaSetField	0x1400e49e0	label: lua_setfield
 kRvaLuaPCallK	0x1400e4ef0	label: lua_pcallk
 kRvaLuaLoadFileX	0x1400e6ca0	label: luaL_loadfilex
 kVaLuaLoadFileX	0x1400e6ca0	label: luaL_loadfilex

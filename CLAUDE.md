@@ -88,7 +88,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   no `RowInfo`). The shipped
   `data/pst_forever.ini` is still the schema (defaults, the comment above a key = its details text; 0/1 defaults are switches except the `kNotBool`
   keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). New option: add the key to the ini, a `Feature` row to the catalog
-  or a `RowInfo`, media if it has any. Badges say what we suggest, not the switch's state: Recommended / Optional / Not recommended
+  or a `RowInfo` (and a `Dependencies()` row if it does nothing without another key: both windows grey it with "Requires X"), media if it has any. Badges say what we suggest, not the switch's state: Recommended / Optional / Not recommended
   (`Rec`, from the shipped default unless the row says otherwise; `BadgeFor`; Baldur.lua rows: `kLuaOptions` in
   config_model.cpp, Disable Cosmetic Attacks + Always Run = 1, WASD keymap staged by `g_wasd_want`). Previews: `data/config_media/` ->
   `<game>\pst_forever\config_media` (deploy, mod zip): `tools\record_config_media.ps1` records the footage (helpers `tests\ingame\cfg_hold.lua`,
@@ -645,6 +645,20 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become eight (the engine's pick list
   holds 10 ids). Test: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_reform.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'party8_reform: ok|TEST FAIL' -Close` (log `party: Reform Party menu has 8 portrait slots`).
+- Classic bottom bar with 8 (`ui_layout.h` `ClassicBar8`, added after tbc's BG3 transform in init.cpp; up to six members = the engine's own areas,
+  more = the buttons move out up to 85 px each way over the background pieces PFBARL/M/R.MOS of `tools/make_bar_mos.py`, groups 63.75 (4:3) to
+  85 px; Lua `pstfBarSlot(p)`, `pstfBarShift()`; items are named `pstfClassic*`: `pstfBar*` is the hotbar's): `tests\ingame\party8_bar.lua` (run line in its header, needs `tbc.bg3_layout=0`; with 1 it fails: the
+  toggle check; log `party: bottom bar has 8 portrait slots`).
+- Moving a menu item: `Infinity_SetArea` leaves its `boundingPoints` (click shape, made menu coordinates once at load) behind, so a moved
+  wheel button takes no clicks; use `PSTF_MoveItem(name, x, y, w, h)` (`engine::MoveUiItem`, party module) for such items. `party8_bar.lua` clicks them.
+- Save/load lists with 8 portraits (`engine/save_portraits.*`, `modules/party/save_list.h`): `tests\ingame\party8_saves.lua` (run line in its
+  header; log `party: save list row N: ...`). The load screen's Back goes to the main menu; `optionsScreen:SaveGame` from there crashes the engine (vanilla too).
+- Outlines on HD creatures (Baldur.lua `Use Sprite Outlines`, `Use Character Highlights`): the engine's blit runs with draw tone 5 (dark rim) or 7
+  (highlight); a replaced creature is queued with the plain shader and `DrawOutline` (hires_sprites.cpp) draws the line from the finished HD picture.
+  Test: `tests\ingame\hires_outline.lua` (run line in its header). Probe `PSTF_HiresOutline([fix[, measure]])` -> rims, highlights, px (fix 0 = the
+  old way, the toggle check).
+- Options window install notes: only the Torment.exe hash is cached in config_tool.ini, the downloads are looked for at every start and when the
+  window comes to the front. `pst_forever_config.exe --installed` prints what it sees; `tests/tools/test_config_installed.py`.
 - Litany of Curses (op 358 queues RunningAttack(Morte) every AI update, no STATE bit): `tools\launch.ps1 -Save 000000990 -Lua
   tests\ingame\tbc_litany.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_litany: ok|TEST FAIL' -Close -Timeout 400` (foe beside TNO targets Morte).
 - Missile of Patience: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_mop.lua -Env @{PSTF_TEST_TICK='1';

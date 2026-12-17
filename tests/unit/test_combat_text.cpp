@@ -243,8 +243,8 @@ TEST_CASE("neighbours: only lines that would touch share rows; others stay level
   CHECK(!CtOverlapX(0, 40, 100, 40));     // short lines 100 apart: apart
   CombatTextBook b;
   // two party members 70 px apart: short lines, side by side, both just above their own heads
-  const CtLine& a = b.Add(1, 100, 50, CtKind::Miss, {"Miss!"}, 0);
-  const CtLine& c = b.Add(2, 170, 56, CtKind::Miss, {"Miss!"}, 0);
+  const CtLine a = b.Add(1, 100, 50, CtKind::Miss, {"Miss!"}, 0);
+  const CtLine c = b.Add(2, 170, 56, CtKind::Miss, {"Miss!"}, 0);
   CHECK(a.slot == 0);
   CHECK(c.slot == 0);
   CHECK(c.ay == 56);  // its own head height

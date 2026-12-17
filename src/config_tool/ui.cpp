@@ -613,6 +613,14 @@ float FeatureBadge(Graphics* g, const Feature& f, const Row* row, float x, float
   return Pill(g, x, y, W(pstf::BadgeText(b)), col, b != Badge::Optional);
 }
 
+// What another switch being off takes away from this key (staged values, saved or not).
+pstf::Blocker BlockedRow(const std::string& id) {
+  return pstf::BlockedBy(id, [](const std::string& k) {
+    const int i = RowOf(k);
+    return i < 0 ? 1 : static_cast<int>(strtol(g_rows[i].value.c_str(), nullptr, 0));
+  });
+}
+
 // A small switch with its label (a feature's sub switches). Returns the height used.
 float SubSwitch(Graphics* g, const SubKey& sk, float x, float y, float w, bool fixed = false) {
   const int ri = RowOf(sk.id);
@@ -620,16 +628,20 @@ float SubSwitch(Graphics* g, const SubKey& sk, float x, float y, float w, bool f
   const Row& r = g_rows[ri];
   const float rh = Sf(28), sw = Sf(36), sh = Sf(20);
   if (g) {
+    const pstf::Blocker block = BlockedRow(sk.id);
+    const bool can = r.available && block.id.empty();
     RectF sr(x, y + (rh - sh) / 2, sw, sh);
     Hit h;
     h.r = RectF(x, y, w, rh);  // the label toggles too
     h.k = H_TOGGLE;
     h.a = ri;
-    h.enabled = r.available;
+    h.enabled = can;
     h.fixed = fixed;
     const int hi = AddHit(h);
-    Switch(g, sr, r.value == "1", r.available, Hovered(hi));
-    Txt(g, W(sk.label), F.sm.get(), RectF(x + sw + Sf(10), y, w - sw - Sf(10), rh), RowDirty(ri) ? P->accent : P->text, false,
+    Switch(g, sr, r.value == "1", can, Hovered(hi));
+    const std::wstring label = W(sk.label) + (block.id.empty() ? L"" : L"  (" + W(block.text) + L")");
+    Txt(g, label, F.sm.get(), RectF(x + sw + Sf(10), y, w - sw - Sf(10), rh),
+        !can ? P->faint : (RowDirty(ri) ? P->accent : P->text), false,
         StringAlignmentNear, StringAlignmentCenter);
   }
   return rh;
@@ -642,7 +654,8 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
   const int ri = RowOf(id);
   Row* row = ri >= 0 ? &g_rows[ri] : nullptr;
   const bool is_switch = is_wasd || (row && row->kind == pstf::IniKind::Bool);
-  const bool enabled = is_wasd ? g_lua_found : (row ? row->available : true);
+  const pstf::Blocker block = BlockedRow(id);
+  const bool enabled = (is_wasd ? g_lua_found : (row ? row->available : true)) && block.id.empty();
   const float pad = Sf(18), gap = Sf(18);
   Media* m = MediaFor(f);
   const float mw = m ? Sf(300) : 0, mh = mw * 9 / 16;
@@ -680,6 +693,12 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
   const float bh = TextH(blurb, F.body.get(), tw);
   Txt(g, blurb, F.body.get(), RectF(tx, ty, tw, bh), P->dim);
   ty += bh + Sf(12);
+  if (!block.id.empty()) {
+    const std::wstring note = W(block.text) + L".";
+    const float nh = TextH(note, F.semi.get(), tw);
+    if (g) Txt(g, note, F.semi.get(), RectF(tx, ty, tw, nh), P->warn);
+    ty += nh + Sf(8);
+  }
 
   // missing files
   if (f.need != Need::None && !NeedMet(f.need)) {
@@ -714,14 +733,15 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
     const float lab_w = std::min(Sf(210), tw * 0.42f);
     const float val_w = Sf(96);
     if (g) {
-      Txt(g, W(t.label), F.sm.get(), RectF(tx, ty, lab_w, rh), P->dim, false, StringAlignmentNear, StringAlignmentCenter);
+      const bool off = !BlockedRow(t.id).id.empty();
+      Txt(g, W(t.label), F.sm.get(), RectF(tx, ty, lab_w, rh), off ? P->faint : P->dim, false, StringAlignmentNear, StringAlignmentCenter);
       const float sx0 = tx + lab_w + Sf(8), sx1 = tx + tw - val_w - Sf(30);
       const float cy = ty + rh / 2;
       const float v = static_cast<float>(atoi(r.value.c_str()));
       const float frac = std::clamp((v - t.lo) / static_cast<float>(t.hi - t.lo), 0.f, 1.f);
       if (sx1 > sx0 + Sf(40)) {
         FillRR(g, RectF(sx0, cy - Sf(2.5f), sx1 - sx0, Sf(5)), Sf(2.5f), P->track);
-        FillRR(g, RectF(sx0, cy - Sf(2.5f), (sx1 - sx0) * frac, Sf(5)), Sf(2.5f), P->accent);
+        FillRR(g, RectF(sx0, cy - Sf(2.5f), (sx1 - sx0) * frac, Sf(5)), Sf(2.5f), off ? P->faint : P->accent);
         Hit h;
         h.r = RectF(sx0 - Sf(8), ty, sx1 - sx0 + Sf(16), rh);
         h.k = H_SLIDER;
@@ -731,7 +751,7 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
         h.step = t.step;
         h.s = std::to_string(static_cast<int>(sx0)) + "," + std::to_string(static_cast<int>(sx1));
         h.lo = t.lo;
-        const int hi = AddHit(h);
+        const int hi = off ? -2 : AddHit(h);
         const float kx = sx0 + (sx1 - sx0) * frac, kd = Sf(16);
         SolidBrush kb(C(0xFFFFFF));
         Pen kp(C(P->accent), Sf(2));
@@ -751,11 +771,11 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
       h.lo = t.lo;
       h.hi = t.hi;
       h.step = t.step;
-      const int hi = AddHit(h);
+      const int hi = off ? -2 : AddHit(h);
       FillRR(g, vr, Sf(6), Hovered(hi) ? P->hover : P->bg);
       StrokeRR(g, vr, Sf(6), P->border);
-      Txt(g, vt, F.sm.get(), vr, r.value != r.def ? P->accent : P->text, false, StringAlignmentCenter, StringAlignmentCenter);
-      if (r.value != r.def) {
+      Txt(g, vt, F.sm.get(), vr, off ? P->faint : r.value != r.def ? P->accent : P->text, false, StringAlignmentCenter, StringAlignmentCenter);
+      if (!off && r.value != r.def) {
         RectF rr(tx + tw - Sf(20), ty + Sf(6), Sf(20), Sf(20));
         Hit hr;
         hr.r = rr;
@@ -766,6 +786,11 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
       }
     }
     ty += rh + Sf(2);
+    // why it is grey, when the card above doesn't say so already
+    if (const pstf::Blocker why = BlockedRow(t.id); !why.id.empty() && why.id != id && why.text != block.text) {
+      if (g) Txt(g, W(why.text) + L".", F.sm.get(), RectF(tx, ty - Sf(6), tw, Sf(20)), P->warn, false);
+      ty += Sf(16);
+    }
   }
 
   // sub switches
@@ -851,7 +876,9 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
   if (clamp) hh = line * 2;
   const float link_h = has_tech ? Sf(24) : 0;
   const float tech_h = has_tech && open ? TextH(tech, F.sm.get(), tw - Sf(14)) + Sf(10) : 0;
-  const float h = pad + Sf(22) + hh + (hh > 0 ? Sf(4) : 0) + link_h + tech_h + pad - Sf(4);
+  const pstf::Blocker block = BlockedRow(r.Id());
+  const float block_h = block.id.empty() ? 0 : Sf(22);
+  const float h = pad + Sf(22) + hh + (hh > 0 ? Sf(4) : 0) + block_h + link_h + tech_h + pad - Sf(4);
   if (!g) return std::max(h, Sf(66));
   const float H = std::max({h, Sf(66), force_h});
   FillRR(g, RectF(x, y, w, H), Sf(10), P->card);
@@ -880,6 +907,10 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
     }
     ty += hh + Sf(4);
   }
+  if (block_h > 0) {
+    Txt(g, W(block.text) + L".", F.sm.get(), RectF(x + pad, ty, tw, block_h), P->warn, false);
+    ty += block_h;
+  }
   if (has_tech) {
     const std::wstring lk = open ? L"▾  Technical note" : L"▸  Technical note";
     RectF lr(x + pad, ty, TextW(lk, F.sm.get()) + Sf(8), Sf(22));
@@ -896,7 +927,7 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
       Txt(g, tech, F.sm.get(), RectF(x + pad + Sf(14), ty, tw - Sf(14), tech_h), P->dim);
     }
   }
-  const bool enabled = r.available;
+  const bool enabled = r.available && block.id.empty();
   if (r.kind == pstf::IniKind::Bool) {
     RectF sr(x + w - pad - ctl_w, y + pad, ctl_w, Sf(26));
     Hit h;
@@ -914,12 +945,12 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
     h.a = ri;
     h.lo = -1e9;
     h.hi = 1e9;
-    const int hi = AddHit(h);
+    const int hi = enabled ? AddHit(h) : -2;
     FillRR(g, vr, Sf(6), Hovered(hi) ? P->hover : P->bg);
     StrokeRR(g, vr, Sf(6), P->border);
     Txt(g, r.value.empty() ? L"(empty)" : W(r.value), F.sm.get(), RectF(vr.X + Sf(8), vr.Y, vr.Width - Sf(16), vr.Height),
-        differs ? P->accent : P->text, false, StringAlignmentCenter, StringAlignmentCenter);
-    if (differs) {
+        !enabled ? P->faint : differs ? P->accent : P->text, false, StringAlignmentCenter, StringAlignmentCenter);
+    if (differs && enabled) {
       RectF rr(x + w - pad - Sf(20), vr.Y + Sf(5), Sf(20), Sf(20));
       Hit hr;
       hr.r = rr;
@@ -1546,7 +1577,8 @@ void PaintModal(Graphics* g) {
   const int ri = RowOf(id);
   Row* row = ri >= 0 ? &g_rows[ri] : nullptr;
   const bool is_switch = is_wasd || (row && row->kind == pstf::IniKind::Bool);
-  const bool enabled = is_wasd ? g_lua_found : (row ? row->available : true);
+  const bool enabled =
+      (is_wasd ? g_lua_found : (row ? row->available : true)) && BlockedRow(id).id.empty();
   const bool on = is_wasd ? g_wasd_want : (row && row->value == "1");
   Media* m = MediaFor(f, true);
 
@@ -2275,6 +2307,9 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       mm->ptMinTrackSize = {S(900), S(560)};
       return 0;
     }
+    case WM_ACTIVATE:  // back from unzipping a download: the notes follow
+      if (LOWORD(wp) != WA_INACTIVE && g_wnd && ProbeFiles()) Relayout();
+      break;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: OnPaint(); return 0;
     case WM_TIMER: OnTimer(); return 0;

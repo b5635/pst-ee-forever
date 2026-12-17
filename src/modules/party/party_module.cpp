@@ -12,8 +12,12 @@
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "engine/party.h"
+#include "engine/save_portraits.h"
+#include "engine/ui_point.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/party/pick_party.h"
+#include "modules/party/save_list.h"
+#include "modules/tbc/ui_layout.h"
 
 namespace pstf::party {
 namespace {
@@ -139,6 +143,32 @@ std::string PickTransform(const std::string& ui) {
   return out;
 }
 
+// The engine's own bottom bar with eight portraits (the BG3 layout has its own column of eight).
+std::string BarTransform(const std::string& ui) {
+  std::string why;
+  std::string out = tbc::ClassicBar8(ui, &why);
+  if (why.empty()) Log("party: bottom bar has 8 portrait slots");
+  else Log("party: bottom bar left as it is: %s", why.c_str());
+  return out;
+}
+
+// The save and load lists show portraits 7 and 8 (the rows' data: engine/save_portraits.cpp).
+std::string SaveListTransform(const std::string& ui) {
+  std::string why;
+  std::string out = SaveListLayout(ui, engine::Party().max, &why);
+  if (why.empty()) Log("party: save and load lists have %d portraits", engine::Party().max);
+  else Log("party: save and load lists left as they are: %s", why.c_str());
+  return out;
+}
+
+// PSTF_MoveItem(name, x, y, w, h) -> moved: Infinity_SetArea that takes the item's click shape along (the classic bar's
+// layout, every time it changes; no log line).
+int __cdecl LuaMoveItem(engine::LuaState* L) {
+  auto n = [L](int i) { return static_cast<int>(engine::LuaNumberArg(L, i, 0)); };
+  engine::LuaPushBool(L, engine::MoveUiItem(engine::LuaStringArg(L, 1).c_str(), n(2), n(3), n(4), n(5)));
+  return 1;
+}
+
 void LiveParty(std::string_view id, int v) {
   if (id == "party.formation8") engine::SetFormation8(v != 0);
   else if (id == "party.player_series") engine::SetPlayerSeries(v != 0);
@@ -156,6 +186,10 @@ void InstallParty(const IniMap& ini) {
   engine::SetPlayerSeries(IniBool(ini, "party.player_series", true));
   if (!engine::InstallParty8()) return;
   engine::AddMenuTransform(&PickTransform);
+  if (engine::InstallSavePortraits()) engine::AddMenuTransform(&SaveListTransform);
+  else Log("party: save and load lists keep six portraits: the engine's list code differs from the manifest");
+  if (engine::MoveUiItemAvailable()) dev::AddLuaFunction("PSTF_MoveItem", &LuaMoveItem);
+  else Log("party: the bottom bar's buttons stay in place: the menu item lookup differs from the manifest");
   if (engine::Formation8Hooked()) RegisterLive("party.formation8", &LiveParty);
   if (engine::PlayerSeriesHooked()) RegisterLive("party.player_series", &LiveParty);
   dev::AddLuaFunction("PSTF_PartySeries", &LuaPartySeries);
@@ -169,6 +203,15 @@ void InstallParty(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_UnselectAll", &LuaUnselectAll);
   dev::AddLuaFunction("PSTF_GroupMove", &LuaGroupMove);
   dev::AddLuaFunction("PSTF_ScreenCaches", &LuaScreenCaches);
+}
+
+void InstallPartyBar() {
+  if (!engine::Party8()) return;
+  if (!engine::InstallMenuHook()) {
+    Log("party: no menu hook: portraits 7 and 8 do not show in the bottom bar and Reform Party");
+    return;
+  }
+  engine::AddMenuTransform(&BarTransform);
 }
 
 }  // namespace pstf::party

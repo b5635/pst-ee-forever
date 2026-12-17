@@ -75,8 +75,8 @@ delegated to the original game.
 
 ### 8-member party
 
-Travel with the Nameless One and all seven companions at once. The portrait column grows to eight, and
-every member has their own character record, inventory, spell book and marker on the area map.
+Travel with the Nameless One and all seven companions at once. The portrait column (or the classic
+bottom bar) grows to eight, and every member has their own character record, inventory, spell book and marker on the area map.
 Joining, leaving, saves and scripts all go through the engine's own code. The game's party lists are
 moved to 8-slot copies and every check that assumed six is patched.
 

@@ -47,7 +47,8 @@ their 6-slot arrays; see "Not covered").
   resources that exist. The game ships PORTRT0..5 (3128-byte placeholders); with 7 members the save
   faulted in `CRes::Write(null)` (called from SaveGame+0xC58). We ship PORTRT6/7.BMP (copies of
   PORTRT0) in `data/override` (deploy copies them). `BuildGameSlot` reads PORTRT0..5 for the save
-  list: members 7/8 have no picture there (presentation).
+  list; `engine/save_portraits.cpp` loads 6 and 7 for each row and adds them to its Lua table (hooks on the build/push
+  calls of both `RefreshGameSlots`), `save_list.h` adds the two pictures to the LOAD and SAVE menus.
 - **Formation points** (`CAIGroup::GetOffsets(group, formation, angle, party=1)`, lin 5D92D0 / win
   140125720): area moves (`CGameSprite::LeaveAreaName`, `CScreenWorldMap::EnterArea`,
   `CGameSprite::CompressTime`, the Lua leave-area entries) read point[slot] for every party/portrait
@@ -158,7 +159,6 @@ use of a portrait number as an index:
 - The world screen's first-3/last-3 group hotkeys and portrait number keys stay 6 (members 7/8 are
   selected through their portraits). Banter selection is count-based already
   (`party8_talk.lua` sees all 8 picked).
-- The save list (`BuildGameSlot`) shows PORTRT0..5 only.
 - HUD: checked on screen with 8 (party8_fight shots).
 - Test content, not party size: `CreateCreature("VHAIL")` is the chained statue (ANIMATE 0xF062
   cl_1_Vhailor_Still). The record portrait is "STP" + the body animation resref[4:] (lin UpdateLuaStats

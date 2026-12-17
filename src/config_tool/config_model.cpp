@@ -262,47 +262,20 @@ static std::string ExeStamp() {  // size and write time: when this changes the c
          std::to_string((static_cast<unsigned long long>(d.ftLastWriteTime.dwHighDateTime) << 32) | d.ftLastWriteTime.dwLowDateTime);
 }
 
-static bool LoadInstallCache() {
+static bool LoadExeCache() {
   if (UiGet("inst_checked", "0") != "1" || UiGet("inst_exe_stamp", "") != ExeStamp()) return false;
-  auto n = [](const char* k) { return atoi(UiGet(k, "0").c_str()); };
-  g_inst.exe = static_cast<ExeKind>(n("inst_exe"));
-  g_inst.eeex = n("inst_eeex") != 0;
-  g_inst.baked = static_cast<size_t>(n("inst_baked"));
-  g_inst.hd_areas = n("inst_hd_areas");
-  g_inst.hd_sprites = n("inst_hd_sprites");
-  g_inst.hd_effects = n("inst_hd_effects");
-  g_inst.hd_anims = n("inst_hd_anims");
-  g_inst.hd_portraits = n("inst_hd_portraits");
-  g_inst.voice_files = n("inst_voice");
-  g_inst_time = UiGet("inst_time", "");
+  g_inst.exe = static_cast<ExeKind>(atoi(UiGet("inst_exe", "0").c_str()));
   return true;
 }
 
-static void SaveInstallCache() {
-  auto set = [](const char* k, long long v) { UiSet(k, std::to_string(v).c_str()); };
-  set("inst_exe", static_cast<int>(g_inst.exe));
-  set("inst_eeex", g_inst.eeex);
-  set("inst_baked", static_cast<long long>(g_inst.baked));
-  set("inst_hd_areas", g_inst.hd_areas);
-  set("inst_hd_sprites", g_inst.hd_sprites);
-  set("inst_hd_effects", g_inst.hd_effects);
-  set("inst_hd_anims", g_inst.hd_anims);
-  set("inst_hd_portraits", g_inst.hd_portraits);
-  set("inst_voice", g_inst.voice_files);
+static void SaveExeCache() {
+  UiSet("inst_exe", std::to_string(static_cast<int>(g_inst.exe)).c_str());
   UiSet("inst_exe_stamp", ExeStamp().c_str());
-  SYSTEMTIME t;
-  GetLocalTime(&t);
-  char buf[32];
-  snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute);
-  g_inst_time = buf;
-  UiSet("inst_time", buf);
   UiSet("inst_checked", "1");
 }
 
-void ProbeInstall(bool force) {
-  if (!force && LoadInstallCache()) return;
-  const std::wstring exe = g_game + L"\\Torment.exe";
-  g_inst.exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
+bool ProbeFiles() {
+  const Install was = g_inst;
   g_inst.eeex = !OtherLoaders(g_game).empty();
   g_inst.baked = CountBakedAreas(g_game + L"\\pst_forever\\assets\\lighting");
   const std::wstring hd = g_game + L"\\pst_forever\\assets\\hires";
@@ -312,7 +285,21 @@ void ProbeInstall(bool force) {
   g_inst.hd_anims = CountFiles(hd + L"\\anims\\*.HDS", 5);
   g_inst.hd_portraits = CountFiles(hd + L"\\portraits\\*.*", 5);
   g_inst.voice_files = CountFiles(g_game + L"\\override\\VT*.WAV", 50);
-  SaveInstallCache();
+  SYSTEMTIME t;
+  GetLocalTime(&t);
+  char buf[32];
+  snprintf(buf, sizeof buf, "%04d-%02d-%02d %02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute);
+  g_inst_time = buf;
+  return !(g_inst == was);
+}
+
+void ProbeInstall(bool force) {
+  if (force || !LoadExeCache()) {
+    const std::wstring exe = g_game + L"\\Torment.exe";
+    g_inst.exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
+    SaveExeCache();
+  }
+  ProbeFiles();
 }
 
 std::vector<std::string> CurrentWarnings() {

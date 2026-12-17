@@ -55,7 +55,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
       pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false) ||
-      pstf::IniBool(ini, "menu.ingame_options", false)) {
+      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");
@@ -65,6 +65,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::perf::InstallProbe();
   pstf::smooth::InstallSmooth(ini);
   pstf::tbc::InstallTbc(ini);
+  pstf::party::InstallPartyBar();  // after tbc: its BG3 layout takes the bar's portraits first
   pstf::lighting::InstallLighting(ini);
   pstf::gore::InstallGore(ini);
   pstf::statusfx::InstallStatusFx(ini);

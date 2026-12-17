@@ -18,8 +18,11 @@ constexpr uint32_t kIvory = Bgr(0xEDE2C8), kTan = Bgr(0xC8B48C), kDim = Bgr(0x9A
                    kOrange = Bgr(0xF0A462), kVerdText = Bgr(0x98D6BE), kRedText = Bgr(0xEC9078),
                    kOptText = Bgr(0xD8BC88), kButton = Bgr(0xDEF6F8);
 
+constexpr uint32_t kOffText = Bgr(0x6C665C);  // a control that needs another switch
 constexpr float kHeader = 66, kFooter = 62, kPad = 14;
 constexpr float kCardH = 52, kSubH = 32, kNumH = 36, kGap = 6;
+// The game's own button click. BG's GAM_09 is not in Torment: asking for it plays nothing.
+constexpr const char* kClick = "int_10";
 
 std::string DetailsText(const std::string& blurb, const std::string& details) {
   std::string out = blurb;
@@ -206,15 +209,15 @@ Frame View::Build(const Input& in, const Values& v) {
     if (released) {
       if (drag_.rfind("sld:", 0) == 0) {
         const OptRow* r = row_of(drag_);
-        if (r && drag_value_ >= 0 && int(drag_value_) != v.get(r->id)) set(r->id, int(drag_value_)), sound("GAM_09");
+        if (r && drag_value_ >= 0 && int(drag_value_) != v.get(r->id)) set(r->id, int(drag_value_)), sound(kClick);
       } else if (!press_.empty() && press_ == hover) {
         const std::string& h = hover;
         const int k = std::atoi(h.c_str() + h.find(':') + 1);
         if (h.rfind("nav:", 0) == 0 && k != page_) {
           page_ = k, sel_ = 0, scroll_ = 0;
-          sound("GAM_09");
+          sound(kClick);
         } else if (h.rfind("card:", 0) == 0) {
-          if (k != sel_) sel_ = k, sound("GAM_09");
+          if (k != sel_) sel_ = k, sound(kClick);
         } else if (h.rfind("tog:", 0) == 0) {
           const FeatureView& fv = page.features[k];
           const int nv = v.get(fv.id) ? 0 : 1;
@@ -229,15 +232,15 @@ Frame View::Build(const Input& in, const Values& v) {
           }
         } else if (h == "up") {
           --scroll_;
-          sound("GAM_09");
+          sound(kClick);
         } else if (h == "down") {
           ++scroll_;
-          sound("GAM_09");
+          sound(kClick);
         } else if (h == "done") {
           f.actions.push_back({Action::Close, "", 0});
         } else if (h == "window") {
           f.actions.push_back({Action::Window, "", 0});
-          sound("GAM_09");
+          sound(kClick);
         } else if (h == "reset") {
           if (in.ms - reset_armed_ms_ < 4000) {
             for (const FeatureView& fv : page.features) {
@@ -249,7 +252,7 @@ Frame View::Build(const Input& in, const Values& v) {
           } else {
             reset_armed_ms_ = in.ms;
           }
-          sound("GAM_09");
+          sound(kClick);
         }
       }
       press_.clear(), drag_.clear();
@@ -260,6 +263,18 @@ Frame View::Build(const Input& in, const Values& v) {
     if (a.kind == Action::Set) fresh[a.id] = a.value;
   auto get = [&](const std::string& id) { return fresh.count(id) ? fresh[id] : v.get(id); };
 
+  // what another switch being off takes away
+  auto blocked = [&](const std::string& id) {
+    return BlockedBy(id, [&](const std::string& k) {
+      for (const PageView& p : pages_)
+        for (const FeatureView& fv : p.features) {
+          if (fv.id == k) return get(k);
+          for (const OptRow& r : fv.rows)
+            if (r.id == k) return get(k);
+        }
+      return 1;  // not a key of this window
+    });
+  };
   const PageView& pg = pages_[page_];
   sel_ = std::clamp(sel_, 0, int(pg.features.size()) - 1);
   const FeatureView& feat = pg.features[sel_];
@@ -400,20 +415,24 @@ Frame View::Build(const Input& in, const Values& v) {
         }
         hit(id, r);
         const bool live = v.live(fv.id), pend = v.pending(fv.id);
-        text('C', {r.x + 16, r.y + 5, r.w - 100, 22}, on ? kIvory : kTan, fv.title + (fv.has_switch && !live ? " *" : ""));
+        const Blocker block = blocked(fv.id);
+        const bool off = !block.id.empty();
+        text('C', {r.x + 16, r.y + 5, r.w - 100, 22}, off ? kOffText : (on ? kIvory : kTan), fv.title + (fv.has_switch && !live ? " *" : ""));
         const char* bt = BadgeText(fv.badge);
         const uint32_t bc = fv.badge == Badge::Recommended ? kVerdText : (fv.badge == Badge::NotRecommended ? kRedText : kOptText);
         const float bw = Approx(bt, 11) + 6;
         text('P', {r.x + 16, r.y + 28, bw, 18}, bc, bt);
         std::string note;
         uint32_t nc = kDim;
-        if (!v.need_met(fv.need)) note = "needs a download", nc = kOrange;
+        if (off) note = block.text, nc = kOrange;
+        else if (!v.need_met(fv.need)) note = "needs a download", nc = kOrange;
         else if (pend) note = "restart the game to apply", nc = kOrange;
         text('L', {r.x + 22 + bw, r.y + 28, r.w - bw - 110, 18}, nc, note);
         if (fv.has_switch) {
           const bool val = get(fv.id) != 0, th = hover == tid;
           f.shapes.push_back(Icon(val ? (th ? "gem1" : "gem2") : (th ? "gem3" : "gem0"), {r.Right() - 52, r.y + 8, 36, 36}));
-          hit(tid, {r.Right() - 60, r.y, 56, r.h});
+          if (off) f.shapes.back().tint = Grey(0.4f);
+          else hit(tid, {r.Right() - 60, r.y, 56, r.h});
         }
         y += row.h + kGap;
       } else {
@@ -421,14 +440,19 @@ Frame View::Build(const Input& in, const Values& v) {
         const Rect r{list.x + 14, y, cw - 14, row.h};
         f.shapes.push_back(Sprite("stone", r, 0.3f, Grey(0.62f)));
         const bool live = v.live(o.id), pend = v.pending(o.id);
-        const std::string label = o.label + (live ? "" : " *");
-        const uint32_t lc = pend ? kOrange : kTan;
+        const Blocker block = blocked(o.id);
+        const bool off = !block.id.empty();
+        std::string label = o.label + (live ? "" : " *");
+        // the reason, unless the card above already says it or is itself the switch that is off
+        if (off && block.id != fv.id && block.text != blocked(fv.id).text) label += " (" + block.text + ")";
+        const uint32_t lc = off ? kOffText : (pend ? kOrange : kTan);
         const std::string id = (row.kind == 1 ? "sub:" : "sld:") + std::to_string(row.row);
         if (row.kind == 1) {
           text('L', {r.x + 14, r.y, r.w - 70, r.h}, lc, label);
           const bool val = get(o.id) != 0, th = hover == id;
           f.shapes.push_back(Icon(val ? (th ? "gem1" : "gem2") : (th ? "gem3" : "gem0"), {r.Right() - 42, r.y + 3, 26, 26}));
-          hit(id, r);
+          if (off) f.shapes.back().tint = Grey(0.4f);
+          else hit(id, r);
         } else {
           const float lw = std::floor(r.w * 0.40f);
           text('L', {r.x + 14, r.y, lw - 14, r.h}, lc, label);
@@ -437,11 +461,13 @@ Frame View::Build(const Input& in, const Values& v) {
           const Rect track{r.x + lw + 4, r.y + r.h / 2 - 9, r.w - lw - 92, 18};
           const float u = o.hi > o.lo ? std::clamp(float(val - o.lo) / float(o.hi - o.lo), 0.0f, 1.0f) : 0;
           f.shapes.push_back(Bar("track", track));
+          if (off) f.shapes.back().tint = Grey(0.45f);
           const float kx = track.x + 10 + u * (track.w - 20);
           f.shapes.push_back(Icon(hov ? "knob1" : "knob0", {kx - 13, r.y + 2, 26, r.h - 4}));
-          text('R', {track.Right() + 6, r.y, r.Right() - track.Right() - 14, r.h}, dragging ? kIvory : kGold,
+          if (off) f.shapes.back().tint = Grey(0.4f);
+          text('R', {track.Right() + 6, r.y, r.Right() - track.Right() - 14, r.h}, off ? kOffText : (dragging ? kIvory : kGold),
                FormatValue(val, o.unit));
-          hit(id, {track.x - 4, r.y, track.w + 8, r.h});
+          if (!off) hit(id, {track.x - 4, r.y, track.w + 8, r.h});
         }
         y += row.h + 2;
         if (i + 1 >= rows.size() || rows[i + 1].kind == 0) y += kGap - 2;
@@ -498,6 +524,10 @@ Frame View::Build(const Input& in, const Values& v) {
       text('L', {right.x + 4, y, right.w - 8, 18}, kDim,
            v.live(feat.id) ? "Takes effect at once." : "Takes effect the next time you start the game.");
     y += 22;
+    if (const Blocker block = blocked(feat.id); !block.id.empty()) {
+      text('L', {right.x + 4, y, right.w - 8, 18}, kOrange, block.text + ".");
+      y += 22;
+    }
     if (!v.need_met(feat.need)) {
       text('L', {right.x + 4, y, right.w - 8, 36}, kOrange, NeedNote(feat.need));
       y += 40;

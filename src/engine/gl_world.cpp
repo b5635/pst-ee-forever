@@ -328,6 +328,28 @@ void PutTexField(uint32_t field) {
   *reinterpret_cast<uint32_t*>(g_tex_state) = (v & ~sym::kTexStateMask) | field;
   ++g_tex_kept;
 }
+// The outline the engine's shader would draw round the quad being queued (symbols.h kToneMask). Addresses are read out of
+// the flush's own instructions at install.
+uint64_t g_select_colors = 0, g_blur_amount = 0;  // 0 = not found: outlines stay the engine's
+bool g_outline_fix = true;                        // probe: SetOutlineFix
+void ReadOutline(EngineSpriteDraw* d) {
+  d->outline = kOutlineNone;
+  if (!g_outline_fix || !g_tex_state || !g_select_colors || !g_blur_amount) return;
+  const uint32_t slot = R<uint32_t>(g_tex_state) & sym::kToneSlotMask;
+  if (slot == sym::kToneSprite) {
+    d->outline = kOutlineRim;
+    d->outline_blur = R<float>(g_blur_amount);
+    for (int i = 0; i < 2; ++i) d->outline_step[i] = 0.0005f * float(R<int>(g_scratch + 4ull * uint64_t(i)));  // width, height
+  } else if (slot == sym::kToneSelect) {
+    d->outline = kOutlineHighlight;
+    const uint64_t c = g_select_colors + uint64_t(sym::kSelectColorSize) * (R<uint32_t>(g_tex_state + 4) & 7u);
+    for (int i = 0; i < 4; ++i) d->outline_rgba[i] = R<float>(c + 4ull * uint64_t(i));
+  }
+}
+void PutTone(uint32_t bits) {
+  const uint32_t v = R<uint32_t>(g_tex_state);
+  *reinterpret_cast<uint32_t*>(g_tex_state) = (v & ~sym::kToneMask) | (bits & sym::kToneMask);
+}
 std::string ScratchDump() {
   std::string s;
   if (!g_scratch) return s;
@@ -523,12 +545,16 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     rep_after = ReadScratch();
     WriteScratch(region);  // the flush reset the quad's region
     PutTexField(tex);      // and may have left the other surface's texture current
+    if (replace && !rep_cell.fx) ReadOutline(&rep_cell);
   }
   constexpr uint32_t kBlendBits = 0x208u | 0x20000000u;
   // Creatures go into the module's buffer with the normal blend, effects with the screen blend: over nothing that
   // leaves their colour and alpha exactly as the engine's shader gave them (SRC_ALPHA would multiply them).
   const uint32_t to_buffer = (draw_flags & ~kBlendBits) | (rep_cell.fx ? 8u : 0u);
+  const uint32_t tone = rep_cell.outline ? R<uint32_t>(g_tex_state) : 0;
+  if (rep_cell.outline) PutTone(0);  // the plain shader: the module draws the outline
   r = g_render_texture(x, y, frame, size, clip, clip2, replace ? to_buffer : draw_flags);
+  if (rep_cell.outline) PutTone(tone);
   if (trace) {
     tr += "; queued " + ScratchDump();
     Log("gl_world: replace %s %u/%u at %d,%d frame %d,%d..%d,%d: %s", rep_cell.resref, rep_cell.cycle, rep_cell.frame, x, y, frame[0], frame[1],
@@ -672,6 +698,14 @@ bool InstallGlowGather() {
   } else {
     Log("lighting: draw state reference changed: re-drawn quads keep whatever texture the flush left");
   }
+  const sym::Symbol *sel = Find(sym::kRvaSelectColorLea), *blur = Find(sym::kRvaBlurAmountRead);
+  if (sel && blur && CheckSymbol(*sel) && CheckSymbol(*blur)) {
+    g_select_colors = sym::kImageBase + R<uint32_t>(sym::kImageBase + sel->rva + 4);  // lea r8, [rcx*8+disp32]
+    const uint64_t at = sym::kImageBase + blur->rva;                                  // movss xmm1, [rip+disp32]: 8 bytes
+    g_blur_amount = at + 8ull + R<uint32_t>(at + 4);
+  } else {
+    Log("lighting: outline colours not found: sprite outlines and highlights do not follow HD creatures");
+  }
   if (!g_scratch_ok)
     Log("lighting: scratch surface reference changed: no emissive/coverage/mask re-draws");
   else
@@ -735,6 +769,7 @@ void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_
 
 void SetReplaceTrace(int n) { g_rep_trace = n; }
 uint64_t TexFieldFixes() { return g_tex_kept; }
+void SetOutlineFix(bool on) { g_outline_fix = on; }
 void SetTexFieldFix(bool on) { g_tex_fix = on; }
 
 void ScratchQuad(uint64_t* base, int xy[4]) {

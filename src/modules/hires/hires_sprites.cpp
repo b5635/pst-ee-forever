@@ -272,6 +272,43 @@ void main() {
 }
 )";
 
+// The outline of a creature (Baldur.lua "Use Sprite Outlines", "Use Character Highlights"), the engine's FPSPRITE.GLSL and
+// FPSELECT.GLSL done on the finished HD creature (u_body, premultiplied, window px) so it follows the smooth edge.
+// u_px = window px per x1 pixel: the engine's widths are in those.
+const char* kFsOutline = R"(#version 130
+uniform sampler2D u_hd;
+uniform vec2 u_px, u_mask_size;
+uniform int u_fx;      // 1 rim, 2 highlight
+uniform vec4 u_rect;   // highlight: colour; rim: x = uSpriteBlurAmount, yz = x1 px between samples
+void main() {
+  vec4 body = texelFetch(u_hd, ivec2(gl_FragCoord.xy), 0), line;
+  if (body.a > 0.996) {
+    gl_FragColor = body;
+    return;
+  }
+  if (u_fx == 1) {  // the sprite's mean over 5x5 samples, made solid by the blur amount
+    vec4 sum = vec4(0.0);
+    for (int j = -2; j <= 2; ++j)
+      for (int i = -2; i <= 2; ++i) sum += texture(u_hd, (gl_FragCoord.xy + vec2(i, j) * u_rect.yz * u_px) / u_mask_size);
+    sum /= 25.0;
+    float a = clamp(sum.a * u_rect.x, 0.0, 1.0);
+    line = vec4(sum.rgb * a, a);
+  } else {  // full on the body's edge, gone 3 x1 pixels further out
+    float near = 100.0;
+    for (int j = -8; j <= 8; ++j)
+      for (int i = -8; i <= 8; ++i) {
+        vec2 o = vec2(i, j) * 0.5;
+        float d = length(o);
+        if (d >= near || d > 4.0) continue;
+        if (texture(u_hd, (gl_FragCoord.xy + o * u_px) / u_mask_size).a > 0.4) near = d;
+      }
+    float k = 1.0 - clamp((near - 0.5) / 3.0, 0.0, 1.0);
+    line = vec4(u_rect.rgb * k * k, k) * u_rect.a;
+  }
+  gl_FragColor = body + line * (1.0 - body.a);
+}
+)";
+
 struct Sprite {
   bool ok = false, anim = false;  // anim: an area animation
   std::wstring path;
@@ -295,6 +332,11 @@ struct Program {
   int flat = -1, px_of = -1, t = -1, from = -1, flow = -1, flow_px = -1, rect = -1, to_rect = -1, ahead = -1, from_rect = -1, flow_rect = -1;
 };
 Program g_prog, g_prog_reg;  // version 1 / 2 files
+Program g_prog_outline;
+unsigned g_body_tex = 0, g_body_fbo = 0;  // a creature with an outline: its finished picture, as large as the mask
+uint64_t g_rims = 0, g_highlights = 0;    // outlines drawn
+int g_outline_px = -1;                    // probe: pixels of the highlight's colour round the last highlighted creature
+bool g_outline_measure = false;           // probe: count them at the next one
 using SpriteMap = std::map<std::string, Sprite>;
 SpriteMap g_sprites, g_effects;  // every .HDS found at install (hires\\sprites, hires\\effects), tables read on first use
 bool g_fx_on = false;
@@ -433,8 +475,11 @@ bool SetUpGl() {
     Log("hires: sprites off, OpenGL: %s", miss.empty() ? "no compressed textures" : miss.c_str());
     return false;
   }
-  if (!MakeProgram(kFs, &g_prog) || !MakeProgram(kFsRegions, &g_prog_reg)) return false;
+  if (!MakeProgram(kFs, &g_prog) || !MakeProgram(kFsRegions, &g_prog_reg) ||
+      !MakeProgram(kFsOutline, &g_prog_outline))
+    return false;
   g_gl.GenFramebuffers(1, &g_mask_fbo);
+  g_gl.GenFramebuffers(1, &g_body_fbo);
   g_gl_ok = true;
   // The card's memory: NVIDIA (GL_NVX_gpu_memory_info, dedicated KB) or AMD (GL_ATI_meminfo, free texture KB). Others: unknown.
   while (g_gl.GetError && g_gl.GetError()) {
@@ -839,7 +884,13 @@ bool Begin() {
     gl.TexImage2D(kTex2D, 0, int(kRgba8), w, h, 0, kRgba, kUByte, nullptr);
     gl.BindFramebuffer(kFramebuffer, g_mask_fbo);
     gl.FramebufferTexture2D(kFramebuffer, kColor0, kTex2D, g_mask_tex, 0);
-    const bool complete = gl.CheckFramebufferStatus(kFramebuffer) == kFbComplete;
+    bool complete = gl.CheckFramebufferStatus(kFramebuffer) == kFbComplete;
+    if (!g_body_tex) g_body_tex = NewTexture(kLinear);
+    gl.BindTexture(kTex2D, g_body_tex);
+    gl.TexImage2D(kTex2D, 0, int(kRgba8), w, h, 0, kRgba, kUByte, nullptr);
+    gl.BindFramebuffer(kFramebuffer, g_body_fbo);
+    gl.FramebufferTexture2D(kFramebuffer, kColor0, kTex2D, g_body_tex, 0);
+    complete = complete && gl.CheckFramebufferStatus(kFramebuffer) == kFbComplete;
     engine::RestoreGlState(gl, saved);
     if (!complete) {
       Log("hires: sprite buffer %dx%d incomplete; sprites off", w, h);
@@ -889,6 +940,56 @@ void LogBuffer(const engine::EngineSpriteDraw& c, const lighting::ViewMap& vm, c
       blit[3], flags, static_cast<unsigned long long>(n), double(s[0]) / d, double(s[1]) / d, double(s[2]) / d, double(s[3]) / d,
       static_cast<unsigned long long>(hist[0]), static_cast<unsigned long long>(hist[1]), static_cast<unsigned long long>(hist[2]),
       static_cast<unsigned long long>(hist[3]));
+}
+
+// Probe: pixels near the highlight's colour in the window rect round the creature, as the world shows them now.
+int CountColour(int l, int b, int r, int t, const float rgba[4]) {
+  l = std::max(l, 0), b = std::max(b, 0), r = std::min(r, g_mask_w), t = std::min(t, g_mask_h);
+  if (r <= l || t <= b) return 0;
+  std::vector<uint8_t> px(size_t(r - l) * size_t(t - b) * 4);
+  g_gl.BindFramebuffer(kReadFb, unsigned(g_prev_fbo));
+  g_gl.ReadPixels(l, b, r - l, t - b, kRgba, kUByte, px.data());
+  int n = 0;
+  for (size_t i = 0; i < px.size(); i += 4) {
+    bool is = true;
+    for (int k = 0; k < 3; ++k) is = is && std::abs(int(px[i + size_t(k)]) - int(rgba[k] * 255.0f)) < 60;
+    n += is;
+  }
+  return n;
+}
+
+// The creature in g_body_tex with its outline, over the engine's target. x0..y1: the creature's quad, draw space.
+void DrawOutline(const engine::EngineSpriteDraw& c, const lighting::ViewMap& vm, const engine::GlState& saved, float x0, float y0,
+                 float x1, float y1) {
+  auto& gl = g_gl;
+  gl.BindFramebuffer(kDrawFb, unsigned(g_prev_fbo));
+  gl.ColorMask(saved.color_mask[0] != 0, saved.color_mask[1] != 0, saved.color_mask[2] != 0, saved.color_mask[3] != 0);
+  if (saved.scissor) gl.Enable(kScissor);
+  const Program& p = g_prog_outline;
+  gl.UseProgram(p.id);
+  gl.Uniform2f(p.target, float(saved.viewport[2]), float(saved.viewport[3]));
+  gl.Uniform1i(p.hd, 0);
+  gl.Uniform1i(p.fx, c.outline);
+  gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
+  gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
+  if (c.outline == engine::kOutlineHighlight)
+    gl.Uniform4f(p.rect, c.outline_rgba[0], c.outline_rgba[1], c.outline_rgba[2], c.outline_rgba[3]);
+  else
+    gl.Uniform4f(p.rect, c.outline_blur, c.outline_step[0], c.outline_step[1], 0);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, g_body_tex);
+  constexpr float kReach = 4.0f;  // x1 px the outline goes past the body
+  const float xs[4] = {x0 - kReach, x1 + kReach, x1 + kReach, x0 - kReach}, ys[4] = {y0 - kReach, y0 - kReach, y1 + kReach, y1 + kReach};
+  gl.Begin(kQuads);
+  for (int i = 0; i < 4; ++i) {
+    float px, py;
+    lighting::ToPhys(vm, xs[i], ys[i], &px, &py);
+    gl.Vertex2f(px, py);
+  }
+  gl.End();
+  if (c.outline == engine::kOutlineRim && g_rims == 0)
+    Log("hires: sprite outlines on: blur %.1f, samples %.2f x %.2f px apart", c.outline_blur, c.outline_step[0], c.outline_step[1]);
+  ++(c.outline == engine::kOutlineHighlight ? g_highlights : g_rims);
 }
 
 void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint32_t flags) {
@@ -972,6 +1073,14 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       case 0x208: gl.BlendFuncSeparate(0x0300 /*SRC_COLOR*/, kOne, 0x0300, kOne); break;
       default: gl.BlendFuncSeparate(kOne, kOneMinusSrcA, kOne, kOneMinusSrcA);
     }
+    const bool outline = c.outline && !again;  // the copies are the body alone
+    if (outline) {
+      gl.BindFramebuffer(kDrawFb, g_body_fbo);
+      gl.ColorMask(1, 1, 1, 1);
+      gl.Disable(kScissor);
+      gl.ClearColor(0, 0, 0, 0);
+      gl.Clear(0x4000);
+    }
     const HdRect r = PlaceHd(g_cur->file.frames[size_t(g_cur_index)], g_cur->file.margin, c.anchor_x, c.anchor_y, c.mirror != 0);
     // Cover the engine's whole blit too: effects attached to the creature can reach past its frame.
     float x0 = r.x0 < blit[0] ? r.x0 : float(blit[0]), y0 = r.y0 < blit[1] ? r.y0 : float(blit[1]),
@@ -991,6 +1100,16 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.Vertex2f(px, py);
     }
     gl.End();
+    if (outline) DrawOutline(c, vm, saved, x0, y0, x1, y1);
+    if (!again && g_outline_measure && (flags & 0x10000000u)) {  // the creature under the cursor
+      g_outline_measure = false;
+      float l, t, rt, b;
+      lighting::ToPhys(vm, x0 - 4, y0 - 4, &l, &t);
+      lighting::ToPhys(vm, x1 + 4, y1 + 4, &rt, &b);
+      const float green[4] = {0, 1, 0, 1};
+      g_outline_px = CountColour(int(std::min(l, rt)), int(std::min(t, b)), int(std::max(l, rt)), int(std::max(t, b)),
+                                 c.outline == engine::kOutlineHighlight ? c.outline_rgba : green);
+    }
     if (!again) ++g_res_draws[c.resref];  // probe PSTF_HiresDrawn: which .HDS files are really drawn
     if (c.fx) {
       if (!again && g_fx_dump > 0) {
@@ -1148,6 +1267,21 @@ int __cdecl LuaSprites(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_HiresOutline([fix[, measure]]) (fix 0 = the old way, the engine's outline shader into our buffer: the toggle check;
+// measure 1 = count at the next highlighted HD creature) -> "rims=.. highlights=.. px=.." (draws since the start; px =
+// pixels of the highlight's colour round that creature, -1 = none measured yet).
+int __cdecl LuaOutline(engine::LuaState* L) {
+  const int fix = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (fix >= 0) engine::SetOutlineFix(fix != 0);
+  if (engine::LuaNumberArg(L, 2, 0) != 0) g_outline_measure = true, g_outline_px = -1;
+  char b[120];
+  snprintf(b, sizeof b, "rims=%llu highlights=%llu px=%d", static_cast<unsigned long long>(g_rims),
+           static_cast<unsigned long long>(g_highlights), g_outline_px);
+  Log("lua: PSTF_HiresOutline -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
 // PSTF_HiresDrawn([PREFIX]) -> "WMTREZR=12,WMTSCRL=3": replacement draws per .HDS resref since the start (the
 // re-draws that put an HD picture over the engine's), PREFIX filters by resref prefix, case-insensitive.
 // Test probe: which sprites the module really draws — the loot piles' ground icons (WMT*, ground_bams.txt) too.
@@ -1244,6 +1378,7 @@ void FindFiles(const std::wstring& dir, const wchar_t* pattern, Map* out) {
 void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_HiresDrawn", &LuaDrawn);
+  dev::AddLuaFunction("PSTF_HiresOutline", &LuaOutline);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible

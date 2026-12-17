@@ -88,6 +88,7 @@ TEST_CASE("party rules: the save guard rebuilds a broken join order") {
 
 // Reform Party (pick_party.h): the engine's six-slot WORLD_PICKPARTY, built as UI.MENU writes it.
 #include "modules/party/pick_party.h"
+#include "modules/party/save_list.h"
 
 static std::string PickMenu() {
   static const int kX[6] = {252, 334, 417, 501, 585, 669};
@@ -138,4 +139,31 @@ TEST_CASE("party pick: Reform Party gets eight portrait slots left of the button
   CHECK(party::PickPartyLayout(ui, 6, &why) == ui && !why.empty());
   CHECK(party::PickPartyLayout(out, 8, &why) == out && why == "the menu already has a seventh slot");
   CHECK(party::PickPartyLayout("menu\n{\n}\n", 8, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
+}
+
+TEST_CASE("party saves: the save and load rows get portraits 7 and 8") {
+  std::string ui;
+  for (const char* menu : {"LOAD", "SAVE"}) {
+    ui += std::string("menu\n{\n\tname '") + menu + "'\n\tlist\n\t{\n\t\tcolumn\n\t\t{\n";
+    for (int k = 0; k < 6; ++k) {
+      const std::string n = std::to_string(k);
+      ui += "\t\t\tlabel\n\t\t\t{\n\t\t\t\tarea " + std::to_string(345 + 28 * k) + " 66 27 27\n\t\t\t\tenabled\t\t \"gameSaves.files[rowNumber].hasPortrait" + n +
+            "\"\n\t\t\t\tbitmap res \"gameSaves.files[rowNumber].portrait" + n + "\"\n\t\t\t\talign center center\n\t\t\t}\n";
+    }
+    ui += "\t\t}\n\t\tarea -3 80 1024 598\n\t}\n}\n";
+  }
+  std::string why = "x";
+  const std::string out = party::SaveListLayout(ui, 8, &why);
+  CHECK(why.empty());
+  CHECK(Count(out, "area 513 66 27 27") == 2 && Count(out, "area 541 66 27 27") == 2);  // 28 px apart, both menus
+  for (int k = 0; k < 8; ++k) {
+    const std::string n = std::to_string(k);
+    CHECK_MSG(Count(out, "].portrait" + n + "\"") == 2, n.c_str());
+    CHECK_MSG(Count(out, "].hasPortrait" + n + "\"") == 2, n.c_str());
+  }
+  CHECK(Count(out, "{") == Count(out, "}") && Count(out, "label") == 16);
+  CHECK(out.find("].portrait7\"") < out.find("area -3 80"));  // inside the row
+  CHECK(party::SaveListLayout(ui, 6, &why) == ui && !why.empty());
+  CHECK(party::SaveListLayout(out, 8, &why) == out && why == "the save rows already have a seventh portrait");
+  CHECK(party::SaveListLayout("menu\n{\n}\n", 8, &why) == "menu\n{\n}\n" && !why.empty());
 }

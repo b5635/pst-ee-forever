@@ -94,6 +94,7 @@ TEST_CASE("options panel: the button goes inside ESC_MENU, the row inside Option
   const size_t esc_end = out.find("\n}\n", esc);
   CHECK(ours > esc && ours < esc_end);
   CHECK(out.find("action \"Infinity_PushMenu('PSTF_OPTIONS')\"") < esc_end);
+  CHECK(out.find("sound \"\"", ours) < esc_end);  // one click: the window's own, as it opens
   const size_t table = out.find("OptionsButtons =");
   const size_t row = out.find("menu = \"PSTF_OPTIONS\"");
   CHECK(row > table && row < out.find("\n}\n", table));
@@ -211,6 +212,11 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   bool set = false;
   for (const Action& a : f.actions) set |= a.kind == Action::Set && a.id == "tbc.enabled" && a.value == 1;
   CHECK(set);
+  int clicks = 0;  // the gem going on: the engine's "on" sound, one that Torment ships
+  for (const Action& a : f.actions) clicks += a.kind == Action::Sound && a.id == "int_01";
+  CHECK(clicks == 1);
+  fk.val["tbc.enabled"] = 1;  // saved: the card's parts come alive
+  v.Build(At(1366, 768, -1, -1, false), fk.Make());
   CHECK(v.HitRect("sub:0").w > 0);  // tbc.turn_based
   const Rect s = v.HitRect("sld:1");
   CHECK(s.w > 0);
@@ -222,6 +228,9 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   CHECK(set);
   f = Click(v, fk, "nav:" + std::to_string(v.PageOf("light")));
   CHECK(v.Page() == v.PageOf("light"));
+  clicks = 0;
+  for (const Action& a : f.actions) clicks += a.kind == Action::Sound && a.id == "int_10";
+  CHECK(clicks == 1);
   CHECK(f.preview.still == "lighting_before.jpg" && f.preview.after == "lighting_after.jpg");
   f = Click(v, fk, "reset", 1366, 768, 2000);
   int sets = 0;
@@ -234,6 +243,38 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   bool closed = false;
   for (const Action& a : f.actions) closed |= a.kind == Action::Close;
   CHECK(closed);
+}
+
+TEST_CASE("options: a switch that needs another one says which, and takes no clicks") {
+  const std::vector<IniEntry> ini = Shipped();
+  std::set<std::string> ids;
+  for (const IniEntry& e : ini) ids.insert(e.Id());
+  for (const Dependency& d : Dependencies()) {  // no stale or mistyped key
+    CHECK_MSG(ids.count(d.id), d.id);
+    for (const char* p : d.any) CHECK_MSG(ids.count(p), p);
+  }
+  std::map<std::string, int> val;
+  auto get = [&](const std::string& k) { return val.count(k) ? val[k] : 1; };
+  val["party.size"] = 8;
+  CHECK(BlockedBy("lighting.shadow_fall", get).id.empty());
+  val["lighting.enabled"] = 0;  // the top one is named, not the parent in between
+  CHECK(BlockedBy("lighting.shadow_fall", get).text == "Requires Dynamic lighting");
+  val["lighting.enabled"] = 1, val["dialogue.rolls"] = 0;
+  CHECK(BlockedBy("rolls.die_3d", get).id.empty());  // lock rolls still use it
+  val["locks.rolls"] = 0;
+  CHECK(BlockedBy("rolls.die_3d", get).text == "Requires Dialogue ability rolls or Lock rolls");
+  val["party.size"] = 7;
+  CHECK(BlockedBy("party.formation8", get).text == "Requires Party size 8");
+
+  View v(BuildPages(ini));
+  Fake fk;
+  fk.val["tbc.enabled"] = 0;
+  v.Open(v.PageOf("combat"));
+  v.Build(At(1366, 768, -1, -1, false), fk.Make());
+  v.Build(At(1366, 768, -1, -1, false), fk.Make());
+  CHECK(v.HitRect("tog:0").w > 0);  // the switch itself
+  CHECK(v.HitRect("sub:0").w == 0 && v.HitRect("sld:1").w == 0);
+  CHECK(v.HitRect("tog:1").w == 0 && v.HitRect("card:1").w > 0);  // still readable
 }
 
 TEST_CASE("options window: preview media decode (WIC still, Media Foundation video)") {

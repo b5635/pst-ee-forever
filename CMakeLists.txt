@@ -96,6 +96,7 @@ add_library(pst_forever SHARED
   src/core/shot.cpp
   src/engine/sprites.cpp
   src/engine/party.cpp
+  src/engine/save_portraits.cpp
   src/engine/menu.cpp
   src/engine/render.cpp
   src/engine/combat.cpp

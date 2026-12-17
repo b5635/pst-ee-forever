@@ -824,6 +824,17 @@ constexpr uint32_t kScratchStride = 48, kOffScratchX = 8, kOffScratchY = 12;
 inline constexpr uint8_t kTexStateReadBytes[] = {0x8B, 0x05, 0x7C, 0x5B, 0xB6, 0x05};  // -> 14601ADC0
 constexpr uint32_t kRvaTexStateRead = 0x4B523E, kTexStateMask = 0x3FE00000u;
 constexpr uint64_t kVaTexState = 0x14601ADC0ull;
+// Sprite outlines: DrawColorTone (lin 63BEF0 / win 14049C2E0) puts the tone into bits 17..19 of the same dword and the
+// program slot into bits 0..3. Creature blits use 5 = fpSPRITE ("Use Sprite Outlines": the sprite blurred over 5x5 texels
+// behind it, a dark rim) and 7 = fpSELECT ("Use Character Highlights": the creature under the cursor, blit flag
+// 0x10000000, 3 texels of the selection colour round it). DrawSetSelectionColor (lin 63C040 / win 14049C5E0): low 3 bits
+// of the next dword = the colour, an entry of 24 bytes whose first four floats are the flush's uSelectionColor
+// (1404B5639 `lea rcx,[rax+rax*2]`, 1404B563D `lea r8,[rcx*8+65E710h]`, + image base). uSpriteBlurAmount = the float the
+// flush reads at 1404B55AD (Baldur.lua Graphics/Sprite Blur Amount, 5.0; written by DrawBlurAmount win 14049C240).
+inline constexpr uint8_t kSelectColorLeaBytes[] = {0x4C, 0x8D, 0x04, 0xCD, 0x10, 0xE7, 0x65, 0x00};
+inline constexpr uint8_t kBlurAmountReadBytes[] = {0xF3, 0x0F, 0x10, 0x0D, 0xFF, 0x58, 0xB6, 0x05};  // -> 14601AEB4
+constexpr uint32_t kRvaSelectColorLea = 0x4B563D, kRvaBlurAmountRead = 0x4B55AD;
+constexpr uint32_t kToneMask = 0x000E000Fu, kToneSlotMask = 0xFu, kToneSprite = 5, kToneSelect = 7, kSelectColorSize = 24;
 // The target of an engine `lea reg, [rip+disp32]` (REX.W 8D 05 disp32: 7 bytes) standing at `site`.
 // Takes a data address from the bytes we verified at run time rather than folding a constant: a
 // constant destination address can be folded into an SSE store that cannot encode it (gl_world.cpp).
@@ -979,6 +990,39 @@ inline constexpr uint8_t kOverMenuBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48,
 inline constexpr uint8_t kChitinMouseBytes[] = {0x48, 0x8B, 0x0D, 0xE8, 0x65, 0x42, 0x00, 0x48, 0x8B, 0x89, 0xD0, 0x0F, 0x00, 0x00};
 constexpr uint32_t kRvaOverMenu = 0x458370, kRvaChitinMouse = 0x305C89, kOffChitinMouse = 0xFD0;
 constexpr size_t kOverMenuCopy = 5;
+
+// --- menu item by name, with its click shape -------------------------------------------------------
+// lin 57CAB0 / win 140453C10: uiItem* of the item called `name` (Lua table lookup), 0 if there is none; the lookup of
+// Infinity_SetArea (lin 57CFC0 / win 140449370), which writes the item's area, x y w h at +0x40..+0x4C, and nothing else.
+// boundingPoints (the bar's wheel buttons) become menu coordinates once, as the menu is parsed (convertPointsToCPoints lin
+// 58D220 / win 14045B060: area x y + point, array of x,y at +0x398, count +0x3A0), and IsPointInBounds (lin 5825D0 / win
+// 14044A500) wants the mouse inside both: a moved item must have its points moved too or it never takes a click.
+inline constexpr uint8_t kUiFindItemBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9, 0x48, 0x8D, 0x15, 0x58, 0xA0, 0x1F, 0x00};
+constexpr uint32_t kRvaUiFindItem = 0x453C10;
+constexpr uint32_t kOffUiItemX = 0x40, kOffUiItemY = 0x44, kOffUiItemW = 0x48, kOffUiItemH = 0x4C, kOffUiItemPoints = 0x398,
+                   kOffUiItemPointCount = 0x3A0;
+
+// --- save list portraits ---------------------------------------------------------------------------
+// CScreenLoad/CScreenSave::RefreshGameSlots (lin 3FEF10 / 40C940; win call sites below) build one CSaveGameSlot per save
+// (CInfGame::BuildGameSlot lin 38F5A0 / win 1402D1860: game, CString name, CString folder, import flag; both strings are
+// destroyed by it; six CResBitmap of 0x90 bytes from +0xA0 for PORTRT0..5.BMP) and push its Lua table
+// (CInfGame::PushGameSlot lin 3A3FB0 / win 1402EAB50: portraitN = the bitmap's address, hasPortraitN = file there), which
+// stays on top of the stack. drawItem (lin 58F620) copies the bitmap's fields at every draw.
+inline constexpr uint8_t kLoadBuildSlotCallBytes[] = {0xE8, 0x18, 0x73, 0xF9, 0xFF};
+inline constexpr uint8_t kLoadPushSlotCallBytes[] = {0xE8, 0xE9, 0x05, 0xFB, 0xFF};
+inline constexpr uint8_t kSaveBuildSlotCallBytes[] = {0xE8, 0xC8, 0xD2, 0xF8, 0xFF};
+inline constexpr uint8_t kSavePushSlotCallBytes[] = {0xE8, 0x99, 0x65, 0xFA, 0xFF};
+constexpr uint32_t kRvaLoadBuildSlotCall = 0x33A543, kRvaLoadPushSlotCall = 0x33A562, kRvaSaveBuildSlotCall = 0x344593,
+                   kRvaSavePushSlotCall = 0x3445B2;
+// CResBitmap::CResBitmap() lin 64DFC0 / win 14047D300; dimmServiceFromFile(CRes*, path, id, default id) win 14048CAC0 (reads
+// a file into the resource after freeing what it held, 0 = no such file; called by BuildGameSlot for each BMP).
+inline constexpr uint8_t kResBitmapCtorBytes[] = {0x33, 0xD2, 0x66, 0xC7, 0x41, 0x50, 0x00, 0x00};
+inline constexpr uint8_t kServiceFromNamedFileBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x40};
+inline constexpr uint8_t kLuaPushLightUserdataBytes[] = {0x48, 0x8B, 0x41, 0x10, 0x48, 0x89, 0x10, 0xC7, 0x40, 0x08, 0x02, 0x00, 0x00, 0x00, 0x48, 0x83, 0x41, 0x10, 0x10, 0xC3};
+inline constexpr uint8_t kLuaSetFieldBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x4D, 0x8B, 0xD0, 0x48, 0x8B, 0xD9};
+constexpr uint32_t kRvaResBitmapCtor = 0x47D300, kRvaServiceFromNamedFile = 0x48CAC0, kRvaLuaPushLightUserdata = 0x0E45F0,
+                   kRvaLuaSetField = 0x0E49E0;
+constexpr size_t kSizeResBitmap = 0x90;
 
 #define PSTF_SYM(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev}
 // The same for an engine function we call and never patch (CheckSymbol lets another mod's jump in it pass).
@@ -1734,6 +1778,15 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("UseItem.ability", kRvaActionAbility, kActionAbilityBytes, "lin 4D5180 / win 14043682A"),
     PSTF_SYM("SpellPoint.dest", kRvaActionDest, kActionDestBytes, "lin 4CAE50 / win 14042F7D6"),
     PSTF_SYM("uiIsPointOverMenu", kRvaOverMenu, kOverMenuBytes, "lin 58C040 / win 140458370"),
+    PSTF_FN("uiFindItem", kRvaUiFindItem, kUiFindItemBytes, "lin 57CAB0 / win 140453C10"),
+    PSTF_SYM("CScreenLoad::RefreshGameSlots.BuildGameSlot", kRvaLoadBuildSlotCall, kLoadBuildSlotCallBytes, "lin 3FEF10 / win 14033A543"),
+    PSTF_SYM("CScreenLoad::RefreshGameSlots.PushGameSlot", kRvaLoadPushSlotCall, kLoadPushSlotCallBytes, "lin 3FEF10 / win 14033A562"),
+    PSTF_SYM("CScreenSave::RefreshGameSlots.BuildGameSlot", kRvaSaveBuildSlotCall, kSaveBuildSlotCallBytes, "lin 40C940 / win 140344593"),
+    PSTF_SYM("CScreenSave::RefreshGameSlots.PushGameSlot", kRvaSavePushSlotCall, kSavePushSlotCallBytes, "lin 40C940 / win 1403445B2"),
+    PSTF_FN("CResBitmap::CResBitmap", kRvaResBitmapCtor, kResBitmapCtorBytes, "lin 64DFC0 / win 14047D300"),
+    PSTF_FN("dimmServiceFromFile.path", kRvaServiceFromNamedFile, kServiceFromNamedFileBytes, "lin BuildGameSlot 38F5A0 / win 14048CAC0"),
+    PSTF_FN("lua_pushlightuserdata", kRvaLuaPushLightUserdata, kLuaPushLightUserdataBytes, "lin 6A1AF0 / win 1400E45F0"),
+    PSTF_FN("lua_setfield", kRvaLuaSetField, kLuaSetFieldBytes, "lin 6A2380 / win 1400E49E0"),
     PSTF_SYM("GetWorldCoordinates.mouse", kRvaChitinMouse, kChitinMouseBytes, "lin 3A8160 / win 140305C89"),
     PSTF_FN("CGameSprite::Enemy", kRvaEnemy, kEnemyBytes, "lin 4AEA80 / win 140408B00"),
     PSTF_FN("CGameSprite::UnapplySpell", kRvaUnapplySpell, kUnapplySpellBytes, "lin 523AC0 / win 1403ED230"),
@@ -1920,6 +1973,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("DrawColor_GL.store", kRvaDrawColorStore, kDrawColorStoreBytes, "lin 63C1F0 / win 1404B4726"),
     PSTF_SYM("DrawLockSurface_GL.scratch", kRvaScratchLea, kScratchLeaBytes, "lin 63B8B0 / win 1404B6BDB"),
     PSTF_SYM("DrawFlush_GL.texture state", kRvaTexStateRead, kTexStateReadBytes, "lin 63A370 / win 1404B523E"),
+    PSTF_SYM("DrawFlush_GL.selection colour", kRvaSelectColorLea, kSelectColorLeaBytes, "lin 63A370 / win 1404B563D"),
+    PSTF_SYM("DrawFlush_GL.blur amount", kRvaBlurAmountRead, kBlurAmountReadBytes, "lin 63A370 / win 1404B55AD"),
     PSTF_SYM("DrawBeginScaled_GL.flush", kRvaBeginScaledFlushCall, kBeginScaledFlushCallBytes, "win 1404B4405"),
     PSTF_SYM("DrawEndScaled_GL.flush", kRvaEndScaledFlushCall, kEndScaledFlushCallBytes, "win 1404B4E64"),
     PSTF_SYM("DrawBeginScaled_GL.uST", kRvaWorldStStore, kWorldStStoreBytes, "lin 63B330 / win 1404B4394"),

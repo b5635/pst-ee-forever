@@ -455,7 +455,8 @@ const std::vector<Feature>& Features() {
        "The Nameless One and all seven companions can travel together. Joining, leaving, scripts, saves and "
        "portraits all use the game's own code, just with room for eight.\n"
        "\n"
-       "The bottom bar's portrait column grows to match. Single player only."},
+       "The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move "
+       "apart once you have more than six. Single player only."},
       {"party.formation8", "party", "Eight-place formations",
        "Every formation gets an eighth place, so the last member walks in line instead of wandering behind.",
        Preview::Video, "formation8", Need::None, "", Rec::Default, {}, {},
@@ -764,6 +765,226 @@ const Feature* FindFeature(std::string_view id) {
   for (const Feature& f : Features())
     if (id == f.id) return &f;
   return nullptr;
+}
+
+const std::vector<Dependency>& Dependencies() {
+  // From what each module's install and draw code checks: a switch is listed here only when the code needs the parent.
+  static const std::vector<Dependency> kDeps = {
+      {"tbc.end_turn_key", {"tbc.enabled"}},
+      {"tbc.turn_based", {"tbc.enabled"}},
+      {"tbc.mode_key", {"tbc.enabled"}},
+      {"tbc.realtime_hit_chance", {"tbc.enabled"}},
+      {"tbc.start_radius", {"tbc.enabled"}},
+      {"tbc.join_radius", {"tbc.enabled"}},
+      {"tbc.leave_radius", {"tbc.enabled"}},
+      {"tbc.auto_party", {"tbc.enabled"}},
+      {"tbc.move_feet", {"tbc.enabled"}},
+      {"tbc.hud", {"tbc.enabled"}},
+      {"tbc.dice_panel", {"tbc.enabled"}},
+      {"tbc.initiative_dice", {"tbc.enabled"}},
+      {"tbc.save_sounds", {"tbc.enabled"}},
+      {"tbc.save_banner", {"tbc.enabled"}},
+      {"tbc.combat_text", {"tbc.enabled"}},
+      {"tbc.conditions", {"tbc.enabled"}},
+      {"tbc.lie_down", {"tbc.enabled"}},
+      {"tbc.round_effects", {"tbc.enabled"}},
+      {"tbc.run", {"tbc.enabled"}},
+      {"tbc.battle_music", {"tbc.enabled"}},
+      {"tbc.camera_follow", {"tbc.enabled"}},
+      {"tbc.hover_engine_hits", {"tbc.enabled"}},
+      {"tbc.too_far", {"tbc.enabled"}},
+      {"tbc.click_through", {"tbc.enabled"}},
+      {"tbc.path_glow", {"tbc.enabled"}},
+      {"tbc.combat_sight", {"tbc.enabled"}},
+      {"tbc.select_voice", {"tbc.enabled"}},
+      {"tbc.no_bored", {"tbc.enabled"}},
+      {"tbc.bg3_layout", {"tbc.enabled"}},
+      {"tbc.maneuvers", {"tbc.enabled"}},
+      {"tbc.ground_fx", {"tbc.enabled"}},
+      {"tbc.opportunity_attacks", {"tbc.enabled"}},
+      {"tbc.mop_shots", {"tbc.enabled"}},
+      {"tbc.no_push", {"tbc.enabled"}},
+      {"tbc.smart_paths", {"tbc.enabled"}},
+      {"tbc.keep_queue", {"tbc.enabled"}},
+      {"tbc.instant_free", {"tbc.enabled"}},
+      {"tbc.stranded_end", {"tbc.enabled"}},
+      {"tbc.neutral_stands", {"tbc.enabled"}},
+      {"tbc.nudge_sees", {"tbc.enabled"}},
+      {"tbc.handback_attack", {"tbc.enabled"}},
+      {"tbc.inventory_items", {"tbc.enabled"}},
+      {"tbc.start_sees", {"tbc.enabled"}},
+      {"tbc.cutscene_handback", {"tbc.enabled"}},
+      {"tbc.script_timers", {"tbc.enabled"}},
+      {"tbc.stalemate_rounds", {"tbc.enabled"}},
+      {"tbc.swarm", {"tbc.enabled"}},
+      {"tbc.realtime_hit_chance", {"tbc.hud"}},
+      {"tbc.dice_panel", {"tbc.hud"}},
+      {"tbc.initiative_dice", {"tbc.hud"}},
+      {"tbc.save_banner", {"tbc.hud"}},
+      {"tbc.combat_text", {"tbc.hud"}},
+      {"tbc.conditions", {"tbc.hud"}},
+      {"tbc.bg3_layout", {"tbc.hud"}},
+      {"tbc.hover_engine_hits", {"tbc.hud"}},
+      {"tbc.click_through", {"tbc.hud"}},
+      {"tbc.path_glow", {"tbc.hud"}},
+      {"tbc.ground_fx", {"tbc.hud"}},
+      {"tbc.opportunity_attacks", {"tbc.maneuvers"}},
+      {"tbc.ground_fx", {"tbc.maneuvers"}},
+      {"tbc.initiative_dice_sounds", {"tbc.initiative_dice"}},
+      {"tbc.round_seconds", {"tbc.round_effects"}},
+      {"tbc.run_scale", {"tbc.run"}},
+      {"tbc.sight_radius", {"tbc.combat_sight"}},
+      {"tbc.swarm_max", {"tbc.swarm"}},
+      {"tbc.swarm_hp", {"tbc.swarm"}},
+      {"tbc.camera_smooth", {"tbc.camera_follow"}},
+      {"tbc.camera_smooth", {"smooth.interpolation"}},
+      {"voice.narration_journal", {"voice.narration"}},
+      {"voice.narration_bestiary", {"voice.narration"}},
+      {"voice.narration_delay_ms", {"voice.narration"}},
+      {"lighting.baked_lights", {"lighting.enabled"}},
+      {"lighting.ambient", {"lighting.enabled"}},
+      {"lighting.day_night", {"lighting.enabled"}},
+      {"lighting.height_map", {"lighting.enabled"}},
+      {"lighting.area_normals", {"lighting.enabled"}},
+      {"lighting.key_light", {"lighting.enabled"}},
+      {"lighting.max_light", {"lighting.enabled"}},
+      {"lighting.highlight_keep", {"lighting.enabled"}},
+      {"lighting.emissive", {"lighting.enabled"}},
+      {"lighting.bloom", {"lighting.enabled"}},
+      {"lighting.fx_lights", {"lighting.enabled"}},
+      {"lighting.fx_soften", {"lighting.enabled"}},
+      {"lighting.hand_lights", {"lighting.enabled"}},
+      {"lighting.buff_lights", {"lighting.enabled"}},
+      {"lighting.sprite_lighting", {"lighting.enabled"}},
+      {"lighting.contact_shadows", {"lighting.enabled"}},
+      {"lighting.bam_shadows", {"lighting.enabled"}},
+      {"lighting.sprite_ao", {"lighting.enabled"}},
+      {"lighting.painted_glow", {"lighting.enabled"}},
+      {"lighting.area_lights", {"lighting.enabled"}},
+      {"lighting.anim_lights", {"lighting.enabled"}},
+      {"lighting.light_budget", {"lighting.enabled"}},
+      {"lighting.atmosphere", {"lighting.enabled"}},
+      {"lighting.debug", {"lighting.enabled"}},
+      {"lighting.light_gain", {"lighting.baked_lights"}},
+      {"lighting.night_level", {"lighting.day_night"}},
+      {"lighting.night_light_gain", {"lighting.day_night"}},
+      {"lighting.dusk_warmth", {"lighting.day_night"}},
+      {"lighting.lightmap_night", {"lighting.day_night"}},
+      {"lighting.night_tint_luma", {"lighting.day_night"}},
+      {"lighting.untinted_fx", {"lighting.day_night"}},
+      {"lighting.occlusion", {"lighting.height_map"}},
+      {"lighting.occlusion_steps", {"lighting.occlusion"}},
+      {"lighting.normal_strength", {"lighting.area_normals"}},
+      {"lighting.emissive_keep", {"lighting.emissive"}},
+      {"lighting.fx_boost", {"lighting.emissive"}},
+      {"lighting.bloom_strength", {"lighting.bloom"}},
+      {"lighting.bloom_threshold", {"lighting.bloom"}},
+      {"lighting.bloom_passes", {"lighting.bloom"}},
+      {"lighting.fx_fringe", {"lighting.bloom"}},
+      {"lighting.fx_light_gain", {"lighting.fx_lights"}},
+      {"lighting.fx_light_saturation", {"lighting.fx_lights"}},
+      {"lighting.fx_budget", {"lighting.fx_lights"}},
+      {"lighting.hand_light_gain", {"lighting.hand_lights"}},
+      {"lighting.buff_light_gain", {"lighting.buff_lights"}},
+      {"lighting.weapon_glow_gain", {"lighting.buff_lights"}},
+      {"lighting.weapon_glow_radius", {"lighting.buff_lights"}},
+      {"lighting.painted_glow", {"lighting.baked_lights"}},
+      {"lighting.painted_glow", {"lighting.emissive", "lighting.bloom"}},
+      {"lighting.painted_glow_gain", {"lighting.painted_glow"}},
+      {"lighting.painted_glow_size", {"lighting.painted_glow"}},
+      {"lighting.sprite_normal_strength", {"lighting.sprite_lighting"}},
+      {"lighting.sprite_light_gain", {"lighting.sprite_lighting"}},
+      {"lighting.sprite_occlusion", {"lighting.sprite_lighting"}},
+      {"lighting.key_shadows", {"lighting.sprite_lighting"}},
+      {"lighting.shadow_feet", {"lighting.sprite_lighting"}},
+      {"lighting.shadow_burning", {"lighting.sprite_lighting"}},
+      {"lighting.point_shadows", {"lighting.sprite_occlusion"}},
+      {"lighting.sprite_shadow_strength", {"lighting.sprite_occlusion"}},
+      {"lighting.key_shadow_strength", {"lighting.key_shadows"}},
+      {"lighting.key_shadow_length", {"lighting.key_shadows"}},
+      {"lighting.key_shadow_blur", {"lighting.key_shadows"}},
+      {"lighting.creature_shadows", {"lighting.key_shadows"}},
+      {"lighting.shadow_fall", {"lighting.shadow_feet"}},
+      {"lighting.shadow_jump", {"lighting.shadow_feet"}},
+      {"lighting.shadow_burning_strength", {"lighting.shadow_burning"}},
+      {"lighting.shadow_fill", {"lighting.sprite_lighting"}},
+      {"lighting.contact_shadow_strength", {"lighting.contact_shadows"}},
+      {"lighting.contact_shadow_size", {"lighting.contact_shadows"}},
+      {"lighting.contact_shadow_flat", {"lighting.contact_shadows"}},
+      {"lighting.atmosphere_strength", {"lighting.atmosphere"}},
+      {"gore.custom_blood", {"gore.enabled"}},
+      {"gore.drips", {"gore.enabled"}},
+      {"gore.linger", {"gore.enabled"}},
+      {"gore.particle_scale", {"gore.enabled"}},
+      {"gore.max_particles", {"gore.enabled"}},
+      {"gore.crits", {"gore.custom_blood"}},
+      {"statusfx.fear", {"statusfx.enabled"}},
+      {"statusfx.stun", {"statusfx.enabled"}},
+      {"statusfx.paralysis", {"statusfx.enabled"}},
+      {"statusfx.blind", {"statusfx.enabled"}},
+      {"statusfx.poison", {"statusfx.enabled"}},
+      {"statusfx.silence", {"statusfx.enabled"}},
+      {"statusfx.damage", {"statusfx.enabled"}},
+      {"statusfx.resist", {"statusfx.enabled"}},
+      {"statusfx.distortion", {"statusfx.enabled"}},
+      {"statusfx.spell_distortion", {"statusfx.enabled"}},
+      {"statusfx.glow_seconds", {"statusfx.enabled"}},
+      {"statusfx.repeat", {"statusfx.enabled"}},
+      {"statusfx.size", {"statusfx.enabled"}},
+      {"statusfx.damage_light", {"statusfx.damage"}},
+      {"statusfx.damage_light", {"lighting.enabled"}},
+      {"statusfx.spell_distortion", {"statusfx.distortion"}},
+      {"statusfx.spell_distortion", {"lighting.enabled"}},
+      {"statusfx.resist_sound", {"statusfx.resist"}},
+      {"cinematic.flash_strength", {"cinematic.soft_flash"}},
+      {"smooth.edge_scroll", {"smooth.key_scroll"}},
+      {"smooth.lock_camera", {"smooth.interpolation"}},
+      {"smooth.screen_effects", {"smooth.interpolation"}},
+      {"smooth.frame_rate", {"smooth.interpolation"}},
+      {"smooth.effects", {"smooth.interpolation"}},
+      {"smooth.effects", {"hires.effects"}},
+      {"smooth.portraits", {"hires.portraits"}},
+      {"hires.cache_mb", {"hires.sprites", "hires.effects", "hires.animations"}},
+      {"hires.preload_area", {"hires.sprites"}},
+      {"hires.preload_effects", {"hires.effects", "hires.animations"}},
+      {"hires.preload_pages", {"hires.areas"}},
+      {"locks.retry_hours", {"locks.rolls"}},
+      {"rolls.die_3d", {"dialogue.rolls", "locks.rolls"}},
+      {"party.size", {"party.enabled"}},
+      {"party.formation8", {"party.enabled"}},
+      {"party.player_series", {"party.enabled"}},
+      {"party.formation8", {"party.size"}, 8},
+      {"party.player_series", {"party.size"}, 8},
+  };
+  return kDeps;
+}
+
+std::string OptionName(std::string_view id) {
+  if (const Feature* f = FindFeature(id)) return f->title;
+  if (const RowInfo* r = FindRowInfo(id)) return r->label;
+  for (const Feature& f : Features()) {
+    for (const SubKey& s : f.subs)
+      if (id == s.id) return std::string(s.label).substr(0, std::string_view(s.label).find(':'));
+    for (const TuneKey& t : f.tune)
+      if (id == t.id) return t.label;
+  }
+  return std::string(id);
+}
+
+Blocker BlockedBy(std::string_view id, const std::function<int(const std::string&)>& get) {
+  for (const Dependency& d : Dependencies()) {
+    if (id != d.id) continue;
+    // a parent counts when it is on and nothing is in its own way
+    bool held = false;
+    for (const char* p : d.any) held |= get(p) >= d.min && BlockedBy(p, get).id.empty();
+    if (held) continue;
+    if (Blocker up = BlockedBy(d.any[0], get); !up.id.empty()) return up;
+    std::string text = "Requires " + OptionName(d.any[0]);
+    for (size_t i = 1; i < d.any.size(); ++i) text += " or " + OptionName(d.any[i]);
+    if (d.min > 1) text += " " + std::to_string(d.min);
+    return {d.any[0], text};
+  }
+  return {};
 }
 
 const RowInfo* FindRowInfo(std::string_view id) {

@@ -67,12 +67,19 @@ struct Install {
   int hd_areas = 0;      // .TIS files in assets\hires
   int hd_sprites = 0, hd_effects = 0, hd_anims = 0, hd_portraits = 0;  // files in the matching folder
   int voice_files = 0;   // VT*.WAV in override (PST Revoiced), capped
+  bool operator==(const Install& o) const {
+    return exe == o.exe && eeex == o.eeex && baked == o.baked && hd_areas == o.hd_areas && hd_sprites == o.hd_sprites &&
+           hd_effects == o.hd_effects && hd_anims == o.hd_anims && hd_portraits == o.hd_portraits && voice_files == o.voice_files;
+  }
 };
 extern Install g_inst;
 extern std::string g_inst_time;  // when the install was last checked ("YYYY-MM-DD HH:MM")
-// Reads the install once and keeps the answer in config_tool.ini; later runs reuse it (until Torment.exe changes or
-// force = true: the Recheck button, --check). The probe hashes Torment.exe and walks the HD folders, so not every start.
+// What is installed, read at every start. Only the answer about Torment.exe (its hash is the slow part) is kept in
+// config_tool.ini until the exe changes or force = true (the Recheck button, --check). The downloads must never come from
+// there: they get unzipped after the window's first run, and it went on saying "not installed".
 void ProbeInstall(bool force = false);
+// The downloads and loaders alone (a few ms); true = something changed. The window asks again when it comes to the front.
+bool ProbeFiles();
 std::vector<std::string> CurrentWarnings();
 
 // ---- the tool's own small settings (pst_forever\config_tool.ini) ----

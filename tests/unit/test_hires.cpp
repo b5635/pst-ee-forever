@@ -302,7 +302,7 @@ TEST_CASE("hires: pages inflated ahead are handed to the engine once, matched by
   write(L"A020800.PVRZ", z0, 3000);
   write(L"A020801.PVRZ", z1, 3000);
   std::mutex files;
-  PageReadAhead r;
+  PageReadAhead& r = *new PageReadAhead;  // never destroyed: its threads are detached, as in the game
   r.Start(dir, &files);
   r.Ask("AR0208");
   for (int i = 0; i < 200 && (r.stats().busy || r.stats().areas == 0); ++i) Sleep(10);
@@ -363,7 +363,7 @@ TEST_CASE("hires: warm pages come from the game's override, outlive an area chan
   fwrite(z.data(), 1, z.size(), f);
   fclose(f);
   std::mutex files;
-  PageReadAhead r;
+  PageReadAhead& r = *new PageReadAhead;  // never destroyed: its threads are detached, as in the game
   r.Start(game + L"\\", &files);
   r.Warm({"MOS0312", "MOS9999"}, game);  // the second one is nowhere: skipped
   for (int i = 0; i < 300 && (r.stats().warm_read < 1 || r.stats().warm_decoded < 1); ++i) Sleep(10);

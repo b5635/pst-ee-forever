@@ -180,6 +180,7 @@ int GlowDrawsDropped();  // over the per-frame cap (256)
 // with one cell the emit callback rejects and `want(resref)` accepts (a BAM with a depth file). Each is
 // recorded (draw space) and its blit is drawn a second time with the normal blend between cov_begin and
 // cov_end (the module's coverage buffer: alpha = the creature's pixels after wall clipping).
+enum Outline : uint8_t { kOutlineNone, kOutlineRim, kOutlineHighlight };  // symbols.h kToneMask
 struct EngineSpriteDraw {
   char resref[9];
   uint16_t cycle, frame;
@@ -191,6 +192,10 @@ struct EngineSpriteDraw {
   uint8_t self_lit;        // SpriteDraws: captured as an emitter (Ignus), not in the coverage buffer
   uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
   uint64_t cell;           // replacement: the engine's CVidCell (one per object on screen), only to tell them apart
+  uint8_t outline;         // replacement: the outline the engine draws round this blit (Outline); the module draws it
+  float outline_rgba[4];   // Outline::Highlight: its colour
+  float outline_blur;      // Outline::Rim: uSpriteBlurAmount
+  float outline_step[2];   // Outline::Rim: x1 px between the blur's samples (FPSPRITE.GLSL: 0.0005 of the scratch texture)
 };
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);
@@ -235,6 +240,10 @@ void ScratchQuad(uint64_t* base, int xy[4]);
 void SetReplaceTrace(int n);
 // Re-queued quads whose texture field our extra flush had moved to the other scratch surface (symbols.h kTexStateReadBytes).
 uint64_t TexFieldFixes();
+// A replaced creature's outline: the engine's shader would draw it into the module's buffer with the x1 sprite, where it
+// tints the body and is cut at the HD edge. So its quad goes there with the plain shader and the module draws the outline
+// (EngineSpriteDraw::outline). Probe: false = the old way (the test's toggle check).
+void SetOutlineFix(bool on);
 void SetTexFieldFix(bool on);  // probe: false = the old re-draw (for the test's toggle check)
 // Probe: RenderTexture calls (all / in the armed world pass), Render3d calls, OR of world-pass flags.
 // Probe: log each distinct draw (Render3d '3', FXRender3d 'X', RenderTexture with cell 'R' / from the FX
