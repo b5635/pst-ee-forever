@@ -26,8 +26,14 @@ struct OptPage {
   std::vector<OptRow> rows;
 };
 
+// Baldur.lua switches the in-game panel shows ("lua:Section/Key"): engine options the game's own options screen
+// does not have. The engine adapter (engine/game_options.*) reads and writes each one in the running game.
+const std::vector<std::string>& PanelLuaKeys();
+bool IsPanelLuaKey(std::string_view id);
+
 // Pages in catalog order: each feature's ini switch, then its sub switches, then its number keys. Only ids the
-// shipped ini has (`entries`), each once; Baldur.lua rows, actions and pages left with no row are left out.
+// shipped ini has (`entries`) or PanelLuaKeys(), each once; other Baldur.lua rows, actions and pages left with no
+// row are left out.
 std::vector<OptPage> OptionPages(const std::vector<IniEntry>& entries);
 const OptRow* FindRow(const std::vector<OptPage>& pages, std::string_view id);
 

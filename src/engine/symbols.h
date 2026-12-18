@@ -188,6 +188,10 @@ constexpr uint32_t kRvaWorldTimeChain = 0x35432E;
 constexpr uint64_t kVaBaldurChitin = 0x14072C278ull;
 constexpr uint32_t kOffChitinGame = 0x10C8;
 constexpr uint32_t kOffGameWorldTimer = 0x7820;
+// Baldur.lua "Allow Spacebar In Dialog" (engine/game_options.*): CInfGame +0xBB2C, set by CInfGame::LoadOptions (lin
+// 3679E0 L334-336 dword 11979 / win 1402E6680) and only read there; win CScreenWorld::OnKeyDown 14035C809 `cmp
+// [rcx+0BB2Ch], r13d` before space -> Lua onDialogButtonClick. SaveOptions does not write it back.
+constexpr uint32_t kOffGameSpacebarDialog = 0xBB2C;
 // Real-time ticks: CInfGame +0xCE14 (lin +13189 dwords), ++ in CBaldurEngine::TimerUpdate (lin 15BE80); in PST (engine
 // mode 3) CGameAIBase::SetGlobalTimer (lin 6129C0 / win 140188AF0) sets value = it + 15 * seconds, as does
 // RealSetGlobalTimer; SetGlobalTimerRandom uses the world timer +0x7820. Loaded from the save (CInfGame::Unmarshal).
@@ -1559,6 +1563,18 @@ constexpr uint32_t kOffContainerLock = 0x952, kOffContainerFlags = 0x954;
 // Container trap words (ctor win 1401A6168/1401A6174: ARE +0x30 trapped -> +0x95C, ARE +0x32 detected -> +0x95E;
 // lin 1C6F40 copies ARE +0x2C..+0x33 to this+2392 in one qword).
 constexpr uint32_t kOffContainerTrapped = 0x95C, kOffContainerDetected = 0x95E;
+// Container outline colour (engine/containers.*). CGameContainer::Render (lin 1CADC0 / win 1401AA860) outlines a
+// container under the cursor or while highlighting (Tab / the highlight button: game byte +0xA2B0, lin +41648) with
+// one CInfinity::OutlinePoly (lin 3A9F30 / win 140305E50) call at 1401AAED5: colour [rsp+20h] = 0xFF00 (green: the
+// thieving cursor on a trapped/locked one) or 0xFFFF00 (lin L349 &unk_FFFF00: 0x00BBGGRR, cyan), rcx = area+0x5D8,
+// rdx = poly points [container+0x548], r8w = count [+0x550], r9 = lea [container+0x538] (the bounding rect). The
+// trap outline (255, red) is a second call at 1401AAF0E. Items: CPtrList head +0x560, a node = next +0, item +0x10
+// (GetNumTrueItems lin 1C61C0 / win 1401A8E20 counts nodes with an item). Type word +0x590 (4 = a ground pile).
+inline constexpr uint8_t kContainerOutlineCallBytes[] = {0xE8, 0x76, 0xAF, 0x15, 0x00};
+constexpr uint32_t kRvaContainerOutlineCall = 0x1AAED5;
+constexpr uint64_t kVaInfinityOutlinePoly = 0x140305E50ull;
+constexpr uint32_t kOffContainerOutlineRect = 0x538, kOffContainerItems = 0x560, kOffContainerType = 0x590;
+constexpr uint32_t kOutlineContainer = 0xFFFF00;
 constexpr uint32_t kDoorLocked = 2, kContainerLocked = 1;
 constexpr int kPickRange2 = 16, kBashRange2 = 9;
 // Script name char[32] (the ARE entry's name, what scripts' object names match): container +0x478 (ctor win
@@ -2055,6 +2071,8 @@ inline constexpr Symbol kAll[] = {
              "lin 68D9D0 / win 140498E8E"),
     PSTF_SYM("CGameDialogEntry::Display", kRvaDialogDisplay, kDialogDisplayBytes, "lin 6302B0 / win 1401AC580"),
     PSTF_FN("CGameDialogReply::Hold", kRvaDialogHold, kDialogHoldBytes, "lin 62F530 / win 1401AE070"),
+    PSTF_SYM("CGameContainer::Render.OutlinePoly", kRvaContainerOutlineCall, kContainerOutlineCallBytes,
+             "lin 1CADC0 / win 1401AAED5"),
     PSTF_SYM("CGameSprite::ExecuteAction.PickLock", kRvaPickLockCall, kPickLockCallBytes, "lin 4FDCC0 / win 14040D53D"),
     PSTF_SYM("CGameSprite::ExecuteAction.BashDoor", kRvaBashDoorCall, kBashDoorCallBytes, "lin 4FDCC0 / win 14040D70C"),
     PSTF_SYM("CGameSprite::PickLock.UtilRandInt", kRvaPickLockRand, kPickLockRandBytes, "lin 4DC5D0 / win 14041EC9C"),

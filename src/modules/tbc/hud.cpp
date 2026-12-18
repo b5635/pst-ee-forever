@@ -440,6 +440,8 @@ end
 local function hide(name) Infinity_SetArea(name, -100, -100, 1, 1) end
 function pstfBarLayout(sw, sh)
 	local placed = {}
+	local ql = pstfQuickLootRect(sw, sh)
+	pstfQlNote(ql)
 	if pstfBg3 then
 		if pstfBarPage > pstfBarPages() then pstfBarPage = pstfBarPages() end
 		-- where the portraits were in the bottom bar: a page of 2 rows x PSTF_BAR_COLS, the page arrows
@@ -464,9 +466,11 @@ function pstfBarLayout(sw, sh)
 		local sx, sy = x0 + 112, y0
 		-- the mode plaque just above the turn strip (the action gem and "Action available"), on the bar's top edge; hidden while
 		-- the attack die's box shows (pstfModeShown)
-		pstfModeAt = {sx + 2, sy - 24, 150, 22}  -- (tests click its middle)
-		area('pstfMode', sx + 2, sy - 24, 150, 22)
-		area('pstfModeText', sx + 2, sy - 24, 150, 22)
+		local my = sy - 24
+		if ql and my + 22 > ql[2] - 2 then my = ql[2] - 24 end  -- above the Quickloot bar while it is open
+		pstfModeAt = {sx + 2, my, 150, 22}  -- (tests click its middle)
+		area('pstfMode', sx + 2, my, 150, 22)
+		area('pstfModeText', sx + 2, my, 150, 22)
 		area('pstfPanel', sx - 2, sy + 3, 182, 79)
 		area('pstfActOk', sx + 4, sy + 8, 20, 20)
 		area('pstfActWait', sx + 4, sy + 8, 20, 20)
@@ -484,7 +488,9 @@ function pstfBarLayout(sw, sh)
 		local size, gap, sep = 40, 4, 14
 		local perRow = 18
 		local rows = math.max(1, math.ceil(n / perRow))
-		local py = sh - 128
+		-- the whole group (hotbar rows, turn strip, End Turn, mode button) goes up above an open Quickloot bar
+		local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0
+		local py = sh - 128 - lift
 		for row = 0, rows - 1 do
 			local first, last = row * perRow + 1, math.min(n, (row + 1) * perRow)
 			local width = 0
@@ -504,7 +510,7 @@ function pstfBarLayout(sw, sh)
 		end
 		hide('pstfPageUp') hide('pstfPageDn')
 		pstfBarTopY = py - 8 - rows * (size + gap)  -- the attack die sits above the hotbar rows
-		local stripX, stripY = math.floor(sw / 2) - 250, sh - 128
+		local stripX, stripY = math.floor(sw / 2) - 250, py
 		area('pstfPanel', stripX - 6, stripY - 2, 512, 28)
 		area('pstfActOk', stripX - 2, stripY + 2, 20, 20)
 		area('pstfActWait', stripX - 2, stripY + 2, 20, 20)
@@ -533,6 +539,21 @@ function pstfBarMenuTick()
 		pstfBarLayout(sw, sh)
 	end
 	return false
+end
+)LUA";
+
+// The Quickloot bar's place (its own literal: MSVC caps one at 16 KB).
+const char* kLuaBar2 = R"LUA(
+-- The engine's Quickloot bar (WORLD_QUICKLOOT): 690x66, centred, right above the bottom bar (its onOpen offsets it by
+-- -toolbarTop). nil while it is closed. Our pieces above the bar move up out of its way while it is open.
+function pstfQuickLootRect(sw, sh)
+	if not Infinity_IsMenuOnStack('WORLD_QUICKLOOT') then return nil end
+	return {math.floor((sw - 690) / 2), sh - (toolbarTop or 85) - 66, 690, 66}
+end
+function pstfQlNote(ql)
+	if (ql ~= nil) == (pstfQlWas == true) then return end
+	pstfQlWas = ql ~= nil
+	if PSTF_Note then PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': combat mode button moved above it') or 'hud: Quickloot bar closed: combat mode button back in place') end
 end
 )LUA";
 
@@ -1075,7 +1096,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
                   "\nPSTF_PARTY_MAX = " + std::to_string(party_max) + "\nPSTF_ST_SLOTS = " + std::to_string(slots) +
                   "\nPSTF_ST_ICONS = " + std::to_string(kStatusIcons) + "\nPSTF_ST_PX = " + std::to_string(kStatusPortraitPx) +
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
-                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaStatus + "`\n";
+                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfBarOpen = true pstfBarT = 0\"\n\tonclose \"pstfBarOpen = false\"\n";

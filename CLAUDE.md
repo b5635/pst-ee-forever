@@ -106,7 +106,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tools/make_config_icon.py`. The release zip has no ini: the DLL (embedded copy, `src/core/defaults.rc`) at start and the window
   write it if missing or add new keys to an old one, values kept (`IniForBuild`, old file `.bak`). A removed key goes in `kRetiredKeys`, a changed
   default in `kOldDefaults` (ini_doc.cpp `UpgradeValues`: a value still at the old default takes the new one). CLI: `--keymap`, `--upgrade` (deploy runs it),
-  `--set S.K=V`, `--lua S/K=V`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
+  `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
   `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, audio, game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
@@ -668,6 +668,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   old way, the toggle check).
 - Options window install notes: only the Torment.exe hash is cached in config_tool.ini, the downloads are looked for at every start and when the
   window comes to the front. `pst_forever_config.exe --installed` prints what it sees; `tests/tools/test_config_installed.py`.
+- Small UI additions (`tests\ingame\qol_ui.lua`, run line in its header; classic bar under `with_ini.ps1 -Set 'tbc.bg3_layout=0'`):
+  Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
+  field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
+  the mode button above an open WORLD_QUICKLOOT (`pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
+  grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule `ContainerOutlineColor`). Probe
+  `PSTF_ContainerColors([on])` -> on, outlines, changed, last id, items, engine colour, colour; log `locks: container X outlined ...`.
+  Engine fact: PST:EE has no SNEAKATT.2DA, so Baldur.lua's 3E Thief Sneak Attack alone removes backstab (Hidden Gameplay Options
+  brings the table); left out of our windows.
 - Litany of Curses (op 358 queues RunningAttack(Morte) every AI update, no STATE bit): `tools\launch.ps1 -Save 000000990 -Lua
   tests\ingame\tbc_litany.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_litany: ok|TEST FAIL' -Close -Timeout 400` (foe beside TNO targets Morte).
 - Missile of Patience: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\tbc_mop.lua -Env @{PSTF_TEST_TICK='1';

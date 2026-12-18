@@ -72,8 +72,10 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::cinematic::InstallCinematic(ini);
   pstf::dlgroll::InstallDialogueRolls(ini);
   pstf::locks::InstallLockRolls(ini);
+  pstf::locks::InstallContainerColors(ini);
   pstf::hires::InstallHires(ini);
   pstf::menu::InstallMenuTitle(ini);
+  pstf::menu::InstallRevealButton(ini);
   pstf::options::InstallOptions(ini);  // last: the modules above register their live keys
   return 0;
 }

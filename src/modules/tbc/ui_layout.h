@@ -234,7 +234,8 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
 
 // --- the engine's own bar with 8 portraits (no BG3 layout) ---
 // The engine's six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With the 8-member party on the
-// bar always has eight places, however many members there are (one look for every party; an empty place shows nothing):
+// bar always has eight places, however many members there are (one look for every party; an empty place shows the game's
+// empty socket, PRTRTNO0/1, sized to the place):
 // the buttons move apart into the empty grille beside the 1024 px bar, up to 85 px each way, so eight groups are as large as six were.
 // A narrower screen moves them as far as it can (4:3 not at all) and the portraits shrink to what is left, in their own
 // shape, with the gaps between them closed up. The bar's background has the sockets painted in, so it is laid over again in
@@ -249,6 +250,9 @@ function pstfBarShift()
 	return math.max(0, math.min(85, math.floor((sw - 1024) / 2)))
 end
 function pstfBarWide() return pstfBarShift() > 0 end
+-- the empty socket art of place p (the engine alternates two pictures); a member's place shows none
+function pstfBarEmpty(p) return Infinity_GetNumCharacters() <= p end
+function pstfBarSocket(p) return p % 2 == 1 and 'prtrtno0' or 'prtrtno1' end
 -- portrait group of slot p in the bar's own px (the bar is 1024 x 85, x may lie outside): x, y, width
 function pstfBarSlot(p)
 	if not pstfBarIsSmall() then return 338 + p * 85, 0, 85 end
@@ -280,7 +284,9 @@ function pstfBarFit()
 		local y, hy = math.floor(9 - 5 * t + 0.5), math.floor(60 + 4 * t + 0.5)
 		local hw = math.min(78, math.floor(g - 1.75))
 		local hx = x + math.floor((g - hw) / 2 + 0.5)
-		Infinity_SetArea('pstfClassicBg' .. p, x + 10, 20, 1, 1)  -- the frame art hides under the portrait: the bar is stone there
+		-- empty socket: square, its hole where the portrait would be (the engine's 85 px one sits 4 px above the portrait)
+		local s = math.min(85, math.floor(g))
+		Infinity_SetArea('pstfClassicBg' .. p, x + math.floor((g - s) / 2 + 0.5), math.max(0, y - math.floor(4 * s / 85 + 0.5)), s, s)
 		Infinity_SetArea('pstfClassicPic' .. p, x + math.floor((g - w) / 2 + 0.5), y, w, h)
 		Infinity_SetArea('pstfClassicHp' .. p, hx, hy, hw, 16)
 		Infinity_SetArea('pstfClassicLvl' .. p, hx + hw - 13, hy + 3, 10, 10)
@@ -319,6 +325,13 @@ inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr
     const size_t brace = text.find('{');
     return text.substr(0, brace + 1) + "\n\t\tname \"pstfClassic" + name + "\"" + more + text.substr(brace + 1);
   };
+  // a place's background shows only while it is empty: the empty socket, our pick for places 6 and 7 too
+  auto socket = [&](std::string text, int slot) {
+    const std::string k = std::to_string(slot), old = "mosaic lua \"getPortraitBg(" + k + ")\"";
+    const size_t at = text.find(old);
+    if (at != std::string::npos) text.replace(at, old.size(), "mosaic lua \"pstfBarSocket(" + k + ")\"");
+    return named(text, "Bg" + k, "\n\t\tenabled \"pstfBarEmpty(" + k + ")\"");
+  };
   auto back = [](const char* piece) {
     return std::string("\tlabel\n\t{\n\t\tname \"pstfClassicBack") + piece + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarWide()\"\n\t\tmosaic \"PFBAR" + piece +
            "\"\n\t}\n";
@@ -335,7 +348,7 @@ inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr
     const std::string name = part < 0 ? "Btn" + std::to_string(buttons++) : std::string(kPart[part]) + std::to_string(slot);
     out += ui.substr(from, it.begin - from);
     if (!from) out += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarFit()\"\n\t}\n" + back("M") + back("L") + back("R");
-    out += named(text, name, "");
+    out += part == 0 ? socket(text, slot) : named(text, name, "");
     orig += name + " = {" + std::to_string(a[0]) + ", " + std::to_string(a[1]) + ", " +
             std::to_string(a[2]) + ", " + std::to_string(a[3]) + "}, ";
     from = it.end;
@@ -349,7 +362,8 @@ inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr
   std::string more;
   for (int s = 6; s < 8; ++s)
     for (int part = 0; part < 4; ++part)
-      more += "\n" + named(PortraitForSlot(slot5[part], s), std::string(kPart[part]) + std::to_string(s), OnlyIfFilled(part, s));
+      more += "\n" + (part == 0 ? socket(PortraitForSlot(slot5[part], s), s)
+                                : named(PortraitForSlot(slot5[part], s), std::string(kPart[part]) + std::to_string(s), OnlyIfFilled(part, s)));
   out.insert(last, more);
   out += "\n`\npstfBarOrig = {" + orig + "}" + kClassicLua + "`\n";
   if (why) why->clear();

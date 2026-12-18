@@ -1,0 +1,115 @@
+-- SPDX-License-Identifier: GPL-2.0-or-later
+-- In-game test: three small UI additions (AR0202, the Mortuary preparation room with its shelves).
+-- 1. Baldur.lua "Allow Spacebar In Dialog" from the in-game panel: the engine's field and Baldur.lua's store change.
+-- 2. Reveal details ([menu] reveal_button): a real click on the magnifier above the bar turns the engine's highlight on,
+--    the containers are outlined (container colours: grey when empty), a second click turns it off.
+-- 3. The combat mode button moves above the engine's Quickloot bar while that is open, and back after (skipped with
+--    turn-based combat off: no button).
+-- Container colours toggle check: with PSTF_ContainerColors(0) every outline is the engine's own colour.
+-- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\qol_ui.lua -Env @{PSTF_TEST_TICK='1'; PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
+--      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'} -Until 'qol_ui: ok|TEST FAIL' -Close
+-- Classic bar: the same under tools\with_ini.ps1 -Set 'tbc.bg3_layout=0'; no turn-based combat: -Set 'tbc.enabled=0'.
+local n, old_space, cc0, done = 0, nil, nil, false
+local SPACE = 'lua:Game Options/Allow Spacebar In Dialog'
+
+local function fail(msg)
+  PSTF_Note('TEST FAIL: qol_ui: ' .. msg)
+  if old_space then PSTF_OptSet(SPACE, old_space) end
+  done = true
+end
+
+local function overlap(a, b)
+  return a[1] < b[1] + b[3] and b[1] < a[1] + a[3] and a[2] < b[2] + b[4] and b[2] < a[2] + a[4]
+end
+
+local function cc()
+  local s = PSTF_ContainerColors()
+  local on, calls, changed, id, items, eng, col = s:match('(%d) (%d+) (%d+) (%x+) (%-?%d+) (%x+) (%x+)')
+  return {on = tonumber(on), calls = tonumber(calls), changed = tonumber(changed), items = tonumber(items), eng = eng, col = col}
+end
+
+-- the magnifier's centre: PSTF_REVEAL is 1024 x 125 at the bottom centre, the button at 986,0 34x34
+local function revealPoint()
+  local sw, sh = Infinity_GetScreenSize()
+  return math.floor((sw - 1024) / 2) + 986 + 17, sh - 125 + 17
+end
+
+local function step()
+  if done then return end
+  n = n + 1
+  if n == 20 and PSTF_PartyId then  -- (tbc probes; without turn-based combat the save's own view has the shelves)
+    PSTF_EvalAs(PSTF_PartyId(0), 'JumpToPoint([1000.2480])', 1)
+    PSTF_EvalAs(PSTF_PartyId(0), 'Explore()')
+  end
+  if n >= 20 and n % 5 == 0 and PSTF_PartyId then PSTF_CenterAt(910, 2260) end
+  if n == 30 then  -- 1. space bar in dialogue
+    old_space = tonumber((PSTF_OptGet(SPACE)))
+    if old_space == nil then return fail('no panel row ' .. SPACE) end
+    local want = old_space == 1 and 0 or 1
+    if PSTF_OptSet(SPACE, want) ~= 1 then return fail('PSTF_OptSet did not apply it') end
+    local got = tonumber((PSTF_OptGet(SPACE)))
+    local ini = tonumber(Infinity_GetINIValue('Game Options', 'Allow Spacebar In Dialog', -1))
+    PSTF_Note(string.format('qol_ui: space bar %d -> %d: engine %s, Baldur.lua %s', old_space, want, tostring(got), tostring(ini)))
+    if got ~= want or ini ~= want then return fail('space bar option not applied') end
+    PSTF_OptSet(SPACE, old_space)
+    old_space = nil
+    cc0 = cc()
+    if cc0.on ~= 1 then return fail('container colours are off: ' .. PSTF_ContainerColors()) end
+  end
+  if n == 40 then  -- 2. Reveal details, a real click
+    if worldScreen:HighlightEnabled() then return fail('highlight already on') end
+    if not pstfRevealShown() then return fail('the Reveal details button is not shown') end
+    local x, y = revealPoint()
+    PSTF_Input(string.format('move %d %d; wait 100; click 1', x, y))
+  end
+  if n == 70 then
+    if not worldScreen:HighlightEnabled() then return fail('the button click did not turn the highlight on') end
+    local c = cc()
+    PSTF_Note(string.format('qol_ui: highlight on: %d outlines (%d grey), last %d item(s) %s -> %s', c.calls - cc0.calls,
+      c.changed - cc0.changed, c.items, c.eng, c.col))
+    if c.calls - cc0.calls < 10 then return fail('no container outlines while highlighting') end
+    local want = (c.items == 0 and c.eng == 'FFFF00') and 'B4B4B4' or c.eng
+    if c.col ~= want then return fail('outline colour ' .. c.col .. ' for ' .. c.items .. ' item(s), want ' .. want) end
+    PSTF_ContainerColors(0)
+    cc0 = cc()
+  end
+  if n == 90 then
+    local c = cc()
+    if c.col ~= c.eng then return fail('with container colours off the outline is ' .. c.col .. ', engine ' .. c.eng) end
+    PSTF_ContainerColors(1)
+    PSTF_Note(string.format('qol_ui: colours off: %d outlines, all the engine colour', c.calls - cc0.calls))
+    local x, y = revealPoint()
+    PSTF_Input(string.format('move %d %d; wait 100; click 1', x, y))
+  end
+  if n == 120 then
+    if worldScreen:HighlightEnabled() then return fail('a second click did not turn the highlight off') end
+    if not pstfModeAt then
+      PSTF_Note('qol_ui: no combat mode button (turn-based combat off): Quickloot step skipped')
+      PSTF_Note('qol_ui: ok')
+      done = true
+      return
+    end
+    worldScreen:StartGroundItems()  -- 3. the Quickloot bar
+  end
+  if n == 150 then
+    local sw, sh = Infinity_GetScreenSize()
+    local ql = pstfQuickLootRect(sw, sh)
+    if not ql then return fail('the Quickloot bar did not open') end
+    local m = pstfModeAt
+    PSTF_Note(string.format('qol_ui: Quickloot %d,%d %dx%d, mode button %d,%d %dx%d', ql[1], ql[2], ql[3], ql[4], m[1], m[2], m[3], m[4]))
+    if overlap(ql, m) then return fail('the mode button overlaps the Quickloot bar') end
+    worldScreen:StopGroundItems()
+  end
+  if n == 180 then
+    local sw, sh = Infinity_GetScreenSize()
+    if pstfQuickLootRect(sw, sh) then return fail('the Quickloot bar did not close') end
+    local m = pstfModeAt
+    local back = pstfBg3 and (m[2] == sh - 85 - 24) or (m[2] == sh - 128 + 2)
+    if not back then return fail('the mode button did not go back: y ' .. m[2]) end
+    PSTF_Note('qol_ui: ok')
+    done = true
+  end
+end
+-- with turn-based combat the tbc tick drives it (PSTF_TEST_TICK); without it, PSTF_DLG_TEST's per-frame call
+pstfTestTick = step
+function pstfDlgTest() if not PSTF_TbcState then step() end end

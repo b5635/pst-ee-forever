@@ -88,3 +88,11 @@ TEST_CASE("locks engine math: the door's nearer stand point and the cell range t
   CHECK(CellDist2({15, 11}, {16, 12}) == 2);
   CHECK(CellDist2({0, 0}, {48, 24}) == 13);
 }
+
+TEST_CASE("locks: an empty container is outlined grey, everything else as the engine has it") {
+  CHECK(ContainerOutlineColor(0xFFFF00, 0, false) == kOutlineEmpty);  // cyan, nothing in it
+  CHECK(ContainerOutlineColor(0xFFFF00, 1, false) == 0xFFFF00);       // one item: the engine's cyan
+  CHECK(ContainerOutlineColor(0xFF00, 0, false) == 0xFF00);           // thieving cursor (green) stays
+  CHECK(ContainerOutlineColor(0xFFFF00, 0, true) == 0xFFFF00);        // ground piles stay
+  CHECK(kOutlineEmpty != kOutlineCyan);
+}

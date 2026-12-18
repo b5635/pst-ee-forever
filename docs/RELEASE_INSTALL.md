@@ -11,6 +11,12 @@
 
 **Options:** run `pst_forever_config.exe` in the game folder.
 
+**Linux (Steam Proton, Wine):** set the game's launch options to `WINEDLLOVERRIDES="version=n,b" %command%` so the
+mod's `version.dll` loads. The options window finds Baldur.lua in the game's Proton prefix by itself. If it doesn't,
+click **Find Baldur.lua...** on its Start page and pick the file. It's in
+`steamapps/compatdata/466300/pfx/drive_c/users/steamuser/Documents/Planescape Torment - Enhanced Edition/`. The
+easiest way to run the window in the game's prefix is `protontricks-launch --appid 466300 pst_forever_config.exe`.
+
 **Dynamic lighting and HD art (optional):** these are separate downloads, too big for this page. Get them from
 [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files) or from the
 [asset repo's releases](https://github.com/b5635/pst-ee-forever-assets/releases) (newest on top). The files:

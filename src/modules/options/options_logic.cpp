@@ -22,6 +22,17 @@ size_t BlockEnd(const std::string& ui, size_t from) {
 
 }  // namespace
 
+const std::vector<std::string>& PanelLuaKeys() {
+  static const std::vector<std::string> k = {"lua:Game Options/Allow Spacebar In Dialog"};
+  return k;
+}
+
+bool IsPanelLuaKey(std::string_view id) {
+  for (const std::string& k : PanelLuaKeys())
+    if (k == id) return true;
+  return false;
+}
+
 std::vector<OptPage> OptionPages(const std::vector<IniEntry>& entries) {
   std::set<std::string, std::less<>> ini;
   std::set<std::string, std::less<>> bools;
@@ -29,12 +40,13 @@ std::vector<OptPage> OptionPages(const std::vector<IniEntry>& entries) {
     ini.insert(e.Id());
     if (e.kind == IniKind::Bool) bools.insert(e.Id());
   }
+  for (const std::string& k : PanelLuaKeys()) bools.insert(k);
   std::vector<OptPage> pages;
   std::set<std::string, std::less<>> used;
   for (const Category& c : Categories()) {
     OptPage page{c.id, c.title, c.blurb, {}};
     for (const Feature* f : FeaturesOf(c.id)) {
-      if (!IsIniId(f->id)) continue;
+      if (!IsIniId(f->id) && !IsPanelLuaKey(f->id)) continue;
       bool head = false;  // the feature's own switch is a row (its parts indent under it)
       if (bools.count(f->id) && used.insert(f->id).second) {
         page.rows.push_back({f->id, f->title, f->blurb, "", false, 0, 0, 1, 1});

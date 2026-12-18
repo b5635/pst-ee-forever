@@ -21,6 +21,13 @@ constexpr int kKeyOnly = 100;  // the engine never opens it with a roll
 constexpr int kTicksPerHour = 4500;  // CTimerWorld TIMESCALE_MIN_PER_HOUR 5 * SEC_PER_MIN 60 * MSEC_PER_SEC 15
 
 // A lock the panel offers: locked and not key-only.
+// Container outlines ([locks] container_colors): one with nothing in it is outlined grey instead of the engine's
+// cyan (0x00BBGGRR). The green outline of the thieving cursor and ground piles (never empty) stay the engine's.
+constexpr uint32_t kOutlineCyan = 0xFFFF00, kOutlineEmpty = 0xB4B4B4;
+inline uint32_t ContainerOutlineColor(uint32_t engine_color, int items, bool pile) {
+  return engine_color == kOutlineCyan && !pile && items == 0 ? kOutlineEmpty : engine_color;
+}
+
 inline bool Rollable(bool locked, int difficulty) { return locked && difficulty >= 0 && difficulty < kKeyOnly; }
 
 inline int PickDc(int difficulty) { return 10 + difficulty / 5; }

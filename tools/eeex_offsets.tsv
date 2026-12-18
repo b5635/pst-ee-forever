@@ -11,6 +11,7 @@ kOffMixerMaxVoices	0x27a4	-
 kOffMixerVoiceCount	0x27c0	-
 kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
 kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
+kOffGameSpacebarDialog	0xbb2c	CInfGame: m_options._ptpad_26c+0x10
 kOffGameRealTime	0xce14	CInfGame: m_gameTime
 kOffChitinActiveEngine	0x260	CBaldurChitin: CChitin::pActiveEngine
 kOffChitinStartScreen	0x1138	CBaldurChitin: m_pEngineStart
@@ -244,6 +245,9 @@ kOffContainerLock	0x952	CGameContainer: m_lockDifficulty
 kOffContainerFlags	0x954	CGameContainer: m_dwFlags
 kOffContainerTrapped	0x95c	CGameContainer: m_trapActivated
 kOffContainerDetected	0x95e	CGameContainer: m_trapDetected
+kOffContainerOutlineRect	0x538	CGameContainer: m_rBounding
+kOffContainerItems	0x560	CGameContainer: m_lstItems.CPtrList::m_pNodeHead
+kOffContainerType	0x590	CGameContainer: m_containerType
 kOffObjScriptName	0x478	CGameObject: (past its end)
 kOffTrigKind	0x538	CGameTrigger: m_triggerType
 kOffTrigBounds	0x53c	CGameTrigger: m_rBounding

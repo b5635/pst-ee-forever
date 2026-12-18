@@ -48,7 +48,12 @@ bool WriteFileAtomic(const std::wstring& path, const std::string& text);
 
 bool LoadTemplate();
 std::wstring ExeDir();
-std::wstring BaldurLuaPath();
+// Baldur.lua: the first of core/lua_locate's candidates that exists (env PSTF_BALDUR_LUA, the path picked in the
+// window / --lua-path, Documents, Proton/Wine prefixes, any compatdata\<id> of the game's Steam library), else the
+// Documents one. Needs g_game.
+std::wstring FindBaldurLua();
+// Use `path` (a file or its folder) from now on: kept in config_tool.ini, the game rows read again. false = not readable.
+bool UseBaldurLua(const std::wstring& path);
 bool GameRunning();
 void LoadModel();
 bool Dirty();

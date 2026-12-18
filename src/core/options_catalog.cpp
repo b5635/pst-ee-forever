@@ -535,6 +535,32 @@ const std::vector<Feature>& Features() {
       {"lua:Game Options/Always Run", "game", "Always run",
        "Characters run instead of walk. Hold the toggle key (Z with the WASD keys) to flip it.", Preview::None, "",
        Need::None, "", Rec::Recommended, {}},
+      {"lua:Game Options/Allow Spacebar In Dialog", "game", "Space bar in conversations",
+       "Space works like the Continue button while someone's talking, so you can get through long conversations "
+       "without the mouse.",
+       Preview::None, "", Need::None, "", Rec::Optional, {}, {},
+       "One of the engine's own options that the game's options screen doesn't show. It's saved in Baldur.lua.\n"
+       "\n"
+       "- Space moves the conversation on when there's only Continue to click.\n"
+       "- Outside conversations Space does what it always did.\n"
+       "- Changing it here takes effect at once. In the options window, close the game first: it rewrites "
+       "Baldur.lua when it exits."},
+      {"menu.reveal_button", "game", "Reveal details button",
+       "A small magnifier above the right end of the bottom bar. Click it and containers, doors and items stay lit up "
+       "as if you were holding Tab. Click again to turn it off.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "It's the button from the game's tablet interface, so you don't have to keep Tab held down.\n"
+       "\n"
+       "- Works in and out of fights, turn-based or not.\n"
+       "- Not shown with the tablet interface's own bar, which has it already.\n"
+       "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
+      {"locks.container_colors", "game", "Empty containers in grey",
+       "Chests, shelves and other containers with nothing left in them get a grey outline. Ones that still hold "
+       "something keep the usual cyan, so you can see what's worth a look.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- Works when you point at a container, hold Tab or use the Reveal details button.\n"
+       "- The green outline you get with the thieving cursor stays as it is.\n"
+       "- Trapped containers you've spotted still get their red outline too."},
       {"menu.title", "game", "Main menu title",
        "The title on the main menu says Torment Forever.", Preview::Image, "menu_title", Need::None, "", Rec::Default,
        {}},

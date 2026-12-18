@@ -10,5 +10,8 @@
 namespace pstf::locks {
 
 void InstallLockRolls(const IniMap& ini);
+// [locks] container_colors: an empty container is outlined grey (hover / Tab / Reveal details), a full one stays
+// the engine's cyan. Off = the outline call is not touched.
+void InstallContainerColors(const IniMap& ini);
 
 }  // namespace pstf::locks

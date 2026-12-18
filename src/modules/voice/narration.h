@@ -28,4 +28,7 @@ bool NarrationInstalled();  // its Lua needs the Lua bridge
 // place, and goes on when the channel is free again. `why` goes into the log.
 void NarrationYield(const char* why);
 
+// The read-aloud panel's Lua chunk and menu (narration_lua.cpp, pure text).
+std::string NarrationLua(bool journal, bool bestiary);
+
 }  // namespace pstf::voice

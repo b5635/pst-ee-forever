@@ -1313,6 +1313,9 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   CHECK(c8.find("Pic5 = {769, 4, 74, 58}") != std::string::npos && c8.find("Hp0 = {767, 64, 78, 16}") != std::string::npos);
   CHECK(c8.find("name \"pstfClassicBtn5\"") != std::string::npos && c8.find("Btn0 = {84, 57, 25, 24}") != std::string::npos);
   CHECK(c8.find("mosaic \"PFBARM\"") < c8.find("mosaic \"PFBARL\"") && c8.find("mosaic \"PFBARR\"") < c8.find("pstfClassicBtn0"));  // under the buttons
+  // empty places show the empty socket (all eight, also 6 and 7), a member's place none
+  CHECK(c8.find("mosaic lua \"pstfBarSocket(0)\"") != std::string::npos && c8.find("mosaic lua \"pstfBarSocket(7)\"") != std::string::npos);
+  CHECK(c8.find("enabled \"pstfBarEmpty(6)\"") != std::string::npos && c8.find("getPortraitBg(") == std::string::npos);
   CHECK(MenuItems(c8, "WORLD_ACTIONBAR_LEFT_TABLET").size() == 1);
   CHECK(ClassicBar8(out8, &why) == out8 && !why.empty());  // the BG3 layout has been there
   CHECK(ClassicBar8(c8, &why) == c8 && !why.empty());      // never twice
@@ -1341,6 +1344,9 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(n == 2);
   CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
   CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
+  // the mode button (both layouts) moves up out of the way of the engine's Quickloot bar
+  CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
+  CHECK(m.find("my = ql[2] - 24") != std::string::npos && m.find("local py = sh - 128 - lift") != std::string::npos);
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
   CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");

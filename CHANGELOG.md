@@ -17,8 +17,20 @@ New ini keys get their defaults the next time the game starts or the options win
   goes off or the cast gets interrupted. Only male and female casters chant; cranium rats and the like stay quiet. The
   Nameless One and his companions never chant, and anyone with casting lines of their own (Ravel, Trias) keeps those.
   `[sound] cast_chants`.
+- **Reveal details button.** The magnifier from the tablet interface is now on the combat HUD's bar. One click lights up
+  containers, doors and items like holding Tab, until you click it again. `[tbc] reveal_button`.
+- **Empty containers in grey.** A chest or shelf with nothing left in it gets a grey outline when you point at it, hold
+  Tab or use Reveal details. Ones with items keep the usual cyan. `[locks] container_colors`.
+- **Space bar in conversations.** The engine's hidden "Allow Spacebar In Dialog" option is now in both options windows:
+  Space works like the Continue button while someone's talking.
+- **Options window on Linux (Steam Proton, Wine).** It now looks for Baldur.lua in the game's Proton prefix too
+  (`steamapps/compatdata/466300/pfx/...`), and in the prefixes Lutris or Heroic set up. If it still can't find it, the
+  Start page has a **Find Baldur.lua...** button: pick the file once and the window remembers it. From a terminal:
+  `pst_forever_config.exe --lua-path <file or folder>`, and `--where-lua` prints which one it's using.
 
 ### Changed
+- **The combat mode button makes room for the Quickloot bar.** While the game's Quickloot bar is open, the button (and with
+  the classic bar, the whole turn strip and hotbar) moves up above it, and goes back when it closes.
 - **Swarms are on by default again.** New installs get them. If you're coming from v0.2.3, yours is still off: switch on
   "Swarms act together" in the options window.
 

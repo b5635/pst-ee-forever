@@ -109,12 +109,13 @@ std::vector<PageView> BuildPages(const std::vector<IniEntry>& entries) {
     PageView p{c.id, c.title, c.blurb, {}};
     for (const Feature* f : FeaturesOf(c.id)) {
       const auto it = by.find(f->id);
-      if (it == by.end()) continue;  // Baldur.lua rows, actions
+      const bool lua = IsPanelLuaKey(f->id);  // a Baldur.lua switch the panel shows (off in a fresh install)
+      if (it == by.end() && !lua) continue;   // other Baldur.lua rows, actions
       FeatureView fv;
       fv.id = f->id, fv.title = f->title, fv.blurb = f->blurb, fv.media = f->media, fv.preview = f->preview;
       fv.need = f->need;
-      fv.badge = BadgeFor(f->rec, it->second->value);
-      fv.has_switch = it->second->kind == IniKind::Bool;
+      fv.badge = BadgeFor(f->rec, lua ? "0" : it->second->value);
+      fv.has_switch = lua || it->second->kind == IniKind::Bool;
       fv.details = f->details;  // the ini comment is written for developers
       for (const SubKey& s : f->subs)
         if (const OptRow* r = FindRow(rows, s.id)) fv.rows.push_back(*r);

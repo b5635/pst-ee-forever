@@ -9,6 +9,7 @@
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
+#include "engine/containers.h"
 #include "engine/locks.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
@@ -16,6 +17,7 @@
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/locks/lock_rules.h"
+#include "modules/locks/locks_menu.h"
 #include "modules/rolls/roll_panel.h"
 
 namespace pstf::locks {
@@ -135,16 +137,6 @@ LockStep OnLock(const LockTry& t) {
 }
 
 // --- Lua ------------------------------------------------------------------------------------------------
-const char* kLua = R"LUA(
-function pstfLockOpen(c)
-	c.roll = function() return PSTF_LockRoll() end
-	c.done = function() PSTF_LockDone() end
-	c.back = function() PSTF_LockBack() end
-	c.alive = function() return PSTF_LockAlive() end
-	c.pause = true
-	if not pstfDrOpen(c) then PSTF_LockBack() end
-end
-)LUA";
 
 bool Live() {
   engine::SpriteInfo info;
@@ -269,7 +261,56 @@ void LiveRetry(std::string_view, int v) {
   Log("locks: retry_hours = %d from the options panel", v);
 }
 
+// --- container outline colours ([locks] container_colors) ---
+bool g_colors = false;
+std::map<int32_t, bool> g_color_logged;  // container id -> outlined grey: one line per container and change
+
+uint32_t ContainerColor(int32_t id, uint32_t engine_color, int items, bool pile) {
+  if (!g_colors) return engine_color;
+  const uint32_t c = ContainerOutlineColor(engine_color, items, pile);
+  const bool empty = c != engine_color;
+  const auto it = g_color_logged.find(id);
+  if (it == g_color_logged.end() || it->second != empty) {
+    if (g_color_logged.size() > 512) g_color_logged.clear();  // ids of areas left behind
+    g_color_logged[id] = empty;
+    Log("locks: container %X outlined %s (%d item(s)%s)", static_cast<unsigned>(id), empty ? "grey: empty" : "as the engine has it",
+        items, pile ? ", a ground pile" : engine_color != kOutlineCyan ? ", thieving cursor colour" : "");
+  }
+  return c;
+}
+
+// PSTF_ContainerColors([on]) -> "on calls changed last_id last_items engine_color color" (hex colours 0xBBGGRR).
+int __cdecl LuaColors(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) g_colors = engine::LuaNumberArg(L, 1, 1) != 0;
+  const engine::ContainerOutlineStats s = engine::ContainerOutline();
+  char b[160];
+  std::snprintf(b, sizeof b, "%d %llu %llu %X %d %06X %06X", g_colors ? 1 : 0, static_cast<unsigned long long>(s.calls),
+                static_cast<unsigned long long>(s.changed), static_cast<unsigned>(s.last_id), s.last_items, s.last_engine,
+                s.last_color);
+  Log("lua: PSTF_ContainerColors -> %s", b);
+  engine::LuaPushString(L, b);
+  return 1;
+}
+
+void LiveColors(std::string_view, int v) { g_colors = v != 0; }
+
 }  // namespace
+
+void InstallContainerColors(const IniMap& ini) {
+  const bool on = IniBool(ini, "locks.container_colors", false);
+  if (!on) {
+    Log("locks: container colours disabled in ini");
+    return;
+  }
+  if (!engine::InstallContainerOutline(&ContainerColor)) {
+    Log("locks: container outline call differs from the manifest; container colours off");
+    return;
+  }
+  g_colors = true;
+  dev::AddLuaFunction("PSTF_ContainerColors", &LuaColors);
+  RegisterLive("locks.container_colors", &LiveColors);
+  Log("locks: container colours on (empty containers outlined grey)");
+}
 
 void InstallLockRolls(const IniMap& ini) {
   if (!IniBool(ini, "locks.rolls", false)) {
@@ -286,7 +327,7 @@ void InstallLockRolls(const IniMap& ini) {
     Log("locks: lock functions differ from the manifest; lock rolls off");
     return;
   }
-  engine::AddMenuText("`\n" + std::string(kLua) + "\n`\n");
+  engine::AddMenuText(LockRollLua());
   dev::AddLuaFunction("PSTF_LockRoll", &LuaRoll);
   dev::AddLuaFunction("PSTF_LockDone", &LuaDone);
   dev::AddLuaFunction("PSTF_LockBack", &LuaBack);

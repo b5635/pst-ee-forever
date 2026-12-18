@@ -41,6 +41,11 @@ add_library(pstf_logic STATIC
   src/modules/tbc/tbc_sim.cpp
   src/modules/tbc/hud.cpp
   src/modules/voice/text_voice_lua.cpp
+  src/modules/voice/narration_lua.cpp
+  src/modules/dlgroll/dlgroll_menu.cpp
+  src/modules/locks/locks_menu.cpp
+  src/modules/rolls/roll_menu.cpp
+  src/modules/options/options_menu.cpp
   src/modules/lighting/lighting_logic.cpp
   src/modules/lighting/sprite_depth.cpp
   src/modules/hires/sprite_file.cpp
@@ -84,7 +89,6 @@ add_library(pst_forever SHARED
   src/modules/sound/cast_chants.cpp
   src/modules/voice/text_voice.cpp
   src/modules/voice/narration.cpp
-  src/modules/voice/narration_lua.cpp
   src/engine/world.cpp
   src/engine/lua.cpp
   src/modules/dev/lua_bridge.cpp
@@ -102,6 +106,8 @@ add_library(pst_forever SHARED
   src/engine/render.cpp
   src/engine/combat.cpp
   src/engine/frame.cpp
+  src/engine/containers.cpp
+  src/engine/game_options.cpp
   src/engine/key_scroll.cpp
   src/engine/portraits.cpp
   src/modules/smooth/smooth_module.cpp
@@ -138,17 +144,24 @@ target_link_options(pst_forever PRIVATE /MAP /DEBUG /OPT:REF /OPT:ICF)
 # PDB for cdb/WinDbg (tools\dbg.ps1): symbols for our frames in the engine's crash dumps.
 target_compile_options(pst_forever PRIVATE /Zi)
 
+# Lua 5.2.4 (third_party/lua, MIT, see its README.md): the unit tests compile every Lua chunk the DLL hands to the game
+# with the Lua version the game runs. Tests only: never linked into pst_forever.dll.
+file(GLOB PSTF_LUA_SRC CONFIGURE_DEPENDS third_party/lua/*.c)
+add_library(pstf_lua STATIC ${PSTF_LUA_SRC})
+target_include_directories(pstf_lua PUBLIC third_party/lua)
+target_compile_options(pstf_lua PRIVATE /w)
+
 # L0 unit tests
 add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
   tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp
-  tests/unit/test_locks.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp
+  tests/unit/test_locks.cpp tests/unit/test_reveal_menu.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
   tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
-  tests/unit/test_cast_chant.cpp)
-target_link_libraries(pstf_tests PRIVATE pstf_logic)
+  tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp)
+target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)
 
@@ -158,7 +171,7 @@ target_link_libraries(pstf_verify PRIVATE pstf_logic bcrypt)
 
 # Options window, deployed next to Torment.exe (tools\deploy.ps1). The shipped ini is embedded (schema).
 add_executable(pst_forever_config WIN32 src/config_tool/main.cpp src/config_tool/config_model.cpp src/config_tool/ui.cpp src/config_tool/media.cpp src/config_tool/updater.cpp src/config_tool/app.rc src/config_tool/app.manifest)
-target_link_libraries(pst_forever_config PRIVATE pstf_logic comctl32 shell32 ole32 gdiplus dwmapi winmm mfplat mfreadwrite mfuuid mf shlwapi propsys winhttp bcrypt)
+target_link_libraries(pst_forever_config PRIVATE pstf_logic comctl32 comdlg32 shell32 ole32 gdiplus dwmapi winmm mfplat mfreadwrite mfuuid mf shlwapi propsys winhttp bcrypt)
 target_compile_definitions(pst_forever_config PRIVATE PSTF_VERSION="${PSTF_VERSION}")
 set_source_files_properties(src/config_tool/app.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/data/pst_forever.ini;${CMAKE_SOURCE_DIR}/src/config_tool/app.ico")
 set_source_files_properties(src/core/defaults.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/data/pst_forever.ini)

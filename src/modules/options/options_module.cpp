@@ -18,12 +18,14 @@
 #include "core/media_reader.h"
 #include "core/live_options.h"
 #include "core/log.h"
+#include "engine/game_options.h"
 #include "engine/input.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "engine/ui_draw.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/options/options_logic.h"
+#include "modules/options/options_menu.h"
 #include "modules/options/options_view.h"
 #include "modules/options/ui_atlas.h"
 
@@ -55,10 +57,31 @@ int PendingCount() {
   return n;
 }
 
+// The Baldur.lua switches as the running game has them (their CInfGame fields), into both maps: they never wait
+// for a restart. Called whenever the ini is read again (ConfigOnDisk knows only pst_forever.ini).
+void SyncLua() {
+  for (const std::string& id : PanelLuaKeys()) {
+    int v = 0;
+    if (engine::GetGameOption(id, &v)) g.disk[id] = g.run[id] = std::to_string(v != 0 ? 1 : 0);
+  }
+}
+
+void LiveLua(std::string_view id, int v) { engine::SetGameOption(id, v != 0 ? 1 : 0); }
+
 // Saves and, for a live key, applies. 1 = applied now, 2 = saved for the next start, 0 = not saved.
 int Set(const OptRow& r, int v) {
   v = r.num ? std::max(r.lo, std::min(r.hi, v)) : (v != 0 ? 1 : 0);
   const std::string text = std::to_string(v);
+  if (IsPanelLuaKey(r.id)) {  // Baldur.lua: the engine's field now, its own file when the game closes
+    if (!engine::SetGameOption(r.id, v)) {
+      Log("options: %s = %d not set: no game to set it in", r.id.c_str(), v);
+      return 0;
+    }
+    ++g.saves, ++g.live;
+    g.disk[r.id] = g.run[r.id] = text;
+    Log("options: %s = %d, applied now (Baldur.lua)", r.id.c_str(), v);
+    return 1;
+  }
   if (!SaveConfigValue(r.id, text)) return 0;
   ++g.saves;
   g.disk[r.id] = text;
@@ -85,6 +108,7 @@ const OptRow* Row(engine::LuaState* L) {
 // a live key that changed there applies now.
 int __cdecl LuaReload(engine::LuaState* L) {
   g.disk = ConfigOnDisk();
+  SyncLua();
   int applied = 0;
   for (const OptPage& p : g.pages)
     for (const OptRow& r : p.rows) {
@@ -103,6 +127,7 @@ int __cdecl LuaReload(engine::LuaState* L) {
 // PSTF_OptGet(id) -> value on disk, live (1/0), waits for a restart (1/0).
 int __cdecl LuaGet(engine::LuaState* L) {
   const OptRow* r = Row(L);
+  if (r && IsPanelLuaKey(r->id)) SyncLua();
   const std::string v = r ? Value(g.disk, r->id) : std::string();
   engine::LuaPushString(L, v.c_str());
   engine::LuaPushNumber(L, r && IsLive(r->id) ? 1 : 0);
@@ -321,6 +346,7 @@ int __cdecl LuaOpen(engine::LuaState* L) {
     if (!w.watching) Log("options: SDL_AddEventWatch differs from the manifest: no mouse in the options window");
   }
   g.disk = ConfigOnDisk();
+  SyncLua();
   for (const OptPage& p : g.pages)
     for (const OptRow& r : p.rows) {
       const std::string d = Value(g.disk, r.id);
@@ -484,88 +510,6 @@ int __cdecl LuaHit(engine::LuaState* L) {
   return 2;
 }
 
-std::string LabelItem(char g, int i) {
-  const std::string n = std::string(1, g) + std::to_string(i);
-  std::string align = "left center", extra;
-  int pt = 13;
-  switch (g) {
-    case 'H': pt = 26, extra = "\t\ttext font \"EXOCET\"\n\t\ttext shadow 1\n"; break;
-    case 'T': pt = 20; break;
-    case 'N': pt = 15, align = "center center"; break;
-    case 'C': pt = 16; break;
-    case 'R': align = "right center"; break;
-    case 'M': align = "center center"; break;
-    case 'K': pt = 15, align = "center center"; break;
-    case 'P': pt = 11; break;
-    default: break;
-  }
-  if (g == 'B')
-    return "\ttext\n\t{\n\t\tname \"" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfO.e." + n + "\"\n\t\ttext lua \"pstfO.t." + n +
-           "\"\n\t\ttext style \"normal\"\n\t\ttext point 14\n\t\ttext useFontZoom 0\n\t\ttext color lua \"pstfO.c." + n +
-           "\"\n\t\tscrollbar 'CGSCRL1'\n\t}\n";
-  return "\tlabel\n\t{\n\t\tname \"" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfO.e." + n + "\"\n\t\ttext lua \"pstfO.t." + n +
-         "\"\n\t\ttext style \"normal\"\n\t\ttext point " + std::to_string(pt) + "\n" + extra + "\t\ttext align " + align +
-         "\n\t\ttext useFontZoom 0\n\t\ttext color lua \"pstfO.c." + n + "\"\n\t\tignoreEvents\n\t}\n";
-}
-
-const char kLua[] = R"LUA(
-pstfOptButtonText = 'PST Forever'
-if uiStrings then uiStrings.PSTF_OPTIONS_BUTTON = 'PST Forever' end
-pstfO = pstfO or { t = {}, e = {}, c = {} }
-function pstfOOpen()
-	pstfO = { t = {}, e = {}, c = {} }
-	Infinity_PlaySound('int_10')
-	PSTF_OptOpen()
-end
-function pstfOClose()
-	if Infinity_IsMenuOnStack('PSTF_OPTIONS') then
-		Infinity_PlaySound('int_10')
-		Infinity_PopMenu('PSTF_OPTIONS')
-	end
-end
-function pstfOTick()
-	local sw, sh = Infinity_GetScreenSize()
-	Infinity_SetArea('pstfOBg', 0, 0, sw, sh)
-	Infinity_SetArea('pstfOChrome', 0, 0, sw, sh)
-	local rec, cmd = PSTF_OptFrame(sw, sh)
-	if rec ~= '' then
-		pstfO.e = {}
-		for r in string.gmatch(rec, '([^\30]*)\30') do
-			local f = {}
-			for v in string.gmatch(r .. '\31', '([^\31]*)\31') do f[#f + 1] = v end
-			if #f >= 7 then
-				local n = f[1]
-				Infinity_SetArea(n, tonumber(f[2]), tonumber(f[3]), tonumber(f[4]), tonumber(f[5]))
-				pstfO.c[n] = tonumber(f[6])
-				pstfO.t[n] = table.concat(f, '\31', 7)
-				pstfO.e[n] = true
-			end
-		end
-	end
-	for c in string.gmatch(cmd or '', '([^;]+);') do
-		if c == 'close' then pstfOClose()
-		elseif string.sub(c, 1, 4) == 'snd:' then Infinity_PlaySound(string.sub(c, 5)) end
-	end
-	return true
-end
-function pstfODraw()
-	local sw, sh = Infinity_GetScreenSize()
-	return PSTF_OptDraw(sw, sh)
-end
-)LUA";
-
-std::string BuildWindowMenu() {
-  std::string m = "`\n" + std::string(kLua) + "\n`\n";
-  m += "menu\n{\n\tname 'PSTF_OPTIONS'\n\talign left top\n\tmodal\n\tignoreEsc\n\tonOpen \"pstfOOpen()\"\n\tonClose \"PSTF_OptClose()\"\n";
-  m += "\tbutton\n\t{\n\t\tname \"pstfOBg\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfOTick()\"\n\t\tsound \"\"\n\t\taction \"\"\n\t}\n";
-  m += "\tlabel\n\t{\n\t\tname \"pstfOChrome\"\n\t\tarea 0 0 1 1\n\t\tbam \"PFVBLANK\"\n\t\tframe lua \"pstfODraw()\"\n\t\tignoreEvents\n\t}\n";
-  for (char g : std::string("HTNCLRMKP"))
-    for (int i = 1; i <= SlotCount(g); ++i) m += LabelItem(g, i);
-  m += LabelItem('B', 1);
-  m += "\tbutton\n\t{\n\t\tname \"pstfOEsc\"\n\t\tarea 0 0 0 0\n\t\ton escape\n\t\tsound \"\"\n\t\taction \"pstfOClose()\"\n\t}\n";
-  m += "}\n";
-  return m;
-}
 
 }  // namespace
 
@@ -594,8 +538,9 @@ void InstallOptions(const IniMap& ini) {
   w.view = std::make_unique<View>(BuildPages(w.entries));
   g.run = ini;
   g.disk = ini;
+  for (const std::string& id : PanelLuaKeys()) RegisterLive(id.c_str(), &LiveLua);
   engine::AddMenuTransform(&Transform);
-  engine::AddMenuText(BuildWindowMenu());
+  engine::AddMenuText(OptionsWindowMenu());
   dev::AddLuaFunction("PSTF_OptReload", &LuaReload);
   dev::AddLuaFunction("PSTF_OptGet", &LuaGet);
   dev::AddLuaFunction("PSTF_OptSet", &LuaSet);

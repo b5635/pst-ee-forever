@@ -9,6 +9,10 @@
 //   --set S.K=V         set an ini value (repeatable), then save
 //   --lua S/K=V         set a Baldur.lua value (repeatable), then save
 //   --keymap            apply the recommended key bindings (WASD camera) to Baldur.lua
+//   --lua-path FILE     use this Baldur.lua (or its folder) and remember it (Wine/Proton: the game's prefix, e.g.
+//                       /home/me/.steam/steam/steamapps/compatdata/466300/pfx/drive_c/users/steamuser/Documents/
+//                       Planescape Torment - Enhanced Edition). Env PSTF_BALDUR_LUA does the same for one run.
+//   --where-lua         print which Baldur.lua is used (exit 0 found, 5 not found)
 //   --shot FILE.bmp     open the window, save a picture of it, exit. With: --page ID (start, combat, hd, light, fx, motion,
 //                       rolls, party, audio, game, advanced), --theme light|dark, --scroll PX, --search TEXT
 //                       --click X,Y (client px, repeatable): click there first, to test the layout
@@ -32,6 +36,7 @@
 #include "core/ini.h"
 #include "core/ini_doc.h"
 #include "core/install_check.h"
+#include "core/lua_locate.h"
 #include "core/options_catalog.h"
 #include "ui.h"
 #include "updater.h"
@@ -62,8 +67,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   std::string page, theme, search;
   int scroll = 0;
   std::vector<POINT> clicks;
-  bool upgrade = false, keymap = false, check = false, installed = false;
+  bool upgrade = false, keymap = false, check = false, installed = false, where_lua = false;
   std::vector<std::wstring> sets, lua_sets;
+  std::wstring lua_path;
   g_game = ExeDir();
   for (int i = 1; i < argc; ++i) {
     std::wstring a = argv[i];
@@ -75,6 +81,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     else if (a == L"--installed") installed = true;
     else if (a == L"--set") sets.push_back(next());
     else if (a == L"--lua") lua_sets.push_back(next());
+    else if (a == L"--lua-path") lua_path = next();
+    else if (a == L"--where-lua") where_lua = true;
     else if (a == L"--shot") shot = next();
     else if (a == L"--page") page = U8(next());
     else if (a == L"--theme") theme = U8(next());
@@ -108,7 +116,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   if (!install_zip.empty()) return upd::CliInstallZip(install_zip, g_game, Print);  // any folder: a test can use a scratch one
   const bool cli = upgrade || keymap || check || installed || !sets.empty() || !lua_sets.empty() || !install_zip.empty();
   g_ini = g_game + L"\\pst_forever\\pst_forever.ini";
-  g_lua = BaldurLuaPath();
+  g_lua = FindBaldurLua();
   if (!LoadTemplate()) return 4;
   if (GetFileAttributesW((g_game + L"\\Torment.exe").c_str()) == INVALID_FILE_ATTRIBUTES) {
     std::wstring msg = L"Torment.exe is not in " + g_game +
@@ -118,6 +126,18 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     return 2;
   }
   LoadModel();
+  if (!lua_path.empty()) {
+    if (!UseBaldurLua(lua_path)) {
+      Print(L"pst_forever_config: --lua-path: cannot read " + pstf::LuaFileFromPick(lua_path));
+      return 3;
+    }
+    Print(L"pst_forever_config: Baldur.lua: " + g_lua + L" (kept for next time)");
+    if (!cli && !where_lua) return 0;
+  }
+  if (where_lua) {
+    Print(L"pst_forever_config: Baldur.lua: " + g_lua + (g_lua_found ? L" (found)" : L" (not found)"));
+    return g_lua_found ? 0 : 5;
+  }
   ProbeInstall(check);  // --check hashes the exe again too
 
   if (installed) {  // what the window would say at this start (its notes and Install check)

@@ -7,4 +7,6 @@
 namespace pstf::menu {
 // From PSTF_Init: the engine reads its override folders at start.
 void InstallMenuTitle(const IniMap& ini);
+// [menu] reveal_button: the Reveal details button above the bottom bar (modules/menu/reveal_menu.h).
+void InstallRevealButton(const IniMap& ini);
 }  // namespace pstf::menu

@@ -213,8 +213,6 @@ int __cdecl LuaProbe(engine::LuaState* L) {
 
 }  // namespace
 
-std::string NarrationLua(bool journal, bool bestiary);  // narration_lua.cpp
-
 bool NarrationInstalled() { return g.on; }
 
 void NarrationYield(const char* why) {

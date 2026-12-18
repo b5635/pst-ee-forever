@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The dialogue rolls' Lua chunk (pure text: compiled by tests/unit/test_lua_syntax.cpp).
+#include "modules/dlgroll/dlgroll_menu.h"
+
+namespace pstf::dlgroll {
+namespace {
+
+const char* kLua = R"LUA(
+pstfDlg = pstfDlg or { rows = {}, node = 0 }
+local function area(name, x, y, w, h) Infinity_SetArea(name, math.floor(x), math.floor(y), math.floor(w), math.floor(h)) end
+
+-- every reply click of the dialogue list goes through here (UI.MENU's calls are rewritten to this)
+function pstfDlgReplyClick(marker)
+	local r = marker ~= nil and pstfDlg.rows[marker]
+	if r then
+		if r.state == 'locked' then pstfDrOpenRow(marker) end
+		return
+	end
+	worldScreen:OnDialogReplyClick(marker)
+end
+pstfDlgOrigText = pstfDlgOrigText or getDialogEntryText
+function getDialogEntryText(row)
+	local t = dialogTable[row]
+	if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
+	return pstfDlgOrigText(row)
+end
+pstfDlgOrigClickable = pstfDlgOrigClickable or getDialogRowClickable
+function getDialogRowClickable(row)
+	local t = dialogTable[row]
+	if t and t.pstfRoll then
+		local r = pstfDlg.rows[t.marker]
+		return r ~= nil and r.state == 'locked'
+	end
+	return pstfDlgOrigClickable(row)
+end
+-- colour codes are ^0xAABBGGRR
+function pstfDlgRowText(i, hover)
+	local r = pstfDlg.rows[i]
+	if not r then return '' end
+	if r.state == 'failed' then
+		return '    ^0xff3c3c8c[' .. r.ab .. ' - failed]^- ^0xff3a2a40' .. r.obscured .. '^-'
+	end
+	if hover then
+		return '    ^0xff7ad2ff[' .. r.ab .. ']^- ^0xffe0c8d8' .. r.obscured .. '^-'
+	end
+	return '    ^0xff4f9fcf[' .. r.ab .. ']^- ^0xff8a6a8a' .. r.obscured .. '^-'
+end
+local function pstfDlgInsert(row)
+	local function place(tab)
+		for k, v in ipairs(tab) do
+			if v.marker ~= nil and v.marker > row.marker then table.insert(tab, k, row) return true end
+		end
+		return false
+	end
+	if place(dialogTable) then return end
+	if #dialogOverflowTable > 0 then
+		if not place(dialogOverflowTable) then table.insert(dialogOverflowTable, row) end
+		return
+	end
+	table.insert(dialogTable, row)
+end
+function pstfDlgShown(node, list)
+	pstfDlg.node = node
+	pstfDlg.rows = {}
+	for _, r in ipairs(list) do
+		r.obscured = PSTF_DlgObscure(Infinity_FetchString(r.strref))
+		pstfDlg.rows[r.i] = r
+		pstfDlgInsert({ text = ' ', marker = r.i, pstfRoll = true })
+	end
+	if #list > 0 then
+		hasDialogResponse = 1
+		buildResponsesList()
+		triggerChatboxScroll()
+	end
+end
+function pstfDlgFailed(i)
+	local r = pstfDlg.rows[i]
+	if r then r.state = 'failed' end
+	worldPlayerDialogSelection = 0
+end
+-- after a won roll: this node's rows again (engine numbering), won replies tagged with their ability
+function pstfDlgRebuild(node, list, numc, txtc)
+	if node ~= pstfDlg.node then return end
+	for k = #dialogTable, 1, -1 do
+		if dialogTable[k].marker ~= nil then table.remove(dialogTable, k) end
+	end
+	dialogOverflowTable = {}
+	for _, e in ipairs(list) do
+		if e.n then
+			pstfDlg.rows[e.i] = nil  -- the engine's reply again: clicks go to the engine
+			local tag = e.won and ('^0xff7ad2ff[' .. e.won .. ']^- ') or ''
+			local text = string.format('    ^0xff%06x%d.^- %s^0xff%06x%s^-', numc, e.n, tag, txtc, Infinity_FetchString(e.strref))
+			table.insert(dialogTable, { text = text, marker = e.i })
+		else
+			table.insert(dialogTable, { text = ' ', marker = e.i, pstfRoll = true })
+		end
+	end
+	hasDialogResponse = 1
+	worldPlayerDialogSelection = 0
+	buildResponsesList()
+	triggerChatboxScroll()
+end
+-- the glowing die beside the reply under the mouse
+function pstfDlgIconOn()
+	local sel = worldPlayerDialogSelection
+	local t = sel and dialogTable[sel]
+	if not (t and t.pstfRoll) then return false end
+	local r = pstfDlg.rows[t.marker]
+	if not r or r.state ~= 'locked' then return false end
+	local mx, my = Infinity_GetMousePosition()
+	if pstfDlgFakeMouse then mx, my = pstfDlgFakeMouse[1], pstfDlgFakeMouse[2] end  -- tests
+	local x, y = Infinity_GetMenuArea('WORLD_DIALOG')
+	area('pstfDlgIcon', 226 - 38, my - y - 18, 36, 36)
+	return true
+end
+function pstfDlgIconFrame() return math.floor(Infinity_GetClockTicks() / 90) % 8 end
+
+-- the roll panel (modules/rolls/roll_panel.cpp) for one reply row --------------------------------------
+function pstfDrOpenRow(i)
+	local r = pstfDlg.rows[i]
+	if not r then return end
+	local node = pstfDlg.node
+	pstfDrOpen{ title = r.ab .. ' Check', ab = r.ab, card = r.card, mod = r.mod, dc = r.dc,
+		roll = function() return PSTF_DlgRoll(i) end,
+		done = function() PSTF_DlgDone(i) end,
+		alive = function() return pstfDlg.node == node and hasDialogResponse ~= nil and hasDialogResponse ~= false end }
+end
+)LUA";
+
+}  // namespace
+
+std::string DialogueRollLua() { return "`\n" + std::string(kLua) + "\n`\n"; }
+
+}  // namespace pstf::dlgroll

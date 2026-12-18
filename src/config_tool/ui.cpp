@@ -5,6 +5,7 @@
 #include "ui.h"
 
 #include <commctrl.h>
+#include <commdlg.h>
 #include <dwmapi.h>
 #include <mmsystem.h>
 #include <shellapi.h>
@@ -81,7 +82,7 @@ std::unique_ptr<Graphics> g_mg;  // measuring
 enum HitKind {
   H_TOGGLE, H_WASD, H_SLIDER, H_VALUE, H_RESET, H_SAMPLE, H_DETAILS, H_LINK, H_NAV, H_THEME, H_SAVE, H_CLOSE,
   H_PAGE_RESET, H_CMP, H_APPLY_REC, H_SKIP, H_MORE, H_MODAL_CLOSE, H_SWALLOW, H_RECHECK, H_SCROLL, H_ADV,
-  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER
+  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA
 };
 struct Hit {
   RectF r;
@@ -1123,7 +1124,8 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
   const std::wstring head = g_first_run ? L"Welcome. Start with the recommended setup" : L"Recommended setup";
   const std::wstring intro = g_lua_found
       ? L"Three settings in the game's own files that make it play better with PST Forever. They're saved with the Save button."
-      : L"Baldur.lua wasn't found. Start the game once so it creates it, then open this window again.";
+      : L"Baldur.lua wasn't found. Start the game once so it makes one. On Linux (Proton or Wine) it sits in the game's "
+        L"prefix: use Find Baldur.lua to point at it.";
   const float iw = w - 2 * pad;
   const float h_head = TextH(head, F.title.get(), iw), h_intro = TextH(intro, F.body.get(), iw);
   float h = pad + h_head + Sf(4) + h_intro + Sf(14);
@@ -1169,6 +1171,14 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
   ha.enabled = g_lua_found;
   const int hi = AddHit(ha);
   Button(g, ab, all ? L"All set" : L"Use recommended setup", 1, Hovered(hi) && !all, g_lua_found && !all);
+  if (!g_lua_found) {
+    RectF fb(x + pad + Sf(232), ty, Sf(170), Sf(34));
+    Hit hf;
+    hf.r = fb;
+    hf.k = H_PICK_LUA;
+    const int hif = AddHit(hf);
+    Button(g, fb, L"Find Baldur.lua...", 0, Hovered(hif));
+  }
   if (g_first_run) {
     RectF sb(x + pad + Sf(232), ty, Sf(120), Sf(34));
     Hit h2;
@@ -1221,7 +1231,10 @@ float DrawInstall(Graphics* g, float x, float y, float w) {
     rows.push_back(r);
   }
   if (g_inst.eeex) rows.push_back({2, L"Other loaders", L"EEex or InfinityLoader is in the game folder. It can run next to this mod, see the README.", "", L""});
-  rows.push_back({g_lua_found ? 1 : 2, L"Game settings", g_lua_found ? L"Baldur.lua found." : L"Baldur.lua not found. Start the game once.", "", L""});
+  rows.push_back({g_lua_found ? 1 : 2, L"Game settings",
+                  g_lua_found ? L"Baldur.lua: " + g_lua
+                              : L"Baldur.lua not found. Start the game once, or use Find Baldur.lua on the Start page.",
+                  "", L""});
   const float title_h = Sf(28);
   const float h = pad + title_h + rows.size() * row_h + pad - Sf(6);
   if (!g) return h;
@@ -1359,9 +1372,33 @@ void Relayout() {
 
 void UpdateTitle() { SetWindowTextW(g_wnd, Dirty() ? L"PST Forever options *" : L"PST Forever options"); }
 
+// File dialog for Baldur.lua (Proton/Wine: the game's prefix is not this window's Documents). Starts in the folder
+// we looked in last; under Wine the Linux files are on Z:.
+void PickBaldurLua() {
+  wchar_t file[2048] = L"Baldur.lua";
+  std::wstring dir = g_lua.substr(0, g_lua.find_last_of(L"\\/"));
+  if (GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES) dir.clear();
+  OPENFILENAMEW of{sizeof(of)};
+  of.hwndOwner = g_wnd;
+  of.lpstrFilter = L"Baldur.lua\0Baldur.lua\0Lua files (*.lua)\0*.lua\0All files\0*.*\0";
+  of.lpstrFile = file;
+  of.nMaxFile = 2048;
+  of.lpstrInitialDir = dir.empty() ? nullptr : dir.c_str();
+  of.lpstrTitle = L"Find the game's Baldur.lua";
+  of.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+  if (!GetOpenFileNameW(&of)) return;
+  if (UseBaldurLua(file)) {
+    g_status = L"Using " + g_lua + L". It's remembered for next time.";
+    if (UiGet("setup_done", "0") != "1") g_first_run = true, g_cat = 0;
+  } else {
+    g_status = std::wstring(L"Couldn't read ") + file + L".";
+  }
+  Relayout();
+}
+
 std::wstring StatusText() {
   if (!g_status.empty()) return g_status;
-  if (!g_lua_found) return L"Baldur.lua not found (start the game once).";
+  if (!g_lua_found) return L"Baldur.lua not found. Start the game once, or use Find Baldur.lua on the Start page.";
   if (Dirty()) return L"Unsaved changes.";
   if (GameRunning()) return L"The game is running. Changes apply the next time it starts.";
   return L"Changes apply the next time the game starts.";
@@ -2184,6 +2221,7 @@ void OnClick(int hi, float mx) {
     case H_CLOSE: PostMessageW(g_wnd, WM_CLOSE, 0, 0); break;
     case H_PAGE_RESET: PageReset(); break;
     case H_APPLY_REC: ApplyRecommended(); break;
+    case H_PICK_LUA: PickBaldurLua(); break;
     case H_SKIP:
       UiSet("setup_done", "1");
       g_first_run = false;

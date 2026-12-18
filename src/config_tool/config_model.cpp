@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "core/ini.h"
+#include "core/lua_locate.h"
 
 namespace cfg {
 
@@ -27,6 +28,9 @@ const LuaOption kLuaOptions[] = {
     {"Game Options", "Always Run", "1",
      "Recommended: on. The engine's own option (Baldur.lua). Characters run instead of walk. The toggle key flips it "
      "while you play."},
+    {"Game Options", "Allow Spacebar In Dialog", "0",
+     "Optional. The engine's own option (Baldur.lua), hidden from the game's options screen. Space works like the "
+     "Continue button in conversations. Saved to Baldur.lua: close the game first, it rewrites the file when it exits."},
 };
 const size_t kLuaOptionCount = sizeof(kLuaOptions) / sizeof(kLuaOptions[0]);
 
@@ -87,13 +91,70 @@ std::wstring ExeDir() {
   return s.substr(0, s.find_last_of(L"\\/"));
 }
 
-std::wstring BaldurLuaPath() {
+static std::wstring Env(const wchar_t* name) {
+  wchar_t buf[2048];
+  const DWORD n = GetEnvironmentVariableW(name, buf, 2048);
+  return n > 0 && n < 2048 ? std::wstring(buf, n) : L"";
+}
+static bool FileExists(const std::wstring& p) {
+  const DWORD a = GetFileAttributesW(p.c_str());
+  return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+std::wstring FindBaldurLua() {
+  pstf::LuaLocateInput in;
   PWSTR docs = nullptr;
-  std::wstring p;
-  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
-    p = std::wstring(docs) + L"\\Planescape Torment - Enhanced Edition\\Baldur.lua";
+  if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs))) in.documents = docs;
   CoTaskMemFree(docs);
-  return p;
+  in.env_override = Env(L"PSTF_BALDUR_LUA");
+  in.saved = W(UiGet("baldur_lua", ""));
+  in.game_dir = g_game;
+  HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+  in.wine = nt && GetProcAddress(nt, "wine_get_version");
+  if (in.wine) {
+    in.compat_data = Env(L"STEAM_COMPAT_DATA_PATH");
+    in.wine_prefix = Env(L"WINEPREFIX");
+    in.home = Env(L"HOME");
+    in.user = Env(L"USER");
+  }
+  const std::vector<std::wstring> c = pstf::BaldurLuaCandidates(in);
+  for (const std::wstring& p : c)
+    if (FileExists(p)) return p;
+  if (in.wine) {  // a non-Steam game added to Steam gets its own app id: any prefix of the game's library
+    const std::wstring cd = pstf::CompatDataOf(g_game);
+    WIN32_FIND_DATAW fd;
+    HANDLE f = cd.empty() ? INVALID_HANDLE_VALUE : FindFirstFileW((cd + L"\\*").c_str(), &fd);
+    std::wstring hit;
+    if (f != INVALID_HANDLE_VALUE) {
+      do {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.') continue;
+        std::vector<std::wstring> one;
+        pstf::AddPrefix(&one, cd + L"\\" + fd.cFileName + L"\\pfx", in.user);
+        for (const std::wstring& p : one)
+          if (hit.empty() && FileExists(p)) hit = p;
+      } while (hit.empty() && FindNextFileW(f, &fd));
+      FindClose(f);
+    }
+    if (!hit.empty()) return hit;
+  }
+  return in.documents.empty() ? (c.empty() ? L"" : c.front()) : pstf::JoinPath(in.documents, pstf::kLuaSubPath);
+}
+
+bool UseBaldurLua(const std::wstring& path) {
+  const std::wstring p = pstf::LuaFileFromPick(path);
+  std::string text;
+  if (p.empty() || !ReadText(p, &text)) return false;
+  UiSet("baldur_lua", U8(p).c_str());
+  g_lua = p;
+  g_lua_text = text;
+  g_lua_found = true;
+  for (Row& r : g_rows) {
+    if (r.lua_section.empty()) continue;
+    r.available = true;
+    r.value = r.saved = LuaProfileGet(g_lua_text, r.lua_section, r.key, "0");
+  }
+  g_wasd_want = WasdApplied();
+  return true;
 }
 
 bool GameRunning() {
@@ -310,8 +371,8 @@ std::vector<std::string> CurrentWarnings() {
 static std::wstring UiPath() { return g_game + L"\\pst_forever\\config_tool.ini"; }
 
 std::string UiGet(const char* key, const char* fallback) {
-  wchar_t buf[256];
-  GetPrivateProfileStringW(L"ui", W(key).c_str(), W(fallback).c_str(), buf, 256, UiPath().c_str());
+  wchar_t buf[2048];  // a path (baldur_lua) fits
+  GetPrivateProfileStringW(L"ui", W(key).c_str(), W(fallback).c_str(), buf, 2048, UiPath().c_str());
   return U8(buf);
 }
 void UiSet(const char* key, const char* value) {
