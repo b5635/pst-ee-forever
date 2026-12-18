@@ -4,6 +4,14 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.5 - 2026-12-17
+
+### Fixed
+- **'Empty' hints without the lock rolls.** The hint that says 'Empty' beside the cursor over an emptied container is
+  now tied to the container colours themselves, not to the lock rolls' tick: it shows with `[locks] rolls=0` too, and
+  turning the colours off still clears a hint that is up on the next tick, so it cannot stick. A stale hover is also
+  dropped, so the hint no longer flashes for a moment when the colours come back on.
+
 ## v0.2.4 - 2026-12-16
 
 ### Added
