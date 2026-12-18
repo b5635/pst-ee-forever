@@ -38,6 +38,7 @@ bool HiddenSprite(const SpriteInfo& s, const char* what);
 uint64_t HiddenSkips();                     // HiddenSprite answers of true so far (probe PSTF_Renderable)
 int32_t SpriteIdOf(const void* sprite);     // for hooks that receive `this`
 int SpriteAnimId(int32_t id);               // animation id (RESDATA.INI section), -1 if unreadable
+int SpriteGender(int32_t id);               // GENDER.IDS (what the Gender() trigger tests: symbols.h kOffSpriteGender), -1
 
 void ClearAI(int32_t id);    // CGameSprite::ClearAI(0): actions, triggers, current action
 // SpellPST's cast-in-progress flag, casting-aura counter (-1 = may cast a spell) and cast-running flag.

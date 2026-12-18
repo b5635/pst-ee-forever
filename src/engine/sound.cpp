@@ -36,6 +36,7 @@ using SetChannelFn = int(__fastcall*)(void* snd, int channel, void* area);
 using SetResRefFn = void*(__fastcall*)(void* snd, const char* resref, int, int);
 using SetFireForgetFn = int(__fastcall*)(void* snd, int on);
 using PlayFn = int(__fastcall*)(void* snd, int replay);
+using PlayAtFn = int(__fastcall*)(void* snd, int x, int y, int z, int replay);
 using GetPlayTimeFn = uint32_t(__fastcall*)(void* snd);
 
 // SNDCHANN.2DA row 0: NARRATIO, VOLUME 100, 3D_SOUND 0 (sym::kChannelNarration).
@@ -137,8 +138,17 @@ uint32_t PlayNarrationFile(const char* resref) { return PlaySoundFile(resref, sy
 uint32_t PlaySoundFile(const char* resref, int channel) { return PlaySoundFileHandle(resref, channel, nullptr); }
 
 uint32_t PlaySoundFileHandle(const char* resref, int channel, SoundHandle* out) {
+  return PlaySoundFileAt(resref, channel, 0, nullptr, out);
+}
+
+bool PlayAtAvailable() {
+  static const bool ok = PlayFileAvailable() && Checked({sym::kRvaSoundPlayAt});
+  return ok;
+}
+
+uint32_t PlaySoundFileAt(const char* resref, int channel, uint64_t area, const int* xyz, SoundHandle* out) {
   if (out) *out = {};
-  if (!PlayFileAvailable()) return 0;
+  if (!PlayFileAvailable() || (xyz && !PlayAtAvailable())) return 0;
   // CResRef: 8 bytes, upper case, zero padded (compared as one qword: lin SetResRef 669960 L14)
   alignas(8) char name[8] = {};
   for (size_t i = 0; i < sizeof name && resref[i]; ++i) name[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(resref[i])));
@@ -148,10 +158,13 @@ uint32_t PlaySoundFileHandle(const char* resref, int channel, SoundHandle* out) 
   uint32_t ms = 0;
   const uint8_t* imp = *reinterpret_cast<const uint8_t* const*>(snd + kSoundImp);
   if (imp && imp[kImpResRef] != 0) {  // SetResRef leaves it empty when there is no such WAV
-    reinterpret_cast<SetChannelFn>(Va(sym::kRvaSetChannel))(snd, channel, nullptr);
+    reinterpret_cast<SetChannelFn>(Va(sym::kRvaSetChannel))(snd, channel, reinterpret_cast<void*>(area));
     reinterpret_cast<SetFireForgetFn>(Va(sym::kRvaSetFireForget))(snd, 1);
     ms = reinterpret_cast<GetPlayTimeFn>(Va(sym::kRvaGetPlayTime))(snd);
-    if (!reinterpret_cast<PlayFn>(Va(sym::kRvaPlay))(snd, 0)) ms = 0;
+    // at a point in the area: CSound::Play(x, y, z, 0), as ApplyCastingEffect plays the casting sound (win 1403FB94C)
+    const int played = xyz ? reinterpret_cast<PlayAtFn>(Va(sym::kRvaSoundPlayAt))(snd, xyz[0], xyz[1], xyz[2], 0)
+                           : reinterpret_cast<PlayFn>(Va(sym::kRvaPlay))(snd, 0);
+    if (!played) ms = 0;
     // the voice the mixer just started: its source, and the buffer it plays (a source is reused once it ends)
     const uint8_t* now_imp = *reinterpret_cast<const uint8_t* const*>(snd + kSoundImp);
     if (ms && out && now_imp) {

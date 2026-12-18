@@ -12,6 +12,11 @@ New ini keys get their defaults the next time the game starts or the options win
   reach. If there's no room left around their target, enemies go for someone else they can get to. `[tbc] attack_spots`.
 - **Cranium rats climb over each other.** A pack no longer gets stuck behind its own front row in turn-based fights. They
   don't stop on top of each other, and nobody else can walk through anyone. `[tbc] rat_pass`.
+- **Spell chants.** Enemies and other creatures outside the party now chant while they cast, using Baldur's Gate II's
+  casting voices. Each spell gets its school's chant, picked the way BG2 does it, and the chant cuts off when the spell
+  goes off or the cast gets interrupted. Only male and female casters chant; cranium rats and the like stay quiet. The
+  Nameless One and his companions never chant, and anyone with casting lines of their own (Ravel, Trias) keeps those.
+  `[sound] cast_chants`.
 
 ### Changed
 - **Swarms are on by default again.** New installs get them. If you're coming from v0.2.3, yours is still off: switch on

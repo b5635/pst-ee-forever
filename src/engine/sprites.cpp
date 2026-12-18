@@ -677,6 +677,11 @@ int SpriteAnimId(int32_t id) {
   return int(*reinterpret_cast<const volatile uint16_t*>(anim + sym::kOffAnimId));
 }
 
+int SpriteGender(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  return p ? int(*reinterpret_cast<const volatile uint8_t*>(p + sym::kOffSpriteGender)) : -1;
+}
+
 int32_t SpriteIdOf(const void* sprite) {
   return R<int32_t>(reinterpret_cast<uint64_t>(sprite) + sym::kOffSpriteId);
 }

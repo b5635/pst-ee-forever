@@ -41,6 +41,7 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 | Journal + bestiary read aloud (Dhall's journal entry, a door shows a new creature; music `bg2 lofi trap 2`) | `tools\showcase\record_narration.ps1` (`narr_clip.lua`) | `tools\showcase\make_narration.py` |
 | Swarms (`[tbc] swarm`: a rat pack, the Starved Dogs; music Gorion's Battle). Takes each clip again until the initiative deals a group of 4 | `tools\showcase\record_swarm.ps1` (`swarm_clip.lua`, `-Dry` = shots only) | `tools\showcase\make_swarm.py` |
 | HD art vs original (areas, creatures) | `tools\showcase\record_hires.ps1` (each save twice, `PSTF_HIRES=0` for the original) | `tools\showcase\make_hires.py` (wipe + before/after per area; random Friendly Arm Inn lofi from `D:\ambientmusic2`) |
+| Spell chants (`[sound] cast_chants`: a Starved Dog Mage and Vrischika chant, Dak'kon keeps his own line; music BG2's Sewer Battle from 0:50, game sound loud) | `tools\showcase\record_chants.ps1` (`chant_clip.lua`, `-Dry` = shots only) | `tools\showcase\make_chants.py` |
 
 ## Staging spells in any save (`spells_lib.lua`)
 

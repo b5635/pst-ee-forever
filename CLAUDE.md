@@ -706,6 +706,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   is never played. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\sound_voices.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'sound_voices: ok|TEST FAIL' -Close` (`sound.max_voices=0` fails it: the toggle check). Probes `PSTF_SoundVoices()` -> limit, in use,
   peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
+- Spell chants (`[sound] cast_chants`; rules `src/modules/sound/cast_chant.h`, hooks `engine/cast_sound.*` on
+  `CGameSprite::ApplyCastingEffect` / `ApplyCastingEffectPost`): BG2:EE's `CHA_<M|F|S><M|P><01..08>` chants shipped as
+  `data/override/PFCH*.WAV`, every PST spell mapped in the generated `cast_chant_table.h` (BG2 spell of the same name first, then the
+  PST school graphic). `python -I tools/cast_chants.py extract|table|check|list [REGEX]` (re-run `table` + `check` after a mod adds
+  spells; `tests/tools/test_cast_chants.py`). Engine facts: the EE engine builds CHA_ itself but PST mode takes the AURA0N branch; its
+  gender is the CRE sex byte (+0x787, 1 for nearly everything in PST), we read GENDER.IDS (+0x45). Hard rules: the main characters
+  never chant (script names `kMainCharacters` + "F" copies, Player1, any party member), nor a creature with its own casting lines
+  (the 3 soundset strrefs PST mode plays at a cast start, +0x630: Ravel, Trias). Chants are 8-12 s: stopped at
+  the release, when SpellPST's in-progress flag (+0x46AC) drops or the action changes. Test: `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\cast_chants.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cast_chants: ok|TEST FAIL' -Close`
+  (`PSTF_CastChants(0)` = the toggle check). Probes `PSTF_CastChants([on[, quiet]])`, `PSTF_ChantFor(res, graphic, type, time,
+  gender[, script name[, own voice]])`, `PSTF_ChantCasters()`; log `sound: X casts RES: chant PFCH.. (ms)`, `... stopped: <why>`, `... no chant, <why>`.
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies

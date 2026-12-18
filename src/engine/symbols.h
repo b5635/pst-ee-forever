@@ -1678,6 +1678,49 @@ inline constexpr uint8_t kAreaFlashReadBytes[] = {0x41, 0x0F, 0xB7, 0x86, 0xCC, 
 constexpr uint32_t kRvaAreaFlashRead = 0x19E572;
 constexpr uint32_t kOffAreaFlashCount = 0xFCC, kOffAreaFlashFade = 0xFCE, kOffAreaFlashColor = 0xFD0;
 
+// --- spell chants ([sound] cast_chants) ------------------------------------------------------------------------------
+// CGameSprite::ApplyCastingEffect(CSpell*, Spell_ability_st const*, CPoint const&, CGameSprite*) lin 4B4330 / win
+// 1403FB660 (called by Spell/SpellPoint/SpellPST/SpellPointPST/Force*/Fire* when a cast starts; SpellPST sets the
+// in-progress flag +0x46AC right after it, win 14042F03F). It builds "CHA_" + F (sex byte +0x787 == 2, win
+// 1403FB74E) / S / M + P|M (GetCasterType == 2) + the school of graphics 9..16 and plays it on the casting CSound
+// (+0x37F8, channel 5, win 1403FB8F7..1403FB94C: SetChannel(5, [sprite+18h]), SetResRef, Play(x [+0Ch], y [+10h],
+// z [+14h], 0)); PST mode (ENGINE_MODE 3) and graphics 35..44 take the AURA0N branch. Casting time: win 1403FB715
+// `cmp [rdi+4BBCh],0` -> derived stats at +0x1C98 (0) or +0xFE8, CDerivedStats::GetCastingTime(stats, ability speed
+// [+12h]). Prologue: push rbp; push rsi; push rdi; push r13; push r14 (8 bytes), then lea rbp,[rsp-2Fh].
+inline constexpr uint8_t kApplyCastingBytes[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x55, 0x41, 0x56,
+                                                 0x48, 0x8D, 0x6C, 0x24, 0xD1, 0x48, 0x81, 0xEC};
+constexpr size_t kApplyCastingCopy = 8;
+// CGameSprite::ApplyCastingEffectPost(CSpell*, Spell_ability_st const*) lin 4B54C0 / win 1403FC2B0: the spell goes
+// off (SpellPST win 14042F28E); outside PST mode it stops the casting CSound first. Prologue: mov [rsp+18h],rbx (5).
+inline constexpr uint8_t kApplyCastingPostBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57};
+constexpr size_t kApplyCastingPostCopy = 5;
+// Called only: CDerivedStats::GetCastingTime(int) lin 181710 / win 14015FF50 (win 1403FB734), CSpell::GetAnimationType
+// lin 342F30 / win 1402B0470 (SPL +0x22; win 1403FB7DB), CSpell::GetCasterType lin 342DE0 / win 1402B04C0 (SPL +0x1C;
+// win 1403FB69C), CSound::Play(int x, int y, int z, int) lin 66C8F0 / win 140494BE0 "mov rcx,[rcx+18h]; jmp" (win 1403FB94C).
+inline constexpr uint8_t kGetCastingTimeBytes[] = {0x89, 0x54, 0x24, 0x10, 0x48, 0x83, 0xEC, 0x28,
+                                                   0x8B, 0x81, 0xD8, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kSpellAnimTypeBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9,
+                                                  0x48, 0x8D, 0x15, 0xFD, 0x98, 0x3F, 0x00};
+inline constexpr uint8_t kSpellCasterTypeBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9,
+                                                    0x48, 0x8D, 0x15, 0xAD, 0x98, 0x3F, 0x00};
+inline constexpr uint8_t kSoundPlayAtBytes[] = {0x48, 0x8B, 0x49, 0x18, 0xE9, 0x27, 0x02, 0x00, 0x00};
+constexpr uint32_t kRvaApplyCasting = 0x3FB660, kRvaApplyCastingPost = 0x3FC2B0, kRvaGetCastingTime = 0x15FF50,
+                   kRvaSpellAnimType = 0x2B0470, kRvaSpellCasterType = 0x2B04C0, kRvaSoundPlayAt = 0x494BE0;
+// Gender: the engine's chant reads +0x787 = CRE "sex" (file 0x237 + 0x550: m_baseStats at +0x558 after the 8-byte
+// signature), 1 for nearly every PST creature (spell-casting cranium rats SPELRAT, Nordom, Morte). We read the
+// GENDER.IDS one the Gender() trigger tests: CGameObject::m_typeAI at +0x30 (EA +0x38 = kOffSpriteEa, id +0x48), its
+// m_Gender at +0x16 (EEex Torment-v3.2.2.0.h CAIObjectType: name +0, EA +8, General +9, Race +A, Class +B, Instance
+// +C (int), SpecialCase[5] +10, Specifics +15, Gender +16, Alignment +17) = CRE 0x275: rats/Nordom/Many-as-One 4
+// (neither), zombie workers 1/2, Vrischika 2 (tests/ingame/cast_chants.lua; +0x45, Specifics, read her as 1).
+// Stats: kOffSpriteStatsSel / kOffSpriteStatsA / kOffSpriteStatsB (the same pick).
+constexpr uint32_t kOffSpriteGender = 0x46, kOffSpellResRef = 0x08, kOffAbilitySpeed = 0x12;
+// The creature's own casting lines: in PST mode ApplyCastingEffect calls CGameSprite::PlaySound(SOUND_ATTACK = 0x0B,
+// rdata 140649198) (win 1403FB8CA), which picks one of three soundset strrefs at sprite +0x630 (lin 5389C0 case 0xB
+// `this + rand3 + 396` dwords; win 1403D8002 `mov edx,[r13+rax*4+630h]`) = CRE 0xE0..0xE8 (base stats +0x558 - 8).
+// Ravel, Trias, Dak'kon, Grace, Ignus have them; 0 / -1 = none.
+constexpr uint32_t kOffSpriteCastVoices = 0x630;
+constexpr int kChannelCasting = 5;  // the engine's own casting sound channel (win 1403FB902 "mov edx, 5")
+
 inline constexpr Symbol kAll[] = {
     PSTF_SYM("entry", kEntryRva, kEntryBytes, "PE AddressOfEntryPoint"),
     PSTF_FN("CTlkTable::Fetch", kRvaTlkFetch, kTlkFetchBytes, "lin 673C70 / win 1404A0840"),
@@ -2035,6 +2078,13 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CBaldurProjector::PlayMovie", kRvaPlayMovie, kPlayMovieBytes, "lin 177CA0 / win 140159150"),
     PSTF_SYM("CInfinity::SetZoom.frozen", kRvaSetZoomFrozen, kSetZoomFrozenBytes, "lin 3AD900 / win 1403096F3"),
     PSTF_SYM("CGameArea::Render.flash", kRvaAreaFlashRead, kAreaFlashReadBytes, "lin 1BB560 L109 / win 14019E572"),
+    PSTF_SYM("CGameSprite::ApplyCastingEffect", kRvaApplyCasting, kApplyCastingBytes, "lin 4B4330 / win 1403FB660"),
+    PSTF_SYM("CGameSprite::ApplyCastingEffectPost", kRvaApplyCastingPost, kApplyCastingPostBytes,
+             "lin 4B54C0 / win 1403FC2B0"),
+    PSTF_FN("CDerivedStats::GetCastingTime", kRvaGetCastingTime, kGetCastingTimeBytes, "lin 181710 / win 14015FF50"),
+    PSTF_FN("CSpell::GetAnimationType", kRvaSpellAnimType, kSpellAnimTypeBytes, "lin 342F30 / win 1402B0470"),
+    PSTF_FN("CSpell::GetCasterType", kRvaSpellCasterType, kSpellCasterTypeBytes, "lin 342DE0 / win 1402B04C0"),
+    PSTF_FN("CSound::Play(x,y,z)", kRvaSoundPlayAt, kSoundPlayAtBytes, "lin 66C8F0 / win 140494BE0"),
 };
 
 // Data-section entries (vtable slots): checked like kAll but not required to be executable.

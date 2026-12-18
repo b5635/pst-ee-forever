@@ -37,6 +37,11 @@ struct SoundHandle {
   uint32_t source = 0, buffer = 0;
 };
 uint32_t PlaySoundFileHandle(const char* resref, int channel, SoundHandle* out);
+// The same at a point of an area (a 3D channel: it fades with distance from the view), as the engine plays a
+// creature's casting sound: SetChannel(channel, area), Play(x, y, z, 0). area = SpriteInfo::area (identity of the
+// CGameArea); xyz = null plays it like PlaySoundFileHandle. 0 = it did not play.
+bool PlayAtAvailable();
+uint32_t PlaySoundFileAt(const char* resref, int channel, uint64_t area, const int* xyz, SoundHandle* out);
 bool SoundAudible(const SoundHandle& h);  // still playing, and still our buffer
 bool SoundOwned(const SoundHandle& h);    // the source still has our buffer (stopped or not: the mixer still lists it)
 void StopSound(const SoundHandle& h);

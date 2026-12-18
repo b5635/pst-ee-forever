@@ -8,6 +8,7 @@
 #include "engine/lua.h"
 #include "engine/sound.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/sound/cast_chants.h"
 #include "modules/sound/sound_logic.h"
 
 namespace pstf::sound {
@@ -84,6 +85,7 @@ int __cdecl LuaVisGuardPage(engine::LuaState* L) {
 }  // namespace
 
 void InstallSound(const IniMap& ini) {
+  InstallCastChants(ini);
   dev::AddLuaFunction("PSTF_VisGuardPage", &LuaVisGuardPage);
   dev::AddLuaFunction("PSTF_ListenGuard", &LuaListenGuard);
   if (IniInt(ini, "sound.listen_guard", 1) == 0) {

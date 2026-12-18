@@ -500,6 +500,20 @@ const std::vector<Feature>& Features() {
        "- Drag it wherever you like. It remembers the spot.\n"
        "- More entries wait in line (+1, +2).\n"
        "- It holds during dialogues, fights, area changes and menu screens, then picks up where it stopped."},
+      {"sound.cast_chants", "audio", "Spell chants",
+       "Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant "
+       "stops when the spell goes off or gets interrupted.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "Each spell gets the chant of its school, the way Baldur's Gate II picks them. Spells that exist in both "
+       "games use Baldur's Gate II's choice (all the cure spells chant necromancy there), the rest go by the "
+       "school of their casting glow.\n"
+       "\n"
+       "- Only male and female casters chant. Spellcasting cranium rats, Many-as-One and anything else that's "
+       "neither stay quiet.\n"
+       "- Quick spells get the short background chant, slow ones the voiced one.\n"
+       "- Script effects and innate tricks like Morte's taunts have no chant.\n"
+       "- The Nameless One and his companions never chant, in your party or not.\n"
+       "- Anyone who already has their own casting lines, like Ravel or Trias, keeps them instead."},
       {"sound.max_voices", "audio", "Sounds at once",
        "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
        "footsteps and hits.",

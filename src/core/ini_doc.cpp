@@ -113,6 +113,7 @@ static const std::set<std::string, std::less<>> kRetiredKeys = {
     "dialogue.roll_sounds",  // the roll sounds come with the rolls
     "locks.roll_sounds",
     "tbc.save_sound_ms",     // the save sound plays as the banner appears
+    "sound.cast_chants_party",  // the main characters never chant: a hard rule
 };
 // Defaults a build changed: a value still at the old default was never picked by the player, so it takes the
 // new one. {id, old default}. This runs at every start, so never a switch (0/1) here: the player could not keep it there.

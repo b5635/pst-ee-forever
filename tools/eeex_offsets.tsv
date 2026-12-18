@@ -274,6 +274,10 @@ kOffTintNow	0x48	-
 kOffAreaFlashCount	0xfcc	CGameArea: m_nScreenFlash
 kOffAreaFlashFade	0xfce	CGameArea: m_nScreenFlashFade
 kOffAreaFlashColor	0xfd0	CGameArea: m_screenFlashRGB
+kOffSpriteGender	0x46	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x16
+kOffSpellResRef	0x8	-
+kOffAbilitySpeed	0x12	-
+kOffSpriteCastVoices	0x630	CGameSprite: m_baseStats.m_speech+0x3c
 kRvaLuaGetTop	0x1400e3b30	label: lua_gettop
 kRvaLuaSetTop	0x1400e3b50	label: lua_settop
 kRvaLuaToNumberX	0x1400e3e90	label: lua_tonumberx
