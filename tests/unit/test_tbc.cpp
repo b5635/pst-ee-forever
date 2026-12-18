@@ -1344,9 +1344,12 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(n == 2);
   CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
   CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
-  // the mode button (both layouts) moves up out of the way of the engine's Quickloot bar
+  // the Quickloot bar (690 px, centred) never covers the BG3 mode plaque: it sits at the bar's left corner and does not
+  // move while the bar opens and closes; the classic bar's group lifts above an open one
   CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
-  CHECK(m.find("my = ql[2] - 24") != std::string::npos && m.find("local py = sh - 128 - lift") != std::string::npos);
+  CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 150, 22)") != std::string::npos);
+  CHECK(m.find("my = ql[2] - 24") == std::string::npos);  // no vertical dodge: the plaque stays put
+  CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
   CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");

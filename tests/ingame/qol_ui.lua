@@ -3,13 +3,14 @@
 -- 1. Baldur.lua "Allow Spacebar In Dialog" from the in-game panel: the engine's field and Baldur.lua's store change.
 -- 2. Reveal details ([menu] reveal_button): a real click on the magnifier above the bar turns the engine's highlight on,
 --    the containers are outlined (container colours: grey when empty), a second click turns it off.
--- 3. The combat mode button moves above the engine's Quickloot bar while that is open, and back after (skipped with
+-- 3. The engine's Quickloot bar toggles without moving the combat mode button: with the BG3 bar it stays at its own
+--    place (left of the centred 690 px bar); with the classic bar the group lifts above it and back (skipped with
 --    turn-based combat off: no button).
 -- Container colours toggle check: with PSTF_ContainerColors(0) every outline is the engine's own colour.
 -- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\qol_ui.lua -Env @{PSTF_TEST_TICK='1'; PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
 --      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'} -Until 'qol_ui: ok|TEST FAIL' -Close
 -- Classic bar: the same under tools\with_ini.ps1 -Set 'tbc.bg3_layout=0'; no turn-based combat: -Set 'tbc.enabled=0'.
-local n, old_space, cc0, done = 0, nil, nil, false
+local n, old_space, cc0, mode0, done = 0, nil, nil, nil, false
 local SPACE = 'lua:Game Options/Allow Spacebar In Dialog'
 
 local function fail(msg)
@@ -89,6 +90,7 @@ local function step()
       done = true
       return
     end
+    mode0 = {pstfModeAt[1], pstfModeAt[2]}
     worldScreen:StartGroundItems()  -- 3. the Quickloot bar
   end
   if n == 150 then
@@ -98,6 +100,10 @@ local function step()
     local m = pstfModeAt
     PSTF_Note(string.format('qol_ui: Quickloot %d,%d %dx%d, mode button %d,%d %dx%d', ql[1], ql[2], ql[3], ql[4], m[1], m[2], m[3], m[4]))
     if overlap(ql, m) then return fail('the mode button overlaps the Quickloot bar') end
+    if pstfBg3 and mode0 and (m[1] ~= mode0[1] or m[2] ~= mode0[2]) then
+      return fail(string.format('the mode button moved while the Quickloot bar was open: %d,%d -> %d,%d',
+        mode0[1], mode0[2], m[1], m[2]))
+    end
     worldScreen:StopGroundItems()
   end
   if n == 180 then

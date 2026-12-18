@@ -489,7 +489,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_Attached(id)` (PST attached spell objects: ticks to each end); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
 - Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR
-  (BG3 layout: on the bar's top edge just above the turn strip, 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
+  (BG3 layout: the bar's top-left corner, left of the turn strip and of the centred 690 px Quickloot bar -- it never moves while that
+  bar opens and closes; classic: the turn strip's right end, the group lifts above an open bar; 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
   "Turn-based combat"/"Real-time combat" are label `pstfModeText` (VOLLKORN, `pstfModeText()`/`pstfModeColor()`); hidden while the attack
   die's box shows (`pstfModeShown()`: its fill is see-through and it covers the spot; the box stays ~2.75 s per roll, so tests click only
   when `pstfModeShown()` and run without AUTOPARTY); a click plays
@@ -671,7 +672,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Small UI additions (`tests\ingame\qol_ui.lua`, run line in its header; classic bar under `with_ini.ps1 -Set 'tbc.bg3_layout=0'`):
   Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
   field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
-  the mode button above an open WORLD_QUICKLOOT (`pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
+  the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: the group
+  lifts above; `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
   grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule `ContainerOutlineColor`). Probe
   `PSTF_ContainerColors([on])` -> on, outlines, changed, last id, items, engine colour, colour; log `locks: container X outlined ...`.
   Engine fact: PST:EE has no SNEAKATT.2DA, so Baldur.lua's 3E Thief Sneak Attack alone removes backstab (Hidden Gameplay Options

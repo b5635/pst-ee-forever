@@ -361,9 +361,9 @@ function pstfBarPages() return math.max(1, math.ceil(#pstfBar / pstfBarPerPage()
 function pstfBarShown() return (pstfTbc.on and pstfTbc.party) or (pstfBg3 and not pstfTbc.on) end
 -- the engine's Talk button (kept by the BG3 layout, ui_layout.h) goes with the hotbar on a non-party turn
 function pstfTalkShown() return not (pstfTbc.on and not pstfTbc.party) end
--- Combat mode button just above the turn strip: a bronze plaque that says the mode fights are in now, "Turn-based combat"
--- (gold) or "Real-time combat" (pale verdigris). The DLL sets pstfTurnBased every frame; a click asks for the other mode (taken on the
--- next world tick, with its sound).
+-- Combat mode button, the bar's top-left corner (BG3) / the turn strip's right end (classic): a bronze plaque that says the mode
+-- fights are in now, "Turn-based combat" (gold) or "Real-time combat" (pale verdigris). The DLL sets pstfTurnBased every frame;
+-- a click asks for the other mode (taken on the next world tick, with its sound).
 pstfTurnBased = true
 function pstfModeText() return pstfTurnBased and 'Turn-based combat' or 'Real-time combat' end
 function pstfModeColor() return pstfTurnBased and 0x78C4E8 or 0xC4D6AA end
@@ -464,13 +464,12 @@ function pstfBarLayout(sw, sh)
 		area('pstfPageDn', px, y0 + 44, 22, 36)
 		area('pstfEndTurn', x0 + 788, y0 + 13, 60, 60)
 		local sx, sy = x0 + 112, y0
-		-- the mode plaque just above the turn strip (the action gem and "Action available"), on the bar's top edge; hidden while
-		-- the attack die's box shows (pstfModeShown)
-		local my = sy - 24
-		if ql and my + 22 > ql[2] - 2 then my = ql[2] - 24 end  -- above the Quickloot bar while it is open
-		pstfModeAt = {sx + 2, my, 150, 22}  -- (tests click its middle)
-		area('pstfMode', sx + 2, my, 150, 22)
-		area('pstfModeText', sx + 2, my, 150, 22)
+		-- the mode plaque at the bar's top-left corner, left of the turn strip: the Quickloot bar is 690 px centred, so its left
+		-- edge is x0 + 167 and the plaque (x0 + 2, 150 wide) stays 15 px clear of it at every screen width -- it never moves
+		-- while the Quickloot bar opens and closes. Hidden while the attack die's box shows (pstfModeShown)
+		pstfModeAt = {x0 + 2, sy - 24, 150, 22}  -- (tests click its middle)
+		area('pstfMode', x0 + 2, sy - 24, 150, 22)
+		area('pstfModeText', x0 + 2, sy - 24, 150, 22)
 		area('pstfPanel', sx - 2, sy + 3, 182, 79)
 		area('pstfActOk', sx + 4, sy + 8, 20, 20)
 		area('pstfActWait', sx + 4, sy + 8, 20, 20)
@@ -545,7 +544,8 @@ end
 // The Quickloot bar's place (its own literal: MSVC caps one at 16 KB).
 const char* kLuaBar2 = R"LUA(
 -- The engine's Quickloot bar (WORLD_QUICKLOOT): 690x66, centred, right above the bottom bar (its onOpen offsets it by
--- -toolbarTop). nil while it is closed. Our pieces above the bar move up out of its way while it is open.
+-- -toolbarTop). nil while it is closed. The BG3 bar's mode plaque sits at the bar's left corner, out of the bar's way
+-- without moving; the classic bar's group (hotbar, turn strip, mode button) lifts above it while it is open.
 function pstfQuickLootRect(sw, sh)
 	if not Infinity_IsMenuOnStack('WORLD_QUICKLOOT') then return nil end
 	return {math.floor((sw - 690) / 2), sh - (toolbarTop or 85) - 66, 690, 66}
@@ -553,7 +553,13 @@ end
 function pstfQlNote(ql)
 	if (ql ~= nil) == (pstfQlWas == true) then return end
 	pstfQlWas = ql ~= nil
-	if PSTF_Note then PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': combat mode button moved above it') or 'hud: Quickloot bar closed: combat mode button back in place') end
+	if PSTF_Note then
+		if pstfBg3 then
+			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the mode button sits left of it, in place') or 'hud: Quickloot bar closed: the mode button is still in place')
+		else
+			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the bar group lifts above it') or 'hud: Quickloot bar closed: the bar group is back in place')
+		end
+	end
 end
 )LUA";
 

@@ -29,8 +29,9 @@ New ini keys get their defaults the next time the game starts or the options win
   `pst_forever_config.exe --lua-path <file or folder>`, and `--where-lua` prints which one it's using.
 
 ### Changed
-- **The combat mode button makes room for the Quickloot bar.** While the game's Quickloot bar is open, the button (and with
-  the classic bar, the whole turn strip and hotbar) moves up above it, and goes back when it closes.
+- **The combat mode button stays put for the Quickloot bar.** It now sits left of the game's Quickloot bar (the centred 690 px
+  one), so opening or closing that bar no longer moves it. With the classic bar, the turn strip and hotbar still lift above an
+  open Quickloot bar, as before.
 - **Swarms are on by default again.** New installs get them. If you're coming from v0.2.3, yours is still off: switch on
   "Swarms act together" in the options window.
 
