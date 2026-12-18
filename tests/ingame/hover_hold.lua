@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game hold for checking the container hover and the tint by hand. Injected mouse motion does not make the area
+-- In-game hold for checking the container hover and the grey outline by hand. Injected mouse motion does not make the area
 -- pick containers (engine/dev/input_probe.cpp, PSTF_ClickObject), so a test moves the REAL mouse over a shelf while
 -- this runs (build\mouse_to.py); the engine's pick then sets the container's id and the container colours react:
 -- the darker grey outline when empty, 'Empty' beside the cursor (log `locks: container X empty under the cursor`).
--- The script also runs the tint's A/B and the label inside the game, so one session answers both:
+-- The script also runs the grey outline's A/B and the label inside the game, so one session answers both:
 --   n == 100  Reveal on (worldScreen:SetHighlightEnabled(true)): every container outlined
 --   n == 200  pstfCtnEmpty set the way the DLL's tick sets it: the 'Empty' label appears mid-screen
 --   n == 350  pstfCtnEmpty cleared: the label goes away

@@ -669,14 +669,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   old way, the toggle check).
 - Options window install notes: only the Torment.exe hash is cached in config_tool.ini, the downloads are looked for at every start and when the
   window comes to the front. `pst_forever_config.exe --installed` prints what it sees; `tests/tools/test_config_installed.py`.
-- Small UI additions (`tests\ingame\qol_ui.lua`, run line in its header; classic bar under `with_ini.ps1 -Set 'tbc.bg3_layout=0'`):
+- Small UI additions (`tests\ingame\qol_ui.lua`, run line in its header; classic bar under `with_ini.ps1 -Set
+  'tbc.bg3_layout=0'`; the Empty hint's own tick under `-Set 'locks.rolls=0'`: n == 95/110 then prove the hint
+  clears without the rolls' Tick):
   Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
   field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
   the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: the group
   lifts above; `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
   grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule
   `ContainerOutlineColor`; the grey 0x808080), pointing at an empty one says so with 'Empty' beside the cursor
-  (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the locks tick sets `pstfCtnEmpty`, the label
+  (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the hint's own tick handler "container hint",
+  registered with the container colours and not with the rolls (the hint shows with locks.rolls=0 too), sets
+  `pstfCtnEmpty`, the label
   `pstfEmpty` sits in PSTF_REVEAL — that menu is align left top with no size of its own (item areas are screen px)
   and `pstfEmptyTick` lays out the label every frame, the magnifier button has its own layout (`pstfRevealLayout`, run
   by the button's enabled); turning the colours off with a hint up clears it on the next tick, so it cannot stick; log

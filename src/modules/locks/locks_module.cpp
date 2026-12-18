@@ -234,8 +234,10 @@ bool g_hint_stale = false;  // the colours went off (LiveColors, PSTF_ContainerC
 void ContainerHint() {
   if (!g_colors) {
     // Colours off (or never on): no hint may stay up. The flag covers a pstfCtnEmpty set outside this module's
-    // knowledge; g_hint_id != -1 is the real bug (the hint showed, the colours went off, and the tick that
-    // would clear it stops running with them).
+    // knowledge; g_hint_id != -1 is a hint that showed while the colours were on. The drain empties the
+    // per-frame hover (the outline hook sets it even with the colours off): a stale one must not flash
+    // 'Empty' when the colours come back on.
+    engine::TakeHoveredContainer(nullptr, nullptr);
     if (g_hint_id != -1 || g_hint_stale) {
       g_hint_id = -1;
       g_hint_stale = false;
@@ -268,6 +270,11 @@ void ContainerHint() {
     Log("locks: the cursor left the empty container: Empty hint off");
   }
 }
+
+// The hint's own tick, registered with the container colours (InstallContainerColors), not with the lock rolls:
+// with locks.rolls=0 and container_colors=1 the hint still shows, and a hint up is still cleared when the
+// colours go off. The rolls' Tick no longer calls ContainerHint, so it runs once.
+void HintTick(uint64_t) { ContainerHint(); }
 
 uint32_t ContainerColor(int32_t id, uint32_t engine_color, int items, bool pile) {
   if (!g_colors) return engine_color;
@@ -305,7 +312,8 @@ void LiveColors(std::string_view, int v) {
 }
 
 void Tick(uint64_t) {
-  ContainerHint();  // every tick: with the colours off it clears a hint that is up (ContainerHint above)
+  // the 'Empty' hint is not here: it has its own tick with the container colours (HintTick), so it runs with
+  // locks.rolls=0 too, and only once
   if (!g.have) return;
   if (g.cur.state == State::Opening) {
     const bool pick = g.cur.act == LockAct::Pick;
@@ -359,6 +367,7 @@ void InstallContainerColors(const IniMap& ini) {
   g_colors = true;
   dev::AddLuaFunction("PSTF_ContainerColors", &LuaColors);
   RegisterLive("locks.container_colors", &LiveColors);
+  AddTickHandler(&HintTick, "container hint");  // the hint's tick lives with the colours, not with the rolls
   Log("locks: container colours on (empty containers outlined grey, 'Empty' hint by the cursor; the ones that hold "
       "something keep the engine's own highlight tint)");
 }

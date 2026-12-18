@@ -8,13 +8,16 @@
 --    turn-based combat off: no button).
 -- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
 --    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared; with the container colours off a hint
---    up is gone too (the stuck-hint fix: the tick that would clear it stops running with the colours). The engine's
---    own hover (the real cursor over an empty container) is checked in game by hand: log
+--    up is gone too (the stuck-hint fix: the hint has its own tick, so the next tick clears it even with the
+--    colours off). The engine's own hover (the real cursor over an empty container) is checked in game by hand: log
 --    `locks: container X empty under the cursor: ...`.
 -- Container colours toggle check: with PSTF_ContainerColors(0) every outline is the engine's own colour.
 -- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\qol_ui.lua -Env @{PSTF_TEST_TICK='1'; PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
 --      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'} -Until 'qol_ui: ok|TEST FAIL' -Close
 -- Classic bar: the same under tools\with_ini.ps1 -Set 'tbc.bg3_layout=0'; no turn-based combat: -Set 'tbc.enabled=0'.
+-- The Empty hint's tick is its own ("container hint", registered with the container colours, not with the rolls):
+-- the same run under tools\with_ini.ps1 -Set 'locks.rolls=0' still passes, and n == 95/110 then prove the hint
+-- clears (pstfCtnEmpty set, colours off, the hint gone) without the rolls' Tick.
 local n, old_space, cc0, mode0, done = 0, nil, nil, nil, false
 local SPACE = 'lua:Game Options/Allow Spacebar In Dialog'
 
