@@ -678,7 +678,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `ContainerOutlineColor`; the grey 0x808080), pointing at an empty one says so with 'Empty' beside the cursor
   (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the locks tick sets `pstfCtnEmpty`, the label
   `pstfEmpty` sits in PSTF_REVEAL — that menu is align left top with no size of its own (item areas are screen px)
-  and `pstfEmptyTick` lays out both the label and the magnifier button every frame; log `locks: container X empty
+  and `pstfEmptyTick` lays out the label every frame, the magnifier button has its own layout (`pstfRevealLayout`, run
+  by the button's enabled); turning the colours off with a hint up clears it on the next tick, so it cannot stick; log
+  `locks: container X empty
   under the cursor: Empty hint by it`). The containers that hold something get no wash of ours: the engine's own
   highlight tint (Render's v66, SetTintColor's yellow 0xFFFF00 under the highlight) is the yellow signal — a
   soft-puff wash was tried and dropped (a glow patch, and any sprite tint goes through the area's ambient anyway).

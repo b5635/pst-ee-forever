@@ -22,10 +22,9 @@ constexpr int kTicksPerHour = 4500;  // CTimerWorld TIMESCALE_MIN_PER_HOUR 5 * S
 
 // A lock the panel offers: locked and not key-only.
 // Container outlines ([locks] container_colors): one with nothing in it is outlined grey instead of the engine's
-// cyan (0x00BBGGRR), and pointing at one says so with 'Empty' next to the cursor; one that still holds something
-// gets a soft yellow wash while it is outlined (locks_module DrawTint). The grey is 0x808080: darker than the first
-// try (0xB4B4B4), which read as too bright over the Mortuary's stone. The green outline of the thieving cursor and
-// ground piles (never empty) stay the engine's.
+// cyan (0x00BBGGRR), and pointing at one says so with 'Empty' next to the cursor. The grey is 0x808080: darker
+// than the first try (0xB4B4B4), which read as too bright over the Mortuary's stone. The green outline of the
+// thieving cursor and ground piles (never empty) stay the engine's.
 constexpr uint32_t kOutlineCyan = 0xFFFF00, kOutlineEmpty = 0x808080;
 inline uint32_t ContainerOutlineColor(uint32_t engine_color, int items, bool pile) {
   return engine_color == kOutlineCyan && !pile && items == 0 ? kOutlineEmpty : engine_color;

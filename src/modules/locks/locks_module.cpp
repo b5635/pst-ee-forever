@@ -13,7 +13,6 @@
 #include "engine/locks.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
-
 #include "engine/sprites.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
@@ -223,50 +222,6 @@ int __cdecl LuaForget(engine::LuaState*) {
   return 0;
 }
 
-// The hover hint and the colours live below with the rest of container_colors; Tick runs before them.
-extern bool g_colors;
-void ContainerHint();
-
-void Tick(uint64_t) {
-  if (g_colors) ContainerHint();  // the hover hint lives with the colours, not with the rolls (g.have)
-  if (!g.have) return;
-  if (g.cur.state == State::Opening) {
-    const bool pick = g.cur.act == LockAct::Pick;
-    std::string note = "nil";
-    if (g.cur.blocked_hours) {
-      char n[128];
-      std::snprintf(n, sizeof n, "You failed this lock. Try again in %d hour%s (or after resting).", g.cur.blocked_hours,
-                    g.cur.blocked_hours == 1 ? "" : "s");
-      note = engine::LuaQuote(n);
-    }
-    char c[384];
-    std::snprintf(c, sizeof c, "pstfLockOpen{ title = %s, ab = %s, card = %d, mod = %d, dc = %d, note = %s }",
-                  engine::LuaQuote(pick ? "Lockpicking Check" : (g.cur.door ? "Bash the Door" : "Bash the Lock")).c_str(),
-                  engine::LuaQuote(pick ? "Lockpicking" : "Strength").c_str(), pick ? rolls::kCardDex : rolls::kCardStr,
-                  g.cur.mod, g.cur.dc, note.c_str());
-    g.cur.state = State::Open;
-    const std::string err = engine::LuaDoString(c);
-    if (!err.empty()) {
-      Log("locks: panel failed: %s", err.c_str());
-      g.cur.state = State::Cancelled;
-    }
-    return;
-  }
-  if (g.cur.state == State::Open || g.cur.state == State::Rolled) {
-    // The panel went away without Continue/Back (closed by something else): do not leave the actor waiting.
-    if (!Live()) {
-      g.have = false;
-      return;
-    }
-    engine::LuaDoString("if not pstfDr.open then PSTF_LockBack() end");
-  }
-}
-
-void LiveRetry(std::string_view, int v) {
-  g.retry_hours = v;
-  Log("locks: retry_hours = %d from the options panel", v);
-}
-
 // --- container outline colours ([locks] container_colors) ---
 bool g_colors = false;
 std::map<int32_t, bool> g_color_logged;  // container id -> outlined grey: one line per container and change
@@ -274,7 +229,21 @@ std::map<int32_t, bool> g_color_logged;  // container id -> outlined grey: one l
 // The 'Empty' hint: the DLL sets pstfCtnEmpty while the real cursor is over an empty container (the engine's own
 // pick, compared in containers.cpp); the PSTF_REVEAL menu's label puts it beside the cursor (reveal_menu.h).
 int32_t g_hint_id = -1;
+bool g_hint_stale = false;  // the colours went off (LiveColors, PSTF_ContainerColors(0)): any hint up is
+                            // cleared by the next tick, or it would stick on screen with the colours off
 void ContainerHint() {
+  if (!g_colors) {
+    // Colours off (or never on): no hint may stay up. The flag covers a pstfCtnEmpty set outside this module's
+    // knowledge; g_hint_id != -1 is the real bug (the hint showed, the colours went off, and the tick that
+    // would clear it stops running with them).
+    if (g_hint_id != -1 || g_hint_stale) {
+      g_hint_id = -1;
+      g_hint_stale = false;
+      engine::LuaDoString("pstfCtnEmpty = nil");
+      Log("locks: container colours off: Empty hint off");
+    }
+    return;
+  }
   int32_t id = -1;
   int items = -1;
   if (engine::TakeHoveredContainer(&id, &items) && items == 0) {
@@ -316,7 +285,10 @@ uint32_t ContainerColor(int32_t id, uint32_t engine_color, int items, bool pile)
 
 // PSTF_ContainerColors([on]) -> "on calls changed last_id last_items engine_color color" (hex colours 0xBBGGRR).
 int __cdecl LuaColors(engine::LuaState* L) {
-  if (engine::LuaTop(L) >= 1) g_colors = engine::LuaNumberArg(L, 1, 1) != 0;
+  if (engine::LuaTop(L) >= 1) {
+    g_colors = engine::LuaNumberArg(L, 1, 1) != 0;
+    if (!g_colors) g_hint_stale = true;  // a hint up when the colours go off: the next tick clears it
+  }
   const engine::ContainerOutlineStats s = engine::ContainerOutline();
   char b[160];
   std::snprintf(b, sizeof b, "%d %llu %llu %X %d %06X %06X", g_colors ? 1 : 0, static_cast<unsigned long long>(s.calls),
@@ -327,7 +299,50 @@ int __cdecl LuaColors(engine::LuaState* L) {
   return 1;
 }
 
-void LiveColors(std::string_view, int v) { g_colors = v != 0; }
+void LiveColors(std::string_view, int v) {
+  g_colors = v != 0;
+  if (!g_colors) g_hint_stale = true;  // a hint up when the colours go off: the next tick clears it
+}
+
+void Tick(uint64_t) {
+  ContainerHint();  // every tick: with the colours off it clears a hint that is up (ContainerHint above)
+  if (!g.have) return;
+  if (g.cur.state == State::Opening) {
+    const bool pick = g.cur.act == LockAct::Pick;
+    std::string note = "nil";
+    if (g.cur.blocked_hours) {
+      char n[128];
+      std::snprintf(n, sizeof n, "You failed this lock. Try again in %d hour%s (or after resting).", g.cur.blocked_hours,
+                    g.cur.blocked_hours == 1 ? "" : "s");
+      note = engine::LuaQuote(n);
+    }
+    char c[384];
+    std::snprintf(c, sizeof c, "pstfLockOpen{ title = %s, ab = %s, card = %d, mod = %d, dc = %d, note = %s }",
+                  engine::LuaQuote(pick ? "Lockpicking Check" : (g.cur.door ? "Bash the Door" : "Bash the Lock")).c_str(),
+                  engine::LuaQuote(pick ? "Lockpicking" : "Strength").c_str(), pick ? rolls::kCardDex : rolls::kCardStr,
+                  g.cur.mod, g.cur.dc, note.c_str());
+    g.cur.state = State::Open;
+    const std::string err = engine::LuaDoString(c);
+    if (!err.empty()) {
+      Log("locks: panel failed: %s", err.c_str());
+      g.cur.state = State::Cancelled;
+    }
+    return;
+  }
+  if (g.cur.state == State::Open || g.cur.state == State::Rolled) {
+    // The panel went away without Continue/Back (closed by something else): do not leave the actor waiting.
+    if (!Live()) {
+      g.have = false;
+      return;
+    }
+    engine::LuaDoString("if not pstfDr.open then PSTF_LockBack() end");
+  }
+}
+
+void LiveRetry(std::string_view, int v) {
+  g.retry_hours = v;
+  Log("locks: retry_hours = %d from the options panel", v);
+}
 
 }  // namespace
 

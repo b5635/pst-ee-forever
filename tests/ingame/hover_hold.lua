@@ -2,14 +2,13 @@
 -- In-game hold for checking the container hover and the tint by hand. Injected mouse motion does not make the area
 -- pick containers (engine/dev/input_probe.cpp, PSTF_ClickObject), so a test moves the REAL mouse over a shelf while
 -- this runs (build\mouse_to.py); the engine's pick then sets the container's id and the container colours react:
--- the darker grey outline when empty, 'Empty' beside the cursor (log `locks: container X empty under the cursor`),
--- the soft yellow wash over the ones that hold something.
+-- the darker grey outline when empty, 'Empty' beside the cursor (log `locks: container X empty under the cursor`).
 -- The script also runs the tint's A/B and the label inside the game, so one session answers both:
 --   n == 100  Reveal on (worldScreen:SetHighlightEnabled(true)): every container outlined
 --   n == 200  pstfCtnEmpty set the way the DLL's tick sets it: the 'Empty' label appears mid-screen
 --   n == 350  pstfCtnEmpty cleared: the label goes away
---   n == 400  PSTF_ContainerColors(0): the engine's own picture (yellow wash must stop)
---   n == 550  PSTF_ContainerColors(1): our grey + yellow wash come back
+--   n == 400  PSTF_ContainerColors(0): the engine's own picture
+--   n == 550  PSTF_ContainerColors(1): our grey outline comes back
 --   n == 700  done
 -- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\hover_hold.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='250'}

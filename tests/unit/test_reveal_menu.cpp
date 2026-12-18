@@ -55,7 +55,19 @@ TEST_CASE("reveal menu: the button is the engine's magnifier, shown only while s
   const std::string on = RevealMenu(true), off = RevealMenu(false);
   CHECK(on.find("PSTF_REVEAL = 1") != std::string::npos && off.find("PSTF_REVEAL = 0") != std::string::npos);
   CHECK(on.find("name 'PSTF_REVEAL'") != std::string::npos && on.find("bam \"CIRCBUTT\"") != std::string::npos);
-  CHECK(on.find("enabled \"pstfRevealShown()\"") != std::string::npos);
+  CHECK(on.find("enabled \"pstfRevealLayout()\"") != std::string::npos);
   CHECK(on.find("worldScreen:SetHighlightEnabled(on)") != std::string::npos);
   CHECK(on.find("return pstfRevealOn() and 10 or 15") != std::string::npos);  // CIRCBUTT: lit / dark magnifier
+}
+
+TEST_CASE("reveal menu: the magnifier's spot is its own layout, not a side effect of the Empty label") {
+  const std::string on = RevealMenu(true);
+  const size_t layout = on.find("function pstfRevealLayout()");
+  const size_t tick = on.find("function pstfEmptyTick()");
+  CHECK(layout != std::string::npos && tick != std::string::npos);
+  CHECK(on.find("Infinity_SetArea('pstfReveal'", layout) != std::string::npos);  // the layout puts the button
+  CHECK(on.find("return pstfRevealShown()", layout) != std::string::npos);       // and answers with the shown flag
+  CHECK(on.find("Infinity_SetArea('pstfReveal'", tick) == std::string::npos);    // the label's tick lays out no button
+  CHECK(on.find("Infinity_SetArea('pstfEmpty'", tick) != std::string::npos);     // the tick lays out the label
+  CHECK(on.find("enabled \"not pstfThru and pstfEmptyTick()\"") != std::string::npos);
 }

@@ -7,8 +7,10 @@
 --    place (left of the centred 690 px bar); with the classic bar the group lifts above it and back (skipped with
 --    turn-based combat off: no button).
 -- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
---    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared. The engine's own hover (the real cursor
---    over an empty container) is checked in game by hand: log `locks: container X empty under the cursor: ...`.
+--    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared; with the container colours off a hint
+--    up is gone too (the stuck-hint fix: the tick that would clear it stops running with the colours). The engine's
+--    own hover (the real cursor over an empty container) is checked in game by hand: log
+--    `locks: container X empty under the cursor: ...`.
 -- Container colours toggle check: with PSTF_ContainerColors(0) every outline is the engine's own colour.
 -- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\qol_ui.lua -Env @{PSTF_TEST_TICK='1'; PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
 --      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'} -Until 'qol_ui: ok|TEST FAIL' -Close
@@ -96,6 +98,14 @@ local function step()
     pstfEmptyTick()
     if pstfEmptyOn() then return fail('the hint stayed on with pstfCtnEmpty cleared') end
     PSTF_Note('qol_ui: Empty hint logic ok: text ' .. pstfEmptyText() .. ', on and off with pstfCtnEmpty')
+    -- the stuck-hint fix: a hint up when the colours go off must not stay (the DLL's tick clears it; checked at n == 110)
+    pstfCtnEmpty = {on = 1, x = 400, y = 300}
+    PSTF_ContainerColors(0)
+  end
+  if n == 110 then
+    if pstfCtnEmpty ~= nil then return fail('the Empty hint stayed on with the container colours off') end
+    PSTF_ContainerColors(1)
+    PSTF_Note('qol_ui: colours off with a hint up: the hint is gone; colours back on')
   end
   if n == 120 then
     if worldScreen:HighlightEnabled() then return fail('a second click did not turn the highlight off') end

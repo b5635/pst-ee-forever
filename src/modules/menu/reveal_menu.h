@@ -34,14 +34,19 @@ function pstfEmptyOn()
 	local c = pstfCtnEmpty
 	return c ~= nil and c.on == 1 and worldScreen ~= nil and e:GetActiveEngine() == worldScreen
 end
--- The label's enabled, so it runs every frame while this menu is on the stack: it puts the hint beside the cursor.
--- The menu is align left top with no size of its own (like PSTF_TBC), so item areas are screen px; the tick lays
--- out the magnifier button too, at the right end of the bottom bar where it always was.
-function pstfEmptyTick()
+-- The magnifier's own layout, run by the button's enabled every frame while this menu is on the stack: its spot
+-- (the right end of the bottom bar where it always was) must not depend on the 'Empty' label running.
+-- PSTF_REVEAL is align left top with no size of its own (like PSTF_TBC), so item areas are screen px.
+function pstfRevealLayout()
 	if not Infinity_IsMenuOnStack('PSTF_REVEAL') then return false end
 	local sw, sh = Infinity_GetScreenSize()
 	local ox, oy = math.floor((sw - 1024) / 2), sh - 125
 	Infinity_SetArea('pstfReveal', ox + 986, oy, 34, 34)
+	return pstfRevealShown()
+end
+-- The label's enabled, so it runs every frame while this menu is on the stack: it puts the hint beside the cursor.
+function pstfEmptyTick()
+	if not Infinity_IsMenuOnStack('PSTF_REVEAL') then return false end
 	local on = pstfEmptyOn()
 	if on then
 		local c = pstfCtnEmpty
@@ -61,7 +66,7 @@ menu
 	{
 		name "pstfReveal"
 		area 986 0 34 34
-		enabled "pstfRevealShown()"
+		enabled "pstfRevealLayout()"
 		bam "CIRCBUTT"
 		sequence lua "pstfRevealSeq()"
 		tooltip lua "pstfRevealTip()"
