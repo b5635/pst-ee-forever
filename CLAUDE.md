@@ -651,9 +651,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `MODE`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_handback.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
   'tbc_handback: ok|TEST FAIL' -Close -Timeout 400` (a thug with its scripts cleared; its first half is the toggle check). Probe `PSTF_HandBack([on])`
   -> on backs ordered busy left. Hive thugs' own scripts attack every cycle, so they never showed it.
-- Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become eight (the engine's pick list
+- Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become seven, one per companion (the Nameless One is never listed; the engine's pick list
   holds 10 ids). Test: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_reform.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
-  'party8_reform: ok|TEST FAIL' -Close` (log `party: Reform Party menu has 8 portrait slots`).
+  'party8_reform: ok|TEST FAIL' -Close` (log `party: Reform Party menu has 7 portrait slots`).
 - Classic bottom bar with 8 (`ui_layout.h` `ClassicBar8`, added after tbc's BG3 transform in init.cpp; up to six members = the engine's own areas,
   more = the buttons move out up to 85 px each way over the background pieces PFBARL/M/R.MOS of `tools/make_bar_mos.py`, groups 63.75 (4:3) to
   85 px; Lua `pstfBarSlot(p)`, `pstfBarShift()`; items are named `pstfClassic*`: `pstfBar*` is the hotbar's): `tests\ingame\party8_bar.lua` (run line in its header, needs `tbc.bg3_layout=0`; with 1 it fails: the

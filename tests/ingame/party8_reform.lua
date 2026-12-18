@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- Reform Party with an 8-member party (save 000000200, [party] enabled): the record screen's Reform Party button opens
--- WORLD_PICKPARTY, which lists everyone but the Nameless One. The engine's menu has six slots; pick_party.h makes eight:
---   1. slots 0..6 show the seven companions' portraits, slot 7 is empty;
+-- WORLD_PICKPARTY, which lists everyone but the Nameless One. The engine's menu has six slots; pick_party.h makes seven,
+-- one per companion (the log line `party: Reform Party menu has 7 portrait slots` says so):
+--   1. slots 0..6 show the seven companions' portraits, and nobody else is in the pick list;
 --   2. a click on slot 6 (the seventh companion, past the engine's six) selects it for removal;
 --   3. Done closes it with all eight still in the party (nothing removed).
 -- Shots: PSTF_SHOT_DIR (the picker at the bottom of the screen).
@@ -32,7 +33,7 @@ function pstfDlgTest()
 		for i = 0, 6 do
 			if (worldScreen:GetPickPartyPortrait(i) or '') == '' then return fail('slot ' .. i .. ' has no portrait') end
 		end
-		if (worldScreen:GetPickPartyPortrait(7) or '') ~= '' then return fail('slot 7 has a portrait with nobody waiting to join') end
+		if (worldScreen:GetPickPartyPortrait(7) or '') ~= '' then return fail('an eighth portrait in the pick list with nobody waiting to join') end
 		worldScreen:OnPickPartyPortraitButtonClick(6)
 		step, at = 3, f
 		return

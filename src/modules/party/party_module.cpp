@@ -133,8 +133,9 @@ int __cdecl LuaBanter(engine::LuaState* L) {
   return 1;
 }
 
-// Reform Party: eight portrait slots (seven companions besides the Nameless One, and one who wants to join).
-constexpr int kPickSlots = 8;
+// Reform Party: seven portrait slots, one per companion (the Nameless One cannot be removed, so he is not listed; with all
+// seven companions in the party nobody is left to ask to join).
+constexpr int kPickSlots = 7;
 std::string PickTransform(const std::string& ui) {
   std::string why;
   std::string out = PickPartyLayout(ui, kPickSlots, &why);

@@ -114,31 +114,33 @@ static int Count(const std::string& s, const std::string& what) {
   return n;
 }
 
-TEST_CASE("party pick: Reform Party gets eight portrait slots left of the buttons") {
+TEST_CASE("party pick: Reform Party gets seven portrait slots left of the buttons") {
   const std::string ui = PickMenu();
   std::string why = "x";
-  const std::string out = party::PickPartyLayout(ui, 8, &why);
+  const std::string out = party::PickPartyLayout(ui, 7, &why);
   CHECK(why.empty());
-  for (int k = 0; k < 8; ++k) {
+  for (int k = 0; k < 7; ++k) {
     const std::string n = "(" + std::to_string(k) + ")";
     CHECK_MSG(Count(out, "getPickBackground" + n + "\"") == 1, n.c_str());
     CHECK_MSG(Count(out, "GetPickPartyPortrait" + n) == 1, n.c_str());
     CHECK_MSG(Count(out, "OnPickPartyPortraitButtonClick" + n) == 1, n.c_str());
     CHECK_MSG(Count(out, "IsPickPartySpriteDead" + n) == 1, n.c_str());
     CHECK_MSG(Count(out, "getPickEmptySlotGlow" + n) == 1, n.c_str());
-    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k)) + " 5 80 63") == 1, n.c_str());
-    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k) + 2) + " 7 76 59") == 1, n.c_str());
+    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7)) + " 5 80 63") == 1, n.c_str());
+    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7) + 2) + " 7 76 59") == 1, n.c_str());
   }
-  CHECK(party::PickSlotX(7) + 80 < 845);  // the last slot ends before Remove/Done
+  CHECK(Count(out, "GetPickPartyPortrait(7)") == 0);  // no eighth (joiner) slot: it could only stand empty
+  CHECK(party::PickSlotX(0, 7) == 249 && party::PickSlotX(6, 7) + 80 == 827);  // ends before Remove/Done at 845
+  CHECK(party::PickSlotX(0, 8) == 166 && party::PickSlotX(7, 8) + 80 == 827);
   CHECK(Count(out, "area 845 3 145 39") == 1 && Count(out, "area 215 72 586 10") == 1);
-  // the slot 7 button comes before the Remove button, and the next menu is untouched
-  CHECK(out.find("OnPickPartyPortraitButtonClick(7)") < out.find("area 845"));
+  // the slot 6 button comes before the Remove button, and the next menu is untouched
+  CHECK(out.find("OnPickPartyPortraitButtonClick(6)") < out.find("area 845"));
   CHECK(out.substr(out.find("name 'NEXT'")) == ui.substr(ui.find("name 'NEXT'")));
   CHECK(out.substr(0, out.find("\tlabel")) == ui.substr(0, ui.find("\tlabel")));
   // the engine's own menu with 6, or run twice: as it is
   CHECK(party::PickPartyLayout(ui, 6, &why) == ui && !why.empty());
-  CHECK(party::PickPartyLayout(out, 8, &why) == out && why == "the menu already has a seventh slot");
-  CHECK(party::PickPartyLayout("menu\n{\n}\n", 8, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
+  CHECK(party::PickPartyLayout(out, 7, &why) == out && why == "the menu already has a seventh slot");
+  CHECK(party::PickPartyLayout("menu\n{\n}\n", 7, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
 }
 
 TEST_CASE("party saves: the save and load rows get portraits 7 and 8") {

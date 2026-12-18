@@ -4,6 +4,8 @@
 // +0xAF0; lin CScreenWorld::ResetPickParty 428F80, GetPickPartyCharacterId 42B460, RemovePickPartyCharacterId 42B510
 // compares all 10). An 8-member party has seven others, so the seventh could be neither seen nor removed there.
 // PickPartyLayout adds slots 6.. as copies of slot 5 and lays all of them out again, left of the Remove/Done buttons.
+// Seven slots: the seven companions. The Nameless One is never in the list, and with every companion in the party
+// nobody is left to ask to join, so an eighth (joiner) slot would always stand empty.
 #pragma once
 
 #include <cstddef>
@@ -13,9 +15,10 @@
 namespace pstf::party {
 
 // The menu's slots: label at x, its button 2 px right (the engine's own layout: 252/254, 334/336, ... 83-84 px apart).
-// Eight 80 px slots 83 px apart from x 166 end at 829, before the buttons at 845; the menu is 1024 wide.
-constexpr int kPickFirstX = 166, kPickStep = 83, kPickButtonDx = 2;
-constexpr int PickSlotX(int slot) { return kPickFirstX + kPickStep * slot; }
+// The last of `slots` 80 px slots 83 px apart ends at 827, before the buttons at 845 (the menu is 1024 wide): eight start
+// at x 166, seven at 249 (the engine's first slot is at 252).
+constexpr int kPickMaxSlots = 8, kPickFirstX = 166, kPickStep = 83, kPickButtonDx = 2;
+constexpr int PickSlotX(int slot, int slots) { return kPickFirstX + kPickStep * (kPickMaxSlots - slots + slot); }
 
 namespace pick_detail {
 
@@ -87,8 +90,7 @@ inline void ReplaceAll(std::string& s, const std::string& from, const std::strin
 
 }  // namespace pick_detail
 
-// `ui` = UI.MENU; `slots` = portrait slots wanted (party size - 1: the Nameless One is never in the list, plus the
-// joiner). Returns `ui` unchanged (and `why`) when the menu is not the engine's six-slot one or `slots` <= 6.
+// `ui` = UI.MENU; `slots` = portrait slots wanted (the companions: the Nameless One is never in the list). Returns `ui` unchanged (and `why`) when the menu is not the engine's six-slot one or `slots` <= 6.
 inline std::string PickPartyLayout(const std::string& ui, int slots, std::string* why) {
   using namespace pick_detail;
   auto fail = [&](const char* w) {
@@ -96,7 +98,7 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
     return ui;
   };
   if (slots <= 6) return fail("six slots or fewer: the engine's menu");
-  if (slots > 8) return fail("more than eight slots do not fit left of the buttons");
+  if (slots > kPickMaxSlots) return fail("more than eight slots do not fit left of the buttons");
   const size_t name = ui.find("name 'WORLD_PICKPARTY'");
   if (name == std::string::npos) return fail("no WORLD_PICKPARTY menu");
   const size_t open = ui.rfind('{', name);
@@ -122,8 +124,8 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
     out.append(ui, at, items[i].begin - at);
     std::string t = ui.substr(items[i].begin, items[i].end - items[i].begin);
     for (int k = 0; k < 6; ++k) {
-      if (static_cast<int>(i) == label[k] && !SetAreaX(t, PickSlotX(k))) return fail("a label has no area");
-      if (static_cast<int>(i) == button[k] && !SetAreaX(t, PickSlotX(k) + kPickButtonDx)) return fail("a button has no area");
+      if (static_cast<int>(i) == label[k] && !SetAreaX(t, PickSlotX(k, slots))) return fail("a label has no area");
+      if (static_cast<int>(i) == button[k] && !SetAreaX(t, PickSlotX(k, slots) + kPickButtonDx)) return fail("a button has no area");
     }
     out += t;
     at = items[i].end;
@@ -134,8 +136,8 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
         std::string l = l5, b = b5;
         ReplaceAll(l, "(5)", "(" + std::to_string(k) + ")");
         ReplaceAll(b, "(5)", "(" + std::to_string(k) + ")");
-        SetAreaX(l, PickSlotX(k));
-        SetAreaX(b, PickSlotX(k) + kPickButtonDx);
+        SetAreaX(l, PickSlotX(k, slots));
+        SetAreaX(b, PickSlotX(k, slots) + kPickButtonDx);
         out += l + b;
       }
     }
