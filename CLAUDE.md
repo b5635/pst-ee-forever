@@ -657,7 +657,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Classic bottom bar with 8 (`ui_layout.h` `ClassicBar8`, added after tbc's BG3 transform in init.cpp; up to six members = the engine's own areas,
   more = the buttons move out up to 85 px each way over the background pieces PFBARL/M/R.MOS of `tools/make_bar_mos.py`, groups 63.75 (4:3) to
   85 px; Lua `pstfBarSlot(p)`, `pstfBarShift()`; items are named `pstfClassic*`: `pstfBar*` is the hotbar's): `tests\ingame\party8_bar.lua` (run line in its header, needs `tbc.bg3_layout=0`; with 1 it fails: the
-  toggle check; log `party: bottom bar has 8 portrait slots`).
+  toggle check; log `party: bottom bar has 8 portrait slots`; eight places for any party size: `tests\ingame\party8_bar_small.lua`, save 126, run line in its header).
 - Moving a menu item: `Infinity_SetArea` leaves its `boundingPoints` (click shape, made menu coordinates once at load) behind, so a moved
   wheel button takes no clicks; use `PSTF_MoveItem(name, x, y, w, h)` (`engine::MoveUiItem`, party module) for such items. `party8_bar.lua` clicks them.
 - Save/load lists with 8 portraits (`engine/save_portraits.*`, `modules/party/save_list.h`): `tests\ingame\party8_saves.lua` (run line in its

@@ -456,7 +456,7 @@ const std::vector<Feature>& Features() {
        "portraits all use the game's own code, just with room for eight.\n"
        "\n"
        "The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move "
-       "apart once you have more than six. Single player only."},
+       "apart to make room for eight, however many you have. Single player only."},
       {"party.formation8", "party", "Eight-place formations",
        "Every formation gets an eighth place, so the last member walks in line instead of wandering behind.",
        Preview::Video, "formation8", Need::None, "", Rec::Default, {}, {},

@@ -233,15 +233,15 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
 }
 
 // --- the engine's own bar with 8 portraits (no BG3 layout) ---
-// The six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With more than six members the buttons
-// move apart into the empty grille beside the 1024 px bar, up to 85 px each way: then eight groups are as large as six were.
+// The engine's six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With the 8-member party on the
+// bar always has eight places, however many members there are (one look for every party; an empty place shows nothing):
+// the buttons move apart into the empty grille beside the 1024 px bar, up to 85 px each way, so eight groups are as large as six were.
 // A narrower screen moves them as far as it can (4:3 not at all) and the portraits shrink to what is left, in their own
 // shape, with the gaps between them closed up. The bar's background has the sockets painted in, so it is laid over again in
-// three pieces (PFBARL/M/R.MOS, tools/make_bar_mos.py). Up to six members the bar is the engine's, pixel for pixel: the
-// original areas are kept in pstfBarOrig and put back.
+// three pieces (PFBARL/M/R.MOS, tools/make_bar_mos.py). The original areas are kept in pstfBarOrig.
 inline const char* kClassicLua = R"LUA(
 pstfBarKey = nil
-function pstfBarIsSmall() return Infinity_GetNumCharacters() > 6 end
+function pstfBarIsSmall() return true end  -- eight places whatever the party's size
 -- how far the buttons on each side move out
 function pstfBarShift()
 	if not pstfBarIsSmall() or not PSTF_MoveItem then return 0 end
