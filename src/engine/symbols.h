@@ -552,6 +552,10 @@ constexpr uint32_t kRvaAreaRenderCall = 0x19F91C, kRvaDrawLine2d = 0x49D870, kRv
 constexpr uint32_t kRvaRenderView = 0x3DF4F3, kRvaVidMode = 0x19F8DD;
 constexpr uint64_t kVaAreaRender = 0x14019E500ull;
 constexpr uint32_t kOffChitinVidMode = 0x268, kOffAreaRenderView = 0x698, kOffAreaRect = 0x650;
+// The engine's pick: the object id under the real cursor. CGameContainer::Render (lin 1CADC0) compares the
+// container's id (this+0x48) with area+0x244 (win: the same comparison at 1401AA860 + the L282 site), so the id
+// there is the hover id. Also what CLAUDE.md calls the engine's own pick (the hover card probe PSTF_HoverAt).
+constexpr uint32_t kOffAreaPickId = 0x244;
 // Walk cost of one search-map cell, the engine's way (CGameSprite::SetTarget lin 51E5F0, win
 // 1403E9376..1403E93DE): personal space = (sprite+0x3958 & 4) ? byte sprite+0x3960 : anim vtbl+0xC0();
 // terrain table = sprite vtbl+0x148(); CSearchBitmap at area+0xA38; GetCost(bitmap, CPoint* cell,

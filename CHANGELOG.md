@@ -19,8 +19,10 @@ New ini keys get their defaults the next time the game starts or the options win
   `[sound] cast_chants`.
 - **Reveal details button.** The magnifier from the tablet interface is now on the combat HUD's bar. One click lights up
   containers, doors and items like holding Tab, until you click it again. `[tbc] reveal_button`.
-- **Empty containers in grey.** A chest or shelf with nothing left in it gets a grey outline when you point at it, hold
-  Tab or use Reveal details. Ones with items keep the usual cyan. `[locks] container_colors`.
+- **Empty containers: grey, and an 'Empty' hint.** A chest or shelf with nothing left in it gets a darker grey
+  outline when you point at it, hold Tab or use Reveal details, and pointing at one says so with 'Empty' next to the
+  mouse. Ones that still hold something keep the game's own highlight tint on their items, so you can see what's
+  worth a look. `[locks] container_colors`.
 - **Space bar in conversations.** The engine's hidden "Allow Spacebar In Dialog" option is now in both options windows:
   Space works like the Continue button while someone's talking.
 - **Options window on Linux (Steam Proton, Wine).** It now looks for Baldur.lua in the game's Proton prefix too

@@ -26,12 +26,36 @@ function pstfRevealClick()
 	worldScreen:SetHighlightEnabled(on)
 	if PSTF_Note then PSTF_Note('menu: reveal details ' .. (on and 'on' or 'off') .. ' (button)') end
 end
+-- The 'Empty' hint ([locks] container_colors): the DLL's locks tick sets pstfCtnEmpty = {on, x, y} in UI px while
+-- the real cursor is over an empty container (the engine's own pick); the label sits right of the cursor, above
+-- the top of the cursor's sprite, so it never covers the container under the mouse.
+function pstfEmptyText() return 'Empty' end
+function pstfEmptyOn()
+	local c = pstfCtnEmpty
+	return c ~= nil and c.on == 1 and worldScreen ~= nil and e:GetActiveEngine() == worldScreen
+end
+-- The label's enabled, so it runs every frame while this menu is on the stack: it puts the hint beside the cursor.
+-- The menu is align left top with no size of its own (like PSTF_TBC), so item areas are screen px; the tick lays
+-- out the magnifier button too, at the right end of the bottom bar where it always was.
+function pstfEmptyTick()
+	if not Infinity_IsMenuOnStack('PSTF_REVEAL') then return false end
+	local sw, sh = Infinity_GetScreenSize()
+	local ox, oy = math.floor((sw - 1024) / 2), sh - 125
+	Infinity_SetArea('pstfReveal', ox + 986, oy, 34, 34)
+	local on = pstfEmptyOn()
+	if on then
+		local c = pstfCtnEmpty
+		Infinity_SetArea('pstfEmpty', (c.x or 0) + 30, (c.y or 0) - 26, 130, 22)
+	else
+		Infinity_SetArea('pstfEmpty', -200, -200, 1, 1)
+	end
+	return on
+end
 `
 menu
 {
 	name 'PSTF_REVEAL'
-	align center bottom
-	size 1024 125
+	align left top
 	ignoreEsc
 	button
 	{
@@ -42,6 +66,20 @@ menu
 		sequence lua "pstfRevealSeq()"
 		tooltip lua "pstfRevealTip()"
 		action "pstfRevealClick()"
+	}
+	label
+	{
+		name "pstfEmpty"
+		area -200 -200 1 1
+		enabled "not pstfThru and pstfEmptyTick()"
+		ignoreEvents
+		text lua "pstfEmptyText()"
+		text style "normal"
+		text font "VOLLKORN"
+		text point 15
+		text shadow 1
+		text color lua "0xD0D0D0"
+		align left center
 	}
 }
 )LUA";

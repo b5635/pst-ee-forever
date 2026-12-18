@@ -14,6 +14,9 @@ using OutlineFn = uint64_t(__fastcall*)(uint64_t infinity, uint64_t pts, uint64_
 OutlineFn g_orig = nullptr;
 ContainerColorFn g_fn = nullptr;
 ContainerOutlineStats g_stats;
+bool g_hover = false;                     // a container under the real cursor this frame
+int32_t g_hover_id = -1;
+int g_hover_items = -1;
 
 template <class T>
 T R(uint64_t a) {
@@ -46,6 +49,14 @@ uint64_t __fastcall Detour(uint64_t infinity, uint64_t pts, uint64_t n, uint64_t
       g_stats.last_items = items;
       g_stats.last_engine = color;
       g_stats.last_color = want;
+      // The engine's pick (CGameArea +0x244) holds the id under the real cursor: a container whose id matches it
+      // is the one hovered (the comparison CGameContainer::Render itself makes, lin 1CADC0 this+0x48 vs area+0x244).
+      const uint64_t areap = R<uint64_t>(box + 0x18);  // CGameObject's area (Render reads *(this+3))
+      if (PlausiblePtr(areap) && R<int32_t>(areap + sym::kOffAreaPickId) == id) {
+        g_hover = true;
+        g_hover_id = id;
+        g_hover_items = items;
+      }
     }
   }
   return g_orig(infinity, pts, n, rect, want);
@@ -76,5 +87,13 @@ bool InstallContainerOutline(ContainerColorFn fn) {
 }
 
 ContainerOutlineStats ContainerOutline() { return g_stats; }
+
+bool TakeHoveredContainer(int32_t* id, int* items) {
+  const bool had = g_hover;
+  g_hover = false;
+  if (id) *id = g_hover_id;
+  if (items) *items = g_hover_items;
+  return had;
+}
 
 }  // namespace pstf::engine

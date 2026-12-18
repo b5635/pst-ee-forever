@@ -13,6 +13,7 @@
 #include "engine/locks.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
+
 #include "engine/sprites.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
@@ -222,7 +223,12 @@ int __cdecl LuaForget(engine::LuaState*) {
   return 0;
 }
 
+// The hover hint and the colours live below with the rest of container_colors; Tick runs before them.
+extern bool g_colors;
+void ContainerHint();
+
 void Tick(uint64_t) {
+  if (g_colors) ContainerHint();  // the hover hint lives with the colours, not with the rolls (g.have)
   if (!g.have) return;
   if (g.cur.state == State::Opening) {
     const bool pick = g.cur.act == LockAct::Pick;
@@ -264,6 +270,35 @@ void LiveRetry(std::string_view, int v) {
 // --- container outline colours ([locks] container_colors) ---
 bool g_colors = false;
 std::map<int32_t, bool> g_color_logged;  // container id -> outlined grey: one line per container and change
+
+// The 'Empty' hint: the DLL sets pstfCtnEmpty while the real cursor is over an empty container (the engine's own
+// pick, compared in containers.cpp); the PSTF_REVEAL menu's label puts it beside the cursor (reveal_menu.h).
+int32_t g_hint_id = -1;
+void ContainerHint() {
+  int32_t id = -1;
+  int items = -1;
+  if (engine::TakeHoveredContainer(&id, &items) && items == 0) {
+    int wx = 0, wy = 0;
+    if (engine::CursorWorld(&wx, &wy)) {
+      int ux = 0, uy = 0;
+      if (engine::WorldToUi(wx, wy, &ux, &uy)) {
+        if (g_hint_id != id) {
+          g_hint_id = id;
+          Log("locks: container %X empty under the cursor: Empty hint by it", static_cast<unsigned>(id));
+        }
+        char b[96];
+        std::snprintf(b, sizeof b, "pstfCtnEmpty = {on = 1, x = %d, y = %d}", ux, uy);
+        engine::LuaDoString(b);
+        return;
+      }
+    }
+  }
+  if (g_hint_id != -1) {
+    g_hint_id = -1;
+    engine::LuaDoString("pstfCtnEmpty = nil");
+    Log("locks: the cursor left the empty container: Empty hint off");
+  }
+}
 
 uint32_t ContainerColor(int32_t id, uint32_t engine_color, int items, bool pile) {
   if (!g_colors) return engine_color;
@@ -309,7 +344,8 @@ void InstallContainerColors(const IniMap& ini) {
   g_colors = true;
   dev::AddLuaFunction("PSTF_ContainerColors", &LuaColors);
   RegisterLive("locks.container_colors", &LiveColors);
-  Log("locks: container colours on (empty containers outlined grey)");
+  Log("locks: container colours on (empty containers outlined grey, 'Empty' hint by the cursor; the ones that hold "
+      "something keep the engine's own highlight tint)");
 }
 
 void InstallLockRolls(const IniMap& ini) {

@@ -95,4 +95,5 @@ TEST_CASE("locks: an empty container is outlined grey, everything else as the en
   CHECK(ContainerOutlineColor(0xFF00, 0, false) == 0xFF00);           // thieving cursor (green) stays
   CHECK(ContainerOutlineColor(0xFFFF00, 0, true) == 0xFFFF00);        // ground piles stay
   CHECK(kOutlineEmpty != kOutlineCyan);
+  CHECK(kOutlineEmpty == 0x808080);  // the darker grey: the first try (0xB4B4B4) read too bright over the Mortuary
 }

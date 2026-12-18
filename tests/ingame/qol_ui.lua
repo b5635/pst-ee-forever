@@ -2,10 +2,13 @@
 -- In-game test: three small UI additions (AR0202, the Mortuary preparation room with its shelves).
 -- 1. Baldur.lua "Allow Spacebar In Dialog" from the in-game panel: the engine's field and Baldur.lua's store change.
 -- 2. Reveal details ([menu] reveal_button): a real click on the magnifier above the bar turns the engine's highlight on,
---    the containers are outlined (container colours: grey when empty), a second click turns it off.
+--    the containers are outlined (container colours: the darker grey when empty), a second click turns it off.
 -- 3. The engine's Quickloot bar toggles without moving the combat mode button: with the BG3 bar it stays at its own
 --    place (left of the centred 690 px bar); with the classic bar the group lifts above it and back (skipped with
 --    turn-based combat off: no button).
+-- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
+--    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared. The engine's own hover (the real cursor
+--    over an empty container) is checked in game by hand: log `locks: container X empty under the cursor: ...`.
 -- Container colours toggle check: with PSTF_ContainerColors(0) every outline is the engine's own colour.
 -- Run: tools\launch.ps1 -Save 000700012 -Lua tests\ingame\qol_ui.lua -Env @{PSTF_TEST_TICK='1'; PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
 --      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'} -Until 'qol_ui: ok|TEST FAIL' -Close
@@ -69,7 +72,7 @@ local function step()
     PSTF_Note(string.format('qol_ui: highlight on: %d outlines (%d grey), last %d item(s) %s -> %s', c.calls - cc0.calls,
       c.changed - cc0.changed, c.items, c.eng, c.col))
     if c.calls - cc0.calls < 10 then return fail('no container outlines while highlighting') end
-    local want = (c.items == 0 and c.eng == 'FFFF00') and 'B4B4B4' or c.eng
+    local want = (c.items == 0 and c.eng == 'FFFF00') and '808080' or c.eng
     if c.col ~= want then return fail('outline colour ' .. c.col .. ' for ' .. c.items .. ' item(s), want ' .. want) end
     PSTF_ContainerColors(0)
     cc0 = cc()
@@ -81,6 +84,18 @@ local function step()
     PSTF_Note(string.format('qol_ui: colours off: %d outlines, all the engine colour', c.calls - cc0.calls))
     local x, y = revealPoint()
     PSTF_Input(string.format('move %d %d; wait 100; click 1', x, y))
+  end
+  if n == 95 then  -- 4. the Empty hint's menu side (the engine's hover is checked in game by hand, see the header)
+    if not Infinity_IsMenuOnStack('PSTF_REVEAL') then return fail('PSTF_REVEAL is not on the stack in the world') end
+    if pstfEmptyOn() then return fail('the Empty hint is on with no cursor over a container') end
+    pstfCtnEmpty = {on = 1, x = 400, y = 300}
+    if not pstfEmptyOn() then return fail('pstfEmptyOn did not take the hint') end
+    if not pstfEmptyTick() then return fail('pstfEmptyTick did not enable the label') end
+    if pstfEmptyText() ~= 'Empty' then return fail('the hint text is ' .. tostring(pstfEmptyText())) end
+    pstfCtnEmpty = nil
+    pstfEmptyTick()
+    if pstfEmptyOn() then return fail('the hint stayed on with pstfCtnEmpty cleared') end
+    PSTF_Note('qol_ui: Empty hint logic ok: text ' .. pstfEmptyText() .. ', on and off with pstfCtnEmpty')
   end
   if n == 120 then
     if worldScreen:HighlightEnabled() then return fail('a second click did not turn the highlight off') end

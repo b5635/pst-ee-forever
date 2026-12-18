@@ -554,13 +554,14 @@ const std::vector<Feature>& Features() {
        "- Works in and out of fights, turn-based or not.\n"
        "- Not shown with the tablet interface's own bar, which has it already.\n"
        "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
-      {"locks.container_colors", "game", "Empty containers in grey",
-       "Chests, shelves and other containers with nothing left in them get a grey outline. Ones that still hold "
-       "something keep the usual cyan, so you can see what's worth a look.",
-       Preview::None, "", Need::None, "", Rec::Default, {}, {},
-       "- Works when you point at a container, hold Tab or use the Reveal details button.\n"
-       "- The green outline you get with the thieving cursor stays as it is.\n"
-       "- Trapped containers you've spotted still get their red outline too."},
+      {"locks.container_colors", "game", "Empty containers: grey and an 'Empty' hint",
+        "Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at "
+        "one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight "
+        "tint on their items, so you can see what's worth a look.",
+        Preview::None, "", Need::None, "", Rec::Default, {}, {},
+        "- Works when you point at a container, hold Tab or use the Reveal details button.\n"
+        "- The green outline you get with the thieving cursor stays as it is.\n"
+        "- Trapped containers you've spotted still get their red outline too."},
       {"menu.title", "game", "Main menu title",
        "The title on the main menu says Torment Forever.", Preview::Image, "menu_title", Need::None, "", Rec::Default,
        {}},

@@ -22,4 +22,8 @@ struct ContainerOutlineStats {
 };
 ContainerOutlineStats ContainerOutline();
 
+// The container under the real cursor this frame (the engine's pick, CGameArea +0x244, compared with the
+// container's id the way CGameContainer::Render does), emptied by it; false when nothing was hovered.
+bool TakeHoveredContainer(int32_t* id, int* items);
+
 }  // namespace pstf::engine
