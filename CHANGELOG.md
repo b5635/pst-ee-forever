@@ -4,6 +4,15 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.7 - 2026-12-19
+
+### Fixed
+- **Reform Party with 7 or 8 members.** The seven portrait slots no longer drag the engine's six slots off the
+  positions the menu is drawn for and crowd the Remove/Done buttons: the six keep their own x (252..669, the
+  engine's spacing), the extra slots continue its last step to the right (753, 837), and the Remove/Done buttons,
+  the menu's width and the confirm panel and help text move right with the row by the engine's own gap, so the
+  whole menu fits and stays aligned at every party size.
+
 ## v0.2.6 - 2026-12-18
 
 ### Added

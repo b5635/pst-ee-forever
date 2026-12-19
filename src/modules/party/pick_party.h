@@ -3,9 +3,12 @@
 // CScreenWorld's pick list (the party but the Nameless One, then whoever wants to join: +0xAC8, room for 10 ids, count
 // +0xAF0; lin CScreenWorld::ResetPickParty 428F80, GetPickPartyCharacterId 42B460, RemovePickPartyCharacterId 42B510
 // compares all 10). An 8-member party has seven others, so the seventh could be neither seen nor removed there.
-// PickPartyLayout adds slots 6.. as copies of slot 5 and lays all of them out again, left of the Remove/Done buttons.
-// Seven slots: the seven companions. The Nameless One is never in the list, and with every companion in the party
-// nobody is left to ask to join, so an eighth (joiner) slot would always stand empty.
+// PickPartyLayout keeps the engine's six slot positions exactly where the menu's art, help text and confirm panel
+// expect them (252 334 417 501 585 669, the engine's own spacing) and adds slots 6.. by continuing its last step
+// (84) to the right; the Remove/Done buttons then move right of the row by the engine's own gap, the menu grows
+// to hold them, and the confirm panel / help text stretch to cover the row. Seven slots: the seven companions.
+// The Nameless One is never in the list, and with every companion in the party nobody is left to ask to join, so
+// an eighth (joiner) slot would always stand empty.
 #pragma once
 
 #include <cstddef>
@@ -14,11 +17,28 @@
 
 namespace pstf::party {
 
-// The menu's slots: label at x, its button 2 px right (the engine's own layout: 252/254, 334/336, ... 83-84 px apart).
-// The last of `slots` 80 px slots 83 px apart ends at 827, before the buttons at 845 (the menu is 1024 wide): eight start
-// at x 166, seven at 249 (the engine's first slot is at 252).
-constexpr int kPickMaxSlots = 8, kPickFirstX = 166, kPickStep = 83, kPickButtonDx = 2;
-constexpr int PickSlotX(int slot, int slots) { return kPickFirstX + kPickStep * (kPickMaxSlots - slots + slot); }
+// The engine's six slot labels: label x, its button 2 px right, at the engine's own x (82-84 px apart).
+constexpr int kPickMaxSlots = 8, kPickButtonDx = 2, kPickSlotW = 80;
+constexpr int kPickEngineX[6] = {252, 334, 417, 501, 585, 669};
+// The extra slots continue the engine's last step (669 - 585 = 84) to the right.
+constexpr int kPickExtraStep = 84;
+// The engine's own gap between the row's end and the buttons (845 - 749), and the menu's right margin
+// (1024 - 845 - 145 = 34). With a 7th/8th slot the row ends further right, so the buttons, the menu's width,
+// the confirm panel and the help text all follow the row instead of the other way round: the old layout
+// re-stretched the whole row leftwards (uniform 83 px, right-aligned at 827), which left the six engine slots
+// off the positions the menu is drawn for and pushed the extra slot against the buttons.
+constexpr int kPickGap = 96, kPickButtonW = 145, kPickMenuRightMargin = 34;
+
+// Slot k's label x: the engine's own for 0..5, then continued right past the last one (753, 837).
+constexpr int PickSlotX(int slot, int slots) {
+  (void)slots;
+  return slot < 6 ? kPickEngineX[slot] : kPickEngineX[5] + kPickExtraStep * (slot - 5);
+}
+// The row's right edge, the button x and the menu's width for `slots` slots (the vanilla six-slot menu
+// reproduces itself: 749, 845, 1024).
+constexpr int PickRowEnd(int slots) { return PickSlotX(slots - 1, slots) + kPickSlotW; }
+constexpr int PickButtonX(int slots) { return PickRowEnd(slots) + kPickGap; }
+constexpr int PickMenuW(int slots) { return PickButtonX(slots) + kPickButtonW + kPickMenuRightMargin; }
 
 namespace pick_detail {
 
@@ -71,18 +91,30 @@ inline std::vector<Item> Items(const std::string& s, size_t open, size_t close) 
   return out;
 }
 
-// The item's "area X ..." line gets x.
-inline bool SetAreaX(std::string& item, int x) {
+// The item's "area a b c d" line gets its `field`-th number replaced by `value` (0 = x, 2 = width); false if the
+// item has no area or the field is past its last number.
+inline bool SetAreaField(std::string& item, int field, int value) {
   const size_t a = item.find("area ");
   if (a == std::string::npos) return false;
-  size_t from = a + 5;
-  while (from < item.size() && item[from] == ' ') ++from;
-  size_t to = from;
-  while (to < item.size() && (item[to] == '-' || (item[to] >= '0' && item[to] <= '9'))) ++to;
-  if (to == from) return false;
-  item.replace(from, to - from, std::to_string(x));
-  return true;
+  size_t p = a + 5;
+  for (int f = 0; f <= field;) {
+    while (p < item.size() && item[p] == ' ') ++p;
+    if (p >= item.size()) return false;
+    const size_t from = p;
+    if (item[p] == '-') ++p;
+    const size_t d0 = p;
+    while (p < item.size() && item[p] >= '0' && item[p] <= '9') ++p;
+    if (p == d0) return false;
+    if (f == field) {
+      item.replace(from, p - from, std::to_string(value));
+      return true;
+    }
+    ++f;
+  }
+  return false;
 }
+
+inline bool SetAreaX(std::string& item, int x) { return SetAreaField(item, 0, x); }
 
 inline void ReplaceAll(std::string& s, const std::string& from, const std::string& to) {
   for (size_t at = s.find(from); at != std::string::npos; at = s.find(from, at + to.size())) s.replace(at, from.size(), to);
@@ -118,16 +150,52 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
   }
   for (int k = 0; k < 6; ++k)
     if (label[k] < 0 || button[k] < 0) return fail("a slot's label or button is missing");
-  std::string out;
-  size_t at = 0;
+  // The row follows the engine's own positions; everything the row pushes out (buttons, menu width, confirm
+  // panel, help text) moves with it, all-or-nothing so a menu nobody can parse stays untouched.
+  const int rowEnd = PickRowEnd(slots), buttonX = PickButtonX(slots), menuW = PickMenuW(slots);
+  const int rowCenter = (kPickEngineX[0] + rowEnd) / 2;
+  std::vector<std::string> out_t(items.size());
+  bool sizeDone = false;
+  int shrt = 0, reconf = 0, help = 0, confirm = 0;
   for (size_t i = 0; i < items.size(); ++i) {
-    out.append(ui, at, items[i].begin - at);
     std::string t = ui.substr(items[i].begin, items[i].end - items[i].begin);
     for (int k = 0; k < 6; ++k) {
       if (static_cast<int>(i) == label[k] && !SetAreaX(t, PickSlotX(k, slots))) return fail("a label has no area");
       if (static_cast<int>(i) == button[k] && !SetAreaX(t, PickSlotX(k, slots) + kPickButtonDx)) return fail("a button has no area");
     }
-    out += t;
+    if (t.find("bam SHRTBUTT") != std::string::npos) {
+      if (!SetAreaField(t, 0, buttonX)) return fail("a button has no area");
+      ++shrt;
+    }
+    if (t.find("REFCONF") != std::string::npos) {
+      if (!SetAreaField(t, 2, rowEnd + 8 - 240)) return fail("the confirm panel has no area");
+      ++reconf;
+    }
+    if (t.find("REFORM_HELP_NORMAL") != std::string::npos) {
+      if (!SetAreaField(t, 0, rowCenter + 8 - 293)) return fail("the help text has no area");
+      ++help;
+    }
+    if (t.find("CONFIRM_REMOVE_NORMAL") != std::string::npos) {
+      if (!SetAreaField(t, 0, rowCenter - 2 - 254)) return fail("the confirm text has no area");
+      ++confirm;
+    }
+    out_t[i] = t;
+  }
+  // the buttons are the engine's; the confirm panel and the two texts are where the engine puts them, a menu
+  // without them has nothing to re-center and the slots still move
+  if (!shrt) return fail("the menu has no SHRTBUTT button");
+  std::string out;
+  size_t at = 0;
+  for (size_t i = 0; i < items.size(); ++i) {
+    std::string pre = ui.substr(at, items[i].begin - at);
+    if (i == 0) {  // the menu's own "size 1024 85" line sits before its first item
+      const std::string from = "size 1024 85";
+      if (pre.find(from) == std::string::npos) return fail("the menu has no size line");
+      ReplaceAll(pre, from, "size " + std::to_string(menuW) + " 85");
+      sizeDone = true;
+    }
+    out += pre;
+    out += out_t[i];
     at = items[i].end;
     if (static_cast<int>(i) == button[5]) {
       const std::string l5 = ui.substr(items[label[5]].begin, items[label[5]].end - items[label[5]].begin);
@@ -136,13 +204,14 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
         std::string l = l5, b = b5;
         ReplaceAll(l, "(5)", "(" + std::to_string(k) + ")");
         ReplaceAll(b, "(5)", "(" + std::to_string(k) + ")");
-        SetAreaX(l, PickSlotX(k, slots));
-        SetAreaX(b, PickSlotX(k, slots) + kPickButtonDx);
+        if (!SetAreaX(l, PickSlotX(k, slots))) return fail("a label has no area");
+        if (!SetAreaX(b, PickSlotX(k, slots) + kPickButtonDx)) return fail("a button has no area");
         out += l + b;
       }
     }
   }
   out.append(ui, at, std::string::npos);
+  if (!sizeDone) return fail("the menu has no size line");
   if (why) why->clear();
   return out;
 }

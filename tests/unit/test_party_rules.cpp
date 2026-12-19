@@ -103,8 +103,14 @@ static std::string PickMenu() {
          ")\"\n\t\taction\n\t\t\"\n\t\t\tworldScreen:OnPickPartyPortraitButtonClick(" + n + ")\n\t\t\"\n\t}\n";
   }
   m += "\tbutton\n\t{\n\t\tenabled \"not confirmRemove\"\n\t\tarea 845 3 145 39\n\t\tbam SHRTBUTT\n\t}\n"
+       "\tbutton\n\t{\n\t\tenabled \"not confirmRemove\"\n\t\tarea 845 40 145 39\n\t\tbam SHRTBUTT\n\t}\n"
+       "\tbutton\n\t{\n\t\tenabled \"confirmRemove\"\n\t\tarea 845 3 145 39\n\t\tbam SHRTBUTT\n\t}\n"
+       "\tbutton\n\t{\n\t\tenabled \"confirmRemove\"\n\t\tarea 845 40 145 39\n\t\tbam SHRTBUTT\n\t}\n"
        "\ttext\n\t{\n\t\tenabled \"not reformFromRecord\" -- only display the help text when party overflows.\n"
-       "\t\tarea 215 72 586 10\n\t}\n\t\n}\nmenu\n{\n\tname 'NEXT'\n\tlabel\n\t{\n\t\tarea 252 5 80 63\n\t}\n}\n";
+       "\t\tarea 215 72 586 10\n\t\ttext \"REFORM_HELP_NORMAL\"\n\t\ttext style \"normal_parchment\"\n\t}\n"
+       "\tlabel\n\t{\n\t\tenabled \"confirmRemove\"\n\t\tarea 240 1 517 83\n\t\tmosaic \"REFCONF\"\n\t}\n"
+       "\ttext\n\t{\n\t\tenabled \"confirmRemove\"\n\t\tarea 244 7 508 73\n\t\ttext \"CONFIRM_REMOVE_NORMAL\"\n\t}\n"
+       "\t\n}\nmenu\n{\n\tname 'NEXT'\n\tlabel\n\t{\n\t\tarea 300 5 80 63\n\t}\n}\n";
   return m;
 }
 
@@ -114,7 +120,7 @@ static int Count(const std::string& s, const std::string& what) {
   return n;
 }
 
-TEST_CASE("party pick: Reform Party gets seven portrait slots left of the buttons") {
+TEST_CASE("party pick: Reform Party keeps the engine's slots and moves the buttons right") {
   const std::string ui = PickMenu();
   std::string why = "x";
   const std::string out = party::PickPartyLayout(ui, 7, &why);
@@ -126,17 +132,36 @@ TEST_CASE("party pick: Reform Party gets seven portrait slots left of the button
     CHECK_MSG(Count(out, "OnPickPartyPortraitButtonClick" + n) == 1, n.c_str());
     CHECK_MSG(Count(out, "IsPickPartySpriteDead" + n) == 1, n.c_str());
     CHECK_MSG(Count(out, "getPickEmptySlotGlow" + n) == 1, n.c_str());
+    // the engine's six slots stay exactly where the engine put them; the extra ones continue its last step
     CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7)) + " 5 80 63") == 1, n.c_str());
     CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7) + 2) + " 7 76 59") == 1, n.c_str());
   }
   CHECK(Count(out, "GetPickPartyPortrait(7)") == 0);  // no eighth (joiner) slot: it could only stand empty
-  CHECK(party::PickSlotX(0, 7) == 249 && party::PickSlotX(6, 7) + 80 == 827);  // ends before Remove/Done at 845
-  CHECK(party::PickSlotX(0, 8) == 166 && party::PickSlotX(7, 8) + 80 == 827);
-  CHECK(Count(out, "area 845 3 145 39") == 1 && Count(out, "area 215 72 586 10") == 1);
+  CHECK(party::PickSlotX(0, 7) == 252 && party::PickSlotX(5, 7) == 669 && party::PickSlotX(6, 7) == 753);
+  CHECK(party::PickSlotX(7, 8) == 837);
+  // the row ends at 833, so the buttons, the menu and the panel follow: the engine's own gap (96) and margin (34)
+  CHECK(party::PickRowEnd(7) == 833 && party::PickButtonX(7) == 929 && party::PickMenuW(7) == 1108);
+  CHECK(party::PickRowEnd(8) == 917 && party::PickButtonX(8) == 1013 && party::PickMenuW(8) == 1192);
+  CHECK(party::PickRowEnd(6) == 749 && party::PickButtonX(6) == 845 && party::PickMenuW(6) == 1024);  // the vanilla menu
+  CHECK(Count(out, "size 1108 85") == 1 && Count(out, "size 1024 85") == 0);
+  // all four SHRTBUTT buttons (Remove, Done, and the confirm pair) move to 929, the panel and text re-center on the row
+  CHECK(Count(out, "area 929 3 145 39") == 2 && Count(out, "area 929 40 145 39") == 2);
+  CHECK(Count(out, "area 845 3 145 39") == 0 && Count(out, "area 845 40 145 39") == 0);
+  CHECK(Count(out, "area 240 1 601 83") == 1);   // the confirm panel: row end + 8 - its left edge
+  CHECK(Count(out, "area 257 72 586 10") == 1);  // the help text: row centre + 8 - half its width
+  CHECK(Count(out, "area 286 7 508 73") == 1);   // the confirm text: row centre - 2 - half its width
   // the slot 6 button comes before the Remove button, and the next menu is untouched
-  CHECK(out.find("OnPickPartyPortraitButtonClick(6)") < out.find("area 845"));
+  CHECK(out.find("OnPickPartyPortraitButtonClick(6)") < out.find("area 929"));
   CHECK(out.substr(out.find("name 'NEXT'")) == ui.substr(ui.find("name 'NEXT'")));
-  CHECK(out.substr(0, out.find("\tlabel")) == ui.substr(0, ui.find("\tlabel")));
+  std::string head = ui.substr(0, ui.find("\tlabel"));
+  party::pick_detail::ReplaceAll(head, "size 1024 85", "size 1108 85");
+  CHECK(out.substr(0, out.find("\tlabel")) == head);
+  // eight: the row, the buttons and the panel grow again the same way
+  const std::string out8 = party::PickPartyLayout(ui, 8, &why);
+  CHECK(why.empty());
+  CHECK(Count(out8, "area 837 5 80 63") == 1 && Count(out8, "area 839 7 76 59") == 1);
+  CHECK(Count(out8, "size 1192 85") == 1 && Count(out8, "area 1013 3 145 39") == 2);
+  CHECK(Count(out8, "area 240 1 685 83") == 1 && Count(out8, "area 299 72 586 10") == 1 && Count(out8, "area 328 7 508 73") == 1);
   // the engine's own menu with 6, or run twice: as it is
   CHECK(party::PickPartyLayout(ui, 6, &why) == ui && !why.empty());
   CHECK(party::PickPartyLayout(out, 7, &why) == out && why == "the menu already has a seventh slot");
