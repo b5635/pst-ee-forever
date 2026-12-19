@@ -12,6 +12,9 @@ dark umber, verdigris and blood-red accents, a thin dark rim), drawn 4x and box-
   PFMVBAR.BAM  movement bar track (frame 0) and glass (frame 1)
   PFMVFIL.BAM  its amber fill, 51 frames as above
   PFMODE.BAM   combat mode button plaque (150x22; frames 0 normal, 1 pressed, 2 = 1, 3 disabled); the words are an engine label
+  PFSTRIP.BAM  turn order panel ends: bronze scrollwork from the panel's top corner (frame 0 left end, 1 right end)
+  PFCARDTR.BAM the small ivory pointer under the active turn order card (12x7)
+  PFCARDRD.BAM a dead creature's card: frame 0 the crimson face, frame 1 its rim (70x109, scaled to the card)
   PFVOICE.BAM  journal speaker: a bronze horn (frame 0), then 1, 2, 3 amber sound waves while its entry is read
 
   python -I tools/make_hud_bams.py [--only NAME,..] [--preview OUT.png]
@@ -274,6 +277,103 @@ def speaker(waves, size=30, seed=61):
   return cv.rgba()
 
 
+# --- turn order: end scrollwork and the active card's pointer ------------------------------------------------------
+def _stroke(cv, pts, r0, r1, x, y):
+  """Coverage of a tapered stroke through pts (1x px), radius r0 at the start to r1 at the end."""
+  m = np.zeros((cv.h, cv.w))
+  n = len(pts)
+  for k, (px, py) in enumerate(pts):
+    r = r0 + (r1 - r0) * k / max(n - 1, 1)
+    m = np.maximum(m, soft(np.hypot(x - px, y - py) - r, 0.6))
+  return m
+
+
+def _curl(cx, cy, r0, turns, a0, sign, steps=70, grow=1.0):
+  """A spiral from radius r0 inward (scroll end): points from the outside in."""
+  out = []
+  for k in range(steps):
+    t = k / (steps - 1)
+    a = a0 + sign * turns * 2 * math.pi * t
+    r = r0 * (1 - 0.82 * t) * grow
+    out.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+  return out
+
+
+def _sweep(x0, y0, x1, y1, bend, steps=60):
+  """A quadratic curve from (x0,y0) to (x1,y1), bent sideways by `bend` px."""
+  mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+  dx, dy = x1 - x0, y1 - y0
+  L = math.hypot(dx, dy) or 1
+  cx, cy = mx - dy / L * bend, my + dx / L * bend
+  return [((1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1)
+          for t in np.linspace(0, 1, steps)]
+
+
+def strip_scroll(mirror, S=44, seed=91):
+  """The turn order panel's end (BG3's gilt leaves, in PST bronze): from the panel's top corner (right edge, y 7) one
+  tendril runs left along the top and curls, one runs down the side and curls, two short leaves between."""
+  cv = Canvas(S, S)
+  x, y = grid(cv)
+  if mirror:
+    x = S - x
+  n = grain(cv.h, cv.w, seed, ((4, 0.45), (10, 0.35), (24, 0.2)))
+  ox, oy = S - 4.5, 7.5  # where it meets the panel's corner
+  top = _sweep(ox, oy, 9, 5.5, -3.0) + _curl(8.5, 9.5, 4.2, 1.15, -math.pi / 2, -1)
+  side = _sweep(ox, oy, ox - 6, S - 9, 5.0) + _curl(ox - 9.5, S - 9.5, 3.6, 1.1, 0.0, 1)
+  leaf1 = _sweep(ox - 2, oy + 1, 20, 17, 4.0, 40) + _curl(18.5, 20.0, 2.6, 0.9, -math.pi, -1, 40)
+  leaf2 = _sweep(ox - 1, oy + 2, ox - 14, 30, -3.0, 40) + _curl(ox - 15.5, 31.5, 2.4, 0.9, -math.pi / 2, 1, 40)
+  body = np.zeros((cv.h, cv.w))
+  for pts, r0, r1 in ((top, 1.6, 0.55), (side, 1.6, 0.55), (leaf1, 1.2, 0.45), (leaf2, 1.2, 0.45)):
+    body = np.maximum(body, _stroke(cv, pts, r0, r1, x, y))
+  knot = soft(np.hypot(x - ox, y - oy) - 2.6, 0.7)
+  body = np.maximum(body, knot)
+  # a thin dark rim so it reads over any floor, then bronze lit from the top left with a bright edge
+  rim = np.zeros((cv.h, cv.w))
+  for pts, r0, r1 in ((top, 2.5, 1.3), (side, 2.5, 1.3), (leaf1, 2.1, 1.2), (leaf2, 2.1, 1.2)):
+    rim = np.maximum(rim, _stroke(cv, pts, r0, r1, x, y))
+  rim = np.maximum(rim, soft(np.hypot(x - ox, y - oy) - 3.5, 0.7))
+  cv.over(rim, RIM, 0.8)
+  lit = 0.55 + 0.45 * np.clip((S / 2 - y) / S + (S / 2 - x) / (2 * S), -1, 1) + 0.4 * (n - 0.5)
+  metal = lerp(BRONZE_LO, BRONZE_HI, np.clip(lit, 0, 1))
+  metal = lerp(metal, np.array((70, 120, 96)), np.clip((n - 0.66) * 4, 0, 1) * 0.45)  # a little verdigris
+  cv.over(body, metal)
+  cv.over(knot * soft(np.hypot(x - ox + 0.7, y - oy + 0.7) - 1.0, 0.6), BRONZE_HI, 0.8)
+  return cv.rgba()
+
+
+def dead_card(part, W=70, H=109, seed=101):
+  """A dead creature's turn order card (BG3: it turns crimson, then falls). Drawn as a BAM, not a fill: the fall menu's
+  opacity fades BAMs, never fills. part 0 = the crimson face (a soft light from the top, faint grain; no rim, so it can be
+  drawn at any height while it rises), part 1 = its rim (dark burgundy, 2 px, empty inside)."""
+  cv = Canvas(W, H)
+  x, y = grid(cv)
+  if part == 0:
+    n = grain(cv.h, cv.w, seed, ((6, 0.5), (16, 0.3), (40, 0.2)))
+    t = np.clip(y / H, 0, 1)
+    col = lerp(np.array((214, 44, 62), np.float64), np.array((150, 20, 38), np.float64), t)
+    col = col * (0.94 + 0.12 * n)[..., None]
+    cv.over(np.ones((cv.h, cv.w)), col, 0.94)
+  else:
+    inside = (x > 2) & (x < W - 2) & (y > 2) & (y < H - 2)
+    cv.over(1.0 - inside.astype(np.float64), np.array((96, 22, 30), np.float64))
+    edge = ((x > 2) & (x < 3)) | ((y > 2) & (y < 3))
+    cv.over(edge.astype(np.float64) * inside.astype(np.float64), np.array((240, 120, 120), np.float64), 0.35)
+  return cv.rgba()
+
+
+def card_pointer(W=12, H=7):
+  """The small ivory triangle under the active turn order card, point up, with a thin dark rim."""
+  cv = Canvas(W, H)
+  x, y = grid(cv)
+  cx = W / 2
+  # inside the triangle (apex at the top): distance to its two slanted sides and the base
+  half = (y - 0.8) / (H - 1.6) * (W / 2 - 1.2)
+  d = np.maximum(np.abs(x - cx) - half, np.maximum(0.8 - y, y - (H - 0.8)))
+  cv.over(soft(d - 0.9, 0.7), RIM, 0.85)
+  cv.over(soft(d, 0.6), IVORY)
+  return cv.rgba()
+
+
 # --- bars -----------------------------------------------------------------------------------------------------------
 def bar_frame(W, H, ends, seed, track_col, ornate):
   """Frame 0 of a bar: a recessed dark track (bar W x H at (ends, pad)) in an iron frame with a bronze lip and, if
@@ -383,6 +483,9 @@ def make_all(only):
   if want("PFACTHG"): made["PFACTHG"] = [hourglass(i) for i in range(HG_FRAMES)]
   if want("PFVOICE"): made["PFVOICE"] = [speaker(k) for k in range(4)]
   if want("PFMODE"): made["PFMODE"] = [mode_plate(0), mode_plate(1), mode_plate(1), mode_plate(2)]
+  if want("PFSTRIP"): made["PFSTRIP"] = [strip_scroll(False), strip_scroll(True)]
+  if want("PFCARDTR"): made["PFCARDTR"] = [card_pointer()]
+  if want("PFCARDRD"): made["PFCARDRD"] = [dead_card(0), dead_card(1)]
   HPW, HPH, HPE = 340, 14, 30
   if want("PFHPBAR"):
     f0, _ = bar_frame(HPW, HPH, HPE, 21, np.array((40, 10, 8), np.float64), True)

@@ -503,6 +503,26 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Hover card vs the engine's name/health over the head (`[tbc] hover_card` 0/1/2 never/fights/always, `head_text` 0 never /
+  1 only where the card does not show that creature, `hover_subtitle` (class / Hostile line, off), `hover_level` ("Lv. N", off), `round_title` (off); rules `HoverCardShows`/`HeadTextShows` in hover.h): the engine draws that text in the
+  UI pass (`uiHandleTooltip` -> `CInfGame::RenderCharacterTooltip`, call 140457DA8 redirected, `engine::InstallHeadTextFilter`;
+  id -1 = draw nothing), so it lay over the HUD. Its tooltip stays on a creature a few frames after the card leaves it
+  (`kCardLingerMs`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hover_text.lua -Env @{PSTF_TEST_TICK='1'}
+  -Until 'hover_text: ok|TEST FAIL' -Close` (head_text 1 with the card off = the toggle check; a real mouse on the game window breaks it). Probe
+  `PSTF_HeadText([reset])` -> hook, shown, hidden, last id, card id, mode; log `tbc: head text over X: ...`.
+- Turn order cards (`[tbc] card_death`, `card_grey`, `card_statuses`; pure `src/modules/tbc/card_fx.h`, unit `test_card_fx.cpp`;
+  reference clip `build\ref\portrait_death\clip.mkv`, BG3 at 0:37-0:42, timings measured at 30 fps): a dead creature's card fills red
+  (0.2 s), holds (0.2 s), falls 0.95 of its height while it fades (0.43 s, t^1.7), its gap closes from 0.96 s over 0.24 s (`CardRow`
+  keeps it after the fight's order dropped it; no panel behind the row, so the gap shows the world); the active card grows over 0.13 s
+  (ease-out) and the old one shrinks in 0.04 s (`GrowStep`, Lua `c.big`; reference `build\ref\portrait_grow`, the same video at 0:48 / 0:50); grey wash = turn done this round or cannot act (STATE bits as `LosesTurn`, knocked
+  down, unconscious); statuses (`ShownStatuses`, 16 px, rows of 3) under each card (`pstfSt(100 + i, k)`). The falling card is its
+  own menu PSTF_CFALL1..4 (menu opacity fades BAMs and text, never fills or mosaics: the falling face is `PFCARDRD.BAM`). Engine
+  fact: item `greyscale` does not reach a `mosaic` (drawItem renders it with fixed flags 0x1008001). Cards move between world ticks
+  too (`CardFrame` on draw-only iterations). Art `make_hud_bams.py --only PFSTRIP,PFCARDTR,PFCARDRD`. Probe `PSTF_Cards([quiet])` ->
+  deaths, greys, dying now, fall menus, "ID:look:icons;..". Log `tbc: turn order card of X: grey, <why> | in colour | dies ...`.
+  Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\card_fx.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
+  'card_fx: ok|TEST FAIL' -Close -Timeout 500` (its last step sets `card_death` 0 live: the toggle check). The last foe's death ends
+  the fight, and the row with it: no fall for that one.
 - Cursor hints on a party turn (BG3): the hover card no longer lists hit chance/AC/needs; "NN%" sits next to the cursor
   over a foe (plain cursor; Lua `pstfHov.aim/cx/cy`, log `tbc: hover X: N% to hit for Y`), and a move preview that leaves a
   foe's reach shows "Provokes attack of opportunity" above its distance (`PreviewProvokes`, same rule as the walk start; Lua
@@ -1057,7 +1077,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   x1 mask: it stamps the pixel staircase on the edges. A change there needs `build --force`, no new upscale. The lighting's
   coverage and sprite buffers use the HD outline too (`EngineSpriteDraw::hd`). Recipe, tests and what is open: HIRES_PLAN phase 3.
   Baked floor shadows (palette entry 1) are cut before the upscale; creatures with it elsewhere: `data/bamshadow.tsv` (written by
-  `python -I tools/sprite_depth/sprite_depth.py shadows`, read by `load_bam` and the lighting module). Probe `PSTF_LightBamShadow()`
+  `python -I tools/sprite_depth/sprite_depth.py shadows`, read by `load_bam` and the lighting module). Its end is
+  `data/bamshadow_mods.tsv` copied as is: other mods' creatures (Planescape Torment Encounters' BG2/IWD ports, whose shadow
+  that mod moves off entry 1 so it shows without our lighting). Update it from that mod's `lib/bamshadow.tsv`, then re-run `shadows`. Probe `PSTF_LightBamShadow()`
   -> rows, draws put right; test `tests\ingame\hires_shadow.lua` (same env, `-Until 'hires_shadow: ok|TEST FAIL'`).
   Each weapon has its own BAM set (`*NOFB` = unarmed). Test: `tools\with_ini.ps1 -Set 'hires.sprites=1' -Run { tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\hires_sprites.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_sprites: ok|TEST FAIL'

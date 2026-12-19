@@ -5,7 +5,8 @@ Offline data for the `lighting` module (docs/VISUALS_PLAN.md 5.2, phase 3). Form
 
   python -I tools/sprite_depth/sprite_depth.py list            rewrite character_bams.txt from RESDATA.INI
   python -I tools/sprite_depth/sprite_depth.py bodies          rewrite data/shadowbody/*.DEP (burning creatures: body only)
-  python -I tools/sprite_depth/sprite_depth.py shadows         rewrite data/bamshadow.tsv (shadows off palette entry 1)
+  python -I tools/sprite_depth/sprite_depth.py shadows         rewrite data/bamshadow.tsv (shadows off palette entry 1,
+                                                               then data/bamshadow_mods.tsv as is)
   <venv python> -I tools/sprite_depth/sprite_depth.py run [--only REGEX] [--limit N] [--force] [--dome-only]
   <venv python> -I tools/sprite_depth/sprite_depth.py review BAM [BAM ...] [--out DIR]
   python -I tools/sprite_depth/sprite_depth.py stats           totals of the written .dep files
@@ -227,6 +228,10 @@ def decode_bam(data: bytes) -> Bam:
 # Palette entry 1 is the shadow on the floor in every creature BAM but these. data/bamshadow.tsv says where theirs is;
 # load_bam puts it right, so every tool sees shadow = 1, and the DLL (gl_world) reads the same file.
 SHADOW_FILE = os.path.join(os.path.dirname(TOOLS), "data", "bamshadow.tsv")
+# Other mods' creatures with the shadow off entry 1 (Planescape Torment Encounters moves its BG2/IWD ports' shadow so
+# the engine draws it without our lighting). Each mod keeps its block there; write_shadows copies the file as is to the
+# end of bamshadow.tsv, so the game reads one file and a regenerated table keeps them.
+MODS_FILE = os.path.join(os.path.dirname(TOOLS), "data", "bamshadow_mods.tsv")
 OWN_ENTRY = re.compile("ABSB$|EBBB$")  # plain abishai, Ebb Creakknees: the pure black entry near the end
 EXTRA_ENTRY = {"CWLKMDRB": 255}  # the modron's wings throw their shadow with a second entry
 NO_SHADOW = re.compile("TRZB$|SM3B$|^IG|UHDB$")  # entry 1 is the body's own black
@@ -262,7 +267,16 @@ def write_shadows() -> int:
             "# BAM, shadow entry besides 1 (0 = none), entry whose colour stands in for entry 1 (0 = entry 1 is shadow)\n")
     for r in rows:
       f.write("%s\t%d\t%d\n" % r)
+    f.write(mod_shadows())
   return len(rows)
+
+
+def mod_shadows() -> str:
+  """data/bamshadow_mods.tsv as written by the mods, for the end of bamshadow.tsv ("" when there is none)."""
+  if not os.path.exists(MODS_FILE):
+    return ""
+  text = open(MODS_FILE, encoding="utf-8").read()
+  return text if text.endswith("\n") else text + "\n"
 
 
 def read_shadows() -> dict[str, tuple[int, int]]:

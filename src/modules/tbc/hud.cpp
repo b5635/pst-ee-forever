@@ -67,9 +67,14 @@ function pstfHudGuard()
 	if pstfSvGuard then pushed = pstfSvGuard(world) or pushed end
 	if pstfCtGuard then pushed = pstfCtGuard(world) or pushed end
 	if pstfIniGuard then pushed = pstfIniGuard(world) or pushed end
+	if pstfFallGuard and PSTF_FALLS then pushed = pstfFallGuard(world) or pushed end
 	-- the HUD stays over the world's text: the fight overlay (initiative portraits, round title), then the hover
 	-- card (its health bar) and status icons on top of everything, above combat text and save banners
-	if pushed and pstfTbc.on and world then pstfMenuSync('PSTF_TBC', true, true) end
+	if pushed and pstfTbc.on and world then
+		pstfMenuSync('PSTF_TBC', true, true)
+		-- a falling dead card goes over the row's panel
+		for k = 1, (PSTF_FALLS or 0) do if pstfFallOn(k) then pstfMenuSync('PSTF_CFALL' .. k, true, true) end end
+	end
 	if pushed and bar then pstfMenuSync('PSTF_STATUS', true, true) end
 end
 -- WORLD_ACTIONBAR_LEFT's onOpen: it was just pushed, so ours go on top of it again.
@@ -85,7 +90,12 @@ function pstfHudAfterOpen()
 end
 -- while the initiative dice are out the portraits wait (init_dice.h)
 function pstfCard(i) return pstfTbc.on and not pstfTbc.ini and pstfTbc.cards[i] or nil end
-function pstfCardOn(i) return pstfCard(i) ~= nil end
+-- a dying card is drawn by its fall menu (PSTF_CFALLk), the row keeps only its gap
+function pstfCardOn(i) local c = pstfCard(i) return c ~= nil and not c.dying end
+function pstfCardGrey(i) local c = pstfCard(i) return c ~= nil and c.grey and not c.dying end
+function pstfStripOn() return pstfTbc.on and not pstfTbc.ini and #pstfTbc.cards > 0 end
+function pstfCardBarF(i) local c = pstfCard(i) return c ~= nil and c.active and not c.dying and not c.foe end
+function pstfCardBarE(i) local c = pstfCard(i) return c ~= nil and c.active and not c.dying and c.foe end
 function pstfCardImage(i)
 	local c = pstfCard(i)
 	if not c then return '' end
@@ -99,10 +109,27 @@ function pstfCardName(i)
 	if c.name and c.name >= 0 then return Infinity_FetchString(c.name) end
 	return c.str or ''
 end
-function pstfCardActive(i) local c = pstfCard(i) return c ~= nil and c.active end
-function pstfCardFoe(i) local c = pstfCard(i) return c ~= nil and c.foe end
-function pstfCardFriend(i) local c = pstfCard(i) return c ~= nil and not c.foe end
-function pstfCardDone(i) local c = pstfCard(i) return c ~= nil and c.done and not c.active end
+function pstfCardActive(i) local c = pstfCard(i) return c ~= nil and c.active and not c.dying end
+function pstfCardFoe(i) local c = pstfCard(i) return c ~= nil and c.foe and not c.dying end
+function pstfCardFriend(i) local c = pstfCard(i) return c ~= nil and not c.foe and not c.dying end
+function pstfCardDone(i) local c = pstfCard(i) return c ~= nil and c.dim and not c.dying end
+-- the falling dead cards: pstfTbc.falls[k] = {i = card index, x, y, w, h, a}, set by pstfTbcLayout
+function pstfFall(k) local f = pstfTbc.on and pstfTbc.falls and pstfTbc.falls[k] or nil return f end
+function pstfFallOn(k) return pstfFall(k) ~= nil end
+function pstfFallCard(k) local f = pstfFall(k) return f and pstfTbc.cards[f.i] or nil end
+function pstfFallAlpha(k) local f = pstfFall(k) return f and f.a or 0 end
+function pstfFallWhole(k) local f = pstfFall(k) return f ~= nil and f.a >= 0.999 end  -- still standing: not falling yet
+function pstfFallImage(k) local f = pstfFall(k) return f and pstfCardImage(f.i) or '' end
+function pstfFallHasImage(k) return pstfFallImage(k) ~= '' end
+function pstfFallFoe(k) local c = pstfFallCard(k) return c ~= nil and c.foe end
+function pstfFallFriend(k) local c = pstfFallCard(k) return c ~= nil and not c.foe end
+function pstfFallGuard(world)
+	local pushed = false
+	for k = 1, PSTF_FALLS do
+		pushed = pstfMenuSync('PSTF_CFALL' .. k, world and pstfFallOn(k)) or pushed
+	end
+	return pushed
+end
 function pstfActiveName()
 	local who, n = '', 0
 	for i, c in ipairs(pstfTbc.cards) do
@@ -117,6 +144,7 @@ end
 function pstfTitle()
 	if not pstfTbc.on or pstfTbc.ini then return '' end
 	local who = pstfActiveName()
+	if not pstfRoundTitle then return '' end -- [tbc] round_title
 	if who == '' then return 'Round ' .. pstfTbc.round end
 	return 'Round ' .. pstfTbc.round .. ':  ' .. who
 end
@@ -173,33 +201,95 @@ function pstfTbcLayout()
 	local sw, sh = Infinity_GetScreenSize()
 	local n = #pstfTbc.cards
 	if n > PSTF_CARDS then n = PSTF_CARDS end
+	-- BG3 turn order (card_fx.h): no panel behind the cards (a gap shows the world), bronze scrollwork at the row's
+	-- ends; the active card larger (c.big grows it, 0 .. 1) with an ivory frame, a bar in its side's colour along the
+	-- bottom and a small ivory pointer under it;
+	-- damage fills a card red from the bottom; statuses in rows of 3 under each card. A dead card's place
+	-- (c.slot: 1 .. 0) closes after it has fallen (its fall menu draws it, pstfTbc.falls).
 	local cw, ch, aw, ah, gap = 54, 84, 70, 109, 6
+	local isz, igap, iper = PSTF_CARD_PX, 3, 3
 	local total = 0
-	for i = 1, n do total = total + (pstfTbc.cards[i].active and aw or cw) + gap end
-	local x = math.floor((sw - total + gap) / 2)
 	for i = 1, n do
 		local c = pstfTbc.cards[i]
-		local w, h = cw, ch
-		if c.active then w, h = aw, ah end
-		local y = 8
-		area('pstfCardFrame' .. i, x - 3, y - 3, w + 6, h + 6)
-		area('pstfCardRimF' .. i, x - 2, y - 2, w + 4, h + 4)
-		area('pstfCardRimE' .. i, x - 2, y - 2, w + 4, h + 4)
-		area('pstfCardBgF' .. i, x, y, w, h)
-		area('pstfCardBgE' .. i, x, y, w, h)
-		area('pstfCardImg' .. i, x, y, w, h)
-		area('pstfCardTxt' .. i, x + 2, y + 2, w - 4, h - 12)
-		area('pstfCardDim' .. i, x, y, w, h)
-		area('pstfCardBtn' .. i, x, y, w, h)
-		-- damage fills the portrait with red from the bottom (BG3), no HP bar
-		local lost = 0
-		if c.maxhp > 0 then lost = 1 - math.max(0, math.min(1, c.hp / c.maxhp)) end
-		if c.hp <= 0 then lost = 1 end
-		local rh = math.floor(h * lost + 0.5)
-		if rh > 0 then area('pstfCardRed' .. i, x, y + h - rh, w, rh) else area('pstfCardRed' .. i, x, y + h, w, 0) end
-		x = x + w + gap
+		local b = c.big or (c.active and 1 or 0)
+		total = total + (math.floor(cw + (aw - cw) * b + 0.5) + gap) * (c.dying and c.slot or 1)
 	end
-	area('pstfTitle', 0, 8 + ah + 6, sw, 22)
+	local x = math.floor((sw - total + gap) / 2 + 0.5)
+	local left = x
+	local y = 8
+	local bottom = y + ch
+	local falls, nf = {}, 0
+	for i = 1, PSTF_CARDS do
+		local c = i <= n and pstfTbc.cards[i] or nil
+		if c then
+			local b = c.big or (c.active and 1 or 0)
+			local w, h = math.floor(cw + (aw - cw) * b + 0.5), math.floor(ch + (ah - ch) * b + 0.5)
+			local adv = (w + gap) * (c.dying and c.slot or 1)
+			local cx = math.floor(x + (adv - w - gap) / 2 + 0.5)  -- centred in what is left of its place
+			if c.dying then
+				if nf < PSTF_FALLS and c.da > 0 then
+					nf = nf + 1
+					falls[nf] = {i = i, x = cx, y = y + math.floor(c.fall * h + 0.5), w = w, h = h, a = c.da}
+				end
+			else
+				area('pstfCardFrame' .. i, cx - 2, y - 2, w + 4, h + 4)
+				area('pstfCardRimF' .. i, cx - 2, y - 2, w + 4, h + 4)
+				area('pstfCardRimE' .. i, cx - 2, y - 2, w + 4, h + 4)
+				area('pstfCardBgF' .. i, cx, y, w, h)
+				area('pstfCardBgE' .. i, cx, y, w, h)
+				area('pstfCardImg' .. i, cx, y, w, h)
+				area('pstfCardTxt' .. i, cx + 2, y + 2, w - 4, h - 12)
+				area('pstfCardDim' .. i, cx, y, w, h)
+				area('pstfCardGrey' .. i, cx, y, w, h)
+				area('pstfCardBtn' .. i, cx, y, w, h)
+				area('pstfCardBarF' .. i, cx, y + h - 4, w, 4)
+				area('pstfCardBarE' .. i, cx, y + h - 4, w, 4)
+				area('pstfCardTri' .. i, cx + math.floor(w / 2) - 6, y + h + 3, 12, 7)
+				local rh = math.floor(h * (c.red or 0) + 0.5)
+				if rh > 0 then area('pstfCardRed' .. i, cx, y + h - rh, w, rh) else area('pstfCardRed' .. i, cx, y + h, w, 0) end
+				-- statuses: rows of 3 centred under the card (under the pointer for the active one)
+				local iy = y + h + (c.active and 12 or 4)
+				local k = #(c.st or {})
+				if k > PSTF_CARD_ICONS then k = PSTF_CARD_ICONS end
+				for j = 1, PSTF_CARD_ICONS do
+					if j <= k then
+						local col, row = (j - 1) % iper, math.floor((j - 1) / iper)
+						local inrow = math.min(iper, k - row * iper)
+						local rw = inrow * isz + (inrow - 1) * igap
+						local ix = cx + math.floor((w - rw) / 2) + col * (isz + igap)
+						pstfPlaceIcon(100 + i, j, ix, iy + row * (isz + igap), isz)
+						bottom = math.max(bottom, iy + row * (isz + igap) + isz)
+					else
+						pstfPlaceIcon(100 + i, j, -100, -100, isz)
+					end
+				end
+				bottom = math.max(bottom, y + h + (c.active and 10 or 0))
+			end
+			x = x + adv
+		else
+			for j = 1, PSTF_CARD_ICONS do pstfPlaceIcon(100 + i, j, -100, -100, isz) end
+		end
+	end
+	pstfTbc.falls = falls
+	-- scrollwork past both ends of the row
+	local right = x - gap
+	area('pstfStripL', left - 7 - 40, y - 7, 44, 44)
+	area('pstfStripR', right + 7 - 4, y - 7, 44, 44)
+	for k = 1, PSTF_FALLS do
+		local f = falls[k]
+		if f then
+			area('pstfFallRimF' .. k, f.x - 2, f.y - 2, f.w + 4, f.h + 4)
+			area('pstfFallRimE' .. k, f.x - 2, f.y - 2, f.w + 4, f.h + 4)
+			area('pstfFallBg' .. k, f.x, f.y, f.w, f.h)
+			area('pstfFallImg' .. k, f.x, f.y, f.w, f.h)
+			local c = pstfTbc.cards[f.i]
+			local rh = math.max(1, math.floor(f.h * (c.red or 1) + 0.5))
+			area('pstfFallRed' .. k, f.x, f.y + f.h - rh, f.w, rh)
+			area('pstfFallRim' .. k, f.x - 2, f.y - 2, f.w + 4, f.h + 4)
+		end
+	end
+	pstfStripBottom = bottom
+	area('pstfTitle', 0, bottom + 6, sw, 22)
 	for i = 1, PSTF_FLOATS do
 		local f = pstfFloat(i)
 		if f then area('pstfFloat' .. i, f.x - 80, f.y - 11, 160, 22) end
@@ -571,7 +661,11 @@ const char* kLuaStatus = R"LUA(
 pstfStat = {}
 pstfHov = {on = false, icons = {}}
 function pstfSt(p, i)
-	if p < 0 then return pstfHov.on and pstfHov.icons and pstfHov.icons[i] or nil end
+	if p < 0 then return pstfHovOn() and pstfHov.icons and pstfHov.icons[i] or nil end
+	if p >= 100 then  -- under turn order card p - 100
+		local c = pstfCardOn(p - 100) and pstfTbc.cards[p - 100] or nil
+		return c and c.st and c.st[i] or nil
+	end
 	local s = pstfStat[p]
 	return s and s[i] or nil
 end
@@ -609,6 +703,7 @@ local function placeIcon(p, i, x, y, size)
 		end
 	end
 end
+pstfPlaceIcon = placeIcon  -- the turn order's statuses (pstfTbcLayout, another chunk)
 -- where the portrait of party slot p sits: BG3 column (pstfPortRect) or the engine bar
 function pstfPortOrigin(p)
 	if pstfBg3 and pstfPortRect then return pstfPortRect(p) end
@@ -639,15 +734,16 @@ function pstfStatusLayout()
 	end
 	pstfHovLayout(sw, sh)
 end
-function pstfHovOn() return pstfHov.on end
+-- the card itself (name, health bar, statuses) may be hidden by [tbc] hover_card while the hit chance by the cursor stays
+function pstfHovOn() return pstfHov.on and pstfHov.card end
 function pstfHovName()
 	if (pstfHov.name or -1) >= 0 then return Infinity_FetchString(pstfHov.name) end
 	return pstfHov.str or ''
 end
-function pstfHovLvOn() return pstfHov.on and (pstfHov.lv or 0) > 0 end
+function pstfHovLvOn() return pstfHovOn() and (pstfHov.lv or 0) > 0 end
 function pstfHovLv() return 'Lv. ' .. tostring(pstfHov.lv or 0) end
-function pstfHovSubOn() return pstfHov.on and (pstfHov.sub or '') ~= '' end
-function pstfHovHpOn() return pstfHov.on and (pstfHov.max or 0) > 0 end
+function pstfHovSubOn() return pstfHovOn() and (pstfHov.sub or '') ~= '' end
+function pstfHovHpOn() return pstfHovOn() and (pstfHov.max or 0) > 0 end
 function pstfHovHp() return tostring(pstfHov.hp or 0) .. '/' .. tostring(pstfHov.max or 0) end
 -- BG3: the hit chance sits next to the attack cursor, not on the card
 function pstfHovHitOn()
@@ -704,7 +800,8 @@ end
 function pstfHovLayout(sw, sh)
 	if not pstfHov.on then return end
 	local cx = math.floor(sw / 2)
-	local y = pstfHov.fight and (8 + 109 + 30) or 10
+	-- under the turn order's statuses and the Round title, if it shows
+	local y = pstfHov.fight and ((pstfStripBottom or 117) + (pstfRoundTitle and 30 or 6)) or 10
 	local name = pstfHovName()
 	local nw = pstfTextWidth(name, 22)
 	local lw = pstfHovLvOn() and pstfTextWidth(pstfHovLv(), 14) or 0
@@ -1102,6 +1199,8 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
                   "\nPSTF_PARTY_MAX = " + std::to_string(party_max) + "\nPSTF_ST_SLOTS = " + std::to_string(slots) +
                   "\nPSTF_ST_ICONS = " + std::to_string(kStatusIcons) + "\nPSTF_ST_PX = " + std::to_string(kStatusPortraitPx) +
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
+                  "\nPSTF_CARD_ICONS = " + std::to_string(kCardIcons) + "\nPSTF_CARD_PX = " + std::to_string(kCardIconPx) +
+                  "\nPSTF_FALLS = " + std::to_string(kCardFalls) +
                   "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
@@ -1183,20 +1282,31 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
     m += Label("pstfFloat" + n, Thru("pstfFloatOn(" + n + ")"),
                "\t\ttext lua \"pstfFloatText(" + n + ")\"\n\t\ttext style \"label\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   }
+  // the turn order's panel: dark umber with a thin burgundy rim (BG3), bronze scrollwork at both ends (PFSTRIP)
+  m += BamItem("pstfStripL", "pstfStripOn()", "PFSTRIP", "0");
+  m += BamItem("pstfStripR", "pstfStripOn()", "PFSTRIP", "1");
   for (int i = 1; i <= kHudCards; ++i) {
     const std::string n = std::to_string(i), on = "pstfCardOn(" + n + ")";
-    m += Label("pstfCardFrame" + n, "pstfCardActive(" + n + ")", "\t\tfill 236 196 80 255\n");
-    // BG3: allies framed blue, enemies red (the active one gold)
-    m += Label("pstfCardRimF" + n, "pstfCardFriend(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 62 122 164 255\n");
-    m += Label("pstfCardRimE" + n, "pstfCardFoe(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 178 40 44 255\n");
-    m += Label("pstfCardBgF" + n, "pstfCardFriend(" + n + ")", "\t\tfill 20 32 64 235\n");
-    m += Label("pstfCardBgE" + n, "pstfCardFoe(" + n + ")", "\t\tfill 70 14 12 235\n");
-    m += Label("pstfCardImg" + n, "pstfCardHasImage(" + n + ")",
+    // the active card: ivory frame; the others a thin rim, steel blue for allies, burgundy for foes
+    m += Label("pstfCardFrame" + n, "pstfCardActive(" + n + ")", "\t\tfill 238 230 210 255\n");
+    m += Label("pstfCardRimF" + n, "pstfCardFriend(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 58 78 102 255\n");
+    m += Label("pstfCardRimE" + n, "pstfCardFoe(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 112 32 38 255\n");
+    m += Label("pstfCardBgF" + n, "pstfCardFriend(" + n + ")", "\t\tfill 14 18 26 245\n");
+    m += Label("pstfCardBgE" + n, "pstfCardFoe(" + n + ")", "\t\tfill 26 12 12 245\n");
+    m += Label("pstfCardImg" + n, "pstfCardHasImage(" + n + ") and " + on,
                "\t\tmosaic lua \"pstfCardImage(" + n + ")\"\n\t\talign center center\n");
+    // grey: had its turn this round, or cannot act (card_fx.h CardGreyWhy). The engine draws a mosaic with fixed flags
+    // (drawItem: CVidDrawable::Render 0x1008001), so `greyscale` does not reach it: a light grey wash instead, which is
+    // what BG3's waiting cards look like (washed out, low contrast)
+    m += Label("pstfCardGrey" + n, "pstfCardGrey(" + n + ")", "\t\tfill 128 126 122 175\n");
     m += Label("pstfCardTxt" + n, on + " and not pstfCardHasImage(" + n + ")",
                "\t\ttext lua \"pstfCardName(" + n + ")\"\n\t\ttext style \"normal\"\n\t\talign center center\n");
-    m += Label("pstfCardRed" + n, on, "\t\tfill 190 16 12 130\n");
+    m += Label("pstfCardRed" + n, on, "\t\tfill 156 22 38 170\n");
     m += Label("pstfCardDim" + n, "pstfCardDone(" + n + ")", "\t\tfill 0 0 0 140\n");
+    m += Label("pstfCardBarF" + n, "pstfCardBarF(" + n + ")", "\t\tfill 64 176 222 255\n");
+    m += Label("pstfCardBarE" + n, "pstfCardBarE(" + n + ")", "\t\tfill 206 52 44 255\n");
+    m += BamItem("pstfCardTri" + n, "pstfCardActive(" + n + ")", "PFCARDTR", "0");
+    for (int k = 1; k <= kCardIcons; ++k) m += StatusIconItems(std::to_string(100 + i), k);
     // a click on the card centres the camera on that combatant
     m += "\tbutton\n\t{\n\t\tname \"pstfCardBtn" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"" + on +
          "\"\n\t\ttooltip lua \"pstfCardName(" + n + ")\"\n\t\taction \"pstfCardClick(" + n + ")\"\n\t}\n";
@@ -1236,6 +1346,27 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
   return m;
 }
 
+// A dead card falling (card_fx.h): its own menu so the whole card fades with the menu's opacity. Menu opacity fades
+// BAMs and text, not fills or mosaics: while the card still stands (red rising, holding) it is the row's own pieces;
+// once it falls only the crimson face and rim (PFCARDRD) are left, and those fade. The mouse goes through.
+std::string BuildCardFallMenu() {
+  std::string m;
+  for (int k = 1; k <= kCardFalls; ++k) {
+    const std::string n = std::to_string(k), whole = Thru("pstfFallWhole(" + n + ")");
+    m += "menu\n{\n\tname 'PSTF_CFALL" + n + "'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n\topacity lua \"pstfFallAlpha(" + n +
+         ")\"\n";
+    m += Label("pstfFallRimF" + n, whole + " and pstfFallFriend(" + n + ")", "\t\tfill 58 78 102 255\n");
+    m += Label("pstfFallRimE" + n, whole + " and pstfFallFoe(" + n + ")", "\t\tfill 112 32 38 255\n");
+    m += Label("pstfFallBg" + n, whole, "\t\tfill 20 12 12 245\n");
+    m += Label("pstfFallImg" + n, whole + " and pstfFallHasImage(" + n + ")",
+               "\t\tmosaic lua \"pstfFallImage(" + n + ")\"\n\t\talign center center\n");
+    m += BamItem("pstfFallRed" + n, Thru("pstfFallOn(" + n + ")"), "PFCARDRD", "0");
+    m += BamItem("pstfFallRim" + n, Thru("pstfFallOn(" + n + ") and not pstfFallWhole(" + n + ")"), "PFCARDRD", "1");
+    m += "}\n";
+  }
+  return m;
+}
+
 namespace {
 void AppendEscaped(std::string* s, const std::string& val) {
   for (char c : val)
@@ -1264,6 +1395,24 @@ void AppendIcons(std::string* s, const std::vector<StatusIconView>& icons) {
 }
 }  // namespace
 
+std::string BuildCardsLua(const std::vector<HudCard>& cards) {
+  std::string s = "{";
+  char b[256];
+  for (const HudCard& c : cards) {
+    std::snprintf(b, sizeof b, "{id=%d,best=%d,name=%d,hp=%d,maxhp=%d,foe=%s,active=%s,done=%s,str=\"", c.id,
+                  c.bestiary, c.name_ref, c.hp, c.max_hp, c.foe ? "true" : "false",
+                  c.active ? "true" : "false", c.done ? "true" : "false");
+    s += b;
+    AppendEscaped(&s, c.name);
+    std::snprintf(b, sizeof b, "\",red=%.3f,grey=%s,dim=%s,dying=%s,fall=%.3f,da=%.3f,slot=%.3f,big=%.3f,st=", c.red,
+                  c.grey ? "true" : "false", c.dim ? "true" : "false", c.dying ? "true" : "false", c.fall, c.alpha, c.slot, c.big);
+    s += b;
+    AppendIcons(&s, c.icons);
+    s += "},";
+  }
+  return s + "}";
+}
+
 std::string BuildStatusLua(const std::vector<std::vector<StatusIconView>>& party, const HoverView& h) {
   std::string s = "pstfStat = {";
   for (size_t p = 0; p < party.size(); ++p) {
@@ -1273,8 +1422,8 @@ std::string BuildStatusLua(const std::vector<std::vector<StatusIconView>>& party
   }
   char b[256];
   std::snprintf(b, sizeof b,
-                "} pstfHov = {on=%s,fight=%s,name=%d,hp=%d,max=%d,foe=%s,chance=%d,ac=%d,needs=%d,lv=%d,aim=%s,cx=%d,cy=%d,pw=%d,sub=\"",
-                h.on ? "true" : "false", h.fight ? "true" : "false", h.name_ref, h.hp, h.max_hp, h.foe ? "true" : "false",
+                "} pstfHov = {on=%s,card=%s,fight=%s,name=%d,hp=%d,max=%d,foe=%s,chance=%d,ac=%d,needs=%d,lv=%d,aim=%s,cx=%d,cy=%d,pw=%d,sub=\"",
+                h.on ? "true" : "false", h.card ? "true" : "false", h.fight ? "true" : "false", h.name_ref, h.hp, h.max_hp, h.foe ? "true" : "false",
                 h.chance, h.ac, h.needs, h.level, h.aim ? "true" : "false", h.cur_x, h.cur_y, h.px_w);
   s += b;
   AppendEscaped(&s, h.sub);
@@ -1322,15 +1471,7 @@ std::string BuildHudLua(const HudView& v) {
   str("dsum", v.dice_sum);
   str("dresult", v.dice_result);
   str("msg", v.msg);
-  s += ",cards={";
-  for (const HudCard& c : v.cards) {
-    std::snprintf(b, sizeof b, "{id=%d,best=%d,name=%d,hp=%d,maxhp=%d,foe=%s,active=%s,done=%s,str=\"", c.id,
-                  c.bestiary, c.name_ref, c.hp, c.max_hp, c.foe ? "true" : "false",
-                  c.active ? "true" : "false", c.done ? "true" : "false");
-    s += b;
-    AppendEscaped(&s, c.name);
-    s += "\"},";
-  }
+  s += ",cards=" + BuildCardsLua(v.cards);
   auto list = [&](const char* key, const std::vector<int>& xs) {
     s += ",";
     s += key;
@@ -1338,7 +1479,6 @@ std::string BuildHudLua(const HudView& v) {
     for (size_t i = 0; i < xs.size(); ++i) s += (i ? "," : "") + std::to_string(xs[i]);
     s += "}";
   };
-  s += "}";
   list("dots", v.dots);
   list("rdots", v.red_dots);
   s += "}";

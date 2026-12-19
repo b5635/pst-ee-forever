@@ -59,6 +59,7 @@
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/tbc/camera_logic.h"
+#include "modules/tbc/card_fx.h"
 #include "modules/tbc/census.h"
 #include "modules/tbc/combat_log.h"
 #include "modules/tbc/director.h"
@@ -234,6 +235,29 @@ struct State : Turn {
   int mode_sounds = 0;               // enter/exit sounds the HUD button played (probe PSTF_CombatMode, 6th value)
   std::vector<int32_t> pre_select;   // party members selected when the fight started (SelectionAfterFight)
   bool rt_hit_chance = true;         // [tbc] realtime_hit_chance: "NN%" by the cursor over a foe out of fights too
+  int hover_card = kCardAlways;      // [tbc] hover_card: 0 never, 1 in fights, 2 always (hover.h HoverCardMode)
+  bool head_text = false;            // [tbc] head_text: the engine's text over the head, where the card doesn't show it
+  bool hover_sub = false;            // [tbc] hover_subtitle: the class / Hostile / Neutral line under the card's name
+  bool hover_level = false;          // [tbc] hover_level: "Lv. N" after the card's name
+  bool head_hook = false;            // the head text filter is in place (engine::InstallHeadTextFilter)
+  bool round_title = false;          // [tbc] round_title: "Round N: who" under the turn order
+  // Turn order cards (card_fx.h): [tbc] card_death (a dead card fills red, falls, its gap closes), card_grey (grey while
+  // its turn is done or it cannot act), card_statuses (status icons under each card)
+  bool card_death = true, card_grey = true, card_statuses = true;
+  bool card_falls = false;           // the fall menus are in UI.MENU (made at load when the HUD is on)
+  CardRow card_row;
+  uint32_t card_fight = 0;           // the fight the row belongs to (g.fights)
+  std::map<int32_t, HudCard> card_seen;               // each card as last built: a dead one that left the order falls as it was
+  std::map<int32_t, std::string> card_grey_why;       // what the log said last per creature
+  std::map<int32_t, std::vector<StatusIconView>> card_icons;  // refreshed 4 times a second
+  uint32_t card_icons_t = 0;
+  uint32_t card_deaths = 0, card_greys = 0;           // probe PSTF_Cards
+  int32_t card_id = -1;              // the creature the hover card shows this frame (-1 = none)
+  uint32_t head_shown = 0, head_hidden = 0;  // engine head text draws let through / hidden (probe PSTF_HeadText)
+  int32_t head_last = -1;
+  int32_t card_last = -1;            // the card's creature in the frame before
+  int32_t card_prev = -1;            // the one before that changed and when: the engine's tooltip stays on it a few
+  uint32_t card_t = 0;               //   frames after the mouse moves off, which flashed its text
   // Attack die (attack_die.h): spins while a combatant swings, settles on the engine's roll. Display only.
   AttackDie die;
   bool dice_panel = false;           // [tbc] dice_panel: the 3D d20 for attack rolls
@@ -3647,6 +3671,22 @@ int32_t RealTimeAttacker() {
   return -1;
 }
 
+// The engine's own name/health text over the creature under the mouse (engine::InstallHeadTextFilter).
+bool HeadTextFilter(int32_t id) {
+  const bool lingers = id == g.card_prev && GetTickCount() - g.card_t < kCardLingerMs;
+  const bool show = HeadTextShows(g.head_text, id, g.card_id) && !lingers;
+  ++(show ? g.head_shown : g.head_hidden);
+  g.head_last = id;
+  static int32_t logged = -2;
+  static bool logged_show = true;
+  if (id != logged || show != logged_show) {
+    logged = id, logged_show = show;
+    Log("tbc: head text over %s: %s", Who(id).c_str(),
+        show ? "the engine's" : !g.head_text ? "hidden (head_text 0)" : "hidden, the hover card shows it");
+  }
+  return show;
+}
+
 void FillHover(HoverView* v) {
   int wx = 0, wy = 0;
   if (g.hover_at.x >= 0) {
@@ -3690,16 +3730,18 @@ void FillHover(HoverView* v) {
   if (!engine::GetSprite(id, &o)) return;
   v->on = true;
   v->fight = g.running;
+  v->card = HoverCardShows(g.hover_card, g.running);
+  if (v->card) g.card_id = id;
   v->name_ref = o.name_ref;
   v->name = Who(id);
   v->hp = o.hp;
   v->max_hp = o.max_hp;
   v->icons = ShownStatuses(id, kStatusHoverPx, kHoverIcons);
   v->level = HoverLevel(engine::DerivedStat(id, 34), engine::DerivedStat(id, 68), engine::DerivedStat(id, 69));  // LEVEL, LEVEL2, LEVEL3
-  if (v->level < 0 || v->level > 99) v->level = 0;
+  if (v->level < 0 || v->level > 99 || !g.hover_level) v->level = 0;  // 0 = not shown
   uint8_t cls = 0, spec = 0;
   engine::SpriteClass(id, &cls, &spec);
-  v->sub = HoverSubtitle(cls, o.ea, PartySlot(id) >= 0);
+  if (g.hover_sub) v->sub = HoverSubtitle(cls, o.ea, PartySlot(id) >= 0);
   // Who would swing: in a fight the party member whose turn it is (else the leader, for the chance on the card); in real
   // time the first selected party member (with none selected nobody would attack: no chance shown).
   int32_t me = -1;
@@ -3749,6 +3791,7 @@ void FillHover(HoverView* v) {
 void UpdateStatusHud(engine::Screen scr) {
   if (!g.hud) return;
   std::string code = std::string(g.turn_based ? "pstfTurnBased = true" : "pstfTurnBased = false") +
+                     (g.round_title ? " pstfRoundTitle = true" : " pstfRoundTitle = false") +
                      " if pstfHudGuard then pstfHudGuard() end";
   if (!g.running) code += g.maneuvers ? " if pstfMv then pstfMv.on = true end" : " if pstfMv then pstfMv.on = false end";
   const bool world = scr == engine::Screen::World;
@@ -3761,7 +3804,9 @@ void UpdateStatusHud(engine::Screen scr) {
         for (int32_t id : engine::PartyIds()) g.status_party.push_back(ShownStatuses(id, kStatusPortraitPx, kStatusIcons));
       }
       HoverView h;
+      g.card_id = -1;
       if (world) FillHover(&h);
+      if (g.card_id != g.card_last) g.card_prev = g.card_last, g.card_t = GetTickCount(), g.card_last = g.card_id;
       code += " " + BuildStatusLua(g.status_party, h) + " pstfStatusLayout()";
     }
   }
@@ -3968,11 +4013,22 @@ void LockSelection() {
   }
 }
 
-void UpdateHud(uint32_t now) {
-  if (!g.hud || !g.running) return;
-  HudView v;
-  v.on = true;
-  v.round = g.dir->Round();
+// The turn order cards (card_fx.h): each combatant's card in the order, grey while its turn is done or it cannot act,
+// its statuses under it; a dead one fills red, falls and fades, then its gap closes (CardRow keeps it that long).
+void FillCards(HudView* v, uint32_t now) {
+  if (g.card_fight != g.fights) {
+    g.card_fight = g.fights;
+    g.card_row.Reset();
+    g.card_seen.clear();
+    g.card_grey_why.clear();
+    g.card_icons.clear();
+    g.card_icons_t = 0;
+  }
+  const bool icons_due = g.card_statuses && (g.card_icons_t == 0 || now - g.card_icons_t >= 250);
+  if (icons_due) g.card_icons_t = now | 1u, g.card_icons.clear();
+  std::vector<int32_t> ids;
+  std::vector<double> want;
+  std::vector<bool> dead, active;
   for (int32_t id : g.dir->Order()) {
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o)) continue;
@@ -3987,8 +4043,76 @@ void UpdateHud(uint32_t now) {
     card.foe = c && c->r.side == Side::Hostile;
     card.active = IsActing(id);
     card.done = c && c->done_this_round;
-    v.cards.push_back(card);
+    const int64_t state = engine::SpriteState(id);
+    const bool is_dead = !o.alive || o.hp <= 0 || (state >= 0 && (state & kCondDead));
+    if (g.card_grey) {
+      const std::string why = is_dead ? "" : CardGreyWhy(card.active, card.done, state, g.poses.count(id) > 0 || g.asleep.count(id) > 0);
+      card.grey = !why.empty();
+      auto& said = g.card_grey_why[id];
+      if (why != said) {
+        if (!why.empty()) ++g.card_greys;
+        Log("tbc: turn order card of %s: %s", Who(id).c_str(), why.empty() ? "in colour" : ("grey, " + why).c_str());
+        said = why;
+      }
+    } else {
+      card.dim = card.done && !card.active;
+    }
+    if (g.card_statuses && !is_dead) {
+      auto it = g.card_icons.find(id);
+      if (it == g.card_icons.end()) it = g.card_icons.emplace(id, ShownStatuses(id, kCardIconPx, kCardIcons)).first;
+      card.icons = it->second;
+    }
+    double lost = card.max_hp > 0 ? 1.0 - std::clamp(double(card.hp) / card.max_hp, 0.0, 1.0) : 0.0;
+    if (is_dead) lost = 1.0;
+    ids.push_back(id);
+    want.push_back(lost);
+    dead.push_back(is_dead);
+    active.push_back(card.active && !is_dead);
+    g.card_seen[id] = card;
   }
+  const bool animate = g.card_death && g.card_falls;
+  if (animate) {
+    for (int32_t id : g.card_row.Shown()) {
+      if (std::find(ids.begin(), ids.end(), id) != ids.end()) continue;
+      engine::SpriteInfo o;
+      const int64_t state = engine::SpriteState(id);
+      if (engine::GetSprite(id, &o) && (!o.alive || o.hp <= 0 || (state >= 0 && (state & kCondDead)))) g.card_row.Died(id, now);
+    }
+  }
+  for (const CardShown& s : g.card_row.Step(ids, want, dead, now, animate, active)) {
+    const auto seen = g.card_seen.find(s.id);
+    if (seen == g.card_seen.end()) continue;
+    HudCard card = seen->second;
+    card.big = s.big;
+    if (s.dying) {
+      card.dying = true;
+      card.red = s.look.red, card.fall = s.look.fall, card.alpha = s.look.alpha, card.slot = s.look.slot;
+      card.grey = card.dim = false;
+      card.icons.clear();
+    } else {
+      card.red = s.red;
+    }
+    v->cards.push_back(std::move(card));
+  }
+  for (int32_t id : g.card_row.TakeStarted()) {
+    ++g.card_deaths;
+    Log("tbc: turn order card of %s: dies, fills red, falls at +%u ms, its place closes by +%u ms", Who(id).c_str(),
+        kCardDeadHoldMs, kCardDeathMs);
+  }
+  if (g.card_seen.size() > 64) {  // keep only what the row may still show
+    for (auto it = g.card_seen.begin(); it != g.card_seen.end();)
+      it = std::find_if(v->cards.begin(), v->cards.end(), [&](const HudCard& c) { return c.id == it->first; }) == v->cards.end()
+               ? g.card_seen.erase(it)
+               : std::next(it);
+  }
+}
+
+void UpdateHud(uint32_t now) {
+  if (!g.hud || !g.running) return;
+  HudView v;
+  v.on = true;
+  v.round = g.dir->Round();
+  FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
   v.party_turn = PartySlot(g.current) >= 0;  // also with party AI (tests, demos)
   v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
@@ -4189,10 +4313,27 @@ void WatchCast(uint32_t dt, uint32_t now) {
 
 void ActingTick(uint32_t dt, uint32_t now);
 
+// The draw-only iterations between world ticks ([smooth] interpolation): the turn order cards move on (a dead card's
+// fall, the red fills), nothing else.
+void CardFrame() {
+  if (!g.hud || !g.running || engine::ActiveScreen() != engine::Screen::World) return;
+  HudView v;
+  FillCards(&v, GetTickCount());
+  const std::string code = "if pstfTbc.on then pstfTbc.cards = " + BuildCardsLua(v.cards) + " pstfTbcLayout() end";
+  const std::string err = engine::LuaDoString(code.c_str());
+  if (!err.empty()) {
+    static int reported = 0;
+    if (reported++ < 5) Log("tbc: turn order cards update failed: %s", err.c_str());
+  }
+}
+
 void OnTick(uint64_t frame) {
   // With sub-tick interpolation the loop runs faster than the world: turn decisions, scans and the test
   // tick belong to the iterations that advanced the world, not to the extra draw-only ones.
-  if (!engine::InterpTickFrame()) return;
+  if (!engine::InterpTickFrame()) {
+    CardFrame();
+    return;
+  }
   if (!g.running) TestTick();
   if (!g.running && g.rolls) TakeRolls();  // in a fight the turn code takes them
   SaveBannerTick();
@@ -5237,6 +5378,43 @@ int __cdecl LuaRenderable(engine::LuaState* L) {
   return 3;
 }
 // PSTF_HoverAt(x, y): the hover card uses this world point instead of the cursor (-1,-1: cursor).
+// PSTF_HeadText([reset]) -> hook in place, engine head texts drawn, hidden, last creature, hover card's creature, mode.
+int __cdecl LuaHeadText(engine::LuaState* L) {
+  if (engine::LuaNumberArg(L, 1, 0) != 0) g.head_shown = g.head_hidden = 0, g.head_last = -1;
+  engine::LuaPushNumber(L, g.head_hook ? 1 : 0);
+  engine::LuaPushNumber(L, g.head_shown);
+  engine::LuaPushNumber(L, g.head_hidden);
+  engine::LuaPushNumber(L, g.head_last);
+  engine::LuaPushNumber(L, g.card_id);
+  engine::LuaPushNumber(L, g.head_text ? 1 : 0);
+  Log("lua: PSTF_HeadText -> hook %d shown %u hidden %u last %X card %X mode %d", g.head_hook ? 1 : 0, g.head_shown,
+      g.head_hidden, static_cast<unsigned>(g.head_last), static_cast<unsigned>(g.card_id), g.head_text ? 1 : 0);
+  return 6;
+}
+// PSTF_Cards([quiet]) -> deaths animated, greys, dying now, fall menus loaded (0/1), "ID:look:icons;.." of the row
+// as last shown (look = colour | grey <why> | dying)
+int __cdecl LuaCards(engine::LuaState* L) {
+  std::string list;
+  for (int32_t id : g.card_row.Shown()) {
+    char b[96];
+    const auto why = g.card_grey_why.find(id);
+    const auto ic = g.card_icons.find(id);
+    const bool dying = g.card_row.IsDying(id);
+    std::snprintf(b, sizeof b, "%X:%s:%zu;", static_cast<unsigned>(id),
+                  dying ? "dying" : why == g.card_grey_why.end() || why->second.empty() ? "colour" : ("grey " + why->second).c_str(),
+                  ic == g.card_icons.end() ? size_t{0} : ic->second.size());
+    list += b;
+  }
+  engine::LuaPushNumber(L, g.card_deaths);
+  engine::LuaPushNumber(L, g.card_greys);
+  engine::LuaPushNumber(L, static_cast<double>(g.card_row.Dying()));
+  engine::LuaPushNumber(L, g.card_falls ? 1 : 0);
+  engine::LuaPushString(L, list.c_str());
+  if (engine::LuaNumberArg(L, 1, 0) == 0)
+    Log("lua: PSTF_Cards -> deaths %u greys %u dying %zu falls %d %s", g.card_deaths, g.card_greys, g.card_row.Dying(),
+        g.card_falls ? 1 : 0, list.c_str());
+  return 5;
+}
 int __cdecl LuaHoverAt(engine::LuaState* L) {
   g.hover_at = {static_cast<int>(engine::LuaNumberArg(L, 1, -1)), static_cast<int>(engine::LuaNumberArg(L, 2, -1))};
   return 0;
@@ -6192,6 +6370,14 @@ void LiveTbc(std::string_view id, int v) {
     if (g.hud) engine::LuaDoString(("PSTF_MODE_KEY = '" + KeyName(v) + "'").c_str());  // the button's tooltip
   }
   else if (id == "tbc.realtime_hit_chance") g.rt_hit_chance = on;
+  else if (id == "tbc.hover_card") g.hover_card = std::clamp(v, 0, 2);
+  else if (id == "tbc.head_text") g.head_text = on;
+  else if (id == "tbc.hover_subtitle") g.hover_sub = on;
+  else if (id == "tbc.hover_level") g.hover_level = on;
+  else if (id == "tbc.round_title") g.round_title = on;
+  else if (id == "tbc.card_death") g.card_death = on;
+  else if (id == "tbc.card_grey") g.card_grey = on, g.card_grey_why.clear();
+  else if (id == "tbc.card_statuses") g.card_statuses = on, g.card_icons.clear();
   else if (id == "tbc.handback_attack") g.handback_attack = on;
   else if (id == "tbc.smart_paths") g_smart_paths = on;
   else if (id == "tbc.attack_spots") g_attack_spots = on;
@@ -6212,6 +6398,11 @@ void RegisterLiveTbc() {
   if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
   if (g_rat_hook) RegisterLive("tbc.rat_pass", &LiveTbc);
   if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
+  if (g.hud)
+    RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
+    RegisterLive("tbc.hover_level", &LiveTbc), RegisterLive("tbc.card_death", &LiveTbc), RegisterLive("tbc.card_grey", &LiveTbc),
+    RegisterLive("tbc.card_statuses", &LiveTbc);
+  if (g.head_hook) RegisterLive("tbc.head_text", &LiveTbc);
 }
 
 }  // namespace
@@ -6228,6 +6419,14 @@ bool InstallTbc(const IniMap& ini) {
   g.turn_based = IniBool(ini, "tbc.turn_based", true);
   g.mode_vk = IniInt(ini, "tbc.mode_key", VK_HOME);
   g.rt_hit_chance = IniBool(ini, "tbc.realtime_hit_chance", true);
+  g.hover_card = std::clamp(IniInt(ini, "tbc.hover_card", kCardAlways), 0, 2);
+  g.head_text = IniBool(ini, "tbc.head_text", false);
+  g.hover_sub = IniBool(ini, "tbc.hover_subtitle", false);
+  g.hover_level = IniBool(ini, "tbc.hover_level", false);
+  g.round_title = IniBool(ini, "tbc.round_title", false);
+  g.card_death = IniBool(ini, "tbc.card_death", true);
+  g.card_grey = IniBool(ini, "tbc.card_grey", true);
+  g.card_statuses = IniBool(ini, "tbc.card_statuses", true);
   g.auto_party = IniBool(ini, "tbc.auto_party", false);
   g.round_effects = IniBool(ini, "tbc.round_effects", true);
   {
@@ -6379,9 +6578,16 @@ bool InstallTbc(const IniMap& ini) {
     if (engine::HudAvailable() && engine::InstallMenuHook()) {
       const bool bg3 = IniBool(ini, "tbc.bg3_layout", true);
       engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk)));
+      engine::AddMenuText(BuildCardFallMenu());  // made even with card_death 0 at the start, so the switch is live
+      g.card_falls = true;
       if (bg3) engine::AddMenuTransform(&Bg3Transform);
       g.hud = true;
       g.draw = engine::InstallWorldDraw(&DrawOverlay);
+      // the engine's name/health over the head says what the hover card says, and is drawn over the HUD
+      {
+        g.head_hook = engine::InstallHeadTextFilter(&HeadTextFilter);
+        if (!g.head_hook) Log("tbc: the engine's tooltip call differs from the manifest; the text over the head stays");
+      }
       // maneuver ground effects under the creatures ([tbc] ground_fx=0: over them, engine lines)
       g.ground_fx = g.draw && IniBool(ini, "tbc.ground_fx", true) && engine::InstallWorldPreDraw(&FxPreDraw) &&
                     engine::InstallWorldFloor(&DrawGroundFx);
@@ -6521,6 +6727,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_InitLabel", &LuaInitLabel);
   dev::AddLuaFunction("PSTF_InitDice", &LuaInitDice);
   dev::AddLuaFunction("PSTF_HoverAt", &LuaHoverAt);
+  dev::AddLuaFunction("PSTF_HeadText", &LuaHeadText);
+  dev::AddLuaFunction("PSTF_Cards", &LuaCards);
   dev::AddLuaFunction("PSTF_Renderable", &LuaRenderable);
   dev::AddLuaFunction("PSTF_HitNeeds", &LuaHitNeeds);
   dev::AddLuaFunction("PSTF_BarShift", &LuaBarShift);

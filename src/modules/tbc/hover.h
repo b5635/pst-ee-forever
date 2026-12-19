@@ -30,6 +30,17 @@ inline int32_t HoverPick(const std::vector<int32_t>& candidates, int32_t picked)
   return -1;
 }
 
+// [tbc] hover_card: when the card (name, health bar, statuses) at the top shows for the creature under the mouse.
+enum HoverCardMode { kCardNever = 0, kCardInFights = 1, kCardAlways = 2 };
+inline bool HoverCardShows(int mode, bool fight) { return mode >= kCardAlways || (mode == kCardInFights && fight); }
+
+// The engine's tooltip stays on a creature a few frames after the mouse leaves it (and the card with it): for this long
+// it still counts as the card's creature, so its text does not flash up.
+constexpr uint32_t kCardLingerMs = 600;
+// [tbc] head_text: the engine's own name and health text over the head of the creature under the mouse. Off = never;
+// on = only while the hover card does not show that creature (the card says the same: never both).
+inline bool HeadTextShows(bool on, int32_t id, int32_t card_id) { return on && id != card_id; }
+
 // Initiative portrait: red fills from the bottom with the share of HP lost (BG3), no bar.
 inline double DamageShare(int hp, int max_hp) {
   if (max_hp <= 0) return 0.0;

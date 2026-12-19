@@ -75,14 +75,26 @@ const std::vector<Feature>& Features() {
       {"tbc.hud", "combat", "Combat HUD",
        "Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a "
        "card for whoever you point at.",
-       Preview::Image, "tbc_hud", Need::None, "", Rec::Default, {},
+       Preview::Image, "tbc_hud", Need::None, "", Rec::Default,
+       {{"tbc.hover_card", "Hover card: 0 never, 1 in fights, 2 always", 0, 2, 1, ""}},
        {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"},
-        {"tbc.realtime_hit_chance", "Hit chance by the cursor in real time too"}},
+        {"tbc.realtime_hit_chance", "Hit chance by the cursor in real time too"},
+        {"tbc.round_title", "\"Round 1: Morte\" under the turn order"},
+        {"tbc.card_death", "Dead creatures' cards drop out of the turn order"},
+        {"tbc.card_grey", "Grey cards for whoever already acted or can't act"},
+        {"tbc.card_statuses", "Buffs and debuffs under the turn order cards"},
+        {"tbc.hover_subtitle", "Class or Hostile / Neutral under the card's name"},
+        {"tbc.hover_level", "Level after the card's name"},
+        {"tbc.head_text", "The game's name and health over the head when the card is hidden"}},
        "# What you get\n"
-       "- Turn order along the top, with each creature's bestiary picture. It fills red as they take damage.\n"
+       "- Turn order along the top, with each creature's bestiary picture. It fills red as they take damage, goes grey "
+       "once they've acted or while they can't, and shows their buffs and debuffs underneath. When something dies, its "
+       "card drops out and the rest close up.\n"
        "- A turn strip: is your action used, attacks left, feet of movement left, and End Turn.\n"
        "- A hotbar with weapons, spells, items, abilities and maneuvers. Two rows a page, arrows for more.\n"
-       "- A hover card on whoever you point at: name, health, conditions.\n"
+       "- A hover card on whoever you point at: name, health, conditions. Show it always, only in fights, or never.\n"
+       "- The game's own name and health over the head is off: the card says the same. Turned on, it only shows when the "
+       "card doesn't.\n"
        "- The chance to hit next to the cursor when you point at an enemy. Outside turn-based fights it's for the "
        "first party member you have selected.\n"
        "\n"
@@ -868,6 +880,14 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.stalemate_rounds", {"tbc.enabled"}},
       {"tbc.swarm", {"tbc.enabled"}},
       {"tbc.realtime_hit_chance", {"tbc.hud"}},
+      {"tbc.hover_card", {"tbc.hud"}},
+      {"tbc.head_text", {"tbc.hud"}},
+      {"tbc.hover_subtitle", {"tbc.hud"}},
+      {"tbc.hover_level", {"tbc.hud"}},
+      {"tbc.round_title", {"tbc.hud"}},
+  {"tbc.card_death", {"tbc.hud"}},
+  {"tbc.card_grey", {"tbc.hud"}},
+  {"tbc.card_statuses", {"tbc.hud"}},
       {"tbc.dice_panel", {"tbc.hud"}},
       {"tbc.initiative_dice", {"tbc.hud"}},
       {"tbc.save_banner", {"tbc.hud"}},

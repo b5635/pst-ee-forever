@@ -1198,6 +1198,12 @@ inline constexpr uint8_t kBumpCall1Bytes[] = {0xE8, 0xD0, 0x74, 0x00, 0x00};
 inline constexpr uint8_t kBumpCall2Bytes[] = {0xE8, 0xE9, 0xCC, 0xFF, 0xFF};
 constexpr uint32_t kRvaBumpCall1 = 0x3B539B, kRvaBumpCall2 = 0x3BFB82;
 constexpr uint64_t kVaCheckBumpable = 0x1403BC870ull;
+// The engine's name/health text over the creature under the mouse: uiHandleTooltip (lin 588240, win 140457D40) calls
+// CInfGame::RenderCharacterTooltip(int id, CString) (lin 36E750, win 1402EC680; the callee frees the CString, id -1 =
+// draw nothing) at 140457DA8, `call` rel32. Drawn in the UI pass, so it lands over the HUD.
+inline constexpr uint8_t kCharTooltipCallBytes[] = {0xE8, 0xD3, 0x48, 0xE9, 0xFF};
+constexpr uint32_t kRvaCharTooltipCall = 0x457DA8;
+constexpr uint64_t kVaRenderCharTooltip = 0x1402EC680ull;
 // The path searches: CChitin::Update (lin 6603A0, win 1404A6350) calls SearchThreadMain (lin 341660, win 1402AEAB0)
 // itself, on the game thread; each search copies the live search map (memmove of bitmap +288) and works on the copy.
 inline constexpr uint8_t kSearchCallBytes[] = {0xE8, 0x4D, 0x86, 0xE0, 0xFF};
@@ -1950,6 +1956,7 @@ inline constexpr Symbol kAll[] = {
              "lin 2E7070 L498 / win 140264A0D"),
     PSTF_SYM("CGameSprite::AIUpdate.CheckBumpable", kRvaBumpCall1, kBumpCall1Bytes, "lin 53A510 / win 1403B539B"),
     PSTF_SYM("CGameSprite::ClearBumpPath.CheckBumpable", kRvaBumpCall2, kBumpCall2Bytes, "lin 50B260 / win 1403BFB82"),
+    PSTF_SYM("uiHandleTooltip.RenderCharacterTooltip", kRvaCharTooltipCall, kCharTooltipCallBytes, "lin 588240 / win 140457DA8"),
     PSTF_SYM("CChitin::Update.SearchThreadMain", kRvaSearchCall, kSearchCallBytes, "lin 6603A0 / win 1404A645E"),
     PSTF_SYM("CGameSprite::AIUpdate", kRvaAIUpdate, kAIUpdateBytes, "lin 53A510 / win 1403B4330"),
     PSTF_SYM("CGameSprite::Attack.rangeFudge", kRvaAttackFudge, kAttackFudgeBytes, "lin 4ED490 L354 / win 1403FE107"),

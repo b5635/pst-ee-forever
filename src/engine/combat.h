@@ -139,6 +139,10 @@ bool InstallSpriteUpdate(SpriteUpdateFn fn);
 // Bumping: `guard(id)` true = a walker may not push this creature aside (as the engine never pushes enemies).
 using BumpGuardFn = bool (*)(int32_t id);
 bool InstallBumpGuard(BumpGuardFn guard);
+// The engine's name/health text over the creature under the mouse (uiHandleTooltip). The filter gets the creature's id
+// and answers whether the engine may draw it; false = nothing is drawn this frame.
+using HeadTextFn = bool (*)(int32_t id);
+bool InstallHeadTextFilter(HeadTextFn filter);
 // The engine's path searches (once per main-loop iteration, game thread) go through `around(orig)`.
 using SearchAroundFn = void (*)(void (*orig)());
 bool InstallSearchAround(SearchAroundFn around);

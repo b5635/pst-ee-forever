@@ -96,3 +96,6 @@
 ^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites
 INI:sound\.	tests/ingame/sound_voices.lua
 INI:menu\.	tests/ingame/menu_title.lua
+^OPT:Game Options/Allow Spacebar In Dialog	tests/ingame/qol_ui.lua	Space continues a conversation (v0.2.4's own option)
+^OPT:PST Forever/	n/a: our own saved state (the read-aloud panel's dragged position), not an engine option
+^OPT:Program Options/Display Subtitles	n/a: display setting; the subtitles option seen during turns is Game Options/Subtitles (S172)

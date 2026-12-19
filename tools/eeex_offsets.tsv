@@ -60,6 +60,7 @@ kOffSpriteSelected	0x3914	CGameSprite: m_bSelected
 kOffChitinVidMode	0x268	CBaldurChitin: CChitin::cVideo.pCurrentMode
 kOffAreaRenderView	0x698	CGameArea: m_cInfinity.nCurrentX
 kOffAreaRect	0x650	CGameArea: m_cInfinity.rViewPort
+kOffAreaPickId	0x244	CGameArea: m_iPicked
 kOffSpritePsFlag	0x3958	CGameSprite: m_animation.m_overrides
 kOffSpritePs	0x3960	CGameSprite: m_animation.m_personalSpace
 kOffAreaSearch	0xa38	CGameArea: m_search.m_resSearch.CVidImage::m_cPalette.m_nAUCounter

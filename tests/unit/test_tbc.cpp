@@ -878,8 +878,21 @@ TEST_CASE("tbc hud: menu text and Lua data") {
   v.dots = {1, 2};
   const std::string lua = BuildHudLua(v);
   CHECK(lua.find("round=2,slot=-1,party=true,move=12.50,maxMove=31.00") != std::string::npos);
-  CHECK(lua.find("{id=7,best=43,name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\"}") !=
-        std::string::npos);
+  CHECK(lua.find("{id=7,best=43,name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\",red=0.000,grey=false,"
+                 "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,st={}}") != std::string::npos);
+  // a card's statuses, grey, and a dead card's fall (card_fx.h)
+  c.grey = true, c.dying = true, c.red = 1, c.fall = 0.25, c.alpha = 0.5, c.slot = 0.75, c.big = 0.5;
+  c.icons.push_back(StatusIconView{"SPWI101", "IBLESS", 100, "", 3, false, {1, 2, 12, 12}, {{0, 0, 16, 2}}});
+  v.cards = {c};
+  CHECK(BuildHudLua(v).find("red=1.000,grey=true,dim=false,dying=true,fall=0.250,da=0.500,slot=0.750,big=0.500,st={{b=\"IBLESS\",n=100,r=3,"
+                            "d=false,fit={1,2,12,12},f={0,0,16,2,}},}}") != std::string::npos);
+  CHECK(m.find("name \"pstfCardGrey1\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfCardGrey(1)\"") != std::string::npos);
+  CHECK(m.find("pstfStripBg") == std::string::npos);  // no panel behind the row: a dead card's gap shows the world
+  CHECK(m.find("pstfSt101_6I") != std::string::npos && m.find("pstfSt112_6I") != std::string::npos);  // icons under every card
+  const std::string falls = BuildCardFallMenu();
+  CHECK(falls.find("name 'PSTF_CFALL4'") != std::string::npos && falls.find("PSTF_CFALL5") == std::string::npos);
+  CHECK(falls.find("opacity lua \"pstfFallAlpha(1)\"") != std::string::npos);
+  CHECK(std::count(falls.begin(), falls.end(), '{') == std::count(falls.begin(), falls.end(), '}'));
   CHECK(lua.find("dots={1,2},rdots={}") != std::string::npos);
   CHECK(lua.find(",aoo=false") != std::string::npos);
   v.provokes = true;  // the previewed walk leaves a foe's reach: the "Provokes attack of opportunity" line
@@ -924,6 +937,23 @@ TEST_CASE("tbc hover: hit chance from THAC0 and AC, 5..95 %") {
   CHECK(HitChanceNatural(8) == 65);
   CHECK(HitChanceNatural(20) == 5);
   CHECK(HitChanceNatural(0) == 0);
+}
+
+TEST_CASE("tbc hover: the card shows always, in fights only, or never ([tbc] hover_card)") {
+  CHECK(HoverCardShows(kCardAlways, false));
+  CHECK(HoverCardShows(kCardAlways, true));
+  CHECK(!HoverCardShows(kCardInFights, false));
+  CHECK(HoverCardShows(kCardInFights, true));
+  CHECK(!HoverCardShows(kCardNever, true));
+  CHECK(!HoverCardShows(kCardNever, false));
+}
+
+TEST_CASE("tbc hover: the engine's head text only where the card does not say it ([tbc] head_text)") {
+  const int32_t dakkon = 0x880088, drunk = 0x80008;
+  CHECK(!HeadTextShows(true, dakkon, dakkon));  // the card at the top shows Dak'kon: no "Dak'kon 66/66" over him
+  CHECK(HeadTextShows(true, drunk, -1));        // card off (in fights only, out of one): the engine's text
+  CHECK(HeadTextShows(true, drunk, dakkon));
+  CHECK(!HeadTextShows(false, drunk, -1));      // the default: never
 }
 
 TEST_CASE("tbc hover: the engine's pick (what a click selects or attacks), candidates only") {
@@ -1456,7 +1486,7 @@ TEST_CASE("tbc status: the drained frame and fitted icons") {
   h.icons.push_back(v);
   const std::string lua = BuildStatusLua({{}, {v}}, h);
   CHECK(lua.find("pstfStat = {[0]={},[1]={{b=\"SPWI101C\",n=274,r=3,d=false,fit={3,3,16,16},f={") != std::string::npos);
-  CHECK(lua.find("pstfHov = {on=true,fight=false,name=5,") != std::string::npos);
+  CHECK(lua.find("pstfHov = {on=true,card=true,fight=false,name=5,") != std::string::npos);
   CHECK(lua.find("aim=false,cx=-1,cy=-1,") != std::string::npos);
   // the hit chance goes next to the cursor (BG3), not on the card
   h.foe = true, h.fight = true, h.chance = 80, h.aim = true, h.cur_x = 400, h.cur_y = 300, h.px_w = 2560;

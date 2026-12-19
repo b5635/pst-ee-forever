@@ -129,7 +129,8 @@ def test_flicker_counts_only_static_pixels():
 def test_shadows_off_entry_1():
   # data/bamshadow.tsv is what the tool finds; after load_bam the shadow is entry 1 as in every other creature.
   rows = sd.read_shadows()
-  assert len(rows) == 59
+  mods = {l.split()[0] for l in sd.mod_shadows().splitlines() if l.strip() and l[0] != "#"}
+  assert len(set(rows) - mods) == 59
   assert rows["CWLKABSB"] == (250, 2) and rows["CWLKMDRB"] == (255, 0) and rows["CWLKTRZB"] == (0, 222)
   raw = {n: sd.decode_bam(sd.read_res(n, "BAM")) for n in ("CWLKABSB", "CSTDEBBB", "CWLKMDRB", "CWLKTRZB")}
   for n, b in raw.items():
@@ -139,6 +140,15 @@ def test_shadows_off_entry_1():
   b, _ = sd.load_bam("CWLKABSB")
   assert count(b, 1) == 79344 and count(b, 250) == 0  # the green one's walk has 79391
   assert count(sd.load_bam("CWLKTRZB")[0], 1) == 0
+
+
+def test_mod_shadows_are_in_the_table():
+  # bamshadow.tsv ends with data/bamshadow_mods.tsv as is (write_shadows copies it): the game reads only the one file
+  text = open(sd.SHADOW_FILE, encoding="utf-8").read()
+  mods = sd.mod_shadows()
+  assert mods and text.endswith(mods)
+  rows = [l.split("\t") for l in mods.splitlines() if l.strip() and l[0] != "#"]
+  assert rows and all(len(r) == 3 and len(r[0]) <= 8 and 1 < int(r[1]) < 256 and r[2] == "0" for r in rows)
 
 
 def test_shadow_between_the_legs_is_not_body():

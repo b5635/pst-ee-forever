@@ -246,7 +246,8 @@ Look before a batch: `farm.py --kinds sample` upscales one direction of two anim
 `sample.py sheets DIR` / `check` show them. That is how the smearing was found.
 
 Baked shadows never reach the upscaler (all 100 creatures checked 2026-12-02, every BAM by numbers, one frame each by eye):
-- The floor shadow is palette entry 1. Exceptions are in `data/bamshadow.tsv` (`sprite_depth.py shadows` writes it, `load_bam`
+- The floor shadow is palette entry 1. Exceptions are in `data/bamshadow.tsv` (other mods' creatures at its end, from
+  `data/bamshadow_mods.tsv`; `sprite_depth.py shadows` writes it, `load_bam`
   applies it, the lighting module hides the same entries in game): plain abishai and Ebb Creakknees (a black entry near the
   end), the modron's walk (a second entry), and creatures with no shadow, whose entry 1 is body (Transcendent One, Shadow Mark
   III, Iron Golem, the head of AR0510).

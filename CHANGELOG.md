@@ -4,6 +4,25 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.6 - 2026-12-18
+
+### Added
+- **Baldur's Gate 3 style turn order cards.** The card of whoever's turn it is grows while the previous one fades, and a
+  creature that dies has its card fill red, drop out of the row and fade while the others slide together to close the gap.
+  Cards go grey once a creature has had its turn this round or while it can't act (asleep, stunned, held, knocked down)
+  and get their colour back at its next turn. Buffs and debuffs show as small icons under each card.
+  `[tbc] card_death`, `[tbc] card_grey`, `[tbc] card_statuses`, all on by default.
+- **The hover card's own settings.** The card at the top for whoever you point at shows always (the default), only in
+  fights or never (`[tbc] hover_card`). The game's own name and health text over a creature's head is off: the card says
+  the same; turned on, it only shows for creatures the card doesn't (`[tbc] head_text`). Off by default: the class line
+  under the name (`[tbc] hover_subtitle`), the level after the name (`[tbc] hover_level`) and "Round 1: Morte" under the
+  turn order (`[tbc] round_title`).
+
+### Fixed
+- **Floor shadows of other mods' creatures.** Planescape Torment Encounters moves the floor shadow of its BG2/IWD ports
+  off the game's shadow palette entry (so it shows without our lighting); those BAMs are now in the shadow table, so the
+  HD upscaler and the lighting pass leave them alone instead of cutting or darkening the wrong entry.
+
 ## v0.2.5 - 2026-12-17
 
 ### Fixed

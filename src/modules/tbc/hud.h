@@ -27,10 +27,27 @@ constexpr int kStatusPortraitPx = 26, kStatusHoverPx = 30, kStatusFramePx = 2;
 constexpr int kHudDots = 0;  // the line is drawn in the world pass now (engine DrawLine2d)
 constexpr int kHudFloats = 16;  // floating text over creatures ("Initiative 7")
 
+// A status icon as the menu shows it: the BAM, its fitted rect and the drained frame (offsets inside
+// the icon box), the source's name and the rounds left.
+struct StatusIconView {
+  std::string parent;  // the spell or item resref the icon stands for
+  std::string bam;
+  int32_t name_ref = -1;
+  std::string label;   // shown when there is no strref
+  int rounds = 0;
+  bool debuff = false;
+  Rect fit;
+  std::vector<Rect> frame;
+};
+
 struct HudFloat {
   int x = 0, y = 0;  // UI coordinates of the text centre
   std::string text;
 };
+
+constexpr int kCardIcons = 6;    // status icons under a turn order card (2 rows of 3)
+constexpr int kCardIconPx = 16;
+constexpr int kCardFalls = 4;    // dead cards falling at once (UI menus PSTF_CFALL1..4: one opacity each)
 
 struct HudCard {
   int32_t id = -1;
@@ -39,6 +56,14 @@ struct HudCard {
   std::string name;  // fallback when name_ref is -1
   int hp = 0, max_hp = 0;
   bool foe = false, active = false, done = false;
+  // card_fx.h: the red share shown, grey (turn done / cannot act), and a dead card's fall
+  double red = 0;
+  bool grey = false;
+  bool dim = false;               // [tbc] card_grey 0: the old dark wash over a card that had its turn
+  bool dying = false;
+  double fall = 0, alpha = 1, slot = 1;
+  double big = 0;  // 0 small .. 1 the active card's size, grown over kCardGrowMs (card_fx.h)
+  std::vector<StatusIconView> icons;  // kCardIconPx boxes
 };
 
 struct HudView {
@@ -72,24 +97,13 @@ struct HudView {
   double dice_alpha = 0;
 };
 
-// A status icon as the menu shows it: the BAM, its fitted rect and the drained frame (offsets inside
-// the icon box), the source's name and the rounds left.
-struct StatusIconView {
-  std::string parent;  // the spell or item resref the icon stands for
-  std::string bam;
-  int32_t name_ref = -1;
-  std::string label;   // shown when there is no strref
-  int rounds = 0;
-  bool debuff = false;
-  Rect fit;
-  std::vector<Rect> frame;
-};
 StatusIconView MakeIconView(const StatusIcon& s, const std::string& bam, int32_t name_ref, int bam_w, int bam_h, int box);
 
 // Hover card (BG3): the creature under the cursor, its HP, buffs/debuffs and, in a fight, for a foe,
 // the chance that the active party member hits it ("80%" next to the cursor, on a party turn while not aiming).
 struct HoverView {
   bool on = false;
+  bool card = true;            // the card itself shows ([tbc] hover_card); off = only the hit chance by the cursor
   int32_t name_ref = -1;
   std::string name;
   int hp = 0, max_hp = 0, chance = -1, ac = 0, needs = 0;
@@ -119,6 +133,9 @@ std::string BuildSaveBannerMenu();
 std::string BuildCombatTextMenu();
 // UI menu PSTF_INIT: the initiative throw (init_dice.h), fed by PSTF_InitTick / PSTF_InitDraw / PSTF_InitLabel.
 std::string BuildInitDiceMenu();
+// UI menus PSTF_CFALL1..N: a dead turn order card falling and fading (card_fx.h), placed by pstfTbcLayout.
+std::string BuildCardFallMenu();
 std::string BuildHudLua(const HudView& v);  // "pstfTbc = {...}"
+std::string BuildCardsLua(const std::vector<HudCard>& cards);  // "{{id=..},..}": pstfTbc.cards (also between ticks)
 
 }  // namespace pstf::tbc

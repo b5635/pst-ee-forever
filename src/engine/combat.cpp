@@ -1627,6 +1627,29 @@ bool InstallBumpGuard(BumpGuardFn guard) {
 }
 
 namespace {
+using CharTooltipFn = void(__fastcall*)(void* game, int32_t id, void* text);
+CharTooltipFn g_tooltip_orig = nullptr;
+HeadTextFn g_head_text = nullptr;
+void __fastcall HookCharTooltip(void* game, int32_t id, void* text) {
+  // the callee frees the CString; id -1 takes its "nothing to draw" path, which still frees it
+  if (id != -1 && g_head_text && !g_head_text(id)) id = -1;
+  g_tooltip_orig(game, id, text);
+}
+}  // namespace
+bool InstallHeadTextFilter(HeadTextFn filter) {
+  if (!g_tooltip_orig) {
+    const sym::Symbol* s = Find(sym::kRvaCharTooltipCall);
+    if (!s || !CheckSymbol(*s)) return false;
+    const uint64_t was = RedirectCall(*s, reinterpret_cast<void*>(&HookCharTooltip));
+    if (was != sym::kVaRenderCharTooltip) return false;
+    g_tooltip_orig = reinterpret_cast<CharTooltipFn>(was);
+    Log("combat: head text filter installed (uiHandleTooltip -> RenderCharacterTooltip)");
+  }
+  g_head_text = filter;
+  return true;
+}
+
+namespace {
 SearchAroundFn g_search_around = nullptr;
 void(__fastcall* g_search_orig)() = nullptr;
 void OrigSearch() { g_search_orig(); }
