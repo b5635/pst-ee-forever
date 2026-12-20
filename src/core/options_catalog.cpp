@@ -605,7 +605,7 @@ const std::vector<Feature>& Features() {
        "moves them together.\n"
        "- The other floating world texts (the script DisplayText messages, the pause notice, the floating "
        "combat texts) get the interface size too.\n"
-       "- Turning it off here puts the world text back to its vanilla size for the texts shown from then on."},
+       "- Turning it off here puts the world text back to the size the game gives it, the game's own font settings included, for the texts shown from then on."},
   };
   return k;
 }

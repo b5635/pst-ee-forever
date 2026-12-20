@@ -10,9 +10,10 @@
 // The detours on CGameText::SetText (the engine sets an existing text's string and size) and on
 // CGameText::CGameText (the info point branch constructs a fresh text with the fetched string and never
 // calls SetText: measured in game, the first "?" click shows the text yet SetText stays silent) rewrite the
-// font's base size field: 14 with the switch on, the engine's own 10 with it off, before the engine reads it
-// for the string heights and positions (CGameText::Render takes the size live from the font). The switch is
-// read on every call, so every text set or created from then on follows it (texts already on screen keep
+// font's base size field: 14 with the switch on; with it off only a text still carrying our own 14 is put
+// back to the engine's own size (a size from the game's font options is left alone), before the engine reads
+// it for the string heights and positions (CGameText::Render takes the size live from the font). The switch
+// is read on every call, so every text set or created from then on follows it (texts already on screen keep
 // their size until the engine sets them again).
 #include "modules/worldtext/world_text.h"
 
@@ -44,10 +45,12 @@ SetTextFn g_settext = nullptr;
 CtorFn g_ctor = nullptr;
 bool g_installed = false;
 bool g_on = true;
+int32_t g_engine_size = 0;  // the size the engine itself gives a world text (its font options' or the default
+                            // 10): remembered the first time the ON path replaces a size that is not ours,
+                            // and what the OFF path puts back on a text still carrying our own 14
 int32_t g_last_size = 0;  // probe: the size field of the last world text the detours touched
 int32_t g_last_zoom = 0;  // probe: the zoom the engine set on that font
 int g_count = 0;          // probe: world texts (set or created) the detours have rewritten
-int g_calls = 0;          // the debug log in TextSetText counts up to this many
 
 const sym::Symbol* Find(uint32_t rva) {
   for (const auto& s : sym::kAll)
@@ -63,13 +66,21 @@ int32_t* ZoomField(void* text) {
   return reinterpret_cast<int32_t*>(reinterpret_cast<uint8_t*>(text) + sym::kOffCTextFontZoom);
 }
 
-// The size field to the interface or the vanilla size, and the probe globals after it.
+// The size field to the interface size, or back to the engine's own, and the probe globals after it. On: the
+// interface's 14, remembering the engine's own size the first time (so the OFF path can put it back). Off:
+// only a text still carrying our own 14 is undone, to that remembered size; any other size is the engine's
+// or the player's font options', and the OFF path must not overwrite it (all toggles off = vanilla).
 void ForceSize(void* text) {
   int32_t* size = SizeField(text);
-  const int32_t want = g_on ? sym::kGuiTextBaseSize : sym::kWorldTextVanillaSize;
-  if (*size != want) {
-    Log("text: world text size %d -> %d (the engine's own is %d)", *size, want, sym::kWorldTextVanillaSize);
-    *size = want;
+  if (g_on) {
+    if (*size != sym::kGuiTextBaseSize) {
+      if (!g_engine_size) g_engine_size = *size;
+      Log("text: world text size %d -> %d (the interface size)", *size, sym::kGuiTextBaseSize);
+      *size = sym::kGuiTextBaseSize;
+    }
+  } else if (*size == sym::kGuiTextBaseSize && g_engine_size) {
+    Log("text: world text size %d -> %d (undoing the mod's own 14)", *size, g_engine_size);
+    *size = g_engine_size;
   }
   g_last_size = *size;
   g_last_zoom = *ZoomField(text);
@@ -78,15 +89,7 @@ void ForceSize(void* text) {
 
 int64_t __fastcall TextSetText(void* text, void* point, int width, int life, unsigned char kind, void* str,
                                 int flag) {
-  if (g_installed && text) {
-    if (g_calls < 40) {  // probe: who called SetText and with which size (the first calls of a session)
-      ++g_calls;
-      Log("text: SetText from %llX: size %d, zoom %d, life %d",
-          static_cast<unsigned long long>(reinterpret_cast<uint64_t>(_ReturnAddress()) - sym::kImageBase),
-          *SizeField(text), *ZoomField(text), life);
-    }
-    ForceSize(text);
-  }
+  if (g_installed && text) ForceSize(text);
   const int64_t r = g_settext(text, point, width, life, kind, str, flag);
   if (g_installed && text) {  // the engine sets the zoom inside SetText: read it after
     g_last_size = *SizeField(text);

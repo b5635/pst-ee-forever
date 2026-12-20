@@ -287,7 +287,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the info point closest to the party (type 65 triggers whose STR_REF, +0x57C, is not -1). Engine facts: the first
   click on an info point creates the CGameText through its constructor (win 140215140) and never calls SetText,
   later clicks on the same point reuse it through SetText (win 1402197DD), so both are hooked; the constructor
-  hook length is 17 (the pushes and `sub rsp,58h`, whole instructions).
+  hook length is 17 (the pushes and `sub rsp,58h`, whole instructions). With the switch off the detours only
+  undo their own 14, back to the engine's own size remembered the first time the ON path replaced one, so a
+  size from the game's font options is left alone (all toggles off = vanilla).
 - Spells in tests as in a real game: `AddXPObject(Myself,3000000)` (real level-ups), then
   `SpellNoDec(target, 2xxx)` (PST:EE: needs the caster's own level, not memorised); items with
   `GiveItemCreate("RES",Myself,1,0,0)` + `UseItem("RES",Myself)`. No forced caster levels (ReallyForceSpellLevel).

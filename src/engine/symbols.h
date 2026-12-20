@@ -81,7 +81,6 @@ constexpr uint32_t kRvaCTextSetText = 0x215B00;
 // 1402196FC CTlkTable::Fetch with the same field, pseudocode `if (*(_DWORD *)(a1 + 1404) == -1)
 // goto LABEL_15`): -1 = the "?" click shows no text (a switch or a trap, not an info point).
 constexpr uint32_t kOffTrigStrRef = 0x57C;
-constexpr uint32_t kOffCTextFont = 0x68;        // the embedded CVidFont (lin dump says +96, an 8-byte shift)
 constexpr uint32_t kOffCTextFontSize = 0x88;    // CVidFont+0x20: the base point size
 constexpr uint32_t kOffCTextFontZoom = 0x8C;    // CVidFont+0x24: the zoom percent the engine sets
 constexpr int kGuiTextBaseSize = 14;            // the interface text base size (evidence above)

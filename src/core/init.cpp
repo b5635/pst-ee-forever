@@ -56,8 +56,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
       pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false) ||
-      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false) ||
-      pstf::IniBool(ini, "text.world_size", false)) {
+      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");

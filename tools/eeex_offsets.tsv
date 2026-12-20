@@ -2,7 +2,6 @@
 # '-' = no EEex struct for that prefix; _ptpad_* = bytes EEex has not proven, our evidence is the only one.
 # tests/tools/test_eeex_audit.py fails on a constant that is not here: check the field, then add its row.
 kOffTrigStrRef	0x57c	CGameTrigger: m_description
-kOffCTextFont	0x68	-
 kOffCTextFontSize	0x88	-
 kOffCTextFontZoom	0x8c	-
 kOffChitinTlk	0x1180	CBaldurChitin: m_cTlkTable.m_mapTokens.CObject::__vftable
