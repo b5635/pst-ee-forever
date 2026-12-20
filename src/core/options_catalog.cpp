@@ -591,6 +591,21 @@ const std::vector<Feature>& Features() {
        "\n"
        "Everything is saved to pst_forever.ini, the same file this window edits. The Advanced rows are only here, "
        "in this window."},
+      {"text.world_size", "game", "World text the size of the interface text",
+       "The texts over the world (clicking a \"?\" info point and the other floating world texts) keep the "
+       "engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every "
+       "position of the Font Size slider, so the two never match. With this on they are drawn at the size the "
+       "interface texts use, and one slider fits all.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "It was like this in the game before the mod: the world text has its own size (10), the interface text "
+       "has another (14), and the Font Size slider scales both, so the question-mark texts stay smaller than "
+       "the dialogues and the journal at every setting.\n"
+       "\n"
+       "- With this on, the question-mark texts are the size of the dialogues and the journal, and the slider "
+       "moves them together.\n"
+       "- The other floating world texts (the script DisplayText messages, the pause notice, the floating "
+       "combat texts) get the interface size too.\n"
+       "- Turning it off here puts the world text back to its vanilla size for the texts shown from then on."},
   };
   return k;
 }

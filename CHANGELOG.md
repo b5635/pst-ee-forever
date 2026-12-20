@@ -6,6 +6,15 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ## v0.2.7 - 2026-12-19
 
+### Added
+- **World text at the size of the interface text.** The description shown when a "?" info point is clicked, and
+  the other floating world texts (the script DisplayText messages, the pause notice, the floating combat texts),
+  are drawn at the same base size as the dialogues, the journal and the tooltips, so the game's Font Size slider
+  scales both together and the two match at every slider position; before, the world text kept its own smaller
+  size (10 against the interface's 14) and the slider never made them meet. On by default (`[text]
+  world_size`), off = vanilla; it applies at once from the options windows, and the texts already on screen keep
+  their size until the engine sets them again.
+
 ### Fixed
 - **Reform Party with 7 or 8 members.** The seven portrait slots no longer drag the engine's six slots off the
   positions the menu is drawn for and crowd the Remove/Done buttons: the six keep their own x (252..669, the

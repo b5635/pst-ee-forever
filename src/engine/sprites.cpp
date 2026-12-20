@@ -501,6 +501,20 @@ std::vector<ObjectInfo> AllObjects() {
   return out;
 }
 
+int32_t ObjectStrRef(int32_t id) {
+  if (!SpritesAvailable()) return -1;
+  const int max = R<int16_t>(sym::kVaObjMax);
+  for (int i = 0; i <= max; ++i) {
+    const uint64_t e = sym::kVaObjArray + 16ull * i;
+    const uint64_t p = R<uint64_t>(e + 8);
+    if (!Plausible(p) || IsSprite(p)) continue;
+    if (R<int32_t>(p + sym::kOffSpriteId) != ((i << 16) | R<uint16_t>(e))) continue;
+    if (R<int32_t>(p + sym::kOffSpriteId) != id) continue;
+    return R<int32_t>(p + sym::kOffTrigStrRef);
+  }
+  return -1;
+}
+
 std::vector<StaticInfo> AllStatics(uint64_t area) {
   std::vector<StaticInfo> out;
   if (!SpritesAvailable()) return out;

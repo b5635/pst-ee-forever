@@ -62,6 +62,44 @@ constexpr uint32_t kRvaPlay = 0x494BD0;
 constexpr uint32_t kRvaGetPlayTime = 0x4949D0;
 constexpr uint32_t kRvaExamineFetchCall = 0x2196FC;
 
+// --- world text size ([text] world_size) ------------------------------------------------------
+// CGameText::SetText (lin 2667C0, win 140215B00) sets the world font's ZOOM from the game's FontZoom field
+// (win 140215B33 `mov edx,[rdx+0B8E8h]`: game+0xB8E8, the Font Size slider's value through CGameOptions::SetOption
+// option 22), but the font's own base size (win 140215B1F `add rcx,68h` before the SetZoom call: the embedded
+// CVidFont is at CGameText+0x68; its size field is CVidFont+0x20, zoom +0x24, win CVidFont::GetFontHeight
+// 14049B880 `imul ecx,[rdi+20h]` / 14049B888 `mov ecx,[rdi+24h]`) keeps the engine's world-text size: set in
+// CVidFont::SetResRef from options.Fonts or the font default, and fontGetDefaultSize (lin 71E790) always
+// returns 10. The interface texts (dialogues, journal, tooltips: GUI items) draw at their own base size, 14
+// (uiDrawTooltip lin 587790 hardcodes `14 * zoom/100`; measured on a player screenshot: the dialogue caps 21 px
+// against 15 px for the world text at the same zoom = 14/10), scaled by the same zoom. So at every slider
+// position the world text stays 10/14 of the interface text and the two never match. The module rewrites the
+// size field in a detour on SetText, before the engine reads it for the heights and positions.
+inline constexpr uint8_t kCTextSetTextBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57,
+                                                 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x30};
+constexpr uint32_t kRvaCTextSetText = 0x215B00;
+// CGameTrigger's STR_REF (win CGameTrigger::OnActionButton 1402196BE `cmp [r14+57Ch], -1`, then
+// 1402196FC CTlkTable::Fetch with the same field, pseudocode `if (*(_DWORD *)(a1 + 1404) == -1)
+// goto LABEL_15`): -1 = the "?" click shows no text (a switch or a trap, not an info point).
+constexpr uint32_t kOffTrigStrRef = 0x57C;
+constexpr uint32_t kOffCTextFont = 0x68;        // the embedded CVidFont (lin dump says +96, an 8-byte shift)
+constexpr uint32_t kOffCTextFontSize = 0x88;    // CVidFont+0x20: the base point size
+constexpr uint32_t kOffCTextFontZoom = 0x8C;    // CVidFont+0x24: the zoom percent the engine sets
+constexpr int kGuiTextBaseSize = 14;            // the interface text base size (evidence above)
+constexpr int kWorldTextVanillaSize = 10;       // fontGetDefaultSize's 10: what the engine writes
+// CGameText::CGameText (lin 266990, win 140215140) is the other birth path of a world text: the info point
+// branch of CGameTrigger::OnActionButton constructs a fresh text with the fetched string (win 1402198C6
+// `call CGameText__CGameText`, after the GetShare at 1402197A3) and never calls SetText, while the reuse
+// branch calls SetText (win 1402197DD). Measured in game: the first click on an info point shows the text
+// (screenshot) yet CGameText::SetText is not called at all, so the constructor has to be hooked too. The
+// constructor sets the font's base size through SetResRef (10); the detour rewrites it after the original
+// returns. Prologue: eight pushes + `sub rsp,58h` = 17 bytes (whole instructions, the hook length) then
+// `mov rax, cs:__security_cookie` (48 8B 05 80 3E 51 00, rip target 140728FD8).
+inline constexpr uint8_t kCTextCtorBytes[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41,
+                                              0x55, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC,
+                                              0x58, 0x48, 0x8B, 0x05, 0x80, 0x3E, 0x51, 0x00};
+constexpr uint32_t kRvaCTextCtor = 0x215140;
+constexpr uint32_t kCTextCtorHookLen = 17;      // the pushes and `sub rsp,58h`: whole instructions
+
 // --- voice cut-offs (examine voice on NARRATIO 0, dialogue voice on channel 7) ---------------------
 // CSoundMixer::ClearChannel(int)  lin 66E390, win 140495FD0 (ported name ClearMusicPositions is wrong):
 //   both walk the mixer's voice list (*this +0x27A8 CPtrList, head +0x27B0), CVoice::GetChannel == ch ->
@@ -1758,6 +1796,8 @@ inline constexpr Symbol kAll[] = {
              "lin 669BD0 / win 1404949D0"),
     PSTF_SYM("OnActionButton.examine.Fetch", kRvaExamineFetchCall, kExamineFetchCallBytes,
              "lin 26A680+L533 / win 1402196FC"),
+    PSTF_SYM("CGameText::SetText", kRvaCTextSetText, kCTextSetTextBytes, "lin 2667C0 / win 140215B00"),
+    PSTF_SYM("CGameText::CGameText", kRvaCTextCtor, kCTextCtorBytes, "lin 266990 / win 140215140"),
     PSTF_FN("CSoundMixer::ClearChannel", kRvaClearChannel, kClearChannelBytes, "lin 66E390 / win 140495FD0"),
     PSTF_SYM("CGameArea::SetListenPosition", kRvaSetListen, kSetListenBytes, "lin 1B0E90 / win 1401A0490"),
     PSTF_SYM("CGameArea::SetListenPosition.mixer", kRvaSetListenMixer, kSetListenMixerBytes, "win 1401A05F7"),

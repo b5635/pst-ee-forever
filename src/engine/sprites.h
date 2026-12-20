@@ -168,6 +168,9 @@ struct ObjectInfo {
   int32_t raw[16] = {};   // probe: dwords +0x50..+0x8C
 };
 std::vector<ObjectInfo> AllObjects();
+// A non-creature object's STR_REF (CGameTrigger +0x57C, symbols.h kOffTrigStrRef: the "?" click shows
+// the fetched text only when it is not -1). -1 when the object is not in the array.
+int32_t ObjectStrRef(int32_t id);
 
 // The area animations (CGameStatic, symbols.h kObjTypeStatic) of `area` (0 = any): their ARE entry as the engine holds it now
 // (a script's StaticStart/Stop changes the flags), and whether its resource is loaded.

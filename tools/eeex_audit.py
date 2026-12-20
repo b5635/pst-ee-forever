@@ -167,7 +167,8 @@ def offset_rows(hdr=None):
   layout = (hdr or load_header())[0]
   rows = []
   for name, v in our_constants("kOff").items():
-    st = PREFIX.get(re.match(r"kOff([A-Z][a-z]+)", name).group(1))
+    m = re.match(r"kOff([A-Z][a-z]+)", name)  # a name the prefix rule does not fit (kOffCText...) has no struct
+    st = PREFIX.get(m.group(1)) if m else None
     field = "-"
     if st:
       try: flds = layout(st)[2]

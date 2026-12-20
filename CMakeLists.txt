@@ -135,6 +135,7 @@ add_library(pst_forever SHARED
   src/engine/hires_tiles.cpp
   src/modules/hires/hires_module.cpp
   src/modules/menu/menu_title.cpp
+  src/modules/worldtext/world_text.cpp
   src/modules/options/options_module.cpp
   src/modules/hires/hires_sprites.cpp
 )

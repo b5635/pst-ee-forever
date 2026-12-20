@@ -277,6 +277,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `[tbc] camera_smooth=0` makes it report `camera stepped once per tick` instead â€” that is the toggle check).
   After a run: `bash tools/tlog.sh [pattern]` â€” `bash` is broken on this machine (WSL `/bin/bash` missing), so
   grep the log with `Select-String -Path '<game>\pst_forever\logs\pst_forever.log' -Pattern 'smooth|tbc:'`.
+- World text size (`[text] world_size`): `tests\ingame\world_text.lua` clicks an info point with the real mouse
+  (`PSTF_Input('world X Y; wait 250; click 1')`: `PSTF_ClickObject` alone never reaches the text branch of
+  `CGameTrigger::OnActionButton`, the engine's button-state gate takes it, and the wait lets the engine's own pick
+  catch up with the motion), toggles the switch live and clicks again, asserting sizes 14 / 10 / 14; run
+  `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\world_text.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
+  -Until 'world_text: ok|TEST FAIL' -Close -Timeout 300`. Probes: `PSTF_WorldText()` -> hook installed, switch on,
+  the size field and zoom of the last world text the detours touched, count; `PSTF_NearestTrigger()` -> id, x, y of
+  the info point closest to the party (type 65 triggers whose STR_REF, +0x57C, is not -1). Engine facts: the first
+  click on an info point creates the CGameText through its constructor (win 140215140) and never calls SetText,
+  later clicks on the same point reuse it through SetText (win 1402197DD), so both are hooked; the constructor
+  hook length is 17 (the pushes and `sub rsp,58h`, whole instructions).
 - Spells in tests as in a real game: `AddXPObject(Myself,3000000)` (real level-ups), then
   `SpellNoDec(target, 2xxx)` (PST:EE: needs the caster's own level, not memorised); items with
   `GiveItemCreate("RES",Myself,1,0,0)` + `UseItem("RES",Myself)`. No forced caster levels (ReallyForceSpellLevel).
