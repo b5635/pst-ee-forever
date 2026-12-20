@@ -4,7 +4,21 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## v0.2.7 - 2026-12-19
+## v0.2.7 - 2026-12-20
+
+### Fixed
+- **The game closing by itself with all the HD packs on, on PCs with 16 GB or integrated graphics.** The HD memory
+  for creatures and effects was 6 GB for everyone, and the effects preload filled it right after loading a save.
+  Together with the HD areas and other big mods (PST Revoiced) that was more than a 16 GB laptop has, and the game
+  just closed. The size is now picked when the game starts, from your free RAM and graphics memory: on a 16 GB PC
+  with integrated graphics that's about 2 GB, on a big gaming PC it's still 6 GB. `[hires] cache_mb` is now `0` =
+  Auto (an ini still on the old 6144 switches to Auto by itself). Type your own number and it's used as you set it.
+  The log says what it picked and why (`hires: frame cache ...`).
+- **Reform Party with 7 or 8 members.** The seven portrait slots no longer drag the engine's six slots off the
+  positions the menu is drawn for and crowd the Remove/Done buttons: the six keep their own x (252..669, the
+  engine's spacing), the extra slots continue its last step to the right (753, 837), and the Remove/Done buttons,
+  the menu's width and the confirm panel and help text move right with the row by the engine's own gap, so the
+  whole menu fits and stays aligned at every party size.
 
 ### Added
 - **World text at the size of the interface text.** The description shown when a "?" info point is clicked, and
@@ -14,13 +28,6 @@ New ini keys get their defaults the next time the game starts or the options win
   size (10 against the interface's 14) and the slider never made them meet. On by default (`[text]
   world_size`), off = vanilla; it applies at once from the options windows, and the texts already on screen keep
   their size until the engine sets them again.
-
-### Fixed
-- **Reform Party with 7 or 8 members.** The seven portrait slots no longer drag the engine's six slots off the
-  positions the menu is drawn for and crowd the Remove/Done buttons: the six keep their own x (252..669, the
-  engine's spacing), the extra slots continue its last step to the right (753, 837), and the Remove/Done buttons,
-  the menu's width and the confirm panel and help text move right with the row by the engine's own gap, so the
-  whole menu fits and stays aligned at every party size.
 
 ## v0.2.6 - 2026-12-18
 

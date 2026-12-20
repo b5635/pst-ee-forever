@@ -196,15 +196,42 @@ TEST_CASE("hires preload: creature codes from RESDATA.INI") {
   CHECK(pstf::hires::AnimCode("spwi107").empty());
 }
 
-TEST_CASE("hires preload: cache size from the ini and the card") {
-  using pstf::hires::CacheBudgetMb;
-  CHECK(CacheBudgetMb(6144, 16384) == 6144);  // 16 GB card: as asked
-  CHECK(CacheBudgetMb(6144, 8192) == 6144);
-  CHECK(CacheBudgetMb(6144, 6144) == 4608);   // 6 GB card: 1.5 GB left for the rest
-  CHECK(CacheBudgetMb(6144, 4096) == 2560);
-  CHECK(CacheBudgetMb(6144, 1024) == 256);    // never below 256
-  CHECK(CacheBudgetMb(6144, 0) == 6144);      // the driver did not say
-  CHECK(CacheBudgetMb(0, 0) == 512);          // the old size
+TEST_CASE("hires preload: cache size, auto from the PC or the ini's number") {
+  using pstf::hires::ChooseCacheMb;
+  using pstf::hires::MemFacts;
+  // This PC: 32 GB, ~14 GB free, RTX 4060 Ti 16 GB: the old 6 GB.
+  CHECK(ChooseCacheMb(0, MemFacts{14000, 32600, 15800, false}).mb == 6144);
+  // The Nexus report: 16 GB, integrated graphics, ~9.5 GB free: (9500-4096)*2/5 = 2161 -> 2048.
+  auto igpu = ChooseCacheMb(0, MemFacts{9500, 16000, 0, true});
+  CHECK(igpu.mb == 2048);
+  CHECK(igpu.automatic);
+  CHECK(std::string(igpu.why) == "free RAM (integrated graphics)");
+  // Integrated graphics ignores the GPU number (its "budget" is the same RAM).
+  CHECK(ChooseCacheMb(0, MemFacts{9500, 16000, 8000, true}).mb == 2048);
+  // 16 GB with an 8 GB card, 10 GB free: (10000-4096)*2/3 = 3936 -> 3840.
+  CHECK(ChooseCacheMb(0, MemFacts{10000, 16000, 8192, false}).mb == 3840);
+  // Plenty of RAM, a 4 GB card: 4096-1536 = 2560.
+  auto card = ChooseCacheMb(0, MemFacts{20000, 32000, 4096, false});
+  CHECK(card.mb == 2560);
+  CHECK(std::string(card.why) == "the graphics card's memory");
+  // Little free RAM: never below 256; RAM unknown: 1 GB.
+  CHECK(ChooseCacheMb(0, MemFacts{3000, 8000, 0, true}).mb == 256);
+  CHECK(ChooseCacheMb(0, MemFacts{}).mb == 1024);
+  // A number in the ini is the player's: used as set, also above what auto would pick.
+  auto own = ChooseCacheMb(6000, MemFacts{9500, 16000, 0, true});
+  CHECK(own.mb == 6000);
+  CHECK(!own.automatic);
+  CHECK(ChooseCacheMb(1000, MemFacts{}).mb == 1000);
+}
+
+TEST_CASE("hires preload: the GL renderer's DXGI adapter") {
+  using pstf::hires::MatchAdapter;
+  const std::vector<std::string> names = {"NVIDIA GeForce GTX 1660 SUPER", "NVIDIA GeForce RTX 4060 Ti", "Microsoft Basic Render Driver"};
+  CHECK(MatchAdapter("NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2", names) == 1);
+  CHECK(MatchAdapter("NVIDIA GeForce GTX 1660 SUPER/PCIe/SSE2", names) == 0);
+  CHECK(MatchAdapter("intel(r) uhd graphics 620", {"Intel(R) UHD Graphics 620 "}) == 0);
+  CHECK(MatchAdapter("AMD Radeon(TM) Graphics", names) == -1);
+  CHECK(MatchAdapter("", names) == -1);
 }
 
 #include "modules/hires/preloader.h"

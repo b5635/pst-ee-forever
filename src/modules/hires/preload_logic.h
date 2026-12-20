@@ -63,14 +63,62 @@ inline std::map<int, std::vector<std::string>> ParseAnimCodes(const std::string&
   return out;
 }
 
-// The HD frame cache's size in MB: what the ini asks for ([hires] cache_mb), but never so much that the card has less than
-// kVramReserveMb left for the engine, the areas and the driver (vram_mb 0 = the driver did not say: the ini's number).
-constexpr int kVramReserveMb = 1536, kMinCacheMb = 256;
-inline int CacheBudgetMb(int ini_mb, int vram_mb) {
-  int mb = ini_mb > 0 ? ini_mb : 512;
-  if (vram_mb > 0) mb = std::min(mb, std::max(kMinCacheMb, vram_mb - kVramReserveMb));
-  return std::max(kMinCacheMb, mb);
+// What the machine has, read when GL is first up (core/sysmem.*). 0 = not known.
+struct MemFacts {
+  int ram_free_mb = 0, ram_total_mb = 0;  // physical memory free / installed
+  int gpu_mb = 0;       // the graphics card's own memory: the OS budget for it (DXGI), else what the driver says
+  bool shared = false;  // integrated graphics: the GPU takes its memory out of the same RAM
+};
+
+// The HD frame cache's size in MB. [hires] cache_mb 0 = Auto (the default): sized to what this PC has. Any other
+// number is used as the player set it.
+// Auto, from measurements (2026-12-20, every HD pack on, Hive save, NVIDIA): the game's RAM was ~2.7 GB + 1.1 x the
+// cache (the GL driver keeps a copy of each texture in the process), and a 6 GB cache under a 7 GB process limit
+// closed the game during the effects preload (a 16 GB laptop with integrated graphics, Nexus 2026-12-18). So:
+// - RAM: what is free now less kRamReserveMb (the rest of the game, other mods' files, Windows and other programs),
+//   divided by what each cache MB costs in RAM: 1.5 with a graphics card, 2.5 with integrated graphics (the
+//   texture's GPU copy lives in the same RAM);
+// - a graphics card keeps kVramReserveMb of its own memory for the engine, the HD areas and the driver;
+// - at most kAutoMaxCacheMb (the old default: more gave no fewer disk reads), at least kMinCacheMb, whole 256 MB.
+constexpr int kVramReserveMb = 1536, kMinCacheMb = 256, kRamReserveMb = 4096, kAutoMaxCacheMb = 6144, kRamUnknownMb = 1024;
+struct CacheChoice {
+  int mb;
+  bool automatic;
+  const char* why;  // what set the size
+};
+inline CacheChoice ChooseCacheMb(int ini_mb, const MemFacts& m) {
+  if (ini_mb > 0) return {ini_mb, false, "the ini's number"};
+  int mb = kAutoMaxCacheMb;
+  const char* why = "the largest auto size";
+  if (m.ram_free_mb <= 0) {
+    mb = kRamUnknownMb, why = "free RAM unknown";
+  } else {
+    const int room = (m.ram_free_mb - kRamReserveMb) * 2 / (m.shared ? 5 : 3);
+    if (room < mb) mb = room, why = m.shared ? "free RAM (integrated graphics)" : "free RAM";
+  }
+  if (!m.shared && m.gpu_mb > 0 && m.gpu_mb - kVramReserveMb < mb) mb = m.gpu_mb - kVramReserveMb, why = "the graphics card's memory";
+  mb = std::max(kMinCacheMb, mb / 256 * 256);
+  return {mb, true, why};
 }
+// The GL renderer string's DXGI adapter: "NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2" is "NVIDIA GeForce RTX 4060 Ti".
+// The longest adapter name the renderer starts with (case ignored); -1 = none.
+inline int MatchAdapter(const std::string& gl_renderer, const std::vector<std::string>& names) {
+  auto lower = [](std::string s) {
+    for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+  };
+  const std::string gl = lower(gl_renderer);
+  int best = -1;
+  size_t best_len = 0;
+  for (size_t i = 0; i < names.size(); ++i) {
+    std::string n = lower(names[i]);
+    while (!n.empty() && n.back() == ' ') n.pop_back();
+    if (!n.empty() && gl.compare(0, n.size(), n) == 0 && n.size() > best_len) best = int(i), best_len = n.size();
+  }
+  return best;
+}
+// Integrated graphics: the adapter has (almost) no memory of its own (Intel 128 MB, AMD APUs 512 MB).
+constexpr int kSharedGpuBelowMb = 1024;
 
 // Preloads fill the cache only this far (percent): the rest is for what is drawn and was not preloaded.
 constexpr int kPreloadSharePct = 85;

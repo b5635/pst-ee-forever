@@ -86,6 +86,11 @@ TEST_CASE("ini doc: an upgrade drops retired keys and moves values still at an o
     CHECK(ParseIni(IniForBuild("[tbc]\n; help\nswarm=1\n", std::string("[tbc]\nswarm=") + pick + "\n"))["tbc.swarm"] == pick);
   v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=55\n"));
   CHECK(v["cinematic.flash_strength"] == "55");  // the player's own pick stays
+  // 0.2.7: the HD cache's old 6144 default becomes 0 (auto); a number the player typed stays; 0 is a number, not a switch.
+  const std::string hd = "[hires]\n; help\ncache_mb=0\n";
+  CHECK(ParseIni(IniForBuild(hd, "[hires]\ncache_mb=6144\n"))["hires.cache_mb"] == "0");
+  CHECK(ParseIni(IniForBuild(hd, "[hires]\ncache_mb=2048\n"))["hires.cache_mb"] == "2048");
+  CHECK(ClassifyEntry("hires.cache_mb", "0") == IniKind::Int);
 }
 
 TEST_CASE("ini doc: the shipped ini is a valid schema (every default valid, every key has help)") {

@@ -1122,6 +1122,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   PSTF_TBC_AUTOPARTY='1'} -Until 'hires_preload: ok|TEST FAIL' -Close -Timeout 500` (no HD frame loaded on the game thread in a fight +
   Magic Missile; both preloads off fails it). Engine resources: `GameRes` reads one BIF entry at a time (BIF entry tables cached): reading
   gui.bif/Spells.bif whole held the first fight up for a second.
+- HD memory on smaller PCs (`[hires] cache_mb` 0 = Auto, rule `ChooseCacheMb` in preload_logic.h, probe `core/sysmem.*`: free RAM,
+  process commit, DXGI adapter matched to GL_RENDERER with its budget, integrated = < 1 GB own memory): measured with every HD pack,
+  the game's RAM is ~2.7 GB + 1.1 x the cache (NVIDIA's GL keeps a copy per texture), and a 6 GB cache under a 7 GB commit limit
+  closed the game in the effects preload (exit 0xC0000409, no dump, no CRASH block; Nexus 2026-12-18, 16 GB laptop with integrated
+  graphics). `tools\launch.ps1 -MemLimitMB N` (`tools\memcap.ps1`, a Job Object commit limit) + env `PSTF_MEM_FAKE='free=9500,
+  total=16000,gpu=0,shared=1'` (what the auto size sees) = that PC: `tools\launch.ps1 -Save 000000126 -MemLimitMB 7000 -Lua
+  tests\ingame\hires_memory.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'; PSTF_MEM_FAKE='free=9500,total=16000,gpu=0,shared=1'}
+  -Until 'hires_memory: ok|TEST FAIL' -Close` (`hires.cache_mb=6100` crashes it: the toggle check; 6144 is the old default the upgrade
+  turns into 0). `PSTF_HiresPreload()` adds auto, shared, ram_free, private, peak, why; log `hires: frame cache N MB (auto, set by ..)`.
 - HD area animations (`[hires] animations`, files `assets\hires\anims`): drawn through the effect hook, one tint per picture (shader
   `u_flat`). Art: `farm.py --kinds anims`, `tools/hires/area_anims.py list|build|motion|sheet OUT.png BAM`. Test: `tools\launch.ps1 -Save
   000700019 -Lua tests\ingame\hires_anims.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_anims: ok|TEST FAIL' -Close`

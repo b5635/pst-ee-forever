@@ -49,6 +49,7 @@ const std::set<std::string, std::less<>> kNotBool = {
     "lighting.debug",     // debug view 0..8
     "smooth.frame_rate",  // 0 = display refresh rate
     "locks.retry_hours",  // hours
+    "hires.cache_mb",     // MB, 0 = auto
 };
 
 }  // namespace
@@ -119,6 +120,7 @@ static const std::set<std::string, std::less<>> kRetiredKeys = {
 // new one. {id, old default}. This runs at every start, so never a switch (0/1) here: the player could not keep it there.
 static const std::pair<const char*, const char*> kOldDefaults[] = {
     {"cinematic.flash_strength", "70"},
+    {"hires.cache_mb", "6144"},  // 0.2.7: auto (6 GB closed the game on 16 GB PCs with integrated graphics)
 };
 
 IniMap UpgradeValues(IniMap values) {

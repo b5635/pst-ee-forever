@@ -98,6 +98,7 @@ add_library(pst_forever SHARED
   src/engine/screens.cpp
   src/core/tick.cpp
   src/core/perf.cpp
+  src/core/sysmem.cpp
   src/core/shot.cpp
   src/engine/sprites.cpp
   src/engine/party.cpp

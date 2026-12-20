@@ -16,6 +16,7 @@
 #include "core/bg_loads.h"
 #include "core/gameres.h"
 #include "core/perf.h"
+#include "core/sysmem.h"
 #include "core/unpack.h"
 #include "core/log.h"
 #include "engine/combat.h"
@@ -348,10 +349,12 @@ std::string g_fx_last;
 std::unordered_map<std::string, Frame> g_frames;
 std::list<std::string> g_lru;  // keys of g_frames, most recently drawn first
 size_t g_frame_bytes = 0;
-// Frames on the GPU (a townie's 60 KB, a big spell's 1 MB): [hires] cache_mb, at most the card's memory less
-// kVramReserveMb (preload_logic.h CacheBudgetMb). Set when GL is first up.
+// Frames on the GPU (a townie's 60 KB, a big spell's 1 MB): [hires] cache_mb, 0 = sized to this PC's free RAM and
+// graphics memory (preload_logic.h ChooseCacheMb). Set when GL is first up.
 size_t g_cache_bytes = size_t(512) << 20;
-int g_cache_ini_mb = 6144, g_vram_mb = 0;
+int g_cache_ini_mb = 0, g_vram_mb = 0;
+bool g_cache_auto = false, g_gpu_shared = false;
+std::string g_cache_why, g_gpu_name;
 bool g_preload_area = false, g_preload_fx = false, g_preloading = false, g_preload_full = false;
 uint64_t g_preload_hits = 0, g_preload_wasted = 0, g_preload_bytes = 0, g_preload_frames = 0;
 double g_preload_t0 = 0, g_fx_preload_done_ms = 0;
@@ -467,6 +470,60 @@ bool MakeProgram(const char* fs, Program* p) {
   return true;
 }
 
+// The cache's size, once GL is up (the renderer string names the adapter). Logs what it saw and why.
+void SizeCache() {
+  const unsigned char* gl_name = g_gl.GetString ? g_gl.GetString(0x1F01 /*GL_RENDERER*/) : nullptr;
+  const std::string renderer = gl_name ? reinterpret_cast<const char*>(gl_name) : "";
+  const sysmem::Ram ram = sysmem::ReadRam();
+  const sysmem::Gpu gpu = sysmem::ReadGpu(renderer);
+  // The card's own memory: the OS budget (DXGI), else what NVIDIA's driver says (GL_NVX_gpu_memory_info, dedicated KB).
+  int gpu_mb = gpu.budget_mb > 0 ? gpu.budget_mb : gpu.dedicated_mb;
+  const char* how = gpu.budget_mb > 0 ? "DXGI budget" : gpu.found ? "DXGI dedicated" : "unknown";
+  if (!gpu.found) {
+    while (g_gl.GetError && g_gl.GetError()) {
+    }
+    int kb[4] = {-1, -1, -1, -1};
+    g_gl.GetIntegerv(0x9047 /*GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX*/, kb);
+    if (kb[0] > 0 && !(g_gl.GetError && g_gl.GetError())) gpu_mb = kb[0] / 1024, how = "NVIDIA driver";
+  }
+  MemFacts m;
+  m.ram_free_mb = ram.free_mb;
+  m.ram_total_mb = ram.total_mb;
+  m.gpu_mb = gpu_mb;
+  m.shared = gpu.found && gpu.integrated;
+  // Test probe: env PSTF_MEM_FAKE="free=9500,total=16000,gpu=0,shared=1" makes this PC look like another one (a 16 GB
+  // laptop with integrated graphics); tools\memcap.ps1 then gives the game that PC's limit.
+  char fake[128] = {};
+  if (GetEnvironmentVariableA("PSTF_MEM_FAKE", fake, sizeof fake) > 0) {
+    int v = 0;
+    for (const char* p = fake; p && *p; p = strchr(p, ',') ? strchr(p, ',') + 1 : nullptr) {
+      if (sscanf_s(p, "free=%d", &v) == 1) m.ram_free_mb = v;
+      else if (sscanf_s(p, "total=%d", &v) == 1) m.ram_total_mb = v;
+      else if (sscanf_s(p, "gpu=%d", &v) == 1) m.gpu_mb = v;
+      else if (sscanf_s(p, "shared=%d", &v) == 1) m.shared = v != 0;
+    }
+    Log("hires: frame cache: PSTF_MEM_FAKE=%s: free %d MB, total %d MB, gpu %d MB, %s", fake, m.ram_free_mb, m.ram_total_mb, m.gpu_mb,
+        m.shared ? "integrated" : "card");
+  }
+  const CacheChoice c = ChooseCacheMb(g_cache_ini_mb, m);
+  g_cache_bytes = size_t(c.mb) << 20;
+  g_cache_auto = c.automatic;
+  g_cache_why = c.why;
+  g_vram_mb = gpu_mb;
+  g_gpu_shared = m.shared;
+  g_gpu_name = gpu.found ? gpu.name : renderer;
+  Log("hires: frame cache %d MB (%s, set by %s): %s; graphics '%s'%s, own memory %d MB (%s), %s; GL '%s'", c.mb,
+      c.automatic ? "auto" : "ini cache_mb", c.why, sysmem::RamText(ram).c_str(), g_gpu_name.c_str(),
+      gpu.found && !gpu.matched ? " (first adapter, no name match)" : "", gpu_mb, how,
+      m.shared ? "integrated: shares the RAM" : "a card of its own", renderer.c_str());
+  if (!c.automatic) {
+    const CacheChoice a = ChooseCacheMb(0, m);
+    if (c.mb > a.mb)
+      Log("hires: frame cache: the ini's %d MB is more than auto would pick here (%d MB, %s): set cache_mb=0 if the game "
+          "closes by itself", c.mb, a.mb, a.why);
+  }
+}
+
 bool SetUpGl() {
   if (g_gl_tried) return g_gl_ok;
   g_gl_tried = true;
@@ -481,23 +538,7 @@ bool SetUpGl() {
   g_gl.GenFramebuffers(1, &g_mask_fbo);
   g_gl.GenFramebuffers(1, &g_body_fbo);
   g_gl_ok = true;
-  // The card's memory: NVIDIA (GL_NVX_gpu_memory_info, dedicated KB) or AMD (GL_ATI_meminfo, free texture KB). Others: unknown.
-  while (g_gl.GetError && g_gl.GetError()) {
-  }
-  int kb[4] = {-1, -1, -1, -1};
-  g_gl.GetIntegerv(0x9047 /*GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX*/, kb);
-  const char* how = "NVIDIA";
-  if (kb[0] <= 0 || (g_gl.GetError && g_gl.GetError())) {
-    kb[0] = -1;
-    g_gl.GetIntegerv(0x87FC /*TEXTURE_FREE_MEMORY_ATI*/, kb);
-    how = "AMD, free";
-    if (kb[0] <= 0 || (g_gl.GetError && g_gl.GetError())) kb[0] = -1, how = "unknown";
-  }
-  g_vram_mb = kb[0] > 0 ? kb[0] / 1024 : 0;
-  g_cache_bytes = size_t(CacheBudgetMb(g_cache_ini_mb, g_vram_mb)) << 20;
-  const unsigned char* name = g_gl.GetString ? g_gl.GetString(0x1F01 /*GL_RENDERER*/) : nullptr;
-  Log("hires: frame cache %zu MB (ini cache_mb=%d, video memory %d MB, %s, %s)", g_cache_bytes >> 20, g_cache_ini_mb, g_vram_mb, how,
-      name ? reinterpret_cast<const char*>(name) : "?");
+  SizeCache();
   return true;
 }
 
@@ -1211,11 +1252,13 @@ void PreloadReport() {
   if (st.queued || st.ready_bytes || st.busy) return;
   done = true;
   g_fx_preload_done_ms = perf::NowMs() - g_preload_t0;
-  Log("hires: preload: done after %.1f s: %llu files (%llu left for later, %llu unreadable), %llu MB in the cache (%llu frames), "
-      "cache %zu of %zu MB%s",
+  // "preloaded" counts every frame put in, also those the creatures on the map pushed out again (so it can pass the cache).
+  Log("hires: preload: done after %.1f s: %llu files (%llu left for later, %llu unreadable), %llu MB preloaded (%llu frames, "
+      "some pushed out again), cache %zu of %zu MB%s; %s",
       g_fx_preload_done_ms / 1000.0, static_cast<unsigned long long>(st.files_done), static_cast<unsigned long long>(st.dropped),
       static_cast<unsigned long long>(st.failed), static_cast<unsigned long long>(g_preload_bytes >> 20),
-      static_cast<unsigned long long>(g_preload_frames), g_frame_bytes >> 20, g_cache_bytes >> 20, g_preload_full ? ", stopped when full" : "");
+      static_cast<unsigned long long>(g_preload_frames), g_frame_bytes >> 20, g_cache_bytes >> 20, g_preload_full ? ", stopped when full" : "",
+      sysmem::RamText(sysmem::ReadRam()).c_str());
 }
 
 void PreDraw() {
@@ -1229,21 +1272,24 @@ void PreDraw() {
 }
 
 // PSTF_HiresPreload() -> "cache=MB vram=MB used=MB frames=N preloaded=MB/N hits=N wasted=N asked=N done=N failed=N
-// dropped=N (effects left for later: the cache filled) queued=N ready=MB full=0|1 fx_s=seconds (0 = not done) area=0|1 fx=0|1 (the two preloads on) kinds=HLM,ANN,..".
+// dropped=N (effects left for later: the cache filled) queued=N ready=MB full=0|1 fx_s=seconds (0 = not done) area=0|1 fx=0|1 (the two preloads on) kinds=HLM,ANN,..
+// auto=0|1 (cache sized by ChooseCacheMb) shared=0|1 (integrated graphics) ram_free=MB private=MB peak=MB (this process) why=what set the size".
 int __cdecl LuaPreload(engine::LuaState* L) {
   const auto st = Pre().stats();
+  const sysmem::Ram ram = sysmem::ReadRam();
   std::string kinds;
   for (const auto& k : g_area_codes) kinds += (kinds.empty() ? "" : ",") + k;
-  char b[512];
+  char b[1024];
   snprintf(b, sizeof b,
            "cache=%zu vram=%d used=%zu frames=%zu preloaded=%llu/%llu hits=%llu wasted=%llu asked=%llu done=%llu failed=%llu dropped=%llu "
-           "queued=%zu ready=%zu full=%d fx_s=%.1f area=%d fx=%d kinds=%s",
+           "queued=%zu ready=%zu full=%d fx_s=%.1f area=%d fx=%d kinds=%s auto=%d shared=%d ram_free=%d private=%d peak=%d why=%s",
            g_cache_bytes >> 20, g_vram_mb, g_frame_bytes >> 20, g_frames.size(), static_cast<unsigned long long>(g_preload_bytes >> 20),
            static_cast<unsigned long long>(g_preload_frames), static_cast<unsigned long long>(g_preload_hits),
            static_cast<unsigned long long>(g_preload_wasted), static_cast<unsigned long long>(st.files_asked),
            static_cast<unsigned long long>(st.files_done), static_cast<unsigned long long>(st.failed),
            static_cast<unsigned long long>(st.dropped), st.queued, st.ready_bytes >> 20,
-           g_preload_full ? 1 : 0, g_fx_preload_done_ms / 1000.0, g_preload_area ? 1 : 0, g_preload_fx ? 1 : 0, kinds.c_str());
+           g_preload_full ? 1 : 0, g_fx_preload_done_ms / 1000.0, g_preload_area ? 1 : 0, g_preload_fx ? 1 : 0, kinds.c_str(),
+           g_cache_auto ? 1 : 0, g_gpu_shared ? 1 : 0, ram.free_mb, ram.private_mb, ram.peak_mb, g_cache_why.c_str());
   Log("lua: PSTF_HiresPreload -> %s", b);
   engine::LuaPushString(L, b);
   return 1;
@@ -1384,7 +1430,7 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible
   dev::AddLuaFunction("PSTF_HiresPreload", &LuaPreload);
   g_on = IniBool(ini, "hires.sprites", false);
-  g_cache_ini_mb = IniInt(ini, "hires.cache_mb", 6144);
+  g_cache_ini_mb = IniInt(ini, "hires.cache_mb", 0);  // 0 = auto
   const bool fx = IniBool(ini, "hires.effects", false), anims = IniBool(ini, "hires.animations", false);
   g_fx_on = fx || anims;  // one set of files: the engine draws an area animation as it draws an effect
   if (!g_on) Log("hires: HD sprites disabled in ini");

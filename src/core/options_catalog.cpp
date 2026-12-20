@@ -705,15 +705,16 @@ const std::vector<RowInfo>& RowInfos() {
        "Not for normal play. Your party attacks the nearest enemy on their own turns. It's for testing fights "
        "unattended."},
       // HD
-      {"hires.cache_mb", "Video memory for HD art",
-       "How much graphics memory HD creatures and effects can use, in MB. It caps itself at your card's memory "
-       "minus 1.5 GB, so a big number is safe. More means fewer reads from disk."},
+      {"hires.cache_mb", "Memory for HD art (0 = Auto)",
+       "How much memory HD creatures and effects can use, in MB. Leave it at 0 and the mod picks a size from your free "
+       "RAM and graphics memory each time the game starts. A number you type is used as is. Too big a number on a 16 GB "
+       "PC or one with integrated graphics can make the game close by itself."},
       {"hires.preload_area", "Preload the area",
        "Loads every creature on the map in the background when you arrive, so nothing loads from disk mid-fight. "
        "Leave it on unless you're short on memory."},
       {"hires.preload_effects", "Preload spell effects",
        "Loads every HD effect and area animation in the background after you enter the game, about 3.7 GB. It "
-       "stops when the cache is 85% full. Turn it off on a card with little memory."},
+       "stops when the HD memory is 85% full, so it stays inside what Auto picked."},
       {"hires.preload_pages", "Preload area pictures",
        "Reads an area's HD pictures from disk in the background when you arrive, so the map doesn't stutter the first "
        "time you open it there."},

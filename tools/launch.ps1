@@ -17,6 +17,7 @@ param(
   [switch]$NoHires,                   # all [hires] keys 0 for this run (env PSTF_HIRES=0)
   [switch]$Hires,                     # old name of the default, does nothing
   [hashtable]$Env = @{},              # extra environment for the game process, e.g. @{PSTF_TBC_AUTOPARTY='1'}
+  [int]$MemLimitMB = 0,               # >0: the game runs under this commit limit (tools\memcap.ps1: a PC with less memory)
   [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition',
   [string]$Docs = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Planescape Torment - Enhanced Edition')
 )
@@ -56,7 +57,9 @@ if ($Lua) {
 $Env = $Env.Clone()
 if ($NoHires) { $Env.PSTF_HIRES = '0' }
 foreach ($k in $Env.Keys) { Set-Item -Path "Env:$k" -Value $Env[$k] }
+if ($MemLimitMB -gt 0) { . (Join-Path $PSScriptRoot 'memcap.ps1') }
 $p = Start-Process -FilePath (Join-Path $Game 'Torment.exe') -WorkingDirectory $Game -PassThru
+if ($MemLimitMB -gt 0) { Write-Host "launch: memory limit $MemLimitMB MB: $(Set-MemoryCap -Id $p.Id -LimitMB $MemLimitMB)" }
 Remove-Item Env:PSTF_AUTOLOAD, Env:PSTF_RUN_LUA -ErrorAction SilentlyContinue
 foreach ($k in $Env.Keys) { Remove-Item -Path "Env:$k" -ErrorAction SilentlyContinue }
 Write-Host "launch: pid $($p.Id), save '$($pick.Name)'"
