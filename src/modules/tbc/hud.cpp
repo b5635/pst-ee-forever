@@ -577,9 +577,9 @@ function pstfBarLayout(sw, sh)
 		local size, gap, sep = 40, 4, 14
 		local perRow = 18
 		local rows = math.max(1, math.ceil(n / perRow))
-		-- the whole group (hotbar rows, turn strip, End Turn, mode button) goes up above an open Quickloot bar
-		local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0
-		local py = sh - 128 - lift
+		-- nothing lifts for an open Quickloot bar any more: the mode plaque sits right of it (below), so the
+		-- whole group stays put while the bar opens and closes
+		local py = sh - 128
 		for row = 0, rows - 1 do
 			local first, last = row * perRow + 1, math.min(n, (row + 1) * perRow)
 			local width = 0
@@ -612,9 +612,13 @@ function pstfBarLayout(sw, sh)
 		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
 		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
-		pstfModeAt = {stripX + 576, stripY + 2, 150, 22}
-		area('pstfMode', stripX + 576, stripY + 2, 150, 22)
-		area('pstfModeText', stripX + 576, stripY + 2, 150, 22)
+		-- the mode plaque right of the Quickloot bar's right edge (690 px centred: floor((sw + 690) / 2)), 6 px
+		-- clear of it: it never moves while the bar opens and closes and the group needs no lift above it.
+		-- Hidden while the attack die's box shows (pstfModeShown)
+		local mx = math.floor((sw + 690) / 2) + 6
+		pstfModeAt = {mx, stripY + 2, 150, 22}
+		area('pstfMode', mx, stripY + 2, 150, 22)
+		area('pstfModeText', mx, stripY + 2, 150, 22)
 	end
 	for k = 1, PSTF_BAR do
 		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) end
@@ -634,8 +638,8 @@ end
 // The Quickloot bar's place (its own literal: MSVC caps one at 16 KB).
 const char* kLuaBar2 = R"LUA(
 -- The engine's Quickloot bar (WORLD_QUICKLOOT): 690x66, centred, right above the bottom bar (its onOpen offsets it by
--- -toolbarTop). nil while it is closed. The BG3 bar's mode plaque sits at the bar's left corner, out of the bar's way
--- without moving; the classic bar's group (hotbar, turn strip, mode button) lifts above it while it is open.
+-- -toolbarTop). nil while it is closed. Both mode plaques sit beside it without moving: BG3 at the bar's left
+-- corner, classic right of its right edge (nothing lifts above it any more).
 function pstfQuickLootRect(sw, sh)
 	if not Infinity_IsMenuOnStack('WORLD_QUICKLOOT') then return nil end
 	return {math.floor((sw - 690) / 2), sh - (toolbarTop or 85) - 66, 690, 66}
@@ -647,7 +651,7 @@ function pstfQlNote(ql)
 		if pstfBg3 then
 			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the mode button sits left of it, in place') or 'hud: Quickloot bar closed: the mode button is still in place')
 		else
-			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the bar group lifts above it') or 'hud: Quickloot bar closed: the bar group is back in place')
+			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the mode button sits right of it, in place') or 'hud: Quickloot bar closed: the mode button is still in place')
 		end
 	end
 end
