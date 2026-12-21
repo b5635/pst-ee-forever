@@ -1,0 +1,16 @@
+2DA V1.0
+*
+           SOUND      BAM        CLOSE
+*          *          *          *
+BAG        PFCS01     *          PFCS02
+CHEST      PFCS03     *          PFCS04
+DRAWER     PFCS03     *          PFCS04
+PILE       PFCS05     *          *
+TABLE      PFCS06     *          *
+SHELF      PFCS07     *          *
+ALTAR      PFCS07     *          *
+NONVISIBLE PFCS05     *          *
+SPELLBOOK  PFCS08     *          PFCS09
+BODY       PFCS10     *          *
+BARREL     PFCS11     *          PFCS12
+CRATE      PFCS03     *          PFCS04

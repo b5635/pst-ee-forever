@@ -156,7 +156,7 @@ Works alongside WeiDU mods (tested with PST-UB-Reloaded).
 their defaults.
 
 **To uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder,
-and `override\PF*.*`, `override\PORTRT6.BMP` and `override\PORTRT7.BMP` from the game folder.
+and `override\PF*.*`, `override\CONTAINR.2DA`, `override\PORTRT6.BMP` and `override\PORTRT7.BMP` from the game folder.
 
 Please backup your saves before trying this, in case something screws up or future saves become messed up. This is especially the case if you have 8 party members enabled.
 

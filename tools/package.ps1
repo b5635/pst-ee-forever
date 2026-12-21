@@ -3,7 +3,7 @@
 # "Planescape Torment - Enhanced Edition" (next to Torment.exe). Same files as tools\deploy.ps1.
 #   version.dll, pst_forever.dll, pst_forever_config.exe
 #   pst_forever\sounds\, assets\{vfx,lighting,dice,gore}\
-#   override\PF*.BAM / PF*.WAV / PORTRT*.BMP
+#   override\CONTAINR.2DA / PF*.BAM / PF*.WAV / PORTRT*.BMP
 # No pst_forever.ini: the DLL (first start) and pst_forever_config.exe write it, so unzipping an
 # update over the old one keeps the player's settings.
 # -Bin    folder with the built binaries (default build\Release; run tools\check.ps1 first)
@@ -75,7 +75,7 @@ Options: run pst_forever_config.exe in the game folder.
 Updating: unzip over the old version. Your settings in pst_forever\pst_forever.ini are kept;
 new options show up with their defaults.
 Remove: delete version.dll, pst_forever.dll, pst_forever_config.exe, the pst_forever folder
-and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP) from the game folder.
+and override\PF*.* (and CONTAINR.2DA, PORTRT6.BMP, PORTRT7.BMP) from the game folder.
 Log: pst_forever\logs\pst_forever.log.
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'pst_forever\README.txt')
 
