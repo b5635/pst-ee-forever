@@ -22,6 +22,7 @@
 #include "engine/frame.h"
 #include "engine/gl_world.h"
 #include "engine/lua.h"
+#include "engine/occlusion.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
@@ -37,6 +38,7 @@ constexpr unsigned kQuads = 0x0007, kBlend = 0x0BE2, kVertexShader = 0x8B31, kFr
                    kCompileStatus = 0x8B81, kLinkStatus = 0x8B82, kSrcAlpha = 0x0302, kOneMinusSrcAlpha = 0x0303,
                    kOne = 1, kFuncAdd = 0x8006, kScissor = 0x0C11, kDepth = 0x0B71, kCull = 0x0B44,
                    kStencil = 0x0B90, kAlphaTest = 0x0BC0, kTexture2D = 0x0DE1, kTexture0 = 0x84C0,
+                   kTexture1 = 0x84C1,
                    kRgba = 0x1908, kUnsignedByte = 0x1401, kMinFilter = 0x2801, kMagFilter = 0x2800,
                    kLinear = 0x2601, kLinearMipLinear = 0x2703, kWrapS = 0x2802, kWrapT = 0x2803,
                    kClampToEdge = 0x812F, kUnpackAlignment = 0x0CF5, kUnpackRowLength = 0x0CF2, kMaxLevel = 0x813D;
@@ -63,6 +65,7 @@ unsigned g_prog = 0, g_tex = 0;
 int u_target = -1, u_tex = -1;
 unsigned g_vfx_tex = 0, g_strip_prog = 0;  // flipbooks (data/vfx_atlas.bin); 0 = missing: strips are not drawn
 int s_target = -1, s_tex = -1, u_mono = -1;
+int u_owner = -1, u_occ = -1, u_occ_on = -1, s_owner = -1, s_occ = -1, s_occ_on = -1;
 unsigned g_warp_prog = 0, g_scene_tex = 0;  // distortion and arcs
 int g_scene_w = 0, g_scene_h = 0;
 int w_target = -1, w_scene = -1, w_origin = -1, w_px = -1, w_kind = -1;
@@ -97,12 +100,22 @@ void main() {
   v_col = gl_Color;
 }
 )";
+// The occlusion gate (issue #2, same as kFsStrip): u_occ holds, per pixel, the draw slot of the
+// frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
+// (u_owner, -1 = unknown) is in front of it, so venom stays behind a creature in front of its owner.
 const char* kFs = R"(#version 130
 uniform sampler2D u_tex;
+uniform sampler2D u_occ;
+uniform float u_owner;
+uniform int u_occ_on;
 in vec2 v_uv;
 in vec4 v_col;
 void main() {
   vec4 t = texture(u_tex, v_uv);
+  if (u_occ_on == 1 && u_owner >= 0.0) {
+    float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
+    if (front > u_owner) discard;
+  }
   gl_FragColor = vec4(t.rgb * v_col.rgb, t.a * v_col.a);
 }
 )";
@@ -306,6 +319,9 @@ bool SetUpGl() {
   }
   u_target = g_gl.GetUniformLocation(p, "u_target");
   u_tex = g_gl.GetUniformLocation(p, "u_tex");
+  u_owner = g_gl.GetUniformLocation(p, "u_owner");
+  u_occ = g_gl.GetUniformLocation(p, "u_occ");
+  u_occ_on = g_gl.GetUniformLocation(p, "u_occ_on");
   engine::GlState saved;
   engine::SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
@@ -328,6 +344,9 @@ bool SetUpGl() {
   s_target = g_gl.GetUniformLocation(sp, "u_target");
   s_tex = g_gl.GetUniformLocation(sp, "u_tex");
   u_mono = g_gl.GetUniformLocation(sp, "u_mono");
+  s_owner = g_gl.GetUniformLocation(sp, "u_owner");
+  s_occ = g_gl.GetUniformLocation(sp, "u_occ");
+  s_occ_on = g_gl.GetUniformLocation(sp, "u_occ_on");
   g_why = "ok";
   Log("statusfx: GL ready (atlas %dx%d, flipbooks %s, mipmaps %s)", w, h, g_strip_pending ? "uploading" : "missing",
       g_gen_mipmap ? "on" : "off");
@@ -741,16 +760,21 @@ void Draw() {
     a.head_px = h > 0 ? float(h) : 70.0f;
     const size_t first = quads.size();
     g_sys.Draw(id, a, &quads, &warps);
+    const int slot = engine::CreatureDrawSlot(id);  // issue #2: the owner's depth anchor for its quads
     float k[3];
     engine::SceneTint(area, x, y, k);
     for (size_t i = first; i < quads.size(); ++i) {  // solid things and smoke only as bright as the scene there
       Quad& q = quads[i];
+      q.slot = int16_t(slot);
       if (q.lit <= 0) continue;
       q.r *= 1 - q.lit + q.lit * std::max(0.3f, k[0]);
       q.g *= 1 - q.lit + q.lit * std::max(0.3f, k[1]);
       q.b *= 1 - q.lit + q.lit * std::max(0.3f, k[2]);
     }
   }
+  // Issue #2: draw in the owner's draw-slot order (stable: owners keep their order inside a slot) so the
+  // batch loop can switch the shader's occlusion anchor once per owner instead of per quad.
+  std::stable_sort(quads.begin(), quads.end(), [](const Quad& a, const Quad& b) { return a.slot < b.slot; });
   if (!g_warp_on)  // arcs stay: they are the lightning itself
     warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
                 warps.end());
@@ -776,7 +800,35 @@ void Draw() {
   DrawPulse(saved, vm);
   DrawWarps(warps, false, saved, vm);
   const float cw = 1.0f / kAtlasCols, ch = 1.0f / kAtlasRows;
-  int state = -1;  // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
+  // Issue #2: the occlusion map on texture unit 1 (the batch programs read it at gl_FragCoord); the
+  // quads are in owner-slot order, so one batch per (draw state, owner slot) switches u_owner once.
+  const bool occ = engine::OcclusionReady() && engine::OcclusionTex() != 0;
+  if (occ) {
+    gl.ActiveTexture(kTexture1);
+    gl.BindTexture(kTexture2D, engine::OcclusionTex());
+    gl.ActiveTexture(kTexture0);
+  }
+  int state = -1;   // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
+  int open_owner = -2;  // the open batch's owner slot; -2 = no batch open
+  auto open_batch = [&](const Quad& q, int want) {
+    if (state >= 0) gl.End();
+    state = want;
+    open_owner = q.slot;
+    const bool strip = want >= 2;
+    gl.UseProgram(strip ? g_strip_prog : g_prog);
+    gl.Uniform2f(strip ? s_target : u_target, float(vw), float(vh));
+    gl.Uniform1i(strip ? s_tex : u_tex, 0);
+    if (strip) gl.Uniform1i(u_mono, q.mono ? 1 : 0);
+    gl.Uniform1f(strip ? s_owner : u_owner, float(q.slot));
+    gl.Uniform1i(strip ? s_occ : u_occ, 1);
+    gl.Uniform1i(strip ? s_occ_on : u_occ_on, occ ? 1 : 0);
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTexture2D, strip ? g_vfx_tex : g_tex);
+    if (want == 0) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
+    else if (want == 1) gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+    else gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
+    gl.Begin(kQuads);
+  };
   auto emit = [&](const Quad& q, float u0, float v0, float u1, float v1) {
     const float c = std::cos(q.rot), s = std::sin(q.rot), hw = q.w * 0.5f, hh = q.h * 0.5f;
     const float cx[4] = {-hw, hw, hw, -hw}, cy[4] = {-hh, -hh, hh, hh};
@@ -793,21 +845,7 @@ void Draw() {
   for (const Quad& q : quads) {
     if (q.strip != kNoStrip && !g_vfx_tex) continue;
     const int want = q.strip == kNoStrip ? (q.additive ? 0 : 1) : (q.mono ? 3 : 2);
-    if (want != state) {
-      if (state >= 0) gl.End();
-      state = want;
-      const bool strip = want >= 2;
-      gl.UseProgram(strip ? g_strip_prog : g_prog);
-      gl.Uniform2f(strip ? s_target : u_target, float(vw), float(vh));
-      gl.Uniform1i(strip ? s_tex : u_tex, 0);
-      if (strip) gl.Uniform1i(u_mono, q.mono ? 1 : 0);
-      gl.ActiveTexture(kTexture0);
-      gl.BindTexture(kTexture2D, strip ? g_vfx_tex : g_tex);
-      if (want == 0) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
-      else if (want == 1) gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
-      else gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
-      gl.Begin(kQuads);
-    }
+    if (want != state || q.slot != open_owner) open_batch(q, want);
     if (q.strip == kNoStrip) {
       gl.Color4f(q.r, q.g, q.b, q.a);
       const float u0 = (q.cell % kAtlasCols) * cw, v0 = (q.cell / kAtlasCols) * ch;

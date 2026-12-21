@@ -146,6 +146,8 @@ struct Quad {
   bool mono = false;
   float lit = 0;
   uint8_t layer = 2; // draw order: 0 smoke and floor, 1 flames, 2 additive sprites, 3 normal-blend ones
+  int16_t slot = -1; // the owner's draw slot this frame (engine::CreatureDrawSlot), -1 = unknown:
+                     // the shader anchors the quad's occlusion to it (issue #2)
 };
 // A bent patch of the scene or an arc, area px.
 struct Warp {

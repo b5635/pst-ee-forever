@@ -67,12 +67,15 @@ struct Particle {
   float r = 0, g = 0, b = 0, a = 0;
   Kind kind = Kind::Blood;
   bool landed = false;
+  int32_t owner = -1;  // the sprite the hit or the bleed came from: its occlusion anchors the pixels
+                       // (engine::CreatureDrawSlot); -1 = unknown, drawn ungated
 };
 inline bool IsDecal(Kind k) { return k == Kind::Stain || k == Kind::Debris; }
 inline bool IsAdditive(Kind k) { return k == Kind::Spark || k == Kind::Ember || k == Kind::Wisp; }
 
 struct Flash {  // spark impact light
   float x, y, z, radius, r, g, b, age, life;
+  int32_t owner = -1;  // as Particle::owner
 };
 
 struct HitEvent {
@@ -82,6 +85,7 @@ struct HitEvent {
   int severity = 1;       // 1..3, 0 = gory death
   bool crit = false;      // exaggerated: as if far more damage, a second spray out the other side
   float dir = -1;         // spray direction (radians, screen: 0 = right, pi/2 = down); < 0 = random
+  int32_t owner = -1;     // the sprite hit (engine blood event sprite id, probe id); -1 = unknown
 };
 
 // Engine direction (0..15, 0 = south, 4 = west, 8 = north, 12 = east) -> screen angle (radians).
@@ -97,8 +101,8 @@ class Particles {
 
   void Hit(const HitEvent& e);
   // One drop running off a wounded body: from `height` px above the feet (x, y), straight down, a small
-  // stain where it lands.
-  void Drip(float x, float y, float height);
+  // stain where it lands. `owner` anchors the drop's occlusion to the bleeding creature.
+  void Drip(float x, float y, float height, int32_t owner = -1);
   void Simulate(float dt);
   void Clear() {
     p.clear();

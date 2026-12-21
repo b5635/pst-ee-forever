@@ -6,13 +6,23 @@
 namespace pstf::statusfx {
 
 // Flipbooks. v_col = tint * alpha, alpha. mono: the art's brightness in the tint, white-hot on top.
+// The occlusion gate (issue #2, same as the module's kFs): u_occ holds, per pixel, the draw slot of the
+// frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
+// (u_owner, -1 = unknown) is in front of it.
 inline const char* kFsStrip = R"(#version 130
 uniform sampler2D u_tex;
 uniform int u_mono;
+uniform sampler2D u_occ;
+uniform float u_owner;
+uniform int u_occ_on;
 in vec2 v_uv;
 in vec4 v_col;
 void main() {
   vec4 t = texture(u_tex, v_uv);
+  if (u_occ_on == 1 && u_owner >= 0.0) {
+    float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
+    if (front > u_owner) discard;
+  }
   if (u_mono == 1) {
     float l = max(t.r, max(t.g, t.b));
     t.rgb = min(v_col.rgb * l * 1.25 + vec3(v_col.a) * smoothstep(0.6, 1.0, t.g) * 0.75, vec3(v_col.a));

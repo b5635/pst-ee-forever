@@ -147,3 +147,25 @@ TEST_CASE("gore: drips start at 75 % HP and quicken toward death") {
   CHECK(Count(ps, Kind::Blood) == 0 && Count(ps, Kind::Stain) == 1);  // it fell and stained the floor
   CHECK(std::fabs(ps.p[0].x - 100) < 10 && std::fabs(ps.p[0].y - 200) < 5);  // under the creature
 }
+
+TEST_CASE("gore: particles and flashes carry their owner (the occlusion anchor, issue #2)") {
+  HitEvent e;
+  e.x = 100;
+  e.y = 200;
+  e.mat = Material::Hollow;  // sparks: particles and the impact flash
+  e.severity = 2;
+  e.owner = 0x870087;
+  Particles ps;
+  ps.Hit(e);
+  CHECK(!ps.p.empty() && ps.flashes.size() == 1);
+  for (const Particle& q : ps.p) CHECK(q.owner == 0x870087);
+  CHECK(ps.flashes[0].owner == 0x870087);
+  e.owner = -1;  // no owner: drawn ungated, as before the occlusion map
+  Particles none;
+  none.Hit(e);
+  for (const Particle& q : none.p) CHECK(q.owner == -1);
+  Particles drip;
+  drip.Drip(10, 20, 40, 0x1234);
+  drip.Drip(10, 20, 40);
+  CHECK(drip.p.size() == 2 && drip.p[0].owner == 0x1234 && drip.p[1].owner == -1);
+}

@@ -9,6 +9,7 @@
 #include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
+#include "engine/occlusion.h"
 #include "modules/dlgroll/dlgroll_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
@@ -63,6 +64,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   }
   pstf::dev::InstallAutoload(ini);
   pstf::dev::RegisterInputProbe();
+  pstf::engine::RegisterOcclusionProbes();  // creature occlusion map: gore and statusfx anchor to it
   pstf::worldtext::RegisterWorldTextProbes();
   pstf::perf::InstallProbe();
   pstf::smooth::InstallSmooth(ini);
