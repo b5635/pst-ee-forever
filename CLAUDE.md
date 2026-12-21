@@ -608,6 +608,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_DlgState()` (rolls, overrides, engine reply numbers, conditions, abilities), `PSTF_DlgNode()`, `PSTF_RollForce(n)`
   (next natural d20 of any roll panel), Lua `pstfDlg.rows`, `pstfDr` (panel), `pstfDlgFakeMouse`. Engine facts: reply flags +0 (1 text, 2 cond,
   8 end), number byte +0xA4 (-1 hidden), condition text +0xA8; CGameDialogSprite +0x54 = dialogue running.
+  Other UI mods (Book of Torment v2.2: WORLD_DIALOG is a stub that pushes one of four skin menus): every global
+  `getDialogEntryText*` gets the roll-row check (BoT's SDB/TTON skins draw rows with getDialogEntryText2/3; log
+  `dlgroll: roll rows also drawn by another UI mod's reply text function(s): ...`), and every menu with a
+  `table "dialogTable"` list gets its own die `pstfDlgIcon<n>` placed from that list's area x (`dialog_lists.h`; log
+  `hover die added to N dialogue list(s): MENU (x X), ...`; vanilla = WORLD_DIALOG x 226). Unit `test_dlgroll_ui.cpp`
+  (BoT-shaped menus; runs the chunk in Lua 5.2 with BoT's text functions).
 - Roll panel (`src/modules/rolls/`): the d20 rule + timeline (`d20.h`) and the PSTF_ROLL menu (`roll_panel.cpp`) shared by
   the dialogue and lock rolls; a module opens it with Lua `pstfDrOpen{title, ab, card, mod, dc, roll, done, alive, back,
   note, pause}` (see roll_panel.h). Lock rolls (`[locks] rolls`, `src/modules/locks/`, rules `lock_rules.h`, adapter

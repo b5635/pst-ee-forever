@@ -24,6 +24,42 @@ function getDialogEntryText(row)
 	if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
 	return pstfDlgOrigText(row)
 end
+-- Other UI mods draw the reply rows with their own copies of getDialogEntryText that read dialogTable[row].text
+-- directly (Book of Torment's SDB skin: getDialogEntryText2, TTON skin: getDialogEntryText3), so a roll row would
+-- show as a blank line there. Every global function named getDialogEntryText<something> gets the same roll row
+-- check. Run when this chunk loads and again at every node (a mod that defines one later is caught too); the
+-- names go to the log once (PSTF_DlgWrapped).
+pstfDlgWrappers = pstfDlgWrappers or setmetatable({}, { __mode = 'k' })  -- our wrapper -> name
+pstfDlgWrapped, pstfDlgWrapSent = {}, nil
+function pstfDlgWrapRowText()
+	local names = {}
+	for k, v in pairs(_G) do
+		if type(k) == 'string' and type(v) == 'function' and k ~= 'getDialogEntryText'
+			and k:sub(1, 18) == 'getDialogEntryText' and not pstfDlgWrappers[v] then
+			names[#names + 1] = k
+		end
+	end
+	table.sort(names)
+	for _, k in ipairs(names) do
+		local orig = _G[k]
+		local w = function(row, ...)
+			local t = dialogTable and dialogTable[row]
+			if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
+			return orig(row, ...)
+		end
+		pstfDlgWrappers[w] = k
+		_G[k] = w
+		pstfDlgWrapped[#pstfDlgWrapped + 1] = k
+	end
+	return names
+end
+function pstfDlgWrapReport()
+	local new = pstfDlgWrapRowText()
+	if pstfDlgWrapSent and #new == 0 then return end
+	pstfDlgWrapSent = true
+	if PSTF_DlgWrapped then PSTF_DlgWrapped(table.concat(pstfDlgWrapped, ', ')) end
+end
+pstfDlgWrapRowText()
 pstfDlgOrigClickable = pstfDlgOrigClickable or getDialogRowClickable
 function getDialogRowClickable(row)
 	local t = dialogTable[row]
@@ -60,6 +96,7 @@ local function pstfDlgInsert(row)
 	table.insert(dialogTable, row)
 end
 function pstfDlgShown(node, list)
+	pstfDlgWrapReport()
 	pstfDlg.node = node
 	pstfDlg.rows = {}
 	for _, r in ipairs(list) do
@@ -100,8 +137,10 @@ function pstfDlgRebuild(node, list, numc, txtc)
 	buildResponsesList()
 	triggerChatboxScroll()
 end
--- the glowing die beside the reply under the mouse
-function pstfDlgIconOn()
+-- the glowing die beside the reply under the mouse: item = the die's button, menu = the menu that holds the
+-- reply list, listX = that list's area x (the die sits just left of it). One die per dialogue list
+-- (dialog_lists.h); vanilla has one, in WORLD_DIALOG at x 226.
+function pstfDlgIconOn(item, menu, listX)
 	local sel = worldPlayerDialogSelection
 	local t = sel and dialogTable[sel]
 	if not (t and t.pstfRoll) then return false end
@@ -109,8 +148,9 @@ function pstfDlgIconOn()
 	if not r or r.state ~= 'locked' then return false end
 	local mx, my = Infinity_GetMousePosition()
 	if pstfDlgFakeMouse then mx, my = pstfDlgFakeMouse[1], pstfDlgFakeMouse[2] end  -- tests
-	local x, y = Infinity_GetMenuArea('WORLD_DIALOG')
-	area('pstfDlgIcon', 226 - 38, my - y - 18, 36, 36)
+	local x, y = Infinity_GetMenuArea(menu or 'WORLD_DIALOG')
+	if not y then return false end
+	area(item or 'pstfDlgIcon1', (listX or 226) - 38, my - y - 18, 36, 36)
 	return true
 end
 function pstfDlgIconFrame() return math.floor(Infinity_GetClockTicks() / 90) % 8 end

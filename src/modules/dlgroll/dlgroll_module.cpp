@@ -13,6 +13,7 @@
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/dlgroll/dialog_lists.h"
 #include "modules/dlgroll/roll_logic.h"
 #include "modules/rolls/roll_panel.h"
 
@@ -217,20 +218,34 @@ int __cdecl LuaState(engine::LuaState* L) {
 
 // --- menus ----------------------------------------------------------------------------------------------
 
-// UI.MENU: every reply click goes through pstfDlgReplyClick; the dialogue menu gets the hover die.
+// UI.MENU: every reply click goes through pstfDlgReplyClick; every menu with a dialogue reply list gets the
+// hover die beside that list (vanilla: WORLD_DIALOG only; Book of Torment: one per dialogue skin).
 std::string Transform(const std::string& ui) {
   std::string s = ui;
   const std::string from = "worldScreen:OnDialogReplyClick(", to = "pstfDlgReplyClick(";
   int n = 0;
   for (size_t p = 0; (p = s.find(from, p)) != std::string::npos; p += to.size(), ++n) s.replace(p, from.size(), to);
-  const std::string icon =
-      "\tbutton\n\t{\n\t\tname \"pstfDlgIcon\"\n\t\tarea 0 0 36 36\n\t\tenabled \"pstfDlgIconOn()\"\n"
-      "\t\tbam \"PFDICON\"\n\t\tframe lua \"pstfDlgIconFrame()\"\n\t\tignoreEvents\n\t}\n";
-  const std::string out = InsertMenuItem(s, "WORLD_DIALOG", icon);
-  const bool inserted = out.size() != s.size();
-  s = out;
-  Log("dlgroll: UI.MENU: %d reply click call(s) rerouted, hover die %s", n, inserted ? "added" : "NOT added");
+  std::vector<DialogList> lists;
+  s = InsertDialogDice(s, &lists);
+  std::string where;
+  for (const auto& l : lists) where += (where.empty() ? "" : ", ") + l.menu + " (x " + std::to_string(l.x) + ")";
+  if (lists.empty())
+    Log("dlgroll: UI.MENU: %d reply click call(s) rerouted, hover die NOT added (no list with table \"dialogTable\")", n);
+  else
+    Log("dlgroll: UI.MENU: %d reply click call(s) rerouted, hover die added to %zu dialogue list(s): %s", n,
+        lists.size(), where.c_str());
   return s;
+}
+
+// PSTF_DlgWrapped(names): the Lua chunk wrapped these reply text functions of another UI mod (Book of
+// Torment's getDialogEntryText2/3) so roll rows show in their lists too; "" = none (vanilla list only).
+int __cdecl LuaWrapped(engine::LuaState* L) {
+  const std::string names = engine::LuaStringArg(L, 1);
+  if (names.empty())
+    Log("dlgroll: no other reply text functions (only getDialogEntryText draws the replies)");
+  else
+    Log("dlgroll: roll rows also drawn by another UI mod's reply text function(s): %s", names.c_str());
+  return 0;
 }
 
 // Test driver (env PSTF_DLG_TEST=1): Lua pstfDlgTest() once per main-loop iteration, also while a dialogue
@@ -266,6 +281,7 @@ void InstallDialogueRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_DlgObscure", &LuaObscure);
   dev::AddLuaFunction("PSTF_DlgState", &LuaState);
   dev::AddLuaFunction("PSTF_DlgNode", &LuaNode);
+  dev::AddLuaFunction("PSTF_DlgWrapped", &LuaWrapped);
   {
     char* v = nullptr;
     size_t n = 0;
