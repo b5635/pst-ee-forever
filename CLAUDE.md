@@ -721,8 +721,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
   field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
   the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: right of
-  its right edge, 6 px clear, the Reveal magnifier lifts 40 px above it so the two never touch; `pstfQuickLootRect`;
-  log `lua note: hud: Quickloot bar ...`), empty containers outlined
+  its right edge, 6 px clear, the Reveal magnifier right of it with an 8 px gap, lifted 40 px above it only on a screen too
+  narrow for the two side by side; `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
   grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule
   `ContainerOutlineColor`; the grey 0x808080), pointing at an empty one says so with 'Empty' beside the cursor
   (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the hint's own tick handler "container hint",

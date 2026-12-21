@@ -5,7 +5,8 @@
 --    the containers are outlined (container colours: the darker grey when empty), a second click turns it off.
 -- 3. The engine's Quickloot bar toggles without moving the combat mode button: it stays at its own place in both
 --    layouts (BG3: left of the centred 690 px bar; classic: right of it, 6 px clear, nothing lifts) and the Reveal
---    magnifier keeps a gap above it (skipped with turn-based combat off: no button).
+--    magnifier keeps a gap from it (classic: right of it, 8 px; above it only on a screen too narrow; skipped with
+--    turn-based combat off: no button).
 -- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
 --    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared; with the container colours off a hint
 --    up is gone too (the stuck-hint fix: the hint has its own tick, so the next tick clears it even with the
@@ -37,12 +38,21 @@ local function cc()
   return {on = tonumber(on), calls = tonumber(calls), changed = tonumber(changed), items = tonumber(items), eng = eng, col = col}
 end
 
--- the magnifier's centre: PSTF_REVEAL is 1024 x 125 at the bottom centre, the button at 986,0 34x34, lifted
--- 40 px in the classic bar (pstfBg3 false) so it keeps a gap above the mode plaque there
-local function revealPoint()
+-- the magnifier's spot, mirroring pstfRevealLayout: 986,0 34x34 over the bar; in the classic bar right of the
+-- mode plaque (an 8 px gap instead of touching), lifted 40 px above it only where the screen is too narrow
+local function magnifierRect()
   local sw, sh = Infinity_GetScreenSize()
-  local up = pstfBg3 == false and 40 or 0
-  return math.floor((sw - 1024) / 2) + 986 + 17, sh - 125 - up + 17
+  local ox, oy = math.floor((sw - 1024) / 2), sh - 125
+  if pstfBg3 == false and pstfModeAt then
+    local gx = pstfModeAt[1] + pstfModeAt[3] + 8
+    if gx + 34 <= sw - 2 then return {gx, oy, 34, 34} end
+    return {ox + 986, oy - 40, 34, 34}
+  end
+  return {ox + 986, oy, 34, 34}
+end
+local function revealPoint()
+  local r = magnifierRect()
+  return r[1] + 17, r[2] + 17
 end
 
 local function step()
@@ -134,10 +144,9 @@ local function step()
       return fail(string.format('the mode button moved while the Quickloot bar was open: %d,%d -> %d,%d',
         mode0[1], mode0[2], m[1], m[2]))
     end
-    -- the Reveal magnifier keeps a gap above the plaque (classic lifts it 40 px; BG3 has nothing near it)
+    -- the Reveal magnifier keeps a gap from the plaque (classic: right of it; BG3 has nothing near it)
     if pstfBg3 == false then
-      local sw2, sh2 = Infinity_GetScreenSize()
-      local mag = {math.floor((sw2 - 1024) / 2) + 986, sh2 - 165, 34, 34}
+      local mag = magnifierRect()
       if overlap(mag, m) then return fail('the Reveal magnifier touches the mode button') end
       PSTF_Note(string.format('qol_ui: magnifier %d,%d %dx%d, mode button %d,%d: a gap between them',
         mag[1], mag[2], mag[3], mag[4], m[1], m[2]))

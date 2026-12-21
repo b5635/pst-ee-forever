@@ -67,6 +67,10 @@ TEST_CASE("reveal menu: the magnifier's spot is its own layout, not a side effec
   CHECK(layout != std::string::npos && tick != std::string::npos);
   CHECK(on.find("Infinity_SetArea('pstfReveal'", layout) != std::string::npos);  // the layout puts the button
   CHECK(on.find("return pstfRevealShown()", layout) != std::string::npos);       // and answers with the shown flag
+  // the classic bar's plaque sits at this end: the magnifier goes right of it (8 px gap), lifted above it only
+  // where the screen is too narrow for the two side by side; BG3 / no HUD keep the old spot over the bar
+  CHECK(on.find("local gx = pstfModeAt[1] + pstfModeAt[3] + 8", layout) != std::string::npos);
+  CHECK(on.find("if gx + 34 <= sw - 2 then x = gx else y = oy - 40 end", layout) != std::string::npos);
   CHECK(on.find("Infinity_SetArea('pstfReveal'", tick) == std::string::npos);    // the label's tick lays out no button
   CHECK(on.find("Infinity_SetArea('pstfEmpty'", tick) != std::string::npos);     // the tick lays out the label
   CHECK(on.find("enabled \"not pstfThru and pstfEmptyTick()\"") != std::string::npos);
