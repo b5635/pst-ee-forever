@@ -609,6 +609,15 @@ TEST_CASE("lighting: sprite buffer packing, sprite light, key shadow projection"
   CHECK(Near(lm, 1.0) && Near(d, 63.0));
   UnpackSpriteG(PackSpriteG(0.0f, 0.5f), &lm, &d);
   CHECK(lm == 0.0f && Near(d, 0.5));
+  // a self-lit creature (Ignus) flags its G (issue #3): the composite tells "the last creature drawn here is
+  // the self-lit one" from "a creature drawn in front covers it" and gates its emissive cover by that
+  const float sg = PackSpriteG(0.6f, 12.25f, true);
+  CHECK(Near(sg, PackSpriteG(0.6f, 12.25f) + kSelfLitG));
+  CHECK(SpriteGSelfLit(sg) && !SpriteGSelfLit(PackSpriteG(0.6f, 12.25f)));
+  CHECK(SpriteGSelfLit(kSelfLitG) && !SpriteGSelfLit(1023.0f));  // a plain pack tops out at 15 * 64 + 63
+  CHECK(CoverGate(-1.0f) == 1.0f);                                // no creature info: as before the fix
+  CHECK(CoverGate(PackSpriteG(0.5f, 10.0f)) == 0.0f);             // a creature drawn in front: cover off
+  CHECK(CoverGate(sg) == 1.0f);                                   // the self-lit one in front: cover on
   // sprite light: no light above ambient = the scene's darkening; a torch adds relative to the LM
   CHECK(Near(SpriteLight(0.66f, 0.66f, 0.5f, 1.0f), 0.66));
   CHECK(Near(SpriteLight(0.96f, 0.66f, 0.5f, 1.0f), 1.26));
