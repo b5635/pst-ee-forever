@@ -5,6 +5,7 @@
 // In a menu text: `...` = a chunk; outside, a quoted string after `lua`, `enabled` or `clickable` is an expression and
 // one after `action*` / `onOpen` / `onClose` a block of statements. Nothing runs: only luaL_loadbuffer.
 #include <cctype>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -14,6 +15,8 @@ extern "C" {
 #include "lualib.h"
 }
 
+#include "core/text.h"
+#include "core/text_en.h"
 #include "mini_test.h"
 #include "modules/dlgroll/dlgroll_menu.h"
 #include "modules/locks/locks_menu.h"
@@ -146,4 +149,54 @@ TEST_CASE("lua syntax: the other modules' menus") {
   CHECK(CheckMenu(pstf::voice::NarrationLua(true, true), "narration") >= 1);
   CHECK(CheckMenu(pstf::voice::NarrationLua(false, false), "narration off") >= 1);
   CHECK(CheckMenu(pstf::voice::TextVoiceLua(pstf::voice::TextVoiceOptions{}), "text voice") >= 1);
+}
+
+namespace {
+
+// Every menu text the DLL hands to the game, in one string.
+std::string AllMenus() {
+  using namespace pstf::tbc;
+  return BuildHudMenu(true, 6, "Home") + BuildHudMenu(false, 8, "") + BuildSaveBannerMenu() + BuildInitDiceMenu() +
+         BuildCombatTextMenu() + kPortraitLua + kClassicLua + pstf::menu::RevealMenu(true) +
+         pstf::dlgroll::DialogueRollLua() + pstf::locks::LockRollLua() + pstf::rolls::RollPanelMenu(true) +
+         pstf::options::OptionsWindowMenu() + pstf::voice::NarrationLua(true, true) +
+         pstf::voice::TextVoiceLua(pstf::voice::TextVoiceOptions{});
+}
+
+}  // namespace
+
+TEST_CASE("lua syntax: the texts table compiles and pstfTx fills it in, any translation included") {
+  CHECK(CheckMenu("`\n" + pstf::TextLua() + "`\n", "text table") == 1);
+  pstf::SetActiveText("xx", {{"tbc.too_far", "`]] \" \\ '\nline"}, {"tbc.turn_of", "{1} / {0}"}});
+  const std::string lua = pstf::TextLua();
+  pstf::SetActiveText("en_US", {});
+  CHECK(CheckMenu("`\n" + lua + "`\n", "text table, hostile translation") == 1);
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  const std::string code = lua + "return pstfTx('tbc.turn_of', 3, 'Morte') .. '|' .. pstfTx('tbc.too_far') .. '|' .. "
+                                 "pstfTx('no.such') .. '|' .. pstfTf('{0}{1}{0}', 'a')";
+  std::string got;
+  if (luaL_loadbuffer(L, code.data(), code.size(), "texts") == LUA_OK && lua_pcall(L, 0, 1, 0) == LUA_OK) got = lua_tostring(L, -1);
+  else got = std::string("error: ") + lua_tostring(L, -1);
+  lua_close(L);
+  CHECK_MSG(got == "Morte / 3|`]] \" \\ '\nline|no.such|a{1}a", got.c_str());
+}
+
+TEST_CASE("lua syntax: every pstfTx key the menus use is a text of this build") {
+  std::set<std::string> keys;
+  for (size_t i = 0; i < pstf::kTextCount; ++i) keys.insert(pstf::kTexts[i].key);
+  const std::string m = AllMenus();
+  int n = 0;
+  for (size_t at = m.find("pstfTx('"); at != std::string::npos; at = m.find("pstfTx('", at + 1)) {
+    const size_t b = at + 8, e = m.find('\'', b);
+    const std::string k = m.substr(b, e - b);
+    CHECK_MSG(keys.count(k) == 1, ("unknown text key in a menu: " + k).c_str());
+    ++n;
+  }
+  CHECK(n > 40);
+  // no English left inline in the turn-based HUD's player texts (they come from pstfTx)
+  for (const char* old : {"'Too far!'", "'Action available'", "'Turn-based combat'", "'ROLL FOR INITIATIVE!'",
+                          "tooltip \"End Turn (End key)\"", "'Reveal details: on (click to turn off)'",
+                          "'Total Bonus  '", "text \"Roll Dice\"", "'Journal entry'"})
+    CHECK_MSG(m.find(old) == std::string::npos, old);
 }

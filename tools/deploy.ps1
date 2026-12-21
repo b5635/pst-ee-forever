@@ -77,6 +77,9 @@ Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window
 $cm = Join-Path $data 'config_media'
 New-Item -ItemType Directory -Force $cm | Out-Null
 Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)
+$lang = Join-Path $data 'lang'
+New-Item -ItemType Directory -Force $lang | Out-Null
+Copy-Item (Join-Path $root 'data\lang\*') $lang -Recurse -Force  # player texts per language (core/text.h; en_US = the list to translate)
 # Turn-based hotbar BAMs (tools/make_ui_bams.py): PF* names, nothing of the game's is replaced.
 Get-ChildItem (Join-Path $root 'data\override') -File -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $Game 'override') -Force }
 $ini = Join-Path $data 'pst_forever.ini'

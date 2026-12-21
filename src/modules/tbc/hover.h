@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "core/text_en.h"
+
 namespace pstf::tbc {
 
 // AD&D 2e as CGameSprite::Hit rolls it (lin 4C29F0): d20 + bonuses >= THAC0 - AC hits; a natural 1
@@ -59,21 +61,21 @@ inline int HoverLevel(int l1, int l2, int l3) {
 inline const char* HoverSubtitle(int cls, uint8_t ea, bool party) {
   if (party) {
     switch (cls) {
-      case 1: return "Mage";
-      case 2: return "Fighter";
-      case 3: return "Priest";
-      case 4: return "Thief";
-      case 7: return "Fighter / Mage";
-      case 8: return "Fighter / Priest";
-      case 9: return "Fighter / Thief";
-      case 13: return "Mage / Thief";
+      case 1: return Tx(T::cls_mage);
+      case 2: return Tx(T::cls_fighter);
+      case 3: return Tx(T::cls_priest);
+      case 4: return Tx(T::cls_thief);
+      case 7: return Tx(T::cls_fighter_mage);
+      case 8: return Tx(T::cls_fighter_priest);
+      case 9: return Tx(T::cls_fighter_thief);
+      case 13: return Tx(T::cls_mage_thief);
       default: break;
     }
-    return "Companion";
+    return Tx(T::cls_companion);
   }
-  if (ea >= 200) return "Hostile";
-  if (ea <= 30) return "Ally";
-  return "Neutral";
+  if (ea >= 200) return Tx(T::cls_hostile);
+  if (ea <= 30) return Tx(T::cls_ally);
+  return Tx(T::cls_neutral);
 }
 
 }  // namespace pstf::tbc

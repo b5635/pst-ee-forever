@@ -18,6 +18,8 @@
 #include <string>
 #include <vector>
 
+#include "core/text_en.h"
+
 namespace pstf::tbc {
 
 constexpr uint32_t kCtFadeInMs = 120;
@@ -90,21 +92,25 @@ inline uint32_t DamageColor(uint32_t bits) {
 // "Critical Miss!" (one of them), "Critical Hit!". Blocked / takedown outcomes (1, 2) have their own lines.
 inline const char* AttackText(bool hit, bool crit, int roll, int outcome) {
   if (outcome != 0) return "";
-  if (!hit) return roll == 1 ? "Critical Miss!" : "Miss!";
-  return crit || roll == 20 ? "Critical Hit!" : "";
+  if (!hit) return roll == 1 ? Tx(T::ct_crit_miss) : Tx(T::ct_miss);
+  return crit || roll == 20 ? Tx(T::ct_crit_hit) : "";
 }
 inline CtKind AttackKind(const char* text) {
-  return std::strncmp(text, "Critical", 8) == 0 ? CtKind::Crit : CtKind::Miss;
+  return std::strcmp(text, Tx(T::ct_crit_hit)) == 0 || std::strcmp(text, Tx(T::ct_crit_miss)) == 0 ? CtKind::Crit
+                                                                                                     : CtKind::Miss;
 }
 
 // Trip / Knockdown: the swing missed, it hit and the target saved, or the target went down.
 enum class TakedownResult : uint8_t { Missed, Failed, Success };
 inline std::string TakedownText(const char* name, TakedownResult r) {
-  return std::string(name) + (r == TakedownResult::Missed ? ": Missed" : r == TakedownResult::Failed ? ": Failed" : ": Success");
+  return Txf(r == TakedownResult::Missed ? T::ct_takedown_missed : r == TakedownResult::Failed ? T::ct_takedown_failed
+                                                                                               : T::ct_takedown_success,
+             {name});
 }
 
 // The engine's rising messages: "Damage: 7" (damage effects), "Heal: 3" (heals, and a heal through a damage
 // effect in PST), anything else (spell names, script text) as it is. -> kind and, for numbers, the value.
+// The words are the engine's own (dialog.tlk, the game's language): engine.heal is what a translation names it.
 struct FloaterParse {
   CtKind kind = CtKind::Text;
   int value = 0;
@@ -118,7 +124,8 @@ inline FloaterParse ParseFloater(const std::string& text, bool in_damage) {
   const bool number = start < end && start > 0 && (text[start - 1] == ' ' || text[start - 1] == ':');
   if (!number) return p;
   const int v = std::atoi(text.c_str() + start);
-  if (text.compare(0, 4, "Heal") == 0) {
+  const std::string heal = Tx(T::engine_heal);
+  if (!heal.empty() && text.compare(0, heal.size(), heal) == 0) {
     p.kind = CtKind::Heal, p.value = v;
   } else if (in_damage) {
     p.kind = CtKind::Damage, p.value = v;
@@ -133,9 +140,10 @@ inline std::string CleanFloaterText(const std::string& text) {
   while (a < b && (text[a] == ' ' || text[a] == '	')) ++a;
   while (b > a && (text[b - 1] == ' ' || text[b - 1] == '	')) --b;
   std::string t = text.substr(a, b - a);
-  if (t.compare(0, 6, "Casts ") == 0) {
+  const std::string casts = Tx(T::engine_casts);  // "Casts " in English (the engine's word, dialog.tlk)
+  if (!casts.empty() && t.compare(0, casts.size(), casts) == 0) {
     const size_t c = t.find(" : ");
-    t = t.substr(6, c == std::string::npos ? std::string::npos : c - 6);
+    t = t.substr(casts.size(), c == std::string::npos ? std::string::npos : c - casts.size());
   }
   return t;
 }

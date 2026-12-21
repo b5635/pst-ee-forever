@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <string>
 
+#include "core/text_en.h"
+
 namespace pstf::tbc {
 
 constexpr uint32_t kSaveFadeInMs = 150;
@@ -48,10 +50,21 @@ inline const char* SaveTypeName(int bit) {
   }
 }
 
+// The same in the player's language (SaveTypeName stays English: the log's word).
+inline const char* SaveTypeLabel(int bit) {
+  switch (bit) {
+    case 0: return Tx(T::save_spell);
+    case 1: return Tx(T::save_breath);
+    case 2: return Tx(T::save_death);
+    case 3: return Tx(T::save_wands);
+    case 4: return Tx(T::save_polymorph);
+    default: return Tx(T::save_save);
+  }
+}
+
 // `total`: the d20 plus the effect's save bonus, the number the engine printed.
 inline std::string SaveBannerText(bool saved, int total, int save_bit) {
-  return std::string(saved ? "Save Success: " : "Save Failed: ") + std::to_string(total) + " (" +
-         SaveTypeName(save_bit) + ")";
+  return Txf(saved ? T::save_success : T::save_failed, {std::to_string(total), SaveTypeLabel(save_bit)});
 }
 
 // A new save of a creature whose banner started `since_ms` ago: the same roll seen again (another effect of the

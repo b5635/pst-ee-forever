@@ -32,7 +32,7 @@ std::string LabelItem(char g, int i) {
 }
 
 const char kLua[] = R"LUA(
-pstfOptButtonText = 'PST Forever'
+pstfOptButtonText = pstfTx('panel.button')
 if uiStrings then uiStrings.PSTF_OPTIONS_BUTTON = 'PST Forever' end
 pstfO = pstfO or { t = {}, e = {}, c = {} }
 function pstfOOpen()

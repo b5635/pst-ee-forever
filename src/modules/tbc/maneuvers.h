@@ -30,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/text_en.h"
 #include "modules/tbc/economy.h"
 
 namespace pstf::tbc {
@@ -126,7 +127,9 @@ inline bool ArmKnockdown(const Economy& e, Stance* s, bool may_knockdown) {
 }
 // THAC0 added for the takedown swing (THAC0 rules: higher is worse; trip is -2 to hit).
 inline int TakedownThac0(Takedown k) { return k == Takedown::Trip ? 2 : 0; }
-inline const char* TakedownName(Takedown k) { return k == Takedown::Knockdown ? "Knockdown" : "Trip"; }
+inline const char* TakedownName(Takedown k) { return k == Takedown::Knockdown ? "Knockdown" : "Trip"; }  // the log's
+// The same in the player's language (over the target's head).
+inline const char* TakedownLabel(Takedown k) { return k == Takedown::Knockdown ? Tx(T::move_knockdown) : Tx(T::move_trip); }
 
 // GemRB TryBlockHit (THAC0 rules, IsReverseToHit): the block d20 + AC 4 must beat the defender's
 // THAC0 (natural 1 fails, natural 20 succeeds), and come up at least the attacker's d20.

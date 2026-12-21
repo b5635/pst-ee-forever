@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/ini_doc.h"
+#include "core/text.h"
 
 namespace pstf {
 
@@ -68,9 +69,13 @@ struct RowInfo {
   const char* simple;  // what it does and why it is set the way it is, or "" (the ini comment is the only text)
 };
 
+// In the active language (core/text.h): a field the language file has no text for stays English.
 const std::vector<Category>& Categories();
 const std::vector<Feature>& Features();
 const std::vector<RowInfo>& RowInfos();
+// Every text of the catalog with its key, in English: cat.<id>.title|blurb, opt.<id>.title|blurb|details,
+// opt.<id>.tune.<key>, opt.<id>.sub.<key>, unit.<unit>, row.<id>.label|text, need.voice|lighting|hd.
+void CatalogTexts(std::vector<TextDef>* out);
 
 // Features of one category in display order.
 std::vector<const Feature*> FeaturesOf(std::string_view category);

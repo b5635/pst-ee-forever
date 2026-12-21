@@ -57,7 +57,7 @@ std::string RollLua(const Roll& r) {
   char b[512];
   std::snprintf(b, sizeof b,
                 "{i=%d,strref=%d,ab=%s,ids=%s,card=%d,cur=%d,mod=%d,need=%d,dc=%d,state='%s'}", r.index, r.strref,
-                engine::LuaQuote(a ? a->name : "?").c_str(), engine::LuaQuote(a ? a->ids : "?").c_str(),
+                engine::LuaQuote(a ? AbilityLabel(*a) : "?").c_str(), engine::LuaQuote(a ? a->ids : "?").c_str(),
                 a ? a->card : 0, r.ability, r.mod, r.need, r.dc, StateName(r.state));
   return b;
 }

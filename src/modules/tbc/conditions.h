@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "core/text_en.h"
 #include "modules/tbc/status.h"
 
 namespace pstf::tbc {
@@ -53,6 +54,13 @@ inline const std::vector<ConditionDef>& Conditions() {
       {"Slowed", -1, 0x10000, {40}, ""},
   };
   return kDefs;
+}
+// The name a status shows for a condition the game has no word of its own for (name_ref -1).
+inline const char* ConditionLabel(const ConditionDef& d) {
+  const std::string_view n = d.name;
+  if (n == "Paralyzed") return Tx(T::cond_paralyzed);
+  if (n == "Slowed") return Tx(T::cond_slowed);
+  return d.name;
 }
 constexpr const char* kConditionIconSpell = "SPPR103";  // Curse: for a condition whose source has no icon either
 

@@ -18,8 +18,8 @@ function pstfRevealShown() return PSTF_REVEAL == 1 and worldScreen ~= nil and e:
 function pstfRevealOn() return worldScreen:HighlightEnabled() end
 function pstfRevealSeq() return pstfRevealOn() and 10 or 15 end
 function pstfRevealTip()
-	if pstfRevealOn() then return 'Reveal details: on (click to turn off)' end
-	return 'Reveal details: show containers, doors and items, like holding Tab'
+	if pstfRevealOn() then return pstfTx('menu.reveal_on') end
+	return pstfTx('menu.reveal_off')
 end
 function pstfRevealClick()
 	local on = not pstfRevealOn()
@@ -29,7 +29,7 @@ end
 -- The 'Empty' hint ([locks] container_colors): the DLL's locks tick sets pstfCtnEmpty = {on, x, y} in UI px while
 -- the real cursor is over an empty container (the engine's own pick); the label sits right of the cursor, above
 -- the top of the cursor's sprite, so it never covers the container under the mouse.
-function pstfEmptyText() return 'Empty' end
+function pstfEmptyText() return pstfTx('menu.empty') end
 function pstfEmptyOn()
 	local c = pstfCtnEmpty
 	return c ~= nil and c.on == 1 and worldScreen ~= nil and e:GetActiveEngine() == worldScreen

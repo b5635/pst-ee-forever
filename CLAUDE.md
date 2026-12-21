@@ -220,6 +220,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   for titles). Art comes from a `tools/make_*.py` script (drawn 4x, box-filtered, `--preview` strip) into
   `data/override` BAMs; then check it in game with screenshots against the reference frames.
 - No engine object access off the game thread. No raw engine pointers kept across frames or given to Lua/plugins.
+- **Player texts go through the text tables** (`core/text.h`, `docs/TRANSLATING.md`): never a bare English literal the player
+  sees (HUD, floating text, `Infinity_DisplayString`, menus, both options windows, install warnings). Add a row to
+  `src/core/text_en.inc` (`PSTF_TEXT(section, name, "English")`, `{0}`.. for numbers and names, never printf `%d`) and use
+  `Tx(T::section_name)` / `Txf(T::x, {..})` in C++, `pstfTx('section.name', ..)` in our menus' Lua (`pstfT` is prepended to
+  our UI.MENU part; a backtick in any translation is escaped by `LuaText`). The options catalog stays English in its file
+  (keys `cat.*`, `opt.<id>.*`, `row.<id>.*`, `unit.*`), the ini comments are `ini.<id>`. Then run
+  `build\Release\pstf_tests.exe --write-lang` and commit `data/lang/en_US/strings.tra` (`test_text.cpp` fails until then).
+  Text the engine shows (dialog.tlk) is already in the game's language: read the engine's own words only through `engine.*`
+  keys (translators type the game's word). Log lines, combat.log and the ini file stay English. Language at start: log
+  `text: <lang> (game .., setting .., folders: ..): N texts replaced` + one `text:` line per refused key or syntax error;
+  `[text] language` (auto = Baldur.lua 'Language'/'Text'); `python -I tools/lang.py new|check|update LANG`, `pseudo --game DIR`
+  (fake language qps_PS: every text through the tables reads `[Àççëñŧëð·····]`).
 
 ## Saving tokens (keep this list current)
 

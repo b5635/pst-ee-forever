@@ -38,6 +38,7 @@
 #include "core/install_check.h"
 #include "core/lua_locate.h"
 #include "core/options_catalog.h"
+#include "core/text_load.h"
 #include "ui.h"
 #include "updater.h"
 
@@ -118,6 +119,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
   g_ini = g_game + L"\\pst_forever\\pst_forever.ini";
   g_lua = FindBaldurLua();
   if (!LoadTemplate()) return 4;
+  {  // the player's language (core/text.h): before the model and the window take any text
+    std::string user_ini, lua_text;
+    ReadText(g_ini, &user_ini);
+    ReadText(g_lua, &lua_text);
+    const pstf::IniMap values = pstf::ParseIni(user_ini);
+    const auto it = values.find("text.language");
+    pstf::LoadLanguage(g_game, it == values.end() ? "auto" : it->second, lua_text, g_tmpl);
+  }
   if (GetFileAttributesW((g_game + L"\\Torment.exe").c_str()) == INVALID_FILE_ATTRIBUTES) {
     std::wstring msg = L"Torment.exe is not in " + g_game +
                        L".\nPut pst_forever_config.exe in the Planescape: Torment - Enhanced Edition folder.";

@@ -231,21 +231,21 @@ end
 
 function pstfNqKind()
 	local s = pstfNqS
-	local kind = s.kind == 1 and 'Bestiary' or 'Journal'
+	local kind = s.kind == 1 and pstfTx('narr.bestiary') or pstfTx('narr.journal')
 	local h, why = s.holds, nil
-	if bit32.band(h, 1) ~= 0 then why = 'paused'
-	elseif bit32.band(h, 4) ~= 0 then why = 'waits for the fight to end'
-	elseif bit32.band(h, 32) ~= 0 then why = 'waits for the new area'
-	elseif bit32.band(h, 8 + 128) ~= 0 then why = 'waits for the other voice'
-	elseif bit32.band(h, 16) ~= 0 then why = 'waits' end
-	return why and (kind .. ' - ' .. why) or kind
+	if bit32.band(h, 1) ~= 0 then why = pstfTx('narr.paused')
+	elseif bit32.band(h, 4) ~= 0 then why = pstfTx('narr.wait_fight')
+	elseif bit32.band(h, 32) ~= 0 then why = pstfTx('narr.wait_area')
+	elseif bit32.band(h, 8 + 128) ~= 0 then why = pstfTx('narr.wait_voice')
+	elseif bit32.band(h, 16) ~= 0 then why = pstfTx('narr.waits') end
+	return why and pstfTx('narr.kind_why', kind, why) or kind
 end
 function pstfNqTitle()
 	local s = pstfNqS
 	if not s.cur then return '' end
 	if pstfNq.titleText then return pstfNq.titleText end
 	local t = (s.title and s.title >= 0) and Infinity_FetchString(s.title) or ''
-	if t == '' then t = s.kind == 1 and 'Bestiary' or 'Journal entry' end
+	if t == '' then t = s.kind == 1 and pstfTx('narr.bestiary') or pstfTx('narr.journal_entry') end
 	if pstfNqWidth(t, 18) > 220 then
 		while #t > 1 and pstfNqWidth(t .. '...', 18) > 220 do t = string.sub(t, 1, #t - 1) end
 		t = t .. '...'
@@ -256,7 +256,7 @@ end
 function pstfNqHasPic() return pstfNqS.cur and pstfNqS.image ~= nil and pstfNqS.image ~= '' end
 function pstfNqCount() return '+' .. tostring(pstfNqS.wait or 0) end
 function pstfNqPauseBam() return pstfNqS.paused and 'PFNQPLY' or 'PFNQPAU' end
-function pstfNqPauseTip() return pstfNqS.paused and 'Go on reading' or 'Pause' end
+function pstfNqPauseTip() return pstfNqS.paused and pstfTx('narr.go_on') or pstfTx('narr.pause') end
 )LUA";
 
 // Text colours are 0xBBGGRR (the engine's order).
@@ -290,15 +290,15 @@ std::string NarrationLua(bool journal, bool bestiary) {
   m += Item("button", "pstfNqPause", on,
             "\t\tbam lua \"pstfNqPauseBam()\"\n\t\ttooltip lua \"pstfNqPauseTip()\"\n\t\taction \"PSTF_NarrControl('pause', '')\"\n");
   m += Item("button", "pstfNqMore", on,
-            "\t\tbam \"PFNQNXT\"\n\t\tgreyscale lua \"not pstfNqCanMore()\"\n\t\ttooltip \"Next lines\"\n\t\taction \"pstfNqMore()\"\n");
+            "\t\tbam \"PFNQNXT\"\n\t\tgreyscale lua \"not pstfNqCanMore()\"\n\t\ttooltip lua \"pstfTx('narr.next')\"\n\t\taction \"pstfNqMore()\"\n");
   m += Item("button", "pstfNqSkip", on,
-            "\t\tbam \"PFNQSKP\"\n\t\ttooltip \"Skip to the next entry\"\n\t\taction \"PSTF_NarrControl('skip', '')\"\n");
+            "\t\tbam \"PFNQSKP\"\n\t\ttooltip lua \"pstfTx('narr.skip')\"\n\t\taction \"PSTF_NarrControl('skip', '')\"\n");
   m += Item("button", "pstfNqClose", on,
-            "\t\tbam \"PFNQCLS\"\n\t\ttooltip \"Close: stop reading this and the ones waiting\"\n"
+            "\t\tbam \"PFNQCLS\"\n\t\ttooltip lua \"pstfTx('narr.close')\"\n"
             "\t\taction \"PSTF_NarrControl('close', '')\"\n");
   m += Item("label", "pstfNqCount", on + " and pstfNqS.wait > 0",
             "\t\ttext lua \"pstfNqCount()\"\n\t\ttext style \"normal\"\n\t\ttext point 14\n\t\ttext align center center\n"
-            "\t\ttext color lua \"0x78C8F0\"\n\t\ttooltip \"Entries waiting to be read\"\n");
+            "\t\ttext color lua \"0x78C8F0\"\n\t\ttooltip lua \"pstfTx('narr.waiting')\"\n");
   m += "}\n";
   return m;
 }

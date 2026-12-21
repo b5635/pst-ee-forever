@@ -5,6 +5,7 @@
 #include "core/config.h"
 #include "core/crashlog.h"
 #include "core/log.h"
+#include "core/text_load.h"
 #include "core/version_guard.h"
 #include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
@@ -38,6 +39,16 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   if (!pstf::IsSupportedExe()) return 1;
   pstf::LogOtherModules();
   const auto& ini = pstf::Config();
+  {  // the player's language for every text we show (core/text.h): before any module builds its menus
+    wchar_t exe[MAX_PATH] = {};
+    const std::wstring path(exe, GetModuleFileNameW(nullptr, exe, MAX_PATH));
+    const auto it = ini.find("text.language");
+    const pstf::LanguageLoad lang = pstf::LoadLanguage(path.substr(0, path.find_last_of(L'\\')),
+                                                       it == ini.end() ? "auto" : it->second,
+                                                       pstf::ReadGameBaldurLua(), pstf::EmbeddedIni());
+    pstf::Log("%s", lang.Line().c_str());
+    for (const std::string& n : lang.notes) pstf::Log("text: %s", n.c_str());
+  }
   pstf::party::InstallParty(ini);  // first: it rewrites engine code other modules check
   if (pstf::IniBool(ini, "voice.examine", false)) {
     pstf::voice::InstallExamineVoice();

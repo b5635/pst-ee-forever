@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 
+#include "core/text_en.h"
 #include "engine/symbols.h"
 
 namespace pstf {
@@ -20,24 +21,19 @@ std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t b
     case ExeKind::Supported:
       break;
     case ExeKind::Unreadable:
-      w.push_back("Couldn't read Torment.exe to check its version.");
+      w.push_back(Tx(T::inst_unreadable));
       break;
     case ExeKind::X86:
-      w.push_back("This Torment.exe is the old 32-bit build. PST Forever needs the 64-bit 3.2.2.0 build, so "
-                  "the mod stays off. Update the game in GOG Galaxy or Steam, or reinstall it.");
+      w.push_back(Tx(T::inst_x86));
       break;
     case ExeKind::Other:
-      w.push_back("This Torment.exe isn't the 3.2.2.0 build (GOG or Steam) PST Forever is made for, so the mod stays off. "
-                  "Older versions aren't supported.");
+      w.push_back(Tx(T::inst_other));
       break;
   }
   if (lighting_on && baked_areas == 0)
-    w.push_back("Lighting is on, but the lighting files aren't installed, so it stays off in game. Download "
-                "them from the mod's Nexus Mods page and unzip them into the game folder.");
+    w.push_back(Tx(T::inst_no_lighting));
   if (eeex)
-    w.push_back("EEex is installed here. It changes the same parts of the game as PST Forever, and the two haven't been "
-                "tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe "
-                "directly or take one of them out.");
+    w.push_back(Tx(T::inst_eeex));
   return w;
 }
 

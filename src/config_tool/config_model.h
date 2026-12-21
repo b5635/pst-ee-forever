@@ -10,6 +10,7 @@
 
 #include "core/ini_doc.h"
 #include "core/install_check.h"
+#include "core/text_en.h"
 
 namespace cfg {
 
@@ -30,7 +31,7 @@ struct LuaOption {
   const char* section;
   const char* key;
   const char* recommended;
-  const char* help;
+  pstf::T help;  // core/text_en.h
 };
 extern const LuaOption kLuaOptions[];
 extern const size_t kLuaOptionCount;

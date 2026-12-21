@@ -195,7 +195,7 @@ TEST_CASE("init dice menu: one menu, the mouse goes through every item, portrait
   CHECK(m.find("name 'PSTF_INIT'") != std::string::npos);
   CHECK(m.find("enabled \"not pstfThru and (pstfIni.on)\"") != std::string::npos);
   CHECK(m.find("pstfIniL16") != std::string::npos && m.find("pstfIniL17") == std::string::npos);
-  CHECK(m.find("ROLL FOR INITIATIVE!") != std::string::npos);
+  CHECK(m.find("pstfIniText = pstfTx('tbc.roll_initiative')") != std::string::npos);  // "ROLL FOR INITIATIVE!" (text_en.inc)
   const std::string hud = BuildHudMenu(false);
   CHECK(hud.find("pstfTbc.on and not pstfTbc.ini and pstfTbc.cards[i]") != std::string::npos);
   CHECK(hud.find("pstfIniGuard(world)") != std::string::npos);

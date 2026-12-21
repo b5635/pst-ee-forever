@@ -21,6 +21,7 @@
 #include "core/options_catalog.h"
 #include "media.h"
 #include "updater.h"
+#include "core/text_en.h"
 
 using namespace Gdiplus;
 using namespace cfg;
@@ -50,6 +51,19 @@ const Pal kLight = {0xF3F0E8, 0xE9E5DA, 0xFFFFFF, 0xDAD4C5, 0x23211D, 0x66625A, 
 const Pal* P = &kDark;
 
 Color C(DWORD rgb, BYTE a = 255) { return Color(a, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255); }
+
+// ---- text --------------------------------------------------------------------------------------
+// The player texts in the active language (core/text_en.h), as the window's wide strings.
+std::wstring Tw(pstf::T t) { return W(pstf::Tx(t)); }
+std::wstring Twf(pstf::T t, const std::vector<std::string>& args) { return W(pstf::Txf(t, args)); }
+std::string N(const std::wstring& w) {
+  if (w.empty()) return std::string();
+  const int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+  std::string s(static_cast<size_t>(n), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
+  return s;
+}
+using pstf::T;
 
 // ---- state -----------------------------------------------------------------------------------
 HWND g_wnd, g_search, g_edit;
@@ -289,22 +303,16 @@ bool NeedMet(Need n) {
     default: return true;
   }
 }
-const wchar_t* NeedText(Need n) {
+std::wstring NeedText(Need n) {
   switch (n) {
-    case Need::Voice:
-      return L"The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. "
-             L"Install the mod, then come back.";
-    case Need::LightingData:
-      return L"The lighting download isn't installed (no light data in pst_forever\\assets\\lighting), so this has "
-             L"nothing to light yet.";
+    case Need::Voice: return Tw(T::win_need_voice);
+    case Need::LightingData: return Tw(T::win_need_lighting);
     case Need::None: return L"";
-    default:
-      return L"The HD files for this aren't in pst_forever\\assets\\hires yet. The setting is on, but you'll see the "
-             L"original art until you install the HD download.";
+    default: return Tw(T::win_need_hd);
   }
 }
 const char* NeedUrl(Need n) { return n == Need::Voice ? kUrlVoice : kUrlHd; }
-const wchar_t* NeedLink(Need n) { return n == Need::Voice ? L"Get PST Revoiced EE" : L"Get the download"; }
+std::wstring NeedLink(Need n) { return n == Need::Voice ? Tw(T::win_get_voice) : Tw(T::win_get_download); }
 
 // ---- items on a page -------------------------------------------------------------------------
 enum class IT { Update, Warn, Title, Feature, Setup, Install, Section, Row, Banner, AdvHead };
@@ -375,8 +383,8 @@ void BuildItems() {
   if (!CurrentWarnings().empty()) add({IT::Warn});
   Item title{IT::Title};
   if (searching) {
-    title.text = L"Search";
-    title.text2 = L"Results for “" + g_search_text + L"”";
+    title.text = Tw(T::win_search);
+    title.text2 = Twf(T::win_results_for, {N(g_search_text)});
   } else {
     title.text = W(cats[g_cat].title);
     title.text2 = W(cats[g_cat].blurb);
@@ -407,7 +415,7 @@ void BuildItems() {
       add(it);
       ++n;
     }
-    if (!n) add({IT::Banner, nullptr, -1, L"Nothing matches that.", L"", ""});
+    if (!n) add({IT::Banner, nullptr, -1, Tw(T::win_no_match), L"", ""});
     return;
   }
 
@@ -423,7 +431,7 @@ void BuildItems() {
       if (r.section != last) {
         last = r.section;
         Item s{IT::Section};
-        s.text = W(pstf::SectionTitle(r.section));
+        s.text = W(pstf::Tr("section." + r.section, pstf::SectionTitle(r.section).c_str()));
         add(s);
       }
       Item it{IT::Row};
@@ -434,9 +442,8 @@ void BuildItems() {
   }
   if (cat == "audio" && g_inst.voice_files == 0) {
     Item b{IT::Banner};
-    b.text = L"PST Revoiced EE isn't installed";
-    b.text2 = L"The read-aloud features below play voice files that come with the PST Revoiced EE mod. Without them they "
-              L"stay silent. The examine voice-over and the sound limit work without it.";
+    b.text = Tw(T::win_no_voice);
+    b.text2 = Tw(T::win_no_voice_text);
     b.url = kUrlVoice;
     add(b);
   }
@@ -449,9 +456,8 @@ void BuildItems() {
   const std::vector<int>& adv = AdvRows(cat);
   if (!adv.empty()) {
     Item s{IT::AdvHead};
-    s.text = L"Advanced";
-    s.text2 = std::to_wstring(adv.size()) + (adv.size() == 1 ? L" more setting" : L" more settings") +
-              L" for this page. The defaults are what we tested; change them if you know what you want.";
+    s.text = Tw(T::win_advanced);
+    s.text2 = Twf(adv.size() == 1 ? T::win_more_setting : T::win_more_settings, {std::to_string(adv.size())});
     s.url = "adv:" + cat;
     add(s);
     if (g_open.count(s.url))
@@ -465,9 +471,9 @@ void BuildItems() {
 
 // ---- drawing the items -----------------------------------------------------------------------
 std::wstring SampleLabel(const std::string& file) {
-  if (file.find("success") != std::string::npos) return L"▶  Success";
-  if (file.find("fail") != std::string::npos) return L"▶  Failure";
-  return L"▶  Play";
+  if (file.find("success") != std::string::npos) return L"▶  " + Tw(T::win_sample_success);
+  if (file.find("fail") != std::string::npos) return L"▶  " + Tw(T::win_sample_failure);
+  return L"▶  " + Tw(T::win_sample_play);
 }
 
 std::vector<std::string> SplitSamples(const char* s) {
@@ -566,7 +572,7 @@ void PaintMedia(Graphics* g, Media& m, const std::string& key, RectF r, const st
     g->FillEllipse(&hb, sx - hd / 2, r.Y + r.Height / 2 - hd / 2, hd, hd);
     Txt(g, L"‹›", F.semi.get(), RectF(sx - hd / 2, r.Y + r.Height / 2 - hd / 2, hd, hd), 0x20201E, false,
         StringAlignmentCenter, StringAlignmentCenter);
-    const std::wstring lb = L"Vanilla", la = L"With PST Forever";
+    const std::wstring lb = Tw(T::win_vanilla), la = Tw(T::win_with_mod);
     const float pad = Sf(8), lh = Sf(20);
     const float lw = TextW(lb, F.tiny.get()) + Sf(16), aw = TextW(la, F.tiny.get()) + Sf(16);
     if (sx - r.X > lw + pad * 2) {
@@ -823,7 +829,7 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
       any = true;
     }
     {
-      const std::wstring dl = L"Details";
+      const std::wstring dl = Tw(T::win_details);
       const float dw = TextW(dl, F.sm.get()) + Sf(8);
       if (g) {
         RectF dr(bx, ty, dw, bh2);
@@ -892,7 +898,7 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
     kx += TextW(idt, F.sm.get()) + Sf(10);
   }
   const bool differs = r.value != r.def;
-  if (differs && kx + Sf(80) < x + pad + tw) Pill(g, kx, y + pad - Sf(1), L"Changed", P->warn);
+  if (differs && kx + Sf(80) < x + pad + tw) Pill(g, kx, y + pad - Sf(1), Tw(T::win_changed), P->warn);
   float ty = y + pad + Sf(22);
   if (hh > 0) {
     auto fmt = NewFmt(true);
@@ -913,7 +919,7 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
     ty += block_h;
   }
   if (has_tech) {
-    const std::wstring lk = open ? L"▾  Technical note" : L"▸  Technical note";
+    const std::wstring lk = (open ? L"▾  " : L"▸  ") + Tw(T::win_tech_note);
     RectF lr(x + pad, ty, TextW(lk, F.sm.get()) + Sf(8), Sf(22));
     Hit h;
     h.r = lr;
@@ -949,7 +955,7 @@ float DrawRow(Graphics* g, int ri, float x, float y, float w, float force_h = 0)
     const int hi = enabled ? AddHit(h) : -2;
     FillRR(g, vr, Sf(6), Hovered(hi) ? P->hover : P->bg);
     StrokeRR(g, vr, Sf(6), P->border);
-    Txt(g, r.value.empty() ? L"(empty)" : W(r.value), F.sm.get(), RectF(vr.X + Sf(8), vr.Y, vr.Width - Sf(16), vr.Height),
+    Txt(g, r.value.empty() ? Tw(T::win_empty) : W(r.value), F.sm.get(), RectF(vr.X + Sf(8), vr.Y, vr.Width - Sf(16), vr.Height),
         !enabled ? P->faint : differs ? P->accent : P->text, false, StringAlignmentCenter, StringAlignmentCenter);
     if (differs && enabled) {
       RectF rr(x + w - pad - Sf(20), vr.Y + Sf(5), Sf(20), Sf(20));
@@ -979,7 +985,7 @@ float DrawAdvHead(Graphics* g, const Item& it, float x, float y, float w) {
   FillRR(g, RectF(x, y, w, h), Sf(12), Hovered(hi) ? P->hover : P->side);
   StrokeRR(g, RectF(x, y, w, h), Sf(12), P->border);
   Txt(g, open ? L"▾" : L"▸", F.glyph.get(), RectF(x + pad, y + pad - Sf(2), Sf(20), Sf(24)), P->accent, false);
-  Txt(g, it.text + (open ? L"" : L"  (click to show)"), F.title.get(), RectF(x + pad + Sf(26), y + pad - Sf(2), w, Sf(24)), P->text, false);
+  Txt(g, it.text + (open ? std::wstring() : Tw(T::win_click_to_show)), F.title.get(), RectF(x + pad + Sf(26), y + pad - Sf(2), w, Sf(24)), P->text, false);
   Txt(g, it.text2, F.sm.get(), RectF(x + pad + Sf(26), y + pad + Sf(24), w - 2 * pad - Sf(30), h2), P->dim);
   return h;
 }
@@ -1018,7 +1024,7 @@ float DrawBanner(Graphics* g, const Item& it, float x, float y, float w) {
     }
     Txt(g, it.text2.empty() ? it.text : it.text2, F.sm.get(), RectF(x + pad, ty, w - 2 * pad, h2), P->text);
     if (!it.url.empty()) {
-      const std::wstring lk = L"Get PST Revoiced EE";
+      const std::wstring lk = Tw(T::win_get_voice);
       RectF br(x + pad, ty + h2 + Sf(8), TextW(lk, F.semi.get()) + Sf(28), Sf(28));
       Hit hh;
       hh.r = br;
@@ -1050,27 +1056,27 @@ float DrawUpdate(Graphics* g, float x, float y, float w) {
   const upd::Status u = upd::Get();
   const std::wstring tag = W(u.rel.tag), have = W(upd::Version());
   std::wstring t;
-  struct B { const wchar_t* label; HitKind k; int style; };
+  struct B { std::wstring label; HitKind k; int style; };
   std::vector<B> btns;
   float share = -1;  // download progress bar
   switch (u.state) {
     case upd::State::Available:
-      t = L"PST Forever " + tag + L" is out. You have " + have + L".";
-      btns = {{L"What's new", H_UPD_NOTES, 0}, {L"Later", H_UPD_LATER, 0}, {L"Update now", H_UPD_GO, 1}};
+      t = Twf(T::win_upd_out, {N(tag), N(have)});
+      btns = {{Tw(T::win_upd_notes), H_UPD_NOTES, 0}, {Tw(T::win_upd_later), H_UPD_LATER, 0}, {Tw(T::win_upd_now), H_UPD_GO, 1}};
       break;
     case upd::State::Downloading:
-      t = L"Downloading " + tag + L"...";
+      t = Twf(T::win_upd_downloading, {N(tag)});
       share = u.total > 0 ? std::clamp(static_cast<float>(u.got) / static_cast<float>(u.total), 0.f, 1.f) : 0.f;
       break;
     case upd::State::Ready:
-      t = upd::GameRunning() ? L"Downloaded " + tag + L". Close the game, then click Install." : L"Downloaded " + tag + L".";
-      btns = {{L"Later", H_UPD_LATER, 0}, {L"Install", H_UPD_GO, 1}};
+      t = Twf(upd::GameRunning() ? T::win_upd_downloaded_close : T::win_upd_downloaded, {N(tag)});
+      btns = {{Tw(T::win_upd_later), H_UPD_LATER, 0}, {Tw(T::win_upd_install), H_UPD_GO, 1}};
       break;
-    case upd::State::Installing: t = L"Installing " + tag + L"..."; break;
+    case upd::State::Installing: t = Twf(T::win_upd_installing, {N(tag)}); break;
     default:
-      t = L"Update didn't work: " + u.error;
-      btns = {{L"Hide", H_UPD_LATER, 0}};
-      if (!u.rel.asset_url.empty()) btns.push_back({L"Try again", H_UPD_GO, 1});
+      t = Twf(T::win_upd_failed, {N(u.error)});
+      btns = {{Tw(T::win_upd_hide), H_UPD_LATER, 0}};
+      if (!u.rel.asset_url.empty()) btns.push_back({Tw(T::win_upd_retry), H_UPD_GO, 1});
       break;
   }
   const float pad = Sf(16), bw = Sf(112), bh = Sf(34), gap = Sf(10);
@@ -1117,15 +1123,12 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
   const float pad = Sf(20);
   struct Line { std::wstring title, blurb; std::string id; bool wasd; };
   const Line lines[] = {
-      {L"WASD camera keys", L"W A S D scroll the camera. Mage Spells moves to B, Character Stats to R, Attack to F, Always Run to Z.", "action:wasd", true},
-      {L"Always run", L"Characters run instead of walk.", "lua:Game Options/Always Run", false},
-      {L"Disable cosmetic attacks", L"No more swings that roll nothing. Every swing you see is one attack roll.", "lua:Program Options/Disable Cosmetic Attacks", false},
+      {Tw(T::win_setup_wasd), Tw(T::win_setup_wasd_text), "action:wasd", true},
+      {Tw(T::win_setup_run), Tw(T::win_setup_run_text), "lua:Game Options/Always Run", false},
+      {Tw(T::win_setup_cosmetic), Tw(T::win_setup_cosmetic_text), "lua:Program Options/Disable Cosmetic Attacks", false},
   };
-  const std::wstring head = g_first_run ? L"Welcome. Start with the recommended setup" : L"Recommended setup";
-  const std::wstring intro = g_lua_found
-      ? L"Three settings in the game's own files that make it play better with PST Forever. They're saved with the Save button."
-      : L"Baldur.lua wasn't found. Start the game once so it makes one. On Linux (Proton or Wine) it sits in the game's "
-        L"prefix: use Find Baldur.lua to point at it.";
+  const std::wstring head = g_first_run ? Tw(T::win_setup_welcome) : Tw(T::win_setup_head);
+  const std::wstring intro = g_lua_found ? Tw(T::win_setup_intro) : Tw(T::win_setup_no_lua);
   const float iw = w - 2 * pad;
   const float h_head = TextH(head, F.title.get(), iw), h_intro = TextH(intro, F.body.get(), iw);
   float h = pad + h_head + Sf(4) + h_intro + Sf(14);
@@ -1150,7 +1153,7 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
     Txt(g, l.title, F.semi.get(), RectF(x + pad, ty + Sf(8), tw2, Sf(22)), P->text, false);
     Txt(g, l.blurb, F.sm.get(), RectF(x + pad, ty + Sf(28), tw2 + Sf(60), Sf(28)), P->dim, false);
     const float px = x + w - pad - Sf(46) - Sf(120);
-    Pill(g, px, ty + (row_h - Sf(20)) / 2, on ? L"Recommended" : L"Not set", on ? P->good : P->warn);
+    Pill(g, px, ty + (row_h - Sf(20)) / 2, on ? W(pstf::Tx(T::badge_recommended)) : Tw(T::win_not_set), on ? P->good : P->warn);
     RectF sr(x + w - pad - Sf(46), ty + (row_h - Sf(26)) / 2, Sf(46), Sf(26));
     Hit h;
     h.r = sr;
@@ -1170,14 +1173,14 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
   ha.k = H_APPLY_REC;
   ha.enabled = g_lua_found;
   const int hi = AddHit(ha);
-  Button(g, ab, all ? L"All set" : L"Use recommended setup", 1, Hovered(hi) && !all, g_lua_found && !all);
+  Button(g, ab, all ? Tw(T::win_all_set) : Tw(T::win_use_setup), 1, Hovered(hi) && !all, g_lua_found && !all);
   if (!g_lua_found) {
     RectF fb(x + pad + Sf(232), ty, Sf(170), Sf(34));
     Hit hf;
     hf.r = fb;
     hf.k = H_PICK_LUA;
     const int hif = AddHit(hf);
-    Button(g, fb, L"Find Baldur.lua...", 0, Hovered(hif));
+    Button(g, fb, Tw(T::win_find_lua), 0, Hovered(hif));
   }
   if (g_first_run) {
     RectF sb(x + pad + Sf(232), ty, Sf(120), Sf(34));
@@ -1185,7 +1188,7 @@ float DrawSetup(Graphics* g, float x, float y, float w) {
     h2.r = sb;
     h2.k = H_SKIP;
     const int hi2 = AddHit(h2);
-    Button(g, sb, L"Not now", 0, Hovered(hi2));
+    Button(g, sb, Tw(T::win_not_now), 0, Hovered(hi2));
   }
   return h;
 }
@@ -1195,54 +1198,54 @@ float DrawInstall(Graphics* g, float x, float y, float w) {
   struct R { int state; std::wstring name, detail; std::string url; std::wstring link; };  // 1 ok, 0 missing, 2 warn
   std::vector<R> rows;
   {
-    R r{1, L"Game", L"Torment.exe is the supported 3.2.2.0 build.", "", L""};
+    R r{1, Tw(T::win_inst_game), Tw(T::win_inst_game_ok), "", L""};
     if (g_inst.exe != pstf::ExeKind::Supported) {
       r.state = 2;
-      r.detail = L"This isn't the supported GOG 3.2.2.0 x64 build of Torment.exe. See the warning at the top.";
+      r.detail = Tw(T::win_inst_game_bad);
     }
     rows.push_back(r);
   }
   {
     std::wstring have, miss;
-    auto note = [&](int n, const wchar_t* nm) { (n > 0 ? have : miss) += (n > 0 ? have : miss).empty() ? nm : (std::wstring(L", ") + nm); };
-    note(g_inst.hd_areas, L"areas");
-    note(g_inst.hd_sprites, L"creatures");
-    note(g_inst.hd_effects, L"spell effects");
-    note(g_inst.hd_anims, L"animations");
-    note(g_inst.hd_portraits, L"portraits");
-    R r{miss.empty() ? 1 : 0, L"HD art", L"", kUrlHd, L"Get HD art"};
-    r.detail = have.empty() ? L"Not installed. Everything still works with the original art."
-                            : (L"Found: " + have + (miss.empty() ? L"." : L". Not found: " + miss + L"."));
+    auto note = [&](int n, T nm) {
+      std::wstring& to = n > 0 ? have : miss;
+      to = to.empty() ? Tw(nm) : Twf(T::win_list, {N(to), pstf::Tx(nm)});
+    };
+    note(g_inst.hd_areas, T::win_hd_areas);
+    note(g_inst.hd_sprites, T::win_hd_creatures);
+    note(g_inst.hd_effects, T::win_hd_effects);
+    note(g_inst.hd_anims, T::win_hd_anims);
+    note(g_inst.hd_portraits, T::win_hd_portraits);
+    R r{miss.empty() ? 1 : 0, Tw(T::win_inst_hd), L"", kUrlHd, Tw(T::win_get_hd)};
+    r.detail = have.empty() ? Tw(T::win_inst_hd_none)
+                            : miss.empty() ? Twf(T::win_inst_found, {N(have)}) : Twf(T::win_inst_found_missing, {N(have), N(miss)});
     if (miss.empty()) r.url.clear();
     rows.push_back(r);
   }
   {
-    R r{g_inst.baked > 0 ? 1 : 0, L"Lighting data", L"", kUrlHd, L"Get lighting"};
-    r.detail = g_inst.baked > 0 ? std::to_wstring(g_inst.baked) + L" areas have light data."
-                                : L"Not installed. Dynamic lighting needs this download.";
+    R r{g_inst.baked > 0 ? 1 : 0, Tw(T::win_inst_light), L"", kUrlHd, Tw(T::win_get_light)};
+    r.detail = g_inst.baked > 0 ? Twf(T::win_inst_light_n, {std::to_string(g_inst.baked)}) : Tw(T::win_inst_light_none);
     if (g_inst.baked > 0) r.url.clear();
     rows.push_back(r);
   }
   {
-    R r{g_inst.voice_files > 0 ? 1 : 0, L"Voices (PST Revoiced EE)", L"", kUrlVoice, L"Get PST Revoiced EE"};
-    r.detail = g_inst.voice_files > 0 ? L"Voice files found. The read-aloud features will work."
-                                      : L"Not found. The read-aloud features stay silent until you install it.";
+    R r{g_inst.voice_files > 0 ? 1 : 0, Tw(T::win_inst_voice), L"", kUrlVoice, Tw(T::win_get_voice)};
+    r.detail = g_inst.voice_files > 0 ? Tw(T::win_inst_voice_ok) : Tw(T::win_inst_voice_none);
     if (g_inst.voice_files > 0) r.url.clear();
     rows.push_back(r);
   }
-  if (g_inst.eeex) rows.push_back({2, L"Other loaders", L"EEex or InfinityLoader is in the game folder. It can run next to this mod, see the README.", "", L""});
-  rows.push_back({g_lua_found ? 1 : 2, L"Game settings",
-                  g_lua_found ? L"Baldur.lua: " + g_lua
-                              : L"Baldur.lua not found. Start the game once, or use Find Baldur.lua on the Start page.",
+  if (g_inst.eeex) rows.push_back({2, Tw(T::win_inst_loaders), Tw(T::win_inst_loaders_text), "", L""});
+  rows.push_back({g_lua_found ? 1 : 2, Tw(T::win_inst_settings),
+                  g_lua_found ? Twf(T::win_inst_lua_at, {N(g_lua)}) : Tw(T::win_no_lua),
                   "", L""});
   const float title_h = Sf(28);
   const float h = pad + title_h + rows.size() * row_h + pad - Sf(6);
   if (!g) return h;
   FillRR(g, RectF(x, y, w, h), Sf(12), P->card);
   StrokeRR(g, RectF(x, y, w, h), Sf(12), P->border);
-  Txt(g, L"Install check", F.title.get(), RectF(x + pad, y + pad, w - 2 * pad, title_h), P->text, false);
+  Txt(g, Tw(T::win_inst_check), F.title.get(), RectF(x + pad, y + pad, w - 2 * pad, title_h), P->text, false);
   {
-    const std::wstring rl = L"Check again";
+    const std::wstring rl = Tw(T::win_check_again);
     const float rw = TextW(rl, F.semi.get()) + Sf(28);
     RectF rb(x + w - pad - rw, y + pad - Sf(4), rw, Sf(30));
     Hit h;
@@ -1250,7 +1253,7 @@ float DrawInstall(Graphics* g, float x, float y, float w) {
     h.k = H_RECHECK;
     const int hi = AddHit(h);
     Button(g, rb, rl, 0, Hovered(hi));
-    const std::wstring when = g_inst_time.empty() ? L"" : L"Checked " + W(g_inst_time);
+    const std::wstring when = g_inst_time.empty() ? L"" : Twf(T::win_checked_at, {g_inst_time});
     Txt(g, when, F.sm.get(), RectF(x + pad + Sf(130), y + pad, w - 2 * pad - Sf(130) - rw - Sf(14), title_h), P->faint, false,
         StringAlignmentFar, StringAlignmentCenter);
   }
@@ -1370,7 +1373,7 @@ void Relayout() {
   Redraw();
 }
 
-void UpdateTitle() { SetWindowTextW(g_wnd, Dirty() ? L"PST Forever options *" : L"PST Forever options"); }
+void UpdateTitle() { SetWindowTextW(g_wnd, (Tw(T::win_title) + (Dirty() ? L" *" : L"")).c_str()); }
 
 // File dialog for Baldur.lua (Proton/Wine: the game's prefix is not this window's Documents). Starts in the folder
 // we looked in last; under Wine the Linux files are on Z:.
@@ -1384,24 +1387,25 @@ void PickBaldurLua() {
   of.lpstrFile = file;
   of.nMaxFile = 2048;
   of.lpstrInitialDir = dir.empty() ? nullptr : dir.c_str();
-  of.lpstrTitle = L"Find the game's Baldur.lua";
+  const std::wstring pick_title = Tw(T::win_find_lua_title);
+  of.lpstrTitle = pick_title.c_str();
   of.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
   if (!GetOpenFileNameW(&of)) return;
   if (UseBaldurLua(file)) {
-    g_status = L"Using " + g_lua + L". It's remembered for next time.";
+    g_status = Twf(T::win_using_lua, {N(g_lua)});
     if (UiGet("setup_done", "0") != "1") g_first_run = true, g_cat = 0;
   } else {
-    g_status = std::wstring(L"Couldn't read ") + file + L".";
+    g_status = Twf(T::win_cannot_read, {N(file)});
   }
   Relayout();
 }
 
 std::wstring StatusText() {
   if (!g_status.empty()) return g_status;
-  if (!g_lua_found) return L"Baldur.lua not found. Start the game once, or use Find Baldur.lua on the Start page.";
-  if (Dirty()) return L"Unsaved changes.";
-  if (GameRunning()) return L"The game is running. Changes apply the next time it starts.";
-  return L"Changes apply the next time the game starts.";
+  if (!g_lua_found) return Tw(T::win_no_lua);
+  if (Dirty()) return Tw(T::win_unsaved);
+  if (GameRunning()) return Tw(T::win_game_running);
+  return Tw(T::win_apply_next);
 }
 
 // ---- painting --------------------------------------------------------------------------------
@@ -1447,10 +1451,10 @@ void PaintHeader(Graphics* g) {
   Pen edge(C(P->border), 1);
   g->DrawLine(&edge, 0.f, Sf(64) - 1, static_cast<float>(rc.right), Sf(64) - 1);
   if (g_logo) g->DrawImage(g_logo, Sf(18), Sf(14), Sf(36), Sf(36));
-  Txt(g, L"PST Forever", F.title.get(), RectF(Sf(64), Sf(10), Sf(160), Sf(26)), P->text, false);
+  Txt(g, W(pstf::Tx(T::panel_button)), F.title.get(), RectF(Sf(64), Sf(10), Sf(160), Sf(26)), P->text, false);
   Txt(g, W(upd::Version()), F.sm.get(), RectF(Sf(64), Sf(34), Sf(220), Sf(20)), P->accent, false);
   // theme button
-  const std::wstring tl = g_theme_pref == "auto" ? L"◐  Auto" : g_theme_pref == "light" ? L"☀  Light" : L"☾  Dark";
+  const std::wstring tl = g_theme_pref == "auto" ? L"◐  " + Tw(T::win_theme_auto) : g_theme_pref == "light" ? L"☀  " + Tw(T::win_theme_light) : L"☾  " + Tw(T::win_theme_dark);
   RectF tb(static_cast<float>(rc.right) - Sf(112), Sf(15), Sf(96), Sf(34));
   Hit h;
   h.r = tb;
@@ -1462,7 +1466,7 @@ void PaintHeader(Graphics* g) {
   RectF sr(static_cast<float>(rc.right) - Sf(112) - Sf(260), Sf(15), Sf(244), Sf(34));
   {  // update check, left of the search box (when there is room for it after the title)
     const upd::State us = upd::Get().state;
-    const std::wstring ul = us == upd::State::Checking ? L"Checking..." : L"Check for updates";
+    const std::wstring ul = us == upd::State::Checking ? Tw(T::win_checking) : Tw(T::win_check_updates);
     RectF ub(sr.X - Sf(16) - Sf(160), Sf(15), Sf(160), Sf(34));
     if (ub.X > Sf(300)) {
       Hit uh;
@@ -1495,15 +1499,15 @@ void PaintFooter(Graphics* g) {
   h.r = close;
   h.k = H_CLOSE;
   int hi = AddHit(h);
-  Button(g, close, L"Close", 0, Hovered(hi));
+  Button(g, close, Tw(T::win_close), 0, Hovered(hi));
   h.r = save;
   h.k = H_SAVE;
   hi = AddHit(h);
-  Button(g, save, L"Save", 1, Hovered(hi), true);
+  Button(g, save, Tw(T::win_save), 1, Hovered(hi), true);
   h.r = reset;
   h.k = H_PAGE_RESET;
   hi = AddHit(h);
-  Button(g, reset, L"Use recommended here", 0, Hovered(hi), g_search_text.empty() && g_cat != 0);
+  Button(g, reset, Tw(T::win_use_here), 0, Hovered(hi), g_search_text.empty() && g_cat != 0);
   Txt(g, StatusText(), F.sm.get(), RectF(Sf(18), fy, reset.X - Sf(30), Sf(64)), Dirty() ? P->accent : P->dim, false, StringAlignmentNear,
       StringAlignmentCenter);
 }
@@ -1712,7 +1716,7 @@ void PaintModal(Graphics* g) {
     y += Sf(12);
   }
   if (dh) {
-    Txt(g, L"Details", F.semi.get(), RectF(x, y, iw, Sf(22)), P->dim, false);
+    Txt(g, Tw(T::win_details), F.semi.get(), RectF(x, y, iw, Sf(22)), P->dim, false);
     y += Sf(26);
     RichText(g, details, x, y, iw);
     y += dh + Sf(10);
@@ -1772,7 +1776,7 @@ void PaintModal(Graphics* g) {
   h.k = H_MODAL_CLOSE;
   h.fixed = true;
   const int hi = AddHit(h);
-  Button(g, cl, L"Close", 1, Hovered(hi));
+  Button(g, cl, Tw(T::win_close), 1, Hovered(hi));
 }
 
 HDC g_mem = nullptr;
@@ -1937,18 +1941,15 @@ void Toggle(int ri) {
 bool GuardGame(const wchar_t* what) {
   if (!GameRunning()) return true;
   MessageBoxW(g_wnd,
-              (std::wstring(L"The game is running. It rewrites Baldur.lua when it closes, which would undo ") + what +
-               L". Close the game, then try again.").c_str(),
-              L"PST Forever options", MB_ICONWARNING);
+              Twf(T::win_guard_game, {N(what)}).c_str(), Tw(T::win_title).c_str(), MB_ICONWARNING);
   return false;
 }
 
 bool ValidateAll() {
   for (const Row& r : g_rows) {
     if (pstf::IniValueValid(r.kind, r.value)) continue;
-    const std::wstring msg = W(r.key) + L": \"" + W(r.value) + L"\" is not " +
-                             (r.kind == pstf::IniKind::Int ? L"a whole number." : L"a valid value (no ';').");
-    MessageBoxW(g_wnd, msg.c_str(), L"PST Forever options", MB_ICONWARNING);
+    const std::wstring msg = Twf(r.kind == pstf::IniKind::Int ? T::win_not_number : T::win_not_valid, {r.key, r.value});
+    MessageBoxW(g_wnd, msg.c_str(), Tw(T::win_title).c_str(), MB_ICONWARNING);
     return false;
   }
   return true;
@@ -1959,17 +1960,17 @@ bool DoSave() {
   if (!ValidateAll()) return false;
   bool lua_changed = g_lua_found && g_wasd_want != WasdApplied();
   for (const Row& r : g_rows) lua_changed |= !r.lua_section.empty() && r.value != r.saved;
-  if (lua_changed && !GuardGame(L"the game settings change")) return false;
+  if (lua_changed && !GuardGame(Tw(T::win_settings_change).c_str())) return false;
   std::wstring err;
   if (!SaveModel(&err)) {
-    MessageBoxW(g_wnd, err.c_str(), L"PST Forever options", MB_ICONERROR);
+    MessageBoxW(g_wnd, err.c_str(), Tw(T::win_title).c_str(), MB_ICONERROR);
     return false;
   }
   if (g_first_run) {
     UiSet("setup_done", "1");
     g_first_run = false;
   }
-  g_status = L"Saved. Changes apply the next time the game starts.";
+  g_status = Tw(T::win_saved);
   UpdateTitle();
   g_layout_dirty = true;
   Redraw();
@@ -1978,7 +1979,7 @@ bool DoSave() {
 
 bool ConfirmClose() {
   if (!Dirty()) return true;
-  const int a = MessageBoxW(g_wnd, L"Save the changes?", L"PST Forever options", MB_YESNOCANCEL | MB_ICONQUESTION);
+  const int a = MessageBoxW(g_wnd, Tw(T::win_ask_save).c_str(), Tw(T::win_title).c_str(), MB_YESNOCANCEL | MB_ICONQUESTION);
   if (a == IDCANCEL) return false;
   return a == IDNO || DoSave();
 }
@@ -1997,7 +1998,7 @@ void ApplyRecommended() {
 void PageReset() {
   if (!g_search_text.empty() || g_cat == 0) return;
   const std::string cat = pstf::Categories()[g_cat].id;
-  if (MessageBoxW(g_wnd, L"Set everything on this page back to the recommended values?", L"PST Forever options",
+  if (MessageBoxW(g_wnd, Tw(T::win_ask_reset).c_str(), Tw(T::win_title).c_str(),
                   MB_OKCANCEL | MB_ICONQUESTION) != IDOK)
     return;
   auto reset = [&](const std::string& id) {
@@ -2021,7 +2022,7 @@ void PageReset() {
 void PlaySample(const std::string& file) {
   const std::wstring p = g_game + L"\\pst_forever\\sounds\\" + W(file);
   if (!Exists(p)) {
-    g_status = L"Sound file not found: " + W(file);
+    g_status = Twf(T::win_no_sound, {file});
     Redraw();
     return;
   }
@@ -2117,7 +2118,7 @@ void OnUpdateMsg() {
     upd::Download(g_wnd);
     u = upd::Get();
   }
-  if (u.manual && u.state == upd::State::UpToDate) g_status = L"You have the latest version (" + W(upd::Version()) + L").";
+  if (u.manual && u.state == upd::State::UpToDate) g_status = Twf(T::win_latest, {upd::Version()});
   if (u.state == upd::State::Available || u.state == upd::State::Failed) g_status.clear();
   if (u.state == upd::State::Ready && g_upd_install) {
     if (upd::GameRunning()) {
@@ -2144,7 +2145,7 @@ void OnUpdateMsg() {
       DestroyWindow(g_wnd);  // the new window takes over (changes were saved or dropped above)
       return;
     }
-    MessageBoxW(g_wnd, err.c_str(), L"PST Forever update", MB_ICONWARNING);
+    MessageBoxW(g_wnd, err.c_str(), Tw(T::win_update_title).c_str(), MB_ICONWARNING);
   }
   Relayout();
 }
@@ -2181,7 +2182,7 @@ void OnClick(int hi, float mx) {
     case H_SWALLOW: break;
     case H_UPD_CHECK:
       upd::Check(g_wnd, true);
-      g_status = L"Checking for a new version...";
+      g_status = Tw(T::win_checking_version);
       Redraw();
       break;
     case H_UPD_NOTES: {
@@ -2202,7 +2203,7 @@ void OnClick(int hi, float mx) {
       break;
     case H_RECHECK:
       ProbeInstall(true);
-      g_status = L"Checked the install again.";
+      g_status = Tw(T::win_rechecked);
       Relayout();
       break;
     case H_MORE:
@@ -2564,7 +2565,7 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
   wc.hIcon = g_icon_big;
   wc.hIconSm = g_icon_small;
   RegisterClassExW(&wc);
-  g_wnd = CreateWindowExW(0, wc.lpszClassName, L"PST Forever options", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT,
+  g_wnd = CreateWindowExW(0, wc.lpszClassName, Tw(T::win_title).c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT,
                           CW_USEDEFAULT, S(g_size_w ? g_size_w : 1180), S(g_size_h ? g_size_h : 760), nullptr, nullptr, inst, nullptr);
   g_search = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, g_wnd, nullptr, inst, nullptr);
   {
@@ -2574,7 +2575,8 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
     lf = ncm.lfMessageFont;
     lf.lfHeight = -S(14);
     SendMessageW(g_search, WM_SETFONT, reinterpret_cast<WPARAM>(CreateFontIndirectW(&lf)), TRUE);
-    SendMessageW(g_search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search settings  (Ctrl+F)"));
+    static const std::wstring cue = Tw(T::win_search_cue);
+    SendMessageW(g_search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(cue.c_str()));
   }
   if (g_first_run) g_cat = 0;
   if (!page.empty()) {

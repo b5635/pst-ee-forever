@@ -86,6 +86,7 @@
 #include "modules/tbc/walk_watch.h"
 #include "modules/tbc/turn_clock.h"
 #include "modules/tbc/ui_layout.h"
+#include "core/text_en.h"
 
 namespace pstf::tbc {
 namespace {
@@ -622,6 +623,16 @@ std::string Who(int32_t id) {
   return b;
 }
 
+// Who() in the player's language: the words of the on-screen lines ("Round 2: party member 1's turn").
+std::string WhoShown(int32_t id) {
+  const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
+  char hex[16];
+  std::snprintf(hex, sizeof hex, "%X", static_cast<unsigned>(id));
+  const int slot = PartySlot(id);
+  if (slot >= 0) return Txf(T::tbc_who_party, {std::to_string(slot + 1)});
+  return Txf(c && c->r.side == Side::Party ? T::tbc_who_ally : T::tbc_who_enemy, {hex});
+}
+
 // --- combat log -------------------------------------------------------------------------------------
 std::string Name(int32_t id) {
   char b[16];
@@ -743,7 +754,7 @@ void EndFight(const char* why) {
         "pstfTbc = {on=false,cards={},dots={},rdots={}} if Infinity_IsMenuOnStack('PSTF_TBC') then Infinity_PopMenu('PSTF_TBC') end");
     if (!err.empty()) Log("tbc: hud close failed: %s", err.c_str());
   }
-  Say("Combat over: back to real time");
+  Say(Tx(T::tbc_over));
 }
 
 // The tbc tick handler faulted and is off (core/tick.cpp): the fight it ran would stay held forever (Held() reads
@@ -775,8 +786,7 @@ bool InventoryGate(int32_t sprite) {
   Log("tbc: %s may not use an inventory item now (%s)", Who(sprite).c_str(),
       u == InvUse::NotTurn ? "not its turn" : "its action is used");
   CLog("ACTION", Name(sprite) + " inventory item refused: " + (u == InvUse::NotTurn ? "not its turn" : "action used"));
-  Say(u == InvUse::NotTurn ? "Only the character whose turn it is can use an item."
-                           : "This character has already used its action this turn.");
+  Say(u == InvUse::NotTurn ? Tx(T::tbc_item_not_turn) : Tx(T::tbc_item_action_used));
   return false;
 }
 
@@ -871,7 +881,7 @@ void SetTurnBased(bool on, const std::string& how, bool save) {
   }
   if (save && !SaveConfigValue("tbc.turn_based", on ? "1" : "0")) Log("tbc: combat mode not saved to pst_forever.ini");
   if (g.hud) engine::LuaDoString(on ? "pstfTurnBased = true" : "pstfTurnBased = false");  // the button now, not next tick
-  Say(on ? "Turn-based combat" : "Real-time combat");
+  Say(on ? Tx(T::tbc_mode_turn) : Tx(T::tbc_mode_real));
   // The HUD button's own sound (not the key, the options panel or a probe): sounds\turn_based_enter|exit.wav.
   if (how == kModeButton && !g.sound_dir.empty()) {
     const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
@@ -994,8 +1004,8 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
         "PSTF_Note('party AI on: ' .. tostring(game:GetPartyAI()) .. ', will restore: ' .. tostring(pstfAiRestore))");
     if (!e.empty()) Log("tbc: party AI off failed: %s", e.c_str());
   }
-  Say(g.mode_vk > 0 ? "Combat! Turn-based. End turn: " + KeyName(g.end_turn_vk) + ", real time: " + KeyName(g.mode_vk)
-                    : "Combat! Turn-based. End turn: " + KeyName(g.end_turn_vk));
+  Say(g.mode_vk > 0 ? Txf(T::tbc_start_keys, {KeyName(g.end_turn_vk), KeyName(g.mode_vk)})
+                    : Txf(T::tbc_start_key, {KeyName(g.end_turn_vk)}));
 }
 
 std::vector<StaleHold::At> StaleAt(const std::vector<Seen>& who) {
@@ -1389,13 +1399,8 @@ void BeginTurn(int32_t next) {
         ("C:Eval('Attack(NearestEnemyOf(Myself))', " + std::to_string(slot) + ")").c_str());
     if (!err.empty()) Log("tbc: auto party order failed: %s", err.c_str());
   }
-  char b[128];
-  if (slot >= 0 && !g.auto_party) {
-    std::snprintf(b, sizeof b, "Round %u: %s's turn (End key ends it)", g.dir->Round(),
-                  Who(next).c_str());
-  } else {
-    std::snprintf(b, sizeof b, "Round %u: %s's turn", g.dir->Round(), Who(next).c_str());
-  }
+  const std::string b = Txf(slot >= 0 && !g.auto_party ? T::tbc_turn_of_end : T::tbc_turn_of,
+                            {std::to_string(g.dir->Round()), WhoShown(next)});
   (void)party;
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
@@ -1457,8 +1462,8 @@ void SyncTurns() {
   for (int32_t id : want) who += (who.empty() ? "" : ", ") + Name(id);
   CLog("SWARM", std::to_string(want.size()) + " act together: " + who);
   const auto nm = g.names.find(want[0]);
-  Say("Round " + std::to_string(g.dir->Round()) + ": " + std::to_string(want.size()) + " x " +
-      (nm != g.names.end() && !nm->second.empty() ? nm->second : Who(want[0])) + " act together");
+  Say(Txf(T::tbc_swarm_turn, {std::to_string(g.dir->Round()), std::to_string(want.size()),
+                               nm != g.names.end() && !nm->second.empty() ? nm->second : WhoShown(want[0])}));
 }
 
 // A creature that cannot act (asleep, stunned, helpless, frozen, stone) loses the turn, read once the engine has
@@ -1468,7 +1473,7 @@ void CheckLostTurn(uint32_t dt) {
   const int64_t state = engine::SpriteState(g.current);
   if (!LosesTurn(state)) return;
   g.end_requested = true;
-  Say(Who(g.current) + " cannot act: turn lost");
+  Say(Txf(T::tbc_turn_lost, {WhoShown(g.current)}));
   CLog("TURN", Name(g.current) + " cannot act (state " + std::to_string(static_cast<long long>(state)) + "): turn lost");
 }
 
@@ -1746,7 +1751,7 @@ double NowMs() {
 void ThrowInitiative(const std::vector<int32_t>& ids, bool banner) {
   auto texts = [&](size_t from) {
     for (size_t i = from; i < ids.size(); ++i)
-      if (const Combatant* c = g.dir ? g.dir->Find(ids[i]) : nullptr) FloatText(ids[i], "Initiative: " + std::to_string(c->initiative), 3500);
+      if (const Combatant* c = g.dir ? g.dir->Find(ids[i]) : nullptr) FloatText(ids[i], Txf(T::tbc_initiative, {std::to_string(c->initiative)}), 3500);
   };
   if (!g.init_dice || !g.hud || !g.dir) return texts(0);
   if (g.ini_on || !g.ini_pending.empty()) {
@@ -1878,7 +1883,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::ForceRun(id, true, g.run_scale_other);
         QueueSound("PFSNDRUN");
         AddFxAtFeet(State::FxKind::RunBurst, id);
-        FloatText(id, "Run!");
+        FloatText(id, Tx(T::tbc_run));
       }
       break;
     case AiMove::Withdraw: {
@@ -1889,7 +1894,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::ForceRun(id, false, g.run_scale_other);
         QueueSound("PFSNDWDR");
         AddFxAtFeet(State::FxKind::Smoke, id);
-        FloatText(id, "Withdraw!");
+        FloatText(id, Tx(T::tbc_withdraw));
       }
       break;
     }
@@ -1900,7 +1905,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::DropPath(id);
         QueueSound("PFSNDBLK");
         AddFx(State::FxKind::Shield, id);
-        FloatText(id, "Block!");
+        FloatText(id, Tx(T::tbc_block));
       }
       break;
     case AiMove::Trip:
@@ -1944,7 +1949,7 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
       ++g.ms.takedowns;
       g.trip_pace.Resolved();  // the rest of the swing plays quicker
       if (!hit) {
-        FloatText(target, TakedownText(TakedownName(k), TakedownResult::Missed));
+        FloatText(target, TakedownText(TakedownLabel(k), TakedownResult::Missed));
         g.ct_no_miss[target] = GetTickCount();
         CLog("MOVE", Name(attacker) + " " + TakedownName(k) + " misses " + Name(target));
         return 0;
@@ -1972,7 +1977,7 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
   ++g.ms.blocked;
   QueueSound("PFSNDPRY");
   AddFx(State::FxKind::Sparks, target);
-  FloatText(target, "Blocked!");
+  FloatText(target, Tx(T::die_blocked));
   return 1;
 }
 
@@ -2017,7 +2022,7 @@ void ApplyTrips() {
       StopKeepingScript(it->target, "knocked down");
       engine::DropPath(it->target);
     }
-    FloatText(it->target, TakedownText(TakedownName(it->kind), down ? TakedownResult::Success : TakedownResult::Failed));
+    FloatText(it->target, TakedownText(TakedownLabel(it->kind), down ? TakedownResult::Success : TakedownResult::Failed));
     CLog("MOVE", Name(it->target) + (down ? " is knocked down until its next turn (+4 to hit it)" : " keeps its footing (saved)"));
     Log("tbc: %s: %s %s", Who(it->target).c_str(), TakedownName(it->kind), down ? "success, knocked down" : "failure (saved)");
     it = g.trip_checks.erase(it);
@@ -2199,7 +2204,7 @@ void StartReaction(int32_t reactor, int32_t mover, bool fudge) {
   g.aoo_freeze = fudge;
   g.aoo_fudge = engaged || fudge;  // its reach included RANGE_FUDGE: kept until it swings
   engine::SetNoInterrupt(reactor);
-  FloatText(reactor, "Attack of Opportunity!", 2200);
+  FloatText(reactor, Tx(T::tbc_aoo_float), 2200);
   CLog("AOO", Name(reactor) + " gets an attack of opportunity on " + Name(mover) + " (" + order + (ok ? ")" : ", failed)"));
   Log("tbc: %s: attack of opportunity on %s (%s)", Who(reactor).c_str(), Who(mover).c_str(), ok ? "ordered" : "order failed");
 }
@@ -3519,7 +3524,7 @@ void TakeRolls() {
     if (e.sure) {
       g.die.Sure(GetTickCount(), e.actor, e.target, e.helpless);
       ++g.die_sure;
-      Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), kSureText, SureReason(e.helpless));
+      Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), "Guaranteed hit", e.helpless ? "due to helplessness" : "no roll needed");
       continue;
     }
     const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
@@ -3548,7 +3553,7 @@ void FillDice(HudView* v) {
   v->dice_good = d.success;
   v->dice_alpha = d.Alpha(now);
   if (v->dice_landed) {
-    v->dice_sum = d.sure ? kSureText : DieEquation(d.roll, d.total);
+    v->dice_sum = d.sure ? SureText() : DieEquation(d.roll, d.total);
     v->dice_result = d.sure ? SureReason(d.sure_helpless) : DieVerdict(d.roll, d.success, d.crit, d.outcome, d.needs);
   }
 }
@@ -3653,7 +3658,7 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
     }
     const auto size = g.res->BamSize(bam);
     StatusIconView v = MakeIconView(s, bam, c.def->name_ref, size.first, size.second, box);
-    if (c.def->name_ref < 0) v.label = c.def->name;
+    if (c.def->name_ref < 0) v.label = ConditionLabel(*c.def);
     if (out.size() < max_icons) out.push_back(std::move(v));
   }
   for (StatusIconView& v : spells)
@@ -4682,7 +4687,9 @@ void ActingTick(uint32_t dt, uint32_t now) {
     engine::DropPath(cur);
     if (g.too_far && g.econ.party) engine::DropSearch(cur);
     if (g.econ.party && st.stop != Stop::RoundDone) {
-      g.notice = kStop[static_cast<int>(st.stop)];
+      const T kStopShown[] = {T::tbc_too_far, reach ? T::tbc_too_far : T::tbc_stop_no_move, T::tbc_stop_no_action,
+                              T::tbc_stop_round_done};
+      g.notice = Tx(kStopShown[static_cast<int>(st.stop)]);
       g.notice_until = now + 45;
     }
   }

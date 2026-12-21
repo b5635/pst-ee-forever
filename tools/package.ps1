@@ -59,6 +59,9 @@ Put 'data\spellwarp.tsv' 'pst_forever\assets\statusfx'
 Put 'data\menu\*' 'pst_forever\assets\menu'
 Put 'data\ui\*' 'pst_forever\assets\ui'
 Put 'data\config_media\*' 'pst_forever\config_media'
+$langdir = Join-Path $stage 'pst_forever\lang'  # player texts per language (core/text.h; en_US = the list to translate)
+New-Item -ItemType Directory -Force $langdir | Out-Null
+Copy-Item (Join-Path $root 'data\lang\*') $langdir -Recurse
 $sounds = Join-Path $stage 'pst_forever\sounds'
 New-Item -ItemType Directory -Force $sounds | Out-Null
 Get-ChildItem (Join-Path $root 'sounds') -Filter *.wav | ForEach-Object { Copy-Item $_.FullName $sounds }

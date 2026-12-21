@@ -21,6 +21,7 @@
 #include <string>
 
 #include "modules/rolls/die3d.h"
+#include "core/text_en.h"
 
 namespace pstf::tbc {
 
@@ -51,19 +52,17 @@ inline std::string DieEquation(int roll, int total) {
 }
 // The verdict under it. outcome: 0 as rolled, 1 blocked, 2 takedown (hit, no damage).
 inline std::string DieVerdict(int roll, bool success, bool crit, int outcome, int needs) {
-  if (outcome == 1) return "Blocked!";
-  if (outcome == 2) return roll == 20 ? "Critical Hit! Takedown" : "Takedown";
-  if (roll == 1) return "Critical Miss!";
-  if (success && (roll == 20 || crit)) return "Critical Hit!";
-  char b[48];
-  std::snprintf(b, sizeof b, "%s  (needs %d)", success ? "Hit" : "Miss", needs);
-  return b;
+  if (outcome == 1) return Tx(T::die_blocked);
+  if (outcome == 2) return roll == 20 ? Tx(T::die_crit_takedown) : Tx(T::die_takedown);
+  if (roll == 1) return Tx(T::ct_crit_miss);
+  if (success && (roll == 20 || crit)) return Tx(T::ct_crit_hit);
+  return Txf(success ? T::die_hit_needs : T::die_miss_needs, {std::to_string(needs)});
 }
 
 // A hit without a roll: the big line and the small one.
-constexpr const char* kSureText = "Guaranteed hit";
+inline const char* SureText() { return Tx(T::die_sure); }
 constexpr double kSurePoseMs = 60;
-inline const char* SureReason(bool helpless) { return helpless ? "due to helplessness" : "no roll needed"; }
+inline const char* SureReason(bool helpless) { return helpless ? Tx(T::die_helpless) : Tx(T::die_no_roll); }
 
 // --- motion ----------------------------------------------------------------------------------------
 constexpr double kSpinW1 = 0.0150, kSpinW2 = 0.0062;  // rad/ms about the throw's two axes

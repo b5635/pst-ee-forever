@@ -5,6 +5,7 @@
 #include <set>
 
 #include "core/options_catalog.h"
+#include "core/text_en.h"
 
 namespace pstf::options {
 namespace {
@@ -88,25 +89,13 @@ int StepValue(int cur, int lo, int hi, int step, int dir) {
 }
 
 std::string FormatValue(int v, std::string_view unit) {
-  if (unit == "fps" && v == 0) return "your display";
+  if (unit == "fps" && v == 0) return Tx(T::panel_your_display);
   std::string s = std::to_string(v);
   if (unit.empty()) return s;
   return s + (unit == "%" ? "" : " ") + std::string(unit);
 }
 
-std::string LuaString(std::string_view s) {
-  std::string q = "\"";
-  for (char c : s) {
-    if (c == '\\' || c == '"') q += '\\';
-    if (c == '\n') {
-      q += "\\n";
-      continue;
-    }
-    if (c == '\r') continue;
-    q += c;
-  }
-  return q + "\"";
-}
+std::string LuaString(std::string_view s) { return LuaText(s); }  // core/text.h: a backtick would end the menu's chunk
 
 std::string PagesLua(const std::vector<OptPage>& pages) {
   std::string s = "pstfOptPages = {\n";

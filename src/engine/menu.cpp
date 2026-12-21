@@ -8,6 +8,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/text_en.h"
 #include "core/tick.h"
 #include "core/ui_mods.h"
 #include "engine/lua.h"
@@ -44,7 +45,8 @@ CStr* __fastcall MenuCopy(CStr* out, const CStr* src) {
   if (!mods.empty()) Log("menu: %s", mods.c_str());
   for (MenuTransform fn : Transforms()) ui = fn(ui);
   // marks at the start and the end of our part: MarkTick reads how much of it loaded
-  const std::string text = ui + "\n" + MenuMark(1) + Extra() + MenuMark(2) + "\n";
+  // pstfT / pstfTx first: every Lua chunk of ours reads its player texts from it (core/text.h TextLua)
+  const std::string text = ui + "\n" + MenuMark(1) + "`\n" + TextLua() + "`\n" + Extra() + MenuMark(2) + "\n";
   ++g_loads;
   g_load_frame = g_frame;
   reinterpret_cast<CtorFn>(Va(sym::kRvaCStringCtor))(out, text.c_str());  // refcount 1
@@ -66,8 +68,7 @@ void MarkTick(uint64_t) {
   const std::string line = MenuLoadedLine(value, &problem);
   Log("menu: %s%s", line.c_str(), eq == std::string::npos && !err.empty() ? (" (check failed: " + err + ")").c_str() : "");
   if (problem && eq != std::string::npos)
-    LuaDoString("if Infinity_DisplayString then Infinity_DisplayString('PST Forever: its menus did not load (another mod "
-                "left the menu file broken?). See pst_forever/logs/pst_forever.log') end");
+    LuaDoString(("if Infinity_DisplayString then Infinity_DisplayString(" + LuaQuote(Tx(T::menu_not_loaded)) + ") end").c_str());
 }
 
 }  // namespace

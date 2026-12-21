@@ -1,0 +1,1210 @@
+// PST Forever: every text the player sees, in English. Written by `pstf_tests --write-lang` from the code
+// (core/text_en.h and the options catalog); do not edit it by hand. To translate, copy this folder to
+// data/lang/<code> (the game's language code: de_DE, fr_FR, ru_RU, ...) and change the texts between the
+// tildes; see docs/TRANSLATING.md. Keep {0}, {1}, .. (they become numbers and names) and the line structure of
+// option details ("- " bullets, "# " headings).
+
+// ---- badge: both options windows: the badge on each feature
+@badge.recommended = ~Recommended~
+@badge.optional = ~Optional~
+@badge.not_recommended = ~Not recommended~
+
+// ---- req: both options windows: what an option needs on first ("Requires Dynamic lighting")
+@req.requires = ~Requires {0}~
+@req.either = ~{0} or {1}~
+@req.at_least = ~{0} {1}~
+
+// ---- panel: the in-game options panel (the PST Forever button)
+@panel.your_display = ~your display~
+@panel.title = ~PST FOREVER~
+@panel.pending_one = ~1 change waits for a restart of the game~
+@panel.pending_many = ~{0} changes wait for a restart of the game~
+@panel.needs_download = ~needs a download~
+@panel.restart_to_apply = ~restart the game to apply~
+@panel.with_mod = ~With PST Forever~
+@panel.before = ~Before~
+@panel.no_preview = ~The preview files are not installed~
+@panel.loading_preview = ~Loading the preview...~
+@panel.live = ~Takes effect at once.~
+@panel.next_start = ~Takes effect the next time you start the game.~
+@panel.options_window = ~Options Window~
+@panel.reset_sure = ~Sure? Click again~
+@panel.reset = ~Reset This Page~
+@panel.done = ~Done~
+@panel.star_note = ~* takes effect after a restart of the game~
+@panel.button = ~PST Forever~
+
+// ---- win: the options window (pst_forever_config.exe)
+@win.need_voice = ~The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.~
+@win.need_lighting = ~The lighting download isn't installed (no light data in pst_forever\assets\lighting), so this has nothing to light yet.~
+@win.need_hd = ~The HD files for this aren't in pst_forever\assets\hires yet. The setting is on, but you'll see the original art until you install the HD download.~
+@win.get_voice = ~Get PST Revoiced EE~
+@win.get_download = ~Get the download~
+@win.search = ~Search~
+@win.results_for = ~Results for “{0}”~
+@win.no_match = ~Nothing matches that.~
+@win.no_voice = ~PST Revoiced EE isn't installed~
+@win.no_voice_text = ~The read-aloud features below play voice files that come with the PST Revoiced EE mod. Without them they stay silent. The examine voice-over and the sound limit work without it.~
+@win.advanced = ~Advanced~
+@win.more_setting = ~{0} more setting for this page. The defaults are what we tested; change them if you know what you want.~
+@win.more_settings = ~{0} more settings for this page. The defaults are what we tested; change them if you know what you want.~
+@win.sample_success = ~Success~
+@win.sample_failure = ~Failure~
+@win.sample_play = ~Play~
+@win.vanilla = ~Vanilla~
+@win.with_mod = ~With PST Forever~
+@win.details = ~Details~
+@win.changed = ~Changed~
+@win.tech_note = ~Technical note~
+@win.empty = ~(empty)~
+@win.click_to_show = ~  (click to show)~
+@win.upd_out = ~PST Forever {0} is out. You have {1}.~
+@win.upd_notes = ~What's new~
+@win.upd_later = ~Later~
+@win.upd_now = ~Update now~
+@win.upd_downloading = ~Downloading {0}...~
+@win.upd_downloaded_close = ~Downloaded {0}. Close the game, then click Install.~
+@win.upd_downloaded = ~Downloaded {0}.~
+@win.upd_install = ~Install~
+@win.upd_installing = ~Installing {0}...~
+@win.upd_failed = ~Update didn't work: {0}~
+@win.upd_hide = ~Hide~
+@win.upd_retry = ~Try again~
+@win.setup_wasd = ~WASD camera keys~
+@win.setup_wasd_text = ~W A S D scroll the camera. Mage Spells moves to B, Character Stats to R, Attack to F, Always Run to Z.~
+@win.setup_run = ~Always run~
+@win.setup_run_text = ~Characters run instead of walk.~
+@win.setup_cosmetic = ~Disable cosmetic attacks~
+@win.setup_cosmetic_text = ~No more swings that roll nothing. Every swing you see is one attack roll.~
+@win.setup_welcome = ~Welcome. Start with the recommended setup~
+@win.setup_head = ~Recommended setup~
+@win.setup_intro = ~Three settings in the game's own files that make it play better with PST Forever. They're saved with the Save button.~
+@win.setup_no_lua = ~Baldur.lua wasn't found. Start the game once so it makes one. On Linux (Proton or Wine) it sits in the game's prefix: use Find Baldur.lua to point at it.~
+@win.not_set = ~Not set~
+@win.all_set = ~All set~
+@win.use_setup = ~Use recommended setup~
+@win.find_lua = ~Find Baldur.lua...~
+@win.not_now = ~Not now~
+@win.inst_game = ~Game~
+@win.inst_game_ok = ~Torment.exe is the supported 3.2.2.0 build.~
+@win.inst_game_bad = ~This isn't the supported GOG 3.2.2.0 x64 build of Torment.exe. See the warning at the top.~
+@win.list = ~{0}, {1}~
+@win.hd_areas = ~areas~
+@win.hd_creatures = ~creatures~
+@win.hd_effects = ~spell effects~
+@win.hd_anims = ~animations~
+@win.hd_portraits = ~portraits~
+@win.inst_hd = ~HD art~
+@win.get_hd = ~Get HD art~
+@win.inst_hd_none = ~Not installed. Everything still works with the original art.~
+@win.inst_found = ~Found: {0}.~
+@win.inst_found_missing = ~Found: {0}. Not found: {1}.~
+@win.inst_light = ~Lighting data~
+@win.get_light = ~Get lighting~
+@win.inst_light_n = ~{0} areas have light data.~
+@win.inst_light_none = ~Not installed. Dynamic lighting needs this download.~
+@win.inst_voice = ~Voices (PST Revoiced EE)~
+@win.inst_voice_ok = ~Voice files found. The read-aloud features will work.~
+@win.inst_voice_none = ~Not found. The read-aloud features stay silent until you install it.~
+@win.inst_loaders = ~Other loaders~
+@win.inst_loaders_text = ~EEex or InfinityLoader is in the game folder. It can run next to this mod, see the README.~
+@win.inst_settings = ~Game settings~
+@win.inst_lua_at = ~Baldur.lua: {0}~
+@win.no_lua = ~Baldur.lua not found. Start the game once, or use Find Baldur.lua on the Start page.~
+@win.inst_check = ~Install check~
+@win.check_again = ~Check again~
+@win.checked_at = ~Checked {0}~
+@win.title = ~PST Forever options~
+@win.find_lua_title = ~Find the game's Baldur.lua~
+@win.using_lua = ~Using {0}. It's remembered for next time.~
+@win.cannot_read = ~Couldn't read {0}.~
+@win.unsaved = ~Unsaved changes.~
+@win.game_running = ~The game is running. Changes apply the next time it starts.~
+@win.apply_next = ~Changes apply the next time the game starts.~
+@win.theme_auto = ~Auto~
+@win.theme_light = ~Light~
+@win.theme_dark = ~Dark~
+@win.checking = ~Checking...~
+@win.check_updates = ~Check for updates~
+@win.close = ~Close~
+@win.save = ~Save~
+@win.use_here = ~Use recommended here~
+@win.guard_game = ~The game is running. It rewrites Baldur.lua when it closes, which would undo {0}. Close the game, then try again.~
+@win.not_number = ~{0}: "{1}" is not a whole number.~
+@win.not_valid = ~{0}: "{1}" is not a valid value (no ';').~
+@win.settings_change = ~the game settings change~
+@win.saved = ~Saved. Changes apply the next time the game starts.~
+@win.ask_save = ~Save the changes?~
+@win.ask_reset = ~Set everything on this page back to the recommended values?~
+@win.no_sound = ~Sound file not found: {0}~
+@win.latest = ~You have the latest version ({0}).~
+@win.update_title = ~PST Forever update~
+@win.checking_version = ~Checking for a new version...~
+@win.rechecked = ~Checked the install again.~
+@win.search_cue = ~Search settings  (Ctrl+F)~
+@win.lua_cosmetic = ~Recommended: on. The engine's own option (Baldur.lua, also on the game's options screen). Between its real attacks a fighter plays extra swing animations that roll nothing and deal nothing. With turn-based combat every swing you see should be one attack roll, and the extra swings also stretch a turn; turning them off keeps the fight readable. Saved to Baldur.lua: close the game first, it rewrites the file when it exits.~
+@win.lua_run = ~Recommended: on. The engine's own option (Baldur.lua). Characters run instead of walk. The toggle key flips it while you play.~
+@win.lua_spacebar = ~Optional. The engine's own option (Baldur.lua), hidden from the game's options screen. Space works like the Continue button in conversations. Saved to Baldur.lua: close the game first, it rewrites the file when it exits.~
+
+// ---- upd: the options window: updates
+@upd.no_connection = ~{0}: no connection to GitHub~
+@upd.network_error = ~{0}: network error {1}~
+@upd.download_failed = ~Download failed~
+@upd.no_release = ~No release found on GitHub~
+@upd.refused = ~GitHub refused the request (try again later)~
+@upd.answered = ~GitHub answered {0}~
+@upd.no_tar = ~Can't unpack: Windows' tar.exe is missing (Windows 10 1803 or newer has it). Unzip the release by hand.~
+@upd.cannot_unpack = ~Can't unpack~
+@upd.tar_exit = ~Can't unpack the download (tar exit {0})~
+@upd.not_release = ~The download doesn't look like a PST Forever release (no pst_forever.dll in it)~
+@upd.close_game = ~Close the game first: its files are in use~
+@upd.not_replaced = ~Some files couldn't be replaced (in use?):{0}~
+@upd.no_zip = ~The latest GitHub release has no PST Forever zip~
+@upd.cannot_save = ~Can't save the download~
+@upd.damaged = ~The download is damaged (its SHA-256 doesn't match GitHub's). Try again.~
+@upd.nothing = ~Nothing downloaded yet~
+
+// ---- inst: install warnings (both options windows)
+@inst.unreadable = ~Couldn't read Torment.exe to check its version.~
+@inst.x86 = ~This Torment.exe is the old 32-bit build. PST Forever needs the 64-bit 3.2.2.0 build, so the mod stays off. Update the game in GOG Galaxy or Steam, or reinstall it.~
+@inst.other = ~This Torment.exe isn't the 3.2.2.0 build (GOG or Steam) PST Forever is made for, so the mod stays off. Older versions aren't supported.~
+@inst.no_lighting = ~Lighting is on, but the lighting files aren't installed, so it stays off in game. Download them from the mod's Nexus Mods page and unzip them into the game folder.~
+@inst.eeex = ~EEex is installed here. It changes the same parts of the game as PST Forever, and the two haven't been tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe directly or take one of them out.~
+
+// ---- tbc: turn-based combat: HUD, turn messages, floating texts
+@tbc.over = ~Combat over: back to real time~
+@tbc.item_not_turn = ~Only the character whose turn it is can use an item.~
+@tbc.item_action_used = ~This character has already used its action this turn.~
+@tbc.mode_turn = ~Turn-based combat~
+@tbc.mode_real = ~Real-time combat~
+@tbc.mode_tip_turn = ~Turn-based combat{0}: click for real time with pause~
+@tbc.mode_tip_real = ~Real-time combat{0}: click for turn-based~
+@tbc.start_keys = ~Combat! Turn-based. End turn: {0}, real time: {1}~
+@tbc.start_key = ~Combat! Turn-based. End turn: {0}~
+@tbc.turn_of = ~Round {0}: {1}'s turn~
+@tbc.turn_of_end = ~Round {0}: {1}'s turn (End key ends it)~
+@tbc.swarm_turn = ~Round {0}: {1} x {2} act together~
+@tbc.turn_lost = ~{0} cannot act: turn lost~
+@tbc.who_party = ~party member {0}~
+@tbc.who_ally = ~ally {0}~
+@tbc.who_enemy = ~enemy {0}~
+@tbc.initiative = ~Initiative: {0}~
+@tbc.run = ~Run!~
+@tbc.withdraw = ~Withdraw!~
+@tbc.block = ~Block!~
+@tbc.aoo_float = ~Attack of Opportunity!~
+@tbc.too_far = ~Too far!~
+@tbc.stop_no_move = ~Can't get there this turn: no movement left~
+@tbc.stop_no_action = ~No action left this turn~
+@tbc.stop_round_done = ~Attack round done~
+@tbc.round = ~Round {0}~
+@tbc.round_who = ~Round {0}:  {1}~
+@tbc.move_ft = ~{0} / {1} ft~
+@tbc.path_ft = ~{0} ft~
+@tbc.action_busy = ~Action in progress~
+@tbc.action_none = ~No actions left~
+@tbc.action_free = ~Action available~
+@tbc.attacks = ~Attacks: {0}~
+@tbc.dice_attacks = ~{0}  attacks  {1}~
+@tbc.trip_armed = ~Trip armed: attack a foe (click again to cancel)~
+@tbc.blocking = ~Blocking: {0} block(s) left~
+@tbc.page = ~Page {0} / {1}~
+@tbc.level = ~Lv. {0}~
+@tbc.aoo = ~Provokes attack of opportunity~
+@tbc.end_turn_tip = ~End Turn (End key)~
+@tbc.guard_match = ~Guard|Protect~
+@tbc.roll_initiative = ~ROLL FOR INITIATIVE!~
+
+// ---- st: status icons (tooltip)
+@st.buff = ~Buff~
+@st.debuff = ~Debuff~
+@st.until_end = ~{0}: until it ends~
+@st.round_left = ~{0}: {1} round left~
+@st.rounds_left = ~{0}: {1} rounds left~
+
+// ---- move: turn-based maneuvers: hotbar name and description
+@move.knockdown = ~Knockdown~
+@move.run = ~Run~
+@move.run_desc = ~Run
+
+Action: 1 (the round's action)
+Range: Personal
+Duration: Until the start of the next turn
+
+The character gives up attacking and spellcasting for the round to cover ground at speed. The full movement allowance is added again to whatever remains this round (31 of 31 becomes 62 of 31), so the character may move up to twice the normal rate. As with any running character, no attack may be made and no spell cast in the same round.~
+@move.withdraw = ~Withdraw~
+@move.withdraw_desc = ~Withdraw
+
+Action: 1 (the round's action)
+Range: Personal
+Duration: Until the start of the next turn
+
+The character backs carefully out of melee, keeping a guard toward every foe in reach. Only one third of the movement left this round remains, and the character moves at a walk, but no opponent may make an attack of opportunity as the character leaves its reach. A character who simply turns and walks away from melee instead allows each foe in reach one free attack.~
+@move.trip = ~Trip~
+@move.trip_desc = ~Trip
+
+Requirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter)
+Action: The first melee attack of the round
+Saving Throw: Death negates
+
+Rather than seeking to wound, the warrior strikes at an opponent's legs and balance. The first melee attack this round is made at a -2 penalty to the attack roll and inflicts no damage. If it hits, the target must save vs. death or be knocked down. A prone creature suffers a 4-point penalty to its Armor Class (+4 to hit it) until its next turn, when it must spend its action regaining its feet. Selecting Trip again before the attack gives up the attempt, and the blow is struck normally.~
+@move.block = ~Block~
+@move.block_desc = ~Block
+
+Requirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter); not Morte
+Action: 1 (the round's action)
+Duration: Until the start of the next turn
+
+The warrior forgoes the attacks remaining this round to parry. Each such attack becomes one block. When a melee attack would hit the warrior, a block is spent: the warrior rolls 1d20 + 4 against its own THAC0, as an attack against Armor Class 4. If that roll succeeds and the die equals or exceeds the attacker's own roll, the blow is turned aside harmlessly. A natural 1 always fails and a natural 20 always succeeds.~
+
+// ---- ct: combat text over creatures
+@ct.miss = ~Miss!~
+@ct.crit_miss = ~Critical Miss!~
+@ct.crit_hit = ~Critical Hit!~
+@ct.takedown_missed = ~{0}: Missed~
+@ct.takedown_failed = ~{0}: Failed~
+@ct.takedown_success = ~{0}: Success~
+
+// ---- die: the attack die
+@die.blocked = ~Blocked!~
+@die.takedown = ~Takedown~
+@die.crit_takedown = ~Critical Hit! Takedown~
+@die.hit_needs = ~Hit  (needs {0})~
+@die.miss_needs = ~Miss  (needs {0})~
+@die.sure = ~Guaranteed hit~
+@die.helpless = ~due to helplessness~
+@die.no_roll = ~no roll needed~
+
+// ---- save: saving throw banners
+@save.spell = ~Spell~
+@save.breath = ~Breath~
+@save.death = ~Death~
+@save.wands = ~Wands~
+@save.polymorph = ~Polymorph~
+@save.save = ~Save~
+@save.success = ~Save Success: {0} ({1})~
+@save.failed = ~Save Failed: {0} ({1})~
+
+// ---- cond: conditions the game has no word for
+@cond.paralyzed = ~Paralyzed~
+@cond.slowed = ~Slowed~
+
+// ---- cls: hover card: the class or stance line
+@cls.mage = ~Mage~
+@cls.fighter = ~Fighter~
+@cls.priest = ~Priest~
+@cls.thief = ~Thief~
+@cls.fighter_mage = ~Fighter / Mage~
+@cls.fighter_priest = ~Fighter / Priest~
+@cls.fighter_thief = ~Fighter / Thief~
+@cls.mage_thief = ~Mage / Thief~
+@cls.companion = ~Companion~
+@cls.hostile = ~Hostile~
+@cls.ally = ~Ally~
+@cls.neutral = ~Neutral~
+
+// ---- key: key names
+@key.num = ~Num {0}~
+@key.backspace = ~Backspace~
+@key.tab = ~Tab~
+@key.pause = ~Pause~
+@key.caps_lock = ~Caps Lock~
+@key.page_up = ~Page Up~
+@key.page_down = ~Page Down~
+@key.end = ~End~
+@key.home = ~Home~
+@key.insert = ~Insert~
+@key.delete = ~Delete~
+@key.scroll_lock = ~Scroll Lock~
+@key.code = ~key {0}~
+
+// ---- engine: the game's own words that this mod reads (dialog.tlk): write them exactly as the game shows them in this language, or the mod will not recognise its messages
+@engine.heal = ~Heal~
+@engine.casts = ~Casts ~
+
+// ---- ab: ability names
+@ab.strength = ~Strength~
+@ab.dexterity = ~Dexterity~
+@ab.constitution = ~Constitution~
+@ab.intelligence = ~Intelligence~
+@ab.wisdom = ~Wisdom~
+@ab.charisma = ~Charisma~
+
+// ---- roll: the roll panel and dialogue rolls
+@roll.check = ~{0} Check~
+@roll.failed_tag = ~{0} - failed~
+@roll.total_bonus = ~Total Bonus  {0}~
+@roll.roll_dice = ~Roll Dice~
+@roll.roll_die_tip = ~Roll the die~
+@roll.back = ~Back~
+@roll.continue = ~Continue~
+
+// ---- lock: lock rolls
+@lock.retry_hour = ~You failed this lock. Try again in {0} hour (or after resting).~
+@lock.retry_hours = ~You failed this lock. Try again in {0} hours (or after resting).~
+@lock.pick_title = ~Lockpicking Check~
+@lock.bash_door = ~Bash the Door~
+@lock.bash_lock = ~Bash the Lock~
+@lock.picking = ~Lockpicking~
+
+// ---- narr: the read-aloud panel (journal, bestiary)
+@narr.bestiary = ~Bestiary~
+@narr.journal = ~Journal~
+@narr.journal_entry = ~Journal entry~
+@narr.paused = ~paused~
+@narr.wait_fight = ~waits for the fight to end~
+@narr.wait_area = ~waits for the new area~
+@narr.wait_voice = ~waits for the other voice~
+@narr.waits = ~waits~
+@narr.kind_why = ~{0} - {1}~
+@narr.go_on = ~Go on reading~
+@narr.pause = ~Pause~
+@narr.next = ~Next lines~
+@narr.skip = ~Skip to the next entry~
+@narr.close = ~Close: stop reading this and the ones waiting~
+@narr.waiting = ~Entries waiting to be read~
+
+// ---- menu: main menu, reveal button, containers
+@menu.reveal_on = ~Reveal details: on (click to turn off)~
+@menu.reveal_off = ~Reveal details: show containers, doors and items, like holding Tab~
+@menu.empty = ~Empty~
+@menu.not_loaded = ~PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log~
+
+// ---- cat: both options windows: the pages
+@cat.start.title = ~Start here~
+@cat.start.blurb = ~Check your install and set up the basics.~
+@cat.combat.title = ~Turn-based combat~
+@cat.combat.blurb = ~Fights play out one turn at a time, with a HUD to match.~
+@cat.hd.title = ~HD art~
+@cat.hd.blurb = ~Upscaled areas, creatures, spell effects and portraits.~
+@cat.light.title = ~Lighting~
+@cat.light.blurb = ~Real lights and shadows on top of the painted areas.~
+@cat.fx.title = ~Effects and gore~
+@cat.fx.blurb = ~Blood, status effects and the big spell scenes.~
+@cat.motion.title = ~Smooth motion~
+@cat.motion.blurb = ~High frame rates and a camera that behaves.~
+@cat.rolls.title = ~Rolls and dialogue~
+@cat.rolls.blurb = ~Dice you can see for dialogue checks, locks and bashing.~
+@cat.party.title = ~Party~
+@cat.party.blurb = ~More than six companions at once.~
+@cat.audio.title = ~Voice and sound~
+@cat.audio.blurb = ~Read-aloud text, examine voice-over and how many sounds can play at once.~
+@cat.game.title = ~Game and controls~
+@cat.game.blurb = ~Engine options and key bindings (Baldur.lua).~
+@cat.advanced.title = ~Advanced~
+@cat.advanced.blurb = ~Testing and debugging switches. Fine-tuning for each feature sits at the bottom of its own page.~
+
+// ---- opt: both options windows: the features (title, blurb, details, their numbers and parts)
+@opt.tbc.enabled.title = ~Turn-based combat~
+@opt.tbc.enabled.blurb = ~Fights go turn by turn: initiative order, a movement budget in feet and one action each. It all runs on the game's own rules, so scripts, spells and items work like they always did.~
+@opt.tbc.enabled.details = ~When a hostile gets close to the party, the game switches to turns. Everyone in range rolls initiative and goes in that order.
+
+# Switching in play
+Not every fight needs turns. The Turn-based / Real-time combat button on top of the bar (or Home) switches to real time with pause and back, whenever you like, even in the middle of a fight. The hotbar, the hover card and the hit chance by the cursor stay in real time. Foes you were fighting keep fighting after the switch. The game remembers your choice.
+
+# On your turn
+- Walk up to your movement budget (31 ft by default). The line on the floor shows the cost before you click.
+- Take one action: attack, cast, use an item or a maneuver. A character with more than one attack per round swings them all with that action. A potion from the inventory is that action too, and only the character whose turn it is can drink one.
+- Press End (or the End Turn button) when you're done.
+
+# What stays the same
+Hit rolls, damage, saves, spell effects and scripts are the engine's own. A buff that lasts 5 rounds lasts 5 of your turns. When the last foe is down or gone, the game goes back to real time.
+
+# The sliders
+Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin too late, lower it if they start before you've even seen the enemy.~
+@opt.tbc.enabled.tune.tbc.start_radius = ~A fight starts this close~
+@opt.tbc.enabled.tune.tbc.join_radius = ~Others join this close~
+@opt.tbc.enabled.tune.tbc.leave_radius = ~A foe has left the fight past~
+@opt.tbc.enabled.tune.tbc.move_feet = ~Movement per turn~
+@opt.tbc.enabled.sub.tbc.turn_based = ~Fights are turn-based (off: real time with pause, the HUD stays)~
+@opt.tbc.hud.title = ~Combat HUD~
+@opt.tbc.hud.blurb = ~Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a card for whoever you point at.~
+@opt.tbc.hud.details = ~# What you get
+- Turn order along the top, with each creature's bestiary picture. It fills red as they take damage, goes grey once they've acted or while they can't, and shows their buffs and debuffs underneath. When something dies, its card drops out and the rest close up.
+- A turn strip: is your action used, attacks left, feet of movement left, and End Turn.
+- A hotbar with weapons, spells, items, abilities and maneuvers. Two rows a page, arrows for more.
+- A hover card on whoever you point at: name, health, conditions. Show it always, only in fights, or never.
+- The game's own name and health over the head is off: the card says the same. Turned on, it only shows when the card doesn't.
+- The chance to hit next to the cursor when you point at an enemy. Outside turn-based fights it's for the first party member you have selected.
+
+# Bottom bar layout
+With the layout switch on, party portraits move into a column on the left edge with their buffs next to them, and the hotbar takes their place in the bottom bar. Off keeps the game's own bar and shows the hotbar only in fights.~
+@opt.tbc.hud.tune.tbc.hover_card = ~Hover card: 0 never, 1 in fights, 2 always~
+@opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits on the left, hotbar in the bottom bar~
+@opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Hit chance by the cursor in real time too~
+@opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" under the turn order~
+@opt.tbc.hud.sub.tbc.card_death = ~Dead creatures' cards drop out of the turn order~
+@opt.tbc.hud.sub.tbc.card_grey = ~Grey cards for whoever already acted or can't act~
+@opt.tbc.hud.sub.tbc.card_statuses = ~Buffs and debuffs under the turn order cards~
+@opt.tbc.hud.sub.tbc.hover_subtitle = ~Class or Hostile / Neutral under the card's name~
+@opt.tbc.hud.sub.tbc.hover_level = ~Level after the card's name~
+@opt.tbc.hud.sub.tbc.head_text = ~The game's name and health over the head when the card is hidden~
+@opt.tbc.opportunity_attacks.title = ~Attacks of opportunity~
+@opt.tbc.opportunity_attacks.blurb = ~Walk away from someone in melee and they get a free swing at you. The move preview warns you first.~
+@opt.tbc.opportunity_attacks.details = ~# How it works
+- Starting a walk inside an enemy's melee reach and leaving it provokes. The walker stops, every enemy it leaves gets one swing, then it walks on.
+- Just passing through someone's reach later on the path doesn't count.
+- Each creature gets one of these swings until its own next turn, however many attacks it normally has.
+- Sleeping or knocked-down creatures don't react. Neither do Nordom (crossbows) or Ignus (fire).
+
+# Avoiding it
+Use Withdraw (a maneuver) before you walk away. The move preview says "Provokes attack of opportunity" when a path would provoke.~
+@opt.tbc.maneuvers.title = ~Maneuvers~
+@opt.tbc.maneuvers.blurb = ~Run, Withdraw, Block and Trip on the hotbar. Each one uses your action. Enemies use them too.~
+@opt.tbc.maneuvers.details = ~Maneuvers sit at the start of the hotbar. Each one costs your action for the turn.
+
+# Run
+Double your movement this turn. With 31 ft left you get 62.
+
+# Withdraw
+Back off safely: you keep a third of the movement you had left and walk, but nobody gets an attack of opportunity on you until your next turn. Party only.
+
+# Block
+Fighters only (not Morte or Nordom). The attacks you have left this round become blocks until your next turn. Each melee hit on you uses one: you roll a d20, and the hit is stopped if that roll would hit AC 4 with your THAC0 and comes up at least as high as the attacker's.
+
+# Trip
+Fighters only. Click it, then attack. Your first swing gets -2 to hit and does no damage. If it hits, the target saves vs. death or falls down:
+- Everyone gets +4 to hit it while it's down.
+- It gets up at the start of its next turn, and that uses its action.
+- Click Trip again before you swing to cancel it.
+
+# Enemies
+Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough fighters (THAC0 15 or better) can knock you down the same way, without the -2.~
+@opt.tbc.maneuvers.sub.tbc.ground_fx = ~Dust and smoke rings under Run and Withdraw~
+@opt.tbc.swarm.title = ~Swarms act together~
+@opt.tbc.swarm.blurb = ~Weak enemies of the same kind that are next to each other in the turn order take their turns at the same time, so a pack of cranium rats doesn't take all day.~
+@opt.tbc.swarm.details = ~# Who swarms
+Everyone still rolls their own initiative. When an enemy's turn comes up and the next ones in the order are the same kind, they all go at once. If a party member or a different enemy sits between two rats, those two rats act separately.
+
+# Who always acts alone
+- Anyone with mage or priest spells, like the rat that leads a pack.
+- Enemies with a lot of HP next to your party. The same thug can be a real opponent early on and part of a mob later.
+- Enemies worth a lot of XP at your strength. Some of them hit hard even with few HP.
+- Enemies too far from the first one to fit on the same screen.
+
+Each one still gets its own movement, action and attack rolls, and each can provoke its own attack of opportunity.~
+@opt.tbc.swarm.tune.tbc.swarm_max = ~At once, at most~
+@opt.tbc.swarm.tune.tbc.swarm_hp = ~Weak: HP up to this share of your party's average~
+@opt.tbc.dice_panel.title = ~Attack dice~
+@opt.tbc.dice_panel.blurb = ~A d20 spins above the bar while someone swings, then lands on the real roll. Gold on a crit, red on a natural 1. It's only a display, nothing waits for it.~
+@opt.tbc.dice_panel.details = ~The die shows the engine's own attack roll as "[d20] + modifier = total", with hit or miss under it.
+
+- Gold on a critical hit, red on a natural 1.
+- Attacks of opportunity get it too.
+- A helpless target (asleep, held) is hit without a roll. The die stays still and says why.
+
+Attacks are never held up waiting for it.~
+@opt.tbc.initiative_dice.title = ~Initiative dice~
+@opt.tbc.initiative_dice.blurb = ~When a fight starts, everyone's initiative d10 gets thrown across the screen. It's only for show, the turn order is the same either way. Off by default because it's a lot.~
+@opt.tbc.initiative_dice.details = ~The dice come in from the edge of the screen, bounce, sometimes knock into each other, and stop on the number each creature rolled, with its name underneath.
+
+- Foes roll red dice. Each companion has a die of their own.
+- The turn order portraits show up once the dice are gone.
+- The rolls and the order don't change. Turn it off if it gets old.~
+@opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Dice sounds~
+@opt.tbc.combat_text.title = ~Floating combat text~
+@opt.tbc.combat_text.blurb = ~Damage numbers in the colour of their damage type, heals, misses, crits and status names. They stay where the creature's head was instead of floating up.~
+@opt.tbc.combat_text.details = ~# What shows
+- Damage as a plain number: white for weapons, coloured by type for fire, cold, acid and the rest.
+- Heals in green.
+- "Miss!", "Critical Miss!" and "Critical Hit!".
+- A buff or debuff's name when it starts, struck through when it ends.
+- The name of the spell someone casts.
+
+Numbers from one weapon hit add up into one. Text sits still and fades after about 2.5 seconds. Off brings back the game's rising text.~
+@opt.tbc.save_banner.title = ~Saving throw banner~
+@opt.tbc.save_banner.blurb = ~Every saving throw, made or failed, shows over the creature with its roll and type, like "Save Success: 18 (Death)".~
+@opt.tbc.save_banner.details = ~A d20 tumbles in a hexagon over the creature and turns into the result. It stays about 3 seconds, then fades.
+
+- Shows for made and failed saves. The game only told you about made ones.
+- Replaces the engine's "Save vs. death : 18" line.
+- Works out of fights too.~
+@opt.tbc.save_banner.sub.tbc.save_sounds = ~Success and failure sounds~
+@opt.tbc.conditions.title = ~Conditions~
+@opt.tbc.conditions.blurb = ~Paralyzed, unconscious, stunned, blinded and the rest get a name. It pops up over the creature, sits on its hover card and next to the portraits.~
+@opt.tbc.conditions.details = ~Conditions are named for what they do, whatever caused them. A hold, a sleep spell and a stun each show up as the condition they cause, so you can tell at a glance who can't act.
+
+- The name pops up when it starts and is struck through when it ends.
+- It's listed under the health bar of whoever you point at, and next to the portraits.
+- With the lie-down switch, unconscious creatures fall over and get up when they wake. In the game they sleep standing.
+
+Off lists only the spells and items on someone.~
+@opt.tbc.conditions.sub.tbc.lie_down = ~Unconscious creatures fall over and get back up~
+@opt.tbc.camera_follow.title = ~Camera follows the turn~
+@opt.tbc.camera_follow.blurb = ~The camera pans to whoever's turn it is and follows them while they move.~
+@opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Follow smoothly at your frame rate~
+@opt.hires.areas.title = ~HD areas~
+@opt.hires.areas.blurb = ~Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.~
+@opt.hires.areas.details = ~All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, travel spots and everything else work exactly as before.
+
+Areas without an HD version stay as they were. Needs the HD areas download.~
+@opt.hires.sprites.title = ~HD creatures~
+@opt.hires.sprites.blurb = ~Upscaled creature animations. The Nameless One, the companions and most of the street, still lit and tinted by the game.~
+@opt.hires.sprites.details = ~Creatures with an HD version are drawn from it, at four times the detail. Colours, tints, the day and night light, fading and wall clipping still come from the game, so a poisoned or invisible creature looks the way it should.
+
+Creatures without one stay as they are. Needs the HD creatures download.~
+@opt.hires.effects.title = ~HD spell effects~
+@opt.hires.effects.blurb = ~Spells and effects drawn at four times the detail, with the same blending and timing.~
+@opt.hires.effects.details = ~Fire, lightning, missiles, hammers and the rest are drawn from HD versions, with the same blending, glow and timing as the originals. Effects without one stay as they are. Needs the HD effects download.~
+@opt.hires.animations.title = ~HD area animations~
+@opt.hires.animations.blurb = ~Candles, fires, portals and machines redrawn to match the HD areas.~
+@opt.hires.animations.details = ~The moving parts of the areas (flames, smoke, portals, machines, water) get HD versions too, so they don't look blurry next to the HD backgrounds. Needs the HD area animations download.~
+@opt.hires.portraits.title = ~HD portraits~
+@opt.hires.portraits.blurb = ~Paperdolls, character sheet portraits and the faces on the bottom bar.~
+@opt.hires.portraits.details = ~The inventory paperdolls, the portraits on the character sheet and the animated faces on the bottom bar get sharper versions. If the files aren't installed you get the originals. Needs the HD portraits download.~
+@opt.lighting.enabled.title = ~Dynamic lighting~
+@opt.lighting.enabled.blurb = ~Torches, spells and the sky light the scene for real. Creatures get shadows, walls block light, and night looks like night. Needs the lighting download.~
+@opt.lighting.enabled.details = ~Each area comes with a height map, surface normals and the positions of its lights. From that the scene is lit every frame:
+- Lights reach up walls and stop behind them.
+- Creatures are lit by what's near them and cast shadows.
+- Night gets cool moonlight and dusk gets a warm cast, instead of a flat blue tint.
+
+It's only a picture: stealth and everything else the game checks still uses the original light.
+
+# The sliders
+- Light strength: how bright torches and other lights are.
+- Darkness of unlit parts: 0 keeps the original brightness, 100 is the intended look.
+- Night brightness: how much of the day's light is left at night.~
+@opt.lighting.enabled.tune.lighting.light_gain = ~Light strength~
+@opt.lighting.enabled.tune.lighting.ambient = ~Darkness of unlit parts~
+@opt.lighting.enabled.tune.lighting.night_level = ~Night brightness~
+@opt.lighting.key_shadows.title = ~Creature shadows~
+@opt.lighting.key_shadows.blurb = ~Creatures cast a shadow from the sun or moon, shaped like the creature.~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_strength = ~Strength~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_length = ~Length~
+@opt.lighting.point_shadows.title = ~Shadows from nearby lights~
+@opt.lighting.point_shadows.blurb = ~Torches, lamps, braziers and spell lights each throw creatures' shadows away from them. The lower the light, the longer the shadow.~
+@opt.lighting.bloom.title = ~Bloom~
+@opt.lighting.bloom.blurb = ~A soft glow around bright things: flames, spells, Ignus.~
+@opt.lighting.bloom.tune.lighting.bloom_strength = ~Strength~
+@opt.lighting.fx_lights.title = ~Spell lights~
+@opt.lighting.fx_lights.blurb = ~Spells light up the area around them while they're on screen.~
+@opt.lighting.fx_lights.tune.lighting.fx_light_gain = ~Strength~
+@opt.lighting.anim_lights.title = ~Torches and orbs~
+@opt.lighting.anim_lights.blurb = ~Animated torches, crucibles, glowing orbs and portals light the room while they burn.~
+@opt.lighting.anim_lights.details = ~The torches and orbs placed in an area light their surroundings as long as the game shows them. One that only burns at night only lights at night.
+
+Each one replaces the generic light baked into the area at that spot, so nothing gets lit twice.~
+@opt.lighting.day_night.title = ~Day and night~
+@opt.lighting.day_night.blurb = ~Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.~
+@opt.lighting.atmosphere.title = ~Atmosphere~
+@opt.lighting.atmosphere.blurb = ~Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Strength~
+@opt.gore.enabled.title = ~Blood and gore~
+@opt.gore.enabled.blurb = ~Hits spray what the creature is made of: blood, bone chips, sparks, embers. It stains the floor and lingers. Crits get a bigger spray.~
+@opt.gore.enabled.details = ~What comes out depends on what the creature is made of:
+- Flesh and leather bleed. Armour over a body gives blood and sparks.
+- Vhailor and constructs spark. Morte and skeletons throw bone dust and chips.
+- Stone gives grit, spirits wisps, shadows smoke, and Ignus embers.
+
+Blood and chips land on the floor under the creatures and stay for a while (the slider).~
+@opt.gore.enabled.tune.gore.linger = ~Stains last~
+@opt.gore.enabled.tune.gore.particle_scale = ~Amount~
+@opt.gore.enabled.sub.gore.crits = ~Bigger spray on critical hits~
+@opt.gore.drips.title = ~Bleeding~
+@opt.gore.drips.blurb = ~Creatures below 75% health drip blood where they stand. The lower their health, the faster it drips.~
+@opt.gore.drips.details = ~From half a drop to five drops a second, depending on how hurt the creature is. Each drop leaves a stain. Bone, metal and spirits don't bleed, so Morte stays clean.~
+@opt.statusfx.enabled.title = ~Status effect visuals~
+@opt.statusfx.enabled.blurb = ~Fear, stun, blindness, poison and silence get effects of their own instead of a colour pulse.~
+@opt.statusfx.enabled.details = ~Each status gets its own effect while it lasts. Turn off the ones you don't want.
+
+- Fear and horror: a violet skull screaming over the head.
+- Stun: a burst of lightning, then stars circling the head.
+- Paralysis: a yellow glow pulsing until it can move again.
+- Blindness: glints growing round the head.
+- Poison: venom dripping down from the chest.
+- Silence: white sparks spiralling into a burst.
+- Magic resistance: a mantle of blue panes when a spell is resisted.
+
+Other colour glows from timed spells show for a moment and stop, so nobody stays green for a minute.~
+@opt.statusfx.enabled.tune.statusfx.size = ~Size~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Fear: a screaming skull over the head~
+@opt.statusfx.enabled.sub.statusfx.stun = ~Stun: stars circling the head~
+@opt.statusfx.enabled.sub.statusfx.paralysis = ~Paralysis: a yellow glow~
+@opt.statusfx.enabled.sub.statusfx.blind = ~Blindness: glints round the head~
+@opt.statusfx.enabled.sub.statusfx.poison = ~Poison: venom dripping from the chest~
+@opt.statusfx.enabled.sub.statusfx.silence = ~Silence: white sparks~
+@opt.statusfx.enabled.sub.statusfx.resist = ~Spell resisted: a mantle of blue panes~
+@opt.statusfx.enabled.sub.statusfx.resist_sound = ~Spell resisted: a sound~
+@opt.statusfx.damage.title = ~Damage hit effects~
+@opt.statusfx.damage.blurb = ~Fire burns, cold leaves frost, lightning crawls over the body, acid runs down. They grow with the damage.~
+@opt.statusfx.damage.details = ~- Fire: a burst of flame, fire on the body, embers and smoke.
+- Magic fire: a white-hot ball and golden flames.
+- Cold: ice shards, frost dust and mist. Magic cold adds lumps of ice.
+- Electricity: arcs crawling over the body.
+- Acid: sticks to the chest and runs down.
+- Poison: a green cloud.
+
+Weapon hits and plain magic damage show nothing extra. Under 5 damage is small, 20 or more is the full thing. Every one is gone within two seconds.~
+@opt.statusfx.damage.sub.statusfx.damage_light = ~Each hit lights the scene for a moment~
+@opt.statusfx.damage.sub.statusfx.distortion = ~Heat shimmer and frost in the air~
+@opt.statusfx.damage.sub.statusfx.spell_distortion = ~The same on the game's fire and cold spells~
+@opt.cinematic.keep_ui.title = ~Keep the HUD in big spells~
+@opt.cinematic.keep_ui.blurb = ~The interface stays on screen while big spells like Ax of Torment play.~
+@opt.cinematic.keep_ui.details = ~PST's big spells stop the world while they play and hide the interface. With this the action bar, portraits and turn panels stay on screen. You still can't click anything until the spell is over, same as the game.~
+@opt.cinematic.soft_flash.title = ~Softer screen flashes~
+@opt.cinematic.soft_flash.blurb = ~Spell flashes go see-through instead of turning the whole screen white or blue.~
+@opt.cinematic.soft_flash.details = ~Ax of Torment flashes blue on every blow, Call Lightning white, Bladestorm and others their own colour. In the game each flash is a solid frame. Here it's drawn over the scene instead.
+
+- 100% = solid, like the game.
+- 40% = a clear flash you can see through (the default).
+- Lower = a light tint.
+
+The white-outs of Rune of Torment, Meteor Storm and Celestial Host become a white veil over the scene too.~
+@opt.cinematic.soft_flash.tune.cinematic.flash_strength = ~Strength~
+@opt.cinematic.no_zoom.title = ~No zoom in big spells~
+@opt.cinematic.no_zoom.blurb = ~Spells like Rune of Torment and Power Word Kill don't zoom the camera in. A few spells painted for the zoom still use it.~
+@opt.cinematic.no_zoom.details = ~Rune of Torment, Power Word Kill, Bladestorm, Desert Hell and others zoom in while they play. With this they don't, and the camera still follows them.
+
+Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures are painted for the zoomed view and look cut off without it.~
+@opt.smooth.interpolation.title = ~Smooth movement~
+@opt.smooth.interpolation.blurb = ~Creatures and projectiles glide between steps instead of hopping. The game runs at its normal speed underneath.~
+@opt.smooth.interpolation.details = ~The game moves a walker one step every other tick, about 15 times a second. With this, frames in between are drawn at your display's rate, so everything slides instead of hopping.
+
+Game logic, scripts, saves and combat timing stay exactly the same. What you see is about one step behind the game's own state, too little to notice.~
+@opt.smooth.interpolation.tune.smooth.frame_rate = ~Frame rate (0 = your display)~
+@opt.smooth.key_scroll.title = ~Even keyboard scrolling~
+@opt.smooth.key_scroll.blurb = ~The camera scrolls at one speed in every direction, diagonals too, at any frame rate.~
+@opt.smooth.key_scroll.details = ~In the game, up and down scroll slower than left and right, diagonals slower still, and left is faster than right. Some key combinations also get dropped. With this every direction is the same speed and every key you hold counts.~
+@opt.smooth.edge_scroll.title = ~Even edge scrolling~
+@opt.smooth.edge_scroll.blurb = ~The same for scrolling with the mouse at the edge of the screen.~
+@opt.smooth.lock_camera.title = ~Steady lock camera~
+@opt.smooth.lock_camera.blurb = ~The scroll-lock camera keeps the creature still on screen while the world glides past.~
+@opt.smooth.portraits.title = ~Smooth portrait faces~
+@opt.smooth.portraits.blurb = ~The animated faces on the bottom bar run at 60 frames a second. Needs the HD portraits.~
+@opt.smooth.effects.title = ~Smooth spell effects~
+@opt.smooth.effects.blurb = ~Spell effects move between their pictures at your full frame rate. Needs the HD effects.~
+@opt.dialogue.rolls.title = ~Dialogue ability rolls~
+@opt.dialogue.rolls.blurb = ~A reply that's hidden only because an ability is too low shows up greyed out. Click it to roll a d20 for it.~
+@opt.dialogue.rolls.details = ~Some replies only show up if the Nameless One's Strength, Dexterity, Constitution, Intelligence, Wisdom or Charisma is high enough. With this they show up anyway, greyed out, with the ability they need.
+
+# The roll
+- You roll a d20 and add (ability - 10) / 2.
+- The target is (needed - 10) x 2, and never below 10.
+- A natural 20 always wins, a natural 1 always loses.
+
+# What a win does
+The replies are checked again as if your ability were high enough, for that one line of dialogue. The dialogue goes on exactly as the game would have it with the higher stat.
+
+Replies hidden for other reasons (a quest not done, a choice you made) stay hidden. Sounds play with the result.~
+@opt.locks.rolls.title = ~Lock rolls~
+@opt.locks.rolls.blurb = ~Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.~
+@opt.locks.rolls.details = ~When a party member reaches a locked door or chest to pick or bash it, the game pauses and the roll panel comes up.
+
+# Picking
+d20 + lockpicking / 5 + luck, against 10 + the lock's difficulty / 5.
+
+# Bashing
+d20 + (Strength - 10) / 2 + luck, against 12 + difficulty / 4. 18/xx Strength adds +1 to +3.
+
+A natural 20 always opens, a 1 always fails. After a failed roll that character can try the same lock again after the hours on the slider (a rest passes 8). Locks that need a key still need it.~
+@opt.locks.rolls.tune.locks.retry_hours = ~Try again after~
+@opt.rolls.die_3d.title = ~3D die~
+@opt.rolls.die_3d.blurb = ~The roll panel's d20 tumbles in real 3D and lands on the rolled number. Off uses a flat, pre-drawn die.~
+@opt.party.enabled.title = ~Bigger party~
+@opt.party.enabled.blurb = ~Up to eight party members at once, with the record, inventory, spell and map screens to match.~
+@opt.party.enabled.details = ~The Nameless One and all seven companions can travel together. Joining, leaving, scripts, saves and portraits all use the game's own code, just with room for eight.
+
+The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move apart to make room for eight, however many you have. Single player only.~
+@opt.party.enabled.tune.party.size = ~Party size~
+@opt.party.formation8.title = ~Eight-place formations~
+@opt.party.formation8.blurb = ~Every formation gets an eighth place, so the last member walks in line instead of wandering behind.~
+@opt.party.formation8.details = ~The game's formations have seven places. Without this, the eighth member keeps whatever spot it was in and faces any which way. With it, every formation has a proper eighth place and facing, turned with the rest of the party.~
+@opt.party.player_series.title = ~Dialogues for all eight~
+@opt.party.player_series.blurb = ~Scenes that do something for each party member in turn (Mebbeth's heal, the wish scroll) include members 7 and 8.~
+@opt.voice.examine.title = ~Examine voice-over~
+@opt.voice.examine.blurb = ~Clicking an info point plays its voiced line, using the game's own sound files.~
+@opt.voice.cut.title = ~Cut old lines off~
+@opt.voice.cut.blurb = ~A new line or a new dialogue stops the one still playing, so voices don't talk over each other.~
+@opt.voice.quests.title = ~Read quests aloud~
+@opt.voice.quests.blurb = ~The Nameless One reads the quest entry you pick.~
+@opt.voice.journal.title = ~Read the journal aloud~
+@opt.voice.journal.blurb = ~A speaker icon next to each journal entry. Click it and the Nameless One reads it.~
+@opt.voice.bestiary.title = ~Read the bestiary aloud~
+@opt.voice.bestiary.blurb = ~A narrator reads the creature or companion you pick.~
+@opt.voice.items.title = ~Read item descriptions~
+@opt.voice.items.blurb = ~The narrator reads the description, not the numbers.~
+@opt.voice.spells.title = ~Read spell descriptions~
+@opt.voice.spells.blurb = ~The same for spells and abilities.~
+@opt.voice.biography.title = ~Read biographies~
+@opt.voice.biography.blurb = ~Each character reads their own on the character screen.~
+@opt.voice.narration.title = ~Read-aloud panel~
+@opt.voice.narration.blurb = ~A few seconds after a new journal or bestiary entry, a small panel shows it and reads it out. It waits out fights, dialogues and menus.~
+@opt.voice.narration.details = ~The panel shows the entry's title, picture and text while it's read.
+
+- Pause it, skip to the next entry or close it.
+- Drag it wherever you like. It remembers the spot.
+- More entries wait in line (+1, +2).
+- It holds during dialogues, fights, area changes and menu screens, then picks up where it stopped.~
+@opt.voice.narration.tune.voice.narration_delay_ms = ~Wait before reading~
+@opt.voice.narration.sub.voice.narration_journal = ~New journal entries~
+@opt.voice.narration.sub.voice.narration_bestiary = ~New bestiary entries~
+@opt.sound.cast_chants.title = ~Spell chants~
+@opt.sound.cast_chants.blurb = ~Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant stops when the spell goes off or gets interrupted.~
+@opt.sound.cast_chants.details = ~Each spell gets the chant of its school, the way Baldur's Gate II picks them. Spells that exist in both games use Baldur's Gate II's choice (all the cure spells chant necromancy there), the rest go by the school of their casting glow.
+
+- Only male and female casters chant. Spellcasting cranium rats, Many-as-One and anything else that's neither stay quiet.
+- Quick spells get the short background chant, slow ones the voiced one.
+- Script effects and innate tricks like Morte's taunts have no chant.
+- The Nameless One and his companions never chant, in your party or not.
+- Anyone who already has their own casting lines, like Ravel or Trias, keeps them instead.~
+@opt.sound.max_voices.title = ~Sounds at once~
+@opt.sound.max_voices.blurb = ~How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose footsteps and hits.~
+@opt.sound.max_voices.details = ~When the game runs out of sound slots, a new sound only plays if it's more important than one already playing. In a big fight that means missing swings and footsteps.
+
+64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts.~
+@opt.sound.max_voices.tune.sound.max_voices = ~Sounds~
+@opt.action_wasd.title = ~WASD camera keys~
+@opt.action_wasd.blurb = ~W A S D scroll the camera. The keys that were on those letters move: Mage Spells to B, Character Stats to R, Attack to F, Always Run to Z. Everything else stays put.~
+@opt.lua_program_options_disable_cosmetic_attacks.title = ~Disable cosmetic attacks~
+@opt.lua_program_options_disable_cosmetic_attacks.blurb = ~Between real attacks, fighters play extra swings that roll nothing and deal nothing. With turn-based combat every swing you see should be one roll, so this keeps fights readable.~
+@opt.lua_game_options_always_run.title = ~Always run~
+@opt.lua_game_options_always_run.blurb = ~Characters run instead of walk. Hold the toggle key (Z with the WASD keys) to flip it.~
+@opt.lua_game_options_allow_spacebar_in_dialog.title = ~Space bar in conversations~
+@opt.lua_game_options_allow_spacebar_in_dialog.blurb = ~Space works like the Continue button while someone's talking, so you can get through long conversations without the mouse.~
+@opt.lua_game_options_allow_spacebar_in_dialog.details = ~One of the engine's own options that the game's options screen doesn't show. It's saved in Baldur.lua.
+
+- Space moves the conversation on when there's only Continue to click.
+- Outside conversations Space does what it always did.
+- Changing it here takes effect at once. In the options window, close the game first: it rewrites Baldur.lua when it exits.~
+@opt.menu.reveal_button.title = ~Reveal details button~
+@opt.menu.reveal_button.blurb = ~A small magnifier above the right end of the bottom bar. Click it and containers, doors and items stay lit up as if you were holding Tab. Click again to turn it off.~
+@opt.menu.reveal_button.details = ~It's the button from the game's tablet interface, so you don't have to keep Tab held down.
+
+- Works in and out of fights, turn-based or not.
+- Not shown with the tablet interface's own bar, which has it already.
+- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started.~
+@opt.locks.container_colors.title = ~Empty containers: grey and an 'Empty' hint~
+@opt.locks.container_colors.blurb = ~Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight tint on their items, so you can see what's worth a look.~
+@opt.locks.container_colors.details = ~- Works when you point at a container, hold Tab or use the Reveal details button.
+- The green outline you get with the thieving cursor stays as it is.
+- Trapped containers you've spotted still get their red outline too.~
+@opt.menu.title.title = ~Main menu title~
+@opt.menu.title.blurb = ~The title on the main menu says Torment Forever.~
+@opt.menu.ingame_options.title = ~Options inside the game~
+@opt.menu.ingame_options.blurb = ~A PST Forever button on the game's options screen and in the main menu's Options list. It opens a panel where you can switch features and change their numbers while you play.~
+@opt.menu.ingame_options.details = ~# Where
+- In a game: Esc (or the options button), then PST Forever at the bottom right.
+- At the main menu: Options, then PST Forever.
+
+# What applies when
+Most changes take effect at once. Ones marked with * need a restart of the game, because they decide what the mod hooks into while the game starts. The panel tells you when a restart is waiting.
+
+Everything is saved to pst_forever.ini, the same file this window edits. The Advanced rows are only here, in this window.~
+@opt.text.world_size.title = ~World text the size of the interface text~
+@opt.text.world_size.blurb = ~The texts over the world (clicking a "?" info point and the other floating world texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the Font Size slider, so the two never match. With this on they are drawn at the size the interface texts use, and one slider fits all.~
+@opt.text.world_size.details = ~It was like this in the game before the mod: the world text has its own size (10), the interface text has another (14), and the Font Size slider scales both, so the question-mark texts stay smaller than the dialogues and the journal at every setting.
+
+- With this on, the question-mark texts are the size of the dialogues and the journal, and the slider moves them together.
+- The other floating world texts (the script DisplayText messages, the pause notice, the floating combat texts) get the interface size too.
+- Turning it off here puts the world text back to the size the game gives it, the game's own font settings included, for the texts shown from then on.~
+
+// ---- unit: both options windows: units after numbers
+@unit.px = ~px~
+@unit.ft = ~ft~
+@unit.s = ~s~
+@unit.fps = ~fps~
+@unit.h = ~h~
+@unit.ms = ~ms~
+
+// ---- row: both options windows: settings without a card (Advanced)
+@row.tbc.end_turn_key.label = ~End turn key~
+@row.tbc.end_turn_key.text = ~The key that ends your turn, as a Windows key code. 0x23 is End. Change it if End is awkward on your keyboard.~
+@row.tbc.mode_key.label = ~Turn-based / real time key~
+@row.tbc.mode_key.text = ~The key that switches fights between turn-based and real time with pause, as a Windows key code. 0x24 is Home, 0 means no key (the button on top of the bar still works).~
+@row.tbc.round_effects.label = ~Effects tick per turn~
+@row.tbc.round_effects.text = ~Buffs, debuffs and damage over time move on one round at the start of their owner's turn. Leave it on: without it, durations run on the clock while everyone waits, and a 5-round buff can be gone before you use it.~
+@row.tbc.round_seconds.label = ~Seconds per round~
+@row.tbc.round_seconds.text = ~How much game time one round is. 5 is the game's own round. Leave it.~
+@row.tbc.run.label = ~Everyone runs in a fight~
+@row.tbc.run.text = ~Fights go faster when nobody strolls. Movement in feet is the same either way.~
+@row.tbc.run_scale.label = ~Run speed for walkers~
+@row.tbc.run_scale.text = ~How fast creatures without a run animation move when everyone runs. 11 matches the others.~
+@row.tbc.hover_engine_hits.label = ~Hit chance from the real roll~
+@row.tbc.hover_engine_hits.text = ~The % to hit next to the cursor comes from the game's own attack roll, so armour against your weapon type, luck and range all count. Leave it on, the other way is a rough guess from THAC0 and AC.~
+@row.tbc.click_through.label = ~Click through text over the world~
+@row.tbc.click_through.text = ~Health bars, damage numbers and other text don't block your clicks, so you can still pick the creature under them.~
+@row.tbc.combat_sight.label = ~See everyone in the fight~
+@row.tbc.combat_sight.text = ~Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for.~
+@row.tbc.sight_radius.label = ~Fog lifted round each foe~
+@row.tbc.sight_radius.text = ~In pixels. 448 is how far a party member sees.~
+@row.tbc.select_voice.label = ~Voice line at turn start~
+@row.tbc.select_voice.text = ~A party member says their selection line when their turn starts, like when you click their portrait.~
+@row.tbc.no_bored.label = ~No bored lines in fights~
+@row.tbc.no_bored.text = ~Stops "I'm bored" lines while everyone waits for their turn, which would otherwise happen a lot.~
+@row.tbc.mop_shots.label = ~Missile of Patience shots~
+@row.tbc.mop_shots.text = ~How many shots the hovering Missile of Patience gets in a fight. The turn waits while it hovers. 0 = unlimited until it runs out, like real time, which can stall a turn.~
+@row.tbc.path_glow.label = ~Glowing move line~
+@row.tbc.path_glow.text = ~The move preview on your turn is drawn as light on the floor, under the creatures. Off draws plain lines on top of everything.~
+@row.tbc.too_far.label = ~"Too far!" warning~
+@row.tbc.too_far.text = ~Aim at someone you can't reach with the feet you have left and the line turns red with "Too far!", and the click costs nothing. Without it the order just waits, because the game won't walk you past your budget.~
+@row.tbc.battle_music.label = ~Keep the battle music going~
+@row.tbc.battle_music.text = ~The battle theme plays for the whole fight instead of dropping out between turns.~
+@row.tbc.no_push.label = ~No pushing in fights~
+@row.tbc.no_push.text = ~Walkers never push someone in the fight aside. Turns stand still, so pushing would make people run in place.~
+@row.tbc.smart_paths.label = ~Walk around people~
+@row.tbc.smart_paths.text = ~A path through creatures that won't step aside goes round them instead. Without it walkers can wiggle on the spot.~
+@row.tbc.attack_spots.label = ~Pick good attack spots~
+@row.tbc.attack_spots.text = ~Someone who has to go around the crowd takes the closest spot they can hit from, avoids opportunity attacks if they can, and stops once they're in reach. Archers keep their distance. Without it they walk right up to the target.~
+@row.tbc.rat_pass.label = ~Cranium rats climb over each other~
+@row.tbc.rat_pass.text = ~In turn-based fights a pack of cranium rats isn't stuck behind its own front row. They never stop on top of each other, and nobody else can walk through anyone.~
+@row.tbc.keep_queue.label = ~Keep script queues~
+@row.tbc.keep_queue.text = ~What a creature's script planned after its turn ended (a spell, a variable it sets) runs on its next turn. Leave it on: dropping it can break scripted fights.~
+@row.tbc.instant_free.label = ~Instant actions are free~
+@row.tbc.instant_free.text = ~Script actions that take no time in real time (messages, rewards, doors, a puff of smoke) don't use up a creature's turn. Leave it on so scripted foes still attack.~
+@row.tbc.stranded_end.label = ~End turns out of movement~
+@row.tbc.stranded_end.text = ~A creature out of feet that still wants to walk ends its turn after a moment, instead of standing there for about 12 seconds.~
+@row.tbc.neutral_stands.label = ~Neutrals stand~
+@row.tbc.neutral_stands.text = ~A neutral pulled into a fight whose script does nothing just stands, like in real time, instead of attacking you.~
+@row.tbc.nudge_sees.label = ~Idle foes skip the invisible~
+@row.tbc.nudge_sees.text = ~A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility still protects you.~
+@row.tbc.handback_attack.label = ~Foes keep fighting in real time~
+@row.tbc.handback_attack.text = ~When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, so they don't just stand there.~
+@row.tbc.inventory_items.label = ~Inventory potions use your action~
+@row.tbc.inventory_items.text = ~In a turn-based fight, drinking a potion from the inventory uses that character's action, and only the character whose turn it is can do it.~
+@row.tbc.start_sees.label = ~Fights start on sight~
+@row.tbc.start_sees.text = ~A foe starts a fight only if your party can see it. Leave it on, otherwise guards behind a closed door can start a fight.~
+@row.tbc.cutscene_handback.label = ~Cutscenes end fights~
+@row.tbc.cutscene_handback.text = ~A cutscene ends a running fight and no fight starts until it's over. Cutscenes move creatures around and need real time.~
+@row.tbc.script_timers.label = ~Script timers per round~
+@row.tbc.script_timers.text = ~Creature script timers run one round per round, like effects. Off, a 30-second timer lasts about twice as many rounds.~
+@row.tbc.stalemate_rounds.label = ~End stuck fights after~
+@row.tbc.stalemate_rounds.text = ~Rounds in which nobody walks, swings, casts or gets hurt before a fight ends on its own (a foe behind a wall). 0 = never.~
+@row.tbc.auto_party.label = ~Party plays itself~
+@row.tbc.auto_party.text = ~Not for normal play. Your party attacks the nearest enemy on their own turns. It's for testing fights unattended.~
+@row.hires.cache_mb.label = ~Memory for HD art (0 = Auto)~
+@row.hires.cache_mb.text = ~How much memory HD creatures and effects can use, in MB. Leave it at 0 and the mod picks a size from your free RAM and graphics memory each time the game starts. A number you type is used as is. Too big a number on a 16 GB PC or one with integrated graphics can make the game close by itself.~
+@row.hires.preload_area.label = ~Preload the area~
+@row.hires.preload_area.text = ~Loads every creature on the map in the background when you arrive, so nothing loads from disk mid-fight. Leave it on unless you're short on memory.~
+@row.hires.preload_effects.label = ~Preload spell effects~
+@row.hires.preload_effects.text = ~Loads every HD effect and area animation in the background after you enter the game, about 3.7 GB. It stops when the HD memory is 85% full, so it stays inside what Auto picked.~
+@row.hires.preload_pages.label = ~Preload area pictures~
+@row.hires.preload_pages.text = ~Reads an area's HD pictures from disk in the background when you arrive, so the map doesn't stutter the first time you open it there.~
+@row.smooth.screen_effects.label = ~Screen shakes at normal length~
+@row.smooth.screen_effects.text = ~Screen shakes, Deathbolt's lightning and menu fades last as long as they do at 30 fps. The game counts them in frames, so at 120 fps they'd be over four times too fast.~
+@row.lighting.creature_shadows.label = ~Shadows on other creatures~
+@row.lighting.creature_shadows.text = ~Shadows fall across creatures standing in them, not just the floor. Leave it off: in a crowd it looks glitchy.~
+@row.lighting.baked_lights.label = ~Area lights~
+@row.lighting.baked_lights.text = ~The fires, magic and light pools placed in each area. They're most of the lighting, leave them on.~
+@row.lighting.night_light_gain.label = ~Lights at night~
+@row.lighting.night_light_gain.text = ~How much stronger lights are at night, in percent.~
+@row.lighting.dusk_warmth.label = ~Dusk warmth~
+@row.lighting.dusk_warmth.text = ~How warm the light gets at dusk and dawn, in percent.~
+@row.lighting.lightmap_night.label = ~Painted light pools at night~
+@row.lighting.lightmap_night.text = ~How much the area's painted pools of light glow at night, in percent.~
+@row.lighting.night_tint_luma.label = ~Full night point~
+@row.lighting.night_tint_luma.text = ~Where the game's night tint counts as full night. Leave it unless nights look off.~
+@row.lighting.height_map.label = ~Walls block light~
+@row.lighting.height_map.text = ~Uses the area's height map so light climbs walls and stops behind them. Without it light goes through walls.~
+@row.lighting.occlusion.label = ~Light blocking~
+@row.lighting.occlusion.text = ~Whether walls cast light shadows at all. Leave it on.~
+@row.lighting.occlusion_steps.label = ~Light blocking quality~
+@row.lighting.occlusion_steps.text = ~Steps per light ray, 4 to 32. Lower is faster, higher catches thin walls.~
+@row.lighting.area_normals.label = ~Surface shape~
+@row.lighting.area_normals.text = ~Light picks out the shape of walls and floors.~
+@row.lighting.normal_strength.label = ~Surface shape strength~
+@row.lighting.normal_strength.text = ~0 to 100. How strongly the shape shows.~
+@row.lighting.key_light.label = ~Area light colour~
+@row.lighting.key_light.text = ~Tints the ambient light with the area's own main light colour.~
+@row.lighting.max_light.label = ~Brightest light~
+@row.lighting.max_light.text = ~Cap on how bright a pixel can get, in percent.~
+@row.lighting.highlight_keep.label = ~Keep highlights~
+@row.lighting.highlight_keep.text = ~How much of very bright pixels skips the darkening, so painted highlights don't go dull.~
+@row.lighting.emissive.label = ~Glowing effects keep their brightness~
+@row.lighting.emissive.text = ~Fires and spells aren't darkened at night or in shade. Leave it on.~
+@row.lighting.emissive_keep.label = ~Glow brightness~
+@row.lighting.emissive_keep.text = ~How much of their own brightness glowing effects keep, in percent.~
+@row.lighting.bloom_threshold.label = ~Bloom threshold~
+@row.lighting.bloom_threshold.text = ~How bright something must be before it blooms.~
+@row.lighting.fx_light_saturation.label = ~Spell light colour~
+@row.lighting.fx_light_saturation.text = ~How strongly spell lights show their colour. White-hot cores look pale at 100.~
+@row.lighting.fx_budget.label = ~Spell lights at once~
+@row.lighting.fx_budget.text = ~Most spell lights per frame. Lower it if big fights slow down.~
+@row.lighting.fx_soften.label = ~Soft spell edges~
+@row.lighting.fx_soften.text = ~Effects drawn as solid paint use a screen blend, so their dark parts let the scene through and they read as light.~
+@row.lighting.untinted_fx.label = ~Spells keep their colour at night~
+@row.lighting.untinted_fx.text = ~Spell effects the game draws untinted stay that way. Off, spells turn blue at night.~
+@row.lighting.self_lit.label = ~Ignus glows at night~
+@row.lighting.self_lit.text = ~Ignus keeps his daytime brightness at night, since he's on fire.~
+@row.lighting.fx_boost.label = ~Glow boost~
+@row.lighting.fx_boost.text = ~How far glowing pixels shine past their own colour, in percent.~
+@row.lighting.fx_fringe.label = ~Glow fringe~
+@row.lighting.fx_fringe.text = ~Colour fringe of the glow halo, in pixels. 0 = off.~
+@row.lighting.bloom_passes.label = ~Bloom width~
+@row.lighting.bloom_passes.text = ~1 = a tight halo, 3 = a wide soft one.~
+@row.lighting.hand_lights.label = ~Creature lights~
+@row.lighting.hand_lights.text = ~Lights carried by certain creatures and effects, like Ignus.~
+@row.lighting.hand_light_gain.label = ~Creature light strength~
+@row.lighting.hand_light_gain.text = ~In percent.~
+@row.lighting.buff_lights.label = ~Buff lights~
+@row.lighting.buff_lights.text = ~A creature glowing from a buff carries a light of that colour.~
+@row.lighting.buff_light_gain.label = ~Buff light strength~
+@row.lighting.buff_light_gain.text = ~In percent.~
+@row.lighting.weapon_glow_gain.label = ~Magic weapon glow~
+@row.lighting.weapon_glow_gain.text = ~Glowing weapons (Annah's daggers) give off a small light. Percent of the buff light strength, 0 = none.~
+@row.lighting.weapon_glow_radius.label = ~Magic weapon glow size~
+@row.lighting.weapon_glow_radius.text = ~In pixels.~
+@row.lighting.sprite_lighting.label = ~Light on creatures~
+@row.lighting.sprite_lighting.text = ~Creatures are lit by the lights near them and get shape from depth maps. Leave it on.~
+@row.lighting.sprite_normal_strength.label = ~Creature shape strength~
+@row.lighting.sprite_normal_strength.text = ~How much depth shows on lit creatures.~
+@row.lighting.sprite_light_gain.label = ~Light on creatures strength~
+@row.lighting.sprite_light_gain.text = ~In percent.~
+@row.lighting.sprite_occlusion.label = ~Creatures block light~
+@row.lighting.sprite_occlusion.text = ~Creatures block torches and spell lights behind them.~
+@row.lighting.key_shadow_blur.label = ~Shadow softness~
+@row.lighting.key_shadow_blur.text = ~0 = a hard pixel edge. 100 = soft, sharper at the feet than at the head.~
+@row.lighting.shadow_feet.label = ~Shadows start at the feet~
+@row.lighting.shadow_feet.text = ~Shadows follow each foot instead of hanging from one point.~
+@row.lighting.shadow_fall.label = ~Shadows when falling~
+@row.lighting.shadow_fall.text = ~The shadow slides under the body when someone falls, and back when they get up.~
+@row.lighting.shadow_jump.label = ~Shadows when leaping~
+@row.lighting.shadow_jump.text = ~The shadow stays on the floor when someone jumps, like Annah's flip.~
+@row.lighting.shadow_burning.label = ~Ignus casts a shadow~
+@row.lighting.shadow_burning.text = ~From his body inside the flames.~
+@row.lighting.shadow_burning_strength.label = ~Ignus' shadow darkness~
+@row.lighting.shadow_burning_strength.text = ~Against the light of his own fire. 0 = washed out, 100 = black.~
+@row.lighting.shadow_fill.label = ~Lights fill shadows~
+@row.lighting.shadow_fill.text = ~Torches and spells light up the inside of a shadow instead of being darkened by it.~
+@row.lighting.sprite_shadow_strength.label = ~Torch shadow darkness~
+@row.lighting.sprite_shadow_strength.text = ~100 = fully blocked.~
+@row.lighting.contact_shadows.label = ~Contact shadows~
+@row.lighting.contact_shadows.text = ~A soft dark patch at the feet of creatures that have no proper shadow.~
+@row.lighting.contact_shadow_strength.label = ~Contact shadow darkness~
+@row.lighting.contact_shadow_strength.text = ~In percent.~
+@row.lighting.contact_shadow_size.label = ~Contact shadow size~
+@row.lighting.contact_shadow_size.text = ~Radius in pixels.~
+@row.lighting.contact_shadow_flat.label = ~Contact shadow shape~
+@row.lighting.contact_shadow_flat.text = ~Height as a percent of width.~
+@row.lighting.bam_shadows.label = ~Old blob shadows~
+@row.lighting.bam_shadows.text = ~The round blobs baked into the creature art. Off by default: the new shadows replace them. Needs a restart.~
+@row.lighting.sprite_ao.label = ~Creatures in corners~
+@row.lighting.sprite_ao.text = ~A creature under an arch or in a corner loses this much of its ambient light, in percent. 0 = off.~
+@row.lighting.painted_glow.label = ~Painted lamps glow~
+@row.lighting.painted_glow.text = ~Lamps and braziers painted in the background art glow like real ones.~
+@row.lighting.painted_glow_gain.label = ~Painted glow strength~
+@row.lighting.painted_glow_gain.text = ~In percent.~
+@row.lighting.painted_glow_size.label = ~Painted glow size~
+@row.lighting.painted_glow_size.text = ~The glowing core as a percent of the light's radius.~
+@row.lighting.area_lights.label = ~Hand-placed lights~
+@row.lighting.area_lights.text = ~Extra lights placed by hand where the generated data missed one.~
+@row.lighting.light_budget.label = ~Area lights at once~
+@row.lighting.light_budget.text = ~Most area lights drawn per frame. Lower it if a big area slows down.~
+@row.lighting.debug.label = ~Debug view~
+@row.lighting.debug.text = ~Shows the lighting's inner buffers. 0 = normal picture. For development only.~
+@row.sound.listen_guard.label = ~Map screen crash fix~
+@row.sound.listen_guard.text = ~Stops a crash in the game itself: with the map open it could read past the end of the area's fog of war. Leave it on.~
+@row.gore.custom_blood.label = ~New hit effects~
+@row.gore.custom_blood.text = ~Off keeps the game's own blood animations while gore stays on. Only useful for comparing.~
+@row.gore.max_particles.label = ~Particle limit~
+@row.gore.max_particles.text = ~Most blood and debris particles at once. Lower it if big fights slow down.~
+@row.statusfx.glow_seconds.label = ~Colour glows last~
+@row.statusfx.glow_seconds.text = ~Seconds the colour glow of a timed spell stays on a creature. 0 = as long as the game draws it, which can be a minute.~
+@row.statusfx.repeat.label = ~Repeat every~
+@row.statusfx.repeat.text = ~Blindness, poison and silence play their effect again every this many seconds while they last. 0 = once.~
+@row.cinematic.fit_zoom.label = ~Fit zoomed spells to the screen~
+@row.cinematic.fit_zoom.text = ~Spells that zoom in fill a wide screen instead of leaving black bars, and the camera goes back to your zoom after.~
+@row.cinematic.tint_end.label = ~Spell tints always fade~
+@row.cinematic.tint_end.text = ~Fixes an Infernal Orb at night leaving the screen orange for good.~
+@row.cinematic.floor_light.label = ~Light spot under missiles~
+@row.cinematic.floor_light.text = ~The grey spot on the floor under Magic Missile and a few others. 2 = none (the default, the spell lights look better), 1 = the missile's colour, 0 = the game's grey.~
+@row.text.language.label = ~Language of this mod's texts~
+@row.text.language.text = ~auto follows the game's own language when a translation for it is installed (pst_forever\lang). A code such as de_DE or fr_FR picks one by hand. English is built in. Applies the next time the game or this window starts.~
+@row.dev.lua.label = ~Lua probes~
+@row.dev.lua.text = ~Adds PSTF_* functions to the game's console for testing. They only read, so it's harmless.~
+@row.dev.autoload.label = ~Load a save at start~
+@row.dev.autoload.text = ~Skips the start screen and loads the last save. For testing.~
+@row.dev.autorun.label = ~Lua file to run~
+@row.dev.autorun.text = ~Runs this Lua file once the world is up. For testing.~
+
+// ---- need: both options windows: a feature whose files are missing
+@need.voice = ~The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that mod, then come back.~
+@need.lighting = ~The lighting download is not installed (no light data in pst_forever\assets\lighting), so this has nothing to light yet.~
+@need.hd = ~The HD files for this are not in pst_forever\assets\hires yet. The switch works, but you see the original art until you install the HD download.~
+
+// ---- section: the options window: ini section names (Advanced page)
+@section.voice = ~Voice~
+@section.sound = ~Sound~
+@section.tbc = ~Turn-based combat~
+@section.smooth = ~Smooth motion~
+@section.dev = ~Developer~
+@section.lighting = ~Lighting~
+@section.gore = ~Gore~
+@section.statusfx = ~Statusfx~
+@section.cinematic = ~Cinematic~
+@section.party = ~8-member party~
+@section.rolls = ~Roll panel~
+@section.dialogue = ~Dialogue rolls~
+@section.locks = ~Lock rolls~
+@section.hires = ~Hires~
+@section.menu = ~Main menu~
+@section.text = ~Text~
+
+// ---- ini: the options window: each setting's technical note (the comment in pst_forever.ini)
+@ini.voice.examine = ~Play the TLK sound of info-point ("examine", ? cursor) text when it is clicked.~
+@ini.voice.cut = ~A new examine line or a dialogue opening stops the examine line still playing; closing a dialogue stops its voice (vanilla lets the last line run on).~
+@ini.voice.quests = ~Voice-over of the texts on the menu screens. Needs the voice files of PST Revoiced (VT*.WAV in the game's override folder); without them these do nothing. Quests: the Nameless One reads the entry you pick (or the one shown when you come back to the tab).~
+@ini.voice.journal = ~Journal: a speaker next to each entry; click it or the text and the Nameless One reads it, click again to stop.~
+@ini.voice.bestiary = ~Bestiary: the narrator reads the creature or companion you pick.~
+@ini.voice.items = ~Item descriptions: the narrator reads the description itself, not the name, the numbers or the notes.~
+@ini.voice.spells = ~Spell and ability descriptions, the same way.~
+@ini.voice.biography = ~Biographies on the character screen: each character tells their own.~
+@ini.voice.narration = ~Read-aloud panel: a few seconds after a new journal entry or bestiary entry, a small panel shows its title, picture and text and reads it out. Pause, look at the next lines, skip to the next entry or close it; drag it where you like (it stays there). More entries wait in line (+1, +2). It waits during dialogues, fights, area changes and menu screens and goes on where it stopped. Needs the same VT*.WAV voice files as above.~
+@ini.voice.narration_journal = ~New entries in the Journal tab (the ones that say "Journal updated").~
+@ini.voice.narration_bestiary = ~New creatures and companions in the bestiary, and their entries when they grow.~
+@ini.voice.narration_delay_ms = ~How long a new entry waits before it is read, in milliseconds (the game's "Journal updated" line comes first).~
+@ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
+@ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
+@ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
+@ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~
+@ini.tbc.end_turn_key = ~Virtual-key code that ends the current party member's turn (0x23 = End).~
+@ini.tbc.turn_based = ~1 = fights are turn-based. 0 = real time with pause: no fight goes turn by turn, but the hotbar, the hover card, the hit chance by the cursor, combat text and the rest stay. Switch it while you play with the Turn-based / Real-time combat button on top of the bar or the mode key; the choice is saved here. Switching to real time in a fight ends the turns at once.~
+@ini.tbc.mode_key = ~Virtual-key code of the key that switches between turn-based and real time (0x24 = Home, 0 = no key).~
+@ini.tbc.realtime_hit_chance = ~The chance to hit ("NN%") next to the cursor over a foe out of turn-based fights too, for the first selected party member.~
+@ini.tbc.start_radius = ~Engine distance units (pixels on the isometric ellipse dx^2 + 16*dy^2/9 <= r^2, as the engine's own "enemies nearby" check): a hostile this close to the party starts a fight; creatures this close join; a hostile farther than leave_radius from every party member has left the fight.~
+@ini.tbc.auto_party = ~Party AI: party members attack the nearest enemy on their turn (env PSTF_TBC_AUTOPARTY=1 too).~
+@ini.tbc.move_feet = ~Movement per turn in feet (1 ft = 16 px across, 12 px up/down: one search-map cell).~
+@ini.tbc.hud = ~BG3-style HUD: initiative bar with bestiary pictures (red fills them with damage), action + movement panel, movement line (party only), hotbar with every weapon/spell/item/ability, hover card (name, HP, hit chance).~
+@ini.tbc.hover_card = ~The card at the top for whoever you point at (name, level, health bar, conditions): 2 = always, 1 = only in fights, 0 = never. The hit chance by the cursor has its own switch (realtime_hit_chance).~
+@ini.tbc.head_text = ~The game's own name and health text over the head of whoever you point at. It only shows when the card at the top isn't showing them, so you never read the same thing twice. Off by default: the card already has it.~
+@ini.tbc.hover_subtitle = ~The line under the name on the card: the class for party members ("Fighter / Mage"), else Hostile, Neutral or Ally.~
+@ini.tbc.hover_level = ~"Lv. 6" after the name on the card.~
+@ini.tbc.round_title = ~"Round 1: Morte" under the turn order in a fight.~
+@ini.tbc.card_death = ~A creature that dies: its turn order card fills red, drops down and fades, and the cards next to it slide together.~
+@ini.tbc.card_grey = ~Turn order cards go grey once that creature has had its turn this round, or while it can't act (asleep, stunned, held, knocked down). They get their colour back at its next turn.~
+@ini.tbc.card_statuses = ~Buffs and debuffs as small icons under each turn order card.~
+@ini.tbc.dice_panel = ~3D d20 for attack rolls above the bottom bar's left end: it spins while the attacker swings and lands on the engine's roll as "[d20] + modifier = total" (gold on a critical hit, red on a natural 1). Display only: attacks are never delayed by it. A helpless target is always hit and nothing is rolled: the die lies still and the box says so.~
+@ini.tbc.initiative_dice = ~Off by default. When a fight starts, everyone's initiative d10 gets thrown in from the edge of the screen. The dice tumble, bounce, sometimes knock into each other, and stop around the screen on the number that was rolled, with the owner's name under each. "Roll for initiative!" shows while they roll, and the turn order portraits appear once the dice are gone. Foes roll red dice and each companion has their own. It's only for show: the rolls and the turn order don't change.~
+@ini.tbc.initiative_dice_sounds = ~Dice sounds for the initiative throw (real recordings).~
+@ini.tbc.save_sounds = ~Success/fail sound (pst_forever\sounds\save_*.wav) when a saving throw's result shows.~
+@ini.tbc.save_banner = ~~~~~Saving-throw banner over the creature for every save, made or failed: a d20 tumbles in a hexagon and turns into the verdict, "Save Success: 18 (Death)" / "Save Failed: 12 (Death)", held ~3 s, then it fades. Replaces the engine's "Save vs. death : 18" line (only shown for a save made). Off: the engine's line.~~~~~
+@ini.tbc.combat_text = ~Combat text as in Baldur's Gate 3: nothing floats up; each line sits where the creature's head was and fades. Damage is a bare number (white for weapons, coloured by damage type), heals green, "Miss!" or "Critical Miss!", "Critical Hit!" in red, a buff or debuff's name when it starts and struck through when it ends. Off: the engine's rising text.~
+@ini.tbc.conditions = ~Conditions get their own name and icon: Paralyzed, Unconscious, Stunned, Panic, Blinded, Poisoned and so on, whatever caused them. The name shows over the creature when it starts and is struck through when it ends (with combat_text), and it is listed under the health bar of the creature you point at and next to the portraits. 0 = only spells and items are listed.~
+@ini.tbc.lie_down = ~Unconscious creatures fall over, lie on the ground and get up when they wake. 0 = they sleep standing, as in vanilla.~
+@ini.tbc.round_effects = ~Effects tick in rounds: a buff, debuff or damage over time advances one round (round_seconds of its time) at the start of its owner's turn and never in between; spells cast on a waiting creature land at once; a spell's projectile moves only in its caster's turn, and the caster's turn waits for it.~
+@ini.tbc.run = ~Everyone runs in a fight; creatures without a run animation walk at this move scale (run speed).~
+@ini.tbc.battle_music = ~Keep the battle song playing for the whole fight.~
+@ini.tbc.camera_follow = ~Quick camera pan to whoever's turn it is; the camera follows the creature while it moves.~
+@ini.tbc.camera_smooth = ~With [smooth] interpolation on, follow the position the creature is DRAWN at, once per drawn frame: the camera eases onto the creature by real time, then locks on so it stands still on screen while it walks. 0 = the camera keeps its tick-rate motion (jaggy running against interpolated movers).~
+@ini.tbc.hover_engine_hits = ~The chance to hit next to the cursor comes from the game's own attack roll, so luck, armor against your weapon's damage type, range and the rest all count. 0 = the mod works it out from THAC0 and AC alone.~
+@ini.tbc.too_far = ~A spell, item or attack at someone out of reach says "Too far!" and costs nothing. While you aim, the line shows where the character will walk to first. 0 = the order just waits.~
+@ini.tbc.click_through = ~The mouse goes through the health bar, the damage numbers and the other text over the world, so you can click who is under it.~
+@ini.tbc.path_glow = ~The movement line is drawn on the floor with light running along it. 0 = plain lines on top of everything.~
+@ini.tbc.combat_sight = ~Line of sight to everyone in the fight: combatants out of the party's view are shown (fog lifts around them) until the fight ends.~
+@ini.tbc.sight_radius = ~Pixels of fog lifted around each foe in the fight (a party member's own sight is 14 x 32 = 448); foes are also drawn wherever they stand, as Clairvoyance shows them.~
+@ini.tbc.select_voice = ~A party member's turn plays its selection voice line (as a portrait click does).~
+@ini.tbc.no_bored = ~No bored voice lines while a fight runs.~
+@ini.tbc.bg3_layout = ~BG3 layout of the bottom bar (also on the inventory, character... screens): party portraits in a column on the left edge with buff/debuff icons beside them, the hotbar (turn-based moves, weapons, spells, items, abilities; 2 rows a page, page arrows) where they were, the turn strip (action, attacks, movement) and End Turn inside the bar, no weapon/spell/item/ability select buttons. 0 = the engine's own bar (hotbar in fights only).~
+@ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
+@ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
+@ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks.~
+@ini.tbc.mop_shots = ~Missile of Patience (caster level 11+, it hovers for targets): shots in a fight; the turn waits while it hovers (End Turn ends it). 0 = the engine's own (any number until it expires).~
+@ini.tbc.no_push = ~In a fight, walkers never push a combatant aside (as the engine never pushes enemies): no running in place.~
+@ini.tbc.smart_paths = ~Smart paths: a walk whose path runs through creatures standing in the fight (they never step aside in a turn, so the walker would wiggle on the spot) goes round them instead; a spot nobody can reach becomes the nearest one it can.~
+@ini.tbc.attack_spots = ~Attack spots: an attacker that has to go round the crowd picks the spot it can hit from with the least walking, keeps out of attacks of opportunity when it can, leaves room for the next one, and stops as soon as it is in reach (a ranged attacker far from its target). Needs smart_paths. 0 = it goes to the free spot nearest to its target.~
+@ini.tbc.rat_pass = ~Cranium rats in a turn-based fight walk over each other, so a pack gets at you through a narrow passage. They never stop on top of one another, and nobody else walks through anyone. Needs smart_paths. 0 = they block each other.~
+@ini.tbc.keep_queue = ~Creature scripts in a fight: what a creature's script queued behind its turn's end (Spell; Wait; IncrementGlobal) runs at its next turn, and a Wait before its action is skipped. 0 = the rest of the queue is dropped at turn end and a creature that only waits is ordered to attack.~
+@ini.tbc.instant_free = ~Instant script actions in a fight (rewards, messages, fades, doors, spawns, SinisterPoof, Kill(Myself)...) and RunToPoint/RunToObject/RandomFace never take a creature's one action, as they take no time in real time: "SinisterPoof; Attack" still attacks that turn. 0 = each of them is the turn's action.~
+@ini.tbc.stranded_end = ~A creature out of movement whose script still wants to walk (to chase its target) ends its turn after a moment instead of standing there until the turn's time cap. 0 = it stands until the cap (about 12 s).~
+@ini.tbc.neutral_stands = ~A neutral creature drawn into a fight (it was attacked or targeted) whose own script picks nothing on its turn stands, as it would in real time. 0 = it is ordered to attack the nearest party member, like a hostile.~
+@ini.tbc.nudge_sees = ~A hostile creature whose script picks nothing is ordered to attack the nearest party member it can see: an invisible one (no see invisible / true sight) is skipped, as its script's See() would skip it. 0 = it goes for the nearest anyway.~
+@ini.tbc.handback_attack = ~Switching to real time in the middle of a fight: each foe that has nothing to do right then is ordered to attack the nearest party member it can see, so the fight goes on. 0 = they stand until their own scripts pick something.~
+@ini.tbc.inventory_items = ~Drinking a potion on the inventory screen in a turn-based fight is the turn's action, and only the character whose turn it is can do it. 0 = inventory potions are free, as before.~
+@ini.tbc.start_sees = ~A hostile starts or joins a fight only if a party member sees it (walls and closed doors block sight) or it is already fighting the party. 0 = by distance alone (guards behind a closed door start a fight).~
+@ini.tbc.cutscene_handback = ~Cutscene mode in a fight: when a cutscene starts, a running fight ends at once (the cutscene moves the creatures) and no fight starts until it is over. 0 = fights ignore cutscene mode.~
+@ini.tbc.script_timers = ~Script timers (StartTimer, TimerActive) in a fight run one round of time per round, as effects do. 0 = they run only during the creature's own turn (a 30 s timer lasts about twice as many rounds).~
+@ini.tbc.stalemate_rounds = ~A fight where nobody can reach anybody (a foe behind a wall, an order the engine drops) ends after this many whole rounds in which no combatant walked, swung, cast or changed HP; real time goes on (0 = never).~
+@ini.tbc.swarm = ~Swarms: weak enemies of the same kind that come right after each other in the turn order take their turns at the same time. Anyone else between them splits them up. Enemies with spells and enemies with a lot of HP or XP next to your party always act alone. 0 = one at a time.~
+@ini.tbc.swarm_max = ~How many of them act at once at most (2 to 8).~
+@ini.tbc.swarm_hp = ~Weak means max HP up to this share (in percent) of your party's average max HP. 10 HP or less always counts as weak.~
+@ini.smooth.interpolation = ~Sub-tick frame interpolation: creatures and spell projectiles are drawn sliding along their last step instead of jumping once per step (Torment lands a walker's step every other world tick: 15 steps/s at fps 30). Game logic, scripts, saves and combat timing stay exactly vanilla (1 tick = 1000/fps ms); movement is displayed one step interval behind the state (2 ticks for a walker). 0 = vanilla: no hooks.~
+@ini.smooth.frame_rate = ~Draw frames per second. 0 = the display's refresh rate. The world keeps EE's exact tick rate; the extra iterations draw only. Never below the tick rate.~
+@ini.smooth.lock_camera = ~The engine's lock camera (HUD scroll-lock button) follows the position the creature is shown at, so the creature stays still on screen and the world glides. 0 = the lock camera jumps once per tick.~
+@ini.smooth.key_scroll = ~Keyboard camera scrolling at one speed in every direction, diagonals included, and smooth at any frame rate. Every scroll key you hold counts, so rolling between keys never loses one (with two opposite keys the last one pressed wins). 0 = vanilla (up/down is slower than left/right, diagonals slower still, and some key combinations get ignored).~
+@ini.smooth.edge_scroll = ~The same for scrolling with the mouse at the edge of the screen (needs key_scroll). 0 = vanilla, where the speed also depends on the frame rate.~
+@ini.smooth.screen_effects = ~Screen shakes, the lightning of Deathbolt and the fade between two menus last as long as they do at 30 frames a second. The game counts them in drawn frames, so at 120 they would end four times too early. 0 = they do.~
+@ini.smooth.portraits = ~The animated faces on the bottom bar move at 60 frames a second instead of 15. Only with the HD portraits ([hires] portraits): the extra frames are part of those files. 0 = vanilla.~
+@ini.smooth.effects = ~Spell effects move between their pictures at the full frame rate instead of jumping from one to the next. Only with the HD spell effects ([hires] effects) and interpolation=1. 0 = vanilla.~
+@ini.dev.lua = ~Register PSTF_* probe functions in the engine's Lua state (in-game console, luaAuto.cfg). Read-only queries; results are also written to pst_forever\logs\pst_forever.log.~
+@ini.dev.autoload = ~Load a save without input: press "Continue" on the start screen (the save Baldur.lua names in 'Game Options','Last Save PST'), then run `autorun` (a Lua file) once the world is up. tools\launch.ps1 sets these per launch through PSTF_AUTOLOAD / PSTF_RUN_LUA instead.~
+@ini.lighting.enabled = ~Dynamic lighting from the baked scene data in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Presentation only: the engine's LM tint (stealth) is untouched. Needs the lighting files from the mod's Nexus Mods page, unzipped into the game folder. Without them lighting turns itself off. 0 = vanilla: no hooks at all.~
+@ini.lighting.baked_lights = ~Baked lights (fires, magic, pools), flickering by kind. light_gain in percent.~
+@ini.lighting.ambient = ~How much darker than the original the unlit parts get: 0 = original brightness, 100 = default.~
+@ini.lighting.day_night = ~Day / night (areas with the engine's day/night cycle): the engine's time-of-day tint is taken back out of the scene and replaced by our own light: cool moonlight at night (night_level % of the day ambient), a warm cast at dusk and dawn (dusk_warmth %), dynamic lights stronger at night (night_light_gain %), and the area lightmap's painted light pools glowing at night (lightmap_night %). night_tint_luma = the luma (%) of the engine's full-night tint, where our night is complete. 0 = the engine's own tint.~
+@ini.lighting.height_map = ~Height map: lights reach up walls and stop behind them (occlusion ray march, 4..32 steps).~
+@ini.lighting.area_normals = ~Area normal maps shape the light on walls and floors (normal_strength 0..100).~
+@ini.lighting.key_light = ~Tint the ambient with the area's key-light colour.~
+@ini.lighting.max_light = ~Cap of ambient + lights (percent) and how much of very bright pixels escapes the darkening.~
+@ini.lighting.emissive = ~Phase 4. Glow draws (additive BAM draws: fires, spells, projectiles) keep their own brightness (emissive_keep %), bloom (bright pass under the glow draws, strength %), and light the scene (fx_lights, colour per frame from pst_forever\assets\vfx\vfxauto.tsv by tools\vfxscan.py).~
+@ini.lighting.fx_light_saturation = ~Colour strength of effect lights (percent; 100 = the sprite's own colour mix, which is pale for white-hot spell cores).~
+@ini.lighting.fx_soften = ~Effect BAMs drawn with the normal (opaque) blend use the screen blend instead: their dark parts let the scene through, so spell visuals read as light instead of solid paint. Creatures are never changed.~
+@ini.lighting.untinted_fx = ~At night the engine's tint is taken out of the scene and replaced by our ambient; pixels the engine drew without the tint (most spell effects) are kept as drawn instead (0 = old look: spells turn blue at night).~
+@ini.lighting.self_lit = ~Creatures with a 'glow' hand light (Ignus, data/vfxlight.tsv) show all their pixels at their daytime brightness at night, not only their bright ones (0 = the dark parts are lit like any creature).~
+@ini.lighting.fx_boost = ~The glow look on top of each effect's own pixels (emissive map = brightness x saturation of the drawn effect): fx_boost = how far glowing pixels shine past their colour (percent), fx_fringe = colour fringe of the halo (px, 0 = off), bloom_passes = 1 tight halo .. 3 wide soft halo.~
+@ini.lighting.hand_lights = ~Hand lights (pst_forever\assets\vfx\vfxlight.tsv): BAM patterns that always carry a light, and creature lights ("anim:N" rows: fixed at the creature's feet, e.g. Ignus = anim:36, steady).~
+@ini.lighting.buff_lights = ~Buff colour lights: creatures with a colour glow/pulse/fade effect or a buff's screen tint carry a light of that colour.~
+@ini.lighting.weapon_glow_gain = ~Glows held by equipped items (the pulse of magic weapons, e.g. Annah's daggers): a small light of one common weapon size (radius px) and strength (percent of buff_light_gain; 0 = none).~
+@ini.lighting.sprite_lighting = ~Phase 2. Creatures: per-pixel depth maps (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) give them shape under lights; their own LM tint is their ambient (stealth reads the LM unchanged). sprite_occlusion: creatures block dynamic lights (their shadows from torches and spells). key_shadows: projected silhouette along the area's key light (strength %, length %).~
+@ini.lighting.key_shadow_blur = ~~~~~How soft the key shadow's edge is, percent: 0 = hard pixel edge, 100 = half a px at the feet, ~3 px at the head.~~~~~
+@ini.lighting.shadow_feet = ~Shadows start at the feet, wherever the pose puts them (off: they hang on one point between the feet).~
+@ini.lighting.shadow_fall = ~The shadow slides into the body when someone falls dead, and out again when they get up (needs shadow_feet).~
+@ini.lighting.shadow_jump = ~The shadow stays on the floor when someone leaps, like Annah's flip attack (needs shadow_feet).~
+@ini.lighting.shadow_burning = ~Ignus casts a shadow too, from the body inside the flames. Off: he has none.~
+@ini.lighting.shadow_burning_strength = ~How dark that shadow is against the light of his own fire, percent: 0 = his fire washes it out, 100 = full black.~
+@ini.lighting.point_shadows = ~Torches and spell lights cast creature shadows away from the light (whole figures, longer the lower the light).~
+@ini.lighting.shadow_fill = ~Torches and spell lights fill in creature shadows from the area's main light instead of being darkened by them.~
+@ini.lighting.creature_shadows = ~Shadows fall on other creatures too, not just the floor (off: they pass under them).~
+@ini.lighting.sprite_shadow_strength = ~How dark a creature's shadow from a dynamic light is (sprite_occlusion), percent: 100 = fully blocked.~
+@ini.lighting.contact_shadows = ~Our contact shadow: a soft ellipse on the floor at every creature's feet (strength %, radius px, flat = height / width %). bam_shadows=0 hides the engine's own blob baked into the creature BAMs (palette entry 1); with it on, both draw. bam_shadows needs a restart.~
+@ini.lighting.sprite_ao = ~Sprite AO (ao.bin): a creature in a corner, under an arch or beside a slab loses this share (percent) of its ambient where the area is enclosed; the light of torches and spells on it is not reduced. 0 = off.~
+@ini.lighting.painted_glow = ~Painted lamps, torches and braziers (the baked lights' emitters in the background art) keep their own brightness and bloom like glowing effects: painted_glow_gain in percent, painted_glow_size = the glowing core as a percent of the light's radius (8..48 px).~
+@ini.lighting.area_lights = ~Hand-placed area lights (pst_forever\assets\lighting\arealights.tsv) for areas the generated data missed.~
+@ini.lighting.anim_lights = ~Area animations that light the scene (torches, crucibles, glowing orbs), from pst_forever\assets\lighting\animlights.tsv. Each one lights only while the game draws it.~
+@ini.lighting.light_budget = ~Most baked lights drawn per frame.~
+@ini.lighting.atmosphere = ~Phase 5. Atmosphere v1: surfaces high above the floor (walls, spires, far backdrops) fade a little toward the area's haze colour (height 200..1024 px). Strength in percent.~
+@ini.lighting.debug = ~0 lit, 1 light buffer only, 2 round trip (copy + draw back, must be pixel-identical), 3 falloff, 4 off, 5 emissive mask (red) + bloom (green), 6 creatures (violet), engine shadow blobs (green), key shadows (yellow).~
+@ini.gore.enabled = ~Material hit effects instead of the engine's blood animations: what a creature is made of (RESDATA.INI "armor", refined by pst_forever\assets\gore\hitmat.2da) decides blood (flesh, leather), blood and sparks (armour over a body), sparks (Vhailor, constructs), bone dust and chips (Morte, skeletons), grit (stone), wisps (spirits), smoke (shadows) or embers (Ignus). Blood and chips land as stains / debris under the actors. 0 = vanilla: no hooks at all.~
+@ini.gore.custom_blood = ~0 = keep the engine's blood animations (the hook only watches).~
+@ini.gore.crits = ~Critical hits keep their own animation and get an exaggerated spray on top.~
+@ini.gore.linger = ~Seconds a stain or debris stays on the floor; particle size in percent; particle budget.~
+@ini.gore.drips = ~Hurt creatures that bleed drip blood on the floor below 75 % HP. The lower their HP, the faster it drips (half a drop to 5 drops a second). Bone, metal and spirits don't bleed.~
+@ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = a violet skull screaming over the head while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (confusion, taunt, ...) show for a moment and stop. Presentation only. 0 = vanilla.~
+@ini.statusfx.paralysis = ~Paralyzed creatures pulse with a yellow glow until they can move again.~
+@ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = ice shards bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~
+@ini.statusfx.damage_light = ~With [lighting] on, each hit also lights the scene round the creature for a moment in its colour.~
+@ini.statusfx.distortion = ~The air bends with the effects above: shimmer over fire, a shock wave from a heavy fire hit, frost over cold.~
+@ini.statusfx.spell_distortion = ~The same on the game's own fire, explosion and cold spells (pst_forever\assets\statusfx\spellwarp.tsv). Needs distortion=1 and [lighting].~
+@ini.statusfx.resist = ~The spell mantle when the engine reports "Spell resisted".~
+@ini.statusfx.resist_sound = ~With it, pst_forever\sounds\spell_resist.wav.~
+@ini.statusfx.glow_seconds = ~Seconds the other colour glows of a timed spell stay (0 = leave them as the engine draws them).~
+@ini.statusfx.repeat = ~Blindness, poison and silence play their effect again every this many seconds while they last (0 = once).~
+@ini.statusfx.size = ~Effect size in percent.~
+@ini.cinematic.keep_ui = ~PST's big spells (Ax of Torment, Rune of Torment, Celestial Host, Death Bolt, Mechanus Cannon ...) stop the world while they play. Keep the action bar, portraits and turn-based panels on screen while they do (the game still takes no clicks until the spell is over, as in vanilla). 0 = vanilla: the interface hides.~
+@ini.cinematic.no_zoom = ~1 = spells do not zoom the camera in (Rune of Torment, Power Word Kill, Bladestorm, Desert Hell ...); it still follows them. Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures are painted for the zoomed view and look cut off without it. 0 = all of them zoom, as in vanilla.~
+@ini.cinematic.fit_zoom = ~Those zooms fit a wide screen (Stygian Ice Storm left black strips at the sides), and the view goes back to your own zoom when the spell is over. 0 = vanilla.~
+@ini.cinematic.tint_end = ~A screen tint from a spell always fades out. In the game, an Infernal Orb that hits at night leaves the screen orange for good. 0 = vanilla.~
+@ini.cinematic.soft_flash = ~Draw the full-screen colour flashes of spells (Ax of Torment's blue on each axe blow, Call Lightning's white, Bladestorm, Swarm Curse, Power Word Blind ...) see-through over the scene instead of as a solid frame. The white-outs of Rune of Torment, Meteor Storm Bombardment and Celestial Host are a white veil over the scene too, not over the interface. 0 = vanilla solid flashes.~
+@ini.cinematic.flash_strength = ~How strong those flashes are, in percent: 100 = solid (vanilla), 40 = 60 % see-through, 20 = a light tint.~
+@ini.cinematic.floor_light = ~The gray spot of light on the floor under Magic Missile, Force Missiles, Elemental Strike, Ball Lightning, Tongues of Flame and Reign of Anger: 2 = no spot, 1 = in the colour of the missile, 0 = vanilla (gray).~
+@ini.party.enabled = ~8-member party: TNO and all seven companions at once (the engine's party arrays moved and grown to 8 slots; joining, leaving, scripts, saves and portraits use the engine's own code). 0 = vanilla. size=8 also gives the portraits 8 slots: the BG3 column ([tbc] bg3_layout) or the classic bottom bar (with the 8-member party its buttons move outward to make room for eight, however many you have; on 4:3 screens the portraits get smaller). Single player only.~
+@ini.party.formation8 = ~8-point formations: the engine's formations have 7 places; the 8th member kept wherever it stood relative to the leader (and faced anywhere). 1 = every formation gets an 8th place and facing.~
+@ini.party.player_series = ~A few dialogues do something for each party member one by one (Mebbeth's and the wish scroll's full heal, one portal scene that stops everyone). 1 = members 7 and 8 get it too.~
+@ini.rolls.die_3d = ~The d20 of the roll panel (dialogue and lock rolls) is a real-time 3D die: it tumbles, lands on the rolled face, turns to show the total. 0 = the pre-rendered BAM die.~
+@ini.dialogue.rolls = ~BG3 style ability rolls: a reply hidden only because the Nameless One's STR/DEX/CON/INT/WIS/CHA is too low is listed obscured; click it to roll d20 + (ability - 10) / 2 against max(10, (needed - 10) * 2) (natural 20 wins, 1 loses). A win opens the node's replies as if the ability were the needed value, for this node only. The success/fail sound plays with the roll. 0 = vanilla: no hooks.~
+@ini.locks.rolls = ~BG3 style lock rolls: a party member who reaches a locked door or chest to pick it (thief ability) or bash it (attack cursor) gets the d20 roll panel (the game pauses). Lockpicking: d20 + lockpicking / 5 + luck against 10 + difficulty / 5. Bashing: d20 + (STR - 10) / 2 (+1..+3 for 18/xx) + luck against 12 + difficulty / 4. Natural 20 opens, 1 fails. Difficulty 100 locks need their key (vanilla). 0 = vanilla.~
+@ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
+@ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
+@ini.hires.areas = ~HD areas: areas with an upscaled version in pst_forever\assets\hires (TIS + PVRZ pages, x4) draw it instead of the original 64 px tiles. Areas without one stay as they are. 0 = vanilla.~
+@ini.hires.portraits = ~HD portraits: the paperdolls in the inventory, the character sheet portraits and the faces on the bottom bar come from pst_forever\assets\hires\portraits. If the files aren't there, you get the originals. 0 = vanilla.~
+@ini.hires.sprites = ~HD creature sprites: creatures with an upscaled version in pst_forever\assets\hires\sprites (.HDS, x4) are drawn from it, with the same tints, lighting and wall clipping. Everyone else stays as they are. 0 = vanilla.~
+@ini.hires.effects = ~HD spell effects: effects with an upscaled version in pst_forever\assets\hires\effects (.HDS, x4) are drawn from it, with the same blending, glow and timing. The rest stay as they are. 0 = vanilla.~
+@ini.hires.animations = ~HD area animations: candles, fires, portals, machines and the like, from pst_forever\assets\hires\anims (.HDS, x4), made to match the HD areas. The rest stay as they are. 0 = vanilla.~
+@ini.hires.cache_mb = ~Memory for HD creatures and effects, in MB. 0 = Auto: the mod looks at your free RAM and your graphics memory when the game starts and picks a size that fits (up to 6144; the log says what it picked and why). Any other number is used as you set it, so a big number on a PC with 16 GB or integrated graphics can make the game close by itself.~
+@ini.hires.preload_area = ~Load every animation of every creature on the map (and its lighting depth) in the background when you arrive, so nothing loads from disk in a fight. 0 = each one loads the first time it's drawn.~
+@ini.hires.preload_effects = ~Load every HD spell effect and area animation in the background once you're in the game, about 3.7 GB with the in-between pictures. It stops when the cache is 85% full; the rest loads when drawn. 0 = each loads when first drawn.~
+@ini.hires.preload_pages = ~Read the HD pictures of an area from disk in the background when you arrive. The map shows the whole area at once, so without this the first time you open it in an area it stutters while they load. 0 = they load when first drawn.~
+@ini.menu.title = ~The main menu says "Torment Forever": FOREVER in place of "Enhanced Edition" on the title plate. 0 = vanilla.~
+@ini.menu.reveal_button = ~Reveal details: a small magnifier button above the right end of the bottom bar (the tablet interface's button). One click lights up containers, doors and items like holding Tab, until you click it again. 0 = no button.~
+@ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
+@ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
+@ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~

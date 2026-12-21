@@ -85,7 +85,7 @@ function pstfDlgRowText(i, hover)
 	local r = pstfDlg.rows[i]
 	if not r then return '' end
 	if r.state == 'failed' then
-		return '    ^0xff3c3c8c[' .. r.ab .. ' - failed]^- ^0xff3a2a40' .. r.obscured .. '^-'
+		return '    ^0xff3c3c8c[' .. pstfTx('roll.failed_tag', r.ab) .. ']^- ^0xff3a2a40' .. r.obscured .. '^-'
 	end
 	if hover then
 		return '    ^0xff7ad2ff[' .. r.ab .. ']^- ^0xffe0c8d8' .. r.obscured .. '^-'
@@ -171,7 +171,7 @@ function pstfDrOpenRow(i)
 	local r = pstfDlg.rows[i]
 	if not r then return end
 	local node = pstfDlg.node
-	pstfDrOpen{ title = r.ab .. ' Check', ab = r.ab, card = r.card, mod = r.mod, dc = r.dc,
+	pstfDrOpen{ title = pstfTx('roll.check', r.ab), ab = r.ab, card = r.card, mod = r.mod, dc = r.dc,
 		roll = function() return PSTF_DlgRoll(i) end,
 		done = function() PSTF_DlgDone(i) end,
 		alive = function() return pstfDlg.node == node and hasDialogResponse ~= nil and hasDialogResponse ~= false end }

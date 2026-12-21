@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "core/text_en.h"
 #include "modules/rolls/d20.h"
 
 namespace pstf::dlgroll {
@@ -36,6 +37,18 @@ struct Ability {
 inline const Ability kAbilities[] = {{kStatStr, "STR", "Strength", 0},     {kStatDex, "DEX", "Dexterity", 1},
                                      {kStatCon, "CON", "Constitution", 2}, {kStatInt, "INT", "Intelligence", 3},
                                      {kStatWis, "WIS", "Wisdom", 4},       {kStatChr, "CHR", "Charisma", 5}};
+// The name the panel shows, in the player's language (`name` is the English one).
+inline const char* AbilityLabel(const Ability& a) {
+  switch (a.card) {
+    case 0: return Tx(T::ab_strength);
+    case 1: return Tx(T::ab_dexterity);
+    case 2: return Tx(T::ab_constitution);
+    case 3: return Tx(T::ab_intelligence);
+    case 4: return Tx(T::ab_wisdom);
+    case 5: return Tx(T::ab_charisma);
+    default: return a.name;
+  }
+}
 inline const Ability* FindAbility(int stat) {
   for (const auto& a : kAbilities)
     if (a.stat == stat) return &a;

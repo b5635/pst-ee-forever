@@ -19,18 +19,9 @@ constexpr int kResTemplate = 101;
 
 
 const LuaOption kLuaOptions[] = {
-    {"Program Options", "Disable Cosmetic Attacks", "1",
-     "Recommended: on. The engine's own option (Baldur.lua, also on the game's options screen). Between "
-     "its real attacks a fighter plays extra swing animations that roll nothing and deal nothing. With "
-     "turn-based combat every swing you see should be one attack roll, and the extra swings also stretch a "
-     "turn; turning them off keeps the fight readable. Saved to Baldur.lua: close the game first, it "
-     "rewrites the file when it exits."},
-    {"Game Options", "Always Run", "1",
-     "Recommended: on. The engine's own option (Baldur.lua). Characters run instead of walk. The toggle key flips it "
-     "while you play."},
-    {"Game Options", "Allow Spacebar In Dialog", "0",
-     "Optional. The engine's own option (Baldur.lua), hidden from the game's options screen. Space works like the "
-     "Continue button in conversations. Saved to Baldur.lua: close the game first, it rewrites the file when it exits."},
+    {"Program Options", "Disable Cosmetic Attacks", "1", T::win_lua_cosmetic},
+    {"Game Options", "Always Run", "1", T::win_lua_run},
+    {"Game Options", "Allow Spacebar In Dialog", "0", T::win_lua_spacebar},
 };
 const size_t kLuaOptionCount = sizeof(kLuaOptions) / sizeof(kLuaOptions[0]);
 
@@ -179,7 +170,7 @@ void LoadModel() {
     r.section = "game";
     r.key = o.key;
     r.lua_section = o.section;
-    r.help = o.help;
+    r.help = Tx(o.help);
     r.kind = IniKind::Bool;
     r.def = o.recommended;
     r.available = g_lua_found;
@@ -189,11 +180,13 @@ void LoadModel() {
   g_user_ini_text.clear();
   ReadText(g_ini, &g_user_ini_text);
   const IniMap user = UpgradeValues(ParseIni(g_user_ini_text));
-  for (const IniEntry& e : ParseIniEntries(g_tmpl)) {
+  const std::vector<IniEntry> entries = ParseIniEntries(g_tmpl);
+  for (size_t i = 0; i < entries.size(); ++i) {
+    const IniEntry& e = entries[i];
     Row r;
     r.section = e.section;
     r.key = e.key;
-    r.help = e.help;
+    r.help = LocalizedIniHelp(entries, i);
     r.kind = e.kind;
     r.def = e.value;
     auto it = user.find(e.Id());

@@ -187,6 +187,13 @@ checks it and puts it in the game folder for you; close the game first. Lighting
 Everything lives in `pst_forever\pst_forever.ini` if you prefer a text editor. Setting a module to `0`
 removes its hooks completely.
 
+### Languages
+
+The mod's own texts (both options windows, the turn-based HUD, the roll panels) follow the game's language when a
+translation for it is installed in `pst_forever\lang`, and are English otherwise; `language` under `[text]` picks one by
+hand. English is the only one so far. Want to translate it? [`docs/TRANSLATING.md`](docs/TRANSLATING.md) shows how: one
+text file, no tools needed.
+
 ## Something went wrong?
 
 - The log is at `<game>\pst_forever\logs\pst_forever.log`, and fights write a round-by-round

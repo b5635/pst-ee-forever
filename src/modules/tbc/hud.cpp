@@ -4,6 +4,7 @@
 #include "modules/tbc/combat_text.h"
 #include "modules/tbc/init_dice.h"
 #include "modules/tbc/ui_layout.h"
+#include "core/text_en.h"
 
 #include <cmath>
 #include <cstdio>
@@ -145,22 +146,22 @@ function pstfTitle()
 	if not pstfTbc.on or pstfTbc.ini then return '' end
 	local who = pstfActiveName()
 	if not pstfRoundTitle then return '' end -- [tbc] round_title
-	if who == '' then return 'Round ' .. pstfTbc.round end
-	return 'Round ' .. pstfTbc.round .. ':  ' .. who
+	if who == '' then return pstfTx('tbc.round', pstfTbc.round) end
+	return pstfTx('tbc.round_who', pstfTbc.round, who)
 end
 function pstfParty() return pstfTbc.on and pstfTbc.party end
 function pstfMoveText()
-	return string.format('%d / %d ft', math.floor(pstfTbc.move + 0.5), math.floor(pstfTbc.maxMove + 0.5))
+	return pstfTx('tbc.move_ft', math.floor(pstfTbc.move + 0.5), math.floor(pstfTbc.maxMove + 0.5))
 end
 function pstfActionText()
-	if pstfTbc.acting then return 'Action in progress' end
-	if pstfTbc.used then return 'No actions left' end
-	return 'Action available'
+	if pstfTbc.acting then return pstfTx('tbc.action_busy') end
+	if pstfTbc.used then return pstfTx('tbc.action_none') end
+	return pstfTx('tbc.action_free')
 end
 function pstfActionFree() return pstfParty() and not pstfTbc.used and not pstfTbc.acting end
 function pstfActionGone() return pstfParty() and (pstfTbc.used or pstfTbc.acting) end
 function pstfAttacksOn() return pstfParty() and (pstfTbc.atk or -1) >= 0 and (pstfTbc.acting or not pstfTbc.used) end
-function pstfAttacksText() return 'Attacks: ' .. tostring(pstfTbc.atk or 0) end
+function pstfAttacksText() return pstfTx('tbc.attacks', pstfTbc.atk or 0) end
 function pstfFloat(i) return pstfTbc.on and pstfTbc.floats and pstfTbc.floats[i] or nil end
 function pstfFloatOn(i) return pstfFloat(i) ~= nil end
 function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
@@ -184,8 +185,8 @@ function pstfDotOn(i) return pstfTbc.on and pstfTbc.dots[2 * i] ~= nil end
 function pstfRDotOn(i) return pstfTbc.on and pstfTbc.rdots[2 * i] ~= nil end
 function pstfPathLabelOn() return pstfTbc.on and ((pstfTbc.pathFt or 0) > 0 or pstfTbc.far) and (pstfTbc.lx or -1) >= 0 end
 function pstfPathText()
-	if pstfTbc.far then return 'Too far!' end
-	return tostring(pstfTbc.pathFt or 0) .. ' ft'
+	if pstfTbc.far then return pstfTx('tbc.too_far') end
+	return pstfTx('tbc.path_ft', pstfTbc.pathFt or 0)
 end
 -- BGR: ivory while the feet last, red past them
 function pstfPathColor()
@@ -318,7 +319,7 @@ function pstfName(ref, str)
 	return str or ''
 end
 function pstfDiceTitle()
-	return pstfName(pstfTbc.dact, pstfTbc.dastr) .. '  attacks  ' .. pstfName(pstfTbc.dtgt, pstfTbc.dtstr)
+	return pstfTx('tbc.dice_attacks', pstfName(pstfTbc.dact, pstfTbc.dastr), pstfName(pstfTbc.dtgt, pstfTbc.dtstr))
 end
 function pstfDiceOn() return pstfTbc.on and pstfTbc.dice end
 function pstfDiceLanded() return pstfDiceOn() and pstfTbc.dlanded end
@@ -357,10 +358,10 @@ pstfMv = pstfMv or {}
 -- Hover shows the name; right-click opens the description (pstfMoveDesc, PSTF_DESC), written as the game's
 -- own spell and item descriptions are, by the 2nd Edition rules the maneuvers follow (maneuvers.h).
 pstfMoves = {
-	{id = 'run', icon = 'PFSPRINT', tip = 'Run', desc = 'Run\n\nAction: 1 (the round\'s action)\nRange: Personal\nDuration: Until the start of the next turn\n\nThe character gives up attacking and spellcasting for the round to cover ground at speed. The full movement allowance is added again to whatever remains this round (31 of 31 becomes 62 of 31), so the character may move up to twice the normal rate. As with any running character, no attack may be made and no spell cast in the same round.'},
-	{id = 'withdraw', icon = 'PFWITHDR', tip = 'Withdraw', desc = 'Withdraw\n\nAction: 1 (the round\'s action)\nRange: Personal\nDuration: Until the start of the next turn\n\nThe character backs carefully out of melee, keeping a guard toward every foe in reach. Only one third of the movement left this round remains, and the character moves at a walk, but no opponent may make an attack of opportunity as the character leaves its reach. A character who simply turns and walks away from melee instead allows each foe in reach one free attack.'},
-	{id = 'trip', icon = 'PFTRIP', tip = 'Trip', desc = 'Trip\n\nRequirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter)\nAction: The first melee attack of the round\nSaving Throw: Death negates\n\nRather than seeking to wound, the warrior strikes at an opponent\'s legs and balance. The first melee attack this round is made at a -2 penalty to the attack roll and inflicts no damage. If it hits, the target must save vs. death or be knocked down. A prone creature suffers a 4-point penalty to its Armor Class (+4 to hit it) until its next turn, when it must spend its action regaining its feet. Selecting Trip again before the attack gives up the attempt, and the blow is struck normally.'},
-	{id = 'block', icon = 'PFBLOCK', tip = 'Block', desc = 'Block\n\nRequirements: Warrior (fighter, ranger, paladin or a multi-class warrior, the Nameless One while he is a fighter); not Morte\nAction: 1 (the round\'s action)\nDuration: Until the start of the next turn\n\nThe warrior forgoes the attacks remaining this round to parry. Each such attack becomes one block. When a melee attack would hit the warrior, a block is spent: the warrior rolls 1d20 + 4 against its own THAC0, as an attack against Armor Class 4. If that roll succeeds and the die equals or exceeds the attacker\'s own roll, the blow is turned aside harmlessly. A natural 1 always fails and a natural 20 always succeeds.'},
+	{id = 'run', icon = 'PFSPRINT', tip = pstfTx('move.run'), desc = pstfTx('move.run_desc')},
+	{id = 'withdraw', icon = 'PFWITHDR', tip = pstfTx('move.withdraw'), desc = pstfTx('move.withdraw_desc')},
+	{id = 'trip', icon = 'PFTRIP', tip = pstfTx('move.trip'), desc = pstfTx('move.trip_desc')},
+	{id = 'block', icon = 'PFBLOCK', tip = pstfTx('move.block'), desc = pstfTx('move.block_desc')},
 }
 -- the description panel of a maneuver (right-click on its hotbar button)
 pstfDesc = {icon = '', name = '', text = ''}
@@ -369,8 +370,15 @@ function pstfMoveDesc(m)
 	pstfDesc = {icon = m.icon, name = name or m.tip, text = rest or m.desc}
 	Infinity_PushMenu('PSTF_DESC')
 end
+-- The words of the engine's own Guard button tooltip (dialog.tlk, so in the game's language): tbc.guard_match, "|" between
+local pstfGuardWords = {}
+for w in string.gmatch(pstfTx('tbc.guard_match'), '[^|]+') do table.insert(pstfGuardWords, w) end
 local function isGuard(tip)
-	return type(tip) == 'string' and (string.find(tip, 'Guard') ~= nil or string.find(tip, 'Protect') ~= nil)
+	if type(tip) ~= 'string' then return false end
+	for _, w in ipairs(pstfGuardWords) do
+		if string.find(tip, w, 1, true) ~= nil then return true end
+	end
+	return false
 end
 local function iconSize(icon)
 	if PSTF_IconSize then
@@ -455,14 +463,14 @@ function pstfTalkShown() return not (pstfTbc.on and not pstfTbc.party) end
 -- fights are in now, "Turn-based combat" (gold) or "Real-time combat" (pale verdigris). The DLL sets pstfTurnBased every frame;
 -- a click asks for the other mode (taken on the next world tick, with its sound).
 pstfTurnBased = true
-function pstfModeText() return pstfTurnBased and 'Turn-based combat' or 'Real-time combat' end
+function pstfModeText() return pstfTurnBased and pstfTx('tbc.mode_turn') or pstfTx('tbc.mode_real') end
 function pstfModeColor() return pstfTurnBased and 0x78C4E8 or 0xC4D6AA end
 -- it sits where the attack die's box comes down, and the box's fill is see-through: gone while the box shows
 function pstfModeShown() return pstfBarOpen and not (pstfDiceOn and pstfDiceOn()) end
 function pstfModeTip()
 	local k = PSTF_MODE_KEY ~= '' and (' (' .. PSTF_MODE_KEY .. ')') or ''
-	if pstfTurnBased then return 'Turn-based combat' .. k .. ': click for real time with pause' end
-	return 'Real-time combat' .. k .. ': click for turn-based'
+	if pstfTurnBased then return pstfTx('tbc.mode_tip_turn', k) end
+	return pstfTx('tbc.mode_tip_real', k)
 end
 function pstfModeClick() PSTF_CombatMode(-1, 'the HUD button') end
 function pstfBarEntry(k)
@@ -475,8 +483,8 @@ function pstfBarIcon(k) local e = pstfBarEntry(k) return e and e.icon or '' end
 function pstfBarTip(k)
 	local e = pstfBarEntry(k)
 	if not e then return nil end
-	if e.move and e.id == 'trip' and pstfMv.armed then return 'Trip armed: attack a foe (click again to cancel)' end
-	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return 'Blocking: ' .. pstfMv.stacks .. ' block(s) left' end
+	if e.move and e.id == 'trip' and pstfMv.armed then return pstfTx('tbc.trip_armed') end
+	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return pstfTx('tbc.blocking', pstfMv.stacks) end
 	return e.tip
 end
 function pstfBarUsable(k)
@@ -518,7 +526,7 @@ function pstfBarCanPrev() return pstfBarPage > 1 end
 function pstfBarCanNext() return pstfBarPage < pstfBarPages() end
 function pstfBarPrev() if pstfBarPage > 1 then pstfBarPage = pstfBarPage - 1 end end
 function pstfBarNext() if pstfBarPage < pstfBarPages() then pstfBarPage = pstfBarPage + 1 end end
-function pstfBarPageTip() return 'Page ' .. pstfBarPage .. ' / ' .. pstfBarPages() end
+function pstfBarPageTip() return pstfTx('tbc.page', pstfBarPage, pstfBarPages()) end
 -- the icon keeps its own aspect inside its square (item icons are not square)
 local function iconArea(k, e, x, y, size)
 	local w, h = e and e.w or size, e and e.h or size
@@ -675,8 +683,9 @@ function pstfStTip(p, i)
 	local s = pstfSt(p, i)
 	if not s then return nil end
 	local name = (s.n and s.n >= 0) and Infinity_FetchString(s.n) or s.t or s.b
-	if s.r == 0 then return name .. '\n' .. (s.d and 'Debuff' or 'Buff') .. ': until it ends' end  -- Armor: no countdown
-	return name .. '\n' .. (s.d and 'Debuff' or 'Buff') .. ': ' .. s.r .. (s.r == 1 and ' round' or ' rounds') .. ' left'
+	local kind = s.d and pstfTx('st.debuff') or pstfTx('st.buff')
+	if s.r == 0 then return name .. '\n' .. pstfTx('st.until_end', kind) end  -- Armor: no countdown
+	return name .. '\n' .. pstfTx(s.r == 1 and 'st.round_left' or 'st.rounds_left', kind, s.r)
 end
 function pstfStSeg(p, i, k, debuff)
 	local s = pstfSt(p, i)
@@ -741,7 +750,7 @@ function pstfHovName()
 	return pstfHov.str or ''
 end
 function pstfHovLvOn() return pstfHovOn() and (pstfHov.lv or 0) > 0 end
-function pstfHovLv() return 'Lv. ' .. tostring(pstfHov.lv or 0) end
+function pstfHovLv() return pstfTx('tbc.level', pstfHov.lv or 0) end
 function pstfHovSubOn() return pstfHovOn() and (pstfHov.sub or '') ~= '' end
 function pstfHovHpOn() return pstfHovOn() and (pstfHov.max or 0) > 0 end
 function pstfHovHp() return tostring(pstfHov.hp or 0) .. '/' .. tostring(pstfHov.max or 0) end
@@ -970,7 +979,7 @@ std::string BuildInitDiceMenu() {
   std::string m = "`\nPSTF_INIT_N = " + std::to_string(kInitDiceMax) + R"LUA(
 pstfIni = {on = false, a = 0, ba = 0, bs = 1, mo = 0, l = {}}
 for i = 1, PSTF_INIT_N do pstfIni.l[i] = {on = false, t = ''} end
-pstfIniText = 'ROLL FOR INITIATIVE!'
+pstfIniText = pstfTx('tbc.roll_initiative')
 local function iniHide(n) Infinity_SetArea(n, -100, -100, 1, 1) end
 local iniBanner = {'pstfIniRim', 'pstfIniBg', 'pstfIniLn1', 'pstfIniLn2', 'pstfIniBoxRim', 'pstfIniBox', 'pstfIniIcon', 'pstfIniTitle'}
 function pstfIniTick()
@@ -1171,24 +1180,24 @@ std::string KeyName(int vk) {
   if (vk <= 0) return "";
   if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) return std::string(1, static_cast<char>(vk));
   if (vk >= 0x70 && vk <= 0x87) return "F" + std::to_string(vk - 0x70 + 1);
-  if (vk >= 0x60 && vk <= 0x69) return "Num " + std::to_string(vk - 0x60);
+  if (vk >= 0x60 && vk <= 0x69) return Txf(T::key_num, {std::to_string(vk - 0x60)});
   switch (vk) {
-    case 0x08: return "Backspace";
-    case 0x09: return "Tab";
-    case 0x13: return "Pause";
-    case 0x14: return "Caps Lock";
-    case 0x21: return "Page Up";
-    case 0x22: return "Page Down";
-    case 0x23: return "End";
-    case 0x24: return "Home";
-    case 0x2D: return "Insert";
-    case 0x2E: return "Delete";
-    case 0x91: return "Scroll Lock";
+    case 0x08: return Tx(T::key_backspace);
+    case 0x09: return Tx(T::key_tab);
+    case 0x13: return Tx(T::key_pause);
+    case 0x14: return Tx(T::key_caps_lock);
+    case 0x21: return Tx(T::key_page_up);
+    case 0x22: return Tx(T::key_page_down);
+    case 0x23: return Tx(T::key_end);
+    case 0x24: return Tx(T::key_home);
+    case 0x2D: return Tx(T::key_insert);
+    case 0x2E: return Tx(T::key_delete);
+    case 0x91: return Tx(T::key_scroll_lock);
     default: break;
   }
   char b[16];
-  std::snprintf(b, sizeof b, "key 0x%X", static_cast<unsigned>(vk));
-  return b;
+  std::snprintf(b, sizeof b, "0x%X", static_cast<unsigned>(vk));
+  return Txf(T::key_code, {b});
 }
 
 std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
@@ -1224,7 +1233,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
   m += Label("pstfMoveText", "pstfParty()",
              "\t\ttext lua \"pstfMoveText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   m += "\tbutton\n\t{\n\t\tname \"pstfEndTurn\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfParty()\"\n"
-       "\t\tbam \"PFENDTRN\"\n\t\ttooltip \"End Turn (End key)\"\n\t\taction \"PSTF_EndTurn()\"\n\t}\n";
+       "\t\tbam \"PFENDTRN\"\n\t\ttooltip lua \"pstfTx('tbc.end_turn_tip')\"\n\t\taction \"PSTF_EndTurn()\"\n\t}\n";
   m += "\tbutton\n\t{\n\t\tname \"pstfMode\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfModeShown()\"\n"
        "\t\tbam \"PFMODE\"\n\t\ttooltip lua \"pstfModeTip()\"\n\t\taction \"pstfModeClick()\"\n\t}\n";
   m += Label("pstfModeText", "pstfModeShown()",
@@ -1275,7 +1284,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
   m += "\tonopen \"pstfTbcOpen = true\"\n\tonclose \"pstfTbcOpen = false\"\n";
   m += Label("pstfPathLabel", Thru("pstfPathLabelOn()"), text("pstfPathText()", 17, "pstfPathColor()", "center center"));
   m += Label("pstfPathAoo", Thru("pstfPathAooOn()"),
-             "\t\ttext lua \"'Provokes attack of opportunity'\"\n\t\ttext style \"normal\"\n\t\ttext shadow 1\n"
+             "\t\ttext lua \"pstfTx('tbc.aoo')\"\n\t\ttext style \"normal\"\n\t\ttext shadow 1\n"
              "\t\ttext color lua \"0x4A5AE8\"\n\t\talign center center\n");
   for (int i = 1; i <= kHudFloats; ++i) {
     const std::string n = std::to_string(i);

@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 
+#include "core/text_en.h"
 #include "modules/options/ui_atlas.h"
 
 namespace pstf::options {
@@ -315,7 +316,7 @@ Frame View::Build(const Input& in, const Values& v) {
   {  // the icon sits on the plaque's round left end like a boss (same centre), the title centred on the plate
     const float d = band.h + 6, cx = band.x + band.h / 2, cy = band.y + band.h / 2;
     f.shapes.push_back(Icon("appicon", {std::floor(cx - d / 2), std::floor(cy - d / 2), d, d}));
-    text('H', {band.x + band.h + 14, cy - 16, 420, 32}, kGold, "PST FOREVER");
+    text('H', {band.x + band.h + 14, cy - 16, 420, 32}, kGold, Tx(T::panel_title));
   }
   int pending = 0;
   std::set<std::string> counted;
@@ -326,8 +327,7 @@ Frame View::Build(const Input& in, const Values& v) {
         if (counted.insert(r.id).second && v.pending(r.id)) ++pending;
     }
   if (pending) {
-    const std::string t = pending == 1 ? "1 change waits for a restart of the game"
-                                       : std::to_string(pending) + " changes wait for a restart of the game";
+    const std::string t = pending == 1 ? Tx(T::panel_pending_one) : Txf(T::panel_pending_many, {std::to_string(pending)});
     text('R', {header.Right() - 30 - Approx(t, 13) - 40, band.y + band.h / 2 - 13, Approx(t, 13) + 40, 26}, kOrange, t);
   }
 
@@ -426,8 +426,8 @@ Frame View::Build(const Input& in, const Values& v) {
         std::string note;
         uint32_t nc = kDim;
         if (off) note = block.text, nc = kOrange;
-        else if (!v.need_met(fv.need)) note = "needs a download", nc = kOrange;
-        else if (pend) note = "restart the game to apply", nc = kOrange;
+        else if (!v.need_met(fv.need)) note = Tx(T::panel_needs_download), nc = kOrange;
+        else if (pend) note = Tx(T::panel_restart_to_apply), nc = kOrange;
         text('L', {r.x + 22 + bw, r.y + 28, r.w - bw - 110, 18}, nc, note);
         if (fv.has_switch) {
           const bool val = get(fv.id) != 0, th = hover == tid;
@@ -504,7 +504,7 @@ Frame View::Build(const Input& in, const Values& v) {
           f.shapes.push_back(Fill({dx - 1, pic.y, 2, pic.h}, 1, 0xF0E8DCC0));
           f.shapes.push_back(Icon("scroll_thumb", {dx - 12, pic.y + pic.h / 2 - 10, 24, 20}));
           for (int sideno = 0; sideno < 2; ++sideno) {
-            const char* t = sideno ? "With PST Forever" : "Before";
+            const char* t = sideno ? Tx(T::panel_with_mod) : Tx(T::panel_before);
             const float w = Approx(t, 13) + 20;
             const Rect lr{sideno ? pic.Right() - w - 10 : pic.x + 10, pic.y + 10, w, 22};
             f.shapes.push_back(Fill(lr, 11, 0xA0000000));
@@ -515,7 +515,7 @@ Frame View::Build(const Input& in, const Values& v) {
           f.shapes.push_back(p);
         }
       } else {
-        text('M', pic, kDim, in.media_missing ? "The preview files are not installed" : "Loading the preview...");
+        text('M', pic, kDim, in.media_missing ? Tx(T::panel_no_preview) : Tx(T::panel_loading_preview));
       }
       y = frame.Bottom() + 12;
     }
@@ -523,7 +523,7 @@ Frame View::Build(const Input& in, const Values& v) {
     y += 30;
     if (feat.has_switch)
       text('L', {right.x + 4, y, right.w - 8, 18}, kDim,
-           v.live(feat.id) ? "Takes effect at once." : "Takes effect the next time you start the game.");
+           v.live(feat.id) ? Tx(T::panel_live) : Tx(T::panel_next_start));
     y += 22;
     if (const Blocker block = blocked(feat.id); !block.id.empty()) {
       text('L', {right.x + 4, y, right.w - 8, 18}, kOrange, block.text + ".");
@@ -544,11 +544,11 @@ Frame View::Build(const Input& in, const Values& v) {
   // ---- buttons ----
   {
     const float by = foot.y + (foot.h - 40) / 2 + 2;
-    button("window", {foot.x + 26, by, 200, 40}, "Options Window");
+    button("window", {foot.x + 26, by, 200, 40}, Tx(T::panel_options_window));
     const bool armed = in.ms - reset_armed_ms_ < 4000;
-    button("reset", {foot.x + 236, by, 200, 40}, armed ? "Sure? Click again" : "Reset This Page");
-    button("done", {foot.Right() - 26 - 160, by, 160, 40}, "Done");
-    text('M', {foot.x + 450, by, foot.w - 450 - 200, 40}, kTan, "* takes effect after a restart of the game");
+    button("reset", {foot.x + 236, by, 200, 40}, armed ? Tx(T::panel_reset_sure) : Tx(T::panel_reset));
+    button("done", {foot.Right() - 26 - 160, by, 160, 40}, Tx(T::panel_done));
+    text('M', {foot.x + 450, by, foot.w - 450 - 200, 40}, kTan, Tx(T::panel_star_note));
   }
   return f;
 }

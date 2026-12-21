@@ -10,6 +10,8 @@
 #include <thread>
 #include <vector>
 
+#include "core/text_en.h"
+
 #ifndef PSTF_VERSION
 #define PSTF_VERSION "dev"
 #endif
@@ -33,6 +35,16 @@ std::wstring W(const std::string& s) {
   return w;
 }
 
+std::string N(const std::wstring& w) {
+  if (w.empty()) return std::string();
+  const int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+  std::string s(static_cast<size_t>(n), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
+  return s;
+}
+// A message for the player in the active language (core/text_en.h).
+std::wstring Tu(pstf::T t, const std::vector<std::string>& args) { return W(pstf::Txf(t, args)); }
+
 std::string U8(const std::wstring& w) {
   if (w.empty()) return {};
   int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
@@ -49,18 +61,19 @@ void Set(HWND notify, const std::function<void(Status&)>& f) {
   if (notify) PostMessageW(notify, kMsgUpdate, 0, 0);
 }
 
-std::wstring LastError(const wchar_t* what) {
-  const DWORD e = GetLastError();
+std::wstring LastError(pstf::T what_id) {
+  const DWORD e = GetLastError();  // first: building the text below may change it
+  const std::wstring what = Tu(what_id, {});
   if (e >= WINHTTP_ERROR_BASE && e <= WINHTTP_ERROR_LAST) {
     if (e == ERROR_WINHTTP_NAME_NOT_RESOLVED || e == ERROR_WINHTTP_CANNOT_CONNECT || e == ERROR_WINHTTP_TIMEOUT)
-      return std::wstring(what) + L": no connection to GitHub";
-    return std::wstring(what) + L": network error " + std::to_wstring(e);
+      return Tu(pstf::T::upd_no_connection, {N(what)});
+    return Tu(pstf::T::upd_network_error, {N(what), std::to_string(e)});
   }
   wchar_t buf[256] = {};
   FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, e, 0, buf, 255, nullptr);
   std::wstring m = buf;
   while (!m.empty() && (m.back() == L'\n' || m.back() == L'\r' || m.back() == L'.')) m.pop_back();
-  return std::wstring(what) + L": " + m;
+  return what + L": " + m;
 }
 
 // GET url over HTTPS; the body goes to `sink`. Follows GitHub's redirect to its download host. false + err on failure.
@@ -87,14 +100,14 @@ bool HttpGet(const std::wstring& url, const wchar_t* accept, const std::function
   std::wstring hdr = std::wstring(L"Accept: ") + accept + L"\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
   if (!r || !WinHttpSendRequest(r, hdr.c_str(), static_cast<DWORD>(-1), WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
       !WinHttpReceiveResponse(r, nullptr)) {
-    *err = LastError(L"Download failed");
+    *err = LastError(pstf::T::upd_download_failed);
   } else {
     DWORD code = 0, sz = sizeof(code);
     WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &code, &sz,
                         WINHTTP_NO_HEADER_INDEX);
     if (code != 200) {
-      *err = code == 404 ? L"No release found on GitHub" : code == 403 ? L"GitHub refused the request (try again later)"
-                                                                       : L"GitHub answered " + std::to_wstring(code);
+      *err = code == 404 ? Tu(pstf::T::upd_no_release, {}) : code == 403 ? Tu(pstf::T::upd_refused, {})
+                                                                       : Tu(pstf::T::upd_answered, {std::to_string(code)});
     } else {
       long long total = 0;
       wchar_t len[32] = {};
@@ -106,7 +119,7 @@ bool HttpGet(const std::wstring& url, const wchar_t* accept, const std::function
       for (;;) {
         DWORD got = 0;
         if (!WinHttpReadData(r, buf.data(), static_cast<DWORD>(buf.size()), &got)) {
-          *err = LastError(L"Download failed");
+          *err = LastError(pstf::T::upd_download_failed);
           ok = false;
           break;
         }
@@ -193,14 +206,14 @@ bool Unzip(const std::wstring& zip, const std::wstring& dir, std::wstring* err) 
   GetSystemDirectoryW(sys, MAX_PATH);
   const std::wstring tar = std::wstring(sys) + L"\\tar.exe";
   if (GetFileAttributesW(tar.c_str()) == INVALID_FILE_ATTRIBUTES) {
-    *err = L"Can't unpack: Windows' tar.exe is missing (Windows 10 1803 or newer has it). Unzip the release by hand.";
+    *err = Tu(pstf::T::upd_no_tar, {});
     return false;
   }
   std::wstring cmd = L"\"" + tar + L"\" -xf \"" + zip + L"\" -C \"" + dir + L"\"";
   STARTUPINFOW si{sizeof(si)};
   PROCESS_INFORMATION pi{};
   if (!CreateProcessW(tar.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-    *err = LastError(L"Can't unpack");
+    *err = LastError(pstf::T::upd_cannot_unpack);
     return false;
   }
   WaitForSingleObject(pi.hProcess, 120000);
@@ -209,7 +222,7 @@ bool Unzip(const std::wstring& zip, const std::wstring& dir, std::wstring* err) 
   CloseHandle(pi.hThread);
   CloseHandle(pi.hProcess);
   if (code != 0) {
-    *err = L"Can't unpack the download (tar exit " + std::to_wstring(code) + L")";
+    *err = Tu(pstf::T::upd_tar_exit, {std::to_string(code)});
     return false;
   }
   return true;
@@ -240,11 +253,11 @@ bool InstallFrom(const std::wstring& staging, const std::wstring& game, int* cop
       has_dll = has_dll || _wcsicmp(f.c_str(), L"pst_forever.dll") == 0;
     }
   if (!has_dll) {
-    *err = L"The download doesn't look like a PST Forever release (no pst_forever.dll in it)";
+    *err = Tu(pstf::T::upd_not_release, {});
     return false;
   }
   if (GameRunning()) {
-    *err = L"Close the game first: its files are in use";
+    *err = Tu(pstf::T::upd_close_game, {});
     return false;
   }
   const std::wstring self = SelfPath();
@@ -266,7 +279,7 @@ bool InstallFrom(const std::wstring& staging, const std::wstring& game, int* cop
     else failed += L"\n" + f;
   }
   if (!failed.empty()) {
-    *err = L"Some files couldn't be replaced (in use?):" + failed;
+    *err = Tu(pstf::T::upd_not_replaced, {N(failed)});
     return false;
   }
   return true;
@@ -323,7 +336,7 @@ void Check(HWND notify, bool manual) {
         s.error = err;
       } else if (!rel) {
         s.state = State::Failed;
-        s.error = L"The latest GitHub release has no PST Forever zip";
+        s.error = Tu(pstf::T::upd_no_zip, {});
       } else {
         s.rel = *rel;
         s.state = pstf::IsNewer(rel->tag, Version()) ? State::Available : State::UpToDate;
@@ -350,7 +363,7 @@ void Download(HWND notify) {
     std::wstring err;
     HANDLE f = CreateFileW(zip.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
     bool ok = f != INVALID_HANDLE_VALUE;
-    if (!ok) err = LastError(L"Can't save the download");
+    if (!ok) err = LastError(pstf::T::upd_cannot_save);
     ULONGLONG last = 0;
     long long got = 0;
     if (ok)
@@ -358,7 +371,7 @@ void Download(HWND notify) {
                    [&](const char* p, DWORD n, long long total) {
                      DWORD w = 0;
                      if (!WriteFile(f, p, n, &w, nullptr) || w != n) {
-                       err = LastError(L"Can't save the download");
+                       err = LastError(pstf::T::upd_cannot_save);
                        return false;
                      }
                      got += n;
@@ -376,7 +389,7 @@ void Download(HWND notify) {
     if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
     if (ok && !rel.sha256.empty() && Sha256File(zip) != rel.sha256) {
       ok = false;
-      err = L"The download is damaged (its SHA-256 doesn't match GitHub's). Try again.";
+      err = Tu(pstf::T::upd_damaged, {});
     }
     const std::wstring staging = dir + L"\\files";
     if (ok) ok = Unzip(zip, staging, &err);
@@ -397,7 +410,7 @@ bool Install(const std::wstring& game, std::wstring* err) {
   std::wstring staging;
   {
     std::lock_guard<std::mutex> lk(g_mu);
-    if (g_st.state != State::Ready) return *err = L"Nothing downloaded yet", false;
+    if (g_st.state != State::Ready) return *err = Tu(pstf::T::upd_nothing, {}), false;
     g_st.state = State::Installing;
     staging = g_staging;
   }

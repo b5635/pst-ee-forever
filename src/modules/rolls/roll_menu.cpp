@@ -129,7 +129,7 @@ end
 function pstfDrSigned(n) return (n >= 0 and '+' or '') .. n end
 function pstfDrTitle() return pstfDr.r and pstfDr.r.title or '' end
 function pstfDrNote() return pstfDr.r and pstfDr.r.note or '' end
-function pstfDrBonusText() return 'Total Bonus  ' .. pstfDrSigned(pstfDr.r.mod) end
+function pstfDrBonusText() return pstfTx('roll.total_bonus', pstfDrSigned(pstfDr.r.mod)) end
 function pstfDrTick()
 	if not pstfDr.open then return false end
 	if pstfDr.r.alive and not pstfDr.r.alive() then pstfDrClose() return false end
@@ -215,15 +215,15 @@ std::string RollPanelMenu(bool use3d) {
   m += Item("label", "pstfDrCardName", "pstfDr.open and pstfDrCardOn()",
             "\t\ttext lua \"pstfDr.r.ab\"\n\t\ttext style \"normal\"\n\t\ttext point 13\n\t\ttext align center center\n\t\ttext color lua \"0xB0C4D0\"\n" + ign);
   m += Item("button", "pstfDrRoll", "pstfDrCanRoll()",
-            "\t\tbam \"PFDBTN\"\n\t\tframe 0\n\t\ttext \"Roll Dice\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\taction \"pstfDrRollClick()\"\n");
+            "\t\tbam \"PFDBTN\"\n\t\tframe 0\n\t\ttext lua \"pstfTx('roll.roll_dice')\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\taction \"pstfDrRollClick()\"\n");
   m += Item("label", "pstfDrNote", "pstfDr.open and pstfDr.r.note ~= nil",
             "\t\ttext lua \"pstfDrNote()\"\n\t\ttext style \"normal\"\n\t\ttext point 14\n\t\ttext align center center\n\t\ttext color lua \"0x8C8CFF\"\n" + ign);
   m += Item("button", "pstfDrBack", "pstfDr.open and not pstfDrRolled()",
-            "\t\ttext \"Back\"\n\t\ttext style \"button\"\n\t\ttext point 15\n\t\taction \"pstfDrBack()\"\n");
+            "\t\ttext lua \"pstfTx('roll.back')\"\n\t\ttext style \"button\"\n\t\ttext point 15\n\t\taction \"pstfDrBack()\"\n");
   m += Item("button", "pstfDrDie", "pstfDr.open", "\t\tbam \"PFD20\"\n\t\tframe lua \"pstfDrDieFrame()\"\n" + ign);
   // a click on the die rolls it, as the Roll Dice button does (no art: the die above draws itself)
   m += Item("button", "pstfDrDieHit", "pstfDrCanRoll()",
-            "\t\ttooltip \"Roll the die\"\n\t\taction \"pstfDrRollClick('die')\"\n");
+            "\t\ttooltip lua \"pstfTx('roll.roll_die_tip')\"\n\t\taction \"pstfDrRollClick('die')\"\n");
   m += Item("button", "pstfDrSpark", "pstfDr.open and pstfDrSparkOn()",
             "\t\tbam \"PFDSPRK\"\n\t\tframe lua \"pstfDrSparkFrame()\"\n" + ign);
   m += Item("button", "pstfDrSmoke", "pstfDr.open and pstfDrSmokeOn()",
@@ -233,7 +233,7 @@ std::string RollPanelMenu(bool use3d) {
   m += Item("button", "pstfDrBanner", "pstfDr.open and pstfDrBannerOn()",
             "\t\tbam \"PFDBANR\"\n\t\tframe lua \"pstfDrBannerFrame()\"\n" + ign);
   m += Item("button", "pstfDrContinue", "pstfDr.open and pstfDrContinueOn()",
-            "\t\tbam \"PFDBTN\"\n\t\tframe 0\n\t\ttext \"Continue\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\taction \"pstfDrContinue()\"\n");
+            "\t\tbam \"PFDBTN\"\n\t\tframe 0\n\t\ttext lua \"pstfTx('roll.continue')\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\taction \"pstfDrContinue()\"\n");
   m += "}\n";
   return m;
 }

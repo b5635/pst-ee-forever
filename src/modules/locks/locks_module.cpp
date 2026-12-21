@@ -8,6 +8,7 @@
 
 #include "core/live_options.h"
 #include "core/log.h"
+#include "core/text_en.h"
 #include "core/tick.h"
 #include "engine/containers.h"
 #include "engine/locks.h"
@@ -319,15 +320,13 @@ void Tick(uint64_t) {
     const bool pick = g.cur.act == LockAct::Pick;
     std::string note = "nil";
     if (g.cur.blocked_hours) {
-      char n[128];
-      std::snprintf(n, sizeof n, "You failed this lock. Try again in %d hour%s (or after resting).", g.cur.blocked_hours,
-                    g.cur.blocked_hours == 1 ? "" : "s");
-      note = engine::LuaQuote(n);
+      note = engine::LuaQuote(Txf(g.cur.blocked_hours == 1 ? T::lock_retry_hour : T::lock_retry_hours,
+                                  {std::to_string(g.cur.blocked_hours)}));
     }
     char c[384];
     std::snprintf(c, sizeof c, "pstfLockOpen{ title = %s, ab = %s, card = %d, mod = %d, dc = %d, note = %s }",
-                  engine::LuaQuote(pick ? "Lockpicking Check" : (g.cur.door ? "Bash the Door" : "Bash the Lock")).c_str(),
-                  engine::LuaQuote(pick ? "Lockpicking" : "Strength").c_str(), pick ? rolls::kCardDex : rolls::kCardStr,
+                  engine::LuaQuote(pick ? Tx(T::lock_pick_title) : (g.cur.door ? Tx(T::lock_bash_door) : Tx(T::lock_bash_lock))).c_str(),
+                  engine::LuaQuote(pick ? Tx(T::lock_picking) : Tx(T::ab_strength)).c_str(), pick ? rolls::kCardDex : rolls::kCardStr,
                   g.cur.mod, g.cur.dc, note.c_str());
     g.cur.state = State::Open;
     const std::string err = engine::LuaDoString(c);

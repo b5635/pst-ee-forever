@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/options_catalog.h"
 
+#include <cctype>
+#include <cstdint>
+#include <mutex>
 #include <set>
 
-namespace pstf {
+#include "core/text.h"
+#include "core/text_en.h"
 
-const char* NeedNote(Need n) {
+namespace pstf {
+namespace {
+
+// English, as written here. The public accessors below hand out copies with the active language's texts
+// (core/text.h); CatalogTexts() names the key of every field.
+const char* RawNeedNote(Need n) {
   switch (n) {
     case Need::None: return "";
     case Need::Voice:
@@ -20,7 +29,7 @@ const char* NeedNote(Need n) {
   }
 }
 
-const std::vector<Category>& Categories() {
+const std::vector<Category>& RawCategories() {
   static const std::vector<Category> k = {
       {"start", "Start here", "Check your install and set up the basics."},
       {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
@@ -37,7 +46,7 @@ const std::vector<Category>& Categories() {
   return k;
 }
 
-const std::vector<Feature>& Features() {
+const std::vector<Feature>& RawFeatures() {
   static const std::vector<Feature> k = {
       // ---- combat
       {"tbc.enabled", "combat", "Turn-based combat",
@@ -611,7 +620,7 @@ const std::vector<Feature>& Features() {
 }
 
 // Every ini key without a card. Label = a short name; simple = what it does and why it is set that way.
-const std::vector<RowInfo>& RowInfos() {
+const std::vector<RowInfo>& RawRowInfos() {
   static const std::vector<RowInfo> k = {
       // combat
       {"tbc.end_turn_key", "End turn key",
@@ -821,6 +830,11 @@ const std::vector<RowInfo>& RowInfos() {
       {"cinematic.floor_light", "Light spot under missiles",
        "The grey spot on the floor under Magic Missile and a few others. 2 = none (the default, the spell lights "
        "look better), 1 = the missile's colour, 0 = the game's grey."},
+      // text
+      {"text.language", "Language of this mod's texts",
+       "auto follows the game's own language when a translation for it is installed (pst_forever\\lang). A code such "
+       "as de_DE or fr_FR picks one by hand. English is built in. Applies the next time the game or this window "
+       "starts."},
       // dev
       {"dev.lua", "Lua probes",
        "Adds PSTF_* functions to the game's console for testing. They only read, so it's harmless."},
@@ -829,6 +843,108 @@ const std::vector<RowInfo>& RowInfos() {
   };
   return k;
 }
+
+// The key part for an id: lower case, anything but letters, digits, '_', '.', '-' as '_'
+// ("lua:Game Options/Allow Spacebar In Dialog" -> "lua_game_options_allow_spacebar_in_dialog").
+std::string KeyPart(std::string_view id) {
+  std::string k;
+  for (char c : id) {
+    const unsigned char u = static_cast<unsigned char>(c);
+    k += (std::isalnum(u) || c == '_' || c == '.' || c == '-') ? static_cast<char>(std::tolower(u)) : '_';
+  }
+  return k;
+}
+
+std::string UnitKey(std::string_view unit) {
+  for (char c : unit)
+    if (!std::isalpha(static_cast<unsigned char>(c))) return "";
+  return unit.empty() ? "" : "unit." + KeyPart(unit);
+}
+
+const char* NeedKey(Need n) {
+  switch (n) {
+    case Need::None: return "";
+    case Need::Voice: return "need.voice";
+    case Need::LightingData: return "need.lighting";
+    default: return "need.hd";
+  }
+}
+
+struct Localized {
+  std::vector<Category> cats;
+  std::vector<Feature> features;
+  std::vector<RowInfo> rows;
+  uint32_t gen = ~0u;
+};
+
+// Built again (in place, element addresses kept) when the active language changes: once at the start.
+const Localized& Loc() {
+  static std::mutex mu;
+  static Localized l;
+  std::lock_guard<std::mutex> lock(mu);
+  if (l.gen == TextGeneration()) return l;
+  l.cats = RawCategories();
+  for (Category& c : l.cats) {
+    const std::string k = "cat." + KeyPart(c.id);
+    c.title = Tr(k + ".title", c.title);
+    c.blurb = Tr(k + ".blurb", c.blurb);
+  }
+  l.features = RawFeatures();
+  for (Feature& f : l.features) {
+    const std::string k = "opt." + KeyPart(f.id);
+    f.title = Tr(k + ".title", f.title);
+    f.blurb = Tr(k + ".blurb", f.blurb);
+    if (*f.details) f.details = Tr(k + ".details", f.details);
+    for (TuneKey& t : f.tune) {
+      t.label = Tr(k + ".tune." + KeyPart(t.id), t.label);
+      if (const std::string u = UnitKey(t.unit); !u.empty()) t.unit = Tr(u, t.unit);
+    }
+    for (SubKey& sub : f.subs) sub.label = Tr(k + ".sub." + KeyPart(sub.id), sub.label);
+  }
+  l.rows = RawRowInfos();
+  for (RowInfo& r : l.rows) {
+    const std::string k = "row." + KeyPart(r.id);
+    r.label = Tr(k + ".label", r.label);
+    if (*r.simple) r.simple = Tr(k + ".text", r.simple);
+  }
+  l.gen = TextGeneration();
+  return l;
+}
+
+}  // namespace
+
+void CatalogTexts(std::vector<TextDef>* out) {
+  for (const Category& c : RawCategories()) {
+    const std::string k = "cat." + KeyPart(c.id);
+    out->push_back({k + ".title", c.title});
+    out->push_back({k + ".blurb", c.blurb});
+  }
+  std::vector<TextDef> units;
+  std::set<std::string> unit_keys;
+  for (const Feature& f : RawFeatures()) {
+    const std::string k = "opt." + KeyPart(f.id);
+    out->push_back({k + ".title", f.title});
+    out->push_back({k + ".blurb", f.blurb});
+    if (*f.details) out->push_back({k + ".details", f.details});
+    for (const TuneKey& t : f.tune) {
+      out->push_back({k + ".tune." + KeyPart(t.id), t.label});
+      if (const std::string u = UnitKey(t.unit); !u.empty() && unit_keys.insert(u).second) units.push_back({u, t.unit});
+    }
+    for (const SubKey& sub : f.subs) out->push_back({k + ".sub." + KeyPart(sub.id), sub.label});
+  }
+  out->insert(out->end(), units.begin(), units.end());
+  for (const RowInfo& r : RawRowInfos()) {
+    const std::string k = "row." + KeyPart(r.id);
+    out->push_back({k + ".label", r.label});
+    if (*r.simple) out->push_back({k + ".text", r.simple});
+  }
+  for (Need n : {Need::Voice, Need::LightingData, Need::HdAreas}) out->push_back({NeedKey(n), RawNeedNote(n)});
+}
+
+const std::vector<Category>& Categories() { return Loc().cats; }
+const std::vector<Feature>& Features() { return Loc().features; }
+const std::vector<RowInfo>& RowInfos() { return Loc().rows; }
+const char* NeedNote(Need n) { return n == Need::None ? "" : Tr(NeedKey(n), RawNeedNote(n)); }
 
 std::vector<const Feature*> FeaturesOf(std::string_view category) {
   std::vector<const Feature*> out;
@@ -1065,10 +1181,10 @@ Blocker BlockedBy(std::string_view id, const std::function<int(const std::string
     for (const char* p : d.any) held |= get(p) >= d.min && BlockedBy(p, get).id.empty();
     if (held) continue;
     if (Blocker up = BlockedBy(d.any[0], get); !up.id.empty()) return up;
-    std::string text = "Requires " + OptionName(d.any[0]);
-    for (size_t i = 1; i < d.any.size(); ++i) text += " or " + OptionName(d.any[i]);
-    if (d.min > 1) text += " " + std::to_string(d.min);
-    return {d.any[0], text};
+    std::string names = OptionName(d.any[0]);
+    for (size_t i = 1; i < d.any.size(); ++i) names = Txf(T::req_either, {names, OptionName(d.any[i])});
+    if (d.min > 1) names = Txf(T::req_at_least, {names, std::to_string(d.min)});
+    return {d.any[0], Txf(T::req_requires, {names})};
   }
   return {};
 }
@@ -1103,7 +1219,7 @@ std::string AdvancedCategory(std::string_view id) {
   if (sec == "rolls" || sec == "dialogue" || sec == "locks") return "rolls";
   if (sec == "party") return "party";
   if (sec == "voice" || sec == "sound") return "audio";
-  if (sec == "menu") return "game";
+  if (sec == "menu" || id == "text.language") return "game";
   return "advanced";
 }
 
@@ -1119,9 +1235,9 @@ Badge BadgeFor(Rec rec, std::string_view def) {
 
 const char* BadgeText(Badge b) {
   switch (b) {
-    case Badge::Recommended: return "Recommended";
-    case Badge::Optional: return "Optional";
-    case Badge::NotRecommended: return "Not recommended";
+    case Badge::Recommended: return Tx(T::badge_recommended);
+    case Badge::Optional: return Tx(T::badge_optional);
+    case Badge::NotRecommended: return Tx(T::badge_not_recommended);
   }
   return "";
 }

@@ -30,6 +30,8 @@ add_library(pstf_logic STATIC
   src/core/ini.cpp
   src/core/ini_doc.cpp
   src/core/options_catalog.cpp
+  src/core/text.cpp
+  src/core/text_load.cpp  # Win32 file reads: the language folders and Baldur.lua
   src/core/live_options.cpp
   src/modules/options/options_logic.cpp
   src/modules/options/options_view.cpp
@@ -63,7 +65,7 @@ add_library(pstf_logic STATIC
 )
 target_include_directories(pstf_logic PUBLIC src PRIVATE third_party/zstd)
 set_source_files_properties(third_party/zstd/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/w")
-target_link_libraries(pstf_logic PUBLIC bcrypt)
+target_link_libraries(pstf_logic PUBLIC bcrypt shell32 ole32)  # shell32/ole32: Documents (text_load.cpp)
 
 # version.dll proxy loader
 add_library(version_proxy SHARED
@@ -162,7 +164,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
   tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
-  tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp)
+  tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp tests/unit/test_text.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)
