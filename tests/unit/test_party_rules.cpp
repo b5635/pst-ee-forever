@@ -168,6 +168,19 @@ TEST_CASE("party pick: Reform Party keeps the engine's slots and moves the butto
   CHECK(party::PickPartyLayout("menu\n{\n}\n", 7, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
 }
 
+TEST_CASE("party pick: menus before Reform Party keep their own size") {
+  const std::string bar =
+      "menu\n{\n\tname 'WORLD_ACTIONBAR'\n\talign center bottom\n\tsize 1024 85\n"
+      "\tlabel\n\t{\n\t\tarea 0 0 1024 85\n\t}\n}\n";
+  const std::string ui = bar + PickMenu();
+  std::string why = "x";
+  const std::string out = party::PickPartyLayout(ui, 7, &why);
+  CHECK(why.empty());
+  CHECK(out.substr(0, bar.size()) == bar);  // the bottom bar is untouched
+  CHECK(Count(out, "size 1024 85") == 1 && Count(out, "size 1108 85") == 1);
+  CHECK(out.find("size 1108 85") > out.find("name 'WORLD_PICKPARTY'"));
+}
+
 TEST_CASE("party saves: the save and load rows get portraits 7 and 8") {
   std::string ui;
   for (const char* menu : {"LOAD", "SAVE"}) {

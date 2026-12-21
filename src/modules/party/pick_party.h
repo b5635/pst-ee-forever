@@ -188,10 +188,11 @@ inline std::string PickPartyLayout(const std::string& ui, int slots, std::string
   size_t at = 0;
   for (size_t i = 0; i < items.size(); ++i) {
     std::string pre = ui.substr(at, items[i].begin - at);
-    if (i == 0) {  // the menu's own "size 1024 85" line sits before its first item
+    if (i == 0) {  // WORLD_PICKPARTY's own size line, between its '{' (open) and its first item; menus before it keep theirs
       const std::string from = "size 1024 85";
-      if (pre.find(from) == std::string::npos) return fail("the menu has no size line");
-      ReplaceAll(pre, from, "size " + std::to_string(menuW) + " 85");
+      const size_t own = pre.find(from, open - at);
+      if (own == std::string::npos) return fail("the menu has no size line");
+      pre.replace(own, from.size(), "size " + std::to_string(menuW) + " 85");
       sizeDone = true;
     }
     out += pre;
