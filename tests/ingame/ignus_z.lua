@@ -6,8 +6,9 @@
 -- applies where the last creature drawn at the pixel is the self-lit one, off where another creature is in
 -- front. PSTF_LightMask reads the two buffers and the gate at an area point.
 -- His drawn frame changes height with the animation, so the test scans for a pixel of his (flagged) rather
--- than assuming one; the occluded pixel is the member's torso over his legs, which always overlap when she
--- stands 30 px south of him.
+-- than assuming one; the occluded pixels are the member's torso over his legs and her head over his flame,
+-- which always overlap when she stands 30 px south of him. The follow-up (blocking) step also asserts his
+-- capture COLOUR sits under her there: the composite must paint none of it over a front creature.
 -- Run: tools\launch.ps1 -Save 000000990 -Lua tests\ingame\ignus_z.lua
 --      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'ignus_z: ok|TEST FAIL' -Close -Timeout 300
 -- Shots: pst_forever/logs/ignus_z_{lit,cover,walk_on}.bmp (all on; mode 8 = the cover mask in green; the
@@ -58,6 +59,7 @@ function pstfTestTick()
       end
     end
     C:Eval(string.format('MoveViewPoint([%d.%d],INSTANT)', x, y + 15))
+    PSTF_LockCamera(who)  -- hold the framing: the follow camera eases elsewhere between runs otherwise
   end
   -- 0. the pair has to have landed where the test put them (a creature that ignores the jump fails here
   -- with its positions, not somewhere later with a confusing mask)
@@ -69,13 +71,23 @@ function pstfTestTick()
     end
     shot('lit')
   end
-  -- 1. the member in front of Ignus: his capture is still under her (alpha 1), but the gate is off there
+  -- 1. the member in front of Ignus: his capture is still under her (alpha 1, his flame colour), but the
+  -- gate is off there and the composite must paint none of it over her (issue #3 follow-up: blocking)
   if n == 24 then
     local wx, wy = pos(who)
-    local v = mask(wx, wy - 10)  -- her torso over his legs
-    if not (v[2] >= 0 and v[2] < 2047.5) then return fail(('pixel not the member: info g %.1f'):format(v[2])) end
-    if v[8] < 0.5 then return fail(('no self-lit capture under the member (emis a %.2f)'):format(v[8])) end
-    if v[9] ~= 0 or v[10] ~= 0 then return fail(('cover not gated off under the member (gate %.0f self %.0f)'):format(v[9], v[10])) end
+    for _, dy in ipairs({10, 40}) do  -- her torso over his legs, her head over his flame
+      local v = mask(wx, wy - dy)
+      if not (v[2] >= 0 and v[2] < 2047.5) then
+        return fail(('dy -%d pixel not the member: info g %.1f'):format(dy, v[2]))
+      end
+      if v[8] < 0.5 then return fail(('dy -%d no self-lit capture under the member (emis a %.2f)'):format(dy, v[8])) end
+      if math.max(v[5], math.max(v[6], v[7])) < 0.1 then
+        return fail(('dy -%d no self-lit colour under the member (emis %.3f %.3f %.3f)'):format(dy, v[5], v[6], v[7]))
+      end
+      if v[9] ~= 0 or v[10] ~= 0 then
+        return fail(('dy -%d cover not gated off under the member (gate %.0f self %.0f)'):format(dy, v[9], v[10]))
+      end
+    end
   end
   if n == 26 then PSTF_LightDebug(8) end
   if n == 28 then shot('cover') PSTF_LightDebug(0) end
@@ -122,6 +134,7 @@ function pstfTestTick()
     end
   end
   if n == 82 then
+    PSTF_LockCamera(-1)
     PSTF_Note(string.format('ignus_z: ok (Ignus %d, in front %d)', who, other))
     pstfTestTick = nil
   end

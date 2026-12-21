@@ -594,7 +594,14 @@ vec4 shade(int mode) {
   // (CoverGate in lighting_logic) -- otherwise his unlit silhouette and glow film showed over the foreground
   // creature ("ignus appears to have a very high z index").
   float gate = si.g < 0.0 || si.g >= 2047.5 ? 1.0 : 0.0;  // 2047.5 = kSelfLitG - 0.5
-  float fxCover = max(smoothstep(0.01, 0.12, max(ec.r, max(ec.g, ec.b))), ecs.a * gate);
+  // Issue #3 follow-up (blocking): a creature drawn in front blocks the self-lit creature's WHOLE capture,
+  // not just its cover alpha: keep-bright, the boost and the untinted-cover ramp all read the capture colour,
+  // and with the gate off they painted his flame and body through the front creature ("should not be see
+  // through or overlayed on him"). The engine's own additive draws, the untinted/drawn terms and the bloom
+  // halo are not the capture, so they stay; a front creature over another effect's capture loses only the
+  // enhancement terms there, the effect itself still shows.
+  vec3 ecg = ec * gate;
+  float fxCover = max(smoothstep(0.01, 0.12, max(ecg.r, max(ecg.g, ecg.b))), ecs.a * gate);
   // albedo: the engine's night tint out, except where the engine drew without it (lighting_logic UntintedCover,
   // UndoTintFx): most spell BAMs are untinted; undone they turned blue and blew up to opaque blobs at night
   ivec2 fq = ivec2(floor(gl_FragCoord.xy));
@@ -603,7 +610,7 @@ vec4 shade(int mode) {
   float untinted = max(sqrt(clamp(fm.a, 0.0, 1.0)), smoothstep(0.01, 0.12, max(fm.r, max(fm.g, fm.b))));
   vec3 drawn = c.rgb;  // what the engine drew: an untinted effect's pixels are shown as that (unlit)
   c.rgb = min(c.rgb / max(u_engineTint, vec3(0.2)), vec3(1.0));  // the rest (and what shows through) is lit
-  float e = emisWeight(ec);
+  float e = emisWeight(ecg);
   // Colour fringe: red and blue of the halo sampled a little apart along the direction from the centre.
   vec2 fd = normalize(uv - 0.5 + 1e-5) * u_fringe / vec2(textureSize(u_bloom, 0));
   vec3 b = vec3(texture(u_bloom, uv + fd).r, texture(u_bloom, uv).g, texture(u_bloom, uv - fd).b);
@@ -698,7 +705,7 @@ vec4 shade(int mode) {
   lit = mix(lit, max(lit, c.rgb), e * u_emisKeep);  // emitting pixels keep their own brightness
   lit = mix(lit, c.rgb, fxCover);  // where a (tinted) effect is drawn it shows unlit, its tint taken out
   lit = mix(lit, drawn, untinted);  // an untinted one as the engine drew it (lighting_logic UndoTintFx)
-  lit += ec * e * u_fxBoost;                          // and shine a little past it
+  lit += ecg * e * u_fxBoost;                         // and shine a little past it
   if (u_atmo.w > 0.0 && u_hasHeight == 1) {
     vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
     float t = smoothstep(200.0, 1024.0, heightAt(m)) * u_atmo.w;

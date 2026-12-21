@@ -375,7 +375,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   flame/body; deployed to `assets\sprites\body`). Their frame IS in the sprite info buffer, flagged (`kSelfLitG`, lighting_logic
   `SpriteGSelfLit`/`CoverGate`): the emissive capture is drawn in draw order and a creature in front of a self-lit one never erases his pixels
   from it, so the composite gates his unlit cover off where the last creature drawn at a pixel is another creature (issue #3, "ignus appears to
-  have a very high z index"), and on where he is frontmost or no creature info is there. His own light would fill the shadow, so it takes
+  have a very high z index"), and on where he is frontmost or no creature info is there. The follow-up on the same issue gates the WHOLE
+  capture, not just the cover alpha: keep-bright, the fx boost and the untinted-cover ramp read the capture colour too, so a creature in front
+  used to show his flame through the front creature ("should not be see through or overlayed on him"); `ecg = ec * gate` in the composite
+  zeroes every capture-derived term there, so the front creature shows its own lighting (including whatever shadow the self-lit one throws on
+  it) instead. A front creature over another effect's capture loses only the enhancement terms (the effect itself still shows via the engine's
+  own draws, the untinted/drawn terms and the bloom halo, which are not the capture). No new ini toggle: render correctness, same as the #3
+  gate. His own light would fill the shadow, so it takes
   `shadow_burning_strength` % of that light too, along the key direction. Test: `tests\ingame\lighting_ignus_body.lua` (save 126 day /
   000000990 night, same env, `-Until 'lighting_ignus_body: ok|TEST FAIL'`, shots `logs\ignus_body_*.bmp`; prefix
   `pstfStrengths = {0,40,70,100}` = one shot per strength); the gate itself: `tests\ingame\ignus_z.lua` (save 000000990, same env, `-Until
