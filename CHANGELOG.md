@@ -4,6 +4,32 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.9 - 2026-12-20
+
+Compatibility release for **Book of Torment v2.2** (and Hidden Gameplay Options): its dialogue and journal
+skins keep our roll rows, dice and voice-over working. Install order matters: **Book of Torment first**, then
+this mod (its options button is missing when Hidden Gameplay Options went in first; the log now says so).
+
+### Fixed
+- **Blank dialogue lines in Book of Torment's dialogue skins.** Its SDB and TTON skins draw reply rows with
+  `getDialogEntryText2/3`, which read the dialog table's text directly, so our obscured roll rows showed as
+  blank lines there. Every `getDialogEntryText*` now checks for a roll row (wrapped at load and at every
+  node; the names are logged once), and every menu with a dialog table gets its own hover die placed from that
+  table's area instead of the vanilla `WORLD_DIALOG` position. Vanilla still finds only `WORLD_DIALOG`.
+- **A blank key saved when clicking a roll row.** Book of Torment's `setDlgResponsesColor` skips roll rows,
+  so the click saved an empty response key in Baldur.lua; roll rows are skipped now too.
+- **Journal voice-over silent in Book of Torment's journal skins, and in the New journal style.** The skins
+  never set the journal mode, so their text was taken for the quest page and never played: the speaker check
+  works per menu now, every Book of Torment journal skin gets the voice column and the stub none (vanilla
+  unchanged), and the New journal's bestiary menu is checked before the quest page.
+
+### Added
+- **Menu load check.** Our menu text starts and ends with a mark; a second after a load the log says whether
+  all of it loaded, part of it or none (plus one on-screen line when not). That is the "combat HUD gone with
+  mod X" report answered from the log. One log line at load names Book of Torment and Hidden Gameplay Options
+  and whether Book of Torment's options button is missing. README: compatibility and install order; bug
+  reports are asked for `WeiDU.log`.
+
 ## v0.2.8 - 2026-12-20
 
 ### Added
