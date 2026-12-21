@@ -345,44 +345,54 @@ end
 // The journal/bestiary watch ([tbc] hide_journal): a chunk of its own, kLua is at the string-literal limit.
 const char* kLuaJournal = R"LUA(
 -- The journal and bestiary popups (vanilla JOURNAL, Book of Torment's JOURNAL_NEW family) cover the fight HUD:
--- while a turn-based fight runs ([tbc] hide_journal) they are popped. The ones open when the fight starts are
--- remembered and pushed back (bottom first) when it ends or the option goes off; one opened mid-fight is popped
--- again but not remembered, so it stays out until opened again after the fight.
-local PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}
+-- while a turn-based fight runs ([tbc] hide_journal) they step out of the way. The journal button is a toggle on
+-- the engine's left panel: when the journal is the engine's screen (the button opened it) one more click closes
+-- it the engine's own way, screen and every menu over it -- popping the menus alone leaves the engine screen up,
+-- a black frozen screen with the fight paused for good. A menu-only journal is popped. Everything hidden is
+-- remembered (pstfJournalHidden, the order found) and comes back when the fight ends or the option goes off:
+-- the journal button again plus the tabs over it, or the menus pushed back bottom first for a menu-only hide.
+local PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}
 pstfJournalHidden = nil
-pstfJournalWas = false
+pstfJournalScreen = nil
 function pstfJournalWatch()
-	local fighting = pstfTbc.on and pstfTbc.hideJournal and #pstfTbc.cards > 0
-	if fighting ~= pstfJournalWas then
-		pstfJournalWas = fighting
-		if fighting then
-			pstfJournalHidden = nil
-			for _, name in ipairs(PSTF_JOURNAL_MENUS) do
-				if Infinity_IsMenuOnStack(name) then
-					pstfJournalHidden = pstfJournalHidden or {}
-					table.insert(pstfJournalHidden, name)
+	if pstfTbc.on and pstfTbc.hideJournal and #pstfTbc.cards > 0 then
+		local up = {}
+		for _, name in ipairs(PSTF_JOURNAL_MENUS) do
+			if Infinity_IsMenuOnStack(name) then table.insert(up, name) end
+		end
+		if #up > 0 then
+			if not pstfJournalHidden then
+				pstfJournalHidden = up
+				pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()
+			else
+				for _, name in ipairs(up) do
+					local known = false
+					for _, v in ipairs(pstfJournalHidden) do
+						if v == name then known = true end
+					end
+					if not known then table.insert(pstfJournalHidden, name) end
 				end
 			end
-			if pstfJournalHidden and PSTF_Note then
-				PSTF_Note('hud: journal/bestiary hidden while the fight runs: ' .. table.concat(pstfJournalHidden, ', '))
+			if pstfJournalScreen then
+				e:GetActiveEngine():OnLeftPanelButtonClick(2)
+			else
+				for _, name in ipairs(up) do Infinity_PopMenu(name) end
+			end
+			if PSTF_Note then PSTF_Note('hud: journal/bestiary hidden while the fight runs: ' .. table.concat(pstfJournalHidden, ', ')) end
+		end
+	elseif pstfJournalHidden then
+		if pstfJournalScreen then
+			e:GetActiveEngine():OnLeftPanelButtonClick(2)  -- the engine opens the journal screen again, book and skin with it
+			for _, name in ipairs(pstfJournalHidden) do
+				if name ~= 'JOURNAL' and name ~= 'JOURNAL_NEW' and name ~= 'JOURNAL_ORIGINAL' then
+					Infinity_PushMenu(name)
+				end
 			end
 		else
-			if pstfJournalHidden and PSTF_Note then
-				PSTF_Note('hud: journal/bestiary back after the fight: ' .. table.concat(pstfJournalHidden, ', '))
-			end
-			if pstfJournalHidden then
-				for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end
-				pstfJournalHidden = nil
-			end
+			for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end
 		end
-	end
-	if fighting then
-		for _, name in ipairs(PSTF_JOURNAL_MENUS) do
-			if Infinity_IsMenuOnStack(name) then
-				Infinity_PopMenu(name)
-				if PSTF_Note then PSTF_Note('hud: ' .. name .. ' hidden while the fight runs') end
-			end
-		end
+		if PSTF_Note then PSTF_Note('hud: journal/bestiary back after the fight: ' .. table.concat(pstfJournalHidden, ', ')) end
+		pstfJournalHidden, pstfJournalScreen = nil, nil
 	end
 end
 )LUA";

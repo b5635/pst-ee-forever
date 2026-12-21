@@ -4,9 +4,8 @@
 --      pushed and stay up while there is no fight;
 --   2. a hostile thug beside the Nameless One starts a turn-based fight: the watch (pstfHudGuard ->
 --      pstfJournalWatch) pops both and remembers them (bestiary first, the top one), and the fight runs;
---   3. a journal page opened mid-fight (JOURNAL_NEW_MODE) is popped again but not remembered;
---   4. the fight ends (the thug at 1 HP, the party AI finishes it): JOURNAL_NEW and JOURNAL_NEW_BESTIARY are
---      pushed back, bottom first, and the mid-fight page stays out;
+--   3. a journal page opened mid-fight (JOURNAL_NEW_MODE) is popped again and remembered like the rest;
+--   4. the fight ends (the thug at 1 HP, the party AI finishes it): all three are pushed back, bottom first;
 --   5. the toggle check: with hide_journal off (PSTF_OptSet) a second fight leaves JOURNAL_NEW up through it.
 --   tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
 --     -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_journal: ok|TEST FAIL' -Close -Timeout 400
@@ -59,10 +58,12 @@ function pstfTestTick()
 	end
 	if step == 2 then
 		if on('JOURNAL_NEW_MODE') then return fail('a journal page opened mid-fight stays up') end
+		local known = false
 		for _, n in ipairs(pstfJournalHidden or {}) do
-			if n == 'JOURNAL_NEW_MODE' then return fail('a journal page opened mid-fight was remembered') end
+			if n == 'JOURNAL_NEW_MODE' then known = true end
 		end
-		PSTF_Note('tbc_journal: JOURNAL_NEW_MODE opened mid-fight: hidden, not remembered')
+		if not known then return fail('a journal page opened mid-fight was not remembered') end
+		PSTF_Note('tbc_journal: JOURNAL_NEW_MODE opened mid-fight: hidden and remembered like the rest')
 		step, at = 3, f
 		return
 	end
@@ -79,8 +80,8 @@ function pstfTestTick()
 			return fail('after the fight the journal/bestiary did not come back (journal ' .. tostring(on('JOURNAL_NEW'))
 				.. ', bestiary ' .. tostring(on('JOURNAL_NEW_BESTIARY')) .. ')')
 		end
-		if on('JOURNAL_NEW_MODE') then return fail('the mid-fight journal page came back too') end
-		PSTF_Note('tbc_journal: fight over: journal and bestiary back, the mid-fight page still out')
+		if not on('JOURNAL_NEW_MODE') then return fail('the mid-fight journal page did not come back') end
+		PSTF_Note('tbc_journal: fight over: journal, bestiary and the mid-fight page all back')
 		PSTF_OptSet('tbc.hide_journal', 0)
 		step, at = 5, f
 		return

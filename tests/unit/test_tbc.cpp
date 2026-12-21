@@ -1386,7 +1386,7 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(m.find("math.floor((sw + 690) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar
   // the journal and bestiary popups step out of a turn-based fight ([tbc] hide_journal): pstfHudGuard watches
   // every frame, the ones open at the fight's start are remembered and pushed back after it (bottom first)
-  CHECK(m.find("PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}") != std::string::npos);
+  CHECK(m.find("PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}") != std::string::npos);
   CHECK(m.find("function pstfHudGuard()\n\tpstfJournalWatch()") != std::string::npos);
   CHECK(m.find("for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end") != std::string::npos);
   HudView hv;
@@ -1426,6 +1426,9 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
   CHECK(lua.find(",atk=1,atkRound=2,ini=false,hideJournal=true,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
+  CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
+  CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);
 }
 
 #include "modules/tbc/status.h"

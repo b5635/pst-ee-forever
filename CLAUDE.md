@@ -518,14 +518,25 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
 - Journal/bestiary popups out of a fight (`[tbc] hide_journal`, 1): the engine's journal menus (vanilla `JOURNAL`,
-  Book of Torment's `JOURNAL_NEW` family: `_MODE`, `_BESTIARY`, `_ORIGINAL` skins over it) cover the fight HUD. While a
-  turn-based fight runs, `pstfJournalWatch()` (hud.cpp, called from `pstfHudGuard` every frame) pops them; the ones open
-  when the fight starts are remembered in `pstfJournalHidden` and pushed back bottom first when it ends or the option
-  goes off (live: `tbc.hide_journal`, under the Combat HUD feature), one opened mid-fight is popped again but not
-  remembered. Logs `hud: journal/bestiary hidden while the fight runs: ...` / `hud: journal/bestiary back after the
-  fight: ...` / one line per menu popped mid-fight. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
+  Book of Torment's `JOURNAL_NEW` family: `_MODE`, `_BESTIARY`, `_ORIGINAL` skins over it, plus the original-skin
+  `JOURNAL_ORIGINAL`) cover the fight HUD. While a
+  turn-based fight runs, `pstfJournalWatch()` (hud.cpp, called from `pstfHudGuard` every frame) steps them out: when
+  the journal is the engine's screen (the button opened it, `e:GetActiveEngine() ~= e:GetEngineWorld()`) one more
+  `OnLeftPanelButtonClick(2)` closes it the engine's own way -- screen and every menu over it; popping the menus alone
+  leaves the engine screen up, a black frozen screen with the fight paused for good (the bug this replaced). A
+  menu-only journal (pushed without a screen) is popped. Everything hidden is remembered in `pstfJournalHidden` (the
+  order found) and comes back when the fight ends or the option goes off (live: `tbc.hide_journal`, under the Combat
+  HUD feature): the journal button again plus the tabs over it, or the menus pushed back bottom first. Logs
+  `hud: journal/bestiary hidden while the fight runs: ...` / `hud: journal/bestiary back after the fight: ...`.
+  Engine facts (`tests\ingame\journal_toggle.lua` maps them): the journal button is left panel 2 and it toggles -- a
+  second click closes the screen back to world; the bestiary tab does not survive a close (a re-open shows the book
+  only, hence the tabs pushed back over it). The engine's `JOURNAL` menu's onopen pushes the BotN skin
+  (`SkinsOptionsSliders[3][6]`, `JOURNAL_NEW` or `JOURNAL_ORIGINAL`) and the journal's Bestiary button pushes
+  `JOURNAL_NEW_BESTIARY`; a fight does not start while the journal screen is up ("fight waits while a menu screen is
+  up"). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_journal: ok|TEST FAIL' -Close -Timeout 400` (its step 5
-  switches the option off mid-run: the toggle check).
+  switches the option off mid-run: the toggle check); the player's path with shots: `tests\ingame\journal_visual.lua`
+  (`journal_probe.lua` maps the left-panel buttons to menu names).
 - Hover card vs the engine's name/health over the head (`[tbc] hover_card` 0/1/2 never/fights/always, `head_text` 0 never /
   1 only where the card does not show that creature, `hover_subtitle` (class / Hostile line, off), `hover_level` ("Lv. N", off), `round_title` (off); rules `HoverCardShows`/`HeadTextShows` in hover.h): the engine draws that text in the
   UI pass (`uiHandleTooltip` -> `CInfGame::RenderCharacterTooltip`, call 140457DA8 redirected, `engine::InstallHeadTextFilter`;
