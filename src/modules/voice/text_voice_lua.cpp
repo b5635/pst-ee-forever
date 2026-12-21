@@ -57,6 +57,9 @@ function pstfTvShown()
 		return 'bio', c and c.biography
 	end
 	if Infinity_IsMenuOnStack('JOURNAL') then
+		-- Book of Torment's New journal style shows its bestiary as a menu of its own over JOURNAL_NEW and leaves
+		-- journalMode as it was (its other pages' buttons close that menu)
+		if Infinity_IsMenuOnStack('JOURNAL_NEW_BESTIARY') then return 'beast', pstfTvBeast() end
 		if journalMode == const.JOURNAL_MODE_QUESTS then return 'quest', pstfTvQuest() end
 		if journalMode == const.JOURNAL_MODE_BESTIARY then return 'beast', pstfTvBeast() end
 		return 'journal', nil
