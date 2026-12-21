@@ -84,6 +84,7 @@ struct HudView {
   int label_x = -1, label_y = -1;
   std::string preview_block;  // why there is no hover move preview ("" = shown; path_line.h PreviewBlock); Lua pstfTbc.pv
   bool init_roll = false;      // the initiative dice are out: no portraits yet (init_dice.h); Lua pstfTbc.ini
+  bool hide_journal = true;    // [tbc] hide_journal: journal/bestiary popups out of the way while the fight runs; Lua pstfTbc.hideJournal
   bool too_far = false;        // what it points at is out of reach this turn: "Too far!" instead of the distance
   bool provokes = false;       // the previewed walk leaves a foe's reach: "Provokes attack of opportunity" under it
   // Attack die panel (attack_die.h): the die itself is drawn by PSTF_AttackDieDraw from the menu.

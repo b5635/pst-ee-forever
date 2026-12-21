@@ -285,6 +285,7 @@ struct State : Turn {
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
   StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
   bool lie_down = true;              // [tbc] lie_down: unconscious creatures lie on the ground (SpriteUpdate)
+  bool hide_journal = true;          // [tbc] hide_journal: journal/bestiary popups out of a turn-based fight (hud.cpp pstfJournalWatch)
   std::set<int32_t> asleep;          // those lying for it
   bool conditions = true;            // [tbc] conditions: Paralyzed, Unconscious, ... (conditions.h) as statuses of their own
   std::map<int32_t, uint32_t> ct_no_miss;  // a takedown said "Trip: Missed" for this target: no "Miss!" too
@@ -4111,6 +4112,7 @@ void UpdateHud(uint32_t now) {
   if (!g.hud || !g.running) return;
   HudView v;
   v.on = true;
+  v.hide_journal = g.hide_journal;
   v.round = g.dir->Round();
   FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
   v.party_turn = PartySlot(g.current) >= 0;  // also with party AI (tests, demos)
@@ -6383,6 +6385,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.attack_spots") g_attack_spots = on;
   else if (id == "tbc.rat_pass") g_rat_pass = on;
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
+  else if (id == "tbc.hide_journal") g.hide_journal = on;
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -6390,7 +6393,8 @@ void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
-                         "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp"})
+                         "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
+                         "tbc.hide_journal"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -6445,6 +6449,7 @@ bool InstallTbc(const IniMap& ini) {
   g.ct.Seed(GetTickCount());
   g.conditions = IniBool(ini, "tbc.conditions", true);
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
+  g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);

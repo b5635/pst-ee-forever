@@ -517,6 +517,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Journal/bestiary popups out of a fight (`[tbc] hide_journal`, 1): the engine's journal menus (vanilla `JOURNAL`,
+  Book of Torment's `JOURNAL_NEW` family: `_MODE`, `_BESTIARY`, `_ORIGINAL` skins over it) cover the fight HUD. While a
+  turn-based fight runs, `pstfJournalWatch()` (hud.cpp, called from `pstfHudGuard` every frame) pops them; the ones open
+  when the fight starts are remembered in `pstfJournalHidden` and pushed back bottom first when it ends or the option
+  goes off (live: `tbc.hide_journal`, under the Combat HUD feature), one opened mid-fight is popped again but not
+  remembered. Logs `hud: journal/bestiary hidden while the fight runs: ...` / `hud: journal/bestiary back after the
+  fight: ...` / one line per menu popped mid-fight. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_journal: ok|TEST FAIL' -Close -Timeout 400` (its step 5
+  switches the option off mid-run: the toggle check).
 - Hover card vs the engine's name/health over the head (`[tbc] hover_card` 0/1/2 never/fights/always, `head_text` 0 never /
   1 only where the card does not show that creature, `hover_subtitle` (class / Hostile line, off), `hover_level` ("Lv. N", off), `round_title` (off); rules `HoverCardShows`/`HeadTextShows` in hover.h): the engine draws that text in the
   UI pass (`uiHandleTooltip` -> `CInfGame::RenderCharacterTooltip`, call 140457DA8 redirected, `engine::InstallHeadTextFilter`;

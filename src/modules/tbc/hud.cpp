@@ -54,6 +54,7 @@ function pstfMenuSync(name, want, top)
 	return false
 end
 function pstfHudGuard()
+	pstfJournalWatch()
 	if pstfHudRaising then pstfHudAfterOpen() end
 	local bar = Infinity_IsMenuOnStack('WORLD_ACTIONBAR_LEFT') and true or false
 	local world = e:GetActiveEngine() == worldScreen
@@ -338,6 +339,51 @@ function pstfDiceDieFrame()
 	end
 	if PSTF_AttackDieFrame then return PSTF_AttackDieFrame() end
 	return 174
+end
+)LUA";
+
+// The journal/bestiary watch ([tbc] hide_journal): a chunk of its own, kLua is at the string-literal limit.
+const char* kLuaJournal = R"LUA(
+-- The journal and bestiary popups (vanilla JOURNAL, Book of Torment's JOURNAL_NEW family) cover the fight HUD:
+-- while a turn-based fight runs ([tbc] hide_journal) they are popped. The ones open when the fight starts are
+-- remembered and pushed back (bottom first) when it ends or the option goes off; one opened mid-fight is popped
+-- again but not remembered, so it stays out until opened again after the fight.
+local PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}
+pstfJournalHidden = nil
+pstfJournalWas = false
+function pstfJournalWatch()
+	local fighting = pstfTbc.on and pstfTbc.hideJournal and #pstfTbc.cards > 0
+	if fighting ~= pstfJournalWas then
+		pstfJournalWas = fighting
+		if fighting then
+			pstfJournalHidden = nil
+			for _, name in ipairs(PSTF_JOURNAL_MENUS) do
+				if Infinity_IsMenuOnStack(name) then
+					pstfJournalHidden = pstfJournalHidden or {}
+					table.insert(pstfJournalHidden, name)
+				end
+			end
+			if pstfJournalHidden and PSTF_Note then
+				PSTF_Note('hud: journal/bestiary hidden while the fight runs: ' .. table.concat(pstfJournalHidden, ', '))
+			end
+		else
+			if pstfJournalHidden and PSTF_Note then
+				PSTF_Note('hud: journal/bestiary back after the fight: ' .. table.concat(pstfJournalHidden, ', '))
+			end
+			if pstfJournalHidden then
+				for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end
+				pstfJournalHidden = nil
+			end
+		end
+	end
+	if fighting then
+		for _, name in ipairs(PSTF_JOURNAL_MENUS) do
+			if Infinity_IsMenuOnStack(name) then
+				Infinity_PopMenu(name)
+				if PSTF_Note then PSTF_Note('hud: ' .. name .. ' hidden while the fight runs') end
+			end
+		end
+	end
 end
 )LUA";
 
@@ -1207,7 +1253,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
                   "\nPSTF_CARD_ICONS = " + std::to_string(kCardIcons) + "\nPSTF_CARD_PX = " + std::to_string(kCardIconPx) +
                   "\nPSTF_FALLS = " + std::to_string(kCardFalls) +
-                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaStatus + "`\n";
+                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfBarOpen = true pstfBarT = 0\"\n\tonclose \"pstfBarOpen = false\"\n";
@@ -1457,7 +1503,8 @@ std::string BuildHudLua(const HudView& v) {
     AppendEscaped(&s, val);
     s += "\"";
   };
-  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s", v.attacks_left, v.attacks_round, v.init_roll ? "true" : "false");
+  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s,hideJournal=%s", v.attacks_left, v.attacks_round,
+                v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false");
   s += b;
   s += ",floats={";
   for (const HudFloat& f : v.floats) {
