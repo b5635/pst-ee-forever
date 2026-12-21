@@ -4,6 +4,24 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.8 - 2026-12-20
+
+### Added
+- **Container sounds from BG2:EE.** Opening and closing containers now plays sounds: bags, chests and crates,
+  drawers, piles, tables, shelves and altars, spellbooks, corpses and barrels (with the close sound where BG2:EE
+  has one). PST:EE was silent on containers only because it ships neither the container type table
+  (`CONTAINR.2DA`) nor the twelve sounds BG2:EE names there; the engine's own path for them was already in the
+  exe, so the mod now ships the table and the sounds and nothing else. Data only, no hook, no switch: with the
+  files present the sounds are always on, and deleting `data\override\CONTAINR.2DA` brings back the vanilla
+  silence. Removing the mod (or `deploy.ps1 -Remove`) deletes the table with the rest, so a removed mod never
+  leaves a table pointing at sounds that are gone.
+
+### Fixed
+- **Reform Party's menu width with another menu before it.** v0.2.7's widening of the party pick menu searched
+  all the text in front of the menu for its `size 1024 85` line, so when the bottom action bar (which carries
+  the same size line) came first in the UI text, the bar was widened along with the party menu and its layout
+  went off. Only the party menu's own size line is rewritten now; the menus before it keep theirs.
+
 ## v0.2.7 - 2026-12-20
 
 ### Fixed
