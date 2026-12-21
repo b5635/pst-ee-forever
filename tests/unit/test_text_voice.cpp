@@ -83,3 +83,46 @@ TEST_CASE("text voice: the Lua chunk carries the switches") {
   CHECK(lua.find("pstfTvOn = {quest = true, journal = true, beast = true, item = false, spell = true, bio = true}") != std::string::npos);
   CHECK(lua.front() == '`' && lua[lua.size() - 2] == '`');
 }
+
+TEST_CASE("text voice: menu spans skip braces in strings, comments and Lua chunks") {
+  const std::string ui = "menu\n{\n\tname 'A' -- it's {\n\tlabel { text \"}\" }\n}\n`\nlocal t = { '}' }\n`\nmenu\n{\n\tbutton { name 'x' }\n\tname \"B\"\n}\n";
+  const auto m = MenuSpans(ui);
+  CHECK(m.size() == 2);
+  if (m.size() != 2) return;
+  CHECK(m[0].name == "A" && ui.substr(m[0].open, 4) == "menu" && ui[m[0].close] == '}' && ui[m[0].close + 1] == '\n');
+  CHECK(m[1].name == "B" && m[1].close == ui.rfind('}'));
+}
+
+TEST_CASE("text voice: Book of Torment's journal skins each get their own changes, the stub none") {
+  // Book of Torment v2.2 (lib/g-bt_ui.tpa sections 05/06): JOURNAL becomes a stub that pushes a skin; the quest,
+  // journal and bestiary lists live in its skin menus; the vanilla menu is renamed dummy_03
+  std::string vanilla = kUi;
+  vanilla.replace(vanilla.find("name 'JOURNAL'"), 14, "name 'dummy_03'");
+  const std::string quests = std::string(kUi).substr(0, std::string(kUi).find("\tlist --journal"));
+  const std::string ui = "menu\n{\n\tname 'JOURNAL'\n\tonOpen \"Infinity_PushMenu('JOURNAL_NEW')\"\n}\n" +
+                         std::string("`\nfunction f() return { selectedJournal = 1 } end\n`\n") +
+                         std::string(quests).replace(quests.find("'JOURNAL'"), 9, "'JOURNAL_NEW'") + "}\n" +
+                         "menu\n{\n\tname 'JOURNAL_NEW_MODE'\n\tlist\n\t{\n\t\tcolumn\n\t\t{\n\t\t\twidth 100\n\t\t\tlabel\n\t\t\t{\n"
+                         "\t\t\t\ttext lua \"getJournalEntryText(rowNumber)\"\n\t\t\t}\n\t\t}\n\t\ttable\t\t\"journalDisplay\"\n"
+                         "\t\tvar\t\t\tselectedJournal\n\t}\n}\n" + vanilla;
+  int done = 0;
+  std::vector<std::string> menus;
+  const std::string s = TextVoiceMenu(ui, {}, &done, &menus);
+  CHECK(done == 5);  // JOURNAL_NEW: quests; JOURNAL_NEW_MODE: journal; dummy_03: all three
+  CHECK(menus.size() == 3);
+  if (menus.size() == 3) CHECK(menus[0] == "JOURNAL_NEW" && menus[1] == "JOURNAL_NEW_MODE" && menus[2] == "dummy_03");
+  CHECK(Count(s, "bam \"PFVOICE\"") == 2);
+  CHECK(Count(s, "pstfTvAgain()") == 3);
+  CHECK(Count(s, "{") == Count(s, "}"));
+  // the stub and the Lua chunk are untouched
+  const std::string head = "menu\n{\n\tname 'JOURNAL_NEW'";
+  CHECK(s.find(head) != std::string::npos && s.substr(0, s.find(head)) == ui.substr(0, ui.find(head)));
+}
+
+TEST_CASE("text voice: a search stops at its menu's end (no journal var taken from the next menu)") {
+  const std::string ui = "menu\n{\n\tname 'JOURNAL'\n\tlist\n\t{\n\t\tcolumn\n\t\t{\n\t\t\twidth 100\n\t\t\tlabel\n\t\t\t{\n"
+                         "\t\t\t\ttext lua \"getJournalEntryText(rowNumber)\"\n\t\t\t}\n\t\t}\n\t}\n}\n"
+                         "menu\n{\n\tname 'OTHER'\n\tlist\n\t{\n\t\tvar selectedJournal\n\t}\n}\n";
+  int done = 0;
+  CHECK(TextVoiceMenu(ui, {}, &done) == ui && done == 0);
+}

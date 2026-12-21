@@ -156,6 +156,8 @@ function getDialogEntryText(row) return 'vanilla:' .. dialogTable[row].text end
 function getDialogRowClickable(row) return true end
 function getDialogEntryText2(row) return 'sdb:' .. dialogTable[row].text end
 function getDialogEntryText3(row, extra) return 'tton:' .. dialogTable[row].text .. (extra or '') end
+saved = {}
+function setDlgResponsesColor(row) saved[#saved + 1] = dialogTable[row].text end
 function Infinity_GetMousePosition() return 500, 640 end
 function Infinity_GetMenuArea(name)
 	if name == 'SDB_BACKGROUND_DIALOG' then return 277, 66, 1366, 768 end
@@ -194,10 +196,12 @@ TEST_CASE("dlgroll Lua: roll rows show in Book of Torment's SDB and TTON lists, 
   Run(L, "pstfDlgShown(7, {}) pstfDlgShown(8, {})");
   CHECK(Run(L, "local n = 0 for _, l in ipairs(log) do if l:find('wrapped') then n = n + 1 end end return n") == "1");
   CHECK(Run(L, "for _, l in ipairs(log) do if l:find('wrapped') then return l end end") ==
-        "wrapped: getDialogEntryText2, getDialogEntryText3");
+        "wrapped: getDialogEntryText2, getDialogEntryText3, setDlgResponsesColor");
   // a mod that defines its function later is wrapped at the next node and logged
   Run(L, "function getDialogEntryText4(row) return 'late' end log = {} pstfDlgShown(9, {})");
-  CHECK(Run(L, "return log[1]") == "wrapped: getDialogEntryText2, getDialogEntryText3, getDialogEntryText4");
+  CHECK(Run(L, "return log[1]") == "wrapped: getDialogEntryText2, getDialogEntryText3, setDlgResponsesColor, getDialogEntryText4");
+  // Book of Torment's clicked-reply colours: a roll row's click saves no key, a normal row's does
+  CHECK(Run(L, "setDlgResponsesColor(2) setDlgResponsesColor(1) return #saved .. ' ' .. saved[1]") == "1 ^0xff212eff1. Hello.^-");
   lua_close(L);
 }
 

@@ -27,25 +27,36 @@ end
 -- Other UI mods draw the reply rows with their own copies of getDialogEntryText that read dialogTable[row].text
 -- directly (Book of Torment's SDB skin: getDialogEntryText2, TTON skin: getDialogEntryText3), so a roll row would
 -- show as a blank line there. Every global function named getDialogEntryText<something> gets the same roll row
--- check. Run when this chunk loads and again at every node (a mod that defines one later is caught too); the
+-- check, and Book of Torment's setDlgResponsesColor skips roll rows. Run when this chunk loads and again at every node (a mod that defines one later is caught too); the
 -- names go to the log once (PSTF_DlgWrapped).
 pstfDlgWrappers = pstfDlgWrappers or setmetatable({}, { __mode = 'k' })  -- our wrapper -> name
 pstfDlgWrapped, pstfDlgWrapSent = {}, nil
 function pstfDlgWrapRowText()
 	local names = {}
 	for k, v in pairs(_G) do
-		if type(k) == 'string' and type(v) == 'function' and k ~= 'getDialogEntryText'
-			and k:sub(1, 18) == 'getDialogEntryText' and not pstfDlgWrappers[v] then
+		if type(k) == 'string' and type(v) == 'function' and not pstfDlgWrappers[v]
+			and ((k ~= 'getDialogEntryText' and k:sub(1, 18) == 'getDialogEntryText') or k == 'setDlgResponsesColor') then
 			names[#names + 1] = k
 		end
 	end
 	table.sort(names)
 	for _, k in ipairs(names) do
 		local orig = _G[k]
-		local w = function(row, ...)
-			local t = dialogTable and dialogTable[row]
-			if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
-			return orig(row, ...)
+		local w
+		if k == 'setDlgResponsesColor' then
+			-- Book of Torment's "colour clicked responses" saves a key per clicked row's text in Baldur.lua: a roll
+			-- row's text is a blank placeholder, so its click saves nothing
+			w = function(row, ...)
+				local t = dialogTable and dialogTable[row]
+				if t and t.pstfRoll then return end
+				return orig(row, ...)
+			end
+		else
+			w = function(row, ...)
+				local t = dialogTable and dialogTable[row]
+				if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
+				return orig(row, ...)
+			end
 		end
 		pstfDlgWrappers[w] = k
 		_G[k] = w

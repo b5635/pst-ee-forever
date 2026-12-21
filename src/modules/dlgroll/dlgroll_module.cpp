@@ -237,14 +237,14 @@ std::string Transform(const std::string& ui) {
   return s;
 }
 
-// PSTF_DlgWrapped(names): the Lua chunk wrapped these reply text functions of another UI mod (Book of
-// Torment's getDialogEntryText2/3) so roll rows show in their lists too; "" = none (vanilla list only).
+// PSTF_DlgWrapped(names): the Lua chunk wrapped these reply functions of another UI mod (Book of Torment's
+// getDialogEntryText2/3, setDlgResponsesColor) so roll rows work in their lists too; "" = none (vanilla list only).
 int __cdecl LuaWrapped(engine::LuaState* L) {
   const std::string names = engine::LuaStringArg(L, 1);
   if (names.empty())
-    Log("dlgroll: no other reply text functions (only getDialogEntryText draws the replies)");
+    Log("dlgroll: no other UI mod's reply functions (only getDialogEntryText draws the replies)");
   else
-    Log("dlgroll: roll rows also drawn by another UI mod's reply text function(s): %s", names.c_str());
+    Log("dlgroll: roll rows also handled in another UI mod's reply function(s): %s", names.c_str());
   return 0;
 }
 

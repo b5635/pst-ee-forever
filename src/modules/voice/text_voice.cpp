@@ -68,9 +68,13 @@ int __cdecl LuaItemDescription(engine::LuaState* L) {
 
 std::string Transform(const std::string& ui) {
   int done = 0;
-  const std::string out = TextVoiceMenu(ui, g_opt, &done);
+  std::vector<std::string> menus;
+  const std::string out = TextVoiceMenu(ui, g_opt, &done, &menus);
   const int want = int(g_opt.quests) + int(g_opt.journal) + int(g_opt.bestiary);
-  Log("voice: UI.MENU: %d of %d journal screen changes made", done, want);
+  std::string where;
+  for (const auto& m : menus) where += (where.empty() ? "" : ", ") + m;
+  Log("voice: UI.MENU: %d journal screen change(s) made (vanilla: %d) in %zu menu(s)%s%s", done, want, menus.size(),
+      where.empty() ? "" : ": ", where.c_str());
   return out;
 }
 

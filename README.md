@@ -152,6 +152,14 @@ other than this version, feel free to fork or make a PR.
 
 Works alongside WeiDU mods (tested with PST-UB-Reloaded).
 
+**With other UI mods:** PST Forever changes the game's menu file only in memory when the game starts, never on disk, so
+when you install it doesn't matter.
+- **Book of Torment:** dialogue dice rolls work in all four of its dialogue styles, and the journal voice-over in its
+  journal styles.
+- **Book of Torment and Hidden Gameplay Options:** install Book of Torment first, then Hidden Gameplay Options. The other
+  way round, Book of Torment's own button on the Graphics options screen goes missing, because its installer no longer
+  finds that screen's Done button. The log (`menu:` lines) names the UI mods it finds and says when that button is missing.
+
 **To update:** unzip the new version over the old one. Your settings are kept, and new options show up with
 their defaults.
 
@@ -183,6 +191,7 @@ removes its hooks completely.
 
 - The log is at `<game>\pst_forever\logs\pst_forever.log`, and fights write a round-by-round
   `combat.log` next to it. Please attach both to bug reports.
+- With other mods installed, please also attach `WeiDU.log` from the game folder.
 - If the game crashes, the engine writes a dump to `Documents\Infinity Engine - Enhanced Edition\crash\`;
   attaching the newest one helps a lot.
 - To rule the mod out, switch the suspect feature off in the options window (or all of them).

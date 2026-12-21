@@ -610,10 +610,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   8 end), number byte +0xA4 (-1 hidden), condition text +0xA8; CGameDialogSprite +0x54 = dialogue running.
   Other UI mods (Book of Torment v2.2: WORLD_DIALOG is a stub that pushes one of four skin menus): every global
   `getDialogEntryText*` gets the roll-row check (BoT's SDB/TTON skins draw rows with getDialogEntryText2/3; log
-  `dlgroll: roll rows also drawn by another UI mod's reply text function(s): ...`), and every menu with a
+  `dlgroll: roll rows also handled in another UI mod's reply function(s): ...`; BoT's setDlgResponsesColor skips roll rows), and every menu with a
   `table "dialogTable"` list gets its own die `pstfDlgIcon<n>` placed from that list's area x (`dialog_lists.h`; log
   `hover die added to N dialogue list(s): MENU (x X), ...`; vanilla = WORLD_DIALOG x 226). Unit `test_dlgroll_ui.cpp`
   (BoT-shaped menus; runs the chunk in Lua 5.2 with BoT's text functions).
+  Other UI mods at load (`core/ui_mods.h`, unit `test_ui_mods.cpp`): log `menu: other UI mods in UI.MENU: ...` (BoT by its
+  `--g-bt_` marks, HGO by its `A7_..._LABEL` option rows; says when BoT's options button `--g-bt_1 (` is missing = HGO went
+  in first). Our menu text starts and ends with marks (`pstfMenuOurs` = 1, then 2); a second after a load, log `menu:
+  pst_forever menus loaded` or `... NOT loaded` / `... only PARTLY loaded` (+ an on-screen line): the check for
+  "the combat HUD is gone with mod X" reports.
 - Roll panel (`src/modules/rolls/`): the d20 rule + timeline (`d20.h`) and the PSTF_ROLL menu (`roll_panel.cpp`) shared by
   the dialogue and lock rolls; a module opens it with Lua `pstfDrOpen{title, ab, card, mod, dc, roll, done, alive, back,
   note, pause}` (see roll_panel.h). Lock rolls (`[locks] rolls`, `src/modules/locks/`, rules `lock_rules.h`, adapter
@@ -759,6 +764,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   rings, dust, smoke drawn soft at the floor point (`engine/soft_draw.h`), under the creatures.
 - All-spells save: `tools\make_spell_save.ps1 -Keep` re-teaches from the save as it is (Nameless One, Ignus, Dak'kon all
   mage spells; Grace priest), rests and puts the hour back (`DayNight`). The save is at night (hour 1).
+- Journal voice-over menus (`TextVoiceMenu`): changed per menu (`core/menu_spans.h`), so Book of Torment's journal skins
+  each get their speaker column; log `voice: UI.MENU: N journal screen change(s) ... in M menu(s): NAMES`.
 - Voice cuts (`[voice] cut`): a new examine or a dialogue opening clears NARRATIO (channel 0), a dialogue closing
   clears channel 7 (dialogue voice), via `CSoundMixer::ClearChannel` (win 140495FD0). Test: `tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\voice_cut.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'voice_cut: ok|TEST FAIL'

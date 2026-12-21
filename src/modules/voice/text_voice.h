@@ -10,8 +10,10 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "core/ini.h"
+#include "core/menu_spans.h"
 
 namespace pstf::voice {
 
@@ -32,12 +34,11 @@ inline int32_t ItemDescription(int32_t unidentified, int32_t identified, bool is
   return is_identified && identified != -1 ? identified : unidentified;
 }
 
-// UI.MENU with a speaker column in the journal list (a click on an entry or its speaker plays it) and "play it again"
-// on the quest and bestiary lists. A piece that is not as expected (a mod's menu) is left alone; *done counts what was
-// changed (3 = all).
-inline std::string TextVoiceMenu(const std::string& ui, const TextVoiceOptions& o, int* done) {
+// One menu's text (`ui` = that menu alone) with a speaker column in its journal list (a click on an entry or its
+// speaker plays it) and "play it again" on its quest and bestiary lists, whichever of the three it has. *done counts
+// what was changed.
+inline std::string TextVoiceOneMenu(const std::string& ui, const TextVoiceOptions& o, int* done) {
   std::string s = ui;
-  *done = 0;
   const bool crlf = ui.find("\r\n") != std::string::npos;
   auto nl = [&](std::string t) {
     if (crlf)
@@ -48,15 +49,14 @@ inline std::string TextVoiceMenu(const std::string& ui, const TextVoiceOptions& 
     const size_t p = s.rfind('\n', at);
     return p == std::string::npos ? size_t{0} : p + 1;
   };
-  const size_t menu = s.find("name 'JOURNAL'");
-  if (menu == std::string::npos) return s;
+  const size_t menu = 0;
   if (o.journal) {
     // the list's one column (width 100) becomes speaker 9 + text 91
     const size_t text = s.find("getJournalEntryText(rowNumber)", menu);
     const size_t var = text == std::string::npos ? text : s.find("selectedJournal", text);
     const size_t col = text == std::string::npos ? text : s.rfind("column", text);
     const size_t width = col == std::string::npos ? col : s.find("width 100", col);
-    if (col != std::string::npos && col > menu && width < text && var != std::string::npos && var - text < 800) {
+    if (col != std::string::npos && width < text && var != std::string::npos && var - text < 800) {
       s.insert(line_start(var), nl("\t\taction \"pstfTvJournal(selectedJournal)\"\n"));
       s.replace(width, 9, "width 91");
       s.insert(line_start(col), nl("\t\tcolumn\n\t\t{\n\t\t\twidth 9\n\t\t\tlabel\n\t\t\t{\n"
@@ -81,6 +81,33 @@ inline std::string TextVoiceMenu(const std::string& ui, const TextVoiceOptions& 
       s.insert(line_start(at), nl("\t\taction \"pstfTvAgain()\"\n"));
       ++*done;
     }
+  }
+  return s;
+}
+
+// UI.MENU with the changes of TextVoiceOneMenu in every menu that has those lists, each searched inside its own braces:
+// vanilla has them all in JOURNAL; Book of Torment makes JOURNAL a stub and spreads them over its journal skins
+// (JOURNAL_NEW, JOURNAL_NEW_MODE, JOURNAL_NEW_BESTIARY, JOURNAL_NEW_ORIGINAL, JOURNAL_ORIGINAL) and the renamed vanilla
+// copy dummy_03. A piece that is not as expected (a mod's menu) is left alone; *done counts what was changed (3 = all of
+// vanilla), `menus` (optional) gets the names of the menus changed.
+inline std::string TextVoiceMenu(const std::string& ui, const TextVoiceOptions& o, int* done,
+                                 std::vector<std::string>* menus = nullptr) {
+  *done = 0;
+  if (menus) menus->clear();
+  std::string s = ui;
+  const std::vector<MenuSpan> spans = MenuSpans(ui);
+  for (size_t k = spans.size(); k-- > 0;) {  // from the end: earlier offsets stay valid
+    const MenuSpan& m = spans[k];
+    const std::string part = s.substr(m.open, m.close - m.open + 1);
+    if (part.find("getJournalEntryText(rowNumber)") == std::string::npos && part.find("setQuestViewed(selectedQuest)") == std::string::npos &&
+        part.find("table \"bestiary\"") == std::string::npos)
+      continue;
+    int n = 0;
+    const std::string out = TextVoiceOneMenu(part, o, &n);
+    if (!n) continue;
+    s.replace(m.open, part.size(), out);
+    *done += n;
+    if (menus) menus->insert(menus->begin(), m.name);
   }
   return s;
 }
