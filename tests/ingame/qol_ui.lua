@@ -4,9 +4,9 @@
 -- 2. Reveal details ([menu] reveal_button): a real click on the magnifier above the bar turns the engine's highlight on,
 --    the containers are outlined (container colours: the darker grey when empty), a second click turns it off.
 -- 3. The engine's Quickloot bar toggles without moving the combat mode button: it stays at its own place in both
---    layouts (BG3: left of the centred 690 px bar; classic: right of it, 6 px clear, nothing lifts) and the Reveal
---    magnifier keeps a gap from it (classic: right of it, 8 px; above it only on a screen too narrow; skipped with
---    turn-based combat off: no button).
+--    layouts (BG3: left of the centred 690 px bar; classic: right of it, 6 px clear). The classic group (hotbar,
+--    turn strip, End Turn) lifts above the open bar so none of it is obscured; the Reveal magnifier sits right of
+--    the plaque, centre on the bar's (above it only on a screen too narrow). Skipped with turn-based combat off.
 -- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
 --    'Empty' beside the cursor, and hides again when pstfCtnEmpty is cleared; with the container colours off a hint
 --    up is gone too (the stuck-hint fix: the hint has its own tick, so the next tick clears it even with the
@@ -39,13 +39,14 @@ local function cc()
 end
 
 -- the magnifier's spot, mirroring pstfRevealLayout: 986,0 34x34 over the bar; in the classic bar right of the
--- mode plaque (an 8 px gap instead of touching), lifted 40 px above it only where the screen is too narrow
+-- mode plaque (an 8 px gap instead of touching) with its centre on the Quickloot bar's centre, lifted 40 px above
+-- the plaque only where the screen is too narrow for the two side by side
 local function magnifierRect()
   local sw, sh = Infinity_GetScreenSize()
   local ox, oy = math.floor((sw - 1024) / 2), sh - 125
   if pstfBg3 == false and pstfModeAt then
     local gx = pstfModeAt[1] + pstfModeAt[3] + 8
-    if gx + 34 <= sw - 2 then return {gx, oy, 34, 34} end
+    if gx + 34 <= sw - 2 then return {gx, oy - 10, 34, 34} end
     return {ox + 986, oy - 40, 34, 34}
   end
   return {ox + 986, oy, 34, 34}
@@ -150,6 +151,14 @@ local function step()
       if overlap(mag, m) then return fail('the Reveal magnifier touches the mode button') end
       PSTF_Note(string.format('qol_ui: magnifier %d,%d %dx%d, mode button %d,%d: a gap between them',
         mag[1], mag[2], mag[3], mag[4], m[1], m[2]))
+      -- the rest of the group lifts above the open bar: End Turn's bottom (derived from the hotbar top)
+      -- stays clear of the bar's top, so nothing of it is obscured
+      local rows = math.max(1, math.ceil(#pstfBar / 18))
+      local etBottom = pstfBarTopY + 8 + rows * 44 + 42
+      if etBottom > ql[2] then
+        return fail(string.format('End Turn is still under the Quickloot bar: bottom %d, bar top %d', etBottom, ql[2]))
+      end
+      PSTF_Note(string.format('qol_ui: Quickloot open, End Turn bottom %d clears the bar top %d', etBottom, ql[2]))
     end
     worldScreen:StopGroundItems()
   end
@@ -159,6 +168,13 @@ local function step()
     local m = pstfModeAt
     local back = pstfBg3 and (m[2] == sh - 85 - 24) or (m[2] == sh - 128 + 2)
     if not back then return fail('the mode button did not go back: y ' .. m[2]) end
+    if pstfBg3 == false then
+      -- the group that lifted above the open bar is back in place
+      local rows = math.max(1, math.ceil(#pstfBar / 18))
+      if pstfBarTopY ~= sh - 128 - 8 - rows * 44 then
+        return fail('the group did not come back down: hotbar top ' .. pstfBarTopY)
+      end
+    end
     PSTF_Note('qol_ui: ok')
     done = true
   end

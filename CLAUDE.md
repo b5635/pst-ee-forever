@@ -503,7 +503,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
 - Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR
   (BG3 layout: the bar's top-left corner, left of the turn strip and of the centred 690 px Quickloot bar; classic: right of that
-  bar's right edge, 6 px clear -- in both it never moves while the bar opens and closes, nothing lifts; 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
+  bar's right edge, 6 px clear at its own spot -- in both it never moves while the bar opens and closes (the classic
+  group lifts above an open bar, the plaque does not); 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
   "Turn-based combat"/"Real-time combat" are label `pstfModeText` (VOLLKORN, `pstfModeText()`/`pstfModeColor()`); hidden while the attack
   die's box shows (`pstfModeShown()`: its fill is see-through and it covers the spot; the box stays ~2.75 s per roll, so tests click only
   when `pstfModeShown()` and run without AUTOPARTY); a click plays
@@ -721,8 +722,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
   field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
   the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: right of
-  its right edge, 6 px clear, the Reveal magnifier right of it with an 8 px gap, lifted 40 px above it only on a screen too
-  narrow for the two side by side; `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
+  its right edge, 6 px clear at its own spot while the rest of the classic group lifts above the open bar, the Reveal
+  magnifier right of the plaque with an 8 px gap and its centre on the bar's (above the plaque only on a screen too narrow
+  for the two side by side); `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
   grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule
   `ContainerOutlineColor`; the grey 0x808080), pointing at an empty one says so with 'Empty' beside the cursor
   (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the hint's own tick handler "container hint",

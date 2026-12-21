@@ -1374,13 +1374,15 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(n == 2);
   CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
   CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
-  // the Quickloot bar (690 px, centred) never covers either mode plaque and nothing moves while it opens and
-  // closes: BG3's sits at the bar's left corner, classic's right of the bar's right edge, 6 px clear, no lift
+  // the Quickloot bar (690 px, centred) never covers either mode plaque and the plaque never moves while the bar
+  // opens and closes: BG3's sits at the bar's left corner, classic's right of the bar's right edge, 6 px clear.
+  // The classic group (hotbar, strip, End Turn) lifts above an open bar so none of it is obscured
   CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
   CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 150, 22)") != std::string::npos);
   CHECK(m.find("my = ql[2] - 24") == std::string::npos);   // no vertical dodge: the plaque stays put
-  CHECK(m.find("local lift") == std::string::npos);        // and nothing lifts above an open Quickloot bar
-  CHECK(m.find("local py = sh - 128") != std::string::npos);
+  CHECK(m.find("local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0") != std::string::npos);
+  CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);   // the group lifts above an open bar
+  CHECK(m.find("area('pstfMode', mx, sh - 126, 150, 22)") != std::string::npos);  // the plaque never lifts
   CHECK(m.find("math.floor((sw + 690) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
