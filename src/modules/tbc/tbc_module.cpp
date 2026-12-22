@@ -4246,7 +4246,7 @@ void UpdateHud(uint32_t now) {
   v.party_turn = PartySlot(g.current) >= 0 && !locked;  // also with party AI (tests, demos)
   v.locked = locked;
   v.busy = v.party_turn && !orders;
-  v.can_end = !g.turn_lock || !g.econ.party || MayEndTurn(g.control, g.hold);
+  v.can_end = !TurnLocked() && (!g.turn_lock || !g.econ.party || MayEndTurn(g.control, g.hold));
   v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
   v.slot = PartySlot(g.current);
