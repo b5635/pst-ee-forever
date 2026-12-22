@@ -65,7 +65,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Toolchain: MSVC 2019 BuildTools v142, CMake, `-G "Visual Studio 16 2019" -A x64`. The user PATH has a stray
   quote (Nsight entry) that breaks `vcvars64.bat`: build scripts must set a clean PATH before calling it.
 - **Default loop: `tools\check.ps1`**: build, L0 unit tests, static hook verification against the on-disk
-  `Torment.exe`. Prints only errors and the summary.
+  `Torment.exe`. Prints only errors and the summary. `-Fresh` cleans every target first (full rebuild);
+  `deploy.bat` always passes it, so what is deployed always matches the sources.
 - Release zips: `pack_release.bat` (window) or `python -I tools/pack_release.py --version V [--only mod,lighting,areas,creatures,
   effects,portraits] [--no-build]` -> `build\package\V\*.zip` + `UPLOAD.txt` (what goes where). Every zip's layout = the game folder.
   `--check-install [--move-to DIR]` = files in the game's `pst_forever` that no zip brings. The mod zip alone = `tools\package.ps1

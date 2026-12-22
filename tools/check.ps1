@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Default loop: build (Release x64), L0 unit tests, static hook verification against the on-disk exe.
 # Prints only errors and the summary; full logs in build\logs\.
-param([string]$Exe = 'C:\GOG Games\Planescape Torment - Enhanced Edition\Torment.exe')
+# -Fresh: clean every target first, so the build is a full rebuild (deploy.bat always passes it).
+param([string]$Exe = 'C:\GOG Games\Planescape Torment - Enhanced Edition\Torment.exe', [switch]$Fresh)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root 'build'
@@ -27,6 +28,7 @@ function Step($name, [scriptblock]$cmd) {
 }
 
 $ok = Step 'configure' { cmake -S $root -B $build -G 'Visual Studio 16 2019' -A x64 }
+if ($Fresh -and $ok) { $ok = Step 'clean' { cmake --build $build --config Release --target clean } }
 if ($ok) { $ok = Step 'build' { cmake --build $build --config Release -- /m /nologo /v:m } }
 if ($ok) {
   Step 'unit' { & "$build\Release\pstf_tests.exe" } | Out-Null
