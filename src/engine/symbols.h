@@ -1069,6 +1069,24 @@ constexpr uint32_t kRvaResBitmapCtor = 0x47D300, kRvaServiceFromNamedFile = 0x48
                    kRvaLuaSetField = 0x0E49E0;
 constexpr size_t kSizeResBitmap = 0x90;
 
+// --- area searches (test probe PSTF_AreaSearches; the ground truth of the spell area preview) --------------------
+// CGameArea::GetAllInRange(centre, CAIObjectType filter, radius, terrain, out list, line of sight, not only creatures): dx^2 +
+// (4/3 dy)^2 <= r^2 (lin 1A88B0 / win 1401930E0), the same over a given list (lin 1A7F80 / win 1401932D0), and GetAllInPoly(rect,
+// points, count, filter, terrain, out list) (lin 1A9250 / win 140192DD0: Cone of Cold). The copied lengths are whole
+// instructions. Filter: CAIObjectType +8 EA, +9 general, +10 race, +11 class (OfType lin 5E1470). The callers' ranges hold
+// the projectile code (win 140260000..14028A000: the 30 spell AIUpdate / Fire functions `re.py xref` lists) and Prayer
+// (CPersistantEffectPrayer::AIUpdate win 1401BD860).
+inline constexpr uint8_t kAllInRangeBytes[] = {0x4C, 0x8B, 0xDC, 0x4D, 0x89, 0x43, 0x18, 0x49, 0x89, 0x4B, 0x08, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x50};
+inline constexpr uint8_t kAllInRangeListBytes[] = {0x4C, 0x89, 0x4C, 0x24, 0x20, 0x48, 0x89, 0x4C, 0x24, 0x08, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+inline constexpr uint8_t kAllInPolyBytes[] = {0x40, 0x53, 0x55, 0x57, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x38, 0x48, 0x8B, 0xB9, 0x18, 0x0C, 0x00, 0x00};
+// The caster level of a mage spell: CDerivedStats::GetWizardLevelCast(stats, class) (lin 181330 / win 140160DB0), as
+// CGameSprite::GetCasterLevel (lin 4B96D0 / win 1404130F0) asks it. Called only.
+inline constexpr uint8_t kWizardLevelBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x0F, 0xB6, 0xC2, 0x48, 0x8B, 0xD9, 0xFF, 0xC8, 0x83, 0xF8, 0x14, 0x77, 0x31};
+constexpr uint32_t kRvaWizardLevel = 0x160DB0;
+constexpr uint32_t kRvaAllInRange = 0x1930E0, kRvaAllInRangeList = 0x1932D0, kRvaAllInPoly = 0x192DD0;
+constexpr size_t kAllInRangeCopy = 7, kAllInRangeListCopy = 5, kAllInPolyCopy = 10;
+constexpr uint32_t kRvaProjectilesLo = 0x260000, kRvaProjectilesHi = 0x28A000, kRvaPersistLo = 0x1BD000, kRvaPersistHi = 0x1BE000;
+
 #define PSTF_SYM(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev}
 // The same for an engine function we call and never patch (CheckSymbol lets another mod's jump in it pass).
 #define PSTF_FN(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev, true}
@@ -1281,6 +1299,8 @@ constexpr uint32_t kHitSoundCrushing = 0, kHitSoundPiercing = 0x100000;
 // checked live with PSTF_Class (tests/ingame/tbc_moves.lua logs every party member's class and specifics).
 constexpr uint32_t kOffSpriteClass = 0x3B, kOffSpriteSpecific = 0x45;
 constexpr uint32_t kOffSpriteRace = 0x3A;       // race +10 of the same object
+constexpr uint32_t kOffSpriteFacing = 0x446E;   // short, the way it faces now, 0..15 (CProjectile::GetStart win 14028DDE0; lin +0x4456)
+constexpr uint32_t kOffSpriteGeneral = 0x39;    // general +9 of the same object (GENERAL.IDS 4 undead)
 constexpr uint8_t kRaceCraniumRat = 10;         // RACE.IDS 10 Cranium_RAT
 // Saving throws: CGameEffect::CheckSave(effect, sprite, u8& x6) lin 1FBED0, win 1401EC460; returns
 // 0 = saved. Save flags effect +0x40 (bits 0..4), bonus +0x44 (lin L177/L226).
@@ -1883,6 +1903,10 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("CGameSprite::ClearAI", kRvaClearAI, kClearAIBytes, "lin 4A5320 / win 140404B90"),
     PSTF_FN("CGameSprite::DropPath", kRvaDropPath, kDropPathBytes, "lin 505F80 / win 1403C4280"),
     PSTF_FN("CGameSprite::DropSearchRequest", kRvaDropSearch, kDropSearchBytes, "lin 505FB0 / win 1403C42B0"),
+    PSTF_SYM("CGameArea::GetAllInRange", kRvaAllInRange, kAllInRangeBytes, "lin 1A88B0 / win 1401930E0"),
+    PSTF_SYM("CGameArea::GetAllInRange.list", kRvaAllInRangeList, kAllInRangeListBytes, "lin 1A7F80 / win 1401932D0"),
+    PSTF_SYM("CGameArea::GetAllInPoly", kRvaAllInPoly, kAllInPolyBytes, "lin 1A9250 / win 140192DD0"),
+    PSTF_FN("CDerivedStats::GetWizardLevelCast", kRvaWizardLevel, kWizardLevelBytes, "lin 181330 / win 140160DB0"),
     PSTF_FN("CGameArea::CheckLOS", kRvaCheckLos, kCheckLosBytes, "lin 1A3E30 / win 140190790"),
     PSTF_SYM("SpellPST.losTerrain", kRvaLosTerrain, kLosTerrainBytes, "lin 4CDDC0 / win 14042E7AD"),
     PSTF_SYM("PartyAction.useButtonType", kRvaUseButtonType, kUseButtonTypeBytes, "lin 385AF0 / win 140300FAB"),

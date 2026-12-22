@@ -62,6 +62,7 @@ CLIPS = {
     "bleeding": (REC / "cfg/bleeding.mp4", 0.0, 7.9, (660, 500, 960, 540)),
     "formation8": (REC / "cfg/formation8.mp4", 2.0, 8.0, (360, 240, 1600, 900)),
     "hd_anims": (REC / "cfg/hd_anims_candles.mp4", 1.0, 6.0, (880, 300, 1280, 720)),
+    "spell_area": (REC / "cfg/spell_area.mp4", 15.1, 10.2, (600, 222, 1792, 1008)),  # a wide spell over the thugs, then a splash on a thug and on Dak'kon
     "big_spell": (REC / "cfg/cinematic.mp4", 2.5, 9.0, (0, 240, 2133, 1200)),
 }
 

@@ -150,6 +150,58 @@ void main() {
   gl_FragColor = vec4(c * v_col.a, clamp(max(dark, light * 0.6), 0.0, 1.0) * v_col.a);
 }
 )";
+// A spell's area. The distance to its rim is measured on the ground (y stretched by 4/3, as the engine's range test does), so
+// circles are ellipses on the screen. Looks after BG2RadarOverlay's SpellAreaRenderer ("Penumbra" and "LightRim"; Aleksandra
+// Lukianchenko, MIT: third_party/bg2-radar-overlay), redone as shaders.
+const char* kFsArea = R"(#version 130
+uniform vec3 u_c[8];
+uniform int u_n;
+uniform vec2 u_p[3];
+uniform vec4 u_look;  // x: 0 shade, 1 glow; y: glow fill; z: seconds; w: area px per screen px
+in vec4 v_uv;
+in vec4 v_col;
+float triangle(vec2 p) {
+  vec2 a = u_p[0], b = u_p[1], c = u_p[2];
+  vec2 ab = b - a, bc = c - b, ca = a - c, pa = p - a, pb = p - b, pc = p - c;
+  vec2 q0 = pa - ab * clamp(dot(pa, ab) / dot(ab, ab), 0.0, 1.0);
+  vec2 q1 = pb - bc * clamp(dot(pb, bc) / dot(bc, bc), 0.0, 1.0);
+  vec2 q2 = pc - ca * clamp(dot(pc, ca) / dot(ca, ca), 0.0, 1.0);
+  float s = sign(ab.x * ca.y - ab.y * ca.x);
+  vec2 d = min(min(vec2(dot(q0, q0), s * (pa.x * ab.y - pa.y * ab.x)), vec2(dot(q1, q1), s * (pb.x * bc.y - pb.y * bc.x))),
+               vec2(dot(q2, q2), s * (pc.x * ca.y - pc.y * ca.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+void main() {
+  vec2 p = vec2(v_uv.x, v_uv.y * 4.0 / 3.0);
+  float d = 1e6, size = 90.0;
+  if (u_n == 0) {
+    d = triangle(p);
+  } else {
+    for (int i = 0; i < u_n; ++i) {
+      vec2 q = p - vec2(u_c[i].x, u_c[i].y * 4.0 / 3.0);
+      float e = length(q) - u_c[i].z;
+      if (e < d) d = e, size = u_c[i].z;
+    }
+  }
+  float px = max(u_look.w, 0.5);
+  if (u_look.x < 0.5) {
+    float a = smoothstep(-2.0 * px, 16.0 * px, d) * v_col.a;
+    gl_FragColor = vec4(v_col.rgb * a, a);
+    return;
+  }
+  float t = clamp(1.0 + d / clamp(size * 0.42, 16.0, 130.0), 0.0, 1.0) * step(d, 0.0);
+  float breathe = 0.92 + 0.08 * sin(u_look.z * 2.4);
+  float glow = (0.10 * step(d, 0.0) + 0.52 * t * t) * u_look.y * breathe;
+  float line = 1.0 - smoothstep(0.7 * px, 1.9 * px, abs(d));
+  float dark = 0.35 * (1.0 - smoothstep(1.5 * px, 4.5 * px, abs(d)));
+  vec3 bright = mix(v_col.rgb, vec3(1.0, 0.95, 0.84), 0.35);
+  vec3 c = v_col.rgb * glow * (1.0 - line) + bright * line * 0.9;
+  gl_FragColor = vec4(c * v_col.a, clamp(max(max(glow * 0.6, line * 0.9), dark), 0.0, 1.0) * v_col.a);
+}
+)";
+unsigned g_prog_area = 0;
+int g_u_area_target = -1, g_u_area_c = -1, g_u_area_n = -1, g_u_area_p = -1, g_u_area_look = -1;
+bool g_off_area = false;
 constexpr float kPathHalf = 7.0f;  // the ribbon's half width with its glow, area px
 unsigned g_prog_path = 0, g_prog_mark = 0;
 int g_u_path_target = -1, g_u_path_time = -1, g_u_mark_target = -1, g_u_mark_time = -1;
@@ -245,6 +297,23 @@ bool SetUpPath() {
   return true;
 }
 
+bool SetUpArea() {
+  if (g_prog_area) return true;
+  if (g_off_area) return false;
+  g_off_area = true;
+  if (!LoadOnce() || !EngineProgram(0)) return false;
+  const unsigned p = Link(kVsPath, kFsArea);
+  if (!p) return false;
+  g_prog_area = p;
+  g_u_area_target = g_gl.GetUniformLocation(p, "u_target");
+  g_u_area_c = g_gl.GetUniformLocation(p, "u_c[0]");
+  g_u_area_n = g_gl.GetUniformLocation(p, "u_n");
+  g_u_area_p = g_gl.GetUniformLocation(p, "u_p[0]");
+  g_u_area_look = g_gl.GetUniformLocation(p, "u_look");
+  g_off_area = false;
+  return true;
+}
+
 // Saves the GL state and sets up one of the path programs; false (state put back) when there is no view.
 struct PathPass {
   GlState saved;
@@ -335,6 +404,62 @@ bool DrawPathMarks(const PathMarkDraw* m, int n, float seconds) {
   }
   gl.End();
   return true;
+}
+
+namespace {
+// The whole view, each pixel told where on the ground it is.
+bool DrawArea(const GroundArea& a, const float rgb[3], float alpha, bool glow, float fill, float seconds) {
+  if (alpha <= 0.003f || (!a.circles && !a.triangle)) return true;
+  if (!WorldPassArea()) return false;
+  EngineFlushBatch();
+  if (!SetUpArea()) return false;
+  auto& gl = g_gl;
+  GlState saved;
+  SaveGlState(gl, &saved);
+  const int vw = saved.viewport[2], vh = saved.viewport[3];
+  float st[4], ox, oy;
+  WorldMatrix(st);
+  WorldPassOffset(&ox, &oy);
+  if (vw <= 0 || vh <= 0 || st[0] == 0 || st[1] == 0) {
+    RestoreGlState(gl, saved);
+    return false;
+  }
+  const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+  for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 0);
+  gl.UseProgram(g_prog_area);
+  gl.Uniform2f(g_u_area_target, float(vw), float(vh));
+  const int n = a.triangle ? 0 : std::min(a.circles, 8);
+  gl.Uniform1i(g_u_area_n, n);
+  for (int i = 0; i < n; ++i) gl.Uniform3f(g_u_area_c + i, a.x[i], a.y[i], a.r[i]);
+  for (int i = 0; i < 3 && a.triangle; ++i) gl.Uniform2f(g_u_area_p + i, a.px[i], a.py[i] * 4.0f / 3.0f);
+  gl.Uniform4f(g_u_area_look, glow ? 1.0f : 0.0f, fill, seconds, std::fabs(vm.ax));
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
+  gl.Begin(kQuads);
+  gl.Color4f(rgb[0], rgb[1], rgb[2], alpha);
+  const float w = float(vw), h = float(vh);
+  const float pts[4][2] = {{0, 0}, {w, 0}, {w, h}, {0, h}};
+  for (const auto& c : pts) {
+    float ax, ay;
+    lighting::ToArea(vm, c[0], c[1], &ax, &ay);
+    gl.TexCoord4f(ax, ay, 0, 0);
+    gl.Vertex2f(c[0], c[1]);
+  }
+  gl.End();
+  gl.Color4f(1, 1, 1, 1);
+  RestoreGlState(gl, saved);
+  return true;
+}
+}  // namespace
+
+bool DrawAreaShade(const GroundArea& a, float dark) {
+  static const float kInk[3] = {16 / 255.0f, 12 / 255.0f, 10 / 255.0f};
+  return DrawArea(a, kInk, dark, false, 0, 0);
+}
+bool DrawAreaGlow(const GroundArea& a, const float rgb[3], float fill, float alpha, float seconds) {
+  return DrawArea(a, rgb, alpha, true, fill, seconds);
 }
 
 bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {

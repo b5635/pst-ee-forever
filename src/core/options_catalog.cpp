@@ -238,6 +238,23 @@ const std::vector<Feature>& RawFeatures() {
        Preview::None, "", Need::None, "", Rec::Default, {},
        {{"tbc.camera_smooth", "Follow smoothly at your frame rate"}}},
 
+      {"spellarea.preview", "combat", "Spell area preview",
+       "Aim a spell and see the ground it covers, with a ring under everyone it will hit.",
+       Preview::Video, "spell_area", Need::None, "", Rec::Default, {{"spellarea.dark", "Darkness outside the area", 10, 80, 5, "%"}},
+       {{"spellarea.dim_outside", "Darken everything outside the area"},
+        {"spellarea.marks", "Rings under the creatures it will reach"}},
+       "Works in turn-based fights and in real time, for spells, scrolls and charms.\n"
+       "\n"
+       "# The colours\n"
+       "- Amber: it only hurts enemies.\n"
+       "- Red: someone on your side is standing in it, and it will hit them too. Their ring is red.\n"
+       "- Green: a blessing for you and your friends.\n"
+       "\n"
+       "The sizes are the ones the game uses, so what the ring says is what gets hit. Someone behind a wall or a closed "
+       "door gets no ring. Swarm Curse and Blacksphere grow with the caster's level, and so does the picture. "
+       "Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the "
+       "cast. Spells that hit a single target show nothing."},
+
       // ---- HD art
       {"hires.areas", "hd", "HD areas",
        "Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.",
@@ -1144,6 +1161,10 @@ const std::vector<Dependency>& Dependencies() {
       {"statusfx.spell_distortion", {"statusfx.distortion"}},
       {"statusfx.spell_distortion", {"lighting.enabled"}},
       {"statusfx.resist_sound", {"statusfx.resist"}},
+      {"spellarea.dim_outside", {"spellarea.preview"}},
+      {"spellarea.marks", {"spellarea.preview"}},
+      {"spellarea.dark", {"spellarea.preview"}},
+      {"spellarea.dark", {"spellarea.dim_outside"}},
       {"cinematic.flash_strength", {"cinematic.soft_flash"}},
       {"smooth.edge_scroll", {"smooth.key_scroll"}},
       {"smooth.lock_camera", {"smooth.interpolation"}},
@@ -1217,7 +1238,7 @@ std::vector<std::string> UnclaimedIds(const std::vector<IniEntry>& entries) {
 std::string AdvancedCategory(std::string_view id) {
   if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
   const std::string_view sec = id.substr(0, id.find('.'));
-  if (sec == "tbc") return "combat";
+  if (sec == "tbc" || sec == "spellarea") return "combat";
   if (sec == "hires") return "hd";
   if (sec == "lighting") return "light";
   if (sec == "gore" || sec == "statusfx" || sec == "cinematic") return "fx";

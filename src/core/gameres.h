@@ -34,12 +34,18 @@ struct SpellFacts {
   std::string icon;     // spellbook icon (0x3A), else the first ability's icon
   int range = -1;       // first ability's range in search-map cells (0x0E; 0xFFFF = no limit), -1: no ability
   int target = 0;       // first ability's target type (0x0C: 1 creature, 3 dead one, 4 any point, 5/7 the caster)
+  std::vector<std::pair<int, int>> projectiles;  // per ability: minimum caster level (0x10), projectile (0x26)
+  // The projectile at a caster level: the last ability it is high enough for (CGameSprite::SpellPST), 0 = none.
+  int ProjectileAt(int level) const;
 };
 bool ParseSpell(const std::vector<uint8_t>& spl, SpellFacts* out);
 struct ItemAbility {
   int type = 0;    // 0x00: 1 melee, 2 ranged, 3 magical, 4 launcher
   int target = 0;  // 0x0C, as SpellFacts
   int range = 0;   // 0x0E
+  int projectile = 0;    // 0x2A
+  std::string casts;     // the spell it casts (effects 146 at a creature, 148 at a point), "" = none
+  int casts_level = 0;   // at this level; 0 = the user's
 };
 struct ItemFacts {
   int32_t name = -1;    // identified name (0x0C), else unidentified (0x08)
@@ -50,7 +56,7 @@ struct ItemFacts {
 };
 bool ParseItem(const std::vector<uint8_t>& itm, ItemFacts* out);
 
-constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE, kResIni = 0x802, kResPvrz = 0x404;
+constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE, kResIni = 0x802, kResPro = 0x3FD, kResIds = 0x3F0, kResPvrz = 0x404;
 
 class GameRes {
  public:

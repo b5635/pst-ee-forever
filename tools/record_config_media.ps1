@@ -31,6 +31,7 @@ $rows = @(
     until = 'cfg_hold: ok|TEST FAIL'}
   @{name = 'hd_anims_candles'; save = '000700019'; lua = 'cfg_hold.lua'; prefix = 'pstfHold = {x = 922, y = 693, ticks = 300}'
     env = $tick; until = 'cfg_hold: ok|TEST FAIL'}
+  @{name = 'spell_area'; save = '000000990'; lua = 'cfg_spell_area.lua'; env = @{PSTF_TEST_TICK = '1'}; until = 'cfg_spell_area: ok|TEST FAIL'}
   @{name = 'cinematic'; save = '000000990'; lua = 'cinematic.lua'; env = $dlg; until = 'cinematic: ok|TEST FAIL'; timeout = 300}
   # shots (PSTF_LightShot full size): file = what the scenario writes into the logs folder
   @{name = 'ab_atmosphere'; shots = 'ab_atmosphere_*'; save = '000700164'; lua = 'cfg_ab.lua'

@@ -53,6 +53,8 @@ const char* Ext(uint16_t type) {
     case kResItm: return "ITM";
     case kResSpl: return "SPL";
     case kResIni: return "INI";
+    case kResPro: return "PRO";
+    case kResIds: return "IDS";
     case kResPvrz: return "PVRZ";
     default: return "";
   }
@@ -154,13 +156,23 @@ bool BamFirstFrameSize(const std::vector<uint8_t>& in, int* w, int* h) {
 
 bool ParseSpell(const std::vector<uint8_t>& d, SpellFacts* out) {
   if (!Sig(d, "SPL V1  ") || d.size() < 0x72) return false;
+  out->projectiles.clear();
   out->name = static_cast<int32_t>(U32(d, 0x08));
   out->flags = U32(d, 0x18);
   out->icon = Str(d, 0x3A, 8);
   if (out->icon.empty() && U16(d, 0x68) > 0) out->icon = Str(d, U32(d, 0x64) + 4, 8);
   const size_t a = U32(d, 0x64);
   if (U16(d, 0x68) > 0 && a + 40 <= d.size()) out->target = d[a + 0x0C], out->range = U16(d, a + 0x0E);
+  for (size_t i = 0; i < U16(d, 0x68) && a + (i + 1) * 40 <= d.size(); ++i)
+    out->projectiles.emplace_back(U16(d, a + i * 40 + 0x10), U16(d, a + i * 40 + 0x26));
   return true;
+}
+
+int SpellFacts::ProjectileAt(int level) const {
+  int p = projectiles.empty() ? 0 : projectiles.front().second;
+  for (const auto& a : projectiles)
+    if (a.first <= level) p = a.second;
+  return p;
 }
 
 bool ParseItem(const std::vector<uint8_t>& d, ItemFacts* out) {
@@ -172,7 +184,18 @@ bool ParseItem(const std::vector<uint8_t>& d, ItemFacts* out) {
   out->desc_identified = static_cast<int32_t>(U32(d, 0x54));
   const size_t a = U32(d, 0x64);
   for (size_t i = 0; i < U16(d, 0x68) && a + (i + 1) * 56 <= d.size(); ++i)
-    out->abilities.push_back({d[a + i * 56], d[a + i * 56 + 0x0C], U16(d, a + i * 56 + 0x0E)});
+  {
+    const size_t o = a + i * 56;
+    ItemAbility ab;
+    ab.type = d[o], ab.target = d[o + 0x0C], ab.range = U16(d, o + 0x0E), ab.projectile = U16(d, o + 0x2A);
+    for (size_t k = 0; k < U16(d, o + 0x1E); ++k) {  // its effects, 48 bytes each: opcode, .., +4 the cast level, +0x14 the spell
+      const size_t f = U32(d, 0x6A) + (U16(d, o + 0x20) + k) * 48;
+      if (f + 48 > d.size() || (U16(d, f) != 146 && U16(d, f) != 148)) continue;
+      ab.casts = Str(d, f + 0x14, 8), ab.casts_level = static_cast<int>(U32(d, f + 4));
+      break;
+    }
+    out->abilities.push_back(ab);
+  }
   return true;
 }
 

@@ -170,6 +170,8 @@ kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
 kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
 kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
 kOffSpriteRace	0x3a	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xa
+kOffSpriteFacing	0x446e	CGameSprite: m_nDirection
+kOffSpriteGeneral	0x39	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x9
 kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
 kOffSpriteRenderable	0x3910	CGameSprite: _ptpad_3910
 kOffBarTypes	0x1fb0	CInfButtonArray: m_buttonTypes
@@ -305,7 +307,10 @@ kRvaGetFacings	0x140125340	label: CAIGroup::GetFacings
 kRvaGetOffsets	0x140125720	label: CAIGroup::GetOffsets
 kRvaGroupSetTarget	0x140127320	label: CAIGroup::GroupSetTarget(CPoint,int,short,CPoint)
 kRvaStatAt	0x14015f1f0	label: CDerivedStats::GetAtOffset
+kRvaWizardLevel	0x140160db0	label: CDerivedStats::GetWizardLevelCast
 kRvaCheckLos	0x140190790	label: CGameArea::CheckLOS
+kRvaAllInRange	0x1401930e0	label: CGameArea::GetAllInRange(CPoint*,CAIObjectType*,short,byte*,CTypedPtrList<CPtrList,long>*,int,int)
+kRvaAllInRangeList	0x1401932d0	label: CGameArea::GetAllInRange(__POSITION*,CPoint*,CAIObjectType*,short,byte*,CTypedPtrList<CPtrList,long>*,int,int)
 kRvaGetTintColor	0x140196f90	label: CGameArea::GetTintColor
 kVaAreaRender	0x14019e500	label: CGameArea::Render
 kRvaCheckSave	0x1401ec460	label: CGameEffect::CheckSave

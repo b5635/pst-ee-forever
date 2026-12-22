@@ -50,6 +50,19 @@ struct PathMarkDraw {
 };
 bool DrawPathMarks(const PathMarkDraw* m, int n, float seconds);
 
+// What a spell will cover (modules/spellarea): up to 8 circles (as the ground is seen: 3/4 as high as wide) or one triangle.
+struct GroundArea {
+  int circles = 0;
+  float x[8] = {}, y[8] = {}, r[8] = {};  // area px
+  bool triangle = false;
+  float px[3] = {}, py[3] = {};
+};
+// Everything outside it darkened by `dark` (0..1) with a soft edge. From a world post-draw hook.
+bool DrawAreaShade(const GroundArea& a, float dark);
+// Light on the ground inside it: a glow that grows towards the rim and a thin bright line on it. `fill` 0..1 = how much of the
+// glow (0 = the line alone). From the floor draw point.
+bool DrawAreaGlow(const GroundArea& a, const float rgb[3], float fill, float alpha, float seconds);
+
 // One flat colour over the whole world viewport at `alpha` (normal blend): a translucent screen flash. Call from a
 // world post-draw hook. False when GL is unavailable.
 bool DrawWorldTint(uint32_t bgr, float alpha);

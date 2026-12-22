@@ -612,6 +612,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\card_fx.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
   'card_fx: ok|TEST FAIL' -Close -Timeout 500` (its last step sets `card_death` 0 live: the toggle check). The last foe's death ends
   the fight, and the row with it: no fall for that one.
+- Spell area preview (`[spellarea]`, `src/modules/spellarea/`; per spell table + evidence `docs/SPELL_AREAS.md`; pure rules
+  `spell_area.h`: `kAreas` by projectile number, `kSingle` = takes one target; unit `test_spell_area.cpp` fails on a player spell in
+  neither; GL `engine::DrawAreaGlow` (floor) / `DrawAreaShade` (post-draw), idea from BG2RadarOverlay, MIT, notice in `third_party/`).
+  Engine facts: PST hardcodes nearly every spell's area in its projectile class, .PRO files are only used for the rest; range =
+  dx^2 + (4/3 dy)^2 <= r^2 plus a line of sight from the centre. `python -I tools/spell_areas.py list [REGEX] | check` (SPL/ITM uses by
+  projectile; `check` after a mod adds spells). Env `PSTF_AREA_LOG=1` logs every area search a spell makes (`spellarea: engine search:
+  circle x,y r N by RVA filter EA.. found IDS`), probe `PSTF_AreaSearches()`; `PSTF_SpellArea()` -> on, res, area, takes ("+" = own side), frames,
+  level; `PSTF_SpellAreaAim(caster, RES, x, y[, target])` aims without the mouse, no arguments = off. Tests (save 000000990): `spell_areas.lua`
+  (every area spell cast, shown = searched; prefix `pstfAreaRest = true` = all the others, which must search nowhere) and `spell_area_aim.lua` (hotbar + real mouse), run lines in their headers.
 - Cursor hints on a party turn (BG3): the hover card no longer lists hit chance/AC/needs; "NN%" sits next to the cursor
   over a foe (plain cursor; Lua `pstfHov.aim/cx/cy`, log `tbc: hover X: N% to hit for Y`), and a move preview that leaves a
   foe's reach shows "Provokes attack of opportunity" above its distance (`PreviewProvokes`, same rule as the walk start; Lua

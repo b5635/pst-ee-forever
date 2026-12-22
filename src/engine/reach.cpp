@@ -75,13 +75,14 @@ void DropSearch(int32_t id) {
   if (p) reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaDropSearch))(p);
 }
 
-bool SeesPoint(int32_t id, int x1, int y1, int x2, int y2) {
+bool SeesPoint(int32_t id, int x1, int y1, int x2, int y2, int range) {
   const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
   const uint64_t area = p ? R<uint64_t>(p + sym::kOffSpriteArea) : 0;
   if (!PlausiblePtr(area)) return true;
   const int32_t a[2] = {x1, y1}, b[2] = {x2, y2};
   using LosFn = int(__fastcall*)(uint64_t, const int32_t*, const int32_t*, uint64_t, uint8_t, int16_t);
-  return reinterpret_cast<LosFn>(Va(sym::kRvaCheckLos))(area, a, b, p + sym::kOffSpriteLosTerrain, 0, 0) != 0;
+  return reinterpret_cast<LosFn>(Va(sym::kRvaCheckLos))(area, a, b, p + sym::kOffSpriteLosTerrain, 0,
+                                                  static_cast<int16_t>(range)) != 0;
 }
 
 AimedUse AimedUseOf(int32_t id) {

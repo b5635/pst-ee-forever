@@ -4,6 +4,16 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Spell area preview.** While you aim a spell, a scroll or a charm, the ground it will cover is lit, everything
+  outside goes dark, and every creature it will reach gets a ring. Amber means only enemies get hit, red means
+  somebody on your side does too, green is a blessing. The sizes are read from the game's own spell code and checked in game
+  against what the game searches. Works in turn-based fights and in real time.
+  New `[spellarea]` section: `preview`, `dim_outside`, `dark`, `marks`, all on the Combat page and live in game.
+  The idea and the look come from tapahob's BG2RadarOverlay.
+
 ## v0.2.10 - 2026-12-21
 
 The mod speaks your language now, and three visual bugs players reported are fixed: particles drew over

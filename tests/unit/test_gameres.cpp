@@ -135,6 +135,23 @@ TEST_CASE("gameres: spell and item facts") {
   spl.resize(0x72 + 40);
   spl[0x72 + 0x0C] = 1, spl[0x72 + 0x0E] = 50;
   CHECK(ParseSpell(spl, &s) && s.target == 1 && s.range == 50);
+  // projectiles by caster level: the last ability the caster is high enough for
+  Put16(&spl, 0x68, 2);
+  spl.resize(0x72 + 80);
+  Put16(&spl, 0x72 + 0x10, 1), Put16(&spl, 0x72 + 0x26, 206);
+  Put16(&spl, 0x72 + 40 + 0x10, 3), Put16(&spl, 0x72 + 40 + 0x26, 207);
+  CHECK(ParseSpell(spl, &s) && s.projectiles.size() == 2);
+  CHECK(s.ProjectileAt(1) == 206 && s.ProjectileAt(2) == 206 && s.ProjectileAt(3) == 207 && s.ProjectileAt(20) == 207);
+  // an item ability that casts a spell (opcode 148 at a point), at the item's own level
+  const uint32_t fx = 0x72 + 2 * 56;
+  itm.resize(fx + 48);
+  Put32(&itm, 0x6A, fx);
+  Put16(&itm, 0x72 + 56 + 0x1E, 1), Put16(&itm, 0x72 + 56 + 0x20, 0), Put16(&itm, 0x72 + 56 + 0x2A, 1);
+  Put16(&itm, fx, 148), Put32(&itm, fx + 4, 9);
+  PutStr(&itm, fx + 0x14, "spwi401", 8);
+  i = ItemFacts{};
+  CHECK(ParseItem(itm, &i) && i.abilities.size() == 2 && i.abilities[0].casts.empty());
+  CHECK(i.abilities[1].casts == "SPWI401" && i.abilities[1].casts_level == 9 && i.abilities[1].projectile == 1);
 }
 
 TEST_CASE("gameres: RESDATA.INI from the game, one BIF entry read alone (when it is installed)") {

@@ -30,6 +30,7 @@ one action and 31 ft of movement, BG3-style.
 - **Initiative cards** across the top, a **hotbar** in the bottom bar and the party portraits on the left.
 - **Movement line**: hover anywhere and a line on the floor shows where you'll walk, bending round corners, with a mark where you'll stop. The part you can't reach this turn breaks into red dashes. It warns you when the walk would provoke an attack of opportunity.
 - **Aiming shows the walk too**: point at a target with a spell, an item or your weapon and the line ends where the character will stop to use it. If that's too far for this turn it says "Too far!" and you keep your action.
+- **Spell area preview**: aim a spell and you see the ground it covers and who it will hit. It turns red when your own people are in the way. Works in real time too.
 - Your **hit chance** shows next to the cursor when you hover an enemy.
 - **Maneuvers**: Run, Withdraw, Block, Trip and Knockdown, each with its own rules card.
 - **Attacks of opportunity** when someone walks out of melee.
@@ -255,6 +256,8 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 - [BG Pathfinding Redux](https://github.com/zach-hopkins/bg-pathfinding-redux) by Zach Hopkins (MIT). The way attackers pick a
   spot around their target comes from its attack positioning, and the cranium rats climbing over each other from its enemy
   cooperation.
+- [BG2RadarOverlay](https://github.com/tapahob/BG2RadarOverlay) by tapahob (Aleksandra Lukianchenko, MIT). The spell area
+  preview is its idea, and so are the darkened surroundings, the glowing rim and marking who gets hit.
 - Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
   (CC0). The screaming skull: [Human Skull](https://opengameart.org/content/human-skull-0) by CDmir (CC0).
 - The frames in the in-game options window are cut from Beamdog's PST:EE UI renders, which they put out for

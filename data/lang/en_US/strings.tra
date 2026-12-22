@@ -534,6 +534,19 @@ Off lists only the spells and items on someone.~
 @opt.tbc.camera_follow.title = ~Camera follows the turn~
 @opt.tbc.camera_follow.blurb = ~The camera pans to whoever's turn it is and follows them while they move.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Follow smoothly at your frame rate~
+@opt.spellarea.preview.title = ~Spell area preview~
+@opt.spellarea.preview.blurb = ~Aim a spell and see the ground it covers, with a ring under everyone it will hit.~
+@opt.spellarea.preview.details = ~Works in turn-based fights and in real time, for spells, scrolls and charms.
+
+# The colours
+- Amber: it only hurts enemies.
+- Red: someone on your side is standing in it, and it will hit them too. Their ring is red.
+- Green: a blessing for you and your friends.
+
+The sizes are the ones the game uses, so what the ring says is what gets hit. Someone behind a wall or a closed door gets no ring. Swarm Curse and Blacksphere grow with the caster's level, and so does the picture. Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the cast. Spells that hit a single target show nothing.~
+@opt.spellarea.preview.tune.spellarea.dark = ~Darkness outside the area~
+@opt.spellarea.preview.sub.spellarea.dim_outside = ~Darken everything outside the area~
+@opt.spellarea.preview.sub.spellarea.marks = ~Rings under the creatures it will reach~
 @opt.hires.areas.title = ~HD areas~
 @opt.hires.areas.blurb = ~Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.~
 @opt.hires.areas.details = ~All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, travel spots and everything else work exactly as before.
@@ -1034,6 +1047,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.lighting = ~Lighting~
 @section.gore = ~Gore~
 @section.statusfx = ~Statusfx~
+@section.spellarea = ~Spellarea~
 @section.cinematic = ~Cinematic~
 @section.party = ~8-member party~
 @section.rolls = ~Roll panel~
@@ -1184,6 +1198,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.statusfx.glow_seconds = ~Seconds the other colour glows of a timed spell stay (0 = leave them as the engine draws them).~
 @ini.statusfx.repeat = ~Blindness, poison and silence play their effect again every this many seconds while they last (0 = once).~
 @ini.statusfx.size = ~Effect size in percent.~
+@ini.spellarea.preview = ~While you aim a spell or an item, the ground it will cover and a ring under every creature it will reach. The sizes are the ones the game itself uses, walls and closed doors included. The light is amber for harm, red when the spell would hit your own side too, green for blessings. Spells cast on the spot (Prayer, Globe of Invulnerability) show theirs while they are being cast. 0 = vanilla: nothing is shown.~
+@ini.spellarea.dim_outside = ~Darken everything outside the area while you aim. 0 = only the light on the ground inside it.~
+@ini.spellarea.dark = ~How dark, in percent (10 to 80).~
+@ini.spellarea.marks = ~Rings under the creatures the spell will reach: red ones are on the caster's own side.~
 @ini.cinematic.keep_ui = ~PST's big spells (Ax of Torment, Rune of Torment, Celestial Host, Death Bolt, Mechanus Cannon ...) stop the world while they play. Keep the action bar, portraits and turn-based panels on screen while they do (the game still takes no clicks until the spell is over, as in vanilla). 0 = vanilla: the interface hides.~
 @ini.cinematic.no_zoom = ~1 = spells do not zoom the camera in (Rune of Torment, Power Word Kill, Bladestorm, Desert Hell ...); it still follows them. Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures are painted for the zoomed view and look cut off without it. 0 = all of them zoom, as in vanilla.~
 @ini.cinematic.fit_zoom = ~Those zooms fit a wide screen (Stygian Ice Storm left black strips at the sides), and the view goes back to your own zoom when the spell is over. 0 = vanilla.~

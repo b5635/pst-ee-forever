@@ -16,7 +16,8 @@ void DropSearch(int32_t id);  // CGameSprite::DropSearchRequest: ends that searc
 
 // CGameArea::CheckLOS between two points of the creature's area, as its spells ask it: walls and closed doors, and the
 // engine's view distance.
-bool SeesPoint(int32_t id, int x1, int y1, int x2, int y2);
+// range: farther than this is never seen (0 = the area's visual range, as for aiming; an area search passes its radius).
+bool SeesPoint(int32_t id, int x1, int y1, int x2, int y2, int range = 0);
 
 // What the cursor holds for it (a spell or an item picked on the action bar, waiting for a target).
 struct AimedUse {

@@ -27,6 +27,7 @@
 #include "core/perf.h"
 #include "modules/voice/examine_voice.h"
 #include "modules/voice/narration.h"
+#include "modules/spellarea/spell_area_module.h"
 #include "modules/voice/text_voice.h"
 #include "modules/worldtext/world_text.h"
 
@@ -76,6 +77,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::dev::InstallAutoload(ini);
   pstf::dev::RegisterInputProbe();
   pstf::engine::RegisterOcclusionProbes();  // creature occlusion map: gore and statusfx anchor to it
+  pstf::spellarea::RegisterSpellAreaProbes();
   pstf::worldtext::RegisterWorldTextProbes();
   pstf::perf::InstallProbe();
   pstf::smooth::InstallSmooth(ini);
@@ -85,6 +87,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::gore::InstallGore(ini);
   pstf::statusfx::InstallStatusFx(ini);
   pstf::cinematic::InstallCinematic(ini);
+  pstf::spellarea::InstallSpellArea(ini);
   pstf::dlgroll::InstallDialogueRolls(ini);
   pstf::locks::InstallLockRolls(ini);
   pstf::locks::InstallContainerColors(ini);
