@@ -223,7 +223,8 @@ const std::vector<Feature>& RawFeatures() {
        "Paralyzed, unconscious, stunned, blinded and the rest get a name. It pops up over the creature, sits on its "
        "hover card and next to the portraits.",
        Preview::Video, "conditions", Need::None, "", Rec::Default, {},
-       {{"tbc.lie_down", "Unconscious creatures fall over and get back up"}},
+       {{"tbc.lie_down", "Unconscious creatures fall over and get back up"},
+        {"tbc.confusion_turns", "Confused creatures act on their own"}},
        "Conditions are named for what they do, whatever caused them. A hold, a sleep spell and a stun each show up "
        "as the condition they cause, so you can tell at a glance who can't act.\n"
        "\n"
@@ -231,6 +232,8 @@ const std::vector<Feature>& RawFeatures() {
        "- It's listed under the health bar of whoever you point at, and next to the portraits.\n"
        "- With the lie-down switch, unconscious creatures fall over and get up when they wake. In the game they "
        "sleep standing.\n"
+       "- With the confusion switch, a confused creature gets one confusion roll each turn: it stands around, attacks "
+       "whoever is near or wanders off. You can't give orders to a confused party member.\n"
        "\n"
        "Off lists only the spells and items on someone."},
       {"tbc.camera_follow", "combat", "Camera follows the turn",
@@ -713,9 +716,6 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"tbc.nudge_sees", "Idle foes skip the invisible",
        "A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility "
        "still protects you."},
-      {"tbc.confusion_turns", "Confusion takes over turns",
-       "A confused creature stands around, attacks whoever is near or wanders off, picked by the game's own roll once "
-       "a turn. You can't give orders to a confused party member."},
       {"tbc.handback_attack", "Foes keep fighting in real time",
        "When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, "
        "so they don't just stand there."},

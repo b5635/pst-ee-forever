@@ -529,9 +529,11 @@ Numbers from one weapon hit add up into one. Text sits still and fades after abo
 - The name pops up when it starts and is struck through when it ends.
 - It's listed under the health bar of whoever you point at, and next to the portraits.
 - With the lie-down switch, unconscious creatures fall over and get up when they wake. In the game they sleep standing.
+- With the confusion switch, a confused creature gets one confusion roll each turn: it stands around, attacks whoever is near or wanders off. You can't give orders to a confused party member.
 
 Off lists only the spells and items on someone.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Unconscious creatures fall over and get back up~
+@opt.tbc.conditions.sub.tbc.confusion_turns = ~Confused creatures act on their own~
 @opt.tbc.camera_follow.title = ~Camera follows the turn~
 @opt.tbc.camera_follow.blurb = ~The camera pans to whoever's turn it is and follows them while they move.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Follow smoothly at your frame rate~
@@ -875,8 +877,6 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.neutral_stands.text = ~A neutral pulled into a fight whose script does nothing just stands, like in real time, instead of attacking you.~
 @row.tbc.nudge_sees.label = ~Idle foes skip the invisible~
 @row.tbc.nudge_sees.text = ~A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility still protects you.~
-@row.tbc.confusion_turns.label = ~Confusion takes over turns~
-@row.tbc.confusion_turns.text = ~A confused creature stands around, attacks whoever is near or wanders off, picked by the game's own roll once a turn. You can't give orders to a confused party member.~
 @row.tbc.handback_attack.label = ~Foes keep fighting in real time~
 @row.tbc.handback_attack.text = ~When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, so they don't just stand there.~
 @row.tbc.inventory_items.label = ~Inventory potions use your action~

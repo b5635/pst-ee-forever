@@ -10,7 +10,7 @@ local function fail(msg) PSTF_Note('TEST FAIL: options_audit: ' .. msg) pstfTest
 if not PSTF_OptRows then fail('no PSTF_OptRows: the options panel is off') return end
 
 local rows = {}
-for id, num, lo, hi, live in string.gmatch(PSTF_OptRows(0), '([^:;]+):(%d):(%-?%d+):(%-?%d+):(%d);') do
+for id, num, lo, hi, live in string.gmatch(PSTF_OptRows(0), '([^;]-):(%d):(%-?%d+):(%-?%d+):(%d);') do
   rows[#rows + 1] = {id = id, num = num == '1', lo = tonumber(lo), hi = tonumber(hi), live = live == '1'}
 end
 PSTF_Note('options_audit: ' .. #rows .. ' rows')
