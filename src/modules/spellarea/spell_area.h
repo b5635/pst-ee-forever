@@ -190,7 +190,8 @@ inline Pos StartFrom(Pos caster, int facing) {
 
 inline std::vector<Pos> ConeOf(Pos caster, Pos aim) {
   static constexpr int kSin[16] = {0, 383, 707, 924, 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383};
-  const auto step = [](int from, int to) { return from + std::clamp(to - from, -10, 10); };
+  // 10 px towards the point on each axis, and nothing at all when it is 10 px off or nearer (lin 2E01E0 L118-L139)
+  const auto step = [](int from, int to) { return to - from > 10 ? from + 10 : to - from < -10 ? from - 10 : from; };
   caster = StartFrom(caster, Facing({caster.x, 4 * caster.y / 3}, {aim.x, 4 * aim.y / 3}));
   const Pos s{step(caster.x, aim.x), step(caster.y, aim.y)};
   const int f = Facing({s.x, 4 * s.y / 3}, {aim.x, 4 * aim.y / 3});

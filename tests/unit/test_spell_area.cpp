@@ -105,3 +105,12 @@ TEST_CASE("spellarea: other projectiles from their .PRO file") {
   d[8] = 2;
   CHECK(!AreaFromPro(d, &r));
 }
+
+// A target 10 px or less to the side leaves the cone's start where it is (measured: caster 2064,1656, target 2094,1759).
+TEST_CASE("spell area: Cone of Cold almost straight down") {
+  const std::vector<Pos> p = ConeOf({2064, 1656}, {2094, 1759});
+  CHECK(p.size() == 3u);
+  CHECK(p[0].x == 2084 && p[0].y == 1686);
+  CHECK(p[1].x == 2010 && p[1].y == 1850);
+  CHECK(p[2].x == 2258 && p[2].y == 1750);
+}

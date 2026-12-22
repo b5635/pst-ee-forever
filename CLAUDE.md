@@ -620,7 +620,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   projectile; `check` after a mod adds spells). Env `PSTF_AREA_LOG=1` logs every area search a spell makes (`spellarea: engine search:
   circle x,y r N by RVA filter EA.. found IDS`), probe `PSTF_AreaSearches()`; `PSTF_SpellArea()` -> on, res, area, takes ("+" = own side), frames,
   level; `PSTF_SpellAreaAim(caster, RES, x, y[, target])` aims without the mouse, no arguments = off. Tests (save 000000990): `spell_areas.lua`
-  (every area spell cast, shown = searched; prefix `pstfAreaRest = true` = all the others, which must search nowhere) and `spell_area_aim.lua` (hotbar + real mouse), run lines in their headers.
+  (every area spell cast, shown = searched; prefix `pstfAreaRest = true` = all the others, which must search nowhere), `spell_areas_odd.lua` (cones, facings, levels, to 6 px) and `spell_area_aim.lua` (hotbar + real mouse), run lines in their headers.
 - Cursor hints on a party turn (BG3): the hover card no longer lists hit chance/AC/needs; "NN%" sits next to the cursor
   over a foe (plain cursor; Lua `pstfHov.aim/cx/cy`, log `tbc: hover X: N% to hit for Y`), and a move preview that leaves a
   foe's reach shows "Provokes attack of opportunity" above its distance (`PreviewProvokes`, same rule as the walk start; Lua

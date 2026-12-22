@@ -27,6 +27,7 @@ the HUD stays clear of both.
 | Read the aim, draw it | `spell_area_module.cpp`, `engine/soft_draw.cpp` |
 | Switches in both options windows, with a clip | `[spellarea]`, `data/config_media/spell_area.mp4` |
 | Cast every spell and compare | `tests/ingame/spell_areas.lua` |
+| The odd shapes again, strictly (6 px): cone and Globe from eight sides, sizes by level, Ice Knife, Elysium's Fires | `tests/ingame/spell_areas_odd.lua` |
 | Hotbar and real mouse | `tests/ingame/spell_area_aim.lua` |
 
 ## The engine's rules
@@ -103,3 +104,10 @@ Some to know about:
 `spell_areas.lua` casts each spell for real, compares the engine's own search with the picture (centre, radius, who is in it), and
 checks that spells with one target search nowhere (`pstfAreaRest = true` as a prefix line casts the ones left out of the main list). `python -I tools/spell_areas.py check` names any spell or item projectile the
 table does not know, for example after installing another mod.
+
+### Odd ones worth knowing
+
+- Cone of Cold aimed closer than about 32 px has no cone at all in the engine and hits nobody, so nothing is shown.
+- Ice Knife shatters over a 60 px circle where it hits, and that takes everyone, your side too. When the throw misses, the knife
+  drops behind the target and lies there for a while; it goes off for whoever steps within 47 px of it. The preview shows the hit.
+- Swarm Curse stops on its last whole step of flight, up to about 28 px short of its target. The size is right at every level.
