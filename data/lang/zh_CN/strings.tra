@@ -1,0 +1,1194 @@
+// PST Forever：简体中文。机器翻译（Claude），请母语者审校。
+// 格式与规则：docs/TRANSLATING.md。engine.* 和 tbc.guard_match 故意未翻译：
+// 它们必须与中文 dialog.tlk 中的原词完全一致。
+
+// ---- badge
+@badge.recommended = ~推荐~
+@badge.optional = ~可选~
+@badge.not_recommended = ~不推荐~
+
+// ---- req
+@req.requires = ~需要 {0}~
+@req.either = ~{0} 或 {1}~
+@req.at_least = ~{0} {1}~
+
+// ---- panel
+@panel.your_display = ~你的显示器~
+@panel.title = ~PST FOREVER~
+@panel.pending_one = ~有 1 项更改等待重启游戏~
+@panel.pending_many = ~有 {0} 项更改等待重启游戏~
+@panel.needs_download = ~需要下载~
+@panel.restart_to_apply = ~重启游戏后生效~
+@panel.with_mod = ~使用 PST Forever~
+@panel.before = ~原版~
+@panel.no_preview = ~未安装预览文件~
+@panel.loading_preview = ~正在加载预览……~
+@panel.live = ~立即生效。~
+@panel.next_start = ~下次启动游戏时生效。~
+@panel.options_window = ~选项窗口~
+@panel.reset_sure = ~确定吗？再点一次~
+@panel.reset = ~重置本页~
+@panel.done = ~完成~
+@panel.star_note = ~* 重启游戏后生效~
+@panel.button = ~PST Forever~
+
+// ---- win
+@win.need_voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
+@win.need_lighting = ~未安装光照下载包（pst_forever\assets\lighting 中没有光照数据），所以暂时没有可以照亮的东西。~
+@win.need_hd = ~这一项的高清文件还不在 pst_forever\assets\hires 中。设置已开启，但在安装高清下载包之前你看到的仍是原版美术。~
+@win.get_voice = ~获取 PST Revoiced EE~
+@win.get_download = ~获取下载包~
+@win.search = ~搜索~
+@win.results_for = ~“{0}”的结果~
+@win.no_match = ~没有匹配项。~
+@win.no_voice = ~未安装 PST Revoiced EE~
+@win.no_voice_text = ~下面的朗读功能播放的是 PST Revoiced EE 模组附带的语音文件。没有它们就不会发声。查看语音和声音上限不需要它也能用。~
+@win.advanced = ~高级~
+@win.more_setting = ~本页还有 {0} 项设置。默认值是我们测试过的；如果你清楚自己想要什么，再去改它们。~
+@win.more_settings = ~本页还有 {0} 项设置。默认值是我们测试过的；如果你清楚自己想要什么，再去改它们。~
+@win.sample_success = ~成功~
+@win.sample_failure = ~失败~
+@win.sample_play = ~播放~
+@win.vanilla = ~原版~
+@win.with_mod = ~使用 PST Forever~
+@win.details = ~详情~
+@win.changed = ~已更改~
+@win.tech_note = ~技术说明~
+@win.empty = ~（空）~
+@win.click_to_show = ~  （点击显示）~
+@win.upd_out = ~PST Forever {0} 已发布。你的版本是 {1}。~
+@win.upd_notes = ~新内容~
+@win.upd_later = ~稍后~
+@win.upd_now = ~立即更新~
+@win.upd_downloading = ~正在下载 {0}……~
+@win.upd_downloaded_close = ~{0} 已下载。请先关闭游戏，再点击“安装”。~
+@win.upd_downloaded = ~{0} 已下载。~
+@win.upd_install = ~安装~
+@win.upd_installing = ~正在安装 {0}……~
+@win.upd_failed = ~更新失败：{0}~
+@win.upd_hide = ~隐藏~
+@win.upd_retry = ~重试~
+@win.setup_wasd = ~WASD 镜头键~
+@win.setup_wasd_text = ~W A S D 移动镜头。法师法术改到 B，角色属性改到 R，攻击改到 F，总是奔跑改到 Z。~
+@win.setup_run = ~总是奔跑~
+@win.setup_run_text = ~角色奔跑而不是步行。~
+@win.setup_cosmetic = ~关闭装饰性攻击~
+@win.setup_cosmetic_text = ~不再有不掷骰的挥砍。你看到的每一次挥砍都是一次攻击检定。~
+@win.setup_welcome = ~欢迎。先从推荐设置开始~
+@win.setup_head = ~推荐设置~
+@win.setup_intro = ~游戏自身文件中的三项设置，让它和 PST Forever 配合得更好。点击“保存”按钮保存。~
+@win.setup_no_lua = ~未找到 Baldur.lua。先启动一次游戏让它生成。在 Linux（Proton 或 Wine）下它位于游戏的前缀中：用“查找 Baldur.lua”指向它。~
+@win.not_set = ~未设置~
+@win.all_set = ~全部就绪~
+@win.use_setup = ~使用推荐设置~
+@win.find_lua = ~查找 Baldur.lua……~
+@win.not_now = ~暂不~
+@win.inst_game = ~游戏~
+@win.inst_game_ok = ~Torment.exe 是受支持的 3.2.2.0 版本。~
+@win.inst_game_bad = ~这不是受支持的 GOG 3.2.2.0 x64 版 Torment.exe。见顶部的警告。~
+@win.list = ~{0}、{1}~
+@win.hd_areas = ~区域~
+@win.hd_creatures = ~生物~
+@win.hd_effects = ~法术效果~
+@win.hd_anims = ~动画~
+@win.hd_portraits = ~头像~
+@win.inst_hd = ~高清美术~
+@win.get_hd = ~获取高清美术~
+@win.inst_hd_none = ~未安装。用原版美术一切照常。~
+@win.inst_found = ~已找到：{0}。~
+@win.inst_found_missing = ~已找到：{0}。未找到：{1}。~
+@win.inst_light = ~光照数据~
+@win.get_light = ~获取光照~
+@win.inst_light_n = ~{0} 个区域有光照数据。~
+@win.inst_light_none = ~未安装。动态光照需要这个下载包。~
+@win.inst_voice = ~语音（PST Revoiced EE）~
+@win.inst_voice_ok = ~已找到语音文件。朗读功能可以使用。~
+@win.inst_voice_none = ~未找到。安装之前朗读功能不会发声。~
+@win.inst_loaders = ~其他加载器~
+@win.inst_loaders_text = ~游戏文件夹中有 EEex 或 InfinityLoader。它可以和本模组一起运行，见 README。~
+@win.inst_settings = ~游戏设置~
+@win.inst_lua_at = ~Baldur.lua：{0}~
+@win.no_lua = ~未找到 Baldur.lua。先启动一次游戏，或在“开始”页用“查找 Baldur.lua”。~
+@win.inst_check = ~安装检查~
+@win.check_again = ~重新检查~
+@win.checked_at = ~检查于 {0}~
+@win.title = ~PST Forever 选项~
+@win.find_lua_title = ~查找游戏的 Baldur.lua~
+@win.using_lua = ~正在使用 {0}。下次也会记住。~
+@win.cannot_read = ~无法读取 {0}。~
+@win.unsaved = ~有未保存的更改。~
+@win.game_running = ~游戏正在运行。更改在下次启动时生效。~
+@win.apply_next = ~更改在下次启动游戏时生效。~
+@win.theme_auto = ~自动~
+@win.theme_light = ~浅色~
+@win.theme_dark = ~深色~
+@win.checking = ~正在检查……~
+@win.check_updates = ~检查更新~
+@win.close = ~关闭~
+@win.save = ~保存~
+@win.use_here = ~本页用推荐值~
+@win.guard_game = ~游戏正在运行。它关闭时会重写 Baldur.lua，这会撤销{0}。请先关闭游戏再试。~
+@win.not_number = ~{0}：“{1}”不是整数。~
+@win.not_valid = ~{0}：“{1}”不是有效值（不能有 ';'）。~
+@win.settings_change = ~游戏设置的更改~
+@win.saved = ~已保存。更改在下次启动游戏时生效。~
+@win.ask_save = ~保存更改吗？~
+@win.ask_reset = ~把本页所有设置恢复为推荐值吗？~
+@win.no_sound = ~未找到音效文件：{0}~
+@win.latest = ~你已是最新版本（{0}）。~
+@win.update_title = ~PST Forever 更新~
+@win.checking_version = ~正在检查新版本……~
+@win.rechecked = ~已重新检查安装。~
+@win.search_cue = ~搜索设置  （Ctrl+F）~
+@win.lua_cosmetic = ~推荐：开启。引擎自带的选项（Baldur.lua，游戏的选项界面里也有）。战士在真正的攻击之间会播放额外的挥砍动画，既不掷骰也不造成伤害。回合制战斗中你看到的每一次挥砍都应该是一次攻击检定，而额外的挥砍还会拖长回合；关掉它们能让战斗一目了然。保存到 Baldur.lua：请先关闭游戏，它退出时会重写该文件。~
+@win.lua_run = ~推荐：开启。引擎自带的选项（Baldur.lua）。角色奔跑而不是步行。游戏中按切换键可以改变。~
+@win.lua_spacebar = ~可选。引擎自带的选项（Baldur.lua），游戏的选项界面里不显示。对话中空格键相当于“继续”按钮。保存到 Baldur.lua：请先关闭游戏，它退出时会重写该文件。~
+
+// ---- upd
+@upd.no_connection = ~{0}：无法连接 GitHub~
+@upd.network_error = ~{0}：网络错误 {1}~
+@upd.download_failed = ~下载失败~
+@upd.no_release = ~GitHub 上没有找到发布版~
+@upd.refused = ~GitHub 拒绝了请求（请稍后再试）~
+@upd.answered = ~GitHub 返回 {0}~
+@upd.no_tar = ~无法解压：缺少 Windows 的 tar.exe（Windows 10 1803 及以后版本自带）。请手动解压发布包。~
+@upd.cannot_unpack = ~无法解压~
+@upd.tar_exit = ~无法解压下载内容（tar 退出码 {0}）~
+@upd.not_release = ~下载内容看起来不是 PST Forever 发布包（里面没有 pst_forever.dll）~
+@upd.close_game = ~请先关闭游戏：它的文件正在使用中~
+@upd.not_replaced = ~部分文件无法替换（正在使用？）：{0}~
+@upd.no_zip = ~GitHub 最新发布版中没有 PST Forever 压缩包~
+@upd.cannot_save = ~无法保存下载内容~
+@upd.damaged = ~下载内容已损坏（SHA-256 与 GitHub 不符）。请重试。~
+@upd.nothing = ~尚未下载任何内容~
+
+// ---- inst
+@inst.unreadable = ~无法读取 Torment.exe 以检查版本。~
+@inst.x86 = ~这个 Torment.exe 是旧的 32 位版本。PST Forever 需要 64 位的 3.2.2.0 版本，所以模组保持关闭。请在 GOG Galaxy 或 Steam 中更新游戏，或重新安装。~
+@inst.other = ~这个 Torment.exe 不是 PST Forever 所针对的 3.2.2.0 版本（GOG 或 Steam），所以模组保持关闭。不支持更旧的版本。~
+@inst.no_lighting = ~光照已开启，但光照文件未安装，所以游戏中它保持关闭。从模组的 Nexus Mods 页面下载并解压到游戏文件夹。~
+@inst.eeex = ~这里装了 EEex。它修改的是 PST Forever 同样修改的游戏部分，两者没有一起测试过。如果你通过 InfinityLoader 启动游戏后出了问题，请直接启动 Torment.exe，或去掉其中一个。~
+
+// ---- tbc
+@tbc.over = ~战斗结束：回到即时制~
+@tbc.item_not_turn = ~只有当前回合的角色才能使用物品。~
+@tbc.item_action_used = ~这个角色本回合已经用过动作了。~
+@tbc.mode_turn = ~回合制战斗~
+@tbc.mode_real = ~即时制战斗~
+@tbc.mode_tip_turn = ~回合制战斗{0}：点击切换为可暂停的即时制~
+@tbc.mode_tip_real = ~即时制战斗{0}：点击切换为回合制~
+@tbc.start_keys = ~战斗！回合制。结束回合：{0}，即时制：{1}~
+@tbc.start_key = ~战斗！回合制。结束回合：{0}~
+@tbc.turn_of = ~第 {0} 轮：{1} 的回合~
+@tbc.turn_of_end = ~第 {0} 轮：{1} 的回合（按 End 键结束）~
+@tbc.swarm_turn = ~第 {0} 轮：{1} x {2} 一起行动~
+@tbc.turn_lost = ~{0} 无法行动：失去回合~
+@tbc.who_party = ~队员 {0}~
+@tbc.who_ally = ~盟友 {0}~
+@tbc.who_enemy = ~敌人 {0}~
+@tbc.initiative = ~先攻：{0}~
+@tbc.run = ~奔跑！~
+@tbc.withdraw = ~撤离！~
+@tbc.block = ~格挡！~
+@tbc.aoo_float = ~借机攻击！~
+@tbc.too_far = ~太远了！~
+@tbc.stop_no_move = ~本回合到不了：移动力已用完~
+@tbc.stop_no_action = ~本回合没有剩余动作~
+@tbc.stop_round_done = ~攻击轮已完成~
+@tbc.round = ~第 {0} 轮~
+@tbc.round_who = ~第 {0} 轮：  {1}~
+@tbc.move_ft = ~{0} / {1} 尺~
+@tbc.path_ft = ~{0} 尺~
+@tbc.action_busy = ~动作进行中~
+@tbc.action_none = ~没有剩余动作~
+@tbc.action_free = ~动作可用~
+@tbc.attacks = ~攻击：{0}~
+@tbc.dice_attacks = ~{0}  攻击  {1}~
+@tbc.trip_armed = ~绊摔就绪：攻击一个敌人（再点一次取消）~
+@tbc.blocking = ~格挡中：剩余 {0} 次格挡~
+@tbc.page = ~第 {0} / {1} 页~
+@tbc.level = ~等级 {0}~
+@tbc.aoo = ~会引发借机攻击~
+@tbc.end_turn_tip = ~结束回合（End 键）~
+@tbc.roll_initiative = ~投掷先攻！~
+
+// ---- st
+@st.buff = ~增益~
+@st.debuff = ~减益~
+@st.until_end = ~{0}：直到结束~
+@st.round_left = ~{0}：剩余 {1} 轮~
+@st.rounds_left = ~{0}：剩余 {1} 轮~
+
+// ---- move
+@move.knockdown = ~击倒~
+@move.run = ~奔跑~
+@move.run_desc = ~奔跑
+
+动作：1（本轮的动作）
+范围：自身
+持续时间：直到下个回合开始
+
+角色放弃本轮的攻击和施法，全速赶路。完整的移动力会再次加到本轮剩余的移动力上（31/31 变成 62/31），因此角色最多可以移动正常距离的两倍。和任何奔跑的角色一样，同一轮内不能攻击，也不能施法。~
+@move.withdraw = ~撤离~
+@move.withdraw_desc = ~撤离
+
+动作：1（本轮的动作）
+范围：自身
+持续时间：直到下个回合开始
+
+角色小心地退出近战，对触及范围内的每个敌人都保持防备。本轮只剩下剩余移动力的三分之一，而且只能步行，但角色离开敌人触及范围时，没有对手可以对其进行借机攻击。直接转身走出近战的角色，则会让触及范围内的每个敌人获得一次免费攻击。~
+@move.trip = ~绊摔~
+@move.trip_desc = ~绊摔
+
+要求：战士系（战士、游侠、圣武士或兼职战士，无名氏为战士时也可）
+动作：本轮第一次近战攻击
+豁免检定：对抗死亡，成功则无效
+
+战士不求伤敌，而是攻击对手的双腿和平衡。本轮第一次近战攻击的攻击检定受到 -2 减值，且不造成伤害。如果命中，目标必须通过对抗死亡的豁免检定，否则被击倒在地。倒地的生物防御等级受到 4 点减值（命中它 +4），直到它的下个回合，届时它必须花掉动作站起来。在攻击前再次选择绊摔会放弃这次尝试，攻击照常进行。~
+@move.block = ~格挡~
+@move.block_desc = ~格挡
+
+要求：战士系（战士、游侠、圣武士或兼职战士，无名氏为战士时也可）；莫特除外
+动作：1（本轮的动作）
+持续时间：直到下个回合开始
+
+战士放弃本轮剩下的攻击来招架。每次这样的攻击变成一次格挡。当一次近战攻击将要命中战士时，消耗一次格挡：战士投 1d20 + 4 对抗自己的 THAC0，相当于攻击防御等级 4。如果检定成功，且骰面不低于攻击者的骰面，这一击被无害地格开。天然 1 总是失败，天然 20 总是成功。~
+
+// ---- ct
+@ct.miss = ~未命中！~
+@ct.crit_miss = ~严重失手！~
+@ct.crit_hit = ~致命一击！~
+@ct.takedown_missed = ~{0}：未命中~
+@ct.takedown_failed = ~{0}：失败~
+@ct.takedown_success = ~{0}：成功~
+
+// ---- die
+@die.blocked = ~已格挡！~
+@die.takedown = ~击倒~
+@die.crit_takedown = ~致命一击！击倒~
+@die.hit_needs = ~命中  （需要 {0}）~
+@die.miss_needs = ~未命中  （需要 {0}）~
+@die.sure = ~必定命中~
+@die.helpless = ~因为目标无助~
+@die.no_roll = ~无需掷骰~
+
+// ---- save
+@save.spell = ~法术~
+@save.breath = ~吐息~
+@save.death = ~死亡~
+@save.wands = ~魔杖~
+@save.polymorph = ~变形~
+@save.save = ~豁免~
+@save.success = ~豁免成功：{0}（{1}）~
+@save.failed = ~豁免失败：{0}（{1}）~
+
+// ---- cond
+@cond.paralyzed = ~麻痹~
+@cond.slowed = ~缓慢~
+
+// ---- cls
+@cls.mage = ~法师~
+@cls.fighter = ~战士~
+@cls.priest = ~牧师~
+@cls.thief = ~盗贼~
+@cls.fighter_mage = ~战士 / 法师~
+@cls.fighter_priest = ~战士 / 牧师~
+@cls.fighter_thief = ~战士 / 盗贼~
+@cls.mage_thief = ~法师 / 盗贼~
+@cls.companion = ~同伴~
+@cls.hostile = ~敌对~
+@cls.ally = ~盟友~
+@cls.neutral = ~中立~
+
+// ---- key
+@key.num = ~小键盘 {0}~
+@key.backspace = ~Backspace~
+@key.tab = ~Tab~
+@key.pause = ~Pause~
+@key.caps_lock = ~Caps Lock~
+@key.page_up = ~Page Up~
+@key.page_down = ~Page Down~
+@key.end = ~End~
+@key.home = ~Home~
+@key.insert = ~Insert~
+@key.delete = ~Delete~
+@key.scroll_lock = ~Scroll Lock~
+@key.code = ~按键 {0}~
+
+// ---- ab
+@ab.strength = ~力量~
+@ab.dexterity = ~敏捷~
+@ab.constitution = ~体质~
+@ab.intelligence = ~智力~
+@ab.wisdom = ~感知~
+@ab.charisma = ~魅力~
+
+// ---- roll
+@roll.check = ~{0}检定~
+@roll.failed_tag = ~{0} - 失败~
+@roll.total_bonus = ~总加值  {0}~
+@roll.roll_dice = ~掷骰~
+@roll.roll_die_tip = ~掷骰子~
+@roll.back = ~返回~
+@roll.continue = ~继续~
+
+// ---- lock
+@lock.retry_hour = ~你没能打开这把锁。{0} 小时后再试（或休息之后）。~
+@lock.retry_hours = ~你没能打开这把锁。{0} 小时后再试（或休息之后）。~
+@lock.pick_title = ~开锁检定~
+@lock.bash_door = ~撞开门~
+@lock.bash_lock = ~砸开锁~
+@lock.picking = ~开锁~
+
+// ---- narr
+@narr.bestiary = ~怪物图鉴~
+@narr.journal = ~日志~
+@narr.journal_entry = ~日志条目~
+@narr.paused = ~已暂停~
+@narr.wait_fight = ~等待战斗结束~
+@narr.wait_area = ~等待新区域~
+@narr.wait_voice = ~等待另一段语音~
+@narr.waits = ~等待中~
+@narr.kind_why = ~{0} - {1}~
+@narr.go_on = ~继续朗读~
+@narr.pause = ~暂停~
+@narr.next = ~下几行~
+@narr.skip = ~跳到下一条~
+@narr.close = ~关闭：停止朗读这条和排队的条目~
+@narr.waiting = ~等待朗读的条目~
+
+// ---- menu
+@menu.reveal_on = ~显示细节：开（点击关闭）~
+@menu.reveal_off = ~显示细节：高亮容器、门和物品，就像按住 Tab~
+@menu.empty = ~空~
+@menu.not_loaded = ~PST Forever：它的菜单没有加载（是否有其他模组弄坏了菜单文件？）。见 pst_forever/logs/pst_forever.log~
+
+// ---- cat
+@cat.start.title = ~从这里开始~
+@cat.start.blurb = ~检查安装并设置基础项。~
+@cat.combat.title = ~回合制战斗~
+@cat.combat.blurb = ~战斗一回合一回合地进行，并配有相应的界面。~
+@cat.hd.title = ~高清美术~
+@cat.hd.blurb = ~放大过的区域、生物、法术效果和头像。~
+@cat.light.title = ~光照~
+@cat.light.blurb = ~在手绘区域之上加入真正的光与影。~
+@cat.fx.title = ~效果与血腥~
+@cat.fx.blurb = ~血液、状态效果和大型法术场面。~
+@cat.motion.title = ~流畅运动~
+@cat.motion.blurb = ~高帧率和听话的镜头。~
+@cat.rolls.title = ~掷骰与对话~
+@cat.rolls.blurb = ~对话检定、开锁和撞门时能看到的骰子。~
+@cat.party.title = ~队伍~
+@cat.party.blurb = ~同时带六名以上同伴。~
+@cat.audio.title = ~语音与声音~
+@cat.audio.blurb = ~朗读文本、查看语音，以及同时能播放多少声音。~
+@cat.game.title = ~游戏与操作~
+@cat.game.blurb = ~引擎选项和按键绑定（Baldur.lua）。~
+@cat.advanced.title = ~高级~
+@cat.advanced.blurb = ~测试和调试开关。每项功能的微调在它自己页面的底部。~
+
+// ---- opt
+@opt.tbc.enabled.title = ~回合制战斗~
+@opt.tbc.enabled.blurb = ~战斗按回合进行：先攻顺序、以尺计的移动力和每人一个动作。一切都基于游戏自身的规则，所以脚本、法术和物品都和以前一样运作。~
+@opt.tbc.enabled.details = ~当敌人靠近队伍时，游戏切换为回合制。范围内的所有人投掷先攻，并按这个顺序行动。
+
+# 游戏中切换
+不是每场战斗都需要回合。工具栏上方的“回合制战斗 / 即时制战斗”按钮（或 Home 键）可以随时切换为可暂停的即时制再切回来，即使在战斗中途也行。快捷栏、悬停卡片和光标旁的命中率在即时制下也会保留。切换后，正在和你交战的敌人会继续战斗。游戏会记住你的选择。
+
+# 你的回合
+- 在移动力范围内行走（默认 31 尺）。点击之前，地上的线会显示消耗。
+- 执行一个动作：攻击、施法、使用物品或战技。每轮有多次攻击的角色会用这一个动作打完全部攻击。从物品栏喝药水也算这一个动作，并且只有当前回合的角色才能喝。
+- 完成后按 End（或“结束回合”按钮）。
+
+# 不变的部分
+命中检定、伤害、豁免、法术效果和脚本都由引擎处理。持续 5 轮的增益就持续你的 5 个回合。最后一个敌人倒下或离开后，游戏回到即时制。
+
+# 滑块
+距离以游戏像素计。一名队员大约能看到 450 像素远。如果战斗开始得太晚，就调大开始距离；如果你还没看到敌人战斗就开始了，就调小。~
+@opt.tbc.enabled.tune.tbc.start_radius = ~在此距离内开始战斗~
+@opt.tbc.enabled.tune.tbc.join_radius = ~其他人在此距离内加入~
+@opt.tbc.enabled.tune.tbc.leave_radius = ~敌人超出此距离即离开战斗~
+@opt.tbc.enabled.tune.tbc.move_feet = ~每回合移动力~
+@opt.tbc.enabled.sub.tbc.turn_based = ~战斗为回合制（关闭：可暂停的即时制，界面保留）~
+@opt.tbc.hud.title = ~战斗界面~
+@opt.tbc.hud.blurb = ~顶部的回合顺序、动作与移动面板、放着所有武器法术物品的快捷栏，以及你所指对象的卡片。~
+@opt.tbc.hud.details = ~# 你会得到
+- 顶部的回合顺序，每个生物都有怪物图鉴中的图片。受伤时它会逐渐变红，行动过或无法行动时变灰，下方显示它的增益和减益。有东西死去时，它的卡片会掉出，其余卡片合拢。
+- 回合条：动作是否已用、剩余攻击次数、剩余移动尺数，以及“结束回合”。
+- 放有武器、法术、物品、能力和战技的快捷栏。每页两行，箭头翻页。
+- 你所指对象的悬停卡片：名字、生命、状态。可以设为总是显示、仅在战斗中显示或从不显示。
+- 游戏自带的头顶名字和生命已关闭：卡片显示的是同样的内容。开启后，只有卡片不显示时它才出现。
+- 指向敌人时光标旁的命中率。非回合制战斗时，它针对你选中的第一个队员。
+
+# 底部栏布局
+开启布局开关后，队伍头像移到左边缘的一列中，增益显示在旁边，快捷栏占据它们在底部栏的位置。关闭则保留游戏自己的栏，快捷栏只在战斗中显示。~
+@opt.tbc.hud.tune.tbc.hover_card = ~悬停卡片：0 从不，1 战斗中，2 总是~
+@opt.tbc.hud.sub.tbc.bg3_layout = ~头像在左侧，快捷栏在底部栏~
+@opt.tbc.hud.sub.tbc.realtime_hit_chance = ~即时制下也在光标旁显示命中率~
+@opt.tbc.hud.sub.tbc.round_title = ~回合顺序下方显示“第 1 轮：莫特”~
+@opt.tbc.hud.sub.tbc.card_death = ~死去生物的卡片从回合顺序中掉出~
+@opt.tbc.hud.sub.tbc.card_grey = ~已行动或无法行动者的卡片变灰~
+@opt.tbc.hud.sub.tbc.card_statuses = ~回合顺序卡片下方显示增益和减益~
+@opt.tbc.hud.sub.tbc.hover_subtitle = ~卡片名字下方显示职业或敌对 / 中立~
+@opt.tbc.hud.sub.tbc.hover_level = ~卡片名字后显示等级~
+@opt.tbc.hud.sub.tbc.head_text = ~卡片隐藏时，头顶显示游戏的名字和生命~
+@opt.tbc.opportunity_attacks.title = ~借机攻击~
+@opt.tbc.opportunity_attacks.blurb = ~从近战中的敌人身边走开，它就能免费打你一下。移动预览会提前提醒你。~
+@opt.tbc.opportunity_attacks.details = ~# 如何运作
+- 在敌人的近战触及范围内开始移动并离开该范围，会引发借机攻击。移动者停下，被它离开的每个敌人各打一下，然后它继续前进。
+- 只是在路径后段穿过别人的触及范围不算。
+- 每个生物在它自己的下一回合之前只能进行一次这样的攻击，不管它平时有多少次攻击。
+- 睡着或被击倒的生物不会反应。诺顿（十字弩）和伊格纳斯（火焰）也不会。
+
+# 如何避免
+走开前先用“撤离”（一种战技）。如果某条路径会引发借机攻击，移动预览会显示“会引发借机攻击”。~
+@opt.tbc.maneuvers.title = ~战技~
+@opt.tbc.maneuvers.blurb = ~快捷栏上的奔跑、撤离、格挡和绊摔。每个都会用掉你的动作。敌人也会使用它们。~
+@opt.tbc.maneuvers.details = ~战技位于快捷栏开头。每个都要花掉本回合的动作。
+
+# 奔跑
+本回合移动力翻倍。剩 31 尺时你会得到 62 尺。
+
+# 撤离
+安全后退：你保留剩余移动力的三分之一并步行，但在你的下个回合之前，没有人能对你进行借机攻击。仅限队伍。
+
+# 格挡
+仅限战士系（莫特和诺顿除外）。你本轮剩下的攻击在你的下个回合之前变为格挡。每次你被近战命中会消耗一次：你投一个 d20，如果这个检定用你的 THAC0 能命中防御等级 4，并且不低于攻击者的骰面，这一击就被挡下。
+
+# 绊摔
+仅限战士系。点击它，然后攻击。你的第一次挥砍命中 -2，且不造成伤害。如果命中，目标进行对抗死亡的豁免，失败则倒地：
+- 它倒地时所有人命中它 +4。
+- 它在自己下个回合开始时站起来，这会用掉它的动作。
+- 挥砍前再点一次绊摔可以取消。
+
+# 敌人
+敌人走路够不到你时会奔跑，受伤并被包围时会格挡。强悍的战士（THAC0 15 或更好）也能用同样的方式把你击倒，而且没有 -2。~
+@opt.tbc.maneuvers.sub.tbc.ground_fx = ~奔跑和撤离时脚下的尘土和烟圈~
+@opt.tbc.swarm.title = ~群体一起行动~
+@opt.tbc.swarm.blurb = ~在回合顺序中相邻的同类弱小敌人同时行动，这样一群颅鼠就不会拖上一整天。~
+@opt.tbc.swarm.details = ~# 谁会成群
+每个生物仍然各自投先攻。当轮到一个敌人，而顺序中紧随其后的是同类时，它们一起行动。如果两只老鼠之间隔着一名队员或别的敌人，这两只老鼠就分开行动。
+
+# 谁总是单独行动
+- 拥有法师或牧师法术的，比如带领鼠群的那只老鼠。
+- 相对你的队伍生命值很高的敌人。同一个暴徒在早期可能是真正的对手，后期却只是乌合之众中的一员。
+- 以你当前实力来说经验值很高的敌人。有些即使生命值不多也打得很疼。
+- 离第一个太远、放不进同一屏幕的敌人。
+
+每个仍然有自己的移动、动作和攻击检定，也各自可能引发借机攻击。~
+@opt.tbc.swarm.tune.tbc.swarm_max = ~同时最多~
+@opt.tbc.swarm.tune.tbc.swarm_hp = ~弱小：生命值不超过队伍平均值的这个比例~
+@opt.tbc.dice_panel.title = ~攻击骰~
+@opt.tbc.dice_panel.blurb = ~有人挥砍时一个 d20 在栏上方旋转，然后停在真实的骰面上。暴击为金色，天然 1 为红色。它只是显示，什么都不用等它。~
+@opt.tbc.dice_panel.details = ~骰子以“[d20] + 修正值 = 总计”显示引擎自己的攻击检定，下方显示命中或未命中。
+
+- 致命一击为金色，天然 1 为红色。
+- 借机攻击也会显示。
+- 无助的目标（睡着、被定身）不用掷骰就被命中。骰子保持不动，并说明原因。
+
+攻击从来不会等它。~
+@opt.tbc.initiative_dice.title = ~先攻骰~
+@opt.tbc.initiative_dice.blurb = ~战斗开始时，每个人的先攻 d10 被掷过屏幕。只是为了好看，回合顺序不变。默认关闭，因为场面有点多。~
+@opt.tbc.initiative_dice.details = ~骰子从屏幕边缘飞入，弹跳，偶尔互相碰撞，然后停在每个生物投出的数字上，下方显示它的名字。
+
+- 敌人掷红色骰子。每个同伴都有自己的骰子。
+- 骰子消失后，回合顺序头像才会出现。
+- 掷骰结果和顺序都不变。看腻了就关掉。~
+@opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~骰子音效~
+@opt.tbc.combat_text.title = ~战斗浮动文字~
+@opt.tbc.combat_text.blurb = ~伤害数字按伤害类型着色，还有治疗、未命中、暴击和状态名称。它们停在生物头部原来的位置，而不是向上飘走。~
+@opt.tbc.combat_text.details = ~# 显示内容
+- 伤害显示为纯数字：武器为白色，火焰、寒冷、酸等按类型着色。
+- 治疗为绿色。
+- “未命中！”“严重失手！”和“致命一击！”。
+- 增益或减益开始时显示名称，结束时划掉。
+- 有人施放的法术名称。
+
+一次武器命中的数字会合并成一个。文字停在原地，约 2.5 秒后淡出。关闭则恢复游戏的上升文字。~
+@opt.tbc.save_banner.title = ~豁免横幅~
+@opt.tbc.save_banner.blurb = ~每次豁免检定，无论成败，都会在生物上方显示骰值和类型，比如“豁免成功：18（死亡）”。~
+@opt.tbc.save_banner.details = ~一个 d20 在生物上方的六边形中翻滚，然后变成结果。它停留约 3 秒，然后淡出。
+
+- 成功和失败的豁免都会显示。游戏原本只告诉你成功的。
+- 取代引擎的“对抗死亡豁免 : 18”这一行。
+- 战斗外也有效。~
+@opt.tbc.save_banner.sub.tbc.save_sounds = ~成功和失败音效~
+@opt.tbc.conditions.title = ~状态~
+@opt.tbc.conditions.blurb = ~麻痹、昏迷、震慑、目盲等都有了名字。它会在生物上方弹出，显示在它的悬停卡片上和头像旁边。~
+@opt.tbc.conditions.details = ~状态按它的作用命名，无论由什么引起。定身、催眠和震慑都显示为它们造成的状态，所以一眼就能看出谁无法行动。
+
+- 开始时名字弹出，结束时被划掉。
+- 它列在你所指对象的生命条下方，以及头像旁边。
+- 开启“躺下”开关后，昏迷的生物会倒下，醒来时站起来。原版中它们站着睡觉。
+
+关闭则只列出某人身上的法术和物品。~
+@opt.tbc.conditions.sub.tbc.lie_down = ~昏迷的生物倒下并重新站起~
+@opt.tbc.camera_follow.title = ~镜头跟随回合~
+@opt.tbc.camera_follow.blurb = ~镜头平移到当前回合的角色，并在其移动时跟随。~
+@opt.tbc.camera_follow.sub.tbc.camera_smooth = ~按你的帧率平滑跟随~
+@opt.hires.areas.title = ~高清区域~
+@opt.hires.areas.blurb = ~每个区域都以四倍分辨率重绘。地图和墙壁不变，只是更清晰。~
+@opt.hires.areas.details = ~全部 123 个区域都放大了 4 倍。游戏用新图块替代旧图块绘制，所以墙壁、门、传送点和其他一切都和以前完全一样。
+
+没有高清版本的区域保持原样。需要高清区域下载包。~
+@opt.hires.sprites.title = ~高清生物~
+@opt.hires.sprites.blurb = ~放大的生物动画。无名氏、同伴和大部分街头人物，仍由游戏打光和着色。~
+@opt.hires.sprites.details = ~有高清版本的生物会用它绘制，细节为四倍。颜色、色调、昼夜光线、淡出和墙壁遮挡仍来自游戏，所以中毒或隐形的生物看起来该怎样就怎样。
+
+没有高清版本的生物保持原样。需要高清生物下载包。~
+@opt.hires.effects.title = ~高清法术效果~
+@opt.hires.effects.blurb = ~以四倍细节绘制的法术和效果，混合方式和时机都不变。~
+@opt.hires.effects.details = ~火焰、闪电、飞弹、战锤等都用高清版本绘制，混合、辉光和时机与原版一致。没有高清版本的效果保持原样。需要高清效果下载包。~
+@opt.hires.animations.title = ~高清区域动画~
+@opt.hires.animations.blurb = ~蜡烛、火焰、传送门和机械都重绘以匹配高清区域。~
+@opt.hires.animations.details = ~区域中会动的部分（火焰、烟雾、传送门、机械、水）也有高清版本，这样在高清背景旁就不会显得模糊。需要高清区域动画下载包。~
+@opt.hires.portraits.title = ~高清头像~
+@opt.hires.portraits.blurb = ~纸娃娃、角色表头像和底部栏上的面孔。~
+@opt.hires.portraits.details = ~物品栏的纸娃娃、角色表上的头像和底部栏的动态面孔都有更清晰的版本。如果没有安装这些文件，你会看到原版。需要高清头像下载包。~
+@opt.lighting.enabled.title = ~动态光照~
+@opt.lighting.enabled.blurb = ~火把、法术和天空真正照亮场景。生物有影子，墙壁挡住光线，夜晚像夜晚。需要光照下载包。~
+@opt.lighting.enabled.details = ~每个区域都带有高度图、表面法线和光源位置。每一帧据此照亮场景：
+- 光线沿墙爬升，并在墙后停下。
+- 生物被附近的光源照亮并投下影子。
+- 夜晚是冷色月光，黄昏是暖色调，而不是平淡的蓝色滤镜。
+
+这只是画面：潜行以及游戏检查的一切仍使用原本的光照。
+
+# 滑块
+- 光照强度：火把和其他光源有多亮。
+- 未照亮部分的暗度：0 保持原有亮度，100 是预期的效果。
+- 夜晚亮度：夜里还剩多少白天的光。~
+@opt.lighting.enabled.tune.lighting.light_gain = ~光照强度~
+@opt.lighting.enabled.tune.lighting.ambient = ~未照亮部分的暗度~
+@opt.lighting.enabled.tune.lighting.night_level = ~夜晚亮度~
+@opt.lighting.key_shadows.title = ~生物影子~
+@opt.lighting.key_shadows.blurb = ~生物在日光或月光下投下与自身形状相同的影子。~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_strength = ~强度~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_length = ~长度~
+@opt.lighting.point_shadows.title = ~附近光源的影子~
+@opt.lighting.point_shadows.blurb = ~火把、灯、火盆和法术光都会把生物的影子投向远离自己的方向。光源越低，影子越长。~
+@opt.lighting.bloom.title = ~泛光~
+@opt.lighting.bloom.blurb = ~明亮物体周围柔和的光晕：火焰、法术、伊格纳斯。~
+@opt.lighting.bloom.tune.lighting.bloom_strength = ~强度~
+@opt.lighting.fx_lights.title = ~法术光~
+@opt.lighting.fx_lights.blurb = ~法术在屏幕上时会照亮周围区域。~
+@opt.lighting.fx_lights.tune.lighting.fx_light_gain = ~强度~
+@opt.lighting.anim_lights.title = ~火把与光球~
+@opt.lighting.anim_lights.blurb = ~动态的火把、坩埚、发光球和传送门燃烧时会照亮房间。~
+@opt.lighting.anim_lights.details = ~区域中放置的火把和光球，只要游戏显示它们，就会照亮周围。只在夜间燃烧的那种，也只在夜间发光。
+
+每一个都会替换区域在该处烘焙的通用光源，所以不会有东西被照亮两次。~
+@opt.lighting.day_night.title = ~昼夜~
+@opt.lighting.day_night.blurb = ~有昼夜循环的区域夜里是月光，黄昏是暖光，而不是游戏平淡的蓝色滤镜。~
+@opt.lighting.atmosphere.title = ~大气~
+@opt.lighting.atmosphere.blurb = ~高墙和远景会稍稍融入区域的雾气中，让场景有纵深感。~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~强度~
+@opt.gore.enabled.title = ~血液与血腥~
+@opt.gore.enabled.blurb = ~命中会溅出生物的组成物：血液、骨片、火花、余烬。它会在地上留下污渍。暴击溅得更多。~
+@opt.gore.enabled.details = ~溅出什么取决于生物由什么构成：
+- 血肉和皮革会流血。身上的盔甲会溅出血和火花。
+- 维勒和构装体迸出火花。莫特和骷髅洒出骨粉和骨片。
+- 石头溅出碎砂，灵体是缕缕轻烟，暗影是烟雾，伊格纳斯是余烬。
+
+血和碎片落在生物脚下的地上，会停留一段时间（滑块）。~
+@opt.gore.enabled.tune.gore.linger = ~污渍持续~
+@opt.gore.enabled.tune.gore.particle_scale = ~数量~
+@opt.gore.enabled.sub.gore.crits = ~致命一击时溅得更多~
+@opt.gore.drips.title = ~流血~
+@opt.gore.drips.blurb = ~生命低于 75% 的生物会在站立处滴血。生命越低，滴得越快。~
+@opt.gore.drips.details = ~视生物受伤程度，每秒半滴到五滴。每一滴都会留下污渍。骨头、金属和灵体不会流血，所以莫特保持干净。~
+@opt.statusfx.enabled.title = ~状态效果画面~
+@opt.statusfx.enabled.blurb = ~恐惧、震慑、目盲、中毒和沉默有各自的效果，而不是一闪一闪的颜色。~
+@opt.statusfx.enabled.details = ~每种状态持续期间都有自己的效果。关掉你不想要的。
+
+- 恐惧和惊骇：一个紫色骷髅在头顶尖叫。
+- 震慑：一道闪电，然后星星绕着头转。
+- 麻痹：黄色光芒不断脉动，直到它能再次移动。
+- 目盲：头部周围的闪光逐渐增多。
+- 中毒：毒液从胸口往下滴。
+- 沉默：白色火花盘旋成一次爆发。
+- 魔法抗性：法术被抵抗时出现一层蓝色光板组成的斗篷。
+
+定时法术的其他彩色光芒只闪现一下就停，所以不会有人绿上一整分钟。~
+@opt.statusfx.enabled.tune.statusfx.size = ~大小~
+@opt.statusfx.enabled.sub.statusfx.fear = ~恐惧：头顶尖叫的骷髅~
+@opt.statusfx.enabled.sub.statusfx.stun = ~震慑：绕头转的星星~
+@opt.statusfx.enabled.sub.statusfx.paralysis = ~麻痹：黄色光芒~
+@opt.statusfx.enabled.sub.statusfx.blind = ~目盲：头部周围的闪光~
+@opt.statusfx.enabled.sub.statusfx.poison = ~中毒：从胸口滴下的毒液~
+@opt.statusfx.enabled.sub.statusfx.silence = ~沉默：白色火花~
+@opt.statusfx.enabled.sub.statusfx.resist = ~法术被抵抗：蓝色光板斗篷~
+@opt.statusfx.enabled.sub.statusfx.resist_sound = ~法术被抵抗：音效~
+@opt.statusfx.damage.title = ~伤害命中效果~
+@opt.statusfx.damage.blurb = ~火焰灼烧，寒冷结霜，闪电在身上爬行，酸液往下流。效果随伤害增大。~
+@opt.statusfx.damage.details = ~- 火焰：一团爆燃、身上的火、余烬和烟。
+- 魔法火焰：白热的火球和金色火焰。
+- 寒冷：冰片、霜尘和雾气。魔法寒冷会多出冰块。
+- 电击：电弧在身上爬行。
+- 酸：粘在胸口并往下流。
+- 毒：一团绿雾。
+
+武器命中和普通魔法伤害不会多显示什么。伤害低于 5 时效果较小，20 或以上是完整效果。每一个都会在两秒内消失。~
+@opt.statusfx.damage.sub.statusfx.damage_light = ~每次命中都会短暂照亮场景~
+@opt.statusfx.damage.sub.statusfx.distortion = ~空气中的热浪扭曲和寒霜~
+@opt.statusfx.damage.sub.statusfx.spell_distortion = ~游戏自身的火焰和寒冷法术也一样~
+@opt.cinematic.keep_ui.title = ~大型法术中保留界面~
+@opt.cinematic.keep_ui.blurb = ~施放折磨之斧这类大型法术时，界面留在屏幕上。~
+@opt.cinematic.keep_ui.details = ~PST 的大型法术播放时会停住世界并隐藏界面。开启后，动作栏、头像和回合面板都留在屏幕上。法术结束前你仍然不能点击任何东西，和游戏一样。~
+@opt.cinematic.soft_flash.title = ~柔和的屏幕闪光~
+@opt.cinematic.soft_flash.blurb = ~法术闪光变得半透明，而不是让整个屏幕变白或变蓝。~
+@opt.cinematic.soft_flash.details = ~折磨之斧每一击都闪蓝光，召唤闪电闪白光，刃暴和其他法术闪各自的颜色。游戏中每次闪光都是一整帧纯色。这里则把它画在场景之上。
+
+- 100% = 纯色，和游戏一样。
+- 40% = 能透过去看的清晰闪光（默认）。
+- 更低 = 淡淡的色调。
+
+折磨符文、流星风暴和天界军势的白屏也会变成场景上的一层白纱。~
+@opt.cinematic.soft_flash.tune.cinematic.flash_strength = ~强度~
+@opt.cinematic.no_zoom.title = ~大型法术中不缩放~
+@opt.cinematic.no_zoom.blurb = ~折磨符文和律令：死亡这类法术不再拉近镜头。少数为特写而绘制的法术仍会缩放。~
+@opt.cinematic.no_zoom.details = ~折磨符文、律令：死亡、刃暴、沙漠地狱等法术播放时会拉近镜头。开启后它们不会，镜头仍然跟随它们。
+
+死亡之箭、冥河冰暴、机械境大炮、天界军势和深渊之怒无论如何都会缩放：它们的画面是为拉近的视角绘制的，不缩放会看起来被截断。~
+@opt.smooth.interpolation.title = ~流畅移动~
+@opt.smooth.interpolation.blurb = ~生物和飞行物在步与步之间滑动，而不是跳动。底层游戏仍以正常速度运行。~
+@opt.smooth.interpolation.details = ~游戏每两个刻让行走者走一步，大约每秒 15 次。开启后会按你显示器的刷新率绘制中间帧，所以一切都是滑动而不是跳动。
+
+游戏逻辑、脚本、存档和战斗时机完全不变。你看到的画面比游戏状态晚大约一步，少到察觉不出。~
+@opt.smooth.interpolation.tune.smooth.frame_rate = ~帧率（0 = 你的显示器）~
+@opt.smooth.key_scroll.title = ~均匀的键盘滚动~
+@opt.smooth.key_scroll.blurb = ~镜头在各个方向（包括斜向）以同一速度滚动，任何帧率下都一样。~
+@opt.smooth.key_scroll.details = ~原版中上下滚动比左右慢，斜向更慢，而且向左比向右快。有些按键组合也会丢失。开启后所有方向速度相同，按住的每个键都算数。~
+@opt.smooth.edge_scroll.title = ~均匀的边缘滚动~
+@opt.smooth.edge_scroll.blurb = ~鼠标在屏幕边缘滚动时也一样。~
+@opt.smooth.lock_camera.title = ~稳定的锁定镜头~
+@opt.smooth.lock_camera.blurb = ~锁定镜头让生物在屏幕上保持不动，世界从旁滑过。~
+@opt.smooth.portraits.title = ~流畅的头像面孔~
+@opt.smooth.portraits.blurb = ~底部栏的动态面孔以每秒 60 帧播放。需要高清头像。~
+@opt.smooth.effects.title = ~流畅的法术效果~
+@opt.smooth.effects.blurb = ~法术效果以你的完整帧率在画面之间过渡。需要高清效果。~
+@opt.dialogue.rolls.title = ~对话属性检定~
+@opt.dialogue.rolls.blurb = ~仅因属性太低而隐藏的回答会以灰色显示。点击它掷一个 d20。~
+@opt.dialogue.rolls.details = ~有些回答只有在无名氏的力量、敏捷、体质、智力、感知或魅力足够高时才会出现。开启后它们无论如何都会显示，呈灰色，并注明需要的属性。
+
+# 掷骰
+- 你掷一个 d20，加上（属性 - 10）/ 2。
+- 目标是（需要值 - 10）x 2，并且不低于 10。
+- 天然 20 总是成功，天然 1 总是失败。
+
+# 成功的效果
+回答会像你的属性足够高那样重新检查，仅限这一句对话。对话的走向和属性更高时游戏本来的走向完全一样。
+
+因其他原因隐藏的回答（任务未完成、你做过的选择）仍然隐藏。结果会伴有音效。~
+@opt.locks.rolls.title = ~开锁检定~
+@opt.locks.rolls.blurb = ~开锁或砸锁会弹出掷骰面板。天然 20 总能打开，1 总是失败。~
+@opt.locks.rolls.details = ~当队员走到上锁的门或箱子前要开锁或砸开时，游戏暂停并弹出掷骰面板。
+
+# 开锁
+d20 + 开锁 / 5 + 幸运，对抗 10 + 锁的难度 / 5。
+
+# 砸锁
+d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加 +1 到 +3。
+
+天然 20 总能打开，1 总是失败。检定失败后，该角色要过滑块上的小时数才能再试同一把锁（休息会过 8 小时）。需要钥匙的锁仍然需要钥匙。~
+@opt.locks.rolls.tune.locks.retry_hours = ~多久后再试~
+@opt.rolls.die_3d.title = ~3D 骰子~
+@opt.rolls.die_3d.blurb = ~掷骰面板的 d20 以真正的 3D 翻滚，并停在掷出的数字上。关闭则使用预先绘制的平面骰子。~
+@opt.party.enabled.title = ~更大的队伍~
+@opt.party.enabled.blurb = ~最多同时八名队员，记录、物品栏、法术和地图界面也随之调整。~
+@opt.party.enabled.details = ~无名氏和全部七位同伴可以一起旅行。加入、离开、脚本、存档和头像都使用游戏自身的代码，只是多了容纳八人的空间。
+
+头像也随之扩展：左侧一列，或经典底部栏，后者的按钮会向两边移开，为八人腾出位置，不管你实际有几人。仅限单人游戏。~
+@opt.party.enabled.tune.party.size = ~队伍人数~
+@opt.party.formation8.title = ~八人阵型~
+@opt.party.formation8.blurb = ~每个阵型都有第八个位置，最后一名队员会跟着队列走，而不是在后面乱逛。~
+@opt.party.formation8.details = ~游戏的阵型只有七个位置。没有这个选项时，第八名队员会停在原来的位置，朝向也随意。开启后，每个阵型都有正式的第八个位置和朝向，随队伍一起转动。~
+@opt.party.player_series.title = ~八人都能参与的对话~
+@opt.party.player_series.blurb = ~依次为每名队员做某事的场景（梅贝丝的治疗、许愿卷轴）也包括第 7、第 8 名队员。~
+@opt.voice.examine.title = ~查看语音~
+@opt.voice.examine.blurb = ~点击信息点会用游戏自身的音效文件播放它的配音台词。~
+@opt.voice.cut.title = ~打断旧台词~
+@opt.voice.cut.blurb = ~新台词或新对话会停止仍在播放的那句，让语音不会互相重叠。~
+@opt.voice.quests.title = ~朗读任务~
+@opt.voice.quests.blurb = ~无名氏朗读你选中的任务条目。~
+@opt.voice.journal.title = ~朗读日志~
+@opt.voice.journal.blurb = ~每条日志旁有一个喇叭图标。点击它，无名氏就会朗读。~
+@opt.voice.bestiary.title = ~朗读怪物图鉴~
+@opt.voice.bestiary.blurb = ~旁白朗读你选中的生物或同伴。~
+@opt.voice.items.title = ~朗读物品描述~
+@opt.voice.items.blurb = ~旁白朗读描述，而不是数字。~
+@opt.voice.spells.title = ~朗读法术描述~
+@opt.voice.spells.blurb = ~法术和能力也一样。~
+@opt.voice.biography.title = ~朗读传记~
+@opt.voice.biography.blurb = ~每个角色在角色界面上朗读自己的传记。~
+@opt.voice.narration.title = ~朗读面板~
+@opt.voice.narration.blurb = ~出现新的日志或图鉴条目几秒后，一个小面板会显示并朗读它。它会等过战斗、对话和菜单。~
+@opt.voice.narration.details = ~朗读时面板显示条目的标题、图片和文字。
+
+- 暂停、跳到下一条或关闭它。
+- 拖到你喜欢的位置。它会记住。
+- 更多条目排队等待（+1、+2）。
+- 它在对话、战斗、切换区域和菜单界面时暂停，之后从停下的地方继续。~
+@opt.voice.narration.tune.voice.narration_delay_ms = ~朗读前等待~
+@opt.voice.narration.sub.voice.narration_journal = ~新的日志条目~
+@opt.voice.narration.sub.voice.narration_bestiary = ~新的图鉴条目~
+@opt.sound.cast_chants.title = ~施法吟唱~
+@opt.sound.cast_chants.blurb = ~敌人和其他生物施法时会吟唱，使用博德之门 II 的施法语音。法术生效或被打断时吟唱停止。~
+@opt.sound.cast_chants.details = ~每个法术都按博德之门 II 的方式配上其学派的吟唱。两款游戏都有的法术采用博德之门 II 的选择（那里所有治疗法术都吟唱死灵系），其余按施法光芒的学派来定。
+
+- 只有男性和女性施法者会吟唱。会施法的颅鼠、众者如一，以及其他非男非女的存在都保持安静。
+- 快速法术用简短的背景吟唱，慢速法术用有人声的吟唱。
+- 脚本效果和天生的把戏（比如莫特的嘲讽）没有吟唱。
+- 无名氏和他的同伴从不吟唱，不管是否在队伍中。
+- 已经有自己施法台词的角色，比如拉薇尔或崔亚斯，保留原有台词。~
+@opt.sound.max_voices.title = ~同时声音数~
+@opt.sound.max_voices.blurb = ~同时能播放多少声音。游戏允许 12 个（在世界地图旅行后为 8 个），所以大型战斗会丢掉脚步声和击打声。~
+@opt.sound.max_voices.details = ~游戏的声音槽用完时，新声音只有比正在播放的某个更重要才会播放。在大型战斗中，这意味着挥砍和脚步声会消失。
+
+64 绰绰有余。0 保持游戏自身的上限。下次启动游戏时生效。~
+@opt.sound.max_voices.tune.sound.max_voices = ~声音数~
+@opt.action_wasd.title = ~WASD 镜头键~
+@opt.action_wasd.blurb = ~W A S D 移动镜头。原本在这些字母上的按键会挪走：法师法术到 B，角色属性到 R，攻击到 F，总是奔跑到 Z。其余保持不变。~
+@opt.lua_program_options_disable_cosmetic_attacks.title = ~关闭装饰性攻击~
+@opt.lua_program_options_disable_cosmetic_attacks.blurb = ~在真正的攻击之间，战士会播放额外的挥砍，既不掷骰也不造成伤害。回合制战斗中你看到的每次挥砍都应该是一次检定，所以这能让战斗一目了然。~
+@opt.lua_game_options_always_run.title = ~总是奔跑~
+@opt.lua_game_options_always_run.blurb = ~角色奔跑而不是步行。按住切换键（用 WASD 键时为 Z）可以反转。~
+@opt.lua_game_options_allow_spacebar_in_dialog.title = ~对话中使用空格键~
+@opt.lua_game_options_allow_spacebar_in_dialog.blurb = ~有人说话时空格键相当于“继续”按钮，长对话不用鼠标也能过。~
+@opt.lua_game_options_allow_spacebar_in_dialog.details = ~引擎自带的选项之一，游戏的选项界面里不显示。保存在 Baldur.lua 中。
+
+- 只有“继续”可点时，空格键推进对话。
+- 对话之外，空格键照旧。
+- 在这里更改立即生效。在选项窗口中，请先关闭游戏：它退出时会重写 Baldur.lua。~
+@opt.menu.reveal_button.title = ~显示细节按钮~
+@opt.menu.reveal_button.blurb = ~底部栏右端上方的一个小放大镜。点击后容器、门和物品保持高亮，就像按住 Tab。再点一次关闭。~
+@opt.menu.reveal_button.details = ~这是游戏平板界面上的按钮，这样你就不用一直按住 Tab。
+
+- 战斗内外都能用，回合制与否都行。
+- 使用平板界面自带的栏时不显示，那里已经有了。
+- 在这里关闭会立即隐藏它。如果游戏启动时它是关闭的，开启需要重启。~
+@opt.locks.container_colors.title = ~空容器：灰色和“空”提示~
+@opt.locks.container_colors.blurb = ~里面什么都没有的箱子、架子和其他容器会显示更深的灰色轮廓，指向它时鼠标旁会写“空”。仍有东西的容器保持游戏对其物品的高亮色调，让你知道哪里值得看看。~
+@opt.locks.container_colors.details = ~- 指向容器、按住 Tab 或使用显示细节按钮时生效。
+- 盗贼光标下的绿色轮廓保持原样。
+- 你发现的有陷阱容器仍保留红色轮廓。~
+@opt.menu.title.title = ~主菜单标题~
+@opt.menu.title.blurb = ~主菜单上的标题显示 Torment Forever。~
+@opt.menu.ingame_options.title = ~游戏内选项~
+@opt.menu.ingame_options.blurb = ~游戏选项界面和主菜单选项列表中的 PST Forever 按钮。它会打开一个面板，让你在游戏中开关功能并更改数值。~
+@opt.menu.ingame_options.details = ~# 位置
+- 游戏中：Esc（或选项按钮），然后点右下角的 PST Forever。
+- 主菜单：选项，然后点 PST Forever。
+
+# 何时生效
+大多数更改立即生效。标有 * 的需要重启游戏，因为它们决定游戏启动时模组挂接到哪里。有重启待办时面板会告诉你。
+
+一切都保存到 pst_forever.ini，也就是这个窗口编辑的同一个文件。“高级”中的行只在这里，在这个窗口里。~
+@opt.text.world_size.title = ~世界文字与界面文字同样大小~
+@opt.text.world_size.blurb = ~世界上的文字（点击“?”信息点以及其他浮动的世界文字）保持引擎自己的世界文字大小，在字体大小滑块的任何位置上都比对话、日志和菜单小，所以两者永远对不上。开启后它们以界面文字的大小绘制，一个滑块就能管全部。~
+@opt.text.world_size.details = ~模组之前游戏就是这样：世界文字有自己的大小（10），界面文字是另一个（14），字体大小滑块同时缩放两者，所以无论怎么设置，问号文字都比对话和日志小。
+
+- 开启后，问号文字和对话、日志一样大，滑块一起调整它们。
+- 其他浮动的世界文字（脚本的 DisplayText 消息、暂停提示、浮动战斗文字）也使用界面大小。
+- 在这里关闭会让此后显示的世界文字恢复游戏给的大小，包括游戏自身的字体设置。~
+@unit.px = ~像素~
+@unit.ft = ~尺~
+@unit.s = ~秒~
+@unit.fps = ~帧/秒~
+@unit.h = ~小时~
+@unit.ms = ~毫秒~
+@row.tbc.end_turn_key.label = ~结束回合键~
+@row.tbc.end_turn_key.text = ~结束你回合的按键，用 Windows 键码表示。0x23 是 End。如果你的键盘上 End 不顺手就改掉。~
+@row.tbc.mode_key.label = ~回合制 / 即时制切换键~
+@row.tbc.mode_key.text = ~在回合制和可暂停即时制之间切换战斗的按键，用 Windows 键码表示。0x24 是 Home，0 表示不设按键（栏上方的按钮照样可用）。~
+@row.tbc.round_effects.label = ~效果按回合推进~
+@row.tbc.round_effects.text = ~增益、减益和持续伤害在持有者回合开始时推进一轮。请保持开启：否则持续时间会在大家等待时按时钟流逝，一个 5 轮的增益可能在你用上之前就结束了。~
+@row.tbc.round_seconds.label = ~每轮秒数~
+@row.tbc.round_seconds.text = ~一轮相当于多少游戏时间。5 就是游戏自身的一轮。保持不变。~
+@row.tbc.run.label = ~战斗中所有人奔跑~
+@row.tbc.run.text = ~没人慢悠悠散步时战斗推进更快。以尺计的移动力无论如何都一样。~
+@row.tbc.run_scale.label = ~只会走路者的奔跑速度~
+@row.tbc.run_scale.text = ~所有人奔跑时，没有奔跑动画的生物的速度。11 与其他人一致。~
+@row.tbc.hover_engine_hits.label = ~按真实检定计算命中率~
+@row.tbc.hover_engine_hits.text = ~光标旁的命中率来自游戏自身的攻击检定，因此盔甲对你武器类型的效果、幸运和射程都会计入。请保持开启，否则只是用 THAC0 和防御等级的粗略估算。~
+@row.tbc.click_through.label = ~点击穿透世界上的文字~
+@row.tbc.click_through.text = ~生命条、伤害数字和其他文字不会挡住你的点击，你仍能选中它们下面的生物。~
+@row.tbc.combat_sight.label = ~战斗中看见所有人~
+@row.tbc.combat_sight.text = ~队伍视野外的敌人会一直可见直到战斗结束，让你知道在等谁。~
+@row.tbc.sight_radius.label = ~每个敌人周围驱散的迷雾~
+@row.tbc.sight_radius.text = ~以像素计。448 是一名队员的视距。~
+@row.tbc.select_voice.label = ~回合开始时说话~
+@row.tbc.select_voice.text = ~队员的回合开始时说出选中台词，就像你点击头像时一样。~
+@row.tbc.no_bored.label = ~战斗中不说无聊台词~
+@row.tbc.no_bored.text = ~在大家等待回合时阻止“我好无聊”之类的台词，否则它们会频繁出现。~
+@row.tbc.mop_shots.label = ~耐心飞弹的发射次数~
+@row.tbc.mop_shots.text = ~悬停的耐心飞弹在一场战斗中能发射几次。它悬停时回合会等待。0 = 在到期前不限次数，和即时制一样，这可能会让回合卡住。~
+@row.tbc.path_glow.label = ~发光的移动线~
+@row.tbc.path_glow.text = ~你回合中的移动预览以地面上的光绘制，位于生物下方。关闭则在所有东西上方画普通线条。~
+@row.tbc.too_far.label = ~“太远了！”警告~
+@row.tbc.too_far.text = ~瞄准一个剩余移动力够不到的人时，线会变红并显示“太远了！”，这次点击不消耗任何东西。没有这个功能，命令只会一直等，因为游戏不让你走超过上限。~
+@row.tbc.battle_music.label = ~保持战斗音乐~
+@row.tbc.battle_music.text = ~战斗主题曲贯穿整场战斗，而不是在回合之间停下。~
+@row.tbc.no_push.label = ~战斗中不推挤~
+@row.tbc.no_push.text = ~行走者从不把战斗中的人推到一边。回合中大家都站着不动，推挤会让人原地奔跑。~
+@row.tbc.smart_paths.label = ~绕开他人~
+@row.tbc.smart_paths.text = ~穿过不让路的生物的路径会绕开它们。没有这个功能，行走者可能会在原地扭动。~
+@row.tbc.attack_spots.label = ~挑选好的攻击位置~
+@row.tbc.attack_spots.text = ~需要绕过人群的攻击者会选择能打到目标的最近位置，尽可能避开借机攻击，一进入触及范围就停下。弓箭手保持距离。没有这个功能，他们会直奔目标。~
+@row.tbc.rat_pass.label = ~颅鼠互相跨越~
+@row.tbc.rat_pass.text = ~回合制战斗中，一群颅鼠不会被自己的前排堵住。它们从不停在彼此身上，其他人也不会穿过任何人。~
+@row.tbc.keep_queue.label = ~保留脚本队列~
+@row.tbc.keep_queue.text = ~生物脚本在回合结束后安排的事情（一个法术、设定一个变量）会在它的下个回合执行。请保持开启：丢弃这些可能会破坏脚本化的战斗。~
+@row.tbc.instant_free.label = ~即时动作免费~
+@row.tbc.instant_free.text = ~即时制中不花时间的脚本动作（消息、奖励、门、一阵烟）不会占用生物的回合。请保持开启，让脚本化的敌人继续攻击。~
+@row.tbc.stranded_end.label = ~没有移动力时结束回合~
+@row.tbc.stranded_end.text = ~没有剩余移动力却还想走的生物会在片刻后结束回合，而不是站上大约 12 秒。~
+@row.tbc.neutral_stands.label = ~中立者原地站着~
+@row.tbc.neutral_stands.text = ~被卷入战斗、脚本什么都不做的中立者只会站着，和即时制一样，而不会攻击你。~
+@row.tbc.nudge_sees.label = ~闲置的敌人忽略隐形者~
+@row.tbc.nudge_sees.text = ~脚本什么都不做的敌人会被派去攻击它真正看得见的最近队员，所以隐形仍能保护你。~
+@row.tbc.handback_attack.label = ~即时制下敌人继续战斗~
+@row.tbc.handback_attack.text = ~你在战斗中途切到即时制时，无事可做的敌人会攻击它们看得见的最近队员，而不是站着不动。~
+@row.tbc.inventory_items.label = ~物品栏药水消耗动作~
+@row.tbc.inventory_items.text = ~回合制战斗中，从物品栏喝药水会用掉该角色的动作，并且只有当前回合的角色才能这么做。~
+@row.tbc.start_sees.label = ~看得见才开战~
+@row.tbc.start_sees.text = ~只有队伍看得见敌人时它才会开启战斗。请保持开启，否则关着的门后的守卫也可能开启战斗。~
+@row.tbc.cutscene_handback.label = ~过场动画结束战斗~
+@row.tbc.cutscene_handback.text = ~过场动画会结束正在进行的战斗，在它结束前不会开始新战斗。过场动画会移动生物，需要即时制。~
+@row.tbc.script_timers.label = ~脚本计时器按轮计~
+@row.tbc.script_timers.text = ~生物的脚本计时器每轮走一轮，和效果一样。关闭时，30 秒的计时器大约会持续两倍的轮数。~
+@row.tbc.stalemate_rounds.label = ~僵局多少轮后结束战斗~
+@row.tbc.stalemate_rounds.text = ~没人走动、挥砍、施法或受伤的轮数，超过后战斗自行结束（比如敌人在墙后）。0 = 从不。~
+@row.tbc.auto_party.label = ~队伍自动战斗~
+@row.tbc.auto_party.text = ~不用于正常游戏。你的队伍在自己的回合攻击最近的敌人。用于无人值守测试战斗。~
+@row.hires.cache_mb.label = ~高清美术内存（0 = 自动）~
+@row.hires.cache_mb.text = ~高清生物和效果可以使用多少内存，以 MB 计。保持 0 时，模组每次启动游戏都会根据你的空闲内存和显存选一个大小。输入的数字会原样使用。在 16 GB 内存或集成显卡的电脑上设得太大，游戏可能会自行关闭。~
+@row.hires.preload_area.label = ~预加载区域~
+@row.hires.preload_area.text = ~你到达时在后台加载地图上的每个生物，这样战斗中途不会从硬盘读取。除非内存不够，否则请保持开启。~
+@row.hires.preload_effects.label = ~预加载法术效果~
+@row.hires.preload_effects.text = ~进入游戏后在后台加载所有高清效果和区域动画，约 3.7 GB。高清内存占满 85% 时停止，所以不会超出“自动”选定的大小。~
+@row.hires.preload_pages.label = ~预加载区域图像~
+@row.hires.preload_pages.text = ~你到达时在后台从硬盘读取区域的高清图像，这样在那里第一次打开地图时不会卡顿。~
+@row.smooth.screen_effects.label = ~屏幕震动保持正常时长~
+@row.smooth.screen_effects.text = ~屏幕震动、死亡之箭的闪电和菜单淡入淡出的时长和 30 帧/秒时一样。游戏按帧计算它们，所以在 120 帧/秒时会快四倍结束。~
+@row.lighting.creature_shadows.label = ~影子落在其他生物上~
+@row.lighting.creature_shadows.text = ~影子会落在站在其中的生物身上，而不只是地面。请保持关闭：在人群中看起来像个错误。~
+@row.lighting.baked_lights.label = ~区域光源~
+@row.lighting.baked_lights.text = ~每个区域中放置的火堆、魔法和光斑。它们是光照的主体，请保持开启。~
+@row.lighting.night_light_gain.label = ~夜间光源~
+@row.lighting.night_light_gain.text = ~夜里光源增强多少，以百分比计。~
+@row.lighting.dusk_warmth.label = ~黄昏暖色~
+@row.lighting.dusk_warmth.text = ~黄昏和黎明时光线变得多暖，以百分比计。~
+@row.lighting.lightmap_night.label = ~夜间手绘光斑~
+@row.lighting.lightmap_night.text = ~区域手绘的光斑在夜里有多亮，以百分比计。~
+@row.lighting.night_tint_luma.label = ~全夜判定点~
+@row.lighting.night_tint_luma.text = ~游戏的夜晚色调到什么程度算作完全的夜晚。除非夜晚看起来不对劲，否则保持不变。~
+@row.lighting.height_map.label = ~墙壁挡光~
+@row.lighting.height_map.text = ~使用区域的高度图，让光线沿墙爬升并在墙后停下。没有它，光会穿墙。~
+@row.lighting.occlusion.label = ~光线遮挡~
+@row.lighting.occlusion.text = ~墙壁是否给光线投下阴影。请保持开启。~
+@row.lighting.occlusion_steps.label = ~光线遮挡质量~
+@row.lighting.occlusion_steps.text = ~每条光线的步数，4 到 32。越少越快，越多越能捕捉到薄墙。~
+@row.lighting.area_normals.label = ~表面形状~
+@row.lighting.area_normals.text = ~光线突出墙壁和地面的形状。~
+@row.lighting.normal_strength.label = ~表面形状强度~
+@row.lighting.normal_strength.text = ~0 到 100。形状显现的程度。~
+@row.lighting.key_light.label = ~区域光颜色~
+@row.lighting.key_light.text = ~用区域主光源的颜色给环境光着色。~
+@row.lighting.max_light.label = ~最强光~
+@row.lighting.max_light.text = ~像素亮度上限，以百分比计。~
+@row.lighting.highlight_keep.label = ~保留高光~
+@row.lighting.highlight_keep.text = ~极亮像素中有多少不被压暗，这样手绘的高光不会变暗淡。~
+@row.lighting.emissive.label = ~发光效果保持亮度~
+@row.lighting.emissive.text = ~火焰和法术在夜里或阴影中不会变暗。请保持开启。~
+@row.lighting.emissive_keep.label = ~发光强度~
+@row.lighting.emissive_keep.text = ~发光效果保留多少自身亮度，以百分比计。~
+@row.lighting.bloom_threshold.label = ~泛光阈值~
+@row.lighting.bloom_threshold.text = ~东西要多亮才会散发光晕。~
+@row.lighting.fx_light_saturation.label = ~法术光颜色~
+@row.lighting.fx_light_saturation.text = ~法术光显示多少颜色。在 100 时白热的核心看起来发白。~
+@row.lighting.fx_budget.label = ~同时的法术光~
+@row.lighting.fx_budget.text = ~每帧最多多少个法术光。大型战斗变慢时调低。~
+@row.lighting.fx_soften.label = ~柔和的法术边缘~
+@row.lighting.fx_soften.text = ~画成实色的效果改用滤色混合，暗部透出场景，看起来像光。~
+@row.lighting.untinted_fx.label = ~法术夜里保持颜色~
+@row.lighting.untinted_fx.text = ~游戏不加色调绘制的法术效果保持原样。关闭时，法术在夜里变蓝。~
+@row.lighting.self_lit.label = ~伊格纳斯夜里发光~
+@row.lighting.self_lit.text = ~伊格纳斯在夜里保持白天的亮度，毕竟他在燃烧。~
+@row.lighting.fx_boost.label = ~辉光增强~
+@row.lighting.fx_boost.text = ~发光像素在自身颜色之外照射多远，以百分比计。~
+@row.lighting.fx_fringe.label = ~辉光边缘~
+@row.lighting.fx_fringe.text = ~光晕的彩色边缘，以像素计。0 = 关闭。~
+@row.lighting.bloom_passes.label = ~泛光宽度~
+@row.lighting.bloom_passes.text = ~1 = 紧凑的光晕，3 = 宽而柔和的光晕。~
+@row.lighting.hand_lights.label = ~生物光源~
+@row.lighting.hand_lights.text = ~某些生物和效果自带的光源，比如伊格纳斯。~
+@row.lighting.hand_light_gain.label = ~生物光源强度~
+@row.lighting.hand_light_gain.text = ~以百分比计。~
+@row.lighting.buff_lights.label = ~增益光~
+@row.lighting.buff_lights.text = ~因增益而发光的生物会带着该颜色的光。~
+@row.lighting.buff_light_gain.label = ~增益光强度~
+@row.lighting.buff_light_gain.text = ~以百分比计。~
+@row.lighting.weapon_glow_gain.label = ~魔法武器光芒~
+@row.lighting.weapon_glow_gain.text = ~发光的武器（安娜的匕首）会发出一点光。为增益光强度的百分比，0 = 无。~
+@row.lighting.weapon_glow_radius.label = ~魔法武器光芒大小~
+@row.lighting.weapon_glow_radius.text = ~以像素计。~
+@row.lighting.sprite_lighting.label = ~生物受光~
+@row.lighting.sprite_lighting.text = ~生物被附近的光源照亮，并通过深度图获得立体感。请保持开启。~
+@row.lighting.sprite_normal_strength.label = ~生物立体感强度~
+@row.lighting.sprite_normal_strength.text = ~被照亮的生物上显示多少深度。~
+@row.lighting.sprite_light_gain.label = ~生物受光强度~
+@row.lighting.sprite_light_gain.text = ~以百分比计。~
+@row.lighting.sprite_occlusion.label = ~生物挡光~
+@row.lighting.sprite_occlusion.text = ~生物会挡住身后的火把和法术光。~
+@row.lighting.key_shadow_blur.label = ~影子柔和度~
+@row.lighting.key_shadow_blur.text = ~0 = 硬朗的像素边缘。100 = 柔和，脚下比头部更清晰。~
+@row.lighting.shadow_feet.label = ~影子从脚下开始~
+@row.lighting.shadow_feet.text = ~影子跟随每只脚，而不是从一个点垂下。~
+@row.lighting.shadow_fall.label = ~倒下时的影子~
+@row.lighting.shadow_fall.text = ~有人倒下时影子滑到身体下面，站起来时再回来。~
+@row.lighting.shadow_jump.label = ~跳跃时的影子~
+@row.lighting.shadow_jump.text = ~有人跳起时影子留在地上，比如安娜的空翻。~
+@row.lighting.shadow_burning.label = ~伊格纳斯投下影子~
+@row.lighting.shadow_burning.text = ~来自火焰中的身体。~
+@row.lighting.shadow_burning_strength.label = ~伊格纳斯影子的暗度~
+@row.lighting.shadow_burning_strength.text = ~相对于他自身火焰的光。0 = 很淡，100 = 全黑。~
+@row.lighting.shadow_fill.label = ~光源填亮影子~
+@row.lighting.shadow_fill.text = ~火把和法术照亮影子内部，而不是被影子压暗。~
+@row.lighting.sprite_shadow_strength.label = ~火把影子的暗度~
+@row.lighting.sprite_shadow_strength.text = ~100 = 完全遮挡。~
+@row.lighting.contact_shadows.label = ~接触阴影~
+@row.lighting.contact_shadows.text = ~没有真正影子的生物脚下的一块柔和暗斑。~
+@row.lighting.contact_shadow_strength.label = ~接触阴影暗度~
+@row.lighting.contact_shadow_strength.text = ~以百分比计。~
+@row.lighting.contact_shadow_size.label = ~接触阴影大小~
+@row.lighting.contact_shadow_size.text = ~半径，以像素计。~
+@row.lighting.contact_shadow_flat.label = ~接触阴影形状~
+@row.lighting.contact_shadow_flat.text = ~高度占宽度的百分比。~
+@row.lighting.bam_shadows.label = ~旧的圆形影子~
+@row.lighting.bam_shadows.text = ~烘焙在生物美术中的圆斑。默认关闭：新影子取代了它们。需要重启。~
+@row.lighting.sprite_ao.label = ~角落里的生物~
+@row.lighting.sprite_ao.text = ~拱门下或角落里的生物失去这部分环境光，以百分比计。0 = 关闭。~
+@row.lighting.painted_glow.label = ~手绘灯具发光~
+@row.lighting.painted_glow.text = ~背景美术中画出的灯和火盆像真的一样发光。~
+@row.lighting.painted_glow_gain.label = ~手绘光芒强度~
+@row.lighting.painted_glow_gain.text = ~以百分比计。~
+@row.lighting.painted_glow_size.label = ~手绘光芒大小~
+@row.lighting.painted_glow_size.text = ~发光核心占光源半径的百分比。~
+@row.lighting.area_lights.label = ~手动放置的光源~
+@row.lighting.area_lights.text = ~在生成数据漏掉的地方手动放置的额外光源。~
+@row.lighting.light_budget.label = ~同时的区域光源~
+@row.lighting.light_budget.text = ~每帧最多绘制多少区域光源。大区域变慢时调低。~
+@row.lighting.debug.label = ~调试视图~
+@row.lighting.debug.text = ~显示光照的内部缓冲区。0 = 正常画面。仅供开发。~
+@row.sound.listen_guard.label = ~地图崩溃修复~
+@row.sound.listen_guard.text = ~防止游戏自身的一个崩溃：打开地图时，它可能读到区域战争迷雾的末尾之外。请保持开启。~
+@row.gore.custom_blood.label = ~新的命中效果~
+@row.gore.custom_blood.text = ~关闭时保留游戏的血液动画，同时血液与血腥保持开启。仅用于对比。~
+@row.gore.max_particles.label = ~粒子上限~
+@row.gore.max_particles.text = ~同时最多多少个血液和碎屑粒子。大型战斗变慢时调低。~
+@row.statusfx.glow_seconds.label = ~彩色光芒持续时间~
+@row.statusfx.glow_seconds.text = ~定时法术的彩色光芒在生物身上停留的秒数。0 = 只要游戏还在绘制它，可能长达一分钟。~
+@row.statusfx.repeat.label = ~重复间隔~
+@row.statusfx.repeat.text = ~目盲、中毒和沉默在持续期间每隔这么多秒重新播放效果。0 = 一次。~
+@row.cinematic.fit_zoom.label = ~缩放法术适配屏幕~
+@row.cinematic.fit_zoom.text = ~会缩放的法术填满宽屏而不留黑边，之后镜头回到你原来的缩放。~
+@row.cinematic.tint_end.label = ~法术色调总会消退~
+@row.cinematic.tint_end.text = ~修复夜里的地狱之球让屏幕永远变成橙色的问题。~
+@row.cinematic.floor_light.label = ~飞弹下的光斑~
+@row.cinematic.floor_light.text = ~魔法飞弹等少数法术下方地面上的灰色光斑。2 = 无（默认，法术光看起来更好），1 = 飞弹的颜色，0 = 游戏的灰色。~
+@row.text.language.label = ~本模组文字的语言~
+@row.text.language.text = ~auto 会在安装了对应翻译时（pst_forever\lang）跟随游戏自身的语言。像 de_DE 或 fr_FR 这样的代码可以手动选择。英语内置。下次启动游戏或本窗口时生效。~
+@row.dev.lua.label = ~Lua 探针~
+@row.dev.lua.text = ~向游戏控制台添加 PSTF_* 函数用于测试。它们只读取，所以无害。~
+@row.dev.autoload.label = ~启动时加载存档~
+@row.dev.autoload.text = ~跳过开始画面并加载最新存档。用于测试。~
+@row.dev.autorun.label = ~要运行的 Lua 文件~
+@row.dev.autorun.text = ~世界就绪时运行这个 Lua 文件。用于测试。~
+@need.voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
+@need.lighting = ~未安装光照下载包（pst_forever\assets\lighting 中没有光照数据），所以暂时没有可以照亮的东西。~
+@need.hd = ~这一项的高清文件还不在 pst_forever\assets\hires 中。开关有效，但在安装高清下载包之前你看到的是原版美术。~
+@section.voice = ~语音~
+@section.sound = ~声音~
+@section.tbc = ~回合制战斗~
+@section.smooth = ~流畅运动~
+@section.dev = ~开发者~
+@section.lighting = ~光照~
+@section.gore = ~血液与血腥~
+@section.statusfx = ~状态效果~
+@section.cinematic = ~法术场面~
+@section.party = ~8 人队伍~
+@section.rolls = ~掷骰面板~
+@section.dialogue = ~对话检定~
+@section.locks = ~开锁检定~
+@section.hires = ~高清美术~
+@section.menu = ~主菜单~
+@section.text = ~文字~
+// ---- ini：选项窗口：每项设置的技术说明（pst_forever.ini 中的注释）
+@ini.voice.examine = ~点击信息点（“查看”，? 光标）时，播放其文字对应的 TLK 声音。~
+@ini.voice.cut = ~新的查看台词或开启对话会停止仍在播放的查看台词；关闭对话会停止它的语音（原版会让最后一句继续播完）。~
+@ini.voice.quests = ~菜单界面文字的配音。需要 PST Revoiced 的语音文件（游戏 override 文件夹中的 VT*.WAV）；没有它们这些功能不起作用。任务：无名氏朗读你选中的条目（或你回到该标签时显示的条目）。~
+@ini.voice.journal = ~日志：每条旁边有一个喇叭；点击它或文字，无名氏就会朗读，再点一次停止。~
+@ini.voice.bestiary = ~怪物图鉴：旁白朗读你选中的生物或同伴。~
+@ini.voice.items = ~物品描述：旁白朗读描述本身，而不是名称、数字或注释。~
+@ini.voice.spells = ~法术和能力描述，方式相同。~
+@ini.voice.biography = ~角色界面的传记：每个角色讲述自己的。~
+@ini.voice.narration = ~朗读面板：出现新的日志或图鉴条目几秒后，一个小面板显示它的标题、图片和文字并朗读出来。可以暂停、查看后面几行、跳到下一条或关闭；随意拖动（它会留在那里）。更多条目排队等待（+1、+2）。它在对话、战斗、切换区域和菜单界面时等待，之后从停下的地方继续。需要与上面相同的 VT*.WAV 语音文件。~
+@ini.voice.narration_journal = ~日志标签中的新条目（显示“日志已更新”的那些）。~
+@ini.voice.narration_bestiary = ~怪物图鉴中新的生物和同伴，以及它们条目增加的内容。~
+@ini.voice.narration_delay_ms = ~新条目在朗读前等待多久，以毫秒计（游戏的“日志已更新”一行先出现）。~
+@ini.sound.max_voices = ~同时能播放多少声音（1 到 240）。游戏自身上限是 12，在世界地图旅行后只有 8；大型战斗中脚步声和击打声就会丢失。0 = 原版。需要重启游戏。~
+@ini.sound.listen_guard = ~修复游戏自身的一个崩溃：它每帧都要找听声音的位置，打开地图时（或视角在底边拉近时）可能读到区域战争迷雾图末尾之外。0 = 原版。~
+@ini.sound.cast_chants = ~生物施法时吟唱，使用博德之门 II 的施法语音（CHA_ 音效，以 override\PFCH*.WAV 提供）。每个法术都对应一个学派；只有男性和女性施法者吟唱，法术生效或施法被打断时吟唱停止。主要角色从不吟唱，已有自己施法台词的生物（拉薇尔、崔亚斯）保留原台词。0 = 原版（没人吟唱）。~
+@ini.tbc.enabled = ~回合制战斗。0 = 原版即时制战斗（不安装任何挂钩）。~
+@ini.tbc.end_turn_key = ~结束当前队员回合的虚拟键码（0x23 = End）。~
+@ini.tbc.turn_based = ~1 = 战斗为回合制。0 = 可暂停的即时制：战斗不按回合进行，但快捷栏、悬停卡片、光标旁的命中率、战斗文字等都保留。游戏中用栏上方的“回合制战斗 / 即时制战斗”按钮或模式键切换；选择会保存在这里。战斗中切到即时制会立即结束回合。~
+@ini.tbc.mode_key = ~在回合制和即时制之间切换的按键的虚拟键码（0x24 = Home，0 = 不设按键）。~
+@ini.tbc.realtime_hit_chance = ~在非回合制战斗中，光标指向敌人时也在旁边显示命中率（“NN%”），针对选中的第一个队员。~
+@ini.tbc.start_radius = ~引擎距离单位（等距椭圆上的像素，dx^2 + 16*dy^2/9 <= r^2，与引擎自身的“附近有敌人”检查相同）：这么近的敌人会开启战斗；这么近的生物会加入；距离所有队员都超过 leave_radius 的敌人算离开战斗。~
+@ini.tbc.auto_party = ~队伍 AI：队员在自己的回合攻击最近的敌人（也可用环境变量 PSTF_TBC_AUTOPARTY=1）。~
+@ini.tbc.move_feet = ~每回合移动力，以尺计（1 尺 = 横向 16 像素、纵向 12 像素：一个寻路格）。~
+@ini.tbc.hud = ~BG3 风格界面：带怪物图鉴图片的先攻条（受伤时被红色填满）、动作与移动面板、移动线（仅队伍）、放有所有武器/法术/物品/能力的快捷栏、悬停卡片（名字、生命值、命中率）。~
+@ini.tbc.hover_card = ~顶部显示你所指对象的卡片（名字、等级、生命条、状态）：2 = 总是，1 = 仅战斗中，0 = 从不。光标旁的命中率有自己的开关（realtime_hit_chance）。~
+@ini.tbc.head_text = ~游戏自带的、你所指对象头顶的名字和生命文字。只有顶部卡片没显示该生物时才出现，所以你不会重复读到同样的内容。默认关闭：卡片里已经有了。~
+@ini.tbc.hover_subtitle = ~卡片名字下方的一行：队员显示职业（“战士 / 法师”），其他显示敌对、中立或盟友。~
+@ini.tbc.hover_level = ~卡片名字后的“等级 6”。~
+@ini.tbc.round_title = ~战斗中回合顺序下方的“第 1 轮：莫特”。~
+@ini.tbc.card_death = ~生物死亡时：它在回合顺序中的卡片变红、掉落并淡出，旁边的卡片滑到一起。~
+@ini.tbc.card_grey = ~生物本轮已经行动过，或无法行动时（睡着、震慑、定身、被击倒），回合顺序卡片变灰。它的下个回合会恢复颜色。~
+@ini.tbc.card_statuses = ~每张回合顺序卡片下方以小图标显示增益和减益。~
+@ini.tbc.dice_panel = ~在底部栏左端上方显示攻击检定的 3D d20：攻击者挥砍时旋转，停在引擎的骰值上，显示为“[d20] + 修正值 = 总计”（致命一击为金色，天然 1 为红色）。仅显示：攻击从不因此延迟。无助的目标必定被命中，不掷任何骰：骰子保持不动，框中会注明。~
+@ini.tbc.initiative_dice = ~默认关闭。战斗开始时，每个人的先攻 d10 从屏幕边缘掷入。骰子翻滚、弹跳，偶尔互撞，然后散落在屏幕上停在掷出的数字，每个下面写着主人的名字。滚动时显示“投掷先攻！”，骰子消失后出现回合顺序头像。敌人掷红色骰子，每个同伴有自己的骰子。只是为了好看：掷骰结果和回合顺序都不变。~
+@ini.tbc.initiative_dice_sounds = ~先攻投掷的骰子音效（真实录音）。~
+@ini.tbc.save_sounds = ~显示豁免检定结果时播放成功/失败音效（pst_forever\sounds\save_*.wav）。~
+@ini.tbc.save_banner = ~每次豁免，无论成败，都在生物上方显示豁免横幅：一个 d20 在六边形中翻滚，变成结论，“豁免成功：18（死亡）”/“豁免失败：12（死亡）”，停留约 3 秒后淡出。取代引擎的“对抗死亡豁免 : 18”一行（原本只在成功时显示）。关闭：引擎的那一行。~
+@ini.tbc.combat_text = ~像博德之门 3 那样的战斗文字：不往上飘；每行停在生物头部原来的位置然后淡出。伤害是纯数字（武器为白色，按伤害类型着色），治疗为绿色，“未命中！”或“严重失手！”，“致命一击！”为红色，增益或减益开始时显示名称，结束时划掉。关闭：引擎的上升文字。~
+@ini.tbc.conditions = ~状态有自己的名称和图标：麻痹、昏迷、震慑、恐慌、目盲、中毒等，不论由什么引起。开始时名称出现在生物上方，结束时被划掉（需 combat_text），并列在你所指生物的生命条下方和头像旁边。0 = 只列出法术和物品。~
+@ini.tbc.lie_down = ~昏迷的生物会倒下躺在地上，醒来时站起来。0 = 它们站着睡觉，和原版一样。~
+@ini.tbc.round_effects = ~效果按轮推进：增益、减益或持续伤害在持有者回合开始时推进一轮（它时间中的 round_seconds），从不在回合之间推进；对等待中的生物施放的法术立即生效；法术的飞行物只在施法者的回合移动，施法者的回合会等它。~
+@ini.tbc.run = ~战斗中所有人奔跑；没有奔跑动画的生物以此移动倍率（奔跑速度）行走。~
+@ini.tbc.battle_music = ~整场战斗持续播放战斗音乐。~
+@ini.tbc.camera_follow = ~镜头快速平移到当前回合的角色；其移动时镜头跟随。~
+@ini.tbc.camera_smooth = ~开启 [smooth] 插值时，每个绘制帧跟随生物被“绘制”的位置一次：镜头按真实时间平滑靠近生物，然后锁定，使它行走时在屏幕上保持不动。0 = 镜头保持按刻移动（和插值移动的对象相比会一顿一顿）。~
+@ini.tbc.hover_engine_hits = ~光标旁的命中率来自游戏自身的攻击检定，所以幸运、盔甲对你武器伤害类型的效果、射程等都会计入。0 = 模组只用 THAC0 和防御等级计算。~
+@ini.tbc.too_far = ~对触及范围外的人使用法术、物品或攻击时显示“太远了！”，不消耗任何东西。瞄准时，线会显示角色会先走到哪里。0 = 命令只会等待。~
+@ini.tbc.click_through = ~鼠标会穿过生命条、伤害数字和世界上的其他文字，让你能点到下面的人。~
+@ini.tbc.path_glow = ~移动线画在地面上，并有光沿线流动。0 = 在所有东西上方画普通线条。~
+@ini.tbc.combat_sight = ~对战斗中所有人可见：队伍视野外的参战者也会显示（周围迷雾散开），直到战斗结束。~
+@ini.tbc.sight_radius = ~战斗中每个敌人周围驱散的迷雾像素数（一名队员的视野为 14 x 32 = 448）；敌人在哪里都会被绘制出来，如同千里眼所显示的那样。~
+@ini.tbc.select_voice = ~队员的回合播放其选中台词（如同点击头像）。~
+@ini.tbc.no_bored = ~战斗进行时不说无聊台词。~
+@ini.tbc.bg3_layout = ~BG3 风格的底部栏布局（物品栏、角色等界面也适用）：队伍头像位于左边缘的一列，旁边是增益/减益图标，快捷栏（回合制战技、武器、法术、物品、能力；每页 2 行，带翻页箭头）占据它们原来的位置，回合条（动作、攻击、移动）和“结束回合”位于栏内，没有选择武器/法术/物品/能力的按钮。0 = 引擎自带的栏（快捷栏仅在战斗中）。~
+@ini.tbc.maneuvers = ~快捷栏上和 AI 可用的战技：奔跑（动作：+最大移动力），撤离（动作：剩余移动力的三分之一，步行，不受借机攻击），绊摔（战士系：第一次近战挥砍 -2，命中则击倒而不造成伤害，目标对抗死亡豁免，失败则倒地直到它的下个回合：命中它 +4），格挡（战士系，莫特除外：本轮的攻击变成对近战命中的格挡）。THAC0 15 或更好的 AI 生物也会击倒。~
+@ini.tbc.ground_fx = ~奔跑/撤离的地面效果（圆环、尘土、烟雾）柔和半透明地画在生物下方（0 = 引擎的线条画在它们上方）。~
+@ini.tbc.opportunity_attacks = ~从敌人近战触及范围内开始并离开该范围的移动（未使用撤离）：移动者转向自己的方向并等待，每个这样的敌人各挥砍一次（逐个进行，在它下个回合之前只有一次），然后移动者继续走。~
+@ini.tbc.mop_shots = ~耐心飞弹（施法者等级 11+，悬停等待目标）：一场战斗中的发射次数；它悬停时回合等待（“结束回合”可以结束它）。0 = 引擎自身的规则（到期前不限次数）。~
+@ini.tbc.no_push = ~战斗中行走者从不把参战者推到一边（就像引擎从不推开敌人）：不会原地奔跑。~
+@ini.tbc.smart_paths = ~智能路径：穿过战斗中站立生物的路径（它们在回合中从不让开，行走者会在原地扭动）会绕开它们；谁都到不了的位置会变成能到达的最近位置。~
+@ini.tbc.attack_spots = ~攻击位置：需要绕过人群的攻击者会选择走得最少又能打到目标的位置，尽可能避开借机攻击，给下一个留出空间，一进入触及范围就停下（远程攻击者在远离目标处）。需要 smart_paths。0 = 走到离目标最近的空位。~
+@ini.tbc.rat_pass = ~回合制战斗中颅鼠会互相跨越，所以一群老鼠能通过狭窄通道扑向你。它们从不停在彼此身上，其他人也不会穿过任何人。需要 smart_paths。0 = 它们互相阻挡。~
+@ini.tbc.keep_queue = ~战斗中的生物脚本：生物脚本在回合结束后排队的内容（Spell; Wait; IncrementGlobal）在它的下个回合执行，动作前的 Wait 会被跳过。0 = 回合结束时丢弃剩余队列，只会等待的生物会被命令攻击。~
+@ini.tbc.instant_free = ~战斗中的即时脚本动作（奖励、消息、淡入淡出、门、生成、SinisterPoof、Kill(Myself)……）以及 RunToPoint/RunToObject/RandomFace 从不占用生物的唯一动作，因为它们在即时制中不花时间：“SinisterPoof; Attack”在那个回合仍会攻击。0 = 它们每一个都算作回合的动作。~
+@ini.tbc.stranded_end = ~没有移动力但脚本仍想走（去追目标）的生物，片刻后结束回合，而不是站到回合时限。0 = 站到时限（约 12 秒）。~
+@ini.tbc.neutral_stands = ~被卷入战斗（被攻击或被选为目标）的中立生物，如果自己的脚本在其回合什么都不选，就站着不动，和即时制一样。0 = 被命令攻击最近的队员，像敌对生物一样。~
+@ini.tbc.nudge_sees = ~脚本什么都不选的敌对生物被命令攻击它能看见的最近队员：隐形的队员（它没有识破隐形 / 真知视觉时）会被跳过，就像它脚本里的 See() 会跳过一样。0 = 照样冲向最近的。~
+@ini.tbc.handback_attack = ~战斗中途切到即时制：此刻无事可做的每个敌人都会被命令攻击它看得见的最近队员，让战斗继续。0 = 它们站着不动，直到自己的脚本选出动作。~
+@ini.tbc.inventory_items = ~回合制战斗中在物品栏界面喝药水算作回合的动作，并且只有当前回合的角色才能这么做。0 = 物品栏药水免费，和以前一样。~
+@ini.tbc.start_sees = ~敌对生物只有在队员看得见它（墙壁和关着的门会挡住视线）或它已经在和队伍交战时，才会开启或加入战斗。0 = 只看距离（关着的门后的守卫也会开启战斗）。~
+@ini.tbc.cutscene_handback = ~战斗中的过场动画模式：过场动画开始时，进行中的战斗立即结束（过场动画会移动生物），结束前不会开始新战斗。0 = 战斗忽略过场动画模式。~
+@ini.tbc.script_timers = ~战斗中的脚本计时器（StartTimer、TimerActive）每轮走一轮的时间，和效果一样。0 = 只在生物自己的回合中走（30 秒的计时器会持续约两倍的轮数）。~
+@ini.tbc.stalemate_rounds = ~谁都够不到谁的战斗（敌人在墙后、引擎丢弃的命令），在连续这么多整轮中没有参战者走动、挥砍、施法或生命值变化后结束；即时制继续（0 = 从不）。~
+@ini.tbc.swarm = ~群体：在回合顺序中紧挨着的同类弱小敌人同时行动。中间夹着其他任何人就会把它们分开。有法术的敌人，以及相对你的队伍生命值或经验值很高的敌人总是单独行动。0 = 一个一个来。~
+@ini.tbc.swarm_max = ~最多多少个同时行动（2 到 8）。~
+@ini.tbc.swarm_hp = ~弱小指最大生命值不超过你队伍平均最大生命值的这个比例（百分比）。10 点生命值或以下总算作弱小。~
+@ini.smooth.interpolation = ~刻间帧插值：生物和法术飞行物沿最后一步滑动绘制，而不是每步跳一次（Torment 每两个世界刻让行走者走一步：30 帧/秒时每秒 15 步）。游戏逻辑、脚本、存档和战斗时机完全保持原版（1 刻 = 1000/fps 毫秒）；画面中的移动比状态晚一个步长（行走者为 2 刻）。0 = 原版：不安装挂钩。~
+@ini.smooth.frame_rate = ~每秒绘制帧数。0 = 显示器刷新率。世界保持 EE 精确的刻率；额外的循环只负责绘制。永远不低于刻率。~
+@ini.smooth.lock_camera = ~引擎的锁定镜头（界面的滚动锁定按钮）跟随生物被显示的位置，所以生物在屏幕上保持不动，世界从旁滑过。0 = 锁定镜头每刻跳一次。~
+@ini.smooth.key_scroll = ~键盘滚动镜头在所有方向（包括斜向）速度一致，任何帧率下都平滑。按住的每个滚动键都算数，所以在按键间切换不会丢键（两个相反方向的键以后按的为准）。0 = 原版（上下比左右慢，斜向更慢，有些按键组合会被忽略）。~
+@ini.smooth.edge_scroll = ~鼠标在屏幕边缘滚动也一样（需要 key_scroll）。0 = 原版，速度还会受帧率影响。~
+@ini.smooth.screen_effects = ~屏幕震动、死亡之箭的闪电和两个菜单之间的淡入淡出，时长和每秒 30 帧时一样。游戏按绘制帧计算它们，所以在 120 帧时会快四倍结束。0 = 它们会提早结束。~
+@ini.smooth.portraits = ~底部栏的动态面孔以每秒 60 帧而不是 15 帧运动。仅限高清头像（[hires] portraits）：额外的帧包含在那些文件里。0 = 原版。~
+@ini.smooth.effects = ~法术效果以完整帧率在画面之间过渡，而不是从一张跳到下一张。仅限高清法术效果（[hires] effects）且 interpolation=1。0 = 原版。~
+@ini.dev.lua = ~在引擎的 Lua 状态中注册 PSTF_* 探针函数（游戏控制台、luaAuto.cfg）。只读查询；结果也会写入 pst_forever\logs\pst_forever.log。~
+@ini.dev.autoload = ~无需输入就加载存档：在开始画面按“继续”（Baldur.lua 中 'Game Options','Last Save PST' 指定的存档），世界就绪后运行 `autorun`（一个 Lua 文件）。tools\launch.ps1 每次启动时通过 PSTF_AUTOLOAD / PSTF_RUN_LUA 设置这些。~
+@ini.lighting.enabled = ~基于 pst_forever\assets\lighting\<WED>\ 中烘焙场景数据（lights.txt、height.bin、normal.bin、ao.bin）的动态光照。只影响画面：引擎的 LM 色调（潜行）不受影响。需要从模组的 Nexus Mods 页面下载光照文件并解压到游戏文件夹。没有它们时光照会自行关闭。0 = 原版：不安装任何挂钩。~
+@ini.lighting.baked_lights = ~烘焙光源（火、魔法、光斑），按类型闪烁。light_gain 以百分比计。~
+@ini.lighting.ambient = ~未照亮的部分比原版暗多少：0 = 原有亮度，100 = 默认。~
+@ini.lighting.day_night = ~昼夜（有引擎昼夜循环的区域）：引擎的时段色调从场景中去除，换成我们自己的光：夜里是冷色月光（白天环境光的 night_level %），黄昏和黎明是暖色调（dusk_warmth %），动态光在夜里更强（night_light_gain %），区域光照图中手绘的光斑在夜里发光（lightmap_night %）。night_tint_luma = 引擎全夜色调的亮度（%），到这里我们的夜晚即为完全的夜晚。0 = 引擎自身的色调。~
+@ini.lighting.height_map = ~高度图：光线沿墙爬升，在墙后停下（遮挡光线步进，4 到 32 步）。~
+@ini.lighting.area_normals = ~区域法线图塑造墙面和地面上的光（normal_strength 0 到 100）。~
+@ini.lighting.key_light = ~用区域主光源的颜色给环境光着色。~
+@ini.lighting.max_light = ~环境光 + 光源的上限（百分比），以及极亮像素中有多少不被压暗。~
+@ini.lighting.emissive = ~第 4 阶段。发光绘制（叠加的 BAM 绘制：火焰、法术、飞行物）保持自身亮度（emissive_keep %），泛光（发光绘制下方的亮部处理，强度 %），并照亮场景（fx_lights，颜色逐帧来自 tools\vfxscan.py 生成的 pst_forever\assets\vfx\vfxauto.tsv）。~
+@ini.lighting.fx_light_saturation = ~效果光的颜色强度（百分比；100 = 精灵自身的混合色，对白热的法术核心来说偏白）。~
+@ini.lighting.fx_soften = ~以普通（不透明）混合绘制的效果 BAM 改用滤色混合：暗部透出场景，让法术画面看起来像光而不是实色涂料。生物从不改变。~
+@ini.lighting.untinted_fx = ~夜里引擎的色调从场景中去除，换成我们的环境光；引擎未加色调绘制的像素（大多数法术效果）保持绘制时的样子（0 = 旧外观：法术夜里变蓝）。~
+@ini.lighting.self_lit = ~带有 'glow' 手持光源的生物（伊格纳斯，data/vfxlight.tsv）夜里所有像素都显示白天的亮度，而不只是亮的部分（0 = 暗部像其他生物一样被照亮）。~
+@ini.lighting.fx_boost = ~每个效果自身像素之上的辉光外观（发光图 = 所绘效果的亮度 x 饱和度）：fx_boost = 发光像素在自身颜色之外照射多远（百分比），fx_fringe = 光晕的彩色边缘（像素，0 = 关闭），bloom_passes = 1 紧凑光晕到 3 宽而柔和的光晕。~
+@ini.lighting.hand_lights = ~手持光源（pst_forever\assets\vfx\vfxlight.tsv）：总是带光的 BAM 样式，以及生物光源（“anim:N”行：固定在生物脚下，例如伊格纳斯 = anim:36，稳定不闪）。~
+@ini.lighting.buff_lights = ~增益彩色光：带有彩色光芒/脉动/渐变效果或增益屏幕色调的生物会带着该颜色的光。~
+@ini.lighting.weapon_glow_gain = ~装备物品的光芒（魔法武器的脉动，例如安娜的匕首）：一个统一武器大小的小光源（半径像素）和强度（buff_light_gain 的百分比；0 = 无）。~
+@ini.lighting.sprite_lighting = ~第 2 阶段。生物：逐像素深度图（pst_forever\assets\sprites\depth\*.DEP，tools\sprite_depth）让它们在光下有立体感；它们自身的 LM 色调就是它们的环境光（潜行读取的 LM 不变）。sprite_occlusion：生物遮挡动态光（它们在火把和法术下的影子）。key_shadows：沿区域主光源投射的剪影（强度 %，长度 %）。~
+@ini.lighting.key_shadow_blur = ~主影子边缘的柔和度，以百分比计：0 = 硬朗的像素边缘，100 = 脚下半个像素，头部约 3 像素。~
+@ini.lighting.shadow_feet = ~影子从脚下开始，不管姿势把脚放在哪里（关闭：从两脚之间的一个点垂下）。~
+@ini.lighting.shadow_fall = ~有人倒地死去时影子滑进身体下面，站起来时再滑出来（需要 shadow_feet）。~
+@ini.lighting.shadow_jump = ~有人跳起时影子留在地上，比如安娜的空翻攻击（需要 shadow_feet）。~
+@ini.lighting.shadow_burning = ~伊格纳斯也投下影子，来自火焰中的身体。关闭：他没有影子。~
+@ini.lighting.shadow_burning_strength = ~那个影子相对他自身火光有多暗，以百分比计：0 = 被他的火冲淡，100 = 全黑。~
+@ini.lighting.point_shadows = ~火把和法术光把生物的影子投向远离光源的方向（整个身形，光源越低越长）。~
+@ini.lighting.shadow_fill = ~火把和法术光填亮区域主光源投下的生物影子，而不是被它们压暗。~
+@ini.lighting.creature_shadows = ~影子也会落在其他生物身上，而不只是地面（关闭：从它们下面穿过）。~
+@ini.lighting.sprite_shadow_strength = ~动态光下生物影子的暗度（sprite_occlusion），以百分比计：100 = 完全遮挡。~
+@ini.lighting.contact_shadows = ~我们的接触阴影：每个生物脚下地面上一个柔和的椭圆（强度 %，半径像素，flat = 高 / 宽 %）。bam_shadows=0 隐藏引擎烘焙在生物 BAM 中的圆斑（调色板第 1 项）；开启时两者都会绘制。bam_shadows 需要重启。~
+@ini.lighting.sprite_ao = ~精灵 AO（ao.bin）：角落里、拱门下或石板旁的生物，在区域封闭处失去这部分（百分比）环境光；照在它身上的火把和法术光不减少。0 = 关闭。~
+@ini.lighting.painted_glow = ~手绘的灯、火把和火盆（背景美术中烘焙光源的发光体）像发光效果一样保持自身亮度和泛光：painted_glow_gain 以百分比计，painted_glow_size = 发光核心占光源半径的百分比（8 到 48 像素）。~
+@ini.lighting.area_lights = ~手动放置的区域光源（pst_forever\assets\lighting\arealights.tsv），用于生成数据遗漏的区域。~
+@ini.lighting.anim_lights = ~照亮场景的区域动画（火把、坩埚、发光球），来自 pst_forever\assets\lighting\animlights.tsv。每一个只在游戏绘制它时发光。~
+@ini.lighting.light_budget = ~每帧最多绘制的烘焙光源数。~
+@ini.lighting.atmosphere = ~第 5 阶段。大气 v1：远高于地面的表面（墙、尖塔、远景）稍稍向区域的雾色淡化（高度 200 到 1024 像素）。强度以百分比计。~
+@ini.lighting.debug = ~0 光照，1 仅光照缓冲，2 往返（复制 + 画回，必须逐像素一致），3 衰减，4 关闭，5 发光遮罩（红）+ 泛光（绿），6 生物（紫）、引擎阴影圆斑（绿）、主影子（黄）。~
+@ini.gore.enabled = ~用材质命中效果代替引擎的血液动画：生物由什么构成（RESDATA.INI 的“armor”，由 pst_forever\assets\gore\hitmat.2da 细化）决定是血（血肉、皮革）、血和火花（身上的盔甲）、火花（维勒、构装体）、骨粉和骨片（莫特、骷髅）、碎砂（石头）、轻烟（灵体）、烟雾（暗影）还是余烬（伊格纳斯）。血和碎片作为污渍 / 碎屑落在角色脚下。0 = 原版：不安装任何挂钩。~
+@ini.gore.custom_blood = ~0 = 保留引擎的血液动画（挂钩只观察）。~
+@ini.gore.crits = ~致命一击保留自己的动画，并在上面加一层夸张的喷溅。~
+@ini.gore.linger = ~污渍或碎屑在地上停留的秒数；粒子大小，以百分比计；粒子上限。~
+@ini.gore.drips = ~会流血的受伤生物在生命低于 75 % 时往地上滴血。生命越低滴得越快（每秒半滴到 5 滴）。骨头、金属和灵体不会流血。~
+@ini.statusfx.enabled = ~状态效果以自己的画面绘制，而不是引擎的彩色脉动：恐惧 / 惊骇 = 持续期间一个紫色骷髅在头顶尖叫，震慑 = 一道闪电后星星绕头转，目盲 = 头部周围的闪光逐渐增多，中毒 = 毒液从胸口滴下，沉默 = 白色火花盘旋成一次爆发，魔法抗性挡下法术时生物周围出现蓝色光板组成的斗篷。定时法术的其他彩色光芒（困惑、嘲弄……）只闪现一下就停。只影响画面。0 = 原版。~
+@ini.statusfx.paralysis = ~麻痹的生物闪着黄色脉动光芒，直到能再次移动。~
+@ini.statusfx.damage = ~伤害命中：火焰 = 一团爆燃、身上的火焰、余烬和烟；魔法火焰 = 同样效果加白热火球、金色火焰且无烟；寒冷 = 迸飞的冰片、霜尘和雾气；魔法寒冷 = 同样效果加碎冰块；电击 = 在身上爬行的电弧和火花；酸 = 粘在胸口、往下流并滴落；毒 = 一团绿雾；震慑 = 紫色闪光。武器伤害和普通魔法不显示。效果随伤害增大：低于 5 小，10 中等，20 或以上为完整效果。~
+@ini.statusfx.damage_light = ~开启 [lighting] 时，每次命中还会以其颜色短暂照亮生物周围的场景。~
+@ini.statusfx.distortion = ~空气随上述效果扭曲：火上的热浪、强力火焰命中的冲击波、寒冷上方的霜气。~
+@ini.statusfx.spell_distortion = ~游戏自身的火焰、爆炸和寒冷法术也一样（pst_forever\assets\statusfx\spellwarp.tsv）。需要 distortion=1 和 [lighting]。~
+@ini.statusfx.resist = ~引擎报告“法术被抵抗”时出现法术斗篷。~
+@ini.statusfx.resist_sound = ~同时播放 pst_forever\sounds\spell_resist.wav。~
+@ini.statusfx.glow_seconds = ~定时法术的其他彩色光芒停留的秒数（0 = 按引擎绘制的样子保留）。~
+@ini.statusfx.repeat = ~目盲、中毒和沉默在持续期间每隔这么多秒重新播放效果（0 = 一次）。~
+@ini.statusfx.size = ~效果大小，以百分比计。~
+@ini.cinematic.keep_ui = ~PST 的大型法术（折磨之斧、折磨符文、天界军势、死亡之箭、机械境大炮……）播放时会停住世界。在此期间把动作栏、头像和回合制面板留在屏幕上（法术结束前游戏仍不接受点击，和原版一样）。0 = 原版：界面隐藏。~
+@ini.cinematic.no_zoom = ~1 = 法术不拉近镜头（折磨符文、律令：死亡、刃暴、沙漠地狱……）；镜头仍然跟随。死亡之箭、冥河冰暴、机械境大炮、天界军势和深渊之怒无论如何都会缩放：它们的画面是为拉近视角绘制的，不缩放会被截断。0 = 全部缩放，和原版一样。~
+@ini.cinematic.fit_zoom = ~这些缩放会适配宽屏（冥河冰暴原本两侧留黑边），法术结束后视角回到你原来的缩放。0 = 原版。~
+@ini.cinematic.tint_end = ~法术造成的屏幕色调总会消退。游戏中，夜里命中的地狱之球会让屏幕永远变成橙色。0 = 原版。~
+@ini.cinematic.soft_flash = ~把法术的全屏彩色闪光（折磨之斧每一击的蓝光、召唤闪电的白光、刃暴、虫群诅咒、律令：目盲……）半透明地画在场景上，而不是一整帧纯色。折磨符文、流星风暴轰炸和天界军势的白屏也变成覆盖场景（而不是界面）的白纱。0 = 原版纯色闪光。~
+@ini.cinematic.flash_strength = ~这些闪光的强度，以百分比计：100 = 纯色（原版），40 = 60 % 透明，20 = 淡淡的色调。~
+@ini.cinematic.floor_light = ~魔法飞弹、力场飞弹、元素打击、球状闪电、火焰之舌和怒火之域下方地面上的灰色光斑：2 = 无光斑，1 = 飞弹的颜色，0 = 原版（灰色）。~
+@ini.party.enabled = ~8 人队伍：无名氏和全部七位同伴同时在队（引擎的队伍数组被移动并扩大到 8 个位置；加入、离开、脚本、存档和头像都使用引擎自身的代码）。0 = 原版。size=8 也会给头像 8 个位置：BG3 列（[tbc] bg3_layout）或经典底部栏（8 人队伍时其按钮向外移开，为八人腾出位置，不管你实际有几人；在 4:3 屏幕上头像会变小）。仅限单人游戏。~
+@ini.party.formation8 = ~8 点阵型：引擎的阵型只有 7 个位置；第 8 名队员原本停在相对领队的原处（朝向随意）。1 = 每个阵型都有第 8 个位置和朝向。~
+@ini.party.player_series = ~少数对话会依次为每名队员做某事（梅贝丝和许愿卷轴的完全治疗、一个让所有人停下的传送门场景）。1 = 第 7、第 8 名队员也会得到。~
+@ini.rolls.die_3d = ~掷骰面板（对话和开锁检定）的 d20 是即时 3D 骰子：翻滚，落在掷出的面上，转过来显示总计。0 = 预渲染的 BAM 骰子。~
+@ini.dialogue.rolls = ~BG3 风格的属性检定：仅因无名氏的力量/敏捷/体质/智力/感知/魅力太低而隐藏的回答会以模糊样式列出；点击它掷 d20 +（属性 - 10）/ 2，对抗 max(10,（需要值 - 10）* 2)（天然 20 成功，1 失败）。成功会让该节点的回答像属性达到需要值那样开放，仅限这个节点。掷骰时播放成功/失败音效。0 = 原版：不安装挂钩。~
+@ini.locks.rolls = ~BG3 风格的开锁检定：队员走到上锁的门或箱子前开锁（盗贼技能）或砸开（攻击光标）时，会弹出 d20 掷骰面板（游戏暂停）。开锁：d20 + 开锁 / 5 + 幸运，对抗 10 + 难度 / 5。砸锁：d20 +（力量 - 10）/ 2（18/xx 时 +1 到 +3）+ 幸运，对抗 12 + 难度 / 4。天然 20 打开，1 失败。难度 100 的锁需要它的钥匙（原版）。0 = 原版。~
+@ini.locks.retry_hours = ~检定失败后，该角色要过这么多游戏小时才能再试同一把锁（休息会过 8 小时）。0 = 立即重试。~
+@ini.locks.container_colors = ~里面没东西的容器显示灰色轮廓（指向它、按住 Tab 或使用显示细节按钮时）。有物品的保持平常的青色。0 = 原版。~
+@ini.hires.areas = ~高清区域：在 pst_forever\assets\hires 中有放大版本（TIS + PVRZ 页，x4）的区域用它代替原来 64 像素的图块绘制。没有的区域保持原样。0 = 原版。~
+@ini.hires.portraits = ~高清头像：物品栏的纸娃娃、角色表头像和底部栏的面孔来自 pst_forever\assets\hires\portraits。文件不在时显示原版。0 = 原版。~
+@ini.hires.sprites = ~高清生物精灵：在 pst_forever\assets\hires\sprites（.HDS，x4）中有放大版本的生物用它绘制，色调、光照和墙壁遮挡不变。其他生物保持原样。0 = 原版。~
+@ini.hires.effects = ~高清法术效果：在 pst_forever\assets\hires\effects（.HDS，x4）中有放大版本的效果用它绘制，混合、辉光和时机不变。其余保持原样。0 = 原版。~
+@ini.hires.animations = ~高清区域动画：蜡烛、火焰、传送门、机械等，来自 pst_forever\assets\hires\anims（.HDS，x4），为匹配高清区域而制作。其余保持原样。0 = 原版。~
+@ini.hires.cache_mb = ~高清生物和效果的内存，以 MB 计。0 = 自动：模组在游戏启动时查看空闲内存和显存，选一个合适的大小（最多 6144；日志会写明选了多少及原因）。其他数字按你的设置使用，所以在 16 GB 内存或集成显卡的电脑上设得很大，游戏可能会自行关闭。~
+@ini.hires.preload_area = ~你到达时在后台加载地图上每个生物的每个动画（以及它的光照深度），这样战斗中不会从硬盘读取。0 = 每个在第一次绘制时加载。~
+@ini.hires.preload_effects = ~进入游戏后在后台加载所有高清法术效果和区域动画，包括中间帧约 3.7 GB。缓存占满 85% 时停止；其余在绘制时加载。0 = 每个在第一次绘制时加载。~
+@ini.hires.preload_pages = ~你到达时在后台从硬盘读取区域的高清图像。地图一次显示整个区域，所以没有这个功能时，在某区域第一次打开地图会在加载时卡顿。0 = 第一次绘制时加载。~
+@ini.menu.title = ~主菜单显示“Torment Forever”：标题牌上用 FOREVER 代替“Enhanced Edition”。0 = 原版。~
+@ini.menu.reveal_button = ~显示细节：底部栏右端上方的一个小放大镜按钮（平板界面的按钮）。点一下会像按住 Tab 那样高亮容器、门和物品，直到再点一次。0 = 无按钮。~
+@ini.menu.ingame_options = ~游戏选项界面（游戏中）和主菜单选项列表中的 PST Forever 按钮。它会打开一个面板，让你不离开游戏就能开关本模组的功能并修改数值。大多数更改立即生效；标有 * 的在下次启动游戏时生效。0 = 无按钮。~
+@ini.text.world_size = ~世界上的文字（点击“?”信息点，以及其他浮动的世界文字：脚本的 DisplayText 消息、暂停提示、浮动战斗文字）保持引擎自身的世界文字大小，在游戏字体大小滑块的任何位置上都比对话、日志和菜单小：滑块同时缩放两者，但世界文字用的是 10 号，界面用的是 14 号，所以永远对不上。1 = 以界面文字的大小绘制它们，一个滑块就能管全部。0 = 关闭：世界文字保持游戏自身字体设置给的大小。~
+@ini.text.language = ~本模组自身文字的语言：两个选项窗口、回合制界面及其消息、掷骰面板和朗读面板。auto = 当 pst_forever\lang 中有对应翻译时使用游戏自身的语言（它的 Baldur.lua），否则用英语。语言代码（de_DE、fr_FR、ru_RU……）可以手动选择。英语内置。下次启动游戏或选项窗口时生效。~
