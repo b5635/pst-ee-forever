@@ -436,6 +436,7 @@ With the layout switch on, party portraits move into a column on the left edge w
 @opt.tbc.hud.sub.tbc.card_death = ~Dead creatures' cards drop out of the turn order~
 @opt.tbc.hud.sub.tbc.card_grey = ~Grey cards for whoever already acted or can't act~
 @opt.tbc.hud.sub.tbc.card_statuses = ~Buffs and debuffs under the turn order cards~
+@opt.tbc.hud.sub.tbc.hide_journal = ~Journal and bestiary popups out of the way in a fight~
 @opt.tbc.hud.sub.tbc.hover_subtitle = ~Class or Hostile / Neutral under the card's name~
 @opt.tbc.hud.sub.tbc.hover_level = ~Level after the card's name~
 @opt.tbc.hud.sub.tbc.head_text = ~The game's name and health over the head when the card is hidden~
@@ -1073,6 +1074,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.card_death = ~A creature that dies: its turn order card fills red, drops down and fades, and the cards next to it slide together.~
 @ini.tbc.card_grey = ~Turn order cards go grey once that creature has had its turn this round, or while it can't act (asleep, stunned, held, knocked down). They get their colour back at its next turn.~
 @ini.tbc.card_statuses = ~Buffs and debuffs as small icons under each turn order card.~
+@ini.tbc.hide_journal = ~The journal and bestiary popups cover the fight HUD: while a turn-based fight runs they step out of the way (everything open when it steps out comes back after it). Off keeps them up during fights, like the game itself.~
 @ini.tbc.dice_panel = ~3D d20 for attack rolls above the bottom bar's left end: it spins while the attacker swings and lands on the engine's roll as "[d20] + modifier = total" (gold on a critical hit, red on a natural 1). Display only: attacks are never delayed by it. A helpless target is always hit and nothing is rolled: the die lies still and the box says so.~
 @ini.tbc.initiative_dice = ~Off by default. When a fight starts, everyone's initiative d10 gets thrown in from the edge of the screen. The dice tumble, bounce, sometimes knock into each other, and stop around the screen on the number that was rolled, with the owner's name under each. "Roll for initiative!" shows while they roll, and the turn order portraits appear once the dice are gone. Foes roll red dice and each companion has their own. It's only for show: the rolls and the turn order don't change.~
 @ini.tbc.initiative_dice_sounds = ~Dice sounds for the initiative throw (real recordings).~
