@@ -19,6 +19,18 @@ texts (dialogue, items, the journal) already come in the game's language from `d
   file lacks: English. The log's `text:` line says which language loaded and what it refused.
 - A language change needs a restart of the game (and of the options window).
 
+## The translations that ship
+
+`data/lang` has a translation for each language PST:EE comes in: `de_DE`, `fr_FR`, `pl_PL`, `ko_KR`, `pt_BR`,
+`it_IT`, `ru_RU`, `uk_UA`, `zh_CN` and `cs_CZ` (Czech is in the mobile release of the game). They are machine
+translations (Claude), checked only by `tools/lang.py check`, so a native speaker's review is very welcome:
+
+- Spell, place and character names are guesses; the game's own translation in `dialog.tlk` is the one to match.
+- The `engine.*` texts and `tbc.guard_match` are left out of all of them (they must be the exact words of that
+  language's `dialog.tlk`), so those messages show as they did before translations existed.
+- Check that each text fits where it shows (`pseudo` below shows where room is short) and that the in-game
+  fonts have every letter (Korean, Chinese, Cyrillic).
+
 ## Starting a translation
 
 ```

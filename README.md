@@ -191,7 +191,9 @@ removes its hooks completely.
 
 The mod's own texts (both options windows, the turn-based HUD, the roll panels) follow the game's language when a
 translation for it is installed in `pst_forever\lang`, and are English otherwise; `language` under `[text]` picks one by
-hand. English is the only one so far. Want to translate it? [`docs/TRANSLATING.md`](docs/TRANSLATING.md) shows how: one
+hand. Translations ship for every language the game has: German, French, Polish, Korean, Brazilian Portuguese,
+Italian, Russian, Ukrainian, Simplified Chinese and Czech. They are machine-made for now and want a native speaker's
+review. Want to improve one or add another? [`docs/TRANSLATING.md`](docs/TRANSLATING.md) shows how: one
 text file, no tools needed.
 
 ## Something went wrong?
