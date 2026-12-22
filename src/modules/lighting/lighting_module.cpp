@@ -2340,7 +2340,8 @@ void SpriteCheck(int vx, int vy, int vw, int vh, const ViewMap& vm, float to_phy
     for (int x = 0; x < vw; ++x) {
       // a self-lit creature's flagged pixels are in the buffer (for the cover gate) but take the floor's
       // lighting path: not "sprite buffer" pixels for this probe
-      const bool i = info[(size_t(y) * vw + x) * 4 + 1] >= 0.0f && info[(size_t(y) * vw + x) * 4 + 1] < 2047.5f;
+      const float g = info[(size_t(y) * vw + x) * 4 + 1];
+      const bool i = g >= 0.0f && !SpriteGSelfLit(g);
       const int cx = x + vx, cy = y + vy;
       const bool c = cx < g_cov_w && cy < g_cov_h && cov[(size_t(cy) * g_cov_w + cx) * 4 + 3] > 127;
       ni += i;
@@ -3190,7 +3191,7 @@ int __cdecl LuaMask(engine::LuaState* L) {
     if (ix >= 0 && iy >= 0 && ix < g_last_vw && iy < g_last_vh && ex >= 0 && ey >= 0 && ex < g_cap_w && ey < g_cap_h &&
         g_info_fbo && g_emis_fbo) {
       int prev = 0;
-      gl.GetIntegerv(0x8CA9 /*read framebuffer binding*/, &prev);
+      gl.GetIntegerv(0x8CAA /*read framebuffer binding*/, &prev);
       gl.BindFramebuffer(0x8CA8 /*read*/, g_info_fbo);
       gl.PixelStorei(kPackAlign, 4);
       gl.ReadPixels(ix, iy, 1, 1, kRgba, kFloat, ir);

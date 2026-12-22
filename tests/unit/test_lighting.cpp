@@ -997,3 +997,18 @@ TEST_CASE("lighting: DropPoolsNear removes only pool lights within reach") {
   CHECK(v.size() == 2 && v[0].kind == lighting::Kind::Fire && v[1].x == 300);
   CHECK(lighting::DropPoolsNear(&v, {}, 80) == 0);
 }
+
+// Issue #3: the GLSL in lighting_module.cpp writes and reads the self-lit flag as literals (the shaders are
+// strings); they must stay kSelfLitG and kSelfLitG - 0.5, or the composite stops telling Ignus's own
+// pixels from a creature drawn in front of him.
+TEST_CASE("lighting: the shaders' self-lit flag literals match kSelfLitG") {
+  std::ifstream f(PSTF_SOURCE_DIR "/src/modules/lighting/lighting_module.cpp", std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  const std::string s = ss.str();
+  CHECK(kSelfLitG == 2048.0f);
+  CHECK(s.find("g + u_self * 2048.0") != std::string::npos);            // the info shader writes it
+  CHECK(s.find("si.g >= 2047.5 ? 1.0 : 0.0") != std::string::npos);      // the composite's cover gate
+  CHECK(s.find("si.g >= 0.0 && si.g < 2047.5") != std::string::npos);    // the sprite path skips it
+  CHECK(s.find("GetIntegerv(0x8CA9") == std::string::npos);              // 0x8CA9 is a bind target, not a query
+}
