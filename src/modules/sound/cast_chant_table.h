@@ -11,7 +11,8 @@ struct ChantRow {
   uint8_t school;  // 1..8, 0 = no chant
 };
 
-inline constexpr ChantRow kChantTable[168] = {
+inline constexpr ChantRow kChantTable[169] = {
+    {"BACKSTAB", 0},  // casting graphic 0: a script or sub-spell, BG2 chants none
     {"BBRIDGE", 0},  // casting graphic 0: a script or sub-spell, BG2 chants none
     {"BDBBSHLD", 0},  // casting graphic 0: a script or sub-spell, BG2 chants none
     {"BDBUMP1", 0},  // casting graphic 0: a script or sub-spell, BG2 chants none

@@ -43,7 +43,7 @@ TEST_CASE("cast chant: PST school graphics follow their aura's school") {
 }
 
 TEST_CASE("cast chant: every PST spell is in the table, BG2 names win over the graphic") {
-  CHECK(sizeof(kChantTable) / sizeof(kChantTable[0]) == 168);  // every SPL of PST:EE 3.2.2 + PST-UB (cast_chants.py check)
+  CHECK(sizeof(kChantTable) / sizeof(kChantTable[0]) == 169);  // every SPL of PST:EE 3.2.2 + PST-UB + Hidden Gameplay Options (cast_chants.py check)
   CHECK(ChantSchool("SPWI107", 41) == 6);  // Magic Missile: invocation in both
   CHECK(ChantSchool("SPPR102", 43) == 7);  // Cure Light Wounds: BG2 SPPR103 is necromancy, the graphic says 04
   CHECK(ChantSchool("SPPR202", 43) == 7);  // Cure Moderate Wounds = BG2's Cure Medium Wounds
