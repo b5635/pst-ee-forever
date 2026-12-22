@@ -999,6 +999,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the confusion are cleared at the turn start. Log `tbc: X: confusion roll: ...`. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_confusion.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_confusion: ok|TEST FAIL' -Close -Timeout 200` (`tbc.confusion_turns=0` fails it:
   the toggle check). Probe `PSTF_Confusion([quiet])` -> rolls, last id, last action, confused turn now, hook in.
+- Missed Ice Knives (`[tbc] ice_knife`; pure `MissedKnives` in round_rules.h, `engine::InstallMissedKnives` on the class's AIUpdate vtable slot): 75 world
+  ticks on the ground, in a fight until the caster's next `BeginTurn`; it runs in everybody's turn and no turn waits for it. Engine fact: `OnArrival`
+  sets the melt time +0x3FC to 45 ticks per caster level, and the cold's THAC0 penalty lasts what is left of it, so we keep that number and only
+  zero it to melt. World ticks are half the `Maximum Frame Rate` (30 = 15 a second; this PC has 40, so 5 game seconds take 3.75 s). Test:
+  `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\ice_knife.lua -Env @{PSTF_TEST_TICK='1'} -Until 'ice_knife: ok|TEST FAIL' -Close -Timeout 200`
+  (`tbc.ice_knife=0` fails it: the toggle check). Probe `PSTF_IceKnives([quiet])` -> on, lying now, missed, melted, shattered, hook, x, y; log
+  `tbc: X: Ice Knife N missed|on the ground melted|shattered`.
+  Several knives in one turn: `tests\ingame\ice_knife_multi.lua` (same env, `-Until 'ice_knife_multi: ok|TEST FAIL'`). Engine fact: only a
+  hotbar cast (ReadySpell) sets the multi-fire spell number; after a scripted cast it is leftover memory, so `spell_suite -Only SPWI207` may
+  throw 1 knife instead of 5 (hp -5 for -35): do not commit that row.
 - Swarms (`[tbc] swarm`, `swarm_max`, `swarm_hp`; rules `src/modules/tbc/swarm.h`, grouping `Director::FormSwarm`): weak hostile neighbours of one kind
   in the turn order act at once; everybody keeps the initiative it rolled, anyone between two rats splits them. Kind = shown name, given once as a
   creature joins (combat.log `SWARM  X: swarms | has spells | too many HP beside the party | worth too much XP`, then `N act together: ..`): a test that

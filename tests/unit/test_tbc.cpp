@@ -1635,6 +1635,48 @@ TEST_CASE("tbc projectiles: theirs move in their caster's turn, one born outside
   CHECK(pace.free.empty());
 }
 
+TEST_CASE("tbc ice knife: a missed one lies 5 s in real time, in a fight until its caster's next turn") {
+  const int32_t knife = 100, tno = 1, foe = 2;
+  const int32_t engine_ticks = 45 * 7;  // caster level 7: 21 s in the engine
+  // Real time: 6 ticks of falling do not count, then 75 on the ground; the engine's time runs on (the cold's penalty).
+  MissedKnives rt;
+  int32_t left = engine_ticks;
+  uint32_t now = 1000;
+  CHECK(rt.Tick(knife, tno, false, false, now, &left));
+  for (int i = 0; i < 6; ++i) CHECK(!rt.Tick(knife, tno, false, false, ++now, &left));
+  for (int i = 0; i < 74; ++i) rt.Tick(knife, tno, true, false, ++now, &left);
+  CHECK(left == engine_ticks - 80);
+  CHECK(!rt.knives[knife].melted);
+  rt.Tick(knife, tno, true, false, ++now, &left);
+  CHECK(left == 0 && rt.knives[knife].melted);
+  // In a fight: 2000 ticks of other turns change nothing; another creature's turn neither; the caster's next one does.
+  MissedKnives f;
+  left = engine_ticks, now = 1000;
+  f.Tick(knife, tno, true, true, now, &left);
+  for (int i = 0; i < 2000; ++i) f.Tick(knife, tno, true, true, ++now, &left);
+  CHECK(left == engine_ticks);
+  CHECK(f.CasterTurn(foe) == 0);
+  f.Tick(knife, tno, true, true, ++now, &left);
+  CHECK(left == engine_ticks);
+  CHECK(f.CasterTurn(tno) == 1);
+  f.Tick(knife, tno, true, true, ++now, &left);
+  CHECK(left == 0 && f.knives[knife].melted);
+  // The fight ends first: 5 seconds from then on. A pause that takes the clock a tick back adds nothing.
+  MissedKnives e;
+  left = engine_ticks, now = 1000;
+  for (int i = 0; i < 300; ++i) e.Tick(knife, tno, true, true, ++now, &left);
+  e.Tick(knife, tno, true, false, now - 1, &left);
+  CHECK(left == engine_ticks);
+  e.Tick(knife, tno, true, false, now + 73, &left);
+  CHECK(left > 0);
+  e.Tick(knife, tno, true, false, now + 74, &left);
+  CHECK(left == 0);
+  // A loaded game may hand the same id to another knife: it starts anew.
+  left = engine_ticks;
+  CHECK(e.Tick(knife, foe, true, false, 100, &left));
+  CHECK(left == engine_ticks && e.knives.size() == 1);
+}
+
 TEST_CASE("tbc status: a glow that outlasts the buff does not stretch its icon, a glow alone is no status") {
   // Blessing (SPPR101) as seen in game: op130 bless 450 ticks left, op9 glow 480 (tbc_spells_all, 2026-11-25)
   StatusEffect bless, glow;

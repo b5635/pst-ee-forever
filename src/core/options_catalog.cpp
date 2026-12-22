@@ -716,6 +716,9 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"tbc.nudge_sees", "Idle foes skip the invisible",
        "A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility "
        "still protects you."},
+      {"tbc.ice_knife", "Missed Ice Knives lie for one round",
+       "An Ice Knife that misses stays on the ground for 5 seconds, or until its caster's next turn in a turn-based "
+       "fight. Anyone who comes near sets it off, your side too. Off uses the game's own time, 3 seconds per caster level."},
       {"tbc.handback_attack", "Foes keep fighting in real time",
        "When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, "
        "so they don't just stand there."},
@@ -1029,6 +1032,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.neutral_stands", {"tbc.enabled"}},
       {"tbc.nudge_sees", {"tbc.enabled"}},
       {"tbc.confusion_turns", {"tbc.enabled"}},
+      {"tbc.ice_knife", {"tbc.enabled"}},
       {"tbc.handback_attack", {"tbc.enabled"}},
       {"tbc.inventory_items", {"tbc.enabled"}},
       {"tbc.start_sees", {"tbc.enabled"}},

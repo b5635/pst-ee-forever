@@ -357,6 +357,11 @@ struct State : Turn {
   bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
   bool confusion_turns = true;       // [tbc] confusion_turns: one confusion roll per turn, nobody commands the confused
   bool confusion_hook = false;       // the engine's confusion die goes through us
+  bool ice_knife = true;             // [tbc] ice_knife: a missed Ice Knife lies for 5 s, in a fight for one round
+  bool knife_hook = false;
+  MissedKnives knives;
+  int knives_missed = 0, knives_melted = 0, knives_shattered = 0;  // since install (probe PSTF_IceKnives)
+  int knife_x = 0, knife_y = 0;
   int confusion_rolls = 0;           // since install (probe PSTF_Confusion)
   int32_t confusion_id = -1;         // ... the last one: who, and the action it picked
   uint16_t confusion_action = 0;
@@ -445,6 +450,7 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
   Pending n;
   for (const auto& o : engine::AllObjects()) {
     if (o.source != id || o.area != area || o.type != 0) continue;  // CProjectile* (type 0, caster +0x68)
+    if (g.ice_knife && engine::KnifeOnGround(o.id)) continue;  // it lies there for the round: nobody waits for it
     if (!engine::ProjectileLingers(o.id)) ++n.flying;
     else if (!g.pulses.Spent(o.id)) ++n.lingering;
   }
@@ -1359,6 +1365,7 @@ void BeginTurn(int32_t next) {
   g.current = next;
   g.turn_w0 = g.last_time;
   g.follow = false;
+  g.knives.CasterTurn(next);  // its missed Ice Knives have lain for their round
   if (g.round_effects) {
     for (int32_t p : LingeringOf(next)) {
       g.pulses.NewRound(p);
@@ -6314,6 +6321,46 @@ int __cdecl LuaConfusion(engine::LuaState* L) {
   engine::LuaPushBool(L, g.confusion_hook);
   return 5;
 }
+// A missed Ice Knife's update (round_rules.h MissedKnives).
+bool KnifeTick(engine::MissedKnife* k) {
+  if (!g.ice_knife) return false;
+  g.knife_x = k->x, g.knife_y = k->y;
+  uint32_t now = 0;
+  if (!engine::WorldTime(&now, nullptr)) return false;
+  const bool fight = g.running && Contains(g.in, k->caster);
+  if (g.knives.Tick(k->id, k->caster, k->on_ground, fight, now, &k->left)) {
+    ++g.knives_missed;
+    const std::string until = fight ? "until the caster's next turn" : "for 5 s";
+    Log("tbc: %s: Ice Knife %X missed: it lies near %d,%d %s", Who(k->caster).c_str(), static_cast<unsigned>(k->id), k->x, k->y,
+        until.c_str());
+    if (fight) CLog("SPELL", Name(k->caster) + ": the Ice Knife missed and lies on the ground " + until);
+  }
+  return true;
+}
+void KnifeGone(int32_t id) {
+  const auto it = g.knives.knives.find(id);
+  if (it == g.knives.knives.end()) return;
+  const MissedKnives::Knife k = it->second;
+  g.knives.knives.erase(it);
+  ++(k.melted ? g.knives_melted : g.knives_shattered);
+  const std::string how = !k.melted ? "shattered: somebody came near" : k.round_over ? "melted: its round is over" : "melted after 5 s";
+  Log("tbc: %s: Ice Knife %X on the ground %s", Who(k.caster).c_str(), static_cast<unsigned>(id), how.c_str());
+  if (g.running) CLog("SPELL", Name(k.caster) + ": the Ice Knife on the ground " + how);
+}
+// PSTF_IceKnives([quiet]) -> on, on the ground or falling now, missed, melted, shattered since the start, hook in, x, y of
+// the last one to miss.
+int __cdecl LuaIceKnives(engine::LuaState* L) {
+  const int now = static_cast<int>(g.knives.knives.size());
+  if (engine::LuaNumberArg(L, 1, 0) == 0)
+    Log("lua: PSTF_IceKnives -> on %d, now %d, missed %d, melted %d, shattered %d, hook %d", g.ice_knife ? 1 : 0, now,
+        g.knives_missed, g.knives_melted, g.knives_shattered, g.knife_hook ? 1 : 0);
+  engine::LuaPushBool(L, g.ice_knife);
+  for (int v : {now, g.knives_missed, g.knives_melted, g.knives_shattered}) engine::LuaPushNumber(L, v);
+  engine::LuaPushBool(L, g.knife_hook);
+  engine::LuaPushNumber(L, g.knife_x);
+  engine::LuaPushNumber(L, g.knife_y);
+  return 8;
+}
 // PSTF_PreviewPts(x, y) -> "x,y;x,y;..." of the leader's preview path to world point x,y (probe), and
 // PSTF_EnginePath(id) -> the same for the engine's current walk path of that creature.
 int __cdecl LuaPreviewPts(engine::LuaState* L) {
@@ -6459,6 +6506,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   else if (id == "tbc.hide_journal") g.hide_journal = on;
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
+  else if (id == "tbc.ice_knife") g.ice_knife = on;
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -6475,6 +6523,7 @@ void RegisterLiveTbc() {
   if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
   if (g_rat_hook) RegisterLive("tbc.rat_pass", &LiveTbc);
   if (g.confusion_hook) RegisterLive("tbc.confusion_turns", &LiveTbc);
+  if (g.knife_hook) RegisterLive("tbc.ice_knife", &LiveTbc);
   if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
   if (g.hud)
     RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
@@ -6545,6 +6594,7 @@ bool InstallTbc(const IniMap& ini) {
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
   g.confusion_turns = IniBool(ini, "tbc.confusion_turns", true);
+  g.ice_knife = IniBool(ini, "tbc.ice_knife", true);
   g.nudge_sees = IniBool(ini, "tbc.nudge_sees", true);
   g.handback_attack = IniBool(ini, "tbc.handback_attack", true);
   g.inventory_items = IniBool(ini, "tbc.inventory_items", true);
@@ -6642,6 +6692,8 @@ bool InstallTbc(const IniMap& ini) {
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
   if (g.round_effects) engine::SetProjectileGate(&ProjectileRuns);
+  g.knife_hook = engine::InstallMissedKnives(&KnifeTick, &KnifeGone);
+  if (!g.knife_hook) Log("tbc: Ice Knife code differs from the manifest: missed knives stay as the game has them");
   g.items = engine::InstallItemUseHooks();
   if (engine::InstallInventoryUseHook(&InventoryGate)) RegisterLive("tbc.inventory_items", &LiveTbc);
   else Log("tbc: inventory potion hook differs: potions drunk on the inventory screen take no action");
@@ -6829,6 +6881,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AttackSpots", &LuaAttackSpots);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
   dev::AddLuaFunction("PSTF_Confusion", &LuaConfusion);
+  dev::AddLuaFunction("PSTF_IceKnives", &LuaIceKnives);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
   RegisterLiveTbc();

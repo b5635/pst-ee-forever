@@ -682,10 +682,36 @@ bool LingeringFn(uint64_t fn, uint64_t o) {
          R<int32_t>(o + sym::kOffProjArrived) != 0;
 }
 
+MissedKnifeFn g_knife_tick = nullptr;
+KnifeGoneFn g_knife_gone = nullptr;
+
+bool KnifeMissed(uint64_t fn, uint64_t o) {
+  return g_knife_tick && fn == sym::kImageBase + sym::kRvaIceKnifeAI && R<int32_t>(o + sym::kOffIceKnifeTarget) == -1 &&
+         R<uint32_t>(o + sym::kOffIceKnifeMelt) != 0;
+}
+
+// True: the update of a missed knife is done here.
+bool MissedKnifeUpdate(void* obj, uint64_t o, ObjFn orig) {
+  const uint64_t g = GameObject();
+  if (!g || !KnifeMissed(reinterpret_cast<uint64_t>(orig), o)) return false;
+  const uint32_t now = R<uint32_t>(g + 0x7820);
+  MissedKnife k;
+  k.id = R<int32_t>(o + sym::kOffSpriteId), k.caster = R<int32_t>(o + sym::kOffProjSource);
+  k.on_ground = R<int32_t>(o + sym::kOffIceKnifeZ) == 0;
+  k.x = R<int32_t>(o + sym::kOffSpritePosX), k.y = R<int32_t>(o + sym::kOffSpritePosY);
+  k.left = static_cast<int32_t>(R<uint32_t>(o + sym::kOffIceKnifeMelt) - now);
+  if (!g_knife_tick(&k)) return false;
+  W<uint32_t>(o + sym::kOffIceKnifeMelt, now + static_cast<uint32_t>(std::max(k.left, 0)));
+  orig(obj);  // may delete the knife: only its id is used from here on
+  if (!LookupObject(k.id) && g_knife_gone) g_knife_gone(k.id);
+  return true;
+}
+
 void __fastcall HookProjAI(void* obj) {
   const uint64_t o = reinterpret_cast<uint64_t>(obj);
   const auto it = g_proj_orig.find(R<uint64_t>(o));
   if (it == g_proj_orig.end()) return;  // cannot happen: only hooked vtables call here
+  if (MissedKnifeUpdate(obj, o, it->second)) return;
   if (g_proj_gate) {
     const uint64_t fn = reinterpret_cast<uint64_t>(it->second);
     const bool lingers = LingeringFn(fn, o);
@@ -713,6 +739,23 @@ bool HookVtable(uint64_t vtbl) {
 }  // namespace
 
 void SetProjectileGate(ProjGateFn run) { g_proj_gate = run; }
+
+bool InstallMissedKnives(MissedKnifeFn tick, KnifeGoneFn gone) {
+  if (!AllOk({sym::kRvaIceKnifeAI, sym::kRvaIceKnifeMiss, sym::kRvaIceKnifeMeltSet, sym::kRvaIceKnifeMeltRead})) return false;
+  // Its class is hooked here, not when the first one flies: real time never calls WatchProjectiles.
+  if (!g_proj_orig.count(sym::kVaIceKnifeVtbl) &&
+      R<uint64_t>(sym::kVaIceKnifeVtbl + sym::kVtblObjAIUpdate) != sym::kImageBase + sym::kRvaIceKnifeAI)
+    return false;
+  if (!HookVtable(sym::kVaIceKnifeVtbl)) return false;
+  g_knife_tick = tick, g_knife_gone = gone;
+  return true;
+}
+
+bool KnifeOnGround(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p || R<uint64_t>(p) != sym::kVaIceKnifeVtbl) return false;
+  return KnifeMissed(sym::kImageBase + sym::kRvaIceKnifeAI, p) && R<int32_t>(p + sym::kOffIceKnifeZ) == 0;
+}
 
 bool ProjectileLingers(int32_t projectile) {
   const uint64_t p = LookupObject(projectile);

@@ -209,6 +209,9 @@ kOffStatNumAttacks	0x12	CDerivedStats: CDerivedStatsTemplate::m_nNumberOfAttacks
 kOffWorldBored	0xa8	CScreenWorld: m_boredCount
 kOffSpriteSequence	0x4428	CGameSprite: m_nSequence
 kOffGameState	0x78b0	CInfGame: m_nState
+kOffIceKnifeTarget	0x6c	-
+kOffIceKnifeZ	0x14	-
+kOffIceKnifeMelt	0x3fc	-
 kOffPstFreezeOwner	0x674	-
 kOffProjArrived	0x3e8	CProjectile: (past its end)
 kOffEntryReplies	0x8	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_pData

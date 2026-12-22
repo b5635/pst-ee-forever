@@ -313,4 +313,50 @@ struct ProjectilePace {
   void Clear() { free.clear(); }
 };
 
+// Ice Knives that missed and lie on the ground ([tbc] ice_knife). Out of a fight one lies for 5 seconds; in a fight for one
+// round: it melts when its caster's next turn starts, however long the turns in between take. Until then whoever comes
+// near sets it off, in anybody's turn. The engine's own time (3 s per caster level) is only how long the cold's penalty to
+// hit lasts, so that number keeps running as the engine has it, and stands still in a fight like every other effect.
+struct MissedKnives {
+  static constexpr int32_t kGroundTicks = kRoundTicks5s;
+  struct Knife {
+    int32_t caster = -1;
+    uint32_t last = 0;       // world tick of its last update
+    int32_t lain = 0;        // ticks on the ground out of a fight
+    int32_t left = 0;        // the engine's ticks still to go
+    bool round_over = false;  // its caster's next turn has started
+    bool melted = false;
+  };
+  std::map<int32_t, Knife> knives;  // projectile id
+  // Not updated for this long, or a clock that went back further: its area or its game is gone (ids are used again).
+  static constexpr int32_t kStaleTicks = 150;
+  static bool Stale(const Knife& k, uint32_t now) {
+    const int32_t d = static_cast<int32_t>(now - k.last);
+    return d > kStaleTicks || d < -kStaleTicks;
+  }
+  // One update. `in_fight`: its caster takes turns now. `left`: the engine's ticks to go, in and out; 0 = melt now.
+  // Returns true for a knife not seen before.
+  bool Tick(int32_t id, int32_t caster, bool on_ground, bool in_fight, uint32_t now, int32_t* left) {
+    for (auto i = knives.begin(); i != knives.end();) i = Stale(i->second, now) ? knives.erase(i) : std::next(i);
+    const auto [it, fresh] = knives.try_emplace(id);
+    Knife& k = it->second;
+    const int32_t dt = fresh || now < k.last ? 0 : static_cast<int32_t>(now - k.last);
+    if (fresh) k.caster = caster, k.left = *left;
+    k.last = now;
+    if (!in_fight) {
+      k.left = std::max(k.left - dt, 1);
+      if (on_ground) k.lain += dt;
+    }
+    k.melted = on_ground && (k.round_over || k.lain >= kGroundTicks);
+    *left = k.melted ? 0 : k.left;
+    return fresh;
+  }
+  int CasterTurn(int32_t caster) {  // -> how many of its knives melt now
+    int n = 0;
+    for (auto& [id, k] : knives)
+      if (k.caster == caster && !k.round_over) k.round_over = true, ++n;
+    return n;
+  }
+};
+
 }  // namespace pstf::tbc

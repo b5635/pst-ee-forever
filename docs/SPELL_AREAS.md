@@ -109,5 +109,6 @@ table does not know, for example after installing another mod.
 
 - Cone of Cold aimed closer than about 32 px has no cone at all in the engine and hits nobody, so nothing is shown.
 - Ice Knife shatters over a 60 px circle where it hits, and that takes everyone, your side too. When the throw misses, the knife
-  drops behind the target and lies there for a while; it goes off for whoever steps within 47 px of it. The preview shows the hit.
+  drops behind the target and lies there for 5 seconds, or until its caster's next turn in a turn-based fight (`[tbc] ice_knife`;
+  3 seconds per caster level in the engine); it goes off for whoever steps within 47 px of it. The preview shows the hit.
 - Swarm Curse stops on its last whole step of flight, up to about 28 px short of its target. The size is right at every level.

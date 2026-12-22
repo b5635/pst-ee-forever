@@ -125,6 +125,19 @@ using ProjGateFn = bool (*)(int32_t caster, int32_t projectile, bool lingers);
 void SetProjectileGate(ProjGateFn run);
 bool ProjectileLingers(int32_t projectile);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
+// An Ice Knife that missed (symbols.h "Ice Knife's miss") asks `tick` before each of its updates and runs in anyone's turn,
+// past the gate above. `left` = world ticks until it melts: the engine's on the way in, ours on the way out (<= 0 melts
+// it now). False = the knife is the engine's (and the gate's), nothing changed. `gone`: it is no longer in the area.
+struct MissedKnife {
+  int32_t id = -1, caster = -1;
+  bool on_ground = false;  // it has finished falling
+  int x = 0, y = 0;
+  int32_t left = 0;
+};
+using MissedKnifeFn = bool (*)(MissedKnife* k);
+using KnifeGoneFn = void (*)(int32_t id);
+bool InstallMissedKnives(MissedKnifeFn tick, KnifeGoneFn gone);
+bool KnifeOnGround(int32_t projectile);  // a missed Ice Knife that lies on the ground
 
 // --- pacing --------------------------------------------------------------------------------------
 // Everyone runs: PST character animations through their own SetRunning(1); other animations get

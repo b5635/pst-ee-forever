@@ -1537,6 +1537,19 @@ constexpr uint32_t kRvaGlobeAI = 0x273030;
 // countdown; in a fight they ran in world time (burns in anyone's turn): a lingering object like a cloud.
 inline constexpr uint8_t kConflagAIBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x55, 0x57};
 constexpr uint32_t kRvaConflagAI = 0x26DC30;
+// Ice Knife's miss: CPsSpellIceKnife::OnArrival (lin 2FBD70 / win 14028FD50) sets the target (+0x6C) to -1 (14028FEBF)
+// and the melt time +0x3FC = world time (CInfGame +0x7820) + 45 ticks per caster level (14028FEF2; the constructor
+// leaves it 0). AIUpdate (lin 30C3C0 / win 140273DE0, vtable 140633DA0) then lets the knife fall (z +0x14 to 0) and looks
+// for creatures within its reach (CheckForTargets) every tick until world time >= +0x3FC (140273F17), when it melts.
+// CheckForTargets makes the cold's THAC0 penalty last the time left until +0x3FC (at a hit: 3 s per caster level).
+inline constexpr uint8_t kIceKnifeAIBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x70, 0x48, 0x8B, 0x05};
+inline constexpr uint8_t kIceKnifeMissBytes[] = {0xC7, 0x43, 0x6C, 0xFF, 0xFF, 0xFF, 0xFF};
+inline constexpr uint8_t kIceKnifeMeltSetBytes[] = {0x44, 0x89, 0x83, 0xFC, 0x03, 0x00, 0x00};
+inline constexpr uint8_t kIceKnifeMeltReadBytes[] = {0x8B, 0x87, 0xFC, 0x03, 0x00, 0x00};
+constexpr uint32_t kRvaIceKnifeAI = 0x273DE0, kRvaIceKnifeMiss = 0x28FEBF, kRvaIceKnifeMeltSet = 0x28FEF2,
+                   kRvaIceKnifeMeltRead = 0x273F17;
+constexpr uint64_t kVaIceKnifeVtbl = 0x140633DA0ull;
+constexpr uint32_t kOffIceKnifeTarget = 0x6C, kOffIceKnifeZ = 0x14, kOffIceKnifeMelt = 0x3FC;
 // The game freeze owner: g_PST +0x674 (sub_14025AB10 = CPlanescape::SetGameFreeze stores the projectile id, -1 none).
 // PST's cinematic spells (Celestial Host, Elysium's Fires, Mechanus Cannon, Blacksphere, Blade Storm, Howl...) take it
 // and freeze the world while they play: CPsSpellCelestialHost::AIUpdate 140268F1C `cmp [r10+674h], eax`.
@@ -2074,6 +2087,10 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CPsSpellSwarmCurse::AIUpdate", kRvaSwarmAI, kSwarmAIBytes, "lin 2F8E30 / win 1402783F0"),
     PSTF_SYM("CPsSpellGlobeOfInvulnerability::AIUpdate", kRvaGlobeAI, kGlobeAIBytes, "lin 302560 / win 140273030"),
     PSTF_SYM("CPsSpellConflagration::AIUpdate", kRvaConflagAI, kConflagAIBytes, "lin 2FE640 / win 14026DC30"),
+    PSTF_SYM("CPsSpellIceKnife::AIUpdate", kRvaIceKnifeAI, kIceKnifeAIBytes, "lin 30C3C0 / win 140273DE0"),
+    PSTF_SYM("CPsSpellIceKnife::OnArrival.miss", kRvaIceKnifeMiss, kIceKnifeMissBytes, "lin 2FBD70 / win 14028FEBF"),
+    PSTF_SYM("CPsSpellIceKnife::OnArrival.melt", kRvaIceKnifeMeltSet, kIceKnifeMeltSetBytes, "lin 2FBD70 / win 14028FEF2"),
+    PSTF_SYM("CPsSpellIceKnife::AIUpdate.melt", kRvaIceKnifeMeltRead, kIceKnifeMeltReadBytes, "lin 30C3C0 / win 140273F17"),
     PSTF_SYM("CPsSpellCelestialHost::AIUpdate.freeze", kRvaFreezeOwnerCmp, kFreezeOwnerBytes, "lin 302B20 / win 140268F1C"),
     PSTF_SYM("CProjectileArea.arrived", kRvaAreaArrived, kAreaArrivedBytes, "win 140262222"),
     PSTF_SYM("CPsSpellSwarmCurse.arrived", kRvaSwarmArrived, kSwarmArrivedBytes, "win 140278422"),

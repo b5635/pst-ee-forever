@@ -877,6 +877,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.neutral_stands.text = ~A neutral pulled into a fight whose script does nothing just stands, like in real time, instead of attacking you.~
 @row.tbc.nudge_sees.label = ~Idle foes skip the invisible~
 @row.tbc.nudge_sees.text = ~A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility still protects you.~
+@row.tbc.ice_knife.label = ~Missed Ice Knives lie for one round~
+@row.tbc.ice_knife.text = ~An Ice Knife that misses stays on the ground for 5 seconds, or until its caster's next turn in a turn-based fight. Anyone who comes near sets it off, your side too. Off uses the game's own time, 3 seconds per caster level.~
 @row.tbc.handback_attack.label = ~Foes keep fighting in real time~
 @row.tbc.handback_attack.text = ~When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, so they don't just stand there.~
 @row.tbc.inventory_items.label = ~Inventory potions use your action~
@@ -1130,6 +1132,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.neutral_stands = ~A neutral creature drawn into a fight (it was attacked or targeted) whose own script picks nothing on its turn stands, as it would in real time. 0 = it is ordered to attack the nearest party member, like a hostile.~
 @ini.tbc.nudge_sees = ~A hostile creature whose script picks nothing is ordered to attack the nearest party member it can see: an invisible one (no see invisible / true sight) is skipped, as its script's See() would skip it. 0 = it goes for the nearest anyway.~
 @ini.tbc.confusion_turns = ~A confused creature acts on the game's own confusion roll, once each turn: it stands around, attacks whoever is near or wanders off. Nobody commands it, so you can't give a confused party member orders. 0 = the roll keeps its 5 second clock, so many turns pass with nothing happening, and you still control confused party members.~
+@ini.tbc.ice_knife = ~An Ice Knife that misses lies on the ground for 5 seconds, in a turn-based fight for one round (it melts when its caster's next turn starts). Whoever comes near it in that time sets it off, friend or foe. 0 = the game's own time, 3 seconds per caster level, and in a turn-based fight the knife does nothing outside its caster's turn.~
 @ini.tbc.handback_attack = ~Switching to real time in the middle of a fight: each foe that has nothing to do right then is ordered to attack the nearest party member it can see, so the fight goes on. 0 = they stand until their own scripts pick something.~
 @ini.tbc.inventory_items = ~Drinking a potion on the inventory screen in a turn-based fight is the turn's action, and only the character whose turn it is can do it. 0 = inventory potions are free, as before.~
 @ini.tbc.start_sees = ~A hostile starts or joins a fight only if a party member sees it (walls and closed doors block sight) or it is already fighting the party. 0 = by distance alone (guards behind a closed door start a fight).~

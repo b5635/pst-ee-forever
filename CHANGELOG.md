@@ -14,6 +14,12 @@ New ini keys get their defaults the next time the game starts or the options win
   New `[spellarea]` section: `preview`, `dim_outside`, `dark`, `marks`, all on the Combat page and live in game.
   The idea and the look come from tapahob's BG2RadarOverlay.
 
+### Changed
+- **A missed Ice Knife stays on the ground for 5 seconds**, or for one round in a turn-based fight: it melts when its
+  caster's next turn starts. Anyone who comes near sets it off, your side too. The game's own time was 3 seconds per
+  caster level, and in turn-based fights the knife held up its caster's turn and then did nothing in anybody else's.
+  `[tbc] ice_knife`, on by default.
+
 ### Fixed
 - **Confusion works in turn-based fights.** You could still give orders to a confused party member, attacks ordered
   before the confusion carried on, and confused enemies often just stood there turn after turn. Now the game's own
