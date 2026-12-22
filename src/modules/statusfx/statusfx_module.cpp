@@ -422,12 +422,18 @@ void HandleHits(uint64_t area, double now) {
 // States -> effects, and the engine's colour glows cut (10 times a second).
 void Scan(double now) {
   std::vector<int32_t> held;
+  std::set<int32_t> present;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
     if (sp.area != g_area) continue;
     const int64_t st = engine::SpriteState(sp.id);
     if (st < 0) continue;
+    present.insert(sp.id);
     const size_t before = g_sys.inst.size();
+    const bool was_confused = g_sys.Active(Fx::Confuse, sp.id);
     g_watch.Step(sp.id, static_cast<uint32_t>(st), now, &g_sys);
+    if (was_confused && !g_sys.Active(Fx::Confuse, sp.id))
+      Log("statusfx: %X confusion rings off (%s)", static_cast<unsigned>(sp.id),
+          (st & kStateDead) ? "dead" : (st & kStateConfused) ? "switched off" : "no longer confused");
     if (g_sys.inst.size() != before) {
       g_starts += g_sys.inst.size() - before;
       g_last = FxName(g_sys.inst.back().fx);
@@ -467,6 +473,14 @@ void Scan(double now) {
         Log("statusfx: %X: blinding overlay blanked", static_cast<unsigned>(sp.id));
       }
   }
+  // creatures gone from the area (destroyed, vanished): their loops and particles go with them
+  for (const Instance& in : g_sys.inst)
+    if (!present.count(in.owner) && in.fx == Fx::Confuse && !in.stopping)
+      Log("statusfx: %X confusion rings off (gone from the area)", static_cast<unsigned>(in.owner));
+  for (int32_t id : g_owners)
+    if (!present.count(id)) g_cut.Forget(id), g_hits.Forget(id);
+  if (const int n = g_watch.Keep(present, &g_sys))
+    Log("statusfx: %d creature(s) gone from the area: their effects forgotten", n);
   if (held != g_paralyzed) {
     for (int32_t id : held)
       if (std::find(g_paralyzed.begin(), g_paralyzed.end(), id) == g_paralyzed.end())
@@ -1039,6 +1053,7 @@ void LiveStatusFx(std::string_view id, int v) {
   else if (id == "statusfx.blind") t.blind = on;
   else if (id == "statusfx.poison") t.poison = on;
   else if (id == "statusfx.silence") t.silence = on;
+  else if (id == "statusfx.confusion") t.confusion = on;
   else if (id == "statusfx.size") g_sys.scale = float(std::max(25, std::min(400, v))) / 100.0f;
   else if (id == "statusfx.distortion") g_warp_on = on;
   else if (id == "statusfx.spell_distortion") g_spell_on = on;
@@ -1062,6 +1077,7 @@ void InstallStatusFx(const IniMap& ini) {
   on.blind = IniBool(ini, "statusfx.blind", true);
   on.poison = IniBool(ini, "statusfx.poison", true);
   on.silence = IniBool(ini, "statusfx.silence", true);
+  on.confusion = IniBool(ini, "statusfx.confusion", true);
   g_watch.on = on;
   g_cut.on = on;
   g_watch.repeat = float(std::max(0, std::min(600, IniInt(ini, "statusfx.repeat", 6))));
@@ -1106,15 +1122,15 @@ void InstallStatusFx(const IniMap& ini) {
     else g_pulse_on = false, Log("statusfx: creature draw hooks failed: no paralysis pulse");
   }
   for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence",
-                         "statusfx.size", "statusfx.distortion"})
+                         "statusfx.confusion", "statusfx.size", "statusfx.distortion"})
     RegisterLive(id, &LiveStatusFx);
   if (damage) RegisterLive("statusfx.damage_light", &LiveStatusFx);
   if (g_spell_on) RegisterLive("statusfx.spell_distortion", &LiveStatusFx);
   if (g_pulse_on) RegisterLive("statusfx.paralysis", &LiveStatusFx);
   if (g_resist_on) RegisterLive("statusfx.resist", &LiveStatusFx);
-  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d resist %d, damage %d light %d, glows "
-      "%.0f s, repeat %.0f s, size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,
+  Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
+      "glows %.0f s, repeat %.0f s, size %.2f)",
+      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,
       g_cut.cut_after, g_watch.repeat, g_sys.scale);
 }
 

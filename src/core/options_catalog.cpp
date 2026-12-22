@@ -341,7 +341,7 @@ const std::vector<Feature>& RawFeatures() {
        "From half a drop to five drops a second, depending on how hurt the creature is. Each drop leaves a stain. "
        "Bone, metal and spirits don't bleed, so Morte stays clean."},
       {"statusfx.enabled", "fx", "Status effect visuals",
-       "Fear, stun, blindness, poison and silence get effects of their own instead of a colour pulse.",
+       "Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.",
        Preview::Video, "statusfx", Need::None, "", Rec::Default, {{"statusfx.size", "Size", 25, 300, 5, "%"}},
        {{"statusfx.fear", "Fear: a screaming skull over the head"},
         {"statusfx.stun", "Stun: stars circling the head"},
@@ -349,6 +349,7 @@ const std::vector<Feature>& RawFeatures() {
         {"statusfx.blind", "Blindness: glints round the head"},
         {"statusfx.poison", "Poison: venom dripping from the chest"},
         {"statusfx.silence", "Silence: white sparks"},
+        {"statusfx.confusion", "Confusion: rings and stars swirling over the head"},
         {"statusfx.resist", "Spell resisted: a mantle of blue panes"},
         {"statusfx.resist_sound", "Spell resisted: a sound"}},
        "Each status gets its own effect while it lasts. Turn off the ones you don't want.\n"
@@ -359,6 +360,8 @@ const std::vector<Feature>& RawFeatures() {
        "- Blindness: glints growing round the head.\n"
        "- Poison: venom dripping down from the chest.\n"
        "- Silence: white sparks spiralling into a burst.\n"
+       "- Confusion: yellow rings swirling over the head with violet stars riding them, instead of the spell's "
+       "pulsing glow.\n"
        "- Magic resistance: a mantle of blue panes when a spell is resisted.\n"
        "\n"
        "Other colour glows from timed spells show for a moment and stop, so nobody stays green for a minute."},
@@ -1128,6 +1131,7 @@ const std::vector<Dependency>& Dependencies() {
       {"statusfx.blind", {"statusfx.enabled"}},
       {"statusfx.poison", {"statusfx.enabled"}},
       {"statusfx.silence", {"statusfx.enabled"}},
+      {"statusfx.confusion", {"statusfx.enabled"}},
       {"statusfx.damage", {"statusfx.enabled"}},
       {"statusfx.resist", {"statusfx.enabled"}},
       {"statusfx.distortion", {"statusfx.enabled"}},

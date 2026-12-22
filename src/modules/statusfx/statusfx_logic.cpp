@@ -12,8 +12,8 @@ namespace {
 
 constexpr float kPi = 3.14159265f;
 
-const char* const kNames[] = {"fear",     "stun",  "stunloop", "blind", "acid",    "sonic", "mantle", "burn",
-                              "spectral", "frost", "rime",     "shock", "corrode", "toxin", "daze"};
+const char* const kNames[] = {"fear",     "stun",  "stunloop", "blind", "acid",    "sonic", "mantle", "confuse",
+                              "burn",     "spectral", "frost", "rime",  "shock", "corrode", "toxin", "daze"};
 static_assert(sizeof(kNames) / sizeof(kNames[0]) == static_cast<size_t>(Fx::Count), "a name per effect");
 
 float Lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -129,7 +129,7 @@ bool FxFromName(const std::string& name, Fx* out) {
   return false;
 }
 
-bool IsLoop(Fx f) { return f == Fx::Fear || f == Fx::StunLoop; }
+bool IsLoop(Fx f) { return f == Fx::Fear || f == Fx::StunLoop || f == Fx::Confuse; }
 
 float FxLength(Fx f) {
   switch (f) {
@@ -140,6 +140,7 @@ float FxLength(Fx f) {
     case Fx::Acid: return 0.65f;
     case Fx::Sonic: return 0.967f;     // vim_shwngsonc01 "impact"
     case Fx::Mantle: return 0.833f;    // vim_cntmantle "impact"
+    case Fx::Confuse: return 1.0f;     // one turn of the rings
     case Fx::Burn:
     case Fx::Spectral: return 0.8f;
     case Fx::Frost:
@@ -164,6 +165,31 @@ float PxPerMetre(float head_px) {
   return std::clamp(head_px / (1.9f * kCosE), 18.0f, 80.0f);
 }
 
+namespace {
+// Each ring: its tilt from level (rad), which way it faces about the vertical at the start (rad), how fast its
+// head goes round (rad/s; the middle one the other way), the phase its head starts at. The three cross like an
+// atom's orbits; all of them turn slowly about the vertical, so the knot keeps changing.
+struct SwirlRing {
+  float tilt, yaw, spin, phase;
+};
+constexpr SwirlRing kSwirl[kSwirlRings] = {{1.05f, 0.0f, 6.6f, 0.0f}, {1.2f, 2.1f, -7.4f, 2.0f}, {0.85f, 4.2f, 7.0f, 4.1f}};
+constexpr float kSwirlYawSpin = 0.55f;  // rad/s the whole knot turns about the vertical
+}  // namespace
+
+void SwirlPoint(int k, float t, float off, float* x, float* y, float* z) {
+  const SwirlRing& r = kSwirl[((k % kSwirlRings) + kSwirlRings) % kSwirlRings];
+  const float grow = t >= kSwirlGrow ? 1.0f : 0.35f + 0.65f * Clamp01(t / kSwirlGrow);
+  const float rad = kSwirlR * grow;
+  const float a = r.phase + r.spin * t - (r.spin < 0 ? -off : off);
+  const float lx = rad * std::cos(a), ly = rad * std::sin(a);
+  // tilt about x, then turn about the vertical
+  const float ty = ly * std::cos(r.tilt), tz = ly * std::sin(r.tilt);
+  const float yaw = r.yaw + kSwirlYawSpin * t, c = std::cos(yaw), s = std::sin(yaw);
+  *x = lx * c - ty * s;
+  *y = lx * s + ty * c;
+  *z = kHeadM + kSwirlZ + tz + 0.025f * std::sin(1.9f * t);  // the knot bobs a little
+}
+
 Particle& System::Add(int32_t owner) {
   if (p.size() >= max_particles) p.erase(p.begin());  // oldest first
   p.emplace_back();
@@ -186,6 +212,9 @@ void System::Start(Fx fx, int32_t owner, float power) {
 void System::Stop(Fx fx, int32_t owner) {
   for (Instance& in : inst)
     if (in.fx == fx && in.owner == owner) in.stopping = true;
+  if (fx == Fx::Confuse)  // the rings and stars fade out together, now: nothing outlasts the state by more than that
+    for (Particle& q : p)
+      if (q.swirl && q.owner == owner && q.ttl > kShowFade) q.ttl = kShowFade;
   if (fx == Fx::Fear)
     for (Particle& q : p)
       if (q.haunt && q.owner == owner && q.life > q.age + kHauntEnd) q.life = q.age + kHauntEnd;
@@ -307,6 +336,88 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.g0 = q.g1 = 0.85f;
         q.cell = static_cast<uint8_t>(kBolt + static_cast<int>(r.Next() * 4) % 4);
         q.mode = 1;
+      }
+      break;
+    }
+    case Fx::Confuse: {
+      // The Infinity Engine's confusion: thin yellow rings swirl over the head, crossing like an atom's orbits,
+      // with violet stars riding them and small yellow sparkles twinkling on them. Each ring is drawn by its head
+      // leaving short dashes behind it, which fade within half a turn: a swirling line. Opens from a third of its
+      // size in kSwirlGrow s. Distinct from stun (stars circling level at the head, no rings) and fear (a skull).
+      for (int k = 0; k < kSwirlRings; ++k) {
+        const int n = Births(&in.acc[k], 48.0f, t0, t1);
+        for (int i = 0; i < n; ++i) {  // the ring's line
+          const float t = Lerp(t0, t1, (static_cast<float>(i) + r.Next()) / static_cast<float>(n));
+          Particle& q = Add(o);
+          SwirlPoint(k, t, 0, &q.x, &q.y, &q.z);
+          float nx, ny, nz;  // the way the head goes, on screen: the dash lies along it
+          SwirlPoint(k, t + 0.01f, 0, &nx, &ny, &nz);
+          const float sx = nx - q.x, sy = -((nz - q.z) * kCosE + (ny - q.y) * kSinE);
+          q.rot = std::atan2(sx, -sy);
+          q.mode = 7;
+          q.life = 0.8f;  // the line reaches nearly all the way round behind its head: an ellipse
+          q.size0 = 0.075f;
+          q.size1 = 0.055f;
+          q.a0 = 0.95f, q.a1 = 0.0f;
+          q.hold = 0.1f;
+          Tint(&q, 0.95f, 1.0f, 0.4f, 0.62f, 0.6f, 0.68f);  // yellow-green at the head, a pale grey line behind
+          q.cell = kStreak;
+          q.swirl = q.dim_back = true;
+        }
+      }
+      const int ns = Births(&in.acc[3], 2.0f, t0, t1);
+      for (int i = 0; i < ns; ++i) {  // big violet stars riding the rings a little behind their heads
+        const int k = Pick(r, kSwirlRings);
+        const float rt0 = Lerp(t0, t1, r.Next()), off = r.Range(0.3f, 1.4f);
+        const float life = r.Range(1.3f, 1.8f), size = r.Range(0.16f, 0.19f), rot = r.Range(0, kPi * 0.5f);
+        const float vrot = (k % 2 ? -1.0f : 1.0f) * r.Range(1.0f, 2.0f);
+        const bool lilac = r.Next() < 0.25f;
+        for (int part = 0; part < 3; ++part) {  // a four-pointed star: two crossed tapered streaks and a bright core
+          Particle& q = Add(o);
+          q.ring = static_cast<int8_t>(k);
+          q.ring_t0 = rt0;
+          q.ring_off = off;
+          SwirlPoint(k, rt0, off, &q.x, &q.y, &q.z);
+          q.life = life;
+          q.a0 = 1.0f, q.a1 = 0.0f;
+          q.fade_in = 0.2f;
+          q.hold = 0.65f;
+          if (part < 2) {
+            q.cell = kStreak;
+            q.mode = 8;
+            q.size0 = size;
+            q.size1 = size * 0.85f;
+            q.rot = rot + (part ? kPi * 0.5f : 0.0f);
+            if (lilac) Tint(&q, 0.88f, 0.76f, 1.0f, 0.72f, 0.58f, 1.0f);
+            else Tint(&q, 0.7f, 0.5f, 1.0f, 0.56f, 0.36f, 1.0f);  // violet
+          } else {
+            q.cell = kGlint;
+            q.size0 = size * 0.7f;
+            q.size1 = size * 0.6f;
+            q.rot = rot;
+            Tint(&q, 0.85f, 0.75f, 1.0f, 0.7f, 0.55f, 1.0f);  // its bright heart
+          }
+          q.vrot = vrot;
+          q.swirl = q.dim_back = true;
+        }
+      }
+      const int nk = Births(&in.acc[4], 9.0f, t0, t1);
+      for (int i = 0; i < nk; ++i) {  // yellow sparkles on the rings, twinkling and gone
+        Particle& q = Add(o);
+        const int k = Pick(r, kSwirlRings);
+        q.ring = static_cast<int8_t>(k);
+        q.ring_t0 = Lerp(t0, t1, r.Next());
+        q.ring_off = r.Range(0.0f, 2.5f);
+        SwirlPoint(k, q.ring_t0, q.ring_off, &q.x, &q.y, &q.z);
+        q.life = r.Range(0.3f, 0.5f);
+        q.size0 = 0.0f;
+        q.size1 = r.Range(0.09f, 0.13f);
+        Tint(&q, 1.0f, 0.95f, 0.45f, 0.0f, 0.0f, 0.0f);  // additive: to black = out
+        q.cell = kGlint;
+        q.frames = 4;
+        q.fps = 12;
+        q.frame0 = static_cast<uint8_t>(Pick(r, 4));
+        q.swirl = q.dim_back = true;
       }
       break;
     }
@@ -952,6 +1063,7 @@ void System::Update(float dt) {
     }
     q.vz += q.gz * dt;
     q.x += q.vx * dt, q.y += q.vy * dt, q.z += q.vz * dt;
+    if (q.ring >= 0) SwirlPoint(q.ring, q.ring_t0 + q.age, q.ring_off, &q.x, &q.y, &q.z);
     if (q.floor && q.z < 0) {  // lands: lies where it hit, turned as it flew, slides a little
       if (q.mode == 4 || q.mode == 1) {
         const float sx = q.vx, sy = -(q.vz * kCosE + q.vy * kSinE);
@@ -1165,7 +1277,14 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       hh = w * 1.25f;
     } else if (q.mode == 2) {
       hh *= kSinE;
+    } else if (q.mode == 7) {  // a dash of a line, lying along q.rot
+      hh = w * 2.2f;
+      w *= 0.4f;
+    } else if (q.mode == 8) {  // a star's pair of points, lying along q.rot: shorter and fuller than a dash
+      hh = w * 1.6f;
+      w *= 0.8f;
     }
+    if (q.dim_back && y > 0) alpha *= 1 - 0.45f * Clamp01(y / kSwirlR);  // the far side of the knot, behind the head
     if (alpha <= 0.004f || w < 0.5f) continue;
     Quad d{};
     d.x = a.x + x * ppm;
@@ -1196,18 +1315,21 @@ struct Rule {
   Fx impact;  // Count = none
   Fx loop;    // Count = none
 };
-const Rule kRules[5] = {{kStatePanic, Fx::Count, Fx::Fear},
-                        {kStateStunned, Fx::Stun, Fx::StunLoop},
-                        {kStateBlind, Fx::Blind, Fx::Count},
-                        {kStatePoisoned, Fx::Acid, Fx::Count},
-                        {kStateSilenced, Fx::Sonic, Fx::Count}};
+constexpr int kRuleCount = 6;
+const Rule kRules[kRuleCount] = {{kStatePanic, Fx::Count, Fx::Fear},
+                                 {kStateStunned, Fx::Stun, Fx::StunLoop},
+                                 {kStateBlind, Fx::Blind, Fx::Count},
+                                 {kStatePoisoned, Fx::Acid, Fx::Count},
+                                 {kStateSilenced, Fx::Sonic, Fx::Count},
+                                 {kStateConfused, Fx::Count, Fx::Confuse}};
 bool RuleOn(int i, const Toggles& on) {
   switch (i) {
     case 0: return on.fear;
     case 1: return on.stun;
     case 2: return on.blind;
     case 3: return on.poison;
-    default: return on.silence;
+    case 4: return on.silence;
+    default: return on.confusion;
   }
 }
 }  // namespace
@@ -1220,7 +1342,7 @@ uint32_t Watcher::Bits(int32_t id) const {
 void Watcher::Step(int32_t id, uint32_t state, double now, System* sys) {
   if (state & kStateDead) state = 0;
   S& s = s_[id];
-  for (int i = 0; i < 5; ++i) {
+  for (int i = 0; i < kRuleCount; ++i) {
     const Rule& r = kRules[i];
     const bool was = (s.bits & r.bit) != 0, is = (state & r.bit) != 0 && RuleOn(i, on);
     if (is && !was) {
@@ -1236,6 +1358,21 @@ void Watcher::Step(int32_t id, uint32_t state, double now, System* sys) {
     if (is) s.bits |= r.bit;
     else s.bits &= ~r.bit;
   }
+}
+
+int Watcher::Keep(const std::set<int32_t>& present, System* sys) {
+  std::set<int32_t> gone;
+  for (const auto& [id, st] : s_)
+    if (!present.count(id)) gone.insert(id);
+  for (const Instance& in : sys->inst)
+    if (!present.count(in.owner)) gone.insert(in.owner);
+  for (const Particle& q : sys->p)
+    if (!present.count(q.owner)) gone.insert(q.owner);
+  for (int32_t id : gone) {
+    s_.erase(id);
+    sys->Forget(id);
+  }
+  return static_cast<int>(gone.size());
 }
 
 float PulseAt(double t) {
@@ -1394,6 +1531,7 @@ bool ReplacedStateOpcode(int op, const Toggles& on) {
     case 74: return on.blind;    // blindness
     case 25: return on.poison;   // poison
     case 38: return on.silence;  // silence
+    case 128: return on.confusion;  // confusion: its pulsing colour glow ends at once
     default: return false;
   }
 }

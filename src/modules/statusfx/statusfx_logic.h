@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Status-effect visuals instead of the engine's colour pulses: fear (a spectral skull over the head), stun (stars
 // circling the head, a lightning burst), blindness (growing glints), poison (acid sparks spiralling up into a
-// green burst), silence (the same in white) and a spell mantle when magic resistance stops a spell. Every
+// green burst), silence (the same in white), confusion (rings swirling over the head with violet stars riding
+// them, the Infinity Engine's own look) and a spell mantle when magic resistance stops a spell. Every
 // effect is a small particle system whose timings, rates, speeds, sizes and colours follow the matching
 // Neverwinter Nights effect models (numbers only; the art is ours, tools/make_statusfx_art.py). The other
-// colour glows of timed spells (confusion, taunt, ...) run for a moment and stop.
+// colour glows of timed spells (taunt, ...) run for a moment and stop.
 // Presentation only: states, effects, saves and scripts stay the engine's. Pure logic (no engine).
 #pragma once
 #include <cstdint>
@@ -56,17 +57,19 @@ enum class WarpKind : uint8_t { None, Haze, Shock, Frost, Arc };
 // Fear .. Mantle: states and spell resistance. Burn .. Daze: a hit of one damage type (DamageFx).
 enum class Fx : uint8_t {
   Fear, Stun, StunLoop, Blind, Acid, Sonic, Mantle,
+  Confuse,  // a loop: swirling rings and stars over the head while the creature is confused
   Burn, Spectral, Frost, Rime, Shock, Corrode, Toxin, Daze,
   Count
 };
 const char* FxName(Fx f);
 bool FxFromName(const std::string& name, Fx* out);  // any case
-bool IsLoop(Fx f);       // runs until stopped (Fear, StunLoop)
+bool IsLoop(Fx f);       // runs until stopped (Fear, StunLoop, Confuse)
 float FxLength(Fx f);    // s an impact emits (loops: one cycle)
 
 // STATE.IDS bits drawn by this module.
 constexpr uint32_t kStatePanic = 0x4, kStateStunned = 0x8, kStateDead = 0x800, kStateSilenced = 0x1000,
-                   kStatePoisoned = 0x4000, kStateBlind = 0x40000;
+                   kStatePoisoned = 0x4000, kStateBlind = 0x40000,
+                   kStateConfused = 0x80000000u;  // op 128 (tbc/conditions.h "Confused")
 
 struct Rng {
   uint32_t s = 0x2545F491u;
@@ -91,7 +94,8 @@ struct Particle {
   float fps = 0;                     // 0: frame0 for life
   uint8_t frame0 = 0;
   uint8_t mode = 0;                  // 0 sprite, 1 streak along the velocity, 2 floor ring, 3 mantle pane,
-                                     // 4 turned along the velocity at its own aspect (drops), 5 bolt flicker
+                                     // 4 turned along the velocity at its own aspect (drops), 5 bolt flicker,
+                                     // 7 a dash along rot (confusion's ring lines), 8 a star's points along rot
   bool additive = true;
   float theta = 0, rad0 = 0, rad1 = 0, close_t = 0.3f;  // mode 3: angle about the owner, radius rad0 -> rad1
   float trail = 0, trail_acc = 0;    // fire puffs per second left behind (burning skulls)
@@ -115,7 +119,21 @@ struct Particle {
   float ttl = 1e9f;                  // s left of its effect's kShowTime
   bool haunt = false;                // the fear skull: hangs there until Stop, then tears apart over kHauntEnd
   WarpKind warp = WarpKind::None;    // Arc: from x, y, z to tx, ty, tz
+  // Confusion: a star rides ring `ring` (SwirlPoint), at the point the ring's head was at `ring_t0` + its age,
+  // `ring_off` radians behind it. swirl = one of the confusion's particles (they fade out together at Stop);
+  // dim_back = drawn dimmer on the far side of the head.
+  int8_t ring = -1;
+  float ring_t0 = 0, ring_off = 0;
+  bool swirl = false, dim_back = false;
 };
+
+// Confusion's rings: kSwirlRings of them over the head, each tilted its own way and turning about the vertical;
+// the point of ring k that its head reaches `t` s into the effect, `off` radians behind the head, metres from the feet.
+constexpr int kSwirlRings = 3;
+constexpr float kSwirlZ = 0.3f;     // the rings' centre over the head
+constexpr float kSwirlR = 0.46f;    // their radius (the reference: rings about as wide as the shoulders)
+constexpr float kSwirlGrow = 0.5f;  // s the rings take to open from a third of their size
+void SwirlPoint(int k, float t, float off, float* x, float* y, float* z);
 
 struct Instance {
   Fx fx = Fx::Fear;
@@ -199,7 +217,7 @@ class System {
 
 // --- which state draws what ----------------------------------------------------------------------------
 struct Toggles {
-  bool fear = true, stun = true, blind = true, poison = true, silence = true;
+  bool fear = true, stun = true, blind = true, poison = true, silence = true, confusion = true;
 };
 // Starts and stops effects from each creature's STATE bits: a new state plays its impact (and its loop,
 // held while the state lasts); one without a loop plays its impact again every `repeat` s (0 = once).
@@ -211,11 +229,15 @@ class Watcher {
   void Forget(int32_t id) { s_.erase(id); }
   void Clear() { s_.clear(); }
   uint32_t Bits(int32_t id) const;
+  // The creatures still in the area this scan: everyone else (removed from the object list, vanished) is
+  // forgotten here and in `sys`, loops and particles at once. -> how many went.
+  int Keep(const std::set<int32_t>& present, System* sys);
+  size_t Tracked() const { return s_.size(); }
 
  private:
   struct S {
     uint32_t bits = 0;
-    double last[5] = {};
+    double last[6] = {};
   };
   std::map<int32_t, S> s_;
 };
