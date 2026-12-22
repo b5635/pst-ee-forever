@@ -83,7 +83,7 @@ const std::vector<Feature>& Features() {
         {"tbc.card_death", "Dead creatures' cards drop out of the turn order"},
         {"tbc.card_grey", "Grey cards for whoever already acted or can't act"},
         {"tbc.card_statuses", "Buffs and debuffs under the turn order cards"},
-         {"tbc.hide_journal", "Journal and bestiary popups out of the way in a fight"},
+        {"tbc.hide_journal", "Journal and bestiary popups out of the way in a fight"},
         {"tbc.hover_subtitle", "Class or Hostile / Neutral under the card's name"},
         {"tbc.hover_level", "Level after the card's name"},
         {"tbc.head_text", "The game's name and health over the head when the card is hidden"}},

@@ -1429,6 +1429,14 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
   CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
   CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);
+  // the toggle click only while the journal screen is up (a click on the world screen would open it), and
+  // nothing comes back until the world screen is (the fight can end under the inventory, a load, death)
+  const size_t watch = m.find("function pstfJournalWatch()");
+  CHECK(watch != std::string::npos);
+  CHECK(m.find("if e:GetActiveEngine() ~= e:GetEngineWorld() then\n\t\t\t\te:GetActiveEngine():OnLeftPanelButtonClick(2)", watch) !=
+        std::string::npos);
+  CHECK(m.find("if e:GetActiveEngine() ~= e:GetEngineWorld() then return end", watch) != std::string::npos);
+  CHECK(m.find("for k = #pstfJournalHidden, 1, -1 do  -- then the tabs over it, bottom first", watch) != std::string::npos);
 }
 
 #include "modules/tbc/status.h"

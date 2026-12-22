@@ -523,8 +523,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   turn-based fight runs, `pstfJournalWatch()` (hud.cpp, called from `pstfHudGuard` every frame) steps them out: when
   the journal is the engine's screen (the button opened it, `e:GetActiveEngine() ~= e:GetEngineWorld()`) one more
   `OnLeftPanelButtonClick(2)` closes it the engine's own way -- screen and every menu over it; popping the menus alone
-  leaves the engine screen up, a black frozen screen with the fight paused for good (the bug this replaced). A
-  menu-only journal (pushed without a screen) is popped. Everything hidden is remembered in `pstfJournalHidden` (the
+  leaves the engine screen up, a black frozen screen with the fight paused for good (the bug this replaced). The click
+  goes only while the journal screen is the active engine (the button toggles: a click on the world screen would open
+  it); a menu-only journal (pushed without a screen, or menus left over the world) is popped. Nothing comes back until
+  the world screen is active again (the fight can end with the inventory, a load or the death screen up). Everything hidden is remembered in `pstfJournalHidden` (the
   order found) and comes back when the fight ends or the option goes off (live: `tbc.hide_journal`, under the Combat
   HUD feature): the journal button again plus the tabs over it, or the menus pushed back bottom first. Logs
   `hud: journal/bestiary hidden while the fight runs: ...` / `hud: journal/bestiary back after the fight: ...`.

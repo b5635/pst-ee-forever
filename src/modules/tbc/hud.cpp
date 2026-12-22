@@ -373,7 +373,10 @@ function pstfJournalWatch()
 					if not known then table.insert(pstfJournalHidden, name) end
 				end
 			end
-			if pstfJournalScreen then
+			-- the toggle click only while the journal screen is really up: the button toggles, so a click with the
+			-- world screen already back (a menu-only journal opened later in the fight, or a close that has not
+			-- landed yet) would open the journal instead of closing it; menus over the world are popped
+			if e:GetActiveEngine() ~= e:GetEngineWorld() then
 				e:GetActiveEngine():OnLeftPanelButtonClick(2)
 			else
 				for _, name in ipairs(up) do Infinity_PopMenu(name) end
@@ -381,9 +384,13 @@ function pstfJournalWatch()
 			if PSTF_Note then PSTF_Note('hud: journal/bestiary hidden while the fight runs: ' .. table.concat(pstfJournalHidden, ', ')) end
 		end
 	elseif pstfJournalHidden then
+		-- back only on the world screen: the fight can end with another screen up (inventory, a load, death), and
+		-- the journal button there would open the journal over it; it waits until the world is back
+		if e:GetActiveEngine() ~= e:GetEngineWorld() then return end
 		if pstfJournalScreen then
 			e:GetActiveEngine():OnLeftPanelButtonClick(2)  -- the engine opens the journal screen again, book and skin with it
-			for _, name in ipairs(pstfJournalHidden) do
+			for k = #pstfJournalHidden, 1, -1 do  -- then the tabs over it, bottom first
+				local name = pstfJournalHidden[k]
 				if name ~= 'JOURNAL' and name ~= 'JOURNAL_NEW' and name ~= 'JOURNAL_ORIGINAL' then
 					Infinity_PushMenu(name)
 				end

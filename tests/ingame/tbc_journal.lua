@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-late
+-- SPDX-License-Identifier: GPL-2.0-or-later
 -- Journal/bestiary popups out of a turn-based fight ([tbc] hide_journal), Hive save 000000126:
 --   1. before any fight Book of Torment's journal (JOURNAL_NEW) and its bestiary popup (JOURNAL_NEW_BESTIARY) are
 --      pushed and stay up while there is no fight;
