@@ -173,6 +173,13 @@ bool SpriteGSelfLit(float g);
 // 0 = another creature was drawn in front of it: the cover (unlit cover, keep-bright, fx boost) is gated
 // off, so the foreground creature keeps its own lighting instead of the self-lit silhouette showing on it.
 float CoverGate(float si_g);
+// The bloom's bright pass reads the same emissive capture, so a self-lit creature's pixels that another
+// creature covers still fed the halo, and his glow showed through the creature in front (issue #3, by day:
+// the bloom is what is left of him over her once the composite's own terms are gated). 0 = leave this capture
+// texel out of the bloom source: it is the self-lit creature's (capture alpha > 0) and the last creature drawn
+// there is another one; 1 = keep it. Effects' captures carry no alpha and always stay, also over a creature,
+// so a spell drawn on top of someone keeps its halo; his visible flames still bloom round her outline.
+float BloomSourceGate(float cap_alpha, float si_g);
 // Light factor of a sprite pixel: the engine already drew it with its LM tint (the LM is its ambient), so
 // it gets the same scene-wide darkening as the floor (the area ambient, `ambient` in the ini) and gains
 // what the lights add above that ambient relative to its own LM (a torch next to a creature in a painted

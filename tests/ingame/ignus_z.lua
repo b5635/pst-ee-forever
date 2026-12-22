@@ -22,8 +22,9 @@ local function pos(id)
   return p[1], p[2]
 end
 
--- PSTF_LightMask -> info r g b a, emis r g b a, gate, self (gate 0 = a creature drawn in front covers the
--- self-lit one there: his emissive cover is off; self 1 = the last creature drawn is the self-lit one).
+-- PSTF_LightMask -> info r g b a, emis r g b a, gate, self, bloom (gate 0 = a creature drawn in front covers
+-- the self-lit one there: his emissive cover is off; self 1 = the last creature drawn is the self-lit one;
+-- bloom 0 = that capture texel is left out of the bloom source, so his halo does not show through her).
 local function mask(ax, ay) return {PSTF_LightMask(ax, ay)} end
 
 -- the first pixel of his going up from the feet that the buffer flags as self-lit, or -1
@@ -87,6 +88,7 @@ function pstfTestTick()
       if v[9] ~= 0 or v[10] ~= 0 then
         return fail(('dy -%d cover not gated off under the member (gate %.0f self %.0f)'):format(dy, v[9], v[10]))
       end
+      if v[11] ~= 0 then return fail(('dy -%d his capture still feeds the bloom under the member (bloom %.0f)'):format(dy, v[11])) end
     end
   end
   if n == 26 then PSTF_LightDebug(8) end
@@ -100,8 +102,8 @@ function pstfTestTick()
     local wx, wy = pos(who)
     local dy, v = his_pixel(wx, wy)
     if dy == -1 then return fail('no self-lit pixel of Ignus in the buffer while alone') end
-    if v[2] < 2047.5 or v[9] ~= 1 or v[8] < 0.5 then
-      return fail(('Ignus pixel dy -%d wrong (info g %.1f gate %.0f emis a %.2f)'):format(dy, v[2], v[9], v[8]))
+    if v[2] < 2047.5 or v[9] ~= 1 or v[8] < 0.5 or v[11] ~= 1 then
+      return fail(('Ignus pixel dy -%d wrong (info g %.1f gate %.0f emis a %.2f bloom %.0f)'):format(dy, v[2], v[9], v[8], v[11]))
     end
     local f = mask(wx + 60, wy + 10)
     if f[2] >= 0 or f[9] ~= 1 or f[8] >= 0.5 then

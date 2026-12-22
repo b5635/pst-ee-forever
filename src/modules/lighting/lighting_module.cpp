@@ -143,7 +143,7 @@ struct FillUni {
   int target;
 } g_fu = {};
 struct PostUni {
-  int mode, src, emis, src_size, dir, threshold, to_phys, target, vp_origin;
+  int mode, src, emis, src_size, dir, threshold, to_phys, target, vp_origin, info;
 } g_pu = {};
 
 // Phase 4: the effect table and this frame's glow draws.
@@ -766,6 +766,7 @@ const char* kPostFs = R"(#version 130
 uniform int u_mode;
 uniform sampler2D u_src;   // mode 0: the scene copy (framebuffer px); mode 1: the previous bloom buffer
 uniform sampler2D u_emis;
+uniform sampler2D u_info;  // mode 0: the sprite info buffer (viewport px), for the self-lit gate
 uniform vec2 u_srcSize;    // light-buffer size
 uniform vec2 u_dir;
 uniform float u_threshold;
@@ -774,8 +775,15 @@ uniform vec2 u_vpOrigin;
 void main() {
   vec2 uv = gl_FragCoord.xy / u_srcSize;
   if (u_mode == 0) {
-    vec3 c = texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy * u_toPhys + u_vpOrigin)), 0).rgb;
-    float e = 1.0;
+    vec4 ecs = texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy * u_toPhys + u_vpOrigin)), 0);
+    vec3 c = ecs.rgb;
+    // A self-lit creature's capture (alpha > 0) where another creature is the last one drawn: hidden behind
+    // her, so no bloom from it (lighting_logic BloomSourceGate; 2047.5 = kSelfLitG - 0.5). Effects (no
+    // alpha) keep theirs.
+    ivec2 ip = ivec2(floor(gl_FragCoord.xy * u_toPhys));
+    ivec2 is = textureSize(u_info, 0);
+    float sg = ip.x < is.x && ip.y < is.y ? texelFetch(u_info, ip, 0).g : -1.0;
+    float e = ecs.a > 0.002 && sg >= 0.0 && sg < 2047.5 ? 0.0 : 1.0;
     float l = max(c.r, max(c.g, c.b));
     float knee = 0.18;
     float soft = clamp(l - u_threshold + knee, 0.0, 2.0 * knee);
@@ -1107,7 +1115,7 @@ bool SetUp() {
           gl.GetUniformLocation(pp, "u_emis"),    gl.GetUniformLocation(pp, "u_srcSize"),
           gl.GetUniformLocation(pp, "u_dir"),     gl.GetUniformLocation(pp, "u_threshold"),
           gl.GetUniformLocation(pp, "u_toPhys"),  gl.GetUniformLocation(pp, "u_target"),
-          gl.GetUniformLocation(pp, "u_vpOrigin")};
+          gl.GetUniformLocation(pp, "u_vpOrigin"), gl.GetUniformLocation(pp, "u_info")};
   const unsigned ip = g_info_prog, sp = g_shadow_prog;
   g_iu = {gl.GetUniformLocation(ip, "u_target"), gl.GetUniformLocation(ip, "u_depth"),
           gl.GetUniformLocation(ip, "u_map"),    gl.GetUniformLocation(ip, "u_rect"),
@@ -1617,8 +1625,11 @@ void BloomPass(float to_phys, int vx, int vy) {
   gl.Uniform1f(g_pu.to_phys, to_phys);
   gl.Uniform1i(g_pu.src, 0);
   gl.Uniform1i(g_pu.emis, 4);
+  gl.Uniform1i(g_pu.info, 6);  // this frame's sprite info (SpritePass ran first): the self-lit bloom gate
   gl.ActiveTexture(kTexture0 + 4);
   gl.BindTexture(kTex2D, g_emis_tex);
+  gl.ActiveTexture(kTexture0 + 6);
+  gl.BindTexture(kTex2D, g_info_tex);
   gl.ActiveTexture(kTexture0);
   gl.BindTexture(kTex2D, g_scene_tex);
   gl.Uniform1i(g_pu.mode, 0);
@@ -3176,7 +3187,8 @@ int __cdecl LuaSpriteMean(engine::LuaState* L) {
 
 // PSTF_LightMask(ax, ay) at an area point: the sprite info and emissive capture texels under it, the
 // composite's cover gate and the self-lit flag (the issue #3 gate: a self-lit creature's emissive cover is
-// gated off where a creature drawn in front covers him). 10 values: info r g b a, emis r g b a, gate, self;
+// gated off where a creature drawn in front covers him). 11 values: info r g b a, emis r g b a, gate, self,
+// bloom (0 = the capture texel is left out of the bloom source, BloomSourceGate);
 // -1s when the point is outside the buffers or no frame has run.
 int __cdecl LuaMask(engine::LuaState* L) {
   const float ax = float(engine::LuaNumberArg(L, 1, 0)), ay = float(engine::LuaNumberArg(L, 2, 0));
@@ -3206,14 +3218,17 @@ int __cdecl LuaMask(engine::LuaState* L) {
   }
   const float gate = ir[1] < 0.0f || SpriteGSelfLit(ir[1]) ? 1.0f : 0.0f;
   const float self = SpriteGSelfLit(ir[1]) ? 1.0f : 0.0f;
+  const float bloom = BloomSourceGate(er[3], ir[1]);
   Log("lua: PSTF_LightMask(%.0f, %.0f) -> %s; info %.3f %.3f %.3f %.3f, emis %.3f %.3f %.3f %.3f, gate %.0f self "
-      "%.0f",
-      ax, ay, ok ? "ok" : "outside the buffers", ir[0], ir[1], ir[2], ir[3], er[0], er[1], er[2], er[3], gate, self);
+      "%.0f bloom %.0f",
+      ax, ay, ok ? "ok" : "outside the buffers", ir[0], ir[1], ir[2], ir[3], er[0], er[1], er[2], er[3], gate, self,
+      bloom);
   for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(ir[i]) : -1.0);
   for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(er[i]) : -1.0);
   engine::LuaPushNumber(L, ok ? double(gate) : -1.0);
   engine::LuaPushNumber(L, ok ? double(self) : -1.0);
-  return 10;
+  engine::LuaPushNumber(L, ok ? double(bloom) : -1.0);
+  return 11;
 }
 
 // A [lighting] key set while the game runs (ini names and values; percents as 0..300). False = not one of them.

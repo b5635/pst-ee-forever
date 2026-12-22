@@ -576,6 +576,10 @@ bool SpriteGSelfLit(float g) { return g >= kSelfLitG - 0.5f; }
 
 float CoverGate(float si_g) { return si_g < 0.0f || SpriteGSelfLit(si_g) ? 1.0f : 0.0f; }
 
+float BloomSourceGate(float cap_alpha, float si_g) {
+  return cap_alpha > 0.002f && si_g >= 0.0f && !SpriteGSelfLit(si_g) ? 0.0f : 1.0f;
+}
+
 float SpriteLight(float l, float ambient, float lm, float gain, float ao_factor) {
   return ambient * ao_factor + std::max(0.0f, l - ambient) / std::max(lm, 0.3f) * gain;
 }
