@@ -1,0 +1,1194 @@
+// PST Forever: čeština. Strojový překlad (Claude), prosím nechte zkontrolovat rodilým mluvčím.
+// Formát a pravidla: docs/TRANSLATING.md. Texty engine.* a tbc.guard_match chybí záměrně:
+// musí přesně odpovídat slovům českého dialog.tlk.
+
+// ---- badge
+@badge.recommended = ~Doporučeno~
+@badge.optional = ~Volitelné~
+@badge.not_recommended = ~Nedoporučeno~
+
+// ---- req
+@req.requires = ~Vyžaduje {0}~
+@req.either = ~{0} nebo {1}~
+@req.at_least = ~{0} {1}~
+
+// ---- panel
+@panel.your_display = ~váš displej~
+@panel.title = ~PST FOREVER~
+@panel.pending_one = ~1 změna čeká na restart hry~
+@panel.pending_many = ~Změn čekajících na restart hry: {0}~
+@panel.needs_download = ~vyžaduje stažení~
+@panel.restart_to_apply = ~restartujte hru pro použití~
+@panel.with_mod = ~S PST Forever~
+@panel.before = ~Předtím~
+@panel.no_preview = ~Soubory náhledů nejsou nainstalovány~
+@panel.loading_preview = ~Načítání náhledu...~
+@panel.live = ~Platí ihned.~
+@panel.next_start = ~Platí při příštím spuštění hry.~
+@panel.options_window = ~Okno nastavení~
+@panel.reset_sure = ~Opravdu? Klikněte znovu~
+@panel.reset = ~Obnovit tuto stránku~
+@panel.done = ~Hotovo~
+@panel.star_note = ~* platí po restartu hry~
+@panel.button = ~PST Forever~
+
+// ---- win
+@win.need_voice = ~Hlasové soubory PST Revoiced EE nebyly ve složce override nalezeny, takže tohle zatím nic nedělá. Nainstalujte mód a vraťte se.~
+@win.need_lighting = ~Balíček osvětlení není nainstalovaný (žádná data světel v pst_forever\assets\lighting), takže zatím není co osvětlit.~
+@win.need_hd = ~HD soubory pro tohle ještě nejsou v pst_forever\assets\hires. Nastavení je zapnuté, ale dokud nenainstalujete HD balíček, uvidíte původní grafiku.~
+@win.get_voice = ~Stáhnout PST Revoiced EE~
+@win.get_download = ~Stáhnout~
+@win.search = ~Hledat~
+@win.results_for = ~Výsledky pro „{0}“~
+@win.no_match = ~Nic neodpovídá.~
+@win.no_voice = ~PST Revoiced EE není nainstalovaný~
+@win.no_voice_text = ~Funkce předčítání níže přehrávají hlasové soubory z módu PST Revoiced EE. Bez nich zůstanou potichu. Dabing prohlížení a limit zvuků fungují i bez něj.~
+@win.advanced = ~Pokročilé~
+@win.more_setting = ~Další nastavení pro tuto stránku: {0}. Výchozí hodnoty jsme vyzkoušeli; měňte je, pokud víte, co chcete.~
+@win.more_settings = ~Další nastavení pro tuto stránku: {0}. Výchozí hodnoty jsme vyzkoušeli; měňte je, pokud víte, co chcete.~
+@win.sample_success = ~Úspěch~
+@win.sample_failure = ~Neúspěch~
+@win.sample_play = ~Přehrát~
+@win.vanilla = ~Původní~
+@win.with_mod = ~S PST Forever~
+@win.details = ~Podrobnosti~
+@win.changed = ~Změněno~
+@win.tech_note = ~Technická poznámka~
+@win.empty = ~(prázdné)~
+@win.click_to_show = ~  (klikněte pro zobrazení)~
+@win.upd_out = ~Vyšel PST Forever {0}. Vy máte {1}.~
+@win.upd_notes = ~Co je nového~
+@win.upd_later = ~Později~
+@win.upd_now = ~Aktualizovat teď~
+@win.upd_downloading = ~Stahování {0}...~
+@win.upd_downloaded_close = ~{0} staženo. Zavřete hru a pak klikněte na Instalovat.~
+@win.upd_downloaded = ~{0} staženo.~
+@win.upd_install = ~Instalovat~
+@win.upd_installing = ~Instalace {0}...~
+@win.upd_failed = ~Aktualizace se nezdařila: {0}~
+@win.upd_hide = ~Skrýt~
+@win.upd_retry = ~Zkusit znovu~
+@win.setup_wasd = ~Klávesy kamery WASD~
+@win.setup_wasd_text = ~W A S D posouvají kameru. Kouzla mága se přesunou na B, vlastnosti postavy na R, útok na F, Vždy běžet na Z.~
+@win.setup_run = ~Vždy běžet~
+@win.setup_run_text = ~Postavy běhají místo chůze.~
+@win.setup_cosmetic = ~Vypnout kosmetické útoky~
+@win.setup_cosmetic_text = ~Už žádné máchnutí bez hodu. Každé máchnutí, které vidíte, je jeden hod na útok.~
+@win.setup_welcome = ~Vítejte. Začněte doporučeným nastavením~
+@win.setup_head = ~Doporučené nastavení~
+@win.setup_intro = ~Tři nastavení ve vlastních souborech hry, se kterými funguje s PST Forever lépe. Ukládají se tlačítkem Uložit.~
+@win.setup_no_lua = ~Baldur.lua nebyl nalezen. Spusťte hru jednou, aby ho vytvořila. Na Linuxu (Proton nebo Wine) leží v prefixu hry: ukažte na něj tlačítkem Najít Baldur.lua.~
+@win.not_set = ~Nenastaveno~
+@win.all_set = ~Vše připraveno~
+@win.use_setup = ~Použít doporučené nastavení~
+@win.find_lua = ~Najít Baldur.lua...~
+@win.not_now = ~Teď ne~
+@win.inst_game = ~Hra~
+@win.inst_game_ok = ~Torment.exe je podporované sestavení 3.2.2.0.~
+@win.inst_game_bad = ~Tohle není podporované sestavení Torment.exe GOG 3.2.2.0 x64. Viz varování nahoře.~
+@win.list = ~{0}, {1}~
+@win.hd_areas = ~oblasti~
+@win.hd_creatures = ~tvorové~
+@win.hd_effects = ~efekty kouzel~
+@win.hd_anims = ~animace~
+@win.hd_portraits = ~portréty~
+@win.inst_hd = ~HD grafika~
+@win.get_hd = ~Stáhnout HD grafiku~
+@win.inst_hd_none = ~Není nainstalováno. Vše funguje i s původní grafikou.~
+@win.inst_found = ~Nalezeno: {0}.~
+@win.inst_found_missing = ~Nalezeno: {0}. Nenalezeno: {1}.~
+@win.inst_light = ~Data osvětlení~
+@win.get_light = ~Stáhnout osvětlení~
+@win.inst_light_n = ~Oblastí s daty světel: {0}.~
+@win.inst_light_none = ~Není nainstalováno. Dynamické osvětlení tento balíček potřebuje.~
+@win.inst_voice = ~Hlasy (PST Revoiced EE)~
+@win.inst_voice_ok = ~Hlasové soubory nalezeny. Předčítání bude fungovat.~
+@win.inst_voice_none = ~Nenalezeno. Předčítání zůstane potichu, dokud ho nenainstalujete.~
+@win.inst_loaders = ~Další zavaděče~
+@win.inst_loaders_text = ~Ve složce hry je EEex nebo InfinityLoader. Může běžet vedle tohoto módu, viz README.~
+@win.inst_settings = ~Nastavení hry~
+@win.inst_lua_at = ~Baldur.lua: {0}~
+@win.no_lua = ~Baldur.lua nebyl nalezen. Spusťte hru jednou, nebo použijte Najít Baldur.lua na úvodní stránce.~
+@win.inst_check = ~Kontrola instalace~
+@win.check_again = ~Zkontrolovat znovu~
+@win.checked_at = ~Zkontrolováno {0}~
+@win.title = ~Nastavení PST Forever~
+@win.find_lua_title = ~Najít Baldur.lua hry~
+@win.using_lua = ~Používá se {0}. Příště si to zapamatuje.~
+@win.cannot_read = ~Nelze přečíst {0}.~
+@win.unsaved = ~Neuložené změny.~
+@win.game_running = ~Hra běží. Změny platí při příštím spuštění.~
+@win.apply_next = ~Změny platí při příštím spuštění hry.~
+@win.theme_auto = ~Auto~
+@win.theme_light = ~Světlý~
+@win.theme_dark = ~Tmavý~
+@win.checking = ~Kontrola...~
+@win.check_updates = ~Zkontrolovat aktualizace~
+@win.close = ~Zavřít~
+@win.save = ~Uložit~
+@win.use_here = ~Doporučené zde~
+@win.guard_game = ~Hra běží. Při zavření přepisuje Baldur.lua, což by zrušilo {0}. Zavřete hru a zkuste to znovu.~
+@win.not_number = ~{0}: „{1}“ není celé číslo.~
+@win.not_valid = ~{0}: „{1}“ není platná hodnota (bez ';').~
+@win.settings_change = ~změnu nastavení hry~
+@win.saved = ~Uloženo. Změny platí při příštím spuštění hry.~
+@win.ask_save = ~Uložit změny?~
+@win.ask_reset = ~Vrátit vše na této stránce na doporučené hodnoty?~
+@win.no_sound = ~Zvukový soubor nenalezen: {0}~
+@win.latest = ~Máte nejnovější verzi ({0}).~
+@win.update_title = ~Aktualizace PST Forever~
+@win.checking_version = ~Hledání nové verze...~
+@win.rechecked = ~Instalace znovu zkontrolována.~
+@win.search_cue = ~Hledat nastavení  (Ctrl+F)~
+@win.lua_cosmetic = ~Doporučeno: zapnuto. Vlastní volba enginu (Baldur.lua, je i na obrazovce nastavení hry). Mezi skutečnými útoky přehrává bojovník navíc máchnutí, která nic nehází a nic nezpůsobí. V tahovém boji by každé viditelné máchnutí mělo být jedním hodem na útok, a máchnutí navíc tah ještě prodlužují; jejich vypnutím zůstane boj přehledný. Ukládá se do Baldur.lua: nejprve zavřete hru, při ukončení soubor přepisuje.~
+@win.lua_run = ~Doporučeno: zapnuto. Vlastní volba enginu (Baldur.lua). Postavy běhají místo chůze. Přepínací klávesa to během hry mění.~
+@win.lua_spacebar = ~Volitelné. Vlastní volba enginu (Baldur.lua), skrytá na obrazovce nastavení hry. Mezerník funguje v rozhovorech jako tlačítko Pokračovat. Ukládá se do Baldur.lua: nejprve zavřete hru, při ukončení soubor přepisuje.~
+
+// ---- upd
+@upd.no_connection = ~{0}: žádné spojení s GitHubem~
+@upd.network_error = ~{0}: chyba sítě {1}~
+@upd.download_failed = ~Stahování selhalo~
+@upd.no_release = ~Na GitHubu nebylo nalezeno žádné vydání~
+@upd.refused = ~GitHub požadavek odmítl (zkuste to později)~
+@upd.answered = ~GitHub odpověděl {0}~
+@upd.no_tar = ~Nelze rozbalit: chybí tar.exe Windows (Windows 10 1803 a novější ho mají). Rozbalte vydání ručně.~
+@upd.cannot_unpack = ~Nelze rozbalit~
+@upd.tar_exit = ~Stažený soubor nelze rozbalit (kód tar {0})~
+@upd.not_release = ~Stažený soubor nevypadá jako vydání PST Forever (není v něm pst_forever.dll)~
+@upd.close_game = ~Nejprve zavřete hru: její soubory jsou používány~
+@upd.not_replaced = ~Některé soubory nešlo nahradit (používají se?):{0}~
+@upd.no_zip = ~Nejnovější vydání na GitHubu nemá zip PST Forever~
+@upd.cannot_save = ~Stažený soubor nelze uložit~
+@upd.damaged = ~Stažený soubor je poškozený (jeho SHA-256 neodpovídá GitHubu). Zkuste to znovu.~
+@upd.nothing = ~Zatím nic staženo~
+
+// ---- inst
+@inst.unreadable = ~Nelze přečíst Torment.exe pro kontrolu verze.~
+@inst.x86 = ~Tento Torment.exe je staré 32bitové sestavení. PST Forever potřebuje 64bitové sestavení 3.2.2.0, takže mód zůstává vypnutý. Aktualizujte hru v GOG Galaxy nebo na Steamu, nebo ji přeinstalujte.~
+@inst.other = ~Tento Torment.exe není sestavení 3.2.2.0 (GOG nebo Steam), pro které je PST Forever určen, takže mód zůstává vypnutý. Starší verze nejsou podporovány.~
+@inst.no_lighting = ~Osvětlení je zapnuté, ale jeho soubory nejsou nainstalovány, takže ve hře zůstává vypnuté. Stáhněte je ze stránky módu na Nexus Mods a rozbalte do složky hry.~
+@inst.eeex = ~Je zde nainstalován EEex. Mění stejné části hry jako PST Forever a dohromady nebyly vyzkoušeny. Pokud hru spouštíte přes InfinityLoader a něco se rozbije, spusťte přímo Torment.exe nebo jeden z nich odeberte.~
+
+// ---- tbc
+@tbc.over = ~Boj skončil: zpět v reálném čase~
+@tbc.item_not_turn = ~Předmět může použít jen postava, která je na tahu.~
+@tbc.item_action_used = ~Tato postava už v tomto tahu svou akci použila.~
+@tbc.mode_turn = ~Tahový boj~
+@tbc.mode_real = ~Boj v reálném čase~
+@tbc.mode_tip_turn = ~Tahový boj{0}: klikněte pro reálný čas s pauzou~
+@tbc.mode_tip_real = ~Boj v reálném čase{0}: klikněte pro tahový~
+@tbc.start_keys = ~Boj! Tahový. Konec tahu: {0}, reálný čas: {1}~
+@tbc.start_key = ~Boj! Tahový. Konec tahu: {0}~
+@tbc.turn_of = ~Kolo {0}: tah {1}~
+@tbc.turn_of_end = ~Kolo {0}: tah {1} (klávesa End ho ukončí)~
+@tbc.swarm_turn = ~Kolo {0}: {1} x {2} jednají společně~
+@tbc.turn_lost = ~{0} nemůže jednat: tah ztracen~
+@tbc.who_party = ~člen družiny {0}~
+@tbc.who_ally = ~spojenec {0}~
+@tbc.who_enemy = ~nepřítel {0}~
+@tbc.initiative = ~Iniciativa: {0}~
+@tbc.run = ~Běh!~
+@tbc.withdraw = ~Ústup!~
+@tbc.block = ~Blok!~
+@tbc.aoo_float = ~Příležitostný útok!~
+@tbc.too_far = ~Příliš daleko!~
+@tbc.stop_no_move = ~V tomto tahu se tam nedostanete: pohyb došel~
+@tbc.stop_no_action = ~V tomto tahu nezbývá žádná akce~
+@tbc.stop_round_done = ~Útočné kolo dokončeno~
+@tbc.round = ~Kolo {0}~
+@tbc.round_who = ~Kolo {0}:  {1}~
+@tbc.move_ft = ~{0} / {1} stop~
+@tbc.path_ft = ~{0} stop~
+@tbc.action_busy = ~Akce probíhá~
+@tbc.action_none = ~Žádné akce nezbývají~
+@tbc.action_free = ~Akce k dispozici~
+@tbc.attacks = ~Útoky: {0}~
+@tbc.dice_attacks = ~{0}  útočí na  {1}~
+@tbc.trip_armed = ~Podražení připraveno: zaútočte na nepřítele (klikněte znovu pro zrušení)~
+@tbc.blocking = ~Blokování: zbývá bloků: {0}~
+@tbc.page = ~Strana {0} / {1}~
+@tbc.level = ~Úr. {0}~
+@tbc.aoo = ~Vyvolá příležitostný útok~
+@tbc.end_turn_tip = ~Konec tahu (klávesa End)~
+@tbc.roll_initiative = ~HOĎTE NA INICIATIVU!~
+
+// ---- st
+@st.buff = ~Posílení~
+@st.debuff = ~Oslabení~
+@st.until_end = ~{0}: dokud neskončí~
+@st.round_left = ~{0}: zbývá kol: {1}~
+@st.rounds_left = ~{0}: zbývá kol: {1}~
+
+// ---- move
+@move.knockdown = ~Sražení~
+@move.run = ~Běh~
+@move.run_desc = ~Běh
+
+Akce: 1 (akce kola)
+Dosah: osobní
+Trvání: do začátku dalšího tahu
+
+Postava se v tomto kole vzdá útoků i sesílání kouzel, aby rychle urazila vzdálenost. Celý pohyb se znovu přičte k tomu, co v tomto kole zbývá (31 z 31 se změní na 62 z 31), takže postava může urazit až dvojnásobek běžné vzdálenosti. Jako každá běžící postava nemůže ve stejném kole útočit ani sesílat kouzla.~
+@move.withdraw = ~Ústup~
+@move.withdraw_desc = ~Ústup
+
+Akce: 1 (akce kola)
+Dosah: osobní
+Trvání: do začátku dalšího tahu
+
+Postava opatrně couvá z boje zblízka a drží kryt proti každému nepříteli na dosah. Zbude jen třetina pohybu, který v tomto kole zbýval, a postava jde krokem, ale žádný protivník nemůže provést příležitostný útok, když opouští jeho dosah. Postava, která se prostě otočí a odejde z boje zblízka, dá naopak každému nepříteli na dosah jeden útok zdarma.~
+@move.trip = ~Podražení~
+@move.trip_desc = ~Podražení
+
+Požadavky: válečník (bojovník, hraničář, paladin nebo vícetřídní válečník, Bezejmenný, dokud je bojovník)
+Akce: první útok zblízka v kole
+Záchranný hod: proti smrti ruší
+
+Místo aby se snažil zranit, útočí válečník na protivníkovy nohy a rovnováhu. První útok zblízka v tomto kole má postih -2 k hodu na útok a nezpůsobí zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak je sražen k zemi. Ležící tvor má postih 4 k obrannému číslu (+4 na zásah) až do svého dalšího tahu, kdy musí utratit akci, aby vstal. Opětovná volba podražení před útokem pokus zruší a úder proběhne normálně.~
+@move.block = ~Blok~
+@move.block_desc = ~Blok
+
+Požadavky: válečník (bojovník, hraničář, paladin nebo vícetřídní válečník, Bezejmenný, dokud je bojovník); ne Morte
+Akce: 1 (akce kola)
+Trvání: do začátku dalšího tahu
+
+Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý takový útok se stane jedním blokem. Když by útok zblízka válečníka zasáhl, utratí se blok: válečník hodí 1d20 + 4 proti svému THAC0, jako útok proti obrannému číslu 4. Pokud hod uspěje a padlé číslo je alespoň tak vysoké jako hod útočníka, úder je neškodně odvrácen. Přirozená 1 vždy selže a přirozená 20 vždy uspěje.~
+
+// ---- ct
+@ct.miss = ~Minul!~
+@ct.crit_miss = ~Kritické minutí!~
+@ct.crit_hit = ~Kritický zásah!~
+@ct.takedown_missed = ~{0}: minul~
+@ct.takedown_failed = ~{0}: selhalo~
+@ct.takedown_success = ~{0}: úspěch~
+
+// ---- die
+@die.blocked = ~Zablokováno!~
+@die.takedown = ~Sražení~
+@die.crit_takedown = ~Kritický zásah! Sražení~
+@die.hit_needs = ~Zásah  (potřeba {0})~
+@die.miss_needs = ~Minul  (potřeba {0})~
+@die.sure = ~Jistý zásah~
+@die.helpless = ~kvůli bezmocnosti~
+@die.no_roll = ~hod není potřeba~
+
+// ---- save
+@save.spell = ~Kouzla~
+@save.breath = ~Dech~
+@save.death = ~Smrt~
+@save.wands = ~Hůlky~
+@save.polymorph = ~Proměna~
+@save.save = ~Záchranný hod~
+@save.success = ~Záchranný hod uspěl: {0} ({1})~
+@save.failed = ~Záchranný hod selhal: {0} ({1})~
+
+// ---- cond
+@cond.paralyzed = ~Ochromen~
+@cond.slowed = ~Zpomalen~
+
+// ---- cls
+@cls.mage = ~Mág~
+@cls.fighter = ~Bojovník~
+@cls.priest = ~Kněz~
+@cls.thief = ~Zloděj~
+@cls.fighter_mage = ~Bojovník / Mág~
+@cls.fighter_priest = ~Bojovník / Kněz~
+@cls.fighter_thief = ~Bojovník / Zloděj~
+@cls.mage_thief = ~Mág / Zloděj~
+@cls.companion = ~Společník~
+@cls.hostile = ~Nepřátelský~
+@cls.ally = ~Spojenec~
+@cls.neutral = ~Neutrální~
+
+// ---- key
+@key.num = ~Num {0}~
+@key.backspace = ~Backspace~
+@key.tab = ~Tab~
+@key.pause = ~Pause~
+@key.caps_lock = ~Caps Lock~
+@key.page_up = ~Page Up~
+@key.page_down = ~Page Down~
+@key.end = ~End~
+@key.home = ~Home~
+@key.insert = ~Insert~
+@key.delete = ~Delete~
+@key.scroll_lock = ~Scroll Lock~
+@key.code = ~klávesa {0}~
+
+// ---- ab
+@ab.strength = ~Síla~
+@ab.dexterity = ~Obratnost~
+@ab.constitution = ~Odolnost~
+@ab.intelligence = ~Inteligence~
+@ab.wisdom = ~Moudrost~
+@ab.charisma = ~Charisma~
+
+// ---- roll
+@roll.check = ~Ověření: {0}~
+@roll.failed_tag = ~{0} - neúspěch~
+@roll.total_bonus = ~Celkový bonus  {0}~
+@roll.roll_dice = ~Hodit kostkou~
+@roll.roll_die_tip = ~Hodit kostkou~
+@roll.back = ~Zpět~
+@roll.continue = ~Pokračovat~
+
+// ---- lock
+@lock.retry_hour = ~Tento zámek se vám nepodařil. Zkuste to znovu za {0} h (nebo po odpočinku).~
+@lock.retry_hours = ~Tento zámek se vám nepodařil. Zkuste to znovu za {0} h (nebo po odpočinku).~
+@lock.pick_title = ~Ověření páčení zámku~
+@lock.bash_door = ~Vyrazit dveře~
+@lock.bash_lock = ~Rozbít zámek~
+@lock.picking = ~Páčení zámků~
+
+// ---- narr
+@narr.bestiary = ~Bestiář~
+@narr.journal = ~Deník~
+@narr.journal_entry = ~Záznam deníku~
+@narr.paused = ~pozastaveno~
+@narr.wait_fight = ~čeká na konec boje~
+@narr.wait_area = ~čeká na novou oblast~
+@narr.wait_voice = ~čeká na jiný hlas~
+@narr.waits = ~čeká~
+@narr.kind_why = ~{0} - {1}~
+@narr.go_on = ~Číst dál~
+@narr.pause = ~Pauza~
+@narr.next = ~Další řádky~
+@narr.skip = ~Přejít na další záznam~
+@narr.close = ~Zavřít: přestat číst tento i čekající záznamy~
+@narr.waiting = ~Záznamy čekající na přečtení~
+
+// ---- menu
+@menu.reveal_on = ~Zobrazit podrobnosti: zap. (klikněte pro vypnutí)~
+@menu.reveal_off = ~Zobrazit podrobnosti: zvýraznit kontejnery, dveře a předměty, jako při držení Tab~
+@menu.empty = ~Prázdné~
+@menu.not_loaded = ~PST Forever: jeho nabídky se nenačetly (poškodil jiný mód soubor nabídek?). Viz pst_forever/logs/pst_forever.log~
+
+// ---- cat
+@cat.start.title = ~Začněte zde~
+@cat.start.blurb = ~Zkontrolujte instalaci a nastavte základy.~
+@cat.combat.title = ~Tahový boj~
+@cat.combat.blurb = ~Boje probíhají tah po tahu, s odpovídajícím rozhraním.~
+@cat.hd.title = ~HD grafika~
+@cat.hd.blurb = ~Zvětšené oblasti, tvorové, efekty kouzel a portréty.~
+@cat.light.title = ~Osvětlení~
+@cat.light.blurb = ~Skutečná světla a stíny nad malovanými oblastmi.~
+@cat.fx.title = ~Efekty a krev~
+@cat.fx.blurb = ~Krev, efekty stavů a velké scény kouzel.~
+@cat.motion.title = ~Plynulý pohyb~
+@cat.motion.blurb = ~Vysoká snímková frekvence a kamera, která poslouchá.~
+@cat.rolls.title = ~Hody a rozhovory~
+@cat.rolls.blurb = ~Viditelné kostky pro ověření v rozhovorech, zámky a vyrážení.~
+@cat.party.title = ~Družina~
+@cat.party.blurb = ~Víc než šest společníků najednou.~
+@cat.audio.title = ~Hlas a zvuk~
+@cat.audio.blurb = ~Předčítání textů, dabing prohlížení a kolik zvuků hraje najednou.~
+@cat.game.title = ~Hra a ovládání~
+@cat.game.blurb = ~Volby enginu a přiřazení kláves (Baldur.lua).~
+@cat.advanced.title = ~Pokročilé~
+@cat.advanced.blurb = ~Přepínače pro testy a ladění. Jemné doladění každé funkce je dole na její stránce.~
+
+// ---- opt
+@opt.tbc.enabled.title = ~Tahový boj~
+@opt.tbc.enabled.blurb = ~Boje jdou tah po tahu: pořadí iniciativy, zásoba pohybu ve stopách a jedna akce pro každého. Vše běží podle vlastních pravidel hry, takže skripty, kouzla a předměty fungují jako vždy.~
+@opt.tbc.enabled.details = ~Když se nepřítel přiblíží k družině, hra přejde na tahy. Všichni v dosahu hodí na iniciativu a jednají v tomto pořadí.
+
+# Přepínání během hraní
+Ne každý boj potřebuje tahy. Tlačítko Tahový boj / Boj v reálném čase nad lištou (nebo Home) přepne na reálný čas s pauzou a zpět, kdykoli chcete, i uprostřed boje. Rychlá lišta, karta pod kurzorem a šance na zásah u kurzoru zůstávají i v reálném čase. Nepřátelé, se kterými jste bojovali, po přepnutí bojují dál. Hra si vaši volbu pamatuje.
+
+# Ve vašem tahu
+- Jděte v rámci zásoby pohybu (výchozích 31 stop). Čára na zemi ukáže cenu ještě před kliknutím.
+- Proveďte jednu akci: útok, kouzlo, předmět nebo manévr. Postava s více útoky za kolo provede touto akcí všechny. Lektvar z inventáře je také tou akcí a vypít ho může jen postava, která je na tahu.
+- Až skončíte, stiskněte End (nebo tlačítko Konec tahu).
+
+# Co zůstává stejné
+Hody na zásah, zranění, záchranné hody, efekty kouzel a skripty patří enginu. Posílení na 5 kol trvá 5 vašich tahů. Když poslední nepřítel padne nebo odejde, hra se vrátí do reálného času.
+
+# Posuvníky
+Vzdálenosti jsou v herních pixelech. Člen družiny vidí asi 450 px. Pokud boje začínají příliš pozdě, zvyšte vzdálenost začátku, pokud začínají dřív, než nepřítele vůbec uvidíte, snižte ji.~
+@opt.tbc.enabled.tune.tbc.start_radius = ~Boj začne na tuto vzdálenost~
+@opt.tbc.enabled.tune.tbc.join_radius = ~Ostatní se přidají na tuto vzdálenost~
+@opt.tbc.enabled.tune.tbc.leave_radius = ~Nepřítel opustil boj za~
+@opt.tbc.enabled.tune.tbc.move_feet = ~Pohyb za tah~
+@opt.tbc.enabled.sub.tbc.turn_based = ~Boje jsou tahové (vyp.: reálný čas s pauzou, rozhraní zůstává)~
+@opt.tbc.hud.title = ~Bojové rozhraní~
+@opt.tbc.hud.blurb = ~Pořadí tahů nahoře, panel akce a pohybu, rychlá lišta se všemi zbraněmi, kouzly a předměty a karta toho, na koho ukazujete.~
+@opt.tbc.hud.details = ~# Co dostanete
+- Pořadí tahů nahoře s obrázkem každého tvora z bestiáře. S přibývajícím zraněním se plní červenou, zešedne, když tvor odehrál nebo nemůže jednat, a pod ním jsou vidět jeho posílení a oslabení. Když něco zemře, jeho karta vypadne a ostatní se sesunou.
+- Pruh tahu: je akce použitá, kolik útoků a stop pohybu zbývá, a Konec tahu.
+- Rychlá lišta se zbraněmi, kouzly, předměty, schopnostmi a manévry. Dva řádky na stránku, šipky pro další.
+- Karta toho, na koho ukazujete: jméno, zdraví, stavy. Zobrazit vždy, jen v boji nebo nikdy.
+- Vlastní jméno a zdraví hry nad hlavou jsou vypnuté: karta říká totéž. Zapnuté se ukážou, jen když karta ne.
+- Šance na zásah u kurzoru, když ukazujete na nepřítele. Mimo tahový boj platí pro prvního vybraného člena družiny.
+
+# Rozložení spodní lišty
+Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupce u levého okraje s posíleními vedle a rychlá lišta zabere jejich místo ve spodní liště. Vypnuto ponechá vlastní lištu hry a rychlou lištu ukazuje jen v boji.~
+@opt.tbc.hud.tune.tbc.hover_card = ~Karta: 0 nikdy, 1 v boji, 2 vždy~
+@opt.tbc.hud.sub.tbc.bg3_layout = ~Portréty vlevo, rychlá lišta ve spodní liště~
+@opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Šance na zásah u kurzoru i v reálném čase~
+@opt.tbc.hud.sub.tbc.round_title = ~„Kolo 1: Morte“ pod pořadím tahů~
+@opt.tbc.hud.sub.tbc.card_death = ~Karty mrtvých tvorů vypadnou z pořadí tahů~
+@opt.tbc.hud.sub.tbc.card_grey = ~Šedé karty u těch, kdo už jednali nebo nemohou~
+@opt.tbc.hud.sub.tbc.card_statuses = ~Posílení a oslabení pod kartami pořadí tahů~
+@opt.tbc.hud.sub.tbc.hover_subtitle = ~Povolání nebo Nepřátelský / Neutrální pod jménem na kartě~
+@opt.tbc.hud.sub.tbc.hover_level = ~Úroveň za jménem na kartě~
+@opt.tbc.hud.sub.tbc.head_text = ~Jméno a zdraví hry nad hlavou, když je karta skrytá~
+@opt.tbc.opportunity_attacks.title = ~Příležitostné útoky~
+@opt.tbc.opportunity_attacks.blurb = ~Odejděte od někoho v boji zblízka a dostane na vás úder zdarma. Náhled pohybu vás předem varuje.~
+@opt.tbc.opportunity_attacks.details = ~# Jak to funguje
+- Začít chůzi v dosahu nepřítele zblízka a opustit ho vyvolá útok. Kdo jde, zastaví se, každý opuštěný nepřítel jednou udeří, pak jde dál.
+- Pouhé projití něčím dosahem dál na cestě se nepočítá.
+- Každý tvor má jeden takový úder do svého dalšího tahu, ať má běžně útoků kolik chce.
+- Spící nebo sražení tvorové nereagují. Ani Nordom (kuše) či Ignus (oheň).
+
+# Jak se tomu vyhnout
+Před odchodem použijte Ústup (manévr). Náhled pohybu napíše „Vyvolá příležitostný útok“, když by cesta útok vyvolala.~
+@opt.tbc.maneuvers.title = ~Manévry~
+@opt.tbc.maneuvers.blurb = ~Běh, Ústup, Blok a Podražení na rychlé liště. Každý stojí vaši akci. Používají je i nepřátelé.~
+@opt.tbc.maneuvers.details = ~Manévry jsou na začátku rychlé lišty. Každý stojí akci daného tahu.
+
+# Běh
+Zdvojnásobte pohyb v tomto tahu. S 31 zbývajícími stopami dostanete 62.
+
+# Ústup
+Bezpečně se stáhněte: ponecháte si třetinu zbývajícího pohybu a jdete krokem, ale do vašeho dalšího tahu na vás nikdo nemá příležitostný útok. Jen pro družinu.
+
+# Blok
+Jen válečníci (ne Morte ani Nordom). Útoky, které vám v tomto kole zbývají, se do vašeho dalšího tahu stanou bloky. Každý zásah zblízka spotřebuje jeden: hodíte d20 a úder se zastaví, pokud by hod s vaším THAC0 zasáhl obranné číslo 4 a padlo alespoň tolik jako útočníkovi.
+
+# Podražení
+Jen válečníci. Klikněte na něj a zaútočte. Váš první úder má -2 na zásah a nezpůsobí zranění. Pokud zasáhne, cíl si hází záchranný hod proti smrti, jinak upadne:
+- Dokud leží, mají všichni +4 na jeho zásah.
+- Vstane na začátku svého dalšího tahu a to spotřebuje jeho akci.
+- Před úderem klikněte na Podražení znovu pro zrušení.
+
+# Nepřátelé
+Nepřátelé běží, když k vám nedojdou krokem, a blokují, když jsou zranění a obklíčení. Silní bojovníci (THAC0 15 nebo lepší) vás mohou stejně srazit, bez -2.~
+@opt.tbc.maneuvers.sub.tbc.ground_fx = ~Prach a kroužky kouře pod Během a Ústupem~
+@opt.tbc.swarm.title = ~Hejna jednají společně~
+@opt.tbc.swarm.blurb = ~Slabí nepřátelé stejného druhu, kteří jsou v pořadí tahů vedle sebe, hrají současně, takže smečka lebečných krys nezabere celý den.~
+@opt.tbc.swarm.details = ~# Kdo tvoří hejno
+Každý si stále hází vlastní iniciativu. Když přijde na řadu nepřítel a další v pořadí jsou stejného druhu, jdou všichni najednou. Pokud mezi dvěma krysami stojí člen družiny nebo jiný nepřítel, tyto dvě krysy jednají zvlášť.
+
+# Kdo vždy jedná sám
+- Kdokoli s kouzly mága nebo kněze, třeba krysa, která vede smečku.
+- Nepřátelé s velkým množstvím životů vzhledem k vaší družině. Tentýž hrdlořez může být zpočátku skutečný soupeř a později jen součást davu.
+- Nepřátelé, kteří při vaší síle dávají hodně zkušeností. Někteří udeří silně i s málem životů.
+- Nepřátelé příliš daleko od prvního, aby se vešli na jednu obrazovku.
+
+Každý má stále vlastní pohyb, akci a hody na útok a každý může vyvolat vlastní příležitostný útok.~
+@opt.tbc.swarm.tune.tbc.swarm_max = ~Najednou nejvýše~
+@opt.tbc.swarm.tune.tbc.swarm_hp = ~Slabý: životy do tohoto podílu průměru družiny~
+@opt.tbc.dice_panel.title = ~Kostky útoku~
+@opt.tbc.dice_panel.blurb = ~Když někdo útočí, nad lištou se točí d20 a pak se zastaví na skutečném hodu. Zlatá při kritickém zásahu, červená při přirozené 1. Je to jen zobrazení, nic na ni nečeká.~
+@opt.tbc.dice_panel.details = ~Kostka ukazuje vlastní hod enginu na útok jako „[d20] + modifikátor = celkem“, pod ním zásah nebo minutí.
+
+- Zlatá při kritickém zásahu, červená při přirozené 1.
+- Ukazuje se i u příležitostných útoků.
+- Bezmocný cíl (spící, držený) je zasažen bez hodu. Kostka zůstane stát a napíše proč.
+
+Útoky na ni nikdy nečekají.~
+@opt.tbc.initiative_dice.title = ~Kostky iniciativy~
+@opt.tbc.initiative_dice.blurb = ~Na začátku boje se d10 iniciativy každého hodí přes obrazovku. Je to jen na efekt, pořadí tahů je stejné. Výchozí stav je vypnuto, protože je toho hodně.~
+@opt.tbc.initiative_dice.details = ~Kostky přiletí od okraje obrazovky, poskakují, občas do sebe narazí a zastaví se na čísle, které každý tvor hodil, s jeho jménem pod ní.
+
+- Nepřátelé hází červenými kostkami. Každý společník má vlastní kostku.
+- Portréty pořadí tahů se objeví, až kostky zmizí.
+- Hody ani pořadí se nemění. Až vás to omrzí, vypněte to.~
+@opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Zvuky kostek~
+@opt.tbc.combat_text.title = ~Plovoucí bojový text~
+@opt.tbc.combat_text.blurb = ~Čísla zranění v barvě jeho typu, léčení, minutí, kritické zásahy a názvy stavů. Zůstávají tam, kde byla hlava tvora, místo aby stoupaly.~
+@opt.tbc.combat_text.details = ~# Co se ukazuje
+- Zranění jako prosté číslo: bílé pro zbraně, barevné podle typu pro oheň, chlad, kyselinu a ostatní.
+- Léčení zeleně.
+- „Minul!“, „Kritické minutí!“ a „Kritický zásah!“.
+- Název posílení nebo oslabení, když začne, a přeškrtnutý, když skončí.
+- Název kouzla, které někdo sesílá.
+
+Čísla jednoho zásahu zbraní se sečtou do jednoho. Text stojí na místě a asi po 2,5 sekundy zmizí. Vypnuto vrátí stoupající text hry.~
+@opt.tbc.save_banner.title = ~Pruh záchranného hodu~
+@opt.tbc.save_banner.blurb = ~Každý záchranný hod, úspěšný i neúspěšný, se ukáže nad tvorem s hodem a typem, například „Záchranný hod uspěl: 18 (Smrt)“.~
+@opt.tbc.save_banner.details = ~Nad tvorem se v šestiúhelníku převaluje d20 a změní se ve výsledek. Zůstane asi 3 sekundy, pak zmizí.
+
+- Ukazuje se pro úspěšné i neúspěšné záchranné hody. Hra hlásila jen úspěšné.
+- Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“.
+- Funguje i mimo boj.~
+@opt.tbc.save_banner.sub.tbc.save_sounds = ~Zvuky úspěchu a neúspěchu~
+@opt.tbc.conditions.title = ~Stavy~
+@opt.tbc.conditions.blurb = ~Ochromení, bezvědomí, omráčení, oslepení a další dostanou název. Objeví se nad tvorem, je na jeho kartě a vedle portrétů.~
+@opt.tbc.conditions.details = ~Stavy se jmenují podle toho, co dělají, ať je způsobilo cokoli. Znehybnění, kouzlo spánku i omráčení se ukážou jako stav, který způsobují, takže je hned vidět, kdo nemůže jednat.
+
+- Název se objeví, když začne, a přeškrtne se, když skončí.
+- Je uveden pod pruhem zdraví toho, na koho ukazujete, a vedle portrétů.
+- S přepínačem „lehnout si“ tvorové v bezvědomí upadnou a vstanou, když se proberou. Ve hře spí ve stoje.
+
+Vypnuto ukazuje jen kouzla a předměty na někom.~
+@opt.tbc.conditions.sub.tbc.lie_down = ~Tvorové v bezvědomí upadnou a zase vstanou~
+@opt.tbc.camera_follow.title = ~Kamera sleduje tah~
+@opt.tbc.camera_follow.blurb = ~Kamera se přesune k tomu, kdo je na tahu, a sleduje ho, dokud se pohybuje.~
+@opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Sledovat plynule při vaší snímkové frekvenci~
+@opt.hires.areas.title = ~HD oblasti~
+@opt.hires.areas.blurb = ~Každá oblast překreslená ve čtyřnásobném rozlišení. Mapy a zdi zůstávají stejné, jen ostřejší.~
+@opt.hires.areas.details = ~Všech 123 oblastí bylo zvětšeno 4x. Hra kreslí nové dlaždice místo starých, takže zdi, dveře, místa přechodu a vše ostatní funguje přesně jako dřív.
+
+Oblasti bez HD verze zůstanou, jak byly. Vyžaduje balíček HD oblastí.~
+@opt.hires.sprites.title = ~HD tvorové~
+@opt.hires.sprites.blurb = ~Zvětšené animace tvorů. Bezejmenný, společníci a většina ulice, stále osvětlení a zabarvení hrou.~
+@opt.hires.sprites.details = ~Tvorové s HD verzí se kreslí z ní, se čtyřnásobnými detaily. Barvy, odstíny, denní a noční světlo, mizení a ořez zdmi stále pocházejí ze hry, takže otrávený nebo neviditelný tvor vypadá, jak má.
+
+Tvorové bez ní zůstanou, jak jsou. Vyžaduje balíček HD tvorů.~
+@opt.hires.effects.title = ~HD efekty kouzel~
+@opt.hires.effects.blurb = ~Kouzla a efekty se čtyřnásobnými detaily, se stejným prolínáním a časováním.~
+@opt.hires.effects.details = ~Oheň, blesky, střely, kladiva a další se kreslí z HD verzí, se stejným prolínáním, září a časováním jako originály. Efekty bez ní zůstanou, jak jsou. Vyžaduje balíček HD efektů.~
+@opt.hires.animations.title = ~HD animace oblastí~
+@opt.hires.animations.blurb = ~Svíčky, ohně, portály a stroje překreslené, aby ladily s HD oblastmi.~
+@opt.hires.animations.details = ~Pohyblivé části oblastí (plameny, kouř, portály, stroje, voda) dostanou také HD verze, aby vedle HD pozadí nevypadaly rozmazaně. Vyžaduje balíček HD animací oblastí.~
+@opt.hires.portraits.title = ~HD portréty~
+@opt.hires.portraits.blurb = ~Panenky v inventáři, portréty v listu postavy a tváře na spodní liště.~
+@opt.hires.portraits.details = ~Panenky v inventáři, portréty v listu postavy a animované tváře na spodní liště dostanou ostřejší verze. Pokud soubory nejsou nainstalovány, uvidíte originály. Vyžaduje balíček HD portrétů.~
+@opt.lighting.enabled.title = ~Dynamické osvětlení~
+@opt.lighting.enabled.blurb = ~Pochodně, kouzla a obloha scénu skutečně osvětlují. Tvorové mají stíny, zdi zastaví světlo a noc vypadá jako noc. Vyžaduje balíček osvětlení.~
+@opt.lighting.enabled.details = ~Každá oblast má výškovou mapu, normály povrchů a polohy svých světel. Podle nich se scéna osvětlí v každém snímku:
+- Světla stoupají po zdech a za nimi se zastaví.
+- Tvorové jsou osvětleni tím, co je blízko, a vrhají stíny.
+- V noci je chladné měsíční světlo, za soumraku teplý nádech, místo ploché modré.
+
+Je to jen obraz: plížení a vše, co hra kontroluje, stále používá původní světlo.
+
+# Posuvníky
+- Síla světla: jak jasné jsou pochodně a další světla.
+- Tma neosvětlených míst: 0 ponechá původní jas, 100 je zamýšlený vzhled.
+- Jas v noci: kolik denního světla v noci zbude.~
+@opt.lighting.enabled.tune.lighting.light_gain = ~Síla světla~
+@opt.lighting.enabled.tune.lighting.ambient = ~Tma neosvětlených míst~
+@opt.lighting.enabled.tune.lighting.night_level = ~Jas v noci~
+@opt.lighting.key_shadows.title = ~Stíny tvorů~
+@opt.lighting.key_shadows.blurb = ~Tvorové vrhají stín od slunce nebo měsíce ve tvaru tvora.~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_strength = ~Síla~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_length = ~Délka~
+@opt.lighting.point_shadows.title = ~Stíny od blízkých světel~
+@opt.lighting.point_shadows.blurb = ~Pochodně, lampy, žárové mísy a světla kouzel vrhají stíny tvorů směrem od sebe. Čím níž je světlo, tím delší stín.~
+@opt.lighting.bloom.title = ~Záře~
+@opt.lighting.bloom.blurb = ~Měkká záře kolem jasných věcí: plamenů, kouzel, Ignuse.~
+@opt.lighting.bloom.tune.lighting.bloom_strength = ~Síla~
+@opt.lighting.fx_lights.title = ~Světla kouzel~
+@opt.lighting.fx_lights.blurb = ~Kouzla osvětlí okolí, dokud jsou na obrazovce.~
+@opt.lighting.fx_lights.tune.lighting.fx_light_gain = ~Síla~
+@opt.lighting.anim_lights.title = ~Pochodně a koule~
+@opt.lighting.anim_lights.blurb = ~Animované pochodně, kelímky, zářící koule a portály osvětlují místnost, dokud hoří.~
+@opt.lighting.anim_lights.details = ~Pochodně a koule umístěné v oblasti osvětlují okolí, dokud je hra zobrazuje. Ta, která hoří jen v noci, svítí jen v noci.
+
+Každá nahradí obecné zapečené světlo oblasti na tom místě, takže nic není osvětleno dvakrát.~
+@opt.lighting.day_night.title = ~Den a noc~
+@opt.lighting.day_night.blurb = ~Oblasti se střídáním dne mají v noci měsíční světlo a za soumraku teplou záři místo ploché modré barvy hry.~
+@opt.lighting.atmosphere.title = ~Atmosféra~
+@opt.lighting.atmosphere.blurb = ~Vysoké zdi a vzdálená pozadí trochu splynou s oparem oblasti, takže scéna získá hloubku.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Síla~
+@opt.gore.enabled.title = ~Krev a vnitřnosti~
+@opt.gore.enabled.blurb = ~Zásahy rozstříknou to, z čeho je tvor: krev, úlomky kostí, jiskry, žhavé uhlíky. Skvrny zůstanou na zemi. Kritické zásahy stříkají víc.~
+@opt.gore.enabled.details = ~Co vyletí, záleží na tom, z čeho je tvor:
+- Maso a kůže krvácejí. Zbroj na těle dá krev a jiskry.
+- Vhailor a konstrukty jiskří. Morte a kostlivci sypou kostní prach a úlomky.
+- Kámen dá drť, duchové chuchvalce, stíny kouř a Ignus uhlíky.
+
+Krev a úlomky dopadnou na zem pod tvory a chvíli zůstanou (posuvník).~
+@opt.gore.enabled.tune.gore.linger = ~Skvrny vydrží~
+@opt.gore.enabled.tune.gore.particle_scale = ~Množství~
+@opt.gore.enabled.sub.gore.crits = ~Větší stříkanec při kritických zásazích~
+@opt.gore.drips.title = ~Krvácení~
+@opt.gore.drips.blurb = ~Tvorové pod 75 % zdraví kapou krví tam, kde stojí. Čím méně zdraví, tím rychleji kape.~
+@opt.gore.drips.details = ~Od půl kapky po pět kapek za sekundu podle toho, jak je tvor zraněný. Každá kapka zanechá skvrnu. Kosti, kov a duchové nekrvácejí, takže Morte zůstane čistý.~
+@opt.statusfx.enabled.title = ~Vizuální efekty stavů~
+@opt.statusfx.enabled.blurb = ~Strach, omráčení, slepota, jed a umlčení dostanou vlastní efekty místo barevného pulzování.~
+@opt.statusfx.enabled.details = ~Každý stav má po dobu trvání vlastní efekt. Vypněte ty, které nechcete.
+
+- Strach a hrůza: fialová lebka křičí nad hlavou.
+- Omráčení: záblesk blesku, pak hvězdy kroužící kolem hlavy.
+- Ochromení: žlutá záře pulzuje, dokud se tvor znovu nemůže hýbat.
+- Slepota: kolem hlavy přibývají záblesky.
+- Jed: jed stéká z hrudi.
+- Umlčení: bílé jiskry se stočí do výbuchu.
+- Odolnost vůči magii: plášť z modrých tabulí, když je kouzlo odraženo.
+
+Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, takže nikdo nezůstane minutu zelený.~
+@opt.statusfx.enabled.tune.statusfx.size = ~Velikost~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Strach: křičící lebka nad hlavou~
+@opt.statusfx.enabled.sub.statusfx.stun = ~Omráčení: hvězdy kolem hlavy~
+@opt.statusfx.enabled.sub.statusfx.paralysis = ~Ochromení: žlutá záře~
+@opt.statusfx.enabled.sub.statusfx.blind = ~Slepota: záblesky kolem hlavy~
+@opt.statusfx.enabled.sub.statusfx.poison = ~Jed: jed stékající z hrudi~
+@opt.statusfx.enabled.sub.statusfx.silence = ~Umlčení: bílé jiskry~
+@opt.statusfx.enabled.sub.statusfx.resist = ~Kouzlo odraženo: plášť z modrých tabulí~
+@opt.statusfx.enabled.sub.statusfx.resist_sound = ~Kouzlo odraženo: zvuk~
+@opt.statusfx.damage.title = ~Efekty zásahů~
+@opt.statusfx.damage.blurb = ~Oheň pálí, chlad zanechá jinovatku, blesk leze po těle, kyselina stéká. Rostou se zraněním.~
+@opt.statusfx.damage.details = ~- Oheň: výbuch plamene, oheň na těle, uhlíky a kouř.
+- Magický oheň: rozžhavená koule a zlaté plameny.
+- Chlad: střepy ledu, ledový prach a mlha. Magický chlad přidá kusy ledu.
+- Elektřina: oblouky lezoucí po těle.
+- Kyselina: přilepí se na hruď a stéká.
+- Jed: zelený mrak.
+
+Zásahy zbraní a obyčejné magické zranění nic navíc neukazují. Pod 5 zranění je malý efekt, 20 a víc plný. Každý zmizí do dvou sekund.~
+@opt.statusfx.damage.sub.statusfx.damage_light = ~Každý zásah na okamžik osvětlí scénu~
+@opt.statusfx.damage.sub.statusfx.distortion = ~Tetelení horka a jinovatka ve vzduchu~
+@opt.statusfx.damage.sub.statusfx.spell_distortion = ~Totéž na ohnivých a mrazivých kouzlech hry~
+@opt.cinematic.keep_ui.title = ~Rozhraní ve velkých kouzlech~
+@opt.cinematic.keep_ui.blurb = ~Rozhraní zůstane na obrazovce, zatímco běží velká kouzla jako Sekera trýzně.~
+@opt.cinematic.keep_ui.details = ~Velká kouzla PST zastaví svět, dokud běží, a skryjí rozhraní. S tímto zůstane lišta akcí, portréty a panely tahů na obrazovce. Dokud kouzlo neskončí, stále na nic nekliknete, stejně jako ve hře.~
+@opt.cinematic.soft_flash.title = ~Jemnější záblesky obrazovky~
+@opt.cinematic.soft_flash.blurb = ~Záblesky kouzel jsou průhledné, místo aby celou obrazovku zbarvily bíle nebo modře.~
+@opt.cinematic.soft_flash.details = ~Sekera trýzně bliká modře při každém úderu, Přivolání blesku bíle, Bouře čepelí a další svou barvou. Ve hře je každý záblesk plný snímek. Tady se kreslí přes scénu.
+
+- 100 % = plný, jako ve hře.
+- 40 % = jasný záblesk, kterým je vidět (výchozí).
+- Méně = jemný nádech.
+
+Bílá zaslepení Runy trýzně, Meteorické bouře a Nebeského zástupu se také stanou bílým závojem přes scénu.~
+@opt.cinematic.soft_flash.tune.cinematic.flash_strength = ~Síla~
+@opt.cinematic.no_zoom.title = ~Bez přiblížení ve velkých kouzlech~
+@opt.cinematic.no_zoom.blurb = ~Kouzla jako Runa trýzně a Slovo moci: zabij kameru nepřibližují. Několik kouzel malovaných pro přiblížení ho stále používá.~
+@opt.cinematic.no_zoom.details = ~Runa trýzně, Slovo moci: zabij, Bouře čepelí, Pouštní peklo a další během přehrávání kameru přibližují. S tímto ne a kamera je stále sleduje.
+
+Smrtící střela, Stygijská ledová bouře, Mechanuské dělo, Nebeský zástup a Propastná zuřivost přibližují tak jako tak: jejich obrazy jsou malované pro přiblížený pohled a bez něj vypadají oříznuté.~
+@opt.smooth.interpolation.title = ~Plynulý pohyb~
+@opt.smooth.interpolation.blurb = ~Tvorové a střely kloužou mezi kroky místo poskakování. Pod tím hra běží normální rychlostí.~
+@opt.smooth.interpolation.details = ~Hra posune chodce o krok každé dva tiky, asi 15krát za sekundu. S tímto se mezisnímky kreslí ve frekvenci vašeho displeje, takže vše klouže místo poskakování.
+
+Logika hry, skripty, uložené pozice a časování boje zůstávají přesně stejné. To, co vidíte, je asi o krok pozadu za stavem hry, příliš málo na to, abyste si všimli.~
+@opt.smooth.interpolation.tune.smooth.frame_rate = ~Snímková frekvence (0 = váš displej)~
+@opt.smooth.key_scroll.title = ~Rovnoměrné posouvání klávesnicí~
+@opt.smooth.key_scroll.blurb = ~Kamera se posouvá stejnou rychlostí do všech směrů, i úhlopříčně, při jakékoli snímkové frekvenci.~
+@opt.smooth.key_scroll.details = ~Ve hře se nahoru a dolů posouvá pomaleji než doleva a doprava, úhlopříčně ještě pomaleji a doleva rychleji než doprava. Některé kombinace kláves se také ztratí. S tímto mají všechny směry stejnou rychlost a počítá se každá držená klávesa.~
+@opt.smooth.edge_scroll.title = ~Rovnoměrné posouvání u okraje~
+@opt.smooth.edge_scroll.blurb = ~Totéž pro posouvání myší u okraje obrazovky.~
+@opt.smooth.lock_camera.title = ~Stabilní uzamčená kamera~
+@opt.smooth.lock_camera.blurb = ~Uzamčená kamera drží tvora na obrazovce v klidu, zatímco svět klouže kolem.~
+@opt.smooth.portraits.title = ~Plynulé tváře portrétů~
+@opt.smooth.portraits.blurb = ~Animované tváře na spodní liště běží při 60 snímcích za sekundu. Vyžaduje HD portréty.~
+@opt.smooth.effects.title = ~Plynulé efekty kouzel~
+@opt.smooth.effects.blurb = ~Efekty kouzel přecházejí mezi obrazy při plné snímkové frekvenci. Vyžaduje HD efekty.~
+@opt.dialogue.rolls.title = ~Hody vlastností v rozhovorech~
+@opt.dialogue.rolls.blurb = ~Odpověď skrytá jen proto, že je vlastnost příliš nízká, se ukáže šedě. Klikněte na ni a hoďte d20.~
+@opt.dialogue.rolls.details = ~Některé odpovědi se ukážou, jen pokud má Bezejmenný dost vysokou Sílu, Obratnost, Odolnost, Inteligenci, Moudrost nebo Charisma. S tímto se ukážou tak jako tak, šedě, s potřebnou vlastností.
+
+# Hod
+- Hodíte d20 a přičtete (vlastnost - 10) / 2.
+- Cíl je (potřeba - 10) x 2 a nikdy méně než 10.
+- Přirozená 20 vždy vyhraje, přirozená 1 vždy prohraje.
+
+# Co dá výhra
+Odpovědi se znovu ověří, jako by vaše vlastnost byla dost vysoká, pro tento jeden řádek rozhovoru. Rozhovor pokračuje přesně tak, jak by s vyšší hodnotou pokračoval ve hře.
+
+Odpovědi skryté z jiných důvodů (nesplněný úkol, vaše dřívější volba) zůstanou skryté. Výsledek doprovází zvuk.~
+@opt.locks.rolls.title = ~Hody na zámky~
+@opt.locks.rolls.blurb = ~Páčení nebo rozbíjení zámku otevře panel hodu. Přirozená 20 vždy otevře, 1 vždy selže.~
+@opt.locks.rolls.details = ~Když člen družiny dojde k zamčeným dveřím nebo truhle, aby je vypáčil nebo vyrazil, hra se pozastaví a objeví se panel hodu.
+
+# Páčení
+d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost zámku / 5.
+
+# Vyrážení
+d20 + (Síla - 10) / 2 + štěstí proti 12 + obtížnost / 4. Síla 18/xx přidá +1 až +3.
+
+Přirozená 20 vždy otevře, 1 vždy selže. Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po hodinách na posuvníku (odpočinek uplyne za 8). Zámky, které potřebují klíč, ho potřebují stále.~
+@opt.locks.rolls.tune.locks.retry_hours = ~Zkusit znovu po~
+@opt.rolls.die_3d.title = ~3D kostka~
+@opt.rolls.die_3d.blurb = ~Kostka d20 panelu hodu se převaluje ve skutečném 3D a zastaví se na hozeném čísle. Vypnuto použije plochou předkreslenou kostku.~
+@opt.party.enabled.title = ~Větší družina~
+@opt.party.enabled.blurb = ~Až osm členů družiny najednou, s odpovídajícími obrazovkami záznamu, inventáře, kouzel a mapy.~
+@opt.party.enabled.details = ~Bezejmenný a všech sedm společníků mohou cestovat spolu. Připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód hry, jen s místem pro osm.
+
+Portréty se přizpůsobí: sloupec vlevo nebo klasická spodní lišta, kde se tlačítka rozestoupí, aby udělala místo pro osm, ať jich máte kolik chcete. Jen pro hru jednoho hráče.~
+@opt.party.enabled.tune.party.size = ~Velikost družiny~
+@opt.party.formation8.title = ~Formace pro osm~
+@opt.party.formation8.blurb = ~Každá formace má osmé místo, takže poslední člen jde v řadě a netoulá se vzadu.~
+@opt.party.formation8.details = ~Formace hry mají sedm míst. Bez tohoto osmý člen zůstane, kde stál, a dívá se kamkoli. S tímto má každá formace skutečné osmé místo a směr, otočené se zbytkem družiny.~
+@opt.party.player_series.title = ~Rozhovory pro všech osm~
+@opt.party.player_series.blurb = ~Scény, které něco dělají pro každého člena družiny popořadě (Mebbethino léčení, svitek přání), zahrnou i 7. a 8. člena.~
+@opt.voice.examine.title = ~Dabing prohlížení~
+@opt.voice.examine.blurb = ~Kliknutí na informační bod přehraje jeho namluvenou repliku z vlastních zvukových souborů hry.~
+@opt.voice.cut.title = ~Ukončit staré repliky~
+@opt.voice.cut.blurb = ~Nová replika nebo nový rozhovor zastaví tu, která ještě hraje, aby se hlasy nepřekrývaly.~
+@opt.voice.quests.title = ~Předčítat úkoly~
+@opt.voice.quests.blurb = ~Bezejmenný přečte vybraný záznam úkolu.~
+@opt.voice.journal.title = ~Předčítat deník~
+@opt.voice.journal.blurb = ~Ikona reproduktoru u každého záznamu deníku. Klikněte na ni a Bezejmenný ho přečte.~
+@opt.voice.bestiary.title = ~Předčítat bestiář~
+@opt.voice.bestiary.blurb = ~Vypravěč přečte vybraného tvora nebo společníka.~
+@opt.voice.items.title = ~Předčítat popisy předmětů~
+@opt.voice.items.blurb = ~Vypravěč čte popis, ne čísla.~
+@opt.voice.spells.title = ~Předčítat popisy kouzel~
+@opt.voice.spells.blurb = ~Totéž pro kouzla a schopnosti.~
+@opt.voice.biography.title = ~Předčítat životopisy~
+@opt.voice.biography.blurb = ~Každá postava přečte svůj na obrazovce postavy.~
+@opt.voice.narration.title = ~Panel předčítání~
+@opt.voice.narration.blurb = ~Pár sekund po novém záznamu v deníku nebo bestiáři ho malý panel ukáže a přečte nahlas. Počká, až skončí boje, rozhovory a nabídky.~
+@opt.voice.narration.details = ~Panel ukazuje název, obrázek a text záznamu, zatímco se čte.
+
+- Pozastavte ho, přejděte na další záznam nebo ho zavřete.
+- Přetáhněte ho, kam chcete. Místo si zapamatuje.
+- Další záznamy čekají ve frontě (+1, +2).
+- Během rozhovorů, bojů, změn oblasti a obrazovek nabídek čeká, pak pokračuje, kde přestal.~
+@opt.voice.narration.tune.voice.narration_delay_ms = ~Čekání před čtením~
+@opt.voice.narration.sub.voice.narration_journal = ~Nové záznamy deníku~
+@opt.voice.narration.sub.voice.narration_bestiary = ~Nové záznamy bestiáře~
+@opt.sound.cast_chants.title = ~Zaříkávání kouzel~
+@opt.sound.cast_chants.blurb = ~Nepřátelé a další tvorové při sesílání kouzla zaříkávají hlasy z Baldur's Gate II. Zaříkávání skončí, když kouzlo zapůsobí nebo je přerušeno.~
+@opt.sound.cast_chants.details = ~Každé kouzlo dostane zaříkávání své školy, jak je volí Baldur's Gate II. Kouzla, která jsou v obou hrách, používají volbu Baldur's Gate II (tam všechna léčivá kouzla znějí jako nekromancie), ostatní podle školy své záře při sesílání.
+
+- Zaříkávají jen sesilatelé mužského a ženského pohlaví. Kouzlící lebečné krysy, Mnozí-jako-Jeden a cokoli, co není ani jedno, mlčí.
+- Rychlá kouzla dostanou krátké zaříkávání v pozadí, pomalá namluvené.
+- Efekty skriptů a vrozené triky jako Morteho posměšky zaříkávání nemají.
+- Bezejmenný a jeho společníci nikdy nezaříkávají, v družině ani mimo ni.
+- Kdo už má vlastní repliky při sesílání, jako Ravel nebo Trias, ponechá si je.~
+@opt.sound.max_voices.title = ~Zvuků najednou~
+@opt.sound.max_voices.blurb = ~Kolik zvuků může hrát zároveň. Hra dovolí 12 (8 po cestě po mapě světa), takže ve velkých bojích mizí kroky a zásahy.~
+@opt.sound.max_voices.details = ~Když hře dojdou zvukové sloty, nový zvuk zahraje, jen pokud je důležitější než některý hrající. Ve velkém boji to znamená chybějící údery a kroky.
+
+64 bohatě stačí. 0 ponechá limit hry. Platí při příštím spuštění hry.~
+@opt.sound.max_voices.tune.sound.max_voices = ~Zvuků~
+@opt.action_wasd.title = ~Klávesy kamery WASD~
+@opt.action_wasd.blurb = ~W A S D posouvají kameru. Klávesy, které byly na těchto písmenech, se přesunou: Kouzla mága na B, Vlastnosti postavy na R, Útok na F, Vždy běžet na Z. Vše ostatní zůstane na místě.~
+@opt.lua_program_options_disable_cosmetic_attacks.title = ~Vypnout kosmetické útoky~
+@opt.lua_program_options_disable_cosmetic_attacks.blurb = ~Mezi skutečnými útoky bojovníci přehrávají máchnutí navíc, která nic nehází a nic nezpůsobí. V tahovém boji by každé viditelné máchnutí mělo být jedním hodem, takže tohle udrží boje přehledné.~
+@opt.lua_game_options_always_run.title = ~Vždy běžet~
+@opt.lua_game_options_always_run.blurb = ~Postavy běhají místo chůze. Podržte přepínací klávesu (Z s klávesami WASD) pro obrácení.~
+@opt.lua_game_options_allow_spacebar_in_dialog.title = ~Mezerník v rozhovorech~
+@opt.lua_game_options_allow_spacebar_in_dialog.blurb = ~Mezerník funguje jako tlačítko Pokračovat, zatímco někdo mluví, takže dlouhými rozhovory projdete bez myši.~
+@opt.lua_game_options_allow_spacebar_in_dialog.details = ~Jedna z vlastních voleb enginu, kterou obrazovka nastavení hry neukazuje. Ukládá se do Baldur.lua.
+
+- Mezerník posune rozhovor, když lze kliknout jen na Pokračovat.
+- Mimo rozhovory dělá mezerník to, co vždy.
+- Změna zde platí ihned. V okně nastavení nejprve zavřete hru: při ukončení přepisuje Baldur.lua.~
+@opt.menu.reveal_button.title = ~Tlačítko Zobrazit podrobnosti~
+@opt.menu.reveal_button.blurb = ~Malá lupa nad pravým koncem spodní lišty. Klikněte a kontejnery, dveře a předměty zůstanou zvýrazněné, jako byste drželi Tab. Klikněte znovu pro vypnutí.~
+@opt.menu.reveal_button.details = ~Je to tlačítko z tabletového rozhraní hry, abyste nemuseli držet Tab.
+
+- Funguje v boji i mimo něj, tahovém i ne.
+- Neukazuje se s lištou tabletového rozhraní, která ho už má.
+- Vypnutí zde ho ihned skryje. Zapnutí vyžaduje restart, pokud bylo při spuštění hry vypnuté.~
+@opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
+@opt.locks.container_colors.blurb = ~Truhly, police a další kontejnery, ve kterých nic nezbylo, dostanou tmavší šedý obrys a při ukázání na ně se vedle myši napíše „Prázdné“. Ty, ve kterých ještě něco je, si ponechají zvýraznění hry na svých předmětech, takže vidíte, kam se vyplatí podívat.~
+@opt.locks.container_colors.details = ~- Funguje, když ukážete na kontejner, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti.
+- Zelený obrys se zlodějským kurzorem zůstane, jak je.
+- Odhalené kontejnery s pastí si ponechají i svůj červený obrys.~
+@opt.menu.title.title = ~Název v hlavní nabídce~
+@opt.menu.title.blurb = ~Název v hlavní nabídce zní Torment Forever.~
+@opt.menu.ingame_options.title = ~Nastavení ve hře~
+@opt.menu.ingame_options.blurb = ~Tlačítko PST Forever na obrazovce nastavení hry a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete během hraní zapínat funkce a měnit jejich čísla.~
+@opt.menu.ingame_options.details = ~# Kde
+- Ve hře: Esc (nebo tlačítko nastavení), pak PST Forever vpravo dole.
+- V hlavní nabídce: Nastavení, pak PST Forever.
+
+# Co kdy platí
+Většina změn platí ihned. Ty označené * vyžadují restart hry, protože rozhodují, kam se mód při spuštění hry napojí. Panel vám řekne, když čeká restart.
+
+Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okno. Řádky Pokročilé jsou jen tady, v tomto okně.~
+@opt.text.world_size.title = ~Text světa velký jako text rozhraní~
+@opt.text.world_size.blurb = ~Texty nad světem (kliknutí na informační bod „?“ a další plovoucí texty) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma, takže se nikdy neshodují. Se zapnutím se kreslí velikostí textů rozhraní a jeden posuvník platí pro vše.~
+@opt.text.world_size.details = ~Tak to bylo ve hře před módem: text světa má vlastní velikost (10), text rozhraní jinou (14) a posuvník Velikost písma mění obě, takže texty otazníků zůstanou menší než rozhovory a deník při jakémkoli nastavení.
+
+- Se zapnutím jsou texty otazníků velké jako rozhovory a deník a posuvník je mění spolu.
+- Ostatní plovoucí texty světa (zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) také dostanou velikost rozhraní.
+- Vypnutí zde vrátí textu světa velikost, kterou mu dává hra, včetně vlastních nastavení písma, pro texty zobrazené od té chvíle.~
+@unit.px = ~px~
+@unit.ft = ~stop~
+@unit.s = ~s~
+@unit.fps = ~sn./s~
+@unit.h = ~h~
+@unit.ms = ~ms~
+@row.tbc.end_turn_key.label = ~Klávesa konce tahu~
+@row.tbc.end_turn_key.text = ~Klávesa, která ukončí váš tah, jako kód klávesy Windows. 0x23 je End. Změňte ji, pokud je End na vaší klávesnici nepohodlná.~
+@row.tbc.mode_key.label = ~Klávesa tahy / reálný čas~
+@row.tbc.mode_key.text = ~Klávesa, která přepíná boje mezi tahy a reálným časem s pauzou, jako kód klávesy Windows. 0x24 je Home, 0 znamená žádnou klávesu (tlačítko nad lištou funguje dál).~
+@row.tbc.round_effects.label = ~Efekty běží po tazích~
+@row.tbc.round_effects.text = ~Posílení, oslabení a průběžné zranění se posunou o kolo na začátku tahu svého vlastníka. Nechte zapnuté: bez toho trvání běží podle hodin, zatímco všichni čekají, a posílení na 5 kol může skončit dřív, než ho využijete.~
+@row.tbc.round_seconds.label = ~Sekund na kolo~
+@row.tbc.round_seconds.text = ~Kolik herního času trvá kolo. 5 je kolo samotné hry. Nechte tak.~
+@row.tbc.run.label = ~Všichni v boji běží~
+@row.tbc.run.text = ~Boje jdou rychleji, když se nikdo neprochází. Pohyb ve stopách je tak jako tak stejný.~
+@row.tbc.run_scale.label = ~Rychlost běhu těch, kdo jen chodí~
+@row.tbc.run_scale.text = ~Rychlost tvorů bez animace běhu, když všichni běží. 11 odpovídá ostatním.~
+@row.tbc.hover_engine_hits.label = ~Šance na zásah ze skutečného hodu~
+@row.tbc.hover_engine_hits.text = ~% zásahu u kurzoru pochází z vlastního hodu hry na útok, takže se počítá zbroj proti typu vaší zbraně, štěstí i dostřel. Nechte zapnuté, jinak je to hrubý odhad z THAC0 a OČ.~
+@row.tbc.click_through.label = ~Klikat skrz text nad světem~
+@row.tbc.click_through.text = ~Pruhy zdraví, čísla zranění a další text neblokují vaše kliknutí, takže stále vyberete tvora pod nimi.~
+@row.tbc.combat_sight.label = ~Vidět všechny v boji~
+@row.tbc.combat_sight.text = ~Nepřátelé mimo dohled družiny zůstanou viditelní až do konce boje, takže vidíte, na koho čekáte.~
+@row.tbc.sight_radius.label = ~Mlha zvednutá kolem každého nepřítele~
+@row.tbc.sight_radius.text = ~V pixelech. 448 je dohled člena družiny.~
+@row.tbc.select_voice.label = ~Replika na začátku tahu~
+@row.tbc.select_voice.text = ~Člen družiny řekne svou repliku výběru, když začne jeho tah, jako když kliknete na portrét.~
+@row.tbc.no_bored.label = ~Žádné repliky nudy v boji~
+@row.tbc.no_bored.text = ~Zastaví repliky „Nudím se“, zatímco všichni čekají na tah, jinak by zazněly často.~
+@row.tbc.mop_shots.label = ~Výstřely Střely trpělivosti~
+@row.tbc.mop_shots.text = ~Kolik výstřelů má vznášející se Střela trpělivosti v boji. Tah čeká, dokud se vznáší. 0 = neomezeně do vypršení, jako v reálném čase, což může tah zaseknout.~
+@row.tbc.path_glow.label = ~Zářící čára pohybu~
+@row.tbc.path_glow.text = ~Náhled pohybu ve vašem tahu se kreslí jako světlo na zemi, pod tvory. Vypnuto kreslí obyčejné čáry přes všechno.~
+@row.tbc.too_far.label = ~Varování „Příliš daleko!“~
+@row.tbc.too_far.text = ~Zamiřte na někoho, na koho se zbývajícími stopami nedosáhnete, a čára zčervená s nápisem „Příliš daleko!“ a kliknutí nic nestojí. Bez toho rozkaz jen čeká, protože hra vás nenechá jít za váš limit.~
+@row.tbc.battle_music.label = ~Ponechat bojovou hudbu~
+@row.tbc.battle_music.text = ~Bojové téma hraje celý boj, místo aby mezi tahy utichlo.~
+@row.tbc.no_push.label = ~Žádné strkání v boji~
+@row.tbc.no_push.text = ~Kdo jde, nikdy neodstrčí účastníka boje stranou. Tahy stojí na místě, takže strkání by nutilo lidi běžet na místě.~
+@row.tbc.smart_paths.label = ~Obcházet lidi~
+@row.tbc.smart_paths.text = ~Cesta skrz tvory, kteří neuhnou, je obejde. Bez toho se může chodec vrtět na místě.~
+@row.tbc.attack_spots.label = ~Vybírat dobrá místa k útoku~
+@row.tbc.attack_spots.text = ~Kdo musí obejít dav, zaujme nejbližší místo, odkud může zasáhnout, pokud možno se vyhne příležitostným útokům a zastaví se, jakmile dosáhne. Lučištníci drží odstup. Bez toho jdou přímo k cíli.~
+@row.tbc.rat_pass.label = ~Lebečné krysy přelézají jedna přes druhou~
+@row.tbc.rat_pass.text = ~V tahovém boji smečka lebečných krys neuvízne za vlastní přední řadou. Nikdy se nezastaví jedna na druhé a nikdo jiný nikým neprochází.~
+@row.tbc.keep_queue.label = ~Ponechat fronty skriptů~
+@row.tbc.keep_queue.text = ~Co skript tvora naplánoval po konci tahu (kouzlo, nastavení proměnné), proběhne v jeho dalším tahu. Nechte zapnuté: zahození může rozbít skriptované boje.~
+@row.tbc.instant_free.label = ~Okamžité akce jsou zdarma~
+@row.tbc.instant_free.text = ~Akce skriptů, které v reálném čase nezaberou čas (zprávy, odměny, dveře, obláček kouře), nespotřebují tah tvora. Nechte zapnuté, aby skriptovaní nepřátelé dál útočili.~
+@row.tbc.stranded_end.label = ~Ukončit tahy bez pohybu~
+@row.tbc.stranded_end.text = ~Tvor bez zbývajících stop, který stále chce jít, ukončí tah po chvilce, místo aby stál asi 12 sekund.~
+@row.tbc.neutral_stands.label = ~Neutrální stojí~
+@row.tbc.neutral_stands.text = ~Neutrální tvor zatažený do boje, jehož skript nic nedělá, jen stojí, jako v reálném čase, místo aby na vás zaútočil.~
+@row.tbc.nudge_sees.label = ~Nečinní nepřátelé přehlížejí neviditelné~
+@row.tbc.nudge_sees.text = ~Nepřítel, jehož skript nic nedělá, je poslán na nejbližšího člena družiny, kterého skutečně vidí, takže neviditelnost vás stále chrání.~
+@row.tbc.handback_attack.label = ~Nepřátelé bojují dál v reálném čase~
+@row.tbc.handback_attack.text = ~Když uprostřed boje přepnete na reálný čas, nepřátelé bez práce zaútočí na nejbližšího viditelného člena družiny, místo aby stáli.~
+@row.tbc.inventory_items.label = ~Lektvary z inventáře stojí akci~
+@row.tbc.inventory_items.text = ~V tahovém boji vypití lektvaru z inventáře spotřebuje akci té postavy a udělat to může jen postava, která je na tahu.~
+@row.tbc.start_sees.label = ~Boje začínají na dohled~
+@row.tbc.start_sees.text = ~Nepřítel začne boj, jen pokud ho družina vidí. Nechte zapnuté, jinak mohou boj začít stráže za zavřenými dveřmi.~
+@row.tbc.cutscene_handback.label = ~Scény ukončují boje~
+@row.tbc.cutscene_handback.text = ~Scéna ukončí probíhající boj a žádný nezačne, dokud neskončí. Scény hýbou tvory a potřebují reálný čas.~
+@row.tbc.script_timers.label = ~Časovače skriptů po kolech~
+@row.tbc.script_timers.text = ~Časovače skriptů tvorů běží kolo za kolo, jako efekty. Vypnuto: časovač na 30 sekund trvá asi dvakrát tolik kol.~
+@row.tbc.stalemate_rounds.label = ~Ukončit zaseknutý boj po~
+@row.tbc.stalemate_rounds.text = ~Kola, ve kterých nikdo nejde, neútočí, nesesílá ani není zraněn, než boj skončí sám (nepřítel za zdí). 0 = nikdy.~
+@row.tbc.auto_party.label = ~Družina hraje sama~
+@row.tbc.auto_party.text = ~Není pro běžné hraní. Vaše družina ve svých tazích útočí na nejbližšího nepřítele. Slouží k testování bojů bez člověka.~
+@row.hires.cache_mb.label = ~Paměť pro HD grafiku (0 = Auto)~
+@row.hires.cache_mb.text = ~Kolik paměti smí HD tvorové a efekty zabrat, v MB. Nechte 0 a mód zvolí velikost podle volné RAM a grafické paměti při každém spuštění hry. Zadané číslo se použije tak, jak je. Příliš velké číslo na PC se 16 GB nebo integrovanou grafikou může způsobit, že se hra sama zavře.~
+@row.hires.preload_area.label = ~Přednačíst oblast~
+@row.hires.preload_area.text = ~Při příchodu načte na pozadí každého tvora na mapě, aby se uprostřed boje nic nenačítalo z disku. Nechte zapnuté, pokud nechybí paměť.~
+@row.hires.preload_effects.label = ~Přednačíst efekty kouzel~
+@row.hires.preload_effects.text = ~Po vstupu do hry načte na pozadí každý HD efekt a animaci oblastí, asi 3,7 GB. Zastaví se, když je HD paměť z 85 % plná, takže zůstane v tom, co zvolil režim Auto.~
+@row.hires.preload_pages.label = ~Přednačíst obrázky oblasti~
+@row.hires.preload_pages.text = ~Při příchodu načte z disku na pozadí HD obrázky oblasti, aby se mapa při prvním otevření tam nezasekávala.~
+@row.smooth.screen_effects.label = ~Otřesy obrazovky v běžné délce~
+@row.smooth.screen_effects.text = ~Otřesy obrazovky, blesky Smrtící střely a přechody nabídek trvají stejně jako při 30 sn./s. Hra je počítá ve snímcích, takže při 120 sn./s by skončily čtyřikrát dřív.~
+@row.lighting.creature_shadows.label = ~Stíny na jiných tvorech~
+@row.lighting.creature_shadows.text = ~Stíny padají na tvory, kteří v nich stojí, nejen na zem. Nechte vypnuté: v davu to vypadá jako chyba.~
+@row.lighting.baked_lights.label = ~Světla oblasti~
+@row.lighting.baked_lights.text = ~Ohně, magie a skvrny světla rozmístěné v každé oblasti. Tvoří většinu osvětlení, nechte zapnuté.~
+@row.lighting.night_light_gain.label = ~Světla v noci~
+@row.lighting.night_light_gain.text = ~O kolik silnější jsou světla v noci, v procentech.~
+@row.lighting.dusk_warmth.label = ~Teplo soumraku~
+@row.lighting.dusk_warmth.text = ~Jak teplé je světlo za soumraku a úsvitu, v procentech.~
+@row.lighting.lightmap_night.label = ~Malované skvrny světla v noci~
+@row.lighting.lightmap_night.text = ~Jak jasně v noci září malované skvrny světla oblasti, v procentech.~
+@row.lighting.night_tint_luma.label = ~Bod plné noci~
+@row.lighting.night_tint_luma.text = ~Kde se noční odstín hry počítá jako plná noc. Nechte tak, pokud noci nevypadají divně.~
+@row.lighting.height_map.label = ~Zdi zastaví světlo~
+@row.lighting.height_map.text = ~Použije výškovou mapu oblasti, aby světlo stoupalo po zdech a za nimi se zastavilo. Bez toho světlo prochází zdmi.~
+@row.lighting.occlusion.label = ~Zakrytí světla~
+@row.lighting.occlusion.text = ~Zda zdi vrhají stín na světlo. Nechte zapnuté.~
+@row.lighting.occlusion_steps.label = ~Kvalita zakrytí světla~
+@row.lighting.occlusion_steps.text = ~Kroky na paprsek světla, 4 až 32. Méně je rychlejší, víc zachytí tenké zdi.~
+@row.lighting.area_normals.label = ~Tvar povrchů~
+@row.lighting.area_normals.text = ~Světlo zvýrazní tvar zdí a podlah.~
+@row.lighting.normal_strength.label = ~Síla tvaru povrchů~
+@row.lighting.normal_strength.text = ~Od 0 do 100. Jak moc je tvar vidět.~
+@row.lighting.key_light.label = ~Barva světla oblasti~
+@row.lighting.key_light.text = ~Zabarví okolní světlo barvou hlavního světla oblasti.~
+@row.lighting.max_light.label = ~Nejsilnější světlo~
+@row.lighting.max_light.text = ~Strop jasu pixelu, v procentech.~
+@row.lighting.highlight_keep.label = ~Zachovat odlesky~
+@row.lighting.highlight_keep.text = ~Jaká část velmi světlých pixelů unikne ztmavení, aby malované odlesky nezmatněly.~
+@row.lighting.emissive.label = ~Zářící efekty si drží záři~
+@row.lighting.emissive.text = ~Oheň a kouzla v noci ani ve stínu neztmavnou. Nechte zapnuté.~
+@row.lighting.emissive_keep.label = ~Síla záře~
+@row.lighting.emissive_keep.text = ~Kolik vlastní záře si zářící efekty ponechají, v procentech.~
+@row.lighting.bloom_threshold.label = ~Práh záře~
+@row.lighting.bloom_threshold.text = ~Jak jasné musí něco být, než začne zářit.~
+@row.lighting.fx_light_saturation.label = ~Barva světel kouzel~
+@row.lighting.fx_light_saturation.text = ~Jak moc světla kouzel ukazují barvu. Rozžhavená jádra vypadají při 100 bledě.~
+@row.lighting.fx_budget.label = ~Světla kouzel najednou~
+@row.lighting.fx_budget.text = ~Nejvíce světel kouzel za snímek. Snižte, pokud se velké boje zpomalují.~
+@row.lighting.fx_soften.label = ~Měkké okraje kouzel~
+@row.lighting.fx_soften.text = ~Efekty kreslené jako plná barva použijí prolnutí obrazovky, takže tmavé části propustí scénu a vypadají jako světlo.~
+@row.lighting.untinted_fx.label = ~Kouzla si v noci drží barvu~
+@row.lighting.untinted_fx.text = ~Efekty kouzel, které hra kreslí bez odstínu, takové zůstanou. Vypnuto: kouzla v noci zmodrají.~
+@row.lighting.self_lit.label = ~Ignus v noci září~
+@row.lighting.self_lit.text = ~Ignus si v noci drží denní záři, protože hoří.~
+@row.lighting.fx_boost.label = ~Zesílení záře~
+@row.lighting.fx_boost.text = ~Jak daleko zářící pixely svítí za svou barvu, v procentech.~
+@row.lighting.fx_fringe.label = ~Lem záře~
+@row.lighting.fx_fringe.text = ~Barevný lem svatozáře, v pixelech. 0 = vyp.~
+@row.lighting.bloom_passes.label = ~Šířka záře~
+@row.lighting.bloom_passes.text = ~1 = těsná svatozář, 3 = široká a měkká.~
+@row.lighting.hand_lights.label = ~Světla tvorů~
+@row.lighting.hand_lights.text = ~Světla, která nesou někteří tvorové a efekty, například Ignus.~
+@row.lighting.hand_light_gain.label = ~Síla světel tvorů~
+@row.lighting.hand_light_gain.text = ~V procentech.~
+@row.lighting.buff_lights.label = ~Světla posílení~
+@row.lighting.buff_lights.text = ~Tvor zářící kvůli posílení nese světlo té barvy.~
+@row.lighting.buff_light_gain.label = ~Síla světel posílení~
+@row.lighting.buff_light_gain.text = ~V procentech.~
+@row.lighting.weapon_glow_gain.label = ~Záře magických zbraní~
+@row.lighting.weapon_glow_gain.text = ~Zářící zbraně (Annahiny dýky) vydávají trochu světla. Procento síly světel posílení, 0 = žádné.~
+@row.lighting.weapon_glow_radius.label = ~Velikost záře magických zbraní~
+@row.lighting.weapon_glow_radius.text = ~V pixelech.~
+@row.lighting.sprite_lighting.label = ~Světlo na tvorech~
+@row.lighting.sprite_lighting.text = ~Tvorové jsou osvětleni blízkými světly a hloubkové mapy jim dají tvar. Nechte zapnuté.~
+@row.lighting.sprite_normal_strength.label = ~Síla tvaru tvorů~
+@row.lighting.sprite_normal_strength.text = ~Kolik hloubky je vidět na osvětlených tvorech.~
+@row.lighting.sprite_light_gain.label = ~Síla světla na tvorech~
+@row.lighting.sprite_light_gain.text = ~V procentech.~
+@row.lighting.sprite_occlusion.label = ~Tvorové zastaví světlo~
+@row.lighting.sprite_occlusion.text = ~Tvorové zakrývají pochodně a světla kouzel za sebou.~
+@row.lighting.key_shadow_blur.label = ~Měkkost stínů~
+@row.lighting.key_shadow_blur.text = ~0 = tvrdý pixelový okraj. 100 = měkký, ostřejší u nohou než u hlavy.~
+@row.lighting.shadow_feet.label = ~Stíny začínají u nohou~
+@row.lighting.shadow_feet.text = ~Stíny sledují každou nohu, místo aby visely z jednoho bodu.~
+@row.lighting.shadow_fall.label = ~Stíny při pádu~
+@row.lighting.shadow_fall.text = ~Stín sklouzne pod tělo, když někdo padne, a vrátí se, když vstane.~
+@row.lighting.shadow_jump.label = ~Stíny při skoku~
+@row.lighting.shadow_jump.text = ~Stín zůstane na zemi, když někdo skočí, jako při Annahině saltu.~
+@row.lighting.shadow_burning.label = ~Ignus vrhá stín~
+@row.lighting.shadow_burning.text = ~Z těla uvnitř plamenů.~
+@row.lighting.shadow_burning_strength.label = ~Tma Ignusova stínu~
+@row.lighting.shadow_burning_strength.text = ~Proti světlu jeho vlastního ohně. 0 = vybledlý, 100 = černý.~
+@row.lighting.shadow_fill.label = ~Světla vyplní stíny~
+@row.lighting.shadow_fill.text = ~Pochodně a kouzla osvětlí vnitřek stínu, místo aby jím byly ztmaveny.~
+@row.lighting.sprite_shadow_strength.label = ~Tma stínů od pochodní~
+@row.lighting.sprite_shadow_strength.text = ~100 = zcela zakryto.~
+@row.lighting.contact_shadows.label = ~Kontaktní stíny~
+@row.lighting.contact_shadows.text = ~Měkká tmavá skvrna u nohou tvorů bez skutečného stínu.~
+@row.lighting.contact_shadow_strength.label = ~Tma kontaktních stínů~
+@row.lighting.contact_shadow_strength.text = ~V procentech.~
+@row.lighting.contact_shadow_size.label = ~Velikost kontaktních stínů~
+@row.lighting.contact_shadow_size.text = ~Poloměr v pixelech.~
+@row.lighting.contact_shadow_flat.label = ~Tvar kontaktních stínů~
+@row.lighting.contact_shadow_flat.text = ~Výška v procentech šířky.~
+@row.lighting.bam_shadows.label = ~Staré kulaté stíny~
+@row.lighting.bam_shadows.text = ~Kulaté skvrny zapečené v grafice tvorů. Výchozí stav vypnuto: nahrazují je nové stíny. Vyžaduje restart.~
+@row.lighting.sprite_ao.label = ~Tvorové v rozích~
+@row.lighting.sprite_ao.text = ~Tvor pod obloukem nebo v rohu ztratí tento podíl okolního světla, v procentech. 0 = vyp.~
+@row.lighting.painted_glow.label = ~Malované lampy září~
+@row.lighting.painted_glow.text = ~Lampy a žárové mísy namalované v pozadí září jako skutečné.~
+@row.lighting.painted_glow_gain.label = ~Síla malované záře~
+@row.lighting.painted_glow_gain.text = ~V procentech.~
+@row.lighting.painted_glow_size.label = ~Velikost malované záře~
+@row.lighting.painted_glow_size.text = ~Zářící jádro v procentech poloměru světla.~
+@row.lighting.area_lights.label = ~Ručně umístěná světla~
+@row.lighting.area_lights.text = ~Další světla umístěná ručně tam, kde je vygenerovaná data vynechala.~
+@row.lighting.light_budget.label = ~Světla oblasti najednou~
+@row.lighting.light_budget.text = ~Nejvíce světel oblasti kreslených za snímek. Snižte, pokud se velká oblast zpomaluje.~
+@row.lighting.debug.label = ~Ladicí pohled~
+@row.lighting.debug.text = ~Ukazuje vnitřní buffery osvětlení. 0 = normální obraz. Jen pro vývoj.~
+@row.sound.listen_guard.label = ~Oprava pádu na mapě~
+@row.sound.listen_guard.text = ~Zabrání pádu samotné hry: s otevřenou mapou mohla číst za konec mlhy války oblasti. Nechte zapnuté.~
+@row.gore.custom_blood.label = ~Nové efekty zásahů~
+@row.gore.custom_blood.text = ~Vypnuto ponechá animace krve hry, zatímco Krev a vnitřnosti zůstanou zapnuté. Jen pro srovnání.~
+@row.gore.max_particles.label = ~Limit částic~
+@row.gore.max_particles.text = ~Nejvíce částic krve a trosek najednou. Snižte, pokud se velké boje zpomalují.~
+@row.statusfx.glow_seconds.label = ~Délka barevných září~
+@row.statusfx.glow_seconds.text = ~Kolik sekund zůstane barevná záře dočasného kouzla na tvorovi. 0 = dokud ji hra kreslí, což může být minuta.~
+@row.statusfx.repeat.label = ~Opakovat každých~
+@row.statusfx.repeat.text = ~Slepota, jed a umlčení přehrají efekt znovu každých tolik sekund, dokud trvají. 0 = jednou.~
+@row.cinematic.fit_zoom.label = ~Přizpůsobit přibližující kouzla obrazovce~
+@row.cinematic.fit_zoom.text = ~Kouzla s přiblížením vyplní širokou obrazovku místo černých pruhů a kamera se pak vrátí k vašemu přiblížení.~
+@row.cinematic.tint_end.label = ~Odstíny kouzel vždy zmizí~
+@row.cinematic.tint_end.text = ~Opraví Pekelnou kouli v noci, která nechá obrazovku navždy oranžovou.~
+@row.cinematic.floor_light.label = ~Skvrna světla pod střelami~
+@row.cinematic.floor_light.text = ~Šedá skvrna na zemi pod Magickou střelou a několika dalšími. 2 = žádná (výchozí, světla kouzel vypadají lépe), 1 = barva střely, 0 = šedá hry.~
+@row.text.language.label = ~Jazyk textů tohoto módu~
+@row.text.language.text = ~auto sleduje jazyk samotné hry, pokud je pro něj nainstalován překlad (pst_forever\lang). Kód jako de_DE nebo fr_FR vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo tohoto okna.~
+@row.dev.lua.label = ~Lua sondy~
+@row.dev.lua.text = ~Přidá do konzole hry funkce PSTF_* pro testy. Jen čtou, takže je to neškodné.~
+@row.dev.autoload.label = ~Načíst uloženou pozici při spuštění~
+@row.dev.autoload.text = ~Přeskočí úvodní obrazovku a načte poslední uloženou pozici. Pro testy.~
+@row.dev.autorun.label = ~Lua soubor ke spuštění~
+@row.dev.autorun.text = ~Spustí tento Lua soubor, když je svět připraven. Pro testy.~
+@need.voice = ~Hlasové soubory PST Revoiced EE nejsou ve vaší složce override, takže tohle zatím nic nedělá. Nainstalujte ten mód a vraťte se.~
+@need.lighting = ~Balíček osvětlení není nainstalovaný (žádná data světel v pst_forever\assets\lighting), takže zatím není co osvětlit.~
+@need.hd = ~HD soubory pro tohle ještě nejsou v pst_forever\assets\hires. Přepínač funguje, ale dokud nenainstalujete HD balíček, vidíte původní grafiku.~
+@section.voice = ~Hlas~
+@section.sound = ~Zvuk~
+@section.tbc = ~Tahový boj~
+@section.smooth = ~Plynulý pohyb~
+@section.dev = ~Vývojář~
+@section.lighting = ~Osvětlení~
+@section.gore = ~Krev a vnitřnosti~
+@section.statusfx = ~Efekty stavů~
+@section.cinematic = ~Scény kouzel~
+@section.party = ~Družina 8 členů~
+@section.rolls = ~Panel hodu~
+@section.dialogue = ~Hody v rozhovorech~
+@section.locks = ~Hody na zámky~
+@section.hires = ~HD grafika~
+@section.menu = ~Hlavní nabídka~
+@section.text = ~Text~
+// ---- ini: okno nastavení: technická poznámka ke každému nastavení (komentář v pst_forever.ini)
+@ini.voice.examine = ~Přehrát zvuk TLK textu informačního bodu („prohlédnout“, kurzor ?), když na něj kliknete.~
+@ini.voice.cut = ~Nová replika prohlížení nebo začátek rozhovoru zastaví repliku prohlížení, která ještě hraje; zavření rozhovoru zastaví jeho hlas (originál nechá poslední repliku doběhnout).~
+@ini.voice.quests = ~Dabing textů na obrazovkách nabídek. Vyžaduje hlasové soubory PST Revoiced (VT*.WAV ve složce override hry); bez nich tyto funkce nic nedělají. Úkoly: Bezejmenný přečte vybraný záznam (nebo ten, který se ukáže, když se na záložku vrátíte).~
+@ini.voice.journal = ~Deník: reproduktor u každého záznamu; klikněte na něj nebo na text a Bezejmenný ho přečte, klikněte znovu pro zastavení.~
+@ini.voice.bestiary = ~Bestiář: vypravěč přečte vybraného tvora nebo společníka.~
+@ini.voice.items = ~Popisy předmětů: vypravěč čte samotný popis, ne název, čísla ani poznámky.~
+@ini.voice.spells = ~Popisy kouzel a schopností, stejně.~
+@ini.voice.biography = ~Životopisy na obrazovce postavy: každá postava vypráví svůj.~
+@ini.voice.narration = ~Panel předčítání: pár sekund po novém záznamu v deníku nebo bestiáři ukáže malý panel jeho název, obrázek a text a přečte ho nahlas. Pozastavte ho, prohlédněte další řádky, přejděte na další záznam nebo ho zavřete; přetáhněte ho, kam chcete (zůstane tam). Další záznamy čekají ve frontě (+1, +2). Čeká během rozhovorů, bojů, změn oblasti a obrazovek nabídek a pokračuje, kde přestal. Vyžaduje stejné hlasové soubory VT*.WAV jako výše.~
+@ini.voice.narration_journal = ~Nové záznamy na záložce Deník (ty, které hlásí „Deník aktualizován“).~
+@ini.voice.narration_bestiary = ~Noví tvorové a společníci v bestiáři a jejich záznamy, když se rozrostou.~
+@ini.voice.narration_delay_ms = ~Jak dlouho nový záznam čeká, než se přečte, v milisekundách (nejdřív přijde řádek hry „Deník aktualizován“).~
+@ini.sound.max_voices = ~Kolik zvuků může hrát zároveň (1 až 240). Limit samotné hry je 12 a po cestě po mapě světa jen 8; ve velkém boji pak mizí kroky a zásahy. 0 = původní. Vyžaduje restart hry.~
+@ini.sound.listen_guard = ~Opravuje pád samotné hry: v každém snímku hledá místo, odkud jsou slyšet zvuky, a s otevřenou mapou (nebo pohledem přiblíženým u spodního okraje) může číst za koncem mapy mlhy války oblasti. 0 = původní.~
+@ini.sound.cast_chants = ~Tvorové při sesílání zaříkávají hlasy z Baldur's Gate II (zvuky CHA_, dodané jako override\PFCH*.WAV). Každé kouzlo je přiřazeno ke škole; zaříkávají jen sesilatelé mužského a ženského pohlaví a zaříkávání skončí, když kouzlo zapůsobí nebo je sesílání přerušeno. Hlavní postavy nikdy nezaříkávají a tvor s vlastními replikami při sesílání (Ravel, Trias) si je ponechá. 0 = původní (nikdo nezaříkává).~
+@ini.tbc.enabled = ~Tahový boj. 0 = původní boj v reálném čase (žádné háčky).~
+@ini.tbc.end_turn_key = ~Virtuální kód klávesy, která ukončí tah aktuálního člena družiny (0x23 = End).~
+@ini.tbc.turn_based = ~1 = boje jsou tahové. 0 = reálný čas s pauzou: žádný boj nejde po tazích, ale rychlá lišta, karta pod kurzorem, šance na zásah u kurzoru, bojový text a další zůstávají. Přepínejte během hraní tlačítkem Tahový boj / Boj v reálném čase nad lištou nebo klávesou režimu; volba se ukládá sem. Přepnutí na reálný čas v boji tahy ihned ukončí.~
+@ini.tbc.mode_key = ~Virtuální kód klávesy, která přepíná mezi tahy a reálným časem (0x24 = Home, 0 = žádná klávesa).~
+@ini.tbc.realtime_hit_chance = ~Šance na zásah („NN%“) u kurzoru nad nepřítelem i mimo tahové boje, pro prvního vybraného člena družiny.~
+@ini.tbc.start_radius = ~Jednotky vzdálenosti enginu (pixely na izometrické elipse dx^2 + 16*dy^2/9 <= r^2, jako vlastní kontrola enginu „nepřátelé poblíž“): nepřítel takto blízko družiny začne boj; tvorové takto blízko se přidají; nepřítel dál než leave_radius od všech členů družiny boj opustil.~
+@ini.tbc.auto_party = ~AI družiny: členové družiny ve svém tahu útočí na nejbližšího nepřítele (také proměnná prostředí PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.move_feet = ~Pohyb za tah ve stopách (1 stopa = 16 px vodorovně, 12 px svisle: jedna buňka mapy hledání).~
+@ini.tbc.hud = ~Rozhraní ve stylu BG3: pruh iniciativy s obrázky z bestiáře (červená je plní podle zranění), panel akce a pohybu, čára pohybu (jen družina), rychlá lišta se všemi zbraněmi/kouzly/předměty/schopnostmi, karta pod kurzorem (jméno, životy, šance na zásah).~
+@ini.tbc.hover_card = ~Karta nahoře pro toho, na koho ukazujete (jméno, úroveň, pruh zdraví, stavy): 2 = vždy, 1 = jen v boji, 0 = nikdy. Šance na zásah u kurzoru má vlastní přepínač (realtime_hit_chance).~
+@ini.tbc.head_text = ~Vlastní text hry se jménem a zdravím nad hlavou toho, na koho ukazujete. Ukáže se jen tehdy, když karta nahoře daného tvora neukazuje, takže nikdy nečtete totéž dvakrát. Výchozí stav vypnuto: karta to už má.~
+@ini.tbc.hover_subtitle = ~Řádek pod jménem na kartě: povolání u členů družiny („Bojovník / Mág“), jinak Nepřátelský, Neutrální nebo Spojenec.~
+@ini.tbc.hover_level = ~„Úr. 6“ za jménem na kartě.~
+@ini.tbc.round_title = ~„Kolo 1: Morte“ pod pořadím tahů v boji.~
+@ini.tbc.card_death = ~Tvor, který zemře: jeho karta v pořadí tahů zčervená, spadne a zmizí a sousední karty se sesunou.~
+@ini.tbc.card_grey = ~Karty pořadí tahů zešednou, když tvor v tomto kole už odehrál, nebo když nemůže jednat (spí, je omráčený, držený, sražený). Barvu dostane zpět ve svém dalším tahu.~
+@ini.tbc.card_statuses = ~Posílení a oslabení jako malé ikony pod každou kartou pořadí tahů.~
+@ini.tbc.dice_panel = ~3D kostka d20 pro hody na útok nad levým koncem spodní lišty: točí se, zatímco útočník útočí, a zastaví se na hodu enginu jako „[d20] + modifikátor = celkem“ (zlatá při kritickém zásahu, červená při přirozené 1). Jen zobrazení: útoky se kvůli ní nikdy nezdrží. Bezmocný cíl je vždy zasažen a nic se nehází: kostka leží v klidu a pole to napíše.~
+@ini.tbc.initiative_dice = ~Výchozí stav vypnuto. Když začne boj, d10 iniciativy každého se hodí od okraje obrazovky. Kostky se převalují, poskakují, občas do sebe narazí a zastaví se po obrazovce na hozeném čísle, se jménem majitele pod každou. Zatímco se kutálejí, svítí „HOĎTE NA INICIATIVU!“ a portréty pořadí tahů se objeví, až kostky zmizí. Nepřátelé hází červenými kostkami a každý společník má svou. Je to jen na efekt: hody ani pořadí tahů se nemění.~
+@ini.tbc.initiative_dice_sounds = ~Zvuky kostek pro hod na iniciativu (skutečné nahrávky).~
+@ini.tbc.save_sounds = ~Zvuk úspěchu/neúspěchu (pst_forever\sounds\save_*.wav), když se ukáže výsledek záchranného hodu.~
+@ini.tbc.save_banner = ~Pruh záchranného hodu nad tvorem při každém hodu, úspěšném i ne: d20 se převaluje v šestiúhelníku a změní se ve verdikt, „Záchranný hod uspěl: 18 (Smrt)“ / „Záchranný hod selhal: 12 (Smrt)“, zůstane asi 3 s a zmizí. Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“ (ukazoval se jen při úspěchu). Vypnuto: řádek enginu.~
+@ini.tbc.combat_text = ~Bojový text jako v Baldur's Gate 3: nic nestoupá; každý řádek stojí tam, kde byla hlava tvora, a zmizí. Zranění je prosté číslo (bílé pro zbraně, barevné podle typu zranění), léčení zeleně, „Minul!“ nebo „Kritické minutí!“, „Kritický zásah!“ červeně, název posílení nebo oslabení při začátku a přeškrtnutý při konci. Vypnuto: stoupající text enginu.~
+@ini.tbc.conditions = ~Stavy dostanou vlastní název a ikonu: Ochromen, V bezvědomí, Omráčen, Panika, Oslepen, Otráven a tak dále, ať je způsobilo cokoli. Název se objeví nad tvorem při začátku a přeškrtne se při konci (s combat_text) a je uveden pod pruhem zdraví tvora, na kterého ukazujete, a vedle portrétů. 0 = uvádějí se jen kouzla a předměty.~
+@ini.tbc.lie_down = ~Tvorové v bezvědomí upadnou, leží na zemi a vstanou, když se proberou. 0 = spí ve stoje, jako v originále.~
+@ini.tbc.round_effects = ~Efekty běží po kolech: posílení, oslabení nebo průběžné zranění se posune o kolo (round_seconds svého času) na začátku tahu vlastníka a nikdy mezi tahy; kouzla seslaná na čekajícího tvora zapůsobí ihned; střela kouzla se pohybuje jen v tahu sesilatele a tah sesilatele na ni čeká.~
+@ini.tbc.run = ~V boji všichni běží; tvorové bez animace běhu jdou s tímto měřítkem pohybu (rychlost běhu).~
+@ini.tbc.battle_music = ~Bojová hudba hraje po celý boj.~
+@ini.tbc.camera_follow = ~Rychlý přesun kamery k tomu, kdo je na tahu; kamera tvora sleduje, dokud se pohybuje.~
+@ini.tbc.camera_smooth = ~Se zapnutou interpolací [smooth] sledovat polohu, kde se tvor KRESLÍ, jednou za vykreslený snímek: kamera se k tvorovi přiblíží v reálném čase a pak se zamkne, aby na obrazovce stál, zatímco jde. 0 = kamera si ponechá pohyb v rytmu tiků (trhaný proti interpolovaným).~
+@ini.tbc.hover_engine_hits = ~Šance na zásah u kurzoru pochází z vlastního hodu hry na útok, takže se počítá štěstí, zbroj proti typu zranění vaší zbraně, dostřel a další. 0 = mód počítá jen z THAC0 a OČ.~
+@ini.tbc.too_far = ~Kouzlo, předmět nebo útok na někoho mimo dosah napíše „Příliš daleko!“ a nic nestojí. Zatímco míříte, čára ukazuje, kam postava nejdřív dojde. 0 = rozkaz jen čeká.~
+@ini.tbc.click_through = ~Myš prochází pruhem zdraví, čísly zranění a dalším textem nad světem, takže můžete kliknout na toho, kdo je pod nimi.~
+@ini.tbc.path_glow = ~Čára pohybu se kreslí na zem a běží po ní světlo. 0 = obyčejné čáry přes všechno.~
+@ini.tbc.combat_sight = ~Dohled na všechny v boji: bojovníci mimo dohled družiny se ukazují (mlha kolem nich se zvedne) až do konce boje.~
+@ini.tbc.sight_radius = ~Pixely mlhy zvednuté kolem každého nepřítele v boji (dohled člena družiny je 14 x 32 = 448); nepřátelé se také kreslí, ať stojí kdekoli, jak je ukazuje Jasnozřivost.~
+@ini.tbc.select_voice = ~Tah člena družiny přehraje jeho repliku výběru (jako kliknutí na portrét).~
+@ini.tbc.no_bored = ~Žádné repliky nudy, dokud probíhá boj.~
+@ini.tbc.bg3_layout = ~Rozložení spodní lišty ve stylu BG3 (i na obrazovkách inventáře, postavy...): portréty družiny ve sloupci u levého okraje s ikonami posílení/oslabení vedle, rychlá lišta (tahové manévry, zbraně, kouzla, předměty, schopnosti; 2 řádky na stránku, šipky stránek) na jejich místě, pruh tahu (akce, útoky, pohyb) a Konec tahu uvnitř lišty, bez tlačítek pro výběr zbraně/kouzla/předmětu/schopnosti. 0 = vlastní lišta enginu (rychlá lišta jen v boji).~
+@ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
+@ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
+@ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde.~
+@ini.tbc.mop_shots = ~Střela trpělivosti (úroveň sesilatele 11+, vznáší se a čeká na cíle): výstřely v boji; tah čeká, dokud se vznáší (Konec tahu ji ukončí). 0 = jak to má engine (libovolně do vypršení).~
+@ini.tbc.no_push = ~V boji chodci nikdy neodstrčí bojovníka stranou (jako engine nikdy neodstrčí nepřátele): žádné běhání na místě.~
+@ini.tbc.smart_paths = ~Chytré cesty: chůze, jejíž cesta vede skrz tvory stojící v boji (v tahu nikdy neuhnou, takže by se chodec vrtěl na místě), je obejde; místo, kam nikdo nedojde, se změní na nejbližší dosažitelné.~
+@ini.tbc.attack_spots = ~Místa útoku: útočník, který musí obejít dav, vybere místo, odkud může zasáhnout s nejmenší chůzí, pokud může, vyhne se příležitostným útokům, nechá místo dalšímu a zastaví se, jakmile dosáhne (útočník na dálku daleko od cíle). Vyžaduje smart_paths. 0 = jde na volné místo nejblíž cíli.~
+@ini.tbc.rat_pass = ~Lebečné krysy v tahovém boji přelézají jedna přes druhou, takže se smečka k vám dostane úzkou chodbou. Nikdy se nezastaví jedna na druhé a nikdo jiný nikým neprochází. Vyžaduje smart_paths. 0 = navzájem se blokují.~
+@ini.tbc.keep_queue = ~Skripty tvorů v boji: co skript tvora zařadil po konci tahu (Spell; Wait; IncrementGlobal), proběhne v jeho dalším tahu, a Wait před akcí se přeskočí. 0 = zbytek fronty se na konci tahu zahodí a tvor, který jen čeká, dostane rozkaz útočit.~
+@ini.tbc.instant_free = ~Okamžité akce skriptů v boji (odměny, zprávy, stmívání, dveře, objevení, SinisterPoof, Kill(Myself)...) a RunToPoint/RunToObject/RandomFace nikdy nespotřebují jedinou akci tvora, protože v reálném čase nezaberou čas: „SinisterPoof; Attack“ v tom tahu stále zaútočí. 0 = každá z nich je akcí tahu.~
+@ini.tbc.stranded_end = ~Tvor bez pohybu, jehož skript stále chce jít (aby dohnal cíl), ukončí tah po chvilce, místo aby stál až do časového limitu tahu. 0 = stojí do limitu (asi 12 s).~
+@ini.tbc.neutral_stands = ~Neutrální tvor zatažený do boje (byl napaden nebo vybrán za cíl), jehož vlastní skript ve svém tahu nic nevybere, stojí, jako by stál v reálném čase. 0 = dostane rozkaz zaútočit na nejbližšího člena družiny, jako nepřítel.~
+@ini.tbc.nudge_sees = ~Nepřátelský tvor, jehož skript nic nevybere, dostane rozkaz zaútočit na nejbližšího člena družiny, kterého vidí: neviditelný (bez vidění neviditelného / pravého vidění) se přeskočí, jako by ho přeskočilo See() jeho skriptu. 0 = jde i tak na nejbližšího.~
+@ini.tbc.handback_attack = ~Přepnutí na reálný čas uprostřed boje: každý nepřítel, který v tu chvíli nemá co dělat, dostane rozkaz zaútočit na nejbližšího viditelného člena družiny, aby boj pokračoval. 0 = stojí, dokud jejich vlastní skripty něco nevyberou.~
+@ini.tbc.inventory_items = ~Vypití lektvaru na obrazovce inventáře v tahovém boji je akcí tahu a udělat to může jen postava, která je na tahu. 0 = lektvary z inventáře jsou zdarma, jako dřív.~
+@ini.tbc.start_sees = ~Nepřítel začne boj nebo se k němu přidá, jen pokud ho vidí člen družiny (zdi a zavřené dveře brání výhledu) nebo už s družinou bojuje. 0 = jen podle vzdálenosti (stráže za zavřenými dveřmi začnou boj).~
+@ini.tbc.cutscene_handback = ~Režim scény v boji: když začne scéna, probíhající boj ihned skončí (scéna hýbe tvory) a žádný boj nezačne, dokud neskončí. 0 = boje režim scény přehlížejí.~
+@ini.tbc.script_timers = ~Časovače skriptů (StartTimer, TimerActive) v boji běží jedno kolo času za kolo, jako efekty. 0 = běží jen během tahu samotného tvora (časovač na 30 s trvá asi dvakrát tolik kol).~
+@ini.tbc.stalemate_rounds = ~Boj, ve kterém nikdo na nikoho nedosáhne (nepřítel za zdí, rozkaz, který engine zahodí), skončí po tolika celých kolech, ve kterých žádný bojovník nešel, neútočil, nesesílal ani nezměnil životy; reálný čas pokračuje (0 = nikdy).~
+@ini.tbc.swarm = ~Hejna: slabí nepřátelé stejného druhu, kteří jdou v pořadí tahů hned po sobě, hrají současně. Kdokoli jiný mezi nimi je rozdělí. Nepřátelé s kouzly a nepřátelé s velkým množstvím životů nebo zkušeností vzhledem k vaší družině jednají vždy sami. 0 = jeden po druhém.~
+@ini.tbc.swarm_max = ~Kolik z nich jedná najednou nejvýše (2 až 8).~
+@ini.tbc.swarm_hp = ~Slabý znamená maximum životů do tohoto podílu (v procentech) průměrného maxima životů vaší družiny. 10 životů nebo méně se vždy počítá jako slabý.~
+@ini.smooth.interpolation = ~Interpolace snímků mezi tiky: tvorové a střely kouzel se kreslí, jak kloužou po svém posledním kroku, místo aby poskočili jednou za krok (Torment dokončí krok chodce každý druhý tik světa: 15 kroků/s při 30 sn./s). Logika hry, skripty, uložené pozice a časování boje zůstávají přesně původní (1 tik = 1000/fps ms); pohyb se zobrazuje o jeden interval kroku za stavem (2 tiky u chodce). 0 = původní: žádné háčky.~
+@ini.smooth.frame_rate = ~Vykreslených snímků za sekundu. 0 = obnovovací frekvence displeje. Svět si drží přesnou frekvenci tiků EE; iterace navíc jen kreslí. Nikdy pod frekvencí tiků.~
+@ini.smooth.lock_camera = ~Uzamčená kamera enginu (tlačítko zámku posouvání v rozhraní) sleduje polohu, kde je tvor zobrazen, takže tvor stojí na obrazovce a svět klouže. 0 = uzamčená kamera skočí jednou za tik.~
+@ini.smooth.key_scroll = ~Posouvání kamery klávesnicí jednou rychlostí do všech směrů, včetně úhlopříček, a plynule při jakékoli snímkové frekvenci. Počítá se každá držená klávesa posouvání, takže při přechodu mezi klávesami se žádná neztratí (ze dvou opačných vyhraje ta stisknutá naposledy). 0 = původní (nahoru/dolů pomaleji než doleva/doprava, úhlopříčky ještě pomaleji a některé kombinace kláves se přehlížejí).~
+@ini.smooth.edge_scroll = ~Totéž pro posouvání myší u okraje obrazovky (vyžaduje key_scroll). 0 = původní, kde rychlost závisí i na snímkové frekvenci.~
+@ini.smooth.screen_effects = ~Otřesy obrazovky, blesk Smrtící střely a přechod mezi dvěma nabídkami trvají stejně jako při 30 snímcích za sekundu. Hra je počítá ve vykreslených snímcích, takže při 120 by skončily čtyřikrát dřív. 0 = skončí dřív.~
+@ini.smooth.portraits = ~Animované tváře na spodní liště se pohybují 60 snímky za sekundu místo 15. Jen s HD portréty ([hires] portraits): snímky navíc jsou součástí těch souborů. 0 = původní.~
+@ini.smooth.effects = ~Efekty kouzel přecházejí mezi obrazy při plné snímkové frekvenci, místo aby skákaly z jednoho na druhý. Jen s HD efekty kouzel ([hires] effects) a interpolation=1. 0 = původní.~
+@ini.dev.lua = ~Zaregistruje sondovací funkce PSTF_* ve stavu Lua enginu (konzole hry, luaAuto.cfg). Dotazy jen pro čtení; výsledky se zapisují i do pst_forever\logs\pst_forever.log.~
+@ini.dev.autoload = ~Načíst uloženou pozici bez zásahu: stisknout „Pokračovat“ na úvodní obrazovce (pozici, kterou Baldur.lua uvádí v 'Game Options','Last Save PST'), pak spustit `autorun` (Lua soubor), až bude svět připraven. tools\launch.ps1 to nastavuje při každém spuštění přes PSTF_AUTOLOAD / PSTF_RUN_LUA.~
+@ini.lighting.enabled = ~Dynamické osvětlení ze zapečených dat scény v pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Jen obraz: odstín LM enginu (plížení) zůstane nedotčen. Vyžaduje soubory osvětlení ze stránky módu na Nexus Mods, rozbalené do složky hry. Bez nich se osvětlení samo vypne. 0 = původní: žádné háčky.~
+@ini.lighting.baked_lights = ~Zapečená světla (ohně, magie, skvrny), blikající podle druhu. light_gain v procentech.~
+@ini.lighting.ambient = ~O kolik tmavší než originál jsou neosvětlená místa: 0 = původní jas, 100 = výchozí.~
+@ini.lighting.day_night = ~Den / noc (oblasti se střídáním dne a noci enginu): odstín denní doby enginu se ze scény odebere a nahradí naším světlem: chladné měsíční světlo v noci (night_level % denního okolního světla), teplý nádech za soumraku a úsvitu (dusk_warmth %), dynamická světla silnější v noci (night_light_gain %) a malované skvrny světla mapy osvětlení oblasti zářící v noci (lightmap_night %). night_tint_luma = jas (%) odstínu plné noci enginu, kde je naše noc úplná. 0 = vlastní odstín enginu.~
+@ini.lighting.height_map = ~Výšková mapa: světla stoupají po zdech a za nimi se zastaví (sledování zakrytí, 4 až 32 kroků).~
+@ini.lighting.area_normals = ~Mapy normál oblasti tvarují světlo na zdech a podlahách (normal_strength 0 až 100).~
+@ini.lighting.key_light = ~Zabarvit okolní světlo barvou hlavního světla oblasti.~
+@ini.lighting.max_light = ~Strop okolního světla + světel (procenta) a jaká část velmi světlých pixelů unikne ztmavení.~
+@ini.lighting.emissive = ~Fáze 4. Zářící vykreslení (aditivní vykreslení BAM: ohně, kouzla, střely) si drží vlastní jas (emissive_keep %), záři (jasný průchod pod zářícími vykresleními, síla %) a osvětlují scénu (fx_lights, barva za snímek z pst_forever\assets\vfx\vfxauto.tsv přes tools\vfxscan.py).~
+@ini.lighting.fx_light_saturation = ~Síla barvy světel efektů (procenta; 100 = vlastní směs barev spritu, bledá u rozžhavených jader kouzel).~
+@ini.lighting.fx_soften = ~BAM efekty kreslené běžným (neprůhledným) prolnutím použijí prolnutí obrazovky: tmavé části propustí scénu, takže vizuály kouzel vypadají jako světlo místo plné barvy. Tvorové se nikdy nemění.~
+@ini.lighting.untinted_fx = ~V noci se odstín enginu ze scény odebere a nahradí naším okolním světlem; pixely, které engine kreslil bez odstínu (většina efektů kouzel), zůstanou, jak byly nakresleny (0 = starý vzhled: kouzla v noci zmodrají).~
+@ini.lighting.self_lit = ~Tvorové s ručním světlem 'glow' (Ignus, data/vfxlight.tsv) ukazují v noci všechny své pixely s denním jasem, nejen ty světlé (0 = tmavé části se osvětlí jako u každého tvora).~
+@ini.lighting.fx_boost = ~Vzhled záře nad vlastními pixely každého efektu (emisní mapa = jas x sytost nakresleného efektu): fx_boost = jak daleko zářící pixely svítí za svou barvu (procenta), fx_fringe = barevný lem svatozáře (px, 0 = vyp.), bloom_passes = 1 těsná svatozář až 3 široká měkká.~
+@ini.lighting.hand_lights = ~Ruční světla (pst_forever\assets\vfx\vfxlight.tsv): vzory BAM, které vždy nesou světlo, a světla tvorů (řádky „anim:N“: pevně u nohou tvora, například Ignus = anim:36, stálé).~
+@ini.lighting.buff_lights = ~Barevná světla posílení: tvorové s efektem barevné záře/pulzu/slábnutí nebo odstínem obrazovky od posílení nesou světlo té barvy.~
+@ini.lighting.weapon_glow_gain = ~Záře nesená vybavenými předměty (pulz magických zbraní, například Annahiných dýk): malé světlo jedné společné velikosti zbraně (poloměr v px) a síly (procento buff_light_gain; 0 = žádné).~
+@ini.lighting.sprite_lighting = ~Fáze 2. Tvorové: hloubkové mapy po pixelech (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) jim pod světly dávají tvar; jejich vlastní odstín LM je jejich okolní světlo (plížení čte LM beze změny). sprite_occlusion: tvorové zakrývají dynamická světla (jejich stíny od pochodní a kouzel). key_shadows: silueta vržená podél hlavního světla oblasti (síla %, délka %).~
+@ini.lighting.key_shadow_blur = ~Jak měkký je okraj hlavního stínu, v procentech: 0 = tvrdý pixelový okraj, 100 = půl px u nohou, asi 3 px u hlavy.~
+@ini.lighting.shadow_feet = ~Stíny začínají u nohou, ať je póza dá kamkoli (vyp.: visí z jednoho bodu mezi nohama).~
+@ini.lighting.shadow_fall = ~Stín sklouzne pod tělo, když někdo padne mrtev, a zase vyjede, když vstane (vyžaduje shadow_feet).~
+@ini.lighting.shadow_jump = ~Stín zůstane na zemi, když někdo skočí, jako při Annahině útoku saltem (vyžaduje shadow_feet).~
+@ini.lighting.shadow_burning = ~Ignus také vrhá stín, z těla uvnitř plamenů. Vyp.: žádný nemá.~
+@ini.lighting.shadow_burning_strength = ~Jak tmavý je ten stín proti světlu jeho vlastního ohně, v procentech: 0 = oheň ho smyje, 100 = úplně černý.~
+@ini.lighting.point_shadows = ~Pochodně a světla kouzel vrhají stíny tvorů směrem od světla (celé postavy, tím delší, čím níž je světlo).~
+@ini.lighting.shadow_fill = ~Pochodně a světla kouzel vyplní stíny tvorů od hlavního světla oblasti, místo aby jimi byly ztmaveny.~
+@ini.lighting.creature_shadows = ~Stíny padají i na jiné tvory, nejen na zem (vyp.: projdou pod nimi).~
+@ini.lighting.sprite_shadow_strength = ~Jak tmavý je stín tvora od dynamického světla (sprite_occlusion), v procentech: 100 = zcela zakryto.~
+@ini.lighting.contact_shadows = ~Náš kontaktní stín: měkká elipsa na zemi u nohou každého tvora (síla %, poloměr px, flat = výška / šířka %). bam_shadows=0 skryje skvrnu samotného enginu zapečenou v BAM tvorů (položka palety 1); se zapnutím se kreslí obě. bam_shadows vyžaduje restart.~
+@ini.lighting.sprite_ao = ~AO spritů (ao.bin): tvor v rohu, pod obloukem nebo vedle desky ztratí tento podíl (procenta) okolního světla tam, kde je oblast uzavřená; světlo pochodní a kouzel na něm se nesníží. 0 = vyp.~
+@ini.lighting.painted_glow = ~Malované lampy, pochodně a žárové mísy (zdroje zapečených světel v grafice pozadí) si drží vlastní jas a záři jako zářící efekty: painted_glow_gain v procentech, painted_glow_size = zářící jádro v procentech poloměru světla (8 až 48 px).~
+@ini.lighting.area_lights = ~Ručně umístěná světla oblastí (pst_forever\assets\lighting\arealights.tsv) pro oblasti, které vygenerovaná data vynechala.~
+@ini.lighting.anim_lights = ~Animace oblastí, které osvětlují scénu (pochodně, kelímky, zářící koule), z pst_forever\assets\lighting\animlights.tsv. Každá svítí jen, dokud ji hra kreslí.~
+@ini.lighting.light_budget = ~Nejvíce zapečených světel kreslených za snímek.~
+@ini.lighting.atmosphere = ~Fáze 5. Atmosféra v1: povrchy vysoko nad zemí (zdi, věže, vzdálená pozadí) se trochu ztrácejí do barvy oparu oblasti (výška 200 až 1024 px). Síla v procentech.~
+@ini.lighting.debug = ~0 osvětleno, 1 jen buffer světla, 2 tam a zpět (kopie + nakreslení zpět, musí být shodné na pixel), 3 útlum, 4 vyp., 5 emisní maska (červená) + záře (zelená), 6 tvorové (fialová), skvrny stínů enginu (zelená), hlavní stíny (žlutá).~
+@ini.gore.enabled = ~Efekty zásahů podle materiálu místo animací krve enginu: z čeho je tvor (RESDATA.INI „armor“, upřesněno pst_forever\assets\gore\hitmat.2da), určuje krev (maso, kůže), krev a jiskry (zbroj na těle), jiskry (Vhailor, konstrukty), kostní prach a úlomky (Morte, kostlivci), drť (kámen), chuchvalce (duchové), kouř (stíny) nebo uhlíky (Ignus). Krev a úlomky dopadnou jako skvrny / trosky pod postavy. 0 = původní: žádné háčky.~
+@ini.gore.custom_blood = ~0 = ponechat animace krve enginu (háček jen sleduje).~
+@ini.gore.crits = ~Kritické zásahy si ponechají vlastní animaci a navíc dostanou přehnaný stříkanec.~
+@ini.gore.linger = ~Kolik sekund zůstane skvrna nebo troska na zemi; velikost částic v procentech; limit částic.~
+@ini.gore.drips = ~Zranění tvorové, kteří krvácejí, kapou krví na zem pod 75 % životů. Čím méně životů, tím rychleji kape (od půl kapky po 5 kapek za sekundu). Kosti, kov a duchové nekrvácejí.~
+@ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = fialová lebka křičí nad hlavou, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. Jen obraz. 0 = původní.~
+@ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
+@ini.statusfx.damage = ~Zásahy zraněním: oheň = výbuch ohně, plameny na těle, uhlíky a kouř; magický oheň = totéž s rozžhavenou koulí, zlatými plameny a bez kouře; chlad = odletující střepy ledu, ledový prach a mlha; magický chlad = totéž s rozbitými kusy ledu; elektřina = oblouky lezoucí po těle a jiskry; kyselina = přilepí se na hruď, stéká a kape; jed = zelený mrak; omračující = fialové záblesky. Zranění zbraněmi a obyčejná magie nic neukazují. Rostou se zraněním: pod 5 malé, 10 střední, 20 a víc plný efekt.~
+@ini.statusfx.damage_light = ~Se zapnutým [lighting] každý zásah navíc na okamžik osvětlí scénu kolem tvora svou barvou.~
+@ini.statusfx.distortion = ~Vzduch se ohýbá s efekty výše: tetelení nad ohněm, rázová vlna od silného ohnivého zásahu, jinovatka nad chladem.~
+@ini.statusfx.spell_distortion = ~Totéž na vlastních ohnivých, výbušných a mrazivých kouzlech hry (pst_forever\assets\statusfx\spellwarp.tsv). Vyžaduje distortion=1 a [lighting].~
+@ini.statusfx.resist = ~Magický plášť, když engine hlásí „Kouzlo odraženo“.~
+@ini.statusfx.resist_sound = ~S ním pst_forever\sounds\spell_resist.wav.~
+@ini.statusfx.glow_seconds = ~Kolik sekund zůstanou ostatní barevné záře dočasného kouzla (0 = nechat, jak je engine kreslí).~
+@ini.statusfx.repeat = ~Slepota, jed a umlčení přehrají svůj efekt znovu každých tolik sekund, dokud trvají (0 = jednou).~
+@ini.statusfx.size = ~Velikost efektů v procentech.~
+@ini.cinematic.keep_ui = ~Velká kouzla PST (Sekera trýzně, Runa trýzně, Nebeský zástup, Smrtící střela, Mechanuské dělo ...) zastaví svět, dokud běží. Ponechat během toho na obrazovce lištu akcí, portréty a tahové panely (hra stále nepřijímá kliknutí, dokud kouzlo neskončí, jako v originále). 0 = původní: rozhraní se skryje.~
+@ini.cinematic.no_zoom = ~1 = kouzla nepřibližují kameru (Runa trýzně, Slovo moci: zabij, Bouře čepelí, Pouštní peklo ...); stále je sleduje. Smrtící střela, Stygijská ledová bouře, Mechanuské dělo, Nebeský zástup a Propastná zuřivost přibližují tak jako tak: jejich obrazy jsou malované pro přiblížený pohled a bez něj vypadají oříznuté. 0 = všechna přibližují, jako v originále.~
+@ini.cinematic.fit_zoom = ~Tato přiblížení se přizpůsobí široké obrazovce (Stygijská ledová bouře nechávala po stranách černé pruhy) a pohled se vrátí k vašemu přiblížení, až kouzlo skončí. 0 = původní.~
+@ini.cinematic.tint_end = ~Odstín obrazovky od kouzla vždy zmizí. Ve hře Pekelná koule, která zasáhne v noci, nechá obrazovku navždy oranžovou. 0 = původní.~
+@ini.cinematic.soft_flash = ~Kreslit celoobrazovkové barevné záblesky kouzel (modrá Sekery trýzně při každém úderu, bílá Přivolání blesku, Bouře čepelí, Prokletí roje, Slovo moci: oslep ...) průhledně přes scénu místo plného snímku. Bílá zaslepení Runy trýzně, Bombardování meteorickou bouří a Nebeského zástupu jsou také bílým závojem přes scénu, ne přes rozhraní. 0 = původní plné záblesky.~
+@ini.cinematic.flash_strength = ~Jak silné ty záblesky jsou, v procentech: 100 = plné (původní), 40 = z 60 % průhledné, 20 = jemný nádech.~
+@ini.cinematic.floor_light = ~Šedá skvrna světla na zemi pod Magickou střelou, Silovými střelami, Živelným úderem, Kulovým bleskem, Plamennými jazyky a Říší hněvu: 2 = bez skvrny, 1 = v barvě střely, 0 = původní (šedá).~
+@ini.party.enabled = ~Družina 8 členů: Bezejmenný a všech sedm společníků najednou (pole družiny enginu přesunuta a zvětšena na 8 míst; připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód enginu). 0 = původní. size=8 dá i portrétům 8 míst: sloupec BG3 ([tbc] bg3_layout) nebo klasickou spodní lištu (s družinou 8 členů se její tlačítka rozestoupí, aby udělala místo pro osm, ať jich máte kolik chcete; na obrazovkách 4:3 se portréty zmenší). Jen pro hru jednoho hráče.~
+@ini.party.formation8 = ~Formace s 8 body: formace enginu mají 7 míst; 8. člen zůstával, kde stál vůči vůdci (a díval se kamkoli). 1 = každá formace dostane 8. místo a směr.~
+@ini.party.player_series = ~Několik rozhovorů něco dělá pro každého člena družiny popořadě (plné léčení od Mebbeth a svitku přání, jedna scéna s portálem, která zastaví všechny). 1 = dostanou to i členové 7 a 8.~
+@ini.rolls.die_3d = ~Kostka d20 panelu hodu (hody v rozhovorech a na zámky) je 3D kostka v reálném čase: převaluje se, dopadne na hozenou stěnu a otočí se, aby ukázala součet. 0 = předem vykreslená kostka BAM.~
+@ini.dialogue.rolls = ~Hody vlastností ve stylu BG3: odpověď skrytá jen proto, že SÍL/OBR/ODL/INT/MDR/CHA Bezejmenného je příliš nízká, se ukáže zastřeně; klikněte na ni a hoďte d20 + (vlastnost - 10) / 2 proti max(10, (potřeba - 10) * 2) (přirozená 20 vyhrává, 1 prohrává). Výhra otevře odpovědi uzlu, jako by vlastnost měla potřebnou hodnotu, jen pro tento uzel. S hodem zazní zvuk úspěchu/neúspěchu. 0 = původní: žádné háčky.~
+@ini.locks.rolls = ~Hody na zámky ve stylu BG3: člen družiny, který dojde k zamčeným dveřím nebo truhle, aby je vypáčil (zlodějská dovednost) nebo vyrazil (kurzor útoku), dostane panel hodu d20 (hra se pozastaví). Páčení: d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost / 5. Vyrážení: d20 + (SÍL - 10) / 2 (+1 až +3 pro 18/xx) + štěstí proti 12 + obtížnost / 4. Přirozená 20 otevře, 1 selže. Zámky s obtížností 100 potřebují svůj klíč (původní). 0 = původní.~
+@ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
+@ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
+@ini.hires.areas = ~HD oblasti: oblasti se zvětšenou verzí v pst_forever\assets\hires (TIS + stránky PVRZ, x4) ji kreslí místo původních dlaždic 64 px. Oblasti bez ní zůstanou, jak jsou. 0 = původní.~
+@ini.hires.portraits = ~HD portréty: panenky v inventáři, portréty listu postavy a tváře na spodní liště pocházejí z pst_forever\assets\hires\portraits. Pokud tam soubory nejsou, uvidíte originály. 0 = původní.~
+@ini.hires.sprites = ~HD sprity tvorů: tvorové se zvětšenou verzí v pst_forever\assets\hires\sprites (.HDS, x4) se kreslí z ní, se stejnými odstíny, osvětlením a ořezem zdmi. Všichni ostatní zůstanou, jak jsou. 0 = původní.~
+@ini.hires.effects = ~HD efekty kouzel: efekty se zvětšenou verzí v pst_forever\assets\hires\effects (.HDS, x4) se kreslí z ní, se stejným prolínáním, září a časováním. Ostatní zůstanou, jak jsou. 0 = původní.~
+@ini.hires.animations = ~HD animace oblastí: svíčky, ohně, portály, stroje a podobně z pst_forever\assets\hires\anims (.HDS, x4), vytvořené, aby ladily s HD oblastmi. Ostatní zůstanou, jak jsou. 0 = původní.~
+@ini.hires.cache_mb = ~Paměť pro HD tvory a efekty, v MB. 0 = Auto: mód se při spuštění hry podívá na volnou RAM a grafickou paměť a zvolí vhodnou velikost (až 6144; log napíše, co zvolil a proč). Jakékoli jiné číslo se použije, jak ho nastavíte, takže velké číslo na PC se 16 GB nebo integrovanou grafikou může způsobit, že se hra sama zavře.~
+@ini.hires.preload_area = ~Při příchodu načíst na pozadí každou animaci každého tvora na mapě (a jeho hloubku pro osvětlení), aby se v boji nic nenačítalo z disku. 0 = každá se načte při prvním vykreslení.~
+@ini.hires.preload_effects = ~Načíst na pozadí každý HD efekt kouzel a animaci oblastí, jakmile jste ve hře, asi 3,7 GB i s mezisnímky. Zastaví se, když je mezipaměť z 85 % plná; zbytek se načte při vykreslení. 0 = každý se načte při prvním vykreslení.~
+@ini.hires.preload_pages = ~Při příchodu načíst z disku na pozadí HD obrázky oblasti. Mapa ukazuje celou oblast najednou, takže bez toho se při prvním otevření v oblasti zasekává, dokud se načítají. 0 = načtou se při prvním vykreslení.~
+@ini.menu.title = ~Hlavní nabídka říká „Torment Forever“: FOREVER místo „Enhanced Edition“ na tabulce s názvem. 0 = původní.~
+@ini.menu.reveal_button = ~Zobrazit podrobnosti: malé tlačítko s lupou nad pravým koncem spodní lišty (tlačítko tabletového rozhraní). Jedno kliknutí zvýrazní kontejnery, dveře a předměty jako držení Tab, dokud nekliknete znovu. 0 = bez tlačítka.~
+@ini.menu.ingame_options = ~Tlačítko PST Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
+@ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
+@ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~
