@@ -13,6 +13,7 @@
 
 #include "engine/gl_world.h"
 #include "engine/occlusion.h"
+#include "engine/walls.h"
 
 using namespace pstf::engine;
 
@@ -44,6 +45,59 @@ TEST_CASE("occlusion: the owner's slot is the nearest drawn blit within toleranc
   CHECK(MatchDrawSlot(d, 3, 500, 500, 0, 0, 6) == -1);     // nobody near
   CHECK(MatchDrawSlot(d, 0, 0, 0, 0, 0, 6) == -1);         // no draws this frame
 }
+TEST_CASE("walls: a polygon covers what stands behind its line on the floor") {
+  // Rising to the right: (100, 200) .. (200, 100). Behind = further up the screen.
+  const WallPt a{100, 200}, b{200, 100};
+  CHECK(WallCovers(kWallBaseline, a, b, 150, 140));
+  CHECK(!WallCovers(kWallBaseline, a, b, 150, 160));
+  CHECK(WallCovers(kWallBaseline, a, b, 150, 150));   // on the line: covered (>= 0 in the engine)
+  CHECK(WallCovers(kWallBaseline, b, a, 150, 140));   // the order of the two vertices does not matter
+  CHECK(!WallCovers(kWallBaseline, b, a, 150, 160));
+  CHECK(WallCovers(kWallBaseline, {0, 50}, {90, 50}, 500, 49));  // level: above it, however far to the side
+  CHECK(!WallCovers(kWallBaseline, {0, 50}, {90, 50}, 40, 50));
+  CHECK(!WallCovers(kWallBaseline, {70, 0}, {70, 90}, 0, 0));    // upright: nothing
+  CHECK(WallCovers(0, a, b, 150, 900));                          // no line: always in front
+  CHECK(!WallCovers(kWallOff, a, b, 150, 140));                  // a door in its other position
+  CHECK(!WallCovers(kWallOff | kWallBaseline, a, b, 150, 140));
+}
+
+TEST_CASE("walls: an outline becomes strips that cover it once") {
+  // A U (not convex) and a bow tie (crosses itself at 50, 50).
+  const WallPt u[] = {{0, 0}, {30, 0}, {30, 60}, {70, 60}, {70, 0}, {100, 0}, {100, 100}, {0, 100}};
+  const WallPt bow[] = {{0, 0}, {100, 100}, {100, 0}, {0, 100}};
+  const auto us = WallStrips(u, 8), bs = WallStrips(bow, 4);
+  CHECK(us.size() == 3);
+  CHECK(InStrips(us, 10, 30));
+  CHECK(!InStrips(us, 50, 30));  // the gap of the U
+  CHECK(InStrips(us, 90, 30));
+  CHECK(InStrips(us, 50, 80));
+  CHECK(!InStrips(us, 50, 120));
+  CHECK(InStrips(bs, 10, 50));
+  CHECK(InStrips(bs, 90, 50));
+  CHECK(!InStrips(bs, 50, 20));
+  auto once = [](const std::vector<WallStrip>& s) {  // each pixel in one strip at most: the bits are added up
+    for (int y = 0; y < 100; ++y)
+      for (int x = 0; x < 100; ++x) {
+        int n = 0;
+        for (const WallStrip& t : s) n += InStrips({t}, float(x) + 0.5f, float(y) + 0.5f) ? 1 : 0;
+        if (n > 1) return false;
+      }
+    return true;
+  };
+  CHECK(once(us));
+  CHECK(once(bs));
+  CHECK(WallStrips(u, 2).empty());
+}
+
+TEST_CASE("walls: the mask bits reach the shader one byte per channel") {
+  float c[4];
+  WallBitsVec(0x80000201u, c);
+  CHECK(c[0] == 1.0f);
+  CHECK(c[1] == 2.0f);
+  CHECK(c[2] == 0.0f);
+  CHECK(c[3] == 128.0f);
+}
+
 // Framebuffer bindings: the bind targets (0x8CA9 GL_DRAW_FRAMEBUFFER, 0x8CA8 GL_READ_FRAMEBUFFER) are not
 // the binding queries (0x8CA6, 0x8CAA). A glGetIntegerv with a target is GL_INVALID_ENUM and leaves the
 // value as it was (0), so the "restore" then binds framebuffer 0; a glBindFramebuffer with a query enum

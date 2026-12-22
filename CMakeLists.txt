@@ -49,6 +49,7 @@ add_library(pstf_logic STATIC
   src/modules/rolls/roll_menu.cpp
   src/modules/options/options_menu.cpp
   src/modules/lighting/lighting_logic.cpp
+  src/engine/walls_logic.cpp
   src/modules/lighting/sprite_depth.cpp
   src/modules/hires/sprite_file.cpp
   src/modules/hires/frame_reader.cpp
@@ -117,6 +118,7 @@ add_library(pst_forever SHARED
   src/modules/tbc/tbc_module.cpp
   src/engine/gl_world.cpp
   src/engine/occlusion.cpp
+  src/engine/walls.cpp
   src/engine/soft_draw.cpp
   src/engine/reach.cpp
   src/engine/area_search.cpp

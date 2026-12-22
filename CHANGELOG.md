@@ -30,6 +30,8 @@ New ini keys get their defaults the next time the game starts or the options win
   in one. They get the creature lighting now too, and their weapons cast a shadow with them.
 - **Encounters skeletons and yuan-ti hold their weapons properly in HD.** Only the body was drawn in HD and it covered
   most of the weapon; what stuck out was the old low-res picture. No new download, the HD weapons were already in the pack.
+- **Blood and status effects stay behind walls.** When a creature stood behind a wall, its blood, poison drips, stun
+  stars and run dust were drawn on top of the wall. They are now cut off where the creature is. Floor stains hide too.
 
 ## v0.2.10 - 2026-12-21
 

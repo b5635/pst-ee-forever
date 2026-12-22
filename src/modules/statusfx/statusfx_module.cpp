@@ -23,6 +23,7 @@
 #include "engine/gl_world.h"
 #include "engine/lua.h"
 #include "engine/occlusion.h"
+#include "engine/walls.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
@@ -66,6 +67,8 @@ int u_target = -1, u_tex = -1;
 unsigned g_vfx_tex = 0, g_strip_prog = 0;  // flipbooks (data/vfx_atlas.bin); 0 = missing: strips are not drawn
 int s_target = -1, s_tex = -1, u_mono = -1;
 int u_owner = -1, u_occ = -1, u_occ_on = -1, s_owner = -1, s_occ = -1, s_occ_on = -1;
+int u_walls = -1, u_wall_bits = -1, s_walls = -1, s_wall_bits = -1, w_walls = -1, w_wall_bits = -1;
+engine::WallMask g_wall;
 unsigned g_warp_prog = 0, g_scene_tex = 0;  // distortion and arcs
 int g_scene_w = 0, g_scene_h = 0;
 int w_target = -1, w_scene = -1, w_origin = -1, w_px = -1, w_kind = -1;
@@ -103,7 +106,7 @@ void main() {
 // The occlusion gate (issue #2, same as kFsStrip): u_occ holds, per pixel, the draw slot of the
 // frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
 // (u_owner, -1 = unknown) is in front of it, so venom stays behind a creature in front of its owner.
-const char* kFs = R"(#version 130
+const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
 uniform sampler2D u_tex;
 uniform sampler2D u_occ;
 uniform float u_owner;
@@ -112,6 +115,7 @@ in vec2 v_uv;
 in vec4 v_col;
 void main() {
   vec4 t = texture(u_tex, v_uv);
+  if (WallHides()) discard;
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
     if (front > u_owner) discard;
@@ -322,6 +326,8 @@ bool SetUpGl() {
   u_owner = g_gl.GetUniformLocation(p, "u_owner");
   u_occ = g_gl.GetUniformLocation(p, "u_occ");
   u_occ_on = g_gl.GetUniformLocation(p, "u_occ_on");
+  u_walls = g_gl.GetUniformLocation(p, "u_walls");
+  u_wall_bits = g_gl.GetUniformLocation(p, "u_wall_bits");
   engine::GlState saved;
   engine::SaveGlState(g_gl, &saved);
   g_gl.ActiveTexture(kTexture0);
@@ -347,6 +353,8 @@ bool SetUpGl() {
   s_owner = g_gl.GetUniformLocation(sp, "u_owner");
   s_occ = g_gl.GetUniformLocation(sp, "u_occ");
   s_occ_on = g_gl.GetUniformLocation(sp, "u_occ_on");
+  s_walls = g_gl.GetUniformLocation(sp, "u_walls");
+  s_wall_bits = g_gl.GetUniformLocation(sp, "u_wall_bits");
   g_why = "ok";
   Log("statusfx: GL ready (atlas %dx%d, flipbooks %s, mipmaps %s)", w, h, g_strip_pending ? "uploading" : "missing",
       g_gen_mipmap ? "on" : "off");
@@ -608,6 +616,12 @@ void PreDraw() {
 }
 
 // Distortions (arcs = false) or arcs, in the current GL state (saved by the caller).
+void SetWallBits(int uniform, uint32_t bits) {
+  float b[4];
+  engine::WallBitsVec(bits, b);
+  g_gl.Uniform4f(uniform, b[0], b[1], b[2], b[3]);
+}
+
 void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState& saved, const lighting::ViewMap& vm) {
   bool any = false;
   for (const Warp& w : warps) any |= (w.kind == WarpKind::Arc) == arcs;
@@ -626,6 +640,8 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
     w_origin = gl.GetUniformLocation(g_warp_prog, "u_origin");
     w_px = gl.GetUniformLocation(g_warp_prog, "u_px");
     w_kind = gl.GetUniformLocation(g_warp_prog, "u_kind");
+    w_walls = gl.GetUniformLocation(g_warp_prog, "u_walls");
+    w_wall_bits = gl.GetUniformLocation(g_warp_prog, "u_wall_bits");
   }
   const int vx = saved.viewport[0], vy = saved.viewport[1], vw = saved.viewport[2], vh = saved.viewport[3];
   gl.UseProgram(g_warp_prog);
@@ -633,6 +649,7 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
   gl.Uniform2f(w_origin, float(vx), float(vy));
   gl.Uniform1f(w_px, 1.0f / std::fabs(vm.ax));
   gl.Uniform1i(w_scene, 0);
+  gl.Uniform1i(w_walls, engine::kWallTexUnit);
   gl.ActiveTexture(kTexture0);
   if (arcs) {
     gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
@@ -652,6 +669,7 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
   const int k0 = arcs ? int(WarpKind::Arc) : int(WarpKind::Haze), k1 = arcs ? int(WarpKind::Arc) : int(WarpKind::Frost);
   for (int kind = k0; kind <= k1; ++kind) {
     bool begun = false;
+    uint32_t wall = 0;  // of the open batch
     for (const Warp& w : warps) {
       if (int(w.kind) != kind) continue;
       float nx = w.w * 0.5f, ny = 0, x2 = w.x, y1 = w.y - w.h * 0.5f, y2 = w.y + w.h * 0.5f;  // a rect ...
@@ -662,7 +680,13 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
         x2 = w.x2, y1 = w.y, y2 = w.y2;
       }
       const float c[4][2] = {{w.x - nx, y1 - ny}, {w.x + nx, y1 + ny}, {x2 + nx, y2 + ny}, {x2 - nx, y2 - ny}};
+      if (begun && w.wall != wall) {  // other walls in front of it: a new batch on the same scene copy
+        gl.End();
+        SetWallBits(w_wall_bits, wall = w.wall);
+        gl.Begin(kQuads);
+      }
       if (!begun) {
+        SetWallBits(w_wall_bits, wall = w.wall);
         if (!arcs) {  // each kind bends what the one before left
           gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(saved.draw_fbo));
           gl.BindTexture(kTexture2D, g_scene_tex);
@@ -762,6 +786,11 @@ void Draw() {
   std::vector<Quad> quads;
   std::vector<Warp> warps;
   if (g_warp_on) GatherSpellWarps(&warps);
+  struct Owned {  // what each creature's effects added: its feet decide which walls hide them
+    float x, y;
+    size_t quads, quads_end, warps, warps_end;
+  };
+  std::vector<Owned> owned;
   for (int32_t id : g_owners) {
     engine::SpriteInfo sp;
     if (!engine::GetSprite(id, &sp) || sp.area != area || engine::HiddenSprite(sp, "status effects")) continue;
@@ -772,8 +801,9 @@ void Draw() {
     a.y = float(y);
     const int h = engine::SpriteTextHeight(id);
     a.head_px = h > 0 ? float(h) : 70.0f;
-    const size_t first = quads.size();
+    const size_t first = quads.size(), first_warp = warps.size();
     g_sys.Draw(id, a, &quads, &warps);
+    owned.push_back({a.x, a.y, first, quads.size(), first_warp, warps.size()});
     const int slot = engine::CreatureDrawSlot(id);  // issue #2: the owner's depth anchor for its quads
     float k[3];
     engine::SceneTint(area, x, y, k);
@@ -786,12 +816,6 @@ void Draw() {
       q.b *= 1 - q.lit + q.lit * std::max(0.3f, k[2]);
     }
   }
-  // Issue #2: draw in the owner's draw-slot order (stable: owners keep their order inside a slot) so the
-  // batch loop can switch the shader's occlusion anchor once per owner instead of per quad.
-  std::stable_sort(quads.begin(), quads.end(), [](const Quad& a, const Quad& b) { return a.slot < b.slot; });
-  if (!g_warp_on)  // arcs stay: they are the lightning itself
-    warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
-                warps.end());
   if (quads.empty() && warps.empty() && !g_mark_n) return;
   if (!quads.empty()) engine::OcclusionWant();  // effects to gate: keep the creature map coming
   engine::EngineFlushBatch();
@@ -808,6 +832,31 @@ void Draw() {
     return;
   }
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+  if (g_wall.Begin(area, vm, vw, vh)) {  // walls: the owner's feet decide, as for its own sprite (engine/walls.h)
+    for (const Owned& o : owned) {
+      for (size_t i = o.quads; i < o.quads_end; ++i) {
+        Quad& q = quads[i];
+        const float r = 0.5f * std::sqrt(q.w * q.w + q.h * q.h);  // whatever its turn
+        q.wall = g_wall.Bits(o.x, o.y, q.x - r, q.y - r, q.x + r, q.y + r);
+      }
+      for (size_t i = o.warps; i < o.warps_end; ++i) {
+        Warp& w = warps[i];
+        const bool arc = w.kind == WarpKind::Arc;
+        const float hw = w.w * 0.5f, hh = arc ? hw : w.h * 0.5f, x2 = arc ? w.x2 : w.x, y2 = arc ? w.y2 : w.y;
+        w.wall = g_wall.Bits(o.x, o.y, std::min(w.x, x2) - hw, std::min(w.y, y2) - hh, std::max(w.x, x2) + hw,
+                             std::max(w.y, y2) + hh);
+      }
+    }
+    g_wall.Render(saved, vm);
+  }
+  // Issue #2: draw in the owner's draw-slot order (stable: owners keep their order inside a slot) so the
+  // batch loop can switch the shader's occlusion anchor once per owner instead of per quad.
+  std::stable_sort(quads.begin(), quads.end(), [](const Quad& a, const Quad& b) {
+    return a.slot != b.slot ? a.slot < b.slot : a.wall < b.wall;
+  });
+  if (!g_warp_on)  // arcs stay: they are the lightning itself
+    warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
+                warps.end());
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 0);
   gl.Enable(kBlend);
@@ -825,10 +874,12 @@ void Draw() {
   }
   int state = -1;   // 0 additive sprites, 1 normal ones, 2 flipbooks, 3 recoloured flipbooks
   int open_owner = -2;  // the open batch's owner slot; -2 = no batch open
+  uint32_t open_wall = 0;
   auto open_batch = [&](const Quad& q, int want) {
     if (state >= 0) gl.End();
     state = want;
     open_owner = q.slot;
+    open_wall = q.wall;
     const bool strip = want >= 2;
     gl.UseProgram(strip ? g_strip_prog : g_prog);
     gl.Uniform2f(strip ? s_target : u_target, float(vw), float(vh));
@@ -837,6 +888,8 @@ void Draw() {
     gl.Uniform1f(strip ? s_owner : u_owner, float(q.slot));
     gl.Uniform1i(strip ? s_occ : u_occ, 1);
     gl.Uniform1i(strip ? s_occ_on : u_occ_on, occ ? 1 : 0);
+    gl.Uniform1i(strip ? s_walls : u_walls, engine::kWallTexUnit);
+    SetWallBits(strip ? s_wall_bits : u_wall_bits, q.wall);
     gl.ActiveTexture(kTexture0);
     gl.BindTexture(kTexture2D, strip ? g_vfx_tex : g_tex);
     if (want == 0) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
@@ -860,7 +913,7 @@ void Draw() {
   for (const Quad& q : quads) {
     if (q.strip != kNoStrip && !g_vfx_tex) continue;
     const int want = q.strip == kNoStrip ? (q.additive ? 0 : 1) : (q.mono ? 3 : 2);
-    if (want != state || q.slot != open_owner) open_batch(q, want);
+    if (want != state || q.slot != open_owner || q.wall != open_wall) open_batch(q, want);
     if (q.strip == kNoStrip) {
       gl.Color4f(q.r, q.g, q.b, q.a);
       const float u0 = (q.cell % kAtlasCols) * cw, v0 = (q.cell / kAtlasCols) * ch;

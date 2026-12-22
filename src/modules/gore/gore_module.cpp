@@ -20,6 +20,7 @@
 #include "engine/gl_world.h"
 #include "engine/lua.h"
 #include "engine/occlusion.h"
+#include "engine/walls.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
@@ -54,6 +55,8 @@ engine::Gl g_gl = {};
 bool g_gl_loaded = false, g_gl_off = false;
 unsigned g_prog = 0;
 int g_u_target = -1, g_u_disc = -1, g_u_owner = -1, g_u_occ = -1, g_u_occ_on = -1;
+int g_u_walls = -1, g_u_wall_bits = -1;
+engine::WallMask g_wall;
 uint64_t g_area = 0;
 ULONGLONG g_last_tick = 0;
 // probes
@@ -74,8 +77,8 @@ void main() {
 // Soft shapes (GemRB SoftShape): blob = (1 - d^2)^2, disc = hard edge with a 30 % soft rim. The occlusion
 // gate (issue #2): u_occ holds, per pixel, the draw slot of the frontmost creature (0 = none, else slot
 // + 1); a pixel hides where a creature drawn after the owner (u_owner, -1 = unknown) is in front of it,
-// so a hit's blood stays behind a creature standing between the camera and the owner.
-const char* kFs = R"(#version 130
+// so a hit's blood stays behind a creature standing between the camera and the owner. Walls: engine/walls.h.
+const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
 in vec2 v_uv;
 in vec4 v_col;
 uniform int u_disc;
@@ -84,7 +87,7 @@ uniform float u_owner;
 uniform int u_occ_on;
 void main() {
   float d2 = dot(v_uv, v_uv);
-  if (d2 >= 1.0) discard;
+  if (d2 >= 1.0 || WallHides()) discard;
   float a = u_disc == 1 ? 1.0 - smoothstep(0.7, 1.0, sqrt(d2)) : (1.0 - d2) * (1.0 - d2);
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
@@ -146,6 +149,8 @@ bool SetUpGl() {
   g_u_owner = g_gl.GetUniformLocation(p, "u_owner");
   g_u_occ = g_gl.GetUniformLocation(p, "u_occ");
   g_u_occ_on = g_gl.GetUniformLocation(p, "u_occ_on");
+  g_u_walls = g_gl.GetUniformLocation(p, "u_walls");
+  g_u_wall_bits = g_gl.GetUniformLocation(p, "u_wall_bits");
   g_gl_off = false;
   Log("gore: GL ready, program %u", p);
   return true;
@@ -257,16 +262,51 @@ void Draw(Pass pass) {
   }
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
   const float px_per_area = 1.0f / std::fabs(vm.ax);
+  const float k = g_set.particle_scale;
+  // Walls: what is in the air hides behind the walls in front of the creature it came from (its feet decide, as for the
+  // creature's own sprite); a stain, or a particle whose creature is gone, goes by its own spot on the floor.
+  const bool glow = pass == Pass::Glow;
+  std::vector<uint32_t> wall(g_ps.p.size(), 0), flash_wall(g_ps.flashes.size(), 0);
+  if (g_wall.Begin(area, vm, vw, vh)) {
+    std::map<int32_t, std::pair<float, float>> feet_of;
+    auto feet = [&](int32_t id, float x, float y) {
+      if (id < 0) return std::make_pair(x, y);
+      auto it = feet_of.find(id);
+      if (it == feet_of.end()) {
+        engine::SpriteInfo sp;
+        int fx = int(x), fy = int(y);
+        if (engine::GetSprite(id, &sp) && sp.area == area) {
+          fx = sp.x, fy = sp.y;
+          engine::InterpDrawPos(id, &fx, &fy);
+        }
+        it = feet_of.emplace(id, std::make_pair(float(fx), float(fy))).first;
+      }
+      return it->second;
+    };
+    for (size_t i = 0; i < g_ps.p.size(); ++i) {
+      const Particle& q = g_ps.p[i];
+      const bool decal = IsDecal(q.kind);
+      if ((pass == Pass::Floor) != decal || (!decal && IsAdditive(q.kind) != glow)) continue;
+      const Shape s = ShapeOf(q);
+      const auto f = feet(decal ? -1 : q.owner, q.x, q.y);
+      wall[i] = g_wall.Bits(f.first, f.second, s.x - s.rx * k, s.y - s.ry * k, s.x + s.rx * k, s.y + s.ry * k);
+    }
+    for (size_t i = 0; glow && i < g_ps.flashes.size(); ++i) {
+      const Flash& q = g_ps.flashes[i];
+      const auto f = feet(q.owner, q.x, q.y);
+      flash_wall[i] = g_wall.Bits(f.first, f.second, q.x - q.radius, q.y - q.z - q.radius, q.x + q.radius, q.y - q.z + q.radius);
+    }
+    g_wall.Render(saved, vm);
+  }
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 0);
   gl.UseProgram(g_prog);
   gl.Uniform2f(g_u_target, float(vw), float(vh));
+  gl.Uniform1i(g_u_walls, engine::kWallTexUnit);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
-  const bool glow = pass == Pass::Glow;
   if (glow) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
   else gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
-  const float k = g_set.particle_scale;
   // Occlusion (issue #2): the air and glow passes draw in the owner's draw-slot order and switch batch
   // whenever the slot changes, so the shader culls each pixel against the frontmost creature there
   // (engine/occlusion.h). The floor pass keeps drawing under everything: its stains are on the ground.
@@ -284,7 +324,8 @@ void Draw(Pass pass) {
   if (pass != Pass::Floor) {
     std::vector<int> keys(order.size());
     for (size_t i = 0; i < order.size(); ++i) keys[i] = slot_for(g_ps.p[order[i]].owner);
-    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return keys[a] < keys[b]; });
+    std::stable_sort(order.begin(), order.end(),
+                     [&](int a, int b) { return keys[a] != keys[b] ? keys[a] < keys[b] : wall[a] < wall[b]; });
   }
   const bool occ = pass != Pass::Floor && engine::OcclusionReady() && engine::OcclusionTex() != 0;
   if (occ) {
@@ -297,11 +338,16 @@ void Draw(Pass pass) {
   for (int disc = 0; disc <= 1; ++disc) {
     gl.Uniform1i(g_u_disc, disc);
     int cur = -2;  // the open batch's owner slot; -2 = no batch open
-    auto batch = [&](int slot) {
+    uint32_t cur_wall = 0;
+    auto batch = [&](int slot, uint32_t bits) {
       if (cur != -2) gl.End();
       gl.Uniform1f(g_u_owner, float(slot));
+      float b[4];
+      engine::WallBitsVec(bits, b);
+      gl.Uniform4f(g_u_wall_bits, b[0], b[1], b[2], b[3]);
       gl.Begin(kQuads);
       cur = slot;
+      cur_wall = bits;
     };
     for (int oi : order) {
       const Particle& q = g_ps.p[oi];
@@ -314,7 +360,7 @@ void Draw(Pass pass) {
       const float rx = s.rx * k * px_per_area, ry = s.ry * k * px_per_area;
       if (cx + rx < 0 || cy + ry < 0 || cx - rx > float(vw) || cy - ry > float(vh)) continue;
       const int slot = pass == Pass::Floor ? -1 : slot_for(q.owner);
-      if (slot != cur) batch(slot);
+      if (slot != cur || wall[oi] != cur_wall) batch(slot, wall[oi]);
       float tint[3] = {1, 1, 1};
       if (!glow && g_set.tint) {  // sparks and embers shine, the rest is lit like the floor (engine::SceneTint)
         engine::SceneTint(area, int(q.x), int(q.y), tint);
@@ -333,9 +379,10 @@ void Draw(Pass pass) {
     }
     // spark impact flashes: a short additive glow at the point of impact, gated like the sparks
     if (glow && disc == 0)
-      for (const Flash& f : g_ps.flashes) {
+      for (size_t i = 0; i < g_ps.flashes.size(); ++i) {
+        const Flash& f = g_ps.flashes[i];
         const int slot = slot_for(f.owner);
-        if (slot != cur) batch(slot);
+        if (slot != cur || flash_wall[i] != cur_wall) batch(slot, flash_wall[i]);
         const float t = f.age / f.life, a = (1.0f - t) * (1.0f - t) * 0.6f;
         float cx, cy;
         lighting::ToPhys(vm, f.x, f.y - f.z, &cx, &cy);

@@ -26,6 +26,7 @@ struct SoftPuff {
   uint32_t bgr;   // 0x00BBGGRR
   float alpha;    // 0..1 at the centre
   float seed;     // noise offset: each puff its own shape
+  float feet_x, feet_y;  // where it stands on the floor: the walls in front of that point hide it (engine/walls.h)
 };
 // Draws n puffs (normal alpha blend). False when GL is unavailable.
 bool DrawSoftPuffs(const SoftPuff* p, int n);

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/soft_draw.h"
 
+#include "engine/walls.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -56,7 +58,7 @@ void main() {
   v_col = gl_Color;
 }
 )";
-const char* kFsPuff = R"(#version 130
+const char* kFsPuff = "#version 130\n" PSTF_WALL_GLSL R"(
 in vec4 v_uv;
 in vec4 v_col;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -66,6 +68,7 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 void main() {
+  if (WallHides()) discard;
   vec2 p = v_uv.xy;
   float s = v_uv.z;
   float n = 0.62 * noise(p * 2.3 + vec2(s, s * 0.7)) + 0.38 * noise(p * 5.1 + vec2(s * 1.9, -s));
@@ -268,6 +271,9 @@ bool SetUp() {
   return true;
 }
 
+int g_u_walls_puff = -1, g_u_wall_bits_puff = -1;
+WallMask g_wall_puff;
+
 bool SetUpPuff() {
   if (g_prog_puff) return true;
   if (g_off_puff) return false;
@@ -277,6 +283,8 @@ bool SetUpPuff() {
   if (!p) return false;
   g_prog_puff = p;
   g_u_target_puff = g_gl.GetUniformLocation(p, "u_target");
+  g_u_walls_puff = g_gl.GetUniformLocation(p, "u_walls");
+  g_u_wall_bits_puff = g_gl.GetUniformLocation(p, "u_wall_bits");
   g_off_puff = false;
   return true;
 }
@@ -536,17 +544,33 @@ bool DrawSoftPuffs(const SoftPuff* s, int n) {
     return false;
   }
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+  std::vector<uint32_t> wall(size_t(n), 0);
+  if (g_wall_puff.Begin(WorldPassArea(), vm, vw, vh)) {
+    for (int i = 0; i < n; ++i)
+      wall[i] = g_wall_puff.Bits(s[i].feet_x, s[i].feet_y, s[i].x - s[i].rx, s[i].y - s[i].ry, s[i].x + s[i].rx, s[i].y + s[i].ry);
+    g_wall_puff.Render(saved, vm);
+  }
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 0);
   gl.UseProgram(g_prog_puff);
   gl.Uniform2f(g_u_target_puff, float(vw), float(vh));
+  gl.Uniform1i(g_u_walls_puff, kWallTexUnit);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+  uint32_t cur = 0;
+  gl.Uniform4f(g_u_wall_bits_puff, 0, 0, 0, 0);
   gl.Begin(kQuads);
   for (int i = 0; i < n; ++i) {
     const SoftPuff& q = s[i];
     if (q.alpha <= 0.003f || q.rx <= 0 || q.ry <= 0) continue;
+    if (wall[i] != cur) {
+      gl.End();
+      float b[4];
+      WallBitsVec(cur = wall[i], b);
+      gl.Uniform4f(g_u_wall_bits_puff, b[0], b[1], b[2], b[3]);
+      gl.Begin(kQuads);
+    }
     float k[3];  // dust is as bright as the ground it comes from
     SceneTint(WorldPassArea(), int(q.x), int(q.y), k);
     gl.Color4f(float(q.bgr & 0xFF) / 255.0f * k[0], float((q.bgr >> 8) & 0xFF) / 255.0f * k[1],

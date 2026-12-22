@@ -494,6 +494,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'poccl: ok|TEST FAIL' -Close -Timeout 400` (slot map and
   per-creature column claims, A/B shots `logs\poccl_{off,on}.bmp` two ticks apart, the slot swap when the front
   creature crosses behind, and nothing carried over after the party travels to0402 once the poison expires).
+- Particles behind walls (`src/engine/walls.*`; pure rules `WallCovers`, `WallStrips` in `walls_logic.cpp`, unit `test_occlusion.cpp`): the
+  WED wall polygons that cover a particle's owner are drawn into a mask (RGBA8, one bit per polygon, 32 per pass at most) and the
+  gore, statusfx and ground puff shaders drop the pixels under them (`WallHides`). Same rule as the engine's
+  `CInfinity::FXRenderClippingPolys`: the feet against the polygon's baseline (its first two vertices); no baseline = always in front;
+  flag 2 = off (a door's other position). Airborne particles go by the owner's feet, floor stains by their own point. A new particle
+  pass must ask for its bits too. Not masked: spell distortion warps (no feet to go by). Engine spell pictures are clipped by the engine.
+  WED file pointers are not 8-byte aligned: check them with `InFile`, not `PlausiblePtr`. No ini key; `PSTF_Occlusion(0)` = the A/B off.
+  Probes `PSTF_Walls()` -> polygons, masks drawn, used in the last pass; `PSTF_WallAt(feet_x, feet_y, x, y)` -> hidden by the polygons, GPU
+  mask bits; log `walls: AREA: N wall polygons hide particles behind them`. Test: `tools\launch.ps1 -Save 000700205 -Lua
+  tests\ingame\wall_particles.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'wall_particles: ok|TEST FAIL' -Close
+  -Timeout 60` (the player's save "occlussion effect test", AR0400; shots `logs\wall_particles_{on,off}.bmp`).
 - Turn-based APR + menu screens: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_apr.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_apr: ok|TEST FAIL' -Close -Timeout 400`
   (TNO 1 1/2 APR swings 2,1,2,1; the inventory mid-fight keeps fight and order). Probe `PSTF_TbcAttacks()` -> wanted,
   swung, APR x2 of the active creature; combat.log `APR` lines. Path preview vs engine walk: `tests\ingame\tbc_path.lua`

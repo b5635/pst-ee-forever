@@ -108,6 +108,16 @@ kOffCellSeq	0x11a	CVidCell: m_nCurrentSequence
 kOffCellFrameHdr	0x128	CVidCell: m_pFrame
 kOffAreaWed	0x0	CGameArea: m_header.m_areaName
 kOffAreaType	0x40	CGameArea: m_header.m_areaType
+kOffInfWed	0x28	CInfinity: pResWED
+kOffInfAreaW	0xb0	CInfinity: nAreaX
+kOffInfAreaH	0xb4	CInfinity: nAreaY
+kOffWedLoaded	0x51	-
+kOffWedData	0x58	-
+kOffWedPolyHdr	0x68	-
+kOffWedGroups	0x70	-
+kOffWedPolys	0x78	-
+kOffWedVerts	0x80	-
+kOffWedLookup	0x10	-
 kOffInfAddTint	0x2e0	CInfinity: m_rgbLightningGlobalLighting
 kOffInfWeatherTint	0x2e4	CInfinity: m_rgbOverCastGlobalLighting
 kOffInfTodTint	0x2ec	CInfinity: m_rgbTimeOfDayGlobalLighting

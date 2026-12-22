@@ -3252,17 +3252,15 @@ void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
   if (g.fx.empty() || engine::SceneShown(engine::WorldPassArea()) < 0.04f) return;
   const uint32_t now = GetTickCount();
   std::vector<Puff> puffs;
+  std::vector<engine::SoftPuff> soft;
   for (const auto& f : g.fx) {
     if (!IsGroundFx(f.kind)) continue;
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
+    puffs.clear();
     GroundFxPuffs(f, x, y, now - f.t0, &puffs);
-  }
-  static_assert(sizeof(Puff) == sizeof(engine::SoftPuff), "ground_fx Puff mirrors engine::SoftPuff");
-  std::vector<engine::SoftPuff> soft(puffs.size());
-  for (size_t i = 0; i < puffs.size(); ++i) {
-    const Puff& p = puffs[i];
-    soft[i] = {p.x, p.y, p.rx, p.ry, p.bgr, p.alpha, p.seed};
+    for (const Puff& p : puffs)  // the creature's feet: a wall in front of it hides its dust too
+      soft.push_back({p.x, p.y, p.rx, p.ry, p.bgr, p.alpha, p.seed, float(x), float(y)});
   }
   if (!soft.empty() && !engine::DrawSoftPuffs(soft.data(), static_cast<int>(soft.size()))) g.ground_fx = false;
 }

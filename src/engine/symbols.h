@@ -931,6 +931,20 @@ inline constexpr uint8_t kAreaHeaderCopyBytes[] = {0x0F, 0x10, 0x46, 0x08, 0x41,
 inline constexpr uint8_t kAreaTypeReadBytes[] = {0x45, 0x0F, 0xB7, 0x47, 0x40};  // movzx r8d, word [r15+40h]
 constexpr uint32_t kRvaAreaHeaderCopy = 0x1A1AE1, kRvaAreaTypeRead = 0x1A1E48;
 constexpr uint32_t kOffAreaWed = 0x0, kOffAreaType = 0x40;
+// Wall polygons: CInfinity::FXRenderClippingPolys(x, y, z, ref, rect, dither, flags) (lin 3A8A40 / win 1403040E0, both read;
+// every creature, projectile and VVC calls it) cuts a sprite with the polygons in front of its feet (x, y). The site is
+// its walk over the wall groups: CResWED* = inf+0x28, groups = wed+0x70 (one per 640x480 px, area size at inf+0xB0/+0xB4:
+// first u16, count u16 into the lookup), polygons = wed+0x78 (18 bytes: first vertex u32, count u32, flags u8 at +8),
+// vertices = wed+0x80 (u16 x, y). CResWED::Parse (win 140122850) sets them, with the file at +0x58 and the header of the
+// polygon tables at +0x68; CResWED::GetScreenPolyData (win 140122500): loaded byte +0x51, lookup = file + header[+0x10].
+// Flags (engine/walls.h): 1 = the first two vertices are its line on the floor, 2 = off (CTiledObject::SetPrimaryPolys, win
+// 1402B2C80: a door's other position), 4 = those two are not part of the outline, 8 = convex.
+inline constexpr uint8_t kWallClipBytes[] = {
+    0x48, 0x8B, 0x53, 0x28, 0x41, 0x8B, 0xC2, 0x41, 0x0F, 0xAF, 0xC1, 0x44, 0x8B, 0xED, 0x03, 0xC1, 0x48, 0x98,
+    0x48, 0x8D, 0x0C, 0x85, 0x00, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x42, 0x70};
+constexpr uint32_t kRvaWallClip = 0x304329, kOffInfWed = 0x28, kOffInfAreaW = 0xB0, kOffInfAreaH = 0xB4;
+constexpr uint32_t kOffWedLoaded = 0x51, kOffWedData = 0x58, kOffWedPolyHdr = 0x68, kOffWedGroups = 0x70, kOffWedPolys = 0x78,
+                   kOffWedVerts = 0x80, kOffWedLookup = 0x10, kWedPolySize = 18;
 // Global lighting of the area's CInfinity (area+0x5D8), CInfinity::GetGlobalLighting (lin 3A9100, win
 // 140305600): colour = min(+0x2E4, +0x2EC) + (+0x2E0) per channel (0x00BBGGRR), then the screen fade;
 // with a non-null +0x280 the colour is +0x298 instead. +0x2EC is the time-of-day tint: CInfinity::SetDay
@@ -2162,6 +2176,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CVidCell::FXRender3d frame header load", kRvaCellFrameHdrLoad, kCellFrameHdrLoadBytes,
              "lin 6889E0 / win 1404AD691"),
     PSTF_SYM("CVidCell::SequenceSet", kRvaCellSeqStore, kCellSeqStoreBytes, "lin 68B920 / win 14049B340"),
+    PSTF_SYM("CInfinity::FXRenderClippingPolys.groups", kRvaWallClip, kWallClipBytes, "lin 3A8A40 / win 140304329"),
     PSTF_SYM("CGameArea::Unmarshal.header", kRvaAreaHeaderCopy, kAreaHeaderCopyBytes, "lin 1BEB10 / win 1401A1AE1"),
     PSTF_SYM("CGameArea::Unmarshal.areaType", kRvaAreaTypeRead, kAreaTypeReadBytes, "win 1401A1E48"),
     PSTF_SYM("CVidCell::RenderTexture", kRvaRenderTexture, kRenderTextureBytes, "lin 687BA0 / win 1404AEA60"),

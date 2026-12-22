@@ -2,6 +2,7 @@
 // GLSL of the statusfx module: flipbooks (premultiplied atlas), the distortions (heat haze, shock wave, frost)
 // and the electric arc. All procedural, written for this mod.
 #pragma once
+#include "engine/walls.h"  // PSTF_WALL_GLSL: the walls in front of the owner
 
 namespace pstf::statusfx {
 
@@ -9,7 +10,7 @@ namespace pstf::statusfx {
 // The occlusion gate (issue #2, same as the module's kFs): u_occ holds, per pixel, the draw slot of the
 // frontmost creature (0 = none, else slot + 1); a pixel hides where a creature drawn after the owner
 // (u_owner, -1 = unknown) is in front of it.
-inline const char* kFsStrip = R"(#version 130
+inline const char* kFsStrip = "#version 130\n" PSTF_WALL_GLSL R"(
 uniform sampler2D u_tex;
 uniform int u_mono;
 uniform sampler2D u_occ;
@@ -19,6 +20,7 @@ in vec2 v_uv;
 in vec4 v_col;
 void main() {
   vec4 t = texture(u_tex, v_uv);
+  if (WallHides()) discard;
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
     if (front > u_owner) discard;
@@ -47,7 +49,7 @@ void main() {
   v_col = gl_Color;
 }
 )";
-inline const char* kWarpFs = R"(#version 130
+inline const char* kWarpFs = "#version 130\n" PSTF_WALL_GLSL R"(
 uniform sampler2D u_scene;  // the frame so far (viewport px)
 uniform vec2 u_target;
 uniform vec2 u_origin;      // viewport origin
@@ -79,6 +81,7 @@ float arcLine(float x, float y, float seed, float t, float sway) {
   return 0.018 / (d * d * 6.0 + 0.012 * d + 0.012);
 }
 void main() {
+  if (WallHides()) discard;
   vec2 p = v_uv;
   float a = v_col.r, f = v_col.g, seed = v_par.x, age = v_par.y;
   if (u_kind == 4) {

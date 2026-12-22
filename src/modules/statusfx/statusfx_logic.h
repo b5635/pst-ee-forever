@@ -166,6 +166,7 @@ struct Quad {
   uint8_t layer = 2; // draw order: 0 smoke and floor, 1 flames, 2 additive sprites, 3 normal-blend ones
   int16_t slot = -1; // the owner's draw slot this frame (engine::CreatureDrawSlot), -1 = unknown:
                      // the shader anchors the quad's occlusion to it (issue #2)
+  uint32_t wall = 0; // the wall polygons in front of its owner (engine::WallMask bits)
 };
 // A bent patch of the scene or an arc, area px.
 struct Warp {
@@ -175,6 +176,7 @@ struct Warp {
   float a = 1;         // strength 0..1
   float f = 0;         // 0..1 of its life (Shock: how far the ring is)
   float age = 0, seed = 0;
+  uint32_t wall = 0;   // as Quad::wall; a spell's own warps have none (no feet to go by)
 };
 
 // The IE 3/4 view, ~35 degrees down: a height z rises z * cos, depth y rises y * sin.

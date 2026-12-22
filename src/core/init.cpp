@@ -11,6 +11,7 @@
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
 #include "engine/occlusion.h"
+#include "engine/walls.h"
 #include "modules/dlgroll/dlgroll_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
@@ -77,6 +78,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::dev::InstallAutoload(ini);
   pstf::dev::RegisterInputProbe();
   pstf::engine::RegisterOcclusionProbes();  // creature occlusion map: gore and statusfx anchor to it
+  pstf::engine::RegisterWallProbes();       // ... and are cut by the walls in front of their owner
   pstf::spellarea::RegisterSpellAreaProbes();
   pstf::worldtext::RegisterWorldTextProbes();
   pstf::perf::InstallProbe();
