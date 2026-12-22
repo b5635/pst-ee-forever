@@ -1697,6 +1697,21 @@ TEST_CASE("tbc turns: the turn-lost check waits for the engine's state after the
   CHECK(c.Due(3));
 }
 
+TEST_CASE("tbc turns: a confused creature rolls once per turn and takes no orders") {
+  CHECK(IsConfused(0x80000000LL) && IsConfused(0x80000004LL));
+  CHECK(!IsConfused(0) && !IsConfused(0x4) && !IsConfused(-1));
+  CHECK(!IsConfused(0x80000800LL));  // dead
+  CHECK(!ConfusionRollDue(false, false, 0));  // the turn-start step may still end the confusion
+  CHECK(!ConfusionRollDue(false, false, 1));
+  CHECK(ConfusionRollDue(false, false, 2));
+  CHECK(ConfusionRollDue(false, false, 40));   // asked again until the engine could roll
+  CHECK(!ConfusionRollDue(true, false, 75));   // no second roll in a long turn
+  CHECK(!ConfusionRollDue(false, true, 10));   // confused after it acted: from its next turn
+  CHECK(PlayerCommands(true, false, false));
+  CHECK(!PlayerCommands(true, false, true));   // the engine unselects a confused party member
+  CHECK(!PlayerCommands(true, true, false) && !PlayerCommands(false, false, false));
+}
+
 TEST_CASE("tbc turns: confused, panicked and berserk creatures are left to the engine's AI") {
   // Confusion (SPWI402) set 0x80000000 on the thug; the idle nudge then ordered Attack(Player6) every turn
   CHECK(EngineDrivesAi(0x80000000LL));

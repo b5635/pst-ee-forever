@@ -1627,6 +1627,50 @@ bool InstallBumpGuard(BumpGuardFn guard) {
 }
 
 namespace {
+using SpecialStatesFn = int64_t(__fastcall*)(void*);
+SpecialStatesFn g_special_orig = nullptr;
+ConfusionWhenFn g_confusion_when = nullptr;
+ConfusionRolledFn g_confusion_rolled = nullptr;
+uint64_t g_do_action = 0;  // the engine's scratch action (its first word = the action id)
+
+int64_t __fastcall HookSpecialStates(void* sprite) {
+  const uint64_t p = reinterpret_cast<uint64_t>(sprite);
+  if (!g_confusion_when || !(R<uint32_t>(Stats(p)) & sym::kStateConfused)) return g_special_orig(sprite);
+  const int32_t id = R<int32_t>(p + sym::kOffSpriteId);
+  const ConfusionDie when = g_confusion_when(id);
+  if (when == ConfusionDie::Engine) return g_special_orig(sprite);
+  // The die is due when tick % 75 == id % 75: the tick it reads is ours for this one call.
+  const uint32_t tick = R<uint32_t>(p + sym::kOffSpriteAiTick), due = static_cast<uint32_t>(id) % sym::kConfusionPeriod;
+  const uint16_t scratch = R<uint16_t>(g_do_action);
+  W<uint32_t>(p + sym::kOffSpriteAiTick, when == ConfusionDie::Roll ? due : (due + 1) % sym::kConfusionPeriod);
+  if (when == ConfusionDie::Roll) W<uint16_t>(g_do_action, 0xFFFF);
+  const int64_t r = g_special_orig(sprite);
+  W<uint32_t>(p + sym::kOffSpriteAiTick, tick);
+  if (when == ConfusionDie::Roll) {
+    const uint16_t picked = R<uint16_t>(g_do_action);
+    if (picked == 0xFFFF) W<uint16_t>(g_do_action, scratch);  // not rolled (special states not allowed now): asked again
+    else if (g_confusion_rolled) g_confusion_rolled(id, picked);
+  }
+  return r;
+}
+}  // namespace
+
+bool InstallConfusionDie(ConfusionWhenFn when, ConfusionRolledFn rolled) {
+  const sym::Symbol* call = Find(sym::kRvaSpecialStatesCall);
+  if (!call || !CheckSymbol(*call) ||
+      !AllOk({sym::kRvaConfusionTick, sym::kRvaDoActionLea, sym::kRvaAiTickRead}))
+    return false;
+  const uint64_t lea = sym::kImageBase + sym::kRvaDoActionLea;
+  g_do_action = sym::LeaTarget(lea, R<uint32_t>(lea + 3));
+  const uint64_t was = RedirectCall(*call, reinterpret_cast<void*>(&HookSpecialStates));
+  if (!was) return false;
+  g_special_orig = reinterpret_cast<SpecialStatesFn>(was);
+  g_confusion_when = when, g_confusion_rolled = rolled;
+  Log("combat: confusion die hook installed (SpecialStateProcessing call)");
+  return true;
+}
+
+namespace {
 using CharTooltipFn = void(__fastcall*)(void* game, int32_t id, void* text);
 CharTooltipFn g_tooltip_orig = nullptr;
 HeadTextFn g_head_text = nullptr;

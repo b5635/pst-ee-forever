@@ -142,6 +142,24 @@ inline bool EngineDrivesAi(int64_t state) {
   return state >= 0 && (static_cast<uint32_t>(state) & kEngineDrivenStates) != 0;
 }
 
+// Confusion in a turn ([tbc] confusion_turns). In real time the engine rolls a d10 for a confused creature once every 5 s
+// (75 of its own AI ticks): stand, attack anyone, or wander off. Those ticks run only in its turns, so most turns had no
+// roll (a thug stood there turn after turn) and a long one had two. A round is those 5 s: one roll per turn, once the
+// turn-start step is applied (LoseTurnCheck: a confusion that ends now is not rolled for). An action already taken this
+// turn (confused in the middle of it) = no roll before its next turn.
+constexpr uint32_t kStateConfusedBit = 0x80000000u;
+inline bool IsConfused(int64_t state) {
+  return state >= 0 && (static_cast<uint32_t>(state) & kStateConfusedBit) != 0 && (static_cast<uint32_t>(state) & 0x800) == 0;
+}
+inline bool ConfusionRollDue(bool rolled, bool action_used, uint32_t turn_ticks) {
+  return !rolled && !action_used && turn_ticks >= LoseTurnCheck::kTicks;
+}
+// Whose hand is on a party member's turn: the player's, unless party AI is on or it is confused (the engine unselects a
+// confused creature and takes no orders for it).
+constexpr bool PlayerCommands(bool party_member, bool auto_party, bool confused) {
+  return party_member && !auto_party && !confused;
+}
+
 // The delayed effects already classified (OnsetKind / SyncSpellOnsets), by effect address. An entry lives only
 // while its effect is still pending on its owner: the engine frees effects and reuses their memory, and a stale
 // entry gave a new effect the old one's kind (Submerge the Will's 29-tick shield was round-clocked to its caster's

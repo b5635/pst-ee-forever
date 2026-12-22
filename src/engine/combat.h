@@ -139,6 +139,13 @@ bool InstallSpriteUpdate(SpriteUpdateFn fn);
 // Bumping: `guard(id)` true = a walker may not push this creature aside (as the engine never pushes enemies).
 using BumpGuardFn = bool (*)(int32_t id);
 bool InstallBumpGuard(BumpGuardFn guard);
+// The engine's confusion die (symbols.h "Confusion"), rolled by the engine once per 75 of the creature's AI ticks. `when`
+// is asked at each AI tick of a confused creature: Engine = its own clock, Wait = no roll now, Roll = now. `rolled` gets
+// the ACTION.IDS id of what a Roll picked (0 = nothing).
+enum class ConfusionDie : uint8_t { Engine, Wait, Roll };
+using ConfusionWhenFn = ConfusionDie (*)(int32_t id);
+using ConfusionRolledFn = void (*)(int32_t id, uint16_t action);
+bool InstallConfusionDie(ConfusionWhenFn when, ConfusionRolledFn rolled);
 // The engine's name/health text over the creature under the mouse (uiHandleTooltip). The filter gets the creature's id
 // and answers whether the engine may draw it; false = nothing is drawn this frame.
 using HeadTextFn = bool (*)(int32_t id);

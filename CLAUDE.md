@@ -988,6 +988,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Lua tests\ingame\tbc_neutral.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_neutral: ok|TEST FAIL' -Close
   -Timeout 600`. Probe `PSTF_Side(id)` -> side (0/1 party/2 hostile), target, action, EA, script name. Hive thug 0x140014's AI
   does not run as a neutral (actions never start): stage with 0x220022. PST EA.IDS has no GOODCUTOFF/EVILCUTOFF (`[ENEMY]` works).
+- Confusion (`[tbc] confusion_turns`; `ConfusionRollDue`, `PlayerCommands` in round_rules.h, hook `engine::InstallConfusionDie` on ProcessAI's
+  call of SpecialStateProcessing): the engine's own d10 (0 the confusion ends + wanders off, 1-5 RandomTurn, 6 Attack(ANYONE), 7 GroupAttack,
+  8 RunningAttack, 9 nothing) once per turn. Engine fact: it rolls when the creature's own AI tick % 75 == id % 75, and those ticks run only in
+  its turns. A confused member's turn is not the player's (`PartyTurn()`, never `PartySlot(g.current) >= 0` for "may the player act"); orders from before
+  the confusion are cleared at the turn start. Log `tbc: X: confusion roll: ...`. Test: `tools\launch.ps1 -Save 000000126 -Lua
+  tests\ingame\tbc_confusion.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_confusion: ok|TEST FAIL' -Close -Timeout 200` (`tbc.confusion_turns=0` fails it:
+  the toggle check). Probe `PSTF_Confusion([quiet])` -> rolls, last id, last action, confused turn now, hook in.
 - Swarms (`[tbc] swarm`, `swarm_max`, `swarm_hp`; rules `src/modules/tbc/swarm.h`, grouping `Director::FormSwarm`): weak hostile neighbours of one kind
   in the turn order act at once; everybody keeps the initiative it rolled, anyone between two rats splits them. Kind = shown name, given once as a
   creature joins (combat.log `SWARM  X: swarms | has spells | too many HP beside the party | worth too much XP`, then `N act together: ..`): a test that

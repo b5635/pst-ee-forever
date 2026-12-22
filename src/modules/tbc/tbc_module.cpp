@@ -144,6 +144,8 @@ struct Turn {
   std::string cast_logged;        // the spell being cast that was last logged
   uint32_t since_flying = 1000;   // ticks since its last projectile was in the air
   LoseTurnCheck lose_check;       // the "turn lost" check, a few ticks into the turn
+  bool confused = false;          // the engine's confusion runs this turn: no orders, ours or the player's
+  bool confusion_rolled = false;  // its confusion die was rolled this turn
   bool steady_ai = false;         // the AI walker of this turn got SetInterrupt(FALSE) (walks in one go)
   int apr_halves = 0;             // its APR x2 (0: unknown) for the HUD
   int refunds = 0;                // spent Spells handed back this turn
@@ -353,6 +355,11 @@ struct State : Turn {
   bool instant_free = true;          // [tbc] instant_free: instant/cosmetic script actions never take the action (G12)
   bool stranded_end = true;          // [tbc] stranded_end: an AI out of feet re-queuing a chase ends its turn (S53)
   bool neutral_stands = true;        // [tbc] neutral_stands: a neutral combatant whose script chose nothing is not nudged (S58)
+  bool confusion_turns = true;       // [tbc] confusion_turns: one confusion roll per turn, nobody commands the confused
+  bool confusion_hook = false;       // the engine's confusion die goes through us
+  int confusion_rolls = 0;           // since install (probe PSTF_Confusion)
+  int32_t confusion_id = -1;         // ... the last one: who, and the action it picked
+  uint16_t confusion_action = 0;
   bool nudge_sees = true;            // [tbc] nudge_sees: the nudge never targets a party member invisible to the AI (S142)
   bool handback_attack = true;       // [tbc] handback_attack: switching to real time orders idle foes to attack (HandBackOrders)
   bool inventory_items = true;       // [tbc] inventory_items: a potion drunk on the inventory screen is the turn's action
@@ -610,6 +617,8 @@ int PartySlot(int32_t id) {
   return it == g.party.end() ? -1 : static_cast<int>(it - g.party.begin());
 }
 
+// The turn at hand is a party member's with its wits about it (also with party AI: tests, demos).
+bool PartyTurn() { return PartySlot(g.current) >= 0 && !g.confused; }
 std::string Who(int32_t id) {
   const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
   char b[64];
@@ -1312,6 +1321,38 @@ void PanToActing() {
   g.cam_t0 = GetTickCount() | 1u;
 }
 
+// The engine's confusion die in a fight (round_rules.h ConfusionRollDue). Called inside HookProcessAI: `g` is its turn.
+bool ConfusionOn() { return g.confusion_turns && g.confusion_hook; }
+engine::ConfusionDie WhenConfusionRolls(int32_t id) {
+  if (!g.running || !ConfusionOn() || id != g.current) return engine::ConfusionDie::Engine;
+  return ConfusionRollDue(g.confusion_rolled, g.econ.action_used, g.econ.total) ? engine::ConfusionDie::Roll
+                                                                                 : engine::ConfusionDie::Wait;
+}
+void ConfusionRolled(int32_t id, uint16_t action) {
+  g.confusion_rolled = true;
+  ++g.confusion_rolls;
+  g.confusion_id = id, g.confusion_action = action;
+  const std::string what = action == 0 ? "stands" : action == 85 ? "the confusion ends, wanders off" : ActionName(action);
+  Log("tbc: %s: confusion roll: %s", Who(id).c_str(), what.c_str());
+  CLog("AI", Name(id) + " is confused, the engine rolls: " + what);
+}
+void SayConfused(int32_t id) {
+  if (PartySlot(id) >= 0) Say(Txf(T::tbc_turn_confused, {WhoShown(id)}));
+  CLog("TURN", Name(id) + " is confused: nobody commands it this turn");
+}
+// Confused in the middle of its own turn, or no longer confused once the turn-start step was applied.
+void WatchConfusion(int32_t cur) {
+  const bool now = ConfusionOn() && IsConfused(engine::SpriteState(cur));
+  // What the die picked runs to the end of the turn, also the one that ends the confusion (it wanders off).
+  if (now == g.confused || (g.confused && g.confusion_rolled)) return;
+  g.confused = now;
+  g.econ.party = PlayerCommands(PartySlot(cur) >= 0, g.auto_party, now);
+  if (now) return SayConfused(cur);
+  g.econ.total = 0, g.econ.idle = 0;  // it chooses only now
+  if (g.econ.party && g.select_voice) engine::SelectOnly(cur, true);
+  CLog("TURN", Name(cur) + " is no longer confused: its turn is its own again");
+}
+
 // A creature's turn begins: `g` becomes its turn.
 void BeginTurn(int32_t next) {
   static_cast<Turn&>(g) = Turn{};
@@ -1368,13 +1409,22 @@ void BeginTurn(int32_t next) {
   const Combatant* c = g.dir->Find(next);
   const bool party = c && c->r.side == Side::Party;
   const int slot = PartySlot(next);
-  g.clock = TurnClock(g.round_ticks, slot >= 0 && !g.auto_party);
-  g.econ = Economy(g.move_feet, g.round_ticks, slot >= 0 && !g.auto_party);
+  g.confused = ConfusionOn() && IsConfused(engine::SpriteState(next));
+  const bool commands = PlayerCommands(slot >= 0, g.auto_party, g.confused);
+  g.clock = TurnClock(g.round_ticks, commands);
+  g.econ = Economy(g.move_feet, g.round_ticks, commands);
   g.econ.instant_free = g.instant_free;
   g.econ.stranded_end = g.stranded_end;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
   g.preview_goal = {-1, -1};
   if (slot >= 0 && !g.auto_party) engine::ClearAI(next);  // nothing queued while it waited: player orders only
+  if (g.confused) {
+    // What it was ordered or planned before the confusion is off, as the engine's die clears it in real time (an Attack
+    // from before the fight ran on and spent the action before the die was asked).
+    engine::ClearAI(next);
+    engine::DropPath(next);
+    engine::DropSearch(next);
+  }
   // Attacks this round with the engine's own APR: 3/2 = 2 swings in the creature's 1st, 3rd... round,
   // 1 in the others. The engine's half-attack switch is set to match, so its round has exactly that many.
   if (c) {
@@ -1387,23 +1437,24 @@ void BeginTurn(int32_t next) {
                     std::to_string(c->own_rounds + 1) + ": " + std::to_string(want) + " attack" + (want == 1 ? "" : "s"));
   }
   // Its selection line, as a portrait click would play it (the engine's SelectCharacter with sound).
-  if (slot >= 0 && !g.auto_party && g.select_voice) engine::SelectOnly(next, true);
+  if (commands && g.select_voice) engine::SelectOnly(next, true);
   ManeuverTurnStart(next);  // stances of its own turn go; a prone creature stands up (its action)
   g.bar_t0 = 0;  // the hotbar is collected again for whoever acts now
   {
     engine::SpriteInfo s0;
     if (engine::GetSprite(next, &s0)) g.last_x = s0.x, g.last_y = s0.y;
   }
-  if (slot >= 0 && g.auto_party) {
+  if (slot >= 0 && g.auto_party && !g.confused) {
     // Party AI: the engine's own console path (CLUAConsole::Eval) queues the action on that slot.
     const std::string err = engine::LuaDoString(
         ("C:Eval('Attack(NearestEnemyOf(Myself))', " + std::to_string(slot) + ")").c_str());
     if (!err.empty()) Log("tbc: auto party order failed: %s", err.c_str());
   }
-  const std::string b = Txf(slot >= 0 && !g.auto_party ? T::tbc_turn_of_end : T::tbc_turn_of,
+  const std::string b = Txf(commands ? T::tbc_turn_of_end : T::tbc_turn_of,
                             {std::to_string(g.dir->Round()), WhoShown(next)});
   (void)party;
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
+  if (g.confused) SayConfused(next);
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
 }
 
@@ -2623,7 +2674,7 @@ void SmartReattack(int32_t cur, bool stuck) {
   engine::SpriteInfo s, t;
   if (g_sw.target == -1 || !engine::GetSprite(cur, &s)) return;
   int32_t target = engine::GetSprite(g_sw.target, &t) && t.alive ? g_sw.target : -1;
-  if (!g.econ.party && (target == -1 || !HitsFromHere(cur, s, target))) {
+  if (!g.econ.party && !g.confused && (target == -1 || !HitsFromHere(cur, s, target))) {  // the confused: whom the die gave them
     int best = -1;
     for (int32_t id : g.in) {
       engine::SpriteInfo o;
@@ -2761,7 +2812,7 @@ std::vector<Pt> SmartLegs(int32_t cur, Pt from, Pt goal, bool to_target, bool on
       return n;
     };
     AttackSpot a = ChooseAttackSpot(q);
-    if (!a.ok && !g.econ.party) {
+    if (!a.ok && !g.econ.party && !g.confused) {
       // Everything round its target is taken: an AI goes for another foe it can get at this turn (SmartReattack does the
       // same for one it can hit from where it stands).
       std::vector<std::pair<int32_t, CellFn>> others;
@@ -3083,7 +3134,7 @@ void SmartWalk(int32_t cur, const engine::SpriteInfo& s) {
 constexpr int kAiPathWaitTicks = 10;
 void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
   if (!g.maneuvers || g.econ.party || g.ai_moved || !ActionFree(g.econ)) return;
-  if (EngineDrivesAi(engine::SpriteState(cur))) return;  // confused, panicked, berserk: the engine's choice stands
+  if (g.confused || EngineDrivesAi(engine::SpriteState(cur))) return;  // confused, panicked, berserk: the engine's choice stands
   const bool attack = IsAttackAction(s.action), flee = IsFleeAction(s.action);
   if (!attack && !flee) {
     g.econ.defer_act = false;
@@ -3254,7 +3305,7 @@ void DrawManeuverFx() {
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
 std::string ManeuverLua() {
-  const bool on = g.running && g.maneuvers && PartySlot(g.current) >= 0 && !g.aoo.Active();
+  const bool on = g.running && g.maneuvers && PartyTurn() && !g.aoo.Active();
   Stance none;
   const Stance& st = on ? g.stance[g.current] : none;
   const auto b = [](bool v) { return v ? "true" : "false"; };
@@ -3754,7 +3805,7 @@ void FillHover(HoverView* v) {
   if (g.running) {
     const Combatant* c = g.dir->Find(id);
     v->foe = c && c->r.side == Side::Hostile;
-    me = PartySlot(g.current) >= 0 ? g.current : (g.party.empty() ? -1 : g.party[0]);
+    me = PartyTurn() ? g.current : (g.party.empty() ? -1 : g.party[0]);
   } else {
     v->foe = o.alive && IsHostileEa(o.ea) && PartySlot(id) < 0;
     me = RealTimeAttacker();
@@ -3779,7 +3830,7 @@ void FillHover(HoverView* v) {
     if (target_state >= 0 && (target_state & kCondHelpless)) v->chance = 100;  // Hit: no roll (combat.h RollEvent::sure)
     // BG3: "80%" next to the attack cursor while no spell/item is being aimed: on a party member's own turn in a fight,
     // for the selected party member in real time ([tbc] realtime_hit_chance)
-    const bool who_ok = g.running ? PartySlot(g.current) >= 0 : g.rt_hit_chance;
+    const bool who_ok = g.running ? PartyTurn() : g.rt_hit_chance;
     v->aim = who_ok && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
     static int32_t logged = -1, logged_me = -1;
@@ -4009,7 +4060,7 @@ bool OrderTooFar(int32_t cur, const engine::SpriteInfo& s) {
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
 // selection calls, every frame, undo a click on another portrait or creature.
 void LockSelection() {
-  const int32_t allowed = PartySlot(g.current) >= 0 ? g.current : -1;
+  const int32_t allowed = PartyTurn() ? g.current : -1;
   for (int32_t id : g.party) {
     if (engine::IsSelected(id) != (id == allowed)) {
       Log("tbc: selection locked to %s", allowed == -1 ? "nobody" : Who(allowed).c_str());
@@ -4120,7 +4171,7 @@ void UpdateHud(uint32_t now) {
   v.hide_journal = g.hide_journal;
   v.round = g.dir->Round();
   FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
-  v.party_turn = PartySlot(g.current) >= 0;  // also with party AI (tests, demos)
+  v.party_turn = PartyTurn();  // also with party AI (tests, demos)
   v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
   v.slot = PartySlot(g.current);
@@ -4479,6 +4530,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
       Log("tbc: %s after the order: action %u path %d at %d,%d", Who(cur).c_str(), s.action, s.has_path ? 1 : 0, s.x, s.y);
     g.nudge_action = s.action, g.nudge_path = s.has_path;
   }
+  WatchConfusion(cur);
   const double moved = FeetBetween(g.last_x, g.last_y, s.x, s.y);
   g.last_x = s.x, g.last_y = s.y;
   SmartWalk(cur, s);
@@ -4515,7 +4567,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
   g.clock.Feed(dt, s.busy);  // busy-tick count for the log only
   // A quick item used between two frames still takes the action (UseItem = 34).
   uint16_t fed = g.items && engine::TookItemAction(cur) && IsIdleAction(s.action) ? 34 : s.action;
-  if (!g.econ.party) g.econ.engine_driven = EngineDrivesAi(engine::SpriteState(cur));
+  if (!g.econ.party) g.econ.engine_driven = g.confused || EngineDrivesAi(engine::SpriteState(cur));
   // A Spell that ended without a cast (spent): its action comes back (economy.h Refund).
   if (g.keep_queue && !g.econ.party && cur != g.nudged && g.econ.action_used && !g.cast_done && !g.cast_live &&
       IsCastAction(g.econ.act_action) && IsCastAction(g.prev_action) && g.clog_action == s.action &&
@@ -4615,7 +4667,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
       return;
     }
   }
-  if (st.nudge && EngineDrivesAi(engine::SpriteState(cur))) {
+  if (st.nudge && (g.confused || EngineDrivesAi(engine::SpriteState(cur)))) {
     // confused / panicked / berserk: standing still is the engine's choice too; the turn ends on the idle wait
     CLog("AI", Name(cur) + " is confused, panicked or berserk: its own choice stands (no attack ordered)");
     st.nudge = false;
@@ -6249,6 +6301,19 @@ int __cdecl LuaRatPass(engine::LuaState* L) {
   engine::LuaPushNumber(L, id != -1 && OnRat(id) ? 1 : 0);
   return 6;
 }
+// PSTF_Confusion([quiet]) -> confusion rolls in fights since the start, the last one's creature and picked action, the
+// turn at hand is a confused one, the die hook is in.
+int __cdecl LuaConfusion(engine::LuaState* L) {
+  if (engine::LuaNumberArg(L, 1, 0) == 0)
+    Log("lua: PSTF_Confusion -> %d rolls, last %X action %u, confused turn %d, hook %d", g.confusion_rolls,
+        static_cast<unsigned>(g.confusion_id), g.confusion_action, g.running && g.confused ? 1 : 0, g.confusion_hook ? 1 : 0);
+  engine::LuaPushNumber(L, g.confusion_rolls);
+  engine::LuaPushNumber(L, g.confusion_id);
+  engine::LuaPushNumber(L, g.confusion_action);
+  engine::LuaPushBool(L, g.running && g.confused);
+  engine::LuaPushBool(L, g.confusion_hook);
+  return 5;
+}
 // PSTF_PreviewPts(x, y) -> "x,y;x,y;..." of the leader's preview path to world point x,y (probe), and
 // PSTF_EnginePath(id) -> the same for the engine's current walk path of that creature.
 int __cdecl LuaPreviewPts(engine::LuaState* L) {
@@ -6393,6 +6458,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.rat_pass") g_rat_pass = on;
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   else if (id == "tbc.hide_journal") g.hide_journal = on;
+  else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -6408,6 +6474,7 @@ void RegisterLiveTbc() {
   if (g.init_dice) RegisterLive("tbc.initiative_dice", &LiveTbc);
   if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
   if (g_rat_hook) RegisterLive("tbc.rat_pass", &LiveTbc);
+  if (g.confusion_hook) RegisterLive("tbc.confusion_turns", &LiveTbc);
   if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
   if (g.hud)
     RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
@@ -6477,6 +6544,7 @@ bool InstallTbc(const IniMap& ini) {
   g.instant_free = IniBool(ini, "tbc.instant_free", true);
   g.stranded_end = IniBool(ini, "tbc.stranded_end", true);
   g.neutral_stands = IniBool(ini, "tbc.neutral_stands", true);
+  g.confusion_turns = IniBool(ini, "tbc.confusion_turns", true);
   g.nudge_sees = IniBool(ini, "tbc.nudge_sees", true);
   g.handback_attack = IniBool(ini, "tbc.handback_attack", true);
   g.inventory_items = IniBool(ini, "tbc.inventory_items", true);
@@ -6653,6 +6721,8 @@ bool InstallTbc(const IniMap& ini) {
   }
   engine::InstallDeathHook(&OnProtagonistDeath);
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
+  g.confusion_hook = engine::InstallConfusionDie(&WhenConfusionRolls, &ConfusionRolled);
+  if (!g.confusion_hook) Log("tbc: confusion die call differs from the manifest; confused creatures keep the engine's clock");
   if (g_rat_pass) g_rat_hook = engine::InstallSearchAround(&SearchAround);
   if (g_rat_pass && !g_rat_hook) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
@@ -6758,6 +6828,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_AttackSpots", &LuaAttackSpots);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
+  dev::AddLuaFunction("PSTF_Confusion", &LuaConfusion);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
   RegisterLiveTbc();
