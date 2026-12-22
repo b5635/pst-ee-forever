@@ -808,6 +808,36 @@ TEST_CASE("lighting: the shadow stays on the floor in a leap") {
   CHECK(Near(x, px, 1e-3) && Near(y, py, 1e-3));
 }
 
+TEST_CASE("lighting: a creature beside a slab has one AO, from the floor it stands on") {
+  // The Mortuary slab in AR0202 (texel 4 px): dark floor up to x 200, from there the slab's open top, 40 px up.
+  SceneMap ao, height;
+  ao.w = height.w = 100;
+  ao.h = height.h = 50;
+  ao.texel = height.texel = 4;
+  ao.data.assign(100 * 50, 51);  // 0.2
+  height.data.assign(100 * 50 * 2, 0);
+  for (int y = 0; y < 50; ++y)
+    for (int x = 50; x < 100; ++x) {
+      ao.data[size_t(y) * 100 + x] = 255;
+      height.data[(size_t(y) * 100 + x) * 2] = 40;
+    }
+  CHECK(Near(AoAt(ao, 199, 100), 0.2) && Near(AoAt(ao, 201, 100), 1.0));  // the jump that was the line
+  CHECK(Near(AoUnder(ao, height, 100, 100), 0.2));                        // plain floor: the map's own value
+  CHECK(AoUnder(ao, height, 196, 100) < 0.23f);                           // beside it: the slab's top hardly counts
+  CHECK(Near(AoUnder(ao, height, 300, 100), 1.0));                        // standing on raised ground: that is its floor
+  float last = AoUnder(ao, height, 150, 100), step = 0;
+  for (float x = 150.5f; x <= 260; x += 0.5f) {  // walking across: no jump
+    const float v = AoUnder(ao, height, x, 100);
+    step = std::max(step, std::fabs(v - last));
+    last = v;
+  }
+  CHECK(step < 0.1f);
+  CHECK(Near(last, 1.0));
+  CHECK(AoUnder(SceneMap(), height, 10, 10) == 1.0f);                       // no map: open
+  CHECK(Near(AoUnder(ao, SceneMap(), 100, 100), 0.2));                      // no height map: all of it is floor
+  CHECK(Near(AoUnder(ao, height, -500, 100), 0.2));                         // off the map: the edge texel
+}
+
 TEST_CASE("lighting: sprite AO (ao.bin) darkens only the creature's ambient") {
   SceneMap ao;  // 2x2 texels of 2 px: open, half, enclosed, open
   ao.w = 2;

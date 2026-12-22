@@ -873,7 +873,7 @@ std::string LoadGl(Gl* g) {
   L(DeleteTextures, "glDeleteTextures") L(TexImage2D, "glTexImage2D") L(TexParameteri, "glTexParameteri")
   L(CopyTexSubImage2D, "glCopyTexSubImage2D") L(Viewport, "glViewport") L(BlendFunc, "glBlendFunc")
   L(ClearColor, "glClearColor") L(Clear, "glClear") L(Begin, "glBegin") L(End, "glEnd") L(Vertex2f, "glVertex2f") L(Color4f, "glColor4f") L(TexCoord2f, "glTexCoord2f") L(TexCoord4f, "glTexCoord4f")
-  L(ReadPixels, "glReadPixels") L(PixelStorei, "glPixelStorei") L(ColorMask, "glColorMask")
+  L(ReadPixels, "glReadPixels") L(PixelStorei, "glPixelStorei") L(ReadBuffer, "glReadBuffer") L(ColorMask, "glColorMask")
   L(GetString, "glGetString") L(GetError, "glGetError")
   L(ActiveTexture, "glActiveTexture") L(UseProgram, "glUseProgram") L(CreateShader, "glCreateShader")
   L(ShaderSource, "glShaderSource") L(CompileShader, "glCompileShader") L(GetShaderiv, "glGetShaderiv")
@@ -883,6 +883,7 @@ std::string LoadGl(Gl* g) {
   L(Uniform1i, "glUniform1i") L(Uniform1f, "glUniform1f") L(Uniform2f, "glUniform2f") L(Uniform3f, "glUniform3f")
   L(Uniform4f, "glUniform4f") L(GenFramebuffers, "glGenFramebuffers") L(BindFramebuffer, "glBindFramebuffer")
   L(FramebufferTexture2D, "glFramebufferTexture2D") L(CheckFramebufferStatus, "glCheckFramebufferStatus")
+  L(DrawBuffers, "glDrawBuffers")
   L(BlendEquationSeparate, "glBlendEquationSeparate") L(BlendFuncSeparate, "glBlendFuncSeparate")
 #undef L
   Get(&g->CompressedTexImage2D, gl, "glCompressedTexImage2D");

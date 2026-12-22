@@ -441,7 +441,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (cdb: 0x300C0), the blob alpha is the BAM palette's own alpha byte.
   Sprite AO + painted emitter glow + hand area lights (`tests\ingame\lighting_ao.lua`, save `000000076` â€” 126 has no
   baked emitter in view; same env as lighting_sprites): `[lighting] sprite_ao` (ao.bin at the creature's feet scales its
-  ambient only), `painted_glow` (a baked light's painted flame at (x, y - z) goes into the emissive buffer), `area_lights`
+  ambient only; one value per creature, `AoUnder` = the floor round its feet, second target of the sprite info pass: read per pixel
+  column it drew a vertical line down a body beside a slab, test `tests\ingame\lighting_ao_line.lua`, any save in AR0202, run line in its
+  header; `PSTF_LightAo` 5th value = that AO at a point, `PSTF_LightMask` 12th = the drawn creature's), `painted_glow` (a baked light's painted flame at (x, y - z) goes into the emissive buffer), `area_lights`
   (`data/arealights.tsv` -> `assets\lighting\`, lights.txt fields after the WED). Probes `PSTF_LightAo(x,y)` -> AO
   factor, raw ao, hand area lights here, painted emitters drawn; `PSTF_LightSpriteMean()` -> mean luma of the lit
   creature pixels (measured next frame).

@@ -592,6 +592,27 @@ float AoAt(const SceneMap& m, float x, float y) {
   return float(m.data[size_t(ty) * m.w + tx]) / 255.0f;
 }
 
+float AoUnder(const SceneMap& ao, const SceneMap& height, float x, float feet) {
+  if (ao.w <= 0 || ao.h <= 0 || ao.data.size() < size_t(ao.w) * ao.h) return 1.0f;
+  const float texel = float(ao.texel > 0 ? ao.texel : 2);
+  const int x0 = std::max(0, int(std::floor((x - kAoFootX) / texel)));
+  const int x1 = std::min(ao.w - 1, int(std::floor((x + kAoFootX) / texel)));
+  const int y0 = std::max(0, int(std::floor((feet - kAoFootY) / texel)));
+  const int y1 = std::min(ao.h - 1, int(std::floor((feet + kAoFootY) / texel)));
+  float sum = 0, weight = 0;
+  for (int ty = y0; ty <= y1; ++ty)
+    for (int tx = x0; tx <= x1; ++tx) {
+      const float cx = (tx + 0.5f) * texel, cy = (ty + 0.5f) * texel;
+      const float dx = (cx - x) / kAoFootX, dy = (cy - feet) / kAoFootY;
+      const float in = 1.0f - dx * dx - dy * dy;
+      if (in <= 0) continue;
+      const float w = in * in * (HeightAt(height, cx, cy) > kAoRaised ? kAoRaisedWeight : 1.0f);
+      sum += w * float(ao.data[size_t(ty) * ao.w + tx]) / 255.0f;
+      weight += w;
+    }
+  return weight > 0 ? sum / weight : AoAt(ao, x, feet);
+}
+
 float SpriteAoFactor(float ao, float strength) { return 1.0f - (1.0f - Clamp01(ao)) * Clamp01(strength); }
 
 bool PaintedEmitter(const BakedLight& l, float core_scale, float* ex, float* ey, float* core) {

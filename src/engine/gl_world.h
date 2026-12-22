@@ -43,6 +43,7 @@ struct Gl {
   void(__stdcall* TexCoord4f)(float, float, float, float);
   void(__stdcall* ReadPixels)(int, int, int, int, unsigned, unsigned, void*);
   void(__stdcall* PixelStorei)(unsigned, int);
+  void(__stdcall* ReadBuffer)(unsigned);
   void(__stdcall* ColorMask)(unsigned char, unsigned char, unsigned char, unsigned char);
   const unsigned char*(__stdcall* GetString)(unsigned);
   unsigned(__stdcall* GetError)();
@@ -70,6 +71,7 @@ struct Gl {
   void(__stdcall* BindFramebuffer)(unsigned, unsigned);
   void(__stdcall* FramebufferTexture2D)(unsigned, unsigned, unsigned, unsigned, int);
   unsigned(__stdcall* CheckFramebufferStatus)(unsigned);
+  void(__stdcall* DrawBuffers)(int, const unsigned*);
   void(__stdcall* BlendEquationSeparate)(unsigned, unsigned);
   void(__stdcall* BlendFuncSeparate)(unsigned, unsigned, unsigned, unsigned);
   // 1.3, null when missing (not an error: only the HD sprites need it)
