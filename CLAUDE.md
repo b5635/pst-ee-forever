@@ -896,7 +896,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   cuts paused source; `PSTF_NarrControl('pause'|'skip'|'close'|'reset', why)`; Lua `pstfNqS` (panel state), `pstfNqLines()`, `pstfNqFirst()`.
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
   effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,
-  poisoned = venom dripping from the chest, silenced = white sparks + burst), timings/rates/sizes ported from the NWN models
+  poisoned = venom dripping from the chest, silenced = white sparks + burst, confused (0x80000000, `confusion`, issue #7) = the IE look:
+  three tilted yellow rings swirling over the head (`SwirlPoint`, lines of dashes, particle mode 7) with violet four-pointed stars riding
+  them (two crossed streaks, mode 8) — its op 128 makes the spell's pulsing glow end at once; test `tests\ingame\statusfx_confusion.lua`
+  (run line in its header; `statusfx.confusion` 0 live = the toggle check); creatures gone from the area are forgotten each scan
+  (`Watcher::Keep`, log `statusfx: X confusion rings off (why)`), timings/rates/sizes ported from the NWN models
   vdr_mindhit04/vim_mentstun/vdr_mindhit03/vim_blinddeaf/vim_shwng*01/vim_cntmantle (numbers only; art ours:
   `python -I tools/make_statusfx_art.py [--preview OUT.png]` -> `data/statusfx_atlas.bin` + `data/override/PFVBLANK.BAM`).
   Timed colour glows (op 8/9/51/52/61) end after `glow_seconds` (engine::ExpireEffectNow), at once for a replaced

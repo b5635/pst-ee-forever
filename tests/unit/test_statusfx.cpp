@@ -52,6 +52,7 @@ TEST_CASE("statusfx: effect names round trip") {
   CHECK(FxFromName("MANTLE", &f) && f == Fx::Mantle);
   CHECK(!FxFromName("pulse", &f));
   CHECK(IsLoop(Fx::Fear) && IsLoop(Fx::StunLoop) && !IsLoop(Fx::Stun) && !IsLoop(Fx::Mantle));
+  CHECK(IsLoop(Fx::Confuse) && !IsDamageFx(Fx::Confuse) && FxFromName("confuse", &f) && f == Fx::Confuse);
 }
 
 TEST_CASE("statusfx: states start, hold and stop their effects") {
@@ -348,6 +349,177 @@ TEST_CASE("statusfx: glow_seconds 0 leaves other glows alone; a state toggled of
   CHECK(p.expire.empty());
   const CutPlan q = c.Plan(1, effs, 50.0);
   CHECK(q.expire.empty());
+}
+
+// --- confusion (issue #7) ----------------------------------------------------------------------------------
+namespace {
+int CountSwirl(const System& s, int32_t owner) {
+  int n = 0;
+  for (const Particle& q : s.p) n += q.swirl && q.owner == owner;
+  return n;
+}
+}  // namespace
+
+TEST_CASE("statusfx: confusion = rings over the head while the state lasts; no repeat starts; gone when it ends") {
+  // tbc/conditions.h names Confused by STATE bit 0x80000000 (op 128): the watcher reads the same bit
+  CHECK(kStateConfused == 0x80000000u);
+  System s;
+  Watcher w;
+  w.Step(5, kStateConfused, 0.0, &s);
+  CHECK(s.Active(Fx::Confuse, 5) && s.inst.size() == 1);
+  for (int i = 1; i <= 60; ++i) {  // six seconds of scans, ten a second: one loop, never started again
+    w.Step(5, kStateConfused, i * 0.1, &s);
+    s.Update(0.1f);
+  }
+  CHECK(s.inst.size() == 1 && s.Active(Fx::Confuse, 5));
+  CHECK(CountSwirl(s, 5) > 60);
+  w.Step(5, 0, 6.1, &s);  // expired
+  CHECK(!s.Active(Fx::Confuse, 5));
+  Run(s, kShowFade + 0.05f);
+  CHECK(s.p.empty() && s.inst.empty());  // nothing outlasts the state by more than the fade
+  w.Step(5, 0, 7.0, &s);
+  CHECK(s.inst.empty());  // and it does not come back by itself
+}
+
+TEST_CASE("statusfx: confusion removed early, the creature dead, others confused on their own") {
+  System s;
+  Watcher w;
+  w.Step(1, kStateConfused, 0.0, &s);
+  w.Step(2, kStateConfused, 0.0, &s);
+  w.Step(3, 0, 0.0, &s);  // not confused: nothing
+  Run(s, 1.0f);
+  CHECK(s.Active(Fx::Confuse, 1) && s.Active(Fx::Confuse, 2) && !s.Active(Fx::Confuse, 3));
+  CHECK(CountSwirl(s, 1) > 0 && CountSwirl(s, 2) > 0 && s.Count(3) == 0);
+  w.Step(1, 0, 1.0, &s);  // Remove Curse / dispel: the bit drops early
+  CHECK(!s.Active(Fx::Confuse, 1) && s.Active(Fx::Confuse, 2));
+  w.Step(2, kStateConfused | kStateDead, 1.0, &s);  // dead: shows nothing
+  CHECK(!s.Active(Fx::Confuse, 2));
+  Run(s, kShowFade + 0.05f);
+  CHECK(s.p.empty());
+  // a creature confused and stunned at once keeps both, each its own
+  w.Step(4, kStateConfused | kStateStunned, 2.0, &s);
+  CHECK(s.Active(Fx::Confuse, 4) && s.Active(Fx::StunLoop, 4) && s.Active(Fx::Stun, 4));
+  w.Step(4, kStateStunned, 3.0, &s);
+  CHECK(!s.Active(Fx::Confuse, 4) && s.Active(Fx::StunLoop, 4));
+}
+
+TEST_CASE("statusfx: confusion off in the ini: no rings, the state untouched; the other states still play") {
+  System s;
+  Watcher w;
+  w.on.confusion = false;
+  w.Step(1, kStateConfused | kStatePanic, 0.0, &s);
+  CHECK(!s.Active(Fx::Confuse, 1) && s.Active(Fx::Fear, 1));
+  CHECK(w.Bits(1) == kStatePanic);  // the watcher only reads the bit; the engine's confusion is its own
+  w.on.confusion = true;  // the options panel turns it on mid-state: it starts at the next scan
+  w.Step(1, kStateConfused | kStatePanic, 0.1, &s);
+  CHECK(s.Active(Fx::Confuse, 1) && s.Active(Fx::Fear, 1));
+  w.on.confusion = false;  // and off again: stops
+  w.Step(1, kStateConfused | kStatePanic, 0.2, &s);
+  CHECK(!s.Active(Fx::Confuse, 1) && s.Active(Fx::Fear, 1));
+}
+
+TEST_CASE("statusfx: creatures gone from the area are forgotten with their effects") {
+  System s;
+  Watcher w;
+  w.Step(1, kStateConfused, 0.0, &s);
+  w.Step(2, kStateConfused, 0.0, &s);
+  w.Step(3, kStatePanic, 0.0, &s);
+  s.Start(Fx::Burn, 4);  // a hit on a creature the watcher never saw
+  Run(s, 0.5f);
+  CHECK(w.Keep({1, 2, 3, 4}, &s) == 0);
+  CHECK(w.Keep({2}, &s) == 3);  // 1 and 3 destroyed, 4 left the object list
+  CHECK(s.Count(1) == 0 && s.Count(3) == 0 && s.Count(4) == 0 && !s.Active(Fx::Confuse, 1) && !s.Active(Fx::Fear, 3));
+  CHECK(s.Active(Fx::Confuse, 2) && s.Count(2) > 0 && w.Tracked() == 1);
+  w.Step(1, kStateConfused, 1.0, &s);  // the same id back again (a respawn): starts fresh
+  CHECK(s.Active(Fx::Confuse, 1));
+  w.Clear();  // a new area: nothing carries over
+  s.Clear();
+  CHECK(w.Tracked() == 0 && s.inst.empty() && s.p.empty());
+}
+
+TEST_CASE("statusfx: confusion's rings sit over the head, open up, swirl and cross; its stars ride them") {
+  // the rings: centred over the head, kSwirlR wide once open, a third of that at the start; each turns
+  for (int k = 0; k < kSwirlRings; ++k) {
+    float x, y, z;
+    SwirlPoint(k, 0, 0, &x, &y, &z);
+    CHECK(Near(std::sqrt(x * x + y * y + (z - kHeadM - kSwirlZ) * (z - kHeadM - kSwirlZ)), kSwirlR * 0.35f, 0.03));
+    float lo = 1e9f, hi = -1e9f, r_max = 0;
+    for (float t = 1.0f; t < 3.0f; t += 0.01f) {
+      SwirlPoint(k, t, 0, &x, &y, &z);
+      lo = std::min(lo, z), hi = std::max(hi, z);
+      r_max = std::max(r_max, std::sqrt(x * x + y * y));
+    }
+    CHECK(lo > kHeadM - 0.25f && hi < kHeadM + kSwirlZ + kSwirlR + 0.05f);  // over the head, not round the body
+    CHECK(hi - lo > 0.3f);                               // tilted: a swirl, not a level halo like the stun's
+    CHECK(r_max < kSwirlR + 0.01f);                      // no wider than the head and shoulders
+  }
+  float a[3], b[3];  // two rings face different ways
+  SwirlPoint(0, 2.0f, 0, &a[0], &a[1], &a[2]);
+  SwirlPoint(1, 2.0f, 0, &b[0], &b[1], &b[2]);
+  CHECK(std::fabs(a[0] - b[0]) + std::fabs(a[1] - b[1]) + std::fabs(a[2] - b[2]) > 0.05f);
+  System s;
+  s.Start(Fx::Confuse, 9);
+  Run(s, 3.0f);
+  int dashes = 0, stars = 0, violet = 0, sparkles = 0;
+  for (const Particle& q : s.p) {
+    CHECK(q.swirl && q.dim_back);
+    if (q.mode == 7 && q.ring < 0) {
+      ++dashes;
+      CHECK(q.cell == kStreak && q.r0 > 0.9f && q.g0 > 0.9f && q.b0 < 0.5f);  // yellow-green at the ring's head
+    } else if (q.ring >= 0 && q.frames == 1) {
+      ++stars;
+      violet += q.b0 > q.r0 && q.b0 > q.g0;
+      float x, y, z;  // rides its ring
+      SwirlPoint(q.ring, q.ring_t0 + q.age, q.ring_off, &x, &y, &z);
+      CHECK(Near(x, q.x, 1e-4) && Near(y, q.y, 1e-4) && Near(z, q.z, 1e-4));
+    } else if (q.ring >= 0) {
+      ++sparkles;
+    }
+  }
+  CHECK(dashes > 3 * 48 * 0.5);  // three lines, about two thirds of a turn each
+  CHECK(stars >= 6 && violet >= 2 && sparkles >= 1);  // a star = two crossed points and a core
+  // drawn: everything above the feet, round the head, the lines thin dashes along the swirl
+  std::vector<Quad> qs;
+  Anchor an;
+  an.x = 500, an.y = 500, an.head_px = 70;
+  s.Draw(9, an, &qs);
+  CHECK(!qs.empty());
+  const float ppm = PxPerMetre(70);
+  for (const Quad& d : qs) {
+    CHECK(d.additive && d.layer == 2);
+    CHECK(d.y < an.y - (kHeadM - 0.6f) * kCosE * ppm);
+    CHECK(std::fabs(d.x - an.x) < (kSwirlR + 0.45f) * ppm);
+  }
+  // distinct from the others: nothing of the stun (blue stars level round the head) or the fear skull
+  System st;
+  st.Start(Fx::StunLoop, 9);
+  Run(st, 1.0f);
+  for (const Particle& q : st.p) CHECK(q.ring < 0 && !q.swirl);
+  for (const Particle& q : s.p) CHECK(q.strip == kNoStrip && q.cell != kBolt);
+}
+
+TEST_CASE("statusfx: confusion's pulsing glow ends at once while the rings are on; off, it keeps the 2 s") {
+  // Confusion (SPWI402): op 128 and the spell's pulse (op 9) on the same parent
+  const std::vector<EffectInfo> effs = {Eff(1, 9, 4096, "SPWI402"), Eff(2, 128, 4096, "SPWI402"),
+                                        Eff(3, 9, 4096, "SPPR101")};  // another spell's glow
+  GlowCutter c;
+  c.cut_after = 2;
+  CutPlan p = c.Plan(1, effs, 0.0);
+  CHECK(Has(p.expire, 1) && !Has(p.expire, 2) && !Has(p.expire, 3));  // the pulse only, never the confusion
+  p = c.Plan(1, effs, 2.0);
+  CHECK(Has(p.expire, 3));  // the other glow: its 2 s, as before
+  GlowCutter off;
+  off.cut_after = 2;
+  off.on.confusion = false;
+  CHECK(ReplacedStateOpcode(128, c.on) && !ReplacedStateOpcode(128, off.on));
+  p = off.Plan(1, effs, 0.0);
+  CHECK(p.expire.empty());
+  p = off.Plan(1, effs, 2.0);
+  CHECK(Has(p.expire, 1) && Has(p.expire, 3) && !Has(p.expire, 2));
+  // the other states' glows still go at once (poison weapon's pulse)
+  const std::vector<EffectInfo> poison = {Eff(4, 9, 4096, "FDAG"), Eff(5, 25, 4096, "FDAG")};
+  p = c.Plan(2, poison, 0.0);
+  CHECK(Has(p.expire, 4));
 }
 
 TEST_CASE("statusfx: px per metre follows the creature's height, clamped") {
