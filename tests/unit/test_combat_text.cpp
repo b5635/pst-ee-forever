@@ -266,6 +266,19 @@ TEST_CASE("engine feedback text: trimmed; a cast shows the spell's name") {
   CHECK(CleanFloaterText(" has gained 35 experience points.") == "has gained 35 experience points.");
 }
 
+TEST_CASE("a cast on oneself names the spell once: the cast's line covers the buff that starts from it") {
+  bool cast = false;
+  CastSaid c{CleanFloaterText(" Casts Armor : Nameless One", &cast), 1000};
+  CHECK(cast);
+  CHECK(c.Covers("Armor", 1000) && c.Covers("Armor", 2533));  // Shield's effect came 1533 ms after its cast (S10 log)
+  CHECK(!c.Covers("Blur", 1500));
+  CHECK(!c.Covers("Armor", 1000 + kCtCastSaidMs));
+  CHECK(!CastSaid{}.Covers("", 0));
+  cast = false;
+  CleanFloaterText("Level Up ", &cast);
+  CHECK(!cast);
+}
+
 TEST_CASE("neighbours share rows: a stack next to another goes under its lines, at its own x") {
   CombatTextBook b;
   b.Add(1, 100, 50, CtKind::Text, {"Blessing"}, 0);

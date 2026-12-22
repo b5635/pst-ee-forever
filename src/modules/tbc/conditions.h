@@ -158,16 +158,19 @@ class StatusWatch {
         continue;
       }
       const bool said = !quiet.count(key);
+      const bool shown = Shown(w, label);  // a second spell of the same name (a spell and its sub-spell): said once
       w.has[key] = {label, said, 0};
-      if (said && !settle) out.push_back({true, key, label});
+      if (said && !shown && !settle) out.push_back({true, key, label});
     }
     for (auto it = w.has.begin(); it != w.has.end();) {
       if (have.count(it->first) || (!settle && it->first[0] == '#' && ++it->second.gone < kGoneLooks)) {
         ++it;
         continue;
       }
-      if (it->second.said && !settle) out.push_back({false, it->first, it->second.label});
+      const std::string key = it->first;
+      const Has gone = it->second;
       it = w.has.erase(it);
+      if (gone.said && !settle && !Shown(w, gone.label)) out.push_back({false, key, gone.label});  // the last of that name
     }
     return out;
   }
@@ -194,6 +197,11 @@ class StatusWatch {
     bool seen = false;
     std::map<std::string, Has> has;
   };
+  static bool Shown(const Who& w, const std::string& label) {
+    for (const auto& [key, has] : w.has)
+      if (has.said && has.label == label) return true;
+    return false;
+  }
   std::map<int32_t, Who> who_;
 };
 
