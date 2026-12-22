@@ -158,10 +158,21 @@ Rgb Saturate(const Rgb& c, float k);
 // The sprite info buffer (RGBA16F, one texel per framebuffer pixel; G < 0 = no sprite):
 //   R = z, height of the pixel above its creature's feet line (area px)
 //   G = LM level * 64 + depth, LM level = round(lm * 15) (the creature's own LM luma, its ambient), depth =
-//       height of the surface toward the camera (sprite_depth .DEP, px, capped at 63)
+//       height of the surface toward the camera (sprite_depth .DEP, px, capped at 63); a self-lit creature
+//       (Ignus: kSelfLitG) adds kSelfLitG on top, so the pixel's last draw is a self-lit one
 //   B, A = normal x, z (y = toward the camera = sqrt(1 - x^2 - z^2))
-float PackSpriteG(float lm, float depth);
+// One quad per creature frame drawn this frame, in draw order: the buffer holds the last creature drawn at
+// each pixel, so it also says which pixels a self-lit creature's emissive cover may light: a creature drawn
+// after it (larger y, in front) overwrites the texel and gates the cover off there (CoverGate).
+constexpr float kSelfLitG = 2048.0f;
+float PackSpriteG(float lm, float depth, bool self_lit = false);
 void UnpackSpriteG(float g, float* lm, float* depth);
+// The G channel's self-lit flag (a whole-creature emissive capture, Ignus).
+bool SpriteGSelfLit(float g);
+// 1 = a self-lit creature's emissive cover applies at this pixel (it or no creature info is there);
+// 0 = another creature was drawn in front of it: the cover (unlit cover, keep-bright, fx boost) is gated
+// off, so the foreground creature keeps its own lighting instead of the self-lit silhouette showing on it.
+float CoverGate(float si_g);
 // Light factor of a sprite pixel: the engine already drew it with its LM tint (the LM is its ambient), so
 // it gets the same scene-wide darkening as the floor (the area ambient, `ambient` in the ini) and gains
 // what the lights add above that ambient relative to its own LM (a torch next to a creature in a painted

@@ -561,8 +561,9 @@ float EmissiveWeight(float r, float g, float b) {
   return t * t * (3.0f - 2.0f * t) * (0.55f + 0.45f * sat);
 }
 
-float PackSpriteG(float lm, float depth) {
-  return std::floor(Clamp01(lm) * 15.0f + 0.5f) * 64.0f + std::max(0.0f, std::min(depth, 63.0f));
+float PackSpriteG(float lm, float depth, bool self_lit) {
+  return std::floor(Clamp01(lm) * 15.0f + 0.5f) * 64.0f + std::max(0.0f, std::min(depth, 63.0f)) +
+         (self_lit ? kSelfLitG : 0.0f);
 }
 
 void UnpackSpriteG(float g, float* lm, float* depth) {
@@ -570,6 +571,10 @@ void UnpackSpriteG(float g, float* lm, float* depth) {
   *lm = level / 15.0f;
   *depth = g - level * 64.0f;
 }
+
+bool SpriteGSelfLit(float g) { return g >= kSelfLitG - 0.5f; }
+
+float CoverGate(float si_g) { return si_g < 0.0f || SpriteGSelfLit(si_g) ? 1.0f : 0.0f; }
 
 float SpriteLight(float l, float ambient, float lm, float gain, float ao_factor) {
   return ambient * ao_factor + std::max(0.0f, l - ambient) / std::max(lm, 0.3f) * gain;

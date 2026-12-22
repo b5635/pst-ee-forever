@@ -212,8 +212,9 @@ uint64_t g_fxm_draws = 0;
 int g_cov_mask[4] = {1, 1, 1, 1};  // the engine's colour write mask around a coverage draw
 bool g_sprites_valid = false;  // the info buffer holds this frame's creatures
 struct InfoUni {
-  int target, depth, map, rect, feet, mirror, lm, strength, hd;
+  int target, depth, map, rect, feet, mirror, lm, strength, hd, self;
 } g_iu = {};
+int g_self_occluded = 0;  // probe: self-lit draws this frame a creature was drawn in front of
 struct ShadowUni {
   int target, cov, map, vp_origin, to_phys, src, feet, dir, k, height, texel, has_height, mode, blur, wid, ax, depth,
       mirror, crowd_cov, lie;
@@ -585,8 +586,22 @@ vec4 shade(int mode) {
   // cover) left from an older frame or a fresh allocation kept the whole view unlit, shadows and all.
   vec4 ecs = u_emisValid == 1 ? texelFetch(u_emis, ivec2(floor(gl_FragCoord.xy)), 0) : vec4(0.0);
   vec3 ec = ecs.rgb * step(0.0001, u_emisKeep);
-  // a.k.a. EffectCover; the capture's alpha = a self-lit creature (Ignus) drawn there: all of it unlit
-  float fxCover = max(smoothstep(0.01, 0.12, max(ec.r, max(ec.g, ec.b))), ecs.a);
+  vec4 si = texelFetch(u_info, ivec2(floor(p)), 0);  // sprite buffer (viewport px): the last creature drawn here
+  // a.k.a. EffectCover; the capture's alpha = a self-lit creature (Ignus) drawn there: all of it unlit. The
+  // emissive capture happens in draw order and a creature in front of Ignus never erases his pixels from it,
+  // so the cover is gated by the sprite buffer: it applies where the last creature drawn at the pixel is the
+  // self-lit one (or no creature info is there), and off where a creature drawn in front covers him
+  // (CoverGate in lighting_logic) -- otherwise his unlit silhouette and glow film showed over the foreground
+  // creature ("ignus appears to have a very high z index").
+  float gate = si.g < 0.0 || si.g >= 2047.5 ? 1.0 : 0.0;  // 2047.5 = kSelfLitG - 0.5
+  // Issue #3 follow-up (blocking): a creature drawn in front blocks the self-lit creature's WHOLE capture,
+  // not just its cover alpha: keep-bright, the boost and the untinted-cover ramp all read the capture colour,
+  // and with the gate off they painted his flame and body through the front creature ("should not be see
+  // through or overlayed on him"). The engine's own additive draws, the untinted/drawn terms and the bloom
+  // halo are not the capture, so they stay; a front creature over another effect's capture loses only the
+  // enhancement terms there, the effect itself still shows.
+  vec3 ecg = ec * gate;
+  float fxCover = max(smoothstep(0.01, 0.12, max(ecg.r, max(ecg.g, ecg.b))), ecs.a * gate);
   // albedo: the engine's night tint out, except where the engine drew without it (lighting_logic UntintedCover,
   // UndoTintFx): most spell BAMs are untinted; undone they turned blue and blew up to opaque blobs at night
   ivec2 fq = ivec2(floor(gl_FragCoord.xy));
@@ -595,16 +610,17 @@ vec4 shade(int mode) {
   float untinted = max(sqrt(clamp(fm.a, 0.0, 1.0)), smoothstep(0.01, 0.12, max(fm.r, max(fm.g, fm.b))));
   vec3 drawn = c.rgb;  // what the engine drew: an untinted effect's pixels are shown as that (unlit)
   c.rgb = min(c.rgb / max(u_engineTint, vec3(0.2)), vec3(1.0));  // the rest (and what shows through) is lit
-  float e = emisWeight(ec);
+  float e = emisWeight(ecg);
   // Colour fringe: red and blue of the halo sampled a little apart along the direction from the centre.
   vec2 fd = normalize(uv - 0.5 + 1e-5) * u_fringe / vec2(textureSize(u_bloom, 0));
   vec3 b = vec3(texture(u_bloom, uv + fd).r, texture(u_bloom, uv).g, texture(u_bloom, uv - fd).b);
   if (mode == 5) { return vec4(e, luma(b) * 4.0, luma(c.rgb) * 0.25, c.a); }
   if (mode == 7) { return vec4(max(ec, c.rgb * 0.25), c.a); }
   if (mode == 8) { return vec4(untinted, fxCover, luma(c.rgb) * 0.25, c.a); }
-  vec4 si = texelFetch(u_info, ivec2(floor(p)), 0);
   bool spr = false;
-  if (u_sprites == 1 && si.g >= 0.0) {
+  // A self-lit creature is in no coverage buffer: his pixels keep the floor's path (as before), and the
+  // sprite path never decodes the LM out of his flagged G.
+  if (u_sprites == 1 && si.g >= 0.0 && si.g < 2047.5) {
     ivec2 cp = ivec2(floor(gl_FragCoord.xy));
     ivec2 cs = textureSize(u_cov, 0);
     spr = cp.x < cs.x && cp.y < cs.y && texelFetch(u_cov, cp, 0).a > 0.5;
@@ -689,7 +705,7 @@ vec4 shade(int mode) {
   lit = mix(lit, max(lit, c.rgb), e * u_emisKeep);  // emitting pixels keep their own brightness
   lit = mix(lit, c.rgb, fxCover);  // where a (tinted) effect is drawn it shows unlit, its tint taken out
   lit = mix(lit, drawn, untinted);  // an untinted one as the engine drew it (lighting_logic UndoTintFx)
-  lit += ec * e * u_fxBoost;                          // and shine a little past it
+  lit += ecg * e * u_fxBoost;                         // and shine a little past it
   if (u_atmo.w > 0.0 && u_hasHeight == 1) {
     vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
     float t = smoothstep(200.0, 1024.0, heightAt(m)) * u_atmo.w;
@@ -786,6 +802,7 @@ uniform int u_mirror;
 uniform float u_lm;
 uniform float u_strength;
 uniform int u_hd;           // an HD sprite: smooth heights, reaching 2 px past the x1 silhouette
+uniform float u_self;       // a self-lit creature (Ignus): the flag the composite gates its cover by
 float hAt(ivec2 t) {
   ivec2 s = textureSize(u_depth, 0);
   if (t.x < 0 || t.y < 0 || t.x >= s.x || t.y >= s.y) return 0.0;
@@ -833,7 +850,7 @@ void main() {
     n = vec3(xz.x, 0.5, xz.y);
   }
   float g = floor(clamp(u_lm, 0.0, 1.0) * 15.0 + 0.5) * 64.0 + min(h, 63.0);
-  gl_FragColor = vec4(max(u_feet - m.y, 0.0), g, n.x, n.z);
+  gl_FragColor = vec4(max(u_feet - m.y, 0.0), g + u_self * 2048.0, n.x, n.z);  // 2048 = kSelfLitG
 }
 )";
 
@@ -1096,7 +1113,7 @@ bool SetUp() {
           gl.GetUniformLocation(ip, "u_map"),    gl.GetUniformLocation(ip, "u_rect"),
           gl.GetUniformLocation(ip, "u_feet"),   gl.GetUniformLocation(ip, "u_mirror"),
           gl.GetUniformLocation(ip, "u_lm"),     gl.GetUniformLocation(ip, "u_strength"),
-          gl.GetUniformLocation(ip, "u_hd")};
+          gl.GetUniformLocation(ip, "u_hd"),     gl.GetUniformLocation(ip, "u_self")};
   g_su = {gl.GetUniformLocation(sp, "u_target"), gl.GetUniformLocation(sp, "u_cov"),
           gl.GetUniformLocation(sp, "u_map"),    gl.GetUniformLocation(sp, "u_vpOrigin"),
           gl.GetUniformLocation(sp, "u_toPhys"), gl.GetUniformLocation(sp, "u_src"),
@@ -2112,44 +2129,70 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   using Drawn = Caster;
   std::vector<Drawn>& drawn = g_casters;
   std::vector<char> in_buffer(size_t(n), 0);  // this draw is in the sprite buffer: it can cast a key shadow
+  // One quad per creature frame into the sprite info buffer. `self` marks a self-lit creature (Ignus):
+  // he casts no light of his own from the buffer (AddBurningBodies does), but his frame is here in draw
+  // order so the composite can tell his pixels a creature drawn in front covers (CoverGate).
+  auto infoQuad = [&](const Drawn& r, float lm, int hd, float self) {
+    gl.UseProgram(g_info_prog);
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTex2D, r.tex);
+    gl.Uniform4f(g_iu.rect, r.left, r.top, r.w, r.h);
+    gl.Uniform1f(g_iu.feet, r.feet);
+    gl.Uniform1i(g_iu.mirror, r.mirror);
+    gl.Uniform1f(g_iu.lm, lm);
+    gl.Uniform1i(g_iu.hd, hd);
+    gl.Uniform1f(g_iu.self, self);
+    const float pad = hd ? 2.0f : 0.0f;
+    float x0, y0, x1, y1;
+    ToPhys(vm, r.left - pad, r.top - pad, &x0, &y0);
+    ToPhys(vm, r.left + r.w + pad, r.top + r.h + pad, &x1, &y1);
+    Quad(std::min(x0, x1) - 1, std::min(y0, y1) - 1, std::max(x0, x1) + 1, std::max(y0, y1) + 1);
+  };
+  int self_occluded = 0;
   for (int i = 0; i < n; ++i) {
-    if (d[i].self_lit) continue;  // AddBurningBodies
+    const bool self = d[i].self_lit != 0;
     int tw = 0, th = 0, tcx = 0, tcy = 0;
     std::shared_ptr<const GroundLine> ground;
     const unsigned tex = DepthTexture(d[i].resref, d[i].cycle, d[i].frame, &tw, &th, &tcx, &tcy, &ground);
     if (!tex) continue;
-    in_buffer[size_t(i)] = 1;
+    if (!self) in_buffer[size_t(i)] = 1;
     // frame rect from the depth file (FxCellRect with the BAM frame's own size and centre)
     const float left = float(d[i].mirror ? d[i].anchor_x - (tw - tcx) : d[i].anchor_x - tcx);
     const float top = float(d[i].anchor_y - tcy);
-    ++g_spr_depth;
+    if (!self) ++g_spr_depth;
     float lm = engine::AreaTintLuma(area, int(float(d[i].anchor_x) + ox), int(float(d[i].anchor_y) + oy));
     if (lm < 0) lm = 1.0f;
-    g_spr_lm_sum += lm;
+    if (!self) g_spr_lm_sum += lm;
     Drawn r{left + ox, top + oy, float(tw), float(th), float(d[i].anchor_y) + oy, float(d[i].anchor_x) + ox};
     r.tex = tex;
     r.mirror = d[i].mirror ? 1 : 0;
     r.ground = ground;
+    if (self) {  // the flag, and who is in front of him: AddBurningBodies casts his shadow, not this buffer
+      infoQuad(r, 0.0f, d[i].hd ? 1 : 0, 1.0f);
+      for (int j = i + 1; j < n; ++j) {
+        const auto& o = d[j];
+        if (o.x < left + tw && o.x + o.w > left && o.y < top + th && o.y + o.h > top) ++self_occluded;
+      }
+      continue;
+    }
     r.casts = !NoShadowAt(r.ax, r.feet);
     bool floats = false;
     r.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, false);
     r.stand = r.ground && !floats ? r.ground->stand : 0.0f;
     r.lift = LiftAt(d[i].resref, d[i].cycle, d[i].frame);
-    gl.UseProgram(g_info_prog);
-    gl.ActiveTexture(kTexture0);
-    gl.BindTexture(kTex2D, tex);
-    gl.Uniform4f(g_iu.rect, r.left, r.top, r.w, r.h);
-    gl.Uniform1f(g_iu.feet, r.feet);
-    gl.Uniform1i(g_iu.mirror, d[i].mirror ? 1 : 0);
-    gl.Uniform1f(g_iu.lm, lm);
-    gl.Uniform1i(g_iu.hd, d[i].hd ? 1 : 0);
-    const float pad = d[i].hd ? 2.0f : 0.0f;
-    float x0, y0, x1, y1;
-    ToPhys(vm, r.left - pad, r.top - pad, &x0, &y0);
-    ToPhys(vm, r.left + r.w + pad, r.top + r.h + pad, &x1, &y1);
-    Quad(std::min(x0, x1) - 1, std::min(y0, y1) - 1, std::max(x0, x1) + 1, std::max(y0, y1) + 1);
+    infoQuad(r, lm, d[i].hd ? 1 : 0, 0.0f);
     drawn.push_back(r);
     ++g_spr_drawn;
+  }
+  g_self_occluded = self_occluded;
+  if (self_occluded) {
+    static int logged_at = -1000;
+    if (g_frames - logged_at > 120) {
+      logged_at = g_frames;
+      Log("lighting: self-lit creature: %d creature draw(s) in front this frame: the composite gates his "
+          "emissive cover off where they are",
+          self_occluded);
+    }
   }
   g_sprites_valid = g_spr_drawn > 0;
   if (g_set.shadow_burning) g_body_casts = AddBurningBodies(d, n, ox, oy);
@@ -2295,7 +2338,10 @@ void SpriteCheck(int vx, int vy, int vw, int vh, const ViewMap& vm, float to_phy
   long long ni = 0, nc = 0, nb = 0;
   for (int y = 0; y < vh; ++y)
     for (int x = 0; x < vw; ++x) {
-      const bool i = info[(size_t(y) * vw + x) * 4 + 1] >= 0.0f;
+      // a self-lit creature's flagged pixels are in the buffer (for the cover gate) but take the floor's
+      // lighting path: not "sprite buffer" pixels for this probe
+      const float g = info[(size_t(y) * vw + x) * 4 + 1];
+      const bool i = g >= 0.0f && !SpriteGSelfLit(g);
       const int cx = x + vx, cy = y + vy;
       const bool c = cx < g_cov_w && cy < g_cov_h && cov[(size_t(cy) * g_cov_w + cx) * 4 + 3] > 127;
       ni += i;
@@ -3128,6 +3174,48 @@ int __cdecl LuaSpriteMean(engine::LuaState* L) {
   return 2;
 }
 
+// PSTF_LightMask(ax, ay) at an area point: the sprite info and emissive capture texels under it, the
+// composite's cover gate and the self-lit flag (the issue #3 gate: a self-lit creature's emissive cover is
+// gated off where a creature drawn in front covers him). 10 values: info r g b a, emis r g b a, gate, self;
+// -1s when the point is outside the buffers or no frame has run.
+int __cdecl LuaMask(engine::LuaState* L) {
+  const float ax = float(engine::LuaNumberArg(L, 1, 0)), ay = float(engine::LuaNumberArg(L, 2, 0));
+  auto& gl = g_gl;
+  float ir[4] = {0.0f, -1.0f, 0.0f, 0.0f}, er[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+  bool ok = false;
+  if (g_last_vw > 0 && g_last_vh > 0) {
+    float px, py;
+    ToPhys(g_last_vm, ax, ay, &px, &py);
+    const int ix = int(std::floor(px)), iy = int(std::floor(py));
+    const int ex = ix + g_last_vx, ey = iy + g_last_vy;
+    if (ix >= 0 && iy >= 0 && ix < g_last_vw && iy < g_last_vh && ex >= 0 && ey >= 0 && ex < g_cap_w && ey < g_cap_h &&
+        g_info_fbo && g_emis_fbo) {
+      int prev = 0;
+      gl.GetIntegerv(0x8CAA /*read framebuffer binding*/, &prev);
+      gl.BindFramebuffer(0x8CA8 /*read*/, g_info_fbo);
+      gl.PixelStorei(kPackAlign, 4);
+      gl.ReadPixels(ix, iy, 1, 1, kRgba, kFloat, ir);
+      gl.BindFramebuffer(0x8CA8 /*read*/, g_emis_fbo);
+      gl.PixelStorei(kPackAlign, 1);
+      uint8_t eb[4] = {0, 0, 0, 0};
+      gl.ReadPixels(ex, ey, 1, 1, kRgba, kUByte, eb);
+      for (int i = 0; i < 4; ++i) er[i] = eb[i] / 255.0f;
+      gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(prev));
+      ok = true;
+    }
+  }
+  const float gate = ir[1] < 0.0f || SpriteGSelfLit(ir[1]) ? 1.0f : 0.0f;
+  const float self = SpriteGSelfLit(ir[1]) ? 1.0f : 0.0f;
+  Log("lua: PSTF_LightMask(%.0f, %.0f) -> %s; info %.3f %.3f %.3f %.3f, emis %.3f %.3f %.3f %.3f, gate %.0f self "
+      "%.0f",
+      ax, ay, ok ? "ok" : "outside the buffers", ir[0], ir[1], ir[2], ir[3], er[0], er[1], er[2], er[3], gate, self);
+  for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(ir[i]) : -1.0);
+  for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(er[i]) : -1.0);
+  engine::LuaPushNumber(L, ok ? double(gate) : -1.0);
+  engine::LuaPushNumber(L, ok ? double(self) : -1.0);
+  return 10;
+}
+
 // A [lighting] key set while the game runs (ini names and values; percents as 0..300). False = not one of them.
 // PSTF_LightSet and the in-game options panel both come here.
 bool SetByName(const std::string& k, double v) {
@@ -3692,6 +3780,7 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightAo", &LuaAo);
   dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
+  dev::AddLuaFunction("PSTF_LightMask", &LuaMask);
   dev::AddLuaFunction("PSTF_LightTrace", &LuaTrace);
   dev::AddLuaFunction("PSTF_LightCoverage", &LuaCoverage);
   Log("lighting: installed (mode %s, gain %.2f, ambient %.2f, occlusion %d x%d, normals %d)", DebugName(g_mode),

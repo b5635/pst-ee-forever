@@ -383,11 +383,26 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the feet up/down the screen in the other directions), from 16 px on, not in WLK/RUN/STD/STC; in the air = the plain cut-out. Annah's
   DAT2ANNB = 49 px. Log `lighting: leap: BAM ...`. Test: `tests\ingame\lighting_jump.lua` (save 000000200, same env, `-Until
   'lighting_jump: ok|TEST FAIL'`, shots `logs\jump_*.bmp`).
-  Ignus (`[lighting] shadow_burning`, `AddBurningBodies`): self-lit draws (emit 8) are in no sprite buffer, they only cast, with the body
-  mask in `data/shadowbody/*.DEP` (`python -I tools/sprite_depth/sprite_depth.py bodies`: palette split flame/body; deployed to
-  `assets\sprites\body`). His own light would fill the shadow, so it takes `shadow_burning_strength` % of that light too, along the key
-  direction. Test: `tests\ingame\lighting_ignus_body.lua` (save 126 day / 000000990 night, same env, `-Until 'lighting_ignus_body: ok|TEST
-  FAIL'`, shots `logs\ignus_body_*.bmp`; prefix `pstfStrengths = {0,40,70,100}` = one shot per strength). `PSTF_LightShadows()` 10th value = bodies cast.
+  Ignus (`[lighting] shadow_burning`, `AddBurningBodies`): self-lit draws (emit 8) are in no coverage buffer and cast nothing of their own
+  from the sprite buffer, with the body mask in `data/shadowbody/*.DEP` (`python -I tools/sprite_depth/sprite_depth.py bodies`: palette split
+  flame/body; deployed to `assets\sprites\body`). Their frame IS in the sprite info buffer, flagged (`kSelfLitG`, lighting_logic
+  `SpriteGSelfLit`/`CoverGate`): the emissive capture is drawn in draw order and a creature in front of a self-lit one never erases his pixels
+  from it, so the composite gates his unlit cover off where the last creature drawn at a pixel is another creature (issue #3, "ignus appears to
+  have a very high z index"), and on where he is frontmost or no creature info is there. The follow-up on the same issue gates the WHOLE
+  capture, not just the cover alpha: keep-bright, the fx boost and the untinted-cover ramp read the capture colour too, so a creature in front
+  used to show his flame through the front creature ("should not be see through or overlayed on him"); `ecg = ec * gate` in the composite
+  zeroes every capture-derived term there, so the front creature shows its own lighting (including whatever shadow the self-lit one throws on
+  it) instead. A front creature over another effect's capture loses only the enhancement terms (the effect itself still shows via the engine's
+  own draws, the untinted/drawn terms and the bloom halo, which are not the capture). No new ini toggle: render correctness, same as the #3
+  gate. The flag is written by the sprite pass, so the gate needs `sprite_lighting` and depth files (Ignus's frames and the front
+  creature's): without them the cover applies everywhere, as before the fix. His own light would fill the shadow, so it takes
+  `shadow_burning_strength` % of that light too, along the key direction. Test: `tests\ingame\lighting_ignus_body.lua` (save 126 day /
+  000000990 night, same env, `-Until 'lighting_ignus_body: ok|TEST FAIL'`, shots `logs\ignus_body_*.bmp`; prefix
+  `pstfStrengths = {0,40,70,100}` = one shot per strength); the gate itself: `tests\ingame\ignus_z.lua` (save 000000990, same env, `-Until
+  'ignus_z: ok|TEST FAIL'`, shots `logs\ignus_z_{lit,cover,walk_on}.bmp`; probe `PSTF_LightMask(ax, ay)` -> info r g b a, emis r g b a, gate,
+  self at an area point: gate 0 = a creature drawn in front covers the self-lit one there, self 1 = the last creature drawn is the self-lit
+  one; his drawn frame changes height with the animation, so the test scans for a flagged pixel instead of assuming one). `PSTF_LightShadows()`
+  10th value = bodies cast.
   Phase 2 (sprite buffer, `tests\ingame\lighting_sprites.lua`, same env as lighting_fx): `PSTF_LightSprites()` (creature
   draws seen / with depth / drawn, frames, mean LM, depth files), `PSTF_LightSpriteCheck()` (buffer px, coverage px,
   both; measured on the next frame), debug mode 6 (creatures violet, engine shadow blobs green, key shadows yellow).
