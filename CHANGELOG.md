@@ -4,6 +4,52 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.2.10 - 2026-12-21
+
+The mod speaks your language now, and three visual bugs players reported are fixed: particles drew over
+everyone (issue #2), Ignus shone through the creature in front of him (issue #3), and confusion had no
+visual of its own (issue #7). The combat mode button no longer jumps, and the journal steps out of a
+turn-based fight and back into place after it.
+
+### Added
+- **The mod speaks your language.** Every text the mod shows — both options windows, the turn-based HUD
+  and its messages, the attack die, save banners, roll panels, install warnings, update errors — comes
+  from a per-language string table now and follows the game's own language setting, with English as the
+  fallback. The engine's own words the mod reads ("Heal:", spell counts, the Guard tooltip) are
+  translated per language too, so they match whatever language the game is in. Ten new translations ship
+  with this release: German, French, Polish, Korean, Brazilian Portuguese, Italian, Russian, Ukrainian,
+  Simplified Chinese and Czech — machine-made and marked for review; `docs/TRANSLATING.md` says how to
+  improve them, and corrections are welcome.
+- **Confusion gets its own visual** (issue #7). A confused creature shows the Infinity Engine's
+  confusion look over its head — three tilted yellow rings swirling and crossing, violet stars riding
+  them, yellow sparkles — for as long as the state lasts, and every particle of it fades out within
+  0.35 s when the spell ends, is removed early or the creature dies. The spell's pulsing colour glow is
+  cut at once while the rings are on instead of lingering 2 s. New `[statusfx] confusion` switch (on by
+  default, a sub switch of Status effect visuals in both options windows, live from the in-game panel).
+- **The journal steps out of a turn-based fight.** The journal and bestiary popups cover the fight HUD.
+  The new `[tbc] hide_journal` switch (on by default, under the Combat HUD feature) closes them when a
+  fight starts and pushes the tabs back in their old order when it ends. Works with the vanilla journal
+  and Book of Torment's journal skins; one opened mid-fight closes with the fight and does not come
+  back.
+
+### Fixed
+- **Ignus no longer shines through the party** (issue #3). Standing in front of Ignus showed his flame
+  and body through the creature in front of him, and by day his bloom halo drew over that creature as
+  well. The lighting pass now gates his whole self-lit capture by draw order: a creature in front of him
+  blocks him like any two sprites and takes the shadow he throws, and his visible flames still bloom
+  around that creature's outline.
+- **Blood and venom no longer draw over everyone** (issue #2). Particles from a bleeding or poisoned
+  creature — gushes, drips, poison ticks, status sparkles — composited over every creature, because the
+  layer priorities knew nothing of depth. Every creature now claims the pixels it draws and a particle
+  hides only behind a creature drawn in front of the one it came from. The extra capture runs only while
+  particles are in the air, so a calm screen costs nothing.
+- **The combat mode button no longer jumps.** In the classic bar the mode plaque sat against the centred
+  Quickloot bar and touched the Reveal magnifier, so the whole hotbar group lifted ~69 px while the bar
+  was open. The plaque now sits 6 px right of the bar's right edge and never moves; the hotbar, turn
+  strip and End Turn stay put, and the magnifier sits beside the plaque (above it on a narrow screen).
+- **The fear effect's VFX is trimmed to 60 % of its size**: the old numbers read too big over a PST
+  sprite.
+
 ## v0.2.9 - 2026-12-20
 
 Compatibility release for **Book of Torment v2.2** (and Hidden Gameplay Options): its dialogue and journal
