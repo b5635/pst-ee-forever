@@ -188,6 +188,7 @@ SpriteWantFn g_sprite_want = nullptr;
 CaptureBeginFn g_cov_begin = nullptr;
 CaptureEndFn g_cov_end = nullptr;
 ReplaceWantFn g_rep_want = nullptr, g_rep_want_fx = nullptr;
+ReplaceLayersFn g_rep_layers = nullptr;
 CaptureBeginFn g_rep_begin = nullptr;
 ReplaceEndFn g_rep_end = nullptr;
 MarkWantFn g_mark_want = nullptr;
@@ -451,7 +452,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // Sprite buffer: a creature (its cells are no effects and have depth files: CreatureCells). A self-lit one
   // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture.
   bool sprite = false;
-  int body = -1;  // the creature's own entry in g_sprites (its weapon layers follow it)
+  int body = -1, body_n = 0;  // the creature's own entry in g_sprites; body_n = with the weapon layers after it
   if (world && frame && fx_blit && g_sprite_want && (g_fx_n == 1 ? !(emit & 1) || (emit & 8) : emit == 0)) {
     int cells[kMaxFxCells];
     const int layers = CreatureCells(g_fx_cells, g_fx_n, [](const FxCell& c) { return g_sprite_want(c.res); }, cells);
@@ -460,6 +461,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       if (i == 0) body = g_sprite_n;
       EngineSpriteDraw& sd = g_sprites[g_sprite_n++];
       sd.layer = i > 0 ? 1 : 0;
+      ++body_n;
       memcpy(sd.resref, c.res, 9);
       sd.cycle = c.cyc;
       sd.frame = c.frm;
@@ -486,9 +488,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   const bool ask_fx = g_rep_want_fx && g_fx_n == 1 && !(flags & 0x20000020u);  // not multiply, not upside down
   const bool ask_body = g_rep_want && !(emit & 1) && !(flags & (0x208u | 0x20000000u));
   if (world && frame && fx_blit && (ask_fx || ask_body) && g_scratch_ok) {
-    for (int i = 0; i < g_fx_n && !replace; ++i) {
-      FxCell c = g_fx_cells[i];
-      if (!c.res[0]) continue;
+    auto to_draw = [&](FxCell c) {
       rep_cell.header = c.w > 0 ? 1 : 0;
       if (c.w <= 0) {  // frame header not loaded (still frames): the blit rect, as GatherFxCell
         c.w = frame[2] - frame[0];
@@ -506,6 +506,23 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       rep_cell.y = rep_cell.anchor_y - c.cy;
       rep_cell.w = c.w;
       rep_cell.h = c.h;
+    };
+    int order[kMaxFxCells];
+    Layers layers = Layers::kNotMine;
+    const int pieces = ask_body && g_rep_layers && g_fx_n > 1 ? LayerOrder(g_fx_cells, g_fx_n, order) : 0;
+    if (pieces > 1) {
+      EngineSpriteDraw cells[kMaxFxCells];
+      for (int i = 0; i < pieces; ++i) {
+        to_draw(g_fx_cells[order[i]]);
+        cells[i] = rep_cell;
+      }
+      layers = g_rep_layers(cells, pieces);
+      replace = layers == Layers::kReplace;
+      if (replace) to_draw(g_fx_cells[0]);  // the body: its feet and mirroring are the whole creature's
+    }
+    for (int i = 0; i < g_fx_n && !replace && layers == Layers::kNotMine; ++i) {
+      if (!g_fx_cells[i].res[0]) continue;
+      to_draw(g_fx_cells[i]);
       rep_cell.fx = ask_fx && g_rep_want_fx(rep_cell) ? 1 : 0;
       replace = rep_cell.fx || (ask_body && g_rep_want(rep_cell));
     }
@@ -581,7 +598,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     EngineFlushBatch();
     WriteScratch(rep_after);
     g_rep_end(rep_cell, rep_blit, false, draw_flags);
-    if (sprite) g_sprites[body].hd = 1;
+    for (int i = 0; sprite && i < body_n; ++i) g_sprites[body + i].hd = 1;
   }
   // Each re-draw: the engine's batch is flushed so each copy lands in its own target, then the quad's
   // scratch region is put back (the flush reset it to 0,0, which holds another object) for the copy.
@@ -771,6 +788,8 @@ void SetSpriteReplace(ReplaceWantFn want, CaptureBeginFn begin, ReplaceEndFn end
   g_rep_begin = begin;
   g_rep_end = end;
 }
+
+void SetSpriteLayers(ReplaceLayersFn want) { g_rep_layers = want; }
 
 void SetEffectReplace(ReplaceWantFn want) { g_rep_want_fx = want; }
 

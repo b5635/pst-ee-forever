@@ -213,6 +213,12 @@ void WorldTransformSnapshot(float* st, float* ox, float* oy);  // the world matr
 // blit = the blit's rect (left, top, right, bottom). begin false = the engine's own draw. The lighting module's
 // effect mask and emissive re-draws are still made from the engine's quad.
 using ReplaceWantFn = bool (*)(const EngineSpriteDraw& cell);
+// A creature of several cells at one draw point (BG2/IWD bodies: the weapon is its own cell) asks this first, with the
+// different cells from the back to the front (LayerOrder). Creature: one HD picture of all of them is ready, begin and end
+// follow as above. Engine: the engine's own draw, the pieces do not all have an HD picture. NotMine: ask cell by cell.
+enum class Layers { kNotMine, kEngine, kReplace };
+using ReplaceLayersFn = Layers (*)(const EngineSpriteDraw* cells, int n);
+void SetSpriteLayers(ReplaceLayersFn want);
 // The coverage copy of a replaced creature is the module's sprite too: end is called again with again = true, the
 // coverage buffer bound, and must only draw. flags = the blit's (blend 0x208, see symbols.h kRvaRenderTexture).
 using ReplaceEndFn = void (*)(const EngineSpriteDraw& cell, const int blit[4], bool again, uint32_t flags);
@@ -242,6 +248,21 @@ int CreatureCells(const Cell* c, int n, Wanted wanted, int* out) {
     if (again) continue;
     if (!wanted(c[i])) return 0;
     out[kept++] = i;
+  }
+  return kept;
+}
+// Pure: the different cells of an FX-surface blit in the order they end up on top of each other, back to front, as indices in
+// `out` (room for n). The engine draws a body again after its weapon to put it in front: the last draw counts.
+// 0 = cells at different points, or one without a name.
+template <class Cell>
+int LayerOrder(const Cell* c, int n, int* out) {
+  int kept = 0;
+  for (int i = 0; i < n; ++i) {
+    if (!c[i].res[0] || c[i].x != c[0].x || c[i].y != c[0].y) return 0;
+    bool later = false;
+    for (int k = i + 1; k < n && !later; ++k)
+      later = c[k].cyc == c[i].cyc && c[k].frm == c[i].frm && !strncmp(c[k].res, c[i].res, 8);
+    if (!later) out[kept++] = i;
   }
   return kept;
 }

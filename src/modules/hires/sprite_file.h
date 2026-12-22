@@ -58,4 +58,20 @@ inline HdRect PlaceHd(const HdsFrame& f, int margin, int anchor_x, int anchor_y,
   return {float(left - margin), float(top - margin), float(left + f.w + margin), float(top + f.h + margin)};
 }
 
+// A creature drawn as two pictures at the same feet (BG2/IWD bodies: the weapon is its own BAM) becomes one: the smallest
+// frame that holds both. Mirrored or not, PlaceHd puts it where the two would lie.
+inline HdsFrame JoinFrames(const HdsFrame& a, const HdsFrame& b) {
+  HdsFrame j;
+  const int cx = a.cx > b.cx ? a.cx : b.cx, cy = a.cy > b.cy ? a.cy : b.cy;
+  const int r = a.w - a.cx > b.w - b.cx ? a.w - a.cx : b.w - b.cx, d = a.h - a.cy > b.h - b.cy ? a.h - a.cy : b.h - b.cy;
+  j.cx = int16_t(cx);
+  j.cy = int16_t(cy);
+  j.w = uint16_t(cx + r);
+  j.h = uint16_t(cy + d);
+  return j;
+}
+// BG2's placeholder animations (a weapon BAM for an attack without one) are 6x6 px of nothing; sprites.py makes no HD
+// file for them.
+inline bool PlaceholderFrame(int w, int h) { return w <= 8 && h <= 8; }
+
 }  // namespace pstf::hires

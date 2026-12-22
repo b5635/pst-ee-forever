@@ -120,6 +120,20 @@ TEST_CASE("hires: an HD sprite covers the BAM frame's rect plus its margin, mirr
   CHECK(m.x0 == 69 && m.x1 == 121 && m.y0 == 119 && m.y1 == 211);
 }
 
+TEST_CASE("hires: a body and its weapon become one frame that covers both, mirrored too") {
+  HdsFrame body, sword;
+  body.w = 50, body.h = 90, body.cx = 20, body.cy = 80;
+  sword.w = 40, sword.h = 12, sword.cx = 35, sword.cy = 60;
+  const HdsFrame j = JoinFrames(body, sword);
+  CHECK(j.cx == 35 && j.cy == 80 && j.w == 65 && j.h == 90);  // left by the sword, the rest by the body
+  for (bool mirror : {false, true}) {
+    const HdRect u = PlaceHd(j, 1, 100, 200, mirror), a = PlaceHd(body, 1, 100, 200, mirror), b = PlaceHd(sword, 1, 100, 200, mirror);
+    CHECK(u.x0 == (a.x0 < b.x0 ? a.x0 : b.x0) && u.x1 == (a.x1 > b.x1 ? a.x1 : b.x1));
+    CHECK(u.y0 == (a.y0 < b.y0 ? a.y0 : b.y0) && u.y1 == (a.y1 > b.y1 ? a.y1 : b.y1));
+  }
+  CHECK(PlaceholderFrame(6, 6) && !PlaceholderFrame(12, 6));  // MYU1AA4: BG2's empty weapon for an attack without one
+}
+
 TEST_CASE("hires: an effect glides from its last picture to the new one, one step late") {
   EffectClock c;
   CHECK(c.Step(0, 10, 0.5f, 1).from == -1);  // the first picture: nothing to come from

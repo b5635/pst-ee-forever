@@ -1225,6 +1225,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   sprite replacement re-draws after a batch flush (`engine::ScratchQuad`); `base=0` = the engine's scratch reference
   did not match, so no re-draw is made and the sprite samples the first object of the batch. `hires_sprites.lua`
   asserts the base is the engine's own quad (0.1.9 crashed writing that region to address 0 â€” see "Compiler hazard").
+  Creatures with a weapon BAM of their own (Encounters' skeletons and yuan-ti, one blit of two cells): `WantLayers` joins both HD
+  frames into one picture on the GPU (`JoinedFrame`, order from `engine::LayerOrder`, cached under both keys) and the rest treats it as
+  one creature; no HD picture of both = the engine's own draw. BG2's 6x6 placeholder weapons (`MYU?[ACS]A4`) have no .HDS on purpose.
+  Test (needs that mod and its HD creatures): `tests\ingame\hires_weapons.lua`, run line in its header. Probe `PSTF_HiresLayers([on])` ->
+  on, pictures joined, draws, draws left to the engine (0 = the old way, the toggle check).
   Loot piles' ground icons (the items an ARE type-4 container holds: ITM +0x44 "Ground icon", `CItem::GetGroundIcon`; PST:EE's five WMT* BAMs in `tools/hires/ground_bams.txt`, written by `python -I tools/hires/sprites.py list`) go through the same pipeline and the same replacement path (a pile's icons are FX-surface cells like a creature composite). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hires_ground.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'hires_ground: ok|TEST FAIL' -Close` (drops one item of every icon, checks the counts and the toggle; shots `logs\hground_<hd|sd>.bmp`), `tests\tools\test_hires_ground.py`. Probe `PSTF_HiresDrawn([PREFIX])` -> `WMTREZR=12,...`: replacement draws per .HDS resref since the start.
 - HD preloading (`[hires] cache_mb` 6144, `preload_area`, `preload_effects`; rules `src/modules/hires/preload_logic.h`, threads
   `preloader.*`, upload `PumpPreload` in hires_sprites.cpp at most 2 ms per drawn frame): the cache size is the ini's, capped at the

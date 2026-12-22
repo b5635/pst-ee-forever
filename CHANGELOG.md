@@ -22,6 +22,8 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Creatures from Planescape Torment: Encounters cast shadows** (issue #5). Skeletons, orogs, animated armour and
   yuan-ti had none, because the game draws those bodies in several pieces and the lighting only took creatures drawn
   in one. They get the creature lighting now too, and their weapons cast a shadow with them.
+- **Encounters skeletons and yuan-ti hold their weapons properly in HD.** Only the body was drawn in HD and it covered
+  most of the weapon; what stuck out was the old low-res picture. No new download, the HD weapons were already in the pack.
 
 ## v0.2.10 - 2026-12-21
 

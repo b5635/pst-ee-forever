@@ -98,6 +98,12 @@ TEST_CASE("gl_world: a creature drawn as several cells (issue #5: BG2/IWD bodies
   CHECK(engine::CreatureCells(spell, 2, depth, out) == 0);
   const Cell apart[] = {{"MSKTSC", 0, 9, 40, 90}, {"MNO1SC", 0, 3, 60, 90}};  // two objects
   CHECK(engine::CreatureCells(apart, 2, depth, out) == 0);
+  // HD: back to front, a cell drawn again counts where it was drawn last
+  CHECK(engine::LayerOrder(armed, 3, out) == 2 && out[0] == 1 && out[1] == 2);
+  const Cell behind[] = {{"MSKTSC", 0, 9, 40, 90}, {"MSKTSSC", 0, 9, 40, 90}, {"MSKTSC", 0, 9, 40, 90}};
+  CHECK(engine::LayerOrder(behind, 3, out) == 2 && out[0] == 1 && out[1] == 2);  // the body over its weapon
+  CHECK(engine::LayerOrder(orog, 2, out) == 1);
+  CHECK(engine::LayerOrder(apart, 2, out) == 0);
   const Cell unnamed[] = {{"", 0, 0, 40, 90}};
   CHECK(engine::CreatureCells(unnamed, 1, depth, out) == 0);
 }

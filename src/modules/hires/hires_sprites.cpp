@@ -310,6 +310,50 @@ void main() {
 }
 )";
 
+// Two pictures of one creature made into one (JoinFrames), back and front, in texels of the joined picture. Pass 0 = the HD
+// picture (straight alpha, as the files), pass 1 = its low-pass (sprites.py low_pass), from pass 0's result in u_hd.
+const char* kFsJoin = R"(#version 130
+uniform sampler2D u_hd, u_low;  // pass 0: back, front
+uniform int u_fx;               // the pass
+uniform vec4 u_rect;            // pass 0: texel offset of the back picture, of the front one
+vec4 texel(sampler2D s, ivec2 p) {
+  if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, textureSize(s, 0)))) return vec4(0.0);
+  return texelFetch(s, p, 0);
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  if (u_fx == 0) {
+    vec4 b = texel(u_hd, p - ivec2(u_rect.xy)), f = texel(u_low, p - ivec2(u_rect.zw));
+    float a = f.a + b.a * (1.0 - f.a);
+    vec3 c = a > 0.0 ? (f.rgb * f.a + b.rgb * b.a * (1.0 - f.a)) / a : b.rgb;
+    if (a == 0.0) {  // see-through: the colour of the edge next to it, or filtering darkens that edge
+      vec4 near = vec4(0.0);
+      for (int j = -1; j <= 1; ++j)
+        for (int i = -1; i <= 1; ++i) {
+          vec4 t = texel(u_low, p + ivec2(i, j) - ivec2(u_rect.zw));
+          near += vec4(t.rgb * t.a, t.a);
+        }
+      if (near.a > 0.0) c = near.rgb / near.a;
+    }
+    gl_FragColor = vec4(c, a);
+    return;
+  }
+  vec4 sum = vec4(0.0);
+  float w = 0.0;
+  for (int j = -2; j <= 2; ++j)
+    for (int i = -2; i <= 2; ++i) {
+      float k = exp(-float(i * i + j * j) / 2.88);
+      w += k;
+      for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x) {
+          vec4 t = texel(u_hd, (p + ivec2(i, j)) * 4 + ivec2(x, y));
+          sum += k * vec4(t.rgb * t.a, t.a);
+        }
+    }
+  gl_FragColor = sum / (16.0 * w);
+}
+)";
+
 struct Sprite {
   bool ok = false, anim = false;  // anim: an area animation
   std::wstring path;
@@ -333,7 +377,11 @@ struct Program {
   int flat = -1, px_of = -1, t = -1, from = -1, flow = -1, flow_px = -1, rect = -1, to_rect = -1, ahead = -1, from_rect = -1, flow_rect = -1;
 };
 Program g_prog, g_prog_reg;  // version 1 / 2 files
-Program g_prog_outline;
+Program g_prog_outline, g_prog_join;
+unsigned g_join_fbo = 0;
+Sprite g_joined;                 // the creature of two pictures being drawn: its joined frame is entry 0
+bool g_join_on = true;           // probe PSTF_HiresLayers(0): the old way, only the first picture in HD
+uint64_t g_joins = 0, g_join_draws = 0, g_join_engine = 0;
 unsigned g_body_tex = 0, g_body_fbo = 0;  // a creature with an outline: its finished picture, as large as the mask
 uint64_t g_rims = 0, g_highlights = 0;    // outlines drawn
 int g_outline_px = -1;                    // probe: pixels of the highlight's colour round the last highlighted creature
@@ -533,10 +581,11 @@ bool SetUpGl() {
     return false;
   }
   if (!MakeProgram(kFs, &g_prog) || !MakeProgram(kFsRegions, &g_prog_reg) ||
-      !MakeProgram(kFsOutline, &g_prog_outline))
+      !MakeProgram(kFsOutline, &g_prog_outline) || !MakeProgram(kFsJoin, &g_prog_join))
     return false;
   g_gl.GenFramebuffers(1, &g_mask_fbo);
   g_gl.GenFramebuffers(1, &g_body_fbo);
+  g_gl.GenFramebuffers(1, &g_join_fbo);
   g_gl_ok = true;
   SizeCache();
   return true;
@@ -900,6 +949,120 @@ bool WantFrom(SpriteMap& files, const engine::EngineSpriteDraw& c) {
   return g_cur_frame != nullptr;
 }
 
+// One picture of two, in the frames' cache under both their keys. Null = no room or an incomplete buffer.
+const Frame* JoinedFrame(const std::string& key, const HdsFrame& j, const HdsFile& file, const Frame& back, const HdsFrame& bf,
+                         const Frame& front, const HdsFrame& ff) {
+  const auto it = g_frames.find(key);
+  if (it != g_frames.end()) {
+    Touch(it->second);
+    return it->second.hd ? &it->second : nullptr;
+  }
+  perf::Scope timed("hires creature and weapon joined");
+  Evict();
+  Frame& fr = NewFrame(key);
+  fr.used = g_frame_no;
+  auto& gl = g_gl;
+  const int w = file.TexW(j), h = file.TexH(j), lw = j.w + 2 * file.margin, lh = j.h + 2 * file.margin;
+  engine::GlState saved;
+  engine::SaveGlState(gl, &saved);
+  gl.ActiveTexture(kTexture0);
+  fr.hd = NewTexture(kLinear);
+  gl.TexImage2D(kTex2D, 0, int(kRgba8), w, h, 0, kRgba, kUByte, nullptr);
+  fr.low = NewTexture(kLinear);
+  gl.TexImage2D(kTex2D, 0, int(kRgba8), lw, lh, 0, kRgba, kUByte, nullptr);
+  for (unsigned cap : {kDepth, kCull, kStencil, kAlphaTest, kScissor, kBlend}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 1);
+  gl.BindFramebuffer(kFramebuffer, g_join_fbo);
+  const Program& p = g_prog_join;
+  gl.UseProgram(p.id);
+  gl.Uniform1i(p.hd, 0);
+  gl.Uniform1i(p.low, 1);
+  gl.Uniform4f(p.rect, float((j.cx - bf.cx) * file.scale), float((j.cy - bf.cy) * file.scale), float((j.cx - ff.cx) * file.scale),
+               float((j.cy - ff.cy) * file.scale));
+  bool ok = true;
+  for (int pass = 0; pass < 2 && ok; ++pass) {
+    const int tw = pass ? lw : w, th = pass ? lh : h;
+    gl.ActiveTexture(kTexture0 + 1);
+    gl.BindTexture(kTex2D, pass ? 0 : front.hd);
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTex2D, pass ? fr.hd : back.hd);
+    gl.FramebufferTexture2D(kFramebuffer, kColor0, kTex2D, pass ? fr.low : fr.hd, 0);
+    ok = gl.CheckFramebufferStatus(kFramebuffer) == kFbComplete;
+    if (!ok) break;
+    gl.Viewport(0, 0, tw, th);
+    gl.Uniform2f(p.target, float(tw), float(th));
+    gl.Uniform1i(p.fx, pass);
+    gl.Begin(kQuads);
+    gl.Vertex2f(0, 0);
+    gl.Vertex2f(float(tw), 0);
+    gl.Vertex2f(float(tw), float(th));
+    gl.Vertex2f(0, float(th));
+    gl.End();
+  }
+  gl.FramebufferTexture2D(kFramebuffer, kColor0, kTex2D, 0, 0);
+  engine::RestoreGlState(gl, saved);
+  if (!ok) {
+    Log("hires: %s: join buffer %dx%d incomplete (engine sprite stays)", key.c_str(), w, h);
+    gl.DeleteTextures(1, &fr.hd);
+    gl.DeleteTextures(1, &fr.low);
+    fr.hd = fr.low = 0;
+    return nullptr;
+  }
+  fr.bytes = size_t(w) * h * 4 + size_t(lw) * lh * 4;
+  g_frame_bytes += fr.bytes;
+  ++g_joins;
+  return &fr;
+}
+
+// gl_world: a creature of several pictures, back to front. Two with HD art become one picture, so the colours, the walls,
+// the outline and the lighting's copies all work as for a creature painted with its weapon.
+engine::Layers WantLayers(const engine::EngineSpriteDraw* c, int n) {
+  using engine::Layers;
+  if (!g_on || !g_join_on) return Layers::kNotMine;
+  const engine::EngineSpriteDraw* piece[2] = {};
+  int pieces = 0;
+  for (int i = 0; i < n; ++i) {
+    if (c[i].header && PlaceholderFrame(c[i].w, c[i].h)) continue;
+    if (strncmp(c[i].resref, c[0].resref, 4)) return Layers::kNotMine;  // something else in the surface (an effect)
+    if (pieces == 2) return Layers::kEngine;
+    piece[pieces++] = &c[i];
+  }
+  if (pieces < 2) return Layers::kNotMine;
+  if (!g_sprites.count(piece[0]->resref) && !g_sprites.count(piece[1]->resref)) return Layers::kNotMine;
+  const Sprite* s[2] = {};
+  const Frame* f[2] = {};
+  int at[2] = {};
+  for (int i = 0; i < 2; ++i) {
+    f[i] = WantFrom(g_sprites, *piece[i]) ? g_cur_frame : nullptr;
+    s[i] = f[i] ? g_cur : GetSprite(g_sprites, piece[i]->resref);
+    at[i] = f[i] ? g_cur_index : s[i] ? s[i]->file.FrameIndex(piece[i]->cycle, piece[i]->frame) : -1;
+    if (at[i] >= 0 && !s[i]->file.frames[size_t(at[i])].size) return Layers::kNotMine;  // an empty frame: the other is all there is
+    // one picture sharp and the other not looks worse than both as the game has them; recoloured ones do not join
+    if (!f[i] || f[i]->reg || (i && (s[0]->file.scale != s[1]->file.scale || s[0]->file.margin != s[1]->file.margin)) || s[i]->file.scale != 4) {
+      static std::set<std::string> told;
+      if (told.insert(piece[i]->resref).second)
+        Log("hires: %s with %s: no HD picture of both, the engine's stay", piece[i]->resref, piece[1 - i]->resref);
+      ++g_join_engine;
+      return Layers::kEngine;
+    }
+  }
+  const HdsFrame &a = s[0]->file.frames[size_t(at[0])], &b = s[1]->file.frames[size_t(at[1])];
+  const HdsFrame j = JoinFrames(a, b);
+  g_joined.ok = true;
+  g_joined.file.scale = s[0]->file.scale;
+  g_joined.file.margin = s[0]->file.margin;
+  g_joined.file.frames.assign(1, j);
+  char key[48];
+  snprintf(key, sizeof key, "%s/%d+%s/%d", piece[0]->resref, at[0], piece[1]->resref, at[1]);
+  g_cur_frame = JoinedFrame(key, j, g_joined.file, *f[0], a, *f[1], b);
+  g_cur = &g_joined;
+  g_cur_index = 0;
+  if (!g_cur_frame) return Layers::kEngine;
+  ++g_join_draws;
+  for (int i = 0; i < 2; ++i) ++g_res_draws[piece[i]->resref];
+  return Layers::kReplace;
+}
+
 // gl_world sprite replacement: is this cell ours?
 bool Want(const engine::EngineSpriteDraw& c) { return g_on && WantFrom(g_sprites, c); }
 bool WantFx(const engine::EngineSpriteDraw& c) {
@@ -1151,7 +1314,7 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       g_outline_px = CountColour(int(std::min(l, rt)), int(std::min(t, b)), int(std::max(l, rt)), int(std::max(t, b)),
                                  c.outline == engine::kOutlineHighlight ? c.outline_rgba : green);
     }
-    if (!again) ++g_res_draws[c.resref];  // probe PSTF_HiresDrawn: which .HDS files are really drawn
+    if (!again && g_cur != &g_joined) ++g_res_draws[c.resref];  // probe PSTF_HiresDrawn: which .HDS files are really drawn
     if (c.fx) {
       if (!again && g_fx_dump > 0) {
         --g_fx_dump;
@@ -1328,6 +1491,19 @@ int __cdecl LuaOutline(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_HiresLayers([on]) -> on, joined pictures made, draws of them, draws left to the engine (no HD picture of both).
+int __cdecl LuaLayers(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on >= 0) g_join_on = on != 0;
+  Log("lua: PSTF_HiresLayers -> on=%d joined=%llu draws=%llu engine=%llu", g_join_on ? 1 : 0, (unsigned long long)g_joins,
+      (unsigned long long)g_join_draws, (unsigned long long)g_join_engine);
+  engine::LuaPushNumber(L, g_join_on ? 1 : 0);
+  engine::LuaPushNumber(L, double(g_joins));
+  engine::LuaPushNumber(L, double(g_join_draws));
+  engine::LuaPushNumber(L, double(g_join_engine));
+  return 4;
+}
+
 // PSTF_HiresDrawn([PREFIX]) -> "WMTREZR=12,WMTSCRL=3": replacement draws per .HDS resref since the start (the
 // re-draws that put an HD picture over the engine's), PREFIX filters by resref prefix, case-insensitive.
 // Test probe: which sprites the module really draws — the loot piles' ground icons (WMT*, ground_bams.txt) too.
@@ -1424,6 +1600,7 @@ void FindFiles(const std::wstring& dir, const wchar_t* pattern, Map* out) {
 void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_HiresDrawn", &LuaDrawn);
+  dev::AddLuaFunction("PSTF_HiresLayers", &LuaLayers);
   dev::AddLuaFunction("PSTF_HiresOutline", &LuaOutline);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
@@ -1467,6 +1644,7 @@ void InstallHiresSprites(const IniMap& ini) {
     return;
   }
   engine::SetSpriteReplace(g_on ? &Want : nullptr, &Begin, &End);
+  engine::SetSpriteLayers(g_on ? &WantLayers : nullptr);
   if (g_fx_on) engine::SetEffectReplace(&WantFx);
   if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
   g_preload_area = g_on && IniBool(ini, "hires.preload_area", true);
