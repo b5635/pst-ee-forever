@@ -28,6 +28,17 @@ Ram ReadRam() {
   return r;
 }
 
+bool UnderWine(std::string* version) {
+  using VersionFn = const char*(__cdecl*)();
+  static const HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+  static const auto fn = nt ? reinterpret_cast<VersionFn>(GetProcAddress(nt, "wine_get_version")) : nullptr;
+  if (version) {
+    const char* v = fn ? fn() : nullptr;
+    *version = v ? v : "";
+  }
+  return fn != nullptr;
+}
+
 std::string RamText(const Ram& r) {
   char b[160];
   snprintf(b, sizeof b, "RAM free %d of %d MB, game %d MB (peak %d)", r.free_mb, r.total_mb, r.private_mb, r.peak_mb);

@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "core/crashlog.h"
+#include "core/gl_caps.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/perf.h"
@@ -839,6 +840,24 @@ void GlowStats(uint64_t* rt_calls, uint64_t* rt_world, uint64_t* render3d, uint3
   *flags_or = g_rt_flags_or;
 }
 
+int ContextGlsl(const Gl& g) {
+  static int glsl = 0;
+  if (glsl || !g.GetString) return glsl;
+  const unsigned char* v = g.GetString(0x8B8C /*GL_SHADING_LANGUAGE_VERSION*/);
+  if (!v) return 0;  // no context current yet
+  glsl = GlslVersion(reinterpret_cast<const char*>(v));
+  if (glsl && glsl < kOurGlsl) {
+    const unsigned char* ver = g.GetString(0x1F02 /*GL_VERSION*/);
+    const unsigned char* ren = g.GetString(0x1F01 /*GL_RENDERER*/);
+    Log("gl: OpenGL '%s' on '%s' has GLSL %s, and this mod's shaders need GLSL 1.30 (OpenGL 3.0): lighting, status "
+        "effects, blood, HD creatures and effects, the dice and our drawn panels stay off. HD areas and everything "
+        "else work. A Mac gives the game only OpenGL 2.1, also through Wine/CrossOver.",
+        ver ? reinterpret_cast<const char*>(ver) : "?", ren ? reinterpret_cast<const char*>(ren) : "?",
+        reinterpret_cast<const char*>(v));
+  }
+  return glsl;
+}
+
 std::string LoadGl(Gl* g) {
   HMODULE gl = GetModuleHandleW(L"opengl32.dll");
   if (!gl) return "opengl32 not loaded";
@@ -863,6 +882,7 @@ std::string LoadGl(Gl* g) {
   L(BlendEquationSeparate, "glBlendEquationSeparate") L(BlendFuncSeparate, "glBlendFuncSeparate")
 #undef L
   Get(&g->CompressedTexImage2D, gl, "glCompressedTexImage2D");
+  ContextGlsl(*g);  // whichever module loads GL first says once when the context is too old for our shaders
   return miss.empty() ? "" : "missing " + miss;
 }
 

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "core/sysmem.h"
 #include "core/tick.h"
 #include "engine/combat.h"
 #include "engine/gl_world.h"
@@ -274,7 +275,9 @@ void InstallHires(const IniMap& file) {
         if (IsAreaPage(g_last_pvrz)) Pages().Hurry(g_last_pvrz);
         g_last_pvrz[0] = 0;
       });
-  if (inflate) Pages().SetInflater(engine::EngineUncompress());
+  std::string wine;
+  const PageInflater inflater = ChoosePageInflater(inflate, sysmem::UnderWine(&wine));
+  if (inflater == PageInflater::kEngine) Pages().SetInflater(engine::EngineUncompress());
   Pages().Start(dir, &engine::EngineFileMutex(), inflate);
   engine::AddFileLoadListener(&OnFileLoad);
   if (inflate) {
@@ -286,9 +289,10 @@ void InstallHires(const IniMap& file) {
         g_warm_old.size());
   }
   g_pages_on = AddTickHandler(&PagesTick, "hires pages");
-  Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)%s",
-      inflate ? " and inflated ahead (CResPVR::Demand copies them)"
-              : "; CResPVR::Demand's inflate differs from the manifest: the engine inflates them itself");
+  Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)%s%s%s%s",
+      inflate ? " and inflated ahead (CResPVR::Demand copies them) with " : "",
+      inflate ? PageInflaterName(inflater) : "; CResPVR::Demand's inflate differs from the manifest: the engine inflates them itself",
+      wine.empty() ? "" : ", Wine ", wine.c_str());
 }
 
 }  // namespace pstf::hires

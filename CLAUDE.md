@@ -181,6 +181,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `gl_world.cpp g_scratch`): an address in a register is never folded. Guard: `tests/tools/test_dll_codegen.py` scans
   every built DLL for address-0 operands (only `pstf::InjectedFault`, the `PSTF_FAULT` probe, may write to 0).
 - Never dereference engine pointers without `Plausible()` (sprites.cpp): free object-array slots hold -1.
+- **Every shader is GLSL 1.30** (`#version 130`, `core/gl_caps.h kOurGlsl`). A context below it (macOS: OpenGL 2.1 "2.1 Metal",
+  also through Wine/CrossOver) builds none: log `gl: OpenGL '...' has GLSL 1.20 ...` once (`engine::ContextGlsl`), and HD creatures
+  and effects then read no files (`hires: HD creatures and effects off`). Never name a thing with a GLSL reserved word (`half`,
+  `input`, `filter`, ...): NVIDIA accepts it, strict compilers refuse the shader; `test_gl_caps.cpp` scans every shader.
 
 ## Working rules
 
@@ -1284,7 +1288,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (win 14047DB7F) is redirected (`engine::InstallPageInflate`) and copies a held page matched by its own zlib bytes
   (`PageKey`: length, start, middle, Adler-32); engine inflates show in hitch lines as `(engine PVRZ page inflate)` (the
   engine's own work: not counted as ours) and each one logs `hires: pages: the engine inflates NAME itself (why)`. Inflating
-  runs on 2-4 worker threads with the game's own zlib (`engine::EngineUncompress`, pure: 6-7 ms a page, our ZlibInflate 13-17);
+  runs on 2-4 worker threads with the game's own zlib (`engine::EngineUncompress`, pure: 6-7 ms a page, our ZlibInflate 13-17),
+  except under Wine (`sysmem::UnderWine`, `ChoosePageInflater`): there the game's heap faults on our threads (a Mac, v0.2.8:
+  first-chance AVs in ntdll below CUtil::Uncompress on every worker at the start), so ours is used; the log line says which;
   waiting for a page mid-inflate was slower than the engine's own inflate, so it never waits. Engine fact:
   CResPVR keeps 128 textures (LRU, `qword_1407C2850`), a page out of it is inflated and uploaded again. The reader leaves
   background mode while it holds the file mutex (the engine waited 264 ms on it). A new area drops the old one's held pages. Stutter around a travel

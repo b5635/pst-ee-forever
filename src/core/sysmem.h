@@ -26,6 +26,10 @@ struct Gpu {
 // `gl_renderer` = glGetString(GL_RENDERER). Cheap enough for a probe (a DXGI factory each call).
 Gpu ReadGpu(const std::string& gl_renderer);
 
+// Running under Wine (a Mac through CrossOver/Whisky, Linux, Steam Deck): ntdll exports wine_get_version. `version`
+// gets its answer ("9.0"), empty on Windows.
+bool UnderWine(std::string* version = nullptr);
+
 // "RAM free F of T MB, game P MB (peak K)" for log lines.
 std::string RamText(const Ram& r);
 

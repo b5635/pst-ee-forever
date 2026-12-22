@@ -76,6 +76,9 @@ struct Gl {
 };
 // Loads once; "" on success, else what is missing. Needs a current GL context.
 std::string LoadGl(Gl* gl);
+// The current context's GLSL version (core/gl_caps.h GlslVersion: 120, 130, 460), 0 while none is current. The first
+// time it reads below ours (kOurGlsl, every shader of ours is #version 130) it logs once what that turns off.
+int ContextGlsl(const Gl& gl);
 
 // Every piece of GL state the lighting passes change.
 struct GlState {

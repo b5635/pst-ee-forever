@@ -15,6 +15,7 @@
 
 #include "core/bg_loads.h"
 #include "core/gameres.h"
+#include "core/gl_caps.h"
 #include "core/perf.h"
 #include "core/sysmem.h"
 #include "core/unpack.h"
@@ -532,6 +533,12 @@ bool SetUpGl() {
     Log("hires: sprites off, OpenGL: %s", miss.empty() ? "no compressed textures" : miss.c_str());
     return false;
   }
+  const int glsl = engine::ContextGlsl(g_gl);
+  if (glsl && glsl < kOurGlsl) {  // the shaders cannot build: read and keep no HD creature or effect at all
+    Log("hires: HD creatures and effects off: this OpenGL has GLSL %d.%02d, their shaders need 1.30 (no files are read "
+        "for them, so they take no memory)", glsl / 100, glsl % 100);
+    return false;
+  }
   if (!MakeProgram(kFs, &g_prog) || !MakeProgram(kFsRegions, &g_prog_reg) ||
       !MakeProgram(kFsOutline, &g_prog_outline))
     return false;
@@ -881,8 +888,9 @@ void FindBetween(const engine::EngineSpriteDraw& c) {
 }
 
 bool WantFrom(SpriteMap& files, const engine::EngineSpriteDraw& c) {
+  if (files.empty() || !SetUpGl()) return false;  // GL first: no .HDS tables read for a sprite that cannot be drawn
   Sprite* s = GetSprite(files, c.resref);
-  if (!s || !SetUpGl()) return false;
+  if (!s) return false;
   const int i = s->file.FrameIndex(c.cycle, c.frame);
   if (i < 0) return false;
   const HdsFrame& f = s->file.frames[size_t(i)];
@@ -1264,7 +1272,7 @@ void PreloadReport() {
 void PreDraw() {
   ++g_frame_no;
   engine::ArmWorldComposite();
-  if (!g_preloading) return;
+  if (!g_preloading || !SetUpGl()) return;  // before any preload: none when the HD shaders cannot build here
   if (g_preload_area) ScanArea();
   StartEffectPreload();
   PumpPreload();

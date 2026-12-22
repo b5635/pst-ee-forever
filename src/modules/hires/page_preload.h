@@ -76,6 +76,21 @@ inline std::vector<std::string> MergeWarmList(const std::vector<std::string>& se
   return out;
 }
 
+// Who inflates the area pages on the worker threads. kEngine: the game's own CUtil::Uncompress, twice as fast as ours.
+// kOwn: core/inflate.h ZlibInflate, under Wine (a Mac through CrossOver/Whisky, Linux, Steam Deck): there the game's
+// zlib allocates through the game's heap and faults when our threads call it (Nexus report, 2026-12-21, v0.2.8 on a
+// Mac: CRASH (first chance) C0000005 in ntdll reading 8A0 on all four workers in the same millisecond at the start,
+// below CUtil::Uncompress; "crashing on launch" with every HD pack on). kNone: CResPVR::Demand's inflate could not be
+// redirected, so nothing is inflated ahead (the pages are only read).
+enum class PageInflater { kNone, kEngine, kOwn };
+inline PageInflater ChoosePageInflater(bool demand_redirected, bool wine) {
+  if (!demand_redirected) return PageInflater::kNone;
+  return wine ? PageInflater::kOwn : PageInflater::kEngine;
+}
+inline const char* PageInflaterName(PageInflater p) {
+  return p == PageInflater::kEngine ? "the game's zlib" : p == PageInflater::kOwn ? "our own zlib (Wine)" : "none";
+}
+
 class PageReadAhead {
  public:
   ~PageReadAhead();
@@ -94,6 +109,7 @@ class PageReadAhead {
   void Hurry(const std::string& name);
   // The inflater the threads use (default: core/inflate.h ZlibInflate). The game's own zlib (CUtil::Uncompress, a pure
   // function: no engine objects) is about twice as fast: 6-7 ms a page against 13-17. fn(dst, &dst_len, src, src_len) -> 0 ok.
+  // Not under Wine: there the game's allocator faults when our threads call it (ChoosePageInflater).
   using InflateFn = int64_t(__fastcall*)(uint8_t*, uint32_t*, const uint8_t*, uint32_t);
   void SetInflater(InflateFn fn) { inflate_ = fn; }
 
