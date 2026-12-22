@@ -236,6 +236,10 @@ enum class Pass { Floor, Air, Glow };
 
 void Draw(Pass pass) {
   if (g_ps.p.empty() && (pass != Pass::Glow || g_ps.flashes.empty())) return;
+  // particles in the air (stains on the floor are never gated): keep the creature occlusion map coming
+  const bool in_air = !g_ps.flashes.empty() ||
+                      std::any_of(g_ps.p.begin(), g_ps.p.end(), [](const Particle& q) { return !IsDecal(q.kind); });
+  if (pass != Pass::Floor && in_air) engine::OcclusionWant();
   const uint64_t area = engine::WorldPassArea();
   if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
   engine::EngineFlushBatch();

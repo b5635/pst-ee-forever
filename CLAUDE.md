@@ -446,12 +446,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   hidden only behind a creature drawn in front of its owner, never behind everybody. Not captured (so not occluded, as
   before): creatures without a depth file, self-lit draws, multi-cell composite blits; stacked creatures within 6 px
   pick the nearest slot; sprite alpha <= 0.5 and wall-clipped pixels claim nothing. The map is a per-frame texture, so
-  it needs no depth values; probes read the last completed frame (a snapshot: list, blit-time transform and the map).
+  it needs no depth values; probes read the last completed frame (a snapshot: list, blit-time transform and the map;
+  `SpriteDraws` itself stays this frame's list only, or the lighting composite drew stale creatures with none in view).
+  The creature list comes from the lighting module's sprite buffer (`SpriteWant`: `[lighting]` on, `sprite_lighting`,
+  a depth file), so with lighting off or without the lighting pack nothing is captured and particles draw as before.
+  The capture runs only while gore or statusfx has particles to draw (`OcclusionWant`, kept for 1 s; log
+  `occlusion: capture on|off`), so an empty screen re-draws no creature twice.
   No ini key: a bug fix restoring the intended layering, inside `[gore]`/`[statusfx]` which have their own toggles, and
-  `PSTF_Occlusion(0)` is the A/B off. Probes: `PSTF_Occlusion([on])` -> on, ready, captured, w, h;
+  `PSTF_Occlusion(0)` is the A/B off. Probes: `PSTF_Occlusion([on])` -> on, ready, captured, w, h (the log line adds wanted);
   `PSTF_OcclusionAt(ax, ay)` -> the draw slot claiming that draw-space pixel; `PSTF_OcclusionSlot(id)` -> the owner's
   own slot (-1 when not captured). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\particle_occlusion.lua
-  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'poccl: ok|TEST FAIL' -Close -Timeout 300` (slot map and
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'poccl: ok|TEST FAIL' -Close -Timeout 400` (slot map and
   per-creature column claims, A/B shots `logs\poccl_{off,on}.bmp` two ticks apart, the slot swap when the front
   creature crosses behind, and nothing carried over after the party travels to0402 once the poison expires).
 - Turn-based APR + menu screens: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_apr.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_apr: ok|TEST FAIL' -Close -Timeout 400`

@@ -779,6 +779,7 @@ void Draw() {
     warps.erase(std::remove_if(warps.begin(), warps.end(), [](const Warp& w) { return w.kind != WarpKind::Arc; }),
                 warps.end());
   if (quads.empty() && warps.empty() && !g_mark_n) return;
+  if (!quads.empty()) engine::OcclusionWant();  // effects to gate: keep the creature map coming
   engine::EngineFlushBatch();
   if (!SetUpGl()) return;
   auto& gl = g_gl;

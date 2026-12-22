@@ -199,8 +199,7 @@ struct EngineSpriteDraw {
 };
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);
-const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite; the last completed
-                                              // frame's list between frames
+const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite (empty between frames)
 const EngineSpriteDraw* SpriteDrawsSnapshot(int* n, float* ox, float* oy);  // that list with the world
                                                           // pass offset its blits used (0 between frames)
 void WorldTransformSnapshot(float* st, float* ox, float* oy);  // the world matrix and offset of those

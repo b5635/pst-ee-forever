@@ -620,7 +620,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // Occlusion map (issue #2): the creature's own pixels, then its draw slot where those pixels are
   // opaque, so particle effects can stay behind a creature the engine drew in front of them. Same
   // re-draw as the coverage capture (normal blend, wall clipping included), into our own scratch target.
-  if (sprite && g_scratch_ok && OcclusionReady()) {
+  if (sprite && g_scratch_ok && OcclusionWanted() && OcclusionReady()) {
     EngineFlushBatch();
     if (OcclusionBegin(g_sprite_n - 1, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
       redraw(true, flags & ~(0x208u | 0x20000000u), OcclusionIdPass);
@@ -777,11 +777,10 @@ void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end) {
 }
 
 const EngineSpriteDraw* SpriteDraws(int* n) {
-  // Mid-pass (the modules' composite) the live list; between frames the last completed one.
-  if (g_sprite_n == 0 && g_sprite_snap_n > 0) {
-    *n = g_sprite_snap_n;
-    return g_sprite_snap;
-  }
+  // This frame's list only: a frame with no creature blit is empty. (Handing out the last completed
+  // frame's list here instead gave the lighting composite stale draws whenever no creature was in view,
+  // e.g. the map scrolled away from the party: their info quads and key shadows stayed on screen at the
+  // old screen spots. Readers between frames use SpriteDrawsSnapshot.)
   *n = g_sprite_n;
   return g_sprites;
 }

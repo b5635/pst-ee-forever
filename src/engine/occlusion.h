@@ -21,6 +21,11 @@ namespace pstf::engine {
 // GL and the shader are ready (loads on first call inside the world pass). False = no capture: effects
 // draw as before (nothing is lost, the map is only an extra gate).
 bool OcclusionReady();
+// A consumer (gore, statusfx) has particles to draw this frame. The capture (one re-draw and two quads per
+// creature blit) runs only while a consumer asked within the last second: with no particles on screen, or
+// [gore] and [statusfx] off, no creature is re-drawn. The first frame of a new effect draws ungated.
+void OcclusionWant();
+bool OcclusionWanted();
 // Once per frame (engine::ArmWorldComposite): the slot buffer is empty for the new frame.
 void OcclusionFrameStart();
 // One creature blit of the world pass, in draw order, right after its coverage capture: wipe the scratch

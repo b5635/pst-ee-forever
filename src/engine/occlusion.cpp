@@ -30,11 +30,14 @@
 namespace pstf::engine {
 namespace {
 
-// GL enums (the same values as gl_world.cpp; kept local so the engine stays self-contained).
+// GL enums (the same values as gl_world.cpp; kept local so the engine stays self-contained). The bind
+// targets (0x8CA9 draw, 0x8CA8 read) are not the binding queries (0x8CA6 draw, 0x8CAA read): a query with a
+// target is GL_INVALID_ENUM and leaves the value untouched, so a restore then went to framebuffer 0.
 constexpr unsigned kVertexShader = 0x8B31, kFragmentShader = 0x8B30, kCompileStatus = 0x8B81,
                    kLinkStatus = 0x8B82, kCurrentProgram = 0x8B8D, kActiveTexture = 0x84E0,
-                   kTexture0 = 0x84C0, kTexBinding2D = 0x8069, kDrawFramebuffer = 0x8CA9,
-                   kReadFramebuffer = 0x8CAA, kFramebuffer = 0x8D40, kColorAttach0 = 0x8CE0, kTexture1 = 0x84C1,
+                   kTexture0 = 0x84C0, kTexBinding2D = 0x8069, kDrawFramebuffer = 0x8CA9, kReadFramebuffer = 0x8CA8,
+                   kDrawFboBinding = 0x8CA6, kReadFboBinding = 0x8CAA,
+                   kFramebuffer = 0x8D40, kColorAttach0 = 0x8CE0, kTexture1 = 0x84C1,
                    kViewport = 0x0BA2, kColorWritemask = 0x0C23, kClearColor = 0x0C22, kBlend = 0x0BE2,
                    kTex2D = 0x0DE1, kRgba8 = 0x8058, kRed = 0x1903, kRgba = 0x1908,
                    kUnsignedByte = 0x1401, kTextureMin = 0x2801, kNearest = 0x2600, kPackAlign = 0x0D05,
@@ -80,6 +83,8 @@ unsigned g_copy_prog = 0, g_snap_tex = 0, g_snap_fbo = 0;  // the last completed
 int g_u_copy = -1, g_u_copy_size = -1;
 int g_w = 0, g_h = 0;
 bool g_on = true;
+ULONGLONG g_want_ms = 0;  // the last OcclusionWant (GetTickCount64), 0 = never
+bool g_wanted = false;    // OcclusionWanted's last answer (its log line says when it changes)
 uint64_t g_captured = 0;
 uint64_t g_captured_snap = 0;  // the last completed frame's captures (what the probe reports between frames)
 int g_slot = -1;
@@ -165,6 +170,21 @@ bool SetUp() {
 bool EnsureBuffers(int w, int h) {
   if (g_scratch_tex && g_w == w && g_h == h) return true;
   auto& gl = g_gl;
+  // This runs inside the world pass (OcclusionBegin), before that saves the state: the framebuffer
+  // bindings (draw and read) and the active unit's texture are the engine's and go back at the end.
+  int prev_draw = 0, prev_read = 0, prev_tex = 0;
+  gl.GetIntegerv(kDrawFboBinding, &prev_draw);
+  gl.GetIntegerv(kReadFboBinding, &prev_read);
+  gl.GetIntegerv(kTexBinding2D, &prev_tex);
+  struct Back {
+    Gl& gl;
+    int draw, read, tex;
+    ~Back() {
+      gl.BindFramebuffer(kDrawFramebuffer, unsigned(draw));
+      gl.BindFramebuffer(kReadFramebuffer, unsigned(read));
+      gl.BindTexture(kTex2D, unsigned(tex));
+    }
+  } back{gl, prev_draw, prev_read, prev_tex};
   if (g_scratch_tex) {
     gl.DeleteTextures(1, &g_scratch_tex);
     gl.DeleteTextures(1, &g_slot_tex);
@@ -251,6 +271,16 @@ void SetPassUniforms(int clear, float slot) {
 }  // namespace
 
 bool OcclusionReady() { return g_on && SetUp(); }
+void OcclusionWant() { g_want_ms = GetTickCount64(); }
+bool OcclusionWanted() {
+  const bool want = g_on && g_want_ms != 0 && GetTickCount64() - g_want_ms < 1000;
+  if (want != g_wanted) {
+    g_wanted = want;
+    Log("occlusion: capture %s (%s)", want ? "on" : "off",
+        want ? "gore or statusfx particles to gate" : "no particles to gate for a second");
+  }
+  return want;
+}
 bool OcclusionEnabled() { return g_on; }
 void SetOcclusionEnabled(bool on) {
   if (g_on == on) return;
@@ -269,9 +299,10 @@ void CopySnap() {
   auto& gl = g_gl;
   Saved s;
   QuadsSave(&s);
-  int fbo = 0, vp[4] = {};
-  gl.GetIntegerv(kDrawFramebuffer, &fbo);
+  int fbo = 0, vp[4] = {}, mask[4] = {1, 1, 1, 1};
+  gl.GetIntegerv(kDrawFboBinding, &fbo);
   gl.GetIntegerv(kViewport, vp);
+  gl.GetIntegerv(kColorWritemask, mask);
   gl.BindFramebuffer(kDrawFramebuffer, g_snap_fbo);
   gl.Viewport(0, 0, g_w, g_h);
   gl.ColorMask(1, 1, 1, 1);
@@ -284,6 +315,7 @@ void CopySnap() {
   Quad(0.0f, 0.0f, float(g_w), float(g_h));
   gl.BindFramebuffer(kDrawFramebuffer, unsigned(fbo));
   gl.Viewport(vp[0], vp[1], vp[2], vp[3]);
+  gl.ColorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
   QuadsRestore(&s);
 }
 
@@ -295,16 +327,23 @@ void OcclusionFrameStart() {
   if (!g_on || !g_slot_tex || !g_gl_loaded) return;
   auto& gl = g_gl;
   if (had && g_snap_fbo) CopySnap();
-  int prev = 0;
-  gl.GetIntegerv(kDrawFramebuffer, &prev);
+  // The clear obeys the colour mask, and the viewport is the engine's: both are put back (its state
+  // cache believes them), like everything else the capture touches.
+  int prev = 0, vp[4] = {}, mask[4] = {1, 1, 1, 1};
+  gl.GetIntegerv(kDrawFboBinding, &prev);
+  gl.GetIntegerv(kViewport, vp);
+  gl.GetIntegerv(kColorWritemask, mask);
   gl.BindFramebuffer(kDrawFramebuffer, g_slot_fbo);
   gl.Viewport(0, 0, g_w, g_h);
+  gl.ColorMask(1, 1, 1, 1);
   float cc[4];
   gl.GetFloatv(kClearColor, cc);
   gl.ClearColor(0, 0, 0, 0);
   gl.Clear(kColorBit);
   gl.ClearColor(cc[0], cc[1], cc[2], cc[3]);
+  gl.ColorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
   gl.BindFramebuffer(kDrawFramebuffer, unsigned(prev));
+  gl.Viewport(vp[0], vp[1], vp[2], vp[3]);
 }
 
 bool OcclusionBegin(int slot, int dl, int dt, int dr, int db) {
@@ -334,7 +373,7 @@ bool OcclusionBegin(int slot, int dl, int dt, int dr, int db) {
   g_rect[2] = hi_x;
   g_rect[3] = hi_y;
   // Save the world-pass state, then the wipe: blend off so the quad replaces the target with nothing.
-  gl.GetIntegerv(kDrawFramebuffer, &g_begin.fbo);
+  gl.GetIntegerv(kDrawFboBinding, &g_begin.fbo);
   gl.GetIntegerv(kViewport, g_begin.viewport);
   gl.GetIntegerv(kColorWritemask, g_begin.mask);
   QuadsSave(&g_begin);
@@ -420,7 +459,7 @@ int OcclusionSlotAt(float ax, float ay, bool* ok) {
   const int ix = int(std::floor(px)), iy = int(std::floor(py));
   if (ix < 0 || iy < 0 || ix >= g_w || iy >= g_h) return -1;
   int prev = 0;
-  gl.GetIntegerv(kReadFramebuffer, &prev);
+  gl.GetIntegerv(kReadFboBinding, &prev);
   gl.BindFramebuffer(kReadFramebuffer, g_snap_fbo);
   gl.PixelStorei(kPackAlign, 1);
   unsigned char b = 0;
@@ -435,8 +474,8 @@ int __cdecl LuaOcclusion(engine::LuaState* L) {
   const double on = LuaNumberArg(L, 1, -1);
   if (on == 0 || on == 1) SetOcclusionEnabled(on != 0);
   const uint64_t shown = g_captured > 0 ? g_captured : g_captured_snap;
-  Log("lua: PSTF_Occlusion -> on %d ready %d captured %llu buffer %dx%d", g_on ? 1 : 0, OcclusionReady() ? 1 : 0,
-      static_cast<unsigned long long>(shown), g_w, g_h);
+  Log("lua: PSTF_Occlusion -> on %d ready %d wanted %d captured %llu buffer %dx%d", g_on ? 1 : 0,
+      OcclusionReady() ? 1 : 0, g_wanted ? 1 : 0, static_cast<unsigned long long>(shown), g_w, g_h);
   LuaPushNumber(L, g_on ? 1.0 : 0.0);
   LuaPushNumber(L, OcclusionReady() ? 1.0 : 0.0);
   LuaPushNumber(L, static_cast<double>(shown));
