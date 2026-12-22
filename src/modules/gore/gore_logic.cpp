@@ -214,10 +214,11 @@ void Particles::Simulate(float dt) {
                 flashes.end());
 }
 
-void Particles::Drip(float x, float y, float height) {
+void Particles::Drip(float x, float y, float height, int32_t owner) {
   if (!Room()) return;
   Particle q;
   q.kind = Kind::Blood;
+  q.owner = owner;
   q.x = x + rng.Range(-5.0f, 5.0f);
   q.y = y + rng.Range(-2.0f, 2.0f);
   q.z = std::max(4.0f, height);
@@ -272,6 +273,7 @@ void Particles::Hit(const HitEvent& e) {
     q.vy = std::sin(ang) * speed * 0.6f;
     q.vz = rng.Range(vz_lo, vz_hi);
     q.life = 4.0f;  // until it lands
+    q.owner = e.owner;
     return q;
   };
 
@@ -321,8 +323,9 @@ void Particles::Hit(const HitEvent& e) {
       p.push_back(q);
     }
     const float k = crit ? 1.6f : 1.0f;
-    flashes.push_back({e.x, e.y, e.height, 55.0f + sev * 10.0f, 0.5f * k, 0.4f * k, 0.22f * k, 0.0f,
-                       crit ? 0.22f : 0.12f});
+    Flash f{e.x, e.y, e.height, 55.0f + sev * 10.0f, 0.5f * k, 0.4f * k, 0.22f * k, 0.0f, crit ? 0.22f : 0.12f};
+    f.owner = e.owner;
+    flashes.push_back(f);
   }
 
   // dust and chips that fall off and stay on the floor

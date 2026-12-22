@@ -199,7 +199,11 @@ struct EngineSpriteDraw {
 };
 using SpriteWantFn = bool (*)(const char* resref);
 void SetSpriteCallbacks(SpriteWantFn want, CaptureBeginFn cov_begin, CaptureEndFn cov_end);
-const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite
+const EngineSpriteDraw* SpriteDraws(int* n);  // since the last ArmWorldComposite (empty between frames)
+const EngineSpriteDraw* SpriteDrawsSnapshot(int* n, float* ox, float* oy);  // that list with the world
+                                                          // pass offset its blits used (0 between frames)
+void WorldTransformSnapshot(float* st, float* ox, float* oy);  // the world matrix and offset of those
+                                          // blits (the engine's copies are only valid mid-pass)
 // Sprite replacement (HD sprites): every normal-blend FX-surface blit that is not a pure effect asks want(cell)
 // for each of its cells (draw space, as EngineSpriteDraw). The first one wanted has the whole blit drawn into
 // the module's buffer between begin() and end() instead of the world; end draws the module's sprite over the

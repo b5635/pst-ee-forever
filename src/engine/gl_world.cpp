@@ -14,6 +14,7 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/perf.h"
+#include "engine/occlusion.h"
 #include "engine/sprite_ptr.h"
 #include "modules/lighting/lighting_logic.h"
 #include "engine/symbols.h"
@@ -175,6 +176,14 @@ uint64_t g_fx_blits = 0, g_fx_pure = 0, g_fx_soft = 0, g_fx_cells_seen = 0;
 constexpr int kMaxSprites = 96;
 EngineSpriteDraw g_sprites[kMaxSprites];
 int g_sprite_n = 0;
+// The last completed frame's list: readers outside the world pass (the Lua tick runs after the per-frame
+// reset in ArmWorldComposite) match against it, together with the occlusion map snapshot of the same frame.
+EngineSpriteDraw g_sprite_snap[kMaxSprites];
+int g_sprite_snap_n = 0;
+// The world pass offset of that frame: WorldPassOffset reads the engine's area object, which is only set
+// during a pass (0 between frames), so the snapshot pair needs its own copy, taken at the captures.
+float g_blit_ox = 0, g_blit_oy = 0, g_world_ox_snap = 0, g_world_oy_snap = 0;
+float g_blit_st[4] = {};  // the world matrix of those blits, for the same readers (only valid mid-pass)
 SpriteWantFn g_sprite_want = nullptr;
 CaptureBeginFn g_cov_begin = nullptr;
 CaptureEndFn g_cov_end = nullptr;
@@ -461,6 +470,10 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       sd.hd = 0;
       sd.self_lit = (emit & 8) ? 1 : 0;
       sprite = !sd.self_lit;
+      // The transform these blits used (matrix and offset), for the readers between frames: the engine's
+      // own copies are only valid during the pass.
+      WorldMatrix(g_blit_st);
+      WorldPassOffset(&g_blit_ox, &g_blit_oy);
     }
   }
   // Sprite replacement: the first cell of a creature blit the module wants (HD sprites).
@@ -603,6 +616,14 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       g_rep_end(rep_cell, rep_blit, true, 0);
       g_cov_end();
     }
+  }
+  // Occlusion map (issue #2): the creature's own pixels, then its draw slot where those pixels are
+  // opaque, so particle effects can stay behind a creature the engine drew in front of them. Same
+  // re-draw as the coverage capture (normal blend, wall clipping included), into our own scratch target.
+  if (sprite && g_scratch_ok && OcclusionWanted() && OcclusionReady()) {
+    EngineFlushBatch();
+    if (OcclusionBegin(g_sprite_n - 1, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
+      redraw(true, flags & ~(0x208u | 0x20000000u), OcclusionIdPass);
   }
   if (mark) {
     EngineFlushBatch();
@@ -756,8 +777,27 @@ void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end) {
 }
 
 const EngineSpriteDraw* SpriteDraws(int* n) {
+  // This frame's list only: a frame with no creature blit is empty. (Handing out the last completed
+  // frame's list here instead gave the lighting composite stale draws whenever no creature was in view,
+  // e.g. the map scrolled away from the party: their info quads and key shadows stayed on screen at the
+  // old screen spots. Readers between frames use SpriteDrawsSnapshot.)
   *n = g_sprite_n;
   return g_sprites;
+}
+
+// The last completed frame's list with the offset that pairs with it (the probes read both between
+// frames, where WorldPassOffset is 0 and the live list is the one being filled or already reset).
+const EngineSpriteDraw* SpriteDrawsSnapshot(int* n, float* ox, float* oy) {
+  *n = g_sprite_snap_n;
+  *ox = g_world_ox_snap;
+  *oy = g_world_oy_snap;
+  return g_sprite_snap;
+}
+
+void WorldTransformSnapshot(float* st, float* ox, float* oy) {
+  memcpy(st, g_blit_st, 4 * sizeof(float));
+  *ox = g_world_ox_snap;
+  *oy = g_world_oy_snap;
 }
 
 void FxSurfaceStats(uint64_t* blits, uint64_t* pure, uint64_t* softened, uint64_t* cells) {
@@ -1065,7 +1105,14 @@ void ArmWorldComposite() {
   g_glow_dropped = 0;
   g_fx_cell = 0;
   g_fx_n = 0;
+  if (g_sprite_n > 0) {  // the completed frame's list, for the readers between frames (once per frame)
+    memcpy(g_sprite_snap, g_sprites, size_t(g_sprite_n) * sizeof(EngineSpriteDraw));
+    g_sprite_snap_n = g_sprite_n;
+    g_world_ox_snap = g_blit_ox;
+    g_world_oy_snap = g_blit_oy;
+  }
   g_sprite_n = 0;
+  OcclusionFrameStart();  // the slot buffer is empty for the new frame's creature blits
 }
 
 }  // namespace pstf::engine
