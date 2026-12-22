@@ -37,11 +37,25 @@ end
 -- The magnifier's own layout, run by the button's enabled every frame while this menu is on the stack: its spot
 -- (the right end of the bottom bar where it always was) must not depend on the 'Empty' label running.
 -- PSTF_REVEAL is align left top with no size of its own (like PSTF_TBC), so item areas are screen px.
+-- The classic bar's combat mode plaque sits at this end of the bar (right of the Quickloot bar): the magnifier
+-- goes right of it then, an 8 px gap instead of touching, its centre on the Quickloot bar's centre (10 px up
+-- from the plaque's row). Where that would pass the screen's edge (a screen too narrow for plaque + magnifier
+-- side by side) it lifts 40 px above the plaque instead. BG3 (the plaque is at the bar's left corner) and no
+-- HUD (pstfBg3 nil): the magnifier stays 6 px over the bar.
 function pstfRevealLayout()
 	if not Infinity_IsMenuOnStack('PSTF_REVEAL') then return false end
 	local sw, sh = Infinity_GetScreenSize()
 	local ox, oy = math.floor((sw - 1024) / 2), sh - 125
-	Infinity_SetArea('pstfReveal', ox + 986, oy, 34, 34)
+	local x, y = ox + 986, oy
+	if pstfBg3 == false and pstfModeAt then
+		local gx = pstfModeAt[1] + pstfModeAt[3] + 8  -- right of the plaque, a clear gap
+		if gx + 34 <= sw - 2 then
+			x, y = gx, oy - 10  -- centre on the Quickloot bar's centre
+		else
+			y = oy - 40         -- too narrow for the two side by side: above the plaque
+		end
+	end
+	Infinity_SetArea('pstfReveal', x, y, 34, 34)
 	return pstfRevealShown()
 end
 -- The label's enabled, so it runs every frame while this menu is on the stack: it puts the hint beside the cursor.

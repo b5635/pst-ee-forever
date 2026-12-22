@@ -552,8 +552,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_Attached(id)` (PST attached spell objects: ticks to each end); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
 - Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR
-  (BG3 layout: the bar's top-left corner, left of the turn strip and of the centred 690 px Quickloot bar -- it never moves while that
-  bar opens and closes; classic: the turn strip's right end, the group lifts above an open bar; 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
+  (BG3 layout: the bar's top-left corner, left of the turn strip and of the centred 690 px Quickloot bar; classic: right of that
+  bar's right edge, 6 px clear at its own spot -- in both it never moves while the bar opens and closes (the classic
+  group lifts above an open bar, the plaque does not); 150x22; art `make_hud_bams.py --only PFMODE` = the bronze plaque, the words
   "Turn-based combat"/"Real-time combat" are label `pstfModeText` (VOLLKORN, `pstfModeText()`/`pstfModeColor()`); hidden while the attack
   die's box shows (`pstfModeShown()`: its fill is see-through and it covers the spot; the box stays ~2.75 s per roll, so tests click only
   when `pstfModeShown()` and run without AUTOPARTY); a click plays
@@ -566,6 +567,28 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Journal/bestiary popups out of a fight (`[tbc] hide_journal`, 1): the engine's journal menus (vanilla `JOURNAL`,
+  Book of Torment's `JOURNAL_NEW` family: `_MODE`, `_BESTIARY`, `_ORIGINAL` skins over it, plus the original-skin
+  `JOURNAL_ORIGINAL`) cover the fight HUD. While a
+  turn-based fight runs, `pstfJournalWatch()` (hud.cpp, called from `pstfHudGuard` every frame) steps them out: when
+  the journal is the engine's screen (the button opened it, `e:GetActiveEngine() ~= e:GetEngineWorld()`) one more
+  `OnLeftPanelButtonClick(2)` closes it the engine's own way -- screen and every menu over it; popping the menus alone
+  leaves the engine screen up, a black frozen screen with the fight paused for good (the bug this replaced). The click
+  goes only while the journal screen is the active engine (the button toggles: a click on the world screen would open
+  it); a menu-only journal (pushed without a screen, or menus left over the world) is popped. Nothing comes back until
+  the world screen is active again (the fight can end with the inventory, a load or the death screen up). Everything hidden is remembered in `pstfJournalHidden` (the
+  order found) and comes back when the fight ends or the option goes off (live: `tbc.hide_journal`, under the Combat
+  HUD feature): the journal button again plus the tabs over it, or the menus pushed back bottom first. Logs
+  `hud: journal/bestiary hidden while the fight runs: ...` / `hud: journal/bestiary back after the fight: ...`.
+  Engine facts (`tests\ingame\journal_toggle.lua` maps them): the journal button is left panel 2 and it toggles -- a
+  second click closes the screen back to world; the bestiary tab does not survive a close (a re-open shows the book
+  only, hence the tabs pushed back over it). The engine's `JOURNAL` menu's onopen pushes the BotN skin
+  (`SkinsOptionsSliders[3][6]`, `JOURNAL_NEW` or `JOURNAL_ORIGINAL`) and the journal's Bestiary button pushes
+  `JOURNAL_NEW_BESTIARY`; a fight does not start while the journal screen is up ("fight waits while a menu screen is
+  up"). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
+  -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_journal: ok|TEST FAIL' -Close -Timeout 400` (its step 5
+  switches the option off mid-run: the toggle check); the player's path with shots: `tests\ingame\journal_visual.lua`
+  (`journal_probe.lua` maps the left-panel buttons to menu names).
 - Hover card vs the engine's name/health over the head (`[tbc] hover_card` 0/1/2 never/fights/always, `head_text` 0 never /
   1 only where the card does not show that creature, `hover_subtitle` (class / Hostile line, off), `hover_level` ("Lv. N", off), `round_title` (off); rules `HoverCardShows`/`HeadTextShows` in hover.h): the engine draws that text in the
   UI pass (`uiHandleTooltip` -> `CInfGame::RenderCharacterTooltip`, call 140457DA8 redirected, `engine::InstallHeadTextFilter`;
@@ -770,8 +793,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   clears without the rolls' Tick):
   Baldur.lua switches in the in-game panel (`PanelLuaKeys()` in options_logic, fields in `engine/game_options.*`: write the CInfGame
   field + `Infinity_SetINIValue`), the Reveal details button (`[tbc] reveal_button`, `worldScreen:SetHighlightEnabled`, CIRCBUTT 10/15),
-  the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: the group
-  lifts above; `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
+  the mode button staying put for an open WORLD_QUICKLOOT (BG3: the bar's left corner, 15 px clear of it; classic: right of
+  its right edge, 6 px clear at its own spot while the rest of the classic group lifts above the open bar, the Reveal
+  magnifier right of the plaque with an 8 px gap and its centre on the bar's (above the plaque only on a screen too narrow
+  for the two side by side); `pstfQuickLootRect`; log `lua note: hud: Quickloot bar ...`), empty containers outlined
   grey (`[locks] container_colors`, `engine/containers.*` on Render's one OutlinePoly call; rule
   `ContainerOutlineColor`; the grey 0x808080), pointing at an empty one says so with 'Empty' beside the cursor
   (the engine's pick, CGameArea +0x244, `TakeHoveredContainer`; the hint's own tick handler "container hint",

@@ -55,6 +55,7 @@ function pstfMenuSync(name, want, top)
 	return false
 end
 function pstfHudGuard()
+	pstfJournalWatch()
 	if pstfHudRaising then pstfHudAfterOpen() end
 	local bar = Infinity_IsMenuOnStack('WORLD_ACTIONBAR_LEFT') and true or false
 	local world = e:GetActiveEngine() == worldScreen
@@ -342,6 +343,68 @@ function pstfDiceDieFrame()
 end
 )LUA";
 
+// The journal/bestiary watch ([tbc] hide_journal): a chunk of its own, kLua is at the string-literal limit.
+const char* kLuaJournal = R"LUA(
+-- The journal and bestiary popups (vanilla JOURNAL, Book of Torment's JOURNAL_NEW family) cover the fight HUD:
+-- while a turn-based fight runs ([tbc] hide_journal) they step out of the way. The journal button is a toggle on
+-- the engine's left panel: when the journal is the engine's screen (the button opened it) one more click closes
+-- it the engine's own way, screen and every menu over it -- popping the menus alone leaves the engine screen up,
+-- a black frozen screen with the fight paused for good. A menu-only journal is popped. Everything hidden is
+-- remembered (pstfJournalHidden, the order found) and comes back when the fight ends or the option goes off:
+-- the journal button again plus the tabs over it, or the menus pushed back bottom first for a menu-only hide.
+local PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}
+pstfJournalHidden = nil
+pstfJournalScreen = nil
+function pstfJournalWatch()
+	if pstfTbc.on and pstfTbc.hideJournal and #pstfTbc.cards > 0 then
+		local up = {}
+		for _, name in ipairs(PSTF_JOURNAL_MENUS) do
+			if Infinity_IsMenuOnStack(name) then table.insert(up, name) end
+		end
+		if #up > 0 then
+			if not pstfJournalHidden then
+				pstfJournalHidden = up
+				pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()
+			else
+				for _, name in ipairs(up) do
+					local known = false
+					for _, v in ipairs(pstfJournalHidden) do
+						if v == name then known = true end
+					end
+					if not known then table.insert(pstfJournalHidden, name) end
+				end
+			end
+			-- the toggle click only while the journal screen is really up: the button toggles, so a click with the
+			-- world screen already back (a menu-only journal opened later in the fight, or a close that has not
+			-- landed yet) would open the journal instead of closing it; menus over the world are popped
+			if e:GetActiveEngine() ~= e:GetEngineWorld() then
+				e:GetActiveEngine():OnLeftPanelButtonClick(2)
+			else
+				for _, name in ipairs(up) do Infinity_PopMenu(name) end
+			end
+			if PSTF_Note then PSTF_Note('hud: journal/bestiary hidden while the fight runs: ' .. table.concat(pstfJournalHidden, ', ')) end
+		end
+	elseif pstfJournalHidden then
+		-- back only on the world screen: the fight can end with another screen up (inventory, a load, death), and
+		-- the journal button there would open the journal over it; it waits until the world is back
+		if e:GetActiveEngine() ~= e:GetEngineWorld() then return end
+		if pstfJournalScreen then
+			e:GetActiveEngine():OnLeftPanelButtonClick(2)  -- the engine opens the journal screen again, book and skin with it
+			for k = #pstfJournalHidden, 1, -1 do  -- then the tabs over it, bottom first
+				local name = pstfJournalHidden[k]
+				if name ~= 'JOURNAL' and name ~= 'JOURNAL_NEW' and name ~= 'JOURNAL_ORIGINAL' then
+					Infinity_PushMenu(name)
+				end
+			end
+		else
+			for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end
+		end
+		if PSTF_Note then PSTF_Note('hud: journal/bestiary back after the fight: ' .. table.concat(pstfJournalHidden, ', ')) end
+		pstfJournalHidden, pstfJournalScreen = nil, nil
+	end
+end
+)LUA";
+
 const char* kLuaBar = R"LUA(
 -- BG3 hotbar: the turn-based moves, then all weapons, spells, quick items and abilities of the active
 -- party member (in a fight) or of the selection (out of one, with the BG3 layout), from the engine's
@@ -585,7 +648,8 @@ function pstfBarLayout(sw, sh)
 		local size, gap, sep = 40, 4, 14
 		local perRow = 18
 		local rows = math.max(1, math.ceil(n / perRow))
-		-- the whole group (hotbar rows, turn strip, End Turn, mode button) goes up above an open Quickloot bar
+		-- the group (hotbar rows, turn strip, End Turn) lifts above an open Quickloot bar so none of it is
+		-- obscured; the mode plaque stays put at its own spot right of the bar (below) and never lifts
 		local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0
 		local py = sh - 128 - lift
 		for row = 0, rows - 1 do
@@ -620,9 +684,13 @@ function pstfBarLayout(sw, sh)
 		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
 		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
-		pstfModeAt = {stripX + 576, stripY + 2, 150, 22}
-		area('pstfMode', stripX + 576, stripY + 2, 150, 22)
-		area('pstfModeText', stripX + 576, stripY + 2, 150, 22)
+		-- the mode plaque right of the Quickloot bar's right edge (690 px centred: floor((sw + 690) / 2)), 6 px
+		-- clear of it, at its own spot (sh - 126): the group lifts above an open bar, the plaque never moves.
+		-- Hidden while the attack die's box shows (pstfModeShown)
+		local mx = math.floor((sw + 690) / 2) + 6
+		pstfModeAt = {mx, sh - 126, 150, 22}
+		area('pstfMode', mx, sh - 126, 150, 22)
+		area('pstfModeText', mx, sh - 126, 150, 22)
 	end
 	for k = 1, PSTF_BAR do
 		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) end
@@ -642,8 +710,9 @@ end
 // The Quickloot bar's place (its own literal: MSVC caps one at 16 KB).
 const char* kLuaBar2 = R"LUA(
 -- The engine's Quickloot bar (WORLD_QUICKLOOT): 690x66, centred, right above the bottom bar (its onOpen offsets it by
--- -toolbarTop). nil while it is closed. The BG3 bar's mode plaque sits at the bar's left corner, out of the bar's way
--- without moving; the classic bar's group (hotbar, turn strip, mode button) lifts above it while it is open.
+-- -toolbarTop). nil while it is closed. Both mode plaques sit beside it without moving: BG3 at the bar's left
+-- corner, classic right of its right edge; the classic group lifts above it while it is open, the plaque stays
+-- put beside it.
 function pstfQuickLootRect(sw, sh)
 	if not Infinity_IsMenuOnStack('WORLD_QUICKLOOT') then return nil end
 	return {math.floor((sw - 690) / 2), sh - (toolbarTop or 85) - 66, 690, 66}
@@ -655,7 +724,7 @@ function pstfQlNote(ql)
 		if pstfBg3 then
 			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the mode button sits left of it, in place') or 'hud: Quickloot bar closed: the mode button is still in place')
 		else
-			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the bar group lifts above it') or 'hud: Quickloot bar closed: the bar group is back in place')
+			PSTF_Note(ql and ('hud: Quickloot bar open at y ' .. ql[2] .. ': the bar group lifts above it, the mode button sits right of it, in place') or 'hud: Quickloot bar closed: the mode button is still in place')
 		end
 	end
 end
@@ -1210,7 +1279,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
                   "\nPSTF_CARD_ICONS = " + std::to_string(kCardIcons) + "\nPSTF_CARD_PX = " + std::to_string(kCardIconPx) +
                   "\nPSTF_FALLS = " + std::to_string(kCardFalls) +
-                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaStatus + "`\n";
+                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfBarOpen = true pstfBarT = 0\"\n\tonclose \"pstfBarOpen = false\"\n";
@@ -1460,7 +1529,8 @@ std::string BuildHudLua(const HudView& v) {
     AppendEscaped(&s, val);
     s += "\"";
   };
-  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s", v.attacks_left, v.attacks_round, v.init_roll ? "true" : "false");
+  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s,hideJournal=%s", v.attacks_left, v.attacks_round,
+                v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false");
   s += b;
   s += ",floats={";
   for (const HudFloat& f : v.floats) {

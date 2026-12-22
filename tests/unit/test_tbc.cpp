@@ -1374,12 +1374,26 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(n == 2);
   CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
   CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
-  // the Quickloot bar (690 px, centred) never covers the BG3 mode plaque: it sits at the bar's left corner and does not
-  // move while the bar opens and closes; the classic bar's group lifts above an open one
+  // the Quickloot bar (690 px, centred) never covers either mode plaque and the plaque never moves while the bar
+  // opens and closes: BG3's sits at the bar's left corner, classic's right of the bar's right edge, 6 px clear.
+  // The classic group (hotbar, strip, End Turn) lifts above an open bar so none of it is obscured
   CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
   CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 150, 22)") != std::string::npos);
-  CHECK(m.find("my = ql[2] - 24") == std::string::npos);  // no vertical dodge: the plaque stays put
-  CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);
+  CHECK(m.find("my = ql[2] - 24") == std::string::npos);   // no vertical dodge: the plaque stays put
+  CHECK(m.find("local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0") != std::string::npos);
+  CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);   // the group lifts above an open bar
+  CHECK(m.find("area('pstfMode', mx, sh - 126, 150, 22)") != std::string::npos);  // the plaque never lifts
+  CHECK(m.find("math.floor((sw + 690) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar
+  // the journal and bestiary popups step out of a turn-based fight ([tbc] hide_journal): pstfHudGuard watches
+  // every frame, the ones open at the fight's start are remembered and pushed back after it (bottom first)
+  CHECK(m.find("PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}") != std::string::npos);
+  CHECK(m.find("function pstfHudGuard()\n\tpstfJournalWatch()") != std::string::npos);
+  CHECK(m.find("for k = #pstfJournalHidden, 1, -1 do Infinity_PushMenu(pstfJournalHidden[k]) end") != std::string::npos);
+  HudView hv;
+  hv.on = true;
+  CHECK(BuildHudLua(hv).find("hideJournal=true") != std::string::npos);
+  hv.hide_journal = false;
+  CHECK(BuildHudLua(hv).find("hideJournal=false") != std::string::npos);
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
   CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");
@@ -1411,7 +1425,18 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.attacks_round = 2;
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
-  CHECK(lua.find(",atk=1,atkRound=2,ini=false,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  CHECK(lua.find(",atk=1,atkRound=2,ini=false,hideJournal=true,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
+  CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
+  CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);
+  // the toggle click only while the journal screen is up (a click on the world screen would open it), and
+  // nothing comes back until the world screen is (the fight can end under the inventory, a load, death)
+  const size_t watch = m.find("function pstfJournalWatch()");
+  CHECK(watch != std::string::npos);
+  CHECK(m.find("if e:GetActiveEngine() ~= e:GetEngineWorld() then\n\t\t\t\te:GetActiveEngine():OnLeftPanelButtonClick(2)", watch) !=
+        std::string::npos);
+  CHECK(m.find("if e:GetActiveEngine() ~= e:GetEngineWorld() then return end", watch) != std::string::npos);
+  CHECK(m.find("for k = #pstfJournalHidden, 1, -1 do  -- then the tabs over it, bottom first", watch) != std::string::npos);
 }
 
 #include "modules/tbc/status.h"
