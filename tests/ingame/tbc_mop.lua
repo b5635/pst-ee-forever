@@ -19,7 +19,7 @@ function pstfTestTick()
 		return
 	end
 	if frames < 5 then return end
-	if hp(foe) > 0 and hp(foe) < 500 then PSTF_SetHp(foe, 1000) end
+	if hp(foe) > 0 and hp(foe) < 500 then PSTF_SetHp(foe, 1000, 1000) end
 	for i = 0, 5 do
 		local p = PSTF_PartyId(i)
 		if p and p ~= -1 and hp(p) > 0 and hp(p) < 40 then PSTF_SetHp(p, 80) end
@@ -46,7 +46,7 @@ function pstfTestTick()
 	if h > 0 and h < 1000 then
 		hits = hits + 1
 		PSTF_Note(string.format('tbc_mop: hit %d for %d', hits, 1000 - h))
-		PSTF_SetHp(foe, 1000)
+		PSTF_SetHp(foe, 1000, 1000)
 	end
 	if cur == 20 and frames - lastClick > 40 then
 		clicks = clicks + 1

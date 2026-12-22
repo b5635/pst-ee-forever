@@ -132,7 +132,9 @@ struct WalkProbe {
   int last_x = 0, last_y = 0;  // position before its last step
 };
 bool GetWalkProbe(int32_t id, WalkProbe* out);
-void SelectOnly(int32_t id, bool sound = false);  // -1: select nobody; sound: its selection line
+// -1: select nobody; sound: its selection line; keep_cursor: a spell's target cursor stays up (SelectToolbar resets it)
+void SelectOnly(int32_t id, bool sound = false, bool keep_cursor = false);
+int Orderable(int32_t id);  // the engine's CGameSprite::Orderable: 1 the player may command it, 0 not, -1 unknown
 void SelectSet(const std::vector<int32_t>& ids);  // exactly these party members selected (no sound)
 
 // Sub-tick draw state (symbols.h "frame interpolation"). draw_x/draw_y are the integer positions the

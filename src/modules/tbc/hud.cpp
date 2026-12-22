@@ -40,7 +40,7 @@ end
 if Infinity_OnPortraitLClick and not pstfOrigPortraitL then
 	pstfOrigPortraitL = Infinity_OnPortraitLClick
 	Infinity_OnPortraitLClick = function(n)
-		if pstfTbc.on and n ~= pstfTbc.slot then return end
+		if pstfTbc.on and (n ~= pstfTbc.slot or pstfTbc.locked or pstfTbc.busy) then return end
 		return pstfOrigPortraitL(n)
 	end
 end
@@ -155,23 +155,25 @@ function pstfMoveText()
 	return pstfTx('tbc.move_ft', math.floor(pstfTbc.move + 0.5), math.floor(pstfTbc.maxMove + 0.5))
 end
 function pstfActionText()
-	if pstfTbc.acting then return pstfTx('tbc.action_busy') end
+	if pstfTbc.acting or pstfTbc.busy then return pstfTx('tbc.action_busy') end
 	if pstfTbc.used then return pstfTx('tbc.action_none') end
 	return pstfTx('tbc.action_free')
 end
-function pstfActionFree() return pstfParty() and not pstfTbc.used and not pstfTbc.acting end
-function pstfActionGone() return pstfParty() and (pstfTbc.used or pstfTbc.acting) end
+function pstfWorking() return pstfTbc.acting or pstfTbc.busy end
+function pstfActionFree() return pstfParty() and not pstfTbc.used and not pstfWorking() end
+function pstfActionGone() return pstfParty() and (pstfTbc.used or pstfWorking()) and true or false end
+function pstfEndTurnOff() return pstfTbc.canEnd == false end
 function pstfAttacksOn() return pstfParty() and (pstfTbc.atk or -1) >= 0 and (pstfTbc.acting or not pstfTbc.used) end
 function pstfAttacksText() return pstfTx('tbc.attacks', pstfTbc.atk or 0) end
 function pstfFloat(i) return pstfTbc.on and pstfTbc.floats and pstfTbc.floats[i] or nil end
 function pstfFloatOn(i) return pstfFloat(i) ~= nil end
 function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
 function pstfCardClick(i) local c = pstfCard(i) if c and PSTF_CenterOn then PSTF_CenterOn(c.id) end end
-function pstfActionReady() return pstfParty() and not pstfTbc.used end
+function pstfActionReady() return pstfParty() and not pstfTbc.used and not pstfTbc.busy end
 -- turn strip icons (tools/make_hud_bams.py): green gem = action available, turning hourglass = in progress,
 -- red gem = no action left; the bars' fill BAMs hold one frame per 2 % (frame 0..50), so the texture never stretches
-function pstfActWaitOn() return pstfParty() and pstfTbc.acting == true end
-function pstfActNoOn() return pstfParty() and pstfTbc.used and not pstfTbc.acting end
+function pstfActWaitOn() return pstfParty() and pstfWorking() == true end
+function pstfActNoOn() return pstfParty() and pstfTbc.used and not pstfWorking() end
 function pstfHourglassFrame() return math.floor(Infinity_GetClockTicks() / 85) % 24 end
 function pstfShareFrame(v, max)
 	if not max or max <= 0 then return 0 end
@@ -552,12 +554,13 @@ function pstfBarTip(k)
 end
 function pstfBarUsable(k)
 	local e = pstfBarEntry(k)
-	if e == nil or not e.on then return false end
+	if e == nil or not e.on or (pstfTbc.on and pstfTbc.busy) then return false end
 	if e.move then return pstfTbc.on and pstfMv[e.id] == true end
 	if pstfTbc.on then return not pstfTbc.used end
 	return true
 end
 function pstfBarClick(k)
+	if pstfTbc.on and pstfTbc.busy then return end
 	local e = pstfBarEntry(k)
 	if not e or not e.on then return end
 	if e.move then
@@ -571,6 +574,7 @@ function pstfBarClick(k)
 end
 -- Right-click: the description, as the engine's own bar shows it (spell / item description), or ours (maneuvers).
 function pstfBarRClick(k)
+	if pstfTbc.on and pstfTbc.busy then return end -- the engine's bar is empty while nobody is selected
 	local e = pstfBarEntry(k)
 	if not e then return end
 	if e.move then
@@ -1302,7 +1306,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
   m += Label("pstfMoveText", "pstfParty()",
              "\t\ttext lua \"pstfMoveText()\"\n\t\ttext style \"normal\"\n\t\ttext color lua \"0xFFFFFF\"\n\t\talign center center\n");
   m += "\tbutton\n\t{\n\t\tname \"pstfEndTurn\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfParty()\"\n"
-       "\t\tbam \"PFENDTRN\"\n\t\ttooltip lua \"pstfTx('tbc.end_turn_tip')\"\n\t\taction \"PSTF_EndTurn()\"\n\t}\n";
+       "\t\tbam \"PFENDTRN\"\n\t\tgreyscale lua \"pstfEndTurnOff()\"\n\t\ttooltip lua \"pstfTx('tbc.end_turn_tip')\"\n\t\taction \"PSTF_PlayerEndTurn()\"\n\t}\n";
   m += "\tbutton\n\t{\n\t\tname \"pstfMode\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfModeShown()\"\n"
        "\t\tbam \"PFMODE\"\n\t\ttooltip lua \"pstfModeTip()\"\n\t\taction \"pstfModeClick()\"\n\t}\n";
   m += Label("pstfModeText", "pstfModeShown()",
@@ -1529,7 +1533,8 @@ std::string BuildHudLua(const HudView& v) {
     AppendEscaped(&s, val);
     s += "\"";
   };
-  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,ini=%s,hideJournal=%s", v.attacks_left, v.attacks_round,
+  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,locked=%s,busy=%s,canEnd=%s,ini=%s,hideJournal=%s", v.attacks_left, v.attacks_round,
+                v.locked ? "true" : "false", v.busy ? "true" : "false", v.can_end ? "true" : "false",
                 v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false");
   s += b;
   s += ",floats={";

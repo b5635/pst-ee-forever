@@ -170,6 +170,7 @@
 @tbc.turn_of_end = ~Runde {0}: {1} ist am Zug (Ende beendet den Zug)~
 @tbc.swarm_turn = ~Runde {0}: {1} x {2} handeln gemeinsam~
 @tbc.turn_lost = ~{0} kann nicht handeln: Zug verloren~
+@tbc.turn_own = ~{0} handelt in diesem Zug auf eigene Faust~
 @tbc.who_party = ~Gruppenmitglied {0}~
 @tbc.who_ally = ~Verbündeter {0}~
 @tbc.who_enemy = ~Feind {0}~

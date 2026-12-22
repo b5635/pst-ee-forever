@@ -74,6 +74,9 @@ struct HudView {
   int slot = -1;               // party slot whose turn it is (-1: not a party turn)
   double move_ft = 0, max_ft = 0;
   bool action_used = false, acting = false;
+  bool locked = false;         // a party member's turn that is not the player's: no controls at all; Lua pstfTbc.locked
+  bool busy = false;           // no orders until what is running is over: the hotbar is grey; Lua pstfTbc.busy
+  bool can_end = true;         // End Turn works now (grey otherwise); Lua pstfTbc.canEnd
   int attacks_left = -1;       // swings left this round (-1: not known)
   int attacks_round = 0;       // swings this round (APR, alternating for 1.5 etc.)
   std::vector<HudFloat> floats;

@@ -183,6 +183,7 @@
 @tbc.turn_of_end = ~Round {0}: turno di {1} (il tasto Fine lo termina)~
 @tbc.swarm_turn = ~Round {0}: {1} x {2} agiscono insieme~
 @tbc.turn_lost = ~{0} non può agire: turno perso~
+@tbc.turn_own = ~{0} agisce per conto proprio in questo turno~
 @tbc.who_party = ~membro del gruppo {0}~
 @tbc.who_ally = ~alleato {0}~
 @tbc.who_enemy = ~nemico {0}~

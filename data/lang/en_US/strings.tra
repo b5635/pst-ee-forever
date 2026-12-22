@@ -185,6 +185,7 @@
 @tbc.turn_of_end = ~Round {0}: {1}'s turn (End key ends it)~
 @tbc.swarm_turn = ~Round {0}: {1} x {2} act together~
 @tbc.turn_lost = ~{0} cannot act: turn lost~
+@tbc.turn_own = ~{0} acts on their own this turn~
 @tbc.who_party = ~party member {0}~
 @tbc.who_ally = ~ally {0}~
 @tbc.who_enemy = ~enemy {0}~
@@ -841,6 +842,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.path_glow.text = ~The move preview on your turn is drawn as light on the floor, under the creatures. Off draws plain lines on top of everything.~
 @row.tbc.too_far.label = ~"Too far!" warning~
 @row.tbc.too_far.text = ~Aim at someone you can't reach with the feet you have left and the line turns red with "Too far!", and the click costs nothing. Without it the order just waits, because the game won't walk you past your budget.~
+@row.tbc.turn_lock.label = ~No orders out of turn~
+@row.tbc.turn_lock.text = ~Someone who is scared, confused, stunned or otherwise out of your control shows no hotbar, no End Turn and no move line. They do their thing and the turn ends by itself. End Turn and new orders also wait until an attack or spell is completely over. Off, you can end a turn while missiles are still flying.~
 @row.tbc.battle_music.label = ~Keep the battle music going~
 @row.tbc.battle_music.text = ~The battle theme plays for the whole fight instead of dropping out between turns.~
 @row.tbc.no_push.label = ~No pushing in fights~
@@ -1092,6 +1095,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.camera_smooth = ~With [smooth] interpolation on, follow the position the creature is DRAWN at, once per drawn frame: the camera eases onto the creature by real time, then locks on so it stands still on screen while it walks. 0 = the camera keeps its tick-rate motion (jaggy running against interpolated movers).~
 @ini.tbc.hover_engine_hits = ~The chance to hit next to the cursor comes from the game's own attack roll, so luck, armor against your weapon's damage type, range and the rest all count. 0 = the mod works it out from THAC0 and AC alone.~
 @ini.tbc.too_far = ~A spell, item or attack at someone out of reach says "Too far!" and costs nothing. While you aim, the line shows where the character will walk to first. 0 = the order just waits.~
+@ini.tbc.turn_lock = ~A party member you can't command (scared, confused, berserk, charmed, stunned, held...) shows no controls on their turn: they do what the game makes them do and the turn ends by itself. End Turn and new orders also wait until an attack or spell is completely over, missiles in the air included. 0 = you can click and end the turn at any time.~
 @ini.tbc.click_through = ~The mouse goes through the health bar, the damage numbers and the other text over the world, so you can click who is under it.~
 @ini.tbc.path_glow = ~The movement line is drawn on the floor with light running along it. 0 = plain lines on top of everything.~
 @ini.tbc.combat_sight = ~Line of sight to everyone in the fight: combatants out of the party's view are shown (fog lifts around them) until the fight ends.~

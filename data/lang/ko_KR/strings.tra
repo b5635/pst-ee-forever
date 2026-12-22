@@ -170,6 +170,7 @@
 @tbc.turn_of_end = ~{0}라운드: {1}의 차례 (End 키로 종료)~
 @tbc.swarm_turn = ~{0}라운드: {1} x {2} 함께 행동~
 @tbc.turn_lost = ~{0} 행동 불가: 턴을 잃음~
+@tbc.turn_own = ~{0}: 이번 턴에는 스스로 행동함~
 @tbc.who_party = ~동료 {0}~
 @tbc.who_ally = ~아군 {0}~
 @tbc.who_enemy = ~적 {0}~

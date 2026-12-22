@@ -426,12 +426,23 @@ bool IsSelected(int32_t id) {
   return p && R<int32_t>(p + sym::kOffSpriteSelected) != 0;
 }
 
-void SelectOnly(int32_t id, bool sound) {
+int Orderable(int32_t id) {
+  static const int ok = [] {
+    for (const auto& s : sym::kAll)
+      if (s.rva == sym::kRvaOrderable) return CheckSymbol(s) ? 1 : 0;
+    return 0;
+  }();
+  const uint64_t p = ok ? LookupSprite(id) : 0;
+  if (!p) return -1;
+  return reinterpret_cast<int64_t(__fastcall*)(uint64_t, int32_t)>(Va(sym::kRvaOrderable))(p, 0) != 0 ? 1 : 0;
+}
+
+void SelectOnly(int32_t id, bool sound, bool keep_cursor) {
   const uint64_t g = SelectOk() && SpritesAvailable() ? Game() : 0;
   if (!g) return;
   reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaUnselectAll))(g);
   if (id != -1) reinterpret_cast<int64_t(__fastcall*)(uint64_t, int32_t, uint8_t)>(Va(sym::kRvaSelectChar))(g, id, sound ? 1 : 0);  // SelectCharacter(id, playSound) lin 36A1A0 L110
-  reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaSelectToolbar))(g);
+  if (!keep_cursor) reinterpret_cast<void(__fastcall*)(uint64_t)>(Va(sym::kRvaSelectToolbar))(g);
 }
 
 void SelectSet(const std::vector<int32_t>& ids) {

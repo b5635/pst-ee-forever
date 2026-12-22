@@ -183,6 +183,7 @@
 @tbc.turn_of_end = ~第 {0} 轮：{1} 的回合（按 End 键结束）~
 @tbc.swarm_turn = ~第 {0} 轮：{1} x {2} 一起行动~
 @tbc.turn_lost = ~{0} 无法行动：失去回合~
+@tbc.turn_own = ~{0} 本回合自行行动~
 @tbc.who_party = ~队员 {0}~
 @tbc.who_ally = ~盟友 {0}~
 @tbc.who_enemy = ~敌人 {0}~

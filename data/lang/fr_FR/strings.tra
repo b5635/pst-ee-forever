@@ -170,6 +170,7 @@
 @tbc.turn_of_end = ~Round {0} : au tour de {1} (la touche Fin le termine)~
 @tbc.swarm_turn = ~Round {0} : {1} x {2} agissent ensemble~
 @tbc.turn_lost = ~{0} ne peut pas agir : tour perdu~
+@tbc.turn_own = ~{0} agit de son propre chef ce tour-ci~
 @tbc.who_party = ~membre du groupe {0}~
 @tbc.who_ally = ~allié {0}~
 @tbc.who_enemy = ~ennemi {0}~

@@ -49,6 +49,7 @@ local function spots()  -- it walks about in its own turns
 	return spot.mid and spot.near
 end
 
+local othersTurn = false
 function pstfTestTick()
 	frames = frames + 1
 	if frames == 2 then
@@ -69,6 +70,7 @@ function pstfTestTick()
 		return
 	end
 	if cur ~= morte then
+		othersTurn = step == 'next'  -- as the last one in a round the new round shows a tick before the turn moves on
 		if isParty(cur) and frames % 10 == 0 then PSTF_EndTurn() end
 		if step ~= 'start' and step ~= 'next' then return fail('the turn ended in the middle') end
 		if frames > 6000 then fail('timeout') end
@@ -110,7 +112,7 @@ function pstfTestTick()
 		if frames - at > 260 then return fail('the cast never came') end
 	elseif step == 'end1' then
 		if frames - at == 60 then PSTF_EndTurn() step = 'next' end
-	elseif step == 'next' and round > round0 then
+	elseif step == 'next' and othersTurn and round > round0 then
 		-- 2. no feet left: walk them off, then stand in the middle distance
 		if not spots() then return fail('no spot round the foe') end
 		PSTF_EvalAs(morte, string.format('MoveToPoint([%d.%d])', spot.mid[1], spot.mid[2]), 1)
@@ -162,6 +164,7 @@ end
 -- the rest of the turns: step names without "next" in them fail above when the turn ends, so this part wraps it
 local inner = pstfTestTick
 local shown = 0
+local othersTurn2 = false
 function pstfTestTick()
 	if step ~= 'next2' and step ~= 'tire4' and step ~= 'attack4' and step ~= 'ui' then return inner() end
 	frames = frames + 1
@@ -169,10 +172,11 @@ function pstfTestTick()
 	if cur == -1 then return fail('the fight ended') end
 	if step == 'next2' then
 		if cur ~= morte then
+			othersTurn2 = true
 			if isParty(cur) and frames % 10 == 0 then PSTF_EndTurn() end
 			return
 		end
-		if round > round0 then
+		if othersTurn2 and round > round0 then
 			if not spots() then return fail('no spot round the foe') end
 			go('tire4')
 		end

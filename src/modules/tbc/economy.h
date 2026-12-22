@@ -104,6 +104,8 @@ inline bool IsInstantFree(uint16_t id) {
     // Text, sound, screen and cursor: FloatRebus, FadeToColor, FadeFromColor, SetPortalCursor, PlaySoundNotRanged,
     // MoveViewPoint, MoveViewObject, KillFloatMessage, FloatMessageRnd, FloatMessageFixed, VerbalConstant, the four
     // dither toggles, ExploreMapChunk, Explore, UndoExplore, CreateVisualEffect.
+    // DisplayStringPointLog (mods' scripts).
+    case 408:
     case 437: case 202: case 203: case 393: case 457: case 49: case 50: case 429: case 427: case 426: case 132:
     case 423: case 421: case 422: case 420: case 435: case 65: case 64: case 272:
     // Objects and scripts: SetCorpseEnabled, SetNumTimesTalkedTo, SinisterPoof, SendTrigger, Deactivate, Activate,
@@ -113,6 +115,8 @@ inline bool IsInstantFree(uint16_t id) {
     case 461: case 166: case 444: case 62: case 125: case 126: case 104: case 103: case 102: case 445: case 228:
     case 143: case 144: case 438: case 138: case 414: case 133: case 123: case 177: case 443: case 448: case 345:
     case 213: case 214: case 201: case 106: case 456:
+    // StorePartyLocations, RestorePartyLocations (a mod's ambush scripts: instant).
+    case 236: case 237:
     // Plot effects the engine applies at once (no swing, no cast: a script's Kill(Myself), a dialogue's Damage):
     // Kill, Damage, ApplySpell, FullHeal, FullHealEx; and the ones that leave the world (the fight hands back):
     // StartStore, StartCutSceneMode, EndCutSceneMode, StartCutScene, CutSceneId, TeleportParty, JoinParty,
@@ -182,10 +186,10 @@ inline bool IsWaitAction(uint16_t id) {
 }
 
 // The actions that ARE the turn's one action (G12, decided one by one): Attack, Dialogue, UseItem, ProtectObject,
-// StartDialog, ForceAttack (one real swing), RunningAttack (runs up, then the attack round: the run is movement).
+// StartDialog, ForceAttack (one real swing), AttackReevaluate (Attack that looks for a new target after a while), RunningAttack (runs up, then the attack round: the run is movement).
 inline bool IsTurnAction(uint16_t id) {
   switch (id) {
-    case 3: case 8: case 34: case 87: case 137: case 197: case 400: case 413:
+    case 3: case 8: case 34: case 87: case 134: case 137: case 197: case 400: case 413:
       return true;
     default:
       return false;
@@ -324,6 +328,10 @@ struct Economy {
   // after the Panic action). Its walk is not held after that action; the turn ends when its feet are spent or it
   // stands idle, not on the settle rule (a panicked thug stood still every turn of Horror).
   bool engine_driven = false;
+  // A party member the player cannot command (turn_control.h Control::Engine): `party` stays, the engine chooses what it
+  // does and the turn ends by itself. Never set for anyone else (their live state is engine_driven).
+  bool engine_controlled = false;
+  uint32_t engine_ticks = 0;  // ticks since the engine took the turn
   bool instant_free = true;  // [tbc] instant_free (G12); false = IsG12Action ones are the turn's action, as before
   static constexpr uint32_t kCosmeticTicks = 30;  // a timed cosmetic keeps an AI busy this long at most (2 s)
   // [tbc] stranded_end (S53): an AI out of feet whose script queues a walk again (its Attack's chase = MoveToObject,
@@ -342,6 +350,14 @@ struct Economy {
     act_action = 0;
     did_something = false;
     nudged = false;
+  }
+  // The engine takes a party turn, at its start or in the middle of it: what the player did before says nothing about
+  // the engine having chosen something.
+  void EngineTakes() {
+    engine_controlled = true;
+    engine_ticks = 0;
+    idle = 0;
+    did_something = false;
   }
   // A potion drunk on the inventory screen (InventoryUse said Spend): the action, used up at once.
   void SpendItem() {
@@ -438,7 +454,14 @@ struct Economy {
     idle = busy ? 0 : idle + dt;
     out.hold_walk = !MoveLeft() || (!party && action_used && !acting && !walk_only && !engine_driven);  // AI: no wandering off after it
     const bool spent = action_used && !acting && !MoveLeft();
-    if (party) {
+    if (party && engine_controlled) {
+      // Its behaviour is the turn: over when it has stood still for a moment after doing something, when it chose
+      // nothing at all, when its feet are spent, or at the AI's cap. Never while an action or a walk is in hand.
+      engine_ticks += dt;
+      out.end_turn = (!acting && !has_path &&
+                      (!MoveLeft() || idle >= (did_something ? kIdleTicks : kAiThinkTicks + kNudgeTicks))) ||
+                     engine_ticks >= 3 * round_ticks + kAiThinkTicks + kNudgeTicks;
+    } else if (party) {
       out.end_turn = spent && !has_path;
     } else {
       // A walk or flight in hand is not idling (its path search can take a few ticks: Berrog's RunAwayFromNoLeaveArea

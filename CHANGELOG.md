@@ -4,6 +4,23 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Fixed
+- **No more controls for someone you don't control** (issue #4). When a party member's turn comes up while they are
+  scared, confused, berserk, charmed or feebleminded, the hotbar, End Turn, the turn strip and the move line stay
+  hidden. They do whatever the game makes them do and the turn ends by itself. Someone stunned, asleep or held loses the
+  turn, also when it hits them halfway through it. If the effect runs out first, you get the rest of the turn back.
+- **End Turn waits until an action is over.** You could end a turn with Magic Missiles still in the air, or cut an
+  attack short. The button is now grey from the moment you give the order until the last swing or missile has landed,
+  and new orders wait as well. While a character is still walking up to the target you can change your mind. Spells that
+  ask for several targets still let you pick the next one or drop the rest.
+- Turn messages use the character's name. "party member 1 cannot act: turn lost" is now "Nameless One cannot act: turn
+  lost".
+- A confused character showed both "Confused" and "Confusion" over their head. Only "Confused" is left.
+- Three script actions that other mods use no longer cost a creature its action for the turn.
+- The new `[tbc] turn_lock` switch covers the first two. It is on by default, sits in both options windows and works live.
+
 ## v0.2.10 - 2026-12-21
 
 The mod speaks your language now, and three visual bugs players reported are fixed: particles drew over

@@ -666,6 +666,10 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"tbc.too_far", "\"Too far!\" warning",
        "Aim at someone you can't reach with the feet you have left and the line turns red with \"Too far!\", and the "
        "click costs nothing. Without it the order just waits, because the game won't walk you past your budget."},
+      {"tbc.turn_lock", "No orders out of turn",
+       "Someone who is scared, confused, stunned or otherwise out of your control shows no hotbar, no End Turn and no move "
+       "line. They do their thing and the turn ends by itself. End Turn and new orders also wait until an attack or spell "
+       "is completely over. Off, you can end a turn while missiles are still flying."},
       {"tbc.battle_music", "Keep the battle music going",
        "The battle theme plays for the whole fight instead of dropping out between turns."},
       {"tbc.no_push", "No pushing in fights",
@@ -989,6 +993,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.camera_follow", {"tbc.enabled"}},
       {"tbc.hover_engine_hits", {"tbc.enabled"}},
       {"tbc.too_far", {"tbc.enabled"}},
+      {"tbc.turn_lock", {"tbc.enabled"}},
       {"tbc.click_through", {"tbc.enabled"}},
       {"tbc.path_glow", {"tbc.enabled"}},
       {"tbc.combat_sight", {"tbc.enabled"}},
