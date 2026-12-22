@@ -287,6 +287,8 @@ struct State : Turn {
   CombatTextBook ct;
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
   StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
+  std::map<int32_t, CastSaid> ct_cast;  // per caster, the spell its last cast line named
+  std::map<int, std::string> tlk;       // strref -> text (TlkText)
   bool lie_down = true;              // [tbc] lie_down: unconscious creatures lie on the ground (SpriteUpdate)
   bool hide_journal = true;          // [tbc] hide_journal: journal/bestiary popups out of a turn-based fight (hud.cpp pstfJournalWatch)
   std::set<int32_t> asleep;          // those lying for it
@@ -686,6 +688,16 @@ void RegisterNames(const std::vector<int32_t>& ids) {
       code += "PSTF_SetName(" + std::to_string(id) + ", Infinity_FetchString(" + std::to_string(o.name_ref) + ")) ";
   }
   if (!code.empty()) engine::LuaDoString(code.c_str());
+}
+
+// A TLK text through the engine's Lua, fetched once per strref.
+const std::string& TlkText(int ref) {
+  if (!g.tlk.count(ref)) {
+    g.tlk[ref] = "";
+    const std::string r = std::to_string(ref);
+    engine::LuaDoString(("PSTF_SetTlk(" + r + ", Infinity_FetchString(" + r + "))").c_str());
+  }
+  return g.tlk[ref];
 }
 
 std::string HpText(int32_t id) {
@@ -3424,8 +3436,10 @@ bool OnFloater(const engine::FloaterInfo& f) {
     }
   } else if (g.rolls && f.text.compare(0, 8, "Critical") == 0) {
     // AttackCombatText says it
-  } else if (const std::string t = CleanFloaterText(f.text); !t.empty()) {
-    CtAdd(id, CtKind::Text, {t, kCtWhite});
+  } else {
+    bool cast = false;
+    const std::string t = CleanFloaterText(f.text, &cast);
+    if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, GetTickCount()};
   }
   ++g.ct_swallowed;
   return true;
@@ -3467,9 +3481,13 @@ void WatchStatuses() {
       for (const auto& [key, label] : have)
         if (key[0] != '#') quiet.insert(key);
     for (const StatusEvent& e : g.ct_status.Step(id, now, have, quiet)) {
-      CtAdd(id, e.on ? CtKind::StatusOn : CtKind::StatusOff, {e.label, kCtWhite});
       const bool cond = e.key[0] == '#';
-      Log("tbc: %s: %s %s %s", Who(id).c_str(), cond ? "condition" : "status", e.key.c_str() + (cond ? 1 : 0), e.on ? "on" : "off");
+      const auto cast = g.ct_cast.find(id);
+      const bool said = e.on && !cond && cast != g.ct_cast.end() && e.label[0] == '@' &&
+                        cast->second.Covers(TlkText(std::atoi(e.label.c_str() + 1)), GetTickCount());
+      if (!said) CtAdd(id, e.on ? CtKind::StatusOn : CtKind::StatusOff, {e.label, kCtWhite});
+      Log("tbc: %s: %s %s %s%s", Who(id).c_str(), cond ? "condition" : "status", e.key.c_str() + (cond ? 1 : 0), e.on ? "on" : "off",
+          said ? " (its own cast's line said the name: no second one)" : "");
     }
   }
   g.ct_status.EndLook();
@@ -5729,6 +5747,11 @@ int __cdecl LuaSetName(engine::LuaState* L) {
   g.names[static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1))] = engine::LuaStringArg(L, 2);
   return 0;
 }
+// PSTF_SetTlk(strref, text): the answer to TlkText.
+int __cdecl LuaSetTlk(engine::LuaState* L) {
+  g.tlk[static_cast<int>(engine::LuaNumberArg(L, 1, -1))] = engine::LuaStringArg(L, 2);
+  return 0;
+}
 // PSTF_WorldTicks() -> the world clock.
 int __cdecl LuaWorldTicks(engine::LuaState* L) {
   uint32_t t = 0;
@@ -6835,6 +6858,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_GroundFx", &LuaGroundFx);
   dev::AddLuaFunction("PSTF_WorldTicks", &LuaWorldTicks);
   dev::AddLuaFunction("PSTF_SetName", &LuaSetName);
+  dev::AddLuaFunction("PSTF_SetTlk", &LuaSetTlk);
   dev::AddLuaFunction("PSTF_EvalAs", &LuaEvalAs);
   dev::AddLuaFunction("PSTF_Regions", &LuaRegions);
   dev::AddLuaFunction("PSTF_RegionEnter", &LuaRegionEnter);

@@ -92,6 +92,23 @@ TEST_CASE("status watch: a covered spell is silent to its end; forgotten and loa
   CHECK(w.Step(1, 8, horror, {}).empty());
 }
 
+TEST_CASE("status watch: two spells of one name are said once, and end when the last one does") {
+  StatusWatch w;
+  const std::map<std::string, std::string> none, one = {{"SPWI102", "@5"}}, two = {{"SPWI102", "@5"}, {"SPWI102A", "@5"}},
+                                           other = {{"SPWI102A", "@5"}};
+  w.Step(3, 0, none, {});
+  auto e = w.Step(3, 20, two, {});  // both in one look
+  CHECK(e.size() == 1 && e[0].on && e[0].label == "@5");
+  CHECK(w.Step(3, 30, one, {}).empty());  // one of them ends, the name stays
+  CHECK(w.Step(3, 40, two, {}).empty());  // and a look later the sub-spell again
+  CHECK(w.Step(3, 50, other, {}).empty());
+  e = w.Step(3, 60, none, {});
+  CHECK(e.size() == 1 && !e[0].on && e[0].label == "@5");
+  w.Step(3, 70, two, {"SPWI102"});  // a silent one does not hide the other
+  e = w.Step(3, 80, none, {});
+  CHECK(e.size() == 1 && !e[0].on && e[0].key == "SPWI102A");
+}
+
 TEST_CASE("conditions: the hover card gets a label where the game has no word") {
   StatusIconView v;
   v.bam = "SP032C";

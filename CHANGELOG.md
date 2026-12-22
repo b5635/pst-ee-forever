@@ -21,6 +21,10 @@ New ini keys get their defaults the next time the game starts or the options win
   `[tbc] ice_knife`, on by default.
 
 ### Fixed
+- **Turns follow the cards at the top.** When several party members stood next to each other in the turn order, they
+  acted in party order instead of the initiative order the cards show. Now the next card is the next turn.
+- **Casting a buff on yourself shows its name once.** The cast put "Armor" over your head, then the buff put it there
+  again. Same for spells that work through a second spell of the same name.
 - **Confusion works in turn-based fights.** You could still give orders to a confused party member, attacks ordered
   before the confusion carried on, and confused enemies often just stood there turn after turn. Now the game's own
   confusion roll happens once every turn: the creature stands around, attacks whoever is near (friends too) or

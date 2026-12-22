@@ -167,11 +167,11 @@ void Director::FinishTurn(Combatant& c) {
     current_ = swarm_.front();
     return;
   }
-  // Another party member of the same group still to act keeps the group's turn.
-  for (auto& o : all_) {
-    if (o.active && !o.done_this_round && o.r.id != c.r.id && o.first_round <= round_ &&
-        InCurrentGroup(o)) {
-      Resume(o);
+  // Another party member of the same group still to act keeps the group's turn: the next one in initiative order, as
+  // the cards show it (all_ is the order they were recruited in: the party's).
+  for (Combatant* o : Sorted()) {
+    if (!o->done_this_round && o->r.id != c.r.id && o->first_round <= round_ && InCurrentGroup(*o)) {
+      Resume(*o);
       return;
     }
   }

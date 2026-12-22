@@ -135,7 +135,8 @@ inline FloaterParse ParseFloater(const std::string& text, bool in_damage) {
 
 // The engine's feedback lines over a creature lose its name (" Casts Magic Missile : Morte"): trimmed; a cast
 // keeps only the spell's name, as BG3 names the action.
-inline std::string CleanFloaterText(const std::string& text) {
+// *cast (optional) = it was a cast's line.
+inline std::string CleanFloaterText(const std::string& text, bool* cast = nullptr) {
   size_t a = 0, b = text.size();
   while (a < b && (text[a] == ' ' || text[a] == '	')) ++a;
   while (b > a && (text[b - 1] == ' ' || text[b - 1] == '	')) --b;
@@ -144,9 +145,21 @@ inline std::string CleanFloaterText(const std::string& text) {
   if (!casts.empty() && t.compare(0, casts.size(), casts) == 0) {
     const size_t c = t.find(" : ");
     t = t.substr(casts.size(), c == std::string::npos ? std::string::npos : c - casts.size());
+    if (cast) *cast = true;
   }
   return t;
 }
+
+// A cast on oneself: the cast's line over the caster said the spell's name, so the buff that starts from it does not say
+// it again. The effect may land a while after the cast (Shield 1.5 s); past this long the name is news again.
+constexpr uint32_t kCtCastSaidMs = 6000;
+struct CastSaid {
+  std::string name;
+  uint32_t t0 = 0;
+  bool Covers(const std::string& status, uint32_t now) const {
+    return !name.empty() && name == status && now - t0 < kCtCastSaidMs;
+  }
+};
 
 // Opacity of a line (all its parts), 0..1.
 inline double CtAlpha(uint32_t ms) {

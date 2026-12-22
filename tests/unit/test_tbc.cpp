@@ -172,6 +172,17 @@ TEST_CASE("tbc director: party group switching keeps unspent budgets") {
   CHECK(d.Current() == 10);
 }
 
+TEST_CASE("tbc director: turns follow the cards inside a party group, whatever order the members joined in") {
+  Director d(3, kRoundTicksPst);
+  d.Start({P(1, 20), P(2, 0), P(3, 60), P(4, 40), H(10, -50)}, 0);
+  CHECK((d.Order() == std::vector<int32_t>{3, 4, 1, 2, 10}));
+  for (int round = 0; round < 2; ++round)
+    for (int32_t id : d.Order()) {
+      CHECK(d.Current() == id);
+      CHECK(d.EndTurn(id));
+    }
+}
+
 TEST_CASE("tbc director: hostile between party members splits the groups") {
   Director d(3, kRoundTicksPst);
   d.Start({P(1, 50), H(10, 0), P(2, -50)}, 0);
