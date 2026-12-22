@@ -189,6 +189,13 @@ float SpriteLight(float l, float ambient, float lm, float gain, float ao_factor 
 // Sprite ambient occlusion (ao.bin GLA1: 255 open .. 0 enclosed; GemRB LIGHTING_PLAN 8.1.2, built for a
 // creature standing on the floor): nearest texel at (x, feet y), clamped, 0..1; 1 without a map.
 float AoAt(const SceneMap& ao, float x, float y);
+// The AO of a whole creature standing at (x, feet): the mean over the floor round its feet (an ellipse of kAoFootX x
+// kAoFootY px, soft at its edge). One value for all of its pixels: with the texel under each pixel's own column, a map
+// that jumps there (the floor beside a slab 0.18, the slab's top 1.0) drew a hard vertical line through the body.
+// Raised ground (over kAoRaised px, as wallAt) next to the feet hardly counts: the creature is not standing on it;
+// where all of it is raised (a platform) it is the ground.
+constexpr float kAoFootX = 24.0f, kAoFootY = 12.0f, kAoRaised = 6.0f, kAoRaisedWeight = 0.02f;
+float AoUnder(const SceneMap& ao, const SceneMap& height, float x, float feet);
 // Multiplier of a sprite pixel's ambient: 1 - (1 - ao) * strength (strength 0..1, sprite_ao).
 float SpriteAoFactor(float ao, float strength);
 

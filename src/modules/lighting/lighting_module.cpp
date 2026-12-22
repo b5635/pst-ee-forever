@@ -111,7 +111,7 @@ struct CompUni {
       emis_keep, bloom_strength, atmo, haze_colour, fx_boost, fringe, info, cov, shadow, sprites, ambient,
       shadow_strength, cov_valid, engine_tint, lm, lm_pool, lm_mean, lm_area, ao, sprite_ao, ao_texel, fxm,
       fxm_valid, normal_map, has_normals, height_max, split, split_mode, key_l, key_w, key_k, shadow_fill, n_cast;
-  int cast_a[32], cast_w[32], cast_h[32], sil, crowd_cov, emis_valid;
+  int cast_a[32], cast_w[32], cast_h[32], sil, crowd_cov, emis_valid, spr_ao;
 } g_cu = {};
 float g_height_max = 0;  // highest height of the area (layer view 9)
 float g_split = -1;      // wipe: viewport fraction (PSTF_LightSplit), < 0 off; sweeps from g_split_from
@@ -201,6 +201,7 @@ bool g_bloom_req = false;
 
 // Phase 2: sprite buffer.
 unsigned g_info_prog = 0, g_shadow_prog = 0;
+unsigned g_sprao_tex = 0;  // second target of the info pass: the AO of the creature drawn there (AoUnder)
 unsigned g_info_tex = 0, g_info_fbo = 0, g_cov_tex = 0, g_cov_fbo = 0, g_shadow_tex = 0, g_shadow_fbo = 0;
 int g_info_w = 0, g_info_h = 0, g_cov_w = 0, g_cov_h = 0, g_cov_prev_fbo = 0;
 bool g_cov_used = false;     // a creature's coverage was captured this frame
@@ -212,7 +213,7 @@ uint64_t g_fxm_draws = 0;
 int g_cov_mask[4] = {1, 1, 1, 1};  // the engine's colour write mask around a coverage draw
 bool g_sprites_valid = false;  // the info buffer holds this frame's creatures
 struct InfoUni {
-  int target, depth, map, rect, feet, mirror, lm, strength, hd, self;
+  int target, depth, map, rect, feet, mirror, lm, strength, hd, self, ao;
 } g_iu = {};
 int g_self_occluded = 0;  // probe: self-lit draws this frame a creature was drawn in front of
 struct ShadowUni {
@@ -511,6 +512,7 @@ uniform vec2 u_lmArea;     // area px the lightmap texture covers
 uniform sampler2D u_ao;    // ao.bin (R8, 1 = open), area px / u_aoTexel
 uniform float u_spriteAO;  // sprite_ao strength (0 = off)
 uniform float u_aoTexel;
+uniform sampler2D u_sprAo; // the creature's own AO, one value per creature (viewport px, as u_info)
 uniform sampler2D u_fxm;   // effect mask: rgb what untinted draws added, a their alpha (window px)
 uniform int u_fxmValid;
 uniform sampler2D u_normalMap;  // normal.bin (layer view 10)
@@ -656,7 +658,7 @@ vec4 shade(int mode) {
       ivec2 az = textureSize(u_ao, 0);
       float a = az.x > 1 ? texelFetch(u_ao, clamp(ivec2(floor(m / max(u_aoTexel, 1.0))), ivec2(0), az - ivec2(1)), 0).r : 1.0;
       g = vec3(a);
-      if (spr) g = vec3(0.55, 0.5, 0.6) * a;
+      if (spr) g = vec3(0.55, 0.5, 0.6) * texelFetch(u_sprAo, ivec2(floor(p)), 0).r;
     }
     return vec4(g, c.a);
   }
@@ -664,13 +666,8 @@ vec4 shade(int mode) {
     // LM as the sprite's ambient: the scene's darkening, plus what the lights add above the area ambient,
     // relative to the creature's own LM (lighting_logic SpriteLight).
     float lm = floor(si.g / 64.0) / 15.0;
-    float aof = 1.0;  // lighting_logic SpriteAoFactor(AoAt(x, feet)): enclosed spots take ambient away
-    if (u_spriteAO > 0.0) {
-      vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
-      ivec2 az = textureSize(u_ao, 0);
-      ivec2 at = clamp(ivec2(floor(vec2(m.x, m.y + si.r) / max(u_aoTexel, 1.0))), ivec2(0), az - ivec2(1));
-      aof = 1.0 - (1.0 - texelFetch(u_ao, at, 0).r) * u_spriteAO;
-    }
+    float aof = 1.0;  // lighting_logic SpriteAoFactor(AoUnder(anchor, feet)): enclosed spots take ambient away
+    if (u_spriteAO > 0.0) aof = 1.0 - (1.0 - texelFetch(u_sprAo, ivec2(floor(p)), 0).r) * u_spriteAO;
     // standing in another creature's key shadow takes the key's share of its ambient (lights still reach it)
     float ksh = 0.0;
     if (u_keyK > 0.0) {
@@ -811,6 +808,7 @@ uniform float u_lm;
 uniform float u_strength;
 uniform int u_hd;           // an HD sprite: smooth heights, reaching 2 px past the x1 silhouette
 uniform float u_self;       // a self-lit creature (Ignus): the flag the composite gates its cover by
+uniform float u_ao;         // the creature's AO (lighting_logic AoUnder), the same for all of its pixels
 float hAt(ivec2 t) {
   ivec2 s = textureSize(u_depth, 0);
   if (t.x < 0 || t.y < 0 || t.x >= s.x || t.y >= s.y) return 0.0;
@@ -858,7 +856,8 @@ void main() {
     n = vec3(xz.x, 0.5, xz.y);
   }
   float g = floor(clamp(u_lm, 0.0, 1.0) * 15.0 + 0.5) * 64.0 + min(h, 63.0);
-  gl_FragColor = vec4(max(u_feet - m.y, 0.0), g + u_self * 2048.0, n.x, n.z);  // 2048 = kSelfLitG
+  gl_FragData[0] = vec4(max(u_feet - m.y, 0.0), g + u_self * 2048.0, n.x, n.z);  // 2048 = kSelfLitG
+  gl_FragData[1] = vec4(u_ao);
 }
 )";
 
@@ -1101,6 +1100,7 @@ bool SetUp() {
   g_cu.sil = gl.GetUniformLocation(cp, "u_sil");
   g_cu.crowd_cov = gl.GetUniformLocation(cp, "u_crowdCov");
   g_cu.emis_valid = gl.GetUniformLocation(cp, "u_emisValid");
+  g_cu.spr_ao = gl.GetUniformLocation(cp, "u_sprAo");
   g_slu = {gl.GetUniformLocation(g_sil_prog, "u_target"), gl.GetUniformLocation(g_sil_prog, "u_depth"),
            gl.GetUniformLocation(g_sil_prog, "u_slot"), gl.GetUniformLocation(g_sil_prog, "u_frame"),
            gl.GetUniformLocation(g_sil_prog, "u_mirror")};
@@ -1121,7 +1121,8 @@ bool SetUp() {
           gl.GetUniformLocation(ip, "u_map"),    gl.GetUniformLocation(ip, "u_rect"),
           gl.GetUniformLocation(ip, "u_feet"),   gl.GetUniformLocation(ip, "u_mirror"),
           gl.GetUniformLocation(ip, "u_lm"),     gl.GetUniformLocation(ip, "u_strength"),
-          gl.GetUniformLocation(ip, "u_hd"),     gl.GetUniformLocation(ip, "u_self")};
+          gl.GetUniformLocation(ip, "u_hd"),     gl.GetUniformLocation(ip, "u_self"),
+          gl.GetUniformLocation(ip, "u_ao")};
   g_su = {gl.GetUniformLocation(sp, "u_target"), gl.GetUniformLocation(sp, "u_cov"),
           gl.GetUniformLocation(sp, "u_map"),    gl.GetUniformLocation(sp, "u_vpOrigin"),
           gl.GetUniformLocation(sp, "u_toPhys"), gl.GetUniformLocation(sp, "u_src"),
@@ -1142,6 +1143,7 @@ bool SetUp() {
   gl.GenFramebuffers(1, &g_emis_fbo);
   gl.GenFramebuffers(2, g_bloom_fbo);
   g_info_tex = NewTexture(kNearest);
+  g_sprao_tex = NewTexture(kNearest);
   g_cov_tex = NewTexture(kNearest);
   g_shadow_tex = NewTexture(kLinear);
   gl.GenFramebuffers(1, &g_info_fbo);
@@ -1357,8 +1359,13 @@ void EnsureTargets(int w, int h) {
     g_scene_h = h;
     gl.BindTexture(kTex2D, g_info_tex);
     gl.TexImage2D(kTex2D, 0, kRgba16F, w, h, 0, kRgba, kFloat, nullptr);
+    gl.BindTexture(kTex2D, g_sprao_tex);
+    gl.TexImage2D(kTex2D, 0, kR8, w, h, 0, kRed, kUByte, nullptr);
     gl.BindFramebuffer(kFramebuffer, g_info_fbo);
     gl.FramebufferTexture2D(kFramebuffer, kColorAttach0, kTex2D, g_info_tex, 0);
+    gl.FramebufferTexture2D(kFramebuffer, kColorAttach0 + 1, kTex2D, g_sprao_tex, 0);
+    const unsigned both[2] = {kColorAttach0, kColorAttach0 + 1};
+    gl.DrawBuffers(2, both);  // kept by this framebuffer object
     if (gl.CheckFramebufferStatus(kFramebuffer) != kFbComplete) Log("lighting: sprite buffer %dx%d incomplete", w, h);
     g_info_w = w;
     g_info_h = h;
@@ -2153,6 +2160,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     gl.Uniform1f(g_iu.lm, lm);
     gl.Uniform1i(g_iu.hd, hd);
     gl.Uniform1f(g_iu.self, self);
+    gl.Uniform1f(g_iu.ao, AoUnder(g_scene.ao, g_scene.height, r.ax, r.feet));
     const float pad = hd ? 2.0f : 0.0f;
     float x0, y0, x1, y1;
     ToPhys(vm, r.left - pad, r.top - pad, &x0, &y0);
@@ -2723,6 +2731,9 @@ void Composite() {
   gl.ActiveTexture(kTexture0 + 9);
   gl.BindTexture(kTex2D, (ao_on || g_mode == DebugMode::Ao || g_split_mode == DebugMode::Ao) ? g_ao_tex : 0);
   const bool nm_on = g_normal_tex && !g_scene.normal.empty();
+  gl.Uniform1i(g_cu.spr_ao, 13);
+  gl.ActiveTexture(kTexture0 + 13);
+  gl.BindTexture(kTex2D, g_sprao_tex);
   gl.Uniform1i(g_cu.normal_map, 11);
   gl.Uniform1i(g_cu.has_normals, nm_on ? 1 : 0);
   gl.Uniform1f(g_cu.height_max, g_height_max);
@@ -3167,13 +3178,15 @@ int __cdecl LuaAo(engine::LuaState* L) {
   const float x = float(engine::LuaNumberArg(L, 1, 0)), y = float(engine::LuaNumberArg(L, 2, 0));
   const float ao = AoAt(g_scene.ao, x, y);
   const float f = SpriteAoFactor(ao, g_set.sprite_ao);
-  Log("lua: PSTF_LightAo(%.0f, %.0f) -> factor %.3f ao %.3f, area lights %zu, painted %d", x, y, f, ao, g_area_added,
-      g_painted);
+  const float under = AoUnder(g_scene.ao, g_scene.height, x, y);
+  Log("lua: PSTF_LightAo(%.0f, %.0f) -> factor %.3f ao %.3f, area lights %zu, painted %d, creature standing here %.3f", x,
+      y, f, ao, g_area_added, g_painted, under);
   engine::LuaPushNumber(L, f);
   engine::LuaPushNumber(L, ao);
   engine::LuaPushNumber(L, double(g_area_added));
   engine::LuaPushNumber(L, g_painted);
-  return 4;
+  engine::LuaPushNumber(L, under);
+  return 5;
 }
 
 // PSTF_LightSpriteMean() -> mean luma (0..255) of the lit creature pixels and their count, measured on the
@@ -3187,13 +3200,14 @@ int __cdecl LuaSpriteMean(engine::LuaState* L) {
 
 // PSTF_LightMask(ax, ay) at an area point: the sprite info and emissive capture texels under it, the
 // composite's cover gate and the self-lit flag (the issue #3 gate: a self-lit creature's emissive cover is
-// gated off where a creature drawn in front covers him). 11 values: info r g b a, emis r g b a, gate, self,
-// bloom (0 = the capture texel is left out of the bloom source, BloomSourceGate);
+// gated off where a creature drawn in front covers him). 12 values: info r g b a, emis r g b a, gate, self,
+// bloom (0 = the capture texel is left out of the bloom source, BloomSourceGate), the AO of the creature drawn there;
 // -1s when the point is outside the buffers or no frame has run.
 int __cdecl LuaMask(engine::LuaState* L) {
   const float ax = float(engine::LuaNumberArg(L, 1, 0)), ay = float(engine::LuaNumberArg(L, 2, 0));
   auto& gl = g_gl;
   float ir[4] = {0.0f, -1.0f, 0.0f, 0.0f}, er[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+  float cao = 0.0f;
   bool ok = false;
   if (g_last_vw > 0 && g_last_vh > 0) {
     float px, py;
@@ -3207,6 +3221,11 @@ int __cdecl LuaMask(engine::LuaState* L) {
       gl.BindFramebuffer(0x8CA8 /*read*/, g_info_fbo);
       gl.PixelStorei(kPackAlign, 4);
       gl.ReadPixels(ix, iy, 1, 1, kRgba, kFloat, ir);
+      float ab[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+      gl.ReadBuffer(kColorAttach0 + 1);
+      gl.ReadPixels(ix, iy, 1, 1, kRgba, kFloat, ab);
+      gl.ReadBuffer(kColorAttach0);
+      cao = ab[0];
       gl.BindFramebuffer(0x8CA8 /*read*/, g_emis_fbo);
       gl.PixelStorei(kPackAlign, 1);
       uint8_t eb[4] = {0, 0, 0, 0};
@@ -3220,15 +3239,16 @@ int __cdecl LuaMask(engine::LuaState* L) {
   const float self = SpriteGSelfLit(ir[1]) ? 1.0f : 0.0f;
   const float bloom = BloomSourceGate(er[3], ir[1]);
   Log("lua: PSTF_LightMask(%.0f, %.0f) -> %s; info %.3f %.3f %.3f %.3f, emis %.3f %.3f %.3f %.3f, gate %.0f self "
-      "%.0f bloom %.0f",
+      "%.0f bloom %.0f creature ao %.3f",
       ax, ay, ok ? "ok" : "outside the buffers", ir[0], ir[1], ir[2], ir[3], er[0], er[1], er[2], er[3], gate, self,
-      bloom);
+      bloom, cao);
   for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(ir[i]) : -1.0);
   for (int i = 0; i < 4; ++i) engine::LuaPushNumber(L, ok ? double(er[i]) : -1.0);
   engine::LuaPushNumber(L, ok ? double(gate) : -1.0);
   engine::LuaPushNumber(L, ok ? double(self) : -1.0);
   engine::LuaPushNumber(L, ok ? double(bloom) : -1.0);
-  return 11;
+  engine::LuaPushNumber(L, ok ? double(cao) : -1.0);
+  return 12;
 }
 
 // A [lighting] key set while the game runs (ini names and values; percents as 0..300). False = not one of them.
