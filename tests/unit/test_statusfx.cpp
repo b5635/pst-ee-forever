@@ -189,6 +189,10 @@ TEST_CASE("statusfx: fear = one skull that hangs over the head until the fear en
   };
   CHECK(skull().frame >= 3.9f && skull().frame <= 8.1f);  // whole, screaming
   CHECK(skull().y + skull().h * 0.3f < a.y - 70);         // its chin clear of the head
+  // 60 % of the old 1.25 m skull (the NWN number read too big over a PST sprite)
+  CHECK(Near(skull().h, 0.75f * PxPerMetre(a.head_px), 0.005f));
+  for (const Quad& d : q)  // the shadow flame behind it too: nothing of fear draws at the old size
+    if (d.strip == kFlameStrip || d.strip == kLickStrip) CHECK(d.h <= 2.2f * 0.6f * 1.15f * PxPerMetre(a.head_px) + 0.5f);
   CHECK(q.size() > 2 && q.back().additive && q.back().cell == kGlow);  // the eyes, over it
   s.Stop(Fx::Fear, 4);
   Run(s, 0.5f);

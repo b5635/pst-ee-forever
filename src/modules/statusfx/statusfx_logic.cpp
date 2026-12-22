@@ -246,14 +246,16 @@ void System::Emit(Instance& in, float t0, float t1) {
     case Fx::Fear: {
       // A spectral skull slams in over the head and hangs there as long as the fear lasts, bobbing and screaming,
       // in violet shadow flame; shadow streams off it and round the shoulders. Stop lets it tear apart.
+      // At the NWN numbers it read too big over a PST sprite: everything runs at 60 % of them.
       constexpr float kSkullZ = 0.74f;  // of the skull's centre over the head
+      constexpr float kSize = 0.6f;
       if (!in.fired) {
         in.fired = true;
         Particle& q = Add(o);
         q.haunt = true;
         q.z = h + kSkullZ;
         q.life = 1e9f;
-        q.size0 = q.size1 = 1.25f;
+        q.size0 = q.size1 = 1.25f * kSize;
         q.a0 = q.a1 = 0.72f;  // the flame behind it shows through
         q.fade_in = 0.15f;
         q.strip = kSkullStrip;
@@ -266,7 +268,7 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.z = h + kSkullZ - r.Range(0.35f, 0.6f);
         q.vz = r.Range(0.05f, 0.25f);
         q.life = r.Range(0.5f, 0.8f);
-        q.size0 = r.Range(1.5f, 2.2f);
+        q.size0 = r.Range(1.5f, 2.2f) * kSize;
         q.size1 = q.size0 * 1.15f;
         q.a0 = 0.6f, q.a1 = 0.0f;
         q.fade_in = 0.15f;
@@ -284,8 +286,8 @@ void System::Emit(Instance& in, float t0, float t1) {
         BodyPoint(r, 0.36f, 1.2f, 2.0f, &q);
         q.vx = q.x * 0.3f, q.vy = q.y * 0.3f, q.vz = r.Range(0.1f, 0.35f);
         q.life = r.Range(1.0f, 1.5f);
-        q.size0 = 0.5f;
-        q.size1 = 1.15f;
+        q.size0 = 0.5f * kSize;
+        q.size1 = 1.15f * kSize;
         q.a0 = 0.5f;
         q.a1 = 0.0f;
         q.fade_in = 0.3f;
