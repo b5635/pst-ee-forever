@@ -2,6 +2,7 @@
 // Player texts in other languages (core/text.h): the .tra reader, the language pick, the fallback to English, the
 // options catalog and the ini comments through the active language, and data/lang/en_US/strings.tra being the
 // complete, current list (`pstf_tests --write-lang` writes it).
+#include <algorithm>
 #include <cctype>
 #include <fstream>
 #include <set>
@@ -217,7 +218,10 @@ TEST_CASE("text: every text has one key, a readable one, and English to show") {
 TEST_CASE("text: data/lang/en_US/strings.tra is the complete current list (pstf_tests --write-lang)") {
   SetIniSchema(ReadSource("data/pst_forever.ini"));
   const std::string want = EnglishTemplate();
-  const std::string have = ReadSource("data/lang/en_US/strings.tra");
+  std::string have = ReadSource("data/lang/en_US/strings.tra");
+  // core.autocrlf=true checks this file out with CRLF; the template is written with \n.
+  // Compare content, not line endings: a fresh checkout must pass like the author's tree.
+  have.erase(std::remove(have.begin(), have.end(), '\r'), have.end());
   CHECK_MSG(have == want, "out of date: run pstf_tests --write-lang (build\\Release\\pstf_tests.exe --write-lang)");
   std::vector<TraError> err;
   const TextMap back = ParseTra(want, &err);
