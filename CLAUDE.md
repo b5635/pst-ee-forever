@@ -409,6 +409,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Phase 2 (sprite buffer, `tests\ingame\lighting_sprites.lua`, same env as lighting_fx): `PSTF_LightSprites()` (creature
   draws seen / with depth / drawn, frames, mean LM, depth files), `PSTF_LightSpriteCheck()` (buffer px, coverage px,
   both; measured on the next frame), debug mode 6 (creatures violet, engine shadow blobs green, key shadows yellow).
+  BG2/IWD bodies (the Encounters mod; `CGameAnimationTypeMonsterIcewind::Render`) are several cells in one blit: the body twice
+  in some directions, the weapon on its own. `CreatureCells` (gl_world.h) makes one body entry plus `layer` entries of them. Test
+  (needs that mod): `tests\ingame\encounter_shadows.lua`, run line in its header. Probe `PSTF_LightCreatures(PREFIX)` -> bodies, weapon
+  layers in the last frame's creature list; 0 bodies for a creature in view = not captured, so no shadow and no lighting.
   `src/core/inflate.*` = our zlib decoder (for .DEP); `src/modules/lighting/sprite_depth.*` = SPD1 reader.
   Shadows (`tests\ingame\lighting_shadows.lua`, same env, save 126): `[lighting] bam_shadows=0` NOPs the four
   "cell has shadow" checks so palette entry 1 (the BAM blob) is always cleared; our contact shadows (ellipse per

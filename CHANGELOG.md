@@ -19,6 +19,9 @@ New ini keys get their defaults the next time the game starts or the options win
   before the confusion carried on, and confused enemies often just stood there turn after turn. Now the game's own
   confusion roll happens once every turn: the creature stands around, attacks whoever is near (friends too) or
   wanders off, and you can't command it. `[tbc] confusion_turns`, on by default.
+- **Creatures from Planescape Torment: Encounters cast shadows** (issue #5). Skeletons, orogs, animated armour and
+  yuan-ti had none, because the game draws those bodies in several pieces and the lighting only took creatures drawn
+  in one. They get the creature lighting now too, and their weapons cast a shadow with them.
 
 ## v0.2.10 - 2026-12-21
 

@@ -242,6 +242,7 @@ struct Caster {
   float stand = 0;  // ground->stand, 0 in the fall of a creature that floats
   float lie = 0;   // 1 = lies on the floor (shadow_fall)
   float lift = 0;  // px its feet are off the floor in a leap (shadow_jump)
+  bool layer = false;  // a weapon drawn as its own cell (BG2/IWD bodies): casts too, after every body
 };
 std::vector<Caster> g_casters;
 unsigned g_lshadow_tex = 0, g_lshadow_fbo = 0;  // one light's creature shadows (light-buffer px), reused per light
@@ -2191,6 +2192,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     r.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, false);
     r.stand = r.ground && !floats ? r.ground->stand : 0.0f;
     r.lift = LiftAt(d[i].resref, d[i].cycle, d[i].frame);
+    r.layer = d[i].layer != 0;
     infoQuad(r, lm, d[i].hd ? 1 : 0, 0.0f);
     drawn.push_back(r);
     ++g_spr_drawn;
@@ -2208,6 +2210,8 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   g_sprites_valid = g_spr_drawn > 0;
   if (g_set.shadow_burning) g_body_casts = AddBurningBodies(d, n, ox, oy);
   if (g_sprites_valid) ++g_spr_frames;
+  // bodies first: the silhouette atlas and the composite take the first 32 casters
+  std::stable_partition(g_casters.begin(), g_casters.end(), [](const Caster& c) { return !c.layer; });
   BuildSilhouettes();
   const bool key = !g_casters.empty() && g_set.key_shadows && g_scene.has_key && g_set.key_shadow_strength > 0;
   const bool contact = g_set.contact_shadows && g_set.contact_shadow_strength > 0 && g_set.contact_shadow_size > 0;
@@ -2230,7 +2234,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     gl.Uniform2f(g_su.dir, rx, ry);
     for (int i = 0; i < n; ++i) {
       const float fx = float(d[i].anchor_x) + ox, fy = float(d[i].anchor_y) + oy;
-      if (d[i].self_lit || NoShadowAt(fx, fy)) continue;  // a burning creature is the light
+      if (d[i].self_lit || d[i].layer || NoShadowAt(fx, fy)) continue;  // a burning creature is the light
       if (key && in_buffer[size_t(i)]) continue;
       gl.Uniform4f(g_su.src, fx, fy, 0, 0);
       gl.Uniform1f(g_su.feet, fy);
@@ -3457,6 +3461,21 @@ int __cdecl LuaGlobal(engine::LuaState* L) {
   return 3;
 }
 
+// PSTF_LightCreatures([prefix]) -> creature bodies and weapon layers with that resref prefix in the last frame's
+// sprite list. 0 bodies for a creature in view = it was not captured, so it is not lit and has no shadow.
+int __cdecl LuaCreatures(engine::LuaState* L) {
+  const std::string prefix = engine::LuaStringArg(L, 1);
+  int n = 0, bodies = 0, layers = 0;
+  float ox = 0, oy = 0;
+  const engine::EngineSpriteDraw* d = engine::SpriteDrawsSnapshot(&n, &ox, &oy);
+  for (int i = 0; i < n; ++i)
+    if (!strncmp(d[i].resref, prefix.c_str(), prefix.size())) ++(d[i].layer ? layers : bodies);
+  Log("lua: PSTF_LightCreatures(%s) -> bodies %d layers %d (of %d)", prefix.c_str(), bodies, layers, n);
+  engine::LuaPushNumber(L, bodies);
+  engine::LuaPushNumber(L, layers);
+  return 2;
+}
+
 // PSTF_LightShadows() -> contact shadows drawn last frame, BAM blobs hidden (1/0), shadow buffer used (1/0),
 // the last creature light's x, y (area px) and red channel (-1 without one), key shadows drawn last frame,
 // point lights that cast creature shadows and how many shadows they drew (point_shadows), burning creatures whose
@@ -3775,6 +3794,7 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightFxCells", &LuaFxCells);
   dev::AddLuaFunction("PSTF_LightBamShadow", &LuaBamShadow);
   dev::AddLuaFunction("PSTF_LightSprites", &LuaSprites);
+  dev::AddLuaFunction("PSTF_LightCreatures", &LuaCreatures);
   dev::AddLuaFunction("PSTF_LightShadows", &LuaShadows);
   dev::AddLuaFunction("PSTF_LightAt", &LuaLightAt);
   dev::AddLuaFunction("PSTF_LightGlobal", &LuaGlobal);

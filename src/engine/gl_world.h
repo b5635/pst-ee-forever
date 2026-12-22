@@ -9,6 +9,7 @@
 // engine's own state cache stays true.
 #pragma once
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <unordered_map>
 
@@ -177,8 +178,8 @@ void SetFxMaskCallbacks(FxMaskBeginFn begin, CaptureEndFn end);
 const EngineGlowDraw* GlowDraws(int* n);
 int GlowDrawsDropped();  // over the per-frame cap (256)
 // Sprite buffer (lighting phase 2): creature draws of the world pass. A creature is one FX-surface blit
-// with one cell the emit callback rejects and `want(resref)` accepts (a BAM with a depth file). Each is
-// recorded (draw space) and its blit is drawn a second time with the normal blend between cov_begin and
+// whose cells the emit callback rejects and `want(resref)` accepts (a BAM with a depth file): one cell for
+// PST's own bodies, several for BG2/IWD bodies (CreatureCells). Each is recorded (draw space) and its blit is drawn a second time with the normal blend between cov_begin and
 // cov_end (the module's coverage buffer: alpha = the creature's pixels after wall clipping).
 enum Outline : uint8_t { kOutlineNone, kOutlineRim, kOutlineHighlight };  // symbols.h kToneMask
 struct EngineSpriteDraw {
@@ -190,6 +191,7 @@ struct EngineSpriteDraw {
   uint8_t header;          // sprite replacement: w/h are the frame header's (0 = the blit rect stands in)
   uint8_t hd;              // drawn by the replacement module (smooth outline, up to ~1 px past the x1 one)
   uint8_t self_lit;        // SpriteDraws: captured as an emitter (Ignus), not in the coverage buffer
+  uint8_t layer;           // SpriteDraws: a layer (weapon) of the creature recorded before it, same blit and feet
   uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
   uint64_t cell;           // replacement: the engine's CVidCell (one per object on screen), only to tell them apart
   uint8_t outline;         // replacement: the outline the engine draws round this blit (Outline); the module draws it
@@ -222,6 +224,27 @@ void SetEffectReplace(ReplaceWantFn want);
 // a wanted one is drawn a second time, as it shows (HD or not, walls cut out), between begin and end into the module's buffer.
 using MarkWantFn = bool (*)(int anchor_x, int anchor_y, const int blit[4]);
 void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end);
+// Pure: the cells of an FX-surface blit that make one creature, body first; returns how many, their indices in `out`
+// (room for n). BG2/IWD bodies (CGameAnimationTypeMonsterIcewind::Render, lin 481120 / win 14039A5F0) draw the body
+// cell twice in some directions and the weapon as a cell of its own, all at one point. A repeated cell counts once.
+// 0 = not a creature: a cell that is not wanted (an effect in the same surface) or one drawn at another point.
+// Cell needs res, cyc, frm, x, y; `wanted` is asked for each different cell.
+template <class Cell, class Wanted>
+int CreatureCells(const Cell* c, int n, Wanted wanted, int* out) {
+  int kept = 0;
+  for (int i = 0; i < n; ++i) {
+    if (!c[i].res[0] || c[i].x != c[0].x || c[i].y != c[0].y) return 0;
+    bool again = false;
+    for (int k = 0; k < kept && !again; ++k) {
+      const Cell& o = c[out[k]];
+      again = o.cyc == c[i].cyc && o.frm == c[i].frm && !strncmp(o.res, c[i].res, 8);
+    }
+    if (again) continue;
+    if (!wanted(c[i])) return 0;
+    out[kept++] = i;
+  }
+  return kept;
+}
 // Pure: the feet and frame rect of an FX-surface cell drawn at (cell_x, cell_y) inside a surface whose
 // source rect is [f0, f2) and that is blitted at x (FXBltToBack: x = pos - ref; flag 0x10 mirrors).
 inline void FxCellRect(int x, int f0, int f2, int cell_x, int w, int cx, bool mirror, int* anchor_x, int* left) {

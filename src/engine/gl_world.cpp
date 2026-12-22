@@ -448,14 +448,18 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       if (emit) Gather(x, y, frame, flags);
     }
   }
-  // Sprite buffer: a creature (one cell, not an effect, with a depth file). A self-lit one (emit 8: Ignus) is only
-  // listed, for the shadow of his body: his pixels are in the emissive capture.
+  // Sprite buffer: a creature (its cells are no effects and have depth files: CreatureCells). A self-lit one
+  // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture.
   bool sprite = false;
-  if (world && frame && fx_blit && g_fx_n == 1 && (!(emit & 1) || (emit & 8)) && g_sprite_want && g_fx_cells[0].res[0] &&
-      g_sprite_want(g_fx_cells[0].res)) {
-    if (g_sprite_n < kMaxSprites) {
-      const FxCell& c = g_fx_cells[0];
+  int body = -1;  // the creature's own entry in g_sprites (its weapon layers follow it)
+  if (world && frame && fx_blit && g_sprite_want && (g_fx_n == 1 ? !(emit & 1) || (emit & 8) : emit == 0)) {
+    int cells[kMaxFxCells];
+    const int layers = CreatureCells(g_fx_cells, g_fx_n, [](const FxCell& c) { return g_sprite_want(c.res); }, cells);
+    for (int i = 0; i < layers && g_sprite_n < kMaxSprites; ++i) {
+      const FxCell& c = g_fx_cells[cells[i]];
+      if (i == 0) body = g_sprite_n;
       EngineSpriteDraw& sd = g_sprites[g_sprite_n++];
+      sd.layer = i > 0 ? 1 : 0;
       memcpy(sd.resref, c.res, 9);
       sd.cycle = c.cyc;
       sd.frame = c.frm;
@@ -577,7 +581,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     EngineFlushBatch();
     WriteScratch(rep_after);
     g_rep_end(rep_cell, rep_blit, false, draw_flags);
-    if (sprite) g_sprites[g_sprite_n - 1].hd = 1;
+    if (sprite) g_sprites[body].hd = 1;
   }
   // Each re-draw: the engine's batch is flushed so each copy lands in its own target, then the quad's
   // scratch region is put back (the flush reset it to 0,0, which holds another object) for the copy.
@@ -622,7 +626,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // re-draw as the coverage capture (normal blend, wall clipping included), into our own scratch target.
   if (sprite && g_scratch_ok && OcclusionWanted() && OcclusionReady()) {
     EngineFlushBatch();
-    if (OcclusionBegin(g_sprite_n - 1, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
+    if (OcclusionBegin(body, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
       redraw(true, flags & ~(0x208u | 0x20000000u), OcclusionIdPass);
   }
   if (mark) {

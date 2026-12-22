@@ -81,6 +81,27 @@ TEST_CASE("sprite depth: normals from the height field") {
   CHECK(Near(n[2], -1 / std::sqrt(2.0)) && Near(n[1], 1 / std::sqrt(2.0)));
 }
 
+TEST_CASE("gl_world: a creature drawn as several cells (issue #5: BG2/IWD bodies had no shadow)") {
+  struct Cell {
+    char res[9];
+    int cyc, frm, x, y;
+  };
+  auto depth = [](const Cell& c) { return c.res[0] == 'M' || c.res[0] == 'D'; };  // the S.. effects have no depth file
+  int out[4] = {-1, -1, -1, -1};
+  const Cell pst[] = {{"DAT1CTHB", 2, 5, 40, 90}};  // PST's own bodies: one cell
+  CHECK(engine::CreatureCells(pst, 1, depth, out) == 1 && out[0] == 0);
+  const Cell orog[] = {{"MNO1SC", 0, 3, 40, 90}, {"MNO1SC", 0, 3, 40, 90}};  // Icewind Render: the body twice
+  CHECK(engine::CreatureCells(orog, 2, depth, out) == 1 && out[0] == 0);
+  const Cell armed[] = {{"MSKTSC", 0, 9, 40, 90}, {"MSKTSC", 0, 9, 40, 90}, {"MSKTSSC", 0, 9, 40, 90}};  // + a sword
+  CHECK(engine::CreatureCells(armed, 3, depth, out) == 2 && out[0] == 0 && out[1] == 2);
+  const Cell spell[] = {{"DAT1CTHB", 2, 5, 40, 90}, {"S115BLND", 0, 1, 40, 90}};  // an effect in the surface
+  CHECK(engine::CreatureCells(spell, 2, depth, out) == 0);
+  const Cell apart[] = {{"MSKTSC", 0, 9, 40, 90}, {"MNO1SC", 0, 3, 60, 90}};  // two objects
+  CHECK(engine::CreatureCells(apart, 2, depth, out) == 0);
+  const Cell unnamed[] = {{"", 0, 0, 40, 90}};
+  CHECK(engine::CreatureCells(unnamed, 1, depth, out) == 0);
+}
+
 TEST_CASE("gl_world: FX-surface cell rect, plain and mirrored blits") {
   int ax = 0, left = 0;
   // Ignus' casting blit (log 2026-11-22): blit x 631, surface [0, 58), cell at 29, frame 56 wide, centre 28
