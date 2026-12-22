@@ -395,7 +395,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   it) instead. A front creature over another effect's capture loses only the enhancement terms (the effect itself still shows via the engine's
   own draws, the untinted/drawn terms and the bloom halo, which are not the capture). No new ini toggle: render correctness, same as the #3
   gate. The flag is written by the sprite pass, so the gate needs `sprite_lighting` and depth files (Ignus's frames and the front
-  creature's): without them the cover applies everywhere, as before the fix. His own light would fill the shadow, so it takes
+  creature's): without them the cover applies everywhere, as before the fix. The bloom's bright pass reads the same capture, so his
+  halo still showed through a front creature by day (the user's A/B: `PSTF_LightSet('bloom', 0)` removed it): it now leaves out a
+  capture texel with alpha (his) where the info buffer's last creature is another one (`BloomSourceGate`); effects' captures have no
+  alpha and keep their bloom over creatures, and his visible flames still bloom round the front creature's outline.
+  `PSTF_LightMask` 11th value = that bloom gate. His own light would fill the shadow, so it takes
   `shadow_burning_strength` % of that light too, along the key direction. Test: `tests\ingame\lighting_ignus_body.lua` (save 126 day /
   000000990 night, same env, `-Until 'lighting_ignus_body: ok|TEST FAIL'`, shots `logs\ignus_body_*.bmp`; prefix
   `pstfStrengths = {0,40,70,100}` = one shot per strength); the gate itself: `tests\ingame\ignus_z.lua` (save 000000990, same env, `-Until

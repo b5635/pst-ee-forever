@@ -618,6 +618,14 @@ TEST_CASE("lighting: sprite buffer packing, sprite light, key shadow projection"
   CHECK(CoverGate(-1.0f) == 1.0f);                                // no creature info: as before the fix
   CHECK(CoverGate(PackSpriteG(0.5f, 10.0f)) == 0.0f);             // a creature drawn in front: cover off
   CHECK(CoverGate(sg) == 1.0f);                                   // the self-lit one in front: cover on
+  // the bloom source: his capture (alpha) under another creature drops out; his own pixels, the open floor
+  // and effects' captures (no alpha), also over a creature, stay
+  CHECK(BloomSourceGate(1.0f, PackSpriteG(0.5f, 10.0f)) == 0.0f);  // hidden behind the front creature
+  CHECK(BloomSourceGate(0.5f, PackSpriteG(0.0f, 0.0f)) == 0.0f);    // any coverage of his, any LM/depth
+  CHECK(BloomSourceGate(1.0f, sg) == 1.0f);                         // he is the one in front
+  CHECK(BloomSourceGate(1.0f, -1.0f) == 1.0f);                      // no creature there
+  CHECK(BloomSourceGate(0.0f, PackSpriteG(0.5f, 10.0f)) == 1.0f);   // a spell glow over a creature keeps it
+  CHECK(BloomSourceGate(0.0f, -1.0f) == 1.0f);
   // sprite light: no light above ambient = the scene's darkening; a torch adds relative to the LM
   CHECK(Near(SpriteLight(0.66f, 0.66f, 0.5f, 1.0f), 0.66));
   CHECK(Near(SpriteLight(0.96f, 0.66f, 0.5f, 1.0f), 1.26));
@@ -1010,5 +1018,7 @@ TEST_CASE("lighting: the shaders' self-lit flag literals match kSelfLitG") {
   CHECK(s.find("g + u_self * 2048.0") != std::string::npos);            // the info shader writes it
   CHECK(s.find("si.g >= 2047.5 ? 1.0 : 0.0") != std::string::npos);      // the composite's cover gate
   CHECK(s.find("si.g >= 0.0 && si.g < 2047.5") != std::string::npos);    // the sprite path skips it
+  CHECK(s.find("ecs.a > 0.002 && sg >= 0.0 && sg < 2047.5 ? 0.0 : 1.0") != std::string::npos);  // the bloom gate
+  CHECK(s.find("gl.Uniform1i(g_pu.info, 6)") != std::string::npos);      // ... reads this frame's info buffer
   CHECK(s.find("GetIntegerv(0x8CA9") == std::string::npos);              // 0x8CA9 is a bind target, not a query
 }
