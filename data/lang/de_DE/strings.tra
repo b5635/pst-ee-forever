@@ -1,0 +1,1150 @@
+// PST Forever: Deutsch. Maschinell übersetzt (Claude), bitte von Muttersprachlern prüfen lassen.
+// Format und Regeln: docs/TRANSLATING.md. Die engine.*-Texte und tbc.guard_match fehlen mit Absicht:
+// sie müssen genau den Wörtern der deutschen dialog.tlk entsprechen.
+
+@badge.recommended = ~Empfohlen~
+@badge.optional = ~Optional~
+@badge.not_recommended = ~Nicht empfohlen~
+@req.requires = ~Benötigt {0}~
+@req.either = ~{0} oder {1}~
+@req.at_least = ~{0} {1}~
+@panel.your_display = ~dein Bildschirm~
+@panel.title = ~PST FOREVER~
+@panel.pending_one = ~1 Änderung wartet auf einen Neustart des Spiels~
+@panel.pending_many = ~{0} Änderungen warten auf einen Neustart des Spiels~
+@panel.needs_download = ~braucht einen Download~
+@panel.restart_to_apply = ~zum Übernehmen das Spiel neu starten~
+@panel.with_mod = ~Mit PST Forever~
+@panel.before = ~Vorher~
+@panel.no_preview = ~Die Vorschaudateien sind nicht installiert~
+@panel.loading_preview = ~Vorschau wird geladen...~
+@panel.live = ~Wirkt sofort.~
+@panel.next_start = ~Wirkt beim nächsten Start des Spiels.~
+@panel.options_window = ~Optionsfenster~
+@panel.reset_sure = ~Sicher? Noch einmal klicken~
+@panel.reset = ~Seite zurücksetzen~
+@panel.done = ~Fertig~
+@panel.star_note = ~* wirkt nach einem Neustart des Spiels~
+@panel.button = ~PST Forever~
+@win.need_voice = ~Die Sprachdateien von PST Revoiced EE wurden in deinem override-Ordner nicht gefunden, daher bewirkt dies noch nichts. Installiere die Mod und komm dann zurück.~
+@win.need_lighting = ~Der Beleuchtungs-Download ist nicht installiert (keine Lichtdaten in pst_forever\assets\lighting), daher gibt es noch nichts zu beleuchten.~
+@win.need_hd = ~Die HD-Dateien dafür liegen noch nicht in pst_forever\assets\hires. Die Einstellung ist an, aber du siehst die Originalgrafik, bis du den HD-Download installierst.~
+@win.get_voice = ~PST Revoiced EE holen~
+@win.get_download = ~Download holen~
+@win.search = ~Suchen~
+@win.results_for = ~Ergebnisse für „{0}“~
+@win.no_match = ~Nichts passt dazu.~
+@win.no_voice = ~PST Revoiced EE ist nicht installiert~
+@win.no_voice_text = ~Die Vorlese-Funktionen unten spielen Sprachdateien ab, die mit der Mod PST Revoiced EE kommen. Ohne sie bleiben sie stumm. Die Sprachausgabe beim Untersuchen und das Klanglimit funktionieren auch ohne.~
+@win.advanced = ~Erweitert~
+@win.more_setting = ~{0} weitere Einstellung für diese Seite. Die Standardwerte sind die, die wir getestet haben; ändere sie, wenn du weißt, was du willst.~
+@win.more_settings = ~{0} weitere Einstellungen für diese Seite. Die Standardwerte sind die, die wir getestet haben; ändere sie, wenn du weißt, was du willst.~
+@win.sample_success = ~Erfolg~
+@win.sample_failure = ~Fehlschlag~
+@win.sample_play = ~Abspielen~
+@win.vanilla = ~Original~
+@win.with_mod = ~Mit PST Forever~
+@win.details = ~Details~
+@win.changed = ~Geändert~
+@win.tech_note = ~Technischer Hinweis~
+@win.empty = ~(leer)~
+@win.click_to_show = ~  (zum Anzeigen klicken)~
+@win.upd_out = ~PST Forever {0} ist erschienen. Du hast {1}.~
+@win.upd_notes = ~Was ist neu~
+@win.upd_later = ~Später~
+@win.upd_now = ~Jetzt aktualisieren~
+@win.upd_downloading = ~{0} wird heruntergeladen...~
+@win.upd_downloaded_close = ~{0} heruntergeladen. Schließe das Spiel und klicke dann auf Installieren.~
+@win.upd_downloaded = ~{0} heruntergeladen.~
+@win.upd_install = ~Installieren~
+@win.upd_installing = ~{0} wird installiert...~
+@win.upd_failed = ~Update hat nicht geklappt: {0}~
+@win.upd_hide = ~Ausblenden~
+@win.upd_retry = ~Erneut versuchen~
+@win.setup_wasd = ~WASD-Kameratasten~
+@win.setup_wasd_text = ~W A S D bewegen die Kamera. Magierzauber wandert auf B, Charakterwerte auf R, Angriff auf F, Immer rennen auf Z.~
+@win.setup_run = ~Immer rennen~
+@win.setup_run_text = ~Figuren rennen statt zu gehen.~
+@win.setup_cosmetic = ~Kosmetische Angriffe abschalten~
+@win.setup_cosmetic_text = ~Keine Schläge mehr, die nichts würfeln. Jeder Schlag, den du siehst, ist ein Angriffswurf.~
+@win.setup_welcome = ~Willkommen. Fang mit der empfohlenen Einrichtung an~
+@win.setup_head = ~Empfohlene Einrichtung~
+@win.setup_intro = ~Drei Einstellungen in den Dateien des Spiels, mit denen es besser mit PST Forever zusammenspielt. Sie werden mit der Schaltfläche Speichern gesichert.~
+@win.setup_no_lua = ~Baldur.lua wurde nicht gefunden. Starte das Spiel einmal, damit es eine anlegt. Unter Linux (Proton oder Wine) liegt sie im Präfix des Spiels: zeig mit Baldur.lua suchen darauf.~
+@win.not_set = ~Nicht gesetzt~
+@win.all_set = ~Alles gesetzt~
+@win.use_setup = ~Empfohlene Einrichtung verwenden~
+@win.find_lua = ~Baldur.lua suchen...~
+@win.not_now = ~Nicht jetzt~
+@win.inst_game = ~Spiel~
+@win.inst_game_ok = ~Torment.exe ist der unterstützte Build 3.2.2.0.~
+@win.inst_game_bad = ~Das ist nicht der unterstützte GOG-Build 3.2.2.0 x64 von Torment.exe. Siehe die Warnung oben.~
+@win.list = ~{0}, {1}~
+@win.hd_areas = ~Gebiete~
+@win.hd_creatures = ~Kreaturen~
+@win.hd_effects = ~Zaubereffekte~
+@win.hd_anims = ~Animationen~
+@win.hd_portraits = ~Porträts~
+@win.inst_hd = ~HD-Grafik~
+@win.get_hd = ~HD-Grafik holen~
+@win.inst_hd_none = ~Nicht installiert. Mit der Originalgrafik funktioniert trotzdem alles.~
+@win.inst_found = ~Gefunden: {0}.~
+@win.inst_found_missing = ~Gefunden: {0}. Nicht gefunden: {1}.~
+@win.inst_light = ~Lichtdaten~
+@win.get_light = ~Beleuchtung holen~
+@win.inst_light_n = ~{0} Gebiete haben Lichtdaten.~
+@win.inst_light_none = ~Nicht installiert. Die dynamische Beleuchtung braucht diesen Download.~
+@win.inst_voice = ~Stimmen (PST Revoiced EE)~
+@win.inst_voice_ok = ~Sprachdateien gefunden. Die Vorlese-Funktionen werden funktionieren.~
+@win.inst_voice_none = ~Nicht gefunden. Die Vorlese-Funktionen bleiben stumm, bis du sie installierst.~
+@win.inst_loaders = ~Andere Loader~
+@win.inst_loaders_text = ~EEex oder InfinityLoader liegt im Spielordner. Es kann neben dieser Mod laufen, siehe README.~
+@win.inst_settings = ~Spieleinstellungen~
+@win.inst_lua_at = ~Baldur.lua: {0}~
+@win.no_lua = ~Baldur.lua nicht gefunden. Starte das Spiel einmal oder nutze Baldur.lua suchen auf der Startseite.~
+@win.inst_check = ~Installationsprüfung~
+@win.check_again = ~Erneut prüfen~
+@win.checked_at = ~Geprüft {0}~
+@win.title = ~PST-Forever-Optionen~
+@win.find_lua_title = ~Die Baldur.lua des Spiels suchen~
+@win.using_lua = ~Verwende {0}. Wird für das nächste Mal gemerkt.~
+@win.cannot_read = ~{0} konnte nicht gelesen werden.~
+@win.unsaved = ~Ungespeicherte Änderungen.~
+@win.game_running = ~Das Spiel läuft. Änderungen wirken beim nächsten Start.~
+@win.apply_next = ~Änderungen wirken beim nächsten Start des Spiels.~
+@win.theme_auto = ~Automatisch~
+@win.theme_light = ~Hell~
+@win.theme_dark = ~Dunkel~
+@win.checking = ~Wird geprüft...~
+@win.check_updates = ~Nach Updates suchen~
+@win.close = ~Schließen~
+@win.save = ~Speichern~
+@win.use_here = ~Hier Empfohlenes verwenden~
+@win.guard_game = ~Das Spiel läuft. Es schreibt Baldur.lua beim Beenden neu, was {0} rückgängig machen würde. Schließe das Spiel und versuch es dann erneut.~
+@win.not_number = ~{0}: „{1}“ ist keine ganze Zahl.~
+@win.not_valid = ~{0}: „{1}“ ist kein gültiger Wert (kein ';').~
+@win.settings_change = ~die Änderung der Spieleinstellungen~
+@win.saved = ~Gespeichert. Änderungen wirken beim nächsten Start des Spiels.~
+@win.ask_save = ~Änderungen speichern?~
+@win.ask_reset = ~Alles auf dieser Seite auf die empfohlenen Werte zurücksetzen?~
+@win.no_sound = ~Klangdatei nicht gefunden: {0}~
+@win.latest = ~Du hast die neueste Version ({0}).~
+@win.update_title = ~PST-Forever-Update~
+@win.checking_version = ~Suche nach einer neuen Version...~
+@win.rechecked = ~Installation erneut geprüft.~
+@win.search_cue = ~Einstellungen suchen  (Strg+F)~
+@win.lua_cosmetic = ~Empfohlen: an. Die eigene Option der Engine (Baldur.lua, auch im Optionsmenü des Spiels). Zwischen ihren echten Angriffen spielt eine Kämpferin oder ein Kämpfer zusätzliche Schlaganimationen, die nichts würfeln und keinen Schaden machen. Im rundenbasierten Kampf sollte jeder sichtbare Schlag ein Angriffswurf sein, und die zusätzlichen Schläge ziehen einen Zug auch noch in die Länge; abgeschaltet bleibt der Kampf lesbar. Wird in Baldur.lua gespeichert: schließe zuerst das Spiel, es schreibt die Datei beim Beenden neu.~
+@win.lua_run = ~Empfohlen: an. Die eigene Option der Engine (Baldur.lua). Figuren rennen statt zu gehen. Die Umschalttaste kehrt es während des Spielens um.~
+@win.lua_spacebar = ~Optional. Die eigene Option der Engine (Baldur.lua), im Optionsmenü des Spiels versteckt. Leertaste wirkt in Gesprächen wie die Schaltfläche Weiter. Wird in Baldur.lua gespeichert: schließe zuerst das Spiel, es schreibt die Datei beim Beenden neu.~
+@upd.no_connection = ~{0}: keine Verbindung zu GitHub~
+@upd.network_error = ~{0}: Netzwerkfehler {1}~
+@upd.download_failed = ~Download fehlgeschlagen~
+@upd.no_release = ~Keine Veröffentlichung auf GitHub gefunden~
+@upd.refused = ~GitHub hat die Anfrage abgelehnt (später erneut versuchen)~
+@upd.answered = ~GitHub antwortete {0}~
+@upd.no_tar = ~Entpacken nicht möglich: tar.exe von Windows fehlt (Windows 10 1803 oder neuer hat es). Entpacke die Veröffentlichung von Hand.~
+@upd.cannot_unpack = ~Entpacken nicht möglich~
+@upd.tar_exit = ~Der Download lässt sich nicht entpacken (tar-Code {0})~
+@upd.not_release = ~Der Download sieht nicht wie eine PST-Forever-Veröffentlichung aus (keine pst_forever.dll darin)~
+@upd.close_game = ~Schließe zuerst das Spiel: seine Dateien sind in Benutzung~
+@upd.not_replaced = ~Einige Dateien konnten nicht ersetzt werden (in Benutzung?):{0}~
+@upd.no_zip = ~Die neueste GitHub-Veröffentlichung hat kein PST-Forever-Zip~
+@upd.cannot_save = ~Der Download kann nicht gespeichert werden~
+@upd.damaged = ~Der Download ist beschädigt (seine SHA-256 passt nicht zu der von GitHub). Versuch es erneut.~
+@upd.nothing = ~Noch nichts heruntergeladen~
+@inst.unreadable = ~Torment.exe konnte nicht gelesen werden, um die Version zu prüfen.~
+@inst.x86 = ~Diese Torment.exe ist der alte 32-Bit-Build. PST Forever braucht den 64-Bit-Build 3.2.2.0, daher bleibt die Mod aus. Aktualisiere das Spiel in GOG Galaxy oder Steam oder installiere es neu.~
+@inst.other = ~Diese Torment.exe ist nicht der Build 3.2.2.0 (GOG oder Steam), für den PST Forever gemacht ist, daher bleibt die Mod aus. Ältere Versionen werden nicht unterstützt.~
+@inst.no_lighting = ~Die Beleuchtung ist an, aber die Beleuchtungsdateien sind nicht installiert, daher bleibt sie im Spiel aus. Lade sie von der Nexus-Mods-Seite der Mod herunter und entpacke sie in den Spielordner.~
+@inst.eeex = ~EEex ist hier installiert. Es ändert dieselben Teile des Spiels wie PST Forever, und beide wurden nicht zusammen getestet. Wenn du das Spiel über InfinityLoader startest und etwas kaputtgeht, starte Torment.exe direkt oder entferne eins von beiden.~
+@tbc.over = ~Kampf vorbei: zurück zur Echtzeit~
+@tbc.item_not_turn = ~Nur die Figur, die am Zug ist, kann einen Gegenstand benutzen.~
+@tbc.item_action_used = ~Diese Figur hat ihre Aktion in diesem Zug schon benutzt.~
+@tbc.mode_turn = ~Rundenbasierter Kampf~
+@tbc.mode_real = ~Echtzeitkampf~
+@tbc.mode_tip_turn = ~Rundenbasierter Kampf{0}: klicken für Echtzeit mit Pause~
+@tbc.mode_tip_real = ~Echtzeitkampf{0}: klicken für rundenbasiert~
+@tbc.start_keys = ~Kampf! Rundenbasiert. Zug beenden: {0}, Echtzeit: {1}~
+@tbc.start_key = ~Kampf! Rundenbasiert. Zug beenden: {0}~
+@tbc.turn_of = ~Runde {0}: {1} ist am Zug~
+@tbc.turn_of_end = ~Runde {0}: {1} ist am Zug (Ende beendet den Zug)~
+@tbc.swarm_turn = ~Runde {0}: {1} x {2} handeln gemeinsam~
+@tbc.turn_lost = ~{0} kann nicht handeln: Zug verloren~
+@tbc.who_party = ~Gruppenmitglied {0}~
+@tbc.who_ally = ~Verbündeter {0}~
+@tbc.who_enemy = ~Feind {0}~
+@tbc.initiative = ~Initiative: {0}~
+@tbc.run = ~Rennen!~
+@tbc.withdraw = ~Rückzug!~
+@tbc.block = ~Abwehr!~
+@tbc.aoo_float = ~Gelegenheitsangriff!~
+@tbc.too_far = ~Zu weit!~
+@tbc.stop_no_move = ~Diesen Zug nicht erreichbar: keine Bewegung mehr übrig~
+@tbc.stop_no_action = ~Keine Aktion mehr in diesem Zug~
+@tbc.stop_round_done = ~Angriffsrunde beendet~
+@tbc.round = ~Runde {0}~
+@tbc.round_who = ~Runde {0}:  {1}~
+@tbc.move_ft = ~{0} / {1} Fuß~
+@tbc.path_ft = ~{0} Fuß~
+@tbc.action_busy = ~Aktion läuft~
+@tbc.action_none = ~Keine Aktionen mehr~
+@tbc.action_free = ~Aktion verfügbar~
+@tbc.attacks = ~Angriffe: {0}~
+@tbc.dice_attacks = ~{0}  greift an  {1}~
+@tbc.trip_armed = ~Zu Fall bringen bereit: greif einen Feind an (erneut klicken zum Abbrechen)~
+@tbc.blocking = ~Abwehr: noch {0} Abwehr(en)~
+@tbc.page = ~Seite {0} / {1}~
+@tbc.level = ~St. {0}~
+@tbc.aoo = ~Löst einen Gelegenheitsangriff aus~
+@tbc.end_turn_tip = ~Zug beenden (Ende-Taste)~
+@tbc.roll_initiative = ~INITIATIVE WÜRFELN!~
+@st.buff = ~Stärkung~
+@st.debuff = ~Schwächung~
+@st.until_end = ~{0}: bis es endet~
+@st.round_left = ~{0}: noch {1} Runde~
+@st.rounds_left = ~{0}: noch {1} Runden~
+@move.knockdown = ~Niederschlagen~
+@move.run = ~Rennen~
+@move.run_desc = ~Rennen
+
+Aktion: 1 (die Aktion der Runde)
+Reichweite: Persönlich
+Dauer: Bis zum Beginn des nächsten Zugs
+
+Die Figur verzichtet in dieser Runde auf Angriffe und Zauber, um schnell Boden gutzumachen. Die volle Bewegungsweite kommt zu dem hinzu, was in dieser Runde noch übrig ist (aus 31 von 31 werden 62 von 31), sodass sich die Figur bis zur doppelten Geschwindigkeit bewegen kann. Wie bei jeder rennenden Figur kann in derselben Runde kein Angriff gemacht und kein Zauber gewirkt werden.~
+@move.withdraw = ~Rückzug~
+@move.withdraw_desc = ~Rückzug
+
+Aktion: 1 (die Aktion der Runde)
+Reichweite: Persönlich
+Dauer: Bis zum Beginn des nächsten Zugs
+
+Die Figur zieht sich vorsichtig aus dem Nahkampf zurück und hält die Deckung gegen jeden Feind in Reichweite. Nur ein Drittel der in dieser Runde übrigen Bewegung bleibt, und die Figur geht, aber kein Gegner darf einen Gelegenheitsangriff machen, wenn sie seine Reichweite verlässt. Eine Figur, die sich einfach umdreht und aus dem Nahkampf weggeht, erlaubt dagegen jedem Feind in Reichweite einen freien Angriff.~
+@move.trip = ~Zu Fall bringen~
+@move.trip_desc = ~Zu Fall bringen
+
+Voraussetzungen: Krieger (Kämpfer, Waldläufer, Paladin oder ein mehrklassiger Krieger, der Namenlose, solange er Kämpfer ist)
+Aktion: Der erste Nahkampfangriff der Runde
+Rettungswurf: Todesmagie hebt auf
+
+Statt zu verwunden, zielt der Krieger auf Beine und Gleichgewicht des Gegners. Der erste Nahkampfangriff dieser Runde erfolgt mit -2 auf den Angriffswurf und verursacht keinen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder wird niedergeworfen. Eine liegende Kreatur erleidet bis zu ihrem nächsten Zug 4 Punkte Abzug auf ihre Rüstungsklasse (+4, um sie zu treffen) und muss dann ihre Aktion aufwenden, um wieder aufzustehen. Wählt man Zu Fall bringen vor dem Angriff erneut, wird der Versuch aufgegeben und der Schlag normal geführt.~
+@move.block = ~Abwehr~
+@move.block_desc = ~Abwehr
+
+Voraussetzungen: Krieger (Kämpfer, Waldläufer, Paladin oder ein mehrklassiger Krieger, der Namenlose, solange er Kämpfer ist); nicht Morte
+Aktion: 1 (die Aktion der Runde)
+Dauer: Bis zum Beginn des nächsten Zugs
+
+Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren. Jeder solche Angriff wird zu einer Abwehr. Wenn ein Nahkampfangriff den Krieger treffen würde, wird eine Abwehr verbraucht: der Krieger würfelt 1W20 + 4 gegen seine eigene ETW0, als Angriff gegen Rüstungsklasse 4. Gelingt dieser Wurf und ist der Würfel mindestens so hoch wie der Wurf des Angreifers, wird der Schlag harmlos abgelenkt. Eine natürliche 1 misslingt immer, eine natürliche 20 gelingt immer.~
+@ct.miss = ~Verfehlt!~
+@ct.crit_miss = ~Kritischer Fehlschlag!~
+@ct.crit_hit = ~Kritischer Treffer!~
+@ct.takedown_missed = ~{0}: Verfehlt~
+@ct.takedown_failed = ~{0}: Misslungen~
+@ct.takedown_success = ~{0}: Erfolg~
+@die.blocked = ~Abgewehrt!~
+@die.takedown = ~Niederwerfen~
+@die.crit_takedown = ~Kritischer Treffer! Niederwerfen~
+@die.hit_needs = ~Treffer  (braucht {0})~
+@die.miss_needs = ~Verfehlt  (braucht {0})~
+@die.sure = ~Sicherer Treffer~
+@die.helpless = ~wegen Hilflosigkeit~
+@die.no_roll = ~kein Wurf nötig~
+@save.spell = ~Zauber~
+@save.breath = ~Odem~
+@save.death = ~Tod~
+@save.wands = ~Stäbe~
+@save.polymorph = ~Verwandlung~
+@save.save = ~Rettungswurf~
+@save.success = ~Rettungswurf geschafft: {0} ({1})~
+@save.failed = ~Rettungswurf misslungen: {0} ({1})~
+@cond.paralyzed = ~Gelähmt~
+@cond.slowed = ~Verlangsamt~
+@cls.mage = ~Magier~
+@cls.fighter = ~Kämpfer~
+@cls.priest = ~Priester~
+@cls.thief = ~Dieb~
+@cls.fighter_mage = ~Kämpfer / Magier~
+@cls.fighter_priest = ~Kämpfer / Priester~
+@cls.fighter_thief = ~Kämpfer / Dieb~
+@cls.mage_thief = ~Magier / Dieb~
+@cls.companion = ~Gefährte~
+@cls.hostile = ~Feindlich~
+@cls.ally = ~Verbündet~
+@cls.neutral = ~Neutral~
+@key.num = ~Num {0}~
+@key.backspace = ~Rücktaste~
+@key.tab = ~Tab~
+@key.pause = ~Pause~
+@key.caps_lock = ~Feststelltaste~
+@key.page_up = ~Bild auf~
+@key.page_down = ~Bild ab~
+@key.end = ~Ende~
+@key.home = ~Pos1~
+@key.insert = ~Einfg~
+@key.delete = ~Entf~
+@key.scroll_lock = ~Rollen~
+@key.code = ~Taste {0}~
+@ab.strength = ~Stärke~
+@ab.dexterity = ~Geschicklichkeit~
+@ab.constitution = ~Konstitution~
+@ab.intelligence = ~Intelligenz~
+@ab.wisdom = ~Weisheit~
+@ab.charisma = ~Charisma~
+@roll.check = ~{0}-Probe~
+@roll.failed_tag = ~{0} - misslungen~
+@roll.total_bonus = ~Gesamtbonus  {0}~
+@roll.roll_dice = ~Würfeln~
+@roll.roll_die_tip = ~Den Würfel werfen~
+@roll.back = ~Zurück~
+@roll.continue = ~Weiter~
+@lock.retry_hour = ~Dieses Schloss hast du nicht geschafft. Versuch es in {0} Stunde erneut (oder nach einer Rast).~
+@lock.retry_hours = ~Dieses Schloss hast du nicht geschafft. Versuch es in {0} Stunden erneut (oder nach einer Rast).~
+@lock.pick_title = ~Schlossknacken-Probe~
+@lock.bash_door = ~Tür aufbrechen~
+@lock.bash_lock = ~Schloss aufbrechen~
+@lock.picking = ~Schlossknacken~
+@narr.bestiary = ~Bestiarium~
+@narr.journal = ~Tagebuch~
+@narr.journal_entry = ~Tagebucheintrag~
+@narr.paused = ~pausiert~
+@narr.wait_fight = ~wartet auf das Ende des Kampfs~
+@narr.wait_area = ~wartet auf das neue Gebiet~
+@narr.wait_voice = ~wartet auf die andere Stimme~
+@narr.waits = ~wartet~
+@narr.kind_why = ~{0} - {1}~
+@narr.go_on = ~Weiterlesen~
+@narr.pause = ~Pause~
+@narr.next = ~Nächste Zeilen~
+@narr.skip = ~Zum nächsten Eintrag springen~
+@narr.close = ~Schließen: dieses und die wartenden nicht mehr vorlesen~
+@narr.waiting = ~Einträge, die auf das Vorlesen warten~
+@menu.reveal_on = ~Details zeigen: an (klicken zum Abschalten)~
+@menu.reveal_off = ~Details zeigen: Behälter, Türen und Gegenstände hervorheben, wie beim Halten von Tab~
+@menu.empty = ~Leer~
+@menu.not_loaded = ~PST Forever: seine Menüs wurden nicht geladen (hat eine andere Mod die Menüdatei beschädigt?). Siehe pst_forever/logs/pst_forever.log~
+@cat.start.title = ~Hier anfangen~
+@cat.start.blurb = ~Prüfe deine Installation und richte die Grundlagen ein.~
+@cat.combat.title = ~Rundenbasierter Kampf~
+@cat.combat.blurb = ~Kämpfe laufen Zug um Zug ab, mit passender Oberfläche.~
+@cat.hd.title = ~HD-Grafik~
+@cat.hd.blurb = ~Hochskalierte Gebiete, Kreaturen, Zaubereffekte und Porträts.~
+@cat.light.title = ~Beleuchtung~
+@cat.light.blurb = ~Echte Lichter und Schatten über den gemalten Gebieten.~
+@cat.fx.title = ~Effekte und Blut~
+@cat.fx.blurb = ~Blut, Zustandseffekte und die großen Zauberszenen.~
+@cat.motion.title = ~Flüssige Bewegung~
+@cat.motion.blurb = ~Hohe Bildraten und eine Kamera, die sich benimmt.~
+@cat.rolls.title = ~Würfe und Dialoge~
+@cat.rolls.blurb = ~Sichtbare Würfel für Dialogproben, Schlösser und Aufbrechen.~
+@cat.party.title = ~Gruppe~
+@cat.party.blurb = ~Mehr als sechs Gefährten auf einmal.~
+@cat.audio.title = ~Stimme und Klang~
+@cat.audio.blurb = ~Vorgelesene Texte, Sprachausgabe beim Untersuchen und wie viele Klänge gleichzeitig spielen können.~
+@cat.game.title = ~Spiel und Steuerung~
+@cat.game.blurb = ~Optionen der Engine und Tastenbelegung (Baldur.lua).~
+@cat.advanced.title = ~Erweitert~
+@cat.advanced.blurb = ~Schalter zum Testen und zur Fehlersuche. Die Feineinstellungen jeder Funktion stehen unten auf ihrer eigenen Seite.~
+@opt.tbc.enabled.title = ~Rundenbasierter Kampf~
+@opt.tbc.enabled.blurb = ~Kämpfe laufen Zug um Zug: Initiativereihenfolge, ein Bewegungsbudget in Fuß und eine Aktion für jeden. Alles läuft nach den eigenen Regeln des Spiels, also funktionieren Skripte, Zauber und Gegenstände wie immer.~
+@opt.tbc.enabled.details = ~Wenn ein Feind der Gruppe nahe kommt, wechselt das Spiel in Züge. Alle in Reichweite würfeln Initiative und handeln in dieser Reihenfolge.
+
+# Umschalten beim Spielen
+Nicht jeder Kampf braucht Züge. Die Schaltfläche Rundenbasierter / Echtzeitkampf über der Leiste (oder Pos1) wechselt zu Echtzeit mit Pause und zurück, wann immer du willst, auch mitten im Kampf. Die Schnellleiste, die Infokarte und die Trefferchance am Mauszeiger bleiben auch in Echtzeit. Feinde, mit denen du gekämpft hast, kämpfen nach dem Wechsel weiter. Das Spiel merkt sich deine Wahl.
+
+# In deinem Zug
+- Geh bis zu deinem Bewegungsbudget (standardmäßig 31 Fuß). Die Linie am Boden zeigt die Kosten, bevor du klickst.
+- Mach eine Aktion: angreifen, zaubern, einen Gegenstand oder ein Manöver benutzen. Eine Figur mit mehr als einem Angriff pro Runde führt sie alle mit dieser Aktion aus. Ein Trank aus dem Inventar ist ebenfalls diese Aktion, und nur die Figur, die am Zug ist, kann einen trinken.
+- Drück Ende (oder die Schaltfläche Zug beenden), wenn du fertig bist.
+
+# Was gleich bleibt
+Trefferwürfe, Schaden, Rettungswürfe, Zaubereffekte und Skripte sind die der Engine. Eine Stärkung, die 5 Runden hält, hält 5 deiner Züge. Ist der letzte Feind besiegt oder fort, kehrt das Spiel zur Echtzeit zurück.
+
+# Die Schieberegler
+Entfernungen sind in Spielpixeln. Ein Gruppenmitglied sieht etwa 450 px weit. Erhöhe die Startentfernung, wenn Kämpfe zu spät beginnen, senke sie, wenn sie anfangen, bevor du den Feind überhaupt gesehen hast.~
+@opt.tbc.enabled.tune.tbc.start_radius = ~Ein Kampf beginnt ab dieser Nähe~
+@opt.tbc.enabled.tune.tbc.join_radius = ~Andere schließen sich ab dieser Nähe an~
+@opt.tbc.enabled.tune.tbc.leave_radius = ~Ein Feind hat den Kampf verlassen ab~
+@opt.tbc.enabled.tune.tbc.move_feet = ~Bewegung pro Zug~
+@opt.tbc.enabled.sub.tbc.turn_based = ~Kämpfe sind rundenbasiert (aus: Echtzeit mit Pause, die Oberfläche bleibt)~
+@opt.tbc.hud.title = ~Kampfoberfläche~
+@opt.tbc.hud.blurb = ~Die Zugreihenfolge oben, eine Leiste für Aktion und Bewegung, eine Schnellleiste mit jeder Waffe, jedem Zauber und Gegenstand und eine Karte für den, auf den du zeigst.~
+@opt.tbc.hud.details = ~# Was du bekommst
+- Die Zugreihenfolge oben, mit dem Bestiariumsbild jeder Kreatur. Es füllt sich rot, wenn sie Schaden nimmt, wird grau, sobald sie gehandelt hat oder solange sie es nicht kann, und zeigt darunter ihre Stärkungen und Schwächungen. Stirbt etwas, fällt seine Karte heraus und die übrigen rücken zusammen.
+- Eine Zugleiste: ob deine Aktion verbraucht ist, übrige Angriffe, übrige Fuß Bewegung und Zug beenden.
+- Eine Schnellleiste mit Waffen, Zaubern, Gegenständen, Fähigkeiten und Manövern. Zwei Reihen pro Seite, Pfeile für mehr.
+- Eine Infokarte für den, auf den du zeigst: Name, Gesundheit, Zustände. Immer, nur im Kampf oder nie zeigen.
+- Name und Gesundheit des Spiels über dem Kopf sind aus: die Karte sagt dasselbe. Eingeschaltet erscheinen sie nur, wenn die Karte es nicht tut.
+- Die Trefferchance am Mauszeiger, wenn du auf einen Feind zeigst. Außerhalb rundenbasierter Kämpfe gilt sie für das erste ausgewählte Gruppenmitglied.
+
+# Aufbau der unteren Leiste
+Mit dem Schalter für den Aufbau wandern die Porträts der Gruppe in eine Spalte am linken Rand, mit ihren Stärkungen daneben, und die Schnellleiste nimmt ihren Platz in der unteren Leiste ein. Aus behält die Leiste des Spiels und zeigt die Schnellleiste nur im Kampf.~
+@opt.tbc.hud.tune.tbc.hover_card = ~Infokarte: 0 nie, 1 im Kampf, 2 immer~
+@opt.tbc.hud.sub.tbc.bg3_layout = ~Porträts links, Schnellleiste in der unteren Leiste~
+@opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Trefferchance am Mauszeiger auch in Echtzeit~
+@opt.tbc.hud.sub.tbc.round_title = ~„Runde 1: Morte“ unter der Zugreihenfolge~
+@opt.tbc.hud.sub.tbc.card_death = ~Karten toter Kreaturen fallen aus der Zugreihenfolge~
+@opt.tbc.hud.sub.tbc.card_grey = ~Graue Karten für alle, die schon gehandelt haben oder nicht handeln können~
+@opt.tbc.hud.sub.tbc.card_statuses = ~Stärkungen und Schwächungen unter den Karten der Zugreihenfolge~
+@opt.tbc.hud.sub.tbc.hover_subtitle = ~Klasse oder Feindlich / Neutral unter dem Namen auf der Karte~
+@opt.tbc.hud.sub.tbc.hover_level = ~Stufe nach dem Namen auf der Karte~
+@opt.tbc.hud.sub.tbc.head_text = ~Name und Gesundheit des Spiels über dem Kopf, wenn die Karte verborgen ist~
+@opt.tbc.opportunity_attacks.title = ~Gelegenheitsangriffe~
+@opt.tbc.opportunity_attacks.blurb = ~Geh im Nahkampf von jemandem weg, und er bekommt einen freien Schlag gegen dich. Die Bewegungsvorschau warnt dich vorher.~
+@opt.tbc.opportunity_attacks.details = ~# So funktioniert es
+- Wer einen Weg innerhalb der Nahkampfreichweite eines Feindes beginnt und sie verlässt, löst ihn aus. Der Gehende hält an, jeder Feind, den er verlässt, bekommt einen Schlag, dann geht er weiter.
+- Später auf dem Weg nur durch die Reichweite von jemandem zu gehen, zählt nicht.
+- Jede Kreatur bekommt bis zu ihrem eigenen nächsten Zug einen solchen Schlag, egal wie viele Angriffe sie sonst hat.
+- Schlafende oder niedergeworfene Kreaturen reagieren nicht. Ebenso wenig Nordom (Armbrüste) oder Ignus (Feuer).
+
+# Vermeiden
+Benutze Rückzug (ein Manöver), bevor du weggehst. Die Bewegungsvorschau zeigt „Löst einen Gelegenheitsangriff aus“, wenn ein Weg einen auslösen würde.~
+@opt.tbc.maneuvers.title = ~Manöver~
+@opt.tbc.maneuvers.blurb = ~Rennen, Rückzug, Abwehr und Zu Fall bringen in der Schnellleiste. Jedes verbraucht deine Aktion. Feinde benutzen sie auch.~
+@opt.tbc.maneuvers.details = ~Manöver stehen am Anfang der Schnellleiste. Jedes kostet deine Aktion für den Zug.
+
+# Rennen
+Verdopple deine Bewegung in diesem Zug. Mit 31 Fuß übrig bekommst du 62.
+
+# Rückzug
+Sicher zurückweichen: du behältst ein Drittel der übrigen Bewegung und gehst, aber bis zu deinem nächsten Zug bekommt niemand einen Gelegenheitsangriff gegen dich. Nur für die Gruppe.
+
+# Abwehr
+Nur Kämpfer (nicht Morte oder Nordom). Die in dieser Runde übrigen Angriffe werden bis zu deinem nächsten Zug zu Abwehren. Jeder Nahkampftreffer gegen dich verbraucht eine: du würfelst einen W20, und der Treffer wird aufgehalten, wenn dieser Wurf mit deiner ETW0 RK 4 treffen würde und mindestens so hoch ist wie der des Angreifers.
+
+# Zu Fall bringen
+Nur Kämpfer. Klick darauf, dann greif an. Dein erster Schlag bekommt -2 auf den Treffer und macht keinen Schaden. Trifft er, macht das Ziel einen Rettungswurf gegen Todesmagie oder fällt hin:
+- Alle bekommen +4 auf den Treffer gegen das Ziel, solange es liegt.
+- Es steht zu Beginn seines nächsten Zugs auf, und das verbraucht seine Aktion.
+- Klick vor dem Schlag erneut auf Zu Fall bringen, um es abzubrechen.
+
+# Feinde
+Feinde rennen, wenn sie dich zu Fuß nicht erreichen, und wehren ab, wenn sie verletzt und umzingelt sind. Zähe Kämpfer (ETW0 15 oder besser) können dich genauso niederwerfen, ohne die -2.~
+@opt.tbc.maneuvers.sub.tbc.ground_fx = ~Staub- und Rauchringe bei Rennen und Rückzug~
+@opt.tbc.swarm.title = ~Schwärme handeln gemeinsam~
+@opt.tbc.swarm.blurb = ~Schwache Feinde derselben Art, die in der Zugreihenfolge nebeneinander stehen, machen ihre Züge gleichzeitig, damit ein Rudel Schädelratten nicht den ganzen Tag dauert.~
+@opt.tbc.swarm.details = ~# Wer schwärmt
+Jeder würfelt weiterhin seine eigene Initiative. Wenn ein Feind an der Reihe ist und die nächsten in der Reihenfolge von derselben Art sind, handeln alle auf einmal. Steht ein Gruppenmitglied oder ein anderer Feind zwischen zwei Ratten, handeln diese beiden getrennt.
+
+# Wer immer allein handelt
+- Jeder mit Magier- oder Priesterzaubern, wie die Ratte, die ein Rudel anführt.
+- Feinde mit vielen TP gemessen an deiner Gruppe. Derselbe Schläger kann früh ein echter Gegner sein und später Teil eines Haufens.
+- Feinde, die bei deiner Stärke viele EP wert sind. Manche schlagen auch mit wenigen TP hart zu.
+- Feinde, die zu weit vom ersten entfernt sind, um auf denselben Bildschirm zu passen.
+
+Jeder bekommt weiterhin seine eigene Bewegung, Aktion und Angriffswürfe, und jeder kann seinen eigenen Gelegenheitsangriff auslösen.~
+@opt.tbc.swarm.tune.tbc.swarm_max = ~Höchstens gleichzeitig~
+@opt.tbc.swarm.tune.tbc.swarm_hp = ~Schwach: TP bis zu diesem Anteil am Durchschnitt deiner Gruppe~
+@opt.tbc.dice_panel.title = ~Angriffswürfel~
+@opt.tbc.dice_panel.blurb = ~Ein W20 dreht sich über der Leiste, während jemand zuschlägt, und landet dann auf dem echten Wurf. Gold bei einem kritischen Treffer, rot bei einer natürlichen 1. Nur eine Anzeige, nichts wartet darauf.~
+@opt.tbc.dice_panel.details = ~Der Würfel zeigt den eigenen Angriffswurf der Engine als „[W20] + Modifikator = Summe“, darunter Treffer oder verfehlt.
+
+- Gold bei einem kritischen Treffer, rot bei einer natürlichen 1.
+- Auch Gelegenheitsangriffe bekommen ihn.
+- Ein hilfloses Ziel (schlafend, festgehalten) wird ohne Wurf getroffen. Der Würfel bleibt still und sagt, warum.
+
+Angriffe warten nie auf ihn.~
+@opt.tbc.initiative_dice.title = ~Initiativewürfel~
+@opt.tbc.initiative_dice.blurb = ~Wenn ein Kampf beginnt, wird der Initiative-W10 aller quer über den Bildschirm geworfen. Nur zur Schau, die Zugreihenfolge ist so oder so dieselbe. Standardmäßig aus, weil es viel ist.~
+@opt.tbc.initiative_dice.details = ~Die Würfel kommen vom Bildschirmrand, prallen ab, stoßen manchmal zusammen und bleiben auf der Zahl liegen, die jede Kreatur gewürfelt hat, mit ihrem Namen darunter.
+
+- Feinde würfeln mit roten Würfeln. Jeder Gefährte hat einen eigenen Würfel.
+- Die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind.
+- Würfe und Reihenfolge ändern sich nicht. Schalt es ab, wenn es dich langweilt.~
+@opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds = ~Würfelgeräusche~
+@opt.tbc.combat_text.title = ~Schwebender Kampftext~
+@opt.tbc.combat_text.blurb = ~Schadenszahlen in der Farbe ihrer Schadensart, Heilungen, Fehlschläge, kritische Treffer und Zustandsnamen. Sie bleiben, wo der Kopf der Kreatur war, statt nach oben zu schweben.~
+@opt.tbc.combat_text.details = ~# Was erscheint
+- Schaden als einfache Zahl: weiß für Waffen, nach Art gefärbt für Feuer, Kälte, Säure und den Rest.
+- Heilungen in Grün.
+- „Verfehlt!“, „Kritischer Fehlschlag!“ und „Kritischer Treffer!“.
+- Der Name einer Stärkung oder Schwächung, wenn sie beginnt, durchgestrichen, wenn sie endet.
+- Der Name des Zaubers, den jemand wirkt.
+
+Zahlen aus einem Waffentreffer werden zu einer zusammengezählt. Text bleibt still stehen und verblasst nach etwa 2,5 Sekunden. Aus bringt den aufsteigenden Text des Spiels zurück.~
+@opt.tbc.save_banner.title = ~Rettungswurf-Banner~
+@opt.tbc.save_banner.blurb = ~Jeder Rettungswurf, geschafft oder misslungen, erscheint über der Kreatur mit Wurf und Art, etwa „Rettungswurf geschafft: 18 (Tod)“.~
+@opt.tbc.save_banner.details = ~Ein W20 purzelt in einem Sechseck über der Kreatur und wird zum Ergebnis. Es bleibt etwa 3 Sekunden und verblasst dann.
+
+- Erscheint bei geschafften und misslungenen Rettungswürfen. Das Spiel hat dir nur die geschafften gemeldet.
+- Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine.
+- Funktioniert auch außerhalb von Kämpfen.~
+@opt.tbc.save_banner.sub.tbc.save_sounds = ~Klänge für Erfolg und Fehlschlag~
+@opt.tbc.conditions.title = ~Zustände~
+@opt.tbc.conditions.blurb = ~Gelähmt, bewusstlos, betäubt, geblendet und die übrigen bekommen einen Namen. Er erscheint über der Kreatur, steht auf ihrer Infokarte und neben den Porträts.~
+@opt.tbc.conditions.details = ~Zustände werden nach ihrer Wirkung benannt, egal was sie verursacht hat. Ein Festhalten, ein Schlafzauber und eine Betäubung erscheinen jeweils als der Zustand, den sie bewirken, sodass du auf einen Blick siehst, wer nicht handeln kann.
+
+- Der Name erscheint, wenn er beginnt, und wird durchgestrichen, wenn er endet.
+- Er steht unter der Gesundheitsleiste dessen, auf den du zeigst, und neben den Porträts.
+- Mit dem Schalter zum Hinlegen fallen bewusstlose Kreaturen um und stehen auf, wenn sie aufwachen. Im Spiel schlafen sie im Stehen.
+
+Aus zeigt nur die Zauber und Gegenstände, die auf jemandem liegen.~
+@opt.tbc.conditions.sub.tbc.lie_down = ~Bewusstlose Kreaturen fallen um und stehen wieder auf~
+@opt.tbc.camera_follow.title = ~Kamera folgt dem Zug~
+@opt.tbc.camera_follow.blurb = ~Die Kamera schwenkt zu dem, der am Zug ist, und folgt ihm, während er sich bewegt.~
+@opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Flüssig mit deiner Bildrate folgen~
+@opt.hires.areas.title = ~HD-Gebiete~
+@opt.hires.areas.blurb = ~Jedes Gebiet in vierfacher Auflösung neu gezeichnet. Karten und Wände bleiben gleich, sie sind nur schärfer.~
+@opt.hires.areas.details = ~Alle 123 Gebiete wurden 4x hochskaliert. Das Spiel zeichnet die neuen Kacheln anstelle der alten, also funktionieren Wände, Türen, Reisepunkte und alles andere genau wie vorher.
+
+Gebiete ohne HD-Fassung bleiben, wie sie waren. Braucht den Download der HD-Gebiete.~
+@opt.hires.sprites.title = ~HD-Kreaturen~
+@opt.hires.sprites.blurb = ~Hochskalierte Kreaturenanimationen. Der Namenlose, die Gefährten und der Großteil der Straße, weiterhin vom Spiel beleuchtet und eingefärbt.~
+@opt.hires.sprites.details = ~Kreaturen mit einer HD-Fassung werden daraus gezeichnet, mit vierfachem Detail. Farben, Tönungen, Tag- und Nachtlicht, Ausblenden und das Abschneiden an Wänden kommen weiter vom Spiel, also sieht eine vergiftete oder unsichtbare Kreatur aus, wie sie soll.
+
+Kreaturen ohne eine bleiben, wie sie sind. Braucht den Download der HD-Kreaturen.~
+@opt.hires.effects.title = ~HD-Zaubereffekte~
+@opt.hires.effects.blurb = ~Zauber und Effekte mit vierfachem Detail gezeichnet, mit derselben Überblendung und demselben Timing.~
+@opt.hires.effects.details = ~Feuer, Blitze, Geschosse, Hämmer und der Rest werden aus HD-Fassungen gezeichnet, mit derselben Überblendung, demselben Leuchten und Timing wie die Originale. Effekte ohne eine bleiben, wie sie sind. Braucht den Download der HD-Effekte.~
+@opt.hires.animations.title = ~HD-Gebietsanimationen~
+@opt.hires.animations.blurb = ~Kerzen, Feuer, Portale und Maschinen passend zu den HD-Gebieten neu gezeichnet.~
+@opt.hires.animations.details = ~Die beweglichen Teile der Gebiete (Flammen, Rauch, Portale, Maschinen, Wasser) bekommen ebenfalls HD-Fassungen, damit sie neben den HD-Hintergründen nicht verschwommen wirken. Braucht den Download der HD-Gebietsanimationen.~
+@opt.hires.portraits.title = ~HD-Porträts~
+@opt.hires.portraits.blurb = ~Ankleidepuppen, Porträts auf dem Charakterbogen und die Gesichter in der unteren Leiste.~
+@opt.hires.portraits.details = ~Die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die animierten Gesichter in der unteren Leiste bekommen schärfere Fassungen. Sind die Dateien nicht installiert, bekommst du die Originale. Braucht den Download der HD-Porträts.~
+@opt.lighting.enabled.title = ~Dynamische Beleuchtung~
+@opt.lighting.enabled.blurb = ~Fackeln, Zauber und der Himmel beleuchten die Szene wirklich. Kreaturen werfen Schatten, Wände halten Licht auf, und die Nacht sieht aus wie Nacht. Braucht den Beleuchtungs-Download.~
+@opt.lighting.enabled.details = ~Jedes Gebiet kommt mit einer Höhenkarte, Oberflächennormalen und den Positionen seiner Lichter. Daraus wird die Szene in jedem Bild beleuchtet:
+- Licht reicht Wände hinauf und endet hinter ihnen.
+- Kreaturen werden von dem beleuchtet, was nahe ist, und werfen Schatten.
+- Die Nacht bekommt kühles Mondlicht und die Dämmerung einen warmen Schimmer statt eines flachen blauen Farbstichs.
+
+Es ist nur ein Bild: Schleichen und alles andere, was das Spiel prüft, nutzt weiter das ursprüngliche Licht.
+
+# Die Schieberegler
+- Lichtstärke: wie hell Fackeln und andere Lichter sind.
+- Dunkelheit unbeleuchteter Stellen: 0 behält die ursprüngliche Helligkeit, 100 ist der gedachte Look.
+- Helligkeit bei Nacht: wie viel vom Tageslicht nachts übrig bleibt.~
+@opt.lighting.enabled.tune.lighting.light_gain = ~Lichtstärke~
+@opt.lighting.enabled.tune.lighting.ambient = ~Dunkelheit unbeleuchteter Stellen~
+@opt.lighting.enabled.tune.lighting.night_level = ~Helligkeit bei Nacht~
+@opt.lighting.key_shadows.title = ~Kreaturenschatten~
+@opt.lighting.key_shadows.blurb = ~Kreaturen werfen einen Schatten von Sonne oder Mond, geformt wie die Kreatur.~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_strength = ~Stärke~
+@opt.lighting.key_shadows.tune.lighting.key_shadow_length = ~Länge~
+@opt.lighting.point_shadows.title = ~Schatten von nahen Lichtern~
+@opt.lighting.point_shadows.blurb = ~Fackeln, Lampen, Kohlebecken und Zauberlichter werfen die Schatten der Kreaturen jeweils von sich weg. Je tiefer das Licht, desto länger der Schatten.~
+@opt.lighting.bloom.title = ~Bloom~
+@opt.lighting.bloom.blurb = ~Ein sanftes Leuchten um helle Dinge: Flammen, Zauber, Ignus.~
+@opt.lighting.bloom.tune.lighting.bloom_strength = ~Stärke~
+@opt.lighting.fx_lights.title = ~Zauberlichter~
+@opt.lighting.fx_lights.blurb = ~Zauber erhellen ihre Umgebung, solange sie auf dem Bildschirm sind.~
+@opt.lighting.fx_lights.tune.lighting.fx_light_gain = ~Stärke~
+@opt.lighting.anim_lights.title = ~Fackeln und Kugeln~
+@opt.lighting.anim_lights.blurb = ~Animierte Fackeln, Schmelztiegel, leuchtende Kugeln und Portale erhellen den Raum, solange sie brennen.~
+@opt.lighting.anim_lights.details = ~Die in einem Gebiet platzierten Fackeln und Kugeln erhellen ihre Umgebung, solange das Spiel sie zeigt. Eine, die nur nachts brennt, leuchtet nur nachts.
+
+Jede ersetzt das allgemeine Licht, das an dieser Stelle ins Gebiet eingebacken ist, damit nichts doppelt beleuchtet wird.~
+@opt.lighting.day_night.title = ~Tag und Nacht~
+@opt.lighting.day_night.blurb = ~Gebiete mit Tageszyklus bekommen nachts Mondlicht und in der Dämmerung ein warmes Leuchten statt des flachen blauen Farbstichs des Spiels.~
+@opt.lighting.atmosphere.title = ~Atmosphäre~
+@opt.lighting.atmosphere.blurb = ~Hohe Wände und ferne Hintergründe verblassen ein wenig im Dunst des Gebiets, sodass die Szene etwas Tiefe bekommt.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Stärke~
+@opt.gore.enabled.title = ~Blut und Splatter~
+@opt.gore.enabled.blurb = ~Treffer versprühen, woraus die Kreatur besteht: Blut, Knochensplitter, Funken, Glut. Es befleckt den Boden und bleibt liegen. Kritische Treffer spritzen stärker.~
+@opt.gore.enabled.details = ~Was herauskommt, hängt davon ab, woraus die Kreatur besteht:
+- Fleisch und Leder bluten. Rüstung über einem Körper gibt Blut und Funken.
+- Vhailor und Konstrukte sprühen Funken. Morte und Skelette werfen Knochenstaub und Splitter.
+- Stein gibt Splitt, Geister Schwaden, Schatten Rauch und Ignus Glut.
+
+Blut und Splitter landen auf dem Boden unter den Kreaturen und bleiben eine Weile (der Schieberegler).~
+@opt.gore.enabled.tune.gore.linger = ~Flecken bleiben~
+@opt.gore.enabled.tune.gore.particle_scale = ~Menge~
+@opt.gore.enabled.sub.gore.crits = ~Stärkeres Spritzen bei kritischen Treffern~
+@opt.gore.drips.title = ~Bluten~
+@opt.gore.drips.blurb = ~Kreaturen unter 75 % Gesundheit tropfen Blut, wo sie stehen. Je weniger Gesundheit, desto schneller tropft es.~
+@opt.gore.drips.details = ~Von einem halben bis zu fünf Tropfen pro Sekunde, je nachdem wie verletzt die Kreatur ist. Jeder Tropfen hinterlässt einen Fleck. Knochen, Metall und Geister bluten nicht, also bleibt Morte sauber.~
+@opt.statusfx.enabled.title = ~Optik der Zustandseffekte~
+@opt.statusfx.enabled.blurb = ~Furcht, Betäubung, Blindheit, Gift und Stille bekommen eigene Effekte statt eines farbigen Pulsierens.~
+@opt.statusfx.enabled.details = ~Jeder Zustand bekommt seinen eigenen Effekt, solange er anhält. Schalt die ab, die du nicht willst.
+
+- Furcht und Grauen: ein violetter Schädel, der über dem Kopf schreit.
+- Betäubung: ein Blitzschlag, dann Sterne, die um den Kopf kreisen.
+- Lähmung: ein gelbes Leuchten, das pulsiert, bis sie sich wieder bewegen kann.
+- Blindheit: Lichtfunkeln, das um den Kopf wächst.
+- Gift: Gift, das von der Brust heruntertropft.
+- Stille: weiße Funken, die sich zu einem Ausbruch drehen.
+- Magieresistenz: ein Mantel aus blauen Scheiben, wenn ein Zauber abgewehrt wird.
+
+Andere Farbleuchten von zeitlich begrenzten Zaubern erscheinen kurz und enden dann, damit niemand eine Minute lang grün bleibt.~
+@opt.statusfx.enabled.tune.statusfx.size = ~Größe~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Furcht: ein schreiender Schädel über dem Kopf~
+@opt.statusfx.enabled.sub.statusfx.stun = ~Betäubung: Sterne kreisen um den Kopf~
+@opt.statusfx.enabled.sub.statusfx.paralysis = ~Lähmung: ein gelbes Leuchten~
+@opt.statusfx.enabled.sub.statusfx.blind = ~Blindheit: Funkeln um den Kopf~
+@opt.statusfx.enabled.sub.statusfx.poison = ~Gift: Gift tropft von der Brust~
+@opt.statusfx.enabled.sub.statusfx.silence = ~Stille: weiße Funken~
+@opt.statusfx.enabled.sub.statusfx.resist = ~Zauber abgewehrt: ein Mantel aus blauen Scheiben~
+@opt.statusfx.enabled.sub.statusfx.resist_sound = ~Zauber abgewehrt: ein Klang~
+@opt.statusfx.damage.title = ~Trefferwirkung von Schaden~
+@opt.statusfx.damage.blurb = ~Feuer brennt, Kälte hinterlässt Reif, Blitze kriechen über den Körper, Säure rinnt herab. Sie wachsen mit dem Schaden.~
+@opt.statusfx.damage.details = ~- Feuer: ein Flammenstoß, Feuer am Körper, Glut und Rauch.
+- Magisches Feuer: eine weißglühende Kugel und goldene Flammen.
+- Kälte: Eissplitter, Frostpulver und Nebel. Magische Kälte fügt Eisbrocken hinzu.
+- Elektrizität: Blitzbögen, die über den Körper kriechen.
+- Säure: klebt an der Brust und rinnt herab.
+- Gift: eine grüne Wolke.
+
+Waffentreffer und einfacher magischer Schaden zeigen nichts Zusätzliches. Unter 5 Schaden ist klein, 20 oder mehr ist das volle Programm. Jeder ist innerhalb von zwei Sekunden verschwunden.~
+@opt.statusfx.damage.sub.statusfx.damage_light = ~Jeder Treffer erhellt die Szene für einen Moment~
+@opt.statusfx.damage.sub.statusfx.distortion = ~Hitzeflimmern und Frost in der Luft~
+@opt.statusfx.damage.sub.statusfx.spell_distortion = ~Dasselbe bei den Feuer- und Kältezaubern des Spiels~
+@opt.cinematic.keep_ui.title = ~Oberfläche bei großen Zaubern behalten~
+@opt.cinematic.keep_ui.blurb = ~Die Oberfläche bleibt auf dem Bildschirm, während große Zauber wie die Axt der Qual laufen.~
+@opt.cinematic.keep_ui.details = ~Die großen Zauber von PST halten die Welt an, während sie laufen, und verbergen die Oberfläche. Hiermit bleiben Aktionsleiste, Porträts und Zugleisten auf dem Bildschirm. Du kannst trotzdem nichts anklicken, bis der Zauber vorbei ist, wie im Spiel.~
+@opt.cinematic.soft_flash.title = ~Sanftere Bildschirmblitze~
+@opt.cinematic.soft_flash.blurb = ~Zauberblitze werden durchscheinend, statt den ganzen Bildschirm weiß oder blau zu machen.~
+@opt.cinematic.soft_flash.details = ~Die Axt der Qual blitzt bei jedem Hieb blau, Blitz herbeirufen weiß, Klingensturm und andere in ihrer eigenen Farbe. Im Spiel ist jeder Blitz ein volles Bild. Hier wird er stattdessen über die Szene gezeichnet.
+
+- 100 % = deckend, wie im Spiel.
+- 40 % = ein klarer Blitz, durch den man hindurchsieht (Standard).
+- Weniger = ein leichter Farbton.
+
+Die Weißblenden von Rune der Qual, Meteorsturm und Himmlischer Heerschar werden ebenfalls zu einem weißen Schleier über der Szene.~
+@opt.cinematic.soft_flash.tune.cinematic.flash_strength = ~Stärke~
+@opt.cinematic.no_zoom.title = ~Kein Zoom bei großen Zaubern~
+@opt.cinematic.no_zoom.blurb = ~Zauber wie Rune der Qual und Machtwort: Töten zoomen die Kamera nicht heran. Einige für den Zoom gemalte Zauber benutzen ihn weiterhin.~
+@opt.cinematic.no_zoom.details = ~Rune der Qual, Machtwort: Töten, Klingensturm, Wüstenhölle und andere zoomen heran, während sie laufen. Hiermit tun sie es nicht, und die Kamera folgt ihnen trotzdem.
+
+Todesblitz, Stygischer Eissturm, Mechanus-Kanone, Himmlische Heerschar und Abgründige Raserei zoomen in jedem Fall: ihre Bilder sind für die herangezoomte Ansicht gemalt und wirken ohne sie abgeschnitten.~
+@opt.smooth.interpolation.title = ~Flüssige Bewegung~
+@opt.smooth.interpolation.blurb = ~Kreaturen und Geschosse gleiten zwischen den Schritten, statt zu hüpfen. Das Spiel läuft darunter mit normaler Geschwindigkeit.~
+@opt.smooth.interpolation.details = ~Das Spiel bewegt einen Gehenden jeden zweiten Takt um einen Schritt, etwa 15-mal pro Sekunde. Hiermit werden Bilder dazwischen mit der Rate deines Bildschirms gezeichnet, sodass alles gleitet statt zu hüpfen.
+
+Spiellogik, Skripte, Spielstände und Kampftiming bleiben genau gleich. Was du siehst, ist etwa einen Schritt hinter dem eigentlichen Zustand des Spiels, zu wenig, um es zu bemerken.~
+@opt.smooth.interpolation.tune.smooth.frame_rate = ~Bildrate (0 = dein Bildschirm)~
+@opt.smooth.key_scroll.title = ~Gleichmäßiges Scrollen mit der Tastatur~
+@opt.smooth.key_scroll.blurb = ~Die Kamera scrollt in jede Richtung gleich schnell, auch diagonal, bei jeder Bildrate.~
+@opt.smooth.key_scroll.details = ~Im Spiel scrollen oben und unten langsamer als links und rechts, Diagonalen noch langsamer, und links ist schneller als rechts. Manche Tastenkombinationen gehen auch verloren. Hiermit ist jede Richtung gleich schnell und jede gehaltene Taste zählt.~
+@opt.smooth.edge_scroll.title = ~Gleichmäßiges Scrollen am Rand~
+@opt.smooth.edge_scroll.blurb = ~Dasselbe für das Scrollen mit der Maus am Bildschirmrand.~
+@opt.smooth.lock_camera.title = ~Ruhige Verfolgerkamera~
+@opt.smooth.lock_camera.blurb = ~Die Verfolgerkamera hält die Kreatur auf dem Bildschirm still, während die Welt vorbeigleitet.~
+@opt.smooth.portraits.title = ~Flüssige Porträtgesichter~
+@opt.smooth.portraits.blurb = ~Die animierten Gesichter in der unteren Leiste laufen mit 60 Bildern pro Sekunde. Braucht die HD-Porträts.~
+@opt.smooth.effects.title = ~Flüssige Zaubereffekte~
+@opt.smooth.effects.blurb = ~Zaubereffekte bewegen sich mit deiner vollen Bildrate zwischen ihren Bildern. Braucht die HD-Effekte.~
+@opt.dialogue.rolls.title = ~Attributswürfe im Dialog~
+@opt.dialogue.rolls.blurb = ~Eine Antwort, die nur verborgen ist, weil ein Attribut zu niedrig ist, erscheint ausgegraut. Klick darauf, um dafür einen W20 zu würfeln.~
+@opt.dialogue.rolls.details = ~Manche Antworten erscheinen nur, wenn Stärke, Geschicklichkeit, Konstitution, Intelligenz, Weisheit oder Charisma des Namenlosen hoch genug ist. Hiermit erscheinen sie trotzdem, ausgegraut, mit dem Attribut, das sie brauchen.
+
+# Der Wurf
+- Du würfelst einen W20 und addierst (Attribut - 10) / 2.
+- Das Ziel ist (benötigt - 10) x 2 und nie unter 10.
+- Eine natürliche 20 gewinnt immer, eine natürliche 1 verliert immer.
+
+# Was ein Sieg bewirkt
+Die Antworten werden erneut geprüft, als wäre dein Attribut hoch genug, für diese eine Dialogzeile. Der Dialog geht genau so weiter, wie das Spiel es mit dem höheren Wert täte.
+
+Aus anderen Gründen verborgene Antworten (eine unerledigte Aufgabe, eine Entscheidung von dir) bleiben verborgen. Mit dem Ergebnis spielen Klänge.~
+@opt.locks.rolls.title = ~Schlosswürfe~
+@opt.locks.rolls.blurb = ~Ein Schloss knacken oder aufbrechen öffnet das Wurffenster. Eine natürliche 20 öffnet es immer, eine 1 misslingt immer.~
+@opt.locks.rolls.details = ~Wenn ein Gruppenmitglied eine verschlossene Tür oder Truhe erreicht, um sie zu knacken oder aufzubrechen, pausiert das Spiel und das Wurffenster erscheint.
+
+# Knacken
+W20 + Schlossknacken / 5 + Glück, gegen 10 + Schwierigkeit des Schlosses / 5.
+
+# Aufbrechen
+W20 + (Stärke - 10) / 2 + Glück, gegen 12 + Schwierigkeit / 4. Stärke 18/xx gibt +1 bis +3.
+
+Eine natürliche 20 öffnet immer, eine 1 misslingt immer. Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach den Stunden des Schiebereglers erneut versuchen (eine Rast lässt 8 vergehen). Schlösser, die einen Schlüssel brauchen, brauchen ihn weiterhin.~
+@opt.locks.rolls.tune.locks.retry_hours = ~Erneut versuchen nach~
+@opt.rolls.die_3d.title = ~3D-Würfel~
+@opt.rolls.die_3d.blurb = ~Der W20 des Wurffensters purzelt in echtem 3D und landet auf der gewürfelten Zahl. Aus nutzt einen flachen, vorgezeichneten Würfel.~
+@opt.party.enabled.title = ~Größere Gruppe~
+@opt.party.enabled.blurb = ~Bis zu acht Gruppenmitglieder auf einmal, mit passenden Charakter-, Inventar-, Zauber- und Kartenbildschirmen.~
+@opt.party.enabled.details = ~Der Namenlose und alle sieben Gefährten können zusammen reisen. Beitreten, Verlassen, Skripte, Spielstände und Porträts nutzen den eigenen Code des Spiels, nur mit Platz für acht.
+
+Die Porträts wachsen mit: die Spalte links oder die klassische untere Leiste, wo die Schaltflächen auseinanderrücken, um Platz für acht zu machen, egal wie viele du hast. Nur für Einzelspieler.~
+@opt.party.enabled.tune.party.size = ~Gruppengröße~
+@opt.party.formation8.title = ~Formationen mit acht Plätzen~
+@opt.party.formation8.blurb = ~Jede Formation bekommt einen achten Platz, damit das letzte Mitglied in der Reihe geht, statt hinterherzuwandern.~
+@opt.party.formation8.details = ~Die Formationen des Spiels haben sieben Plätze. Ohne dies behält das achte Mitglied seinen bisherigen Platz und schaut in irgendeine Richtung. Mit dies hat jede Formation einen richtigen achten Platz und eine Blickrichtung, mit der Gruppe gedreht.~
+@opt.party.player_series.title = ~Dialoge für alle acht~
+@opt.party.player_series.blurb = ~Szenen, die nacheinander etwas für jedes Gruppenmitglied tun (Mebbeths Heilung, die Wunschrolle), schließen die Mitglieder 7 und 8 ein.~
+@opt.voice.examine.title = ~Sprachausgabe beim Untersuchen~
+@opt.voice.examine.blurb = ~Ein Klick auf einen Infopunkt spielt seine vertonte Zeile ab, mit den eigenen Klangdateien des Spiels.~
+@opt.voice.cut.title = ~Alte Zeilen abbrechen~
+@opt.voice.cut.blurb = ~Eine neue Zeile oder ein neuer Dialog stoppt die noch laufende, damit Stimmen nicht durcheinanderreden.~
+@opt.voice.quests.title = ~Aufgaben vorlesen~
+@opt.voice.quests.blurb = ~Der Namenlose liest den Aufgabeneintrag vor, den du wählst.~
+@opt.voice.journal.title = ~Tagebuch vorlesen~
+@opt.voice.journal.blurb = ~Ein Lautsprechersymbol neben jedem Tagebucheintrag. Klick darauf, und der Namenlose liest ihn vor.~
+@opt.voice.bestiary.title = ~Bestiarium vorlesen~
+@opt.voice.bestiary.blurb = ~Ein Erzähler liest die Kreatur oder den Gefährten vor, den du wählst.~
+@opt.voice.items.title = ~Gegenstandsbeschreibungen vorlesen~
+@opt.voice.items.blurb = ~Der Erzähler liest die Beschreibung, nicht die Zahlen.~
+@opt.voice.spells.title = ~Zauberbeschreibungen vorlesen~
+@opt.voice.spells.blurb = ~Dasselbe für Zauber und Fähigkeiten.~
+@opt.voice.biography.title = ~Biografien vorlesen~
+@opt.voice.biography.blurb = ~Jede Figur liest ihre eigene auf dem Charakterbildschirm.~
+@opt.voice.narration.title = ~Vorlesefenster~
+@opt.voice.narration.blurb = ~Ein paar Sekunden nach einem neuen Tagebuch- oder Bestiariumseintrag zeigt ein kleines Fenster ihn an und liest ihn vor. Es wartet Kämpfe, Dialoge und Menüs ab.~
+@opt.voice.narration.details = ~Das Fenster zeigt Titel, Bild und Text des Eintrags, während er gelesen wird.
+
+- Pausiere es, spring zum nächsten Eintrag oder schließ es.
+- Zieh es, wohin du willst. Es merkt sich die Stelle.
+- Weitere Einträge warten in der Reihe (+1, +2).
+- Es hält während Dialogen, Kämpfen, Gebietswechseln und Menübildschirmen an und macht dann dort weiter, wo es aufgehört hat.~
+@opt.voice.narration.tune.voice.narration_delay_ms = ~Warten vor dem Vorlesen~
+@opt.voice.narration.sub.voice.narration_journal = ~Neue Tagebucheinträge~
+@opt.voice.narration.sub.voice.narration_bestiary = ~Neue Bestiariumseinträge~
+@opt.sound.cast_chants.title = ~Zaubergesänge~
+@opt.sound.cast_chants.blurb = ~Feinde und andere Kreaturen singen, während sie einen Zauber wirken, mit den Zauberstimmen aus Baldur's Gate II. Der Gesang endet, wenn der Zauber losgeht oder unterbrochen wird.~
+@opt.sound.cast_chants.details = ~Jeder Zauber bekommt den Gesang seiner Schule, so wie Baldur's Gate II sie wählt. Zauber, die es in beiden Spielen gibt, nutzen die Wahl von Baldur's Gate II (alle Heilzauber singen dort Nekromantie), der Rest richtet sich nach der Schule seines Zauberleuchtens.
+
+- Nur männliche und weibliche Zaubernde singen. Zaubernde Schädelratten, Viele-als-Einer und alles andere, was keins von beiden ist, bleiben still.
+- Schnelle Zauber bekommen den kurzen Hintergrundgesang, langsame den gesprochenen.
+- Skripteffekte und angeborene Tricks wie Mortes Spott haben keinen Gesang.
+- Der Namenlose und seine Gefährten singen nie, ob in deiner Gruppe oder nicht.
+- Wer schon eigene Zauberzeilen hat, wie Ravel oder Trias, behält stattdessen diese.~
+@opt.sound.max_voices.title = ~Klänge gleichzeitig~
+@opt.sound.max_voices.blurb = ~Wie viele Klänge zusammen spielen können. Das Spiel erlaubt 12 (8 nach einer Reise auf der Weltkarte), also gehen in großen Kämpfen Schritte und Treffer verloren.~
+@opt.sound.max_voices.details = ~Wenn dem Spiel die Klangplätze ausgehen, spielt ein neuer Klang nur, wenn er wichtiger ist als einer, der schon spielt. In einem großen Kampf heißt das: fehlende Schläge und Schritte.
+
+64 ist reichlich. 0 behält das eigene Limit des Spiels. Wirkt beim nächsten Start des Spiels.~
+@opt.sound.max_voices.tune.sound.max_voices = ~Klänge~
+@opt.action_wasd.title = ~WASD-Kameratasten~
+@opt.action_wasd.blurb = ~W A S D bewegen die Kamera. Die Tasten, die auf diesen Buchstaben lagen, wandern: Magierzauber auf B, Charakterwerte auf R, Angriff auf F, Immer rennen auf Z. Alles andere bleibt, wo es ist.~
+@opt.lua_program_options_disable_cosmetic_attacks.title = ~Kosmetische Angriffe abschalten~
+@opt.lua_program_options_disable_cosmetic_attacks.blurb = ~Zwischen echten Angriffen spielen Kämpfer zusätzliche Schläge, die nichts würfeln und keinen Schaden machen. Im rundenbasierten Kampf sollte jeder sichtbare Schlag ein Wurf sein, damit bleiben Kämpfe lesbar.~
+@opt.lua_game_options_always_run.title = ~Immer rennen~
+@opt.lua_game_options_always_run.blurb = ~Figuren rennen statt zu gehen. Halte die Umschalttaste (Z mit den WASD-Tasten), um es umzukehren.~
+@opt.lua_game_options_allow_spacebar_in_dialog.title = ~Leertaste in Gesprächen~
+@opt.lua_game_options_allow_spacebar_in_dialog.blurb = ~Die Leertaste wirkt wie die Schaltfläche Weiter, während jemand spricht, sodass du lange Gespräche ohne Maus durchgehen kannst.~
+@opt.lua_game_options_allow_spacebar_in_dialog.details = ~Eine der eigenen Optionen der Engine, die das Optionsmenü des Spiels nicht zeigt. Sie wird in Baldur.lua gespeichert.
+
+- Die Leertaste bringt das Gespräch weiter, wenn nur Weiter anzuklicken ist.
+- Außerhalb von Gesprächen tut die Leertaste, was sie immer getan hat.
+- Hier geändert wirkt es sofort. Im Optionsfenster schließ zuerst das Spiel: es schreibt Baldur.lua beim Beenden neu.~
+@opt.menu.reveal_button.title = ~Schaltfläche Details zeigen~
+@opt.menu.reveal_button.blurb = ~Eine kleine Lupe über dem rechten Ende der unteren Leiste. Klick darauf, und Behälter, Türen und Gegenstände bleiben hervorgehoben, als hieltest du Tab. Klick erneut, um es abzuschalten.~
+@opt.menu.reveal_button.details = ~Es ist die Schaltfläche aus der Tablet-Oberfläche des Spiels, damit du Tab nicht gedrückt halten musst.
+
+- Funktioniert in und außerhalb von Kämpfen, rundenbasiert oder nicht.
+- Wird mit der eigenen Leiste der Tablet-Oberfläche nicht gezeigt, die sie schon hat.
+- Hier abgeschaltet verschwindet sie sofort. Einschalten braucht einen Neustart, wenn sie beim Start des Spiels aus war.~
+@opt.locks.container_colors.title = ~Leere Behälter: grau und ein Hinweis „Leer“~
+@opt.locks.container_colors.blurb = ~Truhen, Regale und andere Behälter, in denen nichts mehr ist, bekommen einen dunkleren grauen Umriss, und wenn du auf einen zeigst, steht „Leer“ neben der Maus. Behälter, die noch etwas enthalten, behalten die eigene Hervorhebung des Spiels auf ihren Gegenständen, sodass du siehst, was einen Blick wert ist.~
+@opt.locks.container_colors.details = ~- Funktioniert, wenn du auf einen Behälter zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt.
+- Der grüne Umriss mit dem Diebeszeiger bleibt, wie er ist.
+- Entdeckte Fallen-Behälter bekommen weiterhin ihren roten Umriss.~
+@opt.menu.title.title = ~Titel im Hauptmenü~
+@opt.menu.title.blurb = ~Der Titel im Hauptmenü lautet Torment Forever.~
+@opt.menu.ingame_options.title = ~Optionen im Spiel~
+@opt.menu.ingame_options.blurb = ~Eine Schaltfläche PST Forever im Optionsmenü des Spiels und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du Funktionen umschalten und ihre Zahlen beim Spielen ändern kannst.~
+@opt.menu.ingame_options.details = ~# Wo
+- Im Spiel: Esc (oder die Optionsschaltfläche), dann PST Forever unten rechts.
+- Im Hauptmenü: Optionen, dann PST Forever.
+
+# Was wann wirkt
+Die meisten Änderungen wirken sofort. Mit * markierte brauchen einen Neustart des Spiels, weil sie bestimmen, worin sich die Mod beim Start des Spiels einklinkt. Das Fenster sagt dir, wenn ein Neustart aussteht.
+
+Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster bearbeitet. Die erweiterten Zeilen gibt es nur hier, in diesem Fenster.~
+@opt.text.world_size.title = ~Welttext so groß wie der Oberflächentext~
+@opt.text.world_size.blurb = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt und die anderen schwebenden Welttexte) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers kleiner ist als Dialoge, Tagebuch und Menüs, sodass beide nie zusammenpassen. Hiermit werden sie in der Größe der Oberflächentexte gezeichnet, und ein Regler passt für alles.~
+@opt.text.world_size.details = ~So war es im Spiel schon vor der Mod: der Welttext hat seine eigene Größe (10), der Oberflächentext eine andere (14), und der Schriftgrößen-Regler skaliert beide, sodass die Fragezeichentexte bei jeder Einstellung kleiner bleiben als Dialoge und Tagebuch.
+
+- Hiermit haben die Fragezeichentexte die Größe von Dialogen und Tagebuch, und der Regler bewegt sie gemeinsam.
+- Die anderen schwebenden Welttexte (die DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) bekommen ebenfalls die Oberflächengröße.
+- Hier abgeschaltet bekommt der Welttext wieder die Größe, die das Spiel ihm gibt, einschließlich der eigenen Schrifteinstellungen des Spiels, für die ab dann gezeigten Texte.~
+@unit.px = ~px~
+@unit.ft = ~Fuß~
+@unit.s = ~s~
+@unit.fps = ~fps~
+@unit.h = ~Std.~
+@unit.ms = ~ms~
+@row.tbc.end_turn_key.label = ~Taste für Zug beenden~
+@row.tbc.end_turn_key.text = ~Die Taste, die deinen Zug beendet, als Windows-Tastencode. 0x23 ist Ende. Ändere sie, wenn Ende auf deiner Tastatur unpraktisch ist.~
+@row.tbc.mode_key.label = ~Taste rundenbasiert / Echtzeit~
+@row.tbc.mode_key.text = ~Die Taste, die Kämpfe zwischen rundenbasiert und Echtzeit mit Pause umschaltet, als Windows-Tastencode. 0x24 ist Pos1, 0 heißt keine Taste (die Schaltfläche über der Leiste funktioniert weiterhin).~
+@row.tbc.round_effects.label = ~Effekte laufen pro Zug~
+@row.tbc.round_effects.text = ~Stärkungen, Schwächungen und Schaden über Zeit rücken zu Beginn des Zugs ihres Trägers eine Runde weiter. Lass es an: ohne laufen die Dauern auf der Uhr, während alle warten, und eine 5-Runden-Stärkung kann weg sein, bevor du sie nutzt.~
+@row.tbc.round_seconds.label = ~Sekunden pro Runde~
+@row.tbc.round_seconds.text = ~Wie viel Spielzeit eine Runde ist. 5 ist die eigene Runde des Spiels. Lass es so.~
+@row.tbc.run.label = ~Im Kampf rennen alle~
+@row.tbc.run.text = ~Kämpfe gehen schneller, wenn niemand schlendert. Die Bewegung in Fuß ist so oder so gleich.~
+@row.tbc.run_scale.label = ~Renntempo für Gehende~
+@row.tbc.run_scale.text = ~Wie schnell sich Kreaturen ohne Rennanimation bewegen, wenn alle rennen. 11 passt zu den anderen.~
+@row.tbc.hover_engine_hits.label = ~Trefferchance aus dem echten Wurf~
+@row.tbc.hover_engine_hits.text = ~Die %-Trefferchance am Mauszeiger kommt aus dem eigenen Angriffswurf des Spiels, also zählen Rüstung gegen deine Waffenart, Glück und Entfernung. Lass es an, die andere Art ist eine grobe Schätzung aus ETW0 und RK.~
+@row.tbc.click_through.label = ~Durch Text über der Welt klicken~
+@row.tbc.click_through.text = ~Gesundheitsleisten, Schadenszahlen und anderer Text blockieren deine Klicks nicht, sodass du die Kreatur darunter trotzdem wählen kannst.~
+@row.tbc.combat_sight.label = ~Alle im Kampf sehen~
+@row.tbc.combat_sight.text = ~Feinde außerhalb der Sicht deiner Gruppe bleiben bis zum Ende des Kampfs sichtbar, damit du siehst, auf wen du wartest.~
+@row.tbc.sight_radius.label = ~Nebel um jeden Feind gelichtet~
+@row.tbc.sight_radius.text = ~In Pixeln. 448 ist, wie weit ein Gruppenmitglied sieht.~
+@row.tbc.select_voice.label = ~Sprachzeile zu Zugbeginn~
+@row.tbc.select_voice.text = ~Ein Gruppenmitglied sagt seine Auswahlzeile, wenn sein Zug beginnt, wie bei einem Klick auf sein Porträt.~
+@row.tbc.no_bored.label = ~Keine Langeweile-Sprüche im Kampf~
+@row.tbc.no_bored.text = ~Unterbindet „Mir ist langweilig“-Sprüche, während alle auf ihren Zug warten, was sonst oft passieren würde.~
+@row.tbc.mop_shots.label = ~Schüsse des Geschosses der Geduld~
+@row.tbc.mop_shots.text = ~Wie viele Schüsse das schwebende Geschoss der Geduld in einem Kampf bekommt. Der Zug wartet, solange es schwebt. 0 = unbegrenzt, bis es abläuft, wie in Echtzeit, was einen Zug aufhalten kann.~
+@row.tbc.path_glow.label = ~Leuchtende Bewegungslinie~
+@row.tbc.path_glow.text = ~Die Bewegungsvorschau in deinem Zug wird als Licht auf den Boden gezeichnet, unter den Kreaturen. Aus zeichnet einfache Linien über alles.~
+@row.tbc.too_far.label = ~Warnung „Zu weit!“~
+@row.tbc.too_far.text = ~Zielst du auf jemanden, den du mit den übrigen Fuß nicht erreichst, wird die Linie rot mit „Zu weit!“, und der Klick kostet nichts. Ohne wartet der Befehl einfach, weil das Spiel dich nicht über dein Budget hinaus gehen lässt.~
+@row.tbc.battle_music.label = ~Kampfmusik weiterlaufen lassen~
+@row.tbc.battle_music.text = ~Das Kampfthema spielt den ganzen Kampf lang, statt zwischen den Zügen auszusetzen.~
+@row.tbc.no_push.label = ~Kein Schubsen im Kampf~
+@row.tbc.no_push.text = ~Gehende schieben niemanden im Kampf beiseite. Züge stehen still, also würde Schubsen Leute auf der Stelle laufen lassen.~
+@row.tbc.smart_paths.label = ~Um Leute herumgehen~
+@row.tbc.smart_paths.text = ~Ein Weg durch Kreaturen, die nicht ausweichen, führt stattdessen um sie herum. Ohne können Gehende auf der Stelle zappeln.~
+@row.tbc.attack_spots.label = ~Gute Angriffsplätze wählen~
+@row.tbc.attack_spots.text = ~Wer um die Menge herumgehen muss, nimmt den nächsten Platz, von dem aus er treffen kann, meidet Gelegenheitsangriffe, wenn möglich, und hält an, sobald er in Reichweite ist. Schützen halten Abstand. Ohne gehen sie direkt zum Ziel.~
+@row.tbc.rat_pass.label = ~Schädelratten klettern übereinander~
+@row.tbc.rat_pass.text = ~In rundenbasierten Kämpfen steckt ein Rudel Schädelratten nicht hinter seiner eigenen ersten Reihe fest. Sie bleiben nie aufeinander stehen, und sonst kann niemand durch jemanden hindurchgehen.~
+@row.tbc.keep_queue.label = ~Skript-Warteschlangen behalten~
+@row.tbc.keep_queue.text = ~Was das Skript einer Kreatur nach dem Ende ihres Zugs geplant hat (ein Zauber, eine Variable, die es setzt), läuft in ihrem nächsten Zug. Lass es an: das zu verwerfen kann geskriptete Kämpfe kaputtmachen.~
+@row.tbc.instant_free.label = ~Sofortaktionen sind frei~
+@row.tbc.instant_free.text = ~Skriptaktionen, die in Echtzeit keine Zeit brauchen (Meldungen, Belohnungen, Türen, eine Rauchwolke), verbrauchen nicht den Zug einer Kreatur. Lass es an, damit geskriptete Feinde weiterhin angreifen.~
+@row.tbc.stranded_end.label = ~Züge ohne Bewegung beenden~
+@row.tbc.stranded_end.text = ~Eine Kreatur ohne übrige Fuß, die noch gehen will, beendet ihren Zug nach einem Moment, statt etwa 12 Sekunden herumzustehen.~
+@row.tbc.neutral_stands.label = ~Neutrale bleiben stehen~
+@row.tbc.neutral_stands.text = ~Ein in einen Kampf gezogener Neutraler, dessen Skript nichts tut, bleibt einfach stehen, wie in Echtzeit, statt dich anzugreifen.~
+@row.tbc.nudge_sees.label = ~Untätige Feinde übergehen Unsichtbare~
+@row.tbc.nudge_sees.text = ~Ein Feind, dessen Skript nichts tut, wird auf das nächste Gruppenmitglied geschickt, das er wirklich sieht, also schützt Unsichtbarkeit weiterhin.~
+@row.tbc.handback_attack.label = ~Feinde kämpfen in Echtzeit weiter~
+@row.tbc.handback_attack.text = ~Wenn du mitten im Kampf zu Echtzeit wechselst, greifen Feinde ohne Aufgabe das nächste Gruppenmitglied an, das sie sehen, statt nur herumzustehen.~
+@row.tbc.inventory_items.label = ~Tränke aus dem Inventar kosten die Aktion~
+@row.tbc.inventory_items.text = ~In einem rundenbasierten Kampf verbraucht ein Trank aus dem Inventar die Aktion dieser Figur, und nur die Figur, die am Zug ist, kann ihn trinken.~
+@row.tbc.start_sees.label = ~Kämpfe beginnen auf Sicht~
+@row.tbc.start_sees.text = ~Ein Feind beginnt einen Kampf nur, wenn deine Gruppe ihn sehen kann. Lass es an, sonst können Wachen hinter einer geschlossenen Tür einen Kampf beginnen.~
+@row.tbc.cutscene_handback.label = ~Zwischensequenzen beenden Kämpfe~
+@row.tbc.cutscene_handback.text = ~Eine Zwischensequenz beendet einen laufenden Kampf, und bis sie vorbei ist, beginnt keiner. Zwischensequenzen bewegen Kreaturen und brauchen Echtzeit.~
+@row.tbc.script_timers.label = ~Skript-Timer pro Runde~
+@row.tbc.script_timers.text = ~Die Skript-Timer der Kreaturen laufen eine Runde pro Runde, wie Effekte. Aus hält ein 30-Sekunden-Timer etwa doppelt so viele Runden.~
+@row.tbc.stalemate_rounds.label = ~Festgefahrene Kämpfe beenden nach~
+@row.tbc.stalemate_rounds.text = ~Runden, in denen niemand geht, zuschlägt, zaubert oder verletzt wird, bevor ein Kampf von selbst endet (ein Feind hinter einer Wand). 0 = nie.~
+@row.tbc.auto_party.label = ~Gruppe spielt von selbst~
+@row.tbc.auto_party.text = ~Nicht fürs normale Spielen. Deine Gruppe greift in ihren eigenen Zügen den nächsten Feind an. Es dient dazu, Kämpfe unbeaufsichtigt zu testen.~
+@row.hires.cache_mb.label = ~Speicher für HD-Grafik (0 = Automatisch)~
+@row.hires.cache_mb.text = ~Wie viel Speicher HD-Kreaturen und -Effekte nutzen dürfen, in MB. Lass es auf 0, und die Mod wählt bei jedem Start des Spiels eine Größe aus deinem freien RAM und Grafikspeicher. Eine eingetippte Zahl wird so verwendet. Eine zu große Zahl auf einem PC mit 16 GB oder integrierter Grafik kann das Spiel von selbst schließen lassen.~
+@row.hires.preload_area.label = ~Gebiet vorladen~
+@row.hires.preload_area.text = ~Lädt bei der Ankunft jede Kreatur der Karte im Hintergrund, damit mitten im Kampf nichts von der Platte geladen wird. Lass es an, außer dir fehlt Speicher.~
+@row.hires.preload_effects.label = ~Zaubereffekte vorladen~
+@row.hires.preload_effects.text = ~Lädt nach dem Spieleinstieg jeden HD-Effekt und jede Gebietsanimation im Hintergrund, etwa 3,7 GB. Es stoppt, wenn der HD-Speicher zu 85 % voll ist, und bleibt so innerhalb dessen, was Automatisch gewählt hat.~
+@row.hires.preload_pages.label = ~Gebietsbilder vorladen~
+@row.hires.preload_pages.text = ~Liest bei der Ankunft die HD-Bilder eines Gebiets im Hintergrund von der Platte, damit die Karte beim ersten Öffnen dort nicht ruckelt.~
+@row.smooth.screen_effects.label = ~Bildschirmwackeln in normaler Länge~
+@row.smooth.screen_effects.text = ~Bildschirmwackeln, die Blitze des Todesblitzes und Menüblenden dauern so lange wie bei 30 fps. Das Spiel zählt sie in Bildern, also wären sie bei 120 fps viermal zu schnell vorbei.~
+@row.lighting.creature_shadows.label = ~Schatten auf anderen Kreaturen~
+@row.lighting.creature_shadows.text = ~Schatten fallen auf Kreaturen, die darin stehen, nicht nur auf den Boden. Lass es aus: in einer Menge sieht es fehlerhaft aus.~
+@row.lighting.baked_lights.label = ~Gebietslichter~
+@row.lighting.baked_lights.text = ~Die in jedem Gebiet platzierten Feuer, Magie und Lichtflecken. Sie sind der Großteil der Beleuchtung, lass sie an.~
+@row.lighting.night_light_gain.label = ~Lichter bei Nacht~
+@row.lighting.night_light_gain.text = ~Wie viel stärker Lichter nachts sind, in Prozent.~
+@row.lighting.dusk_warmth.label = ~Wärme der Dämmerung~
+@row.lighting.dusk_warmth.text = ~Wie warm das Licht in Abend- und Morgendämmerung wird, in Prozent.~
+@row.lighting.lightmap_night.label = ~Gemalte Lichtflecken bei Nacht~
+@row.lighting.lightmap_night.text = ~Wie stark die gemalten Lichtflecken des Gebiets nachts leuchten, in Prozent.~
+@row.lighting.night_tint_luma.label = ~Punkt der vollen Nacht~
+@row.lighting.night_tint_luma.text = ~Ab wo der Nachtfarbton des Spiels als volle Nacht gilt. Lass es, außer die Nächte sehen falsch aus.~
+@row.lighting.height_map.label = ~Wände halten Licht auf~
+@row.lighting.height_map.text = ~Nutzt die Höhenkarte des Gebiets, damit Licht Wände hinaufsteigt und dahinter endet. Ohne geht Licht durch Wände.~
+@row.lighting.occlusion.label = ~Lichtblockierung~
+@row.lighting.occlusion.text = ~Ob Wände überhaupt Lichtschatten werfen. Lass es an.~
+@row.lighting.occlusion_steps.label = ~Qualität der Lichtblockierung~
+@row.lighting.occlusion_steps.text = ~Schritte pro Lichtstrahl, 4 bis 32. Weniger ist schneller, mehr erfasst dünne Wände.~
+@row.lighting.area_normals.label = ~Oberflächenform~
+@row.lighting.area_normals.text = ~Licht zeichnet die Form von Wänden und Böden nach.~
+@row.lighting.normal_strength.label = ~Stärke der Oberflächenform~
+@row.lighting.normal_strength.text = ~0 bis 100. Wie stark die Form sichtbar ist.~
+@row.lighting.key_light.label = ~Lichtfarbe des Gebiets~
+@row.lighting.key_light.text = ~Färbt das Umgebungslicht mit der eigenen Hauptlichtfarbe des Gebiets.~
+@row.lighting.max_light.label = ~Hellstes Licht~
+@row.lighting.max_light.text = ~Obergrenze, wie hell ein Pixel werden kann, in Prozent.~
+@row.lighting.highlight_keep.label = ~Glanzlichter behalten~
+@row.lighting.highlight_keep.text = ~Wie viel sehr heller Pixel der Abdunklung entgeht, damit gemalte Glanzlichter nicht stumpf werden.~
+@row.lighting.emissive.label = ~Leuchtende Effekte behalten ihre Helligkeit~
+@row.lighting.emissive.text = ~Feuer und Zauber werden nachts oder im Schatten nicht abgedunkelt. Lass es an.~
+@row.lighting.emissive_keep.label = ~Leuchthelligkeit~
+@row.lighting.emissive_keep.text = ~Wie viel ihrer eigenen Helligkeit leuchtende Effekte behalten, in Prozent.~
+@row.lighting.bloom_threshold.label = ~Bloom-Schwelle~
+@row.lighting.bloom_threshold.text = ~Wie hell etwas sein muss, bevor es überstrahlt.~
+@row.lighting.fx_light_saturation.label = ~Farbe der Zauberlichter~
+@row.lighting.fx_light_saturation.text = ~Wie stark Zauberlichter ihre Farbe zeigen. Weißglühende Kerne wirken bei 100 blass.~
+@row.lighting.fx_budget.label = ~Zauberlichter gleichzeitig~
+@row.lighting.fx_budget.text = ~Höchstzahl der Zauberlichter pro Bild. Senke sie, wenn große Kämpfe langsam werden.~
+@row.lighting.fx_soften.label = ~Weiche Zauberränder~
+@row.lighting.fx_soften.text = ~Als deckende Farbe gezeichnete Effekte nutzen eine Bildschirm-Überblendung, sodass ihre dunklen Teile die Szene durchlassen und sie als Licht wirken.~
+@row.lighting.untinted_fx.label = ~Zauber behalten nachts ihre Farbe~
+@row.lighting.untinted_fx.text = ~Zaubereffekte, die das Spiel ungetönt zeichnet, bleiben so. Aus werden Zauber nachts blau.~
+@row.lighting.self_lit.label = ~Ignus leuchtet nachts~
+@row.lighting.self_lit.text = ~Ignus behält nachts seine Tageshelligkeit, schließlich brennt er.~
+@row.lighting.fx_boost.label = ~Leuchtverstärkung~
+@row.lighting.fx_boost.text = ~Wie weit leuchtende Pixel über ihre eigene Farbe hinausstrahlen, in Prozent.~
+@row.lighting.fx_fringe.label = ~Leuchtsaum~
+@row.lighting.fx_fringe.text = ~Farbsaum des Lichthofs, in Pixeln. 0 = aus.~
+@row.lighting.bloom_passes.label = ~Bloom-Breite~
+@row.lighting.bloom_passes.text = ~1 = ein enger Hof, 3 = ein breiter, weicher.~
+@row.lighting.hand_lights.label = ~Kreaturenlichter~
+@row.lighting.hand_lights.text = ~Lichter, die bestimmte Kreaturen und Effekte tragen, wie Ignus.~
+@row.lighting.hand_light_gain.label = ~Stärke der Kreaturenlichter~
+@row.lighting.hand_light_gain.text = ~In Prozent.~
+@row.lighting.buff_lights.label = ~Stärkungslichter~
+@row.lighting.buff_lights.text = ~Eine Kreatur, die durch eine Stärkung leuchtet, trägt ein Licht dieser Farbe.~
+@row.lighting.buff_light_gain.label = ~Stärke der Stärkungslichter~
+@row.lighting.buff_light_gain.text = ~In Prozent.~
+@row.lighting.weapon_glow_gain.label = ~Leuchten magischer Waffen~
+@row.lighting.weapon_glow_gain.text = ~Leuchtende Waffen (Annahs Dolche) geben ein kleines Licht ab. Prozent der Stärke der Stärkungslichter, 0 = keins.~
+@row.lighting.weapon_glow_radius.label = ~Größe des Waffenleuchtens~
+@row.lighting.weapon_glow_radius.text = ~In Pixeln.~
+@row.lighting.sprite_lighting.label = ~Licht auf Kreaturen~
+@row.lighting.sprite_lighting.text = ~Kreaturen werden von den Lichtern in ihrer Nähe beleuchtet und bekommen Form durch Tiefenkarten. Lass es an.~
+@row.lighting.sprite_normal_strength.label = ~Stärke der Kreaturenform~
+@row.lighting.sprite_normal_strength.text = ~Wie viel Tiefe auf beleuchteten Kreaturen sichtbar ist.~
+@row.lighting.sprite_light_gain.label = ~Stärke des Lichts auf Kreaturen~
+@row.lighting.sprite_light_gain.text = ~In Prozent.~
+@row.lighting.sprite_occlusion.label = ~Kreaturen halten Licht auf~
+@row.lighting.sprite_occlusion.text = ~Kreaturen blockieren Fackeln und Zauberlichter hinter sich.~
+@row.lighting.key_shadow_blur.label = ~Schattenweichheit~
+@row.lighting.key_shadow_blur.text = ~0 = eine harte Pixelkante. 100 = weich, an den Füßen schärfer als am Kopf.~
+@row.lighting.shadow_feet.label = ~Schatten beginnen an den Füßen~
+@row.lighting.shadow_feet.text = ~Schatten folgen jedem Fuß, statt an einem Punkt zu hängen.~
+@row.lighting.shadow_fall.label = ~Schatten beim Fallen~
+@row.lighting.shadow_fall.text = ~Der Schatten gleitet unter den Körper, wenn jemand fällt, und zurück, wenn er aufsteht.~
+@row.lighting.shadow_jump.label = ~Schatten beim Springen~
+@row.lighting.shadow_jump.text = ~Der Schatten bleibt am Boden, wenn jemand springt, wie bei Annahs Salto.~
+@row.lighting.shadow_burning.label = ~Ignus wirft einen Schatten~
+@row.lighting.shadow_burning.text = ~Von seinem Körper in den Flammen.~
+@row.lighting.shadow_burning_strength.label = ~Dunkelheit von Ignus' Schatten~
+@row.lighting.shadow_burning_strength.text = ~Gegen das Licht seines eigenen Feuers. 0 = ausgewaschen, 100 = schwarz.~
+@row.lighting.shadow_fill.label = ~Lichter füllen Schatten~
+@row.lighting.shadow_fill.text = ~Fackeln und Zauber erhellen das Innere eines Schattens, statt von ihm abgedunkelt zu werden.~
+@row.lighting.sprite_shadow_strength.label = ~Dunkelheit der Fackelschatten~
+@row.lighting.sprite_shadow_strength.text = ~100 = ganz blockiert.~
+@row.lighting.contact_shadows.label = ~Kontaktschatten~
+@row.lighting.contact_shadows.text = ~Ein weicher dunkler Fleck an den Füßen von Kreaturen ohne richtigen Schatten.~
+@row.lighting.contact_shadow_strength.label = ~Dunkelheit der Kontaktschatten~
+@row.lighting.contact_shadow_strength.text = ~In Prozent.~
+@row.lighting.contact_shadow_size.label = ~Größe der Kontaktschatten~
+@row.lighting.contact_shadow_size.text = ~Radius in Pixeln.~
+@row.lighting.contact_shadow_flat.label = ~Form der Kontaktschatten~
+@row.lighting.contact_shadow_flat.text = ~Höhe als Prozent der Breite.~
+@row.lighting.bam_shadows.label = ~Alte Fleckschatten~
+@row.lighting.bam_shadows.text = ~Die runden Flecken, die in die Kreaturengrafik eingebacken sind. Standardmäßig aus: die neuen Schatten ersetzen sie. Braucht einen Neustart.~
+@row.lighting.sprite_ao.label = ~Kreaturen in Ecken~
+@row.lighting.sprite_ao.text = ~Eine Kreatur unter einem Bogen oder in einer Ecke verliert so viel ihres Umgebungslichts, in Prozent. 0 = aus.~
+@row.lighting.painted_glow.label = ~Gemalte Lampen leuchten~
+@row.lighting.painted_glow.text = ~In die Hintergrundgrafik gemalte Lampen und Kohlebecken leuchten wie echte.~
+@row.lighting.painted_glow_gain.label = ~Stärke des gemalten Leuchtens~
+@row.lighting.painted_glow_gain.text = ~In Prozent.~
+@row.lighting.painted_glow_size.label = ~Größe des gemalten Leuchtens~
+@row.lighting.painted_glow_size.text = ~Der leuchtende Kern als Prozent des Lichtradius.~
+@row.lighting.area_lights.label = ~Von Hand gesetzte Lichter~
+@row.lighting.area_lights.text = ~Zusätzliche Lichter, von Hand gesetzt, wo die erzeugten Daten eins verpasst haben.~
+@row.lighting.light_budget.label = ~Gebietslichter gleichzeitig~
+@row.lighting.light_budget.text = ~Höchstzahl der Gebietslichter pro Bild. Senke sie, wenn ein großes Gebiet langsam wird.~
+@row.lighting.debug.label = ~Fehlersuch-Ansicht~
+@row.lighting.debug.text = ~Zeigt die inneren Puffer der Beleuchtung. 0 = normales Bild. Nur für die Entwicklung.~
+@row.sound.listen_guard.label = ~Absturzschutz Kartenbildschirm~
+@row.sound.listen_guard.text = ~Verhindert einen Absturz im Spiel selbst: bei offener Karte konnte es über das Ende des Kriegsnebels des Gebiets hinaus lesen. Lass es an.~
+@row.gore.custom_blood.label = ~Neue Trefferwirkung~
+@row.gore.custom_blood.text = ~Aus behält die eigenen Blutanimationen des Spiels, während Splatter an bleibt. Nur zum Vergleichen nützlich.~
+@row.gore.max_particles.label = ~Partikellimit~
+@row.gore.max_particles.text = ~Höchstzahl der Blut- und Trümmerpartikel gleichzeitig. Senke sie, wenn große Kämpfe langsam werden.~
+@row.statusfx.glow_seconds.label = ~Farbleuchten dauern~
+@row.statusfx.glow_seconds.text = ~Sekunden, die das Farbleuchten eines zeitlich begrenzten Zaubers auf einer Kreatur bleibt. 0 = so lange, wie das Spiel es zeichnet, was eine Minute sein kann.~
+@row.statusfx.repeat.label = ~Wiederholen alle~
+@row.statusfx.repeat.text = ~Blindheit, Gift und Stille spielen ihren Effekt alle so viele Sekunden erneut, solange sie anhalten. 0 = einmal.~
+@row.cinematic.fit_zoom.label = ~Gezoomte Zauber an den Bildschirm anpassen~
+@row.cinematic.fit_zoom.text = ~Zauber, die heranzoomen, füllen einen Breitbildschirm, statt schwarze Balken zu lassen, und die Kamera kehrt danach zu deinem Zoom zurück.~
+@row.cinematic.tint_end.label = ~Zauberfarbtöne verblassen immer~
+@row.cinematic.tint_end.text = ~Behebt, dass eine Höllenkugel bei Nacht den Bildschirm für immer orange lässt.~
+@row.cinematic.floor_light.label = ~Lichtfleck unter Geschossen~
+@row.cinematic.floor_light.text = ~Der graue Fleck am Boden unter Magischem Geschoss und einigen anderen. 2 = keiner (Standard, die Zauberlichter sehen besser aus), 1 = die Farbe des Geschosses, 0 = das Grau des Spiels.~
+@row.text.language.label = ~Sprache der Texte dieser Mod~
+@row.text.language.text = ~auto folgt der eigenen Sprache des Spiels, wenn eine Übersetzung dafür installiert ist (pst_forever\lang). Ein Code wie de_DE oder fr_FR wählt eine von Hand. Englisch ist eingebaut. Wirkt beim nächsten Start des Spiels oder dieses Fensters.~
+@row.dev.lua.label = ~Lua-Sonden~
+@row.dev.lua.text = ~Fügt der Konsole des Spiels PSTF_*-Funktionen zum Testen hinzu. Sie lesen nur, also ist es harmlos.~
+@row.dev.autoload.label = ~Spielstand beim Start laden~
+@row.dev.autoload.text = ~Überspringt den Startbildschirm und lädt den letzten Spielstand. Zum Testen.~
+@row.dev.autorun.label = ~Auszuführende Lua-Datei~
+@row.dev.autorun.text = ~Führt diese Lua-Datei aus, sobald die Welt bereit ist. Zum Testen.~
+@need.voice = ~Die Sprachdateien von PST Revoiced EE sind nicht in deinem override-Ordner, daher bewirkt dies noch nichts. Installiere diese Mod und komm dann zurück.~
+@need.lighting = ~Der Beleuchtungs-Download ist nicht installiert (keine Lichtdaten in pst_forever\assets\lighting), daher gibt es noch nichts zu beleuchten.~
+@need.hd = ~Die HD-Dateien dafür sind noch nicht in pst_forever\assets\hires. Der Schalter funktioniert, aber du siehst die Originalgrafik, bis du den HD-Download installierst.~
+@section.voice = ~Stimme~
+@section.sound = ~Klang~
+@section.tbc = ~Rundenbasierter Kampf~
+@section.smooth = ~Flüssige Bewegung~
+@section.dev = ~Entwickler~
+@section.lighting = ~Beleuchtung~
+@section.gore = ~Splatter~
+@section.statusfx = ~Zustandseffekte~
+@section.cinematic = ~Zauberszenen~
+@section.party = ~Gruppe mit 8 Mitgliedern~
+@section.rolls = ~Wurffenster~
+@section.dialogue = ~Dialogwürfe~
+@section.locks = ~Schlosswürfe~
+@section.hires = ~HD-Grafik~
+@section.menu = ~Hauptmenü~
+@section.text = ~Text~
+@ini.voice.examine = ~Spielt den TLK-Klang eines Infopunkt-Texts („Untersuchen“, ?-Zeiger), wenn er angeklickt wird.~
+@ini.voice.cut = ~Eine neue Untersuchen-Zeile oder ein beginnender Dialog stoppt die noch laufende Untersuchen-Zeile; das Schließen eines Dialogs stoppt seine Stimme (im Original läuft die letzte Zeile weiter).~
+@ini.voice.quests = ~Sprachausgabe der Texte auf den Menübildschirmen. Braucht die Sprachdateien von PST Revoiced (VT*.WAV im override-Ordner des Spiels); ohne sie bewirken diese nichts. Aufgaben: der Namenlose liest den Eintrag, den du wählst (oder den gezeigten, wenn du zum Reiter zurückkommst).~
+@ini.voice.journal = ~Tagebuch: ein Lautsprecher neben jedem Eintrag; klick ihn oder den Text an, und der Namenlose liest ihn, erneut klicken stoppt.~
+@ini.voice.bestiary = ~Bestiarium: der Erzähler liest die Kreatur oder den Gefährten, den du wählst.~
+@ini.voice.items = ~Gegenstandsbeschreibungen: der Erzähler liest die Beschreibung selbst, nicht den Namen, die Zahlen oder die Anmerkungen.~
+@ini.voice.spells = ~Zauber- und Fähigkeitsbeschreibungen, genauso.~
+@ini.voice.biography = ~Biografien auf dem Charakterbildschirm: jede Figur erzählt ihre eigene.~
+@ini.voice.narration = ~Vorlesefenster: ein paar Sekunden nach einem neuen Tagebuch- oder Bestiariumseintrag zeigt ein kleines Fenster Titel, Bild und Text und liest ihn vor. Pausieren, die nächsten Zeilen ansehen, zum nächsten Eintrag springen oder schließen; zieh es, wohin du willst (es bleibt dort). Weitere Einträge warten in der Reihe (+1, +2). Es wartet während Dialogen, Kämpfen, Gebietswechseln und Menübildschirmen und macht dort weiter, wo es aufgehört hat. Braucht dieselben VT*.WAV-Sprachdateien wie oben.~
+@ini.voice.narration_journal = ~Neue Einträge im Tagebuch-Reiter (die mit „Tagebuch aktualisiert“).~
+@ini.voice.narration_bestiary = ~Neue Kreaturen und Gefährten im Bestiarium und ihre Einträge, wenn sie wachsen.~
+@ini.voice.narration_delay_ms = ~Wie lange ein neuer Eintrag wartet, bevor er gelesen wird, in Millisekunden (die Zeile „Tagebuch aktualisiert“ des Spiels kommt zuerst).~
+@ini.sound.max_voices = ~Wie viele Klänge gleichzeitig spielen können (1 bis 240). Das eigene Limit des Spiels ist 12, und nur 8, sobald du auf der Weltkarte gereist bist; in einem großen Kampf gehen dann Schritte und Treffer verloren. 0 = Original. Braucht einen Neustart des Spiels.~
+@ini.sound.listen_guard = ~Behebt einen Absturz im Spiel selbst: in jedem Bild sucht es die Stelle, von der aus die Klänge gehört werden, und bei offener Karte (oder einer am unteren Rand herangezoomten Ansicht) kann es über das Ende der Kriegsnebel-Karte des Gebiets hinaus lesen. 0 = Original.~
+@ini.sound.cast_chants = ~Kreaturen singen beim Zaubern, mit den Zauberstimmen aus Baldur's Gate II (CHA_-Klänge, mitgeliefert als override\PFCH*.WAV). Jeder Zauber ist einer Schule zugeordnet; nur männliche und weibliche Zaubernde singen, und der Gesang endet, wenn der Zauber losgeht oder abgebrochen wird. Die Hauptfiguren singen nie, und eine Kreatur mit eigenen Zauberzeilen (Ravel, Trias) behält stattdessen diese. 0 = Original (niemand singt).~
+@ini.tbc.enabled = ~Rundenbasierter Kampf. 0 = Echtzeitkampf des Originals (keine Hooks installiert).~
+@ini.tbc.end_turn_key = ~Virtueller Tastencode, der den Zug des aktuellen Gruppenmitglieds beendet (0x23 = Ende).~
+@ini.tbc.turn_based = ~1 = Kämpfe sind rundenbasiert. 0 = Echtzeit mit Pause: kein Kampf läuft Zug um Zug, aber Schnellleiste, Infokarte, Trefferchance am Mauszeiger, Kampftext und der Rest bleiben. Schalt es beim Spielen mit der Schaltfläche Rundenbasierter / Echtzeitkampf über der Leiste oder der Modustaste um; die Wahl wird hier gespeichert. Der Wechsel zu Echtzeit im Kampf beendet die Züge sofort.~
+@ini.tbc.mode_key = ~Virtueller Tastencode der Taste, die zwischen rundenbasiert und Echtzeit umschaltet (0x24 = Pos1, 0 = keine Taste).~
+@ini.tbc.realtime_hit_chance = ~Die Trefferchance („NN%“) am Mauszeiger über einem Feind auch außerhalb rundenbasierter Kämpfe, für das erste ausgewählte Gruppenmitglied.~
+@ini.tbc.start_radius = ~Distanzeinheiten der Engine (Pixel auf der isometrischen Ellipse dx^2 + 16*dy^2/9 <= r^2, wie bei der eigenen „Feinde in der Nähe“-Prüfung der Engine): ein Feind so nah an der Gruppe beginnt einen Kampf; Kreaturen so nah schließen sich an; ein Feind weiter als leave_radius von jedem Gruppenmitglied hat den Kampf verlassen.~
+@ini.tbc.auto_party = ~Gruppen-KI: Gruppenmitglieder greifen in ihrem Zug den nächsten Feind an (auch Umgebungsvariable PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.move_feet = ~Bewegung pro Zug in Fuß (1 Fuß = 16 px quer, 12 px hoch/runter: eine Zelle der Suchkarte).~
+@ini.tbc.hud = ~Oberfläche im Stil von BG3: Initiativeleiste mit Bestiariumsbildern (rot gefüllt nach Schaden), Leiste für Aktion und Bewegung, Bewegungslinie (nur Gruppe), Schnellleiste mit jeder Waffe/jedem Zauber/Gegenstand/jeder Fähigkeit, Infokarte (Name, TP, Trefferchance).~
+@ini.tbc.hover_card = ~Die Karte oben für den, auf den du zeigst (Name, Stufe, Gesundheitsleiste, Zustände): 2 = immer, 1 = nur im Kampf, 0 = nie. Die Trefferchance am Mauszeiger hat einen eigenen Schalter (realtime_hit_chance).~
+@ini.tbc.head_text = ~Der eigene Name- und Gesundheitstext des Spiels über dem Kopf dessen, auf den du zeigst. Er erscheint nur, wenn die Karte oben ihn nicht zeigt, also liest du nie zweimal dasselbe. Standardmäßig aus: die Karte hat es schon.~
+@ini.tbc.hover_subtitle = ~Die Zeile unter dem Namen auf der Karte: die Klasse bei Gruppenmitgliedern („Kämpfer / Magier“), sonst Feindlich, Neutral oder Verbündet.~
+@ini.tbc.hover_level = ~„St. 6“ nach dem Namen auf der Karte.~
+@ini.tbc.round_title = ~„Runde 1: Morte“ unter der Zugreihenfolge im Kampf.~
+@ini.tbc.card_death = ~Eine Kreatur, die stirbt: ihre Karte in der Zugreihenfolge füllt sich rot, fällt herunter und verblasst, und die Karten daneben rücken zusammen.~
+@ini.tbc.card_grey = ~Karten der Zugreihenfolge werden grau, sobald diese Kreatur in dieser Runde ihren Zug hatte oder solange sie nicht handeln kann (schlafend, betäubt, festgehalten, niedergeworfen). In ihrem nächsten Zug bekommen sie ihre Farbe zurück.~
+@ini.tbc.card_statuses = ~Stärkungen und Schwächungen als kleine Symbole unter jeder Karte der Zugreihenfolge.~
+@ini.tbc.dice_panel = ~3D-W20 für Angriffswürfe über dem linken Ende der unteren Leiste: er dreht sich, während der Angreifer zuschlägt, und landet auf dem Wurf der Engine als „[W20] + Modifikator = Summe“ (Gold bei einem kritischen Treffer, rot bei einer natürlichen 1). Nur Anzeige: Angriffe werden nie durch ihn verzögert. Ein hilfloses Ziel wird immer getroffen und nichts wird gewürfelt: der Würfel liegt still und das Feld sagt es.~
+@ini.tbc.initiative_dice = ~Standardmäßig aus. Wenn ein Kampf beginnt, wird der Initiative-W10 aller vom Bildschirmrand hereingeworfen. Die Würfel purzeln, prallen ab, stoßen manchmal zusammen und bleiben über den Bildschirm verteilt auf der gewürfelten Zahl liegen, mit dem Namen des Besitzers darunter. „Initiative würfeln!“ steht da, während sie rollen, und die Porträts der Zugreihenfolge erscheinen, sobald die Würfel weg sind. Feinde würfeln mit roten Würfeln, und jeder Gefährte hat seinen eigenen. Nur zur Schau: Würfe und Zugreihenfolge ändern sich nicht.~
+@ini.tbc.initiative_dice_sounds = ~Würfelgeräusche für den Initiativewurf (echte Aufnahmen).~
+@ini.tbc.save_sounds = ~Klang für Erfolg/Fehlschlag (pst_forever\sounds\save_*.wav), wenn das Ergebnis eines Rettungswurfs erscheint.~
+@ini.tbc.save_banner = ~Rettungswurf-Banner über der Kreatur für jeden Rettungswurf, geschafft oder misslungen: ein W20 purzelt in einem Sechseck und wird zum Ergebnis, „Rettungswurf geschafft: 18 (Tod)“ / „Rettungswurf misslungen: 12 (Tod)“, etwa 3 s gehalten, dann verblasst es. Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine (nur bei einem geschafften Wurf gezeigt). Aus: die Zeile der Engine.~
+@ini.tbc.combat_text = ~Kampftext wie in Baldur's Gate 3: nichts schwebt hoch; jede Zeile steht, wo der Kopf der Kreatur war, und verblasst. Schaden ist eine bloße Zahl (weiß für Waffen, nach Schadensart gefärbt), Heilungen grün, „Verfehlt!“ oder „Kritischer Fehlschlag!“, „Kritischer Treffer!“ in Rot, der Name einer Stärkung oder Schwächung, wenn sie beginnt, und durchgestrichen, wenn sie endet. Aus: der aufsteigende Text der Engine.~
+@ini.tbc.conditions = ~Zustände bekommen einen eigenen Namen und ein Symbol: Gelähmt, Bewusstlos, Betäubt, Panik, Geblendet, Vergiftet und so weiter, egal was sie verursacht hat. Der Name erscheint über der Kreatur, wenn er beginnt, und wird durchgestrichen, wenn er endet (mit combat_text), und er steht unter der Gesundheitsleiste der Kreatur, auf die du zeigst, und neben den Porträts. 0 = nur Zauber und Gegenstände werden aufgeführt.~
+@ini.tbc.lie_down = ~Bewusstlose Kreaturen fallen um, liegen am Boden und stehen auf, wenn sie aufwachen. 0 = sie schlafen im Stehen, wie im Original.~
+@ini.tbc.round_effects = ~Effekte laufen in Runden: eine Stärkung, Schwächung oder Schaden über Zeit rückt zu Beginn des Zugs ihres Trägers eine Runde weiter (round_seconds ihrer Zeit) und nie dazwischen; auf eine wartende Kreatur gewirkte Zauber wirken sofort; das Geschoss eines Zaubers bewegt sich nur im Zug seines Wirkers, und der Zug des Wirkers wartet darauf.~
+@ini.tbc.run = ~Im Kampf rennen alle; Kreaturen ohne Rennanimation gehen mit diesem Bewegungsfaktor (Renntempo).~
+@ini.tbc.battle_music = ~Das Kampflied den ganzen Kampf lang spielen.~
+@ini.tbc.camera_follow = ~Schneller Kameraschwenk zu dem, der am Zug ist; die Kamera folgt der Kreatur, während sie sich bewegt.~
+@ini.tbc.camera_smooth = ~Mit eingeschalteter [smooth]-Interpolation der Position folgen, an der die Kreatur GEZEICHNET wird, einmal pro gezeichnetem Bild: die Kamera gleitet in Echtzeit auf die Kreatur und rastet dann ein, sodass sie beim Gehen still auf dem Bildschirm steht. 0 = die Kamera behält ihre Bewegung im Takt (ruckelig neben interpolierten Bewegungen).~
+@ini.tbc.hover_engine_hits = ~Die Trefferchance am Mauszeiger kommt aus dem eigenen Angriffswurf des Spiels, also zählen Glück, Rüstung gegen die Schadensart deiner Waffe, Entfernung und der Rest. 0 = die Mod errechnet sie nur aus ETW0 und RK.~
+@ini.tbc.too_far = ~Ein Zauber, Gegenstand oder Angriff auf jemanden außer Reichweite sagt „Zu weit!“ und kostet nichts. Während du zielst, zeigt die Linie, wohin die Figur zuerst gehen wird. 0 = der Befehl wartet einfach.~
+@ini.tbc.click_through = ~Die Maus geht durch die Gesundheitsleiste, die Schadenszahlen und den anderen Text über der Welt, sodass du den anklicken kannst, der darunter ist.~
+@ini.tbc.path_glow = ~Die Bewegungslinie wird mit entlanglaufendem Licht auf den Boden gezeichnet. 0 = einfache Linien über allem.~
+@ini.tbc.combat_sight = ~Sichtlinie zu allen im Kampf: Kämpfende außerhalb der Sicht der Gruppe werden gezeigt (der Nebel lichtet sich um sie), bis der Kampf endet.~
+@ini.tbc.sight_radius = ~Pixel Nebel, die um jeden Feind im Kampf gelichtet werden (die eigene Sicht eines Gruppenmitglieds ist 14 x 32 = 448); Feinde werden außerdem überall gezeichnet, wo sie stehen, wie Hellsehen sie zeigt.~
+@ini.tbc.select_voice = ~Der Zug eines Gruppenmitglieds spielt seine Auswahl-Sprachzeile (wie ein Klick auf das Porträt).~
+@ini.tbc.no_bored = ~Keine Langeweile-Sprüche, solange ein Kampf läuft.~
+@ini.tbc.bg3_layout = ~BG3-Aufbau der unteren Leiste (auch auf Inventar-, Charakter-... Bildschirmen): Porträts der Gruppe in einer Spalte am linken Rand mit Symbolen für Stärkungen/Schwächungen daneben, die Schnellleiste (rundenbasierte Manöver, Waffen, Zauber, Gegenstände, Fähigkeiten; 2 Reihen pro Seite, Seitenpfeile), wo sie waren, die Zugleiste (Aktion, Angriffe, Bewegung) und Zug beenden in der Leiste, keine Auswahlknöpfe für Waffe/Zauber/Gegenstand/Fähigkeit. 0 = die eigene Leiste der Engine (Schnellleiste nur im Kampf).~
+@ini.tbc.maneuvers = ~Manöver in der Schnellleiste und für die KI: Rennen (Aktion: +maximale Bewegung), Rückzug (Aktion: ein Drittel der übrigen Bewegung, gehend, keine Gelegenheitsangriffe), Zu Fall bringen (Kämpfer: erster Nahkampfschlag -2, ein Treffer bringt zu Fall statt Schaden, Rettungswurf gegen Todesmagie oder bis zum nächsten Zug niedergeworfen: +4, um es zu treffen), Abwehr (Kämpfer außer Morte: die Angriffe der Runde werden zu Abwehren gegen Nahkampftreffer). KI-Kreaturen mit ETW0 15 oder besser werfen ebenfalls nieder.~
+@ini.tbc.ground_fx = ~Bodeneffekte von Rennen/Rückzug (Ringe, Staub, Rauch) weich und durchscheinend unter den Kreaturen (0 = Linien der Engine darüber gezeichnet).~
+@ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er.~
+@ini.tbc.mop_shots = ~Geschoss der Geduld (Zauberstufe 11+, es schwebt auf der Suche nach Zielen): Schüsse in einem Kampf; der Zug wartet, solange es schwebt (Zug beenden beendet es). 0 = das der Engine (beliebig viele, bis es abläuft).~
+@ini.tbc.no_push = ~Im Kampf schieben Gehende nie einen Kämpfenden beiseite (wie die Engine nie Feinde schiebt): kein Laufen auf der Stelle.~
+@ini.tbc.smart_paths = ~Kluge Wege: ein Weg, der durch im Kampf stehende Kreaturen führt (sie weichen in einem Zug nie aus, also würde der Gehende auf der Stelle zappeln), führt stattdessen um sie herum; ein Platz, den niemand erreicht, wird zum nächsten erreichbaren.~
+@ini.tbc.attack_spots = ~Angriffsplätze: ein Angreifer, der um die Menge herum muss, wählt den Platz, von dem aus er mit dem wenigsten Gehen treffen kann, meidet Gelegenheitsangriffe, wenn möglich, lässt Platz für den nächsten und hält an, sobald er in Reichweite ist (ein Fernkämpfer weit von seinem Ziel). Braucht smart_paths. 0 = er geht zum freien Platz, der seinem Ziel am nächsten ist.~
+@ini.tbc.rat_pass = ~Schädelratten in einem rundenbasierten Kampf gehen übereinander, damit ein Rudel dich durch einen engen Gang erreicht. Sie bleiben nie aufeinander stehen, und sonst geht niemand durch jemanden hindurch. Braucht smart_paths. 0 = sie blockieren sich gegenseitig.~
+@ini.tbc.keep_queue = ~Kreaturenskripte im Kampf: was das Skript einer Kreatur hinter dem Ende ihres Zugs eingereiht hat (Spell; Wait; IncrementGlobal), läuft in ihrem nächsten Zug, und ein Wait vor ihrer Aktion wird übersprungen. 0 = der Rest der Warteschlange wird am Zugende verworfen, und einer Kreatur, die nur wartet, wird befohlen anzugreifen.~
+@ini.tbc.instant_free = ~Sofortige Skriptaktionen im Kampf (Belohnungen, Meldungen, Blenden, Türen, Erscheinen, SinisterPoof, Kill(Myself)...) und RunToPoint/RunToObject/RandomFace verbrauchen nie die eine Aktion einer Kreatur, da sie in Echtzeit keine Zeit brauchen: „SinisterPoof; Attack“ greift in diesem Zug trotzdem an. 0 = jede davon ist die Aktion des Zugs.~
+@ini.tbc.stranded_end = ~Eine Kreatur ohne Bewegung, deren Skript noch gehen will (um ihr Ziel zu verfolgen), beendet ihren Zug nach einem Moment, statt bis zur Zeitgrenze des Zugs dazustehen. 0 = sie steht bis zur Grenze (etwa 12 s).~
+@ini.tbc.neutral_stands = ~Eine neutrale Kreatur, die in einen Kampf gezogen wurde (sie wurde angegriffen oder anvisiert) und deren Skript in ihrem Zug nichts wählt, bleibt stehen, wie in Echtzeit. 0 = ihr wird befohlen, das nächste Gruppenmitglied anzugreifen, wie einem Feind.~
+@ini.tbc.nudge_sees = ~Einer feindlichen Kreatur, deren Skript nichts wählt, wird befohlen, das nächste Gruppenmitglied anzugreifen, das sie sieht: ein unsichtbares (ohne Unsichtbares sehen / Wahrer Blick) wird übergangen, wie das See() ihres Skripts es übergehen würde. 0 = sie geht trotzdem auf das nächste.~
+@ini.tbc.handback_attack = ~Wechsel zu Echtzeit mitten im Kampf: jedem Feind, der gerade nichts zu tun hat, wird befohlen, das nächste Gruppenmitglied anzugreifen, das er sieht, damit der Kampf weitergeht. 0 = sie stehen, bis ihre eigenen Skripte etwas wählen.~
+@ini.tbc.inventory_items = ~Einen Trank auf dem Inventarbildschirm in einem rundenbasierten Kampf zu trinken ist die Aktion des Zugs, und nur die Figur, die am Zug ist, kann es tun. 0 = Tränke aus dem Inventar sind frei, wie früher.~
+@ini.tbc.start_sees = ~Ein Feind beginnt einen Kampf oder schließt sich ihm an nur, wenn ein Gruppenmitglied ihn sieht (Wände und geschlossene Türen blockieren die Sicht) oder er schon gegen die Gruppe kämpft. 0 = allein nach Entfernung (Wachen hinter einer geschlossenen Tür beginnen einen Kampf).~
+@ini.tbc.cutscene_handback = ~Zwischensequenzmodus im Kampf: wenn eine Zwischensequenz beginnt, endet ein laufender Kampf sofort (die Zwischensequenz bewegt die Kreaturen), und bis sie vorbei ist, beginnt kein Kampf. 0 = Kämpfe ignorieren den Zwischensequenzmodus.~
+@ini.tbc.script_timers = ~Skript-Timer (StartTimer, TimerActive) laufen im Kampf eine Runde Zeit pro Runde, wie Effekte. 0 = sie laufen nur während des eigenen Zugs der Kreatur (ein 30-s-Timer hält etwa doppelt so viele Runden).~
+@ini.tbc.stalemate_rounds = ~Ein Kampf, in dem niemand jemanden erreichen kann (ein Feind hinter einer Wand, ein Befehl, den die Engine verwirft), endet nach so vielen ganzen Runden, in denen kein Kämpfender ging, zuschlug, zauberte oder TP verlor; Echtzeit läuft weiter (0 = nie).~
+@ini.tbc.swarm = ~Schwärme: schwache Feinde derselben Art, die in der Zugreihenfolge direkt aufeinander folgen, machen ihre Züge gleichzeitig. Jeder andere dazwischen trennt sie. Feinde mit Zaubern und Feinde mit vielen TP oder EP gemessen an deiner Gruppe handeln immer allein. 0 = einer nach dem anderen.~
+@ini.tbc.swarm_max = ~Wie viele davon höchstens gleichzeitig handeln (2 bis 8).~
+@ini.tbc.swarm_hp = ~Schwach heißt: maximale TP bis zu diesem Anteil (in Prozent) der durchschnittlichen maximalen TP deiner Gruppe. 10 TP oder weniger gelten immer als schwach.~
+@ini.smooth.interpolation = ~Bildinterpolation zwischen den Takten: Kreaturen und Zaubergeschosse werden entlang ihres letzten Schritts gleitend gezeichnet, statt einmal pro Schritt zu springen (Torment setzt den Schritt eines Gehenden jeden zweiten Welttakt: 15 Schritte/s bei fps 30). Spiellogik, Skripte, Spielstände und Kampftiming bleiben genau wie im Original (1 Takt = 1000/fps ms); Bewegung wird einen Schrittabstand hinter dem Zustand angezeigt (2 Takte bei einem Gehenden). 0 = Original: keine Hooks.~
+@ini.smooth.frame_rate = ~Gezeichnete Bilder pro Sekunde. 0 = die Bildwiederholrate des Bildschirms. Die Welt behält die genaue Taktrate von EE; die zusätzlichen Durchläufe zeichnen nur. Nie unter der Taktrate.~
+@ini.smooth.lock_camera = ~Die Verfolgerkamera der Engine (Schaltfläche zum Feststellen in der Oberfläche) folgt der Position, an der die Kreatur gezeigt wird, sodass die Kreatur still auf dem Bildschirm steht und die Welt gleitet. 0 = die Verfolgerkamera springt einmal pro Takt.~
+@ini.smooth.key_scroll = ~Kamerascrollen mit der Tastatur in jede Richtung gleich schnell, Diagonalen eingeschlossen, und flüssig bei jeder Bildrate. Jede gehaltene Scrolltaste zählt, also geht beim Wechsel zwischen Tasten nie eine verloren (bei zwei gegensätzlichen Tasten gewinnt die zuletzt gedrückte). 0 = Original (hoch/runter langsamer als links/rechts, Diagonalen noch langsamer, und manche Tastenkombinationen werden ignoriert).~
+@ini.smooth.edge_scroll = ~Dasselbe für das Scrollen mit der Maus am Bildschirmrand (braucht key_scroll). 0 = Original, wo die Geschwindigkeit auch von der Bildrate abhängt.~
+@ini.smooth.screen_effects = ~Bildschirmwackeln, die Blitze des Todesblitzes und die Blende zwischen zwei Menüs dauern so lange wie bei 30 Bildern pro Sekunde. Das Spiel zählt sie in gezeichneten Bildern, also wären sie bei 120 viermal zu früh vorbei. 0 = sie sind es.~
+@ini.smooth.portraits = ~Die animierten Gesichter in der unteren Leiste bewegen sich mit 60 statt 15 Bildern pro Sekunde. Nur mit den HD-Porträts ([hires] portraits): die zusätzlichen Bilder sind Teil dieser Dateien. 0 = Original.~
+@ini.smooth.effects = ~Zaubereffekte bewegen sich mit voller Bildrate zwischen ihren Bildern, statt von einem zum nächsten zu springen. Nur mit den HD-Zaubereffekten ([hires] effects) und interpolation=1. 0 = Original.~
+@ini.dev.lua = ~PSTF_*-Sondenfunktionen im Lua-Zustand der Engine anmelden (Konsole im Spiel, luaAuto.cfg). Reine Leseabfragen; Ergebnisse werden auch in pst_forever\logs\pst_forever.log geschrieben.~
+@ini.dev.autoload = ~Einen Spielstand ohne Eingabe laden: auf dem Startbildschirm „Fortsetzen“ drücken (der Spielstand, den Baldur.lua in 'Game Options','Last Save PST' nennt), dann `autorun` (eine Lua-Datei) ausführen, sobald die Welt bereit ist. tools\launch.ps1 setzt diese pro Start stattdessen über PSTF_AUTOLOAD / PSTF_RUN_LUA.~
+@ini.lighting.enabled = ~Dynamische Beleuchtung aus den vorberechneten Szenendaten in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Nur Darstellung: der LM-Farbton der Engine (Schleichen) bleibt unberührt. Braucht die Beleuchtungsdateien von der Nexus-Mods-Seite der Mod, in den Spielordner entpackt. Ohne sie schaltet sich die Beleuchtung selbst ab. 0 = Original: überhaupt keine Hooks.~
+@ini.lighting.baked_lights = ~Vorberechnete Lichter (Feuer, Magie, Lichtflecken), flackernd je nach Art. light_gain in Prozent.~
+@ini.lighting.ambient = ~Wie viel dunkler als im Original die unbeleuchteten Stellen werden: 0 = ursprüngliche Helligkeit, 100 = Standard.~
+@ini.lighting.day_night = ~Tag / Nacht (Gebiete mit dem Tag-Nacht-Zyklus der Engine): der Tageszeit-Farbton der Engine wird wieder aus der Szene genommen und durch unser eigenes Licht ersetzt: kühles Mondlicht nachts (night_level % des Tages-Umgebungslichts), ein warmer Schimmer in Abend- und Morgendämmerung (dusk_warmth %), dynamische Lichter nachts stärker (night_light_gain %) und die gemalten Lichtflecken der Lightmap des Gebiets, die nachts leuchten (lightmap_night %). night_tint_luma = die Helligkeit (%) des vollen Nachtfarbtons der Engine, bei der unsere Nacht vollständig ist. 0 = der eigene Farbton der Engine.~
+@ini.lighting.height_map = ~Höhenkarte: Lichter reichen Wände hinauf und enden hinter ihnen (Verdeckungs-Strahlverfolgung, 4..32 Schritte).~
+@ini.lighting.area_normals = ~Normalenkarten des Gebiets formen das Licht auf Wänden und Böden (normal_strength 0..100).~
+@ini.lighting.key_light = ~Das Umgebungslicht mit der Hauptlichtfarbe des Gebiets tönen.~
+@ini.lighting.max_light = ~Obergrenze für Umgebungslicht + Lichter (Prozent) und wie viel sehr heller Pixel der Abdunklung entgeht.~
+@ini.lighting.emissive = ~Phase 4. Leucht-Zeichnungen (additive BAM-Zeichnungen: Feuer, Zauber, Geschosse) behalten ihre eigene Helligkeit (emissive_keep %), Bloom (Helligkeitsdurchgang unter den Leucht-Zeichnungen, strength %) und erhellen die Szene (fx_lights, Farbe pro Bild aus pst_forever\assets\vfx\vfxauto.tsv von tools\vfxscan.py).~
+@ini.lighting.fx_light_saturation = ~Farbstärke der Effektlichter (Prozent; 100 = die eigene Farbmischung des Sprites, die bei weißglühenden Zauberkernen blass ist).~
+@ini.lighting.fx_soften = ~Effekt-BAMs, die mit der normalen (deckenden) Überblendung gezeichnet werden, nutzen stattdessen die Bildschirm-Überblendung: ihre dunklen Teile lassen die Szene durch, sodass Zauberbilder als Licht statt als deckende Farbe wirken. Kreaturen werden nie verändert.~
+@ini.lighting.untinted_fx = ~Nachts wird der Farbton der Engine aus der Szene genommen und durch unser Umgebungslicht ersetzt; Pixel, die die Engine ohne den Farbton gezeichnet hat (die meisten Zaubereffekte), bleiben stattdessen wie gezeichnet (0 = alter Look: Zauber werden nachts blau).~
+@ini.lighting.self_lit = ~Kreaturen mit einem „glow“-Handlicht (Ignus, data/vfxlight.tsv) zeigen nachts alle ihre Pixel in Tageshelligkeit, nicht nur die hellen (0 = die dunklen Teile werden wie bei jeder Kreatur beleuchtet).~
+@ini.lighting.fx_boost = ~Der Leuchtlook über den eigenen Pixeln jedes Effekts (Leuchtkarte = Helligkeit x Sättigung des gezeichneten Effekts): fx_boost = wie weit leuchtende Pixel über ihre Farbe hinausstrahlen (Prozent), fx_fringe = Farbsaum des Hofs (px, 0 = aus), bloom_passes = 1 enger Hof .. 3 breiter weicher Hof.~
+@ini.lighting.hand_lights = ~Handlichter (pst_forever\assets\vfx\vfxlight.tsv): BAM-Muster, die immer ein Licht tragen, und Kreaturenlichter („anim:N“-Zeilen: fest an den Füßen der Kreatur, z. B. Ignus = anim:36, gleichmäßig).~
+@ini.lighting.buff_lights = ~Farblichter von Stärkungen: Kreaturen mit einem Farbleuchten-/Pulsieren-/Blenden-Effekt oder dem Bildschirmfarbton einer Stärkung tragen ein Licht dieser Farbe.~
+@ini.lighting.weapon_glow_gain = ~Leuchten ausgerüsteter Gegenstände (das Pulsieren magischer Waffen, z. B. Annahs Dolche): ein kleines Licht in einer gemeinsamen Waffengröße (Radius px) und Stärke (Prozent von buff_light_gain; 0 = keins).~
+@ini.lighting.sprite_lighting = ~Phase 2. Kreaturen: pixelgenaue Tiefenkarten (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) geben ihnen unter Lichtern Form; ihr eigener LM-Farbton ist ihr Umgebungslicht (Schleichen liest die LM unverändert). sprite_occlusion: Kreaturen blockieren dynamische Lichter (ihre Schatten von Fackeln und Zaubern). key_shadows: projizierte Silhouette entlang des Hauptlichts des Gebiets (strength %, length %).~
+@ini.lighting.key_shadow_blur = ~Wie weich die Kante des Hauptschattens ist, Prozent: 0 = harte Pixelkante, 100 = ein halbes px an den Füßen, etwa 3 px am Kopf.~
+@ini.lighting.shadow_feet = ~Schatten beginnen an den Füßen, wo immer die Pose sie hinstellt (aus: sie hängen an einem Punkt zwischen den Füßen).~
+@ini.lighting.shadow_fall = ~Der Schatten gleitet in den Körper, wenn jemand tot umfällt, und wieder heraus, wenn er aufsteht (braucht shadow_feet).~
+@ini.lighting.shadow_jump = ~Der Schatten bleibt am Boden, wenn jemand springt, wie bei Annahs Salto-Angriff (braucht shadow_feet).~
+@ini.lighting.shadow_burning = ~Ignus wirft auch einen Schatten, vom Körper in den Flammen. Aus: er hat keinen.~
+@ini.lighting.shadow_burning_strength = ~Wie dunkel dieser Schatten gegen das Licht seines eigenen Feuers ist, Prozent: 0 = sein Feuer wäscht ihn aus, 100 = ganz schwarz.~
+@ini.lighting.point_shadows = ~Fackeln und Zauberlichter werfen Kreaturenschatten vom Licht weg (ganze Figuren, länger, je tiefer das Licht).~
+@ini.lighting.shadow_fill = ~Fackeln und Zauberlichter füllen Kreaturenschatten des Hauptlichts des Gebiets auf, statt von ihnen abgedunkelt zu werden.~
+@ini.lighting.creature_shadows = ~Schatten fallen auch auf andere Kreaturen, nicht nur auf den Boden (aus: sie gehen unter ihnen durch).~
+@ini.lighting.sprite_shadow_strength = ~Wie dunkel der Schatten einer Kreatur von einem dynamischen Licht ist (sprite_occlusion), Prozent: 100 = ganz blockiert.~
+@ini.lighting.contact_shadows = ~Unser Kontaktschatten: eine weiche Ellipse am Boden an den Füßen jeder Kreatur (strength %, radius px, flat = Höhe / Breite %). bam_shadows=0 verbirgt den eigenen Fleck der Engine, der in die Kreaturen-BAMs eingebacken ist (Palettenindex 1); ist es an, werden beide gezeichnet. bam_shadows braucht einen Neustart.~
+@ini.lighting.sprite_ao = ~Sprite-AO (ao.bin): eine Kreatur in einer Ecke, unter einem Bogen oder neben einer Platte verliert diesen Anteil (Prozent) ihres Umgebungslichts, wo das Gebiet umschlossen ist; das Licht von Fackeln und Zaubern auf ihr wird nicht verringert. 0 = aus.~
+@ini.lighting.painted_glow = ~Gemalte Lampen, Fackeln und Kohlebecken (die Lichtquellen der vorberechneten Lichter in der Hintergrundgrafik) behalten ihre eigene Helligkeit und ihren Bloom wie leuchtende Effekte: painted_glow_gain in Prozent, painted_glow_size = der leuchtende Kern als Prozent des Lichtradius (8..48 px).~
+@ini.lighting.area_lights = ~Von Hand gesetzte Gebietslichter (pst_forever\assets\lighting\arealights.tsv) für Gebiete, die die erzeugten Daten verpasst haben.~
+@ini.lighting.anim_lights = ~Gebietsanimationen, die die Szene erhellen (Fackeln, Schmelztiegel, leuchtende Kugeln), aus pst_forever\assets\lighting\animlights.tsv. Jede leuchtet nur, solange das Spiel sie zeichnet.~
+@ini.lighting.light_budget = ~Höchstzahl der vorberechneten Lichter pro Bild.~
+@ini.lighting.atmosphere = ~Phase 5. Atmosphäre v1: Flächen hoch über dem Boden (Wände, Türme, ferne Hintergründe) verblassen ein wenig zur Dunstfarbe des Gebiets (Höhe 200..1024 px). Stärke in Prozent.~
+@ini.lighting.debug = ~0 beleuchtet, 1 nur Lichtpuffer, 2 Rundweg (kopieren + zurückzeichnen, muss pixelgleich sein), 3 Abfall, 4 aus, 5 Leuchtmaske (rot) + Bloom (grün), 6 Kreaturen (violett), Fleckschatten der Engine (grün), Hauptschatten (gelb).~
+@ini.gore.enabled = ~Materialabhängige Trefferwirkung statt der Blutanimationen der Engine: woraus eine Kreatur besteht (RESDATA.INI „armor“, verfeinert durch pst_forever\assets\gore\hitmat.2da), entscheidet über Blut (Fleisch, Leder), Blut und Funken (Rüstung über einem Körper), Funken (Vhailor, Konstrukte), Knochenstaub und Splitter (Morte, Skelette), Splitt (Stein), Schwaden (Geister), Rauch (Schatten) oder Glut (Ignus). Blut und Splitter landen als Flecken / Trümmer unter den Figuren. 0 = Original: überhaupt keine Hooks.~
+@ini.gore.custom_blood = ~0 = die Blutanimationen der Engine behalten (der Hook beobachtet nur).~
+@ini.gore.crits = ~Kritische Treffer behalten ihre eigene Animation und bekommen ein übertriebenes Spritzen obendrauf.~
+@ini.gore.linger = ~Sekunden, die ein Fleck oder Trümmer am Boden bleibt; Partikelgröße in Prozent; Partikelbudget.~
+@ini.gore.drips = ~Verletzte Kreaturen, die bluten, tropfen unter 75 % TP Blut auf den Boden. Je weniger TP, desto schneller tropft es (ein halber bis 5 Tropfen pro Sekunde). Knochen, Metall und Geister bluten nicht.~
+@ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein violetter Schädel, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. Nur Darstellung. 0 = Original.~
+@ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
+@ini.statusfx.damage = ~Schadenstreffer: Feuer = ein Feuerstoß, auf dem Körper stehende Flammen, Glut und Rauch; magisches Feuer = dasselbe mit einer weißglühenden Kugel, goldenen Flammen und ohne Rauch; Kälte = abplatzende Eissplitter, Frostpulver und Nebel; magische Kälte = dasselbe mit zerbrochenen Eisbrocken; Elektrizität = über den Körper kriechende Bögen und Funken; Säure = klebt an der Brust, rinnt herab und tropft; Gift = eine grüne Wolke; betäubend = violettes Funkeln. Waffen- und einfacher magischer Schaden zeigen nichts. Sie wachsen mit dem Schaden: unter 5 klein, 10 mittel, 20 oder mehr das volle Programm.~
+@ini.statusfx.damage_light = ~Mit eingeschalteter [lighting] erhellt jeder Treffer außerdem die Szene um die Kreatur für einen Moment in seiner Farbe.~
+@ini.statusfx.distortion = ~Die Luft verbiegt sich mit den Effekten oben: Flimmern über Feuer, eine Druckwelle bei einem schweren Feuertreffer, Frost über Kälte.~
+@ini.statusfx.spell_distortion = ~Dasselbe bei den eigenen Feuer-, Explosions- und Kältezaubern des Spiels (pst_forever\assets\statusfx\spellwarp.tsv). Braucht distortion=1 und [lighting].~
+@ini.statusfx.resist = ~Der Zaubermantel, wenn die Engine „Zauber abgewehrt“ meldet.~
+@ini.statusfx.resist_sound = ~Dazu pst_forever\sounds\spell_resist.wav.~
+@ini.statusfx.glow_seconds = ~Sekunden, die die anderen Farbleuchten eines zeitlich begrenzten Zaubers bleiben (0 = so lassen, wie die Engine sie zeichnet).~
+@ini.statusfx.repeat = ~Blindheit, Gift und Stille spielen ihren Effekt alle so viele Sekunden erneut, solange sie anhalten (0 = einmal).~
+@ini.statusfx.size = ~Effektgröße in Prozent.~
+@ini.cinematic.keep_ui = ~Die großen Zauber von PST (Axt der Qual, Rune der Qual, Himmlische Heerschar, Todesblitz, Mechanus-Kanone ...) halten die Welt an, während sie laufen. Aktionsleiste, Porträts und rundenbasierte Leisten dabei auf dem Bildschirm behalten (das Spiel nimmt trotzdem keine Klicks an, bis der Zauber vorbei ist, wie im Original). 0 = Original: die Oberfläche verschwindet.~
+@ini.cinematic.no_zoom = ~1 = Zauber zoomen die Kamera nicht heran (Rune der Qual, Machtwort: Töten, Klingensturm, Wüstenhölle ...); sie folgt ihnen trotzdem. Todesblitz, Stygischer Eissturm, Mechanus-Kanone, Himmlische Heerschar und Abgründige Raserei zoomen in jedem Fall: ihre Bilder sind für die herangezoomte Ansicht gemalt und wirken ohne sie abgeschnitten. 0 = alle zoomen, wie im Original.~
+@ini.cinematic.fit_zoom = ~Diese Zooms passen auf einen Breitbildschirm (der Stygische Eissturm ließ schwarze Streifen an den Seiten), und die Ansicht kehrt zu deinem eigenen Zoom zurück, wenn der Zauber vorbei ist. 0 = Original.~
+@ini.cinematic.tint_end = ~Ein Bildschirmfarbton von einem Zauber verblasst immer. Im Spiel lässt eine Höllenkugel, die nachts trifft, den Bildschirm für immer orange. 0 = Original.~
+@ini.cinematic.soft_flash = ~Die bildschirmfüllenden Farbblitze von Zaubern (das Blau der Axt der Qual bei jedem Axthieb, das Weiß von Blitz herbeirufen, Klingensturm, Schwarmfluch, Machtwort: Blenden ...) durchscheinend über die Szene zeichnen statt als volles Bild. Die Weißblenden von Rune der Qual, Meteorsturm-Bombardement und Himmlischer Heerschar sind ebenfalls ein weißer Schleier über der Szene, nicht über der Oberfläche. 0 = deckende Blitze des Originals.~
+@ini.cinematic.flash_strength = ~Wie stark diese Blitze sind, in Prozent: 100 = deckend (Original), 40 = zu 60 % durchscheinend, 20 = ein leichter Farbton.~
+@ini.cinematic.floor_light = ~Der graue Lichtfleck am Boden unter Magischem Geschoss, Kraftgeschossen, Elementarschlag, Kugelblitz, Flammenzungen und Herrschaft des Zorns: 2 = kein Fleck, 1 = in der Farbe des Geschosses, 0 = Original (grau).~
+@ini.party.enabled = ~Gruppe mit 8 Mitgliedern: der Namenlose und alle sieben Gefährten auf einmal (die Gruppenfelder der Engine verschoben und auf 8 Plätze vergrößert; Beitreten, Verlassen, Skripte, Spielstände und Porträts nutzen den eigenen Code der Engine). 0 = Original. size=8 gibt auch den Porträts 8 Plätze: die BG3-Spalte ([tbc] bg3_layout) oder die klassische untere Leiste (mit der 8er-Gruppe rücken ihre Schaltflächen nach außen, um Platz für acht zu machen, egal wie viele du hast; auf 4:3-Bildschirmen werden die Porträts kleiner). Nur für Einzelspieler.~
+@ini.party.formation8 = ~Formationen mit 8 Punkten: die Formationen der Engine haben 7 Plätze; das 8. Mitglied blieb, wo immer es relativ zum Anführer stand (und schaute in jede Richtung). 1 = jede Formation bekommt einen 8. Platz und eine Blickrichtung.~
+@ini.party.player_series = ~Einige Dialoge tun nacheinander etwas für jedes Gruppenmitglied (die volle Heilung von Mebbeth und der Wunschrolle, eine Portalszene, die alle anhält). 1 = die Mitglieder 7 und 8 bekommen es auch.~
+@ini.rolls.die_3d = ~Der W20 des Wurffensters (Dialog- und Schlosswürfe) ist ein Echtzeit-3D-Würfel: er purzelt, landet auf der gewürfelten Seite und dreht sich, um die Summe zu zeigen. 0 = der vorgerenderte BAM-Würfel.~
+@ini.dialogue.rolls = ~Attributswürfe im Stil von BG3: eine Antwort, die nur verborgen ist, weil STÄ/GES/KON/INT/WEI/CHA des Namenlosen zu niedrig ist, wird verschleiert aufgeführt; klick darauf, um W20 + (Attribut - 10) / 2 gegen max(10, (benötigt - 10) * 2) zu würfeln (natürliche 20 gewinnt, 1 verliert). Ein Sieg öffnet die Antworten des Knotens, als hätte das Attribut den benötigten Wert, nur für diesen Knoten. Der Klang für Erfolg/Fehlschlag spielt mit dem Wurf. 0 = Original: keine Hooks.~
+@ini.locks.rolls = ~Schlosswürfe im Stil von BG3: ein Gruppenmitglied, das eine verschlossene Tür oder Truhe erreicht, um sie zu knacken (Diebesfertigkeit) oder aufzubrechen (Angriffszeiger), bekommt das W20-Wurffenster (das Spiel pausiert). Schlossknacken: W20 + Schlossknacken / 5 + Glück gegen 10 + Schwierigkeit / 5. Aufbrechen: W20 + (STÄ - 10) / 2 (+1..+3 bei 18/xx) + Glück gegen 12 + Schwierigkeit / 4. Natürliche 20 öffnet, 1 misslingt. Schlösser mit Schwierigkeit 100 brauchen ihren Schlüssel (Original). 0 = Original.~
+@ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
+@ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
+@ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~
+@ini.hires.portraits = ~HD-Porträts: die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die Gesichter in der unteren Leiste kommen aus pst_forever\assets\hires\portraits. Sind die Dateien nicht da, bekommst du die Originale. 0 = Original.~
+@ini.hires.sprites = ~HD-Kreaturensprites: Kreaturen mit einer hochskalierten Fassung in pst_forever\assets\hires\sprites (.HDS, x4) werden daraus gezeichnet, mit denselben Farbtönen, derselben Beleuchtung und demselben Abschneiden an Wänden. Alle anderen bleiben, wie sie sind. 0 = Original.~
+@ini.hires.effects = ~HD-Zaubereffekte: Effekte mit einer hochskalierten Fassung in pst_forever\assets\hires\effects (.HDS, x4) werden daraus gezeichnet, mit derselben Überblendung, demselben Leuchten und Timing. Der Rest bleibt, wie er ist. 0 = Original.~
+@ini.hires.animations = ~HD-Gebietsanimationen: Kerzen, Feuer, Portale, Maschinen und dergleichen aus pst_forever\assets\hires\anims (.HDS, x4), passend zu den HD-Gebieten gemacht. Der Rest bleibt, wie er ist. 0 = Original.~
+@ini.hires.cache_mb = ~Speicher für HD-Kreaturen und -Effekte, in MB. 0 = Automatisch: die Mod sieht sich beim Start des Spiels deinen freien RAM und deinen Grafikspeicher an und wählt eine passende Größe (bis 6144; das Protokoll sagt, was sie gewählt hat und warum). Jede andere Zahl wird so verwendet, wie du sie setzt, also kann eine große Zahl auf einem PC mit 16 GB oder integrierter Grafik das Spiel von selbst schließen lassen.~
+@ini.hires.preload_area = ~Jede Animation jeder Kreatur auf der Karte (und ihre Beleuchtungstiefe) bei der Ankunft im Hintergrund laden, damit im Kampf nichts von der Platte geladen wird. 0 = jede lädt beim ersten Zeichnen.~
+@ini.hires.preload_effects = ~Jeden HD-Zaubereffekt und jede Gebietsanimation im Hintergrund laden, sobald du im Spiel bist, etwa 3,7 GB mit den Zwischenbildern. Es stoppt, wenn der Zwischenspeicher zu 85 % voll ist; der Rest lädt beim Zeichnen. 0 = jedes lädt beim ersten Zeichnen.~
+@ini.hires.preload_pages = ~Die HD-Bilder eines Gebiets bei der Ankunft im Hintergrund von der Platte lesen. Die Karte zeigt das ganze Gebiet auf einmal, also ruckelt sie ohne dies beim ersten Öffnen in einem Gebiet, während sie laden. 0 = sie laden beim ersten Zeichnen.~
+@ini.menu.title = ~Das Hauptmenü sagt „Torment Forever“: FOREVER statt „Enhanced Edition“ auf dem Titelschild. 0 = Original.~
+@ini.menu.reveal_button = ~Details zeigen: eine kleine Lupe über dem rechten Ende der unteren Leiste (die Schaltfläche der Tablet-Oberfläche). Ein Klick hebt Behälter, Türen und Gegenstände hervor wie beim Halten von Tab, bis du erneut klickst. 0 = keine Schaltfläche.~
+@ini.menu.ingame_options = ~Eine Schaltfläche PST Forever im Optionsmenü des Spiels (in einer Partie) und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du die Funktionen dieser Mod umschalten und ihre Zahlen ändern kannst, ohne das Spiel zu verlassen. Die meisten Änderungen wirken sofort; die mit * markierten beim nächsten Start des Spiels. 0 = keine Schaltfläche.~
+@ini.text.world_size = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt, die anderen schwebenden Welttexte: DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers des Spiels kleiner ist als Dialoge, Tagebuch und Menüs: der Regler skaliert beide, aber der Welttext nutzt Größe 10 und die Oberfläche 14, also passen sie nie zusammen. 1 = sie in der Größe der Oberflächentexte zeichnen, damit ein Regler für alles passt. 0 = aus: der Welttext behält die Größe, die ihm die eigenen Schrifteinstellungen des Spiels geben.~
+@ini.text.language = ~Die Sprache der eigenen Texte dieser Mod: beide Optionsfenster, die rundenbasierte Oberfläche und ihre Meldungen, das Wurf- und das Vorlesefenster. auto = die eigene Sprache des Spiels (seine Baldur.lua), wenn pst_forever\lang eine Übersetzung dafür hat, sonst Englisch. Ein Sprachcode (de_DE, fr_FR, ru_RU, ...) wählt eine von Hand. Englisch ist eingebaut. Wirkt beim nächsten Start des Spiels oder des Optionsfensters.~
