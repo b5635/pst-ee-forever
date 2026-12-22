@@ -42,6 +42,7 @@ inline bool ShowPathLine(bool party_turn, uint16_t current_action) {
 struct PreviewGate {
   bool show_line = false;   // ShowPathLine
   bool party = false;       // the economy's turn is a party member's
+  bool locked = false;      // the player gives no orders now (turn_control.h MayOrder)
   bool move_left = false;
   bool acting = false;
   bool cast_live = false;
@@ -61,6 +62,7 @@ inline const char* PreviewBlock(const PreviewGate& g) {
   if (g.acting) return "acting";
   if (g.cast_live) return "casting";
   if (g.since_flying < kPreviewSettleTicks) return "projectile";
+  if (g.locked) return "no orders now";  // after the reasons that say why
   if (g.aiming && !g.approach) return "aiming";
   if (g.creature && !g.approach) return "a creature";
   return "";

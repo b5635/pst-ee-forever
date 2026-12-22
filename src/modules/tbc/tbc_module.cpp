@@ -85,6 +85,7 @@
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
 #include "modules/tbc/turn_clock.h"
+#include "modules/tbc/turn_control.h"
 #include "modules/tbc/ui_layout.h"
 #include "core/text_en.h"
 
@@ -128,6 +129,14 @@ struct Turn {
   int order_ticks = 0;            // ticks its order has waited to start (no walk yet, not the action yet)
   std::pair<int, int> order_checked{-1, -1};  // the end of the order's walk that was checked for "Too far!"
   bool end_requested = false;
+  // [tbc] turn_lock (turn_control.h): what the player may do on a party member's turn, worked out every tick.
+  bool unsettled = false;         // it could not be commanded as the turn began: decided once its state is fresh (lose_check)
+  Control control = Control::Player;
+  Hold hold = Hold::None;
+  bool aiming = false;            // the next missile of its spell waits for a target
+  bool end_asked = false;         // the player pressed End Turn: taken or refused this tick
+  uint32_t stuck = 0;             // ticks with an order in hand and no step made
+  SpellHoldClock spell_hold;
   int turn_casts = 0;             // its cast count seen so far this turn
   int32_t nudged = -1;            // AI creature we ordered this turn (its interrupt is restored)
   uint16_t nudge_action = 0xFFFF;  // ... the action and path last logged for it
@@ -206,6 +215,8 @@ struct State : Turn {
   int end_turn_vk = VK_END;
   bool key_down = false;
   bool auto_party = false;        // party turns: attack nearest enemy, end when idle
+  bool turn_lock = true;          // [tbc] turn_lock
+  uint32_t lock_engine = 0, lock_lost = 0, lock_refused = 0;  // probe PSTF_TurnLock: turns the engine took, lost, End Turn refused
   uint32_t fights = 0;
   // Effects advance one round at their owner's turn start ([tbc] round_effects, round_seconds).
   bool round_effects = true;
@@ -641,8 +652,9 @@ std::string Who(int32_t id) {
   return b;
 }
 
-// Who() in the player's language: the words of the on-screen lines ("Round 2: party member 1's turn").
+// The on-screen lines' name for a creature ("Round 2: Annah's turn"); one without a name: Who() in the player's language.
 std::string WhoShown(int32_t id) {
+  if (const auto it = g.names.find(id); it != g.names.end() && !it->second.empty()) return it->second;
   const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
   char hex[16];
   std::snprintf(hex, sizeof hex, "%X", static_cast<unsigned>(id));
@@ -797,10 +809,31 @@ void OnTickFault(uint64_t) {
 // No new fight: the player chose real time, a test asked for none, or the tick faulted.
 bool NoFights() { return g.no_fight || !g.turn_based; }
 
+// It is a party member's turn, but not the player's ([tbc] turn_lock, turn_control.h).
+bool TurnLocked() {
+  return g.running && PartySlot(g.current) >= 0 &&
+         (g.confused || (g.turn_lock && (g.unsettled || g.control != Control::Player || g.econ.engine_controlled)));
+}
+// The player may give the party member whose turn it is an order now.
+bool OrdersOk() {
+  if (!g.turn_lock || !g.econ.party) return !TurnLocked();
+  return !TurnLocked() && MayOrder(g.control, g.hold, g.aiming);
+}
+std::string NoOrdersWhy() {
+  return TurnLocked() ? std::string("not the player's: ") + ControlWhy(engine::SpriteState(g.current)) : HoldName(g.hold);
+}
+
 // A potion drunk on the inventory screen (engine::InstallInventoryUseHook): in a fight, the turn's action of the one
 // whose turn it is; anyone else is told why and nothing is drunk.
 bool InventoryGate(int32_t sprite) {
   const bool turn = g.running && sprite == g.current;
+  if (turn && g.inventory_items && !OrdersOk()) {
+    ++g.inv_refused;
+    Log("tbc: %s may not use an inventory item now (%s)", Who(sprite).c_str(), NoOrdersWhy().c_str());
+    CLog("ACTION", Name(sprite) + " inventory item refused: " + NoOrdersWhy());
+    Say(g.control == Control::Player && !g.unsettled ? Tx(T::tbc_action_busy) : Txf(T::tbc_turn_own, {WhoShown(sprite)}));
+    return false;
+  }
   const InvUse u = InventoryUse(g.inventory_items, g.running, Contains(g.in, sprite), turn, turn && g.econ.action_used);
   if (u == InvUse::Free) return true;
   if (u == InvUse::Spend) {
@@ -1436,7 +1469,9 @@ void BeginTurn(int32_t next) {
   g.econ.stranded_end = g.stranded_end;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
   g.preview_goal = {-1, -1};
-  if (slot >= 0 && !g.auto_party) engine::ClearAI(next);  // nothing queued while it waited: player orders only
+  // Not the player's to command (the engine's own rule): what the engine queued for it (Panic's flight) stays.
+  g.unsettled = g.turn_lock && !g.confused && slot >= 0 && !g.auto_party && engine::Orderable(next) == 0;
+  if (slot >= 0 && !g.auto_party && !g.unsettled) engine::ClearAI(next);  // nothing queued while it waited: player orders only
   if (g.confused) {
     // What it was ordered or planned before the confusion is off, as the engine's die clears it in real time (an Attack
     // from before the fight ran on and spent the action before the die was asked).
@@ -1456,7 +1491,7 @@ void BeginTurn(int32_t next) {
                     std::to_string(c->own_rounds + 1) + ": " + std::to_string(want) + " attack" + (want == 1 ? "" : "s"));
   }
   // Its selection line, as a portrait click would play it (the engine's SelectCharacter with sound).
-  if (commands && g.select_voice) engine::SelectOnly(next, true);
+  if (commands && g.select_voice && !g.unsettled) engine::SelectOnly(next, true);
   ManeuverTurnStart(next);  // stances of its own turn go; a prone creature stands up (its action)
   g.bar_t0 = 0;  // the hotbar is collected again for whoever acts now
   {
@@ -1469,7 +1504,7 @@ void BeginTurn(int32_t next) {
         ("C:Eval('Attack(NearestEnemyOf(Myself))', " + std::to_string(slot) + ")").c_str());
     if (!err.empty()) Log("tbc: auto party order failed: %s", err.c_str());
   }
-  const std::string b = Txf(commands ? T::tbc_turn_of_end : T::tbc_turn_of,
+  const std::string b = Txf(commands && !g.unsettled ? T::tbc_turn_of_end : T::tbc_turn_of,
                             {std::to_string(g.dir->Round()), WhoShown(next)});
   (void)party;
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
@@ -1544,6 +1579,7 @@ void CheckLostTurn(uint32_t dt) {
   const int64_t state = engine::SpriteState(g.current);
   if (!LosesTurn(state)) return;
   g.end_requested = true;
+  ++g.lock_lost;
   Say(Txf(T::tbc_turn_lost, {WhoShown(g.current)}));
   CLog("TURN", Name(g.current) + " cannot act (state " + std::to_string(static_cast<long long>(state)) + "): turn lost");
 }
@@ -1944,6 +1980,7 @@ void OnsetSync(const int32_t* left, const int* opcode, const uint64_t* source, i
 // The current creature takes a maneuver (button, Lua or the directed AI). False = not allowed now.
 bool UseManeuver(int32_t id, AiMove m) {
   if (!g.running || !g.maneuvers || id != g.current || AooHolds(id)) return false;
+  if (PartySlot(id) >= 0 && !OrdersOk()) return false;
   Stance& st = g.stance[id];
   bool ok = false;
   const char* what = "";
@@ -3322,7 +3359,7 @@ void DrawManeuverFx() {
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
 std::string ManeuverLua() {
-  const bool on = g.running && g.maneuvers && PartyTurn() && !g.aoo.Active();
+  const bool on = g.running && g.maneuvers && PartyTurn() && !g.aoo.Active() && OrdersOk();
   Stance none;
   const Stance& st = on ? g.stance[g.current] : none;
   const auto b = [](bool v) { return v ? "true" : "false"; };
@@ -3436,7 +3473,9 @@ bool OnFloater(const engine::FloaterInfo& f) {
     }
   } else if (g.rolls && f.text.compare(0, 8, "Critical") == 0) {
     // AttackCombatText says it
-  } else {
+  } else if (g.conditions && !f.text.empty() && g.names.count(-kConfusionNoticeRef) && f.text == g.names[-kConfusionNoticeRef]) {
+    // WatchStatuses says "Confused"
+    } else {
     bool cast = false;
     const std::string t = CleanFloaterText(f.text, &cast);
     if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, GetTickCount()};
@@ -3452,6 +3491,11 @@ void WatchStatuses() {
   const uint32_t ms = GetTickCount();
   if (!g.ctext || !g.res || ms - t0 < 250) return;
   t0 = ms;
+  if (!g.names.count(-kConfusionNoticeRef)) {
+    g.names[-kConfusionNoticeRef] = "";
+    const std::string ref = std::to_string(kConfusionNoticeRef);
+    engine::LuaDoString(("PSTF_SetName(-" + ref + ", Infinity_FetchString(" + ref + "))").c_str());
+  }
   uint32_t now = 0;
   bool running = false;
   engine::WorldTime(&now, &running);
@@ -3853,7 +3897,7 @@ void FillHover(HoverView* v) {
     if (target_state >= 0 && (target_state & kCondHelpless)) v->chance = 100;  // Hit: no roll (combat.h RollEvent::sure)
     // BG3: "80%" next to the attack cursor while no spell/item is being aimed: on a party member's own turn in a fight,
     // for the selected party member in real time ([tbc] realtime_hit_chance)
-    const bool who_ok = g.running ? PartyTurn() : g.rt_hit_chance;
+    const bool who_ok = g.running ? PartyTurn() && OrdersOk() : g.rt_hit_chance;
     v->aim = who_ok && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
     static int32_t logged = -1, logged_me = -1;
@@ -4081,13 +4125,16 @@ bool OrderTooFar(int32_t cur, const engine::SpriteInfo& s) {
 }
 
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
-// selection calls, every frame, undo a click on another portrait or creature.
+// selection calls, every frame, undo a click on another portrait or creature. Nobody while the player may give no orders
+// (TurnLocked, or an action still running): with an empty selection the engine itself drops every click, hotbar slot and key.
 void LockSelection() {
-  const int32_t allowed = PartyTurn() ? g.current : -1;
+  const int32_t allowed = PartyTurn() && OrdersOk() ? g.current : -1;
   for (int32_t id : g.party) {
     if (engine::IsSelected(id) != (id == allowed)) {
       Log("tbc: selection locked to %s", allowed == -1 ? "nobody" : Who(allowed).c_str());
-      engine::SelectOnly(allowed);
+      // the target cursor of a spell with missiles left came up while nobody was selected: it stays
+      engine::SelectOnly(allowed, false, allowed != -1 && g.aiming);
+      g.bar_t0 = 0;  // the hotbar is collected again
       return;
     }
   }
@@ -4194,7 +4241,12 @@ void UpdateHud(uint32_t now) {
   v.hide_journal = g.hide_journal;
   v.round = g.dir->Round();
   FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
-  v.party_turn = PartyTurn();  // also with party AI (tests, demos)
+  const bool locked = TurnLocked();
+  const bool orders = OrdersOk();
+  v.party_turn = PartySlot(g.current) >= 0 && !locked;  // also with party AI (tests, demos)
+  v.locked = locked;
+  v.busy = v.party_turn && !orders;
+  v.can_end = !g.turn_lock || !g.econ.party || MayEndTurn(g.control, g.hold);
   v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
   v.slot = PartySlot(g.current);
@@ -4219,6 +4271,10 @@ void UpdateHud(uint32_t now) {
     }
   }
   if (now < g.notice_until) v.msg = g.notice;
+  else if (g.confused && PartySlot(g.current) >= 0)
+    v.msg = Txf(T::tbc_turn_confused, {WhoShown(g.current)});
+  else if (locked && !g.unsettled)
+    v.msg = Txf(g.control == Control::Helpless ? T::tbc_turn_lost : T::tbc_turn_own, {WhoShown(g.current)});
   engine::SpriteInfo me;
   if (g.current != -1 && engine::GetSprite(g.current, &me)) {
     std::vector<Pt> nodes;
@@ -4229,7 +4285,7 @@ void UpdateHud(uint32_t now) {
     g.aim_at = {-1, -1};
     g.line_far = false;
     Want order;
-    if (g.too_far && g.econ.party && !nodes.empty()) order = OrderWant(g.current, me);
+    if (g.too_far && g.econ.party && !locked && !nodes.empty()) order = OrderWant(g.current, me);
     if (order.on) {  // walking up to cast, use or attack: the line ends where it will stop
       nodes = WalkIntoReach({me.x, me.y}, nodes, [&](Pt p) { return CanFrom(g.current, order, p); }).pts;
       if (order.use) g.aim_at = order.at;
@@ -4243,6 +4299,7 @@ void UpdateHud(uint32_t now) {
     PreviewGate gate;
     gate.show_line = show;
     gate.party = g.econ.party;
+    gate.locked = !orders;
     gate.move_left = g.econ.MoveLeft();
     gate.acting = g.econ.acting;
     gate.cast_live = g.cast_live;
@@ -4250,7 +4307,7 @@ void UpdateHud(uint32_t now) {
     gate.since_flying = g.since_flying;
     Want want;
     gate.over_ui = g.econ.party && g.preview_at.x < 0 && engine::CursorOverUi();
-    if (g.too_far && g.econ.party && !gate.over_ui) {
+    if (g.too_far && g.econ.party && orders && !gate.over_ui) {
       want = HoverWant(g.current, &gate.creature);
       gate.approach = want.on;
     }
@@ -4306,7 +4363,7 @@ void UpdateHud(uint32_t now) {
   // BG3 hotbar: every weapon, spell, quick item and ability of the active party member, collected from
   // the engine's own action bar states (selection is locked to it) at the turn start and every 1.5 s.
   std::string bar;
-  if (v.party_turn && (g.bar_t0 == 0 || GetTickCount() - g.bar_t0 > 1500)) {
+  if (v.party_turn && !v.busy && (g.bar_t0 == 0 || GetTickCount() - g.bar_t0 > 1500)) {
     g.bar_t0 = GetTickCount() | 1u;
     bar = " pstfBarCollect()";
   }
@@ -4534,13 +4591,130 @@ void OnTick(uint64_t frame) {
   UpdateHud(now);
 }
 
+// What the creature's spell still has to do before its turn can end.
+SpellWaitIn SpellInHand(int32_t cur, uint64_t area, uint32_t waited) {
+  const Pending pend = CasterProjectiles(cur, area);
+  SpellWaitIn in;
+  in.casting = g.econ.acting && IsCastAction(g.econ.act_action);
+  in.cast_this_turn = g.econ.action_used && g.econ.act_action != 3;  // a melee swing has no projectile
+  in.since_action = g.since_action;
+  in.flying = pend.flying;
+  in.lingering = pend.lingering;
+  for (int32_t id : g.in) in.onsets += engine::ResolvingOnsets(id);
+  in.waited = waited;
+  in.since_flying = g.since_flying;
+  const int32_t owner = engine::GameFreezeOwner();
+  if (owner != -1)
+    for (const auto& o : engine::AllObjects())
+      if (o.id == owner && o.source == cur) in.cinematic = true;
+  return in;
+}
+
+// Who commands the party member whose turn it is (turn_control.h): the engine's own answer, asked every tick, so a
+// condition that lands or ends in the middle of the turn counts at once.
+void TakeControl(int32_t cur, const engine::SpriteInfo& s) {
+  if (PartySlot(cur) < 0) return;
+  const int64_t state = engine::SpriteState(cur);
+  const Control was = g.control;
+  g.control = g.turn_lock ? WhoControls(engine::Orderable(cur) != 0, state) : Control::Player;
+  if (!g.turn_lock) g.unsettled = false;
+  if (!g.econ.party) return;  // party AI: the AI's own turn rules
+  if (!s.alive || (state >= 0 && (state & kCondDead))) return;  // dead: the fight takes it out of the order
+  if (g.lose_check.armed && g.unsettled) return;  // its state may still be last round's: decided in a tick or two
+  if (g.unsettled) {
+    g.unsettled = false;
+    if (g.control == Control::Player) {
+      // What held it ran out as its turn began: a whole turn for the player.
+      engine::ClearAI(cur);
+      engine::DropPath(cur);
+      g.econ.action_used = g.econ.acting = g.econ.did_something = false;
+      g.econ.move_ft = g.econ.max_ft;
+      g.econ.walked_ft = 0;
+      if (g.select_voice) engine::SelectOnly(cur, true);
+      Log("tbc: %s can be commanded again: the player's turn", Who(cur).c_str());
+      CLog("TURN", Name(cur) + " can be commanded again as its turn begins");
+    }
+  }
+  if (g.control == Control::Helpless && !g.end_requested && !g.lose_check.armed) {
+    g.end_requested = true;  // struck down in the middle of its turn
+    ++g.lock_lost;
+    Say(Txf(T::tbc_turn_lost, {WhoShown(cur)}));
+    Log("tbc: %s cannot act any more: its turn is over", Who(cur).c_str());
+    CLog("TURN", Name(cur) + " cannot act any more (state " + std::to_string(static_cast<long long>(state)) + "): turn over");
+  } else if (g.control == Control::Engine && !g.econ.engine_controlled) {
+    g.econ.EngineTakes();
+    ++g.lock_engine;
+    Say(Txf(T::tbc_turn_own, {WhoShown(cur)}));
+    Log("tbc: %s is %s: the engine moves it, no player orders, the turn ends by itself", Who(cur).c_str(), ControlWhy(state));
+    CLog("TURN", Name(cur) + " is " + ControlWhy(state) + ": the engine takes its turn");
+  } else if (g.control == Control::Player && g.econ.engine_controlled && !g.econ.acting && !s.has_path) {
+    g.econ.engine_controlled = false;
+    engine::ClearAI(cur);  // nothing of the engine's choice is left over
+    Log("tbc: %s can be commanded again: the rest of the turn is the player's (action %s, %.1f ft left)", Who(cur).c_str(),
+        g.econ.action_used ? "used" : "free", g.econ.move_ft);
+    CLog("TURN", Name(cur) + " can be commanded again: the player has the rest of the turn");
+  }
+  if (g.control != was) g.bar_t0 = 0;
+}
+
+// What the turn still has in progress (turn_control.h WhatHolds): no End Turn, and past an order still walking up no orders.
+void WatchHold(int32_t cur, const engine::SpriteInfo& s, double moved, uint32_t dt) {
+  if (!g.turn_lock || !g.econ.party || TurnLocked()) {
+    g.hold = Hold::None;
+    g.aiming = false;
+    g.stuck = 0;
+    return;
+  }
+  HoldIn in;
+  in.acting = g.econ.acting;
+  const auto is_order = [](uint16_t a) { return !IsIdleAction(a) && !IsMoveAction(a); };
+  in.order = is_order(s.action);
+  for (uint16_t a : engine::ActionQueue(cur)) in.order = in.order || is_order(a);
+  const bool waits = s.has_path || (in.order && !g.econ.acting);
+  g.stuck = waits && moved <= 0 ? g.stuck + dt : 0;
+  in.stuck = g.stuck;
+  in.hovering = MopWaiting();
+  in.aiming = engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget;
+  const SpellWaitIn sp = SpellInHand(cur, s.area, g.spell_hold.ticks);
+  in.flying = sp.flying;
+  in.spell = TurnWaitsForSpell(sp);
+  g.spell_hold.Feed(in.spell, dt);
+  g.aiming = in.aiming || in.hovering;
+  const Hold h = WhatHolds(in);
+  if (h == g.hold) return;
+  Log("tbc: %s: %s", Who(cur).c_str(), h == Hold::None ? "nothing in progress: orders and End Turn are free"
+                                                      : (std::string("End Turn waits: ") + HoldName(h)).c_str());
+  g.hold = h;
+}
+
+bool EndTurnFree() { return !g.turn_lock || (!TurnLocked() && MayEndTurn(g.control, g.hold)); }
+void RefuseEndTurn(uint32_t now) {
+  ++g.lock_refused;
+  if (!TurnLocked()) g.notice = Tx(T::tbc_action_busy), g.notice_until = now + 45;
+  Log("tbc: %s: End Turn refused (%s)", Who(g.current).c_str(), NoOrdersWhy().c_str());
+  CLog("TURN", Name(g.current) + ": End Turn refused (" + NoOrdersWhy() + ")");
+}
+// The player pressed End Turn (key or button). A press on the grey button is refused there and then, it never counts later.
+bool AskEndTurn(uint32_t now) {
+  if (EndTurnFree()) g.end_asked = true;
+  else RefuseEndTurn(now);
+  return g.end_asked;
+}
+// This tick may have found something in progress since the press (an order given just before it).
+void TakeEndTurn(uint32_t now) {
+  if (!g.end_asked) return;
+  g.end_asked = false;
+  if (EndTurnFree()) g.end_requested = true;
+  else RefuseEndTurn(now);
+}
+
 // One world tick of the turn at hand.
 void ActingTick(uint32_t dt, uint32_t now) {
   const int32_t cur = g.current;
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
   const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused();
-  if (down && !g.key_down && g.econ.party) g.end_requested = true;
+  if (down && !g.key_down && g.econ.party) AskEndTurn(now);
   g.key_down = down;
 
   engine::SpriteInfo s;
@@ -4583,7 +4757,11 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   // An attack of opportunity: the mover waits at the edge of the reach, its turn does not run.
-  if (g.aoo.Active() && g.aoo.mover == cur && ReactionTick(dt)) return;
+  if (g.aoo.Active() && g.aoo.mover == cur) {
+    g.hold = Hold::Reaction;
+    TakeEndTurn(now);
+    if (ReactionTick(dt)) return;
+  }
   DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
   // The camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
   // position this tick recorded.
@@ -4591,6 +4769,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
   // A quick item used between two frames still takes the action (UseItem = 34).
   uint16_t fed = g.items && engine::TookItemAction(cur) && IsIdleAction(s.action) ? 34 : s.action;
   if (!g.econ.party) g.econ.engine_driven = g.confused || EngineDrivesAi(engine::SpriteState(cur));
+  TakeControl(cur, s);
   // A Spell that ended without a cast (spent): its action comes back (economy.h Refund).
   if (g.keep_queue && !g.econ.party && cur != g.nudged && g.econ.action_used && !g.cast_done && !g.cast_live &&
       IsCastAction(g.econ.act_action) && IsCastAction(g.prev_action) && g.clog_action == s.action &&
@@ -4617,8 +4796,9 @@ void ActingTick(uint32_t dt, uint32_t now) {
   }
   // Its walk is still being searched (party only: the AI's turns have their own caps). An order that is out of reach
   // ends here, with the action kept.
-  bool pending = g.too_far && g.econ.party && engine::PathPending(cur);
-  if (g.too_far && g.econ.party) {
+  const bool ordered = g.too_far && g.econ.party && !TurnLocked();  // the player's order (the engine's own go as they are)
+  bool pending = ordered && engine::PathPending(cur);
+  if (ordered) {
     // The engine first turns to the target and only then asks for a path: until it stands in reach the order is a walk
     // (with no feet left: refused). Its target id is the running action's from the second tick on.
     const bool order = !g.econ.acting && !g.econ.action_used && !s.has_path &&
@@ -4630,7 +4810,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
       pending = w.on && !CanFrom(cur, w, {s.x, s.y});
     }
   }
-  const bool refuse = g.too_far && g.econ.party && !g.econ.acting && !g.econ.action_used && OrderTooFar(cur, s);
+  const bool refuse = ordered && !g.econ.acting && !g.econ.action_used && OrderTooFar(cur, s);
   EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed, pending);
   if (refuse) st.stop = Stop::OutOfMove;
   if (g_smart_paths && g_sw.detour.Active(cur) && !g.end_requested) {
@@ -4763,7 +4943,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     engine::ClearAI(cur);
     engine::DropPath(cur);
     if (g.too_far && g.econ.party) engine::DropSearch(cur);
-    if (g.econ.party && st.stop != Stop::RoundDone) {
+    if (g.econ.party && !TurnLocked() && st.stop != Stop::RoundDone) {
       const T kStopShown[] = {T::tbc_too_far, reach ? T::tbc_too_far : T::tbc_stop_no_move, T::tbc_stop_no_action,
                               T::tbc_stop_round_done};
       g.notice = Tx(kStopShown[static_cast<int>(st.stop)]);
@@ -4771,6 +4951,8 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   g.since_action = g.econ.acting ? 0 : g.since_action + dt;
+  WatchHold(cur, s, moved, dt);
+  TakeEndTurn(now);
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
   if (g.mop_end) {
     g.mop_end = false;
@@ -4782,7 +4964,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
   }
   // Force Missiles, Elemental Strike, Ice Knife: the player aims each missile after the first (the engine's target
   // cursor); the turn waits for those clicks, End Turn drops the rest. Party AI never aims them (as in real time).
-  if (!g.auto_party && engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget) {
+  if (!g.auto_party && !TurnLocked() && engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget) {
     if (g.end_requested) {
       Log("tbc: %s: %d missiles not aimed: dropped (End Turn)", Who(cur).c_str(), engine::MultiFireLeft(cur));
       engine::MultiFireDrop(cur);
@@ -4793,22 +4975,9 @@ void ActingTick(uint32_t dt, uint32_t now) {
   bool wait_spell = false;
   if (st.end_turn || g.end_requested) {
     // The turn does not end before its spell has finished for this round (economy.h TurnWaitsForSpell).
-    const Pending pend = CasterProjectiles(cur, s.area);
-    SpellWaitIn in;
-    in.casting = g.econ.acting && IsCastAction(g.econ.act_action);
-    in.cast_this_turn = g.econ.action_used && g.econ.act_action != 3;  // a melee swing has no projectile
-    in.since_action = g.since_action;
-    in.flying = pend.flying;
-    in.lingering = pend.lingering;
-    for (int32_t id : g.in) in.onsets += engine::ResolvingOnsets(id);
-    in.waited = g.resolve_ticks;
-    in.since_flying = g.since_flying;
-    {
-      const int32_t owner = engine::GameFreezeOwner();
-      if (owner != -1)
-        for (const auto& o : engine::AllObjects())
-          if (o.id == owner && o.source == cur) in.cinematic = true;
-    }
+    // A spell that hung long before the end was asked is not waited for a second time.
+    const uint32_t held = g.spell_hold.ticks;
+    const SpellWaitIn in = SpellInHand(cur, s.area, held >= kSpellHoldCapTicks ? std::max(held, g.resolve_ticks) : g.resolve_ticks);
     const SpellWait w = TurnWaitsForSpell(in);
     if (w == SpellWait::Capped && !g.resolving_capped) {
       g.resolving_capped = true;
@@ -4854,7 +5023,9 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
     {
       char b[160];
-      const char* why = g.end_requested ? "End Turn"
+      const char* why = g.control == Control::Helpless && g.econ.party ? "it cannot act"
+                        : g.end_requested ? "End Turn"
+                        : g.econ.engine_controlled ? "what the engine chose is over"
                         : (!g.econ.party && IsWaitAction(s.action)) ? "its script only waits (ignored)"
                         : g.econ.action_used && !g.econ.MoveLeft() ? "action and movement spent"
                         : g.econ.action_used ? "acted" : "nothing to do";
@@ -4982,8 +5153,35 @@ int __cdecl LuaState(engine::LuaState* L) {
   engine::LuaPushString(L, s.c_str());
   return 1;
 }
+// The End Turn button: as the key. -> false when it was refused (something in progress, or not the player's turn).
+int __cdecl LuaPlayerEndTurn(engine::LuaState* L) {
+  uint32_t now = 0;
+  bool clock = false;
+  const bool ok = g.running && g.econ.party && engine::WorldTime(&now, &clock) && AskEndTurn(now);
+  Log("lua: PSTF_PlayerEndTurn -> %d", ok ? 1 : 0);
+  engine::LuaPushBool(L, ok);
+  return 1;
+}
+// PSTF_TurnLock([on[, quiet]]) -> [tbc] turn_lock on, locked (not the player's turn), orders allowed, End Turn allowed, control
+// (0 player, 1 engine, 2 helpless), hold (0 none, 1 order, 2 acting, 3 spell, 4 reaction), turns the engine took, turns lost,
+// End Turns refused.
+int __cdecl LuaTurnLock(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) g.turn_lock = on == 1;
+  const bool party = g.running && PartySlot(g.current) >= 0;
+  const int v[] = {g.turn_lock, party && TurnLocked(), party && OrdersOk(),
+                   party && g.econ.party && (!g.turn_lock || (!TurnLocked() && MayEndTurn(g.control, g.hold))),
+                   static_cast<int>(g.control), static_cast<int>(g.hold), static_cast<int>(g.lock_engine),
+                   static_cast<int>(g.lock_lost), static_cast<int>(g.lock_refused)};
+  std::string t;
+  for (int x : v) engine::LuaPushNumber(L, x), t += " " + std::to_string(x);
+  if (!engine::LuaNumberArg(L, 2, 0)) Log("lua: PSTF_TurnLock ->%s", t.c_str());
+  return static_cast<int>(std::size(v));
+}
+// Test driver: asks for the turn's end whatever runs; it comes once the spell is over (the button and the key are
+// PSTF_PlayerEndTurn's rule). Not on a turn the player has no say in.
 int __cdecl LuaEndTurn(engine::LuaState* L) {
-  const bool ok = g.running && g.econ.party;
+  const bool ok = g.running && g.econ.party && !TurnLocked();
   if (ok) g.end_requested = true;
   Log("lua: PSTF_EndTurn -> %d", ok ? 1 : 0);
   engine::LuaPushBool(L, ok);
@@ -6528,6 +6726,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.hide_journal") g.hide_journal = on;
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
+  else if (id == "tbc.turn_lock") g.turn_lock = on;
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -6536,7 +6735,7 @@ void RegisterLiveTbc() {
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
-                         "tbc.hide_journal"})
+                         "tbc.hide_journal", "tbc.turn_lock"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -6594,6 +6793,7 @@ bool InstallTbc(const IniMap& ini) {
   g.conditions = IniBool(ini, "tbc.conditions", true);
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
+  g.turn_lock = IniBool(ini, "tbc.turn_lock", true);
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
@@ -6821,6 +7021,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Class", &LuaClass);
   dev::AddLuaFunction("PSTF_TbcState", &LuaState);
   dev::AddLuaFunction("PSTF_EndTurn", &LuaEndTurn);
+  dev::AddLuaFunction("PSTF_PlayerEndTurn", &LuaPlayerEndTurn);
+  dev::AddLuaFunction("PSTF_TurnLock", &LuaTurnLock);
   dev::AddLuaFunction("PSTF_CombatMode", &LuaCombatMode);
   dev::AddLuaFunction("PSTF_MakeEnemyNearest", &LuaMakeEnemyNearest);
   dev::AddLuaFunction("PSTF_SpritePos", &LuaSpritePos);

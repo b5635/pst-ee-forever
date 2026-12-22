@@ -26,6 +26,9 @@ struct ConditionEffect {
 };
 constexpr bool EffectRuns(uint32_t type) { return type < 3 || type > 8; }
 
+// The one condition the engine announces itself: CGameEffectConfusion::ApplyEffect (lin 216A40, win 1401C4920) shows
+// ENGINEST STRREF_GUI_FEEDBACK_CONFUSION "Confusion" over the creature, beside our "Confused".
+constexpr int32_t kConfusionNoticeRef = 28081;
 constexpr uint32_t kCondHelpless = 0x20, kCondDead = 0x800;
 constexpr bool IsParalysisOpcode(int op) { return op == 109 || op == 157 || op == 175 || op == 185; }
 

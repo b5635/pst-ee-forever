@@ -568,6 +568,12 @@ inline constexpr uint8_t kSelectCharBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x4
 inline constexpr uint8_t kSelectToolbarBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x33, 0xC0,
                                                   0xC7, 0x81, 0x28, 0x9C, 0x00, 0x00, 0x64, 0x00};
 inline constexpr uint8_t kSelectedFlagBytes[] = {0xC7, 0x81, 0x14, 0x39, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00};
+// CGameSprite::Orderable(int): may the player command it. 0 for the dead, the sleeping, stunned, held, frozen, stone,
+// panicked, confused, berserk, charmed, feebleminded, unselectable and those another's time stop holds. SelectCharacter asks
+// it before it selects (lin 4A1F30, called at 36A1A0 L68).
+inline constexpr uint8_t kOrderableBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x83, 0xB9, 0x08,
+                                              0x39, 0x00, 0x00, 0x00, 0x0F, 0x84, 0x50, 0x01};
+constexpr uint32_t kRvaOrderable = 0x41E720;
 constexpr uint32_t kRvaPortraitSelect = 0x2EA411, kRvaUnselectAll = 0x2FBDC0, kRvaSelectChar = 0x2F2230;
 constexpr uint32_t kRvaSelectToolbar = 0x2F24D0, kRvaSelectedFlag = 0x3E4CCD, kOffSpriteSelected = 0x3914;
 
@@ -1989,6 +1995,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AreaNotes.zoom", kRvaZoom, kZoomBytes, "win 1401A5BDD"),
     PSTF_SYM("OnPortraitLClick.select", kRvaPortraitSelect, kPortraitSelectBytes, "lin 36E870 / win 1402EA411"),
     PSTF_FN("CInfGame::UnselectAll", kRvaUnselectAll, kUnselectAllBytes, "lin 36A0D0 / win 1402FBDC0"),
+    PSTF_FN("CGameSprite::Orderable", kRvaOrderable, kOrderableBytes, "lin 4A1F30 / win 14041E720"),
     PSTF_FN("CInfGame::SelectCharacter", kRvaSelectChar, kSelectCharBytes, "lin 36A1A0 / win 1402F2230"),
     PSTF_FN("CInfGame::SelectToolbar", kRvaSelectToolbar, kSelectToolbarBytes, "lin 36A4F0 / win 1402F24D0"),
     PSTF_SYM("CGameSprite::Select.flag", kRvaSelectedFlag, kSelectedFlagBytes, "lin 509460 / win 1403E4CCD"),

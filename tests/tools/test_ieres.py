@@ -2,6 +2,9 @@
 """ieres.py resolves resources by their KEY type code (IESDP general.htm). Needs the installed game."""
 import os, subprocess, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import installed_mods
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -21,8 +24,12 @@ def test_type_codes_match_iesdp():
 
 def test_area_count_matches_lighting_data():
     # 123 WEDs, one LM light map each (same set as the GemRB lighting pipeline, docs/VISUALS_PLAN.md)
-    assert len(find(".", "WED")) == 123
-    assert len(find("LM$", "BMP")) == 123
+    lit = {f.split(".")[0][:-2] for f in find("LM$", "BMP")}
+    areas = {f.split(".")[0] for f in find(".", "WED")}
+    assert lit <= areas
+    assert len(lit) >= 123
+    if not installed_mods.others():  # another mod may bring areas of its own
+        assert areas == lit and len(lit) == 123
 
 
 def test_party8_save_portraits_shipped():

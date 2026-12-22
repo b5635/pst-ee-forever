@@ -170,6 +170,7 @@
 @tbc.turn_of_end = ~Rodada {0}: vez de {1} (End encerra)~
 @tbc.swarm_turn = ~Rodada {0}: {1} x {2} agem juntos~
 @tbc.turn_lost = ~{0} não pode agir: turno perdido~
+@tbc.turn_own = ~{0} age por conta própria neste turno~
 @tbc.who_party = ~membro do grupo {0}~
 @tbc.who_ally = ~aliado {0}~
 @tbc.who_enemy = ~inimigo {0}~

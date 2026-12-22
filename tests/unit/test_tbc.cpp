@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "mini_test.h"
+#include "modules/tbc/turn_control.h"
 #include "modules/tbc/director.h"
 #include "modules/tbc/tbc_rules.h"
 #include "modules/tbc/tbc_sim.h"
@@ -866,7 +867,7 @@ TEST_CASE("tbc hud: menu text and Lua data") {
   CHECK(m.find("name \"pstfCardImg12\"") != std::string::npos);
   CHECK(m.find("pstfDot1\"") == std::string::npos);  // the line is drawn by the engine now
   CHECK(m.find("pstfOrigPortraitL") != std::string::npos);
-  CHECK(m.find("action \"PSTF_EndTurn()\"") != std::string::npos);
+  CHECK(m.find("action \"PSTF_PlayerEndTurn()\"") != std::string::npos);
   CHECK(m.find("name 'PSTF_STATUS'") != std::string::npos);
   CHECK(m.find("pstfHudGuard") != std::string::npos);
   CHECK(std::count(m.begin(), m.end(), '`') == 2);  // one inline Lua chunk
@@ -1436,7 +1437,7 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.attacks_round = 2;
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
-  CHECK(lua.find(",atk=1,atkRound=2,ini=false,hideJournal=true,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  CHECK(lua.find(",atk=1,atkRound=2,locked=false,busy=false,canEnd=true,ini=false,hideJournal=true,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
   // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
   CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
   CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);
@@ -1774,6 +1775,133 @@ TEST_CASE("tbc turns: confused, panicked and berserk creatures are left to the e
   CHECK(!EngineDrivesAi(0));
   CHECK(!EngineDrivesAi(0x40000));  // blind: still our nudge
   CHECK(!EngineDrivesAi(-1));
+}
+
+// Issue #4: whose turn a party member's turn is, and what keeps it from ending.
+TEST_CASE("tbc turn lock: the engine's own Orderable decides who commands; helpless loses the turn") {
+  CHECK(WhoControls(true, 0) == Control::Player);
+  CHECK(WhoControls(true, 0x40000) == Control::Player);          // blind: still commanded
+  CHECK(WhoControls(false, 0x4) == Control::Engine);             // Horror
+  CHECK(WhoControls(false, 0x80000000LL) == Control::Engine);    // Confusion
+  CHECK(WhoControls(false, 0x2) == Control::Engine);
+  CHECK(WhoControls(true, 0x2) == Control::Player);              // a rage the engine still takes orders in
+  CHECK(WhoControls(false, 0x2000) == Control::Engine);          // charmed
+  CHECK(WhoControls(false, 0x100000) == Control::Engine);        // feebleminded: it stands
+  CHECK(WhoControls(false, 0) == Control::Engine);               // no state bit (another's time stop)
+  for (int64_t s : {0x1, 0x8, 0x20, 0x40, 0x80, 0x8 | 0x4}) CHECK(WhoControls(false, s) == Control::Helpless);
+  CHECK(std::string(ControlWhy(0x4)) == "panicked" && std::string(ControlWhy(0x80000000LL)) == "confused");
+  CHECK(std::string(ControlWhy(0x8)) == "helpless" && std::string(ControlWhy(0)) == "not orderable");
+}
+
+TEST_CASE("tbc turn lock: End Turn and orders wait for what is in progress") {
+  HoldIn in;
+  CHECK(WhatHolds(in) == Hold::None);
+  CHECK(MayEndTurn(Control::Player, Hold::None) && MayOrder(Control::Player, Hold::None, false));
+  in.order = true;  // walking up to its target: no End Turn, another order may replace it
+  CHECK(WhatHolds(in) == Hold::Order);
+  CHECK(!MayEndTurn(Control::Player, Hold::Order) && MayOrder(Control::Player, Hold::Order, false));
+  in.stuck = kStuckTicks;  // ... unless the way is blocked
+  CHECK(WhatHolds(in) == Hold::None);
+  in = {};
+  in.acting = true;
+  CHECK(WhatHolds(in) == Hold::Acting);
+  CHECK(!MayEndTurn(Control::Player, Hold::Acting) && !MayOrder(Control::Player, Hold::Acting, false));
+  in = {};
+  for (SpellWait w : {SpellWait::Casting, SpellWait::Appearing, SpellWait::Flying, SpellWait::Pulsing, SpellWait::Landing}) {
+    in.spell = w;
+    CHECK(WhatHolds(in) == Hold::Spell);
+  }
+  CHECK(!MayEndTurn(Control::Player, Hold::Spell) && !MayOrder(Control::Player, Hold::Spell, false));
+  in.spell = SpellWait::Capped;  // a hung spell never locks the fight
+  CHECK(WhatHolds(in) == Hold::None);
+  in = {};
+  in.reaction = in.aiming = true;
+  CHECK(WhatHolds(in) == Hold::Reaction && !MayOrder(Control::Player, Hold::Reaction, true));
+  for (Hold h : {Hold::None, Hold::Order, Hold::Acting, Hold::Spell})
+    for (Control c : {Control::Engine, Control::Helpless}) CHECK(!MayEndTurn(c, h) && !MayOrder(c, h, true));
+}
+
+TEST_CASE("tbc turn lock: spells the player goes on aiming") {
+  HoldIn in;
+  in.aiming = in.acting = true;  // Force Missiles: the next target is asked for
+  in.flying = 1;
+  in.spell = SpellWait::Flying;
+  CHECK(WhatHolds(in) == Hold::Spell);  // no End Turn while one flies
+  CHECK(MayOrder(Control::Player, Hold::Spell, true));  // the click on the next target goes through
+  in.flying = 0;
+  CHECK(WhatHolds(in) == Hold::None);  // End Turn drops the rest
+  in = {};
+  in.hovering = true;  // Missile of Patience: its own object counts as flying for as long as it hovers
+  in.flying = 1;
+  in.spell = SpellWait::Flying;
+  CHECK(WhatHolds(in) == Hold::None);
+}
+
+TEST_CASE("tbc turn lock: the spell clock starts again with each phase and stops at the cap") {
+  SpellHoldClock c;
+  c.Feed(SpellWait::Casting, 1);
+  c.Feed(SpellWait::Casting, 10);
+  CHECK(c.ticks == 10);
+  c.Feed(SpellWait::Flying, 1);
+  CHECK(c.ticks == 0);
+  SpellWaitIn in;
+  in.flying = 1;
+  uint32_t n = 0;
+  for (; n < 2 * kSpellHoldCapTicks; ++n) {
+    in.waited = c.ticks;
+    const SpellWait w = TurnWaitsForSpell(in);
+    c.Feed(w, 1);
+    if (w == SpellWait::Capped) break;
+  }
+  CHECK(n == kSpellHoldCapTicks);
+  in.waited = c.ticks;
+  CHECK(TurnWaitsForSpell(in) == SpellWait::Capped);  // and stays capped
+}
+
+TEST_CASE("tbc economy: a party turn the engine took ends by itself, whatever the player did before") {
+  Economy stand(31, 51, true);
+  stand.Feed(1, 5, true, 23);   // the player walked ...
+  stand.Feed(500, 0, false, 0);  // ... and thought for a long time
+  stand.EngineTakes();
+  EconomyStep st;
+  for (int i = 0; i < 34; ++i) st = stand.Feed(1, 0, false, 0);
+  CHECK(!st.end_turn && !st.nudge);
+  CHECK(stand.Feed(1, 0, false, 0).end_turn);  // 35 ticks of nothing: it stands
+
+  Economy flee(31, 51, true);
+  flee.EngineTakes();
+  flee.Feed(1, 0, false, 24);  // Panic
+  int ticks = 0;
+  do st = flee.Feed(1, 0.5, true, 23), ++ticks;
+  while (!st.end_turn && ticks < 100);
+  CHECK(flee.walked_ft > 30.9);  // never cut while it runs and has feet
+  CHECK(flee.Feed(1, 0, false, 23).end_turn);
+
+  Economy hit(31, 51, true);
+  hit.EngineTakes();
+  for (int i = 0; i < 50; ++i) CHECK(!hit.Feed(1, 0, false, 3).end_turn);  // its swing is not cut
+  hit.Feed(1, 0, false, 3);
+  for (int i = 0; i < 7; ++i) st = hit.Feed(1, 0, false, 0);
+  CHECK(!st.end_turn || hit.idle >= Economy::kIdleTicks);
+  CHECK(hit.Feed(1, 0, false, 0).end_turn);
+
+  Economy player(31, 51, true);
+  CHECK(!player.Feed(600, 0, false, 0).end_turn);  // the player's own turn still waits for End Turn
+}
+
+TEST_CASE("tbc turn lock: HUD data, buttons and the move preview") {
+  HudView v;
+  v.on = v.locked = true;
+  v.can_end = false;
+  CHECK(BuildHudLua(v).find(",locked=true,busy=false,canEnd=false,") != std::string::npos);
+  const std::string m = BuildHudMenu(true);
+  CHECK(m.find("greyscale lua \"pstfEndTurnOff()\"") != std::string::npos);
+  CHECK(m.find("function pstfBarClick(k)\n\tif pstfTbc.on and pstfTbc.busy then return end") != std::string::npos);
+  PreviewGate g;
+  g.party = g.show_line = g.move_left = true;
+  CHECK(std::string(PreviewBlock(g)).empty());
+  g.locked = true;
+  CHECK(std::string(PreviewBlock(g)) == "no orders now");
 }
 
 TEST_CASE("tbc turns: sleeping, stunned, paralysed, held, frozen or stone creatures lose their turn") {
@@ -2128,9 +2256,9 @@ TEST_CASE("tbc economy table: every used action decided; free ones leave the att
       CHECK_MSG(e.action_used && e.acting && e.act_action == 3 && st.stop == Stop::None, r.name);
     }
   }
-  CHECK(n == 159 && free_n == 125);
+  CHECK(n == 164 && free_n == 128);
   // The ones that ARE the action: a later attack is refused.
-  for (uint16_t id : {3, 8, 34, 137, 413}) {
+  for (uint16_t id : {3, 8, 34, 134, 137, 413}) {
     Economy e(31, 51, false);
     e.Feed(1, 0, false, id);
     CHECK(e.action_used);

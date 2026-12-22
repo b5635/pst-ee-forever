@@ -170,6 +170,7 @@
 @tbc.turn_of_end = ~Runda {0}: tura postaci {1} (End ją kończy)~
 @tbc.swarm_turn = ~Runda {0}: {1} x {2} działają razem~
 @tbc.turn_lost = ~{0} nie może działać: tura stracona~
+@tbc.turn_own = ~{0} w tej turze działa na własną rękę~
 @tbc.who_party = ~członek drużyny {0}~
 @tbc.who_ally = ~sojusznik {0}~
 @tbc.who_enemy = ~wróg {0}~

@@ -126,7 +126,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=0` (1 skips ALL movies, the five spell movies too);
   backup of the original in `build\backup\`.
 - `python tools\pstf.py CMD` queries a running game over the dev pipe (`lua`, `actors`, `actor ID`, `hooks`, `shot`).
-- RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings).
+- RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings). The inventory counts are PST:EE +
+  PST-UB; with another content mod in WeiDU.log (`tests/tools/installed_mods.py`) they only must not shrink.
 - RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
 - Exist now: `check.ps1`, `deploy.ps1` (`-Remove` = back to vanilla), `launch.ps1`. Not yet: `pstf.py` (pipe).
 - **Turn-based fight test**: `tools\launch.ps1 -Lua tests\ingame\tbc_fight.lua -Env @{PSTF_TBC_AUTOPARTY='1'} -Until 'tbc: fight 1 over' -Close`
@@ -649,6 +650,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   log `tbc: hover preview for X: <reason> (action N)` on each change. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\tbc_preview_cast.lua -Env @{PSTF_TEST_TICK='1'; PSTF_FEEDBACK_LOG='1'} -Until 'tbc_preview_cast: ok|TEST FAIL' -Close`
   (Dak'kon's Magic Missile: no line from the order until the missiles land, then it comes back).
+- Turn control (`[tbc] turn_lock`, issue #4; pure `src/modules/tbc/turn_control.h`): who commands a party member's turn is the engine's own
+  `CGameSprite::Orderable` (`engine::Orderable`: what SelectCharacter asks), checked every tick: `Control` Player / Engine (panic, confusion,
+  berserk, charm, feeblemind: `Economy::engine_controlled`, ends by itself) / Helpless (turn lost, also mid-turn). `Hold` = what the
+  turn still has in progress (order on its way, acting, spell not over by `TurnWaitsForSpell`, reaction): `MayEndTurn` / `MayOrder`. While no
+  order is allowed `LockSelection` selects nobody: with an empty selection the engine drops clicks, hotbar and keys itself. New input of ours on a
+  party turn must ask `OrdersOk()`. Lua `pstfTbc.locked/busy/canEnd`. A state bit can be stale as a turn begins, so a locked start is
+  decided after `lose_check` (`unsettled`). Player's End Turn = `PSTF_PlayerEndTurn()` (button and key; false = refused); `PSTF_EndTurn()` is the
+  test driver's: it asks at any time and comes once the spell is over. Probe `PSTF_TurnLock([on[, quiet]])` -> on, locked, orders, can end, control,
+  hold, turns the engine took, lost, refused. Log `tbc: X is confused: the engine moves it ..`, `X: End Turn waits: ..`, `End Turn refused (..)`.
+  Tests: `tools\itest.ps1 -Save 000000126 -Lua tests\ingame\tbc_turn_lock.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_turn_lock: ok|TEST FAIL'`
+  and `tbc_action_lock.lua` (same; Magic Missile and a melee attack), `tbc_multi_lock.lua` (save 000000990: Ice Knife aimed by real clicks); `tbc.turn_lock=0` fails both: the toggle checks.
 - Walking into reach (`[tbc] too_far`; pure rules `approach.h`, fields `engine/reach.*`): while aiming (hotbar spell/item, or a foe under the plain
   cursor) the line ends where the creature will stop; not enough feet = red line, "Too far!" (Lua `pstfTbc.far`), and the order is refused with the
   action kept. Engine fact: a walk path is searched on a thread and only `AIUpdateWalk` takes it (sprite +0x4508), which we hold at 0 feet, so
