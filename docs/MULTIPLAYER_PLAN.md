@@ -226,7 +226,7 @@ Elite, MSAT Sahuagin, MDMF Fallen Deva, MDJL Djinni. The good devas and solars l
 The ported and stashed bodies are Beamdog's and Wizards' art. The Encounters mod ships them "for personal use", so
 Forever itself should not carry them: it only offers what it finds installed.
 
-## Character maker (BG/IWD style) for player two: rules and a panel draft coded, not wired in
+## Character maker (BG/IWD style) for player two: works, first version
 
 Asked for 2026-12-23: a character maker like Baldur's Gate / Icewind Dale (pick race, class, stats, look, name),
 starting with player two's character.
@@ -246,18 +246,42 @@ Two ways:
   panel and the options panel, that writes a creature with the engine's own actions. Works in single player too (a
   custom eighth party member), and in multiplayer the lobby's Create Character opens it for that player's slot.
 
-Started (2026-12-23): step 1 and the rules of step 3 are in `data/chargen/races.tsv` (15 races, see "What the character
-maker offers"; the racial adjustments are our own numbers, to tune) and `src/modules/chargen/chargen_rules.h` (point buy
-from 9 with 21 points, 18 at most, race adjustment clamped 3..25, class main ability >= 9, which weapons a body shows),
-tested by `tests/unit/test_chargen.cpp` (6 cases). A first panel draft is `src/modules/chargen/chargen_menu.h` (menu
-`PSTF_CHARGEN`: race and class pickers, six ability rows with -/+, points left, Close; its Lua rules are generated from
-the C++ constants and were run under the bundled Lua 5.2 here). Next: a module that appends it and a button that opens
-it (not wired yet), portrait and name fields, translated labels, then Create (step 4).
+Way B works since 2026-12-23 (`[mp] character_maker=1`, only with `[mp] enabled=1`). A "New character" button on the
+options screen opens the panel: name, race, class (fighter, thief or mage), one of the eight party faces, and 21 points
+on six abilities. Create puts the character next to the party and it joins. In multiplayer only the host can do it.
+
+How it is made:
+
+- `src/modules/chargen/chargen_cre.h` builds the whole creature file from nothing: level 1, full hit die, an axe or a
+  knife, Magic Missile for a mage. So there is no template file per race (step 2 below).
+- The leader runs `CreateCreature`, the new one runs `JoinParty()`. The rest is the engine's.
+- The engine lists its files at the start and keeps every creature file it has read. A second character in the same file
+  came out as a copy of the first. There are 256 files now (`pst_forever\cache\chargen\PFCGN00.CRE` to `FF`), and each
+  character of a session gets its own.
+- The name is text on the creature (sprite +0x3620). The engine shows it when the creature has no name number, and saves
+  the first 32 bytes of it.
+- The bar's face comes from the creature file. The record screen and the inventory take theirs from the body, so ours are
+  swapped to match the face. The inventory crashed the game (Torment.exe+486BFC) with a body from the Encounters mod: the
+  engine asks the animation for a picture those bodies don't have. `engine::InstallPaperDolls` covers that case.
+- In multiplayer the engine tells the guests only which file to load, and theirs was blank: the guest saw a nameless
+  character with 9 in everything. The host now sends the character as a chat line half a second ahead, and each guest
+  checks it and writes the same file. The line shows in the chat ("The host is making a new character: ...").
+
+What it can't do yet:
+
+- Characters start at level 1, whatever level the party is.
+- Guests can't make one, and handing the new character to a guest is not tested.
+- No own portraits, voice, dialogue, banter or biography. The game has no `MULTIG.DLG`, so a character you send away can't
+  be talked back in.
+- If a guest has already read the same file number in an earlier game of its session, it shows the old character (1 in
+  256 per earlier character; the guest's log says so).
+- A guest without the Encounters mod sees the Nameless One's body for a race from that mod. That path has not been run.
+- The race adjustments in `races.tsv` are our own numbers and need tuning.
 
 Steps for B:
 1. `data/chargen/races.tsv`: body animation id, name, height, weapon codes it can show, starting stats and limits
    (done, see "What the character maker offers").
-2. A template CRE per race, made the way pst-encounters' port test does it (a PST creature with the animation id at
+2. (Not needed: the file is built from nothing.) A template CRE per race, made the way pst-encounters' port test does it (a PST creature with the animation id at
    CRE offset 0x28 changed; ported bodies also need their INI, BAMs and an ANIMATE.IDS line).
 3. The panel: race, class (PST's fighter / mage / thief and their multi-class rows), abilities with point buy or
    rolls (the roll panel's d20 art), portrait from PST's set, name. Pure rules in a header with unit tests, like
@@ -333,3 +357,14 @@ Three things found on the way:
   The second folder's files are links to the first one's and the engine opens loose files with no sharing, so one copy
   could not read `bgee.lua`. Holding that file open during a start gives the same crash (2 of 2). The helper now starts
   the copies one after the other. Players on two PCs do not share files.
+
+### C1, character maker (2026-12-23): passed
+
+| What | How | Result |
+|---|---|---|
+| Panel, Create, record screen, inventory, party full, a second character | `tests\ingame\chargen.lua`, real clicks | ok; with `character_maker=0` it fails at step 1, as it should |
+| All 15 races join, show their record screen and inventory, and leave | `tests\ingame\chargen_races.lua` | ok (crashed at the first Encounters body before the paper doll fix) |
+| Name, face and abilities after a save and a load | `tools\mp\test_chargen_save.ps1` | the same |
+| Host makes one with a guest in the game | `tools\mp\test_play.ps1`, step C1 | same name, face and abilities in both windows; guest refused |
+
+M2 to M6 were run again with this in and passed.

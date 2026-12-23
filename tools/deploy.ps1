@@ -76,6 +76,9 @@ New-Item -ItemType Directory -Force $ui | Out-Null
 Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)
 $mpui = Join-Path $root 'data\mp\mp_ui.menu'  # multiplayer screens ([mp] enabled; tools\mp\build_mp_menu.ps1 makes it)
 if (Test-Path $mpui) { $mpd = Join-Path $data 'mp'; New-Item -ItemType Directory -Force $mpd | Out-Null; Copy-Item $mpui $mpd -Force }
+$cgd = Join-Path $data 'chargen'  # the character maker's races
+New-Item -ItemType Directory -Force $cgd | Out-Null
+Copy-Item (Join-Path $root 'data\chargen\races.tsv') $cgd -Force
 $cm = Join-Path $data 'config_media'
 New-Item -ItemType Directory -Force $cm | Out-Null
 Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)

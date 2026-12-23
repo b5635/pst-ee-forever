@@ -1154,6 +1154,21 @@ inline constexpr uint8_t kMpResrefCopyBytes[] = {
 inline constexpr uint8_t kMpBarkQueueBytes[] = {0x48, 0x8B, 0x01, 0x48, 0x8B, 0xD7, 0xFF, 0x90, 0x10, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaMpResrefCompare = 0x4866E0, kRvaMpAnimColorsSite = 0x39DEF4, kRvaMpResrefCopy = 0x486420;
 constexpr uint32_t kRvaMpBarkQueue = 0x225AF7;
+// Character maker (modules/chargen). A creature's own name text: CGameSprite::GetName (lin 547A50 / win 1403C9310)
+// returns the CString at +0x3620 as it is when the name string number (+0x558) is -1 (`lea rax,[rcx+3620h]` at
+// 1403C9337); Marshal (win 1403D2D87) saves 32 bytes of it and Unmarshal (win 1403EE730) reads them back in that case.
+// Large portrait resref: +0x58C (CRE 0x3C; CScreenWorld::GetPickPartyPortrait win 140358860 `add rbx,58Ch`, PST mode);
+// the constructor loads the bottom bar face from it.
+inline constexpr uint8_t kOwnNameBytes[] = {0x48, 0x8D, 0x81, 0x20, 0x36, 0x00, 0x00};
+inline constexpr uint8_t kLargePortraitBytes[] = {0x48, 0x81, 0xC3, 0x8C, 0x05, 0x00, 0x00};
+constexpr uint32_t kRvaOwnName = 0x3C9337, kRvaLargePortrait = 0x3588BB;
+constexpr uint32_t kOffSpriteOwnName = 0x3620, kOffSpriteLargePortrait = 0x58C;
+// The inventory's paper doll: CInfGame::RenderAppearance (lin 39C880 / win 1402EB9B0) takes the BAM name in the animation's
+// current cell (vtable +2E0h, resref at cell +0x110) and draws "IVP" + its letters 5 to 7. An animation type other than
+// PST's own returns no cell and the engine reads through it (crash at win 140486BFC with a BG2 body from the Encounters mod).
+inline constexpr uint8_t kPaperDollCellBytes[] = {0xFF, 0x90, 0xE0, 0x02, 0x00, 0x00, 0x48, 0x8D, 0x55,
+                                                  0x80, 0x48, 0x8D, 0x88, 0x10, 0x01, 0x00, 0x00};
+constexpr uint32_t kRvaPaperDollCell = 0x2EBB42, kVtblAnimCurrentCell = 0x2E0;
 // The zero tail of .text (VirtualSize ends at 0x61BE80, its last page at 0x61C000: mapped; tests/tools/test_mp_patches.py)
 // PassCoop puts its routines in (0x61BE80..0x61C000; patch 2's cave at 0x61BE80 is unused here,
 // engine/floater_owner.h already guards that read).
@@ -2215,6 +2230,9 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("mp: SetAnimationType.colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "lin 49B3A0 / win 14039D8D0 +624; PassCoop patch 3"),
     PSTF_SYM("mp: CResRef::CResRef (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "lin 6757A0 / win 140486420; PassCoop patch 4"),
     PSTF_SYM("mp: CLUAConsole::Eval.bark queue", kRvaMpBarkQueue, kMpBarkQueueBytes, "lin 27BFE0 / win 140225910 +1E7; PassCoop patch 5"),
+    PSTF_SYM("CGameSprite::GetName.own text", kRvaOwnName, kOwnNameBytes, "lin 547A50 / win 1403C9310"),
+    PSTF_SYM("RenderAppearance.current cell", kRvaPaperDollCell, kPaperDollCellBytes, "lin 39C880 / win 1402EBB42"),
+    PSTF_SYM("GetPickPartyPortrait.large", kRvaLargePortrait, kLargePortraitBytes, "lin 42B490 / win 140358860"),
     PSTF_SYM("CFloatMessage::Render.owner", kRvaFloatMsgOwnerCall, kFloatMsgOwnerCallBytes, "lin 5AE410 / win 140161EFD"),
     PSTF_SYM("CGameSprite::AddBlood", kRvaAddBlood, kAddBloodBytes, "lin 50D8F0 / win 1403B83F0"),
     PSTF_SYM("CGameArea::Render.tiles", kRvaTileRenderCall, kTileRenderCallBytes, "lin 1BB560 / win 14019E725"),

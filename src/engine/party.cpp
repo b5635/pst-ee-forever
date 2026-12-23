@@ -225,6 +225,80 @@ std::string PartyDump() {
   return out;
 }
 
+bool OwnNameAvailable() {
+  static const bool ok = [] {
+    for (uint32_t r : {sym::kRvaOwnName, sym::kRvaLargePortrait, sym::kRvaNameRef, sym::kRvaCStringAssign}) {
+      const sym::Symbol* s = Find(r);
+      if (!s || !CheckSymbol(*s)) return false;
+    }
+    return true;
+  }();
+  return ok;
+}
+
+bool SetOwnName(int32_t id, const std::string& name) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  if (!PlausiblePtr(p) || *reinterpret_cast<const int32_t*>(p + sym::kOffSpriteNameRef) != -1) return false;
+  reinterpret_cast<void(__fastcall*)(void*, const char*)>(Va(sym::kRvaCStringAssign))(
+      reinterpret_cast<void*>(p + sym::kOffSpriteOwnName), name.c_str());
+  return true;
+}
+
+std::string OwnName(int32_t id) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  if (!PlausiblePtr(p)) return "";
+  const char* t = *reinterpret_cast<const char* const*>(p + sym::kOffSpriteOwnName);
+  return reinterpret_cast<uint64_t>(t) > 0x10000 ? t : "";  // CString text: behind a 12-byte head, so not 8-aligned
+}
+
+std::string LargePortrait(int32_t id) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  std::string s;
+  if (!PlausiblePtr(p)) return s;
+  const char* c = reinterpret_cast<const char*>(p + sym::kOffSpriteLargePortrait);
+  for (int i = 0; i < 8 && c[i]; ++i) s += c[i];
+  return s;
+}
+
+namespace {
+PaperDollFn g_doll = nullptr;
+
+// In place of the virtual call: the animation's current cell, or one of ours that only holds a BAM name.
+uint64_t __fastcall PaperDollCell(uint64_t anim) {
+  alignas(8) static uint8_t cell[0x120];
+  std::string code;
+  for (int32_t id : PartyIds()) {
+    const uint64_t p = LookupSprite(id);
+    if (PlausiblePtr(p) && *reinterpret_cast<const uint64_t*>(p + sym::kOffSpriteAnim) == anim) code = g_doll(id);
+  }
+  using CellFn = uint64_t(__fastcall*)(uint64_t);
+  const uint64_t own = (*reinterpret_cast<CellFn*>(*reinterpret_cast<const uint64_t*>(anim) + sym::kVtblAnimCurrentCell))(anim);
+  if (own && code.empty()) return own;
+  char name[8] = {'X', 'X', 'X', 'X'};  // the engine drops the first four letters
+  for (size_t i = 0; i < 3 && i < code.size(); ++i) name[4 + i] = code[i];
+  std::memcpy(cell + sym::kOffCellResRef, name, sizeof name);
+  return reinterpret_cast<uint64_t>(cell);
+}
+}  // namespace
+
+bool InstallPaperDolls(PaperDollFn pick) {
+  const sym::Symbol* s = Find(sym::kRvaPaperDollCell);
+  if (!s || !CheckSymbol(*s)) return false;
+  uint8_t* stub = AllocCode(12);  // mov rax, PaperDollCell; jmp rax
+  if (!stub) return false;
+  uint8_t code[12] = {0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0};
+  const uint64_t fn = reinterpret_cast<uint64_t>(&PaperDollCell);
+  std::memcpy(code + 2, &fn, 8);
+  std::memcpy(stub, code, sizeof code);
+  const int64_t rel = reinterpret_cast<int64_t>(stub) - reinterpret_cast<int64_t>(Va(sym::kRvaPaperDollCell) + 5);
+  if (rel < INT32_MIN || rel > INT32_MAX) return false;
+  uint8_t insn[6] = {0xE8, 0, 0, 0, 0, 0x90};
+  const int32_t r32 = static_cast<int32_t>(rel);
+  std::memcpy(insn + 1, &r32, 4);
+  g_doll = pick;
+  return PatchCode(*s, insn, sizeof insn);
+}
+
 std::string PartyNames() {
   std::string out;
   for (int32_t id : PartyIds()) {

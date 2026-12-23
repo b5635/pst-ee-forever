@@ -140,6 +140,7 @@ add_library(pst_forever SHARED
   src/engine/regions.cpp
   src/modules/locks/locks_module.cpp
   src/modules/mp/mp_module.cpp
+  src/modules/chargen/chargen_module.cpp
   src/modules/statusfx/statusfx_module.cpp
   src/engine/cinematic.cpp
   src/modules/cinematic/cinematic_module.cpp

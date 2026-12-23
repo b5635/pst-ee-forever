@@ -1472,5 +1472,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `dev: cmd N: ok|error`); probe `PSTF_Shot(path)` = a picture with the menus. `PSTF_WorldText()` 6th value = the last world text's words. UI from PassCoop:
   `tools\mp\build_mp_menu.ps1`. Bodies a player can pick: `python -I tools/mp/bodies.py list|codes|users|sheet`. Engine fact: the connection and lobby
   screens need one async update per frame (log `smooth: multiplayer screen: ...`).
+- Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
+  tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
+  000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
+  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1`.
+  Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
+  `PSTF_CgState([id])` -> last, id, made, name text, bar face, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. Engine facts: a creature file
+  is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
+  A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

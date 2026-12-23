@@ -887,6 +887,9 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"mp.enabled", "Multiplayer (prototype)",
        "Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the "
        "8-member party off and keeps fights in real time. Applies the next time the game starts."},
+      {"mp.character_maker", "Character maker",
+       "Adds a New character button to the game's options screen. Pick a race, class, face and name, and the "
+       "character joins the party. Applies the next time the game starts."},
   };
   return k;
 }
@@ -1009,6 +1012,7 @@ const Feature* FindFeature(std::string_view id) {
 const std::vector<Dependency>& Dependencies() {
   // From what each module's install and draw code checks: a switch is listed here only when the code needs the parent.
   static const std::vector<Dependency> kDeps = {
+      {"mp.character_maker", {"mp.enabled"}},
       {"tbc.end_turn_key", {"tbc.enabled"}},
       {"tbc.turn_based", {"tbc.enabled"}},
       {"tbc.mode_key", {"tbc.enabled"}},

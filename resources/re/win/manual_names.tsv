@@ -381,3 +381,4 @@
 140225910	CLUAConsole::Eval(CString,int)	27BFE0
 140315AE0	CScreenConnection::TimerAsynchronousUpdate(void)	3C2830
 140340EE0	CScreenMultiPlayer::TimerAsynchronousUpdate(void)	409020
+1402EB9B0	CInfGame::RenderAppearance(CPoint,int,CRect)	39C880

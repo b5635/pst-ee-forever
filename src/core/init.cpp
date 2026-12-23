@@ -20,6 +20,7 @@
 #include "modules/hires/hires_module.h"
 #include "modules/menu/menu_title.h"
 #include "modules/dev/remote.h"
+#include "modules/chargen/chargen_module.h"
 #include "modules/mp/mp_module.h"
 #include "modules/options/options_module.h"
 #include "modules/party/party_module.h"
@@ -74,7 +75,8 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
       pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false) ||
-      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false)) {
+      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false) ||
+      pstf::IniBool(ini, "mp.enabled", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
     pstf::Log("dev: Lua bridge disabled in ini");
@@ -103,6 +105,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::menu::InstallRevealButton(ini);
   pstf::worldtext::InstallWorldText(ini);
   pstf::mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
+  pstf::chargen::InstallChargen(ini);
   pstf::options::InstallOptions(ini);  // last: the modules above register their live keys
   return 0;
 }

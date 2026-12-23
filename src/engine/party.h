@@ -28,6 +28,18 @@ std::string PartyNames();
 // Script name of any creature (same field), "" if it has none or is unknown. Game thread only.
 std::string ScriptName(int32_t id);
 
+// Character maker. A creature with no name string number (-1) shows its own name text: set it (saved with the game).
+// False: no such creature, it has a string number, or the bytes differ. Game thread only.
+bool OwnNameAvailable();
+bool SetOwnName(int32_t id, const std::string& name);
+std::string OwnName(int32_t id);
+// The large portrait's resref (PST: the bottom bar face, WMPxxx), "" if unknown.
+std::string LargePortrait(int32_t id);
+// The inventory's paper doll: pick(id) = the three letters of the IVPxxx picture for a party member, "" = the body's own.
+// A body without one (any animation type but PST's own) then shows an empty frame where the engine would crash.
+using PaperDollFn = std::string (*)(int32_t id);
+bool InstallPaperDolls(PaperDollFn pick);
+
 // Evaluates a status trigger the engine's way (CGameAIBase::EvaluateStatusTrigger) for creature `who`:
 // trigger id (TRIGGER.IDS), first integer parameter, optional object name and first string parameter
 // (CAITrigger +0x30 CString). -1 if unavailable.
