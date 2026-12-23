@@ -7,7 +7,7 @@
 [![YouTube Short](https://img.shields.io/badge/YouTube-Watch%20the%20showcase-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/shorts/Tl6QsnAJjfI)
 [![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-D98F40?logo=nexusmods&logoColor=white)](https://www.nexusmods.com/planescapetormentenhancededition/mods/27)
 <p align="center"><img src="docs/media/tbc_fight.gif" alt="A turn-based fight in the Hive: initiative cards along the top, each character moving and attacking on its own turn" width="600"></p>
-<p align="center"><a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a></p>
+<p align="center"><a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a> · <a href="https://www.youtube.com/shorts/daRm-AiPUEY">▶ Spell area previews</a></p>
 
 Torment has one of the best stories in any cRPG but after playing a lot of modern games and Baldur's Gate 3 I found the game to be very... clunky. Which is why I made this: fights become turn-based, the Hive gets torch light and
 night shadows, and the stat checks hidden in dialogue become dice you can roll.

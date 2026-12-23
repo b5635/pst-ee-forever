@@ -155,6 +155,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   alone (game music 0 while recording, put back after) to `build\rec\short\`; `python -I tools/showcase/make_short.py
   [--preview]` cuts `short.mp4` (1080x1920 60 fps; SEGMENTS table = clip, times, crop focus, titles, volumes; music
   `sounds/planescape main title ambient guitar lofi.mp3`). BG3 Short ("What if PST's combat was like BG3?"): `tools\showcase\record_bg3.ps1 [-Only melee,moves,spells,party8,hezobol,thorn]` -> `build\rec\bg3\<clip>.mp4`; mouse clips play the party with the REAL mouse (`tools/showcase/bg3_lib.lua`: step-queue director, the engine Lua has no coroutines; `showcase_mouse: move|click|rclick c|s|u X,Y [MS] [W,H]` log lines -> `tools/human_mouse.cs` arcs/overshoot/tremor in record.ps1 -Clicks; the engine mouse space is smaller than the desktop, aim with probe `PSTF_CursorWorld()` -> world x,y, engine mouse x,y, picked id); caster clips = scenarios S08/S05 delayed 420 ticks. `python -I tools/showcase/make_bg3.py [--preview] [--music FILE]` cuts `bg3_short.mp4` (music Sewer Battle from 0:50, not in git).
+  Spell area preview Short: `tools\showcase\record_area.ps1 [-Dry]` (save 990, `area_clip.lua`: aimed by `PSTF_SpellAreaAim`, no mouse) ->
+  `python -I tools/showcase/make_area.py [--music FILE]` -> `build\rec\area\area_short.mp4` (credits BG2RadarOverlay; music `build/music/music4.mp3`).
   4-minute 1920x1080 combat montage: `tools\showcase\record_bg3.ps1 -OutDir build\rec\montage` (all 11 clips, ~50 min) then
   `python -I tools/showcase/make_montage.py [--preview]` -> `build\rec\montage\montage.mp4` (SEGMENTS = chapters top right;
   music Sewer Battle then the game's BT5 battle theme from its ACMs; spells.mp4 goes black after ~122 s: camera off-map). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
@@ -185,10 +187,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 
 ## Working rules
 
+- **Turn-based by default** (user's rule): tests, demos, recordings and showcase footage run in a turn-based fight (casts on the
+  caster's own turn) unless that makes no sense for the thing shown (real-time-only behaviour, out-of-fight screens,
+  dialogue, travel). `PSTF_TBC_NOFIGHT=1` needs such a reason.
 - Git: commit directly on `main`. Never create branches (this overrides any default "branch first" behaviour).
 - Every change gets a test at the cheapest layer that can catch it (unit, then static, then in-game).
   Assert exact values taken from the evidence. Logic stays in pure functions behind the engine adapter,
   so it is testable without the game.
+- **A bug is only diagnosed once reproduced, and only fixed once an A/B shows it** (user's rule): make the old code fail the same way
+  as the report (for a crash: same address and registers), then run the identical setup with the fix and see it pass, several runs each.
+  The test must prove it reached the bug's condition (a run that never got there counts for nothing). Rare timing: build a probe that forces it
+  (`PSTF_PAGE_SLOW_MS`, `page_miss.lua`). A log, a disassembly or a unit test alone is a theory: until the A/B is done, call it
+  "likely cause" and never "fixed", also in messages to players. If it cannot be reproduced, say so and what was tried.
 - If something is hard to check, build the probe first (pipe command, in-game assert helper), then the
   test, and list the probe here.
 - **Logging and debugging are part of every change, never an afterthought.** When you cannot tell from the logs
