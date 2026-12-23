@@ -247,6 +247,7 @@ struct State : Turn {
   // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
   bool turn_based = true;
   int mode_vk = VK_HOME;             // [tbc] mode_key (0 = none)
+  bool mp_lock = false;              // [mp] enabled: fights stay real time (modules/mp; each machine would run its own turns)
   bool mode_key_down = false;
   int mode_request = -1;             // -1 none, else the mode asked for by the button/key/probe (taken on the tick)
   std::string mode_how;              // who asked (log)
@@ -934,6 +935,10 @@ void HandBackOrders() {
 // (UpdateStatusHud, every frame).
 constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who` from pstfModeClick (hud.cpp)
 void SetTurnBased(bool on, const std::string& how, bool save) {
+  if (on && g.mp_lock) {
+    Log("tbc: %s asked for turn-based fights: not with [mp] enabled (real time only for now)", how.c_str());
+    return;
+  }
   if (on == g.turn_based) return;
   const bool was_running = g.running;
   g.turn_based = on;
@@ -6800,6 +6805,11 @@ bool InstallTbc(const IniMap& ini) {
   g.radii.leave = IniInt(ini, "tbc.leave_radius", g.radii.leave);
   g.end_turn_vk = IniInt(ini, "tbc.end_turn_key", VK_END);
   g.turn_based = IniBool(ini, "tbc.turn_based", true);
+  g.mp_lock = IniBool(ini, "mp.enabled", false);
+  if (g.turn_based && g.mp_lock) {  // modules/mp: each machine would run its own turns (desync); SetTurnBased refuses too
+    g.turn_based = false;
+    Log("tbc: [mp] enabled: fights stay in real time (turn-based combat is single player for now)");
+  }
   g.mode_vk = IniInt(ini, "tbc.mode_key", VK_HOME);
   g.rt_hit_chance = IniBool(ini, "tbc.realtime_hit_chance", true);
   g.hover_card = std::clamp(IniInt(ini, "tbc.hover_card", kCardAlways), 0, 2);

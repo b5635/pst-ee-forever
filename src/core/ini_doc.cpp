@@ -200,6 +200,7 @@ std::string SectionTitle(std::string_view section) {
       {"dev", "Developer"},        {"lighting", "Lighting"},      {"gore", "Gore"},
       {"party", "8-member party"}, {"rolls", "Roll panel"},       {"dialogue", "Dialogue rolls"},
       {"locks", "Lock rolls"},         {"menu", "Main menu"},  {"sound", "Sound"},
+      {"mp", "Multiplayer"},
   };
   auto it = titles.find(section);
   if (it != titles.end()) return it->second;

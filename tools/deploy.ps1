@@ -74,6 +74,8 @@ Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main me
 $ui = Join-Path $data 'assets\ui'
 New-Item -ItemType Directory -Force $ui | Out-Null
 Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)
+$mpui = Join-Path $root 'data\mp\mp_ui.menu'  # multiplayer screens ([mp] enabled; tools\mp\build_mp_menu.ps1 makes it)
+if (Test-Path $mpui) { $mpd = Join-Path $data 'mp'; New-Item -ItemType Directory -Force $mpd | Out-Null; Copy-Item $mpui $mpd -Force }
 $cm = Join-Path $data 'config_media'
 New-Item -ItemType Directory -Force $cm | Out-Null
 Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)

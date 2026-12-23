@@ -1,0 +1,178 @@
+# Multiplayer: plan and research
+
+Status: **prototype, not run in game yet** (branch `multiplayer-prototype`, 2026-12-23). The code builds on the
+evidence below; every step marked UNTESTED needs a run. Start at "How to try it".
+
+## The short version
+
+PST:EE is built on the same Infinity Engine EE as Baldur's Gate EE, and its exe still carries the multiplayer engine:
+`CScreenMultiPlayer`, `CScreenConnection`, `CBaldurMessage` (the network messages), `CMultiplayerSettings` (who
+controls which party slot), `CInfGame::LeaveAreaNameMultiplayer`, the WS2_32 import (our own `engine/party_sites.h`
+lists the party-array uses inside them). Beamdog never shipped the screens. Two mods have switched it on:
+
+- **PSTEE-PassCoop** (prwockle, MIT, 1.0.0, 2026-12-21): for **our exact exe** (GOG 3.2.2.0 x64). Host plays the
+  Nameless One; up to 3 friends join and take over companions ("passenger co-op"); chat, a Players panel, dialogue
+  votes. Five byte fixes. Lightly tested (two windows on one PC).
+- **pstcoop** (dean-mccoppin, v0.37, 2026-12-08): for **3.1.4 x86** only. Full co-op: every player has their own
+  Nameless One, with ~30 engine fixes and dialogue/script/cutscene changes for a second Nameless One. No licence file:
+  read it for what breaks and where, never copy its code or bytes.
+
+The prototype takes PassCoop's route inside Forever: its five fixes become in-memory patches of the `mp` module, its
+screens are generated once (`tools/mp/build_mp_menu.ps1`) and appended to UI.MENU in memory, and its edits to PST's
+own menus are made in memory too (`src/modules/mp/mp_menu.h`). Nothing on disk changes: no patched exe copy, no
+UI.menu in override. Then pstcoop's list of fixes is the map for going from passenger co-op to real co-op.
+
+## What is on this branch
+
+| Piece | Where | State |
+|---|---|---|
+| `[mp] enabled` (default 0), options-window row | `data/pst_forever.ini`, `src/core/options_catalog.cpp` | done |
+| Module: refuses to run with `[party] enabled=1`, writes the fixes, appends the screens | `src/modules/mp/mp_module.*` | written, UNTESTED (not compiled with MSVC here) |
+| Fix bytes (PassCoop patches 1, 3, 4, 5) | `src/modules/mp/mp_patches.h`, manifest `"mp: ..."` in `src/engine/symbols.h` | unit-tested arithmetic; manifest bytes not yet checked by `pstf_verify` on the real exe |
+| PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`, 4 cases pass with g++) |
+| Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | written, UNTESTED (needs Windows PowerShell); output not committed |
+| Deploy copies `data/mp/mp_ui.menu` to `pst_forever\mp\` | `tools/deploy.ps1` | done |
+| Turn-based combat stays real time while `[mp] enabled=1` | `src/modules/tbc/tbc_module.cpp` (InstallTbc) | done (the Home key and the options panel cannot switch it back on) |
+| PassCoop sources, unchanged, with its licence | `third_party/passcoop/` | done |
+
+PassCoop's patch 2 (guard of `[object+3910h]` at 0x161F06, a client's crash on area change) is **not** ported:
+`engine/floater_owner.cpp` already redirects the owner lookup right before that read (0x161EFD) and skips objects
+that are not creatures, which looks like the same fix. Test M3 confirms or refutes it.
+
+## How to try it (owner, Windows)
+
+1. `powershell -ExecutionPolicy Bypass -File tools\mp\build_mp_menu.ps1` (writes `data\mp\mp_ui.menu`, ~100 KB, and
+   `data\override\NOPORTLS.BMP`). If it throws "PST hook ...", the stand-in UI in the script and `PstUi()` in
+   `tests\unit\test_mp.cpp` need the anchor it names.
+2. `tools\check.ps1`: build, unit tests (`test_mp.cpp`), and `pstf_verify`, which now checks the four `mp:` manifest
+   entries against the on-disk exe. A mismatch means PassCoop's bytes are not what this exe has: stop there.
+3. In `pst_forever.ini`: `[mp] enabled=1`, `[party] enabled=0`. `tools\deploy.ps1`.
+4. Log lines to expect: `mp: ... installed` x4, `mp: 4 of 4 engine fixes in`, `mp: multiplayer screens added`, then
+   at the start screen `mp: UI.MENU: ...` (9 done, 0 skipped), `tbc: [mp] enabled: fights stay in real time`.
+5. Two copies on one PC, as PassCoop does it (`third_party/passcoop` has no copy of its `setup_second_window.ps1`; it
+   copies the game folder and gives the copy its own user folder). With Forever, the copy needs `version.dll`,
+   `pst_forever.dll` and `pst_forever\` too. Host in one, Join (127.0.0.1) in the other.
+
+### Test list
+
+| # | Test | Pass when |
+|---|---|---|
+| M1 | Start screen | Multiplayer, Host, Join buttons drawn; no Lua error in the log |
+| M2 | Host a saved game, client joins | lobby hands the client a companion; Start Game loads both (PassCoop fix 1) |
+| M3 | Change area with the client in | no crash on the client (floater_owner instead of PassCoop fix 2) |
+| M4 | Host saves with the client in | no crash on the client (fix 3) |
+| M5 | Double click an inventory slot on the host | no crash (fix 4) |
+| M6 | Chat in a fight | the bark floats over the speaker at once (fix 5) |
+| M7 | Client votes on a dialogue reply | the host sees the suggestion beside the reply |
+| M8 | Every Forever module on (but tbc/party8) | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
+
+## Forever's modules in a multiplayer game
+
+The engine is host-authoritative: the host runs the world and sends `CBaldurMessage`s; a client renders and sends its
+orders. Anything a Forever module decides on one machine alone is a desync risk.
+
+| Module | In multiplayer |
+|---|---|
+| hires, lighting, gore, statusfx, cinematic, spellarea preview, voice, sound, options panel | local presentation: should be fine |
+| smooth | draws between ticks, tick rate unchanged; PassCoop says both PCs need the same frame-rate setting: keep `[smooth]` equal on both (M8) |
+| tbc (turn-based) | **forced to real time**. To bring it back: turn state on the host only, clients send End Turn / orders as messages, the host's director runs everyone (phase 3) |
+| party (8 members) | **must be off**: it rewrites `CMultiplayerSettings::GetCharacterControlledByPlayer`/Ready/Status so slots 6-7 read slot 0, and leaves the multiplayer arrays (`i32[6]/u8[6]`, CBaldurMessage slot messages) at 6 (`docs/PARTY8_PLAN.md` "Not covered") |
+| dlgroll (dialogue dice) | the roll panel runs on the machine of whoever talks; the result has to be the host's. Unknown until M7-style test; likely needs the roll made on the host (phase 4) |
+| locks (pick/bash roll) | the panel pauses the world locally; pstcoop found that local pauses (containers) froze only one machine: check, and pause through the engine's network pause |
+| dev autoload, launch.ps1 | single player only |
+
+## The five fixes (PassCoop 1.0.0, our exe)
+
+| # | Site (RVA) | What crashed | How Forever applies it |
+|---|---|---|---|
+| 1 | 0x4866E0, 98 bytes | 8-char case-insensitive resref compare with a NULL first argument (client game load) | whole function rewritten, manifest = its first 21 bytes, `ret` at +0x61 |
+| 2 | 0x161F06 | `[object+3910h]` read on object id 0 (client area change) | not ported: engine/floater_owner (see above) |
+| 3 | 0x39DEF4 -> routine at 0x61BF20 | client rebuilds a 0xF000+ animation with no colour description when the host saves | jump + routine in the zero tail of .text (checked empty first) |
+| 4 | 0x486420, 64 bytes | upper-casing resref copy with a NULL source (double click on an inventory slot) | whole function rewritten |
+| 5 | 0x225AF7 -> routine at 0x61BFB0 | chat barks (DisplayStringHeadNoLog on a party slot) waited behind a fighter's action queue | call + routine |
+
+To do before trusting them: confirm each function with `python -P tools/re.py code` on both sides (PassCoop gives
+descriptions, not names), add the names to `resources/re/win/manual_names.tsv`, and check the .text section's
+VirtualSize covers 0x61BE80..0x61C000 (the routines are written in memory, so that page must be mapped; it is the
+page .text ends in, so it should be).
+
+## From passenger co-op to real co-op: pstcoop's map (3.1.4 x86, re-find every site on 3.2.2 x64)
+
+What pstcoop had to fix for a second Nameless One, by its own descriptions (facts only; its exe offsets are for the
+32-bit build and do not carry over). This is the backlog for phase 6.
+
+- **Equipment / animation on a joining client**: Nameless One disguise re-equips an empty weapon slot (NULL item);
+  `CGameSpriteEquipment::Unmarshal` picks the SPECIAL slot before moving TNO's fist (empty weapon slot); palette index
+  0 from `AnimColorData(NULL)` in `CMessageAnimationChange::Run` (PassCoop fix 3 is the same family); palette library
+  lookup without bounds.
+- **Null guards**: `CItem` valid/Equip/Unequip on empty slots; `IsReformPartyButtonClickable` with no area yet;
+  `CGameArea::AIUpdate` on a member whose area is NULL (Dreambuilder's dream, AR3017); `CBaldurMessage::OnObjectAdd`
+  with a creature file the client lacks (substitutes BG's "DIALOGMO").
+- **Pauses**: `CScreenWorld::StartContainer/StopContainer` stop the clock locally with no network pause message.
+- **Who may talk / use things** (PST hardcodes the protagonist or party slot 0): `CAIGroup::GroupAction` gives every
+  talk click to the protagonist; `CGameTrigger::OnActionButton`, `CGameTrigger::Dialogue` and action TriggerWalkTo
+  (329) each check slot 0 on "use" spots; talking items (Dak'kon's Unbroken Circle) via StartDialogOverride.
+- **Party strips**: `CPlanescape::PlanescapeLeaveAreaName` removes everyone but the protagonist (tomb AR1800, AR3017,
+  Lady's Maze AR1900, Fortress); `CGameSprite::LeaveParty` must never drop a player's Nameless One; companions must
+  return to their owner (`SetCharacterControlledByPlayer`).
+- **Story machinery**: Lady's Maze entrance in multiplayer; Fortress deaths count only for the host; the ending
+  (`QuitGame` -> `HandleGameOverConditions` -> credits) never started; cutscene `ExploreMapChunk` runs on the host
+  only; synced positions shoved NPCs out of scenery (`CMessageSpriteUpdate::Run`); PST's own casts
+  (`SpellPST`/`SpellPointPST`/`ForceSpell*PST`) never send `CMessageFireProjectile`, so clients saw no spells.
+- **Death**: any Nameless One's death should run PST's wake-up sequence (death effect handler + `ReadyCharacter`).
+- **Data** (pstcoop builds them, WeiDU-like): dialogues retargeted from Player1 to LastTalkedToBy/Protagonist;
+  rebirth scripts for Nameless Ones in slots 2-6; Fortress relic cutscenes and the ending.
+- 32-bit only: LARGE_ADDRESS_AWARE (not our problem, x64).
+
+## Other references
+
+| Project | What | Use to us |
+|---|---|---|
+| github.com/prwockle/PSTEE-PassCoop | above; release zip vendored in `third_party/passcoop` | the base of this prototype |
+| github.com/dean-mccoppin/pstcoop | above | the backlog; its tools (`twotest.ps1` drives two windows) are a model for our two-window tests |
+| github.com/Jaywalker/iemitm | Go man-in-the-middle for the original (DirectPlay) Infinity Engine multiplayer protocol | background only: EE uses its own transport (pstcoop: UDP 47630) |
+| github.com/Rhiyo/infinity-engine-ee-coop-achievements | BG/IWD EE: story achievements for every player | none directly |
+| EEex-Torment (`docs/EEEX_FINDINGS.md`) | struct layouts for our exe | `CMultiplayerSettings`, `CBaldurMessage` offsets when phase 3-5 need them |
+| GemRB | no multiplayer | none |
+
+## Phases
+
+0. **This branch**: fixes + screens + gating. Build, `check.ps1`, then M1-M8.
+1. **Crash pass**: two-window runs through the first hours of Sigil; every crash dump through `tools\dbg.ps1` /
+   `tools/crash.py`; fixes as manifest entries + tests. Name the five sites with `re.py`.
+2. **Passenger co-op parity with PassCoop**: chat, Players panel, votes, rejoin; drop PassCoop's debug readouts.
+3. **Turn-based in multiplayer**: host-only director; clients send End Turn and orders; the HUD on clients reads the
+   host's turn state (sent as chat-channel messages first, since that path already crosses the network; a proper
+   `CBaldurMessage` later).
+4. **Rolls in multiplayer**: dialogue and lock rolls made on the host and shown on both.
+5. **8 members in multiplayer**: grow `CMultiplayerSettings`' arrays and the CBaldurMessage slot messages with the
+   party8 relocation (same `party_sites` method).
+6. **Real co-op**: player two as a second Nameless One or another race, working down pstcoop's map above.
+
+## Player two's body (research, 2026-12-23)
+
+From the asset repo's sprites (b5635/pst-ee-forever-assets) and pst-encounters' port tests. A ported body's weapon
+shows when the equipped item carries a Baldur's Gate weapon code (pst-encounters made copies of PST weapons with
+codes S0/AX; axes seen in game). PST's own bodies hold one weapon (the Nameless One has a body per weapon type).
+
+| Body | Weapons shown | Casting animation | State |
+|---|---|---|---|
+| Second Nameless One (DxxxNOx) | axe, club, dagger, fist, hammer, severed arm | yes | PST's own |
+| Skeleton Worker / Priest (SKW, SPT) | one fixed | yes (priest: more) | PST's own |
+| Ghoul m/f, Wererat, Modron, Abishai red/green | one fixed / claws | yes | PST's own |
+| Yuan-Ti Elite MYU2 (0.96 of TNO's height), Yuan-Ti MYU1 | A axe, C short-bladed polearm, S sword | no | Encounters pack, works in game |
+| Skeleton Monster MSKT (0.80) | A battle axe, S long sword | yes | Encounters pack |
+| Skeleton Warrior MSKA (1.27) | A axe, M mace, S sword | no | Encounters pack |
+| Lizard Man MLI2 / Elite MLIZ, Fire Giant MGFI | A/H/M + shield; C/H/Q; S/W | yes | upscaled only (asset stash): BAMs not ported yet |
+
+Weapon names are by eye from rendered frames (HDS frames are DXT5 in zstd streams; the asset repo's
+`tools/halfsize.py` has the parser); the yuan-ti's C is a guess.
+
+## Open questions
+
+- Does the client's game load (fix 1) still crash with Forever's hooks in, e.g. hires' texture paths or the menu hook?
+- `[smooth]` changes how often the loop runs: does the engine's network tick depend on the loop or on ticks?
+- PassCoop's Host/Join buttons sit at fixed 1024x768 positions on START_MAIN; Forever's menu title (`[menu] title`)
+  draws on the same screen: check overlap (M1).
+- Saves: multiplayer saves go to `mpsave`; Forever's save-list and portrait code (`engine/save_portraits`) may assume
+  `save`.

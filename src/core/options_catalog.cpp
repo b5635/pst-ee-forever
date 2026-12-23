@@ -883,6 +883,10 @@ const std::vector<RowInfo>& RawRowInfos() {
        "Adds PSTF_* functions to the game's console for testing. They only read, so it's harmless."},
       {"dev.autoload", "Load a save at start", "Skips the start screen and loads the last save. For testing."},
       {"dev.autorun", "Lua file to run", "Runs this Lua file once the world is up. For testing."},
+      // multiplayer (prototype)
+      {"mp.enabled", "Multiplayer (prototype)",
+       "Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the "
+       "8-member party off and keeps fights in real time. Applies the next time the game starts."},
   };
   return k;
 }

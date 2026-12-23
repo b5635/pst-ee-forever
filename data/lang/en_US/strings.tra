@@ -1062,6 +1062,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.dev.autoload.text = ~Skips the start screen and loads the last save. For testing.~
 @row.dev.autorun.label = ~Lua file to run~
 @row.dev.autorun.text = ~Runs this Lua file once the world is up. For testing.~
+@row.mp.enabled.label = ~Multiplayer (prototype)~
+@row.mp.enabled.text = ~Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the 8-member party off and keeps fights in real time. Applies the next time the game starts.~
 
 // ---- need: both options windows: a feature whose files are missing
 @need.voice = ~The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that mod, then come back.~
@@ -1086,6 +1088,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.hires = ~Hires~
 @section.menu = ~Main menu~
 @section.text = ~Text~
+@section.mp = ~Multiplayer~
 
 // ---- ini: the options window: each setting's technical note (the comment in pst_forever.ini)
 @ini.voice.examine = ~Play the TLK sound of info-point ("examine", ? cursor) text when it is clicked.~
@@ -1267,3 +1270,4 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
+@ini.mp.enabled = ~Multiplayer (prototype, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Needs [party] enabled=0; turn-based combat stays in real time while this is on. 0 = vanilla.~

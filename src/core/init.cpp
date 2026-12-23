@@ -19,6 +19,7 @@
 #include "modules/gore/gore_module.h"
 #include "modules/hires/hires_module.h"
 #include "modules/menu/menu_title.h"
+#include "modules/mp/mp_module.h"
 #include "modules/options/options_module.h"
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
@@ -99,6 +100,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::menu::InstallMenuTitle(ini);
   pstf::menu::InstallRevealButton(ini);
   pstf::worldtext::InstallWorldText(ini);
+  pstf::mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
   pstf::options::InstallOptions(ini);  // last: the modules above register their live keys
   return 0;
 }
