@@ -519,6 +519,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   mask bits; log `walls: AREA: N wall polygons hide particles behind them`. Test: `tools\launch.ps1 -Save 000700205 -Lua
   tests\ingame\wall_particles.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'wall_particles: ok|TEST FAIL' -Close
   -Timeout 60` (the player's save "occlussion effect test", AR0400; shots `logs\wall_particles_{on,off}.bmp`).
+- Screen shake: `tests\ingame\screen_shake.lua` (save 000000990, env `PSTF_TEST_TICK=1`, `-Until 'screen_shake: ok|TEST FAIL'`): Elysium's Fires'
+  shakes end (the spell re-arms a 1 px one while its pillars play, ~4-6 s, the same in real time: vanilla). Log `smooth: screen shake starts|still
+  running|over`. Never call `PSTF_CenterAt` every tick in a recorded clip: the picture jitters (centre once).
 - Turn-based APR + menu screens: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_apr.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_apr: ok|TEST FAIL' -Close -Timeout 400`
   (TNO 1 1/2 APR swings 2,1,2,1; the inventory mid-fight keeps fight and order). Probe `PSTF_TbcAttacks()` -> wanted,
   swung, APR x2 of the active creature; combat.log `APR` lines. Path preview vs engine walk: `tests\ingame\tbc_path.lua`

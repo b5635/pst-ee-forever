@@ -359,6 +359,9 @@ void __fastcall ShakeDetour(void* inf) {
   const bool hold = g_fx_on && g_on && !g_tick_frame;
   int32_t v[5];
   for (int i = 0; i < 5; ++i) v[i] = R<int32_t>(s + 4ull * i);
+  // A shake that does not end names itself: offsets and steps at its start and every 150 ticks after.
+  if (!g_shake_run.draws || (g_tick_frame && (g_ticks - g_shake_run.tick0) % 150 == 149))
+    Log("smooth: screen shake %s: offset %d,%d step %d,%d", g_shake_run.draws ? "still running" : "starts", v[1], v[2], v[3], v[4]);
   g_shake(inf);
   if (hold)
     for (int i = 0; i < 5; ++i) W<int32_t>(s + 4ull * i, v[i]);
