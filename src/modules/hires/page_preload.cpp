@@ -4,6 +4,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cwctype>
 
 #include <vector>
@@ -65,19 +66,9 @@ void PageReadAhead::Warm(const std::vector<std::string>& names, const std::wstri
 
 void PageReadAhead::Hurry(const std::string& name) {
   std::lock_guard<std::mutex> l(m_);
-  std::deque<Job> next, rest;
-  for (Job& j : jobs_) {
-    if (!j.warm && !j.name.empty() && j.name.size() == name.size() && j.name.compare(0, 5, name, 0, 5) == 0 &&
-        j.name > name)
-      next.push_back(std::move(j));
-    else
-      rest.push_back(std::move(j));
-  }
-  if (next.empty()) return;
-  std::sort(next.begin(), next.end(), [](const Job& a, const Job& b) { return a.name < b.name; });
-  st_.hurried += static_cast<int>(next.size());
-  for (Job& j : rest) next.push_back(std::move(j));
-  jobs_ = std::move(next);
+  const int up = MoveLaterPagesUp(jobs_, name);
+  st_.hurried += up;
+  if (up == 0 && !jobs_.empty()) ++st_.last_misses;
 }
 
 bool PageReadAhead::TakeFrom(std::unordered_map<uint64_t, Held>& from, uint64_t k, const uint8_t* z, uint32_t n,
@@ -168,6 +159,9 @@ bool PageReadAhead::Inflate(const std::vector<uint8_t>& file, uint32_t want, std
 
 void PageReadAhead::Work() {
   SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);  // CPU only; the game thread may wait for it
+  // Test probe: a slow PC's inflating, so the engine asks for pages still in the queue (tests/ingame/page_miss.lua).
+  char slow[8] = {};
+  const DWORD slow_ms = GetEnvironmentVariableA("PSTF_PAGE_SLOW_MS", slow, sizeof slow) ? std::min(std::atoi(slow), 5000) : 0;
   for (;;) {
     Job j;
     {
@@ -188,9 +182,10 @@ void PageReadAhead::Work() {
     bool current;
     {
       std::lock_guard<std::mutex> l(m_);
-      current = (j.warm || j.gen == gen_) && !engine_has_.count(j.key);
+      current = (j.warm || j.gen == gen_) && !engine_has_.count(j.key) && j.file.size() > 16;
     }
     if (current) {
+      if (slow_ms) Sleep(slow_ms);
       ok = Inflate(j.file, j.want, &h.data);
       h.n = static_cast<uint32_t>(j.file.size() - 4);
       std::memcpy(h.head, j.file.data() + 4, 8);

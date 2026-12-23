@@ -1375,6 +1375,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_ListenGuard([on[, unexplored]])` (calls, guarded, cells past the end, view, rect, map size; unexplored = every cell reads
   unexplored), `PSTF_HiresPages()` (area, pages read, MB, ms, engine file loads, loads that waited for the reader, longest wait,
   decoded ahead, not, served, engine's own inflates, MB held, longest engine inflate ms).
+  Crash when the engine asked for an area's last page with others still queued (2026-12-22, Torment.exe+5F098E on our inflating threads,
+  `MoveLaterPagesUp`): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\page_miss.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1';
+  PSTF_PAGE_SLOW_MS='1000'} -Until 'page_miss: ok|TEST FAIL' -Close` (env `PSTF_PAGE_SLOW_MS` = each inflating thread waits that long per page, a
+  slow PC; `PSTF_HiresPages` 18th value = how often that case came up, the test fails at 0).
   A tick handler may add another (`AddTickHandler` mid-tick): `FrameTick` loops by index.
   The crash itself, as a player gets it: `tools\itest.ps1 -Save 000700026 -Lua tests\ingame\map_crash.lua -Env @{PSTF_DLG_TEST='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'map_crash: ok|TEST FAIL' -Timeout 240` (Hive -> TravelTrigger1 -> fresh AR0208 -> map; prefix

@@ -158,7 +158,8 @@ void OnFileLoad(const char* name, int type) {
 
 // PSTF_HiresPages() -> on, area, pages read, its pages, MB, ms, busy, areas read to the end, engine file loads, loads
 // that waited for the reader, longest wait ms, pages decoded ahead (this area), pages not, pages the engine took from
-// us (all), pages the engine inflated itself (all), MB held now, the engine's longest own inflate ms.
+// us (all), pages the engine inflated itself (all), MB held now, the engine's longest own inflate ms,
+// engine misses with no later page queued while other jobs waited.
 int __cdecl LuaPages(engine::LuaState* L) {
   const PageReadAhead::Stats s = g_pages_on ? Pages().stats() : PageReadAhead::Stats{};
   engine::LuaPushNumber(L, g_pages_on ? 1 : 0);
@@ -180,6 +181,7 @@ int __cdecl LuaPages(engine::LuaState* L) {
   engine::LuaPushNumber(L, s.engine_inflates);
   engine::LuaPushNumber(L, double(s.held) / 1048576.0);
   engine::LuaPushNumber(L, d.engine_ms_max);
+  engine::LuaPushNumber(L, s.last_misses);
   Log("lua: PSTF_HiresPages -> on %d, %s: %d of %d pages, %.1f MB, %.0f ms, busy %d, areas %d; engine file loads %llu, "
       "%llu waited for the reader (longest %.1f ms); %d decoded ahead on %d threads, %d not, %.0f MB held; CResPVR inflates "
       "%llu: %d copied from ours (%.1f ms in all), %d by the engine (%d pages hurried after a miss; warm: %d listed, %d "
@@ -190,7 +192,7 @@ int __cdecl LuaPages(engine::LuaState* L) {
       s.decoded, s.workers, s.skipped, double(s.held) / 1048576.0, static_cast<unsigned long long>(d.calls), s.served,
       d.take_ms, s.engine_inflates, s.hurried, s.warm_listed, s.warm_read, s.warm_decoded, s.warm_served, d.engine_ms,
       d.engine_ms_max);
-  return 17;
+  return 18;
 }
 
 std::wstring HiresDir() {

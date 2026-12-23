@@ -378,6 +378,26 @@ TEST_CASE("hires: pages inflated ahead are handed to the engine once, matched by
   RemoveDirectoryW(dir.c_str());
 }
 
+TEST_CASE("hires: an engine miss moves the pages after it up; no page after it leaves every job whole") {
+  struct Job {
+    std::string name;
+    bool warm;
+    std::vector<uint8_t> file;
+  };
+  const std::vector<uint8_t> f(20, 7);
+  std::deque<Job> q = {{"A020101", false, f}, {"", true, f}, {"A020140", false, f}, {"A020139", false, f}, {"A020230", false, f}};
+  auto whole = [&](std::initializer_list<const char*> names) {
+    size_t i = 0;
+    for (const char* n : names)
+      if (i >= q.size() || q[i].name != n || q[i++].file != f) return false;
+    return i == q.size();
+  };
+  CHECK(pstf::hires::MoveLaterPagesUp(q, "A020147") == 0);  // the area's last page: the crash of 2026-12-22
+  CHECK(whole({"A020101", "", "A020140", "A020139", "A020230"}));
+  CHECK(pstf::hires::MoveLaterPagesUp(q, "A020126") == 2);
+  CHECK(whole({"A020139", "A020140", "A020101", "", "A020230"}));
+}
+
 TEST_CASE("hires: warm list: this session's game pages first, no area pages, no repeats, capped") {
   using pstf::hires::IsAreaPage;
   using pstf::hires::MergeWarmList;

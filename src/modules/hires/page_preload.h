@@ -11,6 +11,7 @@
 // matched by its own bytes (PageKey), so what the engine shows is always the file it loaded. Files and memory only:
 // no engine objects, no GL; what the engine loads and when, and its upload, stay the engine's.
 #pragma once
+#include <algorithm>
 #include <condition_variable>
 #include <deque>
 #include <memory>
@@ -76,6 +77,19 @@ inline std::vector<std::string> MergeWarmList(const std::vector<std::string>& se
   return out;
 }
 
+// Hurry's queue change: the area pages after `name` go to the front, in order; the others keep theirs. Returns how many
+// moved up. With none after it the queue must stay as it is: the jobs were once moved out and not put back, and the
+// threads inflated empty files (crash at Torment.exe+5F098E on entering AR0201 after its last page, 2026-12-22). Pure.
+template <class Job>
+int MoveLaterPagesUp(std::deque<Job>& jobs, const std::string& name) {
+  const auto later = [&](const Job& j) {
+    return !j.warm && j.name.size() == name.size() && j.name.compare(0, 5, name, 0, 5) == 0 && j.name > name;
+  };
+  const auto end = std::stable_partition(jobs.begin(), jobs.end(), later);
+  std::sort(jobs.begin(), end, [](const Job& a, const Job& b) { return a.name < b.name; });
+  return static_cast<int>(end - jobs.begin());
+}
+
 class PageReadAhead {
  public:
   ~PageReadAhead();
@@ -118,6 +132,7 @@ class PageReadAhead {
     int workers = 0;         // inflate threads
     int warm_listed = 0, warm_read = 0, warm_decoded = 0, warm_served = 0;  // warm pages: asked, found, inflated, taken
     int hurried = 0;         // area pages moved up the queue after an engine miss
+    int last_misses = 0;     // engine misses with no later page queued while other jobs waited (crash of 2026-12-22)
     uint64_t warm_held = 0;
   };
   Stats stats();

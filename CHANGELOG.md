@@ -21,6 +21,8 @@ New ini keys get their defaults the next time the game starts or the options win
   `[tbc] ice_knife`, on by default.
 
 ### Fixed
+- **No more crash when you walk into a new area.** With the HD areas installed the game could close right as the next map
+  came up, for example between floors in the Mortuary. It was a bug in how we load the HD map pages ahead of time.
 - **No more crash when an ambush starts.** With Planescape Torment: Encounters the game sometimes closed right as "You
   have been waylaid by enemies" came up. It is a bug in the game itself: text that a script puts on the map without a
   creature behind it was checked as if it had one. Other mods that show text that way could hit it too.
