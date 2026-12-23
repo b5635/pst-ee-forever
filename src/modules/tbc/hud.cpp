@@ -629,12 +629,12 @@ function pstfBarLayout(sw, sh)
 		area('pstfPageDn', px, y0 + 44, 22, 36)
 		area('pstfEndTurn', x0 + 788, y0 + 13, 60, 60)
 		local sx, sy = x0 + 112, y0
-		-- the mode plaque at the bar's top-left corner, left of the turn strip: the Quickloot bar is 690 px centred, so its left
-		-- edge is x0 + 167 and the plaque (x0 + 2, 150 wide) stays 15 px clear of it at every screen width -- it never moves
-		-- while the Quickloot bar opens and closes. Hidden while the attack die's box shows (pstfModeShown)
-		pstfModeAt = {x0 + 2, sy - 24, 150, 22}  -- (tests click its middle)
-		area('pstfMode', x0 + 2, sy - 24, 150, 22)
-		area('pstfModeText', x0 + 2, sy - 24, 150, 22)
+		-- the mode plaque at the bar's top-left corner, left of the turn strip: the engine's formations bar is 752 px centred, so its
+		-- left edge is x0 + 136 and the plaque (x0 + 2, 128 wide) stays 6 px clear of it at every screen width, and more of the
+		-- narrower Quickloot bar (690 px) -- it never moves while they open and close. Hidden while the attack die's box shows (pstfModeShown)
+		pstfModeAt = {x0 + 2, sy - 24, 128, 22}  -- (tests click its middle)
+		area('pstfMode', x0 + 2, sy - 24, 128, 22)
+		area('pstfModeText', x0 + 2, sy - 24, 128, 22)
 		area('pstfPanel', sx - 2, sy + 3, 182, 79)
 		area('pstfActOk', sx + 4, sy + 8, 20, 20)
 		area('pstfActWait', sx + 4, sy + 8, 20, 20)
@@ -688,13 +688,15 @@ function pstfBarLayout(sw, sh)
 		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
 		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
-		-- the mode plaque right of the Quickloot bar's right edge (690 px centred: floor((sw + 690) / 2)), 6 px
-		-- clear of it, at its own spot (sh - 126): the group lifts above an open bar, the plaque never moves.
+		-- the mode plaque right of the engine's formations bar (752 px centred: right edge floor((sw + 752) / 2)), 6 px
+		-- clear of it and so of the narrower Quickloot bar, at its own spot (sh - 126): the group lifts above an open
+		-- Quickloot bar, the plaque never moves. 150 wide, less where the screen ends first (128 at 1024).
 		-- Hidden while the attack die's box shows (pstfModeShown)
-		local mx = math.floor((sw + 690) / 2) + 6
-		pstfModeAt = {mx, sh - 126, 150, 22}
-		area('pstfMode', mx, sh - 126, 150, 22)
-		area('pstfModeText', mx, sh - 126, 150, 22)
+		local mx = math.floor((sw + 752) / 2) + 6
+		local mw = math.min(150, sw - 2 - mx)
+		pstfModeAt = {mx, sh - 126, mw, 22}
+		area('pstfMode', mx, sh - 126, mw, 22)
+		area('pstfModeText', mx, sh - 126, mw, 22)
 	end
 	for k = 1, PSTF_BAR do
 		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) end

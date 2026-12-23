@@ -37,7 +37,7 @@ end
 -- The magnifier's own layout, run by the button's enabled every frame while this menu is on the stack: its spot
 -- (the right end of the bottom bar where it always was) must not depend on the 'Empty' label running.
 -- PSTF_REVEAL is align left top with no size of its own (like PSTF_TBC), so item areas are screen px.
--- The classic bar's combat mode plaque sits at this end of the bar (right of the Quickloot bar): the magnifier
+-- The classic bar's combat mode plaque sits at this end of the bar (right of the formations bar): the magnifier
 -- goes right of it then, an 8 px gap instead of touching, its centre on the Quickloot bar's centre (10 px up
 -- from the plaque's row). Where that would pass the screen's edge (a screen too narrow for plaque + magnifier
 -- side by side) it lifts 40 px above the plaque instead. BG3 (the plaque is at the bar's left corner) and no

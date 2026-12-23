@@ -1386,16 +1386,18 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(n == 2);
   CHECK(m.find("pstfMenuSync('PSTF_BAR', bar and (pstfBg3 or world))") != std::string::npos);
   CHECK(BuildHudMenu(false, 6, "").find("PSTF_MODE_KEY = ''") != std::string::npos);
-  // the Quickloot bar (690 px, centred) never covers either mode plaque and the plaque never moves while the bar
-  // opens and closes: BG3's sits at the bar's left corner, classic's right of the bar's right edge, 6 px clear.
+  // the formations bar (752 px, centred) and the narrower Quickloot bar (690 px) never cover either mode plaque and the
+  // plaque never moves while they open and close: BG3's sits at the bar's left corner (2 + 128 + 6 = (1024 - 752) / 2),
+  // classic's right of the formations bar's right edge, 6 px clear, narrower where the screen ends first.
   // The classic group (hotbar, strip, End Turn) lifts above an open bar so none of it is obscured
   CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
-  CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 150, 22)") != std::string::npos);
+  CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 128, 22)") != std::string::npos);
   CHECK(m.find("my = ql[2] - 24") == std::string::npos);   // no vertical dodge: the plaque stays put
   CHECK(m.find("local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0") != std::string::npos);
   CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);   // the group lifts above an open bar
-  CHECK(m.find("area('pstfMode', mx, sh - 126, 150, 22)") != std::string::npos);  // the plaque never lifts
-  CHECK(m.find("math.floor((sw + 690) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar
+  CHECK(m.find("area('pstfMode', mx, sh - 126, mw, 22)") != std::string::npos);  // the plaque never lifts
+  CHECK(m.find("math.floor((sw + 752) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar
+  CHECK(m.find("math.min(150, sw - 2 - mx)") != std::string::npos);
   // the journal and bestiary popups step out of a turn-based fight ([tbc] hide_journal): pstfHudGuard watches
   // every frame, the ones open at the fight's start are remembered and pushed back after it (bottom first)
   CHECK(m.find("PSTF_JOURNAL_MENUS = {'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_MODE', 'JOURNAL_NEW_ORIGINAL', 'JOURNAL_ORIGINAL', 'JOURNAL_NEW', 'JOURNAL'}") != std::string::npos);

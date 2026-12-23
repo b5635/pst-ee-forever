@@ -60,6 +60,8 @@ New ini keys get their defaults the next time the game starts or the options win
   attack short. The button is now grey from the moment you give the order until the last swing or missile has landed,
   and new orders wait as well. While a character is still walking up to the target you can change your mind. Spells that
   ask for several targets still let you pick the next one or drop the rest.
+- **The formations bar no longer covers the combat mode button.** The button moved a little to the right with the classic
+  bottom bar, and is a bit narrower with the BG3 one. The Reveal details magnifier moved along with it.
 - Turn messages use the character's name. "party member 1 cannot act: turn lost" is now "Nameless One cannot act: turn
   lost".
 - A confused character showed both "Confused" and "Confusion" over their head. Only "Confused" is left.

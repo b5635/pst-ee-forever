@@ -4,7 +4,7 @@
 -- 2. Reveal details ([menu] reveal_button): a real click on the magnifier above the bar turns the engine's highlight on,
 --    the containers are outlined (container colours: the darker grey when empty), a second click turns it off.
 -- 3. The engine's Quickloot bar toggles without moving the combat mode button: it stays at its own place in both
---    layouts (BG3: left of the centred 690 px bar; classic: right of it, 6 px clear). The classic group (hotbar,
+--    layouts (BG3: left of the centred 690 px bar; classic: right of it, clear of the wider formations bar too). The classic group (hotbar,
 --    turn strip, End Turn) lifts above the open bar so none of it is obscured; the Reveal magnifier sits right of
 --    the plaque, centre on the bar's (above it only on a screen too narrow). Skipped with turn-based combat off.
 -- 4. The Empty hint's menu side: with pstfCtnEmpty set the way the DLL's tick sets it, the label in PSTF_REVEAL says
