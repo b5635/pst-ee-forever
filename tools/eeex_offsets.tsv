@@ -12,6 +12,7 @@ kOffAreaViewY	0x63c	CGameArea: m_cInfinity.nNewY
 kOffVisHeight	0xa	-
 kOffMixerMaxVoices	0x27a4	-
 kOffMixerVoiceCount	0x27c0	-
+kOffSoundImpLooping	0x58	-
 kOffChitinGame	0x10c8	CBaldurChitin: m_pObjectGame
 kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
 kOffGameSpacebarDialog	0xbb2c	CInfGame: m_options._ptpad_26c+0x10

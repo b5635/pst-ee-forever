@@ -5,6 +5,7 @@
 #include <shellapi.h>
 
 #include <algorithm>
+#include <climits>
 #include <chrono>
 #include <cmath>
 #include <map>
@@ -18,6 +19,8 @@
 #include "core/media_reader.h"
 #include "core/live_options.h"
 #include "core/log.h"
+#include "core/rec_changes.h"
+#include "core/tick.h"
 #include "engine/game_options.h"
 #include "engine/input.h"
 #include "engine/lua.h"
@@ -38,6 +41,8 @@ struct State {
   IniMap run;   // what the game runs with: the start values, then every live change
   IniMap disk;  // pst_forever.ini as last read or written
   int saves = 0, live = 0, restart = 0;
+  std::vector<IniEntry> entries;  // the shipped ini
+  std::vector<RecOffer> offers;   // changed recommendations not answered yet
 } g;
 
 std::string Value(const IniMap& m, const std::string& id) {
@@ -48,6 +53,22 @@ std::string Value(const IniMap& m, const std::string& id) {
 bool Pending(const std::string& id) {
   const std::string d = Value(g.disk, id);
   return !d.empty() && d != Value(g.run, id);
+}
+
+// The answers to changed recommendations, in the options window's own file: answered in one window counts in both.
+std::string ToolIni() { return std::string(DataDir()) + "\\config_tool.ini"; }
+std::string ToolGet(const char* key) {
+  char buf[2048];
+  GetPrivateProfileStringA("ui", key, "", buf, sizeof buf, ToolIni().c_str());
+  return buf;
+}
+void ToolAdd(const char* key, const std::string& mark) {
+  const std::string was = ToolGet(key), now = AddAnswer(was, mark);
+  if (now != was && !WritePrivateProfileStringA("ui", key, now.c_str(), ToolIni().c_str()))
+    Log("options: config_tool.ini not written, %s is asked again", mark.c_str());
+}
+void RefreshOffers() {
+  g.offers = RecOffers(RecChanges(), g.entries, [](const std::string& id) { return Value(g.disk, id); }, ToolGet("rec_answered"));
 }
 
 int PendingCount() {
@@ -83,6 +104,7 @@ int Set(const OptRow& r, int v) {
     return 1;
   }
   if (!SaveConfigValue(r.id, text)) return 0;
+  ToolAdd("rec_answered", MarkFor(RecChanges(), g.entries, r.id));  // the player's own pick is an answer too
   ++g.saves;
   g.disk[r.id] = text;
   if (ApplyLive(r.id, v)) {
@@ -296,6 +318,7 @@ Values MakeValues() {
     const auto it = w.defaults.find(id);
     return it == w.defaults.end() ? 0 : it->second;
   };
+  v.offers = g.offers;
   return v;
 }
 
@@ -354,6 +377,8 @@ int __cdecl LuaOpen(engine::LuaState* L) {
       IniMap one{{"v", d}};
       if (ApplyLive(r.id, IniInt(one, "v", 0))) g.run[r.id] = d;
     }
+  RefreshOffers();
+  for (const RecOffer& o : g.offers) Log("options: changed recommendation offered: %s", o.head.c_str());
   ProbeNeeds();
   const std::string page = engine::LuaStringArg(L, 1);
   w.view->Open(page.empty() ? w.view->Page() : std::max(0, w.view->PageOf(page)));
@@ -392,6 +417,21 @@ int __cdecl LuaFrame(engine::LuaState* L) {
     if (a.kind == Action::Set) {
       if (const OptRow* r = FindRow(g.pages, a.id)) Set(*r, a.value);
       else Log("options: %s is not a row of the window", a.id.c_str());
+      RefreshOffers();
+    } else if (a.kind == Action::UseRec || a.kind == Action::KeepRec) {
+      for (const RecOffer& o : std::vector<RecOffer>(g.offers)) {
+        if (o.id != a.id) continue;
+        if (a.kind == Action::UseRec) {
+          IniMap one{{"v", o.value}};
+          OptRow r;  // it may be a setting this window has no row for
+          r.id = o.id, r.num = true, r.lo = INT_MIN, r.hi = INT_MAX;
+          Set(r, IniInt(one, "v", 0));
+        } else {
+          ToolAdd("rec_answered", o.mark);
+          Log("options: changed recommendation for %s dismissed", o.id.c_str());
+        }
+      }
+      RefreshOffers();
     } else if (a.kind == Action::Sound) {
       cmd += "snd:" + a.id + ";";
     } else if (a.kind == Action::Close) {
@@ -492,6 +532,23 @@ int __cdecl LuaWin(engine::LuaState* L) {
   return 1;
 }
 
+// Probe: PSTF_RecAnswers([answered, told]) -> offers open now, the answered and told lists of config_tool.ini. With
+// arguments the lists are set first ("" = nothing answered: the offers come back).
+int __cdecl LuaRecAnswers(engine::LuaState* L) {
+  const std::string a = engine::LuaStringArg(L, 1), t = engine::LuaStringArg(L, 2);
+  if (engine::LuaTop(L) >= 2) {
+    WritePrivateProfileStringA("ui", "rec_answered", a.c_str(), ToolIni().c_str());
+    WritePrivateProfileStringA("ui", "rec_told", t.c_str(), ToolIni().c_str());
+    RefreshOffers();
+  }
+  const std::string na = ToolGet("rec_answered"), nt = ToolGet("rec_told");
+  Log("lua: PSTF_RecAnswers -> %zu offers, answered [%s], told [%s]", g.offers.size(), na.c_str(), nt.c_str());
+  engine::LuaPushNumber(L, double(g.offers.size()));
+  engine::LuaPushString(L, na.c_str());
+  engine::LuaPushString(L, nt.c_str());
+  return 3;
+}
+
 // Probe: PSTF_OptHit(id) -> x, y (UI px, the centre of that click target in the last frame; -1 none). id as the
 // view's ("tog:3", "sld:0", "done") or by name: "nav:<page id>", "card:<ini id>", "tog:<ini id>".
 int __cdecl LuaHit(engine::LuaState* L) {
@@ -510,6 +567,28 @@ int __cdecl LuaHit(engine::LuaState* L) {
   return 2;
 }
 
+
+// One line in the game's message log the first time a changed recommendation waits for an answer.
+void TellTick(uint64_t) {
+  static int frame = 0;
+  static bool done = false;
+  if (done || ++frame % 120 != 0) return;
+  std::vector<std::string> fresh;
+  const std::string told = ToolGet("rec_told");
+  for (const RecOffer& o : g.offers)
+    if (!HasAnswer(told, o.mark)) fresh.push_back(o.mark);
+  if (fresh.empty()) {
+    done = true;
+    return;
+  }
+  const std::string err = engine::LuaDoString((
+      std::string("if not (worldScreen and e:GetActiveEngine() == worldScreen) then error('not in the world', 0) end "
+      "Infinity_DisplayString(") + engine::LuaQuote(Tx(T::change_told)) + ")").c_str());
+  if (!err.empty()) return;  // the main menu, a load: later
+  for (const std::string& m : fresh) ToolAdd("rec_told", m);
+  Log("options: told the player about %zu changed recommendation(s)", fresh.size());
+  done = true;
+}
 
 }  // namespace
 
@@ -556,6 +635,10 @@ void InstallOptions(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_OptDraw", &LuaDraw);
   dev::AddLuaFunction("PSTF_OptWin", &LuaWin);
   dev::AddLuaFunction("PSTF_OptHit", &LuaHit);
+  dev::AddLuaFunction("PSTF_RecAnswers", &LuaRecAnswers);
+  g.entries = w.entries;
+  RefreshOffers();
+  AddTickHandler(&TellTick, "changed recommendations");
   g.on = true;
   size_t rows = 0, live = 0;
   for (const OptPage& p : g.pages)

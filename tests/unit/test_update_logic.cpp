@@ -65,6 +65,64 @@ TEST_CASE("update: the latest release read down to the mod zip") {
   CHECK(!ParseLatestRelease("not json"));
 }
 
+TEST_CASE("update: release notes without their Markdown and install steps") {
+  const auto n = ParseNotes(
+      "## What's new in v0.2.10\r\n\r\nThree bugs are\r\nfixed.\r\n\r\n### Added\r\n"
+      "- **Pick a [language](https://x.test/a).** Set `[text] language` or\n  leave it.\n"
+      "- **Confusion shows** (issue #7). Rings.\n- Plain **one** here\n\n### Fixed\n- **Only a title.**\n"
+      "\n---\n\n## Install\n- Unzip it\n");
+  CHECK(n.size() == 7);
+  CHECK(n[0].kind == NoteLine::Para);
+  CHECK(n[0].text == "Three bugs are fixed.");
+  CHECK(n[1].kind == NoteLine::Heading);
+  CHECK(n[1].text == "Added");
+  CHECK(n[2].kind == NoteLine::Item);
+  CHECK(n[2].title == "Pick a language");
+  CHECK(n[2].text == "Set [text] language or leave it.");  // an ini section in code is no link
+  CHECK(n[3].title == "Confusion shows (issue #7)");
+  CHECK(n[3].text == "Rings.");
+  CHECK(n[4].title.empty());
+  CHECK(n[4].text == "Plain one here");
+  CHECK(n[5].text == "Fixed");
+  CHECK(n[6].title == "Only a title");
+  CHECK(n[6].text.empty());
+  CHECK(ParseNotes("").empty());
+  CHECK(ParseNotes("**never closed").size() == 1);
+  CHECK(ParseNotes("- **never closed [a](b").size() == 1);
+}
+
+TEST_CASE("update: notes of every release that was skipped, newest first") {
+  const char* list = R"([
+    {"tag_name": "v0.2.9", "published_at": "2026-12-21T07:27:30Z", "body": "- **Nine.** x"},
+    {"tag_name": "v0.2.10", "published_at": "2026-12-22T08:01:02Z", "body": "- **Ten a.** x\n- **Ten b.** y"},
+    {"tag_name": "v0.2.11", "prerelease": true, "body": "- beta"},
+    {"tag_name": "v0.2.12", "draft": true, "body": "- draft"},
+    {"tag_name": "v0.3.0", "body": "- **After the one on offer.**"},
+    {"tag_name": "v0.2.8", "body": "- **Have it.**"},
+    {"tag_name": "v0.2.7", "body": "- **Old.**"}])";
+  const auto r = ParseNewerNotes(list, "v0.2.8", "v0.2.10");
+  CHECK(r.size() == 2);
+  CHECK(r[0].tag == "v0.2.10");
+  CHECK(r[0].date == "2026-12-22");
+  CHECK(r[1].tag == "v0.2.9");
+  size_t more = 9;
+  auto p = NotesPreview(r, 2, &more);  // one left over: listed, not counted
+  CHECK(p.size() == 3);
+  CHECK(more == 0);
+  CHECK(p[0] == "Ten a");
+  CHECK(p[2] == "Nine");
+  p = NotesPreview(r, 1, &more);
+  CHECK(p.size() == 1);
+  CHECK(more == 2);
+  // the latest release's own answer (one object) works too
+  const auto one = ParseNewerNotes(kRelease, "v0.1.12", "v0.1.13");
+  CHECK(one.size() == 1);
+  CHECK(one[0].lines.size() == 1);
+  CHECK(ParseNewerNotes(kRelease, "v0.1.13", "v0.1.13").empty());
+  CHECK(ParseNewerNotes("[{\"tag_name\": ", "v0.1.0", "v9.0.0").empty());
+  CHECK(ParseNewerNotes("{\"message\": \"Not Found\"}", "v0.1.0", "v9.0.0").empty());
+}
+
 TEST_CASE("update: only the mod's own files go into the game folder") {
   CHECK(SafeInstallPath("pst_forever.dll"));
   CHECK(SafeInstallPath("VERSION.DLL"));

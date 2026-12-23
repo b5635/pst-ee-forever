@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include <algorithm>
 #include <cstring>
 
 #include "core/ini.h"
@@ -202,6 +203,45 @@ TEST_CASE("replay guard: same line while playing is skipped, others play") {
   CHECK(voice::ShouldPlay(g, 828, 3600, 4000));    // 828 again: last line changed
   CHECK(!voice::ShouldPlay(g, 828, 7599, 4000));
   CHECK(voice::ShouldPlay(g, 828, 7600, 4000));    // finished
+}
+
+TEST_CASE("same sound once: only the exact file is cut, looping sounds stay") {
+  using sound::CutsEarlierCopy;
+  using sound::NamedSound;
+  CHECK(CutsEarlierCopy(NamedSound("BLESS03"), NamedSound("BLESS03")));
+  CHECK(CutsEarlierCopy(NamedSound("bless03"), NamedSound("BLESS03")));  // resource names have no case
+  CHECK(!CutsEarlierCopy(NamedSound("SPE_01A"), NamedSound("SPE_01B")));
+  CHECK(!CutsEarlierCopy(NamedSound("SPE_01"), NamedSound("SPE_01A")));  // a name that starts the same
+  CHECK(!CutsEarlierCopy(NamedSound("SPE_01A"), NamedSound("SPE_01")));
+  CHECK(CutsEarlierCopy(NamedSound("ABCDEFGH"), NamedSound("ABCDEFGH")));  // all 8 bytes, no zero at the end
+  CHECK(!CutsEarlierCopy(NamedSound("ABCDEFGH"), NamedSound("ABCDEFGI")));
+  CHECK(!CutsEarlierCopy(NamedSound(""), NamedSound("")));  // no file
+  CHECK(!CutsEarlierCopy(NamedSound("AMBFIRE", true), NamedSound("AMBFIRE", true)));
+  CHECK(!CutsEarlierCopy(NamedSound("AMBFIRE"), NamedSound("AMBFIRE", true)));
+  CHECK(!CutsEarlierCopy(NamedSound("AMBFIRE", true), NamedSound("AMBFIRE")));
+}
+
+TEST_CASE("same sound once: the ledger names each source and forgets freed ones") {
+  using sound::NamedSound;
+  using sound::Voice;
+  sound::SoundLedger l;
+  std::vector<uint32_t> freed;
+  const auto owned = [&](const Voice& v) { return std::find(freed.begin(), freed.end(), v.source) == freed.end(); };
+  CHECK(l.Add({NamedSound("BLESS03"), 1, 11}, owned).empty());
+  CHECK(l.Add({NamedSound("HIT_03A"), 2, 12}, owned).empty());
+  auto cut = l.Add({NamedSound("BLESS03"), 3, 13}, owned);
+  CHECK(cut.size() == 1);
+  CHECK(cut[0].source == 1);
+  freed = {1};  // the mixer freed the cut one: only the newer copy is left to cut
+  cut = l.Add({NamedSound("BLESS03"), 4, 14}, owned);
+  CHECK(cut.size() == 1);
+  CHECK(cut[0].source == 3);
+  freed.clear();
+  CHECK(l.Add({NamedSound("SPE_01A"), 3, 15}, owned).empty());  // OpenAL gave source 3 out again: it is SPE_01A now
+  cut = l.Add({NamedSound("BLESS03"), 5, 16}, owned);
+  CHECK(cut.size() == 1);
+  CHECK(cut[0].source == 4);
+  CHECK(l.voices().size() == 4);  // 2, 4, 3, 5
 }
 
 TEST_CASE("sound voice limit: ini value, and the instruction both mixer starts get") {

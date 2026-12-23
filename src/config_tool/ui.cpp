@@ -96,7 +96,7 @@ std::unique_ptr<Graphics> g_mg;  // measuring
 enum HitKind {
   H_TOGGLE, H_WASD, H_SLIDER, H_VALUE, H_RESET, H_SAMPLE, H_DETAILS, H_LINK, H_NAV, H_THEME, H_SAVE, H_CLOSE,
   H_PAGE_RESET, H_CMP, H_APPLY_REC, H_SKIP, H_MORE, H_MODAL_CLOSE, H_SWALLOW, H_RECHECK, H_SCROLL, H_ADV,
-  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA
+  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA, H_REC_USE, H_REC_KEEP
 };
 struct Hit {
   RectF r;
@@ -315,7 +315,7 @@ const char* NeedUrl(Need n) { return n == Need::Voice ? kUrlVoice : kUrlHd; }
 std::wstring NeedLink(Need n) { return n == Need::Voice ? Tw(T::win_get_voice) : Tw(T::win_get_download); }
 
 // ---- items on a page -------------------------------------------------------------------------
-enum class IT { Update, Warn, Title, Feature, Setup, Install, Section, Row, Banner, AdvHead };
+enum class IT { Update, Rec, Warn, Title, Feature, Setup, Install, Section, Row, Banner, AdvHead };
 struct Item {
   IT t;
   const Feature* f = nullptr;
@@ -380,6 +380,10 @@ void BuildItems() {
   auto add = [&](Item it) { g_items.push_back(std::move(it)); };
 
   if (UpdateBandShown()) add({IT::Update});
+  for (const pstf::RecOffer& o : CurrentOffers()) {
+    Item it{IT::Rec, nullptr, RowOf(o.id), W(o.head), W(o.why), o.mark};
+    add(it);
+  }
   if (!CurrentWarnings().empty()) add({IT::Warn});
   Item title{IT::Title};
   if (searching) {
@@ -494,11 +498,14 @@ std::vector<std::string> SplitSamples(const char* s) {
 std::wstring Num(const std::string& v) { return W(v); }
 
 const Feature* g_modal = nullptr;  // the feature whose details are open full size
-void SetModal(const Feature* f) {
+bool g_notes_open = false;         // the update's "What's new" is open full size (never both)
+bool ModalOpen() { return g_modal || g_notes_open; }
+void SetModal(const Feature* f, bool notes = false) {
   g_modal = f;
+  g_notes_open = notes && !f;
   g_modal_scroll = 0;
   g_hover = -1;
-  if (g_search) ShowWindow(g_search, f ? SW_HIDE : SW_SHOW);  // a child window would stay above the dimmed backdrop
+  if (g_search) ShowWindow(g_search, ModalOpen() ? SW_HIDE : SW_SHOW);  // a child window would stay above the dimmed backdrop
 }
 
 // fid != "": a small "enlarge" button in the corner opens the details of that feature.
@@ -1059,6 +1066,7 @@ float DrawUpdate(Graphics* g, float x, float y, float w) {
   struct B { std::wstring label; HitKind k; int style; };
   std::vector<B> btns;
   float share = -1;  // download progress bar
+  const bool has_notes = u.notes && !u.notes->empty();
   switch (u.state) {
     case upd::State::Available:
       t = Twf(T::win_upd_out, {N(tag), N(have)});
@@ -1067,10 +1075,12 @@ float DrawUpdate(Graphics* g, float x, float y, float w) {
     case upd::State::Downloading:
       t = Twf(T::win_upd_downloading, {N(tag)});
       share = u.total > 0 ? std::clamp(static_cast<float>(u.got) / static_cast<float>(u.total), 0.f, 1.f) : 0.f;
+      if (has_notes) btns = {{Tw(T::win_upd_notes), H_UPD_NOTES, 0}};  // something to read meanwhile
       break;
     case upd::State::Ready:
       t = Twf(upd::GameRunning() ? T::win_upd_downloaded_close : T::win_upd_downloaded, {N(tag)});
       btns = {{Tw(T::win_upd_later), H_UPD_LATER, 0}, {Tw(T::win_upd_install), H_UPD_GO, 1}};
+      if (has_notes) btns.insert(btns.begin(), {Tw(T::win_upd_notes), H_UPD_NOTES, 0});
       break;
     case upd::State::Installing: t = Twf(T::win_upd_installing, {N(tag)}); break;
     default:
@@ -1083,13 +1093,23 @@ float DrawUpdate(Graphics* g, float x, float y, float w) {
   const float btn_w = btns.empty() ? 0 : btns.size() * bw + (btns.size() - 1) * gap + gap;
   const float tw = w - 2 * pad - btn_w;
   const float th = TextH(t, F.body.get(), tw);
-  const float h = std::max(th, bh) + 2 * pad + (share >= 0 ? Sf(14) : 0);
+  // a short list of what changed; the "What's new" button opens all of it
+  std::vector<std::wstring> news;
+  if (has_notes && (u.state == upd::State::Available || u.state == upd::State::Downloading || u.state == upd::State::Ready)) {
+    size_t more = 0;
+    for (const std::string& s : pstf::NotesPreview(*u.notes, 4, &more)) news.push_back(L"•  " + W(s));
+    if (more) news.push_back(Twf(T::win_upd_more, {std::to_string(more)}));
+  }
+  const float nl = LineH(F.sm.get()) + Sf(4), news_h = news.empty() ? 0 : Sf(8) + news.size() * nl;
+  const float h = std::max(th, bh) + 2 * pad + news_h + (share >= 0 ? Sf(14) : 0);
   if (!g) return h;
   const bool bad = u.state == upd::State::Failed;
   FillRR(g, RectF(x, y, w, h), Sf(12), bad ? P->warn_bg : P->card);
   StrokeRR(g, RectF(x, y, w, h), Sf(12), bad ? P->warn : P->accent, 1.5f, 200);
   const float row = y + pad + (std::max(th, bh) - th) / 2;
   Txt(g, t, F.body.get(), RectF(x + pad, row, tw, th), bad ? P->warn : P->text);
+  for (size_t i = 0; i < news.size(); ++i)
+    Txt(g, news[i], F.sm.get(), RectF(x + pad, y + pad + std::max(th, bh) + Sf(8) + i * nl, w - 2 * pad, nl), P->dim, false);
   float bx = x + w - pad - bw;
   for (auto it = btns.rbegin(); it != btns.rend(); ++it, bx -= bw + gap) {
     Hit hh;
@@ -1102,6 +1122,30 @@ float DrawUpdate(Graphics* g, float x, float y, float w) {
     const RectF bar(x + pad, y + h - pad - Sf(6), w - 2 * pad, Sf(6));
     FillRR(g, bar, Sf(3), P->track);
     if (share > 0) FillRR(g, RectF(bar.X, bar.Y, bar.Width * share, bar.Height), Sf(3), P->accent);
+  }
+  return h;
+}
+
+// A recommendation this build changed (core/rec_changes.h): take it (saved with Save, like any change) or keep yours.
+float DrawRec(Graphics* g, const Item& it, float x, float y, float w) {
+  const float pad = Sf(16), bw = Sf(112), bh = Sf(34), gap = Sf(10);
+  const float tw = w - 2 * pad - 2 * (bw + gap);
+  const float h1 = TextH(it.text, F.semi.get(), tw), h2 = TextH(it.text2, F.sm.get(), tw), th = h1 + Sf(2) + h2;
+  const float h = std::max(th, bh) + 2 * pad;
+  if (!g) return h;
+  FillRR(g, RectF(x, y, w, h), Sf(12), P->card);
+  StrokeRR(g, RectF(x, y, w, h), Sf(12), P->accent, 1.5f, 200);
+  const float ty = y + (h - th) / 2;
+  Txt(g, it.text, F.semi.get(), RectF(x + pad, ty, tw, h1), P->text);
+  Txt(g, it.text2, F.sm.get(), RectF(x + pad, ty + h1 + Sf(2), tw, h2), P->dim);
+  for (int i = 0; i < 2; ++i) {
+    Hit hh;
+    hh.r = RectF(x + w - pad - bw - (i ? 0 : bw + gap), y + (h - bh) / 2, bw, bh);
+    hh.k = i ? H_REC_USE : H_REC_KEEP;
+    hh.a = it.row;
+    hh.s = it.url;
+    const int hi = AddHit(hh);
+    Button(g, hh.r, Tw(i ? T::change_use : T::change_keep), i, Hovered(hi));
   }
   return h;
 }
@@ -1284,6 +1328,7 @@ float DrawInstall(Graphics* g, float x, float y, float w) {
 float ItemH(const Item& it, float w) {
   switch (it.t) {
     case IT::Update: return DrawUpdate(nullptr, 0, 0, w);
+    case IT::Rec: return DrawRec(nullptr, it, 0, 0, w);
     case IT::Warn: return DrawWarn(nullptr, 0, 0, w);
     case IT::Title: return DrawTitle(nullptr, it, 0, 0, w);
     case IT::Feature: return DrawFeature(nullptr, *it.f, 0, 0, w);
@@ -1526,6 +1571,7 @@ void PaintContent(Graphics* g) {
     if (y + h < cr.Y - 4 || y > cr.GetBottom() + 4) continue;
     switch (it.t) {
       case IT::Update: DrawUpdate(g, x, y, w); break;
+      case IT::Rec: DrawRec(g, it, x, y, w); break;
       case IT::Warn: DrawWarn(g, x, y, w); break;
       case IT::Title: DrawTitle(g, it, x, y, w); break;
       case IT::Feature: DrawFeature(g, *it.f, x, y, w, h); break;
@@ -1597,22 +1643,152 @@ float RichText(Graphics* g, const std::wstring& text, float x, float y, float w)
   return y - y0;
 }
 
+// The dimmed window and the panel in its middle; a click outside the panel closes it.
+RectF ModalPanel(Graphics* g, float pw, float ph) {
+  RECT rc = Client();
+  const float W_ = static_cast<float>(rc.right), H_ = static_cast<float>(rc.bottom);
+  SolidBrush dim(C(0x000000, 165));
+  g->FillRectangle(&dim, 0.f, 0.f, W_, H_);
+  Hit h;
+  h.r = RectF(0, 0, W_, H_);
+  h.k = H_MODAL_CLOSE;
+  h.fixed = true;
+  AddHit(h);
+  const RectF panel((W_ - pw) / 2, (H_ - ph) / 2, pw, ph);
+  FillRR(g, RectF(panel.X + 2, panel.Y + 6, panel.Width, panel.Height), Sf(16), 0x000000, 90);
+  FillRR(g, panel, Sf(16), P->card);
+  StrokeRR(g, panel, Sf(16), P->border);
+  h.r = panel;
+  h.k = H_SWALLOW;
+  AddHit(h);
+  return panel;
+}
+
+// The round X, top right.
+void ModalX(Graphics* g, RectF xr) {
+  Hit h;
+  h.r = xr;
+  h.k = H_MODAL_CLOSE;
+  h.fixed = true;
+  const int hi = AddHit(h);
+  const float cb = xr.Width, c = Sf(6.5f);
+  FillRR(g, xr, cb / 2, Hovered(hi) ? P->hover : P->bg);
+  Pen pen(C(P->text), Sf(1.8f));
+  g->DrawLine(&pen, xr.X + cb / 2 - c, xr.Y + cb / 2 - c, xr.X + cb / 2 + c, xr.Y + cb / 2 + c);
+  g->DrawLine(&pen, xr.X + cb / 2 + c, xr.Y + cb / 2 - c, xr.X + cb / 2 - c, xr.Y + cb / 2 + c);
+}
+
+// A thin bar and a fade at the cut edges say there is more.
+void ModalMore(Graphics* g, RectF panel, RectF view, float body_h) {
+  if (g_modal_max <= 0) return;
+  const float tk = std::max(Sf(30), view.Height * view.Height / body_h);
+  const float tyy = view.Y + (view.Height - tk) * (g_modal_scroll / g_modal_max);
+  FillRR(g, RectF(panel.GetRight() - Sf(10), tyy, Sf(5), tk), Sf(2.5f), P->faint, 160);
+  const float fh = Sf(18);
+  if (g_modal_scroll > 0) {
+    LinearGradientBrush lg(RectF(panel.X, view.Y - 1, panel.Width, fh + 2), C(P->card, 255), C(P->card, 0), LinearGradientModeVertical);
+    g->FillRectangle(&lg, RectF(panel.X + 1, view.Y, panel.Width - Sf(14), fh));
+  }
+  if (g_modal_scroll < g_modal_max) {
+    LinearGradientBrush lg(RectF(panel.X, view.GetBottom() - fh - 1, panel.Width, fh + 2), C(P->card, 0), C(P->card, 255),
+                           LinearGradientModeVertical);
+    g->FillRectangle(&lg, RectF(panel.X + 1, view.GetBottom() - fh, panel.Width - Sf(14), fh));
+  }
+}
+
+// The update's "What's new": every release since this build, newest first. The heights are measured once per width.
+void PaintNotes(Graphics* g) {
+  const upd::Status u = upd::Get();
+  static std::shared_ptr<const std::vector<pstf::ReleaseNotes>> shown;
+  static float shown_w = 0, body_h = 0;
+  struct Block { std::wstring text; Font* font; DWORD col; float in, h, after; bool dot; };
+  static std::vector<Block> blocks;
+  RECT rc = Client();
+  const float W_ = static_cast<float>(rc.right), H_ = static_cast<float>(rc.bottom);
+  const float pw = std::min(Sf(900), W_ - Sf(80)), pad = Sf(28), iw = pw - 2 * pad;
+  if (shown != u.notes || shown_w != iw) {
+    shown = u.notes;
+    shown_w = iw;
+    body_h = 0;
+    blocks.clear();
+  }
+  if (blocks.empty() && shown) {
+    auto add = [&](const std::string& t, Font* f, DWORD col, float in, float after, bool dot = false) {
+      if (t.empty()) return;
+      Block b{W(t), f, col, in, 0, after, dot};
+      b.h = TextH(b.text, f, iw - in);
+      body_h += b.h + after;
+      blocks.push_back(std::move(b));
+    };
+    for (const pstf::ReleaseNotes& r : *shown) {
+      if (!blocks.empty()) blocks.back().after += Sf(18), body_h += Sf(18);
+      add(r.tag + (r.date.empty() ? "" : "  ·  " + r.date), F.title.get(), 0, 0, Sf(8));
+      for (const pstf::NoteLine& l : r.lines) {
+        if (l.kind == pstf::NoteLine::Heading) add(l.text, F.semi.get(), 1, 0, Sf(5));
+        else if (l.kind == pstf::NoteLine::Para) add(l.text, F.body.get(), 2, 0, Sf(10));
+        else {
+          add(l.title, F.semi.get(), 0, Sf(18), l.text.empty() ? Sf(10) : Sf(2), true);
+          add(l.text, F.body.get(), 2, Sf(18), Sf(10), l.title.empty());
+        }
+      }
+    }
+  }
+  const std::wstring title = Twf(T::win_upd_since, {upd::Version()});
+  const float th = std::max(TextH(title, F.page.get(), iw - Sf(60)), Sf(34)), head_h = th + Sf(14), foot_h = Sf(34) + Sf(14);
+  const RectF panel = ModalPanel(g, pw, std::min(pad + head_h + body_h + foot_h + pad, H_ - Sf(40)));
+  const float x = panel.X + pad;
+  float y = panel.Y + pad;
+  Txt(g, title, F.page.get(), RectF(x, y, iw - Sf(60), th), P->text);
+  ModalX(g, RectF(panel.GetRight() - pad - Sf(34) + Sf(8), y - Sf(2), Sf(34), Sf(34)));
+  y += head_h;
+  const RectF view(panel.X, y, panel.Width, panel.GetBottom() - pad - foot_h - y);
+  g_modal_max = std::max(0.f, body_h - view.Height);
+  g_modal_scroll = std::clamp(g_modal_scroll, 0.f, g_modal_max);
+  GraphicsState st = g->Save();
+  g->SetClip(view, CombineModeIntersect);
+  y -= g_modal_scroll;
+  for (const Block& b : blocks) {
+    if (y + b.h > view.Y && y < view.GetBottom()) {
+      if (b.dot) {
+        SolidBrush dot(C(P->accent));
+        const float d = Sf(5);
+        g->FillEllipse(&dot, x + Sf(5), y + LineH(b.font) / 2 - d / 2, d, d);
+      }
+      Txt(g, b.text, b.font, RectF(x + b.in, y, iw - b.in, b.h), b.col == 1 ? P->accent : b.col == 2 ? P->dim : P->text);
+    }
+    y += b.h + b.after;
+  }
+  g->Restore(st);
+  ModalMore(g, panel, view, body_h);
+  const float by = panel.GetBottom() - pad - Sf(34) + Sf(4);
+  auto button = [&](RectF r, const std::wstring& t, HitKind k, int style) {
+    Hit h;
+    h.r = r;
+    h.k = k;
+    h.s = u.rel.page;
+    h.fixed = true;
+    const int hi = AddHit(h);
+    Button(g, r, t, style, Hovered(hi));
+  };
+  if (u.rel.page.rfind("https://github.com/", 0) == 0) {
+    const std::wstring gh = Tw(T::win_upd_github);
+    button(RectF(x, by, TextW(gh, F.semi.get()) + Sf(28), Sf(34)), gh, H_LINK, 0);
+  }
+  float bx = panel.GetRight() - pad;
+  if (u.state == upd::State::Available || u.state == upd::State::Ready) {
+    const std::wstring go = Tw(u.state == upd::State::Ready ? T::win_upd_install : T::win_upd_now);
+    const float bw = std::max(Sf(110), TextW(go, F.semi.get()) + Sf(28));
+    button(RectF(bx - bw, by, bw, Sf(34)), go, H_UPD_GO, 1);
+    bx -= bw + Sf(10);
+  }
+  button(RectF(bx - Sf(110), by, Sf(110), Sf(34)), Tw(T::win_close), H_MODAL_CLOSE, 0);
+}
+
 void PaintModal(Graphics* g) {
   if (!g_modal) return;
   const Feature& f = *g_modal;
   RECT rc = Client();
   const float W_ = static_cast<float>(rc.right), H_ = static_cast<float>(rc.bottom);
-  {
-    SolidBrush dim(C(0x000000, 165));
-    g->FillRectangle(&dim, 0.f, 0.f, W_, H_);
-  }
-  {
-    Hit h;  // a click anywhere outside the panel closes it
-    h.r = RectF(0, 0, W_, H_);
-    h.k = H_MODAL_CLOSE;
-    h.fixed = true;
-    AddHit(h);
-  }
   const std::string id = f.id;
   const bool is_wasd = id == "action:wasd";
   const int ri = RowOf(id);
@@ -1646,36 +1822,14 @@ void PaintModal(Graphics* g) {
   const float body_h = (m ? mh + Sf(18) : 0) + bh + Sf(14) + (sub_h ? sub_h + Sf(12) : 0) + (dh ? Sf(26) + dh + Sf(10) : 0) +
                        (nh ? nh + Sf(8) : 0);
   const float foot_h = Sf(34) + Sf(14);
-  const float ph = std::min(pad + head_h + body_h + foot_h + pad, H_ - Sf(40));
-  RectF panel((W_ - pw) / 2, (H_ - ph) / 2, pw, ph);
-  FillRR(g, RectF(panel.X + 2, panel.Y + 6, panel.Width, panel.Height), Sf(16), 0x000000, 90);
-  FillRR(g, panel, Sf(16), P->card);
-  StrokeRR(g, panel, Sf(16), P->border);
-  {
-    Hit h;
-    h.r = panel;
-    h.k = H_SWALLOW;
-    h.fixed = true;
-    AddHit(h);
-  }
+  const RectF panel = ModalPanel(g, pw, std::min(pad + head_h + body_h + foot_h + pad, H_ - Sf(40)));
   const float x = panel.X + pad;
   float y = panel.Y + pad;
   Txt(g, title, F.page.get(), RectF(x, y, iw - Sf(120), th), P->text);
   // switch and close button, top right
   const float cb = Sf(34);
   RectF xr(panel.GetRight() - pad - cb + Sf(8), y - Sf(2), cb, cb);
-  {
-    Hit h;
-    h.r = xr;
-    h.k = H_MODAL_CLOSE;
-    h.fixed = true;
-    const int hi = AddHit(h);
-    FillRR(g, xr, cb / 2, Hovered(hi) ? P->hover : P->bg);
-    Pen pen(C(P->text), Sf(1.8f));
-    const float c = Sf(6.5f);
-    g->DrawLine(&pen, xr.X + cb / 2 - c, xr.Y + cb / 2 - c, xr.X + cb / 2 + c, xr.Y + cb / 2 + c);
-    g->DrawLine(&pen, xr.X + cb / 2 + c, xr.Y + cb / 2 - c, xr.X + cb / 2 - c, xr.Y + cb / 2 + c);
-  }
+  ModalX(g, xr);
   if (is_switch) {
     RectF sr(xr.X - Sf(18) - Sf(46), y + Sf(1), Sf(46), Sf(26));
     Hit h;
@@ -1739,21 +1893,7 @@ void PaintModal(Graphics* g) {
     y += nh + Sf(8);
   }
   g->Restore(st);
-  if (g_modal_max > 0) {  // a thin bar and a fade at the cut edges say there is more
-    const float tk = std::max(Sf(30), view.Height * view.Height / body_h);
-    const float tyy = view.Y + (view.Height - tk) * (g_modal_scroll / g_modal_max);
-    FillRR(g, RectF(panel.GetRight() - Sf(10), tyy, Sf(5), tk), Sf(2.5f), P->faint, 160);
-    const float fh = Sf(18);
-    if (g_modal_scroll > 0) {
-      LinearGradientBrush lg(RectF(panel.X, view.Y - 1, panel.Width, fh + 2), C(P->card, 255), C(P->card, 0), LinearGradientModeVertical);
-      g->FillRectangle(&lg, RectF(panel.X + 1, view.Y, panel.Width - Sf(14), fh));
-    }
-    if (g_modal_scroll < g_modal_max) {
-      LinearGradientBrush lg(RectF(panel.X, view.GetBottom() - fh - 1, panel.Width, fh + 2), C(P->card, 0), C(P->card, 255),
-                             LinearGradientModeVertical);
-      g->FillRectangle(&lg, RectF(panel.X + 1, view.GetBottom() - fh, panel.Width - Sf(14), fh));
-    }
-  }
+  ModalMore(g, panel, view, body_h);
   // sound samples and a Close button along the bottom
   float bx = x;
   const float by = panel.GetBottom() - pad - Sf(34) + Sf(4);
@@ -1824,9 +1964,10 @@ void OnPaint() {
     PaintNav(&g);
     PaintHeader(&g);
     PaintFooter(&g);
-    if (g_modal) {
+    if (ModalOpen()) {
       if (g_record) g_hits.clear();  // only the details view takes the mouse while it is open
-      PaintModal(&g);
+      if (g_notes_open) PaintNotes(&g);
+      else PaintModal(&g);
     }
   }
   BitBlt(hdc, ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right - ps.rcPaint.left, ps.rcPaint.bottom - ps.rcPaint.top, g_mem,
@@ -2186,7 +2327,13 @@ void OnClick(int hi, float mx) {
       Redraw();
       break;
     case H_UPD_NOTES: {
-      const std::wstring page = W(upd::Get().rel.page);
+      const upd::Status us = upd::Get();
+      if (us.notes && !us.notes->empty()) {
+        SetModal(nullptr, true);
+        Redraw();
+        break;
+      }
+      const std::wstring page = W(us.rel.page);  // notes we could not read: the release page
       if (page.rfind(L"https://github.com/", 0) == 0) ShellExecuteW(g_wnd, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
       break;
     }
@@ -2196,9 +2343,18 @@ void OnClick(int hi, float mx) {
       Relayout();
       break;
     case H_UPD_GO:
+      if (g_notes_open) SetModal(nullptr);  // the band shows how the download goes
       g_upd_install = true;
       if (upd::Get().state == upd::State::Ready) OnUpdateMsg();
       else upd::Download(g_wnd);
+      Relayout();
+      break;
+    case H_REC_USE:
+      SetRow(h.a, g_rows[h.a].def);
+      Relayout();
+      break;
+    case H_REC_KEEP:
+      AnswerOffer(h.s);
       Relayout();
       break;
     case H_RECHECK:
@@ -2299,7 +2455,7 @@ void OnTimer() {
       if (m.video && m.seen + 30 < g_paint_no) m.video.reset(), m.video_tried = false;  // far off screen: free the decoder
       continue;
     }
-    if (g_modal && !m.big) continue;  // the details view is open: only its own clip plays, the cards behind wait
+    if (ModalOpen() && !m.big) continue;  // the details view is open: only its own clip plays, the cards behind wait
     if (m.big && (!g_modal || key != std::string(g_modal->media) + "#big")) {
       // not the open details view's clip (closed, or another one was open): never drawn again until it opens
       m.rect = {0, 0, 0, 0};
@@ -2358,7 +2514,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       if (lp && wcscmp(reinterpret_cast<const wchar_t*>(lp), L"ImmersiveColorSet") == 0 && g_theme_pref == "auto") ApplyTheme();
       return 0;
     case WM_MOUSEWHEEL: {
-      if (g_modal) {
+      if (ModalOpen()) {
         g_modal_scroll = std::clamp(g_modal_scroll - static_cast<float>(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA * Sf(70), 0.f,
                                     g_modal_max);
         Redraw();
@@ -2370,11 +2526,17 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_KEYDOWN:
       if (wp == VK_ESCAPE) {
-        if (g_modal) { SetModal(nullptr); Redraw(); }
+        if (ModalOpen()) { SetModal(nullptr); Redraw(); }
         else PostMessageW(wnd, WM_CLOSE, 0, 0);
       }
       else if (wp == 'S' && (GetKeyState(VK_CONTROL) & 0x8000)) DoSave();
       else if (wp == 'F' && (GetKeyState(VK_CONTROL) & 0x8000)) SetFocus(g_search);
+      else if (ModalOpen() && (wp == VK_NEXT || wp == VK_PRIOR || wp == VK_HOME || wp == VK_END)) {
+        const float page = ContentRect().Height * 0.8f;
+        const float to = wp == VK_HOME ? 0.f : wp == VK_END ? g_modal_max : g_modal_scroll + (wp == VK_NEXT ? page : -page);
+        g_modal_scroll = std::clamp(to, 0.f, g_modal_max);
+        Redraw();
+      }
       else if (wp == VK_NEXT) { g_target += ContentRect().Height * 0.9f; ClampScroll(); }
       else if (wp == VK_PRIOR) { g_target -= ContentRect().Height * 0.9f; ClampScroll(); }
       else if (wp == VK_HOME) { g_target = 0; }
@@ -2625,6 +2787,10 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
       }
     };
     pump(700);
+    // PSTF_FAKE_VERSION: wait for GitHub, so the picture has the band and its notes (10 s at most)
+    for (int i = 0; i < 100 && (upd::Get().state == upd::State::Checking || (upd::Get().state == upd::State::Available && !upd::Get().notes_done)); ++i)
+      pump(100);
+    if (g_open_feature == "whats_new" && upd::Get().notes) SetModal(nullptr, true), g_modal_scroll = static_cast<float>(scroll);
     for (const POINT& c : clicks) {  // --click X,Y: a real click at that client point (the hit test, as a hand would)
       const LPARAM lp = MAKELPARAM(c.x, c.y);
       SendMessageW(g_wnd, WM_MOUSEMOVE, 0, lp);

@@ -21,6 +21,7 @@ namespace upd {
 namespace {
 constexpr const wchar_t* kApiHost = L"api.github.com";
 constexpr const wchar_t* kApiPath = L"/repos/b5635/pst-ee-forever/releases/latest";
+constexpr const wchar_t* kApiList = L"/repos/b5635/pst-ee-forever/releases?per_page=30";
 constexpr const wchar_t* kAgent = L"pst_forever-options-window";
 
 std::mutex g_mu;
@@ -329,6 +330,9 @@ void Check(HWND notify, bool manual) {
                             },
                             &err);
     const auto rel = ok ? pstf::ParseLatestRelease(body) : std::nullopt;
+    const bool newer = rel && pstf::IsNewer(rel->tag, Version());
+    using Notes = std::vector<pstf::ReleaseNotes>;
+    const auto latest = std::make_shared<const Notes>(newer ? pstf::ParseNewerNotes(body, Version(), rel->tag) : Notes{});
     Set(notify, [&](Status& s) {
       s.manual = manual;
       if (!ok) {
@@ -339,8 +343,26 @@ void Check(HWND notify, bool manual) {
         s.error = Tu(pstf::T::upd_no_zip, {});
       } else {
         s.rel = *rel;
-        s.state = pstf::IsNewer(rel->tag, Version()) ? State::Available : State::UpToDate;
+        s.notes = latest;
+        s.state = newer ? State::Available : State::UpToDate;
       }
+    });
+    if (!newer) return;
+    // the releases in between, for somebody who skipped a few; without an answer the latest one's notes stay
+    std::string list;
+    std::wstring ignored;
+    Notes all;
+    if (HttpGet(std::wstring(L"https://") + kApiHost + kApiList, L"application/vnd.github+json",
+                [&](const char* p, DWORD n, long long) {
+                  list.append(p, n);
+                  return list.size() < (8u << 20);
+                },
+                &ignored))
+      all = pstf::ParseNewerNotes(list, Version(), rel->tag);
+    Set(notify, [&](Status& s) {
+      if (s.rel.tag != rel->tag) return;  // checked again meanwhile
+      if (!all.empty()) s.notes = std::make_shared<const Notes>(std::move(all));
+      s.notes_done = true;
     });
   }).detach();
 }
@@ -450,6 +472,16 @@ int CliCheck(void (*print)(const std::wstring&)) {
   print(L"update: have " + W(Version()) + L", latest " + W(s.rel.tag) + (s.state == State::Available ? L" (newer)" : L" (not newer)") +
         L", " + W(s.rel.asset_url) + L", " + std::to_wstring(s.rel.asset_size) + L" bytes, sha256 " +
         (s.rel.sha256.empty() ? L"none" : W(s.rel.sha256)));
+  if (s.state == State::Available) {
+    for (int i = 0; i < 300 && !Get().notes_done; ++i) Sleep(100);
+    const Status n = Get();
+    for (const pstf::ReleaseNotes& r : *n.notes) {
+      print(L"update: notes " + W(r.tag) + L" " + W(r.date) + L", " + std::to_wstring(r.lines.size()) + L" lines");
+      for (const pstf::NoteLine& l : r.lines)
+        print((l.kind == pstf::NoteLine::Heading ? L"  # " : l.kind == pstf::NoteLine::Item ? L"  - " : L"  ") + W(l.title) +
+              (l.title.empty() || l.text.empty() ? L"" : L" | ") + W(l.text));
+    }
+  }
   return 0;
 }
 

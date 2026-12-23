@@ -569,6 +569,14 @@ const std::vector<Feature>& RawFeatures() {
        "playing. In a big fight that means missing swings and footsteps.\n"
        "\n"
        "64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts."},
+      {"sound.same_sound_once", "audio", "No stacked sounds",
+       "When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell "
+       "on a crowd no longer plays the same sound ten times over itself.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "This only looks at the exact same sound file.\n"
+       "\n"
+       "- Different sounds still play together, up to the \"Sounds at once\" limit.\n"
+       "- Looping background sounds, like two fires in one room, are left alone."},
 
       // ---- game and controls
       {"action:wasd", "game", "WASD camera keys",

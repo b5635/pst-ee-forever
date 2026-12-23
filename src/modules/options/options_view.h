@@ -14,6 +14,7 @@
 
 #include "core/ini_doc.h"
 #include "core/options_catalog.h"
+#include "core/rec_changes.h"
 #include "modules/options/options_logic.h"
 
 namespace pstf::options {
@@ -50,6 +51,7 @@ struct Values {
   std::function<bool(const std::string&)> pending;  // saved, waits for a restart
   std::function<bool(Need)> need_met;
   std::function<int(const std::string&)> def;       // the shipped default
+  std::vector<RecOffer> offers;                     // changed recommendations: the first one shows under the header
 };
 
 struct Input {
@@ -88,7 +90,7 @@ struct Text {
 };
 
 struct Action {
-  enum Kind { Set, Close, Window, Sound } kind = Set;
+  enum Kind { Set, Close, Window, Sound, UseRec, KeepRec } kind = Set;
   std::string id;
   int value = 0;
 };

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/update_logic.h"
 
+#include <algorithm>
 #include <cctype>
 #include <map>
 #include <memory>
@@ -215,6 +216,137 @@ std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json) {
     return r;
   }
   return std::nullopt;
+}
+
+// ---- release notes ---------------------------------------------------------------------------------
+namespace {
+std::string_view Trim(std::string_view s) {
+  while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front()))) s.remove_prefix(1);
+  while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back()))) s.remove_suffix(1);
+  return s;
+}
+
+// `code` loses its ticks and keeps what is inside, [text](link) becomes text, ** goes.
+std::string PlainMd(std::string_view s) {
+  std::string o;
+  bool code = false;
+  for (size_t i = 0; i < s.size(); ++i) {
+    if (s[i] == '`') {
+      code = !code;
+      continue;
+    }
+    if (!code && s.substr(i, 2) == "**") {
+      ++i;
+      continue;
+    }
+    if (!code && s[i] == '[') {
+      const size_t mid = s.find("](", i), close = s.find(']', i);
+      const size_t end = mid == std::string_view::npos ? mid : s.find(')', mid);
+      if (mid == close && end != std::string_view::npos) {
+        o += PlainMd(s.substr(i + 1, mid - i - 1));
+        i = end;
+        continue;
+      }
+    }
+    o += s[i];
+  }
+  return std::string(Trim(o));
+}
+
+NoteLine MakeItem(std::string_view md) {
+  NoteLine n{NoteLine::Item};
+  const size_t end = md.substr(0, 2) == "**" ? md.find("**", 2) : std::string_view::npos;
+  if (end == std::string_view::npos) {
+    n.text = PlainMd(md);
+    return n;
+  }
+  n.title = PlainMd(md.substr(2, end - 2));
+  std::string_view rest = Trim(md.substr(end + 2));
+  if (!rest.empty() && rest[0] == '(') {  // "**Title** (issue #7). Text": the bracket belongs to the title
+    const size_t c = rest.find(')');
+    if (c != std::string_view::npos) {
+      n.title += " " + PlainMd(rest.substr(0, c + 1));
+      rest.remove_prefix(c + 1);
+    }
+  }
+  while (!rest.empty() && (rest[0] == '.' || rest[0] == ':' || rest[0] == ' ')) rest.remove_prefix(1);
+  while (!n.title.empty() && (n.title.back() == '.' || n.title.back() == ':')) n.title.pop_back();
+  n.text = PlainMd(rest);
+  return n;
+}
+}  // namespace
+
+std::vector<NoteLine> ParseNotes(std::string_view body) {
+  std::vector<NoteLine> out;
+  std::string cur;  // the item or paragraph being read, still Markdown
+  bool item = false;
+  auto flush = [&] {
+    if (!cur.empty()) {
+      NoteLine n = item ? MakeItem(cur) : NoteLine{NoteLine::Para, "", PlainMd(cur)};
+      if (!n.title.empty() || !n.text.empty()) out.push_back(std::move(n));
+    }
+    cur.clear();
+    item = false;
+  };
+  while (!body.empty()) {
+    const size_t e = body.find('\n');
+    const std::string_view ln = Trim(body.substr(0, e));
+    body.remove_prefix(e == std::string_view::npos ? body.size() : e + 1);
+    if (ln == "---" || ln == "## Install") break;
+    if (ln.empty()) {
+      flush();
+    } else if (ln[0] == '#') {
+      flush();
+      const size_t at = ln.find_first_not_of('#');
+      const std::string t = at == std::string_view::npos ? std::string() : PlainMd(ln.substr(at));
+      if (!t.empty() && t.rfind("What's new", 0) != 0) out.push_back({NoteLine::Heading, "", t});
+    } else if (ln.substr(0, 2) == "- " || ln.substr(0, 2) == "* ") {
+      flush();
+      item = true;
+      cur = Trim(ln.substr(2));
+    } else {
+      if (!cur.empty()) cur += ' ';
+      cur += ln;
+    }
+  }
+  flush();
+  return out;
+}
+
+std::vector<ReleaseNotes> ParseNewerNotes(std::string_view json, std::string_view have, std::string_view upto) {
+  Reader rd{json};
+  Json root = rd.value();
+  std::vector<ReleaseNotes> out;
+  if (rd.bad) return out;
+  if (root.kind == Json::Obj) {
+    Json list;
+    list.kind = Json::Arr;
+    list.arr.push_back(std::move(root));
+    root = std::move(list);
+  }
+  for (const Json& r : root.arr) {
+    if (r.kind != Json::Obj) continue;
+    const Json *draft = r.get("draft"), *pre = r.get("prerelease");
+    if ((draft && draft->b) || (pre && pre->b)) continue;
+    ReleaseNotes n;
+    n.tag = r.str("tag_name");
+    if (!IsNewer(n.tag, have) || IsNewer(n.tag, upto)) continue;
+    n.date = r.str("published_at").substr(0, 10);
+    n.lines = ParseNotes(r.str("body"));
+    if (!n.lines.empty()) out.push_back(std::move(n));
+  }
+  std::stable_sort(out.begin(), out.end(), [](const ReleaseNotes& a, const ReleaseNotes& b) { return IsNewer(a.tag, b.tag); });
+  return out;
+}
+
+std::vector<std::string> NotesPreview(const std::vector<ReleaseNotes>& notes, size_t max, size_t* more) {
+  std::vector<std::string> all;
+  for (const ReleaseNotes& r : notes)
+    for (const NoteLine& l : r.lines)
+      if (l.kind == NoteLine::Item) all.push_back(l.title.empty() ? l.text : l.title);
+  *more = all.size() > max + 1 ? all.size() - max : 0;
+  if (*more) all.resize(max);
+  return all;
 }
 
 bool SafeInstallPath(std::string_view rel) {

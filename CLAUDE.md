@@ -99,13 +99,17 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   clip row's game runs in record.ps1's job, which waits for the lock with_ini holds: a deadlock). Updates
   (`src/config_tool/updater.*`, pure `core/update_logic.*`, unit `test_update_logic.cpp`): GitHub latest release -> the
   mod zip `pst_forever-vX.Y.Z.zip`, SHA-256 from the asset digest, unpacked with System32 tar.exe, only `SafeInstallPath`
-  files copied, the running exe renamed `.old` (deleted at the next start); version = CMake `git describe` (`PSTF_VERSION`).
+  files copied, what changed since the player's version from the release bodies (`ParseNotes`, `ParseNewerNotes`: up to the `---` line;
+  short list in the band, all of it behind "What's new"; `--check-update` prints it), the running exe renamed `.old` (deleted at the next start); version = CMake `git describe` (`PSTF_VERSION`).
   Probes `--version`, `--check-update`, `--install-zip FILE --game DIR`, env `PSTF_FAKE_VERSION=v0.1.0` (pretend older: the
-  band shows, also in `--shot`) and `PSTF_UPDATE_AUTO=1` (clicks Update now: the full flow; use a scratch `--game` folder with
+  band shows, also in `--shot`; `--open whats_new` = its "What's new" view) and `PSTF_UPDATE_AUTO=1` (clicks Update now: the full flow; use a scratch `--game` folder with
   a dummy Torment.exe); how, and what has no preview, in `docs/CONFIG_MEDIA.md`; mp4 is decoded by `media.cpp` (Media Foundation source reader). Icon `src/config_tool/app.ico` from
   `tools/make_config_icon.py`. The release zip has no ini: the DLL (embedded copy, `src/core/defaults.rc`) at start and the window
   write it if missing or add new keys to an old one, values kept (`IniForBuild`, old file `.bak`). A removed key goes in `kRetiredKeys`, a changed
-  default in `kOldDefaults` (ini_doc.cpp `UpgradeValues`: a value still at the old default takes the new one). CLI: `--keymap`, `--upgrade` (deploy runs it),
+  default gets a `RecChanges()` row (`src/core/rec_changes.*`: id, old value, one sentence why): players still on the old value see it once in both
+  options windows ("Use it" / "Keep mine") and as one line in the game's message log; answers in config_tool.ini `rec_answered`/`rec_told`, unit
+  `test_rec_changes.cpp`, in game `tests\ingame\rec_change.lua` (run line in its header; probe `PSTF_RecAnswers([answered, told])`). `kOldDefaults`
+  (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
   `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, audio, game, advanced). GUI
@@ -922,6 +926,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   is never played. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\sound_voices.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'sound_voices: ok|TEST FAIL' -Close` (`sound.max_voices=0` fails it: the toggle check). Probes `PSTF_SoundVoices()` -> limit, in use,
   peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
+- One copy of each sound (`[sound] same_sound_once`, live; pure `CutsEarlierCopy`, `SoundLedger` in `sound_logic.h`, hook `engine::InstallSameSoundCut` on
+  `CSoundMixerImp::AddSound`): a starting sound stops the voice still playing the same WAV; looping sounds are left alone. Engine fact: a fire-and-forget voice
+  keeps only its OpenAL source and buffer (`TransferBuffer`), so the ledger remembers the name. Test: `tools\itest.ps1 -Save 000000990 -Lua
+  tests\ingame\same_sound.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'same_sound: ok|TEST FAIL'` (Blessing: 6 copies off, 1 on;
+  `sound.same_sound_once=0` fails it: the toggle check). Probes `PSTF_SameSound([on])` -> on, hooked, cuts, last file; `PSTF_SoundCopies(res)`. A test
+  that stacks one sound on purpose switches it off first (`sound_voices.lua`). Log `sound: X starts again, its earlier copy is cut` (first 40).
 - Spell chants (`[sound] cast_chants`; rules `src/modules/sound/cast_chant.h`, hooks `engine/cast_sound.*` on
   `CGameSprite::ApplyCastingEffect` / `ApplyCastingEffectPost`): BG2:EE's `CHA_<M|F|S><M|P><01..08>` chants shipped as
   `data/override/PFCH*.WAV`, every PST spell mapped in the generated `cast_chant_table.h` (BG2 spell of the same name first, then the

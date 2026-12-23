@@ -185,6 +185,12 @@ inline bool IsWaitAction(uint16_t id) {
   }
 }
 
+// Attack 3, GroupAttack 94, AttackNoSound 98, AttackOneRound 105, AttackReevaluate 134, RunningAttack 400,
+// RunningAttackNoSound 401.
+inline bool IsAttackAction(uint16_t id) {
+  return id == 3 || id == 94 || id == 98 || id == 105 || id == 134 || id == 400 || id == 401;
+}
+
 // The actions that ARE the turn's one action (G12, decided one by one): Attack, Dialogue, UseItem, ProtectObject,
 // StartDialog, ForceAttack (one real swing), AttackReevaluate (Attack that looks for a new target after a while), RunningAttack (runs up, then the attack round: the run is movement).
 inline bool IsTurnAction(uint16_t id) {
@@ -277,6 +283,9 @@ struct EconomyStep {
 
 struct Economy {
   static constexpr uint32_t kAiThinkTicks = 15;  // AI: 1 s to pick something
+  // ... but no nudge before its script had a pass: an idle creature gets one every 16 ticks (CGameAIBase::ProcessAI).
+  // At 15 the attack order could come first, and mages with spells left punched (Encounters' hedge wizard).
+  static constexpr uint32_t kScriptPassTicks = 18;
   static constexpr uint32_t kIdleTicks = 8;      // AI: idle this long after doing something = done
   static constexpr double kTeleportFt = 20.0;    // a jump this long in one frame is not walking
   static constexpr uint32_t kNudgeTicks = 20;    // AI: after a nudge, this long to start acting
@@ -406,6 +415,13 @@ struct Economy {
       move_ft = move_ft > moved_ft ? move_ft - moved_ft : 0.0;
       did_something = true;
     }
+    // An AI's attack, then its script's cast (AttackReevaluate gives up after its ticks, a spell timer ran out): the
+    // cast is a second action, not the attack's follow-up. An attack that never swung hands its action to the cast.
+    const bool attack_then_cast = !party && !engine_driven && action_used && IsAttackAction(act_action) && IsCastAction(action);
+    if (attack_then_cast) {
+      acting = false;
+      if (want_swings > 0 && swings == 0) action_used = false;
+    }
     const bool walk_action = IsMoveAction(action) && !g12_off, idle_action = IsIdleAction(action) && !g12_off;
     if (has_path) pathless = 0;
     if (has_path && !MoveLeft()) {
@@ -415,7 +431,7 @@ struct Economy {
       if (!acting) {
         if (walk_only && MoveLeft() && pathless < kWalkOnlyTicks) {
           ++pathless;  // a runner's attack between its path parts: it walks on
-        } else if (action_used && IsForcedCast(action) && since_act <= kFollowUpTicks) {
+        } else if (action_used && !attack_then_cast && IsForcedCast(action) && since_act <= kFollowUpTicks) {
           acting = true;  // the item's (or spell's) own follow-up cast: the same action goes on
           act_ticks = 0;
         } else if (action_used) {
@@ -467,7 +483,7 @@ struct Economy {
       // A walk or flight in hand is not idling (its path search can take a few ticks: Berrog's RunAwayFromNoLeaveArea
       // had not stepped by tick 15 and was turned into an attack); it gets kAiThinkTicks more to start moving.
       // So is a cosmetic action still playing (0403MAGE's step 4: PlaySequence, then its ForceSpell).
-      if (!did_something && !nudged && total >= kAiThinkTicks && !(walk_action && total < 2 * kAiThinkTicks) &&
+      if (!did_something && !nudged && total >= kScriptPassTicks && !(walk_action && total < 2 * kAiThinkTicks) &&
           !(IsFreeScriptAction(action) && total < 3 * kAiThinkTicks)) {
         nudged = true;
         out.nudge = true;

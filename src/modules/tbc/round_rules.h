@@ -212,7 +212,8 @@ inline int16_t StepCastAura(int16_t counter, uint32_t ticks, uint32_t round_leng
 // updates (CGameAIBase::CheckTimers from ProcessAI), so in a fight they ran only during its turn: the Transcendent
 // One's StartTimer(2,30) lasted 11 of its turns instead of 6 rounds. Each round gives every combatant one round of
 // timer time, as it gives effects: what its own turn did not run (round_ticks - own_ticks) is owed and paid at its
-// next turn start in whole seconds (CheckTimers(seconds)), the rest carried.
+// next turn start in whole seconds (CheckTimers(seconds)), the rest carried. own_ticks counts only while its AI ran: after
+// a cast it stands frozen until the spell has landed, and a 3 s spell timer was still running at its next turn.
 struct TimerClock {
   uint32_t debt = 0;  // ticks owed, < 15 after a payment
   int Owe(uint32_t round_ticks, uint32_t own_ticks) {

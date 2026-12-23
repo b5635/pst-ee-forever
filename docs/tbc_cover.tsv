@@ -97,6 +97,7 @@
 ^INI:(gore|statusfx|party|rolls|dialogue|locks|voice)\.	S175 module suites
 INI:sound\.	tests/ingame/sound_voices.lua
 INI:menu\.	tests/ingame/menu_title.lua
+INI:spellarea\.	tests/ingame/spell_areas.lua, spell_areas_odd.lua, spell_area_aim.lua
 ^INI:text\.	tests/ingame/world_text.lua	the world text size suite: a real mouse click on an info point ("?" description), the switch toggled live and the click again (sizes 14 / 10 / 14)
 ^OPT:Game Options/Allow Spacebar In Dialog	tests/ingame/qol_ui.lua	Space continues a conversation (v0.2.4's own option)
 ^OPT:PST Forever/	n/a: our own saved state (the read-aloud panel's dragged position), not an engine option

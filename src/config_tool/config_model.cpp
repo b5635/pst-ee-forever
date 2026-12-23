@@ -264,7 +264,11 @@ bool SaveModel(std::wstring* err) {
   if (g_lua_found && g_wasd_want != WasdApplied()) {
     if (g_wasd_want ? !ApplyKeymapToLua(err) : !RevertKeymapInLua(err)) return false;
   }
-  for (Row& r : g_rows) r.saved = r.value;
+  const std::vector<IniEntry> entries = ParseIniEntries(g_tmpl);
+  for (Row& r : g_rows) {
+    if (r.value != r.saved) AnswerOffer(MarkFor(RecChanges(), entries, r.Id()));  // the player's own pick
+    r.saved = r.value;
+  }
   return true;
 }
 
@@ -359,6 +363,17 @@ void ProbeInstall(bool force) {
 std::vector<std::string> CurrentWarnings() {
   const Row* light = FindRow("lighting", "enabled", false);
   return InstallWarnings(g_inst.exe, light && light->value == "1", g_inst.baked, g_inst.eeex);
+}
+
+std::vector<RecOffer> CurrentOffers() {
+  return RecOffers(RecChanges(), ParseIniEntries(g_tmpl), [](const std::string& id) {
+    const Row* r = FindById(id);
+    return r ? r->value : std::string();
+  }, UiGet("rec_answered", ""));
+}
+
+void AnswerOffer(const std::string& mark) {
+  if (!mark.empty()) UiSet("rec_answered", AddAnswer(UiGet("rec_answered", ""), mark).c_str());
 }
 
 static std::wstring UiPath() { return g_game + L"\\pst_forever\\config_tool.ini"; }

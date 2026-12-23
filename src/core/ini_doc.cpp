@@ -50,6 +50,7 @@ const std::set<std::string, std::less<>> kNotBool = {
     "smooth.frame_rate",  // 0 = display refresh rate
     "locks.retry_hours",  // hours
     "hires.cache_mb",     // MB, 0 = auto
+    "lighting.highlight_keep",  // percent, 0 = off
 };
 
 }  // namespace
@@ -117,7 +118,8 @@ static const std::set<std::string, std::less<>> kRetiredKeys = {
     "sound.cast_chants_party",  // the main characters never chant: a hard rule
 };
 // Defaults a build changed: a value still at the old default was never picked by the player, so it takes the
-// new one. {id, old default}. This runs at every start, so never a switch (0/1) here: the player could not keep it there.
+// new one without asking: only for values that must not stay. Any other changed recommendation is offered to the
+// player instead (rec_changes.cpp). {id, old default}. This runs at every start, so never a switch (0/1) here: the player could not keep it there.
 static const std::pair<const char*, const char*> kOldDefaults[] = {
     {"cinematic.flash_strength", "70"},
     {"hires.cache_mb", "6144"},  // 0.2.7: auto (6 GB closed the game on 16 GB PCs with integrated graphics)

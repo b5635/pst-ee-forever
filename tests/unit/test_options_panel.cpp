@@ -250,6 +250,34 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   CHECK(closed);
 }
 
+TEST_CASE("options window: a changed recommendation has its strip, both buttons answer it, and it fits") {
+  View v(BuildPages(Shipped()));
+  Fake fk;
+  auto build = [&](float w, float h, float mx, float my, bool held, bool offer) {
+    Values val = fk.Make();
+    if (offer)
+      val.offers = {{"lighting.highlight_keep", "Keep highlights", "0", "New recommended setting", "Why", "lighting.highlight_keep=0"}};
+    return v.Build(At(w, h, mx, my, held), val);
+  };
+  for (float w : {1024.0f, 1366.0f, 2560.0f}) {
+    build(w, 768, -1, -1, false, false);
+    build(w, 768, -1, -1, false, false);
+    CHECK(v.HitRect("rec_use").w == 0);
+    const float card = v.HitRect("card:0").y;
+    const Frame f = build(w, 768, -1, -1, false, true);
+    CHECK(f.dropped == 0 && v.HitRect("card:0").y >= v.HitRect("rec_use").Bottom() && v.HitRect("card:0").y > card);
+    for (const Text& t : f.texts) CHECK_MSG(t.r.Right() <= w && t.r.Bottom() <= 768, t.text);
+    for (const char* id : {"rec_use", "rec_keep"}) {
+      const Rect r = v.HitRect(id);
+      build(w, 768, r.x + 5, r.y + 5, true, true);
+      bool got = false;
+      for (const Action& a : build(w, 768, r.x + 5, r.y + 5, false, true).actions)
+        got |= a.kind == (std::string(id) == "rec_use" ? Action::UseRec : Action::KeepRec) && a.id == "lighting.highlight_keep";
+      CHECK_MSG(got, id);
+    }
+  }
+}
+
 TEST_CASE("options: a switch that needs another one says which, and takes no clicks") {
   const std::vector<IniEntry> ini = Shipped();
   std::set<std::string> ids;

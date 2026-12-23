@@ -21,6 +21,7 @@ constexpr uint32_t kIvory = Bgr(0xEDE2C8), kTan = Bgr(0xC8B48C), kDim = Bgr(0x9A
 
 constexpr uint32_t kOffText = Bgr(0x6C665C);  // a control that needs another switch
 constexpr float kHeader = 66, kFooter = 62, kPad = 14;
+constexpr float kOffer = 58;  // the strip of a changed recommendation, under the header
 constexpr float kCardH = 52, kSubH = 32, kNumH = 36, kGap = 6;
 // The game's own button click. BG's GAM_09 is not in Torment: asking for it plays nothing.
 constexpr const char* kClick = "int_10";
@@ -157,7 +158,7 @@ Frame View::Build(const Input& in, const Values& v) {
   const float W = std::min(in.sw - 24, 1320.0f), H = std::min(in.sh - 24, 840.0f);
   const Rect panel{std::floor((in.sw - W) / 2), std::floor((in.sh - H) / 2), W, H};
   const Rect header{panel.x, panel.y, W, kHeader}, foot{panel.x, panel.Bottom() - kFooter, W, kFooter};
-  const float top = header.Bottom() + 10, bottom = foot.y - 6, body = bottom - top;
+  const float top = header.Bottom() + 10 + (v.offers.empty() ? 0 : kOffer + 8), bottom = foot.y - 6, body = bottom - top;
   const float sidew = W < 1100 ? 178 : 214;
   const Rect side{panel.x + kPad, top, sidew, body};
   const float rest = W - sidew - kPad * 4, mw = std::floor(rest * 0.45f);
@@ -240,6 +241,9 @@ Frame View::Build(const Input& in, const Values& v) {
           sound(kClick);
         } else if (h == "done") {
           f.actions.push_back({Action::Close, "", 0});
+        } else if ((h == "rec_use" || h == "rec_keep") && !v.offers.empty()) {
+          f.actions.push_back({h == "rec_use" ? Action::UseRec : Action::KeepRec, v.offers[0].id, 0});
+          sound(kClick);
         } else if (h == "window") {
           f.actions.push_back({Action::Window, "", 0});
           sound(kClick);
@@ -329,6 +333,21 @@ Frame View::Build(const Input& in, const Values& v) {
   if (pending) {
     const std::string t = pending == 1 ? Tx(T::panel_pending_one) : Txf(T::panel_pending_many, {std::to_string(pending)});
     text('R', {header.Right() - 30 - Approx(t, 13) - 40, band.y + band.h / 2 - 13, Approx(t, 13) + 40, 26}, kOrange, t);
+  }
+
+  // ---- a recommendation this build changed ----
+  if (!v.offers.empty()) {
+    const RecOffer& o = v.offers[0];
+    const Rect r{panel.x + kPad, header.Bottom() + 8, W - 2 * kPad, kOffer};
+    f.shapes.push_back(Sprite("stone", r, 0.42f));
+    Shape g = Fill({r.x + 3, r.y + 3, r.w - 6, r.h - 6}, 5, 0);
+    g.glow = 0x50E0B068, g.glow_w = 12, g.border = 0xA0E0B068, g.border_w = 1;
+    f.shapes.push_back(g);
+    const float bw = 130, tw = r.w - 2 * (bw + 10) - 40;
+    text('L', {r.x + 18, r.y + 8, tw, 20}, kIvory, o.head);
+    text('L', {r.x + 18, r.y + 30, tw, 20}, kTan, o.why);
+    button("rec_keep", {r.Right() - 14 - 2 * bw - 10, r.y + 10, bw, 38}, Tx(T::change_keep));
+    button("rec_use", {r.Right() - 14 - bw, r.y + 10, bw, 38}, Tx(T::change_use));
   }
 
   // ---- page list ----

@@ -625,8 +625,9 @@ TEST_CASE("tbc economy: AI turns end after acting or idling, never hang") {
   st = a.Feed(8, 0, false, 0);
   CHECK(st.end_turn);
   Economy idle(31, 51, false);
-  CHECK(!idle.Feed(14, 0, false, 0).end_turn);
-  auto n = idle.Feed(1, 0, false, 0);  // 15 ticks of thinking, nothing chosen: nudge, once
+  auto think = idle.Feed(17, 0, false, 0);  // a script pass comes every 16 ticks: no nudge before it had one
+  CHECK(!think.end_turn && !think.nudge);
+  auto n = idle.Feed(1, 0, false, 0);  // 18 ticks of thinking, nothing chosen: nudge, once
   CHECK(n.nudge && !n.end_turn);
   CHECK(!idle.Feed(19, 0, false, 0).nudge);
   CHECK(idle.Feed(1, 0, false, 0).end_turn);  // nudged, still nothing after 20 ticks
@@ -1175,6 +1176,35 @@ TEST_CASE("tbc items: the item takes the action, its own follow-up cast is not s
   Economy e(31, 51, true);
   e.Feed(1, 0, false, 3);
   CHECK(e.Feed(1, 0, false, 31).stop == Stop::NoAction || e.acting);  // Spell is no follow-up
+}
+
+TEST_CASE("tbc ai: a script's cast after its attack is a second action") {
+  for (const int gap : {0, 1, 3}) {  // the cast replaces the attack at once, or a few ticks after it ended
+    for (const uint16_t cast : {113, 181, 31}) {
+      Economy e(31, 51, false);
+      e.want_swings = 1;
+      for (int i = 0; i < 30; ++i) {
+        e.Feed(1, 0, false, 134);  // AttackReevaluate(target, 30)
+        if (i == 15) e.Swing();
+      }
+      for (int i = 0; i < gap; ++i) e.Feed(1, 0, false, 0);
+      CHECK(e.Feed(1, 0, false, cast).stop == Stop::NoAction);
+      CHECK(!e.acting);
+    }
+    // it never swung: the cast is the turn's action, and the only one
+    Economy f(31, 51, false);
+    f.want_swings = 1;
+    for (int i = 0; i < 30; ++i) f.Feed(1, 0, false, 134);
+    for (int i = 0; i < gap; ++i) f.Feed(1, 0, false, 0);
+    CHECK(f.Feed(1, 0, false, 113).stop == Stop::None);
+    CHECK(f.acting && f.action_used && f.act_action == 113);
+  }
+  // an AI's item still casts its own spell
+  Economy d(31, 51, false);
+  d.Feed(1, 0, false, 34);
+  d.Feed(1, 0, false, 0);
+  CHECK(d.Feed(1, 0, false, 113).stop == Stop::None);
+  CHECK(d.acting);
 }
 
 TEST_CASE("tbc onsets: presentation plays now, spells resolve, damage over time is clocked") {
@@ -2189,7 +2219,8 @@ TEST_CASE("tbc script timers: one round of timer time per round") {
   CHECK(c.Owe(75, 45) == 2 && c.debt == 0);
   CHECK(c.Owe(75, 68) == 0 && c.debt == 7);   // 7 ticks carried
   CHECK(c.Owe(75, 67) == 1 && c.debt == 0);   // 7 + 8 = 15 -> 1 s
-  CHECK(c.Owe(75, 200) == 0 && c.debt == 0);  // a long turn (its spell landing) owes nothing
+  CHECK(c.Owe(75, 200) == 0 && c.debt == 0);  // a long turn owes nothing ...
+  CHECK(c.Owe(75, 15) == 4 && c.debt == 0);   // ... but one that cast after 15 ticks and then stood frozen does
 }
 
 TEST_CASE("tbc economy: no nudge while a step's variable waits behind its Wait") {

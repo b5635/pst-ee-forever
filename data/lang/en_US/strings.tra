@@ -34,6 +34,15 @@
 @panel.star_note = ~* takes effect after a restart of the game~
 @panel.button = ~PST Forever~
 
+// ---- change
+@change.head = ~New recommended setting: {0} is now {1}. Yours is {2}.~
+@change.on = ~on~
+@change.off = ~off~
+@change.use = ~Use it~
+@change.keep = ~Keep mine~
+@change.told = ~PST Forever: a recommended setting has changed. You can take it or keep yours under Options, PST Forever.~
+@change.highlight_keep = ~It made pale skin, bone and metal shine at night.~
+
 // ---- win: the options window (pst_forever_config.exe)
 @win.need_voice = ~The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.~
 @win.need_lighting = ~The lighting download isn't installed (no light data in pst_forever\assets\lighting), so this has nothing to light yet.~
@@ -60,6 +69,9 @@
 @win.click_to_show = ~  (click to show)~
 @win.upd_out = ~PST Forever {0} is out. You have {1}.~
 @win.upd_notes = ~What's new~
+@win.upd_since = ~What's new since {0}~
+@win.upd_more = ~and {0} more~
+@win.upd_github = ~Open on GitHub~
 @win.upd_later = ~Later~
 @win.upd_now = ~Update now~
 @win.upd_downloading = ~Downloading {0}...~
@@ -776,6 +788,12 @@ The portraits grow to match: the column on the left, or the classic bottom bar, 
 
 64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Sounds~
+@opt.sound.same_sound_once.title = ~No stacked sounds~
+@opt.sound.same_sound_once.blurb = ~When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over itself.~
+@opt.sound.same_sound_once.details = ~This only looks at the exact same sound file.
+
+- Different sounds still play together, up to the "Sounds at once" limit.
+- Looping background sounds, like two fires in one room, are left alone.~
 @opt.action_wasd.title = ~WASD camera keys~
 @opt.action_wasd.blurb = ~W A S D scroll the camera. The keys that were on those letters move: Mage Spells to B, Character Stats to R, Attack to F, Always Run to Z. Everything else stays put.~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~Disable cosmetic attacks~
@@ -1083,6 +1101,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.voice.narration_bestiary = ~New creatures and companions in the bestiary, and their entries when they grow.~
 @ini.voice.narration_delay_ms = ~How long a new entry waits before it is read, in milliseconds (the game's "Journal updated" line comes first).~
 @ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
+@ini.sound.same_sound_once = ~Each sound plays once at a time: when the same sound file starts again, the copy still playing is cut. A spell that hits ten creatures is then as loud as one that hits one. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~

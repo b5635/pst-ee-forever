@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// core/rec_changes.h: a changed recommendation is offered once, to players still on the old one.
+#include <fstream>
+#include <map>
+#include <sstream>
+
+#include "core/rec_changes.h"
+#include "mini_test.h"
+
+using namespace pstf;
+
+namespace {
+std::vector<IniEntry> ShippedIni() {
+  std::ifstream f(PSTF_SOURCE_DIR "/data/pst_forever.ini", std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return ParseIniEntries(ss.str());
+}
+}  // namespace
+
+TEST_CASE("recommended changes: offered on the old value only, until answered") {
+  const auto ini = ShippedIni();
+  std::map<std::string, std::string> val{{"lighting.highlight_keep", "60"}};
+  auto get = [&](const std::string& id) { return val[id]; };
+  auto offers = RecOffers(RecChanges(), ini, get, "");
+  CHECK(offers.size() == 1);
+  CHECK(offers[0].id == "lighting.highlight_keep" && offers[0].value == "0" && offers[0].name == "Keep highlights");
+  CHECK(offers[0].head == "New recommended setting: Keep highlights is now 0%. Yours is 60%.");
+  CHECK(offers[0].mark == "lighting.highlight_keep=0" && !offers[0].why.empty());
+  const std::string answered = AddAnswer("other.key=1", offers[0].mark);
+  CHECK(answered == "other.key=1|lighting.highlight_keep=0");
+  CHECK(AddAnswer(answered, offers[0].mark) == answered);
+  CHECK(RecOffers(RecChanges(), ini, get, answered).empty());                             // never again
+  CHECK(RecOffers(RecChanges(), ini, get, "lighting.highlight_keep=30").size() == 1);     // answered another change
+  for (const char* v : {"0", "40"}) {  // has it already (a new install), or picked their own
+    val["lighting.highlight_keep"] = v;
+    CHECK(RecOffers(RecChanges(), ini, get, "").empty());
+  }
+  CHECK(MarkFor(RecChanges(), ini, "lighting.highlight_keep") == offers[0].mark);
+  CHECK(MarkFor(RecChanges(), ini, "lighting.ambient").empty());
+}
+
+TEST_CASE("recommended changes: every row is a shipped key with a new default and a name") {
+  const auto ini = ShippedIni();
+  for (const RecChange& c : RecChanges()) {
+    const auto offers = RecOffers(RecChanges(), ini, [&](const std::string& id) { return id == c.id ? c.old : ""; }, "");
+    CHECK_MSG(offers.size() == 1 && offers[0].name != c.id, c.id);
+  }
+}

@@ -12,6 +12,7 @@ local RES, CHANNEL = 'VV828', 14  -- PST Revoiced's corpse line, several seconds
 local function note(s) PSTF_Note(s) end
 local function fail(msg) note('TEST FAIL: ' .. msg) pstfDlgTest = nil end
 local function now() return Infinity_GetClockTicks() end
+PSTF_SameSound(0)  -- this test fills the mixer with copies of one sound; same_sound_once would cut them
 local phase, t, round = 'start', now(), 1
 
 local function fill()

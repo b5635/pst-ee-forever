@@ -139,6 +139,7 @@ struct Turn {
   SpellHoldClock spell_hold;
   SettleClock settle;             // the pause after its spell ([tbc] spell_pause_ms)
   int turn_casts = 0;             // its cast count seen so far this turn
+  int start_casts = 0;            // its cast count when its turn began
   int32_t nudged = -1;            // AI creature we ordered this turn (its interrupt is restored)
   uint16_t nudge_action = 0xFFFF;  // ... the action and path last logged for it
   bool nudge_path = false;
@@ -161,6 +162,7 @@ struct Turn {
   int refunds = 0;                // spent Spells handed back this turn
   int lead_skips = 0;             // Waits skipped before its action this turn
   bool freeze_ai = false;         // the AI's turn is over (spell still landing): no ProcessAI
+  uint32_t script_ticks = 0;      // ticks of this turn its script (and so its script timers) ran: not while freeze_ai
   bool keep_current = false;      // its turn ended at a second action: that action and the queue wait for its next turn
   bool cast_live = false;         // its spell is being cast (CurrentSpell set)
   bool cast_done = false;         // an AI's spell went off this turn: one cast per turn
@@ -1304,7 +1306,7 @@ void StopTurn() {
       }
     }
     if (g.script_timers) {
-      const int s = g.timer_clock[prev].Owe(g.effect_round_ticks, g.econ.total);
+      const int s = g.timer_clock[prev].Owe(g.effect_round_ticks, g.script_ticks);
       g.timer_owed[prev] += s;
     }
     const auto timers = engine::ScriptTimers(prev);
@@ -1471,6 +1473,7 @@ void BeginTurn(int32_t next) {
   g.econ.instant_free = g.instant_free;
   g.econ.stranded_end = g.stranded_end;
   g.turn_casts = g.cast_feedback ? engine::SpellCasts(next) : 0;
+  g.start_casts = g.turn_casts;
   g.preview_goal = {-1, -1};
   // Not the player's to command (the engine's own rule): what the engine queued for it (Panic's flight) stays.
   g.unsettled = g.turn_lock && !g.confused && slot >= 0 && !g.auto_party && engine::Orderable(next) == 0;
@@ -4791,11 +4794,19 @@ void ActingTick(uint32_t dt, uint32_t now) {
   uint16_t fed = g.items && engine::TookItemAction(cur) && IsIdleAction(s.action) ? 34 : s.action;
   if (!g.econ.party) g.econ.engine_driven = g.confused || EngineDrivesAi(engine::SpriteState(cur));
   TakeControl(cur, s);
+  // A spell of its own went off this turn. A ForceSpell never sets CurrentSpell, so cast_live misses it; its count may
+  // have gone up while the action still ran (turn_casts has it by then), so compare with the turn's start.
+  const bool cast_seen = g.cast_feedback && engine::SpellCasts(cur) > g.start_casts;
+  if (cast_seen && g.keep_queue && !g.econ.party && cur != g.nudged && g.econ.action_used && !g.cast_done &&
+      IsCastAction(g.econ.act_action) && !IsCastAction(s.action)) {
+    g.cast_done = true;
+    g.freeze_ai = true;
+    CLog("QUEUE", Name(cur) + ": its spell went off: its script waits for its next turn");
+  }
   // A Spell that ended without a cast (spent): its action comes back (economy.h Refund).
   if (g.keep_queue && !g.econ.party && cur != g.nudged && g.econ.action_used && !g.cast_done && !g.cast_live &&
       IsCastAction(g.econ.act_action) && IsCastAction(g.prev_action) && g.clog_action == s.action &&
-      !IsCastAction(s.action) && g.prev_action != 0xFFFF &&
-      !(g.cast_feedback && engine::SpellCasts(cur) > g.turn_casts) && g.refunds < 8) {
+      !IsCastAction(s.action) && g.prev_action != 0xFFFF && !cast_seen && g.refunds < 8) {
     ++g.refunds;
     g.econ.Refund();
     CLog("QUEUE", Name(cur) + ": its " + ActionName(g.prev_action) + " ended without a cast (spent): the action is not used");
@@ -4832,6 +4843,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   const bool refuse = ordered && !g.econ.acting && !g.econ.action_used && OrderTooFar(cur, s);
+  if (!g.freeze_ai) g.script_ticks += dt;
   EconomyStep st = g.econ.Feed(dt, moved, s.has_path, fed, pending);
   if (refuse) st.stop = Stop::OutOfMove;
   if (g_smart_paths && g_sw.detour.Active(cur) && !g.end_requested) {

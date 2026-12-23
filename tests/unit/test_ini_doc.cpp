@@ -91,6 +91,10 @@ TEST_CASE("ini doc: an upgrade drops retired keys and moves values still at an o
   CHECK(ParseIni(IniForBuild(hd, "[hires]\ncache_mb=6144\n"))["hires.cache_mb"] == "0");
   CHECK(ParseIni(IniForBuild(hd, "[hires]\ncache_mb=2048\n"))["hires.cache_mb"] == "2048");
   CHECK(ClassifyEntry("hires.cache_mb", "0") == IniKind::Int);
+  // Keep highlights went from 60 to 0: an old value stays (rec_changes.h offers the new one), and it stays a number.
+  const std::string hl = "[lighting]\n; help\nhighlight_keep=0\n";
+  CHECK(ParseIni(IniForBuild(hl, "[lighting]\nhighlight_keep=60\n"))["lighting.highlight_keep"] == "60");
+  CHECK(ClassifyEntry("lighting.highlight_keep", "0") == IniKind::Int);
 }
 
 TEST_CASE("ini doc: the shipped ini is a valid schema (every default valid, every key has help)") {

@@ -3359,6 +3359,7 @@ bool SetByName(const std::string& k, double v) {
   bool ok = true;
   if (k == "atmosphere") g_set.atmosphere = v != 0;
   else if (k == "atmosphere_strength") g_set.atmosphere_strength = float(v) / 100.0f;
+  else if (k == "highlight_keep") g_set.keep = float(v) / 100.0f;
   else if (k == "bloom") g_set.bloom = v != 0;
   else if (k == "bloom_strength") g_set.bloom_strength = float(v) / 100.0f;
   else if (k == "emissive") g_set.emissive = v != 0;
@@ -3430,7 +3431,7 @@ const char* const kLiveKeys[] = {
     "night_level", "night_light_gain", "dusk_warmth", "lightmap_night", "night_tint_luma", "key_shadow_strength",
     "sprite_normal_strength", "sprite_light_gain", "fx_boost", "fx_fringe", "bloom_passes", "baked_lights",
     "sprite_ao", "painted_glow", "painted_glow_gain", "anim_lights", "area_lights", "occlusion", "light_gain",
-    "ambient"};
+    "ambient", "highlight_keep"};
 
 void LiveSet(std::string_view id, int value) {
   const std::string k(id.substr(id.find('.') + 1));
@@ -3751,7 +3752,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.ambient = pct("lighting.ambient", 100, 0, 200);
   g_set.normal_strength = pct("lighting.normal_strength", 80, 0, 100);
   g_set.max_light = pct("lighting.max_light", 125, 100, 300);
-  g_set.keep = pct("lighting.highlight_keep", 60, 0, 100);
+  g_set.keep = pct("lighting.highlight_keep", 0, 0, 100);
   g_set.emissive = IniBool(ini, "lighting.emissive", true);
   g_set.emissive_keep = pct("lighting.emissive_keep", 80, 0, 100);
   g_set.bloom = IniBool(ini, "lighting.bloom", true);

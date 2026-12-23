@@ -6,7 +6,9 @@
 #pragma once
 #include <windows.h>
 
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "core/update_logic.h"
 
@@ -22,6 +24,10 @@ struct Status {
   pstf::ReleaseInfo rel;        // valid from Available on
   long long got = 0, total = 0; // download progress
   std::wstring error;           // Failed: what went wrong
+  // Every release since this build, newest first. The latest one's notes are there as soon as the state is Available;
+  // the ones between arrive a moment later from a second request (notes_done; it may fail, then only the latest shows).
+  std::shared_ptr<const std::vector<pstf::ReleaseNotes>> notes;
+  bool notes_done = false;
 };
 
 const char* Version();          // this build's version (the git tag it was built from)

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// [sound] same_sound_once: a sound that starts again cuts its earlier copy (hook in engine/sound.cpp).
 // [sound] max_voices. The mixer starts with 12 voices and is restarted with 8 by world map travel; when they are all in
 // use a new sound replaces one of lower priority or is never heard. We change the two numbers, the rest is the engine's.
 #include "modules/sound/sound_module.h"
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/lua.h"
@@ -44,6 +46,29 @@ int __cdecl LuaSoundVoices(engine::LuaState* L) {
 int __cdecl LuaPlaySound(engine::LuaState* L) {
   const std::string res = engine::LuaStringArg(L, 1);
   engine::LuaPushNumber(L, engine::PlaySoundFile(res.c_str(), static_cast<int>(engine::LuaNumberArg(L, 2, 0))));
+  return 1;
+}
+
+void LiveSameSound(std::string_view id, int v) {
+  engine::SetSameSoundCut(v != 0);
+  Log("sound: %.*s = %d", static_cast<int>(id.size()), id.data(), v);
+}
+
+// Probe: PSTF_SameSound([on]) -> on, hook in, copies cut so far, the last one's file.
+int __cdecl LuaSameSound(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) engine::SetSameSoundCut(engine::LuaNumberArg(L, 1, 1) != 0);
+  const engine::SameSoundStats s = engine::SameSoundState();
+  engine::LuaPushNumber(L, s.on && s.installed ? 1 : 0);
+  engine::LuaPushNumber(L, s.installed ? 1 : 0);
+  engine::LuaPushNumber(L, static_cast<double>(s.cuts));
+  engine::LuaPushString(L, s.last);
+  return 4;
+}
+
+// Probe: PSTF_SoundCopies(resref) -> how many voices play this file now (-1 = the hook is not in).
+int __cdecl LuaSoundCopies(engine::LuaState* L) {
+  const std::string res = engine::LuaStringArg(L, 1);
+  engine::LuaPushNumber(L, engine::CopiesPlaying(res.c_str()));
   return 1;
 }
 
@@ -98,6 +123,17 @@ void InstallSound(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundVoices", &LuaSoundVoices);
   dev::AddLuaFunction("PSTF_PlaySound", &LuaPlaySound);
   dev::AddLuaFunction("PSTF_SoundRestart", &LuaSoundRestart);
+  dev::AddLuaFunction("PSTF_SameSound", &LuaSameSound);
+  dev::AddLuaFunction("PSTF_SoundCopies", &LuaSoundCopies);
+  if (IniInt(ini, "sound.same_sound_once", 1) == 0) {
+    Log("sound: same_sound_once 0, copies of one sound play over each other");
+  } else if (engine::InstallSameSoundCut()) {
+    engine::SetSameSoundCut(true);
+    RegisterLive("sound.same_sound_once", &LiveSameSound);
+    Log("sound: a sound that starts again cuts its earlier copy (same_sound_once)");
+  } else {
+    Log("sound: AddSound differs from the manifest or OpenAL is missing; same_sound_once off");
+  }
   const int asked = IniInt(ini, "sound.max_voices", 0);
   const int n = VoiceLimit(asked);
   if (n == 0) {

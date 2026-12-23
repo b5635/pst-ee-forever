@@ -355,10 +355,5 @@ inline AiMove ChooseAiMove(const AiView& v) {
 // PST:EE ACTION.IDS: RunAwayFrom 29, RunAwayFromNoInterrupt 184, RunAwayFromNoInterruptNoLeaveArea 354,
 // RunAwayFromNoLeaveArea 355.
 inline bool IsFleeAction(uint16_t id) { return id == 29 || id == 184 || id == 354 || id == 355; }
-// Attack 3, GroupAttack 94, AttackNoSound 98, AttackOneRound 105, AttackReevaluate 134, RunningAttack 400,
-// RunningAttackNoSound 401.
-inline bool IsAttackAction(uint16_t id) {
-  return id == 3 || id == 94 || id == 98 || id == 105 || id == 134 || id == 400 || id == 401;
-}
 
 }  // namespace pstf::tbc

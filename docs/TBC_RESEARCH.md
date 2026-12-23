@@ -415,7 +415,7 @@ become 4 (no expiry during someone else's turn).
 
 ### 10.3 AI orchestration
 - Free actions (`IsIdleAction`): 0, 17, 30, 33, 36, 61, 63, 83, 84, 86, 130, 151, 262, 269, 292, 311, 342, 346, 368.
-- Nudge after 15 ticks with nothing chosen: `ClearAI`, `EvalAs(id, "Attack(PlayerN)")` (party slot 0 holds
+- Nudge after 18 ticks (a script pass comes every 16) with nothing chosen: `ClearAI`, `EvalAs(id, "Attack(PlayerN)")` (party slot 0 holds
   the creature for that synchronous `C:Eval`), SetInterrupt(FALSE) set directly (sprite +0x560 bit 31,
   ExecuteAction case 86 win 14040CDA9; ProcessAI clears it when the queue is empty). Gives up after 20
   idle ticks.
@@ -460,6 +460,11 @@ become 4 (no expiry during someone else's turn).
   notes the user and the economy takes the action (UseItem = 34).
 - op146 makes the user `ForceSpell` (113) the item's spell: the economy saw a second action and stopped it
   (no Aid, no sparkle). `IsForcedCast` (113, 114, 181, 337) within 30 ticks of the action is the same action.
+  Not after an AI's attack: that `ForceSpell` is its script's next action (Encounters' casters: AttackReevaluate, then
+  ForceSpell when their timer runs out) and waits for its next turn. An attack that never swung gives its action to it.
+- A `ForceSpell` never showed up in `CurrentSpell` (in-game log, Tiefling Hexer), so `cast_live` misses it. Its cast is
+  known from the feedback count against the turn's start (`start_casts`); before that the action was refunded as "spent"
+  and the caster attacked as well.
 
 ### 11.4 Waits, walking in place, cursor mode, sight
 - Waits (63, 83, 85, 130, 200, 368, 410, 411) on AI turns: no action yet (also after walking or fleeing:

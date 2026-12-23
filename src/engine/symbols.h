@@ -162,6 +162,18 @@ inline constexpr uint8_t kInitSoundBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30
 constexpr uint32_t kRvaStartVoices = 0x4A3729, kRvaRestartVoices = 0x4A3504, kRvaInitSound = 0x4A34D0,
                    kRvaUninitSound = 0x4A62C0;  // same prologue bytes as InitSound
 constexpr uint32_t kOffMixerMaxVoices = 0x27A4, kOffMixerVoiceCount = 0x27C0;
+// --- one copy of each sound ([sound] same_sound_once) -----------------------------------------------------------
+// CSoundMixerImp::AddSound(CSound*)  lin 66F010, win 140495DB0 (mixer, sound): a new voice joins the mixer's list. The
+// only caller is CSoundImp::ExclusivePlay (lin 66AAF0, win 140494829), once the sound is audible, has a free voice and
+// its buffer, right before alSourcePlay. A sound already in the list plays again without it. Prologue: mov [rsp+10h],rsi;
+// push rdi; sub rsp,20h (10 bytes). CSoundImp: looping flag +0x58 (win CSound::GetLooping 1404949C4), CResRef +0x10,
+// source +0x68, buffer +0x6C. When a fire-and-forget CSound is destroyed its voice keeps only source and buffer
+// (CSoundMixerImp::TransferBuffer lin 66F070: SetSound(0), SetBuffer), so the name has to be read here.
+inline constexpr uint8_t kMixerAddSoundBytes[] = {0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83,
+                                                  0xEC, 0x20, 0x48, 0x8B, 0x39, 0x48, 0x8B, 0xF2};
+constexpr uint32_t kRvaMixerAddSound = 0x495DB0;
+constexpr size_t kMixerAddSoundCopy = 10;
+constexpr uint32_t kOffSoundImpLooping = 0x58;
 constexpr int kChannelNarration = 0, kChannelDialog = 7;  // lin CGameDialogEntry::Display SetChannel(7)
 constexpr int kChannelGui = 6;  // lin CBaldurEngine::PlayGUISound SetChannel(6, 0) (Infinity_PlaySound, win 140447AD0)
 
@@ -1870,6 +1882,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::SetListenPosition.mixer", kRvaSetListenMixer, kSetListenMixerBytes, "win 1401A05F7"),
     PSTF_SYM("CGameArea::SetListenPosition.jmp", kRvaSetListenJmp, kSetListenJmpBytes, "win 1401A0625"),
     PSTF_FN("CSoundMixer::SetListenPosition", kRvaMixerSetListen, kMixerSetListenBytes, "lin 66E110 / win 140496790"),
+    PSTF_SYM("CSoundMixerImp::AddSound", kRvaMixerAddSound, kMixerAddSoundBytes, "lin 66F010 / win 140495DB0"),
     PSTF_FN("CVoice::GetChannel", kRvaVoiceGetChannel, kVoiceGetChannelBytes, "lin 693C30 / win 1404B1190"),
     PSTF_SYM("InitializeServices.voices", kRvaStartVoices, kStartVoicesBytes, "lin 65C7C0 L46 / win 1404A3729"),
     PSTF_SYM("InitSound.voices", kRvaRestartVoices, kRestartVoicesBytes, "lin 65DEF0 L21 / win 1404A3504"),

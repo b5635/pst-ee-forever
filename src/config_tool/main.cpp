@@ -16,10 +16,11 @@
 //   --shot FILE.bmp     open the window, save a picture of it, exit. With: --page ID (start, combat, hd, light, fx, motion,
 //                       rolls, party, audio, game, advanced), --theme light|dark, --scroll PX, --search TEXT
 //                       --click X,Y (client px, repeatable): click there first, to test the layout
-//                       --open FEATURE (the details view of that feature, e.g. tbc.maneuvers), --adv (Advanced parts open)
+//                       --open FEATURE (the details view of that feature, e.g. tbc.maneuvers; whats_new = the update's
+//                       release notes, with env PSTF_FAKE_VERSION=v0.2.0), --adv (Advanced parts open)
 //   --bench FILE.txt    open the window (same --page/--size/--open/--scroll), run it --bench-ms MS (default 6000), write the
 //                       video decode and paint timings to FILE, exit
-//   --check-update      ask GitHub for the latest release and print it (exit 0, 6 = no answer)
+//   --check-update      ask GitHub for the latest release and print it and the notes since this build (exit 0, 6 = no answer)
 //   --install-zip FILE  install a release zip from disk into the game folder, as the update button does (exit 0 / 4)
 //   --version           print this build's version
 //   --check             print the install warnings (wrong Torment.exe, lighting on without its files)

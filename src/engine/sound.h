@@ -58,6 +58,19 @@ MixerVoices ReadMixerVoices();
 int FreeSoundSources();  // OpenAL sources the driver still gives (takes and returns them; 256 at most, -1 unknown)
 bool RestartSound();     // CChitin::UninitSound + InitSound, as world map travel does. Probe for tests.
 
+// One copy of each sound: when a sound starts, every voice still playing the same file is stopped first (rule:
+// modules/sound/sound_logic.h CutsEarlierCopy; looping sounds are left alone). The mixer frees a stopped voice as a
+// finished one. False = the manifest bytes differ, nothing hooked.
+bool InstallSameSoundCut();
+void SetSameSoundCut(bool on);
+struct SameSoundStats {
+  bool installed = false, on = false;
+  uint64_t cuts = 0;  // voices stopped so far
+  char last[9] = {};  // the last one's file
+};
+SameSoundStats SameSoundState();
+int CopiesPlaying(const char* resref);  // voices playing this file now (probe; -1 = no hook)
+
 // Cut-offs. CSoundMixer::ClearChannel: every voice on the channel stops (what CSound::Play itself does
 // for a type-3 channel before a new sound). False if the manifest bytes differ or there is no mixer.
 bool ClearChannelAvailable();

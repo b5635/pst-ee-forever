@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/ini_doc.h"
+#include "core/rec_changes.h"
 #include "core/install_check.h"
 #include "core/text_en.h"
 
@@ -87,6 +88,9 @@ void ProbeInstall(bool force = false);
 // The downloads and loaders alone (a few ms); true = something changed. The window asks again when it comes to the front.
 bool ProbeFiles();
 std::vector<std::string> CurrentWarnings();
+// Changed recommendations this player has not answered (core/rec_changes.h), by the values in the window now.
+std::vector<pstf::RecOffer> CurrentOffers();
+void AnswerOffer(const std::string& mark);  // never offered again
 
 // ---- the tool's own small settings (pst_forever\config_tool.ini) ----
 std::string UiGet(const char* key, const char* fallback);

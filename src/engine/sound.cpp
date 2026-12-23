@@ -13,6 +13,7 @@
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
 #include "modules/sound/listen_logic.h"
+#include "modules/sound/sound_logic.h"
 
 namespace pstf::engine {
 namespace {
@@ -31,6 +32,7 @@ constexpr size_t kImpResRef = 0x10;
 // CSoundImp OpenAL source id at +0x68, set by Play: win CSoundImp::Stop 140495AE0 "mov ecx,[rbx+68h]; ... call
 // cs:__imp_alSourceStop" (lin 66B490 L19 `alSourceStop()` with this+26 dwords as the test).
 constexpr size_t kImpSource = 0x68;
+constexpr size_t kImpBuffer = 0x6C;  // win CSoundImp::ExclusivePlay 140494765 "lea rdx,[rdi+6Ch]; call alGenBuffers"
 
 using SetChannelFn = int(__fastcall*)(void* snd, int channel, void* area);
 using SetResRefFn = void*(__fastcall*)(void* snd, const char* resref, int, int);
@@ -67,6 +69,7 @@ struct Al {
   void(__cdecl* getf)(uint32_t, int, float*) = nullptr;
   void(__cdecl* setf)(uint32_t, int, float) = nullptr;
   void(__cdecl* stop)(uint32_t) = nullptr;
+  char(__cdecl* is_source)(uint32_t) = nullptr;  // asks without leaving an AL error on a deleted id
   bool ok = false;
 };
 const Al& AlApi() {
@@ -78,7 +81,8 @@ const Al& AlApi() {
     a.getf = reinterpret_cast<decltype(a.getf)>(GetProcAddress(m, "alGetSourcef"));
     a.setf = reinterpret_cast<decltype(a.setf)>(GetProcAddress(m, "alSourcef"));
     a.stop = reinterpret_cast<decltype(a.stop)>(GetProcAddress(m, "alSourceStop"));
-    a.ok = a.geti && a.getf && a.setf && a.stop;
+    a.is_source = reinterpret_cast<decltype(a.is_source)>(GetProcAddress(m, "alIsSource"));
+    a.ok = a.geti && a.getf && a.setf && a.stop && a.is_source;
     return a;
   }();
   return al;
@@ -273,6 +277,71 @@ int VoicesOn(int channel) {
     void* v = *reinterpret_cast<void* const*>(node + 0x10);
     if (v && get(v) == channel) ++n;
   }
+  return n;
+}
+
+// --- one copy of each sound ---------------------------------------------------------------------------------------
+namespace {
+
+using AddSoundFn = void(__fastcall*)(void* mixer, void* snd);
+AddSoundFn g_add_sound = nullptr;
+SameSoundStats g_same;
+int g_same_logs = 40;
+
+sound::SoundLedger g_ledger;
+
+bool StillOurs(const sound::Voice& v) { return AlApi().is_source(v.source) && Ours({v.source, v.buffer}); }
+
+void __fastcall AddSoundDetour(void* mixer, void* snd) {
+  const uint64_t s = reinterpret_cast<uint64_t>(snd);
+  const uint64_t imp = PlausiblePtr(s) ? *reinterpret_cast<const uint64_t*>(s + kSoundImp) : 0;
+  if (PlausiblePtr(imp)) {
+    sound::Voice v;
+    std::memcpy(v.sound.res.data(), reinterpret_cast<const void*>(imp + kImpResRef), v.sound.res.size());
+    v.sound.looping = *reinterpret_cast<const int*>(imp + sym::kOffSoundImpLooping) != 0;
+    v.source = *reinterpret_cast<const uint32_t*>(imp + kImpSource);
+    v.buffer = *reinterpret_cast<const uint32_t*>(imp + kImpBuffer);
+    // kept up to date with the switch off too, so turning it on in game knows what plays
+    for (const sound::Voice& o : g_ledger.Add(v, StillOurs)) {
+      if (!g_same.on || AlGet(o.source, kAlSourceState) != kAlPlaying) continue;
+      AlApi().stop(o.source);  // the mixer drops it as a finished sound
+      ++g_same.cuts;
+      std::memcpy(g_same.last, v.sound.res.data(), v.sound.res.size());
+      if (g_same_logs > 0) {
+        --g_same_logs;
+        Log("sound: %s starts again, its earlier copy is cut", g_same.last);
+      }
+    }
+  }
+  g_add_sound(mixer, snd);
+}
+
+}  // namespace
+
+bool InstallSameSoundCut() {
+  if (g_same.installed) return true;
+  if (!AlApi().ok) return false;
+  for (const auto& s : sym::kAll) {
+    if (s.rva != sym::kRvaMixerAddSound) continue;
+    const uint64_t tramp = InlineHook(s, sym::kMixerAddSoundCopy, reinterpret_cast<void*>(&AddSoundDetour));
+    if (!tramp) return false;
+    g_add_sound = reinterpret_cast<AddSoundFn>(tramp);
+    g_same.installed = true;
+    return true;
+  }
+  return false;
+}
+
+void SetSameSoundCut(bool on) { g_same.on = on; }
+
+SameSoundStats SameSoundState() { return g_same; }
+
+int CopiesPlaying(const char* resref) {
+  if (!g_same.installed) return -1;
+  const sound::PlayingSound want = sound::NamedSound(resref);
+  int n = 0;
+  for (const sound::Voice& v : g_ledger.voices())
+    if (sound::SameFile(want, v.sound) && StillOurs(v) && AlGet(v.source, kAlSourceState) == kAlPlaying) ++n;
   return n;
 }
 

@@ -4,7 +4,7 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.3.0 - 2026-12-23
 
 ### Added
 - **Spell area preview.** While you aim a spell, a scroll or a charm, the ground it will cover is lit, everything
@@ -14,16 +14,29 @@ New ini keys get their defaults the next time the game starts or the options win
   New `[spellarea]` section: `preview`, `dim_outside`, `dark`, `marks`, all on the Combat page and live in game.
   The idea and the look come from tapahob's BG2RadarOverlay.
 
+- **You get told when a recommended setting changes.** An update never touches your settings, so until now you had no way
+  to know we suggest something else. Now both options windows show it at the top with "Use it" and "Keep mine", and the
+  game mentions it once in the message log. Pick either one and it won't come up again.
+- **See what's new before you update.** When a new version is out, the options window lists its main changes right there.
+  "What's new" opens the full notes in the window, for every version you skipped, not just the latest one.
+
 ### Changed
 - **A short pause after every spell.** Buff someone and the next turn used to start while the effect was still playing. Now
   the turn goes on for 2 seconds after a spell or item is done, and End Turn and new orders wait until then. Enemy spells
   get the same pause. Change the time with the "Pause after a spell or item" slider (`[tbc] spell_pause_ms`, 0 = no pause).
+- **The same sound no longer stacks up.** Since the sound limit went up, a blessing on the whole party played its sound once
+  per person, all on top of each other, and a fire spell on a crowd was just loud. Now when a sound starts again, the copy
+  still playing is cut. Only the exact same sound file counts, and looping background sounds are left alone.
+  `[sound] same_sound_once`, on by default, can be switched in game.
 - **A missed Ice Knife stays on the ground for 5 seconds**, or for one round in a turn-based fight: it melts when its
   caster's next turn starts. Anyone who comes near sets it off, your side too. The game's own time was 3 seconds per
   caster level, and in turn-based fights the knife held up its caster's turn and then did nothing in anybody else's.
   `[tbc] ice_knife`, on by default.
 
 ### Fixed
+- **Creatures no longer shine at night.** Pale skin, bone and metal kept most of their daytime brightness after dark, so
+  Morte, Dak'kon's head and Annah's armour looked lit from inside. That came from "Keep highlights" (`[lighting]
+  highlight_keep`), which is now 0 by default. If yours is still on the old 60, the options window offers you the new value.
 - **No more striped light on walls.** Ignus or a torch next to a curved wall lit it in vertical bright and dark stripes.
   The height maps behind the lighting had steps in them, and those are now smoothed in all areas. This one is in the
   lighting download, so get the new lighting pack too.
@@ -37,6 +50,13 @@ New ini keys get their defaults the next time the game starts or the options win
   creature behind it was checked as if it had one. Other mods that show text that way could hit it too.
 - **Turns follow the cards at the top.** When several party members stood next to each other in the turn order, they
   acted in party order instead of the initiative order the cards show. Now the next card is the next turn.
+- **Enemy casters no longer attack and cast in the same turn.** Some enemy spells were not
+  counted as the turn's action, so the caster still got its attack. It also got a free spell if one was ready right after its
+  attack. Now it's one or the other. The Tiefling Hexer in Planescape Torment: Encounters did this.
+- **Enemy casters get time to pick a spell.** An enemy that had not chosen anything after a second was told to attack. Its
+  script only looks around about once a second, so sometimes the order came first and a mage walked up and punched someone.
+- **Enemy spell timers no longer stop while a spell lands.** Many enemy casters wait a few seconds between spells. That time
+  stood still from the moment a spell went off until the turn ended, so they often missed their next cast and attacked.
 - **Casting a buff on yourself shows its name once.** The cast put "Armor" over your head, then the buff put it there
   again. Same for spells that work through a second spell of the same name.
 - **Confusion works in turn-based fights.** You could still give orders to a confused party member, attacks ordered
