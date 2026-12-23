@@ -96,3 +96,12 @@ TEST_CASE("mp patches: sizes and jump targets are PassCoop's") {
   CHECK(mp::kMpAnimColorsCave[n - 5] == 0xE9);
   CHECK(sym::kRvaMpCaveColors + n + mp::ReadRel32(&mp::kMpAnimColorsCave[n - 5]) == sym::kRvaMpAnimColorsSite + 19);
 }
+
+TEST_CASE("mp menu: after Forever's dialogue rolls renamed the reply click, the vote edit still lands") {
+  std::string ui = PstUi();
+  const std::string from = "worldScreen:OnDialogReplyClick(", to = "pstfDlgReplyClick(";
+  ui.replace(ui.find(from), from.size(), to);  // what modules/dlgroll's transform does first
+  const mp::MenuEdit e = mp::EditMenu(ui, true);
+  CHECK(e.skipped.empty());
+  CHECK(Has(e.text, "\t\t\tmpSuggested = {}\r\n\t\t\tpstfDlgReplyClick(dialogTable[worldPlayerDialogSelection].marker)"));
+}

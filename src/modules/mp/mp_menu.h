@@ -208,11 +208,13 @@ inline MenuEdit EditMenu(const std::string& ui, bool replace_popups) {
       r.done.push_back("getDialogRowClickable");
     }
   }
-  // dialogue: a click on a vote row sends the vote
+  // dialogue: a click on a vote row sends the vote. Forever's dialogue rolls (modules/dlgroll, its transform runs
+  // first) have already renamed the engine call to pstfDlgReplyClick: either form is the anchor.
   {
-    const std::vector<std::string> p = {"if(not getDialogRowClickable(worldPlayerDialogSelection)) then return end",
-                                        "worldScreen:OnDialogReplyClick(dialogTable[worldPlayerDialogSelection].marker)",
-                                        "worldPlayerDialogSelection = 0"};
+    std::vector<std::string> p = {"if(not getDialogRowClickable(worldPlayerDialogSelection)) then return end",
+                                  "worldScreen:OnDialogReplyClick(dialogTable[worldPlayerDialogSelection].marker)",
+                                  "worldPlayerDialogSelection = 0"};
+    if (FindAll(t, p).empty()) p[1] = "pstfDlgReplyClick(dialogTable[worldPlayerDialogSelection].marker)";
     const size_t a = once("dialogue list click", p);
     if (a != std::string::npos) {
       const size_t b = MatchAt(t, a, p);
@@ -261,11 +263,12 @@ inline MenuEdit EditMenu(const std::string& ui, bool replace_popups) {
       r.done.push_back("WORLD_DIALOG onOpen");
     }
   }
-  {  // world HUD: chat overlay and the Players button come and go with the action bar
+  {  // world HUD: chat overlay and the Players button come and go with the action bar (Forever's reveal button adds
+     // lines to the same handlers first: hence 4000, PassCoop's 2500 + room)
     const size_t w = t.find("name \"WORLD_ACTIONBAR\"");
     const size_t oi = w == std::string::npos ? w : t.find("openGemMenus(false)", w);
     const size_t ci = w == std::string::npos ? w : t.find("closeGemMenus(false)", w);
-    if (w == std::string::npos || oi == std::string::npos || ci == std::string::npos || ci <= oi || ci - w > 2500) {
+    if (w == std::string::npos || oi == std::string::npos || ci == std::string::npos || ci <= oi || ci - w > 4000) {
       r.skipped.push_back("WORLD_ACTIONBAR: open/close anchors not where expected");
     } else {
       t.insert(ci + std::string("closeGemMenus(false)").size(),

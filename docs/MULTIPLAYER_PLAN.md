@@ -29,7 +29,7 @@ UI.menu in override. Then pstcoop's list of fixes is the map for going from pass
 | `[mp] enabled` (default 0), options-window row | `data/pst_forever.ini`, `src/core/options_catalog.cpp` | done |
 | Module: refuses to run with `[party] enabled=1`, writes the fixes, appends the screens | `src/modules/mp/mp_module.*` | written, UNTESTED (not compiled with MSVC here) |
 | Fix bytes (PassCoop patches 1, 3, 4, 5) | `src/modules/mp/mp_patches.h`, manifest `"mp: ..."` in `src/engine/symbols.h` | unit-tested arithmetic; manifest bytes not yet checked by `pstf_verify` on the real exe |
-| PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`, 4 cases pass with g++) |
+| PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip; also after Forever's dialogue-roll rename) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`, 5 cases pass with g++) |
 | Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | written, UNTESTED (needs Windows PowerShell); output not committed |
 | Deploy copies `data/mp/mp_ui.menu` to `pst_forever\mp\` | `tools/deploy.ps1` | done |
 | Turn-based combat stays real time while `[mp] enabled=1` | `src/modules/tbc/tbc_module.cpp` (InstallTbc) | done (the Home key and the options panel cannot switch it back on) |
@@ -167,6 +167,49 @@ codes S0/AX; axes seen in game). PST's own bodies hold one weapon (the Nameless 
 
 Weapon names are by eye from rendered frames (HDS frames are DXT5 in zstd streams; the asset repo's
 `tools/halfsize.py` has the parser); the yuan-ti's C is a guess.
+
+## Character maker (BG/IWD style) for player two: design, not built
+
+Asked for 2026-12-23: a character maker like Baldur's Gate / Icewind Dale (pick race, class, stats, look, name),
+starting with player two's character.
+
+What the engine already has (evidence on this branch): the EE exe keeps BG's `CScreenCreateChar` (our
+`engine/party_sites.h` patches its `CancelMemorizeSpells` / `CheckDropSlot`), and PST:EE's UI.MENU keeps unfinished
+copies of BG's chargen menus (pstcoop found `CHARGEN_DIFFICULTY` half-done and had to fix its text and buttons for a
+multiplayer new game). PST's own creation is the Nameless One's stat screen only: no race, class or portrait steps,
+and PST's tables have one race.
+
+Two ways:
+
+- **A. Turn on BG's own chargen screens** (the way pstcoop did the lobby: menus built from BG2:EE's UI at build time,
+  never stored). Gets the whole BG flow, but every step reads BG tables PST lacks (races, kits, alignments, portraits,
+  sounds) and the screens assume BG's party model. Large and brittle.
+- **B. A Forever panel that builds the character** (recommended): one screen in Forever's own menu text, like the roll
+  panel and the options panel, that writes a creature with the engine's own actions. Works in single player too (a
+  custom eighth party member), and in multiplayer the lobby's Create Character opens it for that player's slot.
+
+Steps for B:
+1. `data/chargen/races.tsv`: body animation id, name, height, weapon codes it can show, starting stats and limits
+   (the "Player two's body" table above is the first draft: Nameless One body, skeletons, ghouls, wererat, modron,
+   abishai, Yuan-Ti, ported skeletons).
+2. A template CRE per race, made the way pst-encounters' port test does it (a PST creature with the animation id at
+   CRE offset 0x28 changed; ported bodies also need their INI, BAMs and an ANIMATE.IDS line).
+3. The panel: race, class (PST's fighter / mage / thief and their multi-class rows), abilities with point buy or
+   rolls (the roll panel's d20 art), portrait from PST's set, name. Pure rules in a header with unit tests, like
+   `lock_rules.h`.
+4. Spawn and join through the engine's own script actions (`CreateCreature`, then join the party), then stats and
+   class through the creature's own fields or opcodes, never a parallel rules engine (CLAUDE.md rule).
+5. Weapons: copies of PST weapons carrying the Baldur's Gate code the body has (pst-encounters' S0/AX method), and
+   usability flags per race.
+6. Multiplayer: hook the lobby's Create Character for a client's slot; the host builds the creature, then
+   `CMultiplayerSettings::SetCharacterControlledByPlayer` hands it over.
+7. Story limits to accept or solve: PST's dialogues, rebirth and party strips assume the Nameless One and the seven
+   companions (pstcoop's map above); a made character has no dialogue file, banter or rebirth.
+
+Also still to do from the first session: create `<home>\mpsave\default` at start (a joining client saves the
+host's game there and the engine does not make missing folders: PassCoop's finding), and a two-window helper for
+Forever (PassCoop copies the game folder and gives the copy its own `engine_name` in `engine.lua`; with Forever, link
+`pst_forever\assets` instead of copying the HD packs, and keep `Maximum Frame Rate` equal in both Baldur.lua files).
 
 ## Open questions
 
