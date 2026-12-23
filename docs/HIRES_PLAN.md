@@ -285,6 +285,17 @@ lower-class townie woman's stand, fidget and walk and the female zombie's stand 
 - Dropped: the version 1 shader on these (guide colours show along every edge: hue leak 36..67 against 4..17, measured by
   `tools/hires/recolor_sim.py`), and GemRB's way (live minus original palette added per nearest-neighbour index: staircase edges).
 
+Palette audit (`tools/hires/palette_audit.py`, 2026-12-22, the x2 files installed then): all 38 recoloured creatures in every
+palette a CRE or weapon gives them, 494 BAMs. No BAM is wrong overall (at most 8 % of a body is visibly off), no stale or missing
+file. What it found:
+- `segment()` files hair as skin in a few frames of the Prostitute (hair seen behind her arm), Merchant, Godsman, Thokola and
+  Githzerai: up to 23 x1 px, plain to see where hair and skin differ much (Siabha's green hair). A fix needs `build --force` only.
+- Dak'kon's and Annah's weapons come out lighter or darker than the original in some frames (right hue; 1 to 2 px wide blades).
+- The original's own: `DMS1HUMB` (upper-class man's fidget) is a grey picture with no key colours; the recolouring paints a few
+  specks on it.
+- Engine: colorN = V in F0xx.INI puts CRE colour byte N-1 on slot (V >> 4) & 7; the used slots are packed in order, 32 entries
+  each, and end at entry 255 (Unmarshal lin 48F300, DefineRanges lin 68CD50).
+
 Open:
 - Art: all 1,152 BAMs are in `farm.py` (`farm.py --status`), the party first.
 - Check in game: partly behind a wall, at night, fading / invisible, with a spell effect on him; first-use load hitches

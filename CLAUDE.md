@@ -1255,6 +1255,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `FAILED`, `built`). A code change in `sprites.py`/`effects.py`/`area_anims.py` counts for a running farm only after `--stop` and a new
   start; build-side changes need `<kind>.py build --force`. Every upscale is SeedVR2 7B, one latent per frame
   (`sprites.infer_each`): never feed an animation as a plain video, four frames share a latent and fast limbs smear.
+  Creature colours, HD against the original in every palette the game uses (CRE colour bytes, weapon colours; ~1 min):
+  `palette_audit.py [--who REGEX] [--only BAM] [--fixed] [--frames N] [--dir HDS_DIR] [--sheet OUT.png [--sort part]] [--sheet-of BAM:FRAME:ROW-ROW]`
+  (same python; run it after a sprite `build`; test `tests/tools/test_hires_palette.py`; results 2026-12-22 in HIRES_PLAN phase 3).
   Check what is done: `audit.py sprites|effects|anims|areas [--top N] [--sheet OUT.png]` (worst spots against the x1 art).
   Before a new recipe goes into a batch: `farm.py --kinds sample`, then `sample.py sheets DIR` (one direction of all 98 creatures).
 - HD creature sprites (`[hires] sprites`; `src/modules/hires/hires_sprites.cpp`, format
