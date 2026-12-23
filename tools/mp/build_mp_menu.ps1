@@ -81,6 +81,7 @@ try {
   if ($at -lt 0 -or $all.IndexOf($mark, $at + 1) -ge 0) { throw "split mark not found once in PassCoop's output" }
   $tail = $all.Substring($at + $mark.Length).TrimStart("`r", "`n")
   $out = Join-Path $repo 'data\mp\mp_ui.menu'
+  New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null  # not in a fresh clone
   [IO.File]::WriteAllText($out, $tail, $lat)
   Copy-Item (Join-Path $tmp 'build\NOPORTLS.BMP') (Join-Path $repo 'data\override\NOPORTLS.BMP') -Force
   "wrote $out ($($tail.Length) bytes) and data\override\NOPORTLS.BMP"
