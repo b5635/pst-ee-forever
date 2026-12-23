@@ -376,3 +376,6 @@
 140331920	CScreenInventory::DrinkPotion(int)	3F86D0
 140330940	CScreenInventory::ApplyItemOnSprite(int,int,Item_ability_st const*,CAIObjectType &,CItem *)	3F82B0
 14041E720	CGameSprite::Orderable(int)	4A1F30
+140486420	CResRef::CResRef(char const*)	6757A0
+14039D8D0	CGameAnimationType::SetAnimationType(ushort,uchar *,ushort,AnimColorData *,bool)	49B3A0
+140225910	CLUAConsole::Eval(CString,int)	27BFE0

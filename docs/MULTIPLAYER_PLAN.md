@@ -1,7 +1,7 @@
 # Multiplayer: plan and research
 
-Status: **prototype, not run in game yet** (branch `multiplayer-prototype`, 2026-12-23). The code builds on the
-evidence below; every step marked UNTESTED needs a run. Start at "How to try it".
+Status: **prototype** (branch `multiplayer-prototype`, 2026-12-23). It builds with MSVC and its bytes match the exe; what
+has run in game is under "Test results". Every step marked UNTESTED needs a run. Start at "How to try it".
 
 ## The short version
 
@@ -27,10 +27,10 @@ UI.menu in override. Then pstcoop's list of fixes is the map for going from pass
 | Piece | Where | State |
 |---|---|---|
 | `[mp] enabled` (default 0), options-window row | `data/pst_forever.ini`, `src/core/options_catalog.cpp` | done |
-| Module: refuses to run with `[party] enabled=1`, writes the fixes, appends the screens | `src/modules/mp/mp_module.*` | written, UNTESTED (not compiled with MSVC here) |
-| Fix bytes (PassCoop patches 1, 3, 4, 5) | `src/modules/mp/mp_patches.h`, manifest `"mp: ..."` in `src/engine/symbols.h` | unit-tested arithmetic; manifest bytes not yet checked by `pstf_verify` on the real exe |
-| PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip; also after Forever's dialogue-roll rename) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`, 5 cases pass with g++) |
-| Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | written, UNTESTED (needs Windows PowerShell); output not committed |
+| Module: refuses to run with `[party] enabled=1`, writes the fixes, appends the screens | `src/modules/mp/mp_module.*` | builds with MSVC 2019 |
+| Fix bytes (PassCoop patches 1, 3, 4, 5) | `src/modules/mp/mp_patches.h`, manifest `"mp: ..."` in `src/engine/symbols.h` | unit-tested; `pstf_verify` accepts all four on the real exe; the routines' space checked by `tests/tools/test_mp_patches.py` |
+| PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip; also after Forever's dialogue-roll rename) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`) |
+| Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | runs; output committed, its Lua compiled by `test_lua_syntax.cpp`. No "PST hook" error, it only had to create `data\mp` first |
 | Deploy copies `data/mp/mp_ui.menu` to `pst_forever\mp\` | `tools/deploy.ps1` | done |
 | Turn-based combat stays real time while `[mp] enabled=1` | `src/modules/tbc/tbc_module.cpp` (InstallTbc) | done (the Home key and the options panel cannot switch it back on) |
 | PassCoop sources, unchanged, with its licence | `third_party/passcoop/` | done |
@@ -91,10 +91,17 @@ orders. Anything a Forever module decides on one machine alone is a desync risk.
 | 4 | 0x486420, 64 bytes | upper-casing resref copy with a NULL source (double click on an inventory slot) | whole function rewritten |
 | 5 | 0x225AF7 -> routine at 0x61BFB0 | chat barks (DisplayStringHeadNoLog on a party slot) waited behind a fighter's action queue | call + routine |
 
-To do before trusting them: confirm each function with `python -P tools/re.py code` on both sides (PassCoop gives
-descriptions, not names), add the names to `resources/re/win/manual_names.tsv`, and check the .text section's
-VirtualSize covers 0x61BE80..0x61C000 (the routines are written in memory, so that page must be mapped; it is the
-page .text ends in, so it should be).
+Confirmed on both sides (2026-12-23, names in `resources/re/win/manual_names.tsv`):
+
+| # | Function | Linux | Windows |
+|---|---|---|---|
+| 1 | `CResRef::operator==(char const*)` | 6764C0 | 1404866E0 |
+| 3 | `CGameAnimationType::SetAnimationType`, case 0xF000: the call of `CGameAnimationTypePlanescapeCharacter`'s constructor (win 140380400) | 49B3A0 | 14039D8D0 (site +0x624) |
+| 4 | `CResRef::CResRef(char const*)` | 6757A0 | 140486420 |
+| 5 | `CLUAConsole::Eval(CString,int)`: the virtual `InsertAction` (+0x110) that queues each parsed action; the routine calls `CGameAIBase::DisplayString` (win 14017C380) for action 388 instead | 27BFE0 | 140225910 (site +0x1E7, in the chunk at 1402259A0) |
+
+.text's VirtualSize ends at exactly 0x61BE80 and its last page at 0x61C000, so the routines' space is mapped; it is empty
+on disk.
 
 ## From passenger co-op to real co-op: pstcoop's map (3.1.4 x86, re-find every site on 3.2.2 x64)
 

@@ -1125,24 +1125,27 @@ constexpr uint32_t kRvaProjectilesLo = 0x260000, kRvaProjectilesHi = 0x28A000, k
 
 // --- multiplayer engine fixes (modules/mp, docs/MULTIPLAYER_PLAN.md) ------------------------------
 // Ported from PSTEE-PassCoop 1.0.0 (prwockle, MIT, src/patch_exe.ps1), which patched a copy of this same exe; here
-// the same bytes are written in memory. Not yet confirmed with tools/re.py: the names are PassCoop's descriptions.
-// 1) the 8-char case-insensitive resref compare (whole function, 98 bytes; the head is the manifest, +0x61 is its ret).
+// the same bytes are written in memory. Each function was read on both sides (Linux names, Windows code) before use.
+// 1) CResRef::operator==(char const*), the 8-char case-insensitive compare (whole function, 98 bytes; the head is the manifest, +0x61 is its ret).
 inline constexpr uint8_t kMpResrefCompareBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x8B, 0xDA, 0x33, 0xC0, 0x48,
                                                     0x2B, 0xD9, 0x4C, 0x8B, 0xD1, 0x46, 0x0F, 0xBE, 0x04, 0x13};
-// 3) a Planescape animation (0xF000+) rebuilt without its colour description when the host saves (call site, 19 bytes).
+// 3) CGameAnimationType::SetAnimationType, case 0xF000: its call of the CGameAnimationTypePlanescapeCharacter constructor
+// (win 140380400) with no AnimColorData, when a client rebuilds an animation while the host saves (19 bytes).
 inline constexpr uint8_t kMpAnimColorsSiteBytes[] = {0x48, 0x8B, 0xC8, 0x48, 0x89, 0x6C, 0x24, 0x20, 0x4C, 0x8B,
                                                      0xC6, 0x0F, 0xB7, 0xD7, 0xE8, 0xF9, 0x24, 0xFE, 0xFF};
-// 4) the 8-char upper-casing resref copy (whole function + padding, 64 bytes).
+// 4) CResRef::CResRef(char const*), the 8-char upper-casing copy (whole function + padding, 64 bytes).
 inline constexpr uint8_t kMpResrefCopyBytes[] = {
     0x33, 0xC0, 0x45, 0x33, 0xC9, 0x48, 0x89, 0x01, 0x48, 0x2B, 0xD1, 0x4C, 0x8B, 0xC1, 0x66, 0x90,
     0x42, 0x0F, 0xB6, 0x04, 0x02, 0x84, 0xC0, 0x74, 0x1C, 0x41, 0x88, 0x00, 0x3C, 0x60, 0x76, 0x09,
     0x3C, 0x7B, 0x73, 0x05, 0x2C, 0x20, 0x41, 0x88, 0x00, 0x41, 0xFF, 0xC1, 0x49, 0xFF, 0xC0, 0x41,
     0x83, 0xF9, 0x08, 0x72, 0xDB, 0x48, 0x8B, 0xC1, 0xC3, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
-// 5) the console's DisplayStringHeadNoLog queueing (chat barks in combat; 12 bytes).
+// 5) CLUAConsole::Eval(CString,int): the virtual InsertAction call (+0x110) that queues each parsed action on the party member
+// (12 bytes). Our routine runs action 388 DisplayStringHeadNoLog through CGameAIBase::DisplayString (win 14017C380) at once.
 inline constexpr uint8_t kMpBarkQueueBytes[] = {0x48, 0x8B, 0x01, 0x48, 0x8B, 0xD7, 0xFF, 0x90, 0x10, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaMpResrefCompare = 0x4866E0, kRvaMpAnimColorsSite = 0x39DEF4, kRvaMpResrefCopy = 0x486420;
 constexpr uint32_t kRvaMpBarkQueue = 0x225AF7;
-// The zero tail of .text PassCoop puts its routines in (0x61BE80..0x61C000; patch 2's cave at 0x61BE80 is unused here,
+// The zero tail of .text (VirtualSize ends at 0x61BE80, its last page at 0x61C000: mapped; tests/tools/test_mp_patches.py)
+// PassCoop puts its routines in (0x61BE80..0x61C000; patch 2's cave at 0x61BE80 is unused here,
 // engine/floater_owner.h already guards that read).
 constexpr uint32_t kRvaMpCaveColors = 0x61BF20, kRvaMpCaveBark = 0x61BFB0, kRvaMpCaveEnd = 0x61C000;
 
@@ -2196,10 +2199,10 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.scrollDest", kRvaAreaDestRead, kAreaDestReadBytes, "lin 1BB560 / win 14019E5F2"),
     PSTF_SYM("CGameArea::Render.scrollSpeed", kRvaAreaSpeedRead, kAreaSpeedReadBytes, "lin 1BB560 / win 14019E687"),
     PSTF_SYM("CGameArea::Render.floatMsg", kRvaFloatMsgCall, kFloatMsgCallBytes, "lin 1BB560 L445 / win 14019EAC7"),
-    PSTF_SYM("mp: resref compare (NULL-safe)", kRvaMpResrefCompare, kMpResrefCompareBytes, "PassCoop patch 1 / win 1404866E0"),
-    PSTF_SYM("mp: anim colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "PassCoop patch 3 / win 14039DEF4"),
-    PSTF_SYM("mp: resref copy (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "PassCoop patch 4 / win 140486420"),
-    PSTF_SYM("mp: bark queue", kRvaMpBarkQueue, kMpBarkQueueBytes, "PassCoop patch 5 / win 140225AF7"),
+    PSTF_SYM("mp: CResRef::operator== (NULL-safe)", kRvaMpResrefCompare, kMpResrefCompareBytes, "lin 6764C0 / win 1404866E0; PassCoop patch 1"),
+    PSTF_SYM("mp: SetAnimationType.colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "lin 49B3A0 / win 14039D8D0 +624; PassCoop patch 3"),
+    PSTF_SYM("mp: CResRef::CResRef (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "lin 6757A0 / win 140486420; PassCoop patch 4"),
+    PSTF_SYM("mp: CLUAConsole::Eval.bark queue", kRvaMpBarkQueue, kMpBarkQueueBytes, "lin 27BFE0 / win 140225910 +1E7; PassCoop patch 5"),
     PSTF_SYM("CFloatMessage::Render.owner", kRvaFloatMsgOwnerCall, kFloatMsgOwnerCallBytes, "lin 5AE410 / win 140161EFD"),
     PSTF_SYM("CGameSprite::AddBlood", kRvaAddBlood, kAddBloodBytes, "lin 50D8F0 / win 1403B83F0"),
     PSTF_SYM("CGameArea::Render.tiles", kRvaTileRenderCall, kTileRenderCallBytes, "lin 1BB560 / win 14019E725"),
