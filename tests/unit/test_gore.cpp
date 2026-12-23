@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // gore: materials (RESDATA armor + hitmat.2da) and the hit particles (GemRB ScenePolish port).
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #include "mini_test.h"
@@ -42,6 +44,37 @@ TEST_CASE("gore: materials from RESDATA armor and hitmat.2da rows") {
   CHECK(MaterialFromName("armored_bone", &m) && m == Material::ArmoredBone && !MaterialFromName("GLASS", &m));
   CHECK(Bleeds(Material::Armored) && Sparks(Material::Armored) && !Bleeds(Material::Hollow) && Sparks(Material::Hollow));
   CHECK(!Bleeds(Material::Bone) && !Sparks(Material::Bone));
+}
+
+TEST_CASE("gore: the shipped hitmat.2da knows the BG2 / IWD bodies of Planescape Torment: Encounters") {
+  const std::string root = PSTF_SOURCE_DIR;
+  const auto read = [&](const char* name) {
+    std::ifstream f(root + "/data/" + name);
+    return std::string(std::istreambuf_iterator<char>(f), {});
+  };
+  MaterialTable t;
+  CHECK(ParseHitmat(read("hitmat.2da"), &t));
+  ParseArmorList(read("hitarmor.tsv"), &t);
+  CHECK(t.Of(0x7300) == Material::Stone);
+  CHECK(t.Of(0x7301) == Material::Stone);
+  CHECK(t.Of(0x7320) == Material::Spirit);
+  CHECK(t.Of(0x7321) == Material::Spirit);
+  CHECK(t.Of(0xE240) == Material::Hollow);
+  CHECK(t.Of(0xE241) == Material::Hollow);
+  CHECK(t.Of(0xE242) == Material::Hollow);
+  CHECK(t.Of(0xE700) == Material::Leather);
+  CHECK(t.Of(0xE710) == Material::Armored);
+  CHECK(t.Of(0xE720) == Material::Armored);
+  CHECK(t.Of(0xEB00) == Material::Bone);
+  CHECK(t.Of(0xEB10) == Material::ArmoredBone);
+  CHECK(t.Of(0xEB20) == Material::Bone);
+  CHECK(t.Of(0xED00) == Material::Flesh);
+  CHECK(t.Of(0xED10) == Material::Flesh);
+  // PST's own bodies that share a low byte with them keep their material (the game's ids are 0xF000 + n)
+  CHECK(t.Of(0xF040) == Material::Flesh);    // townie, 0xE240
+  CHECK(t.Of(0xF041) == Material::Spirit);   // the Transcendent One, 0xE241
+  CHECK(t.Of(0xF020) == Material::Armored);  // Godsman guard, 0xEB20
+  CHECK(t.Of(0xF047) == Material::Hollow);   // Vhailor
 }
 
 TEST_CASE("gore: blood types and directions") {

@@ -474,7 +474,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Gore (`[gore]`, `src/modules/gore/`, GemRB ScenePolish port): `CGameSprite::AddBlood(dir, type)` hook; gushes 3/4/5,
   artery 6, exploding death 7 become material effects (RESDATA.INI `armor` per animation, `data/hitarmor.tsv` from
   `python -I tools/hitmat.py` - re-run after a mod changes RESDATA - refined by `data/hitmat.2da` ANIM/ARMOR rows; EE
-  animation ids go past 255, exact id first, then the low byte). Crits 10..17 keep their animation plus an
+  animation ids go past 255, exact id first, then the low byte). The BG2/IWD bodies of Planescape Torment: Encounters have
+  their own ANIM rows (decimal id, `ANIM57920` = 0xE240): without one the low byte picks an unrelated PST creature. Crits 10..17 keep their animation plus an
   exaggerated spray. Stains draw at the floor point (after `CInfinity::Render`, before objects: under the actors,
   lit by the lighting pass). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'gore: ok|TEST FAIL' -Close -Timeout 300`. Probes: `PSTF_GoreState()`,

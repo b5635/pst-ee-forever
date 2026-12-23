@@ -39,6 +39,8 @@ New ini keys get their defaults the next time the game starts or the options win
   in one. They get the creature lighting now too, and their weapons cast a shadow with them.
 - **Encounters skeletons and yuan-ti hold their weapons properly in HD.** Only the body was drawn in HD and it covered
   most of the weapon; what stuck out was the old low-res picture. No new download, the HD weapons were already in the pack.
+- **Animated armour from Planescape Torment: Encounters no longer bleeds.** It gives off sparks now, like Vhailor. The
+  mod's skeletons drop bone dust, earth elementals chip like stone and air elementals leave wisps.
 - **Blood and status effects stay behind walls.** When a creature stood behind a wall, its blood, poison drips, stun
   stars and run dust were drawn on top of the wall. They are now cut off where the creature is. Floor stains hide too.
 - **No more controls for someone you don't control** (issue #4). When a party member's turn comes up while they are
