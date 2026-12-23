@@ -230,20 +230,41 @@ uint32_t WallMask::Bits(float feet_x, float feet_y, float x0, float y0, float x1
     const Poly& p = g_walls.polys[i];
     if (p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1) continue;
     if (!WallCovers(R<uint8_t>(p.flags_at), p.a, p.b, fx, fy)) continue;
-    size_t b = std::find(used_.begin(), used_.end(), i) - used_.begin();
-    if (b == used_.size()) {
-      if (b >= 32) {
-        static bool logged = false;
-        if (!logged) Log("walls: over 32 polygons hide particles at once: the rest do not");
-        logged = true;
-        continue;
-      }
-      used_.push_back(i);
-    }
-    bits |= 1u << b;
+    const int b = BitOf(i);
+    if (b >= 0) bits |= 1u << b;
   }
   return bits;
 }
+
+int WallMask::BitOf(int polygon) {
+  const size_t b = std::find(used_.begin(), used_.end(), polygon) - used_.begin();
+  if (b < used_.size()) return int(b);
+  if (b >= 32) {
+    static bool logged = false;
+    if (!logged) Log("walls: over 32 polygons hide particles or block light at once: the rest do not");
+    logged = true;
+    return -1;
+  }
+  used_.push_back(polygon);
+  return int(b);
+}
+
+uint32_t WallMask::LightBits(float feet_x, float feet_y, float x0, float y0, float x1, float y1, float weight[32]) {
+  uint32_t bits = 0;
+  for (int i : view_) {
+    const Poly& p = g_walls.polys[i];
+    if (p.x1 < x0 || p.x0 > x1 || p.y1 < y0 || p.y0 > y1) continue;
+    const float k = WallShade(R<uint8_t>(p.flags_at), p.a, p.b, p.y1, feet_x, feet_y);
+    if (k <= 0.0f) continue;
+    const int b = BitOf(i);
+    if (b < 0) continue;
+    bits |= 1u << b;
+    weight[b] = k;
+  }
+  return bits;
+}
+
+unsigned WallMask::Texture() { return g_drawn ? g_tex : 0; }
 
 void WallMask::Render(const GlState& saved, const lighting::ViewMap& vm) {
   if (used_.empty()) return;

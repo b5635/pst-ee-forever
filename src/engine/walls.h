@@ -23,6 +23,12 @@ constexpr uint8_t kWallHover = 4;     // the first two vertices are only that li
 // FXRenderClippingPolys' test: does the polygon cover a sprite whose feet are at (x, y)? Without a baseline always, with
 // one when the feet are behind it (further up the screen). a, b = its first two vertices.
 bool WallCovers(uint8_t flags, WallPt a, WallPt b, int x, int y);
+// How much of the light carried by something standing at (x, y) the polygon keeps off its front, 0..1: the side we see
+// is lit only by what is in front of it. Fades in over the first kWallLightFade px behind the line, so a light walking past does
+// not snap. Without a line (an arch or roof overhead) only when it reaches down to the one under it: `bottom` = its lowest row.
+constexpr float kWallLightFade = 16.0f;
+constexpr float kWallLightBody = 60.0f;  // px over the feet: a polygon that ends above that is lit from below as before
+float WallShade(uint8_t flags, WallPt a, WallPt b, int bottom, float x, float y);
 // The outline as strips between two rows, none overlapping (even-odd, as CVidPoly::FillPoly fills it): x from l0 to r0 at
 // y0, from l1 to r1 at y1.
 struct WallStrip {
@@ -38,12 +44,16 @@ class WallMask {
   bool Begin(uint64_t area, const lighting::ViewMap& vm, int vw, int vh);
   // The bits of the polygons that hide something standing at (feet_x, feet_y) and drawn inside the rect (area px).
   uint32_t Bits(float feet_x, float feet_y, float x0, float y0, float x1, float y1);
+  // The polygons in the rect that keep a light at the feet point off their front: their bits, and per bit how much (WallShade).
+  uint32_t LightBits(float feet_x, float feet_y, float x0, float y0, float x1, float y1, float weight[32]);
   // Draws the polygons that got a bit and leaves the texture on unit 2. Call before the pass sets its own GL state:
   // the framebuffer, viewport and clear colour are put back from `saved`; program, blend and colour mask are the caller's.
   void Render(const GlState& saved, const lighting::ViewMap& vm);
   bool Used() const { return !used_.empty(); }
+  static unsigned Texture();  // the mask Render() drew last (framebuffer px), 0 = none
 
  private:
+  int BitOf(int polygon);  // -1 = all 32 taken
   std::vector<int> view_;  // the polygons in view that are switched on
   std::vector<int> used_;  // bit -> polygon
 };

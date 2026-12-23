@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The pure half of engine/walls.h.
 #include <algorithm>
+#include <cmath>
 
 #include "engine/walls.h"
 
@@ -15,6 +16,20 @@ bool WallCovers(uint8_t flags, WallPt a, WallPt b, int x, int y) {
   if (l.y == r.y) return y < l.y;
   if (l.x == r.x) return false;
   return int64_t(y - l.y) * (l.x - r.x) + int64_t(x - l.x) * (r.y - l.y) >= 0;
+}
+
+float WallShade(uint8_t flags, WallPt a, WallPt b, int bottom, float x, float y) {
+  if (flags & kWallOff) return 0.0f;
+  float behind;  // px
+  if (flags & kWallBaseline) {
+    const WallPt l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
+    if (l.x == r.x) return 0.0f;  // as WallCovers
+    const float dx = float(r.x - l.x), dy = float(r.y - l.y);
+    behind = ((x - float(l.x)) * dy - (y - float(l.y)) * dx) / std::sqrt(dx * dx + dy * dy);
+  } else {
+    behind = float(bottom) - (y - kWallLightBody);
+  }
+  return std::max(0.0f, std::min(1.0f, behind / kWallLightFade));
 }
 
 std::vector<WallStrip> WallStrips(const WallPt* v, int n) {

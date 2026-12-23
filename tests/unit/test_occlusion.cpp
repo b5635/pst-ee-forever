@@ -60,6 +60,22 @@ TEST_CASE("walls: a polygon covers what stands behind its line on the floor") {
   CHECK(!WallCovers(kWallOff, a, b, 150, 140));                  // a door in its other position
   CHECK(!WallCovers(kWallOff | kWallBaseline, a, b, 150, 140));
 }
+TEST_CASE("walls: a light behind a wall does not light the side we see") {
+  const WallPt a{0, 100}, b{90, 100};
+  CHECK(WallShade(kWallBaseline, a, b, 100, 40, 110) == 0.0f);  // in front: lights it
+  CHECK(WallShade(kWallBaseline, a, b, 100, 40, 100) == 0.0f);  // on the line: the fade starts
+  CHECK(WallShade(kWallBaseline, a, b, 100, 40, 92) == 0.5f);
+  CHECK(WallShade(kWallBaseline, b, a, 100, 40, 92) == 0.5f);   // the order of the two vertices does not matter
+  CHECK(WallShade(kWallBaseline, a, b, 100, 40, 50) == 1.0f);
+  const WallPt c{100, 200}, d{200, 100};                        // rising: the same side as WallCovers
+  CHECK(WallShade(kWallBaseline, c, d, 200, 120, 120) == 1.0f);
+  CHECK(WallShade(kWallBaseline, c, d, 200, 180, 180) == 0.0f);
+  CHECK(WallShade(kWallBaseline, {70, 0}, {70, 90}, 90, 0, 0) == 0.0f);
+  CHECK(WallShade(kWallOff | kWallBaseline, a, b, 100, 40, 50) == 0.0f);
+  CHECK(WallShade(0, a, b, 300, 40, 320) == 1.0f);  // an arch that comes down over his body
+  CHECK(WallShade(0, a, b, 268, 40, 320) == 0.5f);
+  CHECK(WallShade(0, a, b, 200, 40, 320) == 0.0f);  // a roof high above him is lit from below as before
+}
 
 TEST_CASE("walls: an outline becomes strips that cover it once") {
   // A U (not convex) and a bow tie (crosses itself at 50, 50).

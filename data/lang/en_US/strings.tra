@@ -976,6 +976,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.lighting.sprite_light_gain.text = ~In percent.~
 @row.lighting.sprite_occlusion.label = ~Creatures block light~
 @row.lighting.sprite_occlusion.text = ~Creatures block torches and spell lights behind them.~
+@row.lighting.wall_block.label = ~Walls block creature light~
+@row.lighting.wall_block.text = ~Ignus or a glowing creature behind a wall or under an arch does not light the side of it you see.~
 @row.lighting.key_shadow_blur.label = ~Shadow softness~
 @row.lighting.key_shadow_blur.text = ~0 = a hard pixel edge. 100 = soft, sharper at the feet than at the head.~
 @row.lighting.shadow_feet.label = ~Shadows start at the feet~
@@ -1174,6 +1176,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.lighting.buff_lights = ~Buff colour lights: creatures with a colour glow/pulse/fade effect or a buff's screen tint carry a light of that colour.~
 @ini.lighting.weapon_glow_gain = ~Glows held by equipped items (the pulse of magic weapons, e.g. Annah's daggers): a small light of one common weapon size (radius px) and strength (percent of buff_light_gain; 0 = none).~
 @ini.lighting.sprite_lighting = ~Phase 2. Creatures: per-pixel depth maps (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) give them shape under lights; their own LM tint is their ambient (stealth reads the LM unchanged). sprite_occlusion: creatures block dynamic lights (their shadows from torches and spells). key_shadows: projected silhouette along the area's key light (strength %, length %).~
+@ini.lighting.wall_block = ~A burning or glowing creature behind a wall or under an arch does not light the side of it you see.~
 @ini.lighting.key_shadow_blur = ~~~~~How soft the key shadow's edge is, percent: 0 = hard pixel edge, 100 = half a px at the feet, ~3 px at the head.~~~~~
 @ini.lighting.shadow_feet = ~Shadows start at the feet, wherever the pose puts them (off: they hang on one point between the feet).~
 @ini.lighting.shadow_fall = ~The shadow slides into the body when someone falls dead, and out again when they get up (needs shadow_feet).~

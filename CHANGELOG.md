@@ -24,6 +24,9 @@ New ini keys get their defaults the next time the game starts or the options win
 - **No more striped light on walls.** Ignus or a torch next to a curved wall lit it in vertical bright and dark stripes.
   The height maps behind the lighting had steps in them, and those are now smoothed in all areas. This one is in the
   lighting download, so get the new lighting pack too.
+- **Ignus no longer lights walls from behind.** When he stood under an arch or behind a wall, the side facing you lit up
+  as if he stood in front of it. Same for glowing creatures and the spell effects and hit flashes on them. `[lighting]
+  wall_block`, on by default.
 - **No more crash when you walk into a new area.** With the HD areas installed the game could close right as the next map
   came up, for example between floors in the Mortuary. It was a bug in how we load the HD map pages ahead of time.
 - **No more crash when an ambush starts.** With Planescape Torment: Encounters the game sometimes closed right as "You

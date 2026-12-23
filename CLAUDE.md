@@ -476,6 +476,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `height.bin`/`normal.bin` (mark `SMO1` in the header = done, ~3 min for all; run it after regenerating maps, before `pack_release.py --only
   lighting`); old maps in `build\backup\lighting_maps*`. The Encounters maps (AR95xx) too: also in `E:\pst-mapgen\lighting` and the asset repo
   (a copy of the tool is there; `--maps DIR --manifest FILE`). Test: `python -m pytest tests/tools/test_smooth_heights.py -q`. Save: 000700207 (AR0400).
+- Light behind walls (`[lighting] wall_block`; pure `WallShade` in `walls_logic.cpp`, `WallLightPass` in lighting_module.cpp): a light whose
+  creature's feet are known (`BakedLight::grounded`: creature, buff and flash lights, effects drawn at a creature's feet point) is kept off
+  the pixels of every WED wall polygon the feet are behind, faded in over 16 px. Baked, animation and hand area lights are left out (a painted torch is in
+  front of its wall), so are missiles. `WallMask::Render` needs the world viewport set first. Probe `PSTF_LightWalls()` -> lights behind a wall, largest
+  share, on. Test: `tools\launch.ps1 -Save 000700207 -Lua tests\ingame\wall_light.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'wall_light: ok|TEST FAIL' -Close -Timeout 90` (shots `logs\wall_light_*.bmp`).
 - Gore (`[gore]`, `src/modules/gore/`, GemRB ScenePolish port): `CGameSprite::AddBlood(dir, type)` hook; gushes 3/4/5,
   artery 6, exploding death 7 become material effects (RESDATA.INI `armor` per animation, `data/hitarmor.tsv` from
   `python -I tools/hitmat.py` - re-run after a mod changes RESDATA - refined by `data/hitmat.2da` ANIM/ARMOR rows; EE

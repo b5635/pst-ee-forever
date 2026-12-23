@@ -815,6 +815,8 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"lighting.sprite_normal_strength", "Creature shape strength", "How much depth shows on lit creatures."},
       {"lighting.sprite_light_gain", "Light on creatures strength", "In percent."},
       {"lighting.sprite_occlusion", "Creatures block light", "Creatures block torches and spell lights behind them."},
+      {"lighting.wall_block", "Walls block creature light",
+       "Ignus or a glowing creature behind a wall or under an arch does not light the side of it you see."},
       {"lighting.key_shadow_blur", "Shadow softness",
        "0 = a hard pixel edge. 100 = soft, sharper at the feet than at the head."},
       {"lighting.shadow_feet", "Shadows start at the feet", "Shadows follow each foot instead of hanging from one point."},

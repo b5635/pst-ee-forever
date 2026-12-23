@@ -34,6 +34,7 @@
 #include "engine/combat.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
+#include "engine/walls.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
@@ -70,7 +71,7 @@ struct Settings {
   // hand lights (vfxlight.tsv) and buff colour lights
   bool hand_lights = true, buff_lights = true;
   // phase 2: sprite buffer (depth maps), LM as the sprites' ambient, sprite occlusion, key-light shadows
-  bool sprite_lighting = true, sprite_occlusion = true, key_shadows = true, point_shadows = true,
+  bool sprite_lighting = true, sprite_occlusion = true, wall_block = true, key_shadows = true, point_shadows = true,
        shadow_fill = true, creature_shadows = false, shadow_feet = true, shadow_fall = true,
        shadow_jump = true, shadow_burning = true;
   float shadow_burning_strength = 0.7f;  // share of his own light a burning creature's shadow takes
@@ -104,7 +105,7 @@ int g_scene_w = 0, g_scene_h = 0, g_light_w = 0, g_light_h = 0;
 struct LightUni {
   int target, scene, height, normal, map, to_phys, light_pos, light_color, has_height, has_normals, occl_steps,
       occl_bias, occl_thick, texel, bump, normal_strength, debug, info, cov, sprites, sprite_occl, vp_origin,
-      sprite_gain, owner, sprite_shadow, lshadow, use_ls;
+      sprite_gain, owner, sprite_shadow, lshadow, use_ls, walls, wall_on, wall_w[8];
 } g_lu = {};
 struct CompUni {
   int scene, light, vp_origin, vp_size, mode, keep, max_light, emis, bloom, height, map, texel, has_height,
@@ -354,6 +355,21 @@ uniform float u_spriteShadow;  // how much a creature blocks the light (sprite_s
 uniform vec3 u_owner;  // owned light: owner x, feet y, 1 (lighting_logic OwnerSprite); 2 = unblocked; 0 none
 uniform sampler2D u_lshadow;  // this light's creature cut-out shadows (light-buffer px), when u_useLS = 1
 uniform int u_useLS;
+uniform sampler2D u_walls;   // engine WallMask (window px): a bit per wall polygon
+uniform int u_wallOn;
+uniform vec4 u_wallW[8];     // per bit: how much that polygon keeps this light off its front
+
+// The light's creature stands behind this wall: the side we see gets none of it.
+float wallShade(vec2 phys) {
+  if (u_wallOn == 0) return 0.0;
+  ivec4 t = ivec4(texelFetch(u_walls, ivec2(floor(phys + u_vpOrigin)), 0) * 255.0 + 0.5);
+  if (t == ivec4(0)) return 0.0;
+  float k = 0.0;
+  for (int c = 0; c < 4; ++c)
+    for (int b = 0; b < 8; ++b)
+      if ((t[c] & (1 << b)) != 0) k = max(k, u_wallW[c * 2 + b / 4][b - b / 4 * 4]);
+  return k;
+}
 
 bool spriteAt(ivec2 ip, out vec4 inf) {
   inf = vec4(0.0, -1.0, 0.0, 0.0);
@@ -445,6 +461,8 @@ void main() {
   if (dist >= 1.0) discard;
   float att = 1.0 - dist * dist;
   att *= att;
+  att *= 1.0 - wallShade(phys);
+  if (att <= 0.0) discard;
   if (u_occlSteps > 0) att *= occlusion(P, u_lightPos.xyz, -1e9, u_useLS == 0);
   // creatures' cut-out shadows from this light (point_shadows): whole figures, not the march's grainy band
   if (u_useLS == 1) att *= 1.0 - texelFetch(u_lshadow, ivec2(floor(gl_FragCoord.xy)), 0).r * u_spriteShadow;
@@ -1065,7 +1083,9 @@ bool SetUp() {
           gl.GetUniformLocation(lp, "u_spriteOccl"),   gl.GetUniformLocation(lp, "u_vpOrigin"),
           gl.GetUniformLocation(lp, "u_spriteGain"),   gl.GetUniformLocation(lp, "u_owner"),
           gl.GetUniformLocation(lp, "u_spriteShadow"), gl.GetUniformLocation(lp, "u_lshadow"),
-          gl.GetUniformLocation(lp, "u_useLS")};
+          gl.GetUniformLocation(lp, "u_useLS"),        gl.GetUniformLocation(lp, "u_walls"),
+          gl.GetUniformLocation(lp, "u_wallOn"),       {}};
+  for (int i = 0; i < 8; ++i) g_lu.wall_w[i] = gl.GetUniformLocation(lp, ("u_wallW[" + std::to_string(i) + "]").c_str());
   g_cu = {gl.GetUniformLocation(cp, "u_scene"),  gl.GetUniformLocation(cp, "u_light"),
           gl.GetUniformLocation(cp, "u_vpOrigin"), gl.GetUniformLocation(cp, "u_vpSize"),
           gl.GetUniformLocation(cp, "u_mode"),   gl.GetUniformLocation(cp, "u_keep"),
@@ -1406,6 +1426,21 @@ void Quad(float x0, float y0, float x1, float y1) {
   gl.End();
 }
 
+void Ground(BakedLight* l, float x, float y) {
+  l->grounded = true;
+  l->feet_x = x;
+  l->feet_y = y;
+}
+// An effect drawn at a creature's feet point is on that creature (its walls count); a missile in the air is not.
+void GroundEffect(const engine::EngineGlowDraw& d, float ox, float oy, BakedLight* l) {
+  if (!d.from_fx) return;
+  int n = 0;
+  const engine::EngineSpriteDraw* s = engine::SpriteDraws(&n);
+  for (int i = 0; s && i < n; ++i)
+    if (std::abs(s[i].anchor_x - d.anchor_x) <= 6 && std::abs(s[i].anchor_y - d.anchor_y) <= 6)
+      return Ground(l, float(s[i].anchor_x) + ox, float(s[i].anchor_y) + oy);
+}
+
 // This frame's glow draws (engine adapter, draw space) -> area rects with their table rows, and the
 // effect lights they make.
 // Buff colour lights: creatures in view with a colour glow effect (8/9/52/61) carry a light of that colour.
@@ -1437,6 +1472,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
           fy = float(shown_y);
         }
         out->push_back(CreatureLightAt(*h, fx, fy, t, g_set.hand_light_gain));
+        Ground(&out->back(), fx, fy);
         if (h->noshadow) g_noshadow.emplace_back(fx, fy);
         if (g_cl_trace_left > 0) {  // PSTF_LightCreatureTrace: one sample per drawn frame
           --g_cl_trace_left;
@@ -1470,6 +1506,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
       l.g = c.g;
       l.b = c.b;
       l.owned = true;
+      Ground(&l, l.x, l.y);
       out->push_back(l);
       ++g_buff_lights;
     }
@@ -1493,6 +1530,7 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
     g.h = float(d[i].h);
     if (const HandLight* h = g_set.hand_lights ? FindHandLight(g_hand, d[i].resref) : nullptr) {
       fixed.push_back(HandLightAt(*h, g, size_t(i), t, g_set.hand_light_gain));
+      GroundEffect(d[i], ox, oy, &fixed.back());
       ++g_hand_lights;
       continue;
     }
@@ -1510,6 +1548,7 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
       l.r *= float(d[i].tint & 0xFF) / 255.0f;
       l.g *= float(d[i].tint >> 8 & 0xFF) / 255.0f;
       l.b *= float(d[i].tint >> 16 & 0xFF) / 255.0f;
+      GroundEffect(d[i], ox, oy, &l);
       lights.push_back(l);
     }
   }
@@ -1542,6 +1581,7 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
       l.g = f.g * k;
       l.b = f.b * k;
       l.owned = true;
+      Ground(&l, l.x, l.y);
       fixed.push_back(l);
     }
     ++g_flash_lit_frames;
@@ -2389,6 +2429,41 @@ void SpriteCheck(int vx, int vy, int vw, int vh, const ViewMap& vm, float to_phy
       g_feet_seen);
 }
 
+// Which walls each light of the frame is behind, and their mask. Before LightPass: it changes the framebuffer.
+engine::WallMask g_wall;
+struct WallLit {
+  uint32_t bits = 0;
+  float w[32] = {};
+};
+std::vector<WallLit> g_wall_lit;  // per effect light
+int g_wall_blocked = 0;           // probe: lights a wall blocks this frame, and the strongest share
+float g_wall_most = 0;
+void WallLightPass(const engine::GlState& saved, uint64_t area, const ViewMap& vm, int vw, int vh,
+                   const std::vector<BakedLight>& fx) {
+  g_wall_lit.assign(fx.size(), WallLit{});
+  g_wall_blocked = 0;
+  g_wall_most = 0;
+  if (!g_set.wall_block || std::none_of(fx.begin(), fx.end(), [](const BakedLight& l) { return l.grounded; })) return;
+  if (!g_wall.Begin(area, vm, vw, vh)) return;
+  for (size_t i = 0; i < fx.size(); ++i) {
+    const BakedLight& l = fx[i];
+    if (!l.grounded) continue;
+    WallLit& s = g_wall_lit[i];
+    s.bits = g_wall.LightBits(l.feet_x, l.feet_y, l.x - l.radius, l.y - l.z - l.radius, l.x + l.radius,
+                              l.y - l.z + l.radius, s.w);
+    if (s.bits) ++g_wall_blocked;
+    for (float k : s.w) g_wall_most = std::max(g_wall_most, k);
+  }
+  if (g_wall_blocked) {
+    g_gl.Viewport(saved.viewport[0], saved.viewport[1], saved.viewport[2], saved.viewport[3]);  // SpritePass left its own
+    g_wall.Render(saved, vm);
+  }
+  static int logged = -1;
+  if (g_wall_blocked != logged)
+    Log("lighting: walls: %d creature light(s) behind a wall, kept off its front", g_wall_blocked);
+  logged = g_wall_blocked;
+}
+
 void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& fx) {
   auto& gl = g_gl;
   gl.BindFramebuffer(kFramebuffer, g_light_fbo);
@@ -2453,6 +2528,9 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   g_lshadow_lights = g_lshadow_casts = 0;
   gl.Uniform1i(g_lu.lshadow, 4);
   gl.Uniform1i(g_lu.use_ls, 0);
+  const unsigned wall_tex = g_wall_blocked ? engine::WallMask::Texture() : 0;
+  gl.Uniform1i(g_lu.walls, 5);
+  gl.Uniform1i(g_lu.wall_on, 0);
   auto light_shadows = [&](const BakedLight& l) {
     if (!point_sh) return;
     const bool on = PointLightShadows(l, vm, to_phys, has_h);
@@ -2491,6 +2569,15 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
     gl.Uniform4f(g_lu.light_pos, l.x, l.y, l.z, l.radius);
     gl.Uniform3f(g_lu.owner, l.x, l.y, l.unblocked ? 2.0f : l.owned ? 1.0f : 0.0f);
     gl.Uniform3f(g_lu.light_color, l.r * ng, l.g * ng, l.b * ng);
+    const bool walled = wall_tex && i < g_wall_lit.size() && g_wall_lit[i].bits;
+    gl.Uniform1i(g_lu.wall_on, walled ? 1 : 0);
+    if (walled) {
+      const float* w = g_wall_lit[i].w;
+      for (int k = 0; k < 8; ++k) gl.Uniform4f(g_lu.wall_w[k], w[k * 4], w[k * 4 + 1], w[k * 4 + 2], w[k * 4 + 3]);
+      gl.ActiveTexture(kTexture0 + 5);  // light_shadows may have used the unit
+      gl.BindTexture(kTex2D, wall_tex);
+      gl.ActiveTexture(kTexture0);
+    }
     Quad(r.x0, r.y0, r.x1, r.y1);
   }
   gl.Disable(kBlend);
@@ -2668,6 +2755,7 @@ void Composite() {
   if (g_mode != DebugMode::RoundTrip) {
     const std::vector<BakedLight> fx = GatherFx(ox, oy, vm, vw, vh);
     SpritePass(vm, ox, oy, to_phys, vx, vy, vw, vh, has_h);
+    WallLightPass(saved, area, vm, vw, vh, fx);
     LightPass(vm, to_phys, fx);
     PaintPass(vm, vx, vy, vw, vh);
     BloomPass(to_phys, vx, vy);
@@ -3255,6 +3343,16 @@ int __cdecl LuaMask(engine::LuaState* L) {
   return 12;
 }
 
+// PSTF_LightWalls() -> lights behind a wall last frame, the largest share kept off a wall's front (0..1), switch.
+int __cdecl LuaWalls(engine::LuaState* L) {
+  Log("lua: PSTF_LightWalls -> %d light(s) behind a wall, share %.2f, on %d", g_wall_blocked, g_wall_most,
+      g_set.wall_block ? 1 : 0);
+  engine::LuaPushNumber(L, g_wall_blocked);
+  engine::LuaPushNumber(L, g_wall_most);
+  engine::LuaPushNumber(L, g_set.wall_block ? 1 : 0);
+  return 3;
+}
+
 // A [lighting] key set while the game runs (ini names and values; percents as 0..300). False = not one of them.
 // PSTF_LightSet and the in-game options panel both come here.
 bool SetByName(const std::string& k, double v) {
@@ -3270,6 +3368,7 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "self_lit") g_set.self_lit = v != 0;
   else if (k == "sprite_lighting") g_set.sprite_lighting = v != 0;
   else if (k == "sprite_occlusion") g_set.sprite_occlusion = v != 0;
+  else if (k == "wall_block") g_set.wall_block = v != 0;
   else if (k == "key_shadows") g_set.key_shadows = v != 0;
   else if (k == "contact_shadows") g_set.contact_shadows = v != 0;
   else if (k == "contact_shadow_strength") g_set.contact_shadow_strength = float(v) / 100.0f;
@@ -3324,7 +3423,7 @@ bool SetByName(const std::string& k, double v) {
 // The keys SetByName knows that the ini has (crowd_coverage is A/B only): live in the in-game options panel.
 const char* const kLiveKeys[] = {
     "atmosphere", "atmosphere_strength", "bloom", "bloom_strength", "emissive", "fx_lights", "fx_soften",
-    "untinted_fx", "self_lit", "sprite_lighting", "sprite_occlusion", "key_shadows", "contact_shadows",
+    "untinted_fx", "self_lit", "sprite_lighting", "sprite_occlusion", "wall_block", "key_shadows", "contact_shadows",
     "contact_shadow_strength", "contact_shadow_size", "contact_shadow_flat", "sprite_shadow_strength",
     "key_shadow_length", "key_shadow_blur", "point_shadows", "shadow_fill", "shadow_feet", "shadow_fall",
     "shadow_jump", "shadow_burning", "shadow_burning_strength", "creature_shadows", "hand_lights", "day_night",
@@ -3664,6 +3763,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.self_lit = IniBool(ini, "lighting.self_lit", true);
   g_set.sprite_lighting = IniBool(ini, "lighting.sprite_lighting", true);
   g_set.sprite_occlusion = IniBool(ini, "lighting.sprite_occlusion", true);
+  g_set.wall_block = IniBool(ini, "lighting.wall_block", true);
   g_set.key_shadows = IniBool(ini, "lighting.key_shadows", true);
   g_set.sprite_normal_strength = pct("lighting.sprite_normal_strength", 60, 0, 200);
   g_set.sprite_light_gain = pct("lighting.sprite_light_gain", 100, 0, 300);
@@ -3833,6 +3933,7 @@ void InstallLighting(const IniMap& ini) {
     RegisterLive((std::string("lighting.") + k).c_str(), &LiveSet);
   }
   dev::AddLuaFunction("PSTF_LightAo", &LuaAo);
+  dev::AddLuaFunction("PSTF_LightWalls", &LuaWalls);
   dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
   dev::AddLuaFunction("PSTF_LightMask", &LuaMask);

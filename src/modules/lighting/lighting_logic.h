@@ -24,6 +24,10 @@ struct BakedLight {
   // A burning creature (Ignus): his own sprite never blocks this light (it is all around him, a wider owner
   // test than `owned`); other creatures do, and throw shadows away from him.
   bool unblocked = false;
+  // Its creature's feet are known, so a wall that hides the creature keeps the light off the side we see (engine/walls.h
+  // WallShade). Not for painted torches and loose effects: where those stand is a guess.
+  bool grounded = false;
+  float feet_x = 0, feet_y = 0;
 };
 
 struct SceneMap {
