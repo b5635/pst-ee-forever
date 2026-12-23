@@ -56,7 +56,8 @@ const std::vector<Feature>& RawFeatures() {
        {{"tbc.start_radius", "A fight starts this close", 100, 2000, 25, "px"},
         {"tbc.join_radius", "Others join this close", 100, 2500, 25, "px"},
         {"tbc.leave_radius", "A foe has left the fight past", 200, 4000, 50, "px"},
-        {"tbc.move_feet", "Movement per turn", 5, 120, 1, "ft"}},
+        {"tbc.move_feet", "Movement per turn", 5, 120, 1, "ft"},
+        {"tbc.spell_pause_ms", "Pause after a spell or item", 0, 5000, 250, "ms"}},
        {{"tbc.turn_based", "Fights are turn-based (off: real time with pause, the HUD stays)"}},
        "When a hostile gets close to the party, the game switches to turns. Everyone in range rolls initiative and "
        "goes in that order.\n"
@@ -80,7 +81,8 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "# The sliders\n"
        "Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin "
-       "too late, lower it if they start before you've even seen the enemy."},
+       "too late, lower it if they start before you've even seen the enemy.\n"
+       "The pause gives you time to see what a spell did before the turn can end. Enemy spells get it too. 0 = no pause."},
       {"tbc.hud", "combat", "Combat HUD",
        "Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a "
        "card for whoever you point at.",
@@ -1004,6 +1006,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.leave_radius", {"tbc.enabled"}},
       {"tbc.auto_party", {"tbc.enabled"}},
       {"tbc.move_feet", {"tbc.enabled"}},
+      {"tbc.spell_pause_ms", {"tbc.enabled"}},
       {"tbc.hud", {"tbc.enabled"}},
       {"tbc.dice_panel", {"tbc.enabled"}},
       {"tbc.initiative_dice", {"tbc.enabled"}},

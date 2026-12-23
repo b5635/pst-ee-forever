@@ -684,6 +684,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   decided after `lose_check` (`unsettled`). Player's End Turn = `PSTF_PlayerEndTurn()` (button and key; false = refused); `PSTF_EndTurn()` is the
   test driver's: it asks at any time and comes once the spell is over. Probe `PSTF_TurnLock([on[, quiet]])` -> on, locked, orders, can end, control,
   hold, turns the engine took, lost, refused. Log `tbc: X is confused: the engine moves it ..`, `X: End Turn waits: ..`, `End Turn refused (..)`.
+  Pause after a spell or item (`[tbc] spell_pause_ms`, 2000; `SettleClock`, `SpellWait::Settling` in economy.h, real ms without paused time):
+  the hold stays `Spell` until it is over, AI turns wait too; `PSTF_TurnLock` 10th value = ms left. Test: `tools\itest.ps1 -Save 000000126 -Lua
+  tests\ingame\tbc_spell_pause.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_spell_pause: ok|TEST FAIL'` (`tbc.spell_pause_ms=0` fails it: the toggle check).
   Tests: `tools\itest.ps1 -Save 000000126 -Lua tests\ingame\tbc_turn_lock.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_turn_lock: ok|TEST FAIL'`
   and `tbc_action_lock.lua` (same; Magic Missile and a melee attack), `tbc_multi_lock.lua` (save 000000990: Ice Knife aimed by real clicks); `tbc.turn_lock=0` fails both: the toggle checks.
 - Walking into reach (`[tbc] too_far`; pure rules `approach.h`, fields `engine/reach.*`): while aiming (hotbar spell/item, or a foe under the plain

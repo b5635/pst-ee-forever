@@ -137,6 +137,7 @@ struct Turn {
   bool end_asked = false;         // the player pressed End Turn: taken or refused this tick
   uint32_t stuck = 0;             // ticks with an order in hand and no step made
   SpellHoldClock spell_hold;
+  SettleClock settle;             // the pause after its spell ([tbc] spell_pause_ms)
   int turn_casts = 0;             // its cast count seen so far this turn
   int32_t nudged = -1;            // AI creature we ordered this turn (its interrupt is restored)
   uint16_t nudge_action = 0xFFFF;  // ... the action and path last logged for it
@@ -216,6 +217,8 @@ struct State : Turn {
   bool key_down = false;
   bool auto_party = false;        // party turns: attack nearest enemy, end when idle
   bool turn_lock = true;          // [tbc] turn_lock
+  uint32_t spell_pause_ms = 2000; // [tbc] spell_pause_ms: a turn goes on this long after its spell is over
+  uint32_t tick_at = 0, tick_ms = 0;  // GetTickCount at the last fight tick; real ms it took (100 at most: pauses do not count)
   uint32_t lock_engine = 0, lock_lost = 0, lock_refused = 0;  // probe PSTF_TurnLock: turns the engine took, lost, End Turn refused
   uint32_t fights = 0;
   // Effects advance one round at their owner's turn start ([tbc] round_effects, round_seconds).
@@ -4581,6 +4584,11 @@ void OnTick(uint64_t frame) {
   SyncTurns();
   if (g.current == -1) return;
   if (g.maneuvers) ApplyTrips();
+  {
+    const uint32_t ms = GetTickCount();
+    g.tick_ms = std::min<uint32_t>(ms - g.tick_at, 100);
+    g.tick_at = ms;
+  }
   ForActing([&] { ActingTick(dt, now); });
   if (g.items) engine::ForgetItemActions();
   if (!g.running) return;
@@ -4603,11 +4611,24 @@ SpellWaitIn SpellInHand(int32_t cur, uint64_t area, uint32_t waited) {
   for (int32_t id : g.in) in.onsets += engine::ResolvingOnsets(id);
   in.waited = waited;
   in.since_flying = g.since_flying;
+  in.settle_ms = g.settle.Left(g.spell_pause_ms);
   const int32_t owner = engine::GameFreezeOwner();
   if (owner != -1)
     for (const auto& o : engine::AllObjects())
       if (o.id == owner && o.source == cur) in.cinematic = true;
   return in;
+}
+
+// The pause after its spell or item: the clock starts again as long as something of it still runs.
+void WatchSettle(int32_t cur, uint64_t area) {
+  const bool spell = g.econ.action_used && (IsCastAction(g.econ.act_action) || IsUseItemAction(g.econ.act_action));
+  SpellWait now = SpellWait::None;
+  if (spell) {
+    SpellWaitIn in = SpellInHand(cur, area, 0);
+    in.settle_ms = 0;
+    now = TurnWaitsForSpell(in);
+  }
+  g.settle.Feed(spell, g.econ.acting, now, g.tick_ms);
 }
 
 // Who commands the party member whose turn it is (turn_control.h): the engine's own answer, asked every tick, so a
@@ -4951,6 +4972,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   g.since_action = g.econ.acting ? 0 : g.since_action + dt;
+  WatchSettle(cur, s.area);
   WatchHold(cur, s, moved, dt);
   TakeEndTurn(now);
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
@@ -5164,7 +5186,7 @@ int __cdecl LuaPlayerEndTurn(engine::LuaState* L) {
 }
 // PSTF_TurnLock([on[, quiet]]) -> [tbc] turn_lock on, locked (not the player's turn), orders allowed, End Turn allowed, control
 // (0 player, 1 engine, 2 helpless), hold (0 none, 1 order, 2 acting, 3 spell, 4 reaction), turns the engine took, turns lost,
-// End Turns refused.
+// End Turns refused, ms left of the pause after its spell.
 int __cdecl LuaTurnLock(engine::LuaState* L) {
   const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
   if (on == 0 || on == 1) g.turn_lock = on == 1;
@@ -5172,7 +5194,8 @@ int __cdecl LuaTurnLock(engine::LuaState* L) {
   const int v[] = {g.turn_lock, party && TurnLocked(), party && OrdersOk(),
                    party && g.econ.party && (!g.turn_lock || (!TurnLocked() && MayEndTurn(g.control, g.hold))),
                    static_cast<int>(g.control), static_cast<int>(g.hold), static_cast<int>(g.lock_engine),
-                   static_cast<int>(g.lock_lost), static_cast<int>(g.lock_refused)};
+                   static_cast<int>(g.lock_lost), static_cast<int>(g.lock_refused),
+                   static_cast<int>(party ? g.settle.Left(g.spell_pause_ms) : 0)};
   std::string t;
   for (int x : v) engine::LuaPushNumber(L, x), t += " " + std::to_string(x);
   if (!engine::LuaNumberArg(L, 2, 0)) Log("lua: PSTF_TurnLock ->%s", t.c_str());
@@ -6727,6 +6750,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
+  else if (id == "tbc.spell_pause_ms") g.spell_pause_ms = static_cast<uint32_t>(std::clamp(v, 0, kSettleMaxMs));
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -6735,7 +6759,7 @@ void RegisterLiveTbc() {
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
-                         "tbc.hide_journal", "tbc.turn_lock"})
+                         "tbc.hide_journal", "tbc.turn_lock", "tbc.spell_pause_ms"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
   if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
@@ -6794,6 +6818,7 @@ bool InstallTbc(const IniMap& ini) {
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
   g.turn_lock = IniBool(ini, "tbc.turn_lock", true);
+  g.spell_pause_ms = static_cast<uint32_t>(std::clamp(IniInt(ini, "tbc.spell_pause_ms", 2000), 0, kSettleMaxMs));
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);

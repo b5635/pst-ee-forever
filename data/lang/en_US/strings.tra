@@ -413,11 +413,13 @@ Not every fight needs turns. The Turn-based / Real-time combat button on top of 
 Hit rolls, damage, saves, spell effects and scripts are the engine's own. A buff that lasts 5 rounds lasts 5 of your turns. When the last foe is down or gone, the game goes back to real time.
 
 # The sliders
-Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin too late, lower it if they start before you've even seen the enemy.~
+Distances are in game pixels. A party member sees about 450 px. Raise the start distance if fights begin too late, lower it if they start before you've even seen the enemy.
+The pause gives you time to see what a spell did before the turn can end. Enemy spells get it too. 0 = no pause.~
 @opt.tbc.enabled.tune.tbc.start_radius = ~A fight starts this close~
 @opt.tbc.enabled.tune.tbc.join_radius = ~Others join this close~
 @opt.tbc.enabled.tune.tbc.leave_radius = ~A foe has left the fight past~
 @opt.tbc.enabled.tune.tbc.move_feet = ~Movement per turn~
+@opt.tbc.enabled.tune.tbc.spell_pause_ms = ~Pause after a spell or item~
 @opt.tbc.enabled.sub.tbc.turn_based = ~Fights are turn-based (off: real time with pause, the HUD stays)~
 @opt.tbc.hud.title = ~Combat HUD~
 @opt.tbc.hud.blurb = ~Turn order across the top, an action and movement panel, a hotbar with every weapon, spell and item, and a card for whoever you point at.~
@@ -822,10 +824,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 // ---- unit: both options windows: units after numbers
 @unit.px = ~px~
 @unit.ft = ~ft~
+@unit.ms = ~ms~
 @unit.s = ~s~
 @unit.fps = ~fps~
 @unit.h = ~h~
-@unit.ms = ~ms~
 
 // ---- row: both options windows: settings without a card (Advanced)
 @row.tbc.end_turn_key.label = ~End turn key~
@@ -1117,6 +1119,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.hover_engine_hits = ~The chance to hit next to the cursor comes from the game's own attack roll, so luck, armor against your weapon's damage type, range and the rest all count. 0 = the mod works it out from THAC0 and AC alone.~
 @ini.tbc.too_far = ~A spell, item or attack at someone out of reach says "Too far!" and costs nothing. While you aim, the line shows where the character will walk to first. 0 = the order just waits.~
 @ini.tbc.turn_lock = ~A party member you can't command (scared, confused, berserk, charmed, stunned, held...) shows no controls on their turn: they do what the game makes them do and the turn ends by itself. End Turn and new orders also wait until an attack or spell is completely over, missiles in the air included. 0 = you can click and end the turn at any time.~
+@ini.tbc.spell_pause_ms = ~After a spell or an item is completely done, the turn goes on for this many milliseconds, so you see what it did before the next one starts. End Turn and new orders wait too. Enemies get the same pause. 0 = no pause, 10000 at most.~
 @ini.tbc.click_through = ~The mouse goes through the health bar, the damage numbers and the other text over the world, so you can click who is under it.~
 @ini.tbc.path_glow = ~The movement line is drawn on the floor with light running along it. 0 = plain lines on top of everything.~
 @ini.tbc.combat_sight = ~Line of sight to everyone in the fight: combatants out of the party's view are shown (fog lifts around them) until the fight ends.~

@@ -15,6 +15,9 @@ New ini keys get their defaults the next time the game starts or the options win
   The idea and the look come from tapahob's BG2RadarOverlay.
 
 ### Changed
+- **A short pause after every spell.** Buff someone and the next turn used to start while the effect was still playing. Now
+  the turn goes on for 2 seconds after a spell or item is done, and End Turn and new orders wait until then. Enemy spells
+  get the same pause. Change the time with the "Pause after a spell or item" slider (`[tbc] spell_pause_ms`, 0 = no pause).
 - **A missed Ice Knife stays on the ground for 5 seconds**, or for one round in a turn-based fight: it melts when its
   caster's next turn starts. Anyone who comes near sets it off, your side too. The game's own time was 3 seconds per
   caster level, and in turn-based fights the knife held up its caster's turn and then did nothing in anybody else's.

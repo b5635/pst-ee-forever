@@ -493,9 +493,10 @@ struct Economy {
 
 // A turn that wants to end (End Turn, or the economy is done) waits until its spell has finished for this round:
 // the cast animation is over, its projectile has appeared and landed, a landed cloud/swarm has had this round's
-// pulse, and every onset that resolves in this turn (Cone of Cold's 100 ticks after landing) has gone off. One
+// pulse, and every onset that resolves in this turn (Cone of Cold's 100 ticks after landing) has gone off. Then the
+// result stays on screen for a moment (Settling: [tbc] spell_pause_ms, SettleClock). One
 // safety cap for all of it, so a hung spell never freezes the fight: kSpellHoldCapTicks after the end was asked.
-enum class SpellWait { None, Casting, Appearing, Flying, Pulsing, Landing, Capped };
+enum class SpellWait { None, Casting, Appearing, Flying, Pulsing, Landing, Settling, Capped };
 struct SpellWaitIn {
   bool casting = false;       // the creature's action is a cast still running (Economy::acting, IsCastAction)
   bool cast_this_turn = false;  // it spent its action on something a projectile can follow (not a melee attack)
@@ -505,6 +506,7 @@ struct SpellWaitIn {
   int onsets = 0;             // delayed effects that resolve in this turn
   uint32_t waited = 0;        // ticks the end has waited so far
   uint32_t since_flying = 1000;  // ticks since its last projectile was seen in the air
+  uint32_t settle_ms = 0;     // what is left of the pause after it (SettleClock)
   bool cinematic = false;     // one of its projectiles owns the engine's game freeze (the world is frozen anyway)
 };
 inline constexpr uint32_t kSpellAppearTicks = 25;  // a projectile appears up to a second after the cast animation
@@ -519,7 +521,8 @@ inline SpellWait TurnWaitsForSpell(const SpellWaitIn& in) {
   const bool landing = in.cast_this_turn && in.since_flying < kSpellLandTicks;
   const bool any = in.casting || in.flying > 0 || in.lingering > 0 || in.onsets > 0 ||
                    (in.cast_this_turn && in.since_action < kSpellAppearTicks);
-  if (!any) return landing ? SpellWait::Landing : SpellWait::None;  // a few ticks, never the cap
+  if (!any && landing) return SpellWait::Landing;  // a few ticks, never the cap
+  if (!any) return in.settle_ms > 0 ? SpellWait::Settling : SpellWait::None;  // nor is the pause
   if (in.waited >= (in.cinematic ? kCinematicCapTicks : kSpellHoldCapTicks)) return SpellWait::Capped;
   if (in.casting) return SpellWait::Casting;
   if (in.flying > 0) return SpellWait::Flying;
@@ -528,8 +531,24 @@ inline SpellWait TurnWaitsForSpell(const SpellWaitIn& in) {
   return SpellWait::Appearing;
 }
 inline const char* SpellWaitName(SpellWait w) {
-  static const char* kNames[] = {"none", "casting", "appearing", "flying", "pulsing", "landing", "capped"};
+  static const char* kNames[] = {"none", "casting", "appearing", "flying", "pulsing", "landing", "settling", "capped"};
   return kNames[static_cast<int>(w)];
 }
+
+// Real milliseconds (paused time left out) since the turn's spell or item was last seen doing something. The second in
+// which a projectile may still appear counts as part of the pause: it does not come on top of it.
+inline constexpr int kSettleMaxMs = 10000;  // stays well under kSpellHoldCapTicks
+struct SettleClock {
+  bool used = false;  // the turn's action was a spell or an item
+  uint32_t ms = 0;
+  // `now`: TurnWaitsForSpell without the pause.
+  void Feed(bool spell_or_item, bool acting, SpellWait now, uint32_t dt_ms) {
+    const bool busy = acting || (now != SpellWait::None && now != SpellWait::Appearing);
+    if (!spell_or_item || !used || busy) ms = 0;
+    else ms += dt_ms;
+    used = spell_or_item;
+  }
+  uint32_t Left(uint32_t pause_ms) const { return used && ms < pause_ms ? pause_ms - ms : 0; }
+};
 
 }  // namespace pstf::tbc

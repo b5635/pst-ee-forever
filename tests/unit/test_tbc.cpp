@@ -1807,7 +1807,8 @@ TEST_CASE("tbc turn lock: End Turn and orders wait for what is in progress") {
   CHECK(WhatHolds(in) == Hold::Acting);
   CHECK(!MayEndTurn(Control::Player, Hold::Acting) && !MayOrder(Control::Player, Hold::Acting, false));
   in = {};
-  for (SpellWait w : {SpellWait::Casting, SpellWait::Appearing, SpellWait::Flying, SpellWait::Pulsing, SpellWait::Landing}) {
+  for (SpellWait w : {SpellWait::Casting, SpellWait::Appearing, SpellWait::Flying, SpellWait::Pulsing, SpellWait::Landing,
+                      SpellWait::Settling}) {
     in.spell = w;
     CHECK(WhatHolds(in) == Hold::Spell);
   }
@@ -2028,6 +2029,39 @@ TEST_CASE("tbc: a turn does not end before its spell has finished for this round
   melee.since_action = 3;
   CHECK(TurnWaitsForSpell(melee) == SpellWait::None);
 }
+TEST_CASE("tbc spells: the turn goes on for a moment after its spell is over ([tbc] spell_pause_ms)") {
+  SettleClock c;
+  c.Feed(true, true, SpellWait::Casting, 50);  // the cast runs
+  CHECK(c.Left(2000) == 2000);
+  c.Feed(true, false, SpellWait::Appearing, 500);  // nothing in the air yet: that time counts
+  CHECK(c.Left(2000) == 1500);
+  c.Feed(true, false, SpellWait::Flying, 50);  // something came: from the start again once it is over
+  CHECK(c.Left(2000) == 2000);
+  c.Feed(true, false, SpellWait::Landing, 50);
+  CHECK(c.Left(2000) == 2000);
+  SpellWaitIn in;
+  in.cast_this_turn = true;
+  int n = 0;
+  for (; n < 100; ++n) {
+    in.settle_ms = c.Left(2000);
+    if (TurnWaitsForSpell(in) != SpellWait::Settling) break;
+    c.Feed(true, false, SpellWait::None, 50);
+  }
+  CHECK(n == 40);  // 2 s
+  CHECK(TurnWaitsForSpell(in) == SpellWait::None);
+  CHECK(std::string(SpellWaitName(SpellWait::Settling)) == "settling" && std::string(SpellWaitName(SpellWait::Capped)) == "capped");
+  c = {};
+  c.Feed(true, false, SpellWait::None, 50);  // a cast with no casting time: its first tick starts the pause
+  CHECK(c.Left(2000) == 2000 && c.Left(0) == 0);
+  c.Feed(false, false, SpellWait::None, 50);  // the action came back (a cast that never happened): no pause
+  CHECK(c.Left(2000) == 0);
+  c = {};
+  c.Feed(false, true, SpellWait::None, 50);  // a melee attack: none
+  CHECK(c.Left(2000) == 0);
+  in.settle_ms = 2000, in.flying = 1, in.waited = kSpellHoldCapTicks;  // a hung spell gets no pause on top
+  CHECK(TurnWaitsForSpell(in) == SpellWait::Capped);
+}
+
 TEST_CASE("tbc spells: a cinematic spell that freezes the world holds the turn past the 4-round cap") {
   SpellWaitIn in;
   in.flying = 1;
