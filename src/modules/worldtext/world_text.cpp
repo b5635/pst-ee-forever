@@ -19,6 +19,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -50,6 +51,7 @@ int32_t g_engine_size = 0;  // the size the engine itself gives a world text (it
                             // and what the OFF path puts back on a text still carrying our own 14
 int32_t g_last_size = 0;  // probe: the size field of the last world text the detours touched
 int32_t g_last_zoom = 0;  // probe: the zoom the engine set on that font
+std::string g_last_text;  // probe: its words (tokens already filled in)
 int g_count = 0;          // probe: world texts (set or created) the detours have rewritten
 
 const sym::Symbol* Find(uint32_t rva) {
@@ -87,9 +89,14 @@ void ForceSize(void* text) {
   ++g_count;
 }
 
+void NoteText(void* str) {  // a CString: one pointer to its characters
+  const char* s = str ? *static_cast<const char* const*>(str) : nullptr;
+  g_last_text = s ? std::string(s, strnlen(s, 200)) : "";
+}
+
 int64_t __fastcall TextSetText(void* text, void* point, int width, int life, unsigned char kind, void* str,
                                 int flag) {
-  if (g_installed && text) ForceSize(text);
+  if (g_installed && text) ForceSize(text), NoteText(str);
   const int64_t r = g_settext(text, point, width, life, kind, str, flag);
   if (g_installed && text) {  // the engine sets the zoom inside SetText: read it after
     g_last_size = *SizeField(text);
@@ -100,6 +107,7 @@ int64_t __fastcall TextSetText(void* text, void* point, int width, int life, uns
 
 int64_t __fastcall TextCtor(void* text, void* area, void* point, int a4, int a5, unsigned char kind,
                              void* str, int a7, void* owner, unsigned char flag, int color) {
+  if (g_installed) NoteText(str);
   const int64_t r = g_ctor(text, area, point, a4, a5, kind, str, a7, owner, flag, color);
   if (g_installed && text) ForceSize(text);  // the constructor left the engine's own size on the font
   return r;
@@ -114,14 +122,16 @@ void LiveWorldText(std::string_view, int value) {
 }
 
 // Probe: PSTF_WorldText() -> hook installed, switch on, the size field of the last world text the detours
-// touched, the zoom the engine set on that font, and how many texts (set or created) they rewrote.
+// touched, the zoom the engine set on that font, how many texts (set or created) they rewrote, and the
+// words of the last one.
 int __cdecl LuaWorldText(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_installed ? 1 : 0);
   engine::LuaPushNumber(L, g_on ? 1 : 0);
   engine::LuaPushNumber(L, g_last_size);
   engine::LuaPushNumber(L, g_last_zoom);
   engine::LuaPushNumber(L, g_count);
-  return 5;
+  engine::LuaPushString(L, g_last_text.c_str());
+  return 6;
 }
 
 // Probe: PSTF_NearestTrigger() -> the info point ("?" description) closest to the party's first member: id,

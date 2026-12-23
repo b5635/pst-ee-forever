@@ -1465,5 +1465,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   cards `tools/website_effects.py`, area captures `tools\website_captures.ps1`. Checks (links, unused files, posters, dice odds):
   `python -m pytest tests/tools/test_website.py -q`; look at a page: serve `docs/` on 8123, `python -P tools/website_qa.py --url .. --tag NAME`
   (shots in `build\rec\website`). Look over every new clip for Discord/NVIDIA popups: one showed a friend's name.
+- Multiplayer prototype (`[mp]`, `docs/MULTIPLAYER_PLAN.md`): two windows on this PC with `tools\mp\mp_lib.ps1` (`New-MpSecond` once,
+  then `Start-Mp`, `Join-Mp`, `Start-MpWorld`, `Send-Mp who lua`, `Get-MpValue who expr`, `Save-MpShot`, `Stop-Mp`; it puts ini, Baldur.lua and
+  mpsave back). Tests: `tools\mp\test_m1.ps1` (start screen), `tools\mp\test_play.ps1 [-Only M3,M6]` (join, travel, save, inventory, chat),
+  `tools\mp\test_start.ps1` (slow start, env `PSTF_START_SLOW_MS`). Env `PSTF_CMD_DIR=DIR`: the game runs `DIR\cmd.lua` as it appears (log
+  `dev: cmd N: ok|error`); probe `PSTF_Shot(path)` = a picture with the menus. `PSTF_WorldText()` 6th value = the last world text's words. UI from PassCoop:
+  `tools\mp\build_mp_menu.ps1`. Bodies a player can pick: `python -I tools/mp/bodies.py list|codes|users|sheet`. Engine fact: the connection and lobby
+  screens need one async update per frame (log `smooth: multiplayer screen: ...`).
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

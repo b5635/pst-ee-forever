@@ -379,3 +379,5 @@
 140486420	CResRef::CResRef(char const*)	6757A0
 14039D8D0	CGameAnimationType::SetAnimationType(ushort,uchar *,ushort,AnimColorData *,bool)	49B3A0
 140225910	CLUAConsole::Eval(CString,int)	27BFE0
+140315AE0	CScreenConnection::TimerAsynchronousUpdate(void)	3C2830
+140340EE0	CScreenMultiPlayer::TimerAsynchronousUpdate(void)	409020

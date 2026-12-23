@@ -8,6 +8,8 @@
 #   Get-MpValue host 'expr'   the value of a Lua expression, as text
 #   Wait-Mp host 'regex' [-Seconds N]    waits for a log line; throws when it does not come or the game closed
 #   Save-MpShot host NAME     picture of the whole frame, menus included -> build\mp\NAME.png
+#   Join-Mp [-Save 000000126] the whole way in: host loads that save, client joins, both ready, Start Game, both in the world
+#                             (the save is copied to the host's mpsave for the run; Stop-Mp takes new folders there away)
 #   Stop-Mp                   closes the copies this script started and puts the ini and Baldur.lua back
 # Hold the game lock (tools\game_lock.ps1) around Start-Mp .. Stop-Mp.
 $ErrorActionPreference = 'Stop'
@@ -87,6 +89,13 @@ function Read-MpLog([string]$who) {
 # The originals wait in build\mp\restore until Stop-Mp: a run that was killed is put back by the next Start-Mp.
 function Restore-MpFiles {
   $r = Join-Path $MpOut 'restore'
+  $list = "$r\mpsave.txt"   # the folders the host's mpsave had before the run: only later ones go
+  if (Test-Path $list) {
+    $had = @(Get-Content -LiteralPath $list)
+    Get-ChildItem -LiteralPath (Join-Path $Mp.host.Home 'mpsave') -Directory | Where-Object { $_.Name -notin $had -and $_.Name -ne 'default' } |
+      ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -Confirm:$false }
+    Remove-Item -LiteralPath $list -Confirm:$false
+  }
   if (Test-Path "$r\pst_forever.ini") { Move-Item -Force "$r\pst_forever.ini" (Join-Path $Mp.host.Game 'pst_forever\pst_forever.ini') }
   if (Test-Path "$r\Baldur.lua") { Move-Item -Force "$r\Baldur.lua" (Join-Path $Mp.host.Home 'Baldur.lua') }
 }
@@ -121,8 +130,10 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
     $env:PSTF_CMD_DIR = $w.Cmd
     try { $w.Proc = Start-Process (Join-Path $w.Game 'Torment.exe') -WorkingDirectory $w.Game -PassThru } finally { Remove-Item Env:PSTF_CMD_DIR }
     $w.N = 0
+    # One after the other: the second folder's files are links to the first one's and the engine opens loose files with no
+    # sharing. Two starts in the same moment closed one of them (bgee.lua not read, Torment.exe+59EBDD).
+    Wait-Mp $who 'dev: start menu up' -Seconds 60 | Out-Null
   }
-  foreach ($who in 'host', 'client') { if ($Mp[$who].Proc) { Wait-Mp $who 'dev: start menu up' -Seconds 60 | Out-Null } }
   Start-Sleep -Milliseconds 700
 }
 
@@ -160,6 +171,26 @@ function Wait-MpTrue([string]$who, [string]$expr, [int]$Seconds = 30) {
     if ((Get-Date) -gt $end) { throw "${who}: '$expr' not true in $Seconds s" }
     Start-Sleep -Milliseconds 300
   }
+}
+function Join-Mp([string]$Save = '000000126') {
+  $root = Join-Path $Mp.host.Home 'mpsave'
+  $src = @(Get-ChildItem (Join-Path $Mp.host.Home 'save') -Directory | Where-Object Name -like "$Save*")
+  if (-not $src.Count) { throw "no save $Save" }
+  @(Get-ChildItem -LiteralPath $root -Directory | ForEach-Object Name) + 'default' | Set-Content -LiteralPath "$MpOut\restore\mpsave.txt" -Encoding utf8
+  if (-not (Test-Path -LiteralPath (Join-Path $root $src[0].Name))) { Copy-Item -LiteralPath $src[0].FullName $root -Recurse }
+  Send-Mp host 'mpHostPilot()'
+  Wait-MpTrue host "mpOnStack('LOAD')" 40
+  Start-Sleep -Milliseconds 700
+  Send-Mp host "local n; for i, f in ipairs(gameSaves.files) do if tostring(f.fileName):find('$Save', 1, true) then n = f.fileName end end; PSTF_Note('mp: hosting save ' .. tostring(n)); loadScreen:LoadGame(n)"
+  Wait-MpTrue host "mpOnStack('MULTIPLAYER') and mpaCharacters[1].name ~= ''" 60
+  Send-Mp client 'mpJoinPilot()'
+  Wait-MpTrue host "mpaPlayers[2].name == 'Guest'" 25
+  Wait-MpTrue client "mpOnStack('MULTIPLAYER') and multiplayerLocalPlayerID == 2" 25
+  Wait-MpTrue host "mpaCharacters[2].player == 2 and mpaCharacters[2].ready and multiplayer.donebuttonclickable" 25
+}
+function Start-MpWorld {
+  Send-Mp host 'mpStartClick()'
+  foreach ($who in 'host', 'client') { Wait-MpTrue $who 'e:GetActiveEngine() == e:GetEngineWorld()' 90 }
 }
 function Save-MpShot([string]$who, [string]$name) {
   $bmp = Join-Path $MpOut "$name.bmp"

@@ -2,8 +2,14 @@
 // L0 tests for the multiplayer prototype (src/modules/mp): the UI.MENU edits (mp_menu.h) on a small UI.MENU built
 // from the anchors PSTEE-PassCoop's build_ui.ps1 expects in PST:EE 3.2.2's own file, and the jump arithmetic of the
 // engine fixes (mp_patches.h) against the targets PassCoop's patch_exe.ps1 asserts.
+extern "C" {
+#include "lauxlib.h"
+#include "lua.h"
+#include "lualib.h"
+}
 #include "engine/symbols.h"
 #include "mini_test.h"
+#include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
@@ -112,4 +118,24 @@ TEST_CASE("mp home: the user folder's name comes from engine.lua, a second copy 
   CHECK(mp::EngineName("-- engine_name = 'no'\nengine_name = 'PST second'\n") == "PST second");
   CHECK(mp::EngineName("engine_mode=3") == mp::kDefaultEngineName);
   CHECK(mp::EngineName("engine_name='..\\\\x'").empty() && mp::EngineName("engine_name='C:/x'").empty());
+}
+
+TEST_CASE("mp: a chat line's head text starts after the delay, once, in order") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  const std::string code = "now = 1000; started = {}; note = ''\n"
+                           "function Infinity_GetClockTicks() return now end\n"
+                           "function mpBarkNote(s) note = s end\n"
+                           "function mpPlayersCueOpacity() return 7 end\n"
+                           "function mpBarkEval(a, s) started[#started + 1] = a .. s; return a ~= 'bad', 'why' end\n" +
+                           mp::BarkLua() +
+                           "local ok = mpBarkEval('one', 0); now = 1100; mpBarkEval('bad', 1)\n"
+                           "now = 1299; assert(mpPlayersCueOpacity() == 7 and #started == 0 and ok)\n"
+                           "now = 1300; mpPlayersCueOpacity(); assert(#started == 1 and started[1] == 'one0')\n"
+                           "now = 1400; mpPlayersCueOpacity(); mpPlayersCueOpacity()\n"
+                           "assert(#started == 2 and started[2] == 'bad1' and note == 'why')\n"
+                           "mpBarkDelayMs = 0; mpBarkEval('three', 2); assert(started[3] == 'three2')\n";
+  const bool ok = luaL_dostring(L, code.c_str()) == LUA_OK;
+  CHECK_MSG(ok, ok ? "" : lua_tostring(L, -1));
+  lua_close(L);
 }

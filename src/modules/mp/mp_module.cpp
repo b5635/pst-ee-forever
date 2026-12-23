@@ -14,6 +14,7 @@
 #include "core/patch.h"
 #include "engine/menu.h"
 #include "engine/symbols.h"
+#include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
@@ -145,6 +146,7 @@ bool InstallMultiplayer(const IniMap& ini) {
     g_have_ui = true;
     engine::AddMenuTransform(&Transform);
     engine::AddMenuText(g_ui);
+    engine::AddMenuText("`\n" + BarkLua() + "`\n");
     Log("mp: multiplayer screens added (%u bytes)", static_cast<unsigned>(g_ui.size()));
   } else {
     Log("mp: no pst_forever\\mp\\mp_ui.menu: engine fixes only (build it with tools\\mp\\build_mp_menu.ps1)");

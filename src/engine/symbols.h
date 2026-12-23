@@ -296,6 +296,16 @@ constexpr uint32_t kRvaGetEngineWorld = 0x45F9CE;
 constexpr uint32_t kRvaContinueLoadScreen = 0x3459C5;
 constexpr uint32_t kRvaOnContinueGame = 0x3459A0;
 constexpr uint32_t kOffChitinActiveEngine = 0x260;
+// The multiplayer screens' TimerAsynchronousUpdate, used to tell them by their vtable: slot +0x1A0, which
+//   CChitin::AsynchronousUpdate calls (win 1404A3020 `[rax+1A0h]`; vtable of CScreenConnection at 14063DC28; lin slot +0x1A8).
+//   CScreenConnection: lin 3C2830, win 140315AE0. CScreenMultiPlayer: lin 409020, win 140340EE0.
+inline constexpr uint8_t kConnectionAsyncBytes[] = {0x40, 0x53, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x40,
+                                                    0x33, 0xF6, 0x48, 0x8B, 0xD9, 0x39, 0xB1, 0x00, 0x07, 0x00, 0x00};
+inline constexpr uint8_t kLobbyAsyncBytes[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x48,
+                                               0x83, 0xEC, 0x40, 0x48, 0x8B, 0x05, 0x86, 0xB3, 0x3E, 0x00};
+constexpr uint32_t kRvaConnectionAsync = 0x315AE0;
+constexpr uint32_t kRvaLobbyAsync = 0x340EE0;
+constexpr uint32_t kOffEngineVtAsync = 0x1A0;
 constexpr uint32_t kOffChitinStartScreen = 0x1138;
 constexpr uint32_t kOffChitinWorldScreen = 0x1148;
 constexpr uint32_t kOffChitinLoadScreen = 0x1110;
@@ -2199,6 +2209,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.scrollDest", kRvaAreaDestRead, kAreaDestReadBytes, "lin 1BB560 / win 14019E5F2"),
     PSTF_SYM("CGameArea::Render.scrollSpeed", kRvaAreaSpeedRead, kAreaSpeedReadBytes, "lin 1BB560 / win 14019E687"),
     PSTF_SYM("CGameArea::Render.floatMsg", kRvaFloatMsgCall, kFloatMsgCallBytes, "lin 1BB560 L445 / win 14019EAC7"),
+    PSTF_FN("CScreenConnection::TimerAsynchronousUpdate", kRvaConnectionAsync, kConnectionAsyncBytes, "lin 3C2830 / win 140315AE0"),
+    PSTF_FN("CScreenMultiPlayer::TimerAsynchronousUpdate", kRvaLobbyAsync, kLobbyAsyncBytes, "lin 409020 / win 140340EE0"),
     PSTF_SYM("mp: CResRef::operator== (NULL-safe)", kRvaMpResrefCompare, kMpResrefCompareBytes, "lin 6764C0 / win 1404866E0; PassCoop patch 1"),
     PSTF_SYM("mp: SetAnimationType.colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "lin 49B3A0 / win 14039D8D0 +624; PassCoop patch 3"),
     PSTF_SYM("mp: CResRef::CResRef (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "lin 6757A0 / win 140486420; PassCoop patch 4"),

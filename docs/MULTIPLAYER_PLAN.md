@@ -271,15 +271,13 @@ Steps for B:
 7. Story limits to accept or solve: PST's dialogues, rebirth and party strips assume the Nameless One and the seven
    companions (pstcoop's map above); a made character has no dialogue file, banter or rebirth.
 
-Also still to do from the first session: create `<home>\mpsave\default` at start (a joining client saves the
-host's game there and the engine does not make missing folders: PassCoop's finding), and a two-window helper for
-Forever (PassCoop copies the game folder and gives the copy its own `engine_name` in `engine.lua`; with Forever, link
-`pst_forever\assets` instead of copying the HD packs, and keep `Maximum Frame Rate` equal in both Baldur.lua files).
+Done since the first session: `<home>\mpsave\default` is made at start, and `tools\mp\mp_lib.ps1` runs two windows
+(`New-MpSecond` makes the second game folder out of links, with its own `engine_name`; `Remove-MpSecond` takes it away).
 
 ## Open questions
 
-- Does the client's game load (fix 1) still crash with Forever's hooks in, e.g. hires' texture paths or the menu hook?
-- `[smooth]` changes how often the loop runs: does the engine's network tick depend on the loop or on ticks?
+- `[smooth]` and the network: the connection and lobby screens need one update per frame (see M2). The world is fine with
+  extra drawn frames in M2 to M6 on one PC; two PCs with a slow line are not tested.
 - PassCoop's Host/Join buttons sit at fixed 1024x768 positions on START_MAIN; Forever's menu title (`[menu] title`)
   draws on the same screen: check overlap (M1).
 - Saves: multiplayer saves go to `mpsave`; Forever's save-list and portrait code (`engine/save_portraits`) may assume
@@ -302,3 +300,36 @@ start (`tools\mp\test_start.ps1`, env `PSTF_START_SLOW_MS`): 3 of 3 starts fault
 
 Tools: `tools\mp\mp_lib.ps1` starts one or two copies in windows and drives them by Lua (`PSTF_CMD_DIR`, see
 `src/modules/dev/remote.cpp`), and puts the ini and Baldur.lua back at the end.
+
+### M2 to M6, two windows (2026-12-23): passed
+
+`tools\mp\test_play.ps1` (about 50 s; `-Only M6` for one of them, M2 always runs). Save 000000126, both windows on one PC,
+1024x768, HD art and in-between frames on. No crash and no Lua error in either log.
+
+| # | What ran |
+|---|---|
+| M2 | Hostess loads the save, Guest joins and gets Dak'kon, Start Game: same five characters, same area, the guest's world runs |
+| M3 | The host clicks the Hive's exit: both windows are in AR0402 |
+| M4 | Quick save on the host: `mpsave\000000001-Quick-Save` is written, the guest plays on |
+| M5 | Real double clicks on a bag item, an empty slot and a worn ring on the host |
+| M6 | Six chat lines, three from each side, with the host's character in a fight: right words over the right head, both windows |
+
+These runs had all four fixes and `engine/floater_owner` in. They were not repeated with one fix taken out, so they show
+that it works, not which fix does it.
+
+Three things found on the way:
+
+- **Hosting crashed the game** (Torment.exe+7CAF3, `DPProviderJingle::Listen`, 2 of 2 tries). The connection screen stores
+  the wanted connection type and switches to it in its own async update. Our in-between frames draw without that update, so
+  the host opened its session on the old internet lobby provider. On the connection and lobby screens every frame now runs
+  the update (`LockstepScreen` in `src/engine/frame.cpp`, log `smooth: multiplayer screen: ...`). With
+  `smooth.interpolation=0` the crash is gone too, and with the fix and in-between frames on every hosting since has worked
+  (more than ten).
+- **The other player read the wrong words.** The text over the head travels as a text number, and each window fills in the
+  words of the last chat line it got. The number arrives first, so the other window always showed the line before, and
+  "183 days 16 hours" for the first one. `src/modules/mp/mp_bark.h` starts it 300 ms after the chat line. Before: all 6
+  lines wrong in the other window, two runs. After: none. Two lines within 300 ms still both show the second one's words.
+- **Two copies starting in the same moment**: one sometimes closed at once (Torment.exe+59EBDD, `abort` in the menu parser).
+  The second folder's files are links to the first one's and the engine opens loose files with no sharing, so one copy
+  could not read `bgee.lua`. Holding that file open during a start gives the same crash (2 of 2). The helper now starts
+  the copies one after the other. Players on two PCs do not share files.
