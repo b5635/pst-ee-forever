@@ -113,6 +113,7 @@ add_library(pst_forever SHARED
   src/engine/containers.cpp
   src/engine/game_options.cpp
   src/engine/key_scroll.cpp
+  src/engine/floater_owner.cpp
   src/engine/portraits.cpp
   src/modules/smooth/smooth_module.cpp
   src/modules/tbc/tbc_module.cpp

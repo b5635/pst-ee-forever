@@ -21,6 +21,9 @@ New ini keys get their defaults the next time the game starts or the options win
   `[tbc] ice_knife`, on by default.
 
 ### Fixed
+- **No more crash when an ambush starts.** With Planescape Torment: Encounters the game sometimes closed right as "You
+  have been waylaid by enemies" came up. It is a bug in the game itself: text that a script puts on the map without a
+  creature behind it was checked as if it had one. Other mods that show text that way could hit it too.
 - **Turns follow the cards at the top.** When several party members stood next to each other in the turn order, they
   acted in party order instead of the initiative order the cards show. Now the next card is the next turn.
 - **Casting a buff on yourself shows its name once.** The cast put "Armor" over your head, then the buff put it there

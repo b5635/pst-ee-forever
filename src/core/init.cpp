@@ -10,6 +10,7 @@
 #include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
+#include "engine/floater_owner.h"
 #include "engine/occlusion.h"
 #include "engine/walls.h"
 #include "modules/dlgroll/dlgroll_module.h"
@@ -53,6 +54,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
     for (const std::string& n : lang.notes) pstf::Log("text: %s", n.c_str());
   }
   pstf::party::InstallParty(ini);  // first: it rewrites engine code other modules check
+  pstf::engine::InstallFloaterOwnerFix();  // an engine crash, no switch
   if (pstf::IniBool(ini, "voice.examine", false)) {
     pstf::voice::InstallExamineVoice();
   } else {

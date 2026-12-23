@@ -3,6 +3,7 @@
 
 #include "core/ini.h"
 #include "core/patch_math.h"
+#include "engine/floater_owner.h"
 #include "engine/symbols.h"
 #include "mini_test.h"
 #include "modules/smooth/smooth_logic.h"
@@ -16,6 +17,16 @@ TEST_CASE("rel32 target of the examine Fetch call is CTlkTable::Fetch") {
   // win 1402196FC: E8 3F 71 28 00 -> 1404A0840
   auto t = Rel32Target(sym::kImageBase + sym::kRvaExamineFetchCall, sym::kExamineFetchCallBytes);
   CHECK(t && *t == sym::kImageBase + sym::kRvaTlkFetch);
+}
+
+TEST_CASE("overhead text: the owner lookup in Render is GetShare, and only a creature passes it") {
+  auto t = Rel32Target(sym::kImageBase + sym::kRvaFloatMsgOwnerCall, sym::kFloatMsgOwnerCallBytes);
+  CHECK(t && *t == sym::kImageBase + sym::kRvaGetShare);
+  const uint64_t sprite = sym::kVaSpriteVtable;
+  CHECK(engine::FloaterOwnerCode(0, sprite, sprite) == 0);      // a creature: the engine reads its flag
+  CHECK(engine::FloaterOwnerCode(0, sprite + 8, sprite) == 1);  // an area script's object: no flag to read
+  CHECK(engine::FloaterOwnerCode(0, 0, sprite) == 1);
+  CHECK(engine::FloaterOwnerCode(2, 0, sprite) == 2);           // not found: the engine's own code stays
 }
 
 TEST_CASE("rel32 encode round-trips and rejects out of range") {

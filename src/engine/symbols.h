@@ -835,6 +835,10 @@ inline constexpr uint8_t kPostRenderCallBytes[] = {0xE8, 0xE6, 0x72, 0x16, 0x00}
 constexpr uint32_t kRvaFloatMsgCall = 0x19EAC7, kRvaTransitionsCall = 0x19EB23, kRvaFogCall = 0x19EB4F;
 constexpr uint32_t kRvaPostRenderCall = 0x19EB95;
 constexpr uint64_t kVaFloatMsgRender = 0x140161EA0ull, kVaRenderTransitions = 0x140307B20ull;
+// CFloatMessage::Render's owner lookup, `call CGameObjectArray::GetShare` (id in ecx, CGameObject** in rdx; al 0 = found).
+// Right after it the engine reads [object+3910h] without asking for the type (win 140161F0A): engine/floater_owner.h.
+inline constexpr uint8_t kFloatMsgOwnerCallBytes[] = {0xE8, 0xCE, 0x93, 0x17, 0x00};  // -> 1402DB2D0
+constexpr uint32_t kRvaFloatMsgOwnerCall = 0x161EFD, kRvaGetShare = 0x2DB2D0;
 constexpr uint64_t kVaRenderFog = 0x1403072A0ull, kVaPostRender = 0x140305E80ull;
 // GL layer (lin 639xxx-63Cxxx Draw*_GL). Draws are batched; sub_63A370 (win 1404B51E0, no args) flushes
 // the batch (callers DrawBeginScaled_GL 1404B4405, DrawEndScaled_GL 1404B4E64, DrawFlip_GL, ReadPixels).
@@ -2156,6 +2160,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.scrollDest", kRvaAreaDestRead, kAreaDestReadBytes, "lin 1BB560 / win 14019E5F2"),
     PSTF_SYM("CGameArea::Render.scrollSpeed", kRvaAreaSpeedRead, kAreaSpeedReadBytes, "lin 1BB560 / win 14019E687"),
     PSTF_SYM("CGameArea::Render.floatMsg", kRvaFloatMsgCall, kFloatMsgCallBytes, "lin 1BB560 L445 / win 14019EAC7"),
+    PSTF_SYM("CFloatMessage::Render.owner", kRvaFloatMsgOwnerCall, kFloatMsgOwnerCallBytes, "lin 5AE410 / win 140161EFD"),
     PSTF_SYM("CGameSprite::AddBlood", kRvaAddBlood, kAddBloodBytes, "lin 50D8F0 / win 1403B83F0"),
     PSTF_SYM("CGameArea::Render.tiles", kRvaTileRenderCall, kTileRenderCallBytes, "lin 1BB560 / win 14019E725"),
     PSTF_SYM("CGameArea::Render.transitions", kRvaTransitionsCall, kTransitionsCallBytes,

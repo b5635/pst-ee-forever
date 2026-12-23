@@ -330,6 +330,7 @@ kRvaCheckSave	0x1401ec460	label: CGameEffect::CheckSave
 kRvaDecodeEffect	0x1401fe380	label: CGameEffect::DecodeEffect
 kRvaGetCost	0x1402adab0	label: CSearchBitmap::GetCost
 kVaSearchThreadMain	0x1402aeab0	label: SearchThreadMain
+kRvaGetShare	0x1402db2d0	label: CGameObjectArray::GetShare
 kRvaGetScrollSpeed	0x1402ddcf0	label: CInfGame::GetScrollSpeed
 kRvaSelectChar	0x1402f2230	label: CInfGame::SelectCharacter
 kRvaSelectToolbar	0x1402f24d0	label: CInfGame::SelectToolbar

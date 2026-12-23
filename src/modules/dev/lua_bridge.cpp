@@ -16,6 +16,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/floater_owner.h"
 #include "engine/lua.h"
 #include "engine/screens.h"
 #include "engine/symbols.h"
@@ -132,6 +133,11 @@ int __cdecl Note(LuaState* L) {
   return 0;
 }
 
+// PSTF_FloaterOwners() -> draws of overhead text whose owner is not a creature (engine/floater_owner.h).
+int __cdecl FloaterOwners(LuaState* L) {
+  return Ret(L, "PSTF_FloaterOwners", static_cast<double>(engine::FloaterOwnersSkipped()));
+}
+
 int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
   struct {
     const char* name;
@@ -141,7 +147,8 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_RoundsForSeconds", RoundsForSeconds},
                    {"PSTF_TbcSim", TbcSim},           {"PSTF_SelfTest", SelfTest},
                    {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
-                   {"PSTF_Mem", Mem},                 {"PSTF_Note", Note}};
+                   {"PSTF_Mem", Mem},                 {"PSTF_Note", Note},
+                   {"PSTF_FloaterOwners", FloaterOwners}};
   for (const auto& f : fns) engine::LuaRegister(L, f.name, f.fn);
   for (const auto& f : Extra()) engine::LuaRegister(L, f.first, f.second);
   Log("dev: %zu PSTF_* Lua functions registered (round length %u, engine mode %d)",
