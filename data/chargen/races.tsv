@@ -1,11 +1,23 @@
 # Character maker races (docs/MULTIPLAYER_PLAN.md "Character maker"). One row per playable body.
-# id	name	anim	weapons	str	dex	con	int	wis	cha	note
-# anim = CRE offset 0x28 animation id; 0 = not looked up yet (fill from the body's own CRE with tools/ieres.py).
-# weapons = Baldur's Gate weapon-layer letters the body draws (A axe, C club/polearm, H halberd, M mace, Q staff,
-#           S sword, W warhammer); "-" = PST body with its weapon drawn in (no layer).
-# str..cha = racial adjustment added to the base of 9. FIRST DRAFT: the numbers are placeholders to tune, not from any source.
-nameless	Nameless One	0	-	0	0	0	0	0	0	PST's own; a body per weapon type
-skeleton	Skeleton	0	-	1	0	1	-1	0	-2	PST's Skeleton Worker body; casts
-ghoul	Ghoul	0	-	1	0	1	0	-1	-2	PST's own; claws
-yuanti	Yuan-Ti	0xED10	ACS	0	1	0	1	0	-1	Yuan-Ti Elite (BG2 port, Encounters pack); no casting animation
-deadwarrior	Skeleton Warrior	0xEB00	AS	1	0	1	-1	0	-2	Skeleton Monster (BG2 port, Encounters pack); casts
+# id	name	anim	weapons	cast	needs	str	dex	con	int	wis	cha	note
+# anim = CRE offset 0x28 animation id. PST's ids are from the game's own CREs, the others from tools/mp/bodies.py.
+# weapons = first letters of the item animation codes (ITM 0x22) the body has a layer for: A axe, C club/crossbow,
+#           M mace/morning star, S sword/spear. "-" = PST body, its weapon is drawn in.
+# cast = has a casting animation; a mage needs one.
+# needs = a BAM that must be in the game, else the race is not offered ("-" = always there).
+# str..cha = racial adjustment added to the base of 9. Our own numbers, to tune; not from any source.
+nameless	Nameless One	0xF061	-	yes	-	0	0	0	0	0	0	The Incarnations' id: his body without the story creature
+human_m	Human (man)	0xF03E	-	yes	-	0	0	0	0	0	0	Hive townsman; recolourable
+human_f	Human (woman)	0xF03D	-	yes	-	0	0	0	0	0	0	Hive townswoman; recolourable
+tiefling_m	Tiefling (man)	0xF055	-	yes	-	-1	0	0	1	-1	1	recolourable
+tiefling_f	Tiefling (woman)	0xF053	-	yes	-	-1	0	0	1	-1	1	goat-legged; recolourable
+aasimar_f	Aasimar (woman)	0xF059	-	yes	-	1	0	-1	0	1	-1	PST has no aasimar man; recolourable
+githzerai	Githzerai	0xF01D	-	yes	-	-1	1	0	1	-1	0	recolourable
+bariaur	Bariaur	0xF056	-	no	-	1	-1	1	0	0	-1	recolourable
+wererat	Wererat	0xF048	-	no	-	0	2	0	0	-1	-1	recolourable
+ghoul	Ghoul	0xF01A	-	no	-	1	0	1	0	-1	-1	recolourable
+skeleton	Skeleton	0xF03C	-	no	-	1	0	1	-1	0	-1	Skeleton Worker
+deadwarrior	Armoured Skeleton	0xEB00	AS	yes	MSKTSC	1	0	1	-1	0	-1	BG2 Skeleton Monster (Encounters mod); the one ported body with layers and a casting pose
+skelknight	Skeleton Warrior	0xEB10	AMS	no	MSKASC	2	0	1	-1	0	-2	BG2 (Encounters mod)
+yuanti	Yuan-Ti	0xED00	ACS	no	MYU1SC	0	1	0	1	0	-2	BG2, green (Encounters mod)
+yuanti_elite	Yuan-Ti Elite	0xED10	ACS	no	MYU2SC	1	1	0	0	0	-2	BG2, red with shoulder armour (Encounters mod)

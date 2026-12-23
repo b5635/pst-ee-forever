@@ -28,7 +28,7 @@ inline std::string PanelLua(const std::vector<Race>& races) {
   m += "pstfCgRaces = {\n";
   for (const Race& r : races) {
     m += "\t{ id = " + LuaQuote(r.id) + ", name = " + LuaQuote(r.name) + ", anim = " + std::to_string(r.anim) +
-         ", weapons = " + LuaQuote(r.weapons) + ", adj = {";
+         ", weapons = " + LuaQuote(r.weapons) + ", casts = " + (r.casts ? "true" : "false") + ", adj = {";
     for (int a = 0; a < kAbilities; ++a) m += (a ? ", " : "") + std::to_string(r.adj[a]);
     m += "} },\n";
   }
@@ -56,6 +56,7 @@ function pstfCgNextClass() pstfCg.cls = pstfCg.cls % 3 + 1 end
 function pstfCgProblem()
 	if pstfCgLeft() > 0 then return 'Points left to spend' end
 	if pstfCgFinal(pstfCgPrime[pstfCg.cls]) < 9 then return 'The class needs its main ability at 9' end
+	if pstfCg.cls == 3 and not pstfCgRaces[pstfCg.race].casts then return 'This race cannot be a mage' end
 	return ''
 end
 function pstfCgRow(a) return pstfCgAbilities[a] .. ': ' .. pstfCgFinal(a) end

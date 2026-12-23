@@ -22,6 +22,8 @@ struct Race {
   std::string id, name;
   uint32_t anim = 0;     // 0 = not known yet
   std::string weapons;   // weapon-layer letters, "" = weapon drawn in the body
+  bool casts = true;     // has a casting animation
+  std::string needs;     // BAM that must be in the game, "" = PST's own body
   std::array<int, kAbilities> adj{};
   std::string note;
 };
@@ -43,7 +45,7 @@ inline std::vector<Race> ParseRaces(const std::string& tsv, std::vector<std::str
       if (b == std::string::npos) break;
       a = b + 1;
     }
-    if (c.size() < 10) {
+    if (c.size() < 12) {
       if (bad) bad->push_back("line " + std::to_string(n) + ": " + std::to_string(c.size()) + " columns");
       continue;
     }
@@ -54,13 +56,16 @@ inline std::vector<Race> ParseRaces(const std::string& tsv, std::vector<std::str
     r.anim = static_cast<uint32_t>(std::strtoul(c[2].c_str(), &end, 0));
     bool ok = end && *end == 0;
     r.weapons = c[3] == "-" ? "" : c[3];
+    r.casts = c[4] == "yes";
+    ok = ok && (r.casts || c[4] == "no");
+    r.needs = c[5] == "-" ? "" : c[5];
     for (int i = 0; i < kAbilities; ++i) {
-      r.adj[i] = static_cast<int>(std::strtol(c[4 + i].c_str(), &end, 10));
-      ok = ok && end && *end == 0 && !c[4 + i].empty();
+      r.adj[i] = static_cast<int>(std::strtol(c[6 + i].c_str(), &end, 10));
+      ok = ok && end && *end == 0 && !c[6 + i].empty();
     }
-    if (c.size() > 10) r.note = c[10];
+    if (c.size() > 12) r.note = c[12];
     if (!ok) {
-      if (bad) bad->push_back("line " + std::to_string(n) + ": bad number");
+      if (bad) bad->push_back("line " + std::to_string(n) + ": bad value");
       continue;
     }
     out.push_back(r);
@@ -100,10 +105,20 @@ inline std::string Problem(const Build& b, const Race& r) {
     if (b.bought[a] < 0 || kBase + b.bought[a] > kBuyMax) return "an ability is out of range";
   if (PointsLeft(b) > 0) return "points left to spend";
   if (Final(b, r, Prime(b.cls)) < 9) return "the class's main ability is below 9";
+  if (b.cls == Class::Mage && !r.casts) return "this race cannot be a mage: its body has no casting animation";
   return "";
 }
 
-// Can the body show the weapon whose Baldur's Gate code starts with `letter`? A body with the weapon drawn in shows
+// The races whose bodies are in the game: has(resref) = that BAM exists.
+template <class Has>
+std::vector<Race> Available(const std::vector<Race>& all, Has has) {
+  std::vector<Race> out;
+  for (const Race& r : all)
+    if (r.needs.empty() || has(r.needs)) out.push_back(r);
+  return out;
+}
+
+// Can the body show the weapon whose item animation code (ITM 0x22) starts with `letter`? A body with the weapon drawn in shows
 // its own whatever is equipped (true).
 inline bool ShowsWeapon(const Race& r, char letter) {
   return r.weapons.empty() || r.weapons.find(letter) != std::string::npos;

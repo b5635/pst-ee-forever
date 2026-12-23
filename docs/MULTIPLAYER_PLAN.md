@@ -156,24 +156,75 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
    party8 relocation (same `party_sites` method).
 6. **Real co-op**: player two as a second Nameless One or another race, working down pstcoop's map above.
 
-## Player two's body (research, 2026-12-23)
+## Player two's body (survey, 2026-12-23)
 
-From the asset repo's sprites (b5635/pst-ee-forever-assets) and pst-encounters' port tests. A ported body's weapon
-shows when the equipped item carries a Baldur's Gate weapon code (pst-encounters made copies of PST weapons with
-codes S0/AX; axes seen in game). PST's own bodies hold one weapon (the Nameless One has a body per weapon type).
+`python -I tools/mp/bodies.py list|codes|users|sheet OUT.png PREFIX..` measures all of this from the installed games.
+81 bodies came through the sprite gallery's filter. 15 of them are ported by the Encounters mod and work in game; the
+other 66 have HD art in the asset repo's `stash`, but no INI, BAMs or sounds in PST yet.
 
-| Body | Weapons shown | Casting animation | State |
-|---|---|---|---|
-| Second Nameless One (DxxxNOx) | axe, club, dagger, fist, hammer, severed arm | yes | PST's own |
-| Skeleton Worker / Priest (SKW, SPT) | one fixed | yes (priest: more) | PST's own |
-| Ghoul m/f, Wererat, Modron, Abishai red/green | one fixed / claws | yes | PST's own |
-| Yuan-Ti Elite MYU2 (0.96 of TNO's height), Yuan-Ti MYU1 | A axe, C short-bladed polearm, S sword | no | Encounters pack, works in game |
-| Skeleton Monster MSKT (0.80) | A battle axe, S long sword | yes | Encounters pack |
-| Skeleton Warrior MSKA (1.27) | A axe, M mace, S sword | no | Encounters pack |
-| Lizard Man MLI2 / Elite MLIZ, Fire Giant MGFI | A/H/M + shield; C/H/Q; S/W | yes | upscaled only (asset stash): BAMs not ported yet |
+### How a weapon gets drawn
 
-Weapon names are by eye from rendered frames (HDS frames are DXT5 in zstd streams; the asset repo's
-`tools/halfsize.py` has the parser); the yuan-ti's C is a guess.
+The engine takes the animation code of the equipped item (ITM 0x22, two letters).
+
+- `monster_icewind` bodies (E000..EFFF) load `PREFIX + first letter + action`
+  (`CGameAnimationTypeMonsterIcewind::EquipWeapon`, lin 464730, win 1403913F0). Only the first letter counts, so an `S`
+  layer covers every sword and the spear, and a `C` layer covers club and crossbow.
+- `monster` bodies (7xxx) load `PREFIX + G1/G2 + the whole code` (lin 465810, win 140391140). The exact code must match.
+- No layer for the code: the creature swings an empty hand. Nothing breaks, the weapon still works.
+
+Codes the games' own items use: AX axe, BW/BS bow, CB crossbow, CL club, DD dagger, FL and F0..F3 flail, HB halberd,
+MC mace, MS morning star, QS/Q2..Q4 staff, S0..S3 and SC swords, SS short sword, SL sling, SP spear, WH hammer.
+PST's items: all 18 axes AX, all 15 hammers WH, 21 of 48 clubs CL, 35 of 59 daggers DD, 11 of 37 short swords S1; the
+rest have none and need a copy with a code (what Encounters does).
+
+PST's own bodies have no layers. Each has one weapon painted in, and the Nameless One has one body per weapon type.
+
+### Bodies with weapon layers
+
+Height is against the Nameless One, standing (74 px).
+
+| Body | Id | Height | Weapons it can show | Casts | State |
+|---|---|---|---|---|---|
+| MSKT Skeleton Monster | EB00 | 0.84 | axe, sword | yes | ported |
+| MSKA Skeleton Warrior | EB10 | 0.89 | axe, mace, sword | no | ported |
+| MYU1 Yuan-Ti | ED00 | 0.91 | axe, sword, C (a short spear-like blade) | no | ported |
+| MYU2 Yuan-Ti Elite | ED10 | 1.05 | the same | no | ported |
+| MLI2 Lizard Man | E510 | 1.01 | axe, halberd, mace, each with its own shield | yes | HD art only |
+| MLIZ Lizard Man Elite | E500 | 0.85 | spiked club, halberd, staff | yes | HD art only |
+| MSAT Sahuagin Large | 7F23 | 1.15 | CB crossbow, QS trident, SP spear | yes | HD art only |
+| MKUL Kuo-Toa Large | 7F28 | 1.08 | CB crossbow, SL net, SP spear | yes | HD art only |
+| MDMF Fallen Deva | 7F49 | 1.22 | BW bow, S1 sword | yes | HD art only |
+| MPLF Fallen Planetar | 7F4D | 1.22 | the same | yes | HD art only |
+| MASG Deva, MSOG Solar, MPLN Planetar | 7F3C, 7F3B, 7F4C | 1.26 to 1.30 | the same | yes | HD art only |
+| MFIG, MGFI Fire Giant | 7F3E, E24E | 1.86, 2.28 | axe and hammer; sword and hammer | yes | HD art only, too big |
+
+For the 7xxx bodies "casts" means the sequence is in the file; nobody has watched it in PST yet.
+
+### Bodies with one painted weapon or none
+
+- Fit a player: MNO1/MNO2 Orog (1.00, sword, no cast, ported), MANI/MAN2/MAN3 Animated Plate (0.91, 0.89, 1.09; sword,
+  sword, axe; casts, ported), MDJL Djinni with legs 7F06 (1.08, scimitar), MHIS Histachii E040 (0.99, bare hands,
+  casts), MSH2 Shadow EA20 (1.20, claws, casts), MWI3 Wight EC20 (0.85, claws, casts), MMIN Minotaur E070 (0.92, axe, no
+  cast), MSAL/MSA2 Salamander E900/E910 (1.23, spear, no cast), MMYC/MMY2 Myconid E600/E610 (0.93, casts).
+- For a joke or a small slot: MIMP Imp 7F03 (0.66), MHAR Harpy E252 (0.81), MGVE Verbeeg E251 (1.18, spear and shield).
+- Not for players: giants, cyclops, ettin, Belhifet, marilith and the big golems (1.45 and up, they do not fit doors and
+  narrow streets), beetles, beholders, cats, elementals, dancing sword, demilich, remorhaz, umber hulks, water weird,
+  wizard eye, and the story creatures Slayer, Melissan and Demogorgon.
+
+### What the character maker offers
+
+`data/chargen/races.tsv`, 15 rows. Everyone gets the first eleven, all PST's own bodies with real ids: Nameless One's
+body (F061), human man and woman, tiefling man and woman, aasimar woman, githzerai, bariaur, wererat, ghoul, skeleton.
+The last four show only when the Encounters mod's BAMs are there: MSKT, MSKA, MYU1, MYU2. Bariaur, wererat, ghoul and
+skeleton have no spell animation in PST (their INI has no `spell1`), and MSKA and the yuan-ti have none either, so
+those cannot be mages.
+
+Worth porting next, in this order: MLI2 Lizard Man (three weapons, shields and casting on one body), MLIZ Lizard Man
+Elite, MSAT Sahuagin, MDMF Fallen Deva, MDJL Djinni. The good devas and solars look wrong with their BAM palette alone
+(smooth clay shapes); probably the games draw them another way, so check one in game before spending time on them.
+
+The ported and stashed bodies are Beamdog's and Wizards' art. The Encounters mod ships them "for personal use", so
+Forever itself should not carry them: it only offers what it finds installed.
 
 ## Character maker (BG/IWD style) for player two: rules and a panel draft coded, not wired in
 
@@ -195,8 +246,8 @@ Two ways:
   panel and the options panel, that writes a creature with the engine's own actions. Works in single player too (a
   custom eighth party member), and in multiplayer the lobby's Create Character opens it for that player's slot.
 
-Started (2026-12-23): step 1 and the rules of step 3 are in `data/chargen/races.tsv` (5 races; the PST bodies' animation
-ids are 0 until looked up; racial adjustments are placeholders) and `src/modules/chargen/chargen_rules.h` (point buy
+Started (2026-12-23): step 1 and the rules of step 3 are in `data/chargen/races.tsv` (15 races, see "What the character
+maker offers"; the racial adjustments are our own numbers, to tune) and `src/modules/chargen/chargen_rules.h` (point buy
 from 9 with 21 points, 18 at most, race adjustment clamped 3..25, class main ability >= 9, which weapons a body shows),
 tested by `tests/unit/test_chargen.cpp` (6 cases). A first panel draft is `src/modules/chargen/chargen_menu.h` (menu
 `PSTF_CHARGEN`: race and class pickers, six ability rows with -/+, points left, Close; its Lua rules are generated from
@@ -205,8 +256,7 @@ it (not wired yet), portrait and name fields, translated labels, then Create (st
 
 Steps for B:
 1. `data/chargen/races.tsv`: body animation id, name, height, weapon codes it can show, starting stats and limits
-   (the "Player two's body" table above is the first draft: Nameless One body, skeletons, ghouls, wererat, modron,
-   abishai, Yuan-Ti, ported skeletons).
+   (done, see "What the character maker offers").
 2. A template CRE per race, made the way pst-encounters' port test does it (a PST creature with the animation id at
    CRE offset 0x28 changed; ported bodies also need their INI, BAMs and an ANIMATE.IDS line).
 3. The panel: race, class (PST's fighter / mage / thief and their multi-class rows), abilities with point buy or
