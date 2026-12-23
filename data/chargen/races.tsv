@@ -1,0 +1,11 @@
+# Character maker races (docs/MULTIPLAYER_PLAN.md "Character maker"). One row per playable body.
+# id	name	anim	weapons	str	dex	con	int	wis	cha	note
+# anim = CRE offset 0x28 animation id; 0 = not looked up yet (fill from the body's own CRE with tools/ieres.py).
+# weapons = Baldur's Gate weapon-layer letters the body draws (A axe, C club/polearm, H halberd, M mace, Q staff,
+#           S sword, W warhammer); "-" = PST body with its weapon drawn in (no layer).
+# str..cha = racial adjustment added to the base of 9. FIRST DRAFT: the numbers are placeholders to tune, not from any source.
+nameless	Nameless One	0	-	0	0	0	0	0	0	PST's own; a body per weapon type
+skeleton	Skeleton	0	-	1	0	1	-1	0	-2	PST's Skeleton Worker body; casts
+ghoul	Ghoul	0	-	1	0	1	0	-1	-2	PST's own; claws
+yuanti	Yuan-Ti	0xED10	ACS	0	1	0	1	0	-1	Yuan-Ti Elite (BG2 port, Encounters pack); no casting animation
+deadwarrior	Skeleton Warrior	0xEB00	AS	1	0	1	-1	0	-2	Skeleton Monster (BG2 port, Encounters pack); casts

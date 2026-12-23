@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// L0 tests for the character maker's rules (src/modules/chargen/chargen_rules.h) and data/chargen/races.tsv.
+#include <fstream>
+#include <sstream>
+
+#include "mini_test.h"
+#include "modules/chargen/chargen_rules.h"
+
+using namespace pstf::chargen;
+
+namespace {
+std::string ReadRaces() {
+  std::ifstream f(PSTF_SOURCE_DIR "/data/chargen/races.tsv", std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return ss.str();
+}
+}  // namespace
+
+TEST_CASE("chargen: the shipped races.tsv parses whole") {
+  std::vector<std::string> bad;
+  const auto rs = ParseRaces(ReadRaces(), &bad);
+  CHECK(bad.empty());
+  CHECK(rs.size() == 5);
+  CHECK(rs[0].id == "nameless" && rs[0].weapons.empty());
+  CHECK(rs[3].id == "yuanti" && rs[3].anim == 0xED10 && rs[3].weapons == "ACS" && rs[3].adj[kDex] == 1);
+}
+
+TEST_CASE("chargen: a short row or a bad number is reported, the rest kept") {
+  std::vector<std::string> bad;
+  const auto rs = ParseRaces("a\tA\t0\t-\t0\t0\t0\t0\t0\t0\nb\tB\t0\nc\tC\t0x1\tS\t0\tx\t0\t0\t0\t0\r\n", &bad);
+  CHECK(rs.size() == 1 && bad.size() == 2);
+}
+
+TEST_CASE("chargen: point buy from 9, 21 points, 18 at most") {
+  Build b;
+  CHECK(PointsLeft(b) == 21 && CanRaise(b, kStr) && !CanLower(b, kStr));
+  b.bought[kStr] = 9;
+  CHECK(!CanRaise(b, kStr));  // 18
+  b.bought[kDex] = 9;
+  b.bought[kCon] = 3;
+  CHECK(PointsLeft(b) == 0 && !CanRaise(b, kInt));
+  Race r;
+  CHECK(Problem(b, r).empty());
+  b.bought[kCon] = 2;
+  CHECK(Problem(b, r) == "points left to spend");
+  b.bought[kCon] = 4;
+  CHECK(Problem(b, r) == "too many points spent");
+}
+
+TEST_CASE("chargen: race adjusts, clamped 3..25, and the class needs its main ability at 9") {
+  Race r;
+  r.adj[kInt] = -1;
+  Build b;
+  b.cls = Class::Mage;
+  b.bought = {9, 9, 3, 0, 0, 0};
+  CHECK(Final(b, r, kInt) == 8);
+  CHECK(Problem(b, r) == "the class's main ability is below 9");
+  b.cls = Class::Fighter;
+  CHECK(Problem(b, r).empty() && Final(b, r, kStr) == 18);
+  r.adj[kCha] = -20;
+  CHECK(Final(b, r, kCha) == 3);
+}
+
+TEST_CASE("chargen: weapons a body shows") {
+  Race y;
+  y.weapons = "ACS";
+  Race pst;
+  CHECK(ShowsWeapon(y, 'A') && ShowsWeapon(y, 'S') && !ShowsWeapon(y, 'M'));
+  CHECK(ShowsWeapon(pst, 'M'));
+}

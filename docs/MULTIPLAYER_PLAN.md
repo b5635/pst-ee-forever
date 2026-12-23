@@ -168,7 +168,7 @@ codes S0/AX; axes seen in game). PST's own bodies hold one weapon (the Nameless 
 Weapon names are by eye from rendered frames (HDS frames are DXT5 in zstd streams; the asset repo's
 `tools/halfsize.py` has the parser); the yuan-ti's C is a guess.
 
-## Character maker (BG/IWD style) for player two: design, not built
+## Character maker (BG/IWD style) for player two: rules coded, panel not built
 
 Asked for 2026-12-23: a character maker like Baldur's Gate / Icewind Dale (pick race, class, stats, look, name),
 starting with player two's character.
@@ -187,6 +187,11 @@ Two ways:
 - **B. A Forever panel that builds the character** (recommended): one screen in Forever's own menu text, like the roll
   panel and the options panel, that writes a creature with the engine's own actions. Works in single player too (a
   custom eighth party member), and in multiplayer the lobby's Create Character opens it for that player's slot.
+
+Started (2026-12-23): step 1 and the rules of step 3 are in `data/chargen/races.tsv` (5 races; the PST bodies' animation
+ids are 0 until looked up; racial adjustments are placeholders) and `src/modules/chargen/chargen_rules.h` (point buy
+from 9 with 21 points, 18 at most, race adjustment clamped 3..25, class main ability >= 9, which weapons a body shows),
+tested by `tests/unit/test_chargen.cpp` (5 cases). Next: the panel (menu text + Lua like the roll panel), then step 4.
 
 Steps for B:
 1. `data/chargen/races.tsv`: body animation id, name, height, weapon codes it can show, starting stats and limits
