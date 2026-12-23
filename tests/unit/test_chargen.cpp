@@ -69,3 +69,21 @@ TEST_CASE("chargen: weapons a body shows") {
   CHECK(ShowsWeapon(y, 'A') && ShowsWeapon(y, 'S') && !ShowsWeapon(y, 'M'));
   CHECK(ShowsWeapon(pst, 'M'));
 }
+
+#include "modules/chargen/chargen_menu.h"
+
+TEST_CASE("chargen panel: rules and races come from the C++ side, braces balance, no stray quotes") {
+  const auto rs = ParseRaces(ReadRaces());
+  const std::string m = PanelMenu(rs);
+  CHECK(m.find("base = 9, pool = 21, buyMax = 18, min = 3, max = 25") != std::string::npos);
+  CHECK(m.find("{ id = 'yuanti', name = 'Yuan-Ti', anim = 60688, weapons = 'ACS', adj = {0, 1, 0, 1, 0, -1} }") !=
+        std::string::npos);
+  int depth = 0, ticks = 0;
+  for (char c : m) {
+    depth += c == '{' ? 1 : c == '}' ? -1 : 0;
+    ticks += c == '`';
+  }
+  CHECK(depth == 0 && ticks == 2);
+  CHECK(m.find("pstfCgRaise(6)") != std::string::npos && m.find("name 'PSTF_CHARGEN'") != std::string::npos);
+  CHECK(LuaQuote("it's \"x\"`") == "'it\\'s x'");
+}
