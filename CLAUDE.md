@@ -471,6 +471,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   +0x2EC; applied = min(+0x2E4, +0x2EC) + +0x2E0) is divided out in the composite and replaced by our ambient
   (moonlight / dusk warmth / night light gain / lightmap pools, `[lighting] day_night` keys). Probe
   `PSTF_LightGlobal()` -> tod, applied, day/night flag; log `lighting: time of day: ...` when it changes.
+  Striped light on walls = the height map, not the shader: GemRB's generator (`D:\gemrb\tools\lighting\depth.py` `column_cap`) stood walls on
+  16x12 px search cells. `python -I tools/smooth_heights.py [--only RE] [--dry] [--backup DIR]` straightens the wall feet in the installed
+  `height.bin`/`normal.bin` (mark `SMO1` in the header = done, ~3 min for all; run it after regenerating maps, before `pack_release.py --only
+  lighting`); old maps in `build\backup\lighting_maps*`. The Encounters maps (AR95xx) too: also in `E:\pst-mapgen\lighting` and the asset repo
+  (a copy of the tool is there; `--maps DIR --manifest FILE`). Test: `python -m pytest tests/tools/test_smooth_heights.py -q`. Save: 000700207 (AR0400).
 - Gore (`[gore]`, `src/modules/gore/`, GemRB ScenePolish port): `CGameSprite::AddBlood(dir, type)` hook; gushes 3/4/5,
   artery 6, exploding death 7 become material effects (RESDATA.INI `armor` per animation, `data/hitarmor.tsv` from
   `python -I tools/hitmat.py` - re-run after a mod changes RESDATA - refined by `data/hitmat.2da` ANIM/ARMOR rows; EE
