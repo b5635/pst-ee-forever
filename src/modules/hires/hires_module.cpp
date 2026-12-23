@@ -3,7 +3,9 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <unordered_set>
@@ -94,6 +96,8 @@ void WriteWarmList() {
 
 // Twice a second: a new area shown -> its HD pages are read ahead; a finished read is logged here (game thread).
 void PagesTick(uint64_t) {
+  static const bool ready = (Pages().EngineReady(), true);
+  (void)ready;
   static DWORD next = 0;
   static std::string last;
   static int logged = 0;
@@ -133,6 +137,8 @@ void PagesTick(uint64_t) {
 constexpr int kResTis = 0x3EB;
 char g_last_pvrz[9] = {};  // the PVRZ the engine loaded last (its inflate follows at once): names a miss
 void OnFileLoad(const char* name, int type) {
+  static const bool ready = (Pages().EngineReady(), true);  // the engine's own code runs: its C runtime is up
+  (void)ready;
   static const bool trace = [] {
     char v[8] = {};
     return GetEnvironmentVariableA("PSTF_FILE_LOG", v, sizeof v) > 0 && v[0] == '1';
@@ -286,6 +292,9 @@ void InstallHires(const IniMap& file) {
     Log("hires: pages: %zu game pages on the warm list (pst_forever\\cache\\pvrz_warm.txt, else the shipped "
         "assets\\pvrz_warm.txt): inflated ahead from now",
         g_warm_old.size());
+    // Test probe: a slow start of the DLL, so the threads get to work before the game's C runtime is up (tools\mp\test_start.ps1).
+    char slow[8] = {};
+    if (GetEnvironmentVariableA("PSTF_START_SLOW_MS", slow, sizeof slow)) Sleep(std::min(atoi(slow), 5000));
   }
   g_pages_on = AddTickHandler(&PagesTick, "hires pages");
   Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)%s",

@@ -234,3 +234,21 @@ Forever (PassCoop copies the game folder and gives the copy its own `engine_name
   draws on the same screen: check overlap (M1).
 - Saves: multiplayer saves go to `mpsave`; Forever's save-list and portrait code (`engine/save_portraits`) may assume
   `save`.
+
+## Test results
+
+### M1, start screen (2026-12-23): passed
+
+`tools\mp\test_m1.ps1` (one window, 1024x768; deploy first). Log: 4 of 4 engine fixes in, multiplayer screens added,
+9 of 9 UI.MENU edits, none skipped, `mpsave\default` there, fights in real time, our menus loaded whole, no Lua error.
+Host, Multiplayer and Join sit under the wheel, clear of the FOREVER title. Real clicks on Multiplayer (opens Join Game)
+and Host (starts PassCoop's steps to the lobby) work. Picture: `build\mp\m1_start.png`.
+
+Found on the way: the HD page threads inflate the game's UI pages with Torment.exe's own zlib, and they start while our
+DLL loads, before the game's C runtime heap exists. If the rest of our start takes long enough (it did here on a first,
+uncached start) all four threads fault in ntdll (read of address 10, `z_inflateInit2` -> `SDL_malloc`). `main` has the
+same code. They now wait for the engine's first file load or tick (`PageReadAhead::EngineReady`). A/B with a forced slow
+start (`tools\mp\test_start.ps1`, env `PSTF_START_SLOW_MS`): 3 of 3 starts fault without the wait, 0 of 3 with it.
+
+Tools: `tools\mp\mp_lib.ps1` starts one or two copies in windows and drives them by Lua (`PSTF_CMD_DIR`, see
+`src/modules/dev/remote.cpp`), and puts the ini and Baldur.lua back at the end.

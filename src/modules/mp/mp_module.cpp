@@ -2,6 +2,7 @@
 #include "modules/mp/mp_module.h"
 
 #include <windows.h>
+#include <shlobj.h>
 
 #include <cstring>
 #include <fstream>
@@ -13,6 +14,7 @@
 #include "core/patch.h"
 #include "engine/menu.h"
 #include "engine/symbols.h"
+#include "modules/mp/mp_home.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
 
@@ -86,6 +88,25 @@ bool ReadAll(const std::wstring& path, std::string* out) {
   return true;
 }
 
+// <home>\\mpsave\\default: a joining client saves the host's game there and the engine does not make missing folders.
+void MakeSaveFolder() {
+  std::string lua;
+  ReadAll(GameDir() + L"\\engine.lua", &lua);
+  const std::string name = EngineName(lua);
+  wchar_t* docs = nullptr;
+  std::wstring home;
+  if (!name.empty() && SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
+    home = std::wstring(docs) + L"\\" + std::wstring(name.begin(), name.end());
+  CoTaskMemFree(docs);
+  if (home.empty()) {
+    Log("mp: no user folder (engine.lua's engine_name): mpsave\\default not made, a joining player may fail to load");
+    return;
+  }
+  const int r = SHCreateDirectoryExW(nullptr, (home + L"\\mpsave\\default").c_str(), nullptr);
+  const bool there = r == ERROR_ALREADY_EXISTS || r == ERROR_FILE_EXISTS;
+  Log("mp: %s\\mpsave\\default %s", name.c_str(), r == ERROR_SUCCESS ? "made" : there ? "is there" : "could not be made");
+}
+
 std::string Transform(const std::string& ui) {
   if (!g_have_ui) return ui;
   MenuEdit e = EditMenu(ui, true);
@@ -128,6 +149,7 @@ bool InstallMultiplayer(const IniMap& ini) {
   } else {
     Log("mp: no pst_forever\\mp\\mp_ui.menu: engine fixes only (build it with tools\\mp\\build_mp_menu.ps1)");
   }
+  MakeSaveFolder();
   g_installed = true;
   return true;
 }

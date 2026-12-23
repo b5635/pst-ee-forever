@@ -4,6 +4,7 @@
 // engine fixes (mp_patches.h) against the targets PassCoop's patch_exe.ps1 asserts.
 #include "engine/symbols.h"
 #include "mini_test.h"
+#include "modules/mp/mp_home.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
 
@@ -104,4 +105,11 @@ TEST_CASE("mp menu: after Forever's dialogue rolls renamed the reply click, the 
   const mp::MenuEdit e = mp::EditMenu(ui, true);
   CHECK(e.skipped.empty());
   CHECK(Has(e.text, "\t\t\tmpSuggested = {}\r\n\t\t\tpstfDlgReplyClick(dialogTable[worldPlayerDialogSelection].marker)"));
+}
+
+TEST_CASE("mp home: the user folder's name comes from engine.lua, a second copy has its own") {
+  CHECK(mp::EngineName("engine_name=\"Planescape Torment - Enhanced Edition\"\r\nengine_mode=3\r\n") == mp::kDefaultEngineName);
+  CHECK(mp::EngineName("-- engine_name = 'no'\nengine_name = 'PST second'\n") == "PST second");
+  CHECK(mp::EngineName("engine_mode=3") == mp::kDefaultEngineName);
+  CHECK(mp::EngineName("engine_name='..\\\\x'").empty() && mp::EngineName("engine_name='C:/x'").empty());
 }

@@ -19,6 +19,7 @@
 #include "modules/gore/gore_module.h"
 #include "modules/hires/hires_module.h"
 #include "modules/menu/menu_title.h"
+#include "modules/dev/remote.h"
 #include "modules/mp/mp_module.h"
 #include "modules/options/options_module.h"
 #include "modules/party/party_module.h"
@@ -79,6 +80,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
     pstf::Log("dev: Lua bridge disabled in ini");
   }
   pstf::dev::InstallAutoload(ini);
+  pstf::dev::InstallRemote();  // env PSTF_CMD_DIR (tools\\mp): tests from the start screen on
   pstf::dev::RegisterInputProbe();
   pstf::engine::RegisterOcclusionProbes();  // creature occlusion map: gore and statusfx anchor to it
   pstf::engine::RegisterWallProbes();       // ... and are cut by the walls in front of their owner

@@ -98,6 +98,7 @@ add_library(pst_forever SHARED
   src/modules/dev/lua_bridge.cpp
   src/modules/dev/autoload.cpp
   src/modules/dev/input_probe.cpp
+  src/modules/dev/remote.cpp
   src/engine/input.cpp
   src/engine/screens.cpp
   src/core/tick.cpp
