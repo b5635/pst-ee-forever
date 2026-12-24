@@ -24,7 +24,7 @@ constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices
 inline std::string ScreensLua() {
   std::string m;
   m += R"LUA(pstfCgHub = {'class', 'alignment', 'abilities', 'skills', 'race', 'name'}
-pstfCgRefs = {title = 19233, intro = 68771, class = 68777, alignment = 68750, voice = 68787, skills = 68886, slot1 = 69259, slot2 = 69260,
+pstfCgRefs = {title = 19233, intro = 68771, class = 68777, alignment = 68750, voice = 68787, skills = 68886, slot1 = 69259, slot2 = 69260, slot3 = 69261,
 	classes = {68798, 68916, 68862, 68778}, aligns = {33657, 33927, 33928, 33929, 33948, 33949, 33950, 33951, 33952},
 	abilities = {18489, 18487, 18491, 18488, 18490, 1903}, points = 18492,
 	book = 69328, memMage = 69425, memPriest = 69426, auto = 69108, bookAbout = 68774, memAbout = 68868}
@@ -43,7 +43,7 @@ pstfCgFixes = {
 	class4 = {{'CLERIC', 'PRIEST'}, {'Cleric', 'Priest'}},
 	alignment = {{' If you stray severely from your alignment during the course of the game, there will be consequences.', ''}},
 	ability3 = {{", and in the Nameless One's case, a faster regeneration rate as well", ''}},
-	skills = {{'up to five times', 'up to five times (twice at level 1)'}, {'; check the manual for more information', ''}, {'to his race and class', 'to his class'}},
+	skills = {{'up to five times', 'up to five times (three times at level 3)'}, {'; check the manual for more information', ''}, {'to his race and class', 'to his class'}},
 }
 function pstfCgFixed(s, key) -- plain text, every place
 	for _, f in ipairs(pstfCgFixes[key] or {}) do
@@ -304,6 +304,24 @@ function pstfCgLess(i)
 	pstfCgAt(i)
 	if pstfCgOn('skills') then pstfCgForget(i) elseif pstfCgOn('thief') then pstfCgThiefLess(i) else pstfCgLower(i) end
 end
+-- the plus and minus buttons: a click is one point; held down, more follow, 14 a second at most. The engine runs actionHold
+-- from the 22nd frame on with the button down (lin 57F740) and the action when it is let go, which must not add one more after a hold.
+pstfCgHeld = {}
+function pstfCgHold(by, i)
+	local h, now = pstfCgHeld, Infinity_GetClockTicks()
+	if h.by ~= by or h.i ~= i or now - h.seen > 250 then h.by, h.i, h.next, h.ran = by, i, now, false end
+	h.seen = now
+	if now < h.next then return end
+	h.next, h.ran = now + 70, true
+	if by > 0 then pstfCgMore(i) else pstfCgLess(i) end
+end
+function pstfCgPress(by, i)
+	local h = pstfCgHeld
+	local held = h.ran and h.by == by and h.i == i and Infinity_GetClockTicks() - h.seen <= 250
+	pstfCgHeld = {}
+	if held then return end
+	if by > 0 then pstfCgMore(i) else pstfCgLess(i) end
+end
 function pstfCgTotalText() return pstfCgOn('abilities') and pstfCgUi('TOTAL_ROLL_NORMAL') .. ':' or pstfTx('cg.slots') end
 function pstfCgTotal() return pstfCgOn('abilities') and tostring(pstfCg.roll) or '' end
 function pstfCgPoints()
@@ -317,10 +335,11 @@ end
 function pstfCgPointsAbout()
 	local i = pstfCg.about
 	if pstfCgOn('thief') then return pstfTx('cg.thief_about', pstfCgThief.points, pstfCgThief.step) end
-	if pstfCgOn('skills') then -- the table of slots: only the two levels a new character can reach
+	if pstfCgOn('skills') then -- the table of slots: only what a new character can reach
 		Infinity_SetToken('DOTS1', '+ ' .. pstfCgRef(pstfCgRefs.slot1))
 		Infinity_SetToken('DOTS2', '++ ' .. pstfCgRef(pstfCgRefs.slot2))
-		for n = 3, 5 do Infinity_SetToken('DOTS' .. n, '') end
+		Infinity_SetToken('DOTS3', pstfCgPipShown(1, 3) and '+++ ' .. pstfCgRef(pstfCgRefs.slot3) or '')
+		for n = 4, 5 do Infinity_SetToken('DOTS' .. n, '') end
 		return pstfCgFixed(pstfCgRef(pstfCgRefs.skills), 'skills')
 	end
 	if i == 0 then return pstfCgRef(pstfCgRefs.points) end
@@ -596,14 +615,16 @@ inline std::string ScreensMenu() {
   for (int i = 1; i <= kAbilities; ++i) {
     const int y = 110 + (i - 1) * 50;
     const std::string on = "pstfCgPointShown(" + n(i) + ")";
-    m += "\ttext\n\t{\n\t\tname \"pstfCg_name_" + n(i) + "\"\n" + On(on) + Area(34, y, 180, 44) + "\t\ttext lua \"pstfCgPointName(" + n(i) +
+    m += "\ttext\n\t{\n\t\tname \"pstfCg_name_" + n(i) + "\"\n" + On(on) + Area(34, y, 174, 44) + "\t\ttext lua \"pstfCgPointName(" + n(i) +
          ")\"\n\t\ttext style \"label\"\n\t\ttext point 17\n\t\ttext align right center\n\t\taction \"pstfCgAt(" + n(i) + ")\"\n\t}\n";
     m += Label(226, y, 60, 44, "pstfCgPointValue(" + n(i) + ")", "center center", 20, on);
     for (int k = 1; k <= 3; ++k)
-      m += "\tlabel\n\t{\n" + On("pstfCgPipShown(" + n(i) + ", " + n(k) + ")") + Area(222 + (k - 1) * 31, y + 8, 26, 28) + "\t\tbam PFCGPIP\n\t\tsequence 0\n\t\tframe lua \"pstfCgPipLit(" +
+      m += "\tlabel\n\t{\n" + On("pstfCgPipShown(" + n(i) + ", " + n(k) + ")") + Area(216 + (k - 1) * 28, y + 9, 24, 26) + "\t\tbam PFCGPIP\n\t\tsequence 0\n\t\tframe lua \"pstfCgPipLit(" +
            n(i) + ", " + n(k) + ")\"\n\t}\n";
-    m += Button("pstfCg_more_" + n(i), 322, y + 5, 44, 34, "PFCGPLUS", {}, "pstfCgMore(" + n(i) + ")", "pstfCgMayMore(" + n(i) + ")", on);
-    m += Button("pstfCg_less_" + n(i), 372, y + 5, 44, 34, "PFCGMIN", {}, "pstfCgLess(" + n(i) + ")", "pstfCgMayLess(" + n(i) + ")", on);
+    m += Button("pstfCg_more_" + n(i), 322, y + 5, 44, 34, "PFCGPLUS", {}, "pstfCgPress(1, " + n(i) + ")", "pstfCgMayMore(" + n(i) + ")", on);
+    m.insert(m.size() - 3, "\t\tactionHold \"pstfCgHold(1, " + n(i) + ")\"\n");
+    m += Button("pstfCg_less_" + n(i), 372, y + 5, 44, 34, "PFCGMIN", {}, "pstfCgPress(-1, " + n(i) + ")", "pstfCgMayLess(" + n(i) + ")", on);
+    m.insert(m.size() - 3, "\t\tactionHold \"pstfCgHold(-1, " + n(i) + ")\"\n");
   }
   m += Label(34, 418, 180, 44, "pstfCgTotalText()", "right center", 17);
   m += Label(226, 418, 60, 44, "pstfCgTotal()", "center center", 20);

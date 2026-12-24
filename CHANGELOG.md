@@ -31,6 +31,7 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Characters you make chant in their own voice for quick spells too**, a man's or a woman's. The chant still stops when the
   spell goes off, so with a quick spell you only hear the start of it.
 - **Each look in the character maker comes with a fitting voice**, which you can still change. The names under the looks are gone.
+- **Plus and minus in the character maker can be held down** to spend points quickly.
 - **No new characters during a fight.** The button is off until it is over.
 - **The character maker uses the game's own class descriptions.** The texts we had written ourselves are gone.
 - **Alignments are in the usual order**: good, neutral, evil, and lawful, neutral, chaotic in each.

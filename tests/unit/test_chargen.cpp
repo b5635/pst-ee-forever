@@ -168,7 +168,7 @@ TEST_CASE("chargen panel: rules and races come from the C++ side, braces balance
     ticks += c == '`';
   }
   CHECK(depth == 0 && ticks == 2);
-  CHECK(m.find("pstfCgMore(6)") != std::string::npos && m.find("name 'PSTF_CHARGEN'") != std::string::npos);
+  CHECK(m.find("actionHold \"pstfCgHold(1, 6)\"") != std::string::npos && m.find("name 'PSTF_CHARGEN'") != std::string::npos);
   CHECK(LuaQuote("it's \"x\"`") == "'it\\'s x'");
 }
 
@@ -228,7 +228,7 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
     luaL_dostring(L, ("e = nil function PSTF_CgVoice() end " + two).c_str());
     CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPNEC132");
     luaL_dostring(L, "pstfCgPick('race', 2)");
-    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPSOR158");
+    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPSOR159");
     luaL_dostring(L, "e = {IsMultiplayer = function() return MP end, IsHosting = function() return HOST end}");
     luaL_dostring(L, lua.c_str());
   }
@@ -384,6 +384,18 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   CHECK(str("pstfCgPointValue(2) .. pstfCgPointValue(6) .. pstfCgPoints() .. tostring(pstfCgMayDone())") == "939false");  // its main ability stops at 9
   run("pstfCgStore() pstfCgReroll()");
   CHECK(str("rolls .. pstfCgPointValue(2) .. pstfCgPoints() .. pstfCgTotal()") == "212077");
+  // plus held down (the engine calls once it has been down a while): one after the other; letting go adds none, a plain click adds one
+  run("clock = 5000 oldClock = Infinity_GetClockTicks function Infinity_GetClockTicks() return clock end was = {pstfCgMore, pstfCgLess}");
+  run("count = 0 function pstfCgMore(i) count = count + 1 end function pstfCgLess(i) count = count - 1 end");
+  run("for i = 1, 35 do pstfCgHold(1, 2) clock = clock + 20 end");
+  CHECK(str("count >= 8 and count <= 11") == "true");
+  run("held = count pstfCgPress(1, 2)");
+  CHECK(str("count - held") == "0");
+  run("clock = clock + 30 pstfCgPress(1, 2)");
+  CHECK(str("count - held") == "1");
+  run("clock = clock + 30 pstfCgPress(-1, 2)");
+  CHECK(str("count - held") == "0");
+  run("pstfCgMore, pstfCgLess = was[1], was[2] Infinity_GetClockTicks = oldClock");
   run("pstfCgRecall() pstfCgMore(3) pstfCgRecall()");  // as stored, as often as wanted
   CHECK(str("pstfCgPointValue(2) .. pstfCgPointValue(3) .. pstfCgPoints()") == "9149");
   run("pstfCg.cls = 1");
@@ -413,7 +425,7 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   run("pstfCuTurn(-1)");
   CHECK(str("pstfCuLook().id .. pstfCu.voice") == "warlock5");  // each look has its voice
   run("looks = '' for i = 1, 8 do looks = looks .. pstfCuLook().id .. pstfCu.voice .. ' ' pstfCuTurn(1) end");
-  CHECK(str("looks") == "warlock5 amazon6 assassin7 barbarian1 druid3 necromancer2 paladin4 sorceress8 ");
+  CHECK(str("looks") == "warlock5 amazon6 assassin7 barbarian1 druid3 necromancer2 paladin4 sorceress9 ");
   run("pstfCuTurn(1) pstfCuTurn(1) pstfCuVoice(7)");
   CHECK(str("pstfCuLook().id .. pstfCu.voice .. pstfCuRowLit(7)") == "assassin71");
   run("pstfCuClose()");  // Back: nothing kept
@@ -444,7 +456,7 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   run("function Infinity_FetchString() return 'CLERIC: The Cleric prays\\195\\162\\226\\130\\172\\226\\128\\157. Evil Clerics too.\\nCLASS FEATURES:\\n\\226\\128\\148 May Turn Undead.' end");
   CHECK(str("pstfCgAboutClass(4)") == "PRIEST: The Priest prays\xE2\x80\x94. Evil Priests too.\n\nCLASS FEATURES:\n\xE2\x80\x94 May Turn Undead.");
   run("function Infinity_FetchString() return 'the same one up to five times. It varies; check the manual for more information).' end");
-  CHECK(str("pstfCgFixed(pstfCgRef(1), 'skills')") == "the same one up to five times (twice at level 1). It varies).");
+  CHECK(str("pstfCgFixed(pstfCgRef(1), 'skills')") == "the same one up to five times (three times at level 3). It varies).");
   lua_close(L);
 }
 

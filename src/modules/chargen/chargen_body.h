@@ -23,7 +23,7 @@ struct Hero {
   int voice;  // the voice set its look brings on the creation screen, an index into kVoices from 1 (6..9 = Female 1..4)
 };
 inline constexpr Hero kHeroes[] = {{"amazon", 'A', 0x300, 6}, {"assassin", 'S', 0x310, 7}, {"barbarian", 'B', 0x200, 1}, {"druid", 'D', 0x320, 3},
-                                   {"necromancer", 'N', 0x330, 2}, {"paladin", 'P', 0x340, 4}, {"sorceress", 'C', 0x350, 8}, {"warlock", 'W', 0x360, 5}};
+                                   {"necromancer", 'N', 0x330, 2}, {"paladin", 'P', 0x340, 4}, {"sorceress", 'C', 0x350, 9}, {"warlock", 'W', 0x360, 5}};
 constexpr int kHeroCount = static_cast<int>(sizeof(kHeroes) / sizeof(kHeroes[0]));
 inline constexpr char kLooks[] = "LCP";                 // leather, chain, plate
 inline constexpr char kBodyWeapons[] = "FACDH";         // fists, axe, club, dagger, hammer

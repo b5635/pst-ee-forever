@@ -72,6 +72,10 @@ local steps = {
 	{ 50, function() plus(2) end },
 	{ 50, function()
 		check(pstfCg.stars[2] == 1, 'a click on plus gave ' .. pstfCg.stars[2] .. ' in axes')
+		PSTF_Input('down 1; wait 1200; up 1') -- held on the same plus
+	end },
+	{ 260, function()
+		check(pstfCg.stars[2] == 3, 'plus held down gave ' .. pstfCg.stars[2] .. ' in axes')
 		pstfCgMore(2) pstfCgMore(4) pstfCgMore(1) pstfCgMore(5) -- a fighter made at level 3 has five
 	end },
 	{ 50, listDone },
