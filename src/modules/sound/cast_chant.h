@@ -7,7 +7,7 @@
 // (channel 5) when the casting time is > 0; ApplyCastingEffectPost stops it when the spell goes off (non-PST mode).
 // PST:EE spells use graphics 35..45 and PST mode takes the AURA0N branch instead, so nobody chants. We ship BG2's
 // CHA_ files as PFCH<g><t><nn>.WAV (tools/cast_chants.py) and play them the same way, with the user's rules: the main
-// characters never chant (a hard rule, in the party or not), a creature with casting lines of its own keeps them and
+// characters never chant (a hard rule, in the party or not; a character a player made does chant), a creature with casting lines of its own keeps them and
 // gets no chant, and only male or female casters chant (BG2 gives the others the
 // voiceless S chant; they get nothing here). The gender is GENDER.IDS (CRE 0x275, the Gender() trigger's), not the
 // engine's CRE sex byte: PST leaves that at 1 (male) for cranium rats, Nordom and most others. A male or female caster with a short cast gets BG2's S chant, as there.
@@ -78,6 +78,17 @@ inline bool MainCharacter(const char* script, bool player1) {
   return false;
 }
 
+// A character a player made (mp character maker, chargen::kScriptPrefix): the one kind of party member that chants.
+inline constexpr char kMadeCharacter[] = "PFCG_";
+inline bool MadeCharacter(const char* script) {
+  return std::strlen(script) >= sizeof kMadeCharacter - 1 && SameName(script, kMadeCharacter, sizeof kMadeCharacter - 1);
+}
+
+// Who is kept silent by the hard rule: the main characters, and whoever else is in the party, but no made character.
+inline bool NeverChants(const char* script, bool in_party) {
+  return !MadeCharacter(script) && (in_party || MainCharacter(script, false));
+}
+
 // The casting lines a creature brings: the three soundset strrefs the engine picks one of when a cast starts in PST
 // mode (CGameSprite::PlaySound(SOUND_ATTACK) from ApplyCastingEffect; CRE 0xE0..0xE8). Any set = it has its own.
 inline bool OwnCastVoice(const int32_t refs[3]) { return refs[0] > 0 || refs[1] > 0 || refs[2] > 0; }
@@ -89,7 +100,7 @@ struct ChantAsk {
   int caster_type = 1;   // SPL type
   int casting_time = 0;  // CDerivedStats::GetCastingTime of the ability's speed
   int gender = 0;        // GENDER.IDS
-  bool main_character = false;  // MainCharacter (or a party member: the party holds only them)
+  bool main_character = false;  // NeverChants
   bool own_voice = false;       // OwnCastVoice
 };
 

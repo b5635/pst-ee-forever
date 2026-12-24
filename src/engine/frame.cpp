@@ -60,6 +60,7 @@ uint64_t g_frames = 0;
 uint64_t g_ticks = 0;
 bool g_tick_frame = false;             // this iteration ran the world update
 bool g_on = false;
+bool g_lockstep = false;               // a multiplayer screen is up: no draw-only iterations
 HANDLE g_timer = nullptr;              // high-resolution waitable timer (Windows 10 1803+), else Sleep
 
 // The lock camera's dest as the engine computed it on the latest tick (raw, before SetScrollDest clamps).
@@ -251,6 +252,17 @@ void __fastcall BoltRender(void* self, void* area, void* vid) {
 }
 
 // --- loop ----------------------------------------------------------------------------------------
+// The connection screen and the multiplayer lobby work in two halves, one in the update and one in the draw pass
+// (TimerAsynchronousUpdate / TimerSynchronousUpdate), and count on them taking turns. A draw-only iteration between them made
+// the host open its session before the network type it had just picked was set: a crash in the engine's dead online lobby.
+// So these screens run exactly as without us: one update per iteration at the engine's own frame rate.
+bool LockstepScreen(void* chitin) {
+  const uint64_t e = R<uint64_t>(reinterpret_cast<uint64_t>(chitin) + sym::kOffChitinActiveEngine);
+  if (!PlausiblePtr(e)) return false;
+  const uint64_t async = R<uint64_t>(R<uint64_t>(e) + sym::kOffEngineVtAsync);
+  return async == sym::kImageBase + sym::kRvaConnectionAsync || async == sym::kImageBase + sym::kRvaLobbyAsync;
+}
+
 void __fastcall AsyncDetour(void* chitin, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e) {
   ++g_frames;
   TraceClose();
@@ -258,8 +270,14 @@ void __fastcall AsyncDetour(void* chitin, uint32_t a, uint32_t b, uint32_t c, ui
     g_async(chitin, a, b, c, d, e);
     return;
   }
+  const bool lockstep = LockstepScreen(chitin);
+  if (lockstep != g_lockstep) {
+    g_lockstep = lockstep;
+    g_pacer = {};
+    Log("smooth: %s", lockstep ? "multiplayer screen: one update per frame, as the engine does it" : "in-between frames again");
+  }
   const double tick = TickMsExact();
-  if (g_pacer.Due(NowMs(), tick)) {
+  if (lockstep || g_pacer.Due(NowMs(), tick)) {
     g_tick_frame = true;
     ++g_ticks;
     EndBoltFlash();
@@ -299,7 +317,8 @@ void WaitUntil(double target) {
 }
 
 void __fastcall DelayDetour(uint32_t engine_ms) {
-  if (!g_on) {
+  if (!g_on || g_lockstep) {
+    g_next_ms = 0.0;
     g_delay(engine_ms);
     return;
   }

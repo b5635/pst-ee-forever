@@ -949,12 +949,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   PST school graphic). `python -I tools/cast_chants.py extract|table|check|list [REGEX]` (re-run `table` + `check` after a mod adds
   spells; `tests/tools/test_cast_chants.py`). Engine facts: the EE engine builds CHA_ itself but PST mode takes the AURA0N branch; its
   gender is the CRE sex byte (+0x787, 1 for nearly everything in PST), we read GENDER.IDS (+0x45). Hard rules: the main characters
-  never chant (script names `kMainCharacters` + "F" copies, Player1, any party member), nor a creature with its own casting lines
+  never chant (script names `kMainCharacters` + "F" copies, Player1, any party member but a character a player made: `NeverChants`), nor a creature with its own casting lines
   (the 3 soundset strrefs PST mode plays at a cast start, +0x630: Ravel, Trias). Chants are 8-12 s: stopped at
   the release, when SpellPST's in-progress flag (+0x46AC) drops or the action changes. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\cast_chants.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cast_chants: ok|TEST FAIL' -Close`
   (`PSTF_CastChants(0)` = the toggle check). Probes `PSTF_CastChants([on[, quiet]])`, `PSTF_ChantFor(res, graphic, type, time,
   gender[, script name[, own voice]])`, `PSTF_ChantCasters()`; log `sound: X casts RES: chant PFCH.. (ms)`, `... stopped: <why>`, `... no chant, <why>`.
+- BG2 voice sets for a character a player makes (`data/voicesets`, 9 voices x 25 lines, `voicesets.tsv` = set, slot, file, text): read by the character
+  maker (Voice step, `chargen_rules.h` kVoices/kVoiceSlots); `deploy.ps1` copies them, the release zip does not. `python -I tools/voicesets.py import|check`. Left out: BDTP* (Beamdog) voices, battle cry, critical hit; casting =
+  `cast_chants`. Lines whose BG2 slot PST uses for something else are moved (`LINES`). PST's CSOUND.2DA has no letter for slots 66..69 and 76..82: whoever
+  wires them up must add those. Test: `tests/tools/test_voicesets.py`.
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1479,5 +1483,32 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   cards `tools/website_effects.py`, area captures `tools\website_captures.ps1`. Checks (links, unused files, posters, dice odds):
   `python -m pytest tests/tools/test_website.py -q`; look at a page: serve `docs/` on 8123, `python -P tools/website_qa.py --url .. --tag NAME`
   (shots in `build\rec\website`). Look over every new clip for Discord/NVIDIA popups: one showed a friend's name.
+- Multiplayer prototype (`[mp]`, `docs/MULTIPLAYER_PLAN.md`): two windows on this PC with `tools\mp\mp_lib.ps1` (`New-MpSecond` once,
+  then `Start-Mp`, `Join-Mp`, `Start-MpWorld`, `Send-Mp who lua`, `Get-MpValue who expr`, `Save-MpShot`, `Stop-Mp`; it puts ini, Baldur.lua and
+  mpsave back). Tests: `tools\mp\test_m1.ps1` (start screen), `tools\mp\test_play.ps1 [-Only M3,M6]` (join, travel, save, inventory, chat),
+  `tools\mp\test_start.ps1` (slow start, env `PSTF_START_SLOW_MS`). Env `PSTF_CMD_DIR=DIR`: the game runs `DIR\cmd.lua` as it appears (log
+  `dev: cmd N: ok|error`); probe `PSTF_Shot(path)` = a picture with the menus. `PSTF_WorldText()` 6th value = the last world text's words. UI from PassCoop:
+  `tools\mp\build_mp_menu.ps1`. Bodies a player can pick: `python -I tools/mp/bodies.py list|codes|users|sheet`. Engine fact: the connection and lobby
+  screens need one async update per frame (log `smooth: multiplayer screen: ...`).
+- Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
+  tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
+  000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
+  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1`.
+  Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
+  `PSTF_CgState([id])` -> last, id, made, name text, bar face, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
+  heroes (15 sets each, armour x weapon, only leather drawn: chain and plate borrow it; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
+  warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
+  classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
+  (hit, death, own cries), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
+  `PSTF_CgVoice(1..9)` plays a sample. Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
+  is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
+  A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
+- Character maker screens (`src/modules/chargen/chargen_screens.h`, laid out as Icewind Dale's character generation; art `python -P tools/make_chargen_ui.py
+  [--preview DIR]` -> `data/chargen/ui`, size check `tests/tools/test_chargen_ui.py`): descriptions are the game's own dialog.tlk lines by number (`pstfCgRefs`):
+  Torment's where it has one (abilities, alignments), else Icewind Dale's with its rules put right (`pstfCgFixes`, `cg.feat_*`). Opened from the options screen or the main menu; from there the character waits (`PSTF_CgWait`, log `chargen: made at the main
+  menu ..`) and joins 2 s after a game runs without dialogue or cutscene. Tests `tests\ingame\chargen_screens.lua` (real clicks, then Continue) and
+  `chargen_newgame.lua` (New Life, Morte's dialogue), run lines in their headers. Env `PSTF_START_LUA=FILE` runs a Lua file at the start screen instead of
+  the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
   read it first after a fight.

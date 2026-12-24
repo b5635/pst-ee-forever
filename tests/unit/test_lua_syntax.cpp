@@ -5,6 +5,8 @@
 // In a menu text: `...` = a chunk; outside, a quoted string after `lua`, `enabled` or `clickable` is an expression and
 // one after `action*` / `onOpen` / `onClose` a block of statements. Nothing runs: only luaL_loadbuffer.
 #include <cctype>
+#include <fstream>
+#include <iterator>
 #include <set>
 #include <string>
 #include <vector>
@@ -18,9 +20,11 @@ extern "C" {
 #include "core/text.h"
 #include "core/text_en.h"
 #include "mini_test.h"
+#include "modules/chargen/chargen_screens.h"
 #include "modules/dlgroll/dlgroll_menu.h"
 #include "modules/locks/locks_menu.h"
 #include "modules/menu/reveal_menu.h"
+#include "modules/mp/mp_menu.h"
 #include "modules/options/options_menu.h"
 #include "modules/rolls/roll_menu.h"
 #include "modules/tbc/hud.h"
@@ -164,6 +168,27 @@ std::string AllMenus() {
 }
 
 }  // namespace
+
+TEST_CASE("lua syntax: the multiplayer screens (data/mp/mp_ui.menu, from tools/mp/build_mp_menu.ps1) and the start buttons") {
+  std::ifstream f(PSTF_SOURCE_DIR "/data/mp/mp_ui.menu", std::ios::binary);
+  const std::string m((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  CHECK(m.size() > 100000);
+  CHECK(CheckMenu(m, "mp_ui.menu") > 100);
+  CHECK(m.find("--PSTF-MP-SPLIT--") == std::string::npos && m.find("name 'START_MAIN'") == std::string::npos);  // the stand-in stays out
+  std::string b;
+  for (const auto& l : pstf::mp::StartButtons()) b += l + "\n";
+  CHECK(CheckMenu("\nmenu\n{\n" + b + "}\n", "mp start buttons") >= 5);
+  // every function the start screen calls is in the generated file
+  for (const char* fn : {"mpHostPilot", "mpJoinPilot", "mpPilotLine", "mpStartDebugLine", "mpStartMenuVisible", "mpStartOnOpen",
+                         "mpIsVoteRow", "mpVoteDialog", "mpVoteDebug", "mpVoteDebugOnce", "mpOnDialogLine", "mpDecorateVote"})
+    CHECK_MSG(m.find(std::string("function ") + fn + "(") != std::string::npos, fn);
+}
+
+TEST_CASE("lua syntax: the character maker's panel") {
+  pstf::chargen::Race r;
+  r.id = "x", r.name = "It's \"X\"";
+  CHECK(CheckMenu(pstf::chargen::PanelMenu({r}), "chargen panel") > 15);
+}
 
 TEST_CASE("lua syntax: the texts table compiles and pstfTx fills it in, any translation included") {
   CHECK(CheckMenu("`\n" + pstf::TextLua() + "`\n", "text table") == 1);

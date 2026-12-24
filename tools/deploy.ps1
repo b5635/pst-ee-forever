@@ -74,6 +74,25 @@ Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main me
 $ui = Join-Path $data 'assets\ui'
 New-Item -ItemType Directory -Force $ui | Out-Null
 Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)
+$mpui = Join-Path $root 'data\mp\mp_ui.menu'  # multiplayer screens ([mp] enabled; tools\mp\build_mp_menu.ps1 makes it)
+if (Test-Path $mpui) { $mpd = Join-Path $data 'mp'; New-Item -ItemType Directory -Force $mpd | Out-Null; Copy-Item $mpui $mpd -Force }
+$cgd = Join-Path $data 'chargen'  # the character maker's races
+New-Item -ItemType Directory -Force $cgd | Out-Null
+Copy-Item (Join-Path $root 'data\chargen\races.tsv') $cgd -Force
+$cgu = Join-Path $data 'assets\chargen_ui'  # its screens (tools/make_chargen_ui.py)
+New-Item -ItemType Directory -Force $cgu | Out-Null
+Copy-Item (Join-Path $root 'data\chargen\ui\*') $cgu -Force
+$vs = Join-Path $data 'assets\voicesets'  # the character maker's voices (tools/voicesets.py); not in the release zip
+New-Item -ItemType Directory -Force $vs | Out-Null
+Copy-Item (Join-Path $root 'data\voicesets\*') $vs -Force
+$heroes = Join-Path $root 'data\chargen\heroes'  # the eight heroes, made from our own copy of Diablo II: Resurrected (D:\d2r-classes is where they are built); in git, never in a release zip
+if (Test-Path "$heroes\DWLK?LFB.BAM") {
+  $cga = Join-Path $data 'assets\chargen'
+  New-Item -ItemType Directory -Force $cga | Out-Null
+  robocopy $heroes $cga *.BAM *.MOS *.PVRZ /PURGE /NJH /NJS /NDL /NFL /NP | Out-Null  # the changed ones only, and none that are no longer made
+  if ($LASTEXITCODE -ge 8) { throw "robocopy of the heroes' art failed ($LASTEXITCODE)" }
+  $global:LASTEXITCODE = 0
+}
 $cm = Join-Path $data 'config_media'
 New-Item -ItemType Directory -Force $cm | Out-Null
 Copy-Item (Join-Path $root 'data\config_media\*') $cm -Force  # previews in the options window (tools/make_config_media.py)

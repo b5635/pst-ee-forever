@@ -1,0 +1,34 @@
+# Character maker races (docs/MULTIPLAYER_PLAN.md "Character maker"). One row per playable body.
+# id	name	anim	weapons	cast	needs	str	dex	con	int	wis	cha	race	general	gender	colours	classes	note
+# anim = CRE offset 0x28 animation id. PST's ids are from the game's own CREs, the others from tools/mp/bodies.py.
+# weapons = first letters of the item animation codes (ITM 0x22) the body has a layer for: A axe, C club/crossbow,
+#           M mace/morning star, S sword/spear. "-" = PST body, its weapon is drawn in.
+# cast = has a casting animation; a mage or a priest needs one.
+# needs = a BAM that must be in the game, else the race is not offered ("-" = always there).
+# str..cha = racial adjustment added to the base of 9. Our own numbers, to tune; not from any source.
+# race, general, gender = RACE.IDS, GENERAL.IDS and GENDER.IDS numbers most of the game's own creatures with that body have.
+# colours = the seven CRE colour bytes from 0x2C (metal minor major skin leather armour hair), from one of those creatures.
+# classes = any, or fighter for a body that can only be one.
+nameless	Nameless One	0xF061	-	yes	-	0	0	0	0	0	0	1	1	1	001f1f070e1400	any	The Incarnations' id: his body without the story creature
+human_m	Human (man)	0xF03E	-	yes	-	0	0	0	0	0	0	1	1	1	084c28590e1400	any	Hive townsman; recolourable
+human_f	Human (woman)	0xF03D	-	yes	-	0	0	0	0	0	0	1	1	2	065a284e0e1400	any	Hive townswoman; recolourable
+tiefling_m	Tiefling (man)	0xF055	-	yes	-	-1	0	0	1	-1	1	64	1	1	064c284e000000	any	recolourable
+tiefling_f	Tiefling (woman)	0xF053	-	yes	-	-1	0	0	1	-1	1	64	1	2	074c294e0e1400	any	goat-legged; recolourable
+aasimar_f	Aasimar (woman)	0xF059	-	yes	-	1	0	-1	0	1	-1	2	1	2	070d29100e1400	any	PST has no aasimar man; recolourable
+githzerai	Githzerai	0xF01D	-	yes	-	-1	1	0	1	-1	0	30	1	1	054f2a4d0e1400	any	recolourable
+bariaur	Bariaur	0xF056	-	no	-	1	-1	1	0	0	-1	73	1	1	5b298206000000	any	recolourable
+wererat	Wererat	0xF048	-	no	-	0	2	0	0	-1	-1	69	255	1	4c1f1f070e1400	any	recolourable
+ghoul	Ghoul	0xF01A	-	no	-	1	0	1	0	-1	-1	27	4	1	5d4c244d0e1400	any	recolourable
+skeleton	Skeleton	0xF03C	-	no	-	1	0	1	-1	0	-1	56	4	4	5d5454070e1400	any	Skeleton Worker
+deadwarrior	Armoured Skeleton	0xEB00	AS	yes	MSKTSC	1	0	1	-1	0	-1	56	4	4	4d4c4e070e1400	any	BG2 Skeleton Monster (Encounters mod); the one ported body with layers and a casting pose
+skelknight	Skeleton Warrior	0xEB10	AMS	no	MSKASC	2	0	1	-1	0	-2	56	4	4	4d4c4e070e1400	any	BG2 (Encounters mod)
+yuanti	Yuan-Ti	0xED00	ACS	no	MYU1SC	0	1	0	1	0	-2	47	255	1	294d28550e1400	any	BG2, green (Encounters mod)
+yuanti_elite	Yuan-Ti Elite	0xED10	ACS	no	MYU2SC	1	1	0	0	0	-2	47	255	1	294d28550e1400	any	BG2, red with shoulder armour (Encounters mod)
+amazon	Amazon	0xF300	-	yes	DWLKALFB	0	0	0	0	0	0	1	1	2	00000000000000	any	Diablo II: Resurrected's Amazon, only with the art made from your own copy (chargen_body.h)
+assassin	Assassin	0xF310	-	yes	DWLKSLFB	0	0	0	0	0	0	1	1	2	00000000000000	any	Diablo II: Resurrected's Assassin, only with the art made from your own copy (chargen_body.h)
+barbarian	Barbarian	0xF200	-	yes	DWLKBLFB	0	0	0	0	0	0	1	1	1	00000000000000	any	Diablo II: Resurrected's Barbarian, only with the art made from your own copy (chargen_body.h)
+druid	Druid	0xF320	-	yes	DWLKDLFB	0	0	0	0	0	0	1	1	1	00000000000000	any	Diablo II: Resurrected's Druid, only with the art made from your own copy (chargen_body.h)
+necromancer	Necromancer	0xF330	-	yes	DWLKNLFB	0	0	0	0	0	0	1	1	1	00000000000000	any	Diablo II: Resurrected's Necromancer, only with the art made from your own copy (chargen_body.h)
+paladin	Paladin	0xF340	-	yes	DWLKPLFB	0	0	0	0	0	0	1	1	1	00000000000000	any	Diablo II: Resurrected's Paladin, only with the art made from your own copy (chargen_body.h)
+sorceress	Sorceress	0xF350	-	yes	DWLKCLFB	0	0	0	0	0	0	1	1	2	00000000000000	any	Diablo II: Resurrected's Sorceress, only with the art made from your own copy (chargen_body.h)
+warlock	Warlock	0xF360	-	yes	DWLKWLFB	0	0	0	0	0	0	1	1	1	00000000000000	any	Diablo II: Resurrected's Warlock, only with the art made from your own copy (chargen_body.h)

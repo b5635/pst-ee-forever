@@ -109,7 +109,14 @@ class PageReadAhead {
   // The inflater the threads use (default: core/inflate.h ZlibInflate). The game's own zlib (CUtil::Uncompress, a pure
   // function: no engine objects) is about twice as fast: 6-7 ms a page against 13-17. fn(dst, &dst_len, src, src_len) -> 0 ok.
   using InflateFn = int64_t(__fastcall*)(uint8_t*, uint32_t*, const uint8_t*, uint32_t);
-  void SetInflater(InflateFn fn) { inflate_ = fn; }
+  // The game's is not callable before the game runs: it allocates from Torment.exe's C runtime heap, and these threads
+  // start while the DLL loads, before that heap is made (faults in ntdll RtlAllocateHeap, 2026-12-23). So with it set,
+  // nothing is inflated until EngineReady (the engine's first file load or main-loop tick); pages are still read.
+  void SetInflater(InflateFn fn) {
+    inflate_ = fn;
+    ready_ = fn == nullptr;
+  }
+  void EngineReady();
 
   // Game thread, in place of the engine's inflate of the zlib stream z (n bytes) into dst (cap bytes): true = a page
   // decoded ahead was copied there (*got = its size) and let go. False = the engine inflates it; Missed then tells the
@@ -158,6 +165,7 @@ class PageReadAhead {
   std::mutex* files_ = nullptr;
   bool decode_ = true;
   InflateFn inflate_ = nullptr;
+  bool ready_ = true;  // may inflate_ be called (EngineReady)
   bool Inflate(const std::vector<uint8_t>& file, uint32_t want, std::vector<uint8_t>* out);
   std::mutex m_;
   std::condition_variable cv_;

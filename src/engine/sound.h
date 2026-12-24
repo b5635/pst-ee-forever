@@ -16,6 +16,7 @@ bool SoundApiAvailable();  // manifest bytes of every CSound function we call ma
 // Facts about a fetched STR_RES.
 uint32_t TextLength(const StrRes* r);  // CString length
 bool HasSound(const StrRes* r);        // TLK entry carried a sound resref
+bool SetTextSound(StrRes* r, const char* resref);  // the sound of a fetched text, as Fetch sets it (win 1404A0971)
 uint32_t PlayTimeMs(StrRes* r);        // CSound::GetPlayTime
 
 // Plays the STR_RES sound the way the engine plays its own non-positional voice lines

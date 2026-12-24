@@ -4,6 +4,7 @@
 //   PSTF_AUTOLOAD=1 / [dev] autoload=1   press "Continue" on the start screen (the save named in
 //                                         Baldur.lua 'Game Options','Last Save PST')
 //   PSTF_RUN_LUA=<file> / [dev] autorun=  run this Lua file in the engine state when the world is ready
+//   PSTF_START_LUA=<file>                 run this file at the start screen instead of pressing Continue (New Game)
 // Every step is logged ("dev: autoload: ..."), so a script can wait on the log.
 #include "modules/dev/autoload.h"
 
@@ -24,7 +25,7 @@
 namespace pstf::dev {
 namespace {
 Autoload g_auto;
-std::string g_script;
+std::string g_script, g_start_script;
 engine::Screen g_last = engine::Screen::None;
 std::string g_shot_dir;
 uint64_t g_shot_every = 0, g_next_shot = 0;
@@ -32,7 +33,7 @@ int g_shot_n = 0;
 bool BeforeStart() { return g_auto.phase == Autoload::Phase::WaitStart; }
 
 void MaybeShot() {
-  if (g_shot_dir.empty() || g_auto.phase != Autoload::Phase::Done) return;
+  if (g_shot_dir.empty() || (g_auto.phase != Autoload::Phase::Done && (g_start_script.empty() || BeforeStart()))) return;
   const uint64_t now = GetTickCount64();
   if (now < g_next_shot) return;
   g_next_shot = now + g_shot_every;
@@ -67,6 +68,13 @@ void OnTick(uint64_t frame) {
   }
   switch (g_auto.Step(Map(s))) {
     case Act::Continue:
+      if (!g_start_script.empty()) {  // the script starts the game itself (New Game, character creation)
+        const std::string err = engine::LuaDoFile(g_start_script.c_str());
+        Log("dev: start script %s: %s (frame %llu)", g_start_script.c_str(), err.empty() ? "ok" : err.c_str(),
+            static_cast<unsigned long long>(frame));
+        if (!err.empty()) g_auto.ContinueFailed();
+        break;
+      }
       if (engine::ContinueGame()) {
         Log("dev: autoload: Continue pressed (frame %llu)", static_cast<unsigned long long>(frame));
       } else {
@@ -117,6 +125,7 @@ bool InstallAutoload(const IniMap& ini) {
     auto it = ini.find("dev.autorun");
     if (it != ini.end()) g_script = it->second;
   }
+  g_start_script = Env("PSTF_START_LUA");
   g_shot_dir = Env("PSTF_SHOT_DIR");
   {
     const std::string every = Env("PSTF_SHOT_EVERY_MS");

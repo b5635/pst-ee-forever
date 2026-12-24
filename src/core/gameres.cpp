@@ -55,6 +55,7 @@ const char* Ext(uint16_t type) {
     case kResIni: return "INI";
     case kResPro: return "PRO";
     case kResIds: return "IDS";
+    case kRes2da: return "2DA";
     case kResPvrz: return "PVRZ";
     default: return "";
   }

@@ -56,7 +56,7 @@ struct ItemFacts {
 };
 bool ParseItem(const std::vector<uint8_t>& itm, ItemFacts* out);
 
-constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE, kResIni = 0x802, kResPro = 0x3FD, kResIds = 0x3F0, kResPvrz = 0x404;
+constexpr uint16_t kResBam = 0x3E8, kResItm = 0x3ED, kResSpl = 0x3EE, kResIni = 0x802, kResPro = 0x3FD, kResIds = 0x3F0, kRes2da = 0x3F4, kResPvrz = 0x404;
 
 class GameRes {
  public:

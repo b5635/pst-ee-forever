@@ -52,11 +52,10 @@ std::string Who(int32_t id) {
 }
 
 // The main characters: by script name, Player1 (the Nameless One's live CRE is "None"), or any party member (the party
-// holds only them).
+// holds only them and the characters players made, who do chant).
 bool IsMain(int32_t id) {
   const std::vector<int32_t> p = engine::PartyIds();
-  if (std::find(p.begin(), p.end(), id) != p.end()) return true;
-  return MainCharacter(engine::ScriptName(id).c_str(), false);
+  return NeverChants(engine::ScriptName(id).c_str(), std::find(p.begin(), p.end(), id) != p.end());
 }
 
 void Stop(Chant& c, ChantStop why) {

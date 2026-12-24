@@ -64,6 +64,15 @@ void PageReadAhead::Warm(const std::vector<std::string>& names, const std::wstri
   cv_.notify_all();
 }
 
+void PageReadAhead::EngineReady() {
+  {
+    std::lock_guard<std::mutex> l(m_);
+    if (ready_) return;
+    ready_ = true;
+  }
+  work_.notify_all();
+}
+
 void PageReadAhead::Hurry(const std::string& name) {
   std::lock_guard<std::mutex> l(m_);
   const int up = MoveLaterPagesUp(jobs_, name);
@@ -166,7 +175,7 @@ void PageReadAhead::Work() {
     Job j;
     {
       std::unique_lock<std::mutex> l(m_);
-      work_.wait(l, [&] { return quit_ || !jobs_.empty(); });
+      work_.wait(l, [&] { return quit_ || (ready_ && !jobs_.empty()); });
       if (quit_) return;
       auto pick = jobs_.begin();  // the area's pages before warm ones: its first frame asks for them first
       for (auto it = jobs_.begin(); it != jobs_.end(); ++it)

@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The character maker's backgrounds (tools/make_chargen_ui.py) and the menus drawn on them (chargen_screens.h) have the same sizes."""
+import ast
+import re
+import struct
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_menu_sizes_equal_the_art():
+    tool = (ROOT / "tools/make_chargen_ui.py").read_text(encoding="utf-8")
+    art = {n: ast.literal_eval(f"({w}, {h})") for n, w, h in re.findall(r'"(PFCG\w+)": \(\((\d+), (\d+)\)', tool)}
+    menus = (ROOT / "src/modules/chargen/chargen_screens.h").read_text(encoding="utf-8")
+    found = re.findall(r'Menu\("PSTF_C\w+", (\d+), (\d+), \d+, "(PFCG\w+)"\)', menus)
+    used = {n: (int(w), int(h)) for w, h, n in found}
+    assert len(art) == 5
+    assert used == art
+
+
+def test_every_picture_is_there():
+    ui = ROOT / "data/chargen/ui"
+    menus = (ROOT / "src/modules/chargen/chargen_screens.h").read_text(encoding="utf-8")
+    have = {p.stem for p in ui.iterdir()}
+    assert set(re.findall(r'"(PFCG\w+)"', menus)) | set(re.findall(r"bam (PFCG\w+)", menus)) <= have
+    assert sum(1 for p in ui.iterdir() if p.suffix == ".PVRZ") == 5
+
+
+TLK = Path(r"C:\GOG Games\Planescape Torment - Enhanced Edition\lang\en_US\dialog.tlk")
+
+
+@pytest.mark.skipif(not TLK.exists(), reason="no game here")
+def test_the_games_lines_say_what_the_screens_change():
+    d = TLK.read_bytes()
+    base = struct.unpack_from("<I", d, 14)[0]
+
+    def line(n):
+        at, size = struct.unpack_from("<II", d, 18 + 26 * n + 18)
+        text = d[base + at:base + at + size].decode("utf-8")
+        for token, word in (("<PRO_HESHE>", "he"), ("<PRO_HISHER>", "his"), ("<PRO_HIMHER>", "him")):
+            text = text.replace(token, word)
+        return text
+
+    menus = (ROOT / "src/modules/chargen/chargen_screens.h").read_text(encoding="utf-8")
+    refs = {"intro": 68771, "class4": 68778, "alignment": 68750, "ability3": 18491, "skills": 68886}
+    fixes = menus[menus.index("pstfCgFixes = {"):menus.index("function pstfCgFixed")]
+    rows = re.findall(r"^\t(\w+) = \{(.*)\},$", fixes, re.M)
+    assert {k for k, _ in rows} == set(refs)
+    for key, row in rows:
+        for a, b in re.findall(r"""\{(?:'([^']*)'|"([^"]*)"), '""", row):
+            assert (a or b) in line(refs[key]), (key, a or b)
+    for n, start in zip((18489, 18487, 18491, 18488, 18490, 1903), ("STR", "DEX", "CON", "INT", "WIS", "CHA")):
+        assert line(n).startswith(start)
+    for n, start in zip((68798, 68916, 68862, 68778), ("FIGHTER", "THIEF", "MAGE", "CLERIC")):
+        assert line(n).startswith(start) and "\nCLASS FEATURES" in line(n)

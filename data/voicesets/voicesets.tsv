@@ -1,0 +1,226 @@
+set	slot	file	text
+FEMALE1	6	FEMALE1B.WAV	The obvious choice.
+FEMALE1	7	FEMALE1C.WAV	This endless toil cannot continue. I grow tired.
+FEMALE1	8	FEMALE1D.WAV	We are wasting time. Let's get going.
+FEMALE1	18	FEMALE1L.WAV	Ugh.
+FEMALE1	19	FEMALE1M.WAV	Aaaah!
+FEMALE1	20	FEMALE1E.WAV	I require healing now.
+FEMALE1	26	FEMALE1F.WAV	Huh?
+FEMALE1	27	FEMALE1G.WAV	What?
+FEMALE1	28	FEMALE1H.WAV	Get on with it.
+FEMALE1	32	FEMALE1I.WAV	All right then.
+FEMALE1	33	FEMALE1J.WAV	Huh?
+FEMALE1	34	FEMALE1K.WAV	Yes.
+FEMALE1	35	FEMALE1S.WAV	Yes?
+FEMALE1	36	FEMALE1T.WAV	What would you ask?
+FEMALE1	66	FEMALE11.WAV	Errgh!
+FEMALE1	67	FEMALE12.WAV	My attack has no effect!
+FEMALE1	68	FEMALE13.WAV	I will hold no more! The item is on the ground.
+FEMALE1	69	FEMALE14.WAV	I got something.
+FEMALE1	76	FEMALE15.WAV	No one will see me.
+FEMALE1	77	FEMALE16.WAV	Graah! My spell!
+FEMALE1	78	FEMALE17.WAV	My trap is set.
+FEMALE1	79	FEMALE18.WAV	Very well.
+FEMALE1	80	FEMALE19.WAV	Just as I would have thought.
+FEMALE1	81	FEMALE1X.WAV	This will be simple.
+FEMALE1	82	FEMALE1Y.WAV	No time at all.
+FEMALE2	6	FEMALE2B.WAV	Everyone will benefit under my leadership.
+FEMALE2	7	FEMALE2C.WAV	Oh, you know, I could really use some rest.
+FEMALE2	8	FEMALE2D.WAV	This is getting us nowhere. Let's do... something.
+FEMALE2	18	FEMALE2L.WAV	Uh!
+FEMALE2	19	FEMALE2M.WAV	Ugh!
+FEMALE2	20	FEMALE2E.WAV	My wounds could use some attention.
+FEMALE2	26	FEMALE2F.WAV	Hmm?
+FEMALE2	27	FEMALE2G.WAV	I'm waiting.
+FEMALE2	28	FEMALE2H.WAV	Yes?
+FEMALE2	32	FEMALE2I.WAV	Nothing to it.
+FEMALE2	33	FEMALE2J.WAV	Very well.
+FEMALE2	34	FEMALE2K.WAV	Whatever you want.
+FEMALE2	35	FEMALE2S.WAV	What would you like?
+FEMALE2	36	FEMALE2T.WAV	Tell me all about it.
+FEMALE2	66	FEMALE21.WAV	Ooh! You wily bastard.
+FEMALE2	67	FEMALE22.WAV	My attack has no effect.
+FEMALE2	68	FEMALE23.WAV	I just can't carry any more. You'll pick that up for me, won't you?
+FEMALE2	69	FEMALE24.WAV	In and out and no one noticed.
+FEMALE2	76	FEMALE25.WAV	I have hidden myself well.
+FEMALE2	77	FEMALE26.WAV	Oof! My spell has failed.
+FEMALE2	78	FEMALE27.WAV	Careful now; my trap is set.
+FEMALE2	79	FEMALE28.WAV	If you say so.
+FEMALE2	80	FEMALE29.WAV	Of course.
+FEMALE2	81	FEMALE2X.WAV	If that's what you want.
+FEMALE2	82	FEMALE2Y.WAV	Whatever you desire.
+FEMALE3	6	FEMALE3B.WAV	Huh. Now that I'm in charge, we'll be sure to have some fun.
+FEMALE3	7	FEMALE3C.WAV	I really could use a rest for a while.
+FEMALE3	8	FEMALE3D.WAV	I'm sure there's something else we could be doing.
+FEMALE3	18	FEMALE3L.WAV	Ah!
+FEMALE3	19	FEMALE3M.WAV	Augh!
+FEMALE3	20	FEMALE3E.WAV	Not to dampen anyone's spirits, but I could really use some help here.
+FEMALE3	26	FEMALE3F.WAV	Yup.
+FEMALE3	27	FEMALE3G.WAV	Something you need?
+FEMALE3	28	FEMALE3H.WAV	Just point me in the right direction.
+FEMALE3	32	FEMALE3I.WAV	Okay.
+FEMALE3	33	FEMALE3J.WAV	Sure thing.
+FEMALE3	34	FEMALE3K.WAV	If you say so.
+FEMALE3	35	FEMALE3S.WAV	Ready to go.
+FEMALE3	36	FEMALE3T.WAV	Name it!
+FEMALE3	66	FEMALE31.WAV	Augh! I'll get you yet!
+FEMALE3	67	FEMALE32.WAV	It's no use, my weapon has no effect!
+FEMALE3	68	FEMALE33.WAV	Nope, can't carry any more. That one's on the ground.
+FEMALE3	69	FEMALE34.WAV	Ahhahaha!
+FEMALE3	76	FEMALE35.WAV	No chance of seeing me now.
+FEMALE3	77	FEMALE36.WAV	Ooh! Lost that spell.
+FEMALE3	78	FEMALE37.WAV	Heheheheha! That's a nasty one.
+FEMALE3	79	FEMALE38.WAV	Got it.
+FEMALE3	80	FEMALE39.WAV	Just gimme a sec.
+FEMALE3	81	FEMALE3X.WAV	I'm there.
+FEMALE3	82	FEMALE3Y.WAV	It's done.
+FEMALE4	6	FEMALE4B.WAV	Of course. I'm the best choice.
+FEMALE4	7	FEMALE4C.WAV	I must rest soon. I am weak when I am tired.
+FEMALE4	8	FEMALE4D.WAV	There are far better things to do than sit and wait.
+FEMALE4	18	FEMALE4L.WAV	Ah!
+FEMALE4	19	FEMALE4M.WAV	Uh!
+FEMALE4	20	FEMALE4E.WAV	I will require healing as soon as possible.
+FEMALE4	26	FEMALE4F.WAV	Yes?
+FEMALE4	27	FEMALE4G.WAV	What is it?
+FEMALE4	28	FEMALE4H.WAV	Speak.
+FEMALE4	32	FEMALE4I.WAV	It will be done.
+FEMALE4	33	FEMALE4J.WAV	Certainly.
+FEMALE4	34	FEMALE4K.WAV	Without doubt.
+FEMALE4	35	FEMALE4S.WAV	I am listening.
+FEMALE4	36	FEMALE4T.WAV	Direct me as you will.
+FEMALE4	66	FEMALE41.WAV	Raugh! Next time.
+FEMALE4	67	FEMALE42.WAV	My weapon is of no use.
+FEMALE4	68	FEMALE43.WAV	I can hold no more. That item has been dropped.
+FEMALE4	69	FEMALE44.WAV	They did not notice my theft.
+FEMALE4	76	FEMALE45.WAV	I am hidden. We may proceed.
+FEMALE4	77	FEMALE46.WAV	My magic has been interrupted.
+FEMALE4	78	FEMALE47.WAV	Be careful, this trap is set and ready.
+FEMALE4	79	FEMALE48.WAV	Quickly and precisely.
+FEMALE4	80	FEMALE49.WAV	Without hesitation.
+FEMALE4	81	FEMALE4X.WAV	This will not take long.
+FEMALE4	82	FEMALE4Y.WAV	If it must be done.
+MALE1	6	MALE1B.WAV	No one is more worthy.
+MALE1	7	MALE1C.WAV	I need rest if I am to fight.
+MALE1	8	MALE1D.WAV	We should not waste time like this.
+MALE1	18	MALE1L.WAV	Ah!
+MALE1	19	MALE1M.WAV	Ugh!
+MALE1	20	MALE1E.WAV	My wounds must be tended to.
+MALE1	26	MALE1F.WAV	Yes?
+MALE1	27	MALE1G.WAV	What?
+MALE1	28	MALE1H.WAV	Huh?
+MALE1	32	MALE1I.WAV	If you wish.
+MALE1	33	MALE1J.WAV	Ah.
+MALE1	34	MALE1K.WAV	Yeah yeah.
+MALE1	35	MALE1S.WAV	What do you want?
+MALE1	36	MALE1T.WAV	Out with it.
+MALE1	66	MALE11.WAV	Missed.
+MALE1	67	MALE12.WAV	Augh! My weapon does nothing!
+MALE1	68	MALE13.WAV	I can carry no more. Your item is on the ground.
+MALE1	69	MALE14.WAV	I have taken something.
+MALE1	76	MALE15.WAV	I have hidden myself.
+MALE1	77	MALE16.WAV	Augh, my spell is lost.
+MALE1	78	MALE17.WAV	I have set my trap well.
+MALE1	79	MALE18.WAV	Hmm.
+MALE1	80	MALE19.WAV	It is done.
+MALE1	81	MALE1X.WAV	As I thought.
+MALE1	82	MALE1Y.WAV	Simple.
+MALE2	6	MALE2B.WAV	I'll get the job done whether a leader or not.
+MALE2	7	MALE2C.WAV	I'm no use to anyone tired.
+MALE2	8	MALE2D.WAV	I've work to do. This sitting around is useless.
+MALE2	18	MALE2L.WAV	Rah!
+MALE2	19	MALE2M.WAV	Eh. Uuuh.
+MALE2	20	MALE2E.WAV	If I don't get some healing, this is gonna be a real short trip!
+MALE2	26	MALE2F.WAV	Yeah?
+MALE2	27	MALE2G.WAV	Give me some direction.
+MALE2	28	MALE2H.WAV	I'm waiting.
+MALE2	32	MALE2I.WAV	I hope this is worth it.
+MALE2	33	MALE2J.WAV	I'll see to it.
+MALE2	34	MALE2K.WAV	It's done.
+MALE2	35	MALE2S.WAV	I'm willing.
+MALE2	36	MALE2T.WAV	What is it?
+MALE2	66	MALE21.WAV	Gah, hold still!
+MALE2	67	MALE22.WAV	Hah, no effect.
+MALE2	68	MALE23.WAV	I carry too much as it is. Your item's on the ground.
+MALE2	69	MALE24.WAV	Ahh, they'll never miss it.
+MALE2	76	MALE25.WAV	They'll never see me coming.
+MALE2	77	MALE26.WAV	Agh! Oh my spell is ruined.
+MALE2	78	MALE27.WAV	The trap is set and ready.
+MALE2	79	MALE28.WAV	I'm there.
+MALE2	80	MALE29.WAV	If it must be done.
+MALE2	81	MALE2X.WAV	It's probably best left to me.
+MALE2	82	MALE2Y.WAV	Not a concern.
+MALE3	6	MALE3B.WAV	I shall endeavor to be an inspiring example.
+MALE3	7	MALE3C.WAV	I feel the pace we have set is too much for me. I must rest.
+MALE3	8	MALE3D.WAV	There must be more adventurous things we could be doing.
+MALE3	18	MALE3L.WAV	Uh!
+MALE3	19	MALE3M.WAV	Aaaaugh.
+MALE3	20	MALE3E.WAV	Don't want to bother, but I could use some help.
+MALE3	26	MALE3F.WAV	Yes?
+MALE3	27	MALE3G.WAV	Mhmm?
+MALE3	28	MALE3H.WAV	Something you need?
+MALE3	32	MALE3I.WAV	Of course!
+MALE3	33	MALE3J.WAV	I wouldn't dream of refusing.
+MALE3	34	MALE3K.WAV	Oh, yes!
+MALE3	35	MALE3S.WAV	Whatever I can do to help.
+MALE3	36	MALE3T.WAV	Just name what you want.
+MALE3	66	MALE31.WAV	Ugh! Not good.
+MALE3	67	MALE32.WAV	This weapon has no effect!
+MALE3	68	MALE33.WAV	No, I can carry nothing else. Your item is on the ground.
+MALE3	69	MALE34.WAV	What was theirs is now mine!
+MALE3	76	MALE35.WAV	I shall strike from the shadows.
+MALE3	77	MALE36.WAV	My spellcraft... has been interrupted!
+MALE3	78	MALE37.WAV	Ah ha! The trap is set and the game is afoot!
+MALE3	79	MALE38.WAV	Just as I thought!
+MALE3	80	MALE39.WAV	Onward then.
+MALE3	81	MALE3X.WAV	To the task at hand.
+MALE3	82	MALE3Y.WAV	As you will.
+MALE4	6	MALE4B.WAV	I will strive to lead responsibly.
+MALE4	7	MALE4C.WAV	I must rest for our cause to succeed.
+MALE4	8	MALE4D.WAV	I should make better use of time.
+MALE4	18	MALE4L.WAV	Ugh!
+MALE4	19	MALE4M.WAV	Uuuugh...
+MALE4	20	MALE4E.WAV	I require assistance with my wounds.
+MALE4	26	MALE4F.WAV	Yes?
+MALE4	27	MALE4G.WAV	What is my task?
+MALE4	28	MALE4H.WAV	On my honor.
+MALE4	32	MALE4I.WAV	It shall be.
+MALE4	33	MALE4J.WAV	Consider it done.
+MALE4	34	MALE4K.WAV	I will do my best.
+MALE4	35	MALE4S.WAV	Hmm?
+MALE4	36	MALE4T.WAV	I await your word.
+MALE4	66	MALE41.WAV	A dangerous mistake!
+MALE4	67	MALE42.WAV	My weapon has no effect!
+MALE4	68	MALE43.WAV	I had to drop your item on the ground; I can carry no more.
+MALE4	69	MALE44.WAV	I have secured something from them.
+MALE4	76	MALE45.WAV	I am out of sight of others.
+MALE4	77	MALE46.WAV	My casting has been interrupted!
+MALE4	78	MALE47.WAV	A snare has been set.
+MALE4	79	MALE48.WAV	Yes.
+MALE4	80	MALE49.WAV	Very well.
+MALE4	81	MALE4X.WAV	Done.
+MALE4	82	MALE4Y.WAV	As you ask.
+MALE5	6	MALE5B.WAV	I will strive to lead responsibly.
+MALE5	7	MALE5C.WAV	I must rest for our cause to succeed.
+MALE5	8	MALE5D.WAV	I should make better use of time.
+MALE5	18	MALE5L.WAV	Ugh!
+MALE5	19	MALE5M.WAV	Uuuugh...
+MALE5	20	MALE5E.WAV	I require assistance with my wounds.
+MALE5	26	MALE5F.WAV	Yes?
+MALE5	27	MALE5G.WAV	What is my task?
+MALE5	28	MALE5H.WAV	On my honor.
+MALE5	32	MALE5I.WAV	It shall be.
+MALE5	33	MALE5J.WAV	Consider it done.
+MALE5	34	MALE5K.WAV	I will do my best.
+MALE5	35	MALE5S.WAV	Hmm?
+MALE5	36	MALE5T.WAV	I await your word.
+MALE5	66	MALE51.WAV	A dangerous mistake!
+MALE5	67	MALE52.WAV	My weapon has no effect!
+MALE5	68	MALE53.WAV	I had to drop your item on the ground; I can carry no more.
+MALE5	69	MALE54.WAV	I have secured something from them.
+MALE5	76	MALE55.WAV	I'm out of sight of others.
+MALE5	77	MALE56.WAV	My casting has been interrupted!
+MALE5	78	MALE57.WAV	A snare has been set.
+MALE5	79	MALE58.WAV	Yes.
+MALE5	80	MALE59.WAV	Very well.
+MALE5	81	MALE5X.WAV	Done.
+MALE5	82	MALE5Y.WAV	As you ask.

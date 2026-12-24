@@ -38,9 +38,11 @@ std::string CStringAt(uint64_t a) {
   }
   return "";  // longer than a resref
 }
+// ITMSLOTS.2DA's slots without the ground (lin 513C70 allocates that many); past them is other memory.
+constexpr int kItemSlots = 48;
 std::string ItemInSlot(uint64_t sprite, int slot) {
   const uint64_t items = R<uint64_t>(sprite + sym::kOffSpriteItems);
-  if (slot < 0 || slot > 60 || !PlausiblePtr(items)) return "";
+  if (slot < 0 || slot >= kItemSlots || !PlausiblePtr(items)) return "";
   const uint64_t item = R<uint64_t>(items + 8ull * slot);
   return PlausiblePtr(item) ? ResRefAt(item + sym::kOffItemRes) : "";
 }
@@ -140,6 +142,16 @@ bool SelectedWeapon(int32_t id, std::string* res, int* ability) {
   *res = ItemInSlot(p, R<uint8_t>(p + sym::kOffSpriteWeaponSlot));
   *ability = R<uint16_t>(p + sym::kOffSpriteWeaponAbility);
   return !res->empty();
+}
+
+std::string ItemAt(int32_t id, int slot) {
+  const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
+  return p ? ItemInSlot(p, slot) : "";
+}
+
+uint32_t VoiceRef(int32_t id, int slot) {
+  const uint64_t p = ReachAvailable() && slot >= 0 && slot < 100 ? LookupSprite(id) : 0;
+  return p ? *reinterpret_cast<const uint32_t*>(p + sym::kOffSpriteVoices + 4 * slot) : 0;
 }
 
 }  // namespace pstf::engine

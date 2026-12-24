@@ -3,6 +3,7 @@
 #include <string>
 
 #include "mini_test.h"
+#include "modules/chargen/chargen_cre.h"
 #include "modules/sound/cast_chant.h"
 
 using namespace pstf::sound;
@@ -62,6 +63,19 @@ TEST_CASE("cast chant: names as BG2 builds them") {
   CHECK(Chant(3, 1, 3, kGenderFemale) == "PFCHFM03");  // casting time 3: voiced
   CHECK(Chant(3, 1, 2, kGenderFemale) == "PFCHSM03");  // 2 or less: BG2's background chant
   CHECK(Chant(8, 2, 1, kGenderMale) == "PFCHSP08");
+}
+
+TEST_CASE("cast chant: a character a player made chants, the companions beside it never") {
+  CHECK(std::string(kMadeCharacter) == pstf::chargen::kScriptPrefix);
+  CHECK(!NeverChants("PFCG_0725F4B0", true));
+  CHECK(!NeverChants("pfcg_0725f4b0", true));
+  CHECK(!NeverChants("PFCG_0725F4B0", false));
+  CHECK(NeverChants("Dakkon", true));
+  CHECK(NeverChants("Dakkon", false));
+  CHECK(NeverChants("None", true));  // the Nameless One
+  CHECK(!NeverChants("None", false));
+  CHECK(!NeverChants("", false));
+  for (int slot : pstf::chargen::kVoiceSlots) CHECK(slot < 15 || slot > 17);  // a voice set brings no casting lines: those would win
 }
 
 TEST_CASE("cast chant: who stays silent") {

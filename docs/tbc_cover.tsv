@@ -106,3 +106,5 @@ INI:spellarea\.	tests/ingame/spell_areas.lua, spell_areas_odd.lua, spell_area_ai
 ^OPT:Game Options/Force Dialog Pause$	S36	Hidden Gameplay Options' switch; a dialogue holds the world still in PST anyway
 ^OPT:Game Options/(Render Dynamic Search Map|Render Search Map|Show Triggers On Tab|Reverse Mouse Wheel Zoom)$	n/a: debug drawing and the zoom direction
 ^OPT:(Lua Edit/|Program Options/(Debug Mode|Strref On|UI Edit Mode)$)	n/a: the engine's own debug console and editor
+^INI:mp\.enabled$	tools/mp/test_m1.ps1, test_play.ps1
+^INI:mp\.character_maker$	tests/ingame/chargen.lua, chargen_races.lua, tools/mp/test_chargen_save.ps1

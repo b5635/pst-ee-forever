@@ -6,6 +6,7 @@
 #include "modules/hires/tile_scale.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstring>
 
@@ -437,6 +438,22 @@ TEST_CASE("hires: warm pages come from the game's override, outlive an area chan
   CHECK(r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
   CHECK(got == 2000 && out == raw && r.stats().warm_served == 1 && r.stats().warm_held == 0);
   CHECK(!r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
+  // With the game's own inflater nothing is inflated before the engine runs (its heap is not there yet).
+  static std::atomic<int> calls{0};
+  PageReadAhead& e = *new PageReadAhead;
+  e.SetInflater([](uint8_t* dst, uint32_t* n, const uint8_t*, uint32_t) -> int64_t {
+    ++calls;
+    std::memset(dst, 1, *n);
+    return 0;
+  });
+  e.Start(game + L"\\", &files);
+  e.Warm({"MOS0312"}, game);
+  for (int i = 0; i < 300 && e.stats().warm_read < 1; ++i) Sleep(10);
+  Sleep(50);
+  CHECK(e.stats().warm_read == 1 && calls == 0);
+  e.EngineReady();
+  for (int i = 0; i < 300 && e.stats().warm_decoded < 1; ++i) Sleep(10);
+  CHECK(calls == 1 && e.stats().warm_decoded == 1);
   _wremove((game + L"\\override\\MOS0312.PVRZ").c_str());
   RemoveDirectoryW((game + L"\\override").c_str());
   RemoveDirectoryW(game.c_str());

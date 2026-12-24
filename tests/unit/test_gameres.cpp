@@ -160,4 +160,6 @@ TEST_CASE("gameres: RESDATA.INI from the game, one BIF entry read alone (when it
   if (ini.empty()) return;  // another machine: nothing to check
   const std::string text(ini.begin(), ini.end());
   CHECK(text.find("[2]") != std::string::npos && text.find("dwlkann") != std::string::npos);
+  const auto races = res.Read("PSTCHAR", pstf::kRes2da);  // the record sheet's races, which the character maker adds Human to
+  CHECK(std::string(races.begin(), races.end()).find("NAMELESS") != std::string::npos);
 }

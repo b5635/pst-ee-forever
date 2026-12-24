@@ -18,6 +18,7 @@ kOffGameWorldTimer	0x7820	CInfGame: m_worldTime.m_gameTime
 kOffGameSpacebarDialog	0xbb2c	CInfGame: m_options._ptpad_26c+0x10
 kOffGameRealTime	0xce14	CInfGame: m_gameTime
 kOffChitinActiveEngine	0x260	CBaldurChitin: CChitin::pActiveEngine
+kOffEngineVtAsync	0x1a0	-
 kOffChitinStartScreen	0x1138	CBaldurChitin: m_pEngineStart
 kOffChitinWorldScreen	0x1148	CBaldurChitin: m_pEngineWorld
 kOffChitinLoadScreen	0x1110	CBaldurChitin: m_pEngineLoad
@@ -143,6 +144,8 @@ kOffUiItemW	0x48	-
 kOffUiItemH	0x4c	-
 kOffUiItemPoints	0x398	-
 kOffUiItemPointCount	0x3a0	-
+kOffSpriteOwnName	0x3620	CGameSprite: m_sName
+kOffSpriteLargePortrait	0x58c	CGameSprite: m_baseStats.m_portraitLarge
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
@@ -302,6 +305,7 @@ kOffSpriteGender	0x46	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x16
 kOffSpellResRef	0x8	-
 kOffAbilitySpeed	0x12	-
 kOffSpriteCastVoices	0x630	CGameSprite: m_baseStats.m_speech+0x3c
+kOffSpriteVoices	0x5f4	CGameSprite: m_baseStats.m_speech
 kRvaLuaGetTop	0x1400e3b30	label: lua_gettop
 kRvaLuaSetTop	0x1400e3b50	label: lua_settop
 kRvaLuaToNumberX	0x1400e3e90	label: lua_tonumberx
@@ -348,6 +352,7 @@ kVaCStringCopy	0x1404842c0	label: CString::Construct(CString*)
 kRvaCStringCtor	0x140484330	label: CString::Construct(char*)
 kRvaCStringDtor	0x1404843c0	label: CString::Destruct
 kRvaCStringAssign	0x140484490	label: CString::operator=(char*)
+kRvaMpResrefCompare	0x1404866e0	label: CResRef::operator==(const char*)
 kVaUtilRandInt	0x140486d80	label: CUtil::UtilRandInt
 kRvaSoundCtor	0x140493fe0	label: CSound::Construct
 kRvaSoundDtor	0x1404941a0	label: CSound::Destruct

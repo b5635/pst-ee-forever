@@ -384,6 +384,145 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @menu.empty = ~Empty~
 @menu.not_loaded = ~PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log~
 
+// ---- cg
+@cg.button = ~New character~
+@cg.fighter = ~Fighter~
+@cg.thief = ~Thief~
+@cg.mage = ~Mage~
+@cg.priest = ~Priest~
+@cg.str = ~Strength~
+@cg.dex = ~Dexterity~
+@cg.con = ~Constitution~
+@cg.int = ~Intelligence~
+@cg.wis = ~Wisdom~
+@cg.cha = ~Charisma~
+@cg.no_name = ~Type a name first.~
+@cg.points_left = ~Spend all your points first.~
+@cg.too_many = ~Too many points spent.~
+@cg.prime = ~This class needs at least 9 in its main ability.~
+@cg.no_caster = ~This one can't cast spells.~
+@cg.party_full = ~The party is full.~
+@cg.busy = ~The last character is still on the way.~
+@cg.announce = ~The host is making a new character: {0}.~
+@cg.host_only = ~Only the host can add a character.~
+@cg.joined = ~{0} joined the party.~
+@cg.failed = ~{0} could not join. See pst_forever/logs/pst_forever.log~
+@cg.race_nameless = ~Nameless One~
+@cg.race_human_m = ~Human (man)~
+@cg.race_human_f = ~Human (woman)~
+@cg.race_tiefling_m = ~Tiefling (man)~
+@cg.race_tiefling_f = ~Tiefling (woman)~
+@cg.race_aasimar_f = ~Aasimar (woman)~
+@cg.race_githzerai = ~Githzerai~
+@cg.race_bariaur = ~Bariaur~
+@cg.race_wererat = ~Wererat~
+@cg.race_ghoul = ~Ghoul~
+@cg.race_skeleton = ~Skeleton~
+@cg.race_deadwarrior = ~Armoured Skeleton~
+@cg.race_skelknight = ~Skeleton Warrior~
+@cg.race_yuanti = ~Yuan-Ti~
+@cg.race_yuanti_elite = ~Yuan-Ti Elite~
+@cg.race_amazon = ~Amazon~
+@cg.race_assassin = ~Assassin~
+@cg.race_barbarian = ~Barbarian~
+@cg.race_druid = ~Druid~
+@cg.race_necromancer = ~Necromancer~
+@cg.race_paladin = ~Paladin~
+@cg.race_sorceress = ~Sorceress~
+@cg.race_warlock = ~Warlock~
+@cg.fighter_only = ~This one can only be a fighter.~
+@cg.no_lawful = ~A thief can't be lawful.~
+@cg.stars_left = ~Spend all your weapon points first.~
+@cg.back = ~Back~
+@cg.step_race = ~Appearance~
+@cg.step_class = ~Class~
+@cg.step_alignment = ~Alignment~
+@cg.step_abilities = ~Abilities~
+@cg.step_skills = ~Skills~
+@cg.step_name = ~Name~
+@cg.step_voice = ~Sound~
+@cg.voice_male = ~Male {0}~
+@cg.voice_female = ~Female {0}~
+@cg.voice_none = ~None~
+@cg.no_voices = ~The voice files are not installed, so your character stays quiet.~
+@cg.align_lg = ~Lawful Good~
+@cg.align_ln = ~Lawful Neutral~
+@cg.align_le = ~Lawful Evil~
+@cg.align_ng = ~Neutral Good~
+@cg.align_nn = ~True Neutral~
+@cg.align_ne = ~Neutral Evil~
+@cg.align_cg = ~Chaotic Good~
+@cg.align_cn = ~Chaotic Neutral~
+@cg.align_ce = ~Chaotic Evil~
+@cg.skill_fists = ~Fist~
+@cg.skill_axes = ~Axe~
+@cg.skill_daggers = ~Edged Weapon~
+@cg.skill_hammers = ~Hammer~
+@cg.skill_clubs = ~Club~
+@cg.cancel = ~Cancel~
+@cg.total = ~Total Roll:~
+@cg.slots = ~Slots:~
+@cg.minimum = ~Minimum: {0}~
+@cg.maximum = ~Maximum: {0}~
+@cg.features = ~CLASS FEATURES:~
+@cg.feat_fighter = ~— May wear any armor.
+— May achieve Grand Mastery (five slots) with any weapon class, but only two slots at level 1.
+— Starts with 4 proficiency slots.
+— Hit Die: d10~
+@cg.feat_thief = ~— May not wear armor heavier than leather.
+— May only become Proficient (one slot) in edged weapons and clubs.
+— Starts with 2 proficiency slots.
+— May distribute 20 points per level (none at level 1) in thieving abilities: Open Locks, Pick Pockets, Find Traps, Stealth.
+— May backstab for increased damage:
+  Level 1-4: x2
+  Level 5-8: x3
+  Level 9-12: x4
+  Level 13+: x5
+— Alignment restricted to any except lawful.
+— Hit Die: d6~
+@cg.feat_mage = ~— May not wear any armor.
+— May only become Proficient (one slot) in edged weapons.
+— Starts with 1 proficiency slot.
+— May cast arcane spells.
+— Hit Die: d4~
+@cg.feat_priest = ~— May wear any armor.
+— May only become Proficient (one slot) in hammers and clubs.
+— Starts with 2 proficiency slots.
+— May cast priest spells.
+— Hit Die: d8~
+@cg.prime_requisite = ~Prime Requisite: {0}~
+@cg.heshe = ~he~
+@cg.hisher = ~his~
+@cg.himher = ~him~
+@cg.manwoman = ~man~
+@cg.start_over = ~Start Over~
+@cg.accept = ~Accept~
+@cg.done = ~Done~
+@cg.reset = ~Reset~
+@cg.play = ~Play~
+@cg.waiting = ~{0} joins you when you start or load a game.~
+@cg.item_leather = ~Leather Armor~
+@cg.item_leather_desc = ~Hides and straps. Light enough to forget you have it on.
+
+Armor Class: 8
+Weight: 15
+
+Not usable by mages~
+@cg.item_chain = ~Chain Mail~
+@cg.item_chain_desc = ~Mail, with a few pieces of plate where it hurts. Heavy, but it turns a blade.
+
+Armor Class: 5
+Weight: 40
+
+Not usable by mages or thieves~
+@cg.item_plate = ~Plate Mail~
+@cg.item_plate_desc = ~Plate from the neck down, and as heavy as it looks. Nobody will miss you in it.
+
+Armor Class: 3
+Weight: 50
+
+Not usable by mages or thieves~
+
 // ---- cat: both options windows: the pages
 @cat.start.title = ~Start here~
 @cat.start.blurb = ~Check your install and set up the basics.~
@@ -1064,6 +1203,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.dev.autoload.text = ~Skips the start screen and loads the last save. For testing.~
 @row.dev.autorun.label = ~Lua file to run~
 @row.dev.autorun.text = ~Runs this Lua file once the world is up. For testing.~
+@row.mp.enabled.label = ~Multiplayer (prototype)~
+@row.mp.enabled.text = ~Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the 8-member party off and keeps fights in real time. Applies the next time the game starts.~
+@row.mp.character_maker.label = ~Character maker~
+@row.mp.character_maker.text = ~Adds a New character button to the game's options screen. Pick an appearance, class and name, and the character joins the party. Applies the next time the game starts.~
 
 // ---- need: both options windows: a feature whose files are missing
 @need.voice = ~The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that mod, then come back.~
@@ -1088,6 +1231,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.hires = ~Hires~
 @section.menu = ~Main menu~
 @section.text = ~Text~
+@section.mp = ~Multiplayer~
 
 // ---- ini: the options window: each setting's technical note (the comment in pst_forever.ini)
 @ini.voice.examine = ~Play the TLK sound of info-point ("examine", ? cursor) text when it is clicked.~
@@ -1270,3 +1414,5 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
+@ini.mp.enabled = ~Multiplayer (prototype, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Needs [party] enabled=0; turn-based combat stays in real time while this is on. 0 = vanilla.~
+@ini.mp.character_maker = ~Character maker: a New character button on the game's options screen. Pick an appearance, class and name, spend 21 ability points, and the character joins the party at level 1. In multiplayer only the host can add one. Needs enabled=1. 0 = no button.~

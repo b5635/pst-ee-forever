@@ -138,6 +138,14 @@ bool PlayFileAvailable() {
   return ok;
 }
 
+bool SetTextSound(StrRes* r, const char* resref) {
+  if (!r || !PlayFileAvailable()) return false;
+  alignas(8) char name[8] = {};
+  for (size_t i = 0; i < sizeof name && resref[i]; ++i) name[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(resref[i])));
+  reinterpret_cast<SetResRefFn>(Va(sym::kRvaSoundSetResRef))(reinterpret_cast<uint8_t*>(r) + 8, name, 0, 1);
+  return true;
+}
+
 uint32_t PlayNarrationFile(const char* resref) { return PlaySoundFile(resref, sym::kChannelNarration); }
 
 uint32_t PlaySoundFile(const char* resref, int channel) { return PlaySoundFileHandle(resref, channel, nullptr); }

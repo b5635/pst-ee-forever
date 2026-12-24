@@ -1,0 +1,27 @@
+MIT License
+
+Copyright (c) 2026 Prwockle
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+----------------------------------------------------------------------------------------------------------------------------------------
+
+Notice
+
+Planescape: Torment Passenger Co-op (PSTEE-PassCoop) is an unofficial fan modification. It is not affiliated with, endorsed by or sponsored by Beamdog, Skybound, Black Isle
+Studios, Interplay or any other rights holder of Planescape: Torment or Planescape: Torment - Enhanced Edition. Those names belong to their
+owners.
+
+This package contains no game files: no art, sound, text, executable or data of Planescape: Torment is included. You need your own legally
+obtained copy of Planescape: Torment - Enhanced Edition. The installer reads files from YOUR copy on YOUR machine to build the mod's files
+there, and it writes a patched COPY of Torment.exe next to the original, which stays untouched.

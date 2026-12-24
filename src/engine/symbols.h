@@ -296,6 +296,16 @@ constexpr uint32_t kRvaGetEngineWorld = 0x45F9CE;
 constexpr uint32_t kRvaContinueLoadScreen = 0x3459C5;
 constexpr uint32_t kRvaOnContinueGame = 0x3459A0;
 constexpr uint32_t kOffChitinActiveEngine = 0x260;
+// The multiplayer screens' TimerAsynchronousUpdate, used to tell them by their vtable: slot +0x1A0, which
+//   CChitin::AsynchronousUpdate calls (win 1404A3020 `[rax+1A0h]`; vtable of CScreenConnection at 14063DC28; lin slot +0x1A8).
+//   CScreenConnection: lin 3C2830, win 140315AE0. CScreenMultiPlayer: lin 409020, win 140340EE0.
+inline constexpr uint8_t kConnectionAsyncBytes[] = {0x40, 0x53, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x40,
+                                                    0x33, 0xF6, 0x48, 0x8B, 0xD9, 0x39, 0xB1, 0x00, 0x07, 0x00, 0x00};
+inline constexpr uint8_t kLobbyAsyncBytes[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x54, 0x48,
+                                               0x83, 0xEC, 0x40, 0x48, 0x8B, 0x05, 0x86, 0xB3, 0x3E, 0x00};
+constexpr uint32_t kRvaConnectionAsync = 0x315AE0;
+constexpr uint32_t kRvaLobbyAsync = 0x340EE0;
+constexpr uint32_t kOffEngineVtAsync = 0x1A0;
 constexpr uint32_t kOffChitinStartScreen = 0x1138;
 constexpr uint32_t kOffChitinWorldScreen = 0x1148;
 constexpr uint32_t kOffChitinLoadScreen = 0x1110;
@@ -1123,6 +1133,47 @@ constexpr uint32_t kRvaAllInRange = 0x1930E0, kRvaAllInRangeList = 0x1932D0, kRv
 constexpr size_t kAllInRangeCopy = 7, kAllInRangeListCopy = 5, kAllInPolyCopy = 10;
 constexpr uint32_t kRvaProjectilesLo = 0x260000, kRvaProjectilesHi = 0x28A000, kRvaPersistLo = 0x1BD000, kRvaPersistHi = 0x1BE000;
 
+// --- multiplayer engine fixes (modules/mp, docs/MULTIPLAYER_PLAN.md) ------------------------------
+// Ported from PSTEE-PassCoop 1.0.0 (prwockle, MIT, src/patch_exe.ps1), which patched a copy of this same exe; here
+// the same bytes are written in memory. Each function was read on both sides (Linux names, Windows code) before use.
+// 1) CResRef::operator==(char const*), the 8-char case-insensitive compare (whole function, 98 bytes; the head is the manifest, +0x61 is its ret).
+inline constexpr uint8_t kMpResrefCompareBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x8B, 0xDA, 0x33, 0xC0, 0x48,
+                                                    0x2B, 0xD9, 0x4C, 0x8B, 0xD1, 0x46, 0x0F, 0xBE, 0x04, 0x13};
+// 3) CGameAnimationType::SetAnimationType, case 0xF000: its call of the CGameAnimationTypePlanescapeCharacter constructor
+// (win 140380400) with no AnimColorData, when a client rebuilds an animation while the host saves (19 bytes).
+inline constexpr uint8_t kMpAnimColorsSiteBytes[] = {0x48, 0x8B, 0xC8, 0x48, 0x89, 0x6C, 0x24, 0x20, 0x4C, 0x8B,
+                                                     0xC6, 0x0F, 0xB7, 0xD7, 0xE8, 0xF9, 0x24, 0xFE, 0xFF};
+// 4) CResRef::CResRef(char const*), the 8-char upper-casing copy (whole function + padding, 64 bytes).
+inline constexpr uint8_t kMpResrefCopyBytes[] = {
+    0x33, 0xC0, 0x45, 0x33, 0xC9, 0x48, 0x89, 0x01, 0x48, 0x2B, 0xD1, 0x4C, 0x8B, 0xC1, 0x66, 0x90,
+    0x42, 0x0F, 0xB6, 0x04, 0x02, 0x84, 0xC0, 0x74, 0x1C, 0x41, 0x88, 0x00, 0x3C, 0x60, 0x76, 0x09,
+    0x3C, 0x7B, 0x73, 0x05, 0x2C, 0x20, 0x41, 0x88, 0x00, 0x41, 0xFF, 0xC1, 0x49, 0xFF, 0xC0, 0x41,
+    0x83, 0xF9, 0x08, 0x72, 0xDB, 0x48, 0x8B, 0xC1, 0xC3, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
+// 5) CLUAConsole::Eval(CString,int): the virtual InsertAction call (+0x110) that queues each parsed action on the party member
+// (12 bytes). Our routine runs action 388 DisplayStringHeadNoLog through CGameAIBase::DisplayString (win 14017C380) at once.
+inline constexpr uint8_t kMpBarkQueueBytes[] = {0x48, 0x8B, 0x01, 0x48, 0x8B, 0xD7, 0xFF, 0x90, 0x10, 0x01, 0x00, 0x00};
+constexpr uint32_t kRvaMpResrefCompare = 0x4866E0, kRvaMpAnimColorsSite = 0x39DEF4, kRvaMpResrefCopy = 0x486420;
+constexpr uint32_t kRvaMpBarkQueue = 0x225AF7;
+// Character maker (modules/chargen). A creature's own name text: CGameSprite::GetName (lin 547A50 / win 1403C9310)
+// returns the CString at +0x3620 as it is when the name string number (+0x558) is -1 (`lea rax,[rcx+3620h]` at
+// 1403C9337); Marshal (win 1403D2D87) saves 32 bytes of it and Unmarshal (win 1403EE730) reads them back in that case.
+// Large portrait resref: +0x58C (CRE 0x3C; CScreenWorld::GetPickPartyPortrait win 140358860 `add rbx,58Ch`, PST mode);
+// the constructor loads the bottom bar face from it.
+inline constexpr uint8_t kOwnNameBytes[] = {0x48, 0x8D, 0x81, 0x20, 0x36, 0x00, 0x00};
+inline constexpr uint8_t kLargePortraitBytes[] = {0x48, 0x81, 0xC3, 0x8C, 0x05, 0x00, 0x00};
+constexpr uint32_t kRvaOwnName = 0x3C9337, kRvaLargePortrait = 0x3588BB;
+constexpr uint32_t kOffSpriteOwnName = 0x3620, kOffSpriteLargePortrait = 0x58C;
+// The inventory's paper doll: CInfGame::RenderAppearance (lin 39C880 / win 1402EB9B0) takes the BAM name in the animation's
+// current cell (vtable +2E0h, resref at cell +0x110) and draws "IVP" + its letters 5 to 7. An animation type other than
+// PST's own returns no cell and the engine reads through it (crash at win 140486BFC with a BG2 body from the Encounters mod).
+inline constexpr uint8_t kPaperDollCellBytes[] = {0xFF, 0x90, 0xE0, 0x02, 0x00, 0x00, 0x48, 0x8D, 0x55,
+                                                  0x80, 0x48, 0x8D, 0x88, 0x10, 0x01, 0x00, 0x00};
+constexpr uint32_t kRvaPaperDollCell = 0x2EBB42, kVtblAnimCurrentCell = 0x2E0;
+// The zero tail of .text (VirtualSize ends at 0x61BE80, its last page at 0x61C000: mapped; tests/tools/test_mp_patches.py)
+// PassCoop puts its routines in (0x61BE80..0x61C000; patch 2's cave at 0x61BE80 is unused here,
+// engine/floater_owner.h already guards that read).
+constexpr uint32_t kRvaMpCaveColors = 0x61BF20, kRvaMpCaveBark = 0x61BFB0, kRvaMpCaveEnd = 0x61C000;
+
 #define PSTF_SYM(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev}
 // The same for an engine function we call and never patch (CheckSymbol lets another mod's jump in it pass).
 #define PSTF_FN(n, rva, b, ev) Symbol{n, rva, b, sizeof(b), ev, true}
@@ -1858,6 +1909,7 @@ constexpr uint32_t kOffSpriteGender = 0x46, kOffSpellResRef = 0x08, kOffAbilityS
 // `this + rand3 + 396` dwords; win 1403D8002 `mov edx,[r13+rax*4+630h]`) = CRE 0xE0..0xE8 (base stats +0x558 - 8).
 // Ravel, Trias, Dak'kon, Grace, Ignus have them; 0 / -1 = none.
 constexpr uint32_t kOffSpriteCastVoices = 0x630;
+constexpr uint32_t kOffSpriteVoices = 0x5F4;  // the CRE's 100 sound strrefs (lin 5389C0: dword 381 + slot; the casting three are slots 15..17)
 constexpr int kChannelCasting = 5;  // the engine's own casting sound channel (win 1403FB902 "mov edx, 5")
 
 inline constexpr Symbol kAll[] = {
@@ -2168,6 +2220,15 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.scrollDest", kRvaAreaDestRead, kAreaDestReadBytes, "lin 1BB560 / win 14019E5F2"),
     PSTF_SYM("CGameArea::Render.scrollSpeed", kRvaAreaSpeedRead, kAreaSpeedReadBytes, "lin 1BB560 / win 14019E687"),
     PSTF_SYM("CGameArea::Render.floatMsg", kRvaFloatMsgCall, kFloatMsgCallBytes, "lin 1BB560 L445 / win 14019EAC7"),
+    PSTF_FN("CScreenConnection::TimerAsynchronousUpdate", kRvaConnectionAsync, kConnectionAsyncBytes, "lin 3C2830 / win 140315AE0"),
+    PSTF_FN("CScreenMultiPlayer::TimerAsynchronousUpdate", kRvaLobbyAsync, kLobbyAsyncBytes, "lin 409020 / win 140340EE0"),
+    PSTF_SYM("mp: CResRef::operator== (NULL-safe)", kRvaMpResrefCompare, kMpResrefCompareBytes, "lin 6764C0 / win 1404866E0; PassCoop patch 1"),
+    PSTF_SYM("mp: SetAnimationType.colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "lin 49B3A0 / win 14039D8D0 +624; PassCoop patch 3"),
+    PSTF_SYM("mp: CResRef::CResRef (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "lin 6757A0 / win 140486420; PassCoop patch 4"),
+    PSTF_SYM("mp: CLUAConsole::Eval.bark queue", kRvaMpBarkQueue, kMpBarkQueueBytes, "lin 27BFE0 / win 140225910 +1E7; PassCoop patch 5"),
+    PSTF_SYM("CGameSprite::GetName.own text", kRvaOwnName, kOwnNameBytes, "lin 547A50 / win 1403C9310"),
+    PSTF_SYM("RenderAppearance.current cell", kRvaPaperDollCell, kPaperDollCellBytes, "lin 39C880 / win 1402EBB42"),
+    PSTF_SYM("GetPickPartyPortrait.large", kRvaLargePortrait, kLargePortraitBytes, "lin 42B490 / win 140358860"),
     PSTF_SYM("CFloatMessage::Render.owner", kRvaFloatMsgOwnerCall, kFloatMsgOwnerCallBytes, "lin 5AE410 / win 140161EFD"),
     PSTF_SYM("CGameSprite::AddBlood", kRvaAddBlood, kAddBloodBytes, "lin 50D8F0 / win 1403B83F0"),
     PSTF_SYM("CGameArea::Render.tiles", kRvaTileRenderCall, kTileRenderCallBytes, "lin 1BB560 / win 14019E725"),
