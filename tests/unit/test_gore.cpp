@@ -77,6 +77,27 @@ TEST_CASE("gore: the shipped hitmat.2da knows the BG2 / IWD bodies of Planescape
   CHECK(t.Of(0xF047) == Material::Hollow);   // Vhailor
 }
 
+TEST_CASE("gore: the shipped tables: what is not alive does not bleed") {
+  const std::string root = PSTF_SOURCE_DIR;
+  const auto read = [&](const char* name) {
+    std::ifstream f(root + "/data/" + name);
+    return std::string(std::istreambuf_iterator<char>(f), {});
+  };
+  MaterialTable t;
+  CHECK(ParseHitmat(read("hitmat.2da"), &t));
+  ParseArmorList(read("hitarmor.tsv"), &t);
+  // the Modron Maze's constructs (RESDATA armor 2 and 0, as a guard and a townie): medium/high, low, the wizard
+  for (int id : {0xF010, 0xF011, 0xF012}) CHECK(t.Of(id) == Material::Metal && !Bleeds(t.Of(id)));
+  CHECK(t.Of(0xF101) == Material::Metal);  // Coaxmetal, the iron golem; its low byte is the Advocate's
+  CHECK(t.Of(0xF001) == Material::Flesh);  // the Advocate himself
+  CHECK(t.Of(0xF100) == Material::Bone);   // the Pillar of Skulls; its low byte is the abishai's
+  CHECK(t.Of(0xF000) == Material::Flesh);
+  CHECK(t.Of(558) == Material::ArmoredBone);  // the large armored skeleton, as 58
+  CHECK(t.Of(0xF01B) == Material::Stone && t.Of(0xF05F) == Material::Stone);
+  CHECK(t.Of(0xF02D) == Material::Metal && t.Of(0xF034) == Material::Metal);
+  CHECK(t.Of(0xF009) == Material::Armored && t.Of(0xF057) == Material::Armored);  // people in armor still bleed
+}
+
 TEST_CASE("gore: blood types and directions") {
   CHECK(GushSeverity(3) == 1 && GushSeverity(4) == 2 && GushSeverity(5) == 3 && GushSeverity(6) == 3);
   CHECK(GushSeverity(7) == 0 && GushSeverity(9) == -1 && GushSeverity(10) == -1);

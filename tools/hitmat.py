@@ -3,6 +3,7 @@
 
   python -I tools/hitmat.py            write data/hitarmor.tsv from the game's RESDATA.INI ("anim armor")
   python -I tools/hitmat.py show       print anim, armor, material (data/hitmat.2da rules) and name
+  python -I tools/hitmat.py audit [REGEX]   every animation a creature file uses: material, races, names (what bleeds and should not?)
 
 RESDATA.INI sections are [N] = the animation id (EE goes past 255, e.g. [558]), `armor=` the HIT_0<type><A+armor> sound set
 (GemRB ScenePolish::MaterialOf reads the same key). Re-run after a mod changes RESDATA.INI.
@@ -54,12 +55,42 @@ def table_rows(path: str) -> tuple[dict[int, str], dict[int, str]]:
   return anim, armor
 
 
+def material_of(anim_id: int, anim: dict[int, str], armor: dict[int, str], armor_of: dict[int, int]) -> str:
+  """gore_logic.cpp MaterialTable::Of: the exact id first, then its low byte."""
+  for i in (anim_id, anim_id & 0xFF):
+    if i in anim:
+      return anim[i]
+  a = armor_of.get(anim_id, armor_of.get(anim_id & 0xFF))
+  return "FLESH" if a is None else armor.get(a) or MATERIALS.get(a, "FLESH")
+
+
+def audit(rows: list[tuple[int, int, str]], want: str) -> None:
+  import collections
+  import swarm_scan as ss
+  anim, armor = table_rows(os.path.join(ROOT, "data", "hitmat.2da"))
+  armor_of, sect = {a: arm for a, arm, _ in rows}, {a: n for a, _, n in rows}
+  races, by = ss.ids("RACE"), collections.defaultdict(list)
+  for n in ss.names("CRE"):
+    c = ss.cre(n)
+    if c:
+      by[c["anim"]].append(c)
+  for a, v in sorted(by.items(), key=lambda kv: (kv[0] & 0xFF, kv[0])):
+    top = lambda key, n: ", ".join(f"{k} {c}" for k, c in collections.Counter(map(key, v)).most_common(n))
+    line = (f"{a:5X} {a & 0xFF:3d} {material_of(a, anim, armor, armor_of):12s} [{sect.get(a, sect.get(a & 0xFF, '?'))}] "
+            f"race {top(lambda c: races.get(c['race'], c['race']), 4)} | {top(lambda c: c['name'] or c['res'], 6)} | {v[0]['res']}")
+    if re.search(want, line, re.I):
+      print(line)
+
+
 def main(argv: list[str]) -> int:
   rows = parse(sd.read_res("RESDATA", "0x802").decode("latin1"))
   if argv and argv[0] == "show":
     anim, armor = table_rows(os.path.join(ROOT, "data", "hitmat.2da"))
     for a, arm, name in rows:
       print(f"{a:3d} armor {arm:2d} {anim.get(a) or armor.get(arm) or MATERIALS.get(arm, 'FLESH'):12s} {name}")
+    return 0
+  if argv and argv[0] == "audit":
+    audit(rows, argv[1] if len(argv) > 1 else "")
     return 0
   with open(OUT, "w", encoding="ascii", newline="\n") as f:
     f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n"
