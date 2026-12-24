@@ -341,7 +341,8 @@ Handing the new character to the guest who made it is still the host's, in the P
   Assassin 12 %, Sorceress 11 % (`K` in `sprite.py`). `tools/sprite_sizes.py` measures them against the game's own people.
 - The shading is close to the game's: no deep blacks, and little sharpening, which made patterned clothes look speckled
   (`grade` and `sharp` in `pack.py`). A change there needs only a new pack, not a new render.
-- The paperdoll changes with the weapon. The portrait doesn't.
+- The paperdoll changes with the weapon, and the figure stays where it stands unarmed. The portrait doesn't. The paperdolls are as soft
+  as the companions' (EE blew the 1999 figures up about four times), not rendered sharp.
 - The portraits are framed as close as the companions' and share one fire background. The idle is a blink, and the other idle turns the
   head. The fire burns in that second idle, as Ignus's does. Poisoned, hurt, held, stone and asleep are posed on the models after Torment's own faces, with the same coloured backgrounds.
 - The voices are the BG2 sets in `data/voicesets`. A sound slot in the creature file holds a text number of ours, and

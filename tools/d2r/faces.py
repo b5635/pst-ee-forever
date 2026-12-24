@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""faces.py CLASS: work/CLASS/p renders (portrait.py: dolls, closeup.py: faces) -> paperdolls IVP<hero><look><weapon>.MOS, record sheet STP<hero>.. (one face), bar face WMP<code>.BAM, small AMP<code>.BAM."""
+"""faces.py CLASS [dolls]: work/CLASS/p renders (portrait.py: dolls, closeup.py: faces) -> paperdolls IVP<hero><look><weapon>.MOS, record sheet STP<hero>.. (one face), bar face WMP<code>.BAM, small AMP<code>.BAM."""
 import struct, os, sys, re, inspect, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 sys.path.insert(0, 'D:/d2r-classes/tools'); from clips import CLASSES; sys.path.append('D:/pst-ee-forever/tools')
@@ -36,12 +36,15 @@ def mos(path, rgb, mask):
     open(path, 'wb').write(struct.pack('<8s4I', b'MOS V2  ', w, h, 1, 24)+struct.pack('<7I', seen[key], 4, 4, w, h, 0, 0))
 def ellipse(w, h):
     y, x = np.mgrid[0:h, 0:w]; return ((x-w/2+.5)/(w/2))**2+((y-h/2+.5)/(h/2))**2 <= 1
-sheets = []
-for L in 'LCP':   # dolls: he fills the oval as the Nameless One does his
+sheets = []; EE = 4.1   # EE's party dolls are the 1999 figure blown up about 4.1 times (tools/hires/portraits.py): soft, never sharpened
+def soft(im): w, h = im.size; return im.resize((round(w/EE), round(h/EE)), Image.LANCZOS).resize((w, h), Image.BICUBIC)
+for L in 'LCP':   # dolls: he fills the oval as the Nameless One does his, and stands where his fists' doll stands with any weapon
+    b = Image.open(f'{W0}doll_{L}F.png').getbbox(); s = 690/(b[3]-b[1]); at = ((701-round((b[2]-b[0])*s))//2-round(b[0]*s), 118-round(b[1]*s))   # the same camera in every weapon's scene
     for w in 'FACDH':
-        im = Image.open(f'{W0}doll_{L}{w}.png'); b = im.getbbox(); im = im.crop((b[0], b[1], b[2], b[3])); s = 690/im.height; im = im.resize((round(im.width*s), 690), Image.LANCZOS); cv = Image.new('RGBA', (701, 956)); cv.paste(im, ((701-im.width)//2, 118))
-        pic = over(fire(701, 956, cv, 1), crisp(cv, 1.5, 70), pst); m = ellipse(701, 956); mos(f'{OUT}IVP{H}{L}{w}.MOS', pic, m)
+        im = Image.open(f'{W0}doll_{L}{w}.png'); im = im.resize((round(im.width*s), round(im.height*s)), Image.LANCZOS); cv = Image.new('RGBA', (701, 956)); cv.paste(im, at); cv = soft(cv)
+        pic = over(fire(701, 956, cv, 1), cv, pst); m = ellipse(701, 956); mos(f'{OUT}IVP{H}{L}{w}.MOS', pic, m)
         if w in 'AFH': sheets.append(np.where(m[..., None], pic, 60).astype('uint8')[::2, ::2])
+if 'dolls' in sys.argv[2:]: sys.exit(print(who, 'paperdolls only, pages up to', PAGE[0]-1))   # faces.py CLASS dolls: leaves the faces alone
 import ui_art; gear = ui_art.mos('STPANN')[..., 3] > 127   # Torment's own notched edge
 near = lambda n, size, box=None: crisp(Image.open(f'{W0}near_{n}.png').crop(box).resize(size, Image.LANCZOS))
 y, x = np.mgrid[0:150, 0:150]; r = np.hypot(x-74.5, y-74.5); im = near('rec', (150, 150)); pic = over(fire(150, 150, im, .6), im, pst)*np.clip((78-r)/9, 0, 1)[..., None]

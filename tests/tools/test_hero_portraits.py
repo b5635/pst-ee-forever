@@ -71,3 +71,40 @@ def test_stone_faces_are_stone():
     light = f @ [.3, .59, .11]
     assert (f.max(-1) - f.min(-1)).mean() < 25, code  # no colour left
     assert 60 < np.median(light) < 115 and np.percentile(light, 10) < 50, code  # Torment's: 76 to 122, 15 to 33
+
+
+def doll(name):
+  """IVP*.MOS: a MOS V2 of one DXT5 page, as faces.py writes it -> RGB"""
+  import io, struct, zlib
+  from PIL import Image
+  b = open(os.path.join(HEROES, f"{name}.MOS"), "rb").read()
+  off = struct.unpack("<I", b[20:24])[0]
+  page, x, y, w, h = struct.unpack("<5I", b[off:off + 20])
+  p = zlib.decompress(open(os.path.join(HEROES, f"MOS{page:04d}.PVRZ"), "rb").read()[4:])
+  ph, pw = struct.unpack("<2I", p[24:32])
+  dds = b"DDS " + struct.pack("<7I", 124, 0x81007, ph, pw, len(p) - 52, 0, 0) + bytes(44) + \
+      struct.pack("<2I4s5I", 32, 4, b"DXT5", 0, 0, 0, 0, 0) + struct.pack("<5I", 0x1000, 0, 0, 0, 0)
+  return np.asarray(Image.open(io.BytesIO(dds + p[52:])).convert("RGB"))[y:y + h, x:x + w].astype(float)
+
+
+HERO = dict(zip(CODES, "ASBDNPCW"))
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_paperdoll_stands_still_with_a_weapon(code):
+  # the head and shoulders are where the fists' doll has them: a weapon held out to one side used to push the figure over
+  for look in "LCP":
+    fists = doll(f"IVP{HERO[code]}{look}F")[110:330, 200:500]
+    for w in "ACDH":
+      a = doll(f"IVP{HERO[code]}{look}{w}")[110:330]
+      off = {dx: np.abs(a[:, 200 + dx:500 + dx] - fists).mean() for dx in range(-40, 41, 2)}
+      dx = min(off, key=off.get)
+      assert abs(dx) <= 6, (look, w, dx)  # 0 to 4 now; over 30 px for most heroes when centred on figure and weapon together
+
+
+@pytest.mark.parametrize("code", CODES)
+def test_paperdoll_is_as_soft_as_the_companions(code):
+  # EE's party dolls are the 1999 figure blown up about 4 times; ours rendered sharp and sharpened read as a different game
+  a = doll(f"IVP{HERO[code]}LF")[130:600, 250:450] @ [.3, .59, .11]
+  lap = np.abs(4 * a[1:-1, 1:-1] - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]).mean()
+  assert 6 < lap < 18, lap  # 11 to 13 now, 27 to 60 before

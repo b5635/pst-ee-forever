@@ -12,7 +12,7 @@ the game. What the heroes do in the game is in [MULTIPLAYER_PLAN.md](MULTIPLAYER
 | Change a hero's height | `K` in `sprite.py`, delete that hero's `.done` files, then steps 4 to 7 |
 | Change a move | `MOVES` / `OWN` in `clips.py`, then steps 2 to 7 for that hero |
 | Change the light or camera | `scene.py`, then steps 3 to 7 |
-| Change a portrait or paperdoll | step 8 |
+| Change a portrait or paperdoll | step 8 (`dolls` for the paperdolls alone) |
 | Add a weapon type | "A new weapon type" below |
 | Add chain and plate sprites | "Armour" below |
 | Add a hero | "A new hero" below |
@@ -106,8 +106,13 @@ python -m pytest tests/tools/test_sprite_sizes.py -q
 
 **8. Paperdolls and portraits.** `bash tools/dolls.sh amazon`. It skips paperdolls that exist: delete `work/CLASS/p/doll_P<weapon>.png`
 to redo one. The faces are always made again. It writes `IVP*`, `STP*`, `WMP*`, `AMP*` and `MOS97*` into `bam`; set `FACES_OUT` to
-write somewhere else first. **The stone and dead faces (cycles 7 and 9) were made by hand and a new run writes over them.** Test:
-`tests/tools/test_hero_portraits.py`.
+write somewhere else first. **The stone and dead faces (cycles 7 and 9) were made by hand and a new run writes over them.** `python -I tools/faces.py CLASS dolls`
+remakes only the paperdolls and leaves the faces alone. Test: `tests/tools/test_hero_portraits.py`.
+
+The paperdolls are softened to look like the companions' in EE: the figure is shrunk about 4.1 times and blown up again
+(`EE` and `soft` in `faces.py`), with no sharpening. Every weapon's doll is placed where the fists' doll of the same look stands, so
+the figure doesn't move when a weapon goes in its hand. On 2026-12-24 the shipped dolls were redone from the shipped pictures
+(figure cut from the fire, softened, moved back); a `dolls` run from the renders gives the same look, cleaner.
 
 ## What we aim for
 
