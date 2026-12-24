@@ -15,8 +15,9 @@ namespace pstf::chargen {
 constexpr int kSteps = 6;
 // Descriptions and most names are the game's own lines (dialog.tlk): the Enhanced Edition engine's creation texts, the same ones Icewind Dale
 // shows, and Torment's own descriptions where it has any (abilities, alignments). Shown by their number: always in the player's language, and
-// no copy of them here. What Icewind Dale's say about its own rules is put right: a class keeps its first paragraph and gets the features it has
-// here (cg.feat_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA), a few English phrases are changed (pstfCgFixes).
+// no copy of them here. A class shows the game's whole line, its own CLASS FEATURES list too (the user's call, 2026-12-24, though that list
+// tells Icewind Dale's rules); our list (cg.feat_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA) is only for a line the game file
+// does not have. A few English phrases are changed (pstfCgFixes).
 constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices (there is no "None")
 
 inline std::string ScreensLua() {
@@ -48,9 +49,10 @@ function pstfCgFixed(s, key) -- plain text, every place
 	end
 	return s
 end
-function pstfCgAboutClass(c)
-	local s = string.gsub(pstfCgRef(pstfCgRefs.classes[c]), '\n.*', '')
-	return pstfCgFixed(s, 'class' .. c) .. '\n\n' .. pstfTx('cg.features') .. '\n' .. pstfTx('cg.feat_' .. pstfCgClasses[c]) .. '\n\n' ..
+function pstfCgAboutClass(c) -- the game's own text; ours only where the game's file has no such line
+	local s = pstfCgRef(pstfCgRefs.classes[c])
+	if s ~= '' then return pstfCgFixed(s, 'class' .. c) end
+	return pstfTx('cg.' .. pstfCgClasses[c]) .. '\n\n' .. pstfTx('cg.features') .. '\n' .. pstfTx('cg.feat_' .. pstfCgClasses[c]) .. '\n\n' ..
 		pstfTx('cg.prime_requisite', pstfTx('cg.' .. pstfCgAbilities[pstfCgPrime[c]]))
 end
 function pstfCgIntro() -- its first paragraph (the second is about importing), for a creation that starts with the class

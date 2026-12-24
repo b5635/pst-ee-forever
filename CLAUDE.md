@@ -1550,7 +1550,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
 - Character maker screens (`src/modules/chargen/chargen_screens.h`, laid out as Icewind Dale's character generation; art `python -P tools/make_chargen_ui.py
   [--preview DIR]` -> `data/chargen/ui`, size check `tests/tools/test_chargen_ui.py`): descriptions are the game's own dialog.tlk lines by number (`pstfCgRefs`):
-  Torment's where it has one (abilities, alignments), else Icewind Dale's with its rules put right (`pstfCgFixes`, `cg.feat_*`). Opened from the options screen (the main menu has no button since 2026-12-24, the user's call; `pstfCgOpen(true)`, which the
+  Torment's where it has one (abilities, alignments), else Icewind Dale's with a few words put right (`pstfCgFixes`); a class shows the game's whole line, its CLASS FEATURES list too (the user's call), `cg.feat_*` only if the line is missing. Opened from the options screen (the main menu has no button since 2026-12-24, the user's call; `pstfCgOpen(true)`, which the
   tests still use, makes a character that waits, `PSTF_CgWait`, log `chargen: made at the main menu ..`, and joins 2 s after a game runs without dialogue or cutscene). Tests `tests\ingame\chargen_screens.lua` (real clicks, then Continue) and
   `chargen_newgame.lua` (New Life, Morte's dialogue), run lines in their headers. Env `PSTF_START_LUA=FILE` runs a Lua file at the start screen instead of
   the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.

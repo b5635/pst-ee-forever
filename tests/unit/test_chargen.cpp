@@ -377,9 +377,11 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   CHECK(str("sent") == "assassin 2 10 Vesh 9 0 9 3 0 0 0 8 0 0 1 0 1 7 10,10,10,10  " && str(at) == "" && str("pstfCg.done") == "0");
   run("function Infinity_FetchString() return ' A: one.\\nB\\n\\226\\128\\148 c\\n\\226\\128\\148 d\\nMin: 9\\nMax: 18' end");
   CHECK(str("pstfCgRef(1)") == "A: one.\n\nB\n\xE2\x80\x94 c\n\xE2\x80\x94 d\n\nMin: 9\n\nMax: 18");
-  // what Icewind Dale says about its own rules is replaced
-  run("function Infinity_FetchString() return 'CLERIC: The Cleric prays\\195\\162\\226\\130\\172\\226\\128\\157. Evil Clerics too.\\nCLASS FEATURES:\\nMay Turn Undead.' end");
-  CHECK(str("pstfCgAboutClass(4)") == "PRIEST: The Priest prays\xE2\x80\x94. Evil Priests too.\n\ncg.features\ncg.feat_priest\n\ncg.prime_requisite cg.wis");
+  // a class shows the game's whole line, its features list too, with a few words changed; ours only when the game has no such line
+  run("function Infinity_FetchString() return 'CLERIC: The Cleric prays\\195\\162\\226\\130\\172\\226\\128\\157. Evil Clerics too.\\nCLASS FEATURES:\\n\\226\\128\\148 May Turn Undead.' end");
+  CHECK(str("pstfCgAboutClass(4)") == "PRIEST: The Priest prays\xE2\x80\x94. Evil Priests too.\n\nCLASS FEATURES:\n\xE2\x80\x94 May Turn Undead.");
+  run("function Infinity_FetchString() return '' end");
+  CHECK(str("pstfCgAboutClass(4)") == "cg.priest\n\ncg.features\ncg.feat_priest\n\ncg.prime_requisite cg.wis");
   run("function Infinity_FetchString() return 'the same one up to five times. It varies; check the manual for more information).' end");
   CHECK(str("pstfCgFixed(pstfCgRef(1), 'skills')") == "the same one up to five times (twice at level 1). It varies).");
   lua_close(L);
