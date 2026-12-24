@@ -927,10 +927,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   -Until 'sound_voices: ok|TEST FAIL' -Close` (`sound.max_voices=0` fails it: the toggle check). Probes `PSTF_SoundVoices()` -> limit, in use,
   peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
 - One copy of each sound (`[sound] same_sound_once`, live; pure `CutsEarlierCopy`, `SoundLedger` in `sound_logic.h`, hook `engine::InstallSameSoundCut` on
-  `CSoundMixerImp::AddSound`): a starting sound stops the voice still playing the same WAV; looping sounds are left alone. Engine fact: a fire-and-forget voice
+  `CSoundMixerImp::AddSound`): a starting sound stops the voice still playing the same WAV; looping sounds are left alone.
+  `[sound] same_sound_copies` (1..3, default 1, live, slider "Copies of one sound" on the same card; kNotBool) lets that many copies play
+  together: pure `SameSoundCopies`/`CopiesToCut`, the ledger lists earlier copies oldest first and the oldest are stopped. Engine fact: a fire-and-forget voice
   keeps only its OpenAL source and buffer (`TransferBuffer`), so the ledger remembers the name. Test: `tools\itest.ps1 -Save 000000990 -Lua
   tests\ingame\same_sound.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'same_sound: ok|TEST FAIL'` (Blessing: 6 copies off, 1 on;
-  `sound.same_sound_once=0` fails it: the toggle check). Probes `PSTF_SameSound([on])` -> on, hooked, cuts, last file; `PSTF_SoundCopies(res)`. A test
+  eight starts with 3 allowed leave 3; `sound.same_sound_once=0` fails it: the toggle check). Probes `PSTF_SameSound([on[, copies]])` -> on, hooked,
+  cuts, last file, copies allowed; `PSTF_SoundCopies(res)`. A test
   that stacks one sound on purpose switches it off first (`sound_voices.lua`). Log `sound: X starts again, its earlier copy is cut` (first 40).
 - Spell chants (`[sound] cast_chants`; rules `src/modules/sound/cast_chant.h`, hooks `engine/cast_sound.*` on
   `CGameSprite::ApplyCastingEffect` / `ApplyCastingEffectPost`): BG2:EE's `CHA_<M|F|S><M|P><01..08>` chants shipped as

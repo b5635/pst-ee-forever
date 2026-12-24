@@ -244,6 +244,43 @@ TEST_CASE("same sound once: the ledger names each source and forgets freed ones"
   CHECK(l.voices().size() == 4);  // 2, 4, 3, 5
 }
 
+TEST_CASE("same sound copies: up to 3 of one file, the oldest cut first") {
+  using sound::CopiesToCut;
+  using sound::SameSoundCopies;
+  CHECK(SameSoundCopies(1) == 1);
+  CHECK(SameSoundCopies(2) == 2);
+  CHECK(SameSoundCopies(3) == 3);
+  CHECK(SameSoundCopies(0) == 1);  // below the slider: one copy, as same_sound_once always did
+  CHECK(SameSoundCopies(-5) == 1);
+  CHECK(SameSoundCopies(9) == 3);
+  // limit 1 (the default): every copy still playing stops, as before this setting
+  CHECK(CopiesToCut(0, 1) == 0);
+  CHECK(CopiesToCut(1, 1) == 1);
+  CHECK(CopiesToCut(7, 1) == 7);
+  // limit 3: two may stay with the new one
+  CHECK(CopiesToCut(0, 3) == 0);
+  CHECK(CopiesToCut(2, 3) == 0);
+  CHECK(CopiesToCut(3, 3) == 1);
+  CHECK(CopiesToCut(5, 3) == 3);
+  CHECK(CopiesToCut(1, 2) == 0);
+  CHECK(CopiesToCut(2, 2) == 1);
+  CHECK(CopiesToCut(4, 99) == 2);  // clamped to 3
+  // the ledger hands the copies back oldest first, so the first CopiesToCut of them are the ones to stop
+  using sound::NamedSound;
+  using sound::Voice;
+  sound::SoundLedger l;
+  const auto owned = [](const Voice&) { return true; };
+  for (uint32_t src = 1; src <= 3; ++src) l.Add({NamedSound("BLESS03"), src, 10 + src}, owned);
+  l.Add({NamedSound("HIT_03A"), 9, 19}, owned);
+  const auto copies = l.Add({NamedSound("BLESS03"), 4, 14}, owned);
+  CHECK(copies.size() == 3);
+  CHECK(copies[0].source == 1);
+  CHECK(copies[1].source == 2);
+  CHECK(copies[2].source == 3);
+  CHECK(CopiesToCut(copies.size(), 3) == 1);  // source 1 stops; 2, 3 and the new 4 play: three copies
+  CHECK(CopiesToCut(copies.size(), 1) == 3);  // all three stop; only 4 plays
+}
+
 TEST_CASE("sound voice limit: ini value, and the instruction both mixer starts get") {
   CHECK(sound::VoiceLimit(64) == 64);
   CHECK(sound::VoiceLimit(0) == 0);  // vanilla

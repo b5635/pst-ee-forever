@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- [sound] same_sound_once (src/modules/sound), all-spells save 000000990:
 --   1. eight starts of one WAV: one copy plays; a different WAV next to it is not touched;
---   2. switched off, the same eight starts play over each other (the old behaviour);
+--   2. [sound] same_sound_copies 3: the same eight starts leave three copies playing (six cut: one copy plays already), then back to 1;
+--      switched off, the same eight starts play over each other (the old behaviour);
 --   3. Grace casts Blessing on the party, off and then on: BLESS03 (its op 174, one per blessed creature) piles up
 --      when off and never has a second copy when on, with copies cut on the way.
 -- tools\itest.ps1 -Save 000000990 -Lua tests\ingame\same_sound.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
@@ -37,6 +38,14 @@ function pstfTestTick()
 		if n ~= 1 then return fail(n .. ' copies of ' .. LONG .. ', expected 1') end
 		if cuts() - c0 ~= 7 then return fail((cuts() - c0) .. ' cut, expected 7') end
 		if other ~= 1 then return fail('the other sound was cut too') end
+		local _, _, _, _, copies = PSTF_SameSound(1, 3)
+		if copies ~= 3 then return fail('copies limit ' .. tostring(copies) .. ', expected 3') end
+		c0 = cuts()
+		n = eight()
+		note('3 copies allowed: ' .. n .. ' copies of ' .. LONG .. ', ' .. (cuts() - c0) .. ' cut')
+		if n ~= 3 then return fail(n .. ' copies of ' .. LONG .. ' with 3 allowed, expected 3') end
+		if cuts() - c0 ~= 6 then return fail((cuts() - c0) .. ' cut with 3 allowed, expected 6') end
+		PSTF_SameSound(1, 1)
 		PSTF_SameSound(0)
 		n = eight()
 		note('off: ' .. n .. ' copies of ' .. LONG)

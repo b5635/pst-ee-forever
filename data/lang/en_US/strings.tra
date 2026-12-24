@@ -792,8 +792,10 @@ The portraits grow to match: the column on the left, or the classic bottom bar, 
 @opt.sound.same_sound_once.blurb = ~When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over itself.~
 @opt.sound.same_sound_once.details = ~This only looks at the exact same sound file.
 
+- "Copies of one sound" lets up to 3 copies of the same sound play together. The oldest is cut when one more starts. 1 keeps it to a single copy.
 - Different sounds still play together, up to the "Sounds at once" limit.
 - Looping background sounds, like two fires in one room, are left alone.~
+@opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Copies of one sound~
 @opt.action_wasd.title = ~WASD camera keys~
 @opt.action_wasd.blurb = ~W A S D scroll the camera. The keys that were on those letters move: Mage Spells to B, Character Stats to R, Attack to F, Always Run to Z. Everything else stays put.~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~Disable cosmetic attacks~
@@ -1102,6 +1104,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.voice.narration_delay_ms = ~How long a new entry waits before it is read, in milliseconds (the game's "Journal updated" line comes first).~
 @ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
 @ini.sound.same_sound_once = ~Each sound plays once at a time: when the same sound file starts again, the copy still playing is cut. A spell that hits ten creatures is then as loud as one that hits one. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
+@ini.sound.same_sound_copies = ~How many copies of the same sound file may play together before the oldest one is cut (1 to 3). 1 = one copy at a time; 2 or 3 keep a little of the pile-up of a spell that hits a crowd. Only counts with same_sound_once=1.~
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~

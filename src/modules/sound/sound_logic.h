@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Pure rules for the sound voice limit and for one copy of each sound (unit-tested, no engine access).
+// Pure rules for the sound voice limit and for one copy (or a few) of each sound (unit-tested, no engine access).
 #pragma once
 #include <array>
 #include <cstddef>
@@ -51,6 +51,17 @@ constexpr bool CutsEarlierCopy(const PlayingSound& now, const PlayingSound& earl
   return !now.looping && !earlier.looping && SameFile(now, earlier);
 }
 
+// [sound] same_sound_copies: how many copies of one file may play together with same_sound_once on (1 to 3).
+constexpr int kMaxSameCopies = 3;
+constexpr int SameSoundCopies(int ini) { return ini < 1 ? 1 : ini > kMaxSameCopies ? kMaxSameCopies : ini; }
+
+// A sound is about to start and `earlier_playing` copies of its file still play: how many of them stop, oldest first,
+// so that the new one plus those left stay within the limit (ini value; clamped as SameSoundCopies).
+constexpr size_t CopiesToCut(size_t earlier_playing, int limit) {
+  const size_t keep = static_cast<size_t>(SameSoundCopies(limit) - 1);
+  return earlier_playing > keep ? earlier_playing - keep : 0;
+}
+
 // Which file each playing voice is: the engine forgets the name of a fire-and-forget sound once it plays and keeps only
 // the OpenAL source and buffer. Every new voice comes through Add, so an id OpenAL hands out again is renamed there.
 struct Voice {
@@ -60,8 +71,9 @@ struct Voice {
 
 class SoundLedger {
  public:
-  // `v` is about to play. Voices that lost their source (owned(voice) false) are forgotten. Returns the voices `v` cuts;
-  // they stay listed until they lose their source, as the engine may play the same voice again.
+  // `v` is about to play. Voices that lost their source (owned(voice) false) are forgotten. Returns the earlier
+  // copies of `v`'s file (CutsEarlierCopy), oldest first; the caller stops as many as CopiesToCut says. They stay
+  // listed until they lose their source, as the engine may play the same voice again.
   template <class Owned>
   std::vector<Voice> Add(const Voice& v, Owned owned) {
     std::vector<Voice> cut;

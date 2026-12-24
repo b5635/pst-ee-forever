@@ -572,9 +572,12 @@ const std::vector<Feature>& RawFeatures() {
       {"sound.same_sound_once", "audio", "No stacked sounds",
        "When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell "
        "on a crowd no longer plays the same sound ten times over itself.",
-       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       Preview::None, "", Need::None, "", Rec::Default,
+       {{"sound.same_sound_copies", "Copies of one sound", 1, 3, 1, ""}}, {},
        "This only looks at the exact same sound file.\n"
        "\n"
+       "- \"Copies of one sound\" lets up to 3 copies of the same sound play together. The oldest is cut when one more "
+       "starts. 1 keeps it to a single copy.\n"
        "- Different sounds still play together, up to the \"Sounds at once\" limit.\n"
        "- Looping background sounds, like two fires in one room, are left alone."},
 
@@ -1091,6 +1094,7 @@ const std::vector<Dependency>& Dependencies() {
       {"voice.narration_journal", {"voice.narration"}},
       {"voice.narration_bestiary", {"voice.narration"}},
       {"voice.narration_delay_ms", {"voice.narration"}},
+      {"sound.same_sound_copies", {"sound.same_sound_once"}},
       {"lighting.baked_lights", {"lighting.enabled"}},
       {"lighting.ambient", {"lighting.enabled"}},
       {"lighting.day_night", {"lighting.enabled"}},

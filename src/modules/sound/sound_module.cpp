@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// [sound] same_sound_once: a sound that starts again cuts its earlier copy (hook in engine/sound.cpp).
+// [sound] same_sound_once: a sound that starts again cuts its earlier copy (hook in engine/sound.cpp);
+// [sound] same_sound_copies lets up to 3 copies of one file play together before the oldest is cut.
 // [sound] max_voices. The mixer starts with 12 voices and is restarted with 8 by world map travel; when they are all in
 // use a new sound replaces one of lower priority or is never heard. We change the two numbers, the rest is the engine's.
 #include "modules/sound/sound_module.h"
@@ -54,15 +55,23 @@ void LiveSameSound(std::string_view id, int v) {
   Log("sound: %.*s = %d", static_cast<int>(id.size()), id.data(), v);
 }
 
-// Probe: PSTF_SameSound([on]) -> on, hook in, copies cut so far, the last one's file.
+void LiveSameCopies(std::string_view id, int v) {
+  engine::SetSameSoundCopies(v);
+  Log("sound: %.*s = %d (%d copies of one sound at once)", static_cast<int>(id.size()), id.data(), v,
+      engine::SameSoundState().copies);
+}
+
+// Probe: PSTF_SameSound([on[, copies]]) -> on, hook in, copies cut so far, the last one's file, copies allowed at once.
 int __cdecl LuaSameSound(engine::LuaState* L) {
   if (engine::LuaTop(L) >= 1) engine::SetSameSoundCut(engine::LuaNumberArg(L, 1, 1) != 0);
+  if (engine::LuaTop(L) >= 2) engine::SetSameSoundCopies(static_cast<int>(engine::LuaNumberArg(L, 2, 1)));
   const engine::SameSoundStats s = engine::SameSoundState();
   engine::LuaPushNumber(L, s.on && s.installed ? 1 : 0);
   engine::LuaPushNumber(L, s.installed ? 1 : 0);
   engine::LuaPushNumber(L, static_cast<double>(s.cuts));
   engine::LuaPushString(L, s.last);
-  return 4;
+  engine::LuaPushNumber(L, s.copies);
+  return 5;
 }
 
 // Probe: PSTF_SoundCopies(resref) -> how many voices play this file now (-1 = the hook is not in).
@@ -129,8 +138,11 @@ void InstallSound(const IniMap& ini) {
     Log("sound: same_sound_once 0, copies of one sound play over each other");
   } else if (engine::InstallSameSoundCut()) {
     engine::SetSameSoundCut(true);
+    engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 1));
     RegisterLive("sound.same_sound_once", &LiveSameSound);
-    Log("sound: a sound that starts again cuts its earlier copy (same_sound_once)");
+    RegisterLive("sound.same_sound_copies", &LiveSameCopies);
+    Log("sound: a sound that starts again cuts its earlier copy once %d copies play (same_sound_once, "
+        "same_sound_copies=%d)", engine::SameSoundState().copies, IniInt(ini, "sound.same_sound_copies", 1));
   } else {
     Log("sound: AddSound differs from the manifest or OpenAL is missing; same_sound_once off");
   }

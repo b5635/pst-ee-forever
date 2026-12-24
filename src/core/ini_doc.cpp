@@ -51,6 +51,7 @@ const std::set<std::string, std::less<>> kNotBool = {
     "locks.retry_hours",  // hours
     "hires.cache_mb",     // MB, 0 = auto
     "lighting.highlight_keep",  // percent, 0 = off
+    "sound.same_sound_copies",  // copies, 1..3
 };
 
 }  // namespace

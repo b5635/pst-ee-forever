@@ -6,6 +6,7 @@
 #include <cctype>
 #include <cstring>
 #include <initializer_list>
+#include <vector>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -302,14 +303,19 @@ void __fastcall AddSoundDetour(void* mixer, void* snd) {
     v.source = *reinterpret_cast<const uint32_t*>(imp + kImpSource);
     v.buffer = *reinterpret_cast<const uint32_t*>(imp + kImpBuffer);
     // kept up to date with the switch off too, so turning it on in game knows what plays
-    for (const sound::Voice& o : g_ledger.Add(v, StillOurs)) {
-      if (!g_same.on || AlGet(o.source, kAlSourceState) != kAlPlaying) continue;
-      AlApi().stop(o.source);  // the mixer drops it as a finished sound
+    const std::vector<sound::Voice> copies = g_ledger.Add(v, StillOurs);
+    std::vector<uint32_t> playing;  // earlier copies still heard, oldest first
+    if (g_same.on)
+      for (const sound::Voice& o : copies)
+        if (AlGet(o.source, kAlSourceState) == kAlPlaying) playing.push_back(o.source);
+    const size_t n = sound::CopiesToCut(playing.size(), g_same.copies);
+    for (size_t i = 0; i < n; ++i) {
+      AlApi().stop(playing[i]);  // the mixer drops it as a finished sound
       ++g_same.cuts;
       std::memcpy(g_same.last, v.sound.res.data(), v.sound.res.size());
       if (g_same_logs > 0) {
         --g_same_logs;
-        Log("sound: %s starts again, its earlier copy is cut", g_same.last);
+        Log("sound: %s starts again, its earlier copy is cut (%d at once)", g_same.last, g_same.copies);
       }
     }
   }
@@ -333,6 +339,8 @@ bool InstallSameSoundCut() {
 }
 
 void SetSameSoundCut(bool on) { g_same.on = on; }
+
+void SetSameSoundCopies(int copies) { g_same.copies = sound::SameSoundCopies(copies); }
 
 SameSoundStats SameSoundState() { return g_same; }
 
