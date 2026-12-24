@@ -167,7 +167,8 @@ function pstfAttacksOn() return pstfParty() and (pstfTbc.atk or -1) >= 0 and (ps
 function pstfAttacksText() return pstfTx('tbc.attacks', pstfTbc.atk or 0) end
 function pstfFloat(i) return pstfTbc.on and pstfTbc.floats and pstfTbc.floats[i] or nil end
 function pstfFloatOn(i) return pstfFloat(i) ~= nil end
-function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
+)LUA"  // two pieces: MSVC takes at most 16380 characters in one (tests/tools/test_string_literals.py)
+R"LUA(function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
 function pstfCardClick(i) local c = pstfCard(i) if c and PSTF_CenterOn then PSTF_CenterOn(c.id) end end
 function pstfActionReady() return pstfParty() and not pstfTbc.used and not pstfTbc.busy end
 -- turn strip icons (tools/make_hud_bams.py): green gem = action available, turning hourglass = in progress,

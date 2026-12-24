@@ -213,7 +213,8 @@ function pstfCgDone()
 	pstfCg.keeps = {}
 	pstfCg.done = pstfCg.done + 1
 end
-function pstfCgTitle() return pstfCg.screen == '' and '' or pstfTx('cg.step_' .. pstfCg.screen) end
+)LUA";
+  m += R"LUA(function pstfCgTitle() return pstfCg.screen == '' and '' or pstfTx('cg.step_' .. pstfCg.screen) end
 -- the list screens
 function pstfCgListKey() return pstfCgKeys[pstfCg.screen] end
 function pstfCgListCount()
@@ -408,7 +409,8 @@ end
 function pstfCgSpellLevelText() return pstfTx('cg.spell_level', pstfCgSp.level == 1 and 2 or 1) end
 function pstfCgSpellOtherLevel() pstfCgSp.level, pstfCgSp.page = 3 - pstfCgSp.level, 1 end
 function pstfCgSpellPages() return math.max(1, math.ceil(#pstfCgSpellRows() / 9)) end
-function pstfCgSpellMore() pstfCgSp.page = pstfCgSp.page % pstfCgSpellPages() + 1 end
+)LUA";
+  m += R"LUA(function pstfCgSpellMore() pstfCgSp.page = pstfCgSp.page % pstfCgSpellPages() + 1 end
 function pstfCgSpellTitle() return pstfTx('cg.step_' .. pstfCg.screen) .. ': ' .. pstfTx('cg.spell_level', pstfCgSp.level) end
 function pstfCgSpellAbout()
 	local t

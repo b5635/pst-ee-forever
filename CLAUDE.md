@@ -134,6 +134,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Baldur.lua on this machine has `Cheats=1` (console) and `Disable Movies=0` (1 skips ALL movies, the five spell movies too);
   backup of the original in `build\backup\`.
 - `python tools\pstf.py CMD` queries a running game over the dev pipe (`lua`, `actors`, `actor ID`, `hooks`, `shot`).
+- MSVC takes at most 16380 characters in one string literal (C2026) and 65535 bytes in joined ones (C1091); g++ has no limit, so a long
+  Lua or menu text that passes the unit tests on Linux can still fail the Windows build. Split it into several `m += R"LUA(..)LUA";`
+  pieces (a newline at the end of each); `tests/tools/test_string_literals.py` checks every source file.
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings). The inventory counts are PST:EE +
   PST-UB; with another content mod in WeiDU.log (`tests/tools/installed_mods.py`) they only must not shrink.
 - RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
