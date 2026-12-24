@@ -26,6 +26,11 @@ param(
   [switch]$Clicks       # log lines 'showcase_click: DX,DY' / 'showcase_mouse: ...' drive the real mouse (see below)
 )
 $ErrorActionPreference = 'Stop'
+# A file named after this process while we record: sound hooks on this PC (Claude Code's task sounds) keep quiet
+# when they see one, or they would be in the video (the sound is a loopback of the speakers).
+$mark = Join-Path (Split-Path -Parent $PSScriptRoot) "build\tmp\recording\$PID"
+New-Item -ItemType File -Force $mark | Out-Null
+trap { Remove-Item $mark -ErrorAction SilentlyContinue; break }
 $Out = [IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
 $log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
@@ -198,4 +203,5 @@ foreach ($l in $lines) { if ($l -match '^launch-exit (\d+)') { $code = [int]$Mat
 $lines | Where-Object { $_ -match 'launch:|TEST FAIL|error' } | ForEach-Object { Write-Host $_ }
 if (Test-Path $Out) { Write-Host ("record: {0:N1} MB, launch exit {1}" -f ((Get-Item $Out).Length / 1MB), $code) }
 else { Write-Host "record: no video" }
+Remove-Item $mark -ErrorAction SilentlyContinue
 exit $code

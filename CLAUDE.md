@@ -163,9 +163,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `python -I tools/showcase/make_area.py [--music FILE]` -> `build\rec\area\area_short.mp4` (credits BG2RadarOverlay; music `build/music/music4.mp3`).
   4-minute 1920x1080 combat montage: `tools\showcase\record_bg3.ps1 -OutDir build\rec\montage` (all 11 clips, ~50 min) then
   `python -I tools/showcase/make_montage.py [--preview]` -> `build\rec\montage\montage.mp4` (SEGMENTS = chapters top right;
-  music Sewer Battle then the game's BT5 battle theme from its ACMs; spells.mp4 goes black after ~122 s: camera off-map). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
+  music Sewer Battle then the game's BT5 battle theme from its ACMs; spells.mp4 went black after ~122 s: the Conflagration bug, fixed 2026-12-23). Discord/NVIDIA overlay toasts show for ~15 s after launch: the scenarios in
   `tools\showcase\` wait that long. `python -I tools/readme_gifs.py [--only X.gif]` cuts docs/media GIFs (clip times in
   its table), `tools/readme_media.py` the stills. Blood clip: set `[tbc] start_radius=0`/`join_radius=0` while recording (real-time melee).
+  Feature video (about 6.5 minutes, 2560x1440): `tools\showcase\record_showcase.ps1 [-Only a,b] [-Dry] [-List]` -> `build\rec\showcase\<clip>.mp4`
+  (turn-based on, left portraits, full screen, music 0; ini and Baldur.lua put back at the end), then `python -I tools/showcase/make_showcase.py
+  [--preview|--times]` (rows in `showcase_cut.py`, cut by the clips' `title X` notes, so a re-recorded clip needs no new times;
+  `vs:A:B:MARKA:MARKB[:SPEED]` = two halves with a line, original | with the mod, SPEED 0.3 = slow motion). An `Orig = $true` clip is filmed with everything
+  that changes the picture off (`Set-Original`): every comparison's original half needs it (user's rule: old art, no lighting, no in-between frames). Clip `skeleton` = the Dead Nations'
+  Riddling Skeleton with a real roll, filmed again until it wins.
+  While record.ps1 runs, `build\tmp\recording\<PID>` exists: the user's task sound hook (`~/.claude/wc3_play.ps1`) stays silent then.
 - The engine writes a full minidump per crash to `Documents\Infinity Engine - Enhanced Edition\crash\dump.3.2.2.0.NNNN.dmp`.
   First step on any crash report: `tools\dbg.ps1` (newest dump; `-Dump FILE`, `-Extra "cdb cmds"`): exception, registers,
   faulting code, stack with `pst_forever.pdb` names. `python -I tools/crash.py [DUMP] [--all]` (or `--va RVA ...` for the addresses in our log's CRASH block) names Torment.exe frames
@@ -490,7 +497,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   artery 6, exploding death 7 become material effects (RESDATA.INI `armor` per animation, `data/hitarmor.tsv` from
   `python -I tools/hitmat.py` - re-run after a mod changes RESDATA - refined by `data/hitmat.2da` ANIM/ARMOR rows; EE
   animation ids go past 255, exact id first, then the low byte). The BG2/IWD bodies of Planescape Torment: Encounters have
-  their own ANIM rows (decimal id, `ANIM57920` = 0xE240): without one the low byte picks an unrelated PST creature. Crits 10..17 keep their animation plus an
+  their own ANIM rows (decimal id, `ANIM57920` = 0xE240): without one the low byte picks an unrelated PST creature. `python -I tools/hitmat.py audit [REGEX]` = every animation a creature uses with its material, races and names (after a mod).
+  In-game check: `tests\ingame\gore_golem.lua` (maze constructs are METAL: no blood, no drips; run line in its header). Crits 10..17 keep their animation plus an
   exaggerated spray. Stains draw at the floor point (after `CInfinity::Render`, before objects: under the actors,
   lit by the lighting pass). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_AUTOPARTY='1'} -Until 'gore: ok|TEST FAIL' -Close -Timeout 300`. Probes: `PSTF_GoreState()`,
@@ -1215,6 +1223,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test of all of them, about 5 minutes with the movies CANNON, METEOR, CONFLAG, RUNE, DRAGON: `tools\itest.ps1 -Save 000000990 -Lua
   tests\ingame\cinematic_spells.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'cinematic_spells: ok|TEST FAIL' -Timeout 500`,
   then `python -I tools/big_sheet.py OUT.png [RES[:every[:from-to]] ..]`. Probe `PSTF_Zoom([z])`.
+- A movie spell belongs to its caster's turn from the first frame to the last: its object is a cinematic, never a lingering cloud (`LingeringFn`;
+  Conflagration was one and left the world dark and frozen until the caster's next turn). Test: `tests\ingame\tbc_conflagration.lua` (run line in its
+  header, needs `tbc.turn_based=1`; prefix `pstfConf = {spell = 2802}` = another movie spell).
 - Floor light of missiles (`[cinematic] floor_light`: 0 vanilla gray, 1 the missile's colour, 2 none = default; table `kFloorLights` in
   `cinematic_logic.h`): the engine draws `GRNDGLOW` under six spells' missiles from `CInfinity::FXLockPrepForLighting` (hooked; intensity
   0 = the engine skips it). Test: `tools\with_ini.ps1 -Set 'hires.effects=1' -Run { tools\launch.ps1 -Hires -Save 000000990 -Lua
