@@ -304,15 +304,26 @@ How it is made:
   engine asks the animation for a picture those bodies don't have. `engine::InstallPaperDolls` covers that case.
 - In multiplayer the engine tells the guests only which file to load, and theirs was blank: the guest saw a nameless
   character with 9 in everything. The host now sends the character as a chat line half a second ahead, and each guest
-  checks it and writes the same file. The line shows in the chat ("The host is making a new character: ...").
+  checks it and writes the same file. The line shows in the chat ("A new character joins: ...").
 
 ### The Diablo heroes
 
 Since 2026-12-23 the panel offers eight appearances, all human: the classes of Diablo II: Resurrected (Amazon, Assassin,
 Barbarian, Druid, Necromancer, Paladin, Sorceress, Warlock). The older bodies are still in `races.tsv` for the tests. There
 are seven steps: Appearance, Class (fighter, thief, mage or priest), Alignment, Abilities, Weapon skills (fists, axes, daggers,
-hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be changed. Picking a woman also picks a
-woman's voice.
+hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be picked on its own. Picking a woman also picks a
+woman's voice. There is no "None" voice. A new character has the experience of level 3 and goes there with the record screen's Level Up.
+
+On the record screen our characters have **Customize** where the others have Biography (asked for 2026-12-24): a new appearance (with
+its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet and the paperdoll too;
+the bottom bar's face after the next load.
+
+Who may do what (asked for 2026-12-24): the Nameless One stays the host's. Host and guests can both make characters, and anyone can
+customize a made one (they are usually the guests'). Only the host's game makes a creature or a change: a guest's game sends what it wants
+as a chat line (`[PFCQ:...]` for a character, `[PFCV:...]` for a change), and the host's game makes it and announces it to everyone as its own
+(`[PFCG:...]`, `[PFCU:...]`). A character the host can't make (party full, another still on the way) is said on the host's screen only.
+Handing the new character to the guest who made it is still the host's, in the Players panel. UNTESTED in two windows: `test_play.ps1 -Only C1 -Hero`.
+UNTESTED in game: the button is found in PST's own UI.MENU by its text, which is not in this repo (log line `chargen: ... Customize ...`).
 
 - Each has a sprite set per weapon (fists, axe, club, dagger, hammer), all in leather. There are numbers for chain and plate
   too, 15 per hero, but no pictures and nothing in the game picks them: we have no armour items. They are animations F200 to
@@ -450,6 +461,6 @@ Three things found on the way:
 | Panel, Create, record screen, inventory, party full, a second character | `tests\ingame\chargen.lua`, real clicks | ok; with `character_maker=0` it fails at step 1, as it should |
 | All 15 races join, show their record screen and inventory, and leave | `tests\ingame\chargen_races.lua` | ok (crashed at the first Encounters body before the paper doll fix) |
 | Name, face and abilities after a save and a load | `tools\mp\test_chargen_save.ps1` | the same |
-| Host makes one with a guest in the game | `tools\mp\test_play.ps1`, step C1 | same name, face and abilities in both windows; guest refused |
+| Host makes one with a guest in the game | `tools\mp\test_play.ps1`, step C1 | same name, face and abilities in both windows; guest refused (since 2026-12-24 C1 has the guest make one instead) |
 
 M2 to M6 were run again with this in and passed.

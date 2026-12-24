@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Character maker: the new character as a CRE V1.0 file (IESDP file_formats/ie_formats/cre_v1.htm), built from nothing;
 // no game file is copied. Pure: tests/unit/test_chargen.cpp. A first level character: the class's full hit die, THAC0
-// 20, the first column of SAVEWAR/SAVEROG/SAVEWIZ/SAVEPRS.2DA. Its name is not in the file (a CRE only holds string numbers):
+// 20, the first column of SAVEWAR/SAVEROG/SAVEWIZ/SAVEPRS.2DA, with the experience of kStartLevel (the engine's Level Up does the rest). Its name is not in the file (a CRE only holds string numbers):
 // with -1 there the engine shows the creature's own name text, which the module sets after the spawn.
 #pragma once
 #include <algorithm>
@@ -60,7 +60,8 @@ inline StartSpells SpellsOf(const Build& b, const Race& r) {
   return s;
 }
 
-inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& face, const std::string& script_name, bool gear = false) {
+// `xp` = the experience it starts with (kStartLevel's, XpForLevel): the engine's Level Up takes it there. `gear` = one of each weapon its class can use.
+inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& face, const std::string& script_name, uint32_t xp = 0, bool gear = false) {
   std::vector<uint8_t> f(kCreSize, 0);
   auto u8 = [&](size_t at, int v) { f[at] = static_cast<uint8_t>(v); };
   auto u16 = [&](size_t at, uint32_t v) { u8(at, v & 255), u8(at + 1, (v >> 8) & 255); };
@@ -70,6 +71,7 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
   const StartSpells spells = SpellsOf(b, r);
   text(0, "CRE V1.0", 8);
   u32(0x08, 0xFFFFFFFF), u32(0x0C, 0xFFFFFFFF);  // names
+  u32(0x18, xp);
   u16(0x24, c.hp), u16(0x26, c.hp);
   const bool hero = HeroOf(BodyOf(static_cast<int>(r.anim))) >= 0;
   u32(0x28, r.anim);

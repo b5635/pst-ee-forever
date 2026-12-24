@@ -1163,6 +1163,10 @@ inline constexpr uint8_t kOwnNameBytes[] = {0x48, 0x8D, 0x81, 0x20, 0x36, 0x00, 
 inline constexpr uint8_t kLargePortraitBytes[] = {0x48, 0x81, 0xC3, 0x8C, 0x05, 0x00, 0x00};
 constexpr uint32_t kRvaOwnName = 0x3C9337, kRvaLargePortrait = 0x3588BB;
 constexpr uint32_t kOffSpriteOwnName = 0x3620, kOffSpriteLargePortrait = 0x58C;
+// The Customize screen writes the same base stats: the creature file's fields at file offset + 0x550 (as the large portrait 0x3C ->
+// +0x58C, the voices 0xA4 -> kOffSpriteVoices 0x5F4 and the sex 0x237 -> +0x787 above). Small portrait CRE 0x34 -> +0x584; sex
+// (the chant's man or woman, kOffSpriteGender's comment) CRE 0x237 -> +0x787. Marshal saves the base stats with the game.
+constexpr uint32_t kOffSpriteSmallPortrait = 0x584, kOffSpriteSex = 0x787;
 // The inventory's paper doll: CInfGame::RenderAppearance (lin 39C880 / win 1402EB9B0) takes the BAM name in the animation's
 // current cell (vtable +2E0h, resref at cell +0x110) and draws "IVP" + its letters 5 to 7. An animation type other than
 // PST's own returns no cell and the engine reads through it (crash at win 140486BFC with a BG2 body from the Encounters mod).

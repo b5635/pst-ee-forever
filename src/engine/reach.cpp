@@ -154,4 +154,11 @@ uint32_t VoiceRef(int32_t id, int slot) {
   return p ? *reinterpret_cast<const uint32_t*>(p + sym::kOffSpriteVoices + 4 * slot) : 0;
 }
 
+bool SetVoiceRef(int32_t id, int slot, uint32_t text) {
+  const uint64_t p = ReachAvailable() && slot >= 0 && slot < 100 ? LookupSprite(id) : 0;
+  if (!p) return false;
+  *reinterpret_cast<uint32_t*>(p + sym::kOffSpriteVoices + 4 * slot) = text;
+  return true;
+}
+
 }  // namespace pstf::engine

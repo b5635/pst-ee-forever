@@ -3,6 +3,8 @@
 // text (no engine access). The rules are generated from chargen_rules.h's constants and the parsed races.tsv, so the screens
 // (chargen_screens.h) and the C++ rules cannot drift. Texts: the "cg" section of core/text_en.inc.
 #pragma once
+#include <algorithm>
+#include <cctype>
 #include <string>
 #include <vector>
 
@@ -28,8 +30,9 @@ inline std::string PanelLua(const std::vector<Race>& races, bool voices = false)
     return t + "}";
   };
   std::string m = "pstfCgName = ''\n";
-  // Voices 1 to 9 as in kVoices, 10 = none.
-  m += std::string("pstfCgNoVoice = 10\npstfCgHaveVoices = ") + (voices ? "true" : "false") + "\n";
+  // Voices 1 to 9 as in kVoices. 10 = none: only when the voice files are not installed, never offered.
+  m += "pstfCgVoices = " + std::to_string(kVoiceCount) + "\npstfCgNoVoice = " + std::to_string(kVoiceCount + 1) + "\n";
+  m += std::string("pstfCgHaveVoices = ") + (voices ? "true" : "false") + "\n";
   m += "pstfCgMen = 5\n";
   m += R"LUA(-- everything as it is before the first step
 function pstfCgStart()
@@ -97,7 +100,7 @@ function pstfCgClassOk(c)
 	if c ~= 1 and pstfCgRace().fighter then return false end
 	return c < 3 or pstfCgRace().casts -- mage and priest
 end
-function pstfCgVoiceOk(v) return pstfCgHaveVoices or v == pstfCgNoVoice end
+function pstfCgVoiceOk(v) return pstfCgHaveVoices and v >= 1 and v <= pstfCgVoices end
 function pstfCgAlignOk(a) return pstfCg.cls ~= 2 or a > 3 end
 -- a choice that rules out a later one puts that one back
 function pstfCgPick(key, v)
@@ -142,15 +145,27 @@ function pstfCgDoll()
 	if pstfCgRace().own then return 'IVP' .. pstfCgRace().own .. 'LF' end
 	return pstfCgRace().doll
 end
--- every chat line that comes in: the host's new character
+-- every chat line that comes in: another player's new character or change, and on the host a guest's ask, which it makes and passes on
 local pstfCgChat = mpOnChatMessage
 function mpOnChatMessage(message)
 	if pstfCgChat ~= nil then pstfCgChat(message) end
-	PSTF_CgReceive(message)
+	local hosting = e ~= nil and e:IsMultiplayer() and e:IsHosting()
+	local line, kind, name, why = PSTF_CgReceive(message, hosting and 1 or 0)
+	if why ~= nil and why ~= '' then Infinity_DisplayString(pstfTx('cg.ask_failed', name) .. ' ' .. pstfTx('cg.' .. why)) end
+	if line == nil or line == '' then return end
+	if kind == 'custom' then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true)
+	else Infinity_SendChatMessage(pstfTx('cg.announce', name) .. ' ' .. line, true) end
 end
--- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9]
+-- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9]. A guest's
+-- game can't make a creature: it asks the host's (PSTF_CgAsk), and the second answer is true then.
 function pstfCgMake(...)
 	local a = {...}
+	if e:IsMultiplayer() and not e:IsHosting() then
+		table.insert(a, 11, 0)
+		local why, line = PSTF_CgAsk((table.unpack or unpack)(a))
+		if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.ask', a[4]) .. ' ' .. line, false) end
+		return why, true
+	end
 	table.insert(a, 11, e:IsMultiplayer() and 1 or 0)
 	local why, line = PSTF_CgCreate((table.unpack or unpack)(a))
 	if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.announce', a[4]) .. ' ' .. line, true) end
@@ -158,16 +173,14 @@ function pstfCgMake(...)
 end
 function pstfCgCreate()
 	if pstfCgProblem() ~= '' then return end
-	if e:IsMultiplayer() and not e:IsHosting() then
-		pstfCg.msg = pstfTx('cg.host_only')
-		return
-	end
 	local b, s = pstfCg.bought, pstfCg.stars
-	local why = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice)
+	local name = pstfCgName
+	local why, asked = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice)
 	if why ~= '' then
 		pstfCg.msg = pstfTx('cg.' .. why)
 		return
 	end
+	if asked then Infinity_DisplayString(pstfTx('cg.asked', name)) end
 	pstfCgFresh()
 	Infinity_PopMenu('PSTF_CHARGEN')
 end
@@ -177,13 +190,173 @@ end
 
 struct ChargenEdit {
   std::string text;
-  bool button = false, sheet = false, start = false;
+  bool button = false, sheet = false, start = false, customize = false;
 };
 
-// UI.MENU: the button on the options screen, and the record screen's picture asking us first (the engine makes it from
+// Reading UI.MENU's blocks: a keyword at a line's start, then { .. }. Text in "..", '..', the Lua parts in `..` and what follows -- are
+// skipped when braces are counted.
+namespace menu_text {
+
+// Where the quoted text that starts at `q` ends (after its closing quote); npos if it never does.
+inline size_t QuoteEnd(const std::string& t, size_t q) {
+  const size_t e = t.find(t[q], q + 1);
+  return e == std::string::npos ? e : e + 1;
+}
+// The position after the '}' that closes the block whose '{' is the first one at or after `from`; npos if none.
+inline size_t BlockEnd(const std::string& t, size_t from) {
+  int depth = 0;
+  for (size_t i = from; i < t.size(); ++i) {
+    const char c = t[i];
+    if (c == '"' || c == '\'' || c == '`') {  // ` .. `: a Lua part of the file
+      i = QuoteEnd(t, i);
+      if (i == std::string::npos) return i;
+      --i;
+    } else if (c == '-' && i + 1 < t.size() && t[i + 1] == '-') {
+      i = t.find('\n', i);
+      if (i == std::string::npos) return i;
+    } else if (c == '{') {
+      ++depth;
+    } else if (c == '}' && depth > 0 && --depth == 0) {
+      return i + 1;
+    }
+  }
+  return std::string::npos;
+}
+// Lines in [a, b) whose first word is `word` (not inside a quoted text that runs over several lines): their word's position.
+inline std::vector<size_t> Keywords(const std::string& t, size_t a, size_t b, const std::string& word) {
+  std::vector<size_t> out;
+  bool line_start = true;
+  for (size_t i = a; i < b && i < t.size(); ++i) {
+    const char c = t[i];
+    if (c == '\n') {
+      line_start = true;
+      continue;
+    }
+    if (c == ' ' || c == '\t' || c == '\r') continue;
+    if (line_start && t.compare(i, word.size(), word) == 0) {
+      const char n = i + word.size() < t.size() ? t[i + word.size()] : '\n';
+      if (n == ' ' || n == '\t' || n == '\r' || n == '\n' || n == '"' || n == '\'' || n == '{') out.push_back(i);
+    }
+    line_start = false;
+    if (c == '"' || c == '\'' || c == '`') {
+      const size_t e = QuoteEnd(t, i);
+      if (e == std::string::npos) break;
+      i = e - 1;
+    } else if (c == '-' && i + 1 < t.size() && t[i + 1] == '-') {
+      const size_t e = t.find('\n', i);
+      if (e == std::string::npos) break;
+      i = e - 1;
+    }
+  }
+  return out;
+}
+struct Block {
+  size_t at, end;  // the keyword, after the closing brace
+};
+inline std::vector<Block> Blocks(const std::string& t, size_t a, size_t b, const std::string& word) {
+  std::vector<Block> out;
+  for (size_t k : Keywords(t, a, b, word))
+    if (const size_t e = BlockEnd(t, k); e != std::string::npos && e <= b) out.push_back({k, e});
+  return out;
+}
+// A property line of a block: `key "text"`, `key lua "text"`, `key 'text'`. [value from, value to) covers "lua" and the quotes.
+struct Property {
+  size_t key = std::string::npos, from = 0, to = 0;
+  std::string value;  // without the quotes
+};
+inline Property Find(const std::string& block, const std::string& key) {
+  Property p;
+  const size_t open = block.find('{');
+  if (open == std::string::npos) return p;
+  for (size_t k : Keywords(block, open + 1, block.size(), key)) {
+    size_t v = block.find_first_not_of(" \t\r\n", k + key.size());
+    if (v == std::string::npos) continue;
+    const size_t from = v;
+    if (block.compare(v, 3, "lua") == 0) v = block.find_first_not_of(" \t\r\n", v + 3);
+    if (v == std::string::npos || (block[v] != '"' && block[v] != '\'')) continue;  // "text style", "text align": not the text
+    const size_t e = QuoteEnd(block, v);
+    if (e == std::string::npos) continue;
+    p.key = k, p.from = from, p.to = e, p.value = block.substr(v + 1, e - v - 2);
+    return p;
+  }
+  return p;
+}
+// The indentation of the line `at` is on.
+inline std::string IndentOf(const std::string& t, size_t at) {
+  const size_t a = t.rfind('\n', at);
+  const size_t s = a == std::string::npos ? 0 : a + 1;
+  return t.substr(s, t.find_first_not_of(" \t", s) - s);
+}
+// Sets `key` to `value` (written as it is), or adds the line right after the opening brace.
+inline void Set(std::string* block, const std::string& key, const std::string& value) {
+  const Property p = Find(*block, key);
+  if (p.key != std::string::npos) {
+    block->replace(p.from, p.to - p.from, value);
+    return;
+  }
+  const size_t open = block->find('{');
+  const std::string nl = block->find("\r\n") != std::string::npos ? "\r\n" : "\n";
+  const size_t eol = block->find('\n', open);
+  const std::string indent = eol == std::string::npos ? "\t\t" : IndentOf(*block, block->find_first_not_of(" \t\r\n", eol + 1));
+  block->insert(open + 1, nl + (indent.empty() ? "\t\t" : indent) + key + " " + value);
+}
+
+}  // namespace menu_text
+
+// The record screen's Biography button: our characters get Customize there instead (appearance and voice set,
+// PSTF_CG_CUSTOM); everyone else keeps the Biography button as it is. The button is found in the record screen's menu (the one
+// with the sheet picture) by the word "biograph" in it, or else anywhere as the button that opens CHARACTER_BIOGRAPHY. A copy of
+// it stands in its place for our characters: its area, art and look, our text and action. "" = done, otherwise why not.
+inline std::string AddCustomize(std::string* ui) {
+  using namespace menu_text;
+  std::string& t = *ui;
+  std::vector<Block> found;
+  size_t sheet = t.find("characters[currentID].pstPortrait");
+  if (sheet == std::string::npos) sheet = t.find("PSTF_CgSheet(currentID");
+  if (sheet != std::string::npos)
+    for (const Block& m : Blocks(t, 0, t.size(), "menu")) {
+      if (sheet < m.at || sheet >= m.end) continue;
+      for (const Block& b : Blocks(t, m.at, m.end, "button")) {
+        std::string low = t.substr(b.at, b.end - b.at);
+        for (char& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (low.find("biograph") != std::string::npos) found.push_back(b);
+      }
+    }
+  if (found.empty()) {
+    std::vector<Block> menus = Blocks(t, 0, t.size(), "menu");
+    for (const Block& b : Blocks(t, 0, t.size(), "button")) {
+      const std::string block = t.substr(b.at, b.end - b.at);
+      if (Find(block, "action").value.find("CHARACTER_BIOGRAPHY") == std::string::npos) continue;
+      const bool own = std::any_of(menus.begin(), menus.end(), [&](const Block& m) {
+        return b.at > m.at && b.end <= m.end && Find(t.substr(m.at, m.end - m.at), "name").value == "CHARACTER_BIOGRAPHY";
+      });
+      if (!own) found.push_back(b);
+    }
+  }
+  if (found.empty()) return "no Biography button";
+  if (found.size() > 1) return std::to_string(found.size()) + " Biography buttons";
+  const Block b = found[0];
+  std::string bio = t.substr(b.at, b.end - b.at), ours = bio;
+  const Property on = Find(bio, "enabled");
+  const std::string was = on.key == std::string::npos ? "" : on.value;
+  Set(&bio, "enabled", "\"" + (was.empty() ? std::string() : "(" + was + ") and ") + "not pstfCgCustomizable()\"");
+  Set(&ours, "name", "\"PSTF_CG_CUSTOMIZE\"");
+  Set(&ours, "enabled", "\"" + (was.empty() ? std::string() : "(" + was + ") and ") + "pstfCgCustomizable()\"");
+  Set(&ours, "text", "lua \"pstfTx('cg.customize')\"");
+  if (Find(ours, "tooltip").key != std::string::npos) Set(&ours, "tooltip", "lua \"pstfTx('cg.customize')\"");
+  Set(&ours, "action", "\"pstfCgCustomOpen()\"");
+  const std::string nl = t.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+  t.replace(b.at, b.end - b.at, bio + nl + IndentOf(t, b.at) + ours);
+  return "";
+}
+
+// UI.MENU: the button on the options screen, Customize in place of Biography for our characters, and the record screen's picture asking us first (the engine makes it from
 // the body's letters, and most bodies have none).
-inline ChargenEdit EditMenu(const std::string& ui) {
+inline ChargenEdit EditMenu(const std::string& ui, std::string* customize_why = nullptr) {
   ChargenEdit e{ui};
+  const std::string why = AddCustomize(&e.text);
+  e.customize = why.empty();
+  if (customize_why) *customize_why = why;
   const std::string sheet = "mosaic lua \"characters[currentID].pstPortrait\"";
   if (const size_t p = e.text.find(sheet); p != std::string::npos) {
     e.text.replace(p, sheet.size(), "mosaic lua \"PSTF_CgSheet(currentID, characters[currentID].pstPortrait)\"");

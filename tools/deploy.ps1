@@ -29,6 +29,11 @@ if ($Remove) {
     $p = Join-Path $Game "override\$($_.Name)"
     if (Test-Path $p) { Remove-Item $p -Confirm:$false; Write-Host "removed override\$($_.Name)" }
   }
+  # 0.2.8 to 0.3.0 put the container table in override\ (now pst_forever\assets\containers; the DLL takes the old copy out at start).
+  $oldTable = Join-Path $Game 'override\CONTAINR.2DA'
+  if ((Test-Path $oldTable) -and (Select-String -Path $oldTable -Pattern 'PFCS' -Quiet)) { Remove-Item $oldTable -Confirm:$false; Write-Host 'removed override\CONTAINR.2DA' }
+  $ctn = Join-Path $Game 'pst_forever\assets\containers'
+  if (Test-Path $ctn) { Remove-Item $ctn -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\containers' }
   Write-Host 'deploy: removed (pst_forever\ folder with ini/logs kept)'
   exit 0
 }
@@ -72,6 +77,9 @@ Copy-Item (Join-Path $root 'data\spellwarp.tsv') $sfx -Force       # heat haze /
 $menu = Join-Path $data 'assets\menu'
 New-Item -ItemType Directory -Force $menu | Out-Null
 Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main menu (tools/make_menu_title.py)
+$ctn = Join-Path $data 'assets\containers'
+New-Item -ItemType Directory -Force $ctn | Out-Null
+Copy-Item (Join-Path $root 'data\containers\*') $ctn -Force  # CONTAINR.2DA: an override folder only while [sound] container_sounds=1 (tools/container_sounds.py)
 $ui = Join-Path $data 'assets\ui'
 New-Item -ItemType Directory -Force $ui | Out-Null
 Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)

@@ -35,6 +35,11 @@ bool SetOwnName(int32_t id, const std::string& name);
 std::string OwnName(int32_t id);
 // The large portrait's resref (PST: the bottom bar face, WMPxxx), "" if unknown.
 std::string LargePortrait(int32_t id);
+// Character maker's Customize: the creature's small and large portrait resrefs (CRE 0x34 / 0x3C, saved with the game; the record
+// sheet and the inventory follow at once, the bottom bar's face is loaded with the creature, so after the next load) and its sex
+// (CRE 0x237) and GENDER.IDS (what the Gender() trigger tests). False: no such creature or the bytes differ. Game thread only.
+bool SetPortraits(int32_t id, const std::string& small, const std::string& large);
+bool SetGender(int32_t id, uint8_t gender);
 // The inventory's paper doll: pick(id) = the three letters of the IVPxxx picture for a party member, "" = the body's own.
 // A body without one (any animation type but PST's own) then shows an empty frame where the engine would crash.
 using PaperDollFn = std::string (*)(int32_t id);

@@ -2,7 +2,8 @@
 // Character maker: fills in a creature file (chargen_cre.h) in an override folder of our own, then the engine does the
 // rest: CreateCreature by the leader, JoinParty by the new one. In between we give it its name text and read nothing else.
 // In multiplayer the host announces the character first (chargen_rules.h Announcement): each guest writes the same file and
-// gives the creature the same name when it turns up.
+// gives the creature the same name when it turns up. A guest's own character, or a guest's change on the Customize screen, is asked
+// of the host in a chat line (Ask, kCustomAskMark): the host's game makes it and announces it as its own.
 #include "modules/chargen/chargen_module.h"
 
 #include <windows.h>
@@ -90,6 +91,8 @@ struct State {
   std::map<int32_t, int> motion;             // the heroes' sequence last tick
   int cries = 0;                             // hurt and dying lines played
   std::string cry;                           // the last one's file
+  std::array<uint32_t, kClasses> xp{};       // experience of kStartLevel per class (XPLEVEL.2DA)
+  int customized = 0;                        // Customize screen changes so far
 } g;
 
 std::wstring GameDir() {
@@ -204,6 +207,7 @@ void Finish(bool ok, const char* what) {
   g.last = ok ? "joined" : std::string("failed: ") + what;
   Log("chargen: %s (%s, id %X): %s", g.name.c_str(), g.script.c_str(), static_cast<unsigned>(g.id), g.last.c_str());
   Say(ok ? Txf(T::cg_joined, {g.name}) : Txf(T::cg_failed, {g.name}));
+  if (ok) Say(Txf(T::cg_level_up, {g.name, std::to_string(kStartLevel)}));
   g.step = Step::Idle;
   g.made += ok;
 }
@@ -295,17 +299,23 @@ std::string ScriptOf(uint32_t number) {
 // A face from 1 as PSTF_CgCreate counts: the companions' are always there, a hero's only with the art.
 bool FaceHere(int face) { return face >= 1 && (face <= kCompanionFaces || (face <= kFaceCount && g.hero[face - kCompanionFaces - 1])); }
 
-// "" = on its way, otherwise the text key of the reason.
-const char* Create(const std::string& race, int cls, int face, const std::string& typed, const Build& build, bool announce,
-                   std::string* line) {
-  if (g.step != Step::Idle) return "busy";
+// The choices alone, as the screens make them: "" = within the rules, otherwise the text key of the reason.
+const char* Valid(const std::string& race, int cls, int face, const std::string& typed, const Build& build) {
   const auto r = std::find_if(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == race; });
   if (r == g.races.end() || cls < 1 || cls > kClasses || !FaceHere(face)) return "too_many";
   static std::string why;
   why = Problem(build, *r);
   if (!why.empty()) return why.c_str();
+  return CleanName(typed).empty() ? "no_name" : "";
+}
+
+// "" = on its way, otherwise the text key of the reason.
+const char* Create(const std::string& race, int cls, int face, const std::string& typed, const Build& build, bool announce,
+                   std::string* line) {
+  if (g.step != Step::Idle) return "busy";
+  if (const char* why = Valid(race, cls, face, typed, build); *why) return why;
+  const auto r = std::find_if(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == race; });
   const std::string name = CleanName(typed);
-  if (name.empty()) return "no_name";
   const auto party = engine::PartyIds();
   if (party.empty() || static_cast<int>(party.size()) >= engine::Party().max) return "party_full";
   engine::SpriteInfo at;
@@ -328,15 +338,17 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   }
   g.used[n] = true;
   a.file = n;
-  if (!WriteCre(n, BuildCre(*r, build, kFaces[face - 1], g.script, g.gear))) {
+  const uint32_t xp = g.xp[static_cast<int>(build.cls)];
+  if (!WriteCre(n, BuildCre(*r, build, kFaces[face - 1], g.script, xp, g.gear))) {
     Finish(false, "the creature file could not be written");
     return "";
   }
   g.spawn = std::string("CreateCreature(\"") + CreName(n) + "\",[" + std::to_string(at.x + 40) + "." + std::to_string(at.y) + "],0)";
   g.last = "on the way";
-  Log("chargen: %s: %s, class %d, face %s, bought %d,%d,%d,%d,%d,%d, script name %s, file %s%s", name.c_str(), race.c_str(), cls,
-      kFaces[face - 1].code, build.bought[0], build.bought[1], build.bought[2], build.bought[3], build.bought[4], build.bought[5],
-      g.script.c_str(), CreName(n).c_str(), announce ? ", announced to the other players" : "");
+  Log("chargen: %s: %s, class %d, face %s, bought %d,%d,%d,%d,%d,%d, voice %d, %u XP (level %d after Level Up), script name %s, file %s%s",
+      name.c_str(), race.c_str(), cls, kFaces[face - 1].code, build.bought[0], build.bought[1], build.bought[2], build.bought[3],
+      build.bought[4], build.bought[5], build.voice, static_cast<unsigned>(xp), kStartLevel, g.script.c_str(), CreName(n).c_str(),
+      announce ? ", announced to the other players" : "");
   if (announce) {
     *line = Announce(a);
     g.due = GetTickCount64() + kAnnounceMs;
@@ -346,31 +358,130 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   return "";
 }
 
-// A chat line: another player's new character is written into the same file here.
-void Receive(const std::string& line) {
-  if (line.find(kAnnounceMark) == std::string::npos) return;
+bool Ours(int32_t id) {
+  return _strnicmp(engine::ScriptName(id).c_str(), kScriptPrefix, sizeof(kScriptPrefix) - 1) == 0;
+}
+
+// Customize: a new appearance (a hero the screen offers; "" = as it is) and voice set (1..9; 0 = as it is) for one of our characters.
+// "" = done, otherwise the text key of the reason.
+const char* Customize(int32_t id, const std::string& race, int voice) {
+  if (!Ours(id)) return "not_ours";
+  if (voice < 0 || voice > kVoiceCount || (voice && g.lines.empty())) return "custom_failed";
+  const auto r = std::find_if(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == race; });
+  const int hero = race.empty() || r == g.races.end() ? -1 : HeroNamed(race);
+  if (!race.empty() && (hero < 0 || !g.hero[hero])) return "custom_failed";
+  const std::string who = engine::OwnName(id);
+  const int was_body = BodyOf(engine::SpriteAnimId(id)), was_voice = VoiceOf(engine::VoiceRef(id, kVoiceSlots[0]));
+  bool ok = true;
+  if (hero >= 0) {
+    // the set that goes with their weapon, as DressHeroes picks it; their first set (always drawn) if that one is not
+    std::string weapon;
+    int ability = 0;
+    engine::SelectedWeapon(id, &weapon, &ability);
+    int want = BodyFor(hero, CodeOf(weapon));
+    if (!g.drawn[hero][want - kHeroes[hero].first]) want = kHeroes[hero].first;
+    engine::EffectSpec e;
+    e.opcode = 53;
+    e.param1 = 0xF000 + want;
+    e.param2 = 2;
+    e.timing = 1;
+    const Face& face = kFaces[FaceOfHero(hero) - 1];
+    ok = engine::ApplyEffect(id, id, e) && ok;
+    ok = engine::SetPortraits(id, std::string("AMP") + face.code, std::string("WMP") + face.code) && ok;
+    ok = engine::SetGender(id, static_cast<uint8_t>(r->gender)) && ok;
+  }
+  if (voice)
+    for (int slot : kVoiceSlots) ok = engine::SetVoiceRef(id, slot, kVoiceText + (voice - 1) * kSoundSlots + slot) && ok;
+  ++g.customized;
+  Log("chargen: %s (id %X) customized: look %s -> %s, voice %d -> %d%s", who.c_str(), static_cast<unsigned>(id),
+      HeroOf(was_body) >= 0 ? BodyLetters(was_body).c_str() : std::to_string(was_body).c_str(), race.empty() ? "as it was" : race.c_str(), was_voice,
+      voice ? voice : was_voice, ok ? "" : " (a change was REFUSED)");
+  return ok ? "" : "custom_failed";
+}
+
+Customization FindsBy(int32_t id, const std::string& race, int voice) {
+  const std::string script = engine::ScriptName(id);
+  Customization c;
+  c.script = static_cast<uint32_t>(std::strtoul(script.c_str() + (std::min)(script.size(), sizeof(kScriptPrefix) - 1), nullptr, 16));
+  c.race = race;
+  c.voice = voice;
+  return c;
+}
+
+int32_t ByScript(const std::string& script) {
+  for (const auto& x : engine::AllSprites())
+    if (_stricmp(engine::ScriptName(x.id).c_str(), script.c_str()) == 0) return x.id;
+  return -1;
+}
+
+// What Receive hands back: a chat line the host has to send now ("" = none), and whether it announces a character (else a change).
+struct Reply {
+  std::string line, name, why;  // why: a guest's character the host could not make, the reason's text key
+  bool custom = false;
+};
+
+// A chat line. Every player: another player's new character is written into the same file here; a change from the Customize screen is
+// made here too. The host also takes the guests' asks: makes their character and announces it, makes their change and passes it on.
+Reply Receive(const std::string& line, bool hosting) {
+  Reply out;
+  if (line.find(kAskMark) != std::string::npos) {
+    if (!hosting) return out;
+    Announcement a;
+    if (!ReadAsk(line, &a)) return Log("chargen: a guest's character that does not read: ignored"), out;
+    std::string said;
+    const char* why = Create(a.race, static_cast<int>(a.build.cls) + 1, a.face, a.name, a.build, true, &said);
+    Log("chargen: a guest asks for %s (%s): %s", a.name.c_str(), a.race.c_str(), *why ? why : "on the way");
+    out.line = said, out.name = a.name, out.why = why;
+    return out;
+  }
+  if (line.find(kCustomAskMark) != std::string::npos) {
+    if (!hosting) return out;
+    Customization c;
+    if (!ReadCustom(line, &c, kCustomAskMark)) return Log("chargen: a guest's Customize line that does not read: ignored"), out;
+    const std::string script = ScriptOf(c.script);
+    const int32_t id = ByScript(script);
+    if (id < 0) return Log("chargen: a guest customized %s, who is not here", script.c_str()), out;
+    const char* why = Customize(id, c.race, g.lines.empty() ? 0 : c.voice);
+    Log("chargen: a guest customized %s: %s", script.c_str(), *why ? why : "done, passed on");
+    if (!*why) out.line = AnnounceCustom(c), out.custom = true;
+    return out;
+  }
+  if (line.find(kCustomMark) != std::string::npos) {
+    if (hosting) return out;  // the host made it before it sent the line
+    Customization c;
+    if (!ReadCustom(line, &c)) return Log("chargen: a Customize line that does not read: ignored"), out;
+    const std::string script = ScriptOf(c.script);
+    const int32_t id = ByScript(script);
+    if (id < 0) return Log("chargen: the host customized %s, who is not here", script.c_str()), out;
+    const bool shown = c.race.empty() || std::any_of(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == c.race; });
+    const char* why = Customize(id, shown ? c.race : "", g.lines.empty() ? 0 : c.voice);
+    Log("chargen: the host customized %s: %s%s", script.c_str(), *why ? why : "done here too", shown ? "" : " (that body is not here: look kept)");
+    return out;
+  }
+  if (line.find(kAnnounceMark) == std::string::npos || hosting) return out;  // the host's own announcement
   Announcement a;
-  if (!ReadAnnouncement(line, kCreFiles, &a)) return Log("chargen: an announcement that does not read: ignored");
+  if (!ReadAnnouncement(line, kCreFiles, &a)) return Log("chargen: an announcement that does not read: ignored"), out;
   const std::string script = ScriptOf(a.script);
-  if (script == g.script) return;  // our own
+  if (script == g.script) return out;  // our own
   const auto r = std::find_if(g.all.begin(), g.all.end(), [&](const Race& x) { return x.id == a.race; });
-  if (r == g.all.end() || !Problem(a.build, *r).empty()) return Log("chargen: an announcement outside the rules: ignored");
+  if (r == g.all.end() || !Problem(a.build, *r).empty()) return Log("chargen: an announcement outside the rules: ignored"), out;
   Race body = *r;
   const bool shown = std::any_of(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == a.race; });
   if (!shown) body.anim = g.races[0].anim;  // its mod is not installed here: another body, all else the same
   if (!FaceHere(a.face)) a.face = 1;
-  const bool ok = WriteCre(a.file, BuildCre(body, a.build, kFaces[a.face - 1], script, g.gear));
+  const bool ok = WriteCre(a.file, BuildCre(body, a.build, kFaces[a.face - 1], script, g.xp[static_cast<int>(a.build.cls)], g.gear));
   Log("chargen: the host makes %s: %s%s, class %d, face %s, script name %s, file %s %s%s", a.name.c_str(), a.race.c_str(),
       shown ? "" : " (no such body here, another shown)", static_cast<int>(a.build.cls) + 1, kFaces[a.face - 1].code, script.c_str(),
       CreName(a.file).c_str(), ok ? "written" : "NOT written",
       g.used[a.file] ? "; this session has read that file before, so the old character may show" : "");
   g.used[a.file] = true;
   g.guests.push_back({script, a.name, Now()});
+  return out;
 }
 
 // PSTF_CgCreate(race id, class 1..4, face 1..16, name, str, dex, con, int, wis, cha bought[, other players: 1[, alignment 1..9,
 // five stars, voice 0..9]]) (without the stars they are spent for you) -> "" or the reason's text key, the chat line that has to go to the other players now ("" = none).
-int __cdecl LuaCreate(engine::LuaState* L) {
+Build BuildArgs(engine::LuaState* L) {
   Build b;
   const int cls = static_cast<int>(engine::LuaNumberArg(L, 2, 0));
   if (cls >= 1 && cls <= kClasses) b.cls = static_cast<Class>(cls - 1);
@@ -383,10 +494,31 @@ int __cdecl LuaCreate(engine::LuaState* L) {
   } else {
     FillStars(&b);
   }
+  return b;
+}
+
+int __cdecl LuaCreate(engine::LuaState* L) {
+  const Build b = BuildArgs(L);
   std::string line;
-  const char* why = Create(engine::LuaStringArg(L, 1), cls, static_cast<int>(engine::LuaNumberArg(L, 3, 0)), engine::LuaStringArg(L, 4), b,
-                           engine::LuaNumberArg(L, 11, 0) != 0, &line);
+  const char* why = Create(engine::LuaStringArg(L, 1), static_cast<int>(engine::LuaNumberArg(L, 2, 0)), static_cast<int>(engine::LuaNumberArg(L, 3, 0)),
+                           engine::LuaStringArg(L, 4), b, engine::LuaNumberArg(L, 11, 0) != 0, &line);
   if (*why) Log("chargen: not made: %s", why);
+  engine::LuaPushString(L, why);
+  engine::LuaPushString(L, line.c_str());
+  return 2;
+}
+
+// PSTF_CgAsk(the same as PSTF_CgCreate): a guest's character, checked here -> "" or the reason's text key, the chat line that asks the
+// host for it (the host's game makes every creature).
+int __cdecl LuaAsk(engine::LuaState* L) {
+  Announcement a;
+  a.build = BuildArgs(L);
+  a.race = engine::LuaStringArg(L, 1);
+  a.face = static_cast<int>(engine::LuaNumberArg(L, 3, 0));
+  a.name = CleanName(engine::LuaStringArg(L, 4));
+  const char* why = Valid(a.race, static_cast<int>(engine::LuaNumberArg(L, 2, 0)), a.face, a.name, a.build);
+  const std::string line = *why ? "" : Ask(a);
+  Log("chargen: %s asked of the host: %s", a.name.c_str(), *why ? why : "sent");
   engine::LuaPushString(L, why);
   engine::LuaPushString(L, line.c_str());
   return 2;
@@ -408,14 +540,63 @@ int __cdecl LuaVoice(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_CgReceive(chat line): every line that comes in.
+// PSTF_CgReceive(chat line, hosting 1|0): every line that comes in -> the line the host sends now ("" = none), 'custom' or 'character',
+// that character's name, and why a guest's character could not be made ("" = it could, or none was asked for).
 int __cdecl LuaReceive(engine::LuaState* L) {
-  Receive(engine::LuaStringArg(L, 1));
-  return 0;
+  const Reply r = Receive(engine::LuaStringArg(L, 1), engine::LuaNumberArg(L, 2, 0) != 0);
+  engine::LuaPushString(L, r.line.c_str());
+  engine::LuaPushString(L, r.custom ? "custom" : "character");
+  engine::LuaPushString(L, r.name.c_str());
+  engine::LuaPushString(L, r.why.c_str());
+  return 4;
 }
 
-bool Ours(int32_t id) {
-  return _strnicmp(engine::ScriptName(id).c_str(), kScriptPrefix, sizeof(kScriptPrefix) - 1) == 0;
+// PSTF_CgOurs(id) -> 1 for one of our characters (0 otherwise), its look (the race id of a hero the screen offers, "" for another body)
+// and voice set (1..9, 0 = none). The record screen asks it every frame for its Customize button.
+int __cdecl LuaOurs(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const bool ours = id >= 0 && Ours(id);
+  std::string race;
+  int voice = 0;
+  if (ours) {
+    const int hero = HeroOf(BodyOf(engine::SpriteAnimId(id)));
+    if (hero >= 0 && g.hero[hero]) race = kHeroes[hero].id;
+    voice = VoiceOf(engine::VoiceRef(id, kVoiceSlots[0]));
+  }
+  engine::LuaPushNumber(L, ours ? 1 : 0);
+  engine::LuaPushString(L, race.c_str());
+  engine::LuaPushNumber(L, voice);
+  return 3;
+}
+
+// PSTF_CgCustomize(id, race id or "", voice 0..9) -> "" or the reason's text key, the chat line for the other players ("" = none).
+int __cdecl LuaCustomize(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const std::string race = engine::LuaStringArg(L, 2);
+  const int voice = static_cast<int>(engine::LuaNumberArg(L, 3, 0));
+  const char* why = Customize(id, race, voice);
+  const std::string line = *why ? "" : AnnounceCustom(FindsBy(id, race, voice));
+  if (*why) Log("chargen: not customized: %s", why);
+  engine::LuaPushString(L, why);
+  engine::LuaPushString(L, line.c_str());
+  return 2;
+}
+
+// PSTF_CgCustomAsk(id, race id or "", voice 0..9): a guest's change, checked here and made by the host -> "" or the reason's text key,
+// the chat line that asks the host for it.
+int __cdecl LuaCustomAsk(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const std::string race = engine::LuaStringArg(L, 2);
+  const int voice = static_cast<int>(engine::LuaNumberArg(L, 3, 0));
+  const bool offered = race.empty() || std::any_of(g.races.begin(), g.races.end(), [&](const Race& x) {
+    return x.id == race && HeroNamed(race) >= 0 && g.hero[HeroNamed(race)];
+  });
+  const char* why = id < 0 || !Ours(id) ? "not_ours" : !offered || voice < 0 || voice > kVoiceCount || (voice && g.lines.empty()) ? "custom_failed" : "";
+  const std::string line = *why ? "" : AnnounceCustom(FindsBy(id, race, voice), kCustomAskMark);
+  Log("chargen: %s: a change asked of the host: %s", engine::OwnName(id).c_str(), *why ? why : "sent");
+  engine::LuaPushString(L, why);
+  engine::LuaPushString(L, line.c_str());
+  return 2;
 }
 
 // The inventory's paper doll goes with the face, as the record sheet does.
@@ -513,10 +694,12 @@ void SetUpHeroes() {
 }
 
 std::string Transform(const std::string& ui) {
-  ChargenEdit e = EditMenu(ui);
-  Log("chargen: button on the options screen %s, on the main menu %s, record screen picture %s", e.button ? "added" : "NOT added (menu differs)",
+  std::string why;
+  ChargenEdit e = EditMenu(ui, &why);
+  Log("chargen: button on the options screen %s, on the main menu %s, record screen picture %s, Customize %s", e.button ? "added" : "NOT added (menu differs)",
       e.start ? "added" : "NOT added (menu differs)",
-      e.sheet ? "ours for our characters" : "NOT changed (menu differs)");
+      e.sheet ? "ours for our characters" : "NOT changed (menu differs)",
+      e.customize ? "in place of Biography for our characters" : ("NOT added (" + why + ")").c_str());
   return e.text;
 }
 
@@ -565,6 +748,13 @@ bool InstallChargen(const IniMap& ini) {
       continue;
     written &= WriteCre(n, blank);
   }
+  {
+    const std::vector<uint8_t> t = g.res->Read("XPLEVEL", kRes2da);
+    int found = 0;
+    g.xp = XpForLevel(std::string(t.begin(), t.end()), kStartLevel, &found);
+    Log("chargen: new characters get the experience of level %d: fighter %u, thief %u, mage %u, priest %u (%d of 4 from XPLEVEL.2DA)", kStartLevel,
+        static_cast<unsigned>(g.xp[0]), static_cast<unsigned>(g.xp[1]), static_cast<unsigned>(g.xp[2]), static_cast<unsigned>(g.xp[3]), found);
+  }
   g.own_text = engine::InstallOwnText(&OurText);
   if (g.own_text) ReadVoices(game);
   if (!g.lines.empty()) engine::InstallHiresFolder("pstf_voicesets", "install:/pst_forever/assets/voicesets");
@@ -583,6 +773,10 @@ bool InstallChargen(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_CgWait", &LuaWait);
   dev::AddLuaFunction("PSTF_CgState", &LuaState);
   dev::AddLuaFunction("PSTF_CgItems", &LuaItems);
+  dev::AddLuaFunction("PSTF_CgOurs", &LuaOurs);
+  dev::AddLuaFunction("PSTF_CgCustomize", &LuaCustomize);
+  dev::AddLuaFunction("PSTF_CgAsk", &LuaAsk);
+  dev::AddLuaFunction("PSTF_CgCustomAsk", &LuaCustomAsk);
   engine::AddMenuTransform(&Transform);
   // The screen offers the heroes only; the other bodies stay for the host's own calls and the tests.
   std::vector<Race> offered;

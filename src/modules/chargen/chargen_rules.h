@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include <sstream>
 #include <string>
@@ -119,7 +120,7 @@ struct Build {
   Class cls = Class::Fighter;
   std::array<int, kSkills> stars{};
   int align = 4;
-  int voice = 0;  // 0 = none, otherwise kVoices[voice - 1]
+  int voice = 0;  // kVoices[voice - 1]; 0 = none, only when no voice files are installed (the screens offer no "None")
 };
 
 // data/voicesets: file names and the sound slots of a CRE (0xA4) each of them fills.
@@ -127,6 +128,56 @@ constexpr const char* kVoices[] = {"MALE1", "MALE2", "MALE3", "MALE4", "MALE5", 
 constexpr int kVoiceCount = 9, kSoundSlots = 100;
 constexpr int kVoiceSlots[] = {6, 7, 8, 18, 19, 20, 26, 27, 28, 32, 33, 34, 35, 36, 66, 67, 68, 69, 76, 77, 78, 79, 80, 81, 82};
 constexpr uint32_t kVoiceText = 0x00F5C100;  // our text numbers: kVoiceText + voice * 100 + slot, the first voice = 0
+
+// The voice set a creature has, from the text number in its first voice slot (kVoiceText + voice * 100 + slot): 1..9, 0 = none or not ours.
+inline int VoiceOf(uint32_t first_slot_text) {
+  const uint32_t n = first_slot_text - kVoiceText - kVoiceSlots[0];
+  return first_slot_text >= kVoiceText + kVoiceSlots[0] && n % kSoundSlots == 0 && n / kSoundSlots < kVoiceCount ? static_cast<int>(n / kSoundSlots) + 1 : 0;
+}
+
+// A new character starts at this level: the creature file carries the class's experience for it (XPLEVEL.2DA) and the engine's own
+// Level Up on the record screen takes it there, with its own hit point rolls, saves, THAC0, spells and thief skills.
+constexpr int kStartLevel = 3;
+// AD&D's numbers (PST's XPLEVEL.2DA has the same), for when the table can't be read: fighter, thief, mage, priest.
+inline constexpr uint32_t kStartXpDefault[kClasses] = {4000, 2500, 5000, 3000};
+// XPLEVEL.2DA (2DA V1.0: signature, default, the column labels 1, 2, 3.., then a row per class): the experience a class needs for
+// `level`. Rows FIGHTER, THIEF, MAGE, PRIEST (or CLERIC). A class the table does not have, or a bad number, keeps the default; *found
+// counts the ones read from it.
+inline std::array<uint32_t, kClasses> XpForLevel(const std::string& table, int level, int* found = nullptr) {
+  std::array<uint32_t, kClasses> out{};
+  for (int c = 0; c < kClasses; ++c) out[c] = kStartXpDefault[c];
+  if (found) *found = 0;
+  if (table.rfind("2DA", 0) != 0) return out;
+  std::istringstream in(table);
+  std::string line;
+  int n = 0, column = -1;
+  static const char* const kRows[kClasses][2] = {{"FIGHTER", ""}, {"THIEF", ""}, {"MAGE", ""}, {"PRIEST", "CLERIC"}};
+  while (std::getline(in, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    std::istringstream words(line);
+    std::vector<std::string> w;
+    for (std::string x; words >> x;) w.push_back(x);
+    if (++n <= 2 || w.empty()) continue;
+    if (column < 0) {  // the column labels
+      for (size_t i = 0; i < w.size(); ++i)
+        if (w[i] == std::to_string(level)) column = static_cast<int>(i) + 1;  // a row has its name first
+      if (column < 0) return out;
+      continue;
+    }
+    std::string name = w[0];
+    for (char& ch : name) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    for (int c = 0; c < kClasses; ++c) {
+      if (name != kRows[c][0] && name != kRows[c][1]) continue;
+      if (static_cast<size_t>(column) >= w.size()) continue;
+      char* end = nullptr;
+      const unsigned long v = std::strtoul(w[column].c_str(), &end, 10);
+      if (!end || *end || w[column].empty() || v > 100000000ul) continue;
+      out[c] = static_cast<uint32_t>(v);
+      if (found) ++*found;
+    }
+  }
+  return out;
+}
 
 inline int StarsLeft(const Build& b) {
   int used = 0;
@@ -291,6 +342,59 @@ inline bool ReadAnnouncement(const std::string& line, int files, Announcement* o
   if (n != kAbilities || a.name.empty()) return false;
   *out = a;
   return true;
+}
+
+// Multiplayer: a change made on the Customize screen (the record screen's button for our characters) goes to the other players the
+// same way, "[PFCU:<script name's hex>:<race id, "" = as it is>:<voice 0..9, 0 = as it is>]".
+struct Customization {
+  uint32_t script = 0;
+  std::string race;
+  int voice = 0;
+};
+constexpr char kCustomMark[] = "[PFCU:";
+
+// A guest asks the host for a change the same way, with kCustomAskMark: the host makes it and sends it on with kCustomMark.
+constexpr char kCustomAskMark[] = "[PFCV:";
+
+inline std::string AnnounceCustom(const Customization& c, const char* mark = kCustomMark) {
+  char hex[16];
+  std::snprintf(hex, sizeof hex, "%08X", static_cast<unsigned>(c.script));
+  return mark + std::string(hex) + ":" + c.race + ":" + std::to_string(c.voice) + "]";
+}
+
+// From another player's PC: false for anything that is not whole and in range (the race is the caller's to check).
+inline bool ReadCustom(const std::string& line, Customization* out, const char* mark = kCustomMark) {
+  size_t at = line.find(mark);
+  const size_t end = line.rfind(']');
+  if (at == std::string::npos || end == std::string::npos || end < at) return false;
+  at += std::char_traits<char>::length(mark);
+  const std::string body = line.substr(at, end - at);
+  const size_t a = body.find(':'), b = a == std::string::npos ? a : body.find(':', a + 1);
+  if (b == std::string::npos || body.find(':', b + 1) != std::string::npos) return false;
+  const std::string hex = body.substr(0, a), race = body.substr(a + 1, b - a - 1), voice = body.substr(b + 1);
+  if (hex.size() != 8 || hex.find_first_not_of("0123456789ABCDEF") != std::string::npos) return false;
+  if (voice.size() != 1 || voice[0] < '0' || voice[0] > '0' + kVoiceCount) return false;
+  if (race.size() > 32 || race.find_first_not_of("abcdefghijklmnopqrstuvwxyz_0123456789") != std::string::npos) return false;
+  Customization c;
+  c.script = static_cast<uint32_t>(std::strtoul(hex.c_str(), nullptr, 16));
+  c.race = race;
+  c.voice = voice[0] - '0';
+  *out = c;
+  return true;
+}
+
+// Multiplayer: a guest's new character. Only the host's game can make a creature, so a guest asks for it in a chat line with every choice
+// in it, "[PFCQ:0:00000000:<race>:..." (Announce's form; the host picks the file and the script name), and the host makes it and
+// announces it as its own.
+constexpr char kAskMark[] = "[PFCQ:";
+inline std::string Ask(Announcement a) {
+  a.file = 0, a.script = 0;
+  return kAskMark + Announce(a).substr(sizeof(kAnnounceMark) - 1);
+}
+inline bool ReadAsk(const std::string& line, Announcement* out) {
+  const size_t at = line.find(kAskMark);
+  if (at == std::string::npos) return false;
+  return ReadAnnouncement(kAnnounceMark + line.substr(at + sizeof(kAskMark) - 1), 1, out);
 }
 
 // Can the body show the weapon whose item animation code (ITM 0x22) starts with `letter`? A body with the weapon drawn in shows

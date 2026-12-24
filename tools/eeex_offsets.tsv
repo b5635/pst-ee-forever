@@ -146,6 +146,8 @@ kOffUiItemPoints	0x398	-
 kOffUiItemPointCount	0x3a0	-
 kOffSpriteOwnName	0x3620	CGameSprite: m_sName
 kOffSpriteLargePortrait	0x58c	CGameSprite: m_baseStats.m_portraitLarge
+kOffSpriteSmallPortrait	0x584	CGameSprite: m_baseStats.m_portraitSmall
+kOffSpriteSex	0x787	CGameSprite: m_baseStats.m_sex
 kOffChitinConnected	0x321	CBaldurChitin: CChitin::cNetwork.m_bConnectionEstablished
 kOffChitinHosting	0x322	CBaldurChitin: CChitin::cNetwork.m_bIsHost
 kOffChitinLocalPlayer	0x3cc	CBaldurChitin: CChitin::cNetwork.m_idLocalPlayer

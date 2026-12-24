@@ -4,6 +4,14 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Changed
+- **Container sounds can be turned off.** The options window has a "Container sounds" switch (`[sound] container_sounds`),
+  on by default, so nothing changes unless you turn it off. It takes effect the next time the game starts. The table that
+  picks the sounds moved from `override\CONTAINR.2DA` to `pst_forever\assets\containers`; the old copy from 0.2.8 to
+  0.3.0 is taken out at the first start (a `CONTAINR.2DA` from another mod is left alone).
+
 ## v0.3.0 - 2026-12-23
 
 ### Added

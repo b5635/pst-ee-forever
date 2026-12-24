@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include <algorithm>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 #include "core/ini.h"
 #include "core/patch_math.h"
@@ -279,6 +282,38 @@ TEST_CASE("same sound copies: up to 3 of one file, the oldest cut first") {
   CHECK(copies[2].source == 3);
   CHECK(CopiesToCut(copies.size(), 3) == 1);  // source 1 stops; 2, 3 and the new 4 play: three copies
   CHECK(CopiesToCut(copies.size(), 1) == 3);  // all three stop; only 4 plays
+}
+
+TEST_CASE("container sounds: an older version's override CONTAINR.2DA is ours, another mod's is not") {
+  using sound::IsOurContainerTable;
+  // data/containers/CONTAINR.2DA as tools/container_sounds.py gen writes it (CRLF), first rows
+  const std::string ours =
+      "2DA V1.0\r\n*\r\n           SOUND      BAM        CLOSE\r\n*          *          *          *\r\n"
+      "BAG        PFCS01     *          PFCS02\r\nCHEST      PFCS03     *          PFCS04\r\n"
+      "PILE       PFCS05     *          *\r\nCRATE      PFCS03     *          PFCS04\r\n";
+  CHECK(IsOurContainerTable(ours));
+  std::string lf = ours;  // the same file checked out with LF endings
+  lf.erase(std::remove(lf.begin(), lf.end(), '\r'), lf.end());
+  CHECK(IsOurContainerTable(lf));
+  {  // the file we ship (what 0.2.8 to 0.3.0 put in override\) is recognised
+    std::ifstream f(PSTF_SOURCE_DIR "/data/containers/CONTAINR.2DA", std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    CHECK(!ss.str().empty());
+    CHECK(IsOurContainerTable(ss.str()));
+  }
+  // BG2:EE's own table (another mod copying it in): its sounds are not ours, it stays
+  CHECK(!IsOurContainerTable("2DA V1.0\n*\n           SOUND      BAM        CLOSE\n*          *          *          *\n"
+                             "BAG        GAM_12A1   CONTSACK   GAM_12A\nCHEST      AMB_D05A   CONTCHST   AMB_D05B\n"));
+  // ours with one row edited to another sound: someone changed it, it stays
+  std::string edited = ours;
+  edited.replace(edited.find("PFCS04"), 6, "AMB_D05");
+  CHECK(!IsOurContainerTable(edited));
+  CHECK(!IsOurContainerTable("2DA V1.0\n*\n SOUND BAM CLOSE\n* * * *\n"));  // no PFCS at all
+  CHECK(!IsOurContainerTable(""));
+  CHECK(!IsOurContainerTable("2DA V2.0\n*\n SOUND BAM CLOSE\nBAG PFCS01 * PFCS02\n"));
+  CHECK(!IsOurContainerTable("2DA V1.0\n*\n SOUND BAM\nBAG PFCS01 *\n"));  // no CLOSE column: not a container table
+  CHECK(!IsOurContainerTable("2DA V1.0\n*\n SOUND BAM CLOSE\nBAG PFCS1X * *\n"));
 }
 
 TEST_CASE("sound voice limit: ini value, and the instruction both mixer starts get") {

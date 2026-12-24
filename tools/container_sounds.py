@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Container open/close sounds for PST:EE - data only, always on.
+"""Container open/close sounds for PST:EE - data, switched by [sound] container_sounds.
 
 PST:EE's engine already carries the whole path: CScreenWorld::StartContainer (lin 424720 / win
 140364350) and StopContainer (lin 424A30 / win 140367110) read the container's type word, look the
@@ -7,12 +7,15 @@ type up in CONTAINR.2DA (SOUND plays on open, CLOSE on close) and hand the resre
 CBaldurEngine::PlayGUISound - a 2D UI sound on the GUI channel, fire and forget. PST is silent only
 because it ships neither CONTAINR.2DA nor the twelve sounds BG2:EE names there. This tool copies
 BG2:EE's sounds as PFCS01..12.WAV and writes a CONTAINR.2DA that maps every container type onto
-them, so the code already in the exe plays them. There is no DLL change and no ini switch: the 2DA
-is read at startup, so with these files present the sounds are always on; delete
-data/override/CONTAINR.2DA to go back to vanilla silence.
+them, so the code already in the exe plays them. No engine code is changed. The sounds go to the
+override folder (harmless alone: only the 2DA names them); the 2DA goes to data/containers, deployed
+to pst_forever/assets/containers, which the DLL hands to the engine as an override folder only while
+[sound] container_sounds is on (src/modules/sound/container_sounds.cpp). The engine reads the 2DA
+once at startup, so the switch takes effect at the next start. 0.2.8 to 0.3.0 shipped the 2DA in the
+override folder, where it is always found: the DLL takes that copy out at start.
 
   python -I tools/container_sounds.py extract [--bg2 DIR]  BG2:EE's 12 sounds -> data/override/PFCS*.WAV
-  python -I tools/container_sounds.py gen     [--bg2 DIR]  data/override/CONTAINR.2DA (type -> PFCS sound)
+  python -I tools/container_sounds.py gen     [--bg2 DIR]  data/containers/CONTAINR.2DA (type -> PFCS sound)
   python -I tools/container_sounds.py check                 the 2DA and the twelve sounds are present and sane
   python -I tools/container_sounds.py list                  the type -> sound mapping, one line per type
 
@@ -35,7 +38,7 @@ import ieres  # noqa: E402
 
 BG2 = "E:/Baldur's Gate II - Enhanced Edition"
 OVERRIDE = os.path.join(ROOT, "data", "override")
-OUT_2DA = os.path.join(OVERRIDE, "CONTAINR.2DA")
+OUT_2DA = os.path.join(ROOT, "data", "containers", "CONTAINR.2DA")  # -> pst_forever/assets/containers ([sound] container_sounds)
 
 # BG2:EE's twelve container sounds, renamed PFCS01..12. The BG2 names (GAM_12A1, AMB_D05A, ...) are
 # also the engine's item/UI sound resrefs, so re-using them here could make other sounds fire; the
@@ -145,7 +148,7 @@ def cmd_gen(a):
   missing = sorted(set(TYPE_MAP) - seen)
   if missing:
     sys.exit(f"BG2 CONTAINR.2DA has no row for {missing} - check the BG2 install")
-  os.makedirs(OVERRIDE, exist_ok=True)
+  os.makedirs(os.path.dirname(OUT_2DA), exist_ok=True)
   open(OUT_2DA, "wb").write(("\r\n".join(out) + "\r\n").encode("latin1"))
   print(f"CONTAINR.2DA written to {os.path.relpath(OUT_2DA, ROOT)} ({len(out) - hdr - 1} type rows)")
 
@@ -157,7 +160,7 @@ def cmd_check(_a):
       print(f"data/override/{pfcs}.WAV missing ({why}); run: python -I tools/container_sounds.py extract")
       problems += 1
   if not os.path.isfile(OUT_2DA):
-    print("data/override/CONTAINR.2DA missing; run: python -I tools/container_sounds.py gen")
+    print("data/containers/CONTAINR.2DA missing; run: python -I tools/container_sounds.py gen")
     return 1
   lines = open(OUT_2DA, encoding="latin1").read().replace("\r\n", "\n").split("\n")
   if not lines or lines[0].strip() != "2DA V1.0":

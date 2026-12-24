@@ -188,6 +188,12 @@ TEST_CASE("lua syntax: the character maker's panel") {
   pstf::chargen::Race r;
   r.id = "x", r.name = "It's \"X\"";
   CHECK(CheckMenu(pstf::chargen::PanelMenu({r}), "chargen panel") > 15);
+  // the record screen with Customize in place of Biography for our characters (both buttons' conditions and actions)
+  const auto e = pstf::chargen::EditMenu(
+      "\r\nmenu\r\n{\r\n\tname 'CHARACTER'\r\n\tlabel\r\n\t{\r\n\t\tmosaic lua \"characters[currentID].pstPortrait\"\r\n\t}\r\n"
+      "\tbutton\r\n\t{\r\n\t\tenabled \"not e:IsMultiplayer()\"\r\n\t\ttext \"BIOGRAPHY_BUTTON\"\r\n\t\taction\r\n\t\t\"\r\n"
+      "\t\t\tInfinity_PushMenu('CHARACTER_BIOGRAPHY')\r\n\t\t\"\r\n\t}\r\n}\r\n");
+  CHECK(e.customize && CheckMenu(e.text, "chargen record screen") == 6);
 }
 
 TEST_CASE("lua syntax: the texts table compiles and pstfTx fills it in, any translation included") {

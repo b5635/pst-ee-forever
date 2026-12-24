@@ -2,8 +2,8 @@
 # Builds the release zip: its layout mirrors the game folder, so a player only unzips it into
 # "Planescape Torment - Enhanced Edition" (next to Torment.exe). Same files as tools\deploy.ps1.
 #   version.dll, pst_forever.dll, pst_forever_config.exe
-#   pst_forever\sounds\, assets\{vfx,lighting,dice,gore}\
-#   override\CONTAINR.2DA / PF*.BAM / PF*.WAV / PORTRT*.BMP
+#   pst_forever\sounds\, assets\{vfx,lighting,dice,gore,containers}\
+#   override\PF*.BAM / PF*.WAV / PORTRT*.BMP
 # No pst_forever.ini: the DLL (first start) and pst_forever_config.exe write it, so unzipping an
 # update over the old one keeps the player's settings.
 # -Bin    folder with the built binaries (default build\Release; run tools\check.ps1 first)
@@ -61,6 +61,7 @@ Put 'data\ui\*' 'pst_forever\assets\ui'
 Put 'data\mp\mp_ui.menu' 'pst_forever\mp'
 Put 'data\chargen\races.tsv' 'pst_forever\chargen'
 Put 'data\chargen\ui\*' 'pst_forever\assets\chargen_ui'
+Put 'data\containers\*' 'pst_forever\assets\containers'  # CONTAINR.2DA ([sound] container_sounds)
 Put 'data\config_media\*' 'pst_forever\config_media'
 $langdir = Join-Path $stage 'pst_forever\lang'  # player texts per language (core/text.h; en_US = the list to translate)
 New-Item -ItemType Directory -Force $langdir | Out-Null
@@ -81,7 +82,7 @@ Options: run pst_forever_config.exe in the game folder.
 Updating: unzip over the old version. Your settings in pst_forever\pst_forever.ini are kept;
 new options show up with their defaults.
 Remove: delete version.dll, pst_forever.dll, pst_forever_config.exe, the pst_forever folder
-and override\PF*.* (and CONTAINR.2DA, PORTRT6.BMP, PORTRT7.BMP) from the game folder.
+and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP, and CONTAINR.2DA from 0.3.0 or older) from the game folder.
 Log: pst_forever\logs\pst_forever.log.
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'pst_forever\README.txt')
 

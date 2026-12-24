@@ -960,6 +960,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   maker (Voice step, `chargen_rules.h` kVoices/kVoiceSlots); `deploy.ps1` copies them, the release zip does not. `python -I tools/voicesets.py import|check`. Left out: BDTP* (Beamdog) voices, battle cry, critical hit; casting =
   `cast_chants`. Lines whose BG2 slot PST uses for something else are moved (`LINES`). PST's CSOUND.2DA has no letter for slots 66..69 and 76..82: whoever
   wires them up must add those. Test: `tests/tools/test_voicesets.py`.
+- Container sounds (`[sound] container_sounds`, default 1, restart only; `src/modules/sound/container_sounds.cpp`): no engine code changed.
+  `CScreenWorld::StartContainer`/`StopContainer` (win 140364350 / 140367110) look the container type up in CONTAINR.2DA, read once at start, and play
+  SOUND/CLOSE on the GUI channel; PST ships none. `python -I tools/container_sounds.py extract|gen|check|list`: BG2:EE's 12 sounds as
+  `data/override/PFCS*.WAV`, the table as `data/containers/CONTAINR.2DA` (CRLF, `.gitattributes`), deployed to `pst_forever\assets\containers`,
+  an engine override folder (`engine::InstallHiresFolder("pstf_containers", ...)`) added only while the switch is on. 0.2.8-0.3.0 shipped the
+  table in `override\` (always on): the DLL deletes that copy at start when pure `IsOurContainerTable` (sound_logic.h) says it is ours (only PFCS/*
+  in SOUND/CLOSE); another mod's is left alone and logged. Tests: `tests/tools/test_container_sounds.py`, unit "container sounds". Probe
+  `PSTF_ContainerSounds()` -> on, old table taken out at this start, override table is someone else's. Log `sound: container sounds on|container_sounds 0|took out override\CONTAINR.2DA ...`.
+  Not yet checked in game: open a chest with it on (sound) and off (silent), each after a restart.
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1500,14 +1509,25 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
   tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
-  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1`.
+  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1 [-Hero]` (a guest makes one; with -Hero it also customizes it).
   Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
   `PSTF_CgState([id])` -> last, id, made, name text, bar face, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
   heroes (a set per weapon, leather only, no armour items; they start with nothing unless `[dev] starting_gear=1`, which the tests set; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
   warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
   classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
-  (hit, death, own cries), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
-  `PSTF_CgVoice(1..9)` plays a sample. Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  (hit, death, own cries), `hero_customize.lua` (level 3's experience, Customize), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
+  `PSTF_CgVoice(1..9)` plays a sample. Customize (the record screen's Biography button, for our characters only: `AddCustomize` in `chargen_menu.h`
+  finds it in the sheet picture's menu by "biograph", else as the button that opens CHARACTER_BIOGRAPHY, and puts a copy of it beside it;
+  log `chargen: ... Customize in place of Biography` or `NOT added (why)`): screen `PSTF_CG_CUSTOM`, appearance (a hero the screen offers) and
+  voice set only. Opcode 53 for the body, the portraits, sex and voice slots written in the base stats (`engine::SetPortraits`, `SetGender`,
+  `SetVoiceRef`; the bottom bar's face shows the new one after the next load). Multiplayer: host and guests can both make characters and
+  customize any made one, the Nameless One stays the host's; only the host's game makes a creature or a change, so a guest asks for it in a
+  chat line (`[PFCQ:..]` = Ask, `[PFCV:..]`) and the host's game makes it and announces it (`[PFCG:..]`, `[PFCU:..]`; `PSTF_CgReceive(line,
+  hosting)` hands Lua the line to send). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and
+  `PSTF_CgCustomAsk(..)` -> reason, chat line; `PSTF_CgAsk(as PSTF_CgCreate)` -> reason, chat line; log
+  `chargen: X (id N) customized: look .. -> .., voice .. -> ..`. No "None" voice set (only without voice files). A new character starts with the
+  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`): the engine's own Level Up
+  on the record screen takes it there (message `cg.level_up` after the join). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,
