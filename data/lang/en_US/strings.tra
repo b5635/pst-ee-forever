@@ -921,6 +921,13 @@ The portraits grow to match: the column on the left, or the classic bottom bar, 
 - Script effects and innate tricks like Morte's taunts have no chant.
 - The Nameless One and his companions never chant, in your party or not.
 - Anyone who already has their own casting lines, like Ravel or Trias, keeps them instead.~
+@opt.sound.container_sounds.title = ~Container sounds~
+@opt.sound.container_sounds.blurb = ~Opening and closing a chest, bag, barrel or other container plays a sound, using Baldur's Gate II's. The original game is silent there.~
+@opt.sound.container_sounds.details = ~Each kind of container gets its own sound, the way Baldur's Gate II picks them.
+
+- Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.
+- Piles on the ground, tables, shelves, altars and corpses only play one when you open them.
+- Takes effect the next time the game starts.~
 @opt.sound.max_voices.title = ~Sounds at once~
 @opt.sound.max_voices.blurb = ~How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose footsteps and hits.~
 @opt.sound.max_voices.details = ~When the game runs out of sound slots, a new sound only plays if it's more important than one already playing. In a big fight that means missing swings and footsteps.
@@ -1251,6 +1258,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.sound.same_sound_copies = ~How many copies of the same sound file may play together before the oldest one is cut (1 to 3). 1 = one copy at a time; 2 or 3 keep a little of the pile-up of a spell that hits a crowd. Only counts with same_sound_once=1.~
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
+@ini.sound.container_sounds = ~Opening and closing a container plays a sound, Baldur's Gate II's: bags, chests, crates, barrels, spellbooks, corpses... (shipped as override\PFCS*.WAV, with the table that picks them in pst_forever\assets\containers). Needs a restart of the game. 0 = vanilla (containers are silent).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~
 @ini.tbc.end_turn_key = ~Virtual-key code that ends the current party member's turn (0x23 = End).~
 @ini.tbc.turn_based = ~1 = fights are turn-based. 0 = real time with pause: no fight goes turn by turn, but the hotbar, the hover card, the hit chance by the cursor, combat text and the rest stay. Switch it while you play with the Turn-based / Real-time combat button on top of the bar or the mode key; the choice is saved here. Switching to real time in a fight ends the turns at once.~

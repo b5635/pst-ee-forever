@@ -561,6 +561,15 @@ const std::vector<Feature>& RawFeatures() {
        "- Script effects and innate tricks like Morte's taunts have no chant.\n"
        "- The Nameless One and his companions never chant, in your party or not.\n"
        "- Anyone who already has their own casting lines, like Ravel or Trias, keeps them instead."},
+      {"sound.container_sounds", "audio", "Container sounds",
+       "Opening and closing a chest, bag, barrel or other container plays a sound, using Baldur's Gate II's. The "
+       "original game is silent there.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "Each kind of container gets its own sound, the way Baldur's Gate II picks them.\n"
+       "\n"
+       "- Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.\n"
+       "- Piles on the ground, tables, shelves, altars and corpses only play one when you open them.\n"
+       "- Takes effect the next time the game starts."},
       {"sound.max_voices", "audio", "Sounds at once",
        "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
        "footsteps and hits.",

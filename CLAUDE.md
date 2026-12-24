@@ -959,6 +959,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   maker (Voice step, `chargen_rules.h` kVoices/kVoiceSlots); `deploy.ps1` copies them, the release zip does not. `python -I tools/voicesets.py import|check`. Left out: BDTP* (Beamdog) voices, battle cry, critical hit; casting =
   `cast_chants`. Lines whose BG2 slot PST uses for something else are moved (`LINES`). PST's CSOUND.2DA has no letter for slots 66..69 and 76..82: whoever
   wires them up must add those. Test: `tests/tools/test_voicesets.py`.
+- Container sounds (`[sound] container_sounds`, default 1, restart only; `src/modules/sound/container_sounds.cpp`): no engine code changed.
+  `CScreenWorld::StartContainer`/`StopContainer` (win 140364350 / 140367110) look the container type up in CONTAINR.2DA, read once at start, and play
+  SOUND/CLOSE on the GUI channel; PST ships none. `python -I tools/container_sounds.py extract|gen|check|list`: BG2:EE's 12 sounds as
+  `data/override/PFCS*.WAV`, the table as `data/containers/CONTAINR.2DA` (CRLF, `.gitattributes`), deployed to `pst_forever\assets\containers`,
+  an engine override folder (`engine::InstallHiresFolder("pstf_containers", ...)`) added only while the switch is on. 0.2.8-0.3.0 shipped the
+  table in `override\` (always on): the DLL deletes that copy at start when pure `IsOurContainerTable` (sound_logic.h) says it is ours (only PFCS/*
+  in SOUND/CLOSE); another mod's is left alone and logged. Tests: `tests/tools/test_container_sounds.py`, unit "container sounds". Probe
+  `PSTF_ContainerSounds()` -> on, old table taken out at this start, override table is someone else's. Log `sound: container sounds on|container_sounds 0|took out override\CONTAINR.2DA ...`.
+  Not yet checked in game: open a chest with it on (sound) and off (silent), each after a restart.
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies

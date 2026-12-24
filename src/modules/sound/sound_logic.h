@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 namespace pstf::sound {
@@ -93,5 +94,60 @@ class SoundLedger {
  private:
   std::vector<Voice> voices_;
 };
+
+// [sound] container_sounds. Our CONTAINR.2DA (tools/container_sounds.py) sits in pst_forever\assets\containers, an
+// engine override folder handed to the engine only while the switch is on. 0.2.8 to 0.3.0 shipped it in override\, where
+// the engine always finds it (the sounds could not be turned off). True for that file: a 2DA V1.0 whose SOUND and CLOSE
+// columns name only our PFCS sounds or *, at least one PFCS. It is taken out at start; any other CONTAINR.2DA (another
+// mod's, or ours edited to name other sounds) is left alone.
+inline bool IsOurContainerTable(std::string_view text) {
+  const auto is_space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+  const auto next_line = [&](size_t* at) {
+    const size_t s = *at;
+    size_t e = text.find('\n', s);
+    if (e == std::string_view::npos) e = text.size();
+    *at = e < text.size() ? e + 1 : e;
+    return text.substr(s, e - s);
+  };
+  const auto tokens = [&](std::string_view line) {
+    std::vector<std::string_view> t;
+    size_t i = 0;
+    while (i < line.size()) {
+      while (i < line.size() && is_space(line[i])) ++i;
+      const size_t s = i;
+      while (i < line.size() && !is_space(line[i])) ++i;
+      if (i > s) t.push_back(line.substr(s, i - s));
+    }
+    return t;
+  };
+  const auto ours = [](std::string_view v) {
+    if (v == "*") return true;
+    if (v.size() != 6 || v.substr(0, 4) != "PFCS") return false;
+    return v[4] >= '0' && v[4] <= '9' && v[5] >= '0' && v[5] <= '9';
+  };
+  size_t at = 0;
+  const std::vector<std::string_view> first = tokens(next_line(&at));
+  if (first.size() != 2 || first[0] != "2DA" || first[1] != "V1.0") return false;
+  int sound_col = -1, close_col = -1;
+  while (at < text.size() && sound_col < 0) {  // the default-value line, then the column names
+    const std::vector<std::string_view> t = tokens(next_line(&at));
+    for (size_t i = 0; i < t.size(); ++i) {
+      if (t[i] == "SOUND") sound_col = static_cast<int>(i) + 1;  // + 1: rows start with their key
+      if (t[i] == "CLOSE") close_col = static_cast<int>(i) + 1;
+    }
+  }
+  if (sound_col < 0 || close_col < 0) return false;
+  bool pfcs = false;
+  while (at < text.size()) {
+    const std::vector<std::string_view> t = tokens(next_line(&at));
+    if (t.empty()) continue;
+    for (int c : {sound_col, close_col}) {
+      if (c >= static_cast<int>(t.size())) continue;  // a short row: the default value
+      if (!ours(t[c])) return false;
+      if (t[c] != "*") pfcs = true;
+    }
+  }
+  return pfcs;
+}
 
 }  // namespace pstf::sound

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // [sound] same_sound_once: a sound that starts again cuts its earlier copy (hook in engine/sound.cpp);
 // [sound] same_sound_copies lets up to 3 copies of one file play together before the oldest is cut.
+// [sound] container_sounds: container_sounds.cpp (installed from here).
 // [sound] max_voices. The mixer starts with 12 voices and is restarted with 8 by world map travel; when they are all in
 // use a new sound replaces one of lower priority or is never heard. We change the two numbers, the rest is the engine's.
 #include "modules/sound/sound_module.h"
@@ -12,6 +13,7 @@
 #include "engine/sound.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/sound/cast_chants.h"
+#include "modules/sound/container_sounds.h"
 #include "modules/sound/sound_logic.h"
 
 namespace pstf::sound {
@@ -120,6 +122,7 @@ int __cdecl LuaVisGuardPage(engine::LuaState* L) {
 
 void InstallSound(const IniMap& ini) {
   InstallCastChants(ini);
+  InstallContainerSounds(ini);
   dev::AddLuaFunction("PSTF_VisGuardPage", &LuaVisGuardPage);
   dev::AddLuaFunction("PSTF_ListenGuard", &LuaListenGuard);
   if (IniInt(ini, "sound.listen_guard", 1) == 0) {

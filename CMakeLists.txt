@@ -91,6 +91,7 @@ add_library(pst_forever SHARED
   src/modules/voice/examine_voice.cpp
   src/modules/sound/sound_module.cpp
   src/modules/sound/cast_chants.cpp
+  src/modules/sound/container_sounds.cpp
   src/modules/voice/text_voice.cpp
   src/modules/voice/narration.cpp
   src/engine/world.cpp
