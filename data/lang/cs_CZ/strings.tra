@@ -492,6 +492,62 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @cg.thief_left = ~Nejdřív rozdělte všechny zlodějské body.~
 @cg.spells_left = ~Nejdřív vyberte všechna kouzla.~
 @cg.known_about = ~Můžete si vybrat kouzla do své knihy (počet: {0}). Tato kouzla vaše postava zná na začátku hry.~
+@cg.intro = ~Stiskni tlačítko Třída, čímž započneš vytváření postavy, případně Zrušit, čímž se vrátíš zpět.~
+@cg.about_alignment = ~Právě si vybíráš přesvědčení. Tvé přesvědčení určuje, jak by se tvá postava měla chovat k okolí. Přečti si všechno pozorně, než se rozhodneš.~
+@cg.about_con = ~ODOLNOST
+
+Tato schopnost představuje tvou tělesnou stavbu, tedy fyzickou odolnost, otužilost a zdravotní stav. Vyšší odolnost ti dává více životů.~
+@cg.about_skills = ~Můžeš si vybrat dovednosti, s nimiž bude postava začínat. Tyto představují schopnost efektivně používat zbraně. Můžeš si zvolit libovolné ze seznamu, který závisí na povolání postavy. Bojovník si může vybrat stejnou dovednost až třikrát na 3. úrovni a později až pětkrát; ostatní povolání jen jednou. To mu zaručí další specializaci s danou zbraní. Pamatuj si, že postava může používat libovolnou zbraň dostupnou jejímu povolání, ať už v ní má či nemá dovednostní body. Samozřejmě, pokud útočí se zbraní, s níž nemá dovednost, bude mít postih k hodu na útok.
+
+Tabulka dovednostních bodů:
+
+{0}~
+@cg.about_fighter = ~BOJOVNÍK: Bojovník je válečník, šermíř, voják a rváč. Žije či umírá podle svých znalostí zbraní a taktiky. Bojovníky nalezneš na čele každé bitvy, jak se tváří v tvář potýkají s příšerami a zloduchy. Dobrý bojovník musí být silný a zdravý, pokud chce mít naději, že přežije.
+
+VLASTNOSTI POVOLÁNÍ:
+— Nemůže nosit zbroj.
+— Může používat pěsti, sekery, ostré zbraně, kladiva a palice.
+— Začíná na 3. úrovni s 5 dovednostními body.
+— Na 3. úrovni může dát do jedné zbraně až tři body a později dosáhnout Velkého Mistrovství (pět bodů).
+— Hod na životy: k10
+
+Primární vlastnost: Síla~
+@cg.about_thief = ~ZLODĚJ: K dosažení svých cílů, dobrých či zlých, je zloděj skvěle vycvičen. Prohnanost, hbitost a utajení jsou jeho vizitkou. Zda používá svůj talent proti nevinným kolemjdoucím a bohatým obchodníkům, nebo proti utlačovatelům a příšerám, záleží jen na výběru zloděje.
+
+VLASTNOSTI POVOLÁNÍ:
+— Nemůže nosit zbroj.
+— Může být pouze dovedný (jeden bod) v ostrých zbraních a palicích.
+— Začíná na 3. úrovni se 2 dovednostními body.
+— Za každou úroveň po první dostane 20 bodů (40 na 3. úrovni) pro zlodějské dovednosti: otevírání zámků, vybírání kapes, hledání pastí a skrytí.
+— Může zaútočit zezadu se zvýšeným zraněním:
+  Úroveň 1-4: x2
+  Úroveň 5-8: x3
+  Úroveň 9-12: x4
+  Úroveň 13+: x5
+— Nemůže mít zákonné přesvědčení.
+— Hod na životy: k6
+
+Primární vlastnost: Obratnost~
+@cg.about_mage = ~MÁG: Čaroděj se snaží ovládnout magickou energii, přetvořit ji a sesílat kouzla. Aby se tak stalo, musí studovat podivné jazyky a tajemné skutečnosti a věnovat mnoho času magickým výzkumům. Čaroděj musí spoléhat na vědomosti a důvtip, chce-li přežít. Čaroděje málokdy spatříš na dobrodružství bez družiny bojovníků a ozbrojenců. Mág studuje všechny druhy magie a učí se velké množství kouzel. Jeho široký záběr ho dobře vybavuje na požadavky dobrodružství.
+
+VLASTNOSTI POVOLÁNÍ:
+— Nemůže nosit zbroj.
+— Může být pouze dovedný (jeden bod) v ostrých zbraních.
+— Začíná na 3. úrovni s 1 dovednostním bodem.
+— Může sesílat kouzla mága: začíná na 3. úrovni se šesti kouzly v knize, čtyřmi první úrovně a dvěma druhé.
+— Hod na životy: k4
+
+Primární vlastnost: Inteligence~
+@cg.about_priest = ~KNĚZ: Kněz (jakéhokoliv vyznání) pečuje o duchovní potřeby společnosti. Je ochráncem i léčitelem zároveň, ale nejen obráncem. Když hrozí zlo, je dobře připraven vyhledat je na jeho vlastním území a zničit. Totéž naopak platí o zlých knězích.
+
+VLASTNOSTI POVOLÁNÍ:
+— Nemůže nosit zbroj.
+— Může být pouze dovedný (jeden bod) v kladivech a palicích.
+— Začíná na 3. úrovni se 2 dovednostními body.
+— Může sesílat kněžská kouzla: zná všechna kněžská kouzla první a druhé úrovně a s vysokou moudrostí si jich zapamatuje víc.
+— Hod na životy: k8
+
+Primární vlastnost: Moudrost~
 
 // ---- mp
 @mp.players = ~Hráči~

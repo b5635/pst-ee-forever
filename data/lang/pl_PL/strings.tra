@@ -492,6 +492,62 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @cg.thief_left = ~Najpierw rozdaj wszystkie punkty złodziejskie.~
 @cg.spells_left = ~Najpierw wybierz wszystkie czary.~
 @cg.known_about = ~Możesz wybrać czary do swojej księgi (liczba: {0}). To czary, które twoja postać zna na początku gry.~
+@cg.intro = ~Kliknij przycisk Klasa, aby rozpocząć tworzenie postaci, lub Anuluj, aby wrócić do poprzedniej strony.~
+@cg.about_alignment = ~Musisz teraz wybrać charakter. Charakter określa, jak twoja postać powinna się odnosić do otoczenia. Przeczytaj uważnie każdy z nich przed dokonaniem wyboru.~
+@cg.about_con = ~KONDYCJA
+
+Ten współczynnik oznacza budowę ciała, wytrzymałość i stan zdrowia. Wysoka kondycja daje więcej punktów wytrzymałości.~
+@cg.about_skills = ~Otrzymałeś biegłości, z którymi twoja postać zaczyna grę. Oznaczają one umiejętność skutecznego posługiwania się bronią. Możesz wybierać spośród wszystkich biegłości dostępnych dla klasy twojej postaci. Wojownik może wybrać tę samą biegłość do trzech razy na poziomie 3, a później do pięciu razy; pozostałe klasy tylko raz. Daje to kolejne stopnie specjalizacji w danej broni. Pamiętaj, że postać może używać każdej broni dostępnej dla jej klasy, niezależnie od tego, czy jest w niej biegła. Jednak postać, która atakuje bronią, w której nie jest biegła, otrzymuje karę do rzutu na trafienie.
+
+Tabela punktów biegłości:
+
+{0}~
+@cg.about_fighter = ~WOJOWNIK: Wojownik to czempion, szermierz, żołnierz i zabijaka, który żyje lub ginie dzięki swojej znajomości broni i taktyki. Wojowników można spotkać w pierwszym szeregu każdej bitwy, gdzie stają twarzą w twarz z potworami i złoczyńcami. Dobry wojownik musi być silny i zdrowy, jeśli chce przeżyć.
+
+CECHY KLASY:
+— Nie może nosić pancerza.
+— Może walczyć pięściami, toporami, bronią sieczną, młotami i maczugami.
+— Zaczyna na poziomie 3 z 5 punktami biegłości.
+— Na poziomie 3 może włożyć w jedną broń do trzech punktów, a później osiągnąć Arcymistrzostwo (pięć punktów).
+— Kość wytrzymałości: k10
+
+Główny atrybut: Siła~
+@cg.about_thief = ~ZŁODZIEJ: By osiągnąć swoje cele, dobre czy złe, złodziej jest wprawnym rabusiem. Spryt, zwinność i skrytość to jego znaki rozpoznawcze. Czy obróci swój talent przeciw niewinnym przechodniom i bogatym kupcom, czy przeciw ciemiężcom i potworom, to wybór należący do złodzieja.
+
+CECHY KLASY:
+— Nie może nosić pancerza.
+— Może być tylko biegły (jeden punkt) w broni siecznej i maczugach.
+— Zaczyna na poziomie 3 z 2 punktami biegłości.
+— Dostaje 20 punktów za każdy poziom po pierwszym (40 na poziomie 3) na umiejętności złodziejskie: otwieranie zamków, kradzież kieszonkową, znajdowanie pułapek i krycie się.
+— Może zaatakować w plecy, zadając większe obrażenia:
+  Poziom 1-4: x2
+  Poziom 5-8: x3
+  Poziom 9-12: x4
+  Poziom 13+: x5
+— Nie może być praworządny.
+— Kość wytrzymałości: k6
+
+Główny atrybut: Zręczność~
+@cg.about_mage = ~MAG: Czarodziej dąży do opanowania magicznych energii, kształtowania ich i rzucania jako czarów. W tym celu studiuje dziwne języki i tajemną wiedzę oraz poświęca wiele czasu badaniom magicznym. Czarodziej musi polegać na wiedzy i rozumie, aby przeżyć. Rzadko widuje się czarodziejów w drodze bez orszaku wojowników i zbrojnych. Mag studiuje wszystkie rodzaje magii i uczy się wielu różnych czarów; ten szeroki zakres dobrze przygotowuje go na wymagania przygody.
+
+CECHY KLASY:
+— Nie może nosić pancerza.
+— Może być tylko biegły (jeden punkt) w broni siecznej.
+— Zaczyna na poziomie 3 z 1 punktem biegłości.
+— Może rzucać czary maga: zaczyna na poziomie 3 z sześcioma w księdze, czterema pierwszego kręgu i dwoma drugiego.
+— Kość wytrzymałości: k4
+
+Główny atrybut: Inteligencja~
+@cg.about_priest = ~KAPŁAN: Kapłan (dowolnej wiary) dba o duchowe potrzeby społeczności. Choć jest obrońcą i uzdrowicielem, nie ogranicza się do obrony. Gdy zagraża zło, kapłan jest dobrze przygotowany, by wytropić je na jego własnym terenie i zniszczyć. Odwrotnie jest w przypadku złych kapłanów.
+
+CECHY KLASY:
+— Nie może nosić pancerza.
+— Może być tylko biegły (jeden punkt) w młotach i maczugach.
+— Zaczyna na poziomie 3 z 2 punktami biegłości.
+— Może rzucać czary kapłana: zna wszystkie czary kapłańskie pierwszego i drugiego kręgu, a przy wysokiej mądrości zapamiętuje ich więcej.
+— Kość wytrzymałości: k8
+
+Główny atrybut: Mądrość~
 
 // ---- mp
 @mp.players = ~Gracze~

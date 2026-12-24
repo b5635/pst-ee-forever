@@ -492,6 +492,62 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @cg.thief_left = ~Verteile zuerst alle Diebespunkte.~
 @cg.spells_left = ~Wähle zuerst alle Zauber.~
 @cg.known_about = ~Du kannst {0} Zauber für dein Zauberbuch wählen. Diese Zauber kennt dein Charakter zu Beginn des Spiels.~
+@cg.intro = ~Klicke auf „Klasse“, um mit der Erschaffung deines Charakters zu beginnen, oder auf „Abbrechen“, um zur vorherigen Seite zurückzukehren.~
+@cg.about_alignment = ~Du musst nun deine Gesinnung wählen. Deine Gesinnung bestimmt, wie sich dein Charakter gegenüber seiner Umgebung verhalten sollte. Lies dir jede genau durch, bevor du dich entscheidest.~
+@cg.about_con = ~KONSTITUTION
+
+Dieser Wert steht für deinen Körperbau, deine Widerstandskraft und deinen Gesundheitszustand. Eine hohe Konstitution bringt dir mehr Trefferpunkte.~
+@cg.about_skills = ~Du hast Fertigkeiten erhalten, mit denen dein Charakter beginnt. Sie stehen für die Fähigkeit, mit Waffen wirkungsvoll umzugehen. Du kannst aus allen Fertigkeiten wählen, die der Klasse deines Charakters offenstehen. Ein Kämpfer kann dieselbe Fertigkeit auf Stufe 3 bis zu dreimal wählen und später bis zu fünfmal; die anderen Klassen nur einmal. Das bringt weitere Stufen der Spezialisierung in dieser Waffe. Bedenke, dass ein Charakter jede Waffe seiner Klasse benutzen kann, ob er in ihr geübt ist oder nicht. Wer jedoch mit einer Waffe angreift, in der er nicht geübt ist, erhält einen Abzug auf seinen Angriffswurf.
+
+Tabelle der Fertigkeitspunkte:
+
+{0}~
+@cg.about_fighter = ~KÄMPFER: Der Kämpfer ist Held, Schwertkämpfer, Soldat und Raufbold, der mit seinem Wissen über Waffen und Taktik lebt oder stirbt. Kämpfer findet man an vorderster Front jeder Schlacht, wo sie Ungeheuern und Schurken Auge in Auge gegenübertreten. Ein guter Kämpfer muss stark und gesund sein, wenn er überleben will.
+
+KLASSENMERKMALE:
+— Kann keine Rüstung tragen.
+— Kann Fäuste, Äxte, Klingen, Hämmer und Keulen benutzen.
+— Beginnt auf Stufe 3 mit 5 Fertigkeitspunkten.
+— Kann auf Stufe 3 bis zu drei Punkte in eine Waffe setzen und später Großmeisterschaft (fünf Punkte) erreichen.
+— Trefferwürfel: W10
+
+Hauptattribut: Stärke~
+@cg.about_thief = ~DIEB: Um seine Ziele zu erreichen, ob gut oder böse, ist der Dieb ein geschickter Langfinger. List, Gewandtheit und Heimlichkeit sind seine Kennzeichen. Ob er sein Talent gegen arglose Passanten und reiche Kaufleute richtet oder gegen Unterdrücker und Ungeheuer, ist allein seine Entscheidung.
+
+KLASSENMERKMALE:
+— Kann keine Rüstung tragen.
+— Kann nur in Klingen und Keulen geübt werden (ein Punkt).
+— Beginnt auf Stufe 3 mit 2 Fertigkeitspunkten.
+— Erhält für jede Stufe nach der ersten 20 Punkte (40 auf Stufe 3) für die Diebesfertigkeiten: Schlösser öffnen, Taschendiebstahl, Fallen finden und List.
+— Kann hinterrücks angreifen und so mehr Schaden verursachen:
+  Stufe 1-4: x2
+  Stufe 5-8: x3
+  Stufe 9-12: x4
+  Stufe 13+: x5
+— Kann nicht rechtschaffen sein.
+— Trefferwürfel: W6
+
+Hauptattribut: Geschicklichkeit~
+@cg.about_mage = ~ZAUBERKUNDIGER: Der Magier strebt danach, die magischen Energien zu meistern, sie zu formen und als Zauber zu wirken. Dazu studiert er fremde Sprachen und verborgenes Wissen und widmet einen Großteil seiner Zeit der magischen Forschung. Ein Magier muss sich auf Wissen und Verstand verlassen, um zu überleben. Selten sieht man Magier ohne ein Gefolge aus Kämpfern und Bewaffneten auf Abenteuer ziehen. Der Zauberkundige studiert alle Arten der Magie und erlernt eine große Vielfalt an Zaubern; diese Bandbreite macht ihn für die Anforderungen eines Abenteuers gut geeignet.
+
+KLASSENMERKMALE:
+— Kann keine Rüstung tragen.
+— Kann nur in Klingen geübt werden (ein Punkt).
+— Beginnt auf Stufe 3 mit 1 Fertigkeitspunkt.
+— Kann Magierzauber wirken: beginnt auf Stufe 3 mit sechs im Zauberbuch, vier des ersten Grades und zwei des zweiten.
+— Trefferwürfel: W4
+
+Hauptattribut: Intelligenz~
+@cg.about_priest = ~PRIESTER: Der Priester (gleich welchen Glaubens) sorgt für die geistlichen Bedürfnisse einer Gemeinschaft. Obwohl er Beschützer und Heiler zugleich ist, ist der Priester nicht nur auf Abwehr bedacht. Droht das Böse, ist der Priester gut gerüstet, es auf seinem eigenen Boden aufzuspüren und zu vernichten. Für böse Priester gilt das Gleiche umgekehrt.
+
+KLASSENMERKMALE:
+— Kann keine Rüstung tragen.
+— Kann nur in Hämmern und Keulen geübt werden (ein Punkt).
+— Beginnt auf Stufe 3 mit 2 Fertigkeitspunkten.
+— Kann Priesterzauber wirken: kennt jeden Priesterzauber des ersten und zweiten Grades und kann sich mit hoher Weisheit mehr davon einprägen.
+— Trefferwürfel: W8
+
+Hauptattribut: Weisheit~
 
 // ---- mp
 @mp.players = ~Spieler~

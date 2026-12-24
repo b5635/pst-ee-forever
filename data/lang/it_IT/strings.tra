@@ -492,6 +492,62 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @cg.thief_left = ~Spendi prima tutti i punti da ladro.~
 @cg.spells_left = ~Scegli prima tutti gli incantesimi.~
 @cg.known_about = ~Puoi scegliere {0} incantesimi da mettere nel tuo libro. Sono quelli che il personaggio conosce all'inizio del gioco.~
+@cg.intro = ~Premi il pulsante Classe per iniziare a creare il tuo personaggio, oppure Cancella per tornare alla pagina precedente.~
+@cg.about_alignment = ~Devi scegliere il tuo allineamento. L'allineamento stabilisce come il tuo personaggio dovrebbe comportarsi con ciò che lo circonda. Leggili attentamente prima di scegliere.~
+@cg.about_con = ~COSTITUZIONE
+
+Questo punteggio rappresenta il tuo fisico, la tua robustezza e il tuo stato di salute. Una Costituzione alta ti dà più punti ferita.~
+@cg.about_skills = ~Ti sono state assegnate delle competenze con cui il personaggio inizia. Rappresentano la capacità di usare le armi con efficacia. Puoi scegliere fra tutte le competenze disponibili per la classe del tuo personaggio. Un Guerriero può scegliere la stessa competenza fino a tre volte al livello 3 e fino a cinque volte in seguito; le altre classi una volta sola. Questo concede ulteriori livelli di specializzazione in quell'arma. Ricorda che un personaggio può usare qualsiasi arma permessa alla sua classe, che sia competente o no. Tuttavia, chi attacca con un'arma in cui non è competente subisce una penalità al tiro per colpire.
+
+Tabella dei punti competenza:
+
+{0}~
+@cg.about_fighter = ~GUERRIERO: Il Guerriero è un campione, uno spadaccino, un soldato e un attaccabrighe che vive o muore in base alla sua conoscenza delle armi e della tattica. I Guerrieri si trovano in prima linea in ogni battaglia, a misurarsi faccia a faccia con mostri e malvagi. Un buon Guerriero deve essere forte e in salute, se spera di sopravvivere.
+
+CARATTERISTICHE DELLA CLASSE:
+— Non può indossare armature.
+— Può usare pugni, asce, armi appuntite, martelli e mazze.
+— Inizia al livello 3 con 5 punti competenza.
+— Può mettere fino a tre punti in un'arma al livello 3 e raggiungere in seguito la Grande Maestria (cinque punti).
+— Dado vita: d10
+
+Requisito primario: Forza~
+@cg.about_thief = ~LADRO: Per raggiungere i propri scopi, nel bene o nel male, il Ladro è un abile borseggiatore. Astuzia, agilità e furtività sono i suoi tratti distintivi. Se rivolgere il suo talento contro ignari passanti e ricchi mercanti o contro oppressori e mostri è una scelta che spetta al Ladro.
+
+CARATTERISTICHE DELLA CLASSE:
+— Non può indossare armature.
+— Può essere solo Competente (un punto) nelle armi appuntite e nelle mazze.
+— Inizia al livello 3 con 2 punti competenza.
+— Riceve 20 punti per ogni livello dopo il primo (40 al livello 3) per le abilità da ladro: Scassinare Serrature, Svuotare Tasche, Scoprire Trappole e Furtività.
+— Può pugnalare alle spalle per infliggere più danni:
+  Livello 1-4: x2
+  Livello 5-8: x3
+  Livello 9-12: x4
+  Livello 13+: x5
+— Non può essere legale.
+— Dado vita: d6
+
+Requisito primario: Destrezza~
+@cg.about_mage = ~MAGO: Lo stregone si sforza di padroneggiare le energie magiche, di plasmarle e lanciarle sotto forma di incantesimi. Per farlo studia lingue strane e conoscenze oscure e dedica gran parte del suo tempo alla ricerca magica. Uno stregone deve affidarsi alla conoscenza e all'ingegno per sopravvivere. Raramente si vedono stregoni in avventura senza un seguito di guerrieri e armigeri. Il Mago studia ogni tipo di magia e impara una grande varietà di incantesimi; questa ampiezza lo rende adatto alle esigenze dell'avventura.
+
+CARATTERISTICHE DELLA CLASSE:
+— Non può indossare armature.
+— Può essere solo Competente (un punto) nelle armi appuntite.
+— Inizia al livello 3 con 1 punto competenza.
+— Può lanciare incantesimi da mago: inizia al livello 3 con sei incantesimi nel libro, quattro di primo livello e due di secondo.
+— Dado vita: d4
+
+Requisito primario: Intelligenza~
+@cg.about_priest = ~SACERDOTE: Il Sacerdote (di qualsiasi fede) si prende cura dei bisogni spirituali di una comunità. Pur essendo protettore e guaritore, il Sacerdote non è soltanto difensivo. Quando il male minaccia, è ben preparato a stanarlo sul suo stesso terreno e a distruggerlo. Lo stesso vale, all'opposto, per i sacerdoti malvagi.
+
+CARATTERISTICHE DELLA CLASSE:
+— Non può indossare armature.
+— Può essere solo Competente (un punto) nei martelli e nelle mazze.
+— Inizia al livello 3 con 2 punti competenza.
+— Può lanciare incantesimi da sacerdote: conosce ogni incantesimo da sacerdote di primo e secondo livello e ne memorizza di più con una Saggezza alta.
+— Dado vita: d8
+
+Requisito primario: Saggezza~
 
 // ---- mp
 @mp.players = ~Giocatori~

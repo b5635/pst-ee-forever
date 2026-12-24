@@ -492,6 +492,62 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @cg.thief_left = ~Dépensez d'abord tous vos points de voleur.~
 @cg.spells_left = ~Choisissez d'abord tous vos sorts.~
 @cg.known_about = ~Vous pouvez choisir {0} sorts à inscrire dans votre grimoire. Ce sont les sorts que votre personnage connaît au début du jeu.~
+@cg.intro = ~Cliquez sur le bouton Classe pour commencer à créer votre personnage, ou sur Annuler pour revenir à la page précédente.~
+@cg.about_alignment = ~Vous devez maintenant choisir votre alignement. Votre alignement détermine la façon dont votre personnage devrait se comporter avec son entourage. Lisez attentivement chacun d'eux avant de choisir.~
+@cg.about_con = ~CONSTITUTION
+
+Cette caractéristique représente votre physique, votre endurance et votre état de santé. Une Constitution élevée vous donne plus de points de vie.~
+@cg.about_skills = ~Vous avez reçu des compétences avec lesquelles votre personnage commence. Elles représentent sa capacité à manier efficacement les armes. Vous pouvez choisir parmi toutes les compétences accessibles à la classe de votre personnage. Un Guerrier peut choisir la même compétence jusqu'à trois fois au niveau 3, puis jusqu'à cinq fois plus tard ; les autres classes une seule fois. Cela lui accorde des niveaux de spécialisation supplémentaires avec cette arme. N'oubliez pas qu'un personnage peut utiliser toute arme permise à sa classe, qu'il soit compétent ou non. Cependant, un personnage qui attaque avec une arme dans laquelle il n'est pas compétent subit un malus à son jet d'attaque.
+
+Table des points de compétence :
+
+{0}~
+@cg.about_fighter = ~GUERRIER : Le Guerrier est un champion, un bretteur, un soldat et un bagarreur qui vit ou meurt selon sa connaissance des armes et de la tactique. On trouve les Guerriers au premier rang de toutes les batailles, affrontant monstres et scélérats au corps à corps. Un bon Guerrier doit être fort et en bonne santé s'il espère survivre.
+
+CARACTÉRISTIQUES DE LA CLASSE :
+— Ne peut porter aucune armure.
+— Peut se battre avec les poings, les haches, les armes tranchantes, les marteaux et les gourdins.
+— Commence au niveau 3 avec 5 points de compétence.
+— Peut placer jusqu'à trois points dans une arme au niveau 3, puis atteindre la Grande maîtrise (cinq points) plus tard.
+— Dé de vie : d10
+
+Caractéristique principale : Force~
+@cg.about_thief = ~VOLEUR : Pour atteindre ses buts, bons ou mauvais, le Voleur est un chapardeur habile. La ruse, l'agilité et la discrétion sont ses atouts. Qu'il retourne son talent contre des passants innocents et de riches marchands ou contre des oppresseurs et des monstres, le choix lui appartient.
+
+CARACTÉRISTIQUES DE LA CLASSE :
+— Ne peut porter aucune armure.
+— Ne peut être que Compétent (un point) avec les armes tranchantes et les gourdins.
+— Commence au niveau 3 avec 2 points de compétence.
+— Reçoit 20 points par niveau après le premier (40 au niveau 3) pour les talents de voleur : Crocheter des serrures, Vol à la tire, Détection des pièges et Furtivité.
+— Peut attaquer dans le dos pour infliger plus de dégâts :
+  Niveaux 1-4 : x2
+  Niveaux 5-8 : x3
+  Niveaux 9-12 : x4
+  Niveau 13+ : x5
+— Ne peut pas être loyal.
+— Dé de vie : d6
+
+Caractéristique principale : Dextérité~
+@cg.about_mage = ~MAGE : Le magicien s'efforce de maîtriser les énergies magiques, de les façonner et de les lancer sous forme de sorts. Pour cela, il étudie des langues étranges et des savoirs obscurs et consacre une grande partie de son temps à la recherche magique. Un magicien doit compter sur son savoir et son esprit pour survivre. On voit rarement des magiciens partir à l'aventure sans une escorte de guerriers et d'hommes d'armes. Le Mage étudie tous les types de magie et apprend une grande variété de sorts ; cette étendue le rend bien adapté aux exigences de l'aventure.
+
+CARACTÉRISTIQUES DE LA CLASSE :
+— Ne peut porter aucune armure.
+— Ne peut être que Compétent (un point) avec les armes tranchantes.
+— Commence au niveau 3 avec 1 point de compétence.
+— Peut lancer des sorts de mage : commence au niveau 3 avec six sorts dans son grimoire, quatre du premier niveau et deux du deuxième.
+— Dé de vie : d4
+
+Caractéristique principale : Intelligence~
+@cg.about_priest = ~PRÊTRE : Le Prêtre (de toute croyance) veille aux besoins spirituels d'une communauté. À la fois protecteur et guérisseur, le Prêtre n'est pas pour autant purement défensif. Quand le mal menace, il est bien armé pour le traquer sur son propre terrain et le détruire. L'inverse vaut aussi pour les prêtres maléfiques.
+
+CARACTÉRISTIQUES DE LA CLASSE :
+— Ne peut porter aucune armure.
+— Ne peut être que Compétent (un point) avec les marteaux et les gourdins.
+— Commence au niveau 3 avec 2 points de compétence.
+— Peut lancer des sorts de prêtre : connaît tous les sorts de prêtre du premier et du deuxième niveau, et en mémorise davantage avec une Sagesse élevée.
+— Dé de vie : d8
+
+Caractéristique principale : Sagesse~
 
 // ---- mp
 @mp.players = ~Joueurs~

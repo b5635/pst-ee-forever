@@ -15,16 +15,17 @@ namespace pstf::chargen {
 constexpr int kSteps = 6;
 // Descriptions and most names are the game's own lines (dialog.tlk): the Enhanced Edition engine's creation texts, the same ones Icewind Dale
 // shows, and Torment's own descriptions where it has any (abilities, alignments). Shown by their number: always in the player's language, and
-// no copy of them here. A class shows the game's whole line, its own CLASS FEATURES list too (the user's call, 2026-12-24, though that list
-// tells Icewind Dale's rules); our list (cg.feat_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA) is only for a line the game file
-// does not have. A few English phrases are changed (pstfCgFixes).
+// no copy of them here. Where the game's line tells Icewind Dale's rules or Torment's hero, our own text in every language takes its place
+// (the user's call, 2026-12-24): the intro, the alignment screen's, Constitution, the weapon skills and each class with a CLASS FEATURES list
+// of Torment's rules at level 3 (cg.intro, cg.about_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA). An alignment shows Torment's
+// line without its first paragraph, the alignment's name again.
 constexpr int kBookSlots = 36, kMemorySlots = 12;  // the spell screens' frames
 constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices (there is no "None")
 
 inline std::string ScreensLua() {
   std::string m;
   m += R"LUA(pstfCgHub = {'class', 'alignment', 'abilities', 'skills', 'race', 'name'}
-pstfCgRefs = {title = 19233, intro = 68771, class = 68777, alignment = 68750, voice = 68787, skills = 68886, slot1 = 69259, slot2 = 69260, slot3 = 69261,
+pstfCgRefs = {title = 19233, class = 68777, voice = 68787, slot1 = 69259, slot2 = 69260, slot3 = 69261,
 	classes = {68798, 68916, 68862, 68778}, aligns = {33657, 33927, 33928, 33929, 33948, 33949, 33950, 33951, 33952},
 	abilities = {18489, 18487, 18491, 18488, 18490, 1903}, points = 18492,
 	book = 69328, memMage = 69425, memPriest = 69426, auto = 69108, bookAbout = 68774, memAbout = 68868}
@@ -38,20 +39,14 @@ function pstfCgRef(n)
 	if pstfCgFromStart then for k in pairs(pstfCgWords) do Infinity_SetToken(k, '') end end
 	return (string.gsub(string.gsub(s, '^%s+', ''), '\n+([^\n\226 ])', '\n\n%1'))
 end
-pstfCgFixes = {
-	intro = {{'Gender', 'Class'}},
-	class4 = {{'CLERIC', 'PRIEST'}, {'Cleric', 'Priest'}},
-	alignment = {{' If you stray severely from your alignment during the course of the game, there will be consequences.', ''}},
-	ability3 = {{", and in the Nameless One's case, a faster regeneration rate as well", ''}},
-	skills = {{'up to five times', 'up to five times (three times at level 3)'}, {'; check the manual for more information', ''}, {'to his race and class', 'to his class'}},
-}
-function pstfCgFixed(s, key) -- plain text, every place
-	for _, f in ipairs(pstfCgFixes[key] or {}) do
-		s = string.gsub(s, (string.gsub(f[1], '%p', '%%%0')), (string.gsub(f[2], '%%', '%%%%')))
-	end
-	return s
+pstfCgClassKeys = {'fighter', 'thief', 'mage', 'priest'}
+function pstfCgAboutClass(c) return pstfTx('cg.about_' .. pstfCgClassKeys[c]) end
+-- Torment's line for an alignment starts with its name ("Lawful Good." and then "Lawful Good characters ..."): left out when more follows
+function pstfCgAboutAlign(a)
+	local s = pstfCgRef(pstfCgRefs.aligns[a])
+	local name, rest = string.match(s, '^([^\n]*)\n\n(.+)$')
+	return name and #name <= 40 and rest or s
 end
-function pstfCgAboutClass(c) return pstfCgFixed(pstfCgRef(pstfCgRefs.classes[c]), 'class' .. c) end -- there in all its languages
 -- a button's or label's word in the game's own text (L_*.LUA); all capitals there: like the others here where that is safe to undo
 function pstfCgUi(key)
 	local s = getUiString(key)
@@ -63,9 +58,7 @@ function pstfCgCountRef(n, count)
 	Infinity_SetToken('number', tostring(count))
 	return (string.gsub(string.gsub(pstfCgRef(n), '\n.*', ''), '<number>', tostring(count)))
 end
-function pstfCgIntro() -- its first paragraph (the second is about importing), for a creation that starts with the class
-	return pstfCgFixed(string.gsub(pstfCgRef(pstfCgRefs.intro), '\n.*', ''), 'intro')
-end
+function pstfCgIntro() return pstfTx('cg.intro') end -- for a creation that starts with the class
 pstfCgKeys = {class = 'cls', alignment = 'align', voice = 'voice'}
 pstfCgMenus = {class = 'PSTF_CG_LIST', alignment = 'PSTF_CG_LIST', voice = 'PSTF_CG_LIST', abilities = 'PSTF_CG_POINTS',
 	skills = 'PSTF_CG_POINTS', thief = 'PSTF_CG_POINTS', known = 'PSTF_CG_SPELLS', memorise = 'PSTF_CG_SPELLS', race = 'PSTF_CG_CUSTOM',
@@ -267,7 +260,7 @@ function pstfCgListAbout()
 	local s = pstfCg.screen
 	if s == 'voice' then return pstfCgHaveVoices and pstfCgRef(pstfCgRefs.voice) or pstfTx('cg.no_voices') end
 	if s == 'class' then return pstfCg.picked[s] and pstfCgAboutClass(pstfCg.cls) or pstfCgRef(pstfCgRefs.class) end
-	return pstfCg.picked[s] and pstfCgRef(pstfCgRefs.aligns[pstfCg.align]) or pstfCgFixed(pstfCgRef(pstfCgRefs.alignment), 'alignment')
+	return pstfCg.picked[s] and pstfCgAboutAlign(pstfCg.align) or pstfTx('cg.about_alignment')
 end
 -- the screens with plus and minus: abilities and weapon skills
 function pstfCgOn(s) return pstfCg.screen == s end
@@ -335,15 +328,14 @@ end
 function pstfCgPointsAbout()
 	local i = pstfCg.about
 	if pstfCgOn('thief') then return pstfTx('cg.thief_about', pstfCgThief.points, pstfCgThief.step) end
-	if pstfCgOn('skills') then -- the table of slots: only what a new character can reach
-		Infinity_SetToken('DOTS1', '+ ' .. pstfCgRef(pstfCgRefs.slot1))
-		Infinity_SetToken('DOTS2', '++ ' .. pstfCgRef(pstfCgRefs.slot2))
-		Infinity_SetToken('DOTS3', pstfCgPipShown(1, 3) and '+++ ' .. pstfCgRef(pstfCgRefs.slot3) or '')
-		for n = 4, 5 do Infinity_SetToken('DOTS' .. n, '') end
-		return pstfCgFixed(pstfCgRef(pstfCgRefs.skills), 'skills')
+	if pstfCgOn('skills') then -- the table of slots: only what a new character can reach, in the game's words
+		local rows = {'+ ' .. pstfCgRef(pstfCgRefs.slot1), '++ ' .. pstfCgRef(pstfCgRefs.slot2)}
+		if pstfCgPipShown(1, 3) then rows[3] = '+++ ' .. pstfCgRef(pstfCgRefs.slot3) end
+		return pstfTx('cg.about_skills', table.concat(rows, '\n'))
 	end
 	if i == 0 then return pstfCgRef(pstfCgRefs.points) end
-	return string.gsub(pstfCgFixed(pstfCgRef(pstfCgRefs.abilities[i]), 'ability' .. i), '%s+$', '') .. '\n\n' ..
+	local about = i == 3 and pstfTx('cg.about_con') or pstfCgRef(pstfCgRefs.abilities[i]) -- Torment's Constitution speaks of the Nameless One
+	return string.gsub(about, '%s+$', '') .. '\n\n' ..
 		pstfTx('cg.minimum', pstfCgLowest(i) + pstfCgRace().adj[i]) .. '\n' .. pstfTx('cg.maximum', pstfCgRules.high + pstfCgRace().adj[i])
 end
 -- the look: the next one either way that can be of the chosen class, round the end

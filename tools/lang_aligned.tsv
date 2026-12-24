@@ -419,6 +419,14 @@ cg.thief_about	e4c646cd9075
 cg.thief_left	9cc921dc1b53
 cg.spells_left	11c101dcfadb
 cg.known_about	f81b489bf6af
+cg.intro	161a7a59f1a8
+cg.about_alignment	3030c3cf8c01
+cg.about_con	a52979070923
+cg.about_skills	7d5fbaf90d00
+cg.about_fighter	2e6103ec18f9
+cg.about_thief	ac86b8d22438
+cg.about_mage	a4d399b214cf
+cg.about_priest	ff2aa14d2656
 mp.players	84e12ac655dd
 mp.players_tip	a3f5b8c631ff
 mp.no_character_host	c423c964ab66

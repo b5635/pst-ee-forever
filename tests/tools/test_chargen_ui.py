@@ -58,14 +58,12 @@ def test_the_games_lines_say_what_the_screens_change():
             text = text.replace(token, word)
         return text
 
-    menus = (ROOT / "src/modules/chargen/chargen_screens.h").read_text(encoding="utf-8")
-    refs = {"intro": 68771, "class4": 68778, "alignment": 68750, "ability3": 18491, "skills": 68886}
-    fixes = menus[menus.index("pstfCgFixes = {"):menus.index("function pstfCgFixed")]
-    rows = re.findall(r"^\t(\w+) = \{(.*)\},$", fixes, re.M)
-    assert {k for k, _ in rows} == set(refs)
-    for key, row in rows:
-        for a, b in re.findall(r"""\{(?:'([^']*)'|"([^"]*)"), '""", row):
-            assert (a or b) in line(refs[key]), (key, a or b)
+    # the screens show our own text for these (cg.intro, cg.about_*), because the game's lines say this
+    assert "Gender" in line(68771) and "consequences" in line(68750) and "Nameless One" in line(18491)
+    # an alignment's line starts with its name in a paragraph of its own, which the screen leaves out
+    for n in (33657, 33927, 33928, 33929, 33948, 33949, 33950, 33951, 33952):
+        name, rest = re.split(r"\s*\n\s*\n", line(n).lstrip(), maxsplit=1)
+        assert len(name.encode("utf-8")) <= 40 and rest
     for n, start in zip((18489, 18487, 18491, 18488, 18490, 1903), ("STR", "DEX", "CON", "INT", "WIS", "CHA")):
         assert line(n).startswith(start)
     for n, start in zip((68798, 68916, 68862, 68778), ("FIGHTER", "THIEF", "MAGE", "CLERIC")):

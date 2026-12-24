@@ -492,6 +492,62 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @cg.thief_left = ~Gaste todos os pontos de ladrão primeiro.~
 @cg.spells_left = ~Escolha todas as magias primeiro.~
 @cg.known_about = ~Você pode escolher {0} magias para o seu livro. São as que o personagem conhece no começo do jogo.~
+@cg.intro = ~Clique no botão Classe para começar a criar seu personagem, ou em Cancelar para voltar à página anterior.~
+@cg.about_alignment = ~Você deve escolher seu alinhamento. Seu alinhamento determinará como seu personagem deve agir com o mundo à sua volta. Leia cada um com atenção antes de escolher.~
+@cg.about_con = ~CONSTITUIÇÃO
+
+Este valor representa seu físico, sua resistência e seu estado de saúde. Uma Constituição alta dá a você mais pontos de vida.~
+@cg.about_skills = ~Você recebeu perícias com as quais seu personagem começa. Elas representam a capacidade de usar armas com eficácia. Você pode escolher entre todas as perícias disponíveis para a classe do seu personagem. Um Guerreiro pode escolher a mesma perícia até três vezes no nível 3 e até cinco vezes mais tarde; as outras classes apenas uma vez. Isso concede níveis adicionais de especialização com aquela arma. Lembre-se de que um personagem pode usar qualquer arma permitida à sua classe, tendo perícia nela ou não. No entanto, quem ataca com uma arma em que não tem perícia sofre uma penalidade na jogada de ataque.
+
+Tabela de pontos de perícia:
+
+{0}~
+@cg.about_fighter = ~GUERREIRO: O Guerreiro é um campeão, espadachim, soldado e brigão que vive ou morre pelo seu conhecimento de armas e táticas. Guerreiros são encontrados na linha de frente de qualquer batalha, enfrentando monstros e vilões cara a cara. Um bom Guerreiro precisa ser forte e saudável se quiser sobreviver.
+
+CARACTERÍSTICAS DA CLASSE:
+— Não pode usar armadura.
+— Pode usar punhos, machados, armas de corte, martelos e clavas.
+— Começa no nível 3 com 5 pontos de perícia.
+— Pode pôr até três pontos em uma arma no nível 3 e chegar mais tarde à Grande Maestria (cinco pontos).
+— Dado de vida: d10
+
+Requisito principal: Força~
+@cg.about_thief = ~LADRÃO: Para alcançar seus objetivos, para o bem ou para o mal, o Ladrão é um gatuno habilidoso. Astúcia, agilidade e furtividade são suas marcas. Se ele volta seu talento contra transeuntes inocentes e mercadores ricos ou contra opressores e monstros, a escolha é do Ladrão.
+
+CARACTERÍSTICAS DA CLASSE:
+— Não pode usar armadura.
+— Só pode ser Proficiente (um ponto) com armas de corte e clavas.
+— Começa no nível 3 com 2 pontos de perícia.
+— Recebe 20 pontos por nível depois do primeiro (40 no nível 3) para as habilidades de ladrão: Abrir Fechaduras, Bater Carteiras, Encontrar Armadilhas e Furtividade.
+— Pode apunhalar pelas costas para causar mais dano:
+  Nível 1-4: x2
+  Nível 5-8: x3
+  Nível 9-12: x4
+  Nível 13+: x5
+— Não pode ser leal.
+— Dado de vida: d6
+
+Requisito principal: Destreza~
+@cg.about_mage = ~MAGO: O feiticeiro se esforça para dominar as energias mágicas, moldando-as e lançando-as como magias. Para isso, estuda línguas estranhas e conhecimentos obscuros e dedica boa parte do seu tempo à pesquisa mágica. Um feiticeiro precisa contar com o conhecimento e a astúcia para sobreviver. Raramente se veem feiticeiros em aventuras sem uma comitiva de guerreiros e soldados. O Mago estuda todos os tipos de magia e aprende uma grande variedade de magias; essa amplitude o torna adequado às exigências da aventura.
+
+CARACTERÍSTICAS DA CLASSE:
+— Não pode usar armadura.
+— Só pode ser Proficiente (um ponto) com armas de corte.
+— Começa no nível 3 com 1 ponto de perícia.
+— Pode lançar magias de mago: começa no nível 3 com seis no livro, quatro do primeiro nível e duas do segundo.
+— Dado de vida: d4
+
+Requisito principal: Inteligência~
+@cg.about_priest = ~SACERDOTE: O Sacerdote (de qualquer fé) cuida das necessidades espirituais de uma comunidade. Embora seja protetor e curandeiro, o Sacerdote não é apenas defensivo. Quando o mal ameaça, ele está bem preparado para caçá-lo em seu próprio terreno e destruí-lo. O oposto também vale para os sacerdotes malignos.
+
+CARACTERÍSTICAS DA CLASSE:
+— Não pode usar armadura.
+— Só pode ser Proficiente (um ponto) com martelos e clavas.
+— Começa no nível 3 com 2 pontos de perícia.
+— Pode lançar magias de sacerdote: conhece todas as magias de sacerdote do primeiro e do segundo nível, e memoriza mais delas com Sabedoria alta.
+— Dado de vida: d8
+
+Requisito principal: Sabedoria~
 
 // ---- mp
 @mp.players = ~Jogadores~
