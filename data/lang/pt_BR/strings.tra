@@ -497,11 +497,6 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @cg.about_con = ~CONSTITUIÇÃO
 
 Este valor representa seu físico, sua resistência e seu estado de saúde. Uma Constituição alta dá a você mais pontos de vida.~
-@cg.about_skills = ~Você recebeu perícias com as quais seu personagem começa. Elas representam a capacidade de usar armas com eficácia. Você pode escolher entre todas as perícias disponíveis para a classe do seu personagem. Um Guerreiro pode escolher a mesma perícia até cinco vezes; as outras classes apenas uma vez. Isso concede níveis adicionais de especialização com aquela arma. Lembre-se de que um personagem pode usar qualquer arma permitida à sua classe, tendo perícia nela ou não. No entanto, quem ataca com uma arma em que não tem perícia sofre uma penalidade na jogada de ataque.
-
-Tabela de pontos de perícia:
-
-{0}~
 @cg.about_fighter = ~GUERREIRO: O Guerreiro é um campeão, espadachim, soldado e brigão que vive ou morre pelo seu conhecimento de armas e táticas. Guerreiros são encontrados na linha de frente de qualquer batalha, enfrentando monstros e vilões cara a cara. Um bom Guerreiro precisa ser forte e saudável se quiser sobreviver.
 
 CARACTERÍSTICAS DA CLASSE:

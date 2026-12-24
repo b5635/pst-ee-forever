@@ -497,11 +497,6 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @cg.about_con = ~COSTITUZIONE
 
 Questo punteggio rappresenta il tuo fisico, la tua robustezza e il tuo stato di salute. Una Costituzione alta ti dà più punti ferita.~
-@cg.about_skills = ~Ti sono state assegnate delle competenze con cui il personaggio inizia. Rappresentano la capacità di usare le armi con efficacia. Puoi scegliere fra tutte le competenze disponibili per la classe del tuo personaggio. Un Guerriero può scegliere la stessa competenza fino a cinque volte; le altre classi una volta sola. Questo concede ulteriori livelli di specializzazione in quell'arma. Ricorda che un personaggio può usare qualsiasi arma permessa alla sua classe, che sia competente o no. Tuttavia, chi attacca con un'arma in cui non è competente subisce una penalità al tiro per colpire.
-
-Tabella dei punti competenza:
-
-{0}~
 @cg.about_fighter = ~GUERRIERO: Il Guerriero è un campione, uno spadaccino, un soldato e un attaccabrighe che vive o muore in base alla sua conoscenza delle armi e della tattica. I Guerrieri si trovano in prima linea in ogni battaglia, a misurarsi faccia a faccia con mostri e malvagi. Un buon Guerriero deve essere forte e in salute, se spera di sopravvivere.
 
 CARATTERISTICHE DELLA CLASSE:

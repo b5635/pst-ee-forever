@@ -497,11 +497,6 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @cg.about_con = ~KONDYCJA
 
 Ten współczynnik oznacza budowę ciała, wytrzymałość i stan zdrowia. Wysoka kondycja daje więcej punktów wytrzymałości.~
-@cg.about_skills = ~Otrzymałeś biegłości, z którymi twoja postać zaczyna grę. Oznaczają one umiejętność skutecznego posługiwania się bronią. Możesz wybierać spośród wszystkich biegłości dostępnych dla klasy twojej postaci. Wojownik może wybrać tę samą biegłość do pięciu razy; pozostałe klasy tylko raz. Daje to kolejne stopnie specjalizacji w danej broni. Pamiętaj, że postać może używać każdej broni dostępnej dla jej klasy, niezależnie od tego, czy jest w niej biegła. Jednak postać, która atakuje bronią, w której nie jest biegła, otrzymuje karę do rzutu na trafienie.
-
-Tabela punktów biegłości:
-
-{0}~
 @cg.about_fighter = ~WOJOWNIK: Wojownik to czempion, szermierz, żołnierz i zabijaka, który żyje lub ginie dzięki swojej znajomości broni i taktyki. Wojowników można spotkać w pierwszym szeregu każdej bitwy, gdzie stają twarzą w twarz z potworami i złoczyńcami. Dobry wojownik musi być silny i zdrowy, jeśli chce przeżyć.
 
 CECHY KLASY:

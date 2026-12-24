@@ -497,11 +497,6 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @cg.about_con = ~KONSTITUTION
 
 Dieser Wert steht für deinen Körperbau, deine Widerstandskraft und deinen Gesundheitszustand. Eine hohe Konstitution bringt dir mehr Trefferpunkte.~
-@cg.about_skills = ~Du hast Fertigkeiten erhalten, mit denen dein Charakter beginnt. Sie stehen für die Fähigkeit, mit Waffen wirkungsvoll umzugehen. Du kannst aus allen Fertigkeiten wählen, die der Klasse deines Charakters offenstehen. Ein Kämpfer kann dieselbe Fertigkeit bis zu fünfmal wählen; die anderen Klassen nur einmal. Das bringt weitere Stufen der Spezialisierung in dieser Waffe. Bedenke, dass ein Charakter jede Waffe seiner Klasse benutzen kann, ob er in ihr geübt ist oder nicht. Wer jedoch mit einer Waffe angreift, in der er nicht geübt ist, erhält einen Abzug auf seinen Angriffswurf.
-
-Tabelle der Fertigkeitspunkte:
-
-{0}~
 @cg.about_fighter = ~KÄMPFER: Der Kämpfer ist Held, Schwertkämpfer, Soldat und Raufbold, der mit seinem Wissen über Waffen und Taktik lebt oder stirbt. Kämpfer findet man an vorderster Front jeder Schlacht, wo sie Ungeheuern und Schurken Auge in Auge gegenübertreten. Ein guter Kämpfer muss stark und gesund sein, wenn er überleben will.
 
 KLASSENMERKMALE:

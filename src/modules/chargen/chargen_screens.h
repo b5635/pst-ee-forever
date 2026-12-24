@@ -16,7 +16,7 @@ constexpr int kSteps = 6;
 // Descriptions and most names are the game's own lines (dialog.tlk): the Enhanced Edition engine's creation texts, the same ones Icewind Dale
 // shows, and Torment's own descriptions where it has any (abilities, alignments). Shown by their number: always in the player's language, and
 // no copy of them here. Where the game's line tells Icewind Dale's rules or Torment's hero, our own text in every language takes its place
-// (the user's call, 2026-12-24): the intro, the alignment screen's, Constitution, the weapon skills and each class with a CLASS FEATURES list
+// (the user's call, 2026-12-24): the intro, the alignment screen's, Constitution and each class with a CLASS FEATURES list
 // of Torment's own class rules, nothing of the level 3 start (cg.intro, cg.about_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA). An alignment shows Torment's
 // line without its first paragraph, the alignment's name again.
 constexpr int kBookSlots = 36, kMemorySlots = 12;  // the spell screens' frames
@@ -25,7 +25,7 @@ constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices
 inline std::string ScreensLua() {
   std::string m;
   m += R"LUA(pstfCgHub = {'class', 'alignment', 'abilities', 'skills', 'race', 'name'}
-pstfCgRefs = {title = 19233, class = 68777, voice = 68787, slot1 = 69259, slot2 = 69260, slot3 = 69261,
+pstfCgRefs = {title = 19233, class = 68777, voice = 68787, skills = 68886, slot1 = 69259, slot2 = 69260, slot3 = 69261,
 	classes = {68798, 68916, 68862, 68778}, aligns = {33657, 33927, 33928, 33929, 33948, 33949, 33950, 33951, 33952},
 	abilities = {18489, 18487, 18491, 18488, 18490, 1903}, points = 18492,
 	book = 69328, memMage = 69425, memPriest = 69426, auto = 69108, bookAbout = 68774, memAbout = 68868}
@@ -328,10 +328,12 @@ end
 function pstfCgPointsAbout()
 	local i = pstfCg.about
 	if pstfCgOn('thief') then return pstfTx('cg.thief_about', pstfCgThief.points, pstfCgThief.step) end
-	if pstfCgOn('skills') then -- the table of slots: only what a new character can reach, in the game's words
-		local rows = {'+ ' .. pstfCgRef(pstfCgRefs.slot1), '++ ' .. pstfCgRef(pstfCgRefs.slot2)}
-		if pstfCgPipShown(1, 3) then rows[3] = '+++ ' .. pstfCgRef(pstfCgRefs.slot3) end
-		return pstfTx('cg.about_skills', table.concat(rows, '\n'))
+	if pstfCgOn('skills') then -- the game's own line, its table of slots only with what a new character can reach
+		Infinity_SetToken('DOTS1', '+ ' .. pstfCgRef(pstfCgRefs.slot1))
+		Infinity_SetToken('DOTS2', '++ ' .. pstfCgRef(pstfCgRefs.slot2))
+		Infinity_SetToken('DOTS3', pstfCgPipShown(1, 3) and '+++ ' .. pstfCgRef(pstfCgRefs.slot3) or '')
+		for n = 4, 5 do Infinity_SetToken('DOTS' .. n, '') end
+		return pstfCgRef(pstfCgRefs.skills)
 	end
 	if i == 0 then return pstfCgRef(pstfCgRefs.points) end
 	local about = i == 3 and pstfTx('cg.about_con') or pstfCgRef(pstfCgRefs.abilities[i]) -- Torment's Constitution speaks of the Nameless One

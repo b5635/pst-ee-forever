@@ -497,11 +497,6 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @cg.about_con = ~ODOLNOST
 
 Tato schopnost představuje tvou tělesnou stavbu, tedy fyzickou odolnost, otužilost a zdravotní stav. Vyšší odolnost ti dává více životů.~
-@cg.about_skills = ~Můžeš si vybrat dovednosti, s nimiž bude postava začínat. Tyto představují schopnost efektivně používat zbraně. Můžeš si zvolit libovolné ze seznamu, který závisí na povolání postavy. Bojovník si může vybrat stejnou dovednost až pětkrát; ostatní povolání jen jednou. To mu zaručí další specializaci s danou zbraní. Pamatuj si, že postava může používat libovolnou zbraň dostupnou jejímu povolání, ať už v ní má či nemá dovednostní body. Samozřejmě, pokud útočí se zbraní, s níž nemá dovednost, bude mít postih k hodu na útok.
-
-Tabulka dovednostních bodů:
-
-{0}~
 @cg.about_fighter = ~BOJOVNÍK: Bojovník je válečník, šermíř, voják a rváč. Žije či umírá podle svých znalostí zbraní a taktiky. Bojovníky nalezneš na čele každé bitvy, jak se tváří v tvář potýkají s příšerami a zloduchy. Dobrý bojovník musí být silný a zdravý, pokud chce mít naději, že přežije.
 
 VLASTNOSTI POVOLÁNÍ:

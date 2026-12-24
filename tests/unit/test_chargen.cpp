@@ -452,7 +452,7 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   CHECK(str("sent") == "assassin 2 10 Vesh 9 9 5 4 2 -6 0 8 0 0 1 0 1 7 10,10,10,10   57" && str(at) == "" && str("pstfCg.done") == "0");
   run("function Infinity_FetchString() return ' A: one.\\nB\\n\\226\\128\\148 c\\n\\226\\128\\148 d\\nMin: 9\\nMax: 18' end");
   CHECK(str("pstfCgRef(1)") == "A: one.\n\nB\n\xE2\x80\x94 c\n\xE2\x80\x94 d\n\nMin: 9\n\nMax: 18");
-  // a class, the intro and the weapon skills are our own texts, in every language; an alignment is Torment's line without its name again
+  // a class and the intro are our own texts, in every language; an alignment is Torment's line without its name again
   CHECK(str("pstfCgAboutClass(4) .. pstfCgIntro()") == "cg.about_priestcg.intro");
   run("function Infinity_FetchString() return 'Lawful Good. \\n\\nLawful Good characters believe in order.' end");
   CHECK(str("pstfCgAboutAlign(1)") == "Lawful Good characters believe in order.");
@@ -461,9 +461,9 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   run("function Infinity_FetchString() return 'A first paragraph much longer than any alignment name could be.\\nAnd a second.' end");
   CHECK(str("pstfCgAboutAlign(1)") == "A first paragraph much longer than any alignment name could be.\n\nAnd a second.");
   run("function Infinity_FetchString(n) return 'slot' .. n end pstfCg.screen = 'skills' pstfCg.cls = 2");
-  CHECK(str("pstfCgPointsAbout()") == "cg.about_skills + slot69259\n++ slot69260");
+  CHECK(str("pstfCgPointsAbout() .. token.DOTS2 .. '|' .. token.DOTS3") == "slot68886++ slot69260|");
   run("pstfCg.cls = 1");
-  CHECK(str("pstfCgPointsAbout()") == "cg.about_skills + slot69259\n++ slot69260\n+++ slot69261");
+  CHECK(str("pstfCgPointsAbout() .. token.DOTS3") == "slot68886+++ slot69261");
   run("pstfCg.screen = 'abilities' pstfCgAt(3)");
   CHECK(str("string.sub(pstfCgPointsAbout(), 1, 15)") == "cg.about_con\n\nc");
   lua_close(L);

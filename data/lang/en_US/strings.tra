@@ -502,11 +502,6 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.about_con = ~CONSTITUTION
 
 This ability score represents your physique, hardiness and state of health. A high Constitution gives you more hit points.~
-@cg.about_skills = ~You have been given proficiencies to start your character with. These represent the ability to effectively use weapons. You may choose from any of the proficiencies available to your character class. A Fighter can choose the same proficiency up to five times; the other classes only once. This grants additional levels of specialization with that weapon. Keep in mind that a character can use any weapon available to their class whether they are proficient with it or not. However, a character who attacks with a weapon they are not proficient with suffers a penalty to their attack roll.
-
-Proficiency Slot Table:
-
-{0}~
 @cg.about_fighter = ~FIGHTER: The Fighter is a champion, swordsman, soldier, and brawler who lives or dies by their knowledge of weapons and tactics. Fighters can be found at the front of any battle, contesting toe-to-toe with monsters and villains. A good Fighter needs to be strong and healthy if they hope to survive.
 
 CLASS FEATURES:

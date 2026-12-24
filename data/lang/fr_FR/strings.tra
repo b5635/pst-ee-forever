@@ -497,11 +497,6 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @cg.about_con = ~CONSTITUTION
 
 Cette caractéristique représente votre physique, votre endurance et votre état de santé. Une Constitution élevée vous donne plus de points de vie.~
-@cg.about_skills = ~Vous avez reçu des compétences avec lesquelles votre personnage commence. Elles représentent sa capacité à manier efficacement les armes. Vous pouvez choisir parmi toutes les compétences accessibles à la classe de votre personnage. Un Guerrier peut choisir la même compétence jusqu'à cinq fois ; les autres classes une seule fois. Cela lui accorde des niveaux de spécialisation supplémentaires avec cette arme. N'oubliez pas qu'un personnage peut utiliser toute arme permise à sa classe, qu'il soit compétent ou non. Cependant, un personnage qui attaque avec une arme dans laquelle il n'est pas compétent subit un malus à son jet d'attaque.
-
-Table des points de compétence :
-
-{0}~
 @cg.about_fighter = ~GUERRIER : Le Guerrier est un champion, un bretteur, un soldat et un bagarreur qui vit ou meurt selon sa connaissance des armes et de la tactique. On trouve les Guerriers au premier rang de toutes les batailles, affrontant monstres et scélérats au corps à corps. Un bon Guerrier doit être fort et en bonne santé s'il espère survivre.
 
 CARACTÉRISTIQUES DE LA CLASSE :
