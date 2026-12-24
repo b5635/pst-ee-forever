@@ -18,7 +18,7 @@ foreach ($hero in $Only) { foreach ($test in $Tests) {
   $lua = Join-Path $dir "$test.lua"
   [IO.File]::WriteAllText($lua, "pstfHero = '$hero'`npstfShots = '$($dir -replace '\\', '/')'`n" + [IO.File]::ReadAllText((Join-Path $root "tests\ingame\$test.lua")))
   # each start in a PowerShell of its own (test_chargen_save.ps1)
-  $cmd = "Set-Location '$root'; .\tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0','dev.starting_gear=1' -Run { .\tools\launch.ps1 -Save 000000126 -Lua '$lua' " +
+  $cmd = "Set-Location '$root'; .\tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=1','party.size=9','dev.starting_gear=1' -Run { .\tools\launch.ps1 -Save 000000126 -Lua '$lua' " +
     "-Env @{ PSTF_DLG_TEST = '1'; PSTF_TBC_NOFIGHT = '1'; PSTF_FEEDBACK_LOG = '1'; PSTF_CMD_DIR = '$dir'; PSTF_SHOT_DIR = '$dir'; PSTF_SHOT_EVERY_MS = '$Every' } -Until '${test}: ok|TEST FAIL|CRASH \(' -Close -Timeout 110 }"
   for ($w = 0; $w -lt 30 -and (Get-Process Torment -ErrorAction SilentlyContinue); ++$w) { Start-Sleep 1 }   # the last one is still closing
   $out = powershell -NoProfile -ExecutionPolicy Bypass -Command $cmd

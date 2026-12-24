@@ -95,6 +95,7 @@ bool OnCastStart(const engine::CastStart& c, char chant[9]) {
   a.gender = c.gender;
   a.main_character = IsMain(c.id);
   a.own_voice = OwnCastVoice(c.voices);
+  a.made = MadeCharacter(engine::ScriptName(c.id).c_str());
   const ChantSkip skip = ChantFor(a, chant);
   if (skip != ChantSkip::None) {
     ++g_skips[static_cast<int>(skip)];
@@ -250,6 +251,7 @@ int __cdecl LuaChantFor(engine::LuaState* L) {
   a.casting_time = static_cast<int>(engine::LuaNumberArg(L, 4, 5));
   a.gender = static_cast<int>(engine::LuaNumberArg(L, 5, 1));
   a.main_character = MainCharacter(engine::LuaStringArg(L, 6).c_str(), false);
+  a.made = MadeCharacter(engine::LuaStringArg(L, 6).c_str());
   a.own_voice = engine::LuaNumberArg(L, 7, 0) != 0;
   char out[9];
   const ChantSkip s = ChantFor(a, out);

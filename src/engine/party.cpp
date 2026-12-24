@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// 8-member party: engine adapter. See engine/party_layout.h for the layout and evidence.
+// Big party (up to nine): engine adapter. See engine/party_layout.h for the layout and evidence.
 #include "engine/party.h"
 
 #include <cstdio>
@@ -9,7 +9,9 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/patch_math.h"
+#include "engine/net_link.h"
 #include "engine/party_layout.h"
+#include "engine/party_net.h"
 #include "engine/sprite_ptr.h"
 #include "engine/sprites.h"
 #include "engine/symbols.h"
@@ -33,8 +35,8 @@ uint8_t* GamePtr() {
 }
 
 // CAIScriptFile::ParseResponseString(file, CString* text) called by CGameDialogReply::Pick with a copy of the
-// reply's action text: a FullHeal(Player1)..FullHeal(Player6) series gets members 7 and 8 (portrait slots
-// 6/7, as Player6 = slot 5) by script name before the engine parses it.
+// reply's action text: a FullHeal(Player1)..FullHeal(Player6) series gets members 7 to 9 (portrait slots
+// 6 to 8, as Player6 = slot 5) by script name before the engine parses it.
 uint64_t __fastcall PickParse(void* file, uint64_t* text) {
   uint8_t* game = GamePtr();
   const char* t = text ? *reinterpret_cast<const char* const*>(text) : nullptr;
@@ -56,7 +58,7 @@ uint64_t __fastcall PickParse(void* file, uint64_t* text) {
       const size_t p = party::detail::FindPlayer(in, 6);
       const size_t a = in.rfind('\n', p) == std::string::npos ? 0 : in.rfind('\n', p) + 1;
       const size_t e = in.find_first_of("\r\n", p);
-      Log("party: dialogue action %s also runs for members 7-8 (%s): %d lines added",
+      Log("party: dialogue action %s also runs for members 7-9 (%s): %d lines added",
           in.substr(a, (e == std::string::npos ? in.size() : e) - a).c_str(), who.c_str(), added);
     }
   }
@@ -87,7 +89,7 @@ uint64_t __fastcall GameMarshal(uint8_t* game, void* data, void* size, uint64_t 
   return g_marshal(game, data, size, flag);
 }
 
-PartyLayout g_layout{sym::party::kOldFixed, sym::party::kOldOrder, sym::party::kCount, 6};
+PartyLayout g_layout{sym::party::kOldFixed, sym::party::kOldOrder, sym::party::kCount, 6, 6};
 
 const sym::Symbol* Find(uint32_t rva) {
   for (const auto& s : sym::kAll)
@@ -108,7 +110,7 @@ using CtorFn = uint8_t*(__fastcall*)(uint8_t*);
 CtorFn g_ctor = nullptr;
 uint8_t* __fastcall GameCtor(uint8_t* self) {
   uint8_t* r = g_ctor(self);
-  if (self) ClearNewSlots(self, 0);
+  if (self) ClearNewSlots(self, 0), ClearNewSettings(self);
   return r;
 }
 
@@ -121,23 +123,23 @@ uint64_t __fastcall DestroyGame(uint8_t* self, uint64_t a, uint64_t b) {
   return r;
 }
 
-// CMultiplayerSettings::GetCharacterControlledByPlayer(this, slot): its i32[6]; slots 6..7 = slot 0
-// (single player: one player controls everyone).
+// CMultiplayerSettings::GetCharacterControlledByPlayer(this, slot): outside a session one player controls everyone,
+// slots 6..8 = slot 0.
 using CtrlFn = int64_t(__fastcall*)(uint8_t*, int32_t);
 CtrlFn g_ctrl = nullptr;
-int64_t __fastcall GetControlled(uint8_t* self, int32_t slot) { return g_ctrl(self, slot >= 6 ? 0 : slot); }
+int64_t __fastcall GetControlled(uint8_t* self, int32_t slot) { return g_ctrl(self, slot >= 6 && !NetConnected() ? 0 : slot); }
 
-// memset(entry5, 0, 0x160) in CInfGame::Marshal: entries 6..7 (0x168 apart) get zeroed with it.
+// memset(entry5, 0, 0x160) in CInfGame::Marshal: entries 6..8 (0x168 apart) get zeroed with it.
 void* __fastcall MarshalMemset(uint8_t* entry5, int value, size_t n) {
   std::memset(entry5, value, n);
-  std::memset(entry5 + 0x168, 0, 2 * 0x168);
+  std::memset(entry5 + 0x168, 0, (sym::party::kMax - 6) * 0x168);
   return entry5;
 }
 
 // CAIGroup::GetOffsets(this, formation, angle, party): for party moves (party != 0) it allocates
-// max(this+0x20 selected count, 7) points; the size patch doubles the buffer. Point 7 (the 8th member):
-// with [party] formation8 our table point, rotated by the engine's RotateOffsets with the same angle
-// (formations 0..11); else, for a party move with fewer than 8 selected, 6 + (6 - 4).
+// max(this+0x20 selected count, 7) points; the size patch doubles the buffer. Points 7 and 8 (members
+// 8 and 9): with [party] formation8 our table points, rotated by the engine's RotateOffsets with the same angle
+// (formations 0..11); else, for a party move with fewer selected, the row goes on (ExtendFormation).
 using OffsetsFn = int32_t*(__fastcall*)(uint8_t*, int16_t, int16_t, uint8_t);
 using FacingsFn = int16_t*(__fastcall*)(uint8_t*, int16_t, int16_t);
 using RotateFn = void(__fastcall*)(int32_t*, int16_t, int16_t);
@@ -153,12 +155,13 @@ int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle,
     const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
     const int floor = party ? 7 : 1;
     const int have = selected > floor ? (selected > 255 ? 255 : selected) : floor;  // the engine's v8 (u8)
-    // Room for point 7: a party move's buffer is doubled (>= 14 points), a plain move's holds `have`.
-    const bool room = party ? true : have >= sym::party::kMax;
-    if (g_formation8 && g_rotate && room && party::HasFormation8(formation)) {
-      party::Formation8Point(formation, &pts[14], &pts[15]);
-      g_rotate(&pts[14], 1, angle);
-      ++g_form8_points;
+    if (g_formation8 && g_rotate && party::HasFormation8(formation)) {
+      // Room: a party move's buffer is doubled (>= 14 points), a plain move's holds `have`.
+      for (int i = party::kTablePoints; i < sym::party::kMax && (party || i < have); ++i) {
+        party::ExtraPoint(formation, i, &pts[2 * i], &pts[2 * i + 1]);
+        g_rotate(&pts[2 * i], 1, angle);
+        ++g_form8_points;
+      }
     } else if (party && have < sym::party::kMax) {
       party::ExtendFormation(pts, have);
     }
@@ -166,13 +169,15 @@ int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle,
   return pts;
 }
 
-// CAIGroup::GetFacings(this, formation, angle): int16[selected]; the 8th gets our table facing.
+// CAIGroup::GetFacings(this, formation, angle): int16[selected]; the 8th and 9th get our table facing.
 int16_t* __fastcall GetFacings(uint8_t* group, int16_t formation, int16_t angle) {
   int16_t* f = g_facings(group, formation, angle);
-  if (f && group && g_formation8 && g_rotate && party::HasFormation8(formation) &&
-      *reinterpret_cast<const int32_t*>(group + 0x20) >= sym::party::kMax) {
-    f[7] = party::Formation8Facing(formation, angle);
-    ++g_form8_faces;
+  if (f && group && g_formation8 && g_rotate && party::HasFormation8(formation)) {
+    const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
+    for (int i = party::kTablePoints; i < sym::party::kMax && i < selected; ++i) {
+      f[i] = party::ExtraFacing(formation, i, angle);
+      ++g_form8_faces;
+    }
   }
   return f;
 }
@@ -206,6 +211,15 @@ bool FormationTablesMatch(int* bad) {
 
 const PartyLayout& Party() { return g_layout; }
 
+void SetPartyLimit(int n) {
+  n = n < 6 ? 6 : n > g_layout.max ? g_layout.max : n;
+  if (g_layout.max <= 6 || n == g_layout.limit) return;
+  const uint8_t b = static_cast<uint8_t>(n);
+  if (!WriteBytesAt(sym::kRvaPartyFullByte, &b, 1)) return;
+  g_layout.limit = n;
+  Log("party: the party is full at %d members", n);
+}
+
 std::string PartyDump() {
   const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
   const uint64_t game = chitin ? *reinterpret_cast<const uint64_t*>(chitin + sym::kOffChitinGame) : 0;
@@ -213,7 +227,7 @@ std::string PartyDump() {
   const auto* g = reinterpret_cast<const uint8_t*>(game);
   const PartyLayout& L = g_layout;
   char b[64];
-  std::snprintf(b, sizeof b, "max=%d count=%d order=", L.max, *reinterpret_cast<const int16_t*>(g + L.count_off));
+  std::snprintf(b, sizeof b, "max=%d count=%d order=", L.limit, *reinterpret_cast<const int16_t*>(g + L.count_off));
   std::string out = b;
   for (int pass = 0; pass < 2; ++pass) {
     const uint32_t off = pass == 0 ? L.order_off : L.fixed_off;
@@ -509,7 +523,7 @@ int GroupMove(int x, int y, int formation) {
 
 // CBaldurChitin screen pointers (lin CBaldurChitin::Init 157800: this[554] inventory, this[557] map; win
 // 140140D10 stores them at +0x1100 / +0x1118; win CGameSprite::AIUpdateWalk 1403B80F3 reads the map at
-// +0x1118). Cache offsets: party_patches.tsv (CScreenInventory pile +0x6F0/flag +0x708 -> +0x7D8/+0x7F8;
+// +0x1118). Cache offsets: party_patches.tsv (CScreenInventory pile +0x6F0/flag +0x708 -> +0x7D8/+0x7FC;
 // CScreenMap markers +0x918 -> +0x984, 12 bytes: pos qword, id; count u16 +0x960; dirty mask +0x964).
 std::string ScreenCaches() {
   const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
@@ -517,9 +531,9 @@ std::string ScreenCaches() {
   const auto* inv = *reinterpret_cast<const uint8_t* const*>(chitin + 0x1100);
   const auto* map = *reinterpret_cast<const uint8_t* const*>(chitin + 0x1118);
   if (!inv || !map) return "";
-  const bool on = Party8();
-  const int n = on ? 8 : 6;
-  const uint32_t marker = on ? 0x984 : 0x918, pile = on ? 0x7D8 : 0x6F0, flag = on ? 0x7F8 : 0x708;
+  const bool on = BigParty();
+  const int n = Party().max;
+  const uint32_t marker = on ? 0x984 : 0x918, pile = on ? 0x7D8 : 0x6F0, flag = on ? 0x7FC : 0x708;
   char b[64];
   const int count = *reinterpret_cast<const uint16_t*>(map + 0x960);
   std::snprintf(b, sizeof b, "map count=%d ids=", count);
@@ -550,7 +564,7 @@ bool UnselectAll() {
   return true;
 }
 
-bool InstallParty8() {
+bool InstallBigParty() {
   uint32_t bad = 0;
   if (const char* why = party::CheckTables(&bad)) {
     Log("party: site table inconsistent at %llX: %s; party module off",
@@ -563,7 +577,7 @@ bool InstallParty8() {
   const sym::Symbol* mset = Find(sym::kRvaMarshalMemsetCall);
   const sym::Symbol* offs = Find(sym::kRvaGetOffsets);
   if (!ctor || !destroy || !ctrl || !mset || !offs || !CheckSymbol(*ctor) || !CheckSymbol(*destroy) ||
-      !CheckSymbol(*ctrl) || !CheckSymbol(*mset) || !CheckSymbol(*offs)) {
+      !CheckSymbol(*ctrl) || !CheckSymbol(*mset) || !CheckSymbol(*offs) || !PartyNetFits()) {
     Log("party: hook symbols differ from the manifest; party module off");
     return false;
   }
@@ -577,6 +591,7 @@ bool InstallParty8() {
   g_ctor = reinterpret_cast<CtorFn>(RedirectCall(*ctor, reinterpret_cast<void*>(&GameCtor)));
   g_destroy = reinterpret_cast<DestroyFn>(InlineHook(*destroy, 15, reinterpret_cast<void*>(&DestroyGame)));
   g_ctrl = reinterpret_cast<CtrlFn>(InlineHook(*ctrl, 6, reinterpret_cast<void*>(&GetControlled)));
+  const bool net_ok = InstallPartyNet();
   const bool mset_ok = RedirectCall(*mset, reinterpret_cast<void*>(&MarshalMemset)) != 0;
   g_offsets = reinterpret_cast<OffsetsFn>(InlineHook(*offs, 10, reinterpret_cast<void*>(&GetOffsets)));
   if (g_formation8) {
@@ -584,21 +599,21 @@ bool InstallParty8() {
     const sym::Symbol* rot = Find(sym::kRvaRotateOffsets);
     int tbad = -1;
     if (!face || !rot || !CheckSymbol(*face) || !CheckSymbol(*rot)) {
-      Log("party: formation8: GetFacings/RotateOffsets differ from the manifest; the 8th member keeps the engine's rule");
+      Log("party: formation8: GetFacings/RotateOffsets differ from the manifest; members 8 and 9 keep the engine's rule");
     } else if (!FormationTablesMatch(&tbad)) {
-      Log("party: formation8: engine formation table %d differs from ours; the 8th member keeps the engine's rule", tbad);
+      Log("party: formation8: engine formation table %d differs from ours; members 8 and 9 keep the engine's rule", tbad);
     } else {
       g_facings = reinterpret_cast<FacingsFn>(InlineHook(*face, 11, reinterpret_cast<void*>(&GetFacings)));
       if (g_facings) g_rotate = reinterpret_cast<RotateFn>(Va(rot->rva));
-      Log("party: formation8 %s: 8-point formations (8th point and facing from our tables)",
+      Log("party: formation8 %s: 9-point formations (points 8 and 9 and their facings from our tables)",
           g_facings ? "on" : "FAILED (GetFacings hook)");
     }
   } else {
-    Log("party: formation8 off in ini: the 8th member keeps the engine's rule");
+    Log("party: formation8 off in ini: members 8 and 9 keep the engine's rule");
   }
-  if (!g_ctor || !g_destroy || !g_ctrl || !mset_ok || !g_offsets) {
-    // The sites are already written; without the ctor hook slots 6..7 would hold heap garbage.
-    Log("party: FATAL hook install failed after patching (ctor %p destroy %p ctrl %p)", g_ctor, g_destroy, g_ctrl);
+  if (!g_ctor || !g_destroy || !g_ctrl || !mset_ok || !g_offsets || !net_ok) {
+    // The sites are already written; without the ctor hook slots 6..8 would hold heap garbage.
+    Log("party: FATAL hook install failed after patching (ctor %p destroy %p ctrl %p net %d)", g_ctor, g_destroy, g_ctrl, net_ok);
     return false;
   }
   const sym::Symbol* marshal = Find(sym::kRvaGameMarshal);
@@ -612,14 +627,14 @@ bool InstallParty8() {
   } else if (parse && parsed && CheckSymbol(*parse) && CheckSymbol(*parsed)) {
     static const uint8_t kNop7[] = {0x0F, 0x1F, 0x80, 0x00, 0x00, 0x00, 0x00};  // parse again on every pick
     if (PatchCode(*parsed, kNop7, sizeof kNop7)) g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
-    Log("party: player_series %s", g_parse ? "on: dialogue Player1..6 series also run for members 7-8"
+    Log("party: player_series %s", g_parse ? "on: dialogue Player1..6 series also run for members 7-9"
                                            : "FAILED (CGameDialogReply::Pick call)");
   } else {
     Log("party: player_series off: CGameDialogReply::Pick differs from the manifest");
   }
   SetManifestRewrite(&party::RewriteBytes);
-  g_layout = {sym::party::kNewFixed, sym::party::kNewOrder, sym::party::kCount, sym::party::kMax};
-  Log("party: 8-member party on: %d sites + patches applied, arrays at +0x%X/+0x%X, CInfGame 0x%X bytes", n,
+  g_layout = {sym::party::kNewFixed, sym::party::kNewOrder, sym::party::kCount, sym::party::kMax, sym::party::kMax};
+  Log("party: big party on (%d slots): %d sites + patches applied, arrays at +0x%X/+0x%X, CInfGame 0x%X bytes", sym::party::kMax, n,
       sym::party::kNewFixed, sym::party::kNewOrder, sym::party::kNewSize);
   return true;
 }

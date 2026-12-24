@@ -3,6 +3,7 @@
 import ast
 import re
 import struct
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,20 @@ def test_menu_sizes_equal_the_art():
     used = {n: (int(w), int(h)) for w, h, n in found}
     assert len(art) == 5
     assert used == art
+
+
+def test_thief_points_are_the_games():
+    """A thief made at kStartLevel has what THIEFSKL.2DA gives: START_POINTS, then LEVEL_POINTS for each level after the first."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import ieres
+    table = ieres.read("THIEFSKL", "2DA")
+    if not table:
+        pytest.skip("no game installed")
+    start, level = next(map(int, ln.split()[1:3]) for ln in table.decode("latin-1").splitlines() if ln.split()[:1] == ["THIEF"])
+    rules = (ROOT / "src/modules/chargen/chargen_rules.h").read_text(encoding="utf-8")
+    made_at = int(re.search(r"kStartLevel = (\d+)", rules).group(1))
+    per = int(re.search(r"kThiefPoints = (\d+) \* \(kStartLevel - 1\)", rules).group(1))
+    assert per * (made_at - 1) == start + level * (made_at - 1) == 40
 
 
 def test_every_picture_is_there():

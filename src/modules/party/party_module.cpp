@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Module: 8-member party (TNO + all seven companions). Ini [party] enabled=1, size=8; off = vanilla
+// Module: big party (up to nine: TNO, all seven companions and one more). Ini [party] enabled=1, size=7..9; off = vanilla
 // (nothing patched). The engine keeps its own rules: joining, leaving, scripts and saves run the
-// engine's code with its party arrays moved and grown to 8 (engine/party.cpp, docs/PARTY8_PLAN.md).
+// engine's code with its party arrays moved and grown to nine (engine/party.cpp, docs/PARTY8_PLAN.md).
+// Multiplayer ([mp] enabled) always has the nine slots, so that every PC can hold the host's party; how many
+// members the party takes is then the host's number (net rule "party.size").
 #include "modules/party/party_module.h"
 
+#include <algorithm>
 #include <string>
 
 #include "core/live_options.h"
 #include "core/log.h"
+#include "core/tick.h"
 #include "engine/dialog.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "engine/party.h"
+#include "engine/party_net.h"
+#include "engine/party_layout.h"
 #include "engine/save_portraits.h"
 #include "engine/ui_point.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/net/net_bus.h"
 #include "modules/party/pick_party.h"
 #include "modules/party/save_list.h"
 #include "modules/tbc/ui_layout.h"
@@ -22,7 +29,7 @@
 namespace pstf::party {
 namespace {
 
-// PSTF_Party() -> "max=8 count=N order=... fixed=..." (party ids by order and by portrait slot).
+// PSTF_Party() -> "max=9 count=N order=... fixed=..." (party ids by order and by portrait slot).
 int __cdecl LuaParty(engine::LuaState* L) {
   const std::string s = engine::PartyDump();
   Log("lua: PSTF_Party -> %s", s.c_str());
@@ -94,7 +101,7 @@ int __cdecl LuaUnselectAll(engine::LuaState* L) {
 }
 
 // PSTF_ScreenCaches() -> "map count=N ids=.. mask=X inv sel=S piles=.. flags=.." (map markers and the
-// inventory ground-pile cache, 8 slots each with the layout on).
+// inventory ground-pile cache, 9 slots each with the layout on).
 int __cdecl LuaScreenCaches(engine::LuaState* L) {
   const std::string s = engine::ScreenCaches();
   Log("lua: PSTF_ScreenCaches -> %s", s.c_str());
@@ -133,27 +140,26 @@ int __cdecl LuaBanter(engine::LuaState* L) {
   return 1;
 }
 
-// Reform Party: seven portrait slots, one per companion (the Nameless One cannot be removed, so he is not listed; with all
-// seven companions in the party nobody is left to ask to join).
-constexpr int kPickSlots = 7;
+// Reform Party: up to nine portrait slots (the Nameless One cannot be removed, so he is not listed; eight others and one who
+// asks to join).
 std::string PickTransform(const std::string& ui) {
   std::string why;
-  std::string out = PickPartyLayout(ui, kPickSlots, &why);
-  if (why.empty()) Log("party: Reform Party menu has %d portrait slots", kPickSlots);
+  std::string out = PickPartyLayout(ui, &why);
+  if (why.empty()) Log("party: Reform Party menu has %d portrait slots", kPickMaxSlots);
   else Log("party: Reform Party menu left as it is: %s", why.c_str());
   return out;
 }
 
-// The engine's own bottom bar with eight portraits (the BG3 layout has its own column of eight).
+// The engine's own bottom bar with up to nine portraits (the BG3 layout has its own column).
 std::string BarTransform(const std::string& ui) {
   std::string why;
-  std::string out = tbc::ClassicBar8(ui, &why);
-  if (why.empty()) Log("party: bottom bar has 8 portrait slots");
+  std::string out = tbc::ClassicBarBig(ui, &why);
+  if (why.empty()) Log("party: bottom bar has %d portrait slots", tbc::kBarSlots);
   else Log("party: bottom bar left as it is: %s", why.c_str());
   return out;
 }
 
-// The save and load lists show portraits 7 and 8 (the rows' data: engine/save_portraits.cpp).
+// The save and load lists show portraits 7 to 9 (the rows' data: engine/save_portraits.cpp).
 std::string SaveListTransform(const std::string& ui) {
   std::string why;
   std::string out = SaveListLayout(ui, engine::Party().max, &why);
@@ -170,8 +176,29 @@ int __cdecl LuaMoveItem(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_PartyLimit([n]) -> how many members the party takes now (n: this PC's own number; the menus ask every frame, no log line).
+int g_own_limit = 6;
+int __cdecl LuaPartyLimit(engine::LuaState* L) {
+  const int n = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
+  if (n >= 6 && n <= engine::Party().max) g_own_limit = n, net::SetRule("party.size", n);
+  engine::LuaPushNumber(L, engine::Party().limit);
+  return 1;
+}
+
+// PSTF_PartyNet() -> the big party's part of the multiplayer messages and the settings' nine slots (engine/party_net.h).
+int __cdecl LuaPartyNet(engine::LuaState* L) {
+  const std::string s = engine::PartyNetState();
+  Log("lua: PSTF_PartyNet -> %s", s.c_str());
+  engine::LuaPushString(L, s.c_str());
+  return 1;
+}
+
+// In a multiplayer game the host's number counts (a guest that has not heard it yet keeps its own).
+void LimitTick(uint64_t) { engine::SetPartyLimit(net::Rule("party.size", g_own_limit)); }
+
 void LiveParty(std::string_view id, int v) {
-  if (id == "party.formation8") engine::SetFormation8(v != 0);
+  if (id == "party.size") g_own_limit = v < 6 ? 6 : v, net::SetRule("party.size", g_own_limit);
+  else if (id == "party.formation8") engine::SetFormation8(v != 0);
   else if (id == "party.player_series") engine::SetPlayerSeries(v != 0);
   Log("party: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
@@ -179,13 +206,19 @@ void LiveParty(std::string_view id, int v) {
 }  // namespace
 
 void InstallParty(const IniMap& ini) {
-  if (!IniBool(ini, "party.enabled", false) || IniInt(ini, "party.size", 6) < 8) {
-    Log("party: 8-member party disabled in ini");
+  const bool wanted = IniBool(ini, "party.enabled", false) && IniInt(ini, "party.size", 6) > 6;
+  if (!wanted && !IniBool(ini, "mp.enabled", false)) {
+    Log("party: big party disabled in ini");
     return;
   }
+  g_own_limit = wanted ? std::min(IniInt(ini, "party.size", 6), sym::party::kMax) : 6;
   engine::SetFormation8(IniBool(ini, "party.formation8", true));
   engine::SetPlayerSeries(IniBool(ini, "party.player_series", true));
-  if (!engine::InstallParty8()) return;
+  if (!engine::InstallBigParty()) return;
+  engine::SetPartyLimit(g_own_limit);
+  net::SetRule("party.size", g_own_limit);
+  if (!AddTickHandler(&LimitTick, "party size")) Log("party: no tick: a guest keeps its own party size");
+  if (wanted) RegisterLive("party.size", &LiveParty);
   engine::AddMenuTransform(&PickTransform);
   if (engine::InstallSavePortraits()) engine::AddMenuTransform(&SaveListTransform);
   else Log("party: save and load lists keep six portraits: the engine's list code differs from the manifest");
@@ -193,6 +226,8 @@ void InstallParty(const IniMap& ini) {
   else Log("party: the bottom bar's buttons stay in place: the menu item lookup differs from the manifest");
   if (engine::Formation8Hooked()) RegisterLive("party.formation8", &LiveParty);
   if (engine::PlayerSeriesHooked()) RegisterLive("party.player_series", &LiveParty);
+  dev::AddLuaFunction("PSTF_PartyLimit", &LuaPartyLimit);
+  dev::AddLuaFunction("PSTF_PartyNet", &LuaPartyNet);
   dev::AddLuaFunction("PSTF_PartySeries", &LuaPartySeries);
   dev::AddLuaFunction("PSTF_DlgSpeaker", &LuaDlgSpeaker);
   dev::AddLuaFunction("PSTF_Banter", &LuaBanter);
@@ -207,9 +242,9 @@ void InstallParty(const IniMap& ini) {
 }
 
 void InstallPartyBar() {
-  if (!engine::Party8()) return;
+  if (!engine::BigParty()) return;
   if (!engine::InstallMenuHook()) {
-    Log("party: no menu hook: portraits 7 and 8 do not show in the bottom bar and Reform Party");
+    Log("party: no menu hook: portraits 7 to 9 do not show in the bottom bar and Reform Party");
     return;
   }
   engine::AddMenuTransform(&BarTransform);

@@ -90,6 +90,8 @@ bug: please report it), and long texts show where a translation will run out of 
   The comments of `data/pst_forever.ini` are `ini.<section>.<key>` (a key without its own comment shares the one above).
 - After adding or changing English text: `build\Release\pstf_tests.exe --write-lang` (the unit test
   `text: data/lang/en_US/strings.tra is the complete current list` fails until it is run), and commit the list.
-  When a text's meaning changes, translations keep the old wording until updated: `git diff` of
-  `data/lang/en_US/strings.tra` shows translators what changed.
+- Then translate the new or changed text in every folder of `data/lang`, in the same commit. `lang.py update LANG` puts the
+  new keys in place, `lang.py aligned` records that all languages say what the English says now (`tools/lang_aligned.tsv`).
+  `python -m pytest tests/tools/test_lang.py -q` fails and names the keys until both are done. Where the game has its own
+  word for something (a spell, a class, an ability), use the word from that language's `dialog.tlk`.
 - Log lines, the combat log and the ini file itself stay English.

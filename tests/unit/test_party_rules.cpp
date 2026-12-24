@@ -120,68 +120,36 @@ static int Count(const std::string& s, const std::string& what) {
   return n;
 }
 
-TEST_CASE("party pick: Reform Party keeps the engine's slots and moves the buttons right") {
-  const std::string ui = PickMenu();
-  std::string why = "x";
-  const std::string out = party::PickPartyLayout(ui, 7, &why);
-  CHECK(why.empty());
-  for (int k = 0; k < 7; ++k) {
-    const std::string n = "(" + std::to_string(k) + ")";
-    CHECK_MSG(Count(out, "getPickBackground" + n + "\"") == 1, n.c_str());
-    CHECK_MSG(Count(out, "GetPickPartyPortrait" + n) == 1, n.c_str());
-    CHECK_MSG(Count(out, "OnPickPartyPortraitButtonClick" + n) == 1, n.c_str());
-    CHECK_MSG(Count(out, "IsPickPartySpriteDead" + n) == 1, n.c_str());
-    CHECK_MSG(Count(out, "getPickEmptySlotGlow" + n) == 1, n.c_str());
-    // the engine's six slots stay exactly where the engine put them; the extra ones continue its last step
-    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7)) + " 5 80 63") == 1, n.c_str());
-    CHECK_MSG(Count(out, "area " + std::to_string(party::PickSlotX(k, 7) + 2) + " 7 76 59") == 1, n.c_str());
-  }
-  CHECK(Count(out, "GetPickPartyPortrait(7)") == 0);  // no eighth (joiner) slot: it could only stand empty
-  CHECK(party::PickSlotX(0, 7) == 252 && party::PickSlotX(5, 7) == 669 && party::PickSlotX(6, 7) == 753);
-  CHECK(party::PickSlotX(7, 8) == 837);
-  // the row ends at 833, so the buttons, the menu and the panel follow: the engine's own gap (96) and margin (34)
-  CHECK(party::PickRowEnd(7) == 833 && party::PickButtonX(7) == 929 && party::PickMenuW(7) == 1108);
-  CHECK(party::PickRowEnd(8) == 917 && party::PickButtonX(8) == 1013 && party::PickMenuW(8) == 1192);
-  CHECK(party::PickRowEnd(6) == 749 && party::PickButtonX(6) == 845 && party::PickMenuW(6) == 1024);  // the vanilla menu
-  CHECK(Count(out, "size 1108 85") == 1 && Count(out, "size 1024 85") == 0);
-  // all four SHRTBUTT buttons (Remove, Done, and the confirm pair) move to 929, the panel and text re-center on the row
-  CHECK(Count(out, "area 929 3 145 39") == 2 && Count(out, "area 929 40 145 39") == 2);
-  CHECK(Count(out, "area 845 3 145 39") == 0 && Count(out, "area 845 40 145 39") == 0);
-  CHECK(Count(out, "area 240 1 601 83") == 1);   // the confirm panel: row end + 8 - its left edge
-  CHECK(Count(out, "area 257 72 586 10") == 1);  // the help text: row centre + 8 - half its width
-  CHECK(Count(out, "area 286 7 508 73") == 1);   // the confirm text: row centre - 2 - half its width
-  // the slot 6 button comes before the Remove button, and the next menu is untouched
-  CHECK(out.find("OnPickPartyPortraitButtonClick(6)") < out.find("area 929"));
-  CHECK(out.substr(out.find("name 'NEXT'")) == ui.substr(ui.find("name 'NEXT'")));
-  std::string head = ui.substr(0, ui.find("\tlabel"));
-  party::pick_detail::ReplaceAll(head, "size 1024 85", "size 1108 85");
-  CHECK(out.substr(0, out.find("\tlabel")) == head);
-  // eight: the row, the buttons and the panel grow again the same way
-  const std::string out8 = party::PickPartyLayout(ui, 8, &why);
-  CHECK(why.empty());
-  CHECK(Count(out8, "area 837 5 80 63") == 1 && Count(out8, "area 839 7 76 59") == 1);
-  CHECK(Count(out8, "size 1192 85") == 1 && Count(out8, "area 1013 3 145 39") == 2);
-  CHECK(Count(out8, "area 240 1 685 83") == 1 && Count(out8, "area 299 72 586 10") == 1 && Count(out8, "area 328 7 508 73") == 1);
-  // the engine's own menu with 6, or run twice: as it is
-  CHECK(party::PickPartyLayout(ui, 6, &why) == ui && !why.empty());
-  CHECK(party::PickPartyLayout(out, 7, &why) == out && why == "the menu already has a seventh slot");
-  CHECK(party::PickPartyLayout("menu\n{\n}\n", 7, &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
-}
-
-TEST_CASE("party pick: menus before Reform Party keep their own size") {
+TEST_CASE("party pick: Reform Party gets nine named slots, the rest of the menu stays") {
   const std::string bar =
       "menu\n{\n\tname 'WORLD_ACTIONBAR'\n\talign center bottom\n\tsize 1024 85\n"
       "\tlabel\n\t{\n\t\tarea 0 0 1024 85\n\t}\n}\n";
   const std::string ui = bar + PickMenu();
   std::string why = "x";
-  const std::string out = party::PickPartyLayout(ui, 7, &why);
+  const std::string out = party::PickPartyLayout(ui, &why);
   CHECK(why.empty());
-  CHECK(out.substr(0, bar.size()) == bar);  // the bottom bar is untouched
-  CHECK(Count(out, "size 1024 85") == 1 && Count(out, "size 1108 85") == 1);
-  CHECK(out.find("size 1108 85") > out.find("name 'WORLD_PICKPARTY'"));
+  CHECK(out.substr(0, bar.size()) == bar);  // menus before it are untouched
+  for (int k = 0; k < 9; ++k) {
+    const std::string n = "(" + std::to_string(k) + ")", q = std::to_string(k) + "\"";
+    CHECK_MSG(Count(out, "getPickBackground" + n + "\"") == 1, n.c_str());
+    CHECK_MSG(Count(out, "GetPickPartyPortrait" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "OnPickPartyPortraitButtonClick" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "IsPickPartySpriteDead" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "getPickEmptySlotGlow" + n) == 1, n.c_str());
+    CHECK_MSG(Count(out, "name \"pstfPickBg" + q) == 1 && Count(out, "name \"pstfPickPic" + q) == 1, n.c_str());
+    CHECK_MSG(Count(out, "enabled \"pstfPickShown" + n) == (k < 6 ? 0 : 2), n.c_str());
+  }
+  CHECK(Count(out, "name \"pstfPickBtn") == 4 && Count(out, "name \"pstfPickPanel\"") == 1);
+  CHECK(Count(out, "name \"pstfPickHelp\"") == 1 && Count(out, "name \"pstfPickSure\"") == 1);
+  CHECK(out.find("function pstfPickLayout()") < out.find("name 'WORLD_PICKPARTY'"));
+  CHECK(Count(out, "enabled \"pstfPickLayout()\"") == 1 && Count(out, "`") % 2 == 0);
+  CHECK(out.substr(out.find("name 'NEXT'")) == ui.substr(ui.find("name 'NEXT'")));
+  // run twice, or not the engine's menu: as it is
+  CHECK(party::PickPartyLayout(out, &why) == out && why == "the menu already has a seventh slot");
+  CHECK(party::PickPartyLayout("menu\n{\n}\n", &why) == "menu\n{\n}\n" && why == "no WORLD_PICKPARTY menu");
 }
 
-TEST_CASE("party saves: the save and load rows get portraits 7 and 8") {
+TEST_CASE("party saves: the save and load rows get portraits 7 to 9") {
   std::string ui;
   for (const char* menu : {"LOAD", "SAVE"}) {
     ui += std::string("menu\n{\n\tname '") + menu + "'\n\tlist\n\t{\n\t\tcolumn\n\t\t{\n";
@@ -193,17 +161,17 @@ TEST_CASE("party saves: the save and load rows get portraits 7 and 8") {
     ui += "\t\t}\n\t\tarea -3 80 1024 598\n\t}\n}\n";
   }
   std::string why = "x";
-  const std::string out = party::SaveListLayout(ui, 8, &why);
+  const std::string out = party::SaveListLayout(ui, 9, &why);
   CHECK(why.empty());
-  CHECK(Count(out, "area 513 66 27 27") == 2 && Count(out, "area 541 66 27 27") == 2);  // 28 px apart, both menus
-  for (int k = 0; k < 8; ++k) {
+  CHECK(Count(out, "area 513 66 27 27") == 2 && Count(out, "area 541 66 27 27") == 2 && Count(out, "area 569 66 27 27") == 2);  // 28 px apart, both menus
+  for (int k = 0; k < 9; ++k) {
     const std::string n = std::to_string(k);
     CHECK_MSG(Count(out, "].portrait" + n + "\"") == 2, n.c_str());
     CHECK_MSG(Count(out, "].hasPortrait" + n + "\"") == 2, n.c_str());
   }
-  CHECK(Count(out, "{") == Count(out, "}") && Count(out, "label") == 16);
-  CHECK(out.find("].portrait7\"") < out.find("area -3 80"));  // inside the row
+  CHECK(Count(out, "{") == Count(out, "}") && Count(out, "label") == 18);
+  CHECK(out.find("].portrait8\"") < out.find("area -3 80"));  // inside the row
   CHECK(party::SaveListLayout(ui, 6, &why) == ui && !why.empty());
-  CHECK(party::SaveListLayout(out, 8, &why) == out && why == "the save rows already have a seventh portrait");
-  CHECK(party::SaveListLayout("menu\n{\n}\n", 8, &why) == "menu\n{\n}\n" && !why.empty());
+  CHECK(party::SaveListLayout(out, 9, &why) == out && why == "the save rows already have a seventh portrait");
+  CHECK(party::SaveListLayout("menu\n{\n}\n", 9, &why) == "menu\n{\n}\n" && !why.empty());
 }

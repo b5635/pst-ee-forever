@@ -14,7 +14,9 @@ extern "C" {
 
 #include "mini_test.h"
 #include "modules/chargen/chargen_body.h"
+#include "modules/chargen/chargen_cre.h"
 #include "modules/chargen/chargen_rules.h"
+#include "modules/chargen/chargen_screens.h"
 
 using namespace pstf::chargen;
 
@@ -81,21 +83,55 @@ TEST_CASE("chargen: a short row or a bad number is reported, the rest kept") {
   CHECK(rs.size() == 1 && bad.size() == 3 && rs[0].gender == 2 && rs[0].colours[6] == 6);
 }
 
-TEST_CASE("chargen: point buy from 9, 21 points, 18 at most") {
+TEST_CASE("chargen: abilities are a roll of 75 or more, 3 to 18 each, moved about as the player likes") {
   Build b;
-  CHECK(PointsLeft(b) == 21 && CanRaise(b, kStr) && !CanLower(b, kStr));
-  b.bought[kStr] = 9;
-  CHECK(!CanRaise(b, kStr));  // 18
-  b.bought[kDex] = 9;
-  b.bought[kCon] = 3;
-  CHECK(PointsLeft(b) == 0 && !CanRaise(b, kInt));
   Race r;
   FillStars(&b);
-  CHECK(Problem(b, r).empty());
-  b.bought[kCon] = 2;
-  CHECK(Problem(b, r) == "points_left");
-  b.bought[kCon] = 4;
+  CHECK(Total(b) == 54 && Problem(b, r) == "points_left");  // nothing rolled
+  b.bought = {9, 9, 3, 0, 0, 0};
+  CHECK(Total(b) == 75 && Problem(b, r).empty());
+  b.bought = {9, 9, 9, 0, 0, -6};  // a dump stat pays for another
+  CHECK(Total(b) == 75 && Problem(b, r).empty());
+  b.bought[kCha] = -7;
   CHECK(Problem(b, r) == "too_many");
+  b.bought = {10, 9, 9, 0, 0, 0};
+  CHECK(Problem(b, r) == "too_many");
+  b.bought = {9, 9, 9, 9, 9, 9};  // a lucky one
+  CHECK(Problem(b, r).empty());
+  b.extra = 101;
+  CHECK(Problem(b, r) == "too_many");
+}
+
+TEST_CASE("chargen: only a fighter's strength of exactly 18 has the roll's 18/xx") {
+  Build b;
+  Race r;
+  b.bought = {9, 9, 3, 0, 0, 0}, b.extra = 57;
+  CHECK(StrengthExtra(b, r) == 57 && BuildCre(r, b, kFaces[0], "x")[0x239] == 57);
+  r.adj[kStr] = -1;
+  CHECK(StrengthExtra(b, r) == 0 && BuildCre(r, b, kFaces[0], "x")[0x239] == 0);
+  r.adj[kStr] = 0, b.cls = Class::Thief;
+  CHECK(StrengthExtra(b, r) == 0);
+}
+
+TEST_CASE("chargen: the dice: three each, again until 75 and the class's main ability at 9, then 1 to 100 for 18/xx") {
+  uint32_t seed = 1;
+  auto die = [&](int n) { return static_cast<int>((seed = seed * 1103515245u + 12345u) / 65536 % static_cast<uint32_t>(n)) + 1; };
+  int high = 0, least = 100, most = 0;
+  bool differ = false;
+  for (int i = 0; i < 2000; ++i) {
+    const Class c = static_cast<Class>(i % kClasses);
+    const Rolled r = RollAbilities(c, die);
+    int total = 0;
+    for (int v : r.score) {
+      CHECK(v >= 3 && v <= 18);
+      total += v, high += v == 18, differ |= v != r.score[0];
+    }
+    CHECK(total >= 75 && r.score[Prime(c)] >= 9 && r.extra >= 1 && r.extra <= 100);
+    least = (std::min)(least, r.extra), most = (std::max)(most, r.extra);
+  }
+  CHECK(high > 50 && differ && least <= 2 && most >= 99);
+  const Rolled broken = RollAbilities(Class::Mage, [](int) { return 1; });  // never good enough: an end all the same
+  CHECK(broken.score[kInt] == 12 && broken.score[kStr] == 13);
 }
 
 TEST_CASE("chargen: race adjusts, clamped 3..25, and the class needs its main ability at 9") {
@@ -121,13 +157,11 @@ TEST_CASE("chargen: weapons a body shows") {
   CHECK(ShowsWeapon(pst, 'M'));
 }
 
-#include "modules/chargen/chargen_cre.h"
-#include "modules/chargen/chargen_screens.h"
 
 TEST_CASE("chargen panel: rules and races come from the C++ side, braces balance") {
   const std::string m = PanelMenu(ParseRaces(ReadRaces()));
-  CHECK(m.find("base = 9, pool = 21, buyMax = 18, min = 3, max = 25") != std::string::npos);
-  CHECK(m.find("{ id = 'yuanti', casts = false, fighter = false, woman = false, face = 'WMPNAM1', faceNo = 1, doll = 'IVPNOF', adj = {0, 1, 0, 1, 0, -2} }") != std::string::npos);
+  CHECK(m.find("base = 9, least = 75, low = 3, high = 18, prime = 9, min = 3, max = 25") != std::string::npos);
+  CHECK(m.find("{ id = 'yuanti', casts = false, fighter = false, woman = false, face = 'WMPNAM1', voice = 1, faceNo = 1, doll = 'IVPNOF', adj = {0, 1, 0, 1, 0, -2} }") != std::string::npos);
   int depth = 0, ticks = 0;
   for (char c : m) {
     depth += c == '{' ? 1 : c == '}' ? -1 : 0;
@@ -152,8 +186,7 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
   };
   CHECK(luaL_dostring(L, "function pstfTx(k) return k end\ne = {IsMultiplayer = function() return MP end, IsHosting = function() return "
                          "HOST end}\nfunction Infinity_FocusTextEdit() end\nfunction Infinity_PopMenu(m) popped = m end\nfunction PSTF_CgCreate(...) sent = table.concat({...}, "
-                         "' ') return REPLY or '', LINE end\nfunction Infinity_SendChatMessage(t, system) chat = t .. '|' .. "
-                         "tostring(system) end\nfunction PSTF_CgReceive(t, h) got = t .. h return RLINE, RKIND, RNAME, RWHY end\nfunction mpOnChatMessage(t) before = t end\n"
+                         "' ') return REPLY or '', LINE end\nfunction PSTF_CgSend(t) chat = t end\n"
                          "function PSTF_CgAsk(...) asked = table.concat({...}, ' ') return ASKREPLY or '', '[PFCQ:1]' end\n"
                          "function Infinity_DisplayString(t) shown = t end") == 0);
   CHECK(luaL_dostring(L, lua.c_str()) == 0);
@@ -181,48 +214,37 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
         luaL_dostring(L, "pstfCg.align = 5 pstfCg.stars = {0,0,0,0,0}");
         CHECK_MSG(str("pstfCgFinal(1)") == std::to_string(Final(b, rs[r], 0)), rs[r].id);
       }
-  // another look brings its own face, picture, and a man's or a woman's voice; a hero's art missing changes nobody else's face
+  // another look brings its own face, picture and voice; a hero's art missing changes nobody else's face
   luaL_dostring(L, "pstfCgFresh() pstfCgPick('race', 16) pstfCg.stars = {0,2,0,0,0}");
   CHECK(str("pstfCgRace().id .. pstfCgRace().face .. pstfCgRace().faceNo .. pstfCgDoll()") == "amazonWMPAMZ9IVPALF");
   luaL_dostring(L, "pstfCg.voice = 7 pstfCgPick('race', 17)");
   CHECK(str("pstfCgRace().face .. pstfCg.voice .. pstfCgDoll()") == "WMPASN7IVPSLF");
   luaL_dostring(L, "pstfCgPick('race', 23)");
-  CHECK(str("pstfCgRace().face .. pstfCg.voice .. pstfCgDoll()") == "WMPWRL1IVPWLF");
+  CHECK(str("pstfCgRace().face .. pstfCg.voice .. pstfCgDoll()") == "WMPWRL5IVPWLF");
   luaL_dostring(L, "pstfCg.voice = pstfCgNoVoice pstfCgPick('race', 22)");
   CHECK(str("pstfCgRace().face .. pstfCg.voice") == "WMPSOR10");
   {
     std::string two = PanelLua({rs[19], rs[21]}, true);  // necromancer and sorceress only
     luaL_dostring(L, ("e = nil function PSTF_CgVoice() end " + two).c_str());
-    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPNEC131");
+    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPNEC132");
     luaL_dostring(L, "pstfCgPick('race', 2)");
-    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPSOR156");
+    CHECK(str("pstfCgRace().face .. pstfCgRace().faceNo .. pstfCg.voice") == "WMPSOR158");
     luaL_dostring(L, "e = {IsMultiplayer = function() return MP end, IsHosting = function() return HOST end}");
     luaL_dostring(L, lua.c_str());
   }
-  const std::string kael = "pstfCgName = 'Kael' pstfCg.race = 2 pstfCg.cls = 1 pstfCg.bought = {9,9,3,0,0,0} pstfCg.stars = {0,2,1,1,1} pstfCg.align = 7\n";
+  const std::string kael = "pstfCgName = 'Kael' pstfCg.race = 2 pstfCg.cls = 1 pstfCg.bought = {9,9,3,0,0,0} pstfCg.stars = {0,2,1,1,1} pstfCg.align = 3\n";
   // a guest's game asks the host's for the character
   luaL_dostring(L, (kael + "MP = true\npstfCgCreate()").c_str());
-  CHECK(str("tostring(sent) .. '|' .. asked") == "nil|human_m 1 1 Kael 9 9 3 0 0 0 0 7 0 2 1 1 1 0 0,0,0,0  ");
-  CHECK(str("chat .. '|' .. popped .. '|' .. shown") == "cg.ask [PFCQ:1]|false|PSTF_CHARGEN|cg.asked");
+  CHECK(str("tostring(sent) .. '|' .. asked") == "nil|human_m 1 1 Kael 9 9 3 0 0 0 0 3 0 2 1 1 1 0 0,0,0,0   0");
+  CHECK(str("chat .. '|' .. popped .. '|' .. shown") == "[PFCQ:1]|PSTF_CHARGEN|cg.asked");
   luaL_dostring(L, (kael + "chat = nil popped = nil asked = nil ASKREPLY = 'no_name' pstfCgCreate()").c_str());
   CHECK(str("pstfCg.msg .. '|' .. tostring(chat) .. '|' .. tostring(popped)") == "cg.no_name|nil|nil");
   luaL_dostring(L, (kael + "HOST = true\nREPLY = 'party_full'\npstfCgCreate()").c_str());
   CHECK(str("pstfCg.msg .. '|' .. tostring(popped)") == "cg.party_full|nil");
   CHECK(str("tostring(chat)") == "nil");
   luaL_dostring(L, "REPLY = '' LINE = '[PFCG:1]'\npstfCgCreate()");
-  CHECK(str("chat") == "cg.announce [PFCG:1]|true");
-  luaL_dostring(L, "chat = nil mpOnChatMessage('hi')");
-  CHECK(str("got .. before .. tostring(chat)") == "hi1hinil");  // Passenger Co-Op's own use of the lines goes on
-  // the host makes a guest's character or change and passes it on; a refused one is said on the host's screen
-  luaL_dostring(L, "RLINE = '[PFCG:2]' RKIND = 'character' RNAME = 'Vesh' mpOnChatMessage('Ann: [PFCQ:..]')");
-  CHECK(str("chat") == "cg.announce [PFCG:2]|true");
-  luaL_dostring(L, "RLINE = '[PFCU:3]' RKIND = 'custom' mpOnChatMessage('Ann: [PFCV:..]')");
-  CHECK(str("chat") == "cg.custom_announce [PFCU:3]|true");
-  luaL_dostring(L, "chat = nil RLINE = '' RKIND = 'character' RWHY = 'party_full' mpOnChatMessage('Ann: [PFCQ:..]')");
-  CHECK(str("tostring(chat) .. '|' .. shown") == "nil|cg.ask_failed cg.party_full");
-  luaL_dostring(L, "RWHY = nil HOST = false mpOnChatMessage('x')");
-  CHECK(str("got") == "x0");
-  CHECK(str("sent") == "human_m 1 1 Kael 9 9 3 0 0 0 1 7 0 2 1 1 1 0 0,0,0,0  ");
+  CHECK(str("chat") == "[PFCG:1]");
+  CHECK(str("sent") == "human_m 1 1 Kael 9 9 3 0 0 0 1 3 0 2 1 1 1 0 0,0,0,0   0");
   CHECK(str("popped .. pstfCgLeft() .. (pstfCgProblem())") == "PSTF_CHARGEN21points_left");
   lua_close(L);
 }
@@ -246,38 +268,46 @@ TEST_CASE("chargen screens: a mage picks spells to know and to memorise, a pries
   // the game has every spell of the lists; its texts are their numbers in brackets
   std::string spells;
   int n = 100;
-  for (const char* x : kWizardSpells) spells += std::string(x) + "," + std::to_string(SpellLevel(x)) + "," + std::to_string(n++) + ",-1;";
-  for (const char* x : kPriestSpells) spells += std::string(x) + "," + std::to_string(SpellLevel(x)) + "," + std::to_string(n++) + ",900;";
+  for (const char* x : kWizardSpells) spells += std::string(x) + "," + std::to_string(SpellLevel(x)) + "," + std::to_string(n++) + ",-1,I" + x + ";";
+  for (const char* x : kPriestSpells) spells += std::string(x) + "," + std::to_string(SpellLevel(x)) + "," + std::to_string(n++) + ",900,I" + x + ";";
   run("function pstfTx(k, ...) return table.concat({k, ...}, ' ') end e = {IsMultiplayer = function() return false end} stack = {}\n"
-      "function Infinity_SetToken() end function Infinity_FetchString(n) return '[' .. n .. ']' end\n"
+      "function Infinity_SetToken(k, v) token = token or {} token[k] = v end function Infinity_FetchString(n) return '[' .. n .. ']' end\n"
+      "function getUiString(k) return k end function PSTF_CgRoll() rolls = (rolls or 0) + 1 return 18, 12, 14, 13, 11, 9, 57 end\n"
       "function Infinity_PushMenu(m) stack[#stack + 1] = m end\n"
       "function Infinity_PopMenu(m) for i = #stack, 1, -1 do if stack[i] == m then table.remove(stack, i) return end end error('not open: ' .. m) end\n"
       "function Infinity_FocusTextEdit() end function PSTF_CgVoice() end function PSTF_CgSpells() return '" + spells + "' end");
+  run("function PSTF_CgFight() return FIGHT or 0 end");
   run(lua);
   const std::string at = "table.concat(stack, ',')";
-  // a mage with wisdom 9: two first level and one second level spell to memorise, four and two to know
+  // a mage: the book, four of the first and two of the second level, a screen each; then two and one to memorise from it
   run("pstfCgOpen() pstfCg.cls = 3 pstfCg.done = 3 pstfCg.bought = {0, 9, 3, 9, 0, 0} pstfCgHubGo(4) pstfCgMore(3) pstfCgDone()");
-  CHECK(str(at) == "PSTF_CHARGEN,PSTF_CG_SPELLS" && str("pstfCg.screen .. pstfCgSpellTitle()") == "knowncg.step_known: cg.spell_level 1");
-  CHECK(str("pstfCgSpellText(1) .. pstfCgSpellPages() .. tostring(pstfCgSpellShown(9))") == "[100]2true");  // 17 first level spells
-  run("pstfCgSpellMore()");
-  CHECK(str("pstfCgSpellText(8) .. tostring(pstfCgSpellShown(9))") == "[116]false");
-  run("pstfCgSpellMore() for i = 1, 5 do pstfCgSpellPick(i) end");  // the fifth does not fit
-  CHECK(str("#pstfCg.known .. pstfCgKnownLeft(1) .. pstfCgSpellLit(5) .. tostring(pstfCgSpellOk(5)) .. pstfCgSpellLit(1)") == "400false1");
+  CHECK(str(at) == "PSTF_CHARGEN,PSTF_CG_SPELLS" && str("pstfCg.screen .. pstfCgSpellTitle()") == "known[69328]: Level_label 1");
+  CHECK(str("pstfCgSpellTip(1) .. pstfCgSpellIcon(1) .. pstfCgSpellTip(17) .. tostring(pstfCgSpellAt(18))") == "[100]ISPWI101[116]nil");
+  CHECK(str("pstfCgSpellAbout() .. pstfCgSpellsToPick() .. tostring(pstfCgMayDone())") == "[68774]4false");
+  run("for i = 1, 5 do pstfCgSpellPick(i) end");  // the fifth does not fit
+  CHECK(str("#pstfCg.known .. pstfCgSpellsToPick() .. pstfCgSpellLit(5) .. pstfCgSpellLit(1)") == "4001");
   run("pstfCgSpellPick(2) pstfCgSpellPick(6)");  // put one back, pick another
   CHECK(str("table.concat(pstfCg.known, ',')") == "SPWI101,SPWI103,SPWI104,SPWI107");
-  CHECK(str("pstfCgSpellAbout()") == "cg.known_about 4 2 0 2\n\n[105]");  // no description text: only the name
-  CHECK(str("tostring(pstfCgMayDone())") == "false");
-  run("pstfCgSpellOtherLevel() pstfCgSpellPick(1) pstfCgSpellPick(3)");
-  CHECK(str("pstfCgSpellLevelText() .. pstfCgKnownLeft(2) .. tostring(pstfCgMayDone())") == "cg.spell_level 10true");
-  run("pstfCgDone()");  // on to memorise: only the known ones
-  CHECK(str("pstfCg.screen .. pstfCgSpellText(1) .. pstfCgSpellText(4) .. tostring(pstfCgSpellShown(5))") == "memorise[100][105]false");
-  run("pstfCgSpellPick(2) pstfCgSpellPick(2) pstfCgSpellPick(3)");  // twice the same: no room left for a third
-  CHECK(str("pstfCgSpellText(2) .. pstfCgMemLeft(1) .. tostring(pstfCgSpellOk(3))") == "[102] x20false");
-  run("pstfCgSpellReset() pstfCgSpellPick(2) pstfCgSpellPick(3) pstfCgSpellOtherLevel() pstfCgSpellPick(2)");
-  CHECK(str("table.concat(pstfCg.mem, ',') .. tostring(pstfCgMayDone())") == "SPWI103,SPWI104,SPWI203true");
-  run("pstfCgBack()");  // back to the spells known, as they were picked
-  CHECK(str("pstfCg.screen .. #pstfCg.known .. #pstfCg.mem") == "known60");
-  run("pstfCgDone() pstfCgSpellPick(1) pstfCgSpellPick(2) pstfCgSpellOtherLevel() pstfCgSpellPick(1) pstfCgDone()");
+  CHECK(str("pstfCgSpellAbout()") == "[105]");  // a spell without a text shows its name
+  run("pstfCgDone()");
+  CHECK(str(at) == "PSTF_CHARGEN,PSTF_CG_SPELLS" && str("pstfCg.screen .. pstfCgSp.level .. pstfCgSpellsToPick()") == "known22");
+  run("pstfCgSpellPick(1) pstfCgSpellPick(3) pstfCgDone()");  // on to memorise: only the known ones
+  CHECK(str("pstfCgSpellTitle() .. pstfCgSpellTip(1) .. pstfCgSpellTip(4) .. tostring(pstfCgSpellAt(5))") == "[69425]: Level_label 1[100][105]nil");
+  run("pstfCgSpellPick(2) pstfCgSpellPick(2)");  // a second click takes it out again
+  CHECK(str("#pstfCg.mem .. pstfCgSpellsToPick() .. pstfCgSpellLit(2)") == "020");
+  run("pstfCgSpellPick(2) pstfCgSpellPick(3) pstfCgSpellPick(1) pstfCgDone() pstfCgSpellPick(2)");
+  CHECK(str("table.concat(pstfCg.mem, ',') .. pstfCgSp.level .. tostring(pstfCgMayDone())") == "SPWI103,SPWI104,SPWI2032true");
+  run("pstfCgBack()");  // one screen back each time, with what was picked there
+  CHECK(str("pstfCg.screen .. pstfCgSp.level .. #pstfCg.known .. #pstfCg.mem") == "memorise162");
+  run("pstfCgBack()");
+  CHECK(str("pstfCg.screen .. pstfCgSp.level .. #pstfCg.known") == "known26");
+  run("pstfCgBack()");
+  CHECK(str("pstfCg.screen .. pstfCgSp.level .. #pstfCg.known") == "known14");
+  run("for i = 1, 7 do if pstfCgSpellLit(i) == 1 then pstfCgSpellPick(i) end end pstfCgSpellPick(1) pstfCgSpellAuto() pstfCgSpellAuto()");  // picks the rest: good ones first
+  CHECK(str("table.concat(pstfCg.known, ',') .. tostring(pstfCgMayDone())") == "SPWI101,SPWI107,SPWI105,SPWI102true");
+  run("for i = 1, 7 do if pstfCgSpellLit(i) == 1 then pstfCgSpellPick(i) end end for _, i in ipairs({1, 3, 4, 6}) do pstfCgSpellPick(i) end pstfCgDone()");
+  CHECK(str("table.concat(pstfCg.known, ',')") == "SPWI101,SPWI103,SPWI104,SPWI107");
+  run("pstfCgSpellPick(1) pstfCgSpellPick(3) pstfCgDone() pstfCgSpellPick(1) pstfCgSpellPick(2) pstfCgDone() pstfCgSpellPick(1) pstfCgDone()");
   CHECK(str(at) == "PSTF_CHARGEN" && str("pstfCg.done .. (pstfCgProblem())") == "4no_name");
   {  // the same as the C++ rules
     Build b;
@@ -288,11 +318,20 @@ TEST_CASE("chargen screens: a mage picks spells to know and to memorise, a pries
           "SPWI101,SPWI103,SPWI104,SPWI107,SPWI201,SPWI203|SPWI101,SPWI103,SPWI201");
     CHECK(Problem(b, heroes[0]).empty());
   }
-  // a priest with wisdom 18: no spells to know, 4 and 3 to memorise from every priest spell
+  // a priest with wisdom 18: no book, 4 and 3 to memorise from every priest spell
   run("pstfCgFresh() pstfCgOpen() pstfCg.cls = 4 pstfCg.done = 3 pstfCg.bought = {3, 0, 9, 0, 9, 0} pstfCgHubGo(4) pstfCgMore(4) pstfCgMore(5) pstfCgDone()");
-  CHECK(str("pstfCg.screen .. pstfCgSlots(1) .. pstfCgSlots(2) .. pstfCgSpellText(1) .. tostring(pstfCgSpellShown(7))") == "memorise43[133]false");
-  run("for i = 1, 4 do pstfCgSpellPick(2) end pstfCgSpellOtherLevel() for i = 1, 3 do pstfCgSpellPick(i) end");
-  CHECK(str("pstfCgSpellAbout()") == "cg.memorise_about 4 3 0 0\n\n[141]\n\n[900]");
+  CHECK(str("pstfCg.screen .. pstfCgSpellTitle() .. pstfCgSpellsToPick() .. pstfCgSpellTip(1) .. tostring(pstfCgSpellAt(7))") == "memorise[69426]: Level_label 14[133]nil");
+  CHECK(str("pstfCgSpellAbout() .. token.number") == "[68868]4");
+  run("for i = 1, 4 do pstfCgSpellPick(i) end pstfCgDone()");
+  CHECK(str("pstfCgSp.level .. pstfCgSpellsToPick()") == "23");
+  run("pstfCgSpellPick(3)");
+  CHECK(str("pstfCgSpellAbout() .. pstfCgSpellsToPick()") == "[900]2");
+  run("function Infinity_FetchString(n) return n == 68774 and '' or n == 68868 and ' Pick <number> now.\\nMore.' or '[' .. n .. ']' end pstfCgSp.about = nil");
+  CHECK(str("pstfCgSpellAbout()") == "Pick 3 now.");
+  CHECK(str("pstfCgPickForMe()") == "[69108]");
+  run("pstfCg.screen = 'known'");
+  CHECK(str("pstfCgSpellAbout()") == "cg.known_about 2");  // German and Korean have no such line
+  run("pstfCg.screen = 'memorise' pstfCgBack()");
   run("pstfCgBack()");  // a priest goes back to the weapons
   CHECK(str("pstfCg.screen .. #pstfCg.mem") == "skills0");
   lua_close(L);
@@ -317,10 +356,12 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   };
   run("function pstfTx(k, ...) return table.concat({k, ...}, ' ') end e = {IsMultiplayer = function() return false end} stack = {} said = '' waits = -1\n"
       "function Infinity_SetToken(k, v) token = token or {} token[k] = v end function Infinity_FetchString(n) return '[' .. n .. ']' end\n"
+      "function getUiString(k) return k end function PSTF_CgRoll() rolls = (rolls or 0) + 1 return 18, 12, 14, 13, 11, 9, 57 end\n"
       "function Infinity_PushMenu(m) stack[#stack + 1] = m end\n"
       "function Infinity_PopMenu(m) for i = #stack, 1, -1 do if stack[i] == m then table.remove(stack, i) return end end error('not open: ' .. m) end\n"
-      "function Infinity_FocusTextEdit() end function PSTF_CgVoice() end function PSTF_CgReceive() end function PSTF_CgWait(v) waits = v end\n"
+      "function Infinity_FocusTextEdit() end function PSTF_CgVoice() end function PSTF_CgWait(v) waits = v end\n"
       "function Infinity_DisplayString(t) said = t end function PSTF_CgCreate(...) sent = table.concat({...}, ' ') return REPLY or '', '' end");
+  run("function PSTF_CgFight() return FIGHT or 0 end");
   run(lua);
   const std::string at = "table.concat(stack, ',')";
   run("pstfCgOpen(true) pstfCgHubGo(2) pstfCgHubBack()");
@@ -333,12 +374,27 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   run("pstfCgHubGo(1) pstfCgRowPick(2) pstfCgDone() pstfCgHubGo(2) pstfCgRowPick(1)");
   CHECK(str("pstfCgRowOk(1)") == "false" && str("pstfCgMayDone()") == "false");  // no lawful thieves
   run("pstfCgRowPick(8) pstfCgDone() pstfCgHubGo(3)");
-  CHECK(str("pstfCgPointName(2) .. pstfCgPointValue(2) .. pstfCgPoints()") == "cg.dex921");
-  CHECK(str("pstfCgTotal() .. pstfCgPointsAbout()") == "54[18492]");
+  CHECK(str("pstfCgPointName(2) .. pstfCgPointValue(2) .. pstfCgPoints()") == "cg.dex120");  // rolled as the screen opened
+  CHECK(str("pstfCgTotal() .. pstfCgPointsAbout()") == "77[18492]");
   run("pstfCgAt(5)");
-  CHECK(str("pstfCgPointsAbout()") == "[18490]\n\ncg.minimum 9\ncg.maximum 18");
+  CHECK(str("pstfCgPointsAbout()") == "[18490]\n\ncg.minimum 3\ncg.maximum 18");
   CHECK(str("token.PRO_HESHE") == "");  // "he" is taken back after each text
-  run("for i = 1, 9 do pstfCgMore(1) pstfCgMore(3) end for i = 1, 3 do pstfCgMore(4) end pstfCgMore(4)");
+  CHECK(str("pstfCgPointValue(1) .. tostring(pstfCgMayMore(2)) .. tostring(pstfCgMayDone())") == "18falsetrue");  // a thief: no 18/xx
+  run("for i = 1, 20 do pstfCgLess(2) pstfCgLess(6) end");
+  CHECK(str("pstfCgPointValue(2) .. pstfCgPointValue(6) .. pstfCgPoints() .. tostring(pstfCgMayDone())") == "939false");  // its main ability stops at 9
+  run("pstfCgStore() pstfCgReroll()");
+  CHECK(str("rolls .. pstfCgPointValue(2) .. pstfCgPoints() .. pstfCgTotal()") == "212077");
+  run("pstfCgRecall() pstfCgMore(3) pstfCgRecall()");  // as stored, as often as wanted
+  CHECK(str("pstfCgPointValue(2) .. pstfCgPointValue(3) .. pstfCgPoints()") == "9149");
+  run("pstfCg.cls = 1");
+  CHECK(str("pstfCgPointValue(1)") == "18/57");
+  run("pstfCg.extra = 100");
+  CHECK(str("pstfCgPointValue(1)") == "18/00");
+  run("pstfCg.extra = 7 pstfCgLess(1)");
+  CHECK(str("pstfCgPointValue(1)") == "17");
+  run("pstfCgMore(1)");  // the same 18/xx again: it belongs to the roll
+  CHECK(str("pstfCgPointValue(1)") == "18/07");
+  run("pstfCg.cls = 2 pstfCg.extra = 57 for i = 1, 9 do pstfCgMore(2) end");
   CHECK(str("pstfCgPoints() .. tostring(pstfCgMayDone())") == "0true");
   run("pstfCgDone() pstfCgHubGo(4)");
   CHECK(str("tostring(pstfCgPipShown(1, 1)) .. tostring(pstfCgPipShown(3, 1)) .. tostring(pstfCgPipShown(3, 2)) .. tostring(pstfCgPointShown(6))") == "falsetruefalsefalse");
@@ -355,7 +411,9 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   run("pstfCgHubGo(5)");
   CHECK(str(at) == "PSTF_CHARGEN,PSTF_CG_CUSTOM" && str("pstfCuDoll() .. pstfCuTitle()") == "IVPALFcg.step_race");
   run("pstfCuTurn(-1)");
-  CHECK(str("pstfCuLook().id .. pstfCu.voice") == "warlock1");  // a man's look, a man's voice
+  CHECK(str("pstfCuLook().id .. pstfCu.voice") == "warlock5");  // each look has its voice
+  run("looks = '' for i = 1, 8 do looks = looks .. pstfCuLook().id .. pstfCu.voice .. ' ' pstfCuTurn(1) end");
+  CHECK(str("looks") == "warlock5 amazon6 assassin7 barbarian1 druid3 necromancer2 paladin4 sorceress8 ");
   run("pstfCuTurn(1) pstfCuTurn(1) pstfCuVoice(7)");
   CHECK(str("pstfCuLook().id .. pstfCu.voice .. pstfCuRowLit(7)") == "assassin71");
   run("pstfCuClose()");  // Back: nothing kept
@@ -373,15 +431,18 @@ TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits fo
   CHECK(str("waits .. pstfCgStartLine()") == "0" && str("pstfCgReady()") == "true");
   run("pstfCgAccept() REPLY = 'party_full' pstfCgArrive()");
   CHECK(str("said") == "Vesh: cg.party_full" && str("pstfCgReady()") == "true");
+  // nobody new during a fight: the button does nothing and says why
+  run("was = #stack FIGHT = 1 pstfCgOpen()");
+  CHECK(str("#stack - was .. pstfCgButtonTip()") == "0cg.in_fight");
+  run("FIGHT = 0");
+  CHECK(str("pstfCgButtonTip()") == "cg.button");
   run("REPLY = '' pstfCgOpen() pstfCgAccept()");
-  CHECK(str("sent") == "assassin 2 10 Vesh 9 0 9 3 0 0 0 8 0 0 1 0 1 7 10,10,10,10  " && str(at) == "" && str("pstfCg.done") == "0");
+  CHECK(str("sent") == "assassin 2 10 Vesh 9 9 5 4 2 -6 0 8 0 0 1 0 1 7 10,10,10,10   57" && str(at) == "" && str("pstfCg.done") == "0");
   run("function Infinity_FetchString() return ' A: one.\\nB\\n\\226\\128\\148 c\\n\\226\\128\\148 d\\nMin: 9\\nMax: 18' end");
   CHECK(str("pstfCgRef(1)") == "A: one.\n\nB\n\xE2\x80\x94 c\n\xE2\x80\x94 d\n\nMin: 9\n\nMax: 18");
-  // a class shows the game's whole line, its features list too, with a few words changed; ours only when the game has no such line
+  // a class shows the game's whole line, its features list too, with a few words changed
   run("function Infinity_FetchString() return 'CLERIC: The Cleric prays\\195\\162\\226\\130\\172\\226\\128\\157. Evil Clerics too.\\nCLASS FEATURES:\\n\\226\\128\\148 May Turn Undead.' end");
   CHECK(str("pstfCgAboutClass(4)") == "PRIEST: The Priest prays\xE2\x80\x94. Evil Priests too.\n\nCLASS FEATURES:\n\xE2\x80\x94 May Turn Undead.");
-  run("function Infinity_FetchString() return '' end");
-  CHECK(str("pstfCgAboutClass(4)") == "cg.priest\n\ncg.features\ncg.feat_priest\n\ncg.prime_requisite cg.wis");
   run("function Infinity_FetchString() return 'the same one up to five times. It varies; check the manual for more information).' end");
   CHECK(str("pstfCgFixed(pstfCgRef(1), 'skills')") == "the same one up to five times (twice at level 1). It varies).");
   lua_close(L);
@@ -402,11 +463,11 @@ TEST_CASE("chargen: every race, class, ability and problem has its text") {
     inc = ss.str();
   }
   auto has = [&](const std::string& k) { return inc.find("PSTF_TEXT(cg, " + k + ",") != std::string::npos; };
-  for (const auto& r : ParseRaces(ReadRaces())) CHECK_MSG(has("race_" + r.id), r.id);
+  CHECK(inc.find("PSTF_TEXT(cg, race_") == std::string::npos);  // the looks have no names on any screen (the user's rule)
   for (const char* k : {"str", "dex", "con", "int", "wis", "cha", "fighter", "thief", "mage", "priest", "points_left", "too_many", "prime",
-                        "no_caster", "no_name", "party_full", "busy", "announce", "ask", "asked", "ask_failed", "fighter_only", "no_lawful",
-                        "stars_left", "features", "feat_fighter", "feat_thief", "feat_mage", "feat_priest", "prime_requisite", "minimum", "maximum", "step_race", "step_class", "step_alignment", "step_abilities", "step_skills", "step_voice", "step_name",
-                        "customize", "custom_as_is", "custom_ask", "custom_announce", "not_ours", "custom_failed", "thief_left", "spells_left", "step_thief", "step_known", "step_memorise"})
+                        "no_caster", "no_name", "party_full", "busy", "asked", "ask_failed", "fighter_only", "no_lawful",
+                        "stars_left", "known_about", "minimum", "maximum", "step_race", "step_class", "step_alignment", "step_abilities", "step_skills", "step_voice", "step_name",
+                        "customize", "in_fight", "not_ours", "custom_failed", "thief_left", "spells_left", "step_thief", "step_known", "step_memorise"})
     CHECK_MSG(has(k), k);
   for (const auto& s : kSkillFacts) CHECK_MSG(has(std::string("skill_") + s.key), s.key);
   for (const char* k : kThiefKeys) CHECK_MSG(has(std::string("thief_") + k), k);
@@ -454,32 +515,32 @@ TEST_CASE("chargen: the host's chat line brings the whole character, and a bad o
   a.file = 0x1C, a.face = 2, a.script = 0x725F4B0, a.race = "tiefling_f", a.name = "Kae: [x] Moor";
   a.build.cls = Class::Mage;
   a.build.bought = {0, 3, 0, 9, 9, 0};
-  a.build.align = 7;
+  a.build.align = 5;
   a.build.stars = {0, 0, 1, 0, 0};
   a.build.voice = 4;
   a.build.known = {"SPWI107", "SPWI111", "SPWI101", "SPWI102", "SPWI201", "SPWI211"};
   a.build.memorised = {"SPWI107", "SPWI107", "SPWI201"};
   const std::string line = Announce(a);
-  CHECK(line == "[PFCG:28:0725F4B0:tiefling_f:3:2:0,3,0,9,9,0:8001004:0,0,0,0/W107.W111.W101.W102.W201.W211/W107.W107.W201:Kae: [x] Moor]");
+  CHECK(line == "[PFCG:28:0725F4B0:tiefling_f:3:2:9,12,9,18,18,9,0:6001004:0,0,0,0/W107.W111.W101.W102.W201.W211/W107.W107.W201:Kae: [x] Moor]");
   CHECK(ReadAnnouncement("^0xff00ff00The host is making a new character. " + line + "^-", 256, &b));
   CHECK(b.file == a.file && b.face == 2 && b.script == a.script && b.race == a.race && b.name == a.name);
-  CHECK(b.build.cls == Class::Mage && b.build.bought == a.build.bought);
-  CHECK(b.build.align == 7 && b.build.stars == a.build.stars && b.build.known == a.build.known && b.build.memorised == a.build.memorised);
-  a.build.cls = Class::Thief, a.build.thief = {20, 0, 15, 5}, a.build.known.clear(), a.build.memorised.clear();
-  CHECK(ReadAnnouncement(Announce(a), 256, &b) && b.build.thief == a.build.thief && b.build.known.empty());
-  for (const char* t : {"[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:0,0,0/W107/:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:0,0,0,0/W107:K]",
-                        "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:0,0,0,0/X107/:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:0,0,0,0/W1077/:K]",
-                        "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:0,0,0,99/W107/:K]"})
+  CHECK(b.build.cls == Class::Mage && b.build.bought == a.build.bought && b.build.extra == 0);
+  CHECK(b.build.align == 5 && b.build.stars == a.build.stars && b.build.known == a.build.known && b.build.memorised == a.build.memorised);
+  a.build.cls = Class::Thief, a.build.bought[kCha] = -6, a.build.extra = 100, a.build.thief = {20, 0, 15, 5}, a.build.known.clear(), a.build.memorised.clear();
+  CHECK(ReadAnnouncement(Announce(a), 256, &b) && b.build.thief == a.build.thief && b.build.known.empty() && b.build.bought[kCha] == -6 && b.build.extra == 100);
+  for (const char* t : {"[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:0,0,0/W107/:K]", "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:0,0,0,0/W107:K]",
+                        "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:0,0,0,0/X107/:K]", "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:0,0,0,0/W1077/:K]",
+                        "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:0,0,0,99/W107/:K]"})
     CHECK_MSG(!ReadAnnouncement(t, 256, &b), t);
   Announcement longest = a;
   longest.file = 255, longest.race = "yuanti_elite", longest.name = std::string(kNameBytes, 'n');
   longest.build.known.assign(6, "SPWI101");
   longest.build.memorised.assign(8, "SPPR101");
   CHECK(Announce(longest).size() < 200);  // a chat line holds 255 bytes, with the line's own words
-  for (const char* t : {"hello", "[PFCG:28:0725F4B0:tiefling_f:3:2:0,3,0,9,9,0:5001000:Kaelith", "[PFCG:256:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:K]",
-                        "[PFCG:-1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:5:2:0,3,0,9,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:0:2:0,3,0,9,9,0:5001000:K]",
-                        "[PFCG:1:0725F4B0:x:3:17:0,3,0,9,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0,0:5001000:K]",
-                        "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,99:5001000:K]", "[PFCG:1:ZZ:x:3:2:0,3,0,9,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001000: ]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:0001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0:5001:K]", "][PFCG:"})
+  for (const char* t : {"hello", "[PFCG:28:0725F4B0:tiefling_f:3:2:9,12,9,18,18,9,0:5001000:Kaelith", "[PFCG:256:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:K]",
+                        "[PFCG:-1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:5:2:9,12,9,18,18,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:0:2:9,12,9,18,18,9,0:5001000:K]",
+                        "[PFCG:1:0725F4B0:x:3:17:9,12,9,18,18,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,0,0:5001000:K]",
+                        "[PFCG:1:0725F4B0:x:3:2:0,3,0,9,9,99:5001000:K]", "[PFCG:1:ZZ:x:3:2:9,12,9,18,18,9,0:5001000:K]", "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001000: ]", "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:0001000:K]", "[PFCG:1:0725F4B0:x:3:2:9,12,9,18,18,9,0:5001:K]", "][PFCG:"})
     CHECK_MSG(!ReadAnnouncement(t, 256, &b), t);
 }
 
@@ -559,7 +620,7 @@ TEST_CASE("chargen: the Barbarian's creature file") {
   Build b;
   b.bought = {9, 3, 9, 0, 0, 0};
   b.stars = {0, 1, 0, 2, 1};
-  b.align = 7;
+  b.align = 5;
   const auto f = BuildCre(barb, b, kFaces[FaceOfHero(kBarb) - 1], "PFCG_1", 0, true);
   CHECK(f.size() == kCreSize && u32(f, 0x28) == 0xF200 && f[0x27B] == 0x32);
   const size_t slots = u32(f, 0x2B8), items = u32(f, 0x2BC), fx = u32(f, 0x2C4);
@@ -743,11 +804,12 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
       "stack = {} played = '' function Infinity_PushMenu(m) stack[#stack + 1] = m end\n"
       "function Infinity_PopMenu(m) for i = #stack, 1, -1 do if stack[i] == m then table.remove(stack, i) return end end error('not open: ' .. m) end\n"
       "function Infinity_SetToken() end function Infinity_FetchString(n) return '[' .. n .. ']' end function Infinity_FocusTextEdit() end\n"
-      "function PSTF_CgVoice(v) played = played .. v end function PSTF_CgReceive() end function PSTF_CgWait() end\n"
-      "function Infinity_SendChatMessage(t) chat = t end\n"
+      "function PSTF_CgVoice(v) played = played .. v end function PSTF_CgWait() end\n"
+      "function PSTF_CgSend(t) chat = t end\n"
       "function PSTF_CgOurs(id) if id == 7 then return 1, 'barbarian', 2 elseif id == 8 then return 1, '', 0 end return 0, '', 0 end\n"
       "function PSTF_CgCustomize(...) sent = table.concat({...}, ' ') return REPLY or '', '[PFCU:x]' end\n"
       "function PSTF_CgCustomAsk(...) asked = table.concat({...}, ' ') return ASKREPLY or '', '[PFCV:x]' end");
+  run("function PSTF_CgFight() return FIGHT or 0 end");
   run(lua);
   // the voice step lists the nine voice sets and nothing else
   run("pstfCg.screen = 'voice'");
@@ -765,7 +827,7 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
   run("pstfCuDone()");  // nothing changed: just closes
   CHECK(str("#stack .. tostring(sent)") == "0nil");
   run("played = '' pstfCgCustomOpen() pstfCuTurn(1) pstfCuVoice(6)");
-  CHECK(str("pstfCuLook().id .. pstfCuLookName() .. played") == "druidcg.race_druid6");
+  CHECK(str("pstfCuLook().id .. played") == "druid6");
   run("pstfCuDone()");
   CHECK(str("sent") == "7 druid 6" && str("#stack .. tostring(chat)") == "0nil");  // single player: no chat line
   run("pstfCgCustomOpen() pstfCuVoice(4) sent = nil pstfCuDone()");
@@ -774,7 +836,7 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
   CHECK(str("#stack") == "0");
   // a body the screen does not offer stays as it is until an arrow is pressed
   run("currentID = 8 pstfCgCustomOpen()");
-  CHECK(str("pstfCu.race .. pstfCuDoll() .. pstfCuLookName()") == "0cg.custom_as_is");
+  CHECK(str("pstfCu.race .. pstfCuDoll()") == "0");
   run("sent = nil pstfCuVoice(1) pstfCuDone()");
   CHECK(str("sent") == "8  1");
   run("pstfCgCustomOpen() pstfCuTurn(-1)");
@@ -783,11 +845,11 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
   run("REPLY = 'custom_failed' pstfCuDone()");
   CHECK(str("pstfCu.msg .. #stack") == "cg.custom_failed1");
   run("REPLY = nil MP = true sent = nil pstfCuDone()");  // a guest: the host's game makes it
-  CHECK(str("asked .. '|' .. chat .. '|' .. #stack .. tostring(sent)") == "8 warlock 0|cg.custom_ask [PFCV:x]|0nil");
+  CHECK(str("asked .. '|' .. chat .. '|' .. #stack .. tostring(sent)") == "8 warlock 0|[PFCV:x]|0nil");
   run("pstfCgCustomOpen() pstfCuTurn(1) ASKREPLY = 'custom_failed' pstfCuDone()");
   CHECK(str("pstfCu.msg .. #stack") == "cg.custom_failed1");
   run("ASKREPLY = nil HOST = true pstfCuDone()");
-  CHECK(str("chat") == "cg.custom_announce [PFCU:x]" && str("#stack") == "0");
+  CHECK(str("chat") == "[PFCU:x]" && str("#stack") == "0");
   lua_close(L);
 }
 
@@ -801,12 +863,12 @@ TEST_CASE("chargen: a guest's character and change go to the host, who announces
   Announcement a, b;
   a.file = 9, a.script = 0x1234, a.face = 11, a.race = "barbarian", a.name = "Bul-Kathos";
   a.build.bought = {9, 3, 9, 0, 0, 0};
-  a.build.align = 7, a.build.stars = {0, 2, 0, 2, 0}, a.build.voice = 4;
+  a.build.align = 5, a.build.stars = {0, 2, 0, 2, 0}, a.build.voice = 4;
   const std::string ask = Ask(a);
-  CHECK(ask == "[PFCQ:0:00000000:barbarian:1:11:9,3,9,0,0,0:8020204:0,0,0,0//:Bul-Kathos]");
+  CHECK(ask == "[PFCQ:0:00000000:barbarian:1:11:18,12,18,9,9,9,0:6020204:0,0,0,0//:Bul-Kathos]");
   CHECK(ReadAsk("Ann: I made a new character: Bul-Kathos. " + ask, &b) && b.file == 0 && b.script == 0 && b.race == "barbarian" && b.face == 11);
-  CHECK(b.name == "Bul-Kathos" && b.build.bought == a.build.bought && b.build.stars == a.build.stars && b.build.voice == 4 && b.build.align == 7);
-  CHECK(!ReadAsk(Announce(a), &b) && !ReadAsk("[PFCQ:3:00000000:barbarian:1:11:9,3,9,0,0,0:8020204:0,0,0,0//:B]", &b));  // the host picks the file
+  CHECK(b.name == "Bul-Kathos" && b.build.bought == a.build.bought && b.build.stars == a.build.stars && b.build.voice == 4 && b.build.align == 5);
+  CHECK(!ReadAsk(Announce(a), &b) && !ReadAsk("[PFCQ:3:00000000:barbarian:1:11:18,12,18,9,9,9,0:8020204:0,0,0,0//:B]", &b));  // the host picks the file
   CHECK(!ReadAnnouncement(ask, 256, &b));  // an ask is never taken for an announcement
   Customization c, d;
   c.script = 0x725F4B0, c.race = "warlock", c.voice = 7;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Save and load lists with 8 portraits (pure, no engine): each row of UI.MENU's 'LOAD' and 'SAVE' lists has six 27 px
-// portraits, 28 px apart from x 345, with free room to the right of them. SaveListLayout adds portraits 6 and 7 as copies
-// of portrait 5. The rows' Lua fields portrait6/7 and hasPortrait6/7 come from engine/save_portraits.cpp.
+// Save and load lists with 9 portraits (pure, no engine): each row of UI.MENU's 'LOAD' and 'SAVE' lists has six 27 px
+// portraits, 28 px apart from x 345, with free room to the right of them. SaveListLayout adds portraits 6 to 8 as copies
+// of portrait 5. The rows' Lua fields portrait6..8 and hasPortrait6..8 come from engine/save_portraits.cpp.
 #pragma once
 
 #include <string>

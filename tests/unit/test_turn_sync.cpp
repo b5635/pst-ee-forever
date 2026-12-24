@@ -123,3 +123,15 @@ TEST_CASE("turn sync: the guest's director follows the host's through a whole fi
   host.Remove(4), host.Remove(5);
   CHECK(same() && !guest.Running() && guest.Current() == -1);
 }
+
+TEST_CASE("net: a line longer than one text goes in pieces") {
+  std::string line = "[PFCG:" + std::string(193, 'x') + "\xC3\xA9" + std::string(300, 'y') + "]", got;
+  for (const std::string& s : {line, std::string("short"), std::string()}) {
+    const std::string p = PackLong(NetMsg::Chargen, s);
+    NetReader r(p);
+    CHECK(r.type == NetMsg::Chargen && ReadLong(r, &got) && got == s);
+  }
+  const std::string cut = PackLong(NetMsg::Chargen, line).substr(0, 260);
+  NetReader r(cut);
+  CHECK(!ReadLong(r, &got));
+}

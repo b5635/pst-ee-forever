@@ -1,14 +1,14 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game test: the classic bottom bar ([tbc] bg3_layout=0, or turn-based combat off) with an 8-member party shows all
--- eight portraits (ui_layout.h ClassicBar8), and the last two work: a real click on the 7th and 8th portrait selects
+-- In-game test: the classic bottom bar ([tbc] bg3_layout=0, or turn-based combat off) with an 9-member party shows all
+-- nine portraits (ui_layout.h ClassicBarBig), and the last three work: a real click on the 7th, 8th and 9th portrait selects
 -- that member. Shot: the PSTF_SHOT_DIR frames.
--- Run: tools\with_ini.ps1 -Set 'tbc.bg3_layout=0' -Run { tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_bar.lua
+-- Run: tools\with_ini.ps1 -Set 'tbc.bg3_layout=0' -Run { tools\launch.ps1 -Save 000000201 -Lua tests\ingame\party8_bar.lua
 --      -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='700'}
 --      -Until 'party8_bar: ok|TEST FAIL' -Close }
 -- Then the wheel on the right (inventory, map, spells, record) and the way back to the game: these have click shapes of
 -- their own (boundingPoints), which the engine leaves behind when an item moves (PSTF_MoveItem moves them).
 -- With bg3_layout=1 it fails at once (the left column has the portraits): the toggle check.
-local n, order, slot, at, clicked = 0, {}, 7, 0, nil
+local n, order, slot, at, clicked = 0, {}, 8, 0, nil
 
 local btn, logOn, sw0, sh0 = 0, nil, 0, 0
 
@@ -32,11 +32,11 @@ function pstfDlgTest()
 	n = n + 1
 	if n == 60 then
 		for v in PSTF_Party():match('order=([^ ]+)'):gmatch('[^,]+') do order[#order + 1] = tonumber(v) end
-		if #order ~= 8 then return fail('party is not 8: ' .. PSTF_Party()) end
-		if not pstfBarSlot then return fail('the bottom bar has no 8-slot layout') end
-		local x, y, g = pstfBarSlot(7)
+		if #order ~= 9 then return fail('party is not 9: ' .. PSTF_Party()) end
+		if not pstfBarSlot then return fail('the bottom bar has no 9-slot layout') end
+		local x, y, g = pstfBarSlot(8)
 		PSTF_Note(string.format('party8_bar: buttons %d px out, portraits %.1f px apart', pstfBarShift(), g))
-		if x + g > 848 + pstfBarShift() then return fail('the 8th portrait reaches past the bar\'s portraits: ' .. x + g) end
+		if x + g > 848 + pstfBarShift() then return fail('the 9th portrait reaches past the bar\'s portraits: ' .. x + g) end
 	end
 	if n == 100 then
 		sw0, sh0 = Infinity_GetScreenSize()

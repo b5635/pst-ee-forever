@@ -34,11 +34,12 @@ inline std::string PanelLua(const std::vector<Race>& races, bool voices = false)
   m += "pstfCgVoices = " + std::to_string(kVoiceCount) + "\npstfCgNoVoice = " + std::to_string(kVoiceCount + 1) + "\n";
   m += std::string("pstfCgHaveVoices = ") + (voices ? "true" : "false") + "\n";
   m += "pstfCgMen = 5\n";
-  m += R"LUA(-- everything as it is before the first step
+  m += R"LUA(function pstfCgCopy(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
+-- everything as it is before the first step
 function pstfCgStart()
 	local t = {done = 0, screen = '', about = 0, picked = {}, race = 1, cls = 1, align = 5, voice = pstfCgNoVoice,
-		bought = {0, 0, 0, 0, 0, 0}, stars = {0, 0, 0, 0, 0}, thief = {0, 0, 0, 0}, known = {}, mem = {}, keeps = {}, msg = ''}
-	if pstfCgHaveVoices and pstfCgRaces and pstfCgRaces[1] then t.voice = pstfCgRaces[1].woman and pstfCgMen + 1 or 1 end
+		bought = {0, 0, 0, 0, 0, 0}, roll = pstfCgRules.least, extra = 0, rolled = false, stored = nil, stars = {0, 0, 0, 0, 0}, thief = {0, 0, 0, 0}, known = {}, mem = {}, keeps = {}, msg = ''}
+	if pstfCgHaveVoices and pstfCgRaces and pstfCgRaces[1] then t.voice = pstfCgRaces[1].voice end
 	return t
 end
 function pstfCgFresh()
@@ -46,13 +47,13 @@ function pstfCgFresh()
 	pstfCgName = ''
 end
 )LUA";
-  m += "pstfCgRules = { base = " + std::to_string(kBase) + ", pool = " + std::to_string(kPool) + ", buyMax = " +
-       std::to_string(kBuyMax) + ", min = " + std::to_string(kFinalMin) + ", max = " + std::to_string(kFinalMax) + " }\n";
+  m += "pstfCgRules = { base = " + std::to_string(kBase) + ", least = " + std::to_string(kRollLeast) + ", low = " + std::to_string(kScoreMin) +
+       ", high = " + std::to_string(kScoreMax) + ", prime = " + std::to_string(kPrimeLeast) + ", min = " + std::to_string(kFinalMin) + ", max = " + std::to_string(kFinalMax) + " }\n";
   // own = the letter in a hero's file names; face = the portrait that goes with the look, faceNo = its number for PSTF_CgCreate
   auto own = [&](const Race& r) {
     const int h = HeroOf(BodyOf(static_cast<int>(r.anim))), face = h < 0 ? 1 : FaceOfHero(h);
     return (h < 0 ? std::string() : std::string(", own = '") + kHeroes[h].letter + "'") + ", face = 'WMP" + kFaces[face - 1].code +
-           "', faceNo = " + std::to_string(face) + ", doll = 'IVP" + kFaces[face - 1].sheet + "'";
+           "', voice = " + std::to_string(h < 0 ? (r.gender == 2 ? 6 : 1) : kHeroes[h].voice) + ", faceNo = " + std::to_string(face) + ", doll = 'IVP" + kFaces[face - 1].sheet + "'";
   };
   m += "pstfCgRaces = {\n";
   for (const Race& r : races) {
@@ -81,19 +82,40 @@ pstfCgAbilities = {'str', 'dex', 'con', 'int', 'wis', 'cha'}
 pstfCgClasses = {'fighter', 'thief', 'mage', 'priest'}
 pstfCgPrime = {1, 2, 4, 5}
 function pstfCgRace() return pstfCgRaces[pstfCg.race] end
-function pstfCgLeft()
-	local used = 0
-	for i = 1, 6 do used = used + pstfCg.bought[i] end
-	return pstfCgRules.pool - used
+-- bought = what each ability has over 9; roll = the total of the dice, which the plus and minus buttons only move about
+function pstfCgSum()
+	local n = 0
+	for i = 1, 6 do n = n + pstfCgRules.base + pstfCg.bought[i] end
+	return n
 end
+function pstfCgLeft() return pstfCg.roll - pstfCgSum() end
+function pstfCgLowest(a) return a == pstfCgPrime[pstfCg.cls] and pstfCgRules.prime or pstfCgRules.low end
 function pstfCgFinal(a)
 	local v = pstfCgRules.base + pstfCg.bought[a] + pstfCgRace().adj[a]
 	if v < pstfCgRules.min then return pstfCgRules.min end
 	if v > pstfCgRules.max then return pstfCgRules.max end
 	return v
 end
-function pstfCgCanRaise(a) return pstfCgLeft() > 0 and pstfCgRules.base + pstfCg.bought[a] < pstfCgRules.buyMax end
-function pstfCgCanLower(a) return pstfCg.bought[a] > 0 end
+-- strength as the game writes it: a fighter's 18 has the roll's 1 to 100 behind it (100 = 18/00)
+function pstfCgScore(a)
+	local v = pstfCgFinal(a)
+	if a == 1 and v == 18 and pstfCg.cls == 1 and pstfCg.extra > 0 then return string.format('18/%02d', pstfCg.extra % 100) end
+	return tostring(v)
+end
+function pstfCgCanRaise(a) return pstfCgLeft() > 0 and pstfCgRules.base + pstfCg.bought[a] < pstfCgRules.high end
+function pstfCgCanLower(a) return pstfCgRules.base + pstfCg.bought[a] > pstfCgLowest(a) end
+function pstfCgReroll()
+	local r = {PSTF_CgRoll(pstfCg.cls)}
+	pstfCg.bought, pstfCg.roll = {}, 0
+	for i = 1, 6 do pstfCg.bought[i], pstfCg.roll = r[i] - pstfCgRules.base, pstfCg.roll + r[i] end
+	pstfCg.extra, pstfCg.rolled = r[7], true
+end
+-- Store keeps the abilities as they stand, Recall brings them back, as often as wanted
+function pstfCgStore() pstfCg.stored = {bought = pstfCgCopy(pstfCg.bought), roll = pstfCg.roll, extra = pstfCg.extra} end
+function pstfCgRecall()
+	local k = pstfCg.stored
+	if k then pstfCg.bought, pstfCg.roll, pstfCg.extra = pstfCgCopy(k.bought), k.roll, k.extra end
+end
 function pstfCgRaise(a) if pstfCgCanRaise(a) then pstfCg.bought[a] = pstfCg.bought[a] + 1 end end
 function pstfCgLower(a) if pstfCgCanLower(a) then pstfCg.bought[a] = pstfCg.bought[a] - 1 end end
 function pstfCgStarsLeft()
@@ -135,7 +157,7 @@ end
 function pstfCgKnownLeft(level) return pstfCgKnownMost[pstfCg.cls][level] - pstfCgCount(pstfCg.known, level) end
 function pstfCgMemLeft(level) return pstfCgSlots(level) - pstfCgCount(pstfCg.mem, level) end
 function pstfCgSpellsLeft() return pstfCgKnownLeft(1) + pstfCgKnownLeft(2) + pstfCgMemLeft(1) + pstfCgMemLeft(2) end
-function pstfCgAlignOk(a) return pstfCg.cls ~= 2 or a > 3 end
+function pstfCgAlignOk(a) return pstfCg.cls ~= 2 or a % 3 ~= 1 end
 -- a choice that rules out a later one puts that one back
 function pstfCgPick(key, v)
 	if key == 'cls' and not pstfCgClassOk(v) then return end
@@ -146,9 +168,9 @@ function pstfCgPick(key, v)
 	pstfCg[key] = v
 	pstfCg.msg = ''
 	if key == 'voice' then PSTF_CgVoice(v) end
-	-- another look brings a man's or a woman's voice
+	-- another look brings its own voice
 	if key == 'race' and pstfCgRace() ~= was then
-		if pstfCgRace().woman ~= was.woman and pstfCg.voice ~= pstfCgNoVoice then pstfCg.voice = pstfCgRace().woman and pstfCgMen + 1 or 1 end
+		if pstfCg.voice ~= pstfCgNoVoice then pstfCg.voice = pstfCgRace().voice end
 	end
 	if not pstfCgClassOk(pstfCg.cls) then pstfCg.cls = 1 end
 	if pstfCg.cls ~= before then pstfCg.stars, pstfCg.thief, pstfCg.known, pstfCg.mem = {0, 0, 0, 0, 0}, {0, 0, 0, 0}, {}, {} end
@@ -168,7 +190,6 @@ function pstfCgProblem()
 	return '', 0
 end
 function pstfCgNamed(key, v)
-	if key == 'race' then return pstfTx('cg.race_' .. pstfCgRaces[v].id) end
 	if key == 'cls' then return pstfTx('cg.' .. pstfCgClasses[v]) end
 	if key == 'voice' then
 		if v == pstfCgNoVoice then return pstfTx('cg.voice_none') end
@@ -181,31 +202,20 @@ function pstfCgDoll()
 	if pstfCgRace().own then return 'IVP' .. pstfCgRace().own .. 'LF' end
 	return pstfCgRace().doll
 end
--- every chat line that comes in: another player's new character or change, and on the host a guest's ask, which it makes and passes on
-local pstfCgChat = mpOnChatMessage
-function mpOnChatMessage(message)
-	if pstfCgChat ~= nil then pstfCgChat(message) end
-	local hosting = e ~= nil and e:IsMultiplayer() and e:IsHosting()
-	local line, kind, name, why = PSTF_CgReceive(message, hosting and 1 or 0)
-	if why ~= nil and why ~= '' then Infinity_DisplayString(pstfTx('cg.ask_failed', name) .. ' ' .. pstfTx('cg.' .. why)) end
-	if line == nil or line == '' then return end
-	if kind == 'custom' then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true)
-	else Infinity_SendChatMessage(pstfTx('cg.announce', name) .. ' ' .. line, true) end
-end
 -- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9, thief points,
--- known spells, memorised spells (each a list with commas)]. A guest's
+-- known spells, memorised spells (each a list with commas), the 18/xx]. A guest's
 -- game can't make a creature: it asks the host's (PSTF_CgAsk), and the second answer is true then.
 function pstfCgMake(...)
 	local a = {...}
 	if e:IsMultiplayer() and not e:IsHosting() then
 		table.insert(a, 11, 0)
 		local why, line = PSTF_CgAsk((table.unpack or unpack)(a))
-		if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.ask', a[4]) .. ' ' .. line, false) end
+		if why == '' and line ~= nil and line ~= '' then PSTF_CgSend(line) end
 		return why, true
 	end
 	table.insert(a, 11, e:IsMultiplayer() and 1 or 0)
 	local why, line = PSTF_CgCreate((table.unpack or unpack)(a))
-	if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.announce', a[4]) .. ' ' .. line, true) end
+	if why == '' and line ~= nil and line ~= '' then PSTF_CgSend(line) end
 	return why
 end
 function pstfCgCreate()
@@ -213,7 +223,7 @@ function pstfCgCreate()
 	local b, s = pstfCg.bought, pstfCg.stars
 	local name = pstfCgName
 	local why, asked = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice,
-		table.concat(pstfCg.thief, ','), table.concat(pstfCg.known, ','), table.concat(pstfCg.mem, ','))
+		table.concat(pstfCg.thief, ','), table.concat(pstfCg.known, ','), table.concat(pstfCg.mem, ','), pstfCg.extra)
 	if why ~= '' then
 		pstfCg.msg = pstfTx('cg.' .. why)
 		return
@@ -410,7 +420,7 @@ inline ChargenEdit EditMenu(const std::string& ui, std::string* customize_why = 
                   "\n\tbutton -- pst_forever: the character maker\n\t{\n\t\tname \"PSTF_CHARGEN_BUTTON\"\n"
                   "\t\tenabled \"#pstfCgRaces > 0 and not optionsFromStart()\"\n\t\tarea 30 598 104 102\n\t\tbam OPTBUTT\n\t\tsequence 0\n"
                   "\t\ttext lua \"pstfTx('cg.button')\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\tpad 16 16 16 16\n"
-                  "\t\taction \"pstfCgOpen()\"\n\t}");
+                  "\t\tclickable lua \"pstfCgMayOpen()\"\n\t\ttooltip lua \"pstfCgButtonTip()\"\n\t\taction \"pstfCgOpen()\"\n\t}");
     e.button = true;
     break;
   }

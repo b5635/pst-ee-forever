@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// 8-member party: the CInfGame party arrays' new layout and the checks of the generated site table
+// Big party: the CInfGame party arrays' new layout and the checks of the generated site table
 // (src/engine/party_sites.h). Pure: shared by the DLL (in memory), pstf_verify (on-disk exe) and the
 // unit tests.
 //
 // Engine layout (lin CInfGame::AddCharacterToParty 375A70 / win 1402D0A70): +0xA1E8 i32[6] fixed-order
 // (portrait) slots, +0xA200 i32[6] party order, +0xA218 i16 count. CInfGame is allocated with
-// operator new(0xD140) (CBaldurChitin::Init win 140141255); we allocate 0xD180 and keep both arrays,
-// 8 entries each, at +0xD140 and +0xD160. The count stays at +0xA218.
+// operator new(0xD140) (CBaldurChitin::Init win 140141255); we allocate 0xD190 and keep both arrays,
+// 9 entries each, at +0xD140 and +0xD164. The count stays at +0xA218.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -104,53 +104,54 @@ inline void RewriteBytes(uint32_t rva, uint8_t* buf, size_t n) {
 
 // CAIGroup::GetOffsets(group, formation, angle, party=1) (lin 5D92D0 / win 140125720) returns
 // max(selected, 7) formation points (x, y pairs, already rotated), but area moves read point[slot] for
-// every party/portrait slot. With fewer than 8 selected, point 7 extends the formation past point 6 on
-// its side (6 + (6 - 4): the tables alternate left/right); the engine then finds the nearest open
+// every party/portrait slot. With fewer selected, points 7 and 8 extend the formation past points 6 and 5 on
+// their side (6 + (6 - 4), 5 + (5 - 3): the tables alternate left/right); the engine then finds the nearest open
 // square for it as for the others.
-// `pts` holds room for 8 points; `have` = points the engine filled.
+// `pts` holds room for 9 points; `have` = points the engine filled.
 inline void ExtendFormation(int32_t* pts, int have) {
   for (int i = have; i < kMax; ++i) {
+    const int last = i == 8 ? 5 : i - 1;
     for (int c = 0; c < 2; ++c)
-      pts[2 * i + c] = i >= 3 ? 2 * pts[2 * (i - 1) + c] - pts[2 * (i - 3) + c] : (i >= 1 ? pts[c] : 0);
+      pts[2 * i + c] = i >= 3 ? 2 * pts[2 * last + c] - pts[2 * (last - 2) + c] : (i >= 1 ? pts[c] : 0);
   }
 }
 
-// 8-point formations ([party] formation8). The engine's tables have 7 points per formation; for a
+// 9-point formations ([party] formation8). The engine's tables have 7 points per formation; for a
 // member past the 7th GetOffsets (lin 5D92D0 L401, win 140125720 `v25 < 7`) keeps where it stands
 // now relative to the leader and GetFacings (lin 5D9B70, win 140125340 `v7 >= 7`) keeps its own
-// facing: with 8 selected the 8th walks to wherever it happened to be and faces anywhere.
+// facing: with 8 or 9 selected they walk to wherever they happened to be and face anywhere.
 // kFormationPts[f][0..6] = the engine's tables (win .data, grid squares, unrotated; +y = behind the
-// leader), [7] = ours, placed to finish the shape. kFormationFace[f][0..6] = the engine's facings
-// (win .rdata, 16ths, 8 = the move direction), [7] = ours. Formation 0 (follow) = T points with no
+// leader), [7] and [8] = ours, placed to finish the shape. kFormationFace[f][0..6] = the engine's facings
+// (win .rdata, 16ths, 8 = the move direction), [7] and [8] = ours. Formation 0 (follow) = T points with no
 // facing table (the engine's default case: 0); 12 (none) keeps everyone's own place (not ours).
-inline constexpr int kFormations = 12;
+inline constexpr int kFormations = 12, kTablePoints = 7;
 inline constexpr int32_t kFormationPts[kFormations][kMax][2] = {
-    {{0, 0}, {5, 0}, {-5, 0}, {0, 5}, {0, 10}, {0, 15}, {0, 20}, {0, 25}},    // 0 follow (T, 14071E0B8)
-    {{0, 0}, {5, 0}, {-5, 0}, {0, 5}, {0, 10}, {0, 15}, {0, 20}, {0, 25}},    // 1 T (14071E0B8)
-    {{0, 0}, {4, 2}, {-4, 2}, {4, 6}, {-4, 6}, {0, 8}, {4, 10}, {-4, 10}},    // 2 gather (14071E080)
-    {{0, 0}, {4, 0}, {-4, 0}, {8, 0}, {0, 4}, {4, 4}, {0, 8}, {4, 8}},        // 3 4 and 2 (14071E1D0)
-    {{0, 0}, {4, 0}, {-4, 0}, {0, 4}, {4, 4}, {-4, 4}, {0, 8}, {4, 8}},       // 4 3 by 2 (14071E128)
-    {{0, 0}, {0, -4}, {4, -1}, {-4, -1}, {2, 4}, {-2, 4}, {0, 2}, {0, 6}},    // 5 protect (14071E198)
-    {{0, 0}, {4, 0}, {0, 4}, {4, 4}, {0, 8}, {4, 8}, {0, 12}, {4, 12}},       // 6 2 by 3 (14071E160)
-    {{0, 0}, {4, 0}, {-4, 0}, {8, 0}, {-8, 0}, {12, 0}, {-12, 0}, {16, 0}},   // 7 rank (14071E0F0)
-    {{0, 0}, {4, 0}, {-1, 4}, {5, 4}, {-2, 8}, {6, 8}, {-3, 12}, {7, 12}},    // 8 V (14071E208)
-    {{0, 0}, {2, 4}, {-2, 4}, {-4, 8}, {0, 8}, {4, 8}, {0, 12}, {4, 12}},     // 9 wedge (14071E240)
-    {{0, 0}, {4, 2}, {0, 4}, {4, 6}, {0, 8}, {4, 10}, {0, 12}, {4, 14}},      // 10 S (14071E2B0)
-    {{0, 0}, {0, 4}, {0, 8}, {0, 12}, {0, 16}, {0, 20}, {0, 24}, {0, 28}},    // 11 line (14071E278)
+    {{0, 0}, {5, 0}, {-5, 0}, {0, 5}, {0, 10}, {0, 15}, {0, 20}, {0, 25}, {0, 30}},   // 0 follow (T, 14071E0B8)
+    {{0, 0}, {5, 0}, {-5, 0}, {0, 5}, {0, 10}, {0, 15}, {0, 20}, {0, 25}, {0, 30}},   // 1 T (14071E0B8)
+    {{0, 0}, {4, 2}, {-4, 2}, {4, 6}, {-4, 6}, {0, 8}, {4, 10}, {-4, 10}, {0, 12}},   // 2 gather (14071E080)
+    {{0, 0}, {4, 0}, {-4, 0}, {8, 0}, {0, 4}, {4, 4}, {0, 8}, {4, 8}, {0, 12}},       // 3 4 and 2 (14071E1D0)
+    {{0, 0}, {4, 0}, {-4, 0}, {0, 4}, {4, 4}, {-4, 4}, {0, 8}, {4, 8}, {-4, 8}},      // 4 3 by 2 (14071E128)
+    {{0, 0}, {0, -4}, {4, -1}, {-4, -1}, {2, 4}, {-2, 4}, {0, 2}, {0, 6}, {0, 10}},   // 5 protect (14071E198)
+    {{0, 0}, {4, 0}, {0, 4}, {4, 4}, {0, 8}, {4, 8}, {0, 12}, {4, 12}, {0, 16}},      // 6 2 by 3 (14071E160)
+    {{0, 0}, {4, 0}, {-4, 0}, {8, 0}, {-8, 0}, {12, 0}, {-12, 0}, {16, 0}, {-16, 0}}, // 7 rank (14071E0F0)
+    {{0, 0}, {4, 0}, {-1, 4}, {5, 4}, {-2, 8}, {6, 8}, {-3, 12}, {7, 12}, {-4, 16}},  // 8 V (14071E208)
+    {{0, 0}, {2, 4}, {-2, 4}, {-4, 8}, {0, 8}, {4, 8}, {0, 12}, {4, 12}, {-4, 12}},   // 9 wedge (14071E240)
+    {{0, 0}, {4, 2}, {0, 4}, {4, 6}, {0, 8}, {4, 10}, {0, 12}, {4, 14}, {0, 16}},     // 10 S (14071E2B0)
+    {{0, 0}, {0, 4}, {0, 8}, {0, 12}, {0, 16}, {0, 20}, {0, 24}, {0, 28}, {0, 32}},   // 11 line (14071E278)
 };
 inline constexpr int16_t kFormationFace[kFormations][kMax] = {
-    {0, 0, 0, 0, 0, 0, 0, 0},         // 0 follow (default case)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 1 T (14061EFF0)
-    {8, 10, 6, 14, 2, 0, 8, 8},       // 2 gather (14061EFE0)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 3 4 and 2 (14061F040)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 4 3 by 2 (14061F010)
-    {8, 8, 6, 10, 2, 14, 8, 0},       // 5 protect (14061F030): the ring faces out, ours behind faces back
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 6 2 by 3 (14061F020)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 7 rank (14061F000)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 8 V (14061F050)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 9 wedge (14061F060)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 10 S (14061F080)
-    {8, 8, 8, 8, 8, 8, 8, 8},         // 11 line (14061F070)
+    {0, 0, 0, 0, 0, 0, 0, 0, 0},         // 0 follow (default case)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 1 T (14061EFF0)
+    {8, 10, 6, 14, 2, 0, 8, 8, 8},       // 2 gather (14061EFE0)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 3 4 and 2 (14061F040)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 4 3 by 2 (14061F010)
+    {8, 8, 6, 10, 2, 14, 8, 0, 0},       // 5 protect (14061F030): the ring faces out, ours behind faces back
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 6 2 by 3 (14061F020)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 7 rank (14061F000)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 8 V (14061F050)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 9 wedge (14061F060)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 10 S (14061F080)
+    {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 11 line (14061F070)
 };
 // The engine's table VAs per formation (points 8 bytes x 7, facings int16 x 7), for the live check.
 inline constexpr uint64_t kFormationPtsVa[kFormations] = {
@@ -162,15 +163,15 @@ inline constexpr uint64_t kFormationFaceVa[kFormations] = {
 
 inline bool HasFormation8(int formation) { return formation >= 0 && formation < kFormations; }
 
-// The 8th point, unrotated, x1000 as GetOffsets scales them before RotateOffsets.
-inline void Formation8Point(int formation, int32_t* x, int32_t* y) {
-  *x = 1000 * kFormationPts[formation][7][0];
-  *y = 1000 * kFormationPts[formation][7][1];
+// Point i (7 or 8), unrotated, x1000 as GetOffsets scales them before RotateOffsets.
+inline void ExtraPoint(int formation, int i, int32_t* x, int32_t* y) {
+  *x = 1000 * kFormationPts[formation][i][0];
+  *y = 1000 * kFormationPts[formation][i][1];
 }
 
-// The 8th facing as GetFacings computes the others: (int16)(table + 16 * angle / 360) % 16.
-inline int16_t Formation8Facing(int formation, int16_t angle) {
-  const int16_t v = static_cast<int16_t>(kFormationFace[formation][7] + 16 * angle / 360);
+// Facing i (7 or 8) as GetFacings computes the others: (int16)(table + 16 * angle / 360) % 16.
+inline int16_t ExtraFacing(int formation, int i, int16_t angle) {
+  const int16_t v = static_cast<int16_t>(kFormationFace[formation][i] + 16 * angle / 360);
   return static_cast<int16_t>(v % 16);
 }
 

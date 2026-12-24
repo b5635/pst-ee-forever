@@ -608,6 +608,7 @@ function pstfBarLayout(sw, sh)
 	local placed = {}
 	local ql = pstfQuickLootRect(sw, sh)
 	pstfQlNote(ql)
+	pstfStFollow(sw, sh)
 	if pstfBg3 then
 		if pstfBarPage > pstfBarPages() then pstfBarPage = pstfBarPages() end
 		-- where the portraits were in the bottom bar: a page of 2 rows x PSTF_BAR_COLS, the page arrows
@@ -653,9 +654,10 @@ function pstfBarLayout(sw, sh)
 		local size, gap, sep = 40, 4, 14
 		local perRow = 18
 		local rows = math.max(1, math.ceil(n / perRow))
-		-- the group (hotbar rows, turn strip, End Turn) lifts above an open Quickloot bar so none of it is
-		-- obscured; the mode plaque stays put at its own spot right of the bar (below) and never lifts
-		local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0
+		-- the group (hotbar rows, turn strip, End Turn) lifts above an open Quickloot or formations bar and above the
+		-- portraits' status icons; the mode plaque stays put at its own spot right of the bar (below) and never lifts
+		local top = pstfClassicTop(sw, sh)
+		local lift = top < sh - 85 and math.max(0, sh - 128 + 42 - top + 4) or 0
 		local py = sh - 128 - lift
 		for row = 0, rows - 1 do
 			local first, last = row * perRow + 1, math.min(n, (row + 1) * perRow)
@@ -688,12 +690,16 @@ function pstfBarLayout(sw, sh)
 		area('pstfMoveFill', stripX + 276, stripY + 4, 200, 18)
 		area('pstfMoveGlass', stripX + 273, stripY + 2, 206, 22)
 		area('pstfMoveText', stripX + 276, stripY + 4, 200, 18)
-		area('pstfEndTurn', stripX + 508, stripY - 22, 64, 64)
+		area('pstfEndTurn', stripX + 508, stripY - 10, 52, 52)  -- under the hotbar's last row, however long it is
 		-- the mode plaque right of the engine's formations bar (752 px centred: right edge floor((sw + 752) / 2)), 6 px
 		-- clear of it and so of the narrower Quickloot bar, at its own spot (sh - 126): the group lifts above an open
 		-- Quickloot bar, the plaque never moves. 150 wide, less where the screen ends first (128 at 1024).
 		-- Hidden while the attack die's box shows (pstfModeShown)
 		local mx = math.floor((sw + 752) / 2) + 6
+		if pstfBarSlot then  -- the big party's bar reaches further on a wide screen: right of the last portrait's status icons
+			local x, _, g = pstfBarSlot(pstfBarPlaces() - 1)
+			mx = math.max(mx, math.floor((sw - 1024) / 2) + math.ceil(x + g) + 6)
+		end
 		local mw = math.min(150, sw - 2 - mx)
 		pstfModeAt = {mx, sh - 126, mw, 22}
 		area('pstfMode', mx, sh - 126, mw, 22)
@@ -723,6 +729,38 @@ const char* kLuaBar2 = R"LUA(
 function pstfQuickLootRect(sw, sh)
 	if not Infinity_IsMenuOnStack('WORLD_QUICKLOOT') then return nil end
 	return {math.floor((sw - 690) / 2), sh - (toolbarTop or 85) - 66, 690, 66}
+end
+-- The engine's formations bar (WORLD_FORMATION): 752x66 at the same place, so the wider of the two counts.
+function pstfFormationRect(sw, sh)
+	if not Infinity_IsMenuOnStack('WORLD_FORMATION') then return nil end
+	return {math.floor((sw - 752) / 2), sh - (toolbarTop or 85) - 66, 752, 66}
+end
+function pstfOpenBar(sw, sh) return pstfFormationRect(sw, sh) or pstfQuickLootRect(sw, sh) end
+-- Classic layout: the status icons stand above their portrait, as many side by side as its place is wide (two), above an
+-- open Quickloot or formations bar too. pstfStBase = the y they stand on, pstfClassicTop = the y of the highest one's top.
+function pstfStPer(g) return math.max(1, math.min(4, math.floor((g + 3) / (PSTF_ST_PX + 3)))) end
+function pstfStBase(sw, sh)
+	local o = pstfOpenBar(sw, sh)
+	return o and o[2] or sh - 85
+end
+function pstfStRows()
+	local rows = 0
+	for p, s in pairs(pstfStat) do
+		local _, _, g = pstfPortOrigin(p)
+		rows = math.max(rows, math.ceil(math.min(#s, PSTF_ST_ICONS) / pstfStPer(g)))
+	end
+	return rows
+end
+function pstfClassicTop(sw, sh)
+	local rows = pstfStRows()
+	return pstfStBase(sw, sh) - (rows > 0 and rows * (PSTF_ST_PX + 3) + 2 or 0)
+end
+-- the icons follow a bar that opens and a party that grows (the DLL lays them out only when they change)
+function pstfStFollow(sw, sh)
+	local key = sw .. ' ' .. sh .. ' ' .. (pstfBg3 and 0 or pstfStBase(sw, sh)) .. ' ' .. Infinity_GetNumCharacters()
+	if key == pstfStKey then return end
+	pstfStKey = key
+	pstfStatusLayout()
 end
 function pstfQlNote(ql)
 	if (ql ~= nil) == (pstfQlWas == true) then return end
@@ -794,17 +832,21 @@ function pstfPortOrigin(p)
 	if pstfBg3 and pstfPortRect then return pstfPortRect(p) end
 	local sw, sh = Infinity_GetScreenSize()
 	local x0 = math.floor((sw - 1024) / 2)
-	if pstfBarSlot then  -- the bar with room for 8 (ui_layout.h ClassicBar8)
+	if pstfBarSlot then  -- the bar with room for more (ui_layout.h ClassicBarBig)
 		local x, y, g = pstfBarSlot(p)
 		return x0 + x, sh - 85 + y, g
 	end
 	return x0 + 338 + p * 85, sh - 85, 85
 end
 function pstfStatusLayout()
-	local size, gap, per = PSTF_ST_PX, 3, 4
+	local size, gap = PSTF_ST_PX, 3
 	local sw, sh = Infinity_GetScreenSize()
+	local base = pstfStBase(sw, sh)
 	for p = 0, PSTF_ST_SLOTS - 1 do
 		local x, y, g = pstfPortOrigin(p)
+		local per = pstfBg3 and 4 or pstfStPer(g)
+		local rows = math.ceil(math.min(#(pstfStat[p] or {}), PSTF_ST_ICONS) / per)
+		local left = x + math.floor((g - per * (size + gap) + gap) / 2)
 		for i = 1, PSTF_ST_ICONS do
 			local col, row = (i - 1) % per, math.floor((i - 1) / per)
 			local ix, iy
@@ -812,7 +854,7 @@ function pstfStatusLayout()
 				ix, iy = x + g + 4 + col * (size + gap), y + 4 + row * (size + gap)
 			else
 				-- above the engine bar's portrait
-				ix, iy = x + 4 + col * (size + gap), y - 2 * (size + gap) - 2 + row * (size + gap)
+				ix, iy = left + col * (size + gap), base - 2 + (row - rows) * (size + gap)
 			end
 			placeIcon(p, i, ix, iy, size)
 		end

@@ -7,10 +7,15 @@ extern "C" {
 #include "lua.h"
 #include "lualib.h"
 }
+#include <fstream>
+#include <sstream>
+
 #include "engine/symbols.h"
 #include "mini_test.h"
+#include "modules/mp/lobby_rows.h"
 #include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
+#include "modules/mp/mp_hud.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
 
@@ -136,6 +141,59 @@ TEST_CASE("mp: a chat line's head text starts after the delay, once, in order") 
                            "now = 1400; mpPlayersCueOpacity(); mpPlayersCueOpacity()\n"
                            "assert(#started == 2 and started[2] == 'bad1' and note == 'why')\n"
                            "mpBarkDelayMs = 0; mpBarkEval('three', 2); assert(started[3] == 'three2')\n";
+  const bool ok = luaL_dostring(L, code.c_str()) == LUA_OK;
+  CHECK_MSG(ok, ok ? "" : lua_tostring(L, -1));
+  lua_close(L);
+}
+
+TEST_CASE("mp hud: Players goes to the options screen, the chat bar has a tab to drag it by") {
+  std::ifstream f(PSTF_SOURCE_DIR "/data/mp/mp_ui.menu", std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  const mp::HudEdit e = mp::MoveHud(ss.str());
+  CHECK_MSG(e.why.empty(), e.why);
+  const std::string world = e.text.substr(e.text.find("name 'MP_WORLD_PLAYERS'"));
+  const std::string menu = world.substr(0, world.find("\n}"));
+  CHECK(!Has(menu, "button") && !Has(menu, "Players'") && Has(menu, "mpHudWatch()") && Has(menu, "mpBarkDebugText()") && !Has(menu, "shrtbutt"));
+  CHECK(Count(e.text, "{") == Count(e.text, "}") + Count(ss.str(), "{") - Count(ss.str(), "}"));
+  CHECK(Count(e.text, "mpChatDrag(motionX, motionY)") == 1 && Has(e.text, "e:IsMultiplayer() and mpChatPlace()") && Has(e.text, "area 0 0 240 42"));
+  CHECK(mp::MoveHud("menu {}").why.find("the Players button") == 0);
+  const std::string esc = "menu\n{\n\tname \"ESC_MENU\"\n\tbutton\n\t{\n\t}\n}\nmenu\n{\n}\n";
+  const std::string t = mp::AddPlayersButton(esc);
+  CHECK(Has(t, "PSTF_PLAYERS_BUTTON") && t.find("PSTF_PLAYERS_BUTTON") < t.find("\n}\nmenu") && mp::AddPlayersButton("menu {}").empty());
+}
+
+TEST_CASE("mp hud: the chat bar stays on the screen and its place is kept") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  const std::string code = "now = 1000 ini = {} said = {} showMpChat = 0 cues = 0 cue = false HOST = false\n"
+                           "function Infinity_GetClockTicks() return now end\n"
+                           "function Infinity_GetScreenSize() return 1280, 720 end\n"
+                           "function Infinity_GetINIValue(s, k, d) return ini[k] or d end Infinity_GetINIString = Infinity_GetINIValue\n"
+                           "function Infinity_SetINIValue(s, k, v) ini[k] = v end\n"
+                           "function Infinity_SetOffset(m, x, y) at = m .. ' ' .. x .. ' ' .. y end\n"
+                           "function Infinity_DisplayString(t) said[#said + 1] = t end function pstfTx(k) return k end\n"
+                           "mpaPlayers = {{name = 'Ann', id = 1}, {name = '', id = 0}, {name = '', id = 0}} multiplayer = {player = {}} clicks = ''\n"
+                           "multiplayerScreen = {OnPermissionButtonClick = function(_, p, n) clicks = clicks .. p .. '/' .. n .. ' ' end}\n"
+                           "function mpStartOnOpen() return 5 end\n"
+                           "function mpPlayersCueOpacity() cues = cues + 1 end function mpPlayersCue() return cue end\n"
+                           "e = {IsHosting = function() return HOST end}\n" +
+                           mp::HudLua() +
+                           "assert(mpChatPlace() and at == 'MP_CHAT_OVERLAY -120 0')\n"
+                           "mpChatDrag(-100, 50) assert(at == 'MP_CHAT_OVERLAY -220 50' and not ini['Chat Right'])\n"
+                           "now = 1500 mpChatPlace() assert(ini['Chat Right'] == 220 and ini['Chat Top'] == 50)\n"
+                           "mpChatDrag(-5000, 5000) assert(at == 'MP_CHAT_OVERLAY -980 645')\n"
+                           "showMpChat = 1 mpChatPlace() assert(at == 'MP_CHAT_OVERLAY -980 530')\n"  // opened at the bottom: moves up to fit
+                           "showMpChat = 0 mpChatPlace() assert(at == 'MP_CHAT_OVERLAY -980 645')\n"
+                           "mpChatDrag(5000, -5000) assert(at == 'MP_CHAT_OVERLAY 0 0' or at == 'MP_CHAT_OVERLAY -0 0')\n"
+                           "assert(mpHudWatch() == false and cues == 1 and #said == 0)\n"
+                           "cue = true mpHudWatch() now = now + 4000 mpHudWatch() assert(#said == 0) now = now + 1000 mpHudWatch() mpHudWatch()\n"
+                           "assert(#said == 1 and said[1] == 'mp.no_character_guest')\n"
+                           // everyone who joins may pause, given once: the host may take it back
+                           "cue = false HOST = true mpaPlayers[3] = {name = 'Bob', id = 7} mpHudWatch() assert(clicks == '')\n"
+                           "multiplayer.player[3] = {permissions = {[4] = false}} mpHudWatch() mpHudWatch() assert(clicks == '2/4 ')\n"
+                           "mpaPlayers[3].name = '' mpHudWatch() mpaPlayers[3].name = 'Bob' mpHudWatch() assert(clicks == '2/4 2/4 ')\n"
+                           "multiplayer.player[3].permissions[4] = true assert(mpStartOnOpen() == 5) mpHudWatch() assert(clicks == '2/4 2/4 ')\n";
   const bool ok = luaL_dostring(L, code.c_str()) == LUA_OK;
   CHECK_MSG(ok, ok ? "" : lua_tostring(L, -1));
   lua_close(L);

@@ -20,7 +20,7 @@ namespace pstf::tbc {
 constexpr int kHudCards = 12;
 constexpr int kHudBar = 48;   // hotbar buttons (engine bar: all at once above it, up to 48)
 constexpr int kBarCols = 10, kBarRows = 2;  // BG3 layout: a page of the hotbar in the bottom bar
-constexpr int kStatusSlots = 8;  // party slots with status icons next to the portrait
+constexpr int kStatusSlots = 9;  // party slots with status icons next to the portrait
 constexpr int kStatusIcons = 8;  // icons per portrait (2 rows of 4)
 constexpr int kHoverIcons = 8;   // icons on the hover card
 constexpr int kStatusPortraitPx = 26, kStatusHoverPx = 30, kStatusFramePx = 2;

@@ -1104,7 +1104,7 @@ TEST_CASE("tbc attack die panel: above the bar's left end, never over the BG3 po
   for (int sw : {1024, 1280, 1366, 1600, 1920, 2560})
     for (int sh : {720, 768, 900, 1080, 1440}) {
       const DieRect r = DiePanelRect(sw, sh, true, icon, per, sh - 85);
-      CHECK(r.x >= PortraitColumnRight(icon, per) + 12);   // 8 portraits fill the column down to the bar
+      CHECK(r.x >= PortraitColumnRight(icon, per) + 12);   // the portraits fill the column down to the bar
       CHECK(r.y + r.h == sh - 85 - 8 && r.y > 0);          // just above the bar
       CHECK(r.x >= std::max(0, (sw - 1024) / 2) + 8);      // at the bar's left end, not past it
       CHECK(r.x + r.w <= sw);
@@ -1374,24 +1374,24 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   CHECK(out8.find("Infinity_CanLevelUp(7)") != std::string::npos);
   CHECK(out8.find("enabled \"Infinity_GetNumCharacters() > 7\"") != std::string::npos);  // empty slot: no ornament
 
-  // the classic bar with 8: same menu, same buttons, slots 6 and 7 added, the engine's own areas kept for up to six
-  const std::string c8 = ClassicBar8(bar, &why);
+  // the classic bar with the big party: same menu, same buttons, slots 6 to 8 added, the engine's own areas kept for up to six
+  const std::string c8 = ClassicBarBig(bar, &why);
   CHECK(why.empty());
   const auto cl = MenuItems(c8, "WORLD_ACTIONBAR_LEFT");
-  CHECK(cl.size() == 30 + 4 + 8);  // all of the bar, the layout ticker and the background pieces, two groups
+  CHECK(cl.size() == 30 + 4 + 12);  // all of the bar, the layout ticker and the background pieces, three groups
   CHECK(c8.find("sequence 3") != std::string::npos && c8.find("PSTF_PORTRAITS") == std::string::npos);
-  CHECK(c8.find("name \"pstfClassicPic7\"") != std::string::npos && c8.find("\tportrait 7\n") != std::string::npos);
+  CHECK(c8.find("name \"pstfClassicPic8\"") != std::string::npos && c8.find("\tportrait 8\n") != std::string::npos);
   CHECK(c8.find("\thealthbar 6\n") != std::string::npos && c8.find("Infinity_CanLevelUp(7)") != std::string::npos);
   CHECK(c8.find("Pic5 = {769, 4, 74, 58}") != std::string::npos && c8.find("Hp0 = {767, 64, 78, 16}") != std::string::npos);
   CHECK(c8.find("name \"pstfClassicBtn5\"") != std::string::npos && c8.find("Btn0 = {84, 57, 25, 24}") != std::string::npos);
   CHECK(c8.find("mosaic \"PFBARM\"") < c8.find("mosaic \"PFBARL\"") && c8.find("mosaic \"PFBARR\"") < c8.find("pstfClassicBtn0"));  // under the buttons
-  // empty places show the empty socket (all eight, also 6 and 7), a member's place none
-  CHECK(c8.find("mosaic lua \"pstfBarSocket(0)\"") != std::string::npos && c8.find("mosaic lua \"pstfBarSocket(7)\"") != std::string::npos);
+  // empty places show the empty socket (all nine, also 6 to 8), a member's place none
+  CHECK(c8.find("mosaic lua \"pstfBarSocket(0)\"") != std::string::npos && c8.find("mosaic lua \"pstfBarSocket(8)\"") != std::string::npos);
   CHECK(c8.find("enabled \"pstfBarEmpty(6)\"") != std::string::npos && c8.find("getPortraitBg(") == std::string::npos);
   CHECK(MenuItems(c8, "WORLD_ACTIONBAR_LEFT_TABLET").size() == 1);
-  CHECK(ClassicBar8(out8, &why) == out8 && !why.empty());  // the BG3 layout has been there
-  CHECK(ClassicBar8(c8, &why) == c8 && !why.empty());      // never twice
-  CHECK(ClassicBar8(odd, &why) == odd && !why.empty());
+  CHECK(ClassicBarBig(out8, &why) == out8 && !why.empty());  // the BG3 layout has been there
+  CHECK(ClassicBarBig(c8, &why) == c8 && !why.empty());      // never twice
+  CHECK(ClassicBarBig(odd, &why) == odd && !why.empty());
 }
 
 TEST_CASE("tbc: selection after a fight") {
@@ -1423,7 +1423,7 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(m.find("Infinity_IsMenuOnStack('WORLD_QUICKLOOT')") != std::string::npos);
   CHECK(m.find("area('pstfMode', x0 + 2, sy - 24, 128, 22)") != std::string::npos);
   CHECK(m.find("my = ql[2] - 24") == std::string::npos);   // no vertical dodge: the plaque stays put
-  CHECK(m.find("local lift = ql and math.max(0, sh - 128 + 42 - ql[2] + 4) or 0") != std::string::npos);
+  CHECK(m.find("local lift = top < sh - 85 and math.max(0, sh - 128 + 42 - top + 4) or 0") != std::string::npos);
   CHECK(m.find("local py = sh - 128 - lift") != std::string::npos);   // the group lifts above an open bar
   CHECK(m.find("area('pstfMode', mx, sh - 126, mw, 22)") != std::string::npos);  // the plaque never lifts
   CHECK(m.find("math.floor((sw + 752) / 2) + 6") != std::string::npos);  // classic: 6 px right of the bar

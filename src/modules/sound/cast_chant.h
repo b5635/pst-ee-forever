@@ -10,7 +10,8 @@
 // characters never chant (a hard rule, in the party or not; a character a player made does chant), a creature with casting lines of its own keeps them and
 // gets no chant, and only male or female casters chant (BG2 gives the others the
 // voiceless S chant; they get nothing here). The gender is GENDER.IDS (CRE 0x275, the Gender() trigger's), not the
-// engine's CRE sex byte: PST leaves that at 1 (male) for cranium rats, Nordom and most others. A male or female caster with a short cast gets BG2's S chant, as there.
+// engine's CRE sex byte: PST leaves that at 1 (male) for cranium rats, Nordom and most others. A male or female caster with a short cast gets BG2's S chant, as there;
+// a character a player made keeps his or her voice: nearly every spell of the first two levels is that short.
 #pragma once
 #include <cctype>
 #include <cstdint>
@@ -102,6 +103,7 @@ struct ChantAsk {
   int gender = 0;        // GENDER.IDS
   bool main_character = false;  // NeverChants
   bool own_voice = false;       // OwnCastVoice
+  bool made = false;            // MadeCharacter: a man's or a woman's voice, however short the cast
 };
 
 // The chant to play, written to out (9 chars: "PFCHMM01"), or why there is none.
@@ -112,7 +114,7 @@ inline ChantSkip ChantFor(const ChantAsk& a, char out[9]) {
   if (a.school < 1 || a.school > 8) return ChantSkip::NoSchool;
   if (a.casting_time <= 0) return ChantSkip::NoCastingTime;  // the engine plays nothing for these either
   if (a.gender != kGenderMale && a.gender != kGenderFemale) return ChantSkip::Gender;
-  const char g = a.casting_time <= 2 ? 'S' : a.gender == kGenderFemale ? 'F' : 'M';
+  const char g = a.casting_time <= 2 && !a.made ? 'S' : a.gender == kGenderFemale ? 'F' : 'M';
   const char t = a.caster_type == kCasterPriest ? 'P' : 'M';
   const char s[9] = {'P', 'F', 'C', 'H', g, t, '0', static_cast<char>('0' + a.school), 0};
   std::memcpy(out, s, 9);

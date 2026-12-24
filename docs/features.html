@@ -48,7 +48,8 @@
         <a href="#hd">HD art</a>
         <a href="#motion">Smooth motion</a>
         <a href="#effects">Blood and effects</a>
-        <a href="#party">Party of eight</a>
+        <a href="#party">Party of nine</a>
+        <a href="#multiplayer">Multiplayer (alpha test)</a>
         <a href="#voice">Voice and sound</a>
         <a href="#options">Options and controls</a>
         <a href="#limits">Before you install</a>
@@ -580,8 +581,8 @@
 
 <section id="party" class="doc alt">
   <div class="wrap">
-    <h2>Party of eight</h2>
-    <p class="lede">The Nameless One and all seven companions can travel together.</p>
+    <h2>Party of nine</h2>
+    <p class="lede">The Nameless One and all seven companions can travel together, and there is a ninth place for a character you make if you set the party size to 9.</p>
     <div class="grid2">
     <figure class="media">
       <div class="frame player">
@@ -601,15 +602,33 @@
         <button class="playbtn" aria-label="Play">▶</button>
         <div class="ctrl"><button data-act="pause">Pause</button></div>
       </div>
-      <figcaption class="cap">Formations have an eighth place, so nobody wanders along behind.</figcaption>
+      <figcaption class="cap">Every formation has an eighth and a ninth place, so nobody wanders along behind.</figcaption>
     </figure>
     </div>
     <ul class="plain">
-      <li>The Reform Party screen has eight slots.</li>
-      <li>Scenes that do something for each party member, like Mebbeth's healing, reach members seven and eight too.</li>
+      <li>The Reform Party screen has a slot for everyone.</li>
+      <li>Scenes that do something for each party member, like Mebbeth's healing, reach members seven to nine too.</li>
       <li>Joining, leaving and saving go through the game's own code.</li>
     </ul>
     <p class="warn">Back up your saves before you go over six.</p>
+  </div>
+</section>
+
+<section id="multiplayer" class="doc">
+  <div class="wrap">
+    <h2>Multiplayer (alpha test)</h2>
+    <p class="lede">The game still has Baldur's Gate's multiplayer code in it. This turns it on. It's early, and it's off
+      until you switch it on.</p>
+    <ul class="plain">
+      <li>One player hosts a new or saved game. The others join over a direct connection and take over companions.</li>
+      <li>Turn-based fights and dice rolls are shared, and the bigger party works here too.</li>
+      <li>You can make your own character: pick a class, roll abilities, pick skills and spells, then a look, a voice and a name.</li>
+      <li>Everyone needs the same version of the mod. The host's settings count for all.</li>
+    </ul>
+    <p>To try it, open <code>pst_forever_config.exe</code>, go to the Multiplayer page, switch it on and start the game again.
+      The menus, the lobby and the crash fixes started out as
+      <a href="https://github.com/prwockle/PSTEE-PassCoop">PSTEE-PassCoop</a> by prwockle (MIT).</p>
+    <p class="warn">So far it has only been tried with two players, both on the same PC. Expect bugs, save often and keep your single-player saves somewhere else.</p>
   </div>
 </section>
 
@@ -704,6 +723,7 @@
         <li>SadoEE: party-array rules</li>
         <li>BG2 HD Visual Project by Gaurox: the HD art recipe</li>
         <li>BG Pathfinding Redux by Zach Hopkins: attack spots</li>
+        <li>PSTEE-PassCoop by prwockle: multiplayer menus, lobby and crash fixes</li>
         <li>Unity Labs VFX flipbooks (CC0), PST Revoiced EE</li>
         <li>Beamdog &amp; Black Isle: the game</li>
       </ul>

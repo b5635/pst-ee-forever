@@ -24,6 +24,22 @@ kOffChitinWorldScreen	0x1148	CBaldurChitin: m_pEngineWorld
 kOffChitinLoadScreen	0x1110	CBaldurChitin: m_pEngineLoad
 kOffGamePartyIds	0xa200	CInfGame: m_charactersPortrait
 kOffGamePartyCount	0xa218	CInfGame: m_nCharacters
+kOffChitinHostIndex	0x438	CBaldurChitin: CChitin::cNetwork.m_nHostPlayer
+kOffChitinPlayerNames	0x3e0	CBaldurChitin: CChitin::cNetwork.m_psPlayerName
+kOffChitinBaldurMessage	0x1618	CBaldurChitin: m_cBaldurMessage.m_bInOnObjectAdd
+kOffGameRemoteObjects	0xa0e8	CInfGame: m_remoteObjectsArray.m_pArray
+kOffGameJoinList	0xa260	CInfGame: m_characterOverflow.CPtrArray::m_pData
+kOffGameJoinCount	0xa268	CInfGame: m_characterOverflow.CPtrArray::m_nSize
+kOffGamePickCount	0xa278	CInfGame: m_nCharacterOverflowCount
+kOffWorldPickOpen	0xc54	CScreenWorld: m_bPickingParty
+kOffWorldPickCount	0xaf0	CScreenWorld: m_nPickPartyNumCharacters
+kOffGameMpSettings	0x78d8	CInfGame: m_multiPlayerSettings.m_pcPermissions
+kOffMpControlled	0x50	-
+kOffMpReady	0x74	-
+kOffMpStatus	0x7d	-
+kOffMpStarted	0x91	-
+kOffMpInArea	0xc0	-
+kOffLobbyTexts	0x850	-
 kOffWorldLastInteractor	0xa84	CScreenWorld: m_lastInteractionIndex
 kOffGameFormation	0xb56c	CInfGame: m_gameSave.m_curFormation
 kOffSpritePos	0xc	CGameSprite: CGameAIBase::CGameObject::m_pos.tagPOINT::x
@@ -378,6 +394,7 @@ kRvaTlkFetch	0x1404a0840	label: CTlkTable::Fetch
 kVaSDLDelay	0x1404d1ad0	label: SDL_Delay
 kVaMaxZoomOut	0x14071e554	label: CInfinity::MAXZOOM_OUT
 kVaPchNil	0x1407210b0	label: afxPchNil
+kVaEmptyCString	0x1407210b0	label: afxPchNil
 kVaEngineFps	0x1407211fc	label: CChitin::TIMER_UPDATES_PER_SECOND
 kVaScreenWidth	0x14072120c	label: CVidMode::SCREENWIDTH
 kVaScreenHeight	0x140721210	label: CVidMode::SCREENHEIGHT

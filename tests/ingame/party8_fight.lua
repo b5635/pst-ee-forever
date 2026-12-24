@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- 8-member party in a turn-based fight (Hive, the 8-member quick save party8.lua writes): the nearest
--- Hive creature turns hostile (its HP refilled every tick so it lasts until all 8 had a turn); every one
--- of the 8 party members must be in the fight's initiative order and get a turn of their own (party AI plays them). Screenshots (PSTF_SHOT_DIR) show the 8-portrait HUD.
--- Run: tools\launch.ps1 -Save 000000001 -Lua tests\ingame\party8_fight.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'party8_fight: ok|TEST FAIL' -Close -Timeout 300
+-- 9-member party in a turn-based fight (Hive, the 9-member save 000000201): the nearest
+-- Hive creature turns hostile (its HP refilled every tick so it lasts until all 9 had a turn); every one
+-- of the 9 party members must be in the fight's initiative order and get a turn of their own (party AI plays them). Screenshots (PSTF_SHOT_DIR) show the 9-portrait HUD.
+-- Run: tools\launch.ps1 -Save 000000201 -Lua tests\ingame\party8_fight.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'party8_fight: ok|TEST FAIL' -Close -Timeout 300
 local f = 0
 local party, seen, nseen = {}, {}, 0
 local inFight = false
@@ -11,7 +11,7 @@ local function fail(msg) PSTF_Note('TEST FAIL: party8_fight: ' .. msg) pstfTestT
 function pstfTestTick()
 	f = f + 1
 	if f == 2 then
-		for i = 0, 7 do
+		for i = 0, 8 do
 			local id = PSTF_PartyId(i)
 			if id == -1 then return fail('party slot ' .. i .. ' empty: ' .. PSTF_PartyNames()) end
 			party[id] = i
@@ -32,16 +32,16 @@ function pstfTestTick()
 			if party[id] then n = n + 1 end
 		end
 		PSTF_Note('party8_fight: fight on, ' .. n .. ' party members in the initiative order')
-		if n ~= 8 then return fail(n .. ' of 8 party members in the fight') end
+		if n ~= 9 then return fail(n .. ' of 9 party members in the fight') end
 	end
 	if cur ~= -1 and party[cur] and not seen[cur] then
 		seen[cur] = true
 		nseen = nseen + 1
-		PSTF_Note('party8_fight: turn of party slot ' .. party[cur] .. ' (' .. nseen .. '/8)')
-		if nseen == 8 then
-			PSTF_Note('party8_fight: ok (all 8 took a turn)')
+		PSTF_Note('party8_fight: turn of party slot ' .. party[cur] .. ' (' .. nseen .. '/9)')
+		if nseen == 9 then
+			PSTF_Note('party8_fight: ok (all 9 took a turn)')
 			pstfTestTick = nil
 		end
 	end
-	if f > 6000 then return fail('only ' .. nseen .. ' of 8 took a turn in 6000 ticks') end
+	if f > 6000 then return fail('only ' .. nseen .. ' of 9 took a turn in 6000 ticks') end
 end

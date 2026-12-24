@@ -8,7 +8,7 @@ $log = 'C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\logs\pst_
 if (Get-ChildItem $saves -Directory -Filter '*PSTF chargen test*') { throw "a save named 'PSTF chargen test' is already there" }
 # Each start in a PowerShell of its own: the one that started a game lists it as running after it has closed.
 function Run([string]$save) {
-  $cmd = "Set-Location '$root'; for (`$i = 0; `$i -lt 60 -and (Get-Process Torment -ErrorAction SilentlyContinue); `$i++) { Start-Sleep -Milliseconds 500 }; .\tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0','dev.starting_gear=1' -Run { .\tools\launch.ps1 -Save $save " +
+  $cmd = "Set-Location '$root'; for (`$i = 0; `$i -lt 60 -and (Get-Process Torment -ErrorAction SilentlyContinue); `$i++) { Start-Sleep -Milliseconds 500 }; .\tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=1','party.size=9','dev.starting_gear=1' -Run { .\tools\launch.ps1 -Save $save " +
     "-Lua tests\ingame\chargen_save.lua -Env @{ PSTF_DLG_TEST = '1'; PSTF_TBC_NOFIGHT = '1' } " +
     "-Until 'chargen_save: .*(ok|TEST FAIL)|CRASH \(' -Close -Timeout 60 }"
   $out = powershell -NoProfile -ExecutionPolicy Bypass -Command $cmd

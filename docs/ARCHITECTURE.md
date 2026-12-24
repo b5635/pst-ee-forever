@@ -1,7 +1,7 @@
 # pst_forever: architecture
 
 A native extension for **Planescape: Torment: Enhanced Edition** that hooks the running game and hosts
-feature modules: turn-based combat, upscaled art, lighting/depth, examine voice-over, 8-member party,
+feature modules: turn-based combat, upscaled art, lighting/depth, examine voice-over, 9-member party,
 and dev/test tooling. The game's own data and rules stay the truth; we coordinate the engine and do
 not replace it.
 

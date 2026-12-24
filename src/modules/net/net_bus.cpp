@@ -159,7 +159,7 @@ int __cdecl LuaNet(engine::LuaState* L) {
 }  // namespace
 
 void InstallNetBus(const IniMap& ini) {
-  if (!IniBool(ini, "mp.enabled", false) || IniBool(ini, "party.enabled", false)) return;  // as mp_module.cpp
+  if (!IniBool(ini, "mp.enabled", false)) return;  // as mp_module.cpp
   if (!engine::InstallNetLink(&Ours, &Arrived)) return;
   if (!AddTickHandler(&Tick, "net")) return;
   On(NetMsg::Hello, &HeardHello);

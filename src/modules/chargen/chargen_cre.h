@@ -99,7 +99,7 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
     for (int slot : kVoiceSlots) u32(0xA4 + 4 * slot, kVoiceText + (b.voice - 1) * kSoundSlots + slot);
   u8(0x234, kStartLevel), u8(0x235, 1), u8(0x236, 1);          // levels: the class's, the other two unused
   u8(0x237, r.gender);
-  u8(0x238, Final(b, r, kStr)), u8(0x23A, Final(b, r, kInt)), u8(0x23B, Final(b, r, kWis));
+  u8(0x238, Final(b, r, kStr)), u8(0x239, StrengthExtra(b, r)), u8(0x23A, Final(b, r, kInt)), u8(0x23B, Final(b, r, kWis));
   u8(0x23C, Final(b, r, kDex)), u8(0x23D, Final(b, r, kCon)), u8(0x23E, Final(b, r, kCha));
   u8(0x23F, 10), u8(0x240, 5), u8(0x241, 255);  // morale, where it breaks, no racial enemy
   u16(0x242, 60);                               // morale recovery

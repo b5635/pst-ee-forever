@@ -13,9 +13,12 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "engine/menu.h"
+#include "engine/party.h"
 #include "engine/symbols.h"
+#include "modules/mp/lobby_rows.h"
 #include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
+#include "modules/mp/mp_hud.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
 
@@ -117,7 +120,10 @@ std::string Transform(const std::string& ui) {
     for (const auto& d : e.done) Log("mp: UI.MENU: %s", d.c_str());
     for (const auto& d : e.skipped) Log("mp: UI.MENU: skipped %s", d.c_str());
   }
-  return e.text;
+  const std::string t = AddPlayersButton(e.text);
+  static bool said = false;
+  if (!said) said = true, Log("mp: the Players button is %s", t.empty() ? "NOT on the options screen (no such screen)" : "on the options screen");
+  return t.empty() ? e.text : t;
 }
 
 }  // namespace
@@ -129,10 +135,7 @@ bool InstallMultiplayer(const IniMap& ini) {
     Log("mp: multiplayer disabled in ini");
     return false;
   }
-  if (IniBool(ini, "party.enabled", false)) {
-    Log("mp: off: needs [party] enabled=0 (the 8-member party rewrites the multiplayer slot getters for one player)");
-    return false;
-  }
+  if (!engine::BigParty()) Log("mp: the party has six slots here: a host with a bigger party cannot be joined");
   int ok = 0;
   ok += Rewrite(sym::kRvaMpResrefCompare, kMpResrefCompareNew, sizeof(kMpResrefCompareNew), "resref compare (NULL-safe)");
   ok += Rewrite(sym::kRvaMpResrefCopy, kMpResrefCopyNew, sizeof(kMpResrefCopyNew), "resref copy (NULL-safe)");
@@ -145,8 +148,17 @@ bool InstallMultiplayer(const IniMap& ini) {
   if (ReadAll(GameDir() + L"\\pst_forever\\mp\\mp_ui.menu", &g_ui) && !g_ui.empty()) {
     g_have_ui = true;
     engine::AddMenuTransform(&Transform);
+    if (engine::BigParty()) {
+      std::string why;
+      g_ui = LobbyLayout(g_ui, &why);
+      if (why.empty()) Log("mp: the lobby has %d character rows", kLobbyRows);
+      else Log("mp: the lobby keeps six character rows: %s", why.c_str());
+    }
+    HudEdit hud = MoveHud(g_ui);
+    if (!hud.why.empty()) Log("mp: the world screen's bar: not changed: %s", hud.why.c_str());
+    g_ui = std::move(hud.text);
     engine::AddMenuText(g_ui);
-    engine::AddMenuText("`\n" + BarkLua() + "`\n");
+    engine::AddMenuText("`\n" + BarkLua() + HudLua() + "`\n");
     Log("mp: multiplayer screens added (%u bytes)", static_cast<unsigned>(g_ui.size()));
   } else {
     Log("mp: no pst_forever\\mp\\mp_ui.menu: engine fixes only (build it with tools\\mp\\build_mp_menu.ps1)");

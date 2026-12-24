@@ -35,6 +35,8 @@ enum class NetMsg : uint8_t {
   RollRows, RollOpen, RollThrow, RollClose, LockFail,
   // what an effect shows on its owner's PC only (gore, statusfx and sound modules)
   Damage, Blood, Chant, Resist,
+  Mode,      // a guest asks the host for turn-based (1) or real time (0)
+  Chargen,   // a made character or its new look: a guest's ask, the host's announcement (modules/chargen/chargen_cre.h has the line)
   Count
 };
 
@@ -121,6 +123,26 @@ class NetReader {
   size_t at_ = 0;
   bool ok_ = true, ours_ = false;
 };
+
+// A text longer than one Str: pieces (a UTF-8 letter is never cut in two).
+inline std::string PackLong(NetMsg m, std::string s) {
+  std::vector<std::string> parts;
+  while (!s.empty()) {
+    size_t n = s.size() < kNetMaxText ? s.size() : kNetMaxText;
+    while (n > 1 && n < s.size() && (static_cast<uint8_t>(s[n]) & 0xC0) == 0x80) --n;
+    parts.push_back(s.substr(0, n));
+    s.erase(0, n);
+  }
+  NetWriter w(m);
+  w.U8(static_cast<uint32_t>(parts.size()));
+  for (const auto& p : parts) w.Str(p);
+  return w.Bytes();
+}
+inline bool ReadLong(NetReader& r, std::string* s) {
+  s->clear();
+  for (uint32_t n = r.U8(); n > 0 && r.Ok(); --n) *s += r.Str();
+  return r.Done();
+}
 
 inline bool IsNetPacket(const uint8_t* p, size_t n) {
   const size_t k = sizeof kNetName - 1;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The bottom bar's background in three pieces, for the 8-portrait bar that spreads out on wide screens (ui_layout.h ClassicBar8).
+"""The bottom bar's background in three pieces, for the bar with 8 or 9 portraits that spreads out on wide screens (ui_layout.h ClassicBarBig).
 
 The game's ACTBG.MOS (2880 x 239, 1024 x 85 UI px) has the button sockets painted in at both ends and plain stone between.
 PFBARL / PFBARM / PFBARR.MOS are its left end, stone and right end: MOS V2 files whose blocks point into the game's own pages,

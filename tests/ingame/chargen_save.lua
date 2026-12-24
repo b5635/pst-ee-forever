@@ -24,7 +24,7 @@ function pstfDlgTest()
 		end
 		local why
 		if barb then
-			why = PSTF_CgCreate('barbarian', 1, 11, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, 4)
+			why = PSTF_CgCreate('barbarian', 1, 11, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 6, 1, 2, 0, 2, 0, 4)
 		else
 			why = PSTF_CgCreate('tiefling_f', 1, 2, 'Kaelith Moor', 9, 9, 3, 0, 0, 0)
 		end

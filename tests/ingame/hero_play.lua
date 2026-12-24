@@ -35,7 +35,7 @@ local function swing(slot, set)
 end
 local steps = {
 	{ 300, 'join', function()
-		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, H.voice)
+		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 6, 1, 2, 0, 2, 0, H.voice)
 		if why ~= '' then fail('refused: ' .. why) end
 	end, function()
 		local last, i = PSTF_CgState()

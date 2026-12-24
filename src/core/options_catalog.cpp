@@ -39,6 +39,7 @@ const std::vector<Category>& RawCategories() {
       {"motion", "Smooth motion", "High frame rates and a camera that behaves."},
       {"rolls", "Rolls and dialogue", "Dice you can see for dialogue checks, locks and bashing."},
       {"party", "Party", "More than six companions at once."},
+      {"mp", "Multiplayer (alpha test)", "Play the game with friends. Early days: off unless you turn it on."},
       {"audio", "Voice and sound", "Read-aloud text, examine voice-over and how many sounds can play at once."},
       {"game", "Game and controls", "Engine options and key bindings (Baldur.lua)."},
       {"advanced", "Advanced", "Testing and debugging switches. Fine-tuning for each feature sits at the bottom of its own page."},
@@ -497,23 +498,50 @@ const std::vector<Feature>& RawFeatures() {
 
       // ---- party
       {"party.enabled", "party", "Bigger party",
-       "Up to eight party members at once, with the record, inventory, spell and map screens to match.",
-       Preview::Video, "party8", Need::None, "", Rec::Default, {{"party.size", "Party size", 6, 8, 1, ""}}, {},
-       "The Nameless One and all seven companions can travel together. Joining, leaving, scripts, saves and "
-       "portraits all use the game's own code, just with room for eight.\n"
+       "Up to nine party members at once, with the record, inventory, spell and map screens to match.",
+       Preview::Video, "party8", Need::None, "", Rec::Default, {{"party.size", "Party size", 6, 9, 1, ""}}, {},
+       "The Nameless One and all seven companions can travel together: that is eight. Nine leaves one more place for a "
+       "character you make yourself. Joining, leaving, scripts, saves and portraits all use the game's own code, just with room for nine.\n"
        "\n"
        "The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move "
-       "apart to make room for eight, however many you have. Single player only."},
-      {"party.formation8", "party", "Eight-place formations",
-       "Every formation gets an eighth place, so the last member walks in line instead of wandering behind.",
+       "apart to make room for eight, however many you have. A ninth member makes them a bit smaller.\n"
+       "\n"
+       "It works in multiplayer too: the host's party size counts for everyone, and everybody needs the same version "
+       "of this mod."},
+      {"party.formation8", "party", "Nine-place formations",
+       "Every formation gets an eighth and a ninth place, so the last members walk in line instead of wandering behind.",
        Preview::Video, "formation8", Need::None, "", Rec::Default, {}, {},
-       "The game's formations have seven places. Without this, the eighth member keeps whatever spot it was in and "
-       "faces any which way. With it, every formation has a proper eighth place and facing, turned with the rest of "
-       "the party."},
-      {"party.player_series", "party", "Dialogues for all eight",
+       "The game's formations have seven places. Without this, members eight and nine keep whatever spot they were in "
+       "and face any which way. With it, every formation has a proper place and facing for them, turned with the rest "
+       "of the party."},
+      {"party.player_series", "party", "Dialogues for the whole party",
        "Scenes that do something for each party member in turn (Mebbeth's heal, the wish scroll) include members 7 "
-       "and 8.",
+       "to 9.",
        Preview::None, "", Need::None, "", Rec::Default, {}},
+
+      // ---- multiplayer
+      {"mp.enabled", "mp", "Multiplayer (alpha test)",
+       "Turns on the game's own multiplayer, with the fixes a joining player needs. Expect rough edges.", Preview::None, "",
+       Need::None, "", Rec::Optional, {}, {},
+       "One player hosts a new or saved game, the others join over a direct connection and take over companions. "
+       "Turn-based fights and dice rolls are shared.\n"
+       "\n"
+       "This is an alpha test:\n"
+       "- Only two players have been tested together so far. The game has room for six.\n"
+       "- Everybody needs the same version of this mod.\n"
+       "- The host's settings decide the rules for everyone.\n"
+       "- Things will still break. Save often, and keep your single player saves apart.\n"
+       "\n"
+       "The menus, lobby and crash fixes started out as PSTEE-PassCoop by prwockle. Applies the next time the game "
+       "starts."},
+      {"mp.character_maker", "mp", "Character maker",
+       "Adds a New character button to the game's options screen, for a character of your own in the party.", Preview::None,
+       "", Need::None, "", Rec::Default, {}, {},
+       "Pick a class, roll the abilities, choose skills and spells, then a look, a voice and a name. The character joins "
+       "the party at level 3.\n"
+       "\n"
+       "It works without other players too, but it's part of the multiplayer test, so that has to be on. Applies the next "
+       "time the game starts."},
 
       // ---- voice and sound
       {"voice.examine", "audio", "Examine voice-over",
@@ -898,14 +926,6 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"dev.starting_gear", "Weapons for new characters",
        "A character from the character maker starts with one of each weapon its class can use. For testing: normally "
        "they start with nothing. Applies the next time the game starts."},
-      // multiplayer (prototype)
-      {"mp.enabled", "Multiplayer (prototype)",
-       "Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the "
-       "8-member party off. Turn-based fights and dice rolls are shared: everybody needs the same version of this mod, "
-       "and the host's settings decide. Applies the next time the game starts."},
-      {"mp.character_maker", "Character maker",
-       "Adds a New character button to the game's options screen. Pick an appearance, class and name, and the "
-       "character joins the party. Applies the next time the game starts."},
   };
   return k;
 }
@@ -1235,7 +1255,7 @@ const std::vector<Dependency>& Dependencies() {
       {"party.formation8", {"party.enabled"}},
       {"party.player_series", {"party.enabled"}},
       {"party.formation8", {"party.size"}, 8},
-      {"party.player_series", {"party.size"}, 8},
+      {"party.player_series", {"party.size"}, 7},
   };
   return kDeps;
 }
@@ -1297,6 +1317,7 @@ std::string AdvancedCategory(std::string_view id) {
   if (sec == "smooth") return "motion";
   if (sec == "rolls" || sec == "dialogue" || sec == "locks") return "rolls";
   if (sec == "party") return "party";
+  if (sec == "mp") return "mp";
   if (sec == "voice" || sec == "sound") return "audio";
   if (sec == "menu" || id == "text.language") return "game";
   return "advanced";

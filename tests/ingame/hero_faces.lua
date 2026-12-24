@@ -20,7 +20,7 @@ function pstfDlgTest()
 	if over then return end
 	t = t + 1
 	if t == 40 then
-		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, H.voice)
+		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 6, 1, 2, 0, 2, 0, H.voice)
 		if why ~= '' then fail('refused: ' .. why) end
 	elseif t == 300 then
 		local how

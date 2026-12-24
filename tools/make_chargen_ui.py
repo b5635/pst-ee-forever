@@ -32,7 +32,7 @@ SCREENS = {
     "PFCGHUB": ((1024, 768), (166, 24, 692, 56), [(30, 160, 366, 414), (414, 160, 318, 456)], (762, 160, 236, 352)),
     "PFCGLIST": ((860, 708), (60, 34, 740, 52), [(24, 102, 344, 512), (374, 102, 462, 512)], None),
     "PFCGABIL": ((860, 708), (180, 28, 500, 52), [(24, 96, 280, 376), (310, 96, 118, 376), (434, 96, 402, 518)], None),
-    "PFCGLOOK": ((536, 694), (68, 32, 400, 52), [], (128, 140, 280, 418)),
+    "PFCGSPEL": ((860, 708), (60, 34, 740, 52), [(24, 102, 402, 432), (24, 540, 402, 60), (434, 102, 402, 512)], None),
     "PFCGNAME": ((460, 270), (70, 28, 320, 48), [(40, 92, 380, 76)], None),
 }
 TILE = Image.Resampling.LANCZOS
@@ -210,11 +210,33 @@ def bams():
         if sign == "+": d.rounded_rectangle((cx - 3 + off_, cy - r + off_, cx + 3 + off_, cy + r + off_), 2, fill=col)
       f.append(tint(b, k) if i < 3 else tint(b, 0.42, 0.2))
     out[name] = [f]
+  plain, over, gold = slot((124, 86, 54), None), slot((176, 128, 82), None), slot((250, 214, 92), (220, 170, 50))
+  out["PFCGSLOT"] = [[plain, tint(plain, 0.7), over, plain], [gold, tint(gold, 0.8), tint(gold, 1.12), gold]]  # cycle 1 = picked
   for name, left in (("PFCGPREV", True), ("PFCGNEXT", False)):
     a = arrow()
     if not left: a = a.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     out[name] = [[tint(a, 0.92), tint(a, 0.7), tint(a, 1.3), tint(a, 0.45, 0.2)]]
   return out
+
+
+def slot(rim, glow, size=64):
+  """A black square in a worn metal rim, for a spell's icon; the picked one's rim is bright gold and glows inwards."""
+  q, n = 4, size * K * 4
+  rng = np.random.default_rng(7)
+  grain = np.asarray(Image.fromarray(rng.integers(0, 255, (n // 6, n // 6), np.uint8)).resize((n, n), Image.Resampling.BICUBIC)).astype(np.float32) / 255 - 0.5
+  yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+  d = np.minimum(np.minimum(xx, n - 1 - xx), np.minimum(yy, n - 1 - yy)) / (q * K)  # UI px from the edge
+  out = np.zeros((n, n, 4), np.float32)
+  out[..., 3] = 255
+  out[..., :3] = 5
+  lit = np.where((yy < xx) == (xx + yy < n), 1.18, 0.78)  # the light from above
+  bevel = 1.25 - 0.32 * np.abs(d - 2.6)
+  ring = (d > 0.8) & (d < 4.6)
+  out[ring, :3] = (np.asarray(rim, np.float32) * (lit * bevel * (1 + 0.5 * grain))[..., None])[ring]
+  if glow:
+    g = np.exp(-np.clip(d - 4.6, 0, None) / 3.0) * (d >= 4.6)
+    out[..., :3] += np.asarray(glow, np.float32) * (0.55 * g)[..., None]
+  return Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGBA").resize((size * K, size * K), TILE)
 
 
 def arrow(w=54, h=96):

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Turn-based fights and rolls in a multiplayer game, two windows on this PC (docs/MULTIPLAYER_PLAN.md phase 3):
 #   T1 who runs what: names of the creatures on both PCs   T2 a fight starts in both with the same order   T3 each player plays
-#   their own turns, nobody else's   T4 rolls, HP, stances and effects reach the other PC   T5 only the host switches the mode
+#   their own turns, nobody else's   T4 rolls, HP, stances and effects reach the other PC   T5 the guest and the host switch the mode
 #   T6 a lock roll is watched   T7 a dialogue's roll rows   T8 the guest leaves mid-fight   T9 attacks of opportunity between two PCs   T10 the guest's spells
 # Needs New-MpSecond (mp_lib.ps1) and a deploy. Pictures and both logs in build\mp.
 #   tools\mp\test_turns.ps1 [-Only T2,T3] [-Ini @{'tbc.turn_based'='0'}]   (turn_based=0 fails T2: the toggle check)
@@ -31,7 +31,7 @@ function Net([string]$who) {
 function Both([string]$expr) { (Get-MpValue host $expr), (Get-MpValue client $expr) }
 # The order without who has had its turn: the same on both PCs, whenever each was asked.
 function Order($n) { (($n.order -replace '[x*]', '') -split ',' | Where-Object { $_ }) -join ',' }
-$ids = "(function() local t = {}; for i = 0, 5 do local p = PSTF_PartyId(i); if p and p ~= -1 then t[#t + 1] = PSTF_Net(p):match('id=(%S+)') end end; return table.concat(t, ' ') end)()"
+$ids = "(function() local t = {}; for i = 0, 8 do local p = PSTF_PartyId(i); if p and p ~= -1 then t[#t + 1] = PSTF_Net(p):match('id=(%S+)') end end; return table.concat(t, ' ') end)()"
 try {
   Step T0 {
     Start-Mp -Ini $Ini
@@ -275,16 +275,15 @@ try {
     Check (-not ($l + $k -match 'no answer about its attack')) 'no reaction went without an answer'
   }
   Step T5 {
-    Send-Mp client 'PSTF_CombatMode(0)'
-    Start-Sleep 1
-    $c = Net client
-    Check ((Read-MpLog client) -match 'only the host switches' -and $c.running -eq '1') 'the guest cannot switch to real time'
-    Send-Mp host 'PSTF_CombatMode(0)'
-    foreach ($w in 'host', 'client') { Wait-MpTrue $w "PSTF_TbcNet(1):find('running=0') ~= nil" 5 }
-    Check $true 'the host can: the fight is over in both windows'
-    Send-Mp host 'PSTF_CombatMode(1)'
-    foreach ($w in 'host', 'client') { Wait-MpTrue $w "PSTF_TbcNet(1):find('running=1') ~= nil" 15 }
-    Check $true 'and back to turns in both'
+    foreach ($by in 'client', 'host') {
+      Send-Mp $by "PSTF_CombatMode(0, 'the HUD button')"
+      foreach ($w in 'host', 'client') { Wait-MpTrue $w "PSTF_TbcNet(1):find('running=0') ~= nil and PSTF_CombatMode():sub(1, 1) == '0'" 5 }
+      Check $true "the $by switches to real time: the fight is over in both windows"
+      Send-Mp $by 'PSTF_CombatMode(1)'
+      foreach ($w in 'host', 'client') { Wait-MpTrue $w "PSTF_TbcNet(1):find('running=1') ~= nil" 15 }
+      Check $true 'and back to turns in both'
+    }
+    Check ((Read-MpLog client) -match 'combat mode sound turn_based_exit') "the guest's button plays its sound"
   }
   Step T8 {
     Stop-Process -Id $Mp.client.Proc.Id -Confirm:$false

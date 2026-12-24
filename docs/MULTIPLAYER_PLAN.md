@@ -27,7 +27,7 @@ UI.menu in override. Then pstcoop's list of fixes is the map for going from pass
 | Piece | Where | State |
 |---|---|---|
 | `[mp] enabled` (default 0), options-window row | `data/pst_forever.ini`, `src/core/options_catalog.cpp` | done |
-| Module: refuses to run with `[party] enabled=1`, writes the fixes, appends the screens | `src/modules/mp/mp_module.*` | builds with MSVC 2019 |
+| Module: writes the fixes, works with the party of nine (`src/engine/party_net.*`), appends the screens | `src/modules/mp/mp_module.*` | builds with MSVC 2019 |
 | Fix bytes (PassCoop patches 1, 3, 4, 5) | `src/modules/mp/mp_patches.h`, manifest `"mp: ..."` in `src/engine/symbols.h` | unit-tested; `pstf_verify` accepts all four on the real exe; the routines' space checked by `tests/tools/test_mp_patches.py` |
 | PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip; also after Forever's dialogue-roll rename) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`) |
 | Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | runs; output committed, its Lua compiled by `test_lua_syntax.cpp`. No "PST hook" error, it only had to create `data\mp` first |
@@ -46,7 +46,7 @@ that are not creatures, which looks like the same fix. Test M3 confirms or refut
    `tests\unit\test_mp.cpp` need the anchor it names.
 2. `tools\check.ps1`: build, unit tests (`test_mp.cpp`), and `pstf_verify`, which now checks the four `mp:` manifest
    entries against the on-disk exe. A mismatch means PassCoop's bytes are not what this exe has: stop there.
-3. In `pst_forever.ini`: `[mp] enabled=1`, `[party] enabled=0`. `tools\deploy.ps1`.
+3. In `pst_forever.ini`: `[mp] enabled=1`; `[party]` may be on, up to nine members. `tools\deploy.ps1`.
 4. Log lines to expect: `mp: ... installed` x4, `mp: 4 of 4 engine fixes in`, `mp: multiplayer screens added`, then
    at the start screen `mp: UI.MENU: ...` (9 done, 0 skipped), `net: messages between the players ready ...`.
 5. Two copies on one PC, as PassCoop does it (`third_party/passcoop` has no copy of its `setup_second_window.ps1`; it
@@ -64,7 +64,7 @@ that are not creatures, which looks like the same fix. Test M3 confirms or refut
 | M5 | Double click an inventory slot on the host | no crash (fix 4) |
 | M6 | Chat in a fight | the bark floats over the speaker at once (fix 5) |
 | M7 | Client votes on a dialogue reply | the host sees the suggestion beside the reply |
-| M8 | Every Forever module on (but party8) | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
+| M8 | Every Forever module on  | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
 
 ## Forever's modules in a multiplayer game
 
@@ -78,7 +78,7 @@ orders. Anything a Forever module decides on one machine alone is a desync risk.
 | cinematic (movie spells) | only on the caster's PC: the engine never sends them. Open |
 | smooth | draws between ticks, tick rate unchanged; PassCoop says both PCs need the same frame-rate setting: keep `[smooth]` equal on both (M8) |
 | tbc (turn-based) | shared: the host has the order, each player plays the turns of their own characters |
-| party (8 members) | **must be off**: it rewrites `CMultiplayerSettings::GetCharacterControlledByPlayer`/Ready/Status so slots 6-7 read slot 0, and leaves the multiplayer arrays (`i32[6]/u8[6]`, CBaldurMessage slot messages) at 6 (`docs/PARTY8_PLAN.md` "Not covered") |
+| party (9 members) | works since 2026-12-24: the settings' arrays and the slot messages have nine places (`src/engine/party_net.*`, `docs/PARTY8_PLAN.md`); the host's size counts for all |
 | dlgroll (dialogue dice) | shared: whoever picks the replies rolls; the others see the same list, the same panel and the same throw |
 | locks (pick/bash roll) | shared: the player of the character at the lock rolls, the others watch; a failed lock stays failed for that character on every PC; the host's ini counts |
 | dev autoload, launch.ps1 | single player only |
@@ -101,6 +101,9 @@ the rest:
 - Rules: turn-based on or off, movement, maneuvers, attacks of opportunity, lock rolls and their retry time are the
   host's while you're in its game. Your own ini isn't touched.
 - Attacks of opportunity: the PC that runs the walker stops it and asks the PC of the one who swings.
+- Turn-based or real time: any player may switch. A guest's button or key asks the host (`NetMsg::Mode`), whose game switches for all.
+- Pausing: the host's game gives everyone who joins the engine's permission for it, once (`mpGivePause` in `mp_hud.h`). The host can take it
+  away on the Players screen, which opens from the options screen. The chat bar can be dragged by its tab (Baldur.lua keeps its place).
 - Icons and conditions: effects exist on the owner's PC only, so it sends a list twice a second when it changed.
 - Dialogue: every PC's engine shows the node, but only one player may pick (`DialogPicksHere`). That PC makes the roll
   rows and sends its list.
@@ -186,8 +189,7 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
 3. **Turn-based in multiplayer**: done, see "What the PCs tell each other". Not tested yet: three or more players, and a fight
    over a real network.
 4. **Rolls in multiplayer**: done. The PC that runs the character rolls, not the host: that's where the engine decides.
-5. **8 members in multiplayer**: grow `CMultiplayerSettings`' arrays and the CBaldurMessage slot messages with the
-   party8 relocation (same `party_sites` method).
+5. **9 members in multiplayer**: done 2026-12-24 (`tools/mp/test_party9.ps1`: lobby, travel, leave and join, save).
 6. **Real co-op**: player two as a second Nameless One or another race, working down pstcoop's map above.
 
 ## Player two's body (survey, 2026-12-23)
@@ -287,7 +289,7 @@ Two ways:
 
 Way B works since 2026-12-23 (`[mp] character_maker=1`, only with `[mp] enabled=1`). A "New character" button on the
 options screen opens the panel: name, class (fighter, thief, mage or priest) and 21 points on six
-abilities. Create puts the character next to the party and it joins. In multiplayer only the host can do it.
+abilities. Create puts the character next to the party and it joins. Not during a fight.
 
 How it is made:
 
@@ -323,7 +325,7 @@ the bottom bar's face too.
 
 Who may do what (asked for 2026-12-24): the Nameless One stays the host's. Host and guests can both make characters, and anyone can
 customize a made one (they are usually the guests'). Only the host's game makes a creature or a change: a guest's game sends what it wants
-as a chat line (`[PFCQ:...]` for a character, `[PFCV:...]` for a change), and the host's game makes it and announces it to everyone as its own
+as a hidden message (`NetMsg::Chargen`, nothing in the chat: `[PFCQ:...]` for a character, `[PFCV:...]` for a change), and the host's game makes it and announces it to everyone as its own
 (`[PFCG:...]`, `[PFCU:...]`). A character the host can't make (party full, another still on the way) is said on the host's screen only.
 Handing the new character to the guest who made it is still the host's, in the Players panel. Tested in two windows (`tools\mp\test_looks.ps1`,
 `test_play.ps1 -Only C1 -Hero`) and alone (`hero_customize.lua`).

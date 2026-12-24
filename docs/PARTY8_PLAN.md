@@ -1,4 +1,15 @@
-# 8-member party: plan, implementation and findings
+# 9-member party: plan, implementation and findings
+
+Since 2026-12-24 the party takes up to 9 (`[party] size` 7..9, 8 = default), in multiplayer too. What follows was written for
+8 members in single player; the same patches now use 9 slots. New for the ninth place and for multiplayer:
+
+- `tools/party_patches.tsv` holds every patched site, `tools/party_sites.py` writes `src/engine/party_sites.h` from it.
+- `CMultiplayerSettings` and the messages that carry one byte or word per character have nine places (`src/engine/party_net.*`,
+  `party_packet.h`). The host's party size counts for everyone (`PSTF_PartyLimit`).
+- A made-up name for a slot past the sixth in the lobby came from displacements sign-extended to 32 bits; `party::PutStatus` writes them.
+- The lobby has nine rows (`src/modules/mp/lobby_rows.h`), saves nine faces, `PORTRT8.BMP` is new.
+- Tests: `tests/unit/test_party_packet.cpp`, `test_big_layout.cpp`, `tests/tools/test_party_patches.py`, `tools/mp/test_party9.ps1`,
+  and the `party8*.lua` tests with `party.size=9` and save `000000201`.
 
 Goal: up to 8 party members (TNO + all 7 companions), with every script, dialogue, opcode and screen
 behaving as for 6. Toggle: `[party] enabled=1`, `size=8` (the HUD reads these too and gives the BG3
@@ -152,8 +163,7 @@ use of a portrait number as an index:
 
 ## Not covered / open
 
-- Multiplayer (CMultiplayerSettings i32[6]/u8[6] per character, CBaldurMessage slot messages,
-  UpdateCharacterPartyOrder, MakeCharacterProtagonist, char-creation screens): left at 6.
+- Multiplayer: nine since 2026-12-24 (top of this file). The engine's own character creation screens are still for 6; the mod does not use them.
 - Player1..Player6 object ids and `<PLAYER1>`..`<PLAYER6>` tokens stay 1..6 (OBJECT.IDS has no 7/8);
   Player6 now finds the 6th occupied of 8 portrait slots.
 - The world screen's first-3/last-3 group hotkeys and portrait number keys stay 6 (members 7/8 are

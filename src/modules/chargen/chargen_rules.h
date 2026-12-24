@@ -21,7 +21,10 @@ enum class Class { Fighter, Thief, Mage, Priest };
 constexpr int kClasses = 4;
 constexpr bool Casts(Class c) { return c == Class::Mage || c == Class::Priest; }
 
-constexpr int kBase = 9, kPool = 21, kBuyMax = 18, kFinalMin = 3, kFinalMax = 25;
+// Abilities as Baldur's Gate rolls them: three dice each, again until they come to kRollLeast together and the class's main ability is
+// kPrimeLeast; then points can be moved between them, 3 to 18 each. A fighter's 18 strength has 1 to 100 more (18/xx), from the same roll.
+constexpr int kBase = 9, kRollLeast = 75, kScoreMin = 3, kScoreMax = 18, kRollMost = kAbilities * kScoreMax, kPrimeLeast = 9, kExtraMost = 100;
+constexpr int kFinalMin = 3, kFinalMax = 25;  // after the race
 
 struct Race {
   std::string id, name;
@@ -101,20 +104,21 @@ struct SkillFacts {
 inline constexpr SkillFacts kSkillFacts[kSkills] = {{"fists", 89, ""}, {"axes", 92, "AX"}, {"daggers", 96, "KNIFE"},
                                                     {"hammers", 97, "HAMMER"}, {"clubs", 115, "CLUB"}};
 // Points at kStartLevel (PROFS.2DA: a fighter's 4 at first level and one more at third, the others' first level ones) and the most a
-// skill takes then (WEAPPROF.2DA, at most PROFSMAX.2DA's).
+// skill takes then (WEAPPROF.2DA, PROFSMAX.2DA: a fighter 2 at first level and up to 5 after it, so the point of the third level can be the
+// third in one skill; AD&D 2nd edition the same: four slots and one more at third level, 2 to specialize, mastery after).
 struct SkillRule {
   int points;
   std::array<int, kSkills> most;
 };
 inline const SkillRule& SkillsOf(Class c) {
-  static const SkillRule k[] = {{5, {2, 2, 2, 2, 2}}, {2, {0, 0, 1, 0, 1}}, {1, {0, 0, 1, 0, 0}}, {2, {0, 0, 0, 1, 1}}};
+  static const SkillRule k[] = {{5, {3, 3, 3, 3, 3}}, {2, {0, 0, 1, 0, 1}}, {1, {0, 0, 1, 0, 0}}, {2, {0, 0, 0, 1, 1}}};
   return k[static_cast<int>(c)];
 }
 
-// ALIGNMEN.IDS, in the order the panel lists them. A thief can't be lawful (ALIGNMNT.2DA).
-inline constexpr uint8_t kAlignments[9] = {0x11, 0x12, 0x13, 0x21, 0x22, 0x23, 0x31, 0x32, 0x33};
-inline constexpr const char* kAlignmentKeys[9] = {"lg", "ln", "le", "ng", "nn", "ne", "cg", "cn", "ce"};
-inline bool AllowsAlignment(Class c, int align) { return align >= 0 && align < 9 && (c != Class::Thief || align > 2); }
+// ALIGNMEN.IDS, in the order the panel lists them: good, neutral, evil, and lawful, neutral, chaotic in each. A thief can't be lawful (ALIGNMNT.2DA).
+inline constexpr uint8_t kAlignments[9] = {0x11, 0x21, 0x31, 0x12, 0x22, 0x32, 0x13, 0x23, 0x33};
+inline constexpr const char* kAlignmentKeys[9] = {"lg", "ng", "cg", "ln", "nn", "cn", "le", "ne", "ce"};
+inline bool AllowsAlignment(Class c, int align) { return align >= 0 && align < 9 && (c != Class::Thief || align % 3 != 0); }
 
 // A new character is made at this level, as Baldur's Gate II makes one at a higher level: the creature file has the level, the class's
 // experience for it (XPLEVEL.2DA), its hit points, THAC0 and saves, a thief's skill points and a caster's spells for it, so the
@@ -148,7 +152,8 @@ inline bool InList(const char* const (&list)[N], const std::string& res) {
 // Points bought per ability (0 = the base 9), stars per weapon skill, alignment (an index into kAlignments), a thief's skill points,
 // a mage's known spells and a caster's memorised ones (one entry per copy).
 struct Build {
-  std::array<int, kAbilities> bought{};
+  std::array<int, kAbilities> bought{};  // what each ability has over kBase (-6..9), before the race
+  int extra = 0;                         // the strength roll's 18/xx (0 = none, 100 = 18/00), used only by StrengthExtra
   Class cls = Class::Fighter;
   std::array<int, kSkills> stars{};
   int align = 4;
@@ -232,18 +237,15 @@ inline void FillThief(Build* b) {
   for (int i = 0; ThiefLeft(*b) > 0; i = (i + 1) % kThiefSkills) b->thief[i] += kThiefStep;
 }
 
-inline int PointsLeft(const Build& b) {
-  int used = 0;
-  for (int v : b.bought) used += v;
-  return kPool - used;
+inline int Score(const Build& b, int a) { return kBase + b.bought[a]; }
+inline int Total(const Build& b) {
+  int n = 0;
+  for (int a = 0; a < kAbilities; ++a) n += Score(b, a);
+  return n;
 }
 
-// Can one more point go into ability a / come out of it?
-inline bool CanRaise(const Build& b, int a) { return PointsLeft(b) > 0 && kBase + b.bought[a] < kBuyMax; }
-inline bool CanLower(const Build& b, int a) { return b.bought[a] > 0; }
-
 inline int Final(const Build& b, const Race& r, int a) {
-  const int v = kBase + b.bought[a] + r.adj[a];
+  const int v = Score(b, a) + r.adj[a];
   return v < kFinalMin ? kFinalMin : v > kFinalMax ? kFinalMax : v;
 }
 
@@ -259,6 +261,28 @@ inline int PriestBonus(int wisdom, int level = 1) {
 // The class's prime ability must be at least 9 after the race: PST's own class change asks the same of the Nameless
 // One (fighter Str, thief Dex, mage Int); a priest needs Wis.
 inline int Prime(Class c) { return c == Class::Fighter ? kStr : c == Class::Thief ? kDex : c == Class::Mage ? kInt : kWis; }
+
+// CRE 0x239, the xx of 18/xx: a fighter's with exactly 18.
+inline int StrengthExtra(const Build& b, const Race& r) { return b.cls == Class::Fighter && Final(b, r, kStr) == 18 ? b.extra : 0; }
+
+// die(n) = 1..n.
+struct Rolled {
+  std::array<int, kAbilities> score{};
+  int extra = 0;
+};
+template <class Die>
+Rolled RollAbilities(Class c, Die die) {
+  Rolled out;
+  for (int tries = 0; tries < 10000; ++tries) {
+    int total = 0;
+    for (int& v : out.score) total += v = die(6) + die(6) + die(6);
+    if (total < kRollLeast || out.score[Prime(c)] < kPrimeLeast) continue;
+    out.extra = die(kExtraMost);
+    return out;
+  }
+  out.score = {13, 13, 13, 12, 12, 12};  // only with a broken die
+  return out;
+}
 
 // Spells it memorises at kStartLevel, level 1 and 2 (MXSPLWIZ.2DA / MXSPLPRS.2DA at third level: 2 and 1; a priest's wisdom adds more).
 inline std::array<int, kSpellLevels> SlotsOf(const Build& b, const Race& r) {
@@ -317,14 +341,14 @@ inline std::string SpellProblem(const Build& b, const Race& r) {
 
 // "" when the character can be made; otherwise the reason: a key of the text table's "cg" section (core/text_en.inc).
 inline std::string Problem(const Build& b, const Race& r) {
-  if (PointsLeft(b) < 0) return "too_many";
   for (int a = 0; a < kAbilities; ++a)
-    if (b.bought[a] < 0 || kBase + b.bought[a] > kBuyMax) return "too_many";
+    if (Score(b, a) < kScoreMin || Score(b, a) > kScoreMax) return "too_many";
+  if (b.extra < 0 || b.extra > kExtraMost) return "too_many";
   if (Casts(b.cls) && !r.casts) return "no_caster";
   if (b.cls != Class::Fighter && r.fighter_only) return "fighter_only";
   if (!AllowsAlignment(b.cls, b.align)) return "no_lawful";
-  if (PointsLeft(b) > 0) return "points_left";
-  if (Final(b, r, Prime(b.cls)) < 9) return "prime";
+  if (Total(b) < kRollLeast) return "points_left";  // no roll is worse
+  if (Final(b, r, Prime(b.cls)) < kPrimeLeast) return "prime";
   for (int i = 0; i < kSkills; ++i)
     if (b.stars[i] < 0 || b.stars[i] > SkillsOf(b.cls).most[i]) return "too_many";
   if (StarsLeft(b) < 0) return "too_many";
@@ -386,7 +410,7 @@ std::vector<Race> Available(const std::vector<Race>& all, Has has) {
 }
 
 // Multiplayer: the engine tells the other players only which creature file to load, so the host first sends what goes in it
-// as one chat line, "... [PFCG:<file>:<script name's hex>:<race>:<class>:<face>:<six bought>:<alignment 1..9><five stars><voice 0..9>:
+// as one chat line, "... [PFCG:<file>:<script name's hex>:<race>:<class>:<face>:<six abilities, the 18/xx>:<alignment 1..9><five stars><voice 0..9>:
 // <four thief points>/<known spells>/<memorised spells>:<name>]", a spell as W107 (SPWI107) or P102 (SPPR102), "." between them.
 struct Announcement {
   int file = 0, face = 1;
@@ -401,8 +425,8 @@ inline std::string Announce(const Announcement& a) {
   std::snprintf(hex, sizeof hex, "%08X", static_cast<unsigned>(a.script));
   std::string s = kAnnounceMark + std::to_string(a.file) + ":" + hex + ":" + a.race + ":" +
                   std::to_string(static_cast<int>(a.build.cls) + 1) + ":" + std::to_string(a.face) + ":";
-  for (int i = 0; i < kAbilities; ++i) s += (i ? "," : "") + std::to_string(a.build.bought[i]);
-  s += ":" + std::to_string(a.build.align + 1);
+  for (int i = 0; i < kAbilities; ++i) s += std::to_string(Score(a.build, i)) + ",";
+  s += std::to_string(a.build.extra) + ":" + std::to_string(a.build.align + 1);
   for (int v : a.build.stars) s += std::to_string(v);
   s += std::to_string(a.build.voice) + ":";
   for (int i = 0; i < kThiefSkills; ++i) s += (i ? "," : "") + std::to_string(a.build.thief[i]);
@@ -445,18 +469,19 @@ inline bool ReadAnnouncement(const std::string& line, int files, Announcement* o
   a.build.cls = static_cast<Class>(v - 1);
   if (!number(c[4], 10, kFaceCount, &v) || !v) return false;
   a.face = static_cast<int>(v);
-  std::istringstream bought(c[5]);
+  std::istringstream scores(c[5]);
   std::string t;
   int n = 0;
-  while (std::getline(bought, t, ',')) {
-    if (n >= kAbilities || !number(t, 10, kPool, &v)) return false;
-    a.build.bought[n++] = static_cast<int>(v);
+  while (std::getline(scores, t, ',')) {
+    if (n > kAbilities || !number(t, 10, n < kAbilities ? kScoreMax : kExtraMost, &v)) return false;
+    (n < kAbilities ? a.build.bought[n] : a.build.extra) = static_cast<int>(v) - (n < kAbilities ? kBase : 0);
+    ++n;
   }
   if (c[6].size() != 2 + kSkills || c[6].find_first_not_of("0123456789") != std::string::npos || c[6][0] == '0') return false;
   a.build.align = c[6][0] - '1';
   for (int i = 0; i < kSkills; ++i) a.build.stars[i] = c[6][1 + i] - '0';
   a.build.voice = c[6][1 + kSkills] - '0';
-  if (n != kAbilities) return false;
+  if (n != kAbilities + 1) return false;
   // the thief's points and the spells
   std::vector<std::string> part;
   for (size_t p = 0;;) {

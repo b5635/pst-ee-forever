@@ -2,12 +2,41 @@
 // Formato e regras: docs/TRANSLATING.md. Os textos engine.* e tbc.guard_match ficaram de fora de propósito:
 // precisam ser exatamente as palavras do dialog.tlk em português.
 
+// ---- badge
 @badge.recommended = ~Recomendado~
 @badge.optional = ~Opcional~
 @badge.not_recommended = ~Não recomendado~
+
+// ---- req
 @req.requires = ~Requer {0}~
 @req.either = ~{0} ou {1}~
 @req.at_least = ~{0} {1}~
+
+// ---- preset
+@preset.head = ~Predefinições~
+@preset.intro = ~Escolha um ponto de partida. Ele ajusta todas as opções do PST Forever de uma vez; depois você ainda pode mudar qualquer uma delas.~
+@preset.vanilla = ~Original~
+@preset.vanilla_text = ~Todos os recursos do PST Forever desligados: o jogo como foi lançado.~
+@preset.graphics = ~Original com gráficos melhorados~
+@preset.graphics_text = ~Arte em HD, iluminação, movimento suave e efeitos, com os novos sons e vozes. A interface, os textos, o combate e as regras continuam os do jogo.~
+@preset.recommended = ~Recomendado~
+@preset.recommended_text = ~Tudo como sugerimos: combate por turnos no estilo de Baldur's Gate 3, a nova interface e os gráficos, sons e vozes melhorados.~
+@preset.in_use = ~Em uso~
+@preset.use = ~Usar~
+@preset.custom = ~Sua própria mistura: nenhuma predefinição corresponde a todas as opções.~
+@preset.picked = ~{0}: {1} opções mudadas. Salve para mantê-las.~
+@preset.on = ~Liga~
+@preset.off = ~Desliga~
+@preset.kept = ~Sempre deixado como está~
+@preset.kept_text = ~Opções de teste, atalhos de teclado, ajustes de memória e carregamento, o idioma do mod, a correção de uma falha do próprio jogo e o botão PST Forever (para você poder voltar aqui).~
+@preset.after = ~Depois, cada opção ainda pode ser mudada uma a uma. Algumas só valem na próxima vez que você iniciar o jogo.~
+@preset.g_graphics = ~Arte em HD, luz e sombras, movimento suave, sangue, efeitos de estado e de magias~
+@preset.g_sound = ~Novos sons e vozes: exames dublados, diário e bestiário lidos em voz alta, cânticos de magia, sons de recipientes, mais sons ao mesmo tempo~
+@preset.g_interface = ~A nova interface: prévia da área das magias, botão de destaque, contorno de recipientes vazios, dados 3D, o título, rolagem suave~
+@preset.g_text = ~Textos maiores no mundo~
+@preset.g_gameplay = ~O combate por turnos e sua interface, o grupo maior, as rolagens em diálogos e fechaduras~
+
+// ---- panel
 @panel.your_display = ~sua tela~
 @panel.title = ~PST FOREVER~
 @panel.pending_one = ~1 mudança aguarda reiniciar o jogo~
@@ -26,6 +55,17 @@
 @panel.done = ~Pronto~
 @panel.star_note = ~* vale depois de reiniciar o jogo~
 @panel.button = ~PST Forever~
+
+// ---- change
+@change.head = ~Nova configuração recomendada: {0} agora é {1}. A sua é {2}.~
+@change.on = ~ligado~
+@change.off = ~desligado~
+@change.use = ~Usar~
+@change.keep = ~Manter a minha~
+@change.told = ~PST Forever: uma configuração recomendada mudou. Você pode adotá-la ou manter a sua em Opções, PST Forever.~
+@change.highlight_keep = ~Ela fazia pele clara, ossos e metal brilharem à noite.~
+
+// ---- win
 @win.need_voice = ~Os arquivos de voz do PST Revoiced EE não foram encontrados na sua pasta override, então isto ainda não faz nada. Instale o mod e volte.~
 @win.need_lighting = ~O download de iluminação não está instalado (nenhum dado de luz em pst_forever\assets\lighting), então ainda não há o que iluminar.~
 @win.need_hd = ~Os arquivos HD disto ainda não estão em pst_forever\assets\hires. A opção está ligada, mas você verá a arte original até instalar o download HD.~
@@ -51,6 +91,9 @@
 @win.click_to_show = ~  (clique para mostrar)~
 @win.upd_out = ~Saiu o PST Forever {0}. Você tem a {1}.~
 @win.upd_notes = ~Novidades~
+@win.upd_since = ~Novidades desde a {0}~
+@win.upd_more = ~e mais {0}~
+@win.upd_github = ~Abrir no GitHub~
 @win.upd_later = ~Depois~
 @win.upd_now = ~Atualizar agora~
 @win.upd_downloading = ~Baixando {0}...~
@@ -136,6 +179,8 @@
 @win.lua_cosmetic = ~Recomendado: ligado. Opção do próprio motor (Baldur.lua, também na tela de opções do jogo). Entre os ataques de verdade, um guerreiro faz animações extras de golpe que não rolam nada e não causam nada. No combate por turnos, cada golpe visível deveria ser uma jogada de ataque, e os golpes extras ainda esticam o turno; desligá-los deixa a luta legível. Salvo no Baldur.lua: feche o jogo antes, ele reescreve o arquivo ao sair.~
 @win.lua_run = ~Recomendado: ligado. Opção do próprio motor (Baldur.lua). Os personagens correm em vez de andar. A tecla de alternar inverte isso enquanto você joga.~
 @win.lua_spacebar = ~Opcional. Opção do próprio motor (Baldur.lua), escondida da tela de opções do jogo. Espaço funciona como o botão Continuar nas conversas. Salvo no Baldur.lua: feche o jogo antes, ele reescreve o arquivo ao sair.~
+
+// ---- upd
 @upd.no_connection = ~{0}: sem conexão com o GitHub~
 @upd.network_error = ~{0}: erro de rede {1}~
 @upd.download_failed = ~Falha no download~
@@ -152,11 +197,15 @@
 @upd.cannot_save = ~Não dá para salvar o download~
 @upd.damaged = ~O download está danificado (o SHA-256 não bate com o do GitHub). Tente de novo.~
 @upd.nothing = ~Nada baixado ainda~
+
+// ---- inst
 @inst.unreadable = ~Não foi possível ler o Torment.exe para verificar a versão.~
 @inst.x86 = ~Este Torment.exe é a antiga versão de 32 bits. O PST Forever precisa da versão 3.2.2.0 de 64 bits, então o mod fica desligado. Atualize o jogo no GOG Galaxy ou na Steam, ou reinstale.~
 @inst.other = ~Este Torment.exe não é a versão 3.2.2.0 (GOG ou Steam) para a qual o PST Forever foi feito, então o mod fica desligado. Versões antigas não são suportadas.~
 @inst.no_lighting = ~A iluminação está ligada, mas os arquivos dela não estão instalados, então ela fica desligada no jogo. Baixe-os na página do mod no Nexus Mods e descompacte na pasta do jogo.~
 @inst.eeex = ~O EEex está instalado aqui. Ele altera as mesmas partes do jogo que o PST Forever, e os dois não foram testados juntos. Se você abre o jogo pelo InfinityLoader e algo quebrar, abra o Torment.exe diretamente ou tire um dos dois.~
+
+// ---- tbc
 @tbc.over = ~Combate encerrado: de volta ao tempo real~
 @tbc.item_not_turn = ~Só o personagem da vez pode usar um item.~
 @tbc.item_action_used = ~Este personagem já usou a ação neste turno.~
@@ -170,6 +219,9 @@
 @tbc.turn_of_end = ~Rodada {0}: vez de {1} (End encerra)~
 @tbc.swarm_turn = ~Rodada {0}: {1} x {2} agem juntos~
 @tbc.turn_lost = ~{0} não pode agir: turno perdido~
+@tbc.turn_confused = ~{0} está em confusão e não aceita ordens~
+@tbc.turn_player = ~Outro jogador joga o turno de {0}~
+@tbc.silent = ~O jogador de {0} não responde: turno pulado~
 @tbc.turn_own = ~{0} age por conta própria neste turno~
 @tbc.who_party = ~membro do grupo {0}~
 @tbc.who_ally = ~aliado {0}~
@@ -199,11 +251,15 @@
 @tbc.aoo = ~Provoca ataque de oportunidade~
 @tbc.end_turn_tip = ~Encerrar turno (tecla End)~
 @tbc.roll_initiative = ~ROLE A INICIATIVA!~
+
+// ---- st
 @st.buff = ~Benefício~
 @st.debuff = ~Penalidade~
 @st.until_end = ~{0}: até acabar~
 @st.round_left = ~{0}: {1} rodada restante~
 @st.rounds_left = ~{0}: {1} rodadas restantes~
+
+// ---- move
 @move.knockdown = ~Derrubar~
 @move.run = ~Correr~
 @move.run_desc = ~Correr
@@ -237,12 +293,16 @@ Ação: 1 (a ação da rodada)
 Duração: Até o início do próximo turno
 
 O combatente abre mão dos ataques que restam na rodada para aparar. Cada um desses ataques vira um bloqueio. Quando um ataque corpo a corpo for acertar o combatente, um bloqueio é gasto: o combatente rola 1d20 + 4 contra o próprio TAC0, como um ataque contra Classe de Armadura 4. Se essa jogada tiver sucesso e o dado igualar ou superar a jogada do atacante, o golpe é desviado sem dano. Um 1 natural sempre falha e um 20 natural sempre tem sucesso.~
+
+// ---- ct
 @ct.miss = ~Errou!~
 @ct.crit_miss = ~Erro crítico!~
 @ct.crit_hit = ~Acerto crítico!~
 @ct.takedown_missed = ~{0}: errou~
 @ct.takedown_failed = ~{0}: falhou~
 @ct.takedown_success = ~{0}: sucesso~
+
+// ---- die
 @die.blocked = ~Bloqueado!~
 @die.takedown = ~Derrubada~
 @die.crit_takedown = ~Acerto crítico! Derrubada~
@@ -251,6 +311,8 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @die.sure = ~Acerto garantido~
 @die.helpless = ~por estar indefeso~
 @die.no_roll = ~sem jogada~
+
+// ---- save
 @save.spell = ~Magia~
 @save.breath = ~Sopro~
 @save.death = ~Morte~
@@ -259,8 +321,12 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @save.save = ~Resistência~
 @save.success = ~Resistência com sucesso: {0} ({1})~
 @save.failed = ~Resistência falhou: {0} ({1})~
+
+// ---- cond
 @cond.paralyzed = ~Paralisado~
 @cond.slowed = ~Lento~
+
+// ---- cls
 @cls.mage = ~Mago~
 @cls.fighter = ~Guerreiro~
 @cls.priest = ~Sacerdote~
@@ -273,6 +339,8 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @cls.hostile = ~Hostil~
 @cls.ally = ~Aliado~
 @cls.neutral = ~Neutro~
+
+// ---- key
 @key.num = ~Num {0}~
 @key.backspace = ~Backspace~
 @key.tab = ~Tab~
@@ -286,12 +354,23 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~tecla {0}~
+
+// ---- engine
+
+// ---- ab
 @ab.strength = ~Força~
 @ab.dexterity = ~Destreza~
 @ab.constitution = ~Constituição~
 @ab.intelligence = ~Inteligência~
 @ab.wisdom = ~Sabedoria~
 @ab.charisma = ~Carisma~
+
+// ---- net
+@net.version = ~Outro jogador tem uma versão diferente do Planescape Torment Forever ({0}, a sua é {1}). Usem a mesma em todos os PCs.~
+@net.speed = ~O jogo de outro jogador roda em outra velocidade (Taxa máxima de quadros nas opções). Usem o mesmo valor em todos os PCs.~
+
+// ---- roll
+@roll.watch = ~Outro jogador está rolando os dados~
 @roll.check = ~Teste de {0}~
 @roll.failed_tag = ~{0} - falhou~
 @roll.total_bonus = ~Bônus total  {0}~
@@ -299,12 +378,16 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @roll.roll_die_tip = ~Rolar o dado~
 @roll.back = ~Voltar~
 @roll.continue = ~Continuar~
+
+// ---- lock
 @lock.retry_hour = ~Você falhou nesta fechadura. Tente de novo em {0} hora (ou depois de descansar).~
 @lock.retry_hours = ~Você falhou nesta fechadura. Tente de novo em {0} horas (ou depois de descansar).~
 @lock.pick_title = ~Teste de abrir fechaduras~
 @lock.bash_door = ~Arrombar a porta~
 @lock.bash_lock = ~Arrombar a fechadura~
 @lock.picking = ~Abrir fechaduras~
+
+// ---- narr
 @narr.bestiary = ~Bestiário~
 @narr.journal = ~Diário~
 @narr.journal_entry = ~Entrada do diário~
@@ -320,10 +403,102 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @narr.skip = ~Pular para a próxima entrada~
 @narr.close = ~Fechar: parar de ler esta e as que aguardam~
 @narr.waiting = ~Entradas aguardando leitura~
+
+// ---- menu
 @menu.reveal_on = ~Revelar detalhes: ligado (clique para desligar)~
 @menu.reveal_off = ~Revelar detalhes: mostrar recipientes, portas e itens, como segurar Tab~
 @menu.empty = ~Vazio~
 @menu.not_loaded = ~PST Forever: os menus dele não carregaram (outro mod deixou o arquivo de menus quebrado?). Veja pst_forever/logs/pst_forever.log~
+
+// ---- cg
+@cg.button = ~Novo personagem~
+@cg.fighter = ~Guerreiro~
+@cg.thief = ~Ladrão~
+@cg.mage = ~Mago~
+@cg.priest = ~Sacerdote~
+@cg.str = ~Força:~
+@cg.dex = ~Destreza:~
+@cg.con = ~Constituição:~
+@cg.int = ~Inteligência:~
+@cg.wis = ~Sabedoria:~
+@cg.cha = ~Carisma:~
+@cg.no_name = ~Digite um nome primeiro.~
+@cg.points_left = ~Gaste todos os pontos primeiro.~
+@cg.too_many = ~Pontos demais gastos.~
+@cg.prime = ~Esta classe precisa de pelo menos 9 no atributo principal.~
+@cg.no_caster = ~Esta aparência não pode lançar magias.~
+@cg.party_full = ~O grupo está cheio.~
+@cg.busy = ~O último personagem ainda está a caminho.~
+@cg.in_fight = ~Não dá para criar um personagem novo durante um combate.~
+@cg.joined = ~{0} entrou no grupo.~
+@cg.failed = ~{0} não pôde entrar. Veja pst_forever/logs/pst_forever.log~
+@cg.fighter_only = ~Esta aparência só pode ser guerreiro.~
+@cg.no_lawful = ~Um ladrão não pode ser leal.~
+@cg.stars_left = ~Gaste todos os pontos de armas primeiro.~
+@cg.back = ~Voltar~
+@cg.step_race = ~Aparência~
+@cg.step_class = ~Classe~
+@cg.step_alignment = ~Alinhamento~
+@cg.step_abilities = ~Atributos~
+@cg.step_skills = ~Perícias~
+@cg.step_name = ~Nome~
+@cg.step_voice = ~Som~
+@cg.voice_male = ~Homem {0}~
+@cg.voice_female = ~Mulher {0}~
+@cg.voice_none = ~Nenhuma~
+@cg.no_voices = ~Os arquivos de voz não estão instalados, então seu personagem fica calado.~
+@cg.align_lg = ~Leal e bom~
+@cg.align_ln = ~Leal e neutro~
+@cg.align_le = ~Leal e mau~
+@cg.align_ng = ~Bom neutro~
+@cg.align_nn = ~Neutro verdadeiro~
+@cg.align_ne = ~Maligno neutro~
+@cg.align_cg = ~Caótico e bom~
+@cg.align_cn = ~Neutro caótico~
+@cg.align_ce = ~Caótico e mau~
+@cg.skill_fists = ~Punho~
+@cg.skill_axes = ~Machado~
+@cg.skill_daggers = ~Arma de Corte~
+@cg.skill_hammers = ~Martelo~
+@cg.skill_clubs = ~Clava~
+@cg.cancel = ~Cancelar~
+@cg.slots = ~Pontos:~
+@cg.minimum = ~Mínimo: {0}~
+@cg.maximum = ~Máximo: {0}~
+@cg.heshe = ~ele~
+@cg.hisher = ~dele~
+@cg.himher = ~ele~
+@cg.manwoman = ~homem~
+@cg.start_over = ~Recomeçar~
+@cg.accept = ~Aceitar~
+@cg.done = ~CONCLUÍDO~
+@cg.reset = ~Redefinir~
+@cg.play = ~Ouvir~
+@cg.waiting = ~{0} se junta a você quando iniciar ou carregar um jogo.~
+@cg.customize = ~Personalizar~
+@cg.asked = ~{0} está a caminho: o jogo do anfitrião cuida disso.~
+@cg.ask_failed = ~{0} não pôde entrar:~
+@cg.not_ours = ~Só um personagem criado por você pode ser mudado aqui.~
+@cg.custom_failed = ~Não foi possível fazer a mudança. Veja pst_forever/logs/pst_forever.log~
+@cg.thief_locks = ~Abrir Fechaduras~
+@cg.thief_pockets = ~Bater Carteiras~
+@cg.thief_traps = ~Encontrar Armadilhas~
+@cg.thief_stealth = ~Furtividade~
+@cg.step_thief = ~Perícias de ladrão~
+@cg.step_known = ~Magias conhecidas~
+@cg.step_memorise = ~Memorizadas~
+@cg.thief_about = ~Um ladrão recebe 20 pontos por nível depois do primeiro. Criado no nível 3, ele gasta {0}, {1} de cada vez, em Abrir Fechaduras, Bater Carteiras, Encontrar Armadilhas e Furtividade.~
+@cg.thief_left = ~Gaste todos os pontos de ladrão primeiro.~
+@cg.spells_left = ~Escolha todas as magias primeiro.~
+@cg.known_about = ~Você pode escolher {0} magias para o seu livro. São as que o personagem conhece no começo do jogo.~
+
+// ---- mp
+@mp.players = ~Jogadores~
+@mp.players_tip = ~Quem está no jogo, o que cada um pode fazer e quem joga com qual personagem.~
+@mp.no_character_host = ~Um jogador ainda não tem personagem. Entregue um a ele na tela Jogadores: Opções, depois Jogadores.~
+@mp.no_character_guest = ~Você ainda não tem personagem. O anfitrião pode entregar um a você.~
+
+// ---- cat
 @cat.start.title = ~Comece aqui~
 @cat.start.blurb = ~Verifique sua instalação e configure o básico.~
 @cat.combat.title = ~Combate por turnos~
@@ -340,12 +515,16 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @cat.rolls.blurb = ~Dados visíveis em testes de diálogo, fechaduras e arrombamentos.~
 @cat.party.title = ~Grupo~
 @cat.party.blurb = ~Mais de seis companheiros de uma vez.~
+@cat.mp.title = ~Multijogador (teste alfa)~
+@cat.mp.blurb = ~Jogue com amigos. Ainda está no começo: desligado até você ligar.~
 @cat.audio.title = ~Voz e som~
 @cat.audio.blurb = ~Textos lidos em voz alta, narração ao examinar e quantos sons tocam ao mesmo tempo.~
 @cat.game.title = ~Jogo e controles~
 @cat.game.blurb = ~Opções do motor e atalhos de teclado (Baldur.lua).~
 @cat.advanced.title = ~Avançado~
 @cat.advanced.blurb = ~Chaves de teste e depuração. O ajuste fino de cada recurso fica no fim da própria página.~
+
+// ---- opt
 @opt.tbc.enabled.title = ~Combate por turnos~
 @opt.tbc.enabled.blurb = ~As lutas vão turno a turno: ordem de iniciativa, um limite de movimento em pés e uma ação para cada um. Tudo roda pelas regras do próprio jogo, então scripts, magias e itens funcionam como sempre.~
 @opt.tbc.enabled.details = ~Quando um inimigo chega perto do grupo, o jogo passa para turnos. Todos ao alcance rolam iniciativa e agem nessa ordem.
@@ -362,11 +541,13 @@ Nem toda luta precisa de turnos. O botão Combate por turnos / em tempo real aci
 Jogadas de acerto, dano, testes de resistência, efeitos de magia e scripts são os do motor. Um benefício que dura 5 rodadas dura 5 dos seus turnos. Quando o último inimigo cai ou vai embora, o jogo volta ao tempo real.
 
 # Os controles deslizantes
-As distâncias estão em pixels do jogo. Um membro do grupo enxerga cerca de 450 px. Aumente a distância de início se as lutas começam tarde demais, diminua se começam antes mesmo de você ver o inimigo.~
+As distâncias estão em pixels do jogo. Um membro do grupo enxerga cerca de 450 px. Aumente a distância de início se as lutas começam tarde demais, diminua se começam antes mesmo de você ver o inimigo.
+A pausa dá tempo de ver o que uma magia fez antes que o turno possa terminar. As magias inimigas também a recebem. 0 = sem pausa.~
 @opt.tbc.enabled.tune.tbc.start_radius = ~Uma luta começa a esta distância~
 @opt.tbc.enabled.tune.tbc.join_radius = ~Outros entram a esta distância~
 @opt.tbc.enabled.tune.tbc.leave_radius = ~Um inimigo saiu da luta além de~
 @opt.tbc.enabled.tune.tbc.move_feet = ~Movimento por turno~
+@opt.tbc.enabled.tune.tbc.spell_pause_ms = ~Pausa depois de uma magia ou item~
 @opt.tbc.enabled.sub.tbc.turn_based = ~As lutas são por turnos (desligado: tempo real com pausa, a interface fica)~
 @opt.tbc.hud.title = ~Interface de combate~
 @opt.tbc.hud.blurb = ~A ordem dos turnos no alto, um painel de ação e movimento, uma barra de atalhos com cada arma, magia e item, e um cartão para quem você apontar.~
@@ -387,6 +568,7 @@ Com o layout ligado, os retratos do grupo vão para uma coluna na borda esquerda
 @opt.tbc.hud.sub.tbc.card_death = ~Cartões de criaturas mortas caem da ordem dos turnos~
 @opt.tbc.hud.sub.tbc.card_grey = ~Cartões cinza para quem já agiu ou não pode agir~
 @opt.tbc.hud.sub.tbc.card_statuses = ~Benefícios e penalidades sob os cartões da ordem dos turnos~
+@opt.tbc.hud.sub.tbc.hide_journal = ~Janelas do diário e do bestiário fora do caminho em combate~
 @opt.tbc.hud.sub.tbc.hover_subtitle = ~Classe ou Hostil / Neutro sob o nome do cartão~
 @opt.tbc.hud.sub.tbc.hover_level = ~Nível depois do nome do cartão~
 @opt.tbc.hud.sub.tbc.head_text = ~O nome e a vida do jogo sobre a cabeça quando o cartão está oculto~
@@ -478,12 +660,27 @@ Os números de um mesmo golpe de arma se somam num só. O texto fica parado e so
 - O nome aparece quando começa e é riscado quando acaba.
 - Fica listado sob a barra de vida de quem você aponta e ao lado dos retratos.
 - Com a chave de deitar, criaturas inconscientes caem e se levantam quando acordam. No jogo, elas dormem em pé.
+- Com a opção de confusão, uma criatura confusa faz uma rolagem de confusão por turno: fica parada, ataca quem estiver perto ou sai andando. Você não pode dar ordens a um membro confuso do grupo.
 
 Desligado lista só as magias e itens sobre alguém.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Criaturas inconscientes caem e se levantam de novo~
+@opt.tbc.conditions.sub.tbc.confusion_turns = ~Criaturas confusas agem sozinhas~
 @opt.tbc.camera_follow.title = ~A câmera segue o turno~
 @opt.tbc.camera_follow.blurb = ~A câmera vai até quem está na vez e o acompanha enquanto se move.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Seguir suavemente na sua taxa de quadros~
+@opt.spellarea.preview.title = ~Prévia da área das magias~
+@opt.spellarea.preview.blurb = ~Mire uma magia e veja o chão que ela cobre, com um anel sob todos que ela vai atingir.~
+@opt.spellarea.preview.details = ~Funciona em turnos e em tempo real, para magias, pergaminhos e amuletos.
+
+# As cores
+- Âmbar: só fere inimigos.
+- Vermelho: alguém do seu lado está ali e também será atingido. O anel dessa pessoa é vermelho.
+- Verde: uma bênção para você e seus amigos.
+
+Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será atingido. Quem está atrás de uma parede ou porta fechada não ganha anel. Maldição do Enxame e Esfera Negra crescem com o nível do conjurador, e a imagem também. Oração, Casulo Antimagia e Globo de Invulnerabilidade agem onde o conjurador está, então a área deles aparece durante a conjuração. Magias de alvo único não mostram nada.~
+@opt.spellarea.preview.tune.spellarea.dark = ~Escuridão fora da área~
+@opt.spellarea.preview.sub.spellarea.dim_outside = ~Escurecer tudo fora da área~
+@opt.spellarea.preview.sub.spellarea.marks = ~Anéis sob as criaturas que ela alcançará~
 @opt.hires.areas.title = ~Áreas HD~
 @opt.hires.areas.blurb = ~Cada área redesenhada com quatro vezes a resolução. Os mapas e paredes continuam os mesmos, só mais nítidos.~
 @opt.hires.areas.details = ~Todas as 123 áreas foram ampliadas 4x. O jogo desenha os novos ladrilhos no lugar dos antigos, então paredes, portas, pontos de viagem e todo o resto funcionam exatamente como antes.
@@ -575,6 +772,7 @@ Outros brilhos coloridos de magias temporárias aparecem por um instante e param
 @opt.statusfx.enabled.sub.statusfx.blind = ~Cegueira: cintilações em volta da cabeça~
 @opt.statusfx.enabled.sub.statusfx.poison = ~Veneno: peçonha pingando do peito~
 @opt.statusfx.enabled.sub.statusfx.silence = ~Silêncio: faíscas brancas~
+@opt.statusfx.enabled.sub.statusfx.confusion = ~Confusão: anéis e estrelas girando sobre a cabeça~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Magia resistida: um manto de placas azuis~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Magia resistida: um som~
 @opt.statusfx.damage.title = ~Efeitos de impacto de dano~
@@ -653,16 +851,34 @@ Um 20 natural sempre abre, um 1 sempre falha. Depois de uma jogada falha, aquele
 @opt.rolls.die_3d.title = ~Dado 3D~
 @opt.rolls.die_3d.blurb = ~O d20 do painel de jogada rola em 3D de verdade e para no número tirado. Desligado usa um dado plano pré-desenhado.~
 @opt.party.enabled.title = ~Grupo maior~
-@opt.party.enabled.blurb = ~Até oito membros de uma vez, com as telas de ficha, inventário, magias e mapa combinando.~
-@opt.party.enabled.details = ~O Sem-Nome e os sete companheiros podem viajar juntos. Entrar, sair, scripts, saves e retratos usam o próprio código do jogo, só que com espaço para oito.
+@opt.party.enabled.blurb = ~Até nove membros ao mesmo tempo, com as telas de ficha, inventário, magias e mapa adaptadas.~
+@opt.party.enabled.details = ~O Sem Nome e os sete companheiros podem viajar juntos: são oito. Com nove, sobra mais um lugar para um personagem criado por você. Entradas, saídas, scripts, jogos salvos e retratos usam o código do próprio jogo, só que com lugar para nove.
 
-Os retratos crescem junto: a coluna da esquerda, ou a barra inferior clássica, onde os botões se afastam para dar espaço a oito, quantos você tiver. Só um jogador.~
+Os retratos acompanham: a coluna à esquerda ou a barra clássica embaixo, onde os botões se afastam para dar lugar a oito, não importa quantos vocês sejam. Com um nono membro eles ficam um pouco menores.
+
+Funciona no multijogador também: o tamanho do grupo do anfitrião vale para todos, e todos precisam da mesma versão deste mod.~
 @opt.party.enabled.tune.party.size = ~Tamanho do grupo~
-@opt.party.formation8.title = ~Formações de oito lugares~
-@opt.party.formation8.blurb = ~Toda formação ganha um oitavo lugar, para o último membro andar em fila em vez de vagar atrás.~
-@opt.party.formation8.details = ~As formações do jogo têm sete lugares. Sem isto, o oitavo membro fica onde estava e olha para qualquer lado. Com isto, toda formação tem um oitavo lugar de verdade e uma direção, girados com o resto do grupo.~
-@opt.party.player_series.title = ~Diálogos para os oito~
-@opt.party.player_series.blurb = ~Cenas que fazem algo para cada membro do grupo por vez (a cura de Mebbeth, o pergaminho do desejo) incluem os membros 7 e 8.~
+@opt.party.formation8.title = ~Formações de nove lugares~
+@opt.party.formation8.blurb = ~Toda formação ganha um oitavo e um nono lugar, para os últimos membros andarem em fila em vez de vagar atrás.~
+@opt.party.formation8.details = ~As formações do jogo têm sete lugares. Sem isto, os membros oito e nove ficam onde estavam e olham para qualquer lado. Com isto, toda formação tem lugar e direção certos para eles, girados com o resto do grupo.~
+@opt.party.player_series.title = ~Diálogos para o grupo todo~
+@opt.party.player_series.blurb = ~Cenas que fazem algo para cada membro por vez (a cura de Mebbeth, o pergaminho do desejo) incluem os membros 7 a 9.~
+@opt.mp.enabled.title = ~Multijogador (teste alfa)~
+@opt.mp.enabled.blurb = ~Liga o multijogador do próprio jogo, com as correções de que um jogador que entra precisa. Espere algumas arestas.~
+@opt.mp.enabled.details = ~Um jogador hospeda um jogo novo ou salvo, os outros entram por conexão direta e assumem companheiros. Combates por turnos e rolagens de dados são compartilhados.
+
+Este é um teste alfa:
+- Até agora só dois jogadores foram testados juntos. O jogo tem lugar para seis.
+- Todos precisam da mesma versão deste mod.
+- As opções do anfitrião decidem as regras para todos.
+- Coisas ainda vão quebrar. Salve com frequência e mantenha separados os jogos salvos de um jogador.
+
+Os menus, a sala e as correções de falhas começaram como PSTEE-PassCoop, de prwockle. Vale na próxima vez que o jogo iniciar.~
+@opt.mp.character_maker.title = ~Criação de personagem~
+@opt.mp.character_maker.blurb = ~Adiciona um botão Novo personagem à tela de opções do jogo, para um personagem seu no grupo.~
+@opt.mp.character_maker.details = ~Escolha uma classe, role os atributos, escolha perícias e magias, depois uma aparência, uma voz e um nome. O personagem entra no grupo no nível 3.
+
+Funciona sem outros jogadores também, mas faz parte do teste multijogador, que precisa estar ligado. Vale na próxima vez que o jogo iniciar.~
 @opt.voice.examine.title = ~Narração ao examinar~
 @opt.voice.examine.blurb = ~Clicar num ponto de informação toca a fala gravada dele, com os próprios arquivos de som do jogo.~
 @opt.voice.cut.title = ~Cortar falas antigas~
@@ -699,12 +915,27 @@ Os retratos crescem junto: a coluna da esquerda, ou a barra inferior clássica, 
 - Efeitos de script e truques inatos como as provocações de Morte não têm cântico.
 - O Sem-Nome e os companheiros dele nunca entoam, no seu grupo ou não.
 - Quem já tem as próprias falas de conjuração, como Ravel ou Trias, fica com elas.~
+@opt.sound.container_sounds.title = ~Sons de recipientes~
+@opt.sound.container_sounds.blurb = ~Abrir e fechar um baú, bolsa, barril ou outro recipiente toca um som de Baldur's Gate II. O jogo original é mudo nisso.~
+@opt.sound.container_sounds.details = ~Cada tipo de recipiente tem seu próprio som, escolhido como em Baldur's Gate II.
+
+- Bolsas, baús, gavetas, caixotes, barris e livros de magias também tocam um som ao fechar.
+- Pilhas no chão, mesas, prateleiras, altares e cadáveres só tocam ao abrir.
+- Vale na próxima vez que o jogo iniciar.~
 @opt.sound.max_voices.title = ~Sons simultâneos~
 @opt.sound.max_voices.blurb = ~Quantos sons podem tocar juntos. O jogo permite 12 (8 depois de viajar pelo mapa-múndi), então lutas grandes perdem passos e golpes.~
 @opt.sound.max_voices.details = ~Quando o jogo fica sem vagas de som, um som novo só toca se for mais importante que um que já está tocando. Numa luta grande, isso significa golpes e passos faltando.
 
 64 é de sobra. 0 mantém o limite do jogo. Vale na próxima vez que o jogo iniciar.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Sons~
+@opt.sound.same_sound_once.title = ~Sem sons empilhados~
+@opt.sound.same_sound_once.blurb = ~Quando o mesmo som recomeça, a cópia que ainda toca é cortada. Uma bênção no grupo todo ou uma magia de fogo numa multidão não toca mais o mesmo som dez vezes sobre si mesmo.~
+@opt.sound.same_sound_once.details = ~Isto só olha para exatamente o mesmo arquivo de som.
+
+- "Cópias de um som" deixa até 3 cópias do mesmo som tocarem juntas. A mais antiga é cortada quando outra começa. 1 mantém uma só.
+- Sons diferentes ainda tocam juntos, até o limite de sons simultâneos.
+- Sons de fundo repetidos, como duas fogueiras numa sala, não são tocados.~
+@opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Cópias de um som~
 @opt.action_wasd.title = ~Teclas de câmera WASD~
 @opt.action_wasd.blurb = ~W A S D movem a câmera. As teclas que estavam nessas letras mudam: Magias de Mago para B, Atributos do Personagem para R, Atacar para F, Sempre Correr para Z. Todo o resto fica onde está.~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~Desativar ataques decorativos~
@@ -749,12 +980,16 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 - Com isto, os textos de ponto de interrogação ficam do tamanho dos diálogos e do diário, e o controle os move juntos.
 - Os outros textos flutuantes do mundo (as mensagens DisplayText dos scripts, o aviso de pausa, os textos de combate flutuantes) também ganham o tamanho da interface.
 - Desligar aqui devolve ao texto do mundo o tamanho que o jogo dá, incluindo os ajustes de fonte do próprio jogo, para os textos mostrados dali em diante.~
+
+// ---- unit
 @unit.px = ~px~
 @unit.ft = ~pés~
+@unit.ms = ~ms~
 @unit.s = ~s~
 @unit.fps = ~qps~
 @unit.h = ~h~
-@unit.ms = ~ms~
+
+// ---- row
 @row.tbc.end_turn_key.label = ~Tecla de encerrar turno~
 @row.tbc.end_turn_key.text = ~A tecla que encerra o seu turno, como código de tecla do Windows. 0x23 é End. Mude se End for incômoda no seu teclado.~
 @row.tbc.mode_key.label = ~Tecla turnos / tempo real~
@@ -785,6 +1020,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.tbc.path_glow.text = ~A prévia de movimento no seu turno é desenhada como luz no chão, sob as criaturas. Desligado desenha linhas simples por cima de tudo.~
 @row.tbc.too_far.label = ~Aviso "Longe demais!"~
 @row.tbc.too_far.text = ~Mire em alguém que você não alcança com os pés que restam e a linha fica vermelha com "Longe demais!", e o clique não custa nada. Sem isso a ordem só fica esperando, porque o jogo não deixa você andar além do seu limite.~
+@row.tbc.turn_lock.label = ~Sem ordens fora de hora~
+@row.tbc.turn_lock.text = ~Quem está com medo, confuso, atordoado ou fora do seu controle não mostra barra rápida, Encerrar turno nem linha de movimento. Faz o que tem de fazer e o turno termina sozinho. Encerrar turno e novas ordens também esperam até um ataque ou magia acabar de vez. Desligado, você pode encerrar um turno com projéteis ainda no ar.~
 @row.tbc.battle_music.label = ~Manter a música de batalha~
 @row.tbc.battle_music.text = ~O tema de batalha toca a luta inteira em vez de parar entre os turnos.~
 @row.tbc.no_push.label = ~Sem empurrões nas lutas~
@@ -805,6 +1042,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.tbc.neutral_stands.text = ~Um neutro puxado para uma luta cujo script não faz nada só fica parado, como em tempo real, em vez de atacar você.~
 @row.tbc.nudge_sees.label = ~Inimigos ociosos ignoram os invisíveis~
 @row.tbc.nudge_sees.text = ~Um inimigo cujo script não faz nada é mandado contra o membro do grupo mais próximo que ele realmente vê, então a invisibilidade ainda protege você.~
+@row.tbc.ice_knife.label = ~Facas de Gelo que erram ficam uma rodada~
+@row.tbc.ice_knife.text = ~Uma Faca de Gelo que erra fica no chão por 5 segundos, ou até o próximo turno de quem a lançou em um combate por turnos. Quem chegar perto a dispara, seu lado também. Desligado, usa o tempo do jogo, 3 segundos por nível do conjurador.~
 @row.tbc.handback_attack.label = ~Inimigos continuam lutando em tempo real~
 @row.tbc.handback_attack.text = ~Quando você troca para tempo real no meio da luta, inimigos sem nada para fazer atacam o membro do grupo mais próximo que veem, para não ficarem parados.~
 @row.tbc.inventory_items.label = ~Poções do inventário usam a ação~
@@ -899,6 +1138,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.lighting.sprite_light_gain.text = ~Em porcentagem.~
 @row.lighting.sprite_occlusion.label = ~Criaturas bloqueiam a luz~
 @row.lighting.sprite_occlusion.text = ~As criaturas bloqueiam tochas e luzes de magia atrás delas.~
+@row.lighting.wall_block.label = ~Paredes bloqueiam a luz das criaturas~
+@row.lighting.wall_block.text = ~Ignus ou uma criatura brilhante atrás de uma parede ou sob um arco não ilumina o lado que você vê.~
 @row.lighting.key_shadow_blur.label = ~Suavidade das sombras~
 @row.lighting.key_shadow_blur.text = ~0 = uma borda dura de pixel. 100 = suave, mais nítida nos pés que na cabeça.~
 @row.lighting.shadow_feet.label = ~Sombras começam nos pés~
@@ -963,9 +1204,15 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.dev.autoload.text = ~Pula a tela inicial e carrega o último save. Para testes.~
 @row.dev.autorun.label = ~Arquivo Lua para executar~
 @row.dev.autorun.text = ~Executa este arquivo Lua quando o mundo estiver pronto. Para testes.~
+@row.dev.starting_gear.label = ~Armas para novos personagens~
+@row.dev.starting_gear.text = ~Um personagem criado começa com uma arma de cada tipo que sua classe pode usar. Para testes: normalmente começa sem nada. Vale na próxima vez que o jogo iniciar.~
+
+// ---- need
 @need.voice = ~Os arquivos de voz do PST Revoiced EE não estão na sua pasta override, então isto ainda não faz nada. Instale esse mod e volte.~
 @need.lighting = ~O download de iluminação não está instalado (nenhum dado de luz em pst_forever\assets\lighting), então ainda não há o que iluminar.~
 @need.hd = ~Os arquivos HD disto ainda não estão em pst_forever\assets\hires. A chave funciona, mas você vê a arte original até instalar o download HD.~
+
+// ---- section
 @section.voice = ~Voz~
 @section.sound = ~Som~
 @section.tbc = ~Combate por turnos~
@@ -974,15 +1221,18 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @section.lighting = ~Iluminação~
 @section.gore = ~Sangue e vísceras~
 @section.statusfx = ~Efeitos de estado~
+@section.spellarea = ~Área das magias~
 @section.cinematic = ~Cenas de magia~
-@section.party = ~Grupo de 8 membros~
+@section.party = ~Grupo maior~
 @section.rolls = ~Painel de jogada~
 @section.dialogue = ~Jogadas de diálogo~
 @section.locks = ~Jogadas de fechadura~
 @section.hires = ~Arte HD~
 @section.menu = ~Menu principal~
 @section.text = ~Texto~
-// ---- ini: a janela de opções: a nota técnica de cada ajuste (o comentário em pst_forever.ini)
+@section.mp = ~Multijogador~
+
+// ---- ini
 @ini.voice.examine = ~Toca o som do TLK do texto de um ponto de informação ("examinar", cursor ?) quando ele é clicado.~
 @ini.voice.cut = ~Uma nova fala de exame ou a abertura de um diálogo para a fala de exame que ainda toca; fechar um diálogo para a voz dele (o original deixa a última fala continuar).~
 @ini.voice.quests = ~Narração dos textos das telas de menu. Precisa dos arquivos de voz do PST Revoiced (VT*.WAV na pasta override do jogo); sem eles isto não faz nada. Missões: o Sem-Nome lê a entrada que você escolhe (ou a mostrada quando você volta à aba).~
@@ -996,8 +1246,11 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.voice.narration_bestiary = ~Novas criaturas e companheiros no bestiário, e as entradas deles quando crescem.~
 @ini.voice.narration_delay_ms = ~Quanto tempo uma nova entrada espera antes de ser lida, em milissegundos (a linha "Diário atualizado" do jogo vem primeiro).~
 @ini.sound.max_voices = ~Quantos sons podem tocar ao mesmo tempo (1 a 240). O limite do próprio jogo é 12, e só 8 depois de viajar pelo mapa-múndi; numa luta grande passos e golpes então somem. 0 = original. Precisa reiniciar o jogo.~
+@ini.sound.same_sound_once = ~Cada som toca uma vez de cada vez: quando o mesmo arquivo recomeça, a cópia que ainda toca é cortada. Uma magia que atinge dez criaturas fica tão alta quanto uma que atinge uma. Sons diferentes ainda se misturam, sons de fundo repetidos não são tocados. 0 = original (as cópias se acumulam).~
+@ini.sound.same_sound_copies = ~Quantas cópias do mesmo arquivo de som podem tocar juntas antes que a mais antiga seja cortada (1 a 3). 1 = uma por vez; 2 ou 3 mantêm um pouco do acúmulo de uma magia numa multidão. Só conta com same_sound_once=1.~
 @ini.sound.listen_guard = ~Corrige um travamento do próprio jogo: a cada quadro ele procura o ponto de onde os sons são ouvidos, e com o mapa aberto (ou uma visão com zoom na borda de baixo) pode ler além do fim do mapa de névoa de guerra da área. 0 = original.~
 @ini.sound.cast_chants = ~As criaturas entoam cânticos enquanto lançam magias, com as vozes de conjuração de Baldur's Gate II (sons CHA_, enviados como override\PFCH*.WAV). Cada magia é ligada a uma escola; só conjuradores masculinos e femininos entoam, e o cântico para quando a magia sai ou a conjuração é interrompida. Os personagens principais nunca entoam, e uma criatura com falas de conjuração próprias (Ravel, Trias) fica com elas. 0 = original (ninguém entoa).~
+@ini.sound.container_sounds = ~Abrir e fechar um recipiente toca um som, os de Baldur's Gate II: bolsas, baús, caixotes, barris, livros de magias, cadáveres... (fornecidos como override\PFCS*.WAV, com a tabela que os escolhe em pst_forever\assets\containers). Precisa reiniciar o jogo. 0 = original (recipientes mudos).~
 @ini.tbc.enabled = ~Combate por turnos. 0 = combate original em tempo real (nenhum gancho instalado).~
 @ini.tbc.end_turn_key = ~Código de tecla virtual que encerra o turno do membro do grupo atual (0x23 = End).~
 @ini.tbc.turn_based = ~1 = as lutas são por turnos. 0 = tempo real com pausa: nenhuma luta vai turno a turno, mas a barra de atalhos, o cartão ao passar o mouse, a chance de acerto junto ao cursor, o texto de combate e o resto ficam. Troque enquanto joga com o botão Combate por turnos / em tempo real em cima da barra ou a tecla de modo; a escolha é salva aqui. Trocar para tempo real numa luta encerra os turnos na hora.~
@@ -1015,6 +1268,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.card_death = ~Uma criatura que morre: o cartão dela na ordem de turnos fica vermelho, cai e some, e os cartões vizinhos deslizam juntos.~
 @ini.tbc.card_grey = ~Os cartões da ordem de turnos ficam cinza quando a criatura já teve o turno nesta rodada, ou enquanto não pode agir (dormindo, atordoada, imobilizada, derrubada). Voltam a ter cor no próximo turno dela.~
 @ini.tbc.card_statuses = ~Benefícios e penalidades como pequenos ícones sob cada cartão da ordem de turnos.~
+@ini.tbc.hide_journal = ~As janelas do diário e do bestiário cobrem a interface de combate: durante um combate por turnos elas saem do caminho (tudo o que estava aberto volta depois). Desligado, ficam abertas em combate, como no próprio jogo.~
 @ini.tbc.dice_panel = ~d20 3D para jogadas de ataque acima da ponta esquerda da barra inferior: ele gira enquanto o atacante golpeia e para na jogada do motor como "[d20] + modificador = total" (dourado num acerto crítico, vermelho num 1 natural). Só visual: os ataques nunca esperam por ele. Um alvo indefeso é sempre atingido e nada é jogado: o dado fica parado e a caixa diz isso.~
 @ini.tbc.initiative_dice = ~Desligado por padrão. Quando uma luta começa, o d10 de iniciativa de cada um é jogado da borda da tela. Os dados rolam, quicam, às vezes batem uns nos outros e param pela tela no número tirado, com o nome do dono embaixo de cada um. "Role a iniciativa!" aparece enquanto rolam, e os retratos da ordem de turnos aparecem quando os dados somem. Os inimigos jogam dados vermelhos e cada companheiro tem o seu. É só para enfeite: as jogadas e a ordem de turnos não mudam.~
 @ini.tbc.initiative_dice_sounds = ~Sons de dados para o lançamento de iniciativa (gravações reais).~
@@ -1030,6 +1284,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.camera_smooth = ~Com a interpolação de [smooth] ligada, segue a posição onde a criatura é DESENHADA, uma vez por quadro desenhado: a câmera se aproxima da criatura em tempo real e depois trava nela, para que fique parada na tela enquanto anda. 0 = a câmera mantém o movimento no ritmo dos ticks (aos trancos contra quem se move interpolado).~
 @ini.tbc.hover_engine_hits = ~A chance de acerto junto ao cursor vem da própria jogada de ataque do jogo, então sorte, armadura contra o tipo de dano da sua arma, alcance e o resto contam. 0 = o mod calcula só com TAC0 e CA.~
 @ini.tbc.too_far = ~Uma magia, item ou ataque em alguém fora de alcance diz "Longe demais!" e não custa nada. Enquanto você mira, a linha mostra para onde o personagem vai andar primeiro. 0 = a ordem só fica esperando.~
+@ini.tbc.turn_lock = ~Um membro do grupo que você não pode comandar (com medo, confuso, em fúria, encantado, atordoado, paralisado...) não mostra controles no turno dele: faz o que o jogo mandar e o turno termina sozinho. Encerrar turno e novas ordens também esperam até um ataque ou magia acabar de vez, projéteis no ar incluídos. 0 = você pode clicar e encerrar o turno a qualquer momento.~
+@ini.tbc.spell_pause_ms = ~Depois que uma magia ou item termina por completo, o turno continua por este número de milissegundos, para você ver o que aconteceu antes do próximo. Encerrar turno e novas ordens também esperam. Os inimigos têm a mesma pausa. 0 = sem pausa, no máximo 10000.~
 @ini.tbc.click_through = ~O mouse atravessa a barra de vida, os números de dano e os outros textos sobre o mundo, para você clicar em quem está embaixo.~
 @ini.tbc.path_glow = ~A linha de movimento é desenhada no chão com uma luz correndo por ela. 0 = linhas simples por cima de tudo.~
 @ini.tbc.combat_sight = ~Linha de visão para todos na luta: combatentes fora da visão do grupo são mostrados (a névoa se abre em volta deles) até a luta acabar.~
@@ -1050,6 +1306,8 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.stranded_end = ~Uma criatura sem movimento cujo script ainda quer andar (para perseguir o alvo) encerra o turno depois de um instante, em vez de ficar parada até o limite de tempo do turno. 0 = fica parada até o limite (uns 12 s).~
 @ini.tbc.neutral_stands = ~Uma criatura neutra puxada para uma luta (foi atacada ou visada) cujo próprio script não escolhe nada no turno fica parada, como faria em tempo real. 0 = recebe ordem de atacar o membro do grupo mais próximo, como um hostil.~
 @ini.tbc.nudge_sees = ~Uma criatura hostil cujo script não escolhe nada recebe ordem de atacar o membro do grupo mais próximo que ela consegue ver: um invisível (sem ver invisibilidade / visão verdadeira) é pulado, como o See() do script dela o pularia. 0 = vai no mais próximo mesmo assim.~
+@ini.tbc.confusion_turns = ~Uma criatura confusa age pela rolagem de confusão do próprio jogo, uma vez por turno: fica parada, ataca quem estiver perto ou sai andando. Ninguém a comanda, então você não pode dar ordens a um membro confuso. 0 = a rolagem mantém seu ritmo de 5 segundos, então muitos turnos passam sem nada acontecer, e você ainda controla os membros confusos.~
+@ini.tbc.ice_knife = ~Uma Faca de Gelo que erra fica no chão por 5 segundos, em um combate por turnos por uma rodada (derrete quando começa o próximo turno de quem a lançou). Quem chegar perto nesse tempo a dispara, amigo ou inimigo. 0 = o tempo do jogo, 3 segundos por nível do conjurador, e em turnos a faca não faz nada fora do turno de quem a lançou.~
 @ini.tbc.handback_attack = ~Trocar para tempo real no meio de uma luta: cada inimigo sem nada para fazer naquele momento recebe ordem de atacar o membro do grupo mais próximo que vê, para a luta continuar. 0 = ficam parados até os próprios scripts escolherem algo.~
 @ini.tbc.inventory_items = ~Beber uma poção na tela de inventário numa luta por turnos é a ação do turno, e só o personagem da vez pode fazer isso. 0 = poções do inventário são grátis, como antes.~
 @ini.tbc.start_sees = ~Um hostil só começa ou entra numa luta se um membro do grupo o vê (paredes e portas fechadas bloqueiam a visão) ou se já está lutando com o grupo. 0 = só pela distância (guardas atrás de uma porta fechada começam uma luta).~
@@ -1069,6 +1327,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.smooth.effects = ~Efeitos de magia se movem entre as imagens na taxa de quadros total em vez de saltar de uma para a próxima. Só com os efeitos de magia HD ([hires] effects) e interpolation=1. 0 = original.~
 @ini.dev.lua = ~Registra funções de sonda PSTF_* no estado Lua do motor (console do jogo, luaAuto.cfg). Consultas só de leitura; os resultados também vão para pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Carrega um save sem interação: aperta "Continuar" na tela inicial (o save que Baldur.lua nomeia em 'Game Options','Last Save PST') e depois executa `autorun` (um arquivo Lua) quando o mundo estiver pronto. tools\launch.ps1 define isso a cada execução por PSTF_AUTOLOAD / PSTF_RUN_LUA.~
+@ini.dev.starting_gear = ~Criação de personagem: um novo personagem começa com uma arma de cada tipo que sua classe pode usar, para testes. 0 = sem nada. No multijogador, ajuste igual em todos os PCs.~
 @ini.lighting.enabled = ~Iluminação dinâmica a partir dos dados de cena pré-calculados em pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Só visual: o tom LM do motor (furtividade) fica intocado. Precisa dos arquivos de iluminação da página do mod no Nexus Mods, descompactados na pasta do jogo. Sem eles a iluminação se desliga sozinha. 0 = original: nenhum gancho.~
 @ini.lighting.baked_lights = ~Luzes pré-calculadas (fogueiras, magia, poças), tremulando conforme o tipo. light_gain em porcentagem.~
 @ini.lighting.ambient = ~Quanto mais escuras que o original ficam as partes sem luz: 0 = brilho original, 100 = padrão.~
@@ -1087,6 +1346,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.lighting.buff_lights = ~Luzes coloridas de benefícios: criaturas com um efeito de brilho/pulso/esmaecer colorido ou o tom de tela de um benefício levam uma luz dessa cor.~
 @ini.lighting.weapon_glow_gain = ~Brilhos dos itens equipados (o pulso das armas mágicas, por exemplo as adagas de Annah): uma pequena luz de um tamanho comum de arma (raio em px) e força (porcentagem de buff_light_gain; 0 = nenhuma).~
 @ini.lighting.sprite_lighting = ~Fase 2. Criaturas: mapas de profundidade por pixel (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) dão forma a elas sob as luzes; o próprio tom LM delas é a luz ambiente (a furtividade lê o LM sem mudança). sprite_occlusion: criaturas bloqueiam luzes dinâmicas (suas sombras de tochas e magias). key_shadows: silhueta projetada ao longo da luz principal da área (força %, comprimento %).~
+@ini.lighting.wall_block = ~Uma criatura em chamas ou brilhante atrás de uma parede ou sob um arco não ilumina o lado que você vê.~
 @ini.lighting.key_shadow_blur = ~O quanto a borda da sombra principal é suave, em porcentagem: 0 = borda dura de pixel, 100 = meio px nos pés, uns 3 px na cabeça.~
 @ini.lighting.shadow_feet = ~As sombras começam nos pés, onde quer que a pose os coloque (desligado: pendem de um ponto entre os pés).~
 @ini.lighting.shadow_fall = ~A sombra desliza para baixo do corpo quando alguém cai morto, e volta quando se levanta (precisa de shadow_feet).~
@@ -1112,6 +1372,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.gore.drips = ~Criaturas feridas que sangram pingam sangue no chão abaixo de 75 % dos PV. Quanto menos PV, mais rápido pinga (de meia gota a 5 gotas por segundo). Osso, metal e espíritos não sangram.~
 @ini.statusfx.enabled = ~Efeitos de estado desenhados como visuais próprios em vez dos pulsos coloridos do motor: medo / horror = um crânio violeta gritando sobre a cabeça enquanto dura, atordoamento = estrelas girando em volta da cabeça depois de uma explosão de raio, cegueira = cintilações crescendo em volta da cabeça, veneno = peçonha pingando do peito, silêncio = faíscas brancas em espiral até uma explosão, e um manto de painéis azuis em volta de uma criatura cuja resistência à magia detém uma magia. Outros brilhos coloridos de magias temporárias (confusão, provocação, ...) aparecem por um instante e param. Só visual. 0 = original.~
 @ini.statusfx.paralysis = ~Criaturas paralisadas pulsam com um brilho amarelo até poderem se mover de novo.~
+@ini.statusfx.confusion = ~Criaturas confusas ganham anéis amarelos girando sobre a cabeça com estrelas violeta, enquanto durar a confusão, em vez do brilho pulsante da magia.~
 @ini.statusfx.damage = ~Golpes de dano: fogo = uma explosão de fogo, chamas sobre o corpo, brasas e fumaça; fogo mágico = o mesmo com uma bola incandescente, chamas douradas e sem fumaça; frio = lascas de gelo saltando, pó de geada e névoa; frio mágico = o mesmo com pedaços quebrados de gelo; eletricidade = arcos rastejando pelo corpo e faíscas; ácido = gruda no peito, escorre e pinga; veneno = uma nuvem verde; atordoante = cintilações violetas. Dano de armas e magia comum não mostra nada. Crescem com o dano: menos de 5 é pequeno, 10 é médio, 20 ou mais é o efeito inteiro.~
 @ini.statusfx.damage_light = ~Com [lighting] ligado, cada golpe também ilumina a cena em volta da criatura por um instante na cor dele.~
 @ini.statusfx.distortion = ~O ar se curva com os efeitos acima: tremulação sobre o fogo, uma onda de choque de um golpe forte de fogo, geada sobre o frio.~
@@ -1121,6 +1382,10 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.statusfx.glow_seconds = ~Segundos que os outros brilhos coloridos de uma magia temporária ficam (0 = deixá-los como o motor os desenha).~
 @ini.statusfx.repeat = ~Cegueira, veneno e silêncio tocam o efeito de novo a cada tantos segundos enquanto duram (0 = uma vez).~
 @ini.statusfx.size = ~Tamanho dos efeitos em porcentagem.~
+@ini.spellarea.preview = ~Enquanto você mira uma magia ou item: o chão que vai cobrir e um anel sob cada criatura que vai alcançar. Os tamanhos são os do próprio jogo, paredes e portas fechadas incluídas. A luz é âmbar para dano, vermelha quando a magia também atingiria o seu lado, verde para bênçãos. Magias lançadas no próprio lugar (Oração, Globo de Invulnerabilidade) mostram a área durante a conjuração. 0 = original: nada é mostrado.~
+@ini.spellarea.dim_outside = ~Escurecer tudo fora da área enquanto você mira. 0 = só a luz no chão dentro dela.~
+@ini.spellarea.dark = ~Quão escuro, em porcentagem (10 a 80).~
+@ini.spellarea.marks = ~Anéis sob as criaturas que a magia vai alcançar: os vermelhos são do lado de quem a lança.~
 @ini.cinematic.keep_ui = ~As grandes magias de PST (Machado do Tormento, Runa do Tormento, Hoste Celestial, Raio da Morte, Canhão de Mechanus ...) param o mundo enquanto tocam. Mantém a barra de ações, os retratos e os painéis do combate por turnos na tela enquanto isso (o jogo continua sem aceitar cliques até a magia acabar, como no original). 0 = original: a interface some.~
 @ini.cinematic.no_zoom = ~1 = magias não dão zoom na câmera (Runa do Tormento, Palavra de Poder Matar, Tempestade de Lâminas, Inferno do Deserto ...); ela ainda as segue. Raio da Morte, Tempestade de Gelo Estígia, Canhão de Mechanus, Hoste Celestial e Fúria Abissal dão zoom de qualquer jeito: as imagens delas são pintadas para a visão com zoom e parecem cortadas sem ele. 0 = todas dão zoom, como no original.~
 @ini.cinematic.fit_zoom = ~Esses zooms se ajustam a uma tela larga (a Tempestade de Gelo Estígia deixava faixas pretas nos lados), e a visão volta ao seu zoom quando a magia acaba. 0 = original.~
@@ -1128,9 +1393,9 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.cinematic.soft_flash = ~Desenha os clarões de cor em tela cheia das magias (o azul do Machado do Tormento em cada golpe, o branco de Invocar Relâmpago, Tempestade de Lâminas, Maldição do Enxame, Palavra de Poder Cegar ...) transparentes sobre a cena em vez de um quadro sólido. Os clarões brancos da Runa do Tormento, do Bombardeio de Chuva de Meteoros e da Hoste Celestial também são um véu branco sobre a cena, não sobre a interface. 0 = clarões sólidos originais.~
 @ini.cinematic.flash_strength = ~O quanto esses clarões são fortes, em porcentagem: 100 = sólido (original), 40 = 60 % transparente, 20 = um tom leve.~
 @ini.cinematic.floor_light = ~A mancha cinza de luz no chão sob Míssil Mágico, Mísseis de Força, Golpe Elemental, Bola de Relâmpagos, Línguas de Fogo e Reino da Ira: 2 = sem mancha, 1 = na cor do míssil, 0 = original (cinza).~
-@ini.party.enabled = ~Grupo de 8 membros: o Sem-Nome e os sete companheiros ao mesmo tempo (as listas do grupo do motor foram movidas e aumentadas para 8 vagas; entrar, sair, scripts, saves e retratos usam o próprio código do motor). 0 = original. size=8 também dá 8 vagas aos retratos: a coluna BG3 ([tbc] bg3_layout) ou a barra inferior clássica (com o grupo de 8 membros os botões dela se afastam para dar espaço a oito, não importa quantos você tenha; em telas 4:3 os retratos ficam menores). Só para um jogador.~
-@ini.party.formation8 = ~Formações de 8 pontos: as formações do motor têm 7 lugares; o 8º membro ficava onde estivesse em relação ao líder (e virado para qualquer lado). 1 = cada formação ganha um 8º lugar e direção.~
-@ini.party.player_series = ~Alguns diálogos fazem algo para cada membro do grupo um por um (a cura completa de Mebbeth e do pergaminho de desejo, uma cena de portal que para todos). 1 = os membros 7 e 8 também recebem.~
+@ini.party.enabled = ~Grupo maior: o Sem Nome, os sete companheiros e mais um ao mesmo tempo (as listas do grupo no motor movidas e ampliadas para 9 lugares; entradas, saídas, scripts, jogos salvos e retratos usam o código do motor). 0 = original. size = quantos membros o grupo aceita, 7 a 9 (6 = original). Os retratos têm oito lugares, nove quando há um nono membro: a coluna BG3 ([tbc] bg3_layout) ou a barra clássica embaixo (os botões se afastam; em telas 4:3 os retratos ficam menores). No multijogador, o tamanho do anfitrião vale para todos.~
+@ini.party.formation8 = ~Formações de 9 pontos: as do motor têm 7 lugares; os membros 8 e 9 ficavam onde estavam em relação ao líder (e olhavam para qualquer lado). 1 = toda formação ganha um 8º e um 9º lugar com direção.~
+@ini.party.player_series = ~Alguns diálogos fazem algo para cada membro do grupo, um por um (a cura completa de Mebbeth e do pergaminho do desejo, uma cena de portal que para todos). 1 = os membros 7 a 9 também recebem.~
 @ini.rolls.die_3d = ~O d20 do painel de jogada (jogadas de diálogo e de fechadura) é um dado 3D em tempo real: ele rola, para na face tirada e se vira para mostrar o total. 0 = o dado BAM pré-renderizado.~
 @ini.dialogue.rolls = ~Jogadas de atributo estilo BG3: uma resposta escondida só porque FOR/DES/CON/INT/SAB/CAR do Sem-Nome é baixo demais aparece velada; clique nela para jogar d20 + (atributo - 10) / 2 contra max(10, (necessário - 10) * 2) (20 natural vence, 1 perde). Uma vitória abre as respostas do nó como se o atributo tivesse o valor necessário, só para este nó. O som de sucesso/falha toca com a jogada. 0 = original: nenhum gancho.~
 @ini.locks.rolls = ~Jogadas de fechadura estilo BG3: um membro do grupo que chega a uma porta ou baú trancado para arrombar a fechadura (habilidade de ladrão) ou forçá-lo (cursor de ataque) recebe o painel de jogada d20 (o jogo pausa). Arrombar: d20 + arrombar fechaduras / 5 + sorte contra 10 + dificuldade / 5. Forçar: d20 + (FOR - 10) / 2 (+1 a +3 para 18/xx) + sorte contra 12 + dificuldade / 4. 20 natural abre, 1 falha. Fechaduras de dificuldade 100 precisam da chave (original). 0 = original.~
@@ -1150,3 +1415,5 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.menu.ingame_options = ~Um botão PST Forever na tela de opções do jogo (durante uma partida) e na lista de Opções do menu principal. Ele abre um painel onde você pode ligar e desligar os recursos deste mod e mudar os números deles sem sair do jogo. A maioria das mudanças vale na hora; as marcadas com * valem na próxima vez que você iniciar o jogo. 0 = sem botão.~
 @ini.text.world_size = ~Os textos sobre o mundo (clicar num ponto de informação "?", os outros textos flutuantes no mundo: mensagens DisplayText de scripts, o aviso de pausa, os textos de combate flutuantes) mantêm o tamanho de texto de mundo do próprio motor, que é menor que os diálogos, o diário e os menus em qualquer posição do controle de Tamanho da Fonte do jogo: o controle escala os dois, mas o texto do mundo usa tamanho 10 enquanto a interface usa 14, então nunca combinam. 1 = desenhá-los no tamanho dos textos da interface, para um controle servir para tudo. 0 = desligado: o texto do mundo mantém o tamanho que as configurações de fonte do próprio jogo dão.~
 @ini.text.language = ~O idioma dos textos próprios deste mod: as duas janelas de opções, a interface do combate por turnos e suas mensagens, os painéis de jogada e de leitura em voz alta. auto = o idioma do próprio jogo (seu Baldur.lua) quando pst_forever\lang tem uma tradução para ele, inglês quando não. Um código de idioma (de_DE, fr_FR, ru_RU, ...) escolhe um à mão. O inglês vem embutido. Vale na próxima vez que o jogo ou a janela de opções iniciar.~
+@ini.mp.enabled = ~Multijogador (teste alfa, docs/MULTIPLAYER_PLAN.md): liga o código multijogador que o PST:EE ainda traz do Baldur's Gate EE. 1 = as correções do motor de que um jogador que entra precisa (falhas ao carregar, troca de área, o jogo salvo do anfitrião, cliques duplos no inventário, conversa em combate; trazidas do PSTEE-PassCoop) e, com pst_forever\mp\mp_ui.menu presente, as telas multijogador. Combates por turnos e rolagens de dados são compartilhados: todos precisam da mesma versão deste mod, e as opções do anfitrião decidem. 0 = original.~
+@ini.mp.character_maker = ~Criação de personagem: um botão Novo personagem na tela de opções do jogo. Escolha uma classe, role os atributos, escolha perícias, magias, aparência, voz e nome, e o personagem entra no grupo no nível 3. No multijogador os convidados também podem criar um (o jogo do anfitrião o adiciona). Precisa de enabled=1. 0 = sem botão.~

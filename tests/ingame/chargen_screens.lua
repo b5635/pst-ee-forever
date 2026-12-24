@@ -20,7 +20,8 @@ local function listDone() on(860, 708, 543, 655) end
 local function plus(i) on(860, 708, 344, 132 + (i - 1) * 50) end
 local function open(m) return Infinity_IsMenuOnStack(m) end
 local function size() local n = 0 for i = 0, 7 do if PSTF_PartyId(i) > 0 then n = n + 1 end end return n end
-local look
+local function button(y) on(860, 708, 164, y) end
+local look, rolled, want
 
 local steps = {
 	{ 90, function()
@@ -37,13 +38,34 @@ local steps = {
 	{ 50, function() list(1) end },
 	{ 50, listDone },
 	{ 50, function() hubStep(2) end },
-	{ 50, function() list(8) end },
-	{ 50, function() check(pstfCg.align == 8, 'alignment ' .. pstfCg.align) listDone() end },
+	{ 50, function() list(6) end },
+	{ 50, function() check(pstfCg.align == 6, 'alignment ' .. pstfCg.align) listDone() end },
 	{ 50, function() hubStep(3) end },
-	{ 50, function() check(open('PSTF_CG_POINTS'), 'Abilities did not open') plus(1) end },
+	{ 50, function()
+		check(open('PSTF_CG_POINTS'), 'Abilities did not open')
+		check(pstfCg.rolled and pstfCg.roll >= 75 and pstfCgLeft() == 0, 'no roll at the start: ' .. pstfCg.roll)
+		rolled = table.concat(pstfCg.bought, ',') .. pstfCg.extra
+		button(505)
+	end },
+	{ 50, function()
+		check(table.concat(pstfCg.bought, ',') .. pstfCg.extra ~= rolled and pstfCg.roll >= 75, 'Reroll did nothing')
+		button(595) -- grey: nothing stored
+		rolled = table.concat(pstfCg.bought, ',') .. pstfCg.extra
+	end },
+	{ 50, function() check(table.concat(pstfCg.bought, ',') .. pstfCg.extra == rolled, 'Recall worked with nothing stored') button(549) end },
+	{ 50, function() check(pstfCg.stored, 'Store kept nothing') button(505) end },
+	{ 50, function() check(table.concat(pstfCg.bought, ',') .. pstfCg.extra ~= rolled, 'the second Reroll did nothing') button(595) end },
+	{ 50, function()
+		check(table.concat(pstfCg.bought, ',') .. pstfCg.extra == rolled, 'Recall brought ' .. table.concat(pstfCg.bought, ','))
+		while pstfCgCanLower(1) do pstfCgLess(1) end -- strength 9, the rest to spend
+		while pstfCgCanLower(6) do pstfCgLess(6) end
+		plus(1)
+	end },
 	{ 50, function()
 		check(pstfCg.bought[1] == 1, 'a click on plus gave ' .. pstfCg.bought[1])
-		for a, n in ipairs({ 8, 3, 9 }) do for _ = 1, n do pstfCgMore(a) end end
+		for a = 1, 6 do for _ = 1, 15 do pstfCgMore(a) end end
+		check(pstfCgScore(1) == string.format('18/%02d', pstfCg.extra % 100), 'strength ' .. pstfCgScore(1))
+		want = 18 .. ',' .. pstfCg.extra .. ',' .. pstfCgFinal(2) .. ',' .. pstfCgFinal(3)
 	end },
 	{ 50, listDone },
 	{ 50, function() check(pstfCg.done == 3, 'abilities: ' .. pstfCg.done) hubStep(4) end },
@@ -73,7 +95,7 @@ local steps = {
 	{ 60, function()
 		local _, id, _, name = PSTF_CgState()
 		check(name == 'Bul-Kathos' and size() == 6, 'joined as ' .. tostring(name) .. ', party of ' .. size())
-		check(PSTF_Stat(id, 36, 40, 41) == '18,12,18', 'abilities ' .. PSTF_Stat(id, 36, 40, 41))
+		check(PSTF_Stat(id, 36, 37, 40, 41) == want, 'abilities ' .. PSTF_Stat(id, 36, 37, 40, 41) .. ', made with ' .. want)
 		PSTF_Note('chargen_screens: looks like ' .. look .. ', ' .. select(2, PSTF_CgItems(id)))
 	end },
 	{ 90, function() if not bad then PSTF_Note('chargen_screens: ok') end end },

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// 8-member party: the engine adapter (CInfGame party arrays moved and grown to 8; bounds patched).
+// Big party: the engine adapter (CInfGame party arrays moved and grown to nine slots; bounds patched).
 // Layout and the generated site table: engine/party_layout.h, engine/party_sites.h.
 #pragma once
 #include <cstdint>
@@ -9,16 +9,19 @@ namespace pstf::engine {
 
 // Applies every site and patch (all-or-nothing, before CBaldurChitin::Init allocates CInfGame).
 // Must run from PSTF_Init, before any other module checks or patches its symbols.
-bool InstallParty8();
+bool InstallBigParty();
 
-// Where the party arrays live now (vanilla offsets until InstallParty8 succeeded).
+// Where the party arrays live now (vanilla offsets until InstallBigParty succeeded).
 struct PartyLayout {
   uint32_t fixed_off, order_off, count_off;
-  int max;  // 6 or 8
+  int max;    // slots there is room for: 6 (vanilla) or 9
+  int limit;  // members the party takes: 6..max ([party] size; the host's number in a multiplayer game)
 };
 const PartyLayout& Party();
+// The party is full at n members (kept within 6..max). Game thread only.
+void SetPartyLimit(int n);
 
-// "max=8 count=N order=a,b,.. fixed=a,b,.." (ids, -1 = empty) for probes; "" without a game.
+// "max=9 count=N order=a,b,.. fixed=a,b,.." (ids, -1 = empty) for probes; "" without a game.
 // Game thread only.
 std::string PartyDump();
 
@@ -40,7 +43,7 @@ std::string BarFace(int32_t id);
 // Character maker's Customize: the creature's small and large portrait resrefs (CRE 0x34 / 0x3C, saved with the game; the record
 // sheet, the inventory and the bottom bar's face follow at once) and its sex
 // (CRE 0x237) and GENDER.IDS (what the Gender() trigger tests). False: no such creature or the bytes differ. Game thread only.
-bool SetPortraits(int32_t id, const std::string& small, const std::string& large);
+bool SetPortraits(int32_t id, const std::string& small_face, const std::string& large_face);
 bool SetGender(int32_t id, uint8_t gender);
 // The inventory's paper doll: pick(id) = the three letters of the IVPxxx picture for a party member, "" = the body's own.
 // A body without one (any animation type but PST's own) then shows an empty frame where the engine would crash.
@@ -57,21 +60,19 @@ int EvalTrigger(int32_t who, uint16_t id, int32_t param1, const char* object_nam
 // (-1 = none). -1 if unavailable. Game thread only.
 int CanSaveGame(uint32_t* reason);
 
-// CAIGroup::GetOffsets(selection group, formation, angle, party=1) through its hooked entry, as area
-// moves call it: "selected=N pts=x,y;..." (8 points, x1000 grid units). "" without a game. Probe;
-// game thread only.
 // "selected=N f8=0|1 pts=x,y;.. rot=x,y;.. face=a,b,.. want=a,b,.. ids=a,b,.. calls=P,F": pts = the
-// hooked GetOffsets (8 points, x1000 grid units); rot = RotateOffsets of each table point (our 8th
+// hooked GetOffsets (party=1, 9 points, x1000 grid units); rot = RotateOffsets of each table point (our 8th and 9th
 // included); face = GetFacings for the selection, want = the table facings rotated; ids = selection
-// order; calls = 8th points / facings our hooks wrote so far.
+// order; calls = extra points / facings our hooks wrote so far. "" without a game. Probe;
+// game thread only.
 std::string FormationPoints(int formation, int angle);
 
-// [party] formation8 (before InstallParty8): the 8th member's formation point and facing come from our
+// [party] formation8 (before InstallBigParty): the formation points and facings of members 8 and 9 come from our
 // tables (party_layout.h kFormationPts/kFormationFace) instead of "where it stands now".
 void SetFormation8(bool on);
 
-// [party] player_series (before InstallParty8; also at run time for the toggle check): dialogue actions
-// that list the party as Player1..Player6 one line each also run for members 7 and 8 (by script name;
+// [party] player_series (before InstallBigParty; also at run time for the toggle check): dialogue actions
+// that list the party as Player1..Player6 one line each also run for members 7 to 9 (by script name;
 // rule in modules/party/party_rules.h, hook on CGameDialogReply::Pick's parse call).
 void SetPlayerSeries(bool on);
 // The hooks behind formation8 / player_series were installed at the start (on then): only then can they be
@@ -96,11 +97,11 @@ int GroupMove(int x, int y, int formation);
 bool UnselectAll();
 
 // The per-party-member caches the party layout grew in other screens, for probes:
-// "map count=N ids=a,b,.. mask=X inv sel=S piles=a,b,.. flags=a,b,.." (8 entries each when the layout is
+// "map count=N ids=a,b,.. mask=X inv sel=S piles=a,b,.. flags=a,b,.." (9 entries each when the layout is
 // on, 6 otherwise). "" without the screens. Game thread only.
 std::string ScreenCaches();
 
-// True when the 8-slot layout is active.
-inline bool Party8() { return Party().max == 8; }
+// True when the nine-slot layout is active.
+inline bool BigParty() { return Party().max > 6; }
 
 }  // namespace pstf::engine

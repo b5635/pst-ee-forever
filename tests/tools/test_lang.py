@@ -45,3 +45,10 @@ def test_every_shipped_translation_is_clean():
         assert not errors, (d.name, errors[:3])
         assert not broken, (d.name, broken[:3])
         assert not extra, (d.name, extra[:3])
+        assert not missing, (d.name, "translate these too", missing[:5])
+
+
+def test_translations_follow_the_english():
+    """A new or changed English text is translated in every language in the same change (CLAUDE.md)."""
+    assert not lang.stale(), "translate these in every data/lang folder, then run: python -I tools/lang.py aligned"
+    assert "// untranslated" not in "".join(lang.read(lang.lang_path(l)) for l in lang.languages())

@@ -134,3 +134,14 @@ TEST_CASE("cast chant: it stops when the spell goes off or the cast ends") {
   w.exists = false;
   CHECK(ChantStopFor(w) == ChantStop::Gone);
 }
+
+TEST_CASE("cast chant: a made character has a man's or a woman's chant for short casts too") {
+  char out[9];
+  ChantAsk a;
+  a.school = 6, a.casting_time = 1, a.gender = kGenderFemale, a.made = true;
+  CHECK(ChantFor(a, out) == ChantSkip::None && std::string(out) == "PFCHFM06");  // Magic Missile
+  a.gender = kGenderMale, a.caster_type = kCasterPriest, a.casting_time = 2;
+  CHECK(ChantFor(a, out) == ChantSkip::None && std::string(out) == "PFCHMP06");
+  a.made = false;
+  CHECK(ChantFor(a, out) == ChantSkip::None && std::string(out) == "PFCHSP06");
+}

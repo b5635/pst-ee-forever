@@ -29,18 +29,20 @@ local function classScreen()
 	local s = pstfCg.screen
 	if s == 'thief' then for i = 1, 8 do pstfCgMore(i % 4 + 1) end
 	elseif s == 'known' then pstfCg.known = { K[k].spell, 'SPWI101', 'SPWI102', 'SPWI103', 'SPWI201', 'SPWI202' }
-	elseif s == 'memorise' and pstfCg.cls == 3 then pstfCg.mem = { K[k].spell, K[k].spell, 'SPWI201' }
+	elseif s == 'memorise' and pstfCg.cls == 3 then pstfCg.mem = { K[k].spell, 'SPWI101', 'SPWI201' }
 	elseif s == 'memorise' then
-		for lv = 1, 2 do pstfCgSp.level = lv for _ = 1, 6 do pstfCgSpellPick(lv == 1 and 2 or 1) end end -- the second first level one: Cure Light Wounds
+		for i = 2, 6 do if pstfCgSpellsToPick() > 0 then pstfCgSpellPick(i) end end -- the second first level one: Cure Light Wounds
+		if pstfCgSpellsToPick() > 0 then pstfCgSpellPick(1) end
 	else return end
 	check(pstfCgMayDone(), s .. ': Done can not be pressed')
 	listDone()
 end
 local steps = {
-	{ 60, function()
+	{ 1800, function()
 		sw, sh = Infinity_GetScreenSize()
+		check(PSTF_CgFight() == 0, 'the last one\'s spell still counts as a fight')
 		pstfCgOpen()
-	end },
+	end, function() return PSTF_CgFight() == 0 end }, -- nobody new during a fight
 	{ 50, function() hub(1) end },
 	{ 50, function() list(K[k].cls) end },
 	{ 50, function() if check(pstfCg.cls == K[k].cls, 'a click picked class ' .. pstfCg.cls) then listDone() end end },
@@ -48,9 +50,11 @@ local steps = {
 	{ 50, function() list(5) end },
 	{ 50, listDone },
 	{ 50, function() hub(3) end },
-	{ 50, function() for a, n in ipairs(K[k].buy) do for _ = 1, n do pstfCgMore(a) end end listDone() end },
+	{ 50, function() pstfCg.bought, pstfCg.roll = {0, 0, 0, 0, 0, 0}, 75 for a, n in ipairs(K[k].buy) do for _ = 1, n do pstfCgMore(a) end end listDone() end },
 	{ 50, function() hub(4) end },
 	{ 50, function() for i = 1, 5 do pstfCgMore(i) end listDone() end },
+	{ 50, classScreen },
+	{ 50, classScreen },
 	{ 50, classScreen },
 	{ 50, classScreen },
 	{ 50, function() hub(5) end },
@@ -125,19 +129,16 @@ local steps = {
 		check(n[1] == 6 and n[2] > 0, 'spells known ' .. n[1] .. ', ' .. n[2])
 		e:GetActiveEngine():OnLeftPanelButtonClick(6)
 	end },
-	-- a made character chants (cast_chant.h), a woman in a woman's voice: Cloak of Warding, casting time 3, needs a level 5 caster
-	-- (casting times up to 2 have BG2's one chant for everybody, PFCHS..: they can't tell)
-	{ 60, function() if K[k].name == 'mage' then PSTF_CenterOn(id) PSTF_EvalAs(id, 'ChangeStat(Myself,LEVEL,12,SET)') end end },
-	{ 60, function() if K[k].name == 'mage' then PSTF_EvalAs(id, 'SpellNoDec(Myself,2304)', 1) end end },
+	-- a made character chants (cast_chant.h), a woman in a woman's voice: Magic Missile, casting time 1
 	{ 900, function()
 		if K[k].name ~= 'mage' then return end
 		local v = { PSTF_CastChants(-1, 1) }
-		local want = string.format('%X SPWI304 PFCH%sM02', id, ({ amazon = 1, assassin = 1, sorceress = 1 })[pstfHero or 'barbarian'] and 'F' or 'M')
+		local want = string.format('%X SPWI107 PFCH%sM06', id, ({ amazon = 1, assassin = 1, sorceress = 1 })[pstfHero or 'barbarian'] and 'F' or 'M')
 		PSTF_Note('hero_class: chant ' .. tostring(v[#v]))
 		check(tostring(v[#v]):find(want, 1, true), 'chant ' .. tostring(v[#v]) .. ', expected ' .. want)
 	end, function()
 		local v = { PSTF_CastChants(-1, 1) }
-		return K[k].name ~= 'mage' or tostring(v[#v]):find('SPWI304', 1, true) ~= nil
+		return K[k].name ~= 'mage' or tostring(v[#v]):find('SPWI107', 1, true) ~= nil
 	end },
 	{ 90, function() PSTF_EvalAs(id, 'LeaveParty()') end },
 	{ 90, function()

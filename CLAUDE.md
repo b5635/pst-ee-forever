@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository.
 
 `pst_forever`: a native hook DLL (plus a `version.dll` proxy loader) that extends **Planescape: Torment:
 Enhanced Edition** in place. Modules: turn-based combat, upscaled areas/sprites, dynamic lighting + depth,
-examine voice-over, 8-member party, dev/test tooling. Architecture: `docs/ARCHITECTURE.md`.
+examine voice-over, 9-member party, dev/test tooling. Architecture: `docs/ARCHITECTURE.md`.
 Turn-based plan: `TURN_BASED_COMBAT_EXTENSION_PLAN.md`. Lighting/VFX plan: `docs/VISUALS_PLAN.md`.
 
 Rule for every feature: **loose on presentation, exact on anything a script, dialogue, item or spell can
@@ -116,7 +116,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, audio, game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, mp, audio, game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -257,7 +257,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (keys `cat.*`, `opt.<id>.*`, `row.<id>.*`, `unit.*`), the ini comments are `ini.<id>`. Then run
   `build\Release\pstf_tests.exe --write-lang` and commit `data/lang/en_US/strings.tra` (`test_text.cpp` fails until then).
   Text the engine shows (dialog.tlk) is already in the game's language: read the engine's own words only through `engine.*`
-  keys (translators type the game's word). Log lines, combat.log and the ini file stay English. Language at start: log
+  keys (translators type the game's word). **A new or changed English text is translated in all ten languages in the same change**
+  (user's rule): `python -I tools/lang.py update LANG` for each, the translations (spell, class and ability names from that
+  language's dialog.tlk), then `lang.py aligned`; `tests/tools/test_lang.py` names every key that is behind. Log lines, combat.log and the ini file stay English. Language at start: log
   `text: <lang> (game .., setting .., folders: ..): N texts replaced` + one `text:` line per refused key or syntax error;
   `[text] language` (auto = Baldur.lua 'Language'/'Text'); `python -I tools/lang.py new|check|update LANG`, `pseudo --game DIR`
   (fake language qps_PS: every text through the tables reads `[Àççëñŧëð·····]`).
@@ -568,7 +570,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   its onOpen re-pushes ours). Probes: `PSTF_Status(id)` (icons + raw parent effects), `PSTF_IconSize(bam)` (frame 0
   of cycle 0: BAM V1/BAMC/V2), Lua `pstfStat`, `pstfHov`, `pstfBarPages()`. `src/core/gameres.*` reads override +
   chitin.key/BIF (BAM sizes, SPL/ITM icon and name). CGameEffect parent: +0x90 type, +0x94 resref, +0x9C flags.
-- 8-member party: `docs/PARTY8_PLAN.md`; `python -I tools/party_refs.py [--list|--bounds]` lists every use of the
+- 9-member party (`[party] size` 7..9, 8 = default and recommended; also in multiplayer, where the host's size counts for all): the ninth place, the
+  multiplayer arrays and messages (`src/engine/party_net.*`, `party_packet.h`, patches in `tools/party_patches.tsv`,
+  `tests/tools/test_party_patches.py`) in `docs/PARTY8_PLAN.md`. Probes `PSTF_PartyLimit([n])`, `PSTF_PartyNet()`. The `party8*.lua`
+  tests take `party.size=9` too, with save `000000201` (`tests\saves\000000201-PSTF-9-Party`) in place of `000000200`; only
+  `party8_talk.lua` needs 8 and `000000200`. Two windows: `tools\mp\test_party9.ps1` (lobby, travel, leave and join, save; ~1 min).
+  Nothing on screen overlaps or gets too small with 6 to 9 members (both layouts, seven screens, formations / Quickloot bar, status
+  icons, plaque, magnifier, lobby rows, save rows): unit `test_big_layout.cpp` runs the menus' own Lua; a new HUD item at the bottom goes in there.
+- Party of eight, how it was done: `docs/PARTY8_PLAN.md`; `python -I tools/party_refs.py [--list|--bounds]` lists every use of the
   CInfGame party arrays; `python -I tools/party_scan.py` lists 6-sized locals / "%d" names in the functions we patched.
   Tests (Hive): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\party8.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'party8: ok|TEST FAIL' -Close -Timeout 200` (joins to 8, quick-saves = `000000001`), then with `-Save 000000001`:
@@ -857,12 +866,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `MODE`). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_handback.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until
   'tbc_handback: ok|TEST FAIL' -Close -Timeout 400` (a thug with its scripts cleared; its first half is the toggle check). Probe `PSTF_HandBack([on])`
   -> on backs ordered busy left. Hive thugs' own scripts attack every cycle, so they never showed it.
-- Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become seven, one per companion (the Nameless One is never listed; the engine's pick list
+- Reform Party with 8 (`pick_party.h`, a UI.MENU transform of the party module): WORLD_PICKPARTY's six slots become one per member but the Nameless One (never listed; the engine's pick list
   holds 10 ids). The engine's six slots keep their own x (252..669, its own spacing); extra slots continue its last step (84: 753, 837), and the Remove/Done buttons, the menu's width and the
   confirm panel / help text move right with the row (the engine's gap 96 and margin 34: 7 slots = button 929, menu 1108; 8 = 1013, 1192) — the old layout re-stretched the row leftwards (uniform
   83, right-aligned at 827), which left the engine's slots off the menu's art and pushed the extra slot against the buttons. Test: `tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_reform.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'party8_reform: ok|TEST FAIL' -Close` (log `party: Reform Party menu has 7 portrait slots`).
-- Classic bottom bar with 8 (`ui_layout.h` `ClassicBar8`, added after tbc's BG3 transform in init.cpp; up to six members = the engine's own areas,
+- Classic bottom bar with 8 or 9 (`ui_layout.h` `ClassicBarBig`, added after tbc's BG3 transform in init.cpp; up to six members = the engine's own areas,
   more = the buttons move out up to 85 px each way over the background pieces PFBARL/M/R.MOS of `tools/make_bar_mos.py`, groups 63.75 (4:3) to
   85 px; Lua `pstfBarSlot(p)`, `pstfBarShift()`; items are named `pstfClassic*`: `pstfBar*` is the hotbar's): `tests\ingame\party8_bar.lua` (run line in its header, needs `tbc.bg3_layout=0`; with 1 it fails: the
   toggle check; log `party: bottom bar has 8 portrait slots`; eight places for any party size: `tests\ingame\party8_bar_small.lua`, save 126, run line in its header).
@@ -1499,13 +1508,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   cards `tools/website_effects.py`, area captures `tools\website_captures.ps1`. Checks (links, unused files, posters, dice odds):
   `python -m pytest tests/tools/test_website.py -q`; look at a page: serve `docs/` on 8123, `python -P tools/website_qa.py --url .. --tag NAME`
   (shots in `build\rec\website`). Look over every new clip for Discord/NVIDIA popups: one showed a friend's name.
-- Multiplayer prototype (`[mp]`, `docs/MULTIPLAYER_PLAN.md`): two windows on this PC with `tools\mp\mp_lib.ps1` (`New-MpSecond` once,
+- Multiplayer, an alpha test (`[mp]`, off by default, its own options page `mp`; keep it off until the user says otherwise; `docs/MULTIPLAYER_PLAN.md`): two windows on this PC with `tools\mp\mp_lib.ps1` (`New-MpSecond` once,
   then `Start-Mp`, `Join-Mp`, `Start-MpWorld`, `Send-Mp who lua`, `Get-MpValue who expr`, `Save-MpShot`, `Stop-Mp`; it puts ini, Baldur.lua and
   mpsave back). Tests: `tools\mp\test_m1.ps1` (start screen), `tools\mp\test_play.ps1 [-Only M3,M6]` (join, travel, save, inventory, chat),
   `tools\mp\test_start.ps1` (slow start, env `PSTF_START_SLOW_MS`). Env `PSTF_CMD_DIR=DIR`: the game runs `DIR\cmd.lua` as it appears (log
   `dev: cmd N: ok|error`); probe `PSTF_Shot(path)` = a picture with the menus. `PSTF_WorldText()` 6th value = the last world text's words. UI from PassCoop:
   `tools\mp\build_mp_menu.ps1`. Bodies a player can pick: `python -I tools/mp/bodies.py list|codes|users|sheet`. Engine fact: the connection and lobby
   screens need one async update per frame (log `smooth: multiplayer screen: ...`).
+  World HUD changes to PassCoop's menu text (`src/modules/mp/mp_hud.h`): the Players button on the options screen's top right, the chat bar's drag tab
+  (Baldur.lua 'PST Forever'/'Chat Right|Top'), pausing given to each guest once. Test: `tools\mp\test_play.ps1 -Only M7`; mode switch by a guest: `test_turns.ps1 -Only T5`.
   Shared turns, rolls and effects (`src/modules/net/net_bus.*`, `tbc/tbc_net.inl`, `tbc/turn_sync.h`, `rolls/roll_sync.*`; how it works:
   docs/MULTIPLAYER_PLAN.md "What the PCs tell each other"): a creature is simulated only on its owner's PC. New code that changes or reads a
   creature's effects, orders or rolls asks `net::Mine(id)` first; anything a player sees that starts on one PC needs a message; a rule the host decides
@@ -1517,7 +1528,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
   (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_looks.ps1` (the same look and voice on both PCs after every change) and `tools\mp\test_play.ps1 -Only C1 [-Hero]` (a guest makes one; with -Hero it also customizes it).
   Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
-  `PSTF_CgState([id])` -> last, id, made, name text, large portrait, file the bar face is drawn from, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
+  `PSTF_CgState([id])` -> last, id, made, name text, large portrait, file the bar face is drawn from, `PSTF_CgSheet`; log `chargen: ...`. The eight Diablo
   heroes (a set per weapon, leather only, no armour items; they start with nothing unless `[dev] starting_gear=1`, which the tests set; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
   warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
   classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
@@ -1528,17 +1539,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   voice set only. Opcode 53 for the body, the portraits, sex and voice slots written in the base stats (`engine::SetPortraits`, `SetGender`,
   `SetVoiceRef`; the bar's face is loaded only in the sprite's constructor, so `ReloadFace` looks it up again: else the host kept the old face while a guest, whose game remakes the creature at travel, had the new one; `ReloadVoice`: "selected" lines are kept loaded, "order given" ones fetched each time, so without it he answered in two voices). Multiplayer: host and guests can both make characters and
   customize any made one, the Nameless One stays the host's; only the host's game makes a creature or a change, so a guest asks for it in a
-  chat line (`[PFCQ:..]` = Ask, `[PFCV:..]`) and the host's game makes it and announces it (`[PFCG:..]`, `[PFCU:..]`; `PSTF_CgReceive(line,
-  hosting)` hands Lua the line to send). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and
+  hidden message (`NetMsg::Chargen`, never the chat: `[PFCQ:..]` = Ask, `[PFCV:..]`; Lua `PSTF_CgSend(line)`) and the host's game makes it and announces it
+  (`[PFCG:..]`, `[PFCU:..]`). Refused during a fight (`PSTF_CgFight()`, reason `in_fight`). The looks have no class names on any screen (user's rule);
+  each brings its voice (`Hero::voice`). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and
   `PSTF_CgCustomAsk(..)` -> reason, chat line; `PSTF_CgAsk(as PSTF_CgCreate)` -> reason, chat line; log
   `chargen: X (id N) customized: look .. -> .., voice .. -> ..`. No "None" voice set (only without voice files). A new character starts with the
   experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`) and is made AT level 3,
   BG2-style (asked for 2026-12-24): the CRE has level 3, its hit points (full die + average rolls), THAC0 and saves (`FactsOf`, AD&D numbers), a
-  fighter's 5 weapon points, a thief's 40 thieving points (`kThiefAt`, picked on the Skills step's next screen `thief`), a mage's known spells (4 + 2,
-  screen `known`) and every caster's memorised ones (2 + 1, a priest's wisdom adds: screen `memorise`, `SlotsOf`), from `kWizardSpells` /
-  `kPriestSpells` (the ones the game has: `PSTF_CgSpells()` -> "RES,level,name,desc;.."). A priest knows every first and second level priest
+  fighter's 5 weapon points, a thief's 40 thieving points (THIEFSKL.2DA: 0 at level 1, 20 per level; test `test_chargen_ui.py`; `kThiefAt`, picked on the Skills step's next screen `thief`), a mage's known spells (4 + 2,
+  screens `known`) and every caster's memorised ones (2 + 1, a priest's wisdom adds: screens `memorise`, `SlotsOf`), one screen per spell level with icon grids like Icewind Dale's, from `kWizardSpells` /
+  `kPriestSpells` (the ones the game has: `PSTF_CgSpells()` -> "RES,level,name,desc,icon;.."). A priest knows every first and second level priest
   spell. No Level Up waits. `PSTF_CgCreate` takes them as args 19..21 (lists with commas; left out = `FillThief`/`FillSpells`); the chat line
-  carries them in an eighth field. The Appearance step is the Customize screen (`pstfCu.creating`: look and voice on one screen). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  carries them in an eighth field. Abilities are rolled as in BG2 / IWD (`RollAbilities`: at least 75 in all, a class's main one at least 9; Reroll,
+  Store, Recall; a fighter with exactly 18 strength has 18/xx, CRE 0x239): probe `PSTF_CgRoll(class)` -> six scores, xx; `PSTF_CgCreate` arg 22 = xx.
+  Spell screens: `tests\ingame\chargen_spells.lua` (run as chargen.lua). Class descriptions are only the game's own lines (user's rule: no texts of ours
+  where the game has one). Alignment order: good, neutral, evil, and lawful, neutral, chaotic in each (`kAlignmentKeys`). The Appearance step is the Customize screen (`pstfCu.creating`: look and voice on one screen). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,
@@ -1550,7 +1565,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
 - Character maker screens (`src/modules/chargen/chargen_screens.h`, laid out as Icewind Dale's character generation; art `python -P tools/make_chargen_ui.py
   [--preview DIR]` -> `data/chargen/ui`, size check `tests/tools/test_chargen_ui.py`): descriptions are the game's own dialog.tlk lines by number (`pstfCgRefs`):
-  Torment's where it has one (abilities, alignments), else Icewind Dale's with a few words put right (`pstfCgFixes`); a class shows the game's whole line, its CLASS FEATURES list too (the user's call), `cg.feat_*` only if the line is missing. Opened from the options screen (the main menu has no button since 2026-12-24, the user's call; `pstfCgOpen(true)`, which the
+  Torment's where it has one (abilities, alignments), else Icewind Dale's with a few words put right (`pstfCgFixes`); a class shows the game's whole line, its CLASS FEATURES list too (the user's call). Opened from the options screen (the main menu has no button since 2026-12-24, the user's call; `pstfCgOpen(true)`, which the
   tests still use, makes a character that waits, `PSTF_CgWait`, log `chargen: made at the main menu ..`, and joins 2 s after a game runs without dialogue or cutscene). Tests `tests\ingame\chargen_screens.lua` (real clicks, then Continue) and
   `chargen_newgame.lua` (New Life, Morte's dialogue), run lines in their headers. Env `PSTF_START_LUA=FILE` runs a Lua file at the start screen instead of
   the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.

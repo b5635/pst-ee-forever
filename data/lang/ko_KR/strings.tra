@@ -2,12 +2,41 @@
 // 형식과 규칙: docs/TRANSLATING.md. engine.* 텍스트와 tbc.guard_match는 일부러 빠져 있습니다:
 // 한국어 dialog.tlk의 단어와 정확히 같아야 합니다.
 
+// ---- badge
 @badge.recommended = ~권장~
 @badge.optional = ~선택~
 @badge.not_recommended = ~권장하지 않음~
+
+// ---- req
 @req.requires = ~{0} 필요~
 @req.either = ~{0} 또는 {1}~
 @req.at_least = ~{0} {1}~
+
+// ---- preset
+@preset.head = ~사전 설정~
+@preset.intro = ~출발점을 고르세요. PST Forever의 모든 옵션을 한 번에 정합니다. 그 뒤에도 하나씩 바꿀 수 있습니다.~
+@preset.vanilla = ~원작~
+@preset.vanilla_text = ~PST Forever 기능을 모두 끕니다. 출시된 그대로의 게임입니다.~
+@preset.graphics = ~그래픽을 개선한 원작~
+@preset.graphics_text = ~HD 그래픽, 조명, 부드러운 움직임과 효과, 새로운 소리와 음성. 인터페이스, 텍스트, 전투와 규칙은 게임 그대로입니다.~
+@preset.recommended = ~권장~
+@preset.recommended_text = ~저희가 권하는 그대로: Baldur's Gate 3 방식의 턴제 전투, 새 인터페이스, 개선된 그래픽과 소리와 음성.~
+@preset.in_use = ~사용 중~
+@preset.use = ~사용~
+@preset.custom = ~직접 고른 조합: 모든 옵션과 일치하는 사전 설정이 없습니다.~
+@preset.picked = ~{0}: 옵션 {1}개가 바뀌었습니다. 유지하려면 저장하세요.~
+@preset.on = ~켜는 것~
+@preset.off = ~끄는 것~
+@preset.kept = ~항상 그대로 두는 것~
+@preset.kept_text = ~테스트용 스위치, 단축키, 메모리와 불러오기 설정, 모드 언어, 게임 자체의 충돌 수정, 그리고 PST Forever 버튼(여기로 돌아올 수 있도록).~
+@preset.after = ~그 뒤에도 모든 옵션을 하나씩 바꿀 수 있습니다. 일부는 게임을 다시 시작해야 적용됩니다.~
+@preset.g_graphics = ~HD 그래픽, 조명과 그림자, 부드러운 움직임, 피, 상태와 주문 효과~
+@preset.g_sound = ~새로운 소리와 음성: 조사 음성, 일지와 도감 읽어 주기, 주문 영창, 용기 소리, 더 많은 동시 소리~
+@preset.g_interface = ~새 인터페이스: 주문 범위 미리 보기, 강조 버튼, 빈 용기 윤곽선, 3D 주사위, 제목, 부드러운 스크롤~
+@preset.g_text = ~월드의 더 큰 글자~
+@preset.g_gameplay = ~턴제 전투와 전투 화면, 더 큰 파티, 대화와 자물쇠 주사위 굴림~
+
+// ---- panel
 @panel.your_display = ~화면 주사율~
 @panel.title = ~PST FOREVER~
 @panel.pending_one = ~변경 1개가 게임 재시작을 기다리고 있습니다~
@@ -26,6 +55,17 @@
 @panel.done = ~완료~
 @panel.star_note = ~* 게임을 다시 시작하면 적용됩니다~
 @panel.button = ~PST Forever~
+
+// ---- change
+@change.head = ~새 권장 설정: {0}이(가) 이제 {1}입니다. 현재 설정은 {2}입니다.~
+@change.on = ~켜짐~
+@change.off = ~꺼짐~
+@change.use = ~적용~
+@change.keep = ~내 설정 유지~
+@change.told = ~PST Forever: 권장 설정이 바뀌었습니다. 옵션의 PST Forever에서 받아들이거나 지금 설정을 유지할 수 있습니다.~
+@change.highlight_keep = ~밤에 창백한 피부, 뼈, 금속이 번들거렸습니다.~
+
+// ---- win
 @win.need_voice = ~override 폴더에서 PST Revoiced EE 음성 파일을 찾지 못해 아직 아무 효과가 없습니다. 모드를 설치한 뒤 다시 오세요.~
 @win.need_lighting = ~조명 다운로드가 설치되어 있지 않아(pst_forever\assets\lighting에 조명 데이터 없음) 아직 비출 것이 없습니다.~
 @win.need_hd = ~이 기능의 HD 파일이 아직 pst_forever\assets\hires에 없습니다. 설정은 켜져 있지만 HD 다운로드를 설치할 때까지 원본 그래픽이 보입니다.~
@@ -51,6 +91,9 @@
 @win.click_to_show = ~  (클릭해서 보기)~
 @win.upd_out = ~PST Forever {0}이(가) 나왔습니다. 현재 버전은 {1}입니다.~
 @win.upd_notes = ~새로운 내용~
+@win.upd_since = ~{0} 이후 새로운 점~
+@win.upd_more = ~외 {0}개~
+@win.upd_github = ~GitHub에서 열기~
 @win.upd_later = ~나중에~
 @win.upd_now = ~지금 업데이트~
 @win.upd_downloading = ~{0} 다운로드 중...~
@@ -136,6 +179,8 @@
 @win.lua_cosmetic = ~권장: 켜기. 엔진 자체 옵션입니다(Baldur.lua, 게임 옵션 화면에도 있음). 전사는 실제 공격 사이에 아무것도 굴리지 않고 피해도 주지 않는 추가 휘두르기 애니메이션을 재생합니다. 턴제 전투에서는 보이는 휘두르기마다 공격 굴림 하나여야 하고, 추가 휘두르기는 턴도 길게 늘립니다. 끄면 전투를 알아보기 쉽습니다. Baldur.lua에 저장됩니다: 게임은 종료할 때 이 파일을 다시 쓰므로 먼저 게임을 닫으세요.~
 @win.lua_run = ~권장: 켜기. 엔진 자체 옵션입니다(Baldur.lua). 캐릭터가 걷는 대신 달립니다. 전환 키로 플레이 중에 바꿀 수 있습니다.~
 @win.lua_spacebar = ~선택. 게임 옵션 화면에서 숨겨진 엔진 자체 옵션입니다(Baldur.lua). 대화에서 스페이스가 계속 버튼처럼 작동합니다. Baldur.lua에 저장됩니다: 게임은 종료할 때 이 파일을 다시 쓰므로 먼저 게임을 닫으세요.~
+
+// ---- upd
 @upd.no_connection = ~{0}: GitHub에 연결할 수 없습니다~
 @upd.network_error = ~{0}: 네트워크 오류 {1}~
 @upd.download_failed = ~다운로드 실패~
@@ -152,11 +197,15 @@
 @upd.cannot_save = ~다운로드한 파일을 저장할 수 없습니다~
 @upd.damaged = ~다운로드한 파일이 손상되었습니다(SHA-256이 GitHub와 다름). 다시 시도하세요.~
 @upd.nothing = ~아직 다운로드한 것이 없습니다~
+
+// ---- inst
 @inst.unreadable = ~버전을 확인하려고 Torment.exe를 읽었지만 실패했습니다.~
 @inst.x86 = ~이 Torment.exe는 예전 32비트 빌드입니다. PST Forever는 64비트 3.2.2.0 빌드가 필요하므로 모드가 꺼진 상태로 남습니다. GOG Galaxy나 Steam에서 게임을 업데이트하거나 다시 설치하세요.~
 @inst.other = ~이 Torment.exe는 PST Forever가 대상으로 하는 3.2.2.0 빌드(GOG 또는 Steam)가 아니므로 모드가 꺼진 상태로 남습니다. 이전 버전은 지원하지 않습니다.~
 @inst.no_lighting = ~조명이 켜져 있지만 조명 파일이 설치되어 있지 않아 게임에서는 꺼진 상태로 남습니다. 모드의 Nexus Mods 페이지에서 받아 게임 폴더에 압축을 푸세요.~
 @inst.eeex = ~여기에 EEex가 설치되어 있습니다. PST Forever와 게임의 같은 부분을 바꾸며, 둘을 함께 시험하지 않았습니다. InfinityLoader로 게임을 실행했을 때 문제가 생기면 Torment.exe를 직접 실행하거나 둘 중 하나를 빼세요.~
+
+// ---- tbc
 @tbc.over = ~전투 종료: 실시간으로 돌아갑니다~
 @tbc.item_not_turn = ~차례인 캐릭터만 아이템을 사용할 수 있습니다.~
 @tbc.item_action_used = ~이 캐릭터는 이번 턴에 이미 행동을 사용했습니다.~
@@ -170,6 +219,9 @@
 @tbc.turn_of_end = ~{0}라운드: {1}의 차례 (End 키로 종료)~
 @tbc.swarm_turn = ~{0}라운드: {1} x {2} 함께 행동~
 @tbc.turn_lost = ~{0} 행동 불가: 턴을 잃음~
+@tbc.turn_confused = ~{0}: 혼란 상태라 명령을 듣지 않습니다~
+@tbc.turn_player = ~{0}의 턴은 다른 플레이어가 진행합니다~
+@tbc.silent = ~{0}의 플레이어가 응답하지 않아 턴을 건너뜁니다~
 @tbc.turn_own = ~{0}: 이번 턴에는 스스로 행동함~
 @tbc.who_party = ~동료 {0}~
 @tbc.who_ally = ~아군 {0}~
@@ -199,11 +251,15 @@
 @tbc.aoo = ~기회 공격을 유발합니다~
 @tbc.end_turn_tip = ~턴 종료 (End 키)~
 @tbc.roll_initiative = ~선제권 굴림!~
+
+// ---- st
 @st.buff = ~강화~
 @st.debuff = ~약화~
 @st.until_end = ~{0}: 끝날 때까지~
 @st.round_left = ~{0}: {1}라운드 남음~
 @st.rounds_left = ~{0}: {1}라운드 남음~
+
+// ---- move
 @move.knockdown = ~쓰러뜨리기~
 @move.run = ~달리기~
 @move.run_desc = ~달리기
@@ -237,12 +293,16 @@
 지속 시간: 다음 턴 시작까지
 
 전사는 이번 라운드에 남은 공격을 포기하고 받아넘기기에 씁니다. 그런 공격 하나가 막기 하나가 됩니다. 근접 공격이 전사에게 명중하려 할 때 막기를 하나 씁니다: 전사는 방어도 4에 대한 공격처럼 자신의 THAC0에 맞서 1d20 + 4를 굴립니다. 굴림이 성공하고 주사위가 공격자의 굴림 이상이면 공격을 무해하게 흘려냅니다. 자연 1은 항상 실패하고 자연 20은 항상 성공합니다.~
+
+// ---- ct
 @ct.miss = ~빗나감!~
 @ct.crit_miss = ~치명적 실패!~
 @ct.crit_hit = ~치명타!~
 @ct.takedown_missed = ~{0}: 빗나감~
 @ct.takedown_failed = ~{0}: 실패~
 @ct.takedown_success = ~{0}: 성공~
+
+// ---- die
 @die.blocked = ~막음!~
 @die.takedown = ~쓰러뜨림~
 @die.crit_takedown = ~치명타! 쓰러뜨림~
@@ -251,6 +311,8 @@
 @die.sure = ~확정 명중~
 @die.helpless = ~무력한 상태이므로~
 @die.no_roll = ~굴림 불필요~
+
+// ---- save
 @save.spell = ~주문~
 @save.breath = ~브레스~
 @save.death = ~죽음~
@@ -259,8 +321,12 @@
 @save.save = ~내성~
 @save.success = ~내성 성공: {0} ({1})~
 @save.failed = ~내성 실패: {0} ({1})~
+
+// ---- cond
 @cond.paralyzed = ~마비~
 @cond.slowed = ~감속~
+
+// ---- cls
 @cls.mage = ~마법사~
 @cls.fighter = ~전사~
 @cls.priest = ~사제~
@@ -273,6 +339,8 @@
 @cls.hostile = ~적대~
 @cls.ally = ~아군~
 @cls.neutral = ~중립~
+
+// ---- key
 @key.num = ~숫자패드 {0}~
 @key.backspace = ~Backspace~
 @key.tab = ~Tab~
@@ -286,12 +354,23 @@
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~키 {0}~
+
+// ---- engine
+
+// ---- ab
 @ab.strength = ~힘~
 @ab.dexterity = ~민첩~
 @ab.constitution = ~건강~
 @ab.intelligence = ~지능~
 @ab.wisdom = ~지혜~
 @ab.charisma = ~매력~
+
+// ---- net
+@net.version = ~다른 플레이어의 Planescape Torment Forever 버전이 다릅니다({0}, 내 버전은 {1}). 모든 PC에서 같은 버전을 쓰세요.~
+@net.speed = ~다른 플레이어의 게임 속도가 다릅니다(옵션의 최대 프레임 속도). 모든 PC에서 같은 값을 쓰세요.~
+
+// ---- roll
+@roll.watch = ~다른 플레이어가 주사위를 굴리는 중입니다~
 @roll.check = ~{0} 판정~
 @roll.failed_tag = ~{0} - 실패~
 @roll.total_bonus = ~총 보너스  {0}~
@@ -299,12 +378,16 @@
 @roll.roll_die_tip = ~주사위 굴리기~
 @roll.back = ~뒤로~
 @roll.continue = ~계속~
+
+// ---- lock
 @lock.retry_hour = ~이 자물쇠에 실패했습니다. {0}시간 뒤에(또는 휴식 후에) 다시 시도하세요.~
 @lock.retry_hours = ~이 자물쇠에 실패했습니다. {0}시간 뒤에(또는 휴식 후에) 다시 시도하세요.~
 @lock.pick_title = ~자물쇠 따기 판정~
 @lock.bash_door = ~문 부수기~
 @lock.bash_lock = ~자물쇠 부수기~
 @lock.picking = ~자물쇠 따기~
+
+// ---- narr
 @narr.bestiary = ~괴물 도감~
 @narr.journal = ~일지~
 @narr.journal_entry = ~일지 항목~
@@ -320,10 +403,102 @@
 @narr.skip = ~다음 항목으로 건너뛰기~
 @narr.close = ~닫기: 이 항목과 대기 중인 항목 읽기 중단~
 @narr.waiting = ~읽기를 기다리는 항목~
+
+// ---- menu
 @menu.reveal_on = ~세부 표시: 켜짐 (클릭하면 끔)~
 @menu.reveal_off = ~세부 표시: Tab을 누른 것처럼 상자, 문, 아이템을 표시~
 @menu.empty = ~비어 있음~
 @menu.not_loaded = ~PST Forever: 메뉴를 불러오지 못했습니다(다른 모드가 메뉴 파일을 망가뜨렸나요?). pst_forever/logs/pst_forever.log를 보세요~
+
+// ---- cg
+@cg.button = ~새 캐릭터~
+@cg.fighter = ~화이터~
+@cg.thief = ~도둑~
+@cg.mage = ~메이지~
+@cg.priest = ~프리스트~
+@cg.str = ~힘:~
+@cg.dex = ~민첩성:~
+@cg.con = ~체력:~
+@cg.int = ~지능:~
+@cg.wis = ~지혜:~
+@cg.cha = ~카리스마:~
+@cg.no_name = ~먼저 이름을 입력하세요.~
+@cg.points_left = ~먼저 점수를 모두 쓰세요.~
+@cg.too_many = ~점수를 너무 많이 썼습니다.~
+@cg.prime = ~이 직업은 주요 능력치가 9 이상이어야 합니다.~
+@cg.no_caster = ~이 외모는 주문을 시전할 수 없습니다.~
+@cg.party_full = ~파티가 가득 찼습니다.~
+@cg.busy = ~이전 캐릭터가 아직 오는 중입니다.~
+@cg.in_fight = ~전투 중에는 새 캐릭터를 만들 수 없습니다.~
+@cg.joined = ~{0}이(가) 파티에 합류했습니다.~
+@cg.failed = ~{0}이(가) 합류하지 못했습니다. pst_forever/logs/pst_forever.log를 보세요~
+@cg.fighter_only = ~이 외모는 파이터만 될 수 있습니다.~
+@cg.no_lawful = ~도둑은 질서 성향일 수 없습니다.~
+@cg.stars_left = ~먼저 무기 점수를 모두 쓰세요.~
+@cg.back = ~이전~
+@cg.step_race = ~외모~
+@cg.step_class = ~직업~
+@cg.step_alignment = ~가치관~
+@cg.step_abilities = ~능력치~
+@cg.step_skills = ~기술~
+@cg.step_name = ~이름~
+@cg.step_voice = ~소리~
+@cg.voice_male = ~남자 {0}~
+@cg.voice_female = ~여자 {0}~
+@cg.voice_none = ~없음~
+@cg.no_voices = ~음성 파일이 설치되지 않아 캐릭터가 말을 하지 않습니다.~
+@cg.align_lg = ~질서 선~
+@cg.align_ln = ~질서 중립~
+@cg.align_le = ~질서 악~
+@cg.align_ng = ~중립 선~
+@cg.align_nn = ~진정한 중립~
+@cg.align_ne = ~중립 악~
+@cg.align_cg = ~혼돈 선~
+@cg.align_cn = ~혼돈 중립~
+@cg.align_ce = ~혼돈 악~
+@cg.skill_fists = ~주먹~
+@cg.skill_axes = ~도끼~
+@cg.skill_daggers = ~검~
+@cg.skill_hammers = ~망치~
+@cg.skill_clubs = ~곤봉~
+@cg.cancel = ~취소~
+@cg.slots = ~남은 점수:~
+@cg.minimum = ~최소: {0}~
+@cg.maximum = ~최대: {0}~
+@cg.heshe = ~그~
+@cg.hisher = ~그의~
+@cg.himher = ~그를~
+@cg.manwoman = ~남자~
+@cg.start_over = ~처음부터~
+@cg.accept = ~승인~
+@cg.done = ~완료~
+@cg.reset = ~초기화~
+@cg.play = ~듣기~
+@cg.waiting = ~게임을 시작하거나 불러오면 {0}이(가) 합류합니다.~
+@cg.customize = ~꾸미기~
+@cg.asked = ~{0}이(가) 오는 중입니다. 호스트의 게임이 데려옵니다.~
+@cg.ask_failed = ~{0}이(가) 합류하지 못했습니다:~
+@cg.not_ours = ~직접 만든 캐릭터만 여기서 바꿀 수 있습니다.~
+@cg.custom_failed = ~바꾸지 못했습니다. pst_forever/logs/pst_forever.log를 보세요~
+@cg.thief_locks = ~자물쇠 따기~
+@cg.thief_pockets = ~소매치기~
+@cg.thief_traps = ~함정 탐지~
+@cg.thief_stealth = ~은밀 행동~
+@cg.step_thief = ~도둑 기술~
+@cg.step_known = ~아는 주문~
+@cg.step_memorise = ~암기한 주문~
+@cg.thief_about = ~도둑은 첫 레벨 이후 레벨마다 20점을 받습니다. 3레벨로 만들면 {0}점을 한 번에 {1}점씩 자물쇠 따기, 소매치기, 함정 탐지, 은밀 행동에 씁니다.~
+@cg.thief_left = ~먼저 도둑 점수를 모두 쓰세요.~
+@cg.spells_left = ~먼저 주문을 모두 고르세요.~
+@cg.known_about = ~주문책에 넣을 주문을 {0}개 고를 수 있습니다. 게임을 시작할 때 캐릭터가 아는 주문입니다.~
+
+// ---- mp
+@mp.players = ~플레이어~
+@mp.players_tip = ~누가 게임에 있는지, 무엇을 할 수 있는지, 누가 어떤 캐릭터를 맡는지 봅니다.~
+@mp.no_character_host = ~아직 캐릭터가 없는 플레이어가 있습니다. 플레이어 화면에서 하나 넘겨주세요: 옵션, 플레이어 순서로 누르면 됩니다.~
+@mp.no_character_guest = ~아직 캐릭터가 없습니다. 호스트가 하나 넘겨줄 수 있습니다.~
+
+// ---- cat
 @cat.start.title = ~시작하기~
 @cat.start.blurb = ~설치를 확인하고 기본 설정을 합니다.~
 @cat.combat.title = ~턴제 전투~
@@ -340,12 +515,16 @@
 @cat.rolls.blurb = ~대화 판정, 자물쇠, 부수기에 보이는 주사위.~
 @cat.party.title = ~파티~
 @cat.party.blurb = ~동료 여섯 명 넘게 한꺼번에.~
+@cat.mp.title = ~멀티플레이어(알파 테스트)~
+@cat.mp.blurb = ~친구들과 함께 플레이하세요. 아직 초기 단계라 직접 켜기 전에는 꺼져 있습니다.~
 @cat.audio.title = ~음성과 소리~
 @cat.audio.blurb = ~소리 내어 읽는 텍스트, 조사 음성, 동시에 재생할 수 있는 소리 수.~
 @cat.game.title = ~게임과 조작~
 @cat.game.blurb = ~엔진 옵션과 키 배치(Baldur.lua).~
 @cat.advanced.title = ~고급~
 @cat.advanced.blurb = ~시험과 디버그용 스위치. 각 기능의 세부 조정은 해당 페이지 맨 아래에 있습니다.~
+
+// ---- opt
 @opt.tbc.enabled.title = ~턴제 전투~
 @opt.tbc.enabled.blurb = ~전투가 한 턴씩 진행됩니다: 선제권 순서, 피트 단위 이동력, 그리고 각자 행동 하나. 모두 게임 자체 규칙으로 돌아가므로 스크립트, 주문, 아이템은 늘 그랬듯 작동합니다.~
 @opt.tbc.enabled.details = ~적대적인 상대가 파티에 다가오면 게임이 턴제로 바뀝니다. 범위 안의 모두가 선제권을 굴리고 그 순서대로 행동합니다.
@@ -362,11 +541,13 @@
 명중 굴림, 피해, 내성, 주문 효과, 스크립트는 엔진의 것입니다. 5라운드 지속 강화는 내 턴 5번 동안 지속됩니다. 마지막 적이 쓰러지거나 사라지면 게임은 실시간으로 돌아갑니다.
 
 # 슬라이더
-거리는 게임 픽셀 단위입니다. 파티원은 약 450 px까지 봅니다. 전투가 너무 늦게 시작되면 시작 거리를 올리고, 적을 보기도 전에 시작되면 내리세요.~
+거리는 게임 픽셀 단위입니다. 파티원은 약 450 px까지 봅니다. 전투가 너무 늦게 시작되면 시작 거리를 올리고, 적을 보기도 전에 시작되면 내리세요.
+멈춤은 턴이 끝나기 전에 주문의 결과를 볼 시간을 줍니다. 적의 주문에도 적용됩니다. 0 = 멈추지 않음.~
 @opt.tbc.enabled.tune.tbc.start_radius = ~이 거리 안에서 전투 시작~
 @opt.tbc.enabled.tune.tbc.join_radius = ~이 거리 안의 다른 이들이 합류~
 @opt.tbc.enabled.tune.tbc.leave_radius = ~이 거리를 넘으면 적이 전투 이탈~
 @opt.tbc.enabled.tune.tbc.move_feet = ~턴당 이동력~
+@opt.tbc.enabled.tune.tbc.spell_pause_ms = ~주문이나 아이템 사용 뒤 멈춤~
 @opt.tbc.enabled.sub.tbc.turn_based = ~전투를 턴제로 진행 (끄면 일시정지 가능한 실시간, 인터페이스는 유지)~
 @opt.tbc.hud.title = ~전투 인터페이스~
 @opt.tbc.hud.blurb = ~위쪽의 턴 순서, 행동과 이동 패널, 모든 무기·주문·아이템이 담긴 단축 바, 가리키는 대상의 카드.~
@@ -387,6 +568,7 @@
 @opt.tbc.hud.sub.tbc.card_death = ~죽은 생물의 카드가 턴 순서에서 떨어짐~
 @opt.tbc.hud.sub.tbc.card_grey = ~이미 행동했거나 행동할 수 없는 대상의 카드는 회색~
 @opt.tbc.hud.sub.tbc.card_statuses = ~턴 순서 카드 아래에 강화와 약화~
+@opt.tbc.hud.sub.tbc.hide_journal = ~전투 중 일지와 도감 창 치우기~
 @opt.tbc.hud.sub.tbc.hover_subtitle = ~카드의 이름 아래에 클래스 또는 적대 / 중립~
 @opt.tbc.hud.sub.tbc.hover_level = ~카드의 이름 뒤에 레벨~
 @opt.tbc.hud.sub.tbc.head_text = ~카드가 숨겨져 있을 때 머리 위에 게임의 이름과 생명력~
@@ -478,12 +660,27 @@
 - 이름은 시작될 때 나타나고 끝날 때 취소선이 그어집니다.
 - 가리키는 대상의 생명력 막대 아래와 초상화 옆에 표시됩니다.
 - 눕기 스위치를 켜면 기절한 생물이 쓰러졌다가 깨어나면 일어납니다. 게임에서는 선 채로 잡니다.
+- 혼란 스위치를 켜면 혼란에 빠진 생물은 턴마다 한 번 혼란 굴림을 합니다. 가만히 서 있거나, 가까운 이를 공격하거나, 떠돌아다닙니다. 혼란에 빠진 파티원에게는 명령할 수 없습니다.
 
 끄면 누군가에게 걸린 주문과 아이템만 표시됩니다.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~기절한 생물이 쓰러졌다가 다시 일어남~
+@opt.tbc.conditions.sub.tbc.confusion_turns = ~혼란에 빠진 생물이 스스로 행동~
 @opt.tbc.camera_follow.title = ~카메라가 차례를 따라감~
 @opt.tbc.camera_follow.blurb = ~카메라가 차례인 대상에게 이동하고 그가 움직이는 동안 따라갑니다.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~프레임 레이트에 맞춰 부드럽게 따라가기~
+@opt.spellarea.preview.title = ~주문 범위 미리 보기~
+@opt.spellarea.preview.blurb = ~주문을 겨누면 덮는 땅이 보이고, 맞을 모든 대상 아래에 고리가 나타납니다.~
+@opt.spellarea.preview.details = ~턴제 전투와 실시간 모두에서, 주문과 두루마리와 부적에 적용됩니다.
+
+# 색
+- 호박색: 적만 다칩니다.
+- 빨간색: 아군이 그 안에 있어 함께 맞습니다. 그 아군의 고리가 빨간색입니다.
+- 초록색: 나와 동료를 위한 축복입니다.
+
+크기는 게임이 쓰는 그대로이므로 고리가 보이는 대상이 실제로 맞습니다. 벽이나 닫힌 문 뒤에 있는 대상에는 고리가 없습니다. 벌레떼의 저주와 흑의 구체는 시전자 레벨에 따라 커지고, 그림도 함께 커집니다. 기도, 항마법 보호막, 무적의 구체는 시전자가 선 자리에서 발동하므로 시전하는 동안 범위가 보입니다. 대상이 하나인 주문은 아무것도 표시하지 않습니다.~
+@opt.spellarea.preview.tune.spellarea.dark = ~범위 밖의 어둠~
+@opt.spellarea.preview.sub.spellarea.dim_outside = ~범위 밖을 모두 어둡게~
+@opt.spellarea.preview.sub.spellarea.marks = ~닿을 생물 아래에 고리 표시~
 @opt.hires.areas.title = ~HD 지역~
 @opt.hires.areas.blurb = ~모든 지역을 네 배 해상도로 다시 그렸습니다. 지도와 벽은 그대로이고 더 선명해졌을 뿐입니다.~
 @opt.hires.areas.details = ~123개 지역 모두 4배로 업스케일했습니다. 게임이 옛 타일 대신 새 타일을 그리므로 벽, 문, 이동 지점 등 모든 것이 이전과 똑같이 작동합니다.
@@ -575,6 +772,7 @@ HD 버전이 없는 생물은 그대로입니다. HD 생물 다운로드가 필�
 @opt.statusfx.enabled.sub.statusfx.blind = ~실명: 머리 주위의 반짝임~
 @opt.statusfx.enabled.sub.statusfx.poison = ~중독: 가슴에서 떨어지는 독~
 @opt.statusfx.enabled.sub.statusfx.silence = ~침묵: 하얀 불꽃~
+@opt.statusfx.enabled.sub.statusfx.confusion = ~혼란: 머리 위를 도는 고리와 별~
 @opt.statusfx.enabled.sub.statusfx.resist = ~주문 저항: 파란 판의 망토~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~주문 저항: 소리~
 @opt.statusfx.damage.title = ~피해 타격 효과~
@@ -653,16 +851,34 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @opt.rolls.die_3d.title = ~3D 주사위~
 @opt.rolls.die_3d.blurb = ~굴림 패널의 d20이 진짜 3D로 굴러 굴린 숫자에 멈춥니다. 끄면 미리 그린 평면 주사위를 씁니다.~
 @opt.party.enabled.title = ~더 큰 파티~
-@opt.party.enabled.blurb = ~파티원을 최대 여덟 명까지, 그에 맞는 캐릭터, 소지품, 주문, 지도 화면과 함께.~
-@opt.party.enabled.details = ~이름 없는 자와 동료 일곱 명 모두가 함께 여행할 수 있습니다. 합류, 이탈, 스크립트, 저장, 초상화는 모두 게임 자체 코드를 쓰며, 자리만 여덟으로 늘었습니다.
+@opt.party.enabled.blurb = ~최대 아홉 명까지 함께할 수 있고, 기록, 인벤토리, 주문, 지도 화면도 맞춰집니다.~
+@opt.party.enabled.details = ~이름 없는 자와 일곱 동료가 모두 함께 여행할 수 있습니다. 모두 여덟 명입니다. 아홉으로 하면 직접 만든 캐릭터를 위한 자리가 하나 더 남습니다. 합류, 이탈, 스크립트, 저장, 초상화는 모두 게임 자체의 코드를 쓰며, 자리만 아홉 개로 늘었습니다.
 
-초상화도 맞춰 늘어납니다: 왼쪽 열, 또는 몇 명이든 여덟 자리가 되도록 버튼이 벌어지는 고전 하단 바. 싱글 플레이 전용.~
+초상화도 맞춰집니다. 왼쪽 세로줄이거나 기존 하단 바이며, 하단 바에서는 인원과 상관없이 버튼이 벌어져 여덟 자리를 만듭니다. 아홉 번째 파티원이 있으면 조금 작아집니다.
+
+멀티플레이어에서도 작동합니다. 호스트의 파티 크기가 모두에게 적용되며, 모두 같은 버전의 모드가 필요합니다.~
 @opt.party.enabled.tune.party.size = ~파티 크기~
-@opt.party.formation8.title = ~8인 대형~
-@opt.party.formation8.blurb = ~모든 대형에 여덟 번째 자리가 생겨 마지막 파티원이 뒤에서 헤매지 않고 줄을 맞춰 걷습니다.~
-@opt.party.formation8.details = ~게임의 대형에는 자리가 일곱 개입니다. 이 옵션이 없으면 여덟 번째 파티원은 있던 자리를 지키며 아무 방향이나 봅니다. 켜면 모든 대형에 제대로 된 여덟 번째 자리와 방향이 생기고 파티와 함께 회전합니다.~
-@opt.party.player_series.title = ~여덟 명 모두를 위한 대화~
-@opt.party.player_series.blurb = ~파티원마다 차례로 무언가를 하는 장면(메베스의 치유, 소원 두루마리)에 7, 8번째 파티원도 포함됩니다.~
+@opt.party.formation8.title = ~아홉 자리 대형~
+@opt.party.formation8.blurb = ~모든 대형에 여덟째와 아홉째 자리가 생겨, 마지막 파티원이 뒤에서 헤매지 않고 줄을 맞춰 걷습니다.~
+@opt.party.formation8.details = ~게임의 대형은 일곱 자리입니다. 이것이 없으면 여덟째와 아홉째 파티원은 있던 자리에 남아 아무 쪽이나 봅니다. 켜면 모든 대형에 제자리와 방향이 생기고 파티와 함께 돕니다.~
+@opt.party.player_series.title = ~파티 전체를 위한 대화~
+@opt.party.player_series.blurb = ~~~~~파티원마다 차례로 무언가를 하는 장면(메베스의 치료, 소원 두루마리)에 7~9번째 파티원도 포함됩니다.~~~~~
+@opt.mp.enabled.title = ~멀티플레이어(알파 테스트)~
+@opt.mp.enabled.blurb = ~게임에 들어 있는 멀티플레이어를, 참가하는 플레이어에게 필요한 수정과 함께 켭니다. 거친 부분이 있을 수 있습니다.~
+@opt.mp.enabled.details = ~한 명이 새 게임이나 저장된 게임을 열고, 나머지는 직접 연결로 참가해 동료를 맡습니다. 턴제 전투와 주사위 굴림을 함께합니다.
+
+알파 테스트입니다.
+- 지금까지 두 명까지만 함께 시험했습니다. 게임에는 여섯 명까지 자리가 있습니다.
+- 모두 같은 버전의 모드가 필요합니다.
+- 호스트의 설정이 모두의 규칙을 정합니다.
+- 아직 문제가 생깁니다. 자주 저장하고, 혼자 하는 저장 파일은 따로 두세요.
+
+메뉴, 로비, 충돌 수정은 prwockle의 PSTEE-PassCoop에서 시작했습니다. 게임을 다시 시작하면 적용됩니다.~
+@opt.mp.character_maker.title = ~캐릭터 만들기~
+@opt.mp.character_maker.blurb = ~게임 옵션 화면에 새 캐릭터 버튼을 추가해, 파티에 직접 만든 캐릭터를 넣을 수 있습니다.~
+@opt.mp.character_maker.details = ~직업을 고르고, 능력치를 굴리고, 기술과 주문을 고른 뒤 외모와 음성과 이름을 정합니다. 캐릭터는 3레벨로 파티에 합류합니다.
+
+다른 플레이어 없이도 되지만 멀티플레이어 테스트의 일부라 그것이 켜져 있어야 합니다. 게임을 다시 시작하면 적용됩니다.~
 @opt.voice.examine.title = ~조사 음성~
 @opt.voice.examine.blurb = ~정보 지점을 클릭하면 게임 자체의 소리 파일로 녹음된 대사를 재생합니다.~
 @opt.voice.cut.title = ~이전 대사 끊기~
@@ -699,12 +915,27 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 - 스크립트 효과와 모트의 조롱 같은 타고난 재주에는 영창이 없습니다.
 - 이름 없는 자와 그의 동료들은 파티에 있든 없든 절대 영창하지 않습니다.
 - 라벨이나 트라이어스처럼 이미 자기 시전 대사가 있는 이는 그것을 유지합니다.~
+@opt.sound.container_sounds.title = ~용기 소리~
+@opt.sound.container_sounds.blurb = ~상자, 가방, 통 같은 용기를 열고 닫을 때 Baldur's Gate II의 소리가 납니다. 원작에서는 소리가 없습니다.~
+@opt.sound.container_sounds.details = ~용기 종류마다 Baldur's Gate II가 고르는 방식대로 고유한 소리가 납니다.
+
+- 가방, 상자, 서랍, 궤짝, 통, 주문책은 닫을 때도 소리가 납니다.
+- 바닥의 더미, 탁자, 선반, 제단, 시체는 열 때만 소리가 납니다.
+- 게임을 다시 시작하면 적용됩니다.~
 @opt.sound.max_voices.title = ~동시 재생 소리~
 @opt.sound.max_voices.blurb = ~함께 재생할 수 있는 소리의 수. 게임은 12개(세계 지도 이동 후에는 8개)만 허용해서 큰 전투에서는 발소리와 타격음이 사라집니다.~
 @opt.sound.max_voices.details = ~게임의 소리 자리가 모자라면, 새 소리는 이미 재생 중인 소리보다 중요할 때만 재생됩니다. 큰 전투에서는 휘두르는 소리와 발소리가 빠진다는 뜻입니다.
 
 64면 충분합니다. 0은 게임 자체의 한도를 유지합니다. 다음에 게임을 시작할 때 적용됩니다.~
 @opt.sound.max_voices.tune.sound.max_voices = ~소리~
+@opt.sound.same_sound_once.title = ~겹치는 소리 없음~
+@opt.sound.same_sound_once.blurb = ~같은 소리가 다시 시작되면 아직 나던 소리는 끊깁니다. 파티 전체에 거는 축복이나 무리에 쓰는 불 주문이 더는 같은 소리를 열 번씩 겹쳐 내지 않습니다.~
+@opt.sound.same_sound_once.details = ~정확히 같은 소리 파일에만 적용됩니다.
+
+- "같은 소리 수"로 같은 소리를 최대 3개까지 함께 낼 수 있습니다. 하나가 더 시작되면 가장 오래된 것이 끊깁니다. 1이면 하나만 납니다.
+- 서로 다른 소리는 동시 소리 한도까지 계속 함께 납니다.
+- 한 방의 모닥불 두 개처럼 반복되는 배경 소리는 그대로 둡니다.~
+@opt.sound.same_sound_once.tune.sound.same_sound_copies = ~같은 소리 수~
 @opt.action_wasd.title = ~WASD 카메라 키~
 @opt.action_wasd.blurb = ~W A S D로 카메라를 움직입니다. 그 글자에 있던 키는 옮겨집니다: 마법사 주문은 B, 캐릭터 정보는 R, 공격은 F, 항상 달리기는 Z. 나머지는 그대로입니다.~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~장식용 공격 끄기~
@@ -749,12 +980,16 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 - 켜면 물음표 텍스트가 대화와 일지 크기가 되고 슬라이더가 함께 움직입니다.
 - 다른 떠다니는 월드 텍스트(스크립트의 DisplayText 메시지, 일시정지 알림, 떠다니는 전투 텍스트)도 인터페이스 크기가 됩니다.
 - 여기서 끄면 그 뒤로 표시되는 텍스트부터 월드 텍스트가 게임의 글꼴 설정을 포함해 게임이 주는 크기로 돌아갑니다.~
+
+// ---- unit
 @unit.px = ~px~
 @unit.ft = ~피트~
+@unit.ms = ~ms~
 @unit.s = ~초~
 @unit.fps = ~fps~
 @unit.h = ~시간~
-@unit.ms = ~ms~
+
+// ---- row
 @row.tbc.end_turn_key.label = ~턴 종료 키~
 @row.tbc.end_turn_key.text = ~턴을 끝내는 키를 Windows 키 코드로 지정합니다. 0x23은 End입니다. 키보드에서 End가 불편하면 바꾸세요.~
 @row.tbc.mode_key.label = ~턴제 / 실시간 키~
@@ -785,6 +1020,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @row.tbc.path_glow.text = ~내 턴의 이동 미리보기가 생물 아래 바닥에 빛으로 그려집니다. 끄면 모든 것 위에 단순한 선을 그립니다.~
 @row.tbc.too_far.label = ~"너무 멉니다!" 경고~
 @row.tbc.too_far.text = ~남은 피트로 닿을 수 없는 대상을 겨누면 선이 빨갛게 바뀌며 "너무 멉니다!"가 뜨고 클릭에 대가가 없습니다. 끄면 게임이 이동 한도를 넘어 걷게 하지 않으므로 명령이 그냥 기다립니다.~
+@row.tbc.turn_lock.label = ~차례가 아니면 명령 불가~
+@row.tbc.turn_lock.text = ~겁먹거나 혼란에 빠지거나 기절하는 등 조종할 수 없는 이는 단축 바, 턴 종료, 이동선이 나오지 않습니다. 제 할 일을 하고 턴은 저절로 끝납니다. 턴 종료와 새 명령도 공격이나 주문이 완전히 끝날 때까지 기다립니다. 끄면 투사체가 날아가는 중에도 턴을 끝낼 수 있습니다.~
 @row.tbc.battle_music.label = ~전투 음악 유지~
 @row.tbc.battle_music.text = ~전투 테마가 턴 사이에 끊기지 않고 전투 내내 재생됩니다.~
 @row.tbc.no_push.label = ~전투 중 밀치기 없음~
@@ -805,6 +1042,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @row.tbc.neutral_stands.text = ~전투에 끌려든 중립 생물의 스크립트가 아무것도 하지 않으면, 공격하는 대신 실시간에서처럼 그냥 서 있습니다.~
 @row.tbc.nudge_sees.label = ~할 일 없는 적은 투명한 대상을 건너뜀~
 @row.tbc.nudge_sees.text = ~스크립트가 아무것도 하지 않는 적은 실제로 볼 수 있는 가장 가까운 파티원에게 보내지므로 투명화가 여전히 지켜 줍니다.~
+@row.tbc.ice_knife.label = ~빗나간 얼음 나이프가 한 라운드 남음~
+@row.tbc.ice_knife.text = ~빗나간 얼음 나이프는 5초 동안, 턴제 전투에서는 시전자의 다음 턴까지 바닥에 남습니다. 가까이 온 누구에게나 터지며 아군도 예외가 아닙니다. 끄면 게임의 시간, 시전자 레벨당 3초를 씁니다.~
 @row.tbc.handback_attack.label = ~실시간에서도 적이 계속 싸움~
 @row.tbc.handback_attack.text = ~전투 중 실시간으로 전환하면 할 일이 없는 적은 볼 수 있는 가장 가까운 파티원을 공격하므로 그냥 서 있지 않습니다.~
 @row.tbc.inventory_items.label = ~소지품 물약은 행동을 소모~
@@ -899,6 +1138,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @row.lighting.sprite_light_gain.text = ~퍼센트.~
 @row.lighting.sprite_occlusion.label = ~생물이 빛을 막음~
 @row.lighting.sprite_occlusion.text = ~생물이 자기 뒤의 횃불과 주문 빛을 가립니다.~
+@row.lighting.wall_block.label = ~벽이 생물의 빛을 막음~
+@row.lighting.wall_block.text = ~벽 뒤나 아치 아래의 이그너스나 빛나는 생물은 보이는 쪽 면을 비추지 않습니다.~
 @row.lighting.key_shadow_blur.label = ~그림자 부드러움~
 @row.lighting.key_shadow_blur.text = ~0 = 픽셀 단위의 딱딱한 가장자리. 100 = 부드럽고, 머리보다 발 쪽이 선명함.~
 @row.lighting.shadow_feet.label = ~발에서 시작하는 그림자~
@@ -963,9 +1204,15 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @row.dev.autoload.text = ~시작 화면을 건너뛰고 마지막 저장을 불러옵니다. 시험용.~
 @row.dev.autorun.label = ~실행할 Lua 파일~
 @row.dev.autorun.text = ~세계가 준비되면 이 Lua 파일을 실행합니다. 시험용.~
+@row.dev.starting_gear.label = ~새 캐릭터의 무기~
+@row.dev.starting_gear.text = ~직접 만든 캐릭터가 직업이 쓸 수 있는 무기를 종류별로 하나씩 가지고 시작합니다. 테스트용이며, 보통은 빈손으로 시작합니다. 게임을 다시 시작하면 적용됩니다.~
+
+// ---- need
 @need.voice = ~override 폴더에 PST Revoiced EE 음성 파일이 없어 아직 아무 효과가 없습니다. 그 모드를 설치한 뒤 다시 오세요.~
 @need.lighting = ~조명 다운로드가 설치되어 있지 않아(pst_forever\assets\lighting에 조명 데이터 없음) 아직 비출 것이 없습니다.~
 @need.hd = ~이 기능의 HD 파일이 아직 pst_forever\assets\hires에 없습니다. 스위치는 작동하지만 HD 다운로드를 설치할 때까지 원본 그래픽이 보입니다.~
+
+// ---- section
 @section.voice = ~음성~
 @section.sound = ~소리~
 @section.tbc = ~턴제 전투~
@@ -974,14 +1221,18 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @section.lighting = ~조명~
 @section.gore = ~유혈~
 @section.statusfx = ~상태 효과~
+@section.spellarea = ~주문 범위~
 @section.cinematic = ~주문 연출~
-@section.party = ~8인 파티~
+@section.party = ~더 큰 파티~
 @section.rolls = ~굴림 패널~
 @section.dialogue = ~대화 굴림~
 @section.locks = ~자물쇠 굴림~
 @section.hires = ~HD 그래픽~
 @section.menu = ~주 메뉴~
 @section.text = ~텍스트~
+@section.mp = ~멀티플레이어~
+
+// ---- ini
 @ini.voice.examine = ~정보 지점 텍스트("조사", ? 커서)를 클릭하면 그 TLK 소리를 재생합니다.~
 @ini.voice.cut = ~새 조사 대사나 대화 시작이 재생 중인 조사 대사를 멈추고, 대화를 닫으면 그 음성을 멈춥니다(원본은 마지막 대사가 계속 재생됨).~
 @ini.voice.quests = ~메뉴 화면 텍스트의 음성. PST Revoiced의 음성 파일(게임 override 폴더의 VT*.WAV)이 필요하며, 없으면 아무 효과가 없습니다. 퀘스트: 이름 없는 자가 고른 항목(또는 탭으로 돌아왔을 때 표시된 항목)을 읽습니다.~
@@ -995,8 +1246,11 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.voice.narration_bestiary = ~도감의 새 생물과 동료, 그리고 항목이 늘어날 때의 그 항목.~
 @ini.voice.narration_delay_ms = ~새 항목이 읽히기 전 기다리는 시간(밀리초). 게임의 "일지가 갱신되었습니다" 줄이 먼저 나옵니다.~
 @ini.sound.max_voices = ~동시에 재생할 수 있는 소리의 수(1-240). 게임 자체 한도는 12이고, 세계 지도로 이동한 뒤에는 8뿐이라 큰 전투에서 발소리와 타격음이 사라집니다. 0 = 원본. 게임을 다시 시작해야 합니다.~
+@ini.sound.same_sound_once = ~같은 소리는 한 번에 하나만 납니다. 같은 파일이 다시 시작되면 아직 나던 소리는 끊깁니다. 열을 맞히는 주문도 하나를 맞히는 주문만큼만 크게 들립니다. 서로 다른 소리는 계속 섞이고 반복되는 배경 소리는 그대로 둡니다. 0 = 원작(소리가 쌓임).~
+@ini.sound.same_sound_copies = ~~~~~같은 소리 파일을 가장 오래된 것이 끊기기 전에 몇 개까지 함께 낼지(1~3). 1 = 한 번에 하나. 2나 3이면 무리에 쓰는 주문의 웅장함이 조금 남습니다. same_sound_once=1일 때만 적용됩니다.~~~~~
 @ini.sound.listen_guard = ~게임 자체의 충돌을 고칩니다: 게임은 매 프레임 소리를 듣는 지점을 찾는데, 지도를 열었을 때(또는 아래쪽 가장자리에서 확대했을 때) 지역의 전장의 안개 지도 끝 너머를 읽을 수 있습니다. 0 = 원본.~
 @ini.sound.cast_chants = ~생물이 시전하는 동안 발더스 게이트 II의 시전 음성(CHA_ 소리, override\PFCH*.WAV로 포함)으로 영창합니다. 모든 주문은 학파에 대응되며, 남성과 여성 시전자만 영창하고, 주문이 발동되거나 시전이 끊기면 영창이 멈춥니다. 주요 인물은 절대 영창하지 않으며, 자기 시전 대사가 있는 생물(라벨, 트라이어스)은 그것을 유지합니다. 0 = 원본(아무도 영창하지 않음).~
+@ini.sound.container_sounds = ~용기를 열고 닫을 때 Baldur's Gate II의 소리가 납니다. 가방, 상자, 궤짝, 통, 주문책, 시체 등(override\PFCS*.WAV로 제공, 고르는 표는 pst_forever\assets\containers). 게임을 다시 시작해야 합니다. 0 = 원작(용기 소리 없음).~
 @ini.tbc.enabled = ~턴제 전투. 0 = 원본 실시간 전투(훅 설치 안 함).~
 @ini.tbc.end_turn_key = ~현재 파티원의 턴을 끝내는 가상 키 코드(0x23 = End).~
 @ini.tbc.turn_based = ~1 = 전투가 턴제입니다. 0 = 일시정지 가능한 실시간: 어떤 전투도 턴제로 진행되지 않지만 단축 바, 정보 카드, 커서 옆 명중률, 전투 텍스트 등은 남습니다. 바 위의 턴제 / 실시간 전투 버튼이나 모드 키로 플레이 중에 바꾸면 선택이 여기에 저장됩니다. 전투 중 실시간으로 바꾸면 턴이 즉시 끝납니다.~
@@ -1014,6 +1268,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.tbc.card_death = ~생물이 죽으면: 턴 순서 카드가 빨갛게 차고, 떨어지며 사라지고, 옆 카드들이 붙습니다.~
 @ini.tbc.card_grey = ~그 생물이 이번 라운드에 턴을 마쳤거나 행동할 수 없는 동안(잠듦, 충격, 속박, 쓰러짐) 턴 순서 카드가 회색이 됩니다. 다음 턴에 색이 돌아옵니다.~
 @ini.tbc.card_statuses = ~각 턴 순서 카드 아래에 강화와 약화를 작은 아이콘으로.~
+@ini.tbc.hide_journal = ~일지와 도감 창은 전투 화면을 가립니다. 턴제 전투 중에는 비켜났다가(열려 있던 것은 모두 나중에 돌아옴) 다시 나옵니다. 끄면 게임 그대로 전투 중에도 떠 있습니다.~
 @ini.tbc.dice_panel = ~하단 바 왼쪽 끝 위의 공격 굴림용 3D d20: 공격자가 휘두르는 동안 돌다가 엔진의 굴림에 "[d20] + 수정치 = 합계"로 멈춥니다(치명타는 금색, 자연 1은 빨간색). 표시 전용: 공격이 이것 때문에 지연되는 일은 없습니다. 무력한 대상은 항상 맞고 아무것도 굴리지 않습니다: 주사위가 멈춰 있고 상자가 그렇다고 알려 줍니다.~
 @ini.tbc.initiative_dice = ~기본으로 꺼져 있습니다. 전투가 시작되면 모두의 선제권 d10이 화면 가장자리에서 던져집니다. 주사위는 구르고, 튀고, 가끔 서로 부딪히고, 화면 여기저기에서 굴린 숫자에 멈추며 각각 아래에 주인의 이름이 붙습니다. 구르는 동안 "선제권 굴림!"이 표시되고, 주사위가 사라지면 턴 순서 초상화가 나타납니다. 적은 빨간 주사위를 굴리고 동료마다 자기 주사위가 있습니다. 보여 주기용일 뿐: 굴림과 턴 순서는 바뀌지 않습니다.~
 @ini.tbc.initiative_dice_sounds = ~선제권 던지기의 주사위 소리(실제 녹음).~
@@ -1029,6 +1284,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.tbc.camera_smooth = ~[smooth] 보간을 켜면 생물이 그려지는 위치를 그려지는 프레임마다 따라갑니다: 카메라가 실제 시간에 맞춰 생물에게 다가간 뒤 고정되어, 걷는 동안 생물이 화면에서 가만히 있습니다. 0 = 카메라가 틱 단위로 움직임(보간된 이동과 함께면 덜컹거림).~
 @ini.tbc.hover_engine_hits = ~커서 옆 명중률이 게임 자체의 공격 굴림에서 나오므로 행운, 무기 피해 유형에 대한 갑옷, 거리 등이 모두 반영됩니다. 0 = 모드가 THAC0과 방어도만으로 계산합니다.~
 @ini.tbc.too_far = ~간격 밖의 대상에게 쓰는 주문, 아이템, 공격은 "너무 멉니다!"를 표시하고 대가가 없습니다. 겨누는 동안 선이 캐릭터가 먼저 걸어갈 곳을 보여 줍니다. 0 = 명령이 그냥 기다립니다.~
+@ini.tbc.turn_lock = ~명령할 수 없는 파티원(겁먹음, 혼란, 광란, 매혹, 기절, 속박 등)은 자기 턴에 조작 버튼이 나오지 않습니다. 게임이 시키는 대로 움직이고 턴은 저절로 끝납니다. 턴 종료와 새 명령도 날아가는 투사체를 포함해 공격이나 주문이 완전히 끝날 때까지 기다립니다. 0 = 언제든 클릭하고 턴을 끝낼 수 있음.~
+@ini.tbc.spell_pause_ms = ~주문이나 아이템이 완전히 끝난 뒤 이 밀리초만큼 턴이 이어져, 다음이 시작되기 전에 결과를 볼 수 있습니다. 턴 종료와 새 명령도 기다립니다. 적도 똑같이 멈춥니다. 0 = 멈추지 않음, 최대 10000.~
 @ini.tbc.click_through = ~마우스가 생명력 막대, 피해 숫자 등 월드 위 텍스트를 통과하므로 그 아래 대상을 클릭할 수 있습니다.~
 @ini.tbc.path_glow = ~이동선을 따라 흐르는 빛과 함께 바닥에 그립니다. 0 = 모든 것 위에 단순한 선.~
 @ini.tbc.combat_sight = ~전투의 모두에 대한 시야: 파티 시야 밖의 전투원도 전투가 끝날 때까지 보입니다(주위 안개가 걷힘).~
@@ -1049,6 +1306,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.tbc.stranded_end = ~이동력이 없는데 스크립트가 여전히 걸으려는(대상을 쫓으려는) 생물은 턴의 시간 한도까지 서 있는 대신 잠시 뒤 턴을 끝냅니다. 0 = 한도(약 12초)까지 서 있습니다.~
 @ini.tbc.neutral_stands = ~전투에 끌려든(공격받거나 대상이 된) 중립 생물의 스크립트가 자기 턴에 아무것도 고르지 않으면 실시간에서처럼 서 있습니다. 0 = 적대자처럼 가장 가까운 파티원을 공격하라는 명령을 받습니다.~
 @ini.tbc.nudge_sees = ~스크립트가 아무것도 고르지 않는 적대 생물에게 볼 수 있는 가장 가까운 파티원을 공격하라고 명령합니다: 투명한 대상(투명 감지 / 진시야 없음)은 그 스크립트의 See()가 건너뛰듯 건너뜁니다. 0 = 어쨌든 가장 가까운 대상에게 갑니다.~
+@ini.tbc.confusion_turns = ~혼란에 빠진 생물은 게임 자체의 혼란 굴림대로 턴마다 한 번 행동합니다. 가만히 서 있거나, 가까운 이를 공격하거나, 떠돌아다닙니다. 아무도 명령할 수 없으니 혼란에 빠진 파티원에게도 명령할 수 없습니다. 0 = 굴림이 5초 간격을 유지해 아무 일 없이 지나가는 턴이 많고, 혼란에 빠진 파티원을 계속 조종합니다.~
+@ini.tbc.ice_knife = ~빗나간 얼음 나이프는 5초, 턴제 전투에서는 한 라운드 동안 바닥에 남습니다(시전자의 다음 턴이 시작되면 녹음). 그동안 가까이 온 누구에게나, 적이든 아군이든 터집니다. 0 = 게임의 시간, 시전자 레벨당 3초이며, 턴제 전투에서는 시전자의 턴이 아니면 아무 일도 하지 않습니다.~
 @ini.tbc.handback_attack = ~전투 도중 실시간으로 전환: 그 순간 할 일이 없는 적에게 볼 수 있는 가장 가까운 파티원을 공격하라고 명령해 전투가 이어지게 합니다. 0 = 자기 스크립트가 무언가 고를 때까지 서 있습니다.~
 @ini.tbc.inventory_items = ~턴제 전투 중 소지품 화면에서 물약을 마시는 것은 그 턴의 행동이며, 차례인 캐릭터만 할 수 있습니다. 0 = 예전처럼 소지품 물약은 공짜입니다.~
 @ini.tbc.start_sees = ~파티원이 볼 수 있거나(벽과 닫힌 문은 시야를 막음) 이미 파티와 싸우고 있을 때만 적대자가 전투를 시작하거나 합류합니다. 0 = 거리만으로(닫힌 문 뒤의 경비병이 전투를 시작함).~
@@ -1068,6 +1327,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.smooth.effects = ~주문 효과가 그림에서 그림으로 뛰는 대신 최대 프레임 레이트로 그 사이를 움직입니다. HD 주문 효과([hires] effects)와 interpolation=1일 때만. 0 = 원본.~
 @ini.dev.lua = ~엔진의 Lua 상태에 PSTF_* 탐침 함수를 등록합니다(게임 내 콘솔, luaAuto.cfg). 읽기 전용 조회이며, 결과는 pst_forever\logs\pst_forever.log에도 기록됩니다.~
 @ini.dev.autoload = ~입력 없이 저장 불러오기: 시작 화면에서 "계속"을 누르고(Baldur.lua가 'Game Options','Last Save PST'에 적은 저장), 세계가 준비되면 `autorun`(Lua 파일)을 실행합니다. tools\launch.ps1은 대신 PSTF_AUTOLOAD / PSTF_RUN_LUA로 실행마다 설정합니다.~
+@ini.dev.starting_gear = ~캐릭터 만들기: 새 캐릭터가 직업이 쓸 수 있는 무기를 종류별로 하나씩 가지고 시작합니다(테스트용). 0 = 빈손. 멀티플레이어에서는 모든 PC에서 같게 설정하세요.~
 @ini.lighting.enabled = ~pst_forever\assets\lighting\<WED>\의 구워 둔 장면 데이터(lights.txt, height.bin, normal.bin, ao.bin)로 하는 동적 조명. 표현 전용: 엔진의 LM 색조(은신)는 건드리지 않습니다. 모드의 Nexus Mods 페이지에서 받은 조명 파일을 게임 폴더에 압축 해제해야 합니다. 없으면 조명이 스스로 꺼집니다. 0 = 원본: 훅이 전혀 없음.~
 @ini.lighting.baked_lights = ~구워 둔 빛(불, 마법, 웅덩이)이 종류에 따라 깜빡입니다. light_gain은 퍼센트.~
 @ini.lighting.ambient = ~빛이 닿지 않는 곳이 원본보다 얼마나 어두워지는지: 0 = 원래 밝기, 100 = 기본값.~
@@ -1086,6 +1346,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.lighting.buff_lights = ~강화 색 빛: 색 빛/맥동/페이드 효과나 강화의 화면 색조가 있는 생물은 그 색의 빛을 지닙니다.~
 @ini.lighting.weapon_glow_gain = ~장착한 아이템의 빛(마법 무기의 맥동, 예: 애나의 단검): 공통 무기 크기(반지름 px)와 세기(buff_light_gain의 퍼센트; 0 = 없음)의 작은 빛.~
 @ini.lighting.sprite_lighting = ~2단계. 생물: 픽셀 단위 깊이 맵(pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth)이 빛 아래에서 입체감을 주고, 생물 자체의 LM 색조가 그 주변광입니다(은신은 LM을 그대로 읽음). sprite_occlusion: 생물이 동적 조명을 가립니다(횃불과 주문에서 생기는 그림자). key_shadows: 지역의 주광을 따라 투영된 실루엣(strength %, length %).~
+@ini.lighting.wall_block = ~벽 뒤나 아치 아래의 불타거나 빛나는 생물은 보이는 쪽 면을 비추지 않습니다.~
 @ini.lighting.key_shadow_blur = ~주광 그림자 가장자리의 부드러움(퍼센트): 0 = 딱딱한 픽셀 가장자리, 100 = 발에서 반 픽셀, 머리에서 약 3 px.~
 @ini.lighting.shadow_feet = ~자세가 어디에 두든 그림자가 발에서 시작합니다(끄면 발 사이 한 점에 매달림).~
 @ini.lighting.shadow_fall = ~누군가 죽어 쓰러지면 그림자가 몸 안으로 미끄러져 들어가고, 일어나면 다시 나옵니다(shadow_feet 필요).~
@@ -1111,6 +1372,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.gore.drips = ~피를 흘리는 다친 생물은 생명력이 75% 아래면 바닥에 피를 떨어뜨립니다. 생명력이 낮을수록 빨리 떨어집니다(초당 반 방울에서 5방울). 뼈, 금속, 영혼은 피를 흘리지 않습니다.~
 @ini.statusfx.enabled = ~엔진의 색 맥동 대신 고유한 연출로 그리는 상태 효과: 공포 / 전율 = 지속되는 동안 머리 위에서 비명 지르는 보라색 해골, 충격 = 번개가 번쩍인 뒤 머리 주위를 도는 별, 실명 = 머리 주위에서 커지는 반짝임, 중독 = 가슴에서 떨어지는 독, 침묵 = 소용돌이치다 터지는 하얀 불꽃, 그리고 마법 저항으로 주문을 막아 낸 생물 주위의 파란 판 망토. 시간제 주문의 다른 색 빛(혼란, 도발, ...)은 잠깐 보였다가 멈춥니다. 표현 전용. 0 = 원본.~
 @ini.statusfx.paralysis = ~마비된 생물은 다시 움직일 수 있을 때까지 노란 빛으로 맥동합니다.~
+@ini.statusfx.confusion = ~혼란에 빠진 생물은 혼란이 이어지는 동안 주문의 깜빡이는 색빛 대신, 보라색 별을 실은 노란 고리가 머리 위를 돕니다.~
 @ini.statusfx.damage = ~피해 타격: 불 = 화염 폭발, 몸 위의 불꽃, 불씨와 연기; 마법 불 = 같지만 하얗게 달아오른 구체, 금빛 불꽃, 연기 없음; 냉기 = 튀어 나가는 얼음 조각, 서리 가루, 안개; 마법 냉기 = 같지만 깨진 얼음덩어리; 전기 = 몸 위를 기는 전호와 불꽃; 산 = 가슴에 붙어 흘러내리며 떨어짐; 독 = 초록 구름; 충격 = 보라색 반짝임. 무기와 평범한 마법 피해는 아무것도 보이지 않습니다. 피해에 따라 커집니다: 5 미만은 작게, 10은 중간, 20 이상은 최대.~
 @ini.statusfx.damage_light = ~[lighting]이 켜져 있으면 명중할 때마다 생물 주위 장면을 그 색으로 잠깐 비춥니다.~
 @ini.statusfx.distortion = ~위 효과와 함께 공기가 일렁입니다: 불 위의 아지랑이, 강한 불 타격의 충격파, 냉기 위의 서리.~
@@ -1120,6 +1382,10 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.statusfx.glow_seconds = ~시간제 주문의 다른 색 빛이 남는 초(0 = 엔진이 그리는 대로 둠).~
 @ini.statusfx.repeat = ~실명, 중독, 침묵은 지속되는 동안 이 초마다 효과를 다시 재생합니다(0 = 한 번).~
 @ini.statusfx.size = ~효과 크기(퍼센트).~
+@ini.spellarea.preview = ~주문이나 아이템을 겨누는 동안 덮을 땅과 닿을 모든 생물 아래의 고리를 보여 줍니다. 크기는 벽과 닫힌 문까지 게임이 쓰는 그대로입니다. 빛은 피해면 호박색, 아군도 맞으면 빨간색, 축복이면 초록색입니다. 제자리에서 쓰는 주문(기도, 무적의 구체)은 시전하는 동안 범위를 보여 줍니다. 0 = 원작: 아무것도 표시하지 않음.~
+@ini.spellarea.dim_outside = ~겨누는 동안 범위 밖을 모두 어둡게 합니다. 0 = 안쪽 땅의 빛만 표시.~
+@ini.spellarea.dark = ~~~~~어두운 정도, 퍼센트(10~80).~~~~~
+@ini.spellarea.marks = ~주문이 닿을 생물 아래의 고리. 빨간 고리는 시전자의 편입니다.~
 @ini.cinematic.keep_ui = ~PST의 대형 주문(고통의 도끼, 고통의 룬, 천상의 군대, 죽음의 화살, 메카누스 대포 ...)은 재생되는 동안 세계를 멈춥니다. 그동안 행동 바, 초상화, 턴제 패널을 화면에 유지합니다(원본처럼 주문이 끝날 때까지 클릭은 받지 않음). 0 = 원본: 인터페이스가 숨겨집니다.~
 @ini.cinematic.no_zoom = ~1 = 주문이 카메라를 확대하지 않습니다(고통의 룬, 권능어: 죽음, 칼날 폭풍, 사막 지옥 ...). 카메라는 여전히 따라갑니다. 죽음의 화살, 스틱스 얼음 폭풍, 메카누스 대포, 천상의 군대, 심연의 분노는 어느 쪽이든 확대합니다: 그림이 확대 화면용으로 그려져 있어 확대하지 않으면 잘려 보입니다. 0 = 원본처럼 모두 확대합니다.~
 @ini.cinematic.fit_zoom = ~그 확대가 넓은 화면에 맞춰지고(스틱스 얼음 폭풍은 양옆에 검은 띠를 남겼음), 주문이 끝나면 화면이 원래 확대 배율로 돌아갑니다. 0 = 원본.~
@@ -1127,9 +1393,9 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.cinematic.soft_flash = ~주문의 전체 화면 색 섬광(도끼를 내려칠 때마다의 고통의 도끼의 파랑, 번개 부르기의 하양, 칼날 폭풍, 무리의 저주, 권능어: 실명 ...)을 꽉 찬 화면 대신 장면 위에 반투명하게 그립니다. 고통의 룬, 유성 폭격, 천상의 군대의 하얀 화면도 인터페이스가 아니라 장면 위의 하얀 베일이 됩니다. 0 = 원본의 꽉 찬 섬광.~
 @ini.cinematic.flash_strength = ~그 섬광의 세기(퍼센트): 100 = 꽉 참(원본), 40 = 60% 비침, 20 = 옅은 색조.~
 @ini.cinematic.floor_light = ~마법 화살, 역장 화살, 원소 타격, 구전, 불꽃의 혀, 분노의 군림 아래 바닥의 회색 빛 자국: 2 = 자국 없음, 1 = 투사체의 색, 0 = 원본(회색).~
-@ini.party.enabled = ~8인 파티: 이름 없는 자와 동료 일곱 명 모두를 한꺼번에(엔진의 파티 배열을 옮기고 8칸으로 늘림; 합류, 이탈, 스크립트, 저장, 초상화는 엔진 자체 코드를 씀). 0 = 원본. size=8은 초상화에도 8칸을 줍니다: BG3 열([tbc] bg3_layout) 또는 고전 하단 바(8인 파티에서는 몇 명이든 여덟 자리가 되도록 버튼이 바깥쪽으로 벌어짐; 4:3 화면에서는 초상화가 작아짐). 싱글 플레이 전용.~
-@ini.party.formation8 = ~8점 대형: 엔진의 대형에는 자리가 7개이며, 8번째 파티원은 지도자에 대해 서 있던 자리에 남았습니다(방향도 아무렇게나). 1 = 모든 대형에 8번째 자리와 방향이 생깁니다.~
-@ini.party.player_series = ~몇몇 대화는 파티원마다 차례로 무언가를 합니다(메베스와 소원 두루마리의 완전 치유, 모두를 멈추는 포털 장면 하나). 1 = 7, 8번째 파티원도 받습니다.~
+@ini.party.enabled = ~~~~~더 큰 파티: 이름 없는 자, 일곱 동료, 그리고 한 명 더 함께(엔진의 파티 배열을 옮겨 9자리로 늘림. 합류, 이탈, 스크립트, 저장, 초상화는 엔진 코드를 그대로 씀). 0 = 원작. size = 파티가 받는 인원, 7~9(6 = 원작). 초상화는 여덟 자리이고 아홉 번째가 있으면 아홉 자리입니다. BG3식 세로줄([tbc] bg3_layout)이나 기존 하단 바(버튼이 바깥으로 이동, 4:3 화면에서는 초상화가 작아짐). 멀티플레이어에서는 호스트의 크기가 모두에게 적용됩니다.~~~~~
+@ini.party.formation8 = ~9점 대형: 엔진의 대형은 7자리라 8, 9번째 파티원은 지도자 기준으로 서 있던 자리에 남고 아무 쪽이나 보았습니다. 1 = 모든 대형에 8, 9번째 자리와 방향이 생김.~
+@ini.party.player_series = ~~~~~몇몇 대화는 파티원마다 하나씩 무언가를 합니다(메베스와 소원 두루마리의 완전 치료, 모두를 멈추는 포털 장면). 1 = 7~9번째 파티원도 받음.~~~~~
 @ini.rolls.die_3d = ~굴림 패널(대화와 자물쇠 굴림)의 d20이 실시간 3D 주사위입니다: 구르고, 굴린 면에 멈추고, 돌아서 합계를 보여 줍니다. 0 = 미리 렌더링한 BAM 주사위.~
 @ini.dialogue.rolls = ~BG3 스타일 능력치 굴림: 이름 없는 자의 힘/민첩/건강/지능/지혜/매력이 낮다는 이유만으로 숨겨진 답이 흐리게 표시됩니다. 클릭하면 d20 + (능력치 - 10) / 2를 max(10, (필요치 - 10) * 2)에 대해 굴립니다(자연 20 승리, 1 패배). 이기면 그 노드에 한해 능력치가 필요치인 것처럼 노드의 답이 열립니다. 굴림과 함께 성공/실패 소리가 납니다. 0 = 원본: 훅 없음.~
 @ini.locks.rolls = ~BG3 스타일 자물쇠 굴림: 잠긴 문이나 상자에 도착해 따거나(도둑 기술) 부수려는(공격 커서) 파티원에게 d20 굴림 패널이 나옵니다(게임 일시정지). 자물쇠 따기: d20 + 자물쇠 따기 / 5 + 행운 대 10 + 난이도 / 5. 부수기: d20 + (힘 - 10) / 2 (18/xx면 +1..+3) + 행운 대 12 + 난이도 / 4. 자연 20은 열고 1은 실패합니다. 난이도 100인 자물쇠는 열쇠가 필요합니다(원본). 0 = 원본.~
@@ -1149,3 +1415,5 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.menu.ingame_options = ~게임 옵션 화면(게임 중)과 주 메뉴의 옵션 목록에 PST Forever 버튼. 게임을 떠나지 않고 이 모드의 기능을 켜고 끄며 숫자를 바꿀 수 있는 패널을 엽니다. 대부분의 변경은 바로 적용되며, *가 붙은 것은 다음에 게임을 시작할 때 적용됩니다. 0 = 버튼 없음.~
 @ini.text.world_size = ~월드 위의 텍스트("?" 정보 지점 클릭, 그 밖의 떠다니는 월드 텍스트: 스크립트의 DisplayText 메시지, 일시정지 알림, 떠다니는 전투 텍스트)는 엔진 자체의 월드 텍스트 크기를 써서, 게임의 글꼴 크기 슬라이더를 어디에 두어도 대화, 일지, 메뉴보다 작습니다: 슬라이더는 둘 다 조절하지만 월드 텍스트는 크기 10, 인터페이스는 14를 쓰므로 맞지 않습니다. 1 = 인터페이스 텍스트 크기로 그려 슬라이더 하나로 모두 맞춥니다. 0 = 끔: 월드 텍스트는 게임 자체 글꼴 설정이 주는 크기를 유지합니다.~
 @ini.text.language = ~이 모드 자체 텍스트의 언어: 두 옵션 창, 턴제 인터페이스와 그 메시지, 굴림 패널과 낭독 패널. auto = pst_forever\lang에 번역이 있으면 게임 자체의 언어(Baldur.lua), 없으면 영어. 언어 코드(de_DE, fr_FR, ru_RU, ...)로 직접 고릅니다. 영어는 내장되어 있습니다. 다음에 게임이나 옵션 창을 시작할 때 적용됩니다.~
+@ini.mp.enabled = ~멀티플레이어(알파 테스트, docs/MULTIPLAYER_PLAN.md): PST:EE가 Baldur's Gate EE에서 물려받은 멀티플레이어 코드를 켭니다. 1 = 참가하는 플레이어에게 필요한 엔진 수정(불러오기 충돌, 지역 이동, 호스트의 저장, 인벤토리 더블 클릭, 전투 중 채팅. PSTEE-PassCoop에서 가져옴)과, pst_forever\mp\mp_ui.menu가 있으면 멀티플레이어 화면. 턴제 전투와 주사위 굴림을 함께합니다. 모두 같은 버전의 모드가 필요하고 호스트의 설정이 우선합니다. 0 = 원작.~
+@ini.mp.character_maker = ~캐릭터 만들기: 게임 옵션 화면의 새 캐릭터 버튼. 직업을 고르고, 능력치를 굴리고, 기술, 주문, 외모, 음성, 이름을 정하면 캐릭터가 3레벨로 파티에 합류합니다. 멀티플레이어에서는 손님도 만들 수 있습니다(호스트의 게임이 추가함). enabled=1이 필요합니다. 0 = 버튼 없음.~

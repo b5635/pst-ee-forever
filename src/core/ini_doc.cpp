@@ -199,7 +199,7 @@ std::string SectionTitle(std::string_view section) {
   static const std::map<std::string, std::string, std::less<>> titles = {
       {"voice", "Voice"},          {"tbc", "Turn-based combat"},  {"smooth", "Smooth motion"},
       {"dev", "Developer"},        {"lighting", "Lighting"},      {"gore", "Gore"},
-      {"party", "8-member party"}, {"rolls", "Roll panel"},       {"dialogue", "Dialogue rolls"},
+      {"party", "Bigger party"}, {"rolls", "Roll panel"},       {"dialogue", "Dialogue rolls"},
       {"locks", "Lock rolls"},         {"menu", "Main menu"},  {"sound", "Sound"},
       {"mp", "Multiplayer"},
   };

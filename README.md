@@ -74,14 +74,27 @@ delegated to the original game.
 
 <p align="center"><img src="docs/media/lock_roll.png" alt="Bash the Door: a critical success on the d20" width="300"></p>
 
-### 8-member party
+### 9-member party
 
-Travel with the Nameless One and all seven companions at once. The portrait column (or the classic
-bottom bar) grows to eight, and every member has their own character record, inventory, spell book and marker on the area map.
-Joining, leaving, saves and scripts all go through the engine's own code. The game's party lists are
-moved to 8-slot copies and every check that assumed six is patched.
+Travel with the Nameless One and all seven companions at once, with a ninth place for a character you make
+yourself. The portrait column (or the classic bottom bar) grows with you, and every member has their own character
+record, inventory, spell book and marker on the area map. Joining, leaving, saves and scripts all go through the
+engine's own code. The game's party lists are moved to 9-slot copies and every check that assumed six is patched.
 
 <p align="center"><img src="docs/media/party8.gif" alt="All eight party members: paging through each character record, then each inventory" width="640"></p>
+
+### Multiplayer _(alpha test, off by default)_
+
+The game still has Baldur's Gate's multiplayer code in it, and this turns it on. One player hosts a new or saved game,
+the others join over a direct connection and take over companions. Turn-based fights and dice rolls are shared, and the
+bigger party works there too. There's also a character maker: pick a class, roll your abilities, pick skills and
+spells, then a look, a voice and a name.
+
+This is an early test. So far it has only been tried with two players, both on the same PC. Expect bugs, save often and keep
+your single-player saves somewhere else. Everyone needs the same version of the mod, and the host's settings count for all.
+
+To try it, open `pst_forever_config.exe`, go to the "Multiplayer (alpha test)" page, switch it on and start the game again.
+The menus, the lobby and the crash fixes started out as [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle.
 
 ### Dynamic lighting _(optional download)_
 
@@ -165,7 +178,7 @@ when you install it doesn't matter.
 their defaults.
 
 **To uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder,
-and `override\PF*.*`, `override\PORTRT6.BMP`, `override\PORTRT7.BMP` and (from 0.3.0 or older) `override\CONTAINR.2DA` from the game folder.
+and `override\PF*.*`, `override\PORTRT6.BMP`, `override\PORTRT7.BMP`, `override\PORTRT8.BMP` and (from 0.3.0 or older) `override\CONTAINR.2DA` from the game folder.
 
 Please backup your saves before trying this, in case something screws up or future saves become messed up. This is especially the case if you have 8 party members enabled.
 
@@ -246,7 +259,7 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   Thanks also to Bubb for EEex and InfinityLoader, which that port builds on. We use their findings as research
   only; no code from either project is in Planescape Torment Forever.
 - [SadoEE](https://github.com/sad0/SadoEE), also by sad0 (MIT), a Baldur's Gate EE mod with parties of up to 32. Two
-  things in our 8-member party come from it: the rule that lets a dialogue action written for six companions reach
+  things in our bigger party come from it: the rule that lets a dialogue action written for six companions reach
   the 7th and 8th too, and the party check that runs before every save.
 - [BG2 HD Visual Project](https://github.com/Gaurox/BG2-HD-Visual-Project) by Gaurox (MIT). Our HD art started from its
   recipe: SeedVR2 7B for the maps, the upscaler settings, cutting maps into overlapping pieces, and rebuilding the map files.
@@ -258,7 +271,7 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   cooperation.
 - [BG2RadarOverlay](https://github.com/tapahob/BG2RadarOverlay) by tapahob (Aleksandra Lukianchenko, MIT). The spell area
   preview is its idea, and so are the darkened surroundings, the glowing rim and marking who gets hit.
-- [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle (MIT). The multiplayer prototype's menus, lobby
+- [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle (MIT). The multiplayer test's menus, lobby
   screens and crash fixes come from it.
 - [IE AutoSpriter](https://github.com/Incrementis/IE-AutoSpriter-) by Incrementis, the Blender add-on that renders the
   character maker's hero sprites.

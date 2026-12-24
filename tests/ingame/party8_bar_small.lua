@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game test: with the 8-member party on, the classic bottom bar has eight places even when the party is smaller
+-- In-game test: with the big party on, the classic bottom bar has eight places even when the party is smaller
 -- (save 126: five members). Before, the bar kept the engine's six places until a 7th member joined. Empty places show
 -- the game's empty socket (PRTRTNO0/1); with PSTF_SHOT_DIR set, look at the bar in a shot.
 -- Run: tools\with_ini.ps1 -Set 'tbc.enabled=0' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\party8_bar_small.lua

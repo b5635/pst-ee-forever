@@ -36,6 +36,10 @@ local function replies()
 	for k, v in ipairs(dialogTable or {}) do
 		if v.marker ~= nil then out[#out + 1] = { marker = v.marker, text = getDialogEntryText(k) or '' } end
 	end
+	-- the replies the box has no room for wait behind its button (addDialogMessage in UI.MENU)
+	for _, v in ipairs(dialogOverflowTable or {}) do
+		if v.marker ~= nil then out[#out + 1] = { marker = v.marker, text = v.text or '' } end
+	end
 	return out
 end
 local function clickReply(word)
@@ -73,6 +77,7 @@ function pstfDlgTest()
 		for id in order:gmatch('[^,]+') do i = i + 1 ids[i] = tonumber(id) end
 		i = 0
 		for n in PSTF_PartyNames():gmatch('[^,]+') do i = i + 1 names[i] = n byName[n] = ids[i] end
+		while ids[#ids] == -1 do ids[#ids] = nil end -- free places (nine in all)
 		if #ids ~= 8 or ids[8] == -1 then return fail('need 8 members, have ' .. s) end
 		mourns = PSTF_FindActor('MFTree')
 		if not mourns or mourns == -1 then return fail('Mourns-for-Trees (MFTree) not in the area') end

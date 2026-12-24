@@ -272,6 +272,7 @@ struct State : Turn {
       double move_feet = 31;
       uint32_t effect_ticks = 75;
     } own;
+    bool mode_click = false;         // guest: our HUD button asked the host for the other mode (its sound plays when it comes)
     bool can_maneuver = false;       // the maneuver hooks are in on this PC
     std::map<int32_t, NetStance> stance;  // as last sent or received
     std::map<int32_t, NetStatus> status;  // other PCs' creatures
@@ -288,6 +289,7 @@ struct State : Turn {
   bool mode_key_down = false;
   int mode_request = -1;             // -1 none, else the mode asked for by the button/key/probe (taken on the tick)
   std::string mode_how;              // who asked (log)
+  bool mode_save = true;             // a guest's wish is not saved to the host's ini
   int mode_switches = 0;             // since install (probe PSTF_CombatMode)
   int mode_sounds = 0;               // enter/exit sounds the HUD button played (probe PSTF_CombatMode, 6th value)
   std::vector<int32_t> pre_select;   // party members selected when the fight started (SelectionAfterFight)
@@ -397,7 +399,7 @@ struct State : Turn {
     uint32_t until;
   };
   std::vector<Float> floats;
-  int party_max = 6;                 // [party] size: portrait slots (6 vanilla, 8 with the party module)
+  int party_max = 6;                 // [party] size: portrait slots (6 vanilla, 9 with the party module)
   std::unique_ptr<GameRes> res;      // game resources: icon sizes, spell icons/names (status icons)
   StatusSpans status_spans;          // first-seen length of each buff on each creature
   OrphanMap orphans;                 // parentless spell effects -> the spell they came with (status.h)
@@ -987,11 +989,23 @@ void HandBackOrders() {
 // cutscene does; turn-based lets the next scan start one if hostiles are near. The HUD reads it as Lua pstfTurnBased
 // (UpdateStatusHud, every frame).
 constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who` from pstfModeClick (hud.cpp)
+// The HUD button's own sound (not the key, the options panel or a probe): sounds\turn_based_enter|exit.wav.
+void ModeSound(bool on) {
+  if (g.sound_dir.empty()) return;
+  const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
+  const BOOL ok = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+  ++g.mode_sounds;
+  Log("tbc: combat mode sound %s (%s)", on ? "turn_based_enter.wav" : "turn_based_exit.wav", ok ? "playing" : "not played");
+}
 void SetTurnBased(bool on, const std::string& how, bool save) {
   if (net::Role() == NetRole::Guest) {
+    // The host's game switches for everybody; its next snapshot brings the change here (TakeHostRules).
     if (g.net.borrowed && on == g.turn_based) return;
-    Log("tbc: %s asked for %s: only the host switches", how.c_str(), on ? "turn-based" : "real time");
-    Say(Tx(T::tbc_host_mode));
+    net::NetWriter w(net::NetMsg::Mode);
+    w.U8(on ? 1 : 0);
+    const bool sent = net::Send(w.Bytes());
+    g.net.mode_click = sent && how == kModeButton;
+    Log("tbc: %s asked for %s: %s", how.c_str(), on ? "turn-based" : "real time", sent ? "the host is asked" : "nobody to ask");
     return;
   }
   if (on == g.turn_based) return;
@@ -1008,13 +1022,7 @@ void SetTurnBased(bool on, const std::string& how, bool save) {
   if (save && !SaveConfigValue("tbc.turn_based", on ? "1" : "0")) Log("tbc: combat mode not saved to pst_forever.ini");
   if (g.hud) engine::LuaDoString(on ? "pstfTurnBased = true" : "pstfTurnBased = false");  // the button now, not next tick
   Say(on ? Tx(T::tbc_mode_turn) : Tx(T::tbc_mode_real));
-  // The HUD button's own sound (not the key, the options panel or a probe): sounds\turn_based_enter|exit.wav.
-  if (how == kModeButton && !g.sound_dir.empty()) {
-    const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
-    const BOOL ok = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
-    ++g.mode_sounds;
-    Log("tbc: combat mode sound %s (%s)", on ? "turn_based_enter.wav" : "turn_based_exit.wav", ok ? "playing" : "not played");
-  }
+  if (how == kModeButton) ModeSound(on);
 }
 
 // The protagonist died and gets up (engine::InstallDeathHook, after CScreenWorld::StartDeath): the engine has
@@ -4669,7 +4677,8 @@ void OnTick(uint64_t frame) {
     if (g.mode_request >= 0) {
       const bool on = g.mode_request == 1;
       g.mode_request = -1;
-      SetTurnBased(on, g.mode_how, true);
+      SetTurnBased(on, g.mode_how, g.mode_save);
+      g.mode_save = true;
     }
   }
   uint32_t now = 0;
@@ -7050,7 +7059,7 @@ bool InstallTbc(const IniMap& ini) {
   g.swarm = IniBool(ini, "tbc.swarm", true);
   g.swarm_max = std::clamp(IniInt(ini, "tbc.swarm_max", kSwarmMax), 2, kSwarmMaxLimit);
   g.swarm_hp = std::clamp(IniInt(ini, "tbc.swarm_hp", kSwarmHpPercent), 0, 1000);
-  g.party_max = IniInt(ini, "party.size", 6) >= 8 && IniBool(ini, "party.enabled", false) ? 8 : 6;
+  g.party_max = engine::Party().max;  // the party module went in first
   {
     const int feet = IniInt(ini, "tbc.move_feet", 31);
     g.move_feet = feet > 0 ? feet : 31;

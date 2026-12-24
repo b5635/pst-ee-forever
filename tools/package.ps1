@@ -73,6 +73,12 @@ $ovr = Join-Path $stage 'override'
 New-Item -ItemType Directory -Force $ovr | Out-Null
 Get-ChildItem (Join-Path $root 'data\override') -File | ForEach-Object { Copy-Item $_.FullName $ovr }
 Copy-Item (Join-Path $root 'COPYING') (Join-Path $stage 'pst_forever\COPYING')
+# The notices of the MIT/BSD code in the DLL and the menus have to travel with it
+$lic = Join-Path $stage 'pst_forever\licenses'
+New-Item -ItemType Directory -Force $lic | Out-Null
+foreach ($d in Get-ChildItem (Join-Path $root 'third_party') -Directory) {
+  Get-ChildItem $d.FullName -Filter 'LICENSE*' -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $lic "$($d.Name).txt") }
+}
 @"
 pst_forever $Version for Planescape: Torment: Enhanced Edition (GOG 3.2.2.0, 64-bit)
 
@@ -82,7 +88,7 @@ Options: run pst_forever_config.exe in the game folder.
 Updating: unzip over the old version. Your settings in pst_forever\pst_forever.ini are kept;
 new options show up with their defaults.
 Remove: delete version.dll, pst_forever.dll, pst_forever_config.exe, the pst_forever folder
-and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP, and CONTAINR.2DA from 0.3.0 or older) from the game folder.
+and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP, PORTRT8.BMP, and CONTAINR.2DA from 0.3.0 or older) from the game folder.
 Log: pst_forever\logs\pst_forever.log.
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'pst_forever\README.txt')
 

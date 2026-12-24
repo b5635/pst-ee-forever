@@ -3,7 +3,7 @@
 #   New-MpSecond              makes (or refreshes) the second copy: big folders are junctions to the real game, loose files
 #                             hard links; engine.lua (own engine_name), the ini, logs, cache and Documents folder are its own
 #   Remove-MpSecond           takes it away again (junctions first, so nothing of the real game is touched)
-#   Start-Mp [-Only host]     [mp] enabled=1, [party] enabled=0, both in windows, same frame rate; starts host and client
+#   Start-Mp [-Only host]     [mp] enabled=1, [party] enabled=1 size=9, both in windows, same frame rate; starts host and client
 #   Send-Mp host 'lua ...'    runs Lua in that copy (env PSTF_CMD_DIR, src/modules/dev/remote.cpp), waits for its log line
 #   Get-MpValue host 'expr'   the value of a Lua expression, as text
 #   Wait-Mp host 'regex' [-Seconds N]    waits for a log line; throws when it does not come or the game closed
@@ -108,7 +108,7 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
   $hostLua = Join-Path $Mp.host.Home 'Baldur.lua'
   Copy-Item $hostIni "$MpOut\restore\pst_forever.ini"
   Copy-Item $hostLua "$MpOut\restore\Baldur.lua"
-  $want = @{ 'mp.enabled' = '1'; 'party.enabled' = '0' }
+  $want = @{ 'mp.enabled' = '1'; 'party.enabled' = '1'; 'party.size' = '9' }
   foreach ($k in $Ini.Keys) { $want[$k] = $Ini[$k] }
   $iniText = Edit-MpIni ([IO.File]::ReadAllText($hostIni)) $want
   $luaText = [IO.File]::ReadAllText($hostLua)

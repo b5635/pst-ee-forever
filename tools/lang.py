@@ -5,6 +5,9 @@
   python -I tools/lang.py check LANG        what LANG lacks, has extra, or breaks ({0} placeholders, syntax)
   python -I tools/lang.py update LANG       rewrite LANG in the English order: its texts kept, new ones added in
                                             English under an "// untranslated" line, removed ones dropped
+  python -I tools/lang.py aligned           all languages say what the English says now: record it (tools/lang_aligned.tsv).
+                                            Refuses while a language lacks a text. tests/tools/test_lang.py fails on
+                                            an English text that is new or changed since
   python -I tools/lang.py pseudo [--game DIR | --out DIR]
                                             a fake language (qps_PS: [Ŧëxŧ ŵïŧĥ àççëñŧš]) to see in game which texts
                                             go through the tables and that the fonts show accents
@@ -13,6 +16,7 @@ LANG is the game's language code (de_DE, fr_FR, ru_RU, ...). data/lang/en_US/str
 `pstf_tests --write-lang` from the code; do not edit it by hand.
 """
 import argparse
+import hashlib
 import os
 import re
 import sys
@@ -23,6 +27,10 @@ KEY = re.compile(r"[A-Za-z0-9_.\-]+")
 PLACEHOLDER = re.compile(r"\{\d\}")
 # Keys whose text must stay as the game itself writes it (the mod reads these words in the game's own messages).
 KEEP_IN_PSEUDO = ("engine.", "tbc.guard_match")
+
+# Words matched against the game's own text, not shown: a translation adds one only when the game's word needs it.
+OPTIONAL = ("tbc.guard_match", "engine.heal", "engine.casts")
+ALIGNED = os.path.join(ROOT, "tools", "lang_aligned.tsv")
 
 
 def parse_tra(text):
@@ -138,7 +146,7 @@ def problems(lang):
   """(missing keys, extra keys, [(key, why)] broken, parse errors) of LANG against English."""
   en, order = english()
   tr, _, errors = parse_tra(read(lang_path(lang)))
-  missing = [k for k in order if k not in tr]
+  missing = [k for k in order if k not in tr and k not in OPTIONAL]
   extra = [k for k in tr if k not in en]
   broken = []
   for k, v in tr.items():
@@ -146,6 +154,33 @@ def problems(lang):
       broken.append((k, "placeholders %s, English has %s" % (sorted(set(PLACEHOLDER.findall(v))),
                                                              sorted(set(PLACEHOLDER.findall(en[k]))))))
   return missing, extra, broken, errors
+
+
+def languages():
+  return sorted(d for d in os.listdir(LANG_DIR) if d != "en_US" and os.path.isdir(os.path.join(LANG_DIR, d)))
+
+
+def fingerprint(text):
+  return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def stale():
+  """Keys whose English text is new or changed since the translations were last brought in line."""
+  en, order = english()
+  was = dict(ln.split("\t") for ln in read(ALIGNED).splitlines() if ln and not ln.startswith("#"))
+  return [k for k in order if was.get(k) != fingerprint(en[k])]
+
+
+def cmd_aligned(a):
+  for l in languages():
+    missing, extra, broken, errors = problems(l)
+    if missing or extra or broken or errors:
+      sys.exit("lang: %s is not complete yet (python -I tools/lang.py check %s)" % (l, l))
+  en, order = english()
+  changed = stale() if os.path.exists(ALIGNED) else order
+  write(ALIGNED, "# English texts all translations are in line with (python -I tools/lang.py aligned)\n" +
+        "".join("%s\t%s\n" % (k, fingerprint(en[k])) for k in order))
+  print("lang: %d texts recorded as in line in every language: %s" % (len(changed), " ".join(changed[:20])))
 
 
 def cmd_new(a):
@@ -202,7 +237,7 @@ def cmd_update(a):
       out += "\n// ---- %s\n" % top
     if k in tr:
       out += tra_entry(k, tr[k])
-    else:
+    elif k not in OPTIONAL:
       out += "// untranslated\n" + tra_entry(k, en[k])
       added += 1
   write(path, out)
@@ -249,6 +284,7 @@ def main():
   s = sub.add_parser("check"); s.add_argument("lang"); s.add_argument("--show", type=int, default=20)
   s.set_defaults(fn=cmd_check)
   s = sub.add_parser("update"); s.add_argument("lang"); s.set_defaults(fn=cmd_update)
+  s = sub.add_parser("aligned"); s.set_defaults(fn=cmd_aligned)
   s = sub.add_parser("pseudo"); s.add_argument("--game"); s.add_argument("--out"); s.set_defaults(fn=cmd_pseudo)
   a = p.parse_args()
   sys.exit(a.fn(a) or 0)

@@ -15,6 +15,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <random>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -44,6 +45,7 @@
 #include "modules/chargen/chargen_screens.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/mp/mp_module.h"
+#include "modules/net/net_bus.h"
 
 namespace pstf::chargen {
 namespace {
@@ -240,13 +242,14 @@ void Spawn() {
   if (party.empty() || !engine::EvalAs(party[0], g.spawn)) Finish(false, "CreateCreature was refused");
 }
 
-// The character made at the main menu comes in once a game is under way: two seconds of the world running, no dialogue and
+// The character made at the main menu comes in once a game is under way: two seconds of the world running, no dialogue, no fight and
 // no cutscene (a new game begins with both).
 void Arrive() {
   if (!g.waiting) return;
   uint32_t t = 0;
   bool running = false;
-  const bool quiet = engine::WorldTime(&t, &running) && running && !engine::PartyIds().empty() && !engine::DialogActive() && !engine::CutsceneMode();
+  const bool quiet = engine::WorldTime(&t, &running) && running && !engine::PartyIds().empty() && !engine::DialogActive() && !engine::CutsceneMode() &&
+                     engine::VisibleBattleCounter() <= 0;
   const uint64_t ms = GetTickCount64();
   if (!quiet) g.quiet_since = 0;
   else if (!g.quiet_since) g.quiet_since = ms;
@@ -310,15 +313,19 @@ const char* Valid(const std::string& race, int cls, int face, const std::string&
   return CleanName(typed).empty() ? "no_name" : "";
 }
 
+// The engine is in battle in the area on screen (a turn-based fight keeps its battle counter up): nobody new comes in then.
+bool InFight() { return engine::VisibleBattleCounter() > 0; }
+
 // "" = on its way, otherwise the text key of the reason.
 const char* Create(const std::string& race, int cls, int face, const std::string& typed, const Build& build, bool announce,
                    std::string* line) {
   if (g.step != Step::Idle) return "busy";
+  if (InFight()) return "in_fight";
   if (const char* why = Valid(race, cls, face, typed, build); *why) return why;
   const auto r = std::find_if(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == race; });
   const std::string name = CleanName(typed);
   const auto party = engine::PartyIds();
-  if (party.empty() || static_cast<int>(party.size()) >= engine::Party().max) return "party_full";
+  if (party.empty() || static_cast<int>(party.size()) >= engine::Party().limit) return "party_full";
   engine::SpriteInfo at;
   if (!engine::GetSprite(party[0], &at)) return "busy";
   Announcement a;
@@ -349,9 +356,9 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   std::string spells;
   for (const auto& k : build.known) spells += (spells.empty() ? "knows " : ",") + k;
   for (size_t i = 0; i < build.memorised.size(); ++i) spells += (i ? "," : (spells.empty() ? "memorised " : ", memorised ")) + build.memorised[i];
-  Log("chargen: %s: %s, class %d, face %s, bought %d,%d,%d,%d,%d,%d, voice %d, level %d (%u XP), thief %d,%d,%d,%d%s%s, script name %s, file %s%s",
+  Log("chargen: %s: %s, class %d, face %s, abilities over 9 %d,%d,%d,%d,%d,%d, strength 18/%d, voice %d, level %d (%u XP), thief %d,%d,%d,%d%s%s, script name %s, file %s%s",
       name.c_str(), race.c_str(), cls, kFaces[face - 1].code, build.bought[0], build.bought[1], build.bought[2], build.bought[3],
-      build.bought[4], build.bought[5], build.voice, kStartLevel, static_cast<unsigned>(xp), build.thief[0], build.thief[1], build.thief[2],
+      build.bought[4], build.bought[5], build.extra, build.voice, kStartLevel, static_cast<unsigned>(xp), build.thief[0], build.thief[1], build.thief[2],
       build.thief[3], spells.empty() ? "" : ", ", spells.c_str(), g.script.c_str(), CreName(n).c_str(), announce ? ", announced to the other players" : "");
   if (announce) {
     *line = Announce(a);
@@ -420,13 +427,12 @@ int32_t ByScript(const std::string& script) {
   return -1;
 }
 
-// What Receive hands back: a chat line the host has to send now ("" = none), and whether it announces a character (else a change).
+// What Receive hands back: a line the host has to send now ("" = none).
 struct Reply {
   std::string line, name, why;  // why: a guest's character the host could not make, the reason's text key
-  bool custom = false;
 };
 
-// A chat line. Every player: another player's new character is written into the same file here; a change from the Customize screen is
+// A line from another player's game (NetMsg::Chargen, never in the chat). Every player: another player's new character is written into the same file here; a change from the Customize screen is
 // made here too. The host also takes the guests' asks: makes their character and announces it, makes their change and passes it on.
 Reply Receive(const std::string& line, bool hosting) {
   Reply out;
@@ -449,7 +455,7 @@ Reply Receive(const std::string& line, bool hosting) {
     if (id < 0) return Log("chargen: a guest customized %s, who is not here", script.c_str()), out;
     const char* why = Customize(id, c.race, g.lines.empty() ? 0 : c.voice);
     Log("chargen: a guest customized %s: %s", script.c_str(), *why ? why : "done, passed on");
-    if (!*why) out.line = AnnounceCustom(c), out.custom = true;
+    if (!*why) out.line = AnnounceCustom(c);
     return out;
   }
   if (line.find(kCustomMark) != std::string::npos) {
@@ -494,8 +500,8 @@ std::vector<std::string> Words(const std::string& s) {
   return out;
 }
 
-// PSTF_CgCreate(race id, class 1..4, face 1..16, name, str, dex, con, int, wis, cha bought[, other players: 1[, alignment 1..9,
-// five stars, voice 0..9[, thief points "locks,pockets,traps,stealth", known spells "SPWI107,..", memorised spells "SPWI107,.."]]])
+// PSTF_CgCreate(race id, class 1..4, face 1..16, name, str, dex, con, int, wis, cha over 9 (at least 21 together)[, other players: 1[, alignment 1..9,
+// five stars, voice 0..9[, thief points "locks,pockets,traps,stealth", known spells "SPWI107,..", memorised spells "SPWI107,.."[, the 18/xx 0..100]]]])
 // (what is left out is spent for you) -> "" or the reason's text key, the chat line that has to go to the other players now ("" = none).
 Build BuildArgs(engine::LuaState* L) {
   Build b;
@@ -504,6 +510,7 @@ Build BuildArgs(engine::LuaState* L) {
   for (int a = 0; a < kAbilities; ++a) b.bought[a] = static_cast<int>(engine::LuaNumberArg(L, 5 + a, 0));
   const int align = static_cast<int>(engine::LuaNumberArg(L, 12, 0));
   const std::string thief = engine::LuaStringArg(L, 19);
+  b.extra = std::clamp(static_cast<int>(engine::LuaNumberArg(L, 22, 0)), 0, kExtraMost);
   if (align) {
     b.align = align - 1;
     for (int i = 0; i < kSkills; ++i) b.stars[i] = static_cast<int>(engine::LuaNumberArg(L, 13 + i, 0));
@@ -544,7 +551,7 @@ int __cdecl LuaAsk(engine::LuaState* L) {
   a.race = engine::LuaStringArg(L, 1);
   a.face = static_cast<int>(engine::LuaNumberArg(L, 3, 0));
   a.name = CleanName(engine::LuaStringArg(L, 4));
-  const char* why = Valid(a.race, static_cast<int>(engine::LuaNumberArg(L, 2, 0)), a.face, a.name, a.build);
+  const char* why = InFight() ? "in_fight" : Valid(a.race, static_cast<int>(engine::LuaNumberArg(L, 2, 0)), a.face, a.name, a.build);
   const std::string line = *why ? "" : Ask(a);
   Log("chargen: %s asked of the host: %s", a.name.c_str(), *why ? why : "sent");
   engine::LuaPushString(L, why);
@@ -568,15 +575,22 @@ int __cdecl LuaVoice(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_CgReceive(chat line, hosting 1|0): every line that comes in -> the line the host sends now ("" = none), 'custom' or 'character',
-// that character's name, and why a guest's character could not be made ("" = it could, or none was asked for).
-int __cdecl LuaReceive(engine::LuaState* L) {
-  const Reply r = Receive(engine::LuaStringArg(L, 1), engine::LuaNumberArg(L, 2, 0) != 0);
-  engine::LuaPushString(L, r.line.c_str());
-  engine::LuaPushString(L, r.custom ? "custom" : "character");
-  engine::LuaPushString(L, r.name.c_str());
-  engine::LuaPushString(L, r.why.c_str());
-  return 4;
+// The other players' games get the line without a word in the chat.
+void SendLine(const std::string& line) {
+  if (!net::Send(net::PackLong(net::NetMsg::Chargen, line))) Log("chargen: nobody to send the line to");
+}
+void OnLine(int32_t, net::NetReader& r) {
+  std::string line;
+  if (!net::ReadLong(r, &line)) return;
+  const Reply said = Receive(line, net::Role() == net::NetRole::Host);
+  if (!said.why.empty())
+    engine::LuaDoString(("Infinity_DisplayString(pstfTx('cg.ask_failed', " + engine::LuaQuote(said.name) + ") .. ' ' .. pstfTx('cg." + said.why + "'))").c_str());
+  if (!said.line.empty()) SendLine(said.line);
+}
+// PSTF_CgSend(line): the line PSTF_CgCreate, CgAsk, CgCustomize or CgCustomAsk gave, to the other players.
+int __cdecl LuaSend(engine::LuaState* L) {
+  SendLine(engine::LuaStringArg(L, 1));
+  return 0;
 }
 
 // PSTF_CgOurs(id) -> 1 for one of our characters (0 otherwise), its look (the race id of a hero the screen offers, "" for another body)
@@ -644,7 +658,7 @@ int __cdecl LuaSheet(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_CgSpells() -> "RES,level,name text,description text;.." of the first and second level spells a new character can have that are
+// PSTF_CgSpells() -> "RES,level,name text,description text,icon;.." of the first and second level spells a new character can have that are
 // in this game (kWizardSpells, kPriestSpells): the creation screen's lists.
 int __cdecl LuaSpells(engine::LuaState* L) {
   static std::string list;
@@ -654,7 +668,9 @@ int __cdecl LuaSpells(engine::LuaState* L) {
       if (f.size() < 0x54 || std::memcmp(f.data(), "SPL ", 4) != 0) return;
       auto u32 = [&](size_t at) { return static_cast<uint32_t>(f[at] | f[at + 1] << 8 | f[at + 2] << 16 | static_cast<uint32_t>(f[at + 3]) << 24); };
       list += std::string(res) + "," + std::to_string(SpellLevel(res)) + "," + std::to_string(static_cast<int32_t>(u32(0x08))) + "," +
-              std::to_string(static_cast<int32_t>(u32(0x50))) + ";";
+              std::to_string(static_cast<int32_t>(u32(0x50))) + ",";
+      for (size_t at = 0x3A; at < 0x42 && f[at]; ++at) list += static_cast<char>(f[at]);
+      list += ";";
     };
     for (const char* x : kWizardSpells) add(x);
     for (const char* x : kPriestSpells) add(x);
@@ -664,7 +680,22 @@ int __cdecl LuaSpells(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_CgRoll(class 1..4) -> str, dex, con, int, wis, cha, the 18/xx: a fresh roll for the Abilities screen.
+int __cdecl LuaRoll(engine::LuaState* L) {
+  static std::mt19937 rng{std::random_device{}()};
+  const int cls = std::clamp(static_cast<int>(engine::LuaNumberArg(L, 1, 1)), 1, kClasses);
+  const Rolled r = RollAbilities(static_cast<Class>(cls - 1), [](int n) { return std::uniform_int_distribution<int>(1, n)(rng); });
+  for (int v : r.score) engine::LuaPushNumber(L, v);
+  engine::LuaPushNumber(L, r.extra);
+  return kAbilities + 1;
+}
+
 // PSTF_CgWait(1|0): a finished character waits for the next game, or no longer.
+int __cdecl LuaFight(engine::LuaState* L) {  // PSTF_CgFight() -> 1 while there is a fight: no new character then
+  engine::LuaPushNumber(L, InFight() ? 1 : 0);
+  return 1;
+}
+
 int __cdecl LuaWait(engine::LuaState* L) {
   g.waiting = engine::LuaNumberArg(L, 1, 0) != 0;
   g.quiet_since = 0;
@@ -817,9 +848,11 @@ bool InstallChargen(const IniMap& ini) {
   }
   dev::AddLuaFunction("PSTF_CgCreate", &LuaCreate);
   dev::AddLuaFunction("PSTF_CgVoice", &LuaVoice);
-  dev::AddLuaFunction("PSTF_CgReceive", &LuaReceive);
+  dev::AddLuaFunction("PSTF_CgSend", &LuaSend);
+  net::On(net::NetMsg::Chargen, &OnLine);
   dev::AddLuaFunction("PSTF_CgSheet", &LuaSheet);
   dev::AddLuaFunction("PSTF_CgWait", &LuaWait);
+  dev::AddLuaFunction("PSTF_CgFight", &LuaFight);
   dev::AddLuaFunction("PSTF_CgState", &LuaState);
   dev::AddLuaFunction("PSTF_CgItems", &LuaItems);
   dev::AddLuaFunction("PSTF_CgOurs", &LuaOurs);
@@ -827,6 +860,7 @@ bool InstallChargen(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_CgAsk", &LuaAsk);
   dev::AddLuaFunction("PSTF_CgCustomAsk", &LuaCustomAsk);
   dev::AddLuaFunction("PSTF_CgSpells", &LuaSpells);
+  dev::AddLuaFunction("PSTF_CgRoll", &LuaRoll);
   engine::AddMenuTransform(&Transform);
   // The screen offers the heroes only; the other bodies stay for the host's own calls and the tests.
   std::vector<Race> offered;

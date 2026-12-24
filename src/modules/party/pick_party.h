@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Reform Party with 8 (pure, no engine): the UI.MENU menu 'WORLD_PICKPARTY' has six portrait slots, index 0..5 into
+// Reform Party with the big party (pure, no engine): the UI.MENU menu 'WORLD_PICKPARTY' has six portrait slots, index 0..5 into
 // CScreenWorld's pick list (the party but the Nameless One, then whoever wants to join: +0xAC8, room for 10 ids, count
 // +0xAF0; lin CScreenWorld::ResetPickParty 428F80, GetPickPartyCharacterId 42B460, RemovePickPartyCharacterId 42B510
-// compares all 10). An 8-member party has seven others, so the seventh could be neither seen nor removed there.
-// PickPartyLayout keeps the engine's six slot positions exactly where the menu's art, help text and confirm panel
-// expect them (252 334 417 501 585 669, the engine's own spacing) and adds slots 6.. by continuing its last step
-// (84) to the right; the Remove/Done buttons then move right of the row by the engine's own gap, the menu grows
-// to hold them, and the confirm panel / help text stretch to cover the row. Seven slots: the seven companions.
-// The Nameless One is never in the list, and with every companion in the party nobody is left to ask to join, so
-// an eighth (joiner) slot would always stand empty.
+// compares all 10). A party of nine has eight others, and somebody may be asking to join: nine slots.
+// PickPartyLayout adds slots 6..8 and names every item; the menu's own Lua (pstfPickLayout, each frame) places them: seven
+// places, more once the list is longer. Where the screen is wide enough the slots keep the engine's size and spacing (its last
+// step, 84 px, goes on to the right) and the Remove/Done buttons, the confirm panel and the texts follow the row by the engine's own gap.
+// On a narrower screen the row ends beside the buttons and the slots shrink to fit, in their own shape.
 #pragma once
 
 #include <cstddef>
@@ -17,28 +15,57 @@
 
 namespace pstf::party {
 
-// The engine's six slot labels: label x, its button 2 px right, at the engine's own x (82-84 px apart).
-constexpr int kPickMaxSlots = 8, kPickButtonDx = 2, kPickSlotW = 80;
-constexpr int kPickEngineX[6] = {252, 334, 417, 501, 585, 669};
-// The extra slots continue the engine's last step (669 - 585 = 84) to the right.
-constexpr int kPickExtraStep = 84;
-// The engine's own gap between the row's end and the buttons (845 - 749), and the menu's right margin
-// (1024 - 845 - 145 = 34). With a 7th/8th slot the row ends further right, so the buttons, the menu's width,
-// the confirm panel and the help text all follow the row instead of the other way round: the old layout
-// re-stretched the whole row leftwards (uniform 83 px, right-aligned at 827), which left the six engine slots
-// off the positions the menu is drawn for and pushed the extra slot against the buttons.
-constexpr int kPickGap = 96, kPickButtonW = 145, kPickMenuRightMargin = 34;
+constexpr int kPickMaxSlots = 9, kPickMinPlaces = 7;
 
-// Slot k's label x: the engine's own for 0..5, then continued right past the last one (753, 837).
-constexpr int PickSlotX(int slot, int slots) {
-  (void)slots;
-  return slot < 6 ? kPickEngineX[slot] : kPickEngineX[5] + kPickExtraStep * (slot - 5);
-}
-// The row's right edge, the button x and the menu's width for `slots` slots (the vanilla six-slot menu
-// reproduces itself: 749, 845, 1024).
-constexpr int PickRowEnd(int slots) { return PickSlotX(slots - 1, slots) + kPickSlotW; }
-constexpr int PickButtonX(int slots) { return PickRowEnd(slots) + kPickGap; }
-constexpr int PickMenuW(int slots) { return PickButtonX(slots) + kPickButtonW + kPickMenuRightMargin; }
+// PSTF_MoveItem takes an item's click shape along; the menu is 1024 px wide, centred, so x may lie outside it.
+inline constexpr const char* kPickLua = R"LUA(
+pstfPickKey = nil
+function pstfPickPlaces()
+	local n = 7
+	for k = 7, 8 do
+		if worldScreen:GetPickPartyCharacterId(k) ~= -1 then n = k + 1 end
+	end
+	return n
+end
+function pstfPickShown(k) return k < pstfPickPlaces() end
+-- n places on a screen sw wide: the row's left edge, the step from slot to slot, a slot's width and height, the buttons' x
+function pstfPickRow(n, sw)
+	local x = {252, 334, 417, 501, 585, 669}
+	local last = x[6] + 84 * (n - 6)          -- the engine's own spacing goes on
+	local w = last + 80 + 96 + 145 + 34       -- its gap to the buttons, their width, its right margin
+	local v = math.min(w, sw)
+	local left = math.floor(512 - v / 2)
+	if v == w then return left + 252, (last - 252) / (n - 1), 80, 63, left + w - 179 end
+	local bx = left + v - 179
+	local step = math.min(84, (bx - 12 - (left + 252) + 4) / n)
+	local sw1 = math.floor(step) - 4
+	return left + 252, step, sw1, math.floor(63 * sw1 / 80 + 0.5), bx
+end
+function pstfPickLayout()
+	local sw = Infinity_GetScreenSize()
+	local n = pstfPickPlaces()
+	local key = sw .. ' ' .. n
+	if key == pstfPickKey then return false end
+	pstfPickKey = key
+	local put = PSTF_MoveItem or Infinity_SetArea
+	local x0, step, w, h, bx = pstfPickRow(n, sw)
+	local y = 5 + math.floor((63 - h) / 2)
+	for k = 0, 8 do
+		if k < n then
+			local x = x0 + math.floor(k * step + 0.5)
+			put('pstfPickBg' .. k, x, y, w, h)
+			put('pstfPickPic' .. k, x + 2, y + 2, w - 4, h - 4)
+		end
+	end
+	local stop = x0 + math.floor((n - 1) * step + 0.5) + w
+	for i = 1, 4 do put('pstfPickBtn' .. i, bx, i % 2 == 1 and 3 or 40, 145, 39) end
+	local mid = math.floor((x0 + stop) / 2)
+	put('pstfPickPanel', x0 - 12, 1, stop + 8 - (x0 - 12), 83)
+	put('pstfPickHelp', mid - 293 + 8, 72, 586, 10)
+	put('pstfPickSure', mid - 254 - 2, 7, 508, 73)
+	return false
+end
+)LUA";
 
 namespace pick_detail {
 
@@ -91,128 +118,75 @@ inline std::vector<Item> Items(const std::string& s, size_t open, size_t close) 
   return out;
 }
 
-// The item's "area a b c d" line gets its `field`-th number replaced by `value` (0 = x, 2 = width); false if the
-// item has no area or the field is past its last number.
-inline bool SetAreaField(std::string& item, int field, int value) {
-  const size_t a = item.find("area ");
-  if (a == std::string::npos) return false;
-  size_t p = a + 5;
-  for (int f = 0; f <= field;) {
-    while (p < item.size() && item[p] == ' ') ++p;
-    if (p >= item.size()) return false;
-    const size_t from = p;
-    if (item[p] == '-') ++p;
-    const size_t d0 = p;
-    while (p < item.size() && item[p] >= '0' && item[p] <= '9') ++p;
-    if (p == d0) return false;
-    if (f == field) {
-      item.replace(from, p - from, std::to_string(value));
-      return true;
-    }
-    ++f;
-  }
-  return false;
-}
-
-inline bool SetAreaX(std::string& item, int x) { return SetAreaField(item, 0, x); }
-
 inline void ReplaceAll(std::string& s, const std::string& from, const std::string& to) {
   for (size_t at = s.find(from); at != std::string::npos; at = s.find(from, at + to.size())) s.replace(at, from.size(), to);
 }
 
 }  // namespace pick_detail
 
-// `ui` = UI.MENU; `slots` = portrait slots wanted (the companions: the Nameless One is never in the list). Returns `ui` unchanged (and `why`) when the menu is not the engine's six-slot one or `slots` <= 6.
-inline std::string PickPartyLayout(const std::string& ui, int slots, std::string* why) {
+// UI.MENU with nine slots in Reform Party, or `ui` itself (and *why set) when the menu is not the engine's six-slot one.
+inline std::string PickPartyLayout(const std::string& ui, std::string* why) {
   using namespace pick_detail;
   auto fail = [&](const char* w) {
     if (why) *why = w;
     return ui;
   };
-  if (slots <= 6) return fail("six slots or fewer: the engine's menu");
-  if (slots > kPickMaxSlots) return fail("more than eight slots do not fit left of the buttons");
   const size_t name = ui.find("name 'WORLD_PICKPARTY'");
   if (name == std::string::npos) return fail("no WORLD_PICKPARTY menu");
   const size_t open = ui.rfind('{', name);
   const size_t close = open == std::string::npos ? std::string::npos : MatchBrace(ui, open);
   if (close == std::string::npos || close < name) return fail("WORLD_PICKPARTY braces do not match");
+  const std::string own = ui.substr(open, close - open);
+  if (own.find("GetPickPartyPortrait(6)") != std::string::npos) return fail("the menu already has a seventh slot");
+  if (own.find("size 1024 85") == std::string::npos) return fail("the menu has no size line");
   const std::vector<Item> items = Items(ui, open, close);
-  // slot k = its label (getPickBackground(k)) and its button (GetPickPartyPortrait(k)), in that order
-  std::vector<int> label(6, -1), button(6, -1);
-  for (size_t i = 0; i < items.size(); ++i) {
-    const std::string t = ui.substr(items[i].begin, items[i].end - items[i].begin);
+  auto named = [](const std::string& t, const std::string& n, const std::string& more = "") {
+    const size_t brace = t.find('{');
+    return t.substr(0, brace + 1) + "\n\t\tname \"pstfPick" + n + "\"" + more + t.substr(brace + 1);
+  };
+  std::string out, label5, button5;
+  size_t at = 0;
+  int labels = 0, buttons = 0, shrt = 0;
+  for (const Item& it : items) {
+    std::string t = ui.substr(it.begin, it.end - it.begin);
+    out += ui.substr(at, it.begin - at);
+    if (!at) out += "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfPickLayout()\"\n\t}\n";
+    at = it.end;
+    bool last = false;
     for (int k = 0; k < 6; ++k) {
       const std::string n = "(" + std::to_string(k) + ")";
-      if (t.find("getPickBackground" + n) != std::string::npos) label[k] = static_cast<int>(i);
-      if (t.find("GetPickPartyPortrait" + n) != std::string::npos) button[k] = static_cast<int>(i);
-    }
-    if (t.find("GetPickPartyPortrait(6)") != std::string::npos) return fail("the menu already has a seventh slot");
-  }
-  for (int k = 0; k < 6; ++k)
-    if (label[k] < 0 || button[k] < 0) return fail("a slot's label or button is missing");
-  // The row follows the engine's own positions; everything the row pushes out (buttons, menu width, confirm
-  // panel, help text) moves with it, all-or-nothing so a menu nobody can parse stays untouched.
-  const int rowEnd = PickRowEnd(slots), buttonX = PickButtonX(slots), menuW = PickMenuW(slots);
-  const int rowCenter = (kPickEngineX[0] + rowEnd) / 2;
-  std::vector<std::string> out_t(items.size());
-  bool sizeDone = false;
-  int shrt = 0, reconf = 0, help = 0, confirm = 0;
-  for (size_t i = 0; i < items.size(); ++i) {
-    std::string t = ui.substr(items[i].begin, items[i].end - items[i].begin);
-    for (int k = 0; k < 6; ++k) {
-      if (static_cast<int>(i) == label[k] && !SetAreaX(t, PickSlotX(k, slots))) return fail("a label has no area");
-      if (static_cast<int>(i) == button[k] && !SetAreaX(t, PickSlotX(k, slots) + kPickButtonDx)) return fail("a button has no area");
-    }
-    if (t.find("bam SHRTBUTT") != std::string::npos) {
-      if (!SetAreaField(t, 0, buttonX)) return fail("a button has no area");
-      ++shrt;
-    }
-    if (t.find("REFCONF") != std::string::npos) {
-      if (!SetAreaField(t, 2, rowEnd + 8 - 240)) return fail("the confirm panel has no area");
-      ++reconf;
-    }
-    if (t.find("REFORM_HELP_NORMAL") != std::string::npos) {
-      if (!SetAreaField(t, 0, rowCenter + 8 - 293)) return fail("the help text has no area");
-      ++help;
-    }
-    if (t.find("CONFIRM_REMOVE_NORMAL") != std::string::npos) {
-      if (!SetAreaField(t, 0, rowCenter - 2 - 254)) return fail("the confirm text has no area");
-      ++confirm;
-    }
-    out_t[i] = t;
-  }
-  // the buttons are the engine's; the confirm panel and the two texts are where the engine puts them, a menu
-  // without them has nothing to re-center and the slots still move
-  if (!shrt) return fail("the menu has no SHRTBUTT button");
-  std::string out;
-  size_t at = 0;
-  for (size_t i = 0; i < items.size(); ++i) {
-    std::string pre = ui.substr(at, items[i].begin - at);
-    if (i == 0) {  // WORLD_PICKPARTY's own size line, between its '{' (open) and its first item; menus before it keep theirs
-      const std::string from = "size 1024 85";
-      const size_t own = pre.find(from, open - at);
-      if (own == std::string::npos) return fail("the menu has no size line");
-      pre.replace(own, from.size(), "size " + std::to_string(menuW) + " 85");
-      sizeDone = true;
-    }
-    out += pre;
-    out += out_t[i];
-    at = items[i].end;
-    if (static_cast<int>(i) == button[5]) {
-      const std::string l5 = ui.substr(items[label[5]].begin, items[label[5]].end - items[label[5]].begin);
-      const std::string b5 = ui.substr(items[button[5]].begin, items[button[5]].end - items[button[5]].begin);
-      for (int k = 6; k < slots; ++k) {
-        std::string l = l5, b = b5;
-        ReplaceAll(l, "(5)", "(" + std::to_string(k) + ")");
-        ReplaceAll(b, "(5)", "(" + std::to_string(k) + ")");
-        if (!SetAreaX(l, PickSlotX(k, slots))) return fail("a label has no area");
-        if (!SetAreaX(b, PickSlotX(k, slots) + kPickButtonDx)) return fail("a button has no area");
-        out += l + b;
+      if (t.find("getPickBackground" + n) != std::string::npos) {
+        if (k == 5) label5 = t;
+        t = named(t, "Bg" + std::to_string(k)), ++labels;
+        break;
+      }
+      if (t.find("GetPickPartyPortrait" + n) != std::string::npos) {
+        if (k == 5) button5 = t, last = true;
+        t = named(t, "Pic" + std::to_string(k)), ++buttons;
+        break;
       }
     }
+    if (t.find("bam SHRTBUTT") != std::string::npos) t = named(t, "Btn" + std::to_string(++shrt));
+    else if (t.find("REFCONF") != std::string::npos) t = named(t, "Panel");
+    else if (t.find("REFORM_HELP_NORMAL") != std::string::npos) t = named(t, "Help");
+    else if (t.find("CONFIRM_REMOVE_NORMAL") != std::string::npos) t = named(t, "Sure");
+    out += t;
+    if (!last) continue;
+    for (int k = 6; k < kPickMaxSlots; ++k) {
+      const std::string n = std::to_string(k), shown = "\n\t\tenabled \"pstfPickShown(" + n + ")\"";
+      std::string l = label5, b = button5;
+      ReplaceAll(l, "(5)", "(" + n + ")");
+      ReplaceAll(b, "(5)", "(" + n + ")");
+      out += named(l, "Bg" + n, shown) + named(b, "Pic" + n, shown);
+    }
   }
+  if (labels != 6 || buttons != 6 || label5.empty()) return fail("a slot's label or button is missing");
+  if (shrt != 4) return fail("the menu does not have its four buttons");
   out.append(ui, at, std::string::npos);
-  if (!sizeDone) return fail("the menu has no size line");
+  // the Lua goes in front of the menu
+  const size_t head = out.rfind("menu", out.find("name 'WORLD_PICKPARTY'"));
+  if (head == std::string::npos || (head && out[head - 1] != '\n')) return fail("the menu's first line is not the engine's");
+  out.insert(head, "`" + std::string(kPickLua) + "`\n");
   if (why) why->clear();
   return out;
 }

@@ -18,14 +18,16 @@ constexpr int kSteps = 6;
 // no copy of them here. A class shows the game's whole line, its own CLASS FEATURES list too (the user's call, 2026-12-24, though that list
 // tells Icewind Dale's rules); our list (cg.feat_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA) is only for a line the game file
 // does not have. A few English phrases are changed (pstfCgFixes).
+constexpr int kBookSlots = 36, kMemorySlots = 12;  // the spell screens' frames
 constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices (there is no "None")
 
 inline std::string ScreensLua() {
   std::string m;
   m += R"LUA(pstfCgHub = {'class', 'alignment', 'abilities', 'skills', 'race', 'name'}
 pstfCgRefs = {title = 19233, intro = 68771, class = 68777, alignment = 68750, voice = 68787, skills = 68886, slot1 = 69259, slot2 = 69260,
-	classes = {68798, 68916, 68862, 68778}, aligns = {33657, 33929, 33950, 33927, 33948, 33951, 33928, 33949, 33952},
-	abilities = {18489, 18487, 18491, 18488, 18490, 1903}, points = 18492}
+	classes = {68798, 68916, 68862, 68778}, aligns = {33657, 33927, 33928, 33929, 33948, 33949, 33950, 33951, 33952},
+	abilities = {18489, 18487, 18491, 18488, 18490, 1903}, points = 18492,
+	book = 69328, memMage = 69425, memPriest = 69426, auto = 69108, bookAbout = 68774, memAbout = 68868}
 -- a line of the game's text
 -- The main menu has no game that fills in "he" and "his"; put back to nothing afterwards, so a game never sees ours. A blank line between
 -- paragraphs, as Icewind Dale has; lists stay together.
@@ -49,11 +51,17 @@ function pstfCgFixed(s, key) -- plain text, every place
 	end
 	return s
 end
-function pstfCgAboutClass(c) -- the game's own text; ours only where the game's file has no such line
-	local s = pstfCgRef(pstfCgRefs.classes[c])
-	if s ~= '' then return pstfCgFixed(s, 'class' .. c) end
-	return pstfTx('cg.' .. pstfCgClasses[c]) .. '\n\n' .. pstfTx('cg.features') .. '\n' .. pstfTx('cg.feat_' .. pstfCgClasses[c]) .. '\n\n' ..
-		pstfTx('cg.prime_requisite', pstfTx('cg.' .. pstfCgAbilities[pstfCgPrime[c]]))
+function pstfCgAboutClass(c) return pstfCgFixed(pstfCgRef(pstfCgRefs.classes[c]), 'class' .. c) end -- there in all its languages
+-- a button's or label's word in the game's own text (L_*.LUA); all capitals there: like the others here where that is safe to undo
+function pstfCgUi(key)
+	local s = getUiString(key)
+	if string.find(s, '[\128-\255%l]') then return s end
+	return string.sub(s, 1, 1) .. string.lower(string.sub(s, 2))
+end
+-- a line with <number> in it, its first paragraph (the others are about specialists and a button)
+function pstfCgCountRef(n, count)
+	Infinity_SetToken('number', tostring(count))
+	return (string.gsub(string.gsub(pstfCgRef(n), '\n.*', ''), '<number>', tostring(count)))
 end
 function pstfCgIntro() -- its first paragraph (the second is about importing), for a creation that starts with the class
 	return pstfCgFixed(string.gsub(pstfCgRef(pstfCgRefs.intro), '\n.*', ''), 'intro')
@@ -64,18 +72,27 @@ pstfCgMenus = {class = 'PSTF_CG_LIST', alignment = 'PSTF_CG_LIST', voice = 'PSTF
 	name = 'PSTF_CG_NAME'}
 -- The Skills step goes on with the class's own screens, as Baldur's Gate II's does for a character made at a higher level: a thief's
 -- thieving points, a mage's spells to know and then to memorise, a priest's to memorise.
-function pstfCgNextScreen(s)
-	if s == 'skills' then return ({nil, 'thief', 'known', 'memorise'})[pstfCg.cls] end
-	if s == 'known' then return 'memorise' end
+-- One screen for each spell level.
+function pstfCgNextScreen(s, level)
+	if s == 'skills' then return ({nil, 'thief', 'known', 'memorise'})[pstfCg.cls], 1 end
+	if s == 'known' or s == 'memorise' then
+		if level == 1 then return s, 2 end
+		if s == 'known' then return 'memorise', 1 end
+	end
 end
-function pstfCgPrevScreen(s)
-	if s == 'thief' or s == 'known' then return 'skills' end
-	if s == 'memorise' then return pstfCg.cls == 3 and 'known' or 'skills' end
+function pstfCgPrevScreen(s, level)
+	if s == 'thief' then return 'skills', 1 end
+	if s == 'known' or s == 'memorise' then
+		if level == 2 then return s, 1 end
+		if s == 'memorise' and pstfCg.cls == 3 then return 'known', 2 end
+		return 'skills', 1
+	end
 end
 pstfCgFromStart = false
 pstfCgWaiting = false
 -- the main screen
 function pstfCgOpen(start)
+	if start ~= true and not pstfCgMayOpen() then return end
 	pstfCg.msg = ''
 	pstfCgFromStart = start == true
 	if pstfCgWaiting then -- finished at the main menu, no game yet: it can still be changed
@@ -88,6 +105,9 @@ function pstfCgClose()
 	pstfCg.msg = ''
 	Infinity_PopMenu('PSTF_CHARGEN')
 end
+-- no new character while there is a fight
+function pstfCgMayOpen() return (PSTF_CgFight()) ~= 1 end
+function pstfCgButtonTip() return pstfCgMayOpen() and pstfTx('cg.button') or pstfTx('cg.in_fight') end
 function pstfCgHubText(i) return pstfTx('cg.step_' .. pstfCgHub[i]) end
 function pstfCgHubOn(i) return pstfCg.done + 1 == i end
 function pstfCgHubGo(i) if pstfCgHubOn(i) then pstfCgShow(pstfCgHub[i]) end end
@@ -97,7 +117,7 @@ function pstfCgForgetStep(i)
 	local f = pstfCgStart()
 	if s == 'class' then pstfCg.cls = f.cls end
 	if s == 'alignment' then pstfCg.align = f.align end
-	if s == 'abilities' then pstfCg.bought = f.bought end
+	if s == 'abilities' then pstfCg.bought, pstfCg.roll, pstfCg.extra, pstfCg.rolled, pstfCg.stored = f.bought, f.roll, f.extra, false, nil end
 	if s == 'skills' or s == 'class' then pstfCg.stars, pstfCg.thief, pstfCg.known, pstfCg.mem = f.stars, f.thief, f.known, f.mem end
 	if s == 'abilities' then pstfCg.mem = f.mem end -- wisdom gives a priest its slots
 	if s == 'race' then pstfCg.race = f.race pstfCg.voice = f.voice end
@@ -141,7 +161,7 @@ function pstfCgSummary()
 	if pstfCg.done >= 2 then add(pstfTx('cg.step_alignment') .. ': ' .. pstfCgNamed('align', pstfCg.align)) end
 	if pstfCg.done >= 3 then
 		add('')
-		for a = 1, 6 do add(pstfTx('cg.' .. pstfCgAbilities[a]) .. ': ' .. pstfCgFinal(a)) end
+		for a = 1, 6 do add(pstfTx('cg.' .. pstfCgAbilities[a]) .. ': ' .. pstfCgScore(a)) end
 	end
 	if pstfCg.done >= 4 then
 		add('')
@@ -166,17 +186,17 @@ function pstfCgSummary()
 	return table.concat(t, '\n')
 end
 -- a step's screen: Back puts everything back as it was when the screen opened, Done keeps it
-function pstfCgCopy(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
 -- what a screen of a step started with, one for each screen open in the step (Back goes to the one before)
-function pstfCgShow(screen, again)
+function pstfCgShow(screen, again, level)
 	if not again then
 		table.insert(pstfCg.keeps, {cls = pstfCg.cls, align = pstfCg.align, race = pstfCg.race, voice = pstfCg.voice, name = pstfCgName,
-			bought = pstfCgCopy(pstfCg.bought), stars = pstfCgCopy(pstfCg.stars), picked = pstfCgCopy(pstfCg.picked),
+			bought = pstfCgCopy(pstfCg.bought), roll = pstfCg.roll, extra = pstfCg.extra, rolled = pstfCg.rolled, stored = pstfCg.stored, stars = pstfCgCopy(pstfCg.stars), picked = pstfCgCopy(pstfCg.picked),
 			thief = pstfCgCopy(pstfCg.thief), known = pstfCgCopy(pstfCg.known), mem = pstfCgCopy(pstfCg.mem)})
 	end
 	pstfCg.screen = screen
 	pstfCg.about = 0
-	pstfCgSp.level, pstfCgSp.page, pstfCgSp.about = 1, 1, nil
+	pstfCgSp.level, pstfCgSp.about = level or 1, nil
+	if screen == 'abilities' and not pstfCg.rolled then pstfCgReroll() end
 	if screen == 'race' then pstfCuStart() end
 	Infinity_PushMenu(pstfCgMenus[screen])
 	if screen == 'name' then Infinity_FocusTextEdit('pstfCgNameEdit') end
@@ -194,24 +214,24 @@ function pstfCgBack()
 	pstfCg.cls, pstfCg.align, pstfCg.race, pstfCg.voice = k.cls, k.align, k.race, k.voice
 	pstfCg.bought, pstfCg.stars, pstfCg.picked, pstfCgName = k.bought, k.stars, k.picked, k.name
 	pstfCg.thief, pstfCg.known, pstfCg.mem = k.thief, k.known, k.mem
-	local back = pstfCgPrevScreen(pstfCgHide())
-	if back then pstfCgShow(back, true) end
+	pstfCg.roll, pstfCg.extra, pstfCg.rolled, pstfCg.stored = k.roll, k.extra, k.rolled, k.stored
+	local back, level = pstfCgPrevScreen(pstfCgHide(), pstfCgSp.level)
+	if back then pstfCgShow(back, true, level) end
 end
 function pstfCgMayDone()
 	local s = pstfCg.screen
 	if s == 'class' or s == 'alignment' then return pstfCg.picked[s] == true end
-	if s == 'abilities' then return pstfCgLeft() == 0 and pstfCgWhy() == '' end
+	if s == 'abilities' then return pstfCgLeft() == 0 and pstfCgFinal(pstfCgPrime[pstfCg.cls]) >= pstfCgRules.prime end
 	if s == 'skills' then return pstfCgStarsLeft() == 0 end
 	if s == 'thief' then return pstfCgThiefLeft() == 0 end
-	if s == 'known' then return pstfCgKnownLeft(1) == 0 and pstfCgKnownLeft(2) == 0 end
-	if s == 'memorise' then return pstfCgMemLeft(1) == 0 and pstfCgMemLeft(2) == 0 end
+	if s == 'known' or s == 'memorise' then return pstfCgSpellsToPick() == 0 end
 	if s == 'name' then return string.find(pstfCgName, '%S') ~= nil end
 	return s ~= ''
 end
 function pstfCgDone()
 	if not pstfCgMayDone() then return end
-	local next = pstfCgNextScreen(pstfCgHide())
-	if next then return pstfCgShow(next) end
+	local next, level = pstfCgNextScreen(pstfCgHide(), pstfCgSp.level)
+	if next then return pstfCgShow(next, false, level) end
 	pstfCg.keeps = {}
 	pstfCg.done = pstfCg.done + 1
 end
@@ -262,7 +282,7 @@ function pstfCgPointShown(i)
 end
 function pstfCgPointValue(i)
 	if pstfCgOn('thief') then return i <= #pstfCgThief.keys and tostring(pstfCg.thief[i]) or '' end
-	return pstfCgOn('abilities') and tostring(pstfCgFinal(i)) or ''
+	return pstfCgOn('abilities') and pstfCgScore(i) or ''
 end
 function pstfCgPipShown(i, n) return pstfCgOn('skills') and i <= #pstfCgSkills and pstfCgSkillRules[pstfCg.cls].most[i] >= n end
 function pstfCgPipLit(i, n) return (pstfCg.stars[i] or 0) >= n and 1 or 0 end
@@ -284,24 +304,15 @@ function pstfCgLess(i)
 	pstfCgAt(i)
 	if pstfCgOn('skills') then pstfCgForget(i) elseif pstfCgOn('thief') then pstfCgThiefLess(i) else pstfCgLower(i) end
 end
-function pstfCgTotalText() return pstfTx((pstfCgOn('skills') or pstfCgOn('thief')) and 'cg.slots' or 'cg.total') end
-function pstfCgTotal()
-	if pstfCgOn('skills') or pstfCgOn('thief') then return '' end
-	local n = 0
-	for a = 1, 6 do n = n + pstfCgFinal(a) end
-	return tostring(n)
-end
+function pstfCgTotalText() return pstfCgOn('abilities') and pstfCgUi('TOTAL_ROLL_NORMAL') .. ':' or pstfTx('cg.slots') end
+function pstfCgTotal() return pstfCgOn('abilities') and tostring(pstfCg.roll) or '' end
 function pstfCgPoints()
 	if pstfCgOn('thief') then return pstfCgThiefLeft() end
 	return pstfCgOn('skills') and pstfCgStarsLeft() or pstfCgLeft()
 end
 function pstfCgReset()
 	local f = pstfCgStart()
-	if pstfCgOn('skills') then pstfCg.stars = f.stars elseif pstfCgOn('thief') then pstfCg.thief = f.thief else pstfCg.bought = f.bought end
-end
-function pstfCgWhy()
-	if pstfCgOn('abilities') and pstfCgLeft() == 0 and pstfCgFinal(pstfCgPrime[pstfCg.cls]) < 9 then return pstfTx('cg.prime') end
-	return ''
+	if pstfCgOn('skills') then pstfCg.stars = f.stars elseif pstfCgOn('thief') then pstfCg.thief = f.thief end
 end
 function pstfCgPointsAbout()
 	local i = pstfCg.about
@@ -314,7 +325,7 @@ function pstfCgPointsAbout()
 	end
 	if i == 0 then return pstfCgRef(pstfCgRefs.points) end
 	return string.gsub(pstfCgFixed(pstfCgRef(pstfCgRefs.abilities[i]), 'ability' .. i), '%s+$', '') .. '\n\n' ..
-		pstfTx('cg.minimum', pstfCgRules.base + pstfCgRace().adj[i]) .. '\n' .. pstfTx('cg.maximum', pstfCgRules.buyMax + pstfCgRace().adj[i])
+		pstfTx('cg.minimum', pstfCgLowest(i) + pstfCgRace().adj[i]) .. '\n' .. pstfTx('cg.maximum', pstfCgRules.high + pstfCgRace().adj[i])
 end
 -- the look: the next one either way that can be of the chosen class, round the end
 function pstfCgTurn(by)
@@ -325,14 +336,15 @@ function pstfCgTurn(by)
 		if fits then return pstfCgPick('race', r) end
 	end
 end
--- The spell screens (PSTF_CG_SPELLS): a mage's spells to know, then a caster's to memorise, one spell level at a time, nine to a page.
--- The spells are the ones this game has (PSTF_CgSpells: resref, level, name and description text numbers).
-pstfCgSp = {level = 1, page = 1, about = nil}
+-- The spell screens (PSTF_CG_SPELLS), as Icewind Dale has them: first a mage's book, then what a caster memorises, a screen for each spell
+-- level: the icons in a grid on the left, a click picks one or puts it back, on the right what to do and then the clicked spell's text.
+-- The spells are the ones this game has (PSTF_CgSpells: resref, level, name and description text numbers, icon).
+pstfCgSp = {level = 1, about = nil}
 function pstfCgSpellList()
 	if pstfCgSpellCache == nil then
 		pstfCgSpellCache = {}
-		for res, lv, name, desc in string.gmatch(PSTF_CgSpells() or '', '([^,;]+),(%d+),(-?%d+),(-?%d+);') do
-			table.insert(pstfCgSpellCache, {res = res, level = tonumber(lv), name = tonumber(name), desc = tonumber(desc)})
+		for res, lv, name, desc, icon in string.gmatch(PSTF_CgSpells() or '', '([^,;]+),(%d+),(-?%d+),(-?%d+),([^,;]*);') do
+			table.insert(pstfCgSpellCache, {res = res, level = tonumber(lv), name = tonumber(name), desc = tonumber(desc), icon = icon})
 		end
 	end
 	return pstfCgSpellCache
@@ -369,64 +381,55 @@ function pstfCgSpellRows()
 	end
 	return t
 end
-function pstfCgSpellAt(i) return pstfCgSpellRows()[(pstfCgSp.page - 1) * 9 + i] end
-function pstfCgSpellShown(i) return pstfCgSpellAt(i) ~= nil end
-function pstfCgSpellText(i)
-	local r = pstfCgSpellAt(i)
-	if not r then return '' end
-	local n = pstfCg.screen == 'memorise' and pstfCgHas(pstfCg.mem, r) or 0
-	return pstfCgSpellName(r) .. (n > 0 and ' x' .. n or '')
+function pstfCgSpellBook() return pstfCg.screen == 'known' end
+function pstfCgSpellAt(i) return pstfCgSpellRows()[i] end
+function pstfCgSpellIcon(i)
+	local x = pstfCgSpellOf(pstfCgSpellAt(i))
+	return x and x.icon or ''
 end
+function pstfCgSpellTip(i)
+	local r = pstfCgSpellAt(i)
+	return r and pstfCgSpellName(r) or ''
+end
+function pstfCgSpellPicks() return pstfCgSpellBook() and pstfCg.known or pstfCg.mem end
+function pstfCgSpellsToPick() return pstfCgSpellBook() and pstfCgKnownLeft(pstfCgSp.level) or pstfCgMemLeft(pstfCgSp.level) end
 function pstfCgSpellLit(i)
 	local r = pstfCgSpellAt(i)
-	if not r then return 0 end
-	if pstfCg.screen == 'known' then return pstfCgHas(pstfCg.known, r) > 0 and 1 or 0 end
-	return pstfCgHas(pstfCg.mem, r) > 0 and 1 or 0
+	return r and pstfCgHas(pstfCgSpellPicks(), r) > 0 and 1 or 0
 end
--- to know: a click picks it or puts it back; to memorise: a click adds a copy while there is room
-function pstfCgSpellOk(i)
-	local r = pstfCgSpellAt(i)
-	if not r then return false end
-	if pstfCg.screen == 'known' then return pstfCgHas(pstfCg.known, r) > 0 or pstfCgKnownLeft(pstfCgSp.level) > 0 end
-	return pstfCgMemLeft(pstfCgSp.level) > 0
-end
+function pstfCgDrop(list, res) for k = #list, 1, -1 do if list[k] == res then table.remove(list, k) end end end
 function pstfCgSpellPick(i)
 	local r = pstfCgSpellAt(i)
 	if not r then return end
 	pstfCgSp.about = r
-	if not pstfCgSpellOk(i) then return end
-	if pstfCg.screen == 'memorise' then return table.insert(pstfCg.mem, r) end
-	if pstfCgHas(pstfCg.known, r) > 0 then
-		for k = #pstfCg.known, 1, -1 do if pstfCg.known[k] == r then table.remove(pstfCg.known, k) end end
-		for k = #pstfCg.mem, 1, -1 do if pstfCg.mem[k] == r then table.remove(pstfCg.mem, k) end end
-	else
-		table.insert(pstfCg.known, r)
+	if pstfCgSpellLit(i) == 1 then
+		pstfCgDrop(pstfCgSpellPicks(), r)
+		if pstfCgSpellBook() then pstfCgDrop(pstfCg.mem, r) end
+	elseif pstfCgSpellsToPick() > 0 then
+		table.insert(pstfCgSpellPicks(), r)
 	end
 end
-function pstfCgSpellReset()
-	local list = pstfCg.screen == 'known' and pstfCg.known or pstfCg.mem
-	for k = #list, 1, -1 do if pstfCgSpellLevel(list[k]) == pstfCgSp.level then table.remove(list, k) end end
-	if pstfCg.screen == 'known' then pstfCg.mem = {} end
+-- the rest of the book: good ones to begin with, then whatever comes next
+pstfCgGood = {'SPWI107', 'SPWI105', 'SPWI102', 'SPWI101', 'SPWI207', 'SPWI215', 'SPWI216'}
+function pstfCgSpellAuto()
+	local function take(r)
+		if pstfCgSpellsToPick() > 0 and pstfCgSpellOf(r) and pstfCgSpellLevel(r) == pstfCgSp.level and pstfCgHas(pstfCg.known, r) == 0 then table.insert(pstfCg.known, r) end
+	end
+	for _, r in ipairs(pstfCgGood) do take(r) end
+	for _, r in ipairs(pstfCgSpellRows()) do take(r) end
 end
-function pstfCgSpellLevelText() return pstfTx('cg.spell_level', pstfCgSp.level == 1 and 2 or 1) end
-function pstfCgSpellOtherLevel() pstfCgSp.level, pstfCgSp.page = 3 - pstfCgSp.level, 1 end
-function pstfCgSpellPages() return math.max(1, math.ceil(#pstfCgSpellRows() / 9)) end
-)LUA";
-  m += R"LUA(function pstfCgSpellMore() pstfCgSp.page = pstfCgSp.page % pstfCgSpellPages() + 1 end
-function pstfCgSpellTitle() return pstfTx('cg.step_' .. pstfCg.screen) .. ': ' .. pstfTx('cg.spell_level', pstfCgSp.level) end
+function pstfCgPickForMe() return (string.gsub(pstfCgRef(pstfCgRefs.auto), '^%l', string.upper)) end
+function pstfCgSpellTitle()
+	local n = pstfCgSpellBook() and pstfCgRefs.book or pstfCg.cls == 3 and pstfCgRefs.memMage or pstfCgRefs.memPriest
+	return pstfCgRef(n) .. ': ' .. pstfCgUi('LEVEL_LABEL') .. ' ' .. pstfCgSp.level
+end
 function pstfCgSpellAbout()
-	local t
-	if pstfCg.screen == 'known' then
-		t = pstfTx('cg.known_about', pstfCgKnownMost[3][1], pstfCgKnownMost[3][2], pstfCgKnownLeft(1), pstfCgKnownLeft(2))
-	else
-		t = pstfTx('cg.memorise_about', pstfCgSlots(1), pstfCgSlots(2), pstfCgMemLeft(1), pstfCgMemLeft(2))
-	end
 	local x = pstfCgSp.about and pstfCgSpellOf(pstfCgSp.about)
-	if x then
-		local d = x.desc >= 0 and Infinity_FetchString(x.desc) or ''
-		t = t .. '\n\n' .. pstfCgSpellName(x.res) .. (d ~= '' and '\n\n' .. d or '')
-	end
-	return t
+	if x then return x.desc >= 0 and Infinity_FetchString(x.desc) or pstfCgSpellName(x.res) end
+	if not pstfCgSpellBook() then return pstfCgCountRef(pstfCgRefs.memAbout, pstfCgSlots(pstfCgSp.level)) end
+	local n = pstfCgKnownMost[3][pstfCgSp.level]
+	local s = pstfCgCountRef(pstfCgRefs.bookAbout, n)
+	return s ~= '' and s or pstfTx('cg.known_about', n) -- not there in every language
 end
 -- Customize: the record screen's button for our characters, in place of Biography. Only the appearance and the voice set change. Any player
 -- can change any of them; a guest's change is made by the host's game, which passes it on.
@@ -452,13 +455,12 @@ function pstfCuTurn(by)
 	local n = #pstfCgRaces
 	if n == 0 then return end
 	pstfCu.msg = ''
-	if pstfCu.creating then -- the next one either way that can be of the chosen class; a woman's look brings a woman's voice
-		local was = pstfCgRaces[pstfCu.race]
+	if pstfCu.creating then -- the next one either way that can be of the chosen class; it brings its own voice, which can be changed after
 		for i = 1, n do
 			local r = (pstfCu.race - 1 + by * i) % n + 1
 			if (pstfCg.cls == 1 or not pstfCgRaces[r].fighter) and (pstfCg.cls < 3 or pstfCgRaces[r].casts) then
 				pstfCu.race = r
-				if pstfCgRaces[r].woman ~= was.woman and pstfCu.voice ~= pstfCgNoVoice then pstfCu.voice = pstfCgRaces[r].woman and pstfCgMen + 1 or 1 end
+				if pstfCu.voice ~= pstfCgNoVoice then pstfCu.voice = pstfCgRaces[r].voice end
 				return
 			end
 		end
@@ -470,10 +472,6 @@ function pstfCuDoll()
 	local r = pstfCuLook()
 	if not r then return '' end
 	return r.own and ('IVP' .. r.own .. 'LF') or r.doll
-end
-function pstfCuLookName()
-	local r = pstfCuLook()
-	return r and pstfTx('cg.race_' .. r.id) or pstfTx('cg.custom_as_is')
 end
 function pstfCuRowShown(i) return i <= pstfCgVoices end
 function pstfCuRowText(i) return pstfCuRowShown(i) and pstfCgNamed('voice', i) or '' end
@@ -506,7 +504,7 @@ function pstfCuDone()
 			pstfCu.msg = pstfTx('cg.' .. why)
 			return
 		end
-		if line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.custom_ask') .. ' ' .. line, false) end
+		if line ~= nil and line ~= '' then PSTF_CgSend(line) end
 		return pstfCuClose()
 	end
 	local why, line = PSTF_CgCustomize(pstfCu.id, race, voice)
@@ -514,7 +512,7 @@ function pstfCuDone()
 		pstfCu.msg = pstfTx('cg.' .. why)
 		return
 	end
-	if line ~= nil and line ~= '' and e:IsMultiplayer() then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true) end
+	if line ~= nil and line ~= '' and e:IsMultiplayer() then PSTF_CgSend(line) end
 	pstfCuClose()
 end
 `
@@ -601,8 +599,8 @@ inline std::string ScreensMenu() {
     m += "\ttext\n\t{\n\t\tname \"pstfCg_name_" + n(i) + "\"\n" + On(on) + Area(34, y, 180, 44) + "\t\ttext lua \"pstfCgPointName(" + n(i) +
          ")\"\n\t\ttext style \"label\"\n\t\ttext point 17\n\t\ttext align right center\n\t\taction \"pstfCgAt(" + n(i) + ")\"\n\t}\n";
     m += Label(226, y, 60, 44, "pstfCgPointValue(" + n(i) + ")", "center center", 20, on);
-    for (int k = 1; k <= 2; ++k)
-      m += "\tlabel\n\t{\n" + On("pstfCgPipShown(" + n(i) + ", " + n(k) + ")") + Area(226 + (k - 1) * 32, y + 8, 26, 28) + "\t\tbam PFCGPIP\n\t\tsequence 0\n\t\tframe lua \"pstfCgPipLit(" +
+    for (int k = 1; k <= 3; ++k)
+      m += "\tlabel\n\t{\n" + On("pstfCgPipShown(" + n(i) + ", " + n(k) + ")") + Area(222 + (k - 1) * 31, y + 8, 26, 28) + "\t\tbam PFCGPIP\n\t\tsequence 0\n\t\tframe lua \"pstfCgPipLit(" +
            n(i) + ", " + n(k) + ")\"\n\t}\n";
     m += Button("pstfCg_more_" + n(i), 322, y + 5, 44, 34, "PFCGPLUS", {}, "pstfCgMore(" + n(i) + ")", "pstfCgMayMore(" + n(i) + ")", on);
     m += Button("pstfCg_less_" + n(i), 372, y + 5, 44, 34, "PFCGMIN", {}, "pstfCgLess(" + n(i) + ")", "pstfCgMayLess(" + n(i) + ")", on);
@@ -610,23 +608,32 @@ inline std::string ScreensMenu() {
   m += Label(34, 418, 180, 44, "pstfCgTotalText()", "right center", 17);
   m += Label(226, 418, 60, 44, "pstfCgTotal()", "center center", 20);
   m += Label(320, 418, 98, 44, "tostring(pstfCgPoints())", "center center", 20);
-  m += Button("pstfCg_reset", 59, 486, 210, 42, "PFCGBTN", {"pstfTx('cg.reset')", 18}, "pstfCgReset()");
-  m += Label(34, 536, 390, 70, "pstfCgWhy()", "center center", 15);
+  m += Button("pstfCg_reset", 59, 486, 210, 42, "PFCGBTN", {"pstfTx('cg.reset')", 18}, "pstfCgReset()", "", "not pstfCgOn('abilities')");
+  m += Button("pstfCg_reroll", 59, 482, 210, 42, "PFCGBTN", {"pstfCgUi('REROLL_BUTTON')", 18}, "pstfCgReroll()", "", "pstfCgOn('abilities')");
+  m += Button("pstfCg_store", 59, 528, 210, 42, "PFCGBTN", {"pstfCgUi('STORE_BUTTON')", 18}, "pstfCgStore()", "", "pstfCgOn('abilities')");
+  m += Button("pstfCg_recall", 59, 574, 210, 42, "PFCGBTN", {"pstfCgUi('RECALL_BUTTON')", 18}, "pstfCgRecall()", "pstfCg.stored ~= nil",
+              "pstfCgOn('abilities')");
   m += Pane(450, 112, 372, 488, "pstfCgPointsAbout()");
   m += BackDone("pstfCgPoints", 860, 634);
   m += "}\n";
 
-  // The spells: a list of the level's spells on the left (nine to a page), the other level and the next page under it, what is left to
-  // pick and the last clicked spell's description on the right.
-  m += Menu("PSTF_CG_SPELLS", 860, 708, 150, "PFCGLIST");
+  // The spells: six by six frames for the book, three by four to memorise from; what is left to pick below, the text on the right.
+  m += Menu("PSTF_CG_SPELLS", 860, 708, 150, "PFCGSPEL");
   m += Title(60, 34, 740, 52, "pstfCgSpellTitle()");
-  for (int i = 1; i <= kListRows; ++i)
-    m += Button("pstfCg_spell_" + n(i), 34, 114 + (i - 1) * 40, 324, 36, "PFCGROW", {"pstfCgSpellText(" + n(i) + ")", 16}, "pstfCgSpellPick(" + n(i) + ")",
-                "pstfCgSpellOk(" + n(i) + ") or pstfCgSpellLit(" + n(i) + ") == 1", "pstfCgSpellShown(" + n(i) + ")", "lua \"pstfCgSpellLit(" + n(i) + ")\"");
-  m += Button("pstfCg_spell_level", 91, 486, 210, 42, "PFCGBTN", {"pstfCgSpellLevelText()", 17}, "pstfCgSpellOtherLevel()");
-  m += Button("pstfCg_spell_more", 91, 534, 210, 42, "PFCGBTN", {"pstfTx('cg.more_spells')", 17}, "pstfCgSpellMore()", "", "pstfCgSpellPages() > 1");
-  m += Button("pstfCg_spell_reset", 91, 582, 210, 42, "PFCGBTN", {"pstfTx('cg.reset')", 17}, "pstfCgSpellReset()");
-  m += Pane(390, 118, 436, 484, "pstfCgSpellAbout()");
+  const auto spell = [&](const std::string& name, const std::string& on, int i, int x, int y, int size) {
+    const std::string k = n(i), pic = on + " and pstfCgSpellAt(" + k + ") ~= nil";
+    m += Button("pstfCg_" + name + "_" + k, x, y, size, size, "PFCGSLOT", {}, "pstfCgSpellPick(" + k + ")", "", on, "lua \"pstfCgSpellLit(" + k + ")\"");
+    m.insert(m.size() - 3, "\t\ttooltip lua \"pstfCgSpellTip(" + k + ")\"\n");
+    const int in = size / 10;
+    m += "\tlabel\n\t{\n" + On(pic) + Area(x + in, y + in, size - 2 * in, size - 2 * in) + "\t\tbam lua \"pstfCgSpellIcon(" + k +
+         ")\"\n\t\tsequence 0\n\t\tframe 0\n\t\tignoreEvents\n\t}\n";
+  };
+  for (int i = 0; i < kBookSlots; ++i) spell("book", "pstfCgSpellBook()", i + 1, 44 + i % 6 * 62, 128 + i / 6 * 62, 54);
+  for (int i = 0; i < kMemorySlots; ++i) spell("mem", "not pstfCgSpellBook()", i + 1, 88 + i % 3 * 110, 130 + i / 3 * 96, 64);
+  m += Label(44, 548, 290, 44, "pstfCgUi('SPELLS_REMAINING_NORMAL')", "right center", 17);
+  m += Label(346, 548, 60, 44, "tostring(pstfCgSpellsToPick())", "center center", 20);
+  m += Pane(450, 118, 374, 424, "pstfCgSpellAbout()");
+  m += Button("pstfCg_spell_auto", 532, 556, 210, 42, "PFCGBTN", {"pstfCgPickForMe()", 17}, "pstfCgSpellAuto()", "pstfCgSpellsToPick() > 0", "pstfCgSpellBook()");
   m += BackDone("pstfCgSpells", 860, 634);
   m += "}\n";
 
@@ -641,8 +648,7 @@ inline std::string ScreensMenu() {
   m += Picture(480, 130, 256, 350, "lua \"pstfCuDoll()\"", "pstfCuDoll() ~= ''");
   m += Button("pstfCu_prev", 408, 257, 54, 96, "PFCGPREV", {}, "pstfCuTurn(-1)", "#pstfCgRaces > 0");
   m += Button("pstfCu_next", 754, 257, 54, 96, "PFCGNEXT", {}, "pstfCuTurn(1)", "#pstfCgRaces > 0");
-  m += Label(390, 490, 436, 40, "pstfCuLookName()", "center center", 18);
-  m += Label(400, 534, 416, 70, "pstfCuAbout()", "center center", 15);
+  m += Label(400, 500, 416, 100, "pstfCuAbout()", "center center", 15);
   m += Button("pstfCu_back", 860 / 2 - 210 - 8, 634, 210, 42, "PFCGBTN", {"pstfTx('cg.back')", 18}, "pstfCuClose()");
   m += Button("pstfCu_done", 860 / 2 + 8, 634, 210, 42, "PFCGBTN", {"pstfTx('cg.done')", 18}, "pstfCuDone()");
   m += "}\n";

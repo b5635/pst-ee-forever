@@ -2,9 +2,10 @@
 # M2 to M6 (docs/MULTIPLAYER_PLAN.md) in one session with two windows, about a minute:
 #   M2 host loads a save, client joins and gets a companion, both reach the same world   M3 the party changes area
 #   M4 the host saves   M5 double click on an inventory slot   M6 chat over the head in a fight   C1 a guest makes a character (-Hero: and customizes it)
+#   M7 the Players button on the options screen, the chat bar dragged, a guest pauses and resumes, nobody new during a fight
 # Needs New-MpSecond (mp_lib.ps1) and a deploy. Pictures and both logs in build\mp.
 #   tools\mp\test_play.ps1 [-Only M3,M4] [-Ini @{'smooth.interpolation'='0'}]
-param([string]$Save = '000000126', [string[]]$Only = @('M3', 'M4', 'M5', 'M6', 'C1'), [hashtable]$Ini = @{}, [switch]$Hero)  # -Hero: C1 makes the Sorceress (needs the heroes' art), else a tiefling
+param([string]$Save = '000000126', [string[]]$Only = @('M3', 'M4', 'M5', 'M7', 'M6', 'C1'), [hashtable]$Ini = @{ 'tbc.turn_based' = '0' }, [switch]$Hero)  # -Hero: C1 makes the Sorceress (needs the heroes' art), else a tiefling
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'mp_lib.ps1')
 . (Join-Path $MpRoot 'tools\game_lock.ps1')
@@ -20,7 +21,7 @@ function Step([string]$id, [scriptblock]$run) {
     if ($id -eq 'M2' -or "$_" -match 'crashed|closed by itself') { throw 'stop' }
   }
 }
-$members = "(function() local t = {}; for i = 0, 5 do local p = PSTF_PartyId(i); if p and p ~= -1 then t[#t + 1] = p end end; return table.concat(t, ' ') end)()"
+$members = "(function() local t = {}; for i = 0, 8 do local p = PSTF_PartyId(i); if p and p ~= -1 then t[#t + 1] = p end end; return table.concat(t, ' ') end)()"
 function Both([string]$expr) { (Get-MpValue host $expr), (Get-MpValue client $expr) }
 try {
   Step M2 {
@@ -41,9 +42,10 @@ try {
   Step C1 {
     # A guest makes a character: the host's game makes it and announces it, and it is in both windows with the same name, face and
     # abilities. With -Hero the guest then changes its look and voice on the Customize screen: the host's game makes that and passes it on.
-    $who = if ($Hero) { "'sorceress', 1, 15, 'Kaelith Moor', 9, 9, 3, 0, 0, 0, 8, 0, 2, 0, 2, 0, 7" } else { "'tiefling_f', 1, 2, 'Kaelith Moor', 9, 9, 3, 0, 0, 0" }
+    $who = if ($Hero) { "'sorceress', 1, 15, 'Kaelith Moor', 9, 9, 3, 0, 0, 0, 8, 1, 2, 0, 2, 0, 7" } else { "'tiefling_f', 1, 2, 'Kaelith Moor', 9, 9, 3, 0, 0, 0" }
     $why = Get-MpValue client "(pstfCgMake($who))"
     Check ($why -eq '') "the guest's ask: '$why'"
+    foreach ($w in 'host', 'client') { Send-Mp $w "local old = mpOnChatMessage; mpSeen = ''; function mpOnChatMessage(m) mpSeen = mpSeen .. m; return old(m) end" }
     Wait-MpTrue host "PSTF_CgState() == 'joined'" 15
     Start-Sleep 3
     $h, $c = Both $members
@@ -60,6 +62,8 @@ try {
       Check ($h -eq 'warlock 3' -and $h -eq $c) "the new look and voice in both windows: $h | $c"
       Save-MpShot client 'c1_customized_client'
     }
+    $h, $c = Both 'mpSeen'
+    Check (-not $h -and -not $c) "nothing about it in the chat: '$h' | '$c'"
   }
   Step M3 {
     # Each window moves the members it plays next to the exit; then a click on the exit, as a player's.
@@ -67,7 +71,7 @@ try {
     $xy = (Get-MpValue host "PSTF_Regions():match('$($reg -replace '-', '%-'):%a+:%-?%d+:%-?%d+:[^:]*:[^:]*:(%-?%d+,%-?%d+);')") -split ','
     $from = Get-MpValue host 'PSTF_AreaRes()'
     foreach ($w in 'host', 'client') {
-      Send-Mp $w "for i = 0, 5 do local p = PSTF_PartyId(i); if p and p ~= -1 then PSTF_EvalAs(p, ('JumpToPoint([%d.%d])'):format($($xy[0]) - 200 + 30 * i, $($xy[1]) + 140), 1) end end"
+      Send-Mp $w "for i = 0, 8 do local p = PSTF_PartyId(i); if p and p ~= -1 then PSTF_EvalAs(p, ('JumpToPoint([%d.%d])'):format($($xy[0]) - 200 + 30 * i, $($xy[1]) + 140), 1) end end"
     }
     Start-Sleep 2
     Send-Mp host "PSTF_CenterAt($($xy[0]), $($xy[1]))"
@@ -102,6 +106,40 @@ try {
     Send-Mp host "for _, m in ipairs{'ITEM_DESCRIPTION', 'POPUP_DETAILS'} do if mpOnStack(m) then Infinity_PopMenu(m) end end"
     Send-Mp host 'e:GetActiveEngine():OnLeftPanelButtonClick(3)'
     Start-Sleep 1
+  }
+  Step M7 {
+    $menus = "(Infinity_IsMenuOnStack('ESC_MENU') and 'options ' or '') .. (e:GetActiveEngine() == e:GetEngineWorld() and 'world' or 'else')"
+    # a guest pauses the game for both, and resumes it
+    foreach ($want in 'true', 'false') {
+      Send-Mp client 'worldScreen:TogglePauseGame(true)'; Start-Sleep 2
+      $h, $c = Both 'tostring(worldScreen:CheckIfPaused())'
+      Check ($h -eq $want -and $c -eq $want) "the guest toggles pause: paused $h | $c"
+    }
+    # the chat bar by its tab, with the mouse
+    $was = Get-MpValue host "table.concat({Infinity_GetArea('MP_CHAT_OVERLAY')}, ' ')"
+    Send-Mp host "local w = Infinity_GetScreenSize(); PSTF_Input(('move %d 21; wait 200; down 1; wait 100; move %d 121; wait 100; move %d 221; wait 100; up 1'):format(w - 420 + 268, w - 420 + 168, w - 420 + 68))"
+    Start-Sleep 2
+    $now = Get-MpValue host "mpChat.right .. ' ' .. mpChat.top .. ' ' .. table.concat({Infinity_GetArea('MP_CHAT_OVERLAY')}, ' ')"
+    Check ($now -like '320 200 -320 200*') "the chat bar dragged 200 px left and down: from $was to $now"
+    Save-MpShot host 'm7_chat_host'
+    # options screen, then Players
+    Send-Mp host 'e:GetActiveEngine():OnLeftPanelButtonClick(7)'; Start-Sleep 2
+    Save-MpShot host 'm7_options_host'
+    Check ((Get-MpValue host $menus) -like 'options*') 'the options screen is open'
+    Send-Mp host "local w, h = Infinity_GetScreenSize(); PSTF_Input(('move %d %d; wait 300; click 1'):format((w - 1024) / 2 + 942, (h - 768) / 2 + 119))"; Start-Sleep 2
+    Save-MpShot host 'm7_players_host'
+    $on = Get-MpValue host "tostring(mpOnStack('MULTIPLAYER'))"
+    Check ($on -match 'true|1') "Players opens the Players screen: $on"
+    Send-Mp host 'e:GetActiveEngine():SelectEngine(worldScreen)'; Start-Sleep 1
+    # a fight: the guest's ask is refused on its own screen
+    Send-Mp host 'PSTF_SetHp(PSTF_MakeEnemyNearest(), 500, 500)'
+    Send-Mp host "PSTF_EvalAs(PSTF_PartyId(0), 'Attack(NearestEnemyOf(Myself))', 1)"
+    Wait-MpTrue host 'PSTF_CgFight() == 1' 15
+    Wait-MpTrue client 'PSTF_CgFight() == 1' 15
+    foreach ($w in 'host', 'client') {
+      $why = Get-MpValue $w "(pstfCgMake('tiefling_f', 1, 2, 'Late Guest', 9, 9, 3, 0, 0, 0))"
+      Check ($why -eq 'in_fight') "no new character in a fight (${w}): '$why'"
+    }
   }
   Step M6 {
     # A real fight on the host: the Nameless One swings at the nearest creature, so his action queue is busy.

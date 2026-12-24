@@ -59,7 +59,7 @@ try {
   Start-MpWorld
   Start-Sleep 3
   Write-Host '-- L1'
-  $why = Get-MpValue client "(pstfCgMake('sorceress', 1, 15, 'Kaelith Moor', 9, 9, 3, 0, 0, 0, 8, 0, 2, 0, 2, 0, 7))"
+  $why = Get-MpValue client "(pstfCgMake('sorceress', 1, 15, 'Kaelith Moor', 9, 9, 3, 0, 0, 0, 8, 1, 2, 0, 2, 0, 7))"
   Check ($why -eq '') "the guest's ask: '$why'"
   Wait-MpTrue host "PSTF_CgState() == 'joined'" 15
   Same 'made' '* sorceress voice 7 * bar WMPSOR WMPSOR STPCLF *'
@@ -80,7 +80,7 @@ try {
   $foe = Get-MpValue host '(PSTF_MakeEnemyNearest())'
   foreach ($w in 'host', 'client') { Send-Mp $w "PSTF_SetHp($id, 500, 500)" }
   $x, $y = (Get-MpValue host "(function() local x, y = PSTF_SpritePos($id); return math.floor(x) .. ',' .. math.floor(y) end)()") -split ','
-  Send-Mp host "PSTF_EvalAs($foe, 'ChangeStat(Myself,THAC0,-10,SET)', 1)"
+  Send-Mp host "PSTF_SetHp($foe, 500, 500); PSTF_EvalAs($foe, 'ChangeStat(Myself,THAC0,-10,SET)', 1)"  # the party must not kill him first
   Start-Sleep 1
   Send-Mp host "PSTF_EvalAs($foe, 'JumpToPoint([$([int]$x - 40).$([int]$y + 10)])', 1)"
   Start-Sleep 1
@@ -96,7 +96,7 @@ try {
   $rx, $ry = (Get-MpValue host "PSTF_Regions():match('$($reg -replace '-', '%-'):%a+:%-?%d+:%-?%d+:[^:]*:[^:]*:(%-?%d+,%-?%d+);')") -split ','
   $from = Get-MpValue host 'PSTF_AreaRes()'
   foreach ($w in 'host', 'client') {
-    Send-Mp $w "for i = 0, 5 do local p = PSTF_PartyId(i); if p and p ~= -1 then PSTF_EvalAs(p, ('JumpToPoint([%d.%d])'):format($rx - 200 + 30 * i, $ry + 140), 1) end end"
+    Send-Mp $w "for i = 0, 8 do local p = PSTF_PartyId(i); if p and p ~= -1 then PSTF_EvalAs(p, ('JumpToPoint([%d.%d])'):format($rx - 200 + 30 * i, $ry + 140), 1) end end"
   }
   Start-Sleep 2
   Send-Mp host "PSTF_CenterAt($rx, $ry)"

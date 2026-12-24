@@ -6,8 +6,8 @@
 // health bar, level-up button; slots 0..5 at x 338..848) and the four "select" buttons (TACTBUTT
 // sequences 0..3: weapons, spells, items, special abilities). With the layout on:
 //   - the portrait groups move, unchanged, into a menu of their own, PSTF_PORTRAITS, laid out as a
-//     column on the left edge of the screen (named items, placed by Lua; 8 slots with the 8-member
-//     party: slots 6 and 7 are copies of slot 5's group, renumbered);
+//     column on the left edge of the screen (named items, placed by Lua; 9 slots with the big
+//     party: slots 6 to 8 are copies of slot 5's group, renumbered);
 //   - the four select buttons are gone (the hotbar shows all of it at once);
 //   - the Talk button (TACTBUTT sequence 4) stays, but is hidden while a non-party creature has its
 //     turn, like the hotbar (Lua pstfTalkShown, hud.cpp);
@@ -85,24 +85,37 @@ inline bool SelectButton(const std::string& item) {
   return false;
 }
 
-// Lua placing the portrait column: left edge, top to bottom slot 0..PSTF_PARTY_MAX-1, vertically centred
-// above the bottom bar (85 px), shrunk to fit when 8 do not (same offsets inside a group as the bar had:
-// background 85 x 85 at its corner). pstfPortRect(p) -> x, y, size: where the status icons go.
+// Lua placing the portrait column: left edge, top to bottom, vertically centred above the bottom bar (85 px), shrunk to fit
+// (same offsets inside a group as the bar had: background 85 x 85 at its corner). With the big party there are eight places
+// (six while the party takes no more: multiplayer without it), nine once a ninth member is in. On a narrow screen the column and the status icons beside it (to x 209) end above what stands
+// on the bar's left end: the engine's formations bar (66 px high, 752 wide, centred), or the combat mode plaque.
+// pstfPortRect(p) -> x, y, size: where the status icons go.
 inline const char* kPortraitLua = R"LUA(
 pstfBg3Ok = true
 pstfPortParts = {{'Bg', 0, 0, 85, 85}, {'Pic', 6, 4, 74, 58}, {'Hp', 4, 64, 78, 16}, {'Lvl', 69, 67, 10, 10}}
-pstfPortW, pstfPortH = -1, -1
+pstfPortKey = ''
+function pstfPortPlaces()
+	local n = PSTF_PARTY_MAX or 6
+	if n <= 6 then return n end
+	return math.max(PSTF_PartyLimit and PSTF_PartyLimit() <= 6 and 6 or 8, math.min(n, Infinity_GetNumCharacters()))
+end
+function pstfPortFoot(sw)
+	local x0 = math.floor((sw - 1024) / 2)
+	if x0 + 136 < 212 then return 85 + 66 end
+	return x0 + 2 < 212 and 85 + 28 or 85
+end
 function pstfPortRect(p)
 	local sw, sh = Infinity_GetScreenSize()
-	local n = PSTF_PARTY_MAX or 6
-	local g = math.min(85, math.floor((sh - 85 - 8) / n))
-	local y0 = math.max(4, math.floor((sh - 85 - n * g) / 2))
+	local n, foot = pstfPortPlaces(), pstfPortFoot(sw)
+	local g = math.min(85, math.floor((sh - foot - 8) / n))
+	local y0 = math.max(4, math.floor((sh - foot - n * g) / 2))
 	return 4, y0 + p * g, g
 end
 function pstfPortLayout()
 	local sw, sh = Infinity_GetScreenSize()
-	if sw == pstfPortW and sh == pstfPortH then return false end
-	pstfPortW, pstfPortH = sw, sh
+	local key = sw .. ' ' .. sh .. ' ' .. pstfPortPlaces()
+	if key == pstfPortKey then return false end
+	pstfPortKey = key
 	for n = 0, (PSTF_PARTY_MAX or 6) - 1 do
 		local x, y, g = pstfPortRect(n)
 		local s = g / 85
@@ -111,6 +124,7 @@ function pstfPortLayout()
 				math.max(1, math.floor(p[4] * s)), math.max(1, math.floor(p[5] * s)))
 		end
 	end
+	if pstfStatusLayout then pstfStatusLayout() end  -- the icons beside them move along
 	return false
 end
 )LUA";
@@ -232,17 +246,23 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
   return out;
 }
 
-// --- the engine's own bar with 8 portraits (no BG3 layout) ---
-// The engine's six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With the 8-member party on the
-// bar always has eight places, however many members there are (one look for every party; an empty place shows the game's
-// empty socket, PRTRTNO0/1, sized to the place):
-// the buttons move apart into the empty grille beside the 1024 px bar, up to 85 px each way, so eight groups are as large as six were.
+// --- the engine's own bar with the big party (no BG3 layout) ---
+// The engine's six 85 px groups fill the bar from x 338 to 848, with buttons on both sides. With the big party on the
+// bar has eight places, however few members there are (one look for every party; an empty place shows the game's
+// empty socket, PRTRTNO0/1, sized to the place), and nine once a ninth member is in:
+// the buttons move apart into the empty grille beside the 1024 px bar, up to 85 px each way, so eight groups are as large as six were (nine: 75 px).
 // A narrower screen moves them as far as it can (4:3 not at all) and the portraits shrink to what is left, in their own
 // shape, with the gaps between them closed up. The bar's background has the sockets painted in, so it is laid over again in
 // three pieces (PFBARL/M/R.MOS, tools/make_bar_mos.py). The original areas are kept in pstfBarOrig.
 inline const char* kClassicLua = R"LUA(
 pstfBarKey = nil
-function pstfBarIsSmall() return true end  -- eight places whatever the party's size
+-- the big party's places whatever its size; the engine's own six where the party takes no more (multiplayer without it)
+function pstfBarPlaces()
+	local n = Infinity_GetNumCharacters()
+	if n <= 6 and PSTF_PartyLimit and PSTF_PartyLimit() <= 6 then return 6 end
+	return n > 8 and 9 or 8
+end
+function pstfBarIsSmall() return pstfBarPlaces() > 6 end
 -- how far the buttons on each side move out
 function pstfBarShift()
 	if not pstfBarIsSmall() or not PSTF_MoveItem then return 0 end
@@ -251,18 +271,18 @@ function pstfBarShift()
 end
 function pstfBarWide() return pstfBarShift() > 0 end
 -- the empty socket art of place p (the engine alternates two pictures); a member's place shows none
-function pstfBarEmpty(p) return Infinity_GetNumCharacters() <= p end
+function pstfBarEmpty(p) return p < pstfBarPlaces() and Infinity_GetNumCharacters() <= p end
 function pstfBarSocket(p) return p % 2 == 1 and 'prtrtno0' or 'prtrtno1' end
 -- portrait group of slot p in the bar's own px (the bar is 1024 x 85, x may lie outside): x, y, width
 function pstfBarSlot(p)
 	if not pstfBarIsSmall() then return 338 + p * 85, 0, 85 end
 	local d = pstfBarShift()
-	local w = (510 + 2 * d) / 8
+	local w = (510 + 2 * d) / pstfBarPlaces()
 	return 338 - d + math.floor(p * w), 4, w
 end
 function pstfBarFit()
 	local small, d = pstfBarIsSmall(), pstfBarShift()
-	local key = small and d or -1
+	local key = small and d * 16 + pstfBarPlaces() or -1
 	if key == pstfBarKey then return false end
 	pstfBarKey = key
 	for n, o in pairs(pstfBarOrig) do
@@ -271,13 +291,16 @@ function pstfBarFit()
 		-- not Infinity_SetArea: the wheel buttons' click shapes (boundingPoints) must move along
 		(PSTF_MoveItem or Infinity_SetArea)('pstfClassic' .. n, x, o[2], o[3], o[4])
 	end
-	if not small then return false end
+	if not small then
+		for p = 0, 5 do Infinity_SetArea('pstfClassicBg' .. p, 338 + p * 85, 0, 85, 85) end
+		return false
+	end
 	Infinity_SetArea('pstfClassicBackL', -d, 0, 111, 85)
 	Infinity_SetArea('pstfClassicBackM', 111 - d, 0, 736 + 2 * d, 85)
 	Infinity_SetArea('pstfClassicBackR', 847 + d, 0, 177, 85)
-	for p = 0, 7 do
+	for p = 0, pstfBarPlaces() - 1 do
 		local x, _, g = pstfBarSlot(p)
-		-- 60 x 47 in a 63.75 px group, the engine's 74 x 58 in an 85 px one
+		-- 60 x 47 in a 63.75 px group (52 x 41 with nine), the engine's 74 x 58 in an 85 px one
 		local w = math.min(74, math.floor(g - 3.75))
 		local h = math.floor(w * 58 / 74 + 0.5)
 		local t = (h - 47) / 11
@@ -309,9 +332,10 @@ inline bool ItemArea(const std::string& item, int a[4]) {
   return true;
 }
 
-// UI.MENU whose bottom bar has 8 portrait groups, or `ui` itself (and *why set) when the bar is not the engine's: the BG3
-// layout has taken its portraits out already (and has 8 of them), or a mod changed it.
-inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr) {
+// UI.MENU whose bottom bar has 9 portrait groups, or `ui` itself (and *why set) when the bar is not the engine's: the BG3
+// layout has taken its portraits out already (and has 9 of them), or a mod changed it.
+constexpr int kBarSlots = 9;
+inline std::string ClassicBarBig(const std::string& ui, std::string* why = nullptr) {
   auto fail = [&](const char* w) {
     if (why) *why = w;
     return ui;
@@ -325,7 +349,7 @@ inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr
     const size_t brace = text.find('{');
     return text.substr(0, brace + 1) + "\n\t\tname \"pstfClassic" + name + "\"" + more + text.substr(brace + 1);
   };
-  // a place's background shows only while it is empty: the empty socket, our pick for places 6 and 7 too
+  // a place's background shows only while it is empty: the empty socket, our pick for places 6 to 8 too
   auto socket = [&](std::string text, int slot) {
     const std::string k = std::to_string(slot), old = "mosaic lua \"getPortraitBg(" + k + ")\"";
     const size_t at = text.find(old);
@@ -360,7 +384,7 @@ inline std::string ClassicBar8(const std::string& ui, std::string* why = nullptr
   if (parts != 24) return fail("the bottom bar does not hold six portrait groups");
   out += ui.substr(from);
   std::string more;
-  for (int s = 6; s < 8; ++s)
+  for (int s = 6; s < kBarSlots; ++s)
     for (int part = 0; part < 4; ++part)
       more += "\n" + (part == 0 ? socket(PortraitForSlot(slot5[part], s), s)
                                 : named(PortraitForSlot(slot5[part], s), std::string(kPart[part]) + std::to_string(s), OnlyIfFilled(part, s)));

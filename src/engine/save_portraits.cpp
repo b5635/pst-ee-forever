@@ -14,7 +14,7 @@
 namespace pstf::engine {
 namespace {
 
-constexpr int kExtra = 2;  // portraits 6 and 7
+constexpr int kExtra = 3;  // portraits 6 to 8
 
 struct Bitmap {
   alignas(16) uint8_t raw[sym::kSizeResBitmap] = {};
@@ -49,9 +49,9 @@ void __fastcall PushSlot(void* game, void* slot, int index) {
   g_push(game, slot, index);  // leaves the row's table on top of the Lua stack
   LuaState* L = *reinterpret_cast<LuaState* const volatile*>(sym::kVaGLua);
   if (!L || index < 0 || g_dir.empty()) return;
-  static const char* kName[kExtra] = {"portrait6", "portrait7"};
-  static const char* kHas[kExtra] = {"hasPortrait6", "hasPortrait7"};
-  static const char* kFile[kExtra] = {"/PORTRT6.BMP", "/PORTRT7.BMP"};
+  static const char* kName[kExtra] = {"portrait6", "portrait7", "portrait8"};
+  static const char* kHas[kExtra] = {"hasPortrait6", "hasPortrait7", "hasPortrait8"};
+  static const char* kFile[kExtra] = {"/PORTRT6.BMP", "/PORTRT7.BMP", "/PORTRT8.BMP"};
   const auto ctor = reinterpret_cast<CtorFn>(Va(sym::kRvaResBitmapCtor));
   const auto load = reinterpret_cast<LoadFn>(Va(sym::kRvaServiceFromNamedFile));
   const auto push_ptr = reinterpret_cast<PushPtrFn>(Va(sym::kRvaLuaPushLightUserdata));

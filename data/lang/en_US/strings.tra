@@ -36,7 +36,7 @@
 @preset.g_sound = ~New sounds and voices: examine voice-over, read-aloud journal and bestiary, casting chants, container sounds, more sounds at once~
 @preset.g_interface = ~The new interface: spell area preview, reveal button, empty container outlines, 3D dice, the title, smooth scrolling~
 @preset.g_text = ~Bigger texts over the world~
-@preset.g_gameplay = ~Turn-based combat and its HUD, the 8-member party, dialogue and lock rolls~
+@preset.g_gameplay = ~Turn-based combat and its HUD, the bigger party, dialogue and lock rolls~
 
 // ---- panel: the in-game options panel (the PST Forever button)
 @panel.your_display = ~your display~
@@ -223,7 +223,6 @@
 @tbc.turn_lost = ~{0} cannot act: turn lost~
 @tbc.turn_confused = ~{0} is confused and won't take orders~
 @tbc.turn_player = ~Another player plays {0}'s turn~
-@tbc.host_mode = ~Only the host can switch between turn-based and real time~
 @tbc.silent = ~{0}'s player doesn't answer: turn skipped~
 @tbc.turn_own = ~{0} acts on their own this turn~
 @tbc.who_party = ~party member {0}~
@@ -435,32 +434,9 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.no_caster = ~This one can't cast spells.~
 @cg.party_full = ~The party is full.~
 @cg.busy = ~The last character is still on the way.~
-@cg.announce = ~A new character joins: {0}.~
+@cg.in_fight = ~You can't make a new character during a fight.~
 @cg.joined = ~{0} joined the party.~
 @cg.failed = ~{0} could not join. See pst_forever/logs/pst_forever.log~
-@cg.race_nameless = ~Nameless One~
-@cg.race_human_m = ~Human (man)~
-@cg.race_human_f = ~Human (woman)~
-@cg.race_tiefling_m = ~Tiefling (man)~
-@cg.race_tiefling_f = ~Tiefling (woman)~
-@cg.race_aasimar_f = ~Aasimar (woman)~
-@cg.race_githzerai = ~Githzerai~
-@cg.race_bariaur = ~Bariaur~
-@cg.race_wererat = ~Wererat~
-@cg.race_ghoul = ~Ghoul~
-@cg.race_skeleton = ~Skeleton~
-@cg.race_deadwarrior = ~Armoured Skeleton~
-@cg.race_skelknight = ~Skeleton Warrior~
-@cg.race_yuanti = ~Yuan-Ti~
-@cg.race_yuanti_elite = ~Yuan-Ti Elite~
-@cg.race_amazon = ~Amazon~
-@cg.race_assassin = ~Assassin~
-@cg.race_barbarian = ~Barbarian~
-@cg.race_druid = ~Druid~
-@cg.race_necromancer = ~Necromancer~
-@cg.race_paladin = ~Paladin~
-@cg.race_sorceress = ~Sorceress~
-@cg.race_warlock = ~Warlock~
 @cg.fighter_only = ~This one can only be a fighter.~
 @cg.no_lawful = ~A thief can't be lawful.~
 @cg.stars_left = ~Spend all your weapon points first.~
@@ -491,37 +467,9 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.skill_hammers = ~Hammer~
 @cg.skill_clubs = ~Club~
 @cg.cancel = ~Cancel~
-@cg.total = ~Total Roll:~
 @cg.slots = ~Slots:~
 @cg.minimum = ~Minimum: {0}~
 @cg.maximum = ~Maximum: {0}~
-@cg.features = ~CLASS FEATURES:~
-@cg.feat_fighter = ~— May wear any armor.
-— May achieve Grand Mastery (five slots) with any weapon class, but only two slots at level 1.
-— Starts with 4 proficiency slots, and 5 at level 3.
-— Hit Die: d10~
-@cg.feat_thief = ~— May not wear armor heavier than leather.
-— May only become Proficient (one slot) in edged weapons and clubs.
-— Starts with 2 proficiency slots.
-— May distribute 20 points per level (none at level 1, 40 for a character made at level 3) in thieving abilities: Open Locks, Pick Pockets, Find Traps, Stealth.
-— May backstab for increased damage:
-  Level 1-4: x2
-  Level 5-8: x3
-  Level 9-12: x4
-  Level 13+: x5
-— Alignment restricted to any except lawful.
-— Hit Die: d6~
-@cg.feat_mage = ~— May not wear any armor.
-— May only become Proficient (one slot) in edged weapons.
-— Starts with 1 proficiency slot.
-— May cast arcane spells.
-— Hit Die: d4~
-@cg.feat_priest = ~— May wear any armor.
-— May only become Proficient (one slot) in hammers and clubs.
-— Starts with 2 proficiency slots.
-— May cast priest spells.
-— Hit Die: d8~
-@cg.prime_requisite = ~Prime Requisite: {0}~
 @cg.heshe = ~he~
 @cg.hisher = ~his~
 @cg.himher = ~him~
@@ -533,10 +481,6 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.play = ~Play~
 @cg.waiting = ~{0} joins you when you start or load a game.~
 @cg.customize = ~Customize~
-@cg.custom_as_is = ~As it is now~
-@cg.custom_announce = ~A character has a new look or voice.~
-@cg.custom_ask = ~I changed a character's look or voice.~
-@cg.ask = ~I made a new character: {0}.~
 @cg.asked = ~{0} is on the way: the host's game brings them in.~
 @cg.ask_failed = ~{0} could not join:~
 @cg.not_ours = ~Only a character you made can be changed here.~
@@ -551,10 +495,13 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.thief_about = ~A thief gets 20 points for each level after the first, so one made at level 3 spends {0}, {1} at a time, on Open Locks, Pick Pockets, Find Traps and Stealth.~
 @cg.thief_left = ~Spend all your thieving points first.~
 @cg.spells_left = ~Pick all your spells first.~
-@cg.known_about = ~Pick the spells your mage knows: {0} of the first level and {1} of the second. Still to pick: {2} and {3}.~
-@cg.memorise_about = ~Pick the spells to memorize: {0} of the first level and {1} of the second. Still to pick: {2} and {3}. A spell can be memorized more than once.~
-@cg.spell_level = ~Level {0} spells~
-@cg.more_spells = ~More spells~
+@cg.known_about = ~You may choose {0} spells to put in your spell book. These are the spells your character knows at the beginning of the game.~
+
+// ---- mp
+@mp.players = ~Players~
+@mp.players_tip = ~Who is in the game, what they may do and who plays which character.~
+@mp.no_character_host = ~A player has no character yet. Hand one over on the Players screen: Options, then Players.~
+@mp.no_character_guest = ~You have no character yet. The host can hand you one.~
 
 // ---- cat: both options windows: the pages
 @cat.start.title = ~Start here~
@@ -573,6 +520,8 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cat.rolls.blurb = ~Dice you can see for dialogue checks, locks and bashing.~
 @cat.party.title = ~Party~
 @cat.party.blurb = ~More than six companions at once.~
+@cat.mp.title = ~Multiplayer (alpha test)~
+@cat.mp.blurb = ~Play the game with friends. Early days: off unless you turn it on.~
 @cat.audio.title = ~Voice and sound~
 @cat.audio.blurb = ~Read-aloud text, examine voice-over and how many sounds can play at once.~
 @cat.game.title = ~Game and controls~
@@ -908,16 +857,34 @@ A natural 20 always opens, a 1 always fails. After a failed roll that character 
 @opt.rolls.die_3d.title = ~3D die~
 @opt.rolls.die_3d.blurb = ~The roll panel's d20 tumbles in real 3D and lands on the rolled number. Off uses a flat, pre-drawn die.~
 @opt.party.enabled.title = ~Bigger party~
-@opt.party.enabled.blurb = ~Up to eight party members at once, with the record, inventory, spell and map screens to match.~
-@opt.party.enabled.details = ~The Nameless One and all seven companions can travel together. Joining, leaving, scripts, saves and portraits all use the game's own code, just with room for eight.
+@opt.party.enabled.blurb = ~Up to nine party members at once, with the record, inventory, spell and map screens to match.~
+@opt.party.enabled.details = ~The Nameless One and all seven companions can travel together: that is eight. Nine leaves one more place for a character you make yourself. Joining, leaving, scripts, saves and portraits all use the game's own code, just with room for nine.
 
-The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move apart to make room for eight, however many you have. Single player only.~
+The portraits grow to match: the column on the left, or the classic bottom bar, where the buttons move apart to make room for eight, however many you have. A ninth member makes them a bit smaller.
+
+It works in multiplayer too: the host's party size counts for everyone, and everybody needs the same version of this mod.~
 @opt.party.enabled.tune.party.size = ~Party size~
-@opt.party.formation8.title = ~Eight-place formations~
-@opt.party.formation8.blurb = ~Every formation gets an eighth place, so the last member walks in line instead of wandering behind.~
-@opt.party.formation8.details = ~The game's formations have seven places. Without this, the eighth member keeps whatever spot it was in and faces any which way. With it, every formation has a proper eighth place and facing, turned with the rest of the party.~
-@opt.party.player_series.title = ~Dialogues for all eight~
-@opt.party.player_series.blurb = ~Scenes that do something for each party member in turn (Mebbeth's heal, the wish scroll) include members 7 and 8.~
+@opt.party.formation8.title = ~Nine-place formations~
+@opt.party.formation8.blurb = ~Every formation gets an eighth and a ninth place, so the last members walk in line instead of wandering behind.~
+@opt.party.formation8.details = ~The game's formations have seven places. Without this, members eight and nine keep whatever spot they were in and face any which way. With it, every formation has a proper place and facing for them, turned with the rest of the party.~
+@opt.party.player_series.title = ~Dialogues for the whole party~
+@opt.party.player_series.blurb = ~Scenes that do something for each party member in turn (Mebbeth's heal, the wish scroll) include members 7 to 9.~
+@opt.mp.enabled.title = ~Multiplayer (alpha test)~
+@opt.mp.enabled.blurb = ~Turns on the game's own multiplayer, with the fixes a joining player needs. Expect rough edges.~
+@opt.mp.enabled.details = ~One player hosts a new or saved game, the others join over a direct connection and take over companions. Turn-based fights and dice rolls are shared.
+
+This is an alpha test:
+- Only two players have been tested together so far. The game has room for six.
+- Everybody needs the same version of this mod.
+- The host's settings decide the rules for everyone.
+- Things will still break. Save often, and keep your single player saves apart.
+
+The menus, lobby and crash fixes started out as PSTEE-PassCoop by prwockle. Applies the next time the game starts.~
+@opt.mp.character_maker.title = ~Character maker~
+@opt.mp.character_maker.blurb = ~Adds a New character button to the game's options screen, for a character of your own in the party.~
+@opt.mp.character_maker.details = ~Pick a class, roll the abilities, choose skills and spells, then a look, a voice and a name. The character joins the party at level 3.
+
+It works without other players too, but it's part of the multiplayer test, so that has to be on. Applies the next time the game starts.~
 @opt.voice.examine.title = ~Examine voice-over~
 @opt.voice.examine.blurb = ~Clicking an info point plays its voiced line, using the game's own sound files.~
 @opt.voice.cut.title = ~Cut old lines off~
@@ -1245,10 +1212,6 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.dev.autorun.text = ~Runs this Lua file once the world is up. For testing.~
 @row.dev.starting_gear.label = ~Weapons for new characters~
 @row.dev.starting_gear.text = ~A character from the character maker starts with one of each weapon its class can use. For testing: normally they start with nothing. Applies the next time the game starts.~
-@row.mp.enabled.label = ~Multiplayer (prototype)~
-@row.mp.enabled.text = ~Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the 8-member party off. Turn-based fights and dice rolls are shared: everybody needs the same version of this mod, and the host's settings decide. Applies the next time the game starts.~
-@row.mp.character_maker.label = ~Character maker~
-@row.mp.character_maker.text = ~Adds a New character button to the game's options screen. Pick an appearance, class and name, and the character joins the party. Applies the next time the game starts.~
 
 // ---- need: both options windows: a feature whose files are missing
 @need.voice = ~The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that mod, then come back.~
@@ -1266,7 +1229,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.statusfx = ~Statusfx~
 @section.spellarea = ~Spellarea~
 @section.cinematic = ~Cinematic~
-@section.party = ~8-member party~
+@section.party = ~Bigger party~
 @section.rolls = ~Roll panel~
 @section.dialogue = ~Dialogue rolls~
 @section.locks = ~Lock rolls~
@@ -1436,9 +1399,9 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.cinematic.soft_flash = ~Draw the full-screen colour flashes of spells (Ax of Torment's blue on each axe blow, Call Lightning's white, Bladestorm, Swarm Curse, Power Word Blind ...) see-through over the scene instead of as a solid frame. The white-outs of Rune of Torment, Meteor Storm Bombardment and Celestial Host are a white veil over the scene too, not over the interface. 0 = vanilla solid flashes.~
 @ini.cinematic.flash_strength = ~How strong those flashes are, in percent: 100 = solid (vanilla), 40 = 60 % see-through, 20 = a light tint.~
 @ini.cinematic.floor_light = ~The gray spot of light on the floor under Magic Missile, Force Missiles, Elemental Strike, Ball Lightning, Tongues of Flame and Reign of Anger: 2 = no spot, 1 = in the colour of the missile, 0 = vanilla (gray).~
-@ini.party.enabled = ~8-member party: TNO and all seven companions at once (the engine's party arrays moved and grown to 8 slots; joining, leaving, scripts, saves and portraits use the engine's own code). 0 = vanilla. size=8 also gives the portraits 8 slots: the BG3 column ([tbc] bg3_layout) or the classic bottom bar (with the 8-member party its buttons move outward to make room for eight, however many you have; on 4:3 screens the portraits get smaller). Single player only.~
-@ini.party.formation8 = ~8-point formations: the engine's formations have 7 places; the 8th member kept wherever it stood relative to the leader (and faced anywhere). 1 = every formation gets an 8th place and facing.~
-@ini.party.player_series = ~A few dialogues do something for each party member one by one (Mebbeth's and the wish scroll's full heal, one portal scene that stops everyone). 1 = members 7 and 8 get it too.~
+@ini.party.enabled = ~Bigger party: TNO, all seven companions and one more at once (the engine's party arrays moved and grown to 9 slots; joining, leaving, scripts, saves and portraits use the engine's own code). 0 = vanilla. size = how many members the party takes, 7 to 9 (6 = vanilla). The portraits get eight places, nine once a ninth member is in: the BG3 column ([tbc] bg3_layout) or the classic bottom bar (its buttons move outward to make room; on 4:3 screens the portraits get smaller). In multiplayer the host's size counts for everyone.~
+@ini.party.formation8 = ~9-point formations: the engine's formations have 7 places; members 8 and 9 kept wherever they stood relative to the leader (and faced anywhere). 1 = every formation gets an 8th and a 9th place and facing.~
+@ini.party.player_series = ~A few dialogues do something for each party member one by one (Mebbeth's and the wish scroll's full heal, one portal scene that stops everyone). 1 = members 7 to 9 get it too.~
 @ini.rolls.die_3d = ~The d20 of the roll panel (dialogue and lock rolls) is a real-time 3D die: it tumbles, lands on the rolled face, turns to show the total. 0 = the pre-rendered BAM die.~
 @ini.dialogue.rolls = ~BG3 style ability rolls: a reply hidden only because the Nameless One's STR/DEX/CON/INT/WIS/CHA is too low is listed obscured; click it to roll d20 + (ability - 10) / 2 against max(10, (needed - 10) * 2) (natural 20 wins, 1 loses). A win opens the node's replies as if the ability were the needed value, for this node only. The success/fail sound plays with the roll. 0 = vanilla: no hooks.~
 @ini.locks.rolls = ~BG3 style lock rolls: a party member who reaches a locked door or chest to pick it (thief ability) or bash it (attack cursor) gets the d20 roll panel (the game pauses). Lockpicking: d20 + lockpicking / 5 + luck against 10 + difficulty / 5. Bashing: d20 + (STR - 10) / 2 (+1..+3 for 18/xx) + luck against 12 + difficulty / 4. Natural 20 opens, 1 fails. Difficulty 100 locks need their key (vanilla). 0 = vanilla.~
@@ -1458,5 +1421,5 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
-@ini.mp.enabled = ~Multiplayer (prototype, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Needs [party] enabled=0. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~
-@ini.mp.character_maker = ~Character maker: a New character button on the game's options screen. Pick an appearance, class and name, spend 21 ability points, pick its skills (and a caster's spells), and the character joins the party at level 3. In multiplayer only the host can add one. Needs enabled=1. 0 = no button.~
+@ini.mp.enabled = ~Multiplayer (alpha test, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~
+@ini.mp.character_maker = ~Character maker: a New character button on the game's options screen. Pick a class, roll the abilities, choose skills, spells, a look, a voice and a name, and the character joins the party at level 3. In multiplayer guests can make one too (the host's game adds it). Needs enabled=1. 0 = no button.~

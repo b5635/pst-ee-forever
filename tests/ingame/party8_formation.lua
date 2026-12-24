@@ -1,19 +1,19 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- 8-member party: formations with 8 places ([party] formation8). The engine's formation tables have 7
+-- 9-member party: formations with 9 places ([party] formation8). The engine's formation tables have 7
 -- points; a member past the 7th used to keep where it stood relative to the leader (and its own
 -- facing). Checks, for every formation 0..11:
---  1. points: CAIGroup::GetOffsets (hooked) at 6 angles with all 8 selected: every point equals the
---     engine's RotateOffsets of the table point (rot=, our 8th included: the engine's tables and angle,
---     ours rotated the same way); 8 distinct points, the 8th >= 1.5 squares from every other;
+--  1. points: CAIGroup::GetOffsets (hooked) at 6 angles with all 9 selected: every point equals the
+--     engine's RotateOffsets of the table point (rot=, our 8th and 9th included: the engine's tables and angle,
+--     ours rotated the same way); 9 distinct points, ours >= 1.5 squares from every other;
 --     facings (GetFacings, hooked) equal the table facings + angle.
 --  2. walking: formations 1..11 (0 = follow the leader, no offsets), the selection is sent across the
---     area (PSTF_GroupMove = a ground click); everyone stops; the 8th ends within 48 px of its formation
+--     area (PSTF_GroupMove = a ground click); everyone stops; the 8th and 9th end within 48 px of their
 --     spot unless a wall or someone else is on it (then the engine picks the nearest open square, as for
 --     its own 7: those land 0..7 px off, 95..196 px where blocked; at most 2 blocked walks), and nobody
 --     shares a spot. Targets: A (the leader's start) and B = A + 176 px east, in turn.
---  3. a selection smaller than the party (area moves read all 8 points): point 7 is still ours.
--- Save 000000200 (stable 8-member party, all selected at load).
--- Run: tools\launch.ps1 -Save 000000200 -Lua tests\ingame\party8_formation.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_formation: ok|TEST FAIL' -Close -Timeout 300
+--  3. a selection smaller than the party (area moves read all 9 points): points 7 and 8 are still ours.
+-- Save 000000201 (stable 9-member party, all selected at load).
+-- Run: tools\launch.ps1 -Save 000000201 -Lua tests\ingame\party8_formation.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8_formation: ok|TEST FAIL' -Close -Timeout 300
 -- Toggle check: [party] formation8=0 fails it at step 1 ("formation8 is off").
 local f = 0
 local function fail(msg) PSTF_Note('TEST FAIL: party8_formation: ' .. msg) pstfTestTick = nil end
@@ -39,29 +39,29 @@ local function query(form, angle)
 end
 local function cheb(a, b) return math.max(math.abs(a[1] - b[1]), math.abs(a[2] - b[2])) end
 
--- 1. points and facings, all 8 selected
+-- 1. points and facings, all 9 selected
 local function checkPoints(form, angle, want_sel8)
 	local s, sel, f8, p, rot, face, want = query(form, angle)
 	if not f8 then return 'formation8 is off (no rotation hook): ' .. s end
-	if #p ~= 8 or #rot ~= 8 then return ('formation %d angle %d: %d points, %d rotated'):format(form, angle, #p, #rot) end
-	for i = 1, 8 do
+	if #p ~= 9 or #rot ~= 9 then return ('formation %d angle %d: %d points, %d rotated'):format(form, angle, #p, #rot) end
+	for i = 1, 9 do
 		if p[i][1] ~= rot[i][1] or p[i][2] ~= rot[i][2] then
 			return ('formation %d angle %d: point %d is %d,%d, engine rotation of the table %d,%d'):format(form, angle,
 				i - 1, p[i][1], p[i][2], rot[i][1], rot[i][2])
 		end
 	end
-	for i = 1, 8 do
-		for j = i + 1, 8 do
+	for i = 1, 9 do
+		for j = i + 1, 9 do
 			local d = cheb(p[i], p[j])
 			if d == 0 then return ('formation %d angle %d: points %d and %d equal'):format(form, angle, i - 1, j - 1) end
-			if (i == 8 or j == 8) and d < 1500 then
-				return ('formation %d angle %d: point 7 only %d from point %d'):format(form, angle, d, i - 1)
+			if j >= 8 and d < 1500 then
+				return ('formation %d angle %d: point %d only %d from point %d'):format(form, angle, j - 1, d, i - 1)
 			end
 		end
 	end
 	if want_sel8 then
-		if sel ~= 8 or #face ~= 8 then return ('want 8 selected, got %s (%d facings)'):format(tostring(sel), #face) end
-		for i = 1, 8 do
+		if sel ~= 9 or #face ~= 9 then return ('want 9 selected, got %s (%d facings)'):format(tostring(sel), #face) end
+		for i = 1, 9 do
 			if face[i] ~= want[i] then
 				return ('formation %d angle %d: facing %d is %d, want %d'):format(form, angle, i - 1, face[i], want[i])
 			end
@@ -95,7 +95,7 @@ local function startWalk()
 	wi = wi + 1
 	local form = forms[wi]
 	local _, sel, _, _, _, _, _, ids = query(form, 0)
-	if sel ~= 8 or #ids ~= 8 then return fail('walk: want 8 selected, got ' .. tostring(sel)) end
+	if sel ~= 9 or #ids ~= 9 then return fail('walk: want 9 selected, got ' .. tostring(sel)) end
 	local lx, ly = PSTF_SpritePos(ids[1], 1)
 	-- fixed targets A (the leader's start) and B = A + 176 px east, walked in turn
 	if not ends then ends = { { lx + 176, ly }, { lx, ly } } end
@@ -104,7 +104,7 @@ local function startWalk()
 	local angle = moveAngle(lx, ly, tx, ty)
 	local _, _, _, p = query(form, angle)
 	local spots = {}
-	for i = 1, 8 do
+	for i = 1, 9 do
 		spots[i] = { tx + trunc(16 * p[i][1] / 1000), ty + trunc(12 * p[i][2] / 1000) }
 	end
 	if PSTF_GroupMove(tx, ty, form) ~= form then return fail('PSTF_GroupMove unavailable') end
@@ -114,36 +114,38 @@ end
 local function finishWalk()
 	local errs, pos = {}, {}
 	local worst7 = 0
-	for i = 1, 8 do
+	for i = 1, 9 do
 		local x, y = PSTF_SpritePos(walk.ids[i], 1)
 		pos[i] = { x, y }
 		errs[i] = math.floor(math.sqrt((x - walk.spots[i][1]) ^ 2 + (y - walk.spots[i][2]) ^ 2))
 		if i < 8 and errs[i] > worst7 then worst7 = errs[i] end
 	end
-	for i = 1, 8 do
-		for j = i + 1, 8 do
+	for i = 1, 9 do
+		for j = i + 1, 9 do
 			if pos[i][1] == pos[j][1] and pos[i][2] == pos[j][2] then
 				return fail(('walk formation %d: members %d and %d stand on one spot'):format(walk.form, i - 1, j - 1))
 			end
 		end
 	end
-	PSTF_Note(('party8_formation: walk formation %d angle %d: spot errors %s px (8th %d, worst of 7 %d)'):format(
-		walk.form, walk.angle, table.concat(errs, ','), errs[8], worst7))
-	if errs[8] > 48 then
+	PSTF_Note(('party8_formation: walk formation %d angle %d: spot errors %s px (8th %d, 9th %d, worst of 7 %d)'):format(
+		walk.form, walk.angle, table.concat(errs, ','), errs[8], errs[9], worst7))
+	for k = 8, 9 do
+	if errs[k] > 48 then
 		-- a wall or someone else on the spot: the engine sends it to the nearest open square, as for the 7
-		local sx, sy = walk.spots[8][1], walk.spots[8][2]
+		local sx, sy = walk.spots[k][1], walk.spots[k][2]
 		local cost, occ = PSTF_WalkCost(sx, sy), PSTF_SearchByte(sx, sy)
 		if cost >= 255 or occ ~= 0 then
-			PSTF_Note(('party8_formation: walk formation %d: the spot %d,%d of the 8th is blocked (cost %d, occupancy %d): %d px off'):format(
-				walk.form, sx, sy, cost, occ, errs[8]))
+			PSTF_Note(('party8_formation: walk formation %d: the spot %d,%d of member %d is blocked (cost %d, occupancy %d): %d px off'):format(
+				walk.form, sx, sy, k, cost, occ, errs[k]))
 			blocked = blocked + 1
-			walk = nil
-			return true
+		else
+			return fail(('walk formation %d: member %d ended %d px from its open spot %d,%d (worst of the other 7: %d)'):format(
+			walk.form, k, errs[k], sx, sy, worst7))
 		end
-		return fail(('walk formation %d: the 8th ended %d px from its open spot %d,%d (worst of the other 7: %d)'):format(
-			walk.form, errs[8], sx, sy, worst7))
+	else
+		worst8 = math.max(worst8, errs[k])
 	end
-	if errs[8] > worst8 then worst8 = errs[8] end
+	end
 	walk = nil
 	return true
 end
@@ -151,7 +153,8 @@ end
 local phase = 'points'
 function pstfTestTick()
 	f = f + 1
-	if f < 3 then return end
+	if f == 3 then game:SelectAll() end
+	if f < 6 then return end
 	if phase == 'points' then
 		local n = 0
 		for form = 0, 11 do
@@ -170,7 +173,7 @@ function pstfTestTick()
 		if not walk then return end
 		walk.ticks = walk.ticks + 1
 		local moving = false
-		for i = 1, 8 do
+		for i = 1, 9 do
 			local _, _, _, _, _, path = PSTF_SpritePos(walk.ids[i], 1)
 			if path == 1 then moving = true end
 		end
@@ -188,7 +191,7 @@ function pstfTestTick()
 		for _, form in ipairs({ 1, 3, 5, 7, 9, 11 }) do
 			for _, angle in ipairs({ 0, 90 }) do
 				local _, sel = query(form, angle)
-				if sel >= 8 then return fail('UnselectAll left ' .. tostring(sel) .. ' selected') end
+				if sel >= 9 then return fail('UnselectAll left ' .. tostring(sel) .. ' selected') end
 				local why = checkPoints(form, angle, false)
 				if why then return fail('small selection: ' .. why) end
 				n = n + 1
@@ -202,11 +205,11 @@ function pstfTestTick()
 			local c1 = calls()
 			PSTF_OptSet('party.formation8', 1)
 			local c2 = calls()
-			if c1 ~= c0 or c2 ~= c1 + 1 then return fail(('live switch: calls %d -> %d off -> %d on'):format(c0, c1, c2)) end
+			if c1 ~= c0 or c2 ~= c1 + 2 then return fail(('live switch: calls %d -> %d off -> %d on'):format(c0, c1, c2)) end
 		end
 		local s = PSTF_Formation(1, 0)
-		if blocked > 2 then return fail(blocked .. ' of ' .. #forms .. ' walks had the spot of the 8th blocked: too few checked') end
-		PSTF_Note(('party8_formation: ok (12 formations x 6 angles, %d walks, 8th within %d px, %d spots blocked, %d small-selection pairs; %s)')
+		if blocked > 4 then return fail(blocked .. ' of ' .. 2 * #forms .. ' spots of the 8th and 9th were blocked: too few checked') end
+		PSTF_Note(('party8_formation: ok (12 formations x 6 angles, %d walks, 8th and 9th within %d px, %d spots blocked, %d small-selection pairs; %s)')
 			:format(#forms, worst8, blocked, n, s:match('calls=[%d,]+') or ''))
 		pstfTestTick = nil
 	end

@@ -48,6 +48,8 @@ void TakeHostRules(const NetSnapshot& s) {
     g.turn_based = s.turn_based;
     ++g.mode_switches;
     Log("tbc: combat mode: %s (the host's)", s.turn_based ? "turn-based" : "real time with pause");
+    if (g.net.mode_click) ModeSound(s.turn_based);
+    g.net.mode_click = false;
     Say(s.turn_based ? Tx(T::tbc_mode_turn) : Tx(T::tbc_mode_real));
   }
   g.maneuvers = s.maneuvers && g.net.can_maneuver, g.opportunity = s.opportunity, g.run = s.run;
@@ -67,6 +69,14 @@ void OnNetRole(NetRole now) {
   g.net.have = false, g.net.sent.clear(), g.net.sent_at = 0;
   g.net.stance.clear(), g.net.status.clear(), g.net.status_sent.clear();
   g.aoo = Reaction{}, g.net.aoo_wait = g.net.aoo_for = false;
+}
+
+// A guest's mode button or key: every player may switch.
+void OnMode(int32_t from, NetReader& r) {
+  const bool on = r.U8() != 0;
+  if (net::Role() != NetRole::Host || !r.Done()) return;
+  g.mode_request = on ? 1 : 0, g.mode_save = false;
+  g.mode_how = "guest " + std::to_string(from);
 }
 
 void OnSnapshot(int32_t, NetReader& r) {
@@ -422,6 +432,7 @@ void NetTick() {
 void InstallTbcNet() {
   net::On(NetMsg::Snapshot, &OnSnapshot);
   net::On(NetMsg::EndTurn, &OnEndTurn);
+  net::On(NetMsg::Mode, &OnMode);
   net::On(NetMsg::Budget, &OnBudget);
   net::On(NetMsg::Stance, &OnStance);
   net::On(NetMsg::React, &OnReact);

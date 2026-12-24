@@ -12,6 +12,30 @@
 @req.either = ~{0} nebo {1}~
 @req.at_least = ~{0} {1}~
 
+// ---- preset
+@preset.head = ~Předvolby~
+@preset.intro = ~Vyberte si výchozí bod. Nastaví všechny volby PST Forever najednou; potom můžete kteroukoli dál měnit zvlášť.~
+@preset.vanilla = ~Původní hra~
+@preset.vanilla_text = ~Všechny funkce PST Forever vypnuté: hra, jak vyšla.~
+@preset.graphics = ~Původní hra s lepší grafikou~
+@preset.graphics_text = ~HD grafika, osvětlení, plynulý pohyb a efekty, k tomu nové zvuky a hlasy. Rozhraní, texty, boj a pravidla zůstávají z původní hry.~
+@preset.recommended = ~Doporučeno~
+@preset.recommended_text = ~Vše tak, jak doporučujeme: tahový boj ve stylu Baldur's Gate 3, nové rozhraní a vylepšená grafika, zvuky a hlasy.~
+@preset.in_use = ~Používá se~
+@preset.use = ~Použít~
+@preset.custom = ~Vlastní směs: žádná předvolba neodpovídá všem volbám.~
+@preset.picked = ~{0}: změněné volby: {1}. Uložte je, chcete-li je zachovat.~
+@preset.on = ~Zapne~
+@preset.off = ~Vypne~
+@preset.kept = ~Vždy zůstane beze změny~
+@preset.kept_text = ~Testovací přepínače, klávesy, nastavení paměti a načítání, jazyk modu, oprava pádu samotné hry a tlačítko PST Forever (abyste se sem mohli vrátit).~
+@preset.after = ~Potom lze každou volbu dál měnit zvlášť. Některé se projeví až při příštím spuštění hry.~
+@preset.g_graphics = ~HD grafika, světla a stíny, plynulý pohyb, krev, efekty stavů a kouzel~
+@preset.g_sound = ~Nové zvuky a hlasy: namluvené prohlížení, předčítaný deník a bestiář, zaříkávání, zvuky schránek, více zvuků najednou~
+@preset.g_interface = ~Nové rozhraní: náhled oblasti kouzla, tlačítko zvýraznění, obrysy prázdných schránek, 3D kostky, titulek, plynulé posouvání~
+@preset.g_text = ~Větší texty ve světě~
+@preset.g_gameplay = ~Tahový boj a jeho rozhraní, větší družina, hody v rozhovorech a u zámků~
+
 // ---- panel
 @panel.your_display = ~váš displej~
 @panel.title = ~PST FOREVER~
@@ -31,6 +55,15 @@
 @panel.done = ~Hotovo~
 @panel.star_note = ~* platí po restartu hry~
 @panel.button = ~PST Forever~
+
+// ---- change
+@change.head = ~Nové doporučené nastavení: {0} je teď {1}. Vaše je {2}.~
+@change.on = ~zapnuto~
+@change.off = ~vypnuto~
+@change.use = ~Použít~
+@change.keep = ~Nechat moje~
+@change.told = ~PST Forever: změnilo se doporučené nastavení. V Možnostech, PST Forever ho můžete přijmout, nebo si nechat své.~
+@change.highlight_keep = ~Světlá kůže, kosti a kov se kvůli němu v noci leskly.~
 
 // ---- win
 @win.need_voice = ~Hlasové soubory PST Revoiced EE nebyly ve složce override nalezeny, takže tohle zatím nic nedělá. Nainstalujte mód a vraťte se.~
@@ -58,6 +91,9 @@
 @win.click_to_show = ~  (klikněte pro zobrazení)~
 @win.upd_out = ~Vyšel PST Forever {0}. Vy máte {1}.~
 @win.upd_notes = ~Co je nového~
+@win.upd_since = ~Co je nového od {0}~
+@win.upd_more = ~a ještě {0}~
+@win.upd_github = ~Otevřít na GitHubu~
 @win.upd_later = ~Později~
 @win.upd_now = ~Aktualizovat teď~
 @win.upd_downloading = ~Stahování {0}...~
@@ -183,6 +219,9 @@
 @tbc.turn_of_end = ~Kolo {0}: tah {1} (klávesa End ho ukončí)~
 @tbc.swarm_turn = ~Kolo {0}: {1} x {2} jednají společně~
 @tbc.turn_lost = ~{0} nemůže jednat: tah ztracen~
+@tbc.turn_confused = ~{0}: zmatení, rozkazy nepřijímá~
+@tbc.turn_player = ~Tah postavy {0} hraje jiný hráč~
+@tbc.silent = ~Hráč postavy {0} neodpovídá: tah přeskočen~
 @tbc.turn_own = ~{0} v tomto tahu jedná sám za sebe~
 @tbc.who_party = ~člen družiny {0}~
 @tbc.who_ally = ~spojenec {0}~
@@ -316,6 +355,8 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~klávesa {0}~
 
+// ---- engine
+
 // ---- ab
 @ab.strength = ~Síla~
 @ab.dexterity = ~Obratnost~
@@ -324,7 +365,12 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @ab.wisdom = ~Moudrost~
 @ab.charisma = ~Charisma~
 
+// ---- net
+@net.version = ~Jiný hráč má jinou verzi Planescape Torment Forever ({0}, vaše je {1}). Používejte na všech počítačích stejnou.~
+@net.speed = ~Hra jiného hráče běží jinou rychlostí (Maximální snímková frekvence v možnostech). Nastavte na všech počítačích stejnou hodnotu.~
+
 // ---- roll
+@roll.watch = ~Jiný hráč hází kostkou~
 @roll.check = ~Ověření: {0}~
 @roll.failed_tag = ~{0} - neúspěch~
 @roll.total_bonus = ~Celkový bonus  {0}~
@@ -364,6 +410,94 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @menu.empty = ~Prázdné~
 @menu.not_loaded = ~PST Forever: jeho nabídky se nenačetly (poškodil jiný mód soubor nabídek?). Viz pst_forever/logs/pst_forever.log~
 
+// ---- cg
+@cg.button = ~Nová postava~
+@cg.fighter = ~Bojovník~
+@cg.thief = ~Zloděj~
+@cg.mage = ~Mág~
+@cg.priest = ~Kněz~
+@cg.str = ~Síla:~
+@cg.dex = ~Obratnost:~
+@cg.con = ~Odolnost:~
+@cg.int = ~Inteligence:~
+@cg.wis = ~Moudrost:~
+@cg.cha = ~Charisma:~
+@cg.no_name = ~Nejdřív napište jméno.~
+@cg.points_left = ~Nejdřív rozdělte všechny body.~
+@cg.too_many = ~Rozděleno příliš mnoho bodů.~
+@cg.prime = ~Toto povolání potřebuje v hlavní vlastnosti aspoň 9.~
+@cg.no_caster = ~Tato podoba nemůže sesílat kouzla.~
+@cg.party_full = ~Družina je plná.~
+@cg.busy = ~Předchozí postava je ještě na cestě.~
+@cg.in_fight = ~Během boje nelze vytvořit novou postavu.~
+@cg.joined = ~{0} vstupuje do družiny.~
+@cg.failed = ~{0} se nemůže připojit. Viz pst_forever/logs/pst_forever.log~
+@cg.fighter_only = ~Tato podoba může být jen bojovník.~
+@cg.no_lawful = ~Zloděj nemůže mít zákonné přesvědčení.~
+@cg.stars_left = ~Nejdřív rozdělte všechny body zbraní.~
+@cg.back = ~Zpátky~
+@cg.step_race = ~Vzhled~
+@cg.step_class = ~Třída~
+@cg.step_alignment = ~Přesvědčení~
+@cg.step_abilities = ~Schopnosti~
+@cg.step_skills = ~Dovednosti~
+@cg.step_name = ~Jméno~
+@cg.step_voice = ~Zvuk~
+@cg.voice_male = ~Muž {0}~
+@cg.voice_female = ~Žena {0}~
+@cg.voice_none = ~Žádný~
+@cg.no_voices = ~Soubory hlasů nejsou nainstalované, takže postava zůstane potichu.~
+@cg.align_lg = ~Zákonné dobro~
+@cg.align_ln = ~Zákonný neutrál~
+@cg.align_le = ~Zákonné zlo~
+@cg.align_ng = ~Neutrální dobro~
+@cg.align_nn = ~Neutrál~
+@cg.align_ne = ~Neutrální zlo~
+@cg.align_cg = ~Chaotické dobro~
+@cg.align_cn = ~Chaotický neutrál~
+@cg.align_ce = ~Chaotické zlo~
+@cg.skill_fists = ~Pěst~
+@cg.skill_axes = ~Sekera~
+@cg.skill_daggers = ~Ostrá zbraň~
+@cg.skill_hammers = ~Kladivo~
+@cg.skill_clubs = ~Palice~
+@cg.cancel = ~Zrušit~
+@cg.slots = ~Body:~
+@cg.minimum = ~Minimum: {0}~
+@cg.maximum = ~Maximum: {0}~
+@cg.heshe = ~on~
+@cg.hisher = ~ jeho~
+@cg.himher = ~ ho~
+@cg.manwoman = ~ muž~
+@cg.start_over = ~Začít znovu~
+@cg.accept = ~Přijmout~
+@cg.done = ~HOTOVO~
+@cg.reset = ~Vynulovat~
+@cg.play = ~Přehrát~
+@cg.waiting = ~{0} se připojí, až začnete nebo načtete hru.~
+@cg.customize = ~Upravit~
+@cg.asked = ~{0} je na cestě: postará se o to hra hostitele.~
+@cg.ask_failed = ~{0} se nemůže připojit:~
+@cg.not_ours = ~Tady lze změnit jen postavu, kterou jste sami vytvořili.~
+@cg.custom_failed = ~Změnu se nepodařilo provést. Viz pst_forever/logs/pst_forever.log~
+@cg.thief_locks = ~Otevírání zámků~
+@cg.thief_pockets = ~Vybírání kapes~
+@cg.thief_traps = ~Hledání pastí~
+@cg.thief_stealth = ~Skrytí~
+@cg.step_thief = ~Zlodějské dovednosti~
+@cg.step_known = ~Známá kouzla~
+@cg.step_memorise = ~Zapamatovaná~
+@cg.thief_about = ~Zloděj dostane 20 bodů za každou úroveň po první, takže vytvořený na 3. úrovni rozdělí {0}, po {1} najednou, mezi otevírání zámků, vybírání kapes, hledání pastí a skrytí.~
+@cg.thief_left = ~Nejdřív rozdělte všechny zlodějské body.~
+@cg.spells_left = ~Nejdřív vyberte všechna kouzla.~
+@cg.known_about = ~Můžete si vybrat kouzla do své knihy (počet: {0}). Tato kouzla vaše postava zná na začátku hry.~
+
+// ---- mp
+@mp.players = ~Hráči~
+@mp.players_tip = ~Kdo je ve hře, co smí dělat a kdo hraje kterou postavu.~
+@mp.no_character_host = ~Některý hráč zatím nemá postavu. Předejte mu ji na obrazovce Hráči: Nastavení, potom Hráči.~
+@mp.no_character_guest = ~Zatím nemáte postavu. Hostitel vám může nějakou předat.~
+
 // ---- cat
 @cat.start.title = ~Začněte zde~
 @cat.start.blurb = ~Zkontrolujte instalaci a nastavte základy.~
@@ -381,6 +515,8 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @cat.rolls.blurb = ~Viditelné kostky pro ověření v rozhovorech, zámky a vyrážení.~
 @cat.party.title = ~Družina~
 @cat.party.blurb = ~Víc než šest společníků najednou.~
+@cat.mp.title = ~Hra více hráčů (alfa test)~
+@cat.mp.blurb = ~Hrajte s přáteli. Zatím jen začátky: vypnuto, dokud to nezapnete.~
 @cat.audio.title = ~Hlas a zvuk~
 @cat.audio.blurb = ~Předčítání textů, dabing prohlížení a kolik zvuků hraje najednou.~
 @cat.game.title = ~Hra a ovládání~
@@ -405,11 +541,13 @@ Ne každý boj potřebuje tahy. Tlačítko Tahový boj / Boj v reálném čase n
 Hody na zásah, zranění, záchranné hody, efekty kouzel a skripty patří enginu. Posílení na 5 kol trvá 5 vašich tahů. Když poslední nepřítel padne nebo odejde, hra se vrátí do reálného času.
 
 # Posuvníky
-Vzdálenosti jsou v herních pixelech. Člen družiny vidí asi 450 px. Pokud boje začínají příliš pozdě, zvyšte vzdálenost začátku, pokud začínají dřív, než nepřítele vůbec uvidíte, snižte ji.~
+Vzdálenosti jsou v herních pixelech. Člen družiny vidí asi 450 px. Pokud boje začínají příliš pozdě, zvyšte vzdálenost začátku, pokud začínají dřív, než nepřítele vůbec uvidíte, snižte ji.
+Pauza vám dá čas vidět, co kouzlo udělalo, než může tah skončit. Mají ji i kouzla nepřátel. 0 = bez pauzy.~
 @opt.tbc.enabled.tune.tbc.start_radius = ~Boj začne na tuto vzdálenost~
 @opt.tbc.enabled.tune.tbc.join_radius = ~Ostatní se přidají na tuto vzdálenost~
 @opt.tbc.enabled.tune.tbc.leave_radius = ~Nepřítel opustil boj za~
 @opt.tbc.enabled.tune.tbc.move_feet = ~Pohyb za tah~
+@opt.tbc.enabled.tune.tbc.spell_pause_ms = ~Pauza po kouzle nebo předmětu~
 @opt.tbc.enabled.sub.tbc.turn_based = ~Boje jsou tahové (vyp.: reálný čas s pauzou, rozhraní zůstává)~
 @opt.tbc.hud.title = ~Bojové rozhraní~
 @opt.tbc.hud.blurb = ~Pořadí tahů nahoře, panel akce a pohybu, rychlá lišta se všemi zbraněmi, kouzly a předměty a karta toho, na koho ukazujete.~
@@ -430,6 +568,7 @@ Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupc
 @opt.tbc.hud.sub.tbc.card_death = ~Karty mrtvých tvorů vypadnou z pořadí tahů~
 @opt.tbc.hud.sub.tbc.card_grey = ~Šedé karty u těch, kdo už jednali nebo nemohou~
 @opt.tbc.hud.sub.tbc.card_statuses = ~Posílení a oslabení pod kartami pořadí tahů~
+@opt.tbc.hud.sub.tbc.hide_journal = ~Okna deníku a bestiáře v boji z cesty~
 @opt.tbc.hud.sub.tbc.hover_subtitle = ~Povolání nebo Nepřátelský / Neutrální pod jménem na kartě~
 @opt.tbc.hud.sub.tbc.hover_level = ~Úroveň za jménem na kartě~
 @opt.tbc.hud.sub.tbc.head_text = ~Jméno a zdraví hry nad hlavou, když je karta skrytá~
@@ -521,12 +660,27 @@ Každý má stále vlastní pohyb, akci a hody na útok a každý může vyvolat
 - Název se objeví, když začne, a přeškrtne se, když skončí.
 - Je uveden pod pruhem zdraví toho, na koho ukazujete, a vedle portrétů.
 - S přepínačem „lehnout si“ tvorové v bezvědomí upadnou a vstanou, když se proberou. Ve hře spí ve stoje.
+- S přepínačem zmatení si zmatený tvor každý tah jednou hodí na zmatení: stojí na místě, útočí na někoho poblízku nebo odejde. Zmatenému členovi družiny nemůžete dávat rozkazy.
 
 Vypnuto ukazuje jen kouzla a předměty na někom.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Tvorové v bezvědomí upadnou a zase vstanou~
+@opt.tbc.conditions.sub.tbc.confusion_turns = ~Zmatení tvorové jednají sami~
 @opt.tbc.camera_follow.title = ~Kamera sleduje tah~
 @opt.tbc.camera_follow.blurb = ~Kamera se přesune k tomu, kdo je na tahu, a sleduje ho, dokud se pohybuje.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Sledovat plynule při vaší snímkové frekvenci~
+@opt.spellarea.preview.title = ~Náhled oblasti kouzla~
+@opt.spellarea.preview.blurb = ~Zamiřte kouzlem a uvidíte, jakou plochu zasáhne, s kruhem pod každým, koho trefí.~
+@opt.spellarea.preview.details = ~Funguje v tahovém boji i v reálném čase, pro kouzla, svitky a talismany.
+
+# Barvy
+- Jantarová: zraní jen nepřátele.
+- Červená: stojí v ní někdo z vaší strany a dostane zásah také. Jeho kruh je červený.
+- Zelená: požehnání pro vás a vaše přátele.
+
+Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaženo. Kdo je za zdí nebo zavřenými dveřmi, kruh nemá. Kletba roje a Černá koule rostou s úrovní sesílatele a obraz s nimi. Modlitba, Skořápka proti magii a Koule nezranitelnosti působí tam, kde sesílatel stojí, takže se jejich oblast ukáže při sesílání. Kouzla na jeden cíl neukazují nic.~
+@opt.spellarea.preview.tune.spellarea.dark = ~Tma mimo oblast~
+@opt.spellarea.preview.sub.spellarea.dim_outside = ~Ztmavit vše mimo oblast~
+@opt.spellarea.preview.sub.spellarea.marks = ~Kruhy pod tvory, které zasáhne~
 @opt.hires.areas.title = ~HD oblasti~
 @opt.hires.areas.blurb = ~Každá oblast překreslená ve čtyřnásobném rozlišení. Mapy a zdi zůstávají stejné, jen ostřejší.~
 @opt.hires.areas.details = ~Všech 123 oblastí bylo zvětšeno 4x. Hra kreslí nové dlaždice místo starých, takže zdi, dveře, místa přechodu a vše ostatní funguje přesně jako dřív.
@@ -618,6 +772,7 @@ Ostatní barevné záře dočasných kouzel se ukážou na okamžik a zmizí, ta
 @opt.statusfx.enabled.sub.statusfx.blind = ~Slepota: záblesky kolem hlavy~
 @opt.statusfx.enabled.sub.statusfx.poison = ~Jed: jed stékající z hrudi~
 @opt.statusfx.enabled.sub.statusfx.silence = ~Umlčení: bílé jiskry~
+@opt.statusfx.enabled.sub.statusfx.confusion = ~Zmatení: kruhy a hvězdy vířící nad hlavou~
 @opt.statusfx.enabled.sub.statusfx.resist = ~Kouzlo odraženo: plášť z modrých tabulí~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~Kouzlo odraženo: zvuk~
 @opt.statusfx.damage.title = ~Efekty zásahů~
@@ -696,16 +851,34 @@ Přirozená 20 vždy otevře, 1 vždy selže. Po neúspěšném hodu může tato
 @opt.rolls.die_3d.title = ~3D kostka~
 @opt.rolls.die_3d.blurb = ~Kostka d20 panelu hodu se převaluje ve skutečném 3D a zastaví se na hozeném čísle. Vypnuto použije plochou předkreslenou kostku.~
 @opt.party.enabled.title = ~Větší družina~
-@opt.party.enabled.blurb = ~Až osm členů družiny najednou, s odpovídajícími obrazovkami záznamu, inventáře, kouzel a mapy.~
-@opt.party.enabled.details = ~Bezejmenný a všech sedm společníků mohou cestovat spolu. Připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód hry, jen s místem pro osm.
+@opt.party.enabled.blurb = ~Až devět členů družiny najednou, s odpovídajícími obrazovkami postavy, inventáře, kouzel a mapy.~
+@opt.party.enabled.details = ~Bezejmenný a všech sedm společníků mohou cestovat spolu: to je osm. Devět nechá ještě jedno místo pro postavu, kterou si vytvoříte. Připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód hry, jen s místem pro devět.
 
-Portréty se přizpůsobí: sloupec vlevo nebo klasická spodní lišta, kde se tlačítka rozestoupí, aby udělala místo pro osm, ať jich máte kolik chcete. Jen pro hru jednoho hráče.~
+Portréty se přizpůsobí: sloupec vlevo, nebo klasická spodní lišta, kde se tlačítka rozestoupí, aby udělala místo pro osm, ať je vás kolik chce. S devátým členem jsou o něco menší.
+
+Funguje i ve hře více hráčů: velikost družiny hostitele platí pro všechny a každý potřebuje stejnou verzi tohoto modu.~
 @opt.party.enabled.tune.party.size = ~Velikost družiny~
-@opt.party.formation8.title = ~Formace pro osm~
-@opt.party.formation8.blurb = ~Každá formace má osmé místo, takže poslední člen jde v řadě a netoulá se vzadu.~
-@opt.party.formation8.details = ~Formace hry mají sedm míst. Bez tohoto osmý člen zůstane, kde stál, a dívá se kamkoli. S tímto má každá formace skutečné osmé místo a směr, otočené se zbytkem družiny.~
-@opt.party.player_series.title = ~Rozhovory pro všech osm~
-@opt.party.player_series.blurb = ~Scény, které něco dělají pro každého člena družiny popořadě (Mebbethino léčení, svitek přání), zahrnou i 7. a 8. člena.~
+@opt.party.formation8.title = ~Formace pro devět~
+@opt.party.formation8.blurb = ~Každá formace má osmé a deváté místo, takže poslední členové jdou v řadě a netoulají se vzadu.~
+@opt.party.formation8.details = ~Formace hry mají sedm míst. Bez tohoto osmý a devátý člen zůstanou, kde stáli, a dívají se kamkoli. S tímto má pro ně každá formace skutečné místo a směr, otočené se zbytkem družiny.~
+@opt.party.player_series.title = ~Rozhovory pro celou družinu~
+@opt.party.player_series.blurb = ~Scény, které něco dělají pro každého člena družiny popořadě (Mebbethino léčení, svitek přání), zahrnou i 7. až 9. člena.~
+@opt.mp.enabled.title = ~Hra více hráčů (alfa test)~
+@opt.mp.enabled.blurb = ~Zapne hru více hráčů, kterou má hra v sobě, s opravami, které připojující se hráč potřebuje. Počítejte s nedostatky.~
+@opt.mp.enabled.details = ~Jeden hráč hostí novou nebo uloženou hru, ostatní se připojí přímým spojením a převezmou společníky. Tahový boj a hody kostkou jsou společné.
+
+Toto je alfa test:
+- Zatím byli spolu vyzkoušeni jen dva hráči. Hra má místo pro šest.
+- Každý potřebuje stejnou verzi tohoto modu.
+- O pravidlech pro všechny rozhoduje nastavení hostitele.
+- Něco se ještě rozbije. Ukládejte často a uložené hry pro jednoho hráče mějte zvlášť.
+
+Nabídky, lobby a opravy pádů vznikly jako PSTEE-PassCoop od prwockle. Projeví se při příštím spuštění hry.~
+@opt.mp.character_maker.title = ~Tvorba postavy~
+@opt.mp.character_maker.blurb = ~Přidá na obrazovku možností hry tlačítko Nová postava, pro vaši vlastní postavu v družině.~
+@opt.mp.character_maker.details = ~Vyberte povolání, naházejte vlastnosti, zvolte dovednosti a kouzla, potom vzhled, hlas a jméno. Postava se připojí k družině na 3. úrovni.
+
+Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže ten musí být zapnutý. Projeví se při příštím spuštění hry.~
 @opt.voice.examine.title = ~Dabing prohlížení~
 @opt.voice.examine.blurb = ~Kliknutí na informační bod přehraje jeho namluvenou repliku z vlastních zvukových souborů hry.~
 @opt.voice.cut.title = ~Ukončit staré repliky~
@@ -742,12 +915,27 @@ Portréty se přizpůsobí: sloupec vlevo nebo klasická spodní lišta, kde se 
 - Efekty skriptů a vrozené triky jako Morteho posměšky zaříkávání nemají.
 - Bezejmenný a jeho společníci nikdy nezaříkávají, v družině ani mimo ni.
 - Kdo už má vlastní repliky při sesílání, jako Ravel nebo Trias, ponechá si je.~
+@opt.sound.container_sounds.title = ~Zvuky schránek~
+@opt.sound.container_sounds.blurb = ~Otevření a zavření truhly, pytle, sudu nebo jiné schránky přehraje zvuk z Baldur's Gate II. Původní hra je tu tichá.~
+@opt.sound.container_sounds.details = ~Každý druh schránky má vlastní zvuk, vybraný jako v Baldur's Gate II.
+
+- Pytle, truhly, zásuvky, bedny, sudy a knihy kouzel zazní i při zavření.
+- Hromádky na zemi, stoly, police, oltáře a mrtvoly zazní jen při otevření.
+- Projeví se při příštím spuštění hry.~
 @opt.sound.max_voices.title = ~Zvuků najednou~
 @opt.sound.max_voices.blurb = ~Kolik zvuků může hrát zároveň. Hra dovolí 12 (8 po cestě po mapě světa), takže ve velkých bojích mizí kroky a zásahy.~
 @opt.sound.max_voices.details = ~Když hře dojdou zvukové sloty, nový zvuk zahraje, jen pokud je důležitější než některý hrající. Ve velkém boji to znamená chybějící údery a kroky.
 
 64 bohatě stačí. 0 ponechá limit hry. Platí při příštím spuštění hry.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Zvuků~
+@opt.sound.same_sound_once.title = ~Žádné vrstvené zvuky~
+@opt.sound.same_sound_once.blurb = ~Když stejný zvuk začne znovu, ještě hrající kopie se utne. Požehnání celé družině nebo ohnivé kouzlo na dav už nehraje stejný zvuk desetkrát přes sebe.~
+@opt.sound.same_sound_once.details = ~Týká se to jen přesně stejného zvukového souboru.
+
+- "Kopie jednoho zvuku" dovolí hrát spolu až 3 kopiím stejného zvuku. Nejstarší se utne, když začne další. 1 nechá jen jednu.
+- Různé zvuky dál hrají spolu, až do limitu zvuků najednou.
+- Opakované zvuky pozadí, třeba dva ohně v jedné místnosti, zůstanou beze změny.~
+@opt.sound.same_sound_once.tune.sound.same_sound_copies = ~Kopie jednoho zvuku~
 @opt.action_wasd.title = ~Klávesy kamery WASD~
 @opt.action_wasd.blurb = ~W A S D posouvají kameru. Klávesy, které byly na těchto písmenech, se přesunou: Kouzla mága na B, Vlastnosti postavy na R, Útok na F, Vždy běžet na Z. Vše ostatní zůstane na místě.~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~Vypnout kosmetické útoky~
@@ -792,12 +980,16 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 - Se zapnutím jsou texty otazníků velké jako rozhovory a deník a posuvník je mění spolu.
 - Ostatní plovoucí texty světa (zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) také dostanou velikost rozhraní.
 - Vypnutí zde vrátí textu světa velikost, kterou mu dává hra, včetně vlastních nastavení písma, pro texty zobrazené od té chvíle.~
+
+// ---- unit
 @unit.px = ~px~
 @unit.ft = ~stop~
+@unit.ms = ~ms~
 @unit.s = ~s~
 @unit.fps = ~sn./s~
 @unit.h = ~h~
-@unit.ms = ~ms~
+
+// ---- row
 @row.tbc.end_turn_key.label = ~Klávesa konce tahu~
 @row.tbc.end_turn_key.text = ~Klávesa, která ukončí váš tah, jako kód klávesy Windows. 0x23 je End. Změňte ji, pokud je End na vaší klávesnici nepohodlná.~
 @row.tbc.mode_key.label = ~Klávesa tahy / reálný čas~
@@ -828,6 +1020,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.path_glow.text = ~Náhled pohybu ve vašem tahu se kreslí jako světlo na zemi, pod tvory. Vypnuto kreslí obyčejné čáry přes všechno.~
 @row.tbc.too_far.label = ~Varování „Příliš daleko!“~
 @row.tbc.too_far.text = ~Zamiřte na někoho, na koho se zbývajícími stopami nedosáhnete, a čára zčervená s nápisem „Příliš daleko!“ a kliknutí nic nestojí. Bez toho rozkaz jen čeká, protože hra vás nenechá jít za váš limit.~
+@row.tbc.turn_lock.label = ~Žádné rozkazy mimo pořadí~
+@row.tbc.turn_lock.text = ~Kdo je vyděšený, zmatený, omráčený nebo jinak mimo vaši kontrolu, nemá panel akcí, Konec tahu ani čáru pohybu. Udělá si své a tah skončí sám. Konec tahu a nové rozkazy také čekají, dokud útok nebo kouzlo úplně neskončí. Vypnuto: tah můžete ukončit, i když střely ještě letí.~
 @row.tbc.battle_music.label = ~Ponechat bojovou hudbu~
 @row.tbc.battle_music.text = ~Bojové téma hraje celý boj, místo aby mezi tahy utichlo.~
 @row.tbc.no_push.label = ~Žádné strkání v boji~
@@ -848,6 +1042,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.neutral_stands.text = ~Neutrální tvor zatažený do boje, jehož skript nic nedělá, jen stojí, jako v reálném čase, místo aby na vás zaútočil.~
 @row.tbc.nudge_sees.label = ~Nečinní nepřátelé přehlížejí neviditelné~
 @row.tbc.nudge_sees.text = ~Nepřítel, jehož skript nic nedělá, je poslán na nejbližšího člena družiny, kterého skutečně vidí, takže neviditelnost vás stále chrání.~
+@row.tbc.ice_knife.label = ~Ledové nože, které minou, leží jedno kolo~
+@row.tbc.ice_knife.text = ~Ledový nůž, který mine, leží na zemi 5 sekund, v tahovém boji do dalšího tahu sesílatele. Spustí ho každý, kdo se přiblíží, i vaše strana. Vypnuto platí čas hry, 3 sekundy na úroveň sesílatele.~
 @row.tbc.handback_attack.label = ~Nepřátelé bojují dál v reálném čase~
 @row.tbc.handback_attack.text = ~Když uprostřed boje přepnete na reálný čas, nepřátelé bez práce zaútočí na nejbližšího viditelného člena družiny, místo aby stáli.~
 @row.tbc.inventory_items.label = ~Lektvary z inventáře stojí akci~
@@ -942,6 +1138,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.lighting.sprite_light_gain.text = ~V procentech.~
 @row.lighting.sprite_occlusion.label = ~Tvorové zastaví světlo~
 @row.lighting.sprite_occlusion.text = ~Tvorové zakrývají pochodně a světla kouzel za sebou.~
+@row.lighting.wall_block.label = ~Zdi zastaví světlo tvorů~
+@row.lighting.wall_block.text = ~Ignus nebo zářící tvor za zdí či pod obloukem neosvětlí stranu, kterou vidíte.~
 @row.lighting.key_shadow_blur.label = ~Měkkost stínů~
 @row.lighting.key_shadow_blur.text = ~0 = tvrdý pixelový okraj. 100 = měkký, ostřejší u nohou než u hlavy.~
 @row.lighting.shadow_feet.label = ~Stíny začínají u nohou~
@@ -1006,9 +1204,15 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.dev.autoload.text = ~Přeskočí úvodní obrazovku a načte poslední uloženou pozici. Pro testy.~
 @row.dev.autorun.label = ~Lua soubor ke spuštění~
 @row.dev.autorun.text = ~Spustí tento Lua soubor, když je svět připraven. Pro testy.~
+@row.dev.starting_gear.label = ~Zbraně pro nové postavy~
+@row.dev.starting_gear.text = ~Vytvořená postava začíná s jednou zbraní od každého druhu, který její povolání umí používat. Na zkoušení: běžně začíná s ničím. Projeví se při příštím spuštění hry.~
+
+// ---- need
 @need.voice = ~Hlasové soubory PST Revoiced EE nejsou ve vaší složce override, takže tohle zatím nic nedělá. Nainstalujte ten mód a vraťte se.~
 @need.lighting = ~Balíček osvětlení není nainstalovaný (žádná data světel v pst_forever\assets\lighting), takže zatím není co osvětlit.~
 @need.hd = ~HD soubory pro tohle ještě nejsou v pst_forever\assets\hires. Přepínač funguje, ale dokud nenainstalujete HD balíček, vidíte původní grafiku.~
+
+// ---- section
 @section.voice = ~Hlas~
 @section.sound = ~Zvuk~
 @section.tbc = ~Tahový boj~
@@ -1017,15 +1221,18 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @section.lighting = ~Osvětlení~
 @section.gore = ~Krev a vnitřnosti~
 @section.statusfx = ~Efekty stavů~
+@section.spellarea = ~Oblast kouzla~
 @section.cinematic = ~Scény kouzel~
-@section.party = ~Družina 8 členů~
+@section.party = ~Větší družina~
 @section.rolls = ~Panel hodu~
 @section.dialogue = ~Hody v rozhovorech~
 @section.locks = ~Hody na zámky~
 @section.hires = ~HD grafika~
 @section.menu = ~Hlavní nabídka~
 @section.text = ~Text~
-// ---- ini: okno nastavení: technická poznámka ke každému nastavení (komentář v pst_forever.ini)
+@section.mp = ~Hra více hráčů~
+
+// ---- ini
 @ini.voice.examine = ~Přehrát zvuk TLK textu informačního bodu („prohlédnout“, kurzor ?), když na něj kliknete.~
 @ini.voice.cut = ~Nová replika prohlížení nebo začátek rozhovoru zastaví repliku prohlížení, která ještě hraje; zavření rozhovoru zastaví jeho hlas (originál nechá poslední repliku doběhnout).~
 @ini.voice.quests = ~Dabing textů na obrazovkách nabídek. Vyžaduje hlasové soubory PST Revoiced (VT*.WAV ve složce override hry); bez nich tyto funkce nic nedělají. Úkoly: Bezejmenný přečte vybraný záznam (nebo ten, který se ukáže, když se na záložku vrátíte).~
@@ -1039,8 +1246,11 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.voice.narration_bestiary = ~Noví tvorové a společníci v bestiáři a jejich záznamy, když se rozrostou.~
 @ini.voice.narration_delay_ms = ~Jak dlouho nový záznam čeká, než se přečte, v milisekundách (nejdřív přijde řádek hry „Deník aktualizován“).~
 @ini.sound.max_voices = ~Kolik zvuků může hrát zároveň (1 až 240). Limit samotné hry je 12 a po cestě po mapě světa jen 8; ve velkém boji pak mizí kroky a zásahy. 0 = původní. Vyžaduje restart hry.~
+@ini.sound.same_sound_once = ~Každý zvuk hraje jen jednou najednou: když stejný soubor začne znovu, ještě hrající kopie se utne. Kouzlo, které zasáhne deset tvorů, je pak stejně hlasité jako to, které zasáhne jednoho. Různé zvuky se dál míchají, opakované zvuky pozadí zůstanou. 0 = původní (kopie se vrství).~
+@ini.sound.same_sound_copies = ~Kolik kopií stejného zvukového souboru smí hrát spolu, než se nejstarší utne (1 až 3). 1 = jedna najednou; 2 nebo 3 nechají trochu síly kouzla na dav. Platí jen se same_sound_once=1.~
 @ini.sound.listen_guard = ~Opravuje pád samotné hry: v každém snímku hledá místo, odkud jsou slyšet zvuky, a s otevřenou mapou (nebo pohledem přiblíženým u spodního okraje) může číst za koncem mapy mlhy války oblasti. 0 = původní.~
 @ini.sound.cast_chants = ~Tvorové při sesílání zaříkávají hlasy z Baldur's Gate II (zvuky CHA_, dodané jako override\PFCH*.WAV). Každé kouzlo je přiřazeno ke škole; zaříkávají jen sesilatelé mužského a ženského pohlaví a zaříkávání skončí, když kouzlo zapůsobí nebo je sesílání přerušeno. Hlavní postavy nikdy nezaříkávají a tvor s vlastními replikami při sesílání (Ravel, Trias) si je ponechá. 0 = původní (nikdo nezaříkává).~
+@ini.sound.container_sounds = ~Otevření a zavření schránky přehraje zvuk z Baldur's Gate II: pytle, truhly, bedny, sudy, knihy kouzel, mrtvoly... (dodáno jako override\PFCS*.WAV, s tabulkou, která je vybírá, v pst_forever\assets\containers). Vyžaduje restart hry. 0 = původní (schránky jsou tiché).~
 @ini.tbc.enabled = ~Tahový boj. 0 = původní boj v reálném čase (žádné háčky).~
 @ini.tbc.end_turn_key = ~Virtuální kód klávesy, která ukončí tah aktuálního člena družiny (0x23 = End).~
 @ini.tbc.turn_based = ~1 = boje jsou tahové. 0 = reálný čas s pauzou: žádný boj nejde po tazích, ale rychlá lišta, karta pod kurzorem, šance na zásah u kurzoru, bojový text a další zůstávají. Přepínejte během hraní tlačítkem Tahový boj / Boj v reálném čase nad lištou nebo klávesou režimu; volba se ukládá sem. Přepnutí na reálný čas v boji tahy ihned ukončí.~
@@ -1058,6 +1268,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.card_death = ~Tvor, který zemře: jeho karta v pořadí tahů zčervená, spadne a zmizí a sousední karty se sesunou.~
 @ini.tbc.card_grey = ~Karty pořadí tahů zešednou, když tvor v tomto kole už odehrál, nebo když nemůže jednat (spí, je omráčený, držený, sražený). Barvu dostane zpět ve svém dalším tahu.~
 @ini.tbc.card_statuses = ~Posílení a oslabení jako malé ikony pod každou kartou pořadí tahů.~
+@ini.tbc.hide_journal = ~Okna deníku a bestiáře zakrývají rozhraní boje: během tahového boje ustoupí z cesty (vše, co bylo otevřené, se potom vrátí). Vypnuto zůstanou i v boji, jako v samotné hře.~
 @ini.tbc.dice_panel = ~3D kostka d20 pro hody na útok nad levým koncem spodní lišty: točí se, zatímco útočník útočí, a zastaví se na hodu enginu jako „[d20] + modifikátor = celkem“ (zlatá při kritickém zásahu, červená při přirozené 1). Jen zobrazení: útoky se kvůli ní nikdy nezdrží. Bezmocný cíl je vždy zasažen a nic se nehází: kostka leží v klidu a pole to napíše.~
 @ini.tbc.initiative_dice = ~Výchozí stav vypnuto. Když začne boj, d10 iniciativy každého se hodí od okraje obrazovky. Kostky se převalují, poskakují, občas do sebe narazí a zastaví se po obrazovce na hozeném čísle, se jménem majitele pod každou. Zatímco se kutálejí, svítí „HOĎTE NA INICIATIVU!“ a portréty pořadí tahů se objeví, až kostky zmizí. Nepřátelé hází červenými kostkami a každý společník má svou. Je to jen na efekt: hody ani pořadí tahů se nemění.~
 @ini.tbc.initiative_dice_sounds = ~Zvuky kostek pro hod na iniciativu (skutečné nahrávky).~
@@ -1073,6 +1284,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.camera_smooth = ~Se zapnutou interpolací [smooth] sledovat polohu, kde se tvor KRESLÍ, jednou za vykreslený snímek: kamera se k tvorovi přiblíží v reálném čase a pak se zamkne, aby na obrazovce stál, zatímco jde. 0 = kamera si ponechá pohyb v rytmu tiků (trhaný proti interpolovaným).~
 @ini.tbc.hover_engine_hits = ~Šance na zásah u kurzoru pochází z vlastního hodu hry na útok, takže se počítá štěstí, zbroj proti typu zranění vaší zbraně, dostřel a další. 0 = mód počítá jen z THAC0 a OČ.~
 @ini.tbc.too_far = ~Kouzlo, předmět nebo útok na někoho mimo dosah napíše „Příliš daleko!“ a nic nestojí. Zatímco míříte, čára ukazuje, kam postava nejdřív dojde. 0 = rozkaz jen čeká.~
+@ini.tbc.turn_lock = ~Člen družiny, kterému nemůžete velet (vyděšený, zmatený, zuřivý, okouzlený, omráčený, znehybněný...), nemá ve svém tahu žádné ovládání: dělá, co mu hra určí, a tah skončí sám. Konec tahu a nové rozkazy také čekají, dokud útok nebo kouzlo úplně neskončí, včetně střel ve vzduchu. 0 = klikat a ukončit tah můžete kdykoli.~
+@ini.tbc.spell_pause_ms = ~Když kouzlo nebo předmět úplně skončí, tah ještě tolik milisekund trvá, abyste viděli, co udělal, než začne další. Konec tahu a nové rozkazy čekají také. Nepřátelé mají stejnou pauzu. 0 = bez pauzy, nejvýš 10000.~
 @ini.tbc.click_through = ~Myš prochází pruhem zdraví, čísly zranění a dalším textem nad světem, takže můžete kliknout na toho, kdo je pod nimi.~
 @ini.tbc.path_glow = ~Čára pohybu se kreslí na zem a běží po ní světlo. 0 = obyčejné čáry přes všechno.~
 @ini.tbc.combat_sight = ~Dohled na všechny v boji: bojovníci mimo dohled družiny se ukazují (mlha kolem nich se zvedne) až do konce boje.~
@@ -1093,6 +1306,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.stranded_end = ~Tvor bez pohybu, jehož skript stále chce jít (aby dohnal cíl), ukončí tah po chvilce, místo aby stál až do časového limitu tahu. 0 = stojí do limitu (asi 12 s).~
 @ini.tbc.neutral_stands = ~Neutrální tvor zatažený do boje (byl napaden nebo vybrán za cíl), jehož vlastní skript ve svém tahu nic nevybere, stojí, jako by stál v reálném čase. 0 = dostane rozkaz zaútočit na nejbližšího člena družiny, jako nepřítel.~
 @ini.tbc.nudge_sees = ~Nepřátelský tvor, jehož skript nic nevybere, dostane rozkaz zaútočit na nejbližšího člena družiny, kterého vidí: neviditelný (bez vidění neviditelného / pravého vidění) se přeskočí, jako by ho přeskočilo See() jeho skriptu. 0 = jde i tak na nejbližšího.~
+@ini.tbc.confusion_turns = ~Zmatený tvor jedná podle vlastního hodu hry na zmatení, jednou za tah: stojí na místě, útočí na někoho poblízku nebo odejde. Nikdo mu nevelí, takže zmatenému členovi družiny nemůžete dávat rozkazy. 0 = hod si drží svůj rytmus 5 sekund, takže mnoho tahů uplyne bez události, a zmatené členy dál ovládáte.~
+@ini.tbc.ice_knife = ~Ledový nůž, který mine, leží na zemi 5 sekund, v tahovém boji jedno kolo (roztaje, když začne další tah sesílatele). Kdo se mezitím přiblíží, spustí ho, přítel i nepřítel. 0 = čas hry, 3 sekundy na úroveň sesílatele, a v tahovém boji nůž mimo tah sesílatele nic nedělá.~
 @ini.tbc.handback_attack = ~Přepnutí na reálný čas uprostřed boje: každý nepřítel, který v tu chvíli nemá co dělat, dostane rozkaz zaútočit na nejbližšího viditelného člena družiny, aby boj pokračoval. 0 = stojí, dokud jejich vlastní skripty něco nevyberou.~
 @ini.tbc.inventory_items = ~Vypití lektvaru na obrazovce inventáře v tahovém boji je akcí tahu a udělat to může jen postava, která je na tahu. 0 = lektvary z inventáře jsou zdarma, jako dřív.~
 @ini.tbc.start_sees = ~Nepřítel začne boj nebo se k němu přidá, jen pokud ho vidí člen družiny (zdi a zavřené dveře brání výhledu) nebo už s družinou bojuje. 0 = jen podle vzdálenosti (stráže za zavřenými dveřmi začnou boj).~
@@ -1112,6 +1327,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.smooth.effects = ~Efekty kouzel přecházejí mezi obrazy při plné snímkové frekvenci, místo aby skákaly z jednoho na druhý. Jen s HD efekty kouzel ([hires] effects) a interpolation=1. 0 = původní.~
 @ini.dev.lua = ~Zaregistruje sondovací funkce PSTF_* ve stavu Lua enginu (konzole hry, luaAuto.cfg). Dotazy jen pro čtení; výsledky se zapisují i do pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Načíst uloženou pozici bez zásahu: stisknout „Pokračovat“ na úvodní obrazovce (pozici, kterou Baldur.lua uvádí v 'Game Options','Last Save PST'), pak spustit `autorun` (Lua soubor), až bude svět připraven. tools\launch.ps1 to nastavuje při každém spuštění přes PSTF_AUTOLOAD / PSTF_RUN_LUA.~
+@ini.dev.starting_gear = ~Tvorba postavy: nová postava začíná s jednou zbraní od každého druhu, který její povolání umí používat, na zkoušení. 0 = s ničím. Ve hře více hráčů nastavte na všech počítačích stejně.~
 @ini.lighting.enabled = ~Dynamické osvětlení ze zapečených dat scény v pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Jen obraz: odstín LM enginu (plížení) zůstane nedotčen. Vyžaduje soubory osvětlení ze stránky módu na Nexus Mods, rozbalené do složky hry. Bez nich se osvětlení samo vypne. 0 = původní: žádné háčky.~
 @ini.lighting.baked_lights = ~Zapečená světla (ohně, magie, skvrny), blikající podle druhu. light_gain v procentech.~
 @ini.lighting.ambient = ~O kolik tmavší než originál jsou neosvětlená místa: 0 = původní jas, 100 = výchozí.~
@@ -1130,6 +1346,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.lighting.buff_lights = ~Barevná světla posílení: tvorové s efektem barevné záře/pulzu/slábnutí nebo odstínem obrazovky od posílení nesou světlo té barvy.~
 @ini.lighting.weapon_glow_gain = ~Záře nesená vybavenými předměty (pulz magických zbraní, například Annahiných dýk): malé světlo jedné společné velikosti zbraně (poloměr v px) a síly (procento buff_light_gain; 0 = žádné).~
 @ini.lighting.sprite_lighting = ~Fáze 2. Tvorové: hloubkové mapy po pixelech (pst_forever\assets\sprites\depth\*.DEP, tools\sprite_depth) jim pod světly dávají tvar; jejich vlastní odstín LM je jejich okolní světlo (plížení čte LM beze změny). sprite_occlusion: tvorové zakrývají dynamická světla (jejich stíny od pochodní a kouzel). key_shadows: silueta vržená podél hlavního světla oblasti (síla %, délka %).~
+@ini.lighting.wall_block = ~Hořící nebo zářící tvor za zdí či pod obloukem neosvětlí stranu, kterou vidíte.~
 @ini.lighting.key_shadow_blur = ~Jak měkký je okraj hlavního stínu, v procentech: 0 = tvrdý pixelový okraj, 100 = půl px u nohou, asi 3 px u hlavy.~
 @ini.lighting.shadow_feet = ~Stíny začínají u nohou, ať je póza dá kamkoli (vyp.: visí z jednoho bodu mezi nohama).~
 @ini.lighting.shadow_fall = ~Stín sklouzne pod tělo, když někdo padne mrtev, a zase vyjede, když vstane (vyžaduje shadow_feet).~
@@ -1155,6 +1372,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.gore.drips = ~Zranění tvorové, kteří krvácejí, kapou krví na zem pod 75 % životů. Čím méně životů, tím rychleji kape (od půl kapky po 5 kapek za sekundu). Kosti, kov a duchové nekrvácejí.~
 @ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = fialová lebka křičí nad hlavou, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. Jen obraz. 0 = původní.~
 @ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
+@ini.statusfx.confusion = ~Zmatení tvorové mají nad hlavou vířící žluté kruhy s fialovými hvězdami, dokud zmatení trvá, místo pulzující barevné záře kouzla.~
 @ini.statusfx.damage = ~Zásahy zraněním: oheň = výbuch ohně, plameny na těle, uhlíky a kouř; magický oheň = totéž s rozžhavenou koulí, zlatými plameny a bez kouře; chlad = odletující střepy ledu, ledový prach a mlha; magický chlad = totéž s rozbitými kusy ledu; elektřina = oblouky lezoucí po těle a jiskry; kyselina = přilepí se na hruď, stéká a kape; jed = zelený mrak; omračující = fialové záblesky. Zranění zbraněmi a obyčejná magie nic neukazují. Rostou se zraněním: pod 5 malé, 10 střední, 20 a víc plný efekt.~
 @ini.statusfx.damage_light = ~Se zapnutým [lighting] každý zásah navíc na okamžik osvětlí scénu kolem tvora svou barvou.~
 @ini.statusfx.distortion = ~Vzduch se ohýbá s efekty výše: tetelení nad ohněm, rázová vlna od silného ohnivého zásahu, jinovatka nad chladem.~
@@ -1164,6 +1382,10 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.statusfx.glow_seconds = ~Kolik sekund zůstanou ostatní barevné záře dočasného kouzla (0 = nechat, jak je engine kreslí).~
 @ini.statusfx.repeat = ~Slepota, jed a umlčení přehrají svůj efekt znovu každých tolik sekund, dokud trvají (0 = jednou).~
 @ini.statusfx.size = ~Velikost efektů v procentech.~
+@ini.spellarea.preview = ~Když míříte kouzlem nebo předmětem: plocha, kterou zasáhne, a kruh pod každým tvorem, kterého dosáhne. Velikosti jsou ty, které používá sama hra, včetně zdí a zavřených dveří. Světlo je jantarové pro zranění, červené, když by kouzlo zasáhlo i vaši stranu, zelené pro požehnání. Kouzla seslaná na místě (Modlitba, Koule nezranitelnosti) ukazují oblast při sesílání. 0 = původní: nic se neukáže.~
+@ini.spellarea.dim_outside = ~Ztmavit při míření vše mimo oblast. 0 = jen světlo na zemi uvnitř.~
+@ini.spellarea.dark = ~Jak moc, v procentech (10 až 80).~
+@ini.spellarea.marks = ~Kruhy pod tvory, kterých kouzlo dosáhne: červené jsou na straně sesílatele.~
 @ini.cinematic.keep_ui = ~Velká kouzla PST (Sekera trýzně, Runa trýzně, Nebeský zástup, Smrtící střela, Mechanuské dělo ...) zastaví svět, dokud běží. Ponechat během toho na obrazovce lištu akcí, portréty a tahové panely (hra stále nepřijímá kliknutí, dokud kouzlo neskončí, jako v originále). 0 = původní: rozhraní se skryje.~
 @ini.cinematic.no_zoom = ~1 = kouzla nepřibližují kameru (Runa trýzně, Slovo moci: zabij, Bouře čepelí, Pouštní peklo ...); stále je sleduje. Smrtící střela, Stygijská ledová bouře, Mechanuské dělo, Nebeský zástup a Propastná zuřivost přibližují tak jako tak: jejich obrazy jsou malované pro přiblížený pohled a bez něj vypadají oříznuté. 0 = všechna přibližují, jako v originále.~
 @ini.cinematic.fit_zoom = ~Tato přiblížení se přizpůsobí široké obrazovce (Stygijská ledová bouře nechávala po stranách černé pruhy) a pohled se vrátí k vašemu přiblížení, až kouzlo skončí. 0 = původní.~
@@ -1171,9 +1393,9 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.cinematic.soft_flash = ~Kreslit celoobrazovkové barevné záblesky kouzel (modrá Sekery trýzně při každém úderu, bílá Přivolání blesku, Bouře čepelí, Prokletí roje, Slovo moci: oslep ...) průhledně přes scénu místo plného snímku. Bílá zaslepení Runy trýzně, Bombardování meteorickou bouří a Nebeského zástupu jsou také bílým závojem přes scénu, ne přes rozhraní. 0 = původní plné záblesky.~
 @ini.cinematic.flash_strength = ~Jak silné ty záblesky jsou, v procentech: 100 = plné (původní), 40 = z 60 % průhledné, 20 = jemný nádech.~
 @ini.cinematic.floor_light = ~Šedá skvrna světla na zemi pod Magickou střelou, Silovými střelami, Živelným úderem, Kulovým bleskem, Plamennými jazyky a Říší hněvu: 2 = bez skvrny, 1 = v barvě střely, 0 = původní (šedá).~
-@ini.party.enabled = ~Družina 8 členů: Bezejmenný a všech sedm společníků najednou (pole družiny enginu přesunuta a zvětšena na 8 míst; připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód enginu). 0 = původní. size=8 dá i portrétům 8 míst: sloupec BG3 ([tbc] bg3_layout) nebo klasickou spodní lištu (s družinou 8 členů se její tlačítka rozestoupí, aby udělala místo pro osm, ať jich máte kolik chcete; na obrazovkách 4:3 se portréty zmenší). Jen pro hru jednoho hráče.~
-@ini.party.formation8 = ~Formace s 8 body: formace enginu mají 7 míst; 8. člen zůstával, kde stál vůči vůdci (a díval se kamkoli). 1 = každá formace dostane 8. místo a směr.~
-@ini.party.player_series = ~Několik rozhovorů něco dělá pro každého člena družiny popořadě (plné léčení od Mebbeth a svitku přání, jedna scéna s portálem, která zastaví všechny). 1 = dostanou to i členové 7 a 8.~
+@ini.party.enabled = ~Větší družina: Bezejmenný, všech sedm společníků a ještě někdo najednou (pole družiny enginu přesunuta a zvětšena na 9 míst; připojení, odchod, skripty, uložené pozice a portréty používají vlastní kód enginu). 0 = původní. size = kolik členů družina pojme, 7 až 9 (6 = původní). Portréty mají osm míst, devět, jakmile je tu devátý člen: sloupec BG3 ([tbc] bg3_layout) nebo klasická spodní lišta (tlačítka se posunou ven; na obrazovkách 4:3 jsou portréty menší). Ve hře více hráčů platí velikost hostitele pro všechny.~
+@ini.party.formation8 = ~Formace s 9 body: formace enginu mají 7 míst; 8. a 9. člen zůstávali, kde stáli vůči vůdci (a dívali se kamkoli). 1 = každá formace dostane 8. a 9. místo a směr.~
+@ini.party.player_series = ~Několik rozhovorů něco dělá pro každého člena družiny popořadě (plné léčení od Mebbeth a svitku přání, jedna scéna s portálem, která zastaví všechny). 1 = dostanou to i členové 7 až 9.~
 @ini.rolls.die_3d = ~Kostka d20 panelu hodu (hody v rozhovorech a na zámky) je 3D kostka v reálném čase: převaluje se, dopadne na hozenou stěnu a otočí se, aby ukázala součet. 0 = předem vykreslená kostka BAM.~
 @ini.dialogue.rolls = ~Hody vlastností ve stylu BG3: odpověď skrytá jen proto, že SÍL/OBR/ODL/INT/MDR/CHA Bezejmenného je příliš nízká, se ukáže zastřeně; klikněte na ni a hoďte d20 + (vlastnost - 10) / 2 proti max(10, (potřeba - 10) * 2) (přirozená 20 vyhrává, 1 prohrává). Výhra otevře odpovědi uzlu, jako by vlastnost měla potřebnou hodnotu, jen pro tento uzel. S hodem zazní zvuk úspěchu/neúspěchu. 0 = původní: žádné háčky.~
 @ini.locks.rolls = ~Hody na zámky ve stylu BG3: člen družiny, který dojde k zamčeným dveřím nebo truhle, aby je vypáčil (zlodějská dovednost) nebo vyrazil (kurzor útoku), dostane panel hodu d20 (hra se pozastaví). Páčení: d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost / 5. Vyrážení: d20 + (SÍL - 10) / 2 (+1 až +3 pro 18/xx) + štěstí proti 12 + obtížnost / 4. Přirozená 20 otevře, 1 selže. Zámky s obtížností 100 potřebují svůj klíč (původní). 0 = původní.~
@@ -1193,3 +1415,5 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.ingame_options = ~Tlačítko PST Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
 @ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~
+@ini.mp.enabled = ~Hra více hráčů (alfa test, docs/MULTIPLAYER_PLAN.md): zapne kód hry více hráčů, který PST:EE stále nese z Baldur's Gate EE. 1 = opravy enginu, které připojující se hráč potřebuje (pády při načítání, změna oblasti, uložená hra hostitele, dvojkliky v inventáři, chat v boji; převzato z PSTEE-PassCoop), a pokud existuje pst_forever\mp\mp_ui.menu, obrazovky hry více hráčů. Tahový boj a hody kostkou jsou společné: každý potřebuje stejnou verzi tohoto modu a rozhoduje nastavení hostitele. 0 = původní.~
+@ini.mp.character_maker = ~Tvorba postavy: tlačítko Nová postava na obrazovce možností hry. Vyberte povolání, naházejte vlastnosti, zvolte dovednosti, kouzla, vzhled, hlas a jméno a postava se připojí k družině na 3. úrovni. Ve hře více hráčů ji mohou vytvořit i hosté (přidá ji hra hostitele). Vyžaduje enabled=1. 0 = bez tlačítka.~

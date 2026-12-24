@@ -13,8 +13,28 @@ New ini keys get their defaults the next time the game starts or the options win
   **Recommended** (the shipped defaults: turn-based combat, the new interface, everything else). Picking one sets the
   options in one go; each one can still be changed by hand afterwards. Testing switches, key bindings, memory settings,
   the crash fix in `[sound] listen_guard` and the PST Forever button itself are never touched.
+- **A ninth party member.** The party now holds up to nine: the Nameless One, all seven companions and one more, for example
+  a character you make. Portraits, formations, Reform Party, the save list and the combat interface all have the extra place,
+  and the bigger party works in multiplayer too, where the host's party size counts for everyone. `[party] size` goes from 7 to 9
+  and stays 8 unless you change it.
+- **Multiplayer (alpha test).** It has its own page in both options windows and is off until you switch it on. One player
+  hosts, the others join over a direct connection. So far it has only been tried with two players, both on the same PC. The
+  menus, the lobby and the crash fixes started out as PSTEE-PassCoop by prwockle. Everyone can pause and resume the game and
+  switch between turn-based and real time. The host can take pausing away from a player on the Players screen, which is
+  opened from the options screen. The chat bar can be dragged anywhere by its tab and stays where you put it.
+- **Rolled abilities in the character maker.** Like in Baldur's Gate and Icewind Dale: reroll as often as you like, store a roll
+  and get it back later, and move points around. A fighter with 18 Strength also rolls the 18/xx part.
+- **Spell picking with icons.** Mages and priests in the character maker pick their spells from a grid of icons, one spell level at a time.
 
 ### Changed
+- **Fighters can put three points into one weapon.** The character maker stopped at two, but a level 3 fighter may have three.
+- **Characters you make chant in their own voice for quick spells too**, a man's or a woman's. The chant still stops when the
+  spell goes off, so with a quick spell you only hear the start of it.
+- **Each look in the character maker comes with a fitting voice**, which you can still change. The names under the looks are gone.
+- **No new characters during a fight.** The button is off until it is over.
+- **The character maker uses the game's own class descriptions.** The texts we had written ourselves are gone.
+- **Alignments are in the usual order**: good, neutral, evil, and lawful, neutral, chaotic in each.
+- **All ten translations are complete again.** About 200 newer texts were still in English.
 - **Container sounds can be turned off.** The options window has a "Container sounds" switch (`[sound] container_sounds`),
   on by default, so nothing changes unless you turn it off. It takes effect the next time the game starts. The table that
   picks the sounds moved from `override\CONTAINR.2DA` to `pst_forever\assets\containers`; the old copy from 0.2.8 to

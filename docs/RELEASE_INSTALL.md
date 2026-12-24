@@ -1,7 +1,7 @@
 ## Install
 
 **Needs:** _Planescape: Torment: Enhanced Edition_, **3.2.2.0** (64-bit, GOG or Steam), on Windows. Older
-`Torment.exe` builds are not supported. Back up your saves first, especially before using the 8-member party.
+`Torment.exe` builds are not supported. Back up your saves first, especially before using the bigger party or multiplayer.
 
 1. Download `pst_forever-<version>.zip` below (not "Source code").
 2. Unzip it into the game folder, next to `Torment.exe`
@@ -36,7 +36,7 @@ If you already have the lighting files from an older version, download them agai
 defaults.
 
 **Uninstall:** delete `version.dll`, `pst_forever.dll`, `pst_forever_config.exe`, the `pst_forever` folder, and
-`override\PF*.*`, `override\PORTRT6.BMP`, `override\PORTRT7.BMP` and (from 0.3.0 or older) `override\CONTAINR.2DA` from the game folder.
+`override\PF*.*`, `override\PORTRT6.BMP`, `override\PORTRT7.BMP`, `override\PORTRT8.BMP` and (from 0.3.0 or older) `override\CONTAINR.2DA` from the game folder.
 
 **Problems:** attach `pst_forever\logs\pst_forever.log` to an
 [issue](https://github.com/b5635/pst-ee-forever/issues), or ask on [Discord](https://discord.gg/AgRUs6wwVM).

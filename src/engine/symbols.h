@@ -343,18 +343,64 @@ constexpr uint32_t kRvaQueueCount = 0x172D31, kRvaClearAICurAction = 0x404BC6;
 constexpr uint64_t kVaObjArray = 0x14072D860ull, kVaObjMax = 0x14072D854ull, kVaObjNext = 0x14072D858ull;
 constexpr uint32_t kOffGamePartyIds = 0xA200, kOffGamePartyCount = 0xA218;
 
-// --- 8-member party (src/engine/party.cpp; sites/patches: party_sites.h) ---------------------------
+// --- big party (src/engine/party.cpp; sites/patches: party_sites.h) ---------------------------
 // CBaldurChitin::Init 14014126E `call sub_1402CEE40` = the CInfGame ctor (lin CInfGame::CInfGame 39A030,
 // only caller CBaldurChitin::Init 157800 L134): after it the new arrays get -1 (the ctor fills the old ones).
 inline constexpr uint8_t kGameCtorCallBytes[] = {0xE8, 0xCD, 0xDB, 0x18, 0x00};
 // CInfGame::DestroyGame (lin 385110 / win 1402D7600): clears fixed slots 0..5 with three qword stores
-// (1402D7887..); we clear 6..7 after it. Prologue: 3 x mov [rsp+x], reg (15 bytes, no RIP-relative).
+// (1402D7887..); we clear 6..8 after it. Prologue: 3 x mov [rsp+x], reg (15 bytes, no RIP-relative).
 inline constexpr uint8_t kDestroyGameBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18,
                                                 0x48, 0x89, 0x7C, 0x24, 0x20, 0x55, 0x41, 0x54};
 // CMultiplayerSettings::GetCharacterControlledByPlayer (lin 2ACB20 / win 140245C20): i32[6] at +0x50;
-// slots 6..7 ask for slot 0. Prologue push rbx; sub rsp,20h (6 bytes) + movsxd rax, edx.
+// outside a session slots 6..8 ask for slot 0. Prologue push rbx; sub rsp,20h (6 bytes) + movsxd rax, edx.
 inline constexpr uint8_t kGetControlledBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x63, 0xC2, 0x45};
 constexpr uint32_t kRvaGameCtorCall = 0x14126E, kRvaDestroyGame = 0x2D7600, kRvaGetControlled = 0x245C20;
+// The big party in multiplayer (engine/party_net.cpp). The party order: CBaldurMessage::CharacterPartyOrderAnnounce (win 140146670),
+// ...Request (1401469F0), On...Announce (14014A620), On...Request (14014A810): all four replaced, they pack six slots by hand.
+// They call SendFullSettingsToClients (140153AC0), CNetwork's typed send (1404935A0, ported name OnDialogRequestToServer: to, flags,
+// two kind bytes, data, size), CGameRemoteObjectArray::Find (1402D9D10) and CInfGame::UpdateCharacterPartyOrder (1402FBED0).
+// The settings: Marshal (140245F70, ported name InitializeSettings) and Unmarshal (140247160: this, message, its size in r8d).
+// CScreenLoad::LoadGame's calls of 140246FA0 (every slot = the host, a copy kept) and 140246690 (the copy back).
+// CBaldurChitin::Init's call of the CScreenMultiPlayer constructor (1401411BF; the object is grown by party_patches.tsv).
+inline constexpr uint8_t kOrderAnnounceBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x55, 0x57, 0x41, 0x54};
+inline constexpr uint8_t kOrderRequestBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57};
+inline constexpr uint8_t kOnOrderBytes[] = {0x4C, 0x8B, 0xDC, 0x55, 0x48, 0x83, 0xEC, 0x60, 0x48, 0x8B, 0x05};
+inline constexpr uint8_t kSettingsReadBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+inline constexpr uint8_t kKeepCallBytes[] = {0xE8, 0xB5, 0xD3, 0xF0, 0xFF};
+inline constexpr uint8_t kBackCallBytes[] = {0xE8, 0x8E, 0xCA, 0xF0, 0xFF};
+inline constexpr uint8_t kLobbyCtorCallBytes[] = {0xE8, 0xDC, 0xC3, 0x1F, 0x00};
+inline constexpr uint8_t kDemandSlotBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48};
+inline constexpr uint8_t kClearSlotBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x20, 0x57, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x40};
+inline constexpr uint8_t kRemoteFindBytes[] = {0x41, 0x8B, 0xC0, 0x41, 0xBA, 0xFF, 0x7F, 0x00, 0x00, 0xC1, 0xF8, 0x10, 0x66, 0x41, 0x23, 0xC2};
+inline constexpr uint8_t kNetSendTypedBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41};
+inline constexpr uint8_t kSendFullSettingsBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x50, 0x48, 0x8B, 0x05, 0xA3};
+inline constexpr uint8_t kResetPickPartyBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x20, 0x56, 0x41, 0x54, 0x41, 0x57, 0x48, 0x83, 0xEC, 0x20};
+inline constexpr uint8_t kOperatorNewBytes[] = {0xE9, 0xBF, 0x02, 0x00, 0x00};
+inline constexpr uint8_t kOperatorDeleteBytes[] = {0xE9, 0xDB, 0xCC, 0xF6, 0xFF};
+constexpr uint32_t kRvaOrderAnnounce = 0x146670, kRvaOrderRequest = 0x1469F0, kRvaOnOrderAnnounce = 0x14A620, kRvaOnOrderRequest = 0x14A810;
+constexpr uint32_t kRvaSettingsPack = 0x245F70, kRvaSettingsRead = 0x247160, kRvaKeepCall = 0x339BE6, kRvaBackCall = 0x339BFD;
+constexpr uint32_t kRvaLobbyCtorCall = 0x1411BF, kRvaDemandSlot = 0x147390, kRvaClearSlot = 0x2D6D20, kRvaRemoteFind = 0x2D9D10;
+constexpr uint32_t kRvaNetSendTyped = 0x4935A0, kRvaSendFullSettings = 0x153AC0, kRvaResetPickParty = 0x362F70;
+constexpr uint32_t kRvaOperatorNew = 0x57FDB4, kRvaOperatorDelete = 0x4E8140, kRvaUpdatePartyOrder = 0x2FBED0;
+// Message kinds 'p' 'R' 'A' (.rdata 14062D605..607), send flags (14065C7B0 everybody, 14065C7B4 must arrive), header size
+// (14065C7BC = 3), CString's empty text (1407210B0): read by the four order functions above.
+constexpr uint64_t kVaMsgParty = 0x14062D605, kVaMsgPartyRequest = 0x14062D606, kVaMsgPartyAnnounce = 0x14062D607;
+constexpr uint64_t kVaNetToAll = 0x14065C7B0, kVaNetMustArrive = 0x14065C7B4, kVaNetHeader = 0x14065C7BC, kVaEmptyCString = 0x1407210B0;
+// g_pChitin +0x438 the host's place among the players, +0x3E0 their names (CString[6]) (win 140146AE0.., 1403410FA);
+// CBaldurChitin +0x1618 its CBaldurMessage (win 1403410A5).
+constexpr uint32_t kOffChitinHostIndex = 0x438, kOffChitinPlayerNames = 0x3E0, kOffChitinBaldurMessage = 0x1618;
+// CInfGame: +0xA0E8 CGameRemoteObjectArray, +0xA260 / +0xA268 who wants to join (8 bytes each, id first / u8 count), +0xA278 the
+// same count for the Reform Party screen (win 14014A7A4); CScreenWorld +0xC54 that screen is open, +0xAF0 its list's length.
+constexpr uint32_t kOffGameRemoteObjects = 0xA0E8, kOffGameJoinList = 0xA260, kOffGameJoinCount = 0xA268, kOffGamePickCount = 0xA278;
+constexpr uint32_t kOffWorldPickOpen = 0xC54, kOffWorldPickCount = 0xAF0;
+// CMultiplayerSettings (CInfGame +0x78D8) with nine slots: player i32 +0x50, ready +0x74, status +0x7D (the engine's six: +0x68,
+// +0x6E); +0x91 / +0xC0 = a guest may ask for characters (win 14024739A..1402473AB).
+constexpr uint32_t kOffGameMpSettings = 0x78D8, kOffMpControlled = 0x50, kOffMpReady = 0x74, kOffMpStatus = 0x7D;
+constexpr uint32_t kOffMpStarted = 0x91, kOffMpInArea = 0xC0;
+// CScreenMultiPlayer grown 0x850 -> 0x928: 27 CStrings (player, name, portrait x 9) from +0x850.
+constexpr uint32_t kOffLobbyTexts = 0x850, kSizeLobby = 0x928;
+// CInfGame::AddCharacterToParty's `cmp word [rbx+0A218h], limit` (win 1402D0AC2): the byte that says when the party is full.
+constexpr uint32_t kRvaPartyFullByte = 0x2D0AC9;
 // Trigger probe (PSTF_Trigger): CAITrigger::CAITrigger(short id, int param1) (lin 608BA0 / win 14013E7C0;
 // layout from win 14013E700: +0 u16 id, +8 CAIObjectType whose +0 is the name CString, size 0x40),
 // CGameAIBase::EvaluateStatusTrigger(CAITrigger const&) (lin 186C30 / win 1401656B0) and the CString
@@ -366,7 +412,7 @@ inline constexpr uint8_t kEvalTriggerBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x
 inline constexpr uint8_t kCStringAssignBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B,
                                                   0xD9, 0x48, 0x85, 0xD2, 0x75, 0x15, 0x33, 0xC0};
 // CInfGame::Marshal (lin 365550 / win 1402E78F0) zeroes its stack CGameSaveCharacter entries 1..5 with
-// memset(entry, 0, 0x160); the last call (entry 5, 1402E799B) also zeroes entries 6..7 (frame grown,
+// memset(entry, 0, 0x160); the last call (entry 5, 1402E799B) also zeroes entries 6..8 (frame grown,
 // party_patches.tsv). Target 140583160 = memset (ported name CItem::GetMaxUsageCount is wrong).
 inline constexpr uint8_t kMarshalMemsetCallBytes[] = {0xE8, 0xC0, 0xB7, 0x29, 0x00};
 constexpr uint32_t kRvaMarshalMemsetCall = 0x2E799B;
@@ -396,7 +442,7 @@ constexpr uint64_t kVaInteractionFrequency = 0x14071F5E8, kVaInteractionProbabil
 constexpr uint32_t kOffWorldLastInteractor = 0xA84;
 // CAIGroup::GetOffsets(short formation, short angle, uchar party) (lin 5D92D0 / win 140125720): formation
 // points for party moves, max(selected +0x20, 7) of them; read per party slot by area moves. Hooked to
-// fill point 7 (buffer doubled by the patch at 14012577F). Prologue: mov [rsp+8],rbx; mov [rsp+10h],dx.
+// fill points 7 and 8 (buffer doubled by the patch at 14012577F). Prologue: mov [rsp+8],rbx; mov [rsp+10h],dx.
 inline constexpr uint8_t kGetOffsetsBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x66, 0x89, 0x54,
                                                0x24, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41};
 constexpr uint32_t kRvaGetOffsets = 0x125720;
@@ -2006,6 +2052,24 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CInfGame::DestroyGame", kRvaDestroyGame, kDestroyGameBytes, "lin 385110 / win 1402D7600"),
     PSTF_SYM("CMultiplayerSettings::GetCharacterControlledByPlayer", kRvaGetControlled, kGetControlledBytes,
              "lin 2ACB20 / win 140245C20"),
+    PSTF_SYM("CBaldurMessage::CharacterPartyOrderAnnounce", kRvaOrderAnnounce, kOrderAnnounceBytes, "win 140146670"),
+    PSTF_SYM("CBaldurMessage::CharacterPartyOrderRequest", kRvaOrderRequest, kOrderRequestBytes, "win 1401469F0"),
+    PSTF_SYM("CBaldurMessage::OnCharacterPartyOrderAnnounce", kRvaOnOrderAnnounce, kOnOrderBytes, "win 14014A620"),
+    PSTF_SYM("CBaldurMessage::OnCharacterPartyOrderRequest", kRvaOnOrderRequest, kOnOrderBytes, "win 14014A810"),
+    PSTF_SYM("CMultiplayerSettings::Marshal", kRvaSettingsPack, kOrderRequestBytes, "lin 2AB1E0 / win 140245F70"),
+    PSTF_SYM("CMultiplayerSettings::Unmarshal", kRvaSettingsRead, kSettingsReadBytes, "lin 2ABB50 / win 140247160"),
+    PSTF_SYM("CScreenLoad::LoadGame.keepPlayers", kRvaKeepCall, kKeepCallBytes, "win 140339BE6"),
+    PSTF_SYM("CScreenLoad::LoadGame.playersBack", kRvaBackCall, kBackCallBytes, "win 140339BFD"),
+    PSTF_SYM("CBaldurChitin::Init.newLobby", kRvaLobbyCtorCall, kLobbyCtorCallBytes, "win 1401411BF"),
+    PSTF_FN("CBaldurMessage::DemandCharacterSlot", kRvaDemandSlot, kDemandSlotBytes, "lin 1761B0 / win 140147390"),
+    PSTF_FN("CInfGame::ClearCharacterSlot", kRvaClearSlot, kClearSlotBytes, "lin 377F60 / win 1402D6D20"),
+    PSTF_FN("CGameRemoteObjectArray::Find", kRvaRemoteFind, kRemoteFindBytes, "lin 363D70 / win 1402D9D10"),
+    PSTF_FN("CNetwork typed send", kRvaNetSendTyped, kNetSendTypedBytes, "win 1404935A0"),
+    PSTF_FN("CBaldurMessage::SendFullSettingsToClients", kRvaSendFullSettings, kSendFullSettingsBytes, "win 140153AC0"),
+    PSTF_FN("CScreenWorld::ResetPickParty", kRvaResetPickParty, kResetPickPartyBytes, "lin 428F80 / win 140362F70"),
+    PSTF_FN("CInfGame::UpdateCharacterPartyOrder", kRvaUpdatePartyOrder, kSettingsReadBytes, "lin 376140 / win 1402FBED0"),
+    PSTF_FN("operator new", kRvaOperatorNew, kOperatorNewBytes, "win 14057FDB4"),
+    PSTF_FN("operator delete", kRvaOperatorDelete, kOperatorDeleteBytes, "win 1404E8140"),
     PSTF_FN("CAITrigger::CAITrigger(short,int)", kRvaTriggerCtor, kTriggerCtorBytes, "lin 608BA0 / win 14013E7C0"),
     PSTF_FN("CGameAIBase::EvaluateStatusTrigger", kRvaEvalTrigger, kEvalTriggerBytes, "lin 186C30 / win 1401656B0"),
     PSTF_SYM("CInfGame::Marshal.memset5", kRvaMarshalMemsetCall, kMarshalMemsetCallBytes, "lin 365550 / win 1402E799B"),

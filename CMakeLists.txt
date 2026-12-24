@@ -109,6 +109,7 @@ add_library(pst_forever SHARED
   src/core/shot.cpp
   src/engine/sprites.cpp
   src/engine/party.cpp
+  src/engine/party_net.cpp
   src/engine/save_portraits.cpp
   src/engine/menu.cpp
   src/engine/render.cpp
@@ -173,7 +174,7 @@ target_include_directories(pstf_lua PUBLIC third_party/lua)
 target_compile_options(pstf_lua PRIVATE /w)
 
 # L0 unit tests
-add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
+add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_big_layout.cpp tests/unit/test_party_packet.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
   tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
   tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp tests/unit/test_dlgroll_ui.cpp tests/unit/test_ui_mods.cpp tests/unit/test_text_voice_lua.cpp
   tests/unit/test_locks.cpp tests/unit/test_reveal_menu.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_presets.cpp tests/unit/test_rec_changes.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp tests/unit/test_spell_area.cpp

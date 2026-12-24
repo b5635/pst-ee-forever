@@ -40,10 +40,10 @@ local steps = {
 	{ 50, function() check(pstfCg.cls == 4, 'a click on Priest picked ' .. pstfCg.cls) list(1) end },
 	{ 50, function() check(pstfCg.cls == 1, 'a click on Fighter picked ' .. pstfCg.cls) listDone() end },
 	{ 50, function() hub(2) end },
-	{ 50, function() list(8) end }, -- chaotic neutral
-	{ 50, function() check(pstfCg.align == 8, 'alignment ' .. pstfCg.align) listDone() end },
+	{ 50, function() list(6) end }, -- chaotic neutral
+	{ 50, function() check(pstfCg.align == 6, 'alignment ' .. pstfCg.align) listDone() end },
 	{ 50, function() hub(3) end },
-	{ 50, function() plus(1) end },
+	{ 50, function() pstfCg.bought, pstfCg.roll = {0, 0, 0, 0, 0, 0}, 75 plus(1) end }, -- the roll itself: chargen_screens.lua
 	{ 50, function()
 		check(pstfCg.bought[1] == 1, 'a click on + gave ' .. pstfCg.bought[1])
 		for a, n in ipairs({ 8, 3, 9 }) do for _ = 1, n do pstfCgMore(a) end end
@@ -54,7 +54,7 @@ local steps = {
 	{ 50, function()
 		check(pstfCg.stars[2] == 1, 'a click on + gave ' .. pstfCg.stars[2] .. ' in axes')
 		pstfCgMore(2) pstfCgMore(2)
-		check(pstfCg.stars[2] == 2, 'more than two in axes')
+		check(pstfCg.stars[2] == 3, 'more than three in axes')
 		pstfCgMore(4) pstfCgMore(1) pstfCgMore(5) -- a fighter made at level 3 has five
 		listDone()
 	end },
@@ -81,7 +81,7 @@ local steps = {
 		id = i
 		if not check(last == 'joined' and n == 'Bul-Kathos' and f == 'WMP' .. H.code, last .. ', ' .. tostring(n) .. ', ' .. tostring(f)) then return end
 		check(PSTF_Stat(id, 36, 40, 41, 38, 39, 42) == '18,12,18,9,9,9', 'abilities ' .. PSTF_Stat(id, 36, 40, 41, 38, 39, 42))
-		check(PSTF_Stat(id, 89, 92, 96, 97, 115) == '1,2,0,1,0', 'weapon skills ' .. PSTF_Stat(id, 89, 92, 96, 97, 115))
+		check(PSTF_Stat(id, 89, 92, 96, 97, 115) == '1,3,0,1,0', 'weapon skills ' .. PSTF_Stat(id, 89, 92, 96, 97, 115))
 		wants(H.letter .. 'LA', 'starts in leather with the axe')
 		PSTF_CenterOn(id)
 	end },

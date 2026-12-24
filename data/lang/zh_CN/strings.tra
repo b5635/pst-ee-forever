@@ -12,6 +12,30 @@
 @req.either = ~{0} 或 {1}~
 @req.at_least = ~{0} {1}~
 
+// ---- preset
+@preset.head = ~预设~
+@preset.intro = ~选一个起点。它会一次设好 PST Forever 的所有选项，之后仍可逐项修改。~
+@preset.vanilla = ~原版~
+@preset.vanilla_text = ~关闭 PST Forever 的所有功能：游戏发售时的样子。~
+@preset.graphics = ~原版加增强画面~
+@preset.graphics_text = ~高清画面、光照、流畅动作和特效，加上新的音效和语音。界面、文字、战斗和规则保持游戏原样。~
+@preset.recommended = ~推荐~
+@preset.recommended_text = ~全部按我们的建议：博德之门 3 风格的回合制战斗、新界面，以及增强的画面、音效和语音。~
+@preset.in_use = ~使用中~
+@preset.use = ~使用~
+@preset.custom = ~你自己的组合：没有预设与所有选项一致。~
+@preset.picked = ~{0}：更改了 {1} 个选项。保存后生效。~
+@preset.on = ~开启~
+@preset.off = ~关闭~
+@preset.kept = ~始终保持不变~
+@preset.kept_text = ~测试开关、按键、内存和读取设置、模组语言、对游戏自身崩溃的修复，以及 PST Forever 按钮（这样你还能回到这里）。~
+@preset.after = ~之后每个选项仍可逐项修改。有些要到下次启动游戏才生效。~
+@preset.g_graphics = ~高清画面、光照和阴影、流畅动作、血迹、状态和法术特效~
+@preset.g_sound = ~新的音效和语音：查看配音、朗读日志和图鉴、施法吟唱、容器音效、更多同时播放的声音~
+@preset.g_interface = ~新界面：法术范围预览、高亮按钮、空容器轮廓、3D 骰子、标题、平滑滚动~
+@preset.g_text = ~场景中更大的文字~
+@preset.g_gameplay = ~回合制战斗及其界面、更大的队伍、对话和开锁掷骰~
+
 // ---- panel
 @panel.your_display = ~你的显示器~
 @panel.title = ~PST FOREVER~
@@ -31,6 +55,15 @@
 @panel.done = ~完成~
 @panel.star_note = ~* 重启游戏后生效~
 @panel.button = ~PST Forever~
+
+// ---- change
+@change.head = ~新的推荐设置：{0} 现在是 {1}。你的是 {2}。~
+@change.on = ~开~
+@change.off = ~关~
+@change.use = ~采用~
+@change.keep = ~保留我的~
+@change.told = ~PST Forever：有一项推荐设置变了。可在 选项、PST Forever 中采用它或保留你的设置。~
+@change.highlight_keep = ~它会让浅色皮肤、骨头和金属在夜里发亮。~
 
 // ---- win
 @win.need_voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
@@ -58,6 +91,9 @@
 @win.click_to_show = ~  （点击显示）~
 @win.upd_out = ~PST Forever {0} 已发布。你的版本是 {1}。~
 @win.upd_notes = ~新内容~
+@win.upd_since = ~自 {0} 以来的新内容~
+@win.upd_more = ~以及另外 {0} 项~
+@win.upd_github = ~在 GitHub 上打开~
 @win.upd_later = ~稍后~
 @win.upd_now = ~立即更新~
 @win.upd_downloading = ~正在下载 {0}……~
@@ -183,6 +219,9 @@
 @tbc.turn_of_end = ~第 {0} 轮：{1} 的回合（按 End 键结束）~
 @tbc.swarm_turn = ~第 {0} 轮：{1} x {2} 一起行动~
 @tbc.turn_lost = ~{0} 无法行动：失去回合~
+@tbc.turn_confused = ~{0} 陷入混乱，不听命令~
+@tbc.turn_player = ~{0} 的回合由另一名玩家操作~
+@tbc.silent = ~{0} 的玩家没有回应：跳过回合~
 @tbc.turn_own = ~{0} 本回合自行行动~
 @tbc.who_party = ~队员 {0}~
 @tbc.who_ally = ~盟友 {0}~
@@ -316,6 +355,8 @@
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~按键 {0}~
 
+// ---- engine
+
 // ---- ab
 @ab.strength = ~力量~
 @ab.dexterity = ~敏捷~
@@ -324,7 +365,12 @@
 @ab.wisdom = ~感知~
 @ab.charisma = ~魅力~
 
+// ---- net
+@net.version = ~另一名玩家的 Planescape Torment Forever 版本不同（{0}，你的是 {1}）。请在每台电脑上使用同一版本。~
+@net.speed = ~另一名玩家的游戏速度不同（选项中的最大帧率）。请在每台电脑上使用同一数值。~
+
 // ---- roll
+@roll.watch = ~另一名玩家正在掷骰~
 @roll.check = ~{0}检定~
 @roll.failed_tag = ~{0} - 失败~
 @roll.total_bonus = ~总加值  {0}~
@@ -364,6 +410,94 @@
 @menu.empty = ~空~
 @menu.not_loaded = ~PST Forever：它的菜单没有加载（是否有其他模组弄坏了菜单文件？）。见 pst_forever/logs/pst_forever.log~
 
+// ---- cg
+@cg.button = ~新角色~
+@cg.fighter = ~战士~
+@cg.thief = ~盗贼~
+@cg.mage = ~法师~
+@cg.priest = ~牧师~
+@cg.str = ~力量：~
+@cg.dex = ~敏捷：~
+@cg.con = ~体质：~
+@cg.int = ~智力：~
+@cg.wis = ~智慧：~
+@cg.cha = ~魅力：~
+@cg.no_name = ~请先输入名字。~
+@cg.points_left = ~请先分配所有点数。~
+@cg.too_many = ~分配的点数过多。~
+@cg.prime = ~该职业的主要属性至少需要 9。~
+@cg.no_caster = ~这个外貌不能施法。~
+@cg.party_full = ~队伍已满。~
+@cg.busy = ~上一个角色还在路上。~
+@cg.in_fight = ~战斗中不能创建新角色。~
+@cg.joined = ~{0} 加入了队伍。~
+@cg.failed = ~{0} 无法加入。请查看 pst_forever/logs/pst_forever.log~
+@cg.fighter_only = ~这个外貌只能当战士。~
+@cg.no_lawful = ~盗贼不能是守序阵营。~
+@cg.stars_left = ~请先分配所有武器点数。~
+@cg.back = ~返回~
+@cg.step_race = ~外貌~
+@cg.step_class = ~职业~
+@cg.step_alignment = ~阵营~
+@cg.step_abilities = ~能力~
+@cg.step_skills = ~技巧~
+@cg.step_name = ~名字~
+@cg.step_voice = ~声音~
+@cg.voice_male = ~男声 {0}~
+@cg.voice_female = ~女声 {0}~
+@cg.voice_none = ~无~
+@cg.no_voices = ~未安装语音文件，你的角色不会说话。~
+@cg.align_lg = ~守序善良~
+@cg.align_ln = ~守序中立~
+@cg.align_le = ~守序邪恶~
+@cg.align_ng = ~中立善良~
+@cg.align_nn = ~绝对中立~
+@cg.align_ne = ~中立邪恶~
+@cg.align_cg = ~无序善良~
+@cg.align_cn = ~无序中立~
+@cg.align_ce = ~无序邪恶~
+@cg.skill_fists = ~拳头~
+@cg.skill_axes = ~斧头~
+@cg.skill_daggers = ~刀刃型武器~
+@cg.skill_hammers = ~铁锤~
+@cg.skill_clubs = ~棍棒~
+@cg.cancel = ~取消~
+@cg.slots = ~点数：~
+@cg.minimum = ~最小：{0}~
+@cg.maximum = ~最大：{0}~
+@cg.heshe = ~他~
+@cg.hisher = ~他的~
+@cg.himher = ~他~
+@cg.manwoman = ~男人~
+@cg.start_over = ~重新开始~
+@cg.accept = ~接受~
+@cg.done = ~完成~
+@cg.reset = ~重置~
+@cg.play = ~试听~
+@cg.waiting = ~{0} 会在你开始或读取游戏时加入。~
+@cg.customize = ~自定义~
+@cg.asked = ~{0} 正在路上：由主机的游戏带入。~
+@cg.ask_failed = ~{0} 无法加入：~
+@cg.not_ours = ~这里只能更改你自己创建的角色。~
+@cg.custom_failed = ~无法更改。请查看 pst_forever/logs/pst_forever.log~
+@cg.thief_locks = ~开锁~
+@cg.thief_pockets = ~偷窃~
+@cg.thief_traps = ~寻找陷阱~
+@cg.thief_stealth = ~潜行~
+@cg.step_thief = ~盗贼技能~
+@cg.step_known = ~已知法术~
+@cg.step_memorise = ~已记忆~
+@cg.thief_about = ~盗贼在第一级之后每级获得 20 点，所以在 3 级创建的盗贼有 {0} 点，每次 {1} 点，分配给开锁、偷窃、寻找陷阱和潜行。~
+@cg.thief_left = ~请先分配所有盗贼点数。~
+@cg.spells_left = ~请先选好所有法术。~
+@cg.known_about = ~你可以选择 {0} 个法术写入法术书。这些是你的角色在游戏开始时就会的法术。~
+
+// ---- mp
+@mp.players = ~玩家~
+@mp.players_tip = ~谁在游戏中、各自能做什么、谁扮演哪个角色。~
+@mp.no_character_host = ~有一名玩家还没有角色。请在“玩家”界面交给他一个：选项，然后玩家。~
+@mp.no_character_guest = ~你还没有角色。主机可以交给你一个。~
+
 // ---- cat
 @cat.start.title = ~从这里开始~
 @cat.start.blurb = ~检查安装并设置基础项。~
@@ -381,6 +515,8 @@
 @cat.rolls.blurb = ~对话检定、开锁和撞门时能看到的骰子。~
 @cat.party.title = ~队伍~
 @cat.party.blurb = ~同时带六名以上同伴。~
+@cat.mp.title = ~多人游戏（Alpha 测试）~
+@cat.mp.blurb = ~和朋友一起玩。还处于早期：默认关闭，需要你自己开启。~
 @cat.audio.title = ~语音与声音~
 @cat.audio.blurb = ~朗读文本、查看语音，以及同时能播放多少声音。~
 @cat.game.title = ~游戏与操作~
@@ -405,11 +541,13 @@
 命中检定、伤害、豁免、法术效果和脚本都由引擎处理。持续 5 轮的增益就持续你的 5 个回合。最后一个敌人倒下或离开后，游戏回到即时制。
 
 # 滑块
-距离以游戏像素计。一名队员大约能看到 450 像素远。如果战斗开始得太晚，就调大开始距离；如果你还没看到敌人战斗就开始了，就调小。~
+距离以游戏像素计。一名队员大约能看到 450 像素远。如果战斗开始得太晚，就调大开始距离；如果你还没看到敌人战斗就开始了，就调小。
+停顿让你在回合结束前看清法术的效果。敌人的法术也有停顿。0 = 不停顿。~
 @opt.tbc.enabled.tune.tbc.start_radius = ~在此距离内开始战斗~
 @opt.tbc.enabled.tune.tbc.join_radius = ~其他人在此距离内加入~
 @opt.tbc.enabled.tune.tbc.leave_radius = ~敌人超出此距离即离开战斗~
 @opt.tbc.enabled.tune.tbc.move_feet = ~每回合移动力~
+@opt.tbc.enabled.tune.tbc.spell_pause_ms = ~使用法术或物品后的停顿~
 @opt.tbc.enabled.sub.tbc.turn_based = ~战斗为回合制（关闭：可暂停的即时制，界面保留）~
 @opt.tbc.hud.title = ~战斗界面~
 @opt.tbc.hud.blurb = ~顶部的回合顺序、动作与移动面板、放着所有武器法术物品的快捷栏，以及你所指对象的卡片。~
@@ -430,6 +568,7 @@
 @opt.tbc.hud.sub.tbc.card_death = ~死去生物的卡片从回合顺序中掉出~
 @opt.tbc.hud.sub.tbc.card_grey = ~已行动或无法行动者的卡片变灰~
 @opt.tbc.hud.sub.tbc.card_statuses = ~回合顺序卡片下方显示增益和减益~
+@opt.tbc.hud.sub.tbc.hide_journal = ~战斗中让日志和图鉴窗口让开~
 @opt.tbc.hud.sub.tbc.hover_subtitle = ~卡片名字下方显示职业或敌对 / 中立~
 @opt.tbc.hud.sub.tbc.hover_level = ~卡片名字后显示等级~
 @opt.tbc.hud.sub.tbc.head_text = ~卡片隐藏时，头顶显示游戏的名字和生命~
@@ -521,12 +660,27 @@
 - 开始时名字弹出，结束时被划掉。
 - 它列在你所指对象的生命条下方，以及头像旁边。
 - 开启“躺下”开关后，昏迷的生物会倒下，醒来时站起来。原版中它们站着睡觉。
+- 开启混乱开关后，混乱的生物每回合掷一次混乱骰：站着不动、攻击附近的人或走开。你不能对混乱的队员下命令。
 
 关闭则只列出某人身上的法术和物品。~
 @opt.tbc.conditions.sub.tbc.lie_down = ~昏迷的生物倒下并重新站起~
+@opt.tbc.conditions.sub.tbc.confusion_turns = ~混乱的生物自行行动~
 @opt.tbc.camera_follow.title = ~镜头跟随回合~
 @opt.tbc.camera_follow.blurb = ~镜头平移到当前回合的角色，并在其移动时跟随。~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~按你的帧率平滑跟随~
+@opt.spellarea.preview.title = ~法术范围预览~
+@opt.spellarea.preview.blurb = ~瞄准法术时显示它覆盖的地面，会被击中的每个目标脚下都有圆环。~
+@opt.spellarea.preview.details = ~在回合制战斗和即时制中都有效，适用于法术、卷轴和护符。
+
+# 颜色
+- 琥珀色：只伤害敌人。
+- 红色：你这一方有人站在里面，也会被击中。那个人的圆环是红色。
+- 绿色：对你和朋友的祝福。
+
+大小就是游戏使用的大小，圆环显示谁，谁就会被击中。墙壁或关着的门后面的人没有圆环。虫群咒诅和黑球术随施法者等级变大，图像也随之变大。祈祷术、抗魔法外衣和无敌之球在施法者所站的位置生效，所以施法时显示它们的范围。单一目标的法术不显示任何东西。~
+@opt.spellarea.preview.tune.spellarea.dark = ~范围外的黑暗程度~
+@opt.spellarea.preview.sub.spellarea.dim_outside = ~使范围外的一切变暗~
+@opt.spellarea.preview.sub.spellarea.marks = ~会波及的生物脚下的圆环~
 @opt.hires.areas.title = ~高清区域~
 @opt.hires.areas.blurb = ~每个区域都以四倍分辨率重绘。地图和墙壁不变，只是更清晰。~
 @opt.hires.areas.details = ~全部 123 个区域都放大了 4 倍。游戏用新图块替代旧图块绘制，所以墙壁、门、传送点和其他一切都和以前完全一样。
@@ -618,6 +772,7 @@
 @opt.statusfx.enabled.sub.statusfx.blind = ~目盲：头部周围的闪光~
 @opt.statusfx.enabled.sub.statusfx.poison = ~中毒：从胸口滴下的毒液~
 @opt.statusfx.enabled.sub.statusfx.silence = ~沉默：白色火花~
+@opt.statusfx.enabled.sub.statusfx.confusion = ~混乱：头顶旋转的圆环和星星~
 @opt.statusfx.enabled.sub.statusfx.resist = ~法术被抵抗：蓝色光板斗篷~
 @opt.statusfx.enabled.sub.statusfx.resist_sound = ~法术被抵抗：音效~
 @opt.statusfx.damage.title = ~伤害命中效果~
@@ -696,16 +851,34 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @opt.rolls.die_3d.title = ~3D 骰子~
 @opt.rolls.die_3d.blurb = ~掷骰面板的 d20 以真正的 3D 翻滚，并停在掷出的数字上。关闭则使用预先绘制的平面骰子。~
 @opt.party.enabled.title = ~更大的队伍~
-@opt.party.enabled.blurb = ~最多同时八名队员，记录、物品栏、法术和地图界面也随之调整。~
-@opt.party.enabled.details = ~无名氏和全部七位同伴可以一起旅行。加入、离开、脚本、存档和头像都使用游戏自身的代码，只是多了容纳八人的空间。
+@opt.party.enabled.blurb = ~最多九名队员同行，记录、物品、法术和地图界面也相应调整。~
+@opt.party.enabled.details = ~无名氏和全部七名同伴可以一起旅行，一共八人。设为九人时，还会多出一个位置给你自己创建的角色。加入、离开、脚本、存档和头像都使用游戏自己的代码，只是有了九个位置。
 
-头像也随之扩展：左侧一列，或经典底部栏，后者的按钮会向两边移开，为八人腾出位置，不管你实际有几人。仅限单人游戏。~
+头像也随之调整：左侧的一列，或经典的底部栏，不论队伍有几人，按钮都会向两边移开，留出八个位置。有第九名成员时头像会小一些。
+
+多人游戏中也有效：主机的队伍大小对所有人生效，所有人都需要同一版本的模组。~
 @opt.party.enabled.tune.party.size = ~队伍人数~
-@opt.party.formation8.title = ~八人阵型~
-@opt.party.formation8.blurb = ~每个阵型都有第八个位置，最后一名队员会跟着队列走，而不是在后面乱逛。~
-@opt.party.formation8.details = ~游戏的阵型只有七个位置。没有这个选项时，第八名队员会停在原来的位置，朝向也随意。开启后，每个阵型都有正式的第八个位置和朝向，随队伍一起转动。~
-@opt.party.player_series.title = ~八人都能参与的对话~
-@opt.party.player_series.blurb = ~依次为每名队员做某事的场景（梅贝丝的治疗、许愿卷轴）也包括第 7、第 8 名队员。~
+@opt.party.formation8.title = ~九个位置的阵型~
+@opt.party.formation8.blurb = ~每种阵型都有第八和第九个位置，最后的队员会跟着队列走，不再在后面乱逛。~
+@opt.party.formation8.details = ~游戏的阵型有七个位置。没有这一项时，第八和第九名队员留在原来的位置，面朝任意方向。开启后，每种阵型都给他们正确的位置和朝向，并随队伍转动。~
+@opt.party.player_series.title = ~面向全队的对话~
+@opt.party.player_series.blurb = ~依次对每名队员起作用的场景（梅贝丝的治疗、祈愿卷轴）也包括第 7 到第 9 名队员。~
+@opt.mp.enabled.title = ~多人游戏（Alpha 测试）~
+@opt.mp.enabled.blurb = ~开启游戏自带的多人模式，并加上加入者所需的修复。请做好遇到问题的准备。~
+@opt.mp.enabled.details = ~一名玩家主持新游戏或存档，其他人通过直接连接加入并接管同伴。回合制战斗和掷骰是共享的。
+
+这是 Alpha 测试：
+- 目前只测试过两名玩家一起玩。游戏最多容纳六人。
+- 所有人都需要同一版本的模组。
+- 主机的设置决定所有人的规则。
+- 仍会出问题。请经常存档，并把单人存档分开保存。
+
+菜单、大厅和崩溃修复最初来自 prwockle 的 PSTEE-PassCoop。下次启动游戏时生效。~
+@opt.mp.character_maker.title = ~角色创建~
+@opt.mp.character_maker.blurb = ~在游戏的选项界面加入 新角色 按钮，让你自己的角色加入队伍。~
+@opt.mp.character_maker.details = ~选择职业，掷出属性，选择技能和法术，再选外貌、声音和名字。角色以 3 级加入队伍。
+
+没有其他玩家也能用，但它是多人测试的一部分，所以必须开启多人游戏。下次启动游戏时生效。~
 @opt.voice.examine.title = ~查看语音~
 @opt.voice.examine.blurb = ~点击信息点会用游戏自身的音效文件播放它的配音台词。~
 @opt.voice.cut.title = ~打断旧台词~
@@ -742,12 +915,27 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 - 脚本效果和天生的把戏（比如莫特的嘲讽）没有吟唱。
 - 无名氏和他的同伴从不吟唱，不管是否在队伍中。
 - 已经有自己施法台词的角色，比如拉薇尔或崔亚斯，保留原有台词。~
+@opt.sound.container_sounds.title = ~容器音效~
+@opt.sound.container_sounds.blurb = ~打开和关闭箱子、袋子、木桶或其他容器时会播放博德之门 II 的音效。原版在这里是无声的。~
+@opt.sound.container_sounds.details = ~每种容器都有自己的音效，按博德之门 II 的方式选择。
+
+- 袋子、箱子、抽屉、板条箱、木桶和法术书关闭时也有声音。
+- 地上的物品堆、桌子、架子、祭坛和尸体只在打开时有声音。
+- 下次启动游戏时生效。~
 @opt.sound.max_voices.title = ~同时声音数~
 @opt.sound.max_voices.blurb = ~同时能播放多少声音。游戏允许 12 个（在世界地图旅行后为 8 个），所以大型战斗会丢掉脚步声和击打声。~
 @opt.sound.max_voices.details = ~游戏的声音槽用完时，新声音只有比正在播放的某个更重要才会播放。在大型战斗中，这意味着挥砍和脚步声会消失。
 
 64 绰绰有余。0 保持游戏自身的上限。下次启动游戏时生效。~
 @opt.sound.max_voices.tune.sound.max_voices = ~声音数~
+@opt.sound.same_sound_once.title = ~不叠加声音~
+@opt.sound.same_sound_once.blurb = ~同一个声音再次开始时，仍在播放的那份会被切断。给全队的祝福或对人群施放的火焰法术不再把同一个声音叠放十遍。~
+@opt.sound.same_sound_once.details = ~只针对完全相同的声音文件。
+
+- “同一声音的份数”允许同一声音最多 3 份一起播放。再开始一份时，最早的会被切断。1 表示只保留一份。
+- 不同的声音仍会一起播放，直到同时播放的上限。
+- 循环的背景声，比如一个房间里的两处火焰，不受影响。~
+@opt.sound.same_sound_once.tune.sound.same_sound_copies = ~同一声音的份数~
 @opt.action_wasd.title = ~WASD 镜头键~
 @opt.action_wasd.blurb = ~W A S D 移动镜头。原本在这些字母上的按键会挪走：法师法术到 B，角色属性到 R，攻击到 F，总是奔跑到 Z。其余保持不变。~
 @opt.lua_program_options_disable_cosmetic_attacks.title = ~关闭装饰性攻击~
@@ -792,12 +980,16 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 - 开启后，问号文字和对话、日志一样大，滑块一起调整它们。
 - 其他浮动的世界文字（脚本的 DisplayText 消息、暂停提示、浮动战斗文字）也使用界面大小。
 - 在这里关闭会让此后显示的世界文字恢复游戏给的大小，包括游戏自身的字体设置。~
+
+// ---- unit
 @unit.px = ~像素~
 @unit.ft = ~尺~
+@unit.ms = ~毫秒~
 @unit.s = ~秒~
 @unit.fps = ~帧/秒~
 @unit.h = ~小时~
-@unit.ms = ~毫秒~
+
+// ---- row
 @row.tbc.end_turn_key.label = ~结束回合键~
 @row.tbc.end_turn_key.text = ~结束你回合的按键，用 Windows 键码表示。0x23 是 End。如果你的键盘上 End 不顺手就改掉。~
 @row.tbc.mode_key.label = ~回合制 / 即时制切换键~
@@ -828,6 +1020,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.tbc.path_glow.text = ~你回合中的移动预览以地面上的光绘制，位于生物下方。关闭则在所有东西上方画普通线条。~
 @row.tbc.too_far.label = ~“太远了！”警告~
 @row.tbc.too_far.text = ~瞄准一个剩余移动力够不到的人时，线会变红并显示“太远了！”，这次点击不消耗任何东西。没有这个功能，命令只会一直等，因为游戏不让你走超过上限。~
+@row.tbc.turn_lock.label = ~不在回合外下命令~
+@row.tbc.turn_lock.text = ~受惊、混乱、震慑或因其他原因不受你控制的人不显示快捷栏、结束回合和移动线。他们自行行动，回合自动结束。结束回合和新命令也要等攻击或法术完全结束。关闭后，飞弹还在飞时也能结束回合。~
 @row.tbc.battle_music.label = ~保持战斗音乐~
 @row.tbc.battle_music.text = ~战斗主题曲贯穿整场战斗，而不是在回合之间停下。~
 @row.tbc.no_push.label = ~战斗中不推挤~
@@ -848,6 +1042,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.tbc.neutral_stands.text = ~被卷入战斗、脚本什么都不做的中立者只会站着，和即时制一样，而不会攻击你。~
 @row.tbc.nudge_sees.label = ~闲置的敌人忽略隐形者~
 @row.tbc.nudge_sees.text = ~脚本什么都不做的敌人会被派去攻击它真正看得见的最近队员，所以隐形仍能保护你。~
+@row.tbc.ice_knife.label = ~未命中的冰匕首停留一轮~
+@row.tbc.ice_knife.text = ~未命中的冰匕首会在地上停留 5 秒，在回合制战斗中停留到施法者的下一回合。任何人靠近都会触发，包括你这一方。关闭则使用游戏的时间，施法者每级 3 秒。~
 @row.tbc.handback_attack.label = ~即时制下敌人继续战斗~
 @row.tbc.handback_attack.text = ~你在战斗中途切到即时制时，无事可做的敌人会攻击它们看得见的最近队员，而不是站着不动。~
 @row.tbc.inventory_items.label = ~物品栏药水消耗动作~
@@ -942,6 +1138,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.lighting.sprite_light_gain.text = ~以百分比计。~
 @row.lighting.sprite_occlusion.label = ~生物挡光~
 @row.lighting.sprite_occlusion.text = ~生物会挡住身后的火把和法术光。~
+@row.lighting.wall_block.label = ~墙壁阻挡生物的光~
+@row.lighting.wall_block.text = ~墙后或拱门下的伊格那司或发光生物不会照亮你看到的那一面。~
 @row.lighting.key_shadow_blur.label = ~影子柔和度~
 @row.lighting.key_shadow_blur.text = ~0 = 硬朗的像素边缘。100 = 柔和，脚下比头部更清晰。~
 @row.lighting.shadow_feet.label = ~影子从脚下开始~
@@ -1006,9 +1204,15 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.dev.autoload.text = ~跳过开始画面并加载最新存档。用于测试。~
 @row.dev.autorun.label = ~要运行的 Lua 文件~
 @row.dev.autorun.text = ~世界就绪时运行这个 Lua 文件。用于测试。~
+@row.dev.starting_gear.label = ~新角色的武器~
+@row.dev.starting_gear.text = ~创建的角色开始时拥有其职业可用的每种武器各一件。用于测试：通常他们空手开始。下次启动游戏时生效。~
+
+// ---- need
 @need.voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
 @need.lighting = ~未安装光照下载包（pst_forever\assets\lighting 中没有光照数据），所以暂时没有可以照亮的东西。~
 @need.hd = ~这一项的高清文件还不在 pst_forever\assets\hires 中。开关有效，但在安装高清下载包之前你看到的是原版美术。~
+
+// ---- section
 @section.voice = ~语音~
 @section.sound = ~声音~
 @section.tbc = ~回合制战斗~
@@ -1017,15 +1221,18 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @section.lighting = ~光照~
 @section.gore = ~血液与血腥~
 @section.statusfx = ~状态效果~
+@section.spellarea = ~法术范围~
 @section.cinematic = ~法术场面~
-@section.party = ~8 人队伍~
+@section.party = ~更大的队伍~
 @section.rolls = ~掷骰面板~
 @section.dialogue = ~对话检定~
 @section.locks = ~开锁检定~
 @section.hires = ~高清美术~
 @section.menu = ~主菜单~
 @section.text = ~文字~
-// ---- ini：选项窗口：每项设置的技术说明（pst_forever.ini 中的注释）
+@section.mp = ~多人游戏~
+
+// ---- ini
 @ini.voice.examine = ~点击信息点（“查看”，? 光标）时，播放其文字对应的 TLK 声音。~
 @ini.voice.cut = ~新的查看台词或开启对话会停止仍在播放的查看台词；关闭对话会停止它的语音（原版会让最后一句继续播完）。~
 @ini.voice.quests = ~菜单界面文字的配音。需要 PST Revoiced 的语音文件（游戏 override 文件夹中的 VT*.WAV）；没有它们这些功能不起作用。任务：无名氏朗读你选中的条目（或你回到该标签时显示的条目）。~
@@ -1039,8 +1246,11 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.voice.narration_bestiary = ~怪物图鉴中新的生物和同伴，以及它们条目增加的内容。~
 @ini.voice.narration_delay_ms = ~新条目在朗读前等待多久，以毫秒计（游戏的“日志已更新”一行先出现）。~
 @ini.sound.max_voices = ~同时能播放多少声音（1 到 240）。游戏自身上限是 12，在世界地图旅行后只有 8；大型战斗中脚步声和击打声就会丢失。0 = 原版。需要重启游戏。~
+@ini.sound.same_sound_once = ~每个声音同一时间只播放一份：同一文件再次开始时，仍在播放的那份会被切断。击中十个生物的法术与击中一个的同样响。不同的声音仍会混合，循环的背景声不受影响。0 = 原版（声音叠加）。~
+@ini.sound.same_sound_copies = ~同一声音文件最多几份一起播放，超过后切断最早的（1 到 3）。1 = 一次一份；2 或 3 保留一点对人群施法的声势。仅在 same_sound_once=1 时有效。~
 @ini.sound.listen_guard = ~修复游戏自身的一个崩溃：它每帧都要找听声音的位置，打开地图时（或视角在底边拉近时）可能读到区域战争迷雾图末尾之外。0 = 原版。~
 @ini.sound.cast_chants = ~生物施法时吟唱，使用博德之门 II 的施法语音（CHA_ 音效，以 override\PFCH*.WAV 提供）。每个法术都对应一个学派；只有男性和女性施法者吟唱，法术生效或施法被打断时吟唱停止。主要角色从不吟唱，已有自己施法台词的生物（拉薇尔、崔亚斯）保留原台词。0 = 原版（没人吟唱）。~
+@ini.sound.container_sounds = ~打开和关闭容器时播放博德之门 II 的音效：袋子、箱子、板条箱、木桶、法术书、尸体……（以 override\PFCS*.WAV 提供，选择用的表在 pst_forever\assets\containers）。需要重启游戏。0 = 原版（容器无声）。~
 @ini.tbc.enabled = ~回合制战斗。0 = 原版即时制战斗（不安装任何挂钩）。~
 @ini.tbc.end_turn_key = ~结束当前队员回合的虚拟键码（0x23 = End）。~
 @ini.tbc.turn_based = ~1 = 战斗为回合制。0 = 可暂停的即时制：战斗不按回合进行，但快捷栏、悬停卡片、光标旁的命中率、战斗文字等都保留。游戏中用栏上方的“回合制战斗 / 即时制战斗”按钮或模式键切换；选择会保存在这里。战斗中切到即时制会立即结束回合。~
@@ -1058,6 +1268,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.tbc.card_death = ~生物死亡时：它在回合顺序中的卡片变红、掉落并淡出，旁边的卡片滑到一起。~
 @ini.tbc.card_grey = ~生物本轮已经行动过，或无法行动时（睡着、震慑、定身、被击倒），回合顺序卡片变灰。它的下个回合会恢复颜色。~
 @ini.tbc.card_statuses = ~每张回合顺序卡片下方以小图标显示增益和减益。~
+@ini.tbc.hide_journal = ~日志和图鉴窗口会遮住战斗界面：回合制战斗期间它们会让开（之前打开的都会在战斗后恢复）。关闭则和游戏本身一样，战斗中保持显示。~
 @ini.tbc.dice_panel = ~在底部栏左端上方显示攻击检定的 3D d20：攻击者挥砍时旋转，停在引擎的骰值上，显示为“[d20] + 修正值 = 总计”（致命一击为金色，天然 1 为红色）。仅显示：攻击从不因此延迟。无助的目标必定被命中，不掷任何骰：骰子保持不动，框中会注明。~
 @ini.tbc.initiative_dice = ~默认关闭。战斗开始时，每个人的先攻 d10 从屏幕边缘掷入。骰子翻滚、弹跳，偶尔互撞，然后散落在屏幕上停在掷出的数字，每个下面写着主人的名字。滚动时显示“投掷先攻！”，骰子消失后出现回合顺序头像。敌人掷红色骰子，每个同伴有自己的骰子。只是为了好看：掷骰结果和回合顺序都不变。~
 @ini.tbc.initiative_dice_sounds = ~先攻投掷的骰子音效（真实录音）。~
@@ -1073,6 +1284,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.tbc.camera_smooth = ~开启 [smooth] 插值时，每个绘制帧跟随生物被“绘制”的位置一次：镜头按真实时间平滑靠近生物，然后锁定，使它行走时在屏幕上保持不动。0 = 镜头保持按刻移动（和插值移动的对象相比会一顿一顿）。~
 @ini.tbc.hover_engine_hits = ~光标旁的命中率来自游戏自身的攻击检定，所以幸运、盔甲对你武器伤害类型的效果、射程等都会计入。0 = 模组只用 THAC0 和防御等级计算。~
 @ini.tbc.too_far = ~对触及范围外的人使用法术、物品或攻击时显示“太远了！”，不消耗任何东西。瞄准时，线会显示角色会先走到哪里。0 = 命令只会等待。~
+@ini.tbc.turn_lock = ~你无法指挥的队员（受惊、混乱、狂暴、魅惑、震慑、定身……）在自己的回合不显示控制：他们做游戏让他们做的事，回合自动结束。结束回合和新命令也要等攻击或法术完全结束，包括空中的飞弹。0 = 随时可以点击和结束回合。~
+@ini.tbc.spell_pause_ms = ~法术或物品完全结束后，回合再持续这么多毫秒，让你在下一个开始前看清效果。结束回合和新命令也会等待。敌人有同样的停顿。0 = 不停顿，最多 10000。~
 @ini.tbc.click_through = ~鼠标会穿过生命条、伤害数字和世界上的其他文字，让你能点到下面的人。~
 @ini.tbc.path_glow = ~移动线画在地面上，并有光沿线流动。0 = 在所有东西上方画普通线条。~
 @ini.tbc.combat_sight = ~对战斗中所有人可见：队伍视野外的参战者也会显示（周围迷雾散开），直到战斗结束。~
@@ -1093,6 +1306,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.tbc.stranded_end = ~没有移动力但脚本仍想走（去追目标）的生物，片刻后结束回合，而不是站到回合时限。0 = 站到时限（约 12 秒）。~
 @ini.tbc.neutral_stands = ~被卷入战斗（被攻击或被选为目标）的中立生物，如果自己的脚本在其回合什么都不选，就站着不动，和即时制一样。0 = 被命令攻击最近的队员，像敌对生物一样。~
 @ini.tbc.nudge_sees = ~脚本什么都不选的敌对生物被命令攻击它能看见的最近队员：隐形的队员（它没有识破隐形 / 真知视觉时）会被跳过，就像它脚本里的 See() 会跳过一样。0 = 照样冲向最近的。~
+@ini.tbc.confusion_turns = ~混乱的生物按游戏自己的混乱掷骰行动，每回合一次：站着不动、攻击附近的人或走开。没有人指挥它，所以你不能对混乱的队员下命令。0 = 掷骰保持 5 秒的节奏，许多回合什么也不发生，而你仍控制混乱的队员。~
+@ini.tbc.ice_knife = ~未命中的冰匕首在地上停留 5 秒，在回合制战斗中为一轮（施法者的下一回合开始时融化）。期间任何靠近的人都会触发，不分敌友。0 = 游戏的时间，施法者每级 3 秒，且在回合制战斗中，匕首在施法者回合之外不起作用。~
 @ini.tbc.handback_attack = ~战斗中途切到即时制：此刻无事可做的每个敌人都会被命令攻击它看得见的最近队员，让战斗继续。0 = 它们站着不动，直到自己的脚本选出动作。~
 @ini.tbc.inventory_items = ~回合制战斗中在物品栏界面喝药水算作回合的动作，并且只有当前回合的角色才能这么做。0 = 物品栏药水免费，和以前一样。~
 @ini.tbc.start_sees = ~敌对生物只有在队员看得见它（墙壁和关着的门会挡住视线）或它已经在和队伍交战时，才会开启或加入战斗。0 = 只看距离（关着的门后的守卫也会开启战斗）。~
@@ -1112,6 +1327,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.smooth.effects = ~法术效果以完整帧率在画面之间过渡，而不是从一张跳到下一张。仅限高清法术效果（[hires] effects）且 interpolation=1。0 = 原版。~
 @ini.dev.lua = ~在引擎的 Lua 状态中注册 PSTF_* 探针函数（游戏控制台、luaAuto.cfg）。只读查询；结果也会写入 pst_forever\logs\pst_forever.log。~
 @ini.dev.autoload = ~无需输入就加载存档：在开始画面按“继续”（Baldur.lua 中 'Game Options','Last Save PST' 指定的存档），世界就绪后运行 `autorun`（一个 Lua 文件）。tools\launch.ps1 每次启动时通过 PSTF_AUTOLOAD / PSTF_RUN_LUA 设置这些。~
+@ini.dev.starting_gear = ~角色创建：新角色开始时拥有其职业可用的每种武器各一件，用于测试。0 = 空手。多人游戏中请在每台电脑上设为相同。~
 @ini.lighting.enabled = ~基于 pst_forever\assets\lighting\<WED>\ 中烘焙场景数据（lights.txt、height.bin、normal.bin、ao.bin）的动态光照。只影响画面：引擎的 LM 色调（潜行）不受影响。需要从模组的 Nexus Mods 页面下载光照文件并解压到游戏文件夹。没有它们时光照会自行关闭。0 = 原版：不安装任何挂钩。~
 @ini.lighting.baked_lights = ~烘焙光源（火、魔法、光斑），按类型闪烁。light_gain 以百分比计。~
 @ini.lighting.ambient = ~未照亮的部分比原版暗多少：0 = 原有亮度，100 = 默认。~
@@ -1130,6 +1346,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.lighting.buff_lights = ~增益彩色光：带有彩色光芒/脉动/渐变效果或增益屏幕色调的生物会带着该颜色的光。~
 @ini.lighting.weapon_glow_gain = ~装备物品的光芒（魔法武器的脉动，例如安娜的匕首）：一个统一武器大小的小光源（半径像素）和强度（buff_light_gain 的百分比；0 = 无）。~
 @ini.lighting.sprite_lighting = ~第 2 阶段。生物：逐像素深度图（pst_forever\assets\sprites\depth\*.DEP，tools\sprite_depth）让它们在光下有立体感；它们自身的 LM 色调就是它们的环境光（潜行读取的 LM 不变）。sprite_occlusion：生物遮挡动态光（它们在火把和法术下的影子）。key_shadows：沿区域主光源投射的剪影（强度 %，长度 %）。~
+@ini.lighting.wall_block = ~墙后或拱门下燃烧或发光的生物不会照亮你看到的那一面。~
 @ini.lighting.key_shadow_blur = ~主影子边缘的柔和度，以百分比计：0 = 硬朗的像素边缘，100 = 脚下半个像素，头部约 3 像素。~
 @ini.lighting.shadow_feet = ~影子从脚下开始，不管姿势把脚放在哪里（关闭：从两脚之间的一个点垂下）。~
 @ini.lighting.shadow_fall = ~有人倒地死去时影子滑进身体下面，站起来时再滑出来（需要 shadow_feet）。~
@@ -1155,6 +1372,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.gore.drips = ~会流血的受伤生物在生命低于 75 % 时往地上滴血。生命越低滴得越快（每秒半滴到 5 滴）。骨头、金属和灵体不会流血。~
 @ini.statusfx.enabled = ~状态效果以自己的画面绘制，而不是引擎的彩色脉动：恐惧 / 惊骇 = 持续期间一个紫色骷髅在头顶尖叫，震慑 = 一道闪电后星星绕头转，目盲 = 头部周围的闪光逐渐增多，中毒 = 毒液从胸口滴下，沉默 = 白色火花盘旋成一次爆发，魔法抗性挡下法术时生物周围出现蓝色光板组成的斗篷。定时法术的其他彩色光芒（困惑、嘲弄……）只闪现一下就停。只影响画面。0 = 原版。~
 @ini.statusfx.paralysis = ~麻痹的生物闪着黄色脉动光芒，直到能再次移动。~
+@ini.statusfx.confusion = ~混乱的生物头顶有黄色圆环旋转，上面带着紫色星星，直到混乱结束，取代法术闪烁的彩色光芒。~
 @ini.statusfx.damage = ~伤害命中：火焰 = 一团爆燃、身上的火焰、余烬和烟；魔法火焰 = 同样效果加白热火球、金色火焰且无烟；寒冷 = 迸飞的冰片、霜尘和雾气；魔法寒冷 = 同样效果加碎冰块；电击 = 在身上爬行的电弧和火花；酸 = 粘在胸口、往下流并滴落；毒 = 一团绿雾；震慑 = 紫色闪光。武器伤害和普通魔法不显示。效果随伤害增大：低于 5 小，10 中等，20 或以上为完整效果。~
 @ini.statusfx.damage_light = ~开启 [lighting] 时，每次命中还会以其颜色短暂照亮生物周围的场景。~
 @ini.statusfx.distortion = ~空气随上述效果扭曲：火上的热浪、强力火焰命中的冲击波、寒冷上方的霜气。~
@@ -1164,6 +1382,10 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.statusfx.glow_seconds = ~定时法术的其他彩色光芒停留的秒数（0 = 按引擎绘制的样子保留）。~
 @ini.statusfx.repeat = ~目盲、中毒和沉默在持续期间每隔这么多秒重新播放效果（0 = 一次）。~
 @ini.statusfx.size = ~效果大小，以百分比计。~
+@ini.spellarea.preview = ~瞄准法术或物品时，显示它将覆盖的地面，以及会波及的每个生物脚下的圆环。大小就是游戏自己使用的，包括墙壁和关着的门。伤害为琥珀色光，若也会击中你这一方则为红色，祝福为绿色。就地施放的法术（祈祷术、无敌之球）在施法时显示范围。0 = 原版：什么也不显示。~
+@ini.spellarea.dim_outside = ~瞄准时使范围外的一切变暗。0 = 只显示范围内地面的光。~
+@ini.spellarea.dark = ~变暗的程度，百分比（10 到 80）。~
+@ini.spellarea.marks = ~法术会波及的生物脚下的圆环：红色的属于施法者一方。~
 @ini.cinematic.keep_ui = ~PST 的大型法术（折磨之斧、折磨符文、天界军势、死亡之箭、机械境大炮……）播放时会停住世界。在此期间把动作栏、头像和回合制面板留在屏幕上（法术结束前游戏仍不接受点击，和原版一样）。0 = 原版：界面隐藏。~
 @ini.cinematic.no_zoom = ~1 = 法术不拉近镜头（折磨符文、律令：死亡、刃暴、沙漠地狱……）；镜头仍然跟随。死亡之箭、冥河冰暴、机械境大炮、天界军势和深渊之怒无论如何都会缩放：它们的画面是为拉近视角绘制的，不缩放会被截断。0 = 全部缩放，和原版一样。~
 @ini.cinematic.fit_zoom = ~这些缩放会适配宽屏（冥河冰暴原本两侧留黑边），法术结束后视角回到你原来的缩放。0 = 原版。~
@@ -1171,9 +1393,9 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.cinematic.soft_flash = ~把法术的全屏彩色闪光（折磨之斧每一击的蓝光、召唤闪电的白光、刃暴、虫群诅咒、律令：目盲……）半透明地画在场景上，而不是一整帧纯色。折磨符文、流星风暴轰炸和天界军势的白屏也变成覆盖场景（而不是界面）的白纱。0 = 原版纯色闪光。~
 @ini.cinematic.flash_strength = ~这些闪光的强度，以百分比计：100 = 纯色（原版），40 = 60 % 透明，20 = 淡淡的色调。~
 @ini.cinematic.floor_light = ~魔法飞弹、力场飞弹、元素打击、球状闪电、火焰之舌和怒火之域下方地面上的灰色光斑：2 = 无光斑，1 = 飞弹的颜色，0 = 原版（灰色）。~
-@ini.party.enabled = ~8 人队伍：无名氏和全部七位同伴同时在队（引擎的队伍数组被移动并扩大到 8 个位置；加入、离开、脚本、存档和头像都使用引擎自身的代码）。0 = 原版。size=8 也会给头像 8 个位置：BG3 列（[tbc] bg3_layout）或经典底部栏（8 人队伍时其按钮向外移开，为八人腾出位置，不管你实际有几人；在 4:3 屏幕上头像会变小）。仅限单人游戏。~
-@ini.party.formation8 = ~8 点阵型：引擎的阵型只有 7 个位置；第 8 名队员原本停在相对领队的原处（朝向随意）。1 = 每个阵型都有第 8 个位置和朝向。~
-@ini.party.player_series = ~少数对话会依次为每名队员做某事（梅贝丝和许愿卷轴的完全治疗、一个让所有人停下的传送门场景）。1 = 第 7、第 8 名队员也会得到。~
+@ini.party.enabled = ~更大的队伍：无名氏、全部七名同伴再加一人同时在队（引擎的队伍数组已移动并扩大到 9 个位置；加入、离开、脚本、存档和头像使用引擎自己的代码）。0 = 原版。size = 队伍容纳的人数，7 到 9（6 = 原版）。头像有八个位置，有第九名成员时为九个：BG3 式的一列（[tbc] bg3_layout）或经典底部栏（按钮向外移动；在 4:3 屏幕上头像变小）。多人游戏中主机的大小对所有人生效。~
+@ini.party.formation8 = ~9 点阵型：引擎的阵型有 7 个位置；第 8 和第 9 名队员留在相对于领队的原位置（面朝任意方向）。1 = 每种阵型都有第 8 和第 9 个位置及朝向。~
+@ini.party.player_series = ~有几段对话会依次对每名队员起作用（梅贝丝和祈愿卷轴的完全治疗、一个让所有人停下的传送门场景）。1 = 第 7 到第 9 名队员也能得到。~
 @ini.rolls.die_3d = ~掷骰面板（对话和开锁检定）的 d20 是即时 3D 骰子：翻滚，落在掷出的面上，转过来显示总计。0 = 预渲染的 BAM 骰子。~
 @ini.dialogue.rolls = ~BG3 风格的属性检定：仅因无名氏的力量/敏捷/体质/智力/感知/魅力太低而隐藏的回答会以模糊样式列出；点击它掷 d20 +（属性 - 10）/ 2，对抗 max(10,（需要值 - 10）* 2)（天然 20 成功，1 失败）。成功会让该节点的回答像属性达到需要值那样开放，仅限这个节点。掷骰时播放成功/失败音效。0 = 原版：不安装挂钩。~
 @ini.locks.rolls = ~BG3 风格的开锁检定：队员走到上锁的门或箱子前开锁（盗贼技能）或砸开（攻击光标）时，会弹出 d20 掷骰面板（游戏暂停）。开锁：d20 + 开锁 / 5 + 幸运，对抗 10 + 难度 / 5。砸锁：d20 +（力量 - 10）/ 2（18/xx 时 +1 到 +3）+ 幸运，对抗 12 + 难度 / 4。天然 20 打开，1 失败。难度 100 的锁需要它的钥匙（原版）。0 = 原版。~
@@ -1193,3 +1415,5 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.menu.ingame_options = ~游戏选项界面（游戏中）和主菜单选项列表中的 PST Forever 按钮。它会打开一个面板，让你不离开游戏就能开关本模组的功能并修改数值。大多数更改立即生效；标有 * 的在下次启动游戏时生效。0 = 无按钮。~
 @ini.text.world_size = ~世界上的文字（点击“?”信息点，以及其他浮动的世界文字：脚本的 DisplayText 消息、暂停提示、浮动战斗文字）保持引擎自身的世界文字大小，在游戏字体大小滑块的任何位置上都比对话、日志和菜单小：滑块同时缩放两者，但世界文字用的是 10 号，界面用的是 14 号，所以永远对不上。1 = 以界面文字的大小绘制它们，一个滑块就能管全部。0 = 关闭：世界文字保持游戏自身字体设置给的大小。~
 @ini.text.language = ~本模组自身文字的语言：两个选项窗口、回合制界面及其消息、掷骰面板和朗读面板。auto = 当 pst_forever\lang 中有对应翻译时使用游戏自身的语言（它的 Baldur.lua），否则用英语。语言代码（de_DE、fr_FR、ru_RU……）可以手动选择。英语内置。下次启动游戏或选项窗口时生效。~
+@ini.mp.enabled = ~多人游戏（Alpha 测试，docs/MULTIPLAYER_PLAN.md）：开启 PST:EE 从博德之门增强版保留下来的多人代码。1 = 加入者所需的引擎修复（读取崩溃、切换区域、主机的存档、物品栏双击、战斗中聊天；移植自 PSTEE-PassCoop），并在有 pst_forever\mp\mp_ui.menu 时加入多人界面。回合制战斗和掷骰在玩家之间共享：所有人都需要同一版本的模组，由主机的设置决定。0 = 原版。~
+@ini.mp.character_maker = ~角色创建：游戏选项界面上的 新角色 按钮。选择职业，掷出属性，选择技能、法术、外貌、声音和名字，角色便以 3 级加入队伍。多人游戏中客人也可以创建（由主机的游戏加入）。需要 enabled=1。0 = 没有按钮。~
