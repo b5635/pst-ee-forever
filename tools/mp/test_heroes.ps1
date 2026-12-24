@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The Diablo heroes in the game, one start per hero and test: hero (creation screen, sheet, sets by armour and weapon), hero_class
 # (a thief, a mage and a priest: items, a memorised cast, Level Up), hero_play
-# (walk, five swings, cast), hero_fight (hit, death, cries). Needs a deploy with their art. Pictures in build\mp\heroes\<hero>_<test>.
+# (walk, five swings, cast), hero_fight (hit, death, cries), hero_customize (level 3's experience, Customize on the record screen). Needs a deploy with their art. Pictures in build\mp\heroes\<hero>_<test>.
 #   tools\mp\test_heroes.ps1 [-Only warlock,druid] [-Tests hero,hero_play] [-Every 700]
 param([string[]]$Only = @('amazon', 'assassin', 'barbarian', 'druid', 'necromancer', 'paladin', 'sorceress', 'warlock'),
-      [string[]]$Tests = @('hero', 'hero_class', 'hero_play', 'hero_fight'), [int]$Every = 700)
+      [string[]]$Tests = @('hero', 'hero_class', 'hero_play', 'hero_fight', 'hero_customize'), [int]$Every = 700)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
 Set-Location $root

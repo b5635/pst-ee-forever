@@ -277,8 +277,13 @@ How it is made:
 Since 2026-12-23 the panel offers eight appearances, all human: the classes of Diablo II: Resurrected (Amazon, Assassin,
 Barbarian, Druid, Necromancer, Paladin, Sorceress, Warlock). The older bodies are still in `races.tsv` for the tests. There
 are seven steps: Appearance, Class (fighter, thief, mage or priest), Alignment, Abilities, Weapon skills (fists, axes, daggers,
-hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be changed. Picking a woman also picks a
-woman's voice.
+hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be picked on its own. Picking a woman also picks a
+woman's voice. There is no "None" voice. A new character has the experience of level 3 and goes there with the record screen's Level Up.
+
+On the record screen our characters have **Customize** where the others have Biography (asked for 2026-12-24): a new appearance (with
+its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet and the paperdoll too;
+the bottom bar's face after the next load. In multiplayer only the host can do it, and sends the change as a chat line (`[PFCU:...]`).
+UNTESTED in game: the button is found in PST's own UI.MENU by its text, which is not in this repo (log line `chargen: ... Customize ...`).
 
 - Each has 15 sprite sets, one for each mix of armour (leather, chain, plate) and weapon. They are animations F200 to
   F20E for the Barbarian and F300 to F36E for the others (`kHeroes` in `chargen_body.h`). The engine reads `<id>.INI` for

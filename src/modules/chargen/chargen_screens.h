@@ -17,7 +17,7 @@ constexpr int kSteps = 6;
 // shows, and Torment's own descriptions where it has any (abilities, alignments). Shown by their number: always in the player's language, and
 // no copy of them here. What Icewind Dale's say about its own rules is put right: a class keeps its first paragraph and gets the features it has
 // here (cg.feat_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA), a few English phrases are changed (pstfCgFixes).
-constexpr int kListRows = 10;  // the longest list: nine voices and "None"
+constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices (there is no "None")
 
 inline std::string ScreensLua() {
   std::string m;
@@ -186,7 +186,7 @@ function pstfCgListCount()
 	local k = pstfCgListKey()
 	if k == 'cls' then return #pstfCgClasses end
 	if k == 'align' then return #pstfCgAligns end
-	return k == 'voice' and pstfCgNoVoice or 0
+	return k == 'voice' and pstfCgVoices or 0
 end
 function pstfCgRowShown(i) return i <= pstfCgListCount() end
 function pstfCgRowText(i) return pstfCgRowShown(i) and pstfCgNamed(pstfCgListKey(), i) or '' end
@@ -269,6 +269,65 @@ function pstfCgTurn(by)
 		local fits = (pstfCg.cls == 1 or not pstfCgRaces[r].fighter) and (pstfCg.cls < 3 or pstfCgRaces[r].casts)
 		if fits then return pstfCgPick('race', r) end
 	end
+end
+-- Customize: the record screen's button for our characters, in place of Biography. Only the appearance and the voice set change.
+-- race 0 = a body the screen does not offer (left as it is until an arrow is pressed), voice 0 = none yet (left as it is).
+pstfCu = {id = -1, race = 0, voice = 0, was = {race = 0, voice = 0}, msg = ''}
+function pstfCgCustomizable() return currentID ~= nil and (PSTF_CgOurs(currentID)) == 1 end
+function pstfCgCustomOpen()
+	if not pstfCgCustomizable() then return end
+	local _, race, voice = PSTF_CgOurs(currentID)
+	local n = 0
+	for i, r in ipairs(pstfCgRaces) do if r.id == race then n = i end end
+	pstfCu = {id = currentID, race = n, voice = voice, was = {race = n, voice = voice}, msg = ''}
+	Infinity_PushMenu('PSTF_CG_CUSTOM')
+end
+function pstfCuLook() return pstfCgRaces[pstfCu.race] end
+function pstfCuTurn(by)
+	local n = #pstfCgRaces
+	if n == 0 then return end
+	if pstfCu.race == 0 then pstfCu.race = by > 0 and 1 or n else pstfCu.race = (pstfCu.race - 1 + by) % n + 1 end
+	pstfCu.msg = ''
+end
+function pstfCuDoll()
+	local r = pstfCuLook()
+	if not r then return '' end
+	return r.own and ('IVP' .. r.own .. 'LF') or r.doll
+end
+function pstfCuLookName()
+	local r = pstfCuLook()
+	return r and pstfTx('cg.race_' .. r.id) or pstfTx('cg.custom_as_is')
+end
+function pstfCuRowShown(i) return i <= pstfCgVoices end
+function pstfCuRowText(i) return pstfCuRowShown(i) and pstfCgNamed('voice', i) or '' end
+function pstfCuRowLit(i) return pstfCu.voice == i and 1 or 0 end
+function pstfCuVoice(i)
+	if not pstfCgVoiceOk(i) then return end
+	pstfCu.voice = i
+	pstfCu.msg = ''
+	PSTF_CgVoice(i)
+end
+function pstfCuAbout() return pstfCgHaveVoices and pstfCu.msg or pstfTx('cg.no_voices') end
+function pstfCuClose()
+	PSTF_CgVoice(0)
+	Infinity_PopMenu('PSTF_CG_CUSTOM')
+end
+function pstfCuDone()
+	local r = pstfCuLook()
+	local race = (r and pstfCu.race ~= pstfCu.was.race) and r.id or ''
+	local voice = pstfCu.voice ~= pstfCu.was.voice and pstfCu.voice or 0
+	if race == '' and voice == 0 then return pstfCuClose() end
+	if e:IsMultiplayer() and not e:IsHosting() then
+		pstfCu.msg = pstfTx('cg.host_only_custom')
+		return
+	end
+	local why, line = PSTF_CgCustomize(pstfCu.id, race, voice)
+	if why ~= '' then
+		pstfCu.msg = pstfTx('cg.' .. why)
+		return
+	end
+	if line ~= nil and line ~= '' and e:IsMultiplayer() then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true) end
+	pstfCuClose()
 end
 `
 )LUA";
@@ -375,6 +434,22 @@ inline std::string ScreensMenu() {
   m += Button("pstfCg_prev", 62, 300, 54, 96, "PFCGPREV", {}, "pstfCgTurn(-1)");
   m += Button("pstfCg_next", 420, 300, 54, 96, "PFCGNEXT", {}, "pstfCgTurn(1)");
   m += BackDone("pstfCgLook", 536, 628, 180);
+  m += "}\n";
+
+  // Customize (the record screen, our characters only): the voice sets on the left, the appearance between two arrows on the right.
+  m += Menu("PSTF_CG_CUSTOM", 860, 708, 150, "PFCGLIST");
+  m += Title(60, 34, 740, 52, "pstfTx('cg.customize')");
+  for (int i = 1; i <= kVoiceCount; ++i)
+    m += Button("pstfCu_row_" + n(i), 34, 114 + (i - 1) * 40, 324, 36, "PFCGROW", {"pstfCuRowText(" + n(i) + ")", 16}, "pstfCuVoice(" + n(i) + ")",
+                "pstfCgVoiceOk(" + n(i) + ")", "pstfCuRowShown(" + n(i) + ")", "lua \"pstfCuRowLit(" + n(i) + ")\"");
+  m += Button("pstfCu_play", 91, 558, 210, 42, "PFCGBTN", {"pstfTx('cg.play')", 18}, "PSTF_CgVoice(pstfCu.voice)", "pstfCgVoiceOk(pstfCu.voice)");
+  m += Picture(480, 130, 256, 350, "lua \"pstfCuDoll()\"", "pstfCuDoll() ~= ''");
+  m += Button("pstfCu_prev", 408, 257, 54, 96, "PFCGPREV", {}, "pstfCuTurn(-1)", "#pstfCgRaces > 0");
+  m += Button("pstfCu_next", 754, 257, 54, 96, "PFCGNEXT", {}, "pstfCuTurn(1)", "#pstfCgRaces > 0");
+  m += Label(390, 490, 436, 40, "pstfCuLookName()", "center center", 18);
+  m += Label(400, 534, 416, 70, "pstfCuAbout()", "center center", 15);
+  m += Button("pstfCu_back", 860 / 2 - 210 - 8, 634, 210, 42, "PFCGBTN", {"pstfTx('cg.back')", 18}, "pstfCuClose()");
+  m += Button("pstfCu_done", 860 / 2 + 8, 634, 210, 42, "PFCGBTN", {"pstfTx('cg.done')", 18}, "pstfCuDone()");
   m += "}\n";
 
   m += Menu("PSTF_CG_NAME", 460, 270, 150, "PFCGNAME");

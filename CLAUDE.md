@@ -1508,8 +1508,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   heroes (15 sets each, armour x weapon, only leather drawn: chain and plate borrow it; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
   warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
   classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
-  (hit, death, own cries), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
-  `PSTF_CgVoice(1..9)` plays a sample. Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  (hit, death, own cries), `hero_customize.lua` (level 3's experience, Customize), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
+  `PSTF_CgVoice(1..9)` plays a sample. Customize (the record screen's Biography button, for our characters only: `AddCustomize` in `chargen_menu.h`
+  finds it in the sheet picture's menu by "biograph", else as the button that opens CHARACTER_BIOGRAPHY, and puts a copy of it beside it;
+  log `chargen: ... Customize in place of Biography` or `NOT added (why)`): screen `PSTF_CG_CUSTOM`, appearance (a hero the screen offers) and
+  voice set only. Opcode 53 for the body, the portraits, sex and voice slots written in the base stats (`engine::SetPortraits`, `SetGender`,
+  `SetVoiceRef`; the bottom bar's face shows the new one after the next load); in multiplayer the host sends `[PFCU:..]` and guests make the same
+  change. Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` -> reason, chat line; log
+  `chargen: X (id N) customized: look .. -> .., voice .. -> ..`. No "None" voice set (only without voice files). A new character starts with the
+  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`): the engine's own Level Up
+  on the record screen takes it there (message `cg.level_up` after the join). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).

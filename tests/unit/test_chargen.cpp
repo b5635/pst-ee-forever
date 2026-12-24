@@ -300,7 +300,8 @@ TEST_CASE("chargen: every race, class, ability and problem has its text") {
   for (const auto& r : ParseRaces(ReadRaces())) CHECK_MSG(has("race_" + r.id), r.id);
   for (const char* k : {"str", "dex", "con", "int", "wis", "cha", "fighter", "thief", "mage", "priest", "points_left", "too_many", "prime",
                         "no_caster", "no_name", "party_full", "busy", "host_only", "announce", "fighter_only", "no_lawful",
-                        "stars_left", "features", "feat_fighter", "feat_thief", "feat_mage", "feat_priest", "prime_requisite", "minimum", "maximum", "step_race", "step_class", "step_alignment", "step_abilities", "step_skills", "step_voice", "step_name"})
+                        "stars_left", "features", "feat_fighter", "feat_thief", "feat_mage", "feat_priest", "prime_requisite", "minimum", "maximum", "step_race", "step_class", "step_alignment", "step_abilities", "step_skills", "step_voice", "step_name",
+                        "customize", "custom_as_is", "host_only_custom", "custom_announce", "not_ours", "custom_failed", "level_up"})
     CHECK_MSG(has(k), k);
   for (const auto& s : kSkillFacts) CHECK_MSG(has(std::string("skill_") + s.key), s.key);
   for (const char* k : kAlignmentKeys) CHECK_MSG(has(std::string("align_") + k), k);
@@ -508,4 +509,165 @@ TEST_CASE("chargen: a hero as a thief, a mage and a priest") {
   CHECK(u16(priest, info + 7 * 16 + 2) == 0 && u32(priest, info + 16 + 8) == 3);  // no wizard slots
   CHECK(text(priest, mem) == "SPPR102" && text(priest, mem + 12) == "SPPR101" && u32(priest, mem + 24 + 8) == 1);
   CHECK(PriestBonus(9) == 0 && PriestBonus(13) == 1 && PriestBonus(14) == 2 && PriestBonus(18) == 2 && PriestBonus(19) == 3);
+}
+
+TEST_CASE("chargen: a new character carries the experience of level 3") {
+  int found = -1;
+  const std::string table = "2DA V1.0\r\n0\r\n          1     2     3     4\r\nMAGE      0  2500  5000 10000\r\nFIGHTER   0  2000  4000  8000\r\n"
+                            "CLERIC    0  1500  3100  6000\r\nTHIEF     0  1250  2600  5000\r\n";
+  auto xp = XpForLevel(table, kStartLevel, &found);
+  CHECK(kStartLevel == 3 && found == 4);
+  CHECK(xp[0] == 4000 && xp[1] == 2600 && xp[2] == 5000 && xp[3] == 3100);  // fighter, thief, mage, priest (CLERIC there)
+  xp = XpForLevel("2DA V1.0\n0\n 1 2 3\nMAGE 0 2500 x\nPRIEST 0 1500 2900\n", 3, &found);
+  CHECK(found == 1 && xp[2] == kStartXpDefault[2] && xp[3] == 2900 && xp[0] == kStartXpDefault[0]);
+  xp = XpForLevel("", 3, &found);
+  CHECK(found == 0 && xp[0] == 4000 && xp[1] == 2500 && xp[2] == 5000 && xp[3] == 3000);
+  CHECK(XpForLevel("2DA V1.0\n0\n 1 2\nMAGE 0 2500\n", 3, &found)[2] == 5000 && found == 0);  // no column 3
+  const auto rs = ParseRaces(ReadRaces());
+  Build b;
+  b.bought = {9, 9, 3, 0, 0, 0};
+  const auto f = BuildCre(rs[17], b, kFaces[FaceOfHero(HeroNamed("barbarian")) - 1], "PFCG_1", 4000);
+  CHECK((f[0x18] | f[0x19] << 8 | f[0x1A] << 16 | f[0x1B] << 24) == 4000);
+  CHECK(f[0x234] == 1);  // still a first level file: the engine's Level Up takes it to 3
+  CHECK(BuildCre(rs[17], b, kFaces[0], "PFCG_1")[0x18] == 0);
+}
+
+TEST_CASE("chargen: the voice set a creature has, from its first voice slot") {
+  for (int v = 1; v <= kVoiceCount; ++v) CHECK(VoiceOf(kVoiceText + (v - 1) * kSoundSlots + kVoiceSlots[0]) == v);
+  CHECK(VoiceOf(0xFFFFFFFF) == 0 && VoiceOf(0) == 0 && VoiceOf(kVoiceText + kVoiceSlots[0] + 1) == 0 && VoiceOf(kVoiceText) == 0);
+  CHECK(VoiceOf(kVoiceText + kVoiceCount * kSoundSlots + kVoiceSlots[0]) == 0);
+}
+
+TEST_CASE("chargen: a Customize change goes to the other players, and a bad line is refused") {
+  Customization c, d;
+  c.script = 0x725F4B0, c.race = "warlock", c.voice = 7;
+  const std::string line = AnnounceCustom(c);
+  CHECK(line == "[PFCU:0725F4B0:warlock:7]");
+  CHECK(ReadCustom("^0xff00ff00The host changed a character. " + line + "^-", &d) && d.script == c.script && d.race == "warlock" && d.voice == 7);
+  c.race = "", c.voice = 0;
+  CHECK(ReadCustom(AnnounceCustom(c), &d) && d.race.empty() && d.voice == 0);
+  for (const char* t : {"hello", "[PFCU:0725F4B0:warlock:7", "[PFCU:725F4B0:warlock:7]", "[PFCU:0725F4B0:warlock:a]", "[PFCU:0725F4B0:warlock:10]",
+                        "[PFCU:0725F4B0:Warlock:1]", "[PFCU:0725F4B0:war:lock:1]", "[PFCU:0725F4ZZ:warlock:1]", "[PFCU:0725F4B0:warlock]", "][PFCU:"})
+    CHECK_MSG(!ReadCustom(t, &d), t);
+}
+
+namespace {
+// The record screen as PST:EE's UI.MENU lays it out, cut down: the sheet picture, a Biography button, and the Biography window.
+const char* kRecord =
+    "`\nfunction x() return 'it''s' end -- a Lua part { with braces\n`\n"
+    "menu\n{\n\tname 'CHARACTER'\n\tlabel\n\t{\n\t\tmosaic lua \"characters[currentID].pstPortrait\"\n\t}\n"
+    "\tbutton\n\t{\n\t\tarea 600 640 140 40\n\t\tbam GUIBUTMT\n\t\ttext \"BIOGRAPHY_BUTTON\"\n\t\ttext style \"button\"\n"
+    "\t\taction\n\t\t\"\n\t\t\tInfinity_PushMenu('CHARACTER_BIOGRAPHY') -- {\n\t\t\"\n\t}\n"
+    "\tbutton\n\t{\n\t\tenabled \"characters[currentID].canLevelUp\"\n\t\ttext \"LEVEL_UP_BUTTON\"\n\t\taction \"characterScreen:OnLevelUpButtonClick()\"\n\t}\n}\n"
+    "menu\n{\n\tname 'CHARACTER_BIOGRAPHY'\n\tbutton\n\t{\n\t\ttext \"DONE_BUTTON\"\n\t\taction \"Infinity_PopMenu('CHARACTER_BIOGRAPHY')\"\n\t}\n}\n";
+}  // namespace
+
+TEST_CASE("chargen: the record screen's Biography button becomes Customize for our characters only") {
+  std::string why;
+  const auto e = EditMenu(kRecord, &why);
+  CHECK(e.customize && e.sheet && why.empty());
+  const std::string& t = e.text;
+  const size_t bio = t.find("BIOGRAPHY_BUTTON"), ours = t.find("PSTF_CG_CUSTOMIZE");
+  CHECK(bio != std::string::npos && ours != std::string::npos && bio < ours && ours < t.find("LEVEL_UP_BUTTON"));
+  // the Biography button is kept for everyone else; the copy has its place and art, our text and action
+  CHECK(t.find("enabled \"not pstfCgCustomizable()\"") < bio);
+  const std::string copy = t.substr(t.rfind("button", ours), t.find("\n\t}", ours) - t.rfind("button", ours));
+  CHECK(copy.find("area 600 640 140 40") != std::string::npos && copy.find("bam GUIBUTMT") != std::string::npos);
+  CHECK(copy.find("text lua \"pstfTx('cg.customize')\"") != std::string::npos && copy.find("text style \"button\"") != std::string::npos);
+  CHECK(copy.find("\"pstfCgCustomOpen()\"") != std::string::npos && copy.find("CHARACTER_BIOGRAPHY") == std::string::npos);
+  CHECK(copy.find("enabled \"pstfCgCustomizable()\"") != std::string::npos);
+  CHECK(t.find("DONE_BUTTON") != std::string::npos && t.find("pstfCgCustomizable", t.find("name 'CHARACTER_BIOGRAPHY'")) == std::string::npos);
+  // an enabled line of its own is kept, with ours after it
+  std::string with_on = kRecord;
+  with_on.replace(with_on.find("\t\tarea 600"), 0, "\t\tenabled \"not e:IsMultiplayer()\"\n");
+  const auto w = EditMenu(with_on);
+  CHECK(w.customize && w.text.find("enabled \"(not e:IsMultiplayer()) and not pstfCgCustomizable()\"") != std::string::npos);
+  CHECK(w.text.find("enabled \"(not e:IsMultiplayer()) and pstfCgCustomizable()\"") != std::string::npos);
+  // a record screen with no such button, or with two, is left alone and says why
+  std::string none = kRecord;
+  none.replace(none.find("BIOGRAPHY_BUTTON"), 16, "NOTES_BUTTON");
+  none.replace(none.find("Infinity_PushMenu('CHARACTER_BIOGRAPHY')"), 40, "Infinity_PushMenu('NOTES')");
+  const auto n = EditMenu(none, &why);
+  CHECK(!n.customize && why == "no Biography button" && n.text.find("PSTF_CG_CUSTOMIZE") == std::string::npos);
+  std::string two = kRecord;
+  two.replace(two.find("LEVEL_UP_BUTTON"), 15, "BIOGRAPHY_TOO");
+  CHECK(!EditMenu(two, &why).customize && why == "2 Biography buttons");
+  // elsewhere than the sheet's menu: the button that opens the Biography window
+  std::string apart = kRecord;
+  apart.replace(apart.find("BIOGRAPHY_BUTTON"), 16, "STORY_BUTTON");
+  const std::string sheet = "characters[currentID].pstPortrait";
+  apart.replace(apart.find(sheet), sheet.size(), "nothing");
+  const auto a = EditMenu(apart, &why);
+  CHECK(a.customize && a.text.find("STORY_BUTTON") < a.text.find("PSTF_CG_CUSTOMIZE"));
+}
+
+TEST_CASE("chargen: no None voice set, and the Customize screen changes only the look and the voice") {
+  const auto all = ParseRaces(ReadRaces());
+  std::vector<Race> heroes;
+  for (const auto& r : all)
+    if (HeroNamed(r.id) >= 0) heroes.push_back(r);
+  std::string lua = PanelLua(heroes, true) + ScreensLua();
+  lua.erase(std::remove(lua.begin(), lua.end(), '`'), lua.end());
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  auto run = [&](const std::string& s) { CHECK_MSG(luaL_dostring(L, s.c_str()) == 0, s); lua_settop(L, 0); };
+  auto str = [&](const std::string& expr) {
+    if (luaL_dostring(L, ("return tostring(" + expr + ")").c_str()) != 0) return std::string("ERR ") + lua_tostring(L, -1);
+    const std::string r = lua_tostring(L, -1);
+    lua_settop(L, 0);
+    return r;
+  };
+  run("function pstfTx(k, ...) return table.concat({k, ...}, ' ') end e = {IsMultiplayer = function() return MP end, IsHosting = function() return HOST end}\n"
+      "stack = {} played = '' function Infinity_PushMenu(m) stack[#stack + 1] = m end\n"
+      "function Infinity_PopMenu(m) for i = #stack, 1, -1 do if stack[i] == m then table.remove(stack, i) return end end error('not open: ' .. m) end\n"
+      "function Infinity_SetToken() end function Infinity_FetchString(n) return '[' .. n .. ']' end function Infinity_FocusTextEdit() end\n"
+      "function PSTF_CgVoice(v) played = played .. v end function PSTF_CgReceive() end function PSTF_CgWait() end\n"
+      "function Infinity_SendChatMessage(t) chat = t end\n"
+      "function PSTF_CgOurs(id) if id == 7 then return 1, 'barbarian', 2 elseif id == 8 then return 1, '', 0 end return 0, '', 0 end\n"
+      "function PSTF_CgCustomize(...) sent = table.concat({...}, ' ') return REPLY or '', '[PFCU:x]' end");
+  run(lua);
+  // the voice step lists the nine voice sets and nothing else
+  run("pstfCg.screen = 'voice'");
+  CHECK(str("pstfCgListCount()") == "9" && str("pstfCgRowShown(10)") == "false" && str("pstfCgRowOk(10)") == "false" && str("pstfCgRowOk(9)") == "true");
+  CHECK(str("pstfCgRowText(1) .. '|' .. pstfCgRowText(6)") == "cg.voice_male 1|cg.voice_female 1");
+  CHECK(str("pstfCgVoiceOk(0) or pstfCgVoiceOk(pstfCgNoVoice)") == "false");
+  // the record screen: only our characters have the button
+  run("currentID = 3");
+  CHECK(str("pstfCgCustomizable()") == "false");
+  run("pstfCgCustomOpen()");
+  CHECK(str("#stack") == "0");
+  run("currentID = 7 pstfCgCustomOpen()");
+  CHECK(str("table.concat(stack, ',')") == "PSTF_CG_CUSTOM" && str("pstfCuLook().id .. pstfCu.voice .. pstfCuDoll()") == "barbarian2IVPBLF");
+  CHECK(str("pstfCuRowLit(2) .. pstfCuRowLit(3) .. tostring(pstfCuRowShown(10))") == "10false");
+  run("pstfCuDone()");  // nothing changed: just closes
+  CHECK(str("#stack .. tostring(sent)") == "0nil");
+  run("played = '' pstfCgCustomOpen() pstfCuTurn(1) pstfCuVoice(6)");
+  CHECK(str("pstfCuLook().id .. pstfCuLookName() .. played") == "druidcg.race_druid6");
+  run("pstfCuDone()");
+  CHECK(str("sent") == "7 druid 6" && str("#stack .. tostring(chat)") == "0nil");  // single player: no chat line
+  run("pstfCgCustomOpen() pstfCuVoice(4) sent = nil pstfCuDone()");
+  CHECK(str("sent") == "7  4");  // the voice alone: the look stays as it is
+  run("pstfCgCustomOpen() pstfCuTurn(-1) pstfCuTurn(-1) pstfCuClose()");  // Back changes nothing
+  CHECK(str("#stack") == "0");
+  // a body the screen does not offer stays as it is until an arrow is pressed
+  run("currentID = 8 pstfCgCustomOpen()");
+  CHECK(str("pstfCu.race .. pstfCuDoll() .. pstfCuLookName()") == "0cg.custom_as_is");
+  run("sent = nil pstfCuVoice(1) pstfCuDone()");
+  CHECK(str("sent") == "8  1");
+  run("pstfCgCustomOpen() pstfCuTurn(-1)");
+  CHECK(str("pstfCuLook().id") == "warlock");
+  // a refused change keeps the screen open with the reason; multiplayer: the host tells the others, a guest can't change it
+  run("REPLY = 'custom_failed' pstfCuDone()");
+  CHECK(str("pstfCu.msg .. #stack") == "cg.custom_failed1");
+  run("REPLY = nil MP = true pstfCuDone()");
+  CHECK(str("pstfCu.msg") == "cg.host_only_custom");
+  run("HOST = true pstfCuDone()");
+  CHECK(str("chat") == "cg.custom_announce [PFCU:x]" && str("#stack") == "0");
+  lua_close(L);
+}
+
+TEST_CASE("chargen: the Customize screen is in the panel and its Lua compiles") {
+  const std::string m = PanelMenu(ParseRaces(ReadRaces()), true);
+  CHECK(m.find("name 'PSTF_CG_CUSTOM'") != std::string::npos && m.find("pstfCu_row_9") != std::string::npos && m.find("pstfCu_row_10") == std::string::npos);
+  CHECK(m.find("pstfCg_row_10") == std::string::npos);  // no tenth row for "None"
 }

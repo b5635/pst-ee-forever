@@ -36,5 +36,6 @@ bool SelectedWeapon(int32_t id, std::string* res, int* ability);
 // The ITM in one of its slots (the engine's numbering), "" = empty or no such slot.
 std::string ItemAt(int32_t id, int slot);
 uint32_t VoiceRef(int32_t id, int slot);  // the text number in a sound slot of its voice set (SNDSLOT.IDS), 0 = none
+bool SetVoiceRef(int32_t id, int slot, uint32_t text);  // the same slot set (base stats: saved with the game); false = no such creature
 
 }  // namespace pstf::engine

@@ -4,6 +4,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <utility>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -258,6 +259,24 @@ std::string LargePortrait(int32_t id) {
   const char* c = reinterpret_cast<const char*>(p + sym::kOffSpriteLargePortrait);
   for (int i = 0; i < 8 && c[i]; ++i) s += c[i];
   return s;
+}
+
+bool SetPortraits(int32_t id, const std::string& small, const std::string& large) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  if (!PlausiblePtr(p) || small.size() > 8 || large.size() > 8) return false;
+  for (const auto& [off, res] : {std::pair<uint32_t, const std::string*>{sym::kOffSpriteSmallPortrait, &small}, {sym::kOffSpriteLargePortrait, &large}}) {
+    char* c = reinterpret_cast<char*>(p + off);
+    for (size_t i = 0; i < 8; ++i) c[i] = i < res->size() ? (*res)[i] : 0;
+  }
+  return true;
+}
+
+bool SetGender(int32_t id, uint8_t gender) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  if (!PlausiblePtr(p)) return false;
+  *reinterpret_cast<uint8_t*>(p + sym::kOffSpriteSex) = gender;
+  *reinterpret_cast<uint8_t*>(p + sym::kOffSpriteGender) = gender;
+  return true;
 }
 
 namespace {

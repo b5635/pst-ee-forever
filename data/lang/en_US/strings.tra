@@ -522,6 +522,13 @@ Armor Class: 3
 Weight: 50
 
 Not usable by mages or thieves~
+@cg.customize = ~Customize~
+@cg.custom_as_is = ~As it is now~
+@cg.host_only_custom = ~Only the host can change a character.~
+@cg.custom_announce = ~The host changed a character's look or voice.~
+@cg.not_ours = ~Only a character you made can be changed here.~
+@cg.custom_failed = ~That change could not be made. See pst_forever/logs/pst_forever.log~
+@cg.level_up = ~{0} can go up to level {1}: press Level Up on the record screen.~
 
 // ---- cat: both options windows: the pages
 @cat.start.title = ~Start here~
