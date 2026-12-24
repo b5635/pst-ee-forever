@@ -177,7 +177,7 @@ TEST_CASE("lua syntax: the multiplayer screens (data/mp/mp_ui.menu, from tools/m
   CHECK(m.find("--PSTF-MP-SPLIT--") == std::string::npos && m.find("name 'START_MAIN'") == std::string::npos);  // the stand-in stays out
   std::string b;
   for (const auto& l : pstf::mp::StartButtons()) b += l + "\n";
-  CHECK(CheckMenu("\nmenu\n{\n" + b + "}\n", "mp start buttons") >= 5);
+  CHECK(CheckMenu("\nmenu\n{\n" + b + "}\n", "mp start buttons") >= 3);  // Multiplayer and the two status lines
   // every function the start screen calls is in the generated file
   for (const char* fn : {"mpHostPilot", "mpJoinPilot", "mpPilotLine", "mpStartDebugLine", "mpStartMenuVisible", "mpStartOnOpen",
                          "mpIsVoteRow", "mpVoteDialog", "mpVoteDebug", "mpVoteDebugOnce", "mpOnDialogLine", "mpDecorateVote"})

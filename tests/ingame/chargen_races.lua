@@ -3,6 +3,7 @@
 -- record sheet and inventory, and leaves again. The last one stays and the game is saved in slot 700 ("PSTF chargen"), then
 -- loaded: name, face and abilities must be the same.
 -- Run: as chargen.lua, with -Until 'chargen_races: ok|TEST FAIL' -Timeout 120.
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local bad, t, wait, race, phase, id = false, 0, 30, 1, 'make', nil
 local names = {}
 -- id, may cast

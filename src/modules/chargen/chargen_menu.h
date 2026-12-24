@@ -190,7 +190,7 @@ end
 
 struct ChargenEdit {
   std::string text;
-  bool button = false, sheet = false, start = false, customize = false;
+  bool button = false, sheet = false, customize = false;
 };
 
 // Reading UI.MENU's blocks: a keyword at a line's start, then { .. }. Text in "..", '..', the Lua parts in `..` and what follows -- are
@@ -350,7 +350,7 @@ inline std::string AddCustomize(std::string* ui) {
   return "";
 }
 
-// UI.MENU: the button on the options screen, Customize in place of Biography for our characters, and the record screen's picture asking us first (the engine makes it from
+// UI.MENU: the button on the options screen (none on the main menu), Customize in place of Biography for our characters, and the record screen's picture asking us first (the engine makes it from
 // the body's letters, and most bodies have none).
 inline ChargenEdit EditMenu(const std::string& ui, std::string* customize_why = nullptr) {
   ChargenEdit e{ui};
@@ -362,23 +362,7 @@ inline ChargenEdit EditMenu(const std::string& ui, std::string* customize_why = 
     e.text.replace(p, sheet.size(), "mosaic lua \"PSTF_CgSheet(currentID, characters[currentID].pstPortrait)\"");
     e.sheet = true;
   }
-  // The start screen: a button, and who is waiting for a game. Before its closing brace, a "}" alone at the line's start.
-  size_t main = e.text.find("name 'START_MAIN'");
-  while (main != std::string::npos) {
-    main = e.text.find("\n}", main);
-    if (main == std::string::npos) break;
-    const char c = main + 2 < e.text.size() ? e.text[main + 2] : '\n';
-    if (c == '\n' || c == '\r') {
-      e.text.insert(main,
-                    "\n\tbutton -- pst_forever: the character maker\n\t{\n\t\tname \"PSTF_CHARGEN_START\"\n\t\tenabled \"#pstfCgRaces > 0\"\n"
-                    "\t\tarea 748 674 170 40\n\t\tbam SHRTBUTT\n\t\tsequence 0\n\t\ttext lua \"pstfTx('cg.button')\"\n\t\ttext style \"button\"\n"
-                    "\t\taction \"pstfCgOpen(true)\"\n\t}\n\tlabel\n\t{\n\t\tenabled \"pstfCgWaiting\"\n\t\tarea 592 716 420 24\n"
-                    "\t\ttext lua \"pstfCgStartLine()\"\n\t\ttext style \"label\"\n\t\ttext align center center\n\t\tignoreEvents\n\t}");
-      e.start = true;
-      break;
-    }
-    ++main;
-  }
+  // No button on the start screen (the user's call, 2026-12-24): new characters are made in a game, from the options screen.
   const size_t at = e.text.find("name \"ESC_MENU\"");
   if (at == std::string::npos) return e;
   for (size_t p = e.text.find("\n}", at); p != std::string::npos; p = e.text.find("\n}", p + 1)) {

@@ -4,6 +4,7 @@
 -- Run: as chargen_screens.lua, with this file in both places and -Until 'chargen_newgame: ok|TEST FAIL'.
 if pstfCgNewRun then return end
 pstfCgNewRun = true
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local step, t, bad, t0 = 1, 0, false, 0
 local function check(ok, s) if not ok and not bad then bad = true PSTF_Note('chargen_newgame: TEST FAIL ' .. s) end return ok end
 local steps = {

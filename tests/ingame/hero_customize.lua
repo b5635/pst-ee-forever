@@ -3,6 +3,7 @@
 -- offers Level Up and, in place of Biography, Customize. Another appearance and voice set are picked there; the body, the record sheet's
 -- picture, the bar face's resref and the voice set must change, nothing else (class, name, items).
 -- Run: tools\mp\test_heroes.ps1 -Only barbarian -Tests hero_customize (or as hero.lua, with -Until 'hero_customize: ok|TEST FAIL').
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
 	necromancer = { 'N', 'NEC', 13 }, paladin = { 'P', 'PAL', 14 }, sorceress = { 'C', 'SOR', 15, 1 }, warlock = { 'W', 'WRL', 16 } })[pstfHero or 'barbarian']
 H = { id = pstfHero or 'barbarian', letter = H[1], face = H[3], voice = H[4] and 7 or 4 }

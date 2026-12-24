@@ -118,6 +118,28 @@ function pstfCgArrive()
 	if pstfCg.msg ~= '' then Infinity_DisplayString(name .. ': ' .. pstfCg.msg) end
 end
 function pstfCgStartLine() return pstfCgWaiting and pstfTx('cg.waiting', pstfCgName) or '' end
+-- Level Up as part of the making (chargen_module.cpp LevelUp calls this every half second once our new character has joined): the
+-- record screen opens on it and the engine's own Level Up starts, where its skills, proficiencies, hit points and spells are picked.
+-- It waits while another screen is up and answers PSTF_CgLevel once. pstfCgLevelAuto = false (tests that press Level Up themselves):
+-- nothing opens and nothing is said.
+pstfCgLevelAuto = true
+pstfCgLevelMiss = {id = -1, n = 0}
+function pstfCgLevelStep(id, slot)
+	if not pstfCgLevelAuto then return PSTF_CgLevel(0, '') end
+	local now = e:GetActiveEngine()
+	if now ~= characterScreen then
+		if worldScreen ~= nil and now == worldScreen then now:OnLeftPanelButtonClick(4) end -- the record screen
+		return
+	end
+	if currentID ~= id then return Infinity_OnPortraitLClick(slot) end
+	if characterScreen:IsLevelUpButtonClickable() then
+		characterScreen:OnLevelUpButtonClick()
+		return PSTF_CgLevel(1)
+	end
+	if pstfCgLevelMiss.id ~= id then pstfCgLevelMiss = {id = id, n = 0} end
+	pstfCgLevelMiss.n = pstfCgLevelMiss.n + 1
+	if pstfCgLevelMiss.n >= 4 then PSTF_CgLevel(0, 'no Level Up on the record screen') end -- two seconds on its sheet
+end
 function pstfCgSummary()
 	if pstfCg.done == 0 then return pstfCgIntro() end
 	local t = {}

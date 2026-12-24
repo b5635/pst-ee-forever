@@ -2,6 +2,7 @@
 -- The bar face of a Diablo hero in each state it has a picture for: well, hurt, poisoned, held, asleep. Checks the state is on, then takes
 -- three pictures of it: face_<state>_<n>.bmp in the folder pstfShots (tools\mp\test_heroes.ps1 -Tests hero_faces sets it). Look at them.
 -- Run: as hero.lua, with -Until 'hero_faces: ok|TEST FAIL' -Timeout 100.
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
 	necromancer = { 'N', 'NEC', 13 }, paladin = { 'P', 'PAL', 14 }, sorceress = { 'C', 'SOR', 15, 1 }, warlock = { 'W', 'WRL', 16 } })[pstfHero or 'barbarian']
 H = { id = pstfHero or 'barbarian', letter = H[1], code = H[2], face = H[3], voice = H[4] and 7 or 4, says = H[4] and 'FEMALE2' or 'MALE4' }

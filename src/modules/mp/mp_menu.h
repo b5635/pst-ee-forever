@@ -97,22 +97,14 @@ inline std::string MenuNameIn(const std::string& line) {
 
 }  // namespace detail
 
-// PassCoop's start-screen additions: the Multiplayer button and the one-click Host / Join (build_ui.ps1 step 3).
+// PassCoop's start-screen additions (build_ui.ps1 step 3): the Multiplayer button and the status lines. PassCoop's one-click
+// Host and Join buttons are left off the main menu (the user's call): Multiplayer opens the same host and join screens, and
+// mpHostPilot() / mpJoinPilot() stay in mp_ui.menu for the test tools (tools/mp/mp_lib.ps1).
 inline const std::vector<std::string>& StartButtons() {
   static const std::vector<std::string> k = {
       "\tbutton", "\t{", "\t\tbam \"widebutt\"", "\t\tsequence 0", "\t\tarea 427 662 170 54", "\t\talign center center",
       "\t\ttext style \"button\"", "\t\ttext \"MULTIPLAYER_BUTTON\"", "\t\taction", "\t\t\"",
       "\t\t\tstartEngine:OnMultiPlayerButtonClick()", "\t\t\"", "\t}",
-      "\tbutton", "\t{", "\t\tbam \"shrtbutt\"", "\t\tsequence 0", "\t\tarea 288 674 124 40", "\t\talign center center",
-      "\t\ttext style \"button\"", "\t\ttext lua \"'Host'\"",
-      "\t\ttooltip lua \"'Host: starts a game with your last session name and password and goes straight to the "
-      "saved-game list. Use Multiplayer to change them.'\"",
-      "\t\ttooltip target \"START_TOOLTIP_TARGET\"", "\t\taction", "\t\t\"", "\t\t\tmpHostPilot()", "\t\t\"", "\t}",
-      "\tbutton", "\t{", "\t\tbam \"shrtbutt\"", "\t\tsequence 0", "\t\tarea 612 674 124 40", "\t\talign center center",
-      "\t\ttext style \"button\"", "\t\ttext lua \"'Join'\"",
-      "\t\ttooltip lua \"'Join: connects to the last address used (localhost the first time) and joins the game "
-      "there'\"",
-      "\t\ttooltip target \"START_TOOLTIP_TARGET\"", "\t\taction", "\t\t\"", "\t\t\tmpJoinPilot()", "\t\t\"", "\t}",
       "\tlabel", "\t{", "\t\tarea 12 710 700 20", "\t\ttext lua \"mpPilotLine()\"", "\t\ttext style \"label\"",
       "\t\ttext point 9", "\t\talign left center", "\t\tignoreEvents", "\t}",
       "\tlabel", "\t{", "\t\tarea 12 730 700 22", "\t\ttext lua \"mpStartDebugLine()\"", "\t\ttext style \"label\"",

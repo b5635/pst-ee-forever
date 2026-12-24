@@ -9,6 +9,7 @@
 -- mp.character_maker=0 fails it at the first step: the toggle check.
 if pstfCgScreensRun then return end
 pstfCgScreensRun = true
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local step, t, bad = 1, 0, false
 local sw, sh = Infinity_GetScreenSize()
 local function check(ok, s) if not ok and not bad then bad = true PSTF_Note('chargen_screens: TEST FAIL ' .. s) end return ok end

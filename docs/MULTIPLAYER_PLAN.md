@@ -264,7 +264,7 @@ Forever itself should not carry them: it only offers what it finds installed.
 
 Since 2026-12-23 the screens follow Icewind Dale's character generation: a main screen with Class, Alignment, Abilities, Skills, Appearance and
 Name, and a screen of its own for each. Gender and race are skipped, the arrows on Appearance pick the look (shown bare-handed). The texts are
-the game's own lines, read from dialog.tlk. The main menu has a New character button too: that character joins once you start or load a game.
+the game's own lines, read from dialog.tlk. The New character button is on the options screen in a game; the main menu's was taken off on 2026-12-24 (asked for).
 It is only remembered until the game closes. Code: `chargen_screens.h`; tests: `chargen_screens.lua`, `chargen_newgame.lua`.
 
 Asked for 2026-12-23: a character maker like Baldur's Gate / Icewind Dale (pick race, class, stats, look, name),
@@ -312,7 +312,9 @@ Since 2026-12-23 the panel offers eight appearances, all human: the classes of D
 Barbarian, Druid, Necromancer, Paladin, Sorceress, Warlock). The older bodies are still in `races.tsv` for the tests. There
 are seven steps: Appearance, Class (fighter, thief, mage or priest), Alignment, Abilities, Weapon skills (fists, axes, daggers,
 hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be picked on its own. Picking a woman also picks a
-woman's voice. There is no "None" voice. A new character has the experience of level 3 and goes there with the record screen's Level Up.
+woman's voice. There is no "None" voice. A new character has the experience of level 3, and the game's Level Up opens on its record screen as soon as it joins (asked for
+2026-12-24), so its skills, proficiencies, hit points and spells are picked as part of the making; in multiplayer it opens on the PC of
+the player who made it.
 
 On the record screen our characters have **Customize** where the others have Biography (asked for 2026-12-24): a new appearance (with
 its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet, the paperdoll and
@@ -399,7 +401,7 @@ Done since the first session: `<home>\mpsave\default` is made at start, and `too
 
 - `[smooth]` and the network: the connection and lobby screens need one update per frame (see M2). The world is fine with
   extra drawn frames in M2 to M6 on one PC; two PCs with a slow line are not tested.
-- PassCoop's Host/Join buttons sit at fixed 1024x768 positions on START_MAIN; Forever's menu title (`[menu] title`)
+- PassCoop's Host/Join buttons (taken off the main menu on 2026-12-24, asked for: Multiplayer leads to both) sat at fixed 1024x768 positions on START_MAIN; Forever's menu title (`[menu] title`)
   draws on the same screen: check overlap (M1).
 - Saves: multiplayer saves go to `mpsave`; Forever's save-list and portrait code (`engine/save_portraits`) may assume
   `save`.

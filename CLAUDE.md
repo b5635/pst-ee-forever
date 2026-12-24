@@ -1526,8 +1526,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   hosting)` hands Lua the line to send). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and
   `PSTF_CgCustomAsk(..)` -> reason, chat line; `PSTF_CgAsk(as PSTF_CgCreate)` -> reason, chat line; log
   `chargen: X (id N) customized: look .. -> .., voice .. -> ..`. No "None" voice set (only without voice files). A new character starts with the
-  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`): the engine's own Level Up
-  on the record screen takes it there (message `cg.level_up` after the join). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`), and the engine's own Level Up
+  takes it there as part of the making: once it has joined, on the PC whose player made it (a guest's own on the guest's), `LevelUp` calls Lua
+  `pstfCgLevelStep(id, slot)` every 0.5 s (no dialogue or cutscene): world -> record screen (left panel 4), its portrait, Level Up; answer
+  `PSTF_CgLevel(1|0, why)`, log `chargen: X (id N): Level Up opened|NOT opened: ..`. Not opened after a minute on another screen or 2 s on its sheet:
+  message `cg.level_up` (press Level Up). `pstfCgLevelAuto = false` turns it off for tests that go on in the world; `tests/ingame/chargen_levelup.lua`
+  checks it (run as hero.lua). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,
@@ -1539,8 +1543,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
 - Character maker screens (`src/modules/chargen/chargen_screens.h`, laid out as Icewind Dale's character generation; art `python -P tools/make_chargen_ui.py
   [--preview DIR]` -> `data/chargen/ui`, size check `tests/tools/test_chargen_ui.py`): descriptions are the game's own dialog.tlk lines by number (`pstfCgRefs`):
-  Torment's where it has one (abilities, alignments), else Icewind Dale's with its rules put right (`pstfCgFixes`, `cg.feat_*`). Opened from the options screen or the main menu; from there the character waits (`PSTF_CgWait`, log `chargen: made at the main
-  menu ..`) and joins 2 s after a game runs without dialogue or cutscene. Tests `tests\ingame\chargen_screens.lua` (real clicks, then Continue) and
+  Torment's where it has one (abilities, alignments), else Icewind Dale's with its rules put right (`pstfCgFixes`, `cg.feat_*`). Opened from the options screen (the main menu has no button since 2026-12-24, the user's call; `pstfCgOpen(true)`, which the
+  tests still use, makes a character that waits, `PSTF_CgWait`, log `chargen: made at the main menu ..`, and joins 2 s after a game runs without dialogue or cutscene). Tests `tests\ingame\chargen_screens.lua` (real clicks, then Continue) and
   `chargen_newgame.lua` (New Life, Morte's dialogue), run lines in their headers. Env `PSTF_START_LUA=FILE` runs a Lua file at the start screen instead of
   the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):

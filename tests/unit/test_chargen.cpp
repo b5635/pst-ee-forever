@@ -223,6 +223,40 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
   lua_close(L);
 }
 
+TEST_CASE("chargen screens: Level Up opens as part of the making, on the new character's record screen") {
+  std::string lua = PanelLua(ParseRaces(ReadRaces()), true) + ScreensLua();
+  lua.erase(std::remove(lua.begin(), lua.end(), '`'), lua.end());
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  auto run = [&](const std::string& s) { CHECK_MSG(luaL_dostring(L, s.c_str()) == 0, s); lua_settop(L, 0); };
+  auto str = [&](const std::string& expr) {
+    if (luaL_dostring(L, ("return tostring(" + expr + ")").c_str()) != 0) return std::string("ERR ") + lua_tostring(L, -1);
+    const std::string r = lua_tostring(L, -1);
+    lua_settop(L, 0);
+    return r;
+  };
+  run("function pstfTx(k, ...) return table.concat({k, ...}, ' ') end did = ''\n"
+      "function Infinity_FetchString(n) return '' end function Infinity_PushMenu() end function Infinity_PopMenu() end\n"
+      "function PSTF_CgLevel(open, why) answer = tostring(open) .. ' ' .. tostring(why) end\n"
+      "worldScreen = {OnLeftPanelButtonClick = function(self, n) did = did .. 'panel' .. n .. ' ' active = characterScreen end}\n"
+      "optionsScreen = {} active = optionsScreen e = {GetActiveEngine = function() return active end}\n"
+      "characterScreen = {IsLevelUpButtonClickable = function() return canLevel end,\n"
+      "  OnLevelUpButtonClick = function() did = did .. 'levelup' end}\n"
+      "function Infinity_OnPortraitLClick(n) did = did .. 'portrait' .. n .. ' ' currentID = ids[n] end ids = {[2] = 77} currentID = 5");
+  run(lua);
+  run("pstfCgLevelStep(77, 2)");
+  CHECK(str("did .. tostring(answer)") == "nil");  // another screen: it waits
+  run("active = worldScreen pstfCgLevelStep(77, 2) pstfCgLevelStep(77, 2) canLevel = true pstfCgLevelStep(77, 2)");
+  CHECK(str("did") == "panel4 portrait2 levelup" && str("answer") == "1 nil");
+  run("did = '' answer = nil canLevel = false for i = 1, 3 do pstfCgLevelStep(77, 2) end");
+  CHECK(str("tostring(answer)") == "nil");  // the sheet may need a moment
+  run("pstfCgLevelStep(77, 2)");
+  CHECK(str("answer") == "0 no Level Up on the record screen" && str("did") == "");
+  run("answer = nil pstfCgLevelAuto = false active = worldScreen pstfCgLevelStep(77, 2)");
+  CHECK(str("answer") == "0 " && str("did") == "");  // off for tests: nothing opens, nothing is said
+  lua_close(L);
+}
+
 TEST_CASE("chargen screens: one step after the other, Back undoes, Done waits for a choice") {
   const auto all = ParseRaces(ReadRaces());
   std::vector<Race> heroes;
@@ -394,8 +428,7 @@ TEST_CASE("chargen: UI.MENU edits") {
   CHECK(e.text.find("PSTF_CgSheet(currentID, characters[currentID].pstPortrait)") != std::string::npos);
   CHECK(!EditMenu("menu\n{\n}\n").button);
   const auto s = EditMenu("menu\r\n{\r\n\tname 'START_MAIN'\r\n\tlabel\r\n\t{\r\n\t}\r\n}\r\nmenu\r\n{\r\n\tname 'NEXT'\r\n}\r\n");
-  CHECK(s.start && !s.button && !e.start);
-  CHECK(s.text.find("PSTF_CHARGEN_START") < s.text.find("'NEXT'"));
+  CHECK(!s.button && s.text.find("PSTF_CHARGEN") == std::string::npos);  // no button on the main menu
 }
 
 TEST_CASE("chargen: a hero's sets go by weapon, and RESDATA.INI gets one section each") {

@@ -3,6 +3,7 @@
 -- the class's number, hit points, items and the appearance's own face. The mage and the priest cast a memorised spell; then each gets XP for level 3
 -- and goes through the record screen's Level Up, which must give the priest second level spells. Each leaves before the next one is made.
 -- Run: tools\mp\test_heroes.ps1 -Only barbarian -Tests hero_class
+pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ' }, assassin = { 'S', 'ASN' }, barbarian = { 'B', 'BRB' }, druid = { 'D', 'DRU' },
 	necromancer = { 'N', 'NEC' }, paladin = { 'P', 'PAL' }, sorceress = { 'C', 'SOR' }, warlock = { 'W', 'WRL' } })[pstfHero or 'barbarian']
 -- number in the list, CLASS.IDS, hit points before constitution's bonus, points per ability, items, set, spell

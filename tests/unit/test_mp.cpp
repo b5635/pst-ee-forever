@@ -51,7 +51,8 @@ TEST_CASE("mp menu: every PassCoop edit lands once on PST's anchors") {
   CHECK(!Has(t, "name 'LuaMessageBox'"));
   CHECK(Has(t, "name 'START_MAIN'\r\n\tenabled \"mpStartMenuVisible()\""));
   CHECK(Has(t, "\t\thasSaveGames = game:HasSaveGames()\r\n\t\tmpStartOnOpen()"));
-  CHECK(Has(t, "startEngine:OnMultiPlayerButtonClick()") && Has(t, "mpHostPilot()") && Has(t, "mpJoinPilot()"));
+  CHECK(Has(t, "startEngine:OnMultiPlayerButtonClick()"));
+  CHECK(!Has(t, "mpHostPilot()") && !Has(t, "mpJoinPilot()"));  // no one-click Host / Join on the main menu: Multiplayer leads to both
   CHECK(Has(t, "mpStartDebugLine()\"\r\n\t\ttext style \"label\"\r\n\t\ttext point 9\r\n\t\talign left center\r\n\t\tignoreEvents\r\n\t}\r\n}"));
   CHECK(Has(t, "return dialogTable[row].marker ~= nil or mpIsVoteRow(row)"));
   CHECK(Has(t, "mpVoteDebug(worldPlayerDialogSelection)\r\n\t\t\tif(not getDialogRowClickable"));
