@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 
+#include "core/presets.h"
 #include "core/text_en.h"
 #include "modules/options/ui_atlas.h"
 
@@ -109,6 +110,18 @@ std::vector<PageView> BuildPages(const std::vector<IniEntry>& entries) {
   std::vector<PageView> out;
   for (const Category& c : Categories()) {
     PageView p{c.id, c.title, c.blurb, {}};
+    if (std::string_view(c.id) == "start")
+      for (Preset pr : Presets()) {
+        FeatureView fv;
+        fv.id = PresetId(pr), fv.title = PresetTitle(pr), fv.blurb = PresetBlurb(pr), fv.details = PresetDetails(pr);
+        fv.badge = pr == Preset::Recommended ? Badge::Recommended : Badge::Optional;
+        fv.has_switch = true, fv.is_preset = true;
+        for (const auto& [id, val] : PresetValues(pr, entries)) {
+          IniMap one{{"v", val}};
+          fv.preset.emplace_back(id, IniInt(one, "v", 0));
+        }
+        p.features.push_back(std::move(fv));
+      }
     for (const Feature* f : FeaturesOf(c.id)) {
       const auto it = by.find(f->id);
       const bool lua = IsPanelLuaKey(f->id);  // a Baldur.lua switch the panel shows (off in a fresh install)
@@ -221,6 +234,15 @@ Frame View::Build(const Input& in, const Values& v) {
           sound(kClick);
         } else if (h.rfind("card:", 0) == 0) {
           if (k != sel_) sel_ = k, sound(kClick);
+        } else if (h.rfind("tog:", 0) == 0 && page.features[k].is_preset) {
+          const FeatureView& fv = page.features[k];  // sets every key that differs; a lit gem stays lit
+          std::vector<std::pair<std::string, int>> diff;
+          for (const auto& [id, val] : fv.preset)
+            if (v.get(id) != val) diff.emplace_back(id, val);
+          f.actions.push_back({Action::Preset, fv.id, int(diff.size())});
+          for (const auto& [id, val] : diff) set(id, val);
+          sound(diff.empty() ? kClick : "int_01");
+          sel_ = k;
         } else if (h.rfind("tog:", 0) == 0) {
           const FeatureView& fv = page.features[k];
           const int nv = v.get(fv.id) ? 0 : 1;
@@ -250,6 +272,7 @@ Frame View::Build(const Input& in, const Values& v) {
         } else if (h == "reset") {
           if (in.ms - reset_armed_ms_ < 4000) {
             for (const FeatureView& fv : page.features) {
+              if (fv.is_preset) continue;  // the Start page: its presets are not settings
               if (fv.has_switch && v.get(fv.id) != v.def(fv.id)) set(fv.id, v.def(fv.id));
               for (const OptRow& r : fv.rows)
                 if (v.get(r.id) != v.def(r.id)) set(r.id, v.def(r.id));
@@ -268,6 +291,11 @@ Frame View::Build(const Input& in, const Values& v) {
   for (const Action& a : f.actions)
     if (a.kind == Action::Set) fresh[a.id] = a.value;
   auto get = [&](const std::string& id) { return fresh.count(id) ? fresh[id] : v.get(id); };
+  auto preset_on = [&](const FeatureView& fv) {
+    for (const auto& [id, val] : fv.preset)
+      if (get(id) != val) return false;
+    return true;
+  };
 
   // what another switch being off takes away
   auto blocked = [&](const std::string& id) {
@@ -326,6 +354,7 @@ Frame View::Build(const Input& in, const Values& v) {
   std::set<std::string> counted;
   for (const PageView& p : pages_)
     for (const FeatureView& fv : p.features) {
+      if (fv.is_preset) continue;
       if (fv.has_switch && counted.insert(fv.id).second && v.pending(fv.id)) ++pending;
       for (const OptRow& r : fv.rows)
         if (counted.insert(r.id).second && v.pending(r.id)) ++pending;
@@ -434,9 +463,9 @@ Frame View::Build(const Input& in, const Values& v) {
           f.shapes.push_back(g);
         }
         hit(id, r);
-        const bool live = v.live(fv.id), pend = v.pending(fv.id);
-        const Blocker block = blocked(fv.id);
-        const bool off = !block.id.empty();
+        const bool live = fv.is_preset || v.live(fv.id), pend = !fv.is_preset && v.pending(fv.id);
+        const Blocker block = fv.is_preset ? Blocker{} : blocked(fv.id);
+        const bool off = !block.id.empty(), in_use = fv.is_preset && preset_on(fv);
         text('C', {r.x + 16, r.y + 5, r.w - 100, 22}, off ? kOffText : (on ? kIvory : kTan), fv.title + (fv.has_switch && !live ? " *" : ""));
         const char* bt = BadgeText(fv.badge);
         const uint32_t bc = fv.badge == Badge::Recommended ? kVerdText : (fv.badge == Badge::NotRecommended ? kRedText : kOptText);
@@ -445,11 +474,12 @@ Frame View::Build(const Input& in, const Values& v) {
         std::string note;
         uint32_t nc = kDim;
         if (off) note = block.text, nc = kOrange;
+        else if (in_use) note = Tx(T::preset_in_use), nc = kVerdText;
         else if (!v.need_met(fv.need)) note = Tx(T::panel_needs_download), nc = kOrange;
         else if (pend) note = Tx(T::panel_restart_to_apply), nc = kOrange;
         text('L', {r.x + 22 + bw, r.y + 28, r.w - bw - 110, 18}, nc, note);
         if (fv.has_switch) {
-          const bool val = get(fv.id) != 0, th = hover == tid;
+          const bool val = fv.is_preset ? in_use : get(fv.id) != 0, th = hover == tid;
           f.shapes.push_back(Icon(val ? (th ? "gem1" : "gem2") : (th ? "gem3" : "gem0"), {r.Right() - 52, r.y + 8, 36, 36}));
           if (off) f.shapes.back().tint = Grey(0.4f);
           else hit(tid, {r.Right() - 60, r.y, 56, r.h});
@@ -540,11 +570,16 @@ Frame View::Build(const Input& in, const Values& v) {
     }
     text('T', {right.x + 4, y, right.w - 8, 28}, kGold, feat.title);
     y += 30;
-    if (feat.has_switch)
+    if (feat.is_preset) {
+      bool any = false;  // which preset is in use, or none
+      for (const FeatureView& fv : pg.features) any |= fv.is_preset && preset_on(fv);
+      if (!any) text('L', {right.x + 4, y, right.w - 8, 18}, kOrange, Tx(T::preset_custom));
+    } else if (feat.has_switch) {
       text('L', {right.x + 4, y, right.w - 8, 18}, kDim,
            v.live(feat.id) ? Tx(T::panel_live) : Tx(T::panel_next_start));
+    }
     y += 22;
-    if (const Blocker block = blocked(feat.id); !block.id.empty()) {
+    if (const Blocker block = feat.is_preset ? Blocker{} : blocked(feat.id); !block.id.empty()) {
       text('L', {right.x + 4, y, right.w - 8, 18}, kOrange, block.text + ".");
       y += 22;
     }

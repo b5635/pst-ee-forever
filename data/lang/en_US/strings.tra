@@ -14,6 +14,30 @@
 @req.either = ~{0} or {1}~
 @req.at_least = ~{0} {1}~
 
+// ---- preset
+@preset.head = ~Presets~
+@preset.intro = ~Pick a starting point. It sets PST Forever's options in one go; you can still change any of them one by one afterwards.~
+@preset.vanilla = ~Vanilla~
+@preset.vanilla_text = ~Every PST Forever feature off: the game as it shipped.~
+@preset.graphics = ~Vanilla with enhanced graphics~
+@preset.graphics_text = ~HD art, lighting, smooth motion and effects, with the new sounds and voices. The game's own interface, texts, combat and rules.~
+@preset.recommended = ~Recommended~
+@preset.recommended_text = ~Everything as we suggest it: turn-based combat in the style of Baldur's Gate 3, the new interface and the enhanced graphics, sounds and voices.~
+@preset.in_use = ~In use~
+@preset.use = ~Use~
+@preset.custom = ~Your own mix: none of the presets matches every option.~
+@preset.picked = ~{0}: {1} options changed. Save to keep them.~
+@preset.on = ~Turns on~
+@preset.off = ~Turns off~
+@preset.kept = ~Always left as they are~
+@preset.kept_text = ~Testing switches, key bindings, memory and loading settings, the mod's language, a fix for a crash in the game itself and the PST Forever button (so you can come back here).~
+@preset.after = ~Afterwards every option can still be changed one by one. Some take effect the next time you start the game.~
+@preset.g_graphics = ~HD art, lighting and shadows, smooth motion, blood, status and spell effects~
+@preset.g_sound = ~New sounds and voices: examine voice-over, read-aloud journal and bestiary, casting chants, container sounds, more sounds at once~
+@preset.g_interface = ~The new interface: spell area preview, reveal button, empty container outlines, 3D dice, the title, smooth scrolling~
+@preset.g_text = ~Bigger texts over the world~
+@preset.g_gameplay = ~Turn-based combat and its HUD, the 8-member party, dialogue and lock rolls~
+
 // ---- panel: the in-game options panel (the PST Forever button)
 @panel.your_display = ~your display~
 @panel.title = ~PST FOREVER~

@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "core/ini_doc.h"
@@ -34,6 +35,10 @@ struct FeatureView {
   Badge badge = Badge::Optional;
   bool has_switch = false;
   std::vector<OptRow> rows;  // its sub switches and numbers
+  // A preset card (Start page, core/presets.h): its gem is lit while every key has the preset's value, and a click
+  // sets them all. The keys can still be changed one by one afterwards.
+  bool is_preset = false;
+  std::vector<std::pair<std::string, int>> preset;
 };
 
 struct PageView {
@@ -42,7 +47,7 @@ struct PageView {
 };
 
 // Catalog features whose switch (or number) the shipped ini has; Baldur.lua rows and actions stay in the options
-// window.
+// window. The Start page holds the presets (core/presets.h).
 std::vector<PageView> BuildPages(const std::vector<IniEntry>& entries);
 
 struct Values {
@@ -90,7 +95,7 @@ struct Text {
 };
 
 struct Action {
-  enum Kind { Set, Close, Window, Sound, UseRec, KeepRec } kind = Set;
+  enum Kind { Set, Close, Window, Sound, UseRec, KeepRec, Preset } kind = Set;  // Preset: id picked, value = keys it changes (its Sets follow)
   std::string id;
   int value = 0;
 };

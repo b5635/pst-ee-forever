@@ -71,6 +71,12 @@ void RefreshOffers() {
   g.offers = RecOffers(RecChanges(), g.entries, [](const std::string& id) { return Value(g.disk, id); }, ToolGet("rec_answered"));
 }
 
+bool IsShippedKey(const std::string& id) {
+  for (const IniEntry& e : g.entries)
+    if (e.Id() == id) return true;
+  return false;
+}
+
 int PendingCount() {
   int n = 0;
   for (const auto& [id, v] : g.disk)
@@ -413,11 +419,21 @@ int __cdecl LuaFrame(engine::LuaState* L) {
   in.media_missing = w.missing;
   w.last = w.view->Build(in, MakeValues());
   std::string cmd;
+  bool refresh = false;
   for (const Action& a : w.last.actions) {
     if (a.kind == Action::Set) {
-      if (const OptRow* r = FindRow(g.pages, a.id)) Set(*r, a.value);
-      else Log("options: %s is not a row of the window", a.id.c_str());
-      RefreshOffers();
+      if (const OptRow* r = FindRow(g.pages, a.id)) {
+        Set(*r, a.value);
+      } else if (IsShippedKey(a.id)) {  // a preset sets keys the window has no row for (Advanced rows)
+        OptRow r;
+        r.id = a.id, r.num = true, r.lo = INT_MIN, r.hi = INT_MAX;
+        Set(r, a.value);
+      } else {
+        Log("options: %s is not a row of the window", a.id.c_str());
+      }
+      refresh = true;  // once after all of them: a preset sets a hundred keys in one frame
+    } else if (a.kind == Action::Preset) {
+      Log("options: preset %s picked: %d setting(s) change", a.id.c_str(), a.value);
     } else if (a.kind == Action::UseRec || a.kind == Action::KeepRec) {
       for (const RecOffer& o : std::vector<RecOffer>(g.offers)) {
         if (o.id != a.id) continue;
@@ -442,6 +458,7 @@ int __cdecl LuaFrame(engine::LuaState* L) {
       Log("options: options window %s", r > 32 ? "started" : "could not start (pst_forever_config.exe missing?)");
     }
   }
+  if (refresh) RefreshOffers();
   if (w.last.dropped) Log("options: %d text(s) found no label slot", w.last.dropped);
   SyncPreview(w.last.preview);
   std::string rec;
@@ -554,7 +571,8 @@ int __cdecl LuaRecAnswers(engine::LuaState* L) {
 int __cdecl LuaHit(engine::LuaState* L) {
   std::string id = engine::LuaStringArg(L, 1);
   const size_t c = id.find(':');
-  if (c != std::string::npos && id.find('.') != std::string::npos) {
+  if (c != std::string::npos && id.rfind("nav:", 0) != 0 && c + 1 < id.size() && (id[c + 1] < '0' || id[c + 1] > '9')) {
+    // "tog:lighting.key_shadows", "tog:preset:vanilla": the card of that feature on the open page
     const auto& fs = w.view->Pages()[w.view->Page()].features;
     for (size_t i = 0; i < fs.size(); ++i)
       if (fs[i].id == id.substr(c + 1)) id = id.substr(0, c + 1) + std::to_string(i);

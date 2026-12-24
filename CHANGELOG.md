@@ -6,6 +6,14 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ## Unreleased
 
+### Added
+- **Presets on the Start page.** Both options windows (`pst_forever_config.exe` and the PST Forever button in the game)
+  now start with three presets: **Vanilla** (every feature off), **Vanilla with enhanced graphics** (HD art, lighting,
+  smooth motion, effects, the new sounds and voices; the game's own interface, texts, combat and rules) and
+  **Recommended** (the shipped defaults: turn-based combat, the new interface, everything else). Picking one sets the
+  options in one go; each one can still be changed by hand afterwards. Testing switches, key bindings, memory settings,
+  the crash fix in `[sound] listen_guard` and the PST Forever button itself are never touched.
+
 ### Changed
 - **Container sounds can be turned off.** The options window has a "Container sounds" switch (`[sound] container_sounds`),
   on by default, so nothing changes unless you turn it off. It takes effect the next time the game starts. The table that

@@ -19,6 +19,7 @@
 
 #include "config_model.h"
 #include "core/options_catalog.h"
+#include "core/presets.h"
 #include "media.h"
 #include "updater.h"
 #include "core/text_en.h"
@@ -96,7 +97,7 @@ std::unique_ptr<Graphics> g_mg;  // measuring
 enum HitKind {
   H_TOGGLE, H_WASD, H_SLIDER, H_VALUE, H_RESET, H_SAMPLE, H_DETAILS, H_LINK, H_NAV, H_THEME, H_SAVE, H_CLOSE,
   H_PAGE_RESET, H_CMP, H_APPLY_REC, H_SKIP, H_MORE, H_MODAL_CLOSE, H_SWALLOW, H_RECHECK, H_SCROLL, H_ADV,
-  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA, H_REC_USE, H_REC_KEEP
+  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA, H_REC_USE, H_REC_KEEP, H_PRESET
 };
 struct Hit {
   RectF r;
@@ -315,7 +316,7 @@ const char* NeedUrl(Need n) { return n == Need::Voice ? kUrlVoice : kUrlHd; }
 std::wstring NeedLink(Need n) { return n == Need::Voice ? Tw(T::win_get_voice) : Tw(T::win_get_download); }
 
 // ---- items on a page -------------------------------------------------------------------------
-enum class IT { Update, Rec, Warn, Title, Feature, Setup, Install, Section, Row, Banner, AdvHead };
+enum class IT { Update, Rec, Warn, Title, Feature, Presets, Setup, Install, Section, Row, Banner, AdvHead };
 struct Item {
   IT t;
   const Feature* f = nullptr;
@@ -337,6 +338,13 @@ float Content_W() {
 int RowOf(const std::string& id) {
   auto it = g_idx.find(id);
   return it == g_idx.end() ? -1 : it->second;
+}
+
+std::vector<pstf::IniEntry> g_entries;  // the shipped ini (schema): what the presets set
+// A row's value as the window has it now (changed or not), "" for an id it has no row for.
+std::string RowValue(const std::string& id) {
+  const int ri = RowOf(id);
+  return ri >= 0 ? g_rows[ri].value : std::string();
 }
 
 bool RowDirty(int ri) { return ri >= 0 && g_rows[ri].value != g_rows[ri].saved; }
@@ -424,6 +432,7 @@ void BuildItems() {
   }
 
   if (cat == "start") {
+    add({IT::Presets});
     add({IT::Setup});
     add({IT::Install});
     return;
@@ -1162,6 +1171,61 @@ float DrawWarn(Graphics* g, float x, float y, float w) {
   return h;
 }
 
+// Start page: the presets (core/presets.h). "Use" sets every option the preset names in the window; Save keeps them,
+// like any other change, and each option can still be changed by hand afterwards.
+float DrawPresets(Graphics* g, float x, float y, float w) {
+  const float pad = Sf(20), iw = w - 2 * pad, bw = Sf(120), tw2 = iw - bw - Sf(150);
+  const std::vector<pstf::Preset>& ps = pstf::Presets();
+  const std::wstring head = Tw(T::preset_head), intro = Tw(T::preset_intro);
+  const float h_head = TextH(head, F.title.get(), iw), h_intro = TextH(intro, F.body.get(), iw);
+  std::vector<bool> active(ps.size());
+  std::vector<float> row_h(ps.size());
+  bool any = false;
+  for (size_t i = 0; i < ps.size(); ++i) {
+    active[i] = pstf::PresetActive(ps[i], g_entries, RowValue);
+    any = any || active[i];
+    row_h[i] = std::max(Sf(58), Sf(30) + TextH(W(pstf::PresetBlurb(ps[i])), F.sm.get(), tw2) + Sf(10));
+  }
+  const std::wstring custom = any ? L"" : Tw(T::preset_custom);
+  const float h_custom = any ? 0 : TextH(custom, F.sm.get(), iw) + Sf(12);
+  float h = pad + h_head + Sf(4) + h_intro + Sf(14) + h_custom + pad - Sf(6);
+  for (float rh : row_h) h += rh;
+  if (!g) return h;
+  FillRR(g, RectF(x, y, w, h), Sf(12), P->card);
+  StrokeRR(g, RectF(x, y, w, h), Sf(12), P->border);
+  float ty = y + pad;
+  Txt(g, head, F.title.get(), RectF(x + pad, ty, iw, h_head), P->text);
+  ty += h_head + Sf(4);
+  Txt(g, intro, F.body.get(), RectF(x + pad, ty, iw, h_intro), P->dim);
+  ty += h_intro + Sf(14);
+  for (size_t i = 0; i < ps.size(); ++i) {
+    Pen sep(C(P->border), 1);
+    g->DrawLine(&sep, x + pad, ty, x + w - pad, ty);
+    Txt(g, W(pstf::PresetTitle(ps[i])), F.semi.get(), RectF(x + pad, ty + Sf(8), tw2, Sf(22)), P->text, false);
+    Txt(g, W(pstf::PresetBlurb(ps[i])), F.sm.get(), RectF(x + pad, ty + Sf(30), tw2, row_h[i] - Sf(34)), P->dim);
+    if (ps[i] == pstf::Preset::Recommended)
+      Pill(g, x + w - pad - bw - Sf(140), ty + (row_h[i] - Sf(20)) / 2, W(pstf::Tx(T::badge_recommended)), P->good);
+    const RectF br(x + w - pad - bw, ty + (row_h[i] - Sf(34)) / 2, bw, Sf(34));
+    if (active[i]) {
+      Txt(g, L"✔  " + Tw(T::preset_in_use), F.semi.get(), br, P->good, false, StringAlignmentCenter, StringAlignmentCenter);
+    } else {
+      Hit hh;
+      hh.r = br;
+      hh.k = H_PRESET;
+      hh.a = static_cast<int>(i);
+      const int hi = AddHit(hh);
+      Button(g, br, Tw(T::preset_use), ps[i] == pstf::Preset::Recommended ? 1 : 0, Hovered(hi));
+    }
+    ty += row_h[i];
+  }
+  if (!any) {
+    Pen sep(C(P->border), 1);
+    g->DrawLine(&sep, x + pad, ty, x + w - pad, ty);
+    Txt(g, custom, F.sm.get(), RectF(x + pad, ty + Sf(10), iw, h_custom - Sf(10)), P->warn);
+  }
+  return h;
+}
+
 // Start page: the three engine/controls recommendations.
 float DrawSetup(Graphics* g, float x, float y, float w) {
   const float pad = Sf(20);
@@ -1332,6 +1396,7 @@ float ItemH(const Item& it, float w) {
     case IT::Warn: return DrawWarn(nullptr, 0, 0, w);
     case IT::Title: return DrawTitle(nullptr, it, 0, 0, w);
     case IT::Feature: return DrawFeature(nullptr, *it.f, 0, 0, w);
+    case IT::Presets: return DrawPresets(nullptr, 0, 0, w);
     case IT::Setup: return DrawSetup(nullptr, 0, 0, w);
     case IT::Install: return DrawInstall(nullptr, 0, 0, w);
     case IT::Section: return DrawSection(nullptr, it, 0, 0, w);
@@ -1575,6 +1640,7 @@ void PaintContent(Graphics* g) {
       case IT::Warn: DrawWarn(g, x, y, w); break;
       case IT::Title: DrawTitle(g, it, x, y, w); break;
       case IT::Feature: DrawFeature(g, *it.f, x, y, w, h); break;
+      case IT::Presets: DrawPresets(g, x, y, w); break;
       case IT::Setup: DrawSetup(g, x, y, w); break;
       case IT::Install: DrawInstall(g, x, y, w); break;
       case IT::Section: DrawSection(g, it, x, y, w); break;
@@ -2125,6 +2191,23 @@ bool ConfirmClose() {
   return a == IDNO || DoSave();
 }
 
+// A preset's values into the window's rows (saved with Save, like any change).
+void ApplyPreset(int i) {
+  const std::vector<pstf::Preset>& ps = pstf::Presets();
+  if (i < 0 || i >= static_cast<int>(ps.size())) return;
+  int n = 0;
+  for (const auto& [id, v] : pstf::PresetChanges(ps[i], g_entries, RowValue)) {
+    const int ri = RowOf(id);
+    if (ri < 0 || !g_rows[ri].available) continue;
+    g_rows[ri].value = v;
+    ++n;
+  }
+  g_status = Twf(T::preset_picked, {pstf::PresetTitle(ps[i]), std::to_string(n)});
+  UpdateTitle();
+  g_layout_dirty = true;  // notes and badges may change the height
+  Redraw();
+}
+
 void ApplyRecommended() {
   g_wasd_want = true;
   for (const char* id : {"lua:Game Options/Always Run", "lua:Program Options/Disable Cosmetic Attacks"}) {
@@ -2378,6 +2461,7 @@ void OnClick(int hi, float mx) {
     case H_CLOSE: PostMessageW(g_wnd, WM_CLOSE, 0, 0); break;
     case H_PAGE_RESET: PageReset(); break;
     case H_APPLY_REC: ApplyRecommended(); break;
+    case H_PRESET: ApplyPreset(h.a); break;
     case H_PICK_LUA: PickBaldurLua(); break;
     case H_SKIP:
       UiSet("setup_done", "1");
@@ -2700,6 +2784,7 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
   for (int i = 0; i < static_cast<int>(g_rows.size()); ++i) g_idx[g_rows[i].Id()] = i;
   {
     std::vector<pstf::IniEntry> entries = pstf::ParseIniEntries(g_tmpl);
+    g_entries = entries;
     g_unclaimed.clear();
     g_adv.clear();
     for (const std::string& id : pstf::UnclaimedIds(entries)) {

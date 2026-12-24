@@ -89,7 +89,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   no `RowInfo`). The shipped
   `data/pst_forever.ini` is still the schema (defaults, the comment above a key = its details text; 0/1 defaults are switches except the `kNotBool`
   keys in ini_doc.cpp: add a new numeric key with a 0/1 default there). New option: add the key to the ini, a `Feature` row to the catalog
-  or a `RowInfo` (and a `Dependencies()` row if it does nothing without another key: both windows grey it with "Requires X"), media if it has any. Badges say what we suggest, not the switch's state: Recommended / Optional / Not recommended
+  or a `RowInfo` (and a `Dependencies()` row if it does nothing without another key: both windows grey it with "Requires X"), media if it has any. Presets on the Start page of both windows (Vanilla, Vanilla with enhanced graphics, Recommended): `src/core/presets.*`
+  (every ini key is in a group: graphics, sound, interface, text, gameplay, or kept as it is; unit `test_presets.cpp` fails on a key with
+  no group, so a new key in a new section needs a `kSectionGroup` row, a key that belongs elsewhere a `kKeyGroup` row; a number that acts with
+  every switch off needs its vanilla value in `kVanillaNumbers`). Badges say what we suggest, not the switch's state: Recommended / Optional / Not recommended
   (`Rec`, from the shipped default unless the row says otherwise; `BadgeFor`; Baldur.lua rows: `kLuaOptions` in
   config_model.cpp, Disable Cosmetic Attacks + Always Run = 1, WASD keymap staged by `g_wasd_want`). Previews: `data/config_media/` ->
   `<game>\pst_forever\config_media` (deploy, mod zip): `tools\record_config_media.ps1` records the footage (helpers `tests\ingame\cfg_hold.lua`,
