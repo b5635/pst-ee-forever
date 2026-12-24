@@ -1569,10 +1569,6 @@ inline constexpr uint8_t kSwarmArrivedBytes[] = {0x83, 0xB9, 0xE8, 0x03, 0x00, 0
 // It never "arrives": a lingering object from its first tick, paced like a cloud (one round of ticks per caster round).
 inline constexpr uint8_t kGlobeAIBytes[] = {0x40, 0x55, 0x53, 0x57, 0x41, 0x55, 0x48, 0x8D, 0x6C, 0x24, 0xC1, 0x48};
 constexpr uint32_t kRvaGlobeAI = 0x273030;
-// CPsSpellConflagration::AIUpdate (lin 2FE640 / win 14026DC30): the flames burn their victims and spread on a tick
-// countdown; in a fight they ran in world time (burns in anyone's turn): a lingering object like a cloud.
-inline constexpr uint8_t kConflagAIBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x55, 0x57};
-constexpr uint32_t kRvaConflagAI = 0x26DC30;
 // Ice Knife's miss: CPsSpellIceKnife::OnArrival (lin 2FBD70 / win 14028FD50) sets the target (+0x6C) to -1 (14028FEBF)
 // and the melt time +0x3FC = world time (CInfGame +0x7820) + 45 ticks per caster level (14028FEF2; the constructor
 // leaves it 0). AIUpdate (lin 30C3C0 / win 140273DE0, vtable 140633DA0) then lets the knife fall (z +0x14 to 0) and looks
@@ -2124,7 +2120,6 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CProjectileArea::AIUpdate", kRvaAreaAI, kAreaAIBytes, "lin 308680 / win 140262180"),
     PSTF_SYM("CPsSpellSwarmCurse::AIUpdate", kRvaSwarmAI, kSwarmAIBytes, "lin 2F8E30 / win 1402783F0"),
     PSTF_SYM("CPsSpellGlobeOfInvulnerability::AIUpdate", kRvaGlobeAI, kGlobeAIBytes, "lin 302560 / win 140273030"),
-    PSTF_SYM("CPsSpellConflagration::AIUpdate", kRvaConflagAI, kConflagAIBytes, "lin 2FE640 / win 14026DC30"),
     PSTF_SYM("CPsSpellIceKnife::AIUpdate", kRvaIceKnifeAI, kIceKnifeAIBytes, "lin 30C3C0 / win 140273DE0"),
     PSTF_SYM("CPsSpellIceKnife::OnArrival.miss", kRvaIceKnifeMiss, kIceKnifeMissBytes, "lin 2FBD70 / win 14028FEBF"),
     PSTF_SYM("CPsSpellIceKnife::OnArrival.melt", kRvaIceKnifeMeltSet, kIceKnifeMeltSetBytes, "lin 2FBD70 / win 14028FEF2"),

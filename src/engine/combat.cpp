@@ -672,10 +672,13 @@ bool LingerOk() {
 }
 
 // A landed cloud/swarm (its "arrived" flag), or a globe (always): it pulses where it is instead of flying.
+// Conflagration's object is not one of them: its AIUpdate (win 14026DC30, stages 0..7) is only the spell's cinematic, from
+// the camera swing to the movie and the flames. Counted as a cloud it had a round's 75 ticks, then stood still in the dark
+// with the game frozen until its caster's next turn. The burning after it is an attached object on the victim (ShiftEffectClock).
 bool LingeringFn(uint64_t fn, uint64_t o) {
   if (!LingerOk()) return false;
-  if (fn == sym::kImageBase + sym::kRvaGlobeAI || fn == sym::kImageBase + sym::kRvaConflagAI) {
-    static const int ok = AllOk({sym::kRvaGlobeAI, sym::kRvaConflagAI}) ? 1 : 0;
+  if (fn == sym::kImageBase + sym::kRvaGlobeAI) {
+    static const int ok = AllOk({sym::kRvaGlobeAI}) ? 1 : 0;
     return ok != 0;
   }
   return (fn == sym::kImageBase + sym::kRvaAreaAI || fn == sym::kImageBase + sym::kRvaSwarmAI) &&
