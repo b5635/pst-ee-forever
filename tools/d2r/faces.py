@@ -93,10 +93,12 @@ for s in range(3): cyc += [[17*s, 17*s+16, 17*s], list(range(17*s, 17*s+16))]   
 cyc += [[51], [52], [53], [54]]
 def bam(path, fr, cycles, mask=None):
     al = np.concatenate([f.reshape(-1, 3) for f in fr+(fr[-1:]*8 if len(fr) > 50 else [])]);   # the dead face shares no colours with the rest: more say in the palette
-    n = int(len(al)**.5); q = Image.fromarray(al[rng.permutation(len(al))[:n*n]].reshape(n, n, 3).clip(0, 255).astype('uint8')).quantize(255, Image.Quantize.MEDIANCUT, kmeans=2); p = q.getpalette()[:765]
-    p += [0]*(765-len(p)); pal = b'\0\xff\0\0'+b''.join(struct.pack('4B', p[i+2], p[i+1], p[i], 0) for i in range(0, 765, 3)); ref = Image.new('P', (1, 1)); ref.putpalette(p+p[:3]); h, w = fr[0].shape[:2]; o0 = 24+12*len(fr)+4*len(cycles); L = sum(map(len, cycles)); o1 = o0+1024; o2 = o1+2*L; fe = b''; body = b''
+    # entry 0 is the key green, entry 1 the engine's shadow (drawn as see-through black, also in a portrait: black and grey blocks on the
+    # brightest skin): 254 colours from entry 2 on, entry 1 black and never used
+    n = int(len(al)**.5); q = Image.fromarray(al[rng.permutation(len(al))[:n*n]].reshape(n, n, 3).clip(0, 255).astype('uint8')).quantize(254, Image.Quantize.MEDIANCUT, kmeans=2); p = q.getpalette()[:762]
+    p += p[:3]*((762-len(p))//3); pal = b'\0\xff\0\0'+b'\0\0\0\0'+b''.join(struct.pack('4B', p[i+2], p[i+1], p[i], 0) for i in range(0, 762, 3)); ref = Image.new('P', (1, 1)); ref.putpalette(p+p[:3]*2); h, w = fr[0].shape[:2]; o0 = 24+12*len(fr)+4*len(cycles); L = sum(map(len, cycles)); o1 = o0+1024; o2 = o1+2*L; fe = b''; body = b''
     for f in fr:
-        ix = np.minimum(np.asarray(Image.fromarray(f.clip(0, 255).astype('uint8')).quantize(palette=ref, dither=0)).astype(int), 254)+1; ix = ix if mask is None else np.where(mask, ix, 0); fe += struct.pack('<HHhhI', w, h, 1, 1, o2+len(body) | 0x80000000); body += ix.astype('uint8').tobytes()
+        ix = np.asarray(Image.fromarray(f.clip(0, 255).astype('uint8')).quantize(palette=ref, dither=0)).astype(int); ix = np.where(ix >= 254, 0, ix)+2; ix = ix if mask is None else np.where(mask, ix, 0); fe += struct.pack('<HHhhI', w, h, 1, 1, o2+len(body) | 0x80000000); body += ix.astype('uint8').tobytes()
     ce = b''; s = 0
     for c in cycles: ce += struct.pack('<HH', len(c), s); s += len(c)
     open(path, 'wb').write(struct.pack('<4s4sHBBIII', b'BAM ', b'V1  ', len(fr), len(cycles), 0, 24, o0, o1)+fe+ce+pal+struct.pack(f'<{L}H', *[x for c in cycles for x in c])+body)

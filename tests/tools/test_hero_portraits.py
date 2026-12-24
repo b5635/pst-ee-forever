@@ -39,6 +39,14 @@ def test_idle_is_a_blink(code):
     assert max(changed(opened, f).sum() for f in c[look]) > 300, look
 
 
+@pytest.mark.parametrize("name", [k + c for k in ("WMP", "AMP") for c in CODES])
+def test_no_shadow_colour_in_the_faces(name):
+  # the engine draws palette entry 1 as see-through black, in the portraits too: the brightest skin and the shoulder came out as
+  # black and grey blocks in the bottom bar (entry 0 is the key green, outside the small round face too)
+  b = sd.decode_bam(open(os.path.join(HEROES, f"{name}.BAM"), "rb").read())
+  assert not any((f.idx == 1).any() for f in b.frames), name
+
+
 def test_one_fire_behind_all():
   corner = [cycles(c)[0][0][8:22, 50:64].mean((0, 1)) for c in CODES]  # right of every head
   for r, g, b in corner: assert r > 60 and r > 2 * g > 2 * b, corner
