@@ -17,7 +17,7 @@ constexpr int kSteps = 6;
 // shows, and Torment's own descriptions where it has any (abilities, alignments). Shown by their number: always in the player's language, and
 // no copy of them here. Where the game's line tells Icewind Dale's rules or Torment's hero, our own text in every language takes its place
 // (the user's call, 2026-12-24): the intro, the alignment screen's, Constitution, the weapon skills and each class with a CLASS FEATURES list
-// of Torment's rules at level 3 (cg.intro, cg.about_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA). An alignment shows Torment's
+// of Torment's own class rules, nothing of the level 3 start (cg.intro, cg.about_*: PROFS, PROFSMAX, WEAPPROF, THIEFSKL, BACKSTAB, HP*.2DA). An alignment shows Torment's
 // line without its first paragraph, the alignment's name again.
 constexpr int kBookSlots = 36, kMemorySlots = 12;  // the spell screens' frames
 constexpr int kListRows = 9;  // the longest lists: nine alignments, nine voices (there is no "None")

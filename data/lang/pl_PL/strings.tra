@@ -497,7 +497,7 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @cg.about_con = ~KONDYCJA
 
 Ten współczynnik oznacza budowę ciała, wytrzymałość i stan zdrowia. Wysoka kondycja daje więcej punktów wytrzymałości.~
-@cg.about_skills = ~Otrzymałeś biegłości, z którymi twoja postać zaczyna grę. Oznaczają one umiejętność skutecznego posługiwania się bronią. Możesz wybierać spośród wszystkich biegłości dostępnych dla klasy twojej postaci. Wojownik może wybrać tę samą biegłość do trzech razy na poziomie 3, a później do pięciu razy; pozostałe klasy tylko raz. Daje to kolejne stopnie specjalizacji w danej broni. Pamiętaj, że postać może używać każdej broni dostępnej dla jej klasy, niezależnie od tego, czy jest w niej biegła. Jednak postać, która atakuje bronią, w której nie jest biegła, otrzymuje karę do rzutu na trafienie.
+@cg.about_skills = ~Otrzymałeś biegłości, z którymi twoja postać zaczyna grę. Oznaczają one umiejętność skutecznego posługiwania się bronią. Możesz wybierać spośród wszystkich biegłości dostępnych dla klasy twojej postaci. Wojownik może wybrać tę samą biegłość do pięciu razy; pozostałe klasy tylko raz. Daje to kolejne stopnie specjalizacji w danej broni. Pamiętaj, że postać może używać każdej broni dostępnej dla jej klasy, niezależnie od tego, czy jest w niej biegła. Jednak postać, która atakuje bronią, w której nie jest biegła, otrzymuje karę do rzutu na trafienie.
 
 Tabela punktów biegłości:
 
@@ -507,8 +507,7 @@ Tabela punktów biegłości:
 CECHY KLASY:
 — Nie może nosić pancerza.
 — Może walczyć pięściami, toporami, bronią sieczną, młotami i maczugami.
-— Zaczyna na poziomie 3 z 5 punktami biegłości.
-— Na poziomie 3 może włożyć w jedną broń do trzech punktów, a później osiągnąć Arcymistrzostwo (pięć punktów).
+— Może osiągnąć Arcymistrzostwo (pięć punktów) w każdym rodzaju broni.
 — Kość wytrzymałości: k10
 
 Główny atrybut: Siła~
@@ -516,9 +515,8 @@ Główny atrybut: Siła~
 
 CECHY KLASY:
 — Nie może nosić pancerza.
-— Może być tylko biegły (jeden punkt) w broni siecznej i maczugach.
-— Zaczyna na poziomie 3 z 2 punktami biegłości.
-— Dostaje 20 punktów za każdy poziom po pierwszym (40 na poziomie 3) na umiejętności złodziejskie: otwieranie zamków, kradzież kieszonkową, znajdowanie pułapek i krycie się.
+— Może być tylko biegły w broni siecznej i maczugach.
+— Może rozdzielić 20 punktów na poziom (na poziomie 1 żadnych) na umiejętności złodziejskie: otwieranie zamków, kradzież kieszonkową, znajdowanie pułapek i krycie się.
 — Może zaatakować w plecy, zadając większe obrażenia:
   Poziom 1-4: x2
   Poziom 5-8: x3
@@ -532,9 +530,8 @@ Główny atrybut: Zręczność~
 
 CECHY KLASY:
 — Nie może nosić pancerza.
-— Może być tylko biegły (jeden punkt) w broni siecznej.
-— Zaczyna na poziomie 3 z 1 punktem biegłości.
-— Może rzucać czary maga: zaczyna na poziomie 3 z sześcioma w księdze, czterema pierwszego kręgu i dwoma drugiego.
+— Może być tylko biegły w broni siecznej.
+— Może rzucać czary tajemne.
 — Kość wytrzymałości: k4
 
 Główny atrybut: Inteligencja~
@@ -542,9 +539,8 @@ Główny atrybut: Inteligencja~
 
 CECHY KLASY:
 — Nie może nosić pancerza.
-— Może być tylko biegły (jeden punkt) w młotach i maczugach.
-— Zaczyna na poziomie 3 z 2 punktami biegłości.
-— Może rzucać czary kapłana: zna wszystkie czary kapłańskie pierwszego i drugiego kręgu, a przy wysokiej mądrości zapamiętuje ich więcej.
+— Może być tylko biegły w młotach i maczugach.
+— Może rzucać czary kapłańskie.
 — Kość wytrzymałości: k8
 
 Główny atrybut: Mądrość~

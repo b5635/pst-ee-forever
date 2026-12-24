@@ -497,7 +497,7 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @cg.about_con = ~CONSTITUTION
 
 Cette caractéristique représente votre physique, votre endurance et votre état de santé. Une Constitution élevée vous donne plus de points de vie.~
-@cg.about_skills = ~Vous avez reçu des compétences avec lesquelles votre personnage commence. Elles représentent sa capacité à manier efficacement les armes. Vous pouvez choisir parmi toutes les compétences accessibles à la classe de votre personnage. Un Guerrier peut choisir la même compétence jusqu'à trois fois au niveau 3, puis jusqu'à cinq fois plus tard ; les autres classes une seule fois. Cela lui accorde des niveaux de spécialisation supplémentaires avec cette arme. N'oubliez pas qu'un personnage peut utiliser toute arme permise à sa classe, qu'il soit compétent ou non. Cependant, un personnage qui attaque avec une arme dans laquelle il n'est pas compétent subit un malus à son jet d'attaque.
+@cg.about_skills = ~Vous avez reçu des compétences avec lesquelles votre personnage commence. Elles représentent sa capacité à manier efficacement les armes. Vous pouvez choisir parmi toutes les compétences accessibles à la classe de votre personnage. Un Guerrier peut choisir la même compétence jusqu'à cinq fois ; les autres classes une seule fois. Cela lui accorde des niveaux de spécialisation supplémentaires avec cette arme. N'oubliez pas qu'un personnage peut utiliser toute arme permise à sa classe, qu'il soit compétent ou non. Cependant, un personnage qui attaque avec une arme dans laquelle il n'est pas compétent subit un malus à son jet d'attaque.
 
 Table des points de compétence :
 
@@ -507,8 +507,7 @@ Table des points de compétence :
 CARACTÉRISTIQUES DE LA CLASSE :
 — Ne peut porter aucune armure.
 — Peut se battre avec les poings, les haches, les armes tranchantes, les marteaux et les gourdins.
-— Commence au niveau 3 avec 5 points de compétence.
-— Peut placer jusqu'à trois points dans une arme au niveau 3, puis atteindre la Grande maîtrise (cinq points) plus tard.
+— Peut atteindre la Grande maîtrise (cinq points) dans toute catégorie d'armes.
 — Dé de vie : d10
 
 Caractéristique principale : Force~
@@ -516,9 +515,8 @@ Caractéristique principale : Force~
 
 CARACTÉRISTIQUES DE LA CLASSE :
 — Ne peut porter aucune armure.
-— Ne peut être que Compétent (un point) avec les armes tranchantes et les gourdins.
-— Commence au niveau 3 avec 2 points de compétence.
-— Reçoit 20 points par niveau après le premier (40 au niveau 3) pour les talents de voleur : Crocheter des serrures, Vol à la tire, Détection des pièges et Furtivité.
+— Ne peut être que Compétent avec les armes tranchantes et les gourdins.
+— Peut répartir 20 points par niveau (aucun au niveau 1) entre les talents de voleur : Crocheter des serrures, Vol à la tire, Détection des pièges et Furtivité.
 — Peut attaquer dans le dos pour infliger plus de dégâts :
   Niveaux 1-4 : x2
   Niveaux 5-8 : x3
@@ -532,9 +530,8 @@ Caractéristique principale : Dextérité~
 
 CARACTÉRISTIQUES DE LA CLASSE :
 — Ne peut porter aucune armure.
-— Ne peut être que Compétent (un point) avec les armes tranchantes.
-— Commence au niveau 3 avec 1 point de compétence.
-— Peut lancer des sorts de mage : commence au niveau 3 avec six sorts dans son grimoire, quatre du premier niveau et deux du deuxième.
+— Ne peut être que Compétent avec les armes tranchantes.
+— Peut lancer des sorts profanes.
 — Dé de vie : d4
 
 Caractéristique principale : Intelligence~
@@ -542,9 +539,8 @@ Caractéristique principale : Intelligence~
 
 CARACTÉRISTIQUES DE LA CLASSE :
 — Ne peut porter aucune armure.
-— Ne peut être que Compétent (un point) avec les marteaux et les gourdins.
-— Commence au niveau 3 avec 2 points de compétence.
-— Peut lancer des sorts de prêtre : connaît tous les sorts de prêtre du premier et du deuxième niveau, et en mémorise davantage avec une Sagesse élevée.
+— Ne peut être que Compétent avec les marteaux et les gourdins.
+— Peut lancer des sorts de prêtre.
 — Dé de vie : d8
 
 Caractéristique principale : Sagesse~

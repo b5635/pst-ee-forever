@@ -497,7 +497,7 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @cg.about_con = ~CONSTITUIÇÃO
 
 Este valor representa seu físico, sua resistência e seu estado de saúde. Uma Constituição alta dá a você mais pontos de vida.~
-@cg.about_skills = ~Você recebeu perícias com as quais seu personagem começa. Elas representam a capacidade de usar armas com eficácia. Você pode escolher entre todas as perícias disponíveis para a classe do seu personagem. Um Guerreiro pode escolher a mesma perícia até três vezes no nível 3 e até cinco vezes mais tarde; as outras classes apenas uma vez. Isso concede níveis adicionais de especialização com aquela arma. Lembre-se de que um personagem pode usar qualquer arma permitida à sua classe, tendo perícia nela ou não. No entanto, quem ataca com uma arma em que não tem perícia sofre uma penalidade na jogada de ataque.
+@cg.about_skills = ~Você recebeu perícias com as quais seu personagem começa. Elas representam a capacidade de usar armas com eficácia. Você pode escolher entre todas as perícias disponíveis para a classe do seu personagem. Um Guerreiro pode escolher a mesma perícia até cinco vezes; as outras classes apenas uma vez. Isso concede níveis adicionais de especialização com aquela arma. Lembre-se de que um personagem pode usar qualquer arma permitida à sua classe, tendo perícia nela ou não. No entanto, quem ataca com uma arma em que não tem perícia sofre uma penalidade na jogada de ataque.
 
 Tabela de pontos de perícia:
 
@@ -507,8 +507,7 @@ Tabela de pontos de perícia:
 CARACTERÍSTICAS DA CLASSE:
 — Não pode usar armadura.
 — Pode usar punhos, machados, armas de corte, martelos e clavas.
-— Começa no nível 3 com 5 pontos de perícia.
-— Pode pôr até três pontos em uma arma no nível 3 e chegar mais tarde à Grande Maestria (cinco pontos).
+— Pode alcançar a Grande Maestria (cinco pontos) com qualquer tipo de arma.
 — Dado de vida: d10
 
 Requisito principal: Força~
@@ -516,9 +515,8 @@ Requisito principal: Força~
 
 CARACTERÍSTICAS DA CLASSE:
 — Não pode usar armadura.
-— Só pode ser Proficiente (um ponto) com armas de corte e clavas.
-— Começa no nível 3 com 2 pontos de perícia.
-— Recebe 20 pontos por nível depois do primeiro (40 no nível 3) para as habilidades de ladrão: Abrir Fechaduras, Bater Carteiras, Encontrar Armadilhas e Furtividade.
+— Só pode ser Proficiente com armas de corte e clavas.
+— Pode distribuir 20 pontos por nível (nenhum no nível 1) entre as habilidades de ladrão: Abrir Fechaduras, Bater Carteiras, Encontrar Armadilhas e Furtividade.
 — Pode apunhalar pelas costas para causar mais dano:
   Nível 1-4: x2
   Nível 5-8: x3
@@ -532,9 +530,8 @@ Requisito principal: Destreza~
 
 CARACTERÍSTICAS DA CLASSE:
 — Não pode usar armadura.
-— Só pode ser Proficiente (um ponto) com armas de corte.
-— Começa no nível 3 com 1 ponto de perícia.
-— Pode lançar magias de mago: começa no nível 3 com seis no livro, quatro do primeiro nível e duas do segundo.
+— Só pode ser Proficiente com armas de corte.
+— Pode lançar magias arcanas.
 — Dado de vida: d4
 
 Requisito principal: Inteligência~
@@ -542,9 +539,8 @@ Requisito principal: Inteligência~
 
 CARACTERÍSTICAS DA CLASSE:
 — Não pode usar armadura.
-— Só pode ser Proficiente (um ponto) com martelos e clavas.
-— Começa no nível 3 com 2 pontos de perícia.
-— Pode lançar magias de sacerdote: conhece todas as magias de sacerdote do primeiro e do segundo nível, e memoriza mais delas com Sabedoria alta.
+— Só pode ser Proficiente com martelos e clavas.
+— Pode lançar magias de sacerdote.
 — Dado de vida: d8
 
 Requisito principal: Sabedoria~

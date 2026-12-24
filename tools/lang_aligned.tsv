@@ -422,11 +422,11 @@ cg.known_about	f81b489bf6af
 cg.intro	161a7a59f1a8
 cg.about_alignment	3030c3cf8c01
 cg.about_con	a52979070923
-cg.about_skills	7d5fbaf90d00
-cg.about_fighter	2e6103ec18f9
-cg.about_thief	ac86b8d22438
-cg.about_mage	a4d399b214cf
-cg.about_priest	ff2aa14d2656
+cg.about_skills	48ce5b23bda6
+cg.about_fighter	60305e0ca366
+cg.about_thief	856ea598a367
+cg.about_mage	b80f6e45c374
+cg.about_priest	f0868e4ddd0b
 mp.players	84e12ac655dd
 mp.players_tip	a3f5b8c631ff
 mp.no_character_host	c423c964ab66

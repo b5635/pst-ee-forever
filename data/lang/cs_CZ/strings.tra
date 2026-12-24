@@ -497,7 +497,7 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @cg.about_con = ~ODOLNOST
 
 Tato schopnost představuje tvou tělesnou stavbu, tedy fyzickou odolnost, otužilost a zdravotní stav. Vyšší odolnost ti dává více životů.~
-@cg.about_skills = ~Můžeš si vybrat dovednosti, s nimiž bude postava začínat. Tyto představují schopnost efektivně používat zbraně. Můžeš si zvolit libovolné ze seznamu, který závisí na povolání postavy. Bojovník si může vybrat stejnou dovednost až třikrát na 3. úrovni a později až pětkrát; ostatní povolání jen jednou. To mu zaručí další specializaci s danou zbraní. Pamatuj si, že postava může používat libovolnou zbraň dostupnou jejímu povolání, ať už v ní má či nemá dovednostní body. Samozřejmě, pokud útočí se zbraní, s níž nemá dovednost, bude mít postih k hodu na útok.
+@cg.about_skills = ~Můžeš si vybrat dovednosti, s nimiž bude postava začínat. Tyto představují schopnost efektivně používat zbraně. Můžeš si zvolit libovolné ze seznamu, který závisí na povolání postavy. Bojovník si může vybrat stejnou dovednost až pětkrát; ostatní povolání jen jednou. To mu zaručí další specializaci s danou zbraní. Pamatuj si, že postava může používat libovolnou zbraň dostupnou jejímu povolání, ať už v ní má či nemá dovednostní body. Samozřejmě, pokud útočí se zbraní, s níž nemá dovednost, bude mít postih k hodu na útok.
 
 Tabulka dovednostních bodů:
 
@@ -507,8 +507,7 @@ Tabulka dovednostních bodů:
 VLASTNOSTI POVOLÁNÍ:
 — Nemůže nosit zbroj.
 — Může používat pěsti, sekery, ostré zbraně, kladiva a palice.
-— Začíná na 3. úrovni s 5 dovednostními body.
-— Na 3. úrovni může dát do jedné zbraně až tři body a později dosáhnout Velkého Mistrovství (pět bodů).
+— Může dosáhnout Velkého Mistrovství (pět bodů) s jakoukoli třídou zbraní.
 — Hod na životy: k10
 
 Primární vlastnost: Síla~
@@ -516,9 +515,8 @@ Primární vlastnost: Síla~
 
 VLASTNOSTI POVOLÁNÍ:
 — Nemůže nosit zbroj.
-— Může být pouze dovedný (jeden bod) v ostrých zbraních a palicích.
-— Začíná na 3. úrovni se 2 dovednostními body.
-— Za každou úroveň po první dostane 20 bodů (40 na 3. úrovni) pro zlodějské dovednosti: otevírání zámků, vybírání kapes, hledání pastí a skrytí.
+— Může být pouze dovedný v ostrých zbraních a palicích.
+— Za každou úroveň smí rozdělit 20 bodů (na první úrovni žádné) mezi zlodějské dovednosti: otevírání zámků, vybírání kapes, hledání pastí a skrytí.
 — Může zaútočit zezadu se zvýšeným zraněním:
   Úroveň 1-4: x2
   Úroveň 5-8: x3
@@ -532,9 +530,8 @@ Primární vlastnost: Obratnost~
 
 VLASTNOSTI POVOLÁNÍ:
 — Nemůže nosit zbroj.
-— Může být pouze dovedný (jeden bod) v ostrých zbraních.
-— Začíná na 3. úrovni s 1 dovednostním bodem.
-— Může sesílat kouzla mága: začíná na 3. úrovni se šesti kouzly v knize, čtyřmi první úrovně a dvěma druhé.
+— Může být pouze dovedný v ostrých zbraních.
+— Může sesílat kouzla.
 — Hod na životy: k4
 
 Primární vlastnost: Inteligence~
@@ -542,9 +539,8 @@ Primární vlastnost: Inteligence~
 
 VLASTNOSTI POVOLÁNÍ:
 — Nemůže nosit zbroj.
-— Může být pouze dovedný (jeden bod) v kladivech a palicích.
-— Začíná na 3. úrovni se 2 dovednostními body.
-— Může sesílat kněžská kouzla: zná všechna kněžská kouzla první a druhé úrovně a s vysokou moudrostí si jich zapamatuje víc.
+— Může být pouze dovedný v kladivech a palicích.
+— Může sesílat kněžská kouzla.
 — Hod na životy: k8
 
 Primární vlastnost: Moudrost~

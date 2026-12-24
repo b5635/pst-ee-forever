@@ -497,7 +497,7 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @cg.about_con = ~COSTITUZIONE
 
 Questo punteggio rappresenta il tuo fisico, la tua robustezza e il tuo stato di salute. Una Costituzione alta ti dà più punti ferita.~
-@cg.about_skills = ~Ti sono state assegnate delle competenze con cui il personaggio inizia. Rappresentano la capacità di usare le armi con efficacia. Puoi scegliere fra tutte le competenze disponibili per la classe del tuo personaggio. Un Guerriero può scegliere la stessa competenza fino a tre volte al livello 3 e fino a cinque volte in seguito; le altre classi una volta sola. Questo concede ulteriori livelli di specializzazione in quell'arma. Ricorda che un personaggio può usare qualsiasi arma permessa alla sua classe, che sia competente o no. Tuttavia, chi attacca con un'arma in cui non è competente subisce una penalità al tiro per colpire.
+@cg.about_skills = ~Ti sono state assegnate delle competenze con cui il personaggio inizia. Rappresentano la capacità di usare le armi con efficacia. Puoi scegliere fra tutte le competenze disponibili per la classe del tuo personaggio. Un Guerriero può scegliere la stessa competenza fino a cinque volte; le altre classi una volta sola. Questo concede ulteriori livelli di specializzazione in quell'arma. Ricorda che un personaggio può usare qualsiasi arma permessa alla sua classe, che sia competente o no. Tuttavia, chi attacca con un'arma in cui non è competente subisce una penalità al tiro per colpire.
 
 Tabella dei punti competenza:
 
@@ -507,8 +507,7 @@ Tabella dei punti competenza:
 CARATTERISTICHE DELLA CLASSE:
 — Non può indossare armature.
 — Può usare pugni, asce, armi appuntite, martelli e mazze.
-— Inizia al livello 3 con 5 punti competenza.
-— Può mettere fino a tre punti in un'arma al livello 3 e raggiungere in seguito la Grande Maestria (cinque punti).
+— Può raggiungere la Grande Maestria (cinque punti) in qualsiasi categoria di armi.
 — Dado vita: d10
 
 Requisito primario: Forza~
@@ -516,9 +515,8 @@ Requisito primario: Forza~
 
 CARATTERISTICHE DELLA CLASSE:
 — Non può indossare armature.
-— Può essere solo Competente (un punto) nelle armi appuntite e nelle mazze.
-— Inizia al livello 3 con 2 punti competenza.
-— Riceve 20 punti per ogni livello dopo il primo (40 al livello 3) per le abilità da ladro: Scassinare Serrature, Svuotare Tasche, Scoprire Trappole e Furtività.
+— Può essere solo Competente nelle armi appuntite e nelle mazze.
+— Può distribuire 20 punti per livello (nessuno al livello 1) tra le abilità da ladro: Scassinare Serrature, Svuotare Tasche, Scoprire Trappole e Furtività.
 — Può pugnalare alle spalle per infliggere più danni:
   Livello 1-4: x2
   Livello 5-8: x3
@@ -532,9 +530,8 @@ Requisito primario: Destrezza~
 
 CARATTERISTICHE DELLA CLASSE:
 — Non può indossare armature.
-— Può essere solo Competente (un punto) nelle armi appuntite.
-— Inizia al livello 3 con 1 punto competenza.
-— Può lanciare incantesimi da mago: inizia al livello 3 con sei incantesimi nel libro, quattro di primo livello e due di secondo.
+— Può essere solo Competente nelle armi appuntite.
+— Può lanciare incantesimi arcani.
 — Dado vita: d4
 
 Requisito primario: Intelligenza~
@@ -542,9 +539,8 @@ Requisito primario: Intelligenza~
 
 CARATTERISTICHE DELLA CLASSE:
 — Non può indossare armature.
-— Può essere solo Competente (un punto) nei martelli e nelle mazze.
-— Inizia al livello 3 con 2 punti competenza.
-— Può lanciare incantesimi da sacerdote: conosce ogni incantesimo da sacerdote di primo e secondo livello e ne memorizza di più con una Saggezza alta.
+— Può essere solo Competente nei martelli e nelle mazze.
+— Può lanciare incantesimi da sacerdote.
 — Dado vita: d8
 
 Requisito primario: Saggezza~

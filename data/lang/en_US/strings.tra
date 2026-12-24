@@ -502,7 +502,7 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.about_con = ~CONSTITUTION
 
 This ability score represents your physique, hardiness and state of health. A high Constitution gives you more hit points.~
-@cg.about_skills = ~You have been given proficiencies to start your character with. These represent the ability to effectively use weapons. You may choose from any of the proficiencies available to your character class. A Fighter can choose the same proficiency up to three times at level 3 and up to five times later on; the other classes only once. This grants additional levels of specialization with that weapon. Keep in mind that a character can use any weapon available to their class whether they are proficient with it or not. However, a character who attacks with a weapon they are not proficient with suffers a penalty to their attack roll.
+@cg.about_skills = ~You have been given proficiencies to start your character with. These represent the ability to effectively use weapons. You may choose from any of the proficiencies available to your character class. A Fighter can choose the same proficiency up to five times; the other classes only once. This grants additional levels of specialization with that weapon. Keep in mind that a character can use any weapon available to their class whether they are proficient with it or not. However, a character who attacks with a weapon they are not proficient with suffers a penalty to their attack roll.
 
 Proficiency Slot Table:
 
@@ -512,8 +512,7 @@ Proficiency Slot Table:
 CLASS FEATURES:
 — May not wear armor.
 — May use fists, axes, edged weapons, hammers and clubs.
-— Starts at level 3 with 5 proficiency slots.
-— May put up to three slots in one weapon at level 3, and reach Grand Mastery (five slots) later on.
+— May achieve Grand Mastery (five slots) with any weapon class.
 — Hit Die: d10
 
 Prime Requisite: Strength~
@@ -521,9 +520,8 @@ Prime Requisite: Strength~
 
 CLASS FEATURES:
 — May not wear armor.
-— May only become Proficient (one slot) in edged weapons and clubs.
-— Starts at level 3 with 2 proficiency slots.
-— Gets 20 points for each level after the first (40 at level 3) for the thieving skills: Open Locks, Pick Pockets, Find Traps and Stealth.
+— May only become Proficient in edged weapons and clubs.
+— May distribute 20 points per level (none at level 1) in thieving skills: Open Locks, Pick Pockets, Find Traps and Stealth.
 — May backstab for increased damage:
   Level 1-4: x2
   Level 5-8: x3
@@ -537,9 +535,8 @@ Prime Requisite: Dexterity~
 
 CLASS FEATURES:
 — May not wear armor.
-— May only become Proficient (one slot) in edged weapons.
-— Starts at level 3 with 1 proficiency slot.
-— May cast mage spells: starts at level 3 with six in the spell book, four of the first level and two of the second.
+— May only become Proficient in edged weapons.
+— May cast arcane spells.
 — Hit Die: d4
 
 Prime Requisite: Intelligence~
@@ -547,9 +544,8 @@ Prime Requisite: Intelligence~
 
 CLASS FEATURES:
 — May not wear armor.
-— May only become Proficient (one slot) in hammers and clubs.
-— Starts at level 3 with 2 proficiency slots.
-— May cast priest spells: knows every priest spell of the first and second level, and memorizes more of them with high Wisdom.
+— May only become Proficient in hammers and clubs.
+— May cast priest spells.
 — Hit Die: d8
 
 Prime Requisite: Wisdom~

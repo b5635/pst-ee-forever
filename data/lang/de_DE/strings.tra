@@ -497,7 +497,7 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @cg.about_con = ~KONSTITUTION
 
 Dieser Wert steht für deinen Körperbau, deine Widerstandskraft und deinen Gesundheitszustand. Eine hohe Konstitution bringt dir mehr Trefferpunkte.~
-@cg.about_skills = ~Du hast Fertigkeiten erhalten, mit denen dein Charakter beginnt. Sie stehen für die Fähigkeit, mit Waffen wirkungsvoll umzugehen. Du kannst aus allen Fertigkeiten wählen, die der Klasse deines Charakters offenstehen. Ein Kämpfer kann dieselbe Fertigkeit auf Stufe 3 bis zu dreimal wählen und später bis zu fünfmal; die anderen Klassen nur einmal. Das bringt weitere Stufen der Spezialisierung in dieser Waffe. Bedenke, dass ein Charakter jede Waffe seiner Klasse benutzen kann, ob er in ihr geübt ist oder nicht. Wer jedoch mit einer Waffe angreift, in der er nicht geübt ist, erhält einen Abzug auf seinen Angriffswurf.
+@cg.about_skills = ~Du hast Fertigkeiten erhalten, mit denen dein Charakter beginnt. Sie stehen für die Fähigkeit, mit Waffen wirkungsvoll umzugehen. Du kannst aus allen Fertigkeiten wählen, die der Klasse deines Charakters offenstehen. Ein Kämpfer kann dieselbe Fertigkeit bis zu fünfmal wählen; die anderen Klassen nur einmal. Das bringt weitere Stufen der Spezialisierung in dieser Waffe. Bedenke, dass ein Charakter jede Waffe seiner Klasse benutzen kann, ob er in ihr geübt ist oder nicht. Wer jedoch mit einer Waffe angreift, in der er nicht geübt ist, erhält einen Abzug auf seinen Angriffswurf.
 
 Tabelle der Fertigkeitspunkte:
 
@@ -507,8 +507,7 @@ Tabelle der Fertigkeitspunkte:
 KLASSENMERKMALE:
 — Kann keine Rüstung tragen.
 — Kann Fäuste, Äxte, Klingen, Hämmer und Keulen benutzen.
-— Beginnt auf Stufe 3 mit 5 Fertigkeitspunkten.
-— Kann auf Stufe 3 bis zu drei Punkte in eine Waffe setzen und später Großmeisterschaft (fünf Punkte) erreichen.
+— Kann in jeder Waffengattung Großmeisterschaft (fünf Punkte) erreichen.
 — Trefferwürfel: W10
 
 Hauptattribut: Stärke~
@@ -516,9 +515,8 @@ Hauptattribut: Stärke~
 
 KLASSENMERKMALE:
 — Kann keine Rüstung tragen.
-— Kann nur in Klingen und Keulen geübt werden (ein Punkt).
-— Beginnt auf Stufe 3 mit 2 Fertigkeitspunkten.
-— Erhält für jede Stufe nach der ersten 20 Punkte (40 auf Stufe 3) für die Diebesfertigkeiten: Schlösser öffnen, Taschendiebstahl, Fallen finden und List.
+— Kann nur in Klingen und Keulen geübt werden.
+— Kann pro Stufe 20 Punkte (keine auf Stufe 1) auf die Diebesfertigkeiten verteilen: Schlösser öffnen, Taschendiebstahl, Fallen finden und List.
 — Kann hinterrücks angreifen und so mehr Schaden verursachen:
   Stufe 1-4: x2
   Stufe 5-8: x3
@@ -532,9 +530,8 @@ Hauptattribut: Geschicklichkeit~
 
 KLASSENMERKMALE:
 — Kann keine Rüstung tragen.
-— Kann nur in Klingen geübt werden (ein Punkt).
-— Beginnt auf Stufe 3 mit 1 Fertigkeitspunkt.
-— Kann Magierzauber wirken: beginnt auf Stufe 3 mit sechs im Zauberbuch, vier des ersten Grades und zwei des zweiten.
+— Kann nur in Klingen geübt werden.
+— Kann arkane Zauber wirken.
 — Trefferwürfel: W4
 
 Hauptattribut: Intelligenz~
@@ -542,9 +539,8 @@ Hauptattribut: Intelligenz~
 
 KLASSENMERKMALE:
 — Kann keine Rüstung tragen.
-— Kann nur in Hämmern und Keulen geübt werden (ein Punkt).
-— Beginnt auf Stufe 3 mit 2 Fertigkeitspunkten.
-— Kann Priesterzauber wirken: kennt jeden Priesterzauber des ersten und zweiten Grades und kann sich mit hoher Weisheit mehr davon einprägen.
+— Kann nur in Hämmern und Keulen geübt werden.
+— Kann Priesterzauber wirken.
 — Trefferwürfel: W8
 
 Hauptattribut: Weisheit~
