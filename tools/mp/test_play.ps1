@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # M2 to M6 (docs/MULTIPLAYER_PLAN.md) in one session with two windows, about a minute:
 #   M2 host loads a save, client joins and gets a companion, both reach the same world   M3 the party changes area
-#   M4 the host saves   M5 double click on an inventory slot   M6 chat over the head in a fight   C1 the host makes a character
+#   M4 the host saves   M5 double click on an inventory slot   M6 chat over the head in a fight   C1 a guest makes a character (-Hero: and customizes it)
 # Needs New-MpSecond (mp_lib.ps1) and a deploy. Pictures and both logs in build\mp.
 #   tools\mp\test_play.ps1 [-Only M3,M4] [-Ini @{'smooth.interpolation'='0'}]
 param([string]$Save = '000000126', [string[]]$Only = @('M3', 'M4', 'M5', 'M6', 'C1'), [hashtable]$Ini = @{}, [switch]$Hero)  # -Hero: C1 makes the Sorceress (needs the heroes' art), else a tiefling
@@ -39,13 +39,12 @@ try {
     Save-MpShot host 'm2_world_host'; Save-MpShot client 'm2_world_client'
   }
   Step C1 {
-    # The guest may not; the host's new character is in both windows with the same name, face and abilities.
-    $why = Get-MpValue client "(function() pstfCgOpen(); pstfCgName = 'No'; pstfCg.bought = {9, 9, 3, 0, 0, 0}; pstfCg.stars = {0, 2, 0, 2, 0}; pstfCgCreate(); local m = pstfCg.msg; Infinity_PopMenu('PSTF_CHARGEN'); return m .. '|' .. PSTF_CgState() end)()"
-    Check ($why -eq "$(Get-MpValue client "pstfTx('cg.host_only')")|none") "the guest is refused: $why"
+    # A guest makes a character: the host's game makes it and announces it, and it is in both windows with the same name, face and
+    # abilities. With -Hero the guest then changes its look and voice on the Customize screen: the host's game makes that and passes it on.
     $who = if ($Hero) { "'sorceress', 1, 15, 'Kaelith Moor', 9, 9, 3, 0, 0, 0, 8, 0, 2, 0, 2, 0, 7" } else { "'tiefling_f', 1, 2, 'Kaelith Moor', 9, 9, 3, 0, 0, 0" }
-    $why = Get-MpValue host "pstfCgMake($who)"
-    Check ($why -eq '') "the host's Create: '$why'"
-    Wait-MpTrue host "PSTF_CgState() == 'joined'" 10
+    $why = Get-MpValue client "(pstfCgMake($who))"
+    Check ($why -eq '') "the guest's ask: '$why'"
+    Wait-MpTrue host "PSTF_CgState() == 'joined'" 15
     Start-Sleep 3
     $h, $c = Both $members
     Check ($h -eq $c -and @($h -split ' ').Count -eq 6) "six in both parties: $h | $c"
@@ -53,6 +52,14 @@ try {
     $h, $c = Both $look
     Check ($h -like "Kaelith Moor, $(if ($Hero) { 'WMPSOR, *, set CL?' } else { 'WMPANN, *' })" -and $h -eq $c) "same character: $h | $c"
     Save-MpShot host 'c1_host'; Save-MpShot client 'c1_client'
+    if ($Hero) {
+      $why = Get-MpValue client "(function() currentID = PSTF_PartyId(5); pstfCgCustomOpen(); pstfCuTurn(1); pstfCuVoice(3); pstfCuDone(); return pstfCu.msg end)()"
+      Check ($why -eq '') "the guest's Customize: '$why'"
+      Start-Sleep 3
+      $h, $c = Both "(function() local _, r, v = PSTF_CgOurs(PSTF_PartyId(5)); return r .. ' ' .. v end)()"
+      Check ($h -eq 'warlock 3' -and $h -eq $c) "the new look and voice in both windows: $h | $c"
+      Save-MpShot client 'c1_customized_client'
+    }
   }
   Step M3 {
     # Each window moves the members it plays next to the exit; then a click on the exit, as a player's.

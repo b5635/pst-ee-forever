@@ -270,7 +270,8 @@ function pstfCgTurn(by)
 		if fits then return pstfCgPick('race', r) end
 	end
 end
--- Customize: the record screen's button for our characters, in place of Biography. Only the appearance and the voice set change.
+-- Customize: the record screen's button for our characters, in place of Biography. Only the appearance and the voice set change. Any player
+-- can change any of them; a guest's change is made by the host's game, which passes it on.
 -- race 0 = a body the screen does not offer (left as it is until an arrow is pressed), voice 0 = none yet (left as it is).
 pstfCu = {id = -1, race = 0, voice = 0, was = {race = 0, voice = 0}, msg = ''}
 function pstfCgCustomizable() return currentID ~= nil and (PSTF_CgOurs(currentID)) == 1 end
@@ -317,9 +318,14 @@ function pstfCuDone()
 	local race = (r and pstfCu.race ~= pstfCu.was.race) and r.id or ''
 	local voice = pstfCu.voice ~= pstfCu.was.voice and pstfCu.voice or 0
 	if race == '' and voice == 0 then return pstfCuClose() end
-	if e:IsMultiplayer() and not e:IsHosting() then
-		pstfCu.msg = pstfTx('cg.host_only_custom')
-		return
+	if e:IsMultiplayer() and not e:IsHosting() then -- the host's game makes the change and passes it on to everyone, this one too
+		local why, line = PSTF_CgCustomAsk(pstfCu.id, race, voice)
+		if why ~= '' then
+			pstfCu.msg = pstfTx('cg.' .. why)
+			return
+		end
+		if line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.custom_ask') .. ' ' .. line, false) end
+		return pstfCuClose()
 	end
 	local why, line = PSTF_CgCustomize(pstfCu.id, race, voice)
 	if why ~= '' then

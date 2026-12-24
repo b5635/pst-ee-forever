@@ -353,18 +353,21 @@ struct Customization {
 };
 constexpr char kCustomMark[] = "[PFCU:";
 
-inline std::string AnnounceCustom(const Customization& c) {
+// A guest asks the host for a change the same way, with kCustomAskMark: the host makes it and sends it on with kCustomMark.
+constexpr char kCustomAskMark[] = "[PFCV:";
+
+inline std::string AnnounceCustom(const Customization& c, const char* mark = kCustomMark) {
   char hex[16];
   std::snprintf(hex, sizeof hex, "%08X", static_cast<unsigned>(c.script));
-  return kCustomMark + std::string(hex) + ":" + c.race + ":" + std::to_string(c.voice) + "]";
+  return mark + std::string(hex) + ":" + c.race + ":" + std::to_string(c.voice) + "]";
 }
 
 // From another player's PC: false for anything that is not whole and in range (the race is the caller's to check).
-inline bool ReadCustom(const std::string& line, Customization* out) {
-  size_t at = line.find(kCustomMark);
+inline bool ReadCustom(const std::string& line, Customization* out, const char* mark = kCustomMark) {
+  size_t at = line.find(mark);
   const size_t end = line.rfind(']');
   if (at == std::string::npos || end == std::string::npos || end < at) return false;
-  at += sizeof(kCustomMark) - 1;
+  at += std::char_traits<char>::length(mark);
   const std::string body = line.substr(at, end - at);
   const size_t a = body.find(':'), b = a == std::string::npos ? a : body.find(':', a + 1);
   if (b == std::string::npos || body.find(':', b + 1) != std::string::npos) return false;
@@ -378,6 +381,20 @@ inline bool ReadCustom(const std::string& line, Customization* out) {
   c.voice = voice[0] - '0';
   *out = c;
   return true;
+}
+
+// Multiplayer: a guest's new character. Only the host's game can make a creature, so a guest asks for it in a chat line with every choice
+// in it, "[PFCQ:0:00000000:<race>:..." (Announce's form; the host picks the file and the script name), and the host makes it and
+// announces it as its own.
+constexpr char kAskMark[] = "[PFCQ:";
+inline std::string Ask(Announcement a) {
+  a.file = 0, a.script = 0;
+  return kAskMark + Announce(a).substr(sizeof(kAnnounceMark) - 1);
+}
+inline bool ReadAsk(const std::string& line, Announcement* out) {
+  const size_t at = line.find(kAskMark);
+  if (at == std::string::npos) return false;
+  return ReadAnnouncement(kAnnounceMark + line.substr(at + sizeof(kAskMark) - 1), 1, out);
 }
 
 // Can the body show the weapon whose item animation code (ITM 0x22) starts with `letter`? A body with the weapon drawn in shows

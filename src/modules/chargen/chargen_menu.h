@@ -145,15 +145,27 @@ function pstfCgDoll()
 	if pstfCgRace().own then return 'IVP' .. pstfCgRace().own .. 'LF' end
 	return pstfCgRace().doll
 end
--- every chat line that comes in: the host's new character
+-- every chat line that comes in: another player's new character or change, and on the host a guest's ask, which it makes and passes on
 local pstfCgChat = mpOnChatMessage
 function mpOnChatMessage(message)
 	if pstfCgChat ~= nil then pstfCgChat(message) end
-	PSTF_CgReceive(message)
+	local hosting = e ~= nil and e:IsMultiplayer() and e:IsHosting()
+	local line, kind, name, why = PSTF_CgReceive(message, hosting and 1 or 0)
+	if why ~= nil and why ~= '' then Infinity_DisplayString(pstfTx('cg.ask_failed', name) .. ' ' .. pstfTx('cg.' .. why)) end
+	if line == nil or line == '' then return end
+	if kind == 'custom' then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true)
+	else Infinity_SendChatMessage(pstfTx('cg.announce', name) .. ' ' .. line, true) end
 end
--- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9]
+-- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9]. A guest's
+-- game can't make a creature: it asks the host's (PSTF_CgAsk), and the second answer is true then.
 function pstfCgMake(...)
 	local a = {...}
+	if e:IsMultiplayer() and not e:IsHosting() then
+		table.insert(a, 11, 0)
+		local why, line = PSTF_CgAsk((table.unpack or unpack)(a))
+		if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.ask', a[4]) .. ' ' .. line, false) end
+		return why, true
+	end
 	table.insert(a, 11, e:IsMultiplayer() and 1 or 0)
 	local why, line = PSTF_CgCreate((table.unpack or unpack)(a))
 	if why == '' and line ~= nil and line ~= '' then Infinity_SendChatMessage(pstfTx('cg.announce', a[4]) .. ' ' .. line, true) end
@@ -161,16 +173,14 @@ function pstfCgMake(...)
 end
 function pstfCgCreate()
 	if pstfCgProblem() ~= '' then return end
-	if e:IsMultiplayer() and not e:IsHosting() then
-		pstfCg.msg = pstfTx('cg.host_only')
-		return
-	end
 	local b, s = pstfCg.bought, pstfCg.stars
-	local why = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice)
+	local name = pstfCgName
+	local why, asked = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice)
 	if why ~= '' then
 		pstfCg.msg = pstfTx('cg.' .. why)
 		return
 	end
+	if asked then Infinity_DisplayString(pstfTx('cg.asked', name)) end
 	pstfCgFresh()
 	Infinity_PopMenu('PSTF_CHARGEN')
 end

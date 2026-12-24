@@ -149,7 +149,9 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
   CHECK(luaL_dostring(L, "function pstfTx(k) return k end\ne = {IsMultiplayer = function() return MP end, IsHosting = function() return "
                          "HOST end}\nfunction Infinity_FocusTextEdit() end\nfunction Infinity_PopMenu(m) popped = m end\nfunction PSTF_CgCreate(...) sent = table.concat({...}, "
                          "' ') return REPLY or '', LINE end\nfunction Infinity_SendChatMessage(t, system) chat = t .. '|' .. "
-                         "tostring(system) end\nfunction PSTF_CgReceive(t) got = t end\nfunction mpOnChatMessage(t) before = t end") == 0);
+                         "tostring(system) end\nfunction PSTF_CgReceive(t, h) got = t .. h return RLINE, RKIND, RNAME, RWHY end\nfunction mpOnChatMessage(t) before = t end\n"
+                         "function PSTF_CgAsk(...) asked = table.concat({...}, ' ') return ASKREPLY or '', '[PFCQ:1]' end\n"
+                         "function Infinity_DisplayString(t) shown = t end") == 0);
   CHECK(luaL_dostring(L, lua.c_str()) == 0);
   for (size_t r = 0; r < rs.size(); ++r)
     for (int c = 0; c < kClasses; ++c)
@@ -193,15 +195,29 @@ TEST_CASE("chargen panel: its Lua gives the same answers as the C++ rules, and C
     luaL_dostring(L, "e = {IsMultiplayer = function() return MP end, IsHosting = function() return HOST end}");
     luaL_dostring(L, lua.c_str());
   }
-  luaL_dostring(L, "pstfCgName = 'Kael' pstfCg.race = 2 pstfCg.cls = 1 pstfCg.bought = {9,9,3,0,0,0} pstfCg.stars = {0,2,1,0,1} pstfCg.align = 7\nMP = true\npstfCgCreate()");
-  CHECK(str("tostring(sent) .. '|' .. pstfCg.msg") == "nil|cg.host_only");
-  luaL_dostring(L, "HOST = true\nREPLY = 'party_full'\npstfCgCreate()");
+  const std::string kael = "pstfCgName = 'Kael' pstfCg.race = 2 pstfCg.cls = 1 pstfCg.bought = {9,9,3,0,0,0} pstfCg.stars = {0,2,1,0,1} pstfCg.align = 7\n";
+  // a guest's game asks the host's for the character
+  luaL_dostring(L, (kael + "MP = true\npstfCgCreate()").c_str());
+  CHECK(str("tostring(sent) .. '|' .. asked") == "nil|human_m 1 1 Kael 9 9 3 0 0 0 0 7 0 2 1 0 1 0");
+  CHECK(str("chat .. '|' .. popped .. '|' .. shown") == "cg.ask [PFCQ:1]|false|PSTF_CHARGEN|cg.asked");
+  luaL_dostring(L, (kael + "chat = nil popped = nil asked = nil ASKREPLY = 'no_name' pstfCgCreate()").c_str());
+  CHECK(str("pstfCg.msg .. '|' .. tostring(chat) .. '|' .. tostring(popped)") == "cg.no_name|nil|nil");
+  luaL_dostring(L, (kael + "HOST = true\nREPLY = 'party_full'\npstfCgCreate()").c_str());
   CHECK(str("pstfCg.msg .. '|' .. tostring(popped)") == "cg.party_full|nil");
   CHECK(str("tostring(chat)") == "nil");
   luaL_dostring(L, "REPLY = '' LINE = '[PFCG:1]'\npstfCgCreate()");
   CHECK(str("chat") == "cg.announce [PFCG:1]|true");
-  luaL_dostring(L, "mpOnChatMessage('hi')");
-  CHECK(str("got .. before") == "hihi");  // Passenger Co-Op's own use of the lines goes on
+  luaL_dostring(L, "chat = nil mpOnChatMessage('hi')");
+  CHECK(str("got .. before .. tostring(chat)") == "hi1hinil");  // Passenger Co-Op's own use of the lines goes on
+  // the host makes a guest's character or change and passes it on; a refused one is said on the host's screen
+  luaL_dostring(L, "RLINE = '[PFCG:2]' RKIND = 'character' RNAME = 'Vesh' mpOnChatMessage('Ann: [PFCQ:..]')");
+  CHECK(str("chat") == "cg.announce [PFCG:2]|true");
+  luaL_dostring(L, "RLINE = '[PFCU:3]' RKIND = 'custom' mpOnChatMessage('Ann: [PFCV:..]')");
+  CHECK(str("chat") == "cg.custom_announce [PFCU:3]|true");
+  luaL_dostring(L, "chat = nil RLINE = '' RKIND = 'character' RWHY = 'party_full' mpOnChatMessage('Ann: [PFCQ:..]')");
+  CHECK(str("tostring(chat) .. '|' .. shown") == "nil|cg.ask_failed cg.party_full");
+  luaL_dostring(L, "RWHY = nil HOST = false mpOnChatMessage('x')");
+  CHECK(str("got") == "x0");
   CHECK(str("sent") == "human_m 1 1 Kael 9 9 3 0 0 0 1 7 0 2 1 0 1 0");
   CHECK(str("popped .. pstfCgLeft() .. (pstfCgProblem())") == "PSTF_CHARGEN21points_left");
   lua_close(L);
@@ -299,9 +315,9 @@ TEST_CASE("chargen: every race, class, ability and problem has its text") {
   auto has = [&](const std::string& k) { return inc.find("PSTF_TEXT(cg, " + k + ",") != std::string::npos; };
   for (const auto& r : ParseRaces(ReadRaces())) CHECK_MSG(has("race_" + r.id), r.id);
   for (const char* k : {"str", "dex", "con", "int", "wis", "cha", "fighter", "thief", "mage", "priest", "points_left", "too_many", "prime",
-                        "no_caster", "no_name", "party_full", "busy", "host_only", "announce", "fighter_only", "no_lawful",
+                        "no_caster", "no_name", "party_full", "busy", "announce", "ask", "asked", "ask_failed", "fighter_only", "no_lawful",
                         "stars_left", "features", "feat_fighter", "feat_thief", "feat_mage", "feat_priest", "prime_requisite", "minimum", "maximum", "step_race", "step_class", "step_alignment", "step_abilities", "step_skills", "step_voice", "step_name",
-                        "customize", "custom_as_is", "host_only_custom", "custom_announce", "not_ours", "custom_failed", "level_up"})
+                        "customize", "custom_as_is", "custom_ask", "custom_announce", "not_ours", "custom_failed", "level_up"})
     CHECK_MSG(has(k), k);
   for (const auto& s : kSkillFacts) CHECK_MSG(has(std::string("skill_") + s.key), s.key);
   for (const char* k : kAlignmentKeys) CHECK_MSG(has(std::string("align_") + k), k);
@@ -624,7 +640,8 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
       "function PSTF_CgVoice(v) played = played .. v end function PSTF_CgReceive() end function PSTF_CgWait() end\n"
       "function Infinity_SendChatMessage(t) chat = t end\n"
       "function PSTF_CgOurs(id) if id == 7 then return 1, 'barbarian', 2 elseif id == 8 then return 1, '', 0 end return 0, '', 0 end\n"
-      "function PSTF_CgCustomize(...) sent = table.concat({...}, ' ') return REPLY or '', '[PFCU:x]' end");
+      "function PSTF_CgCustomize(...) sent = table.concat({...}, ' ') return REPLY or '', '[PFCU:x]' end\n"
+      "function PSTF_CgCustomAsk(...) asked = table.concat({...}, ' ') return ASKREPLY or '', '[PFCV:x]' end");
   run(lua);
   // the voice step lists the nine voice sets and nothing else
   run("pstfCg.screen = 'voice'");
@@ -659,9 +676,11 @@ TEST_CASE("chargen: no None voice set, and the Customize screen changes only the
   // a refused change keeps the screen open with the reason; multiplayer: the host tells the others, a guest can't change it
   run("REPLY = 'custom_failed' pstfCuDone()");
   CHECK(str("pstfCu.msg .. #stack") == "cg.custom_failed1");
-  run("REPLY = nil MP = true pstfCuDone()");
-  CHECK(str("pstfCu.msg") == "cg.host_only_custom");
-  run("HOST = true pstfCuDone()");
+  run("REPLY = nil MP = true sent = nil pstfCuDone()");  // a guest: the host's game makes it
+  CHECK(str("asked .. '|' .. chat .. '|' .. #stack .. tostring(sent)") == "8 warlock 0|cg.custom_ask [PFCV:x]|0nil");
+  run("pstfCgCustomOpen() pstfCuTurn(1) ASKREPLY = 'custom_failed' pstfCuDone()");
+  CHECK(str("pstfCu.msg .. #stack") == "cg.custom_failed1");
+  run("ASKREPLY = nil HOST = true pstfCuDone()");
   CHECK(str("chat") == "cg.custom_announce [PFCU:x]" && str("#stack") == "0");
   lua_close(L);
 }
@@ -670,4 +689,22 @@ TEST_CASE("chargen: the Customize screen is in the panel and its Lua compiles") 
   const std::string m = PanelMenu(ParseRaces(ReadRaces()), true);
   CHECK(m.find("name 'PSTF_CG_CUSTOM'") != std::string::npos && m.find("pstfCu_row_9") != std::string::npos && m.find("pstfCu_row_10") == std::string::npos);
   CHECK(m.find("pstfCg_row_10") == std::string::npos);  // no tenth row for "None"
+}
+
+TEST_CASE("chargen: a guest's character and change go to the host, who announces them") {
+  Announcement a, b;
+  a.file = 9, a.script = 0x1234, a.face = 11, a.race = "barbarian", a.name = "Bul-Kathos";
+  a.build.bought = {9, 3, 9, 0, 0, 0};
+  a.build.align = 7, a.build.stars = {0, 2, 0, 2, 0}, a.build.voice = 4;
+  const std::string ask = Ask(a);
+  CHECK(ask == "[PFCQ:0:00000000:barbarian:1:11:9,3,9,0,0,0:8020204:Bul-Kathos]");
+  CHECK(ReadAsk("Ann: I made a new character: Bul-Kathos. " + ask, &b) && b.file == 0 && b.script == 0 && b.race == "barbarian" && b.face == 11);
+  CHECK(b.name == "Bul-Kathos" && b.build.bought == a.build.bought && b.build.stars == a.build.stars && b.build.voice == 4 && b.build.align == 7);
+  CHECK(!ReadAsk(Announce(a), &b) && !ReadAsk("[PFCQ:3:00000000:barbarian:1:11:9,3,9,0,0,0:8020204:B]", &b));  // the host picks the file
+  CHECK(!ReadAnnouncement(ask, 256, &b));  // an ask is never taken for an announcement
+  Customization c, d;
+  c.script = 0x725F4B0, c.race = "warlock", c.voice = 7;
+  const std::string line = AnnounceCustom(c, kCustomAskMark);
+  CHECK(line == "[PFCV:0725F4B0:warlock:7]" && ReadCustom("Ann: " + line, &d, kCustomAskMark) && d.race == "warlock" && d.voice == 7);
+  CHECK(!ReadCustom(line, &d) && !ReadCustom(AnnounceCustom(c), &d, kCustomAskMark));  // a guest's ask is not the host's change
 }

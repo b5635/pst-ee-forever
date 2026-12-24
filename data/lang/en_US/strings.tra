@@ -403,8 +403,7 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.no_caster = ~This one can't cast spells.~
 @cg.party_full = ~The party is full.~
 @cg.busy = ~The last character is still on the way.~
-@cg.announce = ~The host is making a new character: {0}.~
-@cg.host_only = ~Only the host can add a character.~
+@cg.announce = ~A new character joins: {0}.~
 @cg.joined = ~{0} joined the party.~
 @cg.failed = ~{0} could not join. See pst_forever/logs/pst_forever.log~
 @cg.race_nameless = ~Nameless One~
@@ -524,8 +523,11 @@ Weight: 50
 Not usable by mages or thieves~
 @cg.customize = ~Customize~
 @cg.custom_as_is = ~As it is now~
-@cg.host_only_custom = ~Only the host can change a character.~
-@cg.custom_announce = ~The host changed a character's look or voice.~
+@cg.custom_announce = ~A character has a new look or voice.~
+@cg.custom_ask = ~I changed a character's look or voice.~
+@cg.ask = ~I made a new character: {0}.~
+@cg.asked = ~{0} is on the way: the host's game brings them in.~
+@cg.ask_failed = ~{0} could not join:~
 @cg.not_ours = ~Only a character you made can be changed here.~
 @cg.custom_failed = ~That change could not be made. See pst_forever/logs/pst_forever.log~
 @cg.level_up = ~{0} can go up to level {1}: press Level Up on the record screen.~
