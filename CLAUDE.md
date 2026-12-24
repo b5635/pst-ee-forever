@@ -1531,7 +1531,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,
-  test `tests/tools/test_sprite_sizes.py`; size = `K` in `D:\d2r-classes\tools\sprite.py` (render), shading = `grade`/`sharp` in `pack.py` (pack only).
+  test `tests/tools/test_sprite_sizes.py`; size = `K` in `D:\d2r-classes\tools\sprite.py` (render), shading = `grade`/`sharp` in `pack.py` (pack only). How it is all made, new weapon types, armour, heroes: `docs/HERO_ART.md`; a script changed in `D:\d2r-classes\tools` is copied to `tools/d2r` and committed.
   Their portraits: `D:\d2r-classes\tools\closeup.py` (Blender; poses the rig per state: a well, b poisoned, c hurt, d held, e stone, f asleep; one picture:
   `-- CLASS b08,d`; needs `rigs.py` once) then `faces.py CLASS` (tone, backgrounds, files; env `FACES_OUT`), all of it in `dolls.sh`. The fire behind all
   eight = `graphics/hero_fire.png`, `hero_fire_loop.png` in the long idle (`tools/make_hero_fire.py`). The dead faces (cycle 9) are cut from the user's

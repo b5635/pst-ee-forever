@@ -355,6 +355,7 @@ Handing the new character to the guest who made it is still the host's, in the P
 - A priest knows the six first-level priest spells and gets the later ones from the engine at each level-up. A level 1 thief
   has only the skill points dexterity gives; the game hands out the rest from level 2, on the Level Up screen.
 - The Warlock's weapons float next to his hand in Diablo. Here he holds them, with the Necromancer's moves (same skeleton).
+- How the art is made, and how to add weapon types, armour or heroes: [HERO_ART.md](HERO_ART.md).
 - The pictures are built from `D:\d2r-classes` on this PC: `raw` is what was extracted from the game, `tools` makes the rest
   (`bake.py CLASS`, `render_all.sh`, `pack.py CLASS LOOK`, `dolls.sh`). The built `bam` output is version-controlled in
   `data/chargen/heroes` and that is what `tools\deploy.ps1` copies. They are derived from Blizzard's Diablo II:
