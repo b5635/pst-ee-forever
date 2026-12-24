@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- Character maker from the main menu, every screen by real clicks (src/modules/chargen/chargen_screens.h): Back undoes a step, Done waits for
+-- Character maker at the main menu (opened by pstfCgOpen(true): the main menu has no button for it since 2026-12-24), every screen by real clicks (src/modules/chargen/chargen_screens.h): Back undoes a step, Done waits for
 -- a choice, Accept keeps the character until a game runs, then Continue loads the save and the new one joins with what was picked.
 -- The start screen runs this file first (PSTF_START_LUA), launch.ps1 a second time in the world: only the first one counts.
 -- Run (the ini with [mp] enabled=1 and [party] enabled=0; shots of every screen in <dir>):
@@ -9,7 +9,6 @@
 -- mp.character_maker=0 fails it at the first step: the toggle check.
 if pstfCgScreensRun then return end
 pstfCgScreensRun = true
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local step, t, bad = 1, 0, false
 local sw, sh = Infinity_GetScreenSize()
 local function check(ok, s) if not ok and not bad then bad = true PSTF_Note('chargen_screens: TEST FAIL ' .. s) end return ok end
@@ -26,9 +25,9 @@ local look
 local steps = {
 	{ 90, function()
 		if not check(pstfCgOpen ~= nil, 'the character maker is not there') then return end
-		hub(833, 694)
+		pstfCgOpen(true)
 	end },
-	{ 50, function() check(open('PSTF_CHARGEN'), 'a click on New character did not open the screen') hubStep(3) end },
+	{ 50, function() check(open('PSTF_CHARGEN'), 'the screen did not open') hubStep(3) end },
 	{ 50, function() check(not open('PSTF_CG_POINTS'), 'Abilities opened before its turn') hubStep(1) end },
 	{ 50, function() check(open('PSTF_CG_LIST'), 'Class did not open') listDone() end },
 	{ 50, function() check(open('PSTF_CG_LIST'), 'Done worked with nothing picked') list(1) end },
@@ -51,16 +50,17 @@ local steps = {
 	{ 50, function() plus(2) end },
 	{ 50, function()
 		check(pstfCg.stars[2] == 1, 'a click on plus gave ' .. pstfCg.stars[2] .. ' in axes')
-		pstfCgMore(2) pstfCgMore(4) pstfCgMore(1)
+		pstfCgMore(2) pstfCgMore(4) pstfCgMore(1) pstfCgMore(5) -- a fighter made at level 3 has five
 	end },
 	{ 50, listDone },
 	{ 50, function() check(pstfCg.done == 4, 'skills: ' .. pstfCg.done) hubStep(5) end },
-	{ 50, function() check(open('PSTF_CG_LOOK'), 'Appearance did not open') look = pstfCg.race on(536, 694, 445, 348) end },
-	{ 50, function() check(#pstfCgRaces < 2 or pstfCg.race ~= look, 'the right arrow did nothing') on(536, 694, 90, 348) end },
-	{ 50, function() check(pstfCg.race == look, 'the left arrow did not go back') on(536, 694, 445, 348) end },
-	{ 50, function() look = pstfCgRace().id on(536, 694, 366, 649) end },
-	{ 50, function() check(open('PSTF_CG_LIST') and pstfCg.screen == 'voice', 'the voices did not open: ' .. pstfCg.screen) list(2) end },
-	{ 70, function() check(pstfCg.voice == 2, 'voice ' .. pstfCg.voice) listDone() end },
+	-- the look and the voice on one screen, Customize's
+	{ 50, function() check(open('PSTF_CG_CUSTOM') and pstfCu.creating, 'Appearance did not open') look = pstfCu.race on(860, 708, 781, 305) end },
+	{ 50, function() check(#pstfCgRaces < 2 or pstfCu.race ~= look, 'the right arrow did nothing') on(860, 708, 435, 305) end },
+	{ 50, function() check(pstfCu.race == look, 'the left arrow did not go back') on(860, 708, 781, 305) end },
+	{ 50, function() look = pstfCuLook().id list(2) end },
+	{ 70, function() check(pstfCu.voice == 2, 'voice ' .. pstfCu.voice) listDone() end },
+	{ 50, function() check(pstfCg.voice == 2 and pstfCgRace().id == look, 'kept ' .. pstfCgRace().id .. ' voice ' .. pstfCg.voice) end },
 	{ 50, function() check(pstfCg.done == 5, 'appearance: ' .. pstfCg.done) hubStep(6) end },
 	{ 50, function() check(open('PSTF_CG_NAME'), 'Name did not open') pstfCgName = 'Bul-Kathos' end },
 	{ 50, function() on(460, 270, 328, 211) end },

@@ -4,6 +4,7 @@
 // at most 18 before racial adjustment). No engine access: tests/unit/test_chargen.cpp. The panel is chargen_menu.h, the
 // creature file chargen_cre.h, and chargen_module.cpp spawns and joins it.
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -99,13 +100,14 @@ struct SkillFacts {
 };
 inline constexpr SkillFacts kSkillFacts[kSkills] = {{"fists", 89, ""}, {"axes", 92, "AX"}, {"daggers", 96, "KNIFE"},
                                                     {"hammers", 97, "HAMMER"}, {"clubs", 115, "CLUB"}};
-// Points at first level (PROFS.2DA) and the most a skill takes then (WEAPPROF.2DA, at most PROFSMAX.2DA's first level).
+// Points at kStartLevel (PROFS.2DA: a fighter's 4 at first level and one more at third, the others' first level ones) and the most a
+// skill takes then (WEAPPROF.2DA, at most PROFSMAX.2DA's).
 struct SkillRule {
   int points;
   std::array<int, kSkills> most;
 };
 inline const SkillRule& SkillsOf(Class c) {
-  static const SkillRule k[] = {{4, {2, 2, 2, 2, 2}}, {2, {0, 0, 1, 0, 1}}, {1, {0, 0, 1, 0, 0}}, {2, {0, 0, 0, 1, 1}}};
+  static const SkillRule k[] = {{5, {2, 2, 2, 2, 2}}, {2, {0, 0, 1, 0, 1}}, {1, {0, 0, 1, 0, 0}}, {2, {0, 0, 0, 1, 1}}};
   return k[static_cast<int>(c)];
 }
 
@@ -114,13 +116,45 @@ inline constexpr uint8_t kAlignments[9] = {0x11, 0x12, 0x13, 0x21, 0x22, 0x23, 0
 inline constexpr const char* kAlignmentKeys[9] = {"lg", "ln", "le", "ng", "nn", "ne", "cg", "cn", "ce"};
 inline bool AllowsAlignment(Class c, int align) { return align >= 0 && align < 9 && (c != Class::Thief || align > 2); }
 
-// Points bought per ability (0 = the base 9), stars per weapon skill, alignment (an index into kAlignments).
+// A new character is made at this level, as Baldur's Gate II makes one at a higher level: the creature file has the level, the class's
+// experience for it (XPLEVEL.2DA), its hit points, THAC0 and saves, a thief's skill points and a caster's spells for it, so the
+// engine's Level Up has nothing to do until the next level.
+constexpr int kStartLevel = 3;
+
+// Thieving skills (THIEFSKL.2DA: 20 points a level, none at the first): a thief made at kStartLevel spends 40, in steps of 5. The CRE
+// keeps them at 0x67 (STATS.IDS 26 lockpicking), 0x6A (29 pick pockets), 0x69 (28 traps), 0x68 (27 stealth).
+enum ThiefSkill { kLocks, kPockets, kTraps, kStealth, kThiefSkills };
+inline constexpr const char* kThiefKeys[kThiefSkills] = {"locks", "pockets", "traps", "stealth"};
+inline constexpr size_t kThiefAt[kThiefSkills] = {0x67, 0x6A, 0x69, 0x68};
+constexpr int kThiefStep = 5, kThiefPoints = 20 * (kStartLevel - 1);
+
+// Spells a character made at kStartLevel can have: the first and second level ones (MXSPLWIZ.2DA and MXSPLPRS.2DA give a third level
+// mage or priest none of the third). PST:EE's own and PST-UB's (tests/unit/spell_table.h); the screens offer the ones that are there.
+constexpr int kSpellLevels = 2;
+inline constexpr const char* kWizardSpells[] = {"SPWI101", "SPWI102", "SPWI103", "SPWI104", "SPWI105", "SPWI107", "SPWI108", "SPWI111",
+                                                "SPWI113", "SPWI114", "SPWI115", "SPWI116", "SPWI117", "SPWI118", "SPWI119", "SPWI120",
+                                                "SPWI121", "SPWI201", "SPWI202", "SPWI203", "SPWI204", "SPWI205", "SPWI207", "SPWI209",
+                                                "SPWI211", "SPWI212", "SPWI213", "SPWI214", "SPWI215", "SPWI216", "SPWI217", "SPWI218", "SPWI219"};
+inline constexpr const char* kPriestSpells[] = {"SPPR101", "SPPR102", "SPPR103", "SPPR104", "SPPR105", "SPPR106", "SPPR201", "SPPR202", "SPPR204"};
+// 1 or 2 for one of the lists above' spells (SPWI107 -> 1), 0 for anything else.
+inline int SpellLevel(const std::string& res) { return res.size() == 7 && (res[4] == '1' || res[4] == '2') ? res[4] - '0' : 0; }
+template <size_t N>
+inline bool InList(const char* const (&list)[N], const std::string& res) {
+  for (const char* x : list)
+    if (res == x) return true;
+  return false;
+}
+
+// Points bought per ability (0 = the base 9), stars per weapon skill, alignment (an index into kAlignments), a thief's skill points,
+// a mage's known spells and a caster's memorised ones (one entry per copy).
 struct Build {
   std::array<int, kAbilities> bought{};
   Class cls = Class::Fighter;
   std::array<int, kSkills> stars{};
   int align = 4;
   int voice = 0;  // kVoices[voice - 1]; 0 = none, only when no voice files are installed (the screens offer no "None")
+  std::array<int, kThiefSkills> thief{};
+  std::vector<std::string> known, memorised;
 };
 
 // data/voicesets: file names and the sound slots of a CRE (0xA4) each of them fills.
@@ -135,9 +169,6 @@ inline int VoiceOf(uint32_t first_slot_text) {
   return first_slot_text >= kVoiceText + kVoiceSlots[0] && n % kSoundSlots == 0 && n / kSoundSlots < kVoiceCount ? static_cast<int>(n / kSoundSlots) + 1 : 0;
 }
 
-// A new character starts at this level: the creature file carries the class's experience for it (XPLEVEL.2DA) and the engine's own
-// Level Up on the record screen takes it there, with its own hit point rolls, saves, THAC0, spells and thief skills.
-constexpr int kStartLevel = 3;
 // AD&D's numbers (PST's XPLEVEL.2DA has the same), for when the table can't be read: fighter, thief, mage, priest.
 inline constexpr uint32_t kStartXpDefault[kClasses] = {4000, 2500, 5000, 3000};
 // XPLEVEL.2DA (2DA V1.0: signature, default, the column labels 1, 2, 3.., then a row per class): the experience a class needs for
@@ -190,6 +221,17 @@ inline void FillStars(Build* b) {
     while (StarsLeft(*b) > 0 && b->stars[i] < SkillsOf(b->cls).most[i]) ++b->stars[i];
 }
 
+inline int ThiefLeft(const Build& b) {
+  if (b.cls != Class::Thief) return 0;
+  int used = 0;
+  for (int v : b.thief) used += v;
+  return kThiefPoints - used;
+}
+// Spreads a thief's points evenly, the first skills first (a caller that does not choose).
+inline void FillThief(Build* b) {
+  for (int i = 0; ThiefLeft(*b) > 0; i = (i + 1) % kThiefSkills) b->thief[i] += kThiefStep;
+}
+
 inline int PointsLeft(const Build& b) {
   int used = 0;
   for (int v : b.bought) used += v;
@@ -205,9 +247,73 @@ inline int Final(const Build& b, const Race& r, int a) {
   return v < kFinalMin ? kFinalMin : v > kFinalMax ? kFinalMax : v;
 }
 
+// How many spells of level 1 and 2 a mage knows at kStartLevel: picked on the creation screen, as in Baldur's Gate II. A priest knows
+// every priest spell of the levels it can cast (the engine gives them so: CGameSprite::AddNewSpellsPriest, lin 5445C0).
+inline std::array<int, kSpellLevels> KnownMost(Class c) { return c == Class::Mage ? std::array<int, kSpellLevels>{4, 2} : std::array<int, kSpellLevels>{0, 0}; }
+// Wisdom's extra priest spells (MXSPLWIS.2DA, AD&D's): first level at 13, 14 and 19, second level at 15 and 16; more can't be bought.
+inline int PriestBonus(int wisdom, int level = 1) {
+  if (level == 1) return wisdom < 13 ? 0 : wisdom < 14 ? 1 : wisdom < 19 ? 2 : 3;
+  return wisdom < 15 ? 0 : wisdom < 16 ? 1 : 2;
+}
+
 // The class's prime ability must be at least 9 after the race: PST's own class change asks the same of the Nameless
 // One (fighter Str, thief Dex, mage Int); a priest needs Wis.
 inline int Prime(Class c) { return c == Class::Fighter ? kStr : c == Class::Thief ? kDex : c == Class::Mage ? kInt : kWis; }
+
+// Spells it memorises at kStartLevel, level 1 and 2 (MXSPLWIZ.2DA / MXSPLPRS.2DA at third level: 2 and 1; a priest's wisdom adds more).
+inline std::array<int, kSpellLevels> SlotsOf(const Build& b, const Race& r) {
+  if (b.cls == Class::Mage) return {2, 1};
+  if (b.cls != Class::Priest) return {0, 0};
+  const int wis = Final(b, r, kWis);
+  return {2 + PriestBonus(wis, 1), 1 + PriestBonus(wis, 2)};
+}
+// Spells of `level` in `list`.
+inline int CountLevel(const std::vector<std::string>& list, int level) {
+  int n = 0;
+  for (const auto& x : list) n += SpellLevel(x) == level;
+  return n;
+}
+// The spells a caller that does not choose gets: a mage knows the first ones of each level and memorises the first it knows, a
+// priest memorises Cure Light Wounds, Blessing, Curse.. and Aid, Cure Moderate Wounds.
+inline void FillSpells(Build* b, const Race& r) {
+  const auto most = KnownMost(b->cls), slots = SlotsOf(*b, r);
+  b->known.clear(), b->memorised.clear();
+  if (b->cls == Class::Mage)
+    for (const char* x : kWizardSpells)
+      if (CountLevel(b->known, SpellLevel(x)) < most[SpellLevel(x) - 1]) b->known.push_back(x);
+  static const char* const kPriestFirst[] = {"SPPR102", "SPPR101", "SPPR103", "SPPR106"};
+  static const char* const kPriestSecond[] = {"SPPR202", "SPPR201", "SPPR204"};
+  for (int lv = 1; lv <= kSpellLevels; ++lv)
+    for (int i = 0; i < slots[lv - 1]; ++i) {
+      if (b->cls == Class::Priest) {
+        b->memorised.push_back(lv == 1 ? kPriestFirst[i % 4] : kPriestSecond[i % 3]);
+        continue;
+      }
+      std::vector<std::string> mine;
+      for (const auto& k : b->known)
+        if (SpellLevel(k) == lv) mine.push_back(k);
+      if (!mine.empty()) b->memorised.push_back(mine[i % mine.size()]);
+    }
+}
+// "" or the reason the spells can't be (a text key, as Problem's).
+inline std::string SpellProblem(const Build& b, const Race& r) {
+  const auto most = KnownMost(b.cls), slots = SlotsOf(b, r);
+  for (size_t i = 0; i < b.known.size(); ++i) {
+    if (b.cls != Class::Mage || !InList(kWizardSpells, b.known[i])) return "too_many";
+    for (size_t j = 0; j < i; ++j)
+      if (b.known[j] == b.known[i]) return "too_many";
+  }
+  for (const auto& m : b.memorised) {
+    const bool ok = b.cls == Class::Priest ? InList(kPriestSpells, m)
+                                           : b.cls == Class::Mage && std::find(b.known.begin(), b.known.end(), m) != b.known.end();
+    if (!ok) return "too_many";
+  }
+  for (int lv = 1; lv <= kSpellLevels; ++lv) {
+    if (CountLevel(b.known, lv) > most[lv - 1] || CountLevel(b.memorised, lv) > slots[lv - 1]) return "too_many";
+    if (CountLevel(b.known, lv) < most[lv - 1] || CountLevel(b.memorised, lv) < slots[lv - 1]) return "spells_left";
+  }
+  return "";
+}
 
 // "" when the character can be made; otherwise the reason: a key of the text table's "cg" section (core/text_en.inc).
 inline std::string Problem(const Build& b, const Race& r) {
@@ -223,7 +329,11 @@ inline std::string Problem(const Build& b, const Race& r) {
     if (b.stars[i] < 0 || b.stars[i] > SkillsOf(b.cls).most[i]) return "too_many";
   if (StarsLeft(b) < 0) return "too_many";
   if (StarsLeft(b) > 0) return "stars_left";
-  return "";
+  for (int v : b.thief)
+    if (v < 0 || v % kThiefStep || (v && b.cls != Class::Thief)) return "too_many";
+  if (ThiefLeft(b) < 0) return "too_many";
+  if (ThiefLeft(b) > 0) return "thief_left";
+  return SpellProblem(b, r);
 }
 
 // Faces: the game's own companions' and the heroes'. The panel gives a hero their own. The bottom bar shows WMP<code>.BAM, the record screen
@@ -276,7 +386,8 @@ std::vector<Race> Available(const std::vector<Race>& all, Has has) {
 }
 
 // Multiplayer: the engine tells the other players only which creature file to load, so the host first sends what goes in it
-// as one chat line, "... [PFCG:<file>:<script name's hex>:<race>:<class>:<face>:<six bought>:<alignment 1..9><five stars><voice 0..9>:<name>]".
+// as one chat line, "... [PFCG:<file>:<script name's hex>:<race>:<class>:<face>:<six bought>:<alignment 1..9><five stars><voice 0..9>:
+// <four thief points>/<known spells>/<memorised spells>:<name>]", a spell as W107 (SPWI107) or P102 (SPPR102), "." between them.
 struct Announcement {
   int file = 0, face = 1;
   uint32_t script = 0;
@@ -293,7 +404,14 @@ inline std::string Announce(const Announcement& a) {
   for (int i = 0; i < kAbilities; ++i) s += (i ? "," : "") + std::to_string(a.build.bought[i]);
   s += ":" + std::to_string(a.build.align + 1);
   for (int v : a.build.stars) s += std::to_string(v);
-  return s + std::to_string(a.build.voice) + ":" + a.name + "]";
+  s += std::to_string(a.build.voice) + ":";
+  for (int i = 0; i < kThiefSkills; ++i) s += (i ? "," : "") + std::to_string(a.build.thief[i]);
+  auto spells = [&](const std::vector<std::string>& v) {
+    std::string t;
+    for (const auto& x : v) t += (t.empty() ? "" : ".") + std::string(x.compare(0, 4, "SPWI") == 0 ? "W" : "P") + x.substr(4);
+    return t;
+  };
+  return s + "/" + spells(a.build.known) + "/" + spells(a.build.memorised) + ":" + a.name + "]";
 }
 
 // The line comes from another player's PC: false for anything that is not whole and in range (the race and the point buy
@@ -304,7 +422,7 @@ inline bool ReadAnnouncement(const std::string& line, int files, Announcement* o
   if (at == std::string::npos || end == std::string::npos || end < at) return false;
   at += sizeof(kAnnounceMark) - 1;
   std::vector<std::string> c;
-  while (c.size() < 7) {
+  while (c.size() < 8) {
     const size_t b = line.find(':', at);
     if (b == std::string::npos || b > end) return false;
     c.push_back(line.substr(at, b - at));
@@ -338,8 +456,35 @@ inline bool ReadAnnouncement(const std::string& line, int files, Announcement* o
   a.build.align = c[6][0] - '1';
   for (int i = 0; i < kSkills; ++i) a.build.stars[i] = c[6][1 + i] - '0';
   a.build.voice = c[6][1 + kSkills] - '0';
+  if (n != kAbilities) return false;
+  // the thief's points and the spells
+  std::vector<std::string> part;
+  for (size_t p = 0;;) {
+    const size_t q = c[7].find('/', p);
+    part.push_back(c[7].substr(p, q == std::string::npos ? std::string::npos : q - p));
+    if (q == std::string::npos) break;
+    p = q + 1;
+  }
+  if (part.size() != 3) return false;
+  std::istringstream thief(part[0]);
+  n = 0;
+  while (std::getline(thief, t, ',')) {
+    if (n >= kThiefSkills || !number(t, 10, kThiefPoints, &v)) return false;
+    a.build.thief[n++] = static_cast<int>(v);
+  }
+  if (n != kThiefSkills) return false;
+  auto spells = [&](const std::string& list, std::vector<std::string>* out, size_t most) {
+    std::istringstream in(list);
+    for (std::string x; std::getline(in, x, '.');) {
+      if (x.size() != 4 || (x[0] != 'W' && x[0] != 'P') || x.find_first_not_of("0123456789", 1) != std::string::npos) return false;
+      out->push_back((x[0] == 'W' ? "SPWI" : "SPPR") + x.substr(1));
+      if (out->size() > most) return false;
+    }
+    return true;
+  };
+  if (!spells(part[1], &a.build.known, 16) || !spells(part[2], &a.build.memorised, 16)) return false;
   a.name = CleanName(line.substr(at, end - at));
-  if (n != kAbilities || a.name.empty()) return false;
+  if (a.name.empty()) return false;
   *out = a;
   return true;
 }

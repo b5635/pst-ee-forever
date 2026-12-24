@@ -37,7 +37,7 @@ inline std::string PanelLua(const std::vector<Race>& races, bool voices = false)
   m += R"LUA(-- everything as it is before the first step
 function pstfCgStart()
 	local t = {done = 0, screen = '', about = 0, picked = {}, race = 1, cls = 1, align = 5, voice = pstfCgNoVoice,
-		bought = {0, 0, 0, 0, 0, 0}, stars = {0, 0, 0, 0, 0}, msg = ''}
+		bought = {0, 0, 0, 0, 0, 0}, stars = {0, 0, 0, 0, 0}, thief = {0, 0, 0, 0}, known = {}, mem = {}, keeps = {}, msg = ''}
 	if pstfCgHaveVoices and pstfCgRaces and pstfCgRaces[1] then t.voice = pstfCgRaces[1].woman and pstfCgMen + 1 or 1 end
 	return t
 end
@@ -63,6 +63,15 @@ end
   m += "}\n";
   m += "pstfCgSkills = " + list(kSkills, [](int i) { return std::string("'") + kSkillFacts[i].key + "'"; }) + "\n";
   m += "pstfCgAligns = " + list(9, [](int i) { return std::string("'") + kAlignmentKeys[i] + "'"; }) + "\n";
+  // kStartLevel's thief points and spells (chargen_rules.h): the known spells a mage picks per level, a priest's wisdom bonus per score
+  m += "pstfCgThief = { points = " + std::to_string(kThiefPoints) + ", step = " + std::to_string(kThiefStep) + ", keys = " +
+       list(kThiefSkills, [](int i) { return std::string("'") + kThiefKeys[i] + "'"; }) + " }\n";
+  m += "pstfCgKnownMost = " + list(kClasses, [&](int c) {
+         const auto k = KnownMost(static_cast<Class>(c));
+         return list(kSpellLevels, [&](int l) { return std::to_string(k[l]); });
+       }) + "\n";
+  m += "pstfCgWisBonus = " + list(kFinalMax + 1, [&](int w) { return "{" + std::to_string(PriestBonus(w, 1)) + ", " + std::to_string(PriestBonus(w, 2)) + "}"; }) +
+       " -- [wisdom + 1]\n";
   m += "pstfCgSkillRules = " + list(kClasses, [&](int c) {
          const SkillRule& r = SkillsOf(static_cast<Class>(c));
          return "{ points = " + std::to_string(r.points) + ", most = " + list(kSkills, [&](int i) { return std::to_string(r.most[i]); }) + " }";
@@ -101,6 +110,31 @@ function pstfCgClassOk(c)
 	return c < 3 or pstfCgRace().casts -- mage and priest
 end
 function pstfCgVoiceOk(v) return pstfCgHaveVoices and v >= 1 and v <= pstfCgVoices end
+-- a thief's points (multiples of pstfCgThief.step), the class's only
+function pstfCgThiefLeft()
+	if pstfCg.cls ~= 2 then return 0 end
+	local used = 0
+	for i = 1, #pstfCgThief.keys do used = used + pstfCg.thief[i] end
+	return pstfCgThief.points - used
+end
+function pstfCgThiefMore(i) if pstfCgThiefLeft() >= pstfCgThief.step then pstfCg.thief[i] = pstfCg.thief[i] + pstfCgThief.step end end
+function pstfCgThiefLess(i) if pstfCg.thief[i] >= pstfCgThief.step then pstfCg.thief[i] = pstfCg.thief[i] - pstfCgThief.step end end
+-- spells: known (a mage's picks) and mem (one entry per memorised copy), resrefs; the level is the fifth letter (SPWI107 -> 1)
+function pstfCgSpellLevel(res) return tonumber(string.sub(res, 5, 5)) or 0 end
+function pstfCgCount(list, level)
+	local n = 0
+	for _, r in ipairs(list) do if pstfCgSpellLevel(r) == level then n = n + 1 end end
+	return n
+end
+function pstfCgSlots(level)
+	if pstfCg.cls == 3 then return level == 1 and 2 or 1 end
+	if pstfCg.cls ~= 4 then return 0 end
+	local w = pstfCgWisBonus[pstfCgFinal(5) + 1] or {0, 0}
+	return (level == 1 and 2 or 1) + w[level]
+end
+function pstfCgKnownLeft(level) return pstfCgKnownMost[pstfCg.cls][level] - pstfCgCount(pstfCg.known, level) end
+function pstfCgMemLeft(level) return pstfCgSlots(level) - pstfCgCount(pstfCg.mem, level) end
+function pstfCgSpellsLeft() return pstfCgKnownLeft(1) + pstfCgKnownLeft(2) + pstfCgMemLeft(1) + pstfCgMemLeft(2) end
 function pstfCgAlignOk(a) return pstfCg.cls ~= 2 or a > 3 end
 -- a choice that rules out a later one puts that one back
 function pstfCgPick(key, v)
@@ -117,7 +151,7 @@ function pstfCgPick(key, v)
 		if pstfCgRace().woman ~= was.woman and pstfCg.voice ~= pstfCgNoVoice then pstfCg.voice = pstfCgRace().woman and pstfCgMen + 1 or 1 end
 	end
 	if not pstfCgClassOk(pstfCg.cls) then pstfCg.cls = 1 end
-	if pstfCg.cls ~= before then pstfCg.stars = {0, 0, 0, 0, 0} end
+	if pstfCg.cls ~= before then pstfCg.stars, pstfCg.thief, pstfCg.known, pstfCg.mem = {0, 0, 0, 0, 0}, {0, 0, 0, 0}, {}, {} end
 	if not pstfCgAlignOk(pstfCg.align) then pstfCg.align = 5 end
 end
 -- what is still wrong, and the step it belongs to
@@ -128,6 +162,8 @@ function pstfCgProblem()
 	if pstfCgLeft() > 0 then return 'points_left', 4 end
 	if pstfCgFinal(pstfCgPrime[pstfCg.cls]) < 9 then return 'prime', 4 end
 	if pstfCgStarsLeft() > 0 then return 'stars_left', 5 end
+	if pstfCgThiefLeft() > 0 then return 'thief_left', 5 end
+	if pstfCgSpellsLeft() > 0 then return 'spells_left', 5 end
 	if string.find(pstfCgName, '%S') == nil then return 'no_name', 7 end
 	return '', 0
 end
@@ -156,7 +192,8 @@ function mpOnChatMessage(message)
 	if kind == 'custom' then Infinity_SendChatMessage(pstfTx('cg.custom_announce') .. ' ' .. line, true)
 	else Infinity_SendChatMessage(pstfTx('cg.announce', name) .. ' ' .. line, true) end
 end
--- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9]. A guest's
+-- PSTF_CgCreate, and the other players are told: race id, class, face, name, six bought[, alignment, five stars, voice 0..9, thief points,
+-- known spells, memorised spells (each a list with commas)]. A guest's
 -- game can't make a creature: it asks the host's (PSTF_CgAsk), and the second answer is true then.
 function pstfCgMake(...)
 	local a = {...}
@@ -175,7 +212,8 @@ function pstfCgCreate()
 	if pstfCgProblem() ~= '' then return end
 	local b, s = pstfCg.bought, pstfCg.stars
 	local name = pstfCgName
-	local why, asked = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice)
+	local why, asked = pstfCgMake(pstfCgRace().id, pstfCg.cls, pstfCgRace().faceNo, pstfCgName, b[1], b[2], b[3], b[4], b[5], b[6], pstfCg.align, s[1], s[2], s[3], s[4], s[5], pstfCg.voice % pstfCgNoVoice,
+		table.concat(pstfCg.thief, ','), table.concat(pstfCg.known, ','), table.concat(pstfCg.mem, ','))
 	if why ~= '' then
 		pstfCg.msg = pstfTx('cg.' .. why)
 		return

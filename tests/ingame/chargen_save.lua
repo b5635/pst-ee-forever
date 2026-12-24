@@ -3,7 +3,6 @@
 -- second, started from that save, finds the same name, face and abilities in the party. The Barbarian where his art is here (with
 -- the hammer in hand: his animation set must come back too), else a tiefling.
 -- Run: tools\mp\test_chargen_save.ps1 (it deletes the save it made).
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local f, step, at = 0, 0, 0
 local function finish(m) PSTF_Note('chargen_save: ' .. m) pstfDlgTest = nil end
 local function look(id)
@@ -25,7 +24,7 @@ function pstfDlgTest()
 		end
 		local why
 		if barb then
-			why = PSTF_CgCreate('barbarian', 1, 11, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 0, 2, 0, 2, 0, 4)
+			why = PSTF_CgCreate('barbarian', 1, 11, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, 4)
 		else
 			why = PSTF_CgCreate('tiefling_f', 1, 2, 'Kaelith Moor', 9, 9, 3, 0, 0, 0)
 		end

@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -49,8 +51,6 @@ namespace {
 constexpr uint32_t kGiveUpTicks = 150;  // world ticks a step may take (10 s at 15 a second)
 
 constexpr uint64_t kAnnounceMs = 500;   // the chat line gets this much of a lead over the creature
-constexpr uint64_t kLevelStepMs = 500;  // Level Up as part of the making: one step this often
-constexpr int kLevelTries = 120;        // steps (a minute on another screen) before the player is only told to press Level Up
 
 enum class Step { Idle, Announced, Spawning, Joining };
 
@@ -61,7 +61,6 @@ struct VoiceLine {
 struct Guest {  // announced by the host, not seen here yet
   std::string script, name;
   uint32_t since;
-  bool mine = false;  // the one this PC asked for: its Level Up opens here
 };
 
 struct State {
@@ -96,12 +95,6 @@ struct State {
   std::string cry;                           // the last one's file
   std::array<uint32_t, kClasses> xp{};       // experience of kStartLevel per class (XPLEVEL.2DA)
   int customized = 0;                        // Customize screen changes so far
-  bool mine = false;                         // the character on its way was made on this PC (not the host's for a guest)
-  std::string asked;                         // a guest: the name of the character it asked the host for
-  int32_t level_id = -1;                     // our new character, whose Level Up opens as part of its making; -1 = none
-  uint32_t level_since = 0;                  // world time it joined
-  uint64_t level_next = 0;                   // ms of the next step
-  int level_tries = 0;
 } g;
 
 std::wstring GameDir() {
@@ -212,49 +205,10 @@ void Say(const std::string& text) {
   engine::LuaDoString(("Infinity_DisplayString(" + LuaText(text) + ")").c_str());
 }
 
-// Level Up as part of the making: once our new character has joined, the record screen opens on it and the engine's own Level Up
-// starts (pstfCgLevelStep), so the player picks its skills, proficiencies, hit points and spells there and then, and it is at
-// kStartLevel when that screen is done. Only on the PC whose player made it: a guest's character, made by the host's game, has its
-// Level Up open on the guest's PC. If it cannot open (another screen for a minute, the Level Up button not there), the player is
-// told to press Level Up on the record screen, as before.
-void StartLevelUp(int32_t id, const std::string& name) {
-  g.level_id = id;
-  g.level_since = Now();
-  g.level_next = GetTickCount64() + 2 * kLevelStepMs;
-  g.level_tries = 0;
-  Log("chargen: %s (id %X): Level Up opens as part of the making", name.c_str(), static_cast<unsigned>(id));
-}
-
-void LevelDone(bool open, const char* why) {
-  if (g.level_id < 0) return;
-  const std::string name = engine::OwnName(g.level_id);
-  Log("chargen: %s (id %X): Level Up %s", name.c_str(), static_cast<unsigned>(g.level_id), open ? "opened" : (std::string("NOT opened: ") + why).c_str());
-  if (!open && *why) Say(Txf(T::cg_level_up, {name, std::to_string(kStartLevel)}));
-  g.level_id = -1;
-}
-
-void LevelUp() {
-  if (g.level_id < 0) return;
-  const uint64_t ms = GetTickCount64();
-  if (ms < g.level_next) return;
-  g.level_next = ms + kLevelStepMs;
-  const auto party = engine::PartyIds();
-  const auto at = std::find(party.begin(), party.end(), g.level_id);
-  if (at == party.end() || Now() < g.level_since) {  // it left, or another game was loaded
-    Log("chargen: id %X is no longer in the party: no Level Up", static_cast<unsigned>(g.level_id));
-    g.level_id = -1;
-    return;
-  }
-  if (engine::DialogActive() || engine::CutsceneMode()) return;  // after the talk or the cutscene
-  if (++g.level_tries > kLevelTries) return LevelDone(false, "the record screen did not come");
-  engine::LuaDoString(("pstfCgLevelStep(" + std::to_string(g.level_id) + "," + std::to_string(at - party.begin()) + ")").c_str());
-}
-
 void Finish(bool ok, const char* what) {
   g.last = ok ? "joined" : std::string("failed: ") + what;
   Log("chargen: %s (%s, id %X): %s", g.name.c_str(), g.script.c_str(), static_cast<unsigned>(g.id), g.last.c_str());
   Say(ok ? Txf(T::cg_joined, {g.name}) : Txf(T::cg_failed, {g.name}));
-  if (ok && g.mine) StartLevelUp(g.id, g.name);
   g.step = Step::Idle;
   g.made += ok;
 }
@@ -267,11 +221,10 @@ void NameGuests(uint32_t now) {
     const auto s = std::find_if(sprites.begin(), sprites.end(),
                                 [&](const auto& x) { return _stricmp(engine::ScriptName(x.id).c_str(), w.script.c_str()) == 0; });
     const bool here = s != sprites.end();
-    if (here) {
+    if (here)
       Log("chargen: %s is here (id %X), name %s", w.name.c_str(), static_cast<unsigned>(s->id),
           engine::SetOwnName(s->id, w.name) ? "set" : "NOT set");
-      if (w.mine) StartLevelUp(s->id, w.name);
-    } else if (now >= w.since && now - w.since <= kGiveUpTicks) {
+    else if (now >= w.since && now - w.since <= kGiveUpTicks) {
       ++i;
       continue;
     } else
@@ -307,7 +260,6 @@ void Tick(uint64_t) {
   const uint32_t now = Now();
   Arrive();
   NameGuests(now);
-  LevelUp();
   DressHeroes();
   CryOut();
   if (g.step == Step::Idle) return;
@@ -359,9 +311,8 @@ const char* Valid(const std::string& race, int cls, int face, const std::string&
 }
 
 // "" = on its way, otherwise the text key of the reason.
-// `mine`: made for this PC's player (its Level Up opens here), not the host making a guest's.
 const char* Create(const std::string& race, int cls, int face, const std::string& typed, const Build& build, bool announce,
-                   std::string* line, bool mine) {
+                   std::string* line) {
   if (g.step != Step::Idle) return "busy";
   if (const char* why = Valid(race, cls, face, typed, build); *why) return why;
   const auto r = std::find_if(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == race; });
@@ -379,7 +330,6 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   g.name = name;
   g.script = ScriptOf(a.script);
   g.id = -1;
-  g.mine = mine;
   // Not always the first free one: a guest may have read that file in an earlier game of its session.
   int n = static_cast<int>((a.script * 2654435761u) >> 24) % kCreFiles, tries = 0;
   while (tries < kCreFiles && g.used[n]) n = (n + 1) % kCreFiles, ++tries;
@@ -396,10 +346,13 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   }
   g.spawn = std::string("CreateCreature(\"") + CreName(n) + "\",[" + std::to_string(at.x + 40) + "." + std::to_string(at.y) + "],0)";
   g.last = "on the way";
-  Log("chargen: %s: %s, class %d, face %s, bought %d,%d,%d,%d,%d,%d, voice %d, %u XP (level %d after Level Up), script name %s, file %s%s",
+  std::string spells;
+  for (const auto& k : build.known) spells += (spells.empty() ? "knows " : ",") + k;
+  for (size_t i = 0; i < build.memorised.size(); ++i) spells += (i ? "," : (spells.empty() ? "memorised " : ", memorised ")) + build.memorised[i];
+  Log("chargen: %s: %s, class %d, face %s, bought %d,%d,%d,%d,%d,%d, voice %d, level %d (%u XP), thief %d,%d,%d,%d%s%s, script name %s, file %s%s",
       name.c_str(), race.c_str(), cls, kFaces[face - 1].code, build.bought[0], build.bought[1], build.bought[2], build.bought[3],
-      build.bought[4], build.bought[5], build.voice, static_cast<unsigned>(xp), kStartLevel, g.script.c_str(), CreName(n).c_str(),
-      announce ? ", announced to the other players" : "");
+      build.bought[4], build.bought[5], build.voice, kStartLevel, static_cast<unsigned>(xp), build.thief[0], build.thief[1], build.thief[2],
+      build.thief[3], spells.empty() ? "" : ", ", spells.c_str(), g.script.c_str(), CreName(n).c_str(), announce ? ", announced to the other players" : "");
   if (announce) {
     *line = Announce(a);
     g.due = GetTickCount64() + kAnnounceMs;
@@ -482,7 +435,7 @@ Reply Receive(const std::string& line, bool hosting) {
     Announcement a;
     if (!ReadAsk(line, &a)) return Log("chargen: a guest's character that does not read: ignored"), out;
     std::string said;
-    const char* why = Create(a.race, static_cast<int>(a.build.cls) + 1, a.face, a.name, a.build, true, &said, false);
+    const char* why = Create(a.race, static_cast<int>(a.build.cls) + 1, a.face, a.name, a.build, true, &said);
     Log("chargen: a guest asks for %s (%s): %s", a.name.c_str(), a.race.c_str(), *why ? why : "on the way");
     out.line = said, out.name = a.name, out.why = why;
     return out;
@@ -528,26 +481,46 @@ Reply Receive(const std::string& line, bool hosting) {
       CreName(a.file).c_str(), ok ? "written" : "NOT written",
       g.used[a.file] ? "; this session has read that file before, so the old character may show" : "");
   g.used[a.file] = true;
-  const bool mine = !g.asked.empty() && a.name == g.asked;  // the host made the one this PC asked for
-  if (mine) g.asked.clear();
-  g.guests.push_back({script, a.name, Now(), mine});
+  g.guests.push_back({script, a.name, Now()});
+  return out;
+}
+
+// A list of words from one Lua argument, split at commas ("" = none).
+std::vector<std::string> Words(const std::string& s) {
+  std::vector<std::string> out;
+  std::istringstream in(s);
+  for (std::string w; std::getline(in, w, ',');)
+    if (!w.empty()) out.push_back(w);
   return out;
 }
 
 // PSTF_CgCreate(race id, class 1..4, face 1..16, name, str, dex, con, int, wis, cha bought[, other players: 1[, alignment 1..9,
-// five stars, voice 0..9]]) (without the stars they are spent for you) -> "" or the reason's text key, the chat line that has to go to the other players now ("" = none).
+// five stars, voice 0..9[, thief points "locks,pockets,traps,stealth", known spells "SPWI107,..", memorised spells "SPWI107,.."]]])
+// (what is left out is spent for you) -> "" or the reason's text key, the chat line that has to go to the other players now ("" = none).
 Build BuildArgs(engine::LuaState* L) {
   Build b;
   const int cls = static_cast<int>(engine::LuaNumberArg(L, 2, 0));
   if (cls >= 1 && cls <= kClasses) b.cls = static_cast<Class>(cls - 1);
   for (int a = 0; a < kAbilities; ++a) b.bought[a] = static_cast<int>(engine::LuaNumberArg(L, 5 + a, 0));
   const int align = static_cast<int>(engine::LuaNumberArg(L, 12, 0));
+  const std::string thief = engine::LuaStringArg(L, 19);
   if (align) {
     b.align = align - 1;
     for (int i = 0; i < kSkills; ++i) b.stars[i] = static_cast<int>(engine::LuaNumberArg(L, 13 + i, 0));
     b.voice = std::clamp(static_cast<int>(engine::LuaNumberArg(L, 18, 0)), 0, kVoiceCount);
   } else {
     FillStars(&b);
+  }
+  if (!thief.empty()) {
+    const auto w = Words(thief);
+    for (int i = 0; i < kThiefSkills && i < static_cast<int>(w.size()); ++i) b.thief[i] = std::atoi(w[i].c_str());
+    b.known = Words(engine::LuaStringArg(L, 20));
+    b.memorised = Words(engine::LuaStringArg(L, 21));
+  } else {
+    FillThief(&b);
+    const std::string race = engine::LuaStringArg(L, 1);
+    const auto r = std::find_if(g.all.begin(), g.all.end(), [&](const Race& x) { return x.id == race; });
+    if (r != g.all.end()) FillSpells(&b, *r);
   }
   return b;
 }
@@ -556,7 +529,7 @@ int __cdecl LuaCreate(engine::LuaState* L) {
   const Build b = BuildArgs(L);
   std::string line;
   const char* why = Create(engine::LuaStringArg(L, 1), static_cast<int>(engine::LuaNumberArg(L, 2, 0)), static_cast<int>(engine::LuaNumberArg(L, 3, 0)),
-                           engine::LuaStringArg(L, 4), b, engine::LuaNumberArg(L, 11, 0) != 0, &line, true);
+                           engine::LuaStringArg(L, 4), b, engine::LuaNumberArg(L, 11, 0) != 0, &line);
   if (*why) Log("chargen: not made: %s", why);
   engine::LuaPushString(L, why);
   engine::LuaPushString(L, line.c_str());
@@ -573,7 +546,6 @@ int __cdecl LuaAsk(engine::LuaState* L) {
   a.name = CleanName(engine::LuaStringArg(L, 4));
   const char* why = Valid(a.race, static_cast<int>(engine::LuaNumberArg(L, 2, 0)), a.face, a.name, a.build);
   const std::string line = *why ? "" : Ask(a);
-  if (!*why) g.asked = a.name;
   Log("chargen: %s asked of the host: %s", a.name.c_str(), *why ? why : "sent");
   engine::LuaPushString(L, why);
   engine::LuaPushString(L, line.c_str());
@@ -672,11 +644,24 @@ int __cdecl LuaSheet(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_CgLevel(1|0[, why]): pstfCgLevelStep's answer: the Level Up of the new character opened, or it cannot ("" = say nothing).
-int __cdecl LuaLevel(engine::LuaState* L) {
-  const std::string why = engine::LuaStringArg(L, 2);
-  LevelDone(engine::LuaNumberArg(L, 1, 0) != 0, why.c_str());
-  return 0;
+// PSTF_CgSpells() -> "RES,level,name text,description text;.." of the first and second level spells a new character can have that are
+// in this game (kWizardSpells, kPriestSpells): the creation screen's lists.
+int __cdecl LuaSpells(engine::LuaState* L) {
+  static std::string list;
+  if (list.empty() && g.res) {
+    auto add = [&](const char* res) {
+      const std::vector<uint8_t> f = g.res->Read(res, kResSpl);
+      if (f.size() < 0x54 || std::memcmp(f.data(), "SPL ", 4) != 0) return;
+      auto u32 = [&](size_t at) { return static_cast<uint32_t>(f[at] | f[at + 1] << 8 | f[at + 2] << 16 | static_cast<uint32_t>(f[at + 3]) << 24); };
+      list += std::string(res) + "," + std::to_string(SpellLevel(res)) + "," + std::to_string(static_cast<int32_t>(u32(0x08))) + "," +
+              std::to_string(static_cast<int32_t>(u32(0x50))) + ";";
+    };
+    for (const char* x : kWizardSpells) add(x);
+    for (const char* x : kPriestSpells) add(x);
+    Log("chargen: spells a new character can have: %s", list.c_str());
+  }
+  engine::LuaPushString(L, list.c_str());
+  return 1;
 }
 
 // PSTF_CgWait(1|0): a finished character waits for the next game, or no longer.
@@ -841,7 +826,7 @@ bool InstallChargen(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_CgCustomize", &LuaCustomize);
   dev::AddLuaFunction("PSTF_CgAsk", &LuaAsk);
   dev::AddLuaFunction("PSTF_CgCustomAsk", &LuaCustomAsk);
-  dev::AddLuaFunction("PSTF_CgLevel", &LuaLevel);
+  dev::AddLuaFunction("PSTF_CgSpells", &LuaSpells);
   engine::AddMenuTransform(&Transform);
   // The screen offers the heroes only; the other bodies stay for the host's own calls and the tests.
   std::vector<Race> offered;

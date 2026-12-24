@@ -5,7 +5,6 @@
 -- Run: tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0','dev.starting_gear=1' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hero.lua
 --   -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='700'} -Until 'hero: ok|TEST FAIL' -Close }
 -- Which hero: the line "pstfHero = 'warlock'" in front of the file; the Barbarian without it (tools\mp\test_heroes.ps1 runs all eight).
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
 	necromancer = { 'N', 'NEC', 13 }, paladin = { 'P', 'PAL', 14 }, sorceress = { 'C', 'SOR', 15, 1 }, warlock = { 'W', 'WRL', 16 } })[pstfHero or 'barbarian']
 H = { id = pstfHero or 'barbarian', letter = H[1], code = H[2], face = H[3], voice = H[4] and 7 or 4, says = H[4] and 'FEMALE2' or 'MALE4' }
@@ -56,18 +55,19 @@ local steps = {
 		check(pstfCg.stars[2] == 1, 'a click on + gave ' .. pstfCg.stars[2] .. ' in axes')
 		pstfCgMore(2) pstfCgMore(2)
 		check(pstfCg.stars[2] == 2, 'more than two in axes')
-		pstfCgMore(4) pstfCgMore(1)
+		pstfCgMore(4) pstfCgMore(1) pstfCgMore(5) -- a fighter made at level 3 has five
 		listDone()
 	end },
 	{ 50, function() hub(5) end },
-	{ 50, function() for _ = 1, row - 1 do pstfCgTurn(1) end end },
-	{ 30, function() check(pstfCgRace().id == H.id and pstfCgRace().faceNo == H.face, 'the arrows show ' .. pstfCgRace().id) check((pstfCg.voice > 5) == (H.voice > 5), 'starts with voice ' .. pstfCg.voice) on(536, 694, 366, 649) end },
-	{ 50, function() check(pstfCg.screen == 'voice', 'after the look: ' .. pstfCg.screen) list(H.voice) end },
+	-- the look and the voice on one screen, Customize's
+	{ 50, function() check(pstfCu.creating, 'Appearance is not the Customize screen') for _ = 1, row - 1 do pstfCuTurn(1) end end },
+	{ 30, function() check(pstfCuLook().id == H.id and pstfCuLook().faceNo == H.face, 'the arrows show ' .. pstfCuLook().id) check((pstfCu.voice > 5) == (H.voice > 5), 'starts with voice ' .. pstfCu.voice) list(H.voice) end },
 	{ 25, function()
-		check(pstfCg.voice == H.voice, 'voice ' .. pstfCg.voice)
+		check(pstfCu.voice == H.voice, 'voice ' .. pstfCu.voice)
 		check(heard(H.says), 'a click on a voice played nothing')
 		listDone()
 	end },
+	{ 30, function() check(pstfCgRace().id == H.id and pstfCg.voice == H.voice and pstfCg.done == 5, 'kept ' .. pstfCgRace().id .. ' voice ' .. pstfCg.voice) end },
 	{ 50, function() hub(6) end },
 	{ 50, function() pstfCgName = 'Bul-Kathos' end },
 	{ 50, function() on(460, 270, 328, 211) end },

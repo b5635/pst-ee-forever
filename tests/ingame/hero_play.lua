@@ -3,7 +3,6 @@
 -- Each must play its own picture sequence, and the spoken lines must come with an order.
 -- Run as hero.lua, with -Until 'hero_play: ok|TEST FAIL'.
 -- Which hero: the line "pstfHero = 'warlock'" in front of the file; the Barbarian without it (tools\mp\test_heroes.ps1 runs all eight).
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
 	necromancer = { 'N', 'NEC', 13 }, paladin = { 'P', 'PAL', 14 }, sorceress = { 'C', 'SOR', 15, 1 }, warlock = { 'W', 'WRL', 16 } })[pstfHero or 'barbarian']
 H = { id = pstfHero or 'barbarian', letter = H[1], code = H[2], face = H[3], voice = H[4] and 7 or 4, says = H[4] and 'FEMALE2' or 'MALE4' }
@@ -36,7 +35,7 @@ local function swing(slot, set)
 end
 local steps = {
 	{ 300, 'join', function()
-		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 0, 2, 0, 2, 0, H.voice)
+		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, H.voice)
 		if why ~= '' then fail('refused: ' .. why) end
 	end, function()
 		local last, i = PSTF_CgState()

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Character maker: the new character as a CRE V1.0 file (IESDP file_formats/ie_formats/cre_v1.htm), built from nothing;
-// no game file is copied. Pure: tests/unit/test_chargen.cpp. A first level character: the class's full hit die, THAC0
-// 20, the first column of SAVEWAR/SAVEROG/SAVEWIZ/SAVEPRS.2DA, with the experience of kStartLevel (the engine's Level Up does the rest). Its name is not in the file (a CRE only holds string numbers):
+// no game file is copied. Pure: tests/unit/test_chargen.cpp. A character of kStartLevel, made there as Baldur's Gate II makes one:
+// the class's full hit die for the first level and an average roll for each later one, THAC0 and saves of that level (THAC0.2DA,
+// SAVEWAR/SAVEROG/SAVEWIZ/SAVEPRS.2DA, AD&D's numbers), the experience of the level, a thief's skill points and a caster's spells;
+// the engine's Level Up only comes at the next level. Its name is not in the file (a CRE only holds string numbers):
 // with -1 there the engine shows the creature's own name text, which the module sets after the spawn.
 #pragma once
 #include <algorithm>
@@ -26,41 +28,50 @@ inline std::string CreName(int n) {
 inline constexpr char kScriptPrefix[] = "PFCG_";   // script names of our characters start so
 constexpr size_t kCreHeader = 0x2D4, kCreKnown = 12, kCreInfo = 17 * 16, kCreMem = 12, kCreItem = 20, kCreItems = 7,
                  kCreEffect = 264, kCreSlots = 80;
-constexpr int kMostKnown = 6, kMostMemorised = 4;
+constexpr int kMostKnown = 16, kMostMemorised = 12;
 constexpr size_t kCreSize = kCreHeader + kCreKnown * kMostKnown + kCreInfo + kCreMem * kMostMemorised + kCreItem * kCreItems + kCreEffect * kSkills +
                             kCreSlots;  // the same for every build
 
 struct ClassFacts {
-  uint8_t ids, hp;                  // CLASS.IDS, full hit die (HPWAR/HPROG/HPWIZ/HPPRS.2DA)
-  uint8_t saves[5];                 // death, wands, polymorph, breath, spells
+  uint8_t ids, hp, roll;            // CLASS.IDS, full hit die (HPWAR/HPROG/HPWIZ/HPPRS.2DA), its average roll (rounded up)
+  uint8_t thac0;                    // at kStartLevel
+  uint8_t saves[5];                 // at kStartLevel: death, wands, polymorph, breath, spells
   const char* weapon;               // what it starts with ([dev] starting_gear)
 };
 inline const ClassFacts& FactsOf(Class c) {
-  static const ClassFacts k[] = {{2, 10, {14, 16, 15, 17, 17}, "AX"},
-                                 {4, 6, {13, 14, 12, 16, 15}, "KNIFE"},
-                                 {1, 4, {14, 11, 13, 15, 12}, "KNIFE"},
-                                 {3, 8, {10, 14, 13, 16, 15}, "CLUB"}};
+  static const ClassFacts k[] = {{2, 10, 6, 18, {13, 15, 14, 16, 16}, "AX"},
+                                 {4, 6, 4, 19, {13, 14, 12, 16, 15}, "KNIFE"},
+                                 {1, 4, 3, 20, {14, 11, 13, 15, 12}, "KNIFE"},
+                                 {3, 8, 5, 20, {10, 14, 13, 16, 15}, "CLUB"}};
   return k[static_cast<int>(c)];
 }
+// Hit points at kStartLevel, before constitution (the engine adds that).
+inline int StartHp(Class c) { return FactsOf(c).hp + (kStartLevel - 1) * FactsOf(c).roll; }
 
-// What a caster starts with. A mage knows and has memorised Magic Missile. A priest knows every first level priest spell, as Grace
-// does and as the engine adds the later levels' (CGameSprite::AddNewSpellsPriest, lin 5445C0), and has memorised one, plus the
-// first level spells wisdom adds (MXSPLPRS.2DA, MXSPLWIS.2DA), in the order below.
-inline int PriestBonus(int wisdom) { return wisdom < 13 ? 0 : wisdom < 14 ? 1 : wisdom < 19 ? 2 : 3; }  // to 22; more can't be bought
+// What a caster starts with: a mage the spells picked to know and to memorise; a priest knows every priest spell of the first two
+// levels and memorises the ones picked.
 struct StartSpells {
-  int kind = -1, slots = 0, with_bonus = 0;  // 0 priest, 1 wizard
-  std::vector<const char*> known, memorised;
+  int kind = -1;  // 0 priest, 1 wizard
+  std::array<int, kSpellLevels> base{}, slots{};  // the class's slots; with wisdom's (CRE: memorisable, memorisable after effects)
+  std::vector<std::string> known, memorised;      // memorised: first level ones first
 };
 inline StartSpells SpellsOf(const Build& b, const Race& r) {
-  if (b.cls == Class::Mage) return {1, 1, 1, {"SPWI107"}, {"SPWI107"}};
-  if (b.cls != Class::Priest) return {};
-  StartSpells s{0, 1, 1 + PriestBonus(Final(b, r, kWis)), {"SPPR101", "SPPR102", "SPPR103", "SPPR104", "SPPR105", "SPPR106"}, {}};
-  static const char* const kFirst[kMostMemorised] = {"SPPR102", "SPPR101", "SPPR102", "SPPR103"};  // Cure Light Wounds, Blessing, Curse
-  s.memorised.assign(kFirst, kFirst + s.with_bonus);
+  if (!Casts(b.cls)) return {};
+  StartSpells s;
+  s.kind = b.cls == Class::Mage ? 1 : 0;
+  s.slots = SlotsOf(b, r);
+  s.base = {2, 1};
+  if (b.cls == Class::Mage) s.known = b.known;
+  else s.known.assign(std::begin(kPriestSpells), std::end(kPriestSpells));
+  for (int lv = 1; lv <= kSpellLevels; ++lv)
+    for (const auto& m : b.memorised)
+      if (SpellLevel(m) == lv) s.memorised.push_back(m);
+  if (s.known.size() > static_cast<size_t>(kMostKnown)) s.known.resize(kMostKnown);
+  if (s.memorised.size() > static_cast<size_t>(kMostMemorised)) s.memorised.resize(kMostMemorised);
   return s;
 }
 
-// `xp` = the experience it starts with (kStartLevel's, XpForLevel): the engine's Level Up takes it there. `gear` = one of each weapon its class can use.
+// `xp` = the experience it starts with (kStartLevel's, XpForLevel). `gear` = one of each weapon its class can use.
 inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& face, const std::string& script_name, uint32_t xp = 0, bool gear = false) {
   std::vector<uint8_t> f(kCreSize, 0);
   auto u8 = [&](size_t at, int v) { f[at] = static_cast<uint8_t>(v); };
@@ -72,7 +83,7 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
   text(0, "CRE V1.0", 8);
   u32(0x08, 0xFFFFFFFF), u32(0x0C, 0xFFFFFFFF);  // names
   u32(0x18, xp);
-  u16(0x24, c.hp), u16(0x26, c.hp);
+  u16(0x24, StartHp(b.cls)), u16(0x26, StartHp(b.cls));
   const bool hero = HeroOf(BodyOf(static_cast<int>(r.anim))) >= 0;
   u32(0x28, r.anim);
   for (int i = 0; i < 7; ++i) u8(0x2C + i, r.colours[i]);
@@ -80,12 +91,13 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
   text(0x34, std::string("AMP") + (std::strcmp(face.code, "NAM1") ? face.code : "NM1"), 8);
   text(0x3C, std::string("WMP") + face.code, 8);
   u16(0x46, 10), u16(0x48, 10);  // armour class
-  u8(0x52, 20), u8(0x53, 1);     // THAC0, attacks
+  u8(0x52, c.thac0), u8(0x53, 1);  // THAC0, attacks
   for (int i = 0; i < 5; ++i) u8(0x54 + i, c.saves[i]);
+  for (int i = 0; i < kThiefSkills; ++i) u8(kThiefAt[i], b.cls == Class::Thief ? b.thief[i] : 0);
   for (int i = 0; i < 100; ++i) u32(0xA4 + 4 * i, 0xFFFFFFFF);  // no voice lines
   if (b.voice >= 1 && b.voice <= kVoiceCount)
     for (int slot : kVoiceSlots) u32(0xA4 + 4 * slot, kVoiceText + (b.voice - 1) * kSoundSlots + slot);
-  for (int i = 0; i < 3; ++i) u8(0x234 + i, 1);                 // levels
+  u8(0x234, kStartLevel), u8(0x235, 1), u8(0x236, 1);          // levels: the class's, the other two unused
   u8(0x237, r.gender);
   u8(0x238, Final(b, r, kStr)), u8(0x23A, Final(b, r, kInt)), u8(0x23B, Final(b, r, kWis));
   u8(0x23C, Final(b, r, kDex)), u8(0x23D, Final(b, r, kCon)), u8(0x23E, Final(b, r, kCha));
@@ -100,17 +112,18 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
   // tables behind the header
   size_t at = kCreHeader;
   u32(0x2A0, static_cast<uint32_t>(at)), u32(0x2A4, static_cast<uint32_t>(spells.known.size()));
-  for (size_t i = 0; i < spells.known.size(); ++i) text(at + kCreKnown * i, spells.known[i], 8), u16(at + kCreKnown * i + 10, spells.kind);
+  for (size_t i = 0; i < spells.known.size(); ++i)
+    text(at + kCreKnown * i, spells.known[i], 8), u16(at + kCreKnown * i + 8, SpellLevel(spells.known[i]) - 1), u16(at + kCreKnown * i + 10, spells.kind);
   at += kCreKnown * kMostKnown;
   u32(0x2A8, static_cast<uint32_t>(at)), u32(0x2AC, 17);
   int n = 0;
   uint32_t mem = 0;
   for (int kind = 0; kind < 3; ++kind)                                     // priest 7, wizard 9, innate 1
     for (int lv = 0; lv < (kind == 0 ? 7 : kind == 1 ? 9 : 1); ++lv, ++n) {
-      const bool has = kind == spells.kind && lv == 0;
-      const uint32_t count = has ? static_cast<uint32_t>(spells.memorised.size()) : 0;
+      const bool has = kind == spells.kind && lv < kSpellLevels;
+      const uint32_t count = has ? static_cast<uint32_t>(CountLevel(spells.memorised, lv + 1)) : 0;
       const size_t o = at + 16 * n;
-      u16(o, lv), u16(o + 2, has ? spells.slots : 0), u16(o + 4, has ? spells.with_bonus : 0), u16(o + 6, kind), u32(o + 8, mem), u32(o + 12, count);
+      u16(o, lv), u16(o + 2, has ? spells.base[lv] : 0), u16(o + 4, has ? spells.slots[lv] : 0), u16(o + 6, kind), u32(o + 8, mem), u32(o + 12, count);
       mem += count;
     }
   at += kCreInfo;

@@ -1,16 +1,16 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- Character maker: a thief, a mage and a priest, each made on the creation screen (by real clicks). Each must join with
--- the class's number, hit points, items and the appearance's own face. The mage and the priest cast a memorised spell; then each gets XP for level 3
--- and goes through the record screen's Level Up, which must give the priest second level spells. Each leaves before the next one is made.
+-- the class's number, hit points (of level 3: made there), items and the appearance's own face, with the thieving points or spells picked on
+-- the class's own screens. The mage and the priest cast a memorised spell; then each gets XP for the next level and goes through the record
+-- screen's Level Up. Each leaves before the next one is made.
 -- Run: tools\mp\test_heroes.ps1 -Only barbarian -Tests hero_class
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ' }, assassin = { 'S', 'ASN' }, barbarian = { 'B', 'BRB' }, druid = { 'D', 'DRU' },
 	necromancer = { 'N', 'NEC' }, paladin = { 'P', 'PAL' }, sorceress = { 'C', 'SOR' }, warlock = { 'W', 'WRL' } })[pstfHero or 'barbarian']
--- number in the list, CLASS.IDS, hit points before constitution's bonus, points per ability, items, set, spell
+-- number in the list, CLASS.IDS, hit points at level 3 before constitution's bonus, points per ability, items, set, spell
 local K = {
-	{ name = 'thief', cls = 2, ids = 4, hp = 6, buy = { 3, 9, 9, 0, 0, 0 }, has = 'KNIFE CLUB', no = 'AX HAMMER', set = 'LD' },
-	{ name = 'mage', cls = 3, ids = 1, hp = 4, buy = { 0, 9, 3, 9, 0, 0 }, has = 'KNIFE', no = 'AX CLUB', set = 'LD', spell = 'SPWI107', cast = 2107, at = 'Player1' },
-	{ name = 'priest', cls = 4, ids = 3, hp = 8, buy = { 3, 0, 9, 0, 9, 0 }, has = 'HAMMER CLUB', no = 'AX KNIFE', set = 'LH', spell = 'SPPR102', cast = 1102, at = 'Myself' },
+	{ name = 'thief', cls = 2, ids = 4, hp = 14, buy = { 3, 9, 9, 0, 0, 0 }, has = 'KNIFE CLUB', no = 'AX HAMMER', set = 'LD' },
+	{ name = 'mage', cls = 3, ids = 1, hp = 10, buy = { 0, 9, 3, 9, 0, 0 }, has = 'KNIFE', no = 'AX CLUB', set = 'LD', spell = 'SPWI107', cast = 2107, at = 'Player1' },
+	{ name = 'priest', cls = 4, ids = 3, hp = 18, buy = { 3, 0, 9, 0, 9, 0 }, has = 'HAMMER CLUB', no = 'AX KNIFE', set = 'LH', spell = 'SPPR102', cast = 1102, at = 'Myself' },
 }
 local k, step, t, bad, id, sw, sh, casts = 1, 1, 0, false, nil, nil, nil, 0
 local function fail(s) if not bad then bad = true PSTF_Note('hero_class: TEST FAIL ' .. K[k].name .. ': ' .. s) end end
@@ -24,6 +24,18 @@ local function listDone() on(860, 708, 543, 655) end
 local function plus(i) on(860, 708, 344, 132 + (i - 1) * 50) end
 local function accept() on(1024, 768, 633, 712) end
 local function inParty(i) for n = 0, 7 do if PSTF_PartyId(n) == i then return true end end return false end
+-- the class's own screens after the weapons: a thief's points, a mage's spells to know (the one it casts among them), a caster's to memorise
+local function classScreen()
+	local s = pstfCg.screen
+	if s == 'thief' then for i = 1, 8 do pstfCgMore(i % 4 + 1) end
+	elseif s == 'known' then pstfCg.known = { K[k].spell, 'SPWI101', 'SPWI102', 'SPWI103', 'SPWI201', 'SPWI202' }
+	elseif s == 'memorise' and pstfCg.cls == 3 then pstfCg.mem = { K[k].spell, K[k].spell, 'SPWI201' }
+	elseif s == 'memorise' then
+		for lv = 1, 2 do pstfCgSp.level = lv for _ = 1, 6 do pstfCgSpellPick(lv == 1 and 2 or 1) end end -- the second first level one: Cure Light Wounds
+	else return end
+	check(pstfCgMayDone(), s .. ': Done can not be pressed')
+	listDone()
+end
 local steps = {
 	{ 60, function()
 		sw, sh = Infinity_GetScreenSize()
@@ -39,13 +51,14 @@ local steps = {
 	{ 50, function() for a, n in ipairs(K[k].buy) do for _ = 1, n do pstfCgMore(a) end end listDone() end },
 	{ 50, function() hub(4) end },
 	{ 50, function() for i = 1, 5 do pstfCgMore(i) end listDone() end },
+	{ 50, classScreen },
+	{ 50, classScreen },
 	{ 50, function() hub(5) end },
 	{ 50, function()
-		for i, r in ipairs(pstfCgRaces) do if r.id == (pstfHero or 'barbarian') then for _ = 1, i - 1 do pstfCgTurn(1) end end end
-		check(pstfCgRace().id == (pstfHero or 'barbarian'), 'the arrows show ' .. pstfCgRace().id)
-		on(536, 694, 366, 649)
+		for i, r in ipairs(pstfCgRaces) do if r.id == (pstfHero or 'barbarian') then for _ = 1, i - 1 do pstfCuTurn(1) end end end
+		check(pstfCuLook().id == (pstfHero or 'barbarian'), 'the arrows show ' .. pstfCuLook().id)
+		listDone()
 	end },
-	{ 50, listDone },
 	{ 50, function() hub(6) end },
 	{ 50, function() pstfCgName = 'The ' .. K[k].name end },
 	{ 50, function() on(460, 270, 328, 211) end },
@@ -61,6 +74,8 @@ local steps = {
 		for r in K[k].no:gmatch('%S+') do check(not items:find(':' .. r .. ';', 1, true), 'has ' .. r .. ': ' .. items) end
 		check(set == H[1] .. K[k].set, 'set ' .. set)
 		check(tonumber(PSTF_Stat(id, 1)) >= K[k].hp, 'max hp ' .. PSTF_Stat(id, 1))
+		check(tonumber((PSTF_Stat(id, 34))) == 3, 'not made at level 3: level ' .. PSTF_Stat(id, 34))
+		if K[k].name == 'thief' then check(PSTF_Stat(id, 26, 27, 28, 29) ~= '0,0,0,0', 'no thieving points at the join') end
 		PSTF_CenterOn(id)
 		casts = PSTF_Casts(id)
 		if K[k].cast then PSTF_EvalAs(id, 'Spell(' .. K[k].at .. ',' .. K[k].cast .. ')', 1) end -- a memorised one: Spell needs it

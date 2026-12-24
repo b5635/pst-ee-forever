@@ -312,9 +312,10 @@ Since 2026-12-23 the panel offers eight appearances, all human: the classes of D
 Barbarian, Druid, Necromancer, Paladin, Sorceress, Warlock). The older bodies are still in `races.tsv` for the tests. There
 are seven steps: Appearance, Class (fighter, thief, mage or priest), Alignment, Abilities, Weapon skills (fists, axes, daggers,
 hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be picked on its own. Picking a woman also picks a
-woman's voice. There is no "None" voice. A new character has the experience of level 3, and the game's Level Up opens on its record screen as soon as it joins (asked for
-2026-12-24), so its skills, proficiencies, hit points and spells are picked as part of the making; in multiplayer it opens on the PC of
-the player who made it.
+woman's voice. There is no "None" voice. A new character is made at level 3, as Baldur's Gate II makes a character at a higher level (asked for 2026-12-24): its hit points,
+THAC0 and saves are level 3's, a fighter has 5 weapon points, a thief spends level 3's 40 thieving points, a mage picks the spells it
+knows (4 of the first level, 2 of the second) and memorises 2 and 1, a priest memorises 2 and 1 plus what wisdom adds. The look and the
+voice are picked on one screen, the same one as Customize. No Level Up is waiting when it joins.
 
 On the record screen our characters have **Customize** where the others have Biography (asked for 2026-12-24): a new appearance (with
 its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet, the paperdoll and
@@ -355,8 +356,8 @@ Handing the new character to the guest who made it is still the host's, in the P
 - The record sheet finds the race in `PSTCHAR.2DA` by script name. We write a copy whose default is Human.
 - They start with nothing. For testing, `[dev] starting_gear=1` gives one of each weapon the class can use: a thief a knife and
   a club, a mage a knife, a priest a hammer and a club.
-- A priest knows the six first-level priest spells and gets the later ones from the engine at each level-up. A level 1 thief
-  has only the skill points dexterity gives; the game hands out the rest from level 2, on the Level Up screen.
+- A priest knows every first and second level priest spell and gets the later ones from the engine at each level-up. A thief
+  spends level 3's 40 thieving points when it is made.
 - The Warlock's weapons float next to his hand in Diablo. Here he holds them, with the Necromancer's moves (same skeleton).
 - How the art is made, and how to add weapon types, armour or heroes: [HERO_ART.md](HERO_ART.md).
 - The pictures are built from `D:\d2r-classes` on this PC: `raw` is what was extracted from the game, `tools` makes the rest
@@ -369,7 +370,7 @@ What it can't do yet:
 
 - Spell movies and cinematics (Rune of Torment, Conflagration) only play for the player who cast the spell.
 
-- Characters start at level 1, whatever level the party is.
+- Characters start at level 3, whatever level the party is.
 - Guests can't make one, and handing the new character to a guest is not tested.
 - No dialogue, banter or biography. The game has no `MULTIG.DLG`, so a character you send away can't
   be talked back in.

@@ -1529,12 +1529,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   hosting)` hands Lua the line to send). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and
   `PSTF_CgCustomAsk(..)` -> reason, chat line; `PSTF_CgAsk(as PSTF_CgCreate)` -> reason, chat line; log
   `chargen: X (id N) customized: look .. -> .., voice .. -> ..`. No "None" voice set (only without voice files). A new character starts with the
-  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`), and the engine's own Level Up
-  takes it there as part of the making: once it has joined, on the PC whose player made it (a guest's own on the guest's), `LevelUp` calls Lua
-  `pstfCgLevelStep(id, slot)` every 0.5 s (no dialogue or cutscene): world -> record screen (left panel 4), its portrait, Level Up; answer
-  `PSTF_CgLevel(1|0, why)`, log `chargen: X (id N): Level Up opened|NOT opened: ..`. Not opened after a minute on another screen or 2 s on its sheet:
-  message `cg.level_up` (press Level Up). `pstfCgLevelAuto = false` turns it off for tests that go on in the world; `tests/ingame/chargen_levelup.lua`
-  checks it (run as hero.lua). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
+  experience of level 3 (`kStartLevel`, XPLEVEL.2DA, log `chargen: new characters get the experience of level 3: ...`) and is made AT level 3,
+  BG2-style (asked for 2026-12-24): the CRE has level 3, its hit points (full die + average rolls), THAC0 and saves (`FactsOf`, AD&D numbers), a
+  fighter's 5 weapon points, a thief's 40 thieving points (`kThiefAt`, picked on the Skills step's next screen `thief`), a mage's known spells (4 + 2,
+  screen `known`) and every caster's memorised ones (2 + 1, a priest's wisdom adds: screen `memorise`, `SlotsOf`), from `kWizardSpells` /
+  `kPriestSpells` (the ones the game has: `PSTF_CgSpells()` -> "RES,level,name,desc;.."). A priest knows every first and second level priest
+  spell. No Level Up waits. `PSTF_CgCreate` takes them as args 19..21 (lists with commas; left out = `FillThief`/`FillSpells`); the chat line
+  carries them in an eighth field. The Appearance step is the Customize screen (`pstfCu.creating`: look and voice on one screen). Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
   Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,

@@ -7,7 +7,6 @@
 --     -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1000'}
 --     -Until 'chargen: ok|TEST FAIL' -Close }
 -- mp.character_maker=0 fails it at the first step: the toggle check.
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local step, t, bad = 1, 0, false
 local first, sw, sh
 local function fail(s) bad = true; PSTF_Note('chargen: TEST FAIL ' .. s) end

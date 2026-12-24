@@ -1,9 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- Customize (chargen_menu.h AddCustomize, chargen_screens.h PSTF_CG_CUSTOM): a hero joins with the experience of level 3, the record screen
--- offers Level Up and, in place of Biography, Customize. Another appearance and voice set are picked there; the body, the record sheet's
+-- Customize (chargen_menu.h AddCustomize, chargen_screens.h PSTF_CG_CUSTOM): a hero joins made at level 3 (no Level Up waits), and the record
+-- screen offers Customize in place of Biography. Another appearance and voice set are picked there; the body, the record sheet's
 -- picture, the bar face's resref and the voice set must change, nothing else (class, name, items).
 -- Run: tools\mp\test_heroes.ps1 -Only barbarian -Tests hero_customize (or as hero.lua, with -Until 'hero_customize: ok|TEST FAIL').
-pstfCgLevelAuto = false -- no Level Up of its own as part of the making (chargen_screens.h): this test goes on in the world
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
 	necromancer = { 'N', 'NEC', 13 }, paladin = { 'P', 'PAL', 14 }, sorceress = { 'C', 'SOR', 15, 1 }, warlock = { 'W', 'WRL', 16 } })[pstfHero or 'barbarian']
 H = { id = pstfHero or 'barbarian', letter = H[1], face = H[3], voice = H[4] and 7 or 4 }
@@ -19,7 +18,7 @@ function pstfDlgTest()
 	if over then return end
 	t = t + 1
 	if t == 40 then
-		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 0, 2, 0, 2, 0, H.voice)
+		local why = PSTF_CgCreate(H.id, 1, H.face, 'Bul-Kathos', 9, 3, 9, 0, 0, 0, 0, 8, 1, 2, 0, 2, 0, H.voice)
 		if why ~= '' then fail('refused: ' .. why) end
 	elseif t == 300 then
 		local how
@@ -34,7 +33,7 @@ function pstfDlgTest()
 		Infinity_OnPortraitLClick(slot)
 	elseif t == 420 then
 		if not check(currentID == id, 'the record screen shows somebody else') then return end
-		check(characterScreen:IsLevelUpButtonClickable(), 'no Level Up: the new character does not have the experience of level 3')
+		check(not characterScreen:IsLevelUpButtonClickable() and tonumber((PSTF_Stat(id, 34))) == 3, 'not made at level 3: level ' .. PSTF_Stat(id, 34))
 		if not check(pstfCgCustomizable(), 'no Customize for our character') then return end
 		pstfCgCustomOpen()
 	elseif t == 480 then
