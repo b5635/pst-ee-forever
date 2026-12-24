@@ -59,6 +59,8 @@ struct HudCard {
   // card_fx.h: the red share shown, grey (turn done / cannot act), and a dead card's fall
   double red = 0;
   bool grey = false;
+  bool ready = false;             // acts at the same time, but another one has the player's orders ([tbc] shared_turns)
+  bool can_switch = false;        // ... and a click gives it the orders
   bool dim = false;               // [tbc] card_grey 0: the old dark wash over a card that had its turn
   bool dying = false;
   double fall = 0, alpha = 1, slot = 1;
@@ -72,6 +74,7 @@ struct HudView {
   std::vector<HudCard> cards;  // initiative order
   bool party_turn = false;
   int slot = -1;               // party slot whose turn it is (-1: not a party turn)
+  std::vector<int> switch_to;  // the other party slots that act now and take orders when clicked; Lua pstfTbc.sw[slot]
   double move_ft = 0, max_ft = 0;
   bool action_used = false, acting = false;
   bool locked = false;         // a party member's turn that is not the player's: no controls at all; Lua pstfTbc.locked

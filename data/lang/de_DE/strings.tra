@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Runde {0}: {1} ist am Zug~
 @tbc.turn_of_end = ~Runde {0}: {1} ist am Zug (Ende beendet den Zug)~
 @tbc.swarm_turn = ~Runde {0}: {1} x {2} handeln gemeinsam~
+@tbc.shared_turn = ~Runde {0}: {1} handeln gemeinsam~
 @tbc.turn_lost = ~{0} kann nicht handeln: Zug verloren~
 @tbc.turn_confused = ~{0} ist verwirrt und nimmt keine Befehle an~
 @tbc.turn_player = ~Ein anderer Spieler spielt den Zug von {0}~
@@ -604,6 +605,16 @@ Nur Kämpfer. Klick darauf, dann greif an. Dein erster Schlag bekommt -2 auf den
 # Feinde
 Feinde rennen, wenn sie dich zu Fuß nicht erreichen, und wehren ab, wenn sie verletzt und umzingelt sind. Zähe Kämpfer (ETW0 15 oder besser) können dich genauso niederwerfen, ohne die -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Staub- und Rauchringe bei Rennen und Rückzug~
+@opt.tbc.shared_turns.title = ~Gruppenmitglieder handeln gemeinsam~
+@opt.tbc.shared_turns.blurb = ~Gruppenmitglieder, die in der Zugreihenfolge nebeneinander stehen, teilen sich ihren Zug. Wechsle zwischen ihnen, wann du willst; der Feind ist dran, wenn alle fertig sind.~
+@opt.tbc.shared_turns.details = ~# Wechseln
+Du befehligst immer nur eine Figur. Klicke oben auf die Karte einer anderen, auf ihr Porträt oder auf die Figur selbst, um zu wechseln. Alle behalten ihre eigene Bewegung und Aktion, und wer gerade läuft oder angreift, macht weiter, während du den Nächsten befehligst.
+- Solange ein Zauber noch auf sein nächstes Ziel wartet, kannst du nicht wechseln.
+- „Zug beenden“ beendet den Zug der Figur, die du gerade befehligst. Danach geht es mit der nächsten weiter, die noch nicht fertig ist.
+- Ein Feind zwischen zwei Gruppenmitgliedern in der Reihenfolge trennt sie.
+
+# Mehrspieler
+Spieler, deren Figuren nebeneinander stehen, handeln gleichzeitig, jeder mit der eigenen Figur. Die Einstellung des Hosts gilt für alle.~
 @opt.tbc.swarm.title = ~Schwärme handeln gemeinsam~
 @opt.tbc.swarm.blurb = ~Schwache Feinde derselben Art, die in der Zugreihenfolge nebeneinander stehen, machen ihre Züge gleichzeitig, damit ein Rudel Schädelratten nicht den ganzen Tag dauert.~
 @opt.tbc.swarm.details = ~# Wer schwärmt
@@ -1314,6 +1325,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.cutscene_handback = ~Zwischensequenzmodus im Kampf: wenn eine Zwischensequenz beginnt, endet ein laufender Kampf sofort (die Zwischensequenz bewegt die Kreaturen), und bis sie vorbei ist, beginnt kein Kampf. 0 = Kämpfe ignorieren den Zwischensequenzmodus.~
 @ini.tbc.script_timers = ~Skript-Timer (StartTimer, TimerActive) laufen im Kampf eine Runde Zeit pro Runde, wie Effekte. 0 = sie laufen nur während des eigenen Zugs der Kreatur (ein 30-s-Timer hält etwa doppelt so viele Runden).~
 @ini.tbc.stalemate_rounds = ~Ein Kampf, in dem niemand jemanden erreichen kann (ein Feind hinter einer Wand, ein Befehl, den die Engine verwirft), endet nach so vielen ganzen Runden, in denen kein Kämpfender ging, zuschlug, zauberte oder TP verlor; Echtzeit läuft weiter (0 = nie).~
+@ini.tbc.shared_turns = ~Gruppenmitglieder, die in der Zugreihenfolge direkt aufeinander folgen, machen ihre Züge gleichzeitig. Du befehligst immer nur eines: zum Wechseln auf eine Karte oben, ein Porträt oder die Figur klicken. Der Feind ist dran, wenn alle ihren Zug beendet haben. Im Mehrspielermodus spielt jeder die eigene Figur (es gilt die Einstellung des Hosts). 0 = einer nach dem anderen.~
 @ini.tbc.swarm = ~Schwärme: schwache Feinde derselben Art, die in der Zugreihenfolge direkt aufeinander folgen, machen ihre Züge gleichzeitig. Jeder andere dazwischen trennt sie. Feinde mit Zaubern und Feinde mit vielen TP oder EP gemessen an deiner Gruppe handeln immer allein. 0 = einer nach dem anderen.~
 @ini.tbc.swarm_max = ~Wie viele davon höchstens gleichzeitig handeln (2 bis 8).~
 @ini.tbc.swarm_hp = ~Schwach heißt: maximale TP bis zu diesem Anteil (in Prozent) der durchschnittlichen maximalen TP deiner Gruppe. 10 TP oder weniger gelten immer als schwach.~

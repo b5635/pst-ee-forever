@@ -4,6 +4,16 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.4.1 - 2026-12-24
+
+### Added
+- **Party members act together.** When party members are next to each other in the turn order, their turns now run at the same
+  time. You still command one at a time: click another one's card at the top, their portrait or the character to switch, even
+  while the first one is still walking or attacking. End Turn ends the turn of the one you command and moves you on to the next
+  one who isn't done, and the enemy goes once everyone in the group has finished. In multiplayer, players whose characters are
+  next to each other act at the same time, each with their own character. `[tbc] shared_turns`, on by default; the host's
+  setting counts for everyone.
+
 ## v0.4.0 - 2026-12-24
 
 ### Added

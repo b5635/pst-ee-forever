@@ -31,6 +31,7 @@ end
 function pstfTestTick()
 	n = n + 1
 	if n == 2 then
+		PSTF_SharedTurns(0)  -- one turn at a time: this test follows a single creature's
 		me = PSTF_PartyId(0)
 		local x, y = PSTF_SpritePos(me, 1)
 		PSTF_EvalAs(thug, string.format('JumpToPoint([%d.%d])', math.floor(x + 200), math.floor(y)), 1)

@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Round {0}: turno di {1}~
 @tbc.turn_of_end = ~Round {0}: turno di {1} (il tasto Fine lo termina)~
 @tbc.swarm_turn = ~Round {0}: {1} x {2} agiscono insieme~
+@tbc.shared_turn = ~Round {0}: {1} agiscono insieme~
 @tbc.turn_lost = ~{0} non può agire: turno perso~
 @tbc.turn_confused = ~{0} è in stato confusionale e non accetta ordini~
 @tbc.turn_player = ~Un altro giocatore gioca il turno di {0}~
@@ -604,6 +605,16 @@ Solo combattenti. Cliccalo, poi attacca. Il tuo primo colpo ha -2 per colpire e 
 # Nemici
 I nemici corrono quando non possono raggiungerti camminando, e parano quando sono feriti e circondati. I combattenti forti (THAC0 15 o migliore) possono atterrarti allo stesso modo, senza il -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Polvere e anelli di fumo sotto Corsa e Ritirata~
+@opt.tbc.shared_turns.title = ~I membri del gruppo agiscono insieme~
+@opt.tbc.shared_turns.blurb = ~I membri del gruppo vicini nell'ordine dei turni condividono il turno. Passa dall'uno all'altro quando vuoi; il nemico tocca quando hanno finito tutti.~
+@opt.tbc.shared_turns.details = ~# Cambiare personaggio
+Comandi un personaggio alla volta. Per cambiare, clicca in alto sulla carta di un altro, sul suo ritratto o sul personaggio. Ognuno mantiene il proprio movimento e la propria azione, e chi sta camminando o attaccando continua mentre comandi il prossimo.
+- Non puoi cambiare finché un incantesimo aspetta ancora il prossimo bersaglio.
+- Fine turno chiude il turno di chi stai comandando, poi continui con il prossimo che non ha finito.
+- Un nemico tra due membri del gruppo nell'ordine li separa.
+
+# Multigiocatore
+I giocatori con personaggi vicini nell'ordine agiscono insieme, ognuno con il proprio. L'impostazione dell'host vale per tutti.~
 @opt.tbc.swarm.title = ~Gli sciami agiscono insieme~
 @opt.tbc.swarm.blurb = ~I nemici deboli dello stesso tipo vicini nell'ordine dei turni giocano il turno insieme, così un branco di ratti cranici non ci mette tutto il giorno.~
 @opt.tbc.swarm.details = ~# Chi forma uno sciame
@@ -1314,6 +1325,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.cutscene_handback = ~Modalità scena di intermezzo in uno scontro: quando inizia una scena, uno scontro in corso finisce subito (la scena muove le creature) e nessuno scontro inizia finché non è finita. 0 = gli scontri ignorano la modalità scena.~
 @ini.tbc.script_timers = ~I timer degli script (StartTimer, TimerActive) in uno scontro scorrono un round di tempo per round, come gli effetti. 0 = scorrono solo durante il turno della creatura stessa (un timer di 30 s dura circa il doppio dei round).~
 @ini.tbc.stalemate_rounds = ~Uno scontro in cui nessuno raggiunge nessuno (un nemico dietro un muro, un ordine che il motore scarta) finisce dopo tanti round interi in cui nessun combattente ha camminato, colpito, lanciato o cambiato PF; il tempo reale prosegue (0 = mai).~
+@ini.tbc.shared_turns = ~I membri del gruppo che vengono uno dopo l'altro nell'ordine dei turni giocano il turno insieme. Ne comandi uno alla volta: per cambiare clicca su una carta in alto, un ritratto o il personaggio. Il nemico gioca quando tutti hanno finito il turno. In multigiocatore ognuno gioca il proprio personaggio (conta l'impostazione dell'host). 0 = uno dopo l'altro.~
 @ini.tbc.swarm = ~Sciami: i nemici deboli dello stesso tipo che vengono uno dopo l'altro nell'ordine dei turni giocano il turno insieme. Chiunque altro tra di loro li separa. Nemici con incantesimi e nemici con molti PF o PE rispetto al tuo gruppo agiscono sempre da soli. 0 = uno alla volta.~
 @ini.tbc.swarm_max = ~Quanti di loro agiscono insieme al massimo (da 2 a 8).~
 @ini.tbc.swarm_hp = ~Debole significa PF massimi fino a questa parte (in percentuale) della media dei PF massimi del tuo gruppo. 10 PF o meno contano sempre come deboli.~

@@ -191,7 +191,13 @@ struct Turn {
 };
 
 struct State : Turn {
-  std::vector<Turn> mates;        // the other members of the acting swarm
+  std::vector<Turn> mates;        // the others that act at the same time: the rest of a swarm, or of the party's group
+  // [tbc] shared_turns: party members next to each other in the order act together. The player commands one at a time, the
+  // one whose turn is in `g` outside ActAs (`focus`); each PC of a multiplayer game has its own.
+  bool shared = true;
+  int32_t focus = -1;
+  int32_t switch_to = -1;         // asked for by a click on a card or portrait (PSTF_TurnSwitch), taken on the tick
+  int groups = 0, group_largest = 0, switches = 0;  // since install (probe PSTF_SharedTurns)
   uint32_t turn_gen = 0;          // counts changes of who acts: an ActAs open across one does not swap back
   bool swarm = false;             // [tbc] swarm (experimental, off by default)
   int swarm_max = kSwarmMax;      // [tbc] swarm_max
@@ -282,6 +288,7 @@ struct State : Turn {
     bool aoo_wait = false;           // our mover waits for another PC's creature to swing
     uint32_t aoo_at = 0;
     bool aoo_for = false;            // our creature swings at another PC's mover
+    std::vector<std::pair<NetPair, uint32_t>> aoo_asked;  // asked while another one ran (two players move at once): its turn comes
     bool showing = false;            // another PC's text or effect is being shown: not sent back
     int texts = 0, rolls = 0;        // received (probe)
   } net;
@@ -572,6 +579,15 @@ void ForActing(F f) {
 // An attack of opportunity holds its mover, and a mover with more of them to come. The rest of a swarm goes on.
 bool AooHolds(int32_t id) { return (g.aoo.Active() && g.aoo.mover == id) || !g.aoo_queue.empty(); }
 
+// The turn at hand is the one the player sees and commands (always, but for the others of a group or swarm).
+bool HasFocus() { return g.current == g.focus; }
+// Several of the party's side act now ([tbc] shared_turns), not a swarm of foes.
+bool PartyGroup() {
+  if (g.mates.empty() || !g.dir) return false;
+  const Combatant* c = g.dir->Find(g.focus);
+  return c && c->r.side == Side::Party;
+}
+
 // Its turn is over here and the host does not know yet (a guest's creature).
 bool HandedOver(int32_t id) {
   if (id == g.current) return g.handed;
@@ -784,7 +800,7 @@ void LogHpChanges() {
     if (it != g.hp_seen.end() && it->second != o.hp) {
       char b[64];
       std::snprintf(b, sizeof b, " %d -> %d (%+d)", it->second, o.hp, o.hp - it->second);
-      CLog(o.hp < it->second ? "DAMAGE" : "HEAL", Name(id) + b + (g.current != -1 ? ", in the turn of " + Name(g.current) + (g.mates.empty() ? "" : " and its swarm") : ""));
+      CLog(o.hp < it->second ? "DAMAGE" : "HEAL", Name(id) + b + (g.current != -1 ? ", in the turn of " + Name(g.current) + (g.mates.empty() ? "" : " and those acting with it") : ""));
     }
     g.hp_seen[id] = o.hp;
   }
@@ -839,7 +855,8 @@ void EndFight(const char* why) {
   g.persist_pulsed.clear();
   g.mates.clear();
   ++g.turn_gen;
-  g.current = -1;
+  g.current = g.focus = g.switch_to = -1;
+  g.net.aoo_asked.clear();
   g.dir.reset();
   g.hold_current = false;
   g.line.clear();
@@ -873,6 +890,18 @@ bool TurnLocked() {
   return g.running && PartySlot(g.current) >= 0 &&
          (g.remote || g.handed || g.confused || (g.turn_lock && (g.unsettled || g.control != Control::Player || g.econ.engine_controlled)));
 }
+// The player on this PC can take over this acting creature (it may be busy right now: then orders wait).
+bool Commandable(const Turn& t) {
+  return PartySlot(t.current) >= 0 && !t.remote && !t.handed && !t.confused && !t.unsettled && !t.end_requested && t.econ.party &&
+         !t.econ.engine_controlled && t.control == Control::Player && g.dir && Contains(g.dir->Acting(), t.current);
+}
+// The one who has the orders still aims: a spell with missiles left, or one that will ask for its next target as soon as
+// the first is off. The target cursor is one for the whole game, so nobody else can be picked until it is done.
+bool FocusAims() {
+  if (g.aiming || engine::GameCursorState() != 0) return true;
+  return (g.hold == Hold::Acting || g.hold == Hold::Spell) &&
+         (engine::MultiFireLeft(g.current) > 0 || (g.mop_hook && engine::MopUp()) || g.turn_cast_res == "SPWI207" || g.turn_cast_res == "SPWI811");
+}
 // The player may give the party member whose turn it is an order now.
 bool OrdersOk() {
   if (!g.turn_lock || !g.econ.party) return !TurnLocked();
@@ -887,6 +916,7 @@ std::string NoOrdersWhy() {
 // A potion drunk on the inventory screen (engine::InstallInventoryUseHook): in a fight, the turn's action of the one
 // whose turn it is; anyone else is told why and nothing is drunk.
 bool InventoryGate(int32_t sprite) {
+  const ActAs as(sprite);  // one of the group that acts now, whoever has the orders
   const bool turn = g.running && sprite == g.current;
   if (turn && g.inventory_items && !OrdersOk()) {
     ++g.inv_refused;
@@ -1073,7 +1103,9 @@ bool SwarmNear(int32_t a, int32_t b) {
   return engine::GetSprite(a, &x) && engine::GetSprite(b, &y) && Near(x.x, x.y, y.x, y.y, kSwarmNearPx);
 }
 void ApplySwarmRule() {
-  if (g.dir) g.dir->SetSwarmRule(g.swarm ? g.swarm_max : 0, &SwarmNear);
+  if (!g.dir) return;
+  g.dir->SetSwarmRule(g.swarm ? g.swarm_max : 0, &SwarmNear);
+  g.dir->SetShared(g.shared && !g.auto_party);  // party AI (tests, demos): one after the other, nobody to cooperate
 }
 
 void OpenFight(const std::vector<int32_t>& ids, uint32_t now);
@@ -1109,7 +1141,7 @@ void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
   g.running = g.dir->Running();
   g.mates.clear();
   ++g.turn_gen;
-  g.current = -1;
+  g.current = g.focus = g.switch_to = -1;
   ++g.fights;
   g.fight_tick = now;
   g.rt_round = 0, g.rt_t0 = 0;
@@ -1416,11 +1448,13 @@ void StopTurn() {
     engine::DropPath(prev);
     engine::DropSearch(prev);  // a search still running would hand it a path for its next turn: it walked off on that
   }
-  MopFinish("turn over");  // a hovering Missile of Patience belongs to its caster's turn
+  // a hovering Missile of Patience belongs to its caster's turn (who has the orders: FocusAims)
+  if (HasFocus()) MopFinish("turn over");
   if (prev != -1 && engine::MultiFireLeft(prev) > 0) {  // so are the missiles a multi-fire spell left to aim
     Log("tbc: %s: %d missiles not aimed: dropped (turn over)", Who(prev).c_str(), engine::MultiFireLeft(prev));
     engine::MultiFireDrop(prev);
   }
+  if (!HasFocus()) return;
   g.mop_shots.clear();
   g.mop_end = false;
 }
@@ -1430,7 +1464,9 @@ bool ActingCentre(int* x, int* y, bool* walking) {
   long long sx = 0, sy = 0;
   int n = 0;
   *walking = false;
-  for (int32_t id : g.dir->Acting()) {
+  // a party group: the one the player commands; once theirs are done, whoever still acts
+  const bool one = PartyGroup() && Commandable(g);
+  for (int32_t id : one ? std::vector<int32_t>{g.current} : g.dir->Acting()) {
     engine::SpriteInfo t;
     if (!engine::GetSprite(id, &t)) continue;
     int tx = t.x, ty = t.y;
@@ -1480,8 +1516,13 @@ void WatchConfusion(int32_t cur) {
   g.econ.party = PlayerCommands(PartySlot(cur) >= 0, g.auto_party, now);
   if (now) return SayConfused(cur);
   g.econ.total = 0, g.econ.idle = 0;  // it chooses only now
-  if (g.econ.party && g.select_voice) engine::SelectOnly(cur, true);
+  if (g.econ.party && g.select_voice && HasFocus()) engine::SelectOnly(cur, true);
   CLog("TURN", Name(cur) + " is no longer confused: its turn is its own again");
+}
+
+// An attack of opportunity on somebody else who acts now is running: a turn that begins beside it leaves it alone.
+bool OthersReaction(int32_t id) {
+  return g.aoo.Active() && g.aoo.mover != id && g.dir && Contains(g.dir->Acting(), g.aoo.mover);
 }
 
 // The turn of a creature another PC runs: shown here (tbc_net.inl), played there.
@@ -1493,8 +1534,10 @@ void BeginRemoteTurn(int32_t next) {
   if (engine::GetSprite(next, &s)) g.last_x = s.x, g.last_y = s.y;
   g.bar_t0 = 0;
   g.takedown_swung = true;
-  g.aoo = Reaction{};
-  g.net.aoo_wait = g.net.aoo_for = false;
+  if (!OthersReaction(next)) {
+    g.aoo = Reaction{};
+    g.net.aoo_wait = g.net.aoo_for = false;
+  }
   Log("tbc: %s: another PC plays this turn (player %d)", Who(next).c_str(), net::IdOf(next).player);
   CLog("TURN", Name(next) + " hp " + HpText(next) + ", played on another PC");
   if (g.dir->Acting().size() < 2) Say(Txf(T::tbc_turn_of, {std::to_string(g.dir->Round()), WhoShown(next)}));
@@ -1590,7 +1633,8 @@ void BeginTurn(int32_t next) {
                     std::to_string(c->own_rounds + 1) + ": " + std::to_string(want) + " attack" + (want == 1 ? "" : "s"));
   }
   // Its selection line, as a portrait click would play it (the engine's SelectCharacter with sound).
-  if (commands && g.select_voice && !g.unsettled) engine::SelectOnly(next, true);
+  // In a group only the one who gets the orders (GiveFocus).
+  if (commands && g.select_voice && !g.unsettled && g.dir->Acting().size() < 2) engine::SelectOnly(next, true);
   ManeuverTurnStart(next);  // stances of its own turn go; a prone creature stands up (its action)
   g.bar_t0 = 0;  // the hotbar is collected again for whoever acts now
   {
@@ -1626,14 +1670,63 @@ void DropReaction() {
   g.aoo = Reaction{};
 }
 
+// The turn in `g` is the player's now: selected (with its line), shown, its hotbar collected.
+void ShowFocus(const char* how, bool sound) {
+  g.preview_goal = {-1, -1};
+  g.line.clear();
+  g.bar_t0 = 0;
+  g.follow = false;
+  if (OrdersOk()) engine::SelectOnly(g.current, sound && g.select_voice);
+  PanToActing();
+  Log("tbc: orders go to %s (%s)", Who(g.current).c_str(), how);
+  CLog("TURN", Name(g.current) + " has the player's orders now (" + how + ")");
+}
+// The player goes on with another member of the group: its turn into `g`, the one before waits in its place, as it is.
+// Only from the tick, never inside ActAs.
+bool GiveFocus(int32_t id, const char* how, bool sound) {
+  for (Turn& t : g.mates)
+    if (t.current == id) {
+      std::swap(static_cast<Turn&>(g), t);
+      ++g.turn_gen;
+      g.focus = id;
+      ++g.switches;
+      ShowFocus(how, sound);
+      return true;
+    }
+  return false;
+}
+// A click asked for one of the group: false (and why, in the log) when it cannot be.
+bool SwitchByPlayer(int32_t id, const char* how, bool sound) {
+  if (!PartyGroup() || id == g.current) return false;
+  const auto t = std::find_if(g.mates.begin(), g.mates.end(), [&](const Turn& m) { return m.current == id; });
+  if (t == g.mates.end() || !Commandable(*t)) return false;
+  if (FocusAims()) {
+    Log("tbc: no switch to %s: %s still aims", Who(id).c_str(), Who(g.current).c_str());
+    return false;
+  }
+  return GiveFocus(id, how, sound);
+}
+// The one with the orders has none to take any more (its turn is over on this PC, it panicked, another player has it):
+// the next of the group in the order that does.
+void MoveFocusOn() {
+  if (!PartyGroup() || g.unsettled || Commandable(g) || !Contains(g.dir->Acting(), g.current)) return;
+  for (int32_t id : g.dir->Order())
+    for (const Turn& t : g.mates)
+      if (t.current == id && Commandable(t)) {
+        GiveFocus(id, "the one before takes no orders", true);
+        return;
+      }
+}
+
 // The turns we hold follow the Director's: those that are over stop, new ones begin.
 void SyncTurns() {
   const std::vector<int32_t> want = g.dir->Acting();
   std::vector<int32_t> have;
   if (g.current != -1) have.push_back(g.current);
   for (const Turn& t : g.mates) have.push_back(t.current);
-  if (want == have) return;
+  if (want.size() == have.size() && std::is_permutation(want.begin(), want.end(), have.begin())) return;
   ++g.turn_gen;
+  const int32_t had = g.focus;
   std::vector<Turn> old;
   if (g.current != -1) old.push_back(static_cast<const Turn&>(g));
   for (Turn& t : g.mates) old.push_back(std::move(t));
@@ -1653,18 +1746,49 @@ void SyncTurns() {
   }
   static_cast<Turn&>(g) = Turn{};
   g.turn_w0 = g.last_time;
-  if (want.empty()) return;
+  if (want.empty()) {
+    g.focus = -1;
+    return;
+  }
   const bool fresh = keep.empty();
   for (int32_t id : want) {
     if (keep.count(id)) continue;
     BeginTurn(id);
     keep[id] = static_cast<const Turn&>(g);
   }
-  static_cast<Turn&>(g) = std::move(keep[want[0]]);
-  for (size_t i = 1; i < want.size(); ++i) g.mates.push_back(std::move(keep[want[i]]));
+  // Whose turn the player sees: in a party group the one they had, else the first in the order that takes their orders.
+  const Combatant* lead = g.dir->Find(want[0]);
+  const bool party = lead && lead->r.side == Side::Party;
+  int32_t focus = want[0];
+  if (party) {
+    const auto may = [&](int32_t id) { return keep.count(id) && Commandable(keep[id]); };
+    const std::vector<int32_t> order = g.dir->Order();
+    const auto next = std::find_if(order.begin(), order.end(), may);
+    if (may(had)) focus = had;
+    else if (next != order.end()) focus = *next;
+    else if (keep.count(had)) focus = had;
+  }
+  static_cast<Turn&>(g) = std::move(keep[focus]);
+  g.focus = focus;
+  for (int32_t id : want)
+    if (id != focus) g.mates.push_back(std::move(keep[id]));
+  if (party && Commandable(g) && focus != had && (want.size() > 1 || !fresh)) {
+    if (!fresh) ++g.switches;
+    ShowFocus(fresh ? "its group's turn begins" : "the turn before it is over", true);
+  }
   if (!fresh) return;
   PanToActing();
   if (want.size() < 2) return;
+  if (party) {
+    ++g.groups;
+    g.group_largest = std::max(g.group_largest, static_cast<int>(want.size()));
+    std::string who, shown;
+    for (int32_t id : want) who += (who.empty() ? "" : ", ") + Name(id), shown += (shown.empty() ? "" : ", ") + WhoShown(id);
+    Log("tbc: %zu of the party's side act together", want.size());
+    CLog("GROUP", std::to_string(want.size()) + " act together: " + who);
+    Say(Txf(T::tbc_shared_turn, {std::to_string(g.dir->Round()), shown}));
+    return;
+  }
   ++g.swarms;
   g.swarm_turns += static_cast<int>(want.size());
   g.swarm_largest = std::max(g.swarm_largest, static_cast<int>(want.size()));
@@ -2347,7 +2471,7 @@ bool MopShot(uint64_t missile) {
   int& n = g.mop_shots[missile];
   if (n >= g.mop_limit) return false;
   ++n;
-  CLog("SPELL", Name(g.current) + ": Missile of Patience shot " + std::to_string(n) + " of " + std::to_string(g.mop_limit));
+  CLog("SPELL", Name(g.focus) + ": Missile of Patience shot " + std::to_string(n) + " of " + std::to_string(g.mop_limit));
   Log("tbc: Missile of Patience shot %d of %d", n, g.mop_limit);
   if (n >= g.mop_limit) g.mop_end = true;
   return true;
@@ -2380,8 +2504,10 @@ void ManeuverTurnStart(int32_t id) {
   g.trip_pace.Stop();
   g.ai_moved = false;
   g.ai_path_wait = 0;
-  if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);  // a reaction cut short
-  g.aoo = Reaction{};
+  if (!OthersReaction(id)) {
+    if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);  // a reaction cut short
+    g.aoo = Reaction{};
+  }
   if (!g.maneuvers) return;
   Stance& st = g.stance[id];
   const bool prone = st.prone;
@@ -4293,7 +4419,12 @@ bool OrderTooFar(int32_t cur, const engine::SpriteInfo& s) {
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
 // selection calls, every frame, undo a click on another portrait or creature. Nobody while the player may give no orders
 // (TurnLocked, or an action still running): with an empty selection the engine itself drops every click, hotbar slot and key.
+// In a party group a click on another member (its portrait, its body, the engine's own keys) gives it the orders.
 void LockSelection() {
+  if (PartyGroup() && !engine::IsSelected(g.current)) {
+    const auto hit = std::find_if(g.party.begin(), g.party.end(), [](int32_t id) { return engine::IsSelected(id); });
+    if (hit != g.party.end()) SwitchByPlayer(*hit, "selected", false);
+  }
   const int32_t allowed = PartyTurn() && OrdersOk() ? g.current : -1;
   for (int32_t id : g.party) {
     if (engine::IsSelected(id) != (id == allowed)) {
@@ -4322,6 +4453,7 @@ void FillCards(HudView* v, uint32_t now) {
   std::vector<int32_t> ids;
   std::vector<double> want;
   std::vector<bool> dead, active;
+  const bool group = PartyGroup();  // the one with the orders has the big card, the others who act a bronze rim
   for (int32_t id : g.dir->Order()) {
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o)) continue;
@@ -4334,12 +4466,16 @@ void FillCards(HudView* v, uint32_t now) {
     card.hp = o.hp;
     card.max_hp = o.max_hp;
     card.foe = c && c->r.side == Side::Hostile;
-    card.active = IsActing(id);
+    const bool acts = IsActing(id);
+    card.ready = acts && group && id != g.focus;
+    card.active = acts && !card.ready;
+    if (card.ready)
+      for (const Turn& t : g.mates) card.can_switch = card.can_switch || (t.current == id && Commandable(t));
     card.done = c && c->done_this_round;
     const int64_t state = engine::SpriteState(id);
     const bool is_dead = !o.alive || o.hp <= 0 || (state >= 0 && (state & kCondDead));
     if (g.card_grey) {
-      const std::string why = is_dead ? "" : CardGreyWhy(card.active, card.done, state, g.poses.count(id) > 0 || g.asleep.count(id) > 0);
+      const std::string why = is_dead ? "" : CardGreyWhy(acts, card.done, state, g.poses.count(id) > 0 || g.asleep.count(id) > 0);
       card.grey = !why.empty();
       auto& said = g.card_grey_why[id];
       if (why != said) {
@@ -4348,7 +4484,7 @@ void FillCards(HudView* v, uint32_t now) {
         said = why;
       }
     } else {
-      card.dim = card.done && !card.active;
+      card.dim = card.done && !acts;
     }
     if (g.card_statuses && !is_dead) {
       auto it = g.card_icons.find(id);
@@ -4416,6 +4552,9 @@ void UpdateHud(uint32_t now) {
   v.init_roll = g.ini_banner && (g.ini_on || !g.ini_pending.empty());
   FillDice(&v);
   v.slot = PartySlot(g.current);
+  if (PartyGroup())
+    for (const Turn& t : g.mates)
+      if (Commandable(t)) v.switch_to.push_back(PartySlot(t.current));
   v.move_ft = g.econ.move_ft;
   v.max_ft = g.econ.max_ft;
   v.action_used = g.econ.action_used;
@@ -4772,6 +4911,8 @@ void OnTick(uint64_t frame) {
   ReactForOther(dt);
   NetTick();
   if (!g.running) return;
+  MoveFocusOn();
+  if (g.switch_to != -1) SwitchByPlayer(std::exchange(g.switch_to, -1), "clicked", true);
   if (!menu) LockSelection();
   if (g.rolls) TakeRolls();
   LogHpChanges();
@@ -4788,7 +4929,9 @@ SpellWaitIn SpellInHand(int32_t cur, uint64_t area, uint32_t waited) {
   in.since_action = g.since_action;
   in.flying = pend.flying;
   in.lingering = pend.lingering;
-  for (int32_t id : g.in) in.onsets += engine::ResolvingOnsets(id);
+  // while others act too, their spells' effects are theirs to wait for
+  if (g.mates.empty() || in.cast_this_turn)
+    for (int32_t id : g.in) in.onsets += engine::ResolvingOnsets(id);
   in.waited = waited;
   in.since_flying = g.since_flying;
   in.settle_ms = g.settle.Left(g.spell_pause_ms);
@@ -4831,7 +4974,7 @@ void TakeControl(int32_t cur, const engine::SpriteInfo& s) {
       g.econ.action_used = g.econ.acting = g.econ.did_something = false;
       g.econ.move_ft = g.econ.max_ft;
       g.econ.walked_ft = 0;
-      if (g.select_voice) engine::SelectOnly(cur, true);
+      if (g.select_voice && HasFocus()) engine::SelectOnly(cur, true);
       Log("tbc: %s can be commanded again: the player's turn", Who(cur).c_str());
       CLog("TURN", Name(cur) + " can be commanded again as its turn begins");
     }
@@ -4874,8 +5017,8 @@ void WatchHold(int32_t cur, const engine::SpriteInfo& s, double moved, uint32_t 
   const bool waits = s.has_path || (in.order && !g.econ.acting);
   g.stuck = waits && moved <= 0 ? g.stuck + dt : 0;
   in.stuck = g.stuck;
-  in.hovering = MopWaiting();
-  in.aiming = engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget;
+  in.hovering = HasFocus() && MopWaiting();
+  in.aiming = HasFocus() && engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget;
   const SpellWaitIn sp = SpellInHand(cur, s.area, g.spell_hold.ticks);
   in.flying = sp.flying;
   in.spell = TurnWaitsForSpell(sp);
@@ -4926,9 +5069,11 @@ void ActingTick(uint32_t dt, uint32_t now) {
   }
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
-  const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused() && engine::ActiveScreen() == engine::Screen::World;
-  if (down && !g.key_down && g.econ.party) AskEndTurn(now);
-  g.key_down = down;
+  if (HasFocus()) {
+    const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused() && engine::ActiveScreen() == engine::Screen::World;
+    if (down && !g.key_down && g.econ.party) AskEndTurn(now);
+    g.key_down = down;
+  }
 
   engine::SpriteInfo s;
   if (!engine::GetSprite(cur, &s)) {
@@ -5178,17 +5323,17 @@ void ActingTick(uint32_t dt, uint32_t now) {
   WatchHold(cur, s, moved, dt);
   TakeEndTurn(now);
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
-  if (g.mop_end) {
+  if (g.mop_end && HasFocus()) {
     g.mop_end = false;
     MopFinish("last shot");
   }
-  if (MopWaiting()) {
+  if (HasFocus() && MopWaiting()) {
     if (g.end_requested) MopFinish("End Turn");
     else st.end_turn = false;
   }
   // Force Missiles, Elemental Strike, Ice Knife: the player aims each missile after the first (the engine's target
   // cursor); the turn waits for those clicks, End Turn drops the rest. Party AI never aims them (as in real time).
-  if (!g.auto_party && !TurnLocked() && engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget) {
+  if (HasFocus() && !g.auto_party && !TurnLocked() && engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget) {
     if (g.end_requested) {
       Log("tbc: %s: %d missiles not aimed: dropped (End Turn)", Who(cur).c_str(), engine::MultiFireLeft(cur));
       engine::MultiFireDrop(cur);
@@ -5352,7 +5497,7 @@ void CameraStep() {
   }
   engine::CenterView(g.cam_ease.X(), g.cam_ease.Y());
   if (!g.follow) {
-    CLog("CAMERA", "follows " + Name(g.dir->Current()) + (g.dir->Acting().size() > 1 ? " and its swarm" : ""));
+    CLog("CAMERA", "follows " + Name(g.current) + (g.dir->Acting().size() > 1 && !PartyGroup() ? " and its swarm" : ""));
     g.follow = true;
   }
   ++g.cam_steps;
@@ -5633,6 +5778,51 @@ int __cdecl LuaSwarm(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.swarm_turns);
   engine::LuaPushNumber(L, g.swarm_largest);
   return 6;
+}
+// PSTF_TurnSwitch(id): the player's orders go to that member of the party group that acts now (a click on its card or
+// portrait). -> false when it cannot: not in the group, not this player's, or the one with the orders still aims.
+int __cdecl LuaTurnSwitch(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  bool ok = g.running && PartyGroup() && id != g.current && !FocusAims();
+  ok = ok && std::any_of(g.mates.begin(), g.mates.end(), [&](const Turn& t) { return t.current == id && Commandable(t); });
+  if (ok) g.switch_to = id;  // on the tick
+  Log("lua: PSTF_TurnSwitch(%X) -> %d", static_cast<unsigned>(id), ok ? 1 : 0);
+  engine::LuaPushBool(L, ok);
+  return 1;
+}
+// PSTF_SharedTurns([on]) -> "id,id,.." of the party group that acts now, the one with the orders first ("" = no group),
+// "id:feet:action used:hold;.." of each, [tbc] shared_turns on, groups so far, the largest, switches, "id,.." of the selected party members.
+int __cdecl LuaSharedTurns(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on == 0 || on == 1) g.shared = on == 1, ApplySwarmRule();
+  std::string ids, each;
+  if (g.running && PartyGroup())
+    ForActing([&] {
+      ids += (ids.empty() ? "" : ",") + std::to_string(g.current);
+      char b[80];
+      std::snprintf(b, sizeof b, "%d:%.1f:%d:%d;", g.current, g.econ.move_ft, g.econ.action_used ? 1 : 0, static_cast<int>(g.hold));
+      each += b;
+    });
+  engine::LuaPushString(L, ids.c_str());
+  engine::LuaPushString(L, each.c_str());
+  engine::LuaPushNumber(L, g.shared ? 1 : 0);
+  engine::LuaPushNumber(L, g.groups);
+  engine::LuaPushNumber(L, g.group_largest);
+  engine::LuaPushNumber(L, g.switches);
+  std::string sel;
+  for (int32_t id : g.party)
+    if (engine::IsSelected(id)) sel += (sel.empty() ? "" : ",") + std::to_string(id);
+  engine::LuaPushString(L, sel.c_str());
+  return 7;
+}
+// PSTF_SetInitiative(id, n): tests set the order up (from the next turn on; higher or lower first as in InitBefore).
+int __cdecl LuaSetInitiative(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const int n = static_cast<int>(engine::LuaNumberArg(L, 2, 0));
+  const bool ok = g.running && g.dir && g.dir->SetInitiative(id, n);
+  Log("lua: PSTF_SetInitiative(%X, %d) -> %d", static_cast<unsigned>(id), n, ok ? 1 : 0);
+  engine::LuaPushBool(L, ok);
+  return 1;
 }
 // PSTF_Regions([radius px]) -> "id:kind:trapped:detected:name:script:x,y;..." trigger regions (kind trap|info|travel,
 // x,y = a point inside it), doors and containers (door|box: trapped/detected -1, script -) near the party leader.
@@ -6915,6 +7105,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.leave_radius") g.radii.leave = v;
   else if (id == "tbc.move_feet") g.move_feet = v > 0 ? v : 31;  // from the next turn
   else if (id == "tbc.stalemate_rounds") g.stalemate_rounds = v;
+  else if (id == "tbc.shared_turns") g.shared = on, ApplySwarmRule();  // from the next turn
   else if (id == "tbc.swarm") g.swarm = on, ApplySwarmRule();  // a fight's kinds are given as a creature joins it
   else if (id == "tbc.swarm_max") g.swarm_max = std::clamp(v, 2, kSwarmMaxLimit), ApplySwarmRule();
   else if (id == "tbc.swarm_hp") g.swarm_hp = std::clamp(v, 0, 1000);  // from the next creature that joins
@@ -6960,7 +7151,7 @@ void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
-                         "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
+                         "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
                          "tbc.hide_journal", "tbc.turn_lock", "tbc.spell_pause_ms"})
     RegisterLive(id, &LiveTbc);
   if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
@@ -7056,6 +7247,7 @@ bool InstallTbc(const IniMap& ini) {
   g.script_timers = IniBool(ini, "tbc.script_timers", true);
   g.stalemate_rounds = IniInt(ini, "tbc.stalemate_rounds", 3);
   g.mop_limit = IniInt(ini, "tbc.mop_shots", 3);
+  g.shared = IniBool(ini, "tbc.shared_turns", true);
   g.swarm = IniBool(ini, "tbc.swarm", true);
   g.swarm_max = std::clamp(IniInt(ini, "tbc.swarm_max", kSwarmMax), 2, kSwarmMaxLimit);
   g.swarm_hp = std::clamp(IniInt(ini, "tbc.swarm_hp", kSwarmHpPercent), 0, 1000);
@@ -7254,6 +7446,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_TbcState", &LuaState);
   dev::AddLuaFunction("PSTF_EndTurn", &LuaEndTurn);
   dev::AddLuaFunction("PSTF_PlayerEndTurn", &LuaPlayerEndTurn);
+  dev::AddLuaFunction("PSTF_TurnSwitch", &LuaTurnSwitch);
+  dev::AddLuaFunction("PSTF_SharedTurns", &LuaSharedTurns);
+  dev::AddLuaFunction("PSTF_SetInitiative", &LuaSetInitiative);
   dev::AddLuaFunction("PSTF_TurnLock", &LuaTurnLock);
   dev::AddLuaFunction("PSTF_CombatMode", &LuaCombatMode);
   dev::AddLuaFunction("PSTF_MakeEnemyNearest", &LuaMakeEnemyNearest);

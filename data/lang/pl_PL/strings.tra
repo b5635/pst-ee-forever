@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Runda {0}: tura postaci {1}~
 @tbc.turn_of_end = ~Runda {0}: tura postaci {1} (End ją kończy)~
 @tbc.swarm_turn = ~Runda {0}: {1} x {2} działają razem~
+@tbc.shared_turn = ~Runda {0}: {1} działają razem~
 @tbc.turn_lost = ~{0} nie może działać: tura stracona~
 @tbc.turn_confused = ~{0}: zamęt w głowie, rozkazy nie działają~
 @tbc.turn_player = ~Turę postaci {0} rozgrywa inny gracz~
@@ -604,6 +605,16 @@ Tylko wojownicy. Kliknij, a potem zaatakuj. Twój pierwszy cios ma -2 do trafien
 # Wrogowie
 Wrogowie biegną, gdy nie mogą cię dosięgnąć idąc, i blokują, gdy są ranni i otoczeni. Twardzi wojownicy (THAC0 15 lub lepsze) mogą cię powalić tak samo, bez -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Pierścienie kurzu i dymu przy Biegu i Odwrocie~
+@opt.tbc.shared_turns.title = ~Członkowie drużyny działają razem~
+@opt.tbc.shared_turns.blurb = ~Członkowie drużyny stojący obok siebie w kolejności tur dzielą turę. Przełączaj się między nimi, kiedy chcesz; wróg rusza, gdy wszyscy skończą.~
+@opt.tbc.shared_turns.details = ~# Przełączanie
+Dowodzisz jedną postacią naraz. Żeby się przełączyć, kliknij kartę innej postaci u góry, jej portret albo samą postać. Każdy ma własny ruch i własną akcję, a kto właśnie idzie lub atakuje, robi to dalej, gdy ty dowodzisz następnym.
+- Nie można się przełączyć, dopóki zaklęcie czeka na kolejny cel.
+- Koniec tury kończy turę postaci, którą dowodzisz, a potem przechodzisz do następnej, która jeszcze nie skończyła.
+- Wróg pomiędzy dwoma członkami drużyny w kolejności ich rozdziela.
+
+# Tryb wieloosobowy
+Gracze, których postacie sąsiadują w kolejności, działają jednocześnie, każdy swoją postacią. Ustawienie hosta obowiązuje wszystkich.~
 @opt.tbc.swarm.title = ~Roje działają razem~
 @opt.tbc.swarm.blurb = ~Słabi wrogowie tego samego rodzaju stojący obok siebie w kolejności tur wykonują tury jednocześnie, żeby stado szczurów czaszkowych nie zajęło całego dnia.~
 @opt.tbc.swarm.details = ~# Kto tworzy rój
@@ -1314,6 +1325,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.cutscene_handback = ~Tryb przerywnika w walce: gdy zaczyna się przerywnik, trwająca walka od razu się kończy (przerywnik przesuwa stworzenia) i żadna walka nie zaczyna się, dopóki się nie skończy. 0 = walki ignorują tryb przerywnika.~
 @ini.tbc.script_timers = ~Liczniki skryptów (StartTimer, TimerActive) w walce biegną o rundę czasu na rundę, jak efekty. 0 = biegną tylko w turze samego stworzenia (licznik 30 s trwa około dwa razy więcej rund).~
 @ini.tbc.stalemate_rounds = ~Walka, w której nikt nie może do nikogo dotrzeć (wróg za ścianą, rozkaz porzucony przez silnik), kończy się po tylu pełnych rundach, w których żaden walczący nie szedł, nie zadał ciosu, nie rzucił zaklęcia ani nie zmienił PŻ; czas rzeczywisty biegnie dalej (0 = nigdy).~
+@ini.tbc.shared_turns = ~Członkowie drużyny, którzy następują po sobie w kolejności tur, wykonują tury jednocześnie. Dowodzisz jednym naraz: żeby się przełączyć, kliknij kartę u góry, portret albo postać. Wróg rusza, gdy wszyscy zakończą tury. W trybie wieloosobowym każdy gra swoją postacią (liczy się ustawienie hosta). 0 = jeden po drugim.~
 @ini.tbc.swarm = ~Roje: słabi wrogowie tego samego rodzaju, którzy następują po sobie w kolejności tur, wykonują tury jednocześnie. Każdy inny pomiędzy nimi ich rozdziela. Wrogowie z zaklęciami i wrogowie z dużą liczbą PŻ lub PD w porównaniu z drużyną zawsze działają sami. 0 = po jednym.~
 @ini.tbc.swarm_max = ~Ilu z nich najwyżej działa naraz (od 2 do 8).~
 @ini.tbc.swarm_hp = ~Słaby oznacza maksymalne PŻ do tej części (w procentach) średnich maksymalnych PŻ twojej drużyny. 10 PŻ lub mniej zawsze liczy się jako słaby.~

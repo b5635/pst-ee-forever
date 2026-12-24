@@ -130,8 +130,10 @@ void Director::Grant(Combatant& c) {
 
 // The creatures right behind `first` in the order, of its kind, hostile and near it: up to swarm_max_ with it. A late
 // joiner of the kind that has to wait for the next round is stepped over; anybody else ends the swarm.
+// The party's side needs no kind, size or distance: everybody up to the next foe.
 void Director::FormSwarm(const Combatant& first) {
-  if (swarm_max_ < 2 || !first.r.swarm || first.r.side != Side::Hostile) return;
+  const bool party = first.r.side == Side::Party;
+  if (party ? !shared_ : (swarm_max_ < 2 || !first.r.swarm)) return;
   bool past = false;
   for (auto* c : Sorted()) {
     if (c == &first) {
@@ -140,9 +142,9 @@ void Director::FormSwarm(const Combatant& first) {
       continue;
     }
     if (!past) continue;
-    if (c->r.swarm != first.r.swarm || c->r.side != Side::Hostile) break;
+    if (c->r.side != first.r.side || (!party && c->r.swarm != first.r.swarm)) break;
     if (c->done_this_round || c->first_round > round_) continue;
-    if (static_cast<int>(swarm_.size()) >= swarm_max_ || (together_ && !together_(first.r.id, c->r.id))) break;
+    if (!party && (static_cast<int>(swarm_.size()) >= swarm_max_ || (together_ && !together_(first.r.id, c->r.id)))) break;
     Grant(*c);
     swarm_.push_back(c->r.id);
   }
@@ -159,6 +161,11 @@ std::vector<int32_t> Director::Acting() const {
 
 void Director::SetSwarm(int32_t id, int32_t kind) {
   if (Combatant* c = Get(id)) c->r.swarm = kind;
+}
+bool Director::SetInitiative(int32_t id, int initiative) {
+  Combatant* c = Get(id);
+  if (c) c->initiative = initiative;
+  return c != nullptr;
 }
 void Director::SetSwarmRule(int max, std::function<bool(int32_t, int32_t)> together) {
   swarm_max_ = max;

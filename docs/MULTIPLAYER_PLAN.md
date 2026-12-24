@@ -100,7 +100,11 @@ the rest:
   hasn't been heard from for 15 seconds is not waited for.
 - Rules: turn-based on or off, movement, maneuvers, attacks of opportunity, lock rolls and their retry time are the
   host's while you're in its game. Your own ini isn't touched.
-- Attacks of opportunity: the PC that runs the walker stops it and asks the PC of the one who swings.
+- Shared turns (`[tbc] shared_turns`, the host's setting): party members next to each other in the order act at once, so several
+  players play at the same time. The snapshot lists everyone who acts; which of their own characters a player commands is known
+  only on their PC (`g.focus`) and needs no message. The order goes on once the host has every End Turn of the group.
+- Attacks of opportunity: the PC that runs the walker stops it and asks the PC of the one who swings. One swing at a time on
+  each PC: a request that comes while another runs waits for it (`g.net.aoo_asked`).
 - Turn-based or real time: any player may switch. A guest's button or key asks the host (`NetMsg::Mode`), whose game switches for all.
 - Pausing: the host's game gives everyone who joins the engine's permission for it, once (`mpGivePause` in `mp_hud.h`). The host can take it
   away on the Players screen, which opens from the options screen. The chat bar can be dragged by its tab (Baldur.lua keeps its place).
@@ -114,6 +118,9 @@ the rest:
 
 Probes: `PSTF_Net([id])` (role, players heard, packets per message, a creature's name and owner) and `PSTF_TbcNet()` (fight,
 order, whose turn, rolls heard). Test: `tools\mp\test_turns.ps1 [-Only T2,T3]`.
+
+Shared turns, checked in two windows on one PC (2026-12-24, step T11): both players walk in the same span, each commands only their own,
+and the foe waits until the last of the group has ended, whoever ends first.
 
 Checked in two windows on one PC (2026-12-23): the same order, dice, damage, hit points and icons on both, End Turn from either
 player, the guest's weapon and Magic Missile hurting a creature of the host's, attacks of opportunity in both directions, lock

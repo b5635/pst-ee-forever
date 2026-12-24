@@ -1124,6 +1124,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_swarm.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_swarm: ok|TEST FAIL' -Timeout 500` (rules on every tick; ends with
   swarm = 0, the toggle check) and `tbc_swarm_edge.lua` (same, `-Until 'tbc_swarm_edge: ok|TEST FAIL' -Timeout 900`: deaths, stun, attacks of
   opportunity, charm, real time and the Nameless One's death in the middle of one).
+- Shared turns (`[tbc] shared_turns`, live, off with AUTOPARTY; `Director::SetShared`): party-side neighbours in the order act at the same time, in the
+  swarm's `Turn`/`g.mates`/`ActAs` frame. `g` outside `ActAs` = the one with the player's orders (`g.focus`, `HasFocus()`; local to each PC); `GiveFocus`
+  swaps it, `SwitchByPlayer` (card or portrait click = Lua `PSTF_TurnSwitch(id)`, any other selection = `LockSelection`), `MoveFocusOn` when it takes no
+  orders any more. Whatever exists once in the game (target cursor, hotbar, End Turn key, camera, selection) must ask `HasFocus()` in per-turn
+  code; no switch while a spell waits for its next target (`FocusAims`). Log `tbc: orders go to X (why)`, combat.log `GROUP`. Probes `PSTF_SharedTurns([on])` ->
+  "id,id" of the group (the one with the orders first), "id:feet:used:hold;..", on, groups, largest, switches, selected ids; `PSTF_SetInitiative(id, n)`
+  (lower first, from the next turn). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\shared_turns.lua -Env @{PSTF_TEST_TICK='1'} -Until
+  'shared_turns: ok|TEST FAIL|test tick error' -Close` (`tbc.shared_turns=0` fails it: the toggle check); two windows `test_turns.ps1 -Only T11`.
 - Creature scripts: `python -I tools/bcs.py dump NAME | users NAME | who CRE | grep REGEX | audit` (BCS decompiler,
   which CRE/area actor runs a script, turn-based risk audit; index cache `build/bcs_index.json`, delete it after a mod
   changes scripts). Engine facts: INSTANT.IDS actions run at once; per-creature script timers (`StartTimer`) count down
@@ -1520,7 +1528,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Shared turns, rolls and effects (`src/modules/net/net_bus.*`, `tbc/tbc_net.inl`, `tbc/turn_sync.h`, `rolls/roll_sync.*`; how it works:
   docs/MULTIPLAYER_PLAN.md "What the PCs tell each other"): a creature is simulated only on its owner's PC. New code that changes or reads a
   creature's effects, orders or rolls asks `net::Mine(id)` first; anything a player sees that starts on one PC needs a message; a rule the host decides
-  goes through `net::SetRule/Rule`. Test in two windows (75 s per two or three steps): `tools\mp\test_turns.ps1 [-Only T1..T10]` (steps in its header;
+  goes through `net::SetRule/Rule`. Test in two windows (75 s per two or three steps): `tools\mp\test_turns.ps1 [-Only T1..T11]` (steps in its header;
   `-Ini @{'tbc.turn_based'='0'}` fails T2: the toggle check). Probes `PSTF_Net([id])`, `PSTF_TbcNet([quiet])`. Engine fact: a packet's
   sender is its place in the list (0, 1), not the player number (1, 2).
 - Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):

@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Round {0} : au tour de {1}~
 @tbc.turn_of_end = ~Round {0} : au tour de {1} (la touche Fin le termine)~
 @tbc.swarm_turn = ~Round {0} : {1} x {2} agissent ensemble~
+@tbc.shared_turn = ~Round {0} : {1} agissent ensemble~
 @tbc.turn_lost = ~{0} ne peut pas agir : tour perdu~
 @tbc.turn_confused = ~{0} est en proie à la confusion et n'obéit plus~
 @tbc.turn_player = ~Un autre joueur joue le tour de {0}~
@@ -604,6 +605,16 @@ Guerriers seulement. Cliquez dessus, puis attaquez. Votre premier coup a -2 pour
 # Ennemis
 Les ennemis courent quand ils ne peuvent pas vous atteindre en marchant, et parent quand ils sont blessés et encerclés. Les guerriers coriaces (TAC0 de 15 ou mieux) peuvent vous renverser de la même manière, sans le -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Anneaux de poussière et de fumée sous Course et Repli~
+@opt.tbc.shared_turns.title = ~Les membres du groupe agissent ensemble~
+@opt.tbc.shared_turns.blurb = ~Les membres du groupe qui se suivent dans l'ordre des tours partagent leur tour. Passez de l'un à l'autre quand vous voulez ; l'ennemi joue une fois que tous ont fini.~
+@opt.tbc.shared_turns.details = ~# Changer de personnage
+Vous commandez un personnage à la fois. Cliquez sur la carte d'un autre en haut, sur son portrait ou sur le personnage pour changer. Chacun garde son propre déplacement et sa propre action, et celui qui marche ou attaque continue pendant que vous commandez le suivant.
+- Impossible de changer tant qu'un sort attend encore sa prochaine cible.
+- Fin de tour termine le tour du personnage que vous commandez, puis vous continuez avec le suivant qui n'a pas fini.
+- Un ennemi entre deux membres du groupe dans l'ordre les sépare.
+
+# Multijoueur
+Les joueurs dont les personnages se suivent agissent en même temps, chacun avec le sien. Le réglage de l'hôte vaut pour tous.~
 @opt.tbc.swarm.title = ~Les essaims agissent ensemble~
 @opt.tbc.swarm.blurb = ~Les ennemis faibles de même espèce qui se suivent dans l'ordre des tours jouent en même temps, pour qu'une meute de rats crâniens ne prenne pas toute la journée.~
 @opt.tbc.swarm.details = ~# Qui forme un essaim
@@ -1314,6 +1325,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.cutscene_handback = ~Mode cinématique en combat : quand une cinématique commence, un combat en cours s'arrête immédiatement (la cinématique déplace les créatures) et aucun combat ne commence avant sa fin. 0 = les combats ignorent le mode cinématique.~
 @ini.tbc.script_timers = ~Les minuteurs de script (StartTimer, TimerActive) en combat avancent d'un round de temps par round, comme les effets. 0 = ils n'avancent que pendant le propre tour de la créature (un minuteur de 30 s dure environ deux fois plus de rounds).~
 @ini.tbc.stalemate_rounds = ~Un combat où personne ne peut atteindre personne (un ennemi derrière un mur, un ordre que le moteur abandonne) se termine après ce nombre de rounds entiers où aucun combattant n'a marché, frappé, lancé de sort ni changé de PV ; le temps réel reprend (0 = jamais).~
+@ini.tbc.shared_turns = ~Les membres du groupe qui se suivent directement dans l'ordre des tours jouent en même temps. Vous en commandez un à la fois : cliquez sur une carte en haut, un portrait ou le personnage pour changer. L'ennemi joue une fois que tous ont terminé leur tour. En multijoueur, chacun joue son propre personnage (le réglage de l'hôte compte). 0 = l'un après l'autre.~
 @ini.tbc.swarm = ~Essaims : les ennemis faibles de même espèce qui se suivent directement dans l'ordre des tours jouent en même temps. Quiconque d'autre entre eux les sépare. Les ennemis avec des sorts et ceux avec beaucoup de PV ou de PX comparés à votre groupe agissent toujours seuls. 0 = un à la fois.~
 @ini.tbc.swarm_max = ~Combien d'entre eux agissent à la fois au plus (2 à 8).~
 @ini.tbc.swarm_hp = ~Faible signifie des PV max jusqu'à cette part (en pourcentage) des PV max moyens de votre groupe. 10 PV ou moins comptent toujours comme faibles.~

@@ -156,6 +156,21 @@ const std::vector<Feature>& RawFeatures() {
        "# Enemies\n"
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
        "fighters (THAC0 15 or better) can knock you down the same way, without the -2."},
+      {"tbc.shared_turns", "combat", "Party members act together",
+       "Party members next to each other in the turn order share their turn. Switch between them whenever you like; the "
+       "enemy goes once all of them are done.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "# Switching\n"
+       "You command one character at a time. Click another one's card at the top, their portrait or the character "
+       "to switch. Everyone keeps their own movement and action, and someone who is walking or attacking carries on "
+       "while you command the next one.\n"
+       "- You can't switch while a spell is still waiting for its next target.\n"
+       "- End Turn ends the turn of the one you command, then you go on with the next one who isn't done.\n"
+       "- An enemy between two party members in the order splits them up.\n"
+       "\n"
+       "# Multiplayer\n"
+       "Players whose characters are next to each other act at the same time, each with their own character. The host's "
+       "setting counts for everyone."},
       {"tbc.swarm", "combat", "Swarms act together",
        "Weak enemies of the same kind that are next to each other in the turn order take their turns "
        "at the same time, so a pack of cranium rats doesn't take all day.",
@@ -1102,6 +1117,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.cutscene_handback", {"tbc.enabled"}},
       {"tbc.script_timers", {"tbc.enabled"}},
       {"tbc.stalemate_rounds", {"tbc.enabled"}},
+      {"tbc.shared_turns", {"tbc.enabled"}},
       {"tbc.swarm", {"tbc.enabled"}},
       {"tbc.realtime_hit_chance", {"tbc.hud"}},
       {"tbc.hover_card", {"tbc.hud"}},

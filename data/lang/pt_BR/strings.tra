@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Rodada {0}: vez de {1}~
 @tbc.turn_of_end = ~Rodada {0}: vez de {1} (End encerra)~
 @tbc.swarm_turn = ~Rodada {0}: {1} x {2} agem juntos~
+@tbc.shared_turn = ~Rodada {0}: {1} agem juntos~
 @tbc.turn_lost = ~{0} não pode agir: turno perdido~
 @tbc.turn_confused = ~{0} está em confusão e não aceita ordens~
 @tbc.turn_player = ~Outro jogador joga o turno de {0}~
@@ -604,6 +605,16 @@ Só guerreiros. Clique nela e depois ataque. Seu primeiro golpe tem -2 para acer
 # Inimigos
 Os inimigos correm quando não conseguem alcançar você andando, e bloqueiam quando estão feridos e cercados. Guerreiros duros (TAC0 15 ou melhor) podem derrubar você do mesmo jeito, sem o -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Anéis de poeira e fumaça em Correr e Recuar~
+@opt.tbc.shared_turns.title = ~Membros do grupo agem juntos~
+@opt.tbc.shared_turns.blurb = ~Membros do grupo que estão lado a lado na ordem dos turnos dividem o turno. Alterne entre eles quando quiser; o inimigo joga quando todos terminarem.~
+@opt.tbc.shared_turns.details = ~# Alternar
+Você comanda um personagem por vez. Para trocar, clique na carta de outro no topo, no retrato ou no próprio personagem. Cada um mantém seu movimento e sua ação, e quem está andando ou atacando continua enquanto você comanda o próximo.
+- Não dá para trocar enquanto uma magia ainda espera o próximo alvo.
+- Encerrar turno termina o turno de quem você comanda, e você segue com o próximo que ainda não terminou.
+- Um inimigo entre dois membros do grupo na ordem os separa.
+
+# Multijogador
+Jogadores com personagens lado a lado na ordem agem ao mesmo tempo, cada um com o seu. A configuração do anfitrião vale para todos.~
 @opt.tbc.swarm.title = ~Enxames agem juntos~
 @opt.tbc.swarm.blurb = ~Inimigos fracos do mesmo tipo que estão lado a lado na ordem dos turnos jogam ao mesmo tempo, para que um bando de ratos-crânio não leve o dia inteiro.~
 @opt.tbc.swarm.details = ~# Quem forma enxame
@@ -1314,6 +1325,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.cutscene_handback = ~Modo de cena numa luta: quando uma cena começa, uma luta em andamento acaba na hora (a cena move as criaturas) e nenhuma luta começa até ela terminar. 0 = as lutas ignoram o modo de cena.~
 @ini.tbc.script_timers = ~Temporizadores de script (StartTimer, TimerActive) numa luta correm uma rodada de tempo por rodada, como os efeitos. 0 = só correm durante o turno da própria criatura (um temporizador de 30 s dura umas duas vezes mais rodadas).~
 @ini.tbc.stalemate_rounds = ~Uma luta em que ninguém alcança ninguém (um inimigo atrás de uma parede, uma ordem que o motor descarta) acaba depois de tantas rodadas inteiras em que nenhum combatente andou, golpeou, lançou magia ou mudou de PV; o tempo real continua (0 = nunca).~
+@ini.tbc.shared_turns = ~Membros do grupo que vêm logo um depois do outro na ordem de turnos jogam ao mesmo tempo. Você comanda um por vez: clique numa carta no topo, num retrato ou no personagem para trocar. O inimigo joga quando todos tiverem encerrado o turno. No multijogador, cada um joga com o próprio personagem (vale a configuração do anfitrião). 0 = um depois do outro.~
 @ini.tbc.swarm = ~Enxames: inimigos fracos do mesmo tipo que vêm logo um depois do outro na ordem de turnos jogam ao mesmo tempo. Qualquer outro entre eles os separa. Inimigos com magias e inimigos com muitos PV ou XP ao lado do seu grupo sempre agem sozinhos. 0 = um de cada vez.~
 @ini.tbc.swarm_max = ~Quantos deles agem ao mesmo tempo no máximo (2 a 8).~
 @ini.tbc.swarm_hp = ~Fraco quer dizer PV máximos até esta parte (em porcentagem) da média de PV máximos do seu grupo. 10 PV ou menos sempre conta como fraco.~

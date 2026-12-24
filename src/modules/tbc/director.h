@@ -9,7 +9,7 @@
 // An attack spends the action and opens the native attack round: AttacksThisRound swings.
 // A turn only ends on an event (EndTurn, or nothing left to spend and nothing in flight),
 // never on a timer. Party members in consecutive initiative slots form a group the player can
-// switch between (BG3 shared initiative). Weak foes of one kind in consecutive slots form a swarm (swarm.h): their
+// switch between (BG3 shared initiative); with SetShared their turns run at the same time. Weak foes of one kind in consecutive slots form a swarm (swarm.h): their
 // turns start together, each with its own budgets, and each ends on its own.
 #pragma once
 #include <cstdint>
@@ -73,6 +73,11 @@ class Director {
   // Swarms from the next turn on: at most `max` act at once (< 2 = none); `together(first, other)` = close enough to the
   // swarm's first creature (nullptr = always).
   void SetSwarmRule(int max, std::function<bool(int32_t first, int32_t other)> together = nullptr);
+  // [tbc] shared_turns: party-side creatures that stand next to each other in the order take their turns together, from the
+  // next turn on. Each keeps its own budgets and ends its own turn; the order goes on once all of them have.
+  void SetShared(bool on) { shared_ = on; }
+  // Test probe: this creature's place in the order from now on (a turn that runs is not touched).
+  bool SetInitiative(int32_t id, int initiative);
   bool Running() const { return running_; }
   // A guest's copy in a multiplayer fight: the host's order as it stands (turn_sync.h); it never moves on by itself.
   void Mirror(const std::vector<Combatant>& all, uint32_t round, const std::vector<int32_t>& acting, bool running);
@@ -80,7 +85,8 @@ class Director {
 
   // Queries.
   int32_t Current() const { return current_; }
-  // Everyone whose turn it is: the current creature first, then the rest of its swarm that has not ended its turn.
+  // Everyone whose turn it is: the current creature first, then the others acting with it (its swarm, or the party's
+  // neighbours in the order) that have not ended their turn.
   std::vector<int32_t> Acting() const;
   uint32_t Round() const { return round_; }
   Busy BusyState() const { return busy_; }
@@ -110,7 +116,9 @@ class Director {
   void StartRound();
   bool CheckEnd();
   bool InCurrentGroup(const Combatant& c) const;
-  void FormSwarm(const Combatant& first);  // the first one's turn has begun: its neighbours of the same kind begin theirs
+  // The first one's turn has begun: its neighbours of the same kind begin theirs (a swarm), or its neighbours of the
+  // party's side (SetShared).
+  void FormSwarm(const Combatant& first);
   void Grant(Combatant& c);                // a turn's budgets
   std::vector<Combatant*> Sorted();
 
@@ -123,6 +131,7 @@ class Director {
   int32_t current_ = -1;
   std::vector<int32_t> swarm_;  // a swarm's turn: its members still acting, current_ among them (empty: no swarm)
   int swarm_max_ = 0;
+  bool shared_ = false;
   std::function<bool(int32_t, int32_t)> together_;
   Busy busy_ = Busy::None;
   std::vector<Combatant> all_;

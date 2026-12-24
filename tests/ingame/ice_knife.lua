@@ -38,6 +38,7 @@ end
 function pstfTestTick()
 	f = f + 1
 	if f == 2 then
+		PSTF_SharedTurns(0)  -- one turn at a time: this test follows a single creature's
 		tno = PSTF_PartyId(0)
 		hx, hy = PSTF_SpritePos(tno, 1)
 		PSTF_CombatMode(0)

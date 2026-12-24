@@ -36,11 +36,15 @@ function pstfBestImage(idx)
 	end
 	return ref or c.imageKnown
 end
--- Turn-based: a portrait click selects only the party member whose turn it is.
+-- Turn-based: a portrait click selects only the party member whose turn it is, or one who acts at the same time
+-- (pstfTbc.sw: the DLL hands the orders over). On a menu screen the engine shows that one's page.
 if Infinity_OnPortraitLClick and not pstfOrigPortraitL then
 	pstfOrigPortraitL = Infinity_OnPortraitLClick
 	Infinity_OnPortraitLClick = function(n)
-		if pstfTbc.on and (n ~= pstfTbc.slot or pstfTbc.locked or pstfTbc.busy) then return end
+		if pstfTbc.on and (n ~= pstfTbc.slot or pstfTbc.locked or pstfTbc.busy) then
+			if not (pstfTbc.sw and pstfTbc.sw[n]) then return end
+			if e:GetActiveEngine() == worldScreen then return PSTF_TurnSwitch(PSTF_PartyId(n)) end
+		end
 		return pstfOrigPortraitL(n)
 	end
 end
@@ -113,6 +117,7 @@ function pstfCardName(i)
 end
 function pstfCardActive(i) local c = pstfCard(i) return c ~= nil and c.active and not c.dying end
 function pstfCardFoe(i) local c = pstfCard(i) return c ~= nil and c.foe and not c.dying end
+function pstfCardReady(i) local c = pstfCard(i) return c ~= nil and c.ready and not c.active and not c.dying end
 function pstfCardFriend(i) local c = pstfCard(i) return c ~= nil and not c.foe and not c.dying end
 function pstfCardDone(i) local c = pstfCard(i) return c ~= nil and c.dim and not c.dying end
 -- the falling dead cards: pstfTbc.falls[k] = {i = card index, x, y, w, h, a}, set by pstfTbcLayout
@@ -169,7 +174,13 @@ function pstfFloat(i) return pstfTbc.on and pstfTbc.floats and pstfTbc.floats[i]
 function pstfFloatOn(i) return pstfFloat(i) ~= nil end
 )LUA"  // two pieces: MSVC takes at most 16380 characters in one (tests/tools/test_string_literals.py)
 R"LUA(function pstfFloatText(i) local f = pstfFloat(i) return f and f.t or '' end
-function pstfCardClick(i) local c = pstfCard(i) if c and PSTF_CenterOn then PSTF_CenterOn(c.id) end end
+-- a card of the group that acts now takes the orders; any other one is only shown
+function pstfCardClick(i)
+	local c = pstfCard(i)
+	if not c then return end
+	if c.sw and PSTF_TurnSwitch(c.id) then return end
+	if PSTF_CenterOn then PSTF_CenterOn(c.id) end
+end
 function pstfActionReady() return pstfParty() and not pstfTbc.used and not pstfTbc.busy end
 -- turn strip icons (tools/make_hud_bams.py): green gem = action available, turning hourglass = in progress,
 -- red gem = no action left; the bars' fill BAMs hold one frame per 2 % (frame 0..50), so the texture never stretches
@@ -240,6 +251,7 @@ function pstfTbcLayout()
 				area('pstfCardFrame' .. i, cx - 2, y - 2, w + 4, h + 4)
 				area('pstfCardRimF' .. i, cx - 2, y - 2, w + 4, h + 4)
 				area('pstfCardRimE' .. i, cx - 2, y - 2, w + 4, h + 4)
+				area('pstfCardRimR' .. i, cx - 2, y - 2, w + 4, h + 4)
 				area('pstfCardBgF' .. i, cx, y, w, h)
 				area('pstfCardBgE' .. i, cx, y, w, h)
 				area('pstfCardImg' .. i, cx, y, w, h)
@@ -1416,7 +1428,9 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
     const std::string n = std::to_string(i), on = "pstfCardOn(" + n + ")";
     // the active card: ivory frame; the others a thin rim, steel blue for allies, burgundy for foes
     m += Label("pstfCardFrame" + n, "pstfCardActive(" + n + ")", "\t\tfill 238 230 210 255\n");
-    m += Label("pstfCardRimF" + n, "pstfCardFriend(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 58 78 102 255\n");
+    // acts now too, a click gives it the orders: a bronze rim
+    m += Label("pstfCardRimF" + n, "pstfCardFriend(" + n + ") and not pstfCardActive(" + n + ") and not pstfCardReady(" + n + ")", "\t\tfill 58 78 102 255\n");
+    m += Label("pstfCardRimR" + n, "pstfCardReady(" + n + ")", "\t\tfill 214 160 72 255\n");
     m += Label("pstfCardRimE" + n, "pstfCardFoe(" + n + ") and not pstfCardActive(" + n + ")", "\t\tfill 112 32 38 255\n");
     m += Label("pstfCardBgF" + n, "pstfCardFriend(" + n + ")", "\t\tfill 14 18 26 245\n");
     m += Label("pstfCardBgE" + n, "pstfCardFoe(" + n + ")", "\t\tfill 26 12 12 245\n");
@@ -1531,8 +1545,9 @@ std::string BuildCardsLua(const std::vector<HudCard>& cards) {
                   c.active ? "true" : "false", c.done ? "true" : "false");
     s += b;
     AppendEscaped(&s, c.name);
-    std::snprintf(b, sizeof b, "\",red=%.3f,grey=%s,dim=%s,dying=%s,fall=%.3f,da=%.3f,slot=%.3f,big=%.3f,st=", c.red,
-                  c.grey ? "true" : "false", c.dim ? "true" : "false", c.dying ? "true" : "false", c.fall, c.alpha, c.slot, c.big);
+    std::snprintf(b, sizeof b, "\",red=%.3f,grey=%s,dim=%s,dying=%s,fall=%.3f,da=%.3f,slot=%.3f,big=%.3f,ready=%s,sw=%s,st=", c.red,
+                  c.grey ? "true" : "false", c.dim ? "true" : "false", c.dying ? "true" : "false", c.fall, c.alpha, c.slot, c.big,
+                  c.ready ? "true" : "false", c.can_switch ? "true" : "false");
     s += b;
     AppendIcons(&s, c.icons);
     s += "},";
@@ -1582,6 +1597,9 @@ std::string BuildHudLua(const HudView& v) {
                 v.locked ? "true" : "false", v.busy ? "true" : "false", v.can_end ? "true" : "false",
                 v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false");
   s += b;
+  s += ",sw={";
+  for (int p : v.switch_to) s += "[" + std::to_string(p) + "]=true,";
+  s += "}";
   s += ",floats={";
   for (const HudFloat& f : v.floats) {
     std::snprintf(b, sizeof b, "{x=%d,y=%d,t=\"", f.x, f.y);

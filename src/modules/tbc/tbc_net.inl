@@ -69,6 +69,7 @@ void OnNetRole(NetRole now) {
   g.net.have = false, g.net.sent.clear(), g.net.sent_at = 0;
   g.net.stance.clear(), g.net.status.clear(), g.net.status_sent.clear();
   g.aoo = Reaction{}, g.net.aoo_wait = g.net.aoo_for = false;
+  g.net.aoo_asked.clear();
 }
 
 // A guest's mode button or key: every player may switch.
@@ -261,12 +262,15 @@ bool WaitReaction() {
   g.aoo = Reaction{};
   return false;
 }
-void OnReact(int32_t, NetReader& r) {
-  NetPair p;
-  if (!p.Read(r)) return;
+void TakeReact(NetPair p) {
   const int32_t reactor = net::Local(p.a), mover = net::Local(p.b);
   if (reactor == -1 || !net::Mine(reactor)) return;
-  if (!g.running || mover == -1 || g.aoo.Active() || !Contains(g.in, reactor)) {
+  if (g.running && g.aoo.Active()) {  // two players' creatures move at once: one swing after the other
+    g.net.aoo_asked.push_back({p, GetTickCount()});
+    CLog("AOO", Name(reactor) + " is asked for an attack of opportunity on " + Name(mover) + " while another one runs: it waits");
+    return;
+  }
+  if (!g.running || mover == -1 || !Contains(g.in, reactor)) {
     p.arg = 0;
     net::Send(p.Pack(NetMsg::ReactDone));
     return;
@@ -274,6 +278,10 @@ void OnReact(int32_t, NetReader& r) {
   StartReaction(reactor, mover, p.arg != 0);
   g.aoo_freeze = false;  // the mover waits on its own PC
   g.net.aoo_for = true;
+}
+void OnReact(int32_t, NetReader& r) {
+  NetPair p;
+  if (p.Read(r)) TakeReact(p);
 }
 void OnReactDone(int32_t, NetReader& r) {
   NetPair p;
@@ -285,6 +293,11 @@ void OnReactDone(int32_t, NetReader& r) {
 }
 // The reactor's PC: one of ours swings at a mover of another PC.
 void ReactForOther(uint32_t dt) {
+  if (!g.net.aoo_for && !g.aoo.Active() && !g.net.aoo_asked.empty()) {
+    const auto [p, at] = g.net.aoo_asked.front();
+    g.net.aoo_asked.erase(g.net.aoo_asked.begin());
+    if (GetTickCount() - at < kReactWaitMs) TakeReact(p);  // later: the mover has walked on
+  }
   if (!g.net.aoo_for) return;
   if (g.aoo.Active()) {
     const NetPair p{net::IdOf(g.aoo.reactor), net::IdOf(g.aoo.mover), 0};

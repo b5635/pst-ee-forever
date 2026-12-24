@@ -282,6 +282,57 @@ TEST_CASE("tbc swarm: deaths, side changes and joiners in the middle") {
   CHECK(c.Acting().empty());
 }
 
+TEST_CASE("tbc shared turns: the party's neighbours act together, the foe goes once all of them are done") {
+  Director d(1, kRoundTicksPst);
+  d.SetShared(true);
+  // Morte 1, the Nameless One 2, the foe 3
+  d.Start(Line({{1, 0}, {2, 0}, {10, 0}}), 0);
+  CHECK(d.Acting() == (Ids{1, 2}));
+  CHECK(d.EndTurn(2));              // the Nameless One first
+  CHECK(d.Acting() == (Ids{1}));    // on with Morte, not with the foe
+  CHECK(d.Current() == 1);
+  CHECK(!d.EndTurn(10));
+  CHECK(!d.EndTurn(2));             // not twice
+  CHECK(d.EndTurn(1));
+  CHECK(d.Acting() == (Ids{10}));
+  CHECK(d.Round() == 1);
+  CHECK(d.EndTurn(10));
+  CHECK(d.Round() == 2);
+  CHECK(d.Acting() == (Ids{1, 2}));
+  CHECK(d.EndTurn(1));              // the other way round
+  CHECK(d.Acting() == (Ids{2}));
+  CHECK(d.EndTurn(2));
+  CHECK(d.Acting() == (Ids{10}));
+}
+
+TEST_CASE("tbc shared turns: budgets are their own, a foe between splits, no cap, off = one by one") {
+  Director d(1, kRoundTicksPst);
+  d.SetShared(true);
+  d.SetSwarmRule(4, [](int32_t, int32_t) { return false; });  // a swarm's distance is no rule for the party
+  d.Start(Line({{1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0}, {10, 0}, {7, 0}, {8, 0}}), 0);
+  CHECK(d.Acting() == (Ids{1, 2, 3, 4, 5, 6}));
+  CHECK(d.BeginMove(1, 30));
+  d.MoveFinished(1, 30);
+  CHECK(d.Find(1)->move_left == 70);
+  CHECK(d.Find(2)->move_left == 100);
+  for (int32_t id : {3, 6, 5, 4}) CHECK(d.EndTurn(id));
+  CHECK(d.Find(1)->move_left == 70);  // nobody begins it again
+  CHECK(d.EndTurn(1));
+  d.Remove(2);                        // the last one dies: the foe's turn
+  CHECK(d.Acting() == (Ids{10}));
+  CHECK(d.EndTurn(10));
+  CHECK(d.Acting() == (Ids{7, 8}));
+  Director off(1, kRoundTicksPst);
+  off.Start(Line({{1, 0}, {2, 0}, {10, 0}}), 0);
+  CHECK(off.Acting() == (Ids{1}));
+  off.SetShared(true);                // switched on in the middle: from the next turn
+  CHECK(off.Acting() == (Ids{1}));
+  Director foes(1, kRoundTicksPst);
+  foes.SetShared(true);               // no rule for foes
+  foes.Start(Line({{10, 7}, {11, 7}, {1, 0}}), 0);
+  CHECK(foes.Acting() == (Ids{10}));
+}
+
 TEST_CASE("tbc swarm: equal rolls of one kind stand together") {
   CHECK(InitBefore({4, false, 4, 30, 7}, {4, false, 4, 10, 9}));
   CHECK(InitBefore({4, false, 4, 10}, {4, false, 4, 30}));  // no kinds: by id, as ever
@@ -892,12 +943,12 @@ TEST_CASE("tbc hud: menu text and Lua data") {
   const std::string lua = BuildHudLua(v);
   CHECK(lua.find("round=2,slot=-1,party=true,move=12.50,maxMove=31.00") != std::string::npos);
   CHECK(lua.find("{id=7,best=43,name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\",red=0.000,grey=false,"
-                 "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,st={}}") != std::string::npos);
+                 "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,ready=false,sw=false,st={}}") != std::string::npos);
   // a card's statuses, grey, and a dead card's fall (card_fx.h)
   c.grey = true, c.dying = true, c.red = 1, c.fall = 0.25, c.alpha = 0.5, c.slot = 0.75, c.big = 0.5;
   c.icons.push_back(StatusIconView{"SPWI101", "IBLESS", 100, "", 3, false, {1, 2, 12, 12}, {{0, 0, 16, 2}}});
   v.cards = {c};
-  CHECK(BuildHudLua(v).find("red=1.000,grey=true,dim=false,dying=true,fall=0.250,da=0.500,slot=0.750,big=0.500,st={{b=\"IBLESS\",n=100,r=3,"
+  CHECK(BuildHudLua(v).find("red=1.000,grey=true,dim=false,dying=true,fall=0.250,da=0.500,slot=0.750,big=0.500,ready=false,sw=false,st={{b=\"IBLESS\",n=100,r=3,"
                             "d=false,fit={1,2,12,12},f={0,0,16,2,}},}}") != std::string::npos);
   CHECK(m.find("name \"pstfCardGrey1\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfCardGrey(1)\"") != std::string::npos);
   CHECK(m.find("pstfStripBg") == std::string::npos);  // no panel behind the row: a dead card's gap shows the world
@@ -1469,7 +1520,7 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.attacks_round = 2;
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
-  CHECK(lua.find(",atk=1,atkRound=2,locked=false,busy=false,canEnd=true,ini=false,hideJournal=true,floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  CHECK(lua.find(",atk=1,atkRound=2,locked=false,busy=false,canEnd=true,ini=false,hideJournal=true,sw={},floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
   // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
   CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
   CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);

@@ -218,6 +218,7 @@
 @tbc.turn_of = ~Kolo {0}: tah {1}~
 @tbc.turn_of_end = ~Kolo {0}: tah {1} (klávesa End ho ukončí)~
 @tbc.swarm_turn = ~Kolo {0}: {1} x {2} jednají společně~
+@tbc.shared_turn = ~Kolo {0}: {1} jednají společně~
 @tbc.turn_lost = ~{0} nemůže jednat: tah ztracen~
 @tbc.turn_confused = ~{0}: zmatení, rozkazy nepřijímá~
 @tbc.turn_player = ~Tah postavy {0} hraje jiný hráč~
@@ -604,6 +605,16 @@ Jen válečníci. Klikněte na něj a zaútočte. Váš první úder má -2 na z
 # Nepřátelé
 Nepřátelé běží, když k vám nedojdou krokem, a blokují, když jsou zranění a obklíčení. Silní bojovníci (THAC0 15 nebo lepší) vás mohou stejně srazit, bez -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Prach a kroužky kouře pod Během a Ústupem~
+@opt.tbc.shared_turns.title = ~Členové družiny jednají společně~
+@opt.tbc.shared_turns.blurb = ~Členové družiny, kteří jsou v pořadí tahů vedle sebe, mají společný tah. Přepínejte mezi nimi, kdy chcete; nepřítel je na tahu, až skončí všichni.~
+@opt.tbc.shared_turns.details = ~# Přepínání
+Velíte vždy jedné postavě. Chcete-li přepnout, klikněte nahoře na kartu jiné postavy, na její portrét nebo na postavu samotnou. Každý má svůj vlastní pohyb a akci, a kdo právě jde nebo útočí, pokračuje, zatímco velíte dalšímu.
+- Dokud kouzlo čeká na další cíl, přepnout nejde.
+- Konec tahu ukončí tah postavy, které velíte, a pak pokračujete s další, která ještě neskončila.
+- Nepřítel mezi dvěma členy družiny v pořadí je rozdělí.
+
+# Hra více hráčů
+Hráči, jejichž postavy jsou v pořadí vedle sebe, jednají současně, každý se svou postavou. Nastavení hostitele platí pro všechny.~
 @opt.tbc.swarm.title = ~Hejna jednají společně~
 @opt.tbc.swarm.blurb = ~Slabí nepřátelé stejného druhu, kteří jsou v pořadí tahů vedle sebe, hrají současně, takže smečka lebečných krys nezabere celý den.~
 @opt.tbc.swarm.details = ~# Kdo tvoří hejno
@@ -1314,6 +1325,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.cutscene_handback = ~Režim scény v boji: když začne scéna, probíhající boj ihned skončí (scéna hýbe tvory) a žádný boj nezačne, dokud neskončí. 0 = boje režim scény přehlížejí.~
 @ini.tbc.script_timers = ~Časovače skriptů (StartTimer, TimerActive) v boji běží jedno kolo času za kolo, jako efekty. 0 = běží jen během tahu samotného tvora (časovač na 30 s trvá asi dvakrát tolik kol).~
 @ini.tbc.stalemate_rounds = ~Boj, ve kterém nikdo na nikoho nedosáhne (nepřítel za zdí, rozkaz, který engine zahodí), skončí po tolika celých kolech, ve kterých žádný bojovník nešel, neútočil, nesesílal ani nezměnil životy; reálný čas pokračuje (0 = nikdy).~
+@ini.tbc.shared_turns = ~Členové družiny, kteří jdou v pořadí tahů hned po sobě, hrají současně. Velíte vždy jednomu: přepnete kliknutím na kartu nahoře, portrét nebo postavu. Nepřítel je na tahu, až všichni ukončí svůj tah. Ve hře více hráčů hraje každý svou postavu (platí nastavení hostitele). 0 = jeden po druhém.~
 @ini.tbc.swarm = ~Hejna: slabí nepřátelé stejného druhu, kteří jdou v pořadí tahů hned po sobě, hrají současně. Kdokoli jiný mezi nimi je rozdělí. Nepřátelé s kouzly a nepřátelé s velkým množstvím životů nebo zkušeností vzhledem k vaší družině jednají vždy sami. 0 = jeden po druhém.~
 @ini.tbc.swarm_max = ~Kolik z nich jedná najednou nejvýše (2 až 8).~
 @ini.tbc.swarm_hp = ~Slabý znamená maximum životů do tohoto podílu (v procentech) průměrného maxima životů vaší družiny. 10 životů nebo méně se vždy počítá jako slabý.~

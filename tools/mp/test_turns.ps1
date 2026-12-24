@@ -3,9 +3,11 @@
 #   T1 who runs what: names of the creatures on both PCs   T2 a fight starts in both with the same order   T3 each player plays
 #   their own turns, nobody else's   T4 rolls, HP, stances and effects reach the other PC   T5 the guest and the host switch the mode
 #   T6 a lock roll is watched   T7 a dialogue's roll rows   T8 the guest leaves mid-fight   T9 attacks of opportunity between two PCs   T10 the guest's spells
+#   T11 shared turns: neighbours in the order act at the same time, each player with their own, the foe after all of them
+# T2 to T10 follow one turn at a time, so shared_turns is off for them; T11 switches it on on the host.
 # Needs New-MpSecond (mp_lib.ps1) and a deploy. Pictures and both logs in build\mp.
 #   tools\mp\test_turns.ps1 [-Only T2,T3] [-Ini @{'tbc.turn_based'='0'}]   (turn_based=0 fails T2: the toggle check)
-param([string]$Save = '000000126', [string[]]$Only = @('T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'), [hashtable]$Ini = @{ 'tbc.turn_based' = '1' })
+param([string]$Save = '000000126', [string[]]$Only = @('T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11'), [hashtable]$Ini = @{ 'tbc.turn_based' = '1' })
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'mp_lib.ps1')
 . (Join-Path $MpRoot 'tools\game_lock.ps1')
@@ -34,7 +36,9 @@ function Order($n) { (($n.order -replace '[x*]', '') -split ',' | Where-Object {
 $ids = "(function() local t = {}; for i = 0, 8 do local p = PSTF_PartyId(i); if p and p ~= -1 then t[#t + 1] = PSTF_Net(p):match('id=(%S+)') end end; return table.concat(t, ' ') end)()"
 try {
   Step T0 {
-    Start-Mp -Ini $Ini
+    $want = @{ 'tbc.shared_turns' = '0' }
+    foreach ($k in $Ini.Keys) { $want[$k] = $Ini[$k] }
+    Start-Mp -Ini $want
     Join-Mp $Save
     Start-MpWorld
     Start-Sleep 2
@@ -128,7 +132,7 @@ try {
       Start-Sleep -Milliseconds 700
     }
   }
-  if ($Only | Where-Object { $_ -in 'T2', 'T3', 'T4', 'T5', 'T8', 'T9', 'T10' }) {
+  if ($Only | Where-Object { $_ -in 'T2', 'T3', 'T4', 'T5', 'T8', 'T9', 'T10', 'T11' }) {
     Step T0 {
       # T6 leaves its two at a door with nobody near: back to the others
       $x, $y = (Get-MpValue host "(function() local x, y = PSTF_SpritePos(PSTF_PartyId(2)) return x .. ' ' .. y end)()") -split ' '
@@ -273,6 +277,77 @@ try {
     Check $did.out "the foe (host's PC) swung at the guest's character as it walked away"
     Check $did.in "the guest's character swung at the foe as it walked away"
     Check (-not ($l + $k -match 'no answer about its attack')) 'no reaction went without an answer'
+  }
+  Step T11 {
+    # The order: the host's Nameless One, the guest's character, another one of the host's, a foe, the rest.
+    $a = Get-MpValue host 'PSTF_PartyId(0)'; $b = Get-MpValue host 'PSTF_PartyId(1)'; $c = Get-MpValue host 'PSTF_PartyId(2)'
+    $mine = Get-MpValue client 'PSTF_PartyId(1)'
+    $foe = Get-MpValue host "(function() for i = 1, 40 do local id = PSTF_FightId(i); if not id or id == -1 then return -1 end; if PSTF_Side(id) == 2 then return id end end end)()"
+    $na, $nb, $nc, $nf = $a, $b, $c, $foe | ForEach-Object { Get-MpValue host "PSTF_Net($_):match('id=(%S+)')" }
+    Send-Mp host "PSTF_SharedTurns(1); PSTF_SetInitiative($a, -80); PSTF_SetInitiative($b, -70); PSTF_SetInitiative($c, -60); PSTF_SetInitiative($foe, -50)"
+    function Acting($n) { (($n.order -split ',' | Where-Object { $_ -match '\*$' }) -replace '\*', '' | Sort-Object) -join ' ' }
+    function EndTurn([string]$who, [string]$id) {   # ends that one's turn, once it has the orders in that window
+      for ($i = 0; $i -lt 40; $i++) {
+        if ((Get-MpValue $who "((PSTF_TbcCurrent()) == $id and PSTF_PlayerEndTurn())") -eq 'true') { return }
+        Start-Sleep -Milliseconds 200
+      }
+      throw "$who cannot end the turn of $id"
+    }
+    # On to the next round, which the three begin together: until then everybody's turns are ended as they come.
+    function To-Group {
+      $r0 = (Net host).round
+      $all = ($na, $nb, $nc | Sort-Object) -join ' '; $end = (Get-Date).AddSeconds(40)
+      while ((Get-Date) -lt $end) {
+        $h = Net host
+        if ($h.running -ne '1') { throw 'the fight is over' }
+        if ([int]$h.round -gt [int]$r0 -and (Acting $h) -eq $all) { Start-Sleep -Milliseconds 500; return }
+        foreach ($w in 'host', 'client') { Send-Mp $w "local _, r, p = PSTF_TbcCurrent() if p and r <= $r0 then PSTF_PlayerEndTurn() end" }
+        Start-Sleep -Milliseconds 150
+      }
+      throw "the three never act together: $($h.order)"
+    }
+    To-Group
+    $h = Net host; $g = Net client
+    Check ((Acting $h) -eq (Acting $g)) "three act at once on both PCs: $(Acting $h) | $(Acting $g)"
+    Check ($h.cur -eq $na -and $g.cur -eq $nb) "each player has their own: host $($h.cur), guest $($g.cur)"
+    Save-MpShot host 't11_host'; Save-MpShot client 't11_client'
+    # both walk at the same moment, each seen on the other PC
+    $pos = { param($w, $i) (Get-MpValue $w "(function() local x, y = PSTF_SpritePos($i) return x .. ' ' .. y end)()") -split ' ' }
+    $fa = Get-MpValue client 'PSTF_PartyId(0)'
+    $x1, $y1 = & $pos host $a; $x2, $y2 = & $pos client $mine; $p1 = & $pos client $fa; $p2 = & $pos host $b
+    Send-Mp host "PSTF_EvalAs($a, 'MoveToPoint([$([int]$x1 - 70).$([int]$y1 + 40)])', 1)"
+    Send-Mp client "PSTF_EvalAs($mine, 'MoveToPoint([$([int]$x2 + 60).$([int]$y2 + 50)])', 1)"
+    Start-Sleep -Milliseconds 2500
+    $q1 = & $pos client $fa; $q2 = & $pos host $b
+    Check ("$p1" -ne "$q1" -and "$p2" -ne "$q2") "both walked in the same span: host's $p1 -> $q1 (seen by the guest), guest's $p2 -> $q2 (seen by the host)"
+    # the host can take its other one, never the guest's
+    Check ((Get-MpValue host "PSTF_TurnSwitch($b)") -eq 'false') "the host cannot take the guest's character"
+    Check ((Get-MpValue host "PSTF_TurnSwitch($c)") -eq 'true') 'the host switches to its other one'
+    Wait-MpTrue host "(PSTF_TbcCurrent()) == $c" 5
+    Check ((Net client).cur -eq $nb) 'the guest keeps their own meanwhile'
+    # the host's two end, the guest's does not: the foe waits
+    EndTurn host $c
+    Wait-MpTrue host "(PSTF_TbcCurrent()) == $a" 5
+    EndTurn host $a
+    Start-Sleep -Milliseconds 1500
+    $h = Net host; $g = Net client
+    Check ((Acting $h) -eq $nb -and (Acting $g) -eq $nb) "only the guest's turn is left, the foe waits: $(Acting $h) | $(Acting $g)"
+    EndTurn client $mine
+    Wait-MpTrue host "(PSTF_TbcCurrent()) == $foe" 8
+    Check $true "the foe goes once the guest is done too"
+    # the other way round: the guest ends first
+    To-Group
+    EndTurn client $mine
+    Start-Sleep -Milliseconds 1500
+    $h = Net host; $g = Net client
+    $two = ($na, $nc | Sort-Object) -join ' '
+    Check ((Acting $h) -eq $two -and (Acting $g) -eq $two) "the guest is done first, the host's two go on: $(Acting $h) | $(Acting $g)"
+    Check ((Get-MpValue client 'PSTF_PlayerEndTurn()') -eq 'false') 'the guest has nothing left to end'
+    EndTurn host $a
+    EndTurn host $c
+    Wait-MpTrue host "(PSTF_TbcCurrent()) == $foe" 8
+    Check ((Read-MpLog host) -notmatch 'does not answer') 'nobody was passed over'
+    Send-Mp host 'PSTF_SharedTurns(0)'
   }
   Step T5 {
     foreach ($by in 'client', 'host') {

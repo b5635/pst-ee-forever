@@ -198,6 +198,7 @@ tbc.start_key	f3580e788c8b
 tbc.turn_of	0f84bcc07561
 tbc.turn_of_end	c978c221cf04
 tbc.swarm_turn	9ac62d88a2af
+tbc.shared_turn	b01c79bb546c
 tbc.turn_lost	9bbf666a3d9d
 tbc.turn_confused	1225f93be1f5
 tbc.turn_player	95a9027e3893
@@ -476,6 +477,9 @@ opt.tbc.maneuvers.title	3291bfc0e42e
 opt.tbc.maneuvers.blurb	353145533bd1
 opt.tbc.maneuvers.details	4f08d2165c1b
 opt.tbc.maneuvers.sub.tbc.ground_fx	6cfe4d810312
+opt.tbc.shared_turns.title	67016858eea3
+opt.tbc.shared_turns.blurb	4deeefd0172c
+opt.tbc.shared_turns.details	70a1ed66d376
 opt.tbc.swarm.title	976562d0338e
 opt.tbc.swarm.blurb	7a1886158415
 opt.tbc.swarm.details	db25aafc50ab
@@ -1010,6 +1014,7 @@ ini.tbc.start_sees	9f523af722cc
 ini.tbc.cutscene_handback	509aff4c356a
 ini.tbc.script_timers	74c509002c1b
 ini.tbc.stalemate_rounds	079165a05ba9
+ini.tbc.shared_turns	ee98b6096e17
 ini.tbc.swarm	d9a2a3f10d17
 ini.tbc.swarm_max	421dfa20cc77
 ini.tbc.swarm_hp	ed9f29a26bd2
