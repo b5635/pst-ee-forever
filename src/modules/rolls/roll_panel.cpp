@@ -100,6 +100,7 @@ bool InstallRollPanel() {
   dev::AddLuaFunction("PSTF_RollForce", &LuaForce);
   dev::AddLuaFunction("PSTF_DieDraw", &LuaDieDraw);
   dev::AddLuaFunction("PSTF_DieState", &LuaDieState);
+  InstallRollSync();
   g.ok = true;
   RegisterLive("rolls.die_3d", &LiveDie3d);
   Log("rolls: roll panel installed (die %s)", g.use3d ? "3D" : "BAM");

@@ -9,7 +9,7 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # static CRT: no redist needed
-add_compile_options(/W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path silently loses its backslash
+add_compile_options(/MP /FS /W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path silently loses its backslash
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # Pure logic (no Windows, no engine): shared by the DLL and the unit tests.
@@ -136,11 +136,14 @@ add_library(pst_forever SHARED
   src/engine/dialog.cpp
   src/modules/dlgroll/dlgroll_module.cpp
   src/modules/rolls/roll_panel.cpp
+  src/modules/rolls/roll_sync.cpp
   src/engine/locks.cpp
   src/engine/regions.cpp
   src/modules/locks/locks_module.cpp
   src/modules/mp/mp_module.cpp
   src/engine/own_text.cpp
+  src/engine/net_link.cpp
+  src/modules/net/net_bus.cpp
   src/modules/chargen/chargen_module.cpp
   src/modules/statusfx/statusfx_module.cpp
   src/engine/cinematic.cpp
@@ -154,6 +157,7 @@ add_library(pst_forever SHARED
   src/modules/hires/hires_sprites.cpp
 )
 target_link_libraries(pst_forever PRIVATE pstf_logic bcrypt winmm psapi)
+set_source_files_properties(src/modules/net/net_bus.cpp PROPERTIES COMPILE_DEFINITIONS PSTF_VERSION="${PSTF_VERSION}")
 # Map file: tools/crash.py names pst_forever.dll addresses from it.
 target_link_options(pst_forever PRIVATE /MAP /DEBUG /OPT:REF /OPT:ICF)
 # PDB for cdb/WinDbg (tools\dbg.ps1): symbols for our frames in the engine's crash dumps.
@@ -176,7 +180,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_logic.cpp tes
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
   tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
   tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp
-  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_chargen.cpp)
+  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)

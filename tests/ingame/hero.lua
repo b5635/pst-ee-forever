@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- A Diablo hero (character maker): goes through the creation screen with real clicks, makes a chaotic neutral fighter, checks
--- name, face, alignment, abilities, starting items, then changes weapon and armour and sees the animation set follow, casts and
+-- name, face, alignment, abilities, starting items, then changes weapon and sees the animation set follow, casts and
 -- walks. Needs the art in <game>\pst_forever\assets\chargen (tools\deploy.ps1 copies it where it was made).
--- Run: tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hero.lua
+-- Run: tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0','dev.starting_gear=1' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\hero.lua
 --   -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='700'} -Until 'hero: ok|TEST FAIL' -Close }
 -- Which hero: the line "pstfHero = 'warlock'" in front of the file; the Barbarian without it (tools\mp\test_heroes.ps1 runs all eight).
 local H = ({ amazon = { 'A', 'AMZ', 9, 1 }, assassin = { 'S', 'ASN', 10, 1 }, barbarian = { 'B', 'BRB', 11 }, druid = { 'D', 'DRU', 12 },
@@ -101,13 +101,10 @@ local steps = {
 	end },
 	{ 150, function() e:GetActiveEngine():OnLeftPanelButtonClick(3) end },
 	-- { frames at most, action, the set it must lead to, why }
-	{ 400, 'XEquipItem("PFBCHAIN",Myself,8,1)', H.letter .. 'C', 'chain' },
-	{ 400, 'SelectWeaponAbility(35,0)', H.letter .. 'CA', 'chain and the first weapon' },
-	{ 400, 'SelectWeaponAbility(36,0)', H.letter .. 'CD', 'chain and the second weapon' },
-	{ 400, 'XEquipItem("PFBPLATE",Myself,8,1)', H.letter .. 'P', 'plate' },
-	{ 400, 'SelectWeaponAbility(36,0)', H.letter .. 'PD', 'plate and the second weapon' },
-	{ 400, 'SelectWeaponAbility(37,0)', H.letter .. 'PH', 'plate and the third weapon' },
-	{ 400, 'SelectWeaponAbility(38,0)', H.letter .. 'PC', 'plate and the fourth weapon' },
+	{ 400, 'SelectWeaponAbility(36,0)', H.letter .. 'LD', 'the second weapon' },
+	{ 400, 'SelectWeaponAbility(37,0)', H.letter .. 'LH', 'the third weapon' },
+	{ 400, 'SelectWeaponAbility(38,0)', H.letter .. 'LC', 'the fourth weapon' },
+	{ 400, 'SelectWeaponAbility(35,0)', H.letter .. 'LA', 'the first weapon' },
 	{ 60, function() e:GetActiveEngine():OnLeftPanelButtonClick(3) end },
 	{ 150, function() e:GetActiveEngine():OnLeftPanelButtonClick(3) end },
 	{ 60, function() if not bad then PSTF_Note('hero: ok') end end },

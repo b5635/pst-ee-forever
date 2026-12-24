@@ -65,7 +65,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Toolchain: MSVC 2019 BuildTools v142, CMake, `-G "Visual Studio 16 2019" -A x64`. The user PATH has a stray
   quote (Nsight entry) that breaks `vcvars64.bat`: build scripts must set a clean PATH before calling it.
 - **Default loop: `tools\check.ps1`**: build, L0 unit tests, static hook verification against the on-disk
-  `Torment.exe`. Prints only errors and the summary.
+  `Torment.exe`. Prints only errors and the summary. `-Build DIR` = another build folder (a second session at work, or a
+  slow D:); `deploy.ps1 -Build DIR` takes the binaries from there.
 - Release zips: `pack_release.bat` (window) or `python -I tools/pack_release.py --version V [--only mod,lighting,areas,creatures,
   effects,portraits] [--no-build]` -> `build\package\V\*.zip` + `UPLOAD.txt` (what goes where). Every zip's layout = the game folder.
   `--check-install [--move-to DIR]` = files in the game's `pst_forever` that no zip brings. The mod zip alone = `tools\package.ps1
@@ -1490,19 +1491,31 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `dev: cmd N: ok|error`); probe `PSTF_Shot(path)` = a picture with the menus. `PSTF_WorldText()` 6th value = the last world text's words. UI from PassCoop:
   `tools\mp\build_mp_menu.ps1`. Bodies a player can pick: `python -I tools/mp/bodies.py list|codes|users|sheet`. Engine fact: the connection and lobby
   screens need one async update per frame (log `smooth: multiplayer screen: ...`).
+  Shared turns, rolls and effects (`src/modules/net/net_bus.*`, `tbc/tbc_net.inl`, `tbc/turn_sync.h`, `rolls/roll_sync.*`; how it works:
+  docs/MULTIPLAYER_PLAN.md "What the PCs tell each other"): a creature is simulated only on its owner's PC. New code that changes or reads a
+  creature's effects, orders or rolls asks `net::Mine(id)` first; anything a player sees that starts on one PC needs a message; a rule the host decides
+  goes through `net::SetRule/Rule`. Test in two windows (75 s per two or three steps): `tools\mp\test_turns.ps1 [-Only T1..T10]` (steps in its header;
+  `-Ini @{'tbc.turn_based'='0'}` fails T2: the toggle check). Probes `PSTF_Net([id])`, `PSTF_TbcNet([quiet])`. Engine fact: a packet's
+  sender is its place in the list (0, 1), not the player number (1, 2).
 - Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
   tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
   (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1`.
   Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
   `PSTF_CgState([id])` -> last, id, made, name text, bar face, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
-  heroes (15 sets each, armour x weapon, only leather drawn: chain and plate borrow it; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
+  heroes (a set per weapon, leather only, no armour items; they start with nothing unless `[dev] starting_gear=1`, which the tests set; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
   warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
   classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
   (hit, death, own cries), a start each. Probes `PSTF_CgItems([id])` -> "slot:ITM;..", set, sets changed, cries, last cry;
   `PSTF_CgVoice(1..9)` plays a sample. Engine facts: animation F2xx is read from `F2xx.INI`, a missing one (or its BAMs) crashes the game; PST's cry of
   pain is that INI's `hitsound`, the voice set's slots 18/19 are never asked for; worn armour is slot 8 in the running game, 1 in a CRE file; a creature file
   is read once per session; `CreateCreature` sends other players only the file's name; an `-Until` with a bare `CRASH` matches "crashlog".
+  Their size and shading against the game's own people: `python -I tools/sprite_sizes.py list|shade|sheet OUT.png [DIR]|heads OUT.png [--heroes FOLDER]`,
+  test `tests/tools/test_sprite_sizes.py`; size = `K` in `D:\d2r-classes\tools\sprite.py` (render), shading = `grade`/`sharp` in `pack.py` (pack only).
+  Their portraits: `D:\d2r-classes\tools\closeup.py` (Blender; poses the rig per state: a well, b poisoned, c hurt, d held, e stone, f asleep; one picture:
+  `-- CLASS b08,d`; needs `rigs.py` once) then `faces.py CLASS` (tone, backgrounds, files; env `FACES_OUT`), all of it in `dolls.sh`. The fire behind all
+  eight = `graphics/hero_fire.png`, `hero_fire_loop.png` in the long idle (`tools/make_hero_fire.py`). The dead faces (cycle 9) are cut from the user's
+  `graphics/hero_death.png`. Test `tests/tools/test_hero_portraits.py`.
   A script that starts the game twice needs a new powershell for each start (the first game stays listed as running).
 - Character maker screens (`src/modules/chargen/chargen_screens.h`, laid out as Icewind Dale's character generation; art `python -P tools/make_chargen_ui.py
   [--preview DIR]` -> `data/chargen/ui`, size check `tests/tools/test_chargen_ui.py`): descriptions are the game's own dialog.tlk lines by number (`pstfCgRefs`):

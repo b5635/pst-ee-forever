@@ -4,14 +4,15 @@
 param(
   [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition',
   [switch]$Remove,
-  [switch]$ResetIni
+  [switch]$ResetIni,
+  [string]$Build = ''   # another build folder than build\ (check.ps1 -Build)
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'game_lock.ps1')
 $gameLock = Enter-Game   # one game, several sessions: wait for the other test
 try {
 $root = Split-Path -Parent $PSScriptRoot
-$bin = Join-Path $root 'build\Release'
+$bin = Join-Path $(if ($Build) { $Build } else { Join-Path $root 'build' }) 'Release'
 
 Get-Process -Name Torment -ErrorAction SilentlyContinue | ForEach-Object {
   Write-Host "closing Torment (pid $($_.Id))"

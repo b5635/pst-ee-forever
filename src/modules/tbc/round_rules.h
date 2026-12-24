@@ -257,7 +257,10 @@ struct Stalemate {
 // clock every time it runs (lin 346150 `*this = v1 - 1`, win 1402B33C0): pausing, a spell description opened from the
 // hotbar, a dialogue. That must not end the fight.
 constexpr uint32_t kPauseBackTicks = 8;
-inline bool ClockSaysLoaded(uint32_t last, uint32_t now) { return now < last && last - now > kPauseBackTicks; }
+inline bool ClockSaysLoaded(uint32_t last, uint32_t now, bool guest = false) {
+  // In another player's game the host sets our clock now and then, back too (29 ticks seen): that is no load.
+  return !guest && now < last && last - now > kPauseBackTicks;
+}
 
 struct StaleHold {
   struct At { int32_t id; int x, y, hp; };

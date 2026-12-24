@@ -16,7 +16,7 @@ try {
   Check ([regex]::Matches($t, 'mp: UI\.MENU: (?!skipped)').Count -eq 9) "UI.MENU edits made: $([regex]::Matches($t, 'mp: UI\.MENU: (?!skipped)').Count) of 9"
   Check ($t -notmatch 'mp: UI\.MENU: skipped') 'no UI.MENU edit skipped'
   Check ($t -match 'mpsave\\default (made|is there)') 'mpsave\default there'
-  Check ((Get-MpValue host "tostring(pstfTurnBased)") -ne 'true') 'fights in real time'
+  Check ($t -match 'net: ') 'our own messages between the players are set up'
   Wait-Mp host 'menu: pst_forever menus' | Out-Null
   Check ((Read-MpLog host) -match 'menu: pst_forever menus loaded') 'our menus loaded whole'
   Check ((Get-MpValue host "Infinity_IsMenuOnStack('START_MAIN') and mpStartMenuVisible()") -eq 'true') 'start screen up and visible'

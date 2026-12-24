@@ -17,9 +17,12 @@
 // - The fight ends when one side is gone (dead, fled beyond `leave_radius`, left the area), on an
 //   area change, or when the world screen goes away; then nobody is held.
 #include "modules/tbc/tbc_module.h"
+#include "modules/net/net_bus.h"
+#include "modules/tbc/turn_sync.h"
 
 #include <windows.h>
 #include <mmsystem.h>
+#include <share.h>
 
 #include <algorithm>
 #include <chrono>
@@ -178,6 +181,13 @@ struct Turn {
   TripPace trip_pace;             // the armed takedown swing: slow wind-up, quick follow-through
   SmartWalkState smart_walk;
   WalkWatch walk_watch;
+  // Multiplayer (tbc_net.inl)
+  bool remote = false;            // another PC runs this creature: its turn is only shown here
+  bool handed = false;            // a guest's creature: its turn is over, the host has not moved on yet
+  uint32_t handed_at = 0;         // GetTickCount when we said so
+  uint32_t turn_ms = 0;           // GetTickCount when the turn began here
+  NetBudget net_budget;           // last sent
+  uint32_t net_budget_at = 0;
 };
 
 struct State : Turn {
@@ -247,7 +257,34 @@ struct State : Turn {
   // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
   bool turn_based = true;
   int mode_vk = VK_HOME;             // [tbc] mode_key (0 = none)
-  bool mp_lock = false;              // [mp] enabled: fights stay real time (modules/mp; each machine would run its own turns)
+  // Multiplayer (tbc_net.inl): the host's order, what we last told the others, what they told us.
+  struct Net {
+    bool have = false;               // guest: a snapshot arrived
+    NetSnapshot snap;
+    uint32_t fight = 0;              // guest: the host's number of the running fight
+    size_t found = 0;
+    std::string sent;                // host: the last snapshot
+    uint32_t sent_at = 0;
+    std::string why;                 // host: why the last fight ended
+    bool borrowed = false;           // guest: the host's rules are in, `own` has ours
+    struct Rules {
+      bool turn_based = true, maneuvers = true, opportunity = true, run = true;
+      double move_feet = 31;
+      uint32_t effect_ticks = 75;
+    } own;
+    bool can_maneuver = false;       // the maneuver hooks are in on this PC
+    std::map<int32_t, NetStance> stance;  // as last sent or received
+    std::map<int32_t, NetStatus> status;  // other PCs' creatures
+    std::map<int32_t, std::string> status_sent;
+    uint32_t status_at = 0, status_all_at = 0;
+    std::set<int32_t> walkers;       // acting creatures of other PCs that moved this tick (camera)
+    bool aoo_wait = false;           // our mover waits for another PC's creature to swing
+    uint32_t aoo_at = 0;
+    bool aoo_for = false;            // our creature swings at another PC's mover
+    bool showing = false;            // another PC's text or effect is being shown: not sent back
+    int texts = 0, rolls = 0;        // received (probe)
+  } net;
+  bool aoo_did_swing = false;        // the last reaction that ended swung
   bool mode_key_down = false;
   int mode_request = -1;             // -1 none, else the mode asked for by the button/key/probe (taken on the tick)
   std::string mode_how;              // who asked (log)
@@ -450,6 +487,7 @@ struct State : Turn {
 } g;
 
 void FloatText(int32_t id, const std::string& text, uint32_t ms = 1800);
+void SayOver(int32_t id, const std::string& text, uint32_t ms = 1800);  // FloatText on every PC of a multiplayer game
 void ThrowInitiative(const std::vector<int32_t>& ids, bool banner);
 std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons);
 std::vector<ConditionEffect> ConditionEffects(int32_t id);
@@ -532,7 +570,17 @@ void ForActing(F f) {
 // An attack of opportunity holds its mover, and a mover with more of them to come. The rest of a swarm goes on.
 bool AooHolds(int32_t id) { return (g.aoo.Active() && g.aoo.mover == id) || !g.aoo_queue.empty(); }
 
-bool Held(int32_t id) { return g.running && !IsActing(id) && id != g.aoo.reactor && Contains(g.in, id); }
+// Its turn is over here and the host does not know yet (a guest's creature).
+bool HandedOver(int32_t id) {
+  if (id == g.current) return g.handed;
+  for (const Turn& t : g.mates)
+    if (t.current == id) return t.handed;
+  return false;
+}
+// Only what this PC runs is held: another PC's creature moves here as its own PC says.
+bool Held(int32_t id) {
+  return g.running && (!IsActing(id) || HandedOver(id)) && id != g.aoo.reactor && Contains(g.in, id) && net::Mine(id);
+}
 
 void ManeuverTurnStart(int32_t id);
 bool WalkStartProvokes(int32_t cur);
@@ -544,7 +592,7 @@ void ManeuverFightEnd();
 // round's pulse ticks; one already flying when the fight began flies on (round_rules.h ProjectilePace).
 // Casters outside the fight are not paced.
 bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
-  if (!g.running || !Contains(g.in, caster)) return true;
+  if (!g.running || !Contains(g.in, caster) || !net::Mine(caster)) return true;
   return g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
 }
 
@@ -587,6 +635,7 @@ uint64_t __fastcall HookPendingTriggers(void* sprite, int a2) {
 }
 void __fastcall HookWalk(void* sprite) {
   const int32_t id = engine::SpriteIdOf(sprite);
+  if (!net::Mine(id)) return g_walk(sprite);
   if (Held(id)) return;
   const ActAs as(id);
   if (g.running && id == g.current && AooHolds(id)) {  // attacks of opportunity first
@@ -628,7 +677,7 @@ void SearchAround(void (*orig)()) {
 }
 
 // Effect round clock: every combatant's persistent effects (DoT, regeneration) wait for its turn.
-bool FrozenCombatant(int32_t id) { return g.running && g.round_effects && Contains(g.in, id); }
+bool FrozenCombatant(int32_t id) { return g.running && g.round_effects && Contains(g.in, id) && net::Mine(id); }
 
 void Say(const std::string& text) {
   Log("tbc: %s", text.c_str());
@@ -643,7 +692,7 @@ int PartySlot(int32_t id) {
 }
 
 // The turn at hand is a party member's with its wits about it (also with party AI: tests, demos).
-bool PartyTurn() { return PartySlot(g.current) >= 0 && !g.confused; }
+bool PartyTurn() { return PartySlot(g.current) >= 0 && !g.confused && !g.remote; }
 std::string Who(int32_t id) {
   const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
   char b[64];
@@ -681,7 +730,7 @@ void StopKeepingScript(int32_t id, const char* why);
 void CLog(const char* kind, const std::string& text) {
   if (g.clog_path.empty()) return;
   if (!g.clog) {
-    fopen_s(&g.clog, g.clog_path.c_str(), "a");
+    g.clog = _fsopen(g.clog_path.c_str(), "a", _SH_DENYWR);  // readable while the game runs
     if (!g.clog) return;
   }
   SYSTEMTIME t;
@@ -743,6 +792,7 @@ void EndFight(const char* why) {
   g.timer_clock.clear();
   g.timer_owed.clear();
   if (!g.running) return;
+  g.net.why = why;
   Log("tbc: fight %u over (%s) after %u rounds", g.fights, why, g.dir ? g.dir->Round() : 0);
   {
     std::string hps;
@@ -751,7 +801,8 @@ void EndFight(const char* why) {
                     std::to_string(g.dir ? g.dir->Round() : 0) + " rounds" + hps);
   }
   if (g.run)
-    for (int32_t id : g.in) engine::ForceRun(id, false, g.run_scale_other);
+    for (int32_t id : g.in)
+      if (net::Mine(id)) engine::ForceRun(id, false, g.run_scale_other);
   if (g.sight && !g.party.empty()) engine::RevealCombatants(g.party[0], {}, 0);
   if (engine::ActiveScreen() == engine::Screen::World) {
     // The fight's selection lock may leave nobody selected (a foe's turn): the selection from before the fight comes back.
@@ -818,7 +869,7 @@ bool NoFights() { return g.no_fight || !g.turn_based; }
 // It is a party member's turn, but not the player's ([tbc] turn_lock, turn_control.h).
 bool TurnLocked() {
   return g.running && PartySlot(g.current) >= 0 &&
-         (g.confused || (g.turn_lock && (g.unsettled || g.control != Control::Player || g.econ.engine_controlled)));
+         (g.remote || g.handed || g.confused || (g.turn_lock && (g.unsettled || g.control != Control::Player || g.econ.engine_controlled)));
 }
 // The player may give the party member whose turn it is an order now.
 bool OrdersOk() {
@@ -826,6 +877,8 @@ bool OrdersOk() {
   return !TurnLocked() && MayOrder(g.control, g.hold, g.aiming);
 }
 std::string NoOrdersWhy() {
+  if (g.remote) return "another player's turn";
+  if (g.handed) return "its turn is over, the host has not moved on yet";
   return TurnLocked() ? std::string("not the player's: ") + ControlWhy(engine::SpriteState(g.current)) : HoldName(g.hold);
 }
 
@@ -893,7 +946,7 @@ void HandBackOrders() {
   }
   int ordered = 0, busy = 0, skipped = 0;
   for (int32_t id : g.in) {
-    if (PartySlot(id) >= 0) continue;
+    if (PartySlot(id) >= 0 || !net::Mine(id)) continue;
     engine::SpriteInfo s;
     if (!engine::GetSprite(id, &s)) continue;
     const int64_t state = engine::SpriteState(id);
@@ -935,8 +988,10 @@ void HandBackOrders() {
 // (UpdateStatusHud, every frame).
 constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who` from pstfModeClick (hud.cpp)
 void SetTurnBased(bool on, const std::string& how, bool save) {
-  if (on && g.mp_lock) {
-    Log("tbc: %s asked for turn-based fights: not with [mp] enabled (real time only for now)", how.c_str());
+  if (net::Role() == NetRole::Guest) {
+    if (g.net.borrowed && on == g.turn_based) return;
+    Log("tbc: %s asked for %s: only the host switches", how.c_str(), on ? "turn-based" : "real time");
+    Say(Tx(T::tbc_host_mode));
     return;
   }
   if (on == g.turn_based) return;
@@ -1013,6 +1068,7 @@ void ApplySwarmRule() {
   if (g.dir) g.dir->SetSwarmRule(g.swarm ? g.swarm_max : 0, &SwarmNear);
 }
 
+void OpenFight(const std::vector<int32_t>& ids, uint32_t now);
 void StartFight(const std::vector<Seen>& join, uint32_t now) {
   std::vector<Recruit> who;
   {
@@ -1021,18 +1077,27 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
     RegisterNames(ids);  // the swarm kinds are names
   }
   for (const auto& s : join) who.push_back(ToRecruit(s));
-  g.pre_select.clear();
-  for (int32_t id : engine::PartyIds())
-    if (engine::IsSelected(id)) g.pre_select.push_back(id);
   g.dir = std::make_unique<Director>(GetTickCount() | 1u, g.round_ticks);
   g.stalemate = Stalemate{};
   ApplySwarmRule();
   g.dir->Start(who, now);
-  g.in.clear();
-  for (const auto& r : who) {
-    g.in.push_back(r.id);
-    engine::DropPath(r.id);  // nobody keeps walking into someone else's turn
-  }
+  std::vector<int32_t> ids;
+  for (const auto& r : who) ids.push_back(r.id);
+  for (const auto& s : join)
+    if (!s.party && !IsHostileEa(s.ea) && !IsFriendlyEa(s.ea))
+      Log("tbc: %s joins as a neutral fighting %s: %s side", Who(s.id).c_str(), Who(s.target).c_str(),
+          s.ally ? "party" : "hostile");
+  OpenFight(ids, now);
+}
+
+// g.dir has the order (ours, or a mirror of the host's): the fight begins on this PC.
+void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
+  g.pre_select.clear();
+  for (int32_t id : engine::PartyIds())
+    if (engine::IsSelected(id)) g.pre_select.push_back(id);
+  g.in = ids;
+  for (int32_t id : ids)
+    if (net::Mine(id)) engine::DropPath(id);  // nobody keeps walking into someone else's turn
   g.running = g.dir->Running();
   g.mates.clear();
   ++g.turn_gen;
@@ -1044,11 +1109,7 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
   g.in_region.clear();
   std::string order;
   for (int32_t id : g.dir->Order()) order += (order.empty() ? "" : ", ") + Who(id);
-  Log("tbc: fight %u starts, %zu combatants, order: %s", g.fights, who.size(), order.c_str());
-  for (const auto& s : join)
-    if (!s.party && !IsHostileEa(s.ea) && !IsFriendlyEa(s.ea))
-      Log("tbc: %s joins as a neutral fighting %s: %s side", Who(s.id).c_str(), Who(s.target).c_str(),
-          s.ally ? "party" : "hostile");
+  Log("tbc: fight %u starts, %zu combatants, order: %s", g.fights, ids.size(), order.c_str());
   RegisterNames(g.dir->Order());
   g.floats.clear();
   g.ini_on = false;
@@ -1065,7 +1126,7 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
                     HpText(id).c_str(), st.thac0, st.ac, c ? c->initiative : 0);
       lines += "\n      " + Name(id) + b;
     }
-    CLog("START", "fight " + std::to_string(g.fights) + ", " + std::to_string(who.size()) + " combatants in initiative order:" + lines);
+    CLog("START", "fight " + std::to_string(g.fights) + ", " + std::to_string(ids.size()) + " combatants in initiative order:" + lines);
   }
   if (!g.auto_party) {
     // The party's AI scripts would attack on their own (retaliation, "attack nearest") whenever their
@@ -1270,7 +1331,7 @@ void Scan(uint32_t now) {
     RegisterNames({s.id});
     g.dir->Join(ToRecruit(s));
     g.in.push_back(s.id);
-    engine::DropPath(s.id);
+    if (net::Mine(s.id)) engine::DropPath(s.id);
     Log("tbc: %s joins (round %u)%s", Who(s.id).c_str(), g.dir->Round(),
         IsHostileEa(s.ea) || IsFriendlyEa(s.ea) || s.party ? ""
         : s.ally ? ", a neutral fighting the party's foes: party side" : ", a neutral fighting the party's side: hostile side");
@@ -1293,6 +1354,7 @@ void Scan(uint32_t now) {
 // The turn at hand (g) is over, or its creature has left the fight: a clean stop.
 void StopTurn() {
   const int32_t prev = g.current;
+  if (g.remote) return;
   if (prev != -1 && Contains(g.in, prev)) {
     // Script audit probe: what the clean stop throws away (a real-time sequence cut short, e.g. a step counter
     // queued after a Wait) and its script timers (they only count down inside its own turns).
@@ -1366,7 +1428,7 @@ bool ActingCentre(int* x, int* y, bool* walking) {
     int tx = t.x, ty = t.y;
     engine::InterpDrawPos(id, &tx, &ty);  // where it is shown; integer position when interpolation is off
     sx += tx, sy += ty, ++n;
-    *walking = *walking || t.has_path;
+    *walking = *walking || t.has_path || g.net.walkers.count(id);
   }
   if (!n) return false;
   *x = static_cast<int>(sx / n), *y = static_cast<int>(sy / n);
@@ -1414,12 +1476,30 @@ void WatchConfusion(int32_t cur) {
   CLog("TURN", Name(cur) + " is no longer confused: its turn is its own again");
 }
 
+// The turn of a creature another PC runs: shown here (tbc_net.inl), played there.
+void BeginRemoteTurn(int32_t next) {
+  g.remote = true;
+  g.clock = TurnClock(g.round_ticks, false);
+  g.econ = Economy(g.move_feet, g.round_ticks, false);
+  engine::SpriteInfo s;
+  if (engine::GetSprite(next, &s)) g.last_x = s.x, g.last_y = s.y;
+  g.bar_t0 = 0;
+  g.takedown_swung = true;
+  g.aoo = Reaction{};
+  g.net.aoo_wait = g.net.aoo_for = false;
+  Log("tbc: %s: another PC plays this turn (player %d)", Who(next).c_str(), net::IdOf(next).player);
+  CLog("TURN", Name(next) + " hp " + HpText(next) + ", played on another PC");
+  if (g.dir->Acting().size() < 2) Say(Txf(T::tbc_turn_of, {std::to_string(g.dir->Round()), WhoShown(next)}));
+}
+
 // A creature's turn begins: `g` becomes its turn.
 void BeginTurn(int32_t next) {
   static_cast<Turn&>(g) = Turn{};
   g.current = next;
   g.turn_w0 = g.last_time;
+  g.turn_ms = GetTickCount();
   g.follow = false;
+  if (!net::Mine(next)) return BeginRemoteTurn(next);
   g.knives.CasterTurn(next);  // its missed Ice Knives have lain for their round
   if (g.round_effects) {
     for (int32_t p : LingeringOf(next)) {
@@ -1526,6 +1606,11 @@ void BeginTurn(int32_t next) {
 // Its attack of opportunity's mover is gone (killed by it, say) while the rest of its swarm goes on: the reactor is held
 // again, its script queue back. (With nobody left acting, the next turn's ManeuverTurnStart does it.)
 void DropReaction() {
+  if (g.net.aoo_wait) {
+    g.net.aoo_wait = false;
+    g.aoo = Reaction{};
+    return;
+  }
   engine::ClearAI(g.aoo.reactor);
   engine::DropPath(g.aoo.reactor);
   if (g.aoo_stash.held) engine::RestoreQueue(&g.aoo_stash);
@@ -1816,7 +1901,16 @@ uint32_t Rand() {
   return g.rng;
 }
 int D20() { return static_cast<int>(Rand() % 20) + 1; }
-void QueueSound(const char* res) { g.sounds.push_back(res); }
+void SendSound(const std::string& res);  // to the other PCs of a multiplayer game (tbc_net.inl)
+void SendText(int32_t id, CtKind kind, const CtSeg& s);
+void SendFx(State::FxKind kind, int32_t id, int x, int y);
+void SendRoll(const engine::RollEvent& e, bool quiet);
+void AskReaction(int32_t reactor, int32_t mover, bool fudge);
+bool WaitReaction();
+void QueueSound(const char* res) {
+  g.sounds.push_back(res);
+  SendSound(res);
+}
 void FlushSounds() {
   if (g.sounds.empty()) return;
   std::string code;
@@ -1852,6 +1946,10 @@ void FloatText(int32_t id, const std::string& text, uint32_t ms) {
     return;
   }
   g.floats.push_back({id, text, GetTickCount() + ms});
+}
+void SayOver(int32_t id, const std::string& text, uint32_t ms) {
+  SendText(id, CtKind::Text, {text, kCtWhite});
+  FloatText(id, text, ms);
 }
 // --- initiative dice (init_dice.h) -----------------------------------------------------------------
 double NowMs() {
@@ -1935,6 +2033,7 @@ void PlayInitSounds(double t) {
 double IniMs() { return NowMs() - g.ini_t0; }
 
 void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
+  SendFx(kind, id, x, y);
   engine::SpriteInfo o;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
   g.fx.push_back({kind, id, x, y, GetTickCount(), Rand()});
@@ -1990,7 +2089,7 @@ void OnsetSync(const int32_t* left, const int* opcode, const uint64_t* source, i
 
 // The current creature takes a maneuver (button, Lua or the directed AI). False = not allowed now.
 bool UseManeuver(int32_t id, AiMove m) {
-  if (!g.running || !g.maneuvers || id != g.current || AooHolds(id)) return false;
+  if (!g.running || !g.maneuvers || id != g.current || g.remote || g.handed || AooHolds(id)) return false;
   if (PartySlot(id) >= 0 && !OrdersOk()) return false;
   Stance& st = g.stance[id];
   bool ok = false;
@@ -2002,7 +2101,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::ForceRun(id, true, g.run_scale_other);
         QueueSound("PFSNDRUN");
         AddFxAtFeet(State::FxKind::RunBurst, id);
-        FloatText(id, Tx(T::tbc_run));
+        SayOver(id, Tx(T::tbc_run));
       }
       break;
     case AiMove::Withdraw: {
@@ -2013,7 +2112,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::ForceRun(id, false, g.run_scale_other);
         QueueSound("PFSNDWDR");
         AddFxAtFeet(State::FxKind::Smoke, id);
-        FloatText(id, Tx(T::tbc_withdraw));
+        SayOver(id, Tx(T::tbc_withdraw));
       }
       break;
     }
@@ -2024,7 +2123,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::DropPath(id);
         QueueSound("PFSNDBLK");
         AddFx(State::FxKind::Shield, id);
-        FloatText(id, Tx(T::tbc_block));
+        SayOver(id, Tx(T::tbc_block));
       }
       break;
     case AiMove::Trip:
@@ -2068,7 +2167,7 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
       ++g.ms.takedowns;
       g.trip_pace.Resolved();  // the rest of the swing plays quicker
       if (!hit) {
-        FloatText(target, TakedownText(TakedownLabel(k), TakedownResult::Missed));
+        SayOver(target, TakedownText(TakedownLabel(k), TakedownResult::Missed));
         g.ct_no_miss[target] = GetTickCount();
         CLog("MOVE", Name(attacker) + " " + TakedownName(k) + " misses " + Name(target));
         return 0;
@@ -2096,7 +2195,7 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
   ++g.ms.blocked;
   QueueSound("PFSNDPRY");
   AddFx(State::FxKind::Sparks, target);
-  FloatText(target, Tx(T::die_blocked));
+  SayOver(target, Tx(T::die_blocked));
   return 1;
 }
 
@@ -2110,6 +2209,10 @@ int RunningAcEffects(int32_t id) {
 }
 void ApplyTrips() {
   for (auto tr : g.trips) {
+    if (!net::Mine(tr.target)) {  // its own PC rolls the save and knocks it down
+      net::Send(NetPair{net::IdOf(tr.target), net::IdOf(tr.attacker), static_cast<uint32_t>(tr.kind)}.Pack(NetMsg::Trip));
+      continue;
+    }
     engine::PlayArmorHitSound(tr.target, sym::kHitSoundCrushing);  // a trip is a blunt blow
     engine::SetSpriteSequence(tr.target, sym::kSeqDamage);
     engine::EffectSpec e;
@@ -2141,7 +2244,7 @@ void ApplyTrips() {
       StopKeepingScript(it->target, "knocked down");
       engine::DropPath(it->target);
     }
-    FloatText(it->target, TakedownText(TakedownLabel(it->kind), down ? TakedownResult::Success : TakedownResult::Failed));
+    SayOver(it->target, TakedownText(TakedownLabel(it->kind), down ? TakedownResult::Success : TakedownResult::Failed));
     CLog("MOVE", Name(it->target) + (down ? " is knocked down until its next turn (+4 to hit it)" : " keeps its footing (saved)"));
     Log("tbc: %s: %s %s", Who(it->target).c_str(), TakedownName(it->kind), down ? "success, knocked down" : "failure (saved)");
     it = g.trip_checks.erase(it);
@@ -2174,6 +2277,7 @@ void StandUp(int32_t id) {
 // Unconscious: falls over as a knocked down one does, lies there and gets up when it wakes. The pose only: what it can do and
 // what hits it stay the engine's (STATE_HELPLESS).
 void UnconsciousPose(int32_t id) {
+  if (!net::Mine(id)) return;  // its own PC knows why it is helpless and says so (NetStance)
   const int64_t state = engine::SpriteState(id);
   const bool was = g.asleep.count(id) != 0;
   if (state < 0 || (state & sym::kStateDead)) {
@@ -2303,6 +2407,11 @@ void StartReaction(int32_t reactor, int32_t mover, bool fudge) {
   g.aoo = Reaction{};
   g.aoo.reactor = reactor, g.aoo.mover = mover;
   g.aoo_swing = false;
+  if (!net::Mine(reactor)) {
+    g.aoo_freeze = fudge;
+    CLog("AOO", Name(reactor) + " gets an attack of opportunity on " + Name(mover) + ": its player's PC is asked");
+    return AskReaction(reactor, mover, fudge);
+  }
   std::string order = "Attack(NearestEnemyOf(Myself))";
   const int slot = PartySlot(mover);
   if (slot >= 0) order = "Attack(Player" + std::to_string(slot + 1) + ")";
@@ -2323,7 +2432,7 @@ void StartReaction(int32_t reactor, int32_t mover, bool fudge) {
   g.aoo_freeze = fudge;
   g.aoo_fudge = engaged || fudge;  // its reach included RANGE_FUDGE: kept until it swings
   engine::SetNoInterrupt(reactor);
-  FloatText(reactor, Tx(T::tbc_aoo_float), 2200);
+  SayOver(reactor, Tx(T::tbc_aoo_float), 2200);
   CLog("AOO", Name(reactor) + " gets an attack of opportunity on " + Name(mover) + " (" + order + (ok ? ")" : ", failed)"));
   Log("tbc: %s: attack of opportunity on %s (%s)", Who(reactor).c_str(), Who(mover).c_str(), ok ? "ordered" : "order failed");
 }
@@ -2440,6 +2549,7 @@ void CheckOpportunity(int32_t cur, const engine::SpriteInfo& me) {
 // One tick of a reaction in progress; true while the turn waits for it.
 bool ReactionTick(uint32_t dt) {
   if (!g.aoo.Active()) return false;
+  if (g.net.aoo_wait) return WaitReaction();
   engine::SpriteInfo r;
   const bool alive = engine::GetSprite(g.aoo.reactor, &r) && r.alive;
   if (alive && r.has_path) engine::DropPath(g.aoo.reactor);  // out of reach now: no chase
@@ -2465,6 +2575,7 @@ bool ReactionTick(uint32_t dt) {
   if (!g.aoo.swung)
     Log("tbc: %s: no attack of opportunity swing (action %u, path %d, state %llX)", Who(g.aoo.reactor).c_str(), alive ? r.action : 0,
         alive && r.has_path ? 1 : 0, static_cast<long long>(engine::SpriteState(g.aoo.reactor)));
+  g.aoo_did_swing = g.aoo.swung;
   CLog("AOO", Name(g.aoo.reactor) + (g.aoo.swung ? " swung; " : " could not swing; ") + Name(g.aoo.mover) + " walks on");
   g.aoo = Reaction{};
   return false;
@@ -3474,6 +3585,7 @@ bool OnFloater(const engine::FloaterInfo& f) {
     // floater type 3 = a weapon hit's damage (its base damage and the weapon's own extra damage effects); spells
     // and scripts post type 2, heals type 0 (log of combat_text.lua: Swing 3, SPWI107 2, op 17 0)
     const bool weapon = p.kind == CtKind::Damage && f.type == kFloaterWeaponHit;
+    SendText(id, p.kind, {std::to_string(p.value), colour, p.value, weapon});
     const CtLine* l = CtAdd(id, p.kind, {std::to_string(p.value), colour, p.value, weapon});
     if (l && g.ct.Merged()) {
       Log("tbc: text over %s: %d added to the same damage type's weapon number (now \"%s\")", Who(id).c_str(), p.value,
@@ -3489,6 +3601,7 @@ bool OnFloater(const engine::FloaterInfo& f) {
     } else {
     bool cast = false;
     const std::string t = CleanFloaterText(f.text, &cast);
+    if (!t.empty()) SendText(id, CtKind::Text, {t, kCtWhite});
     if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, GetTickCount()};
   }
   ++g.ct_swallowed;
@@ -3608,10 +3721,43 @@ void DieSwingTick() {
   }
 }
 
+// The attack die takes a roll.
+void ShowAttackDie(const engine::RollEvent& e) {
+  if (!g.dice_panel || e.kind != engine::RollEvent::Attack) return;
+  if (e.sure) {
+    g.die.Sure(GetTickCount(), e.actor, e.target, e.helpless);
+    ++g.die_sure;
+    Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), "Guaranteed hit", e.helpless ? "due to helplessness" : "no roll needed");
+    return;
+  }
+  const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
+  g.die.Rolled(GetTickCount(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
+  ++g.die_rolls;
+  Log("tbc: attack die: %s -> %s: d20 %d %s, %s (%s)", Who(e.actor).c_str(), Who(e.target).c_str(), e.roll,
+      DieEquation(e.roll, e.total).c_str(), DieVerdict(e.roll, e.success, e.crit, e.outcome, e.needs).c_str(),
+      spun ? "was spinning since the swing began" : "no swing seen: settles at once");
+}
+// A roll another PC made: the words, the banner and the die, no rules (tbc_net.inl).
+void ShowRoll(const engine::RollEvent& e, const std::string& who) {
+  if (e.kind == engine::RollEvent::Save) {
+    if (g.save_banner) AddSaveBanner(e);
+    else if (g.save_sounds) PlayResultSound(e.success);
+  } else if (g.ctext) {
+    AttackCombatText(e);
+  }
+  if (!g.running || !Contains(g.in, e.actor)) return;
+  CLog("ROLL", who + (e.kind == engine::RollEvent::Save ? " saving throw" : " attacks " + Name(e.target)) + ": d20 " + std::to_string(e.roll) +
+                   ", total " + std::to_string(e.total) + " -> " + (e.success ? "success" : "failure"));
+  ShowAttackDie(e);
+}
 // New rolls from the engine hooks: an attack roll of a combatant settles the attack die.
 void TakeRolls() {
   bool sound = false, sound_good = false;
   for (const auto& e : engine::TakeRollEvents()) {
+    {
+      const auto nm = g.ct_no_miss.find(e.target);
+      SendRoll(e, !e.success && nm != g.ct_no_miss.end() && GetTickCount() - nm->second < 500);
+    }
     // CheckSave posts its "Save vs. ...: N" feedback line in the same call that queued this event:
     // the sound goes with that line, this frame (the last save of the frame wins).
     if (e.kind == engine::RollEvent::Save)
@@ -3650,19 +3796,7 @@ void TakeRolls() {
         CLog("HITCHK", Name(e.actor) + ": natural " + std::to_string(e.natural) + "+ foreseen, rolled " + std::to_string(e.roll));
       }
     }
-    if (!g.dice_panel || e.kind != engine::RollEvent::Attack) continue;
-    if (e.sure) {
-      g.die.Sure(GetTickCount(), e.actor, e.target, e.helpless);
-      ++g.die_sure;
-      Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), "Guaranteed hit", e.helpless ? "due to helplessness" : "no roll needed");
-      continue;
-    }
-    const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
-    g.die.Rolled(GetTickCount(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
-    ++g.die_rolls;
-    Log("tbc: attack die: %s -> %s: d20 %d %s, %s (%s)", Who(e.actor).c_str(), Who(e.target).c_str(), e.roll,
-        DieEquation(e.roll, e.total).c_str(), DieVerdict(e.roll, e.success, e.crit, e.outcome, e.needs).c_str(),
-        spun ? "was spinning since the swing began" : "no swing seen: settles at once");
+    ShowAttackDie(e);
   }
   if (sound) PlayResultSound(sound_good);
   if (g.dice_panel) DieSwingTick();
@@ -3692,6 +3826,13 @@ void FillDice(HudView* v) {
 // (parentless: AttributeOrphans gives them the spell seen on its way, e.g. Guardian Mantle).
 std::vector<StatusEffect> StatusSources(int32_t id) {
   std::vector<StatusEffect> fx;
+  if (!net::Mine(id)) {  // as its own PC last told us (tbc_net.inl OnStatus)
+    const auto it = g.net.status.find(id);
+    uint64_t key = 0;
+    if (it != g.net.status.end())
+      for (const NetStatus::Fx& f : it->second.fx) fx.push_back({f.parent_type, f.parent, f.flags, f.left, true, f.delayed, ++key, f.opcode});
+    return fx;
+  }
   for (const auto& e : engine::ParentEffects(id))
     fx.push_back({e.parent_type, e.parent, e.parent_flags, e.left, e.timed, e.delayed, e.key, e.opcode});
   for (const auto& a : engine::AttachedObjects(id)) fx.push_back({0, "", 0, a.left, true, false, a.key});
@@ -3739,6 +3880,12 @@ std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons)
 // AttributeOrphans gave it, so call this after StatusIconsOf.
 std::vector<ConditionEffect> ConditionEffects(int32_t id) {
   std::vector<ConditionEffect> fx;
+  if (!net::Mine(id)) {
+    const auto it = g.net.status.find(id);
+    if (it != g.net.status.end())
+      for (const NetStatus::Cond& c : it->second.conditions) fx.push_back({c.opcode, c.type, c.left, c.parent});
+    return fx;
+  }
   const auto given = g.orphans.given.find(id);
   for (const engine::EffectEntry& e : engine::EffectEntries(id)) {
     ConditionEffect c{e.opcode, e.type, e.left, e.parent};
@@ -4282,9 +4429,11 @@ void UpdateHud(uint32_t now) {
     }
   }
   if (now < g.notice_until) v.msg = g.notice;
+  else if (g.remote && PartySlot(g.current) >= 0)
+    v.msg = Txf(T::tbc_turn_player, {WhoShown(g.current)});
   else if (g.confused && PartySlot(g.current) >= 0)
     v.msg = Txf(T::tbc_turn_confused, {WhoShown(g.current)});
-  else if (locked && !g.unsettled)
+  else if (locked && !g.unsettled && !g.handed)
     v.msg = Txf(g.control == Control::Helpless ? T::tbc_turn_lost : T::tbc_turn_own, {WhoShown(g.current)});
   engine::SpriteInfo me;
   if (g.current != -1 && engine::GetSprite(g.current, &me)) {
@@ -4461,6 +4610,9 @@ void WatchCast(uint32_t dt, uint32_t now) {
 }
 
 void ActingTick(uint32_t dt, uint32_t now);
+void TurnOver(int32_t id, bool walked, bool swung, bool cast);
+
+#include "modules/tbc/tbc_net.inl"
 
 // The draw-only iterations between world ticks ([smooth] interpolation): the turn order cards move on (a dead card's
 // fall, the red fills), nothing else.
@@ -4490,14 +4642,16 @@ void OnTick(uint64_t frame) {
   g.ct.Expire(GetTickCount());
   const engine::Screen scr = engine::ActiveScreen();
   UpdateStatusHud(scr);
-  if (scr == engine::Screen::Other) {
+  // In multiplayer the world goes on behind a menu screen, so the fight does too; only the HUD waits.
+  const bool menu = scr == engine::Screen::Other;
+  if (menu && !net::Online()) {
     // Inventory, character sheet, journal, map...: the fight waits as it is (same turn, same order).
     if (g.running && !g.paused_screen) Log("tbc: fight waits while a menu screen is up");
     g.paused_screen = g.running;
     if (g.running) TestTick();  // tests drive the screens too
     return;
   }
-  if (scr != engine::Screen::World) {
+  if (scr != engine::Screen::World && !menu) {
     EndFight("left the world screen");
     g.have_time = false;
     g.paused_screen = false;
@@ -4509,7 +4663,7 @@ void OnTick(uint64_t frame) {
   }
   // Combat mode key (edge, world screen, our window focused) and the HUD button's request.
   {
-    const bool down = g.mode_vk > 0 && (GetAsyncKeyState(g.mode_vk) & 0x8000) != 0 && OurWindowFocused();
+    const bool down = !menu && g.mode_vk > 0 && (GetAsyncKeyState(g.mode_vk) & 0x8000) != 0 && OurWindowFocused();
     if (down && !g.mode_key_down) g.mode_request = g.turn_based ? 0 : 1, g.mode_how = "the combat mode key";
     g.mode_key_down = down;
     if (g.mode_request >= 0) {
@@ -4521,7 +4675,8 @@ void OnTick(uint64_t frame) {
   uint32_t now = 0;
   bool running = false;
   if (!engine::WorldTime(&now, &running)) return;
-  if (g.running && g.have_time && ClockSaysLoaded(g.last_time, now)) {
+  const bool guest = net::Role() == NetRole::Guest;
+  if (g.running && g.have_time && ClockSaysLoaded(g.last_time, now, guest)) {
     // A game was loaded (S177): the world clock never goes back that far otherwise. Loading the same area can give its
     // CGameArea the same address, so Scan's area check alone kept the old fight (and its held creatures) running.
     Log("tbc: the world clock went back from %u to %u: a game was loaded", g.last_time, now);
@@ -4529,24 +4684,30 @@ void OnTick(uint64_t frame) {
   }
   const uint32_t dt = g.have_time && now >= g.last_time ? now - g.last_time : 0;
   // Pausing takes a tick or two back (round_rules.h): the held effects go back with the clock, as they moved on with it.
-  const uint32_t back = g.have_time && now < g.last_time && !ClockSaysLoaded(g.last_time, now) ? g.last_time - now : 0;
+  const uint32_t back = g.have_time && now < g.last_time && !ClockSaysLoaded(g.last_time, now, guest) ? g.last_time - now : 0;
   g.last_time = now;
   g.have_time = true;
   g.round_ticks = engine::RoundLengthTicks() ? engine::RoundLengthTicks() : kRoundTicksPst;
 
-  if (frame % 4 == 0 || g.running) Scan(now);
-  if (!g.running) return;
+  if (net::Role() == NetRole::Guest) FollowHost(now);
+  else if (frame % 4 == 0 || g.running) Scan(now);
+  if (!g.running) return NetTick();
 
   // Effect round clock: nobody's timed effects or natural regeneration move with world time.
   if (g.round_effects && engine::EffectClockInstalled() && dt > 0 && dt < 1000)
-    for (int32_t id : g.in) engine::ShiftEffectClock(id, static_cast<int32_t>(dt));
+    for (int32_t id : g.in)
+      if (net::Mine(id)) engine::ShiftEffectClock(id, static_cast<int32_t>(dt));
   if (g.round_effects && engine::EffectClockInstalled() && back > 0)
-    for (int32_t id : g.in) engine::ShiftEffectClock(id, -static_cast<int32_t>(back));
-  ForActing([&] { WatchCast(dt, now); });
+    for (int32_t id : g.in)
+      if (net::Mine(id)) engine::ShiftEffectClock(id, -static_cast<int32_t>(back));
+  ForActing([&] {
+    if (!g.remote) WatchCast(dt, now);
+  });
   // A persistent effect added in a fight (Prayer's aura, Detect Evil) is frozen with its owner until the owner's next
   // turn start; real time would run its first update on the next tick: run it now, in the turn it was cast.
   if (g.round_effects && engine::EffectClockInstalled())
     for (int32_t id : g.in) {
+      if (!net::Mine(id)) continue;
       const int n = engine::PersistentCount(id);
       const auto it = g.persist_seen.find(id);
       uint32_t& pulsed = g.persist_pulsed[id];
@@ -4590,7 +4751,7 @@ void OnTick(uint64_t frame) {
   if (!g.running) return;
 
   SyncTurns();
-  if (g.current == -1) return;
+  if (g.current == -1) return NetTick();
   if (g.maneuvers) ApplyTrips();
   {
     const uint32_t ms = GetTickCount();
@@ -4599,12 +4760,14 @@ void OnTick(uint64_t frame) {
   }
   ForActing([&] { ActingTick(dt, now); });
   if (g.items) engine::ForgetItemActions();
+  ReactForOther(dt);
+  NetTick();
   if (!g.running) return;
-  LockSelection();
+  if (!menu) LockSelection();
   if (g.rolls) TakeRolls();
   LogHpChanges();
   FlushSounds();
-  UpdateHud(now);
+  if (!menu) UpdateHud(now);
 }
 
 // What the creature's spell still has to do before its turn can end.
@@ -4740,17 +4903,30 @@ void TakeEndTurn(uint32_t now) {
 // One world tick of the turn at hand.
 void ActingTick(uint32_t dt, uint32_t now) {
   const int32_t cur = g.current;
+  if (g.remote == net::Mine(cur)) {  // it changed hands (its player left or came back, the host gave it to someone)
+    Log("tbc: %s changes hands in its turn: %s", Who(cur).c_str(), g.remote ? "ours now" : "another PC's now");
+    const bool fx = g.round_effects, timers = g.script_timers;
+    g.round_effects = g.script_timers = false;  // this round's step was made
+    BeginTurn(cur);
+    g.round_effects = fx, g.script_timers = timers;
+  }
+  if (g.remote) return RemoteTurnTick(cur);
+  if (g.handed) {
+    if (GetTickCount() - g.handed_at >= kEndTurnAgainMs) SayTurnOver(cur);
+    return;
+  }
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
-  const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused();
+  const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused() && engine::ActiveScreen() == engine::Screen::World;
   if (down && !g.key_down && g.econ.party) AskEndTurn(now);
   g.key_down = down;
 
   engine::SpriteInfo s;
   if (!engine::GetSprite(cur, &s)) {
-    g.dir->Remove(cur);
+    if (net::Role() != NetRole::Guest) g.dir->Remove(cur);  // a guest: the host's order says so
     return;
   }
+  if (net::Online()) SendBudget(cur);
   if (cur == g.nudged) {
     if (s.action != g.nudge_action || s.has_path != g.nudge_path)
       Log("tbc: %s after the order: action %u path %d at %d,%d", Who(cur).c_str(), s.action, s.has_path ? 1 : 0, s.x, s.y);
@@ -5081,31 +5257,31 @@ void ActingTick(uint32_t dt, uint32_t now) {
         Who(cur).c_str(), g.end_requested ? "End Turn" : "economy",
         g.econ.action_used ? "used" : "unused", g.econ.move_ft, g.econ.max_ft, g.clock.busy,
         g.econ.total, hps.c_str());
-    int64_t hp_total = 0;
-    for (int32_t id : g.in) {
-      engine::SpriteInfo o;
-      if (engine::GetSprite(id, &o)) hp_total += o.hp;
-    }
-    const bool cast = g.cast_feedback && engine::SpellCasts(cur) > g.turn_casts;
-    g.stalemate.Turn(g.econ.walked_ft >= 1.0, g.econ.swings > 0, cast, hp_total, static_cast<uint32_t>(g.in.size()));
-    g.dir->EndTurn(cur);
-    if (!g.dir->Running()) {
-      EndFight("one side is gone");
-      return;
-    }
-    if (g.stalemate.Round(g.dir->Round(), static_cast<uint32_t>(g.stalemate_rounds > 0 ? g.stalemate_rounds : 0))) {
-      char why[96];
-      std::snprintf(why, sizeof why, "stalemate: %u whole rounds with no walk, swing, cast or HP change", g.stalemate.quiet);
-      g.stale_hold.at.clear();
-      for (int32_t id : g.in) {
-        engine::SpriteInfo o;
-        if (engine::GetSprite(id, &o)) g.stale_hold.at.push_back({id, o.x, o.y, o.hp});
-      }
-      g.stale_logged = false;
-      EndFight(why);
-      return;
-    }
+    if (net::Role() == NetRole::Guest) return SayTurnOver(cur);
+    TurnOver(cur, g.econ.walked_ft >= 1.0, g.econ.swings > 0, g.cast_feedback && engine::SpellCasts(cur) > g.turn_casts);
   }
+}
+
+// The turn of `id` is over (on the host, also for the creature of another PC): the order moves on.
+void TurnOver(int32_t id, bool walked, bool swung, bool cast) {
+  int64_t hp_total = 0;
+  for (int32_t i : g.in) {
+    engine::SpriteInfo o;
+    if (engine::GetSprite(i, &o)) hp_total += o.hp;
+  }
+  g.stalemate.Turn(walked, swung, cast, hp_total, static_cast<uint32_t>(g.in.size()));
+  g.dir->EndTurn(id);
+  if (!g.dir->Running()) return EndFight("one side is gone");
+  if (!g.stalemate.Round(g.dir->Round(), static_cast<uint32_t>(g.stalemate_rounds > 0 ? g.stalemate_rounds : 0))) return;
+  char why[96];
+  std::snprintf(why, sizeof why, "stalemate: %u whole rounds with no walk, swing, cast or HP change", g.stalemate.quiet);
+  g.stale_hold.at.clear();
+  for (int32_t i : g.in) {
+    engine::SpriteInfo o;
+    if (engine::GetSprite(i, &o)) g.stale_hold.at.push_back({i, o.x, o.y, o.hp});
+  }
+  g.stale_logged = false;
+  EndFight(why);
 }
 
 double CamNowMs() {
@@ -6795,6 +6971,11 @@ void RegisterLiveTbc() {
 
 }  // namespace
 
+bool RemoteParalyzed(int32_t id) {
+  const int64_t st = engine::SpriteState(id);
+  return st >= 0 && IsParalyzed(static_cast<uint32_t>(st), ConditionEffects(id));
+}
+
 bool InstallTbc(const IniMap& ini) {
   if (!IniBool(ini, "tbc.enabled", false)) {
     Log("tbc: turn-based combat disabled in ini");
@@ -6805,11 +6986,6 @@ bool InstallTbc(const IniMap& ini) {
   g.radii.leave = IniInt(ini, "tbc.leave_radius", g.radii.leave);
   g.end_turn_vk = IniInt(ini, "tbc.end_turn_key", VK_END);
   g.turn_based = IniBool(ini, "tbc.turn_based", true);
-  g.mp_lock = IniBool(ini, "mp.enabled", false);
-  if (g.turn_based && g.mp_lock) {  // modules/mp: each machine would run its own turns (desync); SetTurnBased refuses too
-    g.turn_based = false;
-    Log("tbc: [mp] enabled: fights stay in real time (turn-based combat is single player for now)");
-  }
   g.mode_vk = IniInt(ini, "tbc.mode_key", VK_HOME);
   g.rt_hit_chance = IniBool(ini, "tbc.realtime_hit_chance", true);
   g.hover_card = std::clamp(IniInt(ini, "tbc.hover_card", kCardAlways), 0, 2);
@@ -7155,6 +7331,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_IceKnives", &LuaIceKnives);
   dev::AddLuaFunction("PSTF_PreviewPts", &LuaPreviewPts);
   dev::AddLuaFunction("PSTF_EnginePath", &LuaEnginePath);
+  g.net.can_maneuver = g.maneuvers;
+  InstallTbcNet();
+  dev::AddLuaFunction("PSTF_TbcNet", &LuaTbcNet);
   RegisterLiveTbc();
   Log("tbc: installed (ProcessAI slot, 2 walk calls, tick); %s, mode key %X, radii %d/%d/%d, end turn key %X%s, "
       "move %.0f ft, hud %s, camera %s, maneuvers %s",

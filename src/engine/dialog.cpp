@@ -168,9 +168,10 @@ uint32_t DialogNumberColor() {
 }
 
 // Display: 2174719 (0x212EFF) in a dialogue, 12507095 otherwise (win 1401AC7D8, lin L430).
-uint32_t DialogTextColor() {
+uint32_t DialogTextColor() { return DialogPicksHere() ? 0x212EFF : 0xBED7D7; }
+bool DialogPicksHere() {
   const uint64_t w = WorldScreen();
-  return PlausiblePtr(w) && R<uint8_t>(w + sym::kOffWorldInDialog) ? 0x212EFF : 0xBED7D7;
+  return PlausiblePtr(w) && R<uint8_t>(w + sym::kOffWorldInDialog) != 0;
 }
 
 int DialogReplyHoldsWith(int index, const std::vector<std::pair<int, int>>& set) {

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Default loop: build (Release x64), L0 unit tests, static hook verification against the on-disk exe.
 # Prints only errors and the summary; full logs in build\logs\.
-param([string]$Exe = 'C:\GOG Games\Planescape Torment - Enhanced Edition\Torment.exe')
+# -Build DIR: another build folder than build\ (two sessions in this checkout cannot share one: the PDB is locked).
+param([string]$Exe = 'C:\GOG Games\Planescape Torment - Enhanced Edition\Torment.exe', [string]$Build = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$build = Join-Path $root 'build'
+$build = if ($Build) { $Build } else { Join-Path $root 'build' }
 $logs = Join-Path $build 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 

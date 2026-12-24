@@ -27,6 +27,8 @@
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/net/net_bus.h"
+#include "modules/tbc/tbc_module.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/statusfx/statusfx_logic.h"
 #include "modules/statusfx/statusfx_shaders.h"
@@ -361,6 +363,8 @@ bool SetUpGl() {
   return true;
 }
 
+bool g_damage_on = false;  // [statusfx] damage
+
 // --- per frame ---------------------------------------------------------------------------------------
 void Remember(int32_t id) {
   if (std::find(g_owners.begin(), g_owners.end(), id) == g_owners.end()) g_owners.push_back(id);
@@ -381,6 +385,30 @@ void OnResist(int32_t target) {
 void OnDamage(int32_t target, uint32_t bits, int amount) {
   ++g_hit_events;
   if (g_pending.size() < 64) g_pending.push_back({target, bits, amount});
+}
+
+// Multiplayer: effects run on the PC that has the creature. It tells the others what they should see.
+void OwnResist(int32_t target) {
+  net::NetWriter w(net::NetMsg::Resist);
+  w.Id(net::IdOf(target));
+  net::Send(w.Bytes());
+  OnResist(target);
+}
+void FarResist(int32_t, net::NetReader& r) {
+  const int32_t id = net::Local(r.Id());
+  if (r.Done() && id != -1) OnResist(id);
+}
+void OwnDamage(int32_t target, uint32_t bits, int amount) {
+  net::NetWriter w(net::NetMsg::Damage);
+  w.Id(net::IdOf(target)), w.U32(bits), w.I32(amount);
+  net::Send(w.Bytes());
+  OnDamage(target, bits, amount);
+}
+void FarDamage(int32_t, net::NetReader& r) {
+  const int32_t id = net::Local(r.Id());
+  const uint32_t bits = r.U32();
+  const int amount = r.I32();
+  if (r.Done() && id != -1 && g_damage_on) OnDamage(id, bits, amount);
 }
 
 // Damage hits -> their effects and light flashes.
@@ -453,7 +481,7 @@ void Scan(double now) {
     if (g_pulse_on && sp.alive && (st & tbc::kCondHelpless)) {
       std::vector<tbc::ConditionEffect> fx;
       for (const engine::EffectEntry& e : entries) fx.push_back({e.opcode, e.type, e.left, e.parent});
-      if (tbc::IsParalyzed(static_cast<uint32_t>(st), fx)) held.push_back(sp.id);
+      if (!net::Mine(sp.id) ? tbc::RemoteParalyzed(sp.id) : tbc::IsParalyzed(static_cast<uint32_t>(st), fx)) held.push_back(sp.id);
     }
     for (const engine::EffectEntry& e : entries) {
       if (!IsGlowOpcode(e.opcode) && !ReplacedStateOpcode(e.opcode, g_cut.on) && e.opcode != 369 && e.opcode != 74)
@@ -1044,7 +1072,7 @@ int __cdecl LuaHit(engine::LuaState* L) {
   const int amount = static_cast<int>(engine::LuaNumberArg(L, 3, 5));
   engine::SpriteInfo sp;
   const bool ok = engine::GetSprite(id, &sp);
-  if (ok) OnDamage(id, bits, amount);
+  if (ok) OwnDamage(id, bits, amount);
   Log("lua: PSTF_StatusFxHit(%X, %X, %d) -> %d", static_cast<unsigned>(id), bits, amount, ok ? 1 : 0);
   engine::LuaPushNumber(L, ok ? 1 : 0);
   return 1;
@@ -1147,12 +1175,15 @@ void InstallStatusFx(const IniMap& ini) {
     }
   }
   if (g_resist_on) {
-    if (engine::InstallRollHooks()) engine::SetResistListener(&OnResist);
+    if (engine::InstallRollHooks()) engine::SetResistListener(&OwnResist);
     else Log("statusfx: CheckSave hook failed: no spell mantle");
   }
   const bool damage = IniBool(ini, "statusfx.damage", true);
   g_damage_light = IniBool(ini, "statusfx.damage_light", true);
-  if (damage && !engine::InstallDamageListener(&OnDamage)) Log("statusfx: damage hook failed: no hit effects");
+  g_damage_on = damage;
+  net::On(net::NetMsg::Damage, &FarDamage);
+  net::On(net::NetMsg::Resist, &FarResist);
+  if (damage && !engine::InstallDamageListener(&OwnDamage)) Log("statusfx: damage hook failed: no hit effects");
   g_warp_on = IniBool(ini, "statusfx.distortion", true);
   g_spell_on = IniBool(ini, "statusfx.spell_distortion", true);
   if (g_spell_on) g_spells.rows = ParseSpellWarps(ReadAsset("spellwarp.tsv"));

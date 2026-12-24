@@ -24,6 +24,11 @@ local function stat(name)
 	return tonumber(s:match(name .. '(%-?%d+),'))
 end
 local function findRoll()
+	if #dialogOverflowTable > 0 then  -- a small screen: the row may wait behind Show More
+		for _, v in ipairs(dialogOverflowTable) do table.insert(dialogTable, v) end
+		dialogOverflowTable = {}
+		buildResponsesList()
+	end
 	for k, v in ipairs(dialogTable) do
 		if v.pstfRoll and pstfDlg.rows[v.marker] and pstfDlg.rows[v.marker].ids == 'STR' then return k, v.marker end
 	end

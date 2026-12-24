@@ -74,6 +74,9 @@ class Director {
   // swarm's first creature (nullptr = always).
   void SetSwarmRule(int max, std::function<bool(int32_t first, int32_t other)> together = nullptr);
   bool Running() const { return running_; }
+  // A guest's copy in a multiplayer fight: the host's order as it stands (turn_sync.h); it never moves on by itself.
+  void Mirror(const std::vector<Combatant>& all, uint32_t round, const std::vector<int32_t>& acting, bool running);
+  const std::vector<Combatant>& All() const { return all_; }
 
   // Queries.
   int32_t Current() const { return current_; }

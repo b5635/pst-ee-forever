@@ -98,7 +98,7 @@ try {
   Step M6 {
     # A real fight on the host: the Nameless One swings at the nearest creature, so his action queue is busy.
     $a = Get-MpValue host "PSTF_PartyId(0)"
-    Send-Mp host "PSTF_MakeEnemyNearest(); PSTF_EvalAs($a, 'Attack(NearestEnemyOf(Myself))', 1)"
+    Send-Mp host "PSTF_SetHp(PSTF_MakeEnemyNearest(), 500, 500); PSTF_EvalAs($a, 'Attack(NearestEnemyOf(Myself))', 1)"
     Start-Sleep 2
     $act = [int](Get-MpValue host "(PSTF_Action($a))")
     Check ($act -in 3, 94, 98, 134) "the host's character attacks (action $act)"

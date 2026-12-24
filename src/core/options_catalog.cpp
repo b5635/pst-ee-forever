@@ -886,10 +886,14 @@ const std::vector<RowInfo>& RawRowInfos() {
        "Adds PSTF_* functions to the game's console for testing. They only read, so it's harmless."},
       {"dev.autoload", "Load a save at start", "Skips the start screen and loads the last save. For testing."},
       {"dev.autorun", "Lua file to run", "Runs this Lua file once the world is up. For testing."},
+      {"dev.starting_gear", "Weapons for new characters",
+       "A character from the character maker starts with one of each weapon its class can use. For testing: normally "
+       "they start with nothing. Applies the next time the game starts."},
       // multiplayer (prototype)
       {"mp.enabled", "Multiplayer (prototype)",
        "Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the "
-       "8-member party off and keeps fights in real time. Applies the next time the game starts."},
+       "8-member party off. Turn-based fights and dice rolls are shared: everybody needs the same version of this mod, "
+       "and the host's settings decide. Applies the next time the game starts."},
       {"mp.character_maker", "Character maker",
        "Adds a New character button to the game's options screen. Pick an appearance, class and name, and the "
        "character joins the party. Applies the next time the game starts."},
@@ -1016,6 +1020,7 @@ const std::vector<Dependency>& Dependencies() {
   // From what each module's install and draw code checks: a switch is listed here only when the code needs the parent.
   static const std::vector<Dependency> kDeps = {
       {"mp.character_maker", {"mp.enabled"}},
+      {"dev.starting_gear", {"mp.character_maker"}},
       {"tbc.end_turn_key", {"tbc.enabled"}},
       {"tbc.turn_based", {"tbc.enabled"}},
       {"tbc.mode_key", {"tbc.enabled"}},

@@ -258,6 +258,10 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   cooperation.
 - [BG2RadarOverlay](https://github.com/tapahob/BG2RadarOverlay) by tapahob (Aleksandra Lukianchenko, MIT). The spell area
   preview is its idea, and so are the darkened surroundings, the glowing rim and marking who gets hit.
+- [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle (MIT). The multiplayer prototype's menus, lobby
+  screens and crash fixes come from it.
+- [IE AutoSpriter](https://github.com/Incrementis/IE-AutoSpriter-) by Incrementis, the Blender add-on that renders the
+  character maker's hero sprites.
 - Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)
   (CC0). The screaming skull: [Human Skull](https://opengameart.org/content/human-skull-0) by CDmir (CC0).
 - The frames in the in-game options window are cut from Beamdog's PST:EE UI renders, which they put out for

@@ -42,6 +42,9 @@ local steps = {
 		local n, f = nameOf(id)
 		check(n == 'Kaelith Moor' and f == 'WMPANN', 'name ' .. n .. ', face ' .. f)
 		check(stats(id) == '17,18,12,10,8,10', 'abilities ' .. stats(id))
+		local items = PSTF_CgItems(id) -- [dev] starting_gear is 0: nothing but the engine's own fists
+		PSTF_Note('chargen: starts with ' .. items)
+		for _, r in ipairs({ 'AX', 'KNIFE', 'CLUB', 'HAMMER' }) do check(not items:find(':' .. r .. ';', 1, true), 'starts with ' .. r) end
 		local why = PSTF_CgCreate('human_m', 1, 1, 'Seventh', 9, 9, 3, 0, 0, 0)
 		check(why == 'party_full', 'a seventh member: "' .. why .. '"')
 		e:GetActiveEngine():OnLeftPanelButtonClick(4)

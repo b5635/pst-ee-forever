@@ -66,6 +66,16 @@ void Director::Start(const std::vector<Recruit>& who, uint32_t world_tick) {
   StartRound();
 }
 
+void Director::Mirror(const std::vector<Combatant>& all, uint32_t round, const std::vector<int32_t>& acting, bool running) {
+  all_ = all;
+  round_ = round;
+  running_ = running;
+  busy_ = Busy::None;
+  current_ = running && !acting.empty() ? acting.front() : -1;
+  swarm_.clear();
+  if (running && acting.size() > 1) swarm_ = acting;
+}
+
 void Director::StartRound() {
   ++round_;
   for (auto& c : all_) c.done_this_round = c.started = false;

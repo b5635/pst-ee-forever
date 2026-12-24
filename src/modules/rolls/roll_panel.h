@@ -8,7 +8,8 @@
 //               alive = function() return true end,                 -- false closes the panel (no done)
 //               back = function() end,                              -- Back before a roll (optional)
 //               note = 'text',                                      -- optional: no Roll button, Back only
-//               pause = true }                                      -- pause the world while it is up
+//               pause = true,                                       -- pause the world while it is up
+//               kind = 1, stat = 0 }                                -- roll_sync.h RollKind: shown to the other players
 // The panel animates the throw, the bonus card, the total and the banner (timeline: d20.h RollTiming).
 // Every probe the dialogue test drives (pstfDrRollClick, pstfDrMs, pstfDrContinue, ...) is the panel's.
 #pragma once
@@ -24,6 +25,8 @@ struct D20 {
   int natural = 0, total = 0;
   Outcome outcome = Outcome::Fail;
 };
+// The other PCs of a multiplayer game watch our rolls (roll_sync.cpp); InstallRollPanel calls it.
+void InstallRollSync();
 // One throw (uniform 1..20, or the test-forced value of PSTF_RollForce(n) once) resolved against `dc`.
 D20 RollD20(int modifier, int dc);
 

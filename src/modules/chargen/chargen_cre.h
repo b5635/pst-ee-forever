@@ -33,7 +33,7 @@ constexpr size_t kCreSize = kCreHeader + kCreKnown * kMostKnown + kCreInfo + kCr
 struct ClassFacts {
   uint8_t ids, hp;                  // CLASS.IDS, full hit die (HPWAR/HPROG/HPWIZ/HPPRS.2DA)
   uint8_t saves[5];                 // death, wands, polymorph, breath, spells
-  const char* weapon;               // what it starts with
+  const char* weapon;               // what it starts with ([dev] starting_gear)
 };
 inline const ClassFacts& FactsOf(Class c) {
   static const ClassFacts k[] = {{2, 10, {14, 16, 15, 17, 17}, "AX"},
@@ -60,7 +60,7 @@ inline StartSpells SpellsOf(const Build& b, const Race& r) {
   return s;
 }
 
-inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& face, const std::string& script_name) {
+inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& face, const std::string& script_name, bool gear = false) {
   std::vector<uint8_t> f(kCreSize, 0);
   auto u8 = [&](size_t at, int v) { f[at] = static_cast<uint8_t>(v); };
   auto u16 = [&](size_t at, uint32_t v) { u8(at, v & 255), u8(at + 1, (v >> 8) & 255); };
@@ -115,8 +115,8 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
   u32(0x2B0, static_cast<uint32_t>(at)), u32(0x2B4, static_cast<uint32_t>(spells.memorised.size()));
   for (size_t i = 0; i < spells.memorised.size(); ++i) text(at + kCreMem * i, spells.memorised[i], 8), u32(at + kCreMem * i + 8, 1);
   at += kCreMem * kMostMemorised;
-  // What it starts with, by slot (1 armour, 9..12 weapons, 21.. bag). The heroes have a weapon of each kind they can use, the
-  // best one in hand (fists: nothing), wear the lightest armour their class can and have the others it can in the bag.
+  // It starts with nothing. `gear` ([dev] starting_gear, for testing): weapons by slot (9..12 in hand, 21.. bag). The heroes get
+  // one of each kind they can use, the best one in hand (fists: nothing).
   std::array<int, 38> slot;
   slot.fill(-1);
   int items = 0;
@@ -124,10 +124,8 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
     text(at + kCreItem * items, res, 8), u32(at + kCreItem * items + 16, 1);  // identified
     slot[where] = items++;
   };
-  if (hero) {
-    const uint32_t me = b.cls == Class::Mage ? kNoMage : b.cls == Class::Thief ? kNoThief : 0;
+  if (gear && hero) {
     const auto& most = SkillsOf(b.cls).most;
-    if (!(kArmours[0].barred & me)) give(1, kArmours[0].res);
     int best = 0;
     for (int i = 1; i < kSkills; ++i)
       if (b.stars[i] > b.stars[best]) best = i;
@@ -136,10 +134,8 @@ inline std::vector<uint8_t> BuildCre(const Race& r, const Build& b, const Face& 
     ++where;
     for (int i = 1; i < kSkills; ++i)
       if (i != best && most[i] && where < 13) give(where++, kSkillFacts[i].item);
-    for (int i = 1; i < 3; ++i)
-      if (!(kArmours[i].barred & me)) give(20 + i, kArmours[i].res);
     if (!best) give(23, kSkillFacts[kClubs].item);
-  } else {
+  } else if (gear) {
     give(9, c.weapon);
   }
   u32(0x2BC, static_cast<uint32_t>(at)), u32(0x2C0, items);

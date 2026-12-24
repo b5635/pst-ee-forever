@@ -146,6 +146,12 @@ kOffUiItemPoints	0x398	-
 kOffUiItemPointCount	0x3a0	-
 kOffSpriteOwnName	0x3620	CGameSprite: m_sName
 kOffSpriteLargePortrait	0x58c	CGameSprite: m_baseStats.m_portraitLarge
+kOffChitinConnected	0x321	CBaldurChitin: CChitin::cNetwork.m_bConnectionEstablished
+kOffChitinHosting	0x322	CBaldurChitin: CChitin::cNetwork.m_bIsHost
+kOffChitinLocalPlayer	0x3cc	CBaldurChitin: CChitin::cNetwork.m_idLocalPlayer
+kOffChitinNetwork	0x270	CBaldurChitin: CChitin::cNetwork.m_nApplicationGuid
+kOffObjRemotePlayer	0x50	CGameObject: m_remotePlayerID
+kOffObjRemoteId	0x54	CGameObject: m_remoteObjectID
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
@@ -345,6 +351,7 @@ kRvaFitView	0x140304c20	label: CInfinity::FitViewPosition
 kVaSetScrollDest	0x140309450	label: CInfinity::SetScrollDest
 kRvaSetViewPos	0x140309630	label: CInfinity::SetViewPosition
 kRvaSetZoom	0x1403096b0	label: CInfinity::SetZoom
+kRvaInControl	0x1403d0e60	label: CGameObject::InControl
 kRvaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
 kVaFeedBack	0x14040eb20	label: CGameSprite::FeedBack
 kVaDrawTop	0x140452000	label: drawTop

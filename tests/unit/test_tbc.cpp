@@ -2461,5 +2461,6 @@ TEST_CASE("tbc clock: a pause takes a tick back, only a load takes many") {
   CHECK(!ClockSaysLoaded(100, 101));
   CHECK(!ClockSaysLoaded(100, 92));
   CHECK(ClockSaysLoaded(100, 91));
+  CHECK(!ClockSaysLoaded(1156079, 1156050, true));  // a guest: the host set its clock (test_turns.ps1 T3)
   CHECK(ClockSaysLoaded(1156289, 1155834));  // S177: the Hive save loaded in round 2
 }

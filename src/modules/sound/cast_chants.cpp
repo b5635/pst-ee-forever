@@ -17,7 +17,9 @@
 #include "engine/lua.h"
 #include "engine/party.h"
 #include "engine/sprites.h"
+#include "engine/symbols.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/net/net_bus.h"
 #include "modules/sound/cast_chant.h"
 
 namespace pstf::sound {
@@ -32,6 +34,7 @@ struct Chant {
   uint16_t start_action = 0;
   bool was_in_progress = false;
   bool released = false;
+  bool far = false;      // another PC's caster: that PC says when it stops
   bool checked = false;  // looked at once by the tick (the action it casts with is read then)
 };
 
@@ -58,7 +61,15 @@ bool IsMain(int32_t id) {
   return NeverChants(engine::ScriptName(id).c_str(), std::find(p.begin(), p.end(), id) != p.end());
 }
 
+// Multiplayer: the engine starts a cast on the PC that runs the caster. chant "" = it stopped.
+void Tell(int32_t id, const char* chant, const char* spell) {
+  net::NetWriter w(net::NetMsg::Chant);
+  w.Id(net::IdOf(id)), w.Str(chant), w.Str(spell);
+  net::Send(w.Bytes());
+}
+
 void Stop(Chant& c, ChantStop why) {
+  if (!c.far) Tell(c.id, "", "");
   engine::StopSound(c.h);
   ++g_stops[static_cast<int>(why)];
   if (g_logs > 0) {
@@ -110,6 +121,7 @@ void OnCastPlayed(const engine::CastStart& cs, const char* chant, const engine::
     return;
   }
   ++g_played;
+  Tell(id, chant, cs.spell);
   Chant c;
   c.id = id;
   c.area = known ? s.area : 0;
@@ -124,6 +136,29 @@ void OnCastPlayed(const engine::CastStart& cs, const char* chant, const engine::
     --g_logs;
     Log("sound: %s casts %s: chant %s (%u ms)", Who(id).c_str(), c.spell, chant, ms);
   }
+}
+
+void FarChant(int32_t, net::NetReader& r) {
+  const int32_t id = net::Local(r.Id());
+  const std::string chant = r.Str(), spell = r.Str();
+  engine::SpriteInfo s;
+  if (!r.Done() || !engine::GetSprite(id, &s)) return;
+  for (size_t i = 0; i < g_chants.size(); ++i)
+    if (g_chants[i].id == id) {
+      Stop(g_chants[i], chant.empty() ? ChantStop::Released : ChantStop::Replaced);
+      g_chants.erase(g_chants.begin() + i);
+      break;
+    }
+  if (!g_on || chant.compare(0, 4, "PFCH") != 0 || chant.size() > 8 || spell.size() > 8) return;
+  Chant c;
+  c.id = id, c.area = s.area, c.far = true;
+  std::snprintf(c.res, sizeof c.res, "%s", chant.c_str());
+  std::snprintf(c.spell, sizeof c.spell, "%s", spell.c_str());
+  const int xyz[3] = {s.x, s.y, 0};
+  if (!engine::PlaySoundFileAt(chant.c_str(), sym::kChannelCasting, s.area, xyz, &c.h)) return;
+  ++g_played;
+  g_chants.push_back(c);
+  Log("sound: %s casts %s on another PC: chant %s", Who(id).c_str(), c.spell, c.res);
 }
 
 void OnCastReleased(int32_t id) {
@@ -143,6 +178,15 @@ void Tick(uint64_t) {
     w.exists = engine::GetSprite(c.id, &s) && s.area == c.area;
     w.alive = w.exists && s.alive;
     w.released = c.released;
+    if (c.far) {
+      if (w.exists && w.alive) {
+        ++i;
+        continue;
+      }
+      Stop(c, ChantStop::Gone);
+      g_chants.erase(g_chants.begin() + i);
+      continue;
+    }
     int32_t in_progress = 0;
     w.in_progress = engine::CastState(c.id, &in_progress, nullptr) && in_progress != 0;
     if (!c.checked) {  // the first look: the action it casts with (Spell, SpellPoint, ForceSpell...)
@@ -249,6 +293,7 @@ void InstallCastChants(const IniMap& ini) {
     return;
   }
   g_installed = true;
+  net::On(net::NetMsg::Chant, &FarChant);
   AddTickHandler(&Tick, "cast chants", [](uint64_t) { StopAll(ChantStop::Gone); });
   RegisterLive("sound.cast_chants", &LiveChants);
   Log("sound: spell chants on (BG2's CHA_ chants as PFCH*.WAV, %zu spells mapped; never the main characters or a "

@@ -14,8 +14,13 @@ pstfDr = pstfDr or { open = false }
 local function area(name, x, y, w, h) Infinity_SetArea(name, math.floor(x), math.floor(y), math.floor(w), math.floor(h)) end
 
 function pstfDrOpen(c)
+	if pstfDr.open and pstfDr.r.watch and not c.watch then pstfDrClose() end  -- our own roll goes before another player's
 	if pstfDr.open then return false end
 	pstfDr = { open = true, r = c }
+	if c.kind and not c.note and PSTF_RollShare then
+		pstfDr.shared = true
+		PSTF_RollShare(c.kind, c.stat or 0, c.mod, c.dc)
+	end
 	worldPlayerDialogSelection = 0
 	if c.pause and worldScreen and e:GetActiveEngine() == worldScreen and worldScreen:CheckIfPaused() == false then
 		worldScreen:TogglePauseGame(true)
@@ -35,11 +40,34 @@ function pstfDrRollClick(how)
 	pstfDr.nat, pstfDr.total, pstfDr.out = nat, total, out
 	pstfDr.ok = (out == 1 or out == 3)
 	pstfDr.t0 = Infinity_GetClockTicks()
+	if pstfDr.shared then PSTF_RollShareThrow(nat, total, out) end
 end
+-- another player's roll (roll_sync.cpp): the same panel, nothing to press but Back and Continue
+function pstfDrWatch(c)
+	if not worldScreen or e:GetActiveEngine() ~= worldScreen then return end
+	c.watch = true
+	c.alive = function()
+		local d = pstfDr
+		if d.over and (not d.t0 or pstfDrMs() > (d.ok and PSTF_DR.continueOk or PSTF_DR.continueFail) + 1200) then return false end
+		return PSTF_RollWatched()
+	end
+	if pstfDr.open and pstfDr.r.watch then pstfDrClose() end
+	pstfDrOpen(c)
+end
+function pstfDrWatchThrow(nat, total, out)
+	if not pstfDr.open or not pstfDr.r.watch or pstfDr.t0 then return end
+	pstfDr.r.note = nil
+	pstfDr.nat, pstfDr.total, pstfDr.out = nat, total, out
+	pstfDr.ok = (out == 1 or out == 3)
+	pstfDr.t0 = Infinity_GetClockTicks()
+	PSTF_RollHeard(pstfDr.ok and 1 or 0)
+end
+function pstfDrWatchClose() if pstfDr.open and pstfDr.r.watch then pstfDr.over = true end end
 function pstfDrClose()
 	if Infinity_IsMenuOnStack('PSTF_ROLL') then Infinity_PopMenu('PSTF_ROLL') end
 	if pstfDr.paused and worldScreen and worldScreen:CheckIfPaused() then worldScreen:TogglePauseGame(true) end
 	pstfDr.paused = false
+	if pstfDr.shared then pstfDr.shared = false PSTF_RollShareClose() end
 	pstfDr.open = false
 end
 function pstfDrContinue()

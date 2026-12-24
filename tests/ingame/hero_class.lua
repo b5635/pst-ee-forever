@@ -7,9 +7,9 @@ local H = ({ amazon = { 'A', 'AMZ' }, assassin = { 'S', 'ASN' }, barbarian = { '
 	necromancer = { 'N', 'NEC' }, paladin = { 'P', 'PAL' }, sorceress = { 'C', 'SOR' }, warlock = { 'W', 'WRL' } })[pstfHero or 'barbarian']
 -- number in the list, CLASS.IDS, hit points before constitution's bonus, points per ability, items, set, spell
 local K = {
-	{ name = 'thief', cls = 2, ids = 4, hp = 6, buy = { 3, 9, 9, 0, 0, 0 }, has = 'PFBLEATH KNIFE CLUB', no = 'AX HAMMER PFBCHAIN', set = 'LD' },
-	{ name = 'mage', cls = 3, ids = 1, hp = 4, buy = { 0, 9, 3, 9, 0, 0 }, has = 'KNIFE', no = 'PFBLEATH AX CLUB', set = 'LD', spell = 'SPWI107', cast = 2107, at = 'Player1' },
-	{ name = 'priest', cls = 4, ids = 3, hp = 8, buy = { 3, 0, 9, 0, 9, 0 }, has = 'PFBLEATH HAMMER CLUB PFBPLATE', no = 'AX KNIFE', set = 'LH', spell = 'SPPR102', cast = 1102, at = 'Myself' },
+	{ name = 'thief', cls = 2, ids = 4, hp = 6, buy = { 3, 9, 9, 0, 0, 0 }, has = 'KNIFE CLUB', no = 'AX HAMMER', set = 'LD' },
+	{ name = 'mage', cls = 3, ids = 1, hp = 4, buy = { 0, 9, 3, 9, 0, 0 }, has = 'KNIFE', no = 'AX CLUB', set = 'LD', spell = 'SPWI107', cast = 2107, at = 'Player1' },
+	{ name = 'priest', cls = 4, ids = 3, hp = 8, buy = { 3, 0, 9, 0, 9, 0 }, has = 'HAMMER CLUB', no = 'AX KNIFE', set = 'LH', spell = 'SPPR102', cast = 1102, at = 'Myself' },
 }
 local k, step, t, bad, id, sw, sh, casts = 1, 1, 0, false, nil, nil, nil, 0
 local function fail(s) if not bad then bad = true PSTF_Note('hero_class: TEST FAIL ' .. K[k].name .. ': ' .. s) end end

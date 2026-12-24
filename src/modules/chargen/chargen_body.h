@@ -2,7 +2,9 @@
 // The eight heroes' bodies: fifteen sets of PST animations each, one per armour look and weapon, as the Nameless One has one per
 // weapon. Their BAMs (D<move><hero><look><weapon>B) are made on the player's own PC from their own copy of Diablo II: Resurrected
 // (D:\d2r-classes) and are version-controlled in data/chargen/heroes; they are not part of a release zip.
-// Here: which set goes with what they wear, the RESDATA.INI sections that describe them, and the three armours.
+// Here: which set goes with what they hold, and the RESDATA.INI sections that describe them. Everyone wears leather: the mod has no
+// armour of its own, so nothing picks the chain and plate sets. They stay described, as a save may hold a character in one (the
+// engine crashes on an animation without its files); DressHeroes puts that one back in leather.
 // Pure: tests/unit/test_chargen.cpp.
 #pragma once
 #include <cstdint>
@@ -25,7 +27,6 @@ constexpr int kHeroCount = static_cast<int>(sizeof(kHeroes) / sizeof(kHeroes[0])
 inline constexpr char kLooks[] = "LCP";                 // leather, chain, plate
 inline constexpr char kBodyWeapons[] = "FACDH";         // fists, axe, club, dagger, hammer
 constexpr int kBodies = 15;                             // per hero
-constexpr int kChestSlot = 8;  // SLOTS.IDS: where armour is worn, in the running game (a CRE file has it at 1)
 // The voice line for a body motion that has just begun (CGameSprite sequence 4 = hit, 5 = dies): SNDSLOT.IDS 18 hurt, 19 dying; -1 none.
 constexpr int CrySlot(int before, int now) { return before == now ? -1 : now == 4 ? 18 : now == 5 ? 19 : -1; }
 // The RESDATA section of an animation id (0xF200 -> 0x200), -1 for one that has none.
@@ -42,29 +43,13 @@ inline int HeroNamed(const std::string& id) {
   return -1;
 }
 
-// The armours, in kLooks order. Armour class as in the AD&D rules PST uses (lower is better).
-struct Armour {
-  const char* res;
-  const char* key;   // text table: cg.item_<key>, cg.item_<key>_desc
-  int ac, weight, price;
-  uint32_t barred;   // classes that can't wear it (ITM 0x1E)
-};
-constexpr uint32_t kNoMage = 0x40000, kNoThief = 0x400000;
-inline constexpr Armour kArmours[3] = {{"PFBLEATH", "leather", 8, 15, 5, kNoMage},
-                                         {"PFBCHAIN", "chain", 5, 40, 75, kNoMage | kNoThief},
-                                         {"PFBPLATE", "plate", 3, 50, 600, kNoMage | kNoThief}};
-constexpr uint32_t kArmourText = 0x00F5C000;  // text numbers of ours: name = +2 i, description = +2 i + 1
-
-// The hero's set for what they wear: `armour` = the ITM in the armour slot ("" or not one of ours = leather), `code` = the weapon's
-// animation code (ITM 0x22; none, or a weapon there is no picture of = fists).
-inline int BodyFor(int hero, const std::string& armour, const std::string& code) {
-  int look = 0, weapon = 0;
-  for (int i = 0; i < 3; ++i)
-    if (armour == kArmours[i].res) look = i;
+// The hero's set for the weapon in hand: `code` = its animation code (ITM 0x22; none, or a weapon there is no picture of = fists).
+inline int BodyFor(int hero, const std::string& code) {
+  int weapon = 0;
   static const char* const kCodes[] = {"", "AX", "CL", "DD", "WH"};
   for (int i = 1; i < 5; ++i)
     if (code == kCodes[i]) weapon = i;
-  return kHeroes[hero].first + 5 * look + weapon;
+  return kHeroes[hero].first + weapon;
 }
 
 inline std::string BodyLetters(int section) {
@@ -127,33 +112,6 @@ inline std::string WithHumans(const std::string& table) {
   const size_t from = table.find_first_of("0123456789", row), to = table.find_first_not_of("0123456789", from);
   if (from == std::string::npos || from > table.find('\n', row + 1)) return "";
   return table.substr(0, one + 1) + table.substr(from, to == std::string::npos ? to : to - from) + "\r\n" + table.substr(two + 1);
-}
-
-// An armour as an ITM V1 file (IESDP itm_v1.htm), built from nothing: it sets the armour class while worn.
-inline std::vector<uint8_t> BuildArmour(int i) {
-  const Armour& a = kArmours[i];
-  std::vector<uint8_t> f(0x72 + 0x30, 0);
-  auto u16 = [&](size_t at, uint32_t v) { f[at] = static_cast<uint8_t>(v), f[at + 1] = static_cast<uint8_t>(v >> 8); };
-  auto u32 = [&](size_t at, uint32_t v) { u16(at, v & 0xFFFF), u16(at + 2, v >> 16); };
-  auto text = [&](size_t at, const std::string& s) { std::memcpy(&f[at], s.data(), s.size() < 8 ? s.size() : 8); };
-  const uint32_t name = kArmourText + 2 * i;
-  text(0, "ITM V1  ");
-  std::memcpy(&f[4], "V1  ", 4);
-  u32(0x08, name), u32(0x0C, name);
-  u32(0x18, 0x2C);         // can be dropped, shown, and sold (as the Dustman Robes)
-  u16(0x1C, 2);            // armour
-  u32(0x1E, 0x17B00000 | a.barred);   // who can't: as the Dustman Robes, and the classes
-  f[0x22] = f[0x23] = ' ';
-  u16(0x34, a.price), u16(0x38, 1);
-  text(0x3A, a.res);       // icon
-  text(0x44, "WMTREZR");   // on the ground
-  u32(0x4C, a.weight);
-  u32(0x50, name + 1), u32(0x54, name + 1);
-  u32(0x64, 0x72), u32(0x6A, 0x72), u16(0x70, 1);
-  u16(0x72, 0), f[0x74] = 1;                      // armour class, on the wearer
-  u32(0x76, a.ac), u32(0x7A, 16), f[0x7E] = 2;    // base armour class, while equipped
-  f[0x84] = 100;
-  return f;
 }
 
 }  // namespace pstf::chargen

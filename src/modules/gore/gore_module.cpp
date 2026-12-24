@@ -24,6 +24,7 @@
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/net/net_bus.h"
 #include "modules/gore/gore_logic.h"
 #include "modules/lighting/lighting_logic.h"
 
@@ -216,6 +217,24 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   ++g_hits;
   if (crit) ++g_crits;
   g_last_material = MaterialName(e.mat);
+}
+
+bool OnBlood(const engine::BloodEvent& e);
+// Multiplayer: the engine asks for blood only on the PC that runs the creature. It tells the others.
+bool OwnBlood(const engine::BloodEvent& e) {
+  net::NetWriter w(net::NetMsg::Blood);
+  w.Id(net::IdOf(e.sprite_id)), w.U8(static_cast<uint32_t>(e.type)), w.U8(static_cast<uint32_t>(e.direction));
+  net::Send(w.Bytes());
+  return OnBlood(e);
+}
+void FarBlood(int32_t, net::NetReader& r) {
+  engine::BloodEvent e;
+  e.sprite_id = net::Local(r.Id());
+  e.type = static_cast<int>(r.U8()), e.direction = static_cast<int>(r.U8());
+  engine::SpriteInfo sp;
+  if (!r.Done() || !engine::GetSprite(e.sprite_id, &sp)) return;
+  e.x = sp.x, e.y = sp.y, e.anim_id = engine::SpriteAnimId(e.sprite_id);
+  OnBlood(e);
 }
 
 // engine/blood.h: every AddBlood. Gushes and the exploding death become our material effect (the engine's
@@ -526,7 +545,8 @@ void InstallGore(const IniMap& ini) {
   if (ReadFile(dir + "hitarmor.tsv", &text)) ParseArmorList(text, &g_table);
   Log("gore: %zu animation armor values, %zu ANIM rows, %zu ARMOR rows", g_table.armor_of_anim.size(),
       g_table.anim_rows.size(), g_table.armor_rows.size());
-  if (!engine::InstallBloodHook(&OnBlood)) {
+  net::On(net::NetMsg::Blood, &FarBlood);
+  if (!engine::InstallBloodHook(&OwnBlood)) {
     Log("gore: off, CGameSprite::AddBlood does not match");
     return;
   }

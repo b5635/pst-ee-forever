@@ -198,6 +198,9 @@
 @tbc.swarm_turn = ~Round {0}: {1} x {2} act together~
 @tbc.turn_lost = ~{0} cannot act: turn lost~
 @tbc.turn_confused = ~{0} is confused and won't take orders~
+@tbc.turn_player = ~Another player plays {0}'s turn~
+@tbc.host_mode = ~Only the host can switch between turn-based and real time~
+@tbc.silent = ~{0}'s player doesn't answer: turn skipped~
 @tbc.turn_own = ~{0} acts on their own this turn~
 @tbc.who_party = ~party member {0}~
 @tbc.who_ally = ~ally {0}~
@@ -344,7 +347,12 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @ab.wisdom = ~Wisdom~
 @ab.charisma = ~Charisma~
 
+// ---- net
+@net.version = ~Another player has a different version of Planescape Torment Forever ({0}, yours is {1}). Use the same one on every PC.~
+@net.speed = ~Another player's game runs at a different speed (Maximum Frame Rate in the options). Use the same value on every PC.~
+
 // ---- roll: the roll panel and dialogue rolls
+@roll.watch = ~Another player is rolling~
 @roll.check = ~{0} Check~
 @roll.failed_tag = ~{0} - failed~
 @roll.total_bonus = ~Total Bonus  {0}~
@@ -501,27 +509,6 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @cg.reset = ~Reset~
 @cg.play = ~Play~
 @cg.waiting = ~{0} joins you when you start or load a game.~
-@cg.item_leather = ~Leather Armor~
-@cg.item_leather_desc = ~Hides and straps. Light enough to forget you have it on.
-
-Armor Class: 8
-Weight: 15
-
-Not usable by mages~
-@cg.item_chain = ~Chain Mail~
-@cg.item_chain_desc = ~Mail, with a few pieces of plate where it hurts. Heavy, but it turns a blade.
-
-Armor Class: 5
-Weight: 40
-
-Not usable by mages or thieves~
-@cg.item_plate = ~Plate Mail~
-@cg.item_plate_desc = ~Plate from the neck down, and as heavy as it looks. Nobody will miss you in it.
-
-Armor Class: 3
-Weight: 50
-
-Not usable by mages or thieves~
 
 // ---- cat: both options windows: the pages
 @cat.start.title = ~Start here~
@@ -1203,8 +1190,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.dev.autoload.text = ~Skips the start screen and loads the last save. For testing.~
 @row.dev.autorun.label = ~Lua file to run~
 @row.dev.autorun.text = ~Runs this Lua file once the world is up. For testing.~
+@row.dev.starting_gear.label = ~Weapons for new characters~
+@row.dev.starting_gear.text = ~A character from the character maker starts with one of each weapon its class can use. For testing: normally they start with nothing. Applies the next time the game starts.~
 @row.mp.enabled.label = ~Multiplayer (prototype)~
-@row.mp.enabled.text = ~Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the 8-member party off and keeps fights in real time. Applies the next time the game starts.~
+@row.mp.enabled.text = ~Turns on the game's own multiplayer with the fixes a joining player needs. Experimental: it needs the 8-member party off. Turn-based fights and dice rolls are shared: everybody needs the same version of this mod, and the host's settings decide. Applies the next time the game starts.~
 @row.mp.character_maker.label = ~Character maker~
 @row.mp.character_maker.text = ~Adds a New character button to the game's options screen. Pick an appearance, class and name, and the character joins the party. Applies the next time the game starts.~
 
@@ -1327,6 +1316,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.smooth.effects = ~Spell effects move between their pictures at the full frame rate instead of jumping from one to the next. Only with the HD spell effects ([hires] effects) and interpolation=1. 0 = vanilla.~
 @ini.dev.lua = ~Register PSTF_* probe functions in the engine's Lua state (in-game console, luaAuto.cfg). Read-only queries; results are also written to pst_forever\logs\pst_forever.log.~
 @ini.dev.autoload = ~Load a save without input: press "Continue" on the start screen (the save Baldur.lua names in 'Game Options','Last Save PST'), then run `autorun` (a Lua file) once the world is up. tools\launch.ps1 sets these per launch through PSTF_AUTOLOAD / PSTF_RUN_LUA instead.~
+@ini.dev.starting_gear = ~Character maker: a new character starts with one of each weapon its class can use, for testing. 0 = with nothing. In multiplayer set it the same on every PC.~
 @ini.lighting.enabled = ~Dynamic lighting from the baked scene data in pst_forever\assets\lighting\<WED>\ (lights.txt, height.bin, normal.bin, ao.bin). Presentation only: the engine's LM tint (stealth) is untouched. Needs the lighting files from the mod's Nexus Mods page, unzipped into the game folder. Without them lighting turns itself off. 0 = vanilla: no hooks at all.~
 @ini.lighting.baked_lights = ~Baked lights (fires, magic, pools), flickering by kind. light_gain in percent.~
 @ini.lighting.ambient = ~How much darker than the original the unlit parts get: 0 = original brightness, 100 = default.~
@@ -1414,5 +1404,5 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
-@ini.mp.enabled = ~Multiplayer (prototype, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Needs [party] enabled=0; turn-based combat stays in real time while this is on. 0 = vanilla.~
+@ini.mp.enabled = ~Multiplayer (prototype, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Needs [party] enabled=0. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~
 @ini.mp.character_maker = ~Character maker: a New character button on the game's options screen. Pick an appearance, class and name, spend 21 ability points, and the character joins the party at level 1. In multiplayer only the host can add one. Needs enabled=1. 0 = no button.~

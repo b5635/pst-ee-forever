@@ -304,7 +304,6 @@ TEST_CASE("chargen: every race, class, ability and problem has its text") {
     CHECK_MSG(has(k), k);
   for (const auto& s : kSkillFacts) CHECK_MSG(has(std::string("skill_") + s.key), s.key);
   for (const char* k : kAlignmentKeys) CHECK_MSG(has(std::string("align_") + k), k);
-  for (const auto& a : kArmours) CHECK_MSG(has(std::string("item_") + a.key) && has(std::string("item_") + a.key + "_desc"), a.key);
 }
 
 TEST_CASE("chargen: the creature file") {
@@ -316,7 +315,7 @@ TEST_CASE("chargen: the creature file") {
   auto u32 = [](const std::vector<uint8_t>& f, size_t o) { return uint32_t(f[o] | f[o + 1] << 8 | f[o + 2] << 16) | uint32_t(f[o + 3]) << 24; };
   Build b;
   b.bought = {9, 9, 3, 0, 0, 0};
-  const auto f = BuildCre(rs[4], b, kFaces[1], "PFCG_1");  // tiefling woman, Annah's face
+  const auto f = BuildCre(rs[4], b, kFaces[1], "PFCG_1", true);  // tiefling woman, Annah's face
   CHECK(std::string(f.begin(), f.begin() + 8) == "CRE V1.0" && f.size() == kCreSize);
   CHECK(CreName(0) == "PFCGN00" && CreName(0x1C) == "PFCGN1C" && CreName(kCreFiles - 1) == "PFCGNFF");
   CHECK(u32(f, 0x08) == 0xFFFFFFFF && u32(f, 0x28) == 0xF053);
@@ -382,10 +381,9 @@ TEST_CASE("chargen: UI.MENU edits") {
   CHECK(s.text.find("PSTF_CHARGEN_START") < s.text.find("'NEXT'"));
 }
 
-TEST_CASE("chargen: a hero's sets go by armour and weapon, and RESDATA.INI gets one section each") {
+TEST_CASE("chargen: a hero's sets go by weapon, and RESDATA.INI gets one section each") {
   const int kBarb = HeroNamed("barbarian");
-  CHECK(kBarb >= 0 && BodyFor(kBarb, "", "") == 0x200 && BodyFor(kBarb, "PFBLEATH", "AX") == 0x201 && BodyFor(kBarb, "PFBCHAIN", "") == 0x205);
-  CHECK(BodyFor(kBarb, "PFBPLATE", "WH") == 0x20E && BodyFor(kBarb, "AVEST", "CB") == 0x200);
+  CHECK(kBarb >= 0 && BodyFor(kBarb, "") == 0x200 && BodyFor(kBarb, "AX") == 0x201 && BodyFor(kBarb, "WH") == 0x204 && BodyFor(kBarb, "CB") == 0x200);
   CHECK(BodyLetters(0x200) == "BLF" && BodyLetters(0x207) == "BCC" && BodyLetters(0x20E) == "BPH");
   CHECK(BodyOf(0xF200) == 0x200 && BodyOf(0xE240) == -1 && BodyOf(0x200) == -1);
   CHECK(HeroOf(0x20E) == kBarb && HeroOf(0x20F) == -1 && HeroOf(0x1FF) == -1 && HeroOf(-1) == -1);
@@ -428,16 +426,6 @@ TEST_CASE("chargen: everyone without a race of their own is human") {
   CHECK(WithHumans("2DA V1.0\r\n0\r\n\tRACE\r\nANNAH\t21489\r\n").empty() && WithHumans("").empty());
 }
 
-TEST_CASE("chargen: the three armours as items") {
-  for (int i = 0; i < 3; ++i) {
-    const auto f = BuildArmour(i);
-    CHECK(f.size() == 0xA2 && std::string(f.begin(), f.begin() + 8) == "ITM V1  ");
-    CHECK(f[0x1C] == 2 && std::string(&f[0x3A], &f[0x42]) == kArmours[i].res);
-    CHECK(f[0x72] == 0 && f[0x76] == kArmours[i].ac && f[0x7A] == 16 && f[0x7E] == 2);
-    CHECK(f[0x1E] == 0 && f[0x1F] == 0 && f[0x20] == (i ? 0xF4 : 0xB4) && f[0x21] == 0x17);  // no mage; mail and plate no thief
-  }
-}
-
 TEST_CASE("chargen: the Barbarian's creature file") {
   const auto rs = ParseRaces(ReadRaces());
   const int kBarb = HeroNamed("barbarian");
@@ -449,15 +437,15 @@ TEST_CASE("chargen: the Barbarian's creature file") {
   b.bought = {9, 3, 9, 0, 0, 0};
   b.stars = {0, 1, 0, 2, 1};
   b.align = 7;
-  const auto f = BuildCre(barb, b, kFaces[FaceOfHero(kBarb) - 1], "PFCG_1");
+  const auto f = BuildCre(barb, b, kFaces[FaceOfHero(kBarb) - 1], "PFCG_1", true);
   CHECK(f.size() == kCreSize && u32(f, 0x28) == 0xF200 && f[0x27B] == 0x32);
   const size_t slots = u32(f, 0x2B8), items = u32(f, 0x2BC), fx = u32(f, 0x2C4);
   auto item = [&](int slot) {
     const int i = u16(f, slots + 2 * slot);
     return i == 0xFFFF ? std::string() : std::string(reinterpret_cast<const char*>(&f[items + 20 * i]));
   };
-  CHECK(item(1) == "PFBLEATH" && item(9) == "HAMMER" && item(10) == "AX" && item(11) == "KNIFE" && item(12) == "CLUB");
-  CHECK(item(21) == "PFBCHAIN" && item(22) == "PFBPLATE" && u32(f, 0x2C0) == 7);
+  CHECK(item(1).empty() && item(9) == "HAMMER" && item(10) == "AX" && item(11) == "KNIFE" && item(12) == "CLUB");
+  CHECK(item(21).empty() && u32(f, 0x2C0) == 4);
   CHECK(u32(f, 0x2C8) == 3 && u32(f, fx + 8) == 233 && u32(f, fx + 0x14) == 1 && u32(f, fx + 0x18) == 92);
   CHECK(u32(f, fx + 264 + 0x14) == 2 && u32(f, fx + 264 + 0x18) == 97);
   CHECK(u32(f, 0xA4 + 4 * 26) == 0xFFFFFFFF);
@@ -466,9 +454,15 @@ TEST_CASE("chargen: the Barbarian's creature file") {
   CHECK(u32(spoken, 0xA4 + 4 * 26) == 0x00F5C100 + 326 && u32(spoken, 0xA4 + 4 * 82) == 0x00F5C100 + 382);
   CHECK(u32(spoken, 0xA4 + 4 * 9) == 0xFFFFFFFF && spoken.size() == f.size());
   b.stars = {2, 1, 1, 0, 0};  // fists first: nothing in hand, all four weapons with him
-  const auto g = BuildCre(barb, b, kFaces[FaceOfHero(kBarb) - 1], "PFCG_1");
+  const auto g = BuildCre(barb, b, kFaces[FaceOfHero(kBarb) - 1], "PFCG_1", true);
   const size_t gs = u32(g, 0x2B8);
-  CHECK(u16(g, gs + 18) == 0xFFFF && u32(g, 0x2C0) == 7);
+  CHECK(u16(g, gs + 18) == 0xFFFF && u32(g, 0x2C0) == 4);
+  // as a player gets it ([dev] starting_gear=0): no item, in any slot, for a hero or another body
+  for (const Race& r : {barb, rs[0]}) {
+    const auto bare = BuildCre(r, b, kFaces[0], "PFCG_1");
+    CHECK(bare.size() == f.size() && u32(bare, 0x2C0) == 0);
+    for (int i = 0; i < 38; ++i) CHECK(u16(bare, u32(bare, 0x2B8) + 2 * i) == 0xFFFF);
+  }
 }
 
 TEST_CASE("chargen: a hero as a thief, a mage and a priest") {
@@ -489,13 +483,13 @@ TEST_CASE("chargen: a hero as a thief, a mage and a priest") {
     b.bought = bought;
     FillStars(&b);
     CHECK(Problem(b, barb).empty());
-    return BuildCre(barb, b, kFaces[10], "PFCG_1");
+    return BuildCre(barb, b, kFaces[10], "PFCG_1", true);
   };
   const auto thief = make(Class::Thief, {3, 9, 9, 0, 0, 0}), mage = make(Class::Mage, {0, 9, 3, 9, 0, 0});
-  CHECK(items(thief) == "1:PFBLEATH 9:KNIFE 10:CLUB " && thief[0x273] == 4 && thief[0x24] == 6);
+  CHECK(items(thief) == "9:KNIFE 10:CLUB " && thief[0x273] == 4 && thief[0x24] == 6);
   CHECK(items(mage) == "9:KNIFE " && mage[0x273] == 1 && mage[0x24] == 4);
   const auto priest = make(Class::Priest, {3, 0, 9, 0, 9, 0});  // wisdom 18: one spell and two more
-  CHECK(items(priest) == "1:PFBLEATH 9:HAMMER 10:CLUB 21:PFBCHAIN 22:PFBPLATE ");
+  CHECK(items(priest) == "9:HAMMER 10:CLUB ");
   CHECK(priest.size() == kCreSize && priest[0x273] == 3 && priest[0x24] == 8);
   CHECK(priest[0x54] == 10 && priest[0x55] == 14 && priest[0x56] == 13 && priest[0x57] == 16 && priest[0x58] == 15);  // SAVEPRS.2DA
   CHECK(u32(priest, 0x2A4) == 6 && u32(priest, 0x2B4) == 3);

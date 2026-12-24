@@ -32,7 +32,7 @@ UI.menu in override. Then pstcoop's list of fixes is the map for going from pass
 | PassCoop's UI.MENU edits, ported to C++ (anchor search, per-edit skip; also after Forever's dialogue-roll rename) | `src/modules/mp/mp_menu.h` | unit-tested (`tests/unit/test_mp.cpp`) |
 | Screens generator (runs PassCoop's builder on a stand-in UI) | `tools/mp/build_mp_menu.ps1` -> `data/mp/mp_ui.menu`, `data/override/NOPORTLS.BMP` | runs; output committed, its Lua compiled by `test_lua_syntax.cpp`. No "PST hook" error, it only had to create `data\mp` first |
 | Deploy copies `data/mp/mp_ui.menu` to `pst_forever\mp\` | `tools/deploy.ps1` | done |
-| Turn-based combat stays real time while `[mp] enabled=1` | `src/modules/tbc/tbc_module.cpp` (InstallTbc) | done (the Home key and the options panel cannot switch it back on) |
+| Turn-based fights, rolls and effects shared between the PCs (below, "What the PCs tell each other") | `src/modules/net/`, `src/modules/tbc/tbc_net.inl`, `src/modules/rolls/roll_sync.*` | done, tested in two windows (`tools/mp/test_turns.ps1`) |
 | PassCoop sources, unchanged, with its licence | `third_party/passcoop/` | done |
 
 PassCoop's patch 2 (guard of `[object+3910h]` at 0x161F06, a client's crash on area change) is **not** ported:
@@ -48,7 +48,7 @@ that are not creatures, which looks like the same fix. Test M3 confirms or refut
    entries against the on-disk exe. A mismatch means PassCoop's bytes are not what this exe has: stop there.
 3. In `pst_forever.ini`: `[mp] enabled=1`, `[party] enabled=0`. `tools\deploy.ps1`.
 4. Log lines to expect: `mp: ... installed` x4, `mp: 4 of 4 engine fixes in`, `mp: multiplayer screens added`, then
-   at the start screen `mp: UI.MENU: ...` (9 done, 0 skipped), `tbc: [mp] enabled: fights stay in real time`.
+   at the start screen `mp: UI.MENU: ...` (9 done, 0 skipped), `net: messages between the players ready ...`.
 5. Two copies on one PC, as PassCoop does it (`third_party/passcoop` has no copy of its `setup_second_window.ps1`; it
    copies the game folder and gives the copy its own user folder). With Forever, the copy needs `version.dll`,
    `pst_forever.dll` and `pst_forever\` too. Host in one, Join (127.0.0.1) in the other.
@@ -64,7 +64,7 @@ that are not creatures, which looks like the same fix. Test M3 confirms or refut
 | M5 | Double click an inventory slot on the host | no crash (fix 4) |
 | M6 | Chat in a fight | the bark floats over the speaker at once (fix 5) |
 | M7 | Client votes on a dialogue reply | the host sees the suggestion beside the reply |
-| M8 | Every Forever module on (but tbc/party8) | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
+| M8 | Every Forever module on (but party8) | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
 
 ## Forever's modules in a multiplayer game
 
@@ -73,13 +73,48 @@ orders. Anything a Forever module decides on one machine alone is a desync risk.
 
 | Module | In multiplayer |
 |---|---|
-| hires, lighting, gore, statusfx, cinematic, spellarea preview, voice, sound, options panel | local presentation: should be fine |
+| hires, lighting, voice, narration, options panel, spell area preview, container colours | local: every PC works them out from what the engine already shares |
+| gore, statusfx, spell chants | the PC that runs a creature tells the others about its blood, damage, resisted spells and chants; status loops come from the state bits the engine shares |
+| cinematic (movie spells) | only on the caster's PC: the engine never sends them. Open |
 | smooth | draws between ticks, tick rate unchanged; PassCoop says both PCs need the same frame-rate setting: keep `[smooth]` equal on both (M8) |
-| tbc (turn-based) | **forced to real time**. To bring it back: turn state on the host only, clients send End Turn / orders as messages, the host's director runs everyone (phase 3) |
+| tbc (turn-based) | shared: the host has the order, each player plays the turns of their own characters |
 | party (8 members) | **must be off**: it rewrites `CMultiplayerSettings::GetCharacterControlledByPlayer`/Ready/Status so slots 6-7 read slot 0, and leaves the multiplayer arrays (`i32[6]/u8[6]`, CBaldurMessage slot messages) at 6 (`docs/PARTY8_PLAN.md` "Not covered") |
-| dlgroll (dialogue dice) | the roll panel runs on the machine of whoever talks; the result has to be the host's. Unknown until M7-style test; likely needs the roll made on the host (phase 4) |
-| locks (pick/bash roll) | the panel pauses the world locally; pstcoop found that local pauses (containers) froze only one machine: check, and pause through the engine's network pause |
+| dlgroll (dialogue dice) | shared: whoever picks the replies rolls; the others see the same list, the same panel and the same throw |
+| locks (pick/bash roll) | shared: the player of the character at the lock rolls, the others watch; a failed lock stays failed for that character on every PC; the host's ini counts |
 | dev autoload, launch.ps1 | single player only |
+
+### What the PCs tell each other
+
+A creature lives on one PC, its owner's: the player's for their characters, the host's for everybody else. Its AI, orders,
+hits, effects and rolls run on that PC only. The engine shares position, animation, HP and state bits. Our own messages carry
+the rest:
+
+- Transport (`engine/net_link.*`): a chat packet with a first byte no chat line has. Our hook on `OnChatMessage` takes
+  it out before the chat sees it. Messages are in `core/net_msg.h`, `tbc/turn_sync.h` and `rolls/roll_sync.h`.
+- Names: a creature is (owner, the owner's object id), because local ids differ. `net::IdOf` / `net::Local`.
+- Who sent it: the engine gives the sender's place in the session's list (0, 1), not the player number (1, 2). The Hello
+  message links the two. While we mixed them up, the host never accepted a guest's End Turn and passed over the turn after
+  4 seconds.
+- The fight: the host sends the order, round and rules whenever they change. A guest mirrors them (`Director::Mirror`)
+  and doesn't look for fights itself. End Turn goes to the host, again and again until the order moves on. A player who
+  hasn't been heard from for 15 seconds is not waited for.
+- Rules: turn-based on or off, movement, maneuvers, attacks of opportunity, lock rolls and their retry time are the
+  host's while you're in its game. Your own ini isn't touched.
+- Attacks of opportunity: the PC that runs the walker stops it and asks the PC of the one who swings.
+- Icons and conditions: effects exist on the owner's PC only, so it sends a list twice a second when it changed.
+- Dialogue: every PC's engine shows the node, but only one player may pick (`DialogPicksHere`). That PC makes the roll
+  rows and sends its list.
+- The clock: the host sets a guest's world clock now and then, sometimes back, which must not count as a loaded game
+  (`ClockSaysLoaded`).
+- Different versions of the mod or a different `Maximum Frame Rate` get a line in the message log: rounds are counted in
+  ticks.
+
+Probes: `PSTF_Net([id])` (role, players heard, packets per message, a creature's name and owner) and `PSTF_TbcNet()` (fight,
+order, whose turn, rolls heard). Test: `tools\mp\test_turns.ps1 [-Only T2,T3]`.
+
+Checked in two windows on one PC (2026-12-23): the same order, dice, damage, hit points and icons on both, End Turn from either
+player, the guest's weapon and Magic Missile hurting a creature of the host's, attacks of opportunity in both directions, lock
+and dialogue rolls, the mode switch, and a guest closing the game in the middle of a fight.
 
 ## The five fixes (PassCoop 1.0.0, our exe)
 
@@ -148,10 +183,9 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
 1. **Crash pass**: two-window runs through the first hours of Sigil; every crash dump through `tools\dbg.ps1` /
    `tools/crash.py`; fixes as manifest entries + tests. Name the five sites with `re.py`.
 2. **Passenger co-op parity with PassCoop**: chat, Players panel, votes, rejoin; drop PassCoop's debug readouts.
-3. **Turn-based in multiplayer**: host-only director; clients send End Turn and orders; the HUD on clients reads the
-   host's turn state (sent as chat-channel messages first, since that path already crosses the network; a proper
-   `CBaldurMessage` later).
-4. **Rolls in multiplayer**: dialogue and lock rolls made on the host and shown on both.
+3. **Turn-based in multiplayer**: done, see "What the PCs tell each other". Not tested yet: three or more players, and a fight
+   over a real network.
+4. **Rolls in multiplayer**: done. The PC that runs the character rolls, not the host: that's where the engine decides.
 5. **8 members in multiplayer**: grow `CMultiplayerSettings`' arrays and the CBaldurMessage slot messages with the
    party8 relocation (same `party_sites` method).
 6. **Real co-op**: player two as a second Nameless One or another race, working down pstcoop's map above.
@@ -280,17 +314,23 @@ are seven steps: Appearance, Class (fighter, thief, mage or priest), Alignment, 
 hammers, clubs), Voice and Name. The portrait comes from the appearance and can't be changed. Picking a woman also picks a
 woman's voice.
 
-- Each has 15 sprite sets, one for each mix of armour (leather, chain, plate) and weapon. They are animations F200 to
+- Each has a sprite set per weapon (fists, axe, club, dagger, hammer), all in leather. There are numbers for chain and plate
+  too, 15 per hero, but no pictures and nothing in the game picks them: we have no armour items. They are animations F200 to
   F20E for the Barbarian and F300 to F36E for the others (`kHeroes` in `chargen_body.h`). The engine reads `<id>.INI` for
   each, and crashes if that file or its BAMs are missing, so we write them all and only switch to a set whose pictures are
   there. The switch is opcode 53, and a save keeps it.
-- Only the leather sprites are made so far, five sets per hero. Chain and plate keep their armour class, paperdoll and hit
-  sound, but walk around in the leather sprites with the right weapon (`BodyIni(section, own)`). To add them, run
-  `render_all.sh 8` and then `LOOKS='C P' pack_all.sh`, and deploy. No code change.
+- A save from before 2026-12-23 may hold a character in our old chain or plate. Its sprite number still works (it shows the
+  leather pictures, `BodyIni(section, own)`) and the character goes back to leather.
 - Every move has as many pictures as the Nameless One's, and a blow lands on the same picture as his. Speed, swing sounds
   and their frame are copied from his RESDATA sections 47 to 51.
-- They stand as tall next to him as they do next to the Barbarian in Diablo. The Barbarian is his size.
-- The paperdoll changes with the armour and the weapon. The portrait doesn't.
+- The Barbarian is the Nameless One's size and the other men keep their Diablo height next to him (79 to 84 px; the game's men
+  are 76 to 84). Diablo's women came out at 69 to 76 px where Torment's are 77 to 79, so they are drawn larger: Amazon 7 %,
+  Assassin 12 %, Sorceress 11 % (`K` in `sprite.py`). `tools/sprite_sizes.py` measures them against the game's own people.
+- The shading is close to the game's: no deep blacks, and little sharpening, which made patterned clothes look speckled
+  (`grade` and `sharp` in `pack.py`). A change there needs only a new pack, not a new render.
+- The paperdoll changes with the weapon. The portrait doesn't.
+- The portraits are framed as close as the companions' and share one fire background. The idle is a blink, and the other idle turns the
+  head. The fire burns in that second idle, as Ignus's does. Poisoned, hurt, held, stone and asleep are posed on the models after Torment's own faces, with the same coloured backgrounds.
 - The voices are the BG2 sets in `data/voicesets`. A sound slot in the creature file holds a text number of ours, and
   `engine/own_text.*` answers it with the words and the WAV.
 - With a weapon in hand they still run the way they do without one. Only the fist that holds it is taken from the armed run.
@@ -299,8 +339,8 @@ woman's voice.
 - PST takes a creature's cry of pain from its body, never from its voice set. Our body files leave it out, and
   `CryOut` plays the chosen voice's hurt and dying lines.
 - The record sheet finds the race in `PSTCHAR.2DA` by script name. We write a copy whose default is Human.
-- They start with one of each weapon and armour their class can use, for testing: a thief gets leather, a knife and a club,
-  a mage only a knife, a priest all three armours, a hammer and a club.
+- They start with nothing. For testing, `[dev] starting_gear=1` gives one of each weapon the class can use: a thief a knife and
+  a club, a mage a knife, a priest a hammer and a club.
 - A priest knows the six first-level priest spells and gets the later ones from the engine at each level-up. A level 1 thief
   has only the skill points dexterity gives; the game hands out the rest from level 2, on the Level Up screen.
 - The Warlock's weapons float next to his hand in Diablo. Here he holds them, with the Necromancer's moves (same skeleton).
@@ -312,7 +352,7 @@ woman's voice.
 
 What it can't do yet:
 
-- Turn-based fights: `[mp] enabled=1` keeps combat in real time, and the character maker needs it on.
+- Spell movies and cinematics (Rune of Torment, Conflagration) only play for the player who cast the spell.
 
 - Characters start at level 1, whatever level the party is.
 - Guests can't make one, and handing the new character to a guest is not tested.

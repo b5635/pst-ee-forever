@@ -5,7 +5,7 @@
 //  - when pst_forever\mp\mp_ui.menu is there (tools/mp/build_mp_menu.ps1), appends PassCoop's multiplayer screens
 //    and makes their edits in PST's UI.MENU in memory (modules/mp/mp_menu.h).
 // It stays off with the 8-member party on (party8 rewrites CMultiplayerSettings' slot getters for single player).
-// Turn-based combat reads [mp] enabled itself and stays in real time (tbc runs per machine: it would desync).
+// What our own modules tell each other (turns, rolls, effects) goes through modules/net/net_bus.h.
 #pragma once
 #include "core/ini.h"
 

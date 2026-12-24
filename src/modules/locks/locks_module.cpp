@@ -19,7 +19,9 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/locks/lock_rules.h"
 #include "modules/locks/locks_menu.h"
+#include "modules/net/net_bus.h"
 #include "modules/rolls/roll_panel.h"
+#include "modules/rolls/roll_sync.h"
 
 namespace pstf::locks {
 namespace {
@@ -76,8 +78,29 @@ bool InParty(int32_t id) {
 
 bool Same(const Attempt& a, const LockTry& t) { return a.act == t.act && a.actor == t.actor && a.target == t.target; }
 
+// In a multiplayer game the host's rules count.
+bool RollsOn() { return g.on && net::Rule("locks.rolls", 1) != 0; }
+int RetryHours() { return net::Rule("locks.retry_hours", g.retry_hours); }
+
+void TellFail(LockAct act, int32_t actor, int32_t target, bool failed) {
+  rolls::NetLockFail f;
+  f.act = static_cast<uint32_t>(act == LockAct::Pick ? 0 : 1), f.actor = net::IdOf(actor), f.target = net::IdOf(target), f.failed = failed;
+  net::Send(f.Pack());
+}
+void OnLockFail(int32_t from, net::NetReader& r) {
+  rolls::NetLockFail f;
+  if (!f.Read(r)) return;
+  const int32_t actor = net::Local(f.actor), target = net::Local(f.target);
+  if (actor == -1 || target == -1) return;
+  const LockAct act = f.act == 0 ? LockAct::Pick : LockAct::Bash;
+  const Key k{static_cast<int>(act), actor, target};
+  if (f.failed) g.fails[k] = Now();
+  else g.fails.erase(k);
+  Log("locks: player %d: %s of %d by %d %s", from, ActName(act), target, actor, f.failed ? "failed" : "opened it");
+}
+
 LockStep OnLock(const LockTry& t) {
-  if (!g.on) return LockStep::Vanilla;
+  if (!RollsOn()) return LockStep::Vanilla;
   {
     // one line per approach (the engine calls every AI tick while the actor walks up)
     static Key last{-1, -1, -1};
@@ -109,6 +132,7 @@ LockStep OnLock(const LockTry& t) {
           g.fails.erase(k);
         else
           g.fails[k] = Now();
+        TellFail(t.act, t.actor, t.target, !ok);
         Log("locks: %s of %d by %d handed to the engine: %s", ActName(t.act), t.target, t.actor, ok ? "open" : "fail");
         return ok ? LockStep::Succeed : LockStep::Fail;
       }
@@ -128,7 +152,7 @@ LockStep OnLock(const LockTry& t) {
     a.mod = BashModifier(t.str, t.str_extra, t.luck);
   }
   const auto f = g.fails.find(Key{static_cast<int>(t.act), t.actor, t.target});
-  if (f != g.fails.end()) a.blocked_hours = RetryHoursLeft(f->second, Now(), g.retry_hours);
+  if (f != g.fails.end()) a.blocked_hours = RetryHoursLeft(f->second, Now(), RetryHours());
   g.cur = a;
   g.have = true;
   Log("locks: %s %s %d (difficulty %d) by %d: DC %d, modifier %+d (lockpicking %d, STR %d/%d, luck %d)%s",
@@ -323,11 +347,12 @@ void Tick(uint64_t) {
       note = engine::LuaQuote(Txf(g.cur.blocked_hours == 1 ? T::lock_retry_hour : T::lock_retry_hours,
                                   {std::to_string(g.cur.blocked_hours)}));
     }
-    char c[384];
-    std::snprintf(c, sizeof c, "pstfLockOpen{ title = %s, ab = %s, card = %d, mod = %d, dc = %d, note = %s }",
+    char c[448];
+    std::snprintf(c, sizeof c, "pstfLockOpen{ title = %s, ab = %s, card = %d, mod = %d, dc = %d, note = %s, kind = %d }",
                   engine::LuaQuote(pick ? Tx(T::lock_pick_title) : (g.cur.door ? Tx(T::lock_bash_door) : Tx(T::lock_bash_lock))).c_str(),
                   engine::LuaQuote(pick ? Tx(T::lock_picking) : Tx(T::ab_strength)).c_str(), pick ? rolls::kCardDex : rolls::kCardStr,
-                  g.cur.mod, g.cur.dc, note.c_str());
+                  g.cur.mod, g.cur.dc, note.c_str(),
+                  static_cast<int>(pick ? rolls::RollKind::Pick : g.cur.door ? rolls::RollKind::BashDoor : rolls::RollKind::BashLock));
     g.cur.state = State::Open;
     const std::string err = engine::LuaDoString(c);
     if (!err.empty()) {
@@ -348,6 +373,7 @@ void Tick(uint64_t) {
 
 void LiveRetry(std::string_view, int v) {
   g.retry_hours = v;
+  net::SetRule("locks.retry_hours", v);
   Log("locks: retry_hours = %d from the options panel", v);
 }
 
@@ -372,6 +398,7 @@ void InstallContainerColors(const IniMap& ini) {
 }
 
 void InstallLockRolls(const IniMap& ini) {
+  net::SetRule("locks.rolls", 0);  // until they are in
   if (!IniBool(ini, "locks.rolls", false)) {
     Log("locks: lock rolls disabled in ini");
     return;
@@ -397,6 +424,9 @@ void InstallLockRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LockForget", &LuaForget);
   AddTickHandler(&Tick, "locks");
   RegisterLive("locks.retry_hours", &LiveRetry);
+  net::On(net::NetMsg::LockFail, &OnLockFail);
+  net::SetRule("locks.rolls", 1);
+  net::SetRule("locks.retry_hours", g.retry_hours);
   g.on = true;
   Log("locks: installed (sounds %s, retry after %d game hour(s))", g.sounds ? "on" : "off", g.retry_hours);
 }

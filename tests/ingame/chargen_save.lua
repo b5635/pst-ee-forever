@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- Character maker and save games, in two runs. The first makes a character and saves the game as "PSTF chargen test"; the
--- second, started from that save, finds the same name, face and abilities in the party. The Barbarian where his art is here (in
--- chain with the hammer: his animation set must come back too), else a tiefling.
+-- second, started from that save, finds the same name, face and abilities in the party. The Barbarian where his art is here (with
+-- the hammer in hand: his animation set must come back too), else a tiefling.
 -- Run: tools\mp\test_chargen_save.ps1 (it deletes the save it made).
 local f, step, at = 0, 0, 0
 local function finish(m) PSTF_Note('chargen_save: ' .. m) pstfDlgTest = nil end
@@ -11,7 +11,7 @@ local function look(id)
 end
 local barb = false
 for _, r in ipairs(pstfCgRaces) do if r.id == 'barbarian' then barb = true end end
-local WANT = barb and 'Bul-Kathos|WMPBRB|18,9,9,12,18,9|BCH' or 'Kaelith Moor|WMPANN|'
+local WANT = barb and 'Bul-Kathos|WMPBRB|18,9,9,12,18,9|BLH' or 'Kaelith Moor|WMPANN|'
 function pstfDlgTest()
 	f = f + 1
 	if f < 40 then return end
@@ -33,7 +33,6 @@ function pstfDlgTest()
 	elseif step == 1 and f - at == 90 then
 		local last, id = PSTF_CgState()
 		if last ~= 'joined' then return finish('TEST FAIL ' .. last) end
-		if barb then PSTF_EvalAs(id, 'XEquipItem("PFBCHAIN",Myself,8,1)') end
 		step, at = 1.3, f
 	elseif step == 1.3 and f - at == 200 then
 		if barb then PSTF_EvalAs(select(2, PSTF_CgState()), 'SelectWeaponAbility(37,0)') end

@@ -11,7 +11,8 @@ local function area(name, x, y, w, h) Infinity_SetArea(name, math.floor(x), math
 
 -- every reply click of the dialogue list goes through here (UI.MENU's calls are rewritten to this)
 function pstfDlgReplyClick(marker)
-	local r = marker ~= nil and pstfDlg.rows[marker]
+	if marker == nil then return end  -- another player's roll row
+	local r = pstfDlg.rows[marker]
 	if r then
 		if r.state == 'locked' then pstfDrOpenRow(marker) end
 		return
@@ -21,7 +22,7 @@ end
 pstfDlgOrigText = pstfDlgOrigText or getDialogEntryText
 function getDialogEntryText(row)
 	local t = dialogTable[row]
-	if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
+	if t and t.pstfRoll then return pstfDlgRowText(t.far or t.marker, row == worldPlayerDialogSelection) end
 	return pstfDlgOrigText(row)
 end
 -- Other UI mods draw the reply rows with their own copies of getDialogEntryText that read dialogTable[row].text
@@ -54,7 +55,7 @@ function pstfDlgWrapRowText()
 		else
 			w = function(row, ...)
 				local t = dialogTable and dialogTable[row]
-				if t and t.pstfRoll then return pstfDlgRowText(t.marker, row == worldPlayerDialogSelection) end
+				if t and t.pstfRoll then return pstfDlgRowText(t.far or t.marker, row == worldPlayerDialogSelection) end
 				return orig(row, ...)
 			end
 		end
@@ -75,14 +76,14 @@ pstfDlgOrigClickable = pstfDlgOrigClickable or getDialogRowClickable
 function getDialogRowClickable(row)
 	local t = dialogTable[row]
 	if t and t.pstfRoll then
-		local r = pstfDlg.rows[t.marker]
+		local r = pstfDlg.rows[t.marker or -1]
 		return r ~= nil and r.state == 'locked'
 	end
 	return pstfDlgOrigClickable(row)
 end
 -- colour codes are ^0xAABBGGRR
 function pstfDlgRowText(i, hover)
-	local r = pstfDlg.rows[i]
+	local r = type(i) == 'table' and i or pstfDlg.rows[i]  -- a table: another player's row (pstfDlgFar)
 	if not r then return '' end
 	if r.state == 'failed' then
 		return '    ^0xff3c3c8c[' .. pstfTx('roll.failed_tag', r.ab) .. ']^- ^0xff3a2a40' .. r.obscured .. '^-'
@@ -121,6 +122,33 @@ function pstfDlgShown(node, list)
 		triggerChatboxScroll()
 	end
 end
+-- Another player picks this node's replies (multiplayer): their list in place of our engine's, roll rows included. Nothing here
+-- can be rolled or picked; a click on a numbered line stays the vote it is.
+function pstfDlgFar(list, numc, txtc)
+	local function plain(t) return (((t or ''):gsub('%^0x%x%x%x%x%x%x%x%x', '')):gsub('%^.', '')) end
+	local marked = #dialogOverflowTable > 0
+	for k = #dialogTable, 1, -1 do
+		local t = dialogTable[k]
+		local c = not t.pstfRoll and (t.marker ~= nil or t.far) and (t.text or ''):match('^%s*%^0xff(%x%x%x%x%x%x)%d')
+		if c then numc = tonumber(c, 16) end  -- the engine's own colour of the numbers
+		if t.marker ~= nil then marked = true end
+		if t.marker ~= nil or t.far then table.remove(dialogTable, k) end
+	end
+	dialogOverflowTable = {}
+	while #dialogTable > 0 and plain(dialogTable[#dialogTable].text):match('^%s*%d+%.') do table.remove(dialogTable) end
+	for i, r in ipairs(list) do
+		if r.n > 0 then
+			local tag = r.ab and ('^0xff7ad2ff[' .. r.ab .. ']^- ') or ''
+			local text = string.format('    ^0xff%06x%d.^- %s^0xff%06x%s^-', numc, r.n, tag, txtc, Infinity_FetchString(r.strref))
+			table.insert(dialogTable, { text = text, marker = marked and i or nil, far = r })
+		else
+			r.obscured = PSTF_DlgObscure(Infinity_FetchString(r.strref))
+			table.insert(dialogTable, { text = ' ', pstfRoll = true, far = r })
+		end
+	end
+	buildResponsesList()
+	triggerChatboxScroll()
+end
 function pstfDlgFailed(i)
 	local r = pstfDlg.rows[i]
 	if r then r.state = 'failed' end
@@ -155,7 +183,7 @@ function pstfDlgIconOn(item, menu, listX)
 	local sel = worldPlayerDialogSelection
 	local t = sel and dialogTable[sel]
 	if not (t and t.pstfRoll) then return false end
-	local r = pstfDlg.rows[t.marker]
+	local r = pstfDlg.rows[t.marker or -1]
 	if not r or r.state ~= 'locked' then return false end
 	local mx, my = Infinity_GetMousePosition()
 	if pstfDlgFakeMouse then mx, my = pstfDlgFakeMouse[1], pstfDlgFakeMouse[2] end  -- tests
@@ -171,7 +199,7 @@ function pstfDrOpenRow(i)
 	local r = pstfDlg.rows[i]
 	if not r then return end
 	local node = pstfDlg.node
-	pstfDrOpen{ title = pstfTx('roll.check', r.ab), ab = r.ab, card = r.card, mod = r.mod, dc = r.dc,
+	pstfDrOpen{ title = pstfTx('roll.check', r.ab), ab = r.ab, kind = 0, stat = r.stat, card = r.card, mod = r.mod, dc = r.dc,
 		roll = function() return PSTF_DlgRoll(i) end,
 		done = function() PSTF_DlgDone(i) end,
 		alive = function() return pstfDlg.node == node and hasDialogResponse ~= nil and hasDialogResponse ~= false end }

@@ -15,7 +15,9 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/dlgroll/dialog_lists.h"
 #include "modules/dlgroll/roll_logic.h"
+#include "modules/net/net_bus.h"
 #include "modules/rolls/roll_panel.h"
+#include "modules/rolls/roll_sync.h"
 
 namespace pstf::dlgroll {
 namespace {
@@ -42,6 +44,9 @@ struct G {
   uint32_t node = 0;
   std::vector<Roll> rolls;
   std::vector<std::pair<int, int>> wins;  // abilities this node now counts as {stat, value}
+  rolls::NetRollRows far;                 // another player's list, until our engine shows that node
+  int32_t far_from = 0;
+  std::vector<int32_t> watched;           // the replies of the node our engine shows while another player picks
 } g;
 
 Roll* FindRoll(int index) {
@@ -56,7 +61,7 @@ std::string RollLua(const Roll& r) {
   const Ability* a = FindAbility(r.stat);
   char b[512];
   std::snprintf(b, sizeof b,
-                "{i=%d,strref=%d,ab=%s,ids=%s,card=%d,cur=%d,mod=%d,need=%d,dc=%d,state='%s'}", r.index, r.strref,
+                "{i=%d,strref=%d,stat=%d,ab=%s,ids=%s,card=%d,cur=%d,mod=%d,need=%d,dc=%d,state='%s'}", r.index, r.strref, r.stat,
                 engine::LuaQuote(a ? AbilityLabel(*a) : "?").c_str(), engine::LuaQuote(a ? a->ids : "?").c_str(),
                 a ? a->card : 0, r.ability, r.mod, r.need, r.dc, StateName(r.state));
   return b;
@@ -67,12 +72,55 @@ void RunLua(const std::string& code, const char* what) {
   if (!err.empty()) Log("dlgroll: %s failed: %s", what, err.c_str());
 }
 
+// Multiplayer: every PC's engine shows the node, one player picks. That PC makes the rolls and tells the others its list
+// (their clicks are votes).
+void TellRows() {
+  rolls::NetRollRows m;
+  if (!g.rolls.empty())
+    for (const auto& r : engine::DialogReplies()) {
+      const Roll* roll = FindRoll(r.index);
+      if (r.number > 0) m.rows.push_back({r.strref, static_cast<uint32_t>(r.number), roll && roll->state == State::Won ? static_cast<uint32_t>(roll->stat) : 0u, false});
+      else if (roll && roll->state != State::Won) m.rows.push_back({r.strref, 0, static_cast<uint32_t>(roll->stat), roll->state == State::Failed});
+    }
+  if (!m.rows.empty()) net::Send(m.Pack());
+}
+// The rows go up once this PC's engine shows that node too: its own message may come later than ours.
+void ShowFarRows() {
+  if (g.far.rows.empty()) return;
+  std::string list;
+  for (const auto& x : g.far.rows) {
+    bool here = false;
+    for (int32_t s : g.watched) here = here || s == x.strref;
+    if (!here) return;
+    const Ability* a = x.stat ? FindAbility(static_cast<int>(x.stat)) : nullptr;
+    list += "{strref=" + std::to_string(x.strref) + ",n=" + std::to_string(x.number) +
+            (a ? ",ab=" + engine::LuaQuote(AbilityLabel(*a)) : std::string()) + (x.failed ? ",state='failed'" : ",state='locked'") + "},";
+  }
+  Log("dlgroll: player %d picks: %zu rows with rolls among them", g.far_from, g.far.rows.size());
+  char cols[64];
+  std::snprintf(cols, sizeof cols, "%u, %u", engine::DialogNumberColor(), engine::DialogTextColor());
+  RunLua("pstfDlgFar({" + list + "}, " + cols + ")", "another player's rows");
+  g.far.rows.clear();
+}
+void OnRows(int32_t from, net::NetReader& r) {
+  rolls::NetRollRows m;
+  if (!m.Read(r)) return;
+  if (engine::DialogNodeSerial() && engine::DialogPicksHere()) return Log("dlgroll: rows from player %d, but the replies are picked here", from);
+  g.far = m, g.far_from = from;
+  ShowFarRows();
+}
+
 // After every node: the replies the engine hid only because of an ability get a roll row.
 void OnShown() {
   g.node = engine::DialogNodeSerial();
   g.rolls.clear();
   g.wins.clear();
   if (!g.node) return;
+  g.watched.clear();
+  if (net::Online() && !engine::DialogPicksHere()) {  // (this engine forgets the node again as soon as it is drawn)
+    for (const auto& r : engine::DialogReplies()) g.watched.push_back(r.strref);
+    return ShowFarRows();
+  }
   for (const auto& r : engine::DialogReplies()) {
     if (!(r.flags & 1) || !(r.flags & 2) || r.number != -1) continue;
     for (int stat : CheckedAbilities(r.cond)) {
@@ -98,6 +146,7 @@ void OnShown() {
   std::string list;
   for (const auto& r : g.rolls) list += RollLua(r) + ",";
   RunLua("pstfDlgShown(" + std::to_string(g.node) + ", {" + list + "})", "row insert");
+  TellRows();
 }
 
 // The node's replies again, with the abilities won set: numbers for the engine, rows for the list.
@@ -122,6 +171,7 @@ void Rebuild() {
   std::snprintf(cols, sizeof cols, "%u, %u", engine::DialogNumberColor(), engine::DialogTextColor());
   RunLua("pstfDlgRebuild(" + std::to_string(g.node) + ", {" + list + "}, " + cols + ")", "rebuild");
   Log("dlgroll: node %u rebuilt with %zu ability override(s): %d replies", g.node, g.wins.size(), n);
+  TellRows();
 }
 
 // --- Lua ------------------------------------------------------------------------------------------------
@@ -170,6 +220,7 @@ int __cdecl LuaDone(engine::LuaState* L) {
   } else {
     r->state = State::Failed;
     RunLua("pstfDlgFailed(" + std::to_string(i) + ")", "failed row");
+    TellRows();
   }
   engine::LuaPushBool(L, true);
   return 1;
@@ -288,6 +339,7 @@ void InstallDialogueRolls(const IniMap& ini) {
     if (_dupenv_s(&v, &n, "PSTF_DLG_TEST") == 0 && v && v[0] == '1') AddTickHandler(&TestTick, "dialogue test");
     free(v);
   }
+  net::On(net::NetMsg::RollRows, &OnRows);
   g.on = true;
   Log("dlgroll: installed (sounds %s)", g.sounds ? "on" : "off");
 }

@@ -1169,6 +1169,17 @@ constexpr uint32_t kOffSpriteOwnName = 0x3620, kOffSpriteLargePortrait = 0x58C;
 inline constexpr uint8_t kPaperDollCellBytes[] = {0xFF, 0x90, 0xE0, 0x02, 0x00, 0x00, 0x48, 0x8D, 0x55,
                                                   0x80, 0x48, 0x8D, 0x88, 0x10, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaPaperDollCell = 0x2EBB42, kVtblAnimCurrentCell = 0x2E0;
+// The multiplayer session (engine/net_link.cpp). g_pChitin (qword 14072C270): +0x321 connected, +0x322 hosting, +0x3CC our player
+// id, all read by the two functions below; CNetwork is its member at +0x270 (its own player id +0x15C = chitin +0x3CC).
+// CGameObject +0x50 the owner's player id, +0x54 the object's number there (CGameRemoteObjectArray::ChangeControl).
+inline constexpr uint8_t kInControlBytes[] = {0x48, 0x8B, 0x15, 0x09, 0xB4, 0x35, 0x00, 0x80, 0xBA, 0x21, 0x03, 0x00, 0x00, 0x01, 0x75, 0x0D, 0x8B, 0x41, 0x50, 0x39, 0x82, 0xCC, 0x03, 0x00, 0x00, 0x0F, 0x94, 0xC0, 0xC3, 0xB0, 0x01, 0xC3};
+inline constexpr uint8_t kIsHostingBytes[] = {0x33, 0xC0, 0x80, 0xB9, 0x22, 0x03, 0x00, 0x00, 0x01, 0x0F, 0x94, 0xC0, 0xC3};
+inline constexpr uint8_t kOnChatMessageBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0x05, 0x2A, 0x66, 0x5D, 0x00};
+inline constexpr uint8_t kNetSendMessageBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x6C, 0x24, 0x20, 0x57, 0x41, 0x54, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x30, 0x41, 0x8B, 0xE8, 0x32, 0xDB};
+constexpr uint32_t kRvaInControl = 0x3D0E60, kRvaIsHosting = 0x4A3A80, kRvaOnChatMessage = 0x14AA70, kRvaNetSendMessage = 0x4934B0;
+constexpr uint64_t kVaChitin = 0x14072C270ull;
+constexpr uint32_t kOffChitinConnected = 0x321, kOffChitinHosting = 0x322, kOffChitinLocalPlayer = 0x3CC, kOffChitinNetwork = 0x270;
+constexpr uint32_t kOffObjRemotePlayer = 0x50, kOffObjRemoteId = 0x54;
 // The zero tail of .text (VirtualSize ends at 0x61BE80, its last page at 0x61C000: mapped; tests/tools/test_mp_patches.py)
 // PassCoop puts its routines in (0x61BE80..0x61C000; patch 2's cave at 0x61BE80 is unused here,
 // engine/floater_owner.h already guards that read).
@@ -2304,6 +2315,10 @@ inline constexpr Symbol kAll[] = {
     PSTF_FN("CDerivedStats::GetCastingTime", kRvaGetCastingTime, kGetCastingTimeBytes, "lin 181710 / win 14015FF50"),
     PSTF_FN("CSpell::GetAnimationType", kRvaSpellAnimType, kSpellAnimTypeBytes, "lin 342F30 / win 1402B0470"),
     PSTF_FN("CSpell::GetCasterType", kRvaSpellCasterType, kSpellCasterTypeBytes, "lin 342DE0 / win 1402B04C0"),
+    PSTF_FN("CGameObject::InControl", kRvaInControl, kInControlBytes, "win 1403D0E60"),
+    PSTF_FN("CChitin::IsHosting", kRvaIsHosting, kIsHostingBytes, "win 1404A3A80"),
+    PSTF_SYM("CBaldurMessage::OnChatMessage", kRvaOnChatMessage, kOnChatMessageBytes, "lin 163920 / win 14014AA70"),
+    PSTF_FN("CNetwork::SendMessage", kRvaNetSendMessage, kNetSendMessageBytes, "win 1404934B0"),
     PSTF_FN("CSound::Play(x,y,z)", kRvaSoundPlayAt, kSoundPlayAtBytes, "lin 66C8F0 / win 140494BE0"),
 };
 

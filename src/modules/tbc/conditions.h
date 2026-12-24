@@ -79,6 +79,13 @@ inline bool Causes(const ConditionDef& d, int opcode) {
   return false;
 }
 
+// An effect that sets one of them (what the other PCs of a multiplayer game are told about: turn_sync.h NetStatus).
+inline bool ConditionOpcode(int opcode) {
+  for (const ConditionDef& d : Conditions())
+    if (Causes(d, opcode)) return true;
+  return false;
+}
+
 // The conditions of a creature. A state bit with no effect behind it (a script's, the creature's own) counts too, except
 // that helplessness nobody can name is left out: lying bodies and statues are helpless by design.
 inline std::vector<Condition> FindConditions(uint32_t state, const std::vector<ConditionEffect>& fx) {

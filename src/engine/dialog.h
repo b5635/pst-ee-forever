@@ -34,6 +34,8 @@ int32_t DialogSpeaker();
 // The node on screen: an id that changes with every Display call (0 = none) and its replies.
 uint32_t DialogNodeSerial();
 std::vector<DialogReply> DialogReplies();
+// The player on this PC picks the reply. False on the others in multiplayer: their engine shows the same node, to look at.
+bool DialogPicksHere();
 // The reply number colour the engine uses for this dialogue (0x00BBGGRR) and the text colour.
 uint32_t DialogNumberColor();
 uint32_t DialogTextColor();

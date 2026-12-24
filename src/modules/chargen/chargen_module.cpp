@@ -83,6 +83,7 @@ struct State {
   engine::SoundHandle sample;                // what the creation screen plays
   int samples = 0;
   bool own_text = false;
+  bool gear = false;  // [dev] starting_gear
   std::array<std::array<bool, kBodies>, kHeroCount> drawn{};  // sets with pictures, own or leather's: the engine crashes on one without
   std::array<std::array<bool, kBodies>, kHeroCount> own{};    // sets with pictures of their own
   int bodies = 0;                            // sets changed so far
@@ -128,9 +129,7 @@ engine::OwnText OurText(uint32_t number) {
     if (it == g.lines.end()) return {""};
     return {it->second.text.c_str(), it->second.file.c_str()};
   }
-  static const T k[6] = {T::cg_item_leather, T::cg_item_leather_desc, T::cg_item_chain,
-                         T::cg_item_chain_desc, T::cg_item_plate, T::cg_item_plate_desc};
-  return {number - kArmourText < 6 ? Tx(k[number - kArmourText]) : nullptr};
+  return {nullptr};
 }
 
 // The animation code of an ITM (0x22, two letters), "" for none.
@@ -143,20 +142,17 @@ const std::string& CodeOf(const std::string& itm) {
   return g.codes[itm] = c;
 }
 
-// The engine picks the Nameless One's set by his weapon in EquipWeapon (win 140392810), for his own ids only. Ours by armour and
-// weapon, with the engine's own animation change (opcode 53, permanent: the save keeps it).
+// The engine picks the Nameless One's set by his weapon in EquipWeapon (win 140392810), for his own ids only. Ours by weapon
+// too, with the engine's own animation change (opcode 53, permanent: the save keeps it).
 void DressHeroes() {
   if (!g.heroes) return;
   for (int32_t id : engine::PartyIds()) {
     const int now = BodyOf(engine::SpriteAnimId(id)), hero = HeroOf(now);
     if (hero < 0) continue;
-    std::string armour, weapon;
+    std::string weapon;
     int ability = 0;
-    const std::string worn = engine::ItemAt(id, kChestSlot);
-    for (const Armour& a : kArmours)
-      if (worn == a.res) armour = worn;
     engine::SelectedWeapon(id, &weapon, &ability);
-    const int want = BodyFor(hero, armour, CodeOf(weapon));
+    const int want = BodyFor(hero, CodeOf(weapon));
     if (want == now || !g.drawn[hero][want - kHeroes[hero].first]) continue;
     engine::EffectSpec e;
     e.opcode = 53;
@@ -166,8 +162,7 @@ void DressHeroes() {
     const bool ok = engine::ApplyEffect(id, id, e);
     ++g.bodies;
     if (g.bodies < 60)
-      Log("chargen: %s wears %s and holds %s: set %s -> %s%s", engine::OwnName(id).c_str(), armour.empty() ? "nothing" : armour.c_str(),
-          weapon.empty() ? "nothing" : weapon.c_str(), BodyLetters(now).c_str(), BodyLetters(want).c_str(), ok ? "" : " REFUSED");
+      Log("chargen: %s holds %s: set %s -> %s%s", engine::OwnName(id).c_str(), weapon.empty() ? "nothing" : weapon.c_str(), BodyLetters(now).c_str(), BodyLetters(want).c_str(), ok ? "" : " REFUSED");
   }
 }
 
@@ -333,7 +328,7 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   }
   g.used[n] = true;
   a.file = n;
-  if (!WriteCre(n, BuildCre(*r, build, kFaces[face - 1], g.script))) {
+  if (!WriteCre(n, BuildCre(*r, build, kFaces[face - 1], g.script, g.gear))) {
     Finish(false, "the creature file could not be written");
     return "";
   }
@@ -364,7 +359,7 @@ void Receive(const std::string& line) {
   const bool shown = std::any_of(g.races.begin(), g.races.end(), [&](const Race& x) { return x.id == a.race; });
   if (!shown) body.anim = g.races[0].anim;  // its mod is not installed here: another body, all else the same
   if (!FaceHere(a.face)) a.face = 1;
-  const bool ok = WriteCre(a.file, BuildCre(body, a.build, kFaces[a.face - 1], script));
+  const bool ok = WriteCre(a.file, BuildCre(body, a.build, kFaces[a.face - 1], script, g.gear));
   Log("chargen: the host makes %s: %s%s, class %d, face %s, script name %s, file %s %s%s", a.name.c_str(), a.race.c_str(),
       shown ? "" : " (no such body here, another shown)", static_cast<int>(a.build.cls) + 1, kFaces[a.face - 1].code, script.c_str(),
       CreName(a.file).c_str(), ok ? "written" : "NOT written",
@@ -474,7 +469,7 @@ int __cdecl LuaItems(engine::LuaState* L) {
   return 5;
 }
 
-// The heroes: their animations, portraits and icons in an override folder (if the player made them), the armours and
+// The heroes: their animations, portraits and pictures in an override folder (if the player made them), and
 // RESDATA.INI's new sections beside the creature files. One whose first set is not here is not offered.
 void SetUpHeroes() {
   for (int h = 0; h < kHeroCount; ++h) {
@@ -505,10 +500,7 @@ void SetUpHeroes() {
       const std::string set = BodyIni(section, g.own[h][i]);
       ok = WriteOurs(BodyIniName(section), set.data(), set.size());
     }
-  for (int i = 0; ok && i < 3; ++i) {
-    const std::vector<uint8_t> f = BuildArmour(i);
-    ok = WriteOurs(std::string(kArmours[i].res) + ".ITM", f.data(), f.size());
-  }
+  for (const wchar_t* old : {L"PFBLEATH.ITM", L"PFBCHAIN.ITM", L"PFBPLATE.ITM"}) DeleteFileW((g.dir + old).c_str());  // armours we once made
   std::string here;
   for (int h = 0; h < kHeroCount; ++h)
     if (g.hero[h]) here += std::string(here.empty() ? "" : ", ") + kHeroes[h].id;
@@ -517,7 +509,7 @@ void SetUpHeroes() {
     g.hero.fill(false);
     g.heroes = false;
   }
-  Log("chargen: heroes %s: %s", ok ? "here" : "off (RESDATA.INI, the armours or an engine function could not be set up)", here.c_str());
+  Log("chargen: heroes %s: %s", ok ? "here" : "off (RESDATA.INI or an engine function could not be set up)", here.c_str());
 }
 
 std::string Transform(const std::string& ui) {
@@ -539,6 +531,8 @@ bool InstallChargen(const IniMap& ini) {
     Log("chargen: off: the engine's bytes differ from the manifest");
     return false;
   }
+  g.gear = IniBool(ini, "dev.starting_gear", false);
+  if (g.gear) Log("chargen: new characters start with weapons ([dev] starting_gear, for testing)");
   const std::wstring game = GameDir();
   std::ifstream f(game + L"\\pst_forever\\chargen\\races.tsv", std::ios::binary);
   std::ostringstream ss;
