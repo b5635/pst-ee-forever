@@ -468,6 +468,7 @@ opt.tbc.hud.blurb	1f51f85d8bc6
 opt.tbc.hud.details	31b795af3656
 opt.tbc.hud.tune.tbc.hover_card	29900def0947
 opt.tbc.hud.sub.tbc.bg3_layout	16276957b73f
+opt.tbc.hud.sub.tbc.bar_moves_only	c3fe3b8d2216
 opt.tbc.hud.sub.tbc.realtime_hit_chance	3259eaf1124e
 opt.tbc.hud.sub.tbc.round_title	f187c492e094
 opt.tbc.hud.sub.tbc.card_death	054c9fdc9a90
@@ -1000,6 +1001,7 @@ ini.tbc.sight_radius	3f634bec5b64
 ini.tbc.select_voice	07811971900a
 ini.tbc.no_bored	d7a8df1a2cdd
 ini.tbc.bg3_layout	09350ded7566
+ini.tbc.bar_moves_only	ca310b3253c1
 ini.tbc.maneuvers	fa3e3db4bc10
 ini.tbc.ground_fx	745ff6f7d203
 ini.tbc.opportunity_attacks	02f8f75f47f5

@@ -611,6 +611,7 @@ Die Pause gibt dir Zeit zu sehen, was ein Zauber bewirkt hat, bevor der Zug ende
 Mit dem Schalter für den Aufbau wandern die Porträts der Gruppe in eine Spalte am linken Rand, mit ihren Stärkungen daneben, und die Schnellleiste nimmt ihren Platz in der unteren Leiste ein. Aus behält die Leiste des Spiels und zeigt die Schnellleiste nur im Kampf.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Infokarte: 0 nie, 1 im Kampf, 2 immer~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Porträts links, Schnellleiste in der unteren Leiste~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Klassische untere Leiste: nur Manöver in der Kampf-Schnellleiste~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Trefferchance am Mauszeiger auch in Echtzeit~
 @opt.tbc.hud.sub.tbc.round_title = ~„Runde 1: Morte“ unter der Zugreihenfolge~
 @opt.tbc.hud.sub.tbc.card_death = ~Karten toter Kreaturen fallen aus der Zugreihenfolge~
@@ -1351,6 +1352,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.select_voice = ~Der Zug eines Gruppenmitglieds spielt seine Auswahl-Sprachzeile (wie ein Klick auf das Porträt).~
 @ini.tbc.no_bored = ~Keine Langeweile-Sprüche, solange ein Kampf läuft.~
 @ini.tbc.bg3_layout = ~BG3-Aufbau der unteren Leiste (auch auf Inventar-, Charakter-... Bildschirmen): Porträts der Gruppe in einer Spalte am linken Rand mit Symbolen für Stärkungen/Schwächungen daneben, die Schnellleiste (rundenbasierte Manöver, Waffen, Zauber, Gegenstände, Fähigkeiten; 2 Reihen pro Seite, Seitenpfeile), wo sie waren, die Zugleiste (Aktion, Angriffe, Bewegung) und Zug beenden in der Leiste, keine Auswahlknöpfe für Waffe/Zauber/Gegenstand/Fähigkeit. 0 = die eigene Leiste der Engine (Schnellleiste nur im Kampf).~
+@ini.tbc.bar_moves_only = ~Mit der klassischen unteren Leiste (bg3_layout=0) zeigt die Schnellleiste über der Zugleiste nur die Manöver (Rennen, Rückzug, Zu Fall bringen, Abwehr): keine Waffen, Zauber, Schnellgegenstände oder Fähigkeiten, die hat die eigene Leiste des Spiels unten. 0 = alles.~
 @ini.tbc.maneuvers = ~Manöver in der Schnellleiste und für die KI: Rennen (Aktion: +maximale Bewegung), Rückzug (Aktion: ein Drittel der übrigen Bewegung, gehend, keine Gelegenheitsangriffe), Zu Fall bringen (Kämpfer: erster Nahkampfschlag -2, ein Treffer bringt zu Fall statt Schaden, Rettungswurf gegen Todesmagie oder bis zum nächsten Zug niedergeworfen: +4, um es zu treffen), Abwehr (Kämpfer außer Morte: die Angriffe der Runde werden zu Abwehren gegen Nahkampftreffer). KI-Kreaturen mit ETW0 15 oder besser werfen ebenfalls nieder.~
 @ini.tbc.ground_fx = ~Bodeneffekte von Rennen/Rückzug (Ringe, Staub, Rauch) weich und durchscheinend unter den Kreaturen (0 = Linien der Engine darüber gezeichnet).~
 @ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er.~

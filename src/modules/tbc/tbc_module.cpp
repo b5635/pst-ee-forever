@@ -354,6 +354,7 @@ struct State : Turn {
   std::map<int, std::string> tlk;       // strref -> text (TlkText)
   bool lie_down = true;              // [tbc] lie_down: unconscious creatures lie on the ground (SpriteUpdate)
   bool hide_journal = true;          // [tbc] hide_journal: journal/bestiary popups out of a turn-based fight (hud.cpp pstfJournalWatch)
+  bool moves_only = false;           // [tbc] bar_moves_only: classic layout's hotbar holds only the maneuvers (hud.cpp pstfBarCollect)
   std::set<int32_t> asleep;          // those lying for it
   bool conditions = true;            // [tbc] conditions: Paralyzed, Unconscious, ... (conditions.h) as statuses of their own
   std::map<int32_t, uint32_t> ct_no_miss;  // a takedown said "Trip: Missed" for this target: no "Miss!" too
@@ -4541,6 +4542,7 @@ void UpdateHud(uint32_t now) {
   HudView v;
   v.on = true;
   v.hide_journal = g.hide_journal;
+  v.moves_only = g.moves_only;
   v.round = g.dir->Round();
   FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
   const bool locked = TurnLocked();
@@ -7140,6 +7142,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.rat_pass") g_rat_pass = on;
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   else if (id == "tbc.hide_journal") g.hide_journal = on;
+  else if (id == "tbc.bar_moves_only") g.moves_only = on, g.bar_t0 = 0;  // the hotbar is collected again at once
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
@@ -7165,7 +7168,7 @@ void RegisterLiveTbc() {
   if (g.hud)
     RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
     RegisterLive("tbc.hover_level", &LiveTbc), RegisterLive("tbc.card_death", &LiveTbc), RegisterLive("tbc.card_grey", &LiveTbc),
-    RegisterLive("tbc.card_statuses", &LiveTbc);
+    RegisterLive("tbc.card_statuses", &LiveTbc), RegisterLive("tbc.bar_moves_only", &LiveTbc);
   if (g.head_hook) RegisterLive("tbc.head_text", &LiveTbc);
 }
 
@@ -7215,6 +7218,7 @@ bool InstallTbc(const IniMap& ini) {
   g.conditions = IniBool(ini, "tbc.conditions", true);
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
+  g.moves_only = IniBool(ini, "tbc.bar_moves_only", false);
   g.turn_lock = IniBool(ini, "tbc.turn_lock", true);
   g.spell_pause_ms = static_cast<uint32_t>(std::clamp(IniInt(ini, "tbc.spell_pause_ms", 2000), 0, kSettleMaxMs));
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
@@ -7354,6 +7358,9 @@ bool InstallTbc(const IniMap& ini) {
   if (IniBool(ini, "tbc.hud", true)) {
     if (engine::HudAvailable() && engine::InstallMenuHook()) {
       const bool bg3 = IniBool(ini, "tbc.bg3_layout", true);
+      if (g.moves_only)
+        Log(bg3 ? "tbc: bar_moves_only does nothing with the BG3 layout (its hotbar is the only way to pick a weapon or spell)"
+                : "tbc: classic hotbar: maneuvers only (weapons, spells, items and abilities stay on the engine's bar)");
       engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk)));
       engine::AddMenuText(BuildCardFallMenu());  // made even with card_death 0 at the start, so the switch is live
       g.card_falls = true;

@@ -611,6 +611,7 @@ A pausa dá tempo de ver o que uma magia fez antes que o turno possa terminar. A
 Com o layout ligado, os retratos do grupo vão para uma coluna na borda esquerda com os benefícios ao lado, e a barra de atalhos ocupa o lugar deles na barra inferior. Desligado mantém a barra do jogo e só mostra a barra de atalhos nas lutas.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Cartão de informações: 0 nunca, 1 em lutas, 2 sempre~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Retratos à esquerda, barra de atalhos na barra inferior~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Barra inferior clássica: só manobras na barra de atalhos do combate~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Chance de acerto junto ao cursor também em tempo real~
 @opt.tbc.hud.sub.tbc.round_title = ~"Rodada 1: Morte" sob a ordem dos turnos~
 @opt.tbc.hud.sub.tbc.card_death = ~Cartões de criaturas mortas caem da ordem dos turnos~
@@ -1351,6 +1352,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.select_voice = ~O turno de um membro do grupo toca a fala de seleção dele (como um clique no retrato).~
 @ini.tbc.no_bored = ~Sem falas de tédio enquanto uma luta acontece.~
 @ini.tbc.bg3_layout = ~Disposição BG3 da barra inferior (também nas telas de inventário, personagem...): retratos do grupo numa coluna na borda esquerda com ícones de benefício/penalidade ao lado, a barra de atalhos (manobras por turno, armas, magias, itens, habilidades; 2 linhas por página, setas de página) onde eles ficavam, a faixa do turno (ação, ataques, movimento) e Encerrar turno dentro da barra, sem os botões de escolher arma/magia/item/habilidade. 0 = a barra do próprio motor (barra de atalhos só nas lutas).~
+@ini.tbc.bar_moves_only = ~Com a barra inferior clássica (bg3_layout=0), a barra de atalhos acima do painel do turno mostra só as manobras (Correr, Recuar, Rasteira, Bloquear): sem armas, magias, itens rápidos ou habilidades, que a própria barra do jogo embaixo já tem. 0 = tudo.~
 @ini.tbc.maneuvers = ~Manobras na barra de atalhos e para a IA: Correr (ação: +movimento máximo), Recuar (ação: um terço do movimento restante, anda, sem ataques de oportunidade), Rasteira (guerreiros: primeiro golpe corpo a corpo -2, um acerto derruba em vez de causar dano, teste contra morte ou fica derrubado até o próximo turno: +4 para acertá-lo), Bloquear (guerreiros exceto Morte: os ataques da rodada viram bloqueios contra golpes corpo a corpo). Criaturas da IA com TAC0 15 ou melhor também derrubam.~
 @ini.tbc.ground_fx = ~Efeitos no chão de Correr/Recuar (anéis, poeira, fumaça) suaves e translúcidos sob as criaturas (0 = linhas do motor desenhadas por cima delas).~
 @ini.tbc.opportunity_attacks = ~Uma caminhada que começa ao alcance corpo a corpo de um inimigo e sai dele (sem Recuar): quem anda se vira para o caminho e espera, cada inimigo assim golpeia uma vez (um depois do outro, uma vez até o próximo turno dele), e então anda.~

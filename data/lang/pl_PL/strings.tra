@@ -611,6 +611,7 @@ Pauza daje czas, by zobaczyć, co zrobił czar, zanim tura może się skończyć
 Z włączonym układem portrety drużyny przechodzą do kolumny przy lewej krawędzi, z wzmocnieniami obok, a pasek szybkiego dostępu zajmuje ich miejsce w dolnym pasku. Wyłączony zostawia pasek gry i pokazuje pasek szybkiego dostępu tylko w walce.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta podglądu: 0 nigdy, 1 w walce, 2 zawsze~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portrety po lewej, pasek szybkiego dostępu w dolnym pasku~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasyczny dolny pasek: na pasku szybkiego dostępu w walce tylko manewry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Szansa trafienia przy kursorze także w czasie rzeczywistym~
 @opt.tbc.hud.sub.tbc.round_title = ~„Runda 1: Morte” pod kolejnością tur~
 @opt.tbc.hud.sub.tbc.card_death = ~Karty martwych stworzeń wypadają z kolejności tur~
@@ -1351,6 +1352,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.select_voice = ~Tura członka drużyny odtwarza jego kwestię wyboru (jak kliknięcie portretu).~
 @ini.tbc.no_bored = ~Bez znudzonych kwestii w trakcie walki.~
 @ini.tbc.bg3_layout = ~Układ dolnego paska w stylu BG3 (także na ekranach ekwipunku, postaci...): portrety drużyny w kolumnie przy lewej krawędzi z ikonami wzmocnień/osłabień obok, pasek szybkiego dostępu (manewry turowe, bronie, zaklęcia, przedmioty, zdolności; 2 rzędy na stronę, strzałki stron) na ich miejscu, pasek tury (akcja, ataki, ruch) i Zakończ turę w pasku, bez przycisków wyboru broni/zaklęć/przedmiotów/zdolności. 0 = własny pasek silnika (pasek szybkiego dostępu tylko w walce).~
+@ini.tbc.bar_moves_only = ~Z klasycznym dolnym paskiem (bg3_layout=0) pasek szybkiego dostępu nad panelem tury pokazuje tylko manewry (Bieg, Odwrót, Podcięcie, Blok): bez broni, czarów, szybkich przedmiotów i zdolności, które ma własny pasek gry na dole. 0 = wszystko.~
 @ini.tbc.maneuvers = ~Manewry na pasku szybkiego dostępu i dla SI: Bieg (akcja: +maksymalny ruch), Odwrót (akcja: jedna trzecia pozostałego ruchu, marsz, bez ataków okazyjnych), Podcięcie (wojownicy: pierwszy cios wręcz -2, trafienie przewraca zamiast ranić, rzut obronny przeciw śmierci albo powalenie do następnej tury: +4 do trafienia go), Blok (wojownicy oprócz Mortego: ataki rundy stają się blokami przeciw trafieniom wręcz). Stworzenia SI z THAC0 15 lub lepszym też powalają.~
 @ini.tbc.ground_fx = ~Efekty naziemne Biegu/Odwrotu (pierścienie, kurz, dym) miękkie i półprzezroczyste pod stworzeniami (0 = linie silnika rysowane na nich).~
 @ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie.~

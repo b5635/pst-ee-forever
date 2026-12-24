@@ -616,6 +616,7 @@ The pause gives you time to see what a spell did before the turn can end. Enemy 
 With the layout switch on, party portraits move into a column on the left edge with their buffs next to them, and the hotbar takes their place in the bottom bar. Off keeps the game's own bar and shows the hotbar only in fights.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Hover card: 0 never, 1 in fights, 2 always~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits on the left, hotbar in the bottom bar~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Classic bottom bar: only maneuvers on the combat hotbar~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Hit chance by the cursor in real time too~
 @opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" under the turn order~
 @opt.tbc.hud.sub.tbc.card_death = ~Dead creatures' cards drop out of the turn order~
@@ -1357,6 +1358,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.select_voice = ~A party member's turn plays its selection voice line (as a portrait click does).~
 @ini.tbc.no_bored = ~No bored voice lines while a fight runs.~
 @ini.tbc.bg3_layout = ~BG3 layout of the bottom bar (also on the inventory, character... screens): party portraits in a column on the left edge with buff/debuff icons beside them, the hotbar (turn-based moves, weapons, spells, items, abilities; 2 rows a page, page arrows) where they were, the turn strip (action, attacks, movement) and End Turn inside the bar, no weapon/spell/item/ability select buttons. 0 = the engine's own bar (hotbar in fights only).~
+@ini.tbc.bar_moves_only = ~With the classic bottom bar (bg3_layout=0), the hotbar over the turn panel shows only the maneuvers (Run, Withdraw, Trip, Block): no weapons, spells, quick items or abilities, which the game's own bar at the bottom has. 0 = all of them.~
 @ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
 @ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
 @ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks.~

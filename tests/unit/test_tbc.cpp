@@ -1489,6 +1489,13 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   CHECK(BuildHudLua(hv).find("hideJournal=true") != std::string::npos);
   hv.hide_journal = false;
   CHECK(BuildHudLua(hv).find("hideJournal=false") != std::string::npos);
+  // [tbc] bar_moves_only: with the classic bottom bar the hotbar reads none of the engine's rows (weapons, spells,
+  // items, abilities), only the maneuvers; the BG3 layout ignores it (its hotbar is the only weapon/spell picker)
+  CHECK(BuildHudLua(hv).find("movesOnly=false") != std::string::npos);
+  hv.moves_only = true;
+  CHECK(BuildHudLua(hv).find("movesOnly=true") != std::string::npos);
+  CHECK(m.find("local engineRows = not (pstfTbc.movesOnly and not pstfBg3)") != std::string::npos);
+  CHECK(m.find("local st = engineRows and const and const[row[2]]") != std::string::npos);
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
   CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");
@@ -1520,7 +1527,7 @@ TEST_CASE("tbc hud: hotbar menu, End Turn bam, floats and attacks in the Lua dat
   v.attacks_round = 2;
   v.floats.push_back({100, 50, "Initiative: 7"});
   const std::string lua = BuildHudLua(v);
-  CHECK(lua.find(",atk=1,atkRound=2,locked=false,busy=false,canEnd=true,ini=false,hideJournal=true,sw={},floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
+  CHECK(lua.find(",atk=1,atkRound=2,locked=false,busy=false,canEnd=true,ini=false,hideJournal=true,movesOnly=false,sw={},floats={{x=100,y=50,t=\"Initiative: 7\"},}") != std::string::npos);
   // the journal watch hides an engine-screen journal with the engine's own toggle click, not a bare PopMenu
   CHECK(m.find("e:GetActiveEngine():OnLeftPanelButtonClick(2)") != std::string::npos);
   CHECK(m.find("pstfJournalScreen = e:GetActiveEngine() ~= e:GetEngineWorld()") != std::string::npos);

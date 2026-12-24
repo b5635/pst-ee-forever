@@ -468,8 +468,11 @@ end
 function pstfBarCollect()
 	local bar, engineBar = {}, {}
 	local ba = game:GetButtonArray()
+	-- [tbc] bar_moves_only with the classic bottom bar: only the maneuvers; the engine's own bar has the
+	-- weapon, spell, item and ability buttons, so the rows are not read at all
+	local engineRows = not (pstfTbc.movesOnly and not pstfBg3)
 	for r, row in ipairs(pstfBarRows) do
-		local st = const and const[row[2]]
+		local st = engineRows and const and const[row[2]]
 		if st then
 			ba:SetState(st)
 			-- the engine shows 10 of a list longer than 12 at a time (scroll arrows in slots 0 and 11): every
@@ -1593,9 +1596,9 @@ std::string BuildHudLua(const HudView& v) {
     AppendEscaped(&s, val);
     s += "\"";
   };
-  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,locked=%s,busy=%s,canEnd=%s,ini=%s,hideJournal=%s", v.attacks_left, v.attacks_round,
-                v.locked ? "true" : "false", v.busy ? "true" : "false", v.can_end ? "true" : "false",
-                v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false");
+  std::snprintf(b, sizeof b, ",atk=%d,atkRound=%d,locked=%s,busy=%s,canEnd=%s,ini=%s,hideJournal=%s,movesOnly=%s", v.attacks_left,
+                v.attacks_round, v.locked ? "true" : "false", v.busy ? "true" : "false", v.can_end ? "true" : "false",
+                v.init_roll ? "true" : "false", v.hide_journal ? "true" : "false", v.moves_only ? "true" : "false");
   s += b;
   s += ",sw={";
   for (int p : v.switch_to) s += "[" + std::to_string(p) + "]=true,";

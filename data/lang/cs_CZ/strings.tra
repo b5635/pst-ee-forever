@@ -611,6 +611,7 @@ Pauza vám dá čas vidět, co kouzlo udělalo, než může tah skončit. Mají 
 Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupce u levého okraje s posíleními vedle a rychlá lišta zabere jejich místo ve spodní liště. Vypnuto ponechá vlastní lištu hry a rychlou lištu ukazuje jen v boji.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta: 0 nikdy, 1 v boji, 2 vždy~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portréty vlevo, rychlá lišta ve spodní liště~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasická spodní lišta: v bojové rychlé liště jen manévry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Šance na zásah u kurzoru i v reálném čase~
 @opt.tbc.hud.sub.tbc.round_title = ~„Kolo 1: Morte“ pod pořadím tahů~
 @opt.tbc.hud.sub.tbc.card_death = ~Karty mrtvých tvorů vypadnou z pořadí tahů~
@@ -1351,6 +1352,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.select_voice = ~Tah člena družiny přehraje jeho repliku výběru (jako kliknutí na portrét).~
 @ini.tbc.no_bored = ~Žádné repliky nudy, dokud probíhá boj.~
 @ini.tbc.bg3_layout = ~Rozložení spodní lišty ve stylu BG3 (i na obrazovkách inventáře, postavy...): portréty družiny ve sloupci u levého okraje s ikonami posílení/oslabení vedle, rychlá lišta (tahové manévry, zbraně, kouzla, předměty, schopnosti; 2 řádky na stránku, šipky stránek) na jejich místě, pruh tahu (akce, útoky, pohyb) a Konec tahu uvnitř lišty, bez tlačítek pro výběr zbraně/kouzla/předmětu/schopnosti. 0 = vlastní lišta enginu (rychlá lišta jen v boji).~
+@ini.tbc.bar_moves_only = ~S klasickou spodní lištou (bg3_layout=0) ukazuje rychlá lišta nad panelem tahu jen manévry (Běh, Ústup, Podražení, Blok): žádné zbraně, kouzla, rychlé předměty ani schopnosti, ty má vlastní lišta hry dole. 0 = všechno.~
 @ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
 @ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
 @ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde.~

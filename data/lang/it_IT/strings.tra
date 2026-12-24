@@ -611,6 +611,7 @@ La pausa ti dà il tempo di vedere cosa ha fatto un incantesimo prima che il tur
 Con l'interruttore della disposizione acceso, i ritratti del gruppo si spostano in una colonna sul bordo sinistro con i loro benefici accanto, e la barra rapida prende il loro posto nella barra in basso. Spento mantiene la barra del gioco e mostra la barra rapida solo negli scontri.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Scheda: 0 mai, 1 negli scontri, 2 sempre~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Ritratti a sinistra, barra rapida nella barra in basso~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Barra in basso classica: solo manovre nella barra rapida del combattimento~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Probabilità di colpire accanto al cursore anche in tempo reale~
 @opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" sotto l'ordine dei turni~
 @opt.tbc.hud.sub.tbc.card_death = ~Le schede delle creature morte escono dall'ordine dei turni~
@@ -1351,6 +1352,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.select_voice = ~Il turno di un membro del gruppo riproduce la sua battuta di selezione (come un clic sul ritratto).~
 @ini.tbc.no_bored = ~Niente battute di noia durante uno scontro.~
 @ini.tbc.bg3_layout = ~Disposizione BG3 della barra in basso (anche nelle schermate di inventario, personaggio...): ritratti del gruppo in una colonna sul bordo sinistro con le icone di benefici/penalità accanto, la barra rapida (manovre a turni, armi, incantesimi, oggetti, abilità; 2 righe per pagina, frecce di pagina) al loro posto, la striscia del turno (azione, attacchi, movimento) e Fine turno dentro la barra, senza i pulsanti di scelta arma/incantesimo/oggetto/abilità. 0 = la barra del motore stesso (barra rapida solo negli scontri).~
+@ini.tbc.bar_moves_only = ~Con la barra in basso classica (bg3_layout=0), la barra rapida sopra il pannello del turno mostra solo le manovre (Corsa, Ritirata, Sgambetto, Parata): niente armi, incantesimi, oggetti rapidi o abilità, che sono già nella barra del gioco in basso. 0 = tutto.~
 @ini.tbc.maneuvers = ~Manovre nella barra rapida e per l'IA: Corsa (azione: +movimento massimo), Ritirata (azione: un terzo del movimento rimasto, cammina, niente attacchi di opportunità), Sgambetto (combattenti: primo colpo in mischia -2, un colpo atterra invece di ferire, tiro salvezza contro la morte o a terra fino al suo prossimo turno: +4 per colpirlo), Parata (combattenti tranne Morte: gli attacchi del round diventano parate contro i colpi in mischia). Le creature dell'IA con THAC0 15 o migliore atterrano anch'esse.~
 @ini.tbc.ground_fx = ~Effetti a terra di Corsa/Ritirata (anelli, polvere, fumo) morbidi e traslucidi sotto le creature (0 = linee del motore disegnate sopra di esse).~
 @ini.tbc.opportunity_attacks = ~Una camminata che inizia nella portata in mischia di un nemico e ne esce (senza Ritirata): chi cammina si gira verso la sua strada e aspetta, ogni nemico simile colpisce una volta (uno dopo l'altro, una volta fino al suo turno successivo), poi cammina.~

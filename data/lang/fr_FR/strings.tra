@@ -611,6 +611,7 @@ La pause vous laisse le temps de voir l'effet d'un sort avant que le tour puisse
 Avec la disposition activée, les portraits du groupe passent en colonne sur le bord gauche avec leurs bonus à côté, et la barre d'action prend leur place dans la barre du bas. Désactivée, la barre du jeu reste et la barre d'action n'apparaît qu'en combat.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Fiche de survol : 0 jamais, 1 en combat, 2 toujours~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits à gauche, barre d'action dans la barre du bas~
+@opt.tbc.hud.sub.tbc.bar_moves_only = ~Barre du bas classique : seulement les manœuvres dans la barre d'action du combat~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Chances de toucher près du curseur aussi en temps réel~
 @opt.tbc.hud.sub.tbc.round_title = ~« Round 1 : Morte » sous l'ordre des tours~
 @opt.tbc.hud.sub.tbc.card_death = ~Les cartes des créatures mortes tombent de l'ordre des tours~
@@ -1351,6 +1352,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.select_voice = ~Le tour d'un membre du groupe joue sa réplique de sélection (comme un clic sur le portrait).~
 @ini.tbc.no_bored = ~Pas de répliques d'ennui pendant un combat.~
 @ini.tbc.bg3_layout = ~Disposition à la BG3 de la barre du bas (aussi sur les écrans d'inventaire, de personnage...) : portraits du groupe en colonne sur le bord gauche avec les icônes de bonus/malus à côté, la barre d'action (manœuvres du tour par tour, armes, sorts, objets, capacités ; 2 rangées par page, flèches de page) à leur place, la bande de tour (action, attaques, mouvement) et Fin du tour dans la barre, pas de boutons de sélection d'arme/sort/objet/capacité. 0 = la barre propre au moteur (barre d'action en combat seulement).~
+@ini.tbc.bar_moves_only = ~Avec la barre du bas classique (bg3_layout=0), la barre d'action au-dessus du panneau de tour ne montre que les manœuvres (Course, Repli, Croc-en-jambe, Parade) : ni armes, ni sorts, ni objets rapides, ni capacités, que la barre du jeu en bas possède déjà. 0 = tout.~
 @ini.tbc.maneuvers = ~Manœuvres dans la barre d'action et pour l'IA : Course (action : +mouvement maximal), Repli (action : un tiers du mouvement restant, en marchant, pas d'attaques d'opportunité), Croc-en-jambe (guerriers : premier coup de mêlée à -2, un coup réussi renverse au lieu de blesser, sauvegarde contre la mort ou renversé jusqu'à son tour suivant : +4 pour le toucher), Parade (guerriers sauf Morte : les attaques du round deviennent des parades contre les coups de mêlée). Les créatures IA avec un TAC0 de 15 ou mieux renversent aussi.~
 @ini.tbc.ground_fx = ~Effets au sol de Course/Repli (anneaux, poussière, fumée) doux et translucides sous les créatures (0 = lignes du moteur dessinées par-dessus).~
 @ini.tbc.opportunity_attacks = ~Un déplacement qui commence dans l'allonge de mêlée d'un ennemi et en sort (sans Repli) : le marcheur se tourne vers son chemin et attend, chaque ennemi concerné frappe une fois (l'un après l'autre, une fois jusqu'à son tour suivant), puis il marche.~
