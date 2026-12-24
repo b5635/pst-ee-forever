@@ -17,6 +17,7 @@ import argparse
 import os
 import re
 import struct
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -39,11 +40,23 @@ LINES = {
     35: (79, "8"), 36: (80, "9"), 37: (81, "X"), 38: (82, "Y"),             # action 4..7
 }
 LEFT_OUT = {9, 10, 11, 65}  # battle cry (the same file three times), critical hit
+# BG2's lines are quieter than PST's companions (median RMS of the spoken parts -23.6 against -20.5 dBFS). One gain in dB
+# per set, so a set's shouts and mutters keep their distance; a limiter holds the peaks at -1 dBFS.
+GAINS = {"FEMALE1": 1.0, "FEMALE2": 5.8, "FEMALE3": 0.9, "FEMALE4": 2.0, "MALE1": 3.9, "MALE2": 8.4, "MALE3": 1.1,
+         "MALE4": 3.3, "MALE5": 3.2}
 
 
 def clean(text):
   """The spoken words: without the voice director's notes in brackets."""
   return " ".join(re.sub(r"\[[^\]]*\]", " ", text).split())
+
+
+def louder(data, db):
+  """The Ogg file `db` louder (needs ffmpeg)."""
+  af = f"volume={db}dB,alimiter=limit=0.891:level=false:latency=true"
+  return subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-af", af, "-c:a", "libvorbis", "-q:a", "6",
+                         "-fflags", "+bitexact", "-flags:a", "+bitexact", "-f", "ogg", "pipe:1"],
+                        input=data, capture_output=True, check=True).stdout
 
 
 def cmd_import(a):
@@ -63,7 +76,7 @@ def cmd_import(a):
       res = struct.unpack_from("8s", ieres._tlk, 18 + ref * 26 + 2)[0].rstrip(b"\0").decode("latin1").upper()
       f = f"{name}{letter}.WAV"
       with open(os.path.join(sounds, loose[res + ".WAV"]), "rb") as h:
-        files[f] = h.read()
+        files[f] = louder(h.read(), GAINS[name])
       table.append((name, ours, f, clean(ieres.tlk(ref).encode("latin1").decode("utf-8"))))
   os.makedirs(OUT, exist_ok=True)
   for f in os.listdir(OUT):
