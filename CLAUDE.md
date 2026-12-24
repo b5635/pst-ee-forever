@@ -968,7 +968,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   table in `override\` (always on): the DLL deletes that copy at start when pure `IsOurContainerTable` (sound_logic.h) says it is ours (only PFCS/*
   in SOUND/CLOSE); another mod's is left alone and logged. Tests: `tests/tools/test_container_sounds.py`, unit "container sounds". Probe
   `PSTF_ContainerSounds()` -> on, old table taken out at this start, override table is someone else's. Log `sound: container sounds on|container_sounds 0|took out override\CONTAINR.2DA ...`.
-  Not yet checked in game: open a chest with it on (sound) and off (silent), each after a restart.
+  Test: `tests\ingame\container_sounds.lua` (save 000700070, chests and barrels; run line in its header, once with the switch on and once off).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1509,9 +1509,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
   tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`
-  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_play.ps1 -Only C1 [-Hero]` (a guest makes one; with -Hero it also customizes it).
+  (`mp.character_maker=0` fails it: the toggle check), save and load `tools\mp\test_chargen_save.ps1`, two windows `tools\mp\test_looks.ps1` (the same look and voice on both PCs after every change) and `tools\mp\test_play.ps1 -Only C1 [-Hero]` (a guest makes one; with -Hero it also customizes it).
   Probes `PSTF_CgCreate(race, class, face, name, 6 bought[, 1 = other players])` -> reason, chat line (Lua `pstfCgMake` also sends it),
-  `PSTF_CgState([id])` -> last, id, made, name text, bar face, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
+  `PSTF_CgState([id])` -> last, id, made, name text, large portrait, file the bar face is drawn from, `PSTF_CgSheet`, `PSTF_CgReceive(line)`; log `chargen: ...`. The eight Diablo
   heroes (a set per weapon, leather only, no armour items; they start with nothing unless `[dev] starting_gear=1`, which the tests set; `kHeroes` in `chargen_body.h`; art version-controlled in `data/chargen/heroes`, built from `D:\d2r-classes\bam`, never in a release zip): `tools\mp\test_heroes.ps1 [-Only
   warlock,druid] [-Tests hero,hero_class,hero_play,hero_fight]` = `hero.lua` (seven steps by real clicks, sheet, sets), `hero_class.lua` (thief, mage and priest: items, a memorised cast, Level Up, the mage's chant in a man's or woman's voice;
   classes 1 fighter, 2 thief, 3 mage, 4 priest), `hero_play.lua` (swings, cast), `hero_fight.lua`
@@ -1520,7 +1520,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   finds it in the sheet picture's menu by "biograph", else as the button that opens CHARACTER_BIOGRAPHY, and puts a copy of it beside it;
   log `chargen: ... Customize in place of Biography` or `NOT added (why)`): screen `PSTF_CG_CUSTOM`, appearance (a hero the screen offers) and
   voice set only. Opcode 53 for the body, the portraits, sex and voice slots written in the base stats (`engine::SetPortraits`, `SetGender`,
-  `SetVoiceRef`; the bottom bar's face shows the new one after the next load). Multiplayer: host and guests can both make characters and
+  `SetVoiceRef`; the bar's face is loaded only in the sprite's constructor, so `ReloadFace` looks it up again: else the host kept the old face while a guest, whose game remakes the creature at travel, had the new one; `ReloadVoice`: "selected" lines are kept loaded, "order given" ones fetched each time, so without it he answered in two voices). Multiplayer: host and guests can both make characters and
   customize any made one, the Nameless One stays the host's; only the host's game makes a creature or a change, so a guest asks for it in a
   chat line (`[PFCQ:..]` = Ask, `[PFCV:..]`) and the host's game makes it and announces it (`[PFCG:..]`, `[PFCU:..]`; `PSTF_CgReceive(line,
   hosting)` hands Lua the line to send). Probes `PSTF_CgOurs(id)` -> ours, hero id, voice; `PSTF_CgCustomize(id, race or "", voice or 0)` and

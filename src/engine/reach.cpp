@@ -161,4 +161,16 @@ bool SetVoiceRef(int32_t id, int slot, uint32_t text) {
   return true;
 }
 
+bool ReloadVoice(int32_t id) {
+  static const bool ok = [] {
+    for (const auto& s : sym::kAll)
+      if (s.rva == sym::kRvaFetchCommon) return CheckSymbol(s);
+    return false;
+  }();
+  const uint64_t p = ok && ReachAvailable() ? LookupSprite(id) : 0;
+  if (!p) return false;
+  reinterpret_cast<uint64_t(__fastcall*)(uint64_t)>(sym::kImageBase + sym::kRvaFetchCommon)(p);
+  return true;
+}
+
 }  // namespace pstf::engine

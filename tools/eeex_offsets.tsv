@@ -363,6 +363,7 @@ kRvaCStringDtor	0x1404843c0	label: CString::Destruct
 kRvaCStringAssign	0x140484490	label: CString::operator=(char*)
 kRvaMpResrefCompare	0x1404866e0	label: CResRef::operator==(const char*)
 kVaUtilRandInt	0x140486d80	label: CUtil::UtilRandInt
+kRvaFindRes	0x14048a380	label: dimmGetResObject
 kRvaSoundCtor	0x140493fe0	label: CSound::Construct
 kRvaSoundDtor	0x1404941a0	label: CSound::Destruct
 kRvaDrawBegin	0x14049c170	label: DrawBegin

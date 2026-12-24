@@ -35,8 +35,10 @@ bool SetOwnName(int32_t id, const std::string& name);
 std::string OwnName(int32_t id);
 // The large portrait's resref (PST: the bottom bar face, WMPxxx), "" if unknown.
 std::string LargePortrait(int32_t id);
+// The file the bottom bar's face is drawn from (the sprite's face cell): differs from LargePortrait when the cell was not reloaded.
+std::string BarFace(int32_t id);
 // Character maker's Customize: the creature's small and large portrait resrefs (CRE 0x34 / 0x3C, saved with the game; the record
-// sheet and the inventory follow at once, the bottom bar's face is loaded with the creature, so after the next load) and its sex
+// sheet, the inventory and the bottom bar's face follow at once) and its sex
 // (CRE 0x237) and GENDER.IDS (what the Gender() trigger tests). False: no such creature or the bytes differ. Game thread only.
 bool SetPortraits(int32_t id, const std::string& small, const std::string& large);
 bool SetGender(int32_t id, uint8_t gender);

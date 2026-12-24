@@ -88,6 +88,7 @@ try {
     Check ([double]$t1 -gt [double]$t0) "the client still runs: $t0 to $t1"
   }
   Step M5 {
+    Send-Mp host 'Infinity_OnPortraitLClick(0)'; Start-Sleep 1   # the Nameless One's bag: C1's new character has nothing in it
     Send-Mp host 'e:GetActiveEngine():OnLeftPanelButtonClick(3)'
     Wait-MpTrue host "mpOnStack('INVENTORY')" 15
     Start-Sleep 1

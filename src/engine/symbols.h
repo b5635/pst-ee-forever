@@ -1036,6 +1036,11 @@ constexpr uint32_t kRvaShadowKeepFx = 0x4AD91A, kRvaShadowKeep3d = 0x4ADF36, kRv
 inline constexpr uint8_t kRenderPortraitPstBytes[] = {0x4C, 0x8B, 0xDC, 0x55, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x70};
 constexpr uint32_t kRvaRenderPortraitPst = 0x3E3760;
 constexpr uint32_t kOffSpriteFaceCell = 0x5140, kOffCellCurFrame = 0x128, kOffBamV2Header = 0x70;
+// The face's file is looked up only in the sprite's constructor (win 1403B273F..1403B27E7): res = FindRes(&large portrait, 0x3E8
+// = BAM, 0) into the cell's +0x108, its name into +0x110, cycle 0, frame 0. FindRes (win 14048A380 = dimmGetResObject, EEex's label too) looks the file up in the
+// resource table, 0 = not there.
+inline constexpr uint8_t kFindResBytes[] = {0x40, 0x53, 0x55, 0x56, 0x57, 0x41, 0x56, 0x48, 0x81, 0xEC, 0xA0, 0x00, 0x00, 0x00, 0x4C, 0x8B, 0xF1};
+constexpr uint32_t kRvaFindRes = 0x48A380;
 
 // --- walking into reach (turn-based orders: cast, use an item, attack) ----------------------------
 // A walk path is searched on a thread: CGameSprite::SetTarget puts a CSearchRequest at sprite+0x4508 and only
@@ -1924,6 +1929,12 @@ constexpr uint32_t kOffSpriteGender = 0x46, kOffSpellResRef = 0x08, kOffAbilityS
 // `this + rand3 + 396` dwords; win 1403D8002 `mov edx,[r13+rax*4+630h]`) = CRE 0xE0..0xE8 (base stats +0x558 - 8).
 // Ravel, Trias, Dak'kon, Grace, Ignus have them; 0 / -1 = none.
 constexpr uint32_t kOffSpriteCastVoices = 0x630;
+// The "selected" lines (PlaySound case 0x14, slots 26..) play from sounds the sprite loaded earlier (+0x4998, 40 bytes a slot), the
+// "order given" ones (case 0x16) are fetched from the strref each time. CGameSprite::FetchCommonStrings (lin 5126B0 / win 1403C4720)
+// fills those sounds from the slots at +0x5F4; the engine's own sound set change calls it too (CMessageSetSound::Run win 140238C50).
+inline constexpr uint8_t kFetchCommonBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89,
+                                                0x74, 0x24, 0x18, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0x05, 0x3D};
+constexpr uint32_t kRvaFetchCommon = 0x3C4720;
 constexpr uint32_t kOffSpriteVoices = 0x5F4;  // the CRE's 100 sound strrefs (lin 5389C0: dword 381 + slot; the casting three are slots 15..17)
 constexpr int kChannelCasting = 5;  // the engine's own casting sound channel (win 1403FB902 "mov edx, 5")
 
@@ -2207,6 +2218,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::Render.shake", kRvaShakeCall, kShakeCallBytes, "lin 1BB560 L175 / win 14019E707"),
     PSTF_SYM("uiDrawMenu.drawTop", kRvaDrawTopCall, kDrawTopCallBytes, "lin 58F2D0 / win 14045707B"),
     PSTF_SYM("CInfinity::AdjustViewPosition", kRvaAdjustView, kAdjustViewBytes, "lin 3AF5B0 / win 140302090"),
+    PSTF_FN("CGameSprite::FetchCommonStrings", kRvaFetchCommon, kFetchCommonBytes, "lin 5126B0 / win 1403C4720"),
+    PSTF_FN("find resource (bar face)", kRvaFindRes, kFindResBytes, "dimmGetResObject, win 14048A380, called at 1403B277E"),
     PSTF_SYM("CGameSprite::RenderPortraitPST", kRvaRenderPortraitPst, kRenderPortraitPstBytes, "lin 5661E0 / win 1403E3760"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
     PSTF_SYM("dimmServiceFromFile", kRvaServiceFromFile, kServiceFromFileBytes, "lin 654DF0 / win 140489770"),

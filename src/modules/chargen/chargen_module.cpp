@@ -390,8 +390,10 @@ const char* Customize(int32_t id, const std::string& race, int voice) {
     ok = engine::SetPortraits(id, std::string("AMP") + face.code, std::string("WMP") + face.code) && ok;
     ok = engine::SetGender(id, static_cast<uint8_t>(r->gender)) && ok;
   }
-  if (voice)
+  if (voice) {
     for (int slot : kVoiceSlots) ok = engine::SetVoiceRef(id, slot, kVoiceText + (voice - 1) * kSoundSlots + slot) && ok;
+    ok = engine::ReloadVoice(id) && ok;
+  }
   ++g.customized;
   Log("chargen: %s (id %X) customized: look %s -> %s, voice %d -> %d%s", who.c_str(), static_cast<unsigned>(id),
       HeroOf(was_body) >= 0 ? BodyLetters(was_body).c_str() : std::to_string(was_body).c_str(), race.empty() ? "as it was" : race.c_str(), was_voice,
@@ -624,7 +626,8 @@ int __cdecl LuaWait(engine::LuaState* L) {
   return 0;
 }
 
-// PSTF_CgState([id]) -> last result, id of the last one, made so far, that creature's name text and bar face. Probe.
+// PSTF_CgState([id]) -> last result, id of the last one, made so far, that creature's name text, large portrait and
+// the file its bottom bar face is drawn from. Probe.
 int __cdecl LuaState(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, g.id));
   engine::LuaPushString(L, g.last.c_str());
@@ -632,7 +635,8 @@ int __cdecl LuaState(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.made);
   engine::LuaPushString(L, engine::OwnName(id).c_str());
   engine::LuaPushString(L, engine::LargePortrait(id).c_str());
-  return 5;
+  engine::LuaPushString(L, engine::BarFace(id).c_str());
+  return 6;
 }
 
 // PSTF_CgItems(id) -> "slot:ITM;.." of every slot, animation set, sets changed so far, cries of pain so far, the last one's file. Probe.

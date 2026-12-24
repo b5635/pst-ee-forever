@@ -315,15 +315,15 @@ hammers, clubs), Voice and Name. The portrait comes from the appearance and can'
 woman's voice. There is no "None" voice. A new character has the experience of level 3 and goes there with the record screen's Level Up.
 
 On the record screen our characters have **Customize** where the others have Biography (asked for 2026-12-24): a new appearance (with
-its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet and the paperdoll too;
-the bottom bar's face after the next load.
+its portrait and gender) and a new voice set, nothing else. The body changes at once (opcode 53), the record sheet, the paperdoll and
+the bottom bar's face too.
 
 Who may do what (asked for 2026-12-24): the Nameless One stays the host's. Host and guests can both make characters, and anyone can
 customize a made one (they are usually the guests'). Only the host's game makes a creature or a change: a guest's game sends what it wants
 as a chat line (`[PFCQ:...]` for a character, `[PFCV:...]` for a change), and the host's game makes it and announces it to everyone as its own
 (`[PFCG:...]`, `[PFCU:...]`). A character the host can't make (party full, another still on the way) is said on the host's screen only.
-Handing the new character to the guest who made it is still the host's, in the Players panel. UNTESTED in two windows: `test_play.ps1 -Only C1 -Hero`.
-UNTESTED in game: the button is found in PST's own UI.MENU by its text, which is not in this repo (log line `chargen: ... Customize ...`).
+Handing the new character to the guest who made it is still the host's, in the Players panel. Tested in two windows (`tools\mp\test_looks.ps1`,
+`test_play.ps1 -Only C1 -Hero`) and alone (`hero_customize.lua`).
 
 - Each has a sprite set per weapon (fists, axe, club, dagger, hammer), all in leather. There are numbers for chain and plate
   too, 15 per hero, but no pictures and nothing in the game picks them: we have no armour items. They are animations F200 to

@@ -261,6 +261,36 @@ std::string LargePortrait(int32_t id) {
   return s;
 }
 
+// The bottom bar's face, looked up again as the sprite's constructor does: else it stays the old one until the sprite is made anew
+// (a load, or on a guest's PC the next area), and two PCs show different faces.
+bool ReloadFace(uint64_t p, const std::string& large) {
+  static const bool ok = [] {
+    const sym::Symbol* s = Find(sym::kRvaFindRes);
+    return s && CheckSymbol(*s);
+  }();
+  if (!ok) return false;
+  alignas(8) char ref[8] = {};
+  std::memcpy(ref, large.data(), (std::min)(large.size(), sizeof ref));
+  const uint64_t res = reinterpret_cast<uint64_t(__fastcall*)(const void*, int, bool)>(Va(sym::kRvaFindRes))(ref, 0x3E8, false);
+  if (!PlausiblePtr(res)) return false;
+  const uint64_t cell = p + sym::kOffSpriteFaceCell;
+  *reinterpret_cast<uint64_t*>(cell + sym::kOffCellRes) = res;
+  std::memcpy(reinterpret_cast<void*>(cell + sym::kOffCellResRef), ref, sizeof ref);
+  *reinterpret_cast<uint16_t*>(cell + sym::kOffCellSeq) = 0;
+  *reinterpret_cast<uint16_t*>(cell + sym::kOffCellFrame) = 0;
+  *reinterpret_cast<uint64_t*>(cell + sym::kOffCellCurFrame) = 0;  // the next draw looks its frame up again
+  return true;
+}
+
+std::string BarFace(int32_t id) {
+  const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
+  std::string s;
+  if (!PlausiblePtr(p)) return s;
+  const char* c = reinterpret_cast<const char*>(p + sym::kOffSpriteFaceCell + sym::kOffCellResRef);
+  for (int i = 0; i < 8 && c[i]; ++i) s += c[i];
+  return s;
+}
+
 bool SetPortraits(int32_t id, const std::string& small, const std::string& large) {
   const uint64_t p = OwnNameAvailable() ? LookupSprite(id) : 0;
   if (!PlausiblePtr(p) || small.size() > 8 || large.size() > 8) return false;
@@ -268,6 +298,7 @@ bool SetPortraits(int32_t id, const std::string& small, const std::string& large
     char* c = reinterpret_cast<char*>(p + off);
     for (size_t i = 0; i < 8; ++i) c[i] = i < res->size() ? (*res)[i] : 0;
   }
+  if (!ReloadFace(p, large)) Log("party: %X: the bottom bar's face %s was not found, the old one stays", static_cast<unsigned>(id), large.c_str());
   return true;
 }
 

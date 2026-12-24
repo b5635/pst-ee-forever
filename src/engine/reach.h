@@ -37,5 +37,7 @@ bool SelectedWeapon(int32_t id, std::string* res, int* ability);
 std::string ItemAt(int32_t id, int slot);
 uint32_t VoiceRef(int32_t id, int slot);  // the text number in a sound slot of its voice set (SNDSLOT.IDS), 0 = none
 bool SetVoiceRef(int32_t id, int slot, uint32_t text);  // the same slot set (base stats: saved with the game); false = no such creature
+// After SetVoiceRef: the "selected" lines are loaded once and kept, so without this he answers a click in the old voice and an order in the new one.
+bool ReloadVoice(int32_t id);
 
 }  // namespace pstf::engine
