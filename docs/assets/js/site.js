@@ -1,4 +1,4 @@
-// PST:EE Forever site: before/after sliders, gallery filters, one clip playing at a time,
+// Planescape Torment Forever site: before/after sliders, gallery filters, one clip playing at a time,
 // the pop-up player, mobile menu, YouTube covers. No dependencies.
 (function () {
   'use strict';

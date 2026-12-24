@@ -1,4 +1,4 @@
-# AI Agent Workflow — PST:EE Forever
+# AI Agent Workflow — Planescape Torment Forever
 
 > **Purpose:** A repeatable, evidence-led workflow for DeepSeek Harness, Qwen, and other coding agents working in `D:\pst-ee-forever`. Use this alongside the repository's `CLAUDE.md` and `docs/ARCHITECTURE.md`. This file supplements those project rules; it does not override them.
 

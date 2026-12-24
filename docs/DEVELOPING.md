@@ -1,4 +1,4 @@
-# Developing PST Forever
+# Developing Planescape Torment Forever
 
 First-time setup, for people and for coding agents. With Claude Code, run `/setup` in the repository. With
 another agent, ask it to follow this file.

@@ -1,4 +1,4 @@
-# Translating PST Forever
+# Translating Planescape Torment Forever
 
 Every text the mod itself shows can be translated: both options windows (`pst_forever_config.exe` and the
 PST Forever panel in the game), the turn-based HUD and its messages, the attack die, save banners, the roll

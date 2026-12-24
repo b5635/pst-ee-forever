@@ -1,4 +1,4 @@
-# Planescape: Torment Enhanced Edition Forever
+# Planescape Torment Forever
 
 **Turn-based combat, real lighting, dice rolls and a bigger party for _Planescape: Torment: Enhanced Edition_.**
 
@@ -59,7 +59,7 @@ There are probably some broken stuff as I have barely tested but please make an 
 
 ### Dialogue dice rolls
 
-In vanilla, a reply that needs 13 Strength simply doesn't show up if you have 12. With PST Forever
+In vanilla, a reply that needs 13 Strength simply doesn't show up if you have 12. With Planescape Torment Forever
 those replies are listed, obscured, and clicking one opens a roll: **d20 + your ability modifier vs a
 difficulty class**. Natural 20s and natural 1s count. Win, and the reply opens up for that conversation.
 The die is a real 3D d20 that tumbles, lands and shows the total.
@@ -89,7 +89,7 @@ Fires, torches and glowing spells light the scene around them. Night is actually
 of light around braziers. Characters cast figure-shaped shadows away from torches, spells and Ignus, and
 pick up the colour of the light they stand in. Spell effects glow and bloom. The Hive-at-night fights in [this combat Short](https://www.youtube.com/shorts/_zjyLkb55OQ) show it moving: spells glowing in the dark and lighting up the street.
 
-<p align="center"><img src="docs/media/lighting_night.png" alt="The Hive at night: vanilla (flat blue tint) vs PST Forever (Ignus lighting the street)"></p>
+<p align="center"><img src="docs/media/lighting_night.png" alt="The Hive at night: vanilla (flat blue tint) vs Planescape Torment Forever (Ignus lighting the street)"></p>
 <p align="center"><img src="docs/media/lighting_spell.gif" alt="Spiritual Hammer at night, vanilla vs lit" width="900"></p>
 
 Lighting needs per-area data (height, normals, baked lights, sprite depth), so it's a separate download.
@@ -110,7 +110,7 @@ Unzip them into the game folder, next to `Torment.exe`.
 
 ### Smooth motion
 
-The engine moves everything in steps, usually 30 times a second, and many spell animations step slower than that. PST Forever
+The engine moves everything in steps, usually 30 times a second, and many spell animations step slower than that. Planescape Torment Forever
 draws the in-between pictures at your screen's frame rate: creatures walk and projectiles fly without hopping, the camera
 glides, and with the HD spell effects even the spell's own frames blend into each other. The game's timing doesn't change,
 only what you see between two steps.
@@ -153,7 +153,7 @@ other than this version, feel free to fork or make a PR.
 
 Works alongside WeiDU mods (tested with PST-UB-Reloaded).
 
-**With other UI mods:** PST Forever changes the game's menu file only in memory when the game starts, never on disk, so
+**With other UI mods:** Planescape Torment Forever changes the game's menu file only in memory when the game starts, never on disk, so
 when you install it doesn't matter.
 - **Book of Torment:** dialogue dice rolls work in all four of its dialogue styles, and the journal voice-over in its
   journal styles.
@@ -183,7 +183,7 @@ downloads you're missing. Changes apply the next time you start the game.
 It also checks GitHub for a new version once a day (or when you click Check for updates). Update now downloads the release,
 checks it and puts it in the game folder for you; close the game first. Lighting and HD art are still separate downloads.
 
-<p align="center"><img src="docs/media/options_window.png" alt="The PST Forever options window, Turn-based combat page" width="640"></p>
+<p align="center"><img src="docs/media/options_window.png" alt="The Planescape Torment Forever options window, Turn-based combat page" width="640"></p>
 
 Everything lives in `pst_forever\pst_forever.ini` if you prefer a text editor. Setting a module to `0`
 removes its hooks completely.
@@ -217,7 +217,7 @@ or ask on [Discord](https://discord.gg/AgRUs6wwVM).
 `/setup` in the repository; with Cursor or another agent, ask it to follow that guide ([`AGENTS.md`](AGENTS.md)
 points it there).
 
-PST Forever is a C++ DLL loaded through a small `version.dll` proxy. Every hook is checked byte-for-byte
+Planescape Torment Forever is a C++ DLL loaded through a small `version.dll` proxy. Every hook is checked byte-for-byte
 against the on-disk `Torment.exe` before it is installed. Game logic lives in pure functions with unit tests;
 features are also tested in the running game by Lua scripts that load a save, play out a scenario and assert
 on the result.
@@ -244,7 +244,7 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 - [EEex-Torment](https://github.com/sad0/EEex-Torment) by sad0, the EEex port for PST:EE 3.2.2.0. Its engine audit,
   struct layouts and hook notes helped us check our offsets and function names and turned up bugs on our side.
   Thanks also to Bubb for EEex and InfinityLoader, which that port builds on. We use their findings as research
-  only; no code from either project is in PST:EE Forever.
+  only; no code from either project is in Planescape Torment Forever.
 - [SadoEE](https://github.com/sad0/SadoEE), also by sad0 (MIT), a Baldur's Gate EE mod with parties of up to 32. Two
   things in our 8-member party come from it: the rule that lets a dialogue action written for six companions reach
   the 7th and 8th too, and the party check that runs before every save.
@@ -264,5 +264,5 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   modders to use ([PlanescapeTormentUI.zip](https://files.beamdog.com/files/PlanescapeTormentUI.zip)).
 - Beamdog and Black Isle for the game.
 
-PST:EE Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game
+Planescape Torment Forever is free software under the **GNU GPL v2 or later** ([COPYING](COPYING)). It contains no game
 files; you need your own copy of _Planescape: Torment: Enhanced Edition_.
