@@ -4,7 +4,7 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.4.0 - 2026-12-24
 
 ### Added
 - **Presets on the Start page.** Both options windows (`pst_forever_config.exe` and the PST Forever button in the game)
