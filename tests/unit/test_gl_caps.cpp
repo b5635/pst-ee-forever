@@ -3,6 +3,7 @@
 // Reserved word", and four first-chance access violations in ntdll below the game's CUtil::Uncompress at the start).
 #include "mini_test.h"
 
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -67,7 +68,8 @@ TEST_CASE("gl caps: every shader is #version 130 and names nothing with a word G
     const std::string ext = e.path().extension().string();
     if (!e.is_regular_file() || (ext != ".cpp" && ext != ".h")) continue;
     std::ifstream f(e.path(), std::ios::binary);
-    const std::string cpp((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    std::string cpp((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    cpp.erase(std::remove(cpp.begin(), cpp.end(), '\r'), cpp.end());  // a Windows checkout has CRLF (CI caught it)
     const std::string name = e.path().filename().string();
     for (const std::string& sh : Shaders(cpp)) {
       ++shaders;
