@@ -2,13 +2,15 @@
 
 **Turn-based combat, real lighting, dice rolls and a bigger party for _Planescape: Torment: Enhanced Edition_.**
 
+<p align="center"><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo"><img src="https://i.ytimg.com/vi/xyM3J5TQhNo/hqdefault.jpg" alt="Watch the Planescape Torment Forever video on YouTube" width="720"></a></p>
+<p align="center"><b><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">▶ Watch the video on YouTube</a></b></p>
+
 [![Website](https://img.shields.io/badge/Website-Features%20and%20comparisons-8A6D3F)](https://b5635.github.io/pst-ee-forever/)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AgRUs6wwVM)
 [![YouTube](https://img.shields.io/badge/YouTube-Watch%20the%20video-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=xyM3J5TQhNo)
-[![YouTube Short](https://img.shields.io/badge/YouTube-Watch%20the%20showcase-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/shorts/Tl6QsnAJjfI)
 [![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-D98F40?logo=nexusmods&logoColor=white)](https://www.nexusmods.com/planescapetormentenhancededition/mods/27)
 <p align="center"><img src="docs/media/tbc_fight.gif" alt="A turn-based fight in the Hive: initiative cards along the top, each character moving and attacking on its own turn" width="600"></p>
-<p align="center"><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">▶ Watch the video on YouTube</a> · <a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a> · <a href="https://www.youtube.com/shorts/daRm-AiPUEY">▶ Spell area previews</a></p>
+<p align="center"><a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a> · <a href="https://www.youtube.com/shorts/daRm-AiPUEY">▶ Spell area previews</a></p>
 
 Torment has one of the best stories in any cRPG but after playing a lot of modern games and Baldur's Gate 3 I found the game to be very... clunky. Which is why I made this: fights become turn-based, the Hive gets torch light and
 night shadows, and the stat checks hidden in dialogue become dice you can roll.
