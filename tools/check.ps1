@@ -46,6 +46,7 @@ if ($ok) {
   if ($py) {
     $quick = Get-Content (Join-Path $root 'tests\tools\quick.txt') | Where-Object { $_ -and -not $_.StartsWith('#') } |
       ForEach-Object { Join-Path $root "tests\tools\$_" }
+    $env:PATH = $callerPath  # the tests call git and other tools from the user's PATH (the clean one was for the build)
     $env:PSTF_DLL = "$build\Release\pst_forever.dll"  # the codegen guard scans this build's DLL
     Step 'tools' { & $py -m pytest @quick -q -p no:cacheprovider } | Out-Null
     Remove-Item Env:\PSTF_DLL
