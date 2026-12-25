@@ -12,6 +12,14 @@
 
 namespace pstf {
 
+// Case-blind compare of two paths (_wcsicmp is MSVC's only; the unit tests build on Linux too).
+inline bool SamePathText(const std::wstring& a, const std::wstring& b) {
+  if (a.size() != b.size()) return false;
+  for (size_t i = 0; i < a.size(); ++i)
+    if (std::towlower(a[i]) != std::towlower(b[i])) return false;
+  return true;
+}
+
 constexpr const wchar_t* kLuaSubPath = L"Planescape Torment - Enhanced Edition\\Baldur.lua";
 constexpr const wchar_t* kPstSteamAppId = L"466300";  // Planescape: Torment: Enhanced Edition on Steam
 
@@ -95,7 +103,7 @@ inline std::vector<std::wstring> BaldurLuaCandidates(const LuaLocateInput& in) {
   std::vector<std::wstring> uniq;
   for (const std::wstring& p : out) {
     bool seen = false;
-    for (const std::wstring& q : uniq) seen |= _wcsicmp(p.c_str(), q.c_str()) == 0;
+    for (const std::wstring& q : uniq) seen |= SamePathText(p, q);
     if (!seen) uniq.push_back(p);
   }
   return uniq;

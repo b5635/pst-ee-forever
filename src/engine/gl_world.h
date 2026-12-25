@@ -13,6 +13,10 @@
 #include <string>
 #include <unordered_map>
 
+#if !defined(_WIN32) && !defined(__stdcall)
+#define __stdcall  // the unit tests build on Linux too (docs/TEST_GAPS.md row 6); x64 Windows has one calling convention
+#endif
+
 namespace pstf::lighting { struct BamShadow; }
 namespace pstf::engine {
 

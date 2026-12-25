@@ -61,8 +61,7 @@ TEST_CASE("lua locate: Proton prefix from the game folder and from Wine's enviro
   // the game folder's library and ~/.local/share/Steam name the same prefix (case aside): listed once
   int same = 0;
   for (const std::wstring& p : c)
-    same += _wcsicmp(p.c_str(), (L"Z:\\home\\u\\.local\\share\\Steam\\steamapps\\compatdata\\466300\\pfx\\drive_c\\users\\steamuser" +
-                                 kTail).c_str()) == 0;
+    same += SamePathText(p, L"Z:\\home\\u\\.local\\share\\Steam\\steamapps\\compatdata\\466300\\pfx\\drive_c\\users\\steamuser" + kTail);
   CHECK(same == 1);
   CHECK(CompatDataOf(in.game_dir) == L"Z:\\home\\u\\.local\\share\\Steam\\SteamApps\\compatdata");
   CHECK(CompatDataOf(L"C:\\GOG Games\\PST") == L"");

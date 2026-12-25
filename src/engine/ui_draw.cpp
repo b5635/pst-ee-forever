@@ -77,9 +77,9 @@ void main() {
     gl_FragColor = vec4(c.rgb, c.a * u_alpha);
     return;
   }
-  vec2 half = u_rect.zw * 0.5;
-  vec2 p = gl_FragCoord.xy - (u_rect.xy + half);
-  float d = box(p, half, min(u_rad, min(half.x, half.y)));
+  vec2 hsz = u_rect.zw * 0.5;  // not `half`: a reserved word, strict compilers refuse the shader (gl_caps.h)
+  vec2 p = gl_FragCoord.xy - (u_rect.xy + hsz);
+  float d = box(p, hsz, min(u_rad, min(hsz.x, hsz.y)));
   float inside = clamp(0.5 - d, 0.0, 1.0);
   vec2 t = clamp((gl_FragCoord.xy - u_rect.xy) / u_rect.zw, 0.0, 1.0);
   vec4 col;

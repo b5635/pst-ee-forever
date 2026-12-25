@@ -40,3 +40,29 @@ jobs:
         run: |
           python -m pip install --quiet -r tests/tools/requirements.txt
           python -m pytest tests/tools -q -p no:cacheprovider -rs
+
+  # Linux (docs/TEST_GAPS.md rows 5 and 7): the unit tests that build with g++ (CMakeLists.txt leaves out what reads
+  # files through Win32), and the tool tests on an LF checkout, where the Windows job has CRLF: a test that compares a
+  # file's bytes on one of them only fails on the other.
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the unit tests
+        run: |
+          cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux -j 4
+
+      - name: Unit tests
+        run: build-linux/pstf_tests
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tool tests
+        run: |
+          python -m pip install --quiet -r tests/tools/requirements.txt
+          python -m pytest tests/tools -q -p no:cacheprovider -rs
