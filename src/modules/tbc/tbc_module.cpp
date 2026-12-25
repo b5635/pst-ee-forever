@@ -2268,6 +2268,7 @@ bool UseManeuver(int32_t id, AiMove m) {
         engine::DropPath(id);
         QueueSound("PFSNDBLK");
         AddFx(State::FxKind::Shield, id);
+        g.guards[id].StartFlourish();  // a half swing and straight back (GuardUpdate)
         SayOver(id, Tx(T::tbc_block));
       }
       break;
@@ -2484,14 +2485,14 @@ void GuardUpdate(int32_t id) {
     case GuardDo::Start: {
       const int len = engine::PoseSwing(id, sym::kSeqAttack, 0, true);
       if (len <= 0) {  // not a PST character animation: no pose
-        p.phase = GuardPose::Phase::None;
+        p.phase = GuardPose::Phase::None, p.flourish = false;
         break;
       }
       p.cycle = engine::AnimCycle(id), p.hp = hp;
       p.Tick(len);
       ++g.ms.guards;
-      CLog("MOVE", Name(id) + " raises its guard (swing held at frame " + std::to_string(p.Mid()) + " of " +
-                       std::to_string(len) + ")");
+      CLog("MOVE", Name(id) + (p.flourish ? " takes its guard (swing to frame " : " raises its guard (swing held at frame ") +
+                       std::to_string(p.Mid()) + " of " + std::to_string(len) + (p.flourish ? " and back)" : ")"));
       break;
     }
     case GuardDo::Hold: {
@@ -6748,7 +6749,7 @@ int __cdecl LuaMoveStats(engine::LuaState* L) {
   return 1;
 }
 // PSTF_Guard(id) -> "phase frame len ward raised dropped lowered": Block's guard pose of the creature (phase 0 none,
-// 1 raising, 2 held; the frame it shows of its attack cycle of len frames), 1 if its ward is drawn, and the counters since
+// 1 raising, 2 held, 3 going back down: the flourish of taking Block; the frame it shows of its attack cycle of len frames), 1 if its ward is drawn, and the counters since
 // install (guards raised, dropped by a hit or an order, lowered when the block ended).
 int __cdecl LuaGuard(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));

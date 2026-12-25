@@ -294,6 +294,7 @@ struct PronePose {
 // --- guard pose (Block): attacked while it blocks, a creature starts its attack swing, stops half way and holds
 // that frame until its block ends (no stacks left, or its own turn). A hit that gets through, or damage, drops the
 // pose: the engine's pain (or death) plays; the next swing at it raises the guard again. engine::PoseSwing.
+// Taking Block in its own turn plays the flourish: the swing to half way and straight back (StartFlourish).
 struct GuardSeen {
   bool blocking = false;  // it has block stacks
   bool own_turn = false;  // its own turn (the stacks go at its turn start)
@@ -310,13 +311,17 @@ enum class GuardDo : uint8_t {
   Drop,   // leave the animation to the engine (its pain, death, knock-down or a new order)
 };
 struct GuardPose {
-  enum class Phase : uint8_t { None, Raising, Held } phase = Phase::None;
+  enum class Phase : uint8_t { None, Raising, Held, Lowering } phase = Phase::None;
   uint32_t ticks = 0;
+  uint32_t lower_at = 0;       // Lowering: the tick it turned back
+  bool flourish = false;       // the swing goes back down at half way (Block taken), not held
+  bool started = false;        // flourish: its sequence has been set
   int len = 0;                 // the attack cycle's frames (0 until known)
   int cycle = -1;              // the animation's cycle word for the swing (engine::AnimCycle after the start)
   int hp = -1;                 // hit points at the last tick (hurt = less)
   bool wait_swing_end = false; // dropped by a hit: the same swing does not raise the guard again
   static constexpr int kTicksPerFrame = 1;
+  static constexpr uint32_t kFlourishWaitTicks = 15;  // half a second for it to stand still, else no flourish
   bool On() const { return phase != Phase::None; }
   // Half way through the swing (frame 5 of 10).
   int Mid() const { return (len > 0 ? len : 1) / 2; }
@@ -325,19 +330,46 @@ struct GuardPose {
     switch (phase) {
       case Phase::Raising: return std::min(static_cast<int>(ticks) / kTicksPerFrame, Mid());
       case Phase::Held: return Mid();
+      case Phase::Lowering: return std::max(0, Mid() - static_cast<int>(ticks - lower_at) / kTicksPerFrame);
       default: return -1;
     }
   }
+  // The flourish is back at frame 0 (shown): it ends at the next Step.
+  bool FlourishDone() const { return phase == Phase::Lowering && Mid() - static_cast<int>(ticks - lower_at) / kTicksPerFrame < 0; }
   void Tick(int frames) {
     if (frames > 0) len = frames;
     ++ticks;
-    if (phase == Phase::Raising && len > 0 && static_cast<int>(ticks) / kTicksPerFrame >= Mid()) phase = Phase::Held;
+    if (phase == Phase::Raising && len > 0 && static_cast<int>(ticks) / kTicksPerFrame >= Mid())
+      phase = flourish ? Phase::Lowering : Phase::Held, lower_at = ticks;
+  }
+  // Block taken in its own turn: the swing to half way and straight back down.
+  void StartFlourish() {
+    phase = Phase::Raising, ticks = 0, len = 0, cycle = -1, flourish = true, started = false, wait_swing_end = false;
   }
   GuardDo Step(const GuardSeen& s) {
+    if (flourish && On()) {  // its own turn: blocking, own turn and attacks do not matter
+      if (!started && !s.idle && !s.lying && !s.hurt) {  // still stopping its walk or swing: waits a little for it
+        if (++ticks > kFlourishWaitTicks) phase = Phase::None, flourish = false;
+        return GuardDo::None;
+      }
+      if (s.lying || s.hurt || !s.idle) {
+        phase = Phase::None, flourish = false;
+        return GuardDo::Drop;
+      }
+      if (!started) {
+        started = true, ticks = 0;
+        return GuardDo::Start;
+      }
+      if (FlourishDone()) {
+        phase = Phase::None, flourish = false;
+        return GuardDo::End;
+      }
+      return GuardDo::Hold;
+    }
     if (!On()) {
       if (!s.attacked) wait_swing_end = false;
       if (s.blocking && !s.own_turn && !s.lying && s.attacked && s.idle && !s.hurt && !wait_swing_end) {
-        phase = Phase::Raising, ticks = 0, len = 0, cycle = -1;
+        phase = Phase::Raising, ticks = 0, len = 0, cycle = -1, flourish = false;
         return GuardDo::Start;
       }
       return GuardDo::None;

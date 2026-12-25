@@ -455,8 +455,69 @@ TEST_CASE("tbc guard pose: a hit through the guard drops it (the engine's pain),
   CHECK(StandingSequence(7) && StandingSequence(9) && !StandingSequence(4) && !StandingSequence(0) && !StandingSequence(10));
 }
 
+TEST_CASE("tbc guard pose: Block taken in its own turn swings to half way and straight back") {
+  GuardPose p;
+  p.StartFlourish();
+  GuardSeen own = Seen(true, false);
+  own.own_turn = true;  // its own turn and its stacks do not end the flourish
+  CHECK(p.Step(own) == GuardDo::Start);
+  p.Tick(10);
+  std::vector<int> frames;
+  int steps = 0;
+  for (;;) {
+    const GuardDo d = p.Step(own);
+    if (d == GuardDo::End) break;
+    CHECK(d == GuardDo::Hold);
+    frames.push_back(p.Frame());
+    p.Tick(10);
+    if (++steps > 40) break;
+  }
+  CHECK(!p.On());
+  // up to frame 5 (half of 10), once, and back down to 0
+  CHECK(!frames.empty() && frames.back() == 0);
+  int peak = 0, at = -1;
+  for (int k = 0; k < static_cast<int>(frames.size()); ++k)
+    if (frames[k] > peak) peak = frames[k], at = k;
+  CHECK(peak == 5);
+  for (int k = 1; k < static_cast<int>(frames.size()); ++k) {
+    if (k <= at) CHECK(frames[k] >= frames[k - 1]);
+    else CHECK(frames[k] <= frames[k - 1]);
+  }
+  CHECK(steps < 14);  // quick: about 10 ticks
+  // still stopping its walk: it waits a little, then gives up
+  GuardPose w;
+  w.StartFlourish();
+  GuardSeen walking = own;
+  walking.idle = false;
+  CHECK(w.Step(walking) == GuardDo::None);
+  CHECK(w.On());
+  CHECK(w.Step(own) == GuardDo::Start);
+  GuardPose never;
+  never.StartFlourish();
+  for (int k = 0; k < 20; ++k) never.Step(walking);
+  CHECK(!never.On());
+  // hit during the flourish: the engine's pain
+  GuardPose h;
+  h.StartFlourish();
+  CHECK(h.Step(own) == GuardDo::Start);
+  h.Tick(10);
+  GuardSeen hurt = own;
+  hurt.hurt = true;
+  CHECK(h.Step(hurt) == GuardDo::Drop);
+  CHECK(!h.On());
+}
+
 // --- Block: the look (block_fx.h) ---
-TEST_CASE("tbc block fx: soft warm strips, nothing before or after each effect's life") {
+namespace {
+float RimBright(const std::vector<Glow>& v) {  // the rim's bright core, at its brightest
+  float a = 0;
+  for (const Glow& q : v)
+    if (q.bgr == kBlockGold && q.half_width < 1.5f && q.half_width > 0.85f) a = std::max(a, q.alpha);
+  return a;
+}
+}  // namespace
+
+TEST_CASE("tbc block fx: a warm shell round the whole creature, nothing before or after each effect's life") {
   std::vector<Glow> none;
   BlockRaiseFx(5u, -1.0, 100, 200, &none);
   BlockRaiseFx(5u, kBlockRaiseMs, 100, 200, &none);
@@ -464,64 +525,54 @@ TEST_CASE("tbc block fx: soft warm strips, nothing before or after each effect's
   BlockDeflectFx(5u, kBlockDeflectMs, 100, 200, 0.0, &none);
   BlockWardFx(100.0, 0.0, 100, 200, &none);
   CHECK(none.empty());
-  for (double ms : {40.0, 280.0, 500.0, 700.0}) {
+  for (double ms : {30.0, 200.0, 400.0, 650.0}) {
     std::vector<Glow> v;
     BlockRaiseFx(5u, ms, 100, 200, &v);
     CHECK(!v.empty());
     for (const Glow& q : v) {
       CHECK(WarmColour(q.bgr));
       CHECK(q.alpha > 0 && q.alpha <= 1.0f);
-      CHECK(q.half_width >= 0.7f && q.half_width <= 8.5f);
-      CHECK(q.x1 > 40 && q.x1 < 160 && q.y1 > 110 && q.y1 < 240);  // round the creature, chest to feet
+      CHECK(q.half_width >= 0.7f && q.half_width <= 11.0f);
+      CHECK(q.x1 > 55 && q.x1 < 145 && q.y1 > 100 && q.y1 < 210);
     }
   }
   std::vector<Glow> w;
   BlockWardFx(1000.0, 1.0, 100, 200, &w);
   CHECK(!w.empty());
-  float top = 1e9f, bottom = -1e9f;
+  float top = 1e9f, bottom = -1e9f, left = 1e9f, right = -1e9f;
   for (const Glow& q : w) {
     CHECK(WarmColour(q.bgr));
-    top = std::min(top, q.y1), bottom = std::max(bottom, q.y1);
+    top = std::min(top, q.y1), bottom = std::max(bottom, q.y1), left = std::min(left, q.x1), right = std::max(right, q.x1);
   }
-  CHECK(bottom < 200 - kWardLift + 14 && top > 200 - kWardLift - 14);  // a ring at the chest, not at the feet
+  CHECK(top < 200 - 85 && bottom > 200 - 6);  // from the feet to over the head
+  CHECK(left < 100 - 28 && right > 100 + 28);
+  CHECK(bottom - top > (right - left) * 1.15f);  // taller than wide
 }
 
-TEST_CASE("tbc block fx: the raise settles on the held ward, the ward breathes and fades") {
-  // brightness of the ring's front core at the end of the raise vs the ward's first frame: no jump
-  const auto front = [](const std::vector<Glow>& v) {
-    float a = 0;
-    for (const Glow& q : v)
-      if (q.bgr == kBlockIvory && q.half_width < 1.5f) a = std::max(a, q.alpha);
-    return a;
-  };
+TEST_CASE("tbc block fx: the raise grows, flashes and settles on the held ward, which breathes and fades") {
   std::vector<Glow> r, w;
   BlockRaiseFx(9u, kBlockRaiseMs - 1.0, 0, 0, &r);
   BlockWardFx(0.0, 1.0, 0, 0, &w);
-  CHECK(std::fabs(front(r) - front(w)) < 0.06f);
-  // the flare: brighter than the held ward
+  CHECK(std::fabs(RimBright(r) - RimBright(w)) < 0.12f);  // no jump (the highlights differ a little)
   std::vector<Glow> peak;
-  BlockRaiseFx(9u, kBlockRaiseMs * 0.38, 0, 0, &peak);
-  CHECK(front(peak) > front(w) * 1.6f);
-  // the front of the ring is brighter than its back
-  float fr = 0, bk = 0;
-  const float ry = static_cast<float>(kWardRx * kWardFlat), cy = static_cast<float>(-kWardLift);
-  for (const Glow& q : w) {
-    if (q.bgr != kBlockIvory || q.half_width >= 1.5f) continue;
-    const float my = 0.5f * (q.y1 + q.y2);
-    if (my > cy + 0.6f * ry) fr = std::max(fr, q.alpha);
-    if (my < cy - 0.6f * ry) bk = std::max(bk, q.alpha);
-  }
-  CHECK(fr > bk * 1.8f);
-  // half faded = about half as bright
+  BlockRaiseFx(9u, kBlockRaiseMs * 0.30, 0, 0, &peak);
+  CHECK(RimBright(peak) > RimBright(w) * 1.5f);
+  // it grows: early it is small
+  std::vector<Glow> early;
+  BlockRaiseFx(9u, 25.0, 0, 0, &early);
+  float wide = 0;
+  for (const Glow& q : early) wide = std::max(wide, std::fabs(q.x1));
+  CHECK(wide < kShellRx * 0.6);
   std::vector<Glow> half;
   BlockWardFx(0.0, 0.5, 0, 0, &half);
-  CHECK(std::fabs(front(half) - 0.5f * front(w)) < 0.03f);
+  CHECK(std::fabs(RimBright(half) - 0.5f * RimBright(w)) < 0.03f);
 }
 
 TEST_CASE("tbc block fx: a deflected blow flares and throws its sparks on the attacker's side") {
   const double east = WardAngleTowards(100, 200, 160, 200);  // the attacker stands to the right
-  CHECK(std::fabs(east) < 0.01);
-  CHECK(std::fabs(WardAngleTowards(0, 0, 0, 0) - 1.5707963) < 0.01);  // nobody known: the front
+  CHECK(std::cos(east) > 0.9);
+  CHECK(std::sin(east) < 0);  // a little above the middle (chest height)
+  CHECK(std::sin(WardAngleTowards(0, 0, 0, 0)) > 0.99);  // nobody known: the front
   std::vector<Glow> v;
   BlockDeflectFx(3u, 150.0, 100, 200, east, &v);
   CHECK(!v.empty());
@@ -529,20 +580,19 @@ TEST_CASE("tbc block fx: a deflected blow flares and throws its sparks on the at
   int n = 0;
   for (const Glow& q : v) {
     CHECK(WarmColour(q.bgr));
-    if (q.half_width < 1.0f) sx += q.x2, ++n;  // the sparks' heads (and the star)
+    if (q.half_width < 0.8f) sx += q.x2, ++n;  // the sparks' heads
   }
-  CHECK(n > 6 && sx / n > 112);  // right of the ward's centre
-  // the sparks fall: later they are lower
+  CHECK(n > 6 && sx / n > 100 + kShellRx);  // out past the shell on the right
   std::vector<Glow> early, late;
   BlockDeflectFx(3u, 80.0, 100, 200, east, &early);
   BlockDeflectFx(3u, 280.0, 100, 200, east, &late);
   const auto low = [](const std::vector<Glow>& g) {
     float y = -1e9f;
     for (const Glow& q : g)
-      if (q.half_width < 1.0f) y = std::max(y, q.y2);
+      if (q.half_width < 0.8f) y = std::max(y, q.y2);
     return y;
   };
-  CHECK(low(late) > low(early));
+  CHECK(low(late) > low(early));  // they fall
   std::vector<Glow> a, b;  // deterministic
   BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &a);
   BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &b);

@@ -7,11 +7,13 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Changed
-- **Block has a new look.** The thin rings are gone: taking Block raises a warm ring of light from the feet to the chest
-  that flares and settles, and it stays up, softly glowing, for as long as the character is still blocking. A blow that
-  the block stops makes the ring flare on the attacker's side and throws sparks that fall and cool.
-- **A blocking character guards against the blow.** When a character in the block stance is attacked, they start their
-  own swing, stop half way and hold it until the block is over. A hit that gets through plays their pain as before.
+- **Block has a new look.** The thin rings are gone: taking Block raises a shell of warm light round the whole character,
+  a faceted bubble with a glowing amber rim that flashes as it forms, and it stays up, softly glowing, for as long as the
+  character is still blocking. A blow that the block stops makes the shell flare on the attacker's side and throws
+  sparks that fall and cool.
+- **A blocking character guards against the blow.** Taking Block plays a quick half swing and back. When a character in
+  the block stance is attacked, they start their own swing, stop half way and hold it until the block is over. A hit
+  that gets through plays their pain as before.
 
 ### Fixed
 - **Characters no longer hop up a pixel after a walk.** With smooth motion on, the Nameless One and his companions were

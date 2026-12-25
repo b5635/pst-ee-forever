@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The Block maneuver's look (pure, unit-tested): soft additive strips of light (engine/soft_draw.h
-// DrawSoftSegments, add = true) in the bronze and amber of the game's own interface, not thin lines.
-// Area px, y down; a creature's feet at x,y. The creature's facing is not known here, so the ward is a ring
-// round the body at chest height (seen at the isometric angle: the front half bright, the back half faint),
-// and a deflected blow flares on the side its attacker stands.
+// The Block maneuver's look (pure, unit-tested): a shell of light round the whole creature, like a faceted bubble
+// (ten flat sides, a thin glowing amber rim, a faint warm glow just inside it that fades towards the middle, so the
+// creature shows through), drawn as soft additive strips (engine/soft_draw.h DrawSoftSegments, add = true) in the
+// bronze and amber of the game's own interface. Area px, y down; a creature's feet at x,y.
 //
-//   Raise    Block is taken: a ring of light rises from the feet to the chest, flares and settles; a ripple on
-//            the floor; a few motes drift up (kBlockRaiseMs).
-//   Ward     while the creature still has block stacks: the ring breathes faintly, four glints travel slowly
-//            round it; it fades in after the raise and out when the stacks are gone (kWardFadeMs).
-//   Deflect  a blow stopped by the block: the ring flares on the attacker's side, a star of light at the point
-//            of contact and hot sparks that fly out, fall and cool from white to orange (kBlockDeflectMs).
+//   Raise    Block is taken: the shell grows out of the creature's chest to its full size with a bright flash of
+//            its rim and a highlight that runs once round it, then settles (kBlockRaiseMs).
+//   Ward     while the creature still has block stacks: the shell stays up, breathing faintly; a soft highlight
+//            travels slowly round its rim and its corners glint; it fades in after the raise and out when the stacks
+//            are gone (kWardFadeMs).
+//   Deflect  a blow stopped by the block: the shell pulses, its rim flares on the attacker's side, a star of light
+//            at the point of contact and hot sparks that fly out, fall and cool from white to orange (kBlockDeflectMs).
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -26,16 +26,17 @@ struct Glow {
   float half_width;      // area px
 };
 
-constexpr double kBlockRaiseMs = 750.0;
+constexpr double kBlockRaiseMs = 700.0;
 constexpr double kBlockDeflectMs = 560.0;
 constexpr double kWardFadeMs = 350.0;
-constexpr double kWardLift = 40.0;    // the ring's height over the feet (chest)
-constexpr double kWardRx = 18.0;      // its half width
-constexpr double kWardFlat = 0.42;    // ry = rx * this (a horizontal ring seen from above)
-constexpr double kWardAlpha = 0.42;   // the ward's brightness while held (the raise settles on it)
+constexpr double kShellLift = 44.0;  // the shell's centre over the feet
+constexpr double kShellRx = 34.0;    // its half width
+constexpr double kShellRy = 47.0;    // its half height (from just under the feet to over the head)
+constexpr int kShellSides = 10;
+constexpr double kWardAlpha = 0.50;  // the rim's brightness while held (the raise settles on it)
 
 constexpr uint32_t kBlockAmber = 0x3C96E6;  // R 230 G 150 B 60: the glow
-constexpr uint32_t kBlockIvory = 0xC4ECFF;  // R 255 G 236 B 196: the bright core
+constexpr uint32_t kBlockGold = 0x8CD2FF;   // R 255 G 210 B 140: the rim's bright core
 constexpr uint32_t kSparkHot = 0xC8F0FF;    // R 255 G 240 B 200
 constexpr uint32_t kSparkCool = 0x1E78FF;   // R 255 G 120 B 30
 
@@ -66,48 +67,66 @@ inline void Add(std::vector<Glow>* out, double x1, double y1, double x2, double 
 }
 // A strip of a joined line: DrawSoftSegments runs each strip half its width past both ends (no gaps at the joints), which
 // in the additive blend would bead the line with bright dots; shortened by that much, the strips just meet.
+// `keep` 0..1 of that overhang stays (at a corner the strips meet at an angle and need a little of it).
 inline void AddJoined(std::vector<Glow>* out, double x1, double y1, double x2, double y2, uint32_t bgr, double alpha,
-                      double hw) {
+                      double hw, double keep = 0.0) {
   const double dx = x2 - x1, dy = y2 - y1, len = std::sqrt(dx * dx + dy * dy);
-  const double cut = std::min(0.5 * hw, 0.45 * len);
+  const double cut = std::min(0.5 * hw * (1.0 - keep), 0.45 * len);
   if (len > 1e-6) {
     const double ux = dx / len * cut, uy = dy / len * cut;
     x1 += ux, y1 += uy, x2 -= ux, y2 -= uy;
   }
   Add(out, x1, y1, x2, y2, bgr, alpha, hw);
 }
-// How much of the ring at angle a (screen angle, y down) faces the viewer: 1 in front (below the centre), ~0.3 behind.
-inline double FrontLight(double a) { return 0.30 + 0.70 * (0.5 + 0.5 * std::sin(a)); }
+// How close angle a is to angle b, 1 at b, 0 from `width` radians away (smooth).
+inline double Near(double a, double b, double width) {
+  const double d = std::fabs(std::remainder(a - b, 2 * kPi));
+  double f = Clamp01(1.0 - d / width);
+  return f * f * (3 - 2 * f);
+}
+// The shell's corner k (flat top and bottom), scaled by `scale` round its centre.
+inline void Corner(double cx, double cy, double scale, int k, double* x, double* y) {
+  const double a = kPi / kShellSides + 2 * kPi * k / kShellSides;
+  *x = cx + kShellRx * scale * std::cos(a);
+  *y = cy + kShellRy * scale * std::sin(a);
+}
 }  // namespace block_detail
 
-// The ring: a soft amber glow under a thin ivory core, its front half brighter. `flare_at` (radians, or < -9 for
-// none) brightens and widens the arc round that angle by `flare` (0..1). `spin` turns the four glints.
-inline void WardRing(double cx, double cy, double rx, double alpha, double spin, double flare_at, double flare,
-                     std::vector<Glow>* out, int n = 40) {
+// The shell round centre cx,cy at `scale` (1 = full size). `alpha` = the rim's brightness. `hl_at` (radians, or < -9
+// for none) = a highlight on the rim round that angle, `hl` 0..1 its strength, `hl_width` its reach (radians).
+// `glint` 0..1: the corners sparkle (each its own phase, `t` seconds).
+inline void Shell(double cx, double cy, double scale, double alpha, double hl_at, double hl, double hl_width, double glint,
+                  double t, std::vector<Glow>* out) {
   using namespace block_detail;
-  if (alpha <= 0.004 || rx <= 0.5) return;
-  const double ry = rx * kWardFlat;
-  for (int i = 0; i < n; ++i) {
-    const double a0 = 2 * kPi * i / n, a1 = 2 * kPi * (i + 1) / n, am = 0.5 * (a0 + a1);
-    double f = 0;
-    if (flare_at > -9) {
-      double d = std::fabs(std::remainder(am - flare_at, 2 * kPi));
-      f = flare * Clamp01(1.0 - d / 1.1);
-      f *= f * (3 - 2 * f);
+  if (alpha <= 0.004 || scale <= 0.02) return;
+  for (int k = 0; k < kShellSides; ++k) {
+    double x0, y0, x1, y1;
+    Corner(cx, cy, scale, k, &x0, &y0);
+    Corner(cx, cy, scale, k + 1, &x1, &y1);
+    const double am = 2 * kPi * (k + 1) / kShellSides;  // the side's middle
+    const double h = hl_at > -9 ? hl * Near(am, hl_at, hl_width) : 0.0;
+    // the sides are a little brighter than the top and bottom (a curved shell seen edge-on there)
+    const double side = 0.8 + 0.2 * std::fabs(std::cos(am));
+    const double k1 = alpha * side;
+    AddJoined(out, x0, y0, x1, y1, kBlockAmber, k1 * (0.38 + 0.5 * h), 3.4 + 2.5 * h, 0.5);
+    AddJoined(out, x0, y0, x1, y1, kBlockGold, k1 * (0.80 + 0.6 * h), 0.9 + 0.5 * h, 0.5);
+    // the warm glow inside the rim, fading towards the middle: wide faint strips nearer the centre
+    static const double kIn[3] = {0.10, 0.25, 0.43}, kInAlpha[3] = {0.16, 0.09, 0.05}, kInWidth[3] = {4.5, 7.0, 10.0};
+    for (int layer = 0; layer < 3; ++layer) {
+      const double s = 1.0 - kIn[layer];
+      const double ix0 = cx + (x0 - cx) * s, iy0 = cy + (y0 - cy) * s, ix1 = cx + (x1 - cx) * s, iy1 = cy + (y1 - cy) * s;
+      AddJoined(out, ix0, iy0, ix1, iy1, kBlockAmber, k1 * kInAlpha[layer] * (1.0 + h), kInWidth[layer] * scale);
     }
-    const double k = alpha * FrontLight(am);
-    const double x0 = cx + rx * std::cos(a0), y0 = cy + ry * std::sin(a0);
-    const double x1 = cx + rx * std::cos(a1), y1 = cy + ry * std::sin(a1);
-    AddJoined(out, x0, y0, x1, y1, kBlockAmber, k * (0.34 + 0.5 * f), 4.5 + 3.5 * f);
-    AddJoined(out, x0, y0, x1, y1, kBlockIvory, k * (0.85 + 0.6 * f), 1.1 + 0.6 * f);
   }
-  for (int q = 0; q < 4; ++q) {  // four glints that travel round the ring: short bright dashes along it
-    const double a = spin + q * kPi / 2, h = 0.16;
-    const double k = alpha * FrontLight(a);
-    const double xa = cx + rx * std::cos(a - h), ya = cy + ry * std::sin(a - h);
-    const double xb = cx + rx * std::cos(a + h), yb = cy + ry * std::sin(a + h);
-    Add(out, xa, ya, xb, yb, kBlockAmber, k * 0.45, 3.2);
-    Add(out, xa, ya, xb, yb, kBlockIvory, k * 0.75, 1.7);
+  if (glint <= 0.004) return;
+  for (int k = 0; k < kShellSides; ++k) {  // the corners glint: a little cross of light each, now and then
+    double x, y;
+    Corner(cx, cy, scale, k, &x, &y);
+    const double ph = std::sin(t * (1.3 + 0.4 * Hash01(7u, k, 1)) * 2 * kPi + 6.0 * Hash01(7u, k, 2));
+    const double g = glint * alpha * Clamp01(ph * 1.6 - 0.6);
+    if (g <= 0.004) continue;
+    Add(out, x - 2.2, y, x + 2.2, y, kBlockGold, g, 0.8);
+    Add(out, x, y - 2.2, x, y + 2.2, kBlockGold, g, 0.8);
   }
 }
 
@@ -115,51 +134,34 @@ inline void WardRing(double cx, double cy, double rx, double alpha, double spin,
 inline double WardBreath(double ms) { return kWardAlpha * (0.86 + 0.14 * std::cos(ms / 1600.0 * 2 * block_detail::kPi)); }
 
 // Raise: x,y = the feet.
-inline void BlockRaiseFx(uint32_t seed, double ms, double x, double y, std::vector<Glow>* out) {
+inline void BlockRaiseFx(uint32_t /*seed*/, double ms, double x, double y, std::vector<Glow>* out) {
   using namespace block_detail;
   const double u = ms / kBlockRaiseMs;
   if (u <= 0 || u >= 1) return;
-  // The ring rises from the feet to the chest in the first 40 %, widening; a flare at its top, then it settles
-  // on the ward's own brightness (the ward takes over at the end with no jump).
-  const double up = EaseOut(u / 0.4);
-  const double rx = kWardRx * (0.55 + 0.45 * up);
-  const double flash = std::exp(-std::pow((u - 0.38) / 0.12, 2.0));
-  const double in = Clamp01(u / 0.08);
+  // grows out of the chest in the first 35 %, a little past full size, and back
+  const double g = EaseOut(u / 0.35);
+  const double scale = 0.25 + 0.75 * g + 0.06 * std::sin(kPi * Clamp01((u - 0.2) / 0.4));
+  const double flash = std::exp(-std::pow((u - 0.30) / 0.11, 2.0));
+  const double in = Clamp01(u / 0.06);
   const double alpha = in * (kWardAlpha + (1.0 - kWardAlpha) * flash);
-  WardRing(x, y - kWardLift * up, rx, alpha, u * 1.4, -kPi / 2 + 2 * kPi * u, 0.6 * flash, out);
-  // a ripple on the floor: only its front half (the back half would cross the legs)
-  const double fr = 10.0 + 22.0 * EaseOut(u), fa = 0.55 * (1.0 - u) * in;
-  for (int i = 0; i < 16; ++i) {
-    const double a0 = kPi * i / 16, a1 = kPi * (i + 1) / 16;
-    const double x0 = x + fr * std::cos(a0), y0 = y + fr * 0.75 * std::sin(a0);
-    const double x1 = x + fr * std::cos(a1), y1 = y + fr * 0.75 * std::sin(a1);
-    AddJoined(out, x0, y0, x1, y1, kBlockAmber, fa * 0.6, 3.5);
-    AddJoined(out, x0, y0, x1, y1, kBlockIvory, fa * 0.7, 0.9);
-  }
-  // motes: short streaks drifting up from the ring
-  for (int i = 0; i < 7; ++i) {
-    const double t0 = 0.25 + 0.3 * Hash01(seed, i, 1), v = (u - t0) / (1.0 - t0);
-    if (v <= 0 || v >= 1) continue;
-    const double a = 2 * kPi * Hash01(seed, i, 2);
-    const double mx = x + kWardRx * std::cos(a) * (0.9 + 0.2 * Hash01(seed, i, 3));
-    const double my = y - kWardLift + kWardRx * kWardFlat * std::sin(a) - (14.0 + 16.0 * Hash01(seed, i, 4)) * v;
-    const double k = std::sin(kPi * v) * FrontLight(a);
-    Add(out, mx, my, mx, my - 3.5, kBlockAmber, k * 0.5, 2.6);
-    Add(out, mx, my, mx, my - 3.5, kBlockIvory, k * 0.9, 0.8);
-  }
+  // a highlight runs once round the rim (from the top, clockwise), gone by the end
+  const double hl = 0.9 * Clamp01(1.0 - u / 0.85);
+  Shell(x, y - kShellLift, scale, alpha, -kPi / 2 + 2 * kPi * EaseOut(u / 0.85), hl, 1.2, 0.0, 0.0, out);
 }
 
-// The held ward: `ms` since the raise ended (the breath; the glints go on from where the raise left them),
-// `fade` 0..1 (in and out).
+// The held ward: `ms` since the raise ended, `fade` 0..1 (in and out).
 inline void BlockWardFx(double ms, double fade, double x, double y, std::vector<Glow>* out) {
-  WardRing(x, y - kWardLift, kWardRx, WardBreath(ms) * block_detail::Clamp01(fade), 1.4 + ms / 1000.0 * 0.9, -10, 0, out);
+  using namespace block_detail;
+  const double t = ms / 1000.0;
+  Shell(x, y - kShellLift, 1.0, WardBreath(ms) * Clamp01(fade), -kPi / 2 + t * 1.1, 0.35, 1.3, 0.55, t, out);
 }
 
-// The ring angle that faces a point (an attacker at ax,ay; the feet at x,y): the near side of the ring.
+// The rim angle that faces a point (an attacker at ax,ay; the feet at x,y): the near side of the shell, at chest height.
 inline double WardAngleTowards(double x, double y, double ax, double ay) {
   const double dx = ax - x, dy = (ay - y) / 0.75;  // the floor is seen at 3/4: undo it for the direction
   if (std::fabs(dx) < 1e-6 && std::fabs(dy) < 1e-6) return block_detail::kPi / 2;  // nobody known: the front
-  return std::atan2(dy, dx);
+  const double a = std::atan2(dy, dx);
+  return std::atan2(0.45 * std::sin(a) - 0.25, std::cos(a));
 }
 
 // Deflect: x,y = the feet, `towards` = WardAngleTowards(attacker).
@@ -167,12 +169,12 @@ inline void BlockDeflectFx(uint32_t seed, double ms, double x, double y, double 
   using namespace block_detail;
   const double u = ms / kBlockDeflectMs;
   if (u <= 0 || u >= 1) return;
-  const double cy = y - kWardLift, ry = kWardRx * kWardFlat;
-  const double px = x + kWardRx * std::cos(towards), py = cy + ry * std::sin(towards);
-  // the ring flares on that side (over the held ward, which goes on under it)
+  const double cy = y - kShellLift;
+  const double px = x + kShellRx * std::cos(towards), py = cy + kShellRy * std::sin(towards);
+  // the shell pulses (over the held ward, which goes on under it), brightest on that side
   const double flare = std::exp(-u * 5.0);
-  WardRing(x, cy, kWardRx, 0.55 * flare, 0, towards, 1.0, out);
-  // a star of light where the blow met the ward
+  Shell(x, cy, 1.0 + 0.05 * flare, 0.45 * flare, towards, 1.0, 1.0, 0.0, 0.0, out);
+  // a star of light where the blow met the shell
   const double star = Clamp01(1.0 - u / 0.35);
   if (star > 0) {
     const double len = 4.0 + 11.0 * star;
@@ -183,17 +185,16 @@ inline void BlockDeflectFx(uint32_t seed, double ms, double x, double y, double 
       Add(out, px - c, py - s, px + c, py + s, kSparkHot, star, 1.0);
     }
   }
-  // sparks: out from the body on that side, spread ±70 degrees, falling, cooling, each a short streak
-  const double ox = std::cos(towards), oy = std::sin(towards) * 0.75;
-  const double base = std::atan2(oy - 0.35, ox);  // thrown a little upward
+  // sparks: out from the shell on that side, spread ±70 degrees, thrown a little upward, falling and cooling
+  const double base = std::atan2(std::sin(towards) - 0.35, std::cos(towards));
   for (int i = 0; i < 12; ++i) {
     const double life = 0.55 + 0.45 * Hash01(seed, i, 1);
     const double v = u / life;
     if (v >= 1) continue;
     const double a = base + (Hash01(seed, i, 2) - 0.5) * 2.4;
     const double sp = 70.0 + 90.0 * Hash01(seed, i, 3);  // px/s
-    const auto pos = [&](double t, double* sx, double* sy) {
-      const double s = t * kBlockDeflectMs / 1000.0;  // seconds
+    const auto pos = [&](double tt, double* sx, double* sy) {
+      const double s = tt * kBlockDeflectMs / 1000.0;  // seconds
       *sx = px + std::cos(a) * sp * s;
       *sy = py + std::sin(a) * sp * s + 0.5 * 260.0 * s * s;  // gravity
     };
