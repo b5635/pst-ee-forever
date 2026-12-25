@@ -62,6 +62,7 @@ $lightdir = Join-Path $data 'assets\lighting'
 New-Item -ItemType Directory -Force $lightdir | Out-Null
 Copy-Item (Join-Path $root 'data\arealights.tsv') $lightdir -Force  # hand area lights (lighting module)
 if (Test-Path (Join-Path $root 'data\animlights.tsv')) { Copy-Item (Join-Path $root 'data\animlights.tsv') $lightdir -Force }  # area animations that light (lighting module)
+Copy-Item (Join-Path $root 'data\fog.tsv') $lightdir -Force  # haze and ground fog per area (lighting module)
 $dice = Join-Path $data 'assets\dice'
 New-Item -ItemType Directory -Force $dice | Out-Null
 Copy-Item (Join-Path $root 'data\d20_numbers.bin') $dice -Force  # real-time d20 number atlas (tools/make_dice_bams.py)

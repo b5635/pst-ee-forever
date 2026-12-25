@@ -164,6 +164,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Installing tools is allowed (debuggers, analyzers, Python packages): ask nothing, note them here.
   Installed: WinDbg + `cdb` (`winget install Microsoft.WinDbg`; `%LOCALAPPDATA%\Microsoft\WindowsApps\cdbX64.exe`).
   Also ffmpeg (`C:\ffmpeg\bin`, Gyan full build) and gifski 1.34 (copied there from the GitHub release; winget's MSI hangs).
+  g++ and CMake are in WSL's Ubuntu (`wsl -d Ubuntu -u root`): the Linux CI build runs there; build in `/var/tmp`, its `/tmp` is wiped.
   PyAudioWPatch (`python -m pip install --user PyAudioWPatch`; run `tools/audio_loop.py` with `python -P`, not `-I`: user site).
 - README media: `tools\record.ps1 -Out build\rec\X.mp4 -Width 1920 -Launch @{Save=..; Lua=..; Env=@{..}; Until=..}` records the
   screen with ffmpeg ddagrab while launch.ps1 runs (ffmpeg starts at `autoload: world ready`: the full-screen switch kills
@@ -376,6 +377,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_CenterAt`, `PSTF_ClickObject(id, x, y)` (the region's own OnActionButton: the party walks in, the engine changes the area;
   ids/points from `PSTF_Regions()`; Hive 126 `to0402` -> AR0402, ~3 s; used by S106 and `narration.lua`). Scripted LeaveAreaLUA/Panic,
   ActionOverride, MoveGlobalsTo do not travel. The engine is in cutscene mode during the transition.
+  Ground fog and haze (`[lighting] ground_fog`, `haze`, both live, strengths 0..200 %; shader `airAt` in `kCompFs`, pure `AreaAir`, `FogFall`,
+  `FogForHour`, `AirClock` in lighting_logic; amounts and hue per area in `data/fog.tsv` -> `assets\lighting\`, no row = no fog, haze 40; last column `wind` = px a second, streets and open ground only: else the fog hovers and churns in place, as in Diablo II Resurrected). The fog
+  goes by the height map, the WED wall polygons (`WallMask::RenderHeights`, pure `WallHeightAt`: px above the polygon's line on the floor, so what
+  hides a creature hides the fog behind it) and a creature's px above its feet, takes its light from a blurred copy of the light buffer with the creatures
+  cut out (`AirLightPass`, else their ghosts stand round them) and stands still in a pause. Average the fog that is left (`fogFall`), never the heights: that draws a stepped dark rim along walls. The search map (where one can walk) plays no part, on purpose. `PSTF_Occlusion(0)` = no walls (the A/B). Debug mode
+  12 = fog and haze alone. Probe `PSTF_LightAir()` -> fog, haze, seconds drifted, mean fog, mean haze, share fogged, fog on creatures, GPU ms, sharpest light step, hard fog steps in 10000
+  (measured the frame after the call before). Test: `tools\launch.ps1 -Save 000000166 -Lua tests\ingame\lighting_air.lua -Env @{PSTF_TEST_TICK='1';
+  PSTF_TBC_NOFIGHT='1'} -Until 'lighting_air: ok|TEST FAIL' -Close` (shots `logs\air_<name>_{off,fog,haze,on,nowalls}.bmp`; other areas: prefix
+  `pstfAir = {fog=false, name='house'}`, `walls=true` = walls in view must hide some). Keep the banks soft: hard noise edges look like spilled milk.
   Layer views + wipe (showcase): `PSTF_LightDebug` 9 height map (shaded by the normals; creatures amber), 10 normals
   (creature x/z doubled for the view), 11 AO; `PSTF_LightSplit(f[, left_mode[, from, ms]])` shows left_mode (4/2 = the
   engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn

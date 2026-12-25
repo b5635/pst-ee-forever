@@ -430,6 +430,31 @@ TEST_CASE("lighting atmosphere v1: ramp by height, haze colour from the key ligh
   CHECK(Near(h.r, 1.2 / 1.037 * 0.6, 1e-3) && Near(h.b, 0.8 / 1.037 * 0.6, 1e-3));
 }
 
+TEST_CASE("lighting air: fog.tsv rows, the first that fits, a room without a row has no fog") {
+  const auto t = ParseAreaAir("# header\r\nAR0400 65 100 2 2 2\r\nar04?? 20 300 1 1 1 4\nTOOLONGNAME 1 1 1 1 1\nAR0500 10\nAR0600 5 5 0 0 0\n\n");
+  CHECK(t.size() == 2);  // too long a name, too few numbers and black air are left out
+  const AreaAir a = AirFor(t, "ar0400");
+  CHECK(Near(a.fog, 0.65) && Near(a.haze, 1.0) && Near(a.hue.r, 1.0) && Near(a.hue.b, 1.0));  // the hue at luma 1
+  const AreaAir b = AirFor(t, "AR0405");
+  CHECK(Near(b.fog, 0.2) && Near(b.haze, 2.0));  // clamped to 200 %
+  CHECK(a.wind == 0.0f && Near(b.wind, 4.0));    // the last column may be left out: no wind
+  const AreaAir none = AirFor(t, "AR0502");
+  CHECK(none.fog == 0.0f && Near(none.haze, 0.4) && !none.pattern[0]);
+  CHECK(!AirFor(t, "AR04").pattern[0] && !AirFor(t, "AR0400X").pattern[0]);
+}
+
+TEST_CASE("lighting air: fog lies on the floor, is thicker at night and stands still with the world") {
+  CHECK(FogFall(0) == 1.0f && FogFall(-5) == 1.0f && FogFall(kFogTop) == 0.0f && FogFall(400) == 0.0f);
+  CHECK(BodyFogFall(-3) == 1.0f && Near(BodyFogFall(18), 0.5) && BodyFogFall(36) == 0.0f && BodyFogFall(70) == 0.0f);
+  CHECK(Near(FogFall(42), 0.36788 * 0.72, 1e-3));
+  for (float h = 1; h < 150; h += 1) CHECK(FogFall(h) < FogFall(h - 1));
+  CHECK(FogFall(20) > 0.5f && FogFall(90) < 0.06f);  // knees in it, heads out of it
+  CHECK(Near(FogForHour(0), 0.65) && Near(FogForHour(1), 1.0) && Near(FogForHour(5), 1.0));
+  CHECK(AirClock(10, 16, true) == 10.016);
+  CHECK(AirClock(10, 16, false) == 10.0);    // paused
+  CHECK(AirClock(10, 60000, true) == 10.1);  // back from a loading screen: no jump
+}
+
 TEST_CASE("lighting fx: emit list (vfxemit.txt) and the emit rule") {
   const auto names = ParseEmitList("# header\r\nA003INTR\r\ns031axst\nS031AXST\n\nTOOLONGNAME\n  \nSPMAGMIS\n");
   CHECK(names.size() == 3);  // case-folded, deduplicated, comments/blank/too long skipped
@@ -945,7 +970,7 @@ TEST_CASE("lighting: layer view modes have names (PSTF_LightDebug 9..11)") {
   CHECK(std::string(DebugName(DebugMode::Height)) == "height");
   CHECK(std::string(DebugName(DebugMode::Normals)) == "normals");
   CHECK(std::string(DebugName(DebugMode::Ao)) == "ao");
-  CHECK(kDebugModeMax == 11);
+  CHECK(kDebugModeMax == 12);
   CHECK(std::string(DebugName(static_cast<DebugMode>(kDebugModeMax))) != "?");
 }
 

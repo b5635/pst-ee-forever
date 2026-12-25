@@ -798,6 +798,15 @@ Každá nahradí obecné zapečené světlo oblasti na tom místě, takže nic n
 @opt.lighting.atmosphere.title = ~Atmosféra~
 @opt.lighting.atmosphere.blurb = ~Vysoké zdi a vzdálená pozadí trochu splynou s oparem oblasti, takže scéna získá hloubku.~
 @opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Síla~
+@opt.lighting.ground_fog.title = ~Přízemní mlha~
+@opt.lighting.ground_fog.blurb = ~Nízká mlha se válí po ulicích, kryptách a jeskyních. Družina se jí brodí a pochodně a kouzla ji rozsvěcují.~
+@opt.lighting.ground_fog.details = ~Mlha leží na zemi, takže zakrývá nohy a spodek zdí a výš řídne. V noci je hustší, a když je hra pozastavená, stojí.
+
+Kolik jí je, záleží na místě. V Úlu je trochu, v Ravelině bludišti hodně a v domech a obchodech žádná.~
+@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Síla~
+@opt.lighting.haze.title = ~Opar~
+@opt.lighting.haze.blurb = ~Ve vzduchu visí řídký opar, v dálce o něco hustší, a kolem lamp a kouzel měkce září.~
+@opt.lighting.haze.tune.lighting.haze_strength = ~Síla~
 @opt.gore.enabled.title = ~Krev a vnitřnosti~
 @opt.gore.enabled.blurb = ~Zásahy rozstříknou to, z čeho je tvor: krev, úlomky kostí, jiskry, žhavé uhlíky. Skvrny zůstanou na zemi. Kritické zásahy stříkají víc.~
 @opt.gore.enabled.details = ~Co vyletí, záleží na tom, z čeho je tvor:
@@ -1430,6 +1439,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.lighting.anim_lights = ~Animace oblastí, které osvětlují scénu (pochodně, kelímky, zářící koule), z pst_forever\assets\lighting\animlights.tsv. Každá svítí jen, dokud ji hra kreslí.~
 @ini.lighting.light_budget = ~Nejvíce zapečených světel kreslených za snímek.~
 @ini.lighting.atmosphere = ~Fáze 5. Atmosféra v1: povrchy vysoko nad zemí (zdi, věže, vzdálená pozadí) se trochu ztrácejí do barvy oparu oblasti (výška 200 až 1024 px). Síla v procentech.~
+@ini.lighting.haze = ~Opar: tenký závoj vzduchu nad scénou, hustší směrem ke vzdálenému (hornímu) okraji pohledu. Kolem lamp a kouzel se rozsvěcí a z plamenů stoupá kouř. Pomalu se pohybuje a při pozastavení hry se zastaví. Síla v procentech.~
+@ini.lighting.ground_fog = ~Přízemní mlha: nízká mlha, která se válí po zemi, takže v ní bytosti stojí po kolena. Bere na sebe světlo pochodní a kouzel a v noci houstne. Mají ji ulice, krypty, jeskyně a bludiště, domy a obchody ne. Kolik má která oblast obojího: pst_forever\assets\lighting\fog.tsv. Síla v procentech.~
 @ini.lighting.debug = ~0 osvětleno, 1 jen buffer světla, 2 tam a zpět (kopie + nakreslení zpět, musí být shodné na pixel), 3 útlum, 4 vyp., 5 emisní maska (červená) + záře (zelená), 6 tvorové (fialová), skvrny stínů enginu (zelená), hlavní stíny (žlutá).~
 @ini.gore.enabled = ~Efekty zásahů podle materiálu místo animací krve enginu: z čeho je tvor (RESDATA.INI „armor“, upřesněno pst_forever\assets\gore\hitmat.2da), určuje krev (maso, kůže), krev a jiskry (zbroj na těle), jiskry (Vhailor, konstrukty), kostní prach a úlomky (Morte, kostlivci), drť (kámen), chuchvalce (duchové), kouř (stíny) nebo uhlíky (Ignus). Krev a úlomky dopadnou jako skvrny / trosky pod postavy. 0 = původní: žádné háčky.~
 @ini.gore.custom_blood = ~0 = ponechat animace krve enginu (háček jen sleduje).~

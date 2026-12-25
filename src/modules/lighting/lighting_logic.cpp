@@ -1134,6 +1134,59 @@ Rgb HazeColour(const AreaScene& s, const Rgb& ambient) {
   return {std::min(1.0f, k.r / kl * al), std::min(1.0f, k.g / kl * al), std::min(1.0f, k.b / kl * al)};
 }
 
+std::vector<AreaAir> ParseAreaAir(const std::string& text) {
+  std::vector<AreaAir> out;
+  std::istringstream stream(text);
+  std::string line;
+  while (std::getline(stream, line)) {
+    const size_t start = line.find_first_not_of(" \t\r");
+    if (start == std::string::npos || line[start] == '#') continue;
+    std::istringstream in(line.substr(start));
+    std::string wed;
+    AreaAir a;
+    float fog = 0, haze = 0;
+    if (!(in >> wed >> fog >> haze >> a.hue.r >> a.hue.g >> a.hue.b) || wed.size() > 8) continue;
+    for (size_t i = 0; i < wed.size(); ++i) a.pattern[i] = char(std::toupper(static_cast<unsigned char>(wed[i])));
+    if (float wind = 0; in >> wind) a.wind = std::max(0.0f, std::min(30.0f, wind));
+    a.fog = std::max(0.0f, std::min(2.0f, fog / 100.0f));
+    a.haze = std::max(0.0f, std::min(2.0f, haze / 100.0f));
+    const float l = Luma(a.hue);
+    if (l <= 0.01f) continue;
+    a.hue = {a.hue.r / l, a.hue.g / l, a.hue.b / l};
+    out.push_back(a);
+  }
+  return out;
+}
+
+AreaAir AirFor(const std::vector<AreaAir>& table, const std::string& wed) {
+  for (const AreaAir& a : table) {
+    const size_t n = std::strlen(a.pattern);
+    if (n != wed.size()) continue;
+    size_t i = 0;
+    while (i < n && (a.pattern[i] == '?' || a.pattern[i] == std::toupper(static_cast<unsigned char>(wed[i])))) ++i;
+    if (i == n) return a;
+  }
+  return {};
+}
+
+float BodyFogFall(float h) {
+  const float t = std::max(0.0f, std::min(1.0f, h / kBodyFogTop));
+  return 1.0f - t * t * (3.0f - 2.0f * t);
+}
+
+float FogFall(float h) {
+  if (h <= 0) return 1.0f;
+  if (h >= kFogTop) return 0.0f;
+  return std::exp(-h / kFogScale) * (1.0f - h / kFogTop);
+}
+
+float FogForHour(float n) { return 0.65f + 0.35f * Clamp01(n); }
+
+double AirClock(double seconds, double elapsed_ms, bool running) {
+  if (!running || elapsed_ms <= 0) return seconds;
+  return seconds + std::min(elapsed_ms, 100.0) / 1000.0;
+}
+
 const char* DebugName(DebugMode m) {
   switch (m) {
     case DebugMode::Lit: return "lit";
@@ -1148,6 +1201,7 @@ const char* DebugName(DebugMode m) {
     case DebugMode::Height: return "height";
     case DebugMode::Normals: return "normals";
     case DebugMode::Ao: return "ao";
+    case DebugMode::Air: return "air";
   }
   return "?";
 }

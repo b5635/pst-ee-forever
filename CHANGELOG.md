@@ -4,6 +4,16 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Ground fog.** Low fog hangs over streets, crypts, caves and Ravel's maze. It curls and swells where it lies, and a light wind
+  moves it along outside. It hides feet and the bottom of walls, lights up
+  around torches, spells and Ignus, and gets thicker at night. Walls and roots that hide your party hide the fog behind them too. Houses and shops have none. `[lighting] ground_fog` and
+  `ground_fog_strength`, on by default.
+- **Haze.** A thin haze hangs in the air, a bit thicker toward the top of the screen, and smoke rises off flames. `[lighting] haze`
+  and `haze_strength`, on by default. Both need the lighting pack and have a switch and a slider on the Lighting page.
+
 ## v0.4.2 - 2026-12-25
 
 ### Added

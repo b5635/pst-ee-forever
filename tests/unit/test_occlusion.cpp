@@ -63,6 +63,12 @@ TEST_CASE("walls: a polygon covers what stands behind its line on the floor") {
 TEST_CASE("walls: a light behind a wall does not light the side we see") {
   const WallPt a{0, 100}, b{90, 100};
   CHECK(WallShade(kWallBaseline, a, b, 100, 40, 110) == 0.0f);  // in front: lights it
+  CHECK(WallHeightAt(kWallBaseline, a, b, 40, 70) == 30.0f);     // ground fog: px above the line it stands on
+  CHECK(WallHeightAt(kWallBaseline, {100, 200}, {200, 100}, 150, 110) == 40.0f);
+  CHECK(WallHeightAt(kWallBaseline, {200, 100}, {100, 200}, 150, 170) == -20.0f);  // either order, below the line
+  CHECK(WallHeightAt(0, a, b, 40, 900) == kWallHigh);            // no line: overhead, no fog on it
+  CHECK(WallHeightAt(kWallOff, a, b, 40, 70) == -1.0f);          // hides nothing, as WallCovers
+  CHECK(WallHeightAt(kWallBaseline, {70, 0}, {70, 90}, 0, 0) == -1.0f);
   CHECK(WallShade(kWallBaseline, a, b, 100, 40, 100) == 0.0f);  // on the line: the fade starts
   CHECK(WallShade(kWallBaseline, a, b, 100, 40, 92) == 0.5f);
   CHECK(WallShade(kWallBaseline, b, a, 100, 40, 92) == 0.5f);   // the order of the two vertices does not matter

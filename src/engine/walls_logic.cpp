@@ -32,6 +32,13 @@ float WallShade(uint8_t flags, WallPt a, WallPt b, int bottom, float x, float y)
   return std::max(0.0f, std::min(1.0f, behind / kWallLightFade));
 }
 
+float WallHeightAt(uint8_t flags, WallPt a, WallPt b, float x, float y) {
+  if (flags & kWallOff) return -1.0f;
+  if (!(flags & kWallBaseline)) return kWallHigh;
+  if (a.x == b.x) return -1.0f;
+  return float(a.y) + float(b.y - a.y) * (x - float(a.x)) / float(b.x - a.x) - y;
+}
+
 std::vector<WallStrip> WallStrips(const WallPt* v, int n) {
   std::vector<WallStrip> out;
   if (n < 3) return out;

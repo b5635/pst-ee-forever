@@ -123,7 +123,7 @@ class NetReader {
   NetMsg type = NetMsg::Hello;
 
  private:
-  const std::string& b_;
+  const std::string b_;  // its own copy: NetReader r(m.Pack()) hands it a temporary
   size_t at_ = 0;
   bool ok_ = true, ours_ = false;
 };

@@ -798,6 +798,15 @@ Ognuna sostituisce la luce generica pre-calcolata nell'area in quel punto, così
 @opt.lighting.atmosphere.title = ~Atmosfera~
 @opt.lighting.atmosphere.blurb = ~I muri alti e gli sfondi lontani sfumano un po' nella foschia dell'area, così la scena acquista profondità.~
 @opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Intensità~
+@opt.lighting.ground_fog.title = ~Nebbia al suolo~
+@opt.lighting.ground_fog.blurb = ~Una nebbia bassa scivola su strade, cripte e grotte. Il gruppo ci cammina dentro, e torce e incantesimi la illuminano.~
+@opt.lighting.ground_fog.details = ~La nebbia sta sul pavimento, quindi copre i piedi e la base dei muri e si dirada più in alto. Di notte è più fitta, e resta ferma mentre il gioco è in pausa.
+
+Quanta ce n'è dipende dal posto. L'Alveare ne ha un po', il labirinto di Ravel molta, case e negozi nessuna.~
+@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Intensità~
+@opt.lighting.haze.title = ~Foschia~
+@opt.lighting.haze.blurb = ~Una foschia sottile resta nell'aria, un po' più fitta in lontananza, e brilla piano intorno a lampade e incantesimi.~
+@opt.lighting.haze.tune.lighting.haze_strength = ~Intensità~
 @opt.gore.enabled.title = ~Sangue e frattaglie~
 @opt.gore.enabled.blurb = ~I colpi spruzzano ciò di cui è fatta la creatura: sangue, schegge d'osso, scintille, braci. Macchia il pavimento e resta. I critici fanno uno spruzzo più grande.~
 @opt.gore.enabled.details = ~Ciò che esce dipende da ciò di cui è fatta la creatura:
@@ -1430,6 +1439,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.lighting.anim_lights = ~Animazioni d'area che illuminano la scena (torce, crogioli, sfere luminose), da pst_forever\assets\lighting\animlights.tsv. Ognuna illumina solo mentre il gioco la disegna.~
 @ini.lighting.light_budget = ~Massimo di luci precalcolate disegnate per fotogramma.~
 @ini.lighting.atmosphere = ~Fase 5. Atmosfera v1: le superfici molto sopra il pavimento (muri, guglie, sfondi lontani) sfumano un po' verso il colore della foschia dell'area (altezza da 200 a 1024 px). Intensità in percentuale.~
+@ini.lighting.haze = ~Foschia: un velo d'aria sottile sulla scena, più fitto verso il bordo lontano (in alto) della vista. Si illumina intorno a lampade e incantesimi, e dalle fiamme sale del fumo. Si muove lentamente e si ferma quando il gioco è in pausa. Intensità in percentuale.~
+@ini.lighting.ground_fog = ~Nebbia al suolo: nebbia bassa che scivola sul pavimento, così le creature ci stanno dentro fino alle ginocchia. Prende la luce di torce e incantesimi e di notte si infittisce. Strade, cripte, grotte e labirinti ce l'hanno, case e negozi no. Quanto ha ogni area di entrambe: pst_forever\assets\lighting\fog.tsv. Intensità in percentuale.~
 @ini.lighting.debug = ~0 illuminato, 1 solo il buffer di luce, 2 andata e ritorno (copia + ridisegno, deve essere identico al pixel), 3 attenuazione, 4 spento, 5 maschera emissiva (rosso) + bagliore diffuso (verde), 6 creature (viola), macchie d'ombra del motore (verde), ombre principali (giallo).~
 @ini.gore.enabled = ~Effetti di impatto per materiale invece delle animazioni di sangue del motore: ciò di cui è fatta una creatura (RESDATA.INI "armor", affinato da pst_forever\assets\gore\hitmat.2da) decide sangue (carne, cuoio), sangue e scintille (armatura su un corpo), scintille (Vhailor, costrutti), polvere e schegge d'osso (Morte, scheletri), ghiaia (pietra), filamenti (spiriti), fumo (ombre) o braci (Ignus). Sangue e schegge cadono come macchie / detriti sotto gli attori. 0 = originale: nessun aggancio.~
 @ini.gore.custom_blood = ~0 = mantiene le animazioni di sangue del motore (l'aggancio osserva soltanto).~

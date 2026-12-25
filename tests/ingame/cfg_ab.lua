@@ -41,6 +41,7 @@ function pstfTestTick()
   end
   if f == 8 then PSTF_CenterOn(ab.cast and foe or PSTF_PartyId(0)) end
   if f == 12 and ab.cast then PSTF_EvalAs(ab.who, 'SpellNoDec(NearestEnemyOf(Myself),' .. ab.cast[2] .. ')', 1) end
+  if due[f + 12] == 'on' and not ab.cast then PSTF_CenterOn(PSTF_PartyId(0)) end  -- a mouse at the window's edge scrolls the view
   local d = due[f]
   if d then
     local at = f - (d == 'off' and 1 or 0)

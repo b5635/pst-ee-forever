@@ -29,7 +29,7 @@ constexpr unsigned kVertexShader = 0x8B31, kFragmentShader = 0x8B30, kLinkStatus
                    kDrawFramebuffer = 0x8CA9, kReadFramebuffer = 0x8CA8, kReadFboBinding = 0x8CAA, kColorAttach0 = 0x8CE0,
                    kFboComplete = 0x8CD5, kTex2D = 0x0DE1, kRgba8 = 0x8058, kRgba = 0x1908, kUnsignedByte = 0x1401,
                    kMinFilter = 0x2801, kMagFilter = 0x2800, kNearest = 0x2600, kColorBit = 0x4000, kQuads = 7, kOne = 1,
-                   kFuncAdd = 0x8006, kBlend = 0x0BE2, kScissor = 0x0C11, kDepth = 0x0B71, kCull = 0x0B44,
+                   kFuncAdd = 0x8006, kMax = 0x8008, kBlend = 0x0BE2, kScissor = 0x0C11, kDepth = 0x0B71, kCull = 0x0B44,
                    kStencil = 0x0B90, kAlphaTest = 0x0BC0, kViewport = 0x0BA2, kPackAlign = 0x0D05;
 
 const char* kVs = R"(#version 130
@@ -42,7 +42,8 @@ void main() {
 )";
 const char* kFs = R"(#version 130
 in vec4 v_col;
-void main() { gl_FragColor = v_col; }
+uniform int u_height;  // 1 = red is a height in px (it may lie outside 0..255)
+void main() { gl_FragColor = u_height == 1 ? vec4(clamp(v_col.r / 255.0, 0.0, 1.0), 0.0, 0.0, 1.0) : v_col; }
 )";
 
 struct Poly {
@@ -61,8 +62,13 @@ AreaWalls g_walls;
 
 Gl g_gl = {};
 bool g_ready = false, g_failed = false;
-unsigned g_prog = 0, g_tex = 0, g_fbo = 0;
-int g_u_target = -1, g_w = 0, g_h = 0;
+unsigned g_prog = 0;
+struct Target {
+  unsigned tex = 0, fbo = 0;
+  int w = 0, h = 0;
+};
+Target g_mask, g_high;  // the bits, the heights
+int g_u_target = -1, g_u_height = -1;
 uint64_t g_renders = 0;
 int g_last_used = 0;
 bool g_drawn = false;  // the texture holds the last pass that had bits
@@ -178,29 +184,58 @@ bool SetUp() {
   }
   g_prog = p;
   g_u_target = g_gl.GetUniformLocation(p, "u_target");
+  g_u_height = g_gl.GetUniformLocation(p, "u_height");
   g_failed = false;
   return g_ready = true;
 }
 
-// Unit kWallTexUnit is active and the draw framebuffer is ours to change (the caller puts both back).
-bool EnsureTarget(int w, int h) {
-  if (g_tex && g_w == w && g_h == h) return true;
+// The target's texture unit is active and the draw framebuffer is ours to change (the caller puts both back).
+bool EnsureTarget(Target& t, int w, int h) {
+  if (t.tex && t.w == w && t.h == h) return true;
   auto& gl = g_gl;
-  if (!g_tex) gl.GenTextures(1, &g_tex);
-  if (!g_fbo) gl.GenFramebuffers(1, &g_fbo);
-  gl.BindTexture(kTex2D, g_tex);
+  if (!t.tex) gl.GenTextures(1, &t.tex);
+  if (!t.fbo) gl.GenFramebuffers(1, &t.fbo);
+  gl.BindTexture(kTex2D, t.tex);
   gl.TexImage2D(kTex2D, 0, kRgba8, w, h, 0, kRgba, kUnsignedByte, nullptr);
   gl.TexParameteri(kTex2D, kMinFilter, kNearest);
   gl.TexParameteri(kTex2D, kMagFilter, kNearest);
-  gl.BindFramebuffer(kDrawFramebuffer, g_fbo);
-  gl.FramebufferTexture2D(kDrawFramebuffer, kColorAttach0, kTex2D, g_tex, 0);
-  g_w = w;
-  g_h = h;
+  gl.BindFramebuffer(kDrawFramebuffer, t.fbo);
+  gl.FramebufferTexture2D(kDrawFramebuffer, kColorAttach0, kTex2D, t.tex, 0);
+  t.w = w;
+  t.h = h;
   if (gl.CheckFramebufferStatus(kDrawFramebuffer) == kFboComplete) return true;
   Log("walls: no %dx%d mask buffer: particles are not hidden behind walls", w, h);
   g_ready = false;
   g_failed = true;
   return false;
+}
+
+// An empty target with the framebuffer's pixels up to the viewport's end (gl_FragCoord counts from its corner), ready to draw strips into.
+void OpenTarget(const Target& t, const GlState& saved, bool heights) {
+  auto& gl = g_gl;
+  gl.BindTexture(kTex2D, 0);
+  gl.BindFramebuffer(kDrawFramebuffer, t.fbo);
+  for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 1);
+  gl.ClearColor(0, 0, 0, 0);
+  gl.Clear(kColorBit);
+  gl.UseProgram(g_prog);
+  gl.Uniform2f(g_u_target, float(saved.viewport[2]), float(saved.viewport[3]));
+  gl.Uniform1i(g_u_height, heights ? 1 : 0);
+  gl.Enable(kBlend);
+}
+
+void CloseTarget(const Target& t, const GlState& saved) {
+  auto& gl = g_gl;
+  gl.BindFramebuffer(kDrawFramebuffer, unsigned(saved.draw_fbo));
+  gl.ClearColor(saved.clear[0], saved.clear[1], saved.clear[2], saved.clear[3]);
+  gl.BindTexture(kTex2D, t.tex);
+  gl.ActiveTexture(kTexture0);
+}
+
+const std::vector<WallStrip>& StripsOf(Poly& p) {
+  if (p.strips.empty()) p.strips = WallStrips(p.outline.data(), int(p.outline.size()));
+  return p.strips;
 }
 
 }  // namespace
@@ -264,34 +299,25 @@ uint32_t WallMask::LightBits(float feet_x, float feet_y, float x0, float y0, flo
   return bits;
 }
 
-unsigned WallMask::Texture() { return g_drawn ? g_tex : 0; }
+unsigned WallMask::Texture() { return g_drawn ? g_mask.tex : 0; }
 
 void WallMask::Render(const GlState& saved, const lighting::ViewMap& vm) {
   if (used_.empty()) return;
   auto& gl = g_gl;
-  // gl_FragCoord counts from the framebuffer's corner, so the mask has the framebuffer's pixels up to the viewport's end.
   const int w = saved.viewport[0] + saved.viewport[2], h = saved.viewport[1] + saved.viewport[3];
   gl.ActiveTexture(kTexture0 + kWallTexUnit);
-  if (EnsureTarget(w, h)) {
-    gl.BindTexture(kTex2D, 0);
-    gl.BindFramebuffer(kDrawFramebuffer, g_fbo);
-    for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
-    gl.ColorMask(1, 1, 1, 1);
-    gl.ClearColor(0, 0, 0, 0);
-    gl.Clear(kColorBit);
-    gl.UseProgram(g_prog);
-    gl.Uniform2f(g_u_target, float(saved.viewport[2]), float(saved.viewport[3]));
-    gl.Enable(kBlend);  // each bit is added once per pixel (strips never overlap), so the sum is the set of bits
+  if (EnsureTarget(g_mask, w, h)) {
+    OpenTarget(g_mask, saved, false);
+    // each bit is added once per pixel (strips never overlap), so the sum is the set of bits
     gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
     gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
     gl.Begin(kQuads);
     for (size_t b = 0; b < used_.size(); ++b) {
       Poly& p = g_walls.polys[used_[b]];
-      if (p.strips.empty()) p.strips = WallStrips(p.outline.data(), int(p.outline.size()));
       float c[4];
       WallBitsVec(1u << b, c);
       gl.Color4f(c[0] / 255.0f, c[1] / 255.0f, c[2] / 255.0f, c[3] / 255.0f);
-      for (const WallStrip& s : p.strips) {
+      for (const WallStrip& s : StripsOf(p)) {
         const float xy[4][2] = {{s.l0, s.y0}, {s.r0, s.y0}, {s.r1, s.y1}, {s.l1, s.y1}};
         for (const auto& v : xy) {
           float px, py;
@@ -306,10 +332,38 @@ void WallMask::Render(const GlState& saved, const lighting::ViewMap& vm) {
     g_last_used = int(used_.size());
     g_drawn = true;
   }
-  gl.BindFramebuffer(kDrawFramebuffer, unsigned(saved.draw_fbo));
-  gl.ClearColor(saved.clear[0], saved.clear[1], saved.clear[2], saved.clear[3]);
-  gl.BindTexture(kTex2D, g_tex);
-  gl.ActiveTexture(kTexture0);
+  CloseTarget(g_mask, saved);
+}
+
+bool WallMask::RenderHeights(const GlState& saved, const lighting::ViewMap& vm, int unit) {
+  if (view_.empty()) return false;
+  auto& gl = g_gl;
+  gl.ActiveTexture(kTexture0 + unsigned(unit));
+  const bool ok = EnsureTarget(g_high, saved.viewport[0] + saved.viewport[2], saved.viewport[1] + saved.viewport[3]);
+  if (ok) {
+    OpenTarget(g_high, saved, true);
+    gl.BlendEquationSeparate(kMax, kMax);  // the wall in front stands on the lower line, so it is the higher one there
+    gl.Begin(kQuads);
+    for (int i : view_) {
+      Poly& p = g_walls.polys[i];
+      const uint8_t flags = R<uint8_t>(p.flags_at);
+      if ((flags & kWallOff) || ((flags & kWallBaseline) && p.a.x == p.b.x)) continue;  // hides nothing
+      for (const WallStrip& s : StripsOf(p)) {
+        const float xy[4][2] = {{s.l0, s.y0}, {s.r0, s.y0}, {s.r1, s.y1}, {s.l1, s.y1}};
+        for (const auto& v : xy) {
+          float px, py;
+          lighting::ToPhys(vm, v[0], v[1], &px, &py);
+          gl.Color4f(WallHeightAt(flags, p.a, p.b, v[0], v[1]), 0, 0, 1);
+          gl.Vertex2f(px, py);
+        }
+      }
+    }
+    gl.End();
+    gl.Color4f(1, 1, 1, 1);
+    gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  }
+  CloseTarget(g_high, saved);
+  return ok;
 }
 
 // --- dev probes ------------------------------------------------------------------------------------------
@@ -335,17 +389,17 @@ int __cdecl LuaWallAt(LuaState* L) {
     if (InStrips(WallStrips(p.outline.data(), int(p.outline.size())), x + 0.5f, y + 0.5f)) hidden = 1;
   }
   double bits = -1;
-  if (g_drawn && g_fbo) {
+  if (g_drawn && g_mask.fbo) {
     auto& gl = g_gl;
     int vp[4], prev = 0;
     gl.GetIntegerv(kViewport, vp);
     float st[4], ox = 0, oy = 0, px, py;
     WorldTransformSnapshot(st, &ox, &oy);
     lighting::ToPhys(lighting::MakeViewMap(vp[2], vp[3], st, ox, oy), x + 0.5f, y + 0.5f, &px, &py);
-    if (px >= 0 && py >= 0 && px < float(g_w) && py < float(g_h)) {
+    if (px >= 0 && py >= 0 && px < float(g_mask.w) && py < float(g_mask.h)) {
       unsigned char c[4] = {};
       gl.GetIntegerv(kReadFboBinding, &prev);
-      gl.BindFramebuffer(kReadFramebuffer, g_fbo);
+      gl.BindFramebuffer(kReadFramebuffer, g_mask.fbo);
       gl.PixelStorei(kPackAlign, 1);
       gl.ReadPixels(int(px), int(py), 1, 1, kRgba, kUnsignedByte, c);
       gl.BindFramebuffer(kReadFramebuffer, unsigned(prev));

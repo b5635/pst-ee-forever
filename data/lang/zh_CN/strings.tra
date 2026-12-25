@@ -798,6 +798,15 @@
 @opt.lighting.atmosphere.title = ~大气~
 @opt.lighting.atmosphere.blurb = ~高墙和远景会稍稍融入区域的雾气中，让场景有纵深感。~
 @opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~强度~
+@opt.lighting.ground_fog.title = ~地面雾~
+@opt.lighting.ground_fog.blurb = ~低低的雾气飘过街道、墓穴和洞穴。队伍在雾中穿行，火把和法术会把雾照亮。~
+@opt.lighting.ground_fog.details = ~雾贴着地面，遮住脚和墙根，越往上越淡。夜里更浓，游戏暂停时雾也静止不动。
+
+雾的多少因地而异。巢穴有一些，解谜者的迷宫有很多，房屋和商店里没有。~
+@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~强度~
+@opt.lighting.haze.title = ~薄雾~
+@opt.lighting.haze.blurb = ~空气中弥漫着薄雾，远处稍浓，在灯火和法术周围泛着柔和的光。~
+@opt.lighting.haze.tune.lighting.haze_strength = ~强度~
 @opt.gore.enabled.title = ~血液与血腥~
 @opt.gore.enabled.blurb = ~命中会溅出生物的组成物：血液、骨片、火花、余烬。它会在地上留下污渍。暴击溅得更多。~
 @opt.gore.enabled.details = ~溅出什么取决于生物由什么构成：
@@ -1430,6 +1439,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.lighting.anim_lights = ~照亮场景的区域动画（火把、坩埚、发光球），来自 pst_forever\assets\lighting\animlights.tsv。每一个只在游戏绘制它时发光。~
 @ini.lighting.light_budget = ~每帧最多绘制的烘焙光源数。~
 @ini.lighting.atmosphere = ~第 5 阶段。大气 v1：远高于地面的表面（墙、尖塔、远景）稍稍向区域的雾色淡化（高度 200 到 1024 像素）。强度以百分比计。~
+@ini.lighting.haze = ~薄雾：笼罩场景的一层薄薄的空气，越靠近视野远端（上方）越浓。灯火和法术周围会变亮，火焰上方有烟升起。它缓慢飘动，游戏暂停时停止。强度以百分比计。~
+@ini.lighting.ground_fog = ~地面雾：在地面上飘动的低雾，生物站在其中，雾没到膝盖。它会映出火把和法术的光，夜里更浓。街道、墓穴、洞穴和迷宫有雾，房屋和商店没有。每个区域两者各有多少：pst_forever\assets\lighting\fog.tsv。强度以百分比计。~
 @ini.lighting.debug = ~0 光照，1 仅光照缓冲，2 往返（复制 + 画回，必须逐像素一致），3 衰减，4 关闭，5 发光遮罩（红）+ 泛光（绿），6 生物（紫）、引擎阴影圆斑（绿）、主影子（黄）。~
 @ini.gore.enabled = ~用材质命中效果代替引擎的血液动画：生物由什么构成（RESDATA.INI 的“armor”，由 pst_forever\assets\gore\hitmat.2da 细化）决定是血（血肉、皮革）、血和火花（身上的盔甲）、火花（维勒、构装体）、骨粉和骨片（莫特、骷髅）、碎砂（石头）、轻烟（灵体）、烟雾（暗影）还是余烬（伊格纳斯）。血和碎片作为污渍 / 碎屑落在角色脚下。0 = 原版：不安装任何挂钩。~
 @ini.gore.custom_blood = ~0 = 保留引擎的血液动画（挂钩只观察）。~

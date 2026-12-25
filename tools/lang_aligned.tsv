@@ -563,6 +563,13 @@ opt.lighting.day_night.blurb	5335489f25c6
 opt.lighting.atmosphere.title	402b3d52f2b5
 opt.lighting.atmosphere.blurb	9e72beb4cd2f
 opt.lighting.atmosphere.tune.lighting.atmosphere_strength	63ee3a1b965a
+opt.lighting.ground_fog.title	58714830cd99
+opt.lighting.ground_fog.blurb	02b55ac800e4
+opt.lighting.ground_fog.details	199d33ed131a
+opt.lighting.ground_fog.tune.lighting.ground_fog_strength	63ee3a1b965a
+opt.lighting.haze.title	577ad4d66a5a
+opt.lighting.haze.blurb	8298e1ed8c86
+opt.lighting.haze.tune.lighting.haze_strength	63ee3a1b965a
 opt.gore.enabled.title	9142a6089382
 opt.gore.enabled.blurb	64cc4ec94cd4
 opt.gore.enabled.details	28618f4419eb
@@ -1078,6 +1085,8 @@ ini.lighting.area_lights	550d8d87ff7e
 ini.lighting.anim_lights	381d651ea4cb
 ini.lighting.light_budget	4ee005955972
 ini.lighting.atmosphere	5029cddec4a6
+ini.lighting.haze	9ec87467f00f
+ini.lighting.ground_fog	e8c6d525ec36
 ini.lighting.debug	32e52a2c6945
 ini.gore.enabled	dd1246fdf4f1
 ini.gore.custom_blood	82061e78f6fe

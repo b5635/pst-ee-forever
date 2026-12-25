@@ -29,6 +29,10 @@ bool WallCovers(uint8_t flags, WallPt a, WallPt b, int x, int y);
 constexpr float kWallLightFade = 16.0f;
 constexpr float kWallLightBody = 60.0f;  // px over the feet: a polygon that ends above that is lit from below as before
 float WallShade(uint8_t flags, WallPt a, WallPt b, int bottom, float x, float y);
+// How high above its line on the floor a point of the polygon is, px on the screen (below the line: negative). kWallHigh when it has no
+// line (an arch or roof overhead); -1 for one that hides nothing (switched off, an upright line: as WallCovers).
+constexpr float kWallHigh = 255.0f;
+float WallHeightAt(uint8_t flags, WallPt a, WallPt b, float x, float y);
 // The outline as strips between two rows, none overlapping (even-odd, as CVidPoly::FillPoly fills it): x from l0 to r0 at
 // y0, from l1 to r1 at y1.
 struct WallStrip {
@@ -50,6 +54,9 @@ class WallMask {
   // the framebuffer, viewport and clear colour are put back from `saved`; program, blend and colour mask are the caller's.
   void Render(const GlState& saved, const lighting::ViewMap& vm);
   bool Used() const { return !used_.empty(); }
+  // For what lies on the floor behind the walls (ground fog): every polygon in view as its height (WallHeightAt / 255 in red, the
+  // frontmost one where they overlap), alpha 1 where there is one. Same rules as Render(); texture on `unit`. False = none drawn.
+  bool RenderHeights(const GlState& saved, const lighting::ViewMap& vm, int unit);
   static unsigned Texture();  // the mask Render() drew last (framebuffer px), 0 = none
 
  private:

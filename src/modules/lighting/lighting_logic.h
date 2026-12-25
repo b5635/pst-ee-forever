@@ -504,6 +504,28 @@ Rgb ApplyAtmosphere(const Atmosphere& a, const Rgb& c, float h, const Rgb& haze_
 // Haze colour: the key-light ambient hue at the ambient's luma; without a key line the ambient itself.
 Rgb HazeColour(const AreaScene& s, const Rgb& ambient);
 
+// --- Air: haze and ground fog ----------------------------------------------------------------------
+// How much of each an area has (assets/lighting/fog.tsv, shipped from data/fog.tsv). Row: WED fog haze r g b [wind], percents, the
+// colour's hue and px a second; '?' = any character, the first row that fits counts. An area with no row has a little haze and no fog.
+struct AreaAir {
+  char pattern[9] = {};
+  float fog = 0.0f, haze = 0.4f;  // 1 = the full amount
+  Rgb hue{1, 1, 1};               // luma 1
+  float wind = 0.0f;              // how fast the fog travels, area px a second; 0 = it only hovers
+};
+std::vector<AreaAir> ParseAreaAir(const std::string& text);
+AreaAir AirFor(const std::vector<AreaAir>& table, const std::string& wed);
+// Fog lies on the floor: its share left h px above it (1 on the floor, 0 from kFogTop up). A creature's own height counts for its pixels.
+constexpr float kFogTop = 150.0f, kFogScale = 42.0f;
+float FogFall(float h);
+// On a creature it stops sooner: all of it at the feet, half at the knees, none from the waist up (a standing body is about 70 px).
+constexpr float kBodyFogTop = 36.0f;
+float BodyFogFall(float h);
+// More fog at night, less by day (n = Nightness).
+float FogForHour(float n);
+// The air stands still while the world does; a long gap (loading, a menu screen) does not make it jump.
+double AirClock(double seconds, double elapsed_ms, bool running);
+
 // Debug modes (PSTF_LightDebug): what the composite does.
 enum class DebugMode : int {
   Lit = 0,        // normal
@@ -518,8 +540,9 @@ enum class DebugMode : int {
   Height = 9,     // layer view: the area height map (grey, white = highest), creatures' depth maps amber
   Normals = 10,   // layer view: area and creature normals as colour (x red, toward the camera green, up blue)
   Ao = 11,        // layer view: the area's ambient occlusion (grey, black = enclosed)
+  Air = 12,       // how much ground fog (red) and haze (green) covers each pixel, creatures marked blue
 };
-constexpr int kDebugModeMax = 11;
+constexpr int kDebugModeMax = 12;
 
 // The wipe's position (PSTF_LightSplit) after elapsed_ms of a ms-long sweep from -> to, eased in and out
 // (smoothstep); ms <= 0 = at `to` at once.

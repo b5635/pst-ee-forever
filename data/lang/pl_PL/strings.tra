@@ -798,6 +798,15 @@ Każda zastępuje ogólne światło wpieczone w lokację w tym miejscu, żeby ni
 @opt.lighting.atmosphere.title = ~Atmosfera~
 @opt.lighting.atmosphere.blurb = ~Wysokie ściany i dalekie tła trochę giną w mgiełce lokacji, więc scena zyskuje głębię.~
 @opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Siła~
+@opt.lighting.ground_fog.title = ~Mgła przy ziemi~
+@opt.lighting.ground_fog.blurb = ~Niska mgła snuje się po ulicach, kryptach i jaskiniach. Drużyna w niej brodzi, a pochodnie i zaklęcia ją rozświetlają.~
+@opt.lighting.ground_fog.details = ~Mgła leży na ziemi, więc zakrywa stopy i dół ścian, a wyżej rzednie. Nocą jest gęstsza, a gdy gra jest wstrzymana, stoi w miejscu.
+
+Ile jej jest, zależy od miejsca. W Ulu jest trochę, w Labiryncie Raveli dużo, a w domach i sklepach wcale.~
+@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Siła~
+@opt.lighting.haze.title = ~Mgiełka~
+@opt.lighting.haze.blurb = ~W powietrzu wisi lekka mgiełka, w oddali trochę gęstsza, i miękko świeci wokół lamp i zaklęć.~
+@opt.lighting.haze.tune.lighting.haze_strength = ~Siła~
 @opt.gore.enabled.title = ~Krew i flaki~
 @opt.gore.enabled.blurb = ~Trafienia rozpryskują to, z czego zrobione jest stworzenie: krew, odłamki kości, iskry, żar. Plami podłogę i zostaje. Krytyki dają większy rozprysk.~
 @opt.gore.enabled.details = ~To, co wylatuje, zależy od tego, z czego zrobione jest stworzenie:
@@ -1430,6 +1439,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.lighting.anim_lights = ~Animacje lokacji, które oświetlają scenę (pochodnie, tygle, świecące kule), z pst_forever\assets\lighting\animlights.tsv. Każda świeci tylko, dopóki gra ją rysuje.~
 @ini.lighting.light_budget = ~Najwięcej wypieczonych świateł rysowanych na klatkę.~
 @ini.lighting.atmosphere = ~Faza 5. Atmosfera v1: powierzchnie wysoko nad ziemią (ściany, iglice, dalekie tła) trochę giną w kolorze mgiełki lokacji (wysokość 200..1024 px). Siła w procentach.~
+@ini.lighting.haze = ~Mgiełka: cienka zasłona powietrza nad sceną, gęstsza ku dalekiej (górnej) krawędzi widoku. Rozświetla się wokół lamp i zaklęć, a z płomieni unosi się dym. Powoli płynie i zatrzymuje się, gdy gra jest wstrzymana. Siła w procentach.~
+@ini.lighting.ground_fog = ~Mgła przy ziemi: niska mgła, która snuje się po podłożu, więc istoty stoją w niej po kolana. Łapie światło pochodni i zaklęć, a nocą gęstnieje. Mają ją ulice, krypty, jaskinie i labirynty, domy i sklepy nie. Ile obu ma każda lokacja: pst_forever\assets\lighting\fog.tsv. Siła w procentach.~
 @ini.lighting.debug = ~0 oświetlone, 1 tylko bufor światła, 2 obieg (kopia + narysowanie z powrotem, musi być identyczne co do piksela), 3 zanik, 4 wyłączone, 5 maska emisji (czerwona) + poświata (zielona), 6 stworzenia (fioletowe), plamy cieni silnika (zielone), główne cienie (żółte).~
 @ini.gore.enabled = ~Efekty trafień zależne od materiału zamiast animacji krwi silnika: to, z czego zrobione jest stworzenie (RESDATA.INI „armor”, doprecyzowane przez pst_forever\assets\gore\hitmat.2da), decyduje o krwi (ciało, skóra), krwi i iskrach (pancerz na ciele), iskrach (Vhailor, konstrukty), pyle i odłamkach kości (Morte, szkielety), żwirze (kamień), smugach (duchy), dymie (cienie) albo żarze (Ignus). Krew i odłamki lądują jako plamy / szczątki pod postaciami. 0 = oryginał: żadnych zaczepów.~
 @ini.gore.custom_blood = ~0 = zachowaj animacje krwi silnika (zaczep tylko obserwuje).~

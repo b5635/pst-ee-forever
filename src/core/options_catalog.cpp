@@ -360,6 +360,18 @@ const std::vector<Feature>& RawFeatures() {
        "Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.",
        Preview::None, "", Need::LightingData, "", Rec::Default,
        {{"lighting.atmosphere_strength", "Strength", 0, 200, 5, "%"}}},
+      {"lighting.ground_fog", "light", "Ground fog",
+       "Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.",
+       Preview::Compare, "ground_fog", Need::LightingData, "", Rec::Default,
+       {{"lighting.ground_fog_strength", "Strength", 0, 200, 5, "%"}}, {},
+       "The fog lies on the floor, so it covers feet and the bottom of walls and thins out higher up. It's thicker at "
+       "night, and it stands still while the game is paused.\n"
+       "\n"
+       "How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none."},
+      {"lighting.haze", "light", "Haze",
+       "A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.",
+       Preview::Compare, "haze",
+       Need::LightingData, "", Rec::Default, {{"lighting.haze_strength", "Strength", 0, 200, 5, "%"}}},
 
       // ---- effects and gore
       {"gore.enabled", "fx", "Blood and gore",
@@ -1185,6 +1197,8 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.anim_lights", {"lighting.enabled"}},
       {"lighting.light_budget", {"lighting.enabled"}},
       {"lighting.atmosphere", {"lighting.enabled"}},
+      {"lighting.haze", {"lighting.enabled"}},
+      {"lighting.ground_fog", {"lighting.enabled"}},
       {"lighting.debug", {"lighting.enabled"}},
       {"lighting.light_gain", {"lighting.baked_lights"}},
       {"lighting.night_level", {"lighting.day_night"}},
@@ -1233,6 +1247,8 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.contact_shadow_size", {"lighting.contact_shadows"}},
       {"lighting.contact_shadow_flat", {"lighting.contact_shadows"}},
       {"lighting.atmosphere_strength", {"lighting.atmosphere"}},
+      {"lighting.haze_strength", {"lighting.haze"}},
+      {"lighting.ground_fog_strength", {"lighting.ground_fog"}},
       {"gore.custom_blood", {"gore.enabled"}},
       {"gore.drips", {"gore.enabled"}},
       {"gore.linger", {"gore.enabled"}},
