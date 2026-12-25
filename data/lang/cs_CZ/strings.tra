@@ -65,6 +65,8 @@
 @change.told = ~PST Forever: změnilo se doporučené nastavení. V Možnostech, PST Forever ho můžete přijmout, nebo si nechat své.~
 @change.highlight_keep = ~Světlá kůže, kosti a kov se kvůli němu v noci leskly.~
 @change.same_sound_copies = ~Jen s jednou se zvuky zásahů a kouzel, které dopadly zároveň, navzájem utínaly.~
+@change.softer_spells = ~Kouzla byla mnohem jasnější než v původní hře.~
+@change.softer_shadows = ~Stíny postav byly tmavší, než bylo potřeba.~
 
 // ---- win
 @win.need_voice = ~Hlasové soubory PST Revoiced EE nebyly ve složce override nalezeny, takže tohle zatím nic nedělá. Nainstalujte mód a vraťte se.~

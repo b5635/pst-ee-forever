@@ -127,16 +127,18 @@ void main() {
   }
   vec4 low = inside(at_uv) ? texture(u_low, at_uv) : vec4(0.0);
   vec4 e = vec4(0.0);
-  float w = 0.0, top = 0.0;
+  float w = 0.0, top = 0.0, drawn = 0.0;  // drawn: the share of the pixels round here the engine drew on
   for (int j = -2; j <= 2; ++j)
     for (int i = -2; i <= 2; ++i) {
       float k = exp(-float(i * i + j * j) / 2.88);
       vec4 t = texture(u_mask, (at_px + vec2(i, j) * u_px) / u_mask_size);
       e += k * t;
       top = max(top, t.a);
+      drawn += k * step(0.004, t.a);
       w += k;
     }
   e /= w;
+  drawn /= w;
   // Effects (light on black): the HD light times how much brighter the engine's is than the x1 art, per channel, so a
   // tint, the gamma and a wall's edge carry over. The buffer holds the engine's colour and alpha unmultiplied; with the
   // normal blend (u_fx 1) the opacity goes into the colour, the light blends (2) do not look at it.
@@ -144,6 +146,7 @@ void main() {
     float away = 1.0 - smoothstep(0.0, 0.03, low.a);
     // The glow outside the old outline has no engine pixel of its own: it follows the ones near it (+-9 px).
     vec4 we = e, wl = low;
+    float wd = drawn;
     float out_of = max(u_t < 0.0 ? 0.0 : u_ahead, 1.0 - smoothstep(0.1, 0.5, low.a));
     if (u_flat >= 1) {
       const vec3 m = vec3(1.0 / 3.0);
@@ -164,20 +167,30 @@ void main() {
       for (int j = -3; j <= 3; ++j)
         for (int i = -3; i <= 3; ++i) {
           vec2 o = vec2(i, j) * 3.0 * u_px, q = at_uv + 4.0 * (dx * o.x + dy * o.y);
-          we += texture(u_mask, (at_px + o) / u_mask_size);
+          vec4 t = texture(u_mask, (at_px + o) / u_mask_size);
+          we += t;
+          wd += step(0.004, t.a);
           if (inside(q)) wl += texture(u_low, q);
         }
       e = mix(e, we, out_of);
       low = mix(low, wl, out_of);
+      drawn = mix(drawn, wd, out_of);
     }
-    vec3 c = h.rgb * clamp((e.rgb + 0.02) / (low.rgb + 0.02), 0.0, 2.5);
+    // A step behind the engine, e and low are different pictures: at the rim of a halo that grows e is far brighter, and the
+    // soft end of the light came out as a hard edge. Tints and fades only take light away, so then the gain stops at 1.
+    float lag = u_t < 0.0 ? 0.0 : u_ahead;
+    vec3 c = h.rgb * clamp((e.rgb + 0.02) / (low.rgb + 0.02), 0.0, mix(2.5, 1.0, lag));
     // The engine's alpha is the mean of the palette colour's channels (measured: PSTF_HiresEffects(1, n)), 1 for the
     // cells it adds to the scene: the HD colour's own mean, or the outline.
     const vec3 third = vec3(1.0 / 3.0);
     float t = clamp(e.a / max(low.a, 0.05), 0.0, 1.0);
-    float glow = clamp(dot(h.rgb, third) * clamp(e.a / max(dot(low.rgb, third), 0.02), 0.0, 2.0), 0.0, 1.0);
-    float a = mix(glow, h.a * t, smoothstep(0.85, 0.97, t));
-    if (u_fx == 1) c *= a / max(h.a, 0.01);
+    float glow = clamp(dot(h.rgb, third) * clamp(e.a / max(dot(low.rgb, third), 0.02), 0.0, mix(2.0, 1.0, lag)), 0.0, 1.0);
+    // Whole: the engine draws the cell solid (alpha 1 all over it), no light. A step behind, that is asked of its own picture
+    // alone: against the smaller halo shown, its bigger one passed for solid, and the rim was drawn at full strength.
+    float whole = smoothstep(0.85, 0.97, mix(t, e.a / max(drawn, 0.02), lag)), a = mix(glow, h.a * t, whole);
+    // The opacity is that of the light that is there (colour * outline): over the outline alone the soft edge, a bright
+    // colour at a low alpha, came out stronger than the art it fades from: a pale line round every halo.
+    if (u_fx == 1) c *= mix(glow, t, whole);
     gl_FragColor = vec4(c + raw.rgb * away * (u_fx == 1 ? raw.a : 1.0), a + raw.a * away);
     return;
   }
@@ -1231,7 +1244,7 @@ void End(const engine::EngineSpriteDraw& c, const int blit[4], bool again, uint3
       gl.ActiveTexture(kTexture0 + 3);
       gl.BindTexture(kTex2D, g_cur_frame->reg);
     } else {
-      gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) ? 2 : 1);
+      gl.Uniform1i(p.fx, !c.fx ? 0 : (flags & 0x208u) && !c.soft ? 2 : 1);  // soft: colour * opacity, as in the normal blend
       gl.Uniform2f(p.px, 1.0f / vm.ax, 1.0f / vm.ay);
       gl.Uniform2f(p.size, float(g_mask_w), float(g_mask_h));
       gl.Uniform1i(p.flat, g_cur->anim ? g_flat_mode : 0);

@@ -65,6 +65,8 @@
 @change.told = ~PST Forever：有一项推荐设置变了。可在 选项、PST Forever 中采用它或保留你的设置。~
 @change.highlight_keep = ~它会让浅色皮肤、骨头和金属在夜里发亮。~
 @change.same_sound_copies = ~只允许一份时，同时命中的攻击和法术会互相切断声音。~
+@change.softer_spells = ~法术比原版游戏亮得多。~
+@change.softer_shadows = ~生物的阴影过暗。~
 
 // ---- win
 @win.need_voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~

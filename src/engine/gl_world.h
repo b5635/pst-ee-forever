@@ -199,6 +199,7 @@ struct EngineSpriteDraw {
   uint8_t self_lit;        // SpriteDraws: captured as an emitter (Ignus), not in the coverage buffer
   uint8_t layer;           // SpriteDraws: a layer (weapon) of the creature recorded before it, same blit and feet
   uint8_t fx;              // replacement: an effect (see SetEffectReplace), not a creature
+  uint8_t soft;            // replacement: an effect of the normal blend drawn with the screen blend (fx_soften): its flags say 8
   uint64_t cell;           // replacement: the engine's CVidCell (one per object on screen), only to tell them apart
   uint8_t outline;         // replacement: the outline the engine draws round this blit (Outline); the module draws it
   float outline_rgba[4];   // Outline::Highlight: its colour

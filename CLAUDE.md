@@ -1459,6 +1459,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test: `tools\launch.ps1 -Save 000700012 -Lua tests\ingame\hires_hover.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'hires_hover: ok|TEST FAIL' -Close` (mouse on the 2nd Shelf in AR0202; texfix 0 must give empty draws: the toggle check).
   Recipe, engine facts, what is open: HIRES_PLAN phase 5.
+- Spell glow against the original on the same paused frame: `tools\launch.ps1 -Save 000000990 -Lua tests\ingame\fx_glow.lua -Env @{PSTF_DLG_TEST='1';
+  PSTF_TBC_NOFIGHT='1'} -Until 'fx_glow: ok|TEST FAIL' -Close` (prefix keys in its header: spells, looks = `PSTF_LightSet` values, other saves), then
+  `python -I tools/hires/glow_check.py [--sheet OUT.png]` (burnt-out px per look, exit 1 = the mod's picture is blown out). User's rule: effects stay
+  close to the original, soft edges, no white blobs. `PSTF_LightSet('fx_edge', 0)` = the old hard rim round halos (A/B).
 - HD portraits (`[hires] portraits`, files in `<game>\pst_forever\assets\hires\portraits`, an engine override folder): paperdolls `IVP*.MOS`,
   sheet portraits `STP*.MOS`, bottom bar faces `WMP*.BAM` as bigger MOS/BAM V2 with the same names; the engine stretches them, no draw
   hook. Faces also carry ten extra cycles with in-between frames (FILM, 4 steps per engine frame), shown by `[smooth] portraits`

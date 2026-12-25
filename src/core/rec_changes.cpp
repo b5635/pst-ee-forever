@@ -23,6 +23,11 @@ const std::vector<RecChange>& RecChanges() {
   static const std::vector<RecChange> k = {
       {"lighting.highlight_keep", "60", "%", T::change_highlight_keep},
       {"sound.same_sound_copies", "1", "", T::change_same_sound_copies},
+      {"lighting.fx_soften", "1", "", T::change_softer_spells},
+      {"lighting.fx_boost", "15", "%", T::change_softer_spells},
+      {"lighting.bloom_strength", "35", "%", T::change_softer_spells},
+      {"lighting.key_shadow_strength", "75", "%", T::change_softer_shadows},
+      {"lighting.sprite_shadow_strength", "100", "%", T::change_softer_shadows},
   };
   return k;
 }

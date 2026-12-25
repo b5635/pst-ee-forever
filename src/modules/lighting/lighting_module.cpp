@@ -241,6 +241,7 @@ struct SilUni {
   int target, depth, slot, frame, mirror;
 } g_slu = {};
 int g_sil_slots = 0;          // probe: casters in the atlas this frame
+bool g_fx_edge = true;        // PSTF_LightSet fx_edge 0: any trace of glow leaves the floor unlit, as before (A/B only)
 bool g_crowd_cov = false;     // PSTF_LightSet crowd_coverage 1: the old shared-coverage read (A/B only)
 double g_shadow_sum = -1;     // probe: shadow buffer darkness summed (light-buffer px), last SpriteCheck
 bool g_shadow_drawn = false;  // the shadow buffer holds something this frame (key or contact shadows)
@@ -565,6 +566,7 @@ uniform int u_splitMode;
 uniform vec2 u_keyL;
 uniform vec2 u_keyW;
 uniform float u_keyK;
+uniform int u_fxEdge;        // 1 = the floor under faint glow is lit (0: PSTF_LightSet fx_edge, A/B)
 uniform int u_shadowFill;
 uniform int u_nCast;
 uniform vec4 u_castA[32];  // ax, feet, height above the feet, frame left (area px)
@@ -742,8 +744,15 @@ R"(vec4 shade(int mode) {
   float hi = smoothstep(0.72, 1.0, max(c.r, max(c.g, c.b)));
   lit = mix(lit, max(lit, c.rgb), hi * u_keep);
   lit = mix(lit, max(lit, c.rgb), e * u_emisKeep);  // emitting pixels keep their own brightness
+  vec3 floorLit = lit;
   lit = mix(lit, c.rgb, fxCover);  // where a (tinted) effect is drawn it shows unlit, its tint taken out
   lit = mix(lit, drawn, untinted);  // an untinted one as the engine drew it (lighting_logic UndoTintFx)
+  if (u_fxEdge == 1) {  // the dim end of a glow: lighting_logic FaintFx, SolidFx
+    vec3 fu = min(fm.rgb, drawn), ft = min(max(ecg - fu, vec3(0.0)), drawn - fu), f = fu + ft;
+    float solid = max(smoothstep(0.2, 0.7, max(f.r, max(f.g, f.b))), smoothstep(0.5, 0.9, sqrt(clamp(fm.a, 0.0, 1.0))));
+    vec3 faint = floorLit * (drawn - f) / max(drawn, vec3(0.001)) + fu + ft / max(u_engineTint, vec3(0.2));
+    lit = mix(faint, lit, max(solid, ecs.a * gate));
+  }
   lit += ecg * e * u_fxBoost;                         // and shine a little past it
   if (u_atmo.w > 0.0 && u_hasHeight == 1) {
     vec2 m = (p + 0.5) * u_map.xy + u_map.zw;
@@ -3064,6 +3073,7 @@ void Composite() {
   gl.Uniform1f(g_cu.air_wind, g_air.wind);
   gl.Uniform1f(g_cu.fx_boost, g_set.emissive && g_cap_used ? g_set.fx_boost : 0.0f);
   gl.Uniform1f(g_cu.fringe, g_set.fx_fringe);
+  gl.Uniform1i(gl.GetUniformLocation(g_comp_prog, "u_fxEdge"), g_fx_edge ? 1 : 0);
   const bool spr_on = g_sprites_valid && g_mode != DebugMode::RoundTrip;
   gl.Uniform1i(g_cu.sprites, spr_on ? 1 : 0);
   gl.Uniform1i(g_cu.info, 6);
@@ -3703,6 +3713,7 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "shadow_burning") g_set.shadow_burning = v != 0;
   else if (k == "shadow_burning_strength") g_set.shadow_burning_strength = float(v) / 100.0f;
   else if (k == "creature_shadows") g_set.creature_shadows = v != 0;
+  else if (k == "fx_edge") g_fx_edge = v != 0;  // A/B only: the lit floor under faint glow
   else if (k == "crowd_coverage") g_crowd_cov = v != 0;  // A/B only: cut-outs read everyone's coverage
   else if (k == "hand_lights") g_set.hand_lights = v != 0;
   else if (k == "day_night") g_set.day_night = v != 0;
@@ -4073,10 +4084,10 @@ void InstallLighting(const IniMap& ini) {
   g_set.emissive = IniBool(ini, "lighting.emissive", true);
   g_set.emissive_keep = pct("lighting.emissive_keep", 80, 0, 100);
   g_set.bloom = IniBool(ini, "lighting.bloom", true);
-  g_set.bloom_strength = pct("lighting.bloom_strength", 35, 0, 200);
+  g_set.bloom_strength = pct("lighting.bloom_strength", 25, 0, 200);
   g_set.bloom_threshold = pct("lighting.bloom_threshold", 45, 0, 100);
   g_set.fx_lights = IniBool(ini, "lighting.fx_lights", true);
-  g_set.fx_soften = IniBool(ini, "lighting.fx_soften", true);
+  g_set.fx_soften = IniBool(ini, "lighting.fx_soften", false);
   g_set.untinted_fx = IniBool(ini, "lighting.untinted_fx", true);
   g_set.self_lit = IniBool(ini, "lighting.self_lit", true);
   g_set.sprite_lighting = IniBool(ini, "lighting.sprite_lighting", true);
@@ -4085,7 +4096,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.key_shadows = IniBool(ini, "lighting.key_shadows", true);
   g_set.sprite_normal_strength = pct("lighting.sprite_normal_strength", 60, 0, 200);
   g_set.sprite_light_gain = pct("lighting.sprite_light_gain", 100, 0, 300);
-  g_set.key_shadow_strength = pct("lighting.key_shadow_strength", 75, 0, 100);
+  g_set.key_shadow_strength = pct("lighting.key_shadow_strength", 60, 0, 100);
   g_set.key_shadow_length = pct("lighting.key_shadow_length", 95, 20, 200);
   g_set.key_shadow_blur = pct("lighting.key_shadow_blur", 100, 0, 300);
   g_set.point_shadows = IniBool(ini, "lighting.point_shadows", true);
@@ -4100,7 +4111,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.contact_shadow_strength = pct("lighting.contact_shadow_strength", 45, 0, 100);
   g_set.contact_shadow_size = float(std::max(0, std::min(120, IniInt(ini, "lighting.contact_shadow_size", 18))));
   g_set.contact_shadow_flat = pct("lighting.contact_shadow_flat", 50, 20, 100);
-  g_set.sprite_shadow_strength = pct("lighting.sprite_shadow_strength", 100, 0, 100);
+  g_set.sprite_shadow_strength = pct("lighting.sprite_shadow_strength", 75, 0, 100);
   g_set.bam_shadows = IniBool(ini, "lighting.bam_shadows", false);
   g_set.day_night = IniBool(ini, "lighting.day_night", true);
   g_set.dn.night_level = pct("lighting.night_level", 45, 5, 100);
@@ -4109,7 +4120,7 @@ void InstallLighting(const IniMap& ini) {
   g_set.dn.lightmap = pct("lighting.lightmap_night", 60, 0, 200);
   g_set.dn.night_luma = pct("lighting.night_tint_luma", 43, 5, 95);
   g_set.budget = std::max(1, std::min(256, IniInt(ini, "lighting.light_budget", 64)));
-  g_set.fx_boost = pct("lighting.fx_boost", 15, 0, 200);
+  g_set.fx_boost = pct("lighting.fx_boost", 5, 0, 200);
   g_set.fx_light_saturation = pct("lighting.fx_light_saturation", 160, 0, 300);
   g_set.fx_fringe = float(std::max(0, std::min(8, IniInt(ini, "lighting.fx_fringe", 2))));
   g_set.bloom_passes = std::max(1, std::min(3, IniInt(ini, "lighting.bloom_passes", 2)));

@@ -551,10 +551,13 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   const bool additive = (flags & 0x208u) && !(flags & 0x20000000u);
   const bool multiply = (flags & 0x20000000u) != 0;
   uint32_t draw_flags = flags;
-  // Soften: a normal-alpha effect draw (own cell, or a pure-effect FX blit) uses the screen blend
-  // (engine flag 8: 1-DST, ONE), so its dark parts let the scene through instead of painting over it.
-  if ((emit & 4) && !additive && !multiply && (g_cell || pure)) {
+  // Soften: a normal-alpha HD effect uses the screen blend (engine flag 8: 1-DST, ONE), so its dark parts let the scene
+  // through instead of painting over it. The light it adds stays colour * opacity, as the normal blend has it: the module
+  // does that (rep_cell.soft). The engine's own shader cannot (it would add the whole colour, and a half bright halo came
+  // out twice as bright: a white blob round Spiritual Hammer), so what the engine draws itself keeps its own blend.
+  if ((emit & 4) && !additive && !multiply && pure && replace && rep_cell.fx) {
     draw_flags |= 8u;
+    rep_cell.soft = 1;
     ++g_fx_soft;
   }
   uint64_t r = 0;
@@ -576,6 +579,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     EngineFlushBatch();  // what the engine queued before this creature lands first
     if (trace) tr += "; flushed " + ScratchDump() + " tex " + std::to_string(TexField() >> 21);
     replace = g_rep_begin();
+    if (!replace && rep_cell.soft) draw_flags = flags;
     rep_after = ReadScratch();
     WriteScratch(region);  // the flush reset the quad's region
     PutTexField(tex);      // and may have left the other surface's texture current

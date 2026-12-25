@@ -67,6 +67,8 @@
 @change.told = ~PST Forever: a recommended setting has changed. You can take it or keep yours under Options, PST Forever.~
 @change.highlight_keep = ~It made pale skin, bone and metal shine at night.~
 @change.same_sound_copies = ~With only one, hits and spells that landed together cut each other's sound off.~
+@change.softer_spells = ~Spells came out much brighter than in the original game.~
+@change.softer_shadows = ~Creature shadows were darker than they needed to be.~
 
 // ---- win: the options window (pst_forever_config.exe)
 @win.need_voice = ~The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.~

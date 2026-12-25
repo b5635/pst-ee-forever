@@ -61,6 +61,8 @@ PSTF_TEXT(change, keep, "Keep mine")
 PSTF_TEXT(change, told, "PST Forever: a recommended setting has changed. You can take it or keep yours under Options, PST Forever.")
 PSTF_TEXT(change, highlight_keep, "It made pale skin, bone and metal shine at night.")
 PSTF_TEXT(change, same_sound_copies, "With only one, hits and spells that landed together cut each other's sound off.")
+PSTF_TEXT(change, softer_spells, "Spells came out much brighter than in the original game.")
+PSTF_TEXT(change, softer_shadows, "Creature shadows were darker than they needed to be.")
 
 // ---- options window (pst_forever_config.exe)
 PSTF_TEXT(win, need_voice, "The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.")

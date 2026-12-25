@@ -65,6 +65,8 @@
 @change.told = ~PST Forever: un'impostazione consigliata è cambiata. Puoi adottarla o tenere la tua in Opzioni, PST Forever.~
 @change.highlight_keep = ~Di notte faceva brillare pelle chiara, ossa e metallo.~
 @change.same_sound_copies = ~Con una sola, colpi e incantesimi andati a segno insieme si tagliavano il suono a vicenda.~
+@change.softer_spells = ~Gli incantesimi erano molto più luminosi che nel gioco originale.~
+@change.softer_shadows = ~Le ombre delle creature erano più scure del necessario.~
 
 // ---- win
 @win.need_voice = ~I file vocali di PST Revoiced EE non sono nella tua cartella override, quindi per ora questo non fa nulla. Installa la mod, poi torna qui.~

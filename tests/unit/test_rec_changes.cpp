@@ -52,6 +52,21 @@ TEST_CASE("recommended changes: three copies of one sound, offered to who still 
   CHECK(offers("3").empty());
 }
 
+TEST_CASE("recommended changes: spells and shadows closer to the original game") {
+  const auto ini = ShippedIni();
+  const std::map<std::string, std::string> was{{"lighting.fx_soften", "1"}, {"lighting.fx_boost", "15"}, {"lighting.bloom_strength", "35"},
+                                               {"lighting.key_shadow_strength", "75"}, {"lighting.sprite_shadow_strength", "100"}};
+  const std::map<std::string, std::string> now{{"lighting.fx_soften", "0"}, {"lighting.fx_boost", "5"}, {"lighting.bloom_strength", "25"},
+                                               {"lighting.key_shadow_strength", "60"}, {"lighting.sprite_shadow_strength", "75"}};
+  const auto from = [&](const std::map<std::string, std::string>& m) {
+    return RecOffers(RecChanges(), ini, [&](const std::string& id) { return m.count(id) ? m.at(id) : ""; }, "");
+  };
+  const auto offers = from(was);
+  CHECK(offers.size() == was.size());
+  for (const auto& o : offers) CHECK_MSG(now.at(o.id) == o.value, o.id.c_str());
+  CHECK(from(now).empty());
+}
+
 TEST_CASE("recommended changes: every row is a shipped key with a new default and a name") {
   const auto ini = ShippedIni();
   for (const RecChange& c : RecChanges()) {

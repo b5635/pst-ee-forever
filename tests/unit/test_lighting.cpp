@@ -521,6 +521,10 @@ TEST_CASE("lighting: day / night (engine tint undone, our ambient, lightmap pool
     CHECK(Near(UntintedCover({0.0f, 0.0f, 0.0f}, 0.0f), 0.0));  // the black of an additive BAM: not covered
     CHECK(Near(FxCover({0.05f, 0.04f, 0.03f}, 1.0f), 1.0));   // Ignus' dark body: covered by his alpha
     CHECK(Near(FxCover({0.05f, 0.04f, 0.03f}, 0.0f), EffectCover({0.05f, 0.04f, 0.03f})));
+    // A halo's dim end: floor 0.2 lit to 0.3. No effect = the lit floor; 0.02 of glow adds 0.02 to it (no jump to the unlit 0.22)
+    CHECK(Near(FaintFx(0.2f, 0.3f, 0.0f), 0.3) && Near(FaintFx(0.22f, 0.33f, 0.02f), 0.32));
+    CHECK(Near(FaintFx(0.5f, 0.75f, 0.5f), 0.5) && Near(FaintFx(0.0f, 0.0f, 0.1f), 0.0));
+    CHECK(SolidFx({0.1f, 0.1f, 0.1f}, 0.3f) == 0.0f && SolidFx({0.8f, 0, 0}, 0.0f) == 1.0f && SolidFx({0, 0, 0}, 0.95f) == 1.0f);
     CHECK(UntintedCell(0x40) && UntintedCell(0x41) && !UntintedCell(0x300C0) && !UntintedCell(0x10000));
     CHECK(FxMaskKind(0x1, false) == 1 && FxMaskKind(0x8, false) == 2 && FxMaskKind(0x200, false) == 2);
     CHECK(FxMaskKind(0x1, true) == 1 && FxMaskKind(0x20000001, false) == 0);  // softened: still its alpha

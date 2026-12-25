@@ -4,7 +4,7 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.5.0 - 2026-12-25
 
 ### Added
 - **Ground fog.** Low fog hangs over streets, crypts, caves and Ravel's maze. It curls and swells where it lies, and a light wind
@@ -18,6 +18,12 @@ New ini keys get their defaults the next time the game starts or the options win
   stands next to them, and the stone dries slowly afterwards. The floor under arches stays dry, and it never rains indoors. It has its
   own sound and changes nothing in the rules. In multiplayer the host's game decides the weather for everyone. `[atmosphere] rain`,
   `rain_strength`, `rain_chance` (how often) and `rain_sound` (volume), on by default. It needs the lighting pack too.
+
+### Changed
+- **Spells look closer to the original.** Bright HD spells like Spiritual Hammer came out as a white blob with a hard edge. The
+  glow now fades out softly, lets the floor show through, and you can see the hammer in it again. Bloom and glow boost are lower too.
+- **Creature shadows are lighter.** `[lighting] key_shadow_strength` is 60 (was 75) and `sprite_shadow_strength` 75 (was 100).
+  If you still have the old values, the options window offers you the new ones.
 
 ## v0.4.2 - 2026-12-25
 

@@ -65,6 +65,8 @@
 @change.told = ~PST Forever: zmieniło się zalecane ustawienie. Możesz je przyjąć albo zostawić swoje w Opcjach, PST Forever.~
 @change.highlight_keep = ~Przez nie jasna skóra, kości i metal lśniły w nocy.~
 @change.same_sound_copies = ~Przy jednej trafienia i czary, które padły naraz, ucinały sobie nawzajem dźwięk.~
+@change.softer_spells = ~Czary były dużo jaśniejsze niż w oryginalnej grze.~
+@change.softer_shadows = ~Cienie istot były ciemniejsze, niż trzeba.~
 
 // ---- win
 @win.need_voice = ~Nie znaleziono plików głosowych PST Revoiced EE w folderze override, więc to jeszcze nic nie robi. Zainstaluj moda i wróć.~

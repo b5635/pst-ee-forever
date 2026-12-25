@@ -53,6 +53,8 @@ change.keep	0335c8332517
 change.told	857cb8d340fb
 change.highlight_keep	2811d5198937
 change.same_sound_copies	70fd07c8fc85
+change.softer_spells	8c8e069ab6d6
+change.softer_shadows	645bc2436141
 win.need_voice	3c6d8ad0c02a
 win.need_lighting	0ada1edfa37c
 win.need_hd	70b851073fd7
@@ -562,9 +564,6 @@ opt.lighting.anim_lights.blurb	a4ea8098543e
 opt.lighting.anim_lights.details	bc697dc1c9ae
 opt.lighting.day_night.title	8b1a00de9392
 opt.lighting.day_night.blurb	5335489f25c6
-opt.lighting.atmosphere.title	03d682e23a90
-opt.lighting.atmosphere.blurb	9e72beb4cd2f
-opt.lighting.atmosphere.tune.lighting.atmosphere_strength	63ee3a1b965a
 opt.atmosphere.ground_fog.title	58714830cd99
 opt.atmosphere.ground_fog.blurb	02b55ac800e4
 opt.atmosphere.ground_fog.details	199d33ed131a
@@ -578,6 +577,9 @@ opt.atmosphere.rain.details	97fe765a6ad4
 opt.atmosphere.rain.tune.atmosphere.rain_strength	63ee3a1b965a
 opt.atmosphere.rain.tune.atmosphere.rain_chance	7710cdf12996
 opt.atmosphere.rain.tune.atmosphere.rain_sound	b10fb966d720
+opt.lighting.atmosphere.title	03d682e23a90
+opt.lighting.atmosphere.blurb	9e72beb4cd2f
+opt.lighting.atmosphere.tune.lighting.atmosphere_strength	63ee3a1b965a
 opt.gore.enabled.title	9142a6089382
 opt.gore.enabled.blurb	64cc4ec94cd4
 opt.gore.enabled.details	28618f4419eb

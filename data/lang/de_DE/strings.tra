@@ -65,6 +65,8 @@
 @change.told = ~PST Forever: Eine empfohlene Einstellung hat sich geändert. Unter Optionen, PST Forever kannst du sie übernehmen oder deine behalten.~
 @change.highlight_keep = ~Helle Haut, Knochen und Metall glänzten damit nachts.~
 @change.same_sound_copies = ~Mit nur einer schnitten sich gleichzeitige Treffer und Zauber gegenseitig den Klang ab.~
+@change.softer_spells = ~Zauber waren viel heller als im Originalspiel.~
+@change.softer_shadows = ~Die Schatten der Kreaturen waren dunkler als nötig.~
 
 // ---- win
 @win.need_voice = ~Die Sprachdateien von PST Revoiced EE wurden in deinem override-Ordner nicht gefunden, daher bewirkt dies noch nichts. Installiere die Mod und komm dann zurück.~

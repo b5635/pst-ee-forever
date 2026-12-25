@@ -18,6 +18,7 @@ local cast_at, shot_step = -1, 0
 function pstfTestTick()
   n = n + 1
   if n == 2 then
+    PSTF_LightSet('fx_soften', 1)  -- off by default
     for s = 0, 7 do
       local id = PSTF_PartyId(s)
       if id ~= -1 then

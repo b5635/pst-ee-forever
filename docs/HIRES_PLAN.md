@@ -348,8 +348,14 @@ Recipe (`farm.py --kinds effects`, code in `tools/hires/effects.py`; the list is
    past the outline (file margin 8; the shader takes fades and tints for it from the engine's pixels nearby). BAMs that are no
    light source get none (`vfxemit.txt`); `SOLID` and the glow 0 rows of `data/vfxglow.tsv` keep a crisp outline. A change here
    needs `build --force`, no new upscale.
-   Check both blends: by day `fx_soften` draws with the screen blend (adds c * alpha), at night the normal one is kept.
-   Open: a faint warm rim round the glow on dark floor at night (the effect mask's soft edge).
+   Check both blends: the normal one (default) and `fx_soften` 1, the screen blend by day. Both add colour * opacity, and the opacity
+   is the brightness of the light that is there (colour * outline). The screen blend once added the whole colour: halos twice as
+   bright, a white blob round Spiritual Hammer. It still piles up where bursts overlap (Magic Missile), so it is off by default.
+   Under the dim end of a glow the floor stays lit (`FaintFx`, `SolidFx` in lighting_logic), or the halo ends in a line of unlit floor.
+   In-between pictures run behind the engine, so its x1 picture is another frame: there (`lag` in the shader) the gain stops at 1 and
+   "solid cell or light" is asked of the engine's picture alone, or a growing halo gets a hard rim. `fx_glow.lua` pauses, so it cannot
+   show this: look at the running shots of `hires_effects.lua`.
+   Against the original on the same paused frame: `tests/ingame/fx_glow.lua`, then `tools/hires/glow_check.py --sheet OUT.png`.
 
 Engine facts and drawing (`SetEffectReplace`, shader branch `u_fx`):
 - Every spell effect is a one-cell FX-surface blit. Its alpha is the mean of the pixel's palette colour channels (1 for additive

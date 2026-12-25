@@ -65,6 +65,8 @@
 @change.told = ~PST Forever: 권장 설정이 바뀌었습니다. 옵션의 PST Forever에서 받아들이거나 지금 설정을 유지할 수 있습니다.~
 @change.highlight_keep = ~밤에 창백한 피부, 뼈, 금속이 번들거렸습니다.~
 @change.same_sound_copies = ~하나만 허용하면 동시에 맞은 공격과 주문이 서로의 소리를 끊었습니다.~
+@change.softer_spells = ~주문이 원작보다 훨씬 밝게 보였습니다.~
+@change.softer_shadows = ~생물의 그림자가 필요 이상으로 어두웠습니다.~
 
 // ---- win
 @win.need_voice = ~override 폴더에서 PST Revoiced EE 음성 파일을 찾지 못해 아직 아무 효과가 없습니다. 모드를 설치한 뒤 다시 오세요.~

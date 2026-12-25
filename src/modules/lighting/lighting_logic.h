@@ -489,6 +489,16 @@ inline int FxMaskKind(uint32_t blit_flags, bool softened) {
 float UntintedCover(const Rgb& add, float alpha_sq);
 // The composite's albedo: the engine tint taken out except by the untinted cover k (kept as drawn).
 Rgb UndoTintFx(const Rgb& c, const Rgb& tint, float k);
+// The dim end of an effect's glow: the pixel is the effect's own light plus the floor that shows through it. That floor is lit like
+// the floor beside it and only the effect's light is kept as drawn. Without this a trace of glow left the whole pixel
+// unlit, and every halo ended in a hard line of unlit floor. drawn = the engine's pixel, lit = that pixel as lit floor,
+// fx = the light the effect added (one channel).
+inline float FaintFx(float drawn, float lit, float fx) {
+  fx = std::min(fx, drawn);
+  return drawn > 1e-3f ? lit * (drawn - fx) / drawn + fx : lit;
+}
+// How far a pixel is the effect alone (kept as drawn, whole): by its brightest channel and its alpha cover.
+float SolidFx(const Rgb& fx, float alpha_cover);
 Rgb TintRgb(uint32_t bbggrr);
 // Night light of the area lightmap (LM, painted light pools): what a LM texel holds above the area's
 // mean LM luma, scaled by k (0 where it is at or below the mean).

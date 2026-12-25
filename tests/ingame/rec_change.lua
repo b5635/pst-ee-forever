@@ -2,7 +2,8 @@
 -- A changed recommended setting (core/rec_changes.h) in the in-game options window, by real clicks: the strip shows for
 -- an old value, "Keep mine" ends it for good and leaves the value, "Use it" saves the new one and applies it at once;
 -- the message log line comes once. The answers in config_tool.ini are put back.
--- Run: tools\with_ini.ps1 -Set 'lighting.highlight_keep=60' -Run { tools\launch.ps1 -Save 000000126 -Lua
+-- Run: tools\with_ini.ps1 -Set 'lighting.highlight_keep=60','lighting.fx_soften=0','lighting.fx_boost=5','lighting.bloom_strength=25',
+--      'lighting.key_shadow_strength=60','lighting.sprite_shadow_strength=75' -Run { tools\launch.ps1 -Save 000000126 -Lua
 --      tests\ingame\rec_change.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'rec_change: ok|TEST FAIL' -Close }
 -- With highlight_keep=0 there is nothing to offer and it fails at once: the toggle check.
 local n, fails = 0, 0

@@ -181,6 +181,13 @@ float EffectCover(const Rgb& fx) {
 float UntintedCover(const Rgb& add, float alpha_sq) {
   return std::max(std::sqrt(std::max(0.0f, std::min(1.0f, alpha_sq))), EffectCover(add));
 }
+float SolidFx(const Rgb& fx, float alpha_cover) {
+  const auto step = [](float a, float b, float x) {
+    x = std::max(0.0f, std::min(1.0f, (x - a) / (b - a)));
+    return x * x * (3.0f - 2.0f * x);
+  };
+  return std::max(step(0.2f, 0.7f, std::max(fx.r, std::max(fx.g, fx.b))), step(0.5f, 0.9f, alpha_cover));
+}
 Rgb UndoTintFx(const Rgb& c, const Rgb& t, float k) {
   const Rgb u = UndoTint(c, t);
   k = std::max(0.0f, std::min(1.0f, k));
