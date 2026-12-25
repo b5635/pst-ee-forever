@@ -2,6 +2,9 @@
 """The swarm survey (tools/swarm_scan.py) uses swarm.h's limits and reads the CREs the rules were picked from."""
 import os, re, subprocess, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import needs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -12,6 +15,7 @@ def test_limits_match_the_header():
   assert re.search(r"XP_CAP = (\d+), (\d+), (\d+), (\d+), (\d+)", t).groups() == tuple(want)
 
 
+@needs.game
 def test_known_groups():
   out = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "swarm_scan.py"), "groups"], capture_output=True, text=True).stdout
   rows = {}

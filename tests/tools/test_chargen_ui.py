@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import needs  # noqa: E402
 
 
 def test_menu_sizes_equal_the_art():
@@ -21,6 +23,7 @@ def test_menu_sizes_equal_the_art():
     assert used == art
 
 
+@needs.game
 def test_thief_points_are_the_games():
     """A thief made at kStartLevel has what THIEFSKL.2DA gives: START_POINTS, then LEVEL_POINTS for each level after the first."""
     sys.path.insert(0, str(ROOT / "tools"))

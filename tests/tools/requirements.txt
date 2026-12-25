@@ -1,0 +1,8 @@
+# Python packages the tool tests import (python -m pip install -r tests/tools/requirements.txt). CI installs these;
+# the hires tests use their own venv (D:\hires\venv) and skip without it.
+pytest
+numpy
+scipy
+pillow
+zstandard
+capstone

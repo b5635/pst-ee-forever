@@ -2,6 +2,9 @@
 """Guards for the RE dumps and index (python -m pytest tests/tools -q). Target: GOG PST:EE 3.2.2.0."""
 import hashlib, json, os, sqlite3, subprocess, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import needs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RE_DIR = os.path.join(ROOT, "resources", "re")
 DB = os.path.join(RE_DIR, "index.sqlite")
@@ -22,6 +25,7 @@ def verify(side):
     return json.load(open(os.path.join(RE_DIR, side, "dump", "verify.json")))
 
 
+@needs.re_dumps
 def test_reference_binaries_are_the_target_build():
     assert sha(os.path.join(RE_DIR, "win", "Torment.exe")) == WIN_SHA
     assert sha(os.path.join(RE_DIR, "lin", "Torment")) == LIN_SHA
@@ -33,6 +37,7 @@ def test_installed_game_matches_reference():
         assert sha(os.path.join(GAME, "Torment.exe")) == WIN_SHA
 
 
+@needs.re_dumps
 def test_dumps_are_complete():
     for side in ("lin", "win"):
         v = verify(side)
@@ -44,6 +49,7 @@ def test_dumps_are_complete():
         assert v["orphan_heads_dumped"] == v["code_heads_outside_functions"], side  # loose code -> orphans.asm
 
 
+@needs.re_dumps
 def test_index_holds_every_function():
     for side in ("lin", "win"):
         n = verify(side)["ida_function_count"]
@@ -51,6 +57,7 @@ def test_index_holds_every_function():
             assert q(f"select count(*) from {table} where bin=?", side)[0][0] == n, (side, table)
 
 
+@needs.re_dumps
 def test_core_functions_are_mapped():
     """Spot checks of string-anchored ports (re-verify after any re-match)."""
     for name in ("CInfGame::SynchronousUpdate", "CScreenWorld::StartDialog", "CGameAIBase::ExecuteAction"):
@@ -59,11 +66,13 @@ def test_core_functions_are_mapped():
         assert q("select win from xmap where lin=?", lin[0][0]), name
 
 
+@needs.re_dumps
 def test_windows_names_are_applied_without_mangling():
     rows = q("select f.name from xmap x join func f on f.bin='win' and f.ea=x.win limit 200")
     assert rows and not any(n.startswith("_Z") for (n,) in rows)
 
 
+@needs.re_dumps
 def test_cli_runs():
     out = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "re.py"), "find", "^CInfGame::SynchronousUpdate"],
                          capture_output=True, text=True, check=True).stdout

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Every push and pull request: the Windows build with the compiler the release uses, the unit tests, the address-0
+# codegen guard on that DLL and the tool tests (docs/TEST_GAPS.md rows 1-2). Most changes are written where MSVC and
+# the game cannot run; this is the first MSVC build they get. No packaging: release.yml does that on a tag.
+# Tool tests that need the installed game, its Torment.exe, the RE dumps or the hires venv skip here
+# (tests/tools/needs.py); on the dev PC they run.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # -T v142 = the VS 2019 compiler, as in release.yml and every local build (docs/CRASH_SCRATCH_MOVD.md).
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T v142
+
+      # Builds everything: the DLL, the loader, the options window, pstf_tests, pstf_verify.
+      - name: Build
+        run: cmake --build build --config Release -- /m /nologo /v:m
+
+      - name: Unit tests
+        run: build\Release\pstf_tests.exe
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tool tests (with the codegen guard on build\Release\pst_forever.dll)
+        run: |
+          python -m pip install --quiet -r tests/tools/requirements.txt
+          python -m pytest tests/tools -q -p no:cacheprovider -rs

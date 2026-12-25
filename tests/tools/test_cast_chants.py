@@ -6,9 +6,13 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import needs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+@needs.game
 def test_every_spell_mapped_and_every_chant_shipped():
   r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "cast_chants.py"), "check"],
                      capture_output=True, text=True, cwd=ROOT)

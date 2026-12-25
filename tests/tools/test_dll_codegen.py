@@ -21,6 +21,9 @@ from dll_off import abs_zero_ops, sections  # noqa: E402
 
 # Every built DLL we ship or test: the VS2019 default build and, when configured, a VS2022 build.
 DLLS = ["build/Release/pst_forever.dll", "build/vs2022/Release/pst_forever.dll"]
+# tools\check.ps1 -Build DIR (and CI) name their own build folder's DLL here.
+if os.environ.get("PSTF_DLL"):
+    DLLS.append(os.environ["PSTF_DLL"])
 
 INJECTED_FAULT = "c70425000000"  # mov dword ptr [0], 1 (crashlog.cpp InjectedFault)
 

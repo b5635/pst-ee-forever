@@ -9,6 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 _spec = importlib.util.spec_from_file_location("world_scripts", os.path.join(ROOT, "tools", "world_scripts.py"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import installed_mods
+import needs
+
+needs.skip_module_without_game()
 
 ws = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ws)

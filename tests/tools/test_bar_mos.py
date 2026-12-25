@@ -6,8 +6,11 @@ import sys
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import make_bar_mos as m  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import needs  # noqa: E402
 
 
+@needs.game
 def test_pieces_are_the_games_bar():
   area, at = 0, 0
   for name, data in m.make().items():

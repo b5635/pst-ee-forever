@@ -75,10 +75,10 @@ These catch the most past bugs for the least work, because the tests mostly exis
 
 | # | Add | Layer | Protects | Would have caught |
 |---|---|---|---|---|
-| 1 | A `ci.yml` workflow on every push to main and every branch: the release job's Configure/Build (VS 2022 runner, `-T v142`), `pstf_tests.exe`, `pst_forever_config` built, no packaging | CI | Every MSVC-only compile error, every unit failure, within minutes of the push instead of at the user's next build | 26c624d (C2026), the `<intrin.h>` miss, any of the "pushed without a Windows build" days |
-| 2 | The codegen guard (`test_dll_codegen.py`) in that same job, on the built DLL | CI | Writes to address 0 from folded engine addresses | The 0.1.9 crash (55bbd9f, docs/CRASH_SCRATCH_MOVD.md) |
-| 3 | `check.ps1` runs the no-game pytest checks after the unit step (string literals, lang, changelog, codegen guard, website, config media) | tool | The same checks on the user's PC, where the game is | 26c624d would have been caught by the check that was added for it, on the next local build |
-| 4 | Game-dependent tool tests skip cleanly: one `conftest.py` fixture or marker (`needs_game`, `needs_exe`, `needs_re_dumps`) used by `test_ieres`, `test_re_index`, `test_anim_lights`, `test_bar_mos`, `test_cast_chants`, `test_chargen_ui`, `test_swarm_scan` and the 8 files that fail at import | tool | A run with no game is green, so a red means something | The "unrelated failures" noted in the Ice Knife, class-text and container-sound sessions |
+| 1 | **Done 2026-12-25.** A `ci.yml` workflow on every push to main and every branch: the release job's Configure/Build (VS 2022 runner, `-T v142`), `pstf_tests.exe`, `pst_forever_config` built, no packaging | CI | Every MSVC-only compile error, every unit failure, within minutes of the push instead of at the user's next build | 26c624d (C2026), the `<intrin.h>` miss, any of the "pushed without a Windows build" days |
+| 2 | **Done 2026-12-25.** The codegen guard (`test_dll_codegen.py`) in that same job, on the built DLL | CI | Writes to address 0 from folded engine addresses | The 0.1.9 crash (55bbd9f, docs/CRASH_SCRATCH_MOVD.md) |
+| 3 | **Done 2026-12-25** (list in `tests/tools/quick.txt`). `check.ps1` runs the no-game pytest checks after the unit step (string literals, lang, changelog, codegen guard, website, container sounds, voice sets) | tool | The same checks on the user's PC, where the game is | 26c624d would have been caught by the check that was added for it, on the next local build |
+| 4 | **Done 2026-12-25** (`tests/tools/needs.py`, packages in `tests/tools/requirements.txt`). Game-dependent tool tests skip cleanly: one `conftest.py` fixture or marker (`needs_game`, `needs_exe`, `needs_re_dumps`) used by `test_ieres`, `test_re_index`, `test_anim_lights`, `test_bar_mos`, `test_cast_chants`, `test_chargen_ui`, `test_swarm_scan` and the 8 files that fail at import | tool | A run with no game is green, so a red means something | The "unrelated failures" noted in the Ice Knife, class-text and container-sound sessions |
 | 5 | A committed Linux unit build: a CMake path for non-MSVC compilers (flags behind `if(MSVC)`, the Win32-only sources out) or `tools/linux_tests.sh`, plus an `ubuntu-latest` job running it | CI | The same unit set in every cloud session, no hand-picked subset that dies with the container | Every session that said "a subset of the unit tests passes on Linux" |
 | 6 | Make the 8 Linux-skipped test files build: `gameres.cpp` opens `std::wstring` paths with `std::ifstream` (use `std::filesystem::path`), `frame_reader.cpp` includes `windows.h` for file reads (move them behind the adapter), `gl_world.h` needs GL types for the tests that include it | unit | Occlusion, sprite depth, HD frame and install-check logic run in the cloud too | Issue #2/#3 review fixes were in `occlusion.cpp` and could only be checked on the user's PC |
 | 7 | A tool test that every file a test compares byte for byte has a `.gitattributes` eol rule, or that the test normalises line endings | tool | Tests that pass on one OS and fail on the other | cbaf394, the `CONTAINR.2DA` Linux failure |
@@ -120,7 +120,7 @@ These catch the most past bugs for the least work, because the tests mostly exis
 
 ## Order of work
 
-1. Rows 1-4 together: one CI file and small test-harness changes. After that, every later row is checked on push.
+1. Rows 1-4 together: one CI file and small test-harness changes. After that, every later row is checked on push. Done 2026-12-25 (CI: `.github/workflows/ci.yml`).
 2. Rows 5-8: the Linux build and the stranded branch.
 3. Rows 9, 11, 12, 17: pure unit tests for the menu, HUD, toggle and turn-control classes.
 4. Row 23, then rows 15, 19, 20 and 27 as its first tiers.

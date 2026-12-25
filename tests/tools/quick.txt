@@ -1,0 +1,9 @@
+# Tool tests that tools\check.ps1 runs after every build (docs/TEST_GAPS.md row 3): they read only the repo and the
+# build just made, so they pass the same on every machine and take a few seconds. CI runs all of tests/tools.
+test_string_literals.py
+test_dll_codegen.py
+test_lang.py
+test_changelog.py
+test_container_sounds.py
+test_voicesets.py
+test_website.py

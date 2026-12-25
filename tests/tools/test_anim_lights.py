@@ -4,9 +4,13 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import needs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+@needs.game
 def test_every_placed_animation_has_a_row():
   r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "anim_lights.py"), "check"],
                      capture_output=True, text=True, cwd=ROOT)

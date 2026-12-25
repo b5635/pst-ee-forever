@@ -65,7 +65,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Toolchain: MSVC 2019 BuildTools v142, CMake, `-G "Visual Studio 16 2019" -A x64`. The user PATH has a stray
   quote (Nsight entry) that breaks `vcvars64.bat`: build scripts must set a clean PATH before calling it.
 - **Default loop: `tools\check.ps1`**: build, L0 unit tests, static hook verification against the on-disk
-  `Torment.exe`. Prints only errors and the summary. `-Build DIR` = another build folder (a second session at work, or a
+  `Torment.exe`, then the quick tool tests in `tests/tools/quick.txt` (string literal sizes, the address-0 codegen guard on that
+  build, translations, changelog; skipped with a note when no Python has pytest). Prints only errors and the summary. `-Build DIR` = another build folder (a second session at work, or a
   slow D:); `deploy.ps1 -Build DIR` takes the binaries from there.
 - Release zips: `pack_release.bat` (window) or `python -I tools/pack_release.py --version V [--only mod,lighting,areas,creatures,
   effects,portraits] [--no-build]` -> `build\package\V\*.zip` + `UPLOAD.txt` (what goes where). Every zip's layout = the game folder.
@@ -137,6 +138,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - MSVC takes at most 16380 characters in one string literal (C2026) and 65535 bytes in joined ones (C1091); g++ has no limit, so a long
   Lua or menu text that passes the unit tests on Linux can still fail the Windows build. Split it into several `m += R"LUA(..)LUA";`
   pieces (a newline at the end of each); `tests/tools/test_string_literals.py` checks every source file.
+- CI (`.github/workflows/ci.yml`): every push and pull request builds on Windows with `-T v142`, runs `pstf_tests` and all of
+  `tests/tools` (packages: `tests/tools/requirements.txt`). A tool test that needs something outside the repo says so with
+  `tests/tools/needs.py` (`needs.game`, `needs.re_dumps`, `needs.skip_module_without_game()`) or its own skipif, so a machine
+  without it skips instead of failing; a new test that reads the game must too. Plan for more: `docs/TEST_GAPS.md`.
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings). The inventory counts are PST:EE +
   PST-UB; with another content mod in WeiDU.log (`tests/tools/installed_mods.py`) they only must not shrink.
 - RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
