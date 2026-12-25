@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 cmake_minimum_required(VERSION 3.16)
-project(pst_forever LANGUAGES C CXX ASM_MASM)
+project(pst_forever LANGUAGES C CXX)  # + ASM_MASM below, for the Windows build
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
   message(FATAL_ERROR "x64 only: configure with -A x64")
@@ -9,7 +9,9 @@ endif()
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # static CRT: no redist needed
-add_compile_options(/MP /FS /W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path silently loses its backslash
+if(MSVC)
+  add_compile_options(/MP /FS /W4 /permissive- /utf-8 /we4129)  # 4129: "\p" in a path silently loses its backslash
+endif()
 add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # Pure logic (no Windows, no engine): shared by the DLL and the unit tests.
@@ -26,7 +28,7 @@ if(NOT PSTF_VERSION)
 endif()
 message(STATUS "pst_forever version ${PSTF_VERSION}")
 
-add_library(pstf_logic STATIC
+set(PSTF_LOGIC_SRC
   src/core/ini.cpp
   src/core/ini_doc.cpp
   src/core/options_catalog.cpp
@@ -66,6 +68,44 @@ add_library(pstf_logic STATIC
   src/modules/statusfx/statusfx_logic.cpp
   src/core/install_check.cpp  # pure rules + small Win32 file reads (exe hash, assets), shared with the options window
 )
+
+# L0 unit tests: the sources (the target is made below, for Windows or for Linux)
+set(PSTF_TEST_SRC
+  tests/unit/test_main.cpp tests/unit/test_big_layout.cpp tests/unit/test_party_packet.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
+  tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
+  tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp tests/unit/test_dlgroll_ui.cpp tests/unit/test_ui_mods.cpp tests/unit/test_text_voice_lua.cpp
+  tests/unit/test_locks.cpp tests/unit/test_reveal_menu.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_presets.cpp tests/unit/test_rec_changes.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp tests/unit/test_spell_area.cpp
+  tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp tests/unit/test_card_fx.cpp
+  tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
+  tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
+  tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
+  tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp
+  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp tests/unit/test_gl_caps.cpp)
+
+# Linux (g++/clang): only the pure logic and the unit tests, for cloud sessions and the CI job (docs/TEST_GAPS.md
+# row 5): cmake -S . -B build-linux && cmake --build build-linux -j && build-linux/pstf_tests (from the repo root).
+# What reads files through Win32 or Media Foundation stays Windows-only; the Windows CI job runs those.
+if(NOT MSVC)
+  list(REMOVE_ITEM PSTF_LOGIC_SRC src/core/text_load.cpp src/core/media_reader.cpp src/modules/hires/frame_reader.cpp
+       src/modules/hires/preloader.cpp src/modules/hires/page_preload.cpp src/core/install_check.cpp)
+  list(REMOVE_ITEM PSTF_TEST_SRC tests/unit/test_options_panel.cpp tests/unit/test_install_check.cpp
+       tests/unit/test_hires.cpp tests/unit/test_text_voice.cpp)
+  add_library(pstf_logic STATIC ${PSTF_LOGIC_SRC})
+  target_include_directories(pstf_logic PUBLIC src PRIVATE third_party/zstd)
+  set_source_files_properties(third_party/zstd/zstddeclib.c PROPERTIES COMPILE_OPTIONS "-w")
+  file(GLOB PSTF_LUA_SRC CONFIGURE_DEPENDS third_party/lua/*.c)
+  add_library(pstf_lua STATIC ${PSTF_LUA_SRC})
+  target_include_directories(pstf_lua PUBLIC third_party/lua)
+  target_compile_options(pstf_lua PRIVATE -w)
+  add_executable(pstf_tests ${PSTF_TEST_SRC})
+  target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua m)
+  target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+  target_include_directories(pstf_tests PRIVATE tests/unit)
+  return()
+endif()
+
+enable_language(ASM_MASM)
+add_library(pstf_logic STATIC ${PSTF_LOGIC_SRC})
 target_include_directories(pstf_logic PUBLIC src PRIVATE third_party/zstd)
 set_source_files_properties(third_party/zstd/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/w")
 target_link_libraries(pstf_logic PUBLIC bcrypt shell32 ole32)  # shell32/ole32: Documents (text_load.cpp)
@@ -173,17 +213,8 @@ add_library(pstf_lua STATIC ${PSTF_LUA_SRC})
 target_include_directories(pstf_lua PUBLIC third_party/lua)
 target_compile_options(pstf_lua PRIVATE /w)
 
-# L0 unit tests
-add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_big_layout.cpp tests/unit/test_party_packet.cpp tests/unit/test_logic.cpp tests/unit/test_tbc.cpp tests/unit/test_lighting.cpp
-  tests/unit/test_sprite_depth.cpp tests/unit/test_gore.cpp tests/unit/test_gameres.cpp
-  tests/unit/test_party.cpp tests/unit/test_party_rules.cpp tests/unit/test_maneuvers.cpp tests/unit/test_spells.cpp tests/unit/test_dlgroll.cpp tests/unit/test_dlgroll_ui.cpp tests/unit/test_ui_mods.cpp tests/unit/test_text_voice_lua.cpp
-  tests/unit/test_locks.cpp tests/unit/test_reveal_menu.cpp tests/unit/test_die3d.cpp tests/unit/test_init_dice.cpp tests/unit/test_ini_doc.cpp tests/unit/test_options_catalog.cpp tests/unit/test_presets.cpp tests/unit/test_rec_changes.cpp tests/unit/test_options_panel.cpp tests/unit/test_resample.cpp tests/unit/test_update_logic.cpp tests/unit/test_statusfx.cpp tests/unit/test_spell_area.cpp
-  tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp tests/unit/test_card_fx.cpp
-  tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
-  tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
-  tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
-  tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp
-  tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp)
+# L0 unit tests (list PSTF_TEST_SRC above)
+add_executable(pstf_tests ${PSTF_TEST_SRC})
 target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua)
 target_compile_definitions(pstf_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_include_directories(pstf_tests PRIVATE tests/unit)

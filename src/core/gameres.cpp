@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 
 #include "core/inflate.h"
@@ -27,7 +28,7 @@ std::string Upper(std::string s) {
 bool Sig(const std::vector<uint8_t>& d, const char* s) { return d.size() >= 8 && std::memcmp(d.data(), s, 8) == 0; }
 
 std::vector<uint8_t> ReadFile(const std::wstring& path) {
-  std::ifstream f(path, std::ios::binary | std::ios::ate);
+  std::ifstream f(std::filesystem::path(path), std::ios::binary | std::ios::ate);  // a wide path on Linux too
   if (!f) return {};
   const std::streamoff n = f.tellg();
   if (n <= 0) return {};
@@ -39,7 +40,7 @@ std::vector<uint8_t> ReadFile(const std::wstring& path) {
 
 // n bytes at `at`; empty when the file is shorter.
 std::vector<uint8_t> ReadPart(const std::wstring& path, uint64_t at, size_t n) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(std::filesystem::path(path), std::ios::binary);
   if (!f || !n) return {};
   std::vector<uint8_t> d(n);
   f.seekg(std::streamoff(at));

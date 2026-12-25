@@ -7,3 +7,4 @@ test_changelog.py
 test_container_sounds.py
 test_voicesets.py
 test_website.py
+test_line_endings.py

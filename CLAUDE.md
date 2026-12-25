@@ -142,6 +142,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tests/tools` (packages: `tests/tools/requirements.txt`). A tool test that needs something outside the repo says so with
   `tests/tools/needs.py` (`needs.game`, `needs.re_dumps`, `needs.skip_module_without_game()`) or its own skipif, so a machine
   without it skips instead of failing; a new test that reads the game must too. Plan for more: `docs/TEST_GAPS.md`.
+  A second CI job builds and runs the unit tests on Linux (g++) and runs the tool tests on an LF checkout. Same build in a cloud
+  session: `cmake -S . -B build-linux && cmake --build build-linux -j && build-linux/pstf_tests` (CMakeLists.txt leaves out the
+  Win32 file readers and the four test files that use them: options_panel, install_check, hires, text_voice). A new test file goes
+  into `PSTF_TEST_SRC`; one that needs Win32 also into the Linux REMOVE_ITEM list. Shader text: `test_gl_caps.cpp` refuses a
+  shader that is not `#version 130` or names something with a word GLSL reserves (`half` was one: strict drivers refuse it).
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings). The inventory counts are PST:EE +
   PST-UB; with another content mod in WeiDU.log (`tests/tools/installed_mods.py`) they only must not shrink.
 - RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
