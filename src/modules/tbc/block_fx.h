@@ -5,12 +5,10 @@
 // bronze and amber of the game's own interface. Area px, y down; a creature's feet at x,y.
 //
 //   Raise    Block is taken: the shell grows out of the creature's chest to its full size with a bright flash of
-//            its rim and a highlight that runs once round it, then settles (kBlockRaiseMs).
-//   Ward     while the creature still has block stacks: the shell stays up, breathing faintly; a soft highlight
-//            travels slowly round its rim and its corners glint; it fades in after the raise and out when the stacks
-//            are gone (kWardFadeMs).
-//   Deflect  a blow stopped by the block: the shell pulses, its rim flares on the attacker's side, a star of light
-//            at the point of contact and hot sparks that fly out, fall and cool from white to orange (kBlockDeflectMs).
+//            its rim and a highlight that runs once round it, stays a moment (its corners glint) and fades out: one
+//            short effect (kBlockRaiseMs), nothing stays up while the creature blocks (the user's call).
+//   Deflect  a blow stopped by the block: sparks only, where the blow met it on the attacker's side: a star of light
+//            and hot sparks that fly out, fall and cool from white to orange (kBlockDeflectMs).
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -26,14 +24,13 @@ struct Glow {
   float half_width;      // area px
 };
 
-constexpr double kBlockRaiseMs = 700.0;
+constexpr double kBlockRaiseMs = 1500.0;
 constexpr double kBlockDeflectMs = 560.0;
-constexpr double kWardFadeMs = 350.0;
 constexpr double kShellLift = 44.0;  // the shell's centre over the feet
 constexpr double kShellRx = 34.0;    // its half width
 constexpr double kShellRy = 47.0;    // its half height (from just under the feet to over the head)
 constexpr int kShellSides = 10;
-constexpr double kWardAlpha = 0.50;  // the rim's brightness while held (the raise settles on it)
+constexpr double kShellAlpha = 0.50;  // the rim's brightness after the flash, before it fades
 
 constexpr uint32_t kBlockAmber = 0x3C96E6;  // R 230 G 150 B 60: the glow
 constexpr uint32_t kBlockGold = 0x8CD2FF;   // R 255 G 210 B 140: the rim's bright core
@@ -130,30 +127,21 @@ inline void Shell(double cx, double cy, double scale, double alpha, double hl_at
   }
 }
 
-// Brightness of the held ward `ms` after the raise ended (breathes, period 1.6 s; starts where the raise ends).
-inline double WardBreath(double ms) { return kWardAlpha * (0.86 + 0.14 * std::cos(ms / 1600.0 * 2 * block_detail::kPi)); }
-
-// Raise: x,y = the feet.
+// Raise: x,y = the feet. Grows (first 20 %), flashes, stays (to 60 %), fades out.
 inline void BlockRaiseFx(uint32_t /*seed*/, double ms, double x, double y, std::vector<Glow>* out) {
   using namespace block_detail;
   const double u = ms / kBlockRaiseMs;
   if (u <= 0 || u >= 1) return;
-  // grows out of the chest in the first 35 %, a little past full size, and back
-  const double g = EaseOut(u / 0.35);
-  const double scale = 0.25 + 0.75 * g + 0.06 * std::sin(kPi * Clamp01((u - 0.2) / 0.4));
-  const double flash = std::exp(-std::pow((u - 0.30) / 0.11, 2.0));
-  const double in = Clamp01(u / 0.06);
-  const double alpha = in * (kWardAlpha + (1.0 - kWardAlpha) * flash);
-  // a highlight runs once round the rim (from the top, clockwise), gone by the end
-  const double hl = 0.9 * Clamp01(1.0 - u / 0.85);
-  Shell(x, y - kShellLift, scale, alpha, -kPi / 2 + 2 * kPi * EaseOut(u / 0.85), hl, 1.2, 0.0, 0.0, out);
-}
-
-// The held ward: `ms` since the raise ended, `fade` 0..1 (in and out).
-inline void BlockWardFx(double ms, double fade, double x, double y, std::vector<Glow>* out) {
-  using namespace block_detail;
-  const double t = ms / 1000.0;
-  Shell(x, y - kShellLift, 1.0, WardBreath(ms) * Clamp01(fade), -kPi / 2 + t * 1.1, 0.35, 1.3, 0.55, t, out);
+  const double g = EaseOut(u / 0.2);
+  const double scale = 0.25 + 0.75 * g + 0.06 * std::sin(kPi * Clamp01((u - 0.1) / 0.25));
+  const double flash = std::exp(-std::pow((u - 0.15) / 0.06, 2.0));
+  const double in = Clamp01(u / 0.03);
+  const double out_k = 1.0 - Clamp01((u - 0.6) / 0.4);
+  const double alpha = in * out_k * out_k * (kShellAlpha + (1.0 - kShellAlpha) * flash);
+  // a highlight runs once round the rim (from the top, clockwise) while it forms
+  const double hl = 0.9 * Clamp01(1.0 - u / 0.5);
+  Shell(x, y - kShellLift, scale, alpha, -kPi / 2 + 2 * kPi * EaseOut(u / 0.5), hl, 1.2, Clamp01((u - 0.2) / 0.1), ms / 1000.0,
+        out);
 }
 
 // The rim angle that faces a point (an attacker at ax,ay; the feet at x,y): the near side of the shell, at chest height.
@@ -171,9 +159,6 @@ inline void BlockDeflectFx(uint32_t seed, double ms, double x, double y, double 
   if (u <= 0 || u >= 1) return;
   const double cy = y - kShellLift;
   const double px = x + kShellRx * std::cos(towards), py = cy + kShellRy * std::sin(towards);
-  // the shell pulses (over the held ward, which goes on under it), brightest on that side
-  const double flare = std::exp(-u * 5.0);
-  Shell(x, cy, 1.0 + 0.05 * flare, 0.45 * flare, towards, 1.0, 1.0, 0.0, 0.0, out);
   // a star of light where the blow met the shell
   const double star = Clamp01(1.0 - u / 0.35);
   if (star > 0) {

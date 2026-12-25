@@ -517,15 +517,15 @@ float RimBright(const std::vector<Glow>& v) {  // the rim's bright core, at its 
 }
 }  // namespace
 
-TEST_CASE("tbc block fx: a warm shell round the whole creature, nothing before or after each effect's life") {
+TEST_CASE("tbc block fx: Block taken = one short warm shell round the whole creature (1-2 s), nothing before or after") {
+  CHECK(kBlockRaiseMs >= 1000.0 && kBlockRaiseMs <= 2000.0);
   std::vector<Glow> none;
   BlockRaiseFx(5u, -1.0, 100, 200, &none);
   BlockRaiseFx(5u, kBlockRaiseMs, 100, 200, &none);
   BlockDeflectFx(5u, -1.0, 100, 200, 0.0, &none);
   BlockDeflectFx(5u, kBlockDeflectMs, 100, 200, 0.0, &none);
-  BlockWardFx(100.0, 0.0, 100, 200, &none);
   CHECK(none.empty());
-  for (double ms : {30.0, 200.0, 400.0, 650.0}) {
+  for (double ms : {30.0, 250.0, 700.0, 1300.0}) {
     std::vector<Glow> v;
     BlockRaiseFx(5u, ms, 100, 200, &v);
     CHECK(!v.empty());
@@ -536,39 +536,33 @@ TEST_CASE("tbc block fx: a warm shell round the whole creature, nothing before o
       CHECK(q.x1 > 55 && q.x1 < 145 && q.y1 > 100 && q.y1 < 210);
     }
   }
-  std::vector<Glow> w;
-  BlockWardFx(1000.0, 1.0, 100, 200, &w);
-  CHECK(!w.empty());
+  std::vector<Glow> full;
+  BlockRaiseFx(5u, kBlockRaiseMs * 0.45, 100, 200, &full);
   float top = 1e9f, bottom = -1e9f, left = 1e9f, right = -1e9f;
-  for (const Glow& q : w) {
-    CHECK(WarmColour(q.bgr));
+  for (const Glow& q : full)
     top = std::min(top, q.y1), bottom = std::max(bottom, q.y1), left = std::min(left, q.x1), right = std::max(right, q.x1);
-  }
   CHECK(top < 200 - 85 && bottom > 200 - 6);  // from the feet to over the head
   CHECK(left < 100 - 28 && right > 100 + 28);
   CHECK(bottom - top > (right - left) * 1.15f);  // taller than wide
 }
 
-TEST_CASE("tbc block fx: the raise grows, flashes and settles on the held ward, which breathes and fades") {
-  std::vector<Glow> r, w;
-  BlockRaiseFx(9u, kBlockRaiseMs - 1.0, 0, 0, &r);
-  BlockWardFx(0.0, 1.0, 0, 0, &w);
-  CHECK(std::fabs(RimBright(r) - RimBright(w)) < 0.12f);  // no jump (the highlights differ a little)
-  std::vector<Glow> peak;
-  BlockRaiseFx(9u, kBlockRaiseMs * 0.30, 0, 0, &peak);
-  CHECK(RimBright(peak) > RimBright(w) * 1.5f);
-  // it grows: early it is small
-  std::vector<Glow> early;
-  BlockRaiseFx(9u, 25.0, 0, 0, &early);
+TEST_CASE("tbc block fx: the shell grows, flashes, stays a moment and fades out") {
+  const auto at = [](double ms) {
+    std::vector<Glow> v;
+    BlockRaiseFx(9u, ms, 0, 0, &v);
+    return v;
+  };
+  const float flash = RimBright(at(kBlockRaiseMs * 0.15)), held = RimBright(at(kBlockRaiseMs * 0.45));
+  const float late = RimBright(at(kBlockRaiseMs * 0.9)), end = RimBright(at(kBlockRaiseMs - 5.0));
+  CHECK(flash > held * 1.5f);
+  CHECK(late < held * 0.3f);
+  CHECK(end < 0.01f);
   float wide = 0;
-  for (const Glow& q : early) wide = std::max(wide, std::fabs(q.x1));
-  CHECK(wide < kShellRx * 0.6);
-  std::vector<Glow> half;
-  BlockWardFx(0.0, 0.5, 0, 0, &half);
-  CHECK(std::fabs(RimBright(half) - 0.5f * RimBright(w)) < 0.03f);
+  for (const Glow& q : at(20.0)) wide = std::max(wide, std::fabs(q.x1));
+  CHECK(wide < kShellRx * 0.6);  // it grows: early it is small
 }
 
-TEST_CASE("tbc block fx: a deflected blow flares and throws its sparks on the attacker's side") {
+TEST_CASE("tbc block fx: a deflected blow is sparks only, on the attacker's side") {
   const double east = WardAngleTowards(100, 200, 160, 200);  // the attacker stands to the right
   CHECK(std::cos(east) > 0.9);
   CHECK(std::sin(east) < 0);  // a little above the middle (chest height)
@@ -578,6 +572,7 @@ TEST_CASE("tbc block fx: a deflected blow flares and throws its sparks on the at
   CHECK(!v.empty());
   double sx = 0;
   int n = 0;
+  CHECK(RimBright(v) == 0.0f);  // no shell
   for (const Glow& q : v) {
     CHECK(WarmColour(q.bgr));
     if (q.half_width < 0.8f) sx += q.x2, ++n;  // the sparks' heads

@@ -625,9 +625,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `[tbc] no_push` = CheckBumpable redirected (2 call sites): combatants are never pushed in a fight.
   Block's look (pure `block_fx.h`, unit `test_maneuvers.cpp`; the user asked for WoW's Shield Block look): a faceted shell
   of light round the whole creature (10 sides, amber rim, faint warm inside) as soft additive strips
-  (`engine::DrawSoftSegments`, add; the engine's lines only as a fallback): Shield fx = it grows out of the chest and
-  flashes, the held ward (`g.wards`, from the block stacks, every PC) breathes until the stacks go, Sparks fx = a pulse and
-  falling sparks on the attacker's side (Fx `ax,ay` = its feet; no facing getter). Taking Block plays a flourish on the
+  (`engine::DrawSoftSegments`, add; the engine's lines only as a fallback): Shield fx = one 1.5 s effect when Block is
+  taken (grows out of the chest, flashes, fades; nothing stays up while blocking: user's call), Sparks fx = sparks only on
+  a stopped blow, on the attacker's side (Fx `ax,ay` = its feet; no facing getter). Taking Block plays a flourish on the
   acting PC: the attack cycle to its middle frame and straight back (`GuardPose::StartFlourish`). Guard pose (maneuvers.h `GuardPose`,
   `GuardUpdate` in SpriteUpdate): swung at while it blocks (the current creature or the AoO reactor, attack sequence,
   target = it), a PST character animation shows its attack cycle (`engine::PoseSwing`, anim SetSequence like PoseLying)
@@ -639,7 +639,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   withdraw walk cycle, AoO swing, knock-down AC +4 / fall / get up, Submerge the Will icon + shield on the round clock,
   no walking in place). Probes: `PSTF_Maneuver(name)`, `PSTF_Stance(id)`, `PSTF_Aoo()`, `PSTF_Class(id)` (CLASS/SPECIFIC.IDS),
   `PSTF_MoveStats()` (13th = AI short runs), `PSTF_AnimProbe(id)` (run flag, cycle, frame, sequence), `PSTF_Pose(id)`,
-  `PSTF_Guard(id)` (guard phase 0-3, frame, cycle length, ward shown, counters raised/dropped/lowered),
+  `PSTF_Guard(id)` (guard phase 0-3, frame, cycle length, counters raised/dropped/lowered),
   `PSTF_Attached(id)` (PST attached spell objects: ticks to each end); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
 - Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR

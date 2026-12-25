@@ -5,7 +5,7 @@
 --             provokes no attack of opportunity;
 --   AoO       a party member in the thug's reach walks away without Withdraw: "Attack of Opportunity!",
 --             the thug swings once, the walk goes on;
---   Block     on the thug's second turn (if it is a fighter): block stacks; its ward is drawn; party swings at it try
+--   Block     on the thug's second turn (if it is a fighter): block stacks; party swings at it try
 --             them, and the thug raises its guard (its own swing held half way: PSTF_Guard) unless it has no PST
 --             character animation;
 --   Trip      a party member who may trip (fighter, the Nameless One too while a fighter) arms it and attacks: the first
@@ -92,7 +92,7 @@ local function partyTurn(id)
 		end
 	end
 	if done.blockSet and not done.blockHit then
-		pending = {kind = 'block', frame = frames, s0 = stats(), g0 = PSTF_Guard(thug), ward = 0, held = 0, badHold = 0}
+		pending = {kind = 'block', frame = frames, s0 = stats(), g0 = PSTF_Guard(thug), held = 0, badHold = 0}
 		PSTF_EvalAs(id, 'Attack(NearestEnemyOf(Myself))', 1)
 		done.blockHit = true
 		return
@@ -145,10 +145,9 @@ local function checkPending(turnOver)
 		end
 		pending = nil
 	elseif pending.kind == 'block' then
-		-- while it blocks: its ward is up; once swung at, its own swing is held half way through (same frame each tick)
-		local ph, fr, len, ward = PSTF_Guard(thug):match('(%-?%d+) (%-?%d+) (%-?%d+) (%-?%d+)')
-		ph, fr, len, ward = tonumber(ph), tonumber(fr), tonumber(len), tonumber(ward)
-		if ward == 1 then pending.ward = pending.ward + 1 end
+		-- once swung at while it blocks, its own swing is held half way through (same frame each tick)
+		local ph, fr, len = PSTF_Guard(thug):match('(%-?%d+) (%-?%d+) (%-?%d+)')
+		ph, fr, len = tonumber(ph), tonumber(fr), tonumber(len)
 		if ph == 2 then
 			pending.held = pending.held + 1
 			if fr ~= math.floor(len / 2) then pending.badHold = pending.badHold + 1 end
@@ -158,11 +157,10 @@ local function checkPending(turnOver)
 			for n in string.gmatch(pending.g0, '(%-?%d+)') do table.insert(g0, tonumber(n)) end
 			local g1 = {}
 			for n in string.gmatch(PSTF_Guard(thug), '(%-?%d+)') do table.insert(g1, tonumber(n)) end
-			local raised = g1[5] - g0[5]
+			local raised = g1[4] - g0[4]
 			local cyc = tonumber(PSTF_AnimProbe(thug):match('%-?%d+ (%-?%d+)'))
-			PSTF_Note(string.format('tbc_moves: block: tries %d, blocked %d; guard raised %d (held %d ticks, %d off the middle frame, dropped %d), ward shown %d ticks',
-				s.tries - s0.tries, s.blocked - s0.blocked, raised, pending.held, pending.badHold, g1[6] - g0[6], pending.ward))
-			if pending.ward == 0 and s.tries > s0.tries then return fail('no ward drawn while the thug blocked') end
+			PSTF_Note(string.format('tbc_moves: block: tries %d, blocked %d; guard raised %d (held %d ticks, %d off the middle frame, dropped %d)',
+				s.tries - s0.tries, s.blocked - s0.blocked, raised, pending.held, pending.badHold, g1[5] - g0[5]))
 			if s.tries > s0.tries and raised == 0 and cyc ~= -1 then return fail('swung at while blocking, the thug never raised its guard') end
 			if pending.badHold > 0 then return fail('the held guard left the middle frame of the swing') end
 			pending = nil

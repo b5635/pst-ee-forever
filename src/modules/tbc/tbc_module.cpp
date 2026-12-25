@@ -479,8 +479,8 @@ struct State : Turn {
   std::map<int32_t, PronePose> poses;  // knocked down: lying / getting up (die cycle, backwards to rise)
   std::map<int32_t, GuardPose> guards; // blocking and swung at: its own swing held half way (SpriteUpdate)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
-  // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), the block's ward
-  // (block_fx.h: Shield = it goes up, Sparks = a blow deflected; the held ward comes from the block stacks, `wards`).
+  // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), the block's shell
+  // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped).
   enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
@@ -492,11 +492,6 @@ struct State : Turn {
     int ax = 0, ay = 0;  // Sparks: where the blow came from (its attacker's feet; 0,0 = not known)
   };
   std::vector<Fx> fx;
-  struct Ward {
-    uint32_t on = 0;   // GetTickCount when its block stacks were first seen
-    uint32_t off = 0;  // when they were gone (0 = still up): it fades out
-  };
-  std::map<int32_t, Ward> wards;
   uint32_t rng = 0x2545F491u;
   // Counters for tests (PSTF_MoveStats): since install.
   struct MoveStats {
@@ -2623,7 +2618,6 @@ void ManeuverFightEnd() {
   g.aoo = Reaction{};
   g.aoo_queue.clear();
   g.fx.clear();
-  g.wards.clear();
   for (auto& kv : g.guards)
     if (kv.second.On()) engine::SetSpriteSequence(kv.first, sym::kSeqReady);
   g.guards.clear();
@@ -3678,39 +3672,10 @@ void DrawGlows(const std::vector<Glow>& glows) {
       engine::DrawWorldLine(static_cast<int>(q.x1), static_cast<int>(q.y1), static_cast<int>(q.x2), static_cast<int>(q.y2),
                             Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
 }
-// The held ward of every creature with block stacks, fading in after its raise and out when the stacks are gone.
-void BlockWards(uint32_t now, std::vector<Glow>* out) {
-  for (const auto& kv : g.stance) {
-    if (kv.second.block_stacks <= 0) continue;
-    auto& w = g.wards[kv.first];
-    if (w.on == 0 || w.off != 0) w = {now | 1u, 0};
-  }
-  for (auto it = g.wards.begin(); it != g.wards.end();) {
-    const auto st = g.stance.find(it->first);
-    const int64_t state = engine::SpriteState(it->first);
-    const bool up = st != g.stance.end() && st->second.block_stacks > 0 && state >= 0 && !(state & sym::kStateDead) &&
-                    !st->second.prone;
-    State::Ward& w = it->second;
-    if (!up && w.off == 0) w.off = now | 1u;
-    if (w.off != 0 && now - w.off > kWardFadeMs) {
-      it = g.wards.erase(it);
-      continue;
-    }
-    const double since = static_cast<double>(now - w.on);
-    double fade = std::min(1.0, std::max(0.0, (since - (kBlockRaiseMs - 60.0)) / 60.0));  // the raise ends on the ward
-    if (w.off != 0) fade *= 1.0 - static_cast<double>(now - w.off) / kWardFadeMs;
-    const State::Fx at{State::FxKind::Shield, it->first, 0, 0, 0, 0};
-    int x, y;
-    if (fade > 0 && FxPos(at, &x, &y)) BlockWardFx(std::max(0.0, since - kBlockRaiseMs), fade, x, y, out);
-    ++it;
-  }
-}
-
 void DrawManeuverFx() {
   const uint32_t now = GetTickCount();
-  g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 1400; }), g.fx.end());
+  g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 2000; }), g.fx.end());
   std::vector<Glow> glows;
-  BlockWards(now, &glows);
   for (auto& f : g.fx) {
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
@@ -6748,17 +6713,16 @@ int __cdecl LuaMoveStats(engine::LuaState* L) {
   engine::LuaPushString(L, b);
   return 1;
 }
-// PSTF_Guard(id) -> "phase frame len ward raised dropped lowered": Block's guard pose of the creature (phase 0 none,
-// 1 raising, 2 held, 3 going back down: the flourish of taking Block; the frame it shows of its attack cycle of len frames), 1 if its ward is drawn, and the counters since
-// install (guards raised, dropped by a hit or an order, lowered when the block ended).
+// PSTF_Guard(id) -> "phase frame len raised dropped lowered": Block's guard pose of the creature (phase 0 none,
+// 1 raising, 2 held, 3 going back down: the flourish of taking Block; the frame it shows of its attack cycle of len
+// frames) and the counters since install (guards raised, dropped by a hit or an order, lowered when the block ended).
 int __cdecl LuaGuard(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   const auto it = g.guards.find(id);
   const GuardPose p = it != g.guards.end() ? it->second : GuardPose{};
-  const auto w = g.wards.find(id);
   char b[96];
-  std::snprintf(b, sizeof b, "%d %d %d %d %d %d %d", static_cast<int>(p.phase), p.Frame(), p.len,
-                w != g.wards.end() && w->second.off == 0 ? 1 : 0, g.ms.guards, g.ms.guard_drops, g.ms.guard_ends);
+  std::snprintf(b, sizeof b, "%d %d %d %d %d %d", static_cast<int>(p.phase), p.Frame(), p.len, g.ms.guards,
+                g.ms.guard_drops, g.ms.guard_ends);
   engine::LuaPushString(L, b);
   return 1;
 }
