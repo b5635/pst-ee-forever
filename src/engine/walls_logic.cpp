@@ -39,6 +39,28 @@ float WallHeightAt(uint8_t flags, WallPt a, WallPt b, float x, float y) {
   return float(a.y) + float(b.y - a.y) * (x - float(a.x)) / float(b.x - a.x) - y;
 }
 
+std::vector<DoorColumn> DoorColumns(const WallPt* v, int n) {
+  std::vector<DoorColumn> out;
+  if (n < 3) return out;
+  std::vector<int> xs;
+  for (int i = 0; i < n; ++i) xs.push_back(v[i].x);
+  std::sort(xs.begin(), xs.end());
+  xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
+  for (size_t k = 0; k + 1 < xs.size(); ++k) {
+    const int l = xs[k], r = xs[k + 1];
+    DoorColumn c{float(l), float(r), 1e9f, 1e9f, -1e9f, -1e9f};
+    for (int i = 0; i < n; ++i) {  // the edges that cross the whole column
+      const WallPt a = v[i], b = v[(i + 1) % n];
+      if (std::min(a.x, b.x) > l || std::max(a.x, b.x) < r) continue;
+      auto at = [&](int x) { return float(a.y) + float(b.y - a.y) * float(x - a.x) / float(b.x - a.x); };
+      c.t0 = std::min(c.t0, at(l)), c.t1 = std::min(c.t1, at(r));
+      c.b0 = std::max(c.b0, at(l)), c.b1 = std::max(c.b1, at(r));
+    }
+    if (c.b0 >= c.t0 && c.b1 >= c.t1) out.push_back(c);
+  }
+  return out;
+}
+
 std::vector<WallStrip> WallStrips(const WallPt* v, int n) {
   std::vector<WallStrip> out;
   if (n < 3) return out;

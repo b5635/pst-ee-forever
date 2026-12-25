@@ -556,6 +556,8 @@ Caractéristique principale : Sagesse~
 @cat.hd.blurb = ~Zones, créatures, effets de sorts et portraits agrandis.~
 @cat.light.title = ~Éclairage~
 @cat.light.blurb = ~De vraies lumières et ombres par-dessus les zones peintes.~
+@cat.atmosphere.title = ~Atmosphère~
+@cat.atmosphere.blurb = ~Brume au sol, voile de brume et pluie.~
 @cat.fx.title = ~Effets et gore~
 @cat.fx.blurb = ~Le sang, les effets d'état et les grandes scènes de sorts.~
 @cat.motion.title = ~Mouvement fluide~
@@ -795,18 +797,28 @@ Ce n'est qu'une image : la discrétion et tout ce que le jeu vérifie utilisent 
 Chacun remplace la lumière générique intégrée à la zone à cet endroit, pour que rien ne soit éclairé deux fois.~
 @opt.lighting.day_night.title = ~Jour et nuit~
 @opt.lighting.day_night.blurb = ~Les zones avec un cycle jour/nuit ont un clair de lune la nuit et une lueur chaude au crépuscule au lieu du voile bleu uniforme du jeu.~
-@opt.lighting.atmosphere.title = ~Atmosphère~
-@opt.lighting.atmosphere.blurb = ~Les hauts murs et les décors lointains s'estompent un peu dans la brume de la zone, ce qui donne de la profondeur à la scène.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Intensité~
-@opt.lighting.ground_fog.title = ~Brume au sol~
-@opt.lighting.ground_fog.blurb = ~Une brume basse glisse dans les rues, les cryptes et les grottes. Votre groupe y patauge, et les torches et les sorts l'éclairent.~
-@opt.lighting.ground_fog.details = ~La brume repose sur le sol : elle couvre les pieds et le bas des murs, et s'éclaircit plus haut. Elle est plus épaisse la nuit et ne bouge plus quand le jeu est en pause.
+@opt.atmosphere.ground_fog.title = ~Brume au sol~
+@opt.atmosphere.ground_fog.blurb = ~Une brume basse glisse dans les rues, les cryptes et les grottes. Votre groupe y patauge, et les torches et les sorts l'éclairent.~
+@opt.atmosphere.ground_fog.details = ~La brume repose sur le sol : elle couvre les pieds et le bas des murs, et s'éclaircit plus haut. Elle est plus épaisse la nuit et ne bouge plus quand le jeu est en pause.
 
 La quantité dépend du lieu. La Ruche en a un peu, le dédale de Ravel beaucoup, les maisons et les boutiques pas du tout.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Intensité~
-@opt.lighting.haze.title = ~Voile de brume~
-@opt.lighting.haze.blurb = ~Une brume légère flotte dans l'air, un peu plus épaisse au loin, et luit doucement autour des lampes et des sorts.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Intensité~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Intensité~
+@opt.atmosphere.haze.title = ~Voile de brume~
+@opt.atmosphere.haze.blurb = ~Une brume légère flotte dans l'air, un peu plus épaisse au loin, et luit doucement autour des lampes et des sorts.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Intensité~
+@opt.atmosphere.rain.title = ~Pluie à Sigil~
+@opt.atmosphere.rain.blurb = ~De temps en temps, il pleut dans les rues. Les gouttes éclatent sur la pierre, des flaques se forment et reflètent les passants, puis tout sèche lentement.~
+@opt.atmosphere.rain.details = ~Une averse dure de 5 à 10 minutes. Par défaut, il pleut environ un sixième du temps. Le sol reste sec sous les murs et les arches, et il ne pleut que dans les rues de Sigil, jamais à l'intérieur.
+
+C'est purement visuel. Personne ne se bat, ne voit ni ne lance de sorts moins bien sous la pluie.
+
+En multijoueur, c'est la partie de l'hôte qui décide quand il pleut, et tout le monde a le même temps.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Intensité~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~Fréquence~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Volume~
+@opt.lighting.atmosphere.title = ~Estompage au loin~
+@opt.lighting.atmosphere.blurb = ~Les hauts murs et les décors lointains s'estompent un peu dans la brume de la zone, ce qui donne de la profondeur à la scène.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Intensité~
 @opt.gore.enabled.title = ~Sang et gore~
 @opt.gore.enabled.blurb = ~Les coups projettent ce dont la créature est faite : sang, éclats d'os, étincelles, braises. Cela tache le sol et y reste. Les critiques font de plus grandes gerbes.~
 @opt.gore.enabled.details = ~Ce qui sort dépend de ce dont la créature est faite :
@@ -1292,6 +1304,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @section.smooth = ~Mouvement fluide~
 @section.dev = ~Développeur~
 @section.lighting = ~Éclairage~
+@section.atmosphere = ~Air et météo~
 @section.gore = ~Gore~
 @section.statusfx = ~Effets d'état~
 @section.spellarea = ~Zone des sorts~
@@ -1439,9 +1452,12 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.lighting.anim_lights = ~Animations de zone qui éclairent la scène (torches, creusets, orbes lumineux), depuis pst_forever\assets\lighting\animlights.tsv. Chacune n'éclaire que tant que le jeu la dessine.~
 @ini.lighting.light_budget = ~Nombre maximal de lumières précalculées dessinées par image.~
 @ini.lighting.atmosphere = ~Phase 5. Atmosphère v1 : les surfaces très au-dessus du sol (murs, flèches, décors lointains) s'estompent un peu vers la couleur de brume de la zone (hauteur 200..1024 px). Intensité en pourcentage.~
-@ini.lighting.haze = ~Voile de brume : un mince voile d'air sur la scène, plus épais vers le bord lointain (en haut) de la vue. Il s'éclaire autour des lampes et des sorts, et de la fumée monte des flammes. Il dérive lentement et s'arrête quand le jeu est en pause. Intensité en pourcentage.~
-@ini.lighting.ground_fog = ~Brume au sol : une brume basse qui glisse sur le sol, si bien que les créatures y sont jusqu'aux genoux. Elle prend la lumière des torches et des sorts et s'épaissit la nuit. Les rues, cryptes, grottes et dédales en ont, pas les maisons ni les boutiques. Quantité des deux dans chaque zone : pst_forever\assets\lighting\fog.tsv. Intensité en pourcentage.~
 @ini.lighting.debug = ~0 éclairé, 1 tampon de lumière seul, 2 aller-retour (copie + redessin, doit être identique au pixel), 3 atténuation, 4 désactivé, 5 masque émissif (rouge) + halo (vert), 6 créatures (violet), taches d'ombre du moteur (vert), ombres principales (jaune).~
+@ini.atmosphere.haze = ~Voile de brume : un mince voile d'air sur la scène, plus épais vers le bord lointain (en haut) de la vue. Il s'éclaire autour des lampes et des sorts, et de la fumée monte des flammes. Il dérive lentement et s'arrête quand le jeu est en pause. Intensité en pourcentage.~
+@ini.atmosphere.ground_fog = ~Brume au sol : une brume basse qui glisse sur le sol, si bien que les créatures y sont jusqu'aux genoux. Elle prend la lumière des torches et des sorts et s'épaissit la nuit. Les rues, cryptes, grottes et dédales en ont, pas les maisons ni les boutiques. Quantité des deux dans chaque zone : pst_forever\assets\lighting\fog.tsv. Intensité en pourcentage.~
+@ini.atmosphere.rain = ~Pluie dans les rues de Sigil, de temps en temps : elle tombe devant les murs et les créatures, éclabousse le sol à découvert, mouille la pierre et la laisse ensuite sécher lentement. Le sol sous une arche reste sec. Une image et un son, rien de plus : les règles ne changent pas. Zones concernées : la dernière colonne de pst_forever\assets\lighting\fog.tsv. En multijoueur, la partie de l'hôte décide quand il pleut. Intensité en pour cent.~
+@ini.atmosphere.rain_chance = ~Fréquence : pourcentage des tranches de trois heures de la journée qui ont une averse de 5 à 10 minutes. 35 = environ un sixième du temps.~
+@ini.atmosphere.rain_sound = ~Volume de la pluie en pour cent, 0 = muet.~
 @ini.gore.enabled = ~Effets d'impact selon la matière au lieu des animations de sang du moteur : ce dont une créature est faite (RESDATA.INI « armor », affiné par pst_forever\assets\gore\hitmat.2da) décide du sang (chair, cuir), du sang et des étincelles (armure sur un corps), des étincelles (Vhailor, créatures artificielles), de la poussière et des éclats d'os (Morte, squelettes), du gravier (pierre), des volutes (esprits), de la fumée (ombres) ou des braises (Ignus). Le sang et les éclats tombent en taches / débris sous les personnages. 0 = original : aucun hook.~
 @ini.gore.custom_blood = ~0 = garder les animations de sang du moteur (le hook ne fait qu'observer).~
 @ini.gore.crits = ~Les coups critiques gardent leur propre animation et reçoivent en plus une gerbe exagérée.~

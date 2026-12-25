@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game test: haze and ground fog ([lighting] haze, ground_fog; amounts per area in data/fog.tsv).
+-- In-game test: haze and ground fog ([atmosphere] haze, ground_fog; amounts per area in data/fog.tsv).
 -- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_air.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
 --      -Until 'lighting_air: ok|TEST FAIL' -Close -Timeout 90
 -- A prefix line changes the case: pstfAir = {fog = false} for an area with no fog (a house: it must measure none), at = {x, y} to look

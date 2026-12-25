@@ -37,6 +37,7 @@
 #include "engine/sprites.h"
 #include "engine/walls.h"
 #include "engine/world.h"
+#include "modules/atmosphere/atmosphere_module.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/sprite_depth.h"
@@ -69,8 +70,6 @@ struct Settings {
   // phase 5
   bool atmosphere = true;
   float atmosphere_strength = 1.0f;
-  bool haze = true, ground_fog = true;  // the air: assets/lighting/fog.tsv says how much of each an area has
-  float haze_strength = 1.0f, ground_fog_strength = 1.0f;
   // hand lights (vfxlight.tsv) and buff colour lights
   bool hand_lights = true, buff_lights = true;
   // phase 2: sprite buffer (depth maps), LM as the sprites' ambient, sprite occlusion, key-light shadows
@@ -126,12 +125,9 @@ struct PaintUni {
   int target, scene, vp_origin, map, emitter, gain, engine_tint;
 } g_pnu = {};
 std::vector<AreaLight> g_area_lights;  // assets/lighting/arealights.tsv
-std::vector<AreaAir> g_air_table;      // assets/lighting/fog.tsv
-AreaAir g_air;                         // this area's
-double g_air_s = 0;                    // seconds the air has drifted (AirClock)
-uint64_t g_air_ms = 0;                 // when it last did
+atmosphere::Air g_air;                 // this frame's haze and ground fog (modules/atmosphere)
+bool g_has_day = false;                // the area has the day and night cycle
 Rgb g_air_hour{1, 1, 1};               // the engine's own night tint, when day_night leaves it in the picture
-float g_fog_k = 0, g_haze_k = 0;       // what the last frame was drawn with
 bool g_air_req = false;                // PSTF_LightAir: measure the next frame
 double g_air_fog = -1, g_air_haze = -1, g_air_share = -1, g_air_body = -1, g_air_cost = -1;
 double g_air_light_step = -1, g_air_fog_step = -1;  // sharpest step of the light across 2 px (of 255; all but 1 in 1000
@@ -622,66 +618,7 @@ float heightAt(vec2 area) {
   return texelFetch(u_height, t, 0).r;
 }
 )"  // MSVC: at most 16380 characters in one literal
-R"(// Air (lighting_logic AreaAir, FogFall): value noise on a grid fixed to the area, so the fog stays where it is while the view moves.
-float airHash(ivec2 p) {
-  uint n = uint(p.x) * 1597334677u ^ uint(p.y) * 3812015801u;
-  n = (n ^ (n >> 15u)) * 2246822519u;
-  n ^= n >> 13u;
-  return float(n & 65535u) / 65535.0;
-}
-float airNoise(vec2 p) {
-  vec2 i = floor(p), f = p - i;
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  ivec2 c = ivec2(i);
-  return mix(mix(airHash(c), airHash(c + ivec2(1, 0)), f.x), mix(airHash(c + ivec2(0, 1)), airHash(c + ivec2(1, 1)), f.x), f.y);
-}
-float airFbm(vec2 p) {  // smoke: each finer layer turned, so no grid shows
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; ++i) {
-    s += a * airNoise(p);
-    p = mat2(0.80, 0.60, -0.60, 0.80) * p * 2.03 + 19.7;
-    a *= 0.5;
-  }
-  return s / 0.9375;
-}
-// x = ground fog, y = haze (shares of the pixel), z = how bright the smoke is there (folds light and dark). m: area px, low: the fog that is
-// left at the pixel's height (fogFall), seen: 0 in the black void, glow: light above the ambient, far: 1 at the far (top) edge of the view.
-float fogFall(float h) { return exp(-max(h, 0.0) / 42.0) * clamp(1.0 - h / 150.0, 0.0, 1.0); }  // lighting_logic FogFall
-float bodyFogFall(float h) { return 1.0 - smoothstep(0.0, 36.0, h); }  // lighting_logic BodyFogFall: feet and legs only
-vec3 airAt(vec2 m, float low, float seen, float glow, float far) {
-  vec2 q = vec2(m.x, m.y * 1.6);  // the floor is seen at a slant: banks are longer across than down
-  float t = u_airTime;
-  float fog = 0.0, shade = 1.0;
-  if (u_air.x > 0.0 && low > 0.0) {
-    // Smoke = noise bent by noise: the bends move at their own pace, so it curls instead of sliding along as a picture. Gentle bends
-    // only: strong ones fold the noise into hard creases. As in Diablo II Resurrected the fog hovers: it sways a few px and churns
-    // where it lies. Only outside a light wind (u_airWind) carries it along as well.
-    vec2 sway = vec2(sin(t * 0.23 + q.y / 210.0), sin(t * 0.17 + q.x / 260.0)) * 9.0;
-    vec2 w = (q - vec2(1.0, 0.27) * (t * u_airWind) - sway) / 260.0;
-    vec2 bend = vec2(airNoise(w * 1.1 + vec2(t * 0.055, 5.2)), airNoise(w * 1.1 + vec2(8.3, -t * 0.045))) - 0.5;
-    float n = airFbm(w * vec2(1.0, 1.35) + bend * 0.8);
-    float wisp = airFbm(w * vec2(2.3, 3.6) + bend * 1.9 + vec2(t * 0.035, 31.0 - t * 0.022));
-    // Banks thin out over a long way and never quite end: a thin veil lies between them. More fog (u_air.x) = wider and thicker.
-    // Each bank swells and thins in its own time (15 to 30 s).
-    vec2 b = (q - vec2(0.7, 0.2) * (t * u_airWind)) / 560.0;
-    float own = airNoise(b * 1.7 + 11.9);
-    float bank = airNoise(b + 3.4) + 0.13 * sin(t * 0.30 + own * 18.0);
-    float body = smoothstep(0.24, 0.86, n * 0.55 + bank * 0.45 + 0.10 * (min(u_air.x, 1.4) - 0.7));
-    float thick = 0.16 + 2.1 * body * body * (0.35 + 1.3 * smoothstep(0.25, 0.75, wisp));
-    shade = 0.82 + 0.36 * smoothstep(0.30, 0.70, wisp);
-    // Light through smoke: it never turns into a flat sheet of paint.
-    fog = 1.0 - exp(-thick * u_air.x);
-    fog *= 0.37 * low * seen;  // subtle: the floor always shows through
-  }
-  // Smoke rises round a flame: the haze there is torn into plumes that creep up the screen (6 to 8 px a second: faster
-  // ones stood out against fog that only hovers).
-  float plume = 0.0;
-  if (glow > 0.01) plume = glow * (0.35 + 1.1 * smoothstep(0.35, 0.72, airNoise(vec2(q.x + 14.0 * sin(q.y / 60.0 + t * 0.2), q.y + t * 9.0) / vec2(58.0, 120.0)) * 0.6 + airNoise(vec2(q.x, q.y + t * 13.0) / vec2(27.0, 52.0) + 7.7) * 0.4));
-  float slow = airNoise((q - vec2(1.0, 0.4) * (t * (1.0 + u_airWind))) / 540.0 + 7.3);
-  float haze = 0.012 + 0.014 * slow + 0.09 * far * far * (0.7 + 0.6 * slow) + 0.025 * plume;
-  return vec3(clamp(fog, 0.0, 0.88), clamp(haze * u_air.y * seen, 0.0, 0.6), shade);
-}
-)"
+#include "modules/atmosphere/air_glsl.inc"
 R"(vec4 shade(int mode) {
   vec2 p = gl_FragCoord.xy - u_vpOrigin;
   vec4 c = texelFetch(u_scene, ivec2(floor(p)), 0);
@@ -1473,9 +1410,7 @@ void LoadArea(const std::string& wed, uint16_t type) {
       "ambient %.3f %.3f %.3f",
       wed.c_str(), g_scene.lights.size(), g_area_added, g_scene.has_key ? 1 : 0, g_scene.height.w, g_scene.height.h,
       g_scene.normal.empty() ? 0 : 1, g_scene.ao.empty() ? 0 : 1, type, g_ambient.r, g_ambient.g, g_ambient.b);
-  g_air = AirFor(g_air_table, wed);
-  Log("lighting: %s: ground fog %.0f %%, haze %.0f %%, wind %.0f px/s (%s)", wed.c_str(), g_air.fog * 100, g_air.haze * 100, g_air.wind,
-      g_air.pattern[0] ? g_air.pattern : "no row in fog.tsv");
+  atmosphere::EnterArea(wed);
 }
 
 // The area animations' lights (animlights.tsv): rebuilt from the engine's CGameStatic objects when the area (or the number of
@@ -2848,6 +2783,7 @@ void DayNightFrame(uint64_t area) {
   engine::GlobalLight g;
   const bool have = engine::AreaGlobalLight(area, &g);
   g_engine_tint = have ? TintRgb(g.applied) : Rgb{1, 1, 1};
+  g_has_day = have && g.day_night;
   g_air_hour = have && !g_set.day_night ? g_engine_tint : Rgb{1, 1, 1};
   g_night = (have && g_set.day_night) ? Nightness(g.tod, g_set.dn.night_luma) : 0.0f;
   if (!g_set.day_night) g_engine_tint = {1, 1, 1};
@@ -2897,18 +2833,6 @@ void SpriteMean(int draw_fbo, int vx, int vy, int vw, int vh) {
   g_sprmean_px = n;
   g_sprmean_req = false;
   Log("lighting: creature pixels %lld, mean luma %.2f (sprite_ao %.2f)", n, g_sprmean, g_set.sprite_ao);
-}
-
-// The air of this frame: moves on with the world, thicker fog at night.
-void AirFrame() {
-  const uint64_t now = GetTickCount64();
-  uint32_t ticks = 0;
-  bool running = true;
-  if (!engine::WorldTime(&ticks, &running)) running = true;
-  g_air_s = AirClock(g_air_s, g_air_ms ? double(now - g_air_ms) : 0.0, running);
-  g_air_ms = now;
-  g_fog_k = g_set.ground_fog ? g_set.ground_fog_strength * g_air.fog * FogForHour(g_night) : 0.0f;
-  g_haze_k = g_set.haze ? g_set.haze_strength * g_air.haze : 0.0f;
 }
 
 // The light in the air (kAirFs): the light buffer and the scene at an eighth of the view, creatures left out, blurred.
@@ -3096,10 +3020,14 @@ void Composite() {
     Log("lighting: emissive capture covers %lld px for %zu draws (%.0f px of frame rects): ratio %.3f", lit,
         g_glows.size(), rects, g_cov);
   }
-  AirFrame();
+  g_air = atmosphere::Frame(g_night, g_has_day, g_air_hour);
   gl.Viewport(vx, vy, vw, vh);
-  const bool wall_h = g_fog_k > 0 && g_air_wall.Begin(area, vm, vw, vh) && g_air_wall.RenderHeights(saved, vm, 14);
-  if ((g_fog_k > 0 || g_haze_k > 0) && g_mode != DebugMode::RoundTrip) AirLightPass(vm, vx, vy, vw, vh);
+  bool wall_h = false;
+  if (g_air.fog > 0) {
+    g_air_wall.Begin(area, vm, vw, vh);
+    wall_h = g_air_wall.RenderHeights(area, saved, vm, 14);
+  }
+  if ((g_air.fog > 0 || g_air.haze > 0 || g_air.rain > 0 || g_air.wet > 0) && g_mode != DebugMode::RoundTrip) AirLightPass(vm, vx, vy, vw, vh);
   // 3. composite back into the engine's target
   gl.BindFramebuffer(kFramebuffer, static_cast<unsigned>(saved.draw_fbo));
   gl.Viewport(vx, vy, vw, vh);
@@ -3130,9 +3058,9 @@ void Composite() {
   gl.BindTexture(kTex2D, g_air_tex[2]);
   gl.Uniform1i(g_cu.wall_h, 14);
   gl.Uniform1i(g_cu.wall_h_on, wall_h ? 1 : 0);
-  gl.Uniform2f(g_cu.air, g_fog_k, g_haze_k);
-  gl.Uniform3f(g_cu.air_tint, g_air.hue.r * g_air_hour.r, g_air.hue.g * g_air_hour.g, g_air.hue.b * g_air_hour.b);
-  gl.Uniform1f(g_cu.air_time, float(g_air_s));
+  gl.Uniform2f(g_cu.air, g_air.fog, g_air.haze);
+  gl.Uniform3f(g_cu.air_tint, g_air.tint.r, g_air.tint.g, g_air.tint.b);
+  gl.Uniform1f(g_cu.air_time, float(g_air.time));
   gl.Uniform1f(g_cu.air_wind, g_air.wind);
   gl.Uniform1f(g_cu.fx_boost, g_set.emissive && g_cap_used ? g_set.fx_boost : 0.0f);
   gl.Uniform1f(g_cu.fringe, g_set.fx_fringe);
@@ -3241,14 +3169,28 @@ void Composite() {
       QueryPerformanceFrequency(&f);
       return double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart) / 20.0;
     };
-    lot(g_fog_k, g_haze_k);  // the first lot also wakes the card
-    const double without = lot(0, 0), with = lot(g_fog_k, g_haze_k);
+    lot(g_air.fog, g_air.haze);  // the first lot also wakes the card
+    const double without = lot(0, 0), with = lot(g_air.fog, g_air.haze);
     g_air_cost = with - without;
     Log("lighting: air: the composite takes %.3f ms, %.3f ms without haze and fog (%dx%d)", with, without, vw, vh);
     gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
   }
   Quad(-1, -1, 1, 1);
   if (g_sprmean_req && g_sprites_valid && g_mode == DebugMode::Lit) SpriteMean(saved.draw_fbo, vx, vy, vw, vh);
+
+  if (g_mode == DebugMode::Lit && (g_air.rain > 0 || g_air.wet > 0)) {
+    atmosphere::RainScene r;
+    r.vm = vm;
+    r.vx = vx, r.vy = vy, r.vw = vw, r.vh = vh;
+    r.draw_fbo = static_cast<unsigned>(saved.draw_fbo);
+    r.scene_tex = g_scene_tex, r.height_tex = has_h ? g_height_tex : 0, r.info_tex = g_sprites_valid ? g_info_tex : 0;
+    r.cov_tex = g_cov_used ? g_cov_tex : 0, r.air_tex = g_air_tex[2];
+    r.height = &g_scene.height;
+    r.ambient = {g_amb.r * g_air_hour.r, g_amb.g * g_air_hour.g, g_amb.b * g_air_hour.b};
+    r.shown = engine::SceneShown(area);
+    r.area = area;
+    atmosphere::DrawRain(gl, r);
+  }
 
   if (check) {
     gl.BindFramebuffer(0x8CA8 /*read*/, static_cast<unsigned>(saved.draw_fbo));
@@ -3610,7 +3552,7 @@ int __cdecl LuaAtmo(engine::LuaState* L) {
 // not yet): mean fog, mean haze, share of the view with fog over 5 %, mean fog on creatures, GPU ms a
 // frame the air costs. Asks for a new measurement.
 int __cdecl LuaAir(engine::LuaState* L) {
-  const double v[] = {g_fog_k, g_haze_k, g_air_s, g_air_fog, g_air_haze, g_air_share, g_air_body, g_air_cost, g_air_light_step, g_air_fog_step};
+  const double v[] = {g_air.fog, g_air.haze, g_air.time, g_air_fog, g_air_haze, g_air_share, g_air_body, g_air_cost, g_air_light_step, g_air_fog_step};
   for (double x : v) engine::LuaPushNumber(L, x);
   Log("lua: PSTF_LightAir -> %s: fog %.2f haze %.2f at %.1f s; measured fog %.3f haze %.3f, fogged %.3f, on creatures %.3f, "
       "steps light %.0f fog %.1f in 10000",
@@ -3734,10 +3676,6 @@ bool SetByName(const std::string& k, double v) {
   bool ok = true;
   if (k == "atmosphere") g_set.atmosphere = v != 0;
   else if (k == "atmosphere_strength") g_set.atmosphere_strength = float(v) / 100.0f;
-  else if (k == "haze") g_set.haze = v != 0;
-  else if (k == "haze_strength") g_set.haze_strength = float(v) / 100.0f;
-  else if (k == "ground_fog") g_set.ground_fog = v != 0;
-  else if (k == "ground_fog_strength") g_set.ground_fog_strength = float(v) / 100.0f;
   else if (k == "highlight_keep") g_set.keep = float(v) / 100.0f;
   else if (k == "bloom") g_set.bloom = v != 0;
   else if (k == "bloom_strength") g_set.bloom_strength = float(v) / 100.0f;
@@ -3796,13 +3734,13 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "ambient") {
     g_set.ambient = float(v) / 100.0f;
     g_ambient = Ambient(g_area_type, g_set.ambient, &g_scene, g_set.key_light);
-  } else ok = false;
+  } else ok = atmosphere::SetByName(k, v);  // PSTF_LightSet reaches the air too
   return ok;
 }
 
 // The keys SetByName knows that the ini has (crowd_coverage is A/B only): live in the in-game options panel.
 const char* const kLiveKeys[] = {
-    "atmosphere", "atmosphere_strength", "haze", "haze_strength", "ground_fog", "ground_fog_strength", "bloom", "bloom_strength", "emissive", "fx_lights", "fx_soften",
+    "atmosphere", "atmosphere_strength", "bloom", "bloom_strength", "emissive", "fx_lights", "fx_soften",
     "untinted_fx", "self_lit", "sprite_lighting", "sprite_occlusion", "wall_block", "key_shadows", "contact_shadows",
     "contact_shadow_strength", "contact_shadow_size", "contact_shadow_flat", "sprite_shadow_strength",
     "key_shadow_length", "key_shadow_blur", "point_shadows", "shadow_fill", "shadow_feet", "shadow_fall",
@@ -4185,10 +4123,6 @@ void InstallLighting(const IniMap& ini) {
   g_set.weapon_glow_gain = pct("lighting.weapon_glow_gain", 30, 0, 300);
   g_set.weapon_glow_radius = float(IniInt(ini, "lighting.weapon_glow_radius", 70));
   g_set.atmosphere_strength = pct("lighting.atmosphere_strength", 100, 0, 300);
-  g_set.haze = IniBool(ini, "lighting.haze", true);
-  g_set.haze_strength = pct("lighting.haze_strength", 100, 0, 200);
-  g_set.ground_fog = IniBool(ini, "lighting.ground_fog", true);
-  g_set.ground_fog_strength = pct("lighting.ground_fog_strength", 100, 0, 200);
   g_set.sprite_ao = pct("lighting.sprite_ao", 60, 0, 100);
   g_set.painted_glow = IniBool(ini, "lighting.painted_glow", true);
   g_set.painted_glow_gain = pct("lighting.painted_glow_gain", 100, 0, 300);
@@ -4235,9 +4169,6 @@ void InstallLighting(const IniMap& ini) {
     const std::string path = std::string(DataDir()) + "\\assets\\lighting\\arealights.tsv";
     if (ReadFile(path, &buf)) g_area_lights = ParseAreaLights(std::string(buf.begin(), buf.end()));
     Log("lighting: %zu hand area lights (arealights.tsv)", g_area_lights.size());
-  buf.clear();
-  if (ReadFile(std::string(DataDir()) + "\\assets\\lighting\\fog.tsv", &buf)) g_air_table = ParseAreaAir(std::string(buf.begin(), buf.end()));
-  Log("lighting: %zu rows in fog.tsv", g_air_table.size());
   buf.clear();
   if (ReadFile(std::string(DataDir()) + "\\assets\\lighting\\animlights.tsv", &buf)) g_anim_table = ParseAnimLights(std::string(buf.begin(), buf.end()));
   size_t lit_rows = 0;

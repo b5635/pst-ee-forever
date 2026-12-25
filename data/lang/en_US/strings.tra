@@ -561,6 +561,8 @@ Prime Requisite: Wisdom~
 @cat.hd.blurb = ~Upscaled areas, creatures, spell effects and portraits.~
 @cat.light.title = ~Lighting~
 @cat.light.blurb = ~Real lights and shadows on top of the painted areas.~
+@cat.atmosphere.title = ~Atmosphere~
+@cat.atmosphere.blurb = ~Fog, haze and rain.~
 @cat.fx.title = ~Effects and gore~
 @cat.fx.blurb = ~Blood, status effects and the big spell scenes.~
 @cat.motion.title = ~Smooth motion~
@@ -800,18 +802,28 @@ It's only a picture: stealth and everything else the game checks still uses the 
 Each one replaces the generic light baked into the area at that spot, so nothing gets lit twice.~
 @opt.lighting.day_night.title = ~Day and night~
 @opt.lighting.day_night.blurb = ~Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.~
-@opt.lighting.atmosphere.title = ~Atmosphere~
-@opt.lighting.atmosphere.blurb = ~Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Strength~
-@opt.lighting.ground_fog.title = ~Ground fog~
-@opt.lighting.ground_fog.blurb = ~Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.~
-@opt.lighting.ground_fog.details = ~The fog lies on the floor, so it covers feet and the bottom of walls and thins out higher up. It's thicker at night, and it stands still while the game is paused.
+@opt.atmosphere.ground_fog.title = ~Ground fog~
+@opt.atmosphere.ground_fog.blurb = ~Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.~
+@opt.atmosphere.ground_fog.details = ~The fog lies on the floor, so it covers feet and the bottom of walls and thins out higher up. It's thicker at night, and it stands still while the game is paused.
 
 How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Strength~
-@opt.lighting.haze.title = ~Haze~
-@opt.lighting.haze.blurb = ~A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Strength~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Strength~
+@opt.atmosphere.haze.title = ~Haze~
+@opt.atmosphere.haze.blurb = ~A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Strength~
+@opt.atmosphere.rain.title = ~Rain in Sigil~
+@opt.atmosphere.rain.blurb = ~Now and then it rains in the streets. Drops splash on the stone, puddles form and mirror whoever walks past, and it dries up slowly.~
+@opt.atmosphere.rain.details = ~A shower lasts 5 to 10 minutes. By default it rains about a sixth of the time. Walls and arches keep the floor under them dry, and it only rains in Sigil's streets, never indoors.
+
+It's only for show. Nobody fights, sees or casts any worse in the rain.
+
+In multiplayer the host's game decides when it rains, and everyone gets the same weather.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Strength~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~How often~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Volume~
+@opt.lighting.atmosphere.title = ~Distance fade~
+@opt.lighting.atmosphere.blurb = ~Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Strength~
 @opt.gore.enabled.title = ~Blood and gore~
 @opt.gore.enabled.blurb = ~Hits spray what the creature is made of: blood, bone chips, sparks, embers. It stains the floor and lingers. Crits get a bigger spray.~
 @opt.gore.enabled.details = ~What comes out depends on what the creature is made of:
@@ -1298,6 +1310,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.smooth = ~Smooth motion~
 @section.dev = ~Developer~
 @section.lighting = ~Lighting~
+@section.atmosphere = ~Air and weather~
 @section.gore = ~Gore~
 @section.statusfx = ~Statusfx~
 @section.spellarea = ~Spellarea~
@@ -1445,9 +1458,12 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.lighting.anim_lights = ~Area animations that light the scene (torches, crucibles, glowing orbs), from pst_forever\assets\lighting\animlights.tsv. Each one lights only while the game draws it.~
 @ini.lighting.light_budget = ~Most baked lights drawn per frame.~
 @ini.lighting.atmosphere = ~Phase 5. Atmosphere v1: surfaces high above the floor (walls, spires, far backdrops) fade a little toward the area's haze colour (height 200..1024 px). Strength in percent.~
-@ini.lighting.haze = ~Haze: a thin veil of air over the scene, thicker toward the far (top) edge of the view. It lights up around lamps and spells, and smoke rises off flames. It drifts slowly and stops when the game is paused. Strength in percent.~
-@ini.lighting.ground_fog = ~Ground fog: low fog that drifts over the floor, so creatures stand in it up to the knees. It takes the light of torches and spells and gets thicker at night. Streets, crypts, caves and mazes have it, houses and shops do not. How much each area has of both: pst_forever\assets\lighting\fog.tsv. Strength in percent.~
 @ini.lighting.debug = ~0 lit, 1 light buffer only, 2 round trip (copy + draw back, must be pixel-identical), 3 falloff, 4 off, 5 emissive mask (red) + bloom (green), 6 creatures (violet), engine shadow blobs (green), key shadows (yellow).~
+@ini.atmosphere.haze = ~Haze: a thin veil of air over the scene, thicker toward the far (top) edge of the view. It lights up around lamps and spells, and smoke rises off flames. It drifts slowly and stops when the game is paused. Strength in percent.~
+@ini.atmosphere.ground_fog = ~Ground fog: low fog that drifts over the floor, so creatures stand in it up to the knees. It takes the light of torches and spells and gets thicker at night. Streets, crypts, caves and mazes have it, houses and shops do not. How much each area has of both: pst_forever\assets\lighting\fog.tsv. Strength in percent.~
+@ini.atmosphere.rain = ~Rain in Sigil's streets, now and then: it falls in front of walls and creatures, splashes on open floor, wets the stone and lets it dry slowly afterwards. Floor under an arch stays dry. Only a picture and a sound: nothing in the rules changes. Which areas get it: the last column of pst_forever\assets\lighting\fog.tsv. In multiplayer the host's game decides when it rains. Strength in percent.~
+@ini.atmosphere.rain_chance = ~How often: percent of the three-hour stretches of the day that have a shower of 5 to 10 minutes. 35 = about a sixth of the time.~
+@ini.atmosphere.rain_sound = ~Volume of the rain in percent, 0 = silent.~
 @ini.gore.enabled = ~Material hit effects instead of the engine's blood animations: what a creature is made of (RESDATA.INI "armor", refined by pst_forever\assets\gore\hitmat.2da) decides blood (flesh, leather), blood and sparks (armour over a body), sparks (Vhailor, constructs), bone dust and chips (Morte, skeletons), grit (stone), wisps (spirits), smoke (shadows) or embers (Ignus). Blood and chips land as stains / debris under the actors. 0 = vanilla: no hooks at all.~
 @ini.gore.custom_blood = ~0 = keep the engine's blood animations (the hook only watches).~
 @ini.gore.crits = ~Critical hits keep their own animation and get an exaggerated spray on top.~

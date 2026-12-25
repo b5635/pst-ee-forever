@@ -39,6 +39,12 @@ struct WallStrip {
   float y0, y1, l0, r0, l1, r1;
 };
 std::vector<WallStrip> WallStrips(const WallPt* v, int n);
+// A door's outline as columns: its top and bottom row (t, b) at x0 and at x1. It stands on its bottom edge, so a point of it is
+// b - y px above the floor. For the ground fog: a closed door has fog at its foot and none higher up, like a wall.
+struct DoorColumn {
+  float x0, x1, t0, t1, b0, b1;
+};
+std::vector<DoorColumn> DoorColumns(const WallPt* v, int n);
 bool InStrips(const std::vector<WallStrip>& s, float x, float y);
 
 // --- engine side: game thread, inside the world pass ----------------------------------------------------
@@ -56,7 +62,8 @@ class WallMask {
   bool Used() const { return !used_.empty(); }
   // For what lies on the floor behind the walls (ground fog): every polygon in view as its height (WallHeightAt / 255 in red, the
   // frontmost one where they overlap), alpha 1 where there is one. Same rules as Render(); texture on `unit`. False = none drawn.
-  bool RenderHeights(const GlState& saved, const lighting::ViewMap& vm, int unit);
+  // The area's closed doors stand there too (many have no wall polygon of their own). Works when Begin() found no walls.
+  bool RenderHeights(uint64_t area, const GlState& saved, const lighting::ViewMap& vm, int unit);
   static unsigned Texture();  // the mask Render() drew last (framebuffer px), 0 = none
 
  private:
@@ -64,6 +71,12 @@ class WallMask {
   std::vector<int> view_;  // the polygons in view that are switched on
   std::vector<int> used_;  // bit -> polygon
 };
+// The outlines of the area's polygons that are switched on now, with their flags (what the rain falls on: modules/atmosphere).
+struct WallOutline {
+  uint8_t flags;
+  std::vector<WallPt> pts;
+};
+std::vector<WallOutline> WallOutlines(uint64_t area);
 constexpr int kWallTexUnit = 2;
 // u_wall_bits from Bits(): one byte per channel.
 inline void WallBitsVec(uint32_t bits, float out[4]) {

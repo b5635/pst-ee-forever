@@ -64,11 +64,13 @@ void* Mixer() {
 uint8_t* Sound(StrRes* r) { return reinterpret_cast<uint8_t*>(r) + kStrResSound; }
 
 // OpenAL (Torment.exe imports OpenAL32.dll): source state, buffer, offset.
-constexpr int kAlBuffer = 0x1009, kAlSourceState = 0x1010, kAlPlaying = 0x1012, kAlSecOffset = 0x1024;
+constexpr int kAlBuffer = 0x1009, kAlSourceState = 0x1010, kAlPlaying = 0x1012, kAlSecOffset = 0x1024,
+              kAlLooping = 0x1007, kAlGain = 0x100A;
 struct Al {
   void(__cdecl* geti)(uint32_t, int, int*) = nullptr;
   void(__cdecl* getf)(uint32_t, int, float*) = nullptr;
   void(__cdecl* setf)(uint32_t, int, float) = nullptr;
+  void(__cdecl* seti)(uint32_t, int, int) = nullptr;
   void(__cdecl* stop)(uint32_t) = nullptr;
   char(__cdecl* is_source)(uint32_t) = nullptr;  // asks without leaving an AL error on a deleted id
   bool ok = false;
@@ -81,9 +83,10 @@ const Al& AlApi() {
     a.geti = reinterpret_cast<decltype(a.geti)>(GetProcAddress(m, "alGetSourcei"));
     a.getf = reinterpret_cast<decltype(a.getf)>(GetProcAddress(m, "alGetSourcef"));
     a.setf = reinterpret_cast<decltype(a.setf)>(GetProcAddress(m, "alSourcef"));
+    a.seti = reinterpret_cast<decltype(a.seti)>(GetProcAddress(m, "alSourcei"));
     a.stop = reinterpret_cast<decltype(a.stop)>(GetProcAddress(m, "alSourceStop"));
     a.is_source = reinterpret_cast<decltype(a.is_source)>(GetProcAddress(m, "alIsSource"));
-    a.ok = a.geti && a.getf && a.setf && a.stop && a.is_source;
+    a.ok = a.geti && a.getf && a.setf && a.seti && a.stop && a.is_source;
     return a;
   }();
   return al;
@@ -201,6 +204,21 @@ bool SeekSound(const SoundHandle& h, uint32_t ms) {
   if (!SoundAudible(h)) return false;
   AlApi().setf(h.source, kAlSecOffset, ms / 1000.0f);
   return true;
+}
+
+bool LoopSound(const SoundHandle& h) {
+  if (!SoundAudible(h)) return false;
+  AlApi().seti(h.source, kAlLooping, 1);
+  return true;
+}
+float SoundGain(const SoundHandle& h) {
+  if (!Ours(h)) return -1.0f;
+  float g = 0;
+  AlApi().getf(h.source, kAlGain, &g);
+  return g;
+}
+void SetSoundGain(const SoundHandle& h, float gain) {
+  if (Ours(h)) AlApi().setf(h.source, kAlGain, gain);
 }
 
 int SoundOffsetMs(const SoundHandle& h) {

@@ -1,27 +1,31 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Haze and ground fog per area for the lighting module (deployed to pst_forever\assets\lighting\fog.tsv).
+# Haze and ground fog per area for the atmosphere module (deployed to pst_forever\assets\lighting\fog.tsv).
 # fog = low fog over the floor, haze = the thin veil over everything, both in percent (0..200, 100 = plenty); r g b = the colour of the
 # air (only the hue counts, the area's light gives the brightness); wind = area px a second the fog
 # travels, a light one for streets and open ground (left out = none: it hovers where it lies). '?' = any one character. The first row that fits an area counts.
+# rain = how much of Sigil's rain gets here, percent: the streets under the
+# open sky, nowhere else (left out = none).
+# The streets of Sigil have 65 % of their fog by day and all of it at night; an area without a day (underground, indoors, the planes) always
+# has what stands here.
 # An area with no row has haze 40, no fog, white: houses, shops, the festhall.
-# WED     fog  haze  r     g     b     wind
+# WED     fog  haze  r     g     b     wind  rain
 # The Hive and Ragpicker's Square: damp, dirty air.
-AR0100    80   100   0.95  1.00  0.88  4
-AR0101    80   100   0.95  1.00  0.88  4
-AR0200    65   100   0.97  1.00  0.92  4
-AR0300    70   100   0.97  1.00  0.92  4
-AR0301    75   100   0.94  1.00  0.94  4
-AR0400    65   100   0.97  1.00  0.92  4
-AR0401    65   100   0.97  1.00  0.92  4
-AR0405    90   110   0.95  1.00  0.90  4
+AR0100    80   100   0.95  1.00  0.88  4     100
+AR0101    80   100   0.95  1.00  0.88  4     100
+AR0200    65   100   0.97  1.00  0.92  4     100
+AR0300    70   100   0.97  1.00  0.92  4     100
+AR0301    75   100   0.94  1.00  0.94  4     100
+AR0400    65   100   0.97  1.00  0.92  4     100
+AR0401    65   100   0.97  1.00  0.92  4     100
+AR0405    90   110   0.95  1.00  0.90  4     100
 # The Mortuary: cold air over the slabs. The mausoleum and the tombs.
-AR0201    30   70    0.90  1.00  1.02
-AR0202    30   70    0.90  1.00  1.02
-AR0203    30   70    0.90  1.00  1.02
-AR0206    55   70    0.88  1.00  0.98
-AR0207    55   70    0.88  1.00  0.98
-AR0208    55   60    0.92  1.00  1.00
-AR0209    60   80    0.90  1.00  1.02
+AR0201    50   70    0.90  1.00  1.02
+AR0202    50   70    0.90  1.00  1.02
+AR0203    50   70    0.90  1.00  1.02
+AR0206    60   70    0.88  1.00  0.98
+AR0207    60   70    0.88  1.00  0.98
+AR0208    60   60    0.92  1.00  1.00
+AR0209    65   80    0.90  1.00  1.02
 # Under the Hive: Pharod's court, the warrens, the crypts and what lies below them.
 AR0105    65   80    0.92  1.00  0.96
 AR0106    40   70    0.95  1.00  0.96
@@ -43,16 +47,16 @@ AR1700    75   80    1.00  0.96  0.94
 AR1800    70   80    0.90  1.00  1.10
 AR2000    90   80    0.96  1.00  1.04
 # The Lower Ward: smoke of the Great Foundry. The Clerk's Ward is cleaner.
-AR0500    65   130   1.00  0.98  0.92  4
-AR0501    20   130   1.10  0.96  0.80
-AR0502    20   100   1.05  1.00  0.80
+AR0500    65   130   1.00  0.98  0.92  4     100
+AR0501    15   130   1.10  0.96  0.80
+AR0502    15   100   1.05  1.00  0.80
 AR0507    40   90    0.95  0.98  1.10
 AR0508    45   80    1.00  1.00  0.88
 AR0510    55   80    1.00  0.95  0.98
-AR0600    45   80    0.96  1.00  1.04  4
+AR0600    45   80    0.96  1.00  1.04  4     100
 # Ravel's maze and the Lady's maze.
-AR0610    95  100   0.92  1.04  0.82
-AR1900    110  90    0.86  1.05  0.86
+AR0610    60  100   0.92  1.04  0.82
+AR1900    70   90    0.86  1.05  0.86
 # Curst and the Outlands: dust, not damp. Under Curst.
 AR0700    20   120   1.12  1.00  0.76  4
 AR0701    20   120   1.12  1.00  0.76  4
@@ -60,15 +64,36 @@ AR0702    65   80    0.94  1.00  1.00
 AR0705    30   80    1.00  1.00  0.90
 AR0708    70   80    0.94  1.00  1.02
 AR0800    20   110   1.12  1.00  0.76  4
-AR0900    50   120   0.98  1.00  0.92  5
+AR0900    30   120   0.98  1.00  0.92  5
 AR1100    25   110   1.10  1.00  0.80  4
 AR1101    50   80    0.98  1.00  0.94
 # Baator.
-AR1000    40   140   1.30  0.92  0.72  5
-AR1001    50   140   1.30  0.92  0.70  5
+AR1000    25   140   1.30  0.92  0.72  5
+AR1001    30   140   1.30  0.92  0.70  5
 # The Fortress of Regrets.
-AR1200    75   100   0.98  0.95  1.16
-AR1201    80   90    1.02  0.98  1.00
-AR1202    80   100   0.80  1.04  1.14
-AR1203    80   100   0.96  0.94  1.20
-AR1204    70   90    0.96  0.98  1.10
+AR1200    50   100   0.98  0.95  1.16
+AR1201    50   90    1.02  0.98  1.00
+AR1202    50   100   0.80  1.04  1.14
+AR1203    50   100   0.96  0.94  1.20
+AR1204    45   90    0.96  0.98  1.10
+# Rooms that are more than a house: damp cellars and ruins get fog, smoky or dusty places only haze.
+# The Dustmen's bar (cold stone), the wererat's cellar, the ruin in the Hive, the burnt house in the Alley of Dangerous Angles.
+AR0205    35   80    0.90  1.00  1.02
+AR0303    40   80    0.95  1.00  0.88
+AR3009    30   80    0.97  1.00  0.92
+AR3012    30   110   1.05  1.00  0.92
+# Smoke: the Smoldering Corpse, the foundry's hall and its workshops.
+AR0402    0    120   1.12  0.98  0.82
+AR0503    0    80    1.05  1.00  0.88
+AR0512    30   110   1.10  0.96  0.80
+AR0513    30   110   1.10  0.96  0.80
+# Curst's warehouse, then the wrecked warehouse, offices and houses after its fall.
+AR0703    0    70    1.05  1.00  0.88
+AR0901    35   100   0.98  1.00  0.92
+AR0902    35   100   0.98  1.00  0.92
+AR0903    0    90    0.98  1.00  0.92
+AR0904    0    90    0.98  1.00  0.92
+AR3015    30   100   0.98  1.00  0.92
+AR3016    30   100   0.98  1.00  0.92
+# The evil wizard's lair in the modron maze.
+AR13WZ    35   80    1.00  0.94  1.10

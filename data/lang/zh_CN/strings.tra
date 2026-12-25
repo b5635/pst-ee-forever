@@ -556,6 +556,8 @@
 @cat.hd.blurb = ~放大过的区域、生物、法术效果和头像。~
 @cat.light.title = ~光照~
 @cat.light.blurb = ~在手绘区域之上加入真正的光与影。~
+@cat.atmosphere.title = ~大气~
+@cat.atmosphere.blurb = ~雾、薄雾和雨。~
 @cat.fx.title = ~效果与血腥~
 @cat.fx.blurb = ~血液、状态效果和大型法术场面。~
 @cat.motion.title = ~流畅运动~
@@ -795,18 +797,28 @@
 每一个都会替换区域在该处烘焙的通用光源，所以不会有东西被照亮两次。~
 @opt.lighting.day_night.title = ~昼夜~
 @opt.lighting.day_night.blurb = ~有昼夜循环的区域夜里是月光，黄昏是暖光，而不是游戏平淡的蓝色滤镜。~
-@opt.lighting.atmosphere.title = ~大气~
-@opt.lighting.atmosphere.blurb = ~高墙和远景会稍稍融入区域的雾气中，让场景有纵深感。~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~强度~
-@opt.lighting.ground_fog.title = ~地面雾~
-@opt.lighting.ground_fog.blurb = ~低低的雾气飘过街道、墓穴和洞穴。队伍在雾中穿行，火把和法术会把雾照亮。~
-@opt.lighting.ground_fog.details = ~雾贴着地面，遮住脚和墙根，越往上越淡。夜里更浓，游戏暂停时雾也静止不动。
+@opt.atmosphere.ground_fog.title = ~地面雾~
+@opt.atmosphere.ground_fog.blurb = ~低低的雾气飘过街道、墓穴和洞穴。队伍在雾中穿行，火把和法术会把雾照亮。~
+@opt.atmosphere.ground_fog.details = ~雾贴着地面，遮住脚和墙根，越往上越淡。夜里更浓，游戏暂停时雾也静止不动。
 
 雾的多少因地而异。巢穴有一些，解谜者的迷宫有很多，房屋和商店里没有。~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~强度~
-@opt.lighting.haze.title = ~薄雾~
-@opt.lighting.haze.blurb = ~空气中弥漫着薄雾，远处稍浓，在灯火和法术周围泛着柔和的光。~
-@opt.lighting.haze.tune.lighting.haze_strength = ~强度~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~强度~
+@opt.atmosphere.haze.title = ~薄雾~
+@opt.atmosphere.haze.blurb = ~空气中弥漫着薄雾，远处稍浓，在灯火和法术周围泛着柔和的光。~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~强度~
+@opt.atmosphere.rain.title = ~印记城的雨~
+@opt.atmosphere.rain.blurb = ~街道上偶尔会下雨。雨滴在石头上溅开，积水映出路过的人，雨停后地面慢慢变干。~
+@opt.atmosphere.rain.details = ~一场阵雨持续 5 到 10 分钟。默认情况下，大约六分之一的时间在下雨。墙和拱门下的地面保持干燥，而且只有印记城的街道会下雨，室内不会。
+
+这只是画面和声音。雨中战斗、视野和施法都不受影响。
+
+多人游戏中由主机的游戏决定何时下雨，所有人的天气都一样。~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~强度~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~频率~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~音量~
+@opt.lighting.atmosphere.title = ~远景淡化~
+@opt.lighting.atmosphere.blurb = ~高墙和远景会稍稍融入区域的雾气中，让场景有纵深感。~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~强度~
 @opt.gore.enabled.title = ~血液与血腥~
 @opt.gore.enabled.blurb = ~命中会溅出生物的组成物：血液、骨片、火花、余烬。它会在地上留下污渍。暴击溅得更多。~
 @opt.gore.enabled.details = ~溅出什么取决于生物由什么构成：
@@ -1292,6 +1304,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @section.smooth = ~流畅运动~
 @section.dev = ~开发者~
 @section.lighting = ~光照~
+@section.atmosphere = ~空气与天气~
 @section.gore = ~血液与血腥~
 @section.statusfx = ~状态效果~
 @section.spellarea = ~法术范围~
@@ -1439,9 +1452,12 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.lighting.anim_lights = ~照亮场景的区域动画（火把、坩埚、发光球），来自 pst_forever\assets\lighting\animlights.tsv。每一个只在游戏绘制它时发光。~
 @ini.lighting.light_budget = ~每帧最多绘制的烘焙光源数。~
 @ini.lighting.atmosphere = ~第 5 阶段。大气 v1：远高于地面的表面（墙、尖塔、远景）稍稍向区域的雾色淡化（高度 200 到 1024 像素）。强度以百分比计。~
-@ini.lighting.haze = ~薄雾：笼罩场景的一层薄薄的空气，越靠近视野远端（上方）越浓。灯火和法术周围会变亮，火焰上方有烟升起。它缓慢飘动，游戏暂停时停止。强度以百分比计。~
-@ini.lighting.ground_fog = ~地面雾：在地面上飘动的低雾，生物站在其中，雾没到膝盖。它会映出火把和法术的光，夜里更浓。街道、墓穴、洞穴和迷宫有雾，房屋和商店没有。每个区域两者各有多少：pst_forever\assets\lighting\fog.tsv。强度以百分比计。~
 @ini.lighting.debug = ~0 光照，1 仅光照缓冲，2 往返（复制 + 画回，必须逐像素一致），3 衰减，4 关闭，5 发光遮罩（红）+ 泛光（绿），6 生物（紫）、引擎阴影圆斑（绿）、主影子（黄）。~
+@ini.atmosphere.haze = ~薄雾：笼罩场景的一层薄薄的空气，越靠近视野远端（上方）越浓。灯火和法术周围会变亮，火焰上方有烟升起。它缓慢飘动，游戏暂停时停止。强度以百分比计。~
+@ini.atmosphere.ground_fog = ~地面雾：在地面上飘动的低雾，生物站在其中，雾没到膝盖。它会映出火把和法术的光，夜里更浓。街道、墓穴、洞穴和迷宫有雾，房屋和商店没有。每个区域两者各有多少：pst_forever\assets\lighting\fog.tsv。强度以百分比计。~
+@ini.atmosphere.rain = ~印记城街道上偶尔下的雨：雨落在墙和生物前面，在露天地面上溅开，打湿石头，之后慢慢变干。拱门下的地面保持干燥。只有画面和声音：规则没有任何变化。哪些区域会下雨：见 pst_forever\assets\lighting\fog.tsv 的最后一列。多人游戏中由主机的游戏决定何时下雨。强度以百分比计。~
+@ini.atmosphere.rain_chance = ~频率：一天中每三小时为一段，有 5 到 10 分钟阵雨的时段所占的百分比。35 = 大约六分之一的时间。~
+@ini.atmosphere.rain_sound = ~雨声的音量百分比，0 = 静音。~
 @ini.gore.enabled = ~用材质命中效果代替引擎的血液动画：生物由什么构成（RESDATA.INI 的“armor”，由 pst_forever\assets\gore\hitmat.2da 细化）决定是血（血肉、皮革）、血和火花（身上的盔甲）、火花（维勒、构装体）、骨粉和骨片（莫特、骷髅）、碎砂（石头）、轻烟（灵体）、烟雾（暗影）还是余烬（伊格纳斯）。血和碎片作为污渍 / 碎屑落在角色脚下。0 = 原版：不安装任何挂钩。~
 @ini.gore.custom_blood = ~0 = 保留引擎的血液动画（挂钩只观察）。~
 @ini.gore.crits = ~致命一击保留自己的动画，并在上面加一层夸张的喷溅。~

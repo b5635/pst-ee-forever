@@ -86,6 +86,9 @@ struct CellCoster {
   uint64_t occ = 0;  // occupancy bytes (CSearchBitmap +288)
   bool ok() const { return bitmap && terrain; }
   int Cost(int cx, int cy, int16_t* pixel = nullptr) const;
+  // The ground alone: Cost() also says 0xFF for a cell with a standing creature or a closed door on it, whatever `flags` is (the
+  // occupancy test at the end of GetCost, bits 0x81 and 0x70), but the terrain number it writes to `pixel` comes before that.
+  bool Walkable(int cx, int cy) const;
   // The cost the engine's path search uses (CSearchBitmap::SnapshotGetCost lin 33FC20, win 1402AFA70):
   // Cost(), plus for every creature-count bit (0x0E) of the occupancy over the footprint diamond
   // (box (ps-2)/2, |dx|+|dy| <= that + 1) 5 x cost x bits: a standing creature (0x02) is not a wall,

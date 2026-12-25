@@ -556,6 +556,8 @@ Primární vlastnost: Moudrost~
 @cat.hd.blurb = ~Zvětšené oblasti, tvorové, efekty kouzel a portréty.~
 @cat.light.title = ~Osvětlení~
 @cat.light.blurb = ~Skutečná světla a stíny nad malovanými oblastmi.~
+@cat.atmosphere.title = ~Atmosféra~
+@cat.atmosphere.blurb = ~Mlha, opar a déšť.~
 @cat.fx.title = ~Efekty a krev~
 @cat.fx.blurb = ~Krev, efekty stavů a velké scény kouzel.~
 @cat.motion.title = ~Plynulý pohyb~
@@ -795,18 +797,28 @@ Je to jen obraz: plížení a vše, co hra kontroluje, stále používá původn
 Každá nahradí obecné zapečené světlo oblasti na tom místě, takže nic není osvětleno dvakrát.~
 @opt.lighting.day_night.title = ~Den a noc~
 @opt.lighting.day_night.blurb = ~Oblasti se střídáním dne mají v noci měsíční světlo a za soumraku teplou záři místo ploché modré barvy hry.~
-@opt.lighting.atmosphere.title = ~Atmosféra~
-@opt.lighting.atmosphere.blurb = ~Vysoké zdi a vzdálená pozadí trochu splynou s oparem oblasti, takže scéna získá hloubku.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Síla~
-@opt.lighting.ground_fog.title = ~Přízemní mlha~
-@opt.lighting.ground_fog.blurb = ~Nízká mlha se válí po ulicích, kryptách a jeskyních. Družina se jí brodí a pochodně a kouzla ji rozsvěcují.~
-@opt.lighting.ground_fog.details = ~Mlha leží na zemi, takže zakrývá nohy a spodek zdí a výš řídne. V noci je hustší, a když je hra pozastavená, stojí.
+@opt.atmosphere.ground_fog.title = ~Přízemní mlha~
+@opt.atmosphere.ground_fog.blurb = ~Nízká mlha se válí po ulicích, kryptách a jeskyních. Družina se jí brodí a pochodně a kouzla ji rozsvěcují.~
+@opt.atmosphere.ground_fog.details = ~Mlha leží na zemi, takže zakrývá nohy a spodek zdí a výš řídne. V noci je hustší, a když je hra pozastavená, stojí.
 
 Kolik jí je, záleží na místě. V Úlu je trochu, v Ravelině bludišti hodně a v domech a obchodech žádná.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Síla~
-@opt.lighting.haze.title = ~Opar~
-@opt.lighting.haze.blurb = ~Ve vzduchu visí řídký opar, v dálce o něco hustší, a kolem lamp a kouzel měkce září.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Síla~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Síla~
+@opt.atmosphere.haze.title = ~Opar~
+@opt.atmosphere.haze.blurb = ~Ve vzduchu visí řídký opar, v dálce o něco hustší, a kolem lamp a kouzel měkce září.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Síla~
+@opt.atmosphere.rain.title = ~Déšť v Sigilu~
+@opt.atmosphere.rain.blurb = ~Občas v ulicích prší. Kapky se tříští o kámen, tvoří se kaluže, ve kterých se zrcadlí kolemjdoucí, a potom všechno pomalu schne.~
+@opt.atmosphere.rain.details = ~Přeháňka trvá 5 až 10 minut. Ve výchozím nastavení prší asi šestinu času. Pod zdmi a oblouky zůstává zem suchá a prší jen v ulicích Sigilu, nikdy uvnitř.
+
+Je to jen na pohled. V dešti nikdo nebojuje, nevidí ani nekouzlí hůř.
+
+Ve hře více hráčů rozhoduje o dešti hra hostitele a všichni mají stejné počasí.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Síla~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~Jak často~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Hlasitost~
+@opt.lighting.atmosphere.title = ~Slábnutí do dálky~
+@opt.lighting.atmosphere.blurb = ~Vysoké zdi a vzdálená pozadí trochu splynou s oparem oblasti, takže scéna získá hloubku.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Síla~
 @opt.gore.enabled.title = ~Krev a vnitřnosti~
 @opt.gore.enabled.blurb = ~Zásahy rozstříknou to, z čeho je tvor: krev, úlomky kostí, jiskry, žhavé uhlíky. Skvrny zůstanou na zemi. Kritické zásahy stříkají víc.~
 @opt.gore.enabled.details = ~Co vyletí, záleží na tom, z čeho je tvor:
@@ -1292,6 +1304,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @section.smooth = ~Plynulý pohyb~
 @section.dev = ~Vývojář~
 @section.lighting = ~Osvětlení~
+@section.atmosphere = ~Vzduch a počasí~
 @section.gore = ~Krev a vnitřnosti~
 @section.statusfx = ~Efekty stavů~
 @section.spellarea = ~Oblast kouzla~
@@ -1439,9 +1452,12 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.lighting.anim_lights = ~Animace oblastí, které osvětlují scénu (pochodně, kelímky, zářící koule), z pst_forever\assets\lighting\animlights.tsv. Každá svítí jen, dokud ji hra kreslí.~
 @ini.lighting.light_budget = ~Nejvíce zapečených světel kreslených za snímek.~
 @ini.lighting.atmosphere = ~Fáze 5. Atmosféra v1: povrchy vysoko nad zemí (zdi, věže, vzdálená pozadí) se trochu ztrácejí do barvy oparu oblasti (výška 200 až 1024 px). Síla v procentech.~
-@ini.lighting.haze = ~Opar: tenký závoj vzduchu nad scénou, hustší směrem ke vzdálenému (hornímu) okraji pohledu. Kolem lamp a kouzel se rozsvěcí a z plamenů stoupá kouř. Pomalu se pohybuje a při pozastavení hry se zastaví. Síla v procentech.~
-@ini.lighting.ground_fog = ~Přízemní mlha: nízká mlha, která se válí po zemi, takže v ní bytosti stojí po kolena. Bere na sebe světlo pochodní a kouzel a v noci houstne. Mají ji ulice, krypty, jeskyně a bludiště, domy a obchody ne. Kolik má která oblast obojího: pst_forever\assets\lighting\fog.tsv. Síla v procentech.~
 @ini.lighting.debug = ~0 osvětleno, 1 jen buffer světla, 2 tam a zpět (kopie + nakreslení zpět, musí být shodné na pixel), 3 útlum, 4 vyp., 5 emisní maska (červená) + záře (zelená), 6 tvorové (fialová), skvrny stínů enginu (zelená), hlavní stíny (žlutá).~
+@ini.atmosphere.haze = ~Opar: tenký závoj vzduchu nad scénou, hustší směrem ke vzdálenému (hornímu) okraji pohledu. Kolem lamp a kouzel se rozsvěcí a z plamenů stoupá kouř. Pomalu se pohybuje a při pozastavení hry se zastaví. Síla v procentech.~
+@ini.atmosphere.ground_fog = ~Přízemní mlha: nízká mlha, která se válí po zemi, takže v ní bytosti stojí po kolena. Bere na sebe světlo pochodní a kouzel a v noci houstne. Mají ji ulice, krypty, jeskyně a bludiště, domy a obchody ne. Kolik má která oblast obojího: pst_forever\assets\lighting\fog.tsv. Síla v procentech.~
+@ini.atmosphere.rain = ~Déšť v ulicích Sigilu, občas: padá před zdmi a bytostmi, tříští se o otevřenou zem, smáčí kámen a ten potom pomalu schne. Zem pod obloukem zůstává suchá. Jen obraz a zvuk: v pravidlech se nic nemění. Které oblasti ho mají: poslední sloupec v pst_forever\assets\lighting\fog.tsv. Ve hře více hráčů rozhoduje o dešti hra hostitele. Síla v procentech.~
+@ini.atmosphere.rain_chance = ~Jak často: procento tříhodinových úseků dne, ve kterých přijde přeháňka na 5 až 10 minut. 35 = asi šestina času.~
+@ini.atmosphere.rain_sound = ~Hlasitost deště v procentech, 0 = ticho.~
 @ini.gore.enabled = ~Efekty zásahů podle materiálu místo animací krve enginu: z čeho je tvor (RESDATA.INI „armor“, upřesněno pst_forever\assets\gore\hitmat.2da), určuje krev (maso, kůže), krev a jiskry (zbroj na těle), jiskry (Vhailor, konstrukty), kostní prach a úlomky (Morte, kostlivci), drť (kámen), chuchvalce (duchové), kouř (stíny) nebo uhlíky (Ignus). Krev a úlomky dopadnou jako skvrny / trosky pod postavy. 0 = původní: žádné háčky.~
 @ini.gore.custom_blood = ~0 = ponechat animace krve enginu (háček jen sleduje).~
 @ini.gore.crits = ~Kritické zásahy si ponechají vlastní animaci a navíc dostanou přehnaný stříkanec.~

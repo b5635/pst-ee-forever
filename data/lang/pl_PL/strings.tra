@@ -556,6 +556,8 @@ Główny atrybut: Mądrość~
 @cat.hd.blurb = ~Powiększone lokacje, stworzenia, efekty zaklęć i portrety.~
 @cat.light.title = ~Oświetlenie~
 @cat.light.blurb = ~Prawdziwe światła i cienie na malowanych lokacjach.~
+@cat.atmosphere.title = ~Atmosfera~
+@cat.atmosphere.blurb = ~Mgła, mgiełka i deszcz.~
 @cat.fx.title = ~Efekty i krew~
 @cat.fx.blurb = ~Krew, efekty stanów i wielkie sceny zaklęć.~
 @cat.motion.title = ~Płynny ruch~
@@ -795,18 +797,28 @@ To tylko obraz: skradanie i wszystko inne, co sprawdza gra, nadal korzysta z ory
 Każda zastępuje ogólne światło wpieczone w lokację w tym miejscu, żeby nic nie było oświetlone podwójnie.~
 @opt.lighting.day_night.title = ~Dzień i noc~
 @opt.lighting.day_night.blurb = ~Lokacje z cyklem dnia dostają w nocy światło księżyca, a o zmierzchu ciepły blask zamiast płaskiego niebieskiego zabarwienia gry.~
-@opt.lighting.atmosphere.title = ~Atmosfera~
-@opt.lighting.atmosphere.blurb = ~Wysokie ściany i dalekie tła trochę giną w mgiełce lokacji, więc scena zyskuje głębię.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Siła~
-@opt.lighting.ground_fog.title = ~Mgła przy ziemi~
-@opt.lighting.ground_fog.blurb = ~Niska mgła snuje się po ulicach, kryptach i jaskiniach. Drużyna w niej brodzi, a pochodnie i zaklęcia ją rozświetlają.~
-@opt.lighting.ground_fog.details = ~Mgła leży na ziemi, więc zakrywa stopy i dół ścian, a wyżej rzednie. Nocą jest gęstsza, a gdy gra jest wstrzymana, stoi w miejscu.
+@opt.atmosphere.ground_fog.title = ~Mgła przy ziemi~
+@opt.atmosphere.ground_fog.blurb = ~Niska mgła snuje się po ulicach, kryptach i jaskiniach. Drużyna w niej brodzi, a pochodnie i zaklęcia ją rozświetlają.~
+@opt.atmosphere.ground_fog.details = ~Mgła leży na ziemi, więc zakrywa stopy i dół ścian, a wyżej rzednie. Nocą jest gęstsza, a gdy gra jest wstrzymana, stoi w miejscu.
 
 Ile jej jest, zależy od miejsca. W Ulu jest trochę, w Labiryncie Raveli dużo, a w domach i sklepach wcale.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Siła~
-@opt.lighting.haze.title = ~Mgiełka~
-@opt.lighting.haze.blurb = ~W powietrzu wisi lekka mgiełka, w oddali trochę gęstsza, i miękko świeci wokół lamp i zaklęć.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Siła~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Siła~
+@opt.atmosphere.haze.title = ~Mgiełka~
+@opt.atmosphere.haze.blurb = ~W powietrzu wisi lekka mgiełka, w oddali trochę gęstsza, i miękko świeci wokół lamp i zaklęć.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Siła~
+@opt.atmosphere.rain.title = ~Deszcz w Sigil~
+@opt.atmosphere.rain.blurb = ~Od czasu do czasu na ulicach pada. Krople rozpryskują się na kamieniu, tworzą się kałuże, w których odbijają się przechodnie, a potem wszystko powoli schnie.~
+@opt.atmosphere.rain.details = ~Ulewa trwa od 5 do 10 minut. Domyślnie pada przez mniej więcej jedną szóstą czasu. Pod murami i łukami ziemia zostaje sucha, a pada tylko na ulicach Sigil, nigdy we wnętrzach.
+
+To tylko oprawa. Nikt w deszczu nie walczy, nie widzi ani nie czaruje gorzej.
+
+W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza i wszyscy mają tę samą pogodę.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Siła~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~Jak często~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Głośność~
+@opt.lighting.atmosphere.title = ~Zanikanie w oddali~
+@opt.lighting.atmosphere.blurb = ~Wysokie ściany i dalekie tła trochę giną w mgiełce lokacji, więc scena zyskuje głębię.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Siła~
 @opt.gore.enabled.title = ~Krew i flaki~
 @opt.gore.enabled.blurb = ~Trafienia rozpryskują to, z czego zrobione jest stworzenie: krew, odłamki kości, iskry, żar. Plami podłogę i zostaje. Krytyki dają większy rozprysk.~
 @opt.gore.enabled.details = ~To, co wylatuje, zależy od tego, z czego zrobione jest stworzenie:
@@ -1292,6 +1304,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @section.smooth = ~Płynny ruch~
 @section.dev = ~Dla twórców~
 @section.lighting = ~Oświetlenie~
+@section.atmosphere = ~Powietrze i pogoda~
 @section.gore = ~Krew i flaki~
 @section.statusfx = ~Efekty stanów~
 @section.spellarea = ~Obszar czaru~
@@ -1439,9 +1452,12 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.lighting.anim_lights = ~Animacje lokacji, które oświetlają scenę (pochodnie, tygle, świecące kule), z pst_forever\assets\lighting\animlights.tsv. Każda świeci tylko, dopóki gra ją rysuje.~
 @ini.lighting.light_budget = ~Najwięcej wypieczonych świateł rysowanych na klatkę.~
 @ini.lighting.atmosphere = ~Faza 5. Atmosfera v1: powierzchnie wysoko nad ziemią (ściany, iglice, dalekie tła) trochę giną w kolorze mgiełki lokacji (wysokość 200..1024 px). Siła w procentach.~
-@ini.lighting.haze = ~Mgiełka: cienka zasłona powietrza nad sceną, gęstsza ku dalekiej (górnej) krawędzi widoku. Rozświetla się wokół lamp i zaklęć, a z płomieni unosi się dym. Powoli płynie i zatrzymuje się, gdy gra jest wstrzymana. Siła w procentach.~
-@ini.lighting.ground_fog = ~Mgła przy ziemi: niska mgła, która snuje się po podłożu, więc istoty stoją w niej po kolana. Łapie światło pochodni i zaklęć, a nocą gęstnieje. Mają ją ulice, krypty, jaskinie i labirynty, domy i sklepy nie. Ile obu ma każda lokacja: pst_forever\assets\lighting\fog.tsv. Siła w procentach.~
 @ini.lighting.debug = ~0 oświetlone, 1 tylko bufor światła, 2 obieg (kopia + narysowanie z powrotem, musi być identyczne co do piksela), 3 zanik, 4 wyłączone, 5 maska emisji (czerwona) + poświata (zielona), 6 stworzenia (fioletowe), plamy cieni silnika (zielone), główne cienie (żółte).~
+@ini.atmosphere.haze = ~Mgiełka: cienka zasłona powietrza nad sceną, gęstsza ku dalekiej (górnej) krawędzi widoku. Rozświetla się wokół lamp i zaklęć, a z płomieni unosi się dym. Powoli płynie i zatrzymuje się, gdy gra jest wstrzymana. Siła w procentach.~
+@ini.atmosphere.ground_fog = ~Mgła przy ziemi: niska mgła, która snuje się po podłożu, więc istoty stoją w niej po kolana. Łapie światło pochodni i zaklęć, a nocą gęstnieje. Mają ją ulice, krypty, jaskinie i labirynty, domy i sklepy nie. Ile obu ma każda lokacja: pst_forever\assets\lighting\fog.tsv. Siła w procentach.~
+@ini.atmosphere.rain = ~Deszcz na ulicach Sigil, od czasu do czasu: pada przed ścianami i istotami, rozpryskuje się na odkrytej ziemi, moczy kamień, który potem powoli schnie. Ziemia pod łukiem zostaje sucha. To tylko obraz i dźwięk: w zasadach nic się nie zmienia. Które lokacje go mają: ostatnia kolumna w pst_forever\assets\lighting\fog.tsv. W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza. Siła w procentach.~
+@ini.atmosphere.rain_chance = ~Jak często: procent trzygodzinnych odcinków doby, w których jest ulewa trwająca od 5 do 10 minut. 35 = mniej więcej jedna szósta czasu.~
+@ini.atmosphere.rain_sound = ~Głośność deszczu w procentach, 0 = cisza.~
 @ini.gore.enabled = ~Efekty trafień zależne od materiału zamiast animacji krwi silnika: to, z czego zrobione jest stworzenie (RESDATA.INI „armor”, doprecyzowane przez pst_forever\assets\gore\hitmat.2da), decyduje o krwi (ciało, skóra), krwi i iskrach (pancerz na ciele), iskrach (Vhailor, konstrukty), pyle i odłamkach kości (Morte, szkielety), żwirze (kamień), smugach (duchy), dymie (cienie) albo żarze (Ignus). Krew i odłamki lądują jako plamy / szczątki pod postaciami. 0 = oryginał: żadnych zaczepów.~
 @ini.gore.custom_blood = ~0 = zachowaj animacje krwi silnika (zaczep tylko obserwuje).~
 @ini.gore.crits = ~Trafienia krytyczne zachowują własną animację i dostają na dokładkę przesadny rozprysk.~

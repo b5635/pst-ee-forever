@@ -1881,6 +1881,9 @@ constexpr uint8_t kObjTypeStatic = 48;
 constexpr uint32_t kOffStaticX = 0x80, kOffStaticY = 0x82, kOffStaticSchedule = 0x84, kOffStaticBam = 0x88,
                    kOffStaticFlags = 0x94, kOffStaticReady = 0xC8;
 constexpr uint32_t kOffGameSlowA = 0xBA10, kOffGameSlowB = 0xB98C;
+// Closed outline: CGameDoor::IsOver (lin 1CC720 / win 1401B27E0) with flags bit 0 (open) clear tests CVidPoly::IsPtInPoly(+0x578, u16
+// +0x580): CPoint (i32 x, y) each, area px (IsPtInPoly win 1404ACEF0 reads a1[2 * i]).
+constexpr uint32_t kDoorOpen = 1, kOffDoorClosedPoly = 0x578, kOffDoorClosedCount = 0x580;
 constexpr uint32_t kOffDoorFlags = 0x564, kOffDoorLock = 0x660, kOffDoorStand1 = 0x5A4, kOffDoorStand2 = 0x5AC;
 constexpr uint32_t kOffContainerLock = 0x952, kOffContainerFlags = 0x954;
 // Container trap words (ctor win 1401A6168/1401A6174: ARE +0x30 trapped -> +0x95C, ARE +0x32 detected -> +0x95E;

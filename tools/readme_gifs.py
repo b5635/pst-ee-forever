@@ -33,6 +33,8 @@ CLIPS = {
     "blood.gif": ([("blood.mp4", 20.5, 8.5)], "crop=1120:630:520:180,scale=640:-2:flags=lanczos", 18, 80),
     "dialogue_roll.gif": ([("dice.mp4", 12.5, 8.8)], "crop=960:1080:480:0,scale=420:-2:flags=lanczos", 18, 80),
     "party8.gif": ([("party8.mp4", 13.6, 27.0)], "scale=640:-2:flags=lanczos", 12, 70),
+    # tools/showcase/make_air.py: without, fog and haze, rain. WebP: a GIF loses the thin rain and the dark colours
+    "atmosphere.webp": ([("../light/atmosphere.mp4", 0.8, 17.5)], "scale=800:-2:flags=lanczos", 15, 86),
     "lighting_spell.gif": ([("hammer.mp4", 3.0, 2.9), ("hammer.mp4", 6.0, 2.9)],
                            "[0:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=170:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='Vanilla':x=16:y=14:fontsize=22:fontcolor=0xE8C478[a];"
                            "[1:v]crop=960:600:220:260,scale=450:-2:flags=lanczos,drawbox=x=8:y=8:w=170:h=34:color=black@0.7:t=fill,drawtext=fontfile='C\\:/Windows/Fonts/georgiab.ttf':text='PST Forever':x=16:y=14:fontsize=22:fontcolor=0xE8C478[b];"
@@ -70,6 +72,11 @@ def make(name, rec):
     cmd += ["-filter_complex" if len(inputs) > 1 else "-vf", f"{vf},fps={fps}" if len(inputs) == 1 else f"{vf}[c];[c]fps={fps}",
             "-an", "-f", "yuv4mpegpipe", "-"]
     out = os.path.join(OUT, name)
+    if name.endswith(".webp"):
+        subprocess.run(cmd[:cmd.index("-an")] + ["-an", "-y", "-c:v", "libwebp_anim", "-quality", str(quality), "-compression_level", "4",
+                                                "-loop", "0", out], check=True)
+        print(f"{name}: {os.path.getsize(out) / 1e6:.1f} MB")
+        return
     gif = ["gifski", "--fps", str(fps), "--quality", str(quality), "--lossy-quality", "50",
            "--motion-quality", "50", "-o", out, "-"]
     ff = subprocess.Popen(cmd, stdout=subprocess.PIPE)

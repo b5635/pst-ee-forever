@@ -161,6 +161,12 @@ would be a tilt-shift gradient, not depth. What the data can support:
 - Added 2026-12-25: `ground_fog` and `haze`, after looking at Diablo II Resurrected and Pillars of Eternity. The fog is noise fixed to the
   area, cut by the height map and the WED wall polygons, lit by the light buffer. The haze does use screen height after all: a little more of it at the top of the view
   reads as distance. Amounts per area are in `data/fog.tsv`. Cost: 0.07 to 0.20 ms a frame in a 1024x784 view.
+- Also 2026-12-25: rain in Sigil's streets (`[atmosphere] rain`, `src/modules/atmosphere/`). The engine turns its own weather off in this game, so
+  this is ours: a shower schedule from the world clock, wet ground with mirror images found by marching the height map, falling drops and
+  splashes, and a looping sound. In multiplayer the host sends the weather. Cost: about 0.6 ms a frame at 2560x1440.
+- Also 2026-12-25: rain in Sigil's streets (`[atmosphere] rain`, `src/modules/atmosphere/`). The engine turns its own weather off in this game, so
+  this is ours: a shower schedule from the world clock, wet ground with mirror images found by marching the height map, falling drops and
+  splashes, and a looping sound. In multiplayer the host sends the weather. Cost: about 0.6 ms a frame at 2560x1440.
 
 ### 5.5 Emissive and bloom (item 5)
 - Effect emissive: the MRT sprite program writes `rgb * alpha * gain` to T2 when the glow-blend flag (0x40000000) is set.

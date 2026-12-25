@@ -35,6 +35,7 @@ const std::vector<Category>& RawCategories() {
       {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
       {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
       {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
+      {"atmosphere", "Atmosphere", "Fog, haze and rain."},
       {"fx", "Effects and gore", "Blood, status effects and the big spell scenes."},
       {"motion", "Smooth motion", "High frame rates and a camera that behaves."},
       {"rolls", "Rolls and dialogue", "Dice you can see for dialogue checks, locks and bashing."},
@@ -356,22 +357,34 @@ const std::vector<Feature>& RawFeatures() {
       {"lighting.day_night", "light", "Day and night",
        "Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.",
        Preview::None, "", Need::LightingData, "", Rec::Default, {}},
-      {"lighting.atmosphere", "light", "Atmosphere",
-       "Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.",
-       Preview::None, "", Need::LightingData, "", Rec::Default,
-       {{"lighting.atmosphere_strength", "Strength", 0, 200, 5, "%"}}},
-      {"lighting.ground_fog", "light", "Ground fog",
+      {"atmosphere.ground_fog", "atmosphere", "Ground fog",
        "Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.",
        Preview::Compare, "ground_fog", Need::LightingData, "", Rec::Default,
-       {{"lighting.ground_fog_strength", "Strength", 0, 200, 5, "%"}}, {},
+       {{"atmosphere.ground_fog_strength", "Strength", 0, 200, 5, "%"}}, {},
        "The fog lies on the floor, so it covers feet and the bottom of walls and thins out higher up. It's thicker at "
        "night, and it stands still while the game is paused.\n"
        "\n"
        "How much there is depends on the place. The Hive has some, Ravel's maze has a lot, and houses and shops have none."},
-      {"lighting.haze", "light", "Haze",
+      {"atmosphere.haze", "atmosphere", "Haze",
        "A thin haze hangs in the air, a bit thicker in the distance, and glows softly around lamps and spells.",
        Preview::Compare, "haze",
-       Need::LightingData, "", Rec::Default, {{"lighting.haze_strength", "Strength", 0, 200, 5, "%"}}},
+       Need::LightingData, "", Rec::Default, {{"atmosphere.haze_strength", "Strength", 0, 200, 5, "%"}}},
+      {"atmosphere.rain", "atmosphere", "Rain in Sigil",
+       "Now and then it rains in the streets. Drops splash on the stone, puddles form and mirror whoever walks past, and it dries up slowly.",
+       Preview::Compare, "rain", Need::LightingData, "", Rec::Default,
+       {{"atmosphere.rain_strength", "Strength", 0, 150, 5, "%"},
+        {"atmosphere.rain_chance", "How often", 0, 100, 5, "%"},
+        {"atmosphere.rain_sound", "Volume", 0, 100, 5, "%"}}, {},
+       "A shower lasts 5 to 10 minutes. By default it rains about a sixth of the time. Walls and arches keep the floor under them dry, "
+       "and it only rains in Sigil's streets, never indoors.\n"
+       "\n"
+       "It's only for show. Nobody fights, sees or casts any worse in the rain.\n"
+       "\n"
+       "In multiplayer the host's game decides when it rains, and everyone gets the same weather."},
+      {"lighting.atmosphere", "atmosphere", "Distance fade",
+       "Tall walls and far backdrops fade a little into the area's haze, so the scene gets some depth.",
+       Preview::None, "", Need::LightingData, "", Rec::Default,
+       {{"lighting.atmosphere_strength", "Strength", 0, 200, 5, "%"}}},
 
       // ---- effects and gore
       {"gore.enabled", "fx", "Blood and gore",
@@ -1197,8 +1210,9 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.anim_lights", {"lighting.enabled"}},
       {"lighting.light_budget", {"lighting.enabled"}},
       {"lighting.atmosphere", {"lighting.enabled"}},
-      {"lighting.haze", {"lighting.enabled"}},
-      {"lighting.ground_fog", {"lighting.enabled"}},
+      {"atmosphere.haze", {"lighting.enabled"}},
+      {"atmosphere.rain", {"lighting.enabled"}},
+      {"atmosphere.ground_fog", {"lighting.enabled"}},
       {"lighting.debug", {"lighting.enabled"}},
       {"lighting.light_gain", {"lighting.baked_lights"}},
       {"lighting.night_level", {"lighting.day_night"}},
@@ -1247,8 +1261,8 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.contact_shadow_size", {"lighting.contact_shadows"}},
       {"lighting.contact_shadow_flat", {"lighting.contact_shadows"}},
       {"lighting.atmosphere_strength", {"lighting.atmosphere"}},
-      {"lighting.haze_strength", {"lighting.haze"}},
-      {"lighting.ground_fog_strength", {"lighting.ground_fog"}},
+      {"atmosphere.haze_strength", {"atmosphere.haze"}},
+      {"atmosphere.ground_fog_strength", {"atmosphere.ground_fog"}},
       {"gore.custom_blood", {"gore.enabled"}},
       {"gore.drips", {"gore.enabled"}},
       {"gore.linger", {"gore.enabled"}},
@@ -1353,6 +1367,7 @@ std::string AdvancedCategory(std::string_view id) {
   const std::string_view sec = id.substr(0, id.find('.'));
   if (sec == "tbc" || sec == "spellarea") return "combat";
   if (sec == "hires") return "hd";
+  if (id.substr(0, 19) == "lighting.atmosphere" || sec == "atmosphere") return "atmosphere";
   if (sec == "lighting") return "light";
   if (sec == "gore" || sec == "statusfx" || sec == "cinematic") return "fx";
   if (sec == "smooth") return "motion";

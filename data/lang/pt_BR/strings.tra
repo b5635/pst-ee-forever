@@ -556,6 +556,8 @@ Requisito principal: Sabedoria~
 @cat.hd.blurb = ~Áreas, criaturas, efeitos de magia e retratos ampliados.~
 @cat.light.title = ~Iluminação~
 @cat.light.blurb = ~Luzes e sombras de verdade por cima das áreas pintadas.~
+@cat.atmosphere.title = ~Atmosfera~
+@cat.atmosphere.blurb = ~Neblina, névoa e chuva.~
 @cat.fx.title = ~Efeitos e sangue~
 @cat.fx.blurb = ~Sangue, efeitos de estado e as grandes cenas de magia.~
 @cat.motion.title = ~Movimento suave~
@@ -795,18 +797,28 @@ Criaturas sem versão HD ficam como estão. Precisa do download das criaturas HD
 Cada um substitui a luz genérica embutida na área naquele ponto, para nada ser iluminado duas vezes.~
 @opt.lighting.day_night.title = ~Dia e noite~
 @opt.lighting.day_night.blurb = ~Áreas com ciclo de dia ganham luar à noite e um brilho quente no crepúsculo em vez do tom azul chapado do jogo.~
-@opt.lighting.atmosphere.title = ~Atmosfera~
-@opt.lighting.atmosphere.blurb = ~Paredes altas e fundos distantes somem um pouco na névoa da área, e a cena ganha profundidade.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Força~
-@opt.lighting.ground_fog.title = ~Neblina no chão~
-@opt.lighting.ground_fog.blurb = ~Uma neblina baixa corre por ruas, criptas e cavernas. O grupo anda por dentro dela, e tochas e magias a iluminam.~
-@opt.lighting.ground_fog.details = ~A neblina fica no chão, então cobre os pés e a base das paredes e vai ficando rala mais acima. É mais densa à noite e fica parada enquanto o jogo está pausado.
+@opt.atmosphere.ground_fog.title = ~Neblina no chão~
+@opt.atmosphere.ground_fog.blurb = ~Uma neblina baixa corre por ruas, criptas e cavernas. O grupo anda por dentro dela, e tochas e magias a iluminam.~
+@opt.atmosphere.ground_fog.details = ~A neblina fica no chão, então cobre os pés e a base das paredes e vai ficando rala mais acima. É mais densa à noite e fica parada enquanto o jogo está pausado.
 
 A quantidade depende do lugar. A Colmeia tem um pouco, o labirinto de Ravel tem muita, e casas e lojas não têm nenhuma.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Força~
-@opt.lighting.haze.title = ~Névoa~
-@opt.lighting.haze.blurb = ~Uma névoa fina paira no ar, um pouco mais densa ao longe, e brilha de leve ao redor de lâmpadas e magias.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Força~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Força~
+@opt.atmosphere.haze.title = ~Névoa~
+@opt.atmosphere.haze.blurb = ~Uma névoa fina paira no ar, um pouco mais densa ao longe, e brilha de leve ao redor de lâmpadas e magias.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Força~
+@opt.atmosphere.rain.title = ~Chuva em Sigil~
+@opt.atmosphere.rain.blurb = ~De vez em quando chove nas ruas. As gotas respingam na pedra, formam-se poças que refletem quem passa, e depois tudo seca devagar.~
+@opt.atmosphere.rain.details = ~Uma pancada de chuva dura de 5 a 10 minutos. Por padrão, chove cerca de um sexto do tempo. O chão sob muros e arcos fica seco, e só chove nas ruas de Sigil, nunca em lugares fechados.
+
+É só visual. Ninguém luta, enxerga ou conjura pior na chuva.
+
+No multijogador, o jogo do anfitrião decide quando chove, e todos têm o mesmo tempo.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Força~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~Frequência~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Volume~
+@opt.lighting.atmosphere.title = ~Esmaecer à distância~
+@opt.lighting.atmosphere.blurb = ~Paredes altas e fundos distantes somem um pouco na névoa da área, e a cena ganha profundidade.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Força~
 @opt.gore.enabled.title = ~Sangue e vísceras~
 @opt.gore.enabled.blurb = ~Os golpes espirram aquilo de que a criatura é feita: sangue, lascas de osso, faíscas, brasas. Mancha o chão e fica. Críticos espirram mais.~
 @opt.gore.enabled.details = ~O que sai depende do que a criatura é feita:
@@ -1292,6 +1304,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @section.smooth = ~Movimento suave~
 @section.dev = ~Desenvolvedor~
 @section.lighting = ~Iluminação~
+@section.atmosphere = ~Ar e clima~
 @section.gore = ~Sangue e vísceras~
 @section.statusfx = ~Efeitos de estado~
 @section.spellarea = ~Área das magias~
@@ -1439,9 +1452,12 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.lighting.anim_lights = ~Animações de área que iluminam a cena (tochas, cadinhos, orbes brilhantes), de pst_forever\assets\lighting\animlights.tsv. Cada uma só ilumina enquanto o jogo a desenha.~
 @ini.lighting.light_budget = ~Máximo de luzes pré-calculadas desenhadas por quadro.~
 @ini.lighting.atmosphere = ~Fase 5. Atmosfera v1: superfícies bem acima do chão (paredes, torres, fundos distantes) desbotam um pouco para a cor de neblina da área (altura 200 a 1024 px). Força em porcentagem.~
-@ini.lighting.haze = ~Névoa: um véu fino de ar sobre a cena, mais denso perto da borda distante (de cima) da vista. Ela se ilumina ao redor de lâmpadas e magias, e sobe fumaça das chamas. Move-se devagar e para quando o jogo está pausado. Força em porcentagem.~
-@ini.lighting.ground_fog = ~Neblina no chão: neblina baixa que corre pelo chão, então as criaturas ficam nela até os joelhos. Ela pega a luz de tochas e magias e fica mais densa à noite. Ruas, criptas, cavernas e labirintos têm, casas e lojas não. Quanto cada área tem das duas: pst_forever\assets\lighting\fog.tsv. Força em porcentagem.~
 @ini.lighting.debug = ~0 iluminado, 1 só o buffer de luz, 2 ida e volta (copiar + desenhar de volta, deve ser idêntico pixel a pixel), 3 atenuação, 4 desligado, 5 máscara emissiva (vermelho) + brilho difuso (verde), 6 criaturas (violeta), manchas de sombra do motor (verde), sombras principais (amarelo).~
+@ini.atmosphere.haze = ~Névoa: um véu fino de ar sobre a cena, mais denso perto da borda distante (de cima) da vista. Ela se ilumina ao redor de lâmpadas e magias, e sobe fumaça das chamas. Move-se devagar e para quando o jogo está pausado. Força em porcentagem.~
+@ini.atmosphere.ground_fog = ~Neblina no chão: neblina baixa que corre pelo chão, então as criaturas ficam nela até os joelhos. Ela pega a luz de tochas e magias e fica mais densa à noite. Ruas, criptas, cavernas e labirintos têm, casas e lojas não. Quanto cada área tem das duas: pst_forever\assets\lighting\fog.tsv. Força em porcentagem.~
+@ini.atmosphere.rain = ~Chuva nas ruas de Sigil, de vez em quando: cai na frente de paredes e criaturas, respinga no chão aberto, molha a pedra e depois a deixa secar devagar. O chão sob um arco fica seco. É só imagem e som: nada muda nas regras. Quais áreas têm chuva: a última coluna de pst_forever\assets\lighting\fog.tsv. No multijogador, o jogo do anfitrião decide quando chove. Força em porcentagem.~
+@ini.atmosphere.rain_chance = ~Com que frequência: porcentagem dos períodos de três horas do dia que têm uma chuva de 5 a 10 minutos. 35 = cerca de um sexto do tempo.~
+@ini.atmosphere.rain_sound = ~Volume da chuva em porcentagem, 0 = mudo.~
 @ini.gore.enabled = ~Efeitos de impacto por material em vez das animações de sangue do motor: do que a criatura é feita (RESDATA.INI "armor", refinado por pst_forever\assets\gore\hitmat.2da) decide sangue (carne, couro), sangue e faíscas (armadura sobre um corpo), faíscas (Vhailor, constructos), pó e lascas de osso (Morte, esqueletos), cascalho (pedra), fiapos (espíritos), fumaça (sombras) ou brasas (Ignus). Sangue e lascas caem como manchas / detritos sob os atores. 0 = original: nenhum gancho.~
 @ini.gore.custom_blood = ~0 = manter as animações de sangue do motor (o gancho só observa).~
 @ini.gore.crits = ~Acertos críticos mantêm a própria animação e ganham um jorro exagerado por cima.~

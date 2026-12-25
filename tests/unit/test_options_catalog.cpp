@@ -110,5 +110,7 @@ TEST_CASE("catalog: every unclaimed key has a plain label and lands on a real pa
     CHECK_MSG(std::find(rest.begin(), rest.end(), std::string(r.id)) != rest.end(), r.id);
   }
   CHECK(AdvancedCategory("statusfx.repeat") == "fx");
+  CHECK(AdvancedCategory("atmosphere.rain_chance") == "atmosphere");
+  CHECK(AdvancedCategory("lighting.atmosphere_strength") == "atmosphere");
   CHECK(AdvancedCategory("dev.lua") == "advanced");
 }

@@ -397,6 +397,12 @@ int CellCoster::SearchCost(int cx, int cy) const {
   return cost;
 }
 
+bool CellCoster::Walkable(int cx, int cy) const {
+  int16_t ground = -1;
+  Cost(cx, cy, &ground);
+  return ground >= 0 && ground < 16 && terrain[ground] != 0xFF && cx >= 0 && cy >= 0 && cx < width && cy < height;
+}
+
 CellCoster CosterFor(int32_t id) {
   CellCoster c;
   const uint64_t p = HudAvailable() && CostOk() ? Lookup(id) : 0;

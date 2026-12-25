@@ -9,10 +9,15 @@ New ini keys get their defaults the next time the game starts or the options win
 ### Added
 - **Ground fog.** Low fog hangs over streets, crypts, caves and Ravel's maze. It curls and swells where it lies, and a light wind
   moves it along outside. It hides feet and the bottom of walls, lights up
-  around torches, spells and Ignus, and gets thicker at night. Walls and roots that hide your party hide the fog behind them too. Houses and shops have none. `[lighting] ground_fog` and
+  around torches, spells and Ignus, and gets thicker at night. Walls and roots that hide your party hide the fog behind them too, and on a closed door it stays at the foot. Houses and shops have none, but the Mortuary, cellars and
+  ruins do. `[atmosphere] ground_fog` and
   `ground_fog_strength`, on by default.
-- **Haze.** A thin haze hangs in the air, a bit thicker toward the top of the screen, and smoke rises off flames. `[lighting] haze`
-  and `haze_strength`, on by default. Both need the lighting pack and have a switch and a slider on the Lighting page.
+- **Haze.** A thin haze hangs in the air, a bit thicker toward the top of the screen, and smoke rises off flames. Smoky places like the Smoldering Corpse have more. `[atmosphere] haze`
+  and `haze_strength`, on by default. Both need the lighting pack and have a switch and a slider on the new Atmosphere page.
+- **Rain in Sigil.** Now and then it rains in Sigil's streets for 5 to 10 minutes. Drops splash on the ground you can walk on, puddles mirror whoever
+  stands next to them, and the stone dries slowly afterwards. The floor under arches stays dry, and it never rains indoors. It has its
+  own sound and changes nothing in the rules. In multiplayer the host's game decides the weather for everyone. `[atmosphere] rain`,
+  `rain_strength`, `rain_chance` (how often) and `rain_sound` (volume), on by default. It needs the lighting pack too.
 
 ## v0.4.2 - 2026-12-25
 

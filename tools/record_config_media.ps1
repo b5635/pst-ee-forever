@@ -39,8 +39,10 @@ $rows = @(
   # both in a 1600x900 window: tools\with_option.ps1 -Set 'Window/Full Screen=0','Window/w=1600','Window/h=900' -Run { .. }
   @{name = 'ab_ground_fog'; shots = 'ab_ground_fog_*'; save = '000000166'; lua = 'cfg_ab.lua'
     prefix = "pstfAB = {name = 'ground_fog', set = 'ground_fog', at = {160}}"; env = $tick; until = 'cfg_ab: ok|TEST FAIL'}
-  @{name = 'ab_haze'; shots = 'ab_haze_*'; save = '000000126'; ini = @('lighting.ground_fog=0'); lua = 'cfg_ab.lua'
+  @{name = 'ab_haze'; shots = 'ab_haze_*'; save = '000000126'; ini = @('atmosphere.ground_fog=0'); lua = 'cfg_ab.lua'
     prefix = "pstfAB = {name = 'haze', set = 'haze', at = {160}}"; env = $tick; until = 'cfg_ab: ok|TEST FAIL'}
+  @{name = 'ab_rain'; shots = 'ab_rain_*'; save = '000700088'; lua = 'cfg_ab.lua'   # full screen, the Lower Ward
+    prefix = "PSTF_Weather(100, 100, 1); pstfAB = {name = 'rain', set = 'rain', at = {160}}"; env = $tick; until = 'cfg_ab: ok|TEST FAIL'}
   @{name = 'ab_bloom'; shots = 'ab_bloom_*'; save = '000000990'; lua = 'cfg_ab.lua'
     prefix = "pstfAB = {name = 'bloom', set = 'bloom', at = {40, 55, 70, 85, 100, 115, 130}, cast = {'Nameless', 2506}}"; env = $tick
     until = 'cfg_ab: ok|TEST FAIL'; ini = @('tbc.combat_text=0', 'tbc.save_banner=0')}

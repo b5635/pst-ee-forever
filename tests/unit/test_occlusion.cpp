@@ -109,6 +109,15 @@ TEST_CASE("walls: an outline becomes strips that cover it once") {
   CHECK(once(us));
   CHECK(once(bs));
   CHECK(WallStrips(u, 2).empty());
+  // A closed door in a slanting wall, for the ground fog: it stands on its lower edge.
+  const WallPt door[] = {{10, 100}, {50, 120}, {50, 200}, {10, 180}};
+  const auto dc = DoorColumns(door, 4);
+  CHECK(dc.size() == 1 && dc[0].x0 == 10.0f && dc[0].x1 == 50.0f);
+  CHECK(dc[0].t0 == 100.0f && dc[0].t1 == 120.0f && dc[0].b0 == 180.0f && dc[0].b1 == 200.0f);
+  const WallPt arch[] = {{0, 50}, {20, 0}, {40, 50}, {40, 90}, {0, 90}};  // a pointed top: two columns, 90 px high in the middle
+  const auto ac = DoorColumns(arch, 5);
+  CHECK(ac.size() == 2 && ac[0].b1 - ac[0].t1 == 90.0f && ac[1].b0 - ac[1].t0 == 90.0f && ac[1].b1 - ac[1].t1 == 40.0f);
+  CHECK(DoorColumns(door, 2).empty());
 }
 
 TEST_CASE("walls: the mask bits reach the shader one byte per channel") {

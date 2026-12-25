@@ -556,6 +556,8 @@ Hauptattribut: Weisheit~
 @cat.hd.blurb = ~Hochskalierte Gebiete, Kreaturen, Zaubereffekte und Porträts.~
 @cat.light.title = ~Beleuchtung~
 @cat.light.blurb = ~Echte Lichter und Schatten über den gemalten Gebieten.~
+@cat.atmosphere.title = ~Atmosphäre~
+@cat.atmosphere.blurb = ~Nebel, Dunst und Regen.~
 @cat.fx.title = ~Effekte und Blut~
 @cat.fx.blurb = ~Blut, Zustandseffekte und die großen Zauberszenen.~
 @cat.motion.title = ~Flüssige Bewegung~
@@ -795,18 +797,28 @@ Es ist nur ein Bild: Schleichen und alles andere, was das Spiel prüft, nutzt we
 Jede ersetzt das allgemeine Licht, das an dieser Stelle ins Gebiet eingebacken ist, damit nichts doppelt beleuchtet wird.~
 @opt.lighting.day_night.title = ~Tag und Nacht~
 @opt.lighting.day_night.blurb = ~Gebiete mit Tageszyklus bekommen nachts Mondlicht und in der Dämmerung ein warmes Leuchten statt des flachen blauen Farbstichs des Spiels.~
-@opt.lighting.atmosphere.title = ~Atmosphäre~
-@opt.lighting.atmosphere.blurb = ~Hohe Wände und ferne Hintergründe verblassen ein wenig im Dunst des Gebiets, sodass die Szene etwas Tiefe bekommt.~
-@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Stärke~
-@opt.lighting.ground_fog.title = ~Bodennebel~
-@opt.lighting.ground_fog.blurb = ~Flacher Nebel zieht über Straßen, Krypten und Höhlen. Deine Gruppe watet hindurch, und Fackeln und Zauber lassen ihn leuchten.~
-@opt.lighting.ground_fog.details = ~Der Nebel liegt auf dem Boden, verdeckt also Füße und den unteren Teil der Wände und wird nach oben hin dünner. Nachts ist er dichter, und er steht still, solange das Spiel pausiert ist.
+@opt.atmosphere.ground_fog.title = ~Bodennebel~
+@opt.atmosphere.ground_fog.blurb = ~Flacher Nebel zieht über Straßen, Krypten und Höhlen. Deine Gruppe watet hindurch, und Fackeln und Zauber lassen ihn leuchten.~
+@opt.atmosphere.ground_fog.details = ~Der Nebel liegt auf dem Boden, verdeckt also Füße und den unteren Teil der Wände und wird nach oben hin dünner. Nachts ist er dichter, und er steht still, solange das Spiel pausiert ist.
 
 Wie viel es gibt, hängt vom Ort ab. Der Stock hat etwas, Ravels Irrgang viel, Häuser und Läden haben keinen.~
-@opt.lighting.ground_fog.tune.lighting.ground_fog_strength = ~Stärke~
-@opt.lighting.haze.title = ~Dunst~
-@opt.lighting.haze.blurb = ~Ein feiner Dunst hängt in der Luft, in der Ferne etwas dichter, und leuchtet sanft um Lampen und Zauber.~
-@opt.lighting.haze.tune.lighting.haze_strength = ~Stärke~
+@opt.atmosphere.ground_fog.tune.atmosphere.ground_fog_strength = ~Stärke~
+@opt.atmosphere.haze.title = ~Dunst~
+@opt.atmosphere.haze.blurb = ~Ein feiner Dunst hängt in der Luft, in der Ferne etwas dichter, und leuchtet sanft um Lampen und Zauber.~
+@opt.atmosphere.haze.tune.atmosphere.haze_strength = ~Stärke~
+@opt.atmosphere.rain.title = ~Regen in Sigil~
+@opt.atmosphere.rain.blurb = ~Ab und zu regnet es in den Straßen. Tropfen zerplatzen auf dem Stein, es bilden sich Pfützen, in denen sich jeder spiegelt, der vorbeigeht, und danach trocknet alles langsam ab.~
+@opt.atmosphere.rain.details = ~Ein Schauer dauert 5 bis 10 Minuten. Standardmäßig regnet es etwa ein Sechstel der Zeit. Unter Mauern und Bögen bleibt der Boden trocken, und es regnet nur in den Straßen von Sigil, nie in Gebäuden.
+
+Der Regen ist nur Kulisse. Niemand kämpft, sieht oder zaubert dadurch schlechter.
+
+Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet, und alle haben dasselbe Wetter.~
+@opt.atmosphere.rain.tune.atmosphere.rain_strength = ~Stärke~
+@opt.atmosphere.rain.tune.atmosphere.rain_chance = ~Häufigkeit~
+@opt.atmosphere.rain.tune.atmosphere.rain_sound = ~Lautstärke~
+@opt.lighting.atmosphere.title = ~Verblassen in der Ferne~
+@opt.lighting.atmosphere.blurb = ~Hohe Wände und ferne Hintergründe verblassen ein wenig im Dunst des Gebiets, sodass die Szene etwas Tiefe bekommt.~
+@opt.lighting.atmosphere.tune.lighting.atmosphere_strength = ~Stärke~
 @opt.gore.enabled.title = ~Blut und Splatter~
 @opt.gore.enabled.blurb = ~Treffer versprühen, woraus die Kreatur besteht: Blut, Knochensplitter, Funken, Glut. Es befleckt den Boden und bleibt liegen. Kritische Treffer spritzen stärker.~
 @opt.gore.enabled.details = ~Was herauskommt, hängt davon ab, woraus die Kreatur besteht:
@@ -1292,6 +1304,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @section.smooth = ~Flüssige Bewegung~
 @section.dev = ~Entwickler~
 @section.lighting = ~Beleuchtung~
+@section.atmosphere = ~Luft und Wetter~
 @section.gore = ~Splatter~
 @section.statusfx = ~Zustandseffekte~
 @section.spellarea = ~Zauberbereich~
@@ -1439,9 +1452,12 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.lighting.anim_lights = ~Gebietsanimationen, die die Szene erhellen (Fackeln, Schmelztiegel, leuchtende Kugeln), aus pst_forever\assets\lighting\animlights.tsv. Jede leuchtet nur, solange das Spiel sie zeichnet.~
 @ini.lighting.light_budget = ~Höchstzahl der vorberechneten Lichter pro Bild.~
 @ini.lighting.atmosphere = ~Phase 5. Atmosphäre v1: Flächen hoch über dem Boden (Wände, Türme, ferne Hintergründe) verblassen ein wenig zur Dunstfarbe des Gebiets (Höhe 200..1024 px). Stärke in Prozent.~
-@ini.lighting.haze = ~Dunst: ein dünner Luftschleier über der Szene, dichter zum fernen (oberen) Rand der Ansicht hin. Um Lampen und Zauber leuchtet er auf, und von Flammen steigt Rauch auf. Er zieht langsam und hält an, wenn das Spiel pausiert ist. Stärke in Prozent.~
-@ini.lighting.ground_fog = ~Bodennebel: flacher Nebel, der über den Boden zieht, sodass Kreaturen bis zu den Knien darin stehen. Er nimmt das Licht von Fackeln und Zaubern an und wird nachts dichter. Straßen, Krypten, Höhlen und Irrgärten haben ihn, Häuser und Läden nicht. Wie viel jedes Gebiet von beidem hat: pst_forever\assets\lighting\fog.tsv. Stärke in Prozent.~
 @ini.lighting.debug = ~0 beleuchtet, 1 nur Lichtpuffer, 2 Rundweg (kopieren + zurückzeichnen, muss pixelgleich sein), 3 Abfall, 4 aus, 5 Leuchtmaske (rot) + Bloom (grün), 6 Kreaturen (violett), Fleckschatten der Engine (grün), Hauptschatten (gelb).~
+@ini.atmosphere.haze = ~Dunst: ein dünner Luftschleier über der Szene, dichter zum fernen (oberen) Rand der Ansicht hin. Um Lampen und Zauber leuchtet er auf, und von Flammen steigt Rauch auf. Er zieht langsam und hält an, wenn das Spiel pausiert ist. Stärke in Prozent.~
+@ini.atmosphere.ground_fog = ~Bodennebel: flacher Nebel, der über den Boden zieht, sodass Kreaturen bis zu den Knien darin stehen. Er nimmt das Licht von Fackeln und Zaubern an und wird nachts dichter. Straßen, Krypten, Höhlen und Irrgärten haben ihn, Häuser und Läden nicht. Wie viel jedes Gebiet von beidem hat: pst_forever\assets\lighting\fog.tsv. Stärke in Prozent.~
+@ini.atmosphere.rain = ~Regen in den Straßen von Sigil, ab und zu: Er fällt vor Wänden und Kreaturen, zerplatzt auf offenem Boden, macht den Stein nass und lässt ihn danach langsam trocknen. Der Boden unter einem Bogen bleibt trocken. Nur Bild und Ton: An den Regeln ändert sich nichts. Welche Gebiete ihn haben: die letzte Spalte von pst_forever\assets\lighting\fog.tsv. Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet. Stärke in Prozent.~
+@ini.atmosphere.rain_chance = ~Wie oft: Prozent der dreistündigen Abschnitte des Tages, in denen es einen Schauer von 5 bis 10 Minuten gibt. 35 = etwa ein Sechstel der Zeit.~
+@ini.atmosphere.rain_sound = ~Lautstärke des Regens in Prozent, 0 = stumm.~
 @ini.gore.enabled = ~Materialabhängige Trefferwirkung statt der Blutanimationen der Engine: woraus eine Kreatur besteht (RESDATA.INI „armor“, verfeinert durch pst_forever\assets\gore\hitmat.2da), entscheidet über Blut (Fleisch, Leder), Blut und Funken (Rüstung über einem Körper), Funken (Vhailor, Konstrukte), Knochenstaub und Splitter (Morte, Skelette), Splitt (Stein), Schwaden (Geister), Rauch (Schatten) oder Glut (Ignus). Blut und Splitter landen als Flecken / Trümmer unter den Figuren. 0 = Original: überhaupt keine Hooks.~
 @ini.gore.custom_blood = ~0 = die Blutanimationen der Engine behalten (der Hook beobachtet nur).~
 @ini.gore.crits = ~Kritische Treffer behalten ihre eigene Animation und bekommen ein übertriebenes Spritzen obendrauf.~

@@ -293,6 +293,8 @@ kOffStaticFlags	0x94	-
 kOffStaticReady	0xc8	-
 kOffGameSlowA	0xba10	CInfGame: m_options.m_bAutomatedVeryLowPerformance
 kOffGameSlowB	0xb98c	CInfGame: m_options.m_bVeryLowPerformance
+kOffDoorClosedPoly	0x578	CGameDoor: m_pClosedPolygon
+kOffDoorClosedCount	0x580	CGameDoor: m_nClosedPolygon
 kOffDoorFlags	0x564	CGameDoor: m_dwFlags
 kOffDoorLock	0x660	CGameDoor: m_lockDifficulty
 kOffDoorStand1	0x5a4	CGameDoor: m_ptDest1.tagPOINT::x

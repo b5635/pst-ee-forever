@@ -2,6 +2,8 @@
 // engine/walls.h: reads the visible area's wall polygons and draws the ones that hide particles into a bit mask.
 #include "engine/walls.h"
 
+#include <windows.h>
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -13,6 +15,7 @@
 #include "engine/occlusion.h"
 #include "engine/render.h"
 #include "engine/sprite_ptr.h"
+#include "engine/sprites.h"
 #include "engine/symbols.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
@@ -233,12 +236,60 @@ void CloseTarget(const Target& t, const GlState& saved) {
   gl.ActiveTexture(kTexture0);
 }
 
+// The visible area's doors: looked up once a second, their open bit and outline read from the engine every time.
+struct Doors {
+  uint64_t area = 0, next_ms = 0;
+  std::vector<int32_t> ids;
+};
+Doors g_doors;
+int g_doors_drawn = 0;  // probe
+lighting::ViewMap g_high_vm;  // probe: the view the heights were drawn for
+
+std::vector<std::vector<DoorColumn>> ClosedDoors(uint64_t area) {
+  const uint64_t now = GetTickCount64();
+  bool log = false;  // the doors of an area, once as it shows
+  if (area != g_doors.area || now >= g_doors.next_ms) {
+    const bool changed = area != g_doors.area;
+    g_doors.area = area;
+    g_doors.next_ms = now + 1000;
+    g_doors.ids.clear();
+    for (const ObjectInfo& o : AllObjects())
+      if (o.type == sym::kObjTypeDoor && o.area == area) g_doors.ids.push_back(o.id);
+    log = changed;
+  }
+  std::vector<std::vector<DoorColumn>> out;
+  for (int32_t id : g_doors.ids) {
+    const uint64_t d = LookupObject(id);
+    if (!PlausiblePtr(d) || R<uint8_t>(d + 8) != sym::kObjTypeDoor || (R<uint32_t>(d + sym::kOffDoorFlags) & sym::kDoorOpen)) continue;
+    const uint64_t at = R<uint64_t>(d + sym::kOffDoorClosedPoly);
+    const int n = R<uint16_t>(d + sym::kOffDoorClosedCount);
+    if (!PlausiblePtr(at) || n < 3 || n > 256) continue;
+    std::vector<WallPt> v;
+    for (int i = 0; i < n; ++i) v.push_back({R<int32_t>(at + 8ull * i), R<int32_t>(at + 8ull * i + 4)});
+    out.push_back(DoorColumns(v.data(), n));
+    if (log && !out.back().empty())
+      Log("walls: closed door %d: %d points, x %.0f..%.0f, stands at y %.0f, ground fog only at its foot", id, n, out.back().front().x0,
+          out.back().back().x1, out.back().front().b0);
+  }
+  return out;
+}
+
 const std::vector<WallStrip>& StripsOf(Poly& p) {
   if (p.strips.empty()) p.strips = WallStrips(p.outline.data(), int(p.outline.size()));
   return p.strips;
 }
 
 }  // namespace
+
+std::vector<WallOutline> WallOutlines(uint64_t area) {
+  std::vector<WallOutline> out;
+  if (!Update(area)) return out;
+  for (const Poly& p : g_walls.polys) {
+    const uint8_t flags = R<uint8_t>(p.flags_at);
+    if (!(flags & kWallOff)) out.push_back({flags, p.outline});
+  }
+  return out;
+}
 
 bool WallMask::Begin(uint64_t area, const lighting::ViewMap& vm, int vw, int vh) {
   view_.clear();
@@ -335,8 +386,12 @@ void WallMask::Render(const GlState& saved, const lighting::ViewMap& vm) {
   CloseTarget(g_mask, saved);
 }
 
-bool WallMask::RenderHeights(const GlState& saved, const lighting::ViewMap& vm, int unit) {
-  if (view_.empty()) return false;
+bool WallMask::RenderHeights(uint64_t area, const GlState& saved, const lighting::ViewMap& vm, int unit) {
+  if (!OcclusionEnabled() || !SetUp()) return false;
+  const auto doors = ClosedDoors(area);
+  g_doors_drawn = int(doors.size());
+  g_high_vm = vm;
+  if (view_.empty() && doors.empty()) return false;
   auto& gl = g_gl;
   gl.ActiveTexture(kTexture0 + unsigned(unit));
   const bool ok = EnsureTarget(g_high, saved.viewport[0] + saved.viewport[2], saved.viewport[1] + saved.viewport[3]);
@@ -358,6 +413,16 @@ bool WallMask::RenderHeights(const GlState& saved, const lighting::ViewMap& vm, 
         }
       }
     }
+    for (const auto& door : doors)
+      for (const DoorColumn& c : door) {
+        const float at[4][3] = {{c.x0, c.t0, c.b0 - c.t0}, {c.x1, c.t1, c.b1 - c.t1}, {c.x1, c.b1, 0}, {c.x0, c.b0, 0}};
+        for (const auto& v : at) {
+          float px, py;
+          lighting::ToPhys(vm, v[0], v[1], &px, &py);
+          gl.Color4f(v[2], 0, 0, 1);
+          gl.Vertex2f(px, py);
+        }
+      }
     gl.End();
     gl.Color4f(1, 1, 1, 1);
     gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
@@ -412,7 +477,35 @@ int __cdecl LuaWallAt(LuaState* L) {
   return 2;
 }
 
+// PSTF_FogWall(x, y) -> px above the floor the ground fog takes the area point for, as the GPU drew it (-1 = no wall or closed door
+// there, or outside the view), closed doors of the area.
+int __cdecl LuaFogWall(LuaState* L) {
+  const float x = float(LuaNumberArg(L, 1, 0)), y = float(LuaNumberArg(L, 2, 0));
+  double h = -1;
+  float px = -1, py = -1;
+  if (g_ready && g_high.fbo) {
+    auto& gl = g_gl;
+    int prev = 0;
+    lighting::ToPhys(g_high_vm, x + 0.5f, y + 0.5f, &px, &py);
+    if (px >= 0 && py >= 0 && px < float(g_high.w) && py < float(g_high.h)) {
+      unsigned char c[4] = {};
+      gl.GetIntegerv(kReadFboBinding, &prev);
+      gl.BindFramebuffer(kReadFramebuffer, g_high.fbo);
+      gl.PixelStorei(kPackAlign, 1);
+      gl.ReadPixels(int(px), int(py), 1, 1, kRgba, kUnsignedByte, c);
+      gl.BindFramebuffer(kReadFramebuffer, unsigned(prev));
+      if (c[3]) h = c[0];
+    }
+  }
+  Log("lua: PSTF_FogWall(%.0f,%.0f) -> %.0f px, %d closed doors (pixel %.0f,%.0f of %dx%d)", x, y, h, g_doors_drawn, px, py,
+      g_high.w, g_high.h);
+  LuaPushNumber(L, h);
+  LuaPushNumber(L, g_doors_drawn);
+  return 2;
+}
+
 void RegisterWallProbes() {
+  dev::AddLuaFunction("PSTF_FogWall", &LuaFogWall);
   dev::AddLuaFunction("PSTF_Walls", &LuaWalls);
   dev::AddLuaFunction("PSTF_WallAt", &LuaWallAt);
 }

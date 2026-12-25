@@ -117,7 +117,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, fx, motion, rolls, party, mp, audio, game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, atmosphere, fx, motion, rolls, party, mp, audio, game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -296,7 +296,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - HUD check: add `PSTF_SHOT_DIR`/`PSTF_SHOT_EVERY_MS` to the fight test and look at a shot (cards, panel, line).
 - Manual-turn HUD test (hover preview, selection lock, party AI off): `tools\launch.ps1 -Lua tests\ingame\tbc_hud.lua
   -Env @{PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1500'} -Until 'shot_003' -Close`. Probes: `PSTF_PreviewAt(x,y)`
-  (fake cursor), `PSTF_PathFt(x,y)`, `PSTF_WalkCost(x,y)`, `PSTF_PartyId(slot)`, `PSTF_Note(text)` (log line).
+  (fake cursor), `PSTF_PathFt(x,y)`, `PSTF_WalkCost(x,y)` (cost, walkable ground 1|0), `PSTF_PartyId(slot)`, `PSTF_Note(text)` (log line).
 - Lua probes (`[dev] lua=1`): `PSTF_Version/EngineMode/RoundLength/WorldTime/RoundsForSeconds/TbcSim/SelfTest/Screen`, with tbc on also
   `PSTF_TbcState/EndTurn/MakeEnemyNearest/SpritePos`, with `[smooth] interpolation=1` also
   `PSTF_SmoothState/Frames/Ticks/TickMs/Fps` (draw iterations vs world ticks, EE's tick interval and fps),
@@ -377,15 +377,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_CenterAt`, `PSTF_ClickObject(id, x, y)` (the region's own OnActionButton: the party walks in, the engine changes the area;
   ids/points from `PSTF_Regions()`; Hive 126 `to0402` -> AR0402, ~3 s; used by S106 and `narration.lua`). Scripted LeaveAreaLUA/Panic,
   ActionOverride, MoveGlobalsTo do not travel. The engine is in cutscene mode during the transition.
-  Ground fog and haze (`[lighting] ground_fog`, `haze`, both live, strengths 0..200 %; shader `airAt` in `kCompFs`, pure `AreaAir`, `FogFall`,
-  `FogForHour`, `AirClock` in lighting_logic; amounts and hue per area in `data/fog.tsv` -> `assets\lighting\`, no row = no fog, haze 40; last column `wind` = px a second, streets and open ground only: else the fog hovers and churns in place, as in Diablo II Resurrected). The fog
+  Ground fog and haze (`[atmosphere] ground_fog`, `haze`, both live, strengths 0..200 %; shader `airAt` in `kCompFs`, pure `AreaAir`, `FogFall`,
+  `FogForHour`, `AirClock` in `src/modules/atmosphere/atmosphere_logic.h`, its GLSL in `air_glsl.inc`; amounts and hue per area in `data/fog.tsv` -> `assets\lighting\`, no row = no fog, haze 40; last column `wind` = px a second, streets and open ground only: else the fog hovers and churns in place, as in Diablo II Resurrected). The fog
   goes by the height map, the WED wall polygons (`WallMask::RenderHeights`, pure `WallHeightAt`: px above the polygon's line on the floor, so what
   hides a creature hides the fog behind it) and a creature's px above its feet, takes its light from a blurred copy of the light buffer with the creatures
   cut out (`AirLightPass`, else their ghosts stand round them) and stands still in a pause. Average the fog that is left (`fogFall`), never the heights: that draws a stepped dark rim along walls. The search map (where one can walk) plays no part, on purpose. `PSTF_Occlusion(0)` = no walls (the A/B). Debug mode
   12 = fog and haze alone. Probe `PSTF_LightAir()` -> fog, haze, seconds drifted, mean fog, mean haze, share fogged, fog on creatures, GPU ms, sharpest light step, hard fog steps in 10000
   (measured the frame after the call before). Test: `tools\launch.ps1 -Save 000000166 -Lua tests\ingame\lighting_air.lua -Env @{PSTF_TEST_TICK='1';
   PSTF_TBC_NOFIGHT='1'} -Until 'lighting_air: ok|TEST FAIL' -Close` (shots `logs\air_<name>_{off,fog,haze,on,nowalls}.bmp`; other areas: prefix
-  `pstfAir = {fog=false, name='house'}`, `walls=true` = walls in view must hide some). Keep the banks soft: hard noise edges look like spilled milk.
+  `pstfAir = {fog=false, name='house'}`, `walls=true` = walls in view must hide some). The daytime cut (65 %) is only for areas with a day
+  (`FogForHour(night, has_day)`, area flag 0x400): underground and indoors always get the full number of `fog.tsv`. Under 30 there can't be seen.
+  Closed doors stand in the fog like walls (`ClosedDoors` in walls.cpp: the engine's closed outline, pure `DoorColumns`, open bit read every frame;
+  59 of 190 doors have no wall polygon of their own). Probe `PSTF_FogWall(x, y)` -> px above the floor the fog takes that point for (-1 = open floor),
+  closed doors; log `walls: closed door ...`. Test: `tests\ingame\fog_doors.lua` (run line in its header; shots `logs\fog_door_{on,off}.bmp`). Keep the banks soft: hard noise edges look like spilled milk.
   Layer views + wipe (showcase): `PSTF_LightDebug` 9 height map (shaded by the normals; creatures amber), 10 normals
   (creature x/z doubled for the view), 11 AO; `PSTF_LightSplit(f[, left_mode[, from, ms]])` shows left_mode (4/2 = the
   engine's picture) left of f of the view, the current mode right, a bone line between; from+ms sweeps it (eased per drawn
@@ -395,6 +399,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `light_<clip>.lua`, save 990; -Dry = shots every 700 ms to `build\rec\light\dry_<clip>\`; parks the mouse mid-screen:
   at a window edge it scrolls the view off the lock camera), `python -I tools/showcase/make_light.py [--only ignus|layers]
   [--preview]` (cut points = the clips' `title X` notes, rows in SHORTS; reuses make_short.build).
+  Fog and rain Shorts: `tools\showcase\record_air.ps1 [-Only ids] [-Dry]` (places in `air_places.json`, clip `air_clip.lua`), then `python -I
+  tools/showcase/make_atmo.py [--only fog|rain] [--preview]` -> `build\rec\air\{fog,rain}_short.mp4` (rows in bars of the music; fog filmed at the default 100 %: user's rule).
+  Fog, haze and rain clip (README GIF, website): `record_light.ps1 -Only maze,air -Width 2560`, `python -I tools/showcase/make_air.py`, then
+  `readme_gifs.py --only atmosphere.webp` and `website_media.py --only cuts`.
   `tools\record.ps1 -Grab auto|dda|gdi`: auto falls back to gdigrab when Desktop Duplication gives no frame (2026-11-30:
   the display on the GTX 1660, D3D's default adapter the 4060 Ti without one; the game then runs in a 1024x768 window and
   gdigrab takes the desktop under its client area: a GL window's own surface reads as one stale frame).
@@ -521,6 +529,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `height.bin`/`normal.bin` (mark `SMO1` in the header = done, ~3 min for all; run it after regenerating maps, before `pack_release.py --only
   lighting`); old maps in `build\backup\lighting_maps*`. The Encounters maps (AR95xx) too: also in `E:\pst-mapgen\lighting` and the asset repo
   (a copy of the tool is there; `--maps DIR --manifest FILE`). Test: `python -m pytest tests/tools/test_smooth_heights.py -q`. Save: 000700207 (AR0400).
+- Rain in Sigil (`[atmosphere] rain`, `rain_strength`, `rain_chance`, `rain_sound`, all live; `src/modules/atmosphere/`: rules `atmosphere_logic.h`,
+  clock, sync, sound and drawing `atmosphere_module.cpp`, shaders `rain_glsl.h`; ours, not the engine's weather). Which areas: the `rain` column of
+  `data/fog.tsv`. When: `WeatherAt(world ticks, chance)`, so a reload has the same weather. Drawn after the lighting composite (`DrawRain`), needs
+  the lighting pack. Wet floor and splashes = `BuildSurface`: walkable (user's rule; the search map's terrain, `WalkMap`), under 6 px in the height map, unless the first thing up the screen from it is a wall polygon without
+  a baseline (the top of an arch); check an area with `python -I tools/rain_surface.py OUT.png AREA`. Only the host's game decides the weather
+  (`NetMsg::Weather`, every 1 to 5 s); a guest shows clear skies until it hears from the host. With env `PSTF_TEST_TICK` or `PSTF_DLG_TEST` it never rains
+  unless the test asks. Sound: `data/override/PFRAIN.WAV` from the user's `sounds/rain.ogg` (`python -I tools/make_rain_sound.py`), looped by our own OpenAL calls. Probes
+  `PSTF_Weather([rain 0..100|-1[, wet[, now]]])` -> rain, wet, shown rain, shown wet, role, sent, got, area's share, drops, splashes, sound, ms;
+  `PSTF_WeatherAt(ticks)`; `PSTF_RainAt(x, y)` -> open, height, open share. Tests: `tests\ingame\rain.lua` (run line in its header; its `rain` 0 step = the toggle
+  check), two windows `tools\mp\test_weather.ps1`.
 - Light behind walls (`[lighting] wall_block`; pure `WallShade` in `walls_logic.cpp`, `WallLightPass` in lighting_module.cpp): a light whose
   creature's feet are known (`BakedLight::grounded`: creature, buff and flash lights, effects drawn at a creature's feet point) is kept off
   the pixels of every WED wall polygon the feet are behind, faded in over 16 px. Baked, animation and hand area lights are left out (a painted torch is in

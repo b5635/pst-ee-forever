@@ -7,6 +7,7 @@
 #include "core/log.h"
 #include "core/text_load.h"
 #include "core/version_guard.h"
+#include "modules/atmosphere/atmosphere_module.h"
 #include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
@@ -96,6 +97,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::tbc::InstallTbc(ini);
   pstf::net::InstallSpellSync(ini);
   pstf::party::InstallPartyBar();  // after tbc: its BG3 layout takes the bar's portraits first
+  pstf::atmosphere::InstallAtmosphere(ini);  // the lighting draws its air
   pstf::lighting::InstallLighting(ini);
   pstf::gore::InstallGore(ini);
   pstf::statusfx::InstallStatusFx(ini);

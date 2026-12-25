@@ -5788,10 +5788,16 @@ int __cdecl LuaWalkCost(engine::LuaState* L) {
   const auto ids = engine::PartyIds();
   const int x = static_cast<int>(engine::LuaNumberArg(L, 1, -1)), y = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
   int c = 0xFF;
-  if (!ids.empty()) c = engine::CosterFor(ids[0]).Cost(x / 16, y / 12);
-  Log("lua: PSTF_WalkCost(%d,%d) -> %d", x, y, c);
+  bool ground = false;  // second value: walkable ground, whoever stands on it
+  if (!ids.empty()) {
+    const engine::CellCoster coster = engine::CosterFor(ids[0]);
+    c = coster.Cost(x / 16, y / 12);
+    ground = coster.Walkable(x / 16, y / 12);
+  }
+  Log("lua: PSTF_WalkCost(%d,%d) -> %d, ground %d", x, y, c, ground);
   engine::LuaPushNumber(L, c);
-  return 1;
+  engine::LuaPushNumber(L, ground);
+  return 2;
 }
 
 

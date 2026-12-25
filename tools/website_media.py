@@ -38,7 +38,9 @@ CUTS = [
     # vanilla, then each map the lighting reads, then the lit scene (light_layers.lua)
     ("light\\layers.mp4", 14.2, 31, "lighting_layers.mp4", 1280, 8.4),
     ("montage\\party8.mp4", 76, 14, "party8_fight.mp4", 1280),
+    ("light\\atmosphere.mp4", 0, 22, "atmosphere.mp4", 1280, 7.5),  # tools/showcase/make_air.py
 ]
+CRF = {"atmosphere.mp4": 25}  # thin rain is gone at the usual 31
 
 # small clips already cut for the options window (1280x720), copied as-is
 CFG_CLIPS = [
@@ -132,7 +134,7 @@ def main():
                 print("MISSING source:", src_rel)
                 continue
             sh([FFMPEG, "-y", "-v", "error", "-ss", str(start), "-t", str(dur), "-i", src,
-                "-vf", f"scale={width}:-2,fps=30", "-c:v", "libx264", "-crf", "31",
+                "-vf", f"scale={width}:-2,fps=30", "-c:v", "libx264", "-crf", str(CRF.get(out, 31)),
                 "-preset", "medium", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", dst])
             sh([FFMPEG, "-y", "-v", "error", "-ss", str(at[0] if at else dur / 2), "-i", dst,
                 "-frames:v", "1", "-q:v", "4", poster])

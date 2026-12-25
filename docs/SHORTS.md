@@ -38,6 +38,7 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 | Lighting / Layers / Shadows | `tools\showcase\record_light.ps1` | `tools\showcase\make_light.py` |
 | Fully Revoiced | `tools\showcase\record_revoiced.ps1` | `tools\showcase\make_revoiced.py` |
 | Spell Effects + Interpolation | `tools\showcase\record_spells.ps1` | `tools\showcase\make_spells.py` |
+| Fog + haze before/after, and Rain in Sigil (two Shorts; places in `air_places.json`, `-Dry` = two pictures per place, music named by the user) | `tools\showcase\record_air.ps1` (`air_clip.lua`) | `tools\showcase\make_atmo.py --only fog\|rain` |
 | Journal + bestiary read aloud (Dhall's journal entry, a door shows a new creature; music `bg2 lofi trap 2`) | `tools\showcase\record_narration.ps1` (`narr_clip.lua`) | `tools\showcase\make_narration.py` |
 | Swarms (`[tbc] swarm`: a rat pack, the Starved Dogs; music Gorion's Battle). Takes each clip again until the initiative deals a group of 4 | `tools\showcase\record_swarm.ps1` (`swarm_clip.lua`, `-Dry` = shots only) | `tools\showcase\make_swarm.py` |
 | HD art vs original (areas, creatures) | `tools\showcase\record_hires.ps1` (each save twice, `PSTF_HIRES=0` for the original) | `tools\showcase\make_hires.py` (wipe + before/after per area; random Friendly Arm Inn lofi from `D:\ambientmusic2`) |

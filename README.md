@@ -117,6 +117,14 @@ Without it, lighting just stays off. To use it:
 2. Download the lighting file from [Nexus Mods](https://www.nexusmods.com/planescapetormentenhancededition/mods/27?tab=files).
 3. Unzip it into the same game folder, next to `Torment.exe`. Lighting turns on by itself next time you start the game.
 
+### Fog, haze and rain _(needs the lighting download)_
+
+Low fog lies in streets, crypts, caves and Ravel's maze, and picks up the colour of torches and spells. Now and then a light rain
+falls in Sigil's streets for 5 to 10 minutes, with puddles that reflect whoever stands by them. It never rains indoors. Each has its own
+switch and strength slider in the options.
+
+<p align="center"><img src="docs/media/atmosphere.webp" alt="Ravel's maze without fog, then with ground fog and haze, then the party walking through light rain in the Lower Ward" width="720"></p>
+
 ### HD art _(optional download)_
 
 Areas, creatures, spell effects, area animations and portraits at four times the resolution. All 123 areas are done.

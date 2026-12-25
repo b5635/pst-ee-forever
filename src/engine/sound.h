@@ -47,6 +47,9 @@ bool SoundAudible(const SoundHandle& h);  // still playing, and still our buffer
 bool SoundOwned(const SoundHandle& h);    // the source still has our buffer (stopped or not: the mixer still lists it)
 void StopSound(const SoundHandle& h);
 bool SeekSound(const SoundHandle& h, uint32_t ms);  // false: not ours any more
+bool LoopSound(const SoundHandle& h);               // plays round and round until StopSound
+float SoundGain(const SoundHandle& h);              // the volume the engine gave it (its sliders included), -1 not ours
+void SetSoundGain(const SoundHandle& h, float gain);
 int SoundOffsetMs(const SoundHandle& h);            // where it plays, -1 not ours
 
 // How many sounds the mixer plays at once. SetStartVoices writes `mov_edx` (5 bytes, sound_logic.h MovEdx) over the
