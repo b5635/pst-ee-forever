@@ -2,7 +2,6 @@
 
 **Turn-based combat, real lighting, dice rolls and a bigger party for _Planescape: Torment: Enhanced Edition_.**
 
-<p align="center"><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo"><img src="https://i.ytimg.com/vi/xyM3J5TQhNo/hqdefault.jpg" alt="Watch the Planescape Torment Forever video on YouTube" width="720"></a></p>
 <p align="center"><b><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">▶ Watch the video on YouTube</a></b></p>
 
 [![Website](https://img.shields.io/badge/Website-Features%20and%20comparisons-8A6D3F)](https://b5635.github.io/pst-ee-forever/)
