@@ -113,6 +113,33 @@ struct Track {
 // exact position (AIUpdateWalk: acc >> 10), so a mover at rest is shown exactly where the engine has it.
 inline int Pixel(float v) { return int(std::floor(v)); }
 
+// The engine's integer position from a walker's fixed-point accumulators (AIUpdateWalk 1403B76DC..1403B76F4):
+// x = acc_x >> 10; y = (acc_y * 3) / 4 rounded toward zero (lea eax,[rax+rax*2]; cdq; and edx,3; add; sar 2),
+// then >> 10. 12 px up/down per 16 px across.
+inline int WalkPosX(int32_t acc_x) { return acc_x >> 10; }
+inline int WalkPosY(int32_t acc_y) {
+  const int32_t ty = acc_y * 3;
+  return ((ty + (ty < 0 ? 3 : 0)) >> 2) >> 10;
+}
+
+// The sub-pixel position of a walker, from its accumulators, or false when they do not land on the pixel the
+// engine has it on (pos). The engine keeps the accumulators set after a walk ends, and they can be a pixel off pos
+// there. The old check let them through up to a pixel off, which drew a resting creature a pixel past where it
+// stood until its walk state cleared, then it hopped back (a player's video, Dec 24 2026: after walks down the
+// screen the Nameless One and his selection circle moved 1-2 screen px up 0.6-1 s after he stopped, the floor
+// still). So they count only while they are the engine's own position to the pixel: a creature at rest is drawn
+// exactly where the engine has it.
+inline bool WalkExact(int32_t acc_x, int32_t acc_y, int pos_x, int pos_y, float* x, float* y) {
+  if (WalkPosX(acc_x) != pos_x || WalkPosY(acc_y) != pos_y) return false;
+  const float fx = float(acc_x) / 1024.0f;
+  const float fy = (float(acc_y) * 0.75f) / 1024.0f;
+  // Far down a big area the float can round onto the next pixel; the engine's pixel wins.
+  if (Pixel(fx) != pos_x || Pixel(fy) != pos_y) return false;
+  *x = fx;
+  *y = fy;
+  return true;
+}
+
 // The engine's fade between two menus steps once per draw (state 1 darker, 2 lighter, alpha 0..255; symbols.h
 // kVaMenuFade). What to show it on a draw-only frame so it draws the same alpha and changes nothing: a state it
 // does not step, and an alpha between the 0 at which it ends the fade and the 255 at which it swaps the menus.

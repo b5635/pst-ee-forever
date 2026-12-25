@@ -4,6 +4,13 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Fixed
+- **Characters no longer hop up a pixel after a walk.** With smooth motion on, the Nameless One and his companions were
+  drawn a pixel past the spot they stopped on, and up to a second later they hopped back into place. A character that
+  stops is now drawn exactly where the game has it.
+
 ## v0.4.1 - 2026-12-24
 
 ### Added

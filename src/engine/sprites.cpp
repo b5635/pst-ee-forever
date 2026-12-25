@@ -12,6 +12,7 @@
 #include "core/patch.h"
 #include "engine/symbols.h"
 #include "engine/sprite_ptr.h"
+#include "modules/smooth/smooth_logic.h"
 #include "engine/lua.h"
 
 namespace pstf::engine {
@@ -576,21 +577,14 @@ bool SpriteMoveState(int32_t id, MoveState* out) {
   }
   const int32_t acc_x = R<int32_t>(p + sym::kOffSpriteWalkAccX);
   const int32_t acc_y = R<int32_t>(p + sym::kOffSpriteWalkAccY);
-  // The engine derives pos from the accumulators: x = acc_x >> 10, y = (acc_y*3 + round_term) >> 2 >> 10
-  // (1403B76DC..1403B76F4: lea eax,[rax+rax*2]; cdq; and edx,3; add; sar 2; sar 0Ah). The accumulators
-  // must agree with pos to be usable; a stale pair (after a teleport, a blocked step, a new area) falls
-  // back to the integer position.
-  const int ty = acc_y * 3;
-  const int yr = ((ty + (acc_y < 0 ? 3 : (ty & 3))) >> 2) >> 10;
-  if (std::abs((acc_x >> 10) - out->draw_x) > 1 || std::abs(yr - out->draw_y) > 1) {
+  // The accumulators count only while they land on pos to the pixel (smooth_logic.h WalkExact): a stale pair
+  // (after a teleport, a blocked step, a new area, or a walk that ended on its end point) falls back to the
+  // integer position, so a creature at rest is drawn where the engine has it.
+  out->exact = smooth::WalkExact(acc_x, acc_y, out->draw_x, out->draw_y, &out->x, &out->y);
+  if (!out->exact) {
     out->x = float(out->draw_x);
     out->y = float(out->draw_y);
-    out->exact = false;
-    return true;
   }
-  out->x = float(acc_x) / 1024.0f;
-  out->y = (float(acc_y) * 0.75f) / 1024.0f;  // 12 px up/down per 16 px across (AIUpdateWalk 1403B76DC)
-  out->exact = true;
   return true;
 }
 

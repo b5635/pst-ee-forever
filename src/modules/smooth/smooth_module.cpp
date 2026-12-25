@@ -75,6 +75,17 @@ int __cdecl LuaTraceResult(engine::LuaState* L) {
   engine::LuaPushNumber(L, 1000.0 / engine::InterpEngineFps());
   return 7;
 }
+// PSTF_SmoothShown(id) -> x, y: the pixel creature id is drawn at this frame (its engine position plus the slide),
+// -1, -1 when it is not there. smooth_rest.lua: at rest it must be the engine's own position.
+int __cdecl LuaShown(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  int x = -1, y = -1;
+  if (!engine::InterpDrawPos(id, &x, &y)) x = y = -1;
+  engine::LuaPushNumber(L, x);
+  engine::LuaPushNumber(L, y);
+  return 2;
+}
+
 // PSTF_LockCamera(id): the engine's own scroll lock on creature id (-1 = off) -> 1 when set.
 int __cdecl LuaLock(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
@@ -159,6 +170,7 @@ void InstallSmooth(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SmoothTraceResult", &LuaTraceResult);
   dev::AddLuaFunction("PSTF_SmoothLockFrames", &LuaLockFrames);
   dev::AddLuaFunction("PSTF_LockCamera", &LuaLock);
+  dev::AddLuaFunction("PSTF_SmoothShown", &LuaShown);
 }
 
 }  // namespace pstf::smooth

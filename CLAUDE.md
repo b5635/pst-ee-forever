@@ -314,6 +314,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `smooth_lock.lua` (walk under the engine lock camera: no hold >= 0.75 tick, wobble <= 1 px; run
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_lock.lua -Env @{PSTF_TEST_TICK='1'} -Until 'smooth_lock: ok|TEST FAIL' -Close`;
   `[smooth] lock_camera=0` must fail it with wobble â€” the toggle check), engine fact: a walker's step lands every OTHER tick,
+  `smooth_rest.lua` (after a walk down-left and back, 75 resting ticks each: the creature is drawn exactly at its engine
+  position, `PSTF_SmoothShown(id)`; run `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_rest.lua -Env @{PSTF_TEST_TICK='1'}
+  -Until 'smooth_rest: ok|TEST FAIL' -Close -Timeout 150`), engine fact: the walk accumulators (sprite +0x442C/+0x4430) stay
+  set after a walk ends and can be a pixel off pos; the slide uses them only while they land on pos to the pixel
+  (`smooth::WalkExact`), else a resting creature showed a pixel off and hopped back up to a second later,
   `smooth_cam.lua` (the follow camera runs in the draw pass: while the creature whose turn it is walks, the
   camera steps once per drawn frame instead of once per tick; run
   `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\smooth_cam.lua -Env @{PSTF_TBC_AUTOPARTY='1'; PSTF_TEST_TICK='1'} -Until 'smooth_cam: ok|TEST FAIL' -Close -Timeout 220`;

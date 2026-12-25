@@ -136,6 +136,32 @@ TEST_CASE("track: a walker stepping every other tick slides evenly over both tic
   CHECK(smooth::Pixel(-0.25f) == -1);
 }
 
+TEST_CASE("walk: the accumulators count only while they land on the engine's own pixel") {
+  // The engine's pos from the accumulators: x = acc >> 10, y = trunc(acc * 3 / 4) >> 10.
+  CHECK(smooth::WalkPosX(2083 * 1024 + 1023) == 2083);
+  CHECK(smooth::WalkPosY(400 * 1024) == 300);          // 400 * 0.75
+  CHECK(smooth::WalkPosY(400 * 1024 + 1365) == 300);   // 1365 * 3 / 4 = 1023.75 -> 1023: still pixel 300
+  CHECK(smooth::WalkPosY(400 * 1024 + 1366) == 301);   // 1024.5 -> 1024
+  CHECK(smooth::WalkPosY(-4) == -1);                   // -12 / 4 = -3 (toward zero), >> 10 = -1
+  float x = 0, y = 0;
+  // Walking: they agree with pos, so the slide gets the fraction.
+  CHECK(smooth::WalkExact(2083 * 1024 + 512, 400 * 1024 + 1024, 2083, 300, &x, &y));
+  CHECK(x == 2083.5f && y == 300.75f);
+  CHECK(smooth::Pixel(x) == 2083 && smooth::Pixel(y) == 300);
+  // The walk ended on its end point a pixel above where the accumulators ran to (the player's report: drawn a
+  // pixel low until the walk state cleared, then a hop up): pos wins, x and y are left alone.
+  x = y = -7.0f;
+  CHECK(!smooth::WalkExact(2083 * 1024 + 512, 401 * 1024 + 1400, 2083, 300, &x, &y));
+  CHECK(x == -7.0f && y == -7.0f);
+  CHECK(!smooth::WalkExact(2084 * 1024, 400 * 1024, 2083, 300, &x, &y));  // a pixel off across
+  CHECK(!smooth::WalkExact(2082 * 1024, 400 * 1024, 2083, 300, &x, &y));
+  // Far down a big area the float would round onto the next pixel: the engine's pixel wins.
+  const int32_t big = 5596501;  // 3/4 of it = 4099 * 1024 - 0.25 (pixel 4098); as a float it rounds to 4099 * 1024
+  CHECK(smooth::WalkPosY(big) == 4098);
+  CHECK(smooth::Pixel(float(big) * 0.75f / 1024.0f) == 4099);
+  CHECK(!smooth::WalkExact(2083 * 1024, big, 2083, 4098, &x, &y));
+}
+
 TEST_CASE("track: early steps never jump, starts keep the cadence, jumps and gaps reset") {
   smooth::Track t;
   t.Observe(7, 0.0f, 0.0f, 1, 64.0f);

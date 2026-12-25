@@ -89,7 +89,7 @@
 ^OPT:Multiplayer/	n/a: PST:EE has no multiplayer; Disable Banters: S112
 # ---------- our ini (data/pst_forever.ini): every key exercised by its suite, every 0/1 key toggled off in S175
 ^INI:tbc\.	S175 tbc suites
-^INI:smooth\.	S175 smooth/smooth_lock/smooth_cam
+^INI:smooth\.	S175 smooth/smooth_lock/smooth_cam/smooth_rest
 ^INI:dev\.	n/a: test driver (autoload, Lua console)
 ^INI:cinematic\.	tests/ingame/cinematic.lua
 ^INI:hires\.	tests/ingame/hires_area.lua, hires_sprites.lua, hires_effects.lua
