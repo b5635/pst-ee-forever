@@ -29,6 +29,8 @@ struct G {
   engine::SoundHandle h;
   AreaWatch area;
   bool screen = false;      // Lua: not on the world screen, or a speaking / rolling menu is up
+  bool tbc_fight = false;   // Lua: a turn-based fight runs (pstfTbc.on), held even if the battle state drops
+  bool hide_in_fight = true;  // Lua: the panel hides in a fight ([tbc] hide_journal; off only in a turn-based fight)
   uint64_t yield_until = 0;  // NarrationYield: hold while the other voice starts
   uint32_t last_holds = 0;
   std::wstring dir;
@@ -78,7 +80,7 @@ void Carry(const NarrCommand& c, uint64_t now, const char* stop_why = nullptr) {
 void Step(uint64_t now) {
   uint32_t holds = 0;
   if (engine::DialogActive()) holds |= kHoldDialogue;
-  if (engine::VisibleBattleCounter() > 0) holds |= kHoldCombat;
+  if (engine::VisibleBattleCounter() > 0 || g.tbc_fight) holds |= kHoldCombat;
   if (StepAreaWatch(g.area, engine::VisibleAreaKey(), now, 2000)) holds |= kHoldTravel;
   if (engine::SpellFrozen() || engine::CutsceneMode()) holds |= kHoldScene;
   if (g.screen) holds |= kHoldScreen;
@@ -145,13 +147,21 @@ int __cdecl LuaBeast(engine::LuaState* L) {
   return 1;
 }
 
-// PSTF_NarrScreen(held): the Lua side's hold (menu screens, our rolling / speaking menus).
+// PSTF_NarrScreen(held, tbcFight, hideInFight): the Lua side's hold (menu screens, our rolling / speaking menus), whether
+// a turn-based fight runs, and whether the panel hides in a fight.
 int __cdecl LuaScreen(engine::LuaState* L) {
   g.screen = engine::LuaNumberArg(L, 1, 0) != 0;
+  const bool fight = engine::LuaNumberArg(L, 2, 0) != 0;
+  const bool hide = engine::LuaNumberArg(L, 3, 1) != 0;
+  if (fight != g.tbc_fight && g.q.HasCurrent())
+    Log("voice: narration panel %s (turn-based fight %s)", fight && hide ? "hidden" : fight ? "stays, held" : "back",
+        fight ? "starts" : "over");
+  g.tbc_fight = fight;
+  g.hide_in_fight = hide;
   return 0;
 }
 
-// PSTF_NarrState() -> current?, kind, text, title, image, waiting, pos ms, length ms, holds, user paused
+// PSTF_NarrState() -> current?, kind, text, title, image, waiting, pos ms, length ms, holds, user paused, panel hidden
 int __cdecl LuaState(engine::LuaState* L) {
   const uint64_t now = GetTickCount64();
   const bool cur = g.q.HasCurrent();
@@ -165,7 +175,8 @@ int __cdecl LuaState(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.q.LengthMs());
   engine::LuaPushNumber(L, g.q.Holds());
   engine::LuaPushBool(L, g.q.UserPaused());
-  return 10;
+  engine::LuaPushBool(L, NarrPanelHidden(g.q.Holds(), g.hide_in_fight));
+  return 11;
 }
 
 // PSTF_NarrControl('pause' | 'skip' | 'close' | 'reset', why)

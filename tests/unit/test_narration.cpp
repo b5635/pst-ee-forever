@@ -91,6 +91,32 @@ TEST_CASE("narration: each hold stops it: fight, area change, cinematic, screens
   }
 }
 
+TEST_CASE("narration: the panel hides in a fight, a dialogue or a cinematic, not for the other holds") {
+  CHECK(!NarrPanelHidden(0, true));
+  CHECK(NarrPanelHidden(kHoldCombat, true));
+  CHECK(NarrPanelHidden(kHoldCombat | kHoldUser, true));
+  CHECK(!NarrPanelHidden(kHoldCombat, false));  // [tbc] hide_journal off: up, held
+  CHECK(NarrPanelHidden(kHoldDialogue, false));
+  CHECK(NarrPanelHidden(kHoldScene, false));
+  for (uint32_t h : {kHoldUser, kHoldChannel, kHoldScreen, kHoldTravel, kHoldVoice}) CHECK(!NarrPanelHidden(h, true));
+}
+
+TEST_CASE("narration: a fight hides the panel and holds the voice; after it, back where it was") {
+  NarrQueue q;
+  q.Add(Entry(7), 0);
+  q.Step(5000, 0, false);
+  q.Started(10000, 5000);
+  CHECK(q.Step(8000, kHoldCombat, true).op == NarrCommand::kStop);
+  CHECK(q.HasCurrent());  // the entry stays while the panel is hidden
+  CHECK(NarrPanelHidden(q.Holds(), true));
+  CHECK(q.Step(60000, kHoldCombat, false).op == NarrCommand::kNone);
+  CHECK(q.Step(60500, 0, false).op == NarrCommand::kNone);
+  CHECK(!NarrPanelHidden(q.Holds(), true));  // the panel is back as soon as the fight is over
+  const NarrCommand go = q.Step(61500, 0, false);
+  CHECK(go.op == NarrCommand::kPlay);
+  CHECK(go.offset_ms == 3000);
+}
+
 TEST_CASE("narration: a new entry added during a hold waits for it") {
   NarrQueue q;
   q.Add(Entry(9), 0);

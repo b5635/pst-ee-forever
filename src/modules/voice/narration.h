@@ -3,7 +3,8 @@
 // its text grown) is read out a few seconds later in a small panel with its title, picture and text, which the
 // player can drag (the place is kept), pause, look ahead in, skip or close. Entries that come while one is read wait
 // in line ("+N"). Dialogues, fights, area changes, cinematics, menu screens and the mod's other voices hold it; it
-// goes on where it stopped. Audio: the same VT<strref>.WAV files as the screen-text voices; an entry without one is
+// goes on where it stopped. In a dialogue, a cinematic or a fight (a turn-based one too) the panel is hidden as well,
+// and comes back as it was when the hold ends. Audio: the same VT<strref>.WAV files as the screen-text voices; an entry without one is
 // not read. Queue rules: narration_queue.h; the Lua (detection, panel): narration.cpp.
 #pragma once
 #include <cstdint>

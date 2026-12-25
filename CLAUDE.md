@@ -1008,7 +1008,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   finished voice stays in the mixer's list a moment (our own one is not "another voice": `SoundOwned`). Test: `tools\launch.ps1 -Save 000000126
   -Lua tests\ingame\narration.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'narration: ok|TEST FAIL' -Close -Timeout 400`
   (`voice.narration=0` fails it at once: the toggle check; its last step travels to AR0402 by a travel-region click and checks the hold
-  and the same offset after). Probes `PSTF_Narration([quiet])` -> cur kind play pos len wait holds audible offset
+  and the same offset after). The panel is hidden while a dialogue, a cinematic or a fight holds it (pure `NarrPanelHidden`; a
+  turn-based fight, Lua `pstfTbc.on`, also holds the voice through `PSTF_NarrScreen(held, tbcFight, hideInFight)`, and
+  `tbc.hide_journal` off keeps the panel up, held, in one); it is back with the same entry when the hold ends. Probes `PSTF_Narration([quiet])` -> cur kind play pos len wait holds audible offset
   cuts paused source; `PSTF_NarrControl('pause'|'skip'|'close'|'reset', why)`; Lua `pstfNqS` (panel state), `pstfNqLines()`, `pstfNqFirst()`.
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
   effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,

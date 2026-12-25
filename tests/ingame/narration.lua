@@ -14,8 +14,9 @@
 -- 6. dragging moves the panel and the place is written to Baldur.lua (put back after).
 -- 7. Skip -> Morte's entry, with his picture; Next lines moves its text window; Close -> nothing left.
 -- 8. a line read to its end is over: it plays without a stop to the end (no stop / start again in its last moment).
--- 9. a new entry plays, a thug turns hostile: the fight (battle state) holds it, the panel says it waits for the fight;
---    the thug dies, the fight and the battle music end, the voice goes on where it was.
+-- 9. a new entry plays, a thug turns hostile: the (turn-based) fight holds it and hides the panel;
+--    the thug dies, the fight and the battle music end, the panel is back with the same entry and the voice goes on
+--    where it was.
 -- 10. the party travels to AR0402 by a click on the Hive's travel region (as a player: PSTF_ClickObject runs the region's
 --    own click): the voice reads on while they walk, holds while the area changes, goes on in AR0402 where it stopped.
 -- Toggle check: with_ini.ps1 -Set 'voice.narration=0' fails at 1.
@@ -253,9 +254,8 @@ local steps = {
 		if bit32.band(pstfNqS.holds or 0, 4) == 0 then return 'wait' end  -- the panel's Lua sees it a frame later
 		note('narration: fight: ' .. select(2, st()))
 		if r.play ~= 0 then return fail('it still reads in the fight') end
-		if not Infinity_IsMenuOnStack('PSTF_NARR') then return fail('the panel should stay up in a fight') end
-		if pstfNqKind() ~= 'Journal - waits for the fight to end' then return fail('kind line: ' .. pstfNqKind()) end
-		mark.fightPos = r.pos
+		if Infinity_IsMenuOnStack('PSTF_NARR') then return fail('the panel shows in the fight') end
+		mark.fightPos, mark.fightText = r.pos, r.cur
 		PSTF_SetHp(mark.foe, 1)  -- the party AI ends the fight with a hit (a held foe's queued Kill waits for its turn)
 		return true
 	end},
@@ -266,6 +266,8 @@ local steps = {
 			return 'wait'
 		end
 		note(('narration: after the fight (%d ms): %s'):format(waited, select(2, st())))
+		if not Infinity_IsMenuOnStack('PSTF_NARR') then return fail('the panel is not back after the fight') end
+		if r.cur ~= mark.fightText then return fail('another entry after the fight: ' .. r.cur .. ', was ' .. mark.fightText) end
 		if math.abs(r.offset - mark.fightPos) > 450 then return fail('went on at ' .. r.offset .. ', held at ' .. mark.fightPos) end
 		-- area travel as a player does it: the party stands near the Hive's exit to AR0402, a click on the travel region
 		local reg

@@ -79,7 +79,11 @@ end
 function pstfNqTick()
 	pstfNqHook()
 	local held = pstfNqScreenHeld()
-	PSTF_NarrScreen(held and 1 or 0)
+	-- a turn-based fight holds the voice and hides the panel (pstfTbc: the turn-based HUD, absent without it); the
+	-- fight's own [tbc] hide_journal off keeps the panel up, held
+	local tbc = pstfTbc ~= nil and pstfTbc.on == true
+	local hide = not (tbc and pstfTbc.hideJournal == false)
+	PSTF_NarrScreen(held and 1 or 0, tbc and 1 or 0, hide and 1 or 0)
 	local now = Infinity_GetClockTicks()
 	if not held and (pstfNq.scanAt or 0) <= now then
 		pstfNq.scanAt = now + 500
@@ -98,11 +102,12 @@ function pstfNqTick()
 	pstfNqSync()
 end
 
--- the panel is up while an entry is read (or held), on the world screen, not in a dialogue or a cinematic
+-- the panel is up while an entry is read (or held), on the world screen, not in a dialogue, a cinematic or a fight
+-- (NarrPanelHidden); after the fight it is back as it was and the voice goes on where it stopped
 function pstfNqSync()
 	local s = pstfNqS
-	s.cur, s.kind, s.text, s.title, s.image, s.wait, s.pos, s.len, s.holds, s.paused = PSTF_NarrState()
-	local want = s.cur and pstfNqWorld() and bit32.band(s.holds, 2 + 64) == 0 and not Infinity_IsMenuOnStack('JOURNAL')
+	s.cur, s.kind, s.text, s.title, s.image, s.wait, s.pos, s.len, s.holds, s.paused, s.hidden = PSTF_NarrState()
+	local want = s.cur and pstfNqWorld() and not s.hidden and not Infinity_IsMenuOnStack('JOURNAL')
 	local on = Infinity_IsMenuOnStack('PSTF_NARR')
 	if want and not on then Infinity_PushMenu('PSTF_NARR') elseif on and not want then Infinity_PopMenu('PSTF_NARR') end
 	if s.text ~= pstfNq.key then

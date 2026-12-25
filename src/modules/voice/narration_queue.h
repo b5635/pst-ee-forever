@@ -25,13 +25,21 @@ enum class NarrKind : int { kJournal = 0, kBestiary = 1 };
 enum NarrHold : uint32_t {
   kHoldUser = 1,       // Pause button
   kHoldDialogue = 2,   // a dialogue is up
-  kHoldCombat = 4,     // the engine's battle state (battle music), a turn-based fight keeps it up
+  kHoldCombat = 4,     // the engine's battle state (battle music), or a turn-based fight runs
   kHoldChannel = 8,    // another voice is on the narration channel (examine line, journal-screen voice)
   kHoldScreen = 16,    // not on the world screen, or a menu of ours that speaks / rolls is up (journal, roll panel)
   kHoldTravel = 32,    // the area changed (or a game loaded) less than a moment ago
   kHoldScene = 64,     // a spell cinematic froze the world, or the engine is in cutscene mode
   kHoldVoice = 128,    // another voice of the mod (examine line, screen text) asked for the channel
 };
+
+// The panel steps out of the way (the entry stays, with its place in the voice) while a dialogue or a cinematic holds
+// it, and while a fight does unless `hide_in_fight` is off ([tbc] hide_journal off in a turn-based fight). When the
+// hold ends the panel is back at once and the voice goes on `resume_ms` later where it stopped.
+inline bool NarrPanelHidden(uint32_t holds, bool hide_in_fight) {
+  if (holds & (kHoldDialogue | kHoldScene)) return true;
+  return hide_in_fight && (holds & kHoldCombat) != 0;
+}
 
 struct NarrItem {
   NarrKind kind = NarrKind::kJournal;
