@@ -617,18 +617,88 @@
 <section id="multiplayer" class="doc">
   <div class="wrap">
     <h2>Multiplayer (alpha test)</h2>
-    <p class="lede">The game still has Baldur's Gate's multiplayer code in it. This turns it on. It's early, and it's off
-      until you switch it on.</p>
+    <p class="lede">Torment has always been a story you live alone. But the Enhanced Edition quietly kept the multiplayer
+      code it inherited from Baldur's Gate. Beamdog just never switched it on. This mod does, so a friend can walk the Hive
+      with you, take over Morte or Annah, and argue with you about which reply to pick.</p>
+    <p class="warn">It's early. So far it has only been played with two people, both on the same PC. Expect bugs, save often
+      and keep your single-player saves somewhere else. It stays off until you switch it on.</p>
+
+    <h3>How a game works</h3>
+    <p>One of you hosts and the others join. The host always plays the Nameless One, because the whole story hangs on him.
+      Everyone else plays a companion, or a character they made themselves. The game has room for six players, though
+      nobody has tried more than two yet.</p>
+    <p>The host's game is the one that counts. It runs the world, and its settings set the rules for everybody: turn-based
+      or not, how far you move in a turn, the party size, how long a jammed lock stays jammed. Your own settings aren't
+      changed. They simply wait until you play alone again.</p>
+    <p>The bigger party works here too. With the party size at nine, the Nameless One, all seven companions and one made
+      character can travel together, split between the players however you like.</p>
+
+    <h3>Getting started</h3>
+    <ol class="plain">
+      <li>Everyone installs the same version of the mod. If the versions differ, the message log says so.</li>
+      <li>Everyone opens <code>pst_forever_config.exe</code>, goes to the Multiplayer page, switches it on and starts the game again.</li>
+      <li>Keep the same <b>Maximum Frame Rate</b> on every PC. Fight rounds are counted in game ticks, so a different rate puts you out of step, and the message log warns you.</li>
+      <li>The host picks Multiplayer on the start screen and hosts a new or a saved game.</li>
+      <li>The others pick Multiplayer, then Join, and type in the host's address (or <code>127.0.0.1</code> for a second copy on the same PC).</li>
+      <li>In the lobby the host hands out the characters, then starts the game. Multiplayer saves go to their own <code>mpsave</code> folder.</li>
+    </ol>
+
+    <h3>Fights, turn by turn</h3>
+    <p>Turn-based combat was the hardest part to share, and it's the part that works best so far. The host keeps the
+      initiative order, and each of you plays the turns of your own characters with your own mouse. Everyone sees the same
+      order, the same dice, the same damage and the same hit points.</p>
     <ul class="plain">
-      <li>One player hosts a new or saved game. The others join over a direct connection and take over companions.</li>
-      <li>Turn-based fights and dice rolls are shared, and the bigger party works here too.</li>
-      <li>You can make your own character: pick a class, roll abilities, pick skills and spells, then a look, a voice and a name.</li>
-      <li>Everyone needs the same version of the mod. The host's settings count for all.</li>
+      <li><b>Playing at the same time:</b> when your characters sit next to each other in the turn order, you both act at once. The enemy waits until the last of you presses End Turn.</li>
+      <li><b>Nobody gets stuck waiting:</b> if a player goes quiet for 15 seconds, the fight carries on without them.</li>
+      <li><b>Attacks of opportunity</b> work both ways: walk away from a foe your friend is fighting and their swing still comes.</li>
+      <li><b>Real time or turns:</b> anyone can switch, mid-fight too. The switch goes to the host, and the game changes for everyone.</li>
+      <li><b>Spells and icons:</b> your friend's Magic Missile hurts your enemies, and the little condition icons show up on both screens.</li>
     </ul>
-    <p>To try it, open <code>pst_forever_config.exe</code>, go to the Multiplayer page, switch it on and start the game again.
-      The menus, the lobby and the crash fixes started out as
-      <a href="https://github.com/prwockle/PSTEE-PassCoop">PSTEE-PassCoop</a> by prwockle (MIT).</p>
-    <p class="warn">So far it has only been tried with two players, both on the same PC. Expect bugs, save often and keep your single-player saves somewhere else.</p>
+
+    <h3>Dice, dialogue and locks</h3>
+    <p>Only one player picks the replies in a conversation. When a hidden
+      reply needs a dice roll, the one picking makes the roll and everyone else watches the same d20 tumble and land.</p>
+    <p>Locks work the same way. Whoever plays the character at the door rolls to pick or bash it. If they jam it, it stays
+      jammed for that character on every screen, so nobody gets a sneaky second try.</p>
+
+    <h3>Talking, pausing and who's in charge</h3>
+    <ul class="plain">
+      <li><b>Chat:</b> what you type floats over your character's head, the way barks do. You can drag the chat bar anywhere by its tab and it stays there.</li>
+      <li><b>Pausing:</b> everybody can pause and unpause. If someone pauses a little too often, the host can take that away on the Players screen, which opens from the options screen.</li>
+      <li><b>Handing out characters:</b> also on the Players screen. The host decides who plays whom.</li>
+    </ul>
+
+    <h3>A character of your own</h3>
+    <p>Playing someone else's companion is fun for a while, but most people want their own. So there's a character maker,
+      built the way Baldur's Gate and Icewind Dale did it. You'll find a New character button on the options screen while
+      you play (not during a fight).</p>
+    <ul class="plain">
+      <li>Pick a class: fighter, thief, mage or priest, and an alignment.</li>
+      <li>Roll your abilities as often as you like. Store a good roll, bring it back later, and move points around. A fighter with 18 Strength rolls the 18/xx part too.</li>
+      <li>Put points into weapons, and as a mage pick your spells from a grid of icons, one level at a time.</li>
+      <li>Pick a look and a voice. Your character speaks with a Baldur's Gate II voice set, and chants like a Baldur's Gate II caster when casting a spell.</li>
+      <li>Give them a name. They join the party at level 3, ready to go.</li>
+    </ul>
+    <p>Changed your mind about the look? Made characters have a <b>Customize</b> button on their record sheet, where the
+      companions have their biography. It swaps the look and the voice and keeps everything else.</p>
+    <p>Both the host and the guests can make characters. A guest's request goes quietly to the host's game, which builds
+      the character and shows it to everyone. The host then hands it to whoever made it.</p>
+
+    <h3>What doesn't work yet</h3>
+    <ul class="plain">
+      <li>Nobody has played over a real network yet, only two copies on one PC.</li>
+      <li>The big spell movies, like Rune of Torment, only play for the player who cast the spell.</li>
+      <li>Made characters have no dialogue, banter or biography. If you send one away, you can't talk them back in.</li>
+      <li>There is only one Nameless One. The story, the deaths and the rebirths are all built around him, so a second one would need a lot more work.</li>
+    </ul>
+
+    <h3>Where it's heading</h3>
+    <p>The next big step is real co-op: player two as more than a passenger, maybe as a yuan-ti or a skeleton warrior with
+      their own weapons. Another co-op mod for the older version of the game has mapped out much of what breaks along the
+      way, which gives a good list to work through. Until then, if you try it with a friend, let me know what broke on the
+      <a href="https://github.com/b5635/pst-ee-forever/issues">issue tracker</a> or on <a href="https://discord.gg/AgRUs6wwVM">Discord</a>.</p>
+    <p>The menus, the lobby and the crash fixes started out as
+      <a href="https://github.com/prwockle/PSTEE-PassCoop">PSTEE-PassCoop</a> by prwockle (MIT). Thank you.</p>
   </div>
 </section>
 
