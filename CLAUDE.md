@@ -636,7 +636,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   acting PC: the attack cycle to its middle frame and straight back (`GuardPose::StartFlourish`). Guard pose (maneuvers.h `GuardPose`,
   `GuardUpdate` in SpriteUpdate): swung at while it blocks (the current creature or the AoO reactor, attack sequence,
   target = it), a PST character animation shows its attack cycle (`engine::PoseSwing`, anim SetSequence like PoseLying)
-  up to the middle frame and holds it until the stacks go or its turn starts (back to ready); hit points down or the
+  up to the middle frame and holds it until the stacks go or its turn starts (back to ready: `StandFromGuard` sets the anim's
+  ready cycle itself, then the sprite's; the sprite's SetSequence alone left the attack cycle standing for good in game); hit points down or the
   engine's damage/die sequence = dropped (the engine's pain; ours if it set none), the same swing does not raise it again;
   an idle twitch that re-sets the cycle gets the swing back (`engine::AnimCycle`). Non-PST animations get no pose.
   Tests: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_moves.lua -Env @{PSTF_TEST_TICK='1'} -Until

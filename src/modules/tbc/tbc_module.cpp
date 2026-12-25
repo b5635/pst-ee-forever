@@ -2452,6 +2452,13 @@ bool SwungAt(int32_t id) {
   };
   return at(g.current) || (g.aoo.Active() && at(g.aoo.reactor));
 }
+// Back to standing after the guard pose: the animation's standing cycle set on the animation itself first. The sprite's own
+// SetSequence alone is not enough: its sequence word is still the standing one (the pose only changed the animation),
+// so the engine left the animation on the attack cycle, which then stood on its last frame for good.
+void StandFromGuard(int32_t id) {
+  engine::PoseSwing(id, sym::kSeqReady, 0, true);
+  engine::SetSpriteSequence(id, sym::kSeqReady);
+}
 // Block's guard pose (maneuvers.h GuardPose): swung at while it blocks, it swings too, stops half way and holds there
 // until its block is over; a hit that gets through (or any damage) lets the engine play its pain.
 void GuardUpdate(int32_t id) {
@@ -2500,7 +2507,7 @@ void GuardUpdate(int32_t id) {
       break;
     }
     case GuardDo::End:
-      engine::SetSpriteSequence(id, sym::kSeqReady);
+      StandFromGuard(id);
       ++g.ms.guard_ends;
       CLog("MOVE", Name(id) + " lowers its guard");
       break;
@@ -2619,7 +2626,7 @@ void ManeuverFightEnd() {
   g.aoo_queue.clear();
   g.fx.clear();
   for (auto& kv : g.guards)
-    if (kv.second.On()) engine::SetSpriteSequence(kv.first, sym::kSeqReady);
+    if (kv.second.On()) StandFromGuard(kv.first);
   g.guards.clear();
 }
 

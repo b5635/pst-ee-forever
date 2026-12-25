@@ -150,6 +150,7 @@ local function checkPending(turnOver)
 		ph, fr, len = tonumber(ph), tonumber(fr), tonumber(len)
 		if ph == 2 then
 			pending.held = pending.held + 1
+			pending.heldCycle = tonumber(PSTF_AnimProbe(thug):match('%-?%d+ (%-?%d+)'))
 			if fr ~= math.floor(len / 2) then pending.badHold = pending.badHold + 1 end
 		end
 		if turnOver then
@@ -163,6 +164,23 @@ local function checkPending(turnOver)
 				s.tries - s0.tries, s.blocked - s0.blocked, raised, pending.held, pending.badHold, g1[5] - g0[5]))
 			if s.tries > s0.tries and raised == 0 and cyc ~= -1 then return fail('swung at while blocking, the thug never raised its guard') end
 			if pending.badHold > 0 then return fail('the held guard left the middle frame of the swing') end
+			if raised > 0 and pending.heldCycle then
+				pending = {kind = 'guardEnd', frame = frames, s0 = s, cycle = pending.heldCycle}
+			else
+				pending = nil
+			end
+		end
+	elseif pending.kind == 'guardEnd' then
+		-- the block ends at the thug's own turn start: the held swing must let go (the animation leaves the attack cycle)
+		if PSTF_TbcCurrent() == thug and frames - turnFrame >= 2 then
+			local ph = tonumber(PSTF_Guard(thug):match('(%-?%d+)'))
+			local cyc = tonumber(PSTF_AnimProbe(thug):match('%-?%d+ (%-?%d+)'))
+			PSTF_Note(string.format('tbc_moves: thug turn after the block: guard phase %d, cycle %d (held swing was %d)', ph, cyc, pending.cycle))
+			if ph ~= 0 then return fail('the guard pose is still on at the thug\'s own turn') end
+			if cyc == pending.cycle then return fail('the thug still shows the attack cycle of its held guard at its own turn') end
+			pending = nil
+		elseif frames - pending.frame > 1500 then
+			PSTF_Note('tbc_moves: no thug turn after the block to check the guard letting go')
 			pending = nil
 		end
 	end
