@@ -71,6 +71,7 @@
 #include "modules/tbc/hud.h"
 #include "modules/tbc/hover.h"
 #include "modules/tbc/attack_die.h"
+#include "modules/tbc/block_fx.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
@@ -476,8 +477,10 @@ struct State : Turn {
   };
   std::vector<Trip> trips, trip_checks;
   std::map<int32_t, PronePose> poses;  // knocked down: lying / getting up (die cycle, backwards to rise)
+  std::map<int32_t, GuardPose> guards; // blocking and swung at: its own swing held half way (SpriteUpdate)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
-  // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), block glow, sparks.
+  // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), the block's ward
+  // (block_fx.h: Shield = it goes up, Sparks = a blow deflected; the held ward comes from the block stacks, `wards`).
   enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
@@ -486,13 +489,20 @@ struct State : Turn {
     int x, y;
     uint32_t t0;
     uint32_t seed;
+    int ax = 0, ay = 0;  // Sparks: where the blow came from (its attacker's feet; 0,0 = not known)
   };
   std::vector<Fx> fx;
+  struct Ward {
+    uint32_t on = 0;   // GetTickCount when its block stacks were first seen
+    uint32_t off = 0;  // when they were gone (0 = still up): it fades out
+  };
+  std::map<int32_t, Ward> wards;
   uint32_t rng = 0x2545F491u;
   // Counters for tests (PSTF_MoveStats): since install.
   struct MoveStats {
     int runs = 0, withdraws = 0, blocks = 0, block_tries = 0, blocked = 0, takedowns = 0, takedown_hits = 0, prone = 0;
     int aoo = 0, aoo_swung = 0, ai_moves = 0, stood = 0, short_runs = 0;
+    int guards = 0, guard_drops = 0, guard_ends = 0;  // Block's guard pose: raised, dropped (hit, new order), lowered
   } ms;
 } g;
 
@@ -2165,11 +2175,13 @@ void PlayInitSounds(double t) {
 }
 double IniMs() { return NowMs() - g.ini_t0; }
 
+// id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks: the attacker).
 void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   SendFx(kind, id, x, y);
   engine::SpriteInfo o;
+  const int ax = x, ay = y;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
-  g.fx.push_back({kind, id, x, y, GetTickCount(), Rand()});
+  g.fx.push_back({kind, id, x, y, GetTickCount(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
 }
 // An effect left on the ground where the creature is now drawn (it does not follow it).
@@ -2327,7 +2339,9 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
   if (!stopped) return 0;
   ++g.ms.blocked;
   QueueSound("PFSNDPRY");
-  AddFx(State::FxKind::Sparks, target);
+  engine::SpriteInfo at;
+  if (engine::GetSprite(attacker, &at)) AddFx(State::FxKind::Sparks, target, at.x, at.y);
+  else AddFx(State::FxKind::Sparks, target);
   SayOver(target, Tx(T::die_blocked));
   return 1;
 }
@@ -2432,6 +2446,80 @@ void UnconsciousPose(int32_t id) {
   Log("tbc: %s %s", Who(id).c_str(), is ? "is unconscious: lies down" : "wakes: gets up");
 }
 
+// A foe swings at it now: the creature whose turn it is, or one taking its attack of opportunity, in an attack
+// sequence with it as the target.
+bool SwungAt(int32_t id) {
+  const auto at = [&](int32_t a) {
+    if (a == -1 || a == id || !Foes(a, id)) return false;
+    engine::SpriteInfo s;
+    return engine::GetSprite(a, &s) && s.target == id && engine::IsAttackSequence(engine::SpriteSequence(a));
+  };
+  return at(g.current) || (g.aoo.Active() && at(g.aoo.reactor));
+}
+// Block's guard pose (maneuvers.h GuardPose): swung at while it blocks, it swings too, stops half way and holds there
+// until its block is over; a hit that gets through (or any damage) lets the engine play its pain.
+void GuardUpdate(int32_t id) {
+  const auto st = g.stance.find(id);
+  const bool blocking = g.running && st != g.stance.end() && st->second.block_stacks > 0;
+  auto it = g.guards.find(id);
+  if (!blocking && (it == g.guards.end() || !it->second.On())) {
+    if (it != g.guards.end()) g.guards.erase(it);
+    return;
+  }
+  GuardPose& p = it != g.guards.end() ? it->second : g.guards[id];
+  engine::SpriteInfo me;
+  const int64_t state = engine::SpriteState(id);
+  const int16_t seq = engine::SpriteSequence(id);
+  const int hp = engine::GetSprite(id, &me) ? me.hp : -1;
+  GuardSeen v;
+  v.blocking = blocking;
+  v.own_turn = id == g.current;
+  v.lying = state < 0 || (state & sym::kStateDead) || g.poses.count(id) || g.asleep.count(id) ||
+            (st != g.stance.end() && st->second.prone);
+  v.attacked = SwungAt(id);
+  v.hurt = (p.On() && p.hp >= 0 && hp >= 0 && hp < p.hp) || seq == sym::kSeqDamage || seq == sym::kSeqDie;
+  v.idle = StandingSequence(seq);
+  const bool pained = seq == sym::kSeqDamage || seq == sym::kSeqDie;
+  switch (p.Step(v)) {
+    case GuardDo::Start: {
+      const int len = engine::PoseSwing(id, sym::kSeqAttack, 0, true);
+      if (len <= 0) {  // not a PST character animation: no pose
+        p.phase = GuardPose::Phase::None;
+        break;
+      }
+      p.cycle = engine::AnimCycle(id), p.hp = hp;
+      p.Tick(len);
+      ++g.ms.guards;
+      CLog("MOVE", Name(id) + " raises its guard (swing held at frame " + std::to_string(p.Mid()) + " of " +
+                       std::to_string(len) + ")");
+      break;
+    }
+    case GuardDo::Hold: {
+      // An idle twitch or the like set another cycle: the swing again, at the same frame.
+      const bool again = engine::AnimCycle(id) != p.cycle;
+      const int len = engine::PoseSwing(id, sym::kSeqAttack, p.Frame(), again);
+      if (again) p.cycle = engine::AnimCycle(id);
+      p.hp = hp;
+      p.Tick(len);
+      break;
+    }
+    case GuardDo::End:
+      engine::SetSpriteSequence(id, sym::kSeqReady);
+      ++g.ms.guard_ends;
+      CLog("MOVE", Name(id) + " lowers its guard");
+      break;
+    case GuardDo::Drop:
+      // Hurt with no pain of the engine's own (it plays it on most hits): ours, so the swing does not stay frozen.
+      if (v.hurt && !pained && !v.lying) engine::SetSpriteSequence(id, sym::kSeqDamage);
+      ++g.ms.guard_drops;
+      CLog("MOVE", Name(id) + (v.hurt ? " is hit through its guard" : " leaves its guard"));
+      break;
+    case GuardDo::None:
+      break;
+  }
+  if (!blocking && !p.On()) g.guards.erase(id);
+}
+
 // Every sprite's per-tick update (CGameSprite::AIUpdate): the trip swing's pace and the prone poses.
 void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
   const ActAs as(id);
@@ -2448,6 +2536,7 @@ void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
   if (g.aoo.Active() && id == g.aoo.reactor && !g.aoo.swung) n = kReactionPace;
   for (int i = 0; i < n; ++i) orig(sprite);
   if (g.lie_down) UnconsciousPose(id);
+  if (g.maneuvers && (!g.guards.empty() || !g.stance.empty())) GuardUpdate(id);
   if (g.poses.empty()) return;
   const auto it = g.poses.find(id);
   if (it == g.poses.end()) return;
@@ -2533,6 +2622,10 @@ void ManeuverFightEnd() {
   g.aoo = Reaction{};
   g.aoo_queue.clear();
   g.fx.clear();
+  g.wards.clear();
+  for (auto& kv : g.guards)
+    if (kv.second.On()) engine::SetSpriteSequence(kv.first, sym::kSeqReady);
+  g.guards.clear();
 }
 
 // Start an attack of opportunity: the mover waits at the edge of the reach, the reactor swings once.
@@ -3572,9 +3665,51 @@ void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
 }
 void FxPreDraw() { engine::ArmWorldComposite(); }  // the floor point runs only on armed frames
 
+// The block's ward (block_fx.h): soft additive strips of light; without our GL program, the engine's lines (the cores).
+void DrawGlows(const std::vector<Glow>& glows) {
+  if (glows.empty()) return;
+  std::vector<engine::SoftSeg> segs;
+  segs.reserve(glows.size());
+  for (const Glow& q : glows) segs.push_back({q.x1, q.y1, q.x2, q.y2, q.bgr, q.alpha, q.half_width});
+  if (engine::DrawSoftSegments(segs.data(), static_cast<int>(segs.size()), true)) return;
+  for (const Glow& q : glows)
+    if (q.half_width < 1.5f && q.alpha > 0.25f)
+      engine::DrawWorldLine(static_cast<int>(q.x1), static_cast<int>(q.y1), static_cast<int>(q.x2), static_cast<int>(q.y2),
+                            Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
+}
+// The held ward of every creature with block stacks, fading in after its raise and out when the stacks are gone.
+void BlockWards(uint32_t now, std::vector<Glow>* out) {
+  for (const auto& kv : g.stance) {
+    if (kv.second.block_stacks <= 0) continue;
+    auto& w = g.wards[kv.first];
+    if (w.on == 0 || w.off != 0) w = {now | 1u, 0};
+  }
+  for (auto it = g.wards.begin(); it != g.wards.end();) {
+    const auto st = g.stance.find(it->first);
+    const int64_t state = engine::SpriteState(it->first);
+    const bool up = st != g.stance.end() && st->second.block_stacks > 0 && state >= 0 && !(state & sym::kStateDead) &&
+                    !st->second.prone;
+    State::Ward& w = it->second;
+    if (!up && w.off == 0) w.off = now | 1u;
+    if (w.off != 0 && now - w.off > kWardFadeMs) {
+      it = g.wards.erase(it);
+      continue;
+    }
+    const double since = static_cast<double>(now - w.on);
+    double fade = std::min(1.0, std::max(0.0, (since - (kBlockRaiseMs - 60.0)) / 60.0));  // the raise ends on the ward
+    if (w.off != 0) fade *= 1.0 - static_cast<double>(now - w.off) / kWardFadeMs;
+    const State::Fx at{State::FxKind::Shield, it->first, 0, 0, 0, 0};
+    int x, y;
+    if (fade > 0 && FxPos(at, &x, &y)) BlockWardFx(std::max(0.0, since - kBlockRaiseMs), fade, x, y, out);
+    ++it;
+  }
+}
+
 void DrawManeuverFx() {
   const uint32_t now = GetTickCount();
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 1400; }), g.fx.end());
+  std::vector<Glow> glows;
+  BlockWards(now, &glows);
   for (auto& f : g.fx) {
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
@@ -3588,31 +3723,19 @@ void DrawManeuverFx() {
       continue;
     }
     switch (f.kind) {
-      case State::FxKind::Shield: {
-        const double u = ms / 900.0;
-        if (u > 1) break;
-        const double r = 20.0 + 10.0 * u;
-        Ellipse(x, y - 36, r, Dim(0x40C8F0, 1.0 - 0.7 * u), 2.6f, 0.0, 0.0);
-        Ellipse(x, y - 36, r, Dim(0xD0F8FF, 1.0 - 0.7 * u), 1.0f, 0.0, 0.0);
+      case State::FxKind::Shield:
+        BlockRaiseFx(f.seed, ms, x, y, &glows);
         break;
-      }
       case State::FxKind::Sparks: {
-        const double u = ms / 450.0;
-        if (u > 1) break;
-        for (int k = 0; k < 10; ++k) {
-          const double a = 6.283185307 * ((f.seed >> (k % 16)) % 64) / 64.0;
-          const double d0 = 4.0 + 26.0 * u, d1 = d0 + 9.0 * (1.0 - u);
-          const int cy0 = y - 40;
-          engine::DrawWorldLine(x + static_cast<int>(d0 * std::cos(a)), cy0 + static_cast<int>(d0 * std::sin(a)),
-                                x + static_cast<int>(d1 * std::cos(a)), cy0 + static_cast<int>(d1 * std::sin(a)),
-                                Dim(0x60E8FF, 1.0 - 0.6 * u), 1.1f);
-        }
+        const bool aimed = f.ax != 0 || f.ay != 0;
+        BlockDeflectFx(f.seed, ms, x, y, aimed ? WardAngleTowards(x, y, f.ax, f.ay) : WardAngleTowards(0, 0, 0, 0), &glows);
         break;
       }
       default:
         break;
     }
   }
+  DrawGlows(glows);
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
 std::string ManeuverLua() {
@@ -6624,6 +6747,20 @@ int __cdecl LuaMoveStats(engine::LuaState* L) {
   engine::LuaPushString(L, b);
   return 1;
 }
+// PSTF_Guard(id) -> "phase frame len ward raised dropped lowered": Block's guard pose of the creature (phase 0 none,
+// 1 raising, 2 held; the frame it shows of its attack cycle of len frames), 1 if its ward is drawn, and the counters since
+// install (guards raised, dropped by a hit or an order, lowered when the block ended).
+int __cdecl LuaGuard(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  const auto it = g.guards.find(id);
+  const GuardPose p = it != g.guards.end() ? it->second : GuardPose{};
+  const auto w = g.wards.find(id);
+  char b[96];
+  std::snprintf(b, sizeof b, "%d %d %d %d %d %d %d", static_cast<int>(p.phase), p.Frame(), p.len,
+                w != g.wards.end() && w->second.off == 0 ? 1 : 0, g.ms.guards, g.ms.guard_drops, g.ms.guard_ends);
+  engine::LuaPushString(L, b);
+  return 1;
+}
 // PSTF_AnimProbe(id) -> "run_flag cycle frame sequence" of a PST character animation (-1s otherwise).
 int __cdecl LuaAnimProbe(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
@@ -7431,6 +7568,7 @@ bool InstallTbc(const IniMap& ini) {
   if (g_rat_pass && !g_rat_hook) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
+  dev::AddLuaFunction("PSTF_Guard", &LuaGuard);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);
   dev::AddLuaFunction("PSTF_HandBack", &LuaHandBack);
   dev::AddLuaFunction("PSTF_Action", &LuaAction);

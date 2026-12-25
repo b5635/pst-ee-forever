@@ -1936,6 +1936,29 @@ int PoseLying(int32_t id, int back) {
   return len;
 }
 
+int PoseSwing(int32_t id, int16_t seq, int frame, bool set) {
+  const uint64_t p = PoseOk() ? LookupSprite(id) : 0;
+  const uint64_t a = PstAnim(p);
+  if (!a) return 0;
+  if (set) {
+    using SetSeqFn = int64_t(__fastcall*)(uint64_t, int16_t);
+    reinterpret_cast<SetSeqFn>(R<uint64_t>(R<uint64_t>(a) + sym::kVtblAnimSetSeq))(a, seq);
+  }
+  const uint64_t cell = R<uint64_t>(a + sym::kOffAnimCell);
+  if (!PlausiblePtr(cell)) return 0;
+  using LenFn = int16_t(__fastcall*)(uint64_t, uint16_t);
+  const int len = reinterpret_cast<LenFn>(Va(sym::kRvaSeqLength))(cell, R<uint16_t>(cell + sym::kOffCellSeq));
+  if (len <= 0) return 0;
+  const int f = std::min(len - 1, std::max(0, frame));
+  reinterpret_cast<int64_t(__fastcall*)(uint64_t, uint16_t)>(Va(sym::kRvaFrameSet))(cell, static_cast<uint16_t>(f));
+  return len;
+}
+
+int AnimCycle(int32_t id) {
+  const uint64_t a = PstAnim(LookupSprite(id));
+  return a ? R<int16_t>(a + sym::kOffAnimCycle) : -1;
+}
+
 bool PlayArmorHitSound(int32_t id, uint32_t damage_type) {
   static const int ok = AllOk({sym::kRvaHitSound, sym::kRvaHitSoundPst}) ? 1 : 0;
   const uint64_t p = ok ? LookupSprite(id) : 0;

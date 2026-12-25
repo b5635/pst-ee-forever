@@ -623,11 +623,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   whole round to swing. Withdraw walks: the walk/run cycle is chosen only in the anim's SetSequence (re-set on a flip).
   Path points are sparse waypoints; Ignus floats (no walk path: AoO caught a tick late, his update paused for the swing).
   `[tbc] no_push` = CheckBumpable redirected (2 call sites): combatants are never pushed in a fight.
+  Block's look (pure `block_fx.h`, unit `test_maneuvers.cpp`): soft additive strips (`engine::DrawSoftSegments`, add; the
+  engine's lines only as a fallback) in bronze/amber: Shield fx = the ward rises to the chest and flares, the held ward
+  (`g.wards`, from the block stacks, every PC) breathes until the stacks go, Sparks fx = a flare and falling sparks on the
+  attacker's side (Fx `ax,ay` = its feet; no facing getter, so the ward is a ring). Guard pose (maneuvers.h `GuardPose`,
+  `GuardUpdate` in SpriteUpdate): swung at while it blocks (the current creature or the AoO reactor, attack sequence,
+  target = it), a PST character animation shows its attack cycle (`engine::PoseSwing`, anim SetSequence like PoseLying)
+  up to the middle frame and holds it until the stacks go or its turn starts (back to ready); hit points down or the
+  engine's damage/die sequence = dropped (the engine's pain; ours if it set none), the same swing does not raise it again;
+  an idle twitch that re-sets the cycle gets the swing back (`engine::AnimCycle`). Non-PST animations get no pose.
   Tests: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_moves.lua -Env @{PSTF_TEST_TICK='1'} -Until
   'tbc_moves: ok|TEST FAIL' -Close -Timeout 400` and `tbc_moves2.lua` (same, `-Until 'tbc_moves2: ok|TEST FAIL' -Timeout 600`:
   withdraw walk cycle, AoO swing, knock-down AC +4 / fall / get up, Submerge the Will icon + shield on the round clock,
   no walking in place). Probes: `PSTF_Maneuver(name)`, `PSTF_Stance(id)`, `PSTF_Aoo()`, `PSTF_Class(id)` (CLASS/SPECIFIC.IDS),
   `PSTF_MoveStats()` (13th = AI short runs), `PSTF_AnimProbe(id)` (run flag, cycle, frame, sequence), `PSTF_Pose(id)`,
+  `PSTF_Guard(id)` (guard phase, frame, cycle length, ward shown, counters raised/dropped/lowered),
   `PSTF_Attached(id)` (PST attached spell objects: ticks to each end); env `PSTF_AOO_TRACE=N` (reach checks + reaction
   ticks); combat.log `MOVE`/`AOO`/`AI`/`PUSH` lines. Sounds `data/override/PFSND*.WAV` (Ogg in WAV, from the GemRB fork).
 - Combat mode switch (`[tbc] turn_based`, `mode_key` 0x24 Home, `realtime_hit_chance`): the plaque button `pstfMode` in PSTF_BAR

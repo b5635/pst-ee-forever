@@ -196,6 +196,12 @@ inline bool IsAttackSequence(int16_t s) { return s == 0 || s == 8 || s == 11 || 
 // Lying down: a PST character animation shows its die cycle at `back` frames before the last one (0 = on the
 // ground; more = on the way up or down). Returns the cycle's frame count (0: not a PST animation).
 int PoseLying(int32_t id, int back);
+// Guard (Block): the PST character animation shows its attack sequence (seq, e.g. kSeqAttack) at `frame` (clamped to
+// the cycle), as PoseLying shows the die cycle; `set` = the sequence is set on the animation first (the sprite's own
+// sequence word stays). Returns the cycle's frame count (0: not a PST character animation).
+int PoseSwing(int32_t id, int16_t seq, int frame, bool set);
+// The PST character animation's cycle word (+0x1CE8), -1 when it is not one: what PoseSwing set, or the engine since.
+int AnimCycle(int32_t id);
 // The engine's armour hit sound at the creature for a damage type (sym::kHitSoundCrushing = HIT_03<armor>,
 // kHitSoundPiercing = HIT_02<armor>), as CGameEffectDamage plays it.
 bool PlayArmorHitSound(int32_t id, uint32_t damage_type);

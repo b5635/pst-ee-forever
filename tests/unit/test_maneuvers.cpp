@@ -2,6 +2,7 @@
 // L0 tests for the turn-based maneuvers (src/modules/tbc/maneuvers.h): GemRB fork rules, the engine's
 // melee reach (CGameSprite::Attack lin 4ED490 L304-353) and the directed AI's choices.
 #include "mini_test.h"
+#include "modules/tbc/block_fx.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 
@@ -383,4 +384,167 @@ TEST_CASE("tbc ground fx: puffs are filled blobs that drift out, rise, grow and 
   std::vector<Puff> d;
   PuffsFor(PuffFx::KnockDust, 7u, 250.0, 0, 0, &d);
   CHECK(d.empty());
+}
+
+// --- Block: the guard pose (maneuvers.h GuardPose) ---
+namespace {
+GuardSeen Seen(bool blocking, bool attacked, bool idle = true) {
+  GuardSeen v;
+  v.blocking = blocking, v.attacked = attacked, v.idle = idle;
+  return v;
+}
+}  // namespace
+
+TEST_CASE("tbc guard pose: swung at while blocking, the swing rises to half way and holds there") {
+  GuardPose p;
+  CHECK(p.Step(Seen(true, false)) == GuardDo::None);  // blocking, nobody swings: stands as it is
+  CHECK(!p.On());
+  CHECK(p.Step(Seen(true, true)) == GuardDo::Start);
+  CHECK(p.Frame() == 0);
+  p.Tick(10);  // a 10-frame attack cycle: held at frame 5
+  CHECK(p.Mid() == 5);
+  int last = 0;
+  for (int i = 0; i < 20; ++i) {
+    CHECK(p.Step(Seen(true, i < 6)) == GuardDo::Hold);  // held on after the attacker's swing ends
+    const int f = p.Frame();
+    CHECK(f >= last && f <= 5);
+    last = f;
+    p.Tick(10);
+  }
+  CHECK(last == 5);
+  CHECK(p.phase == GuardPose::Phase::Held);
+  // the block is over (no stacks, or its own turn): back to standing
+  CHECK(p.Step(Seen(false, false)) == GuardDo::End);
+  CHECK(!p.On());
+  GuardPose q;
+  CHECK(q.Step(Seen(true, true)) == GuardDo::Start);
+  GuardSeen own = Seen(true, false);
+  own.own_turn = true;
+  CHECK(q.Step(own) == GuardDo::End);
+}
+
+TEST_CASE("tbc guard pose: a hit through the guard drops it (the engine's pain), the next swing raises it again") {
+  GuardPose p;
+  CHECK(p.Step(Seen(true, true)) == GuardDo::Start);
+  p.Tick(12);
+  GuardSeen hit = Seen(true, true);
+  hit.hurt = true;
+  CHECK(p.Step(hit) == GuardDo::Drop);
+  CHECK(!p.On());
+  // the same swing, and the pain (not a standing sequence): no new guard
+  CHECK(p.Step(Seen(true, true, false)) == GuardDo::None);
+  CHECK(p.Step(Seen(true, true, true)) == GuardDo::None);
+  // that swing ends; the next one raises the guard again
+  CHECK(p.Step(Seen(true, false)) == GuardDo::None);
+  CHECK(p.Step(Seen(true, true)) == GuardDo::Start);
+  // knocked down or dead: dropped, the engine's pose
+  GuardSeen down = Seen(true, true);
+  down.lying = true;
+  CHECK(p.Step(down) == GuardDo::Drop);
+  CHECK(p.Step(down) == GuardDo::None);
+  // a new order of its own (walks, swings, casts): dropped
+  GuardPose o;
+  CHECK(o.Step(Seen(true, true)) == GuardDo::Start);
+  CHECK(o.Step(Seen(true, true, false)) == GuardDo::Drop);
+  // not blocking, or its own turn, or already hurting: no guard at all
+  GuardPose n;
+  CHECK(n.Step(Seen(false, true)) == GuardDo::None);
+  GuardSeen own = Seen(true, true);
+  own.own_turn = true;
+  CHECK(n.Step(own) == GuardDo::None);
+  CHECK(StandingSequence(7) && StandingSequence(9) && !StandingSequence(4) && !StandingSequence(0) && !StandingSequence(10));
+}
+
+// --- Block: the look (block_fx.h) ---
+TEST_CASE("tbc block fx: soft warm strips, nothing before or after each effect's life") {
+  std::vector<Glow> none;
+  BlockRaiseFx(5u, -1.0, 100, 200, &none);
+  BlockRaiseFx(5u, kBlockRaiseMs, 100, 200, &none);
+  BlockDeflectFx(5u, -1.0, 100, 200, 0.0, &none);
+  BlockDeflectFx(5u, kBlockDeflectMs, 100, 200, 0.0, &none);
+  BlockWardFx(100.0, 0.0, 100, 200, &none);
+  CHECK(none.empty());
+  for (double ms : {40.0, 280.0, 500.0, 700.0}) {
+    std::vector<Glow> v;
+    BlockRaiseFx(5u, ms, 100, 200, &v);
+    CHECK(!v.empty());
+    for (const Glow& q : v) {
+      CHECK(WarmColour(q.bgr));
+      CHECK(q.alpha > 0 && q.alpha <= 1.0f);
+      CHECK(q.half_width >= 0.7f && q.half_width <= 8.5f);
+      CHECK(q.x1 > 40 && q.x1 < 160 && q.y1 > 110 && q.y1 < 240);  // round the creature, chest to feet
+    }
+  }
+  std::vector<Glow> w;
+  BlockWardFx(1000.0, 1.0, 100, 200, &w);
+  CHECK(!w.empty());
+  float top = 1e9f, bottom = -1e9f;
+  for (const Glow& q : w) {
+    CHECK(WarmColour(q.bgr));
+    top = std::min(top, q.y1), bottom = std::max(bottom, q.y1);
+  }
+  CHECK(bottom < 200 - kWardLift + 14 && top > 200 - kWardLift - 14);  // a ring at the chest, not at the feet
+}
+
+TEST_CASE("tbc block fx: the raise settles on the held ward, the ward breathes and fades") {
+  // brightness of the ring's front core at the end of the raise vs the ward's first frame: no jump
+  const auto front = [](const std::vector<Glow>& v) {
+    float a = 0;
+    for (const Glow& q : v)
+      if (q.bgr == kBlockIvory && q.half_width < 1.5f) a = std::max(a, q.alpha);
+    return a;
+  };
+  std::vector<Glow> r, w;
+  BlockRaiseFx(9u, kBlockRaiseMs - 1.0, 0, 0, &r);
+  BlockWardFx(0.0, 1.0, 0, 0, &w);
+  CHECK(std::fabs(front(r) - front(w)) < 0.06f);
+  // the flare: brighter than the held ward
+  std::vector<Glow> peak;
+  BlockRaiseFx(9u, kBlockRaiseMs * 0.38, 0, 0, &peak);
+  CHECK(front(peak) > front(w) * 1.6f);
+  // the front of the ring is brighter than its back
+  float fr = 0, bk = 0;
+  const float ry = static_cast<float>(kWardRx * kWardFlat), cy = static_cast<float>(-kWardLift);
+  for (const Glow& q : w) {
+    if (q.bgr != kBlockIvory || q.half_width >= 1.5f) continue;
+    const float my = 0.5f * (q.y1 + q.y2);
+    if (my > cy + 0.6f * ry) fr = std::max(fr, q.alpha);
+    if (my < cy - 0.6f * ry) bk = std::max(bk, q.alpha);
+  }
+  CHECK(fr > bk * 1.8f);
+  // half faded = about half as bright
+  std::vector<Glow> half;
+  BlockWardFx(0.0, 0.5, 0, 0, &half);
+  CHECK(std::fabs(front(half) - 0.5f * front(w)) < 0.03f);
+}
+
+TEST_CASE("tbc block fx: a deflected blow flares and throws its sparks on the attacker's side") {
+  const double east = WardAngleTowards(100, 200, 160, 200);  // the attacker stands to the right
+  CHECK(std::fabs(east) < 0.01);
+  CHECK(std::fabs(WardAngleTowards(0, 0, 0, 0) - 1.5707963) < 0.01);  // nobody known: the front
+  std::vector<Glow> v;
+  BlockDeflectFx(3u, 150.0, 100, 200, east, &v);
+  CHECK(!v.empty());
+  double sx = 0;
+  int n = 0;
+  for (const Glow& q : v) {
+    CHECK(WarmColour(q.bgr));
+    if (q.half_width < 1.0f) sx += q.x2, ++n;  // the sparks' heads (and the star)
+  }
+  CHECK(n > 6 && sx / n > 112);  // right of the ward's centre
+  // the sparks fall: later they are lower
+  std::vector<Glow> early, late;
+  BlockDeflectFx(3u, 80.0, 100, 200, east, &early);
+  BlockDeflectFx(3u, 280.0, 100, 200, east, &late);
+  const auto low = [](const std::vector<Glow>& g) {
+    float y = -1e9f;
+    for (const Glow& q : g)
+      if (q.half_width < 1.0f) y = std::max(y, q.y2);
+    return y;
+  };
+  CHECK(low(late) > low(early));
+  std::vector<Glow> a, b;  // deterministic
+  BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &a);
+  BlockDeflectFx(3u, 200.0, 0, 0, 1.0, &b);
+  CHECK(a.size() == b.size() && a.back().x2 == b.back().x2);
 }

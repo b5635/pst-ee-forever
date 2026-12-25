@@ -291,6 +291,75 @@ struct PronePose {
   }
 };
 
+// --- guard pose (Block): attacked while it blocks, a creature starts its attack swing, stops half way and holds
+// that frame until its block ends (no stacks left, or its own turn). A hit that gets through, or damage, drops the
+// pose: the engine's pain (or death) plays; the next swing at it raises the guard again. engine::PoseSwing.
+struct GuardSeen {
+  bool blocking = false;  // it has block stacks
+  bool own_turn = false;  // its own turn (the stacks go at its turn start)
+  bool lying = false;     // knocked down, unconscious, getting up, or dead
+  bool attacked = false;  // a foe swings at it now (an attack sequence with it as the target)
+  bool hurt = false;      // its hit points dropped since the last tick, or the engine plays its pain or death
+  bool idle = false;      // its own sprite sequence is a standing one (not walking, attacking, casting)
+};
+enum class GuardDo : uint8_t {
+  None,   // no pose
+  Start,  // set the attack sequence (frame 0)
+  Hold,   // show Frame()
+  End,    // the block is over: back to standing (the engine's ready sequence)
+  Drop,   // leave the animation to the engine (its pain, death, knock-down or a new order)
+};
+struct GuardPose {
+  enum class Phase : uint8_t { None, Raising, Held } phase = Phase::None;
+  uint32_t ticks = 0;
+  int len = 0;                 // the attack cycle's frames (0 until known)
+  int cycle = -1;              // the animation's cycle word for the swing (engine::AnimCycle after the start)
+  int hp = -1;                 // hit points at the last tick (hurt = less)
+  bool wait_swing_end = false; // dropped by a hit: the same swing does not raise the guard again
+  static constexpr int kTicksPerFrame = 1;
+  bool On() const { return phase != Phase::None; }
+  // Half way through the swing (frame 5 of 10).
+  int Mid() const { return (len > 0 ? len : 1) / 2; }
+  // The frame to show this tick, -1 = none.
+  int Frame() const {
+    switch (phase) {
+      case Phase::Raising: return std::min(static_cast<int>(ticks) / kTicksPerFrame, Mid());
+      case Phase::Held: return Mid();
+      default: return -1;
+    }
+  }
+  void Tick(int frames) {
+    if (frames > 0) len = frames;
+    ++ticks;
+    if (phase == Phase::Raising && len > 0 && static_cast<int>(ticks) / kTicksPerFrame >= Mid()) phase = Phase::Held;
+  }
+  GuardDo Step(const GuardSeen& s) {
+    if (!On()) {
+      if (!s.attacked) wait_swing_end = false;
+      if (s.blocking && !s.own_turn && !s.lying && s.attacked && s.idle && !s.hurt && !wait_swing_end) {
+        phase = Phase::Raising, ticks = 0, len = 0, cycle = -1;
+        return GuardDo::Start;
+      }
+      return GuardDo::None;
+    }
+    if (s.lying || s.hurt) {
+      phase = Phase::None, wait_swing_end = s.attacked;
+      return GuardDo::Drop;
+    }
+    if (!s.blocking || s.own_turn) {
+      phase = Phase::None;
+      return GuardDo::End;
+    }
+    if (!s.idle) {
+      phase = Phase::None;
+      return GuardDo::Drop;
+    }
+    return GuardDo::Hold;
+  }
+};
+// The engine's standing sequences (CGameSprite::SEQ_*): awake 1, head turn 6, ready 7, twitch 9.
+inline bool StandingSequence(int seq) { return seq == 1 || seq == 6 || seq == 7 || seq == 9; }
+
 // Knocked down: attackers get +4 to hit (the target's AC worsens by 4: opcode 0 AC modifier -4, all weapon
 // types), as long as it lies there (until its next turn start: kProneSeconds of its own round clock).
 constexpr int kProneAcPenalty = 4;
