@@ -283,7 +283,8 @@ footer .fine { margin-top: 30px; color: var(--dim); font-size: 12.5px; }
 .short .stitle { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 10px 10px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--bone); background: linear-gradient(transparent, rgba(5, 4, 3, .92)); }
 .short iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 /* one wide YouTube video: the same click-to-load cover as the shorts, 16:9 */
-.ytwide { max-width: 960px; margin: 10px auto 0; }
+/* as wide as the page, but never taller than the window (header and a margin left over) */
+.ytwide { max-width: min(100%, calc((100vh - 140px) * 16 / 9)); margin: 10px auto 0; }
 .short.wide { display: block; width: 100%; aspect-ratio: 16 / 9; }
 
 /* ---------- features page ---------- */
