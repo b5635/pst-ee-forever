@@ -389,6 +389,14 @@ void SendStatuses() {
   g.net.status_at = ms;
   std::set<int32_t> ids(g.in.begin(), g.in.end());
   for (int32_t id : engine::PartyIds()) ids.insert(id);
+  // Everybody else with a condition, or with one the others still show (real time: a guest holds a creature of the host's).
+  for (const engine::SpriteInfo& s : engine::AllSprites()) {
+    if (ids.count(s.id) || !net::Mine(s.id)) continue;
+    const auto was = g.net.status_sent.find(s.id);
+    bool any = was != g.net.status_sent.end() && !was->second.empty();
+    for (const ConditionEffect& c : ConditionEffects(s.id)) any = any || ConditionOpcode(c.opcode);
+    if (any) ids.insert(s.id);
+  }
   const bool again = ms - g.net.status_all_at >= kStatusAgainMs;  // who joined later has them too
   if (again) g.net.status_all_at = ms;
   for (int32_t id : ids) {

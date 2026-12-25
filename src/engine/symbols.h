@@ -871,6 +871,12 @@ constexpr uint32_t kRvaTileRender = 0x4AED20, kRvaCResDemand = 0x47D9B0, kRvaDra
 inline constexpr uint8_t kServiceFromFileBytes[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x50, 0x48, 0x83, 0x79, 0x40, 0x00, 0x48, 0x8B, 0xF9};
 constexpr uint32_t kRvaServiceFromFile = 0x489770;
 constexpr size_t kServiceFromFileCopy = 11;
+// ..and its open mode: win 140489849 `mov r8d, 8000h`. CFile::Open (win 14048F160) takes bits 0x70 for the sharing: 0x40 =
+// shareDenyNone. Two games on one PC (two multiplayer windows) read the same HD files, and the one that came second got an
+// empty page: a crash in CResPVR::Demand (Torment.exe+47DB5D, read of 0).
+inline constexpr uint8_t kServiceFromFileModeBytes[] = {0x41, 0xB8, 0x00, 0x80, 0x00, 0x00};
+inline constexpr uint8_t kServiceFromFileShared[] = {0x41, 0xB8, 0x40, 0x80, 0x00, 0x00};
+constexpr uint32_t kRvaServiceFromFileMode = 0x489849;
 // CResPVR::Demand (lin 650B90 / win 14047DA20) inflates a page that is not in its 128-texture cache on the game
 // thread: `call CUtil::Uncompress` (lin 674CC0 / win 140486D50: (dst, u32* dst_len, src, src_len) -> zlib result, 0 =
 // ok) at win 14047DB7F, then uploads it (DrawCompressedTexImage2D). Our HD area pages are 2 MB of DXT1 each, ~6 ms to
@@ -1205,6 +1211,83 @@ inline constexpr uint8_t kMpResrefCopyBytes[] = {
 inline constexpr uint8_t kMpBarkQueueBytes[] = {0x48, 0x8B, 0x01, 0x48, 0x8B, 0xD7, 0xFF, 0x90, 0x10, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaMpResrefCompare = 0x4866E0, kRvaMpAnimColorsSite = 0x39DEF4, kRvaMpResrefCopy = 0x486420;
 constexpr uint32_t kRvaMpBarkQueue = 0x225AF7;
+// A glowing weapon on the other PCs (engine/weapon_glow.h). CGameEffectColorGlowPulse::ApplyEffect (lin 1D96D0 L105 / win
+// 1401C4230): `mov edx,1` before the animation's SetWeaponRangeMode (vtable +0x2B8, 1401C441A); bpl goes into the colour list's
+// entry at 1401C445C. CMessageColorUpdate::Run (lin 2940B0 / win 140234100) calls CColorEffects::Apply (lin 60A850 / win
+// 14015AB80): node +0 next, +0x10 entry {type, range, +4 colour, +8 period}; animation vtable +0x140 ClearColorEffectsAll, +0x148 SetColorEffect.
+inline constexpr uint8_t kWeaponGlowMarkBytes[] = {0xBA, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kColourListApplyBytes[] = {0xE8, 0x35, 0x6A, 0xF2, 0xFF};
+constexpr uint32_t kRvaWeaponGlowMark = 0x1C440B, kRvaColourListApply = 0x234146;
+constexpr uint32_t kVtAnimClearColours = 0x140, kVtAnimColourEffect = 0x148, kVtAnimWeaponGlow = 0x2B8;
+// Spells on the other players' PCs (engine/far_spells.h). BG's CGameSprite::Spell sends CMessageFireProjectile (Run lin 293490 /
+// win 1402360D0: DecodeProjectile(number, caster, level 1), Fire with no effects, on every PC but the owner's); PST's four
+// cast functions never do. We redirect their DecodeProjectile(number, caster, level, spell) call and watch the projectile's own
+// Fire (vtable +0xD0: area, caster id, target id, point, height, 0). RemoveSelf is vtable +0xE0.
+inline constexpr uint8_t kDecodeSpellPSTBytes[] = {0xE8, 0xFA, 0xD1, 0xE4, 0xFF};
+inline constexpr uint8_t kDecodeSpellPointPSTBytes[] = {0xE8, 0x05, 0xA2, 0xE4, 0xFF};
+inline constexpr uint8_t kDecodeForceSpellPSTBytes[] = {0xE8, 0x5B, 0xB1, 0x0F, 0x00};
+inline constexpr uint8_t kDecodeForceSpellPointPSTBytes[] = {0xE8, 0x5D, 0x93, 0x0F, 0x00};
+inline constexpr uint8_t kVtGenericAnimationEffectBytes[] = {0x30, 0xFA, 0x1C, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kVtSpecialBytes[] = {0xA0, 0x5B, 0x1E, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kVtAddAttachedObjectBytes[] = {0xA0, 0xEA, 0x1B, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kVtLuminocityAnimationEffectBytes[] = {0x60, 0x64, 0x1D, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kVtPSTSpriteAttachedObjectVFXBytes[] = {0xF0, 0x84, 0x1D, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kVtTintScreenBytes[] = {0xE0, 0x7B, 0x1E, 0x40, 0x01, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kFarAddObjectBytes[] = {0x40, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x68};
+inline constexpr uint8_t kFarAddMessageBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x20, 0xF6};
+inline constexpr uint8_t kFarAddEffectBytes[] = {0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20, 0x48, 0x89, 0x54, 0x24, 0x10, 0x41};
+inline constexpr uint8_t kFarAddAttachedBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10, 0x57, 0x48, 0x83, 0xEC, 0x20, 0x8B};
+inline constexpr uint8_t kAttachedUpdateCallBytes[] = {0xE8, 0xD5, 0xA6, 0xE6, 0xFF};
+inline constexpr uint8_t kContainerStopTimeBytes[] = {0xE8, 0x95, 0xEF, 0xF4, 0xFF};
+constexpr uint32_t kRvaDecodeSpellPST = 0x42F2A1, kRvaDecodeSpellPointPST = 0x432296, kRvaDecodeForceSpellPST = 0x181340, kRvaDecodeForceSpellPointPST = 0x18313E;
+// ApplyEffect (vtable slot 2) of the effects that only show something, run on the PC that owns the creature.
+constexpr uint32_t kRvaVtGenericAnimationEffect = 0x62B8A8,
+                   kRvaVtSpecial = 0x62B900,
+                   kRvaVtAddAttachedObject = 0x62B958,
+                   kRvaVtLuminocityAnimationEffect = 0x62B850,
+                   kRvaVtPSTSpriteAttachedObjectVFX = 0x62B550,
+                   kRvaVtTintScreen = 0x62B290;
+// CGameObjectArray::Add(array, id*, object, wait), CMessageHandler::AddMessage(handler, message, local), CGameSprite::AddEffect(effect,
+// list, no save, now), CGameSprite::AddAttachedObject(object), UpdateSpriteEffect's call of the attached object's AIUpdate.
+constexpr uint32_t kRvaFarAddObject = 0x2D0290, kRvaFarAddMessage = 0x228390, kRvaFarAddEffect = 0x3FB060, kRvaFarAddAttached = 0x3B8150,
+                   kRvaAttachedUpdateCall = 0x3F9816;
+// CGameEffect: +0x10 opcode .. +0x48 (GetItemEffect win 140205400), +0x4C (the attached object's kind), +0x5C flags, +0xCC first
+// application, +0xD0 the shield's points, +0x110 source id, +0x114 done. An attached object leaves when +0x428 is set.
+// Sprite +0x5122 (int16): the casting time of the spell being cast (SpellPointPST win 140431790 L199, ability +0x12). AIUpdate's cast
+// sequence (win 1403B4330 L1120..1170) spins the A010SPIN wheel for ROUND_LENGTH * it / 8 ticks when it is over 7. Only the PC that
+// runs the caster writes it; on the others it holds whatever was in that memory, so the wheel spun for minutes there.
+// CScreenWorld::StartContainer (win 140364350, lin 424720): its call of CTimerWorld::StopTime, on this PC only. The other
+// screens do not stop a connected game (EngineDeactivated asks g_pChitin +809 first).
+constexpr uint32_t kRvaContainerStopTime = 0x364426;
+// Special exits and companions in a multiplayer game (engine/story_travel.*). Call sites: LeaveAreaName asks PlanescapeLeaveAreaName
+// (14041A4E8), then SendLeaveAreaNameRequestToServer (14041A656); LeaveAreaNameMultiplayer is called when a guest hears the host's
+// announcement (14014C22C), when the host hears a guest's request (14014C471) and for the host's own (1401550F9); in it area and
+// entry are read from the exit (1402E1A39 / 1402E1A49) and the entry is looked up (1402E1C42).
+inline constexpr uint8_t kStoryWhereBytes[] = {0xE8, 0xE3, 0xDD, 0xE3, 0xFF};
+inline constexpr uint8_t kStorySendBytes[] = {0xE8, 0xE5, 0xA9, 0xD3, 0xFF};
+inline constexpr uint8_t kStoryTravelHeardBytes[] = {0xE8, 0x8F, 0x54, 0x19, 0x00};
+inline constexpr uint8_t kStoryTravelAskedBytes[] = {0xE8, 0x4A, 0x52, 0x19, 0x00};
+inline constexpr uint8_t kStoryTravelHostBytes[] = {0xE8, 0xC2, 0xC5, 0x18, 0x00};
+inline constexpr uint8_t kStoryReadAreaBytes[] = {0xE8, 0x52, 0x2A, 0x1A, 0x00};
+inline constexpr uint8_t kStoryReadEntryBytes[] = {0xE8, 0xE2, 0x28, 0x1A, 0x00};
+inline constexpr uint8_t kStoryFindEntryBytes[] = {0xE8, 0x69, 0x1F, 0xEB, 0xFF};
+inline constexpr uint8_t kVariableGetBytes[] = {0x40, 0x55, 0x56, 0x57, 0x48, 0x81, 0xEC, 0xA0, 0x00, 0x00, 0x00};
+inline constexpr uint8_t kNetPlayerIdBytes[] = {0x48, 0x63, 0xC2, 0x80, 0xBC, 0x08, 0xB8, 0x01, 0x00, 0x00, 0x01, 0x75, 0x08};
+inline constexpr uint8_t kGiveSlotBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20};
+inline constexpr uint8_t kTakeControlBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57, 0x48, 0x83, 0xEC, 0x40};
+constexpr uint32_t kRvaStoryWhere = 0x41A4E8, kRvaStorySend = 0x41A656, kRvaStoryTravelHeard = 0x14C22C, kRvaStoryTravelAsked = 0x14C471,
+                   kRvaStoryTravelHost = 0x1550F9, kRvaStoryReadArea = 0x2E1A39, kRvaStoryReadEntry = 0x2E1A49, kRvaStoryFindEntry = 0x2E1C42;
+// CMessageCutSceneModeStatus::Run (lin 293610 / win 140234540): the switch itself, on this PC; reads only the byte at message +0x10.
+inline constexpr uint8_t kCutsceneRunBytes[] = {0x48, 0x83, 0xEC, 0x38, 0x80, 0x79, 0x10, 0x00, 0x48, 0x8B, 0x0D, 0x29, 0x7D, 0x4F, 0x00};
+constexpr uint32_t kRvaCutsceneRun = 0x234540;
+constexpr uint32_t kRvaVariableGet = 0x2B4B80, kRvaNetPlayerId = 0x491FB0, kRvaGiveSlot = 0x246800, kRvaTakeControl = 0x149570,
+                   kRvaLeaveAreaMultiplayer = 0x2E16C0;
+constexpr uint32_t kOffGameVariables = 0xCB20;  // CInfGame's GLOBAL variables, CVariableHash (win 14041AA6D, lin +52000)
+constexpr uint32_t kOffSpriteCastTime = 0x5122;
+// Effect fields the far copies carry over as they are; EEex's names: +0x4C school, +0x5C flags, +0xCC first call, +0xD0 secondary type,
+// +0x110 source id, +0x114 done.
+constexpr uint32_t kVtProjFire = 0xD0, kVtProjRemove = 0xE0, kOffAttachedGone = 0x428, kOffEffFirst = 0xCC, kOffEffDone = 0x114,
+                   kOffEffSourceId = 0x110, kOffEffKind = 0x4C, kOffEffPoints = 0xD0, kOffEffFlags5C = 0x5C;
 // Character maker (modules/chargen). A creature's own name text: CGameSprite::GetName (lin 547A50 / win 1403C9310)
 // returns the CString at +0x3620 as it is when the name string number (+0x558) is -1 (`lea rax,[rcx+3620h]` at
 // 1403C9337); Marshal (win 1403D2D87) saves 32 bytes of it and Unmarshal (win 1403EE730) reads them back in that case.
@@ -2287,6 +2370,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::RenderPortraitPST", kRvaRenderPortraitPst, kRenderPortraitPstBytes, "lin 5661E0 / win 1403E3760"),
     PSTF_SYM("CVidTile::RenderTexture", kRvaTileRender, kTileRenderBytes, "lin 689820 / win 1404AED20"),
     PSTF_SYM("dimmServiceFromFile", kRvaServiceFromFile, kServiceFromFileBytes, "lin 654DF0 / win 140489770"),
+    PSTF_SYM("dimmServiceFromFile:open mode", kRvaServiceFromFileMode, kServiceFromFileModeBytes, "win 140489849"),
     PSTF_SYM("CResPVR::Demand.Uncompress", kRvaPvrUncompressCall, kPvrUncompressCallBytes, "lin 650B90 / win 14047DB7F"),
     PSTF_FN("CRes::Demand", kRvaCResDemand, kCResDemandBytes, "lin 64D670 / win 14047D9B0"),
     PSTF_FN("DrawBindTexture", kRvaDrawBindTexture, kDrawBindTextureBytes, "lin 639F80 / win 14049C200"),
@@ -2318,6 +2402,31 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("mp: SetAnimationType.colours on rebuild", kRvaMpAnimColorsSite, kMpAnimColorsSiteBytes, "lin 49B3A0 / win 14039D8D0 +624; PassCoop patch 3"),
     PSTF_SYM("mp: CResRef::CResRef (NULL-safe)", kRvaMpResrefCopy, kMpResrefCopyBytes, "lin 6757A0 / win 140486420; PassCoop patch 4"),
     PSTF_SYM("mp: CLUAConsole::Eval.bark queue", kRvaMpBarkQueue, kMpBarkQueueBytes, "lin 27BFE0 / win 140225910 +1E7; PassCoop patch 5"),
+    PSTF_SYM("mp: ColorGlowPulse.weapon branch", kRvaWeaponGlowMark, kWeaponGlowMarkBytes, "lin 1D96D0 / win 1401C4230 +1DB"),
+    PSTF_SYM("mp: CMessageColorUpdate::Run.colour list", kRvaColourListApply, kColourListApplyBytes, "lin 2940B0 / win 140234100 +46"),
+    PSTF_SYM("mp: SpellPST.DecodeProjectile", kRvaDecodeSpellPST, kDecodeSpellPSTBytes, "lin 4CDDC0 / win 14042E3F0 +EB1"),
+    PSTF_SYM("mp: SpellPointPST.DecodeProjectile", kRvaDecodeSpellPointPST, kDecodeSpellPointPSTBytes, "lin 4CF7E0 / win 140431790 +B06"),
+    PSTF_SYM("mp: ForceSpellPST.DecodeProjectile", kRvaDecodeForceSpellPST, kDecodeForceSpellPSTBytes, "lin 6214E0 / win 140180E20 +520"),
+    PSTF_SYM("mp: ForceSpellPointPST.DecodeProjectile", kRvaDecodeForceSpellPointPST, kDecodeForceSpellPointPSTBytes, "lin 61F080 / win 140182BC5 +579"),
+    PSTF_SYM("CGameObjectArray::Add", kRvaFarAddObject, kFarAddObjectBytes, "lin 3636D0 / win 1402D0290"),
+    PSTF_SYM("CMessageHandler::AddMessage", kRvaFarAddMessage, kFarAddMessageBytes, "lin 298D90 / win 140228390"),
+    PSTF_SYM("CGameSprite::AddEffect", kRvaFarAddEffect, kFarAddEffectBytes, "lin 4E5D00 / win 1403FB060"),
+    PSTF_SYM("CGameSprite::AddAttachedObject", kRvaFarAddAttached, kFarAddAttachedBytes, "lin 52EFF0 / win 1403B8150"),
+    PSTF_SYM("UpdateSpriteEffect.attached AIUpdate", kRvaAttachedUpdateCall, kAttachedUpdateCallBytes, "lin 50F9C0 / win 1403F9816"),
+    PSTF_SYM("LeaveAreaName.PlanescapeLeaveAreaName", kRvaStoryWhere, kStoryWhereBytes, "lin 4DF1A0 / win 140419C10"),
+    PSTF_SYM("LeaveAreaName.SendRequest", kRvaStorySend, kStorySendBytes, "lin 4DF1A0 / win 140419C10"),
+    PSTF_SYM("OnLeaveAreaNameAnnouncement.travel", kRvaStoryTravelHeard, kStoryTravelHeardBytes, "lin 16A380 / win 14014C110"),
+    PSTF_SYM("OnLeaveAreaNameRequestToServer.travel", kRvaStoryTravelAsked, kStoryTravelAskedBytes, "lin 169E60 / win 14014C2C0"),
+    PSTF_SYM("SendLeaveAreaNameRequestToServer.travel", kRvaStoryTravelHost, kStoryTravelHostBytes, "lin 169A00 / win 140155040"),
+    PSTF_SYM("LeaveAreaNameMultiplayer.area", kRvaStoryReadArea, kStoryReadAreaBytes, "lin 3A0E10 / win 1402E16C0"),
+    PSTF_SYM("LeaveAreaNameMultiplayer.entry", kRvaStoryReadEntry, kStoryReadEntryBytes, "lin 3A0E10 / win 1402E16C0"),
+    PSTF_SYM("LeaveAreaNameMultiplayer.GetEntryPoint", kRvaStoryFindEntry, kStoryFindEntryBytes, "lin 3A0E10 / win 1402E16C0"),
+    PSTF_FN("CVariableHash::GetKeyValue", kRvaVariableGet, kVariableGetBytes, "lin 347FD0 / win 1402B4B80"),
+    PSTF_FN("CMessageCutSceneModeStatus::Run", kRvaCutsceneRun, kCutsceneRunBytes, "lin 293610 / win 140234540"),
+    PSTF_FN("CNetwork::GetPlayerID", kRvaNetPlayerId, kNetPlayerIdBytes, "lin 6658A0 / win 140491FB0"),
+    PSTF_FN("CMultiplayerSettings::SetCharacterControlledByPlayer", kRvaGiveSlot, kGiveSlotBytes, "lin 2ACC00 / win 140246800"),
+    PSTF_FN("CBaldurMessage::ObjectControlRequest", kRvaTakeControl, kTakeControlBytes, "lin 160BF0 / win 140149570"),
+    PSTF_SYM("StartContainer.StopTime", kRvaContainerStopTime, kContainerStopTimeBytes, "lin 424720 / win 140364350"),
     PSTF_SYM("CGameSprite::GetName.own text", kRvaOwnName, kOwnNameBytes, "lin 547A50 / win 1403C9310"),
     PSTF_SYM("RenderAppearance.current cell", kRvaPaperDollCell, kPaperDollCellBytes, "lin 39C880 / win 1402EBB42"),
     PSTF_SYM("GetPickPartyPortrait.large", kRvaLargePortrait, kLargePortraitBytes, "lin 42B490 / win 140358860"),
@@ -2405,6 +2514,12 @@ inline constexpr Symbol kAll[] = {
 
 // Data-section entries (vtable slots): checked like kAll but not required to be executable.
 inline constexpr Symbol kData[] = {
+    PSTF_SYM("mp: CGameEffectGenericAnimationEffect.vtbl.ApplyEffect", kRvaVtGenericAnimationEffect, kVtGenericAnimationEffectBytes, "lin 1E0E80 / win 1401CFA30, op 373"),
+    PSTF_SYM("mp: CGameEffectSpecial.vtbl.ApplyEffect", kRvaVtSpecial, kVtSpecialBytes, "lin 22B820 / win 1401E5BA0, op 374"),
+    PSTF_SYM("mp: CGameEffectAddAttachedObject.vtbl.ApplyEffect", kRvaVtAddAttachedObject, kVtAddAttachedObjectBytes, "lin 212920 / win 1401BEAA0, op 375"),
+    PSTF_SYM("mp: CGameEffectLuminocityAnimationEffect.vtbl.ApplyEffect", kRvaVtLuminocityAnimationEffect, kVtLuminocityAnimationEffectBytes, "lin 1E1AA0 / win 1401D6460"),
+    PSTF_SYM("mp: CGameEffectPSTSpriteAttachedObjectVFX.vtbl.ApplyEffect", kRvaVtPSTSpriteAttachedObjectVFX, kVtPSTSpriteAttachedObjectVFXBytes, "lin 1E2350 / win 1401D84F0"),
+    PSTF_SYM("mp: CGameEffectTintScreen.vtbl.ApplyEffect", kRvaVtTintScreen, kVtTintScreenBytes, "lin 1DCAB0 / win 1401E7BE0"),
     PSTF_SYM("CGameSprite.vtbl.ProcessAI", kRvaSlotProcessAI, kSlotProcessAIBytes,
              "vtable win 140649328 slot 35 / lin E57298 slot 36"),
     PSTF_SYM("CGameSprite.vtbl.ProcessPendingTriggers", kRvaSlotPendingTriggers, kSlotPendingTriggersBytes,

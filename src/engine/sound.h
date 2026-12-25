@@ -68,7 +68,7 @@ void SetSameSoundCut(bool on);
 void SetSameSoundCopies(int copies);  // [sound] same_sound_copies, clamped to 1..3
 struct SameSoundStats {
   bool installed = false, on = false;
-  int copies = 1;     // copies of one file allowed at once
+  int copies = 3;     // copies of one file allowed at once
   uint64_t cuts = 0;  // voices stopped so far
   char last[9] = {};  // the last one's file
 };

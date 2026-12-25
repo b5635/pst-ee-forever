@@ -66,6 +66,7 @@
 @change.keep = ~Keep mine~
 @change.told = ~PST Forever: a recommended setting has changed. You can take it or keep yours under Options, PST Forever.~
 @change.highlight_keep = ~It made pale skin, bone and metal shine at night.~
+@change.same_sound_copies = ~With only one, hits and spells that landed together cut each other's sound off.~
 
 // ---- win: the options window (pst_forever_config.exe)
 @win.need_voice = ~The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.~
@@ -994,7 +995,7 @@ It works without other players too, but it's part of the multiplayer test, so th
 64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Sounds~
 @opt.sound.same_sound_once.title = ~No stacked sounds~
-@opt.sound.same_sound_once.blurb = ~When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over itself.~
+@opt.sound.same_sound_once.blurb = ~Only a few copies of the same sound play together, 3 unless you change it. When one more starts, the oldest is cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over itself.~
 @opt.sound.same_sound_once.details = ~This only looks at the exact same sound file.
 
 - "Copies of one sound" lets up to 3 copies of the same sound play together. The oldest is cut when one more starts. 1 keeps it to a single copy.
@@ -1022,7 +1023,7 @@ It works without other players too, but it's part of the multiplayer test, so th
 - Not shown with the tablet interface's own bar, which has it already.
 - Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started.~
 @opt.menu.bio_picture.title = ~Picture beside the biography~
-@opt.menu.bio_picture.blurb = ~Open a character's Biography on the character screen and their bestiary picture sits beside the window, in a framed plate.~
+@opt.menu.bio_picture.blurb = ~Open a character's Biography on the character screen and their bestiary picture sits beside the text, in a framed plate.~
 @opt.menu.bio_picture.details = ~- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.
 - Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started.~
 @opt.locks.container_colors.title = ~Empty containers: grey and an 'Empty' hint~
@@ -1315,7 +1316,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.voice.narration_bestiary = ~New creatures and companions in the bestiary, and their entries when they grow.~
 @ini.voice.narration_delay_ms = ~How long a new entry waits before it is read, in milliseconds (the game's "Journal updated" line comes first).~
 @ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
-@ini.sound.same_sound_once = ~Each sound plays once at a time: when the same sound file starts again, the copy still playing is cut. A spell that hits ten creatures is then as loud as one that hits one. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
+@ini.sound.same_sound_once = ~Limits how many copies of the same sound file play together (same_sound_copies below): when one more starts, the oldest is cut. A spell that hits ten creatures no longer plays its sound ten times over itself. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
 @ini.sound.same_sound_copies = ~How many copies of the same sound file may play together before the oldest one is cut (1 to 3). 1 = one copy at a time; 2 or 3 keep a little of the pile-up of a spell that hits a crowd. Only counts with same_sound_once=1.~
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
@@ -1483,7 +1484,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.hires.preload_pages = ~Read the HD pictures of an area from disk in the background when you arrive. The map shows the whole area at once, so without this the first time you open it in an area it stutters while they load. 0 = they load when first drawn.~
 @ini.menu.title = ~The main menu says "Torment Forever": FOREVER in place of "Enhanced Edition" on the title plate. 0 = vanilla.~
 @ini.menu.reveal_button = ~Reveal details: a small magnifier button above the right end of the bottom bar (the tablet interface's button). One click lights up containers, doors and items like holding Tab, until you click it again. 0 = no button.~
-@ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the window in a framed plate. 0 = the window alone, as in the game.~
+@ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the text in a framed plate. 0 = the window alone, as in the game.~
 @ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~

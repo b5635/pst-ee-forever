@@ -44,6 +44,15 @@ inline int HeroNamed(const std::string& id) {
   return -1;
 }
 
+// The picture of a hero on its turn order card (data/chargen/heroes/PFTC*.MOS, tools/d2r/card.py); "" for any other body. Turn cards
+// only: a made character is nobody the bestiary or the biography has a picture of.
+inline std::string CardPicture(int anim) {
+  static const char* const kCode[] = {"AMA", "ASS", "BAR", "DRU", "NEC", "PAL", "SOR", "WAR"};
+  static_assert(sizeof(kCode) / sizeof(kCode[0]) == kHeroCount, "a card picture per hero");
+  const int h = HeroOf(BodyOf(anim));
+  return h < 0 ? std::string() : std::string("PFTC") + kCode[h];
+}
+
 // The hero's set for the weapon in hand: `code` = its animation code (ITM 0x22; none, or a weapon there is no picture of = fists).
 inline int BodyFor(int hero, const std::string& code) {
   int weapon = 0;
@@ -85,7 +94,9 @@ inline std::string BodyIni(int section, bool own = true) {
   std::string s = "[general]\r\nanimation_type=F000\r\nmove_scale=5\r\nellipse=16\r\ncolor_blood=47\r\ncolor_chunks=255\r\n"
                   "sound_freq=9\r\npersonal_space=3\r\ncast_frame=4\r\n\r\n[monster_planescape]\r\n";
   for (const auto& m : kMoves) s += std::string(m[0]) + "=d" + m[1] + letters + "\r\n";
-  s += "runscale=15.0\r\nbestiary=76\r\n";
+  // No "bestiary": the engine would tick that entry off as met, and it is an index into a fixed array (SetBestiaryKnown, lin
+  // 59DC80), so a number of our own must not go there either.
+  s += "runscale=15.0\r\n";
   if (i % 5) s += "weapon_clown_range=0\r\n";
   s += "\r\n[sounds]\r\n";
   return s + "at1sound=" + kSwings[i % 5][0] + "\r\nat1frame=5\r\nat2sound=" + kSwings[i % 5][1] + "\r\nat2frame=5\r\n";

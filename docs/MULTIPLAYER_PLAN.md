@@ -1,7 +1,8 @@
 # Multiplayer: plan and research
 
-Status: **prototype** (branch `multiplayer-prototype`, 2026-12-23). It builds with MSVC and its bytes match the exe; what
-has run in game is under "Test results". Every step marked UNTESTED needs a run. Start at "How to try it".
+Status: **alpha test**, on `main`, off by default (`[mp] enabled=0`). One player is the Nameless One, the guests play
+companions or characters they make. What has run in game is under "Test results"; what is known to be missing is under
+"Story audit" and "Not covered yet". All two-window tests ran on one PC.
 
 ## The short version
 
@@ -22,7 +23,7 @@ screens are generated once (`tools/mp/build_mp_menu.ps1`) and appended to UI.MEN
 own menus are made in memory too (`src/modules/mp/mp_menu.h`). Nothing on disk changes: no patched exe copy, no
 UI.menu in override. Then pstcoop's list of fixes is the map for going from passenger co-op to real co-op.
 
-## What is on this branch
+## What there is
 
 | Piece | Where | State |
 |---|---|---|
@@ -37,7 +38,7 @@ UI.menu in override. Then pstcoop's list of fixes is the map for going from pass
 
 PassCoop's patch 2 (guard of `[object+3910h]` at 0x161F06, a client's crash on area change) is **not** ported:
 `engine/floater_owner.cpp` already redirects the owner lookup right before that read (0x161EFD) and skips objects
-that are not creatures, which looks like the same fix. Test M3 confirms or refutes it.
+that are not creatures, which looks like the same fix. Test M3 passes with it.
 
 ## How to try it (owner, Windows)
 
@@ -63,8 +64,8 @@ that are not creatures, which looks like the same fix. Test M3 confirms or refut
 | M4 | Host saves with the client in | no crash on the client (fix 3) |
 | M5 | Double click an inventory slot on the host | no crash (fix 4) |
 | M6 | Chat in a fight | the bark floats over the speaker at once (fix 5) |
-| M7 | Client votes on a dialogue reply | the host sees the suggestion beside the reply |
-| M8 | Every Forever module on  | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate |
+| M7 | Client votes on a dialogue reply | the host sees the suggestion beside the reply, it is gone at the next set of replies, and the vote picks nothing |
+| M8 | Every Forever module on  | HD art, lighting, gore, smooth, rolls panels: no desync, no crash, both PCs same `[smooth]` frame rate (a soak: fight, spells, travel, talk) |
 
 ## Forever's modules in a multiplayer game
 
@@ -73,9 +74,10 @@ orders. Anything a Forever module decides on one machine alone is a desync risk.
 
 | Module | In multiplayer |
 |---|---|
-| hires, lighting, voice, narration, options panel, spell area preview, container colours | local: every PC works them out from what the engine already shares |
+| lighting | local, but for the light of colour effects (a glowing weapon, a shield), which the owner's PC sends |
+| hires, voice, narration, options panel, spell area preview, container colours | local: every PC works them out from what the engine already shares |
 | gore, statusfx, spell chants | the PC that runs a creature tells the others about its blood, damage, resisted spells and chants; status loops come from the state bits the engine shares |
-| cinematic (movie spells) | only on the caster's PC: the engine never sends them. Open |
+| cinematic (movie spells) | shared since 2026-12-24: the cast is sent, every PC plays the movie |
 | smooth | draws between ticks, tick rate unchanged; PassCoop says both PCs need the same frame-rate setting: keep `[smooth]` equal on both (M8) |
 | tbc (turn-based) | shared: the host has the order, each player plays the turns of their own characters |
 | party (9 members) | works since 2026-12-24: the settings' arrays and the slot messages have nine places (`src/engine/party_net.*`, `docs/PARTY8_PLAN.md`); the host's size counts for all |
@@ -116,6 +118,35 @@ the rest:
 - Different versions of the mod or a different `Maximum Frame Rate` get a line in the message log: rounds are counted in
   ticks.
 
+- Spells and their pictures (`engine/far_spells.*`, `net/spell_sync.*`): PST's own casts (`SpellPST` and the other three) send no
+  message, so the other players saw nothing. The owner's PC now sends each cast and each picture an effect puts on a creature. The
+  others play a copy that can hurt nobody: its effects and engine messages are thrown away. A copy ends with its original, and one
+  nobody has spoken for in 13 seconds is removed.
+- The casting time: the engine spins a wheel round a slow caster for as long as the spell takes. Only the owner's PC writes that
+  number; on the others it was leftover memory, so the wheel could spin for minutes. Sent now.
+- Colour effects and conditions of every creature, in or out of a fight.
+- Containers: the engine stopped the world on the PC of whoever looked into one, and only there. In a multiplayer game it goes on,
+  as it already did for the other screens.
+
+### Audit of 2026-12-24: everything one PC knows alone
+
+| What | Was | Now | Test |
+|---|---|---|---|
+| missiles, areas, clouds of a cast | caster's PC only | sent | `test_spells.ps1` (off = missing, on = same) |
+| auras, shields and other worn pictures | caster's PC only | sent, repeated for late joiners | `test_spells.ps1` |
+| movie spells | caster's PC only | played on every PC | `test_spells.ps1 -Only 2802,2807,2902,2901,2912` |
+| casting time (the endless wheel) | leftover memory | sent | `test_spell_turns.ps1 [-Off]` |
+| light of colour effects | owner's PC only | sent | `test_shared_state.ps1` |
+| conditions in real time | fighters and party only | everybody | `test_shared_state.ps1` |
+| container pause | one PC's world stopped | goes on | `test_shared_state.ps1` |
+| weapon glow | painted the whole body | the weapon only | `test_weapon_glow.ps1` |
+| order, turns, movement left, stances, reactions, takedowns, rolls, combat text, HUD sounds | sent before | | `test_turns.ps1` |
+| blood, damage, resisted spells, chants | sent before | | `test_turns.ps1` |
+| dialogue and lock rolls, chat, made characters | sent before | | `test_play.ps1` |
+| screens, voices, narration, area preview, HD art | each player's own | nothing to send | |
+
+Still open: "Story audit" right below, and pstcoop's list for a second Nameless One further down.
+
 Probes: `PSTF_Net([id])` (role, players heard, packets per message, a creature's name and owner) and `PSTF_TbcNet()` (fight,
 order, whose turn, rolls heard). Test: `tools\mp\test_turns.ps1 [-Only T2,T3]`.
 
@@ -125,6 +156,59 @@ and the foe waits until the last of the group has ended, whoever ends first.
 Checked in two windows on one PC (2026-12-23): the same order, dice, damage, hit points and icons on both, End Turn from either
 player, the guest's weapon and Magic Missile hurting a creature of the host's, attacks of opportunity in both directions, lock
 and dialogue rolls, the mode switch, and a guest closing the game in the middle of a fight.
+
+## Story audit (companions played by guests)
+
+What in the story can go wrong when a guest plays a companion. Found by reading the engine (every function outside the
+network code that asks "is this multiplayer" or "is this the protagonist") and by listing what the game's scripts and
+dialogues do (`python -I tools/world_scripts.py blocks|dlg`). Test: `tools\mp\test_story.ps1 [-Only S1,S2]`.
+
+Counts in the game's data: 111 blocks start a cutscene, 26 play a movie, 15 teleport the party, 14 set `Game_Over`, 3 quit
+the game, 21 explore the map; about 90 dialogue actions make a companion join or leave.
+
+| # | Place | Why it is a risk | State |
+|---|---|---|---|
+| S1 | Lady's Maze, in (`LADY` > 49, any world exit) | `PlanescapeLeaveAreaName` swaps the destination for AR1900/`mazeentr`; `LeaveAreaNameMultiplayer` reads the exit's own destination again (lin 3A0E10 L299-L300) | fixed: it came out at AR0300, now AR1900 for both |
+| S2 | Lady's Maze, out (AR1900) | same swap, and the arrival point `MAZESPECIAL` is known to the single player function only | fixed: back at the spot they left from, companions with who played them |
+| S3 | The tomb (AR1800/`FR1700`) | everyone but the Nameless One leaves the party, on the leader's PC, also companions of a guest | works; same code as S1 and S4 |
+| S4 | The portal to the Fortress (AR0202 `Fort_Port`) | the same, plus companions written to creature files in memory (`_ANNAH`, ..) that only one PC has | works, the whole talk at the arch included. The variables it counts the party with were on the host only: fixed |
+| S5 | The foundry after the sabotage (AR0502 `to0512`) | swapped destination AR0513 | fixed (as S1) |
+| S6 | Dreambuilder's dream (AR3017/`FR0502`) | party strip | works to the end of the dream, and AR0502 gives everybody back |
+| S7 | A guest's companion leaves by dialogue or script | `LeaveParty` gives the slot back to nobody (`SetCharacterControlledByPlayer(slot, 0)`), on the host only | fixed: the guest played nobody after the companion came back |
+| S8 | The companion comes back, or a new one joins | who plays it? The guest should get back the one they had | fixed: they go back to the player who had them. A companion nobody had before is the host's |
+| S9 | `TeleportParty` (15 blocks) and the Nameless One's death (`LeaveAreaLUA`) | guests must come along | `TeleportParty` works from either PC. After the death the guest stayed in cutscene mode for good: fixed |
+| S10 | Cutscenes | mode, camera and fades on both PCs; the guest must get the controls back | camera, fades and mode work. A cutscene that starts from a talk left the guests free to walk about: fixed (`NetMsg::Cutscene`) |
+| S11 | Movies and chapter text | must not leave one PC waiting | `StartMovie` works. Movies the engine plays by itself (`MAZE1`, `MAZE2`, `SS_MSLAB`) show on the host only: open |
+| S12 | `Game_Over` and the ending (`QuitGame`, credits) | the variable is read on each PC by itself | game over works; its text was a random line: fixed. The host's Load button is grey, the guest's is not: open. The ending itself: not tested |
+| S13 | `ExploreMapChunk` | runs where the script runs | works, the same map on both |
+| S14 | Variables and journal | set on one PC, read on the other | variables work both ways. Journal entries: not tested |
+| S15 | A guest talks to people, uses a talking place or a talking item | `CAIGroup::GroupAction` gives a talk click to the protagonist, `CGameTrigger::Dialogue` takes party place 0 only | talking to people works once a companion is selected, as alone. Talking places and items: not tested |
+| S16 | Exits taken by a guest | the places above answer only to the protagonist (`ACTION_ERROR` for anyone else) | an ordinary exit works. The special ones take the Nameless One only, as the engine has it |
+
+Tested in two windows on one PC, 2026-12-24. S1, S2, S6, S7 and S9 fail with `-Off` (the engine's own way) and pass without it.
+How the fixes work: `engine/story_travel.*` sends the real destination with the travel request, `mp/story_rules.h` has the rules.
+
+Found on the way: two games on one PC crashed when both read the same HD area page (`Torment.exe+47DB5D`), because the engine
+opens files with no sharing. With `[mp]` on it shares them now. `tools\mp\test_shared_file.ps1` crashes every time with `-Off`.
+
+A standing party member can be up to about 50 px off on the other PC in a crowded street, for as long as they stand there (S2, 4 runs
+of 12). The owner's PC sends the position every 15 ticks (`CGameSprite::MultiplayerUpdate`), but `JumpToPoint` puts the copy on the
+nearest free cell, so it lands beside the spot when somebody stands on it there. That is from the code; who stood there was not
+looked at. Left as the engine has it: the alternative is two figures on one spot.
+
+### M7 and M8
+
+Both pass (2026-12-24): `tools\mp\test_story.ps1 -Only V1,M8`. V1 is M7, the vote on a reply. M8 has every module on, two turn-based
+fights and two journeys, and compares area, party, hit points and places after each part. It is a run of minutes, not of hours.
+The step called M7 in `test_play.ps1` is something else (the HUD: Players button, chat, pausing).
+
+## Not covered yet
+
+- Two PCs over a real network: delay, lost packets, a dropped line and rejoining. All tests are on one PC.
+- Three or more players.
+- A long play-through. The story audit tests places, not hours.
+- Stores, resting, the world map and Reform Party with a guest in the game (all have multiplayer code in the engine).
+- A second Nameless One (phase 6).
 
 ## The five fixes (PassCoop 1.0.0, our exe)
 
@@ -160,7 +244,7 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
 - **Null guards**: `CItem` valid/Equip/Unequip on empty slots; `IsReformPartyButtonClickable` with no area yet;
   `CGameArea::AIUpdate` on a member whose area is NULL (Dreambuilder's dream, AR3017); `CBaldurMessage::OnObjectAdd`
   with a creature file the client lacks (substitutes BG's "DIALOGMO").
-- **Pauses**: `CScreenWorld::StartContainer/StopContainer` stop the clock locally with no network pause message.
+- **Pauses**: `CScreenWorld::StartContainer/StopContainer` stop the clock locally with no network pause message (done, see the audit).
 - **Who may talk / use things** (PST hardcodes the protagonist or party slot 0): `CAIGroup::GroupAction` gives every
   talk click to the protagonist; `CGameTrigger::OnActionButton`, `CGameTrigger::Dialogue` and action TriggerWalkTo
   (329) each check slot 0 on "use" spots; talking items (Dak'kon's Unbroken Circle) via StartDialogOverride.
@@ -170,7 +254,7 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
 - **Story machinery**: Lady's Maze entrance in multiplayer; Fortress deaths count only for the host; the ending
   (`QuitGame` -> `HandleGameOverConditions` -> credits) never started; cutscene `ExploreMapChunk` runs on the host
   only; synced positions shoved NPCs out of scenery (`CMessageSpriteUpdate::Run`); PST's own casts
-  (`SpellPST`/`SpellPointPST`/`ForceSpell*PST`) never send `CMessageFireProjectile`, so clients saw no spells.
+  (`SpellPST`/`SpellPointPST`/`ForceSpell*PST`) never send `CMessageFireProjectile`, so clients saw no spells (done, see the audit).
 - **Death**: any Nameless One's death should run PST's wake-up sequence (death effect handler + `ReadyCharacter`).
 - **Data** (pstcoop builds them, WeiDU-like): dialogues retargeted from Player1 to LastTalkedToBy/Protagonist;
   rebirth scripts for Nameless Ones in slots 2-6; Fortress relic cutscenes and the ending.
@@ -189,10 +273,11 @@ What pstcoop had to fix for a second Nameless One, by its own descriptions (fact
 
 ## Phases
 
-0. **This branch**: fixes + screens + gating. Build, `check.ps1`, then M1-M8.
+0. **Fixes, screens, gating**: done, M1 to M6 passed. M7 and M8: see "Test results".
 1. **Crash pass**: two-window runs through the first hours of Sigil; every crash dump through `tools\dbg.ps1` /
-   `tools/crash.py`; fixes as manifest entries + tests. Name the five sites with `re.py`.
-2. **Passenger co-op parity with PassCoop**: chat, Players panel, votes, rejoin; drop PassCoop's debug readouts.
+   `tools/crash.py`; fixes as manifest entries + tests. The five sites are named. No long run has been made yet; the
+   story audit goes through the risky places one by one instead (`tools/mp/test_story.ps1`).
+2. **Passenger co-op parity with PassCoop**: chat, Players panel and votes are in. Rejoin after a lost line is not tested.
 3. **Turn-based in multiplayer**: done, see "What the PCs tell each other". Not tested yet: three or more players, and a fight
    over a real network.
 4. **Rolls in multiplayer**: done. The PC that runs the character rolls, not the host: that's where the engine decides.
@@ -377,10 +462,8 @@ Handing the new character to the guest who made it is still the host's, in the P
 
 What it can't do yet:
 
-- Spell movies and cinematics (Rune of Torment, Conflagration) only play for the player who cast the spell.
-
 - Characters start at level 3, whatever level the party is.
-- Guests can't make one, and handing the new character to a guest is not tested.
+- Handing the new character to the guest who made it is the host's job, in the Players panel.
 - No dialogue, banter or biography. The game has no `MULTIG.DLG`, so a character you send away can't
   be talked back in.
 - If a guest has already read the same file number in an earlier game of its session, it shows the old character (1 in

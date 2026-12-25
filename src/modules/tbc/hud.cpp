@@ -105,7 +105,7 @@ function pstfCardBarE(i) local c = pstfCard(i) return c ~= nil and c.active and 
 function pstfCardImage(i)
 	local c = pstfCard(i)
 	if not c then return '' end
-	if c.img == nil then c.img = pstfBestImage(c.best) or false end
+	if c.img == nil then c.img = c.pic ~= '' and c.pic or pstfBestImage(c.best) or false end
 	return c.img or ''
 end
 function pstfCardHasImage(i) return pstfCardImage(i) ~= '' end
@@ -1543,8 +1543,8 @@ std::string BuildCardsLua(const std::vector<HudCard>& cards) {
   std::string s = "{";
   char b[256];
   for (const HudCard& c : cards) {
-    std::snprintf(b, sizeof b, "{id=%d,best=%d,name=%d,hp=%d,maxhp=%d,foe=%s,active=%s,done=%s,str=\"", c.id,
-                  c.bestiary, c.name_ref, c.hp, c.max_hp, c.foe ? "true" : "false",
+    std::snprintf(b, sizeof b, "{id=%d,best=%d,pic='%s',name=%d,hp=%d,maxhp=%d,foe=%s,active=%s,done=%s,str=\"", c.id,
+                  c.bestiary, c.picture.c_str(), c.name_ref, c.hp, c.max_hp, c.foe ? "true" : "false",
                   c.active ? "true" : "false", c.done ? "true" : "false");
     s += b;
     AppendEscaped(&s, c.name);

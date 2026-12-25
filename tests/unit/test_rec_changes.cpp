@@ -40,6 +40,18 @@ TEST_CASE("recommended changes: offered on the old value only, until answered") 
   CHECK(MarkFor(RecChanges(), ini, "lighting.ambient").empty());
 }
 
+TEST_CASE("recommended changes: three copies of one sound, offered to who still has the old one") {
+  const auto ini = ShippedIni();
+  auto offers = [&](const char* v) {
+    return RecOffers(RecChanges(), ini, [&](const std::string& id) { return id == "sound.same_sound_copies" ? v : ""; }, "");
+  };
+  CHECK(offers("1").size() == 1);
+  CHECK(offers("1")[0].value == "3");
+  CHECK(offers("1")[0].head == "New recommended setting: Copies of one sound is now 3. Yours is 1.");
+  CHECK(offers("2").empty());
+  CHECK(offers("3").empty());
+}
+
 TEST_CASE("recommended changes: every row is a shipped key with a new default and a name") {
   const auto ini = ShippedIni();
   for (const RecChange& c : RecChanges()) {

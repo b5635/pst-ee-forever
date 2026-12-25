@@ -23,6 +23,8 @@ bool InstallHiresTiles();
 // the engine may load (the HD page read-ahead) holds the same mutex while its handle is open. False = not hooked: such
 // a thread must not run.
 bool InstallFileTurns();
+// The engine opens those files so that another program may read them at the same time: a second game on this PC.
+bool ShareEngineFiles();
 std::mutex& EngineFileMutex();
 struct FileTurnStats {
   uint64_t engine_loads = 0, waits = 0;  // engine file loads; loads that had to wait for our reader

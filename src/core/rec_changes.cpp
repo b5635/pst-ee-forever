@@ -22,6 +22,7 @@ std::string Show(const IniEntry& e, const std::string& v, const char* unit) {
 const std::vector<RecChange>& RecChanges() {
   static const std::vector<RecChange> k = {
       {"lighting.highlight_keep", "60", "%", T::change_highlight_keep},
+      {"sound.same_sound_copies", "1", "", T::change_same_sound_copies},
   };
   return k;
 }

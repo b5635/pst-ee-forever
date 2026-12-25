@@ -942,7 +942,7 @@ TEST_CASE("tbc hud: menu text and Lua data") {
   v.dots = {1, 2};
   const std::string lua = BuildHudLua(v);
   CHECK(lua.find("round=2,slot=-1,party=true,move=12.50,maxMove=31.00") != std::string::npos);
-  CHECK(lua.find("{id=7,best=43,name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\",red=0.000,grey=false,"
+  CHECK(lua.find("{id=7,best=43,pic='',name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\",red=0.000,grey=false,"
                  "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,ready=false,sw=false,st={}}") != std::string::npos);
   // a card's statuses, grey, and a dead card's fall (card_fx.h)
   c.grey = true, c.dying = true, c.red = 1, c.fall = 0.25, c.alpha = 0.5, c.slot = 0.75, c.big = 0.5;

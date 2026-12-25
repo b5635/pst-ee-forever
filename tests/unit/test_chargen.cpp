@@ -613,6 +613,9 @@ TEST_CASE("chargen: a hero's sets go by weapon, and RESDATA.INI gets one section
   const std::string fists = BodyIni(0x200), hammer = BodyIni(0x20E);
   CHECK(fists.find("animation_type=F000") != std::string::npos && fists.find("walk=dwlkblf\r\n") != std::string::npos);
   CHECK(fists.find("weapon_clown_range") == std::string::npos && hammer.find("weapon_clown_range=0") != std::string::npos);
+  CHECK(fists.find("bestiary") == std::string::npos);  // not the Nameless One's entry, and no number of ours in the engine's array
+  CHECK(CardPicture(0xF200) == "PFTCBAR" && CardPicture(0xF31E) == "PFTCASS" && CardPicture(0xF36E) == "PFTCWAR");
+  CHECK(CardPicture(0xF02F).empty() && CardPicture(0x6000).empty() && CardPicture(-1).empty());
   CHECK(fists.find("hitsound") == std::string::npos);  // no Nameless One's cries
   CHECK(CrySlot(7, 4) == 18 && CrySlot(4, 4) == -1 && CrySlot(4, 5) == 19 && CrySlot(4, 7) == -1);
   CHECK(fists.find("at1frame=5\r\n") != std::string::npos && fists.find("at2frame=5\r\n") != std::string::npos);  // as [47]..[51]

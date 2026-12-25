@@ -125,6 +125,11 @@ using ProjGateFn = bool (*)(int32_t caster, int32_t projectile, bool lingers);
 void SetProjectileGate(ProjGateFn run);
 bool ProjectileLingers(int32_t projectile);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
+// far_spells.cpp: every hooked projectile's tick goes through `tick`, which calls orig itself. WatchProjectile hooks the class
+// of one object (WatchProjectiles does it for all, in turn-based fights only).
+using ProjTickFn = void (*)(int32_t id, void (*orig)(void*), void* object);
+void SetProjectileScope(ProjTickFn tick);
+bool WatchProjectile(int32_t id);
 // An Ice Knife that missed (symbols.h "Ice Knife's miss") asks `tick` before each of its updates and runs in anyone's turn,
 // past the gate above. `left` = world ticks until it melts: the engine's on the way in, ours on the way out (<= 0 melts
 // it now). False = the knife is the engine's (and the gate's), nothing changed. `gone`: it is no longer in the area.

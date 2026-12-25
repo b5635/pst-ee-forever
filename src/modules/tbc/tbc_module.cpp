@@ -16,6 +16,7 @@
 //   nothing it was doing leaks into others' turns; triggers raised while it waits survive.
 // - The fight ends when one side is gone (dead, fled beyond `leave_radius`, left the area), on an
 //   area change, or when the world screen goes away; then nobody is held.
+#include "modules/chargen/chargen_body.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/net/net_bus.h"
 #include "modules/tbc/turn_sync.h"
@@ -737,6 +738,9 @@ std::string WhoShown(int32_t id) {
   const Combatant* c = g.dir ? g.dir->Find(id) : nullptr;
   char hex[16];
   std::snprintf(hex, sizeof hex, "%X", static_cast<unsigned>(id));
+  // Out of a fight nobody has registered names yet: a made character still has its own.
+  if (engine::SpriteInfo o; engine::GetSprite(id, &o) && o.name_ref < 0)
+    if (std::string own = engine::OwnName(id); !own.empty()) return own;
   const int slot = PartySlot(id);
   if (slot >= 0) return Txf(T::tbc_who_party, {std::to_string(slot + 1)});
   return Txf(c && c->r.side == Side::Party ? T::tbc_who_ally : T::tbc_who_enemy, {hex});
@@ -775,6 +779,8 @@ void RegisterNames(const std::vector<int32_t>& ids) {
     engine::SpriteInfo o;
     if (!engine::GetSprite(id, &o)) continue;
     g.names[id] = "";
+    // A made character has no name string: it carries its name as text (else the HUD called it "party member N").
+    if (o.name_ref < 0 && !(g.names[id] = engine::OwnName(id)).empty()) Log("tbc: own name of %X: %s", id, g.names[id].c_str());
     if (o.name_ref >= 0)
       code += "PSTF_SetName(" + std::to_string(id) + ", Infinity_FetchString(" + std::to_string(o.name_ref) + ")) ";
   }
@@ -4246,7 +4252,7 @@ void FillHover(HoverView* v) {
   v->card = HoverCardShows(g.hover_card, g.running);
   if (v->card) g.card_id = id;
   v->name_ref = o.name_ref;
-  v->name = Who(id);
+  v->name = o.name_ref < 0 ? WhoShown(id) : Who(id);  // no string: the card shows this text (a made character: its own name)
   v->hp = o.hp;
   v->max_hp = o.max_hp;
   v->icons = ShownStatuses(id, kStatusHoverPx, kHoverIcons);
@@ -4558,6 +4564,7 @@ void FillCards(HudView* v, uint32_t now) {
     HudCard card;
     card.id = id;
     card.bestiary = o.bestiary;
+    card.picture = chargen::CardPicture(engine::SpriteAnimId(id));
     card.name_ref = o.name_ref;
     card.name = Who(id);
     card.hp = o.hp;
@@ -5829,7 +5836,7 @@ int __cdecl LuaObjects(engine::LuaState* L) {
   } else if (src != -2) {
     objs.erase(std::remove_if(objs.begin(), objs.end(), [&](const engine::ObjectInfo& o) { return o.source != src; }), objs.end());
   }
-  for (const auto& o : objs) {
+  if (engine::LuaNumberArg(L, 2, 0) == 0) for (const auto& o : objs) {  // 1 = quiet
     std::string raw;
     for (int k = 0; k < 16; ++k) {
       char b[12];
@@ -6807,6 +6814,7 @@ int __cdecl LuaActors(engine::LuaState* L) {
   const auto party = engine::PartyIds();
   const bool have = !party.empty() && engine::GetSprite(party[0], &me);
   int n = 0;
+  std::string list;  // second value: "id,x,y;.."
   for (const auto& s : engine::AllSprites()) {
     if (have && s.area != me.area) continue;
     if (have && r > 0 && std::hypot(double(s.x - me.x), double(s.y - me.y)) > r) continue;
@@ -6815,9 +6823,11 @@ int __cdecl LuaActors(engine::LuaState* L) {
         engine::ScriptName(s.id).c_str(), s.ea, s.hp, s.x, s.y, ActionName(s.action).c_str(), s.alive ? "" : "dead ",
         c ? (c->r.side == Side::Hostile ? "fight:hostile" : "fight:party") : "");
     ++n;
+    list += std::to_string(s.id) + ',' + std::to_string(s.x) + ',' + std::to_string(s.y) + ';';
   }
   engine::LuaPushNumber(L, n);
-  return 1;
+  engine::LuaPushString(L, list.c_str());
+  return 2;
 }
 // PSTF_InDialog() -> 1 while a dialogue runs (a party banter holds the world: scenario tests step it closed).
 int __cdecl LuaInDialog(engine::LuaState* L) {
@@ -6899,7 +6909,7 @@ int __cdecl LuaAttached(engine::LuaState* L) {
   const int n = engine::AttachedLeft(id, &left);
   std::string t;
   for (int32_t v : left) t += " " + std::to_string(v);
-  Log("lua: PSTF_Attached(%X) -> %d:%s", static_cast<unsigned>(id), n, t.c_str());
+  if (engine::LuaNumberArg(L, 2, 0) == 0) Log("lua: PSTF_Attached(%X) -> %d:%s", static_cast<unsigned>(id), n, t.c_str());
   engine::LuaPushNumber(L, n);
   engine::LuaPushNumber(L, left.empty() ? 0 : left[0]);
   return 2;

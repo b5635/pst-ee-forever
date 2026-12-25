@@ -12,15 +12,25 @@
 #include "core/config.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/tick.h"
+#include "engine/hires_tiles.h"
+#include "engine/lua.h"
 #include "engine/menu.h"
+#include "engine/net_link.h"
 #include "engine/party.h"
+#include "engine/regions.h"
+#include "engine/story_travel.h"
 #include "engine/symbols.h"
+#include "engine/weapon_glow.h"
+#include "modules/dev/lua_bridge.h"
 #include "modules/mp/lobby_rows.h"
 #include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
 #include "modules/mp/mp_hud.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
+#include "modules/mp/story_rules.h"
+#include "modules/net/net_bus.h"
 
 namespace pstf::mp {
 namespace {
@@ -40,6 +50,16 @@ bool AllZero(uint32_t rva, size_t n) {
   for (size_t i = 0; i < n; ++i)
     if (p[i] != 0) return false;
   return true;
+}
+
+// Looking into a container stops the world of that PC alone: its creatures stand still for everybody while the other
+// PCs play on. With other players in the game the world goes on for all.
+using StopTimeFn = void(__fastcall*)(void* timer);
+StopTimeFn g_stop_time = nullptr;
+int g_kept_going = 0;
+void __fastcall ContainerStopTime(void* timer) {
+  if (!net::Online()) return g_stop_time(timer);
+  if (++g_kept_going <= 5) Log("mp: a container opened, the world goes on");
 }
 
 // A whole-function rewrite: the manifest head checked, then `n` bytes written.
@@ -120,10 +140,98 @@ std::string Transform(const std::string& ui) {
     for (const auto& d : e.done) Log("mp: UI.MENU: %s", d.c_str());
     for (const auto& d : e.skipped) Log("mp: UI.MENU: skipped %s", d.c_str());
   }
+  if (std::string d = FixDeathText(e.text); !d.empty()) e.text = std::move(d);
+  else Log("mp: UI.MENU: the game-over text was not found");
   const std::string t = AddPlayersButton(e.text);
   static bool said = false;
   if (!said) said = true, Log("mp: the Players button is %s", t.empty() ? "NOT on the options screen (no such screen)" : "on the options screen");
   return t.empty() ? e.text : t;
+}
+
+// PSTF_WeaponGlow([on]) -> "on=1 lit=N": other players' glowing weapons lit alone, not the whole body (engine/weapon_glow.h).
+int __cdecl LuaWeaponGlow(engine::LuaState* L) {
+  bool on = false;
+  uint64_t n = 0;
+  engine::WeaponGlow(static_cast<int>(engine::LuaNumberArg(L, 1, -1)), &on, &n);
+  engine::LuaPushString(L, ("on=" + std::to_string(on ? 1 : 0) + " lit=" + std::to_string(n)).c_str());
+  return 1;
+}
+
+// The story with guests (modules/mp/story_rules.h): companions go back to who played them, and the variables a special exit wrote
+// on the host's PC reach everybody by the engine's own SetGlobal.
+CompanionKeeper g_keeper;
+CutsceneTold g_cut_told;
+CutsceneHeard g_cut_heard;
+int g_taken = 0, g_given = 0;
+
+std::vector<std::pair<std::string, int>> g_tell;  // variables on their way
+
+void HeardCutscene(int32_t from, net::NetReader& r) {
+  const bool on = r.U8() != 0;
+  if (!r.Ok() || net::Role() != net::NetRole::Guest || !engine::StoryTravel().on) return;
+  Log("mp: story: player %d: cutscene %s", from, on ? "on" : "over");
+  g_cut_heard.Hear(on);
+}
+
+void StoryTick(uint64_t) {
+  if (net::Online()) {  // who may act: a guest left in, or out of, a cutscene shows here
+    static uint32_t mode = 0;
+    if (const uint32_t m = engine::InputMode(); m != mode) Log("mp: story: input mode %X -> %X", mode, m), mode = m;
+  }
+  for (auto& v : engine::TakeStoryVars())
+    if (net::Role() == net::NetRole::Host) g_tell.push_back(std::move(v));
+  if (net::Role() != net::NetRole::Host) {
+    if (net::Role() == net::NetRole::Alone) g_cut_heard = {};
+    if (const int to = g_cut_heard.Step(engine::InputMode()); to >= 0) {
+      Log("mp: story: this game had not %s the cutscene: done now", to ? "entered" : "left");
+      engine::SetCutscene(to == 1);
+    }
+    return g_tell.clear(), g_keeper.Clear(), void(g_cut_told = {});
+  }
+  if (!engine::StoryTravel().on) return;
+  static uint64_t last = 0;
+  const uint64_t now = GetTickCount64();
+  if (now - last < 66) return;  // about one world tick
+  last = now;
+  if (!g_tell.empty()) {  // one at a time: of several C:Eval in one tick only the first is run
+    const auto v = g_tell.front();
+    g_tell.erase(g_tell.begin());
+    const std::string bcs = "SetGlobal(\"" + v.first + "\",\"GLOBAL\"," + std::to_string(v.second) + ")";
+    Log("mp: story: %s = %d for everybody", v.first.c_str(), v.second);
+    engine::LuaDoString(("C:Eval(" + engine::LuaQuote(bcs) + ")").c_str());
+  }
+  if (const int cut = g_cut_told.Step(engine::CutsceneMode()); cut >= 0) {
+    Log("mp: story: cutscene %s for everybody", cut ? "on" : "over");
+    net::NetWriter w(net::NetMsg::Cutscene);
+    w.U8(static_cast<uint32_t>(cut));
+    net::Send(w.Bytes());
+  }
+  std::vector<CompanionKeeper::Member> party;
+  for (int i = 0; i < engine::Party().max; ++i) {
+    const int32_t id = engine::PartySlotId(i);
+    if (id != -1) party.push_back({engine::ScriptName(id), id, net::IdOf(id).player, i});
+  }
+  const auto o = g_keeper.Step(party, engine::NetLocalPlayer(), &engine::PlayerHere);
+  for (const int32_t id : o.take) {
+    ++g_taken;
+    Log("mp: story: %s left the party: the host's game runs it again", engine::ScriptName(id).c_str());
+    engine::TakeControl(id);
+  }
+  for (const auto& m : o.give) {
+    const bool ok = engine::GiveSlot(m.slot, m.player);
+    g_given += ok;
+    Log("mp: story: %s is back: slot %d %s player %d", m.name.c_str(), m.slot + 1, ok ? "goes to" : "could NOT go to", m.player);
+  }
+}
+
+// PSTF_StoryFix([on]) -> "on=1 in=1 sent=N arrived=N taken=N given=N waiting=N last=AREA|ENTRY" (0 = the engine's own way, for A/B).
+int __cdecl LuaStoryFix(engine::LuaState* L) {
+  if (const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1)); on >= 0) engine::StoryTravelOn(on != 0);
+  const auto& s = engine::StoryTravel();
+  engine::LuaPushString(L, ("on=" + std::to_string(s.on) + " in=" + std::to_string(s.in) + " sent=" + std::to_string(s.sent) + " arrived=" +
+                            std::to_string(s.arrived) + " taken=" + std::to_string(g_taken) + " given=" + std::to_string(g_given) +
+                            " waiting=" + std::to_string(g_keeper.Waiting()) + " last=" + s.last).c_str());
+  return 1;
 }
 
 }  // namespace
@@ -144,6 +252,18 @@ bool InstallMultiplayer(const IniMap& ini) {
   ok += SiteAndCave(sym::kRvaMpBarkQueue, kMpBarkQueueNew, sizeof(kMpBarkQueueNew), sym::kRvaMpCaveBark, kMpBarkCave,
                     sizeof(kMpBarkCave), "chat barks at once");
   Log("mp: %d of 4 engine fixes in (the area-change guard is engine/floater_owner)", ok);
+  engine::InstallWeaponGlow();
+  if (const sym::Symbol* s = Find(sym::kRvaContainerStopTime); s && CheckSymbol(*s))
+    g_stop_time = reinterpret_cast<StopTimeFn>(RedirectCall(*s, reinterpret_cast<void*>(&ContainerStopTime)));
+  Log("mp: opening a container %s", g_stop_time ? "no longer stops the world of one player" : "stops the world as before (the bytes differ)");
+  dev::AddLuaFunction("PSTF_WeaponGlow", &LuaWeaponGlow);
+  Log("mp: two games on this PC %s", engine::ShareEngineFiles() ? "can read the same file at once" : "may crash over a shared file (the bytes differ)");
+  if (engine::InstallStoryTravel() && AddTickHandler(&StoryTick, "mp story"))
+    Log("mp: special exits lead where they do alone, companions go back to who played them");
+  else
+    Log("mp: special exits and returning companions: as the engine has them (the bytes differ)");
+  net::On(net::NetMsg::Cutscene, &HeardCutscene);
+  dev::AddLuaFunction("PSTF_StoryFix", &LuaStoryFix);
 
   if (ReadAll(GameDir() + L"\\pst_forever\\mp\\mp_ui.menu", &g_ui) && !g_ui.empty()) {
     g_have_ui = true;

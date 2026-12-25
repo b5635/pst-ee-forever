@@ -4,11 +4,11 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.4.2 - 2026-12-25
 
 ### Added
 - **Companions' pictures beside their biography.** Open a character's Biography on the character screen and their
-  bestiary picture, the one the journal's bestiary shows for them, sits beside the window in a framed plate.
+  bestiary picture, the one the journal's bestiary shows for them, sits in the wheel left of the text, in a framed plate.
   `[menu] bio_picture`, on by default.
 
 ### Changed
@@ -18,11 +18,35 @@ New ini keys get their defaults the next time the game starts or the options win
 - **A blocking character guards against the blow.** Taking Block plays a quick half swing and back. When a character in
   the block stance is attacked, they start their own swing, stop half way and hold it until the block is over. A hit
   that gets through plays their pain as before.
+- **Up to 3 copies of the same sound can play together.** It was one, so hits and spells that landed together cut each
+  other's sound off. When a fourth starts, the oldest is cut. If you already have the mod, the options window offers you
+  the new setting once. `[sound] same_sound_copies`, 1 to 3.
 
 ### Fixed
 - **Characters no longer hop up a pixel after a walk.** With smooth motion on, the Nameless One and his companions were
   drawn a pixel past the spot they stopped on, and up to a second later they hopped back into place. A character that
   stops is now drawn exactly where the game has it.
+- **Multiplayer: Annah is no longer pale blue on the other player's screen.** Her daggers glow, and the other PC painted
+  that glow over all of her. Any weapon with a pulsing glow did this. Both players need this version.
+- **Multiplayer: a character you made shows its own name in fights**, not "party member 4".
+- **Multiplayer: everyone sees the spells now.** The game never told the other players about a cast, so they saw the damage and
+  nothing else. Missiles, clouds, shields and the big movie spells now show on every screen.
+- **Multiplayer: no more spinning wheel that never goes away.** On the other player's screen a green pinwheel could sit on
+  a caster for minutes.
+- **Multiplayer: glowing weapons and shields light up the floor for everyone**, and a creature held outside a fight shows it on
+  every screen.
+- **Multiplayer: looking into a container no longer freezes your game while the others play on.**
+- **Multiplayer: the story's special exits work.** With other players in the game, the Lady of Pain could not send you to her
+  maze: you came out at the exit's usual place. The maze, the way back out of it and the foundry after the sabotage now lead
+  where they do when you play alone, and the party that waits for you at the Fortress of Regrets is counted for everyone.
+- **Multiplayer: you get your companion back.** When the story sent a companion away and they joined again, the host ended up
+  playing them. They go back to the player who had them.
+- **Multiplayer: the Nameless One's death no longer locks the other players out.** He got up, but everyone except the host was
+  left without controls.
+- **Multiplayer: cutscenes hold everyone.** In a cutscene that began from a conversation, the other players could walk around.
+- **Multiplayer: the game-over box says what happened.** It showed random lines from the game's texts.
+- **Multiplayer: two copies of the game on one PC no longer crash** when both open the same HD area file.
+- **Characters you made have their own picture on the turn order cards.** They used to show the Nameless One's.
 
 ## v0.4.1 - 2026-12-24
 

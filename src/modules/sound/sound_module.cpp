@@ -141,11 +141,11 @@ void InstallSound(const IniMap& ini) {
     Log("sound: same_sound_once 0, copies of one sound play over each other");
   } else if (engine::InstallSameSoundCut()) {
     engine::SetSameSoundCut(true);
-    engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 1));
+    engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 3));
     RegisterLive("sound.same_sound_once", &LiveSameSound);
     RegisterLive("sound.same_sound_copies", &LiveSameCopies);
     Log("sound: a sound that starts again cuts its earlier copy once %d copies play (same_sound_once, "
-        "same_sound_copies=%d)", engine::SameSoundState().copies, IniInt(ini, "sound.same_sound_copies", 1));
+        "same_sound_copies=%d)", engine::SameSoundState().copies, IniInt(ini, "sound.same_sound_copies", 3));
   } else {
     Log("sound: AddSound differs from the manifest or OpenAL is missing; same_sound_once off");
   }

@@ -89,6 +89,10 @@ std::string ActorAreaRes(int32_t actor) {
   return Str(area + sym::kOffAreaWed, 8);
 }
 
+uint32_t InputMode() {
+  const uint64_t g = GameObject();
+  return g ? R<uint32_t>(g + sym::kOffGameCutscene) : 0;
+}
 bool CutsceneMode() {
   const uint64_t g = GameObject();
   return g && R<uint32_t>(g + sym::kOffGameCutscene) == sym::kCutsceneModeOn;

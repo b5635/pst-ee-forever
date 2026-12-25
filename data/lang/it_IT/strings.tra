@@ -64,6 +64,7 @@
 @change.keep = ~Tieni la mia~
 @change.told = ~PST Forever: un'impostazione consigliata è cambiata. Puoi adottarla o tenere la tua in Opzioni, PST Forever.~
 @change.highlight_keep = ~Di notte faceva brillare pelle chiara, ossa e metallo.~
+@change.same_sound_copies = ~Con una sola, colpi e incantesimi andati a segno insieme si tagliavano il suono a vicenda.~
 
 // ---- win
 @win.need_voice = ~I file vocali di PST Revoiced EE non sono nella tua cartella override, quindi per ora questo non fa nulla. Installa la mod, poi torna qui.~
@@ -988,7 +989,7 @@ Funziona anche senza altri giocatori, ma fa parte del test multigiocatore, che q
 64 sono più che sufficienti. 0 mantiene il limite del gioco. Ha effetto al prossimo avvio del gioco.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Suoni~
 @opt.sound.same_sound_once.title = ~Niente suoni sovrapposti~
-@opt.sound.same_sound_once.blurb = ~Quando lo stesso suono ricomincia, la copia ancora in corso viene tagliata. Una benedizione su tutto il gruppo o un incantesimo di fuoco sulla folla non ripete più lo stesso suono dieci volte su se stesso.~
+@opt.sound.same_sound_once.blurb = ~Solo poche copie dello stesso suono si sentono insieme, 3 se non cambi nulla. Quando ne parte un'altra, la più vecchia viene tagliata. Una benedizione su tutto il gruppo o un incantesimo di fuoco sulla folla non ripete più lo stesso suono dieci volte su se stesso.~
 @opt.sound.same_sound_once.details = ~Riguarda solo lo stesso identico file sonoro.
 
 - "Copie di un suono" lascia suonare insieme fino a 3 copie dello stesso suono. La più vecchia viene tagliata quando ne parte un'altra. 1 ne tiene una sola.
@@ -1016,7 +1017,7 @@ Funziona anche senza altri giocatori, ma fa parte del test multigiocatore, che q
 - Non compare con la barra dell'interfaccia per tablet, che lo ha già.
 - Spegnerlo qui lo nasconde subito. Accenderlo richiede un riavvio se era spento all'avvio del gioco.~
 @opt.menu.bio_picture.title = ~Immagine accanto alla biografia~
-@opt.menu.bio_picture.blurb = ~Apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario compare accanto alla finestra, in una cornice.~
+@opt.menu.bio_picture.blurb = ~Apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario compare accanto al testo, in una cornice.~
 @opt.menu.bio_picture.details = ~- È l'immagine che il bestiario del diario mostra per lui, quindi cambia quando cambia la sua.
 - Spegnerla qui la nasconde subito. Accenderla richiede un riavvio se era spenta all'avvio del gioco.~
 @opt.locks.container_colors.title = ~Contenitori vuoti: grigio e un'indicazione 'Vuoto'~
@@ -1309,7 +1310,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.voice.narration_bestiary = ~Nuove creature e compagni nel bestiario, e le loro voci quando si allungano.~
 @ini.voice.narration_delay_ms = ~Quanto aspetta una nuova voce prima di essere letta, in millisecondi (la riga "Diario aggiornato" del gioco viene prima).~
 @ini.sound.max_voices = ~Quanti suoni possono suonare insieme (da 1 a 240). Il limite del gioco è 12, e solo 8 dopo un viaggio sulla mappa del mondo; in uno scontro grande passi e colpi allora spariscono. 0 = originale. Richiede il riavvio del gioco.~
-@ini.sound.same_sound_once = ~Ogni suono si sente una volta sola alla volta: quando lo stesso file ricomincia, la copia ancora in corso viene tagliata. Un incantesimo che colpisce dieci creature è forte come uno che ne colpisce una. Suoni diversi si mescolano ancora, i sottofondi ripetuti non vengono toccati. 0 = originale (le copie si accumulano).~
+@ini.sound.same_sound_once = ~Limita quante copie dello stesso file sonoro si sentono insieme (same_sound_copies qui sotto): quando ne parte un'altra, la più vecchia viene tagliata. Un incantesimo che colpisce dieci creature non ripete più il suo suono dieci volte su se stesso. Suoni diversi si mescolano ancora, i sottofondi ripetuti non vengono toccati. 0 = originale (le copie si accumulano).~
 @ini.sound.same_sound_copies = ~Quante copie dello stesso file sonoro possono suonare insieme prima che la più vecchia venga tagliata (da 1 a 3). 1 = una alla volta; 2 o 3 conservano un po' dell'effetto di un incantesimo sulla folla. Conta solo con same_sound_once=1.~
 @ini.sound.listen_guard = ~Corregge un crash del gioco stesso: a ogni fotogramma cerca il punto da cui si sentono i suoni, e con la mappa aperta (o una visuale avvicinata al bordo inferiore) può leggere oltre la fine della mappa della nebbia di guerra dell'area. 0 = originale.~
 @ini.sound.cast_chants = ~Le creature cantilenano mentre lanciano, con le voci di lancio di Baldur's Gate II (suoni CHA_, forniti come override\PFCH*.WAV). Ogni incantesimo è associato a una scuola; cantano solo incantatori maschi e femmine, e il canto si ferma quando l'incantesimo parte o il lancio viene interrotto. I personaggi principali non cantano mai, e una creatura con battute di lancio proprie (Ravel, Trias) tiene quelle. 0 = originale (nessuno canta).~
@@ -1477,7 +1478,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.hires.preload_pages = ~Legge dal disco in background le immagini HD di un'area quando arrivi. La mappa mostra l'intera area in una volta, quindi senza questo la prima volta che la apri in un'area scatta mentre si caricano. 0 = si caricano la prima volta che vengono disegnate.~
 @ini.menu.title = ~Il menu principale dice "Torment Forever": FOREVER al posto di "Enhanced Edition" sulla targa del titolo. 0 = originale.~
 @ini.menu.reveal_button = ~Mostra dettagli: un piccolo pulsante con una lente sopra l'estremità destra della barra in basso (il pulsante dell'interfaccia per tablet). Un clic evidenzia contenitori, porte e oggetti come tenere premuto Tab, finché non clicchi di nuovo. 0 = nessun pulsante.~
-@ini.menu.bio_picture = ~Immagine della biografia: apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario (quella che mostra il bestiario del diario) compare accanto alla finestra, in una cornice. 0 = solo la finestra, come nel gioco.~
+@ini.menu.bio_picture = ~Immagine della biografia: apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario (quella che mostra il bestiario del diario) compare accanto al testo, in una cornice. 0 = solo la finestra, come nel gioco.~
 @ini.menu.ingame_options = ~Un pulsante PST Forever nella schermata delle opzioni del gioco (in partita) e nella lista Opzioni del menu principale. Apre un pannello dove puoi accendere e spegnere le funzioni di questa mod e cambiarne i numeri senza uscire dal gioco. La maggior parte delle modifiche vale subito; quelle segnate con * valgono al prossimo avvio del gioco. 0 = nessun pulsante.~
 @ini.text.world_size = ~I testi sopra il mondo (cliccare un punto informativo "?", gli altri testi fluttuanti del mondo: i messaggi DisplayText degli script, l'avviso di pausa, i testi di combattimento fluttuanti) mantengono la dimensione del testo del mondo del motore, che è più piccola dei dialoghi, del diario e dei menu in ogni posizione del cursore Dimensione carattere del gioco: il cursore scala entrambi, ma il testo del mondo usa la dimensione 10 mentre l'interfaccia usa la 14, quindi non coincidono mai. 1 = disegnarli alla dimensione dei testi dell'interfaccia, così un solo cursore va bene per tutto. 0 = spento: il testo del mondo mantiene la dimensione data dalle impostazioni dei caratteri del gioco.~
 @ini.text.language = ~La lingua dei testi propri di questa mod: entrambe le finestre delle opzioni, l'interfaccia a turni e i suoi messaggi, i pannelli del tiro e di lettura. auto = la lingua del gioco (il suo Baldur.lua) quando pst_forever\lang ha una traduzione per essa, l'inglese altrimenti. Un codice di lingua (de_DE, fr_FR, ru_RU, ...) ne sceglie una a mano. L'inglese è incluso. Vale al prossimo avvio del gioco o della finestra delle opzioni.~

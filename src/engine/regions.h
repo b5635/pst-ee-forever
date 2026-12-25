@@ -29,5 +29,6 @@ bool ContainerTrap(int32_t id, bool* trapped, bool* detected);
 std::string ActorAreaRes(int32_t actor);
 // CBaldurChitin::CutsceneModeActive.
 bool CutsceneMode();
+uint32_t InputMode();  // CInfGame +0xB558: 0x1016E cutscene, 0x182 / 0x502 dialogue, -1 play
 
 }  // namespace pstf::engine

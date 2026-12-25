@@ -623,8 +623,9 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts."},
       {"sound.same_sound_once", "audio", "No stacked sounds",
-       "When the same sound starts again, the copy still playing is cut. A blessing on the whole party or a fire spell "
-       "on a crowd no longer plays the same sound ten times over itself.",
+       "Only a few copies of the same sound play together, 3 unless you change it. When one more starts, the oldest is "
+       "cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over "
+       "itself.",
        Preview::None, "", Need::None, "", Rec::Default,
        {{"sound.same_sound_copies", "Copies of one sound", 1, 3, 1, ""}}, {},
        "This only looks at the exact same sound file.\n"
@@ -666,7 +667,7 @@ const std::vector<Feature>& RawFeatures() {
        "- Not shown with the tablet interface's own bar, which has it already.\n"
        "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
       {"menu.bio_picture", "game", "Picture beside the biography",
-       "Open a character's Biography on the character screen and their bestiary picture sits beside the window, in "
+       "Open a character's Biography on the character screen and their bestiary picture sits beside the text, in "
        "a framed plate.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
        "- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.\n"

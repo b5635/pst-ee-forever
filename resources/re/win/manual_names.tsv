@@ -382,3 +382,13 @@
 140315AE0	CScreenConnection::TimerAsynchronousUpdate(void)	3C2830
 140340EE0	CScreenMultiPlayer::TimerAsynchronousUpdate(void)	409020
 1402EB9B0	CInfGame::RenderAppearance(CPoint,int,CRect)	39C880
+1402B4B80	CVariableHash::GetKeyValue(CString,int)	347FD0
+140491FB0	CNetwork::GetPlayerID(int)	6658A0
+14048F160	CFile::Open(char const*,uint,CFileException *)	696460
+140125BF0	CAIGroup::GroupAction(CAIAction,int,CAIAction*)	5D7F00
+1403D52D0	CGameSprite::OnActionButton(CPoint const&)	549370
+1402E16C0	CInfGame::LeaveAreaNameMultiplayer(int,int,CString)	3A0E10
+140149570	CBaldurMessage::ObjectControlRequest(int)	160BF0
+140193BB0	CGameArea::GetEntryPoint(CString const&,CPoint &,short &)	1ACD60
+1402582D0	CPlanescape::PlanescapeLeaveAreaName(CGameSprite *,int,CString,CPoint,CString,CString,CString,CString*,CString*,uint *,int *)	5AAB00
+140246800	CMultiplayerSettings::SetCharacterControlledByPlayer(int,int,uchar,uchar)	2ACC00

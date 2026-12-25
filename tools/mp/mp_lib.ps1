@@ -100,7 +100,7 @@ function Restore-MpFiles {
   if (Test-Path "$r\Baldur.lua") { Move-Item -Force "$r\Baldur.lua" (Join-Path $Mp.host.Home 'Baldur.lua') }
 }
 
-function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both', [hashtable]$Ini = @{}, [int]$Width = 1024, [int]$Height = 768, [string]$Save = '') {
+function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both', [hashtable]$Ini = @{}, [int]$Width = 1024, [int]$Height = 768, [string]$Save = '', [hashtable]$Lua = @{}, [int]$Y = 40, [string[]]$Names = @('Hostess', 'Guest'), [string]$Session = 'pstf test') {
   if (Get-Process Torment -ErrorAction SilentlyContinue) { throw 'Torment is already running: close it first' }
   New-Item -ItemType Directory -Force $MpOut, "$MpOut\restore" | Out-Null
   Restore-MpFiles
@@ -108,7 +108,7 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
   $hostLua = Join-Path $Mp.host.Home 'Baldur.lua'
   Copy-Item $hostIni "$MpOut\restore\pst_forever.ini"
   Copy-Item $hostLua "$MpOut\restore\Baldur.lua"
-  $want = @{ 'mp.enabled' = '1'; 'party.enabled' = '1'; 'party.size' = '9' }
+  $want = @{ 'mp.enabled' = '1'; 'party.enabled' = '1'; 'party.size' = '9'; 'tbc.bg3_layout' = '1' }
   foreach ($k in $Ini.Keys) { $want[$k] = $Ini[$k] }
   $iniText = Edit-MpIni ([IO.File]::ReadAllText($hostIni)) $want
   $luaText = [IO.File]::ReadAllText($hostLua)
@@ -117,10 +117,11 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
     $w = $Mp[$who]
     if (-not (Test-Path -LiteralPath $w.Game)) { throw "no $($w.Game): New-MpSecond first" }
     [IO.File]::WriteAllText((Join-Path $w.Game 'pst_forever\pst_forever.ini'), $iniText, $MpUtf8)
-    $o = @{ 'Window/Full Screen' = '0'; 'Window/w' = "$Width"; 'Window/h' = "$Height"; 'Window/x' = "$($w.X)"; 'Window/y' = '40'
-            'Multiplayer/Player Name' = $(if ($who -eq 'host') { 'Hostess' } else { 'Guest' })
-            'Multiplayer/Session Name' = 'pstf test'; 'Multiplayer/Session Password' = ''; 'Multiplayer/TCP/IP Address' = '127.0.0.1' }
+    $o = @{ 'Window/Full Screen' = '0'; 'Window/w' = "$Width"; 'Window/h' = "$Height"; 'Window/x' = "$($w.X)"; 'Window/y' = "$Y"
+            'Multiplayer/Player Name' = $(if ($who -eq 'host') { $Names[0] } else { $Names[1] })
+            'Multiplayer/Session Name' = $Session; 'Multiplayer/Session Password' = ''; 'Multiplayer/TCP/IP Address' = '127.0.0.1' }
     if ($Save) { $o['Game Options/Last Save PST'] = $Save }
+    foreach ($k in $Lua.Keys) { $o[$k] = $Lua[$k] }
     [IO.File]::WriteAllText((Join-Path $w.Home 'Baldur.lua'), (Edit-MpLua $luaText $o), $MpUtf8)
     $w.Cmd = Join-Path $MpOut "cmd_$who"
     New-Item -ItemType Directory -Force $w.Cmd | Out-Null

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SPDX-FileCopyrightText: 2026 Contributors to the GemRB project <https://gemrb.org> (shader math, LightFS)
+#include "modules/net/spell_sync.h"
 #include "modules/lighting/lighting_module.h"
 
 #include <windows.h>
@@ -1487,7 +1488,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
         ++g_hand_lights;
       }
     if (!g_set.buff_lights) continue;
-    for (const engine::ColorEffectView& e : engine::ColorEffects(sp.id)) {
+    for (const engine::ColorEffectView& e : net::ColorsOf(sp.id)) {
       const BuffLightShape shape = BuffLightFor(e.timing, g_set.weapon_glow_radius, g_set.weapon_glow_gain);
       if (shape.gain <= 0.0f) continue;
       double first = t;

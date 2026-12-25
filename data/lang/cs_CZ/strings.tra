@@ -64,6 +64,7 @@
 @change.keep = ~Nechat moje~
 @change.told = ~PST Forever: změnilo se doporučené nastavení. V Možnostech, PST Forever ho můžete přijmout, nebo si nechat své.~
 @change.highlight_keep = ~Světlá kůže, kosti a kov se kvůli němu v noci leskly.~
+@change.same_sound_copies = ~Jen s jednou se zvuky zásahů a kouzel, které dopadly zároveň, navzájem utínaly.~
 
 // ---- win
 @win.need_voice = ~Hlasové soubory PST Revoiced EE nebyly ve složce override nalezeny, takže tohle zatím nic nedělá. Nainstalujte mód a vraťte se.~
@@ -988,7 +989,7 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 64 bohatě stačí. 0 ponechá limit hry. Platí při příštím spuštění hry.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Zvuků~
 @opt.sound.same_sound_once.title = ~Žádné vrstvené zvuky~
-@opt.sound.same_sound_once.blurb = ~Když stejný zvuk začne znovu, ještě hrající kopie se utne. Požehnání celé družině nebo ohnivé kouzlo na dav už nehraje stejný zvuk desetkrát přes sebe.~
+@opt.sound.same_sound_once.blurb = ~Spolu hraje jen pár kopií stejného zvuku, 3, pokud to nezměníš. Když začne další, nejstarší se utne. Požehnání celé družině nebo ohnivé kouzlo na dav už nehraje stejný zvuk desetkrát přes sebe.~
 @opt.sound.same_sound_once.details = ~Týká se to jen přesně stejného zvukového souboru.
 
 - "Kopie jednoho zvuku" dovolí hrát spolu až 3 kopiím stejného zvuku. Nejstarší se utne, když začne další. 1 nechá jen jednu.
@@ -1016,7 +1017,7 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 - Neukazuje se s lištou tabletového rozhraní, která ho už má.
 - Vypnutí zde ho ihned skryje. Zapnutí vyžaduje restart, pokud bylo při spuštění hry vypnuté.~
 @opt.menu.bio_picture.title = ~Obrázek vedle životopisu~
-@opt.menu.bio_picture.blurb = ~Otevřete životopis postavy na obrazovce postavy a vedle okna se objeví její obrázek z bestiáře, v rámečku.~
+@opt.menu.bio_picture.blurb = ~Otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře, v rámečku.~
 @opt.menu.bio_picture.details = ~- Je to obrázek, který pro ni ukazuje bestiář v deníku, takže se mění, když se změní ten její.
 - Vypnutí zde ho hned skryje. Zapnutí vyžaduje restart, pokud byl při spuštění hry vypnutý.~
 @opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
@@ -1309,7 +1310,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.voice.narration_bestiary = ~Noví tvorové a společníci v bestiáři a jejich záznamy, když se rozrostou.~
 @ini.voice.narration_delay_ms = ~Jak dlouho nový záznam čeká, než se přečte, v milisekundách (nejdřív přijde řádek hry „Deník aktualizován“).~
 @ini.sound.max_voices = ~Kolik zvuků může hrát zároveň (1 až 240). Limit samotné hry je 12 a po cestě po mapě světa jen 8; ve velkém boji pak mizí kroky a zásahy. 0 = původní. Vyžaduje restart hry.~
-@ini.sound.same_sound_once = ~Každý zvuk hraje jen jednou najednou: když stejný soubor začne znovu, ještě hrající kopie se utne. Kouzlo, které zasáhne deset tvorů, je pak stejně hlasité jako to, které zasáhne jednoho. Různé zvuky se dál míchají, opakované zvuky pozadí zůstanou. 0 = původní (kopie se vrství).~
+@ini.sound.same_sound_once = ~Omezuje, kolik kopií stejného zvukového souboru hraje spolu (same_sound_copies níže): když začne další, nejstarší se utne. Kouzlo, které zasáhne deset tvorů, už nehraje svůj zvuk desetkrát přes sebe. Různé zvuky se dál míchají, opakované zvuky pozadí zůstanou. 0 = původní (kopie se vrství).~
 @ini.sound.same_sound_copies = ~Kolik kopií stejného zvukového souboru smí hrát spolu, než se nejstarší utne (1 až 3). 1 = jedna najednou; 2 nebo 3 nechají trochu síly kouzla na dav. Platí jen se same_sound_once=1.~
 @ini.sound.listen_guard = ~Opravuje pád samotné hry: v každém snímku hledá místo, odkud jsou slyšet zvuky, a s otevřenou mapou (nebo pohledem přiblíženým u spodního okraje) může číst za koncem mapy mlhy války oblasti. 0 = původní.~
 @ini.sound.cast_chants = ~Tvorové při sesílání zaříkávají hlasy z Baldur's Gate II (zvuky CHA_, dodané jako override\PFCH*.WAV). Každé kouzlo je přiřazeno ke škole; zaříkávají jen sesilatelé mužského a ženského pohlaví a zaříkávání skončí, když kouzlo zapůsobí nebo je sesílání přerušeno. Hlavní postavy nikdy nezaříkávají a tvor s vlastními replikami při sesílání (Ravel, Trias) si je ponechá. 0 = původní (nikdo nezaříkává).~
@@ -1477,7 +1478,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.hires.preload_pages = ~Při příchodu načíst z disku na pozadí HD obrázky oblasti. Mapa ukazuje celou oblast najednou, takže bez toho se při prvním otevření v oblasti zasekává, dokud se načítají. 0 = načtou se při prvním vykreslení.~
 @ini.menu.title = ~Hlavní nabídka říká „Torment Forever“: FOREVER místo „Enhanced Edition“ na tabulce s názvem. 0 = původní.~
 @ini.menu.reveal_button = ~Zobrazit podrobnosti: malé tlačítko s lupou nad pravým koncem spodní lišty (tlačítko tabletového rozhraní). Jedno kliknutí zvýrazní kontejnery, dveře a předměty jako držení Tab, dokud nekliknete znovu. 0 = bez tlačítka.~
-@ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle okna se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
+@ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.ingame_options = ~Tlačítko PST Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
 @ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~

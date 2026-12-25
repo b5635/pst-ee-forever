@@ -179,6 +179,28 @@ the code that picks them.
 block of 16 numbers), a face in `chargen_rules.h` and a row in `data/chargen/races.tsv`. A model from somewhere else needs its own
 `bake.py`: everything after that only reads `mesh_*.npz` and `clips.npz`.
 
+## The turn order card pictures
+
+The turn order cards show a knees-up picture of each hero: `PFTCAMA`, `ASS`, `BAR`, `DRU`, `NEC`, `PAL`, `SOR`, `WAR`. They are the same kind of
+file as the game's bestiary pictures, MOS V2 at 316 x 492, each with its own page (`MOS9860.PVRZ` to `MOS9867.PVRZ`). The PNGs are in
+`data/chargen/heroes/cards`. These are only for the cards, so don't use them in the bestiary or on the biography screen.
+
+```
+bash tools/cards.sh            # all eight, about a minute and a half; or cards.sh druid paladin
+```
+
+It needs Diablo II Resurrected installed (`casc.py` reads the crypt's pieces straight from it, no CascView) and `work/CLASS/F_hi.blend` from
+step 3. It also writes `D:\d2r-classes\cards\sheet.png`, which shows ours beside the companions' pictures at full and at card size. Look at
+that after a change, because the small size is the one the player sees.
+
+- `cardpose.py`: which moment of which Diablo clip a hero stands in, and what they hold. `--try CLASS CLIP:TIME` bakes a trial.
+- `card.py`: the crypt, the lights, and per hero the turn, the place in the frame (`see` = how much of them shows, `over` = room over the head;
+  heads sit as close to the top edge as the companions') and the object behind them.
+- `cards.py`: colours, the soft black frame, the game files.
+
+The model for all of it is how the companions look in the bestiary: Annah, Dak'kon, Vhailor and the Nameless One stand mostly at ease, in one
+hard white light, with teal stone on the left, rust colours low down and black on the right.
+
 ## Testing with weapons
 
 New characters start with nothing. `[dev] starting_gear=1` gives them one of each weapon their class can use, and the hero tests

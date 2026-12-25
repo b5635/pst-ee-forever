@@ -63,3 +63,25 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 - Look at frames of each cast before naming a segment: Fiery Rain drops columns of light long after its first flame, which
   are easy to take for the next spell.
 - If `record.ps1` says `no audio sync`, record that clip again: its `.events.txt` is the old run's.
+
+## Multiplayer / character maker video (16:9, not a Short)
+
+`tools\showcase\mp_director.ps1` (run it in the background), command files sent with `bash tools/showcase/mp_cmd.sh`, scenes in
+`mp_scene_creator.ps1` and `mp_scene_split.ps1` (the side-by-side play), cut by `python -I tools/showcase/make_mpvid.py` ->
+`build\rec\mpvid\multiplayer.mp4` (1920x1080 60 fps, about 2:30, no captions, one end card with the music credit).
+Needs `New-MpSecond` and a deploy.
+
+- **Only the game on screen may be heard.** The loopback records the speakers, so two games = double sound. Both windows sit
+  at the same place; `Show-Game host|client` puts one on top and mutes the other in the Windows mixer (`tools\app_mute.cs`).
+  To switch player: mute the one being left, then show the next. Windows remembers a mute per program: `Stop-Games` unmutes.
+- Game music volume 0 while recording (the cut lays its own track over the game's sound).
+- Portraits on the left (`tbc.bg3_layout=1`) in all footage, unless asked otherwise.
+- HD art off for this video: the new characters have no HD art yet.
+- The window is 1920x1080 at 320,180 on a 2560x1440 screen; ffmpeg grabs just that rectangle (`draw_mouse=0`: the engine
+  draws its own cursor).
+- In director command files don't use `$root`: PowerShell ignores case, so it overwrites the director's `$Root`.
+- Film in the Lower Ward (save 000700088), not the Hive.
+- Show proof of play side by side (both windows 1280x960, one take 2560x960), with the guest playing the character they made.
+  No roll clip and no staged chat.
+- For side by side: mouse scroll speed 0 and `smooth.edge_scroll=0` (one mouse over two windows scrolls the other away),
+  `voice.narration=0` (bestiary popup over the picture).

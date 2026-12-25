@@ -52,6 +52,7 @@ change.use	57a64561af08
 change.keep	0335c8332517
 change.told	857cb8d340fb
 change.highlight_keep	2811d5198937
+change.same_sound_copies	70fd07c8fc85
 win.need_voice	3c6d8ad0c02a
 win.need_lighting	0ada1edfa37c
 win.need_hd	70b851073fd7
@@ -672,7 +673,7 @@ opt.sound.max_voices.blurb	eb040177ae99
 opt.sound.max_voices.details	6f24bc0b133c
 opt.sound.max_voices.tune.sound.max_voices	6f305c4b1874
 opt.sound.same_sound_once.title	be38ae9e1496
-opt.sound.same_sound_once.blurb	4cac35871102
+opt.sound.same_sound_once.blurb	e8cc5f231432
 opt.sound.same_sound_once.details	98abcb60dc06
 opt.sound.same_sound_once.tune.sound.same_sound_copies	e15633ca5dfc
 opt.action_wasd.title	e7077a033e1d
@@ -688,7 +689,7 @@ opt.menu.reveal_button.title	206bc5d5198c
 opt.menu.reveal_button.blurb	02e36c6484c0
 opt.menu.reveal_button.details	9ea733180ebb
 opt.menu.bio_picture.title	abec22e772a7
-opt.menu.bio_picture.blurb	ba50416905e2
+opt.menu.bio_picture.blurb	ddfc5412d9f9
 opt.menu.bio_picture.details	39e5ec841ac1
 opt.locks.container_colors.title	183b4ba8adf0
 opt.locks.container_colors.blurb	e708bc25899f
@@ -957,7 +958,7 @@ ini.voice.narration_journal	c1b2106f3158
 ini.voice.narration_bestiary	66f464bb38ad
 ini.voice.narration_delay_ms	5fbce58f8efe
 ini.sound.max_voices	2b75c63a05e2
-ini.sound.same_sound_once	6918c451c82f
+ini.sound.same_sound_once	5a647eec0d10
 ini.sound.same_sound_copies	89701eaf38c3
 ini.sound.listen_guard	270bee51098d
 ini.sound.cast_chants	3b4f25d7c431
@@ -1125,7 +1126,7 @@ ini.hires.preload_effects	9f90521d8ba1
 ini.hires.preload_pages	e5d6bc6acc5e
 ini.menu.title	7ebae2113d1c
 ini.menu.reveal_button	5546f6811d4a
-ini.menu.bio_picture	abd48078cb3e
+ini.menu.bio_picture	cc6eef71e050
 ini.menu.ingame_options	13ca4838d4ba
 ini.text.world_size	67aa747f4f5e
 ini.text.language	30cf12d346ec

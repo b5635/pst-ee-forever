@@ -7,17 +7,21 @@ extern "C" {
 #include "lua.h"
 #include "lualib.h"
 }
+#include <cstring>
 #include <fstream>
 #include <sstream>
 
 #include "engine/symbols.h"
+#include "engine/weapon_glow.h"
 #include "mini_test.h"
+#include "modules/net/spell_sync.h"
 #include "modules/mp/lobby_rows.h"
 #include "modules/mp/mp_bark.h"
 #include "modules/mp/mp_home.h"
 #include "modules/mp/mp_hud.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/mp/mp_patches.h"
+#include "modules/mp/story_rules.h"
 
 using namespace pstf;
 
@@ -110,6 +114,16 @@ TEST_CASE("mp patches: sizes and jump targets are PassCoop's") {
   CHECK(sym::kRvaMpCaveColors + n + mp::ReadRel32(&mp::kMpAnimColorsCave[n - 5]) == sym::kRvaMpAnimColorsSite + 19);
 }
 
+TEST_CASE("mp: a weapon's glow is marked in the colour list, in place of mov edx,1") {
+  CHECK(sizeof(engine::kWeaponGlowMarkNew) == sizeof(sym::kWeaponGlowMarkBytes));
+  const uint8_t want[] = {0xB2, 0x01, 0x40, 0xB5, 0xFE};  // mov dl,1; mov bpl,0FEh
+  for (size_t i = 0; i < sizeof(want); ++i) CHECK(engine::kWeaponGlowMarkNew[i] == want[i]);
+  CHECK(engine::IsWeaponGlow(engine::kWeaponGlowMarkNew[4]));
+  for (int g = 0; g <= 0x60; g += 0x10)  // the ranges items and spells really use, Annah's daggers' 0x86 and "all"
+    for (int loc = 0; loc < 7; ++loc) CHECK(!engine::IsWeaponGlow(static_cast<uint8_t>(g + loc)));
+  CHECK(!engine::IsWeaponGlow(0x86) && !engine::IsWeaponGlow(0xFF));
+}
+
 TEST_CASE("mp menu: after Forever's dialogue rolls renamed the reply click, the vote edit still lands") {
   std::string ui = PstUi();
   const std::string from = "worldScreen:OnDialogReplyClick(", to = "pstfDlgReplyClick(";
@@ -197,4 +211,119 @@ TEST_CASE("mp hud: the chat bar stays on the screen and its place is kept") {
   const bool ok = luaL_dostring(L, code.c_str()) == LUA_OK;
   CHECK_MSG(ok, ok ? "" : lua_tostring(L, -1));
   lua_close(L);
+}
+
+TEST_CASE("mp spells: a cast, a picture and its end travel whole") {
+  net::NetCast c;
+  c.number = 7, c.caster = {2, 65601}, c.target = {1, 131}, c.projectile = 176, c.multi = 2207, c.level = 9, c.x = 1822, c.y = -3, c.height = 45;
+  net::NetReader r(c.Pack());
+  net::NetCast d;
+  CHECK(r.type == net::NetMsg::Cast && d.Read(r) && d.number == 7 && d.caster == c.caster && d.target == c.target);
+  CHECK(d.projectile == 176 && d.multi == 2207 && d.level == 9 && d.x == 1822 && d.y == -3 && d.height == 45);
+  net::NetPicture p;
+  p.number = 8, p.target = {1, 131}, p.source = {2, 65601}, p.left = -4, p.kind = 14, p.ty = 99, p.again = true;
+  for (int i = 0; i < 48; ++i) p.item[i] = static_cast<uint8_t>(i * 5);
+  net::NetReader rp(p.Pack());
+  net::NetPicture q;
+  CHECK(rp.type == net::NetMsg::Picture && q.Read(rp) && q.number == 8 && q.again && q.source == p.source && q.left == -4 && q.kind == 14 && q.ty == 99);
+  CHECK(std::memcmp(p.item, q.item, 48) == 0);
+  net::NetReader cut(p.Pack().substr(0, 60));
+  CHECK(!q.Read(cut));
+  net::NetPictureEnd e;
+  e.number = 8;
+  net::NetReader re(e.Pack());
+  net::NetPictureEnd g;
+  CHECK(re.type == net::NetMsg::PictureEnd && g.Read(re) && g.number == 8);
+}
+
+TEST_CASE("mp: colour effects arrive whole, never more than the packet holds") {
+  net::NetColors c;
+  c.id = {2, 77};
+  c.list = {{9, 0x40A0FF00u, 0x1E0005u, 2}, {61, 0xFF000000u, 0, 4096}};
+  net::NetReader r(c.Pack());
+  net::NetColors d;
+  CHECK(r.type == net::NetMsg::Colors && d.Read(r) && d.id == c.id && d.list == c.list);
+  c.list.assign(40, {8, 1, 2, 3});
+  net::NetReader many(c.Pack());
+  CHECK(d.Read(many) && d.list.size() == net::NetColors::kMost);
+  c.list.clear();
+  net::NetReader none(c.Pack());
+  CHECK(d.Read(none) && d.list.empty());
+}
+
+TEST_CASE("mp hud: the game-over box shows the engine's reason, not Baldur's Gate's text numbers") {
+  const std::string ui = "x = Infinity_FetchString(19377)\nfunction worldDeathText()\nif h then return Infinity_FetchString(19377)\nelse return "
+                         "Infinity_FetchString(11331) end\nend\nfunction worldDeathQuitText()\nend\n";
+  const std::string t = mp::FixDeathText(ui);
+  CHECK(Has(t, "x = Infinity_FetchString(19377)\n") && !Has(t, "11331") && t.find("19377") == t.rfind("19377"));
+  CHECK(Has(t, "return (worldDeathStr == 0xffffffff and '' or Infinity_FetchString(worldDeathStr))\nelse"));
+  CHECK(mp::FixDeathText("function worldDeathText()\nend\n").empty() && mp::FixDeathText(t).empty());
+}
+
+TEST_CASE("mp story: a special exit's destination travels in the area text") {
+  mp::Dest d;
+  CHECK(mp::PackDest({"AR1900", "mazeentr"}) == "AR1900|mazeentr");
+  CHECK(mp::ParseDest("AR1900|mazeentr", &d) && d.area == "AR1900" && d.entry == "mazeentr" && !d.point);
+  const mp::Dest maze{"AR0400", mp::kMazePoint, true, 812, 1430};
+  CHECK(mp::ParseDest(mp::PackDest(maze), &d) && d.point && d.x == 812 && d.y == 1430 && d.area == "AR0400");
+  for (const char* bad : {"", "AR0300", "AR0300|", "|x", "AR0300|a|1", "AR0300|a|1|2|3", "AR03000000|a"}) CHECK(!mp::ParseDest(bad, &d));
+}
+
+TEST_CASE("mp story: the host says once that a cutscene is on, and once that it stays off") {
+  using C = mp::CutsceneTold;
+  C c;
+  const auto run = [&](bool on, int n) { std::string said; while (n--) if (const int s = c.Step(on); s >= 0) said += char('0' + s); return said; };
+  CHECK(run(false, 50) == "");  // none ran
+  CHECK(run(true, C::kOn - 1) == "" && run(true, 50) == "1");
+  CHECK(run(false, C::kQuiet - 1) == "" && run(true, 20) == "1");  // the next one began in between: no "off", "on" again
+  CHECK(run(false, C::kQuiet) == "0" && run(false, 50) == "" && run(true, 5) == "1");
+}
+
+TEST_CASE("mp story: a guest follows the host's cutscene") {
+  constexpr uint32_t play = mp::kModePlay, cut = mp::kModeCutscene, talk = 0x182;
+  mp::CutsceneHeard g;
+  CHECK(g.Step(play) == -1);
+  g.Hear(true);
+  CHECK(g.Step(talk) == -1 && g.Step(talk) == -1 && g.Step(play) == 1 && g.Step(play) == -1);  // waits for the talk, once
+  g.Hear(true);
+  CHECK(g.Step(cut) == -1 && g.Step(play) == -1);  // the engine did it, and its own end is not undone
+  g.Hear(false);
+  CHECK(g.Step(cut) == 0 && g.Step(cut) == -1);
+  g.Hear(true), g.Hear(false);
+  CHECK(g.Step(play) == -1);  // over before the talk closed
+  g.Hear(false);
+  CHECK(g.Step(talk) == -1 && g.Step(cut) == -1);
+}
+
+TEST_CASE("mp story: a companion goes back to the guest who played it") {
+  using K = mp::CompanionKeeper;
+  static bool here;
+  here = true;
+  const auto is_here = [](int32_t) { return here; };
+  const K::Member tno{"NAMELESS", 10, 1, 0}, dakkon{"Dakkon", 11, 2, 1}, morte{"Morte", 12, 1, 2};
+  K k;
+  CHECK(k.Step({tno, dakkon, morte}, 1, is_here).take.empty());
+  auto o = k.Step({tno, morte}, 1, is_here);
+  CHECK(o.take == std::vector<int32_t>{11} && o.give.empty() && k.Waiting() == 1);
+  CHECK(k.Step({}, 1, is_here).take.empty() && k.Waiting() == 1);  // a load in between
+  K::Member back{"Dakkon", 77, 1, 2};  // another object, another slot, the host's
+  for (int i = 1; i < K::kSettle; ++i) CHECK(k.Step({tno, morte, back}, 1, is_here).give.empty());
+  here = false;  // the guest is gone: it waits
+  CHECK(k.Step({tno, morte, back}, 1, is_here).give.empty() && k.Waiting() == 1);
+  here = true;
+  o = k.Step({tno, morte, back}, 1, is_here);
+  CHECK(o.give.size() == 1 && o.give[0].player == 2 && o.give[0].slot == 2 && o.give[0].id == 77 && k.Waiting() == 0);
+  CHECK(k.Step({tno, back}, 1, is_here).take.empty());  // the host's own companion leaves: nothing to remember
+  CHECK(k.Waiting() == 0);
+}
+
+TEST_CASE("mp spells: no copy outlives its original") {
+  net::CopyClock c;
+  c.heard = 1000;
+  CHECK(c.At(1000) == net::CopyDo::Keep && c.At(1000 + 3 * net::kRepeatMs) == net::CopyDo::Keep);
+  CHECK(c.At(1000 + net::kSilentMs) == net::CopyDo::Remove);  // its player is gone or the end got lost
+  c.ended = 2000;
+  CHECK(c.At(2001) == net::CopyDo::FadeOut && c.At(2000 + net::kPictureGraceMs) == net::CopyDo::Remove);
+  c.cast = true;
+  CHECK(c.At(2000 + net::kPictureGraceMs) == net::CopyDo::FadeOut && c.At(2000 + net::kCastGraceMs) == net::CopyDo::Remove);
 }

@@ -119,6 +119,9 @@ add_library(pst_forever SHARED
   src/engine/game_options.cpp
   src/engine/key_scroll.cpp
   src/engine/floater_owner.cpp
+  src/engine/weapon_glow.cpp
+  src/engine/story_travel.cpp
+  src/engine/far_spells.cpp
   src/engine/portraits.cpp
   src/modules/smooth/smooth_module.cpp
   src/modules/tbc/tbc_module.cpp
@@ -147,6 +150,7 @@ add_library(pst_forever SHARED
   src/engine/own_text.cpp
   src/engine/net_link.cpp
   src/modules/net/net_bus.cpp
+  src/modules/net/spell_sync.cpp
   src/modules/chargen/chargen_module.cpp
   src/modules/statusfx/statusfx_module.cpp
   src/engine/cinematic.cpp

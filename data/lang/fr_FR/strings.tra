@@ -64,6 +64,7 @@
 @change.keep = ~Garder le mien~
 @change.told = ~PST Forever : un réglage recommandé a changé. Vous pouvez l'adopter ou garder le vôtre dans Options, PST Forever.~
 @change.highlight_keep = ~Il faisait briller la peau claire, les os et le métal la nuit.~
+@change.same_sound_copies = ~Avec une seule, les coups et les sorts simultanés se coupaient le son les uns aux autres.~
 
 // ---- win
 @win.need_voice = ~Les fichiers de voix de PST Revoiced EE sont introuvables dans votre dossier override, donc ceci ne fait encore rien. Installez le mod, puis revenez.~
@@ -988,7 +989,7 @@ Cela marche aussi sans autres joueurs, mais fait partie du test multijoueur, qui
 64, c'est largement assez. 0 garde la limite du jeu. Prend effet au prochain lancement du jeu.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Sons~
 @opt.sound.same_sound_once.title = ~Pas de sons empilés~
-@opt.sound.same_sound_once.blurb = ~Quand le même son recommence, la copie encore en cours est coupée. Une bénédiction sur tout le groupe ou un sort de feu sur une foule ne joue plus dix fois le même son par-dessus lui-même.~
+@opt.sound.same_sound_once.blurb = ~Seules quelques copies du même son jouent ensemble, 3 par défaut. Quand une autre commence, la plus ancienne est coupée. Une bénédiction sur tout le groupe ou un sort de feu sur une foule ne joue plus dix fois le même son par-dessus lui-même.~
 @opt.sound.same_sound_once.details = ~Ceci ne concerne que le même fichier son exactement.
 
 - « Copies d'un même son » laisse jusqu'à 3 copies du même son jouer ensemble. La plus ancienne est coupée quand une autre commence. 1 n'en garde qu'une.
@@ -1016,7 +1017,7 @@ Cela marche aussi sans autres joueurs, mais fait partie du test multijoueur, qui
 - Pas affiché avec la barre de l'interface tablette, qui l'a déjà.
 - Le désactiver ici le cache immédiatement. L'activer demande un redémarrage s'il était désactivé au lancement du jeu.~
 @opt.menu.bio_picture.title = ~Image à côté de la biographie~
-@opt.menu.bio_picture.blurb = ~Ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire s'affiche à côté de la fenêtre, dans un cadre.~
+@opt.menu.bio_picture.blurb = ~Ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire s'affiche à côté du texte, dans un cadre.~
 @opt.menu.bio_picture.details = ~- C'est l'image que le bestiaire du journal montre pour lui, elle change donc quand la sienne change.
 - La désactiver ici la cache aussitôt. L'activer demande un redémarrage si elle était désactivée au lancement du jeu.~
 @opt.locks.container_colors.title = ~Contenants vides : gris et une indication « Vide »~
@@ -1309,7 +1310,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.voice.narration_bestiary = ~Nouvelles créatures et nouveaux compagnons dans le bestiaire, et leurs entrées quand elles s'allongent.~
 @ini.voice.narration_delay_ms = ~Combien de temps une nouvelle entrée attend avant d'être lue, en millisecondes (la ligne « Journal mis à jour » du jeu vient d'abord).~
 @ini.sound.max_voices = ~Combien de sons peuvent jouer en même temps (1 à 240). La limite du jeu est 12, et seulement 8 une fois que vous avez voyagé sur la carte du monde ; dans un grand combat, des pas et des coups disparaissent alors. 0 = original. Nécessite un redémarrage du jeu.~
-@ini.sound.same_sound_once = ~Chaque son ne joue qu'une fois à la fois : quand le même fichier son recommence, la copie encore en cours est coupée. Un sort qui touche dix créatures est alors aussi fort qu'un sort qui en touche une. Les sons différents se mélangent toujours, les sons de fond en boucle ne sont pas touchés. 0 = original (les copies s'empilent).~
+@ini.sound.same_sound_once = ~Limite le nombre de copies du même fichier son qui jouent ensemble (same_sound_copies ci-dessous) : quand une autre commence, la plus ancienne est coupée. Un sort qui touche dix créatures ne joue plus dix fois son bruit par-dessus lui-même. Les sons différents se mélangent toujours, les sons de fond en boucle ne sont pas touchés. 0 = original (les copies s'empilent).~
 @ini.sound.same_sound_copies = ~Combien de copies du même fichier son peuvent jouer ensemble avant que la plus ancienne soit coupée (1 à 3). 1 = une seule à la fois ; 2 ou 3 gardent un peu de l'ampleur d'un sort lancé sur une foule. Ne compte qu'avec same_sound_once=1.~
 @ini.sound.listen_guard = ~Corrige un plantage du jeu lui-même : à chaque image, il cherche l'endroit d'où les sons sont entendus, et carte ouverte (ou vue zoomée sur le bord inférieur), il peut lire au-delà de la fin de la carte du brouillard de guerre de la zone. 0 = original.~
 @ini.sound.cast_chants = ~Les créatures psalmodient en lançant un sort, avec les voix d'incantation de Baldur's Gate II (sons CHA_, fournis sous override\PFCH*.WAV). Chaque sort est associé à une école ; seuls les lanceurs masculins et féminins psalmodient, et l'incantation s'arrête quand le sort part ou que le lancement est interrompu. Les personnages principaux ne psalmodient jamais, et une créature qui a ses propres répliques d'incantation (Ravel, Trias) les garde. 0 = original (personne ne psalmodie).~
@@ -1477,7 +1478,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.hires.preload_pages = ~Lire en arrière-plan les images HD d'une zone depuis le disque à votre arrivée. La carte montre toute la zone à la fois, donc sans ceci, la première fois que vous l'ouvrez dans une zone, elle saccade pendant qu'elles se chargent. 0 = elles se chargent au premier affichage.~
 @ini.menu.title = ~Le menu principal dit « Torment Forever » : FOREVER à la place de « Enhanced Edition » sur la plaque du titre. 0 = original.~
 @ini.menu.reveal_button = ~Révéler les détails : un petit bouton loupe au-dessus de l'extrémité droite de la barre du bas (le bouton de l'interface tablette). Un clic met en évidence les contenants, portes et objets comme en maintenant Tab, jusqu'à ce que vous cliquiez de nouveau. 0 = pas de bouton.~
-@ini.menu.bio_picture = ~Image de la biographie : ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire (celle que montre le bestiaire du journal) s'affiche à côté de la fenêtre, dans un cadre. 0 = la fenêtre seule, comme dans le jeu.~
+@ini.menu.bio_picture = ~Image de la biographie : ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire (celle que montre le bestiaire du journal) s'affiche à côté du texte, dans un cadre. 0 = la fenêtre seule, comme dans le jeu.~
 @ini.menu.ingame_options = ~Un bouton PST Forever dans l'écran d'options du jeu (en partie) et dans la liste Options du menu principal. Il ouvre un panneau où vous pouvez activer les fonctions de ce mod et changer leurs nombres sans quitter le jeu. La plupart des changements s'appliquent immédiatement ; ceux marqués d'un * au prochain lancement du jeu. 0 = pas de bouton.~
 @ini.text.world_size = ~Les textes au-dessus du monde (en cliquant un point d'information « ? », les autres textes flottants du monde : messages DisplayText des scripts, l'avis de pause, les textes de combat flottants) gardent la taille de texte du monde propre au moteur, plus petite que les dialogues, le journal et les menus à toutes les positions du curseur Taille de police du jeu : le curseur agrandit les deux, mais le texte du monde utilise la taille 10 et l'interface la 14, donc ils ne correspondent jamais. 1 = les dessiner à la taille des textes d'interface, pour qu'un seul curseur règle tout. 0 = désactivé : le texte du monde garde la taille que lui donnent les réglages de police du jeu.~
 @ini.text.language = ~La langue des propres textes de ce mod : les deux fenêtres d'options, l'interface du tour par tour et ses messages, les panneaux de jet et de lecture. auto = la langue du jeu (son Baldur.lua) quand pst_forever\lang a une traduction pour elle, l'anglais sinon. Un code de langue (de_DE, fr_FR, ru_RU, ...) en choisit une à la main. L'anglais est intégré. S'applique au prochain lancement du jeu ou de la fenêtre d'options.~

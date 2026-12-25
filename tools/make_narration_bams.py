@@ -10,7 +10,7 @@ glyphs, drawn 4x and box-filtered:
   PFNQNXT.BAM  Next lines
   PFNQSKP.BAM  Skip to the next entry
   PFNQCLS.BAM  Close
-  PFBIOFR.BAM  the Biography window's picture plate, 196x290 (src/modules/menu/bio_picture.h): the same frame
+  PFBIOFR.BAM  the Biography window's picture plate, 176x260 (src/modules/menu/bio_picture.h): the same frame
                and rivets, picture window at 14,14 (168x262, the bestiary art's shape)
 
   python -I tools/make_narration_bams.py [--only NAME,..] [--preview OUT.png]
@@ -194,8 +194,8 @@ def button(kind, pressed, size=28, seed=501):
   return cv.rgba()
 
 
-BIO_W, BIO_H = 196, 290        # bio_picture.h kBioPlate*
-BIO_PIC = (14, 14, 168, 262)    # bio_picture.h kBioPic*
+BIO_W, BIO_H = 176, 260        # bio_picture.h kBioPlate*
+BIO_PIC = (14, 14, 148, 232)    # bio_picture.h kBioPic*
 
 
 def bio_plate():

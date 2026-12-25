@@ -975,11 +975,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
 - One copy of each sound (`[sound] same_sound_once`, live; pure `CutsEarlierCopy`, `SoundLedger` in `sound_logic.h`, hook `engine::InstallSameSoundCut` on
   `CSoundMixerImp::AddSound`): a starting sound stops the voice still playing the same WAV; looping sounds are left alone.
-  `[sound] same_sound_copies` (1..3, default 1, live, slider "Copies of one sound" on the same card; kNotBool) lets that many copies play
+  `[sound] same_sound_copies` (1..3, default 3, live, slider "Copies of one sound" on the same card; kNotBool) lets that many copies play
   together: pure `SameSoundCopies`/`CopiesToCut`, the ledger lists earlier copies oldest first and the oldest are stopped. Engine fact: a fire-and-forget voice
   keeps only its OpenAL source and buffer (`TransferBuffer`), so the ledger remembers the name. Test: `tools\itest.ps1 -Save 000000990 -Lua
-  tests\ingame\same_sound.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'same_sound: ok|TEST FAIL'` (Blessing: 6 copies off, 1 on;
-  eight starts with 3 allowed leave 3; `sound.same_sound_once=0` fails it: the toggle check). Probes `PSTF_SameSound([on[, copies]])` -> on, hooked,
+  tests\ingame\same_sound.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'same_sound: ok|TEST FAIL'` (Blessing: 6 copies off, 3 on;
+  eight starts leave 3, with 1 allowed 1; `sound.same_sound_once=0` fails it: the toggle check). Probes `PSTF_SameSound([on[, copies]])` -> on, hooked,
   cuts, last file, copies allowed; `PSTF_SoundCopies(res)`. A test
   that stacks one sound on purpose switches it off first (`sound_voices.lua`). Log `sound: X starts again, its earlier copy is cut` (first 40).
 - Spell chants (`[sound] cast_chants`; rules `src/modules/sound/cast_chant.h`, hooks `engine/cast_sound.*` on
@@ -1020,7 +1020,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Biography picture (`[menu] bio_picture`, `src/modules/menu/bio_picture.h` pure Lua/menu, install in `menu_title.cpp`, art
   `PFBIOFR.BAM` from `tools/make_narration_bams.py`): while CHARACTER_BIOGRAPHY is on the stack the DLL tick's `pstfBioTick()`
   keeps PSTF_BIOPIC up with `characters[currentID]`'s bestiary picture (`PSTF_SpriteBestiary(id)` = anim +0x1D0C, as the tbc
-  cards; else a bestiary entry with the member's name; imageKnown or its global/iglobal variant). Plate left of the window
+  cards; else a bestiary entry with the member's name; imageKnown or its global/iglobal variant). Plate (176x260) in the wheel left of the text of
+  the game's own 766x593 window (`Infinity_GetMenuArea` gives 0,0 for a centred menu: centre it yourself); another size: left of the window
   (`Infinity_GetMenuArea`), else right, else the screen's left edge; nothing in UI.MENU changes. Log `menu: biography picture
   X (bestiary index N | name ..)`. Unit `test_bio_picture.cpp`; in game `tests\ingame\bio_picture.lua` (run line in its header).
 - Read-aloud panel (`[voice] narration`, `narration_journal`, `narration_bestiary`, `narration_delay_ms`; queue + clock pure in
@@ -1562,6 +1563,20 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   goes through `net::SetRule/Rule`. Test in two windows (75 s per two or three steps): `tools\mp\test_turns.ps1 [-Only T1..T11]` (steps in its header;
   `-Ini @{'tbc.turn_based'='0'}` fails T2: the toggle check). Probes `PSTF_Net([id])`, `PSTF_TbcNet([quiet])`. Engine fact: a packet's
   sender is its place in the list (0, 1), not the player number (1, 2).
+  Spells on the other PCs (`src/engine/far_spells.*`, `src/modules/net/spell_sync.*`; the audit table in docs/MULTIPLAYER_PLAN.md): copies that change
+  nothing. Engine fact: sprite +0x5122 (casting time) is written on the owner's PC only and drives the `A010SPIN` wheel: any engine field a copy reads must be
+  sent or cleared. Tests (~1 min each): `tools\mp\test_spells.ps1 [-Only "2101,2201"] [-Phases on|off|both]`, `test_spell_turns.ps1 [-Off] [-Garbage N]` (hotbar casts in a
+  turn-based fight; -Off = the endless wheel), `test_shared_state.ps1` (colours, conditions, containers). Probes `PSTF_FarSpells([on])`, `PSTF_CastTime(id[, n])`,
+  `PSTF_Colors(id)`, `PSTF_FarTrace(1|0)` (engine messages and objects by vtable), `PSTF_Actors([r])` 2nd value = "id,x,y;..", quiet `PSTF_Objects(src, 1)`, `PSTF_Attached(id, 1)`.
+  The story with guests (`src/engine/story_travel.*`, pure `src/modules/mp/story_rules.h`; audit table S1..S16 in docs/MULTIPLAYER_PLAN.md):
+  `tools\mp\test_story.ps1 [-Only S1,S2] [-Off]` (~70 s a step; M8 = every module on, two fights and two journeys; -Off = the engine's own way, S1,
+  S2, S6, S7, S9D fail: the toggle check). Probe `PSTF_StoryFix([on])` -> "on in sent arrived taken given waiting last"; log `mp: story: ...` (also each input mode change: 1016E = cutscene). Facts:
+  special exits (`CPlanescape::PlanescapeLeaveAreaName`) swap the destination and write variables on the host's PC only; of several `C:Eval` in one tick
+  only the first runs; a talk or exit click does nothing with nobody selected (`Infinity_OnPortraitLClick(i)`, `game:SelectAll()` first in a test);
+  "Show More" in a talk = `onDialogButtonClick()`. Two games on one PC and a shared HD file: `tools\mp\test_shared_file.ps1 [-Off] [-Runs N]`.
+  Glowing weapons (`src/engine/weapon_glow.*`): op 9 on a weapon lights only the weapon on the owner's PC, but the colour list it sends
+  (`CMessageColorUpdate`) painted the whole body on the others (Annah pale blue); we mark the entry. Probe `PSTF_WeaponGlow([on])` -> on, lit; two-window
+  A/B `tools\mp\test_weapon_glow.ps1`.
 - Character maker (`[mp] character_maker`, `src/modules/chargen/`: rules, creature file and panel are pure headers; races `data/chargen/races.tsv`):
   tests `tests\ingame\chargen.lua` and `chargen_races.lua`: `tools\with_ini.ps1 -Set 'mp.enabled=1','party.enabled=0' -Run { tools\launch.ps1 -Save
   000000126 -Lua tests\ingame\chargen.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'chargen: ok|TEST FAIL' -Close -Timeout 100 }`

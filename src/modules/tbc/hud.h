@@ -52,6 +52,7 @@ constexpr int kCardFalls = 4;    // dead cards falling at once (UI menus PSTF_CF
 struct HudCard {
   int32_t id = -1;
   int32_t bestiary = -1;
+  std::string picture;  // a made character's own picture (chargen::CardPicture), before the bestiary's
   int32_t name_ref = -1;
   std::string name;  // fallback when name_ref is -1
   int hp = 0, max_hp = 0;

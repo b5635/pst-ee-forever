@@ -142,4 +142,21 @@ inline std::string AddPlayersButton(const std::string& ui) {
   return "";
 }
 
+// UI.MENU: the game-over box. In a multiplayer game it asks for two texts by Baldur's Gate's numbers (19377 for the host, 11331 for a
+// guest), which are lines of a zombie's dialogue in Torment: it shows the reason the engine gave, as alone. "" = no such code.
+inline std::string FixDeathText(const std::string& ui) {
+  std::string t = ui;
+  const size_t at = t.find("function worldDeathText()");
+  const size_t end = at == std::string::npos ? at : t.find("function worldDeathQuitText()", at);
+  if (end == std::string::npos) return "";
+  int n = 0;
+  for (const char* bad : {"Infinity_FetchString(11331)", "Infinity_FetchString(19377)"}) {
+    const size_t p = t.find(bad, at);
+    if (p == std::string::npos || p > end) continue;
+    t.replace(p, 27, "(worldDeathStr == 0xffffffff and '' or Infinity_FetchString(worldDeathStr))");
+    ++n;
+  }
+  return n == 2 ? t : "";
+}
+
 }  // namespace pstf::mp

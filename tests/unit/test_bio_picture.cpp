@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// L0 tests for the companion's picture beside the Biography window (src/modules/menu/bio_picture.h): the chunk runs in
+// L0 tests for the companion's picture in the Biography window (src/modules/menu/bio_picture.h): the chunk runs in
 // Lua 5.2 with a fake engine (menu stack, screen and window sizes, the journal's bestiary table).
 #include <string>
 
@@ -82,7 +82,7 @@ TEST_CASE("bio picture: up with the Biography window, the member's bestiary pict
   CHECK(Run(L, "return stack.PSTF_BIOPIC and pstfBio.image") == "BMORTE");  // by the animation's bestiary index
   CHECK(Run(L, "return notes[#notes]") == "menu: biography picture BMORTE (bestiary index 3)");
   CHECK(Run(L, "return tostring(pstfBioLayout()) .. ' ' .. areas.pstfBioPlate .. ' | ' .. areas.pstfBioPic") ==
-        "true 452 395 196 290 | 466 409 168 262");  // left of the window, centred on its height
+        "true 472 410 176 260 | 486 424 148 232");  // left of the window, centred on its height
   Run(L, "pstfBioTick() pstfBioTick()");
   CHECK(Run(L, "return #log") == "1");  // pushed once
   Run(L, "stack.CHARACTER_BIOGRAPHY = nil pstfBioTick()");
@@ -105,6 +105,9 @@ TEST_CASE("bio picture: another member while the window is open; by name; by scr
   Run(L, "currentID = 13 pstfBioTick()");
   CHECK(Run(L, "return stack.PSTF_BIOPIC") == "nil");
   CHECK(Run(L, "return notes[#notes]:sub(1, 33)") == "menu: biography picture none: no ");
+  // a made character has none, also with a companion's name or body (its card picture is for the turn order only)
+  Run(L, "PSTF_CgOurs = function() return 1, 'assassin', 7 end pstfBio.key = nil currentID = 12 pstfBioTick()");
+  CHECK(Run(L, "return stack.PSTF_BIOPIC") == "nil");
   lua_close(L);
 }
 
@@ -115,14 +118,26 @@ TEST_CASE("bio picture: the switch off, and where the plate goes on other screen
   Run(L, "PSTF_BIOPIC = 1 pstfBioTick()");
   CHECK(Run(L, "return stack.PSTF_BIOPIC and 'up'") == "up");  // turned on live
   // no room on the left: right of the window
-  CHECK(Run(L, "bio = { 100, 100, 800, 600 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "912 255");
+  CHECK(Run(L, "bio = { 100, 100, 800, 600 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "912 270");
   // no room on either side: the screen's left edge
   CHECK(Run(L, "screen = { 1024, 768 } bio = { 112, 84, 800, 600 } local x, y = pstfBioPlace() return x .. ' ' .. y") ==
-        "0 239");
+        "0 254");
   // a window taller than the screen: kept on screen
-  CHECK(Run(L, "bio = { 400, -50, 400, 2000 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "192 478");
+  CHECK(Run(L, "bio = { 400, -50, 400, 2000 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "212 508");
   // the engine gives no area: a 640 x 480 window in the middle is assumed
-  CHECK(Run(L, "bio = {} local x, y = pstfBioPlace() return x .. ' ' .. y") == "0 239");
-  CHECK(Run(L, "screen = { 1600, 900 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "272 305");
+  CHECK(Run(L, "bio = {} local x, y = pstfBioPlace() return x .. ' ' .. y") == "4 254");
+  CHECK(Run(L, "screen = { 1600, 900 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "292 320");
+  lua_close(L);
+}
+
+TEST_CASE("bio picture: the game's own window has it in the wheel left of the text") {
+  lua_State* L = World();
+  // a centred menu's area is 0 0 766 593 on every screen (measured in game): the window is really at 129,87.5 here
+  CHECK(Run(L, "screen = { 1024, 768 } bio = { 0, 0, 766, 593 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "229 144");
+  CHECK(Run(L, "screen = { 1920, 1080 } local x, y = pstfBioPlace() return x .. ' ' .. y") == "677 300");
+  // the plate's corners stay inside the ring and its right edge left of the text box
+  const double dx = kBioPlateW / 2.0, dy = kBioPlateH / 2.0;
+  CHECK(dx * dx + dy * dy <= 157.0 * 157.0);
+  CHECK(kBioHubX + kBioPlateW / 2 < 284);
   lua_close(L);
 }

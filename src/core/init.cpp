@@ -23,6 +23,7 @@
 #include "modules/chargen/chargen_module.h"
 #include "modules/mp/mp_module.h"
 #include "modules/net/net_bus.h"
+#include "modules/net/spell_sync.h"
 #include "modules/options/options_module.h"
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
@@ -93,6 +94,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::smooth::InstallSmooth(ini);
   pstf::net::InstallNetBus(ini);  // before the modules that talk to the other PCs of a multiplayer game
   pstf::tbc::InstallTbc(ini);
+  pstf::net::InstallSpellSync(ini);
   pstf::party::InstallPartyBar();  // after tbc: its BG3 layout takes the bar's portraits first
   pstf::lighting::InstallLighting(ini);
   pstf::gore::InstallGore(ini);

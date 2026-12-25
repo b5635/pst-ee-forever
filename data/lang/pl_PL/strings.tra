@@ -64,6 +64,7 @@
 @change.keep = ~Zostaw moje~
 @change.told = ~PST Forever: zmieniło się zalecane ustawienie. Możesz je przyjąć albo zostawić swoje w Opcjach, PST Forever.~
 @change.highlight_keep = ~Przez nie jasna skóra, kości i metal lśniły w nocy.~
+@change.same_sound_copies = ~Przy jednej trafienia i czary, które padły naraz, ucinały sobie nawzajem dźwięk.~
 
 // ---- win
 @win.need_voice = ~Nie znaleziono plików głosowych PST Revoiced EE w folderze override, więc to jeszcze nic nie robi. Zainstaluj moda i wróć.~
@@ -988,7 +989,7 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 64 to dużo. 0 zachowuje limit gry. Działa od następnego uruchomienia gry.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Dźwięki~
 @opt.sound.same_sound_once.title = ~Bez nakładania dźwięków~
-@opt.sound.same_sound_once.blurb = ~Gdy ten sam dźwięk zaczyna się od nowa, wciąż grająca kopia jest ucinana. Błogosławieństwo całej drużyny albo czar ognia na tłum nie odtwarza już tego samego dźwięku dziesięć razy naraz.~
+@opt.sound.same_sound_once.blurb = ~Tylko kilka kopii tego samego dźwięku gra razem, 3, jeśli tego nie zmienisz. Gdy zaczyna się kolejna, najstarsza jest ucinana. Błogosławieństwo całej drużyny albo czar ognia na tłum nie odtwarza już tego samego dźwięku dziesięć razy naraz.~
 @opt.sound.same_sound_once.details = ~Dotyczy to tylko dokładnie tego samego pliku dźwiękowego.
 
 - "Kopie jednego dźwięku" pozwalają grać razem do 3 kopiom tego samego dźwięku. Najstarsza jest ucinana, gdy zaczyna się kolejna. 1 zostawia tylko jedną.
@@ -1016,7 +1017,7 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 - Nie jest pokazywany z paskiem interfejsu na tablety, który już go ma.
 - Wyłączenie tutaj chowa go od razu. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
 @opt.menu.bio_picture.title = ~Obraz obok biografii~
-@opt.menu.bio_picture.blurb = ~Otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza pojawi się obok okna, w ramce.~
+@opt.menu.bio_picture.blurb = ~Otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza pojawi się obok tekstu, w ramce.~
 @opt.menu.bio_picture.details = ~- To obraz, który bestiariusz w dzienniku pokazuje dla tej postaci, więc zmienia się, gdy zmienia się jej obraz.
 - Wyłączenie tutaj od razu go ukrywa. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
 @opt.locks.container_colors.title = ~Puste pojemniki: szare, z podpowiedzią „Pusto”~
@@ -1309,7 +1310,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.voice.narration_bestiary = ~Nowe stworzenia i towarzysze w bestiariuszu oraz ich wpisy, gdy się rozrastają.~
 @ini.voice.narration_delay_ms = ~Jak długo nowy wpis czeka przed przeczytaniem, w milisekundach (najpierw pojawia się wiersz gry „Dziennik zaktualizowany”).~
 @ini.sound.max_voices = ~Ile dźwięków może grać jednocześnie (od 1 do 240). Limit gry to 12, a tylko 8 po podróży po mapie świata; w dużej walce giną wtedy kroki i trafienia. 0 = oryginał. Wymaga ponownego uruchomienia gry.~
-@ini.sound.same_sound_once = ~Każdy dźwięk gra tylko raz naraz: gdy ten sam plik zaczyna się od nowa, wciąż grająca kopia jest ucinana. Czar trafiający dziesięć istot jest wtedy tak głośny jak trafiający jedną. Różne dźwięki nadal się mieszają, zapętlone dźwięki tła pozostają bez zmian. 0 = oryginał (kopie się nakładają).~
+@ini.sound.same_sound_once = ~Ogranicza, ile kopii tego samego pliku dźwiękowego gra razem (same_sound_copies poniżej): gdy zaczyna się kolejna, najstarsza jest ucinana. Czar trafiający dziesięć istot nie odtwarza już swojego dźwięku dziesięć razy naraz. Różne dźwięki nadal się mieszają, zapętlone dźwięki tła pozostają bez zmian. 0 = oryginał (kopie się nakładają).~
 @ini.sound.same_sound_copies = ~Ile kopii tego samego pliku dźwiękowego może grać razem, zanim najstarsza zostanie ucięta (1 do 3). 1 = jedna naraz; 2 lub 3 zachowują trochę mocy czaru rzuconego na tłum. Liczy się tylko przy same_sound_once=1.~
 @ini.sound.listen_guard = ~Naprawia awarię samej gry: w każdej klatce szuka miejsca, z którego słychać dźwięki, a przy otwartej mapie (lub widoku przybliżonym przy dolnej krawędzi) może czytać poza koniec mapy mgły wojny lokacji. 0 = oryginał.~
 @ini.sound.cast_chants = ~Stworzenia intonują podczas rzucania zaklęć głosami z Baldur's Gate II (dźwięki CHA_, dostarczone jako override\PFCH*.WAV). Każde zaklęcie ma przypisaną szkołę; intonują tylko rzucający płci męskiej i żeńskiej, a inkantacja milknie, gdy zaklęcie zadziała lub rzucanie zostanie przerwane. Główne postacie nigdy nie intonują, a stworzenie z własnymi kwestiami przy rzucaniu (Ravel, Trias) zachowuje je. 0 = oryginał (nikt nie intonuje).~
@@ -1477,7 +1478,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.hires.preload_pages = ~Po przybyciu czytaj w tle obrazy HD lokacji z dysku. Mapa pokazuje całą lokację naraz, więc bez tego przy pierwszym otwarciu w danej lokacji przycina, gdy się wczytują. 0 = wczytują się przy pierwszym narysowaniu.~
 @ini.menu.title = ~Menu główne mówi „Torment Forever”: FOREVER zamiast „Enhanced Edition” na tabliczce tytułu. 0 = oryginał.~
 @ini.menu.reveal_button = ~Pokaż szczegóły: mały przycisk z lupą nad prawym końcem dolnego paska (przycisk interfejsu na tablety). Jedno kliknięcie podświetla pojemniki, drzwi i przedmioty jak przytrzymanie Tab, aż klikniesz ponownie. 0 = brak przycisku.~
-@ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok okna, w ramce. 0 = samo okno, jak w grze.~
+@ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.ingame_options = ~Przycisk PST Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~
 @ini.text.language = ~Język tekstów tego moda: oba okna opcji, interfejs walki turowej i jego komunikaty, panele rzutu i czytania. auto = język gry (z jej Baldur.lua), gdy pst_forever\lang ma dla niego tłumaczenie, w przeciwnym razie angielski. Kod języka (de_DE, fr_FR, ru_RU, ...) wybiera go ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub okna opcji.~

@@ -37,6 +37,10 @@ enum class NetMsg : uint8_t {
   Damage, Blood, Chant, Resist,
   Mode,      // a guest asks the host for turn-based (1) or real time (0)
   Chargen,   // a made character or its new look: a guest's ask, the host's announcement (modules/chargen/chargen_cre.h has the line)
+  // spells and effect pictures of a creature, for the PCs that do not run it (modules/net/spell_sync.h)
+  Cast, Picture, PictureEnd, CastTime,
+  Colors,    // the colour effects on a creature (their light: modules/lighting)
+  Cutscene,  // the host's cutscene mode went on (1) or stays off (0) (modules/mp/story_rules.h)
   Count
 };
 

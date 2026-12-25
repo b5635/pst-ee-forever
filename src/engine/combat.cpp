@@ -651,6 +651,7 @@ namespace {
 ProjGateFn g_proj_gate = nullptr;
 using ObjFn = void(__fastcall*)(void*);
 std::map<uint64_t, ObjFn> g_proj_orig;  // vtable -> original AIUpdate
+ProjTickFn g_proj_tick = nullptr;
 
 bool InExeSection(uint64_t va, bool code) {
   const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(sym::kImageBase);
@@ -705,7 +706,7 @@ bool MissedKnifeUpdate(void* obj, uint64_t o, ObjFn orig) {
   k.left = static_cast<int32_t>(R<uint32_t>(o + sym::kOffIceKnifeMelt) - now);
   if (!g_knife_tick(&k)) return false;
   W<uint32_t>(o + sym::kOffIceKnifeMelt, now + static_cast<uint32_t>(std::max(k.left, 0)));
-  orig(obj);  // may delete the knife: only its id is used from here on
+  g_proj_tick ? g_proj_tick(k.id, orig, obj) : orig(obj);  // may delete the knife: only its id is used from here on
   if (!LookupObject(k.id) && g_knife_gone) g_knife_gone(k.id);
   return true;
 }
@@ -720,6 +721,7 @@ void __fastcall HookProjAI(void* obj) {
     const bool lingers = LingeringFn(fn, o);
     if (!g_proj_gate(R<int32_t>(o + sym::kOffProjSource), R<int32_t>(o + sym::kOffSpriteId), lingers)) return;
   }
+  if (g_proj_tick) return g_proj_tick(R<int32_t>(o + sym::kOffSpriteId), it->second, obj);
   it->second(obj);
 }
 
@@ -742,6 +744,11 @@ bool HookVtable(uint64_t vtbl) {
 }  // namespace
 
 void SetProjectileGate(ProjGateFn run) { g_proj_gate = run; }
+void SetProjectileScope(ProjTickFn tick) { g_proj_tick = tick; }
+bool WatchProjectile(int32_t id) {
+  const uint64_t p = LookupObject(id);
+  return p && R<uint8_t>(p + 8) == 0 && HookVtable(R<uint64_t>(p));
+}
 
 bool InstallMissedKnives(MissedKnifeFn tick, KnifeGoneFn gone) {
   if (!AllOk({sym::kRvaIceKnifeAI, sym::kRvaIceKnifeMiss, sym::kRvaIceKnifeMeltSet, sym::kRvaIceKnifeMeltRead})) return false;

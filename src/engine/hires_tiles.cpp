@@ -253,6 +253,11 @@ bool InstallFileTurns() {
   return true;
 }
 
+bool ShareEngineFiles() {
+  const sym::Symbol* s = Find(sym::kRvaServiceFromFileMode);
+  return s && CheckSymbol(*s) && PatchCode(*s, sym::kServiceFromFileShared, sizeof sym::kServiceFromFileShared);
+}
+
 std::mutex& EngineFileMutex() { return g_file_mutex; }
 bool AddFileLoadListener(FileLoadFn fn) {
   if (!fn || g_file_listener_n >= 4 || !InstallFileTurns()) return false;

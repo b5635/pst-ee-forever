@@ -1,10 +1,10 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- In-game test of the picture beside the Biography window ([menu] bio_picture, src/modules/menu/bio_picture.h): for every
--- party member, the record screen's Biography window brings up PSTF_BIOPIC with that member's bestiary picture, beside
--- the window and on screen; Done takes it away.
--- Run: tools\launch.ps1 -Save 000000200 -Lua tests\ingame\bio_picture.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
+-- In-game test of the picture in the Biography window ([menu] bio_picture, src/modules/menu/bio_picture.h): for every
+-- party member, the record screen's Biography window brings up PSTF_BIOPIC with that member's bestiary picture, in
+-- the wheel left of the text; Done takes it away.
+-- Run: tools\launch.ps1 -Save 000000200 -Lua tests\ingame\bio_picture.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'; PSTF_CMD_DIR='D:\pst-ee-forever\build\tmp'}
 --      -Until 'bio_picture: ok|TEST FAIL' -Close -Timeout 240
--- Look at the screenshots (or the log's "menu: biography picture" lines) for how the plate sits. Toggle check:
+-- PSTF_CMD_DIR is what gives us PSTF_Shot: logs\bio_picture_<k>.bmp. Look at the screenshots (or the log's "menu: biography picture" lines) for how the plate sits. Toggle check:
 -- menu.bio_picture=0 fails it at once.
 local function note(s) PSTF_Note('bio_picture: ' .. s) end
 local function fail(s) PSTF_Note('TEST FAIL: bio_picture: ' .. s) pstfDlgTest = nil end
@@ -38,6 +38,7 @@ for k = 0, Infinity_GetNumCharacters() - 1 do
 		local mx, my, mw, mh = Infinity_GetMenuArea('CHARACTER_BIOGRAPHY')
 		note(('screen %dx%d, window %s %s %s %s, plate at %d,%d'):format(sw, sh, tostring(mx), tostring(my), tostring(mw),
 			tostring(mh), x, y))
+		if mw == 766 and (x ~= math.floor((sw - 766) / 2 + 100) or y ~= math.floor((sh - 593) / 2 + 57)) then return fail('plate not in the wheel') end
 		if x < 0 or y < 0 or x + PSTF_BIO.w > sw or y + PSTF_BIO.h > sh then return fail('plate off screen') end
 		if PSTF_Shot then PSTF_Shot((PSTF_SHOT_TO or 'pst_forever/logs') .. '/bio_picture_' .. k .. '.bmp') end
 		return true

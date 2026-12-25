@@ -64,6 +64,7 @@
 @change.keep = ~Meine behalten~
 @change.told = ~PST Forever: Eine empfohlene Einstellung hat sich geändert. Unter Optionen, PST Forever kannst du sie übernehmen oder deine behalten.~
 @change.highlight_keep = ~Helle Haut, Knochen und Metall glänzten damit nachts.~
+@change.same_sound_copies = ~Mit nur einer schnitten sich gleichzeitige Treffer und Zauber gegenseitig den Klang ab.~
 
 // ---- win
 @win.need_voice = ~Die Sprachdateien von PST Revoiced EE wurden in deinem override-Ordner nicht gefunden, daher bewirkt dies noch nichts. Installiere die Mod und komm dann zurück.~
@@ -988,7 +989,7 @@ Es funktioniert auch ohne andere Spieler, gehört aber zum Mehrspielertest, der 
 64 ist reichlich. 0 behält das eigene Limit des Spiels. Wirkt beim nächsten Start des Spiels.~
 @opt.sound.max_voices.tune.sound.max_voices = ~Klänge~
 @opt.sound.same_sound_once.title = ~Keine gestapelten Klänge~
-@opt.sound.same_sound_once.blurb = ~Wenn derselbe Klang erneut beginnt, wird die noch laufende Kopie abgeschnitten. Ein Segen für die ganze Gruppe oder ein Feuerzauber auf eine Menge spielt denselben Klang nicht mehr zehnmal übereinander.~
+@opt.sound.same_sound_once.blurb = ~Nur wenige Kopien desselben Klangs spielen zusammen, 3, wenn du nichts änderst. Beginnt eine weitere, wird die älteste abgeschnitten. Ein Segen für die ganze Gruppe oder ein Feuerzauber auf eine Menge spielt denselben Klang nicht mehr zehnmal übereinander.~
 @opt.sound.same_sound_once.details = ~Dies betrifft nur genau dieselbe Klangdatei.
 
 - Mit "Kopien eines Klangs" dürfen bis zu 3 Kopien desselben Klangs zusammen spielen. Die älteste wird abgeschnitten, wenn eine weitere beginnt. 1 lässt nur eine einzige zu.
@@ -1016,7 +1017,7 @@ Es funktioniert auch ohne andere Spieler, gehört aber zum Mehrspielertest, der 
 - Wird mit der eigenen Leiste der Tablet-Oberfläche nicht gezeigt, die sie schon hat.
 - Hier abgeschaltet verschwindet sie sofort. Einschalten braucht einen Neustart, wenn sie beim Start des Spiels aus war.~
 @opt.menu.bio_picture.title = ~Bild neben der Biografie~
-@opt.menu.bio_picture.blurb = ~Öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium steht in einem gerahmten Schild neben dem Fenster.~
+@opt.menu.bio_picture.blurb = ~Öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium steht in einem gerahmten Schild neben dem Text.~
 @opt.menu.bio_picture.details = ~- Es ist das Bild, das das Bestiarium des Tagebuchs für sie zeigt, also ändert es sich, wenn sich ihres ändert.
 - Hier abgeschaltet verschwindet es sofort. Einschalten braucht einen Neustart, wenn es beim Start des Spiels aus war.~
 @opt.locks.container_colors.title = ~Leere Behälter: grau und ein Hinweis „Leer“~
@@ -1309,7 +1310,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.voice.narration_bestiary = ~Neue Kreaturen und Gefährten im Bestiarium und ihre Einträge, wenn sie wachsen.~
 @ini.voice.narration_delay_ms = ~Wie lange ein neuer Eintrag wartet, bevor er gelesen wird, in Millisekunden (die Zeile „Tagebuch aktualisiert“ des Spiels kommt zuerst).~
 @ini.sound.max_voices = ~Wie viele Klänge gleichzeitig spielen können (1 bis 240). Das eigene Limit des Spiels ist 12, und nur 8, sobald du auf der Weltkarte gereist bist; in einem großen Kampf gehen dann Schritte und Treffer verloren. 0 = Original. Braucht einen Neustart des Spiels.~
-@ini.sound.same_sound_once = ~Jeder Klang spielt nur einmal zur gleichen Zeit: Wenn dieselbe Klangdatei erneut beginnt, wird die noch laufende Kopie abgeschnitten. Ein Zauber, der zehn Kreaturen trifft, ist dann so laut wie einer, der eine trifft. Verschiedene Klänge mischen sich weiterhin, wiederholte Hintergrundklänge bleiben unberührt. 0 = Original (Kopien stapeln sich).~
+@ini.sound.same_sound_once = ~Begrenzt, wie viele Kopien derselben Klangdatei zusammen spielen (same_sound_copies unten): Beginnt eine weitere, wird die älteste abgeschnitten. Ein Zauber, der zehn Kreaturen trifft, spielt seinen Klang nicht mehr zehnmal übereinander. Verschiedene Klänge mischen sich weiterhin, wiederholte Hintergrundklänge bleiben unberührt. 0 = Original (Kopien stapeln sich).~
 @ini.sound.same_sound_copies = ~Wie viele Kopien derselben Klangdatei zusammen spielen dürfen, bevor die älteste abgeschnitten wird (1 bis 3). 1 = eine Kopie zur Zeit; 2 oder 3 behalten etwas von der Klangfülle eines Zaubers auf eine Menge. Zählt nur mit same_sound_once=1.~
 @ini.sound.listen_guard = ~Behebt einen Absturz im Spiel selbst: in jedem Bild sucht es die Stelle, von der aus die Klänge gehört werden, und bei offener Karte (oder einer am unteren Rand herangezoomten Ansicht) kann es über das Ende der Kriegsnebel-Karte des Gebiets hinaus lesen. 0 = Original.~
 @ini.sound.cast_chants = ~Kreaturen singen beim Zaubern, mit den Zauberstimmen aus Baldur's Gate II (CHA_-Klänge, mitgeliefert als override\PFCH*.WAV). Jeder Zauber ist einer Schule zugeordnet; nur männliche und weibliche Zaubernde singen, und der Gesang endet, wenn der Zauber losgeht oder abgebrochen wird. Die Hauptfiguren singen nie, und eine Kreatur mit eigenen Zauberzeilen (Ravel, Trias) behält stattdessen diese. 0 = Original (niemand singt).~
@@ -1477,7 +1478,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.hires.preload_pages = ~Die HD-Bilder eines Gebiets bei der Ankunft im Hintergrund von der Platte lesen. Die Karte zeigt das ganze Gebiet auf einmal, also ruckelt sie ohne dies beim ersten Öffnen in einem Gebiet, während sie laden. 0 = sie laden beim ersten Zeichnen.~
 @ini.menu.title = ~Das Hauptmenü sagt „Torment Forever“: FOREVER statt „Enhanced Edition“ auf dem Titelschild. 0 = Original.~
 @ini.menu.reveal_button = ~Details zeigen: eine kleine Lupe über dem rechten Ende der unteren Leiste (die Schaltfläche der Tablet-Oberfläche). Ein Klick hebt Behälter, Türen und Gegenstände hervor wie beim Halten von Tab, bis du erneut klickst. 0 = keine Schaltfläche.~
-@ini.menu.bio_picture = ~Bild zur Biografie: öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium (das, das das Bestiarium des Tagebuchs zeigt) steht in einem gerahmten Schild neben dem Fenster. 0 = nur das Fenster, wie im Spiel.~
+@ini.menu.bio_picture = ~Bild zur Biografie: öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium (das, das das Bestiarium des Tagebuchs zeigt) steht in einem gerahmten Schild neben dem Text. 0 = nur das Fenster, wie im Spiel.~
 @ini.menu.ingame_options = ~Eine Schaltfläche PST Forever im Optionsmenü des Spiels (in einer Partie) und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du die Funktionen dieser Mod umschalten und ihre Zahlen ändern kannst, ohne das Spiel zu verlassen. Die meisten Änderungen wirken sofort; die mit * markierten beim nächsten Start des Spiels. 0 = keine Schaltfläche.~
 @ini.text.world_size = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt, die anderen schwebenden Welttexte: DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers des Spiels kleiner ist als Dialoge, Tagebuch und Menüs: der Regler skaliert beide, aber der Welttext nutzt Größe 10 und die Oberfläche 14, also passen sie nie zusammen. 1 = sie in der Größe der Oberflächentexte zeichnen, damit ein Regler für alles passt. 0 = aus: der Welttext behält die Größe, die ihm die eigenen Schrifteinstellungen des Spiels geben.~
 @ini.text.language = ~Die Sprache der eigenen Texte dieser Mod: beide Optionsfenster, die rundenbasierte Oberfläche und ihre Meldungen, das Wurf- und das Vorlesefenster. auto = die eigene Sprache des Spiels (seine Baldur.lua), wenn pst_forever\lang eine Übersetzung dafür hat, sonst Englisch. Ein Sprachcode (de_DE, fr_FR, ru_RU, ...) wählt eine von Hand. Englisch ist eingebaut. Wirkt beim nächsten Start des Spiels oder des Optionsfensters.~
