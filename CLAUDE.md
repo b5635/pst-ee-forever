@@ -1011,6 +1011,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Lua (`quests[i].entries[n].id`, `journalDisplay[row].text`, `bestiary[i].descN` by a script variable); white NOTE text is `^N...^-` in the TLK.
   Biographies: `characters[currentID].biography` = one fixed strref per member (`CPlanescape::GetBiography`, 38787, 39423..39429); test
   `tests\ingame	ext_voice_bio.lua` (save 000000200, env as above, `-Until 'text_voice_bio: ok|TEST FAIL'`; `voice.biography=0` fails it).
+- Biography picture (`[menu] bio_picture`, `src/modules/menu/bio_picture.h` pure Lua/menu, install in `menu_title.cpp`, art
+  `PFBIOFR.BAM` from `tools/make_narration_bams.py`): while CHARACTER_BIOGRAPHY is on the stack the DLL tick's `pstfBioTick()`
+  keeps PSTF_BIOPIC up with `characters[currentID]`'s bestiary picture (`PSTF_SpriteBestiary(id)` = anim +0x1D0C, as the tbc
+  cards; else a bestiary entry with the member's name; imageKnown or its global/iglobal variant). Plate left of the window
+  (`Infinity_GetMenuArea`), else right, else the screen's left edge; nothing in UI.MENU changes. Log `menu: biography picture
+  X (bestiary index N | name ..)`. Unit `test_bio_picture.cpp`; in game `tests\ingame\bio_picture.lua` (run line in its header).
 - Read-aloud panel (`[voice] narration`, `narration_journal`, `narration_bestiary`, `narration_delay_ms`; queue + clock pure in
   `src/modules/voice/narration_queue.h`, adapter `narration.cpp`, Lua/menu `narration_lua.cpp`, art `python -I tools/make_narration_bams.py
   [--preview OUT.png]` -> `data/override/PFNQ*.BAM`): new Journal-tab entries (the Lua `updateJournalEntry` wrapped; read only on the world

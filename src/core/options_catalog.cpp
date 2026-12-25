@@ -665,6 +665,12 @@ const std::vector<Feature>& RawFeatures() {
        "- Works in and out of fights, turn-based or not.\n"
        "- Not shown with the tablet interface's own bar, which has it already.\n"
        "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
+      {"menu.bio_picture", "game", "Picture beside the biography",
+       "Open a character's Biography on the character screen and their bestiary picture sits beside the window, in "
+       "a framed plate.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.\n"
+       "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
       {"locks.container_colors", "game", "Empty containers: grey and an 'Empty' hint",
         "Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at "
         "one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight "

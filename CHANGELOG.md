@@ -6,6 +6,11 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ## Unreleased
 
+### Added
+- **Companions' pictures beside their biography.** Open a character's Biography on the character screen and their
+  bestiary picture, the one the journal's bestiary shows for them, sits beside the window in a framed plate.
+  `[menu] bio_picture`, on by default.
+
 ### Changed
 - **Block has a new look.** The thin rings are gone: taking Block raises a shell of warm light round the whole character,
   a faceted bubble with a glowing amber rim that flashes as it forms, and it stays up, softly glowing, for as long as the

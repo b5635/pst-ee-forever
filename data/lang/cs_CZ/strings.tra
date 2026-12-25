@@ -1015,6 +1015,10 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 - Funguje v boji i mimo něj, tahovém i ne.
 - Neukazuje se s lištou tabletového rozhraní, která ho už má.
 - Vypnutí zde ho ihned skryje. Zapnutí vyžaduje restart, pokud bylo při spuštění hry vypnuté.~
+@opt.menu.bio_picture.title = ~Obrázek vedle životopisu~
+@opt.menu.bio_picture.blurb = ~Otevřete životopis postavy na obrazovce postavy a vedle okna se objeví její obrázek z bestiáře, v rámečku.~
+@opt.menu.bio_picture.details = ~- Je to obrázek, který pro ni ukazuje bestiář v deníku, takže se mění, když se změní ten její.
+- Vypnutí zde ho hned skryje. Zapnutí vyžaduje restart, pokud byl při spuštění hry vypnutý.~
 @opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
 @opt.locks.container_colors.blurb = ~Truhly, police a další kontejnery, ve kterých nic nezbylo, dostanou tmavší šedý obrys a při ukázání na ně se vedle myši napíše „Prázdné“. Ty, ve kterých ještě něco je, si ponechají zvýraznění hry na svých předmětech, takže vidíte, kam se vyplatí podívat.~
 @opt.locks.container_colors.details = ~- Funguje, když ukážete na kontejner, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti.
@@ -1473,6 +1477,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.hires.preload_pages = ~Při příchodu načíst z disku na pozadí HD obrázky oblasti. Mapa ukazuje celou oblast najednou, takže bez toho se při prvním otevření v oblasti zasekává, dokud se načítají. 0 = načtou se při prvním vykreslení.~
 @ini.menu.title = ~Hlavní nabídka říká „Torment Forever“: FOREVER místo „Enhanced Edition“ na tabulce s názvem. 0 = původní.~
 @ini.menu.reveal_button = ~Zobrazit podrobnosti: malé tlačítko s lupou nad pravým koncem spodní lišty (tlačítko tabletového rozhraní). Jedno kliknutí zvýrazní kontejnery, dveře a předměty jako držení Tab, dokud nekliknete znovu. 0 = bez tlačítka.~
+@ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle okna se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.ingame_options = ~Tlačítko PST Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
 @ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~

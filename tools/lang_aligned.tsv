@@ -687,6 +687,9 @@ opt.lua_game_options_allow_spacebar_in_dialog.details	2c8e7a63f713
 opt.menu.reveal_button.title	206bc5d5198c
 opt.menu.reveal_button.blurb	02e36c6484c0
 opt.menu.reveal_button.details	9ea733180ebb
+opt.menu.bio_picture.title	abec22e772a7
+opt.menu.bio_picture.blurb	ba50416905e2
+opt.menu.bio_picture.details	39e5ec841ac1
 opt.locks.container_colors.title	183b4ba8adf0
 opt.locks.container_colors.blurb	e708bc25899f
 opt.locks.container_colors.details	a48e1f9d1d4d
@@ -1122,6 +1125,7 @@ ini.hires.preload_effects	9f90521d8ba1
 ini.hires.preload_pages	e5d6bc6acc5e
 ini.menu.title	7ebae2113d1c
 ini.menu.reveal_button	5546f6811d4a
+ini.menu.bio_picture	abd48078cb3e
 ini.menu.ingame_options	13ca4838d4ba
 ini.text.world_size	67aa747f4f5e
 ini.text.language	30cf12d346ec

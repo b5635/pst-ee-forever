@@ -181,7 +181,7 @@ add_executable(pstf_tests tests/unit/test_main.cpp tests/unit/test_big_layout.cp
   tests/unit/test_save_banner.cpp tests/unit/test_walk.cpp tests/unit/test_card_fx.cpp
   tests/unit/test_combat_text.cpp tests/unit/test_input.cpp tests/unit/test_cinematic.cpp tests/unit/test_hud_art.cpp
   tests/unit/test_key_scroll.cpp tests/unit/test_listen.cpp tests/unit/test_portrait_anim.cpp tests/unit/test_install_check.cpp tests/unit/test_hires.cpp tests/unit/test_unpack.cpp
-  tests/unit/test_text_voice.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
+  tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
   tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp
   tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp)
 target_link_libraries(pstf_tests PRIVATE pstf_logic pstf_lua)

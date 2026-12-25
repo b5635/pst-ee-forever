@@ -1015,6 +1015,10 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 - Działa w walce i poza nią, turowej czy nie.
 - Nie jest pokazywany z paskiem interfejsu na tablety, który już go ma.
 - Wyłączenie tutaj chowa go od razu. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
+@opt.menu.bio_picture.title = ~Obraz obok biografii~
+@opt.menu.bio_picture.blurb = ~Otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza pojawi się obok okna, w ramce.~
+@opt.menu.bio_picture.details = ~- To obraz, który bestiariusz w dzienniku pokazuje dla tej postaci, więc zmienia się, gdy zmienia się jej obraz.
+- Wyłączenie tutaj od razu go ukrywa. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
 @opt.locks.container_colors.title = ~Puste pojemniki: szare, z podpowiedzią „Pusto”~
 @opt.locks.container_colors.blurb = ~Skrzynie, półki i inne pojemniki, w których nic nie zostało, dostają ciemniejszy szary obrys, a gdy na jeden wskażesz, obok myszy pojawia się „Pusto”. Te, które coś jeszcze zawierają, zachowują podświetlenie przedmiotów z gry, więc widać, co warto obejrzeć.~
 @opt.locks.container_colors.details = ~- Działa, gdy wskazujesz pojemnik, trzymasz Tab lub używasz przycisku Pokaż szczegóły.
@@ -1473,6 +1477,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.hires.preload_pages = ~Po przybyciu czytaj w tle obrazy HD lokacji z dysku. Mapa pokazuje całą lokację naraz, więc bez tego przy pierwszym otwarciu w danej lokacji przycina, gdy się wczytują. 0 = wczytują się przy pierwszym narysowaniu.~
 @ini.menu.title = ~Menu główne mówi „Torment Forever”: FOREVER zamiast „Enhanced Edition” na tabliczce tytułu. 0 = oryginał.~
 @ini.menu.reveal_button = ~Pokaż szczegóły: mały przycisk z lupą nad prawym końcem dolnego paska (przycisk interfejsu na tablety). Jedno kliknięcie podświetla pojemniki, drzwi i przedmioty jak przytrzymanie Tab, aż klikniesz ponownie. 0 = brak przycisku.~
+@ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok okna, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.ingame_options = ~Przycisk PST Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~
 @ini.text.language = ~Język tekstów tego moda: oba okna opcji, interfejs walki turowej i jego komunikaty, panele rzutu i czytania. auto = język gry (z jej Baldur.lua), gdy pst_forever\lang ma dla niego tłumaczenie, w przeciwnym razie angielski. Kod języka (de_DE, fr_FR, ru_RU, ...) wybiera go ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub okna opcji.~

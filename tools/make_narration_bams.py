@@ -10,6 +10,8 @@ glyphs, drawn 4x and box-filtered:
   PFNQNXT.BAM  Next lines
   PFNQSKP.BAM  Skip to the next entry
   PFNQCLS.BAM  Close
+  PFBIOFR.BAM  the Biography window's picture plate, 196x290 (src/modules/menu/bio_picture.h): the same frame
+               and rivets, picture window at 14,14 (168x262, the bestiary art's shape)
 
   python -I tools/make_narration_bams.py [--only NAME,..] [--preview OUT.png]
 """
@@ -64,11 +66,11 @@ def metal(n, lit):
   return lerp(col, RUST, np.clip((n - 0.58) * 3, 0, 1) * 0.55)
 
 
-def plate():
+def plate(W=W, H=H, PIC=PIC, rule=True, seed=301):
   cv = Canvas(W, H)
   x, y = grid(cv)
-  n = grain(cv.h, cv.w, 301)
-  fine = grain(cv.h, cv.w, 302, ((2, 0.5), (5, 0.3), (11, 0.2)))
+  n = grain(cv.h, cv.w, seed)
+  fine = grain(cv.h, cv.w, seed + 1, ((2, 0.5), (5, 0.3), (11, 0.2)))
   outer = rbox(x, y, 1, 1, W - 1, H - 1, 10)
   inner = rbox(x, y, 6, 6, W - 6, H - 6, 6)
   cv.over(soft(outer - 0.8, 0.8), RIM)
@@ -98,6 +100,8 @@ def plate():
   lip = soft(win - 1.6, 0.6) * (1 - soft(win + 0.4, 0.6))
   cv.over(lip, metal(fine, 0.5 + 0.4 * np.clip((py + ph / 2 - y) / ph * 2, -1, 1)))
   cv.over(soft(win + 0.4, 0.6), np.array((8, 6, 4), np.float64))
+  if not rule:
+    return cv.rgba()
   # title rule: a thin bronze line with diamond ends
   x0, x1 = 102, W - 14
   line = soft(seg(x, y, x0 + 4, RULE_Y, x1 - 4, RULE_Y) - 0.55, 0.5)
@@ -190,6 +194,14 @@ def button(kind, pressed, size=28, seed=501):
   return cv.rgba()
 
 
+BIO_W, BIO_H = 196, 290        # bio_picture.h kBioPlate*
+BIO_PIC = (14, 14, 168, 262)    # bio_picture.h kBioPic*
+
+
+def bio_plate():
+  return plate(BIO_W, BIO_H, BIO_PIC, rule=False, seed=311)
+
+
 BUTTONS = {"PFNQPAU": "pause", "PFNQPLY": "play", "PFNQNXT": "next", "PFNQSKP": "skip", "PFNQCLS": "close"}
 
 
@@ -198,6 +210,7 @@ def make_all(only):
   def want(nm): return not only or nm in only
   if want("PFNQPNL"): made["PFNQPNL"] = [plate()]
   if want("PFNQBOOK"): made["PFNQBOOK"] = [book()]
+  if want("PFBIOFR"): made["PFBIOFR"] = [bio_plate()]
   for nm, k in BUTTONS.items():
     if want(nm): made[nm] = [button(k, False), button(k, True)]
   return made
@@ -225,9 +238,12 @@ def main():
     for i, nm in enumerate(BUTTONS):
       for k in range(2):
         row.alpha_composite(Image.fromarray(full[nm][k], "RGBA"), (20 + (2 * i + k) * 34, 6))
-    sheet = Image.new("RGBA", (floor.width, floor.height + row.height), (0, 0, 0, 255))
+    bio = Image.new("RGBA", (BIO_W + 40, BIO_H + 40), (70, 66, 60, 255))
+    bio.alpha_composite(Image.fromarray(full["PFBIOFR"][0], "RGBA"), (20, 20))
+    sheet = Image.new("RGBA", (max(floor.width, bio.width), floor.height + row.height + bio.height), (0, 0, 0, 255))
     sheet.paste(floor, (0, 0))
     sheet.paste(row, (0, floor.height))
+    sheet.paste(bio, (0, floor.height + row.height))
     sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).convert("RGB").save(a.preview)
     print("preview:", a.preview)
 

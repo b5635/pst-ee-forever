@@ -9,4 +9,6 @@ namespace pstf::menu {
 void InstallMenuTitle(const IniMap& ini);
 // [menu] reveal_button: the Reveal details button above the bottom bar (modules/menu/reveal_menu.h).
 void InstallRevealButton(const IniMap& ini);
+// [menu] bio_picture: the companion's bestiary picture beside the Biography window (modules/menu/bio_picture.h).
+void InstallBioPicture(const IniMap& ini);
 }  // namespace pstf::menu

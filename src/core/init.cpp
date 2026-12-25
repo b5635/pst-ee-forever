@@ -76,7 +76,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (pstf::IniBool(ini, "dev.lua", false) || pstf::IniBool(ini, "tbc.enabled", false) ||
       pstf::voice::TextVoiceInstalled() || pstf::voice::NarrationInstalled() || pstf::IniBool(ini, "smooth.interpolation", false) || pstf::IniBool(ini, "dialogue.rolls", false) ||
-      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "party.enabled", false) ||
+      pstf::IniBool(ini, "menu.ingame_options", false) || pstf::IniBool(ini, "menu.bio_picture", false) || pstf::IniBool(ini, "party.enabled", false) ||
       pstf::IniBool(ini, "mp.enabled", false)) {
     pstf::dev::InstallLuaBridge();
   } else {
@@ -105,6 +105,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::hires::InstallHires(ini);
   pstf::menu::InstallMenuTitle(ini);
   pstf::menu::InstallRevealButton(ini);
+  pstf::menu::InstallBioPicture(ini);
   pstf::worldtext::InstallWorldText(ini);
   pstf::mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
   pstf::chargen::InstallChargen(ini);

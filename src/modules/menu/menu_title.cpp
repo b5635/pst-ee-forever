@@ -7,9 +7,13 @@
 
 #include "core/log.h"
 #include "core/live_options.h"
+#include "core/tick.h"
 #include "engine/hires_tiles.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
+#include "engine/sprites.h"
+#include "modules/dev/lua_bridge.h"
+#include "modules/menu/bio_picture.h"
 #include "modules/menu/reveal_menu.h"
 
 namespace pstf::menu {
@@ -46,6 +50,24 @@ std::string RevealTransform(const std::string& ui) {
 
 void LiveReveal(std::string_view, int v) { engine::LuaDoString(v ? "PSTF_REVEAL = 1" : "PSTF_REVEAL = 0"); }
 
+// PSTF_SpriteBestiary(id) -> the bestiary index of the creature's animation (-1: none, or not readable).
+int __cdecl LuaSpriteBestiary(engine::LuaState* L) {
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
+  engine::SpriteInfo s;
+  const bool ok = id >= 0 && engine::HudAvailable() && engine::GetSprite(id, &s);
+  engine::LuaPushNumber(L, ok ? s.bestiary : -1);
+  return 1;
+}
+
+// Keeps PSTF_BIOPIC on the stack while the Biography window is (bio_picture.h pstfBioTick).
+void BioTick(uint64_t) {
+  const std::string err = engine::LuaDoString("if pstfBioTick then pstfBioTick() end");
+  static int reported = 0;
+  if (!err.empty() && reported++ < 5) Log("menu: biography picture update failed: %s", err.c_str());
+}
+
+void LiveBioPicture(std::string_view, int v) { engine::LuaDoString(v ? "PSTF_BIOPIC = 1" : "PSTF_BIOPIC = 0"); }
+
 }  // namespace
 
 void InstallRevealButton(const IniMap& ini) {
@@ -60,6 +82,23 @@ void InstallRevealButton(const IniMap& ini) {
   engine::AddMenuText(RevealMenu(true));
   engine::AddMenuTransform(&RevealTransform);
   RegisterLive("menu.reveal_button", &LiveReveal);
+}
+
+void InstallBioPicture(const IniMap& ini) {
+  if (!IniBool(ini, "menu.bio_picture", false)) {
+    Log("menu: biography picture disabled in ini");
+    return;
+  }
+  if (!engine::LuaApiAvailable() || !engine::InstallMenuHook()) {
+    Log("menu: Lua/menu functions differ from the manifest; no biography picture");
+    return;
+  }
+  if (!engine::HudAvailable()) Log("menu: biography picture: sprite reads differ from the manifest; pictures found by name only");
+  dev::AddLuaFunction("PSTF_SpriteBestiary", &LuaSpriteBestiary);
+  if (!AddTickHandler(&BioTick, "bio picture")) return;
+  engine::AddMenuText(BioPictureMenu(true));
+  RegisterLive("menu.bio_picture", &LiveBioPicture);
+  Log("menu: biography picture on (the member's bestiary picture beside the Biography window)");
 }
 
 }  // namespace pstf::menu

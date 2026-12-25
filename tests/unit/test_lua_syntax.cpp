@@ -23,6 +23,7 @@ extern "C" {
 #include "modules/chargen/chargen_screens.h"
 #include "modules/dlgroll/dlgroll_menu.h"
 #include "modules/locks/locks_menu.h"
+#include "modules/menu/bio_picture.h"
 #include "modules/menu/reveal_menu.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/options/options_menu.h"
@@ -145,6 +146,7 @@ TEST_CASE("lua syntax: turn-based HUD menus, both bars and party sizes") {
 
 TEST_CASE("lua syntax: the other modules' menus") {
   CHECK(CheckMenu(pstf::menu::RevealMenu(true), "reveal button") >= 5);
+  CHECK(CheckMenu(pstf::menu::BioPictureMenu(true), "biography picture") >= 3);
   CHECK(CheckMenu(pstf::dlgroll::DialogueRollLua(), "dialogue rolls") >= 1);
   CHECK(CheckMenu(pstf::locks::LockRollLua(), "lock rolls") >= 1);
   CHECK(CheckMenu(pstf::rolls::RollPanelMenu(true), "roll panel") > 10);
@@ -161,7 +163,7 @@ namespace {
 std::string AllMenus() {
   using namespace pstf::tbc;
   return BuildHudMenu(true, 6, "Home") + BuildHudMenu(false, 8, "") + BuildSaveBannerMenu() + BuildInitDiceMenu() +
-         BuildCombatTextMenu() + kPortraitLua + kClassicLua + pstf::menu::RevealMenu(true) +
+         BuildCombatTextMenu() + kPortraitLua + kClassicLua + pstf::menu::RevealMenu(true) + pstf::menu::BioPictureMenu(true) +
          pstf::dlgroll::DialogueRollLua() + pstf::locks::LockRollLua() + pstf::rolls::RollPanelMenu(true) +
          pstf::options::OptionsWindowMenu() + pstf::voice::NarrationLua(true, true) +
          pstf::voice::TextVoiceLua(pstf::voice::TextVoiceOptions{});
