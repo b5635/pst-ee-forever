@@ -157,6 +157,7 @@ def our_constants(prefix):
   """name -> value of every `kX = 0x..` constant in src/engine"""
   out = {}
   for f in sorted(glob.glob(os.path.join(ROOT, "src", "engine", "*.[ch]*"))):
+    if f.endswith("_linux.h"): continue  # the other game's addresses
     for m in re.finditer(r"\b(" + prefix + r"\w+)\s*=\s*(0x[0-9A-Fa-f]+)", open(f, encoding="utf-8", errors="replace").read()):
       out.setdefault(m.group(1), int(m.group(2), 16))
   return out

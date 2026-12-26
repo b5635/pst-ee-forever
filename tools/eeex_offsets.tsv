@@ -48,6 +48,15 @@ kOffSpriteEa	0x38	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x8
 kOffSpriteId	0x48	CGameSprite: CGameAIBase::CGameObject::m_id
 kOffSpriteQueueCount	0x348	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_nCount
 kOffSpriteCurAction	0x3f0	CGameSprite: CGameAIBase::m_curAction.m_actionID
+kOffSpriteActive	0x3904	CGameSprite: m_active
+kOffSpritePersist	0x4770	CGameSprite: m_persistantEffects.CTypedPtrList<CPtrList,CPersistantEffect *>::CPtrList::m_pNodeHead
+kOffSpriteCastBusy	0x46ac	CGameSprite: m_bStartedCasting
+kOffSpriteAura	0x46a8	CGameSprite: m_castCounter
+kOffSpriteCastRun	0x46b0	CGameSprite: m_bInCasting
+kOffSpriteCurSpell	0x47f8	CGameSprite: m_curSpell
+kOffProjTarget	0x6c	CProjectile: m_targetId
+kOffChitinInventory	0x1100	CBaldurChitin: m_pEngineInventory
+kOffChitinMap	0x1118	CBaldurChitin: m_pEngineMap
 kOffSpriteQueueHead	0x338	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_pNodeHead
 kOffSpriteTimerHead	0x3b0	CGameSprite: CGameAIBase::m_timers.CPtrList::m_pNodeHead
 kOffSpriteMemPriest	0xc00	CGameSprite: m_memorizedSpellsPriest
@@ -194,6 +203,9 @@ kOffEffParentRes	0x94	CGameEffect: CGameEffectBase::m_sourceRes.m_resRef
 kOffEffParentFlags	0x9c	CGameEffect: CGameEffectBase::m_sourceFlags
 kOffSpriteAiTick	0x3a0	CGameSprite: CGameAIBase::m_PAICallCounter
 kOffSpriteFlags	0x560	CGameSprite: m_baseStats.m_flags
+kOffAnimActionSounds	0x1d38	CGameAnimationType: (past its end)
+kOffAnimActionSoundFrame	0x1d3c	CGameAnimationType: (past its end)
+kOffAnimActionSoundOn	0x1d40	CGameAnimationType: (past its end)
 kOffAnimRunFlag	0x1d10	CGameAnimationType: (past its end)
 kOffAnimRunScale	0x1cf8	CGameAnimationType: (past its end)
 kOffAnimWalkScale	0x1cf0	CGameAnimationType: (past its end)

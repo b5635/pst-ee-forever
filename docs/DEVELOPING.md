@@ -90,7 +90,7 @@ python -m pytest tests/tools -q
 
 [ARCHITECTURE.md](ARCHITECTURE.md) section 2 explains the pipeline.
 
-## 5. The native Linux game (optional)
+## 5. The native Linux game
 
 ```bash
 cmake -S . -B build-linux && cmake --build build-linux -j
@@ -105,6 +105,8 @@ Needs g++ and CMake, no game files. Installing and starting it: [LINUX_PORT.md](
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) and the section of [CLAUDE.md](../CLAUDE.md) for the feature: it lists
   the tests and probes. Parts of that file describe the maintainer's machine and habits.
 - Every change gets a test at the cheapest layer that can catch it: unit, then static, then in-game.
+- Every change has to work on Windows and on Linux. CI builds and tests both, but it has no game, so a new hook also needs a run in the
+  game itself. If you only have one of the two systems, say which one you tested in the pull request.
 - Every hook goes through `src/engine/symbols.h` (Linux: `tools/linux_symbols.tsv`) with expected bytes; on a mismatch the module turns itself off.
 - Every new feature gets an ini toggle. With all toggles off the game behaves like vanilla.
 - Options show up in two places: the options window (`pst_forever_config.exe`) and the in-game panel. Both read

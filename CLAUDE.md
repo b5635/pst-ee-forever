@@ -253,6 +253,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Every hook goes through the symbol manifest with expected bytes. On a mismatch the module turns itself off; never crash the game.
 - License GPL-2.0-or-later (`COPYING`): every new source file starts with `// SPDX-License-Identifier: GPL-2.0-or-later`.
   GemRB code may be ported (keep its copyright lines); EEex/InfinityLoader code may not (no license).
+- **Every change works on Windows and on Linux** (user's rule): a feature or fix is done when both games have it. Shared code calls `plat::`, never
+  `windows.h`; a new hook, offset or patch site gets its row in `tools/linux_symbols.tsv` in the same change (big party: `party_patches_linux.tsv`);
+  a new data file goes into both packages (`tools/package.ps1`, `tools/linux/package.sh`). Before a commit: `check.ps1`, the Linux build with
+  `pstf_tests` and `pstf_linux_tests`, `tests/tools/test_linux_symbols.py`. If it can't work on one of them, say so to the user and in `docs/LINUX_PORT.md`.
 - New features get an ini toggle; with all toggles off the game must behave exactly like vanilla.
 - **Every new or changed option shows in both options windows**: the external `pst_forever_config.exe` and the in-game
   panel (`[menu] ingame_options`) both build their pages from `src/core/options_catalog.*`, so add the ini key plus a
