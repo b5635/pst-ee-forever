@@ -242,6 +242,22 @@ unsigned g_fxm_tex = 0, g_fxm_fbo = 0;
 int g_fxm_w = 0, g_fxm_h = 0, g_fxm_prev_fbo = 0, g_fxm_mask[4] = {1, 1, 1, 1};
 bool g_fxm_used = false;
 uint64_t g_fxm_draws = 0;
+// UI marks (lighting_logic MarkWeight): the view before and after each mark draw (window px), and the mark buffer (rgb = the
+// colour the mark left, a = how much it made the pixel its own), cleared on the first mark of a frame.
+unsigned g_mk_before = 0, g_mk_after = 0, g_mk_tex = 0, g_mk_fbo = 0, g_mk_prog = 0, g_mk_show_prog = 0;
+int g_mk_w = 0, g_mk_h = 0;
+bool g_mk_used = false;   // the mark buffer holds this frame's marks
+bool g_mk_on = true;      // PSTF_LightMarkers(0): marks lit with the floor again (the A/B)
+bool g_mk_open = false;   // a begin waits for its end
+bool g_comp_done = false; // this frame's composite has run: marks drawn later are over the lit picture already
+PxRect g_mk_rect;
+struct MarkCount {
+  int before = 0, after = 0, kept = 0;  // mark draws before / after the composite, those copied
+};
+MarkCount g_mk_frame, g_mk_last;  // this frame's, the last whole frame's
+long long g_mk_marked = -1, g_mk_shown = -1;  // probe: mark pixels in the view, those that show the mark after the composite
+bool g_mk_count_req = false;
+bool g_mk_logged = false;
 int g_cov_mask[4] = {1, 1, 1, 1};  // the engine's colour write mask around a coverage draw
 bool g_sprites_valid = false;  // the info buffer holds this frame's creatures
 struct InfoUni {
@@ -846,6 +862,39 @@ void main() {
 }
 )";
 
+// UI marks, after each mark draw: what it changed (lighting_logic MarkWeight), the colour it left (window px, kLightVs).
+const char* kMarkFs = R"(#version 130
+uniform sampler2D u_before;  // the view before the mark draw (window px)
+uniform sampler2D u_after;   // and after it
+void main() {
+  ivec2 w = ivec2(floor(gl_FragCoord.xy));
+  vec3 b = texelFetch(u_before, w, 0).rgb;
+  vec3 a = texelFetch(u_after, w, 0).rgb;
+  vec3 d3 = abs(a - b);
+  float k = smoothstep(2.0 / 255.0, 24.0 / 255.0, max(d3.r, max(d3.g, d3.b)));
+  if (k <= 0.0) discard;
+  gl_FragColor = vec4(a, k);
+}
+)";
+
+// UI marks, right after the composite: where the scene still shows what a mark draw left (nothing drawn over it since,
+// lighting_logic MarkShows), the engine's own pixel goes back over the lit one, unlit (blend: src alpha = the mark's share).
+const char* kMarkShowFs = R"(#version 130
+uniform sampler2D u_scene;  // the scene copy (viewport px)
+uniform sampler2D u_mark;   // the mark buffer (window px)
+uniform vec2 u_vpOrigin;
+void main() {
+  ivec2 w = ivec2(floor(gl_FragCoord.xy));
+  ivec2 ms = textureSize(u_mark, 0);
+  if (w.x >= ms.x || w.y >= ms.y) discard;
+  vec4 k = texelFetch(u_mark, w, 0);
+  if (k.a <= 0.0) discard;
+  vec4 c = texelFetch(u_scene, w - ivec2(u_vpOrigin), 0);
+  if (any(greaterThan(abs(c.rgb - k.rgb), vec3(1.5 / 255.0)))) discard;
+  gl_FragColor = vec4(c.rgb, k.a);
+}
+)";
+
 // Solid fill (the glow mask): quads in light-buffer pixels.
 const char* kFillFs = R"(#version 130
 void main() { gl_FragColor = vec4(1.0); }
@@ -1434,6 +1483,13 @@ bool SetUp() {
   gl.FramebufferTexture2D(kFramebuffer, kColorAttach0, kTex2D, g_sil_tex, 0);
   if (gl.CheckFramebufferStatus(kFramebuffer) != kFbComplete) Log("lighting: silhouette atlas incomplete");
   gl.BindFramebuffer(kFramebuffer, 0);
+  g_mk_prog = Link(kLightVs, kMarkFs, "ui marks");
+  g_mk_show_prog = Link(kLightVs, kMarkShowFs, "ui marks shown");
+  g_mk_before = NewTexture(kNearest);
+  g_mk_after = NewTexture(kNearest);
+  g_mk_tex = NewTexture(kNearest);
+  gl.GenFramebuffers(1, &g_mk_fbo);
+  if (!g_mk_prog || !g_mk_show_prog) Log("lighting: the UI mark shaders did not build; selection circles stay lit with the floor");
   g_off = false;
   g_ready = true;
   Log("lighting: GL ready (%s), programs %u/%u, engine draw program %u", ver ? ver : "?", g_light_prog, g_comp_prog,
@@ -3149,7 +3205,11 @@ void AirMeasure(int draw_fbo, int vx, int vy, int vw, int vh) {
 }
 
 // The composite (engine/gl_world.h): once per frame, after all tiles and objects, before fog.
+void MarkShow(int vx, int vy, int vw, int vh);
+void MarkCountPixels(int draw_fbo, int vx, int vy, int vw, int vh);
+
 void Composite() {
+  g_comp_done = true;  // marks drawn from here on land over the composite, unlit (MarkBegin counts them)
   PumpDepthPreload();
   if (!g_run || g_mode == DebugMode::Off || g_off) return;
   const uint64_t area = engine::WorldPassArea();
@@ -3398,6 +3458,13 @@ void Composite() {
     gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
   }
   Quad(-1, -1, 1, 1);
+  if (g_mode == DebugMode::Lit && g_mk_on && g_mk_used && g_mk_show_prog) MarkShow(vx, vy, vw, vh);
+  if (g_mk_count_req && g_mode == DebugMode::Lit) MarkCountPixels(saved.draw_fbo, vx, vy, vw, vh);
+  if (!g_mk_logged && g_mk_frame.before + g_mk_frame.after > 0) {
+    g_mk_logged = true;
+    Log("lighting: marks: %d mark draws before the composite (%d kept, shown unlit%s), %d after it", g_mk_frame.before,
+        g_mk_frame.kept, g_mk_on ? "" : ": off", g_mk_frame.after);
+  }
   if (g_mode == DebugMode::Lit && split < 0) {
     NightGlowPass(vm, vx, vy, vw, vh);
     NightLampPass(vm, vx, vy, vw, vh);
@@ -3452,6 +3519,11 @@ void PreDraw() {
   g_cap_used = false;
   g_cov_used = false;
   g_fxm_used = false;
+  g_mk_used = false;
+  g_mk_open = false;
+  g_comp_done = false;
+  g_mk_last = g_mk_frame;
+  g_mk_frame = {};
 }
 
 int EmitDecision(const char* res, uint16_t cycle, uint16_t frame, uint32_t flags) {
@@ -3658,6 +3730,177 @@ bool FxMaskBegin(int kind) {
 void FxMaskEnd() {
   g_gl.ColorMask(g_fxm_mask[0] != 0, g_fxm_mask[1] != 0, g_fxm_mask[2] != 0, g_fxm_mask[3] != 0);
   g_gl.BindFramebuffer(0x8CA9 /*draw*/, unsigned(g_fxm_prev_fbo));
+}
+
+// --- UI marks (lighting_logic MarkWeight) -----------------------------------------------------------
+// (Re)sizes the before/after copies and the mark buffer to w x h window px. Leaves the read and draw framebuffers, active
+// texture and its binding as they were.
+bool EnsureMarkBuffers(int w, int h) {
+  if (w == g_mk_w && h == g_mk_h) return true;
+  auto& gl = g_gl;
+  int prev_read = 0, prev_draw = 0, active = 0, bound = 0;
+  gl.GetIntegerv(0x8CAA /*read fbo*/, &prev_read);
+  gl.GetIntegerv(0x8CA6 /*draw fbo*/, &prev_draw);
+  gl.GetIntegerv(0x84E0, &active);
+  gl.ActiveTexture(kTexture0);
+  gl.GetIntegerv(0x8069, &bound);
+  for (unsigned t : {g_mk_before, g_mk_after, g_mk_tex}) {
+    gl.BindTexture(kTex2D, t);
+    gl.TexImage2D(kTex2D, 0, kRgba8, w, h, 0, kRgba, kUByte, nullptr);
+  }
+  gl.BindTexture(kTex2D, unsigned(bound));
+  gl.ActiveTexture(unsigned(active));
+  gl.BindFramebuffer(kFramebuffer, g_mk_fbo);
+  gl.FramebufferTexture2D(kFramebuffer, kColorAttach0, kTex2D, g_mk_tex, 0);
+  const bool complete = gl.CheckFramebufferStatus(kFramebuffer) == kFbComplete;
+  gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(prev_read));
+  gl.BindFramebuffer(0x8CA9 /*draw*/, unsigned(prev_draw));
+  if (!complete) {
+    Log("lighting: UI mark buffer %dx%d incomplete", w, h);
+    g_mk_w = g_mk_h = 0;
+    return false;
+  }
+  g_mk_w = w;
+  g_mk_h = h;
+  g_mk_used = false;  // its old contents are gone
+  return true;
+}
+
+// Copies the rect of the engine's current target into `tex` (same window px). Leaves the read framebuffer, the active texture
+// and unit 0's binding as they were.
+void CopyView(unsigned tex, const PxRect& r) {
+  auto& gl = g_gl;
+  int prev_read = 0, draw = 0, active = 0, bound = 0;
+  gl.GetIntegerv(0x8CAA /*read fbo*/, &prev_read);
+  gl.GetIntegerv(0x8CA6 /*draw fbo*/, &draw);
+  gl.GetIntegerv(0x84E0, &active);
+  gl.ActiveTexture(kTexture0);
+  gl.GetIntegerv(0x8069, &bound);
+  gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(draw));
+  gl.BindTexture(kTex2D, tex);
+  gl.CopyTexSubImage2D(kTex2D, 0, r.x, r.y, r.x, r.y, r.w, r.h);
+  gl.BindTexture(kTex2D, unsigned(bound));
+  gl.ActiveTexture(unsigned(active));
+  gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(prev_read));
+}
+
+// gl_world UiMarkBegin: a mark is about to be drawn into the world. Copies the view under it first (the engine's queued draws
+// flushed, so they are in the copy and not taken for the mark's).
+bool MarkBegin(const float* area_rect) {
+  if (g_comp_done) {
+    ++g_mk_frame.after;
+    return false;
+  }
+  ++g_mk_frame.before;
+  if (!g_run || !g_ready || g_off || g_mode != DebugMode::Lit || !g_mk_prog || !g_mk_show_prog || g_mk_open)
+    return false;
+  auto& gl = g_gl;
+  int vp[4];
+  gl.GetIntegerv(kViewport, vp);
+  const int w = vp[0] + vp[2], h = vp[1] + vp[3];
+  if (vp[2] <= 0 || vp[3] <= 0 || w > 16384 || h > 16384) return false;
+  float st[4], ox, oy;
+  engine::WorldMatrix(st);
+  engine::WorldPassOffset(&ox, &oy);
+  if (st[0] == 0 || st[1] == 0) return false;
+  PxRect r;
+  if (area_rect) {
+    const ViewMap vm = MakeViewMap(vp[2], vp[3], st, ox, oy);
+    if (!MarkRect(vm, vp[0], vp[1], vp[2], vp[3], w, h, area_rect[0], area_rect[1], area_rect[2], area_rect[3], &r)) return false;
+  } else if (!MarkViewRect(vp[0], vp[1], vp[2], vp[3], w, h, &r)) {
+    return false;
+  }
+  engine::EngineFlushBatch();
+  if (!EnsureMarkBuffers(w, h)) return false;
+  CopyView(g_mk_before, r);
+  g_mk_rect = r;
+  g_mk_open = true;
+  return true;
+}
+
+// gl_world UiMarkEnd: the mark is drawn. What it changed in its rect goes into the mark buffer with the colour it left.
+void MarkEnd() {
+  if (!g_mk_open) return;
+  g_mk_open = false;
+  engine::EngineFlushBatch();
+  auto& gl = g_gl;
+  engine::GlState saved;
+  engine::SaveGlState(gl, &saved);
+  const PxRect& r = g_mk_rect;
+  CopyView(g_mk_after, r);
+  for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest, kDither, kBlend}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 1);
+  gl.BindFramebuffer(kFramebuffer, g_mk_fbo);
+  if (!g_mk_used) {
+    gl.ClearColor(0, 0, 0, 0);
+    gl.Clear(kColorBit);
+    g_mk_used = true;
+  }
+  gl.Viewport(0, 0, g_mk_w, g_mk_h);
+  gl.UseProgram(g_mk_prog);
+  gl.Uniform2f(gl.GetUniformLocation(g_mk_prog, "u_target"), float(g_mk_w), float(g_mk_h));
+  gl.Uniform1i(gl.GetUniformLocation(g_mk_prog, "u_before"), 0);
+  gl.Uniform1i(gl.GetUniformLocation(g_mk_prog, "u_after"), 1);
+  gl.ActiveTexture(kTexture0 + 1);
+  gl.BindTexture(kTex2D, g_mk_after);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, g_mk_before);
+  Quad(float(r.x), float(r.y), float(r.x + r.w), float(r.y + r.h));
+  engine::RestoreGlState(gl, saved);
+  ++g_mk_frame.kept;
+}
+
+// Inside the composite, right after the lit picture is drawn back (the engine's target bound, unit 0 = the scene copy): the
+// marks that still show go back as the engine drew them.
+void MarkShow(int vx, int vy, int vw, int vh) {
+  auto& gl = g_gl;
+  gl.UseProgram(g_mk_show_prog);
+  gl.Uniform2f(gl.GetUniformLocation(g_mk_show_prog, "u_target"), float(vx + vw), float(vy + vh));
+  gl.Uniform1i(gl.GetUniformLocation(g_mk_show_prog, "u_scene"), 0);
+  gl.Uniform1i(gl.GetUniformLocation(g_mk_show_prog, "u_mark"), 1);
+  gl.Uniform2f(gl.GetUniformLocation(g_mk_show_prog, "u_vpOrigin"), float(vx), float(vy));
+  gl.ActiveTexture(kTexture0 + 1);
+  gl.BindTexture(kTex2D, g_mk_tex);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, g_scene_tex);
+  gl.Viewport(0, 0, vx + vw, vy + vh);
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(0x0302 /*src alpha*/, 0x0303 /*1 - src alpha*/, kZero, kOne);
+  Quad(float(vx), float(vy), float(vx + vw), float(vy + vh));
+  gl.Disable(kBlend);
+  gl.Viewport(vx, vy, vw, vh);
+  gl.ActiveTexture(kTexture0 + 1);
+  gl.BindTexture(kTex2D, g_light_tex);
+  gl.ActiveTexture(kTexture0);
+}
+
+// Probe counts (PSTF_LightMarkers): the mark pixels in the view and those that show the mark's colour in the finished picture.
+void MarkCountPixels(int draw_fbo, int vx, int vy, int vw, int vh) {
+  g_mk_count_req = false;
+  if (!g_mk_used || vx + vw > g_mk_w || vy + vh > g_mk_h) {
+    g_mk_marked = g_mk_shown = 0;
+    return;
+  }
+  auto& gl = g_gl;
+  std::vector<uint8_t> mark(size_t(vw) * vh * 4), shown;
+  gl.PixelStorei(kPackAlign, 1);
+  gl.BindFramebuffer(0x8CA8 /*read*/, g_mk_fbo);
+  gl.ReadPixels(vx, vy, vw, vh, kRgba, kUByte, mark.data());
+  gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(draw_fbo));
+  ReadBack(vx, vy, vw, vh, &shown);
+  long long marked = 0, same = 0;
+  for (size_t i = 0; i + 3 < mark.size() && i + 3 < shown.size(); i += 4) {
+    if (mark[i + 3] < 128) continue;  // mostly the mark's own
+    ++marked;
+    float a[3], b[3];
+    for (int c = 0; c < 3; ++c) a[c] = mark[i + c] / 255.0f, b[c] = shown[i + c] / 255.0f;
+    if (MarkShows(b, a)) ++same;
+  }
+  g_mk_marked = marked;
+  g_mk_shown = same;
+  Log("lighting: marks: %lld px of this frame's marks in view, %lld show as drawn (%d mark draws before the composite, %d after, %d kept)",
+      marked, same, g_mk_frame.before, g_mk_frame.after, g_mk_frame.kept);
 }
 
 // --- Lua probes ------------------------------------------------------------------------------------
@@ -3897,6 +4140,24 @@ int __cdecl LuaMask(engine::LuaState* L) {
   engine::LuaPushNumber(L, ok ? double(bloom) : -1.0);
   engine::LuaPushNumber(L, ok ? double(cao) : -1.0);
   return 12;
+}
+
+// PSTF_LightMarkers([on]) -> mark draws before the composite, after it, copied (the last whole frame), mark px in the view and
+// those that show as drawn (the last frame asked for: asks again; -1 before the first), on. The marks are the selection and hover
+// circles (CGameSprite::RenderMarkers) and our movement line and target rings (gl_world UiMarkBegin). on 0 = still copied but lit
+// with the floor as before (the A/B: the count of those that show drops), 1 = shown as drawn.
+int __cdecl LuaMarkers(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) g_mk_on = engine::LuaNumberArg(L, 1, 1) != 0;
+  Log("lua: PSTF_LightMarkers -> %d before the composite, %d after, %d kept; %lld px, %lld shown; on %d", g_mk_last.before,
+      g_mk_last.after, g_mk_last.kept, g_mk_marked, g_mk_shown, g_mk_on ? 1 : 0);
+  engine::LuaPushNumber(L, g_mk_last.before);
+  engine::LuaPushNumber(L, g_mk_last.after);
+  engine::LuaPushNumber(L, g_mk_last.kept);
+  engine::LuaPushNumber(L, double(g_mk_marked));
+  engine::LuaPushNumber(L, double(g_mk_shown));
+  engine::LuaPushNumber(L, g_mk_on ? 1 : 0);
+  g_mk_count_req = true;
+  return 6;
 }
 
 // PSTF_LightWalls() -> lights behind a wall last frame, the largest share kept off a wall's front (0..1), switch.
@@ -4491,6 +4752,8 @@ bool Install(const IniMap& ini) {
   }
   engine::SetEmissiveCallbacks(&EmitDecision, &CaptureBegin, &CaptureEnd);
   engine::SetFxMaskCallbacks(&FxMaskBegin, &FxMaskEnd);
+  engine::SetUiMarkCallbacks(&MarkBegin, &MarkEnd);
+  if (!engine::InstallMarkerHook()) Log("lighting: the selection circles' draw differs; they stay lit with the floor");
   if (g_set.sprite_lighting) SpritePart();
   dev::AddLuaFunction("PSTF_LightDebug", &LuaDebug);
   dev::AddLuaFunction("PSTF_LightSplit", &LuaSplit);
@@ -4521,6 +4784,7 @@ bool Install(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
   dev::AddLuaFunction("PSTF_LightMask", &LuaMask);
+  dev::AddLuaFunction("PSTF_LightMarkers", &LuaMarkers);
   dev::AddLuaFunction("PSTF_LightTrace", &LuaTrace);
   dev::AddLuaFunction("PSTF_LightCoverage", &LuaCoverage);
   Log("lighting: installed (mode %s, gain %.2f, ambient %.2f, occlusion %d x%d, normals %d)", DebugName(g_mode),

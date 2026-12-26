@@ -1952,8 +1952,9 @@ void DrawMovementLine() {
 
 // The movement line on the floor, under the creatures: a ribbon with light running along it to where the walk ends, a turning
 // mark there; past the feet left it breaks up into red dashes behind a small ring. What it will cast at from there is
-// joined to the mark by faint dashes.
-void DrawPathFloor() {
+// joined to the mark by faint dashes. It is a UI mark (gl_world UiMarkBegin): the lighting shows it as drawn, not lit with
+// the floor (no shadows or night over it), so its colours are the same by day and by night.
+void DrawPathFloorLine() {
   if (!g.path_glow || !g.running) return;
   const bool cross = g.unreachable && g.line.empty();
   if (!cross && g.line.size() < 2) {
@@ -1962,15 +1963,9 @@ void DrawPathFloor() {
   }
   const float shown = engine::SceneShown(engine::WorldPassArea());
   if (shown < 0.04f) return;
-  // The lighting pass takes the floor, and this line on it, into moonlight at night: gold went green and red went
-  // orange there. Less green in the colour puts them back.
-  float tint[3] = {1, 1, 1};
-  const Pt at = cross ? g.cursor : g.line.front();
-  engine::SceneTint(engine::WorldPassArea(), at.x, at.y, tint);
-  const float night = std::clamp((1.0f - tint[0]) / 0.5f, 0.0f, 1.0f);
-  const float kPathGold[3] = {1.0f, 0.70f - 0.24f * night, 0.30f - 0.12f * night};
-  const float kPathRed[3] = {0.90f + 0.10f * night, 0.15f - 0.13f * night, 0.09f - 0.05f * night};
-  const float kPathAim[3] = {0.80f, 0.74f - 0.10f * night, 0.62f - 0.06f * night};
+  static const float kPathGold[3] = {1.0f, 0.70f, 0.30f};
+  static const float kPathRed[3] = {0.90f, 0.15f, 0.09f};
+  static const float kPathAim[3] = {0.80f, 0.74f, 0.62f};
   const uint32_t ms = plat::Ticks32();
   if (!g.line_t0) g.line_t0 = ms | 1u;
   const float ease = shown * std::min(1.0f, static_cast<float>(ms - g.line_t0) / 140.0f);
@@ -1979,11 +1974,6 @@ void DrawPathFloor() {
   const auto mark = [&](engine::PathMark k, float x, float y, float r, const float* c, float a) {
     marks.push_back({k, x, y, r, {c[0], c[1], c[2]}, a});
   };
-  static int logged_night = -1;
-  if (logged_night != static_cast<int>(night * 10)) {
-    logged_night = static_cast<int>(night * 10);
-    Log("tbc: movement line: scene tint %.2f %.2f %.2f, night colours %.1f", tint[0], tint[1], tint[2], night);
-  }
   bool ok = true;
   if (cross) {
     mark(engine::PathMark::Cross, float(g.cursor.x), float(g.cursor.y), 15.0f, kPathRed, ease);
@@ -2031,6 +2021,16 @@ void DrawPathFloor() {
     g.path_glow = false;
     Log("tbc: the movement line's shader is not available; the engine's own lines instead");
   }
+}
+void DrawPathFloor() {
+  if (!g.path_glow || !g.running) return;
+  if (!(g.unreachable && g.line.empty()) && g.line.size() < 2) {
+    g.line_t0 = 0;
+    return;
+  }
+  const bool mark = engine::UiMarkBegin(nullptr);
+  DrawPathFloorLine();
+  if (mark) engine::UiMarkEnd();
 }
 
 // --- maneuvers: Run, Withdraw, Block, Trip/Knockdown, attacks of opportunity (maneuvers.h) -------------

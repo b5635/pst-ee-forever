@@ -17,6 +17,11 @@ namespace pstf::engine {
 // engine steps once per draw, step once per tick (else they end several times too early).
 bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow, bool screen_fx);
 
+// CGameSprite::RenderMarkers (the selection and hover circles) alone, for the lighting's UI marks (gl_world.h UiMarkBegin):
+// the same hook the interpolation uses, put in once by whichever comes first. With the interpolation off it only passes
+// the marks on. False when its bytes differ.
+bool InstallMarkerHook();
+
 // Probe: the last finished shake and menu fade.
 struct ScreenFxRun {
   int ticks = 0, draws = 0, steps = 0;

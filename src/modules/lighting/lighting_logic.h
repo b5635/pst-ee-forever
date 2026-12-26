@@ -562,6 +562,31 @@ inline float WipeAt(float from, float to, double elapsed_ms, double ms) {
 }
 const char* DebugName(DebugMode m);
 
+// UI marks: the engine's selection and hover circles (CGameSprite::RenderMarkers) and our movement line and target rings are
+// drawn into the world before the composite, so the lighting took them like the floor under them: a creature's shadow, the
+// night and the fog lay over its own circle. Each mark draw is copied before and after into the mark buffer (what it changed,
+// MarkWeight), and right after the composite the pixels it changed are put back as the engine drew them wherever nothing was
+// drawn over them since (MarkShows): unlit, at full brightness, as in the original game.
+// Area px round a creature's feet that its marks can change (its circle; the biggest PST creatures' are ~70 px wide).
+constexpr float kMarkHalfW = 112.0f, kMarkUp = 120.0f, kMarkDown = 90.0f;
+struct PxRect {
+  int x = 0, y = 0, w = 0, h = 0;  // window px, GL y up
+};
+// The window px of the area rect (x0, y0)-(x1, y1) (any order), 2 px wider each side, inside the window [0, win_w) x [0, win_h)
+// and the viewport at (vx, vy) of m's size. false = nothing of it is inside.
+bool MarkRect(const ViewMap& m, int vx, int vy, int vw, int vh, int win_w, int win_h, float x0, float y0, float x1, float y1,
+              PxRect* out);
+// The viewport itself (a mark that can be anywhere: our movement line), inside the window. false = empty.
+bool MarkViewRect(int vx, int vy, int vw, int vh, int win_w, int win_h, PxRect* out);
+// How much a mark draw made a pixel its own, from the largest change of a channel before -> after (0..1): nothing under 2 of
+// 255 (a faint halo stays lit with the floor), all of it from 24. The mark shader writes the same (kMarkFs).
+constexpr float kMarkLo = 2.0f / 255.0f, kMarkHi = 24.0f / 255.0f;
+float MarkWeight(const float before[3], const float after[3]);
+// The pixel still shows the mark: the scene there is the colour the mark draw left (to within 1.5 of 255, the buffers are
+// 8 bit). A creature or anything else drawn over it later changed it, and that is lit as usual.
+constexpr float kMarkSame = 1.5f / 255.0f;
+bool MarkShows(const float scene[3], const float mark[3]);
+
 // Whether the module starts. The baked scene data comes in its own download (the lighting download):
 // with the switch on but no area folder holding a lights.txt, lighting stays off (no hooks), because
 // a lit pass with nothing baked would be neither vanilla nor the intended look.

@@ -278,12 +278,14 @@ void DrawFloor() {
     if (!k.friendly && engine::PartyVisBits(k.id) == 0) continue;  // in the fog: the ring would give it away
     int x = s.x, y = s.y;
     engine::InterpDrawPos(k.id, &x, &y);
-    const float n = NightAt(x, y);
-    const float c[3] = {helps ? 0.36f : 1.0f, (helps ? 0.86f : k.friendly ? 0.20f : 0.72f) * (1.0f - 0.34f * n),
-                        (helps ? 0.66f : k.friendly ? 0.12f : 0.32f) * (1.0f - 0.40f * n)};
+    // a UI mark (gl_world UiMarkBegin): shown as drawn, not lit with the floor, so no night colours
+    const float c[3] = {helps ? 0.36f : 1.0f, helps ? 0.86f : k.friendly ? 0.20f : 0.72f, helps ? 0.66f : k.friendly ? 0.12f : 0.32f};
     marks.push_back({engine::PathMark::Ring, float(x), float(y), 27.0f, {c[0], c[1], c[2]}, a});
   }
+  if (marks.empty()) return;
+  const bool mark = engine::UiMarkBegin(nullptr);
   engine::DrawPathMarks(marks.data(), static_cast<int>(marks.size()), t);
+  if (mark) engine::UiMarkEnd();
 }
 
 void DrawOver() {

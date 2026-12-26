@@ -311,6 +311,48 @@ void ToPhys(const ViewMap& m, float ax, float ay, float* px, float* py) {
   *py = (ay - m.by) / m.ay;
 }
 
+bool MarkViewRect(int vx, int vy, int vw, int vh, int win_w, int win_h, PxRect* out) {
+  const int x0 = std::max({vx, 0}), y0 = std::max({vy, 0});
+  const int x1 = std::min(vx + vw, win_w), y1 = std::min(vy + vh, win_h);
+  if (x1 <= x0 || y1 <= y0) return false;
+  *out = {x0, y0, x1 - x0, y1 - y0};
+  return true;
+}
+
+bool MarkRect(const ViewMap& m, int vx, int vy, int vw, int vh, int win_w, int win_h, float x0, float y0, float x1, float y1,
+              PxRect* out) {
+  float px[4], py[4];
+  ToPhys(m, x0, y0, &px[0], &py[0]);
+  ToPhys(m, x1, y0, &px[1], &py[1]);
+  ToPhys(m, x0, y1, &px[2], &py[2]);
+  ToPhys(m, x1, y1, &px[3], &py[3]);
+  float lx = px[0], hx = px[0], ly = py[0], hy = py[0];
+  for (int i = 1; i < 4; ++i) lx = std::min(lx, px[i]), hx = std::max(hx, px[i]), ly = std::min(ly, py[i]), hy = std::max(hy, py[i]);
+  if (!(hx > lx) || !(hy > ly) || std::fabs(lx) > 1e6f || std::fabs(hy) > 1e6f) return false;
+  PxRect view;
+  if (!MarkViewRect(vx, vy, vw, vh, win_w, win_h, &view)) return false;
+  const int a = std::max(view.x, int(std::floor(lx)) + vx - 2), b = std::max(view.y, int(std::floor(ly)) + vy - 2);
+  const int c = std::min(view.x + view.w, int(std::ceil(hx)) + vx + 2), d = std::min(view.y + view.h, int(std::ceil(hy)) + vy + 2);
+  if (c <= a || d <= b) return false;
+  *out = {a, b, c - a, d - b};
+  return true;
+}
+
+float MarkWeight(const float before[3], const float after[3]) {
+  float d = 0.0f;
+  for (int i = 0; i < 3; ++i) d = std::max(d, std::fabs(after[i] - before[i]));
+  if (d <= kMarkLo) return 0.0f;
+  if (d >= kMarkHi) return 1.0f;
+  const float t = (d - kMarkLo) / (kMarkHi - kMarkLo);
+  return t * t * (3.0f - 2.0f * t);
+}
+
+bool MarkShows(const float scene[3], const float mark[3]) {
+  for (int i = 0; i < 3; ++i)
+    if (std::fabs(scene[i] - mark[i]) > kMarkSame) return false;
+  return true;
+}
+
 Rect LightFootprint(const BakedLight& l) {
   return {l.x - l.radius, l.y - l.radius * 0.72f - l.radius, l.x + l.radius, l.y + l.radius * 0.72f};
 }

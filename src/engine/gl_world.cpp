@@ -1178,6 +1178,24 @@ uint64_t __fastcall TileRenderDetour(uint64_t a, uint64_t b, uint64_t c, uint64_
 }
 }  // namespace
 
+namespace {
+UiMarkBeginFn g_mark_ui_begin = nullptr;
+UiMarkEndFn g_mark_ui_end = nullptr;
+}  // namespace
+
+void SetUiMarkCallbacks(UiMarkBeginFn begin, UiMarkEndFn end) {
+  g_mark_ui_begin = begin;
+  g_mark_ui_end = end;
+}
+
+bool UiMarkBegin(const float* area_rect) {
+  return g_mark_ui_begin && g_mark_ui_end && WorldPassArea() && g_mark_ui_begin(area_rect);
+}
+
+void UiMarkEnd() {
+  if (g_mark_ui_end) g_mark_ui_end();
+}
+
 bool InstallWorldFloor(CompositeFn fn) {
   if (!fn || g_floor_n >= 8) return false;
   if (!g_floor_installed) {

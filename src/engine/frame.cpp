@@ -10,10 +10,12 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/perf.h"
+#include "engine/gl_world.h"
 #include "engine/render.h"
 #include "engine/sprites.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
+#include "modules/lighting/lighting_logic.h"
 #include "modules/smooth/smooth_logic.h"
 
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
@@ -447,10 +449,20 @@ void __fastcall BarRender(void* self, void* vid) {
   if (shifted) RevertShift(id, true, ox, oy);
 }
 
+// Also the lighting's UI marks (gl_world.h UiMarkBegin): the circles this draws land in the world before the composite, so
+// what they change is kept and shown unlit. The rect is round the feet where it is drawn (shifted above).
 void __fastcall MarkerRender(void* self, void* vid) {
   int32_t id = -1, ox = 0, oy = 0;
   const bool shifted = ApplyShift(self, true, &id, &ox, &oy);
+  bool mark = false;
+  const uint64_t p = reinterpret_cast<uint64_t>(self);
+  if (PlausiblePtr(p)) {
+    const float x = float(R<int32_t>(p + sym::kOffSpritePosX)), y = float(R<int32_t>(p + sym::kOffSpritePosY));
+    const float r[4] = {x - lighting::kMarkHalfW, y - lighting::kMarkUp, x + lighting::kMarkHalfW, y + lighting::kMarkDown};
+    mark = UiMarkBegin(r);
+  }
   reinterpret_cast<Render2Fn>(g_marker_render)(self, vid);
+  if (mark) UiMarkEnd();
   if (shifted) RevertShift(id, true, ox, oy);
 }
 
@@ -580,14 +592,27 @@ void InstallLockFollow() {
 
 bool g_installed = false;
 
+bool InstallMarkers() {
+  if (g_marker_render) return true;
+  const sym::Symbol* s = Find(sym::kRvaMarkersRender);
+  if (!s || !CheckSymbol(*s)) return false;
+  g_marker_render = InlineHook(*s, sizeof(sym::kMarkersRenderBytes), reinterpret_cast<void*>(&MarkerRender));
+  return g_marker_render != 0;
+}
+
 bool Install() {
   const uint32_t need[] = {sym::kRvaDelayCall, sym::kRvaGameSyncCall, sym::kRvaFpsRead,
                            sym::kRvaSpriteRender, sym::kRvaHealthBarRender, sym::kRvaMarkersRender,
                            sym::kRvaTemporalRender, sym::kRvaWalkStepXRead, sym::kRvaWalkAccXRead,
                            sym::kRvaWalkAccYAdd, sym::kRvaWalkPosX, sym::kRvaWalkPosY};
   int ok = 0;
-  for (uint32_t r : need)
+  for (uint32_t r : need) {
+    if (r == sym::kRvaMarkersRender && g_marker_render) {  // the lighting's mark hook is in already (InstallMarkerHook)
+      ++ok;
+      continue;
+    }
     if (const sym::Symbol* s = Find(r)) ok += CheckSymbol(*s) ? 1 : 0;
+  }
   const sym::Symbol* slot = FindData(sym::kRvaSlotChitinAsync);
   if (!slot || ok != static_cast<int>(sizeof(need) / sizeof(need[0])) || !CheckSymbol(*slot)) {
     Log("smooth: hook bytes do not match this Torment.exe (%d/%zu); interpolation off", ok,
@@ -625,8 +650,9 @@ bool Install() {
                                reinterpret_cast<void*>(&SpriteRender));
   g_bar_render = InlineHook(*Find(sym::kRvaHealthBarRender), sizeof(sym::kHealthBarRenderBytes),
                             reinterpret_cast<void*>(&BarRender));
-  g_marker_render = InlineHook(*Find(sym::kRvaMarkersRender), sizeof(sym::kMarkersRenderBytes),
-                               reinterpret_cast<void*>(&MarkerRender));
+  if (!g_marker_render)
+    g_marker_render = InlineHook(*Find(sym::kRvaMarkersRender), sizeof(sym::kMarkersRenderBytes),
+                                 reinterpret_cast<void*>(&MarkerRender));
   g_temporal_render = InlineHook(*Find(sym::kRvaTemporalRender), sizeof(sym::kTemporalRenderBytes),
                                  reinterpret_cast<void*>(&TemporalRender));
   if (!g_sprite_render || !g_bar_render || !g_marker_render || !g_temporal_render) {
@@ -651,6 +677,8 @@ uint32_t SetRate(uint32_t frame_fps) {
 }
 
 }  // namespace
+
+bool InstallMarkerHook() { return InstallMarkers(); }
 
 void SetScreenFxOn(bool on) {
   static bool tried = false;

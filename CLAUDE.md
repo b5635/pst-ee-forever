@@ -431,6 +431,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `u_emisValid`; its stale alpha once left the view unlit): `tools\launch.ps1 -Save 000000202 -Lua tests\ingame\load_shadows.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'load_shadows: ok|TEST FAIL' -Close` (AR0200, tests\saves; any save with no glow
   in view; fails at < 50 % of the view changed by our pass). Saves with Ignus (126, 990) capture every frame and never show it.
+  UI marks unlit (`lighting_logic` `MarkWeight`/`MarkShows`, `MarkBegin`/`MarkEnd`/`MarkShow` in lighting_module.cpp): the engine's selection and hover
+  circles (`CGameSprite::RenderMarkers`, frame.cpp `MarkerRender`, hook put in by `engine::InstallMarkerHook` with or without the interpolation) and
+  our movement line (tbc `DrawPathFloor`) and target rings (spellarea) are drawn into the world BEFORE the composite, so it lit them with the
+  floor (night, shadows, fog over a circle). Each one is wrapped in `engine::UiMarkBegin(rect)`/`UiMarkEnd` (gl_world.h): the view under it is
+  copied before and after, what it changed goes into the mark buffer with the colour it left, and right after the composite those pixels go
+  back as drawn where the scene still has that colour (a creature drawn over the circle later changed it: lit as usual). A new UI overlay
+  drawn at the floor point wraps itself the same way; something lit like the ground (dust, blood, the spell area's glow) does not.
+  Test: `tools\launch.ps1 -Save 000000166 -Lua tests\ingame\lighting_markers.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
+  'lighting_markers: ok|TEST FAIL' -Close` (shots `logs\markers_{on,off,vanilla}.bmp`); probe `PSTF_LightMarkers([on])` -> mark draws before
+  the composite, after, copied (last frame), mark px, px that show as drawn (asks again), on (0 = copied but lit: the A/B); log `lighting: marks: ..`.
   Phase 4/5 (glow draws, effect lights, bloom, atmosphere): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\lighting_fx.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'lighting_fx: ok|TEST FAIL' -Close` (Dak'kon casts SPWI107).
   Probes: `PSTF_LightFx()` (glows, table hits, fx lights, frames with one, strongest light x/y; logs RenderTexture call

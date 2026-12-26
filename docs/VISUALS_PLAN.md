@@ -207,8 +207,9 @@ would be a tilt-shift gradient, not depth. What the data can support:
 
 Done (phase 0/1 results, 2026-11-22):
 - Composite point: the first of four `call` sites in `CGameArea::Render` (float text 14019EAC7, transitions 14019EB23,
-  fog 14019EB4F, PostRender 14019EB95), armed once per frame from the world pre-draw hook. Fog, overhead text and
-  markers stay unlit. No FBO redirection was needed: the engine's batch is flushed (`1404B51E0`), the current
+  fog 14019EB4F, PostRender 14019EB95), armed once per frame from the world pre-draw hook. Fog and overhead text
+  stay unlit. (Markers too, this said; the selection circles are drawn with the objects, before the composite, and
+  were lit until 2026-12-26: now put back unlit, `UiMarkBegin` in gl_world.h, CLAUDE.md "UI marks unlit".) No FBO redirection was needed: the engine's batch is flushed (`1404B51E0`), the current
   framebuffer's viewport is copied into our texture and drawn back lit. Every GL state we touch is saved/restored.
 - Framebuffer -> area: the engine's own `uST` (slot 1, `14601AD88`) plus `off = view - rect.left`. On this machine
   (2560x1440) the world draws in the back-buffer branch, uST = (2/1190, -2/669, -1, 1): zoomed 2.15x.

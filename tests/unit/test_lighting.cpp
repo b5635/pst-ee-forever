@@ -1091,3 +1091,89 @@ TEST_CASE("lighting: an area we have nothing for keeps its painted brightness") 
     CHECK(a.r == 1 && a.g == 1 && a.b == 1);
   }
 }
+
+// UI marks: the selection and hover circles (CGameSprite::RenderMarkers) and our movement line and target rings are drawn into
+// the world before the composite, which lit them with the floor (a creature's shadow, the night and the fog over its own
+// circle). The composite now puts back what each mark draw changed, as drawn, where nothing has been drawn over it since.
+TEST_CASE("lighting: what a mark draw makes its own") {
+  const float floor[3] = {0.20f, 0.18f, 0.16f};
+  const float green[3] = {0.10f, 0.85f, 0.10f};  // a selection circle's line
+  const float same[3] = {0.20f, 0.18f, 0.16f};
+  const float dither[3] = {0.20f + 1.0f / 255.0f, 0.18f, 0.16f};  // under 2 of 255: not the mark's
+  const float halo[3] = {0.20f + 12.0f / 255.0f, 0.18f, 0.16f};   // a faint edge: part of it
+  CHECK(MarkWeight(floor, green) == 1.0f);
+  CHECK(MarkWeight(floor, same) == 0.0f);
+  CHECK(MarkWeight(floor, dither) == 0.0f);
+  const float h = MarkWeight(floor, halo);
+  CHECK(h > 0.2f && h < 0.8f);
+  const float darker[3] = {0.20f - 30.0f / 255.0f, 0.18f, 0.16f};  // a change down counts as much as one up
+  CHECK(MarkWeight(floor, darker) == 1.0f);
+}
+
+TEST_CASE("lighting: a mark shows until something is drawn over it") {
+  const float mark[3] = {0.10f, 0.85f, 0.10f};
+  const float scene_same[3] = {0.10f, 0.85f + 1.0f / 255.0f, 0.10f};  // 8 bit buffers: within 1.5 of 255
+  const float creature[3] = {0.45f, 0.30f, 0.22f};                     // a creature's foot drawn over the circle later
+  CHECK(MarkShows(scene_same, mark));
+  CHECK(!MarkShows(creature, mark));
+  const float near[3] = {0.10f, 0.85f + 2.0f / 255.0f, 0.10f};
+  CHECK(!MarkShows(near, mark));
+}
+
+TEST_CASE("lighting: the window px a creature's marks can change") {
+  // 2560x1440 window, the world drawn zoomed 2.15x in the back buffer (VISUALS_PLAN 6: uST = 2/1190, -2/669, -1, 1), view at 1000,2000
+  const float st[4] = {2.0f / 1190.0f, -2.0f / 669.0f, -1.0f, 1.0f};
+  const ViewMap vm = MakeViewMap(2560, 1440, st, 1000.0f, 2000.0f);
+  PxRect r;
+  // feet in the middle of the view: about 2 x 112 x 2.15 px wide, 210 x 2.15 high, round the feet's window point
+  const float fx = 1000.0f + 595.0f, fy = 2000.0f + 334.5f;
+  CHECK(MarkRect(vm, 0, 0, 2560, 1440, 2560, 1440, fx - kMarkHalfW, fy - kMarkUp, fx + kMarkHalfW, fy + kMarkDown, &r));
+  CHECK(std::abs(r.w - int(2 * kMarkHalfW * 2560.0f / 1190.0f) - 4) <= 2);
+  CHECK(std::abs(r.h - int((kMarkUp + kMarkDown) * 1440.0f / 669.0f) - 4) <= 2);
+  float px, py;
+  ToPhys(vm, fx, fy, &px, &py);
+  CHECK(px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h);
+  // GL y is up: the circle's top (smaller area y) is higher in the window than its bottom
+  CHECK(std::abs(py - (r.y + r.h - 2 - kMarkUp * 1440.0f / 669.0f)) < 3.0f);
+  // half outside the left edge: cut at 0
+  CHECK(MarkRect(vm, 0, 0, 2560, 1440, 2560, 1440, 1000.0f - 50.0f, fy - 50.0f, 1000.0f + 50.0f, fy + 50.0f, &r));
+  CHECK(r.x == 0);
+  CHECK(std::abs(r.w - int(52 * 2560.0f / 1190.0f)) <= 3);
+  // all outside: nothing
+  CHECK(!MarkRect(vm, 0, 0, 2560, 1440, 2560, 1440, 500.0f, 500.0f, 600.0f, 600.0f, &r));
+  // a viewport not at the window's corner (the scaled pass in an FBO): the rect follows it and stays inside it
+  CHECK(MarkRect(vm, 100, 50, 2560, 1440, 2660, 1490, fx - 10.0f, fy - 10.0f, fx + 10.0f, fy + 10.0f, &r));
+  CHECK(std::abs(r.x - (100 + int(px) - int(10 * 2560.0f / 1190.0f) - 2)) <= 2);
+  CHECK(r.y >= 50);
+  CHECK(MarkViewRect(100, 50, 2560, 1440, 2660, 1490, &r));
+  CHECK(r.x == 100 && r.y == 50 && r.w == 2560 && r.h == 1440);
+  CHECK(!MarkViewRect(0, 0, 0, 100, 100, 100, &r));
+}
+
+// The shaders are strings: they must test what MarkWeight and MarkShows test, and the composite must put the marks back and
+// the circles' draw ask for them, or the selection circles are lit with the floor again.
+TEST_CASE("lighting: the mark shaders and hooks match the logic") {
+  const auto read = [](const char* rel) {
+    std::ifstream f(std::string(PSTF_SOURCE_DIR) + rel, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+  };
+  const std::string m = read("/src/modules/lighting/lighting_module.cpp");
+  CHECK(kMarkLo == 2.0f / 255.0f && kMarkHi == 24.0f / 255.0f && kMarkSame == 1.5f / 255.0f);
+  CHECK(m.find("smoothstep(2.0 / 255.0, 24.0 / 255.0, max(d3.r, max(d3.g, d3.b)))") != std::string::npos);
+  CHECK(m.find("any(greaterThan(abs(c.rgb - k.rgb), vec3(1.5 / 255.0)))") != std::string::npos);
+  CHECK(m.find("MarkShow(vx, vy, vw, vh);") != std::string::npos);  // the composite puts them back
+  CHECK(m.find("engine::SetUiMarkCallbacks(&MarkBegin, &MarkEnd);") != std::string::npos);
+  CHECK(m.find("engine::InstallMarkerHook()") != std::string::npos);
+  CHECK(m.find("g_comp_done = true;") < m.find("PumpDepthPreload();\n  if (!g_run"));  // marks after the composite are not lit
+  const std::string f = read("/src/engine/frame.cpp");  // CGameSprite::RenderMarkers asks for its marks
+  const size_t mr = f.find("void __fastcall MarkerRender(");
+  CHECK(mr != std::string::npos);
+  if (mr == std::string::npos) return;
+  const size_t begin = f.find("UiMarkBegin(r)", mr), call = f.find("g_marker_render)(self, vid)", mr), end = f.find("UiMarkEnd()", mr);
+  CHECK(begin != std::string::npos && call != std::string::npos && end != std::string::npos && begin < call && call < end);
+  CHECK(read("/src/modules/tbc/tbc_module.cpp").find("engine::UiMarkBegin(nullptr);\n  DrawPathFloorLine();") != std::string::npos);
+  CHECK(read("/src/modules/spellarea/spell_area_module.cpp").find("engine::UiMarkBegin(nullptr);\n  engine::DrawPathMarks(") !=
+        std::string::npos);
+}

@@ -4,7 +4,8 @@
 //
 // The composite callback runs once per frame, right before the first of CFloatMessage::Render,
 // CInfinity::RenderTransitions, CInfinity::RenderFog or CInfinity::PostRender inside CGameArea::Render:
-// after every tile and object, before fog of war, overhead text and markers. The engine's draw batch
+// after every tile and object, before fog of war and overhead text (the selection circles are drawn with the
+// objects, before it: UiMarkBegin below keeps them unlit). The engine's draw batch
 // is flushed first and every GL state we may touch is saved and restored around the callback, so the
 // engine's own state cache stays true.
 #pragma once
@@ -146,6 +147,16 @@ bool InstallWorldComposite(CompositeFn fn, int order = 50);
 bool InstallWorldFloor(CompositeFn fn);
 // Arms the callback for the frame being drawn (call from a world pre-draw hook).
 void ArmWorldComposite();
+
+// UI marks drawn into the world before the composite (the engine's selection circles, our movement line and target rings): the
+// lighting module copies what each one changed, and puts those pixels back unlit after the composite (lighting_logic MarkWeight).
+// Wrap the draw: if UiMarkBegin(rect) is true, call UiMarkEnd() right after it. rect = area px {x0, y0, x1, y1} the draw stays in,
+// nullptr = anywhere in the view. Game thread, inside the world pass; false = nothing kept (no lighting, or the composite has run).
+using UiMarkBeginFn = bool (*)(const float* area_rect);
+using UiMarkEndFn = void (*)();
+void SetUiMarkCallbacks(UiMarkBeginFn begin, UiMarkEndFn end);
+bool UiMarkBegin(const float* area_rect);
+void UiMarkEnd();
 
 // Glow draws (phase 4): every additive BAM v1 draw of the world pass before the composite, in draw
 // space (area = draw + WorldPassOffset). The cell fields are set when the draw came through

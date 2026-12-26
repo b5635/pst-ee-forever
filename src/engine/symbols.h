@@ -921,7 +921,8 @@ constexpr uint32_t kRvaGetProfileSection = 0x48FC50;
 // CFloatMessage::Render 14019EAC7 (overhead text), CInfinity::RenderTransitions 14019EB23,
 // CInfinity::RenderFog 14019EB4F, CInfinity::PostRender 14019EB95. Whichever of the four runs first
 // ends the "lit" part of the frame: the lighting composite runs right before it (once per frame), so
-// fog of war, overhead text and markers are never lit.
+// fog of war and overhead text are never lit. The selection circles (CGameSprite::RenderMarkers) come before it, with
+// the objects: the lighting puts their pixels back unlit (gl_world.h UiMarkBegin).
 inline constexpr uint8_t kFloatMsgCallBytes[] = {0xE8, 0xD4, 0x33, 0xFC, 0xFF};     // -> 140161EA0
 inline constexpr uint8_t kTransitionsCallBytes[] = {0xE8, 0xF8, 0x8F, 0x16, 0x00};  // -> 140307B20
 inline constexpr uint8_t kFogCallBytes[] = {0xE8, 0x4C, 0x87, 0x16, 0x00};          // -> 1403072A0
