@@ -2,6 +2,8 @@
 #include "engine/sound_space.h"
 
 #include <algorithm>
+#include <cmath>
+#include <map>
 #include <set>
 
 #include "core/log.h"
@@ -119,6 +121,36 @@ bool g_dry_on = true;      // probe PSTF_SoundDry(0): the A/B (sounds with no pl
 DryStats g_dry;
 int g_odd_logs = 8;
 
+// Full-volume distances we set for the zoom (screen_distance): what the source had before (the engine's) and ours. A reused source kept
+// ours: zoomed in once, every later sound on it came out quieter than the engine asked, also once the zoom was back.
+struct Near {
+  float engine, ours;
+};
+std::map<uint32_t, Near> g_near;
+bool Same(float a, float b) { return std::fabs(a - b) < 0.001f; }
+float RefDistance(uint32_t source) {
+  float v = 0;
+  AlApi().getf(source, kAlReferenceDistance, &v);
+  return v;
+}
+void SetNear(uint32_t source, float v) {
+  const float now = RefDistance(source);
+  auto it = g_near.find(source);
+  if (it == g_near.end()) it = g_near.emplace(source, Near{now, v}).first;
+  else if (!Same(now, it->second.ours)) it->second.engine = now;  // the engine set it again since: that is its own
+  it->second.ours = v;
+  AlApi().setf(source, kAlReferenceDistance, v);
+}
+// Back to the engine's, unless the engine has set it again since (then that stands).
+bool RestoreNear(uint32_t source) {
+  const auto it = g_near.find(source);
+  if (it == g_near.end()) return false;
+  const bool ours = Same(RefDistance(source), it->second.ours);
+  if (ours) AlApi().setf(source, kAlReferenceDistance, it->second.engine);
+  g_near.erase(it);
+  return ours;
+}
+
 template <class T>
 T& At(uint64_t p, size_t off) {
   return *reinterpret_cast<T*>(p + off);
@@ -165,6 +197,7 @@ int64_t SoundPlayAtDetour(uint64_t snd, int x, int y, int z, int loop) {
 void StartedUnplaced(uint64_t imp, uint32_t source) {
   if (!source) return;
   ++g_dry.unplaced;
+  if (g_dry_on) g_dry.near_back += RestoreNear(source);
   const bool inherited = g_wet.count(source) != 0;
   g_dry.inherited += inherited;
   if (inherited && g_dry_on && Ready()) {
@@ -204,7 +237,8 @@ void Started(uint64_t imp) {
   g_stats.height = sound::kEarHeight * g_scale;
   g_stats.near_distance = sound::kNearDistance * g_scale;
   ++g_stats.started;
-  if (how.near) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * g_scale);
+  if (how.near) SetNear(l.source, sound::kNearDistance * g_scale);
+  else if (g_dry_on) g_dry.near_back += RestoreNear(l.source);
   if (g_new_sound) g_new_sound({l.source, At<int32_t>(imp, 0x38), At<int32_t>(imp, 0x3C), l.own_range});  // place: win 140494F44
 }
 
@@ -255,7 +289,9 @@ void SetHearing(float scale, int view_w, int view_h) {
   Al3d().suspend(ctx);
   PlaceEar();
   for (const Live& l : g_live)
-    if (SourcePlaysOurs({l.source, l.buffer})) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * scale);
+    if (!SourcePlaysOurs({l.source, l.buffer})) continue;
+    else if (scale != 1) SetNear(l.source, sound::kNearDistance * scale);
+    else RestoreNear(l.source);
   Al3d().resume(ctx);
 }
 

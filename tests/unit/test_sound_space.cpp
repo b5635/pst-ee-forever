@@ -85,3 +85,11 @@ TEST_CASE("sound space: a sound with no place starts dry, whatever source it get
     CHECK(placed.near == (scale != 1.0f));
   }
 }
+
+TEST_CASE("sound space: a party member's own voice is never behind a wall") {
+  CHECK(OwnSpot(0, 0));
+  CHECK(OwnSpot(30, -30));   // a voice placed a little off the feet
+  CHECK(OwnSpot(48, 0));
+  CHECK(!OwnSpot(49, 0));    // someone standing beside them is checked as before
+  CHECK(!OwnSpot(200, 150));
+}

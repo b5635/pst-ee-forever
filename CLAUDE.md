@@ -1125,8 +1125,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   the mixer hands a finished voice's source to the next sound with whatever was set on it, so a sound with no place (dialogue, a creature's answers, buttons)
   inherited the low-pass and echo send `MuffleSound` left on a placed one: `StartedUnplaced` (engine/sound_space.cpp, rule `StartFor` in space_logic.h) makes
   it dry and logs what the engine set on it (`sound: RES plays with no place: gain, lowest gain, highest, relative|at a point`, first 8 odd ones: evidence for any
-  sound that is still too loud). Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
-  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain (0 = the A/B). Test:
+  sound that is still too loud). Same carry-over: our zoomed full-volume distance (`SetNear`, screen_distance) stayed on a reused source, so later
+  sounds on it were quieter: `RestoreNear` puts the engine's back (unless the engine set it again). A sound at a party member's own feet is never taken
+  for behind a wall (`OwnSpot`, 48 px: their answers when selected). User's words 2026-12-26: the sounds were quieter or muffled. Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
+  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back (0 = the A/B). Test:
   `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is

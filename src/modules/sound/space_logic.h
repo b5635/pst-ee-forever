@@ -28,6 +28,10 @@ inline int HeardWithin(int engine_range, int view_w, int view_h) {
 struct Muffle {
   float gain, treble;  // OpenAL's low-pass: all of it, and what is left of the high notes
 };
+// A sound at a party member's own feet is never behind a wall: it is their voice (answering when selected or ordered), whatever the
+// line of sight from their own cell says.
+constexpr int kOwnSpot = 48;
+inline bool OwnSpot(int dx, int dy) { return dx * dx + dy * dy <= kOwnSpot * kOwnSpot; }
 inline Muffle MuffleFor(float wall) { return {1 - 0.35f * wall, 1 - 0.85f * wall}; }
 constexpr float kMuffleMs = 200;  // from open to muffled, so a door that opens does not click
 inline float MuffleStep(float now, bool blocked, float ms) {

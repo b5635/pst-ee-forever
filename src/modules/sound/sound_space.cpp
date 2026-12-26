@@ -46,13 +46,14 @@ double g_last = 0, g_look = 0;
 int g_muffled = 0;  // sounds that started or went behind a wall
 int g_logs = 20;
 
-// Behind a wall = no member of the party in this area sees the spot. Nobody here = open.
+// Behind a wall = no member of the party in this area sees the spot. Nobody here, or a spot at a member's own feet = open.
 bool Blocked(int x, int y) {
   bool someone = false;
   const uint64_t area = engine::ReadView().area;
   for (const int32_t id : engine::PartyIds()) {
     engine::SpriteInfo s;
     if (!engine::GetSprite(id, &s) || s.area != area) continue;
+    if (OwnSpot(x - s.x, y - s.y)) return false;  // their own voice: answering when selected or ordered
     someone = true;
     if (engine::SeesPoint(id, s.x, s.y, x, y, 4000)) return false;
   }
@@ -168,14 +169,15 @@ int __cdecl LuaSpace(engine::LuaState* L) {
 
 // Probe: PSTF_SoundDry([on]) -> on, sounds with no place started, of them on a source that still had our filter or echo send,
 // made dry, not relative to the listener, with a lowest gain above 0, with a highest gain other than 1, the volume the engine gave
-// the last one. on = 0: they keep what the last sound left on the source (the A/B).
+// the last one, sounds whose source still had our zoomed full-volume distance (put back). on = 0: they keep what the last sound left
+// on the source (the A/B).
 int __cdecl LuaDry(engine::LuaState* L) {
   if (engine::LuaTop(L) >= 1) engine::SetDryUnplaced(engine::LuaNumberArg(L, 1, 1) != 0);
   const engine::DryStats d = engine::DryState();
   const double v[] = {d.on ? 1.0 : 0.0, double(d.unplaced), double(d.inherited), double(d.made_dry), double(d.not_relative),
-                      double(d.low_gain), double(d.high_gain), double(d.last_gain)};
+                      double(d.low_gain), double(d.high_gain), double(d.last_gain), double(d.near_back)};
   for (double x : v) engine::LuaPushNumber(L, x);
-  return 8;
+  return 9;
 }
 
 }  // namespace

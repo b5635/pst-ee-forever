@@ -3,7 +3,9 @@
 --   1. the mod's own sounds (roll results, saving throws, spell mantle, combat mode button) play through the game's mixer and get
 --      the same volume as a sound of the game's own on the interface channel (up to 0.6.1 they went past it: full volume always);
 --   2. a sound with no place (dialogue, a creature's answers, buttons) that gets the source of a finished placed sound starts dry:
---      no low-pass, no echo send left over; with PSTF_SoundDry(0) (the A/B) it keeps them, so the test reached that case.
+--      no low-pass, no echo send left over; with PSTF_SoundDry(0) (the A/B) it keeps them, so the test reached that case;
+--   3. zoomed out (screen_distance), placed sounds get a longer full-volume distance; once the zoom is back, a sound on one of those
+--      sources gets the engine's distance again (it played quieter before).
 -- tools\itest.ps1 -Save 000000126 -Lua tests\ingame\sound_volume.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
 --   -Until 'sound_volume: ok|TEST FAIL' -Timeout 90
 -- Toggle check: tools\with_ini.ps1 -Set 'sound.surround=0' fails part 2 (no filters, so nothing to inherit). Set the game's
@@ -12,12 +14,12 @@ local REF, PLACED, GUI, MONSTER = 'PFDTHR1', 'PFDTHR2', 6, 14  -- dice sounds of
 local NAMES = {'check_success.wav', 'check_failed.wav', 'check_success_skipped.wav', 'check_failed_skipped.wav',
 	'save_success.wav', 'save_failed.wav', 'spell_resist.wav', 'turn_based_enter.wav', 'turn_based_exit.wav'}
 local step, t, i = 'wait', Infinity_GetClockTicks(), 0
-local id, x, y, ref, before
+local id, x, y, ref, before, zoom0
 local function note(m) PSTF_Note('sound_volume: ' .. m) end
-local function done() PSTF_SameSound(1) PSTF_SoundDry(1) pstfDlgTest = nil end
+local function done() if zoom0 then PSTF_Zoom(zoom0) end PSTF_SameSound(1) PSTF_SoundDry(1) pstfDlgTest = nil end
 local function fail(m) PSTF_Note('TEST FAIL: sound_volume: ' .. m) done() end
 local function to(s) step, t = s, Infinity_GetClockTicks() end
-local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain
+local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain, zoomed distance put back
 -- placed sounds round the party (each gets our echo send), then, once they are over, sounds with no place on the freed sources
 local function placed()
 	for k = 0, 11 do PSTF_PlaySound(PLACED, MONSTER, id, x + 30 * math.cos(k), y + 20 * math.sin(k)) end
@@ -75,6 +77,26 @@ function pstfDlgTest()
 		note('A/B, fix off: ' .. got .. ' on a used source, ' .. made .. ' made dry')
 		if got == 0 then return fail('A/B: no sound reached a used source') end
 		if made ~= 0 then return fail('A/B: made dry with the fix off') end
+		PSTF_SoundDry(1)
+		zoom0 = PSTF_Zoom()
+		PSTF_Zoom(2.6)
+		PSTF_CenterAt(x, y)
+		to('zoomed')
+	elseif step == 'zoomed' and ms > 500 then
+		before = dry()
+		placed()
+		to('zoomed_placed')
+	elseif step == 'zoomed_placed' and ms > 1200 then
+		PSTF_Zoom(zoom0)
+		PSTF_CenterAt(x, y)
+		to('zoom_back')
+	elseif step == 'zoom_back' and ms > 500 then
+		flat()
+		to('zoom_flat')
+	elseif step == 'zoom_flat' and ms > 300 then
+		local back = dry()[9] - before[9]
+		note('zoomed distance put back on ' .. back .. ' sources')
+		if back == 0 then return fail('no sound met a source with our zoomed distance (screen_distance on?): proves nothing') end
 		note('ok')
 		done()
 	end
