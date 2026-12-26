@@ -19,7 +19,8 @@ namespace pstf::engine {
 namespace {
 
 constexpr int kAlPosition = 0x1004, kAlReferenceDistance = 0x1020, kAlDirectFilter = 0x20005, kAlAuxSend = 0x20006;
-constexpr int kAlSourceRelative = 0x202, kAlMinGain = 0x100D, kAlMaxGain = 0x100E;
+constexpr int kAlSourceRelative = 0x202, kAlMinGain = 0x100D, kAlMaxGain = 0x100E, kAlRolloff = 0x1021;
+constexpr int kAlSpatialize = 0x1214, kAlSpatializeAuto = 2;  // AL_SOFT_source_spatialize: AL_SOURCE_SPATIALIZE_SOFT, AL_AUTO_SOFT
 constexpr int kAlFilterType = 0x8001, kAlLowpass = 1, kAlLowpassGain = 1, kAlLowpassTreble = 2;
 constexpr int kAlEffectType = 0x8001, kAlReverb = 1, kAlSlotEffect = 1, kAlSlotGain = 2;
 constexpr int kReverbDensity = 1, kReverbDiffusion = 2, kReverbGain = 3, kReverbTreble = 4, kReverbDecay = 5, kReverbDecayTreble = 6,
@@ -193,19 +194,67 @@ int64_t SoundPlayAtDetour(uint64_t snd, int x, int y, int z, int loop) {
 }
 #endif
 
-// A sound with no place: dry, and what the engine set on it, read back for the log and the probe.
+// A sound with no place (dialogue, a creature's answers, rolls, buttons) is heard as it is, at its slider's full level: relative to
+// the listener at its ear, no fall-off with distance, not turned into a direction (AL_SOFT_source_spatialize), no low-pass, no
+// echo. What we change is undone when the source plays a placed sound again (UnFlatten). The engine's own settings are read
+// first, for the log and the probe.
+struct Flat {
+  float rolloff;
+};
+std::map<uint32_t, Flat> g_flat;
+struct FlatApi {
+  void(__cdecl* set3f)(uint32_t, int, float, float, float) = nullptr;
+  bool spatialize = false;
+  bool ok = false;
+};
+const FlatApi& Flats() {
+  static const FlatApi a = [] {
+    FlatApi x;
+    x.set3f = reinterpret_cast<decltype(x.set3f)>(plat::AlProc("alSource3f"));
+    using HasFn = char(__cdecl*)(const char*);
+    const auto has = reinterpret_cast<HasFn>(plat::AlProc("alIsExtensionPresent"));
+    x.spatialize = has && has("AL_SOFT_source_spatialize");
+    x.ok = x.set3f && AlApi().ok;
+    return x;
+  }();
+  return a;
+}
+
+void Flatten(uint32_t source) {
+  if (!Flats().ok) return;
+  float rolloff = 1;
+  AlApi().getf(source, kAlRolloff, &rolloff);
+  if (!g_flat.count(source)) g_flat[source] = {rolloff};
+  else if (rolloff != 0) g_flat[source].rolloff = rolloff;  // the engine set it again since
+  AlApi().seti(source, kAlSourceRelative, 1);
+  Flats().set3f(source, kAlPosition, 0, 0, 0);
+  AlApi().setf(source, kAlRolloff, 0);
+  if (Flats().spatialize) AlApi().seti(source, kAlSpatialize, 0);
+  if (Ready()) {
+    AlApi().seti(source, kAlDirectFilter, 0);
+    Al3d().set3i(source, kAlAuxSend, 0, 0, 0);
+  }
+  g_wet.erase(source);
+  ++g_dry.flattened;
+}
+
+// A placed sound on a source we flattened: a point of the map again, its distance fall-off and direction back (unless the engine set
+// them again itself).
+void UnFlatten(uint32_t source) {
+  const auto it = g_flat.find(source);
+  if (it == g_flat.end()) return;
+  AlApi().seti(source, kAlSourceRelative, 0);
+  float rolloff = 1;
+  AlApi().getf(source, kAlRolloff, &rolloff);
+  if (rolloff == 0) AlApi().setf(source, kAlRolloff, it->second.rolloff);
+  if (Flats().spatialize) AlApi().seti(source, kAlSpatialize, kAlSpatializeAuto);
+  g_flat.erase(it);
+  ++g_dry.unflattened;
+}
+
 void StartedUnplaced(uint64_t imp, uint32_t source) {
   if (!source) return;
   ++g_dry.unplaced;
-  if (g_dry_on) g_dry.near_back += RestoreNear(source);
-  const bool inherited = g_wet.count(source) != 0;
-  g_dry.inherited += inherited;
-  if (inherited && g_dry_on && Ready()) {
-    AlApi().seti(source, kAlDirectFilter, 0);
-    Al3d().set3i(source, kAlAuxSend, 0, 0, 0);
-    g_wet.erase(source);
-    ++g_dry.made_dry;
-  }
   float gain = 0, low = 0, high = 1;
   AlApi().getf(source, kAlGain, &gain);
   AlApi().getf(source, kAlMinGain, &low);
@@ -219,9 +268,15 @@ void StartedUnplaced(uint64_t imp, uint32_t source) {
     --g_odd_logs;
     char name[9] = {};
     std::copy_n(reinterpret_cast<const char*>(imp + kImpResRef), 8, name);
-    Log("sound: %s plays with no place: gain %.3f, lowest gain %.3f, highest %.3f, %s", name, gain, low, high,
-        relative ? "relative to the listener" : "at a point of the map");
+    Log("sound: %s plays with no place: gain %.3f, lowest gain %.3f, highest %.3f, %s%s", name, gain, low, high,
+        relative ? "relative to the listener" : "at a point of the map", g_dry_on ? " (made flat)" : "");
   }
+  const bool inherited = g_wet.count(source) != 0;
+  g_dry.inherited += inherited;
+  if (!g_dry_on) return;
+  g_dry.near_back += RestoreNear(source);
+  g_dry.made_dry += inherited;
+  Flatten(source);
 }
 
 void Started(uint64_t imp) {
@@ -231,6 +286,7 @@ void Started(uint64_t imp) {
   const Live l{At<uint32_t>(imp, kImpSource), At<uint32_t>(imp, kImpBuffer),
                range != EngineRange() && range != sound::HeardWithin(EngineRange(), g_view_w, g_view_h)};
   if (!l.source) return;
+  UnFlatten(l.source);
   g_live.erase(std::remove_if(g_live.begin(), g_live.end(), [&](const Live& o) { return o.source == l.source || !SourcePlaysOurs({o.source, o.buffer}); }),
                g_live.end());
   g_live.push_back(l);

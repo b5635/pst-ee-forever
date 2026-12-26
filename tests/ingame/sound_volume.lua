@@ -2,8 +2,9 @@
 -- Every sound follows the game's volume sliders (src/modules/sound/ui_sounds.cpp, src/engine/sound_space.cpp StartedUnplaced):
 --   1. the mod's own sounds (roll results, saving throws, spell mantle, combat mode button) play through the game's mixer and get
 --      the same volume as a sound of the game's own on the interface channel (up to 0.6.1 they went past it: full volume always);
---   2. a sound with no place (dialogue, a creature's answers, buttons) that gets the source of a finished placed sound starts dry:
---      no low-pass, no echo send left over; with PSTF_SoundDry(0) (the A/B) it keeps them, so the test reached that case;
+--   2. a sound with no place (dialogue, a creature's answers, rolls, buttons) plays flat: relative at the ear, no distance fall-off,
+--      no direction, no low-pass or echo left over from a placed sound on the same source; with PSTF_SoundDry(0) (the A/B) it keeps
+--      them, so the test reached that case; a placed sound on a flattened source gets its distance and direction back;
 --   3. zoomed out (screen_distance), placed sounds get a longer full-volume distance; once the zoom is back, a sound on one of those
 --      sources gets the engine's distance again (it played quieter before).
 -- tools\itest.ps1 -Save 000000126 -Lua tests\ingame\sound_volume.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
@@ -19,7 +20,7 @@ local function note(m) PSTF_Note('sound_volume: ' .. m) end
 local function done() if zoom0 then PSTF_Zoom(zoom0) end PSTF_SameSound(1) PSTF_SoundDry(1) pstfDlgTest = nil end
 local function fail(m) PSTF_Note('TEST FAIL: sound_volume: ' .. m) done() end
 local function to(s) step, t = s, Infinity_GetClockTicks() end
-local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain, zoomed distance put back
+local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain, zoomed distance put back, flattened, unflattened
 -- placed sounds round the party (each gets our echo send), then, once they are over, sounds with no place on the freed sources
 local function placed()
 	for k = 0, 11 do PSTF_PlaySound(PLACED, MONSTER, id, x + 30 * math.cos(k), y + 20 * math.sin(k)) end
@@ -64,6 +65,8 @@ function pstfDlgTest()
 			.. d[5] .. ', lowest gain set ' .. d[6] .. ', highest gain not 1 ' .. d[7])
 		if got == 0 then return fail('no sound with no place got a source we had filtered: the test proves nothing (surround on?)') end
 		if made ~= got then return fail(got .. ' on a used source, only ' .. made .. ' made dry') end
+		local flat_n = d[10] - before[10]
+		if flat_n < d[2] - before[2] then return fail((d[2] - before[2]) .. ' with no place, only ' .. flat_n .. ' made flat') end
 		PSTF_SoundDry(0)
 		before = dry()
 		placed()
@@ -77,6 +80,7 @@ function pstfDlgTest()
 		note('A/B, fix off: ' .. got .. ' on a used source, ' .. made .. ' made dry')
 		if got == 0 then return fail('A/B: no sound reached a used source') end
 		if made ~= 0 then return fail('A/B: made dry with the fix off') end
+		if d[11] - before[11] == 0 then return fail('no placed sound got a flattened source back: distance and direction not given back') end
 		PSTF_SoundDry(1)
 		zoom0 = PSTF_Zoom()
 		PSTF_Zoom(2.6)
