@@ -4,6 +4,18 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.6.2 - 2026-12-26
+
+### Fixed
+- **The volume sliders work for all of the mod's sounds.** Dice rolls, saving throws, resisted spells and the combat mode button always played at
+  full volume. They now follow the game's own sliders.
+- **Dialogue and menu sounds are no longer quieter or muffled.** Voices in dialogue, rolls, buttons and menus play at the level of their slider,
+  wherever the camera is and however far you zoom out. Your party's own answers are never muffled by a wall.
+- **The game closes right away.** With directional sound on, it could hang for a couple of seconds after you quit. On Linux, with HD art, it
+  could stay open for good.
+- **Selection circles keep their colour.** With lighting on, night, shadows and fog darkened the circles under creatures, the movement line and the
+  target rings. They now look the way the game draws them.
+
 ## v0.6.1 - 2026-12-26
 
 ### Added

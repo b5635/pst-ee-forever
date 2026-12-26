@@ -5,8 +5,8 @@
 --   2. a sound with no place (dialogue, a creature's answers, rolls, buttons) plays flat: relative at the ear, no distance fall-off,
 --      no direction, no low-pass or echo left over from a placed sound on the same source; with PSTF_SoundDry(0) (the A/B) it keeps
 --      them, so the test reached that case; a placed sound on a flattened source gets its distance and direction back;
---   3. zoomed out (screen_distance), placed sounds get a longer full-volume distance; once the zoom is back, a sound on one of those
---      sources gets the engine's distance again (it played quieter before).
+--   3. zoomed out (screen_distance), placed sounds get a longer full-volume distance; once the zoom is back, new ones get the normal
+--      one again. (The engine makes a new source per sound, alGenSources in win 1404943F0, so nothing of ours is left on it.)
 -- tools\itest.ps1 -Save 000000126 -Lua tests\ingame\sound_volume.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
 --   -Until 'sound_volume: ok|TEST FAIL' -Timeout 90
 -- Toggle check: tools\with_ini.ps1 -Set 'sound.surround=0' fails part 2 (no filters, so nothing to inherit). Set the game's
@@ -20,10 +20,20 @@ local function note(m) PSTF_Note('sound_volume: ' .. m) end
 local function done() if zoom0 then PSTF_Zoom(zoom0) end PSTF_SameSound(1) PSTF_SoundDry(1) pstfDlgTest = nil end
 local function fail(m) PSTF_Note('TEST FAIL: sound_volume: ' .. m) done() end
 local function to(s) step, t = s, Infinity_GetClockTicks() end
-local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain, zoomed distance put back, flattened, unflattened
+local function dry() return {PSTF_SoundDry()} end  -- on, unplaced, inherited, made dry, not relative, low gain, high gain, last gain, zoomed distance put back, flattened, unflattened, last placed one's full-volume distance, fall-off, relative
 -- placed sounds round the party (each gets our echo send), then, once they are over, sounds with no place on the freed sources
-local function placed()
-	for k = 0, 11 do PSTF_PlaySound(PLACED, MONSTER, id, x + 30 * math.cos(k), y + 20 * math.sin(k)) end
+local near0  -- the full-volume distance the engine gives them
+-- nil, or what is wrong with one of them (want = its full-volume distance)
+local function placed(want)
+	local bad
+	for k = 0, 11 do
+		PSTF_PlaySound(PLACED, MONSTER, id, x + 30 * math.cos(k), y + 20 * math.sin(k))
+		local d = dry()
+		near0 = near0 or d[12]
+		if d[13] <= 0 or d[14] ~= 0 then bad = 'plays flat: fall-off ' .. d[13] .. ', relative ' .. d[14]
+		elseif want and math.abs(d[12] - want) > 0.01 then bad = 'has full-volume distance ' .. d[12] .. ', not ' .. want end
+	end
+	return bad
 end
 local function flat() for _ = 1, 24 do PSTF_PlaySound(REF, GUI) end end
 
@@ -67,9 +77,12 @@ function pstfDlgTest()
 		if made ~= got then return fail(got .. ' on a used source, only ' .. made .. ' made dry') end
 		local flat_n = d[10] - before[10]
 		if flat_n < d[2] - before[2] then return fail((d[2] - before[2]) .. ' with no place, only ' .. flat_n .. ' made flat') end
+		to('flat_over')
+	elseif step == 'flat_over' and ms > 900 then  -- the flat ones (0.6 s) are over: their sources are free for the placed ones
 		PSTF_SoundDry(0)
 		before = dry()
-		placed()
+		local bad = placed(near0)
+		if bad then return fail('a placed sound after flat ones ' .. bad) end
 		to('placed_ab')
 	elseif step == 'placed_ab' and ms > 1200 then
 		flat()
@@ -77,7 +90,7 @@ function pstfDlgTest()
 	elseif step == 'flat_ab' and ms > 300 then
 		local d = dry()
 		local got, made = d[3] - before[3], d[4] - before[4]
-		note('A/B, fix off: ' .. got .. ' on a used source, ' .. made .. ' made dry')
+		note('A/B, fix off: ' .. got .. ' on a used source, ' .. made .. ' made dry; ' .. (d[11] - before[11]) .. ' placed ones got a flattened source back')
 		if got == 0 then return fail('A/B: no sound reached a used source') end
 		if made ~= 0 then return fail('A/B: made dry with the fix off') end
 		if d[11] - before[11] == 0 then return fail('no placed sound got a flattened source back: distance and direction not given back') end
@@ -89,6 +102,8 @@ function pstfDlgTest()
 	elseif step == 'zoomed' and ms > 500 then
 		before = dry()
 		placed()
+		if dry()[12] <= near0 * 1.2 then return fail('zoomed out, the full-volume distance is ' .. dry()[12] .. ' (screen_distance on?)') end
+		note('full-volume distance ' .. near0 .. ', zoomed out ' .. dry()[12])
 		to('zoomed_placed')
 	elseif step == 'zoomed_placed' and ms > 1200 then
 		PSTF_Zoom(zoom0)
@@ -98,9 +113,10 @@ function pstfDlgTest()
 		flat()
 		to('zoom_flat')
 	elseif step == 'zoom_flat' and ms > 300 then
-		local back = dry()[9] - before[9]
-		note('zoomed distance put back on ' .. back .. ' sources')
-		if back == 0 then return fail('no sound met a source with our zoomed distance (screen_distance on?): proves nothing') end
+		to('zoom_over')
+	elseif step == 'zoom_over' and ms > 900 then
+		local bad = placed(near0)
+		if bad then return fail('a placed sound after the zoom ' .. bad) end
 		note('ok')
 		done()
 	end

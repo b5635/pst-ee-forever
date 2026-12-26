@@ -437,7 +437,9 @@ void PreloadFull() {
   Log("hires: preload: the cache is %zu of %zu MB full (%d %% for preloads), the rest of the effects load when they are drawn",
       g_frame_bytes >> 20, g_cache_bytes >> 20, kPreloadSharePct);
 }
-FrameReader g_reader;  // reads the rest of an animation ahead, off the game thread
+// Reads the rest of an animation ahead, off the game thread. Never destroyed: its thread lives as long as the game, and
+// glibc waits for ever at exit to destroy a condition variable a thread still waits on (the Linux game never closed).
+FrameReader& g_reader = *new FrameReader();
 uint64_t g_ahead = 0;  // frames that were ready when they were needed
 uint64_t g_frame_no = 0, g_draws = 0, g_recolored = 0, g_loads = 0, g_failed = 0, g_mismatch = 0, g_evicted = 0;
 double g_load_ms_max = 0;

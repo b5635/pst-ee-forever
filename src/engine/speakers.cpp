@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "core/log.h"
 #include "core/patch.h"
 #include "platform/platform.h"
 
@@ -25,6 +26,9 @@ struct Alc {
   const char*(__cdecl* al_text)(int) = nullptr;
   void(__cdecl* get_listener)(int, float*) = nullptr;
   void(__cdecl* set_listener)(int, const float*) = nullptr;
+  char(__cdecl* make_current)(void*) = nullptr;
+  void(__cdecl* destroy)(void*) = nullptr;
+  char(__cdecl* close)(void*) = nullptr;
   bool ok = false;
 };
 
@@ -40,7 +44,8 @@ const Alc& Api() {
     x.ok = Get(&x.context, "alcGetCurrentContext") && Get(&x.device, "alcGetContextsDevice") &&
            Get(&x.has, "alcIsExtensionPresent") && Get(&x.proc, "alcGetProcAddress") && Get(&x.geti, "alcGetIntegerv") &&
            Get(&x.text, "alcGetString") && Get(&x.al_text, "alGetString") && Get(&x.get_listener, "alGetListenerfv") &&
-           Get(&x.set_listener, "alListenerfv");
+           Get(&x.set_listener, "alListenerfv") && Get(&x.make_current, "alcMakeContextCurrent") &&
+           Get(&x.destroy, "alcDestroyContext") && Get(&x.close, "alcCloseDevice");
     return x;
   }();
   return a;
@@ -58,16 +63,36 @@ int DeviceInt(void* dev, int what) {
   return v;
 }
 
+bool WriteImport(const plat::Import& i) {
+  return WriteBytesAt(static_cast<uint32_t>(i.slot - sym::kImageBase), reinterpret_cast<const uint8_t*>(&i.function), sizeof i.function);
+}
+
+// The game quits with its device open: CChitin::ShutDown (lin 65C9F0, win 1404A5FD0) goes straight to exit(). Windows then
+// kills OpenAL Soft's threads and unloads it, its clean-up calls abort(), and the game stands frozen for seconds while Windows
+// writes an error report. So the device is closed first, with those threads still running.
+void CloseDevice() {
+  void* ctx = Api().ok ? Api().context() : nullptr;
+  if (!ctx) return;
+  void* dev = Api().device(ctx);
+  Api().make_current(nullptr);
+  Api().destroy(ctx);
+  const bool closed = dev && Api().close(dev) != 0;
+  Log("sound: the game quits: sound device %s", closed ? "closed" : "NOT closed");
+}
+
 }  // namespace
 
 bool UseOpenAlSoft(const std::wstring& library, std::string* why) {
   std::vector<plat::Import> imports;
   if (!plat::LoadOpenAl(library, &imports, why)) return false;
   for (const plat::Import& i : imports)
-    if (!WriteBytesAt(static_cast<uint32_t>(i.slot - sym::kImageBase), reinterpret_cast<const uint8_t*>(&i.function), sizeof i.function)) {
+    if (!WriteImport(i)) {
       *why = "the import table cannot be written";
       return false;
     }
+  plat::Import quit;
+  if (!imports.empty() && (!plat::BeforeExit(&CloseDevice, &quit) || !WriteImport(quit)))
+    Log("sound: no hook on the game's exit: closing the game may take seconds");
   return true;
 }
 

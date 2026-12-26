@@ -21,8 +21,8 @@ struct OpenFile {
   uint64_t size = 0;
 };
 constexpr size_t kMaxOpen = 96;
-std::mutex g_open_m;
-std::list<OpenFile> g_open;
+std::mutex& g_open_m = *new std::mutex();
+std::list<OpenFile>& g_open = *new std::list<OpenFile>();
 
 bool Open(const std::wstring& path, std::shared_ptr<void>* h, uint64_t* size) {
   std::lock_guard<std::mutex> l(g_open_m);

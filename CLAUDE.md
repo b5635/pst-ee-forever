@@ -1074,6 +1074,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   on, asked, device's number, mode, hrtf, depth, listener ours, mixers seen, version (depth -1 = the engine's listener, the A/B); `PSTF_PlaySound(res, channel, id, x, y)` = at a
   point of the creature's area. Log `sound: speakers: asked N, the device plays M ..`. Test: `tests\ingame\surround.lua` (run line in its header; `sound.surround=0` fails it);
   level of every speaker in the running game: `tools\speakers_measure.ps1 [-Device | -Old]` (~40 s; no switch = to a file, no 5.1 set needed); library alone: `tests/tools/test_openal_soft.py`.
+- Closing the game: `tools\quit_time.ps1 [-Runs 3] [-After MS]` = ms from Yes in the quit box to the end of the process (~0.3 s; over 1.5 s fails;
+  `tests\ingame\quit.lua` presses it, on Linux with `launch.sh --until 'quit: Yes pressed'`). Engine fact: the game quits with its OpenAL device open, and
+  OpenAL Soft then calls abort() while it is unloaded (2 s of Windows error report, event log "Application Error", soft_oal.dll), so `CloseDevice` (`engine/speakers.cpp`)
+  runs before ExitProcess; log `sound: the game quits: sound device closed`. A global object with a thread or a condition variable is made with
+  `new` and never destroyed: on Linux its destructor waits for ever.
 - How an area sounds (`[sound] screen_distance`, `wall_muffle`, `room_echo`, live, all need `surround`; pure `src/modules/sound/space_logic.h`, `sound_space.cpp`,
   `engine/sound_space.*`). Distance on the screen (as Torchlight does it): listener height, full-volume distance and range grow with the view. Engine facts: a sound
   is not started past max(768, SCREENHEIGHT) world px (`CSoundImp` +0x30), whatever the zoom; the listener is always 200 up. Walls: nobody of the party has line of
@@ -1127,10 +1132,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   it dry and logs what the engine set on it (`sound: RES plays with no place: gain, lowest gain, highest, relative|at a point`, first 8 odd ones: evidence for any
   sound that is still too loud). Same carry-over: our zoomed full-volume distance (`SetNear`, screen_distance) stayed on a reused source, so later
   sounds on it were quieter: `RestoreNear` puts the engine's back (unless the engine set it again). A sound at a party member's own feet is never taken
-  for behind a wall (`OwnSpot`, 48 px: their answers when selected). User's words 2026-12-26: the sounds were quieter or muffled; dialogue voices, rolls and menus should be 100 % (their slider) and
+  for behind a wall (`OwnSpot`, 48 px: their answers when selected). Found in game 2026-12-26: the engine makes a new source for each sound (alGenSources, win
+  1404943F0) and only its number comes back, so these leftovers can't really happen; the clean-up does no harm. User's words 2026-12-26: the sounds were quieter or muffled; dialogue voices, rolls and menus should be 100 % (their slider) and
   not affected by positioning. So every sound with no place is made flat in `StartedUnplaced` (`Flatten`: relative at the ear, rolloff 0, AL_SOFT_source_spatialize
   off, no filter, no echo send); a placed sound on such a source gets relative 0, its rolloff and AUTO spatialize back (`UnFlatten`). Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
-  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back, made flat, given back (0 = the A/B). Test:
+  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back, made flat, given back, the last placed sound's full-volume distance, fall-off, relative (0 = the A/B). Test:
   `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is

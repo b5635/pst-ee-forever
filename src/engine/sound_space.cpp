@@ -295,6 +295,9 @@ void Started(uint64_t imp) {
   ++g_stats.started;
   if (how.near) SetNear(l.source, sound::kNearDistance * g_scale);
   else if (g_dry_on) g_dry.near_back += RestoreNear(l.source);
+  g_dry.placed_near = RefDistance(l.source);
+  AlApi().getf(l.source, kAlRolloff, &g_dry.placed_rolloff);
+  g_dry.placed_relative = AlGet(l.source, kAlSourceRelative) != 0;
   if (g_new_sound) g_new_sound({l.source, At<int32_t>(imp, 0x38), At<int32_t>(imp, 0x3C), l.own_range});  // place: win 140494F44
 }
 
@@ -347,7 +350,7 @@ void SetHearing(float scale, int view_w, int view_h) {
   for (const Live& l : g_live)
     if (!SourcePlaysOurs({l.source, l.buffer})) continue;
     else if (scale != 1) SetNear(l.source, sound::kNearDistance * scale);
-    else RestoreNear(l.source);
+    else g_dry.near_back += RestoreNear(l.source);
   Al3d().resume(ctx);
 }
 

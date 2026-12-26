@@ -297,6 +297,7 @@ bool LoadOpenAl(const std::wstring&, std::vector<Import>* out, std::string* why)
   *why = "the game has no OpenAL loaded";
   return false;
 }
+bool BeforeExit(void (*)(), Import*) { return false; }
 
 ProcessUse Usage() {
   ProcessUse u;

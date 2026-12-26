@@ -170,16 +170,17 @@ int __cdecl LuaSpace(engine::LuaState* L) {
 // Probe: PSTF_SoundDry([on]) -> on, sounds with no place started, of them on a source that still had our filter or echo send,
 // made dry, not relative to the listener, with a lowest gain above 0, with a highest gain other than 1, the volume the engine gave
 // the last one, sounds whose source still had our zoomed full-volume distance (put back), sounds made flat (relative at the ear, no
-// fall-off, no direction), placed sounds given their distance and direction back. on = 0: they play as the engine and the last
-// sound left them (the A/B).
+// fall-off, no direction), placed sounds given their distance and direction back, and what the last placed sound plays with:
+// full-volume distance, fall-off, at the ear (1) or a point of the map (0). on = 0: they play as the engine and the last sound left
+// them (the A/B).
 int __cdecl LuaDry(engine::LuaState* L) {
   if (engine::LuaTop(L) >= 1) engine::SetDryUnplaced(engine::LuaNumberArg(L, 1, 1) != 0);
   const engine::DryStats d = engine::DryState();
   const double v[] = {d.on ? 1.0 : 0.0, double(d.unplaced), double(d.inherited), double(d.made_dry), double(d.not_relative),
                       double(d.low_gain), double(d.high_gain), double(d.last_gain), double(d.near_back), double(d.flattened),
-                      double(d.unflattened)};
+                      double(d.unflattened), double(d.placed_near), double(d.placed_rolloff), d.placed_relative ? 1.0 : 0.0};
   for (double x : v) engine::LuaPushNumber(L, x);
-  return 11;
+  return 14;
 }
 
 }  // namespace

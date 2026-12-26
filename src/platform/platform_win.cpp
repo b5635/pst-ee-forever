@@ -315,6 +315,34 @@ bool LoadOpenAl(const std::wstring& library, std::vector<Import>* out, std::stri
   return true;
 }
 
+namespace {
+void (*g_before_exit)() = nullptr;
+void WINAPI ExitAfter(UINT code) {
+  if (g_before_exit) g_before_exit();
+  ExitProcess(code);
+}
+}  // namespace
+
+bool BeforeExit(void (*before)(), Import* out) {
+  auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
+  const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+  const IMAGE_DATA_DIRECTORY& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+  if (!dir.VirtualAddress) return false;
+  for (auto* d = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); d->Name; ++d) {
+    if (_stricmp(reinterpret_cast<const char*>(base + d->Name), "KERNEL32.dll") != 0 || !d->OriginalFirstThunk) continue;
+    const auto* names = reinterpret_cast<const IMAGE_THUNK_DATA*>(base + d->OriginalFirstThunk);
+    auto* slots = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->FirstThunk);
+    for (; names->u1.AddressOfData; ++names, ++slots) {
+      if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal)) continue;
+      if (std::strcmp(reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData)->Name, "ExitProcess") != 0) continue;
+      g_before_exit = before;
+      *out = {reinterpret_cast<uint64_t>(&slots->u1.Function), reinterpret_cast<void*>(&ExitAfter)};
+      return true;
+    }
+  }
+  return false;
+}
+
 ProcessUse Usage() {
   PROCESS_MEMORY_COUNTERS_EX pm{};
   pm.cb = sizeof pm;

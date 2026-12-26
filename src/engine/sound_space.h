@@ -49,6 +49,8 @@ struct DryStats {
   uint64_t not_relative = 0, low_gain = 0, high_gain = 0;  // what the engine set: not relative to the listener, a lowest gain
                                                           // above 0, a highest gain other than 1 (logged, first 8)
   float last_gain = -1;    // the volume the engine gave the last one (its sliders included)
+  float placed_near = -1, placed_rolloff = -1;  // what the last placed sound plays with, read from its source: full-volume
+  bool placed_relative = false;                 // distance, distance fall-off, at the ear instead of a point of the map
 };
 void SetDryUnplaced(bool on);  // probe: off = the A/B
 DryStats DryState();

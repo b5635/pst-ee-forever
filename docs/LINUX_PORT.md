@@ -11,6 +11,7 @@ Different from Windows:
 
 - Surround sound (`[sound] surround`) uses the system's OpenAL Soft, which the game links anyway, so the package brings no
   `soft_oal.dll`. The mod only picks the speaker setup and turns the listener to the map.
+  Closing the sound device before the game exits is only done on Windows; Linux runs the libraries' clean-up with their threads alive.
   Distance, walls and echo (`screen_distance`, `wall_muffle`, `room_echo`) work the same; `CSound::Play(x,y,z)` has
   `CSoundImp::Play` inlined, so both are hooked.
 
