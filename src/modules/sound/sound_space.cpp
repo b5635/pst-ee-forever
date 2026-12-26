@@ -166,10 +166,23 @@ int __cdecl LuaSpace(engine::LuaState* L) {
   return 11;
 }
 
+// Probe: PSTF_SoundDry([on]) -> on, sounds with no place started, of them on a source that still had our filter or echo send,
+// made dry, not relative to the listener, with a lowest gain above 0, with a highest gain other than 1, the volume the engine gave
+// the last one. on = 0: they keep what the last sound left on the source (the A/B).
+int __cdecl LuaDry(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) engine::SetDryUnplaced(engine::LuaNumberArg(L, 1, 1) != 0);
+  const engine::DryStats d = engine::DryState();
+  const double v[] = {d.on ? 1.0 : 0.0, double(d.unplaced), double(d.inherited), double(d.made_dry), double(d.not_relative),
+                      double(d.low_gain), double(d.high_gain), double(d.last_gain)};
+  for (double x : v) engine::LuaPushNumber(L, x);
+  return 8;
+}
+
 }  // namespace
 
 void InstallSoundSpace(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundSpace", &LuaSpace);
+  dev::AddLuaFunction("PSTF_SoundDry", &LuaDry);
   g_screen = IniInt(ini, "sound.screen_distance", 0) != 0;
   g_walls = IniInt(ini, "sound.wall_muffle", 0) != 0;
   g_echo = IniInt(ini, "sound.room_echo", 0);

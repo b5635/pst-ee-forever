@@ -1106,6 +1106,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   in SOUND/CLOSE); another mod's is left alone and logged. Tests: `tests/tools/test_container_sounds.py`, unit "container sounds". Probe
   `PSTF_ContainerSounds()` -> on, old table taken out at this start, override table is someone else's. Log `sound: container sounds on|container_sounds 0|took out override\CONTAINR.2DA ...`.
   Test: `tests\ingame\container_sounds.lua` (save 000700070, chests and barrels; run line in its header, once with the switch on and once off).
+- **Every sound goes through the game's mixer** (user's report 2026-12-26: dialogue, selection and interface sounds ignored the volume sliders). The engine
+  scales each sound by its channel's slider (AL_GAIN); a sound the mod starts itself skips that and plays at full volume. Up to 0.6.1 the roll results (every
+  dialogue check too), saving throws, spell mantle and combat mode button did (`plat::PlayWav`: Windows' PlaySound, on Linux our own source at gain 1). Now
+  `sound::PlayUiSound` (`src/modules/sound/ui_sounds.*`, table `ui_sound_logic.h`) plays them on the GUI channel from `data/override/PF*.WAV` (Ogg, made from
+  `sounds/*.wav` by `python -I tools/make_ui_sounds.py`); one at a time, a new one stops the last, as PlaySound did. Never call `plat::PlayWav` or
+  start an OpenAL source in game code: `tests/tools/test_ui_sounds.py` (quick list) fails on it and checks each override copy against its recording. Engine fact:
+  the mixer hands a finished voice's source to the next sound with whatever was set on it, so a sound with no place (dialogue, a creature's answers, buttons)
+  inherited the low-pass and echo send `MuffleSound` left on a placed one: `StartedUnplaced` (engine/sound_space.cpp, rule `StartFor` in space_logic.h) makes
+  it dry and logs what the engine set on it (`sound: RES plays with no place: gain, lowest gain, highest, relative|at a point`, first 8 odd ones: evidence for any
+  sound that is still too loud). Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
+  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain (0 = the A/B). Test:
+  `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies

@@ -31,6 +31,7 @@
 #include "modules/statusfx/statusfx_logic.h"
 #include "modules/statusfx/statusfx_shaders.h"
 #include "modules/tbc/conditions.h"
+#include "modules/sound/ui_sounds.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -60,7 +61,7 @@ std::vector<PendingHit> g_pending;  // damage events from inside the engine's ap
 uint64_t g_hit_events = 0, g_hit_starts = 0, g_flashes = 0;
 std::string g_last_hit = "-";
 bool g_resist_on = true;
-std::wstring g_resist_sound;  // pst_forever\sounds\spell_resist.wav, "" = silent
+bool g_resist_sound = false;  // [statusfx] resist_sound: override\PFRESIST.WAV (spell_resist.wav) with the mantle
 engine::Gl g_gl = {};
 void(__stdcall* g_gen_mipmap)(unsigned) = nullptr;
 bool g_gl_tried = false;
@@ -371,7 +372,7 @@ void OnResist(int32_t target) {
   if (!g_on || !g_resist_on) return;
   g_sys.Start(Fx::Mantle, target);
   Remember(target);
-  if (!g_resist_sound.empty()) plat::PlayWav(plat::Local(g_resist_sound));
+  if (g_resist_sound) sound::PlayUiSound(sound::UiSound::SpellResist);  // the game's mixer: its sliders reach it
   ++g_starts;
   g_last = "mantle";
   Log("statusfx: %X resisted a spell: mantle", static_cast<unsigned>(target));
@@ -1134,15 +1135,7 @@ bool ResistPart(bool on) {
   return true;
 }
 
-void ResistSound(bool on) {
-  g_resist_sound.clear();
-  if (!on) return;
-  const std::string d = std::string(DataDir()) + "\\sounds\\spell_resist.wav";
-  g_resist_sound.assign(d.begin(), d.end());
-  if (plat::Exists(g_resist_sound)) return;
-  Log("statusfx: %s missing: the mantle plays silent", d.c_str());
-  g_resist_sound.clear();
-}
+void ResistSound(bool on) { g_resist_sound = on; }
 
 bool DamagePart(bool on) {
   static bool in = false;

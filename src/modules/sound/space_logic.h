@@ -35,6 +35,16 @@ inline float MuffleStep(float now, bool blocked, float ms) {
   return blocked ? std::min(1.0f, now + d) : std::max(0.0f, now - d);
 }
 
+// --- a voice that starts. The mixer hands a finished voice's OpenAL source to the next sound, and a source keeps what was set
+// on it: a sound with no place in the area (a dialogue line, a creature's answer when selected or ordered, a button) that got
+// the source of one behind a wall played muffled and with the room's echo. So a sound with no place starts dry (no low-pass,
+// no echo send) and keeps the engine's own settings; a placed one gets its walls and echo when it starts (NewSound).
+struct VoiceStart {
+  bool dry;   // take our filter and echo send off
+  bool near;  // set the full-volume distance for the zoom (screen_distance)
+};
+inline VoiceStart StartFor(bool placed, float scale) { return {!placed, placed && scale != 1}; }
+
 // --- echo: every area names a row of REVERB.2DA (ARE song block +0x50: small room, medium room, large room, outside, dungeon).
 // The Enhanced Edition reads the table and drops it (lin CSoundMixer::SetEnvironment 66EC30 does nothing).
 struct Room {

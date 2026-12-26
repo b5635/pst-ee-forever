@@ -90,6 +90,7 @@
 #include "modules/tbc/turn_control.h"
 #include "modules/tbc/ui_layout.h"
 #include "core/text_en.h"
+#include "modules/sound/ui_sounds.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -376,7 +377,6 @@ struct State : Turn {
   // the count went 0 -> 1 -> 0 -> 1 every frame and pulsed thousands of times (hang after SPWI217).
   std::map<int32_t, uint32_t> persist_pulsed;
   bool follow = false;               // the camera keeps the active creature centred while it moves
-  std::wstring sound_dir;            // <game>/pst_forever/sounds/
   PulseBudget pulses;                // lingering spells: one round of pulse ticks per caster round
   ProjectilePace proj_pace;          // which projectiles move (theirs in their caster's turn; born free fly on)
   int sight_radius = 448;            // [tbc] sight_radius: px of fog lifted around each foe in the fight
@@ -1030,11 +1030,10 @@ void HandBackOrders() {
 // cutscene does; turn-based lets the next scan start one if hostiles are near. The HUD reads it as Lua pstfTurnBased
 // (UpdateStatusHud, every frame).
 constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who` from pstfModeClick (hud.cpp)
-// The HUD button's own sound (not the key, the options panel or a probe): sounds\turn_based_enter|exit.wav.
+// The HUD button's own sound (not the key, the options panel or a probe): turn_based_enter|exit.wav, played by the game's
+// mixer as override\PFTBON|PFTBOFF.WAV (sound/ui_sounds.h), so the volume sliders reach it.
 void ModeSound(bool on) {
-  if (g.sound_dir.empty()) return;
-  const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
-  const bool ok = plat::PlayWav(plat::Local(f));
+  const bool ok = sound::PlayUiSound(on ? sound::UiSound::TurnBasedEnter : sound::UiSound::TurnBasedExit);
   ++g.mode_sounds;
   Log("tbc: combat mode sound %s (%s)", on ? "turn_based_enter.wav" : "turn_based_exit.wav", ok ? "playing" : "not played");
 }
@@ -3729,10 +3728,8 @@ std::string ManeuverLua() {
 
 // --- dice panel and hover card --------------------------------------------------------------------
 
-void PlayResultSound(bool good) {
-  if (g.sound_dir.empty()) return;
-  const std::wstring f = g.sound_dir + (good ? L"save_success.wav" : L"save_failed.wav");
-  const bool ok = plat::PlayWav(plat::Local(f));
+void PlayResultSound(bool good) {  // the game's mixer, interface channel (sound/ui_sounds.h)
+  const bool ok = sound::PlayUiSound(good ? sound::UiSound::SaveSuccess : sound::UiSound::SaveFailed);
   Log("tbc: save sound %s (%s)", good ? "success" : "failed", ok ? "playing" : "not played");
 }
 
@@ -7448,7 +7445,6 @@ bool InstallTbc(const IniMap& ini) {
   }
   {
     const std::wstring dir = plat::GameDir().wstring() + L"\\";
-    g.sound_dir = dir + L"pst_forever\\sounds\\";
     engine::SetDieAtlasPath(dir + L"pst_forever\\assets\\dice\\d20_numbers.bin");  // the attack die's numbers
     g.res = std::make_unique<GameRes>(dir.substr(0, dir.size() - 1));
     g.clog_path = plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\combat.log").string();

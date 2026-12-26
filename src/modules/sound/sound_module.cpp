@@ -17,6 +17,7 @@
 #include "modules/sound/container_sounds.h"
 #include "modules/sound/sound_logic.h"
 #include "modules/sound/sound_space.h"
+#include "modules/sound/ui_sounds.h"
 
 namespace pstf::sound {
 namespace {
@@ -151,6 +152,7 @@ void InstallSound(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundRestart", &LuaSoundRestart);
   dev::AddLuaFunction("PSTF_SameSound", &LuaSameSound);
   dev::AddLuaFunction("PSTF_SoundCopies", &LuaSoundCopies);
+  RegisterUiSoundProbes();
   engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 3));
   RegisterLive("sound.same_sound_once", &LiveSameSound);
   RegisterLive("sound.same_sound_copies", &LiveSameCopies);

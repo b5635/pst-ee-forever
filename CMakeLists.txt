@@ -88,6 +88,7 @@ set(PSTF_GAME_SRC
   src/modules/sound/container_sounds.cpp
   src/modules/sound/surround.cpp
   src/modules/sound/sound_space.cpp
+  src/modules/sound/ui_sounds.cpp
   src/engine/speakers.cpp
   src/engine/sound_space.cpp
   src/modules/voice/text_voice.cpp
@@ -175,7 +176,7 @@ set(PSTF_TEST_SRC
   tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_conditions.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
   tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp
   tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp tests/unit/test_gl_caps.cpp tests/unit/test_atmosphere.cpp tests/unit/test_sha256.cpp
-  tests/unit/test_plain_files.cpp)
+  tests/unit/test_plain_files.cpp tests/unit/test_ui_sounds.cpp)
 
 # Linux (g++/clang): the pure logic, the unit tests and the library for the native Linux game; for cloud sessions and the CI job (docs/TEST_GAPS.md
 # row 5): cmake -S . -B build-linux && cmake --build build-linux -j && build-linux/pstf_tests (from the repo root).

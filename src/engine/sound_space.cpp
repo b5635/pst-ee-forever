@@ -2,6 +2,7 @@
 #include "engine/sound_space.h"
 
 #include <algorithm>
+#include <set>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -16,6 +17,7 @@ namespace pstf::engine {
 namespace {
 
 constexpr int kAlPosition = 0x1004, kAlReferenceDistance = 0x1020, kAlDirectFilter = 0x20005, kAlAuxSend = 0x20006;
+constexpr int kAlSourceRelative = 0x202, kAlMinGain = 0x100D, kAlMaxGain = 0x100E;
 constexpr int kAlFilterType = 0x8001, kAlLowpass = 1, kAlLowpassGain = 1, kAlLowpassTreble = 2;
 constexpr int kAlEffectType = 0x8001, kAlReverb = 1, kAlSlotEffect = 1, kAlSlotGain = 2;
 constexpr int kReverbDensity = 1, kReverbDiffusion = 2, kReverbGain = 3, kReverbTreble = 4, kReverbDecay = 5, kReverbDecayTreble = 6,
@@ -112,6 +114,10 @@ struct Live {
   bool own_range;
 };
 std::vector<Live> g_live;
+std::set<uint32_t> g_wet;  // sources we gave a low-pass or an echo send (MuffleSound): the mixer reuses them
+bool g_dry_on = true;      // probe PSTF_SoundDry(0): the A/B (sounds with no place keep what the last sound left)
+DryStats g_dry;
+int g_odd_logs = 8;
 
 template <class T>
 T& At(uint64_t p, size_t off) {
@@ -155,8 +161,39 @@ int64_t SoundPlayAtDetour(uint64_t snd, int x, int y, int z, int loop) {
 }
 #endif
 
+// A sound with no place: dry, and what the engine set on it, read back for the log and the probe.
+void StartedUnplaced(uint64_t imp, uint32_t source) {
+  if (!source) return;
+  ++g_dry.unplaced;
+  const bool inherited = g_wet.count(source) != 0;
+  g_dry.inherited += inherited;
+  if (inherited && g_dry_on && Ready()) {
+    AlApi().seti(source, kAlDirectFilter, 0);
+    Al3d().set3i(source, kAlAuxSend, 0, 0, 0);
+    g_wet.erase(source);
+    ++g_dry.made_dry;
+  }
+  float gain = 0, low = 0, high = 1;
+  AlApi().getf(source, kAlGain, &gain);
+  AlApi().getf(source, kAlMinGain, &low);
+  AlApi().getf(source, kAlMaxGain, &high);
+  const bool relative = AlGet(source, kAlSourceRelative) != 0;
+  g_dry.not_relative += !relative;
+  g_dry.low_gain += low > 0;
+  g_dry.high_gain += high != 1;
+  g_dry.last_gain = gain;
+  if ((!relative || low > 0 || high != 1) && g_odd_logs > 0) {
+    --g_odd_logs;
+    char name[9] = {};
+    std::copy_n(reinterpret_cast<const char*>(imp + kImpResRef), 8, name);
+    Log("sound: %s plays with no place: gain %.3f, lowest gain %.3f, highest %.3f, %s", name, gain, low, high,
+        relative ? "relative to the listener" : "at a point of the map");
+  }
+}
+
 void Started(uint64_t imp) {
-  if (!At<int32_t>(imp, kImpPlaced)) return;
+  const sound::VoiceStart how = sound::StartFor(At<int32_t>(imp, kImpPlaced) != 0, g_scale);
+  if (how.dry) return StartedUnplaced(imp, At<uint32_t>(imp, kImpSource));
   const int range = At<int32_t>(imp, kImpRange);
   const Live l{At<uint32_t>(imp, kImpSource), At<uint32_t>(imp, kImpBuffer),
                range != EngineRange() && range != sound::HeardWithin(EngineRange(), g_view_w, g_view_h)};
@@ -167,7 +204,7 @@ void Started(uint64_t imp) {
   g_stats.height = sound::kEarHeight * g_scale;
   g_stats.near_distance = sound::kNearDistance * g_scale;
   ++g_stats.started;
-  if (g_scale != 1) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * g_scale);
+  if (how.near) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * g_scale);
   if (g_new_sound) g_new_sound({l.source, At<int32_t>(imp, 0x38), At<int32_t>(imp, 0x3C), l.own_range});  // place: win 140494F44
 }
 
@@ -246,6 +283,14 @@ void MuffleSound(uint32_t source, float gain, float treble) {
   const int f = open ? 0 : static_cast<int>(g_fx.filter);  // the source takes a copy of the numbers
   AlApi().seti(source, kAlDirectFilter, f);
   Al3d().set3i(source, kAlAuxSend, static_cast<int>(g_fx.slot), 0, f);
+  g_wet.insert(source);
+}
+
+void SetDryUnplaced(bool on) { g_dry_on = on; }
+DryStats DryState() {
+  DryStats s = g_dry;
+  s.on = g_dry_on;
+  return s;
 }
 
 void SetEcho(float gain, float decay, float treble) {

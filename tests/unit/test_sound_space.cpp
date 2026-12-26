@@ -73,3 +73,15 @@ TEST_CASE("sound space: an area's room is in its song block") {
   are[0x152] = 0;
   CHECK(RoomOf(are) <= 0);
 }
+
+TEST_CASE("sound space: a sound with no place starts dry, whatever source it gets") {
+  // the mixer reuses a finished voice's source: one behind a wall had our low-pass and the echo send on it
+  for (float scale : {1.0f, 0.5f, 2.6f}) {
+    const VoiceStart flat = StartFor(false, scale);
+    CHECK(flat.dry);
+    CHECK(!flat.near);  // its distance stays the engine's
+    const VoiceStart placed = StartFor(true, scale);
+    CHECK(!placed.dry);  // NewSound gives it its own walls and echo
+    CHECK(placed.near == (scale != 1.0f));
+  }
+}

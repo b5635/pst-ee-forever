@@ -15,6 +15,7 @@
 #include "engine/menu.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/rolls/die3d.h"
+#include "modules/sound/ui_sounds.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -27,7 +28,6 @@ struct G {
   int force = 0;  // test: next natural roll (0 = random)
   double throw_t0 = -1;
   die3d::Throw th = die3d::MakeThrow(1);
-  std::wstring sound_dir;
   std::mt19937 rng{std::random_device{}()};
 } g;
 
@@ -96,7 +96,6 @@ bool InstallRollPanel() {
     return false;
   }
   const std::wstring game = plat::GameDir().wstring() + L"\\";
-  g.sound_dir = game + L"pst_forever\\sounds\\";
   g.use3d = IniBool(Config(), "rolls.die_3d", true);
   engine::SetDieAtlasPath(game + L"pst_forever\\assets\\dice\\d20_numbers.bin");
   engine::AddMenuText(RollPanelMenu(g.use3d));
@@ -121,19 +120,17 @@ D20 RollD20(int modifier, int dc) {
   return r;
 }
 
+// Through the game's mixer on the interface channel (sound/ui_sounds.h): the volume sliders reach it.
 void PlayRollSound(bool ok, const char* what) {
-  if (g.sound_dir.empty()) return;
   g.sounding = true;
-  const std::wstring f = g.sound_dir + (ok ? L"check_success.wav" : L"check_failed.wav");
-  const bool played = plat::PlayWav(plat::Local(f));
+  const bool played = sound::PlayUiSound(ok ? sound::UiSound::CheckSuccess : sound::UiSound::CheckFailed);
   Log("%s: sound %s (%s)", what, ok ? "check_success" : "check_failed", played ? "playing" : "not played");
 }
 
 void PlaySkipSound(bool ok) {
   if (!g.sounding) return;
   g.sounding = false;
-  const std::wstring f = g.sound_dir + (ok ? L"check_success_skipped.wav" : L"check_failed_skipped.wav");
-  const bool played = plat::PlayWav(plat::Local(f));
+  const bool played = sound::PlayUiSound(ok ? sound::UiSound::CheckSuccessSkipped : sound::UiSound::CheckFailedSkipped);
   Log("rolls: skipped: sound %s (%s)", ok ? "check_success_skipped" : "check_failed_skipped", played ? "playing" : "not played");
 }
 
