@@ -311,3 +311,53 @@ TEST_CASE("big layout: nine faces fit in a save row") {
   for (int k = 1; k < 9; ++k) CHECK(party::SaveFaceX(k) >= party::SaveFaceX(k - 1) + 27 + 1);
   CHECK(party::SaveFaceX(0) >= 340 && party::SaveFaceX(8) == 569 && party::SaveFaceX(8) + 27 <= 826);
 }
+
+TEST_CASE("big layout: the hotbar's keys and the time on the mode plaque") {
+  State s;
+  s.Do(R"LUA(
+function pstfTx(k, a) return k == 'key.ctrl' and 'Ctrl+' .. a or k end
+BOUND, MODS, NOTE = {}, {0, 0, 0}, ''
+function PSTF_BarKeyFree(f, c) return BOUND[(c == 1 and 'C' or '') .. f] and 0 or 1 end
+function PSTF_KeyMods() return MODS[1], MODS[2], MODS[3] end
+function PSTF_Note(t) NOTE = t end
+function Infinity_GetClockTicks() return 0 end
+function e:GetEngineWorld() return worldScreen end
+game = {GetState = function() return 0 end}
+timer = {GetCurrentClockTime = function() return '4:51 PM' end}
+)LUA");
+  s.Do(Chunks(tbc::BuildHudMenu(true, 6, "Home")));
+  s.Do(R"LUA(
+pstfBg3, pstfBarOpen = true, true
+pstfTbc = {on = false}
+pstfBar = {{row = 0, move = true, id = 'run', on = true, tip = 'Run'}}
+for i = 1, 4 do pstfBar[#pstfBar + 1] = {row = 1, on = true, slot = i - 1, tip = 'F' .. i .. ' : Weapon ' .. i} end
+for i = 1, 9 do pstfBar[#pstfBar + 1] = {row = 3, on = true, slot = i - 1, tip = 'F' .. i .. ' : Item ' .. i} end
+function pstfBarClick(k) CLICK = 'L' .. k end
+function pstfBarRClick(k) CLICK = 'R' .. k end
+)LUA");
+  // each button names its own key, once
+  CHECK(s.Do("return pstfBarTip(1)") == "F1 : Run");
+  CHECK(s.Do("return pstfBarTip(2)") == "F2 : Weapon 1");
+  CHECK(s.Do("return pstfBarTip(6)") == "F6 : Item 1");
+  CHECK(s.Do("return pstfBarTip(13)") == "Ctrl+F1 : Item 8");
+  // a key bound in the keymap is not ours: no name, no press; the engine's own name for a bound key stays
+  s.Do("BOUND['6'] = true");
+  CHECK(s.Do("return pstfBarTip(6)") == "Item 1");
+  CHECK(s.Do("return tostring(pstfBarKeyOn(6))") == "false");
+  CHECK(s.Do("pstfBar[7].tip = 'Q : Item 2' return pstfBarTip(7)") == "F7 : Q : Item 2");
+  // Hotkeys On Tooltips off: names only
+  CHECK(s.Do("pstfBarHot = false local t = pstfBarTip(2) pstfBarHot = true return t") == "Weapon 1");
+  // presses: plain, Ctrl = the 13th on, Shift = the description, Alt (Alt+F4) never
+  CHECK(s.Do("pstfBarKey(3) return CLICK") == "L3");
+  CHECK(s.Do("MODS = {0, 1, 0} pstfBarKey(2) return CLICK .. tostring(pstfBarKeyOn(2)) .. tostring(pstfBarKeyOn(3))") == "L14truefalse");
+  CHECK(s.Do("MODS = {0, 0, 1} pstfBarKey(3) return CLICK") == "R3");
+  CHECK(s.Do("MODS = {1, 0, 0} return tostring(pstfBarKeyOn(4))") == "false");
+  // the engine's popup and formations bar take the keys themselves
+  for (const char* menu : {"WORLD_CONTEXT_BAR", "WORLD_FORMATION"})
+    CHECK(s.Do(std::string("MODS = {0, 0, 0} OPEN = {") + menu + " = true} local r = tostring(pstfBarKeyOn(4)) OPEN = {} return r .. tostring(pstfBarKeyOn(4))") ==
+          "falsetrue");
+  // the mouse on the gear: the plaque that covers the engine's clock says the time (BG3 layout only)
+  CHECK(s.Do("pstfTurnBased = true return pstfModeText()") == "tbc.mode_turn");
+  CHECK(s.Do("forceClockTooltip = true return pstfModeText()") == "4:51 PM");
+  CHECK(s.Do("pstfBg3 = false return pstfModeText()") == "tbc.mode_turn");
+}

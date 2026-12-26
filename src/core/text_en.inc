@@ -331,6 +331,7 @@ PSTF_TEXT(key, insert, "Insert")
 PSTF_TEXT(key, delete, "Delete")
 PSTF_TEXT(key, scroll_lock, "Scroll Lock")
 PSTF_TEXT(key, code, "key {0}")
+PSTF_TEXT(key, ctrl, "Ctrl+{0}")
 
 // ---- the engine's own words (dialog.tlk) the mod reads: type them as the game shows them in this language
 PSTF_TEXT(engine, heal, "Heal")

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/hires/hires_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +18,8 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/hires/hires_sprites.h"
 #include "modules/hires/page_preload.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::hires {
 namespace {
@@ -37,16 +37,7 @@ int __cdecl LuaState(engine::LuaState* L) {
   return 1;
 }
 
-int CountFiles(const std::wstring& dir, const wchar_t* pattern) {
-  WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW((dir + pattern).c_str(), &fd);
-  if (h == INVALID_HANDLE_VALUE) return 0;
-  int n = 0;
-  do ++n;
-  while (FindNextFileW(h, &fd));
-  FindClose(h);
-  return n;
-}
+int CountFiles(const std::wstring& dir, const wchar_t* ext) { return static_cast<int>(plat::FileNames(dir, L"", ext).size()); }
 
 PageReadAhead& Pages() {
   static PageReadAhead* p = new PageReadAhead();  // never destroyed: its thread lives as long as the game
@@ -61,18 +52,13 @@ std::vector<std::string> g_warm_seen, g_warm_old;
 std::unordered_set<std::string> g_warm_have;
 bool g_warm_dirty = false;
 
-std::wstring GameDir() {
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  const std::wstring game(exe);
-  return game.substr(0, game.find_last_of(L"\\/"));
-}
+std::wstring GameDir() { return plat::GameDir().wstring(); }
 std::wstring WarmFile() { return GameDir() + L"\\pst_forever\\cache\\pvrz_warm.txt"; }
 
 std::vector<std::string> ReadWarmList() {
   std::vector<std::string> out;
-  std::ifstream f(WarmFile());
-  if (!f) f.open(GameDir() + L"\\pst_forever\\assets\\pvrz_warm.txt");  // a fresh install: the one we ship (data/)
+  std::ifstream f(plat::Local(WarmFile()));
+  if (!f) f.open(plat::Local(GameDir() + L"\\pst_forever\\assets\\pvrz_warm.txt"));  // a fresh install: the one we ship (data/)
   std::string line;
   while (std::getline(f, line) && out.size() < kWarmMax) {
     while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
@@ -83,25 +69,25 @@ std::vector<std::string> ReadWarmList() {
 
 void WriteWarmList() {
   const std::vector<std::string> list = MergeWarmList(g_warm_seen, g_warm_old, kWarmMax);
-  CreateDirectoryW((GameDir() + L"\\pst_forever\\cache").c_str(), nullptr);
+  plat::MakeDirs(GameDir() + L"\\pst_forever\\cache");
   const std::wstring tmp = WarmFile() + L".tmp";
   {
-    std::ofstream f(tmp, std::ios::trunc);
+    std::ofstream f(plat::Local(tmp), std::ios::trunc);
     f << "# PVRZ pages the game loaded lately (not area pages): inflated ahead at the start. Safe to delete.\n";
     for (const std::string& n : list) f << n << "\n";
     if (!f) return;
   }
-  MoveFileExW(tmp.c_str(), WarmFile().c_str(), MOVEFILE_REPLACE_EXISTING);
+  plat::Rename(tmp, WarmFile());
 }
 
 // Twice a second: a new area shown -> its HD pages are read ahead; a finished read is logged here (game thread).
 void PagesTick(uint64_t) {
   static const bool ready = (Pages().EngineReady(), true);
   (void)ready;
-  static DWORD next = 0;
+  static uint32_t next = 0;
   static std::string last;
   static int logged = 0;
-  const DWORD now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   if (static_cast<int32_t>(now - next) < 0) return;
   next = now + 500;
   const std::string wed = engine::AreaWed(engine::VisibleAreaKey());
@@ -109,7 +95,7 @@ void PagesTick(uint64_t) {
     last = wed;
     Pages().Ask(wed);  // nothing new when its TIS load asked already (OnFileLoad)
   }
-  static DWORD next_write = 0;
+  static uint32_t next_write = 0;
   if (g_warm_dirty && static_cast<int32_t>(now - next_write) >= 0) {  // at most every 5 s (a small file), game thread
     next_write = now + 5000;
     g_warm_dirty = false;
@@ -139,10 +125,7 @@ char g_last_pvrz[9] = {};  // the PVRZ the engine loaded last (its inflate follo
 void OnFileLoad(const char* name, int type) {
   static const bool ready = (Pages().EngineReady(), true);  // the engine's own code runs: its C runtime is up
   (void)ready;
-  static const bool trace = [] {
-    char v[8] = {};
-    return GetEnvironmentVariableA("PSTF_FILE_LOG", v, sizeof v) > 0 && v[0] == '1';
-  }();
+  static const bool trace = plat::EnvVar("PSTF_FILE_LOG").rfind("1", 0) == 0;
   if (trace) Log("file: the engine loads %.8s type 0x%X", name, type);  // env PSTF_FILE_LOG=1: when each loose file loads
   if (type == 0x404) {  // a PVRZ page: the game's own ones go on the warm list
     char n[9] = {};
@@ -201,12 +184,7 @@ int __cdecl LuaPages(engine::LuaState* L) {
   return 18;
 }
 
-std::wstring HiresDir() {
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  const std::wstring game(exe);
-  return game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
-}
+std::wstring HiresDir() { return GameDir() + L"\\pst_forever\\assets\\hires\\"; }
 
 // Paperdolls, character sheet portraits and the bottom bar's faces: bigger MOS / BAM V2 files with the same names
 // (tools/hires/portraits.py). The engine stretches all three into their UI rectangle (lin drawItem: CVidDrawable::Render and
@@ -217,7 +195,7 @@ void InstallPortraits(const IniMap& ini) {
     return;
   }
   const std::wstring dir = HiresDir() + L"portraits\\";
-  const int mos = CountFiles(dir, L"*.MOS"), bam = CountFiles(dir, L"*.BAM");
+  const int mos = CountFiles(dir, L".MOS"), bam = CountFiles(dir, L".BAM");
   if (mos + bam == 0) {
     Log("hires: no HD portraits in pst_forever\\assets\\hires\\portraits; HD portraits off");
     return;
@@ -233,8 +211,7 @@ void InstallHires(const IniMap& file) {
   dev::AddLuaFunction("PSTF_HiresState", &LuaState);
   IniMap ini = file;
   // One run without any HD art: tools\launch.ps1 -NoHires.
-  char env[8] = {};
-  if (GetEnvironmentVariableA("PSTF_HIRES", env, sizeof env) && env[0] == '0') {
+  if (plat::EnvVar("PSTF_HIRES").rfind("0", 0) == 0) {
     for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects", "hires.animations"}) ini[key] = "0";
     Log("hires: PSTF_HIRES=0, all HD art off for this run");
   }
@@ -245,7 +222,7 @@ void InstallHires(const IniMap& file) {
     return;
   }
   const std::wstring dir = HiresDir();
-  const int tis = CountFiles(dir, L"*.TIS"), pvrz = CountFiles(dir, L"*.PVRZ");
+  const int tis = CountFiles(dir, L".TIS"), pvrz = CountFiles(dir, L".PVRZ");
   if (tis == 0) {
     Log("hires: no HD areas in pst_forever\\assets\\hires (no .TIS); HD areas off");
     return;
@@ -293,8 +270,8 @@ void InstallHires(const IniMap& file) {
         "assets\\pvrz_warm.txt): inflated ahead from now",
         g_warm_old.size());
     // Test probe: a slow start of the DLL, so the threads get to work before the game's C runtime is up (tools\mp\test_start.ps1).
-    char slow[8] = {};
-    if (GetEnvironmentVariableA("PSTF_START_SLOW_MS", slow, sizeof slow)) Sleep(std::min(atoi(slow), 5000));
+    if (const std::string slow = plat::EnvVar("PSTF_START_SLOW_MS"); !slow.empty())
+      std::this_thread::sleep_for(std::chrono::milliseconds(std::min(atoi(slow.c_str()), 5000)));
   }
   g_pages_on = AddTickHandler(&PagesTick, "hires pages");
   Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)%s",

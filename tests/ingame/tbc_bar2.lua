@@ -81,7 +81,7 @@ local function tnoTurn(t)
 				PSTF_Note(string.format('tbc_bar2: right-click Run: PSTF_DESC %s, name %s, tip %s', tostring(Infinity_IsMenuOnStack('PSTF_DESC')),
 					tostring(pstfDesc.name), tostring(pstfBarTip(i))))
 				if not Infinity_IsMenuOnStack('PSTF_DESC') or pstfDesc.name ~= 'Run' then return fail('maneuver description missing') end
-				if pstfBarTip(i) ~= 'Run' then return fail('Run hover is not just its name') end
+				if pstfBarTip(i) ~= 'F' .. i .. ' : Run' then return fail('Run hover is not its key and name') end
 				if not string.find(pstfDesc.text, 'twice the normal rate', 1, true) then return fail('Run description text') end
 				break
 			end

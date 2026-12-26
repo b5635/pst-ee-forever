@@ -3,8 +3,6 @@
 #include "modules/net/spell_sync.h"
 #include "modules/lighting/lighting_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -41,6 +39,8 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/sprite_depth.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::lighting {
 namespace {
@@ -1341,7 +1341,7 @@ bool SetUp() {
 
 // The whole file in one read (any thread).
 bool ReadFile(const std::string& path, std::vector<uint8_t>* out) {
-  std::ifstream f(path, std::ios::binary | std::ios::ate);
+  std::ifstream f(plat::Local(path), std::ios::binary | std::ios::ate);
   if (!f) return false;
   const std::streamoff n = f.tellg();
   if (n < 0) return false;
@@ -1682,7 +1682,7 @@ std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, 
   g_glows.clear();
   g_fx_hits = 0;
   g_hand_lights = 0;
-  const double t = double(GetTickCount64());
+  const double t = double(plat::TickMs());
   std::vector<BakedLight> lights, fixed;
   for (int i = 0; i < n; ++i) {
     GlowDraw g;
@@ -1803,7 +1803,7 @@ void PaintPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(0x8008 /*MAX*/, 0x8008);
   gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
-  const double t = double(GetTickCount64());
+  const double t = double(plat::TickMs());
   for (const Em& e : em) {
     const BakedLight& l = g_scene.lights[e.i];
     gl.Uniform3f(g_pnu.emitter, e.x, e.y, e.core);
@@ -2125,8 +2125,7 @@ float LieAt(const char* res, int cycle, int frame, bool* floats, bool body) {
     }
   const DepFile* dep = LoadDep(res, body);
   if (!dep) return 0.0f;
-  LARGE_INTEGER t0, t1, hz;
-  QueryPerformanceCounter(&t0);
+  const double t0 = plat::NowMs();
   perf::Scope timed("lighting fall curve");
   std::vector<PoseFrame> poses;
   const bool ok = ReadCycle(*dep, cycle, &poses);
@@ -2135,13 +2134,12 @@ float LieAt(const char* res, int cycle, int frame, bool* floats, bool body) {
   fall.cycle = cycle;
   if (ok) fall.lie = LieCurve(poses, kind);
   *floats = fall.floats = ok && FloatsUp(poses, kind);
-  QueryPerformanceCounter(&t1);
-  QueryPerformanceFrequency(&hz);
+  const double t1 = plat::NowMs();
   std::string row;
   for (float v : fall.lie) row += " " + std::to_string(int(100.0f * v + 0.5f));
   Log("lighting: fall: %s cycle %d (%s%s), %% down per frame:%s (%.1f ms)", res, cycle,
       kind == FallKind::Die ? "dies" : "gets up", fall.floats ? ", floats" : "", ok ? row.c_str() : " depth file unreadable",
-      1000.0 * double(t1.QuadPart - t0.QuadPart) / double(hz.QuadPart));
+      t1 - t0);
   g_falls.push_back(std::move(fall));
   return size_t(frame) < g_falls.back().lie.size() ? g_falls.back().lie[size_t(frame)] : 0.0f;
 }
@@ -2684,7 +2682,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
 
   const float amb_luma = Luma(g_amb);
   const float ng = g_night_gain;  // lights matter more at night (DayNight night_light)
-  const double t = double(GetTickCount64());
+  const double t = double(plat::TickMs());
   // Creatures' cut-out shadows from this light (point_shadows): drawn into the light-shadow mask, then the
   // light's floor contribution is multiplied by 1 - mask (its sprite-occlusion march then skips creatures).
   const bool point_sh = spr_occl && g_set.point_shadows && !dbg;
@@ -3103,7 +3101,7 @@ void Composite() {
   gl.Uniform1f(g_cu.height_max, g_height_max);
   const float split = g_split < 0 ? -1.0f
                                   : WipeAt(g_split_from < 0 ? g_split : g_split_from, g_split,
-                                           double(GetTickCount64()) - g_split_t0, g_split_ms);
+                                           double(plat::TickMs()) - g_split_t0, g_split_ms);
   gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
   gl.Uniform1i(g_cu.split_mode, static_cast<int>(g_split_mode));
   gl.ActiveTexture(kTexture0 + 11);
@@ -3169,15 +3167,12 @@ void Composite() {
     // What the air costs: the same picture drawn 20 times with it and without, each lot finished (a pixel read back waits for the GPU).
     auto lot = [&](float fog, float haze) {
       uint8_t one[4];
-      LARGE_INTEGER a, b, f;
       gl.Uniform2f(g_cu.air, fog, haze);
       gl.ReadPixels(vx, vy, 1, 1, kRgba, kUByte, one);
-      QueryPerformanceCounter(&a);
+      const double a = plat::NowMs();
       for (int i = 0; i < 20; ++i) Quad(-1, -1, 1, 1);
       gl.ReadPixels(vx, vy, 1, 1, kRgba, kUByte, one);
-      QueryPerformanceCounter(&b);
-      QueryPerformanceFrequency(&f);
-      return double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart) / 20.0;
+      return (plat::NowMs() - a) / 20.0;
     };
     lot(g_air.fog, g_air.haze);  // the first lot also wakes the card
     const double without = lot(0, 0), with = lot(g_air.fog, g_air.haze);
@@ -3456,7 +3451,7 @@ int __cdecl LuaSplit(engine::LuaState* L) {
   g_split = f < 0 ? -1.0f : float(std::min(1.0, f));
   g_split_from = from < 0 ? -1.0f : float(std::min(1.0, from));
   g_split_ms = ms;
-  g_split_t0 = double(GetTickCount64());
+  g_split_t0 = double(plat::TickMs());
   if (m >= 0 && m <= kDebugModeMax && m != 3) g_split_mode = static_cast<DebugMode>(m);
   static int logged = 0;  // a wipe calls this every frame: log the first call and each left-mode change
   if (logged != m + 1 || f < 0 || ms > 0)
@@ -4204,16 +4199,10 @@ void InstallLighting(const IniMap& ini) {
   }
   if (g_set.sprite_lighting) {
     auto scan = [](const char* dir, std::vector<uint64_t>* names) {
-      WIN32_FIND_DATAA fd;
-      const std::string pat = std::string(DataDir()) + "\\assets\\sprites\\" + dir + "\\*.DEP";
-      const HANDLE h = FindFirstFileA(pat.c_str(), &fd);
-      if (h != INVALID_HANDLE_VALUE) {
-        do {
-          std::string n(fd.cFileName);
-          const size_t dot = n.find('.');
-          if (dot != std::string::npos && dot <= 8) names->push_back(PackResRef(n.substr(0, dot).c_str()));
-        } while (FindNextFileA(h, &fd));
-        FindClose(h);
+      for (const std::wstring& w : plat::FileNames(std::string(DataDir()) + "\\assets\\sprites\\" + dir, L"", L".DEP")) {
+        const std::string n = std::filesystem::path(w).string();
+        const size_t dot = n.find('.');
+        if (dot <= 8) names->push_back(PackResRef(n.substr(0, dot).c_str()));
       }
       std::sort(names->begin(), names->end());
     };

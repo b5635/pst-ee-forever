@@ -8,6 +8,7 @@ all three into their place on the screen, so they need no drawing code of ours.
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/portraits.py build  [--only REGEX] [--out DIR]
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/portraits.py sheet OUT.png [--only REGEX]        old | new
   D:\\hires\\venv\\Scripts\\python.exe -I tools/hires/portraits.py status
+  --heroes with any of them: the character maker's heroes instead (never in a release zip, docs/HERO_ART.md)
 
 run starts ComfyUI where it is off (upscale.KeepAlive) and shares the work among the servers; finished pieces stay in
 D:\\hires\\work\\portraits. Recipe (docs/HIRES_PLAN.md phase 6):
@@ -35,11 +36,16 @@ OUT = os.path.join(mos.ieres.GAME, "pst_forever", "assets", "hires", "portraits"
 WHO = ["ANN", "DKK", "FFG", "IGY", "MRT", "NDM", "VHA"]
 NOONE = ["NOA", "NOC", "NOD", "NOF", "NOH", "NOM", "NOS", "NOZ"]  # the Nameless One by weapon, Dustman robe, zombie
 NAMES = [k + w for k in ("STP", "IVP") for w in WHO + NOONE] + ["WMP" + w for w in WHO + ["NAM1"]]
+SETS = [h + look + w for h in "ABCDNPSW" for look in "LCP" for w in "FACDH"]  # the character maker's heroes (docs/HERO_ART.md)
+HERO_FACES = ["AMZ", "BRB", "SOR", "DRU", "NEC", "PAL", "ASN", "WRL"]  # in the order of their letters
+HEROES = ["IVP" + s for s in SETS] + ["STP" + s for s in SETS] + ["WMP" + f for f in HERO_FACES]
 SCALE = 4
 SHRINK = {"IVPNDM": 3.0, **{"IVP" + w: 4.6 for w in NOONE}}  # less than EE's factor: Nordom lost his eyes, TNO his long hair
 SOFT = {"STPANN", "STPDKK", "STPFFG"}  # the 256 colour dither came out as speckle: mixed half and half with a denoised take
 FACE = 3          # WMP: 195x153 texels for at most ~210 px on a 4K screen (no mipmaps: bigger would shimmer at 1080p)
 FIRST_PAGE = 9600  # MOS9600.PVRZ on; the game's own end at MOS1072
+HERO_PAGE = 9200  # MOS9200 to 9343: every paperdoll one, then a sheet portrait and two for the face per hero
+HERO_SHRINK = 4.1  # faces.py EE: the heroes' figures were blown up as EE's own
 PAGE, PAD = 2048, 4
 TWEEN = 4         # shown steps per engine frame: 15 frames/s become 60 (portrait_anim.h kTween)
 FILM = "film_net_fp16.safetensors"
@@ -169,6 +175,7 @@ def doll(name):
   """(EE's picture RGBA, shrink factor, figure mask in its own size 0..1). IVP*.BMP is the 1999 paperdoll on one flat colour:
   it is laid over EE's picture where the two fit best, and says what is figure."""
   big = mos.mos(name)
+  if name in HEROES: return big, HERO_SHRINK, np.ones((big.height, big.width), np.float32), 1.0  # one soft picture, fire and all
   rgb = on_black(big).astype(np.float32).mean(-1)
   b = np.asarray(Image.open(io.BytesIO(mos.vanilla(name, "BMP"))).convert("RGB")).astype(np.float32)
   key = (b == (0, 255, 0)).all(-1)
@@ -217,7 +224,9 @@ def pieces(name):
     fr, cyc = face_frames(name)
     return [(f"{name}_{k:02d}.npz", [fr[i] for i in ids], len(ids) > 1, ids) for k, ids in enumerate(face_clips(cyc))]
   if kind == "STP":
-    a = on_black(mos.mos(name))
+    if name in HEROES:  # the render itself: the .MOS is DXT5, and its 4x4 blocks came out as steps round the head
+      a = np.asarray(Image.open(os.path.join(P.S.HERO_DIR, "x1", f"STP{name[3]}.png")).convert("RGB"))
+    else: a = on_black(mos.mos(name))
     takes = [a]
     if name in SOFT:
       takes = [np.round(ndi.gaussian_filter(a.astype(np.float32), (0.6, 0.6, 0))).astype(np.uint8), denoise(a)]
@@ -230,7 +239,15 @@ def pieces(name):
   return [(f"{kind}_{hashlib.sha1(a.tobytes()).hexdigest()[:12]}.npz", [a], False, [0]) for a in takes]
 
 
-def names(a): return [n for n in NAMES if re.search(a.only, n)]
+def names(a): return [n for n in (HEROES if a.heroes else NAMES) if re.search(a.only, n)]
+
+
+def first_page(n):
+  """Two page numbers each: a file keeps its pages whatever else is built. A hero's sheet portraits are one picture on one page."""
+  if n not in HEROES: return FIRST_PAGE + 2 * NAMES.index(n)
+  if n[:3] == "IVP": return HERO_PAGE + SETS.index(n[3:])
+  at = HERO_PAGE + len(SETS)
+  return at + SETS.index(n[3:]) // 15 if n[:3] == "STP" else at + 8 + 2 * HERO_FACES.index(n[3:])
 
 
 def run(a):
@@ -387,13 +404,12 @@ def ready(n):
 def build(a):
   os.makedirs(a.out, exist_ok=True)
   missing = total = made = 0
-  for k, n in enumerate(NAMES):  # two page numbers each: a file keeps its pages whatever else is built
-    if not re.search(a.only, n): continue
+  for n in names(a):
     if not ready(n):
       missing += 1
       print(f"{n}: not upscaled yet (run, tween)")
       continue
-    pg = Pages(FIRST_PAGE + 2 * k)
+    pg = Pages(first_page(n))
     if n[:3] == "WMP":
       fr, cyc = hd_faces(n)
       size = next(iter(fr.values())).size
@@ -402,7 +418,7 @@ def build(a):
       im = hd_picture(n)
       size = im.size
       res = (f"{n}.MOS", mos_v2(pg.put([im])[0], size))
-    if pg.n > FIRST_PAGE + 2 * k + 2: raise SystemExit(f"{n}: more than two pages")
+    if pg.n > first_page(n) + (2 if n not in HEROES or n[:3] == "WMP" else 1): raise SystemExit(f"{n}: more than two pages")
     for fn, data in pg.files + [res]:
       with open(os.path.join(a.out, fn), "wb") as f: f.write(data)
       total += len(data)
@@ -452,6 +468,7 @@ if __name__ == "__main__":
   ap.add_argument("cmd", choices=["run", "tween", "build", "sheet", "status"])
   ap.add_argument("file", nargs="?")
   ap.add_argument("--only", default="")
+  ap.add_argument("--heroes", action="store_true", help="the character maker's heroes (data/chargen/heroes) in place of the game's people")
   ap.add_argument("--server", default="http://127.0.0.1:8188")
   ap.add_argument("--out", default=OUT)
   a = ap.parse_args()

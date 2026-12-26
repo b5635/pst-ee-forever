@@ -4,6 +4,25 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.6.0 - 2026-12-25
+
+### Added
+- **A version for the native Linux game (beta).** Turn-based combat, lighting, HD art, the bigger party, multiplayer and both options windows,
+  for GOG's Linux version 3.2.2. Unpack `pst_forever-linux-v0.6.0.tar.gz` into the folder with `Torment` and start `./pst_forever.sh`. Lighting and
+  HD art are the same downloads as for Windows. It has only been run on Ubuntu 24.04 under WSL so far, so please report what
+  happens on a real Linux PC or a Steam Deck.
+
+### Fixed
+- **Multiplayer: a rare crash after changing a character's look.** The game picked one of the new body's sounds before it knew how many there were.
+- **Hotbar keys work, and each button has its own.** The hotbar named its keys from F1 again for every row (weapons, spells,
+  items, abilities), and in the BG3 layout pressing them did nothing. Now F1 to F12 press the first twelve buttons on the page you see and
+  Ctrl+F1 to Ctrl+F8 the rest. Hold Shift as well to read the description. A key you bound to something else keeps doing that.
+- **The item bar no longer turns into the ability bar.** With the classic bottom bar, opening Items (or Weapons or Spells) in a turn-based fight
+  showed the right buttons for about a second, then they were swapped for the abilities. The same happened in the BG3 layout if you opened
+  that bar with its hotkey.
+- **The time shows again when you point at the pause gear.** In the BG3 layout the "Turn-based combat" plaque covered it. The
+  plaque now shows the time while the mouse is on the gear.
+
 ## v0.5.0 - 2026-12-25
 
 ### Added

@@ -2,7 +2,7 @@
 // engine/walls.h: reads the visible area's wall polygons and draws the ones that hide particles into a bit mask.
 #include "engine/walls.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -246,7 +246,7 @@ int g_doors_drawn = 0;  // probe
 lighting::ViewMap g_high_vm;  // probe: the view the heights were drawn for
 
 std::vector<std::vector<DoorColumn>> ClosedDoors(uint64_t area) {
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   bool log = false;  // the doors of an area, once as it shows
   if (area != g_doors.area || now >= g_doors.next_ms) {
     const bool changed = area != g_doors.area;

@@ -78,6 +78,15 @@ def track(n):   # hand, feet and head over the clip, 60 steps
     if n not in memo: ts = np.linspace(0, (k2 if k2 and n[:2] == '1h' else k).length(n)*.999, 60); memo[n] = ts, np.array([[world(n, t)[ix[b]][3, :3] for b in ('R_weapon_attach', 'L_weapon_attach', *FEET, HEAD)] for t in ts])
     return memo[n]
 info = []
+length = lambda n: (k2 if k2 and n[:2] == '1h' else k).length(n)
+def breath(n, u, d=1):   # u 0..1 -> pose. Starts on the clip's first pose, so the moves around it join
+    if n not in seen:
+        L = length(n); X = np.array([world(n, L*i/24)[[ix[b] for b in (HEAD, 'R_weapon_attach', 'L_weapon_attach')]][:, 3, :3].ravel() for i in range(24)]); F = (abs(np.fft.rfft(X, axis=0))**2)[1:].sum(1); a, b = F[:2]/F.sum()
+        seen[n] = L > 1.2 and b > .3 and b > .6*a; info.append(f'{n} {"two breaths, folded" if seen[n] else "one breath"}')
+    L = length(n)/(2 if seen[n] else 1); x = loc(n, L*u)
+    if seen[n]: x = blend(x, loc(n, L+L*u), u)   # from the first half over to the second, whose end is the clip's start; the other way round it jumps
+    return blend(loc(n, 0), x, d)
+seen = {}
 def times(kind, r, n, w):
     N = pick(r[1], *w); L = (k2 if k2 and N[:2] == '1h' else k).length(N)
     if kind == 'loop': return N, [L*i/n for i in range(n)]
@@ -93,10 +102,14 @@ def times(kind, r, n, w):
     t = [e*i/(n-1) for i in range(n)]; return N, t if kind == 'fall' else t[::-1]
 for w, (_, t, t2) in WEAPONS.items():
     for key, code, n, r in MOVES:
-        r = OWN.get((c, key), r)
+        r = OWN.get((c, key, t), OWN.get((c, key), r))
         if r[0] == 'mix': A, B = (loc(pick(x, t, t2), 0) for x in r[1:]); fr = [blend(A, B, f*f*(3-2*f)) for f in ((i+.5)/n for i in range(n))]
         elif r[0] == 'back':
             g, b = (pick(x, t, t2) for x in r[1:]); L = k.length(g)*.999; e = loc(g, L); h = n-5; fr = [loc(g, L*i/(h-1)) for i in range(h)] + [blend(e, loc(b, 0), f*f*(3-2*f)) for f in ((i+1)/5 for i in range(5))]
+        elif r[0] == 'breath': N = pick(r[1], t, t2); fr = [breath(N, i/n, DAMP.get((c, key), 1)) for i in range(n)]
+        elif r[0] == 'fidget':
+            g = pick(r[1], t, t2); L = length(g); n = min(max(round(L*20/3), r[2]), r[3]); b = loc(pick('{t}_townneutral', t, t2), 0); info.append(f'{g} {n} pictures')
+            fr = [blend(b, loc(g, L*i/n), (lambda q: q*q*(3-2*q))(min(1, i/4, (n-i)/4))) for i in range(n)]
         elif r[0] == 'gesture':
             b, g, t0, t1, top = r[1:]; b, g = pick(b, t, t2), pick(g, t, t2); L = (k2 if k2 and g[:2] == '1h' else k).length(g); Lb = (k2 if k2 and b[:2] == '1h' else k).length(b); u = [i/(n-1) for i in range(n)]
             fr = [blend(loc(b, Lb*.5*x), loc(g, L*(t0+(t1-t0)*x)), top*(lambda q: q*q*(3-2*q))(min(1, x/.38, (1-x)/.38))) for x in u]

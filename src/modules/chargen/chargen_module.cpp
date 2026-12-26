@@ -6,8 +6,6 @@
 // of the host in a chat line (Ask, kCustomAskMark): the host's game makes it and announces it as its own.
 #include "modules/chargen/chargen_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -46,6 +44,8 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/mp/mp_module.h"
 #include "modules/net/net_bus.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::chargen {
 namespace {
@@ -100,14 +100,12 @@ struct State {
 } g;
 
 std::wstring GameDir() {
-  wchar_t exe[MAX_PATH] = {};
-  const std::wstring p(exe, GetModuleFileNameW(nullptr, exe, MAX_PATH));
-  return p.substr(0, p.find_last_of(L'\\'));
+  return plat::GameDir().wstring();
 }
 
 bool WriteOurs(const std::string& name, const void* bytes, size_t n) {
   std::lock_guard<std::mutex> turn(engine::EngineFileMutex());
-  std::ofstream f(g.dir + std::wstring(name.begin(), name.end()), std::ios::binary | std::ios::trunc);
+  std::ofstream f(plat::Local(g.dir + std::wstring(name.begin(), name.end())), std::ios::binary | std::ios::trunc);
   f.write(static_cast<const char*>(bytes), static_cast<std::streamsize>(n));
   f.close();
   return !f.fail();
@@ -116,7 +114,7 @@ bool WriteCre(int n, const std::vector<uint8_t>& cre) { return WriteOurs(CreName
 
 // data/voicesets as voicesets.tsv lists it: set, slot, file, text.
 void ReadVoices(const std::wstring& game) {
-  std::ifstream f(game + L"\\pst_forever\\assets\\voicesets\\voicesets.tsv", std::ios::binary);
+  std::ifstream f(plat::Local(game + L"\\pst_forever\\assets\\voicesets\\voicesets.tsv"), std::ios::binary);
   std::string row;
   while (std::getline(f, row)) {
     while (!row.empty() && row.back() == '\r') row.pop_back();
@@ -221,7 +219,7 @@ void NameGuests(uint32_t now) {
   for (size_t i = 0; i < g.guests.size();) {
     const Guest& w = g.guests[i];
     const auto s = std::find_if(sprites.begin(), sprites.end(),
-                                [&](const auto& x) { return _stricmp(engine::ScriptName(x.id).c_str(), w.script.c_str()) == 0; });
+                                [&](const auto& x) { return plat::CompareNoCase(engine::ScriptName(x.id).c_str(), w.script.c_str()) == 0; });
     const bool here = s != sprites.end();
     if (here)
       Log("chargen: %s is here (id %X), name %s", w.name.c_str(), static_cast<unsigned>(s->id),
@@ -250,7 +248,7 @@ void Arrive() {
   bool running = false;
   const bool quiet = engine::WorldTime(&t, &running) && running && !engine::PartyIds().empty() && !engine::DialogActive() && !engine::CutsceneMode() &&
                      engine::VisibleBattleCounter() <= 0;
-  const uint64_t ms = GetTickCount64();
+  const uint64_t ms = plat::TickMs();
   if (!quiet) g.quiet_since = 0;
   else if (!g.quiet_since) g.quiet_since = ms;
   if (!quiet || ms - g.quiet_since < 2000 || g.step != Step::Idle) return;
@@ -267,7 +265,7 @@ void Tick(uint64_t) {
   CryOut();
   if (g.step == Step::Idle) return;
   if (g.step == Step::Announced) {
-    if (GetTickCount64() >= g.due) Spawn();
+    if (plat::TickMs() >= g.due) Spawn();
     return;
   }
   if (now < g.since) {  // another game was loaded: its party is not the one we were adding to
@@ -278,7 +276,7 @@ void Tick(uint64_t) {
   }
   if (g.step == Step::Spawning) {
     for (const auto& s : engine::AllSprites()) {
-      if (_stricmp(engine::ScriptName(s.id).c_str(), g.script.c_str()) != 0) continue;
+      if (plat::CompareNoCase(engine::ScriptName(s.id).c_str(), g.script.c_str()) != 0) continue;
       g.id = s.id;
       if (!engine::SetOwnName(g.id, g.name)) return Finish(false, "its name could not be set");
       if (!engine::EvalAs(g.id, "JoinParty()")) return Finish(false, "JoinParty was refused");
@@ -329,7 +327,7 @@ const char* Create(const std::string& race, int cls, int face, const std::string
   engine::SpriteInfo at;
   if (!engine::GetSprite(party[0], &at)) return "busy";
   Announcement a;
-  a.script = static_cast<uint32_t>(GetTickCount64());
+  a.script = static_cast<uint32_t>(plat::TickMs());
   a.race = race;
   a.name = name;
   a.face = face;
@@ -362,7 +360,7 @@ const char* Create(const std::string& race, int cls, int face, const std::string
       build.thief[3], spells.empty() ? "" : ", ", spells.c_str(), g.script.c_str(), CreName(n).c_str(), announce ? ", announced to the other players" : "");
   if (announce) {
     *line = Announce(a);
-    g.due = GetTickCount64() + kAnnounceMs;
+    g.due = plat::TickMs() + kAnnounceMs;
     g.step = Step::Announced;
   } else
     Spawn();
@@ -370,7 +368,7 @@ const char* Create(const std::string& race, int cls, int face, const std::string
 }
 
 bool Ours(int32_t id) {
-  return _strnicmp(engine::ScriptName(id).c_str(), kScriptPrefix, sizeof(kScriptPrefix) - 1) == 0;
+  return plat::CompareNoCase(engine::ScriptName(id).c_str(), kScriptPrefix, sizeof(kScriptPrefix) - 1) == 0;
 }
 
 // Customize: a new appearance (a hero the screen offers; "" = as it is) and voice set (1..9; 0 = as it is) for one of our characters.
@@ -423,7 +421,7 @@ Customization FindsBy(int32_t id, const std::string& race, int voice) {
 
 int32_t ByScript(const std::string& script) {
   for (const auto& x : engine::AllSprites())
-    if (_stricmp(engine::ScriptName(x.id).c_str(), script.c_str()) == 0) return x.id;
+    if (plat::CompareNoCase(engine::ScriptName(x.id).c_str(), script.c_str()) == 0) return x.id;
   return -1;
 }
 
@@ -740,7 +738,7 @@ void SetUpHeroes() {
     int drawn = 0;
     for (int i = 0; i < kBodies; ++i) {
       const std::string bam = "DWLK" + BodyLetters(kHeroes[h].first + i) + "B.BAM";
-      drawn += g.own[h][i] = GetFileAttributesW((g.art + std::wstring(bam.begin(), bam.end())).c_str()) != INVALID_FILE_ATTRIBUTES;
+      drawn += g.own[h][i] = plat::Exists(g.art + std::wstring(bam.begin(), bam.end()));
       g.drawn[h][i] = g.own[h][i] || g.own[h][i % 5];
     }
     if (drawn < kBodies)
@@ -762,7 +760,7 @@ void SetUpHeroes() {
       const std::string set = BodyIni(section, g.own[h][i]);
       ok = WriteOurs(BodyIniName(section), set.data(), set.size());
     }
-  for (const wchar_t* old : {L"PFBLEATH.ITM", L"PFBCHAIN.ITM", L"PFBPLATE.ITM"}) DeleteFileW((g.dir + old).c_str());  // armours we once made
+  for (const wchar_t* old : {L"PFBLEATH.ITM", L"PFBCHAIN.ITM", L"PFBPLATE.ITM"}) plat::Remove(g.dir + old);  // armours we once made
   std::string here;
   for (int h = 0; h < kHeroCount; ++h)
     if (g.hero[h]) here += std::string(here.empty() ? "" : ", ") + kHeroes[h].id;
@@ -797,7 +795,7 @@ bool InstallChargen(const IniMap& ini) {
   g.gear = IniBool(ini, "dev.starting_gear", false);
   if (g.gear) Log("chargen: new characters start with weapons ([dev] starting_gear, for testing)");
   const std::wstring game = GameDir();
-  std::ifstream f(game + L"\\pst_forever\\chargen\\races.tsv", std::ios::binary);
+  std::ifstream f(plat::Local(game + L"\\pst_forever\\chargen\\races.tsv"), std::ios::binary);
   std::ostringstream ss;
   ss << f.rdbuf();
   std::vector<std::string> bad;
@@ -807,7 +805,7 @@ bool InstallChargen(const IniMap& ini) {
   g.art = game + L"\\pst_forever\\assets\\chargen\\";
   g.races = Available(g.all, [&](const std::string& bam) {
     const std::wstring own = g.art + std::wstring(bam.begin(), bam.end()) + L".BAM";
-    return GetFileAttributesW(own.c_str()) != INVALID_FILE_ATTRIBUTES || !g.res->Read(bam, kResBam).empty();
+    return plat::Exists(own) || !g.res->Read(bam, kResBam).empty();
   });
   if (g.races.empty()) {
     Log("chargen: off: no races (pst_forever\\chargen\\races.tsv missing?)");
@@ -815,17 +813,13 @@ bool InstallChargen(const IniMap& ini) {
   }
   // The engine lists its override folders' files at the start, so they are there before the first character is made. Files
   // of an earlier session stay: each is written again before it is used.
-  CreateDirectoryW((game + L"\\pst_forever\\cache").c_str(), nullptr);
-  CreateDirectoryW((game + L"\\pst_forever\\cache\\chargen").c_str(), nullptr);
+  plat::MakeDirs(game + L"\\pst_forever\\cache\\chargen");
   g.dir = game + L"\\pst_forever\\cache\\chargen\\";
   const std::vector<uint8_t> blank = BuildCre(g.races[0], Build{}, kFaces[0], kScriptPrefix);
   bool written = true;
   for (int n = 0; n < kCreFiles; ++n) {
     const std::string name = CreName(n) + ".CRE";
-    WIN32_FILE_ATTRIBUTE_DATA d{};
-    if (GetFileAttributesExW((g.dir + std::wstring(name.begin(), name.end())).c_str(), GetFileExInfoStandard, &d) &&
-        !d.nFileSizeHigh && d.nFileSizeLow == kCreSize)
-      continue;
+    if (plat::SizeOf(g.dir + std::wstring(name.begin(), name.end())) == kCreSize) continue;
     written &= WriteCre(n, blank);
   }
   {
@@ -840,7 +834,8 @@ bool InstallChargen(const IniMap& ini) {
   if (!g.lines.empty()) engine::InstallHiresFolder("pstf_voicesets", "install:/pst_forever/assets/voicesets");
   SetUpHeroes();
   if (!engine::InstallHiresFolder("pstf_chargen_ui", "install:/pst_forever/assets/chargen_ui")) Log("chargen: the screens' art folder could not be added");
-  if (g.heroes) engine::InstallHiresFolder("pstf_chargen_art", "install:/pst_forever/assets/chargen");
+  // in front: their HD portraits and paperdolls (assets\hires\portraits, the same names) go over these
+  if (g.heroes) engine::InstallHiresFolder("pstf_chargen_art", "install:/pst_forever/assets/chargen", true);
   if (!written || !engine::InstallHiresFolder("pstf_chargen", "install:/pst_forever/cache/chargen") || !engine::InstallMenuHook() ||
       !engine::InstallPaperDolls(&PaperDoll) || !AddTickHandler(&Tick, "chargen")) {
     Log("chargen: off: its creature file or a hook could not be set up");

@@ -77,9 +77,21 @@ void __fastcall PushSlot(void* game, void* slot, int index) {
 
 bool InstallSavePortraits() {
   if (g_push) return true;
-  const sym::Symbol* build[] = {Checked(sym::kRvaLoadBuildSlotCall), Checked(sym::kRvaSaveBuildSlotCall)};
-  const sym::Symbol* push[] = {Checked(sym::kRvaLoadPushSlotCall), Checked(sym::kRvaSavePushSlotCall)};
-  if (!build[0] || !build[1] || !push[0] || !push[1] || !Checked(sym::kRvaResBitmapCtor) || !Checked(sym::kRvaServiceFromNamedFile) ||
+  const sym::Symbol* build[] = {Checked(sym::kRvaLoadBuildSlotCall), Checked(sym::kRvaSaveBuildSlotCall),
+#ifdef PSTF_LINUX_GAME  // the load screen's loop is there twice
+                                Checked(sym::kRvaLoadBuildSlotCall2)
+#endif
+  };
+  const sym::Symbol* push[] = {Checked(sym::kRvaLoadPushSlotCall), Checked(sym::kRvaSavePushSlotCall),
+#ifdef PSTF_LINUX_GAME
+                               Checked(sym::kRvaLoadPushSlotCall2)
+#endif
+  };
+  for (const auto* s : build)
+    if (!s) return false;
+  for (const auto* s : push)
+    if (!s) return false;
+  if (!Checked(sym::kRvaResBitmapCtor) || !Checked(sym::kRvaServiceFromNamedFile) ||
       !Checked(sym::kRvaLuaPushLightUserdata) || !Checked(sym::kRvaLuaSetField) || !LuaApiAvailable())
     return false;
   for (const auto* s : build) g_build = reinterpret_cast<BuildFn>(RedirectCall(*s, reinterpret_cast<void*>(&BuildSlot)));

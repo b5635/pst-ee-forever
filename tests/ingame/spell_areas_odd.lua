@@ -8,7 +8,12 @@
 local TOL = 6
 local foes = {0x180018, 0x1C001C, 0x290029, 0x1B001B, 0x1D001D, 0x1F001F, 0x220022, 0x230023}
 local cases = {}
-local function add(c) if not pstfOddOnly or pstfOddOnly:find(c.res, 1, true) then cases[#cases + 1] = c end end
+-- Which of the engine's searches is the spell's: where in Torment.exe it is called from, and the same place in the Linux game.
+if not string.match(PSTF_ScratchQuad(), 'base=14601AEC0') then
+	pstfOddLinux = {['285CE1'] = '2E0CF5', ['2730C0'] = '3026A7', ['275ABC'] = '2F9E8B', ['27BA6E'] = '2FB8E3', ['27858C'] = '2F92A6',
+		['27A2FD'] = '2F7224', ['260641'] = '2FB005'}
+end
+local function add(c) if not pstfOddOnly or pstfOddOnly:find(c.res, 1, true) then c.by = pstfOddLinux and pstfOddLinux[c.by] or c.by cases[#cases + 1] = c end end
 for d = 0, 7 do add{res = 'SPWI502', id = 2502, dir = d, foe = true, by = '285CE1'} end
 for d = 0, 7 do add{res = 'SPWI602', id = 2602, face = d * 2, by = '2730C0'} end
 for d = 0, 7, 2 do add{res = 'SPWI108', id = 2108, face = d * 2, by = '275ABC'} end

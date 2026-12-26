@@ -1,0 +1,121 @@
+# Big party, native Linux Torment: the hand-reviewed patches (the Windows ones: party_patches.tsv). Read by tools/party_sites_linux.py.
+# Every instruction with a displacement in the old party arrays is retargeted by the generator; here is only what that does not cover:
+# slot loops the compiler wrote out six times, loop bounds and moved objects. Addresses are the Linux binary's.
+#   A-B <TAB> asm <TAB> why        code for [A, B), instructions by ";", rest filled with NOPs. {F} {O} = new fixed / order array,
+#                                  {t:ADDR} = what the instruction at ADDR calls or addresses, {hook:N} = our function N (engine/party.cpp)
+#   VA[,VA..] <TAB> +N <TAB> why   the instruction's immediate + N (slot bounds 5 -> 8, 6 -> 9)
+#   VA[,VA..] <TAB> OLD>NEW <TAB> why   its displacement or immediate, hex
+#   NAME=SYMBOL, ADDR or {t:ADDR} <TAB> <TAB> why  an address for engine/party.cpp
+
+kRvaUpdateMusic=_ZN11CSoundMixer11UpdateMusicEv		CSoundMixer::UpdateMusic(this): Marshal calls it per member
+kRvaSaveProgress=362480		sub_362480(game, step): the save's progress bar
+kRvaSpriteMarshal=_ZN11CGameSprite7MarshalER39SSavedGamePartyCreatureReferenceWrapperh		CGameSprite::Marshal(sprite, record, 0)
+kRvaDeleteArray={t:3676B3}		operator delete[] (called for each record's data)
+
+# --- object sizes
+157B42	D140>D190	CBaldurChitin::Init: new CInfGame, room for the two 9-slot arrays
+157982	7D8>820	CBaldurChitin::Init: new CScreenInventory, 9 ground piles at +0x7D8 and their flags at +0x7FC
+1579D6	980>9F0	CBaldurChitin::Init: new CScreenMap, 9 party markers at +0x984
+157AB6	850>928	CBaldurChitin::Init: new CScreenMultiPlayer, 3 x 9 texts at +0x850
+
+# --- id -> slot lookups
+36DAD4-36DB39	xor eax, eax; cmp esi, -1; je n; l: cmp [rdi+rax*4+{O}], esi; je d; inc eax; cmp eax, 9; jb l; n: or eax, -1; d: ret	GetCharacterPortraitNum: join order, 9 slots
+36DB44-36DBA9	xor eax, eax; cmp esi, -1; je n; l: cmp [rdi+rax*4+{F}], esi; je d; inc eax; cmp eax, 9; jb l; n: or eax, -1; d: ret	GetFixedOrderCharacterPortraitNum: portrait slots, 9
+3781D4-37822B	xor eax, eax; l: cmp [rdi+rax*4+{F}], esi; je d; inc eax; cmp eax, 9; jb l; or eax, -1; d: ret	GetCharacterSlotFromId: portrait slots, 9
+3787C8-3787F8	xor eax, eax; l: cmp [rdi+rax*4+{O}], esi; je 0x378814; inc eax; cmp eax, 9; jb l	AddCharacterToAllies: not one of the party
+378912-378942	xor eax, eax; l: cmp [rdi+rax*4+{O}], esi; je 0x37895B; inc eax; cmp eax, 9; jb l	AddCharacterToFamiliars: not one of the party
+36A1C3-36A1F3	xor eax, eax; l: cmp [rdi+rax*4+{O}], esi; je 0x36A210; inc eax; cmp eax, 9; jb l	SelectCharacter: in the party
+38117C-3811BD	xor ecx, ecx; l: cmp [rdx+rcx*4+{O}], eax; je 0x381119; inc ecx; cmp ecx, 9; jb l; jmp 0x380F70	ShowCreatureTooltips: in the party
+38AEED-38AF35	xor r8d, r8d; l: cmp [rax+r8*4+{O}], edx; je 0x38C002; inc r8d; cmp r8d, 9; jb l	LoadArea: in the party
+3927B8-392800	xor ecx, ecx; l: cmp [rdx+rcx*4+{O}], eax; je 0x393007; inc ecx; cmp ecx, 9; jb l	Unmarshal: in the party
+
+# --- who is in which slot
+375AA2-375AD2	xor eax, eax; l: cmp [rdi+rax*4+{O}], esi; je 0x375ADC; inc eax; cmp eax, 9; jb l	AddCharacterToParty: already in the party
+375AD2-375ADC	cmp word ptr [rbx+0xA218], 9; jl 0x375B08	AddCharacterToParty: full at 9, written as on Windows (the size byte is written again: [party] size)
+375C15	+3	AddCharacterToParty: join place guard
+375C2B-375C7E	xor eax, eax; l: cmp dword ptr [rbx+rax*4+{F}], -1; je 0x375D61; inc eax; cmp eax, 9; jb l	AddCharacterToParty: first empty portrait slot
+375DD6-375E24	xor r14d, r14d; l: cmp [rdi+r14*4+{O}], esi; je 0x375ED8; inc r14d; cmp r14d, 9; jb l	RemoveCharacterFromParty: join place
+375EDE-375F26	lea rax, [rbx+{F}]; mov ecx, 9; l: cmp [rax], ebp; jne s; mov dword ptr [rax], -1; s: add rax, 4; dec ecx; jnz l	RemoveCharacterFromParty: clears the portrait slots
+38A08F-38A0ED	mov eax, [rdi+{F}]; cmp eax, esi; je 0x38A0ED; mov ecx, 8; l: mov edx, [rdi+rcx*4+{F}-4]; cmp edx, esi; je s; mov [rdi+rcx*4+{F}], edx; s: dec ecx; cmp ecx, 1; ja l; mov [rdi+{F}], esi; mov [rdi+{F}+4], eax	MakeCharacterProtagonist: the others move back a slot
+376F01	+3	UpdateCharacterPartyOrder: slot loop
+376F0B-376F41	mov rbx, [rsp+0x70]; movdqu xmm0, [rbx]; movdqu xmm1, [rbx+0x10]; mov ecx, [rbx+0x20]; lea rax, [r15+{F}]; movdqu [rax], xmm0; movdqu [rax+0x10], xmm1; mov [rax+0x20], ecx	UpdateCharacterPartyOrder: portrait slots = the 9 announced ids
+36A972,36D8C3,36D8CD,36E951	2880>3459	SelectAll, SwapCharacters, OnPortraitLClick: join order as an index of the object (x 4 = its offset)
+377F41,377F90	2878>344E	SetCharacterSlot, ClearCharacterSlot: portrait slots as an index (x 4, + 8)
+378295,378363	+3	UpdateCharacterSlots: slot loops
+37836D-378489	movsx r12d, word ptr [rbx+0xA218]; l: cmp r12d, 8; jg 0x378489; movsxd rax, r12d; mov dword ptr [rbx+rax*4+{F}], -1; mov dword ptr [rbx+rax*4+{O}], -1; cmp byte ptr [rdx+0x32A], 1; jne n; lea r13, [rbx+0x78D8]; xor r8d, r8d; xor ecx, ecx; xor edx, edx; mov esi, r12d; mov rdi, r13; call {t:378654}; xor r8d, r8d; mov ecx, 1; mov esi, r12d; movzx edx, byte ptr [{t:378664}]; mov rdi, r13; call {t:37866E}; xor edx, edx; xor ecx, ecx; mov esi, r12d; mov rdi, r13; call {t:37867D}; mov rdx, [{t:378682}]; n: inc r12d; jmp l	UpdateCharacterSlots: the slots after the count are empty
+36EDB8,36EE5A	+3	DeleteCharacters: slot bounds
+36EE63	+3	DeleteCharacters: how many slots to clear
+38A1C1-38A2F1	lea r9, [rbp+{F}]; lea r10, [r9+36]; l: mov ebx, [r9]; cmp ebx, -1; je n; mov eax, ebx; sar eax, 16; and ax, 0x7FFF; cmp cx, ax; jl n; test bx, bx; js n; cmp si, bx; jle n; and eax, 0x7FFF; lea rdi, [{t:38A1E9}]; shl rax, 4; add rax, rdi; cmp [rax], bx; jne n; mov rax, [rax+8]; test byte ptr [rax+0x571], 8; je 0x38A390; n: add r9, 4; cmp r9, r10; jb l; jmp 0x38A381	sub_38A160: first member who can lead
+37C923-37CA2D	mov rbx, rsp; lea r9, [rax+{F}]; lea r10, [r9+36]; l: mov eax, [r9]; cmp eax, -1; je n; mov edx, eax; sar edx, 16; and dx, 0x7FFF; cmp dx, di; jg n; test ax, ax; js n; cmp ax, r8w; jge n; and edx, 0x7FFF; lea rcx, [{t:37C9AC}]; shl rdx, 4; add rdx, rcx; cmp ax, [rdx]; jne n; mov r12, [rdx+8]; mov rsi, [r12+0x18]; test rsi, rsi; jne 0x37C9D0; n: add r9, 4; cmp r9, r10; jb l; jmp 0x37CA2D	@37C9D0 MultiplayerSetCharacterCreationLocation: the first member who stands in an area
+5E3004-5E3091	sub edx, 0x45; xor eax, eax; lea r8, [rcx+{F}]; lea r9, [r8+36]; l: mov esi, [r8]; mov [rbp-0x64], esi; cmp esi, -1; je n; inc eax; cmp edx, eax; jle 0x5E3098; n: add r8, 4; cmp r8, r9; jb l; jmp 0x5E28C3	CAIObjectType::Decode: PlayerN = the Nth taken portrait slot
+
+# --- one message or check per slot
+3B832F-3B83B0	xor edx, edx; l: cmp [rax+rdx*4+{F}], ebp; je h; inc edx; cmp edx, 9; jb l; jmp 0x3B82DB; h: add rdi, 0x1668; xor r8d, r8d; xor ecx, ecx; xor esi, esi; call {t:3B83A5}; jmp 0x3B82DB	CScreenCharacter::OnPortraitLClick: asks for that slot
+4194BB-419540	xor edx, edx; l: cmp [rax+rdx*4+{F}], ebp; je h; inc edx; cmp edx, 9; jb l; jmp 0x419450; h: add rdi, 0x1668; xor r8d, r8d; xor ecx, ecx; xor esi, esi; call {t:419531}; jmp 0x419450	CScreenStore::OnPortraitLClick: asks for that slot
+40A79D-40A7F3	xor r12d, r12d; l: mov esi, [rbp+r12*4+{F}]; cmp esi, -1; je n; add rdi, 0x1668; call {t:42B0DB}; mov rdi, [{t:42B0E0}]; n: inc r12d; cmp r12d, 9; jb l	CScreenOptions::LoadGame: control of every member
+42B0C7-42B187	xor ebp, ebp; l: mov esi, [r12+rbp*4+{F}]; cmp esi, -1; je n; add rdi, 0x1668; call {t:42B0DB}; mov rdi, [{t:42B0E0}]; n: inc ebp; cmp ebp, 9; jb l	CScreenWorld::OnDeathLoad: control of every member
+4E7B4B-4E7BD6	mov rax, [{t:4E7B4B}]; mov ecx, [rbx+0x48]; mov rsi, [rax+0x1118]; xor edx, edx; l: cmp [rsi+rdx*4+{F}], ecx; je h; inc edx; cmp edx, 9; jb l; jmp 0x4E6CD0; h: xor ecx, ecx; xor esi, esi; lea rdi, [rax+0x1668]; call {t:4E7C33}; jmp 0x4E6CD0	CGameSprite::CheckReputation: tells the others about that slot
+413721-4137DD	xor r12d, r12d; l: mov edi, [rbp+0xC]; cmp [r13+r12*4+{F}], edi; je h; inc r12d; cmp r12d, r15d; jl l; jmp 0x4135F1; h: lea rsi, [rsp+0x10]; call {t:4137EB}; test al, al; jne 0x4135F1; jmp 0x4135DF	CScreenStore::StartStore: is the shopper in the party
+_ZN20CMultiplayerSettings14MAX_CHARACTERSE	6>9	CMultiplayerSettings::MAX_CHARACTERS: slot loops of the store, DeleteArea and others
+
+# --- end pointers and seventh reads that look like the count
+39EFBC,3A0494	A218>D188	SaveGame, SynchronousUpdate: end of the join order
+426107,4368BF,436A90,16F797	A218>D17C	HandleInteraction, OnKeyDown, GetGameSpyQueryInfo: join order slot 6 of a loop the compiler wrote out
+
+# --- slot bounds
+156497,15649A	+3	CheckEnablePortraits
+172B7A,172BE4,172D41,1730B6,17459A,1745DD,17510D,175161	+3	CBaldurMessage: character slot messages
+1BEA56,1DB18C,2ACD70,38DE44,38DE81,393E9C,394A57,3965FF	+3	~CGameArea, PuppetMaster, SetCharacterControlledByPlayer, SetupCharacters, ChangeBiography, UpdatePartyToExpansionPack
+3A1557,3A1B6A,3A2280,3A2A59,3A2FC0,3A3112	+3	LeaveAreaNameMultiplayer
+3C23F7,3C25B7,3FEB08,404070,4048C2,4052ED,4095D2	+3	CScreenConnection::HandleEMEvent, CScreenLoad::LoadGame, CScreenMultiPlayer
+420F38,42BC4E,42C2E5,44179B,441D15,442280,44339D,4434F5,443A5D,443F6F	+3	CScreenWorld, CScreenWorldMap::EnterArea
+4B0226,4E03C6,4E042F,4F9940,5A47C4,5AB080,5AB352,5AB6F7,5AB7DA,627F7B,628539	+3	JoinParty, LeaveAreaName, LeaveParty, PSIsCharacterInParty, PlanescapeLeaveAreaName, DestroyItem
+5D9335	3>4	CAIGroup::GetOffsets: a buffer of twice the points, area moves read one per slot
+
+# --- CInfGame::Marshal: our own record array and loops, its stack keeps its size
+365648-365690	mov rdi, rbp; mov rsi, r14; movzx edx, byte ptr [rsp+0x30]; mov ecx, [rsp+0x10]; lea r8, [rsp+8]; movabs rax, {hook:1}; call rax; mov r12d, eax; jmp 0x365979	Marshal: asks every member for its record
+366AAA-366ABB	jmp 0x365648	Marshal: the same, with the progress bar
+365E12-365E60	mov rdi, rbp; mov rsi, rbx; mov edx, [r12+0x20]; mov ecx, r13d; movzx r8d, byte ptr [rsp+0x30]; mov r9d, [rsp+0x10]; movabs rax, {hook:2}; call rax; mov r13d, eax; cmp byte ptr [rsp+0x30], 0; jne 0x366872; jmp 0x3661AC	Marshal: writes the records out
+
+# --- CMultiplayerSettings: controlled +0x50 grows to 9; status +0x6E -> +0x74, ready +0x68 -> +0x7D (the unrolled reads of status keep their byte offsets)
+2AB258-2AB321	mov byte ptr [r13+0x8C], 0; mov rax, [{t:2AB258}]; xor ecx, ecx; l: xor edx, edx; mov [r13+rcx+0x7D], dl; mov [r13+rcx+0x74], dl; cmp byte ptr [rax+0x32A], 1; jne s; mov edx, [rax+0x3FC]; s: mov [r13+rcx*4+0x50], edx; inc ecx; cmp ecx, 9; jb l	InitializeSettings: 9 slots
+2AB68A-2AB7BC	lea ebx, [r15+0x39]; mov byte ptr [r14+0x8C], 0; mov rcx, [r13+0]; xor edx, edx; l: lea eax, [r15+rdx+9]; mov sil, [r14+rdx+0x7D]; mov [rcx+rax], sil; lea eax, [r15+rdx+0xF]; mov sil, [r14+rdx+0x74]; mov [rcx+rax], sil; lea eax, [r15+rdx*4+0x15]; mov esi, [r14+rdx*4+0x50]; mov [rcx+rax], esi; inc edx; cmp edx, 6; jb l	Marshal: 6 slots as the engine's packet has them, the rest: engine/party_net.cpp
+2ABD4C-2ABD92	xor ecx, ecx; l: lea eax, [rbx+rcx+9]; mov al, [rbp+rax]; mov [r14+rcx+0x7D], al; inc ecx; cmp ecx, 6; jb l	Unmarshal: ready
+2ABD9B,2ABDBA	6E>74	Unmarshal: status 0
+2ABDC4,2ABDE3	6F>75	Unmarshal: status 1
+2ABDED,2ABE0C	70>76	Unmarshal: status 2
+2ABE16,2ABE35	71>77	Unmarshal: status 3
+2ABE3F,2ABE5E	72>78	Unmarshal: status 4
+2ABE68,2ABE87	73>79	Unmarshal: status 5
+2AC238	68>7D	Unmarshal: refresh, ready
+2AC254	6E>74	Unmarshal: refresh, status
+2AC25E	+3	Unmarshal: refresh, 9 slots
+2ACE67,2ACE9B,2ACF9F	68>7D	GetCharacterReady, SetCharacterReady, SignalCharacterStatus: ready
+2ACC4B,2ACD08,2ACF47,2AD0C1,2AD0D9,2AD118	6E>74	SetCharacterControlledByPlayer, GetCharacterStatus, SignalCharacterStatus: status
+2AD69E-2AD6D4	jmp 0x2AD768	OnDropPlayer: his slots go to the host
+2AD768-2AD850	xor ecx, ecx; l: cmp [rbx+rcx*4+0x50], ebp; jne n; movsxd rdx, dword ptr [rax+0x468]; xor esi, esi; cmp edx, -1; je a; mov esi, [rax+rdx*4+0x440]; a: mov [rbx+rcx*4+0x50], esi; movzx edx, byte ptr [rbx+rcx+0x74]; cmp dl, 2; je z; cmp dl, 1; jne n; mov [rsp], ecx; mov rax, [{t:2AD792}]; mov esi, ecx; mov rdi, [rax+0x1118]; call {t:2AD7A5}; mov ecx, [rsp]; cmp eax, -1; mov rax, [{t:2AD7AD}]; jne n; z: mov byte ptr [rbx+rcx+0x74], 0; n: inc ecx; cmp ecx, 9; jb l; jmp 0x2AD6D4	OnDropPlayer: the loop
+
+# --- CScreenInventory: ground piles i32[6] +0x6F0 -> [9] +0x7D8, flags +0x708 -> +0x7FC
+3F2254-3F2280	xor eax, eax; mov [rdi+0x6EC], eax; pxor xmm0, xmm0; movups [rdi+0x7FC], xmm0; movups [rdi+0x80C], xmm0; mov [rdi+0x81C], eax; ret	ResetGroundPile: clears 9 flags
+3F5EE8-3F5F0F	pxor xmm0, xmm0; lea rdi, [{t:3F5EF6}]; lea rax, [rbx+0x7FC]; movups [rax], xmm0; movups [rax+0x10], xmm0; movd [rax+0x20], xmm0; movd [rbx+0x6EC], xmm0	EngineActivated: clears 9 flags
+3F6135,3F61C5,3F6200,3F9A78,3F9B13,3F9B80	708>7FC	FetchGroundPile, GetMaxGroundPage: flags
+3F61BA,3F61D0,3F9B07,3F9B1F	6F0>7D8	FetchGroundPile, GetMaxGroundPage: piles
+3F6172,3F9AB6	1BC>1F6	FetchGroundPile, GetMaxGroundPage: piles as an index (x 4)
+3FC157-3FC16E	mov dword ptr [rsp+0xB0], 0; jmp 0x3FC22E	FlushGroundPiles: a loop over 9 with the body of its second pile
+3FC224-3FC22E	jmp 0x3FC2F0	FlushGroundPiles: after a pile
+3FC22E-3FC2F0	l: mov ecx, [rsp+0xB0]; cmp ecx, 9; jge 0x3FC52C; cmp dword ptr [rbp+rcx*4+0x7FC], 0; je n; mov eax, [rbp+rcx*4+0x7D8]; cmp eax, -1; je n; mov [rbp+0x6F4], eax; jmp 0x3FC189; n: inc dword ptr [rsp+0xB0]; jmp l	FlushGroundPiles: next pile, its id where the body reads it
+3FC2F0-3FC3B0	mov ecx, [rsp+0xB0]; mov dword ptr [rbp+rcx*4+0x7FC], 0; inc dword ptr [rsp+0xB0]; jmp 0x3FC22E	FlushGroundPiles: this pile is done
+
+# --- CScreenMap: markers of 12 bytes (point, id) [6] +0x918 -> [9] +0x984
+401418,40125A,4010BD,40206B	918>984	SetMap, RenderCharacters, RenderAreaMap, TimerAsynchronousUpdate: marker point
+401426,401245,40109F	920>98C	SetMap, RenderCharacters, RenderAreaMap: marker id
+40142D,4013B4	+3	SetMap: a marker per member
+401F18-401F3D	mov eax, [rax+0x1028]; cdq; mov ecx, 9; idiv ecx; mov ecx, edx	TimerAsynchronousUpdate: the marker of this tick, tick % 9
+
+# --- CScreenMultiPlayer: texts CString[6] x 3 at +0x7C0 -> [9] x 3 at +0x850 (made in engine/party_net.cpp)
+404FB8	7C0>898	UpdateMainPanelCharacter: name texts, the others 0x48 before and after
+404FC3	0>-48	UpdateMainPanelCharacter: player text
+405001	30>0	UpdateMainPanelCharacter: name text
+405023	60>48	UpdateMainPanelCharacter: portrait text
+40479F	7F0>898	UpdateLuaTables: name texts
+404A7B,404A7F	30>48	UpdateLuaTables: portrait texts

@@ -5,8 +5,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <vector>
-#include <windows.h>
-#include <mmsystem.h>
+#include "platform/platform.h"
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -61,7 +60,7 @@ uint64_t g_ticks = 0;
 bool g_tick_frame = false;             // this iteration ran the world update
 bool g_on = false;
 bool g_lockstep = false;               // a multiplayer screen is up: no draw-only iterations
-HANDLE g_timer = nullptr;              // high-resolution waitable timer (Windows 10 1803+), else Sleep
+bool g_timer = false;                  // the system can wait parts of a millisecond, else SDL_Delay
 
 // The lock camera's dest as the engine computed it on the latest tick (raw, before SetScrollDest clamps).
 struct LockDest {
@@ -87,13 +86,7 @@ TraceRow g_row{};
 bool g_row_open = false;
 TraceResult g_trace_result;
 
-double NowMs() {
-  static LARGE_INTEGER f{};
-  if (!f.QuadPart) QueryPerformanceFrequency(&f);
-  LARGE_INTEGER c;
-  QueryPerformanceCounter(&c);
-  return double(c.QuadPart) * 1000.0 / double(f.QuadPart);
-}
+using plat::NowMs;
 
 int EngineFps() {
   int fps = R<int32_t>(sym::kVaEngineFps);
@@ -305,14 +298,7 @@ void WaitUntil(double target) {
   if (target <= now) return;
   perf::Scope waited("(smooth pacing wait)");
   const double wait = target - now;
-  if (g_timer) {
-    LARGE_INTEGER due;
-    due.QuadPart = -static_cast<LONGLONG>(wait * 10000.0);  // relative, 100 ns units
-    if (SetWaitableTimerEx(g_timer, &due, 0, nullptr, nullptr, nullptr, 0)) {
-      WaitForSingleObject(g_timer, 1000);
-      return;
-    }
-  }
+  if (g_timer && plat::WaitPrecise(wait)) return;
   g_delay(static_cast<uint32_t>(wait));
 }
 
@@ -525,11 +511,18 @@ const sym::Symbol* FindData(uint32_t rva) {
 }
 
 uint32_t DisplayHz() {
-  DEVMODEW dm{};
-  dm.dmSize = sizeof(dm);
-  if (EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm) && dm.dmDisplayFrequency > 1)
-    return dm.dmDisplayFrequency;
-  return 60;
+#ifdef PSTF_LINUX_GAME  // X11 or Wayland: the game's own SDL knows
+  struct {
+    uint32_t format;
+    int w, h, hz;
+    void* data;
+  } mode{};
+  const bool known = reinterpret_cast<int (*)(int, void*)>(sym::kVaSdlDisplayMode)(0, &mode) == 0;
+  const uint32_t hz = known && mode.hz > 0 ? static_cast<uint32_t>(mode.hz) : 0;
+#else
+  const uint32_t hz = plat::DisplayHz();
+#endif
+  return hz > 1 ? hz : 60;
 }
 
 // Shake and menu fade at tick rate: optional, each call site on its own.
@@ -608,7 +601,9 @@ bool Install(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
   }
   g_async = reinterpret_cast<AsyncFn>(async);
 
-  const uint64_t delay = RedirectCall(*Find(sym::kRvaDelayCall), reinterpret_cast<void*>(&DelayDetour));
+  const sym::Symbol& cap = *Find(sym::kRvaDelayCall);  // a call on Windows, a jump at the end of the function on Linux
+  void* const paced = reinterpret_cast<void*>(&DelayDetour);
+  const uint64_t delay = cap.bytes[0] == 0xE9 ? RedirectJump(cap, paced) : RedirectCall(cap, paced);
   if (delay != sym::kVaSDLDelay) {
     Log("smooth: frame cap not patched (target %llX); interpolation off",
         static_cast<unsigned long long>(delay));
@@ -648,8 +643,7 @@ bool Install(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
   g_next_ms = 0.0;
   // A high-resolution timer waits to within ~0.5 ms without a busy loop; else short SDL_Delay waits
   // need the 1 ms system timer, or every wait rounds up to 15.6 ms and the tick rate drifts down.
-  g_timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-  timeBeginPeriod(1);
+  g_timer = plat::PreciseWaits();
   g_on = true;
   if (lock_follow) InstallLockFollow();
   if (screen_fx) InstallScreenFx();

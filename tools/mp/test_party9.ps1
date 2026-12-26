@@ -75,7 +75,7 @@ try {
   Send-Mp host 'worldScreen:OnQuickSaveButtonClick(false)'
   Start-Sleep 5
   $new = @(Get-ChildItem (Join-Path $Mp.host.Home 'mpsave') -Directory | Where-Object { $_.LastWriteTime -gt $t0.AddSeconds(-2) })
-  $faces = if ($new) { @(Get-ChildItem -LiteralPath $new[0].FullName -Filter 'PORTRT*.BMP').Count } else { 0 }
+  $faces = if ($new) { @(Get-ChildItem -LiteralPath $new[0].FullName | Where-Object { $_.Name -like 'PORTRT*.BMP' }).Count } else { 0 }
   Check ($faces -eq 9) "N5 saved with $faces portraits: $($new.Name -join ', ')"
 } catch { Write-Host "FAIL $_"; $fail++; foreach ($w in 'host', 'client') { try { Save-MpShot $w "p9_fail_$w" } catch {} } } finally { Stop-Mp; Exit-Game $lock }
 Write-Host "party9: $(if ($fail) { "$fail failed" } else { 'ok' })"

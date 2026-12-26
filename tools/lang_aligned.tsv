@@ -299,6 +299,7 @@ key.insert	8aa318eb7eaa
 key.delete	e2d0a54968ea
 key.scroll_lock	1b6864284046
 key.code	7a6985012e9f
+key.ctrl	062329c4633b
 engine.heal	421acf13c1cb
 engine.casts	6c601c32aba0
 ab.strength	63ee3a1b965a

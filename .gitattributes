@@ -1,3 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The container table is written with CRLF like BG2:EE's (tools/container_sounds.py gen): check it out that way on every OS.
 data/containers/*.2DA text eol=crlf
+# shell scripts run on Linux: no CR, also when they are checked out on Windows
+tools/linux/*.sh text eol=lf

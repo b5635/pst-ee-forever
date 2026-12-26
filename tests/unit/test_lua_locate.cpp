@@ -24,6 +24,8 @@ TEST_CASE("lua locate: Unix paths become Wine Z: paths, a pick may name the file
   CHECK(LuaFileFromPick(L"C:\\Docs\\PST\\") == L"C:\\Docs\\PST\\Baldur.lua");
   CHECK(LuaFileFromPick(L"/home/u/pfx/BALDUR.LUA") == L"Z:\\home\\u\\pfx\\BALDUR.LUA");
   CHECK(LuaFileFromPick(L"") == L"");
+  CHECK(LuaFileFromPick(L"/home/u/save/BALDUR.LUA", true) == L"/home/u/save/BALDUR.LUA");  // the Linux game's window: no Z:
+  CHECK(LuaFileFromPick(L" /home/u/save/ ", true) == L"/home/u/save\\Baldur.lua");
 }
 
 TEST_CASE("lua locate: Windows = Documents only, overrides first") {

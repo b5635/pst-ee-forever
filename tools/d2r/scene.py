@@ -74,7 +74,7 @@ arm.rotation_mode = 'XYZ'; arm.animation_data_create()
 for b in arm.pose.bones: b.rotation_mode = 'QUATERNION'
 low = 0
 for key, code, n, r in MOVES:
-    P = C[f'c_{wl}_{key}'].astype(float); D = AX @ P.transpose(0, 1, 3, 2) @ AX.T; act = bpy.data.actions.new(code); act.use_fake_user = True; slot = act.slots.new(id_type='OBJECT', name=arm.name); arm.animation_data.action = act; arm.animation_data.action_slot = slot
+    P = C[f'c_{wl}_{key}'].astype(float); n = len(P); D = AX @ P.transpose(0, 1, 3, 2) @ AX.T; act = bpy.data.actions.new(code); act.use_fake_user = True; slot = act.slots.new(id_type='OBJECT', name=arm.name); arm.animation_data.action = act; arm.animation_data.action_slot = slot
     for i, b in enumerate(names):
         if b not in used: continue
         dec = [Matrix(D[f, i]).decompose() for f in range(n)]

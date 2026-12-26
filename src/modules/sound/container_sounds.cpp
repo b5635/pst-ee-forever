@@ -8,8 +8,6 @@
 // (IsOurContainerTable), so the switch works after an update too.
 #include "modules/sound/container_sounds.h"
 
-#include <windows.h>
-
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -19,6 +17,8 @@
 #include "engine/lua.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/sound/sound_logic.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::sound {
 namespace {
@@ -27,19 +27,13 @@ bool g_on = false;        // the folder was handed to the engine
 bool g_removed = false;   // an older version's override\CONTAINR.2DA was taken out at this start
 bool g_foreign = false;   // override\CONTAINR.2DA is someone else's: it plays whatever the switch says
 
-std::wstring GameDir() {
-  wchar_t exe[MAX_PATH] = {};
-  const std::wstring path(exe, GetModuleFileNameW(nullptr, exe, MAX_PATH));
-  return path.substr(0, path.find_last_of(L"\\/") + 1);
-}
-
-bool Exists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+std::wstring GameDir() { return plat::GameDir().wstring() + L"\\"; }
 
 // 0.2.8 to 0.3.0 put our table in override\: there the engine reads it whatever the switch says.
 void TakeOutOldTable(const std::wstring& dir) {
   const std::wstring old = dir + L"override\\CONTAINR.2DA";
-  if (!Exists(old)) return;
-  std::ifstream f(old, std::ios::binary);  // wide path: MSVC (as gameres.cpp)
+  if (!plat::Exists(old)) return;
+  std::ifstream f(plat::Local(old), std::ios::binary);
   std::stringstream ss;
   ss << f.rdbuf();
   f.close();
@@ -49,13 +43,13 @@ void TakeOutOldTable(const std::wstring& dir) {
         "whatever container_sounds says");
     return;
   }
-  if (DeleteFileW(old.c_str())) {
+  if (plat::Remove(old)) {
     g_removed = true;
     Log("sound: took out override\\CONTAINR.2DA of an older version (the table now lives in "
         "pst_forever\\assets\\containers and follows container_sounds)");
   } else {
-    Log("sound: override\\CONTAINR.2DA of an older version could not be taken out (error %lu): containers keep their "
-        "sounds whatever container_sounds says; delete it by hand", GetLastError());
+    Log("sound: override\\CONTAINR.2DA of an older version could not be taken out: containers keep their "
+        "sounds whatever container_sounds says; delete it by hand");
   }
 }
 
@@ -78,7 +72,7 @@ void InstallContainerSounds(const IniMap& ini) {
     Log("sound: container_sounds 0: containers open and close silently, as in vanilla PST");
     return;
   }
-  if (!Exists(dir + L"pst_forever\\assets\\containers\\CONTAINR.2DA")) {
+  if (!plat::Exists(dir + L"pst_forever\\assets\\containers\\CONTAINR.2DA")) {
     Log("sound: pst_forever\\assets\\containers\\CONTAINR.2DA is missing; containers stay silent");
     return;
   }

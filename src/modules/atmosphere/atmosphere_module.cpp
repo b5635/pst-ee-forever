@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/atmosphere/atmosphere_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -26,6 +24,8 @@
 #include "modules/atmosphere/rain_glsl.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::atmosphere {
 namespace {
@@ -259,13 +259,13 @@ void Heard(int32_t, net::NetReader& r) {
   WeatherMsg m;
   if (!m.Read(r) || net::Role() != net::NetRole::Guest) return;
   g_heard = Unpack(m);
-  g_heard_ms = GetTickCount64();
+  g_heard_ms = plat::TickMs();
   ++g_got;
 }
 void RoleChanged(net::NetRole) { g_heard_ms = g_said_ms = 0; }
 
 void Tick(uint64_t) {
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   const double seconds = g_moved_ms ? double(now - g_moved_ms) / 1000.0 : 0.0;
   g_moved_ms = now;
   const net::NetRole role = net::Role();
@@ -338,11 +338,7 @@ int __cdecl LuaRainAt(engine::LuaState* L) {
 }
 
 bool Env(const char* name) {
-  char* v = nullptr;
-  size_t n = 0;
-  const bool on = _dupenv_s(&v, &n, name) == 0 && v && v[0] == '1';
-  std::free(v);
-  return on;
+  return plat::EnvVar(name).rfind("1", 0) == 0;
 }
 
 }  // namespace
@@ -356,7 +352,7 @@ void EnterArea(const std::string& wed) {
 }
 
 Air Frame(float night, bool has_day, const Rgb& hour) {
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   uint32_t ticks = 0;
   bool running = true;
   if (!engine::WorldTime(&ticks, &running)) running = true;
@@ -400,11 +396,10 @@ void DrawRain(const engine::Gl& gl, const RainScene& s) {
     engine::RestoreGlState(gl, saved);
     return;
   }
-  LARGE_INTEGER t0, t1, f;
   uint8_t one[4];
   const bool cost = g_cost_req;
   if (cost) gl.ReadPixels(s.vx, s.vy, 1, 1, kRgba, kUByte, one);  // waits for the card
-  QueryPerformanceCounter(&t0);
+  const double t0 = plat::NowMs();
   NeedSurface(s);
   auto bind = [&](int unit, unsigned tex) {
     gl.ActiveTexture(kTexture0 + unit);
@@ -457,9 +452,7 @@ void DrawRain(const engine::Gl& gl, const RainScene& s) {
   }
   if (cost) {
     gl.ReadPixels(s.vx, s.vy, 1, 1, kRgba, kUByte, one);
-    QueryPerformanceCounter(&t1);
-    QueryPerformanceFrequency(&f);
-    g_cost_ms = double(t1.QuadPart - t0.QuadPart) * 1000.0 / double(f.QuadPart);
+    g_cost_ms = plat::NowMs() - t0;
     g_cost_req = false;
   }
   if (++g_frames == 1) Log("atmosphere: first frame with rain: %d drops, %d splashes, GL error %X", g_drops, g_splashes, gl.GetError());
@@ -478,7 +471,7 @@ void InstallAtmosphere(const IniMap& ini) {
   g_set.rain_sound = share("atmosphere.rain_sound", 70, 100);
   g_set.rain_chance = std::max(0, std::min(100, IniInt(ini, "atmosphere.rain_chance", 35)));
   g_test = Env("PSTF_TEST_TICK") || Env("PSTF_DLG_TEST");
-  std::ifstream f(std::string(DataDir()) + "\\assets\\lighting\\fog.tsv", std::ios::binary);
+  std::ifstream f(plat::Local(std::string(DataDir()) + "\\assets\\lighting\\fog.tsv"), std::ios::binary);
   if (f) g_table = ParseAreaAir(std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()));
   net::On(net::NetMsg::Weather, &Heard);
   net::OnRole(&RoleChanged);

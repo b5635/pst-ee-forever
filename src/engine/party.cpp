@@ -4,7 +4,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <utility>
+#include <vector>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -114,12 +116,12 @@ uint8_t* __fastcall GameCtor(uint8_t* self) {
   return r;
 }
 
-// CInfGame::DestroyGame(this, uchar, uchar): its qword stores clear fixed 0..5 only.
+// CInfGame::DestroyGame(this, uchar, uchar): its stores clear a few slots only (Windows: fixed 0..5; Linux: some of both arrays).
 using DestroyFn = uint64_t(__fastcall*)(uint8_t*, uint64_t, uint64_t);
 DestroyFn g_destroy = nullptr;
 uint64_t __fastcall DestroyGame(uint8_t* self, uint64_t a, uint64_t b) {
   const uint64_t r = g_destroy(self, a, b);
-  if (self) ClearNewSlots(self, 6);
+  if (self) ClearNewSlots(self, sym::party::kClearedByDestroy);
   return r;
 }
 
@@ -129,12 +131,85 @@ using CtrlFn = int64_t(__fastcall*)(uint8_t*, int32_t);
 CtrlFn g_ctrl = nullptr;
 int64_t __fastcall GetControlled(uint8_t* self, int32_t slot) { return g_ctrl(self, slot >= 6 && !NetConnected() ? 0 : slot); }
 
+#ifdef PSTF_LINUX_GAME
+// CInfGame::Marshal (lin 365550) with its two loops over the party, which GCC wrote out six times each, once more with the progress bar.
+// tools/party_patches_linux.tsv calls us in their place. The records live here: the engine's own six on its stack stay unused.
+struct SavedMember {
+  uint32_t word0;
+  uint32_t data_at;    // +4: where the member's data starts in the save
+  uint32_t data_size;  // +8
+  uint8_t rest[0x160 - 12];
+  uint8_t* data;  // +0x160, operator new[]
+};
+static_assert(sizeof(SavedMember) == 0x168);
+SavedMember g_saved[sym::party::kMax];
+
+void SaveTick(uint8_t* game, bool progress, int step) {
+  const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaChitin);
+  reinterpret_cast<void (*)(uint64_t)>(Va(sym::party::kRvaUpdateMusic))(*reinterpret_cast<const uint64_t*>(chitin + sym::kOffChitinMixer));
+  if (progress) reinterpret_cast<void (*)(uint8_t*, int)>(Va(sym::party::kRvaSaveProgress))(game, step);
+}
+
+// Asks each member for its record. `total` grows by its data; `last` = the last portrait slot in the area on screen. -> how many.
+int MarshalAsk(uint8_t* game, uint32_t* total, bool progress, int step, uint16_t* last) {
+  std::memset(g_saved, 0, sizeof g_saved);
+  *last = 0;
+  const auto* fixed = reinterpret_cast<const int32_t*>(game + sym::party::kNewFixed);
+  int n = 0;
+  for (int slot = 0; slot < sym::party::kMax; ++slot) {
+    if (fixed[slot] == -1) continue;
+    SaveTick(game, progress, step);
+    const uint64_t sprite = LookupSprite(fixed[slot]);
+    if (!sprite) continue;
+    reinterpret_cast<void (*)(uint64_t, SavedMember*, int)>(Va(sym::party::kRvaSpriteMarshal))(sprite, &g_saved[n], 0);
+    *total += g_saved[n++].data_size;
+    const uint8_t shown = game[sym::kOffGameVisibleIdx];
+    const uint64_t area = *reinterpret_cast<const uint64_t*>(game + sym::kOffGameAreas + 8 * shown);
+    if (*reinterpret_cast<const uint64_t*>(sprite + sym::kOffSpriteArea) == area) *last = static_cast<uint16_t>(slot);
+  }
+  return n;
+}
+
+// Writes the records at `records` into the save and each member's data from `at` on. -> where the data ends.
+uint32_t MarshalWrite(uint8_t* game, uint8_t** save, uint32_t records, uint32_t at, bool progress, int step) {
+  const auto* fixed = reinterpret_cast<const int32_t*>(game + sym::party::kNewFixed);
+  int n = 0;
+  for (int slot = 0; slot < sym::party::kMax; ++slot) {
+    if (fixed[slot] == -1) continue;
+    SaveTick(game, progress, step);
+    SavedMember& m = g_saved[n];
+    if (m.data_size) {
+      std::memcpy(*save + at, m.data, m.data_size);
+      if (m.data) reinterpret_cast<void (*)(void*)>(Va(sym::party::kRvaDeleteArray))(m.data);
+      m.data = nullptr;
+      m.data_at = at;
+      at += m.data_size;
+    }
+    std::memcpy(*save + records + 0x160 * n++, &m, 0x160);
+  }
+  return at;
+}
+
+// A patch's bytes with the addresses of our functions in place of the marks.
+void WritePartyCode(uint32_t rva, const uint8_t* b, size_t len) {
+  const uint64_t ours[] = {0, reinterpret_cast<uint64_t>(&MarshalAsk), reinterpret_cast<uint64_t>(&MarshalWrite)};
+  std::vector<uint8_t> code(b, b + len);
+  for (size_t i = 0; i + 8 <= len; ++i) {
+    uint64_t v;
+    std::memcpy(&v, b + i, 8);
+    if (v > sym::party::kHookMark && v - sym::party::kHookMark < std::size(ours)) std::memcpy(&code[i], &ours[v - sym::party::kHookMark], 8);
+  }
+  WriteBytesAt(rva, code.data(), len);
+}
+#else
 // memset(entry5, 0, 0x160) in CInfGame::Marshal: entries 6..8 (0x168 apart) get zeroed with it.
 void* __fastcall MarshalMemset(uint8_t* entry5, int value, size_t n) {
   std::memset(entry5, value, n);
   std::memset(entry5 + 0x168, 0, (sym::party::kMax - 6) * 0x168);
   return entry5;
 }
+void WritePartyCode(uint32_t rva, const uint8_t* b, size_t len) { WriteBytesAt(rva, b, len); }
+#endif
 
 // CAIGroup::GetOffsets(this, formation, angle, party): for party moves (party != 0) it allocates
 // max(this+0x20 selected count, 7) points; the size patch doubles the buffer. Points 7 and 8 (members
@@ -144,12 +219,14 @@ using OffsetsFn = int32_t*(__fastcall*)(uint8_t*, int16_t, int16_t, uint8_t);
 using FacingsFn = int16_t*(__fastcall*)(uint8_t*, int16_t, int16_t);
 using RotateFn = void(__fastcall*)(int32_t*, int16_t, int16_t);
 OffsetsFn g_offsets = nullptr;
+void CheckFormationsOnce();
 FacingsFn g_facings = nullptr;
 RotateFn g_rotate = nullptr;
 bool g_formation8 = true;
 int g_form8_points = 0, g_form8_faces = 0;  // probe counters (PSTF_Formation)
 
 int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle, uint8_t party) {
+  CheckFormationsOnce();
   int32_t* pts = g_offsets(group, formation, angle, party);
   if (pts && group) {
     const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
@@ -171,6 +248,7 @@ int32_t* __fastcall GetOffsets(uint8_t* group, int16_t formation, int16_t angle,
 
 // CAIGroup::GetFacings(this, formation, angle): int16[selected]; the 8th and 9th get our table facing.
 int16_t* __fastcall GetFacings(uint8_t* group, int16_t formation, int16_t angle) {
+  CheckFormationsOnce();
   int16_t* f = g_facings(group, formation, angle);
   if (f && group && g_formation8 && g_rotate && party::HasFormation8(formation)) {
     const int32_t selected = *reinterpret_cast<const int32_t*>(group + 0x20);
@@ -190,14 +268,14 @@ uint64_t GameOrZero() {
 // The engine's own formation tables equal our copy (party_layout.h); false = formation8 stays off.
 bool FormationTablesMatch(int* bad) {
   for (int f = 0; f < party::kFormations; ++f) {
-    const auto* p = reinterpret_cast<const int32_t*>(party::kFormationPtsVa[f]);
+    const auto* p = reinterpret_cast<const int32_t*>(Va(party::kFormationPtsRva[f]));
     for (int i = 0; i < 7; ++i)
       if (p[2 * i] != party::kFormationPts[f][i][0] || p[2 * i + 1] != party::kFormationPts[f][i][1]) {
         *bad = f;
         return false;
       }
-    if (!party::kFormationFaceVa[f]) continue;
-    const auto* q = reinterpret_cast<const int16_t*>(party::kFormationFaceVa[f]);
+    if (!party::kFormationFaceRva[f]) continue;
+    const auto* q = reinterpret_cast<const int16_t*>(Va(party::kFormationFaceRva[f]));
     for (int i = 0; i < 7; ++i)
       if (q[i] != party::kFormationFace[f][i]) {
         *bad = 100 + f;
@@ -205,6 +283,19 @@ bool FormationTablesMatch(int* bad) {
       }
   }
   return true;
+}
+
+// The Linux game fills its point tables in static constructors, which run after our install: they are compared at the first use.
+void CheckFormationsOnce() {
+#ifdef PSTF_LINUX_GAME
+  static bool done = false;
+  if (done || !g_rotate) return;
+  done = true;
+  int bad = -1;
+  if (FormationTablesMatch(&bad)) return;
+  Log("party: formation8: engine formation table %d differs from ours; members 8 and 9 keep the engine's rule", bad);
+  g_rotate = nullptr;
+#endif
 }
 
 }  // namespace
@@ -348,6 +439,19 @@ uint64_t __fastcall PaperDollCell(uint64_t anim) {
 bool InstallPaperDolls(PaperDollFn pick) {
   const sym::Symbol* s = Find(sym::kRvaPaperDollCell);
   if (!s || !CheckSymbol(*s)) return false;
+#ifdef PSTF_LINUX_GAME
+  // mov rax,[rax+2E8h]; cmp rax,rdx; jne OTHER: the compiler put the PST characters' getter in line. OTHER does `call rax`
+  // with the animation in rdi, so we load our function and always go there.
+  uint8_t to_other[16] = {0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xE9, 0, 0, 0, 0, 0x90};
+  const uint64_t ours = reinterpret_cast<uint64_t>(&PaperDollCell);
+  int32_t jne = 0;
+  std::memcpy(to_other + 2, &ours, 8);
+  std::memcpy(&jne, Va(sym::kRvaPaperDollCell) + 12, 4);
+  ++jne;  // from the end of the 16-byte jne to the end of a jump one byte before it
+  std::memcpy(to_other + 11, &jne, 4);
+  g_doll = pick;
+  return PatchCode(*s, to_other, sizeof to_other);
+#endif
   uint8_t* stub = AllocCode(12);  // mov rax, PaperDollCell; jmp rax
   if (!stub) return false;
   uint8_t code[12] = {0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0};
@@ -528,8 +632,8 @@ int GroupMove(int x, int y, int formation) {
 std::string ScreenCaches() {
   const uint64_t chitin = *reinterpret_cast<const uint64_t*>(sym::kVaBaldurChitin);
   if (!chitin) return "";
-  const auto* inv = *reinterpret_cast<const uint8_t* const*>(chitin + 0x1100);
-  const auto* map = *reinterpret_cast<const uint8_t* const*>(chitin + 0x1118);
+  const auto* inv = *reinterpret_cast<const uint8_t* const*>(chitin + sym::kOffChitinInventory);
+  const auto* map = *reinterpret_cast<const uint8_t* const*>(chitin + sym::kOffChitinMap);
   if (!inv || !map) return "";
   const bool on = BigParty();
   const int n = Party().max;
@@ -582,7 +686,7 @@ bool InstallBigParty() {
     return false;
   }
   int n = party::ApplyAll([](uint32_t rva, const uint8_t* b, size_t len) { return BytesEqual(Va(rva), b, len); },
-                          [](uint32_t rva, const uint8_t* b, size_t len) { WriteBytesAt(rva, b, len); }, &bad);
+                          &WritePartyCode, &bad);
   if (n < 0) {
     Log("party: bytes at %llX differ from the site table; party module off (nothing patched)",
         static_cast<unsigned long long>(sym::kImageBase + bad));
@@ -592,7 +696,11 @@ bool InstallBigParty() {
   g_destroy = reinterpret_cast<DestroyFn>(InlineHook(*destroy, 15, reinterpret_cast<void*>(&DestroyGame)));
   g_ctrl = reinterpret_cast<CtrlFn>(InlineHook(*ctrl, 6, reinterpret_cast<void*>(&GetControlled)));
   const bool net_ok = InstallPartyNet();
+#ifdef PSTF_LINUX_GAME
+  const bool mset_ok = true;  // MarshalAsk clears its own records
+#else
   const bool mset_ok = RedirectCall(*mset, reinterpret_cast<void*>(&MarshalMemset)) != 0;
+#endif
   g_offsets = reinterpret_cast<OffsetsFn>(InlineHook(*offs, 10, reinterpret_cast<void*>(&GetOffsets)));
   if (g_formation8) {
     const sym::Symbol* face = Find(sym::kRvaGetFacings);
@@ -600,7 +708,7 @@ bool InstallBigParty() {
     int tbad = -1;
     if (!face || !rot || !CheckSymbol(*face) || !CheckSymbol(*rot)) {
       Log("party: formation8: GetFacings/RotateOffsets differ from the manifest; members 8 and 9 keep the engine's rule");
-    } else if (!FormationTablesMatch(&tbad)) {
+    } else if (!party::kFormationsFilledLate && !FormationTablesMatch(&tbad)) {
       Log("party: formation8: engine formation table %d differs from ours; members 8 and 9 keep the engine's rule", tbad);
     } else {
       g_facings = reinterpret_cast<FacingsFn>(InlineHook(*face, 11, reinterpret_cast<void*>(&GetFacings)));
@@ -625,8 +733,8 @@ bool InstallBigParty() {
   if (!g_series) {
     Log("party: player_series off in ini: dialogue Player1..6 series stay at 6");
   } else if (parse && parsed && CheckSymbol(*parse) && CheckSymbol(*parsed)) {
-    static const uint8_t kNop7[] = {0x0F, 0x1F, 0x80, 0x00, 0x00, 0x00, 0x00};  // parse again on every pick
-    if (PatchCode(*parsed, kNop7, sizeof kNop7)) g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
+    static const uint8_t kNops[] = {0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};  // parse again on every pick
+    if (parsed->len <= sizeof kNops && PatchCode(*parsed, kNops, parsed->len)) g_parse = reinterpret_cast<ParseFn>(RedirectCall(*parse, reinterpret_cast<void*>(&PickParse)));
     Log("party: player_series %s", g_parse ? "on: dialogue Player1..6 series also run for members 7-9"
                                            : "FAILED (CGameDialogReply::Pick call)");
   } else {

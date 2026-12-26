@@ -147,6 +147,20 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Win32 file readers and the four test files that use them: options_panel, install_check, hires, text_voice). A new test file goes
   into `PSTF_TEST_SRC`; one that needs Win32 also into the Linux REMOVE_ITEM list. Shader text: `test_gl_caps.cpp` refuses a
   shader that is not `#version 130` or names something with a word GLSL reserves (`half` was one: strict drivers refuse it).
+- **Native Linux game** (`docs/LINUX_PORT.md`): `libpst_forever.so` from the same sources and with every module (`PSTF_GAME_SRC`), options window too.
+  Windows calls go through `src/platform/platform.h` (never `windows.h` in shared code); Linux addresses = `tools/linux_symbols.tsv` ->
+  `python -I tools/linux_symbols.py [--check]` -> `src/engine/symbols_linux.h` (generated). A change in a file of `PSTF_GAME_SRC` (CMakeLists.txt)
+  must build on both, and a new hook or offset needs a row there too (what differs: "A new hook or offset" in that doc). Big party patches:
+  `python -P tools/party_sites_linux.py [--check]` from `tools/party_patches_linux.tsv` (pip: capstone, keystone-engine). Tests: `build-linux/pstf_linux_tests` (fake game), `tests/tools/test_linux_*.py`, `test_party_sites_linux.py` (`tools/linux/pytest_wsl.sh BUILD_DIR`), real game in WSL:
+  the in-game tests `python3 tests/linux/ingame.py GAME HOME [--jobs 2] [--only REGEX]` (they read the run lines in the tests' headers; `--only` matches `name.lua`),
+  two windows `$env:PSTF_MP_LINUX='1'` before `tools\mp\test_*.ps1`,
+  `tests/linux/game_voice.sh GAME HOME [0]` (0 = the toggle check), `tools/linux/{deploy,launch,package}.sh`, clips `tools/linux/make_clips.py`. From Git Bash pipe `wsl .. | cat`, else its
+  output lands out of order; the game under WSL needs `GALLIUM_DRIVER=d3d12`. Engine fact: Mesa reads GL_FRONT back black (`plat::kGlShownBuffer`).
+  The Linux game's own multiplayer crashes (an endless loop, a 4-byte copy into 2) are repaired in `src/engine/engine_fixes.cpp`, log `mp: the Linux game's own faults: ..`. There too, for
+  both games: a new body's unset number of action sounds (crash Torment+450B94 after a Customize), test `tests\ingame\action_sounds.lua` (run line in its header;
+  prefix `pstfSoundsOff = true` = the crash), probe `PSTF_ActionSounds([on[, id, count, frame]])` -> on, caught.
+  Engine fact: the Linux `DrawFlush` with nothing queued spoils the shader of the next plain fill (white squares), so flush through `EngineFlushBatch`;
+  probe `PSTF_FlushGuard([on])` -> empty flushes, spoiled (0 = the A/B), test `tests\ingame\flush_guard.lua`. Tools in WSL: gdb, apitrace, xvfb, xdotool, libcairo2-dev, libpango1.0-dev, libx11-dev.
 - RE tooling guards: `python -m pytest tests/tools -q` (exe hashes, dump completeness, key mappings). The inventory counts are PST:EE +
   PST-UB; with another content mod in WeiDU.log (`tests/tools/installed_mods.py`) they only must not shrink.
 - RE pipeline: `bash tools/re_pipeline.sh` (see `docs/ARCHITECTURE.md` Â§2); ~2.5 h, run in the background.
@@ -697,6 +711,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Hotbar keys (`pstfBarKeyTip`, `pstfBarKeyOn`, `pstfBarKey` in hud.cpp `kLuaBar2`; `on "F1"` items of PSTF_BAR): F1..F12 = the first 12 buttons
+  of the page, Ctrl+F1.. the 13th on, Shift = description; keys in the keymap or used by mode_key / end_turn_key are left alone. Engine facts:
+  the UI gets a key before `CScreenWorld::OnKeyDown`; the engine's own F-keys need WORLD_CONTEXT_BAR open; that popup and our rows share one
+  `CInfButtonArray`, so `pstfBarCollect` puts its state and scroll back (`pstfBarPopup`). Probes `PSTF_BarState()` -> state, scroll;
+  `PSTF_BarKeyFree(n, ctrl)`; `PSTF_KeyMods()` -> alt, ctrl, shift. Log `lua note: hud: hotbar button N by key: ...`. Test (both layouts):
+  `tests\ingame\bar_items.lua`. The clock over the pause gear is drawn under the BG3 mode plaque, so the plaque says the time
+  (`pstfClockOn`): `tests\ingame\gear_time.lua`. Run lines in their headers; unit "big layout: the hotbar's keys".
 - Journal/bestiary popups out of a fight (`[tbc] hide_journal`, 1): the engine's journal menus (vanilla `JOURNAL`,
   Book of Torment's `JOURNAL_NEW` family: `_MODE`, `_BESTIARY`, `_ORIGINAL` skins over it, plus the original-skin
   `JOURNAL_ORIGINAL`) cover the fight HUD. While a

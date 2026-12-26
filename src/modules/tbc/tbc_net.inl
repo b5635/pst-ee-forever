@@ -30,7 +30,7 @@ NetSnapshot MakeSnapshot() {
 }
 // Host, every tick: the order when it changed, and again now and then for who joined or missed one.
 void SendSnapshot() {
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   std::string p = MakeSnapshot().Pack();
   if (p == g.net.sent && ms - g.net.sent_at < kSnapshotMs) return;
   if (net::Send(p)) g.net.sent = std::move(p), g.net.sent_at = ms;
@@ -163,7 +163,7 @@ void SayTurnOver(int32_t id) {
   e.walked = g.econ.walked_ft >= 1.0, e.swung = g.econ.swings > 0;
   e.cast = g.cast_feedback && engine::SpellCasts(id) > g.start_casts;
   net::Send(e.Pack());
-  g.handed = true, g.handed_at = GetTickCount();
+  g.handed = true, g.handed_at = plat::Ticks32();
 }
 void OnEndTurn(int32_t from, NetReader& r) {
   NetEndTurn e;
@@ -184,7 +184,7 @@ void SendBudget(int32_t id) {
   b.move_dft = static_cast<uint32_t>(std::max(0.0, g.econ.move_ft) * 10 + 0.5), b.max_dft = static_cast<uint32_t>(g.econ.max_ft * 10 + 0.5);
   b.action_used = g.econ.action_used, b.acting = g.econ.acting;
   b.want_swings = std::max(0, g.econ.want_swings), b.swings = g.econ.swings;
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (b == g.net_budget || ms - g.net_budget_at < kBudgetMs) return;
   if (net::Send(b.Pack())) g.net_budget = b, g.net_budget_at = ms;
 }
@@ -252,11 +252,11 @@ void OnStance(int32_t, NetReader& r) {
 void AskReaction(int32_t reactor, int32_t mover, bool fudge) {
   NetPair p{net::IdOf(reactor), net::IdOf(mover), fudge ? 1u : 0u};
   net::Send(p.Pack(NetMsg::React));
-  g.net.aoo_wait = true, g.net.aoo_at = GetTickCount();
+  g.net.aoo_wait = true, g.net.aoo_at = plat::Ticks32();
 }
 // The mover's PC: true while the other PC's creature still swings.
 bool WaitReaction() {
-  if (GetTickCount() - g.net.aoo_at < kReactWaitMs) return true;
+  if (plat::Ticks32() - g.net.aoo_at < kReactWaitMs) return true;
   Log("tbc: %s: no answer about its attack of opportunity: %s goes on", Who(g.aoo.reactor).c_str(), Who(g.aoo.mover).c_str());
   g.net.aoo_wait = false;
   g.aoo = Reaction{};
@@ -266,7 +266,7 @@ void TakeReact(NetPair p) {
   const int32_t reactor = net::Local(p.a), mover = net::Local(p.b);
   if (reactor == -1 || !net::Mine(reactor)) return;
   if (g.running && g.aoo.Active()) {  // two players' creatures move at once: one swing after the other
-    g.net.aoo_asked.push_back({p, GetTickCount()});
+    g.net.aoo_asked.push_back({p, plat::Ticks32()});
     CLog("AOO", Name(reactor) + " is asked for an attack of opportunity on " + Name(mover) + " while another one runs: it waits");
     return;
   }
@@ -296,7 +296,7 @@ void ReactForOther(uint32_t dt) {
   if (!g.net.aoo_for && !g.aoo.Active() && !g.net.aoo_asked.empty()) {
     const auto [p, at] = g.net.aoo_asked.front();
     g.net.aoo_asked.erase(g.net.aoo_asked.begin());
-    if (GetTickCount() - at < kReactWaitMs) TakeReact(p);  // later: the mover has walked on
+    if (plat::Ticks32() - at < kReactWaitMs) TakeReact(p);  // later: the mover has walked on
   }
   if (!g.net.aoo_for) return;
   if (g.aoo.Active()) {
@@ -378,13 +378,13 @@ void OnRoll(int32_t, NetReader& r) {
   e.roll = n.roll, e.total = n.total, e.needs = n.needs, e.save_type = n.save_type, e.outcome = static_cast<uint8_t>(n.outcome);
   if (e.actor == -1) return;
   ++g.net.rolls;
-  if (n.quiet && e.target != -1) g.ct_no_miss[e.target] = GetTickCount();
+  if (n.quiet && e.target != -1) g.ct_no_miss[e.target] = plat::Ticks32();
   ShowRoll(e, Name(e.actor) + " (another PC)");
 }
 
 // Effects live on the owner's PC only; the others show icons, conditions and names from this list.
 void SendStatuses() {
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (ms - g.net.status_at < 500) return;
   g.net.status_at = ms;
   std::set<int32_t> ids(g.in.begin(), g.in.end());
@@ -436,7 +436,7 @@ void RemoteTurnTick(int32_t cur) {
   }
   if (net::Role() != NetRole::Host) return;
   const int32_t player = net::IdOf(cur).player;
-  if (net::PeerHere(player) || GetTickCount() - g.turn_ms < kNoPeerMs) return;
+  if (net::PeerHere(player) || plat::Ticks32() - g.turn_ms < kNoPeerMs) return;
   Log("tbc: %s: player %d does not answer: its turn is passed over", Who(cur).c_str(), player);
   Say(Txf(T::tbc_silent, {WhoShown(cur)}));
   TurnOver(cur, false, false, false);

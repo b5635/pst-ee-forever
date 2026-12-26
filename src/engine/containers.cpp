@@ -75,10 +75,20 @@ bool InstallContainerOutline(ContainerColorFn fn) {
     g_fn = fn;
     return true;
   }
-  const sym::Symbol* s = Find(sym::kRvaContainerOutlineCall);
-  if (!s || !CheckSymbol(*s)) return false;
-  const uint64_t t = RedirectCall(*s, reinterpret_cast<void*>(&Detour));
-  if (!t) return false;
+#ifdef PSTF_LINUX_GAME  // one call for each colour there
+  static constexpr uint32_t kCalls[] = {sym::kRvaContainerOutlineCall, sym::kRvaContainerOutlineCall2, sym::kRvaContainerOutlineCall3};
+#else
+  static constexpr uint32_t kCalls[] = {sym::kRvaContainerOutlineCall};
+#endif
+  for (const uint32_t rva : kCalls) {
+    const sym::Symbol* s = Find(rva);
+    if (!s || !CheckSymbol(*s)) return false;
+  }
+  uint64_t t = 0;
+  for (const uint32_t rva : kCalls) {
+    t = RedirectCall(*Find(rva), reinterpret_cast<void*>(&Detour));
+    if (!t) return false;
+  }
   if (t != sym::kVaInfinityOutlinePoly)  // another mod's hook in between: called through
     Log("containers: outline call went to %llX, not CInfinity::OutlinePoly; calling it", static_cast<unsigned long long>(t));
   g_orig = reinterpret_cast<OutlineFn>(t);

@@ -9,6 +9,7 @@
 --   5. the toggle check: with hide_journal off (PSTF_OptSet) a second fight leaves JOURNAL_NEW up through it.
 --   tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_journal.lua
 --     -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'tbc_journal: ok|TEST FAIL' -Close -Timeout 400
+local BOOK, OVER, FIRST, vanilla = 'JOURNAL_NEW', 'JOURNAL_NEW_BESTIARY', 'JOURNAL_NEW_BESTIARY', false
 local f, step, at, foe = 0, 0, 0, nil
 local function fail(m)
 	PSTF_Note('TEST FAIL: tbc_journal: ' .. m)
@@ -19,11 +20,17 @@ local function on(name) return Infinity_IsMenuOnStack(name) end
 function pstfTestTick()
 	f = f + 1
 	if f == 2 then
-		if not on('JOURNAL_NEW') then Infinity_PushMenu('JOURNAL_NEW') end
-		if not on('JOURNAL_NEW_BESTIARY') then Infinity_PushMenu('JOURNAL_NEW_BESTIARY') end
+		if not on(BOOK) then Infinity_PushMenu(BOOK) end
+		if not on(BOOK) then  -- no Book of Torment: the game's own journal, which is one menu
+			BOOK, OVER, FIRST, vanilla = 'JOURNAL', 'JOURNAL', 'JOURNAL', true
+			PSTF_Note('tbc_journal: Book of Torment is not installed, the journal is JOURNAL')
+			if not on(BOOK) then Infinity_PushMenu(BOOK) end
+			return
+		end
+		if not on(OVER) then Infinity_PushMenu(OVER) end
 		return
 	end
-	if f == 6 and not (on('JOURNAL_NEW') and on('JOURNAL_NEW_BESTIARY')) then
+	if f == 6 and not (on(BOOK) and on(OVER)) then
 		return fail('the journal and its bestiary popup did not stay up before any fight')
 	end
 	if f == 8 then
@@ -43,13 +50,13 @@ function pstfTestTick()
 		return
 	end
 	if step == 1 then
-		if on('JOURNAL_NEW') or on('JOURNAL_NEW_BESTIARY') then
+		if on(BOOK) or on(OVER) then
 			if f - at > 30 then return fail('the journal is still up 30 ticks into the fight') end
 			return
 		end
-		if pstfJournalHidden and pstfJournalHidden[1] == 'JOURNAL_NEW_BESTIARY' and pstfJournalHidden[2] == 'JOURNAL_NEW' then
+		if pstfJournalHidden and pstfJournalHidden[1] == FIRST and (vanilla or pstfJournalHidden[2] == BOOK) then
 			PSTF_Note('tbc_journal: fight on, journal and bestiary hidden and remembered: ' .. table.concat(pstfJournalHidden, ','))
-			Infinity_PushMenu('JOURNAL_NEW_MODE')
+			Infinity_PushMenu(vanilla and BOOK or 'JOURNAL_NEW_MODE')
 			step, at = 2, f
 		elseif f - at > 60 then
 			return fail('the fight ran but the open journal was never remembered (pstfJournalHidden empty?)')
@@ -57,10 +64,10 @@ function pstfTestTick()
 		return
 	end
 	if step == 2 then
-		if on('JOURNAL_NEW_MODE') then return fail('a journal page opened mid-fight stays up') end
+		if on(vanilla and BOOK or 'JOURNAL_NEW_MODE') then return fail('a journal page opened mid-fight stays up') end
 		local known = false
 		for _, n in ipairs(pstfJournalHidden or {}) do
-			if n == 'JOURNAL_NEW_MODE' then known = true end
+			if n == (vanilla and BOOK or 'JOURNAL_NEW_MODE') then known = true end
 		end
 		if not known then return fail('a journal page opened mid-fight was not remembered') end
 		PSTF_Note('tbc_journal: JOURNAL_NEW_MODE opened mid-fight: hidden and remembered like the rest')
@@ -76,11 +83,11 @@ function pstfTestTick()
 		return
 	end
 	if step == 4 then
-		if not (on('JOURNAL_NEW') and on('JOURNAL_NEW_BESTIARY')) then
-			return fail('after the fight the journal/bestiary did not come back (journal ' .. tostring(on('JOURNAL_NEW'))
-				.. ', bestiary ' .. tostring(on('JOURNAL_NEW_BESTIARY')) .. ')')
+		if not (on(BOOK) and on(OVER)) then
+			return fail('after the fight the journal/bestiary did not come back (journal ' .. tostring(on(BOOK))
+				.. ', bestiary ' .. tostring(on(OVER)) .. ')')
 		end
-		if not on('JOURNAL_NEW_MODE') then return fail('the mid-fight journal page did not come back') end
+		if not vanilla and not on('JOURNAL_NEW_MODE') then return fail('the mid-fight journal page did not come back') end
 		PSTF_Note('tbc_journal: fight over: journal, bestiary and the mid-fight page all back')
 		PSTF_OptSet('tbc.hide_journal', 0)
 		step, at = 5, f
@@ -99,7 +106,7 @@ function pstfTestTick()
 		return
 	end
 	if step == 6 then
-		if PSTF_TbcCurrent() ~= -1 and on('JOURNAL_NEW') then
+		if PSTF_TbcCurrent() ~= -1 and on(BOOK) then
 			PSTF_Note('tbc_journal: hide_journal off: the journal stays up through the fight')
 			step, at = 7, f
 			return
@@ -110,7 +117,7 @@ function pstfTestTick()
 	end
 	if step == 7 then
 		if f - at == 20 then
-			Infinity_PopMenu('JOURNAL_NEW')  -- the world visible again: the fight can finish
+			Infinity_PopMenu(BOOK)  -- the world visible again: the fight can finish
 			PSTF_OptSet('tbc.hide_journal', 1)
 			step, at = 8, f
 			return

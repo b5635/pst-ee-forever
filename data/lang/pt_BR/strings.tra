@@ -358,6 +358,7 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~tecla {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

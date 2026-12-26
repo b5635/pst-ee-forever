@@ -16,6 +16,12 @@ using std::min;
 
 namespace media {
 
+#ifdef _WIN32
+constexpr wchar_t kClipExt[] = L".mp4";
+#else
+constexpr wchar_t kClipExt[] = L".mjpg";  // core/media_reader.h: what the Linux package has instead
+#endif
+
 bool Startup();   // GDI+ + Media Foundation; false = no video (stills still work)
 void Shutdown();
 bool VideoAvailable();

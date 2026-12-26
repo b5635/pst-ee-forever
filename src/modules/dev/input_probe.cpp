@@ -5,8 +5,6 @@
 // Log: `input: <event> (window x,y)` per event pushed, `input: script "..." -> N events`.
 #include "modules/dev/input_probe.h"
 
-#include <windows.h>
-
 #include <cstdio>
 #include <string>
 
@@ -17,6 +15,7 @@
 #include "engine/sprites.h"
 #include "modules/dev/input_queue.h"
 #include "modules/dev/lua_bridge.h"
+#include "platform/platform.h"
 
 namespace pstf::dev {
 namespace {
@@ -80,7 +79,7 @@ void PushOne(const InputEvent& e) {
 
 void OnTick(uint64_t) {
   InputEvent e;
-  if (g_q.Next(GetTickCount64(), &e)) PushOne(e);
+  if (g_q.Next(plat::TickMs(), &e)) PushOne(e);
 }
 
 // PSTF_Input(script) -> events queued (-1 bad script, -2 input unavailable). Script: input_queue.h.
@@ -102,7 +101,7 @@ int __cdecl LuaInput(engine::LuaState* L) {
 }
 // PSTF_InputState() -> pending events (a running wait counts 1), pushed, failed, last mouse screen x, y, last event.
 int __cdecl LuaInputState(engine::LuaState* L) {
-  for (int v : {static_cast<int>(g_q.Pending(GetTickCount64())), g_pushed, g_failed, g_sx, g_sy})
+  for (int v : {static_cast<int>(g_q.Pending(plat::TickMs())), g_pushed, g_failed, g_sx, g_sy})
     engine::LuaPushNumber(L, v);
   engine::LuaPushString(L, g_last.c_str());
   return 6;

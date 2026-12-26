@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/voice/text_voice.h"
 
-#include <windows.h>
-
 #include <memory>
 
 #include "core/gameres.h"
@@ -14,6 +12,8 @@
 #include "engine/symbols.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/narration.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::voice {
 namespace {
@@ -26,7 +26,7 @@ std::unique_ptr<GameRes> g_res;
 bool Installed(const std::string& name) {
   if (name.empty()) return false;
   const std::wstring path = g_dir + L"\\override\\" + std::wstring(name.begin(), name.end()) + L".WAV";
-  return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+  return plat::Exists(path);
 }
 
 // PSTF_TextVoiceHas(strref) -> its audio is installed
@@ -85,11 +85,7 @@ void Tick(uint64_t) {
 }
 
 bool AnyAudio() {
-  WIN32_FIND_DATAW fd;
-  const HANDLE h = FindFirstFileW((g_dir + L"\\override\\VT*.WAV").c_str(), &fd);
-  if (h == INVALID_HANDLE_VALUE) return false;
-  FindClose(h);
-  return true;
+  return !plat::FileNames(g_dir + L"\\override", L"VT", L".WAV", 1).empty();
 }
 
 }  // namespace
@@ -107,10 +103,7 @@ void InstallTextVoice(const IniMap& ini) {
     Log("voice: screen texts disabled in ini");
     return;
   }
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  g_dir = exe;
-  g_dir.resize(g_dir.find_last_of(L'\\'));
+  g_dir = plat::GameDir().wstring();
   if (!AnyAudio()) {
     Log("voice: no VT*.WAV in override; screen texts stay silent");
     return;

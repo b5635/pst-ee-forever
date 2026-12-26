@@ -2,9 +2,6 @@
 #include "modules/rolls/roll_panel.h"
 #include "modules/rolls/roll_menu.h"
 
-#include <windows.h>
-#include <mmsystem.h>
-
 #include <cstdio>
 #include <random>
 #include <string>
@@ -18,6 +15,8 @@
 #include "engine/menu.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/rolls/die3d.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::rolls {
 namespace {
@@ -89,10 +88,7 @@ bool InstallRollPanel() {
     Log("rolls: Lua/menu functions differ from the manifest; roll panel off");
     return false;
   }
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  const std::wstring dir(exe);
-  const std::wstring game = dir.substr(0, dir.find_last_of(L"\\/") + 1);
+  const std::wstring game = plat::GameDir().wstring() + L"\\";
   g.sound_dir = game + L"pst_forever\\sounds\\";
   g.use3d = IniBool(Config(), "rolls.die_3d", true);
   engine::SetDieAtlasPath(game + L"pst_forever\\assets\\dice\\d20_numbers.bin");
@@ -119,7 +115,7 @@ D20 RollD20(int modifier, int dc) {
 void PlayRollSound(bool ok, const char* what) {
   if (g.sound_dir.empty()) return;
   const std::wstring f = g.sound_dir + (ok ? L"check_success.wav" : L"check_failed.wav");
-  const BOOL played = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+  const bool played = plat::PlayWav(plat::Local(f));
   Log("%s: sound %s (%s)", what, ok ? "check_success" : "check_failed", played ? "playing" : "not played");
 }
 

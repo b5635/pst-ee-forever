@@ -43,6 +43,12 @@ extern bool g_lua_found;
 extern std::vector<Row> g_rows;
 extern bool g_wasd_want;  // staged: the recommended key bindings on/off, written by SaveModel
 
+#ifdef _WIN32
+constexpr wchar_t kGameExe[] = L"Torment.exe", kToolExe[] = L"pst_forever_config.exe";
+#else
+constexpr wchar_t kGameExe[] = L"Torment", kToolExe[] = L"pst_forever_config";
+#endif
+
 std::wstring W(std::string_view s);
 std::string U8(std::wstring_view w);
 bool ReadText(const std::wstring& path, std::string* out);

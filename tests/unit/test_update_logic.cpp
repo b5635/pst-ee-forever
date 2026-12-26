@@ -65,6 +65,18 @@ TEST_CASE("update: the latest release read down to the mod zip") {
   CHECK(!ParseLatestRelease("not json"));
 }
 
+TEST_CASE("update: the Linux window takes the Linux package, the Windows one never does") {
+  CHECK(!ParseLatestRelease(kRelease, true));  // a release without one
+  std::string s = kRelease;
+  const std::string first = "{\"name\": \"something-else.zip\"";
+  s.insert(s.find(first), "{\"name\": \"pst_forever-linux-v0.1.13.tar.gz\", \"size\": 7, \"browser_download_url\": "
+                          "\"https://github.com/b5635/pst-ee-forever/releases/download/v0.1.13/pst_forever-linux-v0.1.13.tar.gz\"}, ");
+  const auto l = ParseLatestRelease(s, true);
+  CHECK(l && l->asset_name == "pst_forever-linux-v0.1.13.tar.gz" && l->asset_size == 7);
+  const auto w = ParseLatestRelease(s);
+  CHECK(w && w->asset_name == "pst_forever-v0.1.13.zip");
+}
+
 TEST_CASE("update: release notes without their Markdown and install steps") {
   const auto n = ParseNotes(
       "## What's new in v0.2.10\r\n\r\nThree bugs are\r\nfixed.\r\n\r\n### Added\r\n"
@@ -130,6 +142,11 @@ TEST_CASE("update: only the mod's own files go into the game folder") {
   CHECK(SafeInstallPath("pst_forever/config_media/blood.mp4"));
   CHECK(SafeInstallPath("pst_forever\\assets\\dice\\d20_numbers.bin"));
   CHECK(SafeInstallPath("override/PFACTOK.BAM"));
+  CHECK(SafeInstallPath("libpst_forever.so"));
+  CHECK(SafeInstallPath("pst_forever.sh"));
+  CHECK(SafeInstallPath("pst_forever_config"));
+  CHECK(!SafeInstallPath("Torment"));
+  CHECK(!SafeInstallPath("start.sh"));
   CHECK(!SafeInstallPath("override/sub/x.bam"));
   CHECK(!SafeInstallPath("Torment.exe"));
   CHECK(!SafeInstallPath("README.txt"));

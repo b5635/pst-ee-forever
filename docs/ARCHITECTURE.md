@@ -87,6 +87,8 @@ proxy there loads with the game from GOG Galaxy, Steam or a shortcut, with no la
   `PSTF_Init()`, then resume the original instructions.
 - If `pst_forever.dll` is missing or init fails, the game runs vanilla.
 
+The native Linux game gets the same core as `libpst_forever.so` through `LD_PRELOAD`: [LINUX_PORT.md](LINUX_PORT.md).
+
 ### 3.2 Core (`pst_forever.dll`)
 
 | Part | Job |

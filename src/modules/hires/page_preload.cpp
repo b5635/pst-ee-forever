@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/hires/page_preload.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <cwctype>
@@ -11,6 +9,8 @@
 
 #include "core/gameres.h"
 #include "core/inflate.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::hires {
 
@@ -167,10 +167,9 @@ bool PageReadAhead::Inflate(const std::vector<uint8_t>& file, uint32_t want, std
 }
 
 void PageReadAhead::Work() {
-  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);  // CPU only; the game thread may wait for it
+  plat::ThreadLow();  // CPU only; the game thread may wait for it
   // Test probe: a slow PC's inflating, so the engine asks for pages still in the queue (tests/ingame/page_miss.lua).
-  char slow[8] = {};
-  const DWORD slow_ms = GetEnvironmentVariableA("PSTF_PAGE_SLOW_MS", slow, sizeof slow) ? std::min(std::atoi(slow), 5000) : 0;
+  const int slow_ms = std::min(std::atoi(plat::EnvVar("PSTF_PAGE_SLOW_MS").c_str()), 5000);
   for (;;) {
     Job j;
     {
@@ -194,7 +193,7 @@ void PageReadAhead::Work() {
       current = (j.warm || j.gen == gen_) && !engine_has_.count(j.key) && j.file.size() > 16;
     }
     if (current) {
-      if (slow_ms) Sleep(slow_ms);
+      if (slow_ms > 0) std::this_thread::sleep_for(std::chrono::milliseconds(slow_ms));
       ok = Inflate(j.file, j.want, &h.data);
       h.n = static_cast<uint32_t>(j.file.size() - 4);
       std::memcpy(h.head, j.file.data() + 4, 8);
@@ -230,21 +229,13 @@ void PageReadAhead::WarmOne(const std::string& name) {
   std::vector<uint8_t> file;
   {
     std::lock_guard<std::mutex> turn(*files_);  // the engine's own reads (override and BIFs) take turns with this one
-    SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
+    plat::ThreadBackground(false);
     file = res_->Read(name, kResPvrz);
     for (size_t i = 0; file.empty() && i < extra_dirs_.size(); ++i) {
       const std::wstring path = extra_dirs_[i] + std::wstring(name.begin(), name.end()) + L".PVRZ";
-      HANDLE fh = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-      if (fh == INVALID_HANDLE_VALUE) continue;
-      LARGE_INTEGER size{};
-      if (GetFileSizeEx(fh, &size) && size.QuadPart > 0 && size.QuadPart < (64ll << 20)) {
-        file.resize(static_cast<size_t>(size.QuadPart));
-        DWORD got = 0;
-        if (!ReadFile(fh, file.data(), static_cast<DWORD>(file.size()), &got, nullptr) || got != file.size()) file.clear();
-      }
-      CloseHandle(fh);
+      file = plat::ReadWhole(plat::Local(path), 64u << 20);
     }
-    SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+    plat::ThreadBackground(true);
   }
   if (file.size() <= 16) return;
   uint32_t want = 0;
@@ -269,7 +260,7 @@ void PageReadAhead::WarmOne(const std::string& name) {
 }
 
 void PageReadAhead::Run() {
-  SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);  // low disk priority too
+  plat::ThreadBackground(true);  // low disk priority too
   for (;;) {
     std::string area;
     uint64_t gen = 0;
@@ -295,20 +286,12 @@ void PageReadAhead::Run() {
       pending_ = 0;
     }
     const std::string prefix = PagePrefix(area);
-    LARGE_INTEGER f, t0, t1;
-    QueryPerformanceFrequency(&f);
-    QueryPerformanceCounter(&t0);
+    const double t0 = plat::NowMs();
     std::vector<std::wstring> files;
-    if (!prefix.empty()) {
-      WIN32_FIND_DATAW fd;
-      const std::wstring pat = dir_ + std::wstring(prefix.begin(), prefix.end()) + L"??.PVRZ";
-      HANDLE h = FindFirstFileW(pat.c_str(), &fd);
-      if (h != INVALID_HANDLE_VALUE) {
-        do files.push_back(dir_ + fd.cFileName);
-        while (FindNextFileW(h, &fd));
-        FindClose(h);
-      }
-    }
+    if (!prefix.empty())
+      for (const std::wstring& n : plat::FileNames(dir_, std::wstring(prefix.begin(), prefix.end()), L".PVRZ"))
+        if (n.size() == prefix.size() + 7) files.push_back(dir_ + n);  // two digits, then .PVRZ
+    std::sort(files.begin(), files.end());
     {
       std::lock_guard<std::mutex> l(m_);
       st_.total = static_cast<int>(files.size());
@@ -329,23 +312,9 @@ void PageReadAhead::Run() {
         // The engine waits for this lock when it loads a file: read at normal priority while holding it (a background
         // thread holding it kept the game thread waiting 264 ms, 2026-12-10).
         std::lock_guard<std::mutex> turn(*files_);  // the engine's open of this file would fail while ours is open
-        SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
-        HANDLE fh = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                                FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-        if (fh != INVALID_HANDLE_VALUE) {
-          LARGE_INTEGER size{};
-          if (GetFileSizeEx(fh, &size) && size.QuadPart > 0 && size.QuadPart < (64ll << 20)) {
-            file.resize(static_cast<size_t>(size.QuadPart));
-            DWORD got = 0;
-            size_t at = 0;
-            while (at < file.size() &&
-                   ReadFile(fh, file.data() + at, static_cast<DWORD>(file.size() - at), &got, nullptr) && got)
-              at += got;
-            file.resize(at);
-          }
-          CloseHandle(fh);
-        }
-        SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+        plat::ThreadBackground(false);
+        file = plat::ReadWhole(plat::Local(p), 64u << 20);
+        plat::ThreadBackground(true);
       }
       if (file.empty()) continue;
       // A PVRZ: u32 decoded size, then the zlib stream the engine hands to CUtil::Uncompress.
@@ -385,9 +354,8 @@ void PageReadAhead::Run() {
       if (quit_) return;
       if (gen_ != gen) dropped = true;
     }
-    QueryPerformanceCounter(&t1);
     std::lock_guard<std::mutex> l(m_);
-    st_.ms = double(t1.QuadPart - t0.QuadPart) * 1000.0 / double(f.QuadPart);
+    st_.ms = plat::NowMs() - t0;
     st_.busy = false;
     st_.dropped = dropped;
     if (!dropped) ++st_.areas;

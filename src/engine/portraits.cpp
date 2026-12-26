@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/portraits.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -44,13 +44,7 @@ Face& FaceOf(uint64_t sprite, uint32_t id) {
   return *oldest;
 }
 
-double NowMs() {
-  static LARGE_INTEGER freq{};
-  if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
-  LARGE_INTEGER t;
-  QueryPerformanceCounter(&t);
-  return 1000.0 * static_cast<double>(t.QuadPart) / static_cast<double>(freq.QuadPart);
-}
+using plat::NowMs;
 
 // The cell's BAM V2 header and cycle table, 0 when it is not one of ours (twenty cycles).
 bool TwentyCycles(uint64_t cell, const uint16_t** table) {

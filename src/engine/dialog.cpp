@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/dialog.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/dialog_state.h"
 #include "engine/party.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
@@ -31,28 +32,8 @@ uint32_t g_serial = 0;
 uint64_t g_shown_entry = 0;  // only while the shown callback runs (inside Display)
 int32_t g_sprite_id = -1;  // the object the node was shown for (an id: looked up again on use)
 
-uint64_t WorldScreen() {
-  const uint64_t c = R<uint64_t>(sym::kVaBaldurChitin);
-  return PlausiblePtr(c) ? R<uint64_t>(c + sym::kOffChitinWorldScreen) : 0;
-}
-
-uint64_t DialogSprite() {
-  const uint64_t w = WorldScreen();
-  if (!PlausiblePtr(w) || !R<uint8_t>(w + sym::kOffWorldInDialog)) return 0;
-  const uint64_t d = R<uint64_t>(w + sym::kOffWorldDialogSprite);
-  return PlausiblePtr(d) && R<int32_t>(d + sym::kOffDlgActive) ? d : 0;
-}
-
-uint64_t CurrentEntry() {
-  if (g_shown_entry) return g_shown_entry;
-  const uint64_t d = DialogSprite();
-  if (!d) return 0;
-  const int32_t n = R<int32_t>(d + sym::kOffDlgEntryCount), cur = R<int32_t>(d + sym::kOffDlgCurrent);
-  const uint64_t arr = R<uint64_t>(d + sym::kOffDlgEntries);
-  if (cur < 0 || cur >= n || n > 100000 || !PlausiblePtr(arr)) return 0;
-  const uint64_t e = R<uint64_t>(arr + 8ull * cur);
-  return PlausiblePtr(e) ? e : 0;
-}
+// The node on screen; while the shown callback runs (inside Display) the one just written.
+uint64_t CurrentEntry() { return g_shown_entry ? g_shown_entry : DialogEntryOnScreen(); }
 
 uint64_t Reply(uint64_t entry, int index) {
   const int32_t n = R<int32_t>(entry + sym::kOffEntryReplyCount);

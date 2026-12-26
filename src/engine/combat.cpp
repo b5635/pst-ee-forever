@@ -11,8 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include <windows.h>
-#include <intrin.h>
+#include "platform/platform.h"
 
 #include "core/crashlog.h"
 #include "core/log.h"
@@ -107,6 +106,22 @@ bool InstallEffectClock(FrozenFn frozen) {
   }
   // Stub called in place of `cmp byte [rcx+7824h],0`; leaves ZF=1 (skip) when the timer is stopped
   // or the sprite (rsi) is frozen. Saves the volatile registers the C call may change.
+#ifdef PSTF_LINUX_GAME
+  // The Linux site is `cmp byte [rax+7824h],0` with the sprite in rbx; nine registers may change there.
+  uint8_t code[] = {
+      0x80, 0xB8, 0x24, 0x78, 0x00, 0x00, 0x00,  // cmp byte [rax+7824h], 0
+      0x74, 0x2B,                                // je done
+      0x50, 0x51, 0x52, 0x56, 0x57, 0x41, 0x50, 0x41, 0x51, 0x41, 0x52, 0x41, 0x53,  // push rax, rcx, rdx, rsi, rdi, r8..r11
+      0x48, 0x89, 0xDF,                          // mov rdi, rbx
+      0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0,        // mov rax, PstfPersistFrozen
+      0xFF, 0xD0,                                // call rax (the stack is 16-aligned here: 9 registers + our return address)
+      0x3C, 0x01,                                // cmp al, 1  (ZF=1: frozen)
+      0x41, 0x5B, 0x41, 0x5A, 0x41, 0x59, 0x41, 0x58, 0x5F, 0x5E, 0x5A, 0x59, 0x58,  // pop r11..rax
+      0xC3,                                      // done: ret
+  };
+  constexpr size_t kFnAt = 27;
+  static_assert(sizeof(code) == 53, "stub layout");
+#else
   uint8_t code[] = {
       0x80, 0xB9, 0x24, 0x78, 0x00, 0x00, 0x00,  // cmp byte [rcx+7824h], 0
       0x74, 0x2F,                                // je done
@@ -120,9 +135,11 @@ bool InstallEffectClock(FrozenFn frozen) {
       0x41, 0x5B, 0x41, 0x5A, 0x41, 0x59, 0x41, 0x58, 0x5A, 0x59, 0x58,  // pop r11..rax
       0xC3,                                      // done: ret
   };
+  constexpr size_t kFnAt = 29;
   static_assert(sizeof(code) == 57, "stub layout");
+#endif
   const uint64_t fn = reinterpret_cast<uint64_t>(&PstfPersistFrozen);
-  std::memcpy(code + 29, &fn, 8);
+  std::memcpy(code + kFnAt, &fn, 8);
   uint8_t* stub = AllocCode(sizeof code);
   if (!stub) return false;
   std::memcpy(stub, code, sizeof code);
@@ -298,9 +315,9 @@ bool EndCurrentAction(int32_t id) {
   const uint64_t p = ok ? LookupSprite(id) : 0;
   if (!p) return false;
   const uint64_t vt = R<uint64_t>(p);
-  const uint64_t fn = R<uint64_t>(vt + 0x120);
+  const uint64_t fn = R<uint64_t>(vt + sym::kVtSetCurrAction);
   if (!PlausiblePtr(fn)) return false;
-  reinterpret_cast<void(__fastcall*)(uint64_t, uint64_t)>(fn)(p, reinterpret_cast<uint64_t>(Va(sym::kRvaNullAction)));
+  reinterpret_cast<void(__fastcall*)(uint64_t, uint64_t)>(fn)(p, sym::kVaNullAction);
   return true;
 }
 
@@ -388,6 +405,7 @@ int UnapplySpell(int32_t id, const char* res) {
   for (int i = 0; i < 8 && res[i]; ++i) ref[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(res[i])));
   const size_t before = TimedEffects(id).size();
   reinterpret_cast<void(__fastcall*)(uint64_t, const char*)>(Va(sym::kRvaUnapplySpell))(p, ref);
+  W<int32_t>(p + sym::kOffSpriteForceEffects, 1);  // else its states and stats stay until something else has them worked out again
   const size_t after = TimedEffects(id).size();
   return static_cast<int>(before - after);
 }
@@ -639,7 +657,7 @@ int PersistentCount(int32_t id) {
   const uint64_t p = ClockSymbolsOk() ? LookupSprite(id) : 0;
   if (!p) return 0;
   int n = 0;
-  uint64_t node = R<uint64_t>(p + 0x4770);
+  uint64_t node = R<uint64_t>(p + sym::kOffSpritePersist);
   for (; node && n < 4096 && PlausiblePtr(node); node = R<uint64_t>(node)) ++n;
   uint64_t node2 = R<uint64_t>(p + 0x18D8 + 8);
   for (; node2 && n < 8192 && PlausiblePtr(node2); node2 = R<uint64_t>(node2)) ++n;
@@ -653,18 +671,7 @@ using ObjFn = void(__fastcall*)(void*);
 std::map<uint64_t, ObjFn> g_proj_orig;  // vtable -> original AIUpdate
 ProjTickFn g_proj_tick = nullptr;
 
-bool InExeSection(uint64_t va, bool code) {
-  const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(sym::kImageBase);
-  const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(sym::kImageBase + dos->e_lfanew);
-  const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
-  for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++sec) {
-    const uint64_t lo = sym::kImageBase + sec->VirtualAddress, hi = lo + sec->Misc.VirtualSize;
-    if (va < lo || va >= hi) continue;
-    const bool exec = (sec->Characteristics & IMAGE_SCN_MEM_EXECUTE) != 0;
-    return code ? exec : !exec;
-  }
-  return false;
-}
+using plat::InGameImage;
 
 bool LingerOk() {
   static const int ok =
@@ -728,15 +735,16 @@ void __fastcall HookProjAI(void* obj) {
 bool HookVtable(uint64_t vtbl) {
   if (g_proj_orig.count(vtbl)) return true;
   static const int ok = AllOk({sym::kRvaGetObjectType}) ? 1 : 0;
-  if (!ok || !InExeSection(vtbl, false)) return false;
-  if (R<uint64_t>(vtbl + 8) != sym::kImageBase + sym::kRvaGetObjectType) return false;
+  if (!ok || !InGameImage(vtbl, false)) return false;
+  if (R<uint64_t>(vtbl + sym::kVtblObjGetType) != sym::kImageBase + sym::kRvaGetObjectType) return false;
   const uint64_t slot = vtbl + sym::kVtblObjAIUpdate, fn = R<uint64_t>(slot);
-  if (!InExeSection(fn, true)) return false;
-  DWORD old;
-  if (!VirtualProtect(reinterpret_cast<void*>(slot), 8, PAGE_READWRITE, &old)) return false;
+  if (!InGameImage(fn, true)) return false;
+  const uint64_t mine = reinterpret_cast<uint64_t>(&HookProjAI);
   g_proj_orig[vtbl] = reinterpret_cast<ObjFn>(fn);
-  *reinterpret_cast<uint64_t*>(slot) = reinterpret_cast<uint64_t>(&HookProjAI);
-  VirtualProtect(reinterpret_cast<void*>(slot), 8, old, &old);
+  if (!plat::WriteProtected(reinterpret_cast<void*>(slot), &mine, 8)) {
+    g_proj_orig.erase(vtbl);
+    return false;
+  }
   Log("combat: projectile vtable %llX hooked (AIUpdate %llX)", static_cast<unsigned long long>(vtbl),
       static_cast<unsigned long long>(fn));
   return true;
@@ -1341,7 +1349,11 @@ bool SilenceSaveFeedback() {
     Log("combat: CheckSave feedback read differs; the engine's \"Save vs.\" line stays");
     return false;
   }
+#ifdef PSTF_LINUX_GAME
+  static const uint8_t kXorEax[] = {0x31, 0xD2, 0x90, 0x90, 0x90, 0x90};  // xor edx, edx: the Linux code reads the flags into edx
+#else
   static const uint8_t kXorEax[] = {0x31, 0xC0, 0x90, 0x90, 0x90, 0x90};  // xor eax, eax; 4x nop
+#endif
   done = PatchCode(*s, kXorEax, sizeof kXorEax);
   Log("combat: engine \"Save vs.\" line %s", done ? "off (save banner)" : "patch failed");
   return done;
@@ -1479,8 +1491,8 @@ std::string ActiveFlags(int32_t id) {
   const uint64_t p = LookupSprite(id);
   if (!p) return "";
   char b[64];
-  std::snprintf(b, sizeof b, "%d %d %d %d", R<int32_t>(p + 0x3904), R<int32_t>(p + 0x3908), R<int32_t>(p + 0x390C),
-                R<int32_t>(p + 0x3910));
+  std::snprintf(b, sizeof b, "%d %d %d %d", R<int32_t>(p + sym::kOffSpriteActive), R<int32_t>(p + sym::kOffSpriteActive + 4), R<int32_t>(p + sym::kOffSpriteActive + 8),
+                R<int32_t>(p + sym::kOffSpriteActive + 12));
   return b;
 }
 
@@ -1602,6 +1614,21 @@ int ActionBarStateId() {
   return g ? R<int32_t>(g + sym::kOffGameButtonArray + sym::kOffBarState) : -1;
 }
 
+int ActionBarScrollIndex() {
+  static const int ok = AllOk({sym::kRvaButtonArray, sym::kRvaBarScroll}) ? 1 : 0;
+  const uint64_t g = ok ? GameObject() : 0;
+  return g ? R<int32_t>(g + sym::kOffGameButtonArray + sym::kOffBarScroll) : 0;
+}
+bool KeymapHas(int32_t keycode, bool ctrl) {
+  const uint64_t g = GameObject();
+  if (!g) return false;
+  for (uint32_t i = 0; i < sym::kKeymapEntries; ++i)
+    if (R<int32_t>(g + sym::kOffGameKeymapKey + 4ull * i) == keycode &&
+        (R<int32_t>(g + sym::kOffGameKeymapMod + 4ull * i) != 0) == ctrl)
+      return true;
+  return false;
+}
+
 std::string ActionBarHex(int slot, int bytes) {
   static const int ok = AllOk({sym::kRvaButtonArray}) ? 1 : 0;
   const uint64_t g = ok ? GameObject() : 0;
@@ -1713,8 +1740,12 @@ bool InstallConfusionDie(ConfusionWhenFn when, ConfusionRolledFn rolled) {
   if (!call || !CheckSymbol(*call) ||
       !AllOk({sym::kRvaConfusionTick, sym::kRvaDoActionLea, sym::kRvaAiTickRead}))
     return false;
+#ifdef PSTF_LINUX_GAME
+  g_do_action = sym::kVaDoAction;
+#else
   const uint64_t lea = sym::kImageBase + sym::kRvaDoActionLea;
   g_do_action = sym::LeaTarget(lea, R<uint32_t>(lea + 3));
+#endif
   const uint64_t was = RedirectCall(*call, reinterpret_cast<void*>(&HookSpecialStates));
   if (!was) return false;
   g_special_orig = reinterpret_cast<SpecialStatesFn>(was);
@@ -2055,7 +2086,7 @@ int64_t __fastcall HookAddFloater(void* area, void* msg, int replace, int to_log
     f.damage_bits = g_damage.bits;
     f.damage_parent_type = g_damage.parent_type;
     f.damage_parent_res = g_damage.parent_res;
-    f.caller_rva = static_cast<uint32_t>(reinterpret_cast<uint64_t>(_ReturnAddress()) - sym::kImageBase);
+    f.caller_rva = static_cast<uint32_t>(reinterpret_cast<uint64_t>(PSTF_RETURN_ADDRESS()) - sym::kImageBase);
     if (!to_log && g_floater_fn(f)) {
       reinterpret_cast<DtorFn>(sym::kVaFloaterDtor)(msg);
       reinterpret_cast<SizedDeleteFn>(sym::kVaSizedDelete)(msg, 0x80);

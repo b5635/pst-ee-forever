@@ -44,8 +44,12 @@ uint64_t Messages() { return At<uint64_t>(sym::kVaBaldurChitin) + sym::kOffChiti
 
 int Variable(const char* name) {
   CStr s{};
-  Call<TextFn>(sym::kRvaCStringCtor)(&s, name);  // the callee destroys it
-  return Call<int(__fastcall*)(uint64_t, CStr*, int)>(sym::kRvaVariableGet)(GameObject() + sym::kOffGameVariables, &s, 0);
+  Call<TextFn>(sym::kRvaCStringCtor)(&s, name);
+  const int v = Call<int(__fastcall*)(uint64_t, CStr*, int)>(sym::kRvaVariableGet)(GameObject() + sym::kOffGameVariables, &s, 0);
+#ifndef _WIN32
+  Call<void (*)(CStr*)>(sym::kRvaCStringDtor)(&s);  // a CString by value: on Windows the function called destroys it, here the caller
+#endif
+  return v;
 }
 
 int16_t __fastcall Where(uint64_t self, uint64_t sprite, int count, CStr* here, uint64_t exit, CStr* area, CStr* entry, CStr* name,

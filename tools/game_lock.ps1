@@ -4,7 +4,7 @@
 # The lock is a named mutex: the same script can take it twice (with_ini.ps1 around launch.ps1), and a killed
 # PowerShell gives it up. It does not cover a person playing: a game nobody holds the lock for gets closed as before.
 function Enter-Game([int]$WaitMinutes = 60) {
-  $m = New-Object Threading.Mutex($false, 'Local\pst_forever_game')
+  $m = New-Object Threading.Mutex($false, "Local\pst_forever_game$env:PSTF_MP_LINUX")  # the Linux games are not the Windows one
   try {
     if (-not $m.WaitOne(0)) {
       Write-Host 'game lock: another test is using the game, waiting for it'

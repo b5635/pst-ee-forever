@@ -11,6 +11,7 @@ constexpr uint32_t kOldSize = 0xD140, kNewSize = 0xD190;
 constexpr uint32_t kOldFixed = 0xA1E8, kOldOrder = 0xA200, kCount = 0xA218;
 constexpr uint32_t kNewFixed = 0xD140, kNewOrder = 0xD164;
 constexpr int kMax = 9;
+constexpr int kClearedByDestroy = 6;  // DestroyGame clears the first six slots itself
 
 // rva, instruction length, offset of the 4-byte field, old and new field value, instruction bytes.
 struct Site { uint32_t rva; uint8_t len; uint8_t field; uint32_t old_val, new_val; uint8_t bytes[15]; };

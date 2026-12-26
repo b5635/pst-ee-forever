@@ -9,8 +9,6 @@
 // engine's CSoundMixer::ClearChannel, what CSound::Play does itself for a "clear" channel.
 #include "modules/voice/examine_voice.h"
 
-#include <windows.h>
-
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/tick.h"
@@ -21,6 +19,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/narration.h"
 #include "modules/voice/voice_logic.h"
+#include "platform/platform.h"
 
 namespace pstf::voice {
 namespace {
@@ -35,7 +34,7 @@ char __fastcall ExamineFetch(void* tlk, uint32_t strref, engine::StrRes* out, in
   // Same condition as the engine's display (text non-empty), plus a sound in the TLK entry.
   if (engine::TextLength(out) == 0 || !engine::HasSound(out)) return ret;
   const uint32_t ms = engine::PlayTimeMs(out);
-  if (!ShouldPlay(g_guard, strref, GetTickCount64(), ms)) return ret;
+  if (!ShouldPlay(g_guard, strref, plat::TickMs(), ms)) return ret;
   NarrationYield("an examine line");  // the read-aloud panel stops and keeps its place (the cut below would end it)
   if (g_cut) engine::ClearChannel(sym::kChannelNarration);  // the previous examine line stops
   const bool ok = engine::PlayNarration(out);

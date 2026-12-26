@@ -4,6 +4,8 @@
 #pragma once
 #include <cstdint>
 
+#include "platform/abi.h"
+
 namespace pstf::engine {
 
 struct StrRes;  // engine STR_RES (opaque)

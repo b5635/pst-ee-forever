@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/perf.h"
 
-#include <windows.h>
-
 #include <cstdio>
 
 #include "core/log.h"
 #include "core/perf_logic.h"
 #include "engine/lua.h"
 #include "modules/dev/lua_bridge.h"
+#include "platform/platform.h"
 
 namespace pstf::perf {
 namespace {
@@ -39,13 +38,7 @@ void Describe(double ms, uint64_t frame, std::string* out) {
 }
 }  // namespace
 
-double NowMs() {
-  static LARGE_INTEGER f{};
-  if (!f.QuadPart) QueryPerformanceFrequency(&f);
-  LARGE_INTEGER c;
-  QueryPerformanceCounter(&c);
-  return double(c.QuadPart) * 1000.0 / double(f.QuadPart);
-}
+double NowMs() { return plat::NowMs(); }
 
 void Add(const char* what, double ms) { g_costs.Add(what, ms); }
 void EngineFrame(double ms) { g_engine_ms = ms; }

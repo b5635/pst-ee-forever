@@ -40,7 +40,8 @@ def test_mos_v2():
   assert T.mos_v2((9600, 4, 4), (600, 600)) == b"MOS V2  " + struct.pack("<4I7I", 600, 600, 1, 24, 9600, 4, 4, 600, 600, 0, 0)
 
 
-def test_package_takes_the_named_pages(tmp_path):
+def test_package_takes_the_named_pages(tmp_path, monkeypatch):
+  monkeypatch.setattr(P, "hero_pictures", set)  # test_hires_heroes.py has them
   pics = {n: T.mos_v2((9600 + i, 4, 4), (600, 600)) for i, n in enumerate(T.NAMES[:30])}
   pics.update({n: T.bam_v2({0: (9700, 0, 0), 1: (9701, 0, 0)}, (195, 153), [[0, 1]]) for n in T.NAMES[30:]})
   for n, b in pics.items(): (tmp_path / (n + (".MOS" if b[:3] == b"MOS" else ".BAM"))).write_bytes(b)

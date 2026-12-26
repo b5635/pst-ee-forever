@@ -38,7 +38,7 @@ struct ReleaseNotes {
 };
 
 // The body of GET /repos/OWNER/REPO/releases/latest. nullopt = not a release, a draft or prerelease, or no mod zip in it.
-std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json);
+std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json, bool linux_game = false);
 
 // A release body as tools/release_notes.ps1 writes it: the changelog section, then a "---" line and the install steps,
 // which are left out. Wrapped lines are joined.

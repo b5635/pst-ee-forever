@@ -358,6 +358,7 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~klawisz {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

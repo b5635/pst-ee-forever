@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Adapter-internal: CSound layouts and OpenAL access shared by sound_play.cpp (playing and cutting voices, every
+// system) and sound.cpp (mixer patches and the listener guard, Windows so far). The layouts are the same in the
+// Linux binary: evidence for it in tools/linux_symbols.tsv.
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+#include "engine/sound.h"
+
+namespace pstf::engine {
+
+// CSound -> CSoundImp* at +0x18 (every win CSound wrapper starts "mov reg,[rcx+18h]");
+// CSoundImp CResRef at +0x10 (win Play body 140494C44 "lea rcx,[rdi+10h]; call CResRef::GetResRef").
+constexpr size_t kSoundImp = 0x18;
+constexpr size_t kImpResRef = 0x10;
+// CSoundImp OpenAL source id at +0x68, set by Play: win CSoundImp::Stop 140495AE0 "mov ecx,[rbx+68h]; ... call
+// cs:__imp_alSourceStop" (lin 66B490 L19 `alSourceStop()` with this+26 dwords as the test).
+constexpr size_t kImpSource = 0x68;
+constexpr size_t kImpBuffer = 0x6C;  // win CSoundImp::ExclusivePlay 140494765 "lea rdx,[rdi+6Ch]; call alGenBuffers"
+
+
+// OpenAL (the game links it): source state, buffer, offset.
+constexpr int kAlBuffer = 0x1009, kAlSourceState = 0x1010, kAlPlaying = 0x1012, kAlSecOffset = 0x1024,
+              kAlLooping = 0x1007, kAlGain = 0x100A;
+struct Al {
+  void(__cdecl* geti)(uint32_t, int, int*) = nullptr;
+  void(__cdecl* getf)(uint32_t, int, float*) = nullptr;
+  void(__cdecl* setf)(uint32_t, int, float) = nullptr;
+  void(__cdecl* seti)(uint32_t, int, int) = nullptr;
+  void(__cdecl* stop)(uint32_t) = nullptr;
+  char(__cdecl* is_source)(uint32_t) = nullptr;  // asks without leaving an AL error on a deleted id
+  bool ok = false;
+};
+const Al& AlApi();
+int AlGet(uint32_t source, int what);
+// Our source still plays our buffer (the mixer reuses sources: the buffer tells ours apart).
+bool SourcePlaysOurs(const SoundHandle& h);
+
+void* Mixer();  // CSoundMixer*, null before the engine made it
+
+}  // namespace pstf::engine

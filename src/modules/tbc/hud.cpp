@@ -468,6 +468,7 @@ end
 function pstfBarCollect()
 	local bar, engineBar = {}, {}
 	local ba = game:GetButtonArray()
+	local was, wasAt = pstfBarPopup()
 	-- [tbc] bar_moves_only with the classic bottom bar: only the maneuvers; the engine's own bar has the
 	-- weapon, spell, item and ability buttons, so the rows are not read at all
 	local engineRows = not (pstfTbc.movesOnly and not pstfBg3)
@@ -507,6 +508,7 @@ function pstfBarCollect()
 			if scrolls[1] and scrolls[1][1] then PSTF_BarScroll(0) end
 		end
 	end
+	if was and engineRows then ba:SetState(was) PSTF_BarScroll(wasAt) end
 	if pstfMv.on then
 		for _, m in ipairs(pstfMoves) do
 			-- who cannot trip or block (not a warrior now, Morte for Block) does not get the button
@@ -523,6 +525,7 @@ function pstfBarCollect()
 	local owner = pstfTbc.on and pstfTbc.slot or -1
 	if owner ~= pstfBarOwner then pstfBarPage = 1 pstfBarOwner = owner end
 	pstfBar = bar
+	pstfBarHot = Infinity_GetINIValue('Game Options', 'Hotkeys On Tooltips', 1) ~= 0
 	pstfBarT = Infinity_GetClockTicks()
 end
 -- Out of a fight (BG3 layout) the bar follows the selection: collected once a second, never while a
@@ -544,8 +547,14 @@ function pstfTalkShown() return not (pstfTbc.on and not pstfTbc.party) end
 -- fights are in now, "Turn-based combat" (gold) or "Real-time combat" (pale verdigris). The DLL sets pstfTurnBased every frame;
 -- a click asks for the other mode (taken on the next world tick, with its sound).
 pstfTurnBased = true
-function pstfModeText() return pstfTurnBased and pstfTx('tbc.mode_turn') or pstfTx('tbc.mode_real') end
-function pstfModeColor() return pstfTurnBased and 0x78C4E8 or 0xC4D6AA end
+function pstfModeText()
+	if pstfClockOn() then return timer:GetCurrentClockTime() end
+	return pstfTurnBased and pstfTx('tbc.mode_turn') or pstfTx('tbc.mode_real')
+end
+function pstfModeColor()
+	if pstfClockOn() then return 0xE8ECF0 end
+	return pstfTurnBased and 0x78C4E8 or 0xC4D6AA
+end
 -- it sits where the attack die's box comes down, and the box's fill is see-through: gone while the box shows
 function pstfModeShown() return pstfBarOpen and not (pstfDiceOn and pstfDiceOn()) end
 function pstfModeTip()
@@ -566,7 +575,7 @@ function pstfBarTip(k)
 	if not e then return nil end
 	if e.move and e.id == 'trip' and pstfMv.armed then return pstfTx('tbc.trip_armed') end
 	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return pstfTx('tbc.blocking', pstfMv.stacks) end
-	return e.tip
+	return pstfBarKeyTip(k, e.tip)
 end
 function pstfBarUsable(k)
 	local e = pstfBarEntry(k)
@@ -737,6 +746,54 @@ end
 
 // The Quickloot bar's place (its own literal: MSVC caps one at 16 KB).
 const char* kLuaBar2 = R"LUA(
+-- The gear (pause button) under the mouse: the engine shows the time right above it, which is where the BG3 layout's mode
+-- plaque sits, so the plaque says the time meanwhile.
+function pstfClockOn() return pstfBg3 and forceClockTooltip == true and timer ~= nil end
+-- The engine has one button array for its own popup (WORLD_CONTEXT_BAR) and for our rows: the state and scroll the open
+-- popup shows, to be put back after reading the rows. nil = no popup open.
+function pstfBarPopup()
+	if not PSTF_BarState or not Infinity_IsMenuOnStack('WORLD_CONTEXT_BAR') then return nil end
+	return PSTF_BarState()
+end
+-- Keys: F1..F12 press the first twelve buttons of the page on screen, Ctrl+F1..F8 the rest; with Shift the description, as on
+-- the engine's bar. A key the player bound to something else (keymap, mode_key, end_turn_key) stays theirs.
+pstfBarHot = true
+local function barKey(k)  -- F key number, with Ctrl
+	if k > 12 then return k - 12, true end
+	return k, false
+end
+local function keyFree(k)
+	local f, ctrl = barKey(k)
+	return k <= 24 and PSTF_BarKeyFree ~= nil and PSTF_BarKeyFree(f, ctrl and 1 or 0) == 1
+end
+-- The engine names the key by the slot in its own row ("F1 : Clot Charm"), so each of our rows began with F1 again.
+function pstfBarKeyTip(k, tip)
+	if type(tip) ~= 'string' then return tip end
+	local own, rest = string.match(tip, '^F(%d+) : (.*)$')
+	if own and tonumber(own) <= 12 and keyFree(tonumber(own)) then tip = rest end
+	if not pstfBarHot or not keyFree(k) then return tip end
+	local f, ctrl = barKey(k)
+	return (ctrl and pstfTx('key.ctrl', 'F' .. f) or 'F' .. f) .. ' : ' .. tip
+end
+function pstfBarMods() return PSTF_KeyMods() end  -- alt, ctrl, shift held (0/1)
+local function barKeySlot(f)
+	local alt, ctrl, shift = pstfBarMods()
+	return f + (ctrl == 1 and 12 or 0), alt == 1, shift == 1
+end
+function pstfBarKeyOn(f)
+	if not pstfBarOpen or not PSTF_KeyMods or e:GetActiveEngine() ~= e:GetEngineWorld() then return false end
+	-- the engine's popup and formations bar take these keys themselves
+	if Infinity_IsMenuOnStack('WORLD_CONTEXT_BAR') or Infinity_IsMenuOnStack('WORLD_FORMATION') then return false end
+	local k, alt = barKeySlot(f)
+	return not alt and pstfBarOn(k) and keyFree(k)
+end
+function pstfBarKey(f)
+	local k, _, shift = barKeySlot(f)
+	local it = pstfBarEntry(k)
+	if not it then return end
+	if PSTF_Note then PSTF_Note('hud: hotbar button ' .. k .. ' by key: ' .. tostring(pstfBarTip(k)) .. (pstfBarUsable(k) and '' or ' (not usable now)')) end
+	if shift then pstfBarRClick(k) else pstfBarClick(k) end
+end
 -- The engine's Quickloot bar (WORLD_QUICKLOOT): 690x66, centred, right above the bottom bar (its onOpen offsets it by
 -- -toolbarTop). nil while it is closed. Both mode plaques sit beside it without moving: BG3 at the bar's left
 -- corner, classic right of its right edge; the classic group lifts above it while it is open, the plaque stays
@@ -1387,6 +1444,12 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
     m += "\tbutton\n\t{\n\t\tname \"pstfBarHit" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarOn(" + n +
          ")\"\n\t\ttooltip lua \"pstfBarTip(" + n + ")\"\n\t\tclickable lua \"fullActionbarClickable == nil or fullActionbarClickable()\"\n"
          "\t\taction \"pstfBarClick(" + n + ")\"\n\t\tactionAlt \"pstfBarRClick(" + n + ")\"\n\t}\n";
+  }
+  // F1..F12 (`on`: the engine's own way to give a button a key, as its formations bar does)
+  for (int f = 1; f <= 12; ++f) {
+    const std::string n = std::to_string(f);
+    m += "\tbutton\n\t{\n\t\tname \"pstfBarKey" + n + "\"\n\t\tarea -100 -100 1 1\n\t\tenabled \"pstfBarKeyOn(" + n +
+         ")\"\n\t\ton \"F" + n + "\"\n\t\taction \"pstfBarKey(" + n + ")\"\n\t}\n";
   }
   m += "}\n";
   // --- status icons next to the portraits and the hover card ---

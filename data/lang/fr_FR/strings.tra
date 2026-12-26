@@ -358,6 +358,7 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @key.delete = ~Suppr~
 @key.scroll_lock = ~Arrêt défil.~
 @key.code = ~touche {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

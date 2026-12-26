@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/gore/gore_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -27,6 +25,8 @@
 #include "modules/net/net_bus.h"
 #include "modules/gore/gore_logic.h"
 #include "modules/lighting/lighting_logic.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::gore {
 namespace {
@@ -59,7 +59,7 @@ int g_u_target = -1, g_u_disc = -1, g_u_owner = -1, g_u_occ = -1, g_u_occ_on = -
 int g_u_walls = -1, g_u_wall_bits = -1;
 engine::WallMask g_wall;
 uint64_t g_area = 0;
-ULONGLONG g_last_tick = 0;
+uint64_t g_last_tick = 0;
 // probes
 uint64_t g_events = 0, g_swallowed = 0, g_hits = 0, g_crits = 0, g_draws = 0;
 std::string g_last_material = "-";
@@ -193,7 +193,7 @@ void UpdateDrips(uint64_t area, float dt) {
 }
 
 bool ReadFile(const std::string& path, std::string* out) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(plat::Local(path), std::ios::binary);
   if (!f) return false;
   out->assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
   return true;
@@ -430,8 +430,8 @@ void DrawGlow() { Draw(Pass::Glow); }
 void PreDraw() {
   engine::ArmWorldComposite();
   const uint64_t area = engine::WorldPassArea();
-  const ULONGLONG now = GetTickCount64();
-  float dt = g_last_tick ? float(std::min<ULONGLONG>(now - g_last_tick, 100)) / 1000.0f : 0.0f;
+  const uint64_t now = plat::TickMs();
+  float dt = g_last_tick ? float(std::min<uint64_t>(now - g_last_tick, 100)) / 1000.0f : 0.0f;
   g_last_tick = now;
   if (area != g_area) {  // another area: nothing carries over
     g_ps.Clear();
@@ -537,7 +537,7 @@ void InstallGore(const IniMap& ini) {
   g_ps.linger = float(std::max(2, std::min(600, IniInt(ini, "gore.linger", 30))));
   g_ps.max_particles = size_t(std::max(100, std::min(5000, IniInt(ini, "gore.max_particles", 1500))));
   g_ps.max_decals = g_ps.max_particles * 2 / 5;
-  g_ps.rng.s = uint32_t(GetTickCount64()) | 1u;
+  g_ps.rng.s = uint32_t(plat::TickMs()) | 1u;
   g_set.drips = IniBool(ini, "gore.drips", true);
   const std::string dir = std::string(DataDir()) + "\\assets\\gore\\";
   std::string text;

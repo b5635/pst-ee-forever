@@ -5,9 +5,17 @@
 <p align="center"><b><a href="https://www.youtube.com/watch?v=xyM3J5TQhNo">▶ Watch the video on YouTube</a></b></p>
 
 [![Website](https://img.shields.io/badge/Website-Features%20and%20comparisons-8A6D3F)](https://b5635.github.io/pst-ee-forever/)
-[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/AgRUs6wwVM)
+[![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FAgRUs6wwVM%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&color=5865F2&logo=discord&logoColor=white)](https://discord.gg/AgRUs6wwVM)
 [![YouTube](https://img.shields.io/badge/YouTube-Watch%20the%20video-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=xyM3J5TQhNo)
 [![Nexus Mods](https://img.shields.io/badge/Nexus%20Mods-Download-D98F40?logo=nexusmods&logoColor=white)](https://www.nexusmods.com/planescapetormentenhancededition/mods/27)
+
+[![Latest release](https://img.shields.io/github/v/release/b5635/pst-ee-forever?label=Latest&color=8A6D3F)](https://github.com/b5635/pst-ee-forever/releases/latest)
+[![GitHub downloads](https://img.shields.io/github/downloads/b5635/pst-ee-forever/total?label=GitHub%20downloads&color=8A6D3F)](https://github.com/b5635/pst-ee-forever/releases)
+[![Lighting and HD art downloads](https://img.shields.io/github/downloads/b5635/pst-ee-forever-assets/total?label=Lighting%20%26%20HD%20art%20downloads&color=8A6D3F)](https://github.com/b5635/pst-ee-forever-assets/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/b5635/pst-ee-forever/ci.yml?branch=main&label=Build)](https://github.com/b5635/pst-ee-forever/actions/workflows/ci.yml)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux%20(beta)-8A6D3F)
+[![License](https://img.shields.io/github/license/b5635/pst-ee-forever?label=License&color=8A6D3F)](COPYING)
+
 <p align="center"><img src="docs/media/tbc_fight.gif" alt="A turn-based fight in the Hive: initiative cards along the top, each character moving and attacking on its own turn" width="600"></p>
 <p align="center"><a href="https://www.youtube.com/shorts/Tl6QsnAJjfI">▶ Watch the one-minute showcase on YouTube</a> · <a href="https://www.youtube.com/shorts/_zjyLkb55OQ">▶ What if Torment had BG3 combat? (boss fights)</a> · <a href="https://www.youtube.com/shorts/daRm-AiPUEY">▶ Spell area previews</a></p>
 
@@ -178,6 +186,19 @@ other than this version, feel free to fork or make a PR.
 3. Start the game as usual.
 
 Works alongside WeiDU mods (tested with PST-UB-Reloaded).
+
+### Linux (beta)
+
+From v0.6.0 on there is a version for the native Linux game (GOG 3.2.2), with the same features as on Windows:
+
+1. Download `pst_forever-linux-<version>.tar.gz` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases).
+2. Unpack it into the folder with the `Torment` file: `tar -xzf pst_forever-linux-<version>.tar.gz -C "/path/to/game"`
+3. Start the game with `./pst_forever.sh`. The normal shortcut still starts it without the mod. The options window is `./pst_forever_config`.
+
+Lighting and HD art are the same downloads as for Windows. So far I've only run it on Ubuntu 24.04 under WSL, so if you try it on a
+real Linux PC or a Steam Deck, [tell me how it went](https://github.com/b5635/pst-ee-forever/issues). I haven't tried Steam's own Linux version.
+
+**With Steam Proton or Wine:** use the Windows zip and set the launch options to `WINEDLLOVERRIDES="version=n,b" %command%`.
 
 **With other UI mods:** Planescape Torment Forever changes the game's menu file only in memory when the game starts, never on disk, so
 when you install it doesn't matter.

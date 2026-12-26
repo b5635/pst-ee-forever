@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/text_load.h"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
+#else
+#include "platform/platform.h"
+#endif
 
 #include <fstream>
 #include <sstream>
 
 #include "core/lua_locate.h"
 #include "core/text.h"
+#include "platform/files.h"
 
 namespace pstf {
 namespace {
 
 bool ReadFileW(const std::wstring& path, std::string* out) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(plat::Local(path), std::ios::binary);
   if (!f) return false;
   std::stringstream ss;
   ss << f.rdbuf();
@@ -49,15 +54,11 @@ LanguageLoad LoadLanguage(const std::wstring& game_dir, const std::string& setti
   r.game = BaldurLanguage(baldur_lua);
   SetIniSchema(schema);
   const std::wstring root = game_dir + L"\\pst_forever\\lang\\";
-  WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW((root + L"*").c_str(), &fd);
-  if (h != INVALID_HANDLE_VALUE) {
-    do {
-      if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.') continue;
-      const std::string code = NormalizeLang(Narrow(fd.cFileName));
-      if (!code.empty()) r.folders.push_back(code);
-    } while (FindNextFileW(h, &fd));
-    FindClose(h);
+  for (const std::wstring& n : plat::FileNames(root, L"", L"")) {
+    std::error_code e;
+    if (n[0] == L'.' || !std::filesystem::is_directory(plat::Local(root + n), e)) continue;
+    const std::string code = NormalizeLang(Narrow(n));
+    if (!code.empty()) r.folders.push_back(code);
   }
   r.lang = PickLanguage(setting, r.game, r.folders);
   TextMap table;
@@ -77,6 +78,8 @@ LanguageLoad LoadLanguage(const std::wstring& game_dir, const std::string& setti
   return r;
 }
 
+#ifdef _WIN32
+// The game's Documents folder; Linux: platform_linux.cpp's UserDir.
 std::string ReadGameBaldurLua() {
   std::wstring path;
   wchar_t env[MAX_PATH];
@@ -92,5 +95,14 @@ std::string ReadGameBaldurLua() {
   if (path.empty() || !ReadFileW(path, &text)) return "";
   return text;
 }
+#else
+std::string ReadGameBaldurLua() {
+  std::filesystem::path p = plat::EnvVar("PSTF_BALDUR_LUA");
+  if (p.empty()) p = plat::UserDir("Planescape Torment - Enhanced Edition");
+  if (p.extension() != ".lua") p /= "Baldur.lua";
+  std::string text;
+  return ReadFileW(p.wstring(), &text) ? text : "";
+}
+#endif
 
 }  // namespace pstf

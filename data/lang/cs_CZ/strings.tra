@@ -358,6 +358,7 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~klávesa {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

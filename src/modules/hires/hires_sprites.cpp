@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/hires/hires_sprites.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdio>
 #include <cwctype>
@@ -33,6 +31,8 @@
 #include "modules/hires/sprite_file.h"
 #include "modules/lighting/lighting_logic.h"
 #include "modules/lighting/lighting_module.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::hires {
 namespace {
@@ -554,14 +554,14 @@ void SizeCache() {
   m.shared = gpu.found && gpu.integrated;
   // Test probe: env PSTF_MEM_FAKE="free=9500,total=16000,gpu=0,shared=1" makes this PC look like another one (a 16 GB
   // laptop with integrated graphics); tools\memcap.ps1 then gives the game that PC's limit.
-  char fake[128] = {};
-  if (GetEnvironmentVariableA("PSTF_MEM_FAKE", fake, sizeof fake) > 0) {
+  if (const std::string env = plat::EnvVar("PSTF_MEM_FAKE"); !env.empty()) {
+    const char* const fake = env.c_str();
     int v = 0;
     for (const char* p = fake; p && *p; p = strchr(p, ',') ? strchr(p, ',') + 1 : nullptr) {
-      if (sscanf_s(p, "free=%d", &v) == 1) m.ram_free_mb = v;
-      else if (sscanf_s(p, "total=%d", &v) == 1) m.ram_total_mb = v;
-      else if (sscanf_s(p, "gpu=%d", &v) == 1) m.gpu_mb = v;
-      else if (sscanf_s(p, "shared=%d", &v) == 1) m.shared = v != 0;
+      if (std::sscanf(p, "free=%d", &v) == 1) m.ram_free_mb = v;
+      else if (std::sscanf(p, "total=%d", &v) == 1) m.ram_total_mb = v;
+      else if (std::sscanf(p, "gpu=%d", &v) == 1) m.gpu_mb = v;
+      else if (std::sscanf(p, "shared=%d", &v) == 1) m.shared = v != 0;
     }
     Log("hires: frame cache: PSTF_MEM_FAKE=%s: free %d MB, total %d MB, gpu %d MB, %s", fake, m.ram_free_mb, m.ram_total_mb, m.gpu_mb,
         m.shared ? "integrated" : "card");
@@ -1525,7 +1525,7 @@ int __cdecl LuaDrawn(engine::LuaState* L) {
   std::string b;
   size_t n = 0;
   for (const auto& [res, count] : g_res_draws) {
-    if (!pref.empty() && _strnicmp(res.c_str(), pref.c_str(), pref.size()) != 0) continue;
+    if (!pref.empty() && plat::CompareNoCase(res.c_str(), pref.c_str(), pref.size()) != 0) continue;
     if (n) b += ",";
     b += res;
     b += "=";
@@ -1551,6 +1551,18 @@ int __cdecl LuaScratchQuad(engine::LuaState* L) {
   Log("lua: PSTF_ScratchQuad -> %s", b);
   engine::LuaPushString(L, b);
   return 1;
+}
+
+// PSTF_FlushGuard([on]) -> flushes of ours with nothing queued, those that spoiled the engine's draw state (0 = off, the white
+// squares of the Linux game come back: the toggle check). Both stay 0 on Windows, whose flush looks for itself.
+int __cdecl LuaFlushGuard(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on >= 0) engine::SetFlushGuard(on != 0);
+  uint64_t empty = 0, spoiled = 0;
+  engine::FlushStats(&empty, &spoiled);
+  engine::LuaPushNumber(L, double(empty));
+  engine::LuaPushNumber(L, double(spoiled));
+  return 2;
 }
 
 // PSTF_HiresEffects([on[, n[, flat[, texfix]]]]) (n = log what the engine drew for the next n effect draws, with the scratch
@@ -1593,19 +1605,14 @@ int __cdecl LuaMotion(engine::LuaState* L) {
 }
 
 template <class Map>
-void FindFiles(const std::wstring& dir, const wchar_t* pattern, Map* out) {
-  WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW((dir + pattern).c_str(), &fd);
-  if (h == INVALID_HANDLE_VALUE) return;
-  do {
-    const std::wstring n(fd.cFileName);
+void FindFiles(const std::wstring& dir, const wchar_t* ext, Map* out) {
+  for (const std::wstring& n : plat::FileNames(dir, L"", ext)) {
     const size_t dot = n.find(L'.');
     if (dot == std::wstring::npos || dot == 0 || dot > 8) continue;
     std::string res;
     for (size_t i = 0; i < dot; ++i) res += char(towupper(n[i]));
     (*out)[res].path = dir + n;
-  } while (FindNextFileW(h, &fd));
-  FindClose(h);
+  }
 }
 
 }  // namespace
@@ -1617,6 +1624,7 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_HiresOutline", &LuaOutline);
   dev::AddLuaFunction("PSTF_HiresEffects", &LuaEffects);
   dev::AddLuaFunction("PSTF_EffectMotion", &LuaMotion);
+  dev::AddLuaFunction("PSTF_FlushGuard", &LuaFlushGuard);
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible
   dev::AddLuaFunction("PSTF_HiresPreload", &LuaPreload);
   g_on = IniBool(ini, "hires.sprites", false);
@@ -1627,23 +1635,20 @@ void InstallHiresSprites(const IniMap& ini) {
   if (!fx) Log("hires: HD effects disabled in ini");
   if (!anims) Log("hires: HD area animations disabled in ini");
   if (!g_on && !g_fx_on) return;
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  const std::wstring game(exe);
-  const std::wstring dir = game.substr(0, game.find_last_of(L"\\/") + 1) + L"pst_forever\\assets\\hires\\";
-  if (g_on) FindFiles(dir + L"sprites\\", L"*.HDS", &g_sprites);
+  const std::wstring dir = plat::GameDir().wstring() + L"\\pst_forever\\assets\\hires\\";
+  if (g_on) FindFiles(dir + L"sprites\\", L".HDS", &g_sprites);
   for (const auto& [on, sub] : {std::pair(fx, L"effects\\"), std::pair(anims, L"anims\\")}) {
     if (!on) continue;
     const size_t had = g_effects.size();
     if (sub[0] == L'a') {
       SpriteMap found;
-      FindFiles(dir + sub, L"*.HDS", &found);
+      FindFiles(dir + sub, L".HDS", &found);
       for (auto& [res, s] : found) s.anim = true;
       g_effects.merge(found);
     } else {
-      FindFiles(dir + sub, L"*.HDS", &g_effects);
+      FindFiles(dir + sub, L".HDS", &g_effects);
     }
-    FindFiles(dir + sub, L"*.HDM", &g_motion);
+    FindFiles(dir + sub, L".HDM", &g_motion);
     Log("hires: HD %s: %zu files", sub[0] == L'a' ? "area animations" : "effects", g_effects.size() - had);
   }
   g_motion_on = IniBool(ini, "smooth.effects", false) && !g_motion.empty();
@@ -1664,11 +1669,7 @@ void InstallHiresSprites(const IniMap& ini) {
   g_preload_fx = g_fx_on && IniBool(ini, "hires.preload_effects", true);
   g_preloading = g_preload_area || g_preload_fx;
   if (g_preload_area) {
-    wchar_t exe2[MAX_PATH] = {};
-    GetModuleFileNameW(nullptr, exe2, MAX_PATH);
-    std::wstring gd(exe2);
-    gd = gd.substr(0, gd.find_last_of(L"\\/"));
-    GameRes res(gd);
+    GameRes res(plat::GameDir().wstring());
     const std::vector<uint8_t> ini_bytes = res.Read("RESDATA", kResIni);
     g_anim_codes = ParseAnimCodes(std::string(ini_bytes.begin(), ini_bytes.end()));
     Log("hires: preload_area: %zu animations in RESDATA.INI", g_anim_codes.size());

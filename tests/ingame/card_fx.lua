@@ -110,7 +110,7 @@ function pstfTestTick()
 			deaths0 = d0
 			PSTF_EvalAs(victim, 'Kill(Myself)', 1)
 			phase, t0 = 'death', ms()
-		elseif f > t0 + 400 then
+		elseif f > t0 + 2400 then  -- the Nameless One casts it in his own turn, up to a round away
 			return fail('sleeping rat card: ' .. (v and (v.look .. ' ' .. v.icons .. ' icons') or 'none') ..
 				', the Nameless One (Bless) ' .. (tno and tno.icons or 0) .. ' icon(s)')
 		end

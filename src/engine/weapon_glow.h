@@ -14,7 +14,11 @@ inline bool IsWeaponGlow(uint8_t range) { return range == kWeaponGlowRange; }
 
 // `mov edx, 1` (5 bytes) of the weapon branch -> `mov dl, 1` + `mov bpl, kWeaponGlowRange`: bpl is what the list entry gets as
 // its range right after. The argument is only tested for zero, and the byte 1 makes it non-zero.
+#ifdef PSTF_LINUX_GAME
+inline constexpr uint8_t kWeaponGlowMarkNew[] = {0x6A, 0x01, 0x5E, 0xB3, kWeaponGlowRange};  // push 1; pop rsi; mov bl, ..
+#else
 inline constexpr uint8_t kWeaponGlowMarkNew[] = {0xB2, 0x01, 0x40, 0xB5, kWeaponGlowRange};
+#endif
 
 bool InstallWeaponGlow();                         // both halves or none
 void WeaponGlow(int set, bool* on, uint64_t* n);  // probe: set 0/1 switches the receiving half (-1 = leave), n = weapons lit

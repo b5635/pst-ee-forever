@@ -4,6 +4,7 @@ its zip back (CRC of every file) before it counts as done. Files that are packed
 """
 import os, struct, zipfile
 
+HEROES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "chargen", "heroes")
 PACKED = (".PVRZ", ".HDS", ".HDM", ".DEP", ".BIN")
 
 
@@ -15,13 +16,23 @@ def pages_of(b):
   return {f"MOS{struct.unpack_from('<I', b, at + i * 28)[0]:04d}.PVRZ" for i in range(n)}
 
 
+def hero_art():
+  """Names (no extension) of the character maker's heroes' files: their HD versions go in the same zips as everybody else's."""
+  return {f.rsplit(".", 1)[0].upper() for f in os.listdir(HEROES) if f.upper().endswith((".BAM", ".MOS"))}
+
+
+def hero_pictures():
+  return {n for n in hero_art() if n[:3] in ("IVP", "STP", "WMP")}
+
+
 def portrait_files(folder):
   """{name: path}; stops when a page is missing or belongs to no picture."""
   have = {x.upper(): os.path.join(folder, x) for x in os.listdir(folder)}
   art = [x for x in have if x.endswith((".MOS", ".BAM"))]
   want = set(art).union(*(pages_of(open(have[x], "rb").read()) for x in art))
-  if len(art) != 38 or want != set(have):
-    raise SystemExit(f"{folder}: {len(art)} pictures (want 38), missing or left over: {sorted(want ^ set(have))}")
+  lost, n = hero_pictures() - {x.rsplit(".", 1)[0] for x in art}, 38 + len(hero_pictures())
+  if len(art) != n or lost or want != set(have):
+    raise SystemExit(f"{folder}: {len(art)} pictures (want {n}), heroes not built: {sorted(lost)[:6]}, missing or left over: {sorted(want ^ set(have))}")
   return have
 
 

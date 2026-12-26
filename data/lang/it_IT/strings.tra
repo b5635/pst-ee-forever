@@ -358,6 +358,7 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @key.delete = ~Canc~
 @key.scroll_lock = ~Bloc Scorr~
 @key.code = ~tasto {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

@@ -53,6 +53,10 @@ function pstfTestTick()
 			pstfTestTick = nil
 			return
 		end
+		if frames - fired < 20 then  -- sooner than the fire flies (about 18 frames): it has not hung anywhere yet
+			PSTF_Note(string.format('tbc_ignus_fire: Ignus\' turn came %d frames after the fire', frames - fired))
+			return
+		end
 		return fail(string.format('the fire was still in the air (%d objects) when Ignus\' turn came, %d frames on', n - base, frames - fired))
 	end
 	if n <= base then
@@ -64,5 +68,5 @@ function pstfTestTick()
 		return
 	end
 	-- turns are not ended here: a party turn waits for End, as a player's does, while the fire should land
-	if frames - fired > 600 then return fail(string.format('the fire hangs in the air (%d objects) in the turn of %d', n - base, id)) end
+	if frames - fired > (ignusTurn and 60 or 600) then return fail(string.format('the fire hangs in the air (%d objects) in the turn of %d', n - base, id)) end
 end

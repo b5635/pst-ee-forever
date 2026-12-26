@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "engine/engine_fixes.h"
+
+#include "core/log.h"
+#include "core/patch.h"
+#include "engine/sprite_ptr.h"
+#include "engine/symbols.h"
+
+namespace pstf::engine {
+
+namespace {
+
+template <typename T>
+T& At(uint64_t p, uint32_t off) { return *reinterpret_cast<T*>(p + off); }
+
+bool g_sound_fix = true;
+uint64_t g_sound_caught = 0;
+
+// GetActionSoundExists (lin 49CE60 / win 140392A70) returns this field; AIUpdate asks it before it takes one of the sounds.
+int __fastcall ActionSoundExists(uint64_t anim) {
+  const int count = At<int32_t>(anim, sym::kOffAnimActionSounds);
+  if (g_sound_fix && (count < 0 || count > sym::kActionSoundsMax)) {
+    if (++g_sound_caught <= 5) Log("engine: a new body with no action yet has no action sound (its number of sounds was %d)", count);
+    At<int32_t>(anim, sym::kOffAnimActionSounds) = 0;
+    At<int32_t>(anim, sym::kOffAnimActionSoundOn) = 0;
+  }
+  return At<int32_t>(anim, sym::kOffAnimActionSoundOn);
+}
+
+}  // namespace
+
+bool InstallActionSoundFix() {
+  bool ok = false;
+  for (const auto& s : sym::kData)
+    if (s.rva == sym::kRvaSlotActionSoundExists) ok = ReplacePointer(s, reinterpret_cast<void*>(&ActionSoundExists)) != 0;
+  Log("engine: action sounds of a new body %s", ok ? "checked" : "as the game has them (the bytes differ)");
+  return ok;
+}
+
+void ActionSoundFix(int set, bool* on, uint64_t* caught) {
+  if (set >= 0) g_sound_fix = set != 0;
+  *on = g_sound_fix;
+  *caught = g_sound_caught;
+}
+
+bool SpoilActionSounds(int32_t id, int32_t count, int32_t frame) {
+  const uint64_t sprite = LookupSprite(id);
+  const uint64_t anim = PlausiblePtr(sprite) ? At<uint64_t>(sprite, sym::kOffSpriteAnim) : 0;
+  if (!PlausiblePtr(anim) || At<uint64_t>(anim, 0) != sym::kVaAnimPstVtable) return false;
+  At<int32_t>(anim, sym::kOffAnimActionSounds) = count;
+  At<int32_t>(anim, sym::kOffAnimActionSoundFrame) = frame;
+  At<int32_t>(anim, sym::kOffAnimActionSoundOn) = 1;
+  return true;
+}
+
+#ifdef PSTF_LINUX_GAME
+namespace {
+
+template <typename F>
+F Virtual(uint64_t obj, uint32_t slot) { return reinterpret_cast<F>(At<uint64_t>(At<uint64_t>(obj, 0), slot)); }
+
+// CMessageColorReset::Run: another player's creature gets its own colours back, as the Windows game does it (140234060).
+void ColourResetRun(uint64_t msg) {
+  const uint64_t sprite = LookupSprite(At<int32_t>(msg, 8));
+  const uint64_t anim = PlausiblePtr(sprite) ? At<uint64_t>(sprite, sym::kOffSpriteAnim) : 0;
+  if (!PlausiblePtr(anim)) return;
+  for (int i = 0; i < 8; ++i)
+    Virtual<void (*)(uint64_t, uint8_t, uint8_t)>(anim, sym::kVtAnimColourRange)(anim, static_cast<uint8_t>(i),
+                                                                              At<uint8_t>(sprite, sym::kOffSpriteColourBytes + i));
+  Virtual<void (*)(uint64_t)>(anim, sym::kVtAnimClearColours)(anim);
+  static bool told = false;
+  if (!told) Log("mp: colours of another player's creature put back (%X)", At<uint32_t>(msg, 8));
+  told = true;
+}
+
+}  // namespace
+
+bool InstallLinuxFixes() {
+  bool colours = false, slot = false;
+  for (const auto& s : sym::kData)
+    if (s.rva == sym::kRvaColourResetRun) colours = ReplacePointer(s, reinterpret_cast<void*>(&ColourResetRun)) != 0;
+  for (const auto& s : sym::kAll)
+    if (s.rva == sym::kRvaSlotReplyCopyLen) {
+      const uint8_t two[] = {0xBA, 0x02, 0x00, 0x00, 0x00};  // mov edx, 2: the bytes the number has and the game reads
+      slot = CheckSymbol(s) && PatchCode(s, two, sizeof(two));
+    }
+  Log("mp: the Linux game's own faults: colour reset without an end %s, slot reply that closes the game %s", colours ? "fixed" : "NOT fixed",
+      slot ? "fixed" : "NOT fixed");
+  return colours && slot;
+}
+#else
+bool InstallLinuxFixes() { return true; }
+#endif
+
+}  // namespace pstf::engine

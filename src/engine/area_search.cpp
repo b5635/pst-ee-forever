@@ -2,7 +2,7 @@
 #include "engine/area_search.h"
 
 #include <algorithm>
-#include <intrin.h>
+#include "platform/platform.h"
 
 #include <cstdio>
 #include <deque>
@@ -52,7 +52,7 @@ uint32_t Rva(void* ret) { return static_cast<uint32_t>(reinterpret_cast<uint64_t
 
 uint64_t __fastcall RangeDetour(uint64_t area, const int32_t* at, uint64_t type, int16_t r, uint64_t terrain, uint64_t list,
                                 int sight, int all) {
-  const uint32_t from = Rva(_ReturnAddress());
+  const uint32_t from = Rva(PSTF_RETURN_ADDRESS());
   AreaSearch s;
   s.caller = from, s.x = at[0], s.y = at[1], s.radius = r, s.sight = sight != 0, s.all = all != 0;
   const size_t before = Wanted(from) ? Ids(list).size() : 0;
@@ -62,7 +62,7 @@ uint64_t __fastcall RangeDetour(uint64_t area, const int32_t* at, uint64_t type,
 }
 uint64_t __fastcall RangeListDetour(uint64_t area, uint64_t src, const int32_t* at, uint64_t type, int16_t r, uint64_t terrain,
                                     uint64_t list, int sight, int all) {
-  const uint32_t from = Rva(_ReturnAddress());
+  const uint32_t from = Rva(PSTF_RETURN_ADDRESS());
   AreaSearch s;
   s.caller = from, s.x = at[0], s.y = at[1], s.radius = r, s.sight = sight != 0, s.all = all != 0;
   const size_t before = Wanted(from) ? Ids(list).size() : 0;
@@ -72,7 +72,7 @@ uint64_t __fastcall RangeListDetour(uint64_t area, uint64_t src, const int32_t* 
 }
 uint64_t __fastcall PolyDetour(uint64_t area, const int32_t* rect, const int32_t* pts, int16_t n, uint64_t type, uint64_t terrain,
                                uint64_t list) {
-  const uint32_t from = Rva(_ReturnAddress());
+  const uint32_t from = Rva(PSTF_RETURN_ADDRESS());
   AreaSearch s;
   s.caller = from, s.poly = true;
   for (int i = 0; i < 2 * n && i < 32; ++i) s.pts.push_back(pts[i]);

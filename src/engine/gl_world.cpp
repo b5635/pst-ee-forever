@@ -4,7 +4,7 @@
 #include "engine/cinematic.h"
 #include "engine/render.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <cctype>
@@ -32,17 +32,8 @@ constexpr unsigned kCurrentProgram = 0x8B8D, kActiveTexture = 0x84E0, kTexture0 
                    kStencil = 0x0B90, kAlphaTest = 0x0BC0, kTex2D = 0x0DE1, kDither = 0x0BD0;
 
 template <class F>
-bool Get(F* out, HMODULE gl, const char* name) {
-  void* p = reinterpret_cast<void*>(GetProcAddress(gl, name));
-  if (!p) {
-    using WglGet = PROC(WINAPI*)(LPCSTR);
-    static auto wgl = reinterpret_cast<WglGet>(GetProcAddress(gl, "wglGetProcAddress"));
-    if (wgl) {
-      p = reinterpret_cast<void*>(wgl(name));
-      const auto v = reinterpret_cast<intptr_t>(p);
-      if (v >= -1 && v <= 3) p = nullptr;  // wglGetProcAddress failure values
-    }
-  }
+bool Get(F* out, const char* name) {
+  void* p = plat::GlProc(name);
   *out = reinterpret_cast<F>(p);
   return p != nullptr;
 }
@@ -274,7 +265,7 @@ void Trace(char path, uint64_t cell, uint32_t flags, int w, int h) {
     for (const char* p = g_trace; *p && !hit;) {
       const char* e = strchr(p, ',');
       const size_t n = e ? size_t(e - p) : strlen(p);
-      hit = n > 0 && _strnicmp(res, p, n) == 0;
+      hit = n > 0 && plat::CompareNoCase(res, p, n) == 0;
       p = e ? e + 1 : p + n;
     }
     if (!hit) return;
@@ -666,6 +657,14 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   return r;
 }
 
+#ifdef PSTF_LINUX_GAME
+// CVidMode::FXBltToBack (creatures, effects) calls a second CVidCell::RenderTexture with one clip rect. On Windows it is a wrapper that
+// passes that rect twice, so we do the same and everything goes through the one detour.
+uint64_t FxRenderTextureDetour(int x, int y, const int* frame, uint64_t size, const int* clip, uint32_t flags) {
+  return RenderTextureDetour(x, y, frame, size, clip, clip, flags);
+}
+#endif
+
 // Render3d has 9 arguments, FXRender3d 7: forwarding 10 register/stack slots covers both (the extra
 // slots are read from the caller's frame and ignored by the callee).
 uint64_t __fastcall Render3dDetour(uint64_t c, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6,
@@ -735,6 +734,12 @@ bool InstallGlowGather() {
   g_scratch_ok = sc && CheckSymbol(*sc);
   // The base is read out of the lea we just verified, so it is a run-time value: MSVC folds a constant
   // destination into MOVD stores that cannot encode it (gl_world.cpp WriteScratch).
+#ifdef PSTF_LINUX_GAME  // the engine's own symbols and one block of draw state (F18C40): no reading out of the code needed
+  g_scratch = g_scratch_ok ? sym::kVaScratch : 0;
+  g_tex_state = g_scratch_ok ? sym::kVaTexState : 0;
+  g_select_colors = sym::kVaSelectColors;
+  g_blur_amount = sym::kVaBlurAmount;
+#else
   const uint64_t site = g_scratch_ok ? sym::kImageBase + sc->rva : 0;
   g_scratch = g_scratch_ok ? sym::LeaTarget(site, R<uint32_t>(site + 3)) : 0;
   const sym::Symbol* ts = Find(sym::kRvaTexStateRead);
@@ -752,6 +757,7 @@ bool InstallGlowGather() {
   } else {
     Log("lighting: outline colours not found: sprite outlines and highlights do not follow HD creatures");
   }
+#endif
   if (!g_scratch_ok)
     Log("lighting: scratch surface reference changed: no emissive/coverage/mask re-draws");
   else
@@ -766,6 +772,11 @@ bool InstallGlowGather() {
   }
   g_render_texture = reinterpret_cast<RenderTextureFn>(
       InlineHook(*rt, sym::kRenderTextureCopy, reinterpret_cast<void*>(&RenderTextureDetour)));
+#ifdef PSTF_LINUX_GAME
+  const sym::Symbol* second = Find(sym::kRvaFxRenderTexture);
+  if (!second || !CheckSymbol(*second) || !InlineHook(*second, 0, reinterpret_cast<void*>(&FxRenderTextureDetour)))
+    Log("lighting: the FX surface's blit is not hooked: creatures and effects keep the engine's look");
+#endif
   return g_render_texture != nullptr;
 }
 
@@ -867,11 +878,9 @@ void GlowStats(uint64_t* rt_calls, uint64_t* rt_world, uint64_t* render3d, uint3
 }
 
 std::string LoadGl(Gl* g) {
-  HMODULE gl = GetModuleHandleW(L"opengl32.dll");
-  if (!gl) return "opengl32 not loaded";
   std::string miss;
 #define L(member, name) \
-  if (!Get(&g->member, gl, name)) miss += std::string(miss.empty() ? "" : " ") + name;
+  if (!Get(&g->member, name)) miss += std::string(miss.empty() ? "" : " ") + name;
   L(GetIntegerv, "glGetIntegerv") L(GetFloatv, "glGetFloatv") L(IsEnabled, "glIsEnabled") L(Enable, "glEnable")
   L(Disable, "glDisable") L(BindTexture, "glBindTexture") L(GenTextures, "glGenTextures")
   L(DeleteTextures, "glDeleteTextures") L(TexImage2D, "glTexImage2D") L(TexParameteri, "glTexParameteri")
@@ -890,7 +899,7 @@ std::string LoadGl(Gl* g) {
   L(DrawBuffers, "glDrawBuffers")
   L(BlendEquationSeparate, "glBlendEquationSeparate") L(BlendFuncSeparate, "glBlendFuncSeparate")
 #undef L
-  Get(&g->CompressedTexImage2D, gl, "glCompressedTexImage2D");
+  Get(&g->CompressedTexImage2D, "glCompressedTexImage2D");
   return miss.empty() ? "" : "missing " + miss;
 }
 
@@ -972,7 +981,31 @@ bool GlWorldAvailable() {
   return ok == 1;
 }
 
-void EngineFlushBatch() { reinterpret_cast<void(__fastcall*)()>(Va(sym::kRvaDrawFlush))(); }
+bool g_flush_guard = true;
+uint64_t g_flush_empty = 0, g_flush_spoiled = 0;
+
+void EngineFlushBatch() {
+#ifdef PSTF_LINUX_GAME
+  // With no draw waiting, the Windows flush returns at once (win 1404B51E0, its first test). The Linux one (lin 63A370) goes
+  // on: it takes "the state of the last draw" from the entry before the first one, so the next flush sees no change of shader
+  // and draws plain fills with whatever program is bound (white squares for black ones). The engine's own callers ask first.
+  if (R<int>(sym::kVaDrawQueued) <= 0) {
+    ++g_flush_empty;
+    if (g_flush_guard) return;
+    const uint64_t before = R<uint64_t>(sym::kVaDrawLastState);
+    reinterpret_cast<void (*)()>(Va(sym::kRvaDrawFlush))();
+    if (R<uint64_t>(sym::kVaDrawLastState) != before) ++g_flush_spoiled;
+    return;
+  }
+#endif
+  reinterpret_cast<void(__fastcall*)()>(Va(sym::kRvaDrawFlush))();
+}
+
+void SetFlushGuard(bool on) { g_flush_guard = on; }
+void FlushStats(uint64_t* empty, uint64_t* spoiled) {
+  *empty = g_flush_empty;
+  *spoiled = g_flush_spoiled;
+}
 
 void WorldMatrix(float st[4]) {
   for (int i = 0; i < 4; ++i) st[i] = R<float>(sym::kVaWorldSt + 4ull * i);

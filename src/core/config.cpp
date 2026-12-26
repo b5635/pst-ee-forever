@@ -1,28 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/config.h"
 
-#include <windows.h>
-
 #include <fstream>
 #include <sstream>
 
 #include "core/ini_doc.h"
 #include "core/log.h"
+#include "platform/platform.h"
 
 namespace pstf {
 namespace {
-
-constexpr int kResDefaults = 101;  // data/pst_forever.ini, embedded by src/core/defaults.rc
-
-std::string DefaultIni() {
-  HMODULE self = nullptr;
-  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                     reinterpret_cast<LPCWSTR>(&DefaultIni), &self);
-  HRSRC res = FindResourceW(self, MAKEINTRESOURCEW(kResDefaults), RT_RCDATA);
-  HGLOBAL h = res ? LoadResource(self, res) : nullptr;
-  const char* p = h ? static_cast<const char*>(LockResource(h)) : nullptr;
-  return p ? std::string(p, SizeofResource(self, res)) : std::string();
-}
 
 bool ReadAll(const std::string& path, std::string* out) {
   std::ifstream f(path, std::ios::binary);
@@ -41,14 +28,14 @@ bool WriteAll(const std::string& path, const std::string& text) {
     f << text;
     if (!f.flush()) return false;
   }
-  return MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+  return plat::MoveOver(tmp, path);
 }
 
-std::string IniPath() { return std::string(DataDir()) + "\\pst_forever.ini"; }
+std::string IniPath() { return std::string(DataDir()) + plat::kSep + "pst_forever.ini"; }
 
 }  // namespace
 
-std::string EmbeddedIni() { return DefaultIni(); }
+std::string EmbeddedIni() { return plat::EmbeddedIni(); }
 
 IniMap ConfigOnDisk() {
   std::string text;
@@ -61,12 +48,12 @@ bool SaveConfigValue(const std::string& id, const std::string& value) {
   ReadAll(IniPath(), &text);
   IniMap values = ParseIni(text);
   values[id] = value;
-  const std::string tmpl = DefaultIni();
+  const std::string tmpl = EmbeddedIni();
   if (tmpl.empty()) {
     Log("config: no embedded defaults; %s = %s not saved", id.c_str(), value.c_str());
     return false;
   }
-  CreateDirectoryA(DataDir(), nullptr);
+  plat::MakeDir(DataDir());
   if (!WriteAll(IniPath(), MergeIni(tmpl, values))) {
     Log("config: could not write pst_forever.ini (%s = %s)", id.c_str(), value.c_str());
     return false;
@@ -79,7 +66,7 @@ const IniMap& Config() {
     const std::string path = IniPath();
     std::string text;
     const bool found = ReadAll(path, &text);
-    const std::string tmpl = DefaultIni();
+    const std::string tmpl = EmbeddedIni();
     if (tmpl.empty()) {
       Log("config: no embedded defaults; reading pst_forever.ini as it is");
     } else {
@@ -87,8 +74,8 @@ const IniMap& Config() {
       // build's new keys (its values kept, the old file as pst_forever.ini.bak).
       const std::string want = IniForBuild(tmpl, found ? text : std::string());
       if (want != text) {
-        CreateDirectoryA(DataDir(), nullptr);
-        if (found) CopyFileA(path.c_str(), (path + ".bak").c_str(), FALSE);
+        plat::MakeDir(DataDir());
+        if (found) plat::CopyOver(path, path + ".bak");
         if (WriteAll(path, want))
           Log(found ? "config: pst_forever.ini updated to this build's keys (values kept, old file .bak)"
                     : "config: pst_forever.ini not found, wrote the defaults");

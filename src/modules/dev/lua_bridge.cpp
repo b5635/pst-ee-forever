@@ -6,9 +6,6 @@
 // Every call is also written to pst_forever.log, so an agent can read results without a screen.
 #include "modules/dev/lua_bridge.h"
 
-#include <windows.h>
-#include <psapi.h>
-
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -23,6 +20,7 @@
 #include "engine/world.h"
 #include "modules/tbc/tbc_rules.h"
 #include "modules/tbc/tbc_sim.h"
+#include "platform/platform.h"
 
 namespace pstf::dev {
 namespace {
@@ -115,15 +113,9 @@ int __cdecl Patches(LuaState* L) {
 
 // PSTF_Mem() -> private MB, working set MB, handles, GDI objects of the game process (G22 S176: flat across fights).
 int __cdecl Mem(LuaState* L) {
-  PROCESS_MEMORY_COUNTERS_EX pm{};
-  pm.cb = sizeof pm;
-  GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pm), sizeof pm);
-  DWORD handles = 0;
-  GetProcessHandleCount(GetCurrentProcess(), &handles);
-  const DWORD gdi = GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS);
-  const double priv = pm.PrivateUsage / 1048576.0, ws = pm.WorkingSetSize / 1048576.0;
-  Log("lua: PSTF_Mem -> private %.1f MB, working set %.1f MB, %lu handles, %lu GDI", priv, ws, handles, gdi);
-  for (double v : {priv, ws, static_cast<double>(handles), static_cast<double>(gdi)}) engine::LuaPushNumber(L, v);
+  const plat::ProcessUse u = plat::Usage();
+  Log("lua: PSTF_Mem -> private %.1f MB, working set %.1f MB, %lu handles, %lu GDI", u.private_mb, u.working_mb, u.handles, u.gdi);
+  for (double v : {u.private_mb, u.working_mb, static_cast<double>(u.handles), static_cast<double>(u.gdi)}) engine::LuaPushNumber(L, v);
   return 4;
 }
 

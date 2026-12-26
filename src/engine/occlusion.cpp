@@ -12,7 +12,7 @@
 // rule as the lighting module's coverage capture, gl_world.cpp CovBegin/CovEnd).
 #include "engine/occlusion.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -83,7 +83,7 @@ unsigned g_copy_prog = 0, g_snap_tex = 0, g_snap_fbo = 0;  // the last completed
 int g_u_copy = -1, g_u_copy_size = -1;
 int g_w = 0, g_h = 0;
 bool g_on = true;
-ULONGLONG g_want_ms = 0;  // the last OcclusionWant (GetTickCount64), 0 = never
+uint64_t g_want_ms = 0;  // the last OcclusionWant (GetTickCount64), 0 = never
 bool g_wanted = false;    // OcclusionWanted's last answer (its log line says when it changes)
 uint64_t g_captured = 0;
 uint64_t g_captured_snap = 0;  // the last completed frame's captures (what the probe reports between frames)
@@ -271,9 +271,9 @@ void SetPassUniforms(int clear, float slot) {
 }  // namespace
 
 bool OcclusionReady() { return g_on && SetUp(); }
-void OcclusionWant() { g_want_ms = GetTickCount64(); }
+void OcclusionWant() { g_want_ms = plat::TickMs(); }
 bool OcclusionWanted() {
-  const bool want = g_on && g_want_ms != 0 && GetTickCount64() - g_want_ms < 1000;
+  const bool want = g_on && g_want_ms != 0 && plat::TickMs() - g_want_ms < 1000;
   if (want != g_wanted) {
     g_wanted = want;
     Log("occlusion: capture %s (%s)", want ? "on" : "off",

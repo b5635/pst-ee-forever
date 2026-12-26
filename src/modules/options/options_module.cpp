@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/options/options_module.h"
 
-#include <windows.h>
-#include <shellapi.h>
 
 #include <algorithm>
 #include <climits>
@@ -31,6 +29,8 @@
 #include "modules/options/options_menu.h"
 #include "modules/options/options_view.h"
 #include "modules/options/ui_atlas.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::options {
 namespace {
@@ -58,13 +58,11 @@ bool Pending(const std::string& id) {
 // The answers to changed recommendations, in the options window's own file: answered in one window counts in both.
 std::string ToolIni() { return std::string(DataDir()) + "\\config_tool.ini"; }
 std::string ToolGet(const char* key) {
-  char buf[2048];
-  GetPrivateProfileStringA("ui", key, "", buf, sizeof buf, ToolIni().c_str());
-  return buf;
+  return plat::ProfileGet(ToolIni(), "ui", key);
 }
 void ToolAdd(const char* key, const std::string& mark) {
   const std::string was = ToolGet(key), now = AddAnswer(was, mark);
-  if (now != was && !WritePrivateProfileStringA("ui", key, now.c_str(), ToolIni().c_str()))
+  if (now != was && !plat::ProfileSet(ToolIni(), "ui", key, now))
     Log("options: config_tool.ini not written, %s is asked again", mark.c_str());
 }
 void RefreshOffers() {
@@ -228,16 +226,15 @@ int __cdecl LuaRows(engine::LuaState* L) {
   return 1;
 }
 
+bool OpenWindow() {
+  const bool ok = plat::StartOptionsWindow();
+  Log("options: options window %s", ok ? "started" : "could not start (pst_forever_config missing?)");
+  return ok;
+}
+
 // PSTF_OptWindow() -> 1 if pst_forever_config.exe started (the full options window, every key).
 int __cdecl LuaWindow(engine::LuaState* L) {
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  std::wstring dir(exe);
-  dir = dir.substr(0, dir.find_last_of(L"\\/"));
-  const std::wstring tool = dir + L"\\pst_forever_config.exe";
-  const auto r = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", tool.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL));
-  Log("options: options window %s", r > 32 ? "started" : "could not start (pst_forever_config.exe missing?)");
-  engine::LuaPushNumber(L, r > 32 ? 1 : 0);
+  engine::LuaPushNumber(L, OpenWindow() ? 1 : 0);
   return 1;
 }
 
@@ -274,33 +271,20 @@ struct Win {
 
 constexpr int kSlotPreview = 0, kSlotAfter = 1, kSlotAtlas = 2;
 
-std::wstring GameDir() {
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  std::wstring dir(exe);
-  return dir.substr(0, dir.find_last_of(L"\\/"));
-}
+std::wstring GameDir() { return plat::GameDir().wstring(); }
 
-size_t CountFiles(const std::wstring& pattern, size_t cap) {
-  WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW(pattern.c_str(), &fd);
-  if (h == INVALID_HANDLE_VALUE) return 0;
-  size_t n = 0;
-  do {
-    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) ++n;
-  } while (n < cap && FindNextFileW(h, &fd));
-  FindClose(h);
-  return n;
+bool AnyFile(const std::wstring& dir, const wchar_t* prefix, const wchar_t* suffix) {
+  return !plat::FileNames(dir, prefix, suffix, 1).empty();
 }
 
 void ProbeNeeds() {
   const std::wstring g = GameDir(), hd = g + L"\\pst_forever\\assets\\hires";
-  w.need[int(Need::Voice)] = CountFiles(g + L"\\override\\VT*.WAV", 5) > 0;
-  w.need[int(Need::HdAreas)] = CountFiles(hd + L"\\*.TIS", 2) > 0;
-  w.need[int(Need::HdSprites)] = CountFiles(hd + L"\\sprites\\*.HDS", 2) > 0;
-  w.need[int(Need::HdEffects)] = CountFiles(hd + L"\\effects\\*.HDS", 2) > 0;
-  w.need[int(Need::HdAnims)] = CountFiles(hd + L"\\anims\\*.HDS", 2) > 0;
-  w.need[int(Need::HdPortraits)] = CountFiles(hd + L"\\portraits\\*", 2) > 0;
+  w.need[int(Need::Voice)] = AnyFile(g + L"\\override", L"VT", L".WAV");
+  w.need[int(Need::HdAreas)] = AnyFile(hd, L"", L".TIS");
+  w.need[int(Need::HdSprites)] = AnyFile(hd + L"\\sprites", L"", L".HDS");
+  w.need[int(Need::HdEffects)] = AnyFile(hd + L"\\effects", L"", L".HDS");
+  w.need[int(Need::HdAnims)] = AnyFile(hd + L"\\anims", L"", L".HDS");
+  w.need[int(Need::HdPortraits)] = AnyFile(hd + L"\\portraits", L"", L"");
   w.need[int(Need::LightingData)] = CountBakedAreas(g + L"\\pst_forever\\assets\\lighting") > 0;
 }
 
@@ -414,7 +398,7 @@ int __cdecl LuaFrame(engine::LuaState* L) {
   in.held = w.held;
   in.wheel = w.wheel;
   w.wheel = 0;
-  in.ms = double(GetTickCount64());
+  in.ms = double(plat::TickMs());
   in.media_ready = w.ready;
   in.media_missing = w.missing;
   w.last = w.view->Build(in, MakeValues());
@@ -453,9 +437,7 @@ int __cdecl LuaFrame(engine::LuaState* L) {
     } else if (a.kind == Action::Close) {
       cmd += "close;";
     } else if (a.kind == Action::Window) {
-      const std::wstring dir = GameDir(), tool = dir + L"\\pst_forever_config.exe";
-      const auto r = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", tool.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL));
-      Log("options: options window %s", r > 32 ? "started" : "could not start (pst_forever_config.exe missing?)");
+      OpenWindow();
     }
   }
   if (refresh) RefreshOffers();
@@ -554,8 +536,8 @@ int __cdecl LuaWin(engine::LuaState* L) {
 int __cdecl LuaRecAnswers(engine::LuaState* L) {
   const std::string a = engine::LuaStringArg(L, 1), t = engine::LuaStringArg(L, 2);
   if (engine::LuaTop(L) >= 2) {
-    WritePrivateProfileStringA("ui", "rec_answered", a.c_str(), ToolIni().c_str());
-    WritePrivateProfileStringA("ui", "rec_told", t.c_str(), ToolIni().c_str());
+    plat::ProfileSet(ToolIni(), "ui", "rec_answered", a);
+    plat::ProfileSet(ToolIni(), "ui", "rec_told", t);
     RefreshOffers();
   }
   const std::string na = ToolGet("rec_answered"), nt = ToolGet("rec_told");

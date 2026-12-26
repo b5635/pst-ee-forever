@@ -358,6 +358,7 @@
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~키 {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine
 

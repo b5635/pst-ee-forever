@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/patch.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstring>
 #include <utility>
@@ -10,6 +8,7 @@
 
 #include "core/log.h"
 #include "core/patch_math.h"
+#include "platform/platform.h"
 
 namespace pstf {
 namespace {
@@ -21,13 +20,7 @@ size_t g_tramp_used = 0;
 uint8_t* AllocTrampoline(size_t n = 16) {
   n = (n + 15) & ~static_cast<size_t>(15);
   if (!g_tramp_page) {
-    // Search downward from just below the image base in 64 KB steps (allocation granularity).
-    for (uint64_t a = sym::kImageBase - 0x10000; a > sym::kImageBase - 0x70000000ull; a -= 0x10000) {
-      g_tramp_page = static_cast<uint8_t*>(VirtualAlloc(reinterpret_cast<void*>(a), 0x1000,
-                                                        MEM_RESERVE | MEM_COMMIT,
-                                                        PAGE_EXECUTE_READWRITE));
-      if (g_tramp_page) break;
-    }
+    g_tramp_page = plat::AllocExecNear(sym::kImageBase, 0x1000);
     if (!g_tramp_page) return nullptr;
   }
   if (g_tramp_used + n > 0x1000) return nullptr;
@@ -44,12 +37,7 @@ bool WriteCode(void* dst, const void* src, size_t n) {
   const uint64_t a = reinterpret_cast<uint64_t>(dst);
   if (a >= sym::kImageBase && a < sym::kImageBase + 0x10000000ull)
     g_writes.emplace_back(static_cast<uint32_t>(a - sym::kImageBase), static_cast<uint32_t>(n));
-  DWORD old;
-  if (!VirtualProtect(dst, n, PAGE_EXECUTE_READWRITE, &old)) return false;
-  std::memcpy(dst, src, n);
-  VirtualProtect(dst, n, old, &old);
-  FlushInstructionCache(GetCurrentProcess(), dst, n);
-  return true;
+  return plat::WriteProtected(dst, src, n);
 }
 
 }  // namespace
@@ -66,6 +54,10 @@ bool PatchCode(const sym::Symbol& s, const uint8_t* bytes, size_t n) {
 }
 
 uint64_t InlineHook(const sym::Symbol& prologue, size_t copy_len, void* detour) {
+#ifdef PSTF_LINUX_GAME
+  copy_len = prologue.hook_len;  // the caller's length counts Torment.exe's instructions
+  if (!copy_len) Log("patch: %s: its first instructions cannot be moved, no hook", prologue.name);
+#endif
   if (copy_len < 5 || copy_len > prologue.len || !CheckSymbol(prologue)) return 0;
   uint8_t* p = Va(prologue.rva);
   uint8_t* tramp = AllocTrampoline(copy_len + kAbsJmpLen);
@@ -94,6 +86,15 @@ ManifestRewrite g_rewrite = nullptr;
 void SetManifestRewrite(ManifestRewrite fn) { g_rewrite = fn; }
 
 bool CheckSymbol(const sym::Symbol& s) {
+  if (!s.len) return true;  // proves something on Windows only (kind `ev` in tools/linux_symbols.tsv): nothing to compare
+  if (s.points_to) {
+    uint64_t to = 0;
+    std::memcpy(&to, Va(s.rva), 8);
+    if (to == sym::kImageBase + s.points_to) return true;
+    Log("manifest: %s points at %llX, not at the engine's own function (%s)", s.name, static_cast<unsigned long long>(to),
+        s.evidence);
+    return false;
+  }
   if (BytesEqual(Va(s.rva), s.bytes, s.len)) return true;
   uint8_t want[128];
   if (g_rewrite && s.len <= sizeof want) {
@@ -108,20 +109,32 @@ bool CheckSymbol(const sym::Symbol& s) {
     if (std::find(told.begin(), told.end(), s.rva) == told.end()) {
       told.push_back(s.rva);
       if (Va(s.rva)[at] == 0xFF) std::memcpy(&to, reinterpret_cast<const void*>(to), 8);  // through a pointer
-      HMODULE mod = nullptr;
-      char path[MAX_PATH] = "";
-      if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                             reinterpret_cast<const char*>(to), &mod))
-        GetModuleFileNameA(mod, path, MAX_PATH);
-      const char* name = std::strrchr(path, '\\');
+      uint64_t mod = 0;
+      const std::string name = plat::ModuleAt(to, &mod);
       Log("manifest: %s has a jump at +%d to %s+%llX (another mod's hook); calling through it", s.name, at,
-          name ? name + 1 : "allocated code", static_cast<unsigned long long>(to - reinterpret_cast<uint64_t>(mod)));
+          name.empty() ? "allocated code" : name.c_str(), static_cast<unsigned long long>(to - mod));
     }
     return true;
   }
   Log("manifest: %s at %llX: bytes differ from the manifest (%s)", s.name,
       static_cast<unsigned long long>(sym::kImageBase + s.rva), s.evidence);
   return false;
+}
+
+bool CheckAll(std::initializer_list<uint32_t> rvas) {
+  for (uint32_t rva : rvas) {
+    bool listed = false;
+    for (const auto& s : sym::kAll) {
+      if (s.rva != rva) continue;
+      listed = true;
+      if (!CheckSymbol(s)) return false;
+    }
+    if (!listed) {
+      Log("manifest: nothing listed at %X", rva);
+      return false;
+    }
+  }
+  return true;
 }
 
 namespace {

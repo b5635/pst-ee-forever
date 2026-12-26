@@ -7,7 +7,8 @@
 --     the 10th leaves, member 7 joins again: the order closes the gap, the fixed slot is reused;
 --   * party-wide item actions reach the last members (PartyHasItem, TakePartyItem); triggers NumInParty*, InParty,
 --     InPartySlot see slots 6 to 8; the game quick-saves with 9 (party8_load.lua loads it).
--- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\party8.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8: ok|TEST FAIL' -Close -Timeout 200
+-- Run: tools\with_ini.ps1 -Set 'party.size=9' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\party8.lua
+--      -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'party8: ok|TEST FAIL' -Close -Timeout 200 }
 local comp = { {"MORTE","Morte"}, {"ANNAH","Annah"}, {"DAKKON","Dakkon"}, {"GRACE","Grace"},
                {"NORDOM","Nordom"}, {"IGNUS","Ignus"}, {"VHAIL","Vhail"}, {"MORTEF","MorteF"} }
 local f = 0

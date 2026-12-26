@@ -31,16 +31,21 @@ inline bool FromSpellCode(uint64_t ret, uint64_t lo, uint64_t hi) { return ret >
 // and a white square for the lightning. Windows code range of each spell's AIUpdate.
 struct PaintedScene {
   const char* spell;
-  uint64_t lo, hi;
+  uint64_t lo, hi;  // from the start of the game's image
+  bool wide = false;  // a picture 640 px wide that must fill the screen
 };
 inline constexpr PaintedScene kPaintedScenes[] = {
-    {"Mechanus Cannon", 0x140261040ull, 0x140261700ull},   {"Abyssal Fury", 0x140265960ull, 0x140267150ull},
-    {"Celestial Host", 0x140268EA0ull, 0x14026C750ull},    {"Deathbolt", 0x14026EA20ull, 0x140270A90ull},
-    {"Stygian Ice Storm", 0x140277C70ull, 0x1402783F0ull},
+#ifdef PSTF_LINUX_GAME
+    {"Mechanus Cannon", 0x2D56B0, 0x2D5F93}, {"Abyssal Fury", 0x2E2800, 0x2E449B}, {"Celestial Host", 0x302B20, 0x30621E},
+    {"Deathbolt", 0x309E20, 0x30B4C5},       {"Stygian Ice Storm", 0x301C30, 0x302559, true},
+#else
+    {"Mechanus Cannon", 0x261040, 0x261700}, {"Abyssal Fury", 0x265960, 0x267150}, {"Celestial Host", 0x268EA0, 0x26C750},
+    {"Deathbolt", 0x26EA20, 0x270A90},       {"Stygian Ice Storm", 0x277C70, 0x2783F0, true},
+#endif
 };
-inline const PaintedScene* FindPaintedScene(uint64_t ret) {
+inline const PaintedScene* FindPaintedScene(uint64_t ret, uint64_t image = 0x140000000ull) {
   for (const PaintedScene& s : kPaintedScenes)
-    if (FromSpellCode(ret, s.lo, s.hi)) return &s;
+    if (FromSpellCode(ret, image + s.lo, image + s.hi)) return &s;
   return nullptr;
 }
 
@@ -52,7 +57,7 @@ inline bool SkipZoom(bool no_zoom, bool from_spell, bool painted, float zoom) {
 // Stygian Ice Storm asks for 0.5 whatever the screen; its sheet of ice is 640 px wide, so on a wide one black strips stay at the
 // sides. `max_in` = the zoom that shows 640 px.
 inline float FitZoom(const PaintedScene* s, float zoom, float max_in) {
-  return s && s->lo == 0x140277C70ull && zoom == 0.5f && max_in > 0 ? std::min(zoom, max_in) : zoom;
+  return s && s->wide && zoom == 0.5f && max_in > 0 ? std::min(zoom, max_in) : zoom;
 }
 
 // One drawn frame of the way back to the player's zoom: half a zoom unit a second, so no jump; ends exactly there.

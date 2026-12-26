@@ -19,6 +19,8 @@ function pstfDlgTest()
   elseif step == 2 and now - ts > 3000 then
     local n = PSTF_FloaterOwners()
     if n > 0 then done('floater_owner: ok, ' .. n .. ' draws in ' .. PSTF_AreaRes())
+    -- The Linux engine asks "is there an owner at all?" itself (lin 5AE46C) and never had the crash.
+    elseif not string.match(PSTF_ScratchQuad(), 'base=14601AEC0') then done('floater_owner: ok, no owner to look up in ' .. PSTF_AreaRes())
     else done('TEST FAIL: the line was not drawn past the creature check') end
   end
 end

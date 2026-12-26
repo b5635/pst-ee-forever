@@ -28,6 +28,21 @@ const sym::Symbol* Find(uint32_t rva) {
   return nullptr;
 }
 
+// nameToItem[name] of the engine's Lua state: the menu item with that name.
+uint8_t* FindItem(const char* name) {
+#ifdef PSTF_LINUX_GAME  // the same five Lua calls the Windows function makes
+  auto* L = *reinterpret_cast<LuaState* const volatile*>(sym::kVaGLua);
+  reinterpret_cast<void (*)(LuaState*, const char*)>(Va(sym::kRvaUiFindItem))(L, "nameToItem");
+  LuaPushString(L, name);
+  reinterpret_cast<void (*)(LuaState*, int)>(Va(sym::kRvaLuaGetTable))(L, -2);
+  auto* item = reinterpret_cast<uint8_t* (*)(LuaState*, int)>(Va(sym::kRvaLuaToUserdata))(L, -1);
+  reinterpret_cast<void (*)(LuaState*, int)>(Va(sym::kRvaLuaSetTop))(L, -3);
+  return item;
+#else
+  return reinterpret_cast<uint8_t*(__fastcall*)(const char*)>(Va(sym::kRvaUiFindItem))(name);
+#endif
+}
+
 }  // namespace
 
 bool InstallClickThrough() {
@@ -63,7 +78,7 @@ bool MoveUiItemAvailable() {
 
 bool MoveUiItem(const char* name, int x, int y, int w, int h) {
   if (!MoveUiItemAvailable()) return false;
-  uint8_t* item = reinterpret_cast<uint8_t*(__fastcall*)(const char*)>(Va(sym::kRvaUiFindItem))(name);
+  uint8_t* item = FindItem(name);
   if (!item) return false;
   auto at = [item](uint32_t off) -> int32_t& { return *reinterpret_cast<int32_t*>(item + off); };
   const int dx = x - at(sym::kOffUiItemX), dy = y - at(sym::kOffUiItemY);

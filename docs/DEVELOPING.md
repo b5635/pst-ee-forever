@@ -90,12 +90,22 @@ python -m pytest tests/tools -q
 
 [ARCHITECTURE.md](ARCHITECTURE.md) section 2 explains the pipeline.
 
+## 5. The native Linux game (optional)
+
+```bash
+cmake -S . -B build-linux && cmake --build build-linux -j
+build-linux/pstf_tests && build-linux/pstf_linux_tests
+python3 -m pytest tests/tools/test_linux_library.py tests/tools/test_linux_symbols.py -q
+```
+
+Needs g++ and CMake, no game files. Installing and starting it: [LINUX_PORT.md](LINUX_PORT.md).
+
 ## Making a change
 
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) and the section of [CLAUDE.md](../CLAUDE.md) for the feature: it lists
   the tests and probes. Parts of that file describe the maintainer's machine and habits.
 - Every change gets a test at the cheapest layer that can catch it: unit, then static, then in-game.
-- Every hook goes through `src/engine/symbols.h` with expected bytes; on a mismatch the module turns itself off.
+- Every hook goes through `src/engine/symbols.h` (Linux: `tools/linux_symbols.tsv`) with expected bytes; on a mismatch the module turns itself off.
 - Every new feature gets an ini toggle. With all toggles off the game behaves like vanilla.
 - Options show up in two places: the options window (`pst_forever_config.exe`) and the in-game panel. Both read
   `src/core/options_catalog.*`, so add the ini key and its row there once. If the setting can change while the game

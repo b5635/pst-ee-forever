@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/mp/mp_module.h"
 
-#include <windows.h>
-#include <shlobj.h>
-
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -21,6 +18,7 @@
 #include "engine/regions.h"
 #include "engine/story_travel.h"
 #include "engine/symbols.h"
+#include "engine/engine_fixes.h"
 #include "engine/weapon_glow.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/mp/lobby_rows.h"
@@ -28,9 +26,15 @@
 #include "modules/mp/mp_home.h"
 #include "modules/mp/mp_hud.h"
 #include "modules/mp/mp_menu.h"
+#ifdef PSTF_LINUX_GAME
+#include "linux/mp_fixes_linux.h"
+#else
 #include "modules/mp/mp_patches.h"
+#endif
 #include "modules/mp/story_rules.h"
 #include "modules/net/net_bus.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::mp {
 namespace {
@@ -45,12 +49,14 @@ const sym::Symbol* Find(uint32_t rva) {
   return nullptr;
 }
 
+#ifndef PSTF_LINUX_GAME
 bool AllZero(uint32_t rva, size_t n) {
   const uint8_t* p = Va(rva);
   for (size_t i = 0; i < n; ++i)
     if (p[i] != 0) return false;
   return true;
 }
+#endif
 
 // Looking into a container stops the world of that PC alone: its creatures stand still for everybody while the other
 // PCs play on. With other players in the game the world goes on for all.
@@ -62,6 +68,7 @@ void __fastcall ContainerStopTime(void* timer) {
   if (++g_kept_going <= 5) Log("mp: a container opened, the world goes on");
 }
 
+#ifndef PSTF_LINUX_GAME
 // A whole-function rewrite: the manifest head checked, then `n` bytes written.
 bool Rewrite(uint32_t rva, const uint8_t* bytes, size_t n, const char* what) {
   const sym::Symbol* s = Find(rva);
@@ -97,14 +104,24 @@ bool SiteAndCave(uint32_t site, const uint8_t* site_new, size_t site_n, uint32_t
   return true;
 }
 
+int InstallEngineFixes() {
+  int ok = 0;
+  ok += Rewrite(sym::kRvaMpResrefCompare, kMpResrefCompareNew, sizeof(kMpResrefCompareNew), "resref compare (NULL-safe)");
+  ok += Rewrite(sym::kRvaMpResrefCopy, kMpResrefCopyNew, sizeof(kMpResrefCopyNew), "resref copy (NULL-safe)");
+  ok += SiteAndCave(sym::kRvaMpAnimColorsSite, kMpAnimColorsSiteNew, sizeof(kMpAnimColorsSiteNew), sym::kRvaMpCaveColors,
+                    kMpAnimColorsCave, sizeof(kMpAnimColorsCave), "animation colours on rebuild");
+  ok += SiteAndCave(sym::kRvaMpBarkQueue, kMpBarkQueueNew, sizeof(kMpBarkQueueNew), sym::kRvaMpCaveBark, kMpBarkCave,
+                    sizeof(kMpBarkCave), "chat barks at once");
+  return ok;
+}
+#endif
+
 std::wstring GameDir() {
-  wchar_t exe[MAX_PATH] = {};
-  const std::wstring p(exe, GetModuleFileNameW(nullptr, exe, MAX_PATH));
-  return p.substr(0, p.find_last_of(L'\\'));
+  return plat::GameDir().wstring();
 }
 
 bool ReadAll(const std::wstring& path, std::string* out) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(plat::Local(path), std::ios::binary);
   if (!f) return false;
   std::ostringstream ss;
   ss << f.rdbuf();
@@ -117,18 +134,15 @@ void MakeSaveFolder() {
   std::string lua;
   ReadAll(GameDir() + L"\\engine.lua", &lua);
   const std::string name = EngineName(lua);
-  wchar_t* docs = nullptr;
-  std::wstring home;
-  if (!name.empty() && SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &docs)))
-    home = std::wstring(docs) + L"\\" + std::wstring(name.begin(), name.end());
-  CoTaskMemFree(docs);
+  const std::filesystem::path home = name.empty() ? std::filesystem::path() : plat::UserDir(name);
   if (home.empty()) {
     Log("mp: no user folder (engine.lua's engine_name): mpsave\\default not made, a joining player may fail to load");
     return;
   }
-  const int r = SHCreateDirectoryExW(nullptr, (home + L"\\mpsave\\default").c_str(), nullptr);
-  const bool there = r == ERROR_ALREADY_EXISTS || r == ERROR_FILE_EXISTS;
-  Log("mp: %s\\mpsave\\default %s", name.c_str(), r == ERROR_SUCCESS ? "made" : there ? "is there" : "could not be made");
+  const std::filesystem::path folder = home / "mpsave" / "default";
+  const bool there = plat::Exists(folder);
+  if (!there) plat::MakeDirs(folder);
+  Log("mp: %s\\mpsave\\default %s", name.c_str(), there ? "is there" : plat::Exists(folder) ? "made" : "could not be made");
 }
 
 std::string Transform(const std::string& ui) {
@@ -154,6 +168,18 @@ int __cdecl LuaWeaponGlow(engine::LuaState* L) {
   uint64_t n = 0;
   engine::WeaponGlow(static_cast<int>(engine::LuaNumberArg(L, 1, -1)), &on, &n);
   engine::LuaPushString(L, ("on=" + std::to_string(on ? 1 : 0) + " lit=" + std::to_string(n)).c_str());
+  return 1;
+}
+
+// PSTF_ActionSounds([on[, id, count, frame]]) -> "on=1 caught=N": the unset number of action sounds of a new body (engine/engine_fixes.h);
+// with an id = a leftover number put there, for the test.
+int __cdecl LuaActionSounds(engine::LuaState* L) {
+  const auto arg = [L](int i, int none) { return static_cast<int>(engine::LuaNumberArg(L, i, none)); };
+  bool on = false;
+  uint64_t n = 0;
+  engine::ActionSoundFix(arg(1, -1), &on, &n);
+  const bool spoiled = arg(2, 0) != 0 && engine::SpoilActionSounds(arg(2, 0), arg(3, 0), arg(4, 0));
+  engine::LuaPushString(L, ("on=" + std::to_string(on ? 1 : 0) + " caught=" + std::to_string(n) + (spoiled ? " spoiled" : "")).c_str());
   return 1;
 }
 
@@ -190,7 +216,7 @@ void StoryTick(uint64_t) {
   }
   if (!engine::StoryTravel().on) return;
   static uint64_t last = 0;
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   if (now - last < 66) return;  // about one world tick
   last = now;
   if (!g_tell.empty()) {  // one at a time: of several C:Eval in one tick only the first is run
@@ -244,15 +270,12 @@ bool InstallMultiplayer(const IniMap& ini) {
     return false;
   }
   if (!engine::BigParty()) Log("mp: the party has six slots here: a host with a bigger party cannot be joined");
-  int ok = 0;
-  ok += Rewrite(sym::kRvaMpResrefCompare, kMpResrefCompareNew, sizeof(kMpResrefCompareNew), "resref compare (NULL-safe)");
-  ok += Rewrite(sym::kRvaMpResrefCopy, kMpResrefCopyNew, sizeof(kMpResrefCopyNew), "resref copy (NULL-safe)");
-  ok += SiteAndCave(sym::kRvaMpAnimColorsSite, kMpAnimColorsSiteNew, sizeof(kMpAnimColorsSiteNew), sym::kRvaMpCaveColors,
-                    kMpAnimColorsCave, sizeof(kMpAnimColorsCave), "animation colours on rebuild");
-  ok += SiteAndCave(sym::kRvaMpBarkQueue, kMpBarkQueueNew, sizeof(kMpBarkQueueNew), sym::kRvaMpCaveBark, kMpBarkCave,
-                    sizeof(kMpBarkCave), "chat barks at once");
+  const int ok = InstallEngineFixes();
   Log("mp: %d of 4 engine fixes in (the area-change guard is engine/floater_owner)", ok);
   engine::InstallWeaponGlow();
+  engine::InstallLinuxFixes();
+  engine::InstallActionSoundFix();
+  dev::AddLuaFunction("PSTF_ActionSounds", &LuaActionSounds);
   if (const sym::Symbol* s = Find(sym::kRvaContainerStopTime); s && CheckSymbol(*s))
     g_stop_time = reinterpret_cast<StopTimeFn>(RedirectCall(*s, reinterpret_cast<void*>(&ContainerStopTime)));
   Log("mp: opening a container %s", g_stop_time ? "no longer stops the world of one player" : "stops the world as before (the bytes differ)");

@@ -26,6 +26,9 @@ uint8_t __fastcall OwnerDetour(int32_t id, uint64_t* out) {
 }  // namespace
 
 bool InstallFloaterOwnerFix() {
+#ifdef PSTF_LINUX_GAME
+  return false;  // CFloatMessage::Render asks for an owner id of -1 itself there (lin 5AE46C): the crash cannot happen
+#endif
   if (g_get_share) return true;
   for (const auto& s : sym::kAll) {
     if (s.rva != sym::kRvaFloatMsgOwnerCall) continue;

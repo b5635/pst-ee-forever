@@ -86,6 +86,7 @@ end
 function pstfTestTick()
 	frames = frames + 1
 	if frames == 3 then
+		PSTF_SharedTurns(0)  -- one turn at a time: this test follows a single creature's
 		tno, grace = PSTF_PartyId(0), PSTF_PartyId(slotOf('Grace'))
 		if not grace or grace == -1 then return fail('no Grace: use the all-spells save (000000990)') end
 		-- cleric level 5: Prayer lasts 25 s (5 rounds); Blessing and Curse do not depend on it
@@ -100,6 +101,12 @@ function pstfTestTick()
 		track('Curse', foe, 'SPPR103', 6, {stat = 151, sign = -1, spare = grace, exact = {{151, -1}}})
 	end
 	-- ChangeStat is queued: it must run before the fight (a turn start clears a party member's queue)
+	if frames == 6 then
+		rig(foe)  -- before it is hostile: a creature in a fight runs its queue only in its own turn
+		-- in the Nameless One's sight, whoever has the first turn: NearestEnemyOf finds nobody else
+		local x, y = PSTF_SpritePos(tno, 1)
+		PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', x + 110, y + 15), 0)
+	end
 	if frames == 30 then
 		if stat(grace, 34) ~= 5 then return fail('Grace level ' .. stat(grace, 34) .. ', want 5') end
 		PSTF_MakeEnemy(foe)

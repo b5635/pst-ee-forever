@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/die_draw.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <cmath>
 #include <cstdio>
@@ -161,7 +161,7 @@ unsigned Compile(unsigned type, const char* src) {
 }
 
 bool LoadAtlas(std::vector<uint8_t>* rgba) {
-  FILE* f = _wfopen(g_atlas_path.c_str(), L"rb");
+  FILE* f = plat::OpenRead(g_atlas_path);
   if (!f) {
     g_why = "atlas missing";
     return false;
@@ -214,9 +214,7 @@ bool SetUp() {
     g_why = "engine runs without shaders";
     return false;
   }
-  if (HMODULE gl = GetModuleHandleW(L"opengl32.dll"))
-    if (auto wgl = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(gl, "wglGetProcAddress")))
-      g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(wgl("glGenerateMipmap"));
+  g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(plat::GlProc("glGenerateMipmap"));
   std::vector<uint8_t> rgba;
   if (!LoadAtlas(&rgba)) return false;
   const unsigned v = Compile(kVertexShader, kVs), f = Compile(kFragmentShader, kFs);

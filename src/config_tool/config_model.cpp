@@ -10,6 +10,7 @@
 
 #include "core/ini.h"
 #include "core/lua_locate.h"
+#include "platform/files.h"
 
 namespace cfg {
 
@@ -47,7 +48,7 @@ std::string U8(std::wstring_view w) {
   return s;
 }
 bool ReadText(const std::wstring& path, std::string* out) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(pstf::plat::Local(path), std::ios::binary);
   if (!f) return false;
   std::stringstream ss;
   ss << f.rdbuf();
@@ -57,7 +58,7 @@ bool ReadText(const std::wstring& path, std::string* out) {
 bool WriteFileAtomic(const std::wstring& path, const std::string& text) {
   const std::wstring tmp = path + L".tmp";
   {
-    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+    std::ofstream f(pstf::plat::Local(tmp), std::ios::binary | std::ios::trunc);
     if (!f) return false;
     f.write(text.data(), static_cast<std::streamsize>(text.size()));
     if (!f) return false;
@@ -100,6 +101,9 @@ std::wstring FindBaldurLua() {
   in.env_override = Env(L"PSTF_BALDUR_LUA");
   in.saved = W(UiGet("baldur_lua", ""));
   in.game_dir = g_game;
+#ifndef _WIN32
+  in.native = true;
+#endif
   HMODULE nt = GetModuleHandleW(L"ntdll.dll");
   in.wine = nt && GetProcAddress(nt, "wine_get_version");
   if (in.wine) {
@@ -132,7 +136,11 @@ std::wstring FindBaldurLua() {
 }
 
 bool UseBaldurLua(const std::wstring& path) {
+#ifdef _WIN32
   const std::wstring p = pstf::LuaFileFromPick(path);
+#else
+  const std::wstring p = pstf::LuaFileFromPick(path, true);
+#endif
   std::string text;
   if (p.empty() || !ReadText(p, &text)) return false;
   UiSet("baldur_lua", U8(p).c_str());
@@ -154,7 +162,7 @@ bool GameRunning() {
   PROCESSENTRY32W pe{sizeof(pe)};
   bool found = false;
   for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
-    found = _wcsicmp(pe.szExeFile, L"Torment.exe") == 0;
+    found = _wcsicmp(pe.szExeFile, kGameExe) == 0;
   CloseHandle(snap);
   return found;
 }
@@ -315,7 +323,7 @@ std::string g_inst_time;
 
 static std::string ExeStamp() {  // size and write time: when this changes the cache is stale
   WIN32_FILE_ATTRIBUTE_DATA d{};
-  if (!GetFileAttributesExW((g_game + L"\\Torment.exe").c_str(), GetFileExInfoStandard, &d)) return "";
+  if (!GetFileAttributesExW((g_game + L"\\" + kGameExe).c_str(), GetFileExInfoStandard, &d)) return "";
   return std::to_string((static_cast<unsigned long long>(d.nFileSizeHigh) << 32) | d.nFileSizeLow) + "/" +
          std::to_string((static_cast<unsigned long long>(d.ftLastWriteTime.dwHighDateTime) << 32) | d.ftLastWriteTime.dwLowDateTime);
 }
@@ -353,7 +361,7 @@ bool ProbeFiles() {
 
 void ProbeInstall(bool force) {
   if (force || !LoadExeCache()) {
-    const std::wstring exe = g_game + L"\\Torment.exe";
+    const std::wstring exe = g_game + L"\\" + kGameExe;
     g_inst.exe = ClassifyExe(Sha256File(exe.c_str()), PeMachine(exe.c_str()));
     SaveExeCache();
   }

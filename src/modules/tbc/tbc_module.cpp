@@ -21,9 +21,6 @@
 #include "modules/net/net_bus.h"
 #include "modules/tbc/turn_sync.h"
 
-#include <windows.h>
-#include <mmsystem.h>
-#include <share.h>
 
 #include <algorithm>
 #include <chrono>
@@ -93,6 +90,8 @@
 #include "modules/tbc/turn_control.h"
 #include "modules/tbc/ui_layout.h"
 #include "core/text_en.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::tbc {
 namespace {
@@ -233,7 +232,7 @@ struct State : Turn {
   uint64_t area = 0;              // party area identity (compare only)
   uint32_t round_ticks = kRoundTicksPst;
   Radii radii;
-  int end_turn_vk = VK_END;
+  int end_turn_vk = plat::kVkEnd;
   bool key_down = false;
   bool auto_party = false;        // party turns: attack nearest enemy, end when idle
   bool turn_lock = true;          // [tbc] turn_lock
@@ -264,7 +263,7 @@ struct State : Turn {
   // [tbc] turn_based: the player's choice, switched in play by the HUD button or mode_key (0 = real time with pause:
   // no fight starts, everything else of the module stays). Saved to the ini so it lasts.
   bool turn_based = true;
-  int mode_vk = VK_HOME;             // [tbc] mode_key (0 = none)
+  int mode_vk = plat::kVkHome;             // [tbc] mode_key (0 = none)
   // Multiplayer (tbc_net.inl): the host's order, what we last told the others, what they told us.
   struct Net {
     bool have = false;               // guest: a snapshot arrived
@@ -480,7 +479,7 @@ struct State : Turn {
   std::map<int32_t, PronePose> poses;  // knocked down: lying / getting up (die cycle, backwards to rise)
   std::map<int32_t, GuardPose> guards; // blocking and swung at: its own swing held half way (SpriteUpdate)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
-  // Maneuver visuals in the world overlay (GetTickCount ms): dust and smoke puffs (ground_fx.h), the block's shell
+  // Maneuver visuals in the world overlay (Ticks32 ms): dust and smoke puffs (ground_fx.h), the block's shell
   // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped).
   enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
@@ -758,14 +757,13 @@ void StopKeepingScript(int32_t id, const char* why);
 void CLog(const char* kind, const std::string& text) {
   if (g.clog_path.empty()) return;
   if (!g.clog) {
-    g.clog = _fsopen(g.clog_path.c_str(), "a", _SH_DENYWR);  // readable while the game runs
+    g.clog = plat::OpenLogFile(g.clog_path, true);
     if (!g.clog) return;
   }
-  SYSTEMTIME t;
-  GetLocalTime(&t);
+  const plat::ClockTime t = plat::LocalClock();
   const uint32_t round = g.dir ? g.dir->Round() : 0;
   const uint32_t into = g.current != -1 && g.last_time >= g.turn_w0 ? g.last_time - g.turn_w0 : 0;
-  const std::string line = CombatLogLine(t.wHour, t.wMinute, t.wSecond, t.wMilliseconds, g.last_time, round, into, kind, text);
+  const std::string line = CombatLogLine(t.hour, t.minute, t.second, t.ms, g.last_time, round, into, kind, text);
   std::fputs(line.c_str(), g.clog);
   std::fputc('\n', g.clog);
   std::fflush(g.clog);
@@ -1035,7 +1033,7 @@ constexpr const char* kModeButton = "the HUD button";  // PSTF_CombatMode's `who
 void ModeSound(bool on) {
   if (g.sound_dir.empty()) return;
   const std::wstring f = g.sound_dir + (on ? L"turn_based_enter.wav" : L"turn_based_exit.wav");
-  const BOOL ok = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+  const bool ok = plat::PlayWav(plat::Local(f));
   ++g.mode_sounds;
   Log("tbc: combat mode sound %s (%s)", on ? "turn_based_enter.wav" : "turn_based_exit.wav", ok ? "playing" : "not played");
 }
@@ -1129,7 +1127,7 @@ void StartFight(const std::vector<Seen>& join, uint32_t now) {
     RegisterNames(ids);  // the swarm kinds are names
   }
   for (const auto& s : join) who.push_back(ToRecruit(s));
-  g.dir = std::make_unique<Director>(GetTickCount() | 1u, g.round_ticks);
+  g.dir = std::make_unique<Director>(plat::Ticks32() | 1u, g.round_ticks);
   g.stalemate = Stalemate{};
   ApplySwarmRule();
   g.dir->Start(who, now);
@@ -1497,7 +1495,7 @@ void PanToActing() {
   if (!g.camera || !engine::ViewCenter(&cx, &cy) || !ActingCentre(&x, &y, &walking)) return;
   g.cam_from = {cx, cy};
   g.cam_to = {x, y};
-  g.cam_t0 = GetTickCount() | 1u;
+  g.cam_t0 = plat::Ticks32() | 1u;
 }
 
 // The engine's confusion die in a fight (round_rules.h ConfusionRollDue). Called inside HookProcessAI: `g` is its turn.
@@ -1560,7 +1558,7 @@ void BeginTurn(int32_t next) {
   static_cast<Turn&>(g) = Turn{};
   g.current = next;
   g.turn_w0 = g.last_time;
-  g.turn_ms = GetTickCount();
+  g.turn_ms = plat::Ticks32();
   g.follow = false;
   if (!net::Mine(next)) return BeginRemoteTurn(next);
   g.knives.CasterTurn(next);  // its missed Ice Knives have lain for their round
@@ -1824,11 +1822,7 @@ void CheckLostTurn(uint32_t dt) {
   CLog("TURN", Name(g.current) + " cannot act (state " + std::to_string(static_cast<long long>(state)) + "): turn lost");
 }
 
-bool OurWindowFocused() {
-  DWORD pid = 0;
-  GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-  return pid == GetCurrentProcessId();
-}
+using plat::OurWindowFocused;
 
 // The preview search: cells from the creature at `from` to world point `to`, on the engine's own walk
 // costs (A* in path_preview.h). Empty when unreachable.
@@ -1977,7 +1971,7 @@ void DrawPathFloor() {
   const float kPathGold[3] = {1.0f, 0.70f - 0.24f * night, 0.30f - 0.12f * night};
   const float kPathRed[3] = {0.90f + 0.10f * night, 0.15f - 0.13f * night, 0.09f - 0.05f * night};
   const float kPathAim[3] = {0.80f, 0.74f - 0.10f * night, 0.62f - 0.06f * night};
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (!g.line_t0) g.line_t0 = ms | 1u;
   const float ease = shown * std::min(1.0f, static_cast<float>(ms - g.line_t0) / 140.0f);
   const float t = static_cast<float>(ms % 3600000u) / 1000.0f;
@@ -2070,7 +2064,7 @@ const CtLine* CtAdd(int32_t id, CtKind kind, CtSeg seg) {
   int wx = o.x, wy = o.y;
   engine::InterpDrawPos(id, &wx, &wy);
   const int hgt = engine::SpriteTextHeight(id);
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   for (const CtLine& l : g.ct.Lines())  // a creature that left the area starts a new stack where it is now
     if (l.id == id && g.ct_area[id] != o.area) {
       g.ct.Clear();
@@ -2089,23 +2083,14 @@ void FloatText(int32_t id, const std::string& text, uint32_t ms) {
     if (text.compare(0, 11, "Initiative:") != 0) Log("tbc: text over %s: %s", Who(id).c_str(), text.c_str());
     return;
   }
-  g.floats.push_back({id, text, GetTickCount() + ms});
+  g.floats.push_back({id, text, plat::Ticks32() + ms});
 }
 void SayOver(int32_t id, const std::string& text, uint32_t ms) {
   SendText(id, CtKind::Text, {text, kCtWhite});
   FloatText(id, text, ms);
 }
 // --- initiative dice (init_dice.h) -----------------------------------------------------------------
-double NowMs() {
-  static LARGE_INTEGER f = [] {
-    LARGE_INTEGER q;
-    QueryPerformanceFrequency(&q);
-    return q;
-  }();
-  LARGE_INTEGER c;
-  QueryPerformanceCounter(&c);
-  return double(c.QuadPart) * 1000.0 / double(f.QuadPart);
-}
+using plat::NowMs;
 // A die for each of `ids` (up to kInitDiceMax), thrown at the next drawn frame; the rest, or everyone while dice are
 // still out or with the option off, get "Initiative: N" over them as before.
 void ThrowInitiative(const std::vector<int32_t>& ids, bool banner) {
@@ -2139,7 +2124,7 @@ void ThrowInitiative(const std::vector<int32_t>& ids, bool banner) {
 // throw simulated, the sounds picked.
 void StartInitThrow(double sw, double sh) {
   const double r = InitDieRadius(sh);
-  const uint32_t rs = GetTickCount() | 1u;
+  const uint32_t rs = plat::Ticks32() | 1u;
   // scattered over the screen as in the clip, clear of the banner, the portrait column and the bottom bar
   const std::vector<InitRect> avoid = {{sw / 2 - 250, sh * 0.24 - 40, sw / 2 + 250, sh * 0.24 + 40},
                                        {0, 0, 64, sh}, {0, sh * 0.86, sw, sh}};
@@ -2182,7 +2167,7 @@ void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   engine::SpriteInfo o;
   const int ax = x, ay = y;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
-  g.fx.push_back({kind, id, x, y, GetTickCount(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
+  g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
 }
 // An effect left on the ground where the creature is now drawn (it does not follow it).
@@ -2315,7 +2300,7 @@ uint8_t __cdecl MeleeOutcome(int32_t attacker, int32_t target, bool hit, int rol
       g.trip_pace.Resolved();  // the rest of the swing plays quicker
       if (!hit) {
         SayOver(target, TakedownText(TakedownLabel(k), TakedownResult::Missed));
-        g.ct_no_miss[target] = GetTickCount();
+        g.ct_no_miss[target] = plat::Ticks32();
         CLog("MOVE", Name(attacker) + " " + TakedownName(k) + " misses " + Name(target));
         return 0;
       }
@@ -2587,13 +2572,7 @@ void MopFinish(const char* why) {
 bool BumpGuard(int32_t id) { return g.running && g.no_push && Contains(g.in, id); }
 
 void ManeuverTurnStart(int32_t id) {
-  static const int trace = [] {
-    char* v = nullptr;
-    size_t n = 0;
-    const int t = _dupenv_s(&v, &n, "PSTF_AOO_TRACE") == 0 && v ? std::atoi(v) : 0;
-    free(v);
-    return t;
-  }();
+  static const int trace = std::atoi(plat::EnvVar("PSTF_AOO_TRACE").c_str());
   g.aoo_trace = trace;
   g.aoo_trace_react = trace ? 80 : 0;
   g.aoo_was_in.clear();
@@ -3605,7 +3584,7 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
 void RunDust(int32_t cur, double moved) {
   const auto it = g.stance.find(cur);
   if (it == g.stance.end() || moved <= 0 || !(it->second.ran || it->second.withdrawn)) return;
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   if (now - g.dust_t < (it->second.ran ? 110u : 170u)) return;
   g.dust_t = now;
   AddFxAtFeet(it->second.ran ? State::FxKind::RunTrail : State::FxKind::SmokeTrail, cur,
@@ -3657,7 +3636,7 @@ bool FxPos(const State::Fx& f, int* x, int* y) {
 }
 void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
   if (g.fx.empty() || engine::SceneShown(engine::WorldPassArea()) < 0.04f) return;
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   std::vector<Puff> puffs;
   std::vector<engine::SoftPuff> soft;
   for (const auto& f : g.fx) {
@@ -3686,7 +3665,7 @@ void DrawGlows(const std::vector<Glow>& glows) {
                             Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
 }
 void DrawManeuverFx() {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 2000; }), g.fx.end());
   std::vector<Glow> glows;
   for (auto& f : g.fx) {
@@ -3752,13 +3731,13 @@ std::string ManeuverLua() {
 void PlayResultSound(bool good) {
   if (g.sound_dir.empty()) return;
   const std::wstring f = g.sound_dir + (good ? L"save_success.wav" : L"save_failed.wav");
-  const BOOL ok = PlaySoundW(f.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+  const bool ok = plat::PlayWav(plat::Local(f));
   Log("tbc: save sound %s (%s)", good ? "success" : "failed", ok ? "playing" : "not played");
 }
 
 // A save shown over the creature that rolled (save_banner.h); the sound plays at once.
 void AddSaveBanner(const engine::RollEvent& e) {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const std::string text = SaveBannerText(e.success, e.total, e.save_type);
   for (auto& b : g.banners)
     if (b.id == e.actor && SaveBannerSameRoll(now - b.t0, b.text == text)) return;  // another effect of the same spell
@@ -3787,7 +3766,7 @@ void AddSaveBanner(const engine::RollEvent& e) {
 // Every tick: the verdict sound (once per tick, the newest verdict wins) and expired banners.
 void SaveBannerTick() {
   if (g.banners.empty()) return;
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   int sound = -1;
   for (auto& b : g.banners)
     if (!b.sounded && SaveSoundDue(now - b.t0, g.save_sound_ms)) {
@@ -3839,7 +3818,7 @@ bool OnFloater(const engine::FloaterInfo& f) {
     bool cast = false;
     const std::string t = CleanFloaterText(f.text, &cast);
     if (!t.empty()) SendText(id, CtKind::Text, {t, kCtWhite});
-    if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, GetTickCount()};
+    if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, plat::Ticks32()};
   }
   ++g.ct_swallowed;
   return true;
@@ -3849,7 +3828,7 @@ bool OnFloater(const engine::FloaterInfo& f) {
 // everyone in the fight and whoever the party sees, 4 times a second (StatusWatch: what a creature had when we met it is no news).
 void WatchStatuses() {
   static uint32_t t0 = 0;
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (!g.ctext || !g.res || ms - t0 < 250) return;
   t0 = ms;
   if (!g.names.count(-kConfusionNoticeRef)) {
@@ -3889,7 +3868,7 @@ void WatchStatuses() {
       const bool cond = e.key[0] == '#';
       const auto cast = g.ct_cast.find(id);
       const bool said = e.on && !cond && cast != g.ct_cast.end() && e.label[0] == '@' &&
-                        cast->second.Covers(TlkText(std::atoi(e.label.c_str() + 1)), GetTickCount());
+                        cast->second.Covers(TlkText(std::atoi(e.label.c_str() + 1)), plat::Ticks32());
       if (!said) CtAdd(id, e.on ? CtKind::StatusOn : CtKind::StatusOff, {e.label, kCtWhite});
       Log("tbc: %s: %s %s %s%s", Who(id).c_str(), cond ? "condition" : "status", e.key.c_str() + (cond ? 1 : 0), e.on ? "on" : "off",
           said ? " (its own cast's line said the name: no second one)" : "");
@@ -3903,7 +3882,7 @@ void AttackCombatText(const engine::RollEvent& e) {
   const char* t = AttackText(e.success, e.crit, e.roll, e.outcome);
   if (!*t || e.target == -1) return;
   const auto nm = g.ct_no_miss.find(e.target);
-  if (!e.success && nm != g.ct_no_miss.end() && GetTickCount() - nm->second < 500) return;  // "Trip: Missed" said it
+  if (!e.success && nm != g.ct_no_miss.end() && plat::Ticks32() - nm->second < 500) return;  // "Trip: Missed" said it
   const CtKind k = AttackKind(t);
   CtAdd(e.target, k, {t, k == CtKind::Crit ? kCtRed : kCtWhite});
 }
@@ -3913,7 +3892,7 @@ void AttackCombatText(const engine::RollEvent& e) {
 // left, or an attack of opportunity's reactor. Walking or running up with an attack order never spins it.
 // Never waits for anything.
 void DieSwingTick() {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   int32_t who = -1, at = -1;
   int16_t seq = -1;
   if (g.running) {
@@ -3962,13 +3941,13 @@ void DieSwingTick() {
 void ShowAttackDie(const engine::RollEvent& e) {
   if (!g.dice_panel || e.kind != engine::RollEvent::Attack) return;
   if (e.sure) {
-    g.die.Sure(GetTickCount(), e.actor, e.target, e.helpless);
+    g.die.Sure(plat::Ticks32(), e.actor, e.target, e.helpless);
     ++g.die_sure;
     Log("tbc: attack die: %s -> %s: no roll, %s %s", Who(e.actor).c_str(), Who(e.target).c_str(), "Guaranteed hit", e.helpless ? "due to helplessness" : "no roll needed");
     return;
   }
   const bool spun = g.die.phase == AttackDie::Spin && !g.die.fade_t;
-  g.die.Rolled(GetTickCount(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
+  g.die.Rolled(plat::Ticks32(), e.actor, e.target, e.roll, e.total, e.needs, e.success, e.crit, e.outcome);
   ++g.die_rolls;
   Log("tbc: attack die: %s -> %s: d20 %d %s, %s (%s)", Who(e.actor).c_str(), Who(e.target).c_str(), e.roll,
       DieEquation(e.roll, e.total).c_str(), DieVerdict(e.roll, e.success, e.crit, e.outcome, e.needs).c_str(),
@@ -3993,7 +3972,7 @@ void TakeRolls() {
   for (const auto& e : engine::TakeRollEvents()) {
     {
       const auto nm = g.ct_no_miss.find(e.target);
-      SendRoll(e, !e.success && nm != g.ct_no_miss.end() && GetTickCount() - nm->second < 500);
+      SendRoll(e, !e.success && nm != g.ct_no_miss.end() && plat::Ticks32() - nm->second < 500);
     }
     // CheckSave posts its "Save vs. ...: N" feedback line in the same call that queued this event:
     // the sound goes with that line, this frame (the last save of the frame wins).
@@ -4040,7 +4019,7 @@ void TakeRolls() {
 }
 
 void FillDice(HudView* v) {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const AttackDie& d = g.die;
   if (!g.dice_panel || !d.Visible()) return;
   v->dice = true;
@@ -4192,7 +4171,7 @@ int32_t RealTimeAttacker() {
 
 // The engine's own name/health text over the creature under the mouse (engine::InstallHeadTextFilter).
 bool HeadTextFilter(int32_t id) {
-  const bool lingers = id == g.card_prev && GetTickCount() - g.card_t < kCardLingerMs;
+  const bool lingers = id == g.card_prev && plat::Ticks32() - g.card_t < kCardLingerMs;
   const bool show = HeadTextShows(g.head_text, id, g.card_id) && !lingers;
   ++(show ? g.head_shown : g.head_hidden);
   g.head_last = id;
@@ -4281,7 +4260,7 @@ void FillHover(HoverView* v) {
     static int32_t hit_me = -1, hit_id = -1;
     static uint32_t hit_t0 = 0;
     static int hit_natural = 0;
-    const uint32_t hit_now = GetTickCount();
+    const uint32_t hit_now = plat::Ticks32();
     if (g.hover_engine && (me != hit_me || id != hit_id || hit_now - hit_t0 >= 250)) {
       hit_natural = engine::HitNeeds(me, id);
       hit_me = me, hit_id = id, hit_t0 = hit_now;
@@ -4315,7 +4294,7 @@ void UpdateStatusHud(engine::Screen scr) {
   if (!g.running) code += g.maneuvers ? " if pstfMv then pstfMv.on = true end" : " if pstfMv then pstfMv.on = false end";
   const bool world = scr == engine::Screen::World;
   if (world || scr == engine::Screen::Other) {
-    const uint32_t ms = GetTickCount();
+    const uint32_t ms = plat::Ticks32();
     if (ms - g.status_t0 >= 250 || g.status_t0 == 0 || world) {
       if (ms - g.status_t0 >= 250 || g.status_t0 == 0) {
         g.status_t0 = ms | 1u;
@@ -4325,7 +4304,7 @@ void UpdateStatusHud(engine::Screen scr) {
       HoverView h;
       g.card_id = -1;
       if (world) FillHover(&h);
-      if (g.card_id != g.card_last) g.card_prev = g.card_last, g.card_t = GetTickCount(), g.card_last = g.card_id;
+      if (g.card_id != g.card_last) g.card_prev = g.card_last, g.card_t = plat::Ticks32(), g.card_last = g.card_id;
       code += " " + BuildStatusLua(g.status_party, h) + " pstfStatusLayout()";
     }
   }
@@ -4647,7 +4626,7 @@ void UpdateHud(uint32_t now) {
   v.hide_journal = g.hide_journal;
   v.moves_only = g.moves_only;
   v.round = g.dir->Round();
-  FillCards(&v, GetTickCount());  // the card clock is wall time: CardFrame runs between the ticks
+  FillCards(&v, plat::Ticks32());  // the card clock is wall time: CardFrame runs between the ticks
   const bool locked = TurnLocked();
   const bool orders = OrdersOk();
   v.party_turn = PartySlot(g.current) >= 0 && !locked;  // also with party AI (tests, demos)
@@ -4667,7 +4646,7 @@ void UpdateHud(uint32_t now) {
   v.attacks_left = g.econ.want_swings > 0 ? g.econ.SwingsLeft() : -1;
   v.attacks_round = g.econ.want_swings;
   {
-    const uint32_t ms = GetTickCount();
+    const uint32_t ms = plat::Ticks32();
     g.floats.erase(std::remove_if(g.floats.begin(), g.floats.end(), [&](const State::Float& f) {
                      return static_cast<int32_t>(f.until - ms) <= 0;
                    }), g.floats.end());
@@ -4775,8 +4754,8 @@ void UpdateHud(uint32_t now) {
   // BG3 hotbar: every weapon, spell, quick item and ability of the active party member, collected from
   // the engine's own action bar states (selection is locked to it) at the turn start and every 1.5 s.
   std::string bar;
-  if (v.party_turn && !v.busy && (g.bar_t0 == 0 || GetTickCount() - g.bar_t0 > 1500)) {
-    g.bar_t0 = GetTickCount() | 1u;
+  if (v.party_turn && !v.busy && (g.bar_t0 == 0 || plat::Ticks32() - g.bar_t0 > 1500)) {
+    g.bar_t0 = plat::Ticks32() | 1u;
     bar = " pstfBarCollect()";
   }
   if (!v.party_turn) bar = " pstfBar = {}";
@@ -4871,7 +4850,7 @@ void TurnOver(int32_t id, bool walked, bool swung, bool cast);
 void CardFrame() {
   if (!g.hud || !g.running || engine::ActiveScreen() != engine::Screen::World) return;
   HudView v;
-  FillCards(&v, GetTickCount());
+  FillCards(&v, plat::Ticks32());
   const std::string code = "if pstfTbc.on then pstfTbc.cards = " + BuildCardsLua(v.cards) + " pstfTbcLayout() end";
   const std::string err = engine::LuaDoString(code.c_str());
   if (!err.empty()) {
@@ -4891,7 +4870,7 @@ void OnTick(uint64_t frame) {
   if (!g.running && g.rolls) TakeRolls();  // in a fight the turn code takes them
   SaveBannerTick();
   WatchStatuses();
-  g.ct.Expire(GetTickCount());
+  g.ct.Expire(plat::Ticks32());
   const engine::Screen scr = engine::ActiveScreen();
   UpdateStatusHud(scr);
   // In multiplayer the world goes on behind a menu screen, so the fight does too; only the HUD waits.
@@ -4915,7 +4894,7 @@ void OnTick(uint64_t frame) {
   }
   // Combat mode key (edge, world screen, our window focused) and the HUD button's request.
   {
-    const bool down = !menu && g.mode_vk > 0 && (GetAsyncKeyState(g.mode_vk) & 0x8000) != 0 && OurWindowFocused();
+    const bool down = !menu && g.mode_vk > 0 && plat::KeyDown(g.mode_vk) && OurWindowFocused();
     if (down && !g.mode_key_down) g.mode_request = g.turn_based ? 0 : 1, g.mode_how = "the combat mode key";
     g.mode_key_down = down;
     if (g.mode_request >= 0) {
@@ -5007,7 +4986,7 @@ void OnTick(uint64_t frame) {
   if (g.current == -1) return NetTick();
   if (g.maneuvers) ApplyTrips();
   {
-    const uint32_t ms = GetTickCount();
+    const uint32_t ms = plat::Ticks32();
     g.tick_ms = std::min<uint32_t>(ms - g.tick_at, 100);
     g.tick_at = ms;
   }
@@ -5169,13 +5148,13 @@ void ActingTick(uint32_t dt, uint32_t now) {
   }
   if (g.remote) return RemoteTurnTick(cur);
   if (g.handed) {
-    if (GetTickCount() - g.handed_at >= kEndTurnAgainMs) SayTurnOver(cur);
+    if (plat::Ticks32() - g.handed_at >= kEndTurnAgainMs) SayTurnOver(cur);
     return;
   }
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
   if (HasFocus()) {
-    const bool down = (GetAsyncKeyState(g.end_turn_vk) & 0x8000) != 0 && OurWindowFocused() && engine::ActiveScreen() == engine::Screen::World;
+    const bool down = plat::KeyDown(g.end_turn_vk) && OurWindowFocused() && engine::ActiveScreen() == engine::Screen::World;
     if (down && !g.key_down && g.econ.party) AskEndTurn(now);
     g.key_down = down;
   }
@@ -5574,7 +5553,7 @@ void CameraStep() {
 
   if (g.cam_t0) {
     // A quick pan (about a quarter second, eased) to whoever's turn it is.
-    const uint32_t ms = GetTickCount();
+    const uint32_t ms = plat::Ticks32();
     const double t = std::min(1.0, static_cast<double>(ms - g.cam_t0) / 260.0);
     const double e = t * t * (3.0 - 2.0 * t);
     engine::CenterView(g.cam_from.x + static_cast<int>(static_cast<double>(g.cam_to.x - g.cam_from.x) * e),
@@ -6239,7 +6218,7 @@ int __cdecl LuaDiceRect(engine::LuaState* L) {
 // PSTF_AttackDieDraw(cx, cy, box, ui_w, ui_h) -> 1 drawn (GL), 0 (the BAM shows). From the die item's frame lua.
 int __cdecl LuaAttackDieDraw(engine::LuaState* L) {
   auto n = [L](int i) { return float(engine::LuaNumberArg(L, i, 0)); };
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   bool drawn = false;
   if (g.dice_panel && g.die.Visible()) {
     drawn = engine::DrawDie(g.die.FrameAt(now), n(1), n(2), n(3), n(4), n(5), &DieColorsOf(g.die.Look(now)),
@@ -6400,14 +6379,14 @@ int __cdecl LuaInitDice(engine::LuaState* L) {
 }
 // PSTF_AttackDieFrame() -> the PFD20 BAM frame when GL is unavailable (33 + n = n at rest, 0..23 tumbling).
 int __cdecl LuaAttackDieFrame(engine::LuaState* L) {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const int f = g.die.sure ? 1 : g.die.Settled(now) ? 33 + g.die.roll : static_cast<int>((now - g.die.spin_t0) / 40 % 24);
   engine::LuaPushNumber(L, f);
   return 1;
 }
 // PSTF_AttackDie() -> "phase roll total look settled alpha spins rolls draws fails x,y,w,h" (probe).
 int __cdecl LuaAttackDie(engine::LuaState* L) {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const AttackDie& d = g.die;
   char b[192];
   std::snprintf(b, sizeof b, "%s %d %d %s %d %.2f %d %d %d %d %d,%d,%d,%d",
@@ -6438,7 +6417,7 @@ int __cdecl LuaRollProbe(engine::LuaState* L) {
   }
   const bool shown = g.running && g.dice_panel;
   if (shown) {
-    g.die.Rolled(GetTickCount(), g.current, g.party.empty() ? -1 : g.party[0], roll, roll + 2, 12, ok,
+    g.die.Rolled(plat::Ticks32(), g.current, g.party.empty() ? -1 : g.party[0], roll, roll + 2, 12, ok,
                  engine::LuaNumberArg(L, 4, 0) != 0, 0);
     ++g.die_rolls;
   }
@@ -6531,7 +6510,7 @@ int __cdecl LuaSaveBanner(engine::LuaState* L) {
         g.banners_bad, g.save_silenced ? "off" : "on");
     return 4;
   }
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const State::Banner* b = i <= static_cast<int>(g.banners.size()) ? &g.banners[i - 1] : nullptr;
   engine::SpriteInfo o;
   int ux = 0, uy = 0;
@@ -6569,7 +6548,7 @@ int __cdecl LuaCombatText(engine::LuaState* L) {
         g.ct_swallowed, g.ct_added);
     return 4;
   }
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const auto& ls = g.ct.Lines();
   const CtLine* l = i <= static_cast<int>(ls.size()) ? &ls[i - 1] : nullptr;
   bool on = l && now - l->t0 < kCtLifeMs && !l->segs.empty() && !l->segs[0].text.empty();
@@ -6621,6 +6600,28 @@ int __cdecl LuaBarSlots(engine::LuaState* L) {
   for (const auto& b : engine::ActionBarButtons()) s += b.icon + (b.disabled ? ":0;" : ":1;");
   engine::LuaPushString(L, s.c_str());
   return 1;
+}
+
+// PSTF_BarState() -> state, scroll index of the engine's button array (its popup and our hotbar share it).
+int __cdecl LuaBarState(engine::LuaState* L) {
+  engine::LuaPushNumber(L, engine::ActionBarStateId());
+  engine::LuaPushNumber(L, engine::ActionBarScrollIndex());
+  return 2;
+}
+// PSTF_BarKeyFree(n, ctrl) -> 1 when F<n> (with Ctrl) is bound to nothing: not in the player's keymap, not our own keys.
+int __cdecl LuaBarKeyFree(engine::LuaState* L) {
+  const int n = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
+  const bool ctrl = engine::LuaNumberArg(L, 2, 0) != 0;
+  const int vk = plat::kVkF1 + n - 1;
+  constexpr int32_t kSdlF1 = 0x4000003A;
+  const bool free = n >= 1 && n <= 12 && vk != g.mode_vk && vk != g.end_turn_vk && !engine::KeymapHas(kSdlF1 + n - 1, ctrl);
+  engine::LuaPushNumber(L, free ? 1 : 0);
+  return 1;
+}
+// PSTF_KeyMods() -> alt, ctrl, shift held (0/1).
+int __cdecl LuaKeyMods(engine::LuaState* L) {
+  for (const int vk : {plat::kVkAlt, plat::kVkControl, plat::kVkShift}) engine::LuaPushNumber(L, plat::KeyDown(vk) ? 1 : 0);
+  return 3;
 }
 
 // PSTF_Cursor() -> the game's cursor mode (20: a hovering Missile of Patience waits for a target).
@@ -7312,9 +7313,9 @@ bool InstallTbc(const IniMap& ini) {
   g.radii.start = IniInt(ini, "tbc.start_radius", g.radii.start);
   g.radii.join = IniInt(ini, "tbc.join_radius", g.radii.join);
   g.radii.leave = IniInt(ini, "tbc.leave_radius", g.radii.leave);
-  g.end_turn_vk = IniInt(ini, "tbc.end_turn_key", VK_END);
+  g.end_turn_vk = IniInt(ini, "tbc.end_turn_key", plat::kVkEnd);
   g.turn_based = IniBool(ini, "tbc.turn_based", true);
-  g.mode_vk = IniInt(ini, "tbc.mode_key", VK_HOME);
+  g.mode_vk = IniInt(ini, "tbc.mode_key", plat::kVkHome);
   g.rt_hit_chance = IniBool(ini, "tbc.realtime_hit_chance", true);
   g.hover_card = std::clamp(IniInt(ini, "tbc.hover_card", kCardAlways), 0, 2);
   g.head_text = IniBool(ini, "tbc.head_text", false);
@@ -7339,7 +7340,7 @@ bool InstallTbc(const IniMap& ini) {
   g.too_far = IniBool(ini, "tbc.too_far", true);
   g.click_through = IniBool(ini, "tbc.click_through", true);
   g.path_glow = IniBool(ini, "tbc.path_glow", true);
-  g.ct.Seed(GetTickCount());
+  g.ct.Seed(plat::Ticks32());
   g.conditions = IniBool(ini, "tbc.conditions", true);
   g.lie_down = IniBool(ini, "tbc.lie_down", true);
   g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
@@ -7386,31 +7387,20 @@ bool InstallTbc(const IniMap& ini) {
     g.move_feet = feet > 0 ? feet : 31;
   }
   {
-    char* v = nullptr;
-    size_t n = 0;
-    if (_dupenv_s(&v, &n, "PSTF_TBC_AUTOPARTY") == 0 && v) g.auto_party = v[0] == '1';
-    free(v);
-    v = nullptr;
-    if (_dupenv_s(&v, &n, "PSTF_TEST_TICK") == 0 && v) g.test_tick = v[0] == '1';
-    free(v);
-    v = nullptr;
-    if (_dupenv_s(&v, &n, "PSTF_TBC_NOFIGHT") == 0 && v) g.no_fight = v[0] == '1';
-    free(v);
+    auto env = [](const char* name, bool* to) {
+      if (const std::string v = plat::EnvVar(name); !v.empty()) *to = v[0] == '1';
+    };
+    env("PSTF_TBC_AUTOPARTY", &g.auto_party);
+    env("PSTF_TEST_TICK", &g.test_tick);
+    env("PSTF_TBC_NOFIGHT", &g.no_fight);
   }
   {
-    wchar_t exe[MAX_PATH] = {};
-    GetModuleFileNameW(nullptr, exe, MAX_PATH);
-    std::wstring dir(exe);
-    dir = dir.substr(0, dir.find_last_of(L"\\/") + 1);
+    const std::wstring dir = plat::GameDir().wstring() + L"\\";
     g.sound_dir = dir + L"pst_forever\\sounds\\";
     engine::SetDieAtlasPath(dir + L"pst_forever\\assets\\dice\\d20_numbers.bin");  // the attack die's numbers
     g.res = std::make_unique<GameRes>(dir.substr(0, dir.size() - 1));
-    char exe8[MAX_PATH] = {};
-    GetModuleFileNameA(nullptr, exe8, MAX_PATH);
-    std::string d8(exe8);
-    d8 = d8.substr(0, d8.find_last_of("\\/") + 1);
-    g.clog_path = d8 + "pst_forever\\logs\\combat.log";
-    if (FILE* f = nullptr; fopen_s(&f, g.clog_path.c_str(), "w") == 0 && f) {  // fresh each game start
+    g.clog_path = plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\combat.log").string();
+    if (FILE* f = std::fopen(g.clog_path.c_str(), "w")) {  // fresh each game start
       std::fputs("# pst_forever combat log: wall clock, world tick, round, ticks into the turn | event\n", f);
       std::fclose(f);
     }
@@ -7473,10 +7463,7 @@ bool InstallTbc(const IniMap& ini) {
   else Log("tbc: inventory potion hook differs: potions drunk on the inventory screen take no action");
   g.mop_hook = g.mop_limit > 0 && engine::InstallMopShotHook(&MopShot);
   {
-    char* v = nullptr;
-    size_t n = 0;
-    const bool log = _dupenv_s(&v, &n, "PSTF_FEEDBACK_LOG") == 0 && v && v[0] == '1';
-    free(v);
+    const bool log = plat::EnvVar("PSTF_FEEDBACK_LOG").rfind("1", 0) == 0;
     // casts the economy cannot see (no casting time) still spend the action: count the engine's cast feedback
     g.cast_feedback = engine::InstallFeedbackHook(log);
   }
@@ -7613,6 +7600,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_AreaLists", &LuaAreaLists);
   dev::AddLuaFunction("PSTF_MultiFire", &LuaMultiFire);
   dev::AddLuaFunction("PSTF_BarScroll", &LuaBarScroll);
+  dev::AddLuaFunction("PSTF_BarState", &LuaBarState);
+  dev::AddLuaFunction("PSTF_BarKeyFree", &LuaBarKeyFree);
+  dev::AddLuaFunction("PSTF_KeyMods", &LuaKeyMods);
   dev::AddLuaFunction("PSTF_BarHex", &LuaBarHex);
   dev::AddLuaFunction("PSTF_TbcCurrent", &LuaTbcCurrent);
   dev::AddLuaFunction("PSTF_Swarm", &LuaSwarm);

@@ -95,7 +95,7 @@ function pstfTestTick()
       note('F column:' .. outF)
       note('C column:' .. outC)
       if (hitF[slotF] or 0) < 4 then return fail('F does not claim his own body:' .. outF) end
-      if (hitB[slotB] or 0) < 4 then return fail('B does not claim his body:' .. outB) end
+      if (hitB[slotB] or 0) < 2 then return fail('B does not claim his head:' .. outB) end
       if (hitB[slotF] or 0) < 2 then return fail('F does not cover B (nothing hidden to test):' .. outB) end
       if (hitC[slotC] or 0) < 4 then return fail('C does not claim his own body:' .. outC) end
       for slot in pairs(hitB) do

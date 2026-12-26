@@ -42,7 +42,8 @@ function pstfTestTick()
     -- The replacement re-draws the engine's quad after a batch flush: it needs the scratch-surface
     -- region from the engine's own reference (0.1.9 crashed writing it to address 0).
     local q = PSTF_ScratchQuad()
-    if string.match(q, 'base=14601AEC0') == nil then return fail('scratch quad: ' .. q) end
+    if not (string.match(q, 'base=14601AEC0') or string.match(q, 'base=%x+BE0 ')) then  -- Torment.exe | the Linux game (F18BE0)
+      return fail('scratch quad: ' .. q) end
   end
   if n == 395 then PSTF_CenterOn(tno) end
   pair(400, 'stand')

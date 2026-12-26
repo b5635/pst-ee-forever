@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/statusfx/statusfx_module.h"
 
-#include <windows.h>
-#include <mmsystem.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -33,6 +30,8 @@
 #include "modules/statusfx/statusfx_logic.h"
 #include "modules/statusfx/statusfx_shaders.h"
 #include "modules/tbc/conditions.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::statusfx {
 namespace {
@@ -80,7 +79,7 @@ uint64_t g_warps[5] = {};  // drawn, per WarpKind
 uint64_t g_spell_warps = 0;
 std::string g_why = "not drawn yet";
 uint64_t g_area = 0;
-ULONGLONG g_last_tick = 0, g_last_scan = 0;
+uint64_t g_last_tick = 0, g_last_scan = 0;
 std::vector<int32_t> g_owners;  // creatures with particles or instances (draw list)
 // probes
 // Paralysis pulse: the outlines of this frame's paralyzed creatures (window px) and the area they cover.
@@ -145,7 +144,7 @@ unsigned Compile(unsigned type, const char* src) {
 // data/statusfx_atlas.bin (tools/make_statusfx_art.py): "PFA1", u16 w, h, cell, columns, zlib RGBA8.
 bool LoadAtlas(std::vector<uint8_t>* rgba, int* w, int* h) {
   const std::string path = std::string(DataDir()) + "\\assets\\statusfx\\statusfx_atlas.bin";
-  FILE* f = fopen(path.c_str(), "rb");
+  FILE* f = plat::OpenRead(plat::Local(path));
   if (!f) {
     g_why = "atlas missing: " + path;
     return false;
@@ -188,7 +187,7 @@ unsigned Link(const char* vs, const char* fs) {
 }
 
 std::string ReadAsset(const char* name) {
-  std::ifstream f(std::string(DataDir()) + "\\assets\\statusfx\\" + name, std::ios::binary);
+  std::ifstream f(plat::Local(std::string(DataDir()) + "\\assets\\statusfx\\" + name), std::ios::binary);
   return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
 }
 
@@ -233,15 +232,12 @@ struct Decoded {
 std::future<Decoded> g_decode;
 
 Decoded DecodeAtlases() {
-  LARGE_INTEGER f, a, b;
-  QueryPerformanceFrequency(&f);
-  QueryPerformanceCounter(&a);
+  const double t0 = plat::NowMs();
   Decoded d;
   d.atlas_ok = LoadAtlas(&d.atlas, &d.w, &d.h);
   d.why = g_why;  // LoadAtlas says why it failed there; the game thread copies it back
   d.strips_ok = LoadStrips(&d.strips);
-  QueryPerformanceCounter(&b);
-  d.ms = double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart);
+  d.ms = plat::NowMs() - t0;
   return d;
 }
 
@@ -254,7 +250,7 @@ constexpr int kStripRowsPerFrame = 256;  // 2 MB a frame: 13 frames
 void PumpStrips() {
   if (!g_strip_pending) return;
   static auto sub = reinterpret_cast<void(__stdcall*)(unsigned, int, int, int, int, int, unsigned, unsigned, const void*)>(
-      GetProcAddress(GetModuleHandleW(L"opengl32.dll"), "glTexSubImage2D"));
+      plat::GlProc("glTexSubImage2D"));
   if (!sub) {  // no slices: the whole picture at once
     g_gl.DeleteTextures(1, &g_strip_pending);
     g_strip_pending = 0;
@@ -302,9 +298,7 @@ bool SetUpGl() {
     Log("statusfx: drawing off, %s", g_why.c_str());
     return false;
   }
-  if (HMODULE gl = GetModuleHandleW(L"opengl32.dll"))
-    if (auto wgl = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(gl, "wglGetProcAddress")))
-      g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(wgl("glGenerateMipmap"));
+  g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(plat::GlProc("glGenerateMipmap"));
   perf::Scope timed("statusfx GL set-up");
   const double t0 = perf::NowMs();
   Decoded d = g_decode.valid() ? g_decode.get() : DecodeAtlases();
@@ -375,7 +369,7 @@ void OnResist(int32_t target) {
   if (!g_resist_on) return;
   g_sys.Start(Fx::Mantle, target);
   Remember(target);
-  if (!g_resist_sound.empty()) PlaySoundW(g_resist_sound.c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+  if (!g_resist_sound.empty()) plat::PlayWav(plat::Local(g_resist_sound));
   ++g_starts;
   g_last = "mantle";
   Log("statusfx: %X resisted a spell: mantle", static_cast<unsigned>(target));
@@ -612,8 +606,8 @@ void PreDraw() {
   g_mark_n = 0;
   if (!g_paralyzed.empty()) SetUpGl();  // before the creatures are drawn
   const uint64_t area = engine::WorldPassArea();
-  const ULONGLONG now = GetTickCount64();
-  float dt = g_last_tick ? float(std::min<ULONGLONG>(now - g_last_tick, 100)) / 1000.0f : 0.0f;
+  const uint64_t now = plat::TickMs();
+  float dt = g_last_tick ? float(std::min<uint64_t>(now - g_last_tick, 100)) / 1000.0f : 0.0f;
   g_last_tick = now;
   if (area != g_area) {  // another area: nothing carries over
     g_sys.Clear();
@@ -753,7 +747,7 @@ void GatherSpellWarps(std::vector<Warp>* out) {
   }
   const size_t before = out->size();
   const uint64_t shocks = g_spells.shocks;
-  g_spells.Step(draws, double(GetTickCount64()) / 1000.0, out);
+  g_spells.Step(draws, double(plat::TickMs()) / 1000.0, out);
   g_spell_warps += out->size() - before;
   static int logged = 0;
   if (g_spells.shocks != shocks && logged++ < 40)
@@ -791,7 +785,7 @@ void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
   const float x0 = float(g_mark_box[0]) + ox - kPad, y0 = float(g_mark_box[1]) + oy - kPad,
               x1 = float(g_mark_box[2]) + ox + kPad, y1 = float(g_mark_box[3]) + oy + kPad;
   const float xs[4] = {x0, x1, x1, x0}, ys[4] = {y0, y0, y1, y1};
-  gl.Color4f(PulseAt(double(GetTickCount64()) / 1000.0 - g_pulse_t0), 0, 0, 1);
+  gl.Color4f(PulseAt(double(plat::TickMs()) / 1000.0 - g_pulse_t0), 0, 0, 1);
   gl.Begin(kQuads);
   for (int i = 0; i < 4; ++i) {
     float px, py;
@@ -1164,12 +1158,12 @@ void InstallStatusFx(const IniMap& ini) {
   g_watch.repeat = float(std::max(0, std::min(600, IniInt(ini, "statusfx.repeat", 6))));
   g_cut.cut_after = float(std::max(0, std::min(600, IniInt(ini, "statusfx.glow_seconds", 2))));
   g_sys.scale = float(std::max(25, std::min(400, IniInt(ini, "statusfx.size", 100)))) / 100.0f;
-  g_sys.rng.s = uint32_t(GetTickCount64()) | 1u;
+  g_sys.rng.s = uint32_t(plat::TickMs()) | 1u;
   g_resist_on = IniBool(ini, "statusfx.resist", true);
   if (IniBool(ini, "statusfx.resist_sound", true)) {
     const std::string d = std::string(DataDir()) + "\\sounds\\spell_resist.wav";
     g_resist_sound.assign(d.begin(), d.end());
-    if (GetFileAttributesW(g_resist_sound.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    if (!plat::Exists(g_resist_sound)) {
       Log("statusfx: %s missing: the mantle plays silent", d.c_str());
       g_resist_sound.clear();
     }

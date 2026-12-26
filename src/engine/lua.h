@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <string>
 
+#include "platform/abi.h"
+
 namespace pstf::engine {
 
 struct LuaState;  // opaque lua_State

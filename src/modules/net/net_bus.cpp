@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/net/net_bus.h"
 
-#include <windows.h>
-
 #include <map>
 #include <vector>
 
@@ -14,6 +12,7 @@
 #include "engine/net_link.h"
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
+#include "platform/platform.h"
 
 #ifndef PSTF_VERSION
 #define PSTF_VERSION "dev"
@@ -51,7 +50,7 @@ void HeardHello(int32_t place, NetReader& r) {
   const int32_t from = h.player;
   g.senders.Hello(place, from);
   const bool known = g.said.count(from) != 0;
-  g.peers.Heard(from, GetTickCount());
+  g.peers.Heard(from, plat::Ticks32());
   g.said[from] = h;
   if (known) return;
   Log("net: player %d has the mod: version %s, world tick %u ms (ours %s, %u ms)", from, h.version.c_str(), h.tick_ms,
@@ -123,7 +122,7 @@ void Tick(uint64_t) {
   engine::NetPump();
   if (g.role == NetRole::Alone) return;
   if (g.rules_changed && g.role == NetRole::Host) SendRules();
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (g.hello_at && ms - g.hello_at < kHelloMs) return;
   g.hello_at = ms | 1u;
   NetHello h;
@@ -206,6 +205,6 @@ int Rule(const char* name, int own) {
   const auto it = g.host_rules.find(name);
   return it == g.host_rules.end() ? own : it->second;
 }
-bool PeerHere(int32_t player) { return player == g.self || g.peers.Here(player, GetTickCount()); }
+bool PeerHere(int32_t player) { return player == g.self || g.peers.Here(player, plat::Ticks32()); }
 
 }  // namespace pstf::net

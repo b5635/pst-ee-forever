@@ -11,6 +11,9 @@
 #   Join-Mp [-Save 000000126] the whole way in: host loads that save, client joins, both ready, Start Game, both in the world
 #                             (the save is copied to the host's mpsave for the run; Stop-Mp takes new folders there away)
 #   Stop-Mp                   closes the copies this script started and puts the ini and Baldur.lua back
+# $env:PSTF_MP_LINUX = '1' (before a test_*.ps1): the same with two Linux games in WSL. New-MpSecond makes both, from the game and the home
+# folder in PSTF_LINUX_GAME_DIR and PSTF_LINUX_HOME (tests/linux/ingame.py), under ~/pstf-mp; logs and pictures in build\mp-linux.
+# $env:PSTF_MP_LINUX = 'soft': also drawn by the processor (no graphics driver in WSL), lighting and HD art off, twice the time to wait.
 # Hold the game lock (tools\game_lock.ps1) around Start-Mp .. Stop-Mp.
 $ErrorActionPreference = 'Stop'
 $MpRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -20,6 +23,20 @@ $MpName = 'Planescape Torment - EE mp second'
 $Mp = @{
   host   = @{ Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition'; Home = (Join-Path $MpDocs 'Planescape Torment - Enhanced Edition'); X = 20 }
   client = @{ Game = 'C:\GOG Games\PST-EE mp second'; Home = (Join-Path $MpDocs $MpName); X = 1070 }
+}
+$MpSlow = if ($env:PSTF_MP_LINUX -eq 'soft') { 2 } else { 1 }
+if ($env:PSTF_MP_LINUX) {
+  $MpDistro = if ($env:PSTF_WSL) { $env:PSTF_WSL } else { 'Ubuntu' }
+  $MpLinuxDir = "$(wsl -d $MpDistro --exec printenv HOME)/pstf-mp"  # your own folder there
+  $MpOut = Join-Path $MpRoot 'build\mp-linux'
+  foreach ($who in 'host', 'client') {
+    $d = "\\wsl.localhost\$MpDistro" + ("$MpLinuxDir/$who" -replace '/', '\')
+    $Mp[$who].Game = "$d\game"; $Mp[$who].Home = "$d\home\.local\share\Planescape Torment - Enhanced Edition"
+  }
+}
+function ConvertTo-MpPath([string]$p) {   # as the game sees it
+  if (-not $env:PSTF_MP_LINUX) { return $p }
+  '/mnt/' + $p.Substring(0, 1).ToLower() + ($p.Substring(2) -replace '\\', '/')
 }
 $MpUtf8 = New-Object Text.UTF8Encoding $false
 
@@ -40,6 +57,14 @@ function Remove-MpSecond {
 }
 
 function New-MpSecond {
+  if ($env:PSTF_MP_LINUX) {
+    $from = if ($env:PSTF_LINUX_GAME_DIR) { $env:PSTF_LINUX_GAME_DIR } else { '/home/b/pstf-game' }
+    $docs = if ($env:PSTF_LINUX_HOME) { $env:PSTF_LINUX_HOME } else { '/home/b/pstf-home' }
+    wsl -d $MpDistro --exec python3 "$(ConvertTo-MpPath $MpRoot)/tests/linux/ingame.py" $from $docs --make "$MpLinuxDir/host" "$MpLinuxDir/client"
+    if ($LASTEXITCODE) { throw "the two Linux games were not made ($LASTEXITCODE)" }
+    foreach ($who in 'host', 'client') { New-Item -ItemType Directory -Force "$($Mp[$who].Home)\mpsave", "$($Mp[$who].Game)\pst_forever\logs" | Out-Null }
+    return
+  }
   Remove-MpSecond
   $from = $Mp.host.Game; $g = $Mp.client.Game
   New-Item -ItemType Directory $g | Out-Null
@@ -101,7 +126,7 @@ function Restore-MpFiles {
 }
 
 function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both', [hashtable]$Ini = @{}, [int]$Width = 1024, [int]$Height = 768, [string]$Save = '', [hashtable]$Lua = @{}, [int]$Y = 40, [string[]]$Names = @('Hostess', 'Guest'), [string]$Session = 'pstf test') {
-  if (Get-Process Torment -ErrorAction SilentlyContinue) { throw 'Torment is already running: close it first' }
+  if (-not $env:PSTF_MP_LINUX -and (Get-Process Torment -ErrorAction SilentlyContinue)) { throw 'Torment is already running: close it first' }
   New-Item -ItemType Directory -Force $MpOut, "$MpOut\restore" | Out-Null
   Restore-MpFiles
   $hostIni = Join-Path $Mp.host.Game 'pst_forever\pst_forever.ini'
@@ -109,6 +134,7 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
   Copy-Item $hostIni "$MpOut\restore\pst_forever.ini"
   Copy-Item $hostLua "$MpOut\restore\Baldur.lua"
   $want = @{ 'mp.enabled' = '1'; 'party.enabled' = '1'; 'party.size' = '9'; 'tbc.bg3_layout' = '1' }
+  if ($env:PSTF_MP_LINUX -eq 'soft') { foreach ($k in 'lighting.enabled', 'hires.areas', 'hires.sprites', 'hires.effects', 'hires.animations', 'hires.portraits') { $want[$k] = '0' } }
   foreach ($k in $Ini.Keys) { $want[$k] = $Ini[$k] }
   $iniText = Edit-MpIni ([IO.File]::ReadAllText($hostIni)) $want
   $luaText = [IO.File]::ReadAllText($hostLua)
@@ -128,8 +154,15 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
     Remove-Item "$($w.Cmd)\*" -Force -Confirm:$false -ErrorAction SilentlyContinue
     $log = Get-MpLog $who
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Confirm:$false }
-    $env:PSTF_CMD_DIR = $w.Cmd
-    try { $w.Proc = Start-Process (Join-Path $w.Game 'Torment.exe') -WorkingDirectory $w.Game -PassThru } finally { Remove-Item Env:PSTF_CMD_DIR }
+    $env:PSTF_CMD_DIR = ConvertTo-MpPath $w.Cmd
+    try {
+      $w.Proc = if ($env:PSTF_MP_LINUX) {
+        # wsl.exe lives as long as the game; a test's PSTF_* variables go along.
+        $vars = @(Get-ChildItem Env:PSTF_* | Where-Object { $_.Name -notin 'PSTF_MP_LINUX', 'PSTF_WSL' } | ForEach-Object { "$($_.Name)=$($_.Value)" })
+        if ($env:PSTF_MP_LINUX -eq 'soft') { $vars += 'GALLIUM_DRIVER=llvmpipe', 'LIBGL_ALWAYS_SOFTWARE=1' }
+        Start-Process wsl.exe -WindowStyle Hidden -PassThru -ArgumentList (@('-d', $MpDistro, '--exec', 'bash', "$(ConvertTo-MpPath $MpRoot)/tests/linux/mp_game.sh", "$MpLinuxDir/$who") + $vars)
+      } else { Start-Process (Join-Path $w.Game 'Torment.exe') -WorkingDirectory $w.Game -PassThru }
+    } finally { Remove-Item Env:PSTF_CMD_DIR }
     $w.N = 0
     # One after the other: the second folder's files are links to the first one's and the engine opens loose files with no
     # sharing. Two starts in the same moment closed one of them (bgee.lua not read, Torment.exe+59EBDD).
@@ -139,7 +172,7 @@ function Start-Mp([ValidateSet('both', 'host', 'client')][string]$Only = 'both',
 }
 
 function Wait-Mp([string]$who, [string]$regex, [int]$Seconds = 30, [int]$From = 0) {
-  $end = (Get-Date).AddSeconds($Seconds)
+  $end = (Get-Date).AddSeconds($Seconds * $MpSlow)
   while ($true) {
     $t = Read-MpLog $who
     if ($t -cmatch 'CRASH [(]') { $c = @(($t -split "`n") -cmatch 'CRASH [(]')[0]; throw "${who} crashed: $c" }
@@ -167,7 +200,7 @@ function Get-MpValue([string]$who, [string]$expr) {
 }
 # Waits until a Lua expression is true (asked every 300 ms).
 function Wait-MpTrue([string]$who, [string]$expr, [int]$Seconds = 30) {
-  $end = (Get-Date).AddSeconds($Seconds)
+  $end = (Get-Date).AddSeconds($Seconds * $MpSlow)
   while ((Get-MpValue $who "($expr) and true or false") -ne 'true') {
     if ((Get-Date) -gt $end) { throw "${who}: '$expr' not true in $Seconds s" }
     Start-Sleep -Milliseconds 300
@@ -196,7 +229,7 @@ function Start-MpWorld {
 function Save-MpShot([string]$who, [string]$name) {
   $bmp = Join-Path $MpOut "$name.bmp"
   $at = (Read-MpLog $who).Length
-  Send-Mp $who "PSTF_Shot([[$bmp]], 1)"
+  Send-Mp $who "PSTF_Shot([[$(ConvertTo-MpPath $bmp)]], 1)"
   $l = Wait-Mp $who 'dev: shot ' -From $at
   if ($l -notmatch ' ok$') { throw "${who}: $l" }
   Add-Type -AssemblyName System.Drawing
@@ -208,6 +241,7 @@ function Stop-Mp {
   foreach ($who in 'host', 'client') {
     $w = $Mp[$who]
     if ($w.Proc) {
+      if ($env:PSTF_MP_LINUX) { wsl -d $MpDistro --exec bash "$(ConvertTo-MpPath $MpRoot)/tests/linux/mp_game.sh" "$MpLinuxDir/$who" --stop; $w.Proc.WaitForExit(5000) | Out-Null }
       if (-not $w.Proc.HasExited) { Stop-Process -Id $w.Proc.Id -Confirm:$false; $w.Proc.WaitForExit(10000) | Out-Null }
       # The game starts a second Torment.exe (its crash reporter), which ends by itself a moment after the game.
       $end = (Get-Date).AddSeconds(20)

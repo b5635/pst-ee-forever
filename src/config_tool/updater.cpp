@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "updater.h"
 
-#include <bcrypt.h>
 #include <tlhelp32.h>
-#include <winhttp.h>
 
+#include <filesystem>
 #include <functional>
 #include <mutex>
 #include <thread>
 #include <vector>
 
+#include "core/install_check.h"
 #include "core/text_en.h"
+#include "platform/files.h"
+#include "updater_os.h"
 
 #ifndef PSTF_VERSION
 #define PSTF_VERSION "dev"
@@ -22,7 +24,13 @@ namespace {
 constexpr const wchar_t* kApiHost = L"api.github.com";
 constexpr const wchar_t* kApiPath = L"/repos/b5635/pst-ee-forever/releases/latest";
 constexpr const wchar_t* kApiList = L"/repos/b5635/pst-ee-forever/releases?per_page=30";
-constexpr const wchar_t* kAgent = L"pst_forever-options-window";
+#ifdef _WIN32
+constexpr wchar_t kMainFile[] = L"pst_forever.dll", kGameExe[] = L"Torment.exe", kToolExe[] = L"pst_forever_config.exe";
+constexpr bool kLinux = false;
+#else
+constexpr wchar_t kMainFile[] = L"libpst_forever.so", kGameExe[] = L"Torment", kToolExe[] = L"pst_forever_config";
+constexpr bool kLinux = true;
+#endif
 
 std::mutex g_mu;
 Status g_st;
@@ -60,104 +68,6 @@ void Set(HWND notify, const std::function<void(Status&)>& f) {
     f(g_st);
   }
   if (notify) PostMessageW(notify, kMsgUpdate, 0, 0);
-}
-
-std::wstring LastError(pstf::T what_id) {
-  const DWORD e = GetLastError();  // first: building the text below may change it
-  const std::wstring what = Tu(what_id, {});
-  if (e >= WINHTTP_ERROR_BASE && e <= WINHTTP_ERROR_LAST) {
-    if (e == ERROR_WINHTTP_NAME_NOT_RESOLVED || e == ERROR_WINHTTP_CANNOT_CONNECT || e == ERROR_WINHTTP_TIMEOUT)
-      return Tu(pstf::T::upd_no_connection, {N(what)});
-    return Tu(pstf::T::upd_network_error, {N(what), std::to_string(e)});
-  }
-  wchar_t buf[256] = {};
-  FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, e, 0, buf, 255, nullptr);
-  std::wstring m = buf;
-  while (!m.empty() && (m.back() == L'\n' || m.back() == L'\r' || m.back() == L'.')) m.pop_back();
-  return what + L": " + m;
-}
-
-// GET url over HTTPS; the body goes to `sink`. Follows GitHub's redirect to its download host. false + err on failure.
-bool HttpGet(const std::wstring& url, const wchar_t* accept, const std::function<bool(const char*, DWORD, long long)>& sink,
-             std::wstring* err) {
-  URL_COMPONENTS uc{sizeof(uc)};
-  wchar_t host[256] = {}, path[2048] = {};
-  uc.lpszHostName = host;
-  uc.dwHostNameLength = 255;
-  uc.lpszUrlPath = path;
-  uc.dwUrlPathLength = 2047;
-  if (!WinHttpCrackUrl(url.c_str(), 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) {
-    *err = L"bad address " + url;
-    return false;
-  }
-  bool ok = false;
-  HINTERNET s = WinHttpOpen(kAgent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-  if (!s) s = WinHttpOpen(kAgent, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-  HINTERNET c = s ? WinHttpConnect(s, host, uc.nPort, 0) : nullptr;
-  HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                       WINHTTP_FLAG_SECURE)
-                  : nullptr;
-  if (s) WinHttpSetTimeouts(s, 10000, 10000, 15000, 30000);
-  std::wstring hdr = std::wstring(L"Accept: ") + accept + L"\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
-  if (!r || !WinHttpSendRequest(r, hdr.c_str(), static_cast<DWORD>(-1), WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
-      !WinHttpReceiveResponse(r, nullptr)) {
-    *err = LastError(pstf::T::upd_download_failed);
-  } else {
-    DWORD code = 0, sz = sizeof(code);
-    WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &code, &sz,
-                        WINHTTP_NO_HEADER_INDEX);
-    if (code != 200) {
-      *err = code == 404 ? Tu(pstf::T::upd_no_release, {}) : code == 403 ? Tu(pstf::T::upd_refused, {})
-                                                                       : Tu(pstf::T::upd_answered, {std::to_string(code)});
-    } else {
-      long long total = 0;
-      wchar_t len[32] = {};
-      DWORD ls = sizeof(len);
-      if (WinHttpQueryHeaders(r, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, len, &ls, WINHTTP_NO_HEADER_INDEX))
-        total = _wtoi64(len);
-      std::vector<char> buf(1 << 16);
-      ok = true;
-      for (;;) {
-        DWORD got = 0;
-        if (!WinHttpReadData(r, buf.data(), static_cast<DWORD>(buf.size()), &got)) {
-          *err = LastError(pstf::T::upd_download_failed);
-          ok = false;
-          break;
-        }
-        if (!got) break;
-        if (!sink(buf.data(), got, total)) {
-          ok = false;
-          break;
-        }
-      }
-    }
-  }
-  if (r) WinHttpCloseHandle(r);
-  if (c) WinHttpCloseHandle(c);
-  if (s) WinHttpCloseHandle(s);
-  return ok;
-}
-
-std::string Sha256File(const std::wstring& path) {
-  HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (f == INVALID_HANDLE_VALUE) return {};
-  BCRYPT_ALG_HANDLE alg = nullptr;
-  BCRYPT_HASH_HANDLE h = nullptr;
-  std::string out;
-  if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0 && BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) == 0) {
-    std::vector<BYTE> buf(1 << 16);
-    DWORD n = 0;
-    while (ReadFile(f, buf.data(), static_cast<DWORD>(buf.size()), &n, nullptr) && n) BCryptHashData(h, buf.data(), n, 0);
-    BYTE d[32];
-    if (BCryptFinishHash(h, d, 32, 0) == 0) {
-      static const char* hx = "0123456789abcdef";
-      for (BYTE b : d) out += hx[b >> 4], out += hx[b & 15];
-    }
-  }
-  if (h) BCryptDestroyHash(h);
-  if (alg) BCryptCloseAlgorithmProvider(alg, 0);
-  CloseHandle(f);
-  return out;
 }
 
 std::wstring TempDir() {
@@ -199,34 +109,10 @@ void ListFiles(const std::wstring& root, const std::wstring& rel, std::vector<st
   FindClose(h);
 }
 
-// Windows 10 1803+ has bsdtar as System32\tar.exe; it reads zip.
-bool Unzip(const std::wstring& zip, const std::wstring& dir, std::wstring* err) {
+bool Unpack(const std::wstring& archive, const std::wstring& dir, std::wstring* err) {
   RemoveTree(dir);
   CreateDirectoryW(dir.c_str(), nullptr);
-  wchar_t sys[MAX_PATH] = {};
-  GetSystemDirectoryW(sys, MAX_PATH);
-  const std::wstring tar = std::wstring(sys) + L"\\tar.exe";
-  if (GetFileAttributesW(tar.c_str()) == INVALID_FILE_ATTRIBUTES) {
-    *err = Tu(pstf::T::upd_no_tar, {});
-    return false;
-  }
-  std::wstring cmd = L"\"" + tar + L"\" -xf \"" + zip + L"\" -C \"" + dir + L"\"";
-  STARTUPINFOW si{sizeof(si)};
-  PROCESS_INFORMATION pi{};
-  if (!CreateProcessW(tar.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-    *err = LastError(pstf::T::upd_cannot_unpack);
-    return false;
-  }
-  WaitForSingleObject(pi.hProcess, 120000);
-  DWORD code = 1;
-  GetExitCodeProcess(pi.hProcess, &code);
-  CloseHandle(pi.hThread);
-  CloseHandle(pi.hProcess);
-  if (code != 0) {
-    *err = Tu(pstf::T::upd_tar_exit, {std::to_string(code)});
-    return false;
-  }
-  return true;
+  return os::Unpack(archive, dir, err);
 }
 
 bool EnsureDirs(const std::wstring& path) {  // every folder above the file
@@ -251,7 +137,7 @@ bool InstallFrom(const std::wstring& staging, const std::wstring& game, int* cop
   for (const std::wstring& f : files)
     if (pstf::SafeInstallPath(U8(f))) {
       use.push_back(f);
-      has_dll = has_dll || _wcsicmp(f.c_str(), L"pst_forever.dll") == 0;
+      has_dll = has_dll || _wcsicmp(f.c_str(), kMainFile) == 0;
     }
   if (!has_dll) {
     *err = Tu(pstf::T::upd_not_release, {});
@@ -267,7 +153,8 @@ bool InstallFrom(const std::wstring& staging, const std::wstring& game, int* cop
   for (const std::wstring& f : use) {
     const std::wstring src = staging + L"\\" + f, dst = game + L"\\" + f;
     EnsureDirs(dst);
-    if (_wcsicmp(dst.c_str(), self.c_str()) == 0) {  // this running exe: move it aside, the new one takes its name
+    std::error_code ec;
+    if (std::filesystem::equivalent(pstf::plat::Local(dst), pstf::plat::Local(self), ec)) {  // this running exe: move it aside, the new one takes its name
       const std::wstring old = dst + L".old";
       DeleteFileW(old.c_str());
       if (!MoveFileExW(dst.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) {
@@ -307,7 +194,7 @@ bool GameRunning() {
   PROCESSENTRY32W pe{sizeof(pe)};
   bool found = false;
   for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
-    found = _wcsicmp(pe.szExeFile, L"Torment.exe") == 0;
+    found = _wcsicmp(pe.szExeFile, kGameExe) == 0;
   CloseHandle(snap);
   return found;
 }
@@ -323,13 +210,13 @@ void Check(HWND notify, bool manual) {
   std::thread([notify, manual] {
     std::string body;
     std::wstring err;
-    const bool ok = HttpGet(std::wstring(L"https://") + kApiHost + kApiPath, L"application/vnd.github+json",
+    const bool ok = os::HttpGet(std::wstring(L"https://") + kApiHost + kApiPath, L"application/vnd.github+json",
                             [&](const char* p, DWORD n, long long) {
                               body.append(p, n);
                               return body.size() < (8u << 20);
                             },
                             &err);
-    const auto rel = ok ? pstf::ParseLatestRelease(body) : std::nullopt;
+    const auto rel = ok ? pstf::ParseLatestRelease(body, kLinux) : std::nullopt;
     const bool newer = rel && pstf::IsNewer(rel->tag, Version());
     using Notes = std::vector<pstf::ReleaseNotes>;
     const auto latest = std::make_shared<const Notes>(newer ? pstf::ParseNewerNotes(body, Version(), rel->tag) : Notes{});
@@ -352,7 +239,7 @@ void Check(HWND notify, bool manual) {
     std::string list;
     std::wstring ignored;
     Notes all;
-    if (HttpGet(std::wstring(L"https://") + kApiHost + kApiList, L"application/vnd.github+json",
+    if (os::HttpGet(std::wstring(L"https://") + kApiHost + kApiList, L"application/vnd.github+json",
                 [&](const char* p, DWORD n, long long) {
                   list.append(p, n);
                   return list.size() < (8u << 20);
@@ -385,15 +272,15 @@ void Download(HWND notify) {
     std::wstring err;
     HANDLE f = CreateFileW(zip.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
     bool ok = f != INVALID_HANDLE_VALUE;
-    if (!ok) err = LastError(pstf::T::upd_cannot_save);
+    if (!ok) err = os::LastError(pstf::T::upd_cannot_save);
     ULONGLONG last = 0;
     long long got = 0;
     if (ok)
-      ok = HttpGet(W(rel.asset_url), L"application/octet-stream",
+      ok = os::HttpGet(W(rel.asset_url), L"application/octet-stream",
                    [&](const char* p, DWORD n, long long total) {
                      DWORD w = 0;
                      if (!WriteFile(f, p, n, &w, nullptr) || w != n) {
-                       err = LastError(pstf::T::upd_cannot_save);
+                       err = os::LastError(pstf::T::upd_cannot_save);
                        return false;
                      }
                      got += n;
@@ -409,12 +296,12 @@ void Download(HWND notify) {
                    },
                    &err);
     if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
-    if (ok && !rel.sha256.empty() && Sha256File(zip) != rel.sha256) {
+    if (ok && !rel.sha256.empty() && pstf::Sha256File(pstf::plat::Local(zip).wstring().c_str()) != rel.sha256) {
       ok = false;
       err = Tu(pstf::T::upd_damaged, {});
     }
     const std::wstring staging = dir + L"\\files";
-    if (ok) ok = Unzip(zip, staging, &err);
+    if (ok) ok = Unpack(zip, staging, &err);
     DeleteFileW(zip.c_str());
     Set(notify, [&](Status& s) {
       if (ok) {
@@ -456,7 +343,7 @@ void Dismiss() {
 }
 
 void CleanupOld(const std::wstring& game) {
-  const std::wstring old = game + L"\\pst_forever_config.exe.old";
+  const std::wstring old = game + L"\\" + kToolExe + L".old";
   for (int i = 0; i < 20 && GetFileAttributesW(old.c_str()) != INVALID_FILE_ATTRIBUTES && !DeleteFileW(old.c_str()); ++i)
     Sleep(100);  // the old window may still be closing
 }
@@ -490,7 +377,7 @@ int CliInstallZip(const std::wstring& zip, const std::wstring& game, void (*prin
   const std::wstring staging = TempDir() + L"\\files";
   CreateDirectoryW(TempDir().c_str(), nullptr);
   int n = 0;
-  if (!Unzip(zip, staging, &err) || !InstallFrom(staging, game, &n, &err)) {
+  if (!Unpack(zip, staging, &err) || !InstallFrom(staging, game, &n, &err)) {
     print(L"update: " + err);
     return 4;
   }

@@ -15,7 +15,10 @@ _pages = {}
 
 
 def vanilla(name, ext):
-  """The game's own file out of the BIFs: an override may be our HD build or another mod's."""
+  """The game's own file out of the BIFs: an override may be our HD build or another mod's. The heroes' files are ours."""
+  import sprite_depth as S
+  own = S.hero_file(name, ext)
+  if own: return own
   ieres._key = ieres._key or ieres.load_key()
   b, i = ieres._key[(name, ext)]
   return ieres.from_bif(b, i)

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/cinematic.h"
 
-#include <intrin.h>
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <cstring>
 
@@ -66,9 +65,9 @@ float g_before_zoom = 0;
 uint64_t g_back_at = 0;  // the last step of our way back, 0 = not on it
 uint64_t g_zoom_at = 0;  // the last zoom a spell asked for
 void __fastcall HookSetZoom(void* inf, float zoom, bool force) {
-  const uint64_t ret = reinterpret_cast<uint64_t>(_ReturnAddress());
+  const uint64_t ret = reinterpret_cast<uint64_t>(PSTF_RETURN_ADDRESS());
   const bool spell = cinematic::FromSpellCode(ret, sym::kVaSpellCodeLo, sym::kVaSpellCodeHi);
-  const cinematic::PaintedScene* scene = spell ? cinematic::FindPaintedScene(ret) : nullptr;
+  const cinematic::PaintedScene* scene = spell ? cinematic::FindPaintedScene(ret, sym::kImageBase) : nullptr;
   if (cinematic::SkipZoom(g_no_zoom, spell, scene != nullptr, zoom)) {
     if (g_stats.zoom_skipped++ % 120 == 0)
       Log("cinematic: spell zoom %.2f skipped (from %llX; %llu so far)", zoom, static_cast<unsigned long long>(ret),
@@ -82,7 +81,7 @@ void __fastcall HookSetZoom(void* inf, float zoom, bool force) {
       g_before_zoom = R<float>(g_before_inf + sym::kOffInfZoom);
       Log("cinematic: %s zooms from %.2f to %.2f", scene ? scene->spell : "a spell", g_before_zoom, zoom);
     }
-    g_zoom_at = GetTickCount64();
+    g_zoom_at = plat::TickMs();
     zoom = cinematic::FitZoom(scene, zoom, R<float>(sym::kVaMaxZoomIn));
   }
   g_zoom_orig(inf, zoom, force);
@@ -117,7 +116,7 @@ const cinematic::FloorLight* g_floor = nullptr;
 
 uint64_t __fastcall HookFloorLight(uint64_t inf, uint64_t rect, uint64_t at, uint64_t ref, uint64_t size, uint32_t intensity,
                                    uint32_t tint, uint32_t flags) {
-  const uint64_t ret = reinterpret_cast<uint64_t>(_ReturnAddress());
+  const uint64_t ret = reinterpret_cast<uint64_t>(PSTF_RETURN_ADDRESS());
   g_floor = nullptr;
   if (g_floor_mode && ret >= sym::kVaProjRenderLo && ret < sym::kVaProjRenderHi) {
     const uint64_t cell = R<uint64_t>(size - sym::kOffProjSpotSize + sym::kOffProjCell);
@@ -211,8 +210,8 @@ uint64_t VisibleInfinity() {
 
 void StepZoomBack() {
   // Mechanus Cannon lets the world go on and zooms out after that: wait until the spell asks for no more zooms.
-  if (!g_before_inf || SpellFrozen() || GetTickCount64() - g_zoom_at < 400) return;
-  const uint64_t inf = g_before_inf, t = GetTickCount64();
+  if (!g_before_inf || SpellFrozen() || plat::TickMs() - g_zoom_at < 400) return;
+  const uint64_t inf = g_before_inf, t = plat::TickMs();
   const float now = R<float>(inf + sym::kOffInfZoom);
   if (inf != VisibleInfinity()) {  // another area: its zoom is its own
     g_before_inf = g_back_at = 0;

@@ -8,8 +8,6 @@
 // Every step is logged ("dev: autoload: ..."), so a script can wait on the log.
 #include "modules/dev/autoload.h"
 
-#include <windows.h>
-
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -21,6 +19,7 @@
 #include "engine/screens.h"
 #include "engine/world.h"
 #include "modules/dev/autoload_logic.h"
+#include "platform/platform.h"
 
 namespace pstf::dev {
 namespace {
@@ -34,11 +33,11 @@ bool BeforeStart() { return g_auto.phase == Autoload::Phase::WaitStart; }
 
 void MaybeShot() {
   if (g_shot_dir.empty() || (g_auto.phase != Autoload::Phase::Done && (g_start_script.empty() || BeforeStart()))) return;
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   if (now < g_next_shot) return;
   g_next_shot = now + g_shot_every;
   char name[32];
-  std::snprintf(name, sizeof name, "\\shot_%03d.bmp", g_shot_n++);
+  std::snprintf(name, sizeof name, "%cshot_%03d.bmp", plat::kSep, g_shot_n++);
   const std::string path = g_shot_dir + name;
   const std::string err = SaveScreenshot(path);
   Log("dev: shot %s %s", path.c_str(), err.empty() ? "ok" : err.c_str());
@@ -60,10 +59,11 @@ void OnTick(uint64_t frame) {
   if (s != g_last) {
     // A person at the keyboard during a test run opens menus and quits too: the age of the machine's last real
     // input (events a test pushes into SDL do not count) tells that apart from something the test did.
-    LASTINPUTINFO in = {sizeof in, 0};
-    const unsigned long age = GetLastInputInfo(&in) ? GetTickCount() - in.dwTime : 0;
-    Log("dev: screen %s -> %s (frame %llu, last real input %lu ms ago%s)", engine::ScreenName(g_last),
-        engine::ScreenName(s), static_cast<unsigned long long>(frame), age, age < 300 && frame > 200 ? ": a person did this?" : "");
+    const long age = plat::LastInputAgeMs();
+    char input[64] = "";
+    if (age >= 0) std::snprintf(input, sizeof input, ", last real input %ld ms ago%s", age, age < 300 && frame > 200 ? ": a person did this?" : "");
+    Log("dev: screen %s -> %s (frame %llu%s)", engine::ScreenName(g_last), engine::ScreenName(s),
+        static_cast<unsigned long long>(frame), input);
     g_last = s;
   }
   switch (g_auto.Step(Map(s))) {
@@ -103,32 +103,24 @@ void OnTick(uint64_t frame) {
   }
 }
 
-std::string Env(const char* name) {
-  char* v = nullptr;
-  size_t n = 0;
-  std::string out;
-  if (_dupenv_s(&v, &n, name) == 0 && v) out = v;
-  free(v);
-  return out;
-}
 }  // namespace
 
 bool InstallAutoload(const IniMap& ini) {
-  const std::string env = Env("PSTF_AUTOLOAD");
+  const std::string env = plat::EnvVar("PSTF_AUTOLOAD");
   const bool on = env.empty() ? IniBool(ini, "dev.autoload", false) : (env == "1");
   if (!on) {
     Log("dev: autoload off");
     return false;
   }
-  g_script = Env("PSTF_RUN_LUA");
+  g_script = plat::EnvVar("PSTF_RUN_LUA");
   if (g_script.empty()) {
     auto it = ini.find("dev.autorun");
     if (it != ini.end()) g_script = it->second;
   }
-  g_start_script = Env("PSTF_START_LUA");
-  g_shot_dir = Env("PSTF_SHOT_DIR");
+  g_start_script = plat::EnvVar("PSTF_START_LUA");
+  g_shot_dir = plat::EnvVar("PSTF_SHOT_DIR");
   {
-    const std::string every = Env("PSTF_SHOT_EVERY_MS");
+    const std::string every = plat::EnvVar("PSTF_SHOT_EVERY_MS");
     g_shot_every = every.empty() ? 5000 : std::strtoull(every.c_str(), nullptr, 10);
   }
   if (!engine::ScreensAvailable() || !engine::WorldApiAvailable()) {

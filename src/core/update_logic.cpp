@@ -180,7 +180,7 @@ struct Reader {
 };
 }  // namespace
 
-std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json) {
+std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json, bool linux_game) {
   Reader rd{json};
   const Json root = rd.value();
   if (rd.bad || root.kind != Json::Obj) return std::nullopt;
@@ -194,7 +194,7 @@ std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json) {
   if (!ParseVersion(r.tag)) return std::nullopt;
   const Json* assets = root.get("assets");
   if (!assets || assets->kind != Json::Arr) return std::nullopt;
-  const std::string want = "pst_forever-" + r.tag + ".zip";
+  const std::string want = linux_game ? "pst_forever-linux-" + r.tag + ".tar.gz" : "pst_forever-" + r.tag + ".zip";
   for (const Json& a : assets->arr) {
     if (a.kind != Json::Obj || a.str("name") != want) continue;
     r.asset_name = want;
@@ -366,7 +366,7 @@ bool SafeInstallPath(std::string_view rel) {
       if (std::tolower(static_cast<unsigned char>(a[k])) != std::tolower(static_cast<unsigned char>(b[k]))) return false;
     return true;
   };
-  for (const char* top : {"version.dll", "pst_forever.dll", "pst_forever_config.exe"})
+  for (const char* top : {"version.dll", "pst_forever.dll", "pst_forever_config.exe", "libpst_forever.so", "pst_forever.sh", "pst_forever_config"})
     if (ieq(rel, top)) return true;
   auto under = [&](std::string_view dir) {
     return rel.size() > dir.size() + 1 && ieq(rel.substr(0, dir.size()), dir) && (rel[dir.size()] == '/' || rel[dir.size()] == '\\');

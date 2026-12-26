@@ -97,7 +97,10 @@ void SaveGlState(const Gl& gl, GlState* s);
 void RestoreGlState(const Gl& gl, const GlState& s);
 
 bool GlWorldAvailable();  // manifest bytes behind the reads/calls below match in memory
-void EngineFlushBatch();  // DrawFlush (sub_63A370): draws everything the engine has queued
+void EngineFlushBatch();  // DrawFlush (sub_63A370): draws everything the engine has queued; nothing queued = nothing done
+// Linux only: our flushes that found nothing queued, and those that spoiled the engine's draw state (guard off = the A/B).
+void SetFlushGuard(bool on);
+void FlushStats(uint64_t* empty, uint64_t* spoiled);
 void WorldMatrix(float st[4]);  // uST of the scaled world pass (VPDRAW.GLSL), matrix slot 1
 // Program handle of engine shader slot (0 = vpDraw/fpDraw ... 8 = fpSEAM); 0 = shaders off/not made.
 unsigned EngineProgram(int slot);

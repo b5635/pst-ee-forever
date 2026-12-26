@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "core/install_check.h"
 
-#include <windows.h>
-#include <bcrypt.h>
+#include <fstream>
 
+#include "core/sha256.h"
 #include "core/text_en.h"
 #include "engine/symbols.h"
+#include "platform/files.h"
 
 namespace pstf {
 
@@ -40,68 +41,35 @@ std::vector<std::string> InstallWarnings(ExeKind exe, bool lighting_on, size_t b
 std::string OtherLoaders(const std::wstring& game) {
   std::string found;
   for (const char* f : {"InfinityLoader.exe", "InfinityLoader.db", "InfinityLoaderDLL.dll", "EEex.dll", "EEex_scripts"}) {
-    if (GetFileAttributesW((game + L"\\" + std::wstring(f, f + std::char_traits<char>::length(f))).c_str()) ==
-        INVALID_FILE_ATTRIBUTES)
-      continue;
+    if (!plat::Exists(game + L"\\" + std::wstring(f, f + std::char_traits<char>::length(f)))) continue;
     found += (found.empty() ? "" : ", ") + std::string(f);
   }
   return found;
 }
 
 std::string Sha256File(const wchar_t* path) {
-  HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (f == INVALID_HANDLE_VALUE) return {};
-  BCRYPT_ALG_HANDLE alg = nullptr;
-  BCRYPT_HASH_HANDLE h = nullptr;
-  std::string hex;
-  if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0 &&
-      BCryptCreateHash(alg, &h, nullptr, 0, nullptr, 0, 0) == 0) {
-    std::vector<unsigned char> buf(1 << 20);
-    DWORD got = 0;
-    bool ok = true;
-    while (ReadFile(f, buf.data(), static_cast<DWORD>(buf.size()), &got, nullptr) && got > 0)
-      ok &= BCryptHashData(h, buf.data(), got, 0) == 0;
-    unsigned char digest[32];
-    if (ok && BCryptFinishHash(h, digest, 32, 0) == 0) {
-      static const char* k = "0123456789abcdef";
-      for (unsigned char b : digest) {
-        hex += k[b >> 4];
-        hex += k[b & 15];
-      }
-    }
-  }
-  if (h) BCryptDestroyHash(h);
-  if (alg) BCryptCloseAlgorithmProvider(alg, 0);
-  CloseHandle(f);
-  return hex;
+  std::ifstream f(plat::Local(path), std::ios::binary);
+  if (!f) return {};
+  Sha256 h;
+  std::vector<char> buf(1 << 20);
+  while (f.read(buf.data(), static_cast<std::streamsize>(buf.size())) || f.gcount() > 0) h.Add(buf.data(), static_cast<size_t>(f.gcount()));
+  return f.bad() ? std::string() : h.Hex();
 }
 
 uint16_t PeMachine(const wchar_t* path) {
-  HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-  if (f == INVALID_HANDLE_VALUE) return 0;
-  unsigned char head[1024];
-  DWORD got = 0;
-  uint16_t machine = 0;
-  if (ReadFile(f, head, sizeof(head), &got, nullptr) && got >= 0x40 && head[0] == 'M' && head[1] == 'Z') {
-    const uint32_t pe = head[0x3C] | head[0x3D] << 8 | head[0x3E] << 16 | uint32_t(head[0x3F]) << 24;
-    if (pe + 6 <= got && head[pe] == 'P' && head[pe + 1] == 'E' && head[pe + 2] == 0 && head[pe + 3] == 0)
-      machine = static_cast<uint16_t>(head[pe + 4] | head[pe + 5] << 8);
-  }
-  CloseHandle(f);
-  return machine;
+  std::ifstream f(plat::Local(path), std::ios::binary);
+  unsigned char head[1024] = {};
+  f.read(reinterpret_cast<char*>(head), sizeof(head));
+  const size_t got = static_cast<size_t>(f.gcount());
+  if (got < 0x40 || head[0] != 'M' || head[1] != 'Z') return 0;
+  const uint32_t pe = head[0x3C] | head[0x3D] << 8 | head[0x3E] << 16 | uint32_t(head[0x3F]) << 24;
+  if (pe > got || pe + 6 > got || head[pe] != 'P' || head[pe + 1] != 'E' || head[pe + 2] != 0 || head[pe + 3] != 0) return 0;
+  return static_cast<uint16_t>(head[pe + 4] | head[pe + 5] << 8);
 }
 
 size_t CountBakedAreas(const std::wstring& dir) {
   size_t n = 0;
-  WIN32_FIND_DATAW fd;
-  HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
-  if (h == INVALID_HANDLE_VALUE) return 0;
-  do {
-    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || fd.cFileName[0] == L'.') continue;
-    const std::wstring f = dir + L"\\" + fd.cFileName + L"\\lights.txt";
-    if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) ++n;
-  } while (FindNextFileW(h, &fd));
-  FindClose(h);
+  for (const std::wstring& a : plat::FileNames(dir, L"", L"")) n += plat::Exists(dir + L"\\" + a + L"\\lights.txt") ? 1 : 0;
   return n;
 }
 

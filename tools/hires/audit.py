@@ -73,7 +73,7 @@ def jobs(kind, only):
       if os.path.exists(x4) and os.path.exists(x1) and (not only or re.search(only, w, re.I)): yield w, x4, check_area, (w, x1, x4)
     return
   m = importlib.import_module(MODULE[kind])
-  have = set(os.listdir(m.WORK)) if os.path.isdir(m.WORK) else set()
+  have = {f for d in (m.WORK, getattr(m, "HERO_WORK", "")) if os.path.isdir(d) for f in os.listdir(d)}  # the heroes' clips are in a folder of their own
   for n in m.names(only):
     c = 0
     while os.path.basename(m.clip_file(n, c)) in have or (c == 0 and any(f.startswith(n + "_") for f in have)):

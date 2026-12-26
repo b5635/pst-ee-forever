@@ -33,7 +33,7 @@ uint64_t Game() {
 
 // Free object-array slots hold -1 (crash dumps 2026-11-21: read of FFFFFFFFFFFFFFFF while scanning
 // the array). Only dereference plausible user-mode heap pointers.
-bool Plausible(uint64_t p) { return p >= 0x10000 && p < 0x00007FFFFFFF0000ull && (p & 7) == 0; }
+bool Plausible(uint64_t p) { return PlausiblePtr(p); }
 bool IsSprite(uint64_t p) { return Plausible(p) && R<uint64_t>(p) == sym::kVaSpriteVtable; }
 
 // CGameObjectArray::GetDeny without the lock: index = id >> 16 & 0x7FFF, seq = low word.
@@ -75,7 +75,6 @@ bool TargetOk() {
 uint64_t LookupSprite(int32_t id) { return SpritesAvailable() ? Lookup(id) : 0; }
 uint64_t GameObject() { return Game(); }
 uint64_t LookupObject(int32_t id) { return SpritesAvailable() ? LookupAny(id) : 0; }
-bool PlausiblePtr(uint64_t p) { return Plausible(p); }
 
 namespace {
 bool RenderableOk() {
@@ -509,8 +508,8 @@ std::vector<ObjectInfo> AllObjects() {
     o.type = R<uint8_t>(p + 8);
     o.vtable = R<uint64_t>(p);
     o.area = R<uint64_t>(p + sym::kOffSpriteArea);
-    o.source = R<int32_t>(p + 0x68);
-    o.target = R<int32_t>(p + 0x6C);
+    o.source = R<int32_t>(p + sym::kOffProjSource);
+    o.target = R<int32_t>(p + sym::kOffProjTarget);
     o.x = R<int32_t>(p + sym::kOffSpritePos);
     o.y = R<int32_t>(p + sym::kOffSpritePos + 4);
     for (int k = 0; k < 16; ++k) o.raw[k] = R<int32_t>(p + 0x50 + 4 * k);
@@ -723,9 +722,9 @@ void ClearAI(int32_t id) {
 bool CastState(int32_t id, int32_t* in_progress, int16_t* counter, bool* running) {
   const uint64_t p = Lookup(id);
   if (!p) return false;
-  if (in_progress) *in_progress = R<int32_t>(p + 0x46AC);
-  if (counter) *counter = R<int16_t>(p + 0x46A8);
-  if (running) *running = R<int32_t>(p + 0x46B0) != 0;
+  if (in_progress) *in_progress = R<int32_t>(p + sym::kOffSpriteCastBusy);
+  if (counter) *counter = R<int16_t>(p + sym::kOffSpriteAura);
+  if (running) *running = R<int32_t>(p + sym::kOffSpriteCastRun) != 0;
   return true;
 }
 
@@ -736,7 +735,7 @@ bool CastState(int32_t id, int32_t* in_progress, int16_t* counter, bool* running
 std::string CurrentSpell(int32_t id) {
   const uint64_t p = Lookup(id);
   if (!p) return "";
-  const uint64_t helper = R<uint64_t>(p + 0x47F8);
+  const uint64_t helper = R<uint64_t>(p + sym::kOffSpriteCurSpell);
   if (!PlausiblePtr(helper)) return "";
   std::string out;
   for (int i = 0; i < 8; ++i) {
@@ -751,7 +750,7 @@ std::string CurrentSpell(int32_t id) {
 bool SetCastAura(int32_t id, int16_t counter) {
   const uint64_t p = Lookup(id);
   if (!p) return false;
-  *reinterpret_cast<volatile int16_t*>(p + 0x46A8) = counter;
+  *reinterpret_cast<volatile int16_t*>(p + sym::kOffSpriteAura) = counter;
   return true;
 }
 

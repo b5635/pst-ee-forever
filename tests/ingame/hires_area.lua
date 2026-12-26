@@ -21,7 +21,8 @@ function pstfTestTick()
   local s = PSTF_HiresState()
   if field(s, 'tiles') ~= 1 or field(s, 'folder') ~= 1 then return fail('hooks not installed: ' .. s) end
   if field(s, 'hd') == 0 then return fail('no HD tile drawn: ' .. s) end
-  if field(s, 'scale') ~= 4 then return fail('scale is not 4: ' .. s) end
+  local scale = field(s, 'scale')  -- the x4 art, or the smaller x2 pack
+  if scale ~= 4 and scale ~= 2 then return fail('scale is not 4 or 2: ' .. s) end
   if field(s, 'fallback') ~= 0 then return fail('HD tiles drawn by the engine: ' .. s) end
   if n < 240 then PSTF_LightShot('pst_forever/logs/hires_area.bmp', 1) return end
   PSTF_Note('hires_area: ok ' .. s)

@@ -21,6 +21,7 @@
 #include "core/options_catalog.h"
 #include "core/presets.h"
 #include "media.h"
+#include "platform/files.h"
 #include "updater.h"
 #include "core/text_en.h"
 
@@ -115,7 +116,6 @@ int g_drag = -1;  // hit index being dragged
 Hit g_drag_hit;
 float g_sb_grab = 0;       // scrollbar drag: where in the thumb the mouse took it
 float g_modal_scroll = 0, g_modal_max = 0;
-bool g_vid_dirty = false;
 
 // ---- media cache -----------------------------------------------------------------------------
 enum class MKind { None, Video, Image, Compare };
@@ -167,8 +167,8 @@ Media* MediaFor(const Feature& f, bool big = false) {
       }
     }
     if (m.kind == MKind::None && f.preview != Preview::Image) {
-      std::wstring v = MediaPath(n, L"_card.mp4");
-      if (big || !Exists(v)) v = MediaPath(n, L".mp4");
+      std::wstring v = MediaPath(n, (std::wstring(L"_card") + media::kClipExt).c_str());
+      if (big || !Exists(v)) v = MediaPath(n, media::kClipExt);
       if (media::VideoAvailable() && Exists(v)) {
         m.kind = MKind::Video;
         m.video_path = v;
@@ -2086,7 +2086,7 @@ int RunBench() {
            v.lag_max_ms, v.tick_ms / secs, v.tick_max_ms, g_pstat.n / secs, g_pstat.full,
            g_pstat.n ? g_pstat.ms / g_pstat.n : 0.0, g_pstat.max_ms, g_pstat.ms / secs, g_pstat.px / secs / 1e6,
            (v.tick_ms + g_pstat.ms) / secs / 10.0);
-  std::ofstream f(g_bench, std::ios::binary);
+  std::ofstream f(pstf::plat::Local(g_bench), std::ios::binary);
   f << buf;
   return f ? 0 : 4;
 }
@@ -2358,7 +2358,7 @@ void OnUpdateMsg() {
     if (upd::Install(g_game, &err)) {
       wchar_t self[MAX_PATH] = {};
       GetModuleFileNameW(nullptr, self, MAX_PATH);
-      const std::wstring exe = g_game + L"\\pst_forever_config.exe";
+      const std::wstring exe = g_game + L"\\" + kToolExe;
       std::wstring cmd = L"\"" + exe + L"\" --game \"" + g_game + L"\"";
       STARTUPINFOW si{sizeof(si)};
       PROCESS_INFORMATION pi{};
@@ -2379,7 +2379,7 @@ void SetCmpFromMouse(const Hit& h, float mx) {
   g_cmp_user.insert(h.s);
 }
 
-void OnClick(int hi, float mx) {
+void OnClick(int hi, float) {
   if (hi < 0) return;
   const Hit h = g_hits[hi];
   if (!h.enabled && h.k != H_LINK) return;
@@ -2757,7 +2757,7 @@ bool SaveShot(HWND w, const std::wstring& path) {
   GdiFlush();
   const DWORD size = static_cast<DWORD>(cw) * 4 * ch;
   BITMAPFILEHEADER fh{0x4D42, sizeof(fh) + sizeof(BITMAPINFOHEADER) + size, 0, 0, sizeof(fh) + sizeof(BITMAPINFOHEADER)};
-  std::ofstream f(path, std::ios::binary);
+  std::ofstream f(pstf::plat::Local(path), std::ios::binary);
   f.write(reinterpret_cast<const char*>(&fh), sizeof(fh));
   f.write(reinterpret_cast<const char*>(&bi.bmiHeader), sizeof(BITMAPINFOHEADER));
   f.write(static_cast<const char*>(bits), size);

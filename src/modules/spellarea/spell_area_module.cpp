@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/spellarea/spell_area_module.h"
 
-#include <windows.h>
-
 #include <algorithm>
 #include <cstdlib>
 #include <map>
@@ -26,6 +24,7 @@
 #include "engine/ui_point.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/spellarea/spell_area.h"
+#include "platform/platform.h"
 
 namespace pstf::spellarea {
 namespace {
@@ -67,12 +66,7 @@ std::unique_ptr<GameRes> g_res;
 std::map<int, AreaRow> g_pro;  // areas read from .PRO files (radius 0 = none)
 
 GameRes& Res() {
-  if (!g_res) {
-    wchar_t path[MAX_PATH] = {};
-    GetModuleFileNameW(nullptr, path, MAX_PATH);
-    std::wstring dir(path);
-    g_res = std::make_unique<GameRes>(dir.substr(0, dir.find_last_of(L'\\')));
-  }
+  if (!g_res) g_res = std::make_unique<GameRes>(plat::GameDir().wstring());
   return *g_res;
 }
 
@@ -220,7 +214,7 @@ void LogChange() {
 bool Active() { return g_set.on && !g_draw_failed; }
 
 void PreDraw() {
-  const uint32_t now = GetTickCount();
+  const uint32_t now = plat::Ticks32();
   const float dt = g_ms ? std::min(0.1f, float(now - g_ms) / 1000.0f) : 0.016f;
   g_ms = now;
   g_now = Active() && !engine::CinematicCamera() ? Look() : Shown{};
@@ -271,7 +265,7 @@ void DrawFloor() {
   if (shown < 0.04f) return;
   ++g_frames;
   const Pos at = g_last.area.poly.empty() ? g_last.area.circles.front().at : g_last.area.poly.front();
-  const float night = NightAt(at.x, at.y), a = g_alpha * shown, t = float(GetTickCount() % 3600000u) / 1000.0f;
+  const float night = NightAt(at.x, at.y), a = g_alpha * shown, t = float(plat::Ticks32() % 3600000u) / 1000.0f;
   float rgb[3];
   ToneOf(g_last, night, rgb);
   if (!engine::DrawAreaGlow(Ground(g_last.area), rgb, g_set.dim ? 0.35f : 1.0f, a, t)) return Failed();
@@ -308,8 +302,7 @@ void Apply(std::string_view id, int v) {
 }
 
 bool EnvOn(const char* name) {
-  char v[8] = {};
-  return GetEnvironmentVariableA(name, v, sizeof v) > 0 && v[0] == '1';
+  return plat::EnvVar(name).rfind("1", 0) == 0;
 }
 
 std::vector<engine::AreaSearch> g_searches;  // since the last PSTF_AreaSearches()

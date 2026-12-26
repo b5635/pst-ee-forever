@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include <cstdint>
+#include <initializer_list>
 #include <utility>
 #include <vector>
 
 #include "engine/symbols.h"
+#include "platform/abi.h"
 
 namespace pstf {
 
@@ -13,6 +15,8 @@ inline uint8_t* Va(uint32_t rva) { return reinterpret_cast<uint8_t*>(sym::kImage
 // True if the in-memory bytes at the symbol match the manifest (logs a mismatch). With a manifest
 // rewrite set, bytes our own table patches changed (the 8-member party layout) also match.
 bool CheckSymbol(const sym::Symbol& s);
+// The same for the manifest entries at these rvas; an rva the manifest does not list counts as a mismatch.
+bool CheckAll(std::initializer_list<uint32_t> rvas);
 
 // Turns manifest bytes at [rva, rva+n) into what they are after our own table patches (in place).
 using ManifestRewrite = void (*)(uint32_t rva, uint8_t* bytes, size_t n);

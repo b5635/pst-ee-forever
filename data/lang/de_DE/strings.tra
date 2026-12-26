@@ -358,6 +358,7 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @key.delete = ~Entf~
 @key.scroll_lock = ~Rollen~
 @key.code = ~Taste {0}~
+@key.ctrl = ~Strg+{0}~
 
 // ---- engine
 

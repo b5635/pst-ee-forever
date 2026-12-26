@@ -2,11 +2,11 @@
 #include "modules/hires/preloader.h"
 
 #ifdef _WIN32
-#include <windows.h>
 #endif
 
 #include "core/unpack.h"
 #include "modules/hires/frame_reader.h"
+#include "platform/platform.h"
 
 namespace pstf::hires {
 
@@ -108,11 +108,8 @@ bool Preloader::Push(PreloadItem&& item, uint64_t gen) {
 }
 
 void Preloader::Run() {
-#ifdef _WIN32
   // Background mode: lowest disk and memory priority too, so the engine's own reads (BAMs, sounds, saves) go first.
-  if (!SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN))
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
-#endif
+  if (!plat::ThreadBackground(true)) plat::ThreadLow();
   std::unique_lock<std::mutex> l(m_);
   for (;;) {
     while (urgent_.empty() && rest_.empty() && !quit_) {

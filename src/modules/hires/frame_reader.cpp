@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/hires/frame_reader.h"
 
-#include <windows.h>
-
 #include <list>
 #include <memory>
 #include <thread>
 
 #include "core/unpack.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::hires {
 
 namespace {
 // Open files, the most recently used first. Opening a file is what costs (an antivirus scans it on every open: ms, on a
 // hard disk more), so the HD files stay open while they are in use. A handle is shared by both threads: each read gives
-// its own offset (OVERLAPPED on a synchronous handle), and one that is dropped from the list closes after its last read.
+// its own offset, and one that is dropped from the list closes after its last read.
 struct OpenFile {
   std::wstring path;
   std::shared_ptr<void> h;
@@ -33,15 +33,9 @@ bool Open(const std::wstring& path, std::shared_ptr<void>* h, uint64_t* size) {
       *size = it->size;
       return true;
     }
-  HANDLE raw = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-                           FILE_FLAG_RANDOM_ACCESS, nullptr);
-  if (raw == INVALID_HANDLE_VALUE) return false;
-  LARGE_INTEGER fs;
-  if (!GetFileSizeEx(raw, &fs)) {
-    CloseHandle(raw);
-    return false;
-  }
-  OpenFile f{path, std::shared_ptr<void>(raw, [](void* p) { CloseHandle(p); }), uint64_t(fs.QuadPart)};
+  OpenFile f{path, nullptr, 0};
+  f.h = plat::OpenShared(plat::Local(path), &f.size);
+  if (!f.h) return false;
   *h = f.h;
   *size = f.size;
   g_open.push_front(std::move(f));
@@ -56,11 +50,7 @@ bool ReadAt(const std::wstring& path, uint64_t at, size_t n, std::vector<uint8_t
   if (!Open(path, &h, &fs)) return false;
   if (at + n > fs) return false;
   out->resize(n);
-  OVERLAPPED o{};
-  o.Offset = DWORD(at);
-  o.OffsetHigh = DWORD(at >> 32);
-  DWORD got = 0;
-  const bool ok = ReadFile(h.get(), out->data(), DWORD(n), &got, &o) && got == n;
+  const bool ok = plat::ReadShared(h.get(), at, out->data(), n);
   if (ok && size) *size = fs;
   return ok;
 }
@@ -97,7 +87,7 @@ bool FrameReader::Take(const std::string& key, std::vector<uint8_t>* out) {
 }
 
 void FrameReader::Run() {
-  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+  plat::ThreadLow();
   std::unique_lock<std::mutex> l(m_);
   for (;;) {
     while (queue_.empty()) {

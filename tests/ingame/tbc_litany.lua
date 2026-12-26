@@ -41,7 +41,8 @@ function pstfTestTick()
 		PSTF_SetHp(morte, 1000, 1000)  -- he must live through the foe's swings
 		local x, y = PSTF_SpritePos(tno, 1)
 		PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', math.floor(x + 28), math.floor(y)), 1)
-		PSTF_EvalAs(morte, string.format('JumpToPoint([%d.%d])', math.floor(x - 150), math.floor(y + 60)), 1)
+		-- east of them: the street's other thugs come from the west, and the curse takes the nearest enemy
+		PSTF_EvalAs(morte, string.format('JumpToPoint([%d.%d])', math.floor(x + 190), math.floor(y + 60)), 1)
 		return
 	end
 	if frames == 12 then

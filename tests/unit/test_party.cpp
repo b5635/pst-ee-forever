@@ -210,9 +210,9 @@ TEST_CASE("party: 9-point formations (formation8)") {
   CHECK(party::HasFormation8(0) && party::HasFormation8(11) && !party::HasFormation8(12) &&
         !party::HasFormation8(-1));
   // Table VAs: distinct, 56 bytes apart (7 points x 8) / 16 bytes apart (facings), follow = T.
-  CHECK(party::kFormationPtsVa[0] == party::kFormationPtsVa[1] && party::kFormationFaceVa[0] == 0);
+  CHECK(party::kFormationPtsRva[0] == party::kFormationPtsRva[1] && party::kFormationFaceRva[0] == 0);
   for (int f = 1; f < party::kFormations; ++f) {
-    CHECK((party::kFormationPtsVa[f] - 0x14071E080) % 56 == 0);
-    CHECK((party::kFormationFaceVa[f] - 0x14061EFE0) % 16 == 0);
+    CHECK((party::kFormationPtsRva[f] - 0x71E080) % 56 == 0);
+    CHECK((party::kFormationFaceRva[f] - 0x61EFE0) % 16 == 0);
   }
 }

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/voice/narration.h"
 
-#include <windows.h>
-
 #include <cstdio>
 
 #include "core/log.h"
@@ -19,6 +17,8 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/narration_queue.h"
 #include "modules/voice/text_voice.h"
+#include "platform/files.h"
+#include "platform/platform.h"
 
 namespace pstf::voice {
 namespace {
@@ -52,7 +52,7 @@ bool HasVoice(int32_t text) {
   const std::string name = TextVoiceName(text);
   if (name.empty()) return false;
   const std::wstring path = g.dir + L"\\override\\" + std::wstring(name.begin(), name.end()) + L".WAV";
-  return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+  return plat::Exists(path);
 }
 
 void Carry(const NarrCommand& c, uint64_t now, const char* stop_why = nullptr) {
@@ -87,7 +87,9 @@ void Step(uint64_t now) {
   if (now < g.yield_until) holds |= kHoldVoice;
   const bool audible = g.q.Playing() && engine::SoundAudible(g.h);
   // our own voice stays in the mixer's list a moment after it stops: it is not another voice
-  if (engine::VoicesOn(sym::kChannelNarration) > (engine::SoundOwned(g.h) ? 1 : 0)) holds |= kHoldChannel;
+  // (once we stopped it, a playing source is somebody else's: OpenAL gives its source and buffer numbers to the next sound)
+  const bool ours = engine::SoundOwned(g.h) && (g.q.Playing() || !engine::SoundAudible(g.h));
+  if (engine::VoicesOn(sym::kChannelNarration) > (ours ? 1 : 0)) holds |= kHoldChannel;
   Carry(g.q.Step(now, holds, audible), now);
   const uint32_t all = g.q.Holds();
   if (g.q.HasCurrent() && all != g.last_holds)
@@ -99,7 +101,7 @@ void Tick(uint64_t) {
   const std::string err = engine::LuaDoString("if pstfNqTick then pstfNqTick() end");
   static int reported = 0;
   if (!err.empty() && reported++ < 5) Log("voice: narration update failed: %s", err.c_str());
-  Step(GetTickCount64());
+  Step(plat::TickMs());
 }
 
 // PSTF_NarrJournal(id, recvTime, stateType, title, world, gameTicks, fromSetGlobal) -> queued? From the wrapped
@@ -120,7 +122,7 @@ int __cdecl LuaJournal(engine::LuaState* L) {
     it.kind = NarrKind::kJournal;
     it.text = id;
     it.title = title;
-    added = g.q.Add(it, GetTickCount64());
+    added = g.q.Add(it, plat::TickMs());
   }
   if (fresh)
     Log("voice: journal entry strref %d (type %d, quest %d, time %lld, now %lld) %s", id, type, title,
@@ -139,7 +141,7 @@ int __cdecl LuaBeast(engine::LuaState* L) {
   it.title = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
   it.image = engine::LuaStringArg(L, 3);
   const bool voiced = HasVoice(text);
-  const bool added = g.bestiary && voiced && g.q.Add(it, GetTickCount64());
+  const bool added = g.bestiary && voiced && g.q.Add(it, plat::TickMs());
   Log("voice: bestiary entry %d (%s, text %d, picture %s) %s", it.title, engine::LuaStringArg(L, 4).c_str(), text,
       it.image.empty() ? "-" : it.image.c_str(),
       added ? "queued for the narration panel" : !voiced ? "has no voice" : !g.bestiary ? "not read (bestiary off)" : "already queued");
@@ -163,7 +165,7 @@ int __cdecl LuaScreen(engine::LuaState* L) {
 
 // PSTF_NarrState() -> current?, kind, text, title, image, waiting, pos ms, length ms, holds, user paused, panel hidden
 int __cdecl LuaState(engine::LuaState* L) {
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   const bool cur = g.q.HasCurrent();
   engine::LuaPushBool(L, cur);
   engine::LuaPushNumber(L, cur ? static_cast<int>(g.q.Current().kind) : -1);
@@ -182,7 +184,7 @@ int __cdecl LuaState(engine::LuaState* L) {
 // PSTF_NarrControl('pause' | 'skip' | 'close' | 'reset', why)
 int __cdecl LuaControl(engine::LuaState* L) {
   const std::string op = engine::LuaStringArg(L, 1), why = engine::LuaStringArg(L, 2);
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   const int32_t text = g.q.HasCurrent() ? g.q.Current().text : -1;
   if (op == "pause") {
     g.q.TogglePause();
@@ -210,7 +212,7 @@ int __cdecl LuaFirstLine(engine::LuaState* L) {
 // Probe: PSTF_Narration() -> "cur=TEXT kind=K play=0|1 pos=MS len=MS wait=N holds=0xH audible=0|1 offset=MS
 // cuts=N paused=0|1 source=S"
 int __cdecl LuaProbe(engine::LuaState* L) {
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   char buf[256];
   std::snprintf(buf, sizeof buf, "cur=%d kind=%d play=%d pos=%llu len=%u wait=%zu holds=0x%X audible=%d offset=%d cuts=%u paused=%d source=%u",
                 g.q.HasCurrent() ? g.q.Current().text : -1, g.q.HasCurrent() ? static_cast<int>(g.q.Current().kind) : -1,
@@ -228,7 +230,7 @@ bool NarrationInstalled() { return g.on; }
 
 void NarrationYield(const char* why) {
   if (!g.on) return;
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   g.yield_until = now + 500;
   if (!g.q.Playing()) return;
   Log("voice: narration makes way for %s", why);
@@ -245,17 +247,11 @@ void InstallNarration(const IniMap& ini) {
   NarrTiming t;
   t.delay_ms = static_cast<uint32_t>(IniInt(ini, "voice.narration_delay_ms", 3000));
   g.q = NarrQueue(t);
-  wchar_t exe[MAX_PATH] = {};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  g.dir = exe;
-  g.dir.resize(g.dir.find_last_of(L'\\'));
-  WIN32_FIND_DATAW fd;
-  const HANDLE f = FindFirstFileW((g.dir + L"\\override\\VT*.WAV").c_str(), &fd);
-  if (f == INVALID_HANDLE_VALUE) {
+  g.dir = plat::GameDir().wstring();
+  if (plat::FileNames(g.dir + L"\\override", L"VT", L".WAV", 1).empty()) {
     Log("voice: no VT*.WAV in override; narration panel off");
     return;
   }
-  FindClose(f);
   if (!engine::PlayFileAvailable() || !engine::LuaApiAvailable() || !engine::InstallMenuHook()) {
     Log("voice: engine functions differ from the manifest; narration panel off");
     return;

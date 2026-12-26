@@ -7,20 +7,18 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "engine/symbol.h"
+
+#ifdef PSTF_LINUX_GAME  // the library for the native Linux game: the same names, that binary's addresses
+#include "engine/symbols_linux.h"
+#else
+
 namespace pstf::sym {
 
 constexpr uint64_t kImageBase = 0x140000000ull;
+constexpr const char* kExeName = "Torment.exe";
 constexpr const char* kExeSha256 =
     "99ae15860cfdbcdaad0f48e005eee21444046b21de848c1deab9367e8246a3c5";
-
-struct Symbol {
-  const char* name;
-  uint32_t rva;
-  const uint8_t* bytes;  // expected bytes at rva
-  size_t len;
-  const char* evidence;  // Linux function + Windows EA
-  bool call_only = false;  // we only call it (PSTF_FN): another mod's hook in its first bytes is fine, the call runs it
-};
 
 // --- exe entry point (loader patch site) -------------------------------------
 // mainCRTStartup: sub rsp,28h; call __security_init_cookie; add rsp,28h; jmp ...
@@ -475,6 +473,17 @@ constexpr uint32_t kOffSpriteQueueCount = 0x348, kOffSpriteCurAction = 0x3F0;
 // lin 183B00 / win 140172D3E `lea rax,[rcx+330h]` before CPtrList::RemoveHead); MFC layout {vptr, head +0x338,
 // tail +0x340, count +0x348}; node {next, prev, CAIAction* data}; data +0 = u16 action id (140172D50).
 inline constexpr uint8_t kQueueListBytes[] = {0x48, 0x8D, 0x81, 0x30, 0x03, 0x00, 0x00};
+// Fields and slots that differ between the two games and are read by one function each (Linux: tools/linux_symbols.tsv).
+constexpr uint32_t kVtSetCurrAction = 0x120;  // CGameSprite's vtable: SetCurrAction (win 140404BC0)
+constexpr uint32_t kOffSpriteActive = 0x3904;  // four dwords: the flags AIUpdate reads (probe only)
+constexpr uint32_t kOffSpritePersist = 0x4770;  // a list of persistent effects (count probe)
+constexpr uint32_t kOffSpriteCastBusy = 0x46AC;  // SpellPST: a cast is in progress (lin 4CDDC0)
+constexpr uint32_t kOffSpriteAura = 0x46A8;  // the casting aura counter, word (lin 4CDDC0)
+constexpr uint32_t kOffSpriteCastRun = 0x46B0;  // a cast is running (lin 4CDDC0)
+constexpr uint32_t kOffSpriteCurSpell = 0x47F8;  // the CSpell being cast (lin 4CDDC0 l.202)
+constexpr uint32_t kOffProjTarget = 0x6C;  // CProjectile: target id
+constexpr uint32_t kOffChitinInventory = 0x1100;  // CBaldurChitin::Init 157800: this[554]
+constexpr uint32_t kOffChitinMap = 0x1118;  // CBaldurChitin::Init 157800: this[557]
 constexpr uint32_t kRvaQueueList = 0x172D3E, kOffSpriteQueueHead = 0x338;
 // Script timers (StartTimer / TimerActive; PSTF_Timers): CPtrList at sprite +0x3A8, head +0x3B0 (CGameAIBase::
 // CheckTimers lin 1912E0 this+118*8 / win 140164C0A `mov rbx,[rcx+3B0h]`); node data {i32 seconds left, u8 timer id}.
@@ -500,6 +509,7 @@ constexpr uint32_t kRvaCheckTimers = 0x164BF0;
 inline constexpr uint8_t kSetNullActionBytes[] = {0x48, 0x8D, 0x15, 0xE3, 0x75, 0x32, 0x00, 0x48,
                                                   0x8B, 0xCF, 0xFF, 0x90, 0x20, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaSetNullAction = 0x404BB6, kRvaNullAction = 0x72C1A0;
+constexpr uint64_t kVaNullAction = 0x14072C1A0ull;  // the object itself; on Linux kRvaNullAction is an instruction that takes its address
 constexpr uint32_t kOffSpriteStatsSel = 0x4BBC, kOffSpriteStatsA = 0xFE8, kOffSpriteStatsB = 0x1C98;
 constexpr uint32_t kStateDead = 0x800;
 // Current HP i16 at sprite+0x574 (CGameSprite::FloatingHP "%d/%d": lin this+698*2, win 14043A900).
@@ -835,7 +845,7 @@ inline constexpr uint8_t kSlotWorldKeyDownBytes[] = {0x40, 0xC6, 0x35, 0x40, 0x0
 inline constexpr uint8_t kSlotWorldKeyUpBytes[] = {0xA0, 0x0F, 0x36, 0x40, 0x01, 0x00, 0x00, 0x00};    // 140360FA0
 constexpr uint32_t kRvaSlotWorldKeyDown = 0x6427F0, kRvaSlotWorldKeyUp = 0x6427F8;
 constexpr uint32_t kOffScreenKeys = 0x628, kOffScreenKeyMod = 0xBC, kOffGameKeymapKey = 0xBB80,
-                   kOffGameKeymapMod = 0xC350, kKeymapScrollUp = 189;  // 189..192 = up, right, down, left
+                   kOffGameKeymapMod = 0xC350, kKeymapEntries = 500, kKeymapScrollUp = 189;  // 189..192 = up, right, down, left
 
 // --- HD area tiles (docs/HIRES_PLAN.md phase 1, `[hires] areas`) ----------------------------------
 // CVidTile::RenderTexture(tile, texId, rect, x, y) (lin 689820 / win 1404AED20; only caller
@@ -1247,6 +1257,7 @@ constexpr uint32_t kRvaVtGenericAnimationEffect = 0x62B8A8,
                    kRvaVtLuminocityAnimationEffect = 0x62B850,
                    kRvaVtPSTSpriteAttachedObjectVFX = 0x62B550,
                    kRvaVtTintScreen = 0x62B290;
+constexpr uint32_t kVtEffApply = 0x10;  // ApplyEffect's place in an effect's vtable
 // CGameObjectArray::Add(array, id*, object, wait), CMessageHandler::AddMessage(handler, message, local), CGameSprite::AddEffect(effect,
 // list, no save, now), CGameSprite::AddAttachedObject(object), UpdateSpriteEffect's call of the attached object's AIUpdate.
 constexpr uint32_t kRvaFarAddObject = 0x2D0290, kRvaFarAddMessage = 0x228390, kRvaFarAddEffect = 0x3FB060, kRvaFarAddAttached = 0x3B8150,
@@ -1391,6 +1402,12 @@ constexpr uint32_t kRvaNoInterrupt = 0x40CDA9, kOffSpriteFlags = 0x560, kFlagNoI
 inline constexpr uint8_t kSetRunningBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x89, 0x91,
                                                0x10, 0x1D, 0x00, 0x00, 0x48, 0x8B, 0xD9, 0x83};
 inline constexpr uint8_t kRunScaleBytes[] = {0xF2, 0x0F, 0x10, 0x83, 0xF8, 0x1C, 0x00, 0x00};
+// Action sounds of a Planescape body (engine/engine_fixes.*): GetActionSound (lin 450B50 / win 1403929A0) takes one of `count` (4 at most)
+// CResRefs at anim +0x1D18. SetSequence sets count, frame and flag (lin 47C124, 47C15C); the constructor (lin 48FCB0 / win 14038042C) does not.
+inline constexpr uint8_t kSlotActionSoundExistsBytes[] = {0x70, 0x2A, 0x39, 0x40, 0x01, 0x00, 0x00, 0x00};  // 140392A70: mov eax,[rcx+1D40h]
+constexpr uint32_t kRvaSlotActionSoundExists = 0x6472D0;
+constexpr uint32_t kOffAnimActionSounds = 0x1D38, kOffAnimActionSoundFrame = 0x1D3C, kOffAnimActionSoundOn = 0x1D40;
+constexpr int kActionSoundsMax = 4;
 inline constexpr uint8_t kSlotSetRunningBytes[] = {0xA0, 0x4F, 0x3A, 0x40, 0x01, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaSetRunning = 0x3A4FA0, kRvaRunScale = 0x3A5022, kRvaSlotSetRunning = 0x6472A0;
 constexpr uint32_t kVtblAnimSetRunning = 0x1F0, kOffAnimRunFlag = 0x1D10, kOffAnimRunScale = 0x1CF8;
@@ -1695,7 +1712,7 @@ constexpr uint8_t kCursorModeTarget = 20;
 // CProjectileAdder::AIUpdate 140261CA0 in vtable 140631510) and CGameObject::GetObjectType
 // (140173050: movzx eax, byte [rcx+8]; ret) at slot 1: the check that a vtable met at runtime is one.
 inline constexpr uint8_t kGetObjectTypeBytes[] = {0x0F, 0xB6, 0x41, 0x08, 0xC3};
-constexpr uint32_t kRvaGetObjectType = 0x173050, kVtblObjAIUpdate = 0x18, kOffProjSource = 0x68;
+constexpr uint32_t kRvaGetObjectType = 0x173050, kVtblDelete = 0x00, kVtblObjGetType = 0x08, kVtblObjAIUpdate = 0x18, kOffProjSource = 0x68;
 // Visibility: CGameSprite::Render (lin 562A10, win 1403DD820) takes the area's CVisibilityMap at
 // area+0xB88 (1403DD9D5 `lea rbx,[rdx+0B88h]`: +0 tile words, +8 width in tiles) and draws a sprite
 // only if the tile word under it has EXPLORED_FLAG 0x8000 (rdata 14063976C) and any bit of
@@ -2142,7 +2159,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CBaldurMessage::CharacterPartyOrderRequest", kRvaOrderRequest, kOrderRequestBytes, "win 1401469F0"),
     PSTF_SYM("CBaldurMessage::OnCharacterPartyOrderAnnounce", kRvaOnOrderAnnounce, kOnOrderBytes, "win 14014A620"),
     PSTF_SYM("CBaldurMessage::OnCharacterPartyOrderRequest", kRvaOnOrderRequest, kOnOrderBytes, "win 14014A810"),
-    PSTF_SYM("CMultiplayerSettings::Marshal", kRvaSettingsPack, kOrderRequestBytes, "lin 2AB1E0 / win 140245F70"),
+    PSTF_SYM("CMultiplayerSettings::Marshal", kRvaSettingsPack, kOrderRequestBytes, "lin 2AB540 / win 140245F70"),
     PSTF_SYM("CMultiplayerSettings::Unmarshal", kRvaSettingsRead, kSettingsReadBytes, "lin 2ABB50 / win 140247160"),
     PSTF_SYM("CScreenLoad::LoadGame.keepPlayers", kRvaKeepCall, kKeepCallBytes, "win 140339BE6"),
     PSTF_SYM("CScreenLoad::LoadGame.playersBack", kRvaBackCall, kBackCallBytes, "win 140339BFD"),
@@ -2530,6 +2547,7 @@ inline constexpr Symbol kData[] = {
     PSTF_SYM("CVisibilityMap flags/masks/square", kRvaVisMasks, kVisMaskBytes, "rdata win 14063976C"),
     PSTF_SYM("AnimPst.vtbl.SetRunning", kRvaSlotSetRunning, kSlotSetRunningBytes,
              "vtable win 1406470B0 +0x1F0 / lin slot 63"),
+    PSTF_SYM("AnimPst.vtbl.GetActionSoundExists", kRvaSlotActionSoundExists, kSlotActionSoundExistsBytes, "vtable win 1406470B0 +0x220 / lin +0x228"),
     PSTF_SYM("AnimPst.vtbl.SetSequence", kRvaSlotAnimSetSeq, kSlotAnimSetSeqBytes, "vtable win 1406470B0 +0x170"),
     PSTF_SYM("CGameSprite.vtbl.AIUpdate", kRvaSlotAIUpdate, kSlotAIUpdateBytes, "vtable win 140649328 slot 3"),
     PSTF_SYM("CBaldurChitin.vtbl.AsyncUpdate", kRvaSlotChitinAsync, kSlotChitinAsyncBytes,
@@ -2542,3 +2560,4 @@ inline constexpr Symbol kData[] = {
 #undef PSTF_SYM
 
 }  // namespace pstf::sym
+#endif  // PSTF_LINUX_GAME

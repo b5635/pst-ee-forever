@@ -18,6 +18,7 @@
 #include "modules/worldtext/world_text.h"
 
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -91,7 +92,7 @@ void ForceSize(void* text) {
 
 void NoteText(void* str) {  // a CString: one pointer to its characters
   const char* s = str ? *static_cast<const char* const*>(str) : nullptr;
-  g_last_text = s ? std::string(s, strnlen(s, 200)) : "";
+  g_last_text = s ? std::string(s, ::strnlen(s, 200)) : "";
 }
 
 int64_t __fastcall TextSetText(void* text, void* point, int width, int life, unsigned char kind, void* str,
@@ -206,12 +207,12 @@ bool InstallWorldText(const IniMap& ini) {
     Log("text: CGameText::CGameText differs from the manifest; world text size off");
     return false;
   }
-  const uint64_t tramp = InlineHook(*s, sizeof sym::kCTextSetTextBytes, &TextSetText);
+  const uint64_t tramp = InlineHook(*s, sizeof sym::kCTextSetTextBytes, reinterpret_cast<void*>(&TextSetText));
   if (!tramp) {
     Log("text: CGameText::SetText could not be hooked; world text size off");
     return false;
   }
-  const uint64_t ctram = InlineHook(*c, sym::kCTextCtorHookLen, &TextCtor);
+  const uint64_t ctram = InlineHook(*c, sym::kCTextCtorHookLen, reinterpret_cast<void*>(&TextCtor));
   if (!ctram) {
     Log("text: CGameText::CGameText could not be hooked; world text size off");
     return false;

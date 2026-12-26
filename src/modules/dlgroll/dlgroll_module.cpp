@@ -12,6 +12,7 @@
 #include "engine/dialog.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
+#include "platform/platform.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/dlgroll/dialog_lists.h"
 #include "modules/dlgroll/roll_logic.h"
@@ -333,12 +334,7 @@ void InstallDialogueRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_DlgState", &LuaState);
   dev::AddLuaFunction("PSTF_DlgNode", &LuaNode);
   dev::AddLuaFunction("PSTF_DlgWrapped", &LuaWrapped);
-  {
-    char* v = nullptr;
-    size_t n = 0;
-    if (_dupenv_s(&v, &n, "PSTF_DLG_TEST") == 0 && v && v[0] == '1') AddTickHandler(&TestTick, "dialogue test");
-    free(v);
-  }
+  if (plat::EnvVar("PSTF_DLG_TEST").rfind("1", 0) == 0) AddTickHandler(&TestTick, "dialogue test");
   net::On(net::NetMsg::RollRows, &OnRows);
   g.on = true;
   Log("dlgroll: installed (sounds %s)", g.sounds ? "on" : "off");

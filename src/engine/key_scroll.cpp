@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/key_scroll.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <cstring>
@@ -27,7 +27,8 @@ void W(uint64_t va, T v) {
 
 using AdjustFn = uint64_t(__fastcall*)(void*, uint8_t);
 using SpeedFn = uint32_t(__fastcall*)(uint64_t);
-using FitFn = void(__fastcall*)(uint64_t, int32_t*, int32_t*, const void*);
+struct Rect { int32_t l, t, r, b; };
+using FitFn = void(__fastcall*)(uint64_t, int32_t*, int32_t*, Rect);  // by value: a pointer to it on Windows, two registers on Linux
 
 AdjustFn g_orig = nullptr;
 SpeedFn g_speed = nullptr;
@@ -35,7 +36,7 @@ FitFn g_fit = nullptr;
 bool g_on = true;
 bool g_edge = false;  // edge (mouse) scrolling follows the same rule
 smooth::KeyScroller g_ks;
-LARGE_INTEGER g_freq{}, g_last{};
+double g_last_ms = 0.0;
 int g_last_dir = 0;
 KeyScrollStats g_stats;
 
@@ -139,12 +140,11 @@ uint64_t __fastcall KeyUpDetour(void* self, int32_t n) {
 }
 
 uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
-  LARGE_INTEGER now;
-  QueryPerformanceCounter(&now);
+  const double now = plat::NowMs();
   // Frame time; capped so a hitch (or a stretch with no call: a scroll destination was running) never jumps.
-  double ms = g_last.QuadPart ? double(now.QuadPart - g_last.QuadPart) * 1000.0 / double(g_freq.QuadPart) : 0.0;
+  double ms = g_last_ms > 0.0 ? now - g_last_ms : 0.0;
   ms = std::clamp(ms, 0.0, 100.0);
-  g_last = now;
+  g_last_ms = now;
 
   const auto inf = reinterpret_cast<uint64_t>(self);
   const uint64_t area = inf - sym::kOffAreaInfinity;
@@ -169,8 +169,8 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
     int32_t want_x = 0, want_y = 0;
     g_ks.Step(x0, y0, dir, speed, ms, &want_x, &want_y);
     int32_t x = want_x, y = want_y;
-    uint8_t rect[16];
-    std::memcpy(rect, reinterpret_cast<const void*>(inf + sym::kOffInfViewRect), sizeof rect);
+    Rect rect;
+    std::memcpy(&rect, reinterpret_cast<const void*>(inf + sym::kOffInfViewRect), sizeof rect);
     g_fit(inf, &x, &y, rect);
     g_ks.Settle(want_x, want_y, x, y);
     // What the engine writes after a key step.
@@ -203,7 +203,6 @@ bool InstallKeyScroll(bool edge) {
     Log("key scroll: bytes differ from this Torment.exe; keyboard scrolling stays the engine's");
     return false;
   }
-  QueryPerformanceFrequency(&g_freq);
   g_speed = reinterpret_cast<SpeedFn>(sym::kImageBase + spd->rva);
   g_fit = reinterpret_cast<FitFn>(sym::kImageBase + fit->rva);
   const uint64_t tramp = InlineHook(*adj, sizeof(sym::kAdjustViewBytes), reinterpret_cast<void*>(&AdjustDetour));

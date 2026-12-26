@@ -44,6 +44,61 @@ IniMap ParseIni(std::string_view text) {
   return out;
 }
 
+namespace {
+// Where the key's line is in the text, or where a new one goes. Offsets of the line without its line end.
+struct ProfileSpot {
+  size_t begin = 0, end = 0;
+  bool section = false, key = false;
+};
+ProfileSpot FindProfileLine(std::string_view text, std::string_view section, std::string_view key) {
+  ProfileSpot s;
+  s.begin = s.end = text.size();
+  bool inside = false;
+  for (size_t at = 0; at < text.size();) {
+    size_t nl = text.find('\n', at);
+    if (nl == std::string_view::npos) nl = text.size();
+    size_t end = nl;
+    if (end > at && text[end - 1] == '\r') --end;
+    const std::string_view line = Trim(text.substr(at, end - at));
+    if (!line.empty() && line[0] == '[') {
+      if (inside) return s;
+      const std::string_view name = line.substr(1, line.find(']') == std::string_view::npos ? line.size() - 1 : line.find(']') - 1);
+      inside = s.section = Lower(Trim(name)) == Lower(section);
+      if (inside) s.begin = s.end = nl;
+    } else if (inside && !line.empty()) {
+      s.begin = s.end = nl;
+      const size_t eq = line.find('=');
+      if (line[0] != ';' && eq != std::string_view::npos && Lower(Trim(line.substr(0, eq))) == Lower(key)) {
+        s.begin = at, s.end = end, s.key = true;
+        return s;
+      }
+    }
+    at = nl + 1;
+  }
+  return s;
+}
+}  // namespace
+
+std::string ProfileLineGet(std::string_view text, std::string_view section, std::string_view key) {
+  const ProfileSpot s = FindProfileLine(text, section, key);
+  if (!s.key) return "";
+  const std::string_view line = text.substr(s.begin, s.end - s.begin);
+  return std::string(Trim(line.substr(line.find('=') + 1)));
+}
+
+std::string ProfileLineSet(std::string_view text, std::string_view section, std::string_view key, std::string_view value) {
+  const ProfileSpot s = FindProfileLine(text, section, key);
+  std::string line = std::string(key) + "=" + std::string(value), out(text.substr(0, s.begin));
+  if (!s.key) {
+    if (!out.empty() && out.back() != '\n') out += '\n';
+    if (!s.section) out += "[" + std::string(section) + "]\n";
+  }
+  out += line;
+  const std::string_view rest = text.substr(s.end);
+  if (!s.key && rest.empty()) out += '\n';
+  return out + std::string(rest);
+}
+
 bool IniBool(const IniMap& ini, const std::string& key, bool fallback) {
   auto it = ini.find(key);
   if (it == ini.end()) return fallback;

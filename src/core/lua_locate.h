@@ -29,6 +29,7 @@ struct LuaLocateInput {
   std::wstring documents;     // FOLDERID_Documents of this process
   std::wstring game_dir;      // the folder with Torment.exe, as Windows sees it (Z:\home\... under Wine)
   bool wine = false;          // ntdll exports wine_get_version
+  bool native = false;        // the window for the Linux game: `documents` is ~/.local/share
   // Under Wine the Linux environment passes through (Unix paths):
   std::wstring compat_data;   // STEAM_COMPAT_DATA_PATH (compatdata/<appid>, prefix = +/pfx)
   std::wstring wine_prefix;   // WINEPREFIX
@@ -51,11 +52,12 @@ inline std::wstring JoinPath(std::wstring a, const std::wstring& b) {
 }
 
 // A picked path: a .lua file stays, a folder gets "\Baldur.lua"; surrounding quotes and spaces go.
-inline std::wstring LuaFileFromPick(std::wstring p) {
+// native = the Linux game's own window: a Unix path stays one.
+inline std::wstring LuaFileFromPick(std::wstring p, bool native = false) {
   while (!p.empty() && (p.back() == L' ' || p.back() == L'"' || p.back() == L'\r' || p.back() == L'\n')) p.pop_back();
   size_t s = 0;
   while (s < p.size() && (p[s] == L' ' || p[s] == L'"')) ++s;
-  p = UnixToWine(p.substr(s));
+  p = native ? p.substr(s) : UnixToWine(p.substr(s));
   if (p.empty()) return p;
   std::wstring low;
   for (wchar_t c : p) low += static_cast<wchar_t>(std::towlower(c));
@@ -83,8 +85,8 @@ inline std::wstring CompatDataOf(const std::wstring& game_dir) {
 // Every path to try, most specific first (duplicates removed, case kept).
 inline std::vector<std::wstring> BaldurLuaCandidates(const LuaLocateInput& in) {
   std::vector<std::wstring> out;
-  if (!in.env_override.empty()) out.push_back(LuaFileFromPick(in.env_override));
-  if (!in.saved.empty()) out.push_back(LuaFileFromPick(in.saved));
+  if (!in.env_override.empty()) out.push_back(LuaFileFromPick(in.env_override, in.native));
+  if (!in.saved.empty()) out.push_back(LuaFileFromPick(in.saved, in.native));
   if (!in.documents.empty()) out.push_back(JoinPath(in.documents, kLuaSubPath));
   if (in.wine) {
     if (!in.compat_data.empty()) AddPrefix(&out, JoinPath(UnixToWine(in.compat_data), L"pfx"), in.user);

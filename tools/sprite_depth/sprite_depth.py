@@ -296,8 +296,22 @@ def normalise_shadow(bam: Bam, shadow: int, stand_in: int) -> None:
       f.idx[other] = 1
 
 
+HERO_DIR = os.path.join(os.path.dirname(TOOLS), "data", "chargen", "heroes")
+
+
+def hero_file(name: str, ext: str) -> bytes | None:
+  """A file of the character maker's heroes (docs/HERO_ART.md): they are in our own folder, not among the game's."""
+  p = os.path.join(HERO_DIR, f"{name}.{ext}")
+  return open(p, "rb").read() if os.path.exists(p) else None
+
+
+def heroes() -> list[str]:
+  """The sprite BAMs of the character maker's heroes. Without a .DEP they get no shadow and no lighting in game."""
+  return sorted(f[:-4] for f in os.listdir(HERO_DIR) if re.fullmatch(r"D\w{3}[ABCDNPSW][LCP][FACDH]B\.BAM", f))
+
+
 def load_bam(name: str) -> tuple[Bam, bytes]:
-  d = read_res(name, "BAM")
+  d = read_res(name, "BAM") or hero_file(name, "BAM")
   if d is None:
     raise FileNotFoundError(f"{name}.BAM")
   bam = decode_bam(d)
@@ -681,7 +695,7 @@ def up_to_date(name: str, crc: int) -> bool:
 
 
 def run(args) -> None:
-  names = read_list()
+  names = read_list() + heroes()
   if args.only:
     rx = re.compile(args.only, re.I)
     names = [n for n in names if rx.search(n)]

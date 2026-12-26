@@ -28,7 +28,7 @@ local speakerBefore = -1
 local steps = 0
 local wishPass = 1
 local maxHp = {}
-local banter = { seen = {}, n = 0, speakers = 0, last = -1 }
+local banter = { seen = {}, count = {}, at = 0, n = 0, speakers = 0, last = -1 }
 
 local function go(p) phase, t = p, now() end
 local function replies()
@@ -230,6 +230,21 @@ function pstfDlgTest()
 		banter.t0 = now()
 		go('banter')
 	elseif phase == 'banter' then
+		-- The pick first: a banter's dialogue can open in the tick its speaker is picked.
+		local s = PSTF_Banter(-1, -1, 1)
+		local last = tonumber(s:match(',(%-?%d+)$'))
+		if last and last ~= -1 and last ~= banter.last then
+			banter.last = last
+			banter.n, banter.at = banter.n + 1, now()
+			local slot = 0
+			for k = 1, 8 do if ids[k] == last then slot = k end end
+			if slot == 0 then return fail(string.format('banter picker chose %X, not a party member', last)) end
+			banter.count[slot] = (banter.count[slot] or 0) + 1
+			if not banter.seen[slot] then
+				banter.seen[slot] = true
+				note(string.format('party8_talk: banter picker chose member %d %s', slot, names[slot]))
+			end
+		end
 		if PSTF_DlgNode() ~= 0 then
 			local sp = PSTF_DlgSpeaker(1)
 			if banter.dlgAt ~= PSTF_DlgNode() then
@@ -241,19 +256,6 @@ function pstfDlgTest()
 			end
 			if ms > 120 then pcall(stepOut) t = now() end
 			return
-		end
-		local s = PSTF_Banter(-1, -1, 1)
-		local last = tonumber(s:match(',(%-?%d+)$'))
-		if last and last ~= -1 and last ~= banter.last then
-			banter.last = last
-			banter.n = banter.n + 1
-			local slot = 0
-			for k = 1, 8 do if ids[k] == last then slot = k end end
-			if slot == 0 then return fail(string.format('banter picker chose %X, not a party member', last)) end
-			if not banter.seen[slot] then
-				banter.seen[slot] = true
-				note(string.format('party8_talk: banter picker chose member %d %s', slot, names[slot]))
-			end
 		end
 		local all = true
 		for k = 1, 8 do all = all and banter.seen[k] end
@@ -267,7 +269,9 @@ function pstfDlgTest()
 		end
 		if now() - banter.t0 > 300000 then
 			local miss = {}
-			for k = 1, 8 do if not banter.seen[k] then miss[#miss + 1] = k end end
+			local c = {}
+			for k = 1, 8 do if not banter.seen[k] then miss[#miss + 1] = k end c[k] = banter.count[k] or 0 end
+			note(string.format('party8_talk: picks per member %s, the last one %d s ago', table.concat(c, ' '), (now() - banter.at) / 1000))
 			return fail('banter picker never chose members ' .. table.concat(miss, ',') .. ' in ' .. banter.n .. ' picks')
 		end
 	end

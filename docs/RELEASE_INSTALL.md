@@ -11,6 +11,10 @@
 
 **Options:** run `pst_forever_config.exe` in the game folder.
 
+**Native Linux version (GOG 3.2.2):** download `pst_forever-linux-<version>.tar.gz` instead, unpack it into the folder with
+`Torment` (`tar -xzf pst_forever-linux-<version>.tar.gz -C "/path/to/game"`) and start the game with `./pst_forever.sh`. The options
+window is `./pst_forever_config`. The lighting and HD art downloads below are the same for it.
+
 **Linux (Steam Proton, Wine):** set the game's launch options to `WINEDLLOVERRIDES="version=n,b" %command%` so the
 mod's `version.dll` loads. The options window finds Baldur.lua in the game's Proton prefix by itself. If it doesn't,
 click **Find Baldur.lua...** on its Start page and pick the file. It's in

@@ -13,7 +13,9 @@ local function fail(msg)
   PSTF_Note('TEST FAIL: ' .. msg)
   pstfTestTick = nil
 end
-local n, a, b = 0, nil, nil
+local n, a, b, late, ready = 0, nil, nil, 0, 0
+local own = {}  -- the glow a creature has anyway (Dak'kon's blade)
+local function glows() return PSTF_HasEffect(a, 9, 1) ~= own[a] or PSTF_HasEffect(b, 9, 1) ~= own[b] end
 local function on(id) local names, parts, bits = PSTF_StatusFxOn(id) return names or '', parts or 0, bits or 0 end
 local function has(list, name) return (',' .. list .. ','):find(',' .. name .. ',', 1, true) ~= nil end
 local function confused(id) return math.floor(PSTF_State(id, 1) / 0x80000000) % 2 == 1 end
@@ -34,19 +36,31 @@ function pstfTestTick()
     return
   end
   if n == 8 then
+    own[a], own[b] = PSTF_HasEffect(a, 9, 1), PSTF_HasEffect(b, 9, 1)
     PSTF_EvalAs(a, 'ApplySpellRES("SPWI402",Myself)')
     PSTF_EvalAs(b, 'ApplySpellRES("SPWI402",Myself)')
     return
+  end
+  -- The confusion comes a few seconds after the spell's first effects: wait for it and for the rings to fill.
+  -- The spell has several glow pulses, one starting after the other, each about 250 ticks long; each is cut as it starts,
+  -- so none is left soon after the last has begun.
+  if n == 30 and late < 400 then
+    late = late + 1
+    local rings = confused(a) and confused(b) and select(2, on(a)) >= 30 and select(2, on(b)) >= 30
+    ready = rings and not glows() and ready + 1 or 0
+    if ready < 6 then n = 29 return end
   end
   if n == 30 then
     local fa, pa = on(a)
     local fb, pb = on(b)
     PSTF_Note(string.format('statusfx_confusion: A "%s" %d particles, B "%s" %d particles', fa, pa, fb, pb))
     PSTF_StatusFxEffects(a)  -- logged: what the spell put on
+    PSTF_StatusFxEffects(b)
+    PSTF_Note(string.format('statusfx_confusion: glow A %d B %d after %d ticks', PSTF_HasEffect(a, 9, 1), PSTF_HasEffect(b, 9, 1), late))
     if not confused(a) or not confused(b) then return fail('Confusion did not confuse both (saves?)') end
     if not has(fa, 'confuse') or not has(fb, 'confuse') then return fail('no confusion rings on a confused creature') end
     if pa < 30 or pb < 30 then return fail('too few ring particles: ' .. pa .. ', ' .. pb) end
-    if PSTF_HasEffect(a, 9, 1) >= 0 or PSTF_HasEffect(b, 9, 1) >= 0 then
+    if glows() then
       return fail("Confusion's pulsing glow still runs (it should end at once with the rings on)")
     end
     PSTF_LightShot('pst_forever/logs/statusfx_confusion_on.bmp')

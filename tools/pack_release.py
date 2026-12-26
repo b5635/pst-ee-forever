@@ -52,6 +52,8 @@ def lighting(game):
     for f in ("lights.txt", "height.bin", "normal.bin", "ao.bin"):
       out[f"pst_forever/assets/lighting/{wed}/{f}"] = os.path.join(a, "lighting", wed, f)
   out.update(files_in(os.path.join(a, "sprites", "depth"), "pst_forever/assets/sprites/depth/", (".dep",)))
+  lost = sorted(n for n in package.hero_art() if n[0] == "D" and f"pst_forever/assets/sprites/depth/{n}.DEP" not in out)
+  if lost: raise RuntimeError(f"lighting: {len(lost)} sprites of the character maker's heroes have no depth file, so no shadow: {lost[:6]}")
   for f in ("vfxauto.tsv", "vfxemit.txt"):  # which spell effects glow (tools/vfxscan.py)
     out["pst_forever/assets/vfx/" + f] = os.path.join(a, "vfx", f)
   return out
@@ -74,6 +76,14 @@ def hires(game, *kinds):
   return out
 
 
+def creatures(game):
+  out = hires(game, "sprites")
+  have = {os.path.splitext(os.path.basename(k))[0].upper() for k in out}
+  lost = sorted(n for n in package.hero_art() if n[0] == "D" and n not in have)
+  if lost: raise RuntimeError(f"HD creatures: {len(lost)} sprites of the character maker's heroes are not built: {lost[:6]}")
+  return out
+
+
 def portraits(game):
   got = package.portrait_files(os.path.join(game, "pst_forever", "assets", "hires", "portraits"))
   return {"pst_forever/assets/hires/portraits/" + k: v for k, v in got.items()}
@@ -81,18 +91,18 @@ def portraits(game):
 
 # key: title, file name part, least number of files, files, what it is, how to turn it off, what to delete
 PACKS = {
-  "lighting": ("Dynamic lighting", "lighting", 1600, lighting,
+  "lighting": ("Dynamic lighting", "lighting", 2280, lighting,
                "The lights, height and shadow maps of all 123 areas and the depth of every creature.\nLighting turns on by itself once these are in.",
                "enabled=0 under [lighting]", "pst_forever\\assets\\lighting and pst_forever\\assets\\sprites\\depth"),
   "areas": ("HD areas", "hd-areas", 2800, areas, "All 123 area backgrounds at four times the resolution, doors included.",
             "areas=0 under [hires]", "the .TIS and .PVRZ files in pst_forever\\assets\\hires"),
-  "creatures": ("HD creatures", "hd-creatures", 1100, lambda g: hires(g, "sprites"),
+  "creatures": ("HD creatures", "hd-creatures", 1800, creatures,
                 "Everyone you meet, from the Nameless One to the Lady of Pain, at four times the resolution.",
                 "sprites=0 under [hires]", "pst_forever\\assets\\hires\\sprites"),
   "effects": ("HD spell effects and area animations", "hd-effects", 600, lambda g: hires(g, "effects", "anims"),
               "Spells, and the candles, portals and machines in the areas, at four times the resolution.",
               "effects=0 and animations=0 under [hires]", "pst_forever\\assets\\hires\\effects and pst_forever\\assets\\hires\\anims"),
-  "portraits": ("HD portraits", "hd-portraits", 80, portraits,
+  "portraits": ("HD portraits", "hd-portraits", 470, portraits,
                 "The portraits on the character sheet, the paperdolls and the animated faces on the bottom bar.",
                 "portraits=0 under [hires]", "pst_forever\\assets\\hires\\portraits"),
 }

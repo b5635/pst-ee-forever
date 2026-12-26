@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/ui_draw.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -148,11 +148,8 @@ bool SetUp() {
     g_why = "engine runs without shaders";
     return false;
   }
-  if (HMODULE gl = GetModuleHandleW(L"opengl32.dll")) {
-    g_tex_sub = reinterpret_cast<TexSubFn>(GetProcAddress(gl, "glTexSubImage2D"));
-    if (auto wgl = reinterpret_cast<PROC(WINAPI*)(LPCSTR)>(GetProcAddress(gl, "wglGetProcAddress")))
-      g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(wgl("glGenerateMipmap"));
-  }
+  g_tex_sub = reinterpret_cast<TexSubFn>(plat::GlProc("glTexSubImage2D"));
+  g_gen_mipmap = reinterpret_cast<void(__stdcall*)(unsigned)>(plat::GlProc("glGenerateMipmap"));
   const unsigned v = Compile(kVertexShader, kVs), f = Compile(kFragmentShader, kFs);
   if (!v || !f) {
     g_why = "shader compile";

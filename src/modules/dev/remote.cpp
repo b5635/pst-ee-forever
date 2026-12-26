@@ -7,9 +7,7 @@
 // Without the variable nothing here runs.
 #include "modules/dev/remote.h"
 
-#include <windows.h>
-
-#include <cstdlib>
+#include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -20,6 +18,7 @@
 #include "engine/lua.h"
 #include "engine/screens.h"
 #include "modules/dev/lua_bridge.h"
+#include "platform/platform.h"
 
 namespace pstf::dev {
 namespace {
@@ -43,21 +42,20 @@ void OnTick(uint64_t frame) {
     Log("dev: shot %s %s", g_shot.c_str(), err.empty() ? "ok" : err.c_str());
     g_shot.clear();
   }
-  const uint64_t now = GetTickCount64();
+  const uint64_t now = plat::TickMs();
   if (now < g_next) return;
   g_next = now + kPollMs;
   // The start screen's engine is active while the intro movies play: only its menu says they are over.
   if (!g_started && s != engine::Screen::None)
     engine::LuaDoString("if mpOnStack and mpOnStack('START_MAIN') or Infinity_IsMenuOnStack and Infinity_IsMenuOnStack('START_MAIN') then PSTF_RemoteReady() end");
   if (!g_started) return;
-  if (GetFileAttributesA(g_file.c_str()) == INVALID_FILE_ATTRIBUTES) return;
   std::string code;
   {
     std::ifstream f(g_file, std::ios::binary);
-    if (!f) return;  // still being renamed: next time
+    if (!f) return;  // not there, or still being renamed: next time
     code.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
   }
-  if (!DeleteFileA(g_file.c_str())) return;  // else it would run again and again
+  if (std::remove(g_file.c_str()) != 0) return;  // else it would run again and again
   const int n = ++g_n;
   const std::string err = engine::LuaDoString(code.c_str());
   Log("dev: cmd %d: %s", n, err.empty() ? "ok" : err.c_str());
@@ -77,17 +75,13 @@ int __cdecl LuaShot(engine::LuaState* L) {
 }  // namespace
 
 bool InstallRemote() {
-  char* v = nullptr;
-  size_t n = 0;
-  std::string dir;
-  if (_dupenv_s(&v, &n, "PSTF_CMD_DIR") == 0 && v) dir = v;
-  free(v);
+  const std::string dir = plat::EnvVar("PSTF_CMD_DIR");
   if (dir.empty()) return false;
   if (!engine::ScreensAvailable() || !engine::LuaApiAvailable()) {
     Log("dev: remote: screen/Lua functions differ from the manifest; off");
     return false;
   }
-  g_file = dir + "\\cmd.lua";
+  g_file = dir + plat::kSep + "cmd.lua";
   if (!AddTickHandler(&OnTick, "dev remote")) return false;
   if (!engine::InstallMovieSkip(&BeforeStart)) Log("dev: remote: CBaldurProjector::PlayMovie differs: the intro movies play");
   AddLuaFunction("PSTF_Shot", &LuaShot);

@@ -7,7 +7,7 @@
   python -I tools/hires/sprites.py list                     rewrite ground_bams.txt from the ITM files
 
 Every BAM of the creatures (tools/sprite_depth/character_bams.txt) and of the loot piles' ground icons
-(ground_bams.txt, `list` writes it: the ITM Ground icon field) becomes clips of one frame after the other, cycle by cycle
+(ground_bams.txt, `list` writes it: the ITM Ground icon field) and of the character maker's heroes (data/chargen/heroes, --who hero) becomes clips of one frame after the other, cycle by cycle
 (directions in a row), on floor brown: on black the frames get a dotted rim, on a key colour the body takes the tint.
 infer_each(): every frame is encoded and decoded alone, and the model sees them all in a row, so details stay put and nothing
 smears. (As a plain video, infer(), four frames share one latent: fast arms and wings turn to rags. Only for pictures held for four.)
@@ -32,6 +32,7 @@ import upscale as U  # noqa: E402
 WORK = r"D:\hires\work\sprites\each"
 TMP = r"D:\hires\work\tmp"
 OUT = r"C:\GOG Games\Planescape Torment - Enhanced Edition\pst_forever\assets\hires\sprites"
+HERO_WORK = r"E:\hires\work\heroes"  # the heroes' clips, about 9 GB: D: has no room for them
 GROUND_FILE = os.path.join(HERE, "ground_bams.txt")
 SCALE, BG = 4, (92, 78, 64)
 MARGIN = 1              # x1 px around a frame in the .HDS (the smooth outline reaches a little past the frame)
@@ -67,7 +68,13 @@ def bams(who, only):
       name = line.rstrip("\n").split("\t")[0]
       if name not in have and (not only or re.search(only, name, re.I)):
         names.append(name)
+  if who.lower() in "hero": names += [n for n in heroes() if not only or re.search(only, n, re.I)]
   return names
+
+
+def heroes():
+  """The sprite BAMs of the character maker's heroes: ours, never in a release zip (docs/HERO_ART.md)."""
+  return S.heroes()
 
 
 def ground_scan():
@@ -294,7 +301,13 @@ NOT_HERE = {"POSMAIN", "IGHEAD"}  # placed as area animations: area_anims.py mak
 def names(only=""): return [n for n in bams("", only) if n not in NOT_HERE]
 
 
-def clip_file(name, c): return os.path.join(WORK, f"{name}_{c:02d}.npz")
+_heroes = None
+
+
+def clip_file(name, c):
+  global _heroes
+  if _heroes is None: _heroes = set(heroes())
+  return os.path.join(HERO_WORK if name in _heroes else WORK, f"{name}_{c:02d}.npz")
 
 
 def jobs(name):

@@ -26,6 +26,8 @@
 
 #include "core/gameres.h"
 
+#include "platform/abi.h"
+
 namespace pstf::hires {
 
 // The page names of a tileset: the TIS resref's first letter and its last four (AR0208 -> A0208, pages A020800..);

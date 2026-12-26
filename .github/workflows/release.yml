@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Push a tag like v0.1.0 -> build, unit tests, zip (tools/package.ps1), GitHub release with the zip.
+# Push a tag like v0.1.0 -> build, unit tests, zip (tools/package.ps1) and the Linux .tar.gz (tools/linux/package.sh), GitHub release with both.
 # Run it by hand from the Actions tab (workflow_dispatch) to get the zip as a build artifact only.
 # Not in CI: pstf_verify (needs the game's Torment.exe) and the lighting and HD art zips (not in git;
 # pack_release.bat makes them, they are uploaded to Nexus Mods by hand).
@@ -14,7 +14,40 @@ permissions:
   contents: write
 
 jobs:
+  # The native Linux game's package (docs/LINUX_PORT.md).
+  linux:
+    runs-on: ubuntu-24.04  # not -latest: see ci.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libcairo2-dev libpango1.0-dev libx11-dev ffmpeg
+
+      - name: Build
+        run: |
+          cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux -j 4
+
+      - name: Unit tests
+        run: build-linux/pstf_tests && build-linux/pstf_linux_tests
+
+      - name: Package
+        run: |
+          python3 -I tools/linux/make_clips.py
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v=$GITHUB_REF_NAME; else v=$(git describe --tags --always); fi
+          bash tools/linux/package.sh "$v"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pst_forever_linux
+          path: build/package/*.tar.gz
+
   build:
+    needs: linux
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +84,11 @@ jobs:
           name: pst_forever
           path: build/package/*.zip
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: pst_forever_linux
+          path: build/package
+
       # Release notes = the tag's CHANGELOG.md section (## vX.Y.Z ...) + the install guide.
       - name: Release notes
         if: github.ref_type == 'tag'
@@ -63,6 +101,8 @@ jobs:
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/package/*.zip
+          files: |
+            build/package/*.zip
+            build/package/*.tar.gz
           body_path: build/release_notes.md
           generate_release_notes: true

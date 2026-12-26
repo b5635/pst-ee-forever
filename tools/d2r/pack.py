@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Spriter PNGs -> PST BAMs: graded to PST's tones, hard edge, one 256-colour palette per look, entry 1 = floor shadow, 224..255 = the weapon part items recolour.
-pack.py CLASS LOOK [WEAPONS [MOVES]] ; work/r/CLASS/<weapon letter>/<look letter>/{pic,shadow} -> bam/"""
+pack.py CLASS LOOK [WEAPONS [MOVES]] (with MOVES: in the palette the look's other files have) ; work/r/CLASS/<weapon letter>/<look letter>/{pic,shadow} -> bam/"""
 import os, sys, glob, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image; from clips import *; from concurrent.futures import ThreadPoolExecutor
@@ -34,16 +34,20 @@ def bam(frames, cycles, pal):
     cy = b''; s = 0
     for c in cycles: cy += struct.pack('<HH', len(c), s); s += len(c)
     return struct.pack('<4s4sHBBIII', b'BAM ', b'V1  ', len(frames), len(cycles), 0, 24, o0, o1)+fr+cy+pal+struct.pack(f'<{lut}H', *[x for c in cycles for x in c])+b''.join(body)
+def colours(got):   # the look's 222 colours
+    rng = np.random.default_rng(1); px = np.concatenate([(lambda q: q[rng.random(len(q)) < .25])(c[m & ~k]) for m, c, k, *_ in got.values()]); px = px[rng.permutation(len(px))[:600000]]
+    side = int(len(px)**.5); q = Image.fromarray(px[:side*side].reshape(side, side, 3).round().astype('uint8')).quantize(222, Image.Quantize.MEDIANCUT, kmeans=3); P = np.array(q.getpalette()[:666], float).reshape(-1, 3)
+    return P[np.argsort(P@[.299, .587, .114])]
 def main(who, look, weapons='FACDH', moves=None, out='D:/d2r-classes/bam'):
     src = f'D:/d2r-classes/work/r/{who}'; hero = CLASSES[who]; os.makedirs(out, exist_ok=True); jobs = []
     for w in weapons:
         for key, code, n, _ in MOVES:
             if moves and code not in moves: continue
-            jobs.append((w, code, [[f'{src}/{w}/{look}/pic/00-{code}/{d}/B_PST_{key}_{i+1:05d}.png' for i in range(n)] for d in (DIRS9 if key in NINE else DIRS5)]))
+            jobs.append((w, code, [[f'{src}/{w}/{look}/pic/00-{code}/{d}/B_PST_{key}_{i+1:05d}.png' for i in range(len(os.listdir(f'{src}/{w}/{look}/pic/00-{code}/{d}')))] for d in (DIRS9 if key in NINE else DIRS5)]))
     with ThreadPoolExecutor(8) as ex: got = dict(zip([p for j in jobs for d in j[2] for p in d], ex.map(load, [p for j in jobs for d in j[2] for p in d])))
-    rng = np.random.default_rng(1); px = np.concatenate([(lambda q: q[rng.random(len(q)) < .25])(c[m & ~k]) for m, c, k, *_ in got.values()]); px = px[rng.permutation(len(px))[:600000]]
-    side = int(len(px)**.5); q = Image.fromarray(px[:side*side].reshape(side, side, 3).round().astype('uint8')).quantize(222, Image.Quantize.MEDIANCUT, kmeans=3); P = np.array(q.getpalette()[:666], float).reshape(-1, 3)
-    P = P[np.argsort(P@[.299, .587, .114])]; pimg = Image.new('P', (1, 1)); pimg.putpalette([int(x) for x in np.vstack([P, np.repeat(P[:1], 34, 0)]).round().ravel()])
+    if moves: b = open(f'{out}/DWLK{hero}{look}FB.BAM', 'rb').read(); o = struct.unpack_from('<I', b, 16)[0]; P = np.frombuffer(b, np.uint8, 1024, o).reshape(256, 4)[2:224, 2::-1].astype(float)
+    else: P = colours(got)
+    pimg = Image.new('P', (1, 1)); pimg.putpalette([int(x) for x in np.vstack([P, np.repeat(P[:1], 34, 0)]).round().ravel()])
     full = np.zeros((256, 3)); full[0] = (0, 255, 0); full[2:224] = P; full[224:] = KEY; pal = b''.join(struct.pack('4B', int(b), int(g), int(r), 0) for r, g, b in full.round())
     for w, code, dirs in jobs:
         frames, cycles = [], []

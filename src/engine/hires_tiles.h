@@ -11,11 +11,15 @@
 #include <mutex>
 #include <string>
 
+#include "platform/abi.h"
+
 namespace pstf::engine {
 
 // Must run before the engine starts (dimmInit): from PSTF_Init. folder = engine path ("install:/..."), key = its name in
 // the OVERRIDES list. Call once per folder.
-bool InstallHiresFolder(const std::string& key, const std::string& folder);
+// Of two folders with the same file the engine takes the one added last (seen in game: the original-size hero portraits hid the
+// HD ones, tests\ingame\hires_heroes.lua). first = put it in front of ours, so every other folder of ours goes over it.
+bool InstallHiresFolder(const std::string& key, const std::string& folder, bool first = false);
 bool InstallHiresTiles();
 
 // The engine opens loose resource files exclusively (dimmServiceFromFile, share mode 0): any other open handle makes

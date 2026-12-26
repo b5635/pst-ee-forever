@@ -187,14 +187,14 @@ uint64_t __fastcall AddMessageDetour(uint64_t handler, uint64_t message, int32_t
   Trace('m', message, PlausiblePtr(message) ? R<int32_t>(message + 8) : 0, PlausiblePtr(message) ? R<int32_t>(message + 16) : 0);
   if (!g_scope.ghost || !PlausiblePtr(message)) return g_add_message(handler, message, local);
   ++g_stats.messages;
-  Virtual<DeleteFn>(message, 0)(message, 1);
+  Virtual<DeleteFn>(message, sym::kVtblDelete)(message, 1);
   return 0;
 }
 
 uint64_t __fastcall AddEffectDetour(uint64_t sprite, uint64_t effect, uint8_t list, int32_t no_save, int32_t now) {
   if (!g_scope.ghost || !PlausiblePtr(effect)) return g_add_effect(sprite, effect, list, no_save, now);
   ++g_stats.effects;
-  Virtual<DeleteFn>(effect, 0)(effect, 1);
+  Virtual<DeleteFn>(effect, sym::kVtblDelete)(effect, 1);
   return 0;
 }
 
@@ -262,7 +262,7 @@ int32_t __fastcall ApplyDetour(uint64_t effect, uint64_t sprite) {
     result = it->second(effect, sprite);
     made = g_made, attached = g_attached;
   }
-  const bool tint = R<uint64_t>(effect) + 0x10 == sym::kImageBase + sym::kRvaVtTintScreen;
+  const bool tint = R<uint64_t>(effect) + sym::kVtEffApply == sym::kImageBase + sym::kRvaVtTintScreen;
   if (made > 0 || attached || (tint && first)) {
     ++g_stats.visuals;
     if (g_events.visual) g_events.visual(v, tag, attached);
@@ -309,7 +309,7 @@ bool InstallFarSpells(const FarSpellEvents& e) {
   }
   for (uint32_t r : apply) {
     const uint64_t old = ReplacePointer(*Checked(r), reinterpret_cast<void*>(&ApplyDetour));
-    if (old) g_apply[sym::kImageBase + r - 0x10] = reinterpret_cast<ApplyFn>(old);
+    if (old) g_apply[sym::kImageBase + r - sym::kVtEffApply] = reinterpret_cast<ApplyFn>(old);
   }
   for (uint32_t r : decode)
     if (const uint64_t old = RedirectCall(*Checked(r), reinterpret_cast<void*>(&DecodeDetour))) g_decode = reinterpret_cast<DecodeFn>(old);
@@ -366,7 +366,7 @@ bool PlayFarVisual(const FarVisual& v, uint32_t tag, uint64_t* attached) {
     *attached = g_attached;
     ++g_stats.far_visuals;
   }
-  Virtual<DeleteFn>(e, 0)(e, 1);
+  Virtual<DeleteFn>(e, sym::kVtblDelete)(e, 1);
   return ok;
 }
 

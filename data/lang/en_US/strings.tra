@@ -361,6 +361,7 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @key.delete = ~Delete~
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~key {0}~
+@key.ctrl = ~Ctrl+{0}~
 
 // ---- engine: the game's own words that this mod reads (dialog.tlk): write them exactly as the game shows them in this language, or the mod will not recognise its messages
 @engine.heal = ~Heal~

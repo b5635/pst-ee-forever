@@ -1,0 +1,956 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Addresses the Linux library uses in the native Linux Torment (GOG 3.2.2.0, not stripped). Edit this file, then run
+#   python -I tools/linux_symbols.py        (writes src/engine/symbols_linux.h)
+# The names (kRvaX, kVaX, kOffX) are the ones of the Windows manifest src/engine/symbols.h, so shared code needs no
+# change when a module is ported: it needs its rows here. Columns, tab separated:
+#   kind   fn     function we call or hook   -> kRvaX + kXBytes + a row in kAll
+#          site   instruction inside one     -> the same
+#          va     address only               -> kVaX = where the library is loaded + rva
+#          slot   vtable slot: where = _ZTVx+(10h + offset), check = the function it points at -> kRvaX + a row in kData
+#          ev     proves an offset on Windows only -> kRvaX that CheckSymbol accepts (the exe's hash stands for it)
+#          off    field offset or constant   -> kOffX (constexpr)
+#   name   the part after kRva / kVa; for `off` the whole constant
+#   where  ELF symbol, or symbol+hex; for `off` the value
+#   len    expected bytes to keep (fn, site); fn N:H = a hook may move the first H (whole instructions, no branch, no rip)
+#   check  what the bytes there must say, checked against the binary: call:SYMBOL (E8 to it), rip:SYMBOL (the
+#          instruction's last-but-imm disp32 reaches it; rip-N: N immediate bytes follow), disp:HEX (that disp32 is in
+#          the bytes), or for `off` a list of SYMBOL+hex:len sites whose bytes hold the value as a disp32 / disp8
+#   note   evidence
+# --- frame tick, world clock
+site	FrameTickCall	_ZN13CBaldurChitin17SynchronousUpdateEv+8	5	call:_ZN7CChitin17SynchronousUpdateEv	CBaldurChitin::SynchronousUpdate calls the base class
+va	ChitinSyncUpdate	_ZN7CChitin17SynchronousUpdateEv			
+va	BaldurChitin	g_pBaldurChitin			
+va	EngineMode	_ZN7CChitin11ENGINE_MODEE			
+va	RoundLength	_ZN18CGameAnimationType12ROUND_LENGTHE			
+va	TimerUpdateTime	_ZN11CTimerWorld10UpdateTimeEh			
+site	RoundModeCmp	=368872	7	rip-1:_ZN7CChitin11ENGINE_MODEE	CInfGame::LoadOptions: cmp ENGINE_MODE, 3 picks 51 or 100
+site	RoundStore	=3688AA	6	rip:_ZN18CGameAnimationType12ROUND_LENGTHE	CInfGame::LoadOptions: ROUND_LENGTH = the ini's "Round Length"
+site	WorldTimeChain	=430A85	14	disp:7820	CScreenWorld::AsyncUpdate: rdi = [chitin+1118h] + 7820h, then CTimerWorld::UpdateTime at 430A95
+off	kOffChitinGame	0x1118		=430A85:7,=26B040:7	430A85 mov rdi,[rax+1118h]; 26B040 (OnActionButton) mov rdx,[rax+1118h]
+off	kOffGameWorldTimer	0x7820		=430A8C:7	add rdi,7820h
+off	kOffGameRealTime	0xCE14		=15BEA2:7	add dword [rax+0CE14h],1: once per real-time tick
+# --- screens
+site	ActiveEngineCmp	_ZN7CChitin17SynchronousUpdateEv+1C	8	disp:260	cmp qword [rdi+260h],0
+site	GetEngineStart	=157A5B	7	disp:1188	CBaldurChitin::Init stores the CScreenStart it made
+site	GetEngineWorld	=157A93	7	disp:1198	CBaldurChitin::Init stores the CScreenWorld it made
+site	ContinueLoadScreen	_ZN12CScreenStart14OnContinueGameEv+58	7	rip:g_pBaldurChitin	then mov rdi,[rax+1160h]; CScreenLoad::StartLoad
+fn	OnContinueGame	_ZN12CScreenStart14OnContinueGameEv	16:5		
+fn	PlayMovie	_ZN16CBaldurProjector9PlayMovieERK7CResRef	16:6		endbr64, four pushes, sub rsp,18h: whole instructions, InlineHook copies all 14
+off	kOffChitinActiveEngine	0x260		=65C5DC:8	
+off	kOffChitinStartScreen	0x1188		=157A5B:7	
+off	kOffChitinWorldScreen	0x1198		=157A93:7,=26B5F1:7	
+off	kOffChitinLoadScreen	0x1160		=40F521:7	
+# --- Lua 5.2 (the engine's own copy, linked in with its symbols)
+va	GLua	g_lua			
+va	LuaLoadFileX	luaL_loadfilex			
+site	GLuaLoad	_ZN11CLUAConsole7LuaInitEv+8	7	rip:g_lua	mov rdi, g_lua
+site	LuaAutoLoadCall	_ZN11CLUAConsole7LuaInitEv+3B	5	call:luaL_loadfilex	luaL_loadfilex(g_lua, "luaAuto.cfg", 0)
+fn	LuaPushCClosure	lua_pushcclosure	16:6		
+fn	LuaSetGlobal	lua_setglobal	16:6		
+fn	LuaPushNumber	lua_pushnumber	16:8		
+fn	LuaPushString	lua_pushstring	16:5		
+fn	LuaPushBoolean	lua_pushboolean	16:8		
+fn	LuaToNumberX	lua_tonumberx	16:5		
+fn	LuaGetTop	lua_gettop	16:8		
+fn	LuaPCallK	lua_pcallk	16:6		
+fn	LuaSetTop	lua_settop	16:7		
+fn	LuaToLString	lua_tolstring	16:6		
+fn	LuaLoadFileX	luaL_loadfilex	16:6		
+fn	LuaLoadString	luaL_loadstring	16:5		
+# --- texts, sounds
+site	ExamineFetchCall	_ZN12CGameTrigger14OnActionButtonERK6CPoint+9A0	5	call:_ZN9CTlkTable5FetchEjR7STR_RESi	info-point branch: after cmp [trigger+57Ch],-1; its text goes to CGameText::SetText. The other Fetch (26B5D7) is the travel region's
+fn	TlkFetch	_ZN9CTlkTable5FetchEjR7STR_RESi	16:6		
+fn	SetChannel	_ZN6CSound10SetChannelEim	16:6		
+fn	SetFireForget	_ZN6CSound13SetFireForgetEi	16:5		
+fn	Play	_ZN6CSound4PlayEi	16:6		
+fn	SoundPlayAt	_ZN6CSound4PlayEiiii	16:6		
+fn	GetPlayTime	_ZN6CSound11GetPlayTimeEv	16:6		
+fn	SoundCtor	_ZN6CSoundC1Ev	16:6		
+fn	SoundDtor	_ZN6CSoundD1Ev	16:5		
+fn	SoundSetResRef	_ZN6CSound9SetResRefERK7CResRefii	16:6		
+fn	CStringDtor	_ZN7CStringD1Ev	16:7		
+fn	ClearChannel	_ZN11CSoundMixer12ClearChannelEi	64:6	disp:27B0	mov rbx,[rax+27B0h] at +F: the voice list
+fn	VoiceGetChannel	_ZN6CVoice10GetChannelEv	16:8		[this+8] sound, else [this+18h]
+site	PlayMixerLoad	_ZN9CSoundImpD1Ev+24	7	rip:_ZN9CSoundImp8m_pMixerE	mov rdi, m_pMixer
+site	PchNilLoad	=26AFD1	7	rip:_afxPchNil	OnActionButton makes the empty CString of its STR_RES
+va	SoundMixer	_ZN9CSoundImp8m_pMixerE			
+va	PchNil	_afxPchNil			
+off	kOffChitinTlk	0x11D0		=26B019:7	lea rdi,[rax+11D0h] before the examine Fetch
+off	kOffMixerVoiceHead	0x27B0		=66E39F:7	
+off	kMeleeHitSites	2			Swing's call 1 there (4EAC10 L561, *Ability != 2; call 3 in the Windows code): measured, every fist and blade rolls at "(site 1)", Ignus and Nordom at 3
+off	kChannelNarration	0			SNDCHANN.2DA row, as on Windows
+off	kChannelDialog	7			CGameDialogEntry::Display: SetChannel(7)
+# --- running dialogue
+off	kOffWorldInDialog	0xAA0		=427E59:7,=425734:7	CScreenWorld::OnDialogReplyClick, StepDialog
+off	kOffWorldDialogSprite	0x898		=427E68:7,=425770:7	the same two
+off	kOffDlgEntries	0x10		=631A7A:4	CGameDialogSprite::EnterDialog mov rdx,[rbx+10h]
+off	kOffDlgEntryCount	0x18		=631A6D:4	mov r11d,[rbx+18h]
+off	kOffDlgCurrent	0x50		=631A8E:3	mov [rbx+50h],eax
+off	kOffDlgActive	0x54		=62E05B:4	CGameDialogSprite::EndDialog mov [rdi+54h],rax
+
+# --- mapped from the Windows manifest: found by matching both binaries, then used or read by hand
+fn	CTextSetText	_ZN9CGameText7SetTextERK6CPointiihRK7CStringi	16:6		win 140215B00
+fn	CTextCtor	_ZN9CGameTextC1EP9CGameAreaRK6CPointiihRK7CStringiP11CGameObjectbj	16:5		win 140215140
+fn	SetListen	_ZN9CGameArea17SetListenPositionEv	16:6		win 1401A0490
+fn	MixerSetListen	_ZN11CSoundMixer17SetListenPositionEiii	16:6
+fn	InitSound	_ZN7CChitin9InitSoundEv	16:10		win 1404A34D0
+fn	UninitSound	_ZN7CChitin11UninitSoundEv	16:10		win 1404A62C0
+fn	MixerAddSound	_ZN11CSoundMixer8AddSoundEP6CSound	16:6		win 140495DB0; the one the engine calls: CSoundMixerImp::AddSound is inlined in it
+fn	ConnectionAsync	_ZN17CScreenConnection23TimerAsynchronousUpdateEv	16:6		win 140315AE0
+fn	LobbyAsync	_ZN18CScreenMultiPlayer23TimerAsynchronousUpdateEv	16:6		win 140340EE0
+fn	Animate	_ZN11CGameSprite7AnimateEv	16:10		win 1403FB520
+fn	DestroyGame	_ZN8CInfGame11DestroyGameEhh	16:6		win 1402D7600
+fn	GetControlled	_ZN20CMultiplayerSettings30GetCharacterControlledByPlayerEi	16:5		win 140245C20
+fn	OrderAnnounce	_ZN14CBaldurMessage27CharacterPartyOrderAnnounceEv	16:5		win 140146670
+fn	OrderRequest	_ZN14CBaldurMessage26CharacterPartyOrderRequestEv	16:5		win 1401469F0
+fn	OnOrderAnnounce	_ZN14CBaldurMessage29OnCharacterPartyOrderAnnounceEiPhj	16:6		win 14014A620
+fn	OnOrderRequest	_ZN14CBaldurMessage28OnCharacterPartyOrderRequestEiPhj	16:6		win 14014A810
+fn	SettingsPack	_ZN20CMultiplayerSettings7MarshalEPPhPj	16:6
+fn	SettingsRead	_ZN20CMultiplayerSettings9UnmarshalEPhj	16:6		win 140247160
+fn	DemandSlot	_ZN14CBaldurMessage19DemandCharacterSlotEshs	16:5		win 140147390
+fn	ClearSlot	_ZN8CInfGame18ClearCharacterSlotEi	16:6		win 1402D6D20
+fn	RemoteFind	_ZN22CGameRemoteObjectArray4FindEiiRi	16:6		win 1402D9D10
+fn	NetSendTyped	_ZN8CNetwork19SendSpecificMessageERK7CStringjhhPvj	16:6
+fn	SendFullSettings	_ZN14CBaldurMessage25SendFullSettingsToClientsERK7CString	16:5		win 140153AC0
+fn	ResetPickParty	_ZN12CScreenWorld14ResetPickPartyEv	16:6		win 140362F70
+fn	OperatorNew	=E49D0	16		win 14057FDB4
+fn	OperatorDelete	=E4B90	16
+fn	UpdatePartyOrder	_ZN8CInfGame25UpdateCharacterPartyOrderEPisS0_	16:6		win 1402FBED0
+fn	GetOffsets	_ZN8CAIGroup10GetOffsetsEssh	16:6		win 140125720
+fn	GetFacings	_ZN8CAIGroup10GetFacingsEss	16:6		win 140125340
+fn	RotateOffsets	_ZN8CAIGroup13RotateOffsetsEP6CPointss	16:6		win 140128700
+fn	GroupSetTarget	_ZN8CAIGroup14GroupSetTargetE6CPointisS0_	16:5		win 140127320
+fn	CanSaveGame	_ZN8CInfGame11CanSaveGameERjhhh	16:6
+fn	TriggerCtor	_ZN10CAITriggerC1Esi	16:6		win 14013E7C0
+fn	EvalTrigger	_ZN11CGameAIBase21EvaluateStatusTriggerERK10CAITrigger	16:5		win 1401656B0
+fn	CStringAssign	_ZN7CStringaSEPKc	16:6
+fn	CheckTimers	_ZN11CGameAIBase11CheckTimersEi	16:6		win 140164BF0
+fn	ProcessAI	_ZN11CGameSprite9ProcessAIEv	16:5		win 140421830
+fn	PendingTriggers	_ZN11CGameSprite22ProcessPendingTriggersEi	16:6		win 140425D30
+fn	ClearAI	_ZN11CGameSprite7ClearAIEh	16:5		win 140404B90
+fn	DropPath	_ZN11CGameSprite8DropPathEv	16:5		win 1403C4280
+fn	Enemy	_ZN11CGameSprite5EnemyEv	16:6		win 140408B00
+fn	UnapplySpell	_ZN11CGameSprite12UnapplySpellERK7CResRef	16:5		win 1403ED230
+fn	CStringCtor	_ZN7CStringC1EPKc	16		win 140484330
+fn	AnimVtblLea	_ZN37CGameAnimationTypePlanescapeCharacterC1EtPhtP13AnimColorDatab	16:6		win 14038042C
+fn	ScreenCoords	_ZN9CInfinity20GetScreenCoordinatesE6CPoint	16:7		win 140305AB0
+fn	Orderable	_ZN11CGameSprite9OrderableEi	16:10		win 14041E720
+fn	UnselectAll	_ZN8CInfGame11UnselectAllEv	16:6		win 1402FBDC0
+fn	SelectChar	_ZN8CInfGame15SelectCharacterEih	16:6		win 1402F2230
+fn	SelectToolbar	_ZN8CInfGame13SelectToolbarEv	16:6		win 1402F24D0
+fn	DrawLine2d	_ZN8CVidMode10DrawLine2dEiiiiRK5CRectjfffffb	16:6		win 14049D870
+fn	GetCost	_ZN13CSearchBitmap7GetCostERK6CPointPKhhRsi	16:6		win 1402ADAB0
+fn	DeathBoltRender	_ZN17CPsSpellDeathBolt6RenderEP9CGameAreaP8CVidMode	16:10		win 140293AF0
+fn	SpriteRender	_ZN11CGameSprite6RenderEP9CGameAreaP8CVidMode	16:6		win 1403DD820
+fn	HealthBarRender	_ZN11CGameSprite15RenderHealthBarEP8CVidMode	16:6		win 1403E1110
+fn	MarkersRender	_ZN11CGameSprite13RenderMarkersEP8CVidMode	16:6		win 1403E1A50
+fn	TemporalRender	_ZN13CGameTemporal6RenderEP9CGameAreaP8CVidMode	16:6		win 1403DF110
+fn	AdjustView	_ZN9CInfinity18AdjustViewPositionEh	16:6		win 140302090
+fn	GetScrollSpeed	_ZN8CInfGame14GetScrollSpeedEv	16:11		win 1402DDCF0
+fn	FitView	_ZN9CInfinity15FitViewPositionERiS0_5CRect	16:6		win 140304C20
+fn	TileRender	_ZN8CVidTile13RenderTextureEiRK5CRectiij	16:6		win 1404AED20
+fn	CResDemand	_ZN4CRes6DemandEv	16:7		win 14047D9B0
+fn	DrawBindTexture	_Z15DrawBindTexturei	16		win 14049C200
+fn	DrawPushState	_Z13DrawPushStatev	16		win 14049C510
+fn	DrawBegin	_Z9DrawBegin8DrawMode	16		win 14049C170
+fn	DrawTexCoord	_Z12DrawTexCoordii	16		win 14049C660
+fn	DrawVertex	_Z10DrawVertexii	16		win 14049C680
+fn	DrawPopState	_Z12DrawPopStatev	16		win 14049C4F0
+fn	ServiceFromFile	_Z10dimmDemandP4CRes	16:6		win 140489770, whose Linux counterpart is this one (dimmServiceFromFile there is only the load by file name)
+fn	GetProfileSection	_Z26BGGetPrivateProfileSectionPcPFvPKcS1_PvES2_	16:6		win 14048FC50
+fn	GetShare	_ZN16CGameObjectArray8GetShareEiPP11CGameObject	16:11		win 1402DB2D0
+fn	DrawFlush	=63A370	16:6		win 1404B51E0
+fn	DrawInit	_Z11DrawInit_GLPv	16:6		win 1404B6080
+fn	CreateProgram	_Z20DrawCreateProgram_GLiPKcS0_	16:6		win 1404B4A60
+fn	BeginScaled	_Z18DrawBeginScaled_GLiiiiiiii	16:6		win 1404B4340
+fn	EndScaled	_Z16DrawEndScaled_GLv	16:6		win 1404B4E20
+fn	SpriteDraw	=6873C0	16:7		win 1404AE640
+fn	CellFrameStore	_ZN8CVidCell8FrameSetEt	16:11		win 140499B90
+fn	CellSeqStore	_ZN8CVidCell11SequenceSetEt	16:11		win 14049B340
+fn	GetTintColor	_ZN9CGameArea12GetTintColorERK6CPointh	16:6		win 140196F90
+fn	RenderTexture	_ZN8CVidCell13RenderTextureEiiRK5CRect5CSizeS2_S2_j	16:6		win 1404AEA60
+fn	Render3d	_ZN8CVidCell8Render3dEiiRK5CRectS2_P8CVidPolyiji	16:6		win 1404ADDC0
+fn	FxRenderTexture	_ZN8CVidCell13RenderTextureEiiRK5CRect5CSizeS2_j	16:6		Linux only: the FX surface's blit has its own copy of RenderTexture, without the second clip rect
+fn	FxRender3d	_ZN8CVidCell10FXRender3dEiiRK5CRectS2_ji	16:6		win 1404AD630
+fn	RenderPortraitPst	_ZN11CGameSprite17RenderPortraitPSTERK6CPointRK5CSizeiiiRK5CRecti	16:6		win 1403E3760
+fn	FindRes	_Z16dimmGetResObjectRK7CResRefib	16:6
+fn	DropSearch	_ZN11CGameSprite17DropSearchRequestEv	16:5		win 1403C42B0
+fn	CheckLos	_ZN9CGameArea8CheckLOSERK6CPointS2_PKhhs	16:6		win 140190790
+fn	OverMenu	_Z17uiIsPointOverMenu6CPoint	16:6		win 140458370
+fn	UiFindItem	lua_getglobal	16:6		win 140453C10 has no Linux twin of its own (inlined everywhere): engine/ui_point.cpp looks the name up with this
+fn	LuaGetTable	lua_gettable	16:6		Linux only: the rest of uiFindItem
+fn	LuaToUserdata	lua_touserdata	16:6		Linux only: the rest of uiFindItem
+fn	ResBitmapCtor	_ZN10CResBitmapC1Ev	16:6		win 14047D300
+fn	LuaPushLightUserdata	lua_pushlightuserdata	16:8		win 1400E45F0
+fn	LuaSetField	lua_setfield	16:6		win 1400E49E0
+fn	WizardLevel	_ZN13CDerivedStats18GetWizardLevelCastEh	16:7		win 140160DB0
+fn	AllInRange	_ZN9CGameArea13GetAllInRangeERK6CPointRK13CAIObjectTypesPKhR13CTypedPtrListI8CPtrListPiEii	16:6		win 1401930E0
+fn	AllInRangeList	_ZN9CGameArea13GetAllInRangeEP10__POSITIONRK6CPointRK13CAIObjectTypesPKhR13CTypedPtrListI8CPtrListPiEii	16:6		win 1401932D0
+fn	AllInPoly	_ZN9CGameArea12GetAllInPolyERK5CRectP6CPointsRK13CAIObjectTypePKhR13CTypedPtrListI8CPtrListPiE	16:6		win 140192DD0
+fn	MpResrefCompare	_ZNK7CResRefeqEPKc	16:7		win 1404866E0
+fn	MpResrefCopy	_ZN7CResRefC1EPKc	16:11		win 140486420
+fn	FarAddObject	_ZN16CGameObjectArray3AddEPiP11CGameObject	16:6		win 1402D0290
+fn	FarAddMessage	_ZN15CMessageHandler10AddMessageEP8CMessagei	16:6		win 140228390
+fn	FarAddEffect	_ZN11CGameSprite9AddEffectEP11CGameEffecthii	16:6		win 1403FB060
+fn	FarAddAttached	_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject	16:6		win 1403B8150
+fn	CutsceneRun	_ZN26CMessageCutSceneModeStatus3RunEv	16:6		win 140234540
+fn	NetPlayerId	_ZN8CNetwork11GetPlayerIDEi	16:7
+fn	GiveSlot	_ZN20CMultiplayerSettings30SetCharacterControlledByPlayerEiihh	16:6		win 140246800
+fn	TakeControl	_ZN14CBaldurMessage20ObjectControlRequestEi	16:5		win 140149570
+fn	LeaveAreaMultiplayer	_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString	16:5		win 1402E16C0
+fn	IsHosting	_ZN7CChitin9IsHostingEv	16:6		win 1404A3A80
+fn	OnChatMessage	_ZN14CBaldurMessage13OnChatMessageEiPhj	16:6		win 14014AA70
+fn	HandlePersist	_ZN11CGameSprite23HandlePersistantEffectsEi	16:6		win 140413BF0
+fn	ProcessEffectList	_ZN11CGameSprite17ProcessEffectListEi	16:5		win 1404231E0
+fn	SetRunning	_ZN37CGameAnimationTypePlanescapeCharacter10SetRunningEii	16:5		win 1403A4FA0
+fn	FeedBack	_ZN11CGameSprite8FeedBackEjiiijiRK7CString	16:5		win 14040EB20
+fn	DecodeEffect	_ZN11CGameEffect12DecodeEffectEP14Item_effect_stRK6CPointiS4_i	16:5		win 1401FE380
+fn	AIUpdate	_ZN11CGameSprite8AIUpdateEv	16:5		win 1403B4330
+fn	FrameSet	_ZN8CVidCell8FrameSetEt	16:11		win 140499B90
+fn	SeqLength	_ZN8CVidCell17GetSequenceLengthEt	16:5		win 14049A4E0
+fn	HitSound	_ZN11CPlanescape26EffectDamageDecodeHitSoundEjP11CGameSprite	16:6		win 1402503F0
+fn	CheckSave	_ZN11CGameEffect9CheckSaveEP11CGameSpriteRhS2_S2_S2_S2_S2_	16:6		win 1401EC460
+fn	AddFloater	_ZN9CGameArea16AddToFloaterListEP13CFloatMessageii	16:6		win 14018FED0
+fn	StartDeath	_ZN12CScreenWorld10StartDeathEv	16:5		win 140364630
+fn	DamageApply	_ZN17CGameEffectDamage11ApplyEffectEP11CGameSprite	16:5		win 1401C7E50
+fn	UpdateButtons	_ZN15CInfButtonArray13UpdateButtonsEv	16:5		win 1402CA5F0
+fn	SetDirection	_ZN11CGameSprite12SetDirectionEs	16:11		win 1403E6F90
+fn	MopTransfer	_ZN25CPsSpellMissileOfPatience15TransferEffectsEii6CPoint	16:6		win 140294DA0
+fn	MultiFire	_ZN11CPlanescape14MultiFireSpellEP11CGameSpritei	16:6		win 140257B10
+fn	GameSetState	_ZN8CInfGame8SetStateEsi	16		win 1402F3240
+fn	GetObjectType	_ZN11CGameObject13GetObjectTypeEv	16:8		win 140173050
+fn	StatAt	_ZN13CDerivedStats11GetAtOffsetEs	16:9		win 14015F1F0
+fn	SetSequence	_ZN11CGameSprite11SetSequenceEs	16:6		win 1403E8800
+fn	UseItem	_ZN11CGameSprite7UseItemEP11CGameAIBase	16:5		win 140436690
+fn	UseItemPoint	_ZN11CGameSprite12UseItemPointEv	16:5		win 140437B90
+fn	InvApplyItem	_ZN16CScreenInventory17ApplyItemOnSpriteEiiPK15Item_ability_stR13CAIObjectTypeP5CItem	16:6		win 140330940
+fn	GlobeAI	_ZN30CPsSpellGlobeOfInvulnerability8AIUpdateEv	16:5		win 140273030
+fn	IceKnifeAI	_ZN16CPsSpellIceKnife8AIUpdateEv	16:5		win 140273DE0
+fn	AreaAI	_ZN15CProjectileArea8AIUpdateEv	16:5		win 140262180
+fn	SwarmAI	_ZN18CPsSpellSwarmCurse8AIUpdateEv	16:5		win 1402783F0
+fn	SetViewPos	_ZN9CInfinity15SetViewPositionEiih	16:5		win 140309630
+fn	AddBlood	_ZN11CGameSprite8AddBloodEsss	16:5		win 1403B83F0
+fn	DialogDisplay	_ZN16CGameDialogEntry7DisplayEP11CGameSpritejii7CResRef6CPointRK7CString	16:5		win 1401AC580
+fn	DialogHold	_ZN16CGameDialogReply4HoldEP11CGameSprite	16:5		win 1401AE070
+fn	SdlPushEvent	SDL_PushEvent	16:5		win 1404D0960
+fn	MouseToScreen	_ZN8CVidMode13mouseToScreenEii	16:10		win 1404A7FE0
+fn	SdlAddEventWatch	SDL_AddEventWatch	16:5		win 1404D0310
+site	RenderUiJmp	_ZN13CBaldurEngine8RenderUIEv+4	5	jmp:_Z15uiDrawMenuStackv	win 1401429D0
+fn	FloorLight	_ZN9CInfinity21FXLockPrepForLightingER5CRectRK6CPointS4_RK5CSizejjj	16:6		win 140309990
+fn	SetZoom	_ZN9CInfinity7SetZoomEfb	16:8		win 1403096B0
+fn	RestoreTint	_ZN21CScreenRangeFlashTint11RestoreTintEv	16:6		win 1402AD3C0
+fn	ApplyCasting	_ZN11CGameSprite18ApplyCastingEffectEP6CSpellPK16Spell_ability_stRK6CPointPS_	16:6		win 1403FB660
+fn	ApplyCastingPost	_ZN11CGameSprite22ApplyCastingEffectPostEP6CSpellPK16Spell_ability_st	16:6		win 1403FC2B0
+fn	GetCastingTime	_ZN13CDerivedStats14GetCastingTimeEi	16:8		win 14015FF50
+fn	SpellAnimType	_ZNK6CSpell16GetAnimationTypeEv	16:5		win 1402B0470
+fn	SpellCasterType	_ZNK6CSpell13GetCasterTypeEv	16:5		win 1402B04C0
+fn	FetchCommon	_ZN11CGameSprite18FetchCommonStringsEv	16:6		win 1403C4720
+site	QueueCount	_ZN11CGameAIBase13GetNextActionER9CAIAction+263	8		win 140172D31, disp 348 d0 n16/20 of 2->1
+site	PickParseCall	_ZN16CGameDialogReply4PickEP11CGameSprite+36B	5	call:_ZN13CAIScriptFile19ParseResponseStringE7CString	win 1401AE52D, call 1/1
+site	QueueList	_ZN11CGameAIBase13GetNextActionER9CAIAction+273	8		win 140172D3E, disp 330 d0 n12/17 of 2->1
+site	TimerList	_ZN11CGameAIBase11CheckTimersEi+12	7		win 140164C0A, disp 3B0 d0 n12/24 of 1->1
+site	Hp	_ZN11CGameSprite10FloatingHPEihh+114	7		win 14043A900, disp 574 d0 n60/65 of 1->1
+site	ActionDone	_ZN11CGameSprite22ProcessPendingTriggersEi+BE	6		win 140425E55, disp 3E8 d0 n40/68 of 2->2
+site	WalkCall1	_ZN11CGameSprite8AIUpdateEv+1E6F	5	call:_ZN11CGameSprite12AIUpdateWalkEv	win 1403B6211, call 1/2
+site	WalkCall2	_ZN11CGameSprite8AIUpdateEv+29B9	5	call:_ZN11CGameSprite12AIUpdateWalkEv	win 1403B677F, call 2/2
+site	MenuCopyCall	_Z10uiLoadMenuP8CResText+EB	5	call:_ZN7CStringC1ERKS_	win 140459EC3, call 1/1
+site	AnimBestiary	_ZN37CGameAnimationTypePlanescapeCharacterC1EtPhtP13AnimColorDatab+74	11		win 140380487, disp 1D0C d0 n5/5 of 1->1
+site	SpriteAnim	_ZN11CGameAIBase18GetTargetShareTypeEhi+192	7		win 14017358E, disp 3950 d-18 n179/185 of 1->1
+site	NameRef	_ZN11CGameSprite10GetNameRefEv+4	6		win 1403C93F4, disp 558 d0 n43/50 of 1->1
+site	PathIndex	_ZN11CGameSprite12AIUpdateWalkEv+40	7		win 1403B71FA, disp 44F0 d-18 n4/5 of 3->2
+site	PortraitSelect	_ZN8CInfGame16OnPortraitLClickEj+319	5	call:_ZN8CInfGame11UnselectAllEv	win 1402EA411, call 2/2
+site	SelectedFlag	_ZN11CGameSprite6SelectEv+23	10		win 1403E4CCD, disp 3914 d-18 n21/23 of 1->1
+site	AreaRenderCall	_ZN9CGameArea12RenderZoomedEv+76	5	call:_ZN9CGameArea6RenderEP8CVidMode	win 14019F91C, call 1/1
+site	RenderActionsLine	_ZN11CGameSprite13RenderActionsEv+703	5	call:_ZN8CVidMode10DrawLine2dEiiiiRK5CRectjfffffb	win 1403DF80A, call 1/5
+site	VidMode	_ZN9CGameArea12RenderZoomedEv+4E	7		win 14019F8DD, disp 268 d0 n147/215 of 1->1
+site	GetCostCall	_ZN11CGameSprite9SetTargetEP14CSearchRequestih+2B1	5	call:_ZN13CSearchBitmap7GetCostERK6CPointPKhhRsi	win 1403E93D3, call 1/1
+site	GameSyncCall	_ZN12CScreenWorld22TimerSynchronousUpdateEv+B6	5	call:_ZN8CInfGame17SynchronousUpdateEv	win 140367824, call 1/1
+site	ShakeCall	_ZN9CGameArea6RenderEP8CVidMode+1AB	5	call:_ZN9CInfinity19RenderShakeDisplaceEv	win 14019E707, call 1/1
+site	DrawTopCall	_Z15uiDrawMenuStackv+109	5	call:_Z7drawTopPK8SDL_Rect	win 14045707B, call 1/1
+site	WalkStepXRead	_ZN11CGameSprite12AIUpdateWalkEv+6AA	6		win 1403B769D, disp 4434 d-C n4/4 of 6->2
+site	WalkAccXRead	_ZN11CGameSprite12AIUpdateWalkEv+18	7		win 1403B76A4, disp 442C d2C n3/4 of 5->5
+site	LockScrollDestCall	_ZN12CScreenWorld18AsynchronousUpdateEi+28C8	5	call:_ZN9CInfinity13SetScrollDestERK6CPoint	win 140354F8F, call 1/1
+site	LockSpeedStore	_ZN12CScreenWorld18AsynchronousUpdateEi+28ED	8		win 140354FB1, disp 894 d0 n6/7 of 1->1
+site	AreaDestRead	_ZN9CGameArea6RenderEP8CVidMode+93	8		win 14019E5F2, disp 898 d0 n25/26 of 1->1
+site	AreaSpeedRead	_ZN9CGameArea6RenderEP8CVidMode+917	7		win 14019E687, disp 894 d0 n6/7 of 1->1
+site	PvrUncompressCall	_ZN7CResPVR6DemandEv+132	5	call:_ZN5CUtil10UncompressEPhPjPKhj	win 14047DB7F, call 1/1
+site	FloatMsgCall	_ZN9CGameArea6RenderEP8CVidMode+3AB	5	call:_ZN13CFloatMessage6RenderEv	win 14019EAC7, call 1/2
+site	TransitionsCall	_ZN9CGameArea6RenderEP8CVidMode+D09	5	call:_ZN9CInfinity17RenderTransitionsEP8CVidModeP13CSearchBitmap	win 14019EB23, call 1/1
+site	FogCall	_ZN9CGameArea6RenderEP8CVidMode+412	5	call:_ZN9CInfinity9RenderFogEP8CVidModeP14CVisibilityMap	win 14019EB4F, call 1/1
+site	PostRenderCall	_ZN9CGameArea6RenderEP8CVidMode+42D	5	call:_ZN9CInfinity10PostRenderEP8CVidModeP13CSearchBitmap	win 14019EB95, call 1/1
+site	BeginScaledFlushCall	_Z18DrawBeginScaled_GLiiiiiiii+BC	5	call:=63A370	win 1404B4405, call 1/1
+site	EndScaledFlushCall	_Z16DrawEndScaled_GLv+52	5	call:=63A370	win 1404B4E64, call 1/2
+site	CellFrameHdrLoad	_ZN8CVidCell10FXRender3dEiiRK5CRectS2_ji+140	11		win 1404AD691, disp 128 d0 n83/155 of 3->3
+site	LosTerrain	_ZN11CGameSprite8SpellPSTEP11CGameAIBase+15F8	7		win 14042E7AD, disp 392D d-18 n23/24 of 1->1
+site	UseButtonRes	_ZN11CGameSprite14OnActionButtonERK6CPoint+19B1	7		win 1403D5678, disp 4972 d-18 n5/7 of 1->1
+site	ActionSlot	_ZN11CGameSprite7UseItemEP11CGameAIBase+9A3	7		win 140436787, disp 440 d0 n63/71 of 4->4
+site	ActionDest	_ZN11CGameSprite10SpellPointEv+85	7		win 14042F7D6, disp 460 d0 n27/36 of 2->2
+site	SaveBuildSlotCall	=40CD3A	5	call:_ZN8CInfGame13BuildGameSlotE7CStringS0_b	the same callee as LoadBuildSlotCall
+site	DecodeSpellPST	_ZN11CGameSprite8SpellPSTEP11CGameAIBase+F63	5	call:_ZN11CProjectile16DecodeProjectileEtP11CGameAIBasesP6CSpell	win 14042F2A1, call 1/1
+site	DecodeSpellPointPST	_ZN11CGameSprite13SpellPointPSTEv+E50	5	call:_ZN11CProjectile16DecodeProjectileEtP11CGameAIBasesP6CSpell	win 140432296, call 1/1
+site	AttachedUpdateCall	_ZN11CGameSprite18UpdateSpriteEffectEv+6C	5	call:_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite	win 1403F9816, call 1/1
+site	ContainerStopTime	_ZN12CScreenWorld14StartContainerEv+A7	5	call:_ZN11CTimerWorld8StopTimeEv	win 140364426, call 1/1
+site	StoryWhere	_ZN11CGameSprite13LeaveAreaNameEv+EBC	5	call:_ZN11CPlanescape23PlanescapeLeaveAreaNameEP11CGameSpritei7CString6CPointS2_S2_S2_PS2_S4_PjPi	win 14041A4E8, call 1/1
+site	StorySend	_ZN11CGameSprite13LeaveAreaNameEv+1A18	5	call:_ZN14CBaldurMessage32SendLeaveAreaNameRequestToServerEii7CString	win 14041A656, call 1/1
+site	StoryTravelHeard	_ZN14CBaldurMessage27OnLeaveAreaNameAnnouncementEiPhj+132	5	call:_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString	win 14014C22C, call 1/1
+site	StoryTravelAsked	_ZN14CBaldurMessage30OnLeaveAreaNameRequestToServerEiPhj+257	5	call:_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString	win 14014C471, call 1/1
+site	StoryTravelHost	_ZN14CBaldurMessage32SendLeaveAreaNameRequestToServerEii7CString+D0	5	call:_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString	win 1401550F9, call 1/1
+site	StoryReadEntry	_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString+1E6	5	call:_ZN7CStringC1EPKc	win 1402E1A49, call 1/1
+site	StoryFindEntry	_ZN8CInfGame24LeaveAreaNameMultiplayerEii7CString+408	5	call:_ZN9CGameArea13GetEntryPointERK7CStringR6CPointRs	win 1402E1C42, call 1/1
+site	PersistGate	_ZN11CGameSprite17ProcessEffectListEi+1D58	7		win 140425C36, disp 7824 d0 n21/21 of 1->1
+site	EffListTimed	_ZN11CGameSprite17ProcessEffectListEi+644	7		win 1404237D4, disp 4718 d-18 n59/62 of 2->1
+site	EffListEquip	_ZN11CGameSprite17ProcessEffectListEi+654	7		win 1404237E4, disp 46C8 d-18 n43/47 of 2->1
+site	ForceEffects	_ZN11CGameSprite8AIUpdateEv+A6	10		win 1403B43D1, disp 48BC d-18 n45/49 of 3->3
+site	AiTickRead	_ZN11CGameSprite17ProcessEffectListEi+26E	6		win 14042338C, disp 3A0 d0 n22/31 of 2->2
+site	RunScale	_ZN37CGameAnimationTypePlanescapeCharacter10SetRunningEii+13	8		win 1403A5022, disp 1CF8 d-8 n4/4 of 1->1
+site	HitRand	_ZN11CGameSprite3HitEPS_P5CItemiRii+14F	5	call:_ZN5CUtil11UtilRandIntEll	win 1404148C2, call 1/1
+site	HitCrit1	_ZN11CGameSprite3HitEPS_P5CItemiRii+1035	5	call:_ZN11CGameSprite14ApplyCriticalsEPS_iiii	win 1404154F8, call 1/2
+site	HitCrit2	_ZN11CGameSprite3HitEPS_P5CItemiRii+119E	5	call:_ZN11CGameSprite14ApplyCriticalsEPS_iiii	win 1404156D0, call 2/2
+site	SwingHit1	_ZN11CGameSprite5SwingEPS_+FAF	5	call:_ZN11CGameSprite3HitEPS_P5CItemiRii	win 140433E8A, call 1/3
+site	SwingHit2	_ZN11CGameSprite5SwingEPS_+117D	5	call:_ZN11CGameSprite3HitEPS_P5CItemiRii	win 140433F90, call 2/3
+site	SwingHit3	_ZN11CGameSprite5SwingEPS_+1548	5	call:_ZN11CGameSprite3HitEPS_P5CItemiRii	win 14043422D, call 3/3
+site	AttackRound	_ZN11CGameSprite5SwingEPS_+379	9		win 1404338D6, disp 48B2 d-18 n5/6 of 4->4
+site	AttachedList	_ZN11CGameSprite18UpdateSpriteEffectEv+2CE	6		win 1403F9800, disp 50D0 d38 n5/5 of 5->4
+site	AttachedEnd	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+198	6		win 140264A0D, disp 3FC d-8 n16/21 of 1->1
+site	AttachedKind	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+6B	7		win 140263F72, disp 42C d0 n20/25 of 3->4
+site	AttachedPulse	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+D8	7		win 1402640D0, disp 434 d0 n16/28 of 5->5
+site	BumpCall1	_ZN11CGameSprite8AIUpdateEv+B21	5	call:_ZN11CGameSprite13CheckBumpableEv	win 1403B539B, call 1/1
+site	BumpCall2	_ZN11CGameSprite13ClearBumpPathERK6CPointS2_+34	5	call:_ZN11CGameSprite13CheckBumpableEv	win 1403BFB82, call 1/1
+site	SpecialStatesCall	_ZN11CGameSprite9ProcessAIEv+11D3	5	call:_ZN11CGameSprite22SpecialStateProcessingEv	win 140422BDD, call 1/1
+site	ConfusionTick	_ZN11CGameSprite22SpecialStateProcessingEv+57F	6		win 14043B5BC, disp 3A0 d0 n22/31 of 1->1
+site	CharTooltipCall	_Z15uiHandleTooltipv+296	5	call:_ZN8CInfGame22RenderCharacterTooltipEi7CString	win 140457DA8, call 1/1
+site	SearchCall	_ZN7CChitin6UpdateEv+E2	5	call:_Z16SearchThreadMainv	win 1404A645E, call 1/1
+site	RenderableStore	_ZN21CMessageSetRenderable3RunEv+70	6		win 140238B4B, disp 3910 d-18 n30/37 of 1->1
+site	ColorRefresh	_ZN11CGameSprite17ProcessEffectListEi+705	7		win 1404239A1, disp 48CC d-18 n7/7 of 3->3
+site	FxRectCall	_ZN19CMessageDisplayText3RunEv+A9	7		win 140234960, disp 3950 d-18 n179/185 of 1->1
+site	BarIcon	_ZN15CInfButtonArray16PostRenderButtonERK6CPointRK5CRectii+302	8		win 1402C82F5, disp 128 d0 n83/155 of 2->1
+site	BarDisabled	_ZN15CInfButtonArray16PostRenderButtonERK6CPointRK5CRectii+8E	7		win 1402C8097, disp 29C d0 n18/21 of 2->2
+site	BarScroll	_ZN15CInfButtonArray13UpdateButtonsEv+2178	7		win 1402CD2CC, disp 2264 d0 n4/4 of 4->4
+site	MopCursor	_ZN25CPsSpellMissileOfPatience8AIUpdateEv+90	7		win 140275748, disp 78B8 d0 n22/24 of 1->2
+site	MopTarget	_ZN25CPsSpellMissileOfPatience8AIUpdateEv+30D	6		win 14027579D, disp 5124 d-18 n11/11 of 2->2
+site	MopShotCall	_ZN25CPsSpellMissileOfPatience8AIUpdateEv+42E	5	call:_ZN25CPsSpellMissileOfPatience15TransferEffectsEii6CPoint	win 14027581B, call 1/1
+site	MultiFireSpell	_ZN11CPlanescape14MultiFireSpellEP11CGameSpritei+8D	6		win 140257B75, disp 5128 d-18 n3/3 of 1->1
+site	MopFlag	_ZN25CPsSpellMissileOfPatience8AIUpdateEv+A4	10		win 140275758, disp 6B4 d8 n3/3 of 2->2
+site	HalfAttack	_ZN11CGameSprite5SwingEPS_+A1C	7		win 140434F9B, disp 50C4 d-140 n1/1 of 2->1
+site	GameStateStore	_ZN8CInfGame8SetStateEsi+19	7		win 1402F327A, disp 78B0 d0 n36/37 of 1->1
+site	IceKnifeMiss	_ZN16CPsSpellIceKnife9OnArrivalEv+22B	7		win 14028FEBF, disp 6C d-4 n121/163 of 5->5
+site	IceKnifeMeltSet	_ZN16CPsSpellIceKnife9OnArrivalEv+358	6		win 14028FEF2, disp 3FC d-8 n16/21 of 2->2
+site	IceKnifeMeltRead	_ZN16CPsSpellIceKnife8AIUpdateEv+BA	6		win 140273F17, disp 3FC d-8 n16/21 of 2->2
+site	FreezeOwnerCmp	_ZN21CPsSpellCelestialHost8AIUpdateEv+4F8	7		win 140268F1C, disp 674 d4 n26/26 of 1->1
+site	CenterLeaderJmp	_ZN8CInfGame19CenterOnGroupLeaderEv+A9	7		win 1402D3266, call 1/1
+site	TileRenderCall	_ZN9CGameArea6RenderEP8CVidMode+1C6	5	call:_ZN9CInfinity6RenderEP8CVidModei	win 14019E725, call 1/1
+site	PickLockCall	_ZN11CGameSprite13ExecuteActionEv+1C6A	5	call:_ZN11CGameSprite8PickLockEP11CGameAIBase	win 14040D53D, call 1/1
+site	BashDoorCall	_ZN11CGameSprite13ExecuteActionEv+1B8B	5	call:_ZN11CGameSprite8BashDoorEP11CGameAIBase	win 14040D70C, call 1/1
+site	PickLockRand	_ZN11CGameSprite8PickLockEP11CGameAIBase+188	5	call:_ZN5CUtil11UtilRandIntEll	win 14041EC9C, call 1/1
+site	BashRand	_ZN11CGameSprite8BashDoorEP11CGameAIBase+2F4	5	call:_ZN5CUtil11UtilRandIntEll	win 1403FE7CB, call 1/1
+site	FloorLightTint	_ZN9CInfinity21FXLockPrepForLightingER5CRectRK6CPointS4_RK5CSizejjj+25A	5	call:_ZN9CVidImage12SetTintColorEj	win 140309BC0, call 1/1
+site	SetZoomFrozen	_ZN9CInfinity7SetZoomEfb+8F	7		win 1403096F3, disp 670 d0 n11/14 of 1->1
+site	FlushBrightness	=63AA82	7		win 1404B55D6, disp 184 d0 n23/29 of 1->1
+va	AIUpdateWalk	_ZN11CGameSprite12AIUpdateWalkEv			win 1403B6D20
+va	CStringCopy	_ZN7CStringC1ERKS_			win 1404842C0
+va	AreaRender	_ZN9CGameArea6RenderEP8CVidMode			win 14019E500
+va	SpriteIsOver	_ZN11CGameSprite6IsOverERK6CPoint			win 1403D1A60
+va	ContainerIsOver	_ZN14CGameContainer6IsOverERK6CPoint			win 1401A8F30
+va	DoorIsOver	_ZN9CGameDoor6IsOverERK6CPoint			win 1401B27E0
+va	TriggerIsOver	_ZN12CGameTrigger6IsOverERK6CPoint			win 1402189F0
+va	ContainerOnAction	_ZN14CGameContainer14OnActionButtonERK6CPoint			win 1401A9960
+va	DoorOnAction	_ZN9CGameDoor14OnActionButtonERK6CPoint			win 1401B2F10
+va	TriggerOnAction	_ZN12CGameTrigger14OnActionButtonERK6CPoint			win 140218DD0
+va	SpriteOnAction	_ZN11CGameSprite14OnActionButtonERK6CPoint			win 1403D52D0
+va	ChitinAsyncUpdate	_ZN13CBaldurChitin18AsynchronousUpdateEjjjjj			win 14013FDF0
+va	GameSyncUpdate	_ZN8CInfGame17SynchronousUpdateEv			win 1402F8C40
+va	ShakeDisplace	_ZN9CInfinity19RenderShakeDisplaceEv			win 1403078C0
+va	DrawTop	_Z7drawTopPK8SDL_Rect			win 140452000
+va	SetScrollDest	_ZN9CInfinity13SetScrollDestERK6CPoint			win 140309450
+va	FloatMsgRender	_ZN13CFloatMessage6RenderEv			win 140161EA0
+va	RenderTransitions	_ZN9CInfinity17RenderTransitionsEP8CVidModeP13CSearchBitmap			win 140307B20
+va	RenderFog	_ZN9CInfinity9RenderFogEP8CVidModeP14CVisibilityMap			win 1403072A0
+va	PostRender	_ZN9CInfinity10PostRenderEP8CVidModeP13CSearchBitmap			win 140305E80
+va	ApplyCriticals	_ZN11CGameSprite14ApplyCriticalsEPS_iiii			win 1403FC470
+va	FeedBack	_ZN11CGameSprite8FeedBackEjiiijiRK7CString			win 14040EB20
+va	Hit	_ZN11CGameSprite3HitEPS_P5CItemiRii			win 1404147B0
+va	CheckBumpable	_ZN11CGameSprite13CheckBumpableEv			win 1403BC870
+va	SpecialStates	_ZN11CGameSprite22SpecialStateProcessingEv			win 14043B4E0
+va	RenderCharTooltip	_ZN8CInfGame22RenderCharacterTooltipEi7CString			win 1402EC680
+va	SearchThreadMain	_Z16SearchThreadMainv			win 1402AEAB0
+va	FloaterDtor	_ZN13CFloatMessageD1Ev			win 140161CB0
+va	InfinityRender	_ZN9CInfinity6RenderEP8CVidModei			win 1403062B0
+va	PickLock	_ZN11CGameSprite8PickLockEP11CGameAIBase			win 14041EA30
+va	BashDoor	_ZN11CGameSprite8BashDoorEP11CGameAIBase			win 1403FE480
+va	UtilRandInt	_ZN5CUtil11UtilRandIntEll			win 140486D80
+va	InfinityOutlinePoly	_ZN9CInfinity11OutlinePolyEPK6CPointsRK5CRectj			win 140305E50
+va	UiDrawMenu	_Z15uiDrawMenuStackv			win 140456F60
+va	ProjRenderLo	=2C8810			win 140290CE0
+off	kOffTrigStrRef	0x57C		_ZN12CGameTrigger14OnActionButtonERK6CPoint+944:7	
+off	kOffCTextFontSize	0x80			the font starts at +0x60 (CGameText::Render 265E90)
+off	kOffCTextFontZoom	0x84			the font starts at +0x60
+off	kOffAreaViewX	0x638		_ZN9CGameDoor10ToggleDoorERK13CAIObjectTypei+DF:7	
+off	kOffAreaViewY	0x63C		_ZN11CGameSprite17OnLightningStrikeEv+3F:6	
+off	kOffVisHeight	0xA			same as on Windows (read in the Linux pseudocode)
+off	kOffMixerMaxVoices	0x27A4		=66DAAB:6	
+off	kOffMixerVoiceCount	0x27C0		_ZN32CGameAnimationTypeMonsterIcewind14SetColorEffectEhhjh+423:7	
+off	kOffSoundImpLooping	0x58			same as on Windows (read in the Linux pseudocode)
+off	kOffGameSpacebarDialog	0xBB2C		_ZN8CInfGame11LoadOptionsEv+F0A:6	
+off	kOffEngineVtAsync	0x1A8			win +1A0, assumed: not read in the Linux code yet
+off	kOffGamePartyIds	0xA200		_ZN11CGameAIBase18ApplyEffectToPartyEP11CGameEffect+C3:7	
+off	kOffGamePartyCount	0xA218		_ZN13CAIObjectType6DecodeEP11CGameAIBase+DA7:7	
+off	kOffChitinHostIndex	0x468		_ZN14CBaldurMessage23OnSettingsPermissionSetEiPhj+32:7	win +438
+off	kOffChitinPlayerNames	0x410		_ZN19CPsSpellAxOfTorment8AIUpdateEv+348:6	win +3E0
+off	kOffChitinBaldurMessage	0x1668		_ZN12CScreenWorld15TogglePauseGameEhhihh+52E:7	win +1618
+off	kOffGameRemoteObjects	0xA0E8		_ZN16CGameObjectArray6DeleteEi+DA:7	
+off	kOffGameJoinList	0xA260		_ZN8CInfGame25UpdateCharacterPartyOrderEPisS0_+90:7	
+off	kOffGameJoinCount	0xA268		_ZN8CInfGame25UpdateCharacterPartyOrderEPisS0_+24:6	
+off	kOffGamePickCount	0xA278		_ZN12CScreenWorld13StopPickPartyEv+2F:8	
+off	kOffWorldPickOpen	0xC54		_ZN12CScreenWorld13StopPickPartyEv+8D:10	
+off	kOffWorldPickCount	0xAF0		_ZN12CScreenWorld13StopPickPartyEv+39:10	
+off	kOffGameMpSettings	0x78D8		_ZN18CScreenMultiPlayer21CheckCharacterButtonsEiRiS0_S0_+3B:7	
+off	kOffMpControlled	0x50			same as on Windows (read in the Linux pseudocode)
+off	kOffMpReady	0x7D			ours, after status: the unrolled reads of status keep their byte offsets (tools/party_patches_linux.tsv)
+off	kOffMpStatus	0x74			ours, right after the nine controlled ones (tools/party_patches_linux.tsv)
+off	kOffMpStarted	0x91			same as on Windows (read in the Linux pseudocode)
+off	kOffMpInArea	0xC0			same as on Windows (read in the Linux pseudocode)
+off	kOffWorldLastInteractor	0xA84		_ZN12CScreenWorld14EngineGameInitEv+DD:10	
+off	kOffGameFormation	0xB56C		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoint+1C4:7	
+off	kOffSpritePos	0xC			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteArea	0x18			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteEa	0x38			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteId	0x48			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteQueueCount	0x348		_ZN11CGameSprite9ProcessAIEv+814:6	
+off	kOffSpriteCurAction	0x3F0		_ZN8CAIGroup12FollowLeaderE6CPointi+540:7	
+off	kOffSpriteQueueHead	0x338		_ZN11CGameAIBase12ClearActionsEi+B:7	
+off	kOffSpriteTimerHead	0x3B0		_ZN10CInfCursor9SetCursorEihi+1A0:7	
+off	kOffSpriteMemPriest	0xC00		_ZN11CGameSprite25UnmemorizeAllSpellsPriestEv+6:7	
+off	kOffSpriteMemMage	0xD88		_ZN11CGameSprite23UnmemorizeAllSpellsMageEv+6:7	
+off	kOffSpriteStatsSel	0x4BA4		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+502:7	win +4BBC
+off	kOffSpriteStatsA	0xFE8		_ZN9CGameArea10GetNearestEiRK13CAIObjectTypesPKhiiihi+73A:7	
+off	kOffSpriteStatsB	0x1C90		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+509:7	win +1C98
+off	kOffSpriteHp	0x574		_ZN11CGameSprite10FloatingHPEihh+114:7	
+off	kOffSpriteTargetId	0x4928		_ZN11CGameSprite12UpdateTargetEP11CGameObject+10:6	win +4940
+off	kOffSpriteActionDone	0x3E8		_ZN8CAIGroup12FollowLeaderE6CPointi+293:10	
+off	kOffAnimBestiary	0x1D0C		_ZN37CGameAnimationTypePlanescapeCharacter9UnmarshalE7CResRef+449:7	
+off	kOffSpriteAnim	0x3938		_ZN8CAIGroup11AddToSearchEP13CSearchBitmap+50:7	win +3950
+off	kOffSpriteMaxHpA	0xFEC		_ZN24CGameEffectBerserkStage111ApplyEffectEP11CGameSprite+10:8	
+off	kOffSpriteMaxHpB	0x1C94		_ZN17CGameEffectDamage11ApplyEffectEP11CGameSprite+3EC:7	win +1C9C
+off	kOffSpriteNameRef	0x558		_ZN10CInfCursor9SetCursorEihi+7D:6	
+off	kOffSpritePath	0x4458		_ZN11CGameAIBase10ForceSpellEP11CGameSprite+F4B:8	win +4470
+off	kOffSpritePathIndex	0x44D8		_ZN20CMessageSpriteUpdate3RunEv+1CE:7	win +44F0
+off	kOffSpritePathCount	0x4460		_ZN20CMessageSpriteUpdate3RunEv+1BB:8	win +4478
+off	kOffSpriteBumpable	0x462C		_ZN8CAIGroup11AddToSearchEP13CSearchBitmap+EB:7	win +4644
+off	kOffSpriteBumpBack	0x4630		_ZN11CGameSprite8AIUpdateEv+B74:7	win +4648
+off	kOffSpriteBumpWait	0x4640		_ZN11CGameSprite13CheckBumpableEv+67:6	win +4658
+off	kOffSpriteInSearch	0x4FE0		_ZN11CGameSprite8AIUpdateEv+63B:6	win +4FF8
+off	kOffSpriteLastPos	0x4414		_ZN11CGameSprite12AIUpdateWalkEv+DF:6	win +442C
+off	kOffGameVisibleIdx	0xA178		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+D7:7	
+off	kOffGameAreas	0xA180		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+DE:8	
+off	kOffAreaInfinity	0x5D8		_ZN9CGameArea12OnActivationEv+153:7	
+off	kOffAreaZoom	0xA14		_ZN14CGameAreaNotes9AddButtonE6CPoint+6E:8	
+off	kOffInfView	0x60			same as on Windows (read in the Linux pseudocode)
+off	kOffInfRect	0x78			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteSelected	0x38FC		_ZN8CInfGame15SelectCharacterEih+C5:7	win +3914
+off	kOffAreaRenderView	0x698		_ZN9CGameArea6RenderEP8CVidMode+753:6	
+off	kOffAreaRect	0x650		_ZN13CDerivedStatsC1Ev+241:7	
+off	kOffAreaPickId	0x244		_ZN13CDerivedStats11GetAtOffsetEs+15E:6	
+off	kOffSpritePsFlag	0x3940		_ZN8CAIGroup11AddToSearchEP13CSearchBitmap+F2:7	win +3958
+off	kOffSpritePs	0x3948		_ZN8CAIGroup11AddToSearchEP13CSearchBitmap+102:7	win +3960
+off	kOffAreaSearch	0xA38		_ZN9CGameArea12AdjustTargetE6CPointP8tagPOINThs+18C:7	
+off	kOffAreaMouse	0x25C		_ZN13CDerivedStats11GetAtOffsetEs+134:6	
+off	kOffAreaPicked	0x244		_ZN13CDerivedStats11GetAtOffsetEs+15E:6	
+off	kOffInfShake	0x424		_ZN9CInfinity18RenderShakeRestoreEv+8:6	
+off	kOffDeathBoltFlash	0x640		_ZN9CGameDoor10ToggleDoorERK13CAIObjectTypei+505:7	
+off	kOffProjShown	0x260		_ZN13CDerivedStats11GetAtOffsetEs+12D:6	win +268
+off	kOffSpriteWalkAccX	0x4414		_ZN11CGameSprite12AIUpdateWalkEv+DF:6	win +442C
+off	kOffSpriteWalkAccY	0x4418		_ZN11CGameSprite12AIUpdateWalkEv+CF:6	win +4430
+off	kOffSpriteWalkStepX	0x441C		_ZN11CGameSprite21CheckMoveForCutScenesEv+122:6	win +4434
+off	kOffSpriteWalkStepY	0x4420		_ZN11CGameSprite21CheckMoveForCutScenesEv+15C:6	win +4438
+off	kOffWorldScrollLock	0xA58		_ZN9CInfinity15FitViewPositionERiS0_5CRect+210:7	
+off	kOffAreaScrollSpeed	0x894		_ZN9CGameArea6RenderEP8CVidMode+917:7	
+off	kOffAreaKeyScroll	0x234		_ZN13CDerivedStats11GetAtOffsetEs+17A:6	
+off	kOffAreaEdgeScroll	0x230		_ZN13CDerivedStats11GetAtOffsetEs+181:6	
+off	kOffInfViewX	0x60			same as on Windows (read in the Linux pseudocode)
+off	kOffInfViewY	0x64			same as on Windows (read in the Linux pseudocode)
+off	kOffInfScrollSlow	0x2CC		_ZN13CDerivedStats11GetAtOffsetEs+69:6	
+off	kOffInfZoom	0x43C		_ZN9CInfinity15FitViewPositionERiS0_5CRect+5DE:8	
+off	kOffInfScrollMs	0x2B0		_ZN13CDerivedStats11GetAtOffsetEs+A1:6	
+off	kOffInfFineX	0x2B4		_ZN13CDerivedStats11GetAtOffsetEs+9A:6	
+off	kOffInfFineY	0x2B8		_ZN13CDerivedStats11GetAtOffsetEs+93:6	
+off	kOffInfScrollDest	0x2C0		_ZN13CDerivedStats11GetAtOffsetEs+7E:6	
+off	kOffInfViewRect	0x78			same as on Windows (read in the Linux pseudocode)
+off	kOffInfMoved	0x2F4		_ZN13CDerivedStats11GetAtOffsetEs+23:6	
+off	kOffScreenKeys	0x628		_ZN12CScreenWorld7OnKeyUpEi+60:8	
+off	kOffScreenKeyMod	0xBC			same as on Windows (read in the Linux pseudocode)
+off	kOffGameKeymapKey	0xBB80		_ZN18CScreenMultiPlayer9OnKeyDownEi+5C:7	
+off	kOffGameKeymapMod	0xC350		_ZN18CScreenMultiPlayer9OnKeyDownEi+65:7	
+off	kOffTileRes	0x100			same as on Windows (read in the Linux pseudocode)
+off	kOffTileIndex	8			same as on Windows (read in the Linux pseudocode)
+off	kOffTisTable	0x40			same as on Windows (read in the Linux pseudocode)
+off	kOffTisRecSize	0x48			same as on Windows (read in the Linux pseudocode)
+off	kOffTisCount	0x4C			same as on Windows (read in the Linux pseudocode)
+off	kOffTisHeader	0x58			same as on Windows (read in the Linux pseudocode)
+off	kOffTisHdrTileDim	0x14			same as on Windows (read in the Linux pseudocode)
+off	kOffCellRes	0x108			same as on Windows (read in the Linux pseudocode)
+off	kOffCellResRef	0x110			same as on Windows (read in the Linux pseudocode)
+off	kOffCellFrame	0x118			same as on Windows (read in the Linux pseudocode)
+off	kOffCellSeq	0x11A			same as on Windows (read in the Linux pseudocode)
+off	kOffCellFrameHdr	0x128			same as on Windows (read in the Linux pseudocode)
+off	kOffAreaWed	0			same as on Windows (read in the Linux pseudocode)
+off	kOffAreaType	0x40			same as on Windows (read in the Linux pseudocode)
+off	kOffInfWed	0x28			same as on Windows (read in the Linux pseudocode)
+off	kOffInfAreaW	0xB0			same as on Windows (read in the Linux pseudocode)
+off	kOffInfAreaH	0xB4			same as on Windows (read in the Linux pseudocode)
+off	kOffWedLoaded	0x51			same as on Windows (read in the Linux pseudocode)
+off	kOffWedData	0x52			CResWED::Parse 5D4640
+off	kOffWedPolyHdr	0x62			CResWED::Parse
+off	kOffWedGroups	0x6A			CResWED::Parse
+off	kOffWedPolys	0x72			CResWED::Parse
+off	kOffWedVerts	0x7A			CResWED::Parse
+off	kOffWedLookup	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffInfAddTint	0x2E0		_ZN13CDerivedStats11GetAtOffsetEs+46:6	
+off	kOffInfWeatherTint	0x2E4		_ZN13CDerivedStats11GetAtOffsetEs+3F:6	
+off	kOffInfTodTint	0x2EC		_ZN13CDerivedStats11GetAtOffsetEs+31:6	
+off	kOffInfOverride	0x280		_ZN13CDerivedStats11GetAtOffsetEs+F5:6	
+off	kOffInfOverrideTint	0x298		_ZN13CDerivedStats11GetAtOffsetEs+CB:6	
+off	kOffInfDayness	0x2AC		_ZN13CDerivedStats11GetAtOffsetEs+A8:6	
+off	kOffAreaFlags	0x880		_ZN13CDerivedStatsC1Ev+3AB:7	
+off	kOffSpriteFaceCell	0x5128		_ZN11CGameSprite17UpdatePortraitPSTEv+54:7	win +5140
+off	kOffCellCurFrame	0x128			same as on Windows (read in the Linux pseudocode)
+off	kOffBamV2Header	0x70			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteSearch	0x44F0		_ZN11CGameSprite11MoveToPointEv+7F0:7	win +4508
+off	kOffSpriteLosTerrain	0x3915		_ZN11CGameSprite10SpellPointEv+1B2:7	win +392D
+off	kOffUseButton	0x4954			win +496C
+off	kOffItemRes	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffActionId1	0x50			same as on Windows (read in the Linux pseudocode)
+off	kOffActionString1	0x60			same as on Windows (read in the Linux pseudocode)
+off	kOffActionDest	0x70			same as on Windows (read in the Linux pseudocode)
+off	kOffChitinMouse	0x1020		_ZN9CGameArea12OnActivationEv+C9:7	win +FD0
+off	kOffUiItemX	0x40			same as on Windows (read in the Linux pseudocode)
+off	kOffUiItemY	0x44			same as on Windows (read in the Linux pseudocode)
+off	kOffUiItemW	0x48			same as on Windows (read in the Linux pseudocode)
+off	kOffUiItemH	0x4C			same as on Windows (read in the Linux pseudocode)
+off	kOffUiItemPoints	0x398		_ZN15CGameFireball3dC1EhtPhshhjsitRK6CPoint+46A:7	
+off	kOffUiItemPointCount	0x3A0		_ZN11CGameSprite9ProcessAIEv+70E:6	
+off	kOffGameVariables	0xCB20		_ZN11CPlanescape21HandleNamelessBonusesEP11CStringListP11CGameSpriteP19CCreatureFileHeaderP13CDerivedStatsS7_+1DA:7	
+off	kOffSpriteCastTime	0x510A		_ZN11CGameAIBase10ForceSpellEP11CGameSprite+1006:7	win +5122
+off	kOffAttachedGone	0x428		_ZN11CGameSprite7ClearAIEh+75:7	
+off	kOffEffFirst	0xCC			same as on Windows (read in the Linux pseudocode)
+off	kOffEffDone	0x114			same as on Windows (read in the Linux pseudocode)
+off	kOffEffSourceId	0x110			same as on Windows (read in the Linux pseudocode)
+off	kOffEffKind	0x4C			same as on Windows (read in the Linux pseudocode)
+off	kOffEffPoints	0xD0			same as on Windows (read in the Linux pseudocode)
+off	kOffEffFlags5C	0x5C			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteOwnName	0x3608		_ZN11CGameSprite9PlaySoundEhiii+400:7	win +3620
+off	kOffSpriteLargePortrait	0x58C		_ZN11CGameSprite10MakeGlobalEb+35C:7	
+off	kOffSpriteSmallPortrait	0x584		_ZN11CGameSprite10MakeGlobalEb+2C8:7	
+off	kOffSpriteSex	0x787		_ZN11CGameSprite11SetAtOffsetEjjj+1D9:6	
+off	kOffChitinConnected	0x329		_ZN11CGameAIBase18ApplyEffectToPartyEP11CGameEffect+F1:7	win +321
+off	kOffChitinHosting	0x32A		_ZN8CInfGame11LoadOptionsEv+AB2:7	win +322
+off	kOffChitinLocalPlayer	0x3FC		_ZN11CGameAIBase18ApplyEffectToPartyEP11CGameEffect+101:6	win +3CC
+off	kOffObjRemotePlayer	0x50			same as on Windows (read in the Linux pseudocode)
+off	kOffObjRemoteId	0x54			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteRegenStamp	0x4B54		_ZN11CGameSprite17ProcessEffectListEi+384:6	win +4B6C
+off	kOffSpriteEffTimed	0x4700		_ZN16CContingencyList7ProcessEP11CGameSprite+284:8	win +4718
+off	kOffSpriteEffEquip	0x46B0		_ZN16CContingencyList7ProcessEP11CGameSprite+26C:8	win +46C8
+off	kOffSpriteForceEffects	0x48A4		_ZN11CGameSprite11SetAtOffsetEjjj+48:10	win +48BC
+off	kOffEffType	0x24			same as on Windows (read in the Linux pseudocode)
+off	kOffEffTick	0x28			same as on Windows (read in the Linux pseudocode)
+off	kOffEffOpcode	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffEffSpriteSel	0x4BBC			
+off	kOffEffParam1	0x1C			same as on Windows (read in the Linux pseudocode)
+off	kOffEffParam2	0x20			same as on Windows (read in the Linux pseudocode)
+off	kOffEffParentType	0x90			same as on Windows (read in the Linux pseudocode)
+off	kOffEffParentRes	0x94			same as on Windows (read in the Linux pseudocode)
+off	kOffEffParentFlags	0x9C			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteAiTick	0x3A0		_ZN11CGameSprite9ProcessAIEv+70E:6	
+off	kOffSpriteFlags	0x560		_ZN11CGameSprite4CopyEiiii+181:11	
+off	kOffAnimRunFlag	0x1D10		_ZN37CGameAnimationTypePlanescapeCharacter9IsRunningEv+4:6	
+off	kOffAnimRunScale	0x1CF8		_ZN37CGameAnimationTypePlanescapeCharacter9UnmarshalE7CResRef+424:9	
+off	kOffAnimWalkScale	0x1CF0		_ZN37CGameAnimationTypePlanescapeCharacter9UnmarshalE7CResRef+1D2:9	
+off	kOffAnimMoveScale	0xA			same as on Windows (read in the Linux pseudocode)
+off	kOffAreaBattleCounter	0xFC4		_ZN11CGameSprite9ProcessAIEv+1C98:7	
+off	kOffGameVerboseRolls	0xB990		_ZN8CInfGame11LoadOptionsEv+E5:6	
+off	kOffSpriteItems	0xFB8		_ZN11CGameSprite4CopyEiiii+29E:7	
+off	kOffSpriteWeaponSlot	0xFC0		_ZN11CGameSprite14DisableOffhandEs+C:7	
+off	kOffSpriteWeaponAbility	0xFC2		_ZN11CGameSprite14DisableOffhandEs+70:7	
+off	kOffStatThac0	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffStatAc	6			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteAttackFudge	0x49A4		_ZN11CGameSprite12UseItemPointEv+247:6	win +49BC
+off	kOffSpriteAttackRound	0x489A		_ZN11CGameSprite8OneSwingEv+11:8	win +48B2
+off	kOffSpriteAttachedCount	0x5108		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+78:7	win +5120
+off	kOffSpriteAttached	0x50B8		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+90:8	win +50D0
+off	kOffAttachedEnd	0x3F4		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+DA:7	win +3FC
+off	kOffAttachedKind	0x42C		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+9D:7	
+off	kOffAttachedPulse	0x434		_ZN18CPsSpellFireAndIce8AIUpdateEv+9FD:7	
+off	kOffAnimCycle	0x1CE8		_ZNK11CRuleTables18GetProficiencyNameEj+A4:8	
+off	kOffAnimCell	0xCD0		_ZN30CGameAnimationTypeMonsterLarge9UnmarshalE7CResRef+162:7	
+off	kOffSpriteClass	0x3B			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteSpecific	0x45			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteRace	0x3A			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteFacing	0x4456		_ZN8CAIGroup10GetFacingsEss+164:7	win +446E
+off	kOffSpriteGeneral	0x39			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteRolls	0x4988		_ZN11CGameSprite8AIUpdateEv+259:6	win +49A0
+off	kOffSpriteRenderable	0x38F8		_ZN9CGameArea13GetAllInRangeERK6CPointRK13CAIObjectTypesPKhR13CTypedPtrListI8CPtrListPiEii+31C:6	win +3910
+off	kOffBarTypes	0x1FB0		_ZN15CInfButtonArray8SetStateEi+191:7	
+off	kOffInfCineCamera	0x45C		_ZN9CInfinity13SetScrollDestERK6CPoint+3A:6	
+off	kOffEffSaveFlags	0x40			same as on Windows (read in the Linux pseudocode)
+off	kOffEffSaveBonus	0x44			same as on Windows (read in the Linux pseudocode)
+off	kOffFloatText	0x28			same as on Windows (read in the Linux pseudocode)
+off	kOffFloatOwner	0x3C			same as on Windows (read in the Linux pseudocode)
+off	kOffFloatColor	0x40			same as on Windows (read in the Linux pseudocode)
+off	kOffFloatType	0x54			same as on Windows (read in the Linux pseudocode)
+off	kOffEffRes	0x30			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteColorRefresh	0x48B4		_ZN24CGameEffectDestroyWeapon11ApplyEffectEP11CGameSprite+41:7	win +48CC
+off	kOffSpriteZ	0x14			same as on Windows (read in the Linux pseudocode)
+off	kOffGameButtonArray	0x79C0		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoint+F2:7	
+off	kOffBarIcon	0x128			same as on Windows (read in the Linux pseudocode)
+off	kOffBarDisabled	0x29C		_ZN13CDerivedStats11GetAtOffsetEs+C4:6	
+off	kOffBarCount	0x294		_ZN13CDerivedStats11GetAtOffsetEs+D2:6	
+off	kOffBarScroll	0x2264		_ZN15CInfButtonArray8SetStateEi+198:10	
+off	kOffBarState	0x1FE4		_ZN15CInfButtonArray8SetStateEi+1A2:7	
+off	kOffPtrListCount	0x18			same as on Windows (read in the Linux pseudocode)
+off	kOffGameCursorMode	0x78B8		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoint+CF:7	
+off	kOffSpriteMopTarget	0x510C		_ZN11CGameSprite10ReadySpellEsh+18A:10	win +5124
+off	kOffAreaFrontHead	0xC18		_ZN9CGameArea11ApplyEffectEP11CGameEffectiihP11CGameObject+12:7	
+off	kOffAreaBackHead	0xC50		_ZN9CGameArea6RenderEP8CVidMode+23D:7	
+off	kOffSpriteMultiLeft	0x510C		_ZN11CGameSprite10ReadySpellEsh+18A:10	win +5124
+off	kOffSpriteMultiSpell	0x5110		_ZN11CGameSprite10ReadySpellEsh+2A6:7	win +5128
+off	kOffPstMopUp	0x6BC		_ZN25CPsSpellMissileOfPatience8AIUpdateEv+A4:10	win +6B4
+off	kOffProjSource	0x64			win +68, assumed: not read in the Linux code yet
+off	kOffAreaVisMap	0xB88		_ZN9CGameArea12AdjustTargetE6CPointP8tagPOINThs+166:7	
+off	kOffAreaWidthPx	0x688		_ZN13CDerivedStatsC1Ev+26B:7	
+off	kOffAreaHeightPx	0x68C		_ZN9CGameArea6RenderEP8CVidMode+C2D:7	
+off	kOffObjVisible	0x4C			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteHalfAttack	0x50AC		_ZN11CGameSprite5SwingEPS_+165D:7	win +50C4
+off	kOffStatNumAttacks	0x12			same as on Windows (read in the Linux pseudocode)
+off	kOffWorldBored	0xA8			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteSequence	0x4410		_ZN11CGameAIBase10ForceSpellEP11CGameSprite+FFE:8	win +4428
+off	kOffGameState	0x78B0		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoint+4E:7	
+off	kOffIceKnifeTarget	0x68			win +6C, assumed: not read in the Linux code yet
+off	kOffIceKnifeZ	0x14			same as on Windows (read in the Linux pseudocode)
+off	kOffIceKnifeMelt	0x3F4		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+DA:7	win +3FC
+off	kOffPstFreezeOwner	0x678		_ZN18CPsSpellFireAndIce8AIUpdateEv+2BB:7	win +674
+off	kOffProjArrived	0x3DC		_ZN27CPsSpellElysiumsTearsMeteor8AIUpdateEv+108:6	win +3E8
+off	kOffEntryReplies	8			same as on Windows (read in the Linux pseudocode)
+off	kOffEntryReplyCount	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffReplyFlags	0			same as on Windows (read in the Linux pseudocode)
+off	kOffReplyText	4			same as on Windows (read in the Linux pseudocode)
+off	kOffReplyNumber	0xA4			same as on Windows (read in the Linux pseudocode)
+off	kOffReplySelected	0xA0			same as on Windows (read in the Linux pseudocode)
+off	kOffReplyCond	0xA8			same as on Windows (read in the Linux pseudocode)
+off	kOffDlgNumColor	0x5C			same as on Windows (read in the Linux pseudocode)
+off	kOffDlgSpeaker	0x4C			same as on Windows (read in the Linux pseudocode)
+off	kOffStatStr	0x4E			same as on Windows (read in the Linux pseudocode)
+off	kOffStatInt	0x52			same as on Windows (read in the Linux pseudocode)
+off	kOffStatWis	0x54			same as on Windows (read in the Linux pseudocode)
+off	kOffStatDex	0x56			same as on Windows (read in the Linux pseudocode)
+off	kOffStatCon	0x58			same as on Windows (read in the Linux pseudocode)
+off	kOffStatChr	0x5A			same as on Windows (read in the Linux pseudocode)
+off	kOffStatLockpicking	0x36			same as on Windows (read in the Linux pseudocode)
+off	kOffStatLuck	0x42			same as on Windows (read in the Linux pseudocode)
+off	kOffStatStrExtra	0x50			same as on Windows (read in the Linux pseudocode)
+off	kOffStaticX	0x7C			win +80, assumed: not read in the Linux code yet
+off	kOffStaticY	0x7E			win +82, assumed: not read in the Linux code yet
+off	kOffStaticSchedule	0x80			win +84, assumed: not read in the Linux code yet
+off	kOffStaticBam	0x84			win +88, assumed: not read in the Linux code yet
+off	kOffStaticFlags	0x90			win +94, assumed: not read in the Linux code yet
+off	kOffStaticReady	0xC0			win +C8, assumed: not read in the Linux code yet
+off	kOffGameSlowA	0xBA10		_ZN11CGameStatic10DoAIUpdateEhi+16:6	
+off	kOffGameSlowB	0xB98C		_ZN8CInfGame11LoadOptionsEv+CB:6	
+off	kOffDoorClosedPoly	0x578		_ZN13CDerivedStatsC1Ev+1AF:7	
+off	kOffDoorClosedCount	0x580		_ZN9CGameDoor6RenderEP9CGameAreaP8CVidMode+433:7	
+off	kOffDoorFlags	0x564		_ZN10CInfCursor9SetCursorEihi+137:7	
+off	kOffDoorLock	0x660		_ZN15CInfButtonArray13UpdateButtonsEv+23C0:7	
+off	kOffDoorStand1	0x5A4		_ZN11CGameSprite11SetAtOffsetEjjj+509:6	
+off	kOffDoorStand2	0x5AC		_ZN12CGameTrigger11SetDrawPolyEs+F:7	
+off	kOffContainerLock	0x952		_ZN14CGameContainer9AddEffectEP11CGameEffecthii+68F:8	
+off	kOffContainerFlags	0x954		_ZN14CGameContainer9AddEffectEP11CGameEffecthii+6AA:7	
+off	kOffContainerTrapped	0x95C		_ZN14CGameContainer9AddEffectEP11CGameEffecthii+6D6:8	
+off	kOffContainerDetected	0x95E		_ZN17CScreenCreateChar27OnLearnMageSpellButtonClickEi+2BE:8	
+off	kOffContainerOutlineRect	0x538		_ZN12CGameTrigger14OnActionButtonERK6CPoint+3C4:8	
+off	kOffContainerItems	0x560		_ZN11CGameSprite4CopyEiiii+181:11	
+off	kOffContainerType	0x590		_ZN9CGameArea6RenderEP8CVidMode+5B0:8	
+off	kOffObjScriptName	0x478		_ZN11CGameSprite10MakeGlobalEb+94:7	
+off	kOffTrigKind	0x538		_ZN12CGameTrigger14OnActionButtonERK6CPoint+3C4:8	
+off	kOffTrigBounds	0x53C		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode+116:7	
+off	kOffTrigCursor	0x54C		_ZN12CGameTrigger14OnActionButtonERK6CPoint+C95:7	
+off	kOffTrigFlags	0x578		_ZN13CDerivedStatsC1Ev+1AF:7	
+off	kOffTrigVerts	0x580		_ZN9CGameDoor6RenderEP9CGameAreaP8CVidMode+433:7	
+off	kOffTrigVertCount	0x588		_ZN12CGameTrigger6RenderEP9CGameAreaP8CVidMode+204:7	
+off	kOffTrigScript	0x58C		_ZN11CGameSprite10MakeGlobalEb+35C:7	
+off	kOffTrigTrapped	0x598		_ZN12CGameTrigger14OnActionButtonERK6CPoint+3D2:8	
+off	kOffTrigDetected	0x59A		_ZN12CGameTrigger14OnActionButtonERK6CPoint+3E0:8	
+off	kOffGameCutscene	0xB558		_ZN16CContingencyList7ProcessEP11CGameSprite+6F:6	
+off	kOffDoorName	0x5E8		_ZN9CGameDoor9DebugDumpERK7CStringh+5B:7	
+off	kOffVidWinW	0x150			same as on Windows (read in the Linux pseudocode)
+off	kOffVidWinH	0x154			same as on Windows (read in the Linux pseudocode)
+off	kOffVidOffY	0x188			same as on Windows (read in the Linux pseudocode)
+off	kOffVidOffX	0x18C			same as on Windows (read in the Linux pseudocode)
+off	kOffVidBarY	0x190			same as on Windows (read in the Linux pseudocode)
+off	kOffPstFrozen	0x670		_ZN9CInfinity7SetZoomEfb+8F:7	
+off	kOffProjSpotSize	0x23C		_ZN13CDerivedStats11GetAtOffsetEs+16C:6	win +244
+off	kOffProjCell	0x1F0			win +1F8, assumed: not read in the Linux code yet
+off	kOffVidBrightness	0x184			same as on Windows (read in the Linux pseudocode)
+off	kOffVidGamma	0x180			same as on Windows (read in the Linux pseudocode)
+off	kOffGameOptBrightness	0xB8E4		_ZN12CGameOptions9SetOptionEiii+691:6	
+off	kOffGameOptGamma	0xB8EC		_ZN12CGameOptions9SetOptionEiii+6B6:6	
+off	kOffTintStep	0x34			CScreenRangeFlashTint::RestoreTint 5ACFD0
+off	kOffTintLight	0x40			RestoreTint
+off	kOffTintNow	0x44			RestoreTint
+off	kOffAreaFlashCount	0xFCC		_ZN9CGameArea6RenderEP8CVidMode+7A:7	
+off	kOffAreaFlashFade	0xFCE		_ZN9CGameArea6RenderEP8CVidMode+86:7	
+off	kOffAreaFlashColor	0xFD0		_ZN9CGameArea6RenderEP8CVidMode+527:6	
+off	kOffSpriteGender	0x46			same as on Windows (read in the Linux pseudocode)
+off	kOffSpellResRef	8			same as on Windows (read in the Linux pseudocode)
+off	kOffAbilitySpeed	0x12			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteCastVoices	0x630		_ZN11CGameSprite9PlaySoundEhiii+18B4:7	
+off	kOffSpriteVoices	0x5F4		_ZN11CGameSprite9PlaySoundEhiii+17E:7	
+# Only proof for an offset on Windows. Here the offset's own row is the proof.
+ev	SetListenMixer	-			win 1401A05F7: manual "mov rax, cs:qword_14072C278"
+ev	SetListenJmp	-			win 1401A0625: callcount 1/1 vs 0 _ZN14CSoundMixerImp17GetListenPositionER6CPointRi
+ev	RoundDefault	-			win 1402E776A: manual "mov eax, 33h ; '3'"
+ev	ObjArrayLea	-			win 1402D2910: manual "lea r8, word_14072D860"
+ev	ObjMaxCmp	-			win 1402D2965: manual "cmp cs:word_14072D854, ax"
+ev	ObjNextCmp	-			win 1402D297B: manual "cmp cs:word_14072D858, cx"
+ev	PartyCount	-			win 1402D2917: nodisp A218 ['0x0', '-0x18', '-0x98', '-0xa0']
+ev	PartyIds	-			win 1402D294C: nodisp A200 ['0x0', '0x18', '-0x80', '-0x88']
+ev	SpriteArea	-			win 1402D29AA: manual "mov rax, [r14+18h]"
+ev	SpritePos	-			win 1402D29CF: manual "mov r12, [r14+0Ch]"
+ev	EnemyEa	-			win 140408B0A: manual "movzx eax, cs:byte_14061F268"
+ev	EnemyId	-			win 140408BED: disp 48 d0 n835/1025 of 11->2 "mov edx, [rdi+48h]"
+ev	ClearAICurAction	-			win 140404BC6: manual "movzx eax, cs:word_14072C1A0"
+ev	MemPriest	-			win 1403C8B17: manual "add rcx, 0C00h"
+ev	MemMage	-			win 1403C8AE7: manual "add rcx, 0D88h"
+ev	SetNullAction	-			win 140404BB6: manual "lea rdx, word_14072C1A0"
+ev	MaxHp	-			win 14043A908: manual "mov ecx, 1C9Ch"
+ev	PathPtr	-			win 1403B718E: disp 4470 d-18 n32/35 of 3->5 "mov r9, [rsi+4470h]"
+ev	GridX	-			win 1403B72E8: manual "movsx ecx, cs:word_14062E58C"
+ev	GridY	-			win 1403B72EF: manual "movsx r10d, cs:word_14062E590"
+ev	GridSx	-			win 1403B72FF: manual "movzx eax, cs:byte_14062E588"
+ev	VisibleArea	-			win 1401A5B94: nodisp 10C8 ['0x50', '0xd0', '-0xe0', '-0x110']
+ev	Zoom	-			win 1401A5BDD: nodisp A14 ['0x0', '0x17c', '0x174', '-0x34']
+ev	CostPs	-			win 1403E9376: disp 3958 d-20 n76/79 of 9->11 "test byte ptr [rdi+3958h], 4"
+ev	CostTerrain	-			win 1403E939D: manual "mov rbx, [rdi+18h]"
+ev	ImpassableCmp	-			win 1403E93D8: manual "cmp al, cs:byte_14062E58A"
+ev	MouseStore	-			win 14019D8A2: manual "mov rcx, [rdi]"
+ev	FpsRead	-			win 14036776C: manual "mov eax, cs:dword_1407211FC"
+ev	WalkAccYAdd	-			win 1403B76B2: disp 4430 d28 n1/1 of 2->5 "add [rsi+4430h], ecx"
+ev	WalkPosX	-			win 1403B76E3: manual "mov [rsi+0Ch], edi"
+ev	WalkPosY	-			win 1403B76F8: manual "mov [rsi+10h], r11d"
+ev	LockIdRead	-			win 140354EAF: nodisp A58 ['0x0', '0x18', '0x38', '0x58']
+ev	DrawColorStore	-			win 1404B4726: nofunc
+site	ShadowKeepFx	=688D1F	2		CVidCell::FXRender3d: jnz past the write of palette entry 1
+site	ShadowKeep3d	=688373	2		CVidCell::Render3d
+site	ShadowKeepRanged	=68E33A	2		CPSRangedTranslucentVidCell::Blt8To32TranslucentFade
+site	ShadowKeepFade	=68DA5C	2		CVidCellFade::Blt8To32TranslucentFade
+ev	UseButtonType	-			win 140300FAB: disp 496C d-CC n1/1 of 1->2 "movsx ecx, word ptr [r15+496Ch]"
+ev	UseButtonItem	-			win 1403012B0: midinstr
+ev	ActionString	-			win 140436751: disp 450 d0 n52/62 of 4->2 "lea rdx, [rbx+450h]"
+ev	ActionAbility	-			win 14043682A: disp 444 d0 n40/47 of 10->6 "mov edx, [rbx+444h]"
+site	DecodeForceSpellPST	=62187D	5	call:_ZN11CProjectile16DecodeProjectileEtP11CGameAIBasesP6CSpell	CGameAIBase::ForceSpellPST
+site	DecodeForceSpellPointPST	=61F3B2	5	call:_ZN11CProjectile16DecodeProjectileEtP11CGameAIBasesP6CSpell	CGameAIBase::ForceSpellPointPST
+site	StoryReadArea	=3A0FD9	5	call:_ZN7CStringaSEPKc	CInfGame::LeaveAreaNameMultiplayer: an assignment here, a constructor on Windows; both take (dst, text)
+ev	OwnName	-			win 1403C9337: nodisp 3620 ['-0x18', '-0x30', '-0x28', '-0x20']
+ev	LargePortrait	-			win 1403588BB: manual "add rbx, 58Ch"
+ev	MpCaveColors	-			win 14061BF20: nofunc
+ev	MpCaveBark	-			win 14061BFB0: nofunc
+ev	RegenStamp	-			win 140423487: disp 4B6C d38 n1/1 of 2->5 "sub eax, [rsi+4B6Ch]"
+ev	EffTypeStore	-			win 140209436: manual "mov dword ptr [rbx+24h], 1000h"
+ev	NoInterrupt	-			win 14040CDA9: disp 560 d0 n87/111 of 10->11 "mov ecx, [rdi+560h]; jumptable 00000001
+ev	SlotSetRunning	-			win 1406472A0: nofunc
+ev	BattleCounter	-			win 14018E30B: disp FC4 d154 n24/25 of 0->18 "cmp dword ptr [rdi+0FC4h], 1Eh"
+ev	HitVerbose	-			win 14041542E: nodisp B990 ['0x0', '-0xc', '0xc', '0x8']
+ev	SwingItems	-			win 1404335F0: nodisp FB8 ['0x0', '0x160', '0x8', '0xa']
+ev	SwingSlot	-			win 140433629: nodisp FC0 ['0x0', '0x158', '-0x8', '0x2']
+ev	SwingAbility	-			win 140433637: nodisp FC2 ['0x0', '0x156', '-0x2', '-0xa']
+ev	Thac0Ac	-			win 140414888: manual "mov edx, 1C9Eh"
+ev	AddEffectCall	-			win 140233237: nomap sub_140233200
+ev	AttackFudge	-			win 1403FE107: nomap sub_1403FD990
+ev	AttachedCount	-			win 1403F97D2: disp 5120 d-18 n6/6 of 5->4 "movzx r12d, byte ptr [rcx+5120h]"
+ev	SlotAnimSetSeq	-			win 140647220: nofunc
+ev	HitSoundPst	-			win 1401C92AB: manual "mov rcx, cs:qword_14072C8F0"
+ev	CineCamera	-			win 140309478: nodisp 45C ['-0x54', '-0x1fc', '-0x19c', '-0x7c']
+ev	ResistMark	-			win 1401EC713: manual "or byte ptr [r12], 80h"
+ev	FloaterDtorCall	-			win 14018FFE6: callcount 1/1 vs 2 _ZN13CFloatMessageD1Ev
+ev	FloaterDeleteCall	-			win 14018FFF3: nomap sub_14018FFEB
+ev	EffResLea	-			win 1401D924C: manual "lea rdx, [rcx+30h]"
+ev	ButtonArray	-			win 14046102E: nodisp 79C0 ['0x0', '-0x110', '-0x108', '-0x1a0'] in =5D0140
+ev	BarList	-			win 1402CD29F: manual "mov rcx, cs:qword_14072D848; jumptable 00000001402CCB9B cases 
+ev	VisMapLea	-			win 1403DD9D5: nodisp B88 ['0x0', '0x8', '-0x150', '0xa0']
+ev	VisMasks	-			win 14063976C: nofunc
+ev	ShowMonstersVis	-			win 1401A108C: manual "inc cx"
+ev	BoredInc	-			win 140354B28: nodisp A8 ['0x0', '0x8', '-0x48', '-0x60']
+ev	AreaArrived	-			win 140262222: nodisp 3E8 ['0x0', '0x8', '-0x8', '-0x188']
+ev	SwarmArrived	-			win 140278422: nodisp 3E8 ['0x0', '0x8', '-0x8', '-0x188']
+ev	UiDrawHidden	-			win 140456F73: manual "cmp cs:byte_1407B832A, 0"
+ev	UiHiddenStore	-			win 14045AB24: manual "mov cs:byte_1407B832A, cl"
+ev	FreezeHideCall	-			win 14025AC5D: nomap sub_14025AB10
+ev	FlushGamma	-			win 1404B560C: nodisp 180 ['-0x138', '0x0', '-0x8', '-0x68'] in =63A370
+ev	OptGammaRead	-			win 14018E1E1: nodisp B8EC ['0x0', '-0x8', '0x14', '-0x4']
+ev	OptBrightRead	-			win 14018E292: nodisp B8E4 ['0x8', '0x0', '0x1c', '0x4']
+ev	AreaFlashRead	-			win 14019E572: nodisp FCC ['0x50', '0x1cc', '0x0', '0x2']
+# --- read by hand
+va	DrawColor	=373DC00			DrawColor_GL 63C201: base F18C40 + 2824FC0
+va	TexState	=373DBE0			flush 63A3B3: base F18C40 + 2824FA0
+va	DrawQueued	=373DC5C			flush 63A370: base F18C40 + 282501C, the draws waiting; every engine caller asks first (63C340)
+va	DrawLastState	=373DC70			flush 63A370 end: state of the last draw, what the next flush compares with
+va	WorldSt	=373DBA8			DrawBeginScaled_GL 63B3A4: base F18C40 + 2824F68
+va	Scratch	=F18BE0			DrawLockSurface_GL 63B8C7
+va	ProgramTable	=F1DC40			DrawCreateProgram_GL 63C9C8
+va	TempPal	_ZN9CVidImage10rgbTempPalE
+va	Chitin	g_pChitin
+va	Planescape	g_PST
+va	ObjArray	_ZN16CGameObjectArray8m_pArrayE
+va	ObjMax	_ZN16CGameObjectArray15m_maxArrayIndexE
+va	ObjNext	_ZN16CGameObjectArray14m_nextObjectIdE
+va	InteractionFrequency	_ZN12CScreenWorld21INTERACTION_FREQUENCYE
+va	InteractionProbability	_ZN12CScreenWorld23INTERACTION_PROBABILITYE
+va	NetToAll	_ZN8CNetwork16SEND_ALL_PLAYERSE
+va	NetMustArrive	_ZN8CNetwork15SEND_GUARANTEEDE
+va	NetHeader	_ZN8CNetwork22SPEC_MSG_HEADER_LENGTHE
+va	MsgParty	_ZN14CBaldurMessage19MSG_TYPE_CHAR_PARTYE
+va	MsgPartyRequest	_ZN14CBaldurMessage30MSG_SUBTYPE_CHAR_PARTY_REQUESTE
+va	MsgPartyAnnounce	_ZN14CBaldurMessage31MSG_SUBTYPE_CHAR_PARTY_ANNOUNCEE
+va	SDLDelay	SDL_Delay
+va	MaxZoomIn	_ZN9CInfinity10MAXZOOM_INE
+va	MaxZoomOut	_ZN9CInfinity11MAXZOOM_OUTE
+va	ScreenWidth	_ZN8CVidMode11SCREENWIDTHE
+va	ScreenHeight	_ZN8CVidMode12SCREENHEIGHTE
+va	SpriteVtable	_ZTV11CGameSprite+10			after offset-to-top and typeinfo
+va	AnimPstVtable	_ZTV37CGameAnimationTypePlanescapeCharacter+10
+va	IceKnifeVtbl	_ZTV16CPsSpellIceKnife+10
+site	StartVoices	=65C8CB	5		CChitin::InitializeServices: mov esi, 0Ch
+site	RestartVoices	_ZN7CChitin9InitSoundEv+47	5		mov esi, 8
+site	DropPathSeq	_ZN16CMessageDropPath3RunEv+7D	7	disp:4410	movsx edx, word [rdi+4410h]
+site	WallClip	_ZN9CInfinity21FXRenderClippingPolysEiiiRK6CPointRK5CRecthj+8E	4		mov rdi, [rax+28h]
+va	NullAction	_ZN9CAIAction11NULL_ACTIONE			win 14072C1A0
+site	NullAction	_ZN11CGameSprite22SpecialStateProcessingEv+11A	7	rip:_ZN9CAIAction11NULL_ACTIONE
+site	FloatMsgOwnerCall	_ZN13CFloatMessage6RenderEv+65	5	call:_ZN16CGameObjectArray7GetDenyEiPP11CGameObject	GetDeny here, GetShare on Windows
+site	SaveFeedbackRead	_ZN11CGameEffect9CheckSaveEP11CGameSpriteRhS2_S2_S2_S2_S2_+114	6	disp:B918
+site	ContainerOutlineCall	_ZN14CGameContainer6RenderEP9CGameAreaP8CVidMode+103	5	call:_ZN9CInfinity11OutlinePolyEPK6CPointsRK5CRectj
+site	ContainerOutlineCall2	_ZN14CGameContainer6RenderEP9CGameAreaP8CVidMode+4DF	5	call:_ZN9CInfinity11OutlinePolyEPK6CPointsRK5CRectj	win 1401AAED5 is one call for the three colours: here red (a found trap), then yellow and green (the highlight)
+site	ContainerOutlineCall3	_ZN14CGameContainer6RenderEP9CGameAreaP8CVidMode+6AA	5	call:_ZN9CInfinity11OutlinePolyEPK6CPointsRK5CRectj
+site	LoadBuildSlotCall	=3FF103	5	call:_ZN8CInfGame13BuildGameSlotE7CStringS0_b	first of two
+site	LoadPushSlotCall	=3FF146	5	call:_ZN8CInfGame12PushGameSlotEP13CSaveGameSloti
+site	LoadBuildSlotCall2	=3FF2C6	5	call:_ZN8CInfGame13BuildGameSlotE7CStringS0_b	the other copy of the loop (one for each value of its last argument)
+site	LoadPushSlotCall2	=3FF309	5	call:_ZN8CInfGame12PushGameSlotEP13CSaveGameSloti
+fn	VariableGet	_ZN13CVariableHash11GetKeyValueE7CStringi	16:6
+fn	NetSendMessage	_ZN8CNetwork11SendMessageERK7CStringjPvj	16:6
+fn	GameMarshal	_ZN8CInfGame7MarshalEPPhPih	16:6
+fn	DrawColorTone	_Z13DrawColorTone8DrawTone	16
+fn	DrawEnd	_Z7DrawEndv	9		endbr64; jmp DrawEnd_GL
+off	kOffChitinMixer	0x120		=65DF1A:7	mov rbp,[rdi+120h]
+off	kOffChitinVidMode	0x268		=67A513:7
+off	kOffLobbyTexts	0x850			operator new(850h) in CBaldurChitin::Init 157AB6: the lobby grows past its own end
+va	SdlDisplayMode	SDL_GetCurrentDisplayMode			Linux only: the display rate for [smooth]
+slot	SlotProcessAI	_ZTV11CGameSprite+130		_ZN11CGameSprite9ProcessAIEv
+slot	SlotPendingTriggers	_ZTV11CGameSprite+1C0		_ZN11CGameSprite22ProcessPendingTriggersEi
+slot	SlotAIUpdate	_ZTV11CGameSprite+30		_ZN11CGameSprite8AIUpdateEv
+slot	SlotChitinAsync	_ZTV13CBaldurChitin+F8		_ZN13CBaldurChitin18AsynchronousUpdateEjjjjj
+slot	SlotWorldKeyDown	_ZTV12CScreenWorld+178		_ZN12CScreenWorld9OnKeyDownEi
+slot	SlotWorldKeyUp	_ZTV12CScreenWorld+180		_ZN12CScreenWorld7OnKeyUpEi
+off	kVtblAnimPersonalSpace	0xC8			two destructors in a Linux vtable: every later slot is 8 on
+off	kVtblSpriteTerrain	0x150
+off	kVtblSpriteIsOver	0x68
+off	kVtblOnActionButton	0x80
+off	kVtAnimClearColours	0x148
+off	kVtAnimColourEffect	0x150			SetColorEffect(uchar, uchar, uint, uchar)
+site	SlotReplyCopyLen	=173329	5		CBaldurMessage::OnUpdateCharacterSlotReply: mov edx,4 for a memcpy_chk with a room of 2 (ecx, 17332E): always aborts
+slot	SlotActionSoundExists	_ZTV37CGameAnimationTypePlanescapeCharacter+238	8	_ZN37CGameAnimationTypePlanescapeCharacter20GetActionSoundExistsEv	mov eax,[rdi+1D40h]
+off	kOffAnimActionSounds	0x1D38		=450B61:7	GetActionSound
+off	kOffAnimActionSoundFrame	0x1D3C		=49CE44:6	GetActionSoundFiringFrame
+off	kOffAnimActionSoundOn	0x1D40		=49CE64:6	GetActionSoundExists
+slot	ColourResetRun	_ZTV18CMessageColorReset+48	8	_ZN18CMessageColorReset3RunEv	the compiler lost the end of its loop (Windows 140234060: 8 ranges, then ClearColours)
+off	kVtAnimColourRange	0x160		=2940A0:6	SetColorRange(uchar, uchar), CMessageColorReset::Run
+off	kOffSpriteColourBytes	0x57C		=294093:8	
+off	kVtAnimWeaponGlow	0x2C0
+off	kVtProjFire	0xD8
+off	kVtProjRemove	0xE8
+off	kVtblAnimCurrentCell	0x2E8
+off	kVtblAnimSetRunning	0x1F8
+off	kVtblAddEffect	0xF0			same place as on Windows: AddEffect's overloads are the other way round
+off	kVtblAnimSetSeq	0x178
+off	kVtblObjAIUpdate	0x20
+off	kSlotCalcFxRect	0x10			CGameAnimationType::CalculateFxRect, win +8
+off	kVtblDelete	0x8			the deleting destructor (win slot 0)
+off	kVtblObjGetType	0x10			win +8
+va	UiHidden	=F0E180			uiSetHidden 58C28F
+va	EngineFps	_ZN7CChitin24TIMER_UPDATES_PER_SECONDE
+va	MenuFade	=F0E190			drawTop 58F2D0
+va	GridActualX	_ZN11CPathSearch12GRID_ACTUALXE
+va	GridActualY	_ZN11CPathSearch12GRID_ACTUALYE
+va	GridSquareX	_ZN11CPathSearch17GRID_SQUARE_SIZEXE
+va	GridSquareY	_ZN11CPathSearch17GRID_SQUARE_SIZEYE
+va	CostImpassable	_ZN11CPathSearch15COST_IMPASSABLEE
+va	ButtonList	_ZN15CInfButtonArray5pListE
+va	TileToneGlobal	g_pChitin			CVidTile::RenderTexture 689892: chitin +1D4h
+va	EmptyCString	_afxPchNil
+va	SpellCodeLo	=2B0000			the callers of CInfinity::SetZoom in spells: 2D56B0..309E20, all others outside
+va	SpellCodeHi	=320000
+va	ProjRenderHi	=2CB200			the four projectile Renders that call FXLockPrepForLighting: 2C8810..2CA750
+site	TargetId	_ZN11CGameSprite12UpdateTargetEP11CGameObject+10	6	disp:4928
+site	ChitinMouse	_ZN9CInfinity19GetWorldCoordinatesERK6CPoint+90	7	rip:g_pBaldurChitin	then mov rdi,[rax+1020h]
+site	ServiceFromFileMode	_Z19dimmServiceFromFileP4CResPKcib+71	5		mov edx, 8000h; CFile::Open
+site	HitFeedbackCall	=4C37C3	5	call:_ZN11CGameSprite8FeedBackEjiiijiRK7CString	FeedBack 4, the attack roll
+site	GameCtorCall	=157B52	5	call:_ZN8CInfGameC2Ev
+site	LobbyCtorCall	=157AC6	5	call:_ZN18CScreenMultiPlayerC2Ev
+site	SavePushSlotCall	=40CD7E	5	call:_ZN8CInfGame12PushGameSlotEP13CSaveGameSloti
+site	PartyFullByte	=375AD9	1		cmp word [rbx+0A218h], 5: its last byte
+site	PaperDollCell	=39D4E8	16		CInfGame::RenderAppearance: the current cell, inlined for the PST characters; engine/party.cpp writes a jump to the other branch
+site	WeaponGlowMark	=1D9943	5		see 1D9948 call [rax+2C0h]
+site	ColourListApply	=29412F	5	call:_ZN13CColorEffects5ApplyEP11CGameSprite
+site	DeathBoltFlashOff	=2CB22E	10		mov dword [rax+260h], 0
+site	RenderTextureBlend	=687A17	5		and eax, 208h
+site	AreaHeaderCopy	=1BEB79	9		movdqu xmm3,[r14+8]; movups [rbx],xmm3
+site	AreaTypeRead	=1BEC8F	4		test byte [rbx+40h], 40h
+site	ScratchLea	=63B8C7	7	rip:=F18BE0	lea rbx, scratch
+site	ProgramTableLea	=63C9C8	7	rip:=F1DC40
+site	RenderView	=561150	6	disp:698	mov esi,[rax+698h]
+slot	VtTintScreen	_ZTV21CGameEffectTintScreen+28		_ZN21CGameEffectTintScreen11ApplyEffectEP11CGameSprite
+fn	ServiceFromNamedFile	_Z19dimmServiceFromFileP4CResPKcib	16:6		same function as dimmServiceFromFile's loader on Linux: (CRes*, path, id, bool)
+off	kOffChitinNetwork	0x270		=660513:7	CChitin::Update: lea rdi,[rbp+270h]; CNetwork::ThreadLoop
+off	kOffVisWidth	8			same as on Windows (read in the Linux pseudocode)
+off	kOffSpritePosX	12
+off	kOffSpritePosY	16
+off	kOffAnimId	8
+off	kOffScratchX	8			DrawLockSurface_GL 63B952
+off	kOffScratchY	12			63B955
+va	DoAction	_ZN11CGameSprite12m_aiDoActionE
+va	SelectColors	=C08180			DrawFlush 63AAE4, 24 bytes each
+va	BlurAmount	=373DCD4			DrawFlush 63AC90: F18C40+2825094h
+va	SizedDelete	=E4B90			operator delete(void*): the size is ignored
+site	WorldStStore	=63B3A4	7	disp:2824F68	movups [rbx+2824F68h], xmm6
+site	TempPalLea	=688CFF	7	rip:_ZN9CVidImage10rgbTempPalE
+site	PickParsedStore	=62EBC4	10	disp:C0	mov dword [rbx+0C0h], 0
+site	KeepCall	=3FEDD8	5	call:_ZN20CMultiplayerSettings19SetServerOnLoadGameEi
+site	BackCall	=3FEDF1	5	call:_ZN20CMultiplayerSettings21ResetServerOnLoadGameEv
+site	DelayCall	=660642	5	jmp:SDL_Delay	the end of CChitin::Update jumps there
+ev	InControl	-			inlined on Linux
+slot	VtGenericAnimationEffect	_ZTV33CGameEffectGenericAnimationEffect+28		_ZN33CGameEffectGenericAnimationEffect11ApplyEffectEP11CGameSprite
+slot	VtSpecial	_ZTV18CGameEffectSpecial+28		_ZN18CGameEffectSpecial11ApplyEffectEP11CGameSprite
+slot	VtAddAttachedObject	_ZTV28CGameEffectAddAttachedObject+28		_ZN28CGameEffectAddAttachedObject11ApplyEffectEP11CGameSprite
+slot	VtLuminocityAnimationEffect	_ZTV36CGameEffectLuminocityAnimationEffect+28		_ZN36CGameEffectLuminocityAnimationEffect11ApplyEffectEP11CGameSprite
+slot	VtPSTSpriteAttachedObjectVFX	_ZTV37CGameEffectPSTSpriteAttachedObjectVFX+28		_ZN37CGameEffectPSTSpriteAttachedObjectVFX11ApplyEffectEP11CGameSprite
+rva	ProjectilesLo	=2B9000			the projectile classes that search an area: 2B9A10 (scorcher) .. 30D2D0 (lightning bounce)
+rva	ProjectilesHi	=318000
+rva	PersistLo	=214000			CPersistantEffectPrayer::AIUpdate 214660
+rva	PersistHi	=216000
+off	kVtEffApply	0x18
+ev	DoActionLea	-			the symbol CGameSprite::m_aiDoAction
+va	SdlKeyboardState	SDL_GetKeyboardState
+va	SdlKeyboardFocus	SDL_GetKeyboardFocus
+va	SdlCurrentWindow	SDL_GL_GetCurrentWindow
+va	SdlWindowSize	SDL_GetWindowSize
+ev	MarshalMemsetCall	-			CInfGame::Marshal zeroes its entries in several places on Linux (engine/party.cpp)
+ev	MpCaveEnd	-			no routine in spare bytes on Linux: linux/mp_fixes_linux.cpp
+site	MpAnimColorsSite	=49B6E3	5	call:_ZN37CGameAnimationTypePlanescapeCharacterC2EtPhtP13AnimColorDatab
+site	MpBarkQueue	=27C323	19		CLUAConsole::Eval: mov rax,[r14]; mov rax,[rax+118h]; cmp rax,rdx; jnz 27C570
+fn	ConsoleEval	_ZN11CLUAConsole4EvalE7CStringi	16:5
+fn	AiDisplayString	_ZN11CGameAIBase13DisplayStringEPS_	16:5
+off	kVtSetCurrAction	0x128			CGameSprite's vtable: SetCurrAction (win 140404BC0)
+off	kOffSpriteActive	0x38EC			four dwords: the flags AIUpdate reads (probe only)
+off	kOffSpritePersist	0x4758			a list of persistent effects (count probe)
+off	kOffSpriteCastBusy	0x4694			SpellPST: a cast is in progress (lin 4CDDC0)
+off	kOffSpriteAura	0x4690			the casting aura counter, word (lin 4CDDC0)
+off	kOffSpriteCastRun	0x4698			a cast is running (lin 4CDDC0)
+off	kOffSpriteCurSpell	0x47E0			the CSpell being cast (lin 4CDDC0 l.202)
+off	kOffProjTarget	0x68			CProjectile: target id
+off	kOffChitinInventory	0x1150			CBaldurChitin::Init 157800: this[554]
+off	kOffChitinMap	0x1168			CBaldurChitin::Init 157800: this[557]

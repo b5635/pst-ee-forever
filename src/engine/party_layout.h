@@ -12,7 +12,11 @@
 #include <cstdint>
 #include <cstring>
 
+#ifdef PSTF_LINUX_GAME
+#include "engine/party_sites_linux.h"  // the native Linux Torment: same layout, other code
+#else
 #include "engine/party_sites.h"
+#endif
 
 namespace pstf::party {
 
@@ -153,13 +157,21 @@ inline constexpr int16_t kFormationFace[kFormations][kMax] = {
     {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 10 S (14061F080)
     {8, 8, 8, 8, 8, 8, 8, 8, 8},         // 11 line (14061F070)
 };
-// The engine's table VAs per formation (points 8 bytes x 7, facings int16 x 7), for the live check.
-inline constexpr uint64_t kFormationPtsVa[kFormations] = {
-    0x14071E0B8, 0x14071E0B8, 0x14071E080, 0x14071E1D0, 0x14071E128, 0x14071E198,
-    0x14071E160, 0x14071E0F0, 0x14071E208, 0x14071E240, 0x14071E2B0, 0x14071E278};
-inline constexpr uint64_t kFormationFaceVa[kFormations] = {
-    0, 0x14061EFF0, 0x14061EFE0, 0x14061F040, 0x14061F010, 0x14061F030,
-    0x14061F020, 0x14061F000, 0x14061F050, 0x14061F060, 0x14061F080, 0x14061F070};
+// Where the engine keeps them, from the image base, per formation (points 8 bytes x 7, facings int16 x 7), for the live check.
+#ifdef PSTF_LINUX_GAME
+inline constexpr bool kFormationsFilledLate = true;  // by static constructors, after our install
+// CAIGroup::FORMATION_*_OFFSETS and FORMATION_*_FACE
+inline constexpr uint32_t kFormationPtsRva[kFormations] = {
+    0xF18A60, 0xF18A60, 0xF18AA0, 0xF18920, 0xF189E0, 0xF18960, 0xF189A0, 0xF18A20, 0xF188E0, 0xF188A0, 0xF18820, 0xF18860};
+inline constexpr uint32_t kFormationFaceRva[kFormations] = {
+    0, 0xC07330, 0xC07340, 0xC072E0, 0xC07310, 0xC072F0, 0xC07300, 0xC07320, 0xC072D0, 0xC072C0, 0xC072A0, 0xC072B0};
+#else
+inline constexpr bool kFormationsFilledLate = false;
+inline constexpr uint32_t kFormationPtsRva[kFormations] = {
+    0x71E0B8, 0x71E0B8, 0x71E080, 0x71E1D0, 0x71E128, 0x71E198, 0x71E160, 0x71E0F0, 0x71E208, 0x71E240, 0x71E2B0, 0x71E278};
+inline constexpr uint32_t kFormationFaceRva[kFormations] = {
+    0, 0x61EFF0, 0x61EFE0, 0x61F040, 0x61F010, 0x61F030, 0x61F020, 0x61F000, 0x61F050, 0x61F060, 0x61F080, 0x61F070};
+#endif
 
 inline bool HasFormation8(int formation) { return formation >= 0 && formation < kFormations; }
 

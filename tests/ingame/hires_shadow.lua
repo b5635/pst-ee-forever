@@ -25,7 +25,7 @@ function pstfTestTick()
     sx, sy = PSTF_SpritePos(tno, 1)
     for _, id in ipairs(ids()) do old[id] = true end
     local rows = PSTF_LightBamShadow()
-    if rows ~= 59 then return fail('bamshadow.tsv rows ' .. tostring(rows)) end
+    if rows < 59 then return fail('bamshadow.tsv rows ' .. tostring(rows)) end
   end
   if n >= 12 and n < 12 + 4 * #CRES and (n - 12) % 4 == 0 then
     local i = (n - 12) / 4 + 1

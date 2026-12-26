@@ -19,7 +19,8 @@ def put(root, name, data=b"x"):
 
 
 @pytest.fixture
-def game(tmp_path):
+def game(tmp_path, monkeypatch):
+  monkeypatch.setattr(R.package, "hero_art", set)  # the heroes: test_hires_heroes.py
   g = str(tmp_path / "game")
   for f, m in packing.MAPS.items(): put(g, f"pst_forever/assets/lighting/AR0100/{f}", m + bytes(900))
   for f in ("lighting/AR0100/lights.txt", "lighting/arealights.tsv", "vfx/vfxauto.tsv", "vfx/vfxemit.txt", "vfx/vfxglow.tsv"):
@@ -40,7 +41,7 @@ def test_lighting_takes_the_glow_tables_and_leaves_the_mods_own_files(game):
 
 def test_a_pack_is_zstd_stored_and_needs_all_its_files(game, tmp_path, monkeypatch):
   out = str(tmp_path / "out")
-  with pytest.raises(RuntimeError, match="1600"): R.make_pack("lighting", "v1.2.3", out, game, lambda m: None)
+  with pytest.raises(RuntimeError, match="2280"): R.make_pack("lighting", "v1.2.3", out, game, lambda m: None)
   monkeypatch.setitem(R.PACKS, "lighting", (*R.PACKS["lighting"][:2], 7, *R.PACKS["lighting"][3:]))
   os.makedirs(out)
   with zipfile.ZipFile(R.make_pack("lighting", "v1.2.3", out, game, lambda m: None)) as z:

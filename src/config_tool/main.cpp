@@ -128,9 +128,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     const auto it = values.find("text.language");
     pstf::LoadLanguage(g_game, it == values.end() ? "auto" : it->second, lua_text, g_tmpl);
   }
-  if (GetFileAttributesW((g_game + L"\\Torment.exe").c_str()) == INVALID_FILE_ATTRIBUTES) {
-    std::wstring msg = L"Torment.exe is not in " + g_game +
-                       L".\nPut pst_forever_config.exe in the Planescape: Torment - Enhanced Edition folder.";
+  if (GetFileAttributesW((g_game + L"\\" + kGameExe).c_str()) == INVALID_FILE_ATTRIBUTES) {
+    std::wstring msg = std::wstring(kGameExe) + L" is not in " + g_game + L".\nPut " + kToolExe +
+                       L" in the Planescape: Torment - Enhanced Edition folder.";
     if (cli || !shot.empty() || !ui::g_bench.empty()) Print(L"pst_forever_config: " + msg);  // no message box to wait on in scripts
     else MessageBoxW(nullptr, msg.c_str(), L"PST Forever options", MB_ICONERROR);
     return 2;

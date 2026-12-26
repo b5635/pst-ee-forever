@@ -384,6 +384,10 @@ bool ActionBarScroll(int index);
 // index so it finds entry scroll + 11, off = put it back. false = another slot or no list entry there (nothing done).
 bool ActionBarShiftSlot11(int slot, bool on);
 int ActionBarStateId();  // the state the bar is in (+0x1FE4)
+int ActionBarScrollIndex();  // how far its list is scrolled (+0x2264)
+// The player's keymap binds this SDL keycode (with or without Ctrl) to something (CScreenWorld::OnKeyDown lin 4337F0
+// compares the same two arrays before anything else).
+bool KeymapHas(int32_t keycode, bool ctrl);
 std::string ActiveFlags(int32_t id);
 std::string ScanBarStrings();                    // probe: resref-like strings in the button array
 // Probes: the creature's current action then its queued ones (ACTION.IDS ids, empty = none or symbols off), and its

@@ -1,13 +1,18 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S175 (coverage plan G21): every feature switch off ([dev] kept for the harness). The engine code must be vanilla
--- apart from the two dev sites: the frame tick call (RVA 144254) and the luaAuto call (RVA 22627A). PSTF_Patches lists
+-- apart from the sites below. PSTF_Patches lists
 -- every write our DLL made into Torment.exe; no menu of ours may exist.
--- Run: tools\with_ini.ps1 -AllOff -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\alloff.lua -Until 'alloff: ok|TEST FAIL' -Close }
+-- Run: tools\with_ini.ps1 -AllOff -Set 'sound.max_voices=0','cinematic.floor_light=0' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\alloff.lua -Until 'alloff: ok|TEST FAIL' -Close }
 -- Toggle check: the same file without -AllOff fails (tbc, lighting ... sites listed).
-local allowed = {['144254+5'] = true, ['22627A+5'] = true}
+-- Sites by address, whatever the length: Torment.exe | the Linux Torment.
+local allowed = {
+	['144254'] = 1, ['15BE68'] = 1, ['22627A'] = 1, ['27AAEB'] = 1,  -- the dev module's two
+	['159150'] = 1, ['177CA0'] = 1,  -- the autoload skips the intro movies (dev)
+	['161EFD'] = 1,  -- engine/floater_owner.h: a crash of the engine's, fixed without a switch
+	['215B00'] = 1, ['215140'] = 1, ['2667C0'] = 1, ['266990'] = 1}  -- [text] world_size applies in game: hooked, does nothing at 0
 local n, list = PSTF_Patches()
 local extra = {}
-for site in (list or ''):gmatch('[^,]+') do if not allowed[site] then extra[#extra + 1] = site end end
+for site in (list or ''):gmatch('[^,]+') do if not allowed[site:match('^%x+')] then extra[#extra + 1] = site end end
 PSTF_Note(string.format('alloff: %d sites written: %s', n, list))
 local menus = {}
 for _, name in ipairs({'PSTF_BAR', 'PSTF_PORTRAITS', 'PSTF_STATUS', 'PSTF_TBC', 'PSTF_ROLL', 'PSTF_SAVE1'}) do

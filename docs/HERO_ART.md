@@ -10,9 +10,10 @@ the game. What the heroes do in the game is in [MULTIPLAYER_PLAN.md](MULTIPLAYER
 |---|---|
 | Change contrast, sharpness or colours | edit `pack.py`, then steps 5 to 7 |
 | Change a hero's height | `K` in `sprite.py`, delete that hero's `.done` files, then steps 4 to 7 |
-| Change a move | `MOVES` / `OWN` in `clips.py`, then steps 2 to 7 for that hero |
+| Change a move | `MOVES` / `OWN` in `clips.py`, then "Only some moves" below |
 | Change the light or camera | `scene.py`, then steps 3 to 7 |
 | Change a portrait or paperdoll | step 8 (`dolls` for the paperdolls alone) |
+| Make the HD versions again after any of these | "HD" below |
 | Add a weapon type | "A new weapon type" below |
 | Add chain and plate sprites | "Armour" below |
 | Add a hero | "A new hero" below |
@@ -25,7 +26,7 @@ the game. What the heroes do in the game is in [MULTIPLAYER_PLAN.md](MULTIPLAYER
 | `D:\d2r-classes\tools` | the scripts that run | a copy in `tools/d2r` |
 | `D:\d2r-classes\png` | textures as PNG | no, step 2 makes them |
 | `D:\d2r-classes\work\CLASS` | meshes, moves, Blender scenes, paperdoll renders | no, steps 2, 3 and 8 |
-| `D:\d2r-classes\work\r\CLASS\WEAPON\LOOK\{pic,shadow}` | the rendered pictures, 6560 of each per look | no, step 4 |
+| `D:\d2r-classes\work\r\CLASS\WEAPON\LOOK\{pic,shadow}` | the rendered pictures, about 7000 of each per look | no, step 4 |
 | `D:\d2r-classes\bam` | the finished game files | copied to `data/chargen/heroes` |
 | `D:\d2r-barbarian\weapons`, `D:\d2r-barbarian\png` | weapon models and their textures | no |
 | `D:\ie-autospriter` | Blender 4.5 with the IE AutoSpriter add-on (0.38.43) | no |
@@ -33,7 +34,7 @@ the game. What the heroes do in the game is in [MULTIPLAYER_PLAN.md](MULTIPLAYER
 The scripts have these paths written into them, so they run from `D:\d2r-classes`, not from the repository. After changing one,
 copy it to `tools/d2r` and commit it. Both folders on another PC: same paths, or change them in the scripts.
 
-`data/chargen/heroes` goes to the game folder with `tools\deploy.ps1`. It never goes in a release zip.
+`data/chargen/heroes` goes to the game folder with `tools\deploy.ps1`. It never goes in a release zip. The HD versions do, see "HD".
 
 ## The names
 
@@ -102,6 +103,18 @@ python -m pytest tests/tools/test_sprite_sizes.py -q
 
 `--heroes D:/d2r-classes/bam` on `list` or `shade` measures before you copy.
 
+### Only some moves
+
+Bake (step 2), then:
+
+```
+bash tools/redo.sh 4 amazon:STD,SF1,SF2 druid:SF1,SF2
+```
+
+It builds the scenes, draws those moves with all five weapons and packs them in the colours the hero already has, so the other files
+stay the same and need no new HD version or depth file. A stopped run carries on. Delete `work/redo` before the next change. Eight
+heroes with two to four moves each took about 40 minutes with four Blenders.
+
 **7. Into the game.** `tools\deploy.ps1`, then `tools\mp\test_heroes.ps1 -Only amazon,assassin`. It closes a running game.
 
 **8. Paperdolls and portraits.** `bash tools/dolls.sh amazon`. It skips paperdolls that exist: delete `work/CLASS/p/doll_P<weapon>.png`
@@ -113,6 +126,47 @@ The paperdolls are softened to look like the companions' in EE: the figure is sh
 (`EE` and `soft` in `faces.py`), with no sharpening. Every weapon's doll is placed where the fists' doll of the same look stands, so
 the figure doesn't move when a weapon goes in its hand. On 2026-12-24 the shipped dolls were redone from the shipped pictures
 (figure cut from the fire, softened, moved back); a `dolls` run from the renders gives the same look, cleaner.
+
+## Standing still
+
+PST's people breathe once in the 12 pictures of a stand and keep their feet where they are. What we do to match that:
+
+- `breath` in `clips.py`: some of Diablo's stands have two breaths in a clip. `bake.py` finds those and folds the clip in half, else the
+  hero looks like he's wiggling. The Amazon sways a lot, so hers is turned down as well (`DAMP`).
+- `fidget`: the two standing fidgets (`SF1`, `SF2`) are Diablo's own, a look round and a smaller one, about three times as fast as there. They
+  are 24 to 48 pictures long, where PST has 16. The engine takes the length from the file.
+- Both start on the stand's first picture, so the moves before and after still join.
+
+Test: `tools\mp\test_heroes.ps1 -Only amazon -Tests hero_idle` waits until both fidgets have run to their last picture. If a fidget gets a new
+length, change the table at the top of `tests/ingame/hero_idle.lua` too.
+
+## HD
+
+The heroes have x4 sprites, portraits, paperdolls and bar faces like everybody else, made with the same SeedVR2 7B recipe. From the
+repository, with `P=D:/hires/venv/Scripts/python.exe` and `S=http://192.168.1.17:8188,http://192.168.1.168:8188` (the two helper PCs;
+leave `--server(s)` out and this PC helps too):
+
+```
+$P -I tools/hires/farm.py --keep --kinds sprites --servers $S --only '^D...[ABCDNPSW]L[FACDH]B$'
+$P -I tools/hires/portraits.py run --heroes --server $S
+$P -I tools/hires/portraits.py tween --heroes --server http://192.168.1.168:8188
+$P -I tools/hires/portraits.py build --heroes
+D:/gemrb/tools/upscale/.venv/Scripts/python.exe -I tools/sprite_depth/sprite_depth.py run --batch 4 --only '^D...[ABCDNPSW]L[FACDH]B$'
+python -I tools/hires/heroes_to_repo.py
+```
+
+- The sprites take about 7 hours on the two helpers, the pictures under an hour. Both carry on where they stopped.
+- Finished clips are kept: sprites in `E:\hires\work\heroes` (about 9 GB), pictures in `D:\hires\work\portraits`. **After new x1 sprites,
+  delete that hero's clips first**, or the old ones are built again. Pictures notice a change by themselves, the faces (`WMP*`) don't.
+- The sheet portraits are upscaled from `data/chargen/heroes/x1/STP<hero>.png`, not from the `.MOS`: that one is DXT5, and its 4x4 blocks came
+  out as steps round the head. They are `near_rec.png` put together as in `faces.py`, without the sharpening. A new face needs a new one.
+- `sprite_depth.py` makes the depth files (`assets\sprites\depth`), about an hour on this PC. Without them the heroes have no shadow and
+  the lighting skips them. They go in the lighting zip. Run it again after new x1 sprites. Bigger batches than 4 fill up the PC's memory.
+- The files land in the game folder, in `assets\hires\sprites` and `assets\hires\portraits` (pages `MOS9200` to `MOS9343`).
+  They go in the zips everybody already has: the sprites in HD creatures, the rest in HD portraits.
+- `heroes_to_repo.py` adds them to `packs/hd-creatures`, `packs/hd-portraits` and `packs/lighting` in the asset repo and leaves every other file there alone.
+  `pack_release.py` packs them too and stops when one is missing, but it takes the whole folder from the game. Don't use it for creatures while the
+  game has the half-size (x2) sprites or the Encounters mod's in it: they would end up in the zip.
 
 ## What we aim for
 

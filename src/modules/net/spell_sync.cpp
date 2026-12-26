@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/net/spell_sync.h"
 
-#include <windows.h>
-
 #include <map>
 #include <utility>
 #include <vector>
@@ -15,6 +13,7 @@
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
+#include "platform/platform.h"
 
 namespace pstf::net {
 namespace {
@@ -41,7 +40,7 @@ std::string Who(int32_t id) {
   std::snprintf(b, sizeof b, " (%X)", static_cast<unsigned>(id));
   return engine::ScriptName(id) + b;
 }
-uint32_t Ms() { return GetTickCount() | 1u; }
+uint32_t Ms() { return plat::Ticks32() | 1u; }
 bool Tell() { return g_logged++ < 400; }
 
 std::string ResOf(const uint8_t* item) {
@@ -177,7 +176,7 @@ void HeardColors(int32_t, NetReader& r) {
   if (id != -1 && !Mine(id)) g_colors_heard[id] = std::move(n.list);
 }
 void Colors() {
-  const uint32_t ms = GetTickCount();
+  const uint32_t ms = plat::Ticks32();
   if (!engine::FarSpellsOn() || ms - g_colors_at < 500) return;
   g_colors_at = ms;
   const bool again = ms - g_colors_all_at >= kRepeatMs;

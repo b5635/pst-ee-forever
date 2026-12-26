@@ -55,7 +55,9 @@ function pstfTestTick()
     local logged, empty = since(PSTF_HiresEffects(-1, 0, 1, 1))
     PSTF_LightShot('pst_forever/logs/hires_hover_old.bmp', 1)
     PSTF_Note(string.format('hires_hover: old: %d draws logged, %d empty', logged, empty))
-    if empty == 0 then return fail('the old re-draw lost no picture: the test no longer sees the bug') end
+    -- The Linux engine leaves the picture on the other surface too: the old way loses nothing there.
+    local windows = string.match(PSTF_ScratchQuad(), 'base=14601AEC0')
+    if windows and empty == 0 then return fail('the old re-draw lost no picture: the test no longer sees the bug') end
     PSTF_Note('hires_hover: ok')
     pstfTestTick = nil
   end

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/hires_tiles.h"
 
-#include <windows.h>
+#include "platform/platform.h"
 
 #include <cstring>
 #include <utility>
@@ -37,7 +37,7 @@ bool g_folder_added = false;
 
 uint64_t __fastcall GetSectionDetour(const char* section, SectionCb cb, void* batton) {
   const uint64_t r = g_get_section(section, cb, batton);
-  if (section && cb && !g_folders.empty() && _stricmp(section, "OVERRIDES") == 0) {
+  if (section && cb && !g_folders.empty() && plat::CompareNoCase(section, "OVERRIDES") == 0) {
     for (const auto& f : g_folders) {
       cb(f.first.c_str(), f.second.c_str(), batton);
       if (!g_folder_added) Log("hires: override folder %s added (after Baldur.lua's OVERRIDES)", f.second.c_str());
@@ -66,13 +66,10 @@ uint64_t __fastcall ServiceDetour(void* res) {
   }
   std::unique_lock<std::mutex> l(g_file_mutex, std::try_to_lock);
   if (!l.owns_lock()) {
-    LARGE_INTEGER f, a, b;
-    QueryPerformanceFrequency(&f);
-    QueryPerformanceCounter(&a);
+    const double from = plat::NowMs();
     l.lock();
-    QueryPerformanceCounter(&b);
     ++g_turns.waits;
-    const double ms = double(b.QuadPart - a.QuadPart) * 1000.0 / double(f.QuadPart);
+    const double ms = plat::NowMs() - from;
     if (ms > g_turns.wait_ms_max) g_turns.wait_ms_max = ms;
   }
   return g_service(res);
@@ -84,16 +81,7 @@ PageTakeFn g_take = nullptr;
 PageMissedFn g_missed = nullptr;
 PageInflateStats g_inflate;
 
-double NowMs() {
-  static LARGE_INTEGER f = [] {
-    LARGE_INTEGER q;
-    QueryPerformanceFrequency(&q);
-    return q;
-  }();
-  LARGE_INTEGER t;
-  QueryPerformanceCounter(&t);
-  return double(t.QuadPart) * 1000.0 / double(f.QuadPart);
-}
+using plat::NowMs;
 
 int64_t __fastcall PvrUncompressDetour(uint8_t* dst, uint32_t* dst_len, const uint8_t* src, uint32_t src_len) {
   ++g_inflate.calls;
@@ -225,9 +213,9 @@ uint64_t __fastcall TileRenderDetour(void* tile, int32_t tex, const void* rect, 
 
 }  // namespace
 
-bool InstallHiresFolder(const std::string& key, const std::string& folder) {
+bool InstallHiresFolder(const std::string& key, const std::string& folder, bool first) {
   if (g_stats.folder) {  // hooked: one more folder for the same list
-    g_folders.emplace_back(key, folder);
+    g_folders.emplace(first ? g_folders.begin() : g_folders.end(), key, folder);
     return true;
   }
   const sym::Symbol* s = Find(sym::kRvaGetProfileSection);
@@ -254,8 +242,12 @@ bool InstallFileTurns() {
 }
 
 bool ShareEngineFiles() {
+#ifdef PSTF_LINUX_GAME
+  return true;  // CFile::Open is fopen here: nobody holds a file for himself
+#else
   const sym::Symbol* s = Find(sym::kRvaServiceFromFileMode);
   return s && CheckSymbol(*s) && PatchCode(*s, sym::kServiceFromFileShared, sizeof sym::kServiceFromFileShared);
+#endif
 }
 
 std::mutex& EngineFileMutex() { return g_file_mutex; }

@@ -129,7 +129,8 @@ def render(sites, patches):
          f"constexpr uint32_t kOldSize = 0x{OLD_SIZE:X}, kNewSize = 0x{NEW_SIZE:X};",
          f"constexpr uint32_t kOldFixed = 0x{OLD_FIXED:X}, kOldOrder = 0x{OLD_ORDER:X}, kCount = 0x{OLD_END:X};",
          f"constexpr uint32_t kNewFixed = 0x{NEW_FIXED:X}, kNewOrder = 0x{NEW_ORDER:X};",
-         "constexpr int kMax = 9;", "",
+         "constexpr int kMax = 9;",
+         "constexpr int kClearedByDestroy = 6;  // DestroyGame clears the first six slots itself", "",
          "// rva, instruction length, offset of the 4-byte field, old and new field value, instruction bytes.",
          "struct Site { uint32_t rva; uint8_t len; uint8_t field; uint32_t old_val, new_val; uint8_t bytes[15]; };",
          "inline constexpr Site kSites[] = {"]
