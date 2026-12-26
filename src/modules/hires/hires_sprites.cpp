@@ -11,6 +11,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "core/config.h"
+#include "core/engine_names.h"
+#include "core/live_options.h"
 #include "core/bg_loads.h"
 #include "core/gameres.h"
 #include "core/perf.h"
@@ -380,7 +383,7 @@ struct Frame {
   bool preloaded = false;  // uploaded by a preload and not drawn yet
 };
 
-bool g_on = true, g_gl_tried = false, g_gl_ok = false;
+bool g_on = false, g_gl_tried = false, g_gl_ok = false;
 engine::Gl g_gl;
 unsigned g_mask_tex = 0, g_mask_fbo = 0;
 int g_mask_w = 0, g_mask_h = 0, g_prev_fbo = 0, g_cmask[4] = {1, 1, 1, 1};
@@ -401,7 +404,8 @@ int g_outline_px = -1;                    // probe: pixels of the highlight's co
 bool g_outline_measure = false;           // probe: count them at the next one
 using SpriteMap = std::map<std::string, Sprite>;
 SpriteMap g_sprites, g_effects;  // every .HDS found at install (hires\\sprites, hires\\effects), tables read on first use
-bool g_fx_on = false;
+bool g_fx_on = false;                       // effects or area animations: one set of files, drawn the same way
+bool g_spells_on = false, g_anims_on = false;  // [hires] effects, animations
 uint64_t g_fx_draws = 0, g_fx_again = 0;
 int g_fx_dump = 0;  // probe: effect draws left to log
 int g_flat_mode = 1;  // probe (PSTF_HiresEffects 3rd argument): area animation shader mode, u_flat
@@ -416,6 +420,7 @@ size_t g_cache_bytes = size_t(512) << 20;
 int g_cache_ini_mb = 0, g_vram_mb = 0;
 bool g_cache_auto = false, g_gpu_shared = false;
 std::string g_cache_why, g_gpu_name;
+bool g_preload_ask = true;  // effect files the preload has not been told of (a file is read once)
 bool g_preload_area = false, g_preload_fx = false, g_preloading = false, g_preload_full = false;
 uint64_t g_preload_hits = 0, g_preload_wasted = 0, g_preload_bytes = 0, g_preload_frames = 0;
 double g_preload_t0 = 0, g_fx_preload_done_ms = 0;
@@ -772,7 +777,8 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   if (ms > g_load_ms_max) g_load_ms_max = ms;
   ++g_loads;
   static int sync_logged = 0;
-  if (ms >= 4.0 && sync_logged < 300) {  // a slow read the engine waited for: why was it not ready?
+  // a slow read the engine waited for, or any read once the preload has all it was asked for: why was it not ready?
+  if ((ms >= 4.0 || (g_preloading && Pre().stats().files_asked && !Pre().stats().queued)) && sync_logged < 300) {
     ++sync_logged;
     const auto st = Pre().stats();
     const auto ci = g_sprites.find(res);
@@ -1079,7 +1085,12 @@ engine::Layers WantLayers(const engine::EngineSpriteDraw* c, int n) {
 // gl_world sprite replacement: is this cell ours?
 bool Want(const engine::EngineSpriteDraw& c) { return g_on && WantFrom(g_sprites, c); }
 bool WantFx(const engine::EngineSpriteDraw& c) {
-  if (!g_fx_on || !WantFrom(g_effects, c)) return false;
+  if (!g_fx_on) return false;
+  if (!g_spells_on || !g_anims_on) {
+    const auto it = g_effects.find(c.resref);
+    if (it == g_effects.end() || !(it->second.anim ? g_anims_on : g_spells_on)) return false;
+  }
+  if (!WantFrom(g_effects, c)) return false;
   FindBetween(c);
   return true;
 }
@@ -1374,7 +1385,7 @@ void ScanArea() {
     ++sprites;
     const int id = engine::SpriteAnimId(o.id);
     auto it = g_anim_codes.find(id);
-    if (it == g_anim_codes.end()) it = g_anim_codes.find(id & 0xFF);  // classic PST ids (as gore's armour table)
+    if (it == g_anim_codes.end()) it = g_anim_codes.find(AnimSection(id));  // as gore's armour table
     if (it == g_anim_codes.end()) {
       ++unknown;
       continue;
@@ -1401,6 +1412,9 @@ void ScanArea() {
         Tables().Ask(name, [path](std::vector<uint8_t>* b, uint64_t* size) { return ReadHdsTables(path, b, size); });
       }
     }
+  // the ground icons of what a creature drops (tools/hires/ground_bams.txt), once per area: a pile can show up at any time
+  for (auto it = g_sprites.lower_bound("WMT"); it != g_sprites.end() && it->first.rfind("WMT", 0) == 0; ++it)
+    if (!it->second.path.empty()) files += Pre().Ask({it->first, it->second.path, PreloadSet::kCreature, true}) ? 1 : 0;
   for (const std::string& c : fresh) list += (list.empty() ? "" : ",") + c;
   Log("hires: preload: %d creatures on the map, new kinds %s (the party's first): %zu HD files%s", sprites, list.c_str(), files,
       unknown ? " (some animation ids are not in RESDATA.INI)" : "");
@@ -1409,12 +1423,11 @@ void ScanArea() {
 
 // Every effect and area animation (and their in-between maps), once, from the first world frame on.
 void StartEffectPreload() {
-  static bool started = false;
-  if (started || !g_preload_fx) return;
-  started = true;
+  if (!g_preload_ask || !g_preload_fx) return;
+  g_preload_ask = false;
   size_t n = 0, m = 0;
   for (const auto& [name, s] : g_effects)
-    if (!s.path.empty()) n += Pre().Ask({name, s.path, PreloadSet::kEffect, false}) ? 1 : 0;
+    if (!s.path.empty() && (s.anim ? g_anims_on : g_spells_on)) n += Pre().Ask({name, s.path, PreloadSet::kEffect, false}) ? 1 : 0;
   if (g_motion_on)
     for (const auto& [name, mo] : g_motion) m += Pre().Ask({name, mo.path, PreloadSet::kMotion, false}) ? 1 : 0;
   g_preload_t0 = perf::NowMs();
@@ -1441,7 +1454,7 @@ void PreDraw() {
   ++g_frame_no;
   engine::ArmWorldComposite();
   if (!g_preloading) return;
-  if (g_preload_area) ScanArea();
+  if (g_preload_area && g_on) ScanArea();
   StartEffectPreload();
   PumpPreload();
   PreloadReport();
@@ -1615,9 +1628,98 @@ void FindFiles(const std::wstring& dir, const wchar_t* ext, Map* out) {
   }
 }
 
+const std::wstring HdDir() { return plat::GameDir().wstring() + L"\\pst_forever\\assets\\hires\\"; }
+
+// The draw hooks, once.
+bool DrawHooks() {
+  static bool in = false, tried = false;
+  if (tried) return in;
+  tried = true;
+  in = engine::GlWorldAvailable() && engine::InstallGlowGather() && engine::InstallWorldPreDraw(&PreDraw);
+  if (!in) Log("hires: the creature draw hooks do not match; HD sprites and effects off");
+  return in;
+}
+
+// Creatures. The list of files is read the first time this is on, at the start or from the options panel. False = it cannot be on.
+bool Creatures(bool on, const IniMap& ini) {
+  g_on = false;
+  if (!on) return true;
+  if (g_sprites.empty()) FindFiles(HdDir() + L"sprites\\", L".HDS", &g_sprites);
+  if (g_sprites.empty()) {
+    Log("hires: no HD sprites in pst_forever\\assets\\hires\\sprites (no .HDS)");
+    return true;  // nothing a restart would change
+  }
+  if (!DrawHooks()) return false;
+  engine::SetSpriteReplace(&Want, &Begin, &End);
+  engine::SetSpriteLayers(&WantLayers);
+  g_on = true;
+  g_preload_area = IniBool(ini, "hires.preload_area", true);
+  if (g_preload_area && g_anim_codes.empty()) {
+    GameRes res(plat::GameDir().wstring());
+    const std::vector<uint8_t> ini_bytes = res.Read("RESDATA", kResIni);
+    g_anim_codes = ParseAnimCodes(std::string(ini_bytes.begin(), ini_bytes.end()));
+    Log("hires: preload_area: %zu animations in RESDATA.INI", g_anim_codes.size());
+  }
+  g_preload_area = g_preload_area && !g_anim_codes.empty();
+  return true;
+}
+
+// Spell effects and area animations. As above.
+bool Effects(bool spells, bool anims, const IniMap& ini) {
+  static bool have_spells = false, have_anims = false;
+  g_spells_on = spells, g_anims_on = anims;
+  g_fx_on = false;
+  if (!spells && !anims) return true;
+  const auto read = [](const wchar_t* sub, bool anim) {
+    SpriteMap found;
+    FindFiles(HdDir() + sub, L".HDS", &found);
+    for (auto& [res, f] : found) f.anim = anim;
+    Log("hires: HD %s: %zu files", anim ? "area animations" : "effects", found.size());
+    g_effects.merge(found);
+    std::map<std::string, Motion> motion;  // merged: a map that is loaded already keeps its pictures
+    FindFiles(HdDir() + sub, L".HDM", &motion);
+    g_motion.merge(motion);
+    g_preload_ask = true;
+  };
+  if (spells && !have_spells) have_spells = true, read(L"effects\\", false);
+  if (anims && !have_anims) have_anims = true, read(L"anims\\", true);
+  if (g_effects.empty()) return true;
+  if (!DrawHooks()) return false;
+  if (!g_on) engine::SetSpriteReplace(&Want, &Begin, &End);  // Begin and End serve both; Want asks g_on
+  engine::SetEffectReplace(&WantFx);
+  g_fx_on = true;
+  g_preload_fx = IniBool(ini, "hires.preload_effects", true);
+  return true;
+}
+
+void MotionOn(bool on) {
+  g_motion_on = on && !g_motion.empty();
+  if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
+}
+
+void StartPreload() {
+  g_preloading = g_preload_area || g_preload_fx;
+  if (g_preloading) Pre().Start(2);
+}
+
+void LiveHires(std::string_view id, int v) {
+  const IniMap ini = ConfigOnDisk();
+  const bool on = v != 0;
+  bool ok = true;
+  if (id == "hires.sprites") ok = Creatures(on, ini);
+  else if (id == "hires.effects") ok = Effects(on, IniBool(ini, "hires.animations", false), ini);
+  else if (id == "hires.animations") ok = Effects(IniBool(ini, "hires.effects", false), on, ini);
+  MotionOn(id == "smooth.effects" ? on : IniBool(ini, "smooth.effects", false));
+  if (g_motion_on) g_preload_ask = true;  // their maps
+  StartPreload();
+  Log("hires: %.*s = %d from the options panel: creatures %s, effects %s, area animations %s", static_cast<int>(id.size()), id.data(), v,
+      g_on ? "on" : "off", g_fx_on && g_spells_on ? "on" : "off", g_fx_on && g_anims_on ? "on" : "off");
+  if (!ok) LiveFailed();
+}
+
 }  // namespace
 
-void InstallHiresSprites(const IniMap& ini) {
+void InstallHiresSprites(const IniMap& ini, bool live) {
   dev::AddLuaFunction("PSTF_HiresSprites", &LuaSprites);
   dev::AddLuaFunction("PSTF_HiresDrawn", &LuaDrawn);
   dev::AddLuaFunction("PSTF_HiresLayers", &LuaLayers);
@@ -1627,55 +1729,19 @@ void InstallHiresSprites(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_FlushGuard", &LuaFlushGuard);
   dev::AddLuaFunction("PSTF_ScratchQuad", &LuaScratchQuad);  // works with HD off: base tells whether re-draws are possible
   dev::AddLuaFunction("PSTF_HiresPreload", &LuaPreload);
-  g_on = IniBool(ini, "hires.sprites", false);
   g_cache_ini_mb = IniInt(ini, "hires.cache_mb", 0);  // 0 = auto
-  const bool fx = IniBool(ini, "hires.effects", false), anims = IniBool(ini, "hires.animations", false);
-  g_fx_on = fx || anims;  // one set of files: the engine draws an area animation as it draws an effect
-  if (!g_on) Log("hires: HD sprites disabled in ini");
+  const bool sprites = IniBool(ini, "hires.sprites", false), fx = IniBool(ini, "hires.effects", false),
+             anims = IniBool(ini, "hires.animations", false);
+  if (!sprites) Log("hires: HD sprites disabled in ini");
   if (!fx) Log("hires: HD effects disabled in ini");
   if (!anims) Log("hires: HD area animations disabled in ini");
+  Creatures(sprites, ini);
+  Effects(fx, anims, ini);
+  MotionOn(IniBool(ini, "smooth.effects", false));
+  StartPreload();
+  if (live)
+    for (const char* id : {"hires.sprites", "hires.effects", "hires.animations", "smooth.effects"}) RegisterLive(id, &LiveHires);
   if (!g_on && !g_fx_on) return;
-  const std::wstring dir = plat::GameDir().wstring() + L"\\pst_forever\\assets\\hires\\";
-  if (g_on) FindFiles(dir + L"sprites\\", L".HDS", &g_sprites);
-  for (const auto& [on, sub] : {std::pair(fx, L"effects\\"), std::pair(anims, L"anims\\")}) {
-    if (!on) continue;
-    const size_t had = g_effects.size();
-    if (sub[0] == L'a') {
-      SpriteMap found;
-      FindFiles(dir + sub, L".HDS", &found);
-      for (auto& [res, s] : found) s.anim = true;
-      g_effects.merge(found);
-    } else {
-      FindFiles(dir + sub, L".HDS", &g_effects);
-    }
-    FindFiles(dir + sub, L".HDM", &g_motion);
-    Log("hires: HD %s: %zu files", sub[0] == L'a' ? "area animations" : "effects", g_effects.size() - had);
-  }
-  g_motion_on = IniBool(ini, "smooth.effects", false) && !g_motion.empty();
-  if (g_on && g_sprites.empty()) Log("hires: no HD sprites in pst_forever\\assets\\hires\\sprites (no .HDS)");
-  g_on = g_on && !g_sprites.empty();
-  g_fx_on = g_fx_on && !g_effects.empty();
-  if (!g_on && !g_fx_on) return;
-  if (!engine::GlWorldAvailable() || !engine::InstallGlowGather() || !engine::InstallWorldPreDraw(&PreDraw)) {
-    g_on = g_fx_on = false;
-    Log("hires: the creature draw hooks do not match; HD sprites and effects off");
-    return;
-  }
-  engine::SetSpriteReplace(g_on ? &Want : nullptr, &Begin, &End);
-  engine::SetSpriteLayers(g_on ? &WantLayers : nullptr);
-  if (g_fx_on) engine::SetEffectReplace(&WantFx);
-  if (g_fx_on) Log("hires: in-between pictures of effects %s: %zu motion files", g_motion_on ? "on" : "off", g_motion.size());
-  g_preload_area = g_on && IniBool(ini, "hires.preload_area", true);
-  g_preload_fx = g_fx_on && IniBool(ini, "hires.preload_effects", true);
-  g_preloading = g_preload_area || g_preload_fx;
-  if (g_preload_area) {
-    GameRes res(plat::GameDir().wstring());
-    const std::vector<uint8_t> ini_bytes = res.Read("RESDATA", kResIni);
-    g_anim_codes = ParseAnimCodes(std::string(ini_bytes.begin(), ini_bytes.end()));
-    Log("hires: preload_area: %zu animations in RESDATA.INI", g_anim_codes.size());
-    if (g_anim_codes.empty()) g_preload_area = false;
-  }
-  if (g_preloading) Pre().Start(2);
   Log("hires: preload: creatures on the map %s, every effect %s", g_preload_area ? "on" : "off", g_preload_fx ? "on" : "off");
   Log("hires: HD sprites %s: %zu files, HD effects and area animations %s: %zu files", g_on ? "on" : "off", g_sprites.size(),
       g_fx_on ? "on" : "off", g_effects.size());

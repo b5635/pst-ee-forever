@@ -81,6 +81,8 @@ bool InGameImage(uint64_t addr, bool code);
 // Test memory whose end touches a page no one may read: one byte too far faults. `bytes` long, null = none.
 void* AllocBeforeGuard(size_t bytes);
 void FreeBeforeGuard(void* p, size_t bytes);
+// The same with that page in front: one byte before the start faults. Never freed (a probe's).
+void* AllocAfterGuard(size_t bytes);
 // The library or program an address belongs to ("" = none, allocated code) and where it is loaded.
 std::string ModuleAt(uint64_t addr, uint64_t* base);
 
@@ -96,6 +98,13 @@ constexpr unsigned kGlShownBuffer = 0x0404;  // GL_FRONT
 constexpr unsigned kGlShownBuffer = 0x0405;  // GL_BACK
 #endif
 void* AlProc(const char* name);  // an OpenAL function, null if missing
+struct Import {
+  uint64_t slot = 0;  // where the game keeps the function's address
+  void* function = nullptr;
+};
+// Loads the OpenAL in `library` for the game and for AlProc: `out` = the game's imports with that library's functions, for the
+// caller to write. False = `why`, nothing changed. Linux: the game's own library is the one, `out` stays empty.
+bool LoadOpenAl(const std::wstring& library, std::vector<Import>* out, std::string* why);
 
 struct ProcessUse {
   double private_mb = 0, working_mb = 0;

@@ -132,7 +132,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     std::wstring msg = std::wstring(kGameExe) + L" is not in " + g_game + L".\nPut " + kToolExe +
                        L" in the Planescape: Torment - Enhanced Edition folder.";
     if (cli || !shot.empty() || !ui::g_bench.empty()) Print(L"pst_forever_config: " + msg);  // no message box to wait on in scripts
-    else MessageBoxW(nullptr, msg.c_str(), L"PST Forever options", MB_ICONERROR);
+    else MessageBoxW(nullptr, msg.c_str(), L"Planescape: Torment Forever options", MB_ICONERROR);
     return 2;
   }
   LoadModel();

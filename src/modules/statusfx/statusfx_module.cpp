@@ -12,6 +12,7 @@
 
 #include "core/flash_lights.h"
 #include "core/inflate.h"
+#include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/perf.h"
@@ -358,6 +359,7 @@ bool SetUpGl() {
 }
 
 bool g_damage_on = false;  // [statusfx] damage
+bool g_on = false;         // [statusfx] enabled
 
 // --- per frame ---------------------------------------------------------------------------------------
 void Remember(int32_t id) {
@@ -366,7 +368,7 @@ void Remember(int32_t id) {
 
 void OnResist(int32_t target) {
   ++g_resists;
-  if (!g_resist_on) return;
+  if (!g_on || !g_resist_on) return;
   g_sys.Start(Fx::Mantle, target);
   Remember(target);
   if (!g_resist_sound.empty()) plat::PlayWav(plat::Local(g_resist_sound));
@@ -377,6 +379,7 @@ void OnResist(int32_t target) {
 
 // CGameEffectDamage::ApplyEffect took hit points (inside the engine's effect pass): kept for PreDraw.
 void OnDamage(int32_t target, uint32_t bits, int amount) {
+  if (!g_on || !g_damage_on) return;
   ++g_hit_events;
   if (g_pending.size() < 64) g_pending.push_back({target, bits, amount});
 }
@@ -402,7 +405,7 @@ void FarDamage(int32_t, net::NetReader& r) {
   const int32_t id = net::Local(r.Id());
   const uint32_t bits = r.U32();
   const int amount = r.I32();
-  if (r.Done() && id != -1 && g_damage_on) OnDamage(id, bits, amount);
+  if (r.Done() && id != -1) OnDamage(id, bits, amount);
 }
 
 // Damage hits -> their effects and light flashes.
@@ -602,6 +605,7 @@ void MarkEnd() {
 }
 
 void PreDraw() {
+  if (!g_on) return;
   engine::ArmWorldComposite();
   g_mark_n = 0;
   if (!g_paralyzed.empty()) SetUpGl();  // before the creatures are drawn
@@ -798,6 +802,7 @@ void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
 }
 
 void Draw() {
+  if (!g_on) return;
   const uint64_t area = engine::WorldPassArea();
   if (!area || engine::SceneShown(area) < 0.04f) return;  // a spell has turned the world black
   if (!g_prog && !g_gl_tried) {  // set up in the first world frame, so the flipbooks are up before the first effect
@@ -1119,9 +1124,58 @@ int __cdecl LuaWarp(engine::LuaState* L) {
   return 7;
 }
 
+// Each part's hooks and data go in the first time it is on. False = its site differs.
+bool ResistPart(bool on) {
+  if (on) {
+    if (!engine::InstallRollHooks()) return false;
+    engine::SetResistListener(&OwnResist);
+  }
+  g_resist_on = on;
+  return true;
+}
+
+void ResistSound(bool on) {
+  g_resist_sound.clear();
+  if (!on) return;
+  const std::string d = std::string(DataDir()) + "\\sounds\\spell_resist.wav";
+  g_resist_sound.assign(d.begin(), d.end());
+  if (plat::Exists(g_resist_sound)) return;
+  Log("statusfx: %s missing: the mantle plays silent", d.c_str());
+  g_resist_sound.clear();
+}
+
+bool DamagePart(bool on) {
+  static bool in = false;
+  if (on && !in && !(in = engine::InstallDamageListener(&OwnDamage))) return false;
+  g_damage_on = on;
+  return true;
+}
+
+void SpellPart(bool on) {
+  if (on && g_spells.rows.empty()) g_spells.rows = ParseSpellWarps(ReadAsset("spellwarp.tsv"));
+  g_spell_on = on;
+}
+
+bool PulsePart(bool on) {
+  if (on) {
+    if (!engine::InstallGlowGather()) return false;
+    engine::SetSpriteMark(&MarkWant, &MarkBegin, &MarkEnd);
+  }
+  g_pulse_on = on;
+  return true;
+}
+
+// Nothing of the effects running now carries over a switch off or on.
+void ClearAll() {
+  g_sys.Clear(), g_watch.Clear(), g_hits.Clear(), g_spells.Clear();
+  g_pending.clear(), g_owners.clear(), g_paralyzed.clear();
+  g_last_tick = 0;
+}
+
 // The in-game options panel ([statusfx] keys read at each use).
 void LiveStatusFx(std::string_view id, int v) {
   const bool on = v != 0;
+  bool ok = true;
   Toggles& t = g_watch.on;
   if (id == "statusfx.fear") t.fear = on;
   else if (id == "statusfx.stun") t.stun = on;
@@ -1131,21 +1185,19 @@ void LiveStatusFx(std::string_view id, int v) {
   else if (id == "statusfx.confusion") t.confusion = on;
   else if (id == "statusfx.size") g_sys.scale = float(std::max(25, std::min(400, v))) / 100.0f;
   else if (id == "statusfx.distortion") g_warp_on = on;
-  else if (id == "statusfx.spell_distortion") g_spell_on = on;
+  else if (id == "statusfx.spell_distortion") SpellPart(on);
   else if (id == "statusfx.damage_light") g_damage_light = on;
-  else if (id == "statusfx.paralysis") g_pulse_on = on;
-  else if (id == "statusfx.resist") g_resist_on = on;
+  else if (id == "statusfx.paralysis") ok = !g_on || PulsePart(on);  // off as a whole: read again when it comes on
+  else if (id == "statusfx.resist") ok = !g_on || ResistPart(on);
+  else if (id == "statusfx.resist_sound") ResistSound(on);
+  else if (id == "statusfx.damage") ok = !g_on || DamagePart(on);
   g_cut.on = g_watch.on;
   Log("statusfx: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+  if (!ok) LiveFailed();
 }
 
-}  // namespace
-
-void InstallStatusFx(const IniMap& ini) {
-  if (!IniBool(ini, "statusfx.enabled", false)) {
-    Log("statusfx: disabled in ini");
-    return;
-  }
+// Reads every setting and puts the hooks in: at the start, or when the options panel switches it on.
+void Install(const IniMap& ini) {
   Toggles on;
   on.fear = IniBool(ini, "statusfx.fear", true);
   on.stun = IniBool(ini, "statusfx.stun", true);
@@ -1159,57 +1211,59 @@ void InstallStatusFx(const IniMap& ini) {
   g_cut.cut_after = float(std::max(0, std::min(600, IniInt(ini, "statusfx.glow_seconds", 2))));
   g_sys.scale = float(std::max(25, std::min(400, IniInt(ini, "statusfx.size", 100)))) / 100.0f;
   g_sys.rng.s = uint32_t(plat::TickMs()) | 1u;
-  g_resist_on = IniBool(ini, "statusfx.resist", true);
-  if (IniBool(ini, "statusfx.resist_sound", true)) {
-    const std::string d = std::string(DataDir()) + "\\sounds\\spell_resist.wav";
-    g_resist_sound.assign(d.begin(), d.end());
-    if (!plat::Exists(g_resist_sound)) {
-      Log("statusfx: %s missing: the mantle plays silent", d.c_str());
-      g_resist_sound.clear();
-    }
-  }
-  if (g_resist_on) {
-    if (engine::InstallRollHooks()) engine::SetResistListener(&OwnResist);
-    else Log("statusfx: CheckSave hook failed: no spell mantle");
-  }
-  const bool damage = IniBool(ini, "statusfx.damage", true);
+  ResistSound(IniBool(ini, "statusfx.resist_sound", true));
+  g_resist_on = false;
+  if (!ResistPart(IniBool(ini, "statusfx.resist", true))) Log("statusfx: CheckSave hook failed: no spell mantle");
   g_damage_light = IniBool(ini, "statusfx.damage_light", true);
-  g_damage_on = damage;
-  net::On(net::NetMsg::Damage, &FarDamage);
-  net::On(net::NetMsg::Resist, &FarResist);
-  if (damage && !engine::InstallDamageListener(&OwnDamage)) Log("statusfx: damage hook failed: no hit effects");
+  g_damage_on = false;
+  if (!DamagePart(IniBool(ini, "statusfx.damage", true))) Log("statusfx: damage hook failed: no hit effects");
   g_warp_on = IniBool(ini, "statusfx.distortion", true);
-  g_spell_on = IniBool(ini, "statusfx.spell_distortion", true);
-  if (g_spell_on) g_spells.rows = ParseSpellWarps(ReadAsset("spellwarp.tsv"));
+  SpellPart(IniBool(ini, "statusfx.spell_distortion", true));
   Log("statusfx: distortion %d, on spells %d (%zu rows)", g_warp_on ? 1 : 0, g_spell_on ? 1 : 0, g_spells.rows.size());
-  const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
-  if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
-  if (draw) g_decode = std::async(std::launch::async, &DecodeAtlases);
-  dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
-  dev::AddLuaFunction("PSTF_StatusFxOn", &LuaOn);
-  dev::AddLuaFunction("PSTF_StatusFxPlay", &LuaPlay);
-  dev::AddLuaFunction("PSTF_StatusFxApply", &LuaApply);
-  dev::AddLuaFunction("PSTF_StatusFxEffects", &LuaEffects);
-  dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
-  dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
-  dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
-  dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
-  g_pulse_on = IniBool(ini, "statusfx.paralysis", true);
-  if (g_pulse_on) {
-    if (engine::InstallGlowGather()) engine::SetSpriteMark(&MarkWant, &MarkBegin, &MarkEnd);
-    else g_pulse_on = false, Log("statusfx: creature draw hooks failed: no paralysis pulse");
+  g_pulse_on = false;
+  if (!PulsePart(IniBool(ini, "statusfx.paralysis", true))) Log("statusfx: creature draw hooks failed: no paralysis pulse");
+  static bool in = false;
+  if (!in) {
+    in = true;
+    net::On(net::NetMsg::Damage, &FarDamage);
+    net::On(net::NetMsg::Resist, &FarResist);
+    const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
+    if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
+    if (draw) g_decode = std::async(std::launch::async, &DecodeAtlases);
+    dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
+    dev::AddLuaFunction("PSTF_StatusFxOn", &LuaOn);
+    dev::AddLuaFunction("PSTF_StatusFxPlay", &LuaPlay);
+    dev::AddLuaFunction("PSTF_StatusFxApply", &LuaApply);
+    dev::AddLuaFunction("PSTF_StatusFxEffects", &LuaEffects);
+    dev::AddLuaFunction("PSTF_StatusFxHit", &LuaHit);
+    dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
+    dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
+    dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
   }
-  for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence",
-                         "statusfx.confusion", "statusfx.size", "statusfx.distortion"})
-    RegisterLive(id, &LiveStatusFx);
-  if (damage) RegisterLive("statusfx.damage_light", &LiveStatusFx);
-  if (g_spell_on) RegisterLive("statusfx.spell_distortion", &LiveStatusFx);
-  if (g_pulse_on) RegisterLive("statusfx.paralysis", &LiveStatusFx);
-  if (g_resist_on) RegisterLive("statusfx.resist", &LiveStatusFx);
   Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
       "glows %.0f s, repeat %.0f s, size %.2f)",
-      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, damage ? 1 : 0, g_damage_light ? 1 : 0,
+      on.fear, on.stun, on.blind, on.poison, on.silence, on.confusion, g_resist_on ? 1 : 0, g_damage_on ? 1 : 0, g_damage_light ? 1 : 0,
       g_cut.cut_after, g_watch.repeat, g_sys.scale);
+}
+
+void LiveEnabled(std::string_view, int v) {
+  ClearAll();
+  if (v) Install(ConfigOnDisk());
+  g_on = v != 0;
+  Log("statusfx: %s from the options panel", g_on ? "on" : "off");
+}
+
+}  // namespace
+
+void InstallStatusFx(const IniMap& ini) {
+  g_on = IniBool(ini, "statusfx.enabled", false);
+  if (g_on) Install(ini);
+  else Log("statusfx: disabled in ini");
+  RegisterLive("statusfx.enabled", &LiveEnabled);
+  for (const char* id : {"statusfx.fear", "statusfx.stun", "statusfx.blind", "statusfx.poison", "statusfx.silence", "statusfx.confusion",
+                         "statusfx.size", "statusfx.distortion", "statusfx.spell_distortion", "statusfx.damage", "statusfx.damage_light",
+                         "statusfx.paralysis", "statusfx.resist", "statusfx.resist_sound"})
+    RegisterLive(id, &LiveStatusFx);
 }
 
 }  // namespace pstf::statusfx

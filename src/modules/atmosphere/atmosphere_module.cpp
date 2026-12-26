@@ -479,9 +479,8 @@ void InstallAtmosphere(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_WeatherAt", &LuaWeatherAt);
   dev::AddLuaFunction("PSTF_RainAt", &LuaRainAt);
   const bool ticks = AddTickHandler(&Tick, "atmosphere");
-  if (IniBool(ini, "lighting.enabled", true))
-    for (const char* k : kKeys)
-      if (ticks || std::string(k).rfind("rain", 0) != 0) RegisterLive((std::string("atmosphere.") + k).c_str(), &LiveSet);
+  for (const char* k : kKeys)  // read each frame; with the lighting off they show once it comes on
+    if (ticks || std::string(k).rfind("rain", 0) != 0) RegisterLive((std::string("atmosphere.") + k).c_str(), &LiveSet);
   Log("atmosphere: %zu areas in fog.tsv, haze %d, ground fog %d, rain %d (%d %% of the slots)%s", g_table.size(), g_set.haze, g_set.ground_fog,
       g_set.rain, g_set.rain_chance, g_test ? ", a test runs: clear unless it asks" : "");
 }

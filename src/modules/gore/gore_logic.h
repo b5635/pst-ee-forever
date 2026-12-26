@@ -36,7 +36,7 @@ inline bool Sparks(Material m) {
 }
 
 // hitmat.2da (ANIM<id> rows: single creatures; ARMOR<n> rows: whole sound sets) + the armor value of each
-// animation (tools/hitmat.py: "anim armor" lines from RESDATA.INI). Exact id first, then its low byte.
+// animation (tools/hitmat.py: "anim armor" lines from RESDATA.INI). The id itself, else its section (AnimSection).
 struct MaterialTable {
   std::map<int, Material> anim_rows, armor_rows;
   std::map<int, int> armor_of_anim;

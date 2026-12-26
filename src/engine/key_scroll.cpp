@@ -196,6 +196,7 @@ uint64_t __fastcall AdjustDetour(void* self, uint8_t dir) {
 
 bool InstallKeyScroll(bool edge) {
   g_edge = edge;
+  if (g_orig) return true;
   const sym::Symbol* adj = Find(sym::kRvaAdjustView);
   const sym::Symbol* spd = Find(sym::kRvaGetScrollSpeed);
   const sym::Symbol* fit = Find(sym::kRvaFitView);

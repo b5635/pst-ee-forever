@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- A Diablo hero left standing: his two standing fidgets (SF1, SF2) are longer than the 16 pictures the game's own people have
 -- (docs/HERO_ART.md). The engine must play each one to its last picture, one after the other, and then go back to the stand.
+-- The engine picks one of the two at random, so the test asks for the one that does not come up.
 -- Run: tools\mp\test_heroes.ps1 -Only amazon -Tests hero_idle
 local WANT = { amazon = { 32, 24 }, assassin = { 32, 30 }, barbarian = { 48, 25 }, druid = { 43, 24 }, necromancer = { 44, 24 },
 	paladin = { 39, 26 }, sorceress = { 32, 24 }, warlock = { 44, 24 } }  -- pictures with bare fists
@@ -35,6 +36,10 @@ function pstfDlgTest()
 		local _, set = PSTF_CgItems(id)
 		note('set ' .. tostring(set))
 		if string.sub(tostring(set), -1) ~= 'F' then return fail('he should have bare fists') end
+	end
+	-- the engine tosses a coin between the two (sequences 23 and 24): the one that did not come up by itself is asked for
+	if n >= 5000 and n % 1000 == 0 then
+		for i = 1, 2 do if not seen[i] then PSTF_EvalAs(id, 'PlaySequence(' .. 22 + i .. ')', 1) note('asked for sequence ' .. 22 + i) break end end
 	end
 	local _, _, frame, s = string.match(PSTF_AnimProbe(id), '(%-?%d+) (%-?%d+) (%-?%d+) (%-?%d+)')
 	frame, s = tonumber(frame), tonumber(s)

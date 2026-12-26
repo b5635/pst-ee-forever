@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "engine/blood.h"
@@ -36,6 +37,8 @@ constexpr unsigned kQuads = 0x0007, kBlend = 0x0BE2, kVertexShader = 0x8B31, kFr
                    kOne = 1, kFuncAdd = 0x8006, kScissor = 0x0C11, kDepth = 0x0B71, kCull = 0x0B44,
                    kStencil = 0x0B90, kAlphaTest = 0x0BC0, kTexture0 = 0x84C0, kTexture1 = 0x84C1,
                    kTex2D = 0x0DE1;
+
+bool g_on = false;  // [gore] enabled
 
 struct Settings {
   bool custom_blood = true, crits = true;
@@ -240,6 +243,7 @@ void FarBlood(int32_t, net::NetReader& r) {
 // engine/blood.h: every AddBlood. Gushes and the exploding death become our material effect (the engine's
 // BLOOD* animation is swallowed); critical-hit animations stay and get an exaggerated spray on top.
 bool OnBlood(const engine::BloodEvent& e) {
+  if (!g_on) return false;  // switched off: the engine's own blood
   ++g_events;
   const int sev = GushSeverity(e.type);
   if (sev >= 0 && g_set.custom_blood) {
@@ -428,6 +432,7 @@ void DrawGlow() { Draw(Pass::Glow); }
 
 // Once per drawn frame, before the world pass: the presentation clock (capped at 100 ms per frame).
 void PreDraw() {
+  if (!g_on) return;
   engine::ArmWorldComposite();
   const uint64_t area = engine::WorldPassArea();
   const uint64_t now = plat::TickMs();
@@ -524,13 +529,10 @@ void LiveGore(std::string_view id, int v) {
   Log("gore: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
 }
 
-}  // namespace
-
-void InstallGore(const IniMap& ini) {
-  if (!IniBool(ini, "gore.enabled", false)) {
-    Log("gore: disabled in ini");
-    return;
-  }
+// Reads the settings and puts the hooks in (once): at the start, or when the options panel switches it on.
+bool Install(const IniMap& ini) {
+  static bool in = false;
+  if (in) return true;
   g_set.custom_blood = IniBool(ini, "gore.custom_blood", true);
   g_set.crits = IniBool(ini, "gore.crits", true);
   g_set.particle_scale = float(std::max(50, std::min(400, IniInt(ini, "gore.particle_scale", 150)))) / 100.0f;
@@ -548,13 +550,12 @@ void InstallGore(const IniMap& ini) {
   net::On(net::NetMsg::Blood, &FarBlood);
   if (!engine::InstallBloodHook(&OwnBlood)) {
     Log("gore: off, CGameSprite::AddBlood does not match");
-    return;
+    return false;
   }
+  in = true;
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldFloor(&DrawFloor) &&
                     engine::InstallWorldComposite(&DrawAir, 40) && engine::InstallWorldComposite(&DrawGlow, 60);
   if (!draw) Log("gore: draw hooks failed (effects are computed but not drawn)");
-  for (const char* id : {"gore.crits", "gore.drips", "gore.custom_blood", "gore.particle_scale", "gore.linger"})
-    RegisterLive(id, &LiveGore);
   dev::AddLuaFunction("PSTF_GoreState", &LuaState);
   dev::AddLuaFunction("PSTF_GoreHit", &LuaHit);
   dev::AddLuaFunction("PSTF_GoreDrips", &LuaDrips);
@@ -562,6 +563,27 @@ void InstallGore(const IniMap& ini) {
   Log("gore: installed (custom blood %d, crits %d, linger %.0f s, max %zu particles, scale %.2f, drips %d)",
       g_set.custom_blood ? 1 : 0, g_set.crits ? 1 : 0, g_ps.linger, g_ps.max_particles, g_set.particle_scale,
       g_set.drips ? 1 : 0);
+  return true;
+}
+
+void LiveEnabled(std::string_view, int v) {
+  if (v && !Install(ConfigOnDisk())) return LiveFailed();
+  g_on = v != 0;
+  g_ps.Clear();  // off: nothing stays on the floor; on: a clean start
+  g_drips.acc.clear();
+  g_drip_stage.clear();
+  g_last_tick = 0;
+  Log("gore: %s from the options panel", g_on ? "on" : "off");
+}
+
+}  // namespace
+
+void InstallGore(const IniMap& ini) {
+  if (!IniBool(ini, "gore.enabled", false)) Log("gore: disabled in ini");
+  else g_on = Install(ini);
+  RegisterLive("gore.enabled", &LiveEnabled);
+  for (const char* id : {"gore.crits", "gore.drips", "gore.custom_blood", "gore.particle_scale", "gore.linger"})
+    RegisterLive(id, &LiveGore);
 }
 
 }  // namespace pstf::gore

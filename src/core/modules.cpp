@@ -26,6 +26,7 @@
 #include "modules/party/party_module.h"
 #include "modules/smooth/smooth_module.h"
 #include "modules/sound/sound_module.h"
+#include "modules/sound/surround.h"
 #include "modules/statusfx/statusfx_module.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/dev/lua_bridge.h"
@@ -48,6 +49,7 @@ void InstallModules(const IniMap& ini) {
     Log("%s", lang.Line().c_str());
     for (const std::string& n : lang.notes) Log("text: %s", n.c_str());
   }
+  sound::InstallSurround(ini);  // before anything asks OpenAL for a function; changes no engine code
   party::InstallParty(ini);  // first: it rewrites engine code other modules check
   engine::InstallFloaterOwnerFix();  // an engine crash, no switch
   if (IniBool(ini, "voice.examine", false)) {
@@ -67,6 +69,7 @@ void InstallModules(const IniMap& ini) {
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (IniBool(ini, "dev.lua", false) || IniBool(ini, "tbc.enabled", false) ||
       voice::TextVoiceInstalled() || voice::NarrationInstalled() || IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "dialogue.rolls", false) ||
+      IniBool(ini, "dialogue.show_locked", false) ||
       IniBool(ini, "menu.ingame_options", false) || IniBool(ini, "menu.bio_picture", false) || IniBool(ini, "party.enabled", false) ||
       IniBool(ini, "mp.enabled", false)) {
     dev::InstallLuaBridge();
@@ -99,6 +102,7 @@ void InstallModules(const IniMap& ini) {
   menu::InstallMenuTitle(ini);
   menu::InstallRevealButton(ini);
   menu::InstallBioPicture(ini);
+  menu::InstallLevelIcon(ini);  // after tbc and the party bar: they place the portraits
   worldtext::InstallWorldText(ini);
   mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
   chargen::InstallChargen(ini);

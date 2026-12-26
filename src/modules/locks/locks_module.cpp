@@ -100,7 +100,7 @@ void OnLockFail(int32_t from, net::NetReader& r) {
 }
 
 LockStep OnLock(const LockTry& t) {
-  if (!RollsOn()) return LockStep::Vanilla;
+  if (!RollsOn() && !g.have) return LockStep::Vanilla;
   {
     // one line per approach (the engine calls every AI tick while the actor walks up)
     static Key last{-1, -1, -1};
@@ -331,8 +331,18 @@ int __cdecl LuaColors(engine::LuaState* L) {
   return 1;
 }
 
+bool ColorsPart() {  // the engine's outline call and the hint's tick, the first time the colours are on
+  static bool in = false;
+  if (in) return true;
+  if (!engine::InstallContainerOutline(&ContainerColor)) return false;
+  AddTickHandler(&HintTick, "container hint");  // the hint's tick lives with the colours, not with the rolls
+  return in = true;
+}
+
 void LiveColors(std::string_view, int v) {
-  g_colors = v != 0;
+  const bool ok = !v || ColorsPart();
+  g_colors = v && ok;
+  if (!ok) LiveFailed();
   if (!g_colors) g_hint_stale = true;  // a hint up when the colours go off: the next tick clears it
 }
 
@@ -371,6 +381,15 @@ void Tick(uint64_t) {
   }
 }
 
+// Off with a roll on screen: that one is finished, the next lock is the engine's.
+void LiveRolls(std::string_view, int v) {
+  const bool ok = !v || engine::InstallLockHooks(&OnLock);
+  g.on = v && ok;
+  net::SetRule("locks.rolls", g.on ? 1 : 0);
+  Log("locks: rolls = %d from the options panel", v);
+  if (!ok) LiveFailed();
+}
+
 void LiveRetry(std::string_view, int v) {
   g.retry_hours = v;
   net::SetRule("locks.retry_hours", v);
@@ -381,25 +400,25 @@ void LiveRetry(std::string_view, int v) {
 
 void InstallContainerColors(const IniMap& ini) {
   const bool on = IniBool(ini, "locks.container_colors", false);
+  dev::AddLuaFunction("PSTF_ContainerColors", &LuaColors);
+  RegisterLive("locks.container_colors", &LiveColors);
   if (!on) {
     Log("locks: container colours disabled in ini");
     return;
   }
-  if (!engine::InstallContainerOutline(&ContainerColor)) {
+  if (!ColorsPart()) {
     Log("locks: container outline call differs from the manifest; container colours off");
     return;
   }
   g_colors = true;
-  dev::AddLuaFunction("PSTF_ContainerColors", &LuaColors);
-  RegisterLive("locks.container_colors", &LiveColors);
-  AddTickHandler(&HintTick, "container hint");  // the hint's tick lives with the colours, not with the rolls
   Log("locks: container colours on (empty containers outlined grey, 'Empty' hint by the cursor; the ones that hold "
       "something keep the engine's own highlight tint)");
 }
 
 void InstallLockRolls(const IniMap& ini) {
   net::SetRule("locks.rolls", 0);  // until they are in
-  if (!IniBool(ini, "locks.rolls", false)) {
+  const bool on = IniBool(ini, "locks.rolls", false);
+  if (!on && !IniBool(ini, "menu.ingame_options", false)) {  // with the options panel the menus are made ready
     Log("locks: lock rolls disabled in ini");
     return;
   }
@@ -409,7 +428,7 @@ void InstallLockRolls(const IniMap& ini) {
     Log("locks: no roll panel; lock rolls off");
     return;
   }
-  if (!engine::WorldApiAvailable() || !engine::InstallLockHooks(&OnLock)) {
+  if (!engine::WorldApiAvailable() || (on && !engine::InstallLockHooks(&OnLock))) {
     Log("locks: lock functions differ from the manifest; lock rolls off");
     return;
   }
@@ -425,10 +444,11 @@ void InstallLockRolls(const IniMap& ini) {
   AddTickHandler(&Tick, "locks");
   RegisterLive("locks.retry_hours", &LiveRetry);
   net::On(net::NetMsg::LockFail, &OnLockFail);
-  net::SetRule("locks.rolls", 1);
+  net::SetRule("locks.rolls", on ? 1 : 0);
+  RegisterLive("locks.rolls", &LiveRolls);
   net::SetRule("locks.retry_hours", g.retry_hours);
-  g.on = true;
-  Log("locks: installed (sounds %s, retry after %d game hour(s))", g.sounds ? "on" : "off", g.retry_hours);
+  g.on = on;
+  Log("locks: installed, %s (sounds %s, retry after %d game hour(s))", on ? "on" : "off", g.sounds ? "on" : "off", g.retry_hours);
 }
 
 }  // namespace pstf::locks

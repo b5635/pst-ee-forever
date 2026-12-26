@@ -61,6 +61,7 @@ Copy-Item (Join-Path $root 'data\shadowbody\*.DEP') $bodydir -Force  # burning c
 $lightdir = Join-Path $data 'assets\lighting'
 New-Item -ItemType Directory -Force $lightdir | Out-Null
 Copy-Item (Join-Path $root 'data\arealights.tsv') $lightdir -Force  # hand area lights (lighting module)
+Copy-Item (Join-Path $root 'data\nightlamps.tsv'), (Join-Path $root 'data\nightlamps.bin') $lightdir -Force  # torches and fires at night (tools/night_lamps.py)
 if (Test-Path (Join-Path $root 'data\animlights.tsv')) { Copy-Item (Join-Path $root 'data\animlights.tsv') $lightdir -Force }  # area animations that light (lighting module)
 Copy-Item (Join-Path $root 'data\fog.tsv') $lightdir -Force  # haze, ground fog and rain per area (atmosphere module)
 $dice = Join-Path $data 'assets\dice'
@@ -81,6 +82,9 @@ Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main me
 $ctn = Join-Path $data 'assets\containers'
 New-Item -ItemType Directory -Force $ctn | Out-Null
 Copy-Item (Join-Path $root 'data\containers\*') $ctn -Force  # CONTAINR.2DA: an override folder only while [sound] container_sounds=1 (tools/container_sounds.py)
+$oal = Join-Path $data 'openal'  # OpenAL Soft ([sound] surround; third_party/openal-soft)
+New-Item -ItemType Directory -Force $oal | Out-Null
+Copy-Item (Join-Path $root 'third_party\openal-soft\*') $oal -Force
 $ui = Join-Path $data 'assets\ui'
 New-Item -ItemType Directory -Force $ui | Out-Null
 Copy-Item (Join-Path $root 'data\ui\*') $ui -Force  # the in-game options window's art, cut from the game's own UI (tools/make_options_ui.py)

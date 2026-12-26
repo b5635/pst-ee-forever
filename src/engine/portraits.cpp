@@ -94,6 +94,7 @@ const sym::Symbol* Find(uint32_t rva) {
 }  // namespace
 
 bool InstallFaceTween() {
+  if (g_stats.installed) return true;
   const sym::Symbol* demand = Find(sym::kRvaCResDemand);
   const sym::Symbol* render = Find(sym::kRvaRenderPortraitPst);
   if (!demand || !render || !CheckSymbol(*demand) || !CheckSymbol(*render)) {

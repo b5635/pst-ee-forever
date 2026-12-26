@@ -88,6 +88,7 @@ SameSoundStats g_same;
 int g_same_logs = 40;
 
 sound::SoundLedger g_ledger;
+void (*g_on_start)(uint64_t imp) = nullptr;
 
 bool StillOurs(const sound::Voice& v) { return AlApi().is_source(v.source) && SourcePlaysOurs({v.source, v.buffer}); }
 
@@ -95,6 +96,7 @@ void __fastcall AddSoundDetour(void* mixer, void* snd) {
   const uint64_t s = reinterpret_cast<uint64_t>(snd);
   const uint64_t imp = PlausiblePtr(s) ? *reinterpret_cast<const uint64_t*>(s + kSoundImp) : 0;
   if (PlausiblePtr(imp)) {
+    if (g_on_start) g_on_start(imp);
     sound::Voice v;
     std::memcpy(v.sound.res.data(), reinterpret_cast<const void*>(imp + kImpResRef), v.sound.res.size());
     v.sound.looping = *reinterpret_cast<const int*>(imp + sym::kOffSoundImpLooping) != 0;
@@ -121,6 +123,8 @@ void __fastcall AddSoundDetour(void* mixer, void* snd) {
 }
 
 }  // namespace
+
+void SetSoundStart(void (*fn)(uint64_t)) { g_on_start = fn; }
 
 bool InstallSameSoundCut() {
   if (g_same.installed) return true;

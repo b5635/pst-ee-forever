@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 
+#include "core/options_catalog.h"
 #include "core/presets.h"
 #include "core/text_en.h"
 #include "modules/options/ui_atlas.h"
@@ -348,7 +349,7 @@ Frame View::Build(const Input& in, const Values& v) {
   {  // the icon sits on the plaque's round left end like a boss (same centre), the title centred on the plate
     const float d = band.h + 6, cx = band.x + band.h / 2, cy = band.y + band.h / 2;
     f.shapes.push_back(Icon("appicon", {std::floor(cx - d / 2), std::floor(cy - d / 2), d, d}));
-    text('H', {band.x + band.h + 14, cy - 16, 420, 32}, kGold, Tx(T::panel_title));
+    text('H', {band.x + band.h + 14, cy - 16, 640, 32}, kGold, Tx(T::panel_title));
   }
   int pending = 0;
   std::set<std::string> counted;
@@ -516,7 +517,7 @@ Frame View::Build(const Input& in, const Values& v) {
           f.shapes.push_back(Icon(hov ? "knob1" : "knob0", {kx - 13, r.y + 2, 26, r.h - 4}));
           if (off) f.shapes.back().tint = Grey(0.4f);
           text('R', {track.Right() + 6, r.y, r.Right() - track.Right() - 14, r.h}, off ? kOffText : (dragging ? kIvory : kGold),
-               FormatValue(val, o.unit));
+               OptionValueName(o.id, val).empty() ? FormatValue(val, o.unit) : OptionValueName(o.id, val));
           if (!off) hit(id, {track.x - 4, r.y, track.w + 8, r.h});
         }
         y += row.h + 2;
@@ -584,8 +585,8 @@ Frame View::Build(const Input& in, const Values& v) {
       y += 22;
     }
     if (!v.need_met(feat.need)) {
-      text('L', {right.x + 4, y, right.w - 8, 36}, kOrange, NeedNote(feat.need));
-      y += 40;
+      text('L', {right.x + 4, y, right.w - 8, 54}, kOrange, NeedNote(feat.need));
+      y += 58;
     }
     const Rect details{right.x, y, right.w, right.Bottom() - y};
     // the bezel is a hollow frame: stone under it

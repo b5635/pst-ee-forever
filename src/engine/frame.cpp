@@ -525,6 +525,8 @@ uint32_t DisplayHz() {
   return hz > 1 ? hz : 60;
 }
 
+int g_fx_sites = 0;
+
 // Shake and menu fade at tick rate: optional, each call site on its own.
 void InstallScreenFx() {
   const struct {
@@ -536,7 +538,7 @@ void InstallScreenFx() {
                {sym::kRvaDrawTopCall, reinterpret_cast<void*>(&DrawTopDetour), sym::kVaDrawTop, "menu fade"}};
   g_shake = reinterpret_cast<ShakeFn>(sym::kVaShakeDisplace);
   g_draw_top = reinterpret_cast<DrawTopFn>(sym::kVaDrawTop);
-  int n = 0;
+  int& n = g_fx_sites;
   for (const auto& s : sites) {
     const sym::Symbol* m = Find(s.rva);
     if (!m || !CheckSymbol(*m) || RedirectCall(*m, s.to) != s.want) {
@@ -545,7 +547,6 @@ void InstallScreenFx() {
     }
     ++n;
   }
-  g_fx_on = n > 0;
   const sym::Symbol* bolt = Find(sym::kRvaDeathBoltRender);
   const sym::Symbol* off = Find(sym::kRvaDeathBoltFlashOff);
   if (n && bolt && off && CheckSymbol(*off))
@@ -575,10 +576,11 @@ void InstallLockFollow() {
     return;
   }
   g_scroll_dest = reinterpret_cast<ScrollDestFn>(dest);
-  g_lock_on = true;
 }
 
-bool Install(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
+bool g_installed = false;
+
+bool Install() {
   const uint32_t need[] = {sym::kRvaDelayCall, sym::kRvaGameSyncCall, sym::kRvaFpsRead,
                            sym::kRvaSpriteRender, sym::kRvaHealthBarRender, sym::kRvaMarkersRender,
                            sym::kRvaTemporalRender, sym::kRvaWalkStepXRead, sym::kRvaWalkAccXRead,
@@ -633,32 +635,78 @@ bool Install(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
     return false;
   }
 
-  // frame_rate 0 = the display's refresh rate; never below the tick rate (one iteration per tick at
-  // least, or the world would fall behind).
+  g_installed = true;
+  return true;
+}
+
+// frame_rate 0 = the display's refresh rate; never below the tick rate (one iteration per tick at
+// least, or the world would fall behind).
+uint32_t SetRate(uint32_t frame_fps) {
   uint32_t hz = frame_fps ? frame_fps : DisplayHz();
   if (hz > 240) hz = 240;
   if (hz < 10) hz = 10;
-  const int fps = EngineFps();
   g_frame_ms = 1000.0 / double(hz);
   g_next_ms = 0.0;
+  return hz;
+}
+
+}  // namespace
+
+void SetScreenFxOn(bool on) {
+  static bool tried = false;
+  if (on && !tried) tried = true, InstallScreenFx();
+  g_fx_on = on && g_fx_sites > 0;
+}
+
+void SetLockFollow(bool on) {
+  static bool tried = false;
+  if (on && !tried) tried = true, InstallLockFollow();
+  g_lock_on = on && g_scroll_dest;
+}
+
+namespace {
+
+void Start(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
+  const uint32_t hz = SetRate(frame_fps);
   // A high-resolution timer waits to within ~0.5 ms without a busy loop; else short SDL_Delay waits
   // need the 1 ms system timer, or every wait rounds up to 15.6 ms and the tick rate drifts down.
   g_timer = plat::PreciseWaits();
+  // From here on the pacer decides which iteration is a tick; what was seen before a switch off is no track.
+  g_pacer = {};
+  g_tick_frame = true;
+  if (++g_serial == 0) ++g_serial;
   g_on = true;
-  if (lock_follow) InstallLockFollow();
-  if (screen_fx) InstallScreenFx();
+  SetLockFollow(lock_follow);
+  SetScreenFxOn(screen_fx);
   Log("smooth: interpolation installed, %.2f ms iterations (~%u draws/s), EE tick %.2f ms = %d ticks/s, "
       "%s timer, lock camera %s",
-      g_frame_ms, hz, TickMsExact(), fps, g_timer ? "high-resolution" : "sleep",
+      g_frame_ms, hz, TickMsExact(), EngineFps(), g_timer ? "high-resolution" : "sleep",
       g_lock_on ? "follows the shown position" : "engine");
-  return true;
 }
 
 }  // namespace
 
 bool InstallFrameInterpolation(uint32_t frame_fps, bool lock_follow, bool screen_fx) {
   if (g_on) return true;
-  return Install(frame_fps, lock_follow, screen_fx);
+  if (!g_installed) {
+    static bool failed = false;  // half in: the detours pass through, a second try would find our own bytes
+    if (failed || !Install()) return !(failed = true);
+  }
+  Start(frame_fps, lock_follow, screen_fx);
+  return true;
+}
+
+void StopFrameInterpolation() {
+  if (!g_on) return;
+  g_on = false;
+  g_tick_frame = true;
+  Log("smooth: interpolation off, one draw per world tick as the engine does it");
+}
+
+void SetFrameRate(uint32_t frame_fps) {
+  if (!g_on) return;
+  const uint32_t hz = SetRate(frame_fps);
+  Log("smooth: %.2f ms iterations (~%u draws/s)", g_frame_ms, hz);
 }
 
 ScreenFxStats ScreenFxState() {
@@ -666,7 +714,6 @@ ScreenFxStats ScreenFxState() {
   s.on = g_fx_on;
   return s;
 }
-void SetScreenFxOn(bool on) { g_fx_on = on && g_shake; }
 
 int32_t RenderingSprite(bool* known) {
   *known = g_sprite_render != 0;

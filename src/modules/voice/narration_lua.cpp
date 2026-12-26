@@ -76,6 +76,13 @@ function pstfNqScreenHeld()
 	return false
 end
 
+-- switched on or off in the options panel: the panel closed, the bestiary as it is now the new baseline
+function pstfNqRestart()
+	pstfNq.beast, pstfNq.loading, pstfNq.ticks, pstfNq.scanAt = nil, nil, nil, nil
+	pstfNqS.cur = false
+	if Infinity_IsMenuOnStack('PSTF_NARR') then Infinity_PopMenu('PSTF_NARR') end
+end
+
 function pstfNqTick()
 	pstfNqHook()
 	local held = pstfNqScreenHeld()

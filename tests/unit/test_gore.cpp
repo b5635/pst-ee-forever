@@ -6,6 +6,7 @@
 #include <string>
 
 #include "mini_test.h"
+#include "modules/chargen/chargen_body.h"
 #include "modules/gore/gore_logic.h"
 
 using namespace pstf::gore;
@@ -37,7 +38,8 @@ TEST_CASE("gore: materials from RESDATA armor and hitmat.2da rows") {
   CHECK(t.Of(59) == Material::Bone);         // skeleton priest: armor 0 but bone
   CHECK(t.Of(71) == Material::Hollow);       // Vhailor only sparks
   CHECK(t.Of(558) == Material::Armored);     // EE id past 255: its own row, not Morte's (558 & 0xFF = 46)
-  CHECK(t.Of(0x7F2E) == Material::Bone);     // unknown full id: low byte 0x2E = 46
+  CHECK(t.Of(0xF02E) == Material::Bone);     // the game's ids are 0xF000 + n: 0x2E = 46
+  CHECK(t.Of(0x7F2E) == Material::Flesh);    // nobody's, and not by its low byte
   CHECK(t.Of(999) == Material::Flesh);
   CHECK(!ParseHitmat("not a table", &t));
   Material m;
@@ -92,7 +94,10 @@ TEST_CASE("gore: the shipped tables: what is not alive does not bleed") {
   CHECK(t.Of(0xF001) == Material::Flesh);  // the Advocate himself
   CHECK(t.Of(0xF100) == Material::Bone);   // the Pillar of Skulls; its low byte is the abishai's
   CHECK(t.Of(0xF000) == Material::Flesh);
-  CHECK(t.Of(558) == Material::ArmoredBone);  // the large armored skeleton, as 58
+  CHECK(t.Of(558) == Material::ArmoredBone && t.Of(0xF22E) == Material::ArmoredBone);  // the large armored skeleton, as 58
+  // Blizzard in Baator's bodies share low bytes with drones, Deionarra and a stone ghoul; its two modrons are metal
+  for (int id : {0xF110, 0xF111, 0xF112, 0xF11B, 0xF10E, 0xF124}) CHECK(t.Of(id) == Material::Flesh);
+  for (int id : {0xF118, 0xF127}) CHECK(t.Of(id) == Material::Metal);
   CHECK(t.Of(0xF01B) == Material::Stone && t.Of(0xF05F) == Material::Stone);
   CHECK(t.Of(0xF02D) == Material::Metal && t.Of(0xF034) == Material::Metal);
   CHECK(t.Of(0xF009) == Material::Armored && t.Of(0xF057) == Material::Armored);  // people in armor still bleed
@@ -222,4 +227,19 @@ TEST_CASE("gore: particles and flashes carry their owner (the occlusion anchor, 
   drip.Drip(10, 20, 40, 0x1234);
   drip.Drip(10, 20, 40);
   CHECK(drip.p.size() == 2 && drip.p[0].owner == 0x1234 && drip.p[1].owner == -1);
+}
+
+TEST_CASE("gore: the heroes a player makes bleed with every weapon") {
+  const std::string root = PSTF_SOURCE_DIR;
+  const auto read = [&](const char* name) {
+    std::ifstream f(root + "/data/" + name);
+    return std::string(std::istreambuf_iterator<char>(f), {});
+  };
+  MaterialTable t;
+  CHECK(ParseHitmat(read("hitmat.2da"), &t));
+  ParseArmorList(read("hitarmor.tsv"), &t);
+  for (const auto& h : pstf::chargen::kHeroes)
+    for (int i = 0; i < pstf::chargen::kBodies; ++i) CHECK_MSG(t.Of(0xF000 + h.first + i) == Material::Flesh, h.id);
+  CHECK(t.Of(0xF010) == Material::Metal);  // the drone and Nordom keep their sparks
+  CHECK(t.Of(0xF034) == Material::Metal);
 }

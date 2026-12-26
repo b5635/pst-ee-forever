@@ -11,10 +11,12 @@
 #include "core/tick.h"
 #include "engine/lua.h"
 #include "engine/sound.h"
+#include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/sound/cast_chants.h"
 #include "modules/sound/container_sounds.h"
 #include "modules/sound/sound_logic.h"
+#include "modules/sound/sound_space.h"
 
 namespace pstf::sound {
 namespace {
@@ -45,15 +47,27 @@ int __cdecl LuaSoundVoices(engine::LuaState* L) {
   return 4;
 }
 
-// Probe: PSTF_PlaySound(resref, channel) -> length in ms, 0 = it did not play (no such WAV, or no voice free).
+// Probe: PSTF_PlaySound(resref, channel[, creature, x, y]) -> length in ms, 0 = it did not play (no such WAV, or no voice
+// free). With a creature: at point x, y of the area it is in, as the engine plays a creature's sound.
 int __cdecl LuaPlaySound(engine::LuaState* L) {
   const std::string res = engine::LuaStringArg(L, 1);
-  engine::LuaPushNumber(L, engine::PlaySoundFile(res.c_str(), static_cast<int>(engine::LuaNumberArg(L, 2, 0))));
+  const int channel = static_cast<int>(engine::LuaNumberArg(L, 2, 0));
+  engine::SpriteInfo s;
+  uint32_t ms = 0;
+  if (engine::LuaTop(L) < 5) {
+    ms = engine::PlaySoundFile(res.c_str(), channel);
+  } else if (engine::GetSprite(static_cast<int32_t>(engine::LuaNumberArg(L, 3, -1)), &s)) {
+    const int xyz[3] = {static_cast<int>(engine::LuaNumberArg(L, 4, 0)), static_cast<int>(engine::LuaNumberArg(L, 5, 0)), 0};
+    ms = engine::PlaySoundFileAt(res.c_str(), channel, s.area, xyz, nullptr);
+  }
+  engine::LuaPushNumber(L, ms);
   return 1;
 }
 
 void LiveSameSound(std::string_view id, int v) {
-  engine::SetSameSoundCut(v != 0);
+  const bool ok = !v || engine::InstallSameSoundCut();
+  engine::SetSameSoundCut(v && ok);
+  if (!ok) LiveFailed();
   Log("sound: %.*s = %d", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -137,18 +151,19 @@ void InstallSound(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundRestart", &LuaSoundRestart);
   dev::AddLuaFunction("PSTF_SameSound", &LuaSameSound);
   dev::AddLuaFunction("PSTF_SoundCopies", &LuaSoundCopies);
+  engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 3));
+  RegisterLive("sound.same_sound_once", &LiveSameSound);
+  RegisterLive("sound.same_sound_copies", &LiveSameCopies);
   if (IniInt(ini, "sound.same_sound_once", 1) == 0) {
     Log("sound: same_sound_once 0, copies of one sound play over each other");
   } else if (engine::InstallSameSoundCut()) {
     engine::SetSameSoundCut(true);
-    engine::SetSameSoundCopies(IniInt(ini, "sound.same_sound_copies", 3));
-    RegisterLive("sound.same_sound_once", &LiveSameSound);
-    RegisterLive("sound.same_sound_copies", &LiveSameCopies);
     Log("sound: a sound that starts again cuts its earlier copy once %d copies play (same_sound_once, "
         "same_sound_copies=%d)", engine::SameSoundState().copies, IniInt(ini, "sound.same_sound_copies", 3));
   } else {
     Log("sound: AddSound differs from the manifest or OpenAL is missing; same_sound_once off");
   }
+  InstallSoundSpace(ini);  // after the listener guard and the AddSound hook: it hooks what they check and builds on them
   const int asked = IniInt(ini, "sound.max_voices", 0);
   const int n = VoiceLimit(asked);
   if (n == 0) {

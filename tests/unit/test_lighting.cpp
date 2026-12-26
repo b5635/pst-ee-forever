@@ -466,7 +466,8 @@ TEST_CASE("lighting: creature lights (anim:N, Ignus = RESDATA [36]) are fixed to
                                  "anim:70000 1 1 1 1 1 fire\n????IGYB 1 1 1 100 10 fire\n");
   CHECK(t.size() == 2 && t[0].anim == 36 && t[0].pattern[0] == 0 && t[1].anim == -1);
   CHECK(FindHandLight(t, "CSTDIGYB") == &t[1]);  // anim rows never match a BAM
-  CHECK(FindCreatureLight(t, 36) == &t[0] && FindCreatureLight(t, 0x1024) == &t[0]);  // exact, then the low byte
+  CHECK(FindCreatureLight(t, 36) == &t[0] && FindCreatureLight(t, 0xF024) == &t[0]);  // the section, or the id 0xF000 + it
+  CHECK(!FindCreatureLight(t, 0xF124) && !FindCreatureLight(t, 0x1024));  // another mod's creature is not Ignus
   CHECK(!FindCreatureLight(t, 37) && !FindCreatureLight(t, -1));
   // Same light whatever the time: steady, at the feet, owned.
   const BakedLight a = CreatureLightAt(t[0], 500, 700, 0.0, 1.5f), b = CreatureLightAt(t[0], 500, 700, 12345.0, 1.5f);
@@ -922,6 +923,30 @@ TEST_CASE("lighting: hand area lights (arealights.tsv)") {
   CHECK(out[1].kind == Kind::Fire && out[1].casts_shadow && Near(out[1].strength, 0.8));
   CHECK(Near(out[2].radius, 600) && out[2].r == 1.0f && out[2].b == 0.0f && !out[2].casts_shadow);  // clamps
   CHECK(AddAreaLights(t, "AR0106", &out) == 0 && out.size() == 3);
+  // The last field: a lamp that burns only in the dark. Without it a light is the same all day.
+  const auto n = ParseAreaLights("AR0400 1 2 3 40 1 1 1 1 fire 1 night\nAR0400 1 2 3 40 1 1 1 1 fire 1\n");
+  CHECK(n.size() == 2 && n[0].light.night && !n[1].light.night && !out[1].night);
+  CHECK(NightLamp(n[0].light, 0.0f) == 0.0f && Near(NightLamp(n[0].light, 0.4f), 0.4) && NightLamp(n[0].light, 2.0f) == 1.0f);
+  CHECK(NightLamp(n[1].light, 0.0f) == 1.0f && NightLamp(n[1].light, 1.0f) == 1.0f);
+}
+
+TEST_CASE("lighting: torches and fires of the night (nightlamps.tsv)") {
+  const auto t = ParseLampProps("# c\nar0400 torch 100 200 60 1 240 0.9\nAR0400 fire 300 400 20 1.5 9999 2 # bowl\nAR0400 lamp 1 1 1 1 1 1\n"
+                                "AR0400 fire 1 1 1 0 100 1\nAR0400 fire 1 1\nAR0500 fire 5 6 7 1 100 1\n");
+  CHECK(t.size() == 3);
+  std::vector<BakedLight> lights(1);
+  const auto a = AddLampProps(t, "ar0400", &lights);
+  CHECK(a.size() == 2 && lights.size() == 3);
+  CHECK(a[0].post && !a[1].post && a[0].x == 100 && a[0].y == 200 && a[0].z == 60);
+  CHECK(lights[1].night && lights[1].kind == Kind::Fire && lights[1].y == 208 && lights[1].z == 76 && lights[1].radius == 240);
+  CHECK(lights[2].radius == 600 && lights[2].strength == 1.0f && lights[2].z == 44);
+  // the last column brings the light alone forward and up, the flames stay
+  const auto up = ParseLampProps("AR0400 fire 300 400 20 1 300 1 60\n");
+  CHECK(up.size() == 1 && up[0].z == 20 && up[0].light.z == 96 && up[0].y == 400 && up[0].light.y == 468);
+  CHECK(LampFrame(0, 0, 32) == 0 && LampFrame(0, 50, 32) == 1 && LampFrame(1, 0, 32) == 11 && LampFrame(0, 1600, 32) == 0);
+  // torch_art: 0 follows the floor, 1 and 2 are fixed.
+  CHECK(LampsOriginal(0, false) && !LampsOriginal(0, true));
+  CHECK(LampsOriginal(1, true) && LampsOriginal(1, false) && !LampsOriginal(2, true) && !LampsOriginal(2, false));
 }
 
 #include <fstream>
@@ -1055,4 +1080,14 @@ TEST_CASE("lighting: the shaders' self-lit flag literals match kSelfLitG") {
   CHECK(s.find("ecs.a > 0.002 && sg >= 0.0 && sg < 2047.5 ? 0.0 : 1.0") != std::string::npos);  // the bloom gate
   CHECK(s.find("gl.Uniform1i(g_pu.info, 6)") != std::string::npos);      // ... reads this frame's info buffer
   CHECK(s.find("GetIntegerv(0x8CA9") == std::string::npos);              // 0x8CA9 is a bind target, not a query
+}
+
+TEST_CASE("lighting: an area we have nothing for keeps its painted brightness") {
+  AreaScene s;
+  CHECK(Ambient(0x01, 1.0f, &s, true).g < 0.9f);
+  s.known = false;
+  for (int type : {0x01, 0x20, 0x00}) {
+    const Rgb a = Ambient(uint16_t(type), 1.0f, &s, true);
+    CHECK(a.r == 1 && a.g == 1 && a.b == 1);
+  }
 }

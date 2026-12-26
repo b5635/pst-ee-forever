@@ -33,7 +33,7 @@ std::string LabelItem(char g, int i) {
 
 const char kLua[] = R"LUA(
 pstfOptButtonText = pstfTx('panel.button')
-if uiStrings then uiStrings.PSTF_OPTIONS_BUTTON = 'PST Forever' end
+if uiStrings then uiStrings.PSTF_OPTIONS_BUTTON = 'Planescape: Torment Forever' end
 pstfO = pstfO or { t = {}, e = {}, c = {} }
 function pstfOOpen()
 	pstfO = { t = {}, e = {}, c = {} }

@@ -15,6 +15,7 @@ extern "C" {
 #include "lualib.h"
 }
 #include "mini_test.h"
+#include "modules/menu/level_icon.h"
 #include "modules/menu/reveal_menu.h"
 #include "modules/mp/lobby_rows.h"
 #include "modules/party/pick_party.h"
@@ -192,6 +193,71 @@ void Walk(bool classic) {
 TEST_CASE("big layout: BG3 bar, portrait column, status icons, plaque, magnifier, formations and Quickloot bars keep clear") { Walk(false); }
 TEST_CASE("big layout: classic bar, portraits, status icons, plaque, magnifier, formations and Quickloot bars keep clear") { Walk(true); }
 
+TEST_CASE("big layout: the level-up icon in the health bar, in the portrait's corner, or where another mod puts it") {
+  auto swap = [](std::string t, const std::string& a, const std::string& b) {
+    for (size_t at = t.find(a); at != std::string::npos; at = t.find(a, at + b.size())) t.replace(at, a.size(), b);
+    return t;
+  };
+  std::string bar = Bar();
+  for (int q = 0; q < 5; ++q)
+    bar.insert(bar.rfind("}\n"), "\tbutton\n\t{\n\t\tarea 110 0 45 85\n\t\tbam \"TACTBUTT\"\n\t\tsequence " + std::to_string(q) + "\n\t}\n");
+  // Argent77's Level-Up Icon Tweaks: both of its components
+  const std::string a7 = swap(swap(bar, " 67 10 10\n", " 5 10 10\n"), "enabled \"Infinity_CanLevelUp", "enabled \"isLevelUpIconEnabled() and Infinity_CanLevelUp");
+  // which part of member p the icon lies in, and its distance from the portrait's right and top edge
+  const char* kWhere = R"LUA(
+function where(pre, p, face)
+	local l = AREA[pre .. 'Lvl' .. p]
+	local function inside(b) return l[1] >= b[1] and l[2] >= b[2] and l[1] + l[3] <= b[1] + b[3] and l[2] + l[4] <= b[2] + b[4] end
+	local f, h = face or AREA[pre .. 'Pic' .. p], face and {342 + p * 85, 64, 78, 16} or AREA[pre .. 'Hp' .. p]
+	if inside(f) then
+		local right, top = f[1] + f[3] - l[1] - l[3], l[2] - f[2]
+		return right <= 2 and top <= 2 and 'corner' or 'face ' .. right .. ' ' .. top
+	end
+	return inside(h) and 'bar' or 'outside'
+end)LUA";
+  for (const bool mod : {false, true}) {
+    const std::string& ui = mod ? a7 : bar;
+    const std::string off = mod ? "corner" : "bar";
+    for (int kind = 0; kind < 3; ++kind) {  // the left column, the classic bar with the big party, the game's own bar
+      std::string why;
+      bool ok = false;
+      const std::string laid = kind == 0 ? tbc::Bg3Layout(ui, &why, 9) : kind == 1 ? tbc::ClassicBarBig(ui, &why) : ui;
+      const std::string out = menu::AddLevelIcon(laid, &ok, &why);
+      CHECK_MSG(ok, why.c_str());
+      if (kind < 2) CHECK(out == laid);
+      if (mod) CHECK(out.find("isLevelUpIconEnabled() and Infinity_CanLevelUp(5)") != std::string::npos);
+      State s;
+      s.Do(Chunks(out));
+      s.Do("PSTF_PARTY_MAX = 9");
+      s.Do(kWhere);
+      const std::string fit = kind == 0 ? "pstfPortLayout() " : kind == 1 ? "pstfBarFit() " : "pstfLvlFit() ";
+      for (const Screen sc : kScreens)
+        for (const int party : {6, 8, 9}) {
+          if (kind == 2 && party > 6) continue;
+          for (int p = 0; p < party; ++p) {
+            const std::string n = std::to_string(p), set = "SW, SH, PARTY = " + std::to_string(sc.w) + ", " + std::to_string(sc.h) + ", " + std::to_string(party) + " ";
+            const std::string look = fit + (kind == 2 ? "return where('pstf', " + n + ", {344 + 85 * " + n + ", 4, 74, 58})"
+                                                      : "return where('" + std::string(kind == 0 ? "pstfPort" : "pstfClassic") + "', " + n + ")");
+            // off, on, off again: the switch works while the game runs
+            const std::string was = s.Do(set + "PSTF_LVLTOP = nil " + look), on = s.Do("PSTF_LVLTOP = 1 " + look), back = s.Do("PSTF_LVLTOP = 0 " + look);
+            const std::string at = std::to_string(kind) + (mod ? " A7 " : " ") + set + "member " + n + ": " + was + ", " + on + ", " + back;
+            CHECK_MSG(was == off && on == "corner" && back == off, at.c_str());
+          }
+        }
+      if (kind == 1) {  // six places: the engine's own areas
+        const std::string get = "pstfBarFit() return table.concat(AREA.pstfClassicLvl5, ' ')";
+        CHECK(s.Do("LIMIT, PARTY, PSTF_LVLTOP = 6, 6, 0 " + get) == (mod ? "832 5 10 10" : "832 67 10 10"));
+        CHECK(s.Do("PSTF_LVLTOP = 1 " + get) == "832 5 10 10");
+      }
+    }
+  }
+  // not the bar we know: untouched
+  bool ok = true;
+  std::string why;
+  const std::string odd = "menu\n{\n\tname \"WORLD_ACTIONBAR_LEFT\"\n\tbutton\n\t{\n\t\tarea 1 1 1 1\n\t\tenabled \"Infinity_CanLevelUp(0)\"\n\t}\n}\n";
+  CHECK(menu::AddLevelIcon(odd, &ok, &why) == odd && !ok);
+}
+
 TEST_CASE("big layout: six places while the party takes only six") {
   std::string why;
   State s;
@@ -315,7 +381,7 @@ TEST_CASE("big layout: nine faces fit in a save row") {
 TEST_CASE("big layout: the hotbar's keys and the time on the mode plaque") {
   State s;
   s.Do(R"LUA(
-function pstfTx(k, a) return k == 'key.ctrl' and 'Ctrl+' .. a or k end
+function pstfTx(k, a) return k == 'key.ctrl' and 'Ctrl+' .. a or k == 'key.ctrl_short' and 'C-' .. a or k end
 BOUND, MODS, NOTE = {}, {0, 0, 0}, ''
 function PSTF_BarKeyFree(f, c) return BOUND[(c == 1 and 'C' or '') .. f] and 0 or 1 end
 function PSTF_KeyMods() return MODS[1], MODS[2], MODS[3] end
@@ -345,6 +411,13 @@ function pstfBarRClick(k) CLICK = 'R' .. k end
   CHECK(s.Do("return pstfBarTip(6)") == "Item 1");
   CHECK(s.Do("return tostring(pstfBarKeyOn(6))") == "false");
   CHECK(s.Do("pstfBar[7].tip = 'Q : Item 2' return pstfBarTip(7)") == "F7 : Q : Item 2");
+  // [tbc] bar_keys: the same key in the button's corner; none for a bound key, an empty place, or while the engine's popup has the keys
+  CHECK(s.Do("return pstfBarKeyTag(1) .. ' ' .. pstfBarKeyTag(12) .. ' ' .. pstfBarKeyTag(13)") == "F1 F12 C-F1");
+  CHECK(s.Do("return tostring(pstfBarKeyTagOn(5)) .. tostring(pstfBarKeyTagOn(6)) .. tostring(pstfBarKeyTagOn(13)) .. tostring(pstfBarKeyTagOn(15))") ==
+        "truefalsetruefalse");
+  CHECK(s.Do("OPEN = {WORLD_CONTEXT_BAR = true} local r = tostring(pstfBarKeyTagOn(5)) OPEN = {} return r") == "false");
+  CHECK(s.Do("pstfBarKeyTags = false local r = tostring(pstfBarKeyTagOn(5)) pstfBarKeyTags = true return r") == "false");
+  CHECK(tbc::BuildHudMenu(true, 6, "Home", false).find("pstfBarKeyTags = false") != std::string::npos);
   // Hotkeys On Tooltips off: names only
   CHECK(s.Do("pstfBarHot = false local t = pstfBarTip(2) pstfBarHot = true return t") == "Weapon 1");
   // presses: plain, Ctrl = the 13th on, Shift = the description, Alt (Alt+F4) never

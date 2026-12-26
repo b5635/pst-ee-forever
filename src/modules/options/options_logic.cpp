@@ -127,8 +127,8 @@ std::string AddEscButton(const std::string& ui) {
       "\t\tsequence 0\n"
       "\t\ttext lua \"pstfOptButtonText\"\n"
       "\t\ttext style \"button\"\n"
-      "\t\ttext point 16\n"
-      "\t\tpad 16 16 16 16\n"
+      "\t\ttext point 12\n"
+      "\t\tpad 8 8 8 8\n"
       "\t\tsound \"\"\n"  // the window clicks as it opens: the button's own click would double it
       "\t\taction \"Infinity_PushMenu('PSTF_OPTIONS')\"\n"
       "\t}";

@@ -53,6 +53,8 @@ bool PatchCode(const sym::Symbol& s, const uint8_t* bytes, size_t n) {
   return WriteCode(Va(s.rva), bytes, n);
 }
 
+bool RestoreCode(const sym::Symbol& s, size_t n) { return n <= s.len && WriteCode(Va(s.rva), s.bytes, n); }
+
 uint64_t InlineHook(const sym::Symbol& prologue, size_t copy_len, void* detour) {
 #ifdef PSTF_LINUX_GAME
   copy_len = prologue.hook_len;  // the caller's length counts Torment.exe's instructions

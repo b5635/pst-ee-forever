@@ -14,9 +14,9 @@
 
 // ---- preset
 @preset.head = ~预设~
-@preset.intro = ~选一个起点。它会一次设好 PST Forever 的所有选项，之后仍可逐项修改。~
+@preset.intro = ~选一个起点。它会一次设好 Planescape: Torment Forever 的所有选项，之后仍可逐项修改。~
 @preset.vanilla = ~原版~
-@preset.vanilla_text = ~关闭 PST Forever 的所有功能：游戏发售时的样子。~
+@preset.vanilla_text = ~关闭 Planescape: Torment Forever 的所有功能：游戏发售时的样子。~
 @preset.graphics = ~原版加增强画面~
 @preset.graphics_text = ~高清画面、光照、流畅动作和特效，加上新的音效和语音。界面、文字、战斗和规则保持游戏原样。~
 @preset.recommended = ~推荐~
@@ -28,7 +28,7 @@
 @preset.on = ~开启~
 @preset.off = ~关闭~
 @preset.kept = ~始终保持不变~
-@preset.kept_text = ~测试开关、按键、内存和读取设置、模组语言、对游戏自身崩溃的修复，以及 PST Forever 按钮（这样你还能回到这里）。~
+@preset.kept_text = ~测试开关、按键、内存和读取设置、模组语言、对游戏自身崩溃的修复，以及 Planescape: Torment Forever 按钮（这样你还能回到这里）。~
 @preset.after = ~之后每个选项仍可逐项修改。有些要到下次启动游戏才生效。~
 @preset.g_graphics = ~高清画面、光照和阴影、流畅动作、血迹、状态和法术特效~
 @preset.g_sound = ~新的音效和语音：查看配音、朗读日志和图鉴、施法吟唱、容器音效、更多同时播放的声音~
@@ -38,12 +38,12 @@
 
 // ---- panel
 @panel.your_display = ~你的显示器~
-@panel.title = ~PST FOREVER~
+@panel.title = ~PLANESCAPE: TORMENT FOREVER~
 @panel.pending_one = ~有 1 项更改等待重启游戏~
 @panel.pending_many = ~有 {0} 项更改等待重启游戏~
 @panel.needs_download = ~需要下载~
 @panel.restart_to_apply = ~重启游戏后生效~
-@panel.with_mod = ~使用 PST Forever~
+@panel.with_mod = ~使用 Planescape: Torment Forever~
 @panel.before = ~原版~
 @panel.no_preview = ~未安装预览文件~
 @panel.loading_preview = ~正在加载预览……~
@@ -54,7 +54,22 @@
 @panel.reset = ~重置本页~
 @panel.done = ~完成~
 @panel.star_note = ~* 重启游戏后生效~
-@panel.button = ~PST Forever~
+@panel.button = ~Planescape: Torment Forever~
+
+// ---- value
+@value.speakers_auto = ~自动~
+@value.speakers_headphones = ~耳机~
+@value.speakers_stereo = ~立体声~
+@value.speakers_quad = ~4.0~
+@value.speakers_51 = ~5.1~
+@value.speakers_61 = ~6.1~
+@value.speakers_71 = ~7.1~
+@value.torch_auto = ~自动~
+@value.torch_original = ~原版~
+@value.torch_hd = ~HD~
+
+// ---- sound
+@sound.speakers_refused = ~你选择了{0}，但声音设备正在以{1}播放。请在系统的声音设置里更改扬声器配置，然后重新选择。~
 
 // ---- change
 @change.head = ~新的推荐设置：{0} 现在是 {1}。你的是 {2}。~
@@ -62,14 +77,14 @@
 @change.off = ~关~
 @change.use = ~采用~
 @change.keep = ~保留我的~
-@change.told = ~PST Forever：有一项推荐设置变了。可在 选项、PST Forever 中采用它或保留你的设置。~
+@change.told = ~有一项推荐设置变了。可在 选项、Planescape: Torment Forever 中采用它或保留你的设置。~
 @change.highlight_keep = ~它会让浅色皮肤、骨头和金属在夜里发亮。~
 @change.same_sound_copies = ~只允许一份时，同时命中的攻击和法术会互相切断声音。~
 @change.softer_spells = ~法术比原版游戏亮得多。~
 @change.softer_shadows = ~生物的阴影过暗。~
 
 // ---- win
-@win.need_voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
+@win.need_voice = ~这一项需要 guoling222 制作的 PST Revoiced EE 语音包，请在 ModDB 单独下载。目前没有安装，所以暂时不起作用。~
 @win.need_lighting = ~未安装光照下载包（pst_forever\assets\lighting 中没有光照数据），所以暂时没有可以照亮的东西。~
 @win.need_hd = ~这一项的高清文件还不在 pst_forever\assets\hires 中。设置已开启，但在安装高清下载包之前你看到的仍是原版美术。~
 @win.get_voice = ~获取 PST Revoiced EE~
@@ -78,7 +93,7 @@
 @win.results_for = ~“{0}”的结果~
 @win.no_match = ~没有匹配项。~
 @win.no_voice = ~未安装 PST Revoiced EE~
-@win.no_voice_text = ~下面的朗读功能播放的是 PST Revoiced EE 模组附带的语音文件。没有它们就不会发声。查看语音和声音上限不需要它也能用。~
+@win.no_voice_text = ~本页所有朗读的声音都来自 guoling222 的这个语音包。请从 ModDB 下载并安装，否则这些选项不会发声。~
 @win.advanced = ~高级~
 @win.more_setting = ~本页还有 {0} 项设置。默认值是我们测试过的；如果你清楚自己想要什么，再去改它们。~
 @win.more_settings = ~本页还有 {0} 项设置。默认值是我们测试过的；如果你清楚自己想要什么，再去改它们。~
@@ -86,13 +101,13 @@
 @win.sample_failure = ~失败~
 @win.sample_play = ~播放~
 @win.vanilla = ~原版~
-@win.with_mod = ~使用 PST Forever~
+@win.with_mod = ~使用 Planescape: Torment Forever~
 @win.details = ~详情~
 @win.changed = ~已更改~
 @win.tech_note = ~技术说明~
 @win.empty = ~（空）~
 @win.click_to_show = ~  （点击显示）~
-@win.upd_out = ~PST Forever {0} 已发布。你的版本是 {1}。~
+@win.upd_out = ~Planescape: Torment Forever {0} 已发布。你的版本是 {1}。~
 @win.upd_notes = ~新内容~
 @win.upd_since = ~自 {0} 以来的新内容~
 @win.upd_more = ~以及另外 {0} 项~
@@ -115,7 +130,7 @@
 @win.setup_cosmetic_text = ~不再有不掷骰的挥砍。你看到的每一次挥砍都是一次攻击检定。~
 @win.setup_welcome = ~欢迎。先从推荐设置开始~
 @win.setup_head = ~推荐设置~
-@win.setup_intro = ~游戏自身文件中的三项设置，让它和 PST Forever 配合得更好。点击“保存”按钮保存。~
+@win.setup_intro = ~游戏自身文件中的三项设置，让它和 Planescape: Torment Forever 配合得更好。点击“保存”按钮保存。~
 @win.setup_no_lua = ~未找到 Baldur.lua。先启动一次游戏让它生成。在 Linux（Proton 或 Wine）下它位于游戏的前缀中：用“查找 Baldur.lua”指向它。~
 @win.not_set = ~未设置~
 @win.all_set = ~全部就绪~
@@ -151,7 +166,7 @@
 @win.inst_check = ~安装检查~
 @win.check_again = ~重新检查~
 @win.checked_at = ~检查于 {0}~
-@win.title = ~PST Forever 选项~
+@win.title = ~Planescape: Torment Forever 选项~
 @win.find_lua_title = ~查找游戏的 Baldur.lua~
 @win.using_lua = ~正在使用 {0}。下次也会记住。~
 @win.cannot_read = ~无法读取 {0}。~
@@ -175,7 +190,7 @@
 @win.ask_reset = ~把本页所有设置恢复为推荐值吗？~
 @win.no_sound = ~未找到音效文件：{0}~
 @win.latest = ~你已是最新版本（{0}）。~
-@win.update_title = ~PST Forever 更新~
+@win.update_title = ~Planescape: Torment Forever 更新~
 @win.checking_version = ~正在检查新版本……~
 @win.rechecked = ~已重新检查安装。~
 @win.search_cue = ~搜索设置  （Ctrl+F）~
@@ -193,20 +208,20 @@
 @upd.no_tar = ~无法解压：缺少 Windows 的 tar.exe（Windows 10 1803 及以后版本自带）。请手动解压发布包。~
 @upd.cannot_unpack = ~无法解压~
 @upd.tar_exit = ~无法解压下载内容（tar 退出码 {0}）~
-@upd.not_release = ~下载内容看起来不是 PST Forever 发布包（里面没有 pst_forever.dll）~
+@upd.not_release = ~下载内容看起来不是 Planescape: Torment Forever 发布包（里面没有 pst_forever.dll）~
 @upd.close_game = ~请先关闭游戏：它的文件正在使用中~
 @upd.not_replaced = ~部分文件无法替换（正在使用？）：{0}~
-@upd.no_zip = ~GitHub 最新发布版中没有 PST Forever 压缩包~
+@upd.no_zip = ~GitHub 最新发布版中没有 Planescape: Torment Forever 压缩包~
 @upd.cannot_save = ~无法保存下载内容~
 @upd.damaged = ~下载内容已损坏（SHA-256 与 GitHub 不符）。请重试。~
 @upd.nothing = ~尚未下载任何内容~
 
 // ---- inst
 @inst.unreadable = ~无法读取 Torment.exe 以检查版本。~
-@inst.x86 = ~这个 Torment.exe 是旧的 32 位版本。PST Forever 需要 64 位的 3.2.2.0 版本，所以模组保持关闭。请在 GOG Galaxy 或 Steam 中更新游戏，或重新安装。~
-@inst.other = ~这个 Torment.exe 不是 PST Forever 所针对的 3.2.2.0 版本（GOG 或 Steam），所以模组保持关闭。不支持更旧的版本。~
+@inst.x86 = ~这个 Torment.exe 是旧的 32 位版本。Planescape: Torment Forever 需要 64 位的 3.2.2.0 版本，所以模组保持关闭。请在 GOG Galaxy 或 Steam 中更新游戏，或重新安装。~
+@inst.other = ~这个 Torment.exe 不是 Planescape: Torment Forever 所针对的 3.2.2.0 版本（GOG 或 Steam），所以模组保持关闭。不支持更旧的版本。~
 @inst.no_lighting = ~光照已开启，但光照文件未安装，所以游戏中它保持关闭。从模组的 Nexus Mods 页面下载并解压到游戏文件夹。~
-@inst.eeex = ~这里装了 EEex。它修改的是 PST Forever 同样修改的游戏部分，两者没有一起测试过。如果你通过 InfinityLoader 启动游戏后出了问题，请直接启动 Torment.exe，或去掉其中一个。~
+@inst.eeex = ~这里装了 EEex。它修改的是 Planescape: Torment Forever 同样修改的游戏部分，两者没有一起测试过。如果你通过 InfinityLoader 启动游戏后出了问题，请直接启动 Torment.exe，或去掉其中一个。~
 
 // ---- tbc
 @tbc.over = ~战斗结束：回到即时制~
@@ -359,6 +374,7 @@
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~按键 {0}~
 @key.ctrl = ~Ctrl+{0}~
+@key.ctrl_short = ~C-{0}~
 
 // ---- engine
 
@@ -571,8 +587,10 @@
 @cat.party.blurb = ~同时带六名以上同伴。~
 @cat.mp.title = ~多人游戏（Alpha 测试）~
 @cat.mp.blurb = ~和朋友一起玩。还处于早期：默认关闭，需要你自己开启。~
-@cat.audio.title = ~语音与声音~
-@cat.audio.blurb = ~朗读文本、查看语音，以及同时能播放多少声音。~
+@cat.sound.title = ~声音~
+@cat.sound.blurb = ~扬声器、耳机和游戏音效。~
+@cat.audio.title = ~语音~
+@cat.audio.blurb = ~需要 guoling222 制作的 PST Revoiced EE 语音包，请在 ModDB 单独下载。~
 @cat.game.title = ~游戏与操作~
 @cat.game.blurb = ~引擎选项和按键绑定（Baldur.lua）。~
 @cat.advanced.title = ~高级~
@@ -617,6 +635,7 @@
 开启布局开关后，队伍头像移到左边缘的一列中，增益显示在旁边，快捷栏占据它们在底部栏的位置。关闭则保留游戏自己的栏，快捷栏只在战斗中显示。~
 @opt.tbc.hud.tune.tbc.hover_card = ~悬停卡片：0 从不，1 战斗中，2 总是~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~头像在左侧，快捷栏在底部栏~
+@opt.tbc.hud.sub.tbc.bar_keys = ~在快捷栏按钮上显示按键（F1，C-F1 = Ctrl+F1）~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~经典底部栏：战斗快捷栏只显示战技~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~即时制下也在光标旁显示命中率~
 @opt.tbc.hud.sub.tbc.round_title = ~回合顺序下方显示“第 1 轮：莫特”~
@@ -800,6 +819,10 @@
 每一个都会替换区域在该处烘焙的通用光源，所以不会有东西被照亮两次。~
 @opt.lighting.day_night.title = ~昼夜~
 @opt.lighting.day_night.blurb = ~有昼夜循环的区域夜里是月光，黄昏是暖光，而不是游戏平淡的蓝色滤镜。~
+@opt.lighting.night_lamps.title = ~夜间火把~
+@opt.lighting.night_lamps.blurb = ~天黑后，街上会点起火把和火盆。目前只有巢穴有。~
+@opt.lighting.night_lamps.details = ~火把画面决定火把的画法。原版看起来像 1999 年的游戏，HD 更清晰。自动会在你装有高清区域的地方用 HD，其他地方用原版。~
+@opt.lighting.night_lamps.tune.lighting.torch_art = ~火把画面~
 @opt.atmosphere.ground_fog.title = ~地面雾~
 @opt.atmosphere.ground_fog.blurb = ~低低的雾气飘过街道、墓穴和洞穴。队伍在雾中穿行，火把和法术会把雾照亮。~
 @opt.atmosphere.ground_fog.details = ~雾贴着地面，遮住脚和墙根，越往上越淡。夜里更浓，游戏暂停时雾也静止不动。
@@ -920,6 +943,16 @@
 回答会像你的属性足够高那样重新检查，仅限这一句对话。对话的走向和属性更高时游戏本来的走向完全一样。
 
 因其他原因隐藏的回答（任务未完成、你做过的选择）仍然隐藏。结果会伴有音效。~
+@opt.dialogue.show_text.title = ~可读的锁定回答~
+@opt.dialogue.show_text.blurb = ~灰色回答会显示其内容。关闭后以圆点代替文字，只能看到所需属性和回答的长度。~
+@opt.dialogue.one_per_stat.title = ~相同回答每个属性只显示一次~
+@opt.dialogue.one_per_stat.blurb = ~游戏里同一句回答常有两份，分别对应低属性和高属性。此项只显示一行。掷骰失败后，普通回答会重新出现。关闭则两份都列出。~
+@opt.dialogue.show_locked.title = ~不掷骰时也显示锁定的回答~
+@opt.dialogue.show_locked.blurb = ~关闭对话检定后，因属性不足而无法使用的回答仍以灰色显示，但不能选择。关闭此项则像原版游戏一样隐藏它们。~
+@opt.dialogue.show_locked.details = ~仅在“对话属性检定”关闭时有效。检定开启时，这些回答总会显示，并且可以为它们掷骰。
+
+- 开：回答以灰色列出，并标明所需的属性。你不能选择它或为它掷骰。
+- 关：回答保持隐藏，你不会知道它存在过。~
 @opt.locks.rolls.title = ~开锁检定~
 @opt.locks.rolls.blurb = ~开锁或砸锁会弹出掷骰面板。天然 20 总能打开，1 总是失败。~
 @opt.locks.rolls.details = ~当队员走到上锁的门或箱子前要开锁或砸开时，游戏暂停并弹出掷骰面板。
@@ -964,7 +997,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 
 没有其他玩家也能用，但它是多人测试的一部分，所以必须开启多人游戏。下次启动游戏时生效。~
 @opt.voice.examine.title = ~查看语音~
-@opt.voice.examine.blurb = ~点击信息点会用游戏自身的音效文件播放它的配音台词。~
+@opt.voice.examine.blurb = ~点击世界中的信息点，就会朗读它的文字。~
 @opt.voice.cut.title = ~打断旧台词~
 @opt.voice.cut.blurb = ~新台词或新对话会停止仍在播放的那句，让语音不会互相重叠。~
 @opt.voice.quests.title = ~朗读任务~
@@ -990,6 +1023,36 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @opt.voice.narration.tune.voice.narration_delay_ms = ~朗读前等待~
 @opt.voice.narration.sub.voice.narration_journal = ~新的日志条目~
 @opt.voice.narration.sub.voice.narration_bestiary = ~新的图鉴条目~
+@opt.sound.surround.title = ~方向性声音~
+@opt.sound.surround.blurb = ~无论用立体声、耳机还是环绕扬声器，声音都从它发出的地方传来。游戏本身在5.1系统上只使用两个前置扬声器。~
+@opt.sound.surround.details = ~# 扬声器
+- 自动会采用系统报告的配置。先用这个。
+- 耳机让你用两只耳朵听到环绕声。
+- 4.0、5.1、6.1和7.1是环绕扬声器。请先在系统的声音设置里配置好。如果设备在那里设为立体声，就仍然是立体声，游戏的消息记录会告诉你。
+
+# 身后的声音
+0%时所有声音都在你前方。数值越高，屏幕下方就有越多部分移到你身后。在普通立体声上差别很小。
+
+音乐和菜单声音留在前方。开关方向性声音在下次启动游戏时生效，另外两项立即生效。~
+@opt.sound.surround.tune.sound.speakers = ~扬声器~
+@opt.sound.surround.tune.sound.surround_depth = ~身后的声音~
+@opt.sound.screen_distance.title = ~所见即所闻~
+@opt.sound.screen_distance.blurb = ~无论放大还是缩小，声音的大小都取决于它离屏幕中央有多远。原版游戏在缩小画面时，边缘可能会没有声音。~
+@opt.sound.screen_distance.details = ~原版游戏按地图上的距离计算，用的是为小屏幕设定的固定数值。
+
+- 画面里的一切都听得到，超出边缘后逐渐变弱。
+- 大屏幕角落里的战斗和小屏幕角落里的一样响。~
+@opt.sound.wall_muffle.title = ~墙壁阻隔声音~
+@opt.sound.wall_muffle.blurb = ~墙壁或关着的门后面的声音会变闷、变小。只要队伍中有人能看到发出声音的地方，声音就会变清晰。~
+@opt.sound.wall_muffle.details = ~使用游戏自己的视线判定，与法术相同。
+
+地图上放置的背景声音，如火焰、机器和人群，保持不变。~
+@opt.sound.room_echo.title = ~空间回声~
+@opt.sound.room_echo.blurb = ~声音按所在地点产生回声：小房间里有一点，大厅和地下城里更长，室外没有。~
+@opt.sound.room_echo.details = ~原版游戏的文件写明了每个区域是什么样的空间。增强版忽略了它，这个选项把回声带回来。
+
+脚步、打击、法术和生物的声音有回声。对话语音、菜单和音乐没有。~
+@opt.sound.room_echo.tune.sound.room_echo = ~回声~
 @opt.sound.cast_chants.title = ~施法吟唱~
 @opt.sound.cast_chants.blurb = ~敌人和其他生物施法时会吟唱，使用博德之门 II 的施法语音。法术生效或被打断时吟唱停止。~
 @opt.sound.cast_chants.details = ~每个法术都按博德之门 II 的方式配上其学派的吟唱。两款游戏都有的法术采用博德之门 II 的选择（那里所有治疗法术都吟唱死灵系），其余按施法光芒的学派来定。
@@ -1038,12 +1101,15 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @opt.menu.reveal_button.details = ~这是游戏平板界面上的按钮，这样你就不用一直按住 Tab。
 
 - 战斗内外都能用，回合制与否都行。
-- 使用平板界面自带的栏时不显示，那里已经有了。
-- 在这里关闭会立即隐藏它。如果游戏启动时它是关闭的，开启需要重启。~
+- 使用平板界面自带的栏时不显示，那里已经有了。~
 @opt.menu.bio_picture.title = ~传记旁的图片~
 @opt.menu.bio_picture.blurb = ~在角色界面打开某个角色的传记时，该角色的怪物图鉴图片会装在画框里显示在文字旁边。~
-@opt.menu.bio_picture.details = ~- 这就是日志中的怪物图鉴为其显示的图片，所以图鉴图片变化时它也随之变化。
-- 在这里关闭会立即隐藏。如果游戏启动时它是关闭的，开启需要重新启动游戏。~
+@opt.menu.bio_picture.details = ~- 这就是日志中的怪物图鉴为其显示的图片，所以图鉴图片变化时它也随之变化。~
+@opt.menu.level_up_corner.title = ~头像上的升级图标~
+@opt.menu.level_up_corner.blurb = ~有人可以升级时出现的小图标从生命条移到头像右上角，更容易注意到。~
+@opt.menu.level_up_corner.details = ~- 左侧头像和底部栏都适用，对每个队员都有效。
+- 点击它会像以前一样打开升级界面。
+- 如果你在用 Argent77 的 Level-Up Icon Tweaks，图标会留在那个模组放的位置，不需要开启此项。~
 @opt.locks.container_colors.title = ~空容器：灰色和“空”提示~
 @opt.locks.container_colors.blurb = ~里面什么都没有的箱子、架子和其他容器会显示更深的灰色轮廓，指向它时鼠标旁会写“空”。仍有东西的容器保持游戏对其物品的高亮色调，让你知道哪里值得看看。~
 @opt.locks.container_colors.details = ~- 指向容器、按住 Tab 或使用显示细节按钮时生效。
@@ -1052,10 +1118,10 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @opt.menu.title.title = ~主菜单标题~
 @opt.menu.title.blurb = ~主菜单上的标题显示 Torment Forever。~
 @opt.menu.ingame_options.title = ~游戏内选项~
-@opt.menu.ingame_options.blurb = ~游戏选项界面和主菜单选项列表中的 PST Forever 按钮。它会打开一个面板，让你在游戏中开关功能并更改数值。~
+@opt.menu.ingame_options.blurb = ~游戏选项界面和主菜单选项列表中的 Planescape: Torment Forever 按钮。它会打开一个面板，让你在游戏中开关功能并更改数值。~
 @opt.menu.ingame_options.details = ~# 位置
-- 游戏中：Esc（或选项按钮），然后点右下角的 PST Forever。
-- 主菜单：选项，然后点 PST Forever。
+- 游戏中：Esc（或选项按钮），然后点右下角的 Planescape: Torment Forever。
+- 主菜单：选项，然后点 Planescape: Torment Forever。
 
 # 何时生效
 大多数更改立即生效。标有 * 的需要重启游戏，因为它们决定游戏启动时模组挂接到哪里。有重启待办时面板会告诉你。
@@ -1253,7 +1319,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.lighting.contact_shadow_flat.label = ~接触阴影形状~
 @row.lighting.contact_shadow_flat.text = ~高度占宽度的百分比。~
 @row.lighting.bam_shadows.label = ~旧的圆形影子~
-@row.lighting.bam_shadows.text = ~烘焙在生物美术中的圆斑。默认关闭：新影子取代了它们。需要重启。~
+@row.lighting.bam_shadows.text = ~烘焙在生物美术中的圆斑。默认关闭：新影子取代了它们。~
 @row.lighting.sprite_ao.label = ~角落里的生物~
 @row.lighting.sprite_ao.text = ~拱门下或角落里的生物失去这部分环境光，以百分比计。0 = 关闭。~
 @row.lighting.painted_glow.label = ~手绘灯具发光~
@@ -1296,7 +1362,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.dev.starting_gear.text = ~创建的角色开始时拥有其职业可用的每种武器各一件。用于测试：通常他们空手开始。下次启动游戏时生效。~
 
 // ---- need
-@need.voice = ~在 override 文件夹中未找到 PST Revoiced EE 的语音文件，所以这一项暂时不起作用。安装该模组后再回来。~
+@need.voice = ~这一项需要 guoling222 制作的 PST Revoiced EE 语音包，请在 ModDB 单独下载。目前没有安装，所以暂时不起作用。~
 @need.lighting = ~未安装光照下载包（pst_forever\assets\lighting 中没有光照数据），所以暂时没有可以照亮的东西。~
 @need.hd = ~这一项的高清文件还不在 pst_forever\assets\hires 中。开关有效，但在安装高清下载包之前你看到的是原版美术。~
 
@@ -1334,6 +1400,12 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.voice.narration_journal = ~日志标签中的新条目（显示“日志已更新”的那些）。~
 @ini.voice.narration_bestiary = ~怪物图鉴中新的生物和同伴，以及它们条目增加的内容。~
 @ini.voice.narration_delay_ms = ~新条目在朗读前等待多久，以毫秒计（游戏的“日志已更新”一行先出现）。~
+@ini.sound.surround = ~用更新的声音库OpenAL Soft（pst_forever\openal\soft_oal.dll）播放游戏声音：在环绕扬声器和耳机上，区域里的声音从各自的方向传来。游戏自带的库是2009年的，在5.1系统上只使用两个前置扬声器。需要重启游戏。0 = 原版。Linux版游戏使用系统的OpenAL Soft。~
+@ini.sound.speakers = ~你用什么来听：0 = 按系统报告，1 = 耳机（两只耳朵的环绕声），2 = 立体声，3 = 四个扬声器，4 = 5.1，5 = 6.1，6 = 7.1。也要在系统的声音设置里配置扬声器：设为立体声的设备仍然是立体声。~
+@ini.sound.surround_depth = ~在环绕扬声器和耳机上，声音环绕你的程度，以百分比计。0 = 全部在前方，100 = 屏幕下半部分的一切都在你身后。~
+@ini.sound.screen_distance = ~声音的大小取决于它离画面中央有多远：无论缩放和屏幕大小，看得到的就听得到。游戏本身按地图上的距离计算：缩小时画面边缘可能没有声音。需要 surround=1。0 = 原版。~
+@ini.sound.wall_muffle = ~墙壁或关着的门后面的声音会变闷：即来自队伍中没有人能看到的地方的声音。地图上的背景声音（火焰、机器、人群）不变。需要 surround=1。0 = 原版。~
+@ini.sound.room_echo = ~回声的百分比（0 到 200）。游戏文件写明了每个区域是什么样的空间（小、中、大房间，地下城，室外），但增强版忽略了它。这个选项把回声带回来。对话语音和音乐没有回声。需要 surround=1。0 = 原版。~
 @ini.sound.max_voices = ~同时能播放多少声音（1 到 240）。游戏自身上限是 12，在世界地图旅行后只有 8；大型战斗中脚步声和击打声就会丢失。0 = 原版。需要重启游戏。~
 @ini.sound.same_sound_once = ~限制同一声音文件一起播放的份数（见下面的 same_sound_copies）：再开始一份时，最早的会被切断。击中十个生物的法术不再把自己的声音叠放十遍。不同的声音仍会混合，循环的背景声不受影响。0 = 原版（声音叠加）。~
 @ini.sound.same_sound_copies = ~同一声音文件最多几份一起播放，超过后切断最早的（1 到 3）。1 = 一次一份；2 或 3 保留一点对人群施法的声势。仅在 same_sound_once=1 时有效。~
@@ -1383,6 +1455,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.tbc.no_bored = ~战斗进行时不说无聊台词。~
 @ini.tbc.bg3_layout = ~BG3 风格的底部栏布局（物品栏、角色等界面也适用）：队伍头像位于左边缘的一列，旁边是增益/减益图标，快捷栏（回合制战技、武器、法术、物品、能力；每页 2 行，带翻页箭头）占据它们原来的位置，回合条（动作、攻击、移动）和“结束回合”位于栏内，没有选择武器/法术/物品/能力的按钮。0 = 引擎自带的栏（快捷栏仅在战斗中）。~
 @ini.tbc.bar_moves_only = ~使用经典底部栏（bg3_layout=0）时，回合面板上方的快捷栏只显示战技（奔跑、撤离、绊摔、格挡）：不显示武器、法术、快捷物品和能力，这些在底部游戏自带的栏里都有。0 = 全部显示。~
+@ini.tbc.bar_keys = ~在快捷栏每个按钮的左上角显示按键：F1 到 F12，之后是 C-F1（= Ctrl+F1）等。如果某个键已被你绑定到其他功能，该按钮不显示按键。0 = 按钮上不显示按键。~
 @ini.tbc.maneuvers = ~快捷栏上和 AI 可用的战技：奔跑（动作：+最大移动力），撤离（动作：剩余移动力的三分之一，步行，不受借机攻击），绊摔（战士系：第一次近战挥砍 -2，命中则击倒而不造成伤害，目标对抗死亡豁免，失败则倒地直到它的下个回合：命中它 +4），格挡（战士系，莫特除外：本轮的攻击变成对近战命中的格挡）。THAC0 15 或更好的 AI 生物也会击倒。~
 @ini.tbc.ground_fx = ~奔跑/撤离的地面效果（圆环、尘土、烟雾）柔和半透明地画在生物下方（0 = 引擎的线条画在它们上方）。~
 @ini.tbc.opportunity_attacks = ~从敌人近战触及范围内开始并离开该范围的移动（未使用撤离）：移动者转向自己的方向并等待，每个这样的敌人各挥砍一次（逐个进行，在它下个回合之前只有一次），然后移动者继续走。~
@@ -1448,10 +1521,12 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.lighting.shadow_fill = ~火把和法术光填亮区域主光源投下的生物影子，而不是被它们压暗。~
 @ini.lighting.creature_shadows = ~影子也会落在其他生物身上，而不只是地面（关闭：从它们下面穿过）。~
 @ini.lighting.sprite_shadow_strength = ~动态光下生物影子的暗度（sprite_occlusion），以百分比计：100 = 完全遮挡。~
-@ini.lighting.contact_shadows = ~我们的接触阴影：每个生物脚下地面上一个柔和的椭圆（强度 %，半径像素，flat = 高 / 宽 %）。bam_shadows=0 隐藏引擎烘焙在生物 BAM 中的圆斑（调色板第 1 项）；开启时两者都会绘制。bam_shadows 需要重启。~
+@ini.lighting.contact_shadows = ~我们的接触阴影：每个生物脚下地面上一个柔和的椭圆（强度 %，半径像素，flat = 高 / 宽 %）。bam_shadows=0 隐藏引擎烘焙在生物 BAM 中的圆斑（调色板第 1 项）；开启时两者都会绘制。~
 @ini.lighting.sprite_ao = ~精灵 AO（ao.bin）：角落里、拱门下或石板旁的生物，在区域封闭处失去这部分（百分比）环境光；照在它身上的火把和法术光不减少。0 = 关闭。~
 @ini.lighting.painted_glow = ~手绘的灯、火把和火盆（背景美术中烘焙光源的发光体）像发光效果一样保持自身亮度和泛光：painted_glow_gain 以百分比计，painted_glow_size = 发光核心占光源半径的百分比（8 到 48 像素）。~
 @ini.lighting.area_lights = ~手动放置的区域光源（pst_forever\assets\lighting\arealights.tsv），用于生成数据遗漏的区域。~
+@ini.lighting.night_lamps = ~夜里在街上燃烧的火把和火盆（pst_forever\assets\lighting\nightlamps.tsv）。目前只有巢穴有。~
+@ini.lighting.torch_art = ~夜里燃烧的火把和火堆的样子：0 = 自动（区域用高清包绘制时为 HD，否则和原版游戏一样），1 = 原版（游戏本来的像素），2 = HD。~
 @ini.lighting.anim_lights = ~照亮场景的区域动画（火把、坩埚、发光球），来自 pst_forever\assets\lighting\animlights.tsv。每一个只在游戏绘制它时发光。~
 @ini.lighting.light_budget = ~每帧最多绘制的烘焙光源数。~
 @ini.lighting.atmosphere = ~第 5 阶段。大气 v1：远高于地面的表面（墙、尖塔、远景）稍稍向区域的雾色淡化（高度 200 到 1024 像素）。强度以百分比计。~
@@ -1493,7 +1568,10 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.party.formation8 = ~9 点阵型：引擎的阵型有 7 个位置；第 8 和第 9 名队员留在相对于领队的原位置（面朝任意方向）。1 = 每种阵型都有第 8 和第 9 个位置及朝向。~
 @ini.party.player_series = ~有几段对话会依次对每名队员起作用（梅贝丝和祈愿卷轴的完全治疗、一个让所有人停下的传送门场景）。1 = 第 7 到第 9 名队员也能得到。~
 @ini.rolls.die_3d = ~掷骰面板（对话和开锁检定）的 d20 是即时 3D 骰子：翻滚，落在掷出的面上，转过来显示总计。0 = 预渲染的 BAM 骰子。~
-@ini.dialogue.rolls = ~BG3 风格的属性检定：仅因无名氏的力量/敏捷/体质/智力/感知/魅力太低而隐藏的回答会以模糊样式列出；点击它掷 d20 +（属性 - 10）/ 2，对抗 max(10,（需要值 - 10）* 2)（天然 20 成功，1 失败）。成功会让该节点的回答像属性达到需要值那样开放，仅限这个节点。掷骰时播放成功/失败音效。0 = 原版：不安装挂钩。~
+@ini.dialogue.rolls = ~BG3 风格的属性检定：仅因无名氏的力量/敏捷/体质/智力/感知/魅力太低而隐藏的回答会以灰色列出；点击它掷 d20 +（属性 - 10）/ 2，对抗 max(10,（需要值 - 10）* 2)（天然 20 成功，1 失败）。成功会让该节点的回答像属性达到需要值那样开放，仅限这个节点。掷骰时播放成功/失败音效。0 = 不掷骰。~
+@ini.dialogue.show_locked = ~用于 rolls=0：1 = 仅因属性太低而隐藏的回答仍会以灰色列出，并标明所需的属性，但不能点击。0 = 像原版游戏一样保持隐藏。rolls=1 时不起作用。~
+@ini.dialogue.show_text = ~灰色回答会显示其内容。0 = 以圆点代替文字，只能看到属性和长度。~
+@ini.dialogue.one_per_stat = ~游戏里同一句回答常有两份，分别对应低属性和高属性。1 = 只显示一行：点击掷骰，失败后普通回答会重新出现。0 = 两份都列出。~
 @ini.locks.rolls = ~BG3 风格的开锁检定：队员走到上锁的门或箱子前开锁（盗贼技能）或砸开（攻击光标）时，会弹出 d20 掷骰面板（游戏暂停）。开锁：d20 + 开锁 / 5 + 幸运，对抗 10 + 难度 / 5。砸锁：d20 +（力量 - 10）/ 2（18/xx 时 +1 到 +3）+ 幸运，对抗 12 + 难度 / 4。天然 20 打开，1 失败。难度 100 的锁需要它的钥匙（原版）。0 = 原版。~
 @ini.locks.retry_hours = ~检定失败后，该角色要过这么多游戏小时才能再试同一把锁（休息会过 8 小时）。0 = 立即重试。~
 @ini.locks.container_colors = ~里面没东西的容器显示灰色轮廓（指向它、按住 Tab 或使用显示细节按钮时）。有物品的保持平常的青色。0 = 原版。~
@@ -1509,7 +1587,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.menu.title = ~主菜单显示“Torment Forever”：标题牌上用 FOREVER 代替“Enhanced Edition”。0 = 原版。~
 @ini.menu.reveal_button = ~显示细节：底部栏右端上方的一个小放大镜按钮（平板界面的按钮）。点一下会像按住 Tab 那样高亮容器、门和物品，直到再点一次。0 = 无按钮。~
 @ini.menu.bio_picture = ~传记图片：在角色界面打开某个角色的传记时，该角色的怪物图鉴图片（日志中怪物图鉴显示的那张）会装在画框里显示在文字旁边。0 = 只有窗口，与原版游戏相同。~
-@ini.menu.ingame_options = ~游戏选项界面（游戏中）和主菜单选项列表中的 PST Forever 按钮。它会打开一个面板，让你不离开游戏就能开关本模组的功能并修改数值。大多数更改立即生效；标有 * 的在下次启动游戏时生效。0 = 无按钮。~
+@ini.menu.level_up_corner = ~头像上的升级图标：角色可以升级时出现的小图标位于头像右上角，更容易注意到。0 = 在生命条中，与原版游戏相同。~
+@ini.menu.ingame_options = ~游戏选项界面（游戏中）和主菜单选项列表中的 Planescape: Torment Forever 按钮。它会打开一个面板，让你不离开游戏就能开关本模组的功能并修改数值。大多数更改立即生效；标有 * 的在下次启动游戏时生效。0 = 无按钮。~
 @ini.text.world_size = ~世界上的文字（点击“?”信息点，以及其他浮动的世界文字：脚本的 DisplayText 消息、暂停提示、浮动战斗文字）保持引擎自身的世界文字大小，在游戏字体大小滑块的任何位置上都比对话、日志和菜单小：滑块同时缩放两者，但世界文字用的是 10 号，界面用的是 14 号，所以永远对不上。1 = 以界面文字的大小绘制它们，一个滑块就能管全部。0 = 关闭：世界文字保持游戏自身字体设置给的大小。~
 @ini.text.language = ~本模组自身文字的语言：两个选项窗口、回合制界面及其消息、掷骰面板和朗读面板。auto = 当 pst_forever\lang 中有对应翻译时使用游戏自身的语言（它的 Baldur.lua），否则用英语。语言代码（de_DE、fr_FR、ru_RU……）可以手动选择。英语内置。下次启动游戏或选项窗口时生效。~
 @ini.mp.enabled = ~多人游戏（Alpha 测试，docs/MULTIPLAYER_PLAN.md）：开启 PST:EE 从博德之门增强版保留下来的多人代码。1 = 加入者所需的引擎修复（读取崩溃、切换区域、主机的存档、物品栏双击、战斗中聊天；移植自 PSTEE-PassCoop），并在有 pst_forever\mp\mp_ui.menu 时加入多人界面。回合制战斗和掷骰在玩家之间共享：所有人都需要同一版本的模组，由主机的设置决定。0 = 原版。~

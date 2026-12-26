@@ -72,7 +72,7 @@ TEST_CASE("presets: Vanilla turns every switch off and puts back the numbers tha
   for (const IniEntry& e : ini)
     if (e.kind == IniKind::Bool && van.count(e.Id())) CHECK_MSG(van.at(e.Id()) == "0", e.Id());
   for (const char* id : {"tbc.enabled", "lighting.enabled", "hires.areas", "hires.sprites", "voice.examine", "gore.enabled",
-                         "statusfx.enabled", "party.enabled", "dialogue.rolls", "locks.rolls", "menu.title", "text.world_size",
+                         "statusfx.enabled", "party.enabled", "dialogue.rolls", "dialogue.show_locked", "dialogue.show_text", "dialogue.one_per_stat", "locks.rolls", "menu.title", "text.world_size",
                          "smooth.interpolation", "sound.cast_chants", "sound.container_sounds", "cinematic.tint_end"})
     CHECK_MSG(van.at(id) == "0", id);
   CHECK(van.at("sound.max_voices") == "0");       // the game's own sound limit
@@ -93,7 +93,7 @@ TEST_CASE("presets: Vanilla with enhanced graphics keeps graphics, sounds and vo
     CHECK_MSG(gfx.at(id) == "1", id);
   CHECK(gfx.at("sound.max_voices") == def.at("sound.max_voices"));
   CHECK(gfx.at("cinematic.floor_light") == def.at("cinematic.floor_light"));
-  for (const char* id : {"tbc.enabled", "tbc.hud", "tbc.bg3_layout", "party.enabled", "dialogue.rolls", "locks.rolls",
+  for (const char* id : {"tbc.enabled", "tbc.hud", "tbc.bg3_layout", "party.enabled", "dialogue.rolls", "dialogue.show_locked", "locks.rolls",
                          "locks.container_colors", "spellarea.preview", "menu.title", "menu.reveal_button", "rolls.die_3d",
                          "cinematic.keep_ui", "smooth.key_scroll", "smooth.edge_scroll", "text.world_size", "mp.enabled"})
     CHECK_MSG(gfx.at(id) == "0", id);

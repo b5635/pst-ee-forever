@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/gameres.h"
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/lua.h"
@@ -19,6 +20,7 @@ namespace pstf::voice {
 namespace {
 
 TextVoiceOptions g_opt;
+TextVoiceOptions g_menu;  // what the menus are made for: all of it while the options panel can switch the rest on
 bool g_on = false;
 std::wstring g_dir;  // the game folder, no trailing slash
 std::unique_ptr<GameRes> g_res;
@@ -69,8 +71,8 @@ int __cdecl LuaItemDescription(engine::LuaState* L) {
 std::string Transform(const std::string& ui) {
   int done = 0;
   std::vector<std::string> menus;
-  const std::string out = TextVoiceMenu(ui, g_opt, &done, &menus);
-  const int want = int(g_opt.quests) + int(g_opt.journal) + int(g_opt.bestiary);
+  const std::string out = TextVoiceMenu(ui, g_menu, &done, &menus);
+  const int want = int(g_menu.quests) + int(g_menu.journal) + int(g_menu.bestiary);
   std::string where;
   for (const auto& m : menus) where += (where.empty() ? "" : ", ") + m;
   Log("voice: UI.MENU: %d journal screen change(s) made (vanilla: %d) in %zu menu(s)%s%s", done, want, menus.size(),
@@ -79,6 +81,7 @@ std::string Transform(const std::string& ui) {
 }
 
 void Tick(uint64_t) {
+  if (!g_opt.Any()) return;
   const std::string err = engine::LuaDoString("if pstfTvTick then pstfTvTick() end");
   static int reported = 0;
   if (!err.empty() && reported++ < 5) Log("voice: text voice update failed: %s", err.c_str());
@@ -88,18 +91,33 @@ bool AnyAudio() {
   return !plat::FileNames(g_dir + L"\\override", L"VT", L".WAV", 1).empty();
 }
 
+const struct {
+  const char *id, *kind;  // ini id, its name in pstfTvOn
+  bool TextVoiceOptions::*on;
+} kKinds[] = {{"voice.quests", "quest", &TextVoiceOptions::quests},   {"voice.journal", "journal", &TextVoiceOptions::journal},
+              {"voice.bestiary", "beast", &TextVoiceOptions::bestiary}, {"voice.items", "item", &TextVoiceOptions::items},
+              {"voice.spells", "spell", &TextVoiceOptions::spells},     {"voice.biography", "bio", &TextVoiceOptions::biography}};
+
+void LiveTexts(std::string_view id, int v) {
+  for (const auto& k : kKinds) {
+    if (id != k.id) continue;
+    g_opt.*k.on = v != 0;
+    const std::string err = engine::LuaDoString((std::string("if pstfTvSet then pstfTvSet('") + k.kind + (v ? "', true) end" : "', false) end")).c_str());
+    if (!err.empty()) LiveFailed();
+    Log("voice: %s = %d from the options panel%s%s", k.id, v, err.empty() ? "" : ": ", err.c_str());
+  }
+}
+
 }  // namespace
 
 bool TextVoiceInstalled() { return g_on; }
 
 void InstallTextVoice(const IniMap& ini) {
-  g_opt.quests = IniBool(ini, "voice.quests", false);
-  g_opt.journal = IniBool(ini, "voice.journal", false);
-  g_opt.bestiary = IniBool(ini, "voice.bestiary", false);
-  g_opt.items = IniBool(ini, "voice.items", false);
-  g_opt.spells = IniBool(ini, "voice.spells", false);
-  g_opt.biography = IniBool(ini, "voice.biography", false);
-  if (!g_opt.Any()) {
+  for (const auto& k : kKinds) g_opt.*k.on = IniBool(ini, k.id, false);
+  // The menus are built once, when the game reads them: with the options panel they get every part, and pstfTvOn decides.
+  const bool panel = IniBool(ini, "menu.ingame_options", false);
+  g_menu = panel ? TextVoiceOptions{} : g_opt;
+  if (!g_menu.Any()) {
     Log("voice: screen texts disabled in ini");
     return;
   }
@@ -122,6 +140,7 @@ void InstallTextVoice(const IniMap& ini) {
   g_on = true;
   engine::AddMenuTransform(&Transform);
   engine::AddMenuText(TextVoiceLua(g_opt));
+  for (const auto& k : kKinds) RegisterLive(k.id, &LiveTexts);
   Log("voice: screen texts installed (quests %d, journal %d, bestiary %d, items %d, spells %d, biography %d)", g_opt.quests,
       g_opt.journal, g_opt.bestiary, g_opt.items, g_opt.spells, g_opt.biography);
 }

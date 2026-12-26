@@ -80,6 +80,9 @@ TEST_CASE("dlgroll timeline: cues in order, banner after the pop, continue after
   CHECK(RollTiming::Pop(true) == 5250 && RollTiming::Pop(false) == 5100);
   CHECK(RollTiming::Banner(true) == 6250 && RollTiming::Banner(false) == 7000);
   CHECK(RollTiming::Continue(true) == 6650);
+  // a skip lands after the total and the result hit, before the banner
+  CHECK(RollTiming::kSkipOk > RollTiming::kPopOk && RollTiming::kSkipOk < RollTiming::kBannerOk);
+  CHECK(RollTiming::kSkipFail > RollTiming::kPopFail && RollTiming::kSkipFail < RollTiming::kBannerFail);
 }
 
 TEST_CASE("dlgroll die frames: 24 tumble frames, then 50 numbers per scale") {

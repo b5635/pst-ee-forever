@@ -785,7 +785,8 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
           g->DrawEllipse(&hp, kx - kd / 2 - 2, cy - kd / 2 - 2, kd + 4, kd + 4);
         }
       }
-      const std::wstring vt = Num(r.value) + (*t.unit ? L" " + W(t.unit) : L"");
+      const std::string word = pstf::OptionValueName(t.id, atoi(r.value.c_str()));
+      const std::wstring vt = !word.empty() ? W(word) : Num(r.value) + (*t.unit ? L" " + W(t.unit) : L"");
       RectF vr(tx + tw - val_w - Sf(24), ty + Sf(3), val_w, rh - Sf(6));
       Hit h;
       h.r = vr;
@@ -1561,7 +1562,7 @@ void PaintHeader(Graphics* g) {
   Pen edge(C(P->border), 1);
   g->DrawLine(&edge, 0.f, Sf(64) - 1, static_cast<float>(rc.right), Sf(64) - 1);
   if (g_logo) g->DrawImage(g_logo, Sf(18), Sf(14), Sf(36), Sf(36));
-  Txt(g, W(pstf::Tx(T::panel_button)), F.title.get(), RectF(Sf(64), Sf(10), Sf(160), Sf(26)), P->text, false);
+  Txt(g, W(pstf::Tx(T::panel_button)), F.title.get(), RectF(Sf(64), Sf(10), Sf(340), Sf(26)), P->text, false);
   Txt(g, W(upd::Version()), F.sm.get(), RectF(Sf(64), Sf(34), Sf(220), Sf(20)), P->accent, false);
   // theme button
   const std::wstring tl = g_theme_pref == "auto" ? L"◐  " + Tw(T::win_theme_auto) : g_theme_pref == "light" ? L"☀  " + Tw(T::win_theme_light) : L"☾  " + Tw(T::win_theme_dark);

@@ -14,9 +14,9 @@
 
 // ---- preset
 @preset.head = ~Předvolby~
-@preset.intro = ~Vyberte si výchozí bod. Nastaví všechny volby PST Forever najednou; potom můžete kteroukoli dál měnit zvlášť.~
+@preset.intro = ~Vyberte si výchozí bod. Nastaví všechny volby Planescape: Torment Forever najednou; potom můžete kteroukoli dál měnit zvlášť.~
 @preset.vanilla = ~Původní hra~
-@preset.vanilla_text = ~Všechny funkce PST Forever vypnuté: hra, jak vyšla.~
+@preset.vanilla_text = ~Všechny funkce Planescape: Torment Forever vypnuté: hra, jak vyšla.~
 @preset.graphics = ~Původní hra s lepší grafikou~
 @preset.graphics_text = ~HD grafika, osvětlení, plynulý pohyb a efekty, k tomu nové zvuky a hlasy. Rozhraní, texty, boj a pravidla zůstávají z původní hry.~
 @preset.recommended = ~Doporučeno~
@@ -28,7 +28,7 @@
 @preset.on = ~Zapne~
 @preset.off = ~Vypne~
 @preset.kept = ~Vždy zůstane beze změny~
-@preset.kept_text = ~Testovací přepínače, klávesy, nastavení paměti a načítání, jazyk modu, oprava pádu samotné hry a tlačítko PST Forever (abyste se sem mohli vrátit).~
+@preset.kept_text = ~Testovací přepínače, klávesy, nastavení paměti a načítání, jazyk modu, oprava pádu samotné hry a tlačítko Planescape: Torment Forever (abyste se sem mohli vrátit).~
 @preset.after = ~Potom lze každou volbu dál měnit zvlášť. Některé se projeví až při příštím spuštění hry.~
 @preset.g_graphics = ~HD grafika, světla a stíny, plynulý pohyb, krev, efekty stavů a kouzel~
 @preset.g_sound = ~Nové zvuky a hlasy: namluvené prohlížení, předčítaný deník a bestiář, zaříkávání, zvuky schránek, více zvuků najednou~
@@ -38,12 +38,12 @@
 
 // ---- panel
 @panel.your_display = ~váš displej~
-@panel.title = ~PST FOREVER~
+@panel.title = ~PLANESCAPE: TORMENT FOREVER~
 @panel.pending_one = ~1 změna čeká na restart hry~
 @panel.pending_many = ~Změn čekajících na restart hry: {0}~
 @panel.needs_download = ~vyžaduje stažení~
 @panel.restart_to_apply = ~restartujte hru pro použití~
-@panel.with_mod = ~S PST Forever~
+@panel.with_mod = ~S Planescape: Torment Forever~
 @panel.before = ~Předtím~
 @panel.no_preview = ~Soubory náhledů nejsou nainstalovány~
 @panel.loading_preview = ~Načítání náhledu...~
@@ -54,7 +54,22 @@
 @panel.reset = ~Obnovit tuto stránku~
 @panel.done = ~Hotovo~
 @panel.star_note = ~* platí po restartu hry~
-@panel.button = ~PST Forever~
+@panel.button = ~Planescape: Torment Forever~
+
+// ---- value
+@value.speakers_auto = ~Auto~
+@value.speakers_headphones = ~Sluchátka~
+@value.speakers_stereo = ~Stereo~
+@value.speakers_quad = ~4.0~
+@value.speakers_51 = ~5.1~
+@value.speakers_61 = ~6.1~
+@value.speakers_71 = ~7.1~
+@value.torch_auto = ~Auto~
+@value.torch_original = ~Původní~
+@value.torch_hd = ~HD~
+
+// ---- sound
+@sound.speakers_refused = ~Máte zvoleno {0}, ale vaše zvukové zařízení hraje {1}. Změňte nastavení reproduktorů v nastavení zvuku systému a pak to zvolte znovu.~
 
 // ---- change
 @change.head = ~Nové doporučené nastavení: {0} je teď {1}. Vaše je {2}.~
@@ -62,14 +77,14 @@
 @change.off = ~vypnuto~
 @change.use = ~Použít~
 @change.keep = ~Nechat moje~
-@change.told = ~PST Forever: změnilo se doporučené nastavení. V Možnostech, PST Forever ho můžete přijmout, nebo si nechat své.~
+@change.told = ~Změnilo se doporučené nastavení. V Možnostech, Planescape: Torment Forever ho můžete přijmout, nebo si nechat své.~
 @change.highlight_keep = ~Světlá kůže, kosti a kov se kvůli němu v noci leskly.~
 @change.same_sound_copies = ~Jen s jednou se zvuky zásahů a kouzel, které dopadly zároveň, navzájem utínaly.~
 @change.softer_spells = ~Kouzla byla mnohem jasnější než v původní hře.~
 @change.softer_shadows = ~Stíny postav byly tmavší, než bylo potřeba.~
 
 // ---- win
-@win.need_voice = ~Hlasové soubory PST Revoiced EE nebyly ve složce override nalezeny, takže tohle zatím nic nedělá. Nainstalujte mód a vraťte se.~
+@win.need_voice = ~Tohle vyžaduje hlasový balíček PST Revoiced EE od guoling222, který se stahuje zvlášť z ModDB. Není nainstalovaný, takže tohle zatím nic nedělá.~
 @win.need_lighting = ~Balíček osvětlení není nainstalovaný (žádná data světel v pst_forever\assets\lighting), takže zatím není co osvětlit.~
 @win.need_hd = ~HD soubory pro tohle ještě nejsou v pst_forever\assets\hires. Nastavení je zapnuté, ale dokud nenainstalujete HD balíček, uvidíte původní grafiku.~
 @win.get_voice = ~Stáhnout PST Revoiced EE~
@@ -78,7 +93,7 @@
 @win.results_for = ~Výsledky pro „{0}“~
 @win.no_match = ~Nic neodpovídá.~
 @win.no_voice = ~PST Revoiced EE není nainstalovaný~
-@win.no_voice_text = ~Funkce předčítání níže přehrávají hlasové soubory z módu PST Revoiced EE. Bez nich zůstanou potichu. Dabing prohlížení a limit zvuků fungují i bez něj.~
+@win.no_voice_text = ~Všechno, co se na této stránce čte nahlas, pochází z tohoto hlasového balíčku od guoling222. Stáhněte ho z ModDB a nainstalujte, jinak tyto volby zůstanou potichu.~
 @win.advanced = ~Pokročilé~
 @win.more_setting = ~Další nastavení pro tuto stránku: {0}. Výchozí hodnoty jsme vyzkoušeli; měňte je, pokud víte, co chcete.~
 @win.more_settings = ~Další nastavení pro tuto stránku: {0}. Výchozí hodnoty jsme vyzkoušeli; měňte je, pokud víte, co chcete.~
@@ -86,13 +101,13 @@
 @win.sample_failure = ~Neúspěch~
 @win.sample_play = ~Přehrát~
 @win.vanilla = ~Původní~
-@win.with_mod = ~S PST Forever~
+@win.with_mod = ~S Planescape: Torment Forever~
 @win.details = ~Podrobnosti~
 @win.changed = ~Změněno~
 @win.tech_note = ~Technická poznámka~
 @win.empty = ~(prázdné)~
 @win.click_to_show = ~  (klikněte pro zobrazení)~
-@win.upd_out = ~Vyšel PST Forever {0}. Vy máte {1}.~
+@win.upd_out = ~Vyšel Planescape: Torment Forever {0}. Vy máte {1}.~
 @win.upd_notes = ~Co je nového~
 @win.upd_since = ~Co je nového od {0}~
 @win.upd_more = ~a ještě {0}~
@@ -115,7 +130,7 @@
 @win.setup_cosmetic_text = ~Už žádné máchnutí bez hodu. Každé máchnutí, které vidíte, je jeden hod na útok.~
 @win.setup_welcome = ~Vítejte. Začněte doporučeným nastavením~
 @win.setup_head = ~Doporučené nastavení~
-@win.setup_intro = ~Tři nastavení ve vlastních souborech hry, se kterými funguje s PST Forever lépe. Ukládají se tlačítkem Uložit.~
+@win.setup_intro = ~Tři nastavení ve vlastních souborech hry, se kterými funguje s Planescape: Torment Forever lépe. Ukládají se tlačítkem Uložit.~
 @win.setup_no_lua = ~Baldur.lua nebyl nalezen. Spusťte hru jednou, aby ho vytvořila. Na Linuxu (Proton nebo Wine) leží v prefixu hry: ukažte na něj tlačítkem Najít Baldur.lua.~
 @win.not_set = ~Nenastaveno~
 @win.all_set = ~Vše připraveno~
@@ -151,7 +166,7 @@
 @win.inst_check = ~Kontrola instalace~
 @win.check_again = ~Zkontrolovat znovu~
 @win.checked_at = ~Zkontrolováno {0}~
-@win.title = ~Nastavení PST Forever~
+@win.title = ~Nastavení Planescape: Torment Forever~
 @win.find_lua_title = ~Najít Baldur.lua hry~
 @win.using_lua = ~Používá se {0}. Příště si to zapamatuje.~
 @win.cannot_read = ~Nelze přečíst {0}.~
@@ -175,7 +190,7 @@
 @win.ask_reset = ~Vrátit vše na této stránce na doporučené hodnoty?~
 @win.no_sound = ~Zvukový soubor nenalezen: {0}~
 @win.latest = ~Máte nejnovější verzi ({0}).~
-@win.update_title = ~Aktualizace PST Forever~
+@win.update_title = ~Aktualizace Planescape: Torment Forever~
 @win.checking_version = ~Hledání nové verze...~
 @win.rechecked = ~Instalace znovu zkontrolována.~
 @win.search_cue = ~Hledat nastavení  (Ctrl+F)~
@@ -193,20 +208,20 @@
 @upd.no_tar = ~Nelze rozbalit: chybí tar.exe Windows (Windows 10 1803 a novější ho mají). Rozbalte vydání ručně.~
 @upd.cannot_unpack = ~Nelze rozbalit~
 @upd.tar_exit = ~Stažený soubor nelze rozbalit (kód tar {0})~
-@upd.not_release = ~Stažený soubor nevypadá jako vydání PST Forever (není v něm pst_forever.dll)~
+@upd.not_release = ~Stažený soubor nevypadá jako vydání Planescape: Torment Forever (není v něm pst_forever.dll)~
 @upd.close_game = ~Nejprve zavřete hru: její soubory jsou používány~
 @upd.not_replaced = ~Některé soubory nešlo nahradit (používají se?):{0}~
-@upd.no_zip = ~Nejnovější vydání na GitHubu nemá zip PST Forever~
+@upd.no_zip = ~Nejnovější vydání na GitHubu nemá zip Planescape: Torment Forever~
 @upd.cannot_save = ~Stažený soubor nelze uložit~
 @upd.damaged = ~Stažený soubor je poškozený (jeho SHA-256 neodpovídá GitHubu). Zkuste to znovu.~
 @upd.nothing = ~Zatím nic staženo~
 
 // ---- inst
 @inst.unreadable = ~Nelze přečíst Torment.exe pro kontrolu verze.~
-@inst.x86 = ~Tento Torment.exe je staré 32bitové sestavení. PST Forever potřebuje 64bitové sestavení 3.2.2.0, takže mód zůstává vypnutý. Aktualizujte hru v GOG Galaxy nebo na Steamu, nebo ji přeinstalujte.~
-@inst.other = ~Tento Torment.exe není sestavení 3.2.2.0 (GOG nebo Steam), pro které je PST Forever určen, takže mód zůstává vypnutý. Starší verze nejsou podporovány.~
+@inst.x86 = ~Tento Torment.exe je staré 32bitové sestavení. Planescape: Torment Forever potřebuje 64bitové sestavení 3.2.2.0, takže mód zůstává vypnutý. Aktualizujte hru v GOG Galaxy nebo na Steamu, nebo ji přeinstalujte.~
+@inst.other = ~Tento Torment.exe není sestavení 3.2.2.0 (GOG nebo Steam), pro které je Planescape: Torment Forever určen, takže mód zůstává vypnutý. Starší verze nejsou podporovány.~
 @inst.no_lighting = ~Osvětlení je zapnuté, ale jeho soubory nejsou nainstalovány, takže ve hře zůstává vypnuté. Stáhněte je ze stránky módu na Nexus Mods a rozbalte do složky hry.~
-@inst.eeex = ~Je zde nainstalován EEex. Mění stejné části hry jako PST Forever a dohromady nebyly vyzkoušeny. Pokud hru spouštíte přes InfinityLoader a něco se rozbije, spusťte přímo Torment.exe nebo jeden z nich odeberte.~
+@inst.eeex = ~Je zde nainstalován EEex. Mění stejné části hry jako Planescape: Torment Forever a dohromady nebyly vyzkoušeny. Pokud hru spouštíte přes InfinityLoader a něco se rozbije, spusťte přímo Torment.exe nebo jeden z nich odeberte.~
 
 // ---- tbc
 @tbc.over = ~Boj skončil: zpět v reálném čase~
@@ -359,6 +374,7 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~klávesa {0}~
 @key.ctrl = ~Ctrl+{0}~
+@key.ctrl_short = ~C-{0}~
 
 // ---- engine
 
@@ -571,8 +587,10 @@ Primární vlastnost: Moudrost~
 @cat.party.blurb = ~Víc než šest společníků najednou.~
 @cat.mp.title = ~Hra více hráčů (alfa test)~
 @cat.mp.blurb = ~Hrajte s přáteli. Zatím jen začátky: vypnuto, dokud to nezapnete.~
-@cat.audio.title = ~Hlas a zvuk~
-@cat.audio.blurb = ~Předčítání textů, dabing prohlížení a kolik zvuků hraje najednou.~
+@cat.sound.title = ~Zvuk~
+@cat.sound.blurb = ~Reproduktory, sluchátka a zvukové efekty hry.~
+@cat.audio.title = ~Hlas~
+@cat.audio.blurb = ~Vyžaduje hlasový balíček PST Revoiced EE od guoling222, který se stahuje zvlášť z ModDB.~
 @cat.game.title = ~Hra a ovládání~
 @cat.game.blurb = ~Volby enginu a přiřazení kláves (Baldur.lua).~
 @cat.advanced.title = ~Pokročilé~
@@ -617,6 +635,7 @@ Pauza vám dá čas vidět, co kouzlo udělalo, než může tah skončit. Mají 
 Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupce u levého okraje s posíleními vedle a rychlá lišta zabere jejich místo ve spodní liště. Vypnuto ponechá vlastní lištu hry a rychlou lištu ukazuje jen v boji.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta: 0 nikdy, 1 v boji, 2 vždy~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portréty vlevo, rychlá lišta ve spodní liště~
+@opt.tbc.hud.sub.tbc.bar_keys = ~Klávesy na tlačítkách rychlé lišty (F1, C-F1 = Ctrl+F1)~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasická spodní lišta: v bojové rychlé liště jen manévry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Šance na zásah u kurzoru i v reálném čase~
 @opt.tbc.hud.sub.tbc.round_title = ~„Kolo 1: Morte“ pod pořadím tahů~
@@ -800,6 +819,10 @@ Je to jen obraz: plížení a vše, co hra kontroluje, stále používá původn
 Každá nahradí obecné zapečené světlo oblasti na tom místě, takže nic není osvětleno dvakrát.~
 @opt.lighting.day_night.title = ~Den a noc~
 @opt.lighting.day_night.blurb = ~Oblasti se střídáním dne mají v noci měsíční světlo a za soumraku teplou záři místo ploché modré barvy hry.~
+@opt.lighting.night_lamps.title = ~Noční pochodně~
+@opt.lighting.night_lamps.blurb = ~Po setmění hoří v ulicích pochodně a koše s ohněm. Zatím jen v Úlu.~
+@opt.lighting.night_lamps.details = ~Vzhled pochodní určuje, jak se kreslí. Původní vypadá jako hra z roku 1999, HD je ostrý. Auto vybere HD tam, kde máš HD oblasti, a všude jinde Původní.~
+@opt.lighting.night_lamps.tune.lighting.torch_art = ~Vzhled pochodní~
 @opt.atmosphere.ground_fog.title = ~Přízemní mlha~
 @opt.atmosphere.ground_fog.blurb = ~Nízká mlha se válí po ulicích, kryptách a jeskyních. Družina se jí brodí a pochodně a kouzla ji rozsvěcují.~
 @opt.atmosphere.ground_fog.details = ~Mlha leží na zemi, takže zakrývá nohy a spodek zdí a výš řídne. V noci je hustší, a když je hra pozastavená, stojí.
@@ -920,6 +943,16 @@ Logika hry, skripty, uložené pozice a časování boje zůstávají přesně s
 Odpovědi se znovu ověří, jako by vaše vlastnost byla dost vysoká, pro tento jeden řádek rozhovoru. Rozhovor pokračuje přesně tak, jak by s vyšší hodnotou pokračoval ve hře.
 
 Odpovědi skryté z jiných důvodů (nesplněný úkol, vaše dřívější volba) zůstanou skryté. Výsledek doprovází zvuk.~
+@opt.dialogue.show_text.title = ~Čitelné zamčené odpovědi~
+@opt.dialogue.show_text.blurb = ~Šedé odpovědi ukazují, co říkají. Vypnuto dá místo písmen tečky, takže vidíte jen vlastnost a délku odpovědi.~
+@opt.dialogue.one_per_stat.title = ~Stejná odpověď jednou na vlastnost~
+@opt.dialogue.one_per_stat.blurb = ~Hra má často stejnou odpověď dvakrát, pro nízkou a vysokou vlastnost. Tohle pro ni ukáže jeden řádek. Když hod nevyjde, vrátí se běžná odpověď. Vypnuto vypíše obě.~
+@opt.dialogue.show_locked.title = ~Zobrazit zamčené odpovědi i bez hodů~
+@opt.dialogue.show_locked.blurb = ~Když jsou hody v rozhovorech vypnuté, odpovědi, na které vám chybí vlastnost, se pořád ukážou šedě, ale nejde je vybrat. Vypnuto je skryje jako v původní hře.~
+@opt.dialogue.show_locked.details = ~Platí jen tehdy, když jsou vypnuté Hody vlastností v rozhovorech. Se zapnutými hody se tyto odpovědi ukazují vždy a můžete si na ně hodit.
+
+- Zapnuto: odpověď je v seznamu šedě i s vlastností, kterou vyžaduje. Nejde ji vybrat ani si na ni hodit.
+- Vypnuto: odpověď zůstane skrytá a nedozvíte se, že tam byla.~
 @opt.locks.rolls.title = ~Hody na zámky~
 @opt.locks.rolls.blurb = ~Páčení nebo rozbíjení zámku otevře panel hodu. Přirozená 20 vždy otevře, 1 vždy selže.~
 @opt.locks.rolls.details = ~Když člen družiny dojde k zamčeným dveřím nebo truhle, aby je vypáčil nebo vyrazil, hra se pozastaví a objeví se panel hodu.
@@ -964,7 +997,7 @@ Nabídky, lobby a opravy pádů vznikly jako PSTEE-PassCoop od prwockle. Projev�
 
 Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže ten musí být zapnutý. Projeví se při příštím spuštění hry.~
 @opt.voice.examine.title = ~Dabing prohlížení~
-@opt.voice.examine.blurb = ~Kliknutí na informační bod přehraje jeho namluvenou repliku z vlastních zvukových souborů hry.~
+@opt.voice.examine.blurb = ~Klikněte ve světě na informační bod a jeho text se přečte nahlas.~
 @opt.voice.cut.title = ~Ukončit staré repliky~
 @opt.voice.cut.blurb = ~Nová replika nebo nový rozhovor zastaví tu, která ještě hraje, aby se hlasy nepřekrývaly.~
 @opt.voice.quests.title = ~Předčítat úkoly~
@@ -990,6 +1023,36 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 @opt.voice.narration.tune.voice.narration_delay_ms = ~Čekání před čtením~
 @opt.voice.narration.sub.voice.narration_journal = ~Nové záznamy deníku~
 @opt.voice.narration.sub.voice.narration_bestiary = ~Nové záznamy bestiáře~
+@opt.sound.surround.title = ~Směrový zvuk~
+@opt.sound.surround.blurb = ~Zvuky přicházejí odtud, kde vznikají, ve stereu, ve sluchátkách i na prostorových reproduktorech. Hra sama používá v sestavě 5.1 jen dva přední reproduktory.~
+@opt.sound.surround.details = ~# Reproduktory
+- Auto použije to, co hlásí systém. Začněte s ním.
+- Sluchátka dají prostorový zvuk pro dvě uši.
+- 4.0, 5.1, 6.1 a 7.1 jsou prostorové reproduktory. Nejdřív je nastavte v nastavení zvuku systému. Pokud je tam zařízení nastavené na stereo, zůstane stereo a záznam zpráv hry vám to řekne.
+
+# Zvuk za vámi
+Při 0 % hraje všechno před vámi. Čím vyšší hodnota, tím větší část spodku obrazovky se přesune za vás. Na obyčejném stereu je rozdíl malý.
+
+Hudba a zvuky nabídek zůstávají vpředu. Zapnutí nebo vypnutí směrového zvuku se projeví při příštím spuštění hry, zbylé dvě volby hned.~
+@opt.sound.surround.tune.sound.speakers = ~Reproduktory~
+@opt.sound.surround.tune.sound.surround_depth = ~Zvuk za vámi~
+@opt.sound.screen_distance.title = ~Slyšíte, co vidíte~
+@opt.sound.screen_distance.blurb = ~Hlasitost zvuku závisí na tom, jak daleko je od středu obrazovky, při každém přiblížení. V původní hře můžou okraje při oddálení utichnout.~
+@opt.sound.screen_distance.details = ~Původní hra měří vzdálenost na mapě, s pevnými čísly pro malé obrazovky.
+
+- Všechno v obraze je slyšet. Za okraji zvuk postupně slábne.
+- Boj v rohu velké obrazovky je stejně hlasitý jako v rohu malé.~
+@opt.sound.wall_muffle.title = ~Tlumení zdmi~
+@opt.sound.wall_muffle.blurb = ~Zvuk za zdí nebo zavřenými dveřmi je temný a tišší. Vyjasní se, jakmile někdo z vaší družiny vidí na místo, odkud přichází.~
+@opt.sound.wall_muffle.details = ~Platí přímá viditelnost ze hry, stejná jako u kouzel.
+
+Zvuky pozadí umístěné na mapě, třeba ohně, stroje a davy, zůstávají, jak jsou.~
+@opt.sound.room_echo.title = ~Ozvěna prostor~
+@opt.sound.room_echo.blurb = ~Zvuky se ozývají podle místa: v malých místnostech trochu, v sálech a podzemí déle, venku vůbec.~
+@opt.sound.room_echo.details = ~V souborech původní hry stojí, jaký prostor každá oblast je. Enhanced Edition to nebere v potaz a tahle volba to vrací.
+
+Kroky, rány, kouzla a tvorové mají ozvěnu. Hlasy v dialozích, nabídky a hudba ne.~
+@opt.sound.room_echo.tune.sound.room_echo = ~Ozvěna~
 @opt.sound.cast_chants.title = ~Zaříkávání kouzel~
 @opt.sound.cast_chants.blurb = ~Nepřátelé a další tvorové při sesílání kouzla zaříkávají hlasy z Baldur's Gate II. Zaříkávání skončí, když kouzlo zapůsobí nebo je přerušeno.~
 @opt.sound.cast_chants.details = ~Každé kouzlo dostane zaříkávání své školy, jak je volí Baldur's Gate II. Kouzla, která jsou v obou hrách, používají volbu Baldur's Gate II (tam všechna léčivá kouzla znějí jako nekromancie), ostatní podle školy své záře při sesílání.
@@ -1038,12 +1101,15 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 @opt.menu.reveal_button.details = ~Je to tlačítko z tabletového rozhraní hry, abyste nemuseli držet Tab.
 
 - Funguje v boji i mimo něj, tahovém i ne.
-- Neukazuje se s lištou tabletového rozhraní, která ho už má.
-- Vypnutí zde ho ihned skryje. Zapnutí vyžaduje restart, pokud bylo při spuštění hry vypnuté.~
+- Neukazuje se s lištou tabletového rozhraní, která ho už má.~
 @opt.menu.bio_picture.title = ~Obrázek vedle životopisu~
 @opt.menu.bio_picture.blurb = ~Otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře, v rámečku.~
-@opt.menu.bio_picture.details = ~- Je to obrázek, který pro ni ukazuje bestiář v deníku, takže se mění, když se změní ten její.
-- Vypnutí zde ho hned skryje. Zapnutí vyžaduje restart, pokud byl při spuštění hry vypnutý.~
+@opt.menu.bio_picture.details = ~- Je to obrázek, který pro ni ukazuje bestiář v deníku, takže se mění, když se změní ten její.~
+@opt.menu.level_up_corner.title = ~Ikona nové úrovně na portrétu~
+@opt.menu.level_up_corner.blurb = ~Malá ikona, která ukazuje, že někdo může postoupit na další úroveň, se přesune z ukazatele zdraví do pravého horního rohu portrétu, kde je lépe vidět.~
+@opt.menu.level_up_corner.details = ~- Funguje s portréty vlevo i se spodní lištou, pro každého člena družiny.
+- Kliknutí na ni otevře obrazovku nové úrovně, jako dřív.
+- Pokud používáte Level-Up Icon Tweaks od Argent77, ikona zůstane tam, kam ji dává ten mod, a tuhle volbu nepotřebujete.~
 @opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
 @opt.locks.container_colors.blurb = ~Truhly, police a další kontejnery, ve kterých nic nezbylo, dostanou tmavší šedý obrys a při ukázání na ně se vedle myši napíše „Prázdné“. Ty, ve kterých ještě něco je, si ponechají zvýraznění hry na svých předmětech, takže vidíte, kam se vyplatí podívat.~
 @opt.locks.container_colors.details = ~- Funguje, když ukážete na kontejner, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti.
@@ -1052,10 +1118,10 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 @opt.menu.title.title = ~Název v hlavní nabídce~
 @opt.menu.title.blurb = ~Název v hlavní nabídce zní Torment Forever.~
 @opt.menu.ingame_options.title = ~Nastavení ve hře~
-@opt.menu.ingame_options.blurb = ~Tlačítko PST Forever na obrazovce nastavení hry a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete během hraní zapínat funkce a měnit jejich čísla.~
+@opt.menu.ingame_options.blurb = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete během hraní zapínat funkce a měnit jejich čísla.~
 @opt.menu.ingame_options.details = ~# Kde
-- Ve hře: Esc (nebo tlačítko nastavení), pak PST Forever vpravo dole.
-- V hlavní nabídce: Nastavení, pak PST Forever.
+- Ve hře: Esc (nebo tlačítko nastavení), pak Planescape: Torment Forever vpravo dole.
+- V hlavní nabídce: Nastavení, pak Planescape: Torment Forever.
 
 # Co kdy platí
 Většina změn platí ihned. Ty označené * vyžadují restart hry, protože rozhodují, kam se mód při spuštění hry napojí. Panel vám řekne, když čeká restart.
@@ -1253,7 +1319,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.lighting.contact_shadow_flat.label = ~Tvar kontaktních stínů~
 @row.lighting.contact_shadow_flat.text = ~Výška v procentech šířky.~
 @row.lighting.bam_shadows.label = ~Staré kulaté stíny~
-@row.lighting.bam_shadows.text = ~Kulaté skvrny zapečené v grafice tvorů. Výchozí stav vypnuto: nahrazují je nové stíny. Vyžaduje restart.~
+@row.lighting.bam_shadows.text = ~Kulaté skvrny zapečené v grafice tvorů. Výchozí stav vypnuto: nahrazují je nové stíny.~
 @row.lighting.sprite_ao.label = ~Tvorové v rozích~
 @row.lighting.sprite_ao.text = ~Tvor pod obloukem nebo v rohu ztratí tento podíl okolního světla, v procentech. 0 = vyp.~
 @row.lighting.painted_glow.label = ~Malované lampy září~
@@ -1296,7 +1362,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.dev.starting_gear.text = ~Vytvořená postava začíná s jednou zbraní od každého druhu, který její povolání umí používat. Na zkoušení: běžně začíná s ničím. Projeví se při příštím spuštění hry.~
 
 // ---- need
-@need.voice = ~Hlasové soubory PST Revoiced EE nejsou ve vaší složce override, takže tohle zatím nic nedělá. Nainstalujte ten mód a vraťte se.~
+@need.voice = ~Tohle vyžaduje hlasový balíček PST Revoiced EE od guoling222, který se stahuje zvlášť z ModDB. Není nainstalovaný, takže tohle zatím nic nedělá.~
 @need.lighting = ~Balíček osvětlení není nainstalovaný (žádná data světel v pst_forever\assets\lighting), takže zatím není co osvětlit.~
 @need.hd = ~HD soubory pro tohle ještě nejsou v pst_forever\assets\hires. Přepínač funguje, ale dokud nenainstalujete HD balíček, vidíte původní grafiku.~
 
@@ -1334,6 +1400,12 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.voice.narration_journal = ~Nové záznamy na záložce Deník (ty, které hlásí „Deník aktualizován“).~
 @ini.voice.narration_bestiary = ~Noví tvorové a společníci v bestiáři a jejich záznamy, když se rozrostou.~
 @ini.voice.narration_delay_ms = ~Jak dlouho nový záznam čeká, než se přečte, v milisekundách (nejdřív přijde řádek hry „Deník aktualizován“).~
+@ini.sound.surround = ~Přehrává hru přes novější zvukovou knihovnu OpenAL Soft (pst_forever\openal\soft_oal.dll): zvuky v oblasti přicházejí na prostorových reproduktorech a ve sluchátkách ze svého směru. Knihovna dodaná se hrou je z roku 2009 a v sestavě 5.1 používá jen dva přední reproduktory. Vyžaduje restart hry. 0 = původní. Hra pro Linux používá OpenAL Soft ze systému.~
+@ini.sound.speakers = ~Na čem posloucháte: 0 = co hlásí systém, 1 = sluchátka (prostorově pro dvě uši), 2 = stereo, 3 = čtyři reproduktory, 4 = 5.1, 5 = 6.1, 6 = 7.1. Nastavte reproduktory i v nastavení zvuku systému: zařízení nastavené na stereo zůstane stereo.~
+@ini.sound.surround_depth = ~Jak daleko kolem vás zvuky sahají na prostorových reproduktorech a ve sluchátkách, v procentech. 0 = všechno vpředu, 100 = všechno ve spodní polovině obrazovky je za vámi.~
+@ini.sound.screen_distance = ~Hlasitost zvuku se řídí tím, jak daleko je od středu obrazu: co vidíte, to slyšíte, při každém přiblížení a velikosti obrazovky. Hra sama počítá vzdálenost na mapě: při oddálení můžou být okraje obrazu němé. Vyžaduje surround=1. 0 = původní.~
+@ini.sound.wall_muffle = ~Zvuky za zdí nebo zavřenými dveřmi jsou tlumené: ty z místa, na které nikdo z vaší družiny nevidí. Zvuky pozadí na mapě (ohně, stroje, davy) se nemění. Vyžaduje surround=1. 0 = původní.~
+@ini.sound.room_echo = ~Ozvěna v procentech (0 až 200). V souborech hry stojí, jaký prostor každá oblast je (malá, střední nebo velká místnost, podzemí, venku), ale Enhanced Edition to nebere v potaz. Tohle ozvěnu vrací. Hlasy v dialozích a hudba zůstávají bez ozvěny. Vyžaduje surround=1. 0 = původní.~
 @ini.sound.max_voices = ~Kolik zvuků může hrát zároveň (1 až 240). Limit samotné hry je 12 a po cestě po mapě světa jen 8; ve velkém boji pak mizí kroky a zásahy. 0 = původní. Vyžaduje restart hry.~
 @ini.sound.same_sound_once = ~Omezuje, kolik kopií stejného zvukového souboru hraje spolu (same_sound_copies níže): když začne další, nejstarší se utne. Kouzlo, které zasáhne deset tvorů, už nehraje svůj zvuk desetkrát přes sebe. Různé zvuky se dál míchají, opakované zvuky pozadí zůstanou. 0 = původní (kopie se vrství).~
 @ini.sound.same_sound_copies = ~Kolik kopií stejného zvukového souboru smí hrát spolu, než se nejstarší utne (1 až 3). 1 = jedna najednou; 2 nebo 3 nechají trochu síly kouzla na dav. Platí jen se same_sound_once=1.~
@@ -1383,6 +1455,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.no_bored = ~Žádné repliky nudy, dokud probíhá boj.~
 @ini.tbc.bg3_layout = ~Rozložení spodní lišty ve stylu BG3 (i na obrazovkách inventáře, postavy...): portréty družiny ve sloupci u levého okraje s ikonami posílení/oslabení vedle, rychlá lišta (tahové manévry, zbraně, kouzla, předměty, schopnosti; 2 řádky na stránku, šipky stránek) na jejich místě, pruh tahu (akce, útoky, pohyb) a Konec tahu uvnitř lišty, bez tlačítek pro výběr zbraně/kouzla/předmětu/schopnosti. 0 = vlastní lišta enginu (rychlá lišta jen v boji).~
 @ini.tbc.bar_moves_only = ~S klasickou spodní lištou (bg3_layout=0) ukazuje rychlá lišta nad panelem tahu jen manévry (Běh, Ústup, Podražení, Blok): žádné zbraně, kouzla, rychlé předměty ani schopnosti, ty má vlastní lišta hry dole. 0 = všechno.~
+@ini.tbc.bar_keys = ~Klávesa každého tlačítka rychlé lišty v jeho levém horním rohu: F1 až F12, pak C-F1 (= Ctrl+F1) a dál. Tlačítko, jehož klávesu jste přiřadili něčemu jinému, žádnou neukazuje. 0 = žádné klávesy na tlačítkách.~
 @ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
 @ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
 @ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde.~
@@ -1448,10 +1521,12 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.lighting.shadow_fill = ~Pochodně a světla kouzel vyplní stíny tvorů od hlavního světla oblasti, místo aby jimi byly ztmaveny.~
 @ini.lighting.creature_shadows = ~Stíny padají i na jiné tvory, nejen na zem (vyp.: projdou pod nimi).~
 @ini.lighting.sprite_shadow_strength = ~Jak tmavý je stín tvora od dynamického světla (sprite_occlusion), v procentech: 100 = zcela zakryto.~
-@ini.lighting.contact_shadows = ~Náš kontaktní stín: měkká elipsa na zemi u nohou každého tvora (síla %, poloměr px, flat = výška / šířka %). bam_shadows=0 skryje skvrnu samotného enginu zapečenou v BAM tvorů (položka palety 1); se zapnutím se kreslí obě. bam_shadows vyžaduje restart.~
+@ini.lighting.contact_shadows = ~Náš kontaktní stín: měkká elipsa na zemi u nohou každého tvora (síla %, poloměr px, flat = výška / šířka %). bam_shadows=0 skryje skvrnu samotného enginu zapečenou v BAM tvorů (položka palety 1); se zapnutím se kreslí obě.~
 @ini.lighting.sprite_ao = ~AO spritů (ao.bin): tvor v rohu, pod obloukem nebo vedle desky ztratí tento podíl (procenta) okolního světla tam, kde je oblast uzavřená; světlo pochodní a kouzel na něm se nesníží. 0 = vyp.~
 @ini.lighting.painted_glow = ~Malované lampy, pochodně a žárové mísy (zdroje zapečených světel v grafice pozadí) si drží vlastní jas a záři jako zářící efekty: painted_glow_gain v procentech, painted_glow_size = zářící jádro v procentech poloměru světla (8 až 48 px).~
 @ini.lighting.area_lights = ~Ručně umístěná světla oblastí (pst_forever\assets\lighting\arealights.tsv) pro oblasti, které vygenerovaná data vynechala.~
+@ini.lighting.night_lamps = ~Pochodně a koše s ohněm, které v noci hoří v ulicích (pst_forever\assets\lighting\nightlamps.tsv). Zatím je má jen Úl.~
+@ini.lighting.torch_art = ~Vzhled pochodní a ohňů, které hoří v noci: 0 = automaticky (HD tam, kde se oblast kreslí z HD balíčku, jinak jako v původní hře), 1 = původní (pixely původní hry), 2 = HD.~
 @ini.lighting.anim_lights = ~Animace oblastí, které osvětlují scénu (pochodně, kelímky, zářící koule), z pst_forever\assets\lighting\animlights.tsv. Každá svítí jen, dokud ji hra kreslí.~
 @ini.lighting.light_budget = ~Nejvíce zapečených světel kreslených za snímek.~
 @ini.lighting.atmosphere = ~Fáze 5. Atmosféra v1: povrchy vysoko nad zemí (zdi, věže, vzdálená pozadí) se trochu ztrácejí do barvy oparu oblasti (výška 200 až 1024 px). Síla v procentech.~
@@ -1493,7 +1568,10 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.party.formation8 = ~Formace s 9 body: formace enginu mají 7 míst; 8. a 9. člen zůstávali, kde stáli vůči vůdci (a dívali se kamkoli). 1 = každá formace dostane 8. a 9. místo a směr.~
 @ini.party.player_series = ~Několik rozhovorů něco dělá pro každého člena družiny popořadě (plné léčení od Mebbeth a svitku přání, jedna scéna s portálem, která zastaví všechny). 1 = dostanou to i členové 7 až 9.~
 @ini.rolls.die_3d = ~Kostka d20 panelu hodu (hody v rozhovorech a na zámky) je 3D kostka v reálném čase: převaluje se, dopadne na hozenou stěnu a otočí se, aby ukázala součet. 0 = předem vykreslená kostka BAM.~
-@ini.dialogue.rolls = ~Hody vlastností ve stylu BG3: odpověď skrytá jen proto, že SÍL/OBR/ODL/INT/MDR/CHA Bezejmenného je příliš nízká, se ukáže zastřeně; klikněte na ni a hoďte d20 + (vlastnost - 10) / 2 proti max(10, (potřeba - 10) * 2) (přirozená 20 vyhrává, 1 prohrává). Výhra otevře odpovědi uzlu, jako by vlastnost měla potřebnou hodnotu, jen pro tento uzel. S hodem zazní zvuk úspěchu/neúspěchu. 0 = původní: žádné háčky.~
+@ini.dialogue.rolls = ~Hody vlastností ve stylu BG3: odpověď skrytá jen proto, že SÍL/OBR/ODL/INT/MDR/CHA Bezejmenného je příliš nízká, se ukáže šedě; klikněte na ni a hoďte d20 + (vlastnost - 10) / 2 proti max(10, (potřeba - 10) * 2) (přirozená 20 vyhrává, 1 prohrává). Výhra otevře odpovědi uzlu, jako by vlastnost měla potřebnou hodnotu, jen pro tento uzel. S hodem zazní zvuk úspěchu/neúspěchu. 0 = žádné hody.~
+@ini.dialogue.show_locked = ~Pro rolls=0: 1 = odpovědi skryté jen kvůli příliš nízké vlastnosti jsou pořád v seznamu, šedě a s vlastností, kterou vyžadují, ale nejde na ně kliknout. 0 = zůstanou skryté jako v původní hře. Při rolls=1 nedělá nic.~
+@ini.dialogue.show_text = ~Šedé odpovědi ukazují, co říkají. 0 = tečky místo písmen, takže vidíte jen vlastnost a délku.~
+@ini.dialogue.one_per_stat = ~Hra má často stejnou odpověď dvakrát, pro nízkou a vysokou vlastnost. 1 = jeden řádek: kliknutím hodíte a po nepovedeném hodu se vrátí běžná odpověď. 0 = vypíšou se obě.~
 @ini.locks.rolls = ~Hody na zámky ve stylu BG3: člen družiny, který dojde k zamčeným dveřím nebo truhle, aby je vypáčil (zlodějská dovednost) nebo vyrazil (kurzor útoku), dostane panel hodu d20 (hra se pozastaví). Páčení: d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost / 5. Vyrážení: d20 + (SÍL - 10) / 2 (+1 až +3 pro 18/xx) + štěstí proti 12 + obtížnost / 4. Přirozená 20 otevře, 1 selže. Zámky s obtížností 100 potřebují svůj klíč (původní). 0 = původní.~
 @ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
@@ -1509,7 +1587,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.title = ~Hlavní nabídka říká „Torment Forever“: FOREVER místo „Enhanced Edition“ na tabulce s názvem. 0 = původní.~
 @ini.menu.reveal_button = ~Zobrazit podrobnosti: malé tlačítko s lupou nad pravým koncem spodní lišty (tlačítko tabletového rozhraní). Jedno kliknutí zvýrazní kontejnery, dveře a předměty jako držení Tab, dokud nekliknete znovu. 0 = bez tlačítka.~
 @ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
-@ini.menu.ingame_options = ~Tlačítko PST Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
+@ini.menu.level_up_corner = ~Ikona nové úrovně na portrétu: malá ikona, která ukazuje, že postava může postoupit na další úroveň, je v pravém horním rohu portrétu, kde je lépe vidět. 0 = v ukazateli zdraví, jako ve hře.~
+@ini.menu.ingame_options = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
 @ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~
 @ini.mp.enabled = ~Hra více hráčů (alfa test, docs/MULTIPLAYER_PLAN.md): zapne kód hry více hráčů, který PST:EE stále nese z Baldur's Gate EE. 1 = opravy enginu, které připojující se hráč potřebuje (pády při načítání, změna oblasti, uložená hra hostitele, dvojkliky v inventáři, chat v boji; převzato z PSTEE-PassCoop), a pokud existuje pst_forever\mp\mp_ui.menu, obrazovky hry více hráčů. Tahový boj a hody kostkou jsou společné: každý potřebuje stejnou verzi tohoto modu a rozhoduje nastavení hostitele. 0 = původní.~

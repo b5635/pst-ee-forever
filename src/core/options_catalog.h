@@ -84,6 +84,8 @@ const RowInfo* FindRowInfo(std::string_view id);
 
 // Ini ids no feature (as switch, tune key or sub switch) claims: they get plain rows.
 std::vector<std::string> UnclaimedIds(const std::vector<IniEntry>& entries);
+// The word a number option shows for a value ("5.1" for sound.speakers 4), "" = it shows the number. Both windows ask it.
+std::string OptionValueName(std::string_view id, int value);
 // The page an unclaimed key's row goes to (its Advanced part); "advanced" = the Advanced page itself.
 std::string AdvancedCategory(std::string_view id);
 

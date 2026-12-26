@@ -23,6 +23,7 @@
 #include "core/unpack.h"
 #include "core/flash_lights.h"
 #include "core/install_check.h"
+#include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/shot.h"
@@ -92,14 +93,30 @@ struct Settings {
   // glow (the bright pixels of a baked light's painted flame are emissive: kept bright, bloom), hand area
   // lights (arealights.tsv)
   float sprite_ao = 0.6f, painted_glow_gain = 1.0f, painted_core = 0.2f;
-  bool painted_glow = true, area_lights = true, anim_lights = true;
+  bool painted_glow = true, area_lights = true, anim_lights = true, night_lamps = false;
 };
 Settings g_set;
 DebugMode g_mode = DebugMode::Lit;
+bool g_run = false;  // [lighting] enabled (the options panel switches it while the game runs)
 
 engine::Gl g_gl = {};
 bool g_ready = false, g_off = false;  // GL set up / turned itself off
 unsigned g_light_prog = 0, g_comp_prog = 0, g_fill_prog = 0, g_post_prog = 0, g_paint_prog = 0;
+unsigned g_glow_prog = 0, g_glow_tex = 0;  // night glow (glow.bin)
+struct GlowUni {
+  int target, glow, info, cov, sprites, cov_valid, vp_origin, map, texel, k;
+} g_gu = {};
+unsigned g_lamp_prog = 0, g_lamp_tex = 0;
+struct LampUni {
+  int target, atlas, info, cov, sprites, cov_valid, vp_origin, map, rect, cell, k, original, hard_edge;
+} g_pu_lamp = {};
+SceneMap g_lamp_atlas;                // assets/lighting/nightlamps.bin, uploaded once
+std::vector<LampProp> g_lamp_table;   // assets/lighting/nightlamps.tsv
+std::vector<LampProp> g_lamps;        // the ones of this area
+int g_torch_art = 0;                  // [lighting] torch_art
+bool g_hd_area = false;               // the floor of this area is drawn from the HD pack
+uint64_t g_hd_tiles = 0;              // HD tiles drawn up to the last frame
+int g_lamps_drawn = 0;                // in the last lit frame
 unsigned g_scene_tex = 0, g_light_tex = 0, g_light_fbo = 0, g_height_tex = 0, g_normal_tex = 0, g_ao_tex = 0;
 unsigned g_emis_tex = 0, g_emis_fbo = 0, g_bloom_tex[2] = {}, g_bloom_fbo[2] = {};
 int g_scene_w = 0, g_scene_h = 0, g_light_w = 0, g_light_h = 0;
@@ -325,6 +342,7 @@ unsigned g_lm_tex = 0;
 int g_lm_w = 0, g_lm_h = 0;
 float g_lm_mean = 0;
 bool g_lm_ok = false;
+int g_lm_builds = 0;
 
 // Counters and the round-trip check (probes).
 uint64_t g_frames = 0;
@@ -857,6 +875,74 @@ void main() {
 }
 )";
 
+// Doorways and windows that shine at night (glow.bin, tools/night_glow.py): screened over the lit picture, never over a
+// creature that stands in front of them.
+const char* kNightGlowFs = R"(#version 130
+uniform sampler2D u_glow;   // rgb, area px / u_texel
+uniform sampler2D u_info;   // sprite buffer (viewport px)
+uniform sampler2D u_cov;    // creature coverage (window px)
+uniform int u_sprites;
+uniform int u_covValid;
+uniform vec2 u_vpOrigin;
+uniform vec4 u_map;         // area = phys * xy + zw
+uniform float u_texel;
+uniform float u_k;
+void main() {
+  vec2 p = gl_FragCoord.xy - u_vpOrigin;
+  vec2 uv = ((p + 0.5) * u_map.xy + u_map.zw) / (u_texel * vec2(textureSize(u_glow, 0)));
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) discard;
+  if (u_sprites == 1 && texelFetch(u_info, ivec2(floor(p)), 0).g >= 0.0) discard;
+  float open = u_covValid == 1 ? 1.0 - texelFetch(u_cov, ivec2(floor(gl_FragCoord.xy)), 0).a : 1.0;
+  gl_FragColor = vec4(texture(u_glow, uv).rgb * u_k * open, 1.0);
+}
+)";
+
+// Torches and fires of the night (nightlamps.tsv; pictures nightlamps.bin, colour premultiplied by alpha).
+const char* kLampFs = R"(#version 130
+uniform sampler2D u_atlas;
+uniform sampler2D u_info;   // sprite buffer (viewport px)
+uniform sampler2D u_cov;    // creature coverage (window px)
+uniform int u_sprites;
+uniform int u_covValid;
+uniform vec2 u_vpOrigin;
+uniform vec4 u_map;         // area = phys * xy + zw
+uniform vec4 u_rect;        // area px: left, top, right, bottom
+uniform vec4 u_cell;        // atlas px: left, top, width, height
+uniform float u_k;
+uniform int u_original;     // 1 = as a picture of the original game: one pixel per area px, few colours
+uniform int u_hardEdge;     // ... with a see-through colour instead of soft edges (the torch, not its flames)
+vec4 cell(vec2 q) {
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return vec4(0.0);
+  return texture(u_atlas, (u_cell.xy + clamp(q * u_cell.zw, vec2(0.5), u_cell.zw - 0.5)) / vec2(textureSize(u_atlas, 0)));
+}
+// The pixel at whole area px a: the mean of what it covers, then the colours of a 256 colour picture.
+vec4 px(vec2 a) {
+  vec4 c = vec4(0.0);
+  for (int j = 0; j < 3; ++j)
+    for (int i = 0; i < 3; ++i) c += cell((a + (vec2(i, j) + 0.5) / 3.0 - u_rect.xy) / (u_rect.zw - u_rect.xy));
+  c /= 9.0;
+  if (u_hardEdge == 1) c = c.a < 0.5 ? vec4(0.0) : vec4(c.rgb / c.a, 1.0);
+  c.rgb = floor(c.rgb * 18.0 + 0.5) / 18.0;
+  return c;
+}
+void main() {
+  vec2 p = gl_FragCoord.xy - u_vpOrigin;
+  vec2 q = ((p + 0.5) * u_map.xy + u_map.zw - u_rect.xy) / (u_rect.zw - u_rect.xy);
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) discard;
+  if (u_sprites == 1 && texelFetch(u_info, ivec2(floor(p)), 0).g >= 0.0) discard;
+  float open = u_covValid == 1 ? 1.0 - texelFetch(u_cov, ivec2(floor(gl_FragCoord.xy)), 0).a : 1.0;
+  vec4 c;
+  if (u_original == 1) {  // enlarged the way the engine enlarges its own pictures: between the four nearest pixels
+    vec2 a = (p + 0.5) * u_map.xy + u_map.zw - 0.5;
+    vec2 f = fract(a), b = floor(a);
+    c = mix(mix(px(b), px(b + vec2(1.0, 0.0)), f.x), mix(px(b + vec2(0.0, 1.0)), px(b + vec2(1.0, 1.0)), f.x), f.y);
+  } else {
+    c = cell(q);
+  }
+  gl_FragColor = c * u_k * open;
+}
+)";
+
 // Bloom (GemRB PostFS modes 0/1): bright pass of the scene under the glow mask, separable 9-tap blur.
 const char* kPostFs = R"(#version 130
 uniform int u_mode;
@@ -1196,9 +1282,11 @@ bool SetUp() {
   g_info_prog = Link(kLightVs, kInfoFs, "sprite info");
   g_shadow_prog = Link(kShadowVs, kShadowFs, "key shadow");
   g_paint_prog = Link(kLightVs, kPaintFs, "painted glow");
+  g_glow_prog = Link(kLightVs, kNightGlowFs, "night glow");
+  g_lamp_prog = Link(kLightVs, kLampFs, "night lamps");
   g_sil_prog = Link(kLightVs, kSilFs, "silhouette atlas");
   if (!g_light_prog || !g_comp_prog || !g_fill_prog || !g_post_prog || !g_info_prog || !g_shadow_prog ||
-      !g_paint_prog || !g_sil_prog || !g_air_prog) {
+      !g_paint_prog || !g_glow_prog || !g_lamp_prog || !g_sil_prog || !g_air_prog) {
     Log("lighting: off, shaders did not build (GL %s)", ver ? ver : "?");
     return false;
   }
@@ -1271,6 +1359,20 @@ bool SetUp() {
            gl.GetUniformLocation(np, "u_vpOrigin"), gl.GetUniformLocation(np, "u_map"),
            gl.GetUniformLocation(np, "u_emitter"), gl.GetUniformLocation(np, "u_gain"),
            gl.GetUniformLocation(np, "u_engineTint")};
+  const unsigned lamp_p = g_lamp_prog;
+  g_pu_lamp = {gl.GetUniformLocation(lamp_p, "u_target"),   gl.GetUniformLocation(lamp_p, "u_atlas"),
+               gl.GetUniformLocation(lamp_p, "u_info"),     gl.GetUniformLocation(lamp_p, "u_cov"),
+               gl.GetUniformLocation(lamp_p, "u_sprites"),  gl.GetUniformLocation(lamp_p, "u_covValid"),
+               gl.GetUniformLocation(lamp_p, "u_vpOrigin"), gl.GetUniformLocation(lamp_p, "u_map"),
+               gl.GetUniformLocation(lamp_p, "u_rect"),     gl.GetUniformLocation(lamp_p, "u_cell"),
+               gl.GetUniformLocation(lamp_p, "u_k"),        gl.GetUniformLocation(lamp_p, "u_original"),
+               gl.GetUniformLocation(lamp_p, "u_hardEdge")};
+  const unsigned gp = g_glow_prog;
+  g_gu = {gl.GetUniformLocation(gp, "u_target"),  gl.GetUniformLocation(gp, "u_glow"),
+          gl.GetUniformLocation(gp, "u_info"),    gl.GetUniformLocation(gp, "u_cov"),
+          gl.GetUniformLocation(gp, "u_sprites"), gl.GetUniformLocation(gp, "u_covValid"),
+          gl.GetUniformLocation(gp, "u_vpOrigin"), gl.GetUniformLocation(gp, "u_map"),
+          gl.GetUniformLocation(gp, "u_texel"),   gl.GetUniformLocation(gp, "u_k")};
   g_fu = {gl.GetUniformLocation(g_fill_prog, "u_target")};
   const unsigned ap = g_air_prog;
   g_au = {gl.GetUniformLocation(ap, "u_target"),   gl.GetUniformLocation(ap, "u_mode"),
@@ -1354,7 +1456,7 @@ bool ReadFile(const std::string& path, std::vector<uint8_t>* out) {
 // 100-300 ms before its first frame): they took 23-29 ms of that frame on the game thread (2026-12-10).
 struct AreaMaps {
   std::string wed;
-  SceneMap height, normal, ao;
+  SceneMap height, normal, ao, glow;
   std::vector<std::string> rejected;
 };
 std::future<AreaMaps> g_maps_ahead;
@@ -1372,12 +1474,13 @@ AreaMaps ReadAreaMaps(const std::string& wed) {  // any thread: files and pure p
   load_map("height.bin", "GLH1", 2, m.height);
   load_map("normal.bin", "GLN1", 3, m.normal);
   load_map("ao.bin", "GLA1", 1, m.ao);
+  load_map("glow.bin", "GLW1", 3, m.glow);
   return m;
 }
 
 // engine::AddFileLoadListener: a TIS load = an area starts loading (its WED and TIS share the name).
 void OnLightingFileLoad(const char* name, int type) {
-  if (type != 0x3EB) return;
+  if (type != 0x3EB || !g_run) return;
   std::string wed;
   for (int i = 0; i < 8 && name[i]; ++i) wed += char(toupper(static_cast<unsigned char>(name[i])));
   if (wed == g_wed || wed == g_maps_ahead_wed) return;
@@ -1399,6 +1502,10 @@ void LoadArea(const std::string& wed, uint16_t type) {
     if (!lights_ok) Log("lighting: %s: lights.txt rejected", wed.c_str());
   }
   g_area_added = g_set.area_lights ? AddAreaLights(g_area_lights, wed, &g_scene.lights) : 0;
+  g_lamps.clear();
+  if (g_set.night_lamps) g_lamps = AddLampProps(g_lamp_table, wed, &g_scene.lights);
+  else g_scene.lights.erase(std::remove_if(g_scene.lights.begin(), g_scene.lights.end(), [](const BakedLight& l) { return l.night; }), g_scene.lights.end());
+  if (!g_lamps.empty()) Log("lighting: %s: %zu torches and fires at night", wed.c_str(), g_lamps.size());
   g_base_lights = g_scene.lights;
   g_anim_area = 0;  // the animations' lights are added by the frame (UpdateAnimLights), which knows the area
   AreaMaps maps;
@@ -1413,7 +1520,10 @@ void LoadArea(const std::string& wed, uint16_t type) {
   g_scene.height = std::move(maps.height);
   g_scene.normal = std::move(maps.normal);
   g_scene.ao = std::move(maps.ao);
+  g_scene.glow = std::move(maps.glow);
   Log("lighting: %s: maps %s", wed.c_str(), ahead ? "read ahead (from the area's load on)" : "read now (on the game thread)");
+  g_scene.known = lights_ok || g_area_added > 0 || !g_scene.height.empty() || !g_scene.normal.empty();
+  if (!g_scene.known) Log("lighting: %s: no lights and no maps for this area, it stays as bright as it is painted", wed.c_str());
   g_ambient = Ambient(type, g_set.ambient, &g_scene, g_set.key_light);
   Log("lighting: %s: %zu baked lights (%zu by hand), key %d, height %dx%d, normals %d, ao %d, type 0x%04X, "
       "ambient %.3f %.3f %.3f",
@@ -1520,6 +1630,8 @@ void Upload() {
   put(&g_height_tex, g_scene.height, kR32F, kRed, kFloat, h.data(), kNearest);
   put(&g_normal_tex, g_scene.normal, kRgb8, kRgb, kUByte, g_scene.normal.data.data(), kLinear);
   put(&g_ao_tex, g_scene.ao, kR8, kRed, kUByte, g_scene.ao.data.data(), kNearest);  // sprite AO (AoAt)
+  put(&g_glow_tex, g_scene.glow, kRgb8, kRgb, kUByte, g_scene.glow.data.data(), kLinear);
+  if (!g_lamp_tex && !g_lamp_atlas.empty()) put(&g_lamp_tex, g_lamp_atlas, kRgba8, kRgba, kUByte, g_lamp_atlas.data.data(), kLinear);
 }
 
 void EnsureTargets(int w, int h) {
@@ -1771,6 +1883,7 @@ void PaintPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
   for (size_t i = 0; i < g_scene.lights.size(); ++i) {
     Em e{0, 0, 0, i};
     if (g_scene.lights[i].strength <= 0) continue;  // an area animation the engine does not draw now
+    if (NightLamp(g_scene.lights[i], g_night) <= 0) continue;
     if (!PaintedEmitter(g_scene.lights[i], g_set.painted_core, &e.x, &e.y, &e.core)) continue;
     if (e.x + e.core < std::min(ax0, ax1) || e.x - e.core > std::max(ax0, ax1) ||
         e.y + e.core < std::min(ay0, ay1) || e.y - e.core > std::max(ay0, ay1))
@@ -1807,7 +1920,7 @@ void PaintPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
   for (const Em& e : em) {
     const BakedLight& l = g_scene.lights[e.i];
     gl.Uniform3f(g_pnu.emitter, e.x, e.y, e.core);
-    gl.Uniform1f(g_pnu.gain, g_set.painted_glow_gain * Flicker(l.kind, e.i, t));
+    gl.Uniform1f(g_pnu.gain, g_set.painted_glow_gain * Flicker(l.kind, e.i, t) * NightLamp(l, g_night));
     float x0, y0, x1, y1;
     ToPhys(vm, e.x - e.core, e.y - e.core, &x0, &y0);
     ToPhys(vm, e.x + e.core, e.y + e.core, &x1, &y1);
@@ -1817,6 +1930,106 @@ void PaintPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
   }
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   gl.Disable(kBlend);
+}
+
+// The area's glow map over the lit picture (blend: screen). Off with [lighting] night_lamps.
+void NightGlowPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
+  if (!g_set.night_lamps || !g_set.baked_lights || g_night <= 0 || g_scene.glow.empty() || !g_glow_tex) return;
+  auto& gl = g_gl;
+  gl.UseProgram(g_glow_prog);
+  gl.Uniform2f(g_gu.target, float(vx + vw), float(vy + vh));
+  gl.Viewport(0, 0, vx + vw, vy + vh);
+  gl.Uniform1i(g_gu.glow, 0);
+  gl.Uniform1i(g_gu.info, 1);
+  gl.Uniform1i(g_gu.cov, 2);
+  gl.Uniform1i(g_gu.sprites, g_sprites_valid ? 1 : 0);
+  gl.Uniform1i(g_gu.cov_valid, g_cov_used ? 1 : 0);
+  gl.Uniform2f(g_gu.vp_origin, float(vx), float(vy));
+  gl.Uniform4f(g_gu.map, vm.ax, vm.ay, vm.bx, vm.by);
+  gl.Uniform1f(g_gu.texel, float(g_scene.glow.texel > 0 ? g_scene.glow.texel : 2));
+  gl.Uniform1f(g_gu.k, g_night);
+  gl.ActiveTexture(kTexture0 + 2);
+  gl.BindTexture(kTex2D, g_cov_tex);
+  gl.ActiveTexture(kTexture0 + 1);
+  gl.BindTexture(kTex2D, g_info_tex);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, g_glow_tex);
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(kOne, 0x0301 /*1 - src colour*/, kZero, kOne);
+  Quad(float(vx), float(vy), float(vx + vw), float(vy + vh));
+  gl.Disable(kBlend);
+  gl.Viewport(vx, vy, vw, vh);
+}
+
+// The night's torches and fires over the lit picture: post, flames, a soft halo, then the horns in front of the fire. Atlas cells: tools/night_lamps.py.
+void NightLampPass(const ViewMap& vm, int vx, int vy, int vw, int vh) {
+  g_lamps_drawn = 0;
+  const uint64_t hd_tiles = engine::HiresTileState().hd;
+  const bool hd_area = hd_tiles != g_hd_tiles;
+  g_hd_tiles = hd_tiles;
+  if (hd_area != g_hd_area && !g_lamps.empty()) Log("lighting: %s: %s floor, torches %s", g_wed.c_str(), hd_area ? "HD" : "original", LampsOriginal(g_torch_art, hd_area) ? "in original pixels" : "in HD");
+  g_hd_area = hd_area;
+  const bool original = LampsOriginal(g_torch_art, hd_area);
+  if (!g_set.night_lamps || !g_set.baked_lights || g_night <= 0 || g_lamps.empty() || !g_lamp_tex) return;
+  auto& gl = g_gl;
+  gl.UseProgram(g_lamp_prog);
+  gl.Uniform2f(g_pu_lamp.target, float(vx + vw), float(vy + vh));
+  gl.Viewport(0, 0, vx + vw, vy + vh);
+  gl.Uniform1i(g_pu_lamp.atlas, 0);
+  gl.Uniform1i(g_pu_lamp.info, 1);
+  gl.Uniform1i(g_pu_lamp.cov, 2);
+  gl.Uniform1i(g_pu_lamp.sprites, g_sprites_valid ? 1 : 0);
+  gl.Uniform1i(g_pu_lamp.cov_valid, g_cov_used ? 1 : 0);
+  gl.Uniform2f(g_pu_lamp.vp_origin, float(vx), float(vy));
+  gl.Uniform4f(g_pu_lamp.map, vm.ax, vm.ay, vm.bx, vm.by);
+  gl.ActiveTexture(kTexture0 + 2);
+  gl.BindTexture(kTex2D, g_cov_tex);
+  gl.ActiveTexture(kTexture0 + 1);
+  gl.BindTexture(kTex2D, g_info_tex);
+  gl.ActiveTexture(kTexture0);
+  gl.BindTexture(kTex2D, g_lamp_tex);
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(kOne, 0x0303 /*1 - src alpha*/, kZero, kOne);
+  const double t = double(plat::TickMs());
+  bool shown = false;
+  gl.Uniform1i(g_pu_lamp.original, 0);
+  gl.Uniform1i(g_pu_lamp.hard_edge, 0);
+  const auto draw = [&](float x0, float y0, float x1, float y1, float cx, float cy, float cw, float ch, float k) {
+    float ax, ay, bx, by;
+    ToPhys(vm, x0, y0, &ax, &ay);
+    ToPhys(vm, x1, y1, &bx, &by);
+    const float l = std::max(std::min(ax, bx) - 1, 0.0f), r = std::min(std::max(ax, bx) + 1, float(vw));
+    const float b = std::max(std::min(ay, by) - 1, 0.0f), u = std::min(std::max(ay, by) + 1, float(vh));
+    if (l >= r || b >= u) return;
+    shown = true;
+    gl.Uniform4f(g_pu_lamp.rect, x0, y0, x1, y1);
+    gl.Uniform4f(g_pu_lamp.cell, cx, cy, cw, ch);
+    gl.Uniform1f(g_pu_lamp.k, k);
+    Quad(l + float(vx), b + float(vy), r + float(vx), u + float(vy));
+  };
+  for (size_t i = 0; i < g_lamps.size(); ++i) {
+    const LampProp& p = g_lamps[i];
+    const float s = p.scale, fy = p.y - p.z;  // where the flames sit
+    const float fl = Flicker(Kind::Fire, i, t);
+    shown = false;
+    draw(p.x - 60 * s, fy - 76 * s, p.x + 60 * s, fy + 44 * s, 264, 256, 128, 128, 0.30f * g_night * fl);
+    gl.Uniform1i(g_pu_lamp.original, original ? 1 : 0);
+    gl.Uniform1i(g_pu_lamp.hard_edge, 1);
+    const float h = p.z / 62;  // the torch is modelled 62 px high, in a cell of 44 x 106 px with its foot at 22,96
+    if (p.post) draw(p.x - 22 * h, p.y - 96 * h, p.x + 22 * h, p.y + 10 * h, 0, 256, 132, 318, g_night);
+    gl.Uniform1i(g_pu_lamp.hard_edge, 0);
+    const int f = LampFrame(i, t, 32);
+    draw(p.x - 17 * s, fy - 64 * s, p.x + 17 * s, fy + 4 * s, float(f % 16) * 64, float(f / 16) * 128, 64, 128, g_night);
+    gl.Uniform1i(g_pu_lamp.hard_edge, 1);
+    if (p.post) draw(p.x - 22 * h, p.y - 96 * h, p.x + 22 * h, p.y + 10 * h, 132, 256, 132, 318, g_night);
+    gl.Uniform1i(g_pu_lamp.original, 0);
+    gl.Uniform1i(g_pu_lamp.hard_edge, 0);
+    if (shown) ++g_lamps_drawn;
+  }
+  gl.Disable(kBlend);
+  gl.Viewport(vx, vy, vw, vh);
 }
 
 // Bright pass of the emissive capture into bloom 0, blur H into 1, blur V back into 0.
@@ -1881,6 +2094,7 @@ void Compare(const ViewMap& vm, float to_phys, bool has_h) {
       FalloffPixel want{}, f{};
       int inside = 0;
       for (size_t i = 0; i < g_scene.lights.size() && inside < 2; ++i) {
+        if (NightLamp(g_scene.lights[i], g_night) <= 0) continue;  // not drawn by day
         Rect r;
         if (!FootprintInBuffer(vm, g_scene.lights[i], to_phys, g_light_w, g_light_h, &r)) continue;
         if (x + 0.5f < r.x0 || x + 0.5f > r.x1 || y + 0.5f < r.y0 || y + 0.5f > r.y1) continue;
@@ -2710,11 +2924,12 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   };
   for (size_t i = 0; baked && i < g_scene.lights.size() && g_drawn < g_set.budget; ++i) {
     const BakedLight& l = g_scene.lights[i];
-    if (l.strength <= 0) continue;  // an area animation the engine does not draw now
+    const float lamp = NightLamp(l, g_night);
+    if (l.strength <= 0 || lamp <= 0) continue;  // an area animation the engine does not draw now, a night lamp by day
     Rect r;
     if (!FootprintInBuffer(vm, l, to_phys, g_light_w, g_light_h, &r)) continue;
     light_shadows(l);
-    const float k = LightScale(l, g_set.light_gain, Flicker(l.kind, i, t), amb_luma) * ng;
+    const float k = LightScale(l, g_set.light_gain, Flicker(l.kind, i, t), amb_luma) * ng * lamp;
     gl.Uniform4f(g_lu.light_pos, l.x, l.y, l.z, l.radius);
     gl.Uniform3f(g_lu.owner, 0, 0, 0);
     gl.Uniform3f(g_lu.light_color, l.r * k, l.g * k, l.b * k);
@@ -2756,6 +2971,7 @@ void BuildLightmap(uint64_t area) {
     aw = g_scene.height.w * g_scene.height.texel;
     ah = g_scene.height.h * g_scene.height.texel;
   }
+  if (aw <= 0 || ah <= 0) engine::AreaSizePx(area, &aw, &ah);  // an area we have no maps for (another mod's)
   if (aw <= 0 || ah <= 0 || aw > 32768 || ah > 32768) return;
   const int w = (aw + 15) / 16, h = (ah + 11) / 12;
   std::vector<uint8_t> px(size_t(w) * h * 4);
@@ -2781,6 +2997,7 @@ void BuildLightmap(uint64_t area) {
   gl.PixelStorei(kUnpackAlign, 1);
   gl.TexImage2D(kTex2D, 0, kRgba8, w, h, 0, kRgba, kUByte, px.data());
   g_lm_ok = true;
+  ++g_lm_builds;
   Log("lighting: %s: lightmap %dx%d cells, mean luma %.3f", g_wed.c_str(), w, h, g_lm_mean);
 }
 
@@ -2934,7 +3151,7 @@ void AirMeasure(int draw_fbo, int vx, int vy, int vw, int vh) {
 // The composite (engine/gl_world.h): once per frame, after all tiles and objects, before fog.
 void Composite() {
   PumpDepthPreload();
-  if (g_mode == DebugMode::Off || g_off) return;
+  if (!g_run || g_mode == DebugMode::Off || g_off) return;
   const uint64_t area = engine::WorldPassArea();
   if (!area) return;
   g_last_area = area;
@@ -3181,6 +3398,10 @@ void Composite() {
     gl.Uniform1f(g_cu.split, split >= 0 ? float(vx) + split * float(vw) : -1.0f);
   }
   Quad(-1, -1, 1, 1);
+  if (g_mode == DebugMode::Lit && split < 0) {
+    NightGlowPass(vm, vx, vy, vw, vh);
+    NightLampPass(vm, vx, vy, vw, vh);
+  }
   if (g_sprmean_req && g_sprites_valid && g_mode == DebugMode::Lit) SpriteMean(saved.draw_fbo, vx, vy, vw, vh);
 
   if (g_mode == DebugMode::Lit && (g_air.rain > 0 || g_air.wet > 0)) {
@@ -3227,14 +3448,14 @@ void Composite() {
 }
 
 void PreDraw() {
-  engine::ArmWorldComposite();
+  if (g_run) engine::ArmWorldComposite();
   g_cap_used = false;
   g_cov_used = false;
   g_fxm_used = false;
 }
 
 int EmitDecision(const char* res, uint16_t cycle, uint16_t frame, uint32_t flags) {
-  if (g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip) return 0;  // debug "vanilla" modes
+  if (!g_run || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip) return 0;  // debug "vanilla" modes
   if (g_set.hand_lights && FindHandLight(g_hand, res)) return 2;           // light, no glow mask
   if (g_set.hand_lights && g_set.emissive && res && res[0])
     for (const HandLight& h : g_hand)
@@ -3290,7 +3511,7 @@ bool EnsureEmisBuffer(int w, int h, int prev_draw) {
 // draw's alpha goes into the buffer too (a self-lit creature: the composite keeps all its pixels unlit).
 int g_cap_mask[4] = {1, 1, 1, 1};
 bool CaptureBegin(bool whole) {
-  if (!g_ready || !(g_set.emissive || g_set.bloom)) return false;
+  if (!g_run || !g_ready || !(g_set.emissive || g_set.bloom)) return false;
   auto& gl = g_gl;
   int vp[4];
   gl.GetIntegerv(kViewport, vp);
@@ -3324,7 +3545,7 @@ void CaptureEnd() {
 
 // Creature coverage (sprite buffer): same as the emissive capture, own buffer.
 bool SpriteWant(const char* res) {
-  if (!g_ready || !g_set.sprite_lighting || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip) return false;
+  if (!g_run || !g_ready || !g_set.sprite_lighting || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip) return false;
   return HasDepth(res);
 }
 
@@ -3382,7 +3603,7 @@ void CovEnd() {
 
 // Effect mask (gl_world SetFxMaskCallbacks): kind 1 writes alpha only, 2 colour only.
 bool FxMaskBegin(int kind) {
-  if (!g_ready || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip || !g_set.untinted_fx) return false;
+  if (!g_run || !g_ready || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip || !g_set.untinted_fx) return false;
   auto& gl = g_gl;
   int vp[4];
   gl.GetIntegerv(kViewport, vp);
@@ -3527,6 +3748,19 @@ int __cdecl LuaBloom(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_bloom_max);
   g_bloom_req = true;
   return 1;
+}
+
+// PSTF_LightMapEdge([on[, guard]]) -> points kept off the last row or column of a 24 bit light map so far, times the map was built, its cells across
+// and down, guarded. on 0 = the old way, which reads past the picture; 1 = back. Either builds this area's map again; guard 1 = with the
+// picture behind a page no one may read, so that read crashes every time.
+int __cdecl LuaLightMapEdge(engine::LuaState* L) {
+  const int on = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  if (on >= 0) g_lm_area = 0;
+  const bool guarded = engine::LuaNumberArg(L, 2, 0) != 0 && engine::LightMapBehindGuard(engine::VisibleAreaKey());
+  const uint64_t moved = engine::TintEdgeGuard(on);
+  Log("lua: PSTF_LightMapEdge(%d) -> %llu points moved, %d builds, %dx%d, guarded %d", on, static_cast<unsigned long long>(moved), g_lm_builds, g_lm_w, g_lm_h, guarded ? 1 : 0);
+  for (double v : {double(moved), double(g_lm_builds), double(g_lm_w), double(g_lm_h), guarded ? 1.0 : 0.0}) engine::LuaPushNumber(L, v);
+  return 5;
 }
 
 // PSTF_LightAtmo() -> share of the last frame's pixels the atmosphere changes (t > 0.01, every 8th
@@ -3720,6 +3954,7 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "key_shadow_strength") g_set.key_shadow_strength = float(v) / 100.0f;
   else if (k == "sprite_normal_strength") g_set.sprite_normal_strength = float(v) / 100.0f;
   else if (k == "sprite_light_gain") g_set.sprite_light_gain = float(v) / 100.0f;
+  else if (k == "fx_light_gain") g_set.fx_light_gain = float(v) / 100.0f;
   else if (k == "fx_boost") g_set.fx_boost = float(v) / 100.0f;
   else if (k == "fx_fringe") g_set.fx_fringe = float(v);
   else if (k == "bloom_passes") g_set.bloom_passes = int(v);
@@ -3735,6 +3970,11 @@ bool SetByName(const std::string& k, double v) {
     g_set.area_lights = v != 0;
     g_wed.clear();  // reload the area's lights on the next frame
   }
+  else if (k == "night_lamps") {
+    g_set.night_lamps = v != 0;
+    g_wed.clear();
+  }
+  else if (k == "torch_art") g_torch_art = int(v);
   else if (k == "occlusion") g_set.occlusion = v != 0;
   else if (k == "light_gain") g_set.light_gain = float(v) / 100.0f;
   else if (k == "ambient") {
@@ -3752,12 +3992,75 @@ const char* const kLiveKeys[] = {
     "key_shadow_length", "key_shadow_blur", "point_shadows", "shadow_fill", "shadow_feet", "shadow_fall",
     "shadow_jump", "shadow_burning", "shadow_burning_strength", "creature_shadows", "hand_lights", "day_night",
     "night_level", "night_light_gain", "dusk_warmth", "lightmap_night", "night_tint_luma", "key_shadow_strength",
-    "sprite_normal_strength", "sprite_light_gain", "fx_boost", "fx_fringe", "bloom_passes", "baked_lights",
-    "sprite_ao", "painted_glow", "painted_glow_gain", "anim_lights", "area_lights", "occlusion", "light_gain",
+    "sprite_normal_strength", "sprite_light_gain", "fx_boost", "fx_light_gain", "fx_fringe", "bloom_passes", "baked_lights",
+    "sprite_ao", "painted_glow", "painted_glow_gain", "anim_lights", "area_lights", "night_lamps", "torch_art", "occlusion", "light_gain",
     "ambient", "highlight_keep"};
+
+// Parts with hooks and tables of their own: in the first time one of their settings is on.
+bool g_in = false;  // the lighting itself is in (Install)
+
+bool GlowPart() {
+  static bool in = false;
+  if (in) return true;
+  if (!engine::InstallGlowGather()) return false;
+  in = true;
+  std::vector<uint8_t> buf;
+  const std::string path = std::string(DataDir()) + "\\assets\\vfx\\vfxauto.tsv";
+  if (ReadFile(path, &buf) && ParseVfxTable(std::string(buf.begin(), buf.end()), &g_vfx))
+    Log("lighting: vfx table %zu frames", g_vfx.rows.size());
+  else
+    Log("lighting: no vfx table at %s: glow draws give no light (tools/vfxscan.py run)", path.c_str());
+  return true;
+}
+
+void SpritePart() {
+  static bool in = false;
+  if (in) return;
+  in = true;
+  auto scan = [](const char* dir, std::vector<uint64_t>* names) {
+    for (const std::wstring& w : plat::FileNames(std::string(DataDir()) + "\\assets\\sprites\\" + dir, L"", L".DEP")) {
+      const std::string n = std::filesystem::path(w).string();
+      const size_t dot = n.find('.');
+      if (dot <= 8) names->push_back(PackResRef(n.substr(0, dot).c_str()));
+    }
+    std::sort(names->begin(), names->end());
+  };
+  scan("depth", &g_dep_names);
+  scan("body", &g_body_names);
+  engine::SetSpriteCallbacks(&SpriteWant, &CovBegin, &CovEnd);
+  Log("lighting: sprite buffer on, %zu sprite depth files, %zu bodies of burning creatures (shadow_burning=%d)",
+      g_dep_names.size(), g_body_names.size(), g_set.shadow_burning ? 1 : 0);
+}
+
+size_t g_bam_shadow_rows = 0;  // rows of bamshadow.tsv
+bool g_bam_hidden = false;     // the engine's blobs are off
+
+// Our shadows replace the blobs painted into the creatures' BAMs: hidden only while the lighting runs.
+void BamShadows() {
+  const bool hide = g_run && !g_set.bam_shadows;
+  if (!hide) {
+    engine::ShowBamShadows();
+    g_bam_hidden = false;
+    return;
+  }
+  if (g_bam_hidden) return;
+  g_bam_hidden = engine::HideBamShadows();
+  Log(g_bam_hidden ? "lighting: BAM contact shadows hidden (bam_shadows=0)"
+                   : "lighting: BAM shadow sites do not match: engine blobs stay");
+  std::vector<uint8_t> buf;
+  if (g_bam_hidden && !g_bam_shadow_rows && ReadFile(std::string(DataDir()) + "\\assets\\sprites\\bamshadow.tsv", &buf)) {
+    auto table = ParseBamShadows(std::string(buf.begin(), buf.end()));
+    const size_t n = table.size();
+    const bool ok = engine::SetBamShadowTable(std::move(table));
+    g_bam_shadow_rows = ok ? n : 0;
+    Log("lighting: %zu creature BAMs with a shadow of their own entry (bamshadow.tsv)%s", n, ok ? "" : ": palette site does not match, off");
+  }
+}
 
 void LiveSet(std::string_view id, int value) {
   const std::string k(id.substr(id.find('.') + 1));
+  if (g_in && value && (k == "emissive" || k == "bloom" || k == "fx_lights") && !GlowPart()) return LiveFailed();
+  if (g_in && value && k == "sprite_lighting") SpritePart();
   SetByName(k, double(value));
   Log("lighting: %s = %d from the options panel", k.c_str(), value);
 }
@@ -3817,7 +4120,6 @@ int __cdecl LuaFx(engine::LuaState* L) {
 }
 
 // PSTF_LightBamShadow() -> creature BAMs in bamshadow.tsv (0 = not loaded or off), draws whose palette was put right.
-size_t g_bam_shadow_rows = 0;
 int __cdecl LuaBamShadow(engine::LuaState* L) {
   const uint64_t d = engine::BamShadowDraws();
   Log("lua: PSTF_LightBamShadow -> %zu rows, %llu draws", g_bam_shadow_rows, static_cast<unsigned long long>(d));
@@ -3923,7 +4225,6 @@ int __cdecl LuaCreatures(engine::LuaState* L) {
 // the last creature light's x, y (area px) and red channel (-1 without one), key shadows drawn last frame,
 // point lights that cast creature shadows and how many shadows they drew (point_shadows), burning creatures whose
 // body cast last frame (shadow_burning).
-bool g_bam_hidden = false;
 int __cdecl LuaShadows(engine::LuaState* L) {
   Log("lua: PSTF_LightShadows -> contact %d key shadows %d bam_hidden %d buffer %d (key line %d), point lights "
       "with creature shadows %d (%d shadows), burning bodies %d", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
@@ -4045,23 +4346,19 @@ int __cdecl LuaShot(engine::LuaState* L) {
 
 }  // namespace
 
-void InstallLighting(const IniMap& ini) {
-  const bool want = IniBool(ini, "lighting.enabled", true);
+namespace {
+
+// At the start, or when the options panel switches the lighting on: reads the settings, puts the hooks in. False = it cannot run.
+bool Install(const IniMap& ini) {
+  if (g_in) return true;
   const std::string area_dir = std::string(DataDir()) + "\\assets\\lighting";
   // Same count as the options window's warning (core/install_check).
-  const size_t areas = want ? CountBakedAreas(std::wstring(area_dir.begin(), area_dir.end())) : 0;
-  switch (StartDecision(want, areas)) {
-    case Start::OffIni:
-      Log("lighting: disabled in ini");
-      return;
-    case Start::OffNoAssets:
-      Log("lighting: off, no baked areas in %s (dynamic lighting needs the lighting files from Nexus Mods)",
-          area_dir.c_str());
-      return;
-    case Start::On:
-      Log("lighting: %zu baked areas in the assets", areas);
-      break;
+  const size_t areas = CountBakedAreas(std::wstring(area_dir.begin(), area_dir.end()));
+  if (StartDecision(true, areas) != Start::On) {
+    Log("lighting: off, no baked areas in %s (dynamic lighting needs the lighting files from Nexus Mods)", area_dir.c_str());
+    return false;
   }
+  Log("lighting: %zu baked areas in the assets", areas);
   auto pct = [&](const char* key, int def, int lo, int hi) {
     return std::max(lo, std::min(hi, IniInt(ini, key, def))) / 100.0f;
   };
@@ -4134,6 +4431,8 @@ void InstallLighting(const IniMap& ini) {
   g_set.painted_glow_gain = pct("lighting.painted_glow_gain", 100, 0, 300);
   g_set.painted_core = pct("lighting.painted_glow_size", 20, 5, 50);
   g_set.area_lights = IniBool(ini, "lighting.area_lights", true);
+  g_set.night_lamps = IniBool(ini, "lighting.night_lamps", false);
+  g_torch_art = IniInt(ini, "lighting.torch_art", 0);
   g_set.anim_lights = IniBool(ini, "lighting.anim_lights", true);
   int dbg = IniInt(ini, "lighting.debug", 0);
   if (const char* e = std::getenv("PSTF_LIGHT_DEBUG")) dbg = std::atoi(e);
@@ -4141,13 +4440,14 @@ void InstallLighting(const IniMap& ini) {
 
   if (!engine::InstallWorldComposite(&Composite) || !engine::InstallWorldPreDraw(&PreDraw)) {
     Log("lighting: off, world pass sites do not match");
-    return;
+    return false;
   }
+  g_in = true;
   if (!engine::AddFileLoadListener(&OnLightingFileLoad))
     Log("lighting: dimmServiceFromFile differs from the manifest: area maps are read in the area's first frame");
   // Phase 4: glow draws need the sprite hooks; without them the rest still runs.
   const bool want_glow = g_set.emissive || g_set.bloom || g_set.fx_lights;
-  const bool glow_ok = want_glow && engine::InstallGlowGather();
+  const bool glow_ok = want_glow && GlowPart();
   if (want_glow && !glow_ok) {
     Log("lighting: glow hooks do not match: no emissive, bloom or effect lights");
     g_set.emissive = g_set.bloom = g_set.fx_lights = false;
@@ -4175,6 +4475,13 @@ void InstallLighting(const IniMap& ini) {
     const std::string path = std::string(DataDir()) + "\\assets\\lighting\\arealights.tsv";
     if (ReadFile(path, &buf)) g_area_lights = ParseAreaLights(std::string(buf.begin(), buf.end()));
     Log("lighting: %zu hand area lights (arealights.tsv)", g_area_lights.size());
+    buf.clear();
+    if (ReadFile(std::string(DataDir()) + "\\assets\\lighting\\nightlamps.tsv", &buf)) g_lamp_table = ParseLampProps(std::string(buf.begin(), buf.end()));
+    buf.clear();
+    if (!g_lamp_table.empty() && (!ReadFile(std::string(DataDir()) + "\\assets\\lighting\\nightlamps.bin", &buf) || !UnpackFile(&buf) ||
+                                  !ReadMap(buf.data(), buf.size(), "NLA1", 4, g_lamp_atlas)))
+      Log("lighting: assets\\lighting\\nightlamps.bin missing or bad: torches and fires at night light the ground but are not drawn");
+    Log("lighting: %zu torches and fires at night (nightlamps.tsv)", g_lamp_table.size());
   buf.clear();
   if (ReadFile(std::string(DataDir()) + "\\assets\\lighting\\animlights.tsv", &buf)) g_anim_table = ParseAnimLights(std::string(buf.begin(), buf.end()));
   size_t lit_rows = 0;
@@ -4184,42 +4491,7 @@ void InstallLighting(const IniMap& ini) {
   }
   engine::SetEmissiveCallbacks(&EmitDecision, &CaptureBegin, &CaptureEnd);
   engine::SetFxMaskCallbacks(&FxMaskBegin, &FxMaskEnd);
-  if (!g_set.bam_shadows) {
-    g_bam_hidden = engine::HideBamShadows();
-    Log(g_bam_hidden ? "lighting: BAM contact shadows hidden (bam_shadows=0)"
-                     : "lighting: BAM shadow sites do not match: engine blobs stay");
-    std::vector<uint8_t> buf;
-    if (g_bam_hidden && ReadFile(std::string(DataDir()) + "\\assets\\sprites\\bamshadow.tsv", &buf)) {
-      auto table = ParseBamShadows(std::string(buf.begin(), buf.end()));
-      const size_t n = table.size();
-      const bool ok = engine::SetBamShadowTable(std::move(table));
-      g_bam_shadow_rows = ok ? n : 0;
-      Log("lighting: %zu creature BAMs with a shadow of their own entry (bamshadow.tsv)%s", n, ok ? "" : ": palette site does not match, off");
-    }
-  }
-  if (g_set.sprite_lighting) {
-    auto scan = [](const char* dir, std::vector<uint64_t>* names) {
-      for (const std::wstring& w : plat::FileNames(std::string(DataDir()) + "\\assets\\sprites\\" + dir, L"", L".DEP")) {
-        const std::string n = std::filesystem::path(w).string();
-        const size_t dot = n.find('.');
-        if (dot <= 8) names->push_back(PackResRef(n.substr(0, dot).c_str()));
-      }
-      std::sort(names->begin(), names->end());
-    };
-    scan("depth", &g_dep_names);
-    scan("body", &g_body_names);
-    engine::SetSpriteCallbacks(&SpriteWant, &CovBegin, &CovEnd);
-    Log("lighting: sprite buffer on, %zu sprite depth files, %zu bodies of burning creatures (shadow_burning=%d)",
-        g_dep_names.size(), g_body_names.size(), g_set.shadow_burning ? 1 : 0);
-  }
-  if (glow_ok) {  // also with fx_lights off: the options panel may turn it on
-    std::vector<uint8_t> buf;
-    const std::string path = std::string(DataDir()) + "\\assets\\vfx\\vfxauto.tsv";
-    if (ReadFile(path, &buf) && ParseVfxTable(std::string(buf.begin(), buf.end()), &g_vfx))
-      Log("lighting: vfx table %zu frames", g_vfx.rows.size());
-    else
-      Log("lighting: no vfx table at %s: glow draws give no light (tools/vfxscan.py run)", path.c_str());
-  }
+  if (g_set.sprite_lighting) SpritePart();
   dev::AddLuaFunction("PSTF_LightDebug", &LuaDebug);
   dev::AddLuaFunction("PSTF_LightSplit", &LuaSplit);
   dev::AddLuaFunction("PSTF_LightState", &LuaState);
@@ -4243,15 +4515,8 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightAtmo", &LuaAtmo);
   dev::AddLuaFunction("PSTF_LightAir", &LuaAir);
   dev::AddLuaFunction("PSTF_LightSet", &LuaSet);
-  // Glow draws and the sprite buffer need hooks set up at the start: off then, they wait for a restart.
-  const bool sprite_cb = g_set.sprite_lighting;
-  for (const char* k : kLiveKeys) {
-    const std::string_view key(k);
-    if (!glow_ok && (key == "emissive" || key == "bloom" || key == "fx_lights")) continue;
-    if (!sprite_cb && key == "sprite_lighting") continue;
-    RegisterLive((std::string("lighting.") + k).c_str(), &LiveSet);
-  }
   dev::AddLuaFunction("PSTF_LightAo", &LuaAo);
+  dev::AddLuaFunction("PSTF_LightMapEdge", &LuaLightMapEdge);
   dev::AddLuaFunction("PSTF_LightWalls", &LuaWalls);
   dev::AddLuaFunction("PSTF_LightAnim", &LuaAnim);
   dev::AddLuaFunction("PSTF_LightSpriteMean", &LuaSpriteMean);
@@ -4260,6 +4525,36 @@ void InstallLighting(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightCoverage", &LuaCoverage);
   Log("lighting: installed (mode %s, gain %.2f, ambient %.2f, occlusion %d x%d, normals %d)", DebugName(g_mode),
       g_set.light_gain, g_set.ambient, g_set.occlusion ? 1 : 0, g_set.occlusion_steps, g_set.area_normals ? 1 : 0);
+  return true;
+}
+
+void Run(bool on) {
+  g_run = on;
+  g_wed.clear();  // the area's maps and lights are loaded in the next frame
+  g_anim_area = 0;
+  BamShadows();
+}
+
+void LiveEnabled(std::string_view, int v) {
+  if (v && !Install(ConfigOnDisk())) return LiveFailed();
+  Run(v != 0);
+  Log("lighting: %s from the options panel", v ? "on" : "off");
+}
+
+void LiveBamShadows(std::string_view, int v) {
+  g_set.bam_shadows = v != 0;
+  BamShadows();
+  Log("lighting: bam_shadows = %d from the options panel", v);
+}
+
+}  // namespace
+
+void InstallLighting(const IniMap& ini) {
+  if (!IniBool(ini, "lighting.enabled", true)) Log("lighting: disabled in ini");
+  else if (Install(ini)) Run(true);
+  RegisterLive("lighting.enabled", &LiveEnabled);
+  RegisterLive("lighting.bam_shadows", &LiveBamShadows);
+  for (const char* k : kLiveKeys) RegisterLive((std::string("lighting.") + k).c_str(), &LiveSet);
 }
 
 void PreloadDepth(const std::vector<std::string>& codes) {

@@ -9,6 +9,7 @@
 // engine's CSoundMixer::ClearChannel, what CSound::Play does itself for a "clear" channel.
 #include "modules/voice/examine_voice.h"
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/tick.h"
@@ -26,11 +27,13 @@ namespace {
 
 engine::TlkFetchFn g_fetch = nullptr;
 ReplayGuard g_guard;
-bool g_cut = false;  // [voice] cut installed
+bool g_cut = false;      // [voice] cut
+bool g_examine = false;  // [voice] examine
 DialogWatch g_dialog;
 
 char __fastcall ExamineFetch(void* tlk, uint32_t strref, engine::StrRes* out, int no_prefix) {
   const char ret = g_fetch(tlk, strref, out, no_prefix);
+  if (!g_examine) return ret;
   // Same condition as the engine's display (text non-empty), plus a sound in the TLK entry.
   if (engine::TextLength(out) == 0 || !engine::HasSound(out)) return ret;
   const uint32_t ms = engine::PlayTimeMs(out);
@@ -43,6 +46,7 @@ char __fastcall ExamineFetch(void* tlk, uint32_t strref, engine::StrRes* out, in
 }
 
 void CutTick(uint64_t) {
+  if (!g_cut) return;
   switch (StepDialogWatch(g_dialog, engine::DialogActive())) {
     case DialogEdge::kStarted:
       engine::ClearChannel(sym::kChannelNarration);
@@ -71,25 +75,44 @@ int __cdecl LuaExamine(engine::LuaState* L) {
   return 1;
 }
 
+void LiveVoice(std::string_view id, int v) {
+  const bool on = v != 0;
+  bool ok = true;
+  if (id == "voice.examine") {
+    ok = !on || InstallExamineVoice();
+    g_examine = on && ok;
+  } else {
+    ok = !on || InstallVoiceCuts();
+    g_cut = on && ok;
+  }
+  Log("voice: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+  if (!ok) LiveFailed();
+}
+
 }  // namespace
 
 bool InstallVoiceCuts() {
+  static bool in = false;
+  if (in) return g_dialog = {}, g_cut = true;
   if (!engine::ClearChannelAvailable()) {
     Log("voice: CSoundMixer::ClearChannel differs from the manifest; voice cuts off");
     return false;
   }
   if (!AddTickHandler(&CutTick, "voice cut")) return false;
-  g_cut = true;
+  in = g_cut = true;
   Log("voice: cuts installed (examine on new examine / dialogue start, dialogue voice on dialogue end)");
   return true;
 }
 
 void RegisterVoiceProbes() {
+  RegisterLive("voice.examine", &LiveVoice);
+  RegisterLive("voice.cut", &LiveVoice);
   dev::AddLuaFunction("PSTF_VoiceCount", &LuaVoiceCount);
   dev::AddLuaFunction("PSTF_Examine", &LuaExamine);
 }
 
 bool InstallExamineVoice() {
+  if (g_fetch) return g_examine = true;
   if (!engine::SoundApiAvailable()) {
     Log("voice: CSound functions differ from the manifest; examine voice off");
     return false;
@@ -104,6 +127,7 @@ bool InstallExamineVoice() {
       return false;
     }
     g_fetch = reinterpret_cast<engine::TlkFetchFn>(original);
+    g_examine = true;
     Log("voice: examine voice installed at %llX",
         static_cast<unsigned long long>(sym::kImageBase + s.rva));
     return true;

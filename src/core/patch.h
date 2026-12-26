@@ -46,6 +46,8 @@ bool WriteBytesAt(uint32_t rva, const uint8_t* bytes, size_t n);
 
 // Writes `n` bytes at the symbol's address after checking its manifest bytes (n <= s.len).
 bool PatchCode(const sym::Symbol& s, const uint8_t* bytes, size_t n);
+// The symbol's first n bytes as the engine has them, over a PatchCode of ours (a setting switched off while the game runs).
+bool RestoreCode(const sym::Symbol& s, size_t n);
 
 // Hooks a function's prologue: the first `copy_len` bytes of the manifest entry (whole
 // instructions, no RIP-relative operands) move to a trampoline that jumps back; the prologue

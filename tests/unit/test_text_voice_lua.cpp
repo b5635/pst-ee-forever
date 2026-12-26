@@ -64,3 +64,21 @@ TEST_CASE("text voice Lua: vanilla journal pages by journalMode; Book of Torment
   CHECK(Shown(L) == "quest 500");
   lua_close(L);
 }
+
+TEST_CASE("text voice Lua: a kind switched in the options panel, off also stops what is being said") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  Run(L, kWorld);
+  TextVoiceOptions none;
+  none.quests = none.journal = none.bestiary = none.items = none.spells = none.biography = false;
+  std::string chunk = TextVoiceLua(none);
+  chunk = chunk.substr(chunk.find('`') + 1, chunk.rfind('`') - chunk.find('`') - 1);
+  CHECK(Run(L, chunk) == "nil");
+  Run(L, "stopped = 0 pstfTvStop = function() stopped = stopped + 1 end stack.JOURNAL = true");
+  CHECK(Run(L, "return tostring(pstfTvOn.quest)") == "false");
+  Run(L, "pstfTvSet('quest', true)");
+  CHECK(Run(L, "return tostring(pstfTvOn.quest) .. stopped") == "true0");
+  Run(L, "pstfTvSet('quest', false)");
+  CHECK(Run(L, "return tostring(pstfTvOn.quest) .. stopped") == "false1");
+  lua_close(L);
+}

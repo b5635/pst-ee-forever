@@ -49,6 +49,8 @@ Put 'data\pvrz_warm.txt'   'pst_forever\assets'
 Put 'data\bamshadow.tsv'   'pst_forever\assets\sprites'
 Put 'data\shadowbody\*.DEP' 'pst_forever\assets\sprites\body'
 Put 'data\arealights.tsv'  'pst_forever\assets\lighting'
+Put 'data\nightlamps.tsv'  'pst_forever\assets\lighting'
+Put 'data\nightlamps.bin'  'pst_forever\assets\lighting'
 if (Test-Path 'data\animlights.tsv') { Put 'data\animlights.tsv'  'pst_forever\assets\lighting' }
 Put 'data\fog.tsv'         'pst_forever\assets\lighting'
 Put 'data\d20_numbers.bin' 'pst_forever\assets\dice'
@@ -63,6 +65,7 @@ Put 'data\mp\mp_ui.menu' 'pst_forever\mp'
 Put 'data\chargen\races.tsv' 'pst_forever\chargen'
 Put 'data\chargen\ui\*' 'pst_forever\assets\chargen_ui'
 Put 'data\containers\*' 'pst_forever\assets\containers'  # CONTAINR.2DA ([sound] container_sounds)
+Put 'third_party\openal-soft\*' 'pst_forever\openal'  # OpenAL Soft ([sound] surround) with its license
 Put 'data\config_media\*' 'pst_forever\config_media'
 $langdir = Join-Path $stage 'pst_forever\lang'  # player texts per language (core/text.h; en_US = the list to translate)
 New-Item -ItemType Directory -Force $langdir | Out-Null

@@ -97,7 +97,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (`Rec`, from the shipped default unless the row says otherwise; `BadgeFor`; Baldur.lua rows: `kLuaOptions` in
   config_model.cpp, Disable Cosmetic Attacks + Always Run = 1, WASD keymap staged by `g_wasd_want`). Previews: `data/config_media/` ->
   `<game>\pst_forever\config_media` (deploy, mod zip): `tools\record_config_media.ps1` records the footage (helpers `tests\ingame\cfg_hold.lua`,
-  `cfg_ab.lua`), `python -I tools/make_config_media.py` cuts it (1280x720, plus `NAME_card.mp4` 480x270 for the cards; `--cards`); playback cost:
+  `cfg_ab.lua`, fog and haze `cfg_air.lua`: no prefix = a survey of ten places), `python -I tools/make_config_media.py` cuts it (1280x720, plus `NAME_card.mp4` 480x270 for the cards; `--cards`); playback cost:
   `pst_forever_config.exe --page combat --bench OUT.txt` (decode/paint ms, frames per clip, thread busy %); clip checks
   `tests/tools/test_config_media.py` (no stray last frame, every clip has its card copy); HD effects compare = one BAM frame
   from the files (`tools/hires/effect_compare.py`, venv python); record_config_media rows with `ini` must be shot rows (a
@@ -117,7 +117,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, atmosphere, fx, motion, rolls, party, mp, audio, game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -261,9 +261,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - **Every new or changed option shows in both options windows**: the external `pst_forever_config.exe` and the in-game
   panel (`[menu] ingame_options`) both build their pages from `src/core/options_catalog.*`, so add the ini key plus a
   `Feature` row or `RowInfo` there (not to one window). Then make it apply in game where feasible: a `RegisterLive(id, setter)`
-  in the module's install, registered only when the hook/menu/data it needs exists (off at the start = restart), and the
-  setter must change what the module reads at run time (a flag read only at install is not live). Run
-  `tests\ingame\options_audit.lua` (every live key flipped in a fight; run line in the options window bullet below).
+  in the module's install, always, also when it is off at the start. The setter puts the hooks in the first time it is switched on
+  (the installer once only: a second one finds changed bytes and fails), a flag decides after that; it calls `LiveFailed()` when
+  they don't fit (the panel then says restart). No hook goes in while the setting is off (`alloff.lua`). UI.MENU is read once, so
+  menus and Lua are added at the start whenever `menu.ingame_options` is on, with the part's flag off. The setter reads its
+  sibling keys with `ConfigOnDisk()` (`Config()` = the values at the start). Run `tests\ingame\options_audit.lua` and `live_on.lua`
+  (run lines in the options window bullet below).
 - **Solid things never glow.** Some effect BAMs are objects, not light (Nordom's bolts, trap darts, blades, spikes, gears).
   `data/vfxglow.tsv` (glow 0) is the one list of them: anything that adds glow, bloom, light or soft edges to effects, at run
   time or baked into art, must read it. New solid BAM: add a row there with the reason, then rebuild its HD file
@@ -557,17 +560,28 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_Weather([rain 0..100|-1[, wet[, now]]])` -> rain, wet, shown rain, shown wet, role, sent, got, area's share, drops, splashes, sound, ms;
   `PSTF_WeatherAt(ticks)`; `PSTF_RainAt(x, y)` -> open, height, open share. Tests: `tests\ingame\rain.lua` (run line in its header; its `rain` 0 step = the toggle
   check), two windows `tools\mp\test_weather.ps1`.
+- Night lights of an area (so far AR0400; `[lighting] night_lamps`, off by default: the user's call): torches and fires `data/nightlamps.tsv` (picture + light), windows and lanterns that
+  shine `data/nightglow.tsv` -> `python -I tools/night_glow.py AREA` (writes `glow.bin` into the installed lighting pack), plain lights with `night` as the last field in
+  `data/arealights.tsv`. Torch model `tools/blender/night_torch.py` (Blender 4.5 in `D:\ie-autospriter`, run line in it) -> `data/nightlamps/*.png` -> `python -I
+  tools/night_lamps.py` -> `data/nightlamps.bin`. `[lighting] torch_art` 0 auto (HD where the floor's tiles are HD), 1 original pixels, 2 HD; log `lighting: AREA: HD floor, torches in HD`.
+  Test: `tests\ingame\night_lights.lua` (run line in its header; also with `-NoHires`; shots `logs\nightl_<place>_{orig,on,off,day,dayoff}.bmp`).
 - Light behind walls (`[lighting] wall_block`; pure `WallShade` in `walls_logic.cpp`, `WallLightPass` in lighting_module.cpp): a light whose
   creature's feet are known (`BakedLight::grounded`: creature, buff and flash lights, effects drawn at a creature's feet point) is kept off
   the pixels of every WED wall polygon the feet are behind, faded in over 16 px. Baked, animation and hand area lights are left out (a painted torch is in
   front of its wall), so are missiles. `WallMask::Render` needs the world viewport set first. Probe `PSTF_LightWalls()` -> lights behind a wall, largest
   share, on. Test: `tools\launch.ps1 -Save 000700207 -Lua tests\ingame\wall_light.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until
   'wall_light: ok|TEST FAIL' -Close -Timeout 90` (shots `logs\wall_light_*.bmp`).
+- Other mods' areas and creatures (`src/core/engine_names.h`, pure, unit `test_engine_names.cpp`): `ResName` (a resource name may hold `-`, `_`, `#`:
+  Blizzard in Baator's `ARG-EP`), `AnimSection`, `LightMapInside`. An area we have no lights and no maps for keeps its painted brightness
+  (`AreaScene::known`). Engine fact: for a 24 bit light map `CResBitmap::GetPixelColor` lets y = height through and `GetTintColor` blends row + 1, so
+  near the bottom edge it reads in front of the picture (Torment.exe+47E888, now and then); `AreaTintLuma`/`AreaTintColor` keep our points off it. Probe
+  `PSTF_LightMapEdge([on[, guard]])` -> points moved, builds, cells across, down, guarded (0 = the old reads, guard 1 = that read crashes every time).
+  Test (needs that mod): `tests\ingame\mod_areas.lua`, run line in its header; prefix `pstfEdgeOff = true` = the crash. That mod's files are never changed or shipped.
 - Gore (`[gore]`, `src/modules/gore/`, GemRB ScenePolish port): `CGameSprite::AddBlood(dir, type)` hook; gushes 3/4/5,
   artery 6, exploding death 7 become material effects (RESDATA.INI `armor` per animation, `data/hitarmor.tsv` from
   `python -I tools/hitmat.py` - re-run after a mod changes RESDATA - refined by `data/hitmat.2da` ANIM/ARMOR rows; EE
-  animation ids go past 255, exact id first, then the low byte). The BG2/IWD bodies of Planescape Torment: Encounters have
-  their own ANIM rows (decimal id, `ANIM57920` = 0xE240): without one the low byte picks an unrelated PST creature. `python -I tools/hitmat.py audit [REGEX]` = every animation a creature uses with its material, races and names (after a mod).
+  animation ids go past 255: the exact id first, then its RESDATA section = id - 0xF000, `AnimSection` in `core/engine_names.h`; never the low byte). The BG2/IWD bodies of Planescape Torment: Encounters have
+  their own ANIM rows (decimal id, `ANIM57920` = 0xE240): without one it counts as flesh. `python -I tools/hitmat.py audit [REGEX]` = every animation a creature uses with its material, races and names (after a mod).
   In-game check: `tests\ingame\gore_golem.lua` (maze constructs are METAL: no blood, no drips; run line in its header). Crits 10..17 keep their animation plus an
   exaggerated spray. Stains draw at the floor point (after `CInfinity::Render`, before objects: under the actors,
   lit by the lighting pass). Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore.lua -Env @{PSTF_TEST_TICK='1';
@@ -715,8 +729,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Another mod's bottom bar (`ui_layout.h`): `SelectButton` = anything in WORLD_ACTIONBAR_LEFT that calls `showContextMenu(`; the BG3 layout needs at least
+  four. Blizzard in Baator cuts the abilities button in two, the second half opens list 106 (the engine's innate spells, for which its own bar has no
+  button): `ExtraBarLists` finds such numbers and the hotbar shows them with the abilities (Lua `pstfBarExtra`), else they were lost with the button. Log
+  `tbc: another mod's bottom bar buttons open more lists ..`, `tbc: BG3 layout not applied: <why>`. Test (needs that mod): `tests\ingame\mod_bar.lua`, run line in its header.
 - Hotbar keys (`pstfBarKeyTip`, `pstfBarKeyOn`, `pstfBarKey` in hud.cpp `kLuaBar2`; `on "F1"` items of PSTF_BAR): F1..F12 = the first 12 buttons
-  of the page, Ctrl+F1.. the 13th on, Shift = description; keys in the keymap or used by mode_key / end_turn_key are left alone. Engine facts:
+  of the page, Ctrl+F1.. the 13th on, Shift = description; keys in the keymap or used by mode_key / end_turn_key are left alone. `[tbc] bar_keys` (live, on): the key in the button's corner (`pstfBarTag<k>`,
+  "F1", "C-F1"; `pstfBarKeyTagOn`: only while pressing it reaches the button). Engine facts:
   the UI gets a key before `CScreenWorld::OnKeyDown`; the engine's own F-keys need WORLD_CONTEXT_BAR open; that popup and our rows share one
   `CInfButtonArray`, so `pstfBarCollect` puts its state and scroll back (`pstfBarPopup`). Probes `PSTF_BarState()` -> state, scroll;
   `PSTF_BarKeyFree(n, ctrl)`; `PSTF_KeyMods()` -> alt, ctrl, shift. Log `lua note: hud: hotbar button N by key: ...`. Test (both layouts):
@@ -846,7 +865,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   A cast with no casting time (Identify) never shows its action to the economy: its cast feedback spends the action.
   Long casts (Rune of Torment, speed 9) are not cut by the one-round attack limit (`IsCastAction`, 4-round cap).
 - Dialogue ability rolls (`[dialogue] rolls`, `src/modules/dlgroll/`, rules in `roll_logic.h`): a reply the engine hides only
-  because the Protagonist's STR/DEX/CON/INT/WIS/CHR is too low is listed obscured; clicking it opens the BG3 roll panel
+  because the Protagonist's STR/DEX/CON/INT/WIS/CHR is too low is listed greyed out (`show_text=0`: dots for letters; `one_per_stat`: the same words for a low and a high ability = one line, the ordinary reply is back after a failed roll, Lua `pstfDlgTwin`; `rolls=0` + `show_locked=1`: listed but dead, test `tests\ingame\dlg_locked.lua`); clicking it opens the BG3 roll panel
   (d20 + floor((ability-10)/2) vs max(10, (needed-10)*2), nat 20/1). A win re-evaluates the node's replies with the engine's
   own `CGameDialogReply::Hold` and the ability set to the needed value (that node only). Hook: `CGameDialogEntry::Display`;
   `Hold` is called directly (its only caller is Display). Panel timing follows `sounds/check_success.wav` (starts at the
@@ -884,6 +903,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Roll panel: a click on the die itself rolls, as the Roll Dice button (`pstfDrDieHit`, an invisible button over the resting die,
   enabled only while a roll can be made; Lua `pstfDrRollClick(how)`, log `lua note: roll panel: rolled by die|the Roll Dice button`).
   `die3d.lua` rolls by a real click on the die (PSTF_Input at `pstfDr.dx, dy`).
+  A click on the panel while it rolls skips to the result (`pstfDrSkip`, from 300 ms to the result hit): the clock goes to where
+  `check_*_skipped.wav` starts in the full sound (`RollTiming::kSkipOk` 5373, `kSkipFail` 5672; `tests/tools/test_roll_sounds.py` measures it), watchers follow
+  (`NetMsg::RollSkip`). Test: `tests\ingame\roll_skip.lua` (run line in its header); log `roll panel: skipped by ..`, `rolls: skipped: sound ..`.
 - Real-time 3D d20 (`[rolls] die_3d`, default 1): motion/geometry pure in `src/modules/rolls/die3d.h` (faces, numbers
   and rest poses equal `make_dice_bams.py`'s; unit `test_die3d.cpp`), GL in `src/engine/die_draw.cpp`, drawn from the
   die item's `frame lua` (drawItem evaluates it mid-UI-pass: flush, draw, restore, so later items stay on top), frame 174
@@ -966,6 +988,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   old way, the toggle check).
 - Options window install notes: only the Torment.exe hash is cached in config_tool.ini, the downloads are looked for at every start and when the
   window comes to the front. `pst_forever_config.exe --installed` prints what it sees; `tests/tools/test_config_installed.py`.
+- Level-up icon (`[menu] level_up_corner`, off, live; `src/modules/menu/level_icon.h`, spot inside a portrait group `LevelSpotLua` in `ui_layout.h`): a layout of
+  ours keeps the icon where UI.MENU has it (Argent77's Level-Up Icon Tweaks moves it to the portrait's corner), never at a fixed spot. Test in every layout:
+  `tests\ingame\level_icon.lua` (run lines in its header; log `menu: level-up icon ..`). Engine fact: a click on it opens the Level Up screen (`CHARGEN_PROFICIENCIES`).
 - Small UI additions (`tests\ingame\qol_ui.lua`, run line in its header; classic bar under `with_ini.ps1 -Set
   'tbc.bg3_layout=0'`; the Empty hint's own tick under `-Set 'locks.rolls=0'`: n == 95/110 then prove the hint
   clears without the rolls' Tick):
@@ -1031,6 +1056,22 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   is never played. Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\sound_voices.lua -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'sound_voices: ok|TEST FAIL' -Close` (`sound.max_voices=0` fails it: the toggle check). Probes `PSTF_SoundVoices()` -> limit, in use,
   peak, OpenAL sources free; `PSTF_PlaySound(res, channel)` -> ms, 0 = not played; `PSTF_SoundRestart()` (as travel does). Log `sound: all N voices in use`.
+- Speaker setups (`[sound] surround` (restart), `speakers`, `surround_depth` (live); rules `spatial_logic.h`, `surround.cpp`, `engine/speakers.*`): OpenAL Soft
+  1.25.1 (`third_party/openal-soft`, shipped as `pst_forever\openal\soft_oal.dll`) takes the place of the game's OpenAL32.dll in Torment.exe's import table; the
+  Linux game uses the system's. Measured on a real 5.1 device: the game's own OpenAL of 2009 plays front left and right only. Engine fact: its listener looks
+  away from the map (win 14065CA40), so on OpenAL Soft the whole area came from the rear speakers until we turned it (`ListenerOrientation`); a new mixer
+  (world map travel) sets it back, the tick handler "speakers" puts ours in again. Layout names in both windows: `OptionValueName`. Probe `PSTF_Speakers([speakers[, depth]])` ->
+  on, asked, device's number, mode, hrtf, depth, listener ours, mixers seen, version (depth -1 = the engine's listener, the A/B); `PSTF_PlaySound(res, channel, id, x, y)` = at a
+  point of the creature's area. Log `sound: speakers: asked N, the device plays M ..`. Test: `tests\ingame\surround.lua` (run line in its header; `sound.surround=0` fails it);
+  level of every speaker in the running game: `tools\speakers_measure.ps1 [-Device | -Old]` (~40 s; no switch = to a file, no 5.1 set needed); library alone: `tests/tools/test_openal_soft.py`.
+- How an area sounds (`[sound] screen_distance`, `wall_muffle`, `room_echo`, live, all need `surround`; pure `src/modules/sound/space_logic.h`, `sound_space.cpp`,
+  `engine/sound_space.*`). Distance on the screen (as Torchlight does it): listener height, full-volume distance and range grow with the view. Engine facts: a sound
+  is not started past max(768, SCREENHEIGHT) world px (`CSoundImp` +0x30), whatever the zoom; the listener is always 200 up. Walls: nobody of the party has line of
+  sight to the spot (`engine::SeesPoint`) = low-pass; sounds with a range of their own (ambients, big spells) are left alone. Echo: ARE song block +0x50 = row of
+  REVERB.2DA; the EE's `CSoundMixer::SetEnvironment` is empty, so it was never heard; twice as loud as the table says. Sounds with no place (dialogue, GUI, music) stay dry.
+  A new sound gets its numbers in the AddSound hook, before it plays. Probe `PSTF_SoundSpace([screen[, walls[, echo]]])` -> in, height, near, range,
+  filters, muffled, behind now, room, echo, seconds, placed. Log `sound: AREA: echo ROOM ..`, `a sound at x,y is behind a wall`. Test: `tests\ingame\sound_space.lua` (run line in
+  its header; `sound.surround=0` fails it); measured off and on: `tools\speakers_measure.ps1 -Space` (~20 s). Unit `test_sound_space.cpp`.
 - One copy of each sound (`[sound] same_sound_once`, live; pure `CutsEarlierCopy`, `SoundLedger` in `sound_logic.h`, hook `engine::InstallSameSoundCut` on
   `CSoundMixerImp::AddSound`): a starting sound stops the voice still playing the same WAV; looping sounds are left alone.
   `[sound] same_sound_copies` (1..3, default 3, live, slider "Copies of one sound" on the same card; kNotBool) lets that many copies play
@@ -1571,7 +1612,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `pstfGuardOff = true` = the crash at Torment.exe+1A05DF, every time). Probe `PSTF_VisGuardPage(1|0)`: the visible area's
   visibility map moved to the end of a page before a no-access page (page heap for one buffer; put it back before travel).
   AR0200's `to0208` region has no click point; `TravelTrigger1` on the same door travels.
-- In-game options window (`[menu] ingame_options`, `src/modules/options/`): a PST Forever button on ESC_MENU (the Android
+- In-game options window (`[menu] ingame_options`, `src/modules/options/`): a "Planescape: Torment Forever" button on ESC_MENU (the Android
   Import spot) and a row in START_OPTIONS' `OptionsButtons` open PSTF_OPTIONS, a full-screen menu laid out by the pure
   `options_view.*` (View::Build: layout for any UI size, mouse, what to draw; pages/cards from the catalog via `BuildPages`;
   `test_options_panel.cpp` fits every page at UI 1024x768..2560x1440 and clicks gems/sliders/reset). Art = the game's own UI
@@ -1595,12 +1636,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   'Window/h=768'` (or `Graphics/Scale UI=0`). Probes `PSTF_OptWin()` -> open page selected shapes texts frames uploads
   preview_ready art ui_draw_stats, `PSTF_OptHit(id)` (`nav:<page>`, `card:<ini id>`, `tog:<ini id>`, `sld:N`, `done`),
   `PSTF_OptState()`, `PSTF_OptGet/Set/Step`, `PSTF_OptPending()`, `PSTF_OptRows([live])` (id:num:lo:hi:live;...); log `options: ID =
-  V, applied now|saved; ...`, `options: art ...`. A setter only counts as live if what it sets is read at run time and its hook exists:
-  glow keys (emissive/bloom/fx_lights) need the glow gather, `sprite_lighting` the sprite callbacks, `party.formation8`/`player_series`
-  their hooks, all made only when on at the start; off then = registered as restart. Audit (each live key flipped / to its far end
+  V, applied now|saved; ...`, `options: art ...`. Restart only (14): `tbc.enabled`,
+  `tbc.hud`, `tbc.bg3_layout`, `tbc.maneuvers`, `hires.areas`, `hires.portraits`, `party.enabled`, `mp.*`, `sound.surround`,
+  `sound.container_sounds`, `sound.max_voices`, `menu.title`, `menu.ingame_options` (and `party.formation8`/`player_series` when off at the start). Audit (each live key flipped / to its far end
   for 40 ticks in a fight, each restart key saved; all put back): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\options_audit.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'options_audit: ok|TEST FAIL' -Close -Timeout 900`; the other direction
-  under `tools\with_ini.ps1 -Set` with every live switch 0.
+  (all off at the start, every switch on in the running game, each part must work, then off again; ~30 s): `tests\ingame\live_on.lua`,
+  run line in its header. A feature's own test also runs that way: `with_ini.ps1 -Set 'KEY=0'` and a first line `PSTF_OptSet('KEY', 1)`.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.

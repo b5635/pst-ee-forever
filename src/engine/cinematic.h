@@ -14,12 +14,15 @@ bool UiHidden();
 // keep_ui: CBaldurEngine::RenderUI draws the menus with the hidden byte cleared while the spell freeze holds it
 // (input stays blocked: uiEventMenuStack still reads the byte). False when the site differs.
 bool InstallKeepUi();
+void SetKeepUi(bool on);  // off = the hook hands every frame to the engine
 // CInfinity::SetZoom calls from the PST spell code: skipped with `no_zoom` (not a painted scene's), fitted to the screen, and the
 // zoom is the one from before the spell again when its freeze is over (StepZoomBack, once per frame). False when the site differs.
 bool InstallZoom(bool no_zoom);
 void StepZoomBack();
 // A screen tint that can never reach the light again gets a step that can. False when the site differs.
 bool InstallTintEnd();
+void SetTintEnd(bool on);
+void SetZoomRules(bool no_zoom, bool fit);  // fit off = every zoom as the engine asks for it
 // Probe: the visible area's zoom (bigger = more of the world; 1 = a world px per screen px); a value sets it (needs InstallZoom).
 float ZoomProbe(float set);
 // Flash state of the area being drawn: take = a flash frame is due this Render -> its colour, the engine's
@@ -34,7 +37,7 @@ float TakeWhiteOut();
 void EndWhiteOut();
 // The light a missile throws on the floor: 0 = the engine's gray, 1 = in the missile's colour, 2 = none. False when the sites differ.
 bool InstallFloorLight(int mode);
-void SetFloorLight(int mode);  // probe
+void SetFloorLight(int mode);  // 0 = the engine's gray
 // Tint of the floor light being drawn (0x00BBGGRR, 0xFFFFFF = none): the lighting module's light of it follows.
 uint32_t FloorLightTint();
 

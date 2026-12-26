@@ -4,6 +4,41 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## v0.6.1 - 2026-12-26
+
+### Added
+- **Directional sound.** Sounds in an area come from where they happen, on stereo, headphones, 5.1 or 7.1. The game's own sound library is from 2009 and
+  only uses the two front speakers of a 5.1 setup, so the mod brings a newer one (OpenAL Soft). It follows your system's speaker setup, or you pick one on the
+  new Sound page of the options. `[sound] surround`, `speakers` and `surround_depth`, on by default.
+- **Hear what you see.** How loud a sound is now depends on how far it is from the middle of the screen, so zooming out no longer silences the edges.
+  `[sound] screen_distance`, on by default.
+- **Walls muffle sounds.** A sound behind a wall or a closed door is dull and quieter until someone in your party can see the spot.
+  `[sound] wall_muffle`, on by default.
+- **Rooms echo.** The game's files say what kind of room each area is, but the Enhanced Edition ignores it. Halls and dungeons echo again; dialogue
+  and music stay dry. `[sound] room_echo` in percent, on by default. This and the two above need directional sound.
+- **Locked replies without rolls.** With dialogue rolls off, replies you miss an ability for are still listed in grey, but you can't pick
+  them. `[dialogue] show_locked=0` hides them, as in the original game.
+- **Skip the roll.** Click the roll panel while the die is rolling and it goes straight to the result.
+- **Night torches in the Hive.** Torches and braziers burn in the streets after dark. `[lighting] night_lamps`, off by default, needs the lighting
+  pack. `torch_art` picks original pixels or HD.
+- **Keys on the hotbar buttons.** Each button shows its key in the corner (F1, C-F1 for Ctrl+F1). `[tbc] bar_keys`, on by default.
+- **Level-up icon on the portrait.** `[menu] level_up_corner` moves the small icon from the health bar to the portrait's top right corner. Off by default.
+
+### Changed
+- **Locked replies can be read.** They used to show dots; now you see the words in grey. `[dialogue] show_text=0` brings the dots back.
+- **The same reply is listed once.** The game often has one reply twice, for a low and a high ability. You now get one line to roll for, and the ordinary
+  reply comes back if the roll fails. `[dialogue] one_per_stat=0` lists both.
+- **Most options switch on without a restart.** Before, a feature that was off when the game started often needed one. The few that still do are marked with `*`.
+- Voice and Sound have their own options pages, and the voice options tell you when the PST Revoiced EE voice pack is missing.
+- The button that opens the options in the game now says "Planescape: Torment Forever".
+
+### Fixed
+- **Areas from other mods** (tried with Blizzard in Baator): a rare crash while the lighting was being set up is gone, and areas we have no light data for keep
+  their painted brightness.
+- **Creatures from other mods** no longer pick up traits of an unrelated creature. An Ice Devil threw sparks when hit, and another one burned like Ignus.
+- **The Diablo heroes bleed.** Some of them threw metal sparks when they were hit.
+- **Blizzard in Baator's bottom bar works with the BG3 layout.** The abilities behind its extra button are on the hotbar too.
+
 ## v0.6.0 - 2026-12-25
 
 ### Added

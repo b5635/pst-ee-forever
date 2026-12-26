@@ -34,7 +34,7 @@ to pst_forever/assets "$d/pvrz_warm.txt"
 to pst_forever/assets/vfx "$d/vfxlight.tsv" "$d/vfxglow.tsv"
 to pst_forever/assets/sprites "$d/bamshadow.tsv"
 to pst_forever/assets/sprites/body "$d"/shadowbody/*.DEP
-to pst_forever/assets/lighting "$d/arealights.tsv" "$d/animlights.tsv" "$d/fog.tsv"
+to pst_forever/assets/lighting "$d/arealights.tsv" "$d/nightlamps.tsv" "$d/nightlamps.bin" "$d/animlights.tsv" "$d/fog.tsv"
 to pst_forever/assets/dice "$d/d20_numbers.bin"
 to pst_forever/assets/gore "$d/hitmat.2da" "$d/hitarmor.tsv"
 to pst_forever/assets/statusfx "$d/statusfx_atlas.bin" "$d/vfx_atlas.bin" "$d/spellwarp.tsv"

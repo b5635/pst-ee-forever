@@ -33,6 +33,14 @@ TEST_CASE("narration: a new entry waits 3 s, then plays from the start") {
   CHECK(!q.HasCurrent());
 }
 
+TEST_CASE("narration: the wait changed in the options panel counts from the next entry") {
+  NarrQueue q;
+  q.SetDelay(500);
+  CHECK(q.Add(Entry(100), 1000));
+  CHECK(q.Step(1499, 0, false).op == NarrCommand::kNone);
+  CHECK(q.Step(1500, 0, false).op == NarrCommand::kPlay);
+}
+
 TEST_CASE("narration: the same text is never queued twice") {
   NarrQueue q;
   CHECK(q.Add(Entry(100), 0));

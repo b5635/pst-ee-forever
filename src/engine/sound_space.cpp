@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "engine/sound_space.h"
+
+#include <algorithm>
+
+#include "core/log.h"
+#include "core/patch.h"
+#include "engine/combat.h"
+#include "engine/sound_internal.h"
+#include "engine/sprite_ptr.h"
+#include "engine/symbols.h"
+#include "modules/sound/space_logic.h"
+#include "platform/platform.h"
+
+namespace pstf::engine {
+namespace {
+
+constexpr int kAlPosition = 0x1004, kAlReferenceDistance = 0x1020, kAlDirectFilter = 0x20005, kAlAuxSend = 0x20006;
+constexpr int kAlFilterType = 0x8001, kAlLowpass = 1, kAlLowpassGain = 1, kAlLowpassTreble = 2;
+constexpr int kAlEffectType = 0x8001, kAlReverb = 1, kAlSlotEffect = 1, kAlSlotGain = 2;
+constexpr int kReverbDensity = 1, kReverbDiffusion = 2, kReverbGain = 3, kReverbTreble = 4, kReverbDecay = 5, kReverbDecayTreble = 6,
+              kReverbEarly = 7, kReverbEarlyDelay = 8, kReverbLate = 9, kReverbLateDelay = 10;
+
+struct Efx {
+  void(__cdecl* listener3f)(int, float, float, float) = nullptr;
+  void(__cdecl* get3f)(uint32_t, int, float*, float*, float*) = nullptr;
+  void(__cdecl* set3i)(uint32_t, int, int, int, int) = nullptr;
+  void*(__cdecl* context)() = nullptr;
+  void*(__cdecl* device)(void*) = nullptr;
+  char(__cdecl* has)(void*, const char*) = nullptr;
+  void(__cdecl* suspend)(void*) = nullptr;
+  void(__cdecl* resume)(void*) = nullptr;
+  void*(__cdecl* proc)(const char*) = nullptr;
+  bool ok = false;
+};
+const Efx& Al3d() {
+  static const Efx a = [] {
+    Efx x;
+    const auto get = [](auto* f, const char* n) { return (*f = reinterpret_cast<std::remove_reference_t<decltype(*f)>>(plat::AlProc(n))) != nullptr; };
+    x.ok = get(&x.listener3f, "alListener3f") && get(&x.get3f, "alGetSource3f") && get(&x.set3i, "alSource3i") &&
+           get(&x.context, "alcGetCurrentContext") && get(&x.device, "alcGetContextsDevice") && get(&x.has, "alcIsExtensionPresent") &&
+           get(&x.suspend, "alcSuspendContext") && get(&x.resume, "alcProcessContext") && get(&x.proc, "alGetProcAddress");
+    return x;
+  }();
+  return a;
+}
+
+// Objects of the running context: made again for a new mixer (world map travel starts one).
+struct Effects {
+  void* context = nullptr;
+  bool ok = false;
+  uint32_t filter = 0, effect = 0, slot = 0;
+  void(__cdecl* filterf)(uint32_t, int, float) = nullptr;
+  void(__cdecl* effectf)(uint32_t, int, float) = nullptr;
+  void(__cdecl* sloti)(uint32_t, int, int) = nullptr;
+  void(__cdecl* slotf)(uint32_t, int, float) = nullptr;
+};
+Effects g_fx;
+float g_echo[3] = {0, 1, 0.5f};
+
+void ApplyEcho() {
+  if (!g_fx.ok) return;
+  if (g_echo[0] > 0) {
+    const std::pair<int, float> v[] = {{kReverbDensity, 1}, {kReverbDiffusion, 1}, {kReverbGain, 0.32f}, {kReverbTreble, 0.7f},
+                                       {kReverbDecay, g_echo[1]}, {kReverbDecayTreble, g_echo[2]}, {kReverbEarly, 0.3f},
+                                       {kReverbEarlyDelay, 0.012f}, {kReverbLate, 1.26f}, {kReverbLateDelay, 0.02f}};
+    for (const auto& [what, x] : v) g_fx.effectf(g_fx.effect, what, x);
+    g_fx.sloti(g_fx.slot, kAlSlotEffect, static_cast<int>(g_fx.effect));
+  }
+  g_fx.slotf(g_fx.slot, kAlSlotGain, g_echo[0]);
+}
+
+bool Ready() {
+  if (!Al3d().ok) return false;
+  void* ctx = Al3d().context();
+  if (!ctx) return false;
+  if (ctx == g_fx.context) return g_fx.ok;
+  g_fx = {};
+  g_fx.context = ctx;
+  if (!Al3d().has(Al3d().device(ctx), "ALC_EXT_EFX")) return false;
+  using Gen = void(__cdecl*)(int, uint32_t*);
+  using SetI = void(__cdecl*)(uint32_t, int, int);
+  const auto p = [](const char* n) { return Al3d().proc(n); };
+  const auto gen_f = reinterpret_cast<Gen>(p("alGenFilters")), gen_e = reinterpret_cast<Gen>(p("alGenEffects")),
+             gen_s = reinterpret_cast<Gen>(p("alGenAuxiliaryEffectSlots"));
+  const auto filteri = reinterpret_cast<SetI>(p("alFilteri")), effecti = reinterpret_cast<SetI>(p("alEffecti"));
+  g_fx.filterf = reinterpret_cast<decltype(g_fx.filterf)>(p("alFilterf"));
+  g_fx.effectf = reinterpret_cast<decltype(g_fx.effectf)>(p("alEffectf"));
+  g_fx.sloti = reinterpret_cast<SetI>(p("alAuxiliaryEffectSloti"));
+  g_fx.slotf = reinterpret_cast<decltype(g_fx.slotf)>(p("alAuxiliaryEffectSlotf"));
+  if (!gen_f || !gen_e || !gen_s || !filteri || !effecti || !g_fx.filterf || !g_fx.effectf || !g_fx.sloti || !g_fx.slotf) return false;
+  gen_f(1, &g_fx.filter);
+  gen_e(1, &g_fx.effect);
+  gen_s(1, &g_fx.slot);
+  if (!g_fx.filter || !g_fx.effect || !g_fx.slot) return false;
+  filteri(g_fx.filter, kAlFilterType, kAlLowpass);
+  effecti(g_fx.effect, kAlEffectType, kAlReverb);
+  g_fx.ok = true;
+  ApplyEcho();
+  return true;
+}
+
+float g_scale = 1;
+int g_view_w = 0, g_view_h = 0;
+int g_ear[3] = {-1, -1, 0};  // where the engine last put the listener
+bool g_ear_known = false;
+HearingStats g_stats;
+void (*g_new_sound)(const PlacedSound&) = nullptr;
+
+struct Live {
+  uint32_t source, buffer;
+  bool own_range;
+};
+std::vector<Live> g_live;
+
+template <class T>
+T& At(uint64_t p, size_t off) {
+  return *reinterpret_cast<T*>(p + off);
+}
+int EngineRange() { return std::max<int>(768, *reinterpret_cast<const uint16_t*>(sym::kVaScreenHeight)); }
+
+void PlaceEar() {
+  if (g_ear_known) Al3d().listener3f(kAlPosition, float(g_ear[0]), float(g_ear[1]), -sound::kEarHeight * g_scale);
+}
+
+using ListenAtFn = uint64_t(__fastcall*)(void* mixer, int32_t x, int32_t y, int32_t z);
+ListenAtFn g_listen_at = nullptr;
+uint64_t __fastcall ListenAtDetour(void* mixer, int32_t x, int32_t y, int32_t z) {
+  void* ctx = g_scale != 1 && Al3d().ok ? Al3d().context() : nullptr;
+  g_ear[0] = x, g_ear[1] = y, g_ear_known = true;
+  if (!ctx) return g_listen_at(mixer, x, y, z);
+  Al3d().suspend(ctx);  // the engine's height is never heard in between
+  const uint64_t r = g_listen_at(mixer, x, y, z);
+  PlaceEar();
+  Al3d().resume(ctx);
+  return r;
+}
+
+void Widen(uint64_t imp) {
+  if (!g_view_w || !PlausiblePtr(imp) || At<int32_t>(imp, kImpRange) != EngineRange()) return;
+  At<int32_t>(imp, kImpRange) = sound::HeardWithin(EngineRange(), g_view_w, g_view_h);
+  ++g_stats.widened;
+}
+using PlayAtFn = int64_t(__fastcall*)(uint64_t self, int x, int y, int z, int loop);
+PlayAtFn g_play_at = nullptr;
+int64_t __fastcall PlayAtDetour(uint64_t imp, int x, int y, int z, int loop) {
+  Widen(imp);
+  return g_play_at(imp, x, y, z, loop);
+}
+#ifdef PSTF_LINUX_GAME
+PlayAtFn g_sound_play_at = nullptr;
+int64_t SoundPlayAtDetour(uint64_t snd, int x, int y, int z, int loop) {
+  if (PlausiblePtr(snd)) Widen(At<uint64_t>(snd, kSoundImp));
+  return g_sound_play_at(snd, x, y, z, loop);
+}
+#endif
+
+void Started(uint64_t imp) {
+  if (!At<int32_t>(imp, kImpPlaced)) return;
+  const int range = At<int32_t>(imp, kImpRange);
+  const Live l{At<uint32_t>(imp, kImpSource), At<uint32_t>(imp, kImpBuffer),
+               range != EngineRange() && range != sound::HeardWithin(EngineRange(), g_view_w, g_view_h)};
+  if (!l.source) return;
+  g_live.erase(std::remove_if(g_live.begin(), g_live.end(), [&](const Live& o) { return o.source == l.source || !SourcePlaysOurs({o.source, o.buffer}); }),
+               g_live.end());
+  g_live.push_back(l);
+  g_stats.height = sound::kEarHeight * g_scale;
+  g_stats.near_distance = sound::kNearDistance * g_scale;
+  ++g_stats.started;
+  if (g_scale != 1) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * g_scale);
+  if (g_new_sound) g_new_sound({l.source, At<int32_t>(imp, 0x38), At<int32_t>(imp, 0x3C), l.own_range});  // place: win 140494F44
+}
+
+const sym::Symbol* Find(uint32_t rva) {
+  for (const auto& s : sym::kAll)
+    if (s.rva == rva) return &s;
+  return nullptr;
+}
+
+}  // namespace
+
+ViewSize ReadView() {
+  ViewSize v;
+  const uint64_t area = VisibleAreaKey();
+  int x = 0, y = 0;
+  if (!area || !ViewCenter(&x, &y)) return v;  // checks the offsets below
+  v.area = area;
+  v.w = At<int32_t>(area, sym::kOffAreaRect + 8) - At<int32_t>(area, sym::kOffAreaRect);
+  v.h = At<int32_t>(area, sym::kOffAreaRect + 12) - At<int32_t>(area, sym::kOffAreaRect + 4);
+  char name[9] = {};
+  std::copy_n(reinterpret_cast<const char*>(area + sym::kOffAreaRes), 8, name);
+  v.name = name;
+  return v;
+}
+
+bool InstallHearing() {
+  if (!Al3d().ok || !InstallSameSoundCut()) return false;
+  const sym::Symbol *play = Find(sym::kRvaImpPlayAt), *listen = Find(sym::kRvaMixerSetListen);
+  if (!play || !listen || !CheckSymbol(*play) || !CheckSymbol(*listen)) return false;
+#ifdef PSTF_LINUX_GAME
+  const sym::Symbol* snd = Find(sym::kRvaSoundPlayAt);
+  if (!snd || !CheckSymbol(*snd)) return false;
+  g_sound_play_at = reinterpret_cast<PlayAtFn>(InlineHook(*snd, 0, reinterpret_cast<void*>(&SoundPlayAtDetour)));
+  if (!g_sound_play_at) return false;
+#endif
+  g_play_at = reinterpret_cast<PlayAtFn>(InlineHook(*play, sym::kImpPlayAtCopy, reinterpret_cast<void*>(&PlayAtDetour)));
+  g_listen_at = reinterpret_cast<ListenAtFn>(InlineHook(*listen, sym::kMixerSetListenCopy, reinterpret_cast<void*>(&ListenAtDetour)));
+  SetSoundStart(&Started);
+  return g_play_at && g_listen_at;
+}
+
+void SetHearing(float scale, int view_w, int view_h) {
+  g_view_w = view_w, g_view_h = view_h;
+  if (scale == g_scale) return;
+  g_scale = scale;
+  void* ctx = Al3d().context();
+  if (!ctx) return;
+  Al3d().suspend(ctx);
+  PlaceEar();
+  for (const Live& l : g_live)
+    if (SourcePlaysOurs({l.source, l.buffer})) AlApi().setf(l.source, kAlReferenceDistance, sound::kNearDistance * scale);
+  Al3d().resume(ctx);
+}
+
+std::vector<PlacedSound> PlayingSounds() {
+  std::vector<PlacedSound> out;
+  for (const Live& l : g_live) {
+    if (!AlApi().is_source(l.source) || !SourcePlaysOurs({l.source, l.buffer}) || AlGet(l.source, kAlSourceState) != kAlPlaying) continue;
+    float x = 0, y = 0, z = 0;
+    Al3d().get3f(l.source, kAlPosition, &x, &y, &z);
+    out.push_back({l.source, int(x), int(y), l.own_range});
+  }
+  return out;
+}
+
+void SetNewSound(void (*fn)(const PlacedSound&)) { g_new_sound = fn; }
+bool FiltersReady() { return Ready(); }
+
+void MuffleSound(uint32_t source, float gain, float treble) {
+  if (!Ready()) return;
+  const bool open = gain >= 1 && treble >= 1;
+  if (!open) {
+    g_fx.filterf(g_fx.filter, kAlLowpassGain, gain);
+    g_fx.filterf(g_fx.filter, kAlLowpassTreble, treble);
+  }
+  const int f = open ? 0 : static_cast<int>(g_fx.filter);  // the source takes a copy of the numbers
+  AlApi().seti(source, kAlDirectFilter, f);
+  Al3d().set3i(source, kAlAuxSend, static_cast<int>(g_fx.slot), 0, f);
+}
+
+void SetEcho(float gain, float decay, float treble) {
+  g_echo[0] = gain, g_echo[1] = decay, g_echo[2] = treble;
+  if (Ready()) ApplyEcho();
+}
+
+HearingStats Hearing() { return g_stats; }
+
+}  // namespace pstf::engine

@@ -296,6 +296,7 @@ bool InstallRollHooks();
 // CheckSave posts no "Save vs. <type> : N" line for a save made (symbols.h kRvaSaveFeedbackRead): the save banner
 // shows every save instead. "Spell resisted" is untouched. False when the bytes differ (the line stays).
 bool SilenceSaveFeedback();
+bool RestoreSaveFeedback();  // the engine's line is back
 // Test helpers (all-spells suite): remove a spell's effects from a creature (CGameSprite::UnapplySpell; -> effects
 // removed, -1 unavailable) and end its PST attached spell objects (shields, mantles) on the next tick.
 int UnapplySpell(int32_t id, const char* res);

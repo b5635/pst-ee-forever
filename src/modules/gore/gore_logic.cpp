@@ -8,6 +8,9 @@
 #include <cmath>
 #include <sstream>
 
+#include "core/engine_names.h"
+#include "modules/chargen/chargen_body.h"
+
 namespace pstf::gore {
 namespace {
 constexpr float kGravity = 520.0f;
@@ -51,13 +54,16 @@ bool MaterialFromName(const std::string& name, Material* out) {
 }
 
 Material MaterialTable::Of(int anim_id) const {
-  // EE ids go past 255 (RESDATA [558]): the exact id first, then its low byte (classic PST ids)
-  for (const int id : {anim_id, anim_id & 0xFF}) {
+  // The made characters' bodies are people in leather. RESDATA's `armor` is only the sound of a blow on them.
+  if (chargen::HeroOf(chargen::BodyOf(anim_id)) >= 0) return Material::Flesh;
+  // An id nobody has a row for is flesh. By its low byte another mod's Ice Devil (0xF110) was a drone and threw sparks.
+  const int section = AnimSection(anim_id);
+  for (const int id : {anim_id, section}) {
     auto a = anim_rows.find(id);
     if (a != anim_rows.end()) return a->second;
   }
   auto r = armor_of_anim.find(anim_id);
-  if (r == armor_of_anim.end()) r = armor_of_anim.find(anim_id & 0xFF);
+  if (r == armor_of_anim.end()) r = armor_of_anim.find(section);
   if (r == armor_of_anim.end()) return Material::Flesh;
   auto o = armor_rows.find(r->second);
   return o != armor_rows.end() ? o->second : MaterialForArmor(r->second);

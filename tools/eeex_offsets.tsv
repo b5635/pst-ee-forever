@@ -132,7 +132,17 @@ kOffCellRes	0x108	CVidCell: CResHelper<CResCell,1000>::pRes
 kOffCellResRef	0x110	CVidCell: CResHelper<CResCell,1000>::cResRef.m_resRef
 kOffCellFrame	0x118	CVidCell: m_nCurrentFrame
 kOffCellSeq	0x11a	CVidCell: m_nCurrentSequence
+kOffAreaLightRes	0x368	CGameArea: m_bmLum.CResHelper<CResBitmap,1>::pRes
+kOffAreaLightNight	0x388	CGameArea: m_pbmLumNight
+kOffAreaLightCellW	0x111c	CGameArea: _ptpad_111c
+kOffAreaLightCellH	0x1120	CGameArea: _ptpad_111c+0x4
+kOffVidBitmapRes	0x100	CVidMode: m_circle.CVidImage::mPaletteAffects._ptpad_4+0x9c
+kOffResBmpLoaded	0x51	-
+kOffResBmpHeader	0x80	-
+kOffResBmpRow	0x68	-
+kOffResBmpPixels	0x70	-
 kOffCellFrameHdr	0x128	CVidCell: m_pFrame
+kOffAreaRes	0x204	CGameArea: m_resref.m_resRef
 kOffAreaWed	0x0	CGameArea: m_header.m_areaName
 kOffAreaType	0x40	CGameArea: m_header.m_areaType
 kOffInfWed	0x28	CInfinity: pResWED

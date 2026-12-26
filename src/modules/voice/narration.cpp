@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "modules/voice/narration.h"
 
+#include <algorithm>
 #include <cstdio>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/cinematic.h"
@@ -24,7 +26,7 @@ namespace pstf::voice {
 namespace {
 
 struct G {
-  bool on = false, journal = true, bestiary = true;
+  bool installed = false, on = false, journal = true, bestiary = true;
   NarrQueue q;
   engine::SoundHandle h;
   AreaWatch area;
@@ -98,6 +100,7 @@ void Step(uint64_t now) {
 }
 
 void Tick(uint64_t) {
+  if (!g.on) return;
   const std::string err = engine::LuaDoString("if pstfNqTick then pstfNqTick() end");
   static int reported = 0;
   if (!err.empty() && reported++ < 5) Log("voice: narration update failed: %s", err.c_str());
@@ -114,7 +117,7 @@ int __cdecl LuaJournal(engine::LuaState* L) {
   const bool world = engine::LuaNumberArg(L, 5, 0) != 0;
   const auto ticks = static_cast<int64_t>(engine::LuaNumberArg(L, 6, -1));
   const bool set_global = engine::LuaNumberArg(L, 7, 0) != 0;
-  const bool fresh = IsNewJournalEntry(world, set_global, type == 0);
+  const bool fresh = g.on && IsNewJournalEntry(world, set_global, type == 0);
   bool added = false;
   const bool voiced = HasVoice(id);
   if (fresh && g.journal && voiced) {
@@ -224,9 +227,25 @@ int __cdecl LuaProbe(engine::LuaState* L) {
   return 1;
 }
 
+// The options panel. Off: the voice stops, the panel closes, the queue is empty. On: what the player knows by now is not news.
+void LiveNarration(std::string_view id, int v) {
+  if (id == "voice.narration_journal") g.journal = v != 0;
+  else if (id == "voice.narration_bestiary") g.bestiary = v != 0;
+  else if (id == "voice.narration_delay_ms") g.q.SetDelay(static_cast<uint32_t>(std::max(0, v)));
+  else if (id == "voice.narration" && g.on != (v != 0)) {
+    engine::StopSound(g.h);
+    g.h = {};
+    g.q.Reset();
+    g.on = v != 0;
+    const std::string err = engine::LuaDoString("if pstfNqRestart then pstfNqRestart() end");
+    if (!err.empty()) LiveFailed(), Log("voice: narration switch failed: %s", err.c_str());
+  }
+  Log("voice: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+}
+
 }  // namespace
 
-bool NarrationInstalled() { return g.on; }
+bool NarrationInstalled() { return g.installed; }
 
 void NarrationYield(const char* why) {
   if (!g.on) return;
@@ -238,7 +257,8 @@ void NarrationYield(const char* why) {
 }
 
 void InstallNarration(const IniMap& ini) {
-  if (!IniBool(ini, "voice.narration", false)) {
+  const bool on = IniBool(ini, "voice.narration", false);
+  if (!on && !IniBool(ini, "menu.ingame_options", false)) {  // with the options panel its menu is there, waiting
     Log("voice: narration panel disabled in ini");
     return;
   }
@@ -265,8 +285,11 @@ void InstallNarration(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_NarrFirstLine", &LuaFirstLine);
   if (!AddTickHandler(&Tick, "narration")) return;
   engine::AddMenuText(NarrationLua(g.journal, g.bestiary));
-  g.on = true;
-  Log("voice: narration panel installed (journal %d, bestiary %d, delay %u ms)", g.journal, g.bestiary, t.delay_ms);
+  g.installed = true;
+  g.on = on;
+  for (const char* id : {"voice.narration", "voice.narration_journal", "voice.narration_bestiary", "voice.narration_delay_ms"})
+    RegisterLive(id, &LiveNarration);
+  Log("voice: narration panel installed, %s (journal %d, bestiary %d, delay %u ms)", on ? "on" : "off", g.journal, g.bestiary, t.delay_ms);
 }
 
 }  // namespace pstf::voice

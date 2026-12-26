@@ -225,3 +225,69 @@ TEST_CASE("dlgroll Lua: the die goes beside the list of its own menu (SDB x 920 
         "false");
   lua_close(L);
 }
+
+TEST_CASE("dlgroll Lua: with rolls off a locked reply is only shown: grey, no click, no die, no answer of its own") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  Run(L, kWorld);
+  Run(L, Chunk());
+  Run(L, "opened, sent = 0, 0 function pstfDrOpen() opened = opened + 1 end "
+         "worldScreen = { OnDialogReplyClick = function() sent = sent + 1 end } "
+         "function pstfTx(k) return k end");
+  const std::string row = "{ i = 4, strref = 1, ab = 'Strength', state = '";
+  // a node with nothing but such a reply: the engine's Continue button stays (hasDialogResponse nil)
+  Run(L, "dialogTable = {} hasDialogResponse = nil pstfDlgShown(7, { " + row + "shown' } })");
+  CHECK(Run(L, "return tostring(hasDialogResponse)") == "nil");
+  CHECK(Run(L, "return #dialogTable .. ' ' .. dialogTable[1].marker") == "1 4");
+  const std::string text = Run(L, "return getDialogEntryText(1)");
+  CHECK(text == "    ^0xff808080[Strength]^- ^0xff6a6a6a... ...^-");
+  CHECK(Run(L, "worldPlayerDialogSelection = 1 return getDialogEntryText(1)") == text);  // no brighter under the mouse
+  CHECK(Run(L, "return tostring(getDialogRowClickable(1))") == "false");
+  CHECK(Run(L, "return tostring(pstfDlgIconOn())") == "false");
+  CHECK(Run(L, "pstfDlgReplyClick(4) return opened .. ' ' .. sent") == "0 0");
+  // the same reply with rolls on
+  Run(L, "dialogTable = {} pstfDlgShown(8, { " + row + "locked' } })");
+  CHECK(Run(L, "return tostring(hasDialogResponse)") == "1");
+  CHECK(Run(L, "return tostring(getDialogRowClickable(1)) .. tostring(pstfDlgIconOn())") == "truetrue");
+  CHECK(Run(L, "pstfDlgReplyClick(4) return opened .. ' ' .. sent") == "1 0");
+  lua_close(L);
+}
+
+TEST_CASE("dlgroll Lua: the same words for a low and a high ability are one line, and both with one_per_stat off") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  Run(L, kWorld);
+  Run(L, Chunk());
+  Run(L, "function Infinity_FetchString(s) return ({ 'Pry.', 'Pry.', 'Leave.', 'Pry.' })[s] end sent = 0 opened = 0 "
+         "function PSTF_DlgObscure(s) return s end function pstfTx(k, a) return a end function pstfDrOpen() opened = opened + 1 end "
+         "worldScreen = { OnDialogReplyClick = function(_, m) sent = m end } "
+         "function show(one, list) pstfDlg.one = one dialogOverflowTable = {} dialogTable = { { text = 'Hello' }, "
+         "{ text = '    ^0xff212eff5.^- ^0xffbed7d7Pry.^-', marker = 7 }, { text = '    ^0xff212eff6.^- ^0xffbed7d7Leave.^-', marker = 9 } } "
+         "pstfDlgShown(1, list, { { i = 7, strref = 1 }, { i = 9, strref = 3 } }) end "
+         "function rows() local s = '' for _, v in ipairs(dialogTable) do s = s .. tostring(v.marker) .. (v.pstfRoll and 'r ' or ' ') end return s end "
+         "function str(i, s, state, ab) return { i = i, strref = s, ab = ab or 'Strength', state = state } end");
+  // rolls on: the roll row stands in for reply 7 with its number; a second Strength version adds nothing, another ability does
+  Run(L, "show(true, { str(8, 2, 'locked'), str(10, 4, 'locked'), str(11, 4, 'locked', 'Dexterity') })");
+  CHECK(Run(L, "return rows()") == "nil 8r 9 11r ");
+  CHECK(Run(L, "return getDialogEntryText(2)") == "    ^0xff212eff5.^- ^0xff4f9fcf[Strength]^- ^0xff8a6a8aPry.^-");
+  CHECK(Run(L, "pstfDlgReplyClick(8) return opened .. ' ' .. sent") == "1 0");
+  // failed: the ordinary reply is back and goes to the engine
+  CHECK(Run(L, "pstfDlgFailed(8) return rows()") == "nil 7 9 11r ");
+  CHECK(Run(L, "pstfDlgReplyClick(7) return sent") == "7");
+  // another roll of the node won meanwhile: the failed one stays away
+  CHECK(Run(L, "pstfDlgRebuild(1, { { i = 7, n = 5, strref = 1 }, { i = 8, roll = true }, { i = 9, n = 6, strref = 3 }, "
+               "{ i = 10, roll = true } }, 0x212eff, 0xbed7d7) return rows()").find("8r") == std::string::npos);
+  // won: the ordinary one is gone, the other Strength version is not listed beside it
+  Run(L, "show(true, { str(8, 2, 'locked'), str(10, 4, 'locked') })");
+  CHECK(Run(L, "pstfDlgRebuild(1, { { i = 8, n = 5, strref = 2, won = 'Strength' }, { i = 9, n = 6, strref = 3 }, "
+               "{ i = 10, roll = true } }, 0x212eff, 0xbed7d7) return rows()") == "nil 8 9 ");
+  // dots: the stand-in still says the words, the ordinary reply had them
+  Run(L, "function PSTF_DlgObscure(s) return '...' end show(true, { str(8, 2, 'locked') })");
+  CHECK(Run(L, "return rows() .. getDialogEntryText(2)").find("nil 8r 9     ^0xff212eff5.") == 0);
+  CHECK(Run(L, "return getDialogEntryText(2)").find("Pry.") != std::string::npos);
+  // rolls off: the ordinary reply only
+  CHECK(Run(L, "show(true, { str(8, 2, 'shown') }) return rows()") == "nil 7 9 ");
+  // off: both
+  CHECK(Run(L, "show(false, { str(8, 2, 'locked'), str(10, 4, 'locked') }) return rows()") == "nil 7 8r 9 10r ");
+  lua_close(L);
+}

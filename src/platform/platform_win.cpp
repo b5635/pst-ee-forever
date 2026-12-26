@@ -220,6 +220,13 @@ void* AllocBeforeGuard(size_t bytes) {
   VirtualProtect(block + n, kPage, PAGE_NOACCESS, &old);
   return block + n - bytes;
 }
+void* AllocAfterGuard(size_t bytes) {
+  auto* block = static_cast<uint8_t*>(VirtualAlloc(nullptr, kPage + PagesFor(bytes) * kPage, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+  DWORD old = 0;
+  if (!block) return nullptr;
+  VirtualProtect(block, kPage, PAGE_NOACCESS, &old);
+  return block + kPage;
+}
 void FreeBeforeGuard(void* p, size_t bytes) {
   VirtualFree(static_cast<uint8_t*>(p) + bytes - PagesFor(bytes) * kPage, 0, MEM_RELEASE);
 }
@@ -259,9 +266,53 @@ bool GlContextCurrent() {
   auto ctx = gl ? reinterpret_cast<CtxFn>(GetProcAddress(gl, "wglGetCurrentContext")) : nullptr;
   return ctx && ctx();
 }
+namespace {
+HMODULE g_openal = nullptr;  // the library LoadOpenAl put in OpenAL32.dll's place
+}
 void* AlProc(const char* name) {
-  HMODULE m = GetModuleHandleA("OpenAL32.dll");  // Torment.exe imports it
+  HMODULE m = g_openal ? g_openal : GetModuleHandleA("OpenAL32.dll");  // Torment.exe imports it
   return m ? reinterpret_cast<void*>(GetProcAddress(m, name)) : nullptr;
+}
+
+bool LoadOpenAl(const std::wstring& library, std::vector<Import>* out, std::string* why) {
+  out->clear();
+  if (GetFileAttributesW(library.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    *why = "pst_forever\\openal\\soft_oal.dll is missing";
+    return false;
+  }
+  HMODULE lib = LoadLibraryW(library.c_str());
+  if (!lib) {
+    *why = "soft_oal.dll does not load, error " + std::to_string(GetLastError());
+    return false;
+  }
+  auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
+  const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+  const IMAGE_DATA_DIRECTORY& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+  if (dir.VirtualAddress)
+    for (auto* d = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); d->Name; ++d) {
+      if (_stricmp(reinterpret_cast<const char*>(base + d->Name), "OpenAL32.dll") != 0 || !d->OriginalFirstThunk) continue;
+      const auto* names = reinterpret_cast<const IMAGE_THUNK_DATA*>(base + d->OriginalFirstThunk);
+      auto* slots = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->FirstThunk);
+      for (; names->u1.AddressOfData; ++names, ++slots) {
+        const char* name = IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal)
+                               ? "(by number)" : reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData)->Name;
+        void* f = reinterpret_cast<void*>(GetProcAddress(lib, name));
+        if (!f) {
+          *why = std::string("soft_oal.dll has no ") + name;
+          out->clear();
+          FreeLibrary(lib);
+          return false;
+        }
+        out->push_back({reinterpret_cast<uint64_t>(&slots->u1.Function), f});
+      }
+    }
+  if (out->empty()) {
+    *why = "the program does not import OpenAL32.dll";
+    FreeLibrary(lib);
+    return false;
+  }
+  g_openal = lib;
+  return true;
 }
 
 ProcessUse Usage() {

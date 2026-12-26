@@ -19,6 +19,7 @@ struct BakedLight {
   float x = 0, y = 0, z = 0, radius = 0, r = 1, g = 1, b = 1, strength = 1;
   Kind kind = Kind::Steady;
   bool casts_shadow = false;
+  bool night = false;  // a lamp of the night (arealights.tsv, last field): fades in with the dark, nothing by day (NightLamp)
   // Carried by a creature standing at (x, y): its own sprite does not block it (no self-shadow ring).
   bool owned = false;
   // A burning creature (Ignus): his own sprite never blocks this light (it is all around him, a wider owner
@@ -38,6 +39,7 @@ struct SceneMap {
 };
 
 struct AreaScene {
+  bool known = true;  // false = we have no lights and no maps for this area (another mod's): its picture is left as bright as it is painted
   std::vector<BakedLight> lights;
   bool has_key = false;
   float key_dir[2] = {0, 1};
@@ -45,6 +47,7 @@ struct AreaScene {
   float key_ambient[3] = {1, 1, 1};
   int size_w = 0, size_h = 0;  // "size" line (area pixels), 0 if absent
   SceneMap height, normal, ao;
+  SceneMap glow;  // glow.bin: rgb the doorways and windows of the area give off at night (empty = none)
 };
 
 // lights.txt v1. False (out untouched) without a "version 1" line; malformed light lines are skipped.
@@ -212,14 +215,30 @@ bool PaintedEmitter(const BakedLight& l, float core_scale, float* ex, float* ey,
 float PaintedGlowWeight(float r, float g, float b, float dist, float core);
 
 // Hand area lights (assets/lighting/arealights.tsv, shipped from data/arealights.tsv): baked lights placed
-// by hand where the GemRB pipeline found none. Line: WED x y z radius r g b strength kind shadow, the
-// lights.txt light fields after the area's WED ('#' comments; bad lines skipped).
+// by hand where the GemRB pipeline found none. Line: WED x y z radius r g b strength kind shadow [night], the
+// lights.txt light fields after the area's WED ('#' comments; bad lines skipped); night = burns only in the dark.
 struct AreaLight {
   char wed[9] = {};
   BakedLight light;
 };
 std::vector<AreaLight> ParseAreaLights(const std::string& text);
 // Appends the rows of `wed` (case-insensitive) to `out`; returns how many.
+// Torches and fires that are there only at night (data/nightlamps.tsv -> assets/lighting). Line: WED kind x y z scale radius
+// strength; kind torch (a post with a fire basket) or fire (flames in something the map has); x y = the foot on the floor,
+// z = px from there up to the flames. Each brings its light (BakedLight::night). Bad lines are skipped.
+struct LampProp {
+  std::string wed;
+  bool post = false;
+  float x = 0, y = 0, z = 0, scale = 1;
+  BakedLight light;
+};
+std::vector<LampProp> ParseLampProps(const std::string& text);
+// The lamps of `wed`; their lights are added to *lights.
+std::vector<LampProp> AddLampProps(const std::vector<LampProp>& table, const std::string& wed, std::vector<BakedLight>* lights);
+// Which of `frames` flame pictures lamp i shows at t ms (each lamp starts elsewhere in the loop).
+int LampFrame(size_t i, double t_ms, int frames);
+// [lighting] torch_art: 0 = as the area is drawn, 1 = the original game's pixels, 2 = HD. True = draw in original pixels.
+inline bool LampsOriginal(int torch_art, bool hd_area) { return torch_art == 1 || (torch_art != 2 && !hd_area); }
 size_t AddAreaLights(const std::vector<AreaLight>& table, const std::string& wed, std::vector<BakedLight>* out);
 
 // Area animations that light the scene (assets/lighting/animlights.tsv, shipped from data/animlights.tsv; audit and offsets:
@@ -398,7 +417,7 @@ bool MatchPattern(const char* pattern, const char* resref);
 const HandLight* FindHandLight(const std::vector<HandLight>& table, const char* resref);
 // The light for a matched draw (frame rect in area px): centred, ground at the frame bottom.
 BakedLight HandLightAt(const HandLight& h, const GlowDraw& d, size_t index, double t_ms, float gain);
-// Creature light for animation id `anim`: exact id first, then its low byte (EE ids past 255); null = none.
+// Creature light for animation id `anim`: the id itself, else its RESDATA section (AnimSection); null = none.
 const HandLight* FindCreatureLight(const std::vector<HandLight>& table, int anim);
 // The light of a creature standing at (x, y) area px: owned, flicker phase from the animation id (stable
 // from frame to frame, whatever else is drawn).
@@ -445,6 +464,8 @@ float Nightness(uint32_t tod_tint, float night_luma);
 Rgb TimeOfDayAmbient(const Rgb& day, float n, const DayNight& d);
 // Light gain at nightness n: 1 by day, night_light at full night.
 float NightLightGain(float n, const DayNight& d);
+// How bright a light burns at nightness n: a night lamp follows the dark, every other light is always 1.
+float NightLamp(const BakedLight& l, float n);
 // Scene pixel with the engine tint taken out (composite): c / max(tint, 0.2), capped at 1.
 Rgb UndoTint(const Rgb& c, const Rgb& tint);
 // Where a spell effect is drawn (its capture fx): EffectCover is 0 below 0.01, 1 from 0.12 of the capture's

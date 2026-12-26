@@ -14,9 +14,9 @@
 
 // ---- preset
 @preset.head = ~Zestawy ustawień~
-@preset.intro = ~Wybierz punkt wyjścia. Ustawia on wszystkie opcje PST Forever naraz; potem nadal możesz zmienić każdą z osobna.~
+@preset.intro = ~Wybierz punkt wyjścia. Ustawia on wszystkie opcje Planescape: Torment Forever naraz; potem nadal możesz zmienić każdą z osobna.~
 @preset.vanilla = ~Oryginał~
-@preset.vanilla_text = ~Wszystkie funkcje PST Forever wyłączone: gra w wydanej postaci.~
+@preset.vanilla_text = ~Wszystkie funkcje Planescape: Torment Forever wyłączone: gra w wydanej postaci.~
 @preset.graphics = ~Oryginał z ulepszoną grafiką~
 @preset.graphics_text = ~Grafika HD, oświetlenie, płynny ruch i efekty oraz nowe dźwięki i głosy. Interfejs, teksty, walka i zasady pozostają takie jak w grze.~
 @preset.recommended = ~Zalecane~
@@ -28,7 +28,7 @@
 @preset.on = ~Włącza~
 @preset.off = ~Wyłącza~
 @preset.kept = ~Zawsze bez zmian~
-@preset.kept_text = ~Przełączniki testowe, skróty klawiszowe, ustawienia pamięci i wczytywania, język moda, poprawka awarii samej gry oraz przycisk PST Forever (żeby można było tu wrócić).~
+@preset.kept_text = ~Przełączniki testowe, skróty klawiszowe, ustawienia pamięci i wczytywania, język moda, poprawka awarii samej gry oraz przycisk Planescape: Torment Forever (żeby można było tu wrócić).~
 @preset.after = ~Potem każdą opcję nadal można zmienić osobno. Niektóre działają dopiero po następnym uruchomieniu gry.~
 @preset.g_graphics = ~Grafika HD, światło i cienie, płynny ruch, krew, efekty stanów i czarów~
 @preset.g_sound = ~Nowe dźwięki i głosy: głos przy oglądaniu, czytany dziennik i bestiariusz, inkantacje, dźwięki pojemników, więcej dźwięków naraz~
@@ -38,12 +38,12 @@
 
 // ---- panel
 @panel.your_display = ~twój ekran~
-@panel.title = ~PST FOREVER~
+@panel.title = ~PLANESCAPE: TORMENT FOREVER~
 @panel.pending_one = ~1 zmiana czeka na ponowne uruchomienie gry~
 @panel.pending_many = ~Zmiany czekające na ponowne uruchomienie gry: {0}~
 @panel.needs_download = ~wymaga pobrania~
 @panel.restart_to_apply = ~uruchom grę ponownie, aby zastosować~
-@panel.with_mod = ~Z PST Forever~
+@panel.with_mod = ~Z Planescape: Torment Forever~
 @panel.before = ~Przedtem~
 @panel.no_preview = ~Pliki podglądu nie są zainstalowane~
 @panel.loading_preview = ~Wczytywanie podglądu...~
@@ -54,7 +54,22 @@
 @panel.reset = ~Przywróć tę stronę~
 @panel.done = ~Gotowe~
 @panel.star_note = ~* działa po ponownym uruchomieniu gry~
-@panel.button = ~PST Forever~
+@panel.button = ~Planescape: Torment Forever~
+
+// ---- value
+@value.speakers_auto = ~Auto~
+@value.speakers_headphones = ~Słuchawki~
+@value.speakers_stereo = ~Stereo~
+@value.speakers_quad = ~4.0~
+@value.speakers_51 = ~5.1~
+@value.speakers_61 = ~6.1~
+@value.speakers_71 = ~7.1~
+@value.torch_auto = ~Auto~
+@value.torch_original = ~Oryginalny~
+@value.torch_hd = ~HD~
+
+// ---- sound
+@sound.speakers_refused = ~Wybrano {0}, ale twoje urządzenie dźwiękowe odtwarza {1}. Zmień ustawienie głośników w ustawieniach dźwięku systemu, a potem wybierz ponownie.~
 
 // ---- change
 @change.head = ~Nowe zalecane ustawienie: {0} to teraz {1}. Twoje to {2}.~
@@ -62,14 +77,14 @@
 @change.off = ~wył.~
 @change.use = ~Użyj go~
 @change.keep = ~Zostaw moje~
-@change.told = ~PST Forever: zmieniło się zalecane ustawienie. Możesz je przyjąć albo zostawić swoje w Opcjach, PST Forever.~
+@change.told = ~Zmieniło się zalecane ustawienie. Możesz je przyjąć albo zostawić swoje w Opcjach, Planescape: Torment Forever.~
 @change.highlight_keep = ~Przez nie jasna skóra, kości i metal lśniły w nocy.~
 @change.same_sound_copies = ~Przy jednej trafienia i czary, które padły naraz, ucinały sobie nawzajem dźwięk.~
 @change.softer_spells = ~Czary były dużo jaśniejsze niż w oryginalnej grze.~
 @change.softer_shadows = ~Cienie istot były ciemniejsze, niż trzeba.~
 
 // ---- win
-@win.need_voice = ~Nie znaleziono plików głosowych PST Revoiced EE w folderze override, więc to jeszcze nic nie robi. Zainstaluj moda i wróć.~
+@win.need_voice = ~To wymaga pakietu głosów PST Revoiced EE autorstwa guoling222, do pobrania osobno z ModDB. Nie jest zainstalowany, więc to jeszcze nic nie robi.~
 @win.need_lighting = ~Pakiet oświetlenia nie jest zainstalowany (brak danych światła w pst_forever\assets\lighting), więc nie ma jeszcze czego oświetlać.~
 @win.need_hd = ~Pliki HD do tego nie leżą jeszcze w pst_forever\assets\hires. Ustawienie jest włączone, ale do czasu instalacji pakietu HD zobaczysz oryginalną grafikę.~
 @win.get_voice = ~Pobierz PST Revoiced EE~
@@ -78,7 +93,7 @@
 @win.results_for = ~Wyniki dla „{0}”~
 @win.no_match = ~Nic nie pasuje.~
 @win.no_voice = ~PST Revoiced EE nie jest zainstalowany~
-@win.no_voice_text = ~Poniższe funkcje czytania na głos odtwarzają pliki głosowe z moda PST Revoiced EE. Bez nich milczą. Głos przy badaniu i limit dźwięków działają bez niego.~
+@win.no_voice_text = ~Wszystko, co jest czytane na głos na tej stronie, pochodzi z tego pakietu głosów autorstwa guoling222. Pobierz go z ModDB i zainstaluj, inaczej te opcje będą milczeć.~
 @win.advanced = ~Zaawansowane~
 @win.more_setting = ~Dodatkowe ustawienia dla tej strony: {0}. Domyślne wartości to te, które przetestowaliśmy; zmień je, jeśli wiesz, czego chcesz.~
 @win.more_settings = ~Dodatkowe ustawienia dla tej strony: {0}. Domyślne wartości to te, które przetestowaliśmy; zmień je, jeśli wiesz, czego chcesz.~
@@ -86,13 +101,13 @@
 @win.sample_failure = ~Porażka~
 @win.sample_play = ~Odtwórz~
 @win.vanilla = ~Oryginał~
-@win.with_mod = ~Z PST Forever~
+@win.with_mod = ~Z Planescape: Torment Forever~
 @win.details = ~Szczegóły~
 @win.changed = ~Zmienione~
 @win.tech_note = ~Uwaga techniczna~
 @win.empty = ~(puste)~
 @win.click_to_show = ~  (kliknij, aby pokazać)~
-@win.upd_out = ~Wyszedł PST Forever {0}. Masz {1}.~
+@win.upd_out = ~Wyszedł Planescape: Torment Forever {0}. Masz {1}.~
 @win.upd_notes = ~Co nowego~
 @win.upd_since = ~Co nowego od {0}~
 @win.upd_more = ~i jeszcze {0}~
@@ -115,7 +130,7 @@
 @win.setup_cosmetic_text = ~Koniec z ciosami, które niczego nie rzucają. Każdy widoczny cios to jeden rzut na atak.~
 @win.setup_welcome = ~Witaj. Zacznij od zalecanych ustawień~
 @win.setup_head = ~Zalecane ustawienia~
-@win.setup_intro = ~Trzy ustawienia w plikach gry, dzięki którym lepiej współpracuje z PST Forever. Zapisuje je przycisk Zapisz.~
+@win.setup_intro = ~Trzy ustawienia w plikach gry, dzięki którym lepiej współpracuje z Planescape: Torment Forever. Zapisuje je przycisk Zapisz.~
 @win.setup_no_lua = ~Nie znaleziono Baldur.lua. Uruchom grę raz, żeby go utworzyła. Na Linuksie (Proton albo Wine) leży w prefiksie gry: wskaż go przyciskiem Znajdź Baldur.lua.~
 @win.not_set = ~Nieustawione~
 @win.all_set = ~Wszystko ustawione~
@@ -151,7 +166,7 @@
 @win.inst_check = ~Sprawdzenie instalacji~
 @win.check_again = ~Sprawdź ponownie~
 @win.checked_at = ~Sprawdzono {0}~
-@win.title = ~Opcje PST Forever~
+@win.title = ~Opcje Planescape: Torment Forever~
 @win.find_lua_title = ~Znajdź plik Baldur.lua gry~
 @win.using_lua = ~Używam {0}. Zostanie zapamiętany na następny raz.~
 @win.cannot_read = ~Nie udało się odczytać {0}.~
@@ -175,7 +190,7 @@
 @win.ask_reset = ~Przywrócić zalecane wartości wszystkiego na tej stronie?~
 @win.no_sound = ~Nie znaleziono pliku dźwiękowego: {0}~
 @win.latest = ~Masz najnowszą wersję ({0}).~
-@win.update_title = ~Aktualizacja PST Forever~
+@win.update_title = ~Aktualizacja Planescape: Torment Forever~
 @win.checking_version = ~Szukanie nowej wersji...~
 @win.rechecked = ~Ponownie sprawdzono instalację.~
 @win.search_cue = ~Szukaj ustawień  (Ctrl+F)~
@@ -193,20 +208,20 @@
 @upd.no_tar = ~Nie można rozpakować: brakuje tar.exe z Windows (ma go Windows 10 1803 lub nowszy). Rozpakuj wydanie ręcznie.~
 @upd.cannot_unpack = ~Nie można rozpakować~
 @upd.tar_exit = ~Nie można rozpakować pobranego pliku (kod wyjścia tar {0})~
-@upd.not_release = ~Pobrany plik nie wygląda na wydanie PST Forever (brak w nim pst_forever.dll)~
+@upd.not_release = ~Pobrany plik nie wygląda na wydanie Planescape: Torment Forever (brak w nim pst_forever.dll)~
 @upd.close_game = ~Najpierw zamknij grę: jej pliki są w użyciu~
 @upd.not_replaced = ~Nie udało się zastąpić niektórych plików (w użyciu?):{0}~
-@upd.no_zip = ~Najnowsze wydanie na GitHubie nie ma pliku zip PST Forever~
+@upd.no_zip = ~Najnowsze wydanie na GitHubie nie ma pliku zip Planescape: Torment Forever~
 @upd.cannot_save = ~Nie można zapisać pobranego pliku~
 @upd.damaged = ~Pobrany plik jest uszkodzony (jego SHA-256 nie zgadza się z GitHubem). Spróbuj ponownie.~
 @upd.nothing = ~Jeszcze nic nie pobrano~
 
 // ---- inst
 @inst.unreadable = ~Nie udało się odczytać Torment.exe, aby sprawdzić jego wersję.~
-@inst.x86 = ~Ten Torment.exe to stara wersja 32-bitowa. PST Forever wymaga 64-bitowej wersji 3.2.2.0, więc mod pozostaje wyłączony. Zaktualizuj grę w GOG Galaxy albo na Steamie lub zainstaluj ją ponownie.~
-@inst.other = ~Ten Torment.exe nie jest wersją 3.2.2.0 (GOG lub Steam), dla której powstał PST Forever, więc mod pozostaje wyłączony. Starsze wersje nie są obsługiwane.~
+@inst.x86 = ~Ten Torment.exe to stara wersja 32-bitowa. Planescape: Torment Forever wymaga 64-bitowej wersji 3.2.2.0, więc mod pozostaje wyłączony. Zaktualizuj grę w GOG Galaxy albo na Steamie lub zainstaluj ją ponownie.~
+@inst.other = ~Ten Torment.exe nie jest wersją 3.2.2.0 (GOG lub Steam), dla której powstał Planescape: Torment Forever, więc mod pozostaje wyłączony. Starsze wersje nie są obsługiwane.~
 @inst.no_lighting = ~Oświetlenie jest włączone, ale jego pliki nie są zainstalowane, więc w grze pozostaje wyłączone. Pobierz je ze strony moda na Nexus Mods i rozpakuj do folderu gry.~
-@inst.eeex = ~Jest tu zainstalowany EEex. Zmienia te same części gry co PST Forever, a obu nie testowano razem. Jeśli uruchamiasz grę przez InfinityLoader i coś się psuje, uruchom bezpośrednio Torment.exe albo usuń jeden z nich.~
+@inst.eeex = ~Jest tu zainstalowany EEex. Zmienia te same części gry co Planescape: Torment Forever, a obu nie testowano razem. Jeśli uruchamiasz grę przez InfinityLoader i coś się psuje, uruchom bezpośrednio Torment.exe albo usuń jeden z nich.~
 
 // ---- tbc
 @tbc.over = ~Koniec walki: powrót do czasu rzeczywistego~
@@ -359,6 +374,7 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~klawisz {0}~
 @key.ctrl = ~Ctrl+{0}~
+@key.ctrl_short = ~C-{0}~
 
 // ---- engine
 
@@ -571,8 +587,10 @@ Główny atrybut: Mądrość~
 @cat.party.blurb = ~Więcej niż sześciu towarzyszy naraz.~
 @cat.mp.title = ~Tryb wieloosobowy (test alfa)~
 @cat.mp.blurb = ~Graj ze znajomymi. To dopiero początki: wyłączone, dopóki tego nie włączysz.~
-@cat.audio.title = ~Głos i dźwięk~
-@cat.audio.blurb = ~Teksty czytane na głos, głos przy badaniu i liczba dźwięków grających naraz.~
+@cat.sound.title = ~Dźwięk~
+@cat.sound.blurb = ~Głośniki, słuchawki i efekty dźwiękowe gry.~
+@cat.audio.title = ~Głos~
+@cat.audio.blurb = ~Wymaga pakietu głosów PST Revoiced EE autorstwa guoling222, do pobrania osobno z ModDB.~
 @cat.game.title = ~Gra i sterowanie~
 @cat.game.blurb = ~Opcje silnika i przypisanie klawiszy (Baldur.lua).~
 @cat.advanced.title = ~Zaawansowane~
@@ -617,6 +635,7 @@ Pauza daje czas, by zobaczyć, co zrobił czar, zanim tura może się skończyć
 Z włączonym układem portrety drużyny przechodzą do kolumny przy lewej krawędzi, z wzmocnieniami obok, a pasek szybkiego dostępu zajmuje ich miejsce w dolnym pasku. Wyłączony zostawia pasek gry i pokazuje pasek szybkiego dostępu tylko w walce.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta podglądu: 0 nigdy, 1 w walce, 2 zawsze~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portrety po lewej, pasek szybkiego dostępu w dolnym pasku~
+@opt.tbc.hud.sub.tbc.bar_keys = ~Klawisze na przyciskach paska szybkiego dostępu (F1, C-F1 = Ctrl+F1)~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasyczny dolny pasek: na pasku szybkiego dostępu w walce tylko manewry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Szansa trafienia przy kursorze także w czasie rzeczywistym~
 @opt.tbc.hud.sub.tbc.round_title = ~„Runda 1: Morte” pod kolejnością tur~
@@ -800,6 +819,10 @@ To tylko obraz: skradanie i wszystko inne, co sprawdza gra, nadal korzysta z ory
 Każda zastępuje ogólne światło wpieczone w lokację w tym miejscu, żeby nic nie było oświetlone podwójnie.~
 @opt.lighting.day_night.title = ~Dzień i noc~
 @opt.lighting.day_night.blurb = ~Lokacje z cyklem dnia dostają w nocy światło księżyca, a o zmierzchu ciepły blask zamiast płaskiego niebieskiego zabarwienia gry.~
+@opt.lighting.night_lamps.title = ~Nocne pochodnie~
+@opt.lighting.night_lamps.blurb = ~Po zmroku na ulicach płoną pochodnie i kosze z ogniem. Na razie tylko w Ulu.~
+@opt.lighting.night_lamps.details = ~Wygląd pochodni określa, jak są rysowane. Oryginalny wygląda jak gra z 1999 roku, HD jest ostry. Auto wybiera HD tam, gdzie masz obszary HD, a wszędzie indziej Oryginalny.~
+@opt.lighting.night_lamps.tune.lighting.torch_art = ~Wygląd pochodni~
 @opt.atmosphere.ground_fog.title = ~Mgła przy ziemi~
 @opt.atmosphere.ground_fog.blurb = ~Niska mgła snuje się po ulicach, kryptach i jaskiniach. Drużyna w niej brodzi, a pochodnie i zaklęcia ją rozświetlają.~
 @opt.atmosphere.ground_fog.details = ~Mgła leży na ziemi, więc zakrywa stopy i dół ścian, a wyżej rzednie. Nocą jest gęstsza, a gdy gra jest wstrzymana, stoi w miejscu.
@@ -920,6 +943,16 @@ Logika gry, skrypty, zapisy i tempo walki zostają dokładnie takie same. To, co
 Odpowiedzi są sprawdzane ponownie, jakby twój atrybut był dość wysoki, dla tej jednej kwestii dialogu. Dialog toczy się dalej dokładnie tak, jak gra poprowadziłaby go z wyższym atrybutem.
 
 Odpowiedzi ukryte z innych powodów (niewykonane zadanie, twój wybór) zostają ukryte. Wynikowi towarzyszą dźwięki.~
+@opt.dialogue.show_text.title = ~Czytelne zablokowane odpowiedzi~
+@opt.dialogue.show_text.blurb = ~Wyszarzone odpowiedzi pokazują swoją treść. Wyłączenie wstawia kropki zamiast liter, więc widać tylko atrybut i długość odpowiedzi.~
+@opt.dialogue.one_per_stat.title = ~Ta sama odpowiedź raz na atrybut~
+@opt.dialogue.one_per_stat.blurb = ~Gra często ma tę samą odpowiedź dwa razy, dla niskiego i wysokiego atrybutu. Ta opcja pokazuje jeden wiersz. Po nieudanym rzucie wraca zwykła odpowiedź. Wyłączenie pokazuje obie.~
+@opt.dialogue.show_locked.title = ~Pokazuj zablokowane odpowiedzi bez rzutów~
+@opt.dialogue.show_locked.blurb = ~Gdy rzuty w dialogach są wyłączone, odpowiedzi, do których brakuje ci atrybutu, nadal pojawiają się wyszarzone, ale nie można ich wybrać. Wyłączenie ukrywa je jak w oryginalnej grze.~
+@opt.dialogue.show_locked.details = ~Ma znaczenie tylko wtedy, gdy Rzuty na atrybuty w dialogach są wyłączone. Przy włączonych rzutach te odpowiedzi widać zawsze i można na nie rzucać.
+
+- Włączone: odpowiedź jest na liście na szaro, z atrybutem, którego wymaga. Nie można jej wybrać ani na nią rzucić.
+- Wyłączone: odpowiedź pozostaje ukryta i nie dowiesz się, że tam była.~
 @opt.locks.rolls.title = ~Rzuty przy zamkach~
 @opt.locks.rolls.blurb = ~Otwieranie lub rozbijanie zamka otwiera panel rzutu. Naturalna 20 zawsze go otwiera, 1 zawsze zawodzi.~
 @opt.locks.rolls.details = ~Gdy członek drużyny dojdzie do zamkniętych drzwi lub skrzyni, by je otworzyć lub wyważyć, gra się zatrzymuje i pojawia się panel rzutu.
@@ -964,7 +997,7 @@ Menu, poczekalnia i poprawki awarii zaczęły się od PSTEE-PassCoop autorstwa p
 
 Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc musi on być włączony. Działa od następnego uruchomienia gry.~
 @opt.voice.examine.title = ~Głos przy badaniu~
-@opt.voice.examine.blurb = ~Kliknięcie punktu informacji odtwarza jego udźwiękowioną kwestię z plików dźwiękowych samej gry.~
+@opt.voice.examine.blurb = ~Kliknij punkt informacji w świecie, a jego tekst zostanie przeczytany na głos.~
 @opt.voice.cut.title = ~Ucinanie starych kwestii~
 @opt.voice.cut.blurb = ~Nowa kwestia lub nowy dialog zatrzymuje tę, która jeszcze gra, żeby głosy się nie nakładały.~
 @opt.voice.quests.title = ~Czytanie zadań na głos~
@@ -990,6 +1023,36 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 @opt.voice.narration.tune.voice.narration_delay_ms = ~Czekaj przed czytaniem~
 @opt.voice.narration.sub.voice.narration_journal = ~Nowe wpisy w dzienniku~
 @opt.voice.narration.sub.voice.narration_bestiary = ~Nowe wpisy w bestiariuszu~
+@opt.sound.surround.title = ~Dźwięk kierunkowy~
+@opt.sound.surround.blurb = ~Dźwięki dochodzą stamtąd, gdzie powstają: w stereo, w słuchawkach i na głośnikach surround. Sama gra używa w zestawie 5.1 tylko dwóch przednich głośników.~
+@opt.sound.surround.details = ~# Głośniki
+- Auto używa tego, co zgłasza system. Zacznij od tego.
+- Słuchawki dają dźwięk przestrzenny na dwoje uszu.
+- 4.0, 5.1, 6.1 i 7.1 to głośniki surround. Najpierw ustaw je w ustawieniach dźwięku systemu. Jeśli urządzenie jest tam ustawione na stereo, zostaje stereo, a dziennik komunikatów gry o tym powie.
+
+# Dźwięk za tobą
+Przy 0% wszystko gra przed tobą. Im wyższa wartość, tym większa część dołu ekranu przechodzi za ciebie. Przy zwykłym stereo różnica jest niewielka.
+
+Muzyka i dźwięki menu zostają z przodu. Włączenie lub wyłączenie dźwięku kierunkowego działa od następnego uruchomienia gry, pozostałe dwa od razu.~
+@opt.sound.surround.tune.sound.speakers = ~Głośniki~
+@opt.sound.surround.tune.sound.surround_depth = ~Dźwięk za tobą~
+@opt.sound.screen_distance.title = ~Słyszysz to, co widzisz~
+@opt.sound.screen_distance.blurb = ~Głośność dźwięku zależy od tego, jak daleko jest od środka ekranu, przy każdym przybliżeniu. W oryginalnej grze brzegi mogą cichnąć, gdy oddalasz widok.~
+@opt.sound.screen_distance.details = ~Oryginalna gra mierzy odległość na mapie, stałymi liczbami dobranymi do małych ekranów.
+
+- Wszystko, co jest na obrazie, słychać. Za brzegami dźwięk stopniowo zanika.
+- Walka w rogu dużego ekranu jest tak samo głośna jak w rogu małego.~
+@opt.sound.wall_muffle.title = ~Tłumienie przez ściany~
+@opt.sound.wall_muffle.blurb = ~Dźwięk za ścianą albo zamkniętymi drzwiami jest głuchy i cichszy. Robi się czysty, gdy ktoś z twojej drużyny widzi miejsce, z którego dochodzi.~
+@opt.sound.wall_muffle.details = ~Liczy się linia wzroku z gry, ta sama co przy czarach.
+
+Dźwięki tła umieszczone na mapie, jak ogień, maszyny i tłumy, zostają bez zmian.~
+@opt.sound.room_echo.title = ~Echo pomieszczeń~
+@opt.sound.room_echo.blurb = ~Dźwięki odbijają się tak, jak wymaga miejsce: trochę w małych pokojach, dłużej w salach i podziemiach, wcale na zewnątrz.~
+@opt.sound.room_echo.details = ~Pliki oryginalnej gry mówią, jakim pomieszczeniem jest każdy obszar. Enhanced Edition to pomija, a ta opcja przywraca echo.
+
+Echo mają kroki, ciosy, czary i stworzenia. Głosy w dialogach, menu i muzyka nie.~
+@opt.sound.room_echo.tune.sound.room_echo = ~Echo~
 @opt.sound.cast_chants.title = ~Inkantacje zaklęć~
 @opt.sound.cast_chants.blurb = ~Wrogowie i inne stworzenia intonują podczas rzucania zaklęcia głosami z Baldur's Gate II. Inkantacja milknie, gdy zaklęcie zadziała lub zostanie przerwane.~
 @opt.sound.cast_chants.details = ~Każde zaklęcie dostaje inkantację swojej szkoły, tak jak wybiera je Baldur's Gate II. Zaklęcia obecne w obu grach korzystają z wyboru Baldur's Gate II (wszystkie zaklęcia leczące intonują tam nekromancję), reszta kieruje się szkołą blasku rzucania.
@@ -1038,12 +1101,15 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 @opt.menu.reveal_button.details = ~To przycisk z interfejsu gry na tablety, żebyś nie musiał trzymać Tab.
 
 - Działa w walce i poza nią, turowej czy nie.
-- Nie jest pokazywany z paskiem interfejsu na tablety, który już go ma.
-- Wyłączenie tutaj chowa go od razu. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
+- Nie jest pokazywany z paskiem interfejsu na tablety, który już go ma.~
 @opt.menu.bio_picture.title = ~Obraz obok biografii~
 @opt.menu.bio_picture.blurb = ~Otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza pojawi się obok tekstu, w ramce.~
-@opt.menu.bio_picture.details = ~- To obraz, który bestiariusz w dzienniku pokazuje dla tej postaci, więc zmienia się, gdy zmienia się jej obraz.
-- Wyłączenie tutaj od razu go ukrywa. Włączenie wymaga ponownego uruchomienia, jeśli był wyłączony przy starcie gry.~
+@opt.menu.bio_picture.details = ~- To obraz, który bestiariusz w dzienniku pokazuje dla tej postaci, więc zmienia się, gdy zmienia się jej obraz.~
+@opt.menu.level_up_corner.title = ~Ikona awansu na portrecie~
+@opt.menu.level_up_corner.blurb = ~Mała ikona, która pokazuje, że ktoś może awansować na następny poziom, przenosi się z paska zdrowia do prawego górnego rogu portretu, gdzie łatwiej ją zauważyć.~
+@opt.menu.level_up_corner.details = ~- Działa z portretami po lewej i z dolnym paskiem, dla każdego członka drużyny.
+- Kliknięcie jej otwiera ekran awansu, tak jak dotąd.
+- Jeśli używasz Level-Up Icon Tweaks autorstwa Argent77, ikona zostaje tam, gdzie umieszcza ją tamten mod, i ta opcja nie jest potrzebna.~
 @opt.locks.container_colors.title = ~Puste pojemniki: szare, z podpowiedzią „Pusto”~
 @opt.locks.container_colors.blurb = ~Skrzynie, półki i inne pojemniki, w których nic nie zostało, dostają ciemniejszy szary obrys, a gdy na jeden wskażesz, obok myszy pojawia się „Pusto”. Te, które coś jeszcze zawierają, zachowują podświetlenie przedmiotów z gry, więc widać, co warto obejrzeć.~
 @opt.locks.container_colors.details = ~- Działa, gdy wskazujesz pojemnik, trzymasz Tab lub używasz przycisku Pokaż szczegóły.
@@ -1052,10 +1118,10 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 @opt.menu.title.title = ~Tytuł w menu głównym~
 @opt.menu.title.blurb = ~Tytuł w menu głównym brzmi Torment Forever.~
 @opt.menu.ingame_options.title = ~Opcje w grze~
-@opt.menu.ingame_options.blurb = ~Przycisk PST Forever na ekranie opcji gry i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje i zmieniać ich wartości podczas gry.~
+@opt.menu.ingame_options.blurb = ~Przycisk Planescape: Torment Forever na ekranie opcji gry i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje i zmieniać ich wartości podczas gry.~
 @opt.menu.ingame_options.details = ~# Gdzie
-- W grze: Esc (albo przycisk opcji), potem PST Forever w prawym dolnym rogu.
-- W menu głównym: Opcje, potem PST Forever.
+- W grze: Esc (albo przycisk opcji), potem Planescape: Torment Forever w prawym dolnym rogu.
+- W menu głównym: Opcje, potem Planescape: Torment Forever.
 
 # Co działa kiedy
 Większość zmian działa od razu. Te oznaczone * wymagają ponownego uruchomienia gry, bo decydują, w co mod się wpina przy starcie gry. Panel mówi ci, gdy czeka ponowne uruchomienie.
@@ -1253,7 +1319,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.lighting.contact_shadow_flat.label = ~Kształt cieni kontaktowych~
 @row.lighting.contact_shadow_flat.text = ~Wysokość jako procent szerokości.~
 @row.lighting.bam_shadows.label = ~Stare okrągłe cienie~
-@row.lighting.bam_shadows.text = ~Okrągłe plamy wpieczone w grafikę stworzeń. Domyślnie wyłączone: zastępują je nowe cienie. Wymaga ponownego uruchomienia.~
+@row.lighting.bam_shadows.text = ~Okrągłe plamy wpieczone w grafikę stworzeń. Domyślnie wyłączone: zastępują je nowe cienie.~
 @row.lighting.sprite_ao.label = ~Stworzenia w kątach~
 @row.lighting.sprite_ao.text = ~Stworzenie pod łukiem lub w kącie traci tyle swojego światła otoczenia, w procentach. 0 = wyłączone.~
 @row.lighting.painted_glow.label = ~Malowane lampy świecą~
@@ -1296,7 +1362,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.dev.starting_gear.text = ~Stworzona postać zaczyna z jedną bronią każdego rodzaju, którego może używać jej klasa. Do testów: normalnie zaczyna bez niczego. Działa od następnego uruchomienia gry.~
 
 // ---- need
-@need.voice = ~Plików głosowych PST Revoiced EE nie ma w folderze override, więc to jeszcze nic nie robi. Zainstaluj ten mod i wróć.~
+@need.voice = ~To wymaga pakietu głosów PST Revoiced EE autorstwa guoling222, do pobrania osobno z ModDB. Nie jest zainstalowany, więc to jeszcze nic nie robi.~
 @need.lighting = ~Pakiet oświetlenia nie jest zainstalowany (brak danych światła w pst_forever\assets\lighting), więc nie ma jeszcze czego oświetlać.~
 @need.hd = ~Plików HD do tego nie ma jeszcze w pst_forever\assets\hires. Przełącznik działa, ale do czasu instalacji pakietu HD widzisz oryginalną grafikę.~
 
@@ -1334,6 +1400,12 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.voice.narration_journal = ~Nowe wpisy w zakładce Dziennik (te z napisem „Dziennik zaktualizowany”).~
 @ini.voice.narration_bestiary = ~Nowe stworzenia i towarzysze w bestiariuszu oraz ich wpisy, gdy się rozrastają.~
 @ini.voice.narration_delay_ms = ~Jak długo nowy wpis czeka przed przeczytaniem, w milisekundach (najpierw pojawia się wiersz gry „Dziennik zaktualizowany”).~
+@ini.sound.surround = ~Odtwarza dźwięk gry przez nowszą bibliotekę, OpenAL Soft (pst_forever\openal\soft_oal.dll): dźwięki obszaru dochodzą z własnego kierunku na głośnikach surround i w słuchawkach. Biblioteka dołączona do gry jest z 2009 roku i w zestawie 5.1 używa tylko dwóch przednich głośników. Wymaga ponownego uruchomienia gry. 0 = oryginał. Gra na Linuksa używa OpenAL Soft z systemu.~
+@ini.sound.speakers = ~Na czym słuchasz: 0 = to, co zgłasza system, 1 = słuchawki (przestrzennie na dwoje uszu), 2 = stereo, 3 = cztery głośniki, 4 = 5.1, 5 = 6.1, 6 = 7.1. Ustaw głośniki także w ustawieniach dźwięku systemu: urządzenie ustawione na stereo zostaje stereo.~
+@ini.sound.surround_depth = ~Jak daleko dźwięki otaczają cię na głośnikach surround i w słuchawkach, w procentach. 0 = wszystko z przodu, 100 = wszystko z dolnej połowy ekranu jest za tobą.~
+@ini.sound.screen_distance = ~Głośność dźwięku zależy od tego, jak daleko jest od środka obrazu: co widzisz, to słyszysz, przy każdym przybliżeniu i rozmiarze ekranu. Sama gra liczy odległość na mapie: przy oddalonym widoku brzegi obrazu mogą być nieme. Wymaga surround=1. 0 = oryginał.~
+@ini.sound.wall_muffle = ~Dźwięki za ścianą albo zamkniętymi drzwiami są stłumione: te z miejsca, którego nikt z twojej drużyny nie widzi. Dźwięki tła z mapy (ogień, maszyny, tłumy) zostają bez zmian. Wymaga surround=1. 0 = oryginał.~
+@ini.sound.room_echo = ~Echo w procentach (0 do 200). Pliki gry mówią, jakim pomieszczeniem jest każdy obszar (mały, średni lub duży pokój, podziemia, na zewnątrz), ale Enhanced Edition to pomija. To przywraca echo. Głosy w dialogach i muzyka zostają bez echa. Wymaga surround=1. 0 = oryginał.~
 @ini.sound.max_voices = ~Ile dźwięków może grać jednocześnie (od 1 do 240). Limit gry to 12, a tylko 8 po podróży po mapie świata; w dużej walce giną wtedy kroki i trafienia. 0 = oryginał. Wymaga ponownego uruchomienia gry.~
 @ini.sound.same_sound_once = ~Ogranicza, ile kopii tego samego pliku dźwiękowego gra razem (same_sound_copies poniżej): gdy zaczyna się kolejna, najstarsza jest ucinana. Czar trafiający dziesięć istot nie odtwarza już swojego dźwięku dziesięć razy naraz. Różne dźwięki nadal się mieszają, zapętlone dźwięki tła pozostają bez zmian. 0 = oryginał (kopie się nakładają).~
 @ini.sound.same_sound_copies = ~Ile kopii tego samego pliku dźwiękowego może grać razem, zanim najstarsza zostanie ucięta (1 do 3). 1 = jedna naraz; 2 lub 3 zachowują trochę mocy czaru rzuconego na tłum. Liczy się tylko przy same_sound_once=1.~
@@ -1383,6 +1455,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.no_bored = ~Bez znudzonych kwestii w trakcie walki.~
 @ini.tbc.bg3_layout = ~Układ dolnego paska w stylu BG3 (także na ekranach ekwipunku, postaci...): portrety drużyny w kolumnie przy lewej krawędzi z ikonami wzmocnień/osłabień obok, pasek szybkiego dostępu (manewry turowe, bronie, zaklęcia, przedmioty, zdolności; 2 rzędy na stronę, strzałki stron) na ich miejscu, pasek tury (akcja, ataki, ruch) i Zakończ turę w pasku, bez przycisków wyboru broni/zaklęć/przedmiotów/zdolności. 0 = własny pasek silnika (pasek szybkiego dostępu tylko w walce).~
 @ini.tbc.bar_moves_only = ~Z klasycznym dolnym paskiem (bg3_layout=0) pasek szybkiego dostępu nad panelem tury pokazuje tylko manewry (Bieg, Odwrót, Podcięcie, Blok): bez broni, czarów, szybkich przedmiotów i zdolności, które ma własny pasek gry na dole. 0 = wszystko.~
+@ini.tbc.bar_keys = ~Klawisz każdego przycisku paska szybkiego dostępu w jego lewym górnym rogu: od F1 do F12, potem C-F1 (= Ctrl+F1) i dalej. Przycisk, którego klawisz przypisano do czegoś innego, nie pokazuje żadnego. 0 = bez klawiszy na przyciskach.~
 @ini.tbc.maneuvers = ~Manewry na pasku szybkiego dostępu i dla SI: Bieg (akcja: +maksymalny ruch), Odwrót (akcja: jedna trzecia pozostałego ruchu, marsz, bez ataków okazyjnych), Podcięcie (wojownicy: pierwszy cios wręcz -2, trafienie przewraca zamiast ranić, rzut obronny przeciw śmierci albo powalenie do następnej tury: +4 do trafienia go), Blok (wojownicy oprócz Mortego: ataki rundy stają się blokami przeciw trafieniom wręcz). Stworzenia SI z THAC0 15 lub lepszym też powalają.~
 @ini.tbc.ground_fx = ~Efekty naziemne Biegu/Odwrotu (pierścienie, kurz, dym) miękkie i półprzezroczyste pod stworzeniami (0 = linie silnika rysowane na nich).~
 @ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie.~
@@ -1448,10 +1521,12 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.lighting.shadow_fill = ~Pochodnie i światła zaklęć wypełniają cienie stworzeń od głównego światła lokacji, zamiast być przez nie przyciemniane.~
 @ini.lighting.creature_shadows = ~Cienie padają też na inne stworzenia, nie tylko na ziemię (wyłączone: przechodzą pod nimi).~
 @ini.lighting.sprite_shadow_strength = ~Jak ciemny jest cień stworzenia od dynamicznego światła (sprite_occlusion), w procentach: 100 = całkowicie zablokowane.~
-@ini.lighting.contact_shadows = ~Nasz cień kontaktowy: miękka elipsa na ziemi u stóp każdego stworzenia (strength %, radius px, flat = wysokość / szerokość %). bam_shadows=0 ukrywa własną plamę silnika wpieczoną w BAM-y stworzeń (pozycja palety 1); po włączeniu rysowane są obie. bam_shadows wymaga ponownego uruchomienia.~
+@ini.lighting.contact_shadows = ~Nasz cień kontaktowy: miękka elipsa na ziemi u stóp każdego stworzenia (strength %, radius px, flat = wysokość / szerokość %). bam_shadows=0 ukrywa własną plamę silnika wpieczoną w BAM-y stworzeń (pozycja palety 1); po włączeniu rysowane są obie.~
 @ini.lighting.sprite_ao = ~AO sprite'ów (ao.bin): stworzenie w kącie, pod łukiem lub obok płyty traci tę część (procent) światła otoczenia tam, gdzie lokacja jest zamknięta; światło pochodni i zaklęć na nim nie jest zmniejszane. 0 = wyłączone.~
 @ini.lighting.painted_glow = ~Malowane lampy, pochodnie i kosze żarowe (źródła wypieczonych świateł w grafice tła) zachowują własną jasność i poświatę jak świecące efekty: painted_glow_gain w procentach, painted_glow_size = świecące jądro jako procent promienia światła (8..48 px).~
 @ini.lighting.area_lights = ~Światła lokacji ustawione ręcznie (pst_forever\assets\lighting\arealights.tsv) dla lokacji, które pominęły wygenerowane dane.~
+@ini.lighting.night_lamps = ~Pochodnie i kosze z ogniem, które płoną nocą na ulicach (pst_forever\assets\lighting\nightlamps.tsv). Na razie ma je tylko Ul.~
+@ini.lighting.torch_art = ~Wygląd pochodni i ognisk, które płoną w nocy: 0 = automatycznie (HD, gdy obszar jest rysowany z pakietu HD, w innym razie jak w oryginalnej grze), 1 = oryginalny (piksele gry), 2 = HD.~
 @ini.lighting.anim_lights = ~Animacje lokacji, które oświetlają scenę (pochodnie, tygle, świecące kule), z pst_forever\assets\lighting\animlights.tsv. Każda świeci tylko, dopóki gra ją rysuje.~
 @ini.lighting.light_budget = ~Najwięcej wypieczonych świateł rysowanych na klatkę.~
 @ini.lighting.atmosphere = ~Faza 5. Atmosfera v1: powierzchnie wysoko nad ziemią (ściany, iglice, dalekie tła) trochę giną w kolorze mgiełki lokacji (wysokość 200..1024 px). Siła w procentach.~
@@ -1493,7 +1568,10 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.party.formation8 = ~Formacje na 9 punktów: formacje silnika mają 7 miejsc; członkowie 8 i 9 zostawali tam, gdzie stali względem przywódcy (i patrzyli gdziekolwiek). 1 = każda formacja ma 8. i 9. miejsce z kierunkiem.~
 @ini.party.player_series = ~Kilka dialogów robi coś po kolei dla każdego członka drużyny (pełne leczenie u Mebbeth i ze zwoju życzeń, jedna scena z portalem, która zatrzymuje wszystkich). 1 = członkowie od 7 do 9 też z tego korzystają.~
 @ini.rolls.die_3d = ~K20 w panelu rzutu (rzuty w dialogach i przy zamkach) to kość 3D w czasie rzeczywistym: toczy się, ląduje na wyrzuconej ściance i obraca się, by pokazać sumę. 0 = wcześniej wyrenderowana kość BAM.~
-@ini.dialogue.rolls = ~Rzuty na atrybuty w stylu BG3: odpowiedź ukryta tylko dlatego, że SIŁ/ZRĘ/KON/INT/MĄD/CHA Bezimiennego jest za niska, jest wyświetlana przyćmiona; kliknij ją, aby rzucić k20 + (atrybut - 10) / 2 przeciw max(10, (wymagane - 10) * 2) (naturalna 20 wygrywa, 1 przegrywa). Wygrana otwiera odpowiedzi węzła, jakby atrybut miał wymaganą wartość, tylko dla tego węzła. Dźwięk sukcesu/porażki gra z rzutem. 0 = oryginał: bez zaczepów.~
+@ini.dialogue.rolls = ~Rzuty na atrybuty w stylu BG3: odpowiedź ukryta tylko dlatego, że SIŁ/ZRĘ/KON/INT/MĄD/CHA Bezimiennego jest za niska, jest wyświetlana wyszarzona; kliknij ją, aby rzucić k20 + (atrybut - 10) / 2 przeciw max(10, (wymagane - 10) * 2) (naturalna 20 wygrywa, 1 przegrywa). Wygrana otwiera odpowiedzi węzła, jakby atrybut miał wymaganą wartość, tylko dla tego węzła. Dźwięk sukcesu/porażki gra z rzutem. 0 = bez rzutów.~
+@ini.dialogue.show_locked = ~Dla rolls=0: 1 = odpowiedzi ukryte tylko z powodu zbyt niskiego atrybutu nadal są na liście, wyszarzone i z wymaganym atrybutem, ale nie można ich kliknąć. 0 = pozostają ukryte jak w oryginalnej grze. Przy rolls=1 nic nie robi.~
+@ini.dialogue.show_text = ~Wyszarzone odpowiedzi pokazują swoją treść. 0 = kropki zamiast liter, widać tylko atrybut i długość.~
+@ini.dialogue.one_per_stat = ~Gra często ma tę samą odpowiedź dwa razy, dla niskiego i wysokiego atrybutu. 1 = jeden wiersz: kliknij, aby rzucić, a po nieudanym rzucie wraca zwykła odpowiedź. 0 = widać obie.~
 @ini.locks.rolls = ~Rzuty przy zamkach w stylu BG3: członek drużyny, który dochodzi do zamkniętych drzwi lub skrzyni, by je otworzyć (zdolność złodzieja) lub wyważyć (kursor ataku), dostaje panel rzutu k20 (gra się zatrzymuje). Otwieranie zamków: k20 + otwieranie zamków / 5 + szczęście przeciw 10 + trudność / 5. Wyważanie: k20 + (SIŁ - 10) / 2 (+1..+3 przy 18/xx) + szczęście przeciw 12 + trudność / 4. Naturalna 20 otwiera, 1 zawodzi. Zamki o trudności 100 wymagają klucza (oryginał). 0 = oryginał.~
 @ini.locks.retry_hours = ~Po nieudanym rzucie ta postać może spróbować tego samego zamka ponownie po tylu godzinach gry (odpoczynek mija 8). 0 = ponowna próba od razu.~
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
@@ -1509,7 +1587,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.title = ~Menu główne mówi „Torment Forever”: FOREVER zamiast „Enhanced Edition” na tabliczce tytułu. 0 = oryginał.~
 @ini.menu.reveal_button = ~Pokaż szczegóły: mały przycisk z lupą nad prawym końcem dolnego paska (przycisk interfejsu na tablety). Jedno kliknięcie podświetla pojemniki, drzwi i przedmioty jak przytrzymanie Tab, aż klikniesz ponownie. 0 = brak przycisku.~
 @ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
-@ini.menu.ingame_options = ~Przycisk PST Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
+@ini.menu.level_up_corner = ~Ikona awansu na portrecie: mała ikona, która pokazuje, że postać może awansować na następny poziom, jest w prawym górnym rogu portretu, gdzie łatwiej ją zauważyć. 0 = na pasku zdrowia, jak w grze.~
+@ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~
 @ini.text.language = ~Język tekstów tego moda: oba okna opcji, interfejs walki turowej i jego komunikaty, panele rzutu i czytania. auto = język gry (z jej Baldur.lua), gdy pst_forever\lang ma dla niego tłumaczenie, w przeciwnym razie angielski. Kod języka (de_DE, fr_FR, ru_RU, ...) wybiera go ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub okna opcji.~
 @ini.mp.enabled = ~Tryb wieloosobowy (test alfa, docs/MULTIPLAYER_PLAN.md): włącza kod gry wieloosobowej, który PST:EE wciąż ma po Baldur's Gate EE. 1 = poprawki silnika potrzebne dołączającym graczom (awarie przy wczytywaniu, zmiana obszaru, zapis gospodarza, podwójne kliknięcia w ekwipunku, czat w walce; przeniesione z PSTEE-PassCoop) oraz, jeśli jest pst_forever\mp\mp_ui.menu, ekrany trybu wieloosobowego. Walka turowa i rzuty kośćmi są wspólne: każdy potrzebuje tej samej wersji moda, a decydują ustawienia gospodarza. 0 = oryginał.~

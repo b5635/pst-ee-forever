@@ -66,6 +66,7 @@ struct NarrTiming {
 class NarrQueue {
  public:
   explicit NarrQueue(NarrTiming t = {}) : t_(t) {}
+  void SetDelay(uint32_t ms) { t_.delay_ms = ms; }  // entries queued from now on
 
   // False when that text is already being read or waiting.
   bool Add(NarrItem item, uint64_t now) {

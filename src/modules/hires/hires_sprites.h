@@ -8,6 +8,6 @@
 
 namespace pstf::hires {
 
-void InstallHiresSprites(const IniMap& ini);
+void InstallHiresSprites(const IniMap& ini, bool live);  // live = the options panel may switch them while the game runs
 
 }  // namespace pstf::hires

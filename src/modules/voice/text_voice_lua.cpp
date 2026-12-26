@@ -66,6 +66,11 @@ function pstfTvShown()
 	end
 	return nil, nil
 end
+-- the options panel: one kind on or off while the game runs (off: what is being said now stops too)
+function pstfTvSet(kind, on)
+	pstfTvOn[kind] = on
+	if not on then pstfTvStop('switched off') end
+end
 function pstfTvTick()
 	local kind, ref = pstfTvShown()
 	if type(ref) ~= 'number' then ref = nil end
@@ -87,11 +92,11 @@ function pstfTvEntry(row)
 	return entry and entry.text
 end
 function pstfTvHas(row)
-	return getJournalEntryEnabled(row) and pstfTvKnown(pstfTvEntry(row))
+	return pstfTvOn.journal and getJournalEntryEnabled(row) and pstfTvKnown(pstfTvEntry(row))
 end
 function pstfTvJournal(row)
 	local ref = pstfTvEntry(row)
-	if not pstfTvKnown(ref) then return end
+	if not pstfTvOn.journal or not pstfTvKnown(ref) then return end
 	if pstfTv.ref == ref and pstfTvPlaying() then pstfTvStop('clicked again') return end
 	pstfTvPlay(ref, 'journal')
 end

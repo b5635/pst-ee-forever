@@ -23,6 +23,7 @@ namespace {
 
 struct G {
   bool installed = false, ok = false, use3d = false;
+  bool sounding = false;  // this throw has its sound
   int force = 0;  // test: next natural roll (0 = random)
   double throw_t0 = -1;
   die3d::Throw th = die3d::MakeThrow(1);
@@ -34,6 +35,12 @@ struct G {
 int __cdecl LuaForce(engine::LuaState* L) {
   g.force = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
   Log("lua: PSTF_RollForce(%d)", g.force);
+  return 0;
+}
+
+// PSTF_RollSkipSound(ok): the panel went to its result (roll_menu.cpp pstfDrSkip).
+int __cdecl LuaSkipSound(engine::LuaState* L) {
+  PlaySkipSound(engine::LuaNumberArg(L, 1, 0) != 0);
   return 0;
 }
 
@@ -94,6 +101,7 @@ bool InstallRollPanel() {
   engine::SetDieAtlasPath(game + L"pst_forever\\assets\\dice\\d20_numbers.bin");
   engine::AddMenuText(RollPanelMenu(g.use3d));
   dev::AddLuaFunction("PSTF_RollForce", &LuaForce);
+  dev::AddLuaFunction("PSTF_RollSkipSound", &LuaSkipSound);
   dev::AddLuaFunction("PSTF_DieDraw", &LuaDieDraw);
   dev::AddLuaFunction("PSTF_DieState", &LuaDieState);
   InstallRollSync();
@@ -107,6 +115,7 @@ D20 RollD20(int modifier, int dc) {
   D20 r;
   r.natural = g.force ? g.force : std::uniform_int_distribution<int>(1, 20)(g.rng);
   g.force = 0;
+  g.sounding = false;
   r.total = r.natural + modifier;
   r.outcome = Resolve(r.natural, modifier, dc);
   return r;
@@ -114,9 +123,18 @@ D20 RollD20(int modifier, int dc) {
 
 void PlayRollSound(bool ok, const char* what) {
   if (g.sound_dir.empty()) return;
+  g.sounding = true;
   const std::wstring f = g.sound_dir + (ok ? L"check_success.wav" : L"check_failed.wav");
   const bool played = plat::PlayWav(plat::Local(f));
   Log("%s: sound %s (%s)", what, ok ? "check_success" : "check_failed", played ? "playing" : "not played");
+}
+
+void PlaySkipSound(bool ok) {
+  if (!g.sounding) return;
+  g.sounding = false;
+  const std::wstring f = g.sound_dir + (ok ? L"check_success_skipped.wav" : L"check_failed_skipped.wav");
+  const bool played = plat::PlayWav(plat::Local(f));
+  Log("rolls: skipped: sound %s (%s)", ok ? "check_success_skipped" : "check_failed_skipped", played ? "playing" : "not played");
 }
 
 }  // namespace pstf::rolls

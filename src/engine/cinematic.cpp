@@ -41,6 +41,7 @@ bool g_was_frozen = false;
 
 using UiDrawFn = int64_t (*)();
 UiDrawFn g_ui_draw = nullptr;
+bool g_keep_ui = true;  // [cinematic] keep_ui, once the hook is in
 int64_t HookRenderUi() {
   const bool frozen = SpellFrozen(), hidden = UiHidden();
   if (frozen && !g_was_frozen) {
@@ -49,7 +50,7 @@ int64_t HookRenderUi() {
         hidden ? "hidden by the engine, drawn by us (input stays blocked)" : "not hidden");
   }
   g_was_frozen = frozen;
-  if (!cinematic::ShowUi(true, frozen, hidden)) return g_ui_draw();
+  if (!cinematic::ShowUi(g_keep_ui, frozen, hidden)) return g_ui_draw();
   ++g_stats.ui_frames;
   W<uint8_t>(sym::kVaUiHidden, 0);
   const int64_t r = g_ui_draw();
@@ -60,13 +61,14 @@ int64_t HookRenderUi() {
 using SetZoomFn = void(__fastcall*)(void* inf, float zoom, bool force);
 SetZoomFn g_zoom_orig = nullptr;
 bool g_no_zoom = false;
+bool g_fit_zoom = true;  // no_zoom or fit_zoom: off = every zoom goes to the engine as it came
 uint64_t g_before_inf = 0;
 float g_before_zoom = 0;
 uint64_t g_back_at = 0;  // the last step of our way back, 0 = not on it
 uint64_t g_zoom_at = 0;  // the last zoom a spell asked for
 void __fastcall HookSetZoom(void* inf, float zoom, bool force) {
   const uint64_t ret = reinterpret_cast<uint64_t>(PSTF_RETURN_ADDRESS());
-  const bool spell = cinematic::FromSpellCode(ret, sym::kVaSpellCodeLo, sym::kVaSpellCodeHi);
+  const bool spell = g_fit_zoom && cinematic::FromSpellCode(ret, sym::kVaSpellCodeLo, sym::kVaSpellCodeHi);
   const cinematic::PaintedScene* scene = spell ? cinematic::FindPaintedScene(ret, sym::kImageBase) : nullptr;
   if (cinematic::SkipZoom(g_no_zoom, spell, scene != nullptr, zoom)) {
     if (g_stats.zoom_skipped++ % 120 == 0)
@@ -89,8 +91,10 @@ void __fastcall HookSetZoom(void* inf, float zoom, bool force) {
 
 using RestoreTintFn = uint64_t(__fastcall*)(uint64_t tint);
 RestoreTintFn g_restore_tint = nullptr;
+bool g_tint_end = true;  // [cinematic] tint_end, once the hook is in
 uint64_t __fastcall HookRestoreTint(uint64_t tint) {
   const uint64_t r = g_restore_tint(tint);
+  if (!g_tint_end) return r;
   const uint32_t now = R<uint32_t>(tint + sym::kOffTintNow), light = R<uint32_t>(tint + sym::kOffTintLight);
   bool freed = false;
   for (uint32_t c = 0; c < 3; ++c) {
@@ -163,6 +167,8 @@ bool SpellFrozen() {
 
 bool UiHidden() { return R<uint8_t>(sym::kVaUiHidden) != 0; }
 
+void SetKeepUi(bool on) { g_keep_ui = on; }
+
 bool InstallKeepUi() {
   if (g_ui_draw) return true;
   if (!AllOk({sym::kRvaUiDrawHidden, sym::kRvaUiHiddenStore, sym::kRvaFreezeHideCall, sym::kRvaSetZoomFrozen}))
@@ -191,6 +197,10 @@ bool InstallZoom(bool no_zoom) {
       static_cast<unsigned long long>(sym::kVaSpellCodeLo), static_cast<unsigned long long>(sym::kVaSpellCodeHi));
   return true;
 }
+
+void SetZoomRules(bool no_zoom, bool fit) { g_no_zoom = no_zoom, g_fit_zoom = fit; }
+
+void SetTintEnd(bool on) { g_tint_end = on; }
 
 bool InstallTintEnd() {
   if (g_restore_tint) return true;

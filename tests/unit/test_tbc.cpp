@@ -1410,6 +1410,23 @@ TEST_CASE("tbc BG3 layout: portraits move to their own menu, select buttons go, 
   CHECK(port.size() == 25);  // 24 moved + the layout ticker
   CHECK(out.find("name \"pstfPortPic5\"") != std::string::npos && out.find("name \"pstfPortLvl0\"") != std::string::npos);
   CHECK(MenuItems(out, "WORLD_ACTIONBAR_LEFT_TABLET").size() == 1);  // the tablet bar is untouched
+  // Blizzard in Baator's bar: the abilities button in two halves with its own art, the second opens a list of its own
+  {
+    std::string mod = bar;
+    const std::string old = "\t\tbam \"TACTBUTT\"\n\t\tsequence 3\n\t}\n";
+    mod.replace(mod.find(old), old.size(),
+                "\t\tbam \"g-bbsab\"\n\t\tsequence 1\n\t\taction\n\t\t\"\n\t\t\tshowContextMenu(const.ACTIONBAR_STATE_SPECIAL_ABILITES)\n\t\t\"\n\t}\n"
+                "\tbutton\n\t{\n\t\tarea 248 0 45 85\n\t\tbam \"g-bbsab\"\n\t\tsequence 0\n\t\taction\n\t\t\"\n\t\t\tshowContextMenu(106)\n\t\t\"\n\t}\n");
+    const std::string modded = Bg3Layout(mod, &why);
+    CHECK(why.empty());
+    CHECK(MenuItems(modded, "WORLD_ACTIONBAR_LEFT").size() == 2);  // both halves gone, select-all and Talk stay
+    CHECK(MenuItems(modded, "PSTF_PORTRAITS").size() == 25);
+    CHECK(ExtraBarLists(mod) == "\n`\npstfBarExtra = {106,}\n`\n");
+    CHECK(ExtraBarLists(bar).empty());
+    std::string three = bar;  // a button is missing: not a bar we know
+    three.replace(three.find(old), old.size(), "\t\tbam \"other\"\n\t}\n");
+    CHECK(Bg3Layout(three, &why) == three && !why.empty());
+  }
   // Not the bar we know: nothing changes.
   const std::string odd = "menu\n{\n\tname \"WORLD_ACTIONBAR_LEFT\"\n\tbutton\n\t{\n\t\tportrait 0\n\t}\n}\n";
   CHECK(Bg3Layout(odd, &why) == odd && !why.empty());
@@ -1495,7 +1512,7 @@ TEST_CASE("tbc hud: combat mode button and key names") {
   hv.moves_only = true;
   CHECK(BuildHudLua(hv).find("movesOnly=true") != std::string::npos);
   CHECK(m.find("local engineRows = not (pstfTbc.movesOnly and not pstfBg3)") != std::string::npos);
-  CHECK(m.find("local st = engineRows and const and const[row[2]]") != std::string::npos);
+  CHECK(m.find("local r, st = row[1], engineRows and row[2]") != std::string::npos);
   CHECK(KeyName(0) == "");
   CHECK(KeyName(0x23) == "End");
   CHECK(KeyName(0x70) == "F1" && KeyName(0x7B) == "F12");

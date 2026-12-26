@@ -42,6 +42,22 @@ function pstfDrRollClick(how)
 	pstfDr.t0 = Infinity_GetClockTicks()
 	if pstfDr.shared then PSTF_RollShareThrow(nat, total, out) end
 end
+-- a click while it rolls goes to the result: the clock moves to where the _skipped sound starts in the full one (d20.h)
+function pstfDrCanSkip()
+	local ms = pstfDrMs()
+	return pstfDr.open and ms >= PSTF_DR.skipFrom and ms < pstfDrPopAt()
+end
+function pstfDrSkip(how)
+	local ms = pstfDrMs()
+	if not pstfDr.open or ms < 0 or ms >= pstfDrPopAt() then return end
+	local to = pstfDr.ok and PSTF_DR.skipOk or PSTF_DR.skipFail
+	pstfDr.t0 = pstfDr.t0 - (to - ms)
+	pstfDr.skipped = ms
+	if PSTF_Note then PSTF_Note('roll panel: skipped by ' .. (how or 'a click') .. ' at ' .. ms .. ' ms to ' .. to .. ' ms') end
+	PSTF_RollSkipSound(pstfDr.ok and 1 or 0)
+	if pstfDr.shared then PSTF_RollShareSkip() end
+end
+function pstfDrWatchSkip() if pstfDr.r and pstfDr.r.watch then pstfDrSkip('the player who rolls') end end
 -- another player's roll (roll_sync.cpp): the same panel, nothing to press but Back and Continue
 function pstfDrWatch(c)
 	if not worldScreen or e:GetActiveEngine() ~= worldScreen then return end
@@ -168,6 +184,7 @@ function pstfDrTick()
 	area('pstfDrDim', 0, 0, sw, sh)
 	area('pstfDrTitle', cx - 300, top - 40, 600, 30)
 	area('pstfDrPanel', cx - W / 2, top, W, H)
+	area('pstfDrSkip', cx - W / 2, top, W, H)
 	area('pstfDrDcLbl', cx - 90, top + 50, 180, 20)
 	area('pstfDrDcLbl2', cx - 90, top + 66, 180, 20)
 	area('pstfDrDc', cx - 60, top + 88, 120, 56)
@@ -214,10 +231,12 @@ std::string RollPanelMenu(bool use3d) {
   char consts[512];
   std::snprintf(consts, sizeof consts,
                 "PSTF_DR = { land = %u, natural = %u, bonusLit = %u, bonusFly = %u, total = %u, bonusFade = %u, "
-                "popOk = %u, popFail = %u, bannerOk = %u, bannerFail = %u, continueOk = %u, continueFail = %u, pop = %u }\n",
+                "popOk = %u, popFail = %u, bannerOk = %u, bannerFail = %u, continueOk = %u, continueFail = %u, pop = %u, "
+                "skipOk = %u, skipFail = %u, skipFrom = %u }\n",
                 RollTiming::kLand, RollTiming::kNatural, RollTiming::kBonusLit, RollTiming::kBonusFly, RollTiming::kTotal,
                 RollTiming::kBonusFade, RollTiming::kPopOk, RollTiming::kPopFail, RollTiming::kBannerOk,
-                RollTiming::kBannerFail, RollTiming::Continue(true), RollTiming::Continue(false), RollTiming::kPop);
+                RollTiming::kBannerFail, RollTiming::Continue(true), RollTiming::Continue(false), RollTiming::kPop,
+                RollTiming::kSkipOk, RollTiming::kSkipFail, RollTiming::kSkipFrom);
   std::string m = "`\n" + std::string(consts) + (use3d ? "PSTF_DIE3D = true\n" : "PSTF_DIE3D = false\n") + kLua +
                   "\n`\n";
   m += "menu\n{\n\tname 'PSTF_ROLL'\n\talign left top\n\tignoreEsc\n\tmodal\n";
@@ -260,6 +279,8 @@ std::string RollPanelMenu(bool use3d) {
             "\t\ttext lua \"pstfDrSigned(pstfDr.r.mod)\"\n\t\ttext style \"title\"\n\t\ttext point 26\n\t\ttext align center center\n\t\ttext color lua \"0x8CDCFF\"\n" + ign);
   m += Item("button", "pstfDrBanner", "pstfDr.open and pstfDrBannerOn()",
             "\t\tbam \"PFDBANR\"\n\t\tframe lua \"pstfDrBannerFrame()\"\n" + ign);
+  // a click anywhere on the panel while it rolls skips to the result (no art)
+  m += Item("button", "pstfDrSkip", "pstfDrCanSkip()", "\t\taction \"pstfDrSkip()\"\n");
   m += Item("button", "pstfDrContinue", "pstfDr.open and pstfDrContinueOn()",
             "\t\tbam \"PFDBTN\"\n\t\tframe 0\n\t\ttext lua \"pstfTx('roll.continue')\"\n\t\ttext style \"button\"\n\t\ttext point 16\n\t\taction \"pstfDrContinue()\"\n");
   m += "}\n";

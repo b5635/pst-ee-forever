@@ -100,7 +100,7 @@ def test_switch_on_by_default():
   section = section[:section.index("\n[", 1)]
   assert "\ncontainer_sounds=1\n" in section, "[sound] container_sounds=1 (on by default) is missing"
   cat = open(os.path.join(ROOT, "src", "core", "options_catalog.cpp"), encoding="utf-8").read()
-  assert '{"sound.container_sounds", "audio", "Container sounds",' in cat, "no options card for container_sounds"
+  assert '{"sound.container_sounds", "sound", "Container sounds",' in cat, "no options card for container_sounds"
 
 
 def test_deploy_and_package_ship_the_folder_the_dll_adds():

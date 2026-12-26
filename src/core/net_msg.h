@@ -42,6 +42,7 @@ enum class NetMsg : uint8_t {
   Colors,    // the colour effects on a creature (their light: modules/lighting)
   Cutscene,  // the host's cutscene mode went on (1) or stays off (0) (modules/mp/story_rules.h)
   Weather,   // the host's rain and how wet the ground is (modules/atmosphere)
+  RollSkip,  // the player who rolls skipped to the result (modules/rolls)
   Count
 };
 

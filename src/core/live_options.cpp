@@ -11,6 +11,8 @@ std::map<std::string, LiveSetter, std::less<>>& Table() {
   return t;
 }
 
+bool g_failed = false;
+
 }  // namespace
 
 void RegisterLive(const char* id, LiveSetter fn) {
@@ -22,9 +24,12 @@ bool IsLive(std::string_view id) { return Table().find(id) != Table().end(); }
 bool ApplyLive(std::string_view id, int value) {
   const auto it = Table().find(id);
   if (it == Table().end()) return false;
+  g_failed = false;
   it->second(id, value);
-  return true;
+  return !g_failed;
 }
+
+void LiveFailed() { g_failed = true; }
 
 size_t LiveCount() { return Table().size(); }
 

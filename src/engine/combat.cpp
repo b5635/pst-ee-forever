@@ -1341,9 +1341,21 @@ int HitNeeds(int32_t attacker, int32_t target) {
   return n;
 }
 
+namespace {
+bool g_save_silent = false;
+}
+
+bool RestoreSaveFeedback() {
+  if (!g_save_silent) return true;
+  const sym::Symbol* s = Find(sym::kRvaSaveFeedbackRead);
+  if (!s || !RestoreCode(*s, 6)) return false;
+  g_save_silent = false;
+  Log("combat: engine \"Save vs.\" line on");
+  return true;
+}
+
 bool SilenceSaveFeedback() {
-  static bool done = false;
-  if (done) return true;
+  if (g_save_silent) return true;
   const sym::Symbol* s = Find(sym::kRvaSaveFeedbackRead);
   if (!s || !AllOk({sym::kRvaSaveFeedbackRead})) {
     Log("combat: CheckSave feedback read differs; the engine's \"Save vs.\" line stays");
@@ -1354,9 +1366,9 @@ bool SilenceSaveFeedback() {
 #else
   static const uint8_t kXorEax[] = {0x31, 0xC0, 0x90, 0x90, 0x90, 0x90};  // xor eax, eax; 4x nop
 #endif
-  done = PatchCode(*s, kXorEax, sizeof kXorEax);
-  Log("combat: engine \"Save vs.\" line %s", done ? "off (save banner)" : "patch failed");
-  return done;
+  g_save_silent = PatchCode(*s, kXorEax, sizeof kXorEax);
+  Log("combat: engine \"Save vs.\" line %s", g_save_silent ? "off (save banner)" : "patch failed");
+  return g_save_silent;
 }
 
 void SetMeleeHitFilter(MeleeThac0Fn thac0_add, MeleeOutcomeFn outcome) {

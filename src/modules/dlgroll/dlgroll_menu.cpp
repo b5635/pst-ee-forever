@@ -85,13 +85,17 @@ end
 function pstfDlgRowText(i, hover)
 	local r = type(i) == 'table' and i or pstfDlg.rows[i]  -- a table: another player's row (pstfDlgFar)
 	if not r then return '' end
+	local lead = r.lead or '    '
 	if r.state == 'failed' then
-		return '    ^0xff3c3c8c[' .. pstfTx('roll.failed_tag', r.ab) .. ']^- ^0xff3a2a40' .. r.obscured .. '^-'
+		return '    ^0xff3c3c8c[' .. pstfTx('roll.failed_tag', r.ab) .. ']^- ^0xff5c4c60' .. r.obscured .. '^-'
+	end
+	if r.state == 'shown' then  -- rolls are off: plain grey, also under the mouse
+		return '    ^0xff808080[' .. r.ab .. ']^- ^0xff6a6a6a' .. r.obscured .. '^-'
 	end
 	if hover then
-		return '    ^0xff7ad2ff[' .. r.ab .. ']^- ^0xffe0c8d8' .. r.obscured .. '^-'
+		return lead .. '^0xff7ad2ff[' .. r.ab .. ']^- ^0xffe0c8d8' .. r.obscured .. '^-'
 	end
-	return '    ^0xff4f9fcf[' .. r.ab .. ']^- ^0xff8a6a8a' .. r.obscured .. '^-'
+	return lead .. '^0xff4f9fcf[' .. r.ab .. ']^- ^0xff8a6a8a' .. r.obscured .. '^-'
 end
 local function pstfDlgInsert(row)
 	local function place(tab)
@@ -107,17 +111,65 @@ local function pstfDlgInsert(row)
 	end
 	table.insert(dialogTable, row)
 end
-function pstfDlgShown(node, list)
+-- The game often has one reply twice, for a low and a high ability, with the same words. With dialogue.one_per_stat
+-- (pstfDlg.one) the player sees one line for it. open.words = the normal replies listed: words -> reply (false = a roll row
+-- stands in for it already), open.seen = ability and words that have a row. Returns 'drop' (no row), the normal reply this roll
+-- row stands in for, or nil (a row of its own). The stand-in keeps the reply's number and words; after a failed roll the
+-- normal reply is back in its place.
+function pstfDlgTwin(r, open)
+	r.lead, r.plain = nil, nil
+	if not pstfDlg.one then return nil end
+	local words = Infinity_FetchString(r.strref)
+	local key = r.ab .. ':' .. words
+	if open.seen[key] then return 'drop' end
+	open.seen[key] = true
+	local o = open.words[words]
+	if o == nil then return nil end
+	if r.state ~= 'locked' then return 'drop' end
+	open.words[words] = false
+	if o then r.obscured = words end  -- no secret: the normal reply says the same
+	return o or nil
+end
+local function join(r, row)
+	local num = (row.text or ''):match('^%s*(%^0x%x%x%x%x%x%x%x%x%d+%.)')
+	r.lead = num and ('    ' .. num .. '^- ') or nil
+	r.plain = row
+end
+local function take(marker)
+	for _, tab in ipairs({ dialogTable, dialogOverflowTable }) do
+		for k, v in ipairs(tab) do
+			if v.marker == marker and not v.pstfRoll then return table.remove(tab, k), tab, k end
+		end
+	end
+end
+local function pstfDlgPlace(r, open)
+	local twin = pstfDlgTwin(r, open)
+	local new = { text = ' ', marker = r.i, pstfRoll = true }
+	local row, tab, k
+	if twin and twin ~= 'drop' then row, tab, k = take(twin) end
+	if row then
+		join(r, row)
+		table.insert(tab, k, new)
+	elseif twin ~= 'drop' then
+		pstfDlgInsert(new)
+	end
+end
+function pstfDlgShown(node, list, plain)
 	pstfDlgWrapReport()
 	pstfDlg.node = node
 	pstfDlg.rows = {}
+	local canRoll = false
+	local open = { words = {}, seen = {} }
+	for _, p in ipairs(plain or {}) do open.words[Infinity_FetchString(p.strref)] = p.i end
 	for _, r in ipairs(list) do
-		r.obscured = PSTF_DlgObscure(Infinity_FetchString(r.strref))
+		canRoll = canRoll or r.state == 'locked'
+		r.obscured = PSTF_DlgObscure(Infinity_FetchString(r.strref))  -- its own words, or dots (dialogue.show_text=0)
 		pstfDlg.rows[r.i] = r
-		pstfDlgInsert({ text = ' ', marker = r.i, pstfRoll = true })
+		pstfDlgPlace(r, open)
 	end
 	if #list > 0 then
-		hasDialogResponse = 1
+		-- rows that can only be looked at are no answer: a node with nothing else keeps the engine's Continue button
+		if canRoll then hasDialogResponse = 1 end
 		buildResponsesList()
 		triggerChatboxScroll()
 	end
@@ -136,6 +188,10 @@ function pstfDlgFar(list, numc, txtc)
 	end
 	dialogOverflowTable = {}
 	while #dialogTable > 0 and plain(dialogTable[#dialogTable].text):match('^%s*%d+%.') do table.remove(dialogTable) end
+	local said = {}
+	for _, r in ipairs(list) do
+		if r.n > 0 then said[Infinity_FetchString(r.strref)] = true end
+	end
 	for i, r in ipairs(list) do
 		if r.n > 0 then
 			local tag = r.ab and ('^0xff7ad2ff[' .. r.ab .. ']^- ') or ''
@@ -143,7 +199,7 @@ function pstfDlgFar(list, numc, txtc)
 			table.insert(dialogTable, { text = text, marker = marked and i or nil, far = r })
 		else
 			r.obscured = PSTF_DlgObscure(Infinity_FetchString(r.strref))
-			table.insert(dialogTable, { text = ' ', pstfRoll = true, far = r })
+			if not (pstfDlg.one and said[Infinity_FetchString(r.strref)]) then table.insert(dialogTable, { text = ' ', pstfRoll = true, far = r }) end
 		end
 	end
 	buildResponsesList()
@@ -151,7 +207,18 @@ function pstfDlgFar(list, numc, txtc)
 end
 function pstfDlgFailed(i)
 	local r = pstfDlg.rows[i]
-	if r then r.state = 'failed' end
+	if r then
+		r.state = 'failed'
+		if r.plain then  -- the same words for a low ability: they can still be said
+			for _, tab in ipairs({ dialogTable, dialogOverflowTable }) do
+				for k, v in ipairs(tab) do
+					if v.pstfRoll and v.marker == i then tab[k] = r.plain end
+				end
+			end
+			r.plain, r.lead = nil, nil
+			buildResponsesList()
+		end
+	end
 	worldPlayerDialogSelection = 0
 end
 -- after a won roll: this node's rows again (engine numbering), won replies tagged with their ability
@@ -161,14 +228,30 @@ function pstfDlgRebuild(node, list, numc, txtc)
 		if dialogTable[k].marker ~= nil then table.remove(dialogTable, k) end
 	end
 	dialogOverflowTable = {}
+	local open = { words = {}, seen = {} }
+	for _, e in ipairs(list) do
+		if e.n then
+			local words, r = Infinity_FetchString(e.strref), pstfDlg.rows[e.i]
+			if e.won then
+				open.seen[(r and r.ab or e.won) .. ':' .. words] = true
+				open.words[words] = false
+			elseif open.words[words] == nil then
+				open.words[words] = e.i
+			end
+		end
+	end
 	for _, e in ipairs(list) do
 		if e.n then
 			pstfDlg.rows[e.i] = nil  -- the engine's reply again: clicks go to the engine
 			local tag = e.won and ('^0xff7ad2ff[' .. e.won .. ']^- ') or ''
 			local text = string.format('    ^0xff%06x%d.^- %s^0xff%06x%s^-', numc, e.n, tag, txtc, Infinity_FetchString(e.strref))
 			table.insert(dialogTable, { text = text, marker = e.i })
-		else
-			table.insert(dialogTable, { text = ' ', marker = e.i, pstfRoll = true })
+		end
+	end
+	for _, e in ipairs(list) do
+		local r = not e.n and pstfDlg.rows[e.i]
+		if r then
+			pstfDlgPlace(r, open)
 		end
 	end
 	hasDialogResponse = 1

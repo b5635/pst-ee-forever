@@ -54,7 +54,7 @@ try {
     Check ($h -eq 'host' -and $c -eq 'guest') "roles: $h, $c"
   }
   # One roll panel, opened on one PC and watched on the other: $who rolls a forced number.
-  function Rolled([string]$who, [string]$name, [int]$nat, [int]$outcome) {
+  function Rolled([string]$who, [string]$name, [int]$nat, [int]$outcome, [switch]$Skip) {
     $o = if ($who -eq 'host') { 'client' } else { 'host' }
     Wait-MpTrue $who 'pstfDr.open and not pstfDr.r.watch' 20
     Wait-MpTrue $o 'pstfDr.open and pstfDr.r.watch' 5
@@ -68,6 +68,11 @@ try {
     $a = Get-MpValue $who "(pstfDr.nat .. ' ' .. pstfDr.total .. ' ' .. pstfDr.out)"
     $b = Get-MpValue $o "(pstfDr.nat .. ' ' .. pstfDr.total .. ' ' .. pstfDr.out)"
     Check ($a -eq $b -and $a -match "^$nat .* $outcome$") "${name}: the same throw: $a | $b"
+    if ($Skip) {  # both panels go to the result
+      Send-Mp $who 'pstfDrSkip()'
+      Wait-MpTrue $o 'pstfDr.skipped ~= nil' 5
+      Check $true "${name}: skipped in both"
+    }
     Wait-MpTrue $who 'pstfDrContinueOn()' 15
     Save-MpShot $who "${name}_$who"; Save-MpShot $o "${name}_$o"
     Send-Mp $who 'pstfDrContinue()'
@@ -93,7 +98,7 @@ try {
     Start-Sleep 1
     $at = (Read-MpLog client).Length
     Send-Mp client "PSTF_EvalAs($b, 'BashDoor(""$name"")', 1)"
-    Rolled client 't6_bash' 20 3
+    Rolled client 't6_bash' 20 3 -Skip
     Start-Sleep 2
     $q = "(function() for id, l in PSTF_Locks(PSTF_PartyId(0), 6000):gmatch('(%-?%d+):%a+:(%d):') do if id == 'ID' then return l end end end)()"
     $h = Get-MpValue host ($q.Replace('ID', $id)); $c = Get-MpValue client ($q.Replace('ID', $cid))

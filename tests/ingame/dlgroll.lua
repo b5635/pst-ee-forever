@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- In-game test for the dialogue ability rolls (src/modules/dlgroll).
--- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\dlgroll.lua
---      -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'dlgroll: ok|TEST FAIL' -Close -Timeout 200
+-- Run: tools\with_ini.ps1 -Set 'dialogue.show_text=1','dialogue.one_per_stat=1' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\dlgroll.lua
+--      -Env @{PSTF_DLG_TEST='1'; PSTF_TBC_NOFIGHT='1'} -Until 'dlgroll: ok|TEST FAIL' -Close -Timeout 200 }
 -- A party member opens the Mortuary skeleton's dialogue (DSKELW) with the Nameless One. With the
 -- examine/quip globals set, "Try and pry out the skeleton's joint bolts." has a STR <= 12 version and a
--- CheckStatGT(Protagonist,12,STR) version: the second is hidden by the engine and must come back obscured.
--- 1. failure (forced natural 2): the row turns failed and cannot be clicked; leave the dialogue.
+-- CheckStatGT(Protagonist,12,STR) version: the second is hidden by the engine and must come back greyed out, with its
+-- words the first time and as dots the second (dialogue.show_text=0 and one_per_stat=0, set live: both are listed).
+-- 1. one_per_stat=1: one line for both. Failure (forced natural 2): the ordinary reply is back; leave the dialogue.
 -- 2. the dialogue again: the row is rollable again (per node); a forced natural 15 wins (DC 10): the
 --    engine numbers the STR > 12 reply, the STR <= 12 one goes away, the Nameless One's STR is untouched,
 --    and after picking it the next node has no ability override left.
@@ -71,7 +72,11 @@ function pstfDlgTest()
 			if r.mod ~= math.floor((stat('STR') - 10) / 2) then return fail('modifier ' .. r.mod) end
 			local txt = getDialogEntryText(k)
 			if not txt:find('[Strength]', 1, true) then return fail('row text has no [Strength] tag') end
-			if txt:find('pry', 1, true) then return fail('row text not obscured') end
+			if (txt:find('pry', 1, true) ~= nil) ~= (pass == 1) then return fail('row text on pass ' .. pass .. ': ' .. txt) end
+			local said = 0
+			for j = 1, #dialogTable do if getDialogEntryText(j):find('pry', 1, true) then said = said + 1 end end
+			if said ~= 1 then return fail('the reply is listed ' .. said .. ' times with its words') end  -- pass 2: the other one is dots
+			if (txt:match('%d%.%^') ~= nil) ~= (pass == 1) then return fail('number of the row: ' .. txt) end
 			go('list')
 			return
 		end
@@ -81,7 +86,11 @@ function pstfDlgTest()
 		end
 	elseif phase == 'list' then
 		if ms == 0 then return end
-		if not shots.list then shot('list_' .. pass) shots.list = true end
+		if not shots.list then
+			shot('list_' .. pass)
+			if PSTF_Shot then PSTF_Shot('pst_forever/logs/dlg_ui_' .. pass .. '.bmp') end  -- with the menus: env PSTF_CMD_DIR (any folder)
+			shots.list = true
+		end
 		if ms < 400 then return end
 		worldPlayerDialogSelection = rollRow  -- hover: brighter row + glowing die
 		local mx, my, mw, mh = Infinity_GetMenuArea('WORLD_DIALOG')
@@ -121,7 +130,8 @@ function pstfDlgTest()
 		if pass == 1 then
 			local r = pstfDlg.rows[rollMarker]
 			if not r or r.state ~= 'failed' then return fail('row not marked failed') end
-			if getDialogRowClickable(rollRow) then return fail('failed row still clickable') end
+			local back = dialogTable[rollRow]
+			if back.pstfRoll or back.marker ~= rollMarker - 1 or not getDialogRowClickable(rollRow) then return fail('the ordinary reply is not back after the failed roll') end
 			if not s:find(rollMarker .. ':STR:13:10:', 1, true) or not s:find('failed') then return fail('state: ' .. s) end
 			shot('failed')
 			-- leave: the "Leave the skeleton in peace." rows (14 to Morte, 15/16 end)
@@ -145,6 +155,7 @@ function pstfDlgTest()
 		if PSTF_DlgNode() == 0 then
 			if ms < 1000 then return end
 			pass = 2
+			if PSTF_OptSet('dialogue.show_text', 0) ~= 1 or PSTF_OptSet('dialogue.one_per_stat', 0) ~= 1 then return fail('the switches are not live') end
 			startTalk()
 			go('wait_node')
 			return

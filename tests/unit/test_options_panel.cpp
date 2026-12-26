@@ -294,6 +294,9 @@ TEST_CASE("options: a switch that needs another one says which, and takes no cli
   CHECK(BlockedBy("lighting.shadow_fall", get).text == "Requires Dynamic lighting");
   val["lighting.enabled"] = 1, val["dialogue.rolls"] = 0;
   CHECK(BlockedBy("rolls.die_3d", get).id.empty());  // lock rolls still use it
+  CHECK(BlockedBy("dialogue.show_text", get).id.empty());  // replies shown without rolls still use it
+  val["dialogue.show_locked"] = 0;
+  CHECK(BlockedBy("dialogue.show_text", get).text == "Requires Dialogue ability rolls or Show locked replies without rolls");
   val["locks.rolls"] = 0;
   CHECK(BlockedBy("rolls.die_3d", get).text == "Requires Dialogue ability rolls or Lock rolls");
   val["party.size"] = 7;

@@ -172,6 +172,16 @@ inline constexpr uint8_t kMixerAddSoundBytes[] = {0x48, 0x89, 0x74, 0x24, 0x10, 
 constexpr uint32_t kRvaMixerAddSound = 0x495DB0;
 constexpr size_t kMixerAddSoundCopy = 10;
 constexpr uint32_t kOffSoundImpLooping = 0x58;
+// --- how far sounds are heard ([sound] screen_distance) ----------------------------------------------------------
+// CSoundImp::Play(x, y, z, loop)  lin 66B980, win 140494E10 (CSound::Play(x,y,z) win 140494BE0 jumps to it; on Linux that one
+// has the body inlined, so both are hooked there). It takes the listener's place, the range at +0x30 (win 140494F89) and
+// starts nothing when dist^2 >= range^2; full volume inside half the range. The constructor (lin 66D260) sets the range to
+// max(768, SCREENHEIGHT) world px, whatever the zoom; ambients and big spells set their own. The kept bytes are two
+// `mov [rsp+N],reg` (10). CSoundMixer::SetListenPosition hands OpenAL a fixed height (z = -200): `push rbx; sub rsp,20h;
+// mov rbx,[rcx]` (9 bytes) move.
+inline constexpr uint8_t kImpPlayAtBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x56, 0x57, 0x41, 0x56};
+constexpr uint32_t kRvaImpPlayAt = 0x494E10;
+constexpr size_t kImpPlayAtCopy = 10, kMixerSetListenCopy = 9;
 constexpr int kChannelNarration = 0, kChannelDialog = 7;  // lin CGameDialogEntry::Display SetChannel(7)
 constexpr int kChannelGui = 6;  // lin CBaldurEngine::PlayGUISound SetChannel(6, 0) (Infinity_PlaySound, win 140447AD0)
 
@@ -1015,6 +1025,11 @@ inline constexpr uint8_t kGetTintColorBytes[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0
                                                  0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC, 0x48, 0x44, 0x8B, 0x12,
                                                  0x4C, 0x8B, 0xF2, 0x41};
 constexpr uint32_t kRvaGetTintColor = 0x196F90;
+// The light maps it reads (win 140196FFE.. / lin 1AD071..): CVidBitmap at area+268h (its CResBitmap* at +100h = area+368h) with cells of
+// area+111Ch x +1120h px, and the night one, CVidBitmap* at area+388h, 16x12. CResBitmap (win 14047E810 / lin 64E1D0): +51h loaded,
+// +80h BITMAPINFOHEADER* (width +4, height +8, bits +0Eh), +68h dwords per row, +70h the pixels.
+constexpr uint32_t kOffAreaLightRes = 0x368, kOffAreaLightNight = 0x388, kOffAreaLightCellW = 0x111C, kOffAreaLightCellH = 0x1120;
+constexpr uint32_t kOffVidBitmapRes = 0x100, kOffResBmpLoaded = 0x51, kOffResBmpHeader = 0x80, kOffResBmpRow = 0x68, kOffResBmpPixels = 0x70;
 inline constexpr uint8_t kCellFrameHdrLoadBytes[] = {0x49, 0x8B, 0x8E, 0x28, 0x01, 0x00, 0x00};
 constexpr uint32_t kRvaCellFrameHdrLoad = 0x4AD691, kOffCellFrameHdr = 0x128;
 // CGameArea: CGameArea::Unmarshal (lin 1BEB10 L179: `*(m128*)this = header + 8`; win 1401A1AE1
@@ -1024,6 +1039,7 @@ constexpr uint32_t kRvaCellFrameHdrLoad = 0x4AD691, kOffCellFrameHdr = 0x128;
 inline constexpr uint8_t kAreaHeaderCopyBytes[] = {0x0F, 0x10, 0x46, 0x08, 0x41, 0x0F, 0x11, 0x07};
 inline constexpr uint8_t kAreaTypeReadBytes[] = {0x45, 0x0F, 0xB7, 0x47, 0x40};  // movzx r8d, word [r15+40h]
 constexpr uint32_t kRvaAreaHeaderCopy = 0x1A1AE1, kRvaAreaTypeRead = 0x1A1E48;
+constexpr uint32_t kOffAreaRes = 0x204;  // the area's own file, CResRef (lin CGameArea::SetSoundEnvironment 1B33E0 "this + 516", win OnActivation 14019D19F)
 constexpr uint32_t kOffAreaWed = 0x0, kOffAreaType = 0x40;
 // Wall polygons: CInfinity::FXRenderClippingPolys(x, y, z, ref, rect, dither, flags) (lin 3A8A40 / win 1403040E0, both read;
 // every creature, projectile and VVC calls it) cuts a sprite with the polygons in front of its feet (x, y). The site is
@@ -2105,6 +2121,7 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameArea::SetListenPosition.mixer", kRvaSetListenMixer, kSetListenMixerBytes, "win 1401A05F7"),
     PSTF_SYM("CGameArea::SetListenPosition.jmp", kRvaSetListenJmp, kSetListenJmpBytes, "win 1401A0625"),
     PSTF_FN("CSoundMixer::SetListenPosition", kRvaMixerSetListen, kMixerSetListenBytes, "lin 66E110 / win 140496790"),
+    PSTF_SYM("CSoundImp::Play(x,y,z,loop)", kRvaImpPlayAt, kImpPlayAtBytes, "lin 66B980 / win 140494E10"),
     PSTF_SYM("CSoundMixerImp::AddSound", kRvaMixerAddSound, kMixerAddSoundBytes, "lin 66F010 / win 140495DB0"),
     PSTF_FN("CVoice::GetChannel", kRvaVoiceGetChannel, kVoiceGetChannelBytes, "lin 693C30 / win 1404B1190"),
     PSTF_SYM("InitializeServices.voices", kRvaStartVoices, kStartVoicesBytes, "lin 65C7C0 L46 / win 1404A3729"),

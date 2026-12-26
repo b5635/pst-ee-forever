@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Torches and fires that are there only at night. Pictures: tools/night_lamps.py. On with [lighting] night_lamps.
+# kind torch = a standing torch, put it against walls and stairs; fire = flames in something the map has (bowl, barrel).
+# x y = the foot on the floor (area px), z = px from there up to the flames.
+# lift (optional) = px the light sits in front of and above the flames: clear of a bowl or barrel, which would shade the floor before it.
+# WED  kind   x     y     z    scale  radius  strength  lift
+# the stairs of the porches; no torch next to a fire that is there already (the bowl left of the left stairs)
+AR0400 torch  2716  672   62   1.15   340     1.00
+AR0400 torch  3412  806   62   1.15   340     1.00
+AR0400 torch  3708  838   62   1.15   340     1.00
+# the doorway under the dome
+AR0400 torch  2188  1676  62   1.15   340     1.00
+AR0400 torch  2446  1776  62   1.15   340     1.00
+# the braziers of the map: beside the left porch and left of the dome doorway
+AR0400 fire   2298  600   28   0.9    300     1.00      50
+AR0400 fire   1977  1607  28   0.9    300     1.00      50
+# the two funnels on the furnace
+AR0400 fire   3396  1360  145  1.4    360     1.00
+AR0400 fire   3446  1430  145  1.4    360     1.00
+# the arch of the left building
+AR0400 torch  640   905   62   1.15   340     1.00

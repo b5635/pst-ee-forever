@@ -111,8 +111,9 @@ Needs g++ and CMake, no game files. Installing and starting it: [LINUX_PORT.md](
 - Every new feature gets an ini toggle. With all toggles off the game behaves like vanilla.
 - Options show up in two places: the options window (`pst_forever_config.exe`) and the in-game panel. Both read
   `src/core/options_catalog.*`, so add the ini key and its row there once. If the setting can change while the game
-  runs, register it with `RegisterLive` in the module (only when what it needs was set up at start) and check it with
-  `tests/ingame/options_audit.lua`. Otherwise it saves and applies at the next start, marked with `*`.
+  runs, register it with `RegisterLive` in the module, also when it is off at the start: the setter then puts its hooks in
+  the first time it is switched on, and calls `LiveFailed` if they don't fit. Check it with `tests/ingame/options_audit.lua`
+  and `live_on.lua`. Otherwise it saves and applies at the next start, marked with `*`.
 - New source files start with `// SPDX-License-Identifier: GPL-2.0-or-later` (or the comment form of the
   language). Don't copy EEex or InfinityLoader code: it has no license.
 - Don't commit game files, binaries or IDA databases.

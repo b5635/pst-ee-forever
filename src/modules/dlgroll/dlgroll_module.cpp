@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
 #include "engine/dialog.h"
@@ -23,7 +24,7 @@
 namespace pstf::dlgroll {
 namespace {
 
-enum class State { Locked, Failed, Won };
+enum class State { Locked, Failed, Won, Shown };  // Shown: rolls are off, the row is only there to be seen
 
 struct Roll {
   int index = 0;
@@ -40,7 +41,10 @@ struct Roll {
 };
 
 struct G {
-  bool on = false;
+  bool on = false;    // the replies can be rolled for
+  bool show = false;  // without rolls: list them anyway, greyed out
+  bool text = true;   // with their own words (false: dots)
+  bool one = true;    // a reply that comes for a low and a high ability is one line (pstfDlgTwin)
   bool sounds = true;
   uint32_t node = 0;
   std::vector<Roll> rolls;
@@ -50,13 +54,22 @@ struct G {
   std::vector<int32_t> watched;           // the replies of the node our engine shows while another player picks
 } g;
 
+const char* OneLua() { return g.one ? "pstfDlg.one = true " : "pstfDlg.one = false "; }
+
 Roll* FindRoll(int index) {
   for (auto& r : g.rolls)
     if (r.index == index) return &r;
   return nullptr;
 }
 
-const char* StateName(State s) { return s == State::Locked ? "locked" : s == State::Failed ? "failed" : "won"; }
+const char* StateName(State s) {
+  switch (s) {
+    case State::Locked: return "locked";
+    case State::Failed: return "failed";
+    case State::Shown: return "shown";
+    default: return "won";
+  }
+}
 
 std::string RollLua(const Roll& r) {
   const Ability* a = FindAbility(r.stat);
@@ -100,7 +113,7 @@ void ShowFarRows() {
   Log("dlgroll: player %d picks: %zu rows with rolls among them", g.far_from, g.far.rows.size());
   char cols[64];
   std::snprintf(cols, sizeof cols, "%u, %u", engine::DialogNumberColor(), engine::DialogTextColor());
-  RunLua("pstfDlgFar({" + list + "}, " + cols + ")", "another player's rows");
+  RunLua(std::string(OneLua()) + "pstfDlgFar({" + list + "}, " + cols + ")", "another player's rows");
   g.far.rows.clear();
 }
 void OnRows(int32_t from, net::NetReader& r) {
@@ -116,8 +129,8 @@ void OnShown() {
   g.node = engine::DialogNodeSerial();
   g.rolls.clear();
   g.wins.clear();
-  if (!g.node) return;
   g.watched.clear();
+  if (!g.node || !(g.on || g.show)) return;
   if (net::Online() && !engine::DialogPicksHere()) {  // (this engine forgets the node again as soon as it is drawn)
     for (const auto& r : engine::DialogReplies()) g.watched.push_back(r.strref);
     return ShowFarRows();
@@ -137,16 +150,21 @@ void OnShown() {
       x.need = need;
       x.dc = Dc(need);
       x.mod = Modifier(cur);
+      x.state = g.on ? State::Locked : State::Shown;
       g.rolls.push_back(x);
       const Ability* a = FindAbility(stat);
-      Log("dlgroll: node %u reply %d: %s %d needed (has %d): DC %d, modifier %+d", g.node, r.index, a ? a->ids : "?",
-          need, cur, x.dc, x.mod);
+      Log("dlgroll: node %u reply %d: %s %d needed (has %d): DC %d, modifier %+d%s", g.node, r.index, a ? a->ids : "?",
+          need, cur, x.dc, x.mod, g.on ? "" : " (rolls are off: only shown)");
       break;
     }
   }
   std::string list;
   for (const auto& r : g.rolls) list += RollLua(r) + ",";
-  RunLua("pstfDlgShown(" + std::to_string(g.node) + ", {" + list + "})", "row insert");
+  std::string open;  // the replies the engine lists: the same words are not shown twice (pstfDlgTwin)
+  if (!g.rolls.empty())
+    for (const auto& r : engine::DialogReplies())
+      if (r.number > 0) open += "{i=" + std::to_string(r.index) + ",strref=" + std::to_string(r.strref) + "},";
+  RunLua(std::string(OneLua()) + "pstfDlgShown(" + std::to_string(g.node) + ", {" + list + "}, {" + open + "})", "row insert");
   TellRows();
 }
 
@@ -170,7 +188,7 @@ void Rebuild() {
   }
   char cols[64];
   std::snprintf(cols, sizeof cols, "%u, %u", engine::DialogNumberColor(), engine::DialogTextColor());
-  RunLua("pstfDlgRebuild(" + std::to_string(g.node) + ", {" + list + "}, " + cols + ")", "rebuild");
+  RunLua(std::string(OneLua()) + "pstfDlgRebuild(" + std::to_string(g.node) + ", {" + list + "}, " + cols + ")", "rebuild");
   Log("dlgroll: node %u rebuilt with %zu ability override(s): %d replies", g.node, g.wins.size(), n);
   TellRows();
 }
@@ -233,8 +251,10 @@ int __cdecl LuaNode(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_DlgObscure(text) -> what a locked reply's row says: its own words, or dots with dialogue.show_text=0
 int __cdecl LuaObscure(engine::LuaState* L) {
-  engine::LuaPushString(L, Obscure(engine::LuaStringArg(L, 1)).c_str());
+  const std::string s = engine::LuaStringArg(L, 1);
+  engine::LuaPushString(L, g.text ? s.c_str() : Obscure(s).c_str());
   return 1;
 }
 
@@ -310,11 +330,34 @@ void TestTick(uint64_t) {
   }
 }
 
+// dialogue.rolls and dialogue.show_locked
+void LiveRolls(std::string_view id, int v) {
+  const bool ok = !v || engine::InstallDialogHooks(&OnShown);
+  bool& flag = id == "dialogue.show_locked" ? g.show : g.on;
+  flag = v && ok;
+  if (!g.on) g.rolls.clear(), g.wins.clear(), g.watched.clear();
+  Log("dlgroll: %.*s = %d from the options panel, from the next reply list on", static_cast<int>(id.size()), id.data(), v);
+  if (!ok) LiveFailed();
+}
+
+void LiveText(std::string_view, int v) {
+  g.text = v != 0;
+  Log("dlgroll: locked replies show %s, from the next reply list on", v ? "their words" : "dots");
+}
+
+void LiveOne(std::string_view, int v) {
+  g.one = v != 0;
+  Log("dlgroll: the same reply for a low and a high ability: %s, from the next reply list on", v ? "one line" : "both");
+}
+
 }  // namespace
 
 void InstallDialogueRolls(const IniMap& ini) {
-  if (!IniBool(ini, "dialogue.rolls", false)) {
-    Log("dlgroll: dialogue rolls disabled in ini");
+  // With the options panel the menus are made ready, on or off (UI.MENU is read once); the engine's hook waits for "on".
+  const bool on = IniBool(ini, "dialogue.rolls", false);
+  const bool show = IniBool(ini, "dialogue.show_locked", false);
+  if (!on && !show && !IniBool(ini, "menu.ingame_options", false)) {
+    Log("dlgroll: dialogue rolls and locked replies disabled in ini");
     return;
   }
   g.sounds = true;  // the roll sounds come with the rolls (no switch of their own)
@@ -322,7 +365,7 @@ void InstallDialogueRolls(const IniMap& ini) {
     Log("dlgroll: no roll panel; dialogue rolls off");
     return;
   }
-  if (!engine::InstallDialogHooks(&OnShown)) {
+  if ((on || show) && !engine::InstallDialogHooks(&OnShown)) {
     Log("dlgroll: dialogue functions differ from the manifest; dialogue rolls off");
     return;
   }
@@ -336,8 +379,16 @@ void InstallDialogueRolls(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_DlgWrapped", &LuaWrapped);
   if (plat::EnvVar("PSTF_DLG_TEST").rfind("1", 0) == 0) AddTickHandler(&TestTick, "dialogue test");
   net::On(net::NetMsg::RollRows, &OnRows);
-  g.on = true;
-  Log("dlgroll: installed (sounds %s)", g.sounds ? "on" : "off");
+  g.on = on;
+  g.show = show;
+  g.text = IniBool(ini, "dialogue.show_text", true);
+  g.one = IniBool(ini, "dialogue.one_per_stat", true);
+  RegisterLive("dialogue.rolls", &LiveRolls);
+  RegisterLive("dialogue.show_locked", &LiveRolls);
+  RegisterLive("dialogue.show_text", &LiveText);
+  RegisterLive("dialogue.one_per_stat", &LiveOne);
+  Log("dlgroll: installed, %s (sounds %s), locked replies without rolls %s, as %s", on ? "on" : "off", g.sounds ? "on" : "off",
+      show ? "shown" : "hidden", g.text ? "text" : "dots");
 }
 
 }  // namespace pstf::dlgroll

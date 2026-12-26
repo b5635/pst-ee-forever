@@ -9,6 +9,11 @@ Different from Windows:
 - The preview clips in the options windows are Motion JPEG (`.mjpg`), because there is no video decoder to count on.
 - The updater looks for `pst_forever-linux-vX.Y.Z.tar.gz` instead of the zip.
 
+- Surround sound (`[sound] surround`) uses the system's OpenAL Soft, which the game links anyway, so the package brings no
+  `soft_oal.dll`. The mod only picks the speaker setup and turns the listener to the map.
+  Distance, walls and echo (`screen_distance`, `wall_muffle`, `room_echo`) work the same; `CSound::Play(x,y,z)` has
+  `CSoundImp::Play` inlined, so both are hooked.
+
 The voices come from the PST Revoiced mod, as on Windows. The library plays them when the game's `dialog.tlk` has a sound
 for an examine text.
 

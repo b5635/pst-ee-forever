@@ -33,5 +33,8 @@ D20 RollD20(int modifier, int dc);
 // pst_forever\sounds\check_success.wav / check_failed.wav (they carry the whole roll's cues); `what` names
 // the caller in the log.
 void PlayRollSound(bool ok, const char* what);
+// The roll was skipped to its result: check_success_skipped.wav / check_failed_skipped.wav in place of the running
+// sound. Silent when the throw itself was (the caller's sounds are off).
+void PlaySkipSound(bool ok);
 
 }  // namespace pstf::rolls

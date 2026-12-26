@@ -255,6 +255,12 @@ void* AllocBeforeGuard(size_t bytes) {
   mprotect(static_cast<uint8_t*>(block) + n, PageSize(), PROT_NONE);
   return static_cast<uint8_t*>(block) + n - bytes;
 }
+void* AllocAfterGuard(size_t bytes) {
+  void* block = mmap(nullptr, PageSize() + WholePages(bytes), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (block == MAP_FAILED) return nullptr;
+  mprotect(block, PageSize(), PROT_NONE);
+  return static_cast<uint8_t*>(block) + PageSize();
+}
 void FreeBeforeGuard(void* p, size_t bytes) {
   munmap(static_cast<uint8_t*>(p) + bytes - WholePages(bytes), WholePages(bytes) + PageSize());
 }
@@ -285,6 +291,12 @@ bool GlContextCurrent() {
   return false;
 }
 void* AlProc(const char* name) { return dlsym(RTLD_DEFAULT, name); }  // Torment links libopenal.so.1
+bool LoadOpenAl(const std::wstring&, std::vector<Import>* out, std::string* why) {
+  out->clear();
+  if (AlProc("alcIsExtensionPresent")) return true;
+  *why = "the game has no OpenAL loaded";
+  return false;
+}
 
 ProcessUse Usage() {
   ProcessUse u;

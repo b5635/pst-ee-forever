@@ -213,8 +213,19 @@ void StopAll(ChantStop why) {
   g_chants.clear();
 }
 
+bool ChantPart() {  // the engine's cast hooks, the first time chants are on
+  if (g_installed) return true;
+  if (!engine::InstallCastHooks(&OnCastStart, &OnCastPlayed, &OnCastReleased)) return false;
+  g_installed = true;
+  net::On(net::NetMsg::Chant, &FarChant);
+  AddTickHandler(&Tick, "cast chants", [](uint64_t) { StopAll(ChantStop::Gone); });
+  return true;
+}
+
 void LiveChants(std::string_view id, int v) {
-  g_on = v != 0;
+  const bool ok = !v || ChantPart();
+  g_on = v && ok;
+  if (!ok) LiveFailed();
   if (!g_on) StopAll(ChantStop::Replaced);
   Log("sound: %.*s = %d (chants %s)", static_cast<int>(id.size()), id.data(), v, g_on ? "on" : "off");
 }
@@ -285,19 +296,16 @@ void InstallCastChants(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ChantCasters", &LuaChantCasters);
   dev::AddLuaFunction("PSTF_CastChants", &LuaCastChants);
   g_on = IniInt(ini, "sound.cast_chants", 1) != 0;
+  RegisterLive("sound.cast_chants", &LiveChants);
   if (!g_on) {
     Log("sound: cast_chants 0: casters chant as in vanilla PST (not at all)");
     return;
   }
-  if (!engine::InstallCastHooks(&OnCastStart, &OnCastPlayed, &OnCastReleased)) {
+  if (!ChantPart()) {
     Log("sound: ApplyCastingEffect differs from the manifest; cast_chants off");
     g_on = false;
     return;
   }
-  g_installed = true;
-  net::On(net::NetMsg::Chant, &FarChant);
-  AddTickHandler(&Tick, "cast chants", [](uint64_t) { StopAll(ChantStop::Gone); });
-  RegisterLive("sound.cast_chants", &LiveChants);
   Log("sound: spell chants on (BG2's CHA_ chants as PFCH*.WAV, %zu spells mapped; never the main characters or a "
       "creature with casting lines of its own)", sizeof(kChantTable) / sizeof(kChantTable[0]));
 }

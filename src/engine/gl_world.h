@@ -104,7 +104,7 @@ void FlushStats(uint64_t* empty, uint64_t* spoiled);
 void WorldMatrix(float st[4]);  // uST of the scaled world pass (VPDRAW.GLSL), matrix slot 1
 // Program handle of engine shader slot (0 = vpDraw/fpDraw ... 8 = fpSEAM); 0 = shaders off/not made.
 unsigned EngineProgram(int slot);
-// The current CGameArea's WED resref (8 chars max, upper case) and ARE area type flags.
+// The current CGameArea's WED resref (8 chars max, upper case; ResName in core/engine_names.h) and ARE area type flags.
 std::string AreaWed(uint64_t area);
 uint16_t AreaTypeFlags(uint64_t area);
 // CGameArea::GetTintColor at an area point (the LM tint a creature standing there gets), as 0..1 luma;
@@ -112,6 +112,12 @@ uint16_t AreaTypeFlags(uint64_t area);
 float AreaTintLuma(uint64_t area, int x, int y);
 // Area LM colour at an area point (CGameArea::GetTintColor, 0x00BBGGRR; 0xFFFFFFFF = unreadable).
 uint32_t AreaTintColor(uint64_t area, int x, int y);
+// Both keep the point off the last row of a 24 bit light map, where the engine reads in front of the picture (LightMapInside). on: 0 = the
+// old way (for the A/B), -1 = leave it. Returns the points moved so far.
+uint64_t TintEdgeGuard(int on);
+// Probe: moves the area's light map behind a page no one may read, so one row too far crashes every time. false = not a loaded 24 bit map.
+bool LightMapBehindGuard(uint64_t area);
+bool AreaSizePx(uint64_t area, int* w, int* h);
 // The engine's global lighting of the area (what CInfinity::GetGlobalLighting gives the tiles, without the
 // screen fade): tod = time-of-day tint, applied = min(tod, weather) + add (or the override), 0x00BBGGRR.
 struct GlobalLight {
@@ -158,6 +164,7 @@ bool InstallGlowGather();
 // Hides the BAM contact shadows (palette entry 1 of cells with a shadow): the four cell draw paths clear
 // the entry for every cell (symbols.h kRvaShadowKeep*). All sites are checked first; false = nothing patched. Call once at install, before the first palette is realized.
 bool HideBamShadows();
+void ShowBamShadows();  // the engine's own checks back in place (lighting switched off while the game runs)
 // With the shadows hidden: creatures whose shadow is another palette entry (FXRender3d draws). Call after HideBamShadows.
 bool SetBamShadowTable(std::unordered_map<std::string, lighting::BamShadow> table);
 uint64_t BamShadowDraws();  // draws whose palette was fixed

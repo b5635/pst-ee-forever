@@ -48,6 +48,8 @@ function PSTF_RollShare(...) log[#log + 1] = 'open ' .. table.concat({...}, ' ')
 function PSTF_RollShareThrow(...) log[#log + 1] = 'throw ' .. table.concat({...}, ' ') end
 function PSTF_RollShareClose() log[#log + 1] = 'close' end
 function PSTF_RollHeard(ok) log[#log + 1] = 'sound ' .. ok end
+function PSTF_RollSkipSound(ok) log[#log + 1] = 'skip sound ' .. ok end
+function PSTF_RollShareSkip() log[#log + 1] = 'skip' end
 online = true
 function PSTF_RollWatched() return online end
 function PSTF_DlgObscure(s) return (s:gsub('%a', '.')) end
@@ -149,6 +151,39 @@ TEST_CASE("roll panel: another player's roll is watched: no rolling here, same t
   CHECK(Run(L, "return tostring(pstfDrOpen{ kind = 0, stat = 36, mod = 1, dc = 10, roll = function() return 1, 2, 2 end })") == "true");
   Run(L, "pstfDrWatch{ mod = 0, dc = 1, card = 1, note = 'w' } pstfDrWatchThrow(5, 5, 0) pstfDrWatchClose()");
   CHECK(Run(L, "return tostring(pstfDr.open) .. tostring(pstfDr.r.watch) .. tostring(pstfDr.t0) .. table.concat(log, ',')") == "truenilnilopen 0 36 1 10");
+  lua_close(L);
+}
+
+TEST_CASE("roll panel: a click while it rolls goes to where the skipped sound starts, once; the others follow") {
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  Run(L, kWorld);
+  CHECK(Run(L, Chunk(rolls::RollPanelMenu(false))) == "nil");
+  for (const bool ok : {true, false}) {
+    const std::string to = ok ? "5373" : "5672", out = ok ? "1" : "0";
+    Run(L, "log = {} pstfDrOpen{ kind = 1, stat = 0, mod = 4, dc = 12, card = 1, roll = function() return 9, 13, " + out + " end }");
+    CHECK(Run(L, "pstfDrSkip() return tostring(pstfDrCanSkip()) .. tostring(pstfDr.t0)") == "falsenil");  // nothing thrown yet
+    CHECK(Run(L, "log = {} pstfDrRollClick() now = now + 299 return tostring(pstfDrCanSkip())") == "false");  // a double click
+    CHECK(Run(L, "now = now + 1 return tostring(pstfDrCanSkip())") == "true");
+    CHECK(Run(L, "pstfDrSkip() return pstfDrMs()") == to);
+    CHECK(Run(L, "return table.concat(log, ',')") == "throw 9 13 " + out + ",skip sound " + out + ",skip");
+    // the total is on the die, no banner yet; a second click does nothing
+    CHECK(Run(L, "return tostring(pstfDrDieFrame() % 50 == (24 + 22) % 50) .. tostring(pstfDrCardOn()) .. tostring(pstfDrBannerOn())") == "truefalsefalse");
+    CHECK(Run(L, "pstfDrSkip() return pstfDrMs() .. ' ' .. #log .. tostring(pstfDrCanSkip())") == to + " 3false");
+    CHECK(Run(L, "now = now + " + std::string(ok ? "877" : "1328") + " return tostring(pstfDrBannerOn()) .. tostring(pstfDrContinueOn())") == "truefalse");
+    CHECK(Run(L, "now = now + 400 return tostring(pstfDrContinueOn())") == "true");
+    Run(L, "pstfDrClose()");
+    // up to the result hit, not after it
+    Run(L, "pstfDrOpen{ mod = 4, dc = 12, card = 1, roll = function() return 9, 13, " + out + " end } pstfDrRollClick()");
+    CHECK(Run(L, "now = now + pstfDrPopAt() - 1 return tostring(pstfDrCanSkip())") == "true");
+    CHECK(Run(L, "now = now + 1 return tostring(pstfDrCanSkip())") == "false");
+    Run(L, "pstfDrClose()");
+  }
+  // watched: the roller's skip moves this panel too and is not told back; never our own roll
+  Run(L, "log = {} pstfDrWatch{ mod = 4, dc = 12, card = 1, note = 'w' } pstfDrWatchSkip() pstfDrWatchThrow(20, 24, 3) pstfDrWatchSkip()");
+  CHECK(Run(L, "return pstfDrMs() .. table.concat(log, ',')") == "5373sound 1,skip sound 1");
+  Run(L, "pstfDrClose() pstfDrOpen{ mod = 4, dc = 12, card = 1, roll = function() return 9, 13, 1 end } pstfDrRollClick() pstfDrWatchSkip()");
+  CHECK(Run(L, "return pstfDrMs()") == "0");
   lua_close(L);
 }
 

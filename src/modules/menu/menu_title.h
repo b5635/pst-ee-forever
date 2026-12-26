@@ -11,4 +11,7 @@ void InstallMenuTitle(const IniMap& ini);
 void InstallRevealButton(const IniMap& ini);
 // [menu] bio_picture: the companion's bestiary picture beside the Biography window (modules/menu/bio_picture.h).
 void InstallBioPicture(const IniMap& ini);
+// [menu] level_up_corner: the level-up icon on the portrait instead of in the health bar (modules/menu/level_icon.h).
+// After the bar layouts (tbc, party).
+void InstallLevelIcon(const IniMap& ini);
 }  // namespace pstf::menu

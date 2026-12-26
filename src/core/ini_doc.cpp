@@ -52,6 +52,8 @@ const std::set<std::string, std::less<>> kNotBool = {
     "hires.cache_mb",     // MB, 0 = auto
     "lighting.highlight_keep",  // percent, 0 = off
     "sound.same_sound_copies",  // copies, 1..3
+    "sound.speakers",     // 0 auto .. 6 = 7.1
+    "lighting.torch_art",  // 0 auto, 1 original, 2 HD
 };
 
 }  // namespace

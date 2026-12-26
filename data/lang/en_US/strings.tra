@@ -16,9 +16,9 @@
 
 // ---- preset
 @preset.head = ~Presets~
-@preset.intro = ~Pick a starting point. It sets PST Forever's options in one go; you can still change any of them one by one afterwards.~
+@preset.intro = ~Pick a starting point. It sets Planescape: Torment Forever's options in one go; you can still change any of them one by one afterwards.~
 @preset.vanilla = ~Vanilla~
-@preset.vanilla_text = ~Every PST Forever feature off: the game as it shipped.~
+@preset.vanilla_text = ~Every Planescape: Torment Forever feature off: the game as it shipped.~
 @preset.graphics = ~Vanilla with enhanced graphics~
 @preset.graphics_text = ~HD art, lighting, smooth motion and effects, with the new sounds and voices. The game's own interface, texts, combat and rules.~
 @preset.recommended = ~Recommended~
@@ -30,7 +30,7 @@
 @preset.on = ~Turns on~
 @preset.off = ~Turns off~
 @preset.kept = ~Always left as they are~
-@preset.kept_text = ~Testing switches, key bindings, memory and loading settings, the mod's language, a fix for a crash in the game itself and the PST Forever button (so you can come back here).~
+@preset.kept_text = ~Testing switches, key bindings, memory and loading settings, the mod's language, a fix for a crash in the game itself and the Planescape: Torment Forever button (so you can come back here).~
 @preset.after = ~Afterwards every option can still be changed one by one. Some take effect the next time you start the game.~
 @preset.g_graphics = ~HD art, lighting and shadows, smooth motion, blood, status and spell effects~
 @preset.g_sound = ~New sounds and voices: examine voice-over, read-aloud journal and bestiary, casting chants, container sounds, more sounds at once~
@@ -40,12 +40,12 @@
 
 // ---- panel: the in-game options panel (the PST Forever button)
 @panel.your_display = ~your display~
-@panel.title = ~PST FOREVER~
+@panel.title = ~PLANESCAPE: TORMENT FOREVER~
 @panel.pending_one = ~1 change waits for a restart of the game~
 @panel.pending_many = ~{0} changes wait for a restart of the game~
 @panel.needs_download = ~needs a download~
 @panel.restart_to_apply = ~restart the game to apply~
-@panel.with_mod = ~With PST Forever~
+@panel.with_mod = ~With Planescape: Torment Forever~
 @panel.before = ~Before~
 @panel.no_preview = ~The preview files are not installed~
 @panel.loading_preview = ~Loading the preview...~
@@ -56,7 +56,22 @@
 @panel.reset = ~Reset This Page~
 @panel.done = ~Done~
 @panel.star_note = ~* takes effect after a restart of the game~
-@panel.button = ~PST Forever~
+@panel.button = ~Planescape: Torment Forever~
+
+// ---- value
+@value.speakers_auto = ~Auto~
+@value.speakers_headphones = ~Headphones~
+@value.speakers_stereo = ~Stereo~
+@value.speakers_quad = ~4.0~
+@value.speakers_51 = ~5.1~
+@value.speakers_61 = ~6.1~
+@value.speakers_71 = ~7.1~
+@value.torch_auto = ~Auto~
+@value.torch_original = ~Original~
+@value.torch_hd = ~HD~
+
+// ---- sound
+@sound.speakers_refused = ~You picked {0}, but your sound device plays {1}. Change the speaker setup in your system's sound settings, then pick it again.~
 
 // ---- change
 @change.head = ~New recommended setting: {0} is now {1}. Yours is {2}.~
@@ -64,14 +79,14 @@
 @change.off = ~off~
 @change.use = ~Use it~
 @change.keep = ~Keep mine~
-@change.told = ~PST Forever: a recommended setting has changed. You can take it or keep yours under Options, PST Forever.~
+@change.told = ~A recommended setting has changed. You can take it or keep yours under Options, Planescape: Torment Forever.~
 @change.highlight_keep = ~It made pale skin, bone and metal shine at night.~
 @change.same_sound_copies = ~With only one, hits and spells that landed together cut each other's sound off.~
 @change.softer_spells = ~Spells came out much brighter than in the original game.~
 @change.softer_shadows = ~Creature shadows were darker than they needed to be.~
 
 // ---- win: the options window (pst_forever_config.exe)
-@win.need_voice = ~The PST Revoiced EE voice files were not found in your override folder, so this does nothing yet. Install the mod, then come back.~
+@win.need_voice = ~This needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB. It isn't installed, so this does nothing yet.~
 @win.need_lighting = ~The lighting download isn't installed (no light data in pst_forever\assets\lighting), so this has nothing to light yet.~
 @win.need_hd = ~The HD files for this aren't in pst_forever\assets\hires yet. The setting is on, but you'll see the original art until you install the HD download.~
 @win.get_voice = ~Get PST Revoiced EE~
@@ -80,7 +95,7 @@
 @win.results_for = ~Results for “{0}”~
 @win.no_match = ~Nothing matches that.~
 @win.no_voice = ~PST Revoiced EE isn't installed~
-@win.no_voice_text = ~The read-aloud features below play voice files that come with the PST Revoiced EE mod. Without them they stay silent. The examine voice-over and the sound limit work without it.~
+@win.no_voice_text = ~Everything read aloud on this page comes from that voice pack by guoling222. Get it from ModDB and install it, or these options stay silent.~
 @win.advanced = ~Advanced~
 @win.more_setting = ~{0} more setting for this page. The defaults are what we tested; change them if you know what you want.~
 @win.more_settings = ~{0} more settings for this page. The defaults are what we tested; change them if you know what you want.~
@@ -88,13 +103,13 @@
 @win.sample_failure = ~Failure~
 @win.sample_play = ~Play~
 @win.vanilla = ~Vanilla~
-@win.with_mod = ~With PST Forever~
+@win.with_mod = ~With Planescape: Torment Forever~
 @win.details = ~Details~
 @win.changed = ~Changed~
 @win.tech_note = ~Technical note~
 @win.empty = ~(empty)~
 @win.click_to_show = ~  (click to show)~
-@win.upd_out = ~PST Forever {0} is out. You have {1}.~
+@win.upd_out = ~Planescape: Torment Forever {0} is out. You have {1}.~
 @win.upd_notes = ~What's new~
 @win.upd_since = ~What's new since {0}~
 @win.upd_more = ~and {0} more~
@@ -117,7 +132,7 @@
 @win.setup_cosmetic_text = ~No more swings that roll nothing. Every swing you see is one attack roll.~
 @win.setup_welcome = ~Welcome. Start with the recommended setup~
 @win.setup_head = ~Recommended setup~
-@win.setup_intro = ~Three settings in the game's own files that make it play better with PST Forever. They're saved with the Save button.~
+@win.setup_intro = ~Three settings in the game's own files that make it play better with Planescape: Torment Forever. They're saved with the Save button.~
 @win.setup_no_lua = ~Baldur.lua wasn't found. Start the game once so it makes one. On Linux (Proton or Wine) it sits in the game's prefix: use Find Baldur.lua to point at it.~
 @win.not_set = ~Not set~
 @win.all_set = ~All set~
@@ -153,7 +168,7 @@
 @win.inst_check = ~Install check~
 @win.check_again = ~Check again~
 @win.checked_at = ~Checked {0}~
-@win.title = ~PST Forever options~
+@win.title = ~Planescape: Torment Forever options~
 @win.find_lua_title = ~Find the game's Baldur.lua~
 @win.using_lua = ~Using {0}. It's remembered for next time.~
 @win.cannot_read = ~Couldn't read {0}.~
@@ -177,7 +192,7 @@
 @win.ask_reset = ~Set everything on this page back to the recommended values?~
 @win.no_sound = ~Sound file not found: {0}~
 @win.latest = ~You have the latest version ({0}).~
-@win.update_title = ~PST Forever update~
+@win.update_title = ~Planescape: Torment Forever update~
 @win.checking_version = ~Checking for a new version...~
 @win.rechecked = ~Checked the install again.~
 @win.search_cue = ~Search settings  (Ctrl+F)~
@@ -195,20 +210,20 @@
 @upd.no_tar = ~Can't unpack: Windows' tar.exe is missing (Windows 10 1803 or newer has it). Unzip the release by hand.~
 @upd.cannot_unpack = ~Can't unpack~
 @upd.tar_exit = ~Can't unpack the download (tar exit {0})~
-@upd.not_release = ~The download doesn't look like a PST Forever release (no pst_forever.dll in it)~
+@upd.not_release = ~The download doesn't look like a Planescape: Torment Forever release (no pst_forever.dll in it)~
 @upd.close_game = ~Close the game first: its files are in use~
 @upd.not_replaced = ~Some files couldn't be replaced (in use?):{0}~
-@upd.no_zip = ~The latest GitHub release has no PST Forever zip~
+@upd.no_zip = ~The latest GitHub release has no Planescape: Torment Forever zip~
 @upd.cannot_save = ~Can't save the download~
 @upd.damaged = ~The download is damaged (its SHA-256 doesn't match GitHub's). Try again.~
 @upd.nothing = ~Nothing downloaded yet~
 
 // ---- inst: install warnings (both options windows)
 @inst.unreadable = ~Couldn't read Torment.exe to check its version.~
-@inst.x86 = ~This Torment.exe is the old 32-bit build. PST Forever needs the 64-bit 3.2.2.0 build, so the mod stays off. Update the game in GOG Galaxy or Steam, or reinstall it.~
-@inst.other = ~This Torment.exe isn't the 3.2.2.0 build (GOG or Steam) PST Forever is made for, so the mod stays off. Older versions aren't supported.~
+@inst.x86 = ~This Torment.exe is the old 32-bit build. Planescape: Torment Forever needs the 64-bit 3.2.2.0 build, so the mod stays off. Update the game in GOG Galaxy or Steam, or reinstall it.~
+@inst.other = ~This Torment.exe isn't the 3.2.2.0 build (GOG or Steam) Planescape: Torment Forever is made for, so the mod stays off. Older versions aren't supported.~
 @inst.no_lighting = ~Lighting is on, but the lighting files aren't installed, so it stays off in game. Download them from the mod's Nexus Mods page and unzip them into the game folder.~
-@inst.eeex = ~EEex is installed here. It changes the same parts of the game as PST Forever, and the two haven't been tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe directly or take one of them out.~
+@inst.eeex = ~EEex is installed here. It changes the same parts of the game as Planescape: Torment Forever, and the two haven't been tested together. If you start the game through InfinityLoader and something breaks, start Torment.exe directly or take one of them out.~
 
 // ---- tbc: turn-based combat: HUD, turn messages, floating texts
 @tbc.over = ~Combat over: back to real time~
@@ -362,6 +377,7 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @key.scroll_lock = ~Scroll Lock~
 @key.code = ~key {0}~
 @key.ctrl = ~Ctrl+{0}~
+@key.ctrl_short = ~C-{0}~
 
 // ---- engine: the game's own words that this mod reads (dialog.tlk): write them exactly as the game shows them in this language, or the mod will not recognise its messages
 @engine.heal = ~Heal~
@@ -576,8 +592,10 @@ Prime Requisite: Wisdom~
 @cat.party.blurb = ~More than six companions at once.~
 @cat.mp.title = ~Multiplayer (alpha test)~
 @cat.mp.blurb = ~Play the game with friends. Early days: off unless you turn it on.~
-@cat.audio.title = ~Voice and sound~
-@cat.audio.blurb = ~Read-aloud text, examine voice-over and how many sounds can play at once.~
+@cat.sound.title = ~Sound~
+@cat.sound.blurb = ~Speakers, headphones and the game's sound effects.~
+@cat.audio.title = ~Voice~
+@cat.audio.blurb = ~Needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB.~
 @cat.game.title = ~Game and controls~
 @cat.game.blurb = ~Engine options and key bindings (Baldur.lua).~
 @cat.advanced.title = ~Advanced~
@@ -622,6 +640,7 @@ The pause gives you time to see what a spell did before the turn can end. Enemy 
 With the layout switch on, party portraits move into a column on the left edge with their buffs next to them, and the hotbar takes their place in the bottom bar. Off keeps the game's own bar and shows the hotbar only in fights.~
 @opt.tbc.hud.tune.tbc.hover_card = ~Hover card: 0 never, 1 in fights, 2 always~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits on the left, hotbar in the bottom bar~
+@opt.tbc.hud.sub.tbc.bar_keys = ~Hotkeys on the hotbar buttons (F1, C-F1 = Ctrl+F1)~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Classic bottom bar: only maneuvers on the combat hotbar~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Hit chance by the cursor in real time too~
 @opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" under the turn order~
@@ -805,6 +824,10 @@ It's only a picture: stealth and everything else the game checks still uses the 
 Each one replaces the generic light baked into the area at that spot, so nothing gets lit twice.~
 @opt.lighting.day_night.title = ~Day and night~
 @opt.lighting.day_night.blurb = ~Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.~
+@opt.lighting.night_lamps.title = ~Night torches~
+@opt.lighting.night_lamps.blurb = ~Torches and braziers burn in the streets after dark. Only in the Hive so far.~
+@opt.lighting.night_lamps.details = ~Torch art is how the torches are drawn. Original looks like the 1999 game, HD is sharp. Auto picks HD where you have the HD areas and Original everywhere else.~
+@opt.lighting.night_lamps.tune.lighting.torch_art = ~Torch art~
 @opt.atmosphere.ground_fog.title = ~Ground fog~
 @opt.atmosphere.ground_fog.blurb = ~Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.~
 @opt.atmosphere.ground_fog.details = ~The fog lies on the floor, so it covers feet and the bottom of walls and thins out higher up. It's thicker at night, and it stands still while the game is paused.
@@ -926,6 +949,16 @@ Game logic, scripts, saves and combat timing stay exactly the same. What you see
 The replies are checked again as if your ability were high enough, for that one line of dialogue. The dialogue goes on exactly as the game would have it with the higher stat.
 
 Replies hidden for other reasons (a quest not done, a choice you made) stay hidden. Sounds play with the result.~
+@opt.dialogue.show_text.title = ~Readable locked replies~
+@opt.dialogue.show_text.blurb = ~Greyed out replies show what they say. Off puts dots in place of the letters, so you only see the ability and how long the reply is.~
+@opt.dialogue.one_per_stat.title = ~Same reply once per ability~
+@opt.dialogue.one_per_stat.blurb = ~The game often has the same reply twice, for a low and a high ability. This shows one line for it. If you fail the roll, the ordinary reply comes back. Off lists both.~
+@opt.dialogue.show_locked.title = ~Show locked replies without rolls~
+@opt.dialogue.show_locked.blurb = ~With dialogue rolls off, replies you miss an ability for still show up greyed out, but you can't pick them. Off hides them, as in the original game.~
+@opt.dialogue.show_locked.details = ~This only matters while Dialogue ability rolls is off. With rolls on, these replies always show, and you can roll for them.
+
+- On: the reply is listed in grey with the ability it needs. You can't pick it or roll for it.
+- Off: the reply stays hidden and you never know it was there.~
 @opt.locks.rolls.title = ~Lock rolls~
 @opt.locks.rolls.blurb = ~Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.~
 @opt.locks.rolls.details = ~When a party member reaches a locked door or chest to pick or bash it, the game pauses and the roll panel comes up.
@@ -970,7 +1003,7 @@ The menus, lobby and crash fixes started out as PSTEE-PassCoop by prwockle. Appl
 
 It works without other players too, but it's part of the multiplayer test, so that has to be on. Applies the next time the game starts.~
 @opt.voice.examine.title = ~Examine voice-over~
-@opt.voice.examine.blurb = ~Clicking an info point plays its voiced line, using the game's own sound files.~
+@opt.voice.examine.blurb = ~Click an info point in the world and its text is read aloud.~
 @opt.voice.cut.title = ~Cut old lines off~
 @opt.voice.cut.blurb = ~A new line or a new dialogue stops the one still playing, so voices don't talk over each other.~
 @opt.voice.quests.title = ~Read quests aloud~
@@ -996,6 +1029,36 @@ It works without other players too, but it's part of the multiplayer test, so th
 @opt.voice.narration.tune.voice.narration_delay_ms = ~Wait before reading~
 @opt.voice.narration.sub.voice.narration_journal = ~New journal entries~
 @opt.voice.narration.sub.voice.narration_bestiary = ~New bestiary entries~
+@opt.sound.surround.title = ~Directional sound~
+@opt.sound.surround.blurb = ~Sounds come from where they happen, on stereo, headphones or surround speakers. On its own the game uses only the two front speakers of a 5.1 setup.~
+@opt.sound.surround.details = ~# Speakers
+- Auto uses what your system says you have. Start with that.
+- Headphones gives you surround sound through two ears.
+- 4.0, 5.1, 6.1 and 7.1 are surround speakers. Set them up in your system's sound settings first. If the device is set to stereo there, it stays stereo, and the game's message log tells you.
+
+# Sound behind you
+At 0% everything plays in front of you. The higher it is, the more of the lower part of the screen moves behind you. On plain stereo it makes little difference.
+
+Music and menu sounds stay in front. Turning directional sound on or off takes effect the next time the game starts, the other two at once.~
+@opt.sound.surround.tune.sound.speakers = ~Speakers~
+@opt.sound.surround.tune.sound.surround_depth = ~Sound behind you~
+@opt.sound.screen_distance.title = ~Hear what you see~
+@opt.sound.screen_distance.blurb = ~How loud a sound is depends on how far it is from the middle of the screen, zoomed in or out. In the original game the edges can go silent when you zoom out.~
+@opt.sound.screen_distance.details = ~The original game measures distance on the map, with fixed numbers made for small screens.
+
+- Everything in the picture can be heard. Past the edges it fades out.
+- A fight in the corner of a big screen is as loud as one in the corner of a small screen.~
+@opt.sound.wall_muffle.title = ~Muffled by walls~
+@opt.sound.wall_muffle.blurb = ~A sound behind a wall or a closed door is dull and quieter. It clears up once someone in your party can see the spot it comes from.~
+@opt.sound.wall_muffle.details = ~It uses the game's own line of sight, the one spells use.
+
+Background sounds placed on the map, like fires, machines and crowds, are left as they are.~
+@opt.sound.room_echo.title = ~Room echo~
+@opt.sound.room_echo.blurb = ~Sounds echo the way the area calls for: a little in small rooms, longer in halls and dungeons, not at all outside.~
+@opt.sound.room_echo.details = ~The original game's files say what kind of room each area is. The Enhanced Edition ignores that, and this brings it back.
+
+Steps, hits, spells and creatures echo. Dialogue voices, menus and music don't.~
+@opt.sound.room_echo.tune.sound.room_echo = ~Echo~
 @opt.sound.cast_chants.title = ~Spell chants~
 @opt.sound.cast_chants.blurb = ~Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant stops when the spell goes off or gets interrupted.~
 @opt.sound.cast_chants.details = ~Each spell gets the chant of its school, the way Baldur's Gate II picks them. Spells that exist in both games use Baldur's Gate II's choice (all the cure spells chant necromancy there), the rest go by the school of their casting glow.
@@ -1044,12 +1107,15 @@ It works without other players too, but it's part of the multiplayer test, so th
 @opt.menu.reveal_button.details = ~It's the button from the game's tablet interface, so you don't have to keep Tab held down.
 
 - Works in and out of fights, turn-based or not.
-- Not shown with the tablet interface's own bar, which has it already.
-- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started.~
+- Not shown with the tablet interface's own bar, which has it already.~
 @opt.menu.bio_picture.title = ~Picture beside the biography~
 @opt.menu.bio_picture.blurb = ~Open a character's Biography on the character screen and their bestiary picture sits beside the text, in a framed plate.~
-@opt.menu.bio_picture.details = ~- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.
-- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started.~
+@opt.menu.bio_picture.details = ~- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.~
+@opt.menu.level_up_corner.title = ~Level-up icon on the portrait~
+@opt.menu.level_up_corner.blurb = ~The small icon that shows when someone can level up moves from the health bar to the top right corner of their portrait, where it's easier to spot.~
+@opt.menu.level_up_corner.details = ~- Works with the portraits on the left and with the bottom bar, for every party member.
+- A click on it opens the Level Up screen, as before.
+- If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this.~
 @opt.locks.container_colors.title = ~Empty containers: grey and an 'Empty' hint~
 @opt.locks.container_colors.blurb = ~Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight tint on their items, so you can see what's worth a look.~
 @opt.locks.container_colors.details = ~- Works when you point at a container, hold Tab or use the Reveal details button.
@@ -1058,10 +1124,10 @@ It works without other players too, but it's part of the multiplayer test, so th
 @opt.menu.title.title = ~Main menu title~
 @opt.menu.title.blurb = ~The title on the main menu says Torment Forever.~
 @opt.menu.ingame_options.title = ~Options inside the game~
-@opt.menu.ingame_options.blurb = ~A PST Forever button on the game's options screen and in the main menu's Options list. It opens a panel where you can switch features and change their numbers while you play.~
+@opt.menu.ingame_options.blurb = ~A Planescape: Torment Forever button on the game's options screen and in the main menu's Options list. It opens a panel where you can switch features and change their numbers while you play.~
 @opt.menu.ingame_options.details = ~# Where
-- In a game: Esc (or the options button), then PST Forever at the bottom right.
-- At the main menu: Options, then PST Forever.
+- In a game: Esc (or the options button), then Planescape: Torment Forever at the bottom right.
+- At the main menu: Options, then Planescape: Torment Forever.
 
 # What applies when
 Most changes take effect at once. Ones marked with * need a restart of the game, because they decide what the mod hooks into while the game starts. The panel tells you when a restart is waiting.
@@ -1259,7 +1325,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.lighting.contact_shadow_flat.label = ~Contact shadow shape~
 @row.lighting.contact_shadow_flat.text = ~Height as a percent of width.~
 @row.lighting.bam_shadows.label = ~Old blob shadows~
-@row.lighting.bam_shadows.text = ~The round blobs baked into the creature art. Off by default: the new shadows replace them. Needs a restart.~
+@row.lighting.bam_shadows.text = ~The round blobs baked into the creature art. Off by default: the new shadows replace them.~
 @row.lighting.sprite_ao.label = ~Creatures in corners~
 @row.lighting.sprite_ao.text = ~A creature under an arch or in a corner loses this much of its ambient light, in percent. 0 = off.~
 @row.lighting.painted_glow.label = ~Painted lamps glow~
@@ -1302,7 +1368,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.dev.starting_gear.text = ~A character from the character maker starts with one of each weapon its class can use. For testing: normally they start with nothing. Applies the next time the game starts.~
 
 // ---- need: both options windows: a feature whose files are missing
-@need.voice = ~The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that mod, then come back.~
+@need.voice = ~This needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB. It isn't installed, so this does nothing yet.~
 @need.lighting = ~The lighting download is not installed (no light data in pst_forever\assets\lighting), so this has nothing to light yet.~
 @need.hd = ~The HD files for this are not in pst_forever\assets\hires yet. The switch works, but you see the original art until you install the HD download.~
 
@@ -1340,6 +1406,12 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.voice.narration_journal = ~New entries in the Journal tab (the ones that say "Journal updated").~
 @ini.voice.narration_bestiary = ~New creatures and companions in the bestiary, and their entries when they grow.~
 @ini.voice.narration_delay_ms = ~How long a new entry waits before it is read, in milliseconds (the game's "Journal updated" line comes first).~
+@ini.sound.surround = ~Plays the game through a newer sound library, OpenAL Soft (pst_forever\openal\soft_oal.dll): sounds in an area come from their own direction on surround speakers and headphones. The library the game brings is from 2009 and uses only the two front speakers of a 5.1 setup. Needs a restart of the game. 0 = vanilla. The Linux game uses the OpenAL Soft of the system.~
+@ini.sound.speakers = ~What you listen on: 0 = what the system says, 1 = headphones (surround through two ears), 2 = stereo, 3 = four speakers, 4 = 5.1, 5 = 6.1, 6 = 7.1. Set the speakers up in the system's sound settings too: a device set to stereo stays stereo.~
+@ini.sound.surround_depth = ~How far sounds go around you on surround speakers and headphones, in percent. 0 = all in front, 100 = everything in the lower half of the screen is behind you.~
+@ini.sound.screen_distance = ~How loud a sound is goes by how far it is from the middle of the picture, so what you see is what you hear, zoomed in or out and on any screen size. The game itself counts map distance: zoomed out, the edges of the picture can be silent. Needs surround=1. 0 = vanilla.~
+@ini.sound.wall_muffle = ~Sounds behind a wall or a closed door are muffled: ones made at a spot that nobody in your party can see. Background sounds the map places (fires, machines, crowds) are left alone. Needs surround=1. 0 = vanilla.~
+@ini.sound.room_echo = ~Echo in percent (0 to 200). The game's files say what kind of room every area is (small, medium or large room, dungeon, outside), but the Enhanced Edition ignores it. This brings the echo back. Voices in dialogues and music stay dry. Needs surround=1. 0 = vanilla.~
 @ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
 @ini.sound.same_sound_once = ~Limits how many copies of the same sound file play together (same_sound_copies below): when one more starts, the oldest is cut. A spell that hits ten creatures no longer plays its sound ten times over itself. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
 @ini.sound.same_sound_copies = ~How many copies of the same sound file may play together before the oldest one is cut (1 to 3). 1 = one copy at a time; 2 or 3 keep a little of the pile-up of a spell that hits a crowd. Only counts with same_sound_once=1.~
@@ -1389,6 +1461,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.no_bored = ~No bored voice lines while a fight runs.~
 @ini.tbc.bg3_layout = ~BG3 layout of the bottom bar (also on the inventory, character... screens): party portraits in a column on the left edge with buff/debuff icons beside them, the hotbar (turn-based moves, weapons, spells, items, abilities; 2 rows a page, page arrows) where they were, the turn strip (action, attacks, movement) and End Turn inside the bar, no weapon/spell/item/ability select buttons. 0 = the engine's own bar (hotbar in fights only).~
 @ini.tbc.bar_moves_only = ~With the classic bottom bar (bg3_layout=0), the hotbar over the turn panel shows only the maneuvers (Run, Withdraw, Trip, Block): no weapons, spells, quick items or abilities, which the game's own bar at the bottom has. 0 = all of them.~
+@ini.tbc.bar_keys = ~The key of each hotbar button in its top-left corner: F1 to F12, then C-F1 (= Ctrl+F1) and on. A button whose key you bound to something else shows none. 0 = no keys on the buttons.~
 @ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
 @ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
 @ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks.~
@@ -1454,10 +1527,12 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.lighting.shadow_fill = ~Torches and spell lights fill in creature shadows from the area's main light instead of being darkened by them.~
 @ini.lighting.creature_shadows = ~Shadows fall on other creatures too, not just the floor (off: they pass under them).~
 @ini.lighting.sprite_shadow_strength = ~How dark a creature's shadow from a dynamic light is (sprite_occlusion), percent: 100 = fully blocked.~
-@ini.lighting.contact_shadows = ~Our contact shadow: a soft ellipse on the floor at every creature's feet (strength %, radius px, flat = height / width %). bam_shadows=0 hides the engine's own blob baked into the creature BAMs (palette entry 1); with it on, both draw. bam_shadows needs a restart.~
+@ini.lighting.contact_shadows = ~Our contact shadow: a soft ellipse on the floor at every creature's feet (strength %, radius px, flat = height / width %). bam_shadows=0 hides the engine's own blob baked into the creature BAMs (palette entry 1); with it on, both draw.~
 @ini.lighting.sprite_ao = ~Sprite AO (ao.bin): a creature in a corner, under an arch or beside a slab loses this share (percent) of its ambient where the area is enclosed; the light of torches and spells on it is not reduced. 0 = off.~
 @ini.lighting.painted_glow = ~Painted lamps, torches and braziers (the baked lights' emitters in the background art) keep their own brightness and bloom like glowing effects: painted_glow_gain in percent, painted_glow_size = the glowing core as a percent of the light's radius (8..48 px).~
 @ini.lighting.area_lights = ~Hand-placed area lights (pst_forever\assets\lighting\arealights.tsv) for areas the generated data missed.~
+@ini.lighting.night_lamps = ~Torches and braziers that burn in the streets at night (pst_forever\assets\lighting\nightlamps.tsv). Only the Hive has them so far.~
+@ini.lighting.torch_art = ~Look of the torches and fires that burn at night: 0 = automatic (HD where the area is drawn from the HD pack, else as in the original game), 1 = original (the game's own pixels), 2 = HD.~
 @ini.lighting.anim_lights = ~Area animations that light the scene (torches, crucibles, glowing orbs), from pst_forever\assets\lighting\animlights.tsv. Each one lights only while the game draws it.~
 @ini.lighting.light_budget = ~Most baked lights drawn per frame.~
 @ini.lighting.atmosphere = ~Phase 5. Atmosphere v1: surfaces high above the floor (walls, spires, far backdrops) fade a little toward the area's haze colour (height 200..1024 px). Strength in percent.~
@@ -1499,7 +1574,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.party.formation8 = ~9-point formations: the engine's formations have 7 places; members 8 and 9 kept wherever they stood relative to the leader (and faced anywhere). 1 = every formation gets an 8th and a 9th place and facing.~
 @ini.party.player_series = ~A few dialogues do something for each party member one by one (Mebbeth's and the wish scroll's full heal, one portal scene that stops everyone). 1 = members 7 to 9 get it too.~
 @ini.rolls.die_3d = ~The d20 of the roll panel (dialogue and lock rolls) is a real-time 3D die: it tumbles, lands on the rolled face, turns to show the total. 0 = the pre-rendered BAM die.~
-@ini.dialogue.rolls = ~BG3 style ability rolls: a reply hidden only because the Nameless One's STR/DEX/CON/INT/WIS/CHA is too low is listed obscured; click it to roll d20 + (ability - 10) / 2 against max(10, (needed - 10) * 2) (natural 20 wins, 1 loses). A win opens the node's replies as if the ability were the needed value, for this node only. The success/fail sound plays with the roll. 0 = vanilla: no hooks.~
+@ini.dialogue.rolls = ~BG3 style ability rolls: a reply hidden only because the Nameless One's STR/DEX/CON/INT/WIS/CHA is too low is listed greyed out; click it to roll d20 + (ability - 10) / 2 against max(10, (needed - 10) * 2) (natural 20 wins, 1 loses). A win opens the node's replies as if the ability were the needed value, for this node only. The success/fail sound plays with the roll. 0 = no rolls.~
+@ini.dialogue.show_locked = ~For rolls=0: 1 = replies hidden only because an ability is too low are still listed, greyed out with the ability they need, but you can't click them. 0 = they stay hidden, as in the original game. Does nothing while rolls=1.~
+@ini.dialogue.show_text = ~The greyed out replies show what they say. 0 = dots in place of the letters, so you only see the ability and the length.~
+@ini.dialogue.one_per_stat = ~The game often has the same reply twice, for a low and a high ability. 1 = one line for it: click it to roll, and after a failed roll the ordinary reply is back. 0 = both are listed.~
 @ini.locks.rolls = ~BG3 style lock rolls: a party member who reaches a locked door or chest to pick it (thief ability) or bash it (attack cursor) gets the d20 roll panel (the game pauses). Lockpicking: d20 + lockpicking / 5 + luck against 10 + difficulty / 5. Bashing: d20 + (STR - 10) / 2 (+1..+3 for 18/xx) + luck against 12 + difficulty / 4. Natural 20 opens, 1 fails. Difficulty 100 locks need their key (vanilla). 0 = vanilla.~
 @ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
@@ -1515,7 +1593,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.title = ~The main menu says "Torment Forever": FOREVER in place of "Enhanced Edition" on the title plate. 0 = vanilla.~
 @ini.menu.reveal_button = ~Reveal details: a small magnifier button above the right end of the bottom bar (the tablet interface's button). One click lights up containers, doors and items like holding Tab, until you click it again. 0 = no button.~
 @ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the text in a framed plate. 0 = the window alone, as in the game.~
-@ini.menu.ingame_options = ~A PST Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
+@ini.menu.level_up_corner = ~Level-up icon on the portrait: the small icon you get when a character can level up sits in the top right corner of the portrait, where it's easier to spot. 0 = in the health bar, as in the game.~
+@ini.menu.ingame_options = ~A Planescape: Torment Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
 @ini.mp.enabled = ~Multiplayer (alpha test, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~

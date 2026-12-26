@@ -336,6 +336,7 @@ struct State : Turn {
   bool save_sounds = true;           // [tbc] save_sounds: success/fail sound with the engine's "Save vs." line
   int save_sound_ms = 0;             // banner sound delay: 0 = at once (SaveSoundDue keeps the rule testable)
   bool save_banner = false;          // [tbc] save_banner: icon + "Save Success: N (Death)" over every save
+  bool save_menu = false, init_menu = false, ct_menu = false;  // their menus are in UI.MENU (made only at the start)
   bool save_silenced = false;        // the engine's own "Save vs." line is patched out
   struct Banner {
     int32_t id;
@@ -7206,6 +7207,13 @@ int __cdecl LuaStat(engine::LuaState* L) {
   return 1;
 }
 
+// Before the layout, which takes the buttons away.
+std::string ExtraListsTransform(const std::string& ui) {
+  const std::string lua = ExtraBarLists(ui);
+  if (!lua.empty()) Log("tbc: another mod's bottom bar buttons open more lists, the hotbar shows them too: %s", lua.substr(3, lua.size() - 6).c_str());
+  return ui + lua;
+}
+
 std::string Bg3Transform(const std::string& ui) {
   std::string why;
   std::string out = Bg3Layout(ui, &why, g.party_max);
@@ -7224,10 +7232,50 @@ int IniInt(const IniMap& ini, const char* key, int fallback) {
   }
 }
 
-// The in-game options panel: [tbc] keys the module reads at each use. Ones that need a hook or menu made at the
-// start are live only when that part was installed (off at the start = the next start).
+// Parts with a hook of their own: it goes in the first time the part is on, at the start or from the options panel, and
+// stays; the flag decides after that. False = the hook does not fit this game.
+void CameraPart(bool on) {
+  static bool in = false;
+  g.camera = on;
+  if (!on || in) return;
+  in = true;
+  // Presentation, so it belongs to the draw pass, not to world ticks (CameraStep). If that hook cannot be
+  // installed, the camera still follows, just once per tick.
+  g.cam_pre = engine::InstallWorldPreDraw(&CameraStep);
+  if (!g.cam_pre) AddTickHandler(&CameraTick, "tbc camera");
+}
+bool FloorPoint() {  // the draws under the creatures share one pre-draw
+  static const bool ok = engine::InstallWorldPreDraw(&FxPreDraw);
+  return ok;
+}
+bool GroundFxPart(bool on) {
+  static bool in = false;
+  if (on && !in) in = g.draw && FloorPoint() && engine::InstallWorldFloor(&DrawGroundFx);
+  g.ground_fx = on && in;
+  return !on || in;
+}
+bool RatPart(bool on) {
+  if (on && !g_rat_hook) g_rat_hook = engine::InstallSearchAround(&SearchAround);
+  g_rat_pass = on;
+  return !on || g_rat_hook;
+}
+bool SaveBannerPart(bool on) {  // on: the engine's own "Save vs." line is patched out, off: it is back
+  g.save_banner = on && g.rolls;
+  if (g.save_banner) g.save_silenced = engine::SilenceSaveFeedback();
+  else if (g.save_silenced) g.save_silenced = !engine::RestoreSaveFeedback();
+  return !on || g.save_banner;
+}
+bool CombatTextPart(bool on) {
+  const bool ok = !on || engine::InstallFloaterHook(&OnFloater);
+  g.ctext = on && ok;
+  if (!g.ctext) g.ct.Clear();
+  return ok;
+}
+
+// The in-game options panel: [tbc] keys the module reads at each use, and the parts above.
 void LiveTbc(std::string_view id, int v) {
   const bool on = v != 0;
+  bool ok = true;
   if (id == "tbc.start_radius") g.radii.start = v;
   else if (id == "tbc.join_radius") g.radii.join = v;
   else if (id == "tbc.leave_radius") g.radii.leave = v;
@@ -7238,16 +7286,17 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.swarm_max") g.swarm_max = std::clamp(v, 2, kSwarmMaxLimit), ApplySwarmRule();
   else if (id == "tbc.swarm_hp") g.swarm_hp = std::clamp(v, 0, 1000);  // from the next creature that joins
   else if (id == "tbc.dice_panel") g.dice_panel = on;
-  else if (id == "tbc.initiative_dice") g.init_dice = on;
+  else if (id == "tbc.initiative_dice") g.init_dice = on;  // from the next throw
   else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
-  else if (id == "tbc.save_banner") g.save_banner = on;
+  else if (id == "tbc.save_banner") ok = SaveBannerPart(on);
+  else if (id == "tbc.combat_text") ok = CombatTextPart(on);
   else if (id == "tbc.save_sounds") g.save_sounds = on;
   else if (id == "tbc.conditions") g.conditions = on;
-  else if (id == "tbc.lie_down") g.lie_down = on;
+  else if (id == "tbc.lie_down") g.lie_down = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.opportunity_attacks") g.opportunity = on;
-  else if (id == "tbc.camera_follow") g.camera = on;
+  else if (id == "tbc.camera_follow") CameraPart(on);
   else if (id == "tbc.camera_smooth") g.cam_smooth = on;
-  else if (id == "tbc.ground_fx") g.ground_fx = on;
+  else if (id == "tbc.ground_fx") ok = GroundFxPart(on);
   else if (id == "tbc.turn_based") g.mode_request = on ? 1 : 0, g.mode_how = "the options panel";  // saved by the panel
   else if (id == "tbc.mode_key") {
     g.mode_vk = v;
@@ -7265,15 +7314,17 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.handback_attack") g.handback_attack = on;
   else if (id == "tbc.smart_paths") g_smart_paths = on;
   else if (id == "tbc.attack_spots") g_attack_spots = on;
-  else if (id == "tbc.rat_pass") g_rat_pass = on;
+  else if (id == "tbc.rat_pass") ok = RatPart(on);
   else if (id == "tbc.inventory_items") g.inventory_items = on;  // the hook stays; it lets every use through when off
   else if (id == "tbc.hide_journal") g.hide_journal = on;
   else if (id == "tbc.bar_moves_only") g.moves_only = on, g.bar_t0 = 0;  // the hotbar is collected again at once
+  else if (id == "tbc.bar_keys") engine::LuaDoString(on ? "pstfBarKeyTags = true" : "pstfBarKeyTags = false");
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
   else if (id == "tbc.spell_pause_ms") g.spell_pause_ms = static_cast<uint32_t>(std::clamp(v, 0, kSettleMaxMs));
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
+  if (!ok) LiveFailed();
 }
 
 void RegisterLiveTbc() {
@@ -7283,18 +7334,19 @@ void RegisterLiveTbc() {
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
                          "tbc.hide_journal", "tbc.turn_lock", "tbc.spell_pause_ms"})
     RegisterLive(id, &LiveTbc);
-  if (g.camera) RegisterLive("tbc.camera_follow", &LiveTbc), RegisterLive("tbc.camera_smooth", &LiveTbc);
-  if (g.save_banner) RegisterLive("tbc.save_banner", &LiveTbc);
-  if (g.init_dice) RegisterLive("tbc.initiative_dice", &LiveTbc);
-  if (g.lie_down) RegisterLive("tbc.lie_down", &LiveTbc);
-  if (g_rat_hook) RegisterLive("tbc.rat_pass", &LiveTbc);
+  for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.lie_down", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
+  // menus of their own: made at the start, on or off, when the options panel is there to switch them
+  if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc);
+  if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
+  if (g.ct_menu) RegisterLive("tbc.combat_text", &LiveTbc);
   if (g.confusion_hook) RegisterLive("tbc.confusion_turns", &LiveTbc);
   if (g.knife_hook) RegisterLive("tbc.ice_knife", &LiveTbc);
-  if (g.ground_fx) RegisterLive("tbc.ground_fx", &LiveTbc);
+  if (g.draw) RegisterLive("tbc.ground_fx", &LiveTbc);
   if (g.hud)
     RegisterLive("tbc.hover_card", &LiveTbc), RegisterLive("tbc.round_title", &LiveTbc), RegisterLive("tbc.hover_subtitle", &LiveTbc),
     RegisterLive("tbc.hover_level", &LiveTbc), RegisterLive("tbc.card_death", &LiveTbc), RegisterLive("tbc.card_grey", &LiveTbc),
-    RegisterLive("tbc.card_statuses", &LiveTbc), RegisterLive("tbc.bar_moves_only", &LiveTbc);
+    RegisterLive("tbc.card_statuses", &LiveTbc), RegisterLive("tbc.bar_moves_only", &LiveTbc),
+    RegisterLive("tbc.bar_keys", &LiveTbc);
   if (g.head_hook) RegisterLive("tbc.head_text", &LiveTbc);
 }
 
@@ -7448,10 +7500,7 @@ bool InstallTbc(const IniMap& ini) {
     Log("tbc: ProcessPendingTriggers slot differs from the manifest: held creatures' triggers run at once");
   }
   if (!AddTickHandler(&OnTick, "tbc", &OnTickFault)) return false;
-  // Presentation, so it belongs to the draw pass, not to world ticks (CameraStep). If that hook cannot be
-  // installed, the camera still follows, just once per tick as before.
-  g.cam_pre = g.camera ? engine::InstallWorldPreDraw(&CameraStep) : false;
-  if (g.camera && !g.cam_pre) AddTickHandler(&CameraTick, "tbc camera");
+  CameraPart(g.camera);
   if (g.round_effects && !engine::InstallEffectClock(&FrozenCombatant)) g.round_effects = false;
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
@@ -7473,9 +7522,10 @@ bool InstallTbc(const IniMap& ini) {
       if (g.moves_only)
         Log(bg3 ? "tbc: bar_moves_only does nothing with the BG3 layout (its hotbar is the only way to pick a weapon or spell)"
                 : "tbc: classic hotbar: maneuvers only (weapons, spells, items and abilities stay on the engine's bar)");
-      engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk)));
+      engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk), IniBool(ini, "tbc.bar_keys", true)));
       engine::AddMenuText(BuildCardFallMenu());  // made even with card_death 0 at the start, so the switch is live
       g.card_falls = true;
+      engine::AddMenuTransform(&ExtraListsTransform);
       if (bg3) engine::AddMenuTransform(&Bg3Transform);
       g.hud = true;
       g.draw = engine::InstallWorldDraw(&DrawOverlay);
@@ -7485,10 +7535,8 @@ bool InstallTbc(const IniMap& ini) {
         if (!g.head_hook) Log("tbc: the engine's tooltip call differs from the manifest; the text over the head stays");
       }
       // maneuver ground effects under the creatures ([tbc] ground_fx=0: over them, engine lines)
-      g.ground_fx = g.draw && IniBool(ini, "tbc.ground_fx", true) && engine::InstallWorldPreDraw(&FxPreDraw) &&
-                    engine::InstallWorldFloor(&DrawGroundFx);
-      g.path_glow = g.path_glow && g.draw && (g.ground_fx || engine::InstallWorldPreDraw(&FxPreDraw)) &&
-                    engine::InstallWorldFloor(&DrawPathFloor);
+      GroundFxPart(IniBool(ini, "tbc.ground_fx", true));
+      g.path_glow = g.path_glow && g.draw && FloorPoint() && engine::InstallWorldFloor(&DrawPathFloor);
       if (g.too_far && !engine::ReachAvailable()) {
         g.too_far = false;
         Log("tbc: the engine's range fields differ from the manifest; no \"Too far!\"");
@@ -7499,23 +7547,25 @@ bool InstallTbc(const IniMap& ini) {
         g.hover_engine = false;
         Log("tbc: the engine's attack roll differs from the manifest; the hover chance falls back to THAC0 - AC");
       }
-      if (g.save_banner && g.rolls) {
+      const bool panel = IniBool(ini, "menu.ingame_options", false);
+      if ((g.save_banner || panel) && g.rolls) {
         engine::AddMenuText(BuildSaveBannerMenu());
-        g.save_silenced = engine::SilenceSaveFeedback();
-      } else {
-        g.save_banner = false;
+        g.save_menu = true;
+      }
+      SaveBannerPart(g.save_banner);
+      if (g.init_dice || panel) {
+        engine::AddMenuText(BuildInitDiceMenu());
+        g.init_menu = true;
       }
       if (g.init_dice) {
-        engine::AddMenuText(BuildInitDiceMenu());
         Log("tbc: initiative dice on (a d10 per combatant at a fight's start%s)", g.init_sounds ? ", with sounds" : "");
       }
-      if (IniBool(ini, "tbc.combat_text", true) && engine::InstallFloaterHook(&OnFloater)) {
-        g.ctext = true;
+      const bool ctext = IniBool(ini, "tbc.combat_text", true);
+      if ((CombatTextPart(ctext) && ctext) || panel) {
         engine::AddMenuText(BuildCombatTextMenu());
-        Log("tbc: combat text on (BG3: still lines, numbers by damage type, statuses)");
-      } else {
-        g.ctext = false;
+        g.ct_menu = true;
       }
+      if (g.ctext) Log("tbc: combat text on (BG3: still lines, numbers by damage type, statuses)");
       if (!g.draw) Log("tbc: world overlay not installed; no movement line");
     } else {
       Log("tbc: HUD functions differ from the manifest; turn-based HUD off (combat still on)");
@@ -7539,8 +7589,7 @@ bool InstallTbc(const IniMap& ini) {
   if (g.no_push && !engine::InstallBumpGuard(&BumpGuard)) Log("tbc: bump calls differ from the manifest; pushing stays on");
   g.confusion_hook = engine::InstallConfusionDie(&WhenConfusionRolls, &ConfusionRolled);
   if (!g.confusion_hook) Log("tbc: confusion die call differs from the manifest; confused creatures keep the engine's clock");
-  if (g_rat_pass) g_rat_hook = engine::InstallSearchAround(&SearchAround);
-  if (g_rat_pass && !g_rat_hook) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
+  if (!RatPart(g_rat_pass)) Log("tbc: path search call differs from the manifest; cranium rats stay walls to each other");
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);

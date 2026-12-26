@@ -3,6 +3,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <iterator>
 #include <mutex>
 #include <set>
 
@@ -18,8 +19,8 @@ const char* RawNeedNote(Need n) {
   switch (n) {
     case Need::None: return "";
     case Need::Voice:
-      return "The PST Revoiced EE voice files are not in your override folder, so this does nothing yet. Install that "
-             "mod, then come back.";
+      return "This needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB. It isn't installed, "
+             "so this does nothing yet.";
     case Need::LightingData:
       return "The lighting download is not installed (no light data in pst_forever\\assets\\lighting), so this has "
              "nothing to light yet.";
@@ -41,7 +42,8 @@ const std::vector<Category>& RawCategories() {
       {"rolls", "Rolls and dialogue", "Dice you can see for dialogue checks, locks and bashing."},
       {"party", "Party", "More than six companions at once."},
       {"mp", "Multiplayer (alpha test)", "Play the game with friends. Early days: off unless you turn it on."},
-      {"audio", "Voice and sound", "Read-aloud text, examine voice-over and how many sounds can play at once."},
+      {"sound", "Sound", "Speakers, headphones and the game's sound effects."},
+      {"audio", "Voice", "Needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB."},
       {"game", "Game and controls", "Engine options and key bindings (Baldur.lua)."},
       {"advanced", "Advanced", "Testing and debugging switches. Fine-tuning for each feature sits at the bottom of its own page."},
   };
@@ -91,6 +93,7 @@ const std::vector<Feature>& RawFeatures() {
        Preview::Image, "tbc_hud", Need::None, "", Rec::Default,
        {{"tbc.hover_card", "Hover card: 0 never, 1 in fights, 2 always", 0, 2, 1, ""}},
        {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"},
+        {"tbc.bar_keys", "Hotkeys on the hotbar buttons (F1, C-F1 = Ctrl+F1)"},
         {"tbc.bar_moves_only", "Classic bottom bar: only maneuvers on the combat hotbar"},
         {"tbc.realtime_hit_chance", "Hit chance by the cursor in real time too"},
         {"tbc.round_title", "\"Round 1: Morte\" under the turn order"},
@@ -357,6 +360,11 @@ const std::vector<Feature>& RawFeatures() {
       {"lighting.day_night", "light", "Day and night",
        "Areas with a day cycle get moonlight at night and a warm glow at dusk instead of the game's flat blue tint.",
        Preview::None, "", Need::LightingData, "", Rec::Default, {}},
+      {"lighting.night_lamps", "light", "Night torches",
+       "Torches and braziers burn in the streets after dark. Only in the Hive so far.",
+       Preview::None, "", Need::LightingData, "", Rec::Default, {{"lighting.torch_art", "Torch art", 0, 2, 1, ""}}, {},
+       "Torch art is how the torches are drawn. Original looks like the 1999 game, HD is sharp. Auto picks HD where you have the HD areas "
+       "and Original everywhere else."},
       {"atmosphere.ground_fog", "atmosphere", "Ground fog",
        "Low fog drifts over streets, crypts and caves. Your party wades through it, and torches and spells light it up.",
        Preview::Compare, "ground_fog", Need::LightingData, "", Rec::Default,
@@ -518,6 +526,23 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "Replies hidden for other reasons (a quest not done, a choice you made) stay hidden. Sounds play with the "
        "result."},
+      {"dialogue.show_text", "rolls", "Readable locked replies",
+       "Greyed out replies show what they say. Off puts dots in place of the letters, so you only see the ability and "
+       "how long the reply is.",
+       Preview::None, "", Need::None, "", Rec::Default, {}},
+      {"dialogue.one_per_stat", "rolls", "Same reply once per ability",
+       "The game often has the same reply twice, for a low and a high ability. This shows one line for it. If you fail the "
+       "roll, the ordinary reply comes back. Off lists both.",
+       Preview::None, "", Need::None, "", Rec::Default, {}},
+      {"dialogue.show_locked", "rolls", "Show locked replies without rolls",
+       "With dialogue rolls off, replies you miss an ability for still show up greyed out, but you can't pick them. "
+       "Off hides them, as in the original game.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "This only matters while Dialogue ability rolls is off. With rolls on, these replies always show, and you can "
+       "roll for them.\n"
+       "\n"
+       "- On: the reply is listed in grey with the ability it needs. You can't pick it or roll for it.\n"
+       "- Off: the reply stays hidden and you never know it was there."},
       {"locks.rolls", "rolls", "Lock rolls",
        "Picking or bashing a lock brings up the roll panel. A natural 20 always opens it, a 1 always fails.",
        Preview::Image, "lock_roll", Need::None, "check_success.wav|check_failed.wav", Rec::Default,
@@ -586,8 +611,8 @@ const std::vector<Feature>& RawFeatures() {
 
       // ---- voice and sound
       {"voice.examine", "audio", "Examine voice-over",
-       "Clicking an info point plays its voiced line, using the game's own sound files.", Preview::None, "",
-       Need::None, "", Rec::Default, {}},
+       "Click an info point in the world and its text is read aloud.", Preview::None, "",
+       Need::Voice, "", Rec::Default, {}},
       {"voice.cut", "audio", "Cut old lines off",
        "A new line or a new dialogue stops the one still playing, so voices don't talk over each other.",
        Preview::None, "", Need::None, "", Rec::Default, {}},
@@ -616,7 +641,48 @@ const std::vector<Feature>& RawFeatures() {
        "- Drag it wherever you like. It remembers the spot.\n"
        "- More entries wait in line (+1, +2).\n"
        "- It holds during dialogues, fights, area changes and menu screens, then picks up where it stopped."},
-      {"sound.cast_chants", "audio", "Spell chants",
+      // ---- sound
+      {"sound.surround", "sound", "Directional sound",
+       "Sounds come from where they happen, on stereo, headphones or surround speakers. On its own the game "
+       "uses only the two front speakers of a 5.1 setup.",
+       Preview::None, "", Need::None, "", Rec::Default,
+       {{"sound.speakers", "Speakers", 0, 6, 1, ""}, {"sound.surround_depth", "Sound behind you", 0, 100, 5, "%"}}, {},
+       "# Speakers\n"
+       "- Auto uses what your system says you have. Start with that.\n"
+       "- Headphones gives you surround sound through two ears.\n"
+       "- 4.0, 5.1, 6.1 and 7.1 are surround speakers. Set them up in your system's sound settings first. If the device is "
+       "set to stereo there, it stays stereo, and the game's message log tells you.\n"
+       "\n"
+       "# Sound behind you\n"
+       "At 0% everything plays in front of you. The higher it is, the more of the lower part of the screen moves behind "
+       "you. On plain stereo it makes little difference.\n"
+       "\n"
+       "Music and menu sounds stay in front. Turning directional sound on or off takes effect the next time the game "
+       "starts, the other two at once."},
+      {"sound.screen_distance", "sound", "Hear what you see",
+       "How loud a sound is depends on how far it is from the middle of the screen, zoomed in or out. In the original "
+       "game the edges can go silent when you zoom out.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "The original game measures distance on the map, with fixed numbers made for small screens.\n"
+       "\n"
+       "- Everything in the picture can be heard. Past the edges it fades out.\n"
+       "- A fight in the corner of a big screen is as loud as one in the corner of a small screen."},
+      {"sound.wall_muffle", "sound", "Muffled by walls",
+       "A sound behind a wall or a closed door is dull and quieter. It clears up once someone in your party can see "
+       "the spot it comes from.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "It uses the game's own line of sight, the one spells use.\n"
+       "\n"
+       "Background sounds placed on the map, like fires, machines and crowds, are left as they are."},
+      {"sound.room_echo", "sound", "Room echo",
+       "Sounds echo the way the area calls for: a little in small rooms, longer in halls and dungeons, not at all "
+       "outside.",
+       Preview::None, "", Need::None, "", Rec::Default, {{"sound.room_echo", "Echo", 0, 200, 10, "%"}}, {},
+       "The original game's files say what kind of room each area is. The Enhanced Edition ignores that, and this "
+       "brings it back.\n"
+       "\n"
+       "Steps, hits, spells and creatures echo. Dialogue voices, menus and music don't."},
+      {"sound.cast_chants", "sound", "Spell chants",
        "Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant "
        "stops when the spell goes off or gets interrupted.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
@@ -630,7 +696,7 @@ const std::vector<Feature>& RawFeatures() {
        "- Script effects and innate tricks like Morte's taunts have no chant.\n"
        "- The Nameless One and his companions never chant, in your party or not.\n"
        "- Anyone who already has their own casting lines, like Ravel or Trias, keeps them instead."},
-      {"sound.container_sounds", "audio", "Container sounds",
+      {"sound.container_sounds", "sound", "Container sounds",
        "Opening and closing a chest, bag, barrel or other container plays a sound, using Baldur's Gate II's. The "
        "original game is silent there.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
@@ -639,7 +705,7 @@ const std::vector<Feature>& RawFeatures() {
        "- Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.\n"
        "- Piles on the ground, tables, shelves, altars and corpses only play one when you open them.\n"
        "- Takes effect the next time the game starts."},
-      {"sound.max_voices", "audio", "Sounds at once",
+      {"sound.max_voices", "sound", "Sounds at once",
        "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
        "footsteps and hits.",
        Preview::None, "", Need::None, "", Rec::Default, {{"sound.max_voices", "Sounds", 0, 240, 4, ""}}, {},
@@ -647,7 +713,7 @@ const std::vector<Feature>& RawFeatures() {
        "playing. In a big fight that means missing swings and footsteps.\n"
        "\n"
        "64 is plenty. 0 keeps the game's own limit. Takes effect the next time the game starts."},
-      {"sound.same_sound_once", "audio", "No stacked sounds",
+      {"sound.same_sound_once", "sound", "No stacked sounds",
        "Only a few copies of the same sound play together, 3 unless you change it. When one more starts, the oldest is "
        "cut. A blessing on the whole party or a fire spell on a crowd no longer plays the same sound ten times over "
        "itself.",
@@ -689,14 +755,19 @@ const std::vector<Feature>& RawFeatures() {
        "It's the button from the game's tablet interface, so you don't have to keep Tab held down.\n"
        "\n"
        "- Works in and out of fights, turn-based or not.\n"
-       "- Not shown with the tablet interface's own bar, which has it already.\n"
-       "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
+       "- Not shown with the tablet interface's own bar, which has it already."},
       {"menu.bio_picture", "game", "Picture beside the biography",
        "Open a character's Biography on the character screen and their bestiary picture sits beside the text, in "
        "a framed plate.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
-       "- The picture is the one the journal's bestiary shows for them, so it changes when theirs does.\n"
-       "- Turning it off here hides it at once. Turning it on needs a restart if it was off when the game started."},
+       "- The picture is the one the journal's bestiary shows for them, so it changes when theirs does."},
+      {"menu.level_up_corner", "game", "Level-up icon on the portrait",
+       "The small icon that shows when someone can level up moves from the health bar to the top right corner of their "
+       "portrait, where it's easier to spot.",
+       Preview::None, "", Need::None, "", Rec::Optional, {}, {},
+       "- Works with the portraits on the left and with the bottom bar, for every party member.\n"
+       "- A click on it opens the Level Up screen, as before.\n"
+       "- If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this."},
       {"locks.container_colors", "game", "Empty containers: grey and an 'Empty' hint",
         "Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at "
         "one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight "
@@ -709,12 +780,12 @@ const std::vector<Feature>& RawFeatures() {
        "The title on the main menu says Torment Forever.", Preview::Image, "menu_title", Need::None, "", Rec::Default,
        {}},
       {"menu.ingame_options", "game", "Options inside the game",
-       "A PST Forever button on the game's options screen and in the main menu's Options list. It opens a panel where "
+       "A Planescape: Torment Forever button on the game's options screen and in the main menu's Options list. It opens a panel where "
        "you can switch features and change their numbers while you play.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
        "# Where\n"
-       "- In a game: Esc (or the options button), then PST Forever at the bottom right.\n"
-       "- At the main menu: Options, then PST Forever.\n"
+       "- In a game: Esc (or the options button), then Planescape: Torment Forever at the bottom right.\n"
+       "- At the main menu: Options, then Planescape: Torment Forever.\n"
        "\n"
        "# What applies when\n"
        "Most changes take effect at once. Ones marked with * need a restart of the game, because they decide what "
@@ -931,7 +1002,7 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"lighting.contact_shadow_size", "Contact shadow size", "Radius in pixels."},
       {"lighting.contact_shadow_flat", "Contact shadow shape", "Height as a percent of width."},
       {"lighting.bam_shadows", "Old blob shadows",
-       "The round blobs baked into the creature art. Off by default: the new shadows replace them. Needs a restart."},
+       "The round blobs baked into the creature art. Off by default: the new shadows replace them."},
       {"lighting.sprite_ao", "Creatures in corners",
        "A creature under an arch or in a corner loses this much of its ambient light, in percent. 0 = off."},
       {"lighting.painted_glow", "Painted lamps glow", "Lamps and braziers painted in the background art glow like real ones."},
@@ -1169,6 +1240,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.conditions", {"tbc.hud"}},
       {"tbc.bg3_layout", {"tbc.hud"}},
       {"tbc.bar_moves_only", {"tbc.hud"}},
+      {"tbc.bar_keys", {"tbc.hud"}},
       {"tbc.hover_engine_hits", {"tbc.hud"}},
       {"tbc.click_through", {"tbc.hud"}},
       {"tbc.path_glow", {"tbc.hud"}},
@@ -1187,6 +1259,11 @@ const std::vector<Dependency>& Dependencies() {
       {"voice.narration_bestiary", {"voice.narration"}},
       {"voice.narration_delay_ms", {"voice.narration"}},
       {"sound.same_sound_copies", {"sound.same_sound_once"}},
+      {"sound.speakers", {"sound.surround"}},
+      {"sound.surround_depth", {"sound.surround"}},
+      {"sound.screen_distance", {"sound.surround"}},
+      {"sound.wall_muffle", {"sound.surround"}},
+      {"sound.room_echo", {"sound.surround"}},
       {"lighting.baked_lights", {"lighting.enabled"}},
       {"lighting.ambient", {"lighting.enabled"}},
       {"lighting.day_night", {"lighting.enabled"}},
@@ -1208,6 +1285,8 @@ const std::vector<Dependency>& Dependencies() {
       {"lighting.painted_glow", {"lighting.enabled"}},
       {"lighting.area_lights", {"lighting.enabled"}},
       {"lighting.anim_lights", {"lighting.enabled"}},
+      {"lighting.night_lamps", {"lighting.day_night"}},
+      {"lighting.torch_art", {"lighting.night_lamps"}},
       {"lighting.light_budget", {"lighting.enabled"}},
       {"lighting.atmosphere", {"lighting.enabled"}},
       {"atmosphere.haze", {"lighting.enabled"}},
@@ -1306,6 +1385,8 @@ const std::vector<Dependency>& Dependencies() {
       {"hires.preload_pages", {"hires.areas"}},
       {"locks.retry_hours", {"locks.rolls"}},
       {"rolls.die_3d", {"dialogue.rolls", "locks.rolls"}},
+      {"dialogue.show_text", {"dialogue.rolls", "dialogue.show_locked"}},
+      {"dialogue.one_per_stat", {"dialogue.rolls", "dialogue.show_locked"}},
       {"party.size", {"party.enabled"}},
       {"party.formation8", {"party.enabled"}},
       {"party.player_series", {"party.enabled"}},
@@ -1362,6 +1443,15 @@ std::vector<std::string> UnclaimedIds(const std::vector<IniEntry>& entries) {
   return out;
 }
 
+std::string OptionValueName(std::string_view id, int value) {
+  static constexpr T kSpeakers[] = {T::value_speakers_auto, T::value_speakers_headphones, T::value_speakers_stereo, T::value_speakers_quad,
+                                    T::value_speakers_51, T::value_speakers_61, T::value_speakers_71};
+  if (id == "sound.speakers" && value >= 0 && value < static_cast<int>(std::size(kSpeakers))) return Tx(kSpeakers[value]);
+  static constexpr T kTorch[] = {T::value_torch_auto, T::value_torch_original, T::value_torch_hd};
+  if (id == "lighting.torch_art" && value >= 0 && value < static_cast<int>(std::size(kTorch))) return Tx(kTorch[value]);
+  return "";
+}
+
 std::string AdvancedCategory(std::string_view id) {
   if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
   const std::string_view sec = id.substr(0, id.find('.'));
@@ -1374,7 +1464,8 @@ std::string AdvancedCategory(std::string_view id) {
   if (sec == "rolls" || sec == "dialogue" || sec == "locks") return "rolls";
   if (sec == "party") return "party";
   if (sec == "mp") return "mp";
-  if (sec == "voice" || sec == "sound") return "audio";
+  if (sec == "sound") return "sound";
+  if (sec == "voice") return "audio";
   if (sec == "menu" || id == "text.language") return "game";
   return "advanced";
 }

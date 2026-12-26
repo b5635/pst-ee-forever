@@ -39,6 +39,10 @@ int __cdecl LuaShareThrow(engine::LuaState* L) {
   net::Send(t.Pack());
   return 0;
 }
+int __cdecl LuaShareSkip(engine::LuaState*) {
+  net::Send(NetWriter(NetMsg::RollSkip).Bytes());
+  return 0;
+}
 int __cdecl LuaShareClose(engine::LuaState*) {
   net::Send(NetWriter(NetMsg::RollClose).Bytes());
   return 0;
@@ -77,6 +81,9 @@ void OnThrow(int32_t from, NetReader& r) {
 void OnClose(int32_t from, NetReader& r) {
   if (r.Done() && from == g_from) Run("pstfDrWatchClose()");
 }
+void OnSkip(int32_t from, NetReader& r) {
+  if (r.Done() && from == g_from) Run("pstfDrWatchSkip()");
+}
 // PSTF_RollHeard(ok): the watched panel took the throw: its sound.
 int __cdecl LuaHeard(engine::LuaState* L) {
   PlayRollSound(engine::LuaNumberArg(L, 1, 0) != 0, "rolls (watched)");
@@ -89,8 +96,10 @@ void InstallRollSync() {
   net::On(NetMsg::RollOpen, &OnOpen);
   net::On(NetMsg::RollThrow, &OnThrow);
   net::On(NetMsg::RollClose, &OnClose);
+  net::On(NetMsg::RollSkip, &OnSkip);
   dev::AddLuaFunction("PSTF_RollShare", &LuaShare);
   dev::AddLuaFunction("PSTF_RollShareThrow", &LuaShareThrow);
+  dev::AddLuaFunction("PSTF_RollShareSkip", &LuaShareSkip);
   dev::AddLuaFunction("PSTF_RollShareClose", &LuaShareClose);
   dev::AddLuaFunction("PSTF_RollWatched", &LuaWatched);
   dev::AddLuaFunction("PSTF_RollHeard", &LuaHeard);

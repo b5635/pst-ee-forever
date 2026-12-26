@@ -92,6 +92,7 @@ off	kOffDlgActive	0x54		=62E05B:4	CGameDialogSprite::EndDialog mov [rdi+54h],rax
 fn	CTextSetText	_ZN9CGameText7SetTextERK6CPointiihRK7CStringi	16:6		win 140215B00
 fn	CTextCtor	_ZN9CGameTextC1EP9CGameAreaRK6CPointiihRK7CStringiP11CGameObjectbj	16:5		win 140215140
 fn	SetListen	_ZN9CGameArea17SetListenPositionEv	16:6		win 1401A0490
+fn	ImpPlayAt	_ZN9CSoundImp4PlayEiiii	16:6		win 140494E10; CSound::Play(x,y,z) (SoundPlayAt) has it inlined here
 fn	MixerSetListen	_ZN11CSoundMixer17SetListenPositionEiii	16:6
 fn	InitSound	_ZN7CChitin9InitSoundEv	16:10		win 1404A34D0
 fn	UninitSound	_ZN7CChitin11UninitSoundEv	16:10		win 1404A62C0
@@ -492,7 +493,17 @@ off	kOffCellResRef	0x110			same as on Windows (read in the Linux pseudocode)
 off	kOffCellFrame	0x118			same as on Windows (read in the Linux pseudocode)
 off	kOffCellSeq	0x11A			same as on Windows (read in the Linux pseudocode)
 off	kOffCellFrameHdr	0x128			same as on Windows (read in the Linux pseudocode)
+off	kOffAreaRes	0x204		_ZN9CGameArea19SetSoundEnvironmentEv+0:80	CGameArea::SetSoundEnvironment lea rdi,[r+204h]
 off	kOffAreaWed	0			same as on Windows (read in the Linux pseudocode)
+off	kOffAreaLightRes	0x368			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffAreaLightNight	0x388			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffAreaLightCellW	0x111C			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffAreaLightCellH	0x1120			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffVidBitmapRes	0x100			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffResBmpLoaded	0x51			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
+off	kOffResBmpRow	0x68			same as on Windows (read in the Linux pseudocode: CResBitmap::GetPixelColor 64E1D0)
+off	kOffResBmpPixels	0x70			same as on Windows (read in the Linux pseudocode: CResBitmap::GetPixelColor 64E1D0)
+off	kOffResBmpHeader	0x80			same as on Windows (read in the Linux pseudocode: GetTintColor 1AD040, CResBitmap::GetPixelColor 64E1D0)
 off	kOffAreaType	0x40			same as on Windows (read in the Linux pseudocode)
 off	kOffInfWed	0x28			same as on Windows (read in the Linux pseudocode)
 off	kOffInfAreaW	0xB0			same as on Windows (read in the Linux pseudocode)

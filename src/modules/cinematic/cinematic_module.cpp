@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
@@ -16,7 +17,7 @@
 namespace pstf::cinematic {
 namespace {
 
-bool g_keep_ui = false, g_no_zoom = false, g_zoom_hook = false, g_soft = false;
+bool g_keep_ui = false, g_no_zoom = false, g_soft = false;
 int g_strength = 100;
 float g_alpha = 1.0f;
 bool g_flash_due = false;
@@ -27,7 +28,7 @@ uint32_t g_flash_bgr = 0;
 uint64_t g_drawn = 0, g_draw_fail = 0;
 
 void PreDraw() {
-  g_flash_due = engine::TakeAreaFlash(engine::WorldPassArea(), &g_flash_bgr);
+  g_flash_due = g_soft && engine::TakeAreaFlash(engine::WorldPassArea(), &g_flash_bgr);
   g_white = g_white_on ? engine::TakeWhiteOut() : 0.0f;
 }
 
@@ -102,47 +103,92 @@ int __cdecl LuaFloorLight(engine::LuaState* L) {
   return 6;
 }
 
-void LiveStrength(std::string_view, int v) {
-  g_strength = std::max(5, std::min(100, v));
+// The switches. Each puts its hooks in the first time it is on (at the start or from the options panel); after that a flag
+// decides. False = its sites differ from the manifest.
+bool KeepUi(bool on) {
+  if (on && !engine::InstallKeepUi()) return false;
+  engine::SetKeepUi(on);
+  g_keep_ui = on;
+  return true;
+}
+
+bool Zoom(bool no_zoom, bool fit) {
+  static bool back = false;  // the way back to the player's zoom is in
+  if (no_zoom || fit) {
+    if (!engine::InstallZoom(no_zoom) || (!back && !engine::InstallWorldPreDraw(&engine::StepZoomBack))) return false;
+    if (!back) dev::AddLuaFunction("PSTF_Zoom", &LuaZoom);
+    back = true;
+  }
+  engine::SetZoomRules(no_zoom, no_zoom || fit);
+  g_no_zoom = no_zoom;
+  return true;
+}
+
+bool TintEnd(bool on) {
+  if (on && !engine::InstallTintEnd()) return false;
+  engine::SetTintEnd(on);
+  return true;
+}
+
+// soft_flash and flash_strength together: at 100 % the flashes are the engine's.
+bool Flashes(bool soft, int strength) {
+  g_strength = std::max(5, std::min(100, strength));
   g_alpha = FlashAlpha(g_strength);
-  Log("cinematic: flash_strength = %d from the options panel", g_strength);
+  static bool in = false, white = false;
+  const bool on = FlashSoftened(soft, g_strength);
+  if (on && !in) {
+    in = engine::GlFlashSitesOk() && engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldPostDraw(&PostDraw);
+    if (!in) return false;
+    white = engine::WhiteOutSitesOk() && AddTickHandler(&EndWhite, "white-out", nullptr);
+    if (!white) Log("cinematic: brightness sites differ: white-outs stay the engine's");
+  }
+  g_soft = on;
+  g_white_on = on && white;
+  return true;
+}
+
+bool FloorPart(int mode) {
+  if (mode != 1 && mode != 2) {
+    engine::SetFloorLight(0);
+    return true;
+  }
+  if (!engine::InstallFloorLight(mode)) return false;
+  static bool probe = false;
+  if (!probe) probe = true, dev::AddLuaFunction("PSTF_FloorLight", &LuaFloorLight);
+  return true;
+}
+
+void LiveCinematic(std::string_view id, int v) {
+  const IniMap ini = ConfigOnDisk();
+  const bool on = v != 0;
+  bool ok = true;
+  if (id == "cinematic.keep_ui") ok = KeepUi(on);
+  else if (id == "cinematic.no_zoom") ok = Zoom(on, IniBool(ini, "cinematic.fit_zoom", false));
+  else if (id == "cinematic.fit_zoom") ok = Zoom(IniBool(ini, "cinematic.no_zoom", false), on);
+  else if (id == "cinematic.tint_end") ok = TintEnd(on);
+  else if (id == "cinematic.soft_flash") ok = Flashes(on, IniInt(ini, "cinematic.flash_strength", 40));
+  else if (id == "cinematic.flash_strength") ok = Flashes(IniBool(ini, "cinematic.soft_flash", false), v);
+  else if (id == "cinematic.floor_light") ok = FloorPart(v);
+  Log("cinematic: %.*s = %d from the options panel%s", static_cast<int>(id.size()), id.data(), v, ok ? "" : ": its sites differ, not applied");
+  if (!ok) LiveFailed();
 }
 
 }  // namespace
 
 void InstallCinematic(const IniMap& ini) {
-  const bool keep = IniBool(ini, "cinematic.keep_ui", false);
-  const bool zoom = IniBool(ini, "cinematic.no_zoom", false);
-  const bool soft = IniBool(ini, "cinematic.soft_flash", false);
-  g_strength = std::max(5, std::min(100, IniInt(ini, "cinematic.flash_strength", 40)));
-  g_alpha = FlashAlpha(g_strength);
-  if (keep) {
-    g_keep_ui = engine::InstallKeepUi();
-    if (!g_keep_ui) Log("cinematic: keep_ui sites differ: the UI hides as in vanilla");
-  }
-  if (zoom || IniBool(ini, "cinematic.fit_zoom", false)) {
-    g_zoom_hook = engine::InstallZoom(zoom) && engine::InstallWorldPreDraw(&engine::StepZoomBack);
-    g_no_zoom = zoom && g_zoom_hook;
-    if (!g_zoom_hook) Log("cinematic: zoom site differs: spells zoom as in vanilla");
-  }
-  if (IniBool(ini, "cinematic.tint_end", false)) {
-    const bool ok = engine::InstallTintEnd();
-    Log("cinematic: tint_end %s", ok ? "installed" : "off, its site differs: a spell's screen tint can stay for good as in vanilla");
-  }
-  if (FlashSoftened(soft, g_strength)) {
-    g_soft = engine::GlFlashSitesOk() && engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldPostDraw(&PostDraw);
-    if (!g_soft) Log("cinematic: flash sites differ: flashes stay solid");
-    g_white_on = g_soft && engine::WhiteOutSitesOk() && AddTickHandler(&EndWhite, "white-out", nullptr);
-    if (g_soft && !g_white_on) Log("cinematic: brightness sites differ: white-outs stay the engine's");
-  }
-  if (const int mode = IniInt(ini, "cinematic.floor_light", 0); mode == 1 || mode == 2) {
-    const bool ok = engine::InstallFloorLight(mode);
-    if (ok) dev::AddLuaFunction("PSTF_FloorLight", &LuaFloorLight);
-    Log("cinematic: floor_light %d %s", mode, ok ? "installed" : "off, its sites differ: missiles light the floor gray as in vanilla");
-  }
-  if (g_soft) RegisterLive("cinematic.flash_strength", &LiveStrength);
-  if (g_zoom_hook) dev::AddLuaFunction("PSTF_Zoom", &LuaZoom);
-  if (keep || g_zoom_hook || soft) dev::AddLuaFunction("PSTF_Cinematic", &LuaState);
+  if (!KeepUi(IniBool(ini, "cinematic.keep_ui", false))) Log("cinematic: keep_ui sites differ: the UI hides as in vanilla");
+  if (!Zoom(IniBool(ini, "cinematic.no_zoom", false), IniBool(ini, "cinematic.fit_zoom", false)))
+    Log("cinematic: zoom site differs: spells zoom as in vanilla");
+  if (IniBool(ini, "cinematic.tint_end", false))
+    Log("cinematic: tint_end %s", TintEnd(true) ? "installed" : "off, its site differs: a spell's screen tint can stay for good as in vanilla");
+  if (!Flashes(IniBool(ini, "cinematic.soft_flash", false), IniInt(ini, "cinematic.flash_strength", 40)))
+    Log("cinematic: flash sites differ: flashes stay solid");
+  if (const int mode = IniInt(ini, "cinematic.floor_light", 0); mode == 1 || mode == 2)
+    Log("cinematic: floor_light %d %s", mode, FloorPart(mode) ? "installed" : "off, its sites differ: missiles light the floor gray as in vanilla");
+  for (const char* id : {"cinematic.keep_ui", "cinematic.no_zoom", "cinematic.fit_zoom", "cinematic.tint_end", "cinematic.soft_flash",
+                         "cinematic.flash_strength", "cinematic.floor_light"})
+    RegisterLive(id, &LiveCinematic);
+  dev::AddLuaFunction("PSTF_Cinematic", &LuaState);
   Log("cinematic: keep_ui %d no_zoom %d soft_flash %d (strength %d%%)", g_keep_ui, g_no_zoom, g_soft, g_strength);
 }
 

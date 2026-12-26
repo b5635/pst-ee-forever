@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "core/crashlog.h"
+#include "core/engine_names.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/perf.h"
@@ -106,7 +107,12 @@ const sym::Symbol* Find(uint32_t rva) {
 // --- BAM contact shadows -----------------------------------------------------------------------------
 }  // namespace
 
+namespace {
+bool g_shadows_hidden = false;
+}
+
 bool HideBamShadows() {
+  if (g_shadows_hidden) return true;
   const uint32_t rvas[] = {sym::kRvaShadowKeepFx, sym::kRvaShadowKeep3d, sym::kRvaShadowKeepRanged,
                            sym::kRvaShadowKeepFade};
   for (uint32_t r : rvas) {
@@ -116,7 +122,15 @@ bool HideBamShadows() {
   static const uint8_t kNop2[] = {0x66, 0x90};  // jnz skip -> nop: palette entry 1 always cleared
   bool ok = true;
   for (uint32_t r : rvas) ok = PatchCode(*Find(r), kNop2, sizeof kNop2) && ok;
+  g_shadows_hidden = ok;
   return ok;
+}
+
+void ShowBamShadows() {
+  if (!g_shadows_hidden) return;
+  g_shadows_hidden = false;
+  for (uint32_t r : {sym::kRvaShadowKeepFx, sym::kRvaShadowKeep3d, sym::kRvaShadowKeepRanged, sym::kRvaShadowKeepFade})
+    RestoreCode(*Find(r), 2);
 }
 
 namespace {
@@ -701,7 +715,7 @@ uint64_t __fastcall FxRender3dDetour(uint64_t c, uint64_t a2, uint64_t a3, uint6
     f.w = f.h = f.cx = f.cy = 0;
     ReadFrameHeader(c, &f);
   }
-  if (!g_shadow_table.empty() && PlausiblePtr(c)) {
+  if (g_shadows_hidden && !g_shadow_table.empty() && PlausiblePtr(c)) {
     char res[9];
     ReadRes(c, res);
     const auto it = g_shadow_table.find(res);
@@ -1018,39 +1032,83 @@ unsigned EngineProgram(int slot) {
 
 std::string AreaWed(uint64_t area) {
   if (!PlausiblePtr(area)) return "";
-  std::string s;
-  for (int i = 0; i < 8; ++i) {
-    const char c = R<char>(area + sym::kOffAreaWed + i);
-    if (!c) break;
-    if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_') return "";
-    s += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-  }
-  return s;
+  char name[8];
+  for (int i = 0; i < 8; ++i) name[i] = R<char>(area + sym::kOffAreaWed + i);
+  return ResName(name);
 }
 
-float AreaTintLuma(uint64_t area, int x, int y) {
+bool AreaSizePx(uint64_t area, int* w, int* h) {
+  if (!PlausiblePtr(area)) return false;
+  *w = R<int32_t>(area + sym::kOffAreaWidthPx);
+  *h = R<int32_t>(area + sym::kOffAreaHeightPx);
+  return *w > 0 && *h > 0 && *w <= 32768 && *h <= 32768;
+}
+
+namespace {
+bool g_tint_guard = true;
+uint64_t g_tint_moved = 0;
+
+using TintFn = uint32_t(__fastcall*)(uint64_t, const int*, uint8_t);
+uint32_t TintAt(uint64_t area, int x, int y) {
+  const int pt[2] = {x, y};
+  return reinterpret_cast<TintFn>(Va(sym::kRvaGetTintColor))(area, pt, 0) & 0xFFFFFFu;
+}
+
+// Moves (x, y) to where the engine's blend stays inside this light map; false = there is no such point. Only 24 bit maps need it.
+bool KeepInside(uint64_t area, uint64_t res, int cell_w, int cell_h, int* x, int* y) {
+  if (!PlausiblePtr(res)) return true;
+  if (!R<uint8_t>(res + sym::kOffResBmpLoaded)) TintAt(area, 0, 0);  // the engine loads it when asked
+  const uint64_t head = R<uint8_t>(res + sym::kOffResBmpLoaded) ? R<uint64_t>(res + sym::kOffResBmpHeader) : 0;
+  if (!head || R<uint16_t>(head + 0x0E) != 24) return true;  // no PlausiblePtr: the header lies inside the file, at any address
+  *x = LightMapInside(*x, cell_w, R<int32_t>(head + 4));
+  *y = LightMapInside(*y, cell_h, R<int32_t>(head + 8));
+  return *x >= 0 && *y >= 0;
+}
+
+bool TintReady(uint64_t area, int* x, int* y) {
   static const int ok = [] {
     const sym::Symbol* s = Find(sym::kRvaGetTintColor);
     return (s && CheckSymbol(*s)) ? 1 : 0;
   }();
-  if (!ok || !PlausiblePtr(area)) return -1.0f;
-  const int pt[2] = {x, y};
-  using TintFn = uint32_t(__fastcall*)(uint64_t, const int*, uint8_t);
-  const uint32_t c = reinterpret_cast<TintFn>(Va(sym::kRvaGetTintColor))(area, pt, 0);
+  if (!ok || !PlausiblePtr(area)) return false;
+  if (!g_tint_guard) return true;
+  const int x0 = *x, y0 = *y;
+  const uint64_t night = R<uint64_t>(area + sym::kOffAreaLightNight);
+  if (!KeepInside(area, R<uint64_t>(area + sym::kOffAreaLightRes), R<int32_t>(area + sym::kOffAreaLightCellW),
+                  R<int32_t>(area + sym::kOffAreaLightCellH), x, y) ||
+      (PlausiblePtr(night) && !KeepInside(area, R<uint64_t>(night + sym::kOffVidBitmapRes), 16, 12, x, y)))
+    return false;
+  if (*x != x0 || *y != y0) ++g_tint_moved;
+  return true;
+}
+}  // namespace
+
+uint64_t TintEdgeGuard(int on) {
+  if (on >= 0) g_tint_guard = on != 0;
+  return g_tint_moved;
+}
+
+bool LightMapBehindGuard(uint64_t area) {
+  const uint64_t res = PlausiblePtr(area) ? R<uint64_t>(area + sym::kOffAreaLightRes) : 0;
+  if (!PlausiblePtr(res) || !R<uint8_t>(res + sym::kOffResBmpLoaded)) return false;
+  const uint64_t head = R<uint64_t>(res + sym::kOffResBmpHeader), pixels = R<uint64_t>(res + sym::kOffResBmpPixels);
+  if (!head || !pixels || R<uint16_t>(head + 0x0E) != 24) return false;
+  const size_t bytes = size_t(4) * R<uint32_t>(res + sym::kOffResBmpRow) * R<uint32_t>(head + 8);
+  void* block = bytes && bytes < (64u << 20) ? plat::AllocAfterGuard(bytes) : nullptr;
+  if (!block) return false;
+  std::memcpy(block, reinterpret_cast<const void*>(pixels), bytes);
+  *reinterpret_cast<uint64_t*>(res + sym::kOffResBmpPixels) = reinterpret_cast<uint64_t>(block);
+  return true;
+}
+
+float AreaTintLuma(uint64_t area, int x, int y) {
+  if (!TintReady(area, &x, &y)) return -1.0f;
+  const uint32_t c = TintAt(area, x, y);
   const float r = float(c & 0xFF) / 255.0f, g = float((c >> 8) & 0xFF) / 255.0f, b = float((c >> 16) & 0xFF) / 255.0f;
   return 0.299f * r + 0.587f * g + 0.114f * b;
 }
 
-uint32_t AreaTintColor(uint64_t area, int x, int y) {
-  static const int ok = [] {
-    const sym::Symbol* s = Find(sym::kRvaGetTintColor);
-    return (s && CheckSymbol(*s)) ? 1 : 0;
-  }();
-  if (!ok || !PlausiblePtr(area)) return 0xFFFFFFFFu;
-  const int pt[2] = {x, y};
-  using TintFn = uint32_t(__fastcall*)(uint64_t, const int*, uint8_t);
-  return reinterpret_cast<TintFn>(Va(sym::kRvaGetTintColor))(area, pt, 0) & 0xFFFFFFu;
-}
+uint32_t AreaTintColor(uint64_t area, int x, int y) { return TintReady(area, &x, &y) ? TintAt(area, x, y) : 0xFFFFFFFFu; }
 
 bool AreaGlobalLight(uint64_t area, GlobalLight* out) {
   if (!PlausiblePtr(area)) return false;

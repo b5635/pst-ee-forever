@@ -3,7 +3,9 @@
 
 #include <cstdio>
 
+#include "core/config.h"
 #include "core/ini.h"
+#include "core/live_options.h"
 #include "core/log.h"
 #include "engine/frame.h"
 #include "engine/key_scroll.h"
@@ -134,32 +136,40 @@ int __cdecl LuaFaces(engine::LuaState* L) {
   return 7;
 }
 
-}  // namespace
+// Each of the three switches puts its hooks in the first time it is on (at the start or from the options panel).
+bool Faces(bool on) {
+  if (on && !engine::InstallFaceTween()) return false;
+  static bool probe = false;
+  if (on && !probe) probe = true, dev::AddLuaFunction("PSTF_FaceTween", &LuaFaces);
+  engine::SetFaceTweenOn(on);
+  return true;
+}
 
-void InstallSmooth(const IniMap& ini) {
-  if (!IniBool(ini, "smooth.portraits", false)) {
-    Log("smooth: portrait in-between frames disabled in ini");
-  } else if (engine::InstallFaceTween()) {
-    dev::AddLuaFunction("PSTF_FaceTween", &LuaFaces);
-    Log("smooth: HD portrait faces are drawn with their in-between frames");
-  }
-  // Keyboard camera: independent of the interpolation.
-  if (!IniBool(ini, "smooth.key_scroll", false)) {
-    Log("key scroll: disabled in ini (the engine's keyboard scrolling)");
-  } else if (engine::InstallKeyScroll(IniBool(ini, "smooth.edge_scroll", false))) {
+bool Keys(bool on, bool edge) {
+  static bool in = false;
+  if (on && !in) {
+    if (!engine::InstallKeyScroll(edge)) return false;
+    in = true;
     dev::AddLuaFunction("PSTF_KeyScroll", &LuaKeyScroll);
   }
-  if (!IniBool(ini, "smooth.interpolation", false)) {
-    Log("smooth: interpolation disabled in ini");
-    return;
+  if (in) engine::InstallKeyScroll(edge), engine::SetKeyScrollOn(on);
+  return true;
+}
+
+// frame_rate: 0 = the display's refresh rate; otherwise a fixed rate (the adapter keeps it >= the tick rate).
+uint32_t Rate(int fps) { return static_cast<uint32_t>(fps < 0 ? 0 : fps > 240 ? 240 : fps); }
+
+bool Interpolation(bool on, const IniMap& ini) {
+  if (!on) {
+    engine::StopFrameInterpolation();
+    return true;
   }
-  // 0 = the display's refresh rate; otherwise a fixed rate (the adapter keeps it >= the tick rate).
-  int fps = IniInt(ini, "smooth.frame_rate", 0);
-  if (fps < 0) fps = 0;
-  if (fps > 240) fps = 240;
-  if (!engine::InstallFrameInterpolation(static_cast<uint32_t>(fps), IniBool(ini, "smooth.lock_camera", true),
+  if (!engine::InstallFrameInterpolation(Rate(IniInt(ini, "smooth.frame_rate", 0)), IniBool(ini, "smooth.lock_camera", true),
                                          IniBool(ini, "smooth.screen_effects", false)))
-    return;
+    return false;
+  static bool probes = false;
+  if (probes) return true;
+  probes = true;
   dev::AddLuaFunction("PSTF_ScreenFx", &LuaScreenFx);
   dev::AddLuaFunction("PSTF_SmoothState", &LuaState);
   dev::AddLuaFunction("PSTF_SmoothFrames", &LuaFrames);
@@ -171,6 +181,36 @@ void InstallSmooth(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SmoothLockFrames", &LuaLockFrames);
   dev::AddLuaFunction("PSTF_LockCamera", &LuaLock);
   dev::AddLuaFunction("PSTF_SmoothShown", &LuaShown);
+  return true;
+}
+
+void LiveSmooth(std::string_view id, int v) {
+  const bool on = v != 0;
+  bool ok = true;
+  if (id == "smooth.interpolation") ok = Interpolation(on, ConfigOnDisk());
+  else if (id == "smooth.portraits") ok = Faces(on);
+  else if (id == "smooth.key_scroll") ok = Keys(on, IniBool(ConfigOnDisk(), "smooth.edge_scroll", false));
+  else if (id == "smooth.edge_scroll") ok = Keys(IniBool(ConfigOnDisk(), "smooth.key_scroll", false), on);
+  else if (!engine::InterpActive()) return;  // read from the ini when the interpolation is switched on
+  else if (id == "smooth.frame_rate") engine::SetFrameRate(Rate(v));
+  else if (id == "smooth.lock_camera") engine::SetLockFollow(on);
+  else if (id == "smooth.screen_effects") engine::SetScreenFxOn(on);
+  if (!ok) LiveFailed();
+}
+
+}  // namespace
+
+void InstallSmooth(const IniMap& ini) {
+  if (!IniBool(ini, "smooth.portraits", false)) Log("smooth: portrait in-between frames disabled in ini");
+  else if (Faces(true)) Log("smooth: HD portrait faces are drawn with their in-between frames");
+  // Keyboard camera: independent of the interpolation.
+  if (!IniBool(ini, "smooth.key_scroll", false)) Log("key scroll: disabled in ini (the engine's keyboard scrolling)");
+  else Keys(true, IniBool(ini, "smooth.edge_scroll", false));
+  if (!IniBool(ini, "smooth.interpolation", false)) Log("smooth: interpolation disabled in ini");
+  else Interpolation(true, ini);
+  for (const char* id : {"smooth.interpolation", "smooth.frame_rate", "smooth.lock_camera", "smooth.screen_effects", "smooth.key_scroll",
+                         "smooth.edge_scroll", "smooth.portraits"})
+    RegisterLive(id, &LiveSmooth);
 }
 
 }  // namespace pstf::smooth

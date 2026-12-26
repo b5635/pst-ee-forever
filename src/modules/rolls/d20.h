@@ -45,6 +45,11 @@ struct RollTiming {
   static constexpr uint32_t kLand = 1850, kNatural = 2000, kBonusLit = 3000, kBonusFly = 3400, kTotal = 4300,
                             kBonusFade = 5000, kPopOk = 5250, kPopFail = 5100, kBannerOk = 6250,
                             kBannerFail = 7000, kContinueAfter = 400, kPop = 360;
+  // A click during the roll skips to the result: check_success_skipped.wav is check_success.wav from 5.373 s on,
+  // check_failed_skipped.wav is check_failed.wav from 5.672 s on (cross-correlated), so the panel's clock goes there
+  // and every later cue still meets its sound. Not in the first kSkipFrom ms (the second click of a double click on
+  // Roll Dice), nor once the result hit has played.
+  static constexpr uint32_t kSkipOk = 5373, kSkipFail = 5672, kSkipFrom = 300;
   static uint32_t Pop(bool ok) { return ok ? kPopOk : kPopFail; }
   static uint32_t Banner(bool ok) { return ok ? kBannerOk : kBannerFail; }
   static uint32_t Continue(bool ok) { return Banner(ok) + kContinueAfter; }

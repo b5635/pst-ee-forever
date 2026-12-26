@@ -71,9 +71,14 @@ There are probably some broken stuff as I have barely tested but please make an 
 ### Dialogue dice rolls
 
 In vanilla, a reply that needs 13 Strength simply doesn't show up if you have 12. With Planescape Torment Forever
-those replies are listed, obscured, and clicking one opens a roll: **d20 + your ability modifier vs a
+those replies are listed, greyed out, and clicking one opens a roll: **d20 + your ability modifier vs a
 difficulty class**. Natural 20s and natural 1s count. Win, and the reply opens up for that conversation.
 The die is a real 3D d20 that tumbles, lands and shows the total.
+
+Don't want to roll? Turn the rolls off and those replies still show up greyed out, just not clickable. A second
+option (`[dialogue] show_locked=0`) hides them again, as in the original game. If you'd rather not read what you're missing, `show_text=0` turns the
+words into dots. When the game has the same reply for a low and a high ability, you see it once; `one_per_stat=0`
+lists both.
 
 <p align="center"><img src="docs/media/dialogue_roll.gif" alt="The Strength check panel: the 3D d20 tumbles, lands on 15, the bonus is added and SUCCESS opens the hidden reply" width="420"></p>
 
@@ -307,6 +312,8 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
   preview is its idea, and so are the darkened surroundings, the glowing rim and marking who gets hit.
 - [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle (MIT). The multiplayer test's menus, lobby
   screens and crash fixes come from it.
+- [OpenAL Soft](https://github.com/kcat/openal-soft) by Chris Robinson (LGPL), the sound library that plays the game on surround
+  speakers and headphones. We ship it unchanged in `pst_forever\openal`.
 - [IE AutoSpriter](https://github.com/Incrementis/IE-AutoSpriter-) by Incrementis, the Blender add-on that renders the
   character maker's hero sprites.
 - Fire, explosion and smoke in the hit effects: [Unity Labs' free VFX flipbooks](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks)

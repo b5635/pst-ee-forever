@@ -27,7 +27,11 @@ struct ScreenFxStats {
   ScreenFxRun shake, fade;
 };
 ScreenFxStats ScreenFxState();
-void SetScreenFxOn(bool on);
+void SetScreenFxOn(bool on);     // puts its hooks in the first time it is switched on
+// The options panel, while the game runs. Stop: every hook passes straight through; InstallFrameInterpolation starts it again.
+void StopFrameInterpolation();
+void SetFrameRate(uint32_t frame_fps);  // 0 = the display's
+void SetLockFollow(bool on);            // the lock camera follows the shown position (hooks as above)
 
 // Where a creature is SHOWN on this frame: its interpolated draw position while interpolation is on, the
 // engine's integer position when it is off. Game thread only; reads nothing but this creature.

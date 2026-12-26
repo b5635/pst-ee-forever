@@ -130,6 +130,8 @@ int __cdecl FloaterOwners(LuaState* L) {
   return Ret(L, "PSTF_FloaterOwners", static_cast<double>(engine::FloaterOwnersSkipped()));
 }
 
+LuaState* g_lua = nullptr;  // the engine's state, once it runs
+
 int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
   struct {
     const char* name;
@@ -141,6 +143,7 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
                    {"PSTF_Screen", Screen},           {"PSTF_Patches", Patches},
                    {"PSTF_Mem", Mem},                 {"PSTF_Note", Note},
                    {"PSTF_FloaterOwners", FloaterOwners}};
+  g_lua = L;
   for (const auto& f : fns) engine::LuaRegister(L, f.name, f.fn);
   for (const auto& f : Extra()) engine::LuaRegister(L, f.first, f.second);
   Log("dev: %zu PSTF_* Lua functions registered (round length %u, engine mode %d)",
@@ -150,7 +153,10 @@ int __fastcall LuaAutoLoad(LuaState* L, const char* file, const char* mode) {
 
 }  // namespace
 
-void AddLuaFunction(const char* name, engine::LuaCFn fn) { Extra().emplace_back(name, fn); }
+void AddLuaFunction(const char* name, engine::LuaCFn fn) {
+  Extra().emplace_back(name, fn);
+  if (g_lua) engine::LuaRegister(g_lua, name, fn);  // a module switched on while the game runs
+}
 
 bool InstallLuaBridge() {
   if (!engine::LuaApiAvailable() || !engine::WorldApiAvailable()) {

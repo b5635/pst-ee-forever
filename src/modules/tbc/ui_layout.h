@@ -8,7 +8,7 @@
 //   - the portrait groups move, unchanged, into a menu of their own, PSTF_PORTRAITS, laid out as a
 //     column on the left edge of the screen (named items, placed by Lua; 9 slots with the big
 //     party: slots 6 to 8 are copies of slot 5's group, renumbered);
-//   - the four select buttons are gone (the hotbar shows all of it at once);
+//   - the four select buttons are gone (the hotbar shows all of it at once), with what another mod put there (ExtraBarLists);
 //   - the Talk button (TACTBUTT sequence 4) stays, but is hidden while a non-party creature has its
 //     turn, like the hotbar (Lua pstfTalkShown, hud.cpp);
 //   - the hotbar (menu PSTF_BAR) opens with the bar and sits where the portraits were.
@@ -78,11 +78,71 @@ inline bool TalkButton(const std::string& item) {
   return Has(item, "\"TACTBUTT\"") && (Has(item, "sequence 4\n") || Has(item, "sequence 4\r"));
 }
 
+// One of the buttons that open a list: the engine's four, or another mod's in their place (Blizzard in Baator cuts the abilities
+// button in two halves with art of its own; the second opens list 106).
 inline bool SelectButton(const std::string& item) {
+  if (Has(item, "showContextMenu(")) return true;
   if (!Has(item, "\"TACTBUTT\"")) return false;
   for (int q = 0; q < 4; ++q)
     if (Has(item, "sequence " + std::to_string(q) + "\n") || Has(item, "sequence " + std::to_string(q) + "\r")) return true;
   return false;
+}
+
+// The lists another mod's buttons on the bottom bar open by number, showContextMenu(106): the engine's own bar has no button for
+// them (106 = innate spells), so the hotbar must show them too. As Lua, "" = none.
+inline std::string ExtraBarLists(const std::string& ui) {
+  std::string list;
+  const std::string call = "showContextMenu(";
+  for (const auto& it : MenuItems(ui, "WORLD_ACTIONBAR_LEFT")) {
+    const std::string text = ui.substr(it.begin, it.end - it.begin);
+    for (size_t at = text.find(call); at != std::string::npos; at = text.find(call, at + 1)) {
+      const size_t from = at + call.size(), to = text.find_first_not_of("0123456789", from);
+      if (to == std::string::npos || to == from || to - from > 4 || text[to] != ')') continue;
+      const std::string n = text.substr(from, to - from);
+      if (!Has("," + list, "," + n + ",")) list += n + ",";
+    }
+  }
+  return list.empty() ? list : "\n`\npstfBarExtra = {" + list + "}\n`\n";
+}
+
+// The four numbers of an item's `area` line.
+inline bool ItemArea(const std::string& item, int a[4]) {
+  const size_t at = item.find("area ");
+  if (at == std::string::npos) return false;
+  const char* p = item.c_str() + at + 5;
+  for (int i = 0; i < 4; ++i) {
+    char* end = nullptr;
+    a[i] = static_cast<int>(std::strtol(p, &end, 10));
+    if (end == p) return false;
+    p = end;
+  }
+  return true;
+}
+
+// Where the level-up icon goes inside a portrait group (85 x 85, portrait at 6,4 74 x 58, health bar at 4,64): the spot UI.MENU
+// gives it (69, 67 in the game's; Argent77's Level-Up Icon Tweaks moves it to 69, 5), or the portrait's top right corner with
+// [menu] level_up_corner (PSTF_LVLTOP, modules/menu/level_icon.h). As a Lua chunk, for every layout of the bar.
+inline std::string LevelSpotLua(const std::string& ui) {
+  int spot[4] = {69, 67, 10, 10}, bg[4], lvl[4];
+  bool have_bg = false, have_lvl = false;
+  for (const auto& it : MenuItems(ui, "WORLD_ACTIONBAR_LEFT")) {
+    const std::string text = ui.substr(it.begin, it.end - it.begin);
+    int slot = -1;
+    const int part = PortraitPart(text, &slot);
+    if (slot != 0) continue;
+    if (part == 0) have_bg = ItemArea(text, bg);
+    if (part == 3) have_lvl = ItemArea(text, lvl);
+  }
+  if (have_bg && have_lvl) {
+    const int s[4] = {lvl[0] - bg[0], lvl[1] - bg[1], lvl[2], lvl[3]};
+    // outside its own group: not a spot we could scale
+    if (s[0] >= 0 && s[1] >= 0 && s[2] > 0 && s[3] > 0 && s[0] + s[2] <= 85 && s[1] + s[3] <= 85)
+      for (int i = 0; i < 4; ++i) spot[i] = s[i];
+  }
+  std::string at;
+  for (int v : spot) at += (at.empty() ? "" : ", ") + std::to_string(v);
+  return "\npstfLvlAt = {" + at + "}\nfunction pstfLvlSpot()\n\tif PSTF_LVLTOP == 1 then return 69, 5, 10, 10 end\n"
+         "\treturn pstfLvlAt[1], pstfLvlAt[2], pstfLvlAt[3], pstfLvlAt[4]\nend\n";
 }
 
 // Lua placing the portrait column: left edge, top to bottom, vertically centred above the bottom bar (85 px), shrunk to fit
@@ -92,7 +152,7 @@ inline bool SelectButton(const std::string& item) {
 // pstfPortRect(p) -> x, y, size: where the status icons go.
 inline const char* kPortraitLua = R"LUA(
 pstfBg3Ok = true
-pstfPortParts = {{'Bg', 0, 0, 85, 85}, {'Pic', 6, 4, 74, 58}, {'Hp', 4, 64, 78, 16}, {'Lvl', 69, 67, 10, 10}}
+pstfPortParts = {{'Bg', 0, 0, 85, 85}, {'Pic', 6, 4, 74, 58}, {'Hp', 4, 64, 78, 16}, {'Lvl', pstfLvlSpot()}}
 pstfPortKey = ''
 function pstfPortPlaces()
 	local n = PSTF_PARTY_MAX or 6
@@ -113,9 +173,10 @@ function pstfPortRect(p)
 end
 function pstfPortLayout()
 	local sw, sh = Infinity_GetScreenSize()
-	local key = sw .. ' ' .. sh .. ' ' .. pstfPortPlaces()
+	local key = sw .. ' ' .. sh .. ' ' .. pstfPortPlaces() .. ' ' .. table.concat({pstfLvlSpot()}, ',')
 	if key == pstfPortKey then return false end
 	pstfPortKey = key
+	pstfPortParts[4] = {'Lvl', pstfLvlSpot()}
 	for n = 0, (PSTF_PARTY_MAX or 6) - 1 do
 		local x, y, g = pstfPortRect(n)
 		local s = g / 85
@@ -202,7 +263,7 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
       talk = it;
     }
   }
-  if (parts != 24 || selects != 4) {
+  if (parts != 24 || selects < 4) {
     if (why) *why = "bottom bar not as expected (" + std::to_string(parts) + " portrait items, " + std::to_string(selects) + " select buttons)";
     return ui;
   }
@@ -240,7 +301,7 @@ inline std::string Bg3Layout(const std::string& ui, std::string* why = nullptr, 
   // the portrait column and the hotbar go (back) on top of the bar whenever it opens (pstfHudGuard)
   const std::string open_new = "onOpen \"horribleTimeFrameOffset = 0 if pstfHudRaise then pstfHudRaise() end\"";
   out.replace(out.find(open_old), open_old.size(), open_new);
-  out += "\n`" + std::string(kPortraitLua) + "`\nmenu\n{\n\tname 'PSTF_PORTRAITS'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n"
+  out += "\n`" + LevelSpotLua(ui) + kPortraitLua + "`\nmenu\n{\n\tname 'PSTF_PORTRAITS'\n\talign left top\n\tignoreEsc\n\tignoreFocus 1\n"
          "\tlabel\n\t{\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfPortLayout()\"\n\t}\n" + moved + "}\n";
   if (why) why->clear();
   return out;
@@ -282,7 +343,8 @@ function pstfBarSlot(p)
 end
 function pstfBarFit()
 	local small, d = pstfBarIsSmall(), pstfBarShift()
-	local key = small and d * 16 + pstfBarPlaces() or -1
+	local lx, ly, lw, lh = pstfLvlSpot()
+	local key = (small and d * 16 + pstfBarPlaces() or -1) .. ' ' .. lx .. ' ' .. ly
 	if key == pstfBarKey then return false end
 	pstfBarKey = key
 	for n, o in pairs(pstfBarOrig) do
@@ -292,7 +354,10 @@ function pstfBarFit()
 		(PSTF_MoveItem or Infinity_SetArea)('pstfClassic' .. n, x, o[2], o[3], o[4])
 	end
 	if not small then
-		for p = 0, 5 do Infinity_SetArea('pstfClassicBg' .. p, 338 + p * 85, 0, 85, 85) end
+		for p = 0, 5 do
+			Infinity_SetArea('pstfClassicBg' .. p, 338 + p * 85, 0, 85, 85)
+			Infinity_SetArea('pstfClassicLvl' .. p, 338 + p * 85 + lx, ly, lw, lh)
+		end
 		return false
 	end
 	Infinity_SetArea('pstfClassicBackL', -d, 0, 111, 85)
@@ -312,25 +377,15 @@ function pstfBarFit()
 		Infinity_SetArea('pstfClassicBg' .. p, x + math.floor((g - s) / 2 + 0.5), math.max(0, y - math.floor(4 * s / 85 + 0.5)), s, s)
 		Infinity_SetArea('pstfClassicPic' .. p, x + math.floor((g - w) / 2 + 0.5), y, w, h)
 		Infinity_SetArea('pstfClassicHp' .. p, hx, hy, hw, 16)
-		Infinity_SetArea('pstfClassicLvl' .. p, hx + hw - 13, hy + 3, 10, 10)
+		if ly + lh <= 62 then  -- on the portrait: the same distance from its right and top edge
+			Infinity_SetArea('pstfClassicLvl' .. p, x + math.floor((g - w) / 2 + 0.5) + w - (80 - lx), y + ly - 4, lw, lh)
+		else
+			Infinity_SetArea('pstfClassicLvl' .. p, hx + hw - (82 - lx), hy + ly - 64, lw, lh)
+		end
 	end
 	return false
 end
 )LUA";
-
-// The four numbers of an item's `area` line.
-inline bool ItemArea(const std::string& item, int a[4]) {
-  const size_t at = item.find("area ");
-  if (at == std::string::npos) return false;
-  const char* p = item.c_str() + at + 5;
-  for (int i = 0; i < 4; ++i) {
-    char* end = nullptr;
-    a[i] = static_cast<int>(std::strtol(p, &end, 10));
-    if (end == p) return false;
-    p = end;
-  }
-  return true;
-}
 
 // UI.MENU whose bottom bar has 9 portrait groups, or `ui` itself (and *why set) when the bar is not the engine's: the BG3
 // layout has taken its portraits out already (and has 9 of them), or a mod changed it.
@@ -389,7 +444,7 @@ inline std::string ClassicBarBig(const std::string& ui, std::string* why = nullp
       more += "\n" + (part == 0 ? socket(PortraitForSlot(slot5[part], s), s)
                                 : named(PortraitForSlot(slot5[part], s), std::string(kPart[part]) + std::to_string(s), OnlyIfFilled(part, s)));
   out.insert(last, more);
-  out += "\n`\npstfBarOrig = {" + orig + "}" + kClassicLua + "`\n";
+  out += "\n`\npstfBarOrig = {" + orig + "}" + LevelSpotLua(ui) + kClassicLua + "`\n";
   if (why) why->clear();
   return out;
 }

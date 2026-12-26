@@ -36,8 +36,8 @@ COMPARE = {
     # Ignus at night throws the party's shadows away from his fire (tests/ingame/lighting_ignus_shadows.lua, full size)
     "point_shadows": (SHOTS / "ignus_shadows_off.bmp", SHOTS / "ignus_shadows_on.bmp", (190, 215, 830, 575)),
     "bloom": (SHOTS / "ab_bloom_040_off.bmp", SHOTS / "ab_bloom_040_on.bmp", (150, 400, 790, 760)),
-    "ground_fog": (SHOTS / "ab_ground_fog_160_off.bmp", SHOTS / "ab_ground_fog_160_on.bmp", (110, 10, 1350, 707)),
-    "haze": (SHOTS / "ab_haze_160_off.bmp", SHOTS / "ab_haze_160_on.bmp", (110, 10, 1350, 707)),
+    "ground_fog": (SHOTS / "cfgair_fog_1_off.bmp", SHOTS / "cfgair_fog_1_fog.bmp", (1232, 384, 2512, 1104)),
+    "haze": (SHOTS / "cfgair_haze_1_off.bmp", SHOTS / "cfgair_haze_1_haze.bmp", (1040, 0, 2320, 720)),
     "rain": (SHOTS / "ab_rain_160_off.bmp", SHOTS / "ab_rain_160_on.bmp", (760, 330, 1960, 1005)),
     "hd_portraits": ("portraits:before", "portraits:after", None),
 }

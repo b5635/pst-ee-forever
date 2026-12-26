@@ -17,6 +17,8 @@ constexpr size_t kImpResRef = 0x10;
 // CSoundImp OpenAL source id at +0x68, set by Play: win CSoundImp::Stop 140495AE0 "mov ecx,[rbx+68h]; ... call
 // cs:__imp_alSourceStop" (lin 66B490 L19 `alSourceStop()` with this+26 dwords as the test).
 constexpr size_t kImpSource = 0x68;
+constexpr size_t kImpPlaced = 0x20;  // 1 = it has a place in the area (win CSoundImp::Play 140494F38 "mov dword ptr [rdi+20h],1")
+constexpr size_t kImpRange = 0x30;   // how far it is heard, world px (win 140494F89)
 constexpr size_t kImpBuffer = 0x6C;  // win CSoundImp::ExclusivePlay 140494765 "lea rdx,[rdi+6Ch]; call alGenBuffers"
 
 
@@ -36,6 +38,9 @@ const Al& AlApi();
 int AlGet(uint32_t source, int what);
 // Our source still plays our buffer (the mixer reuses sources: the buffer tells ours apart).
 bool SourcePlaysOurs(const SoundHandle& h);
+
+// Called for every sound the mixer starts, source and buffer made, right before it plays (AddSoundDetour).
+void SetSoundStart(void (*fn)(uint64_t imp));
 
 void* Mixer();  // CSoundMixer*, null before the engine made it
 

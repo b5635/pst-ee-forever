@@ -12,6 +12,7 @@
 #include "engine/sprites.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/menu/bio_picture.h"
+#include "modules/menu/level_icon.h"
 #include "modules/menu/reveal_menu.h"
 #include "platform/files.h"
 #include "platform/platform.h"
@@ -65,10 +66,21 @@ void BioTick(uint64_t) {
 
 void LiveBioPicture(std::string_view, int v) { engine::LuaDoString(v ? "PSTF_BIOPIC = 1" : "PSTF_BIOPIC = 0"); }
 
+std::string LevelIconTransform(const std::string& ui) {
+  bool ok = false;
+  std::string why;
+  std::string out = AddLevelIcon(ui, &ok, &why);
+  Log("menu: level-up icon %s: %s", ok ? "can go in the portrait's corner" : "stays where it is", why.c_str());
+  return out;
+}
+
+void LiveLevelIcon(std::string_view, int v) { engine::LuaDoString(v ? "PSTF_LVLTOP = 1" : "PSTF_LVLTOP = 0"); }
+
 }  // namespace
 
 void InstallRevealButton(const IniMap& ini) {
-  if (!IniBool(ini, "menu.reveal_button", false)) {
+  const bool on = IniBool(ini, "menu.reveal_button", false);
+  if (!on && !IniBool(ini, "menu.ingame_options", false)) {  // with the options panel it is made ready, hidden
     Log("menu: Reveal details button disabled in ini");
     return;
   }
@@ -76,13 +88,14 @@ void InstallRevealButton(const IniMap& ini) {
     Log("menu: Lua/menu functions differ from the manifest; no Reveal details button");
     return;
   }
-  engine::AddMenuText(RevealMenu(true));
+  engine::AddMenuText(RevealMenu(on));
   engine::AddMenuTransform(&RevealTransform);
   RegisterLive("menu.reveal_button", &LiveReveal);
 }
 
 void InstallBioPicture(const IniMap& ini) {
-  if (!IniBool(ini, "menu.bio_picture", false)) {
+  const bool on = IniBool(ini, "menu.bio_picture", false);
+  if (!on && !IniBool(ini, "menu.ingame_options", false)) {  // with the options panel it is made ready, hidden
     Log("menu: biography picture disabled in ini");
     return;
   }
@@ -93,9 +106,24 @@ void InstallBioPicture(const IniMap& ini) {
   if (!engine::HudAvailable()) Log("menu: biography picture: sprite reads differ from the manifest; pictures found by name only");
   dev::AddLuaFunction("PSTF_SpriteBestiary", &LuaSpriteBestiary);
   if (!AddTickHandler(&BioTick, "bio picture")) return;
-  engine::AddMenuText(BioPictureMenu(true));
+  engine::AddMenuText(BioPictureMenu(on));
   RegisterLive("menu.bio_picture", &LiveBioPicture);
-  Log("menu: biography picture on (the member's bestiary picture beside the Biography window)");
+  Log("menu: biography picture %s (the member's bestiary picture beside the Biography window)", on ? "on" : "off");
+}
+
+void InstallLevelIcon(const IniMap& ini) {
+  const bool on = IniBool(ini, "menu.level_up_corner", false);
+  if (!on && !IniBool(ini, "menu.ingame_options", false)) {  // with the options panel it is made ready, switched off
+    Log("menu: level-up icon in the portrait's corner disabled in ini");
+    return;
+  }
+  if (!engine::LuaApiAvailable() || !engine::InstallMenuHook()) {
+    Log("menu: Lua/menu functions differ from the manifest; the level-up icon stays where it is");
+    return;
+  }
+  engine::AddMenuText(LevelIconLua(on));
+  engine::AddMenuTransform(&LevelIconTransform);
+  RegisterLive("menu.level_up_corner", &LiveLevelIcon);
 }
 
 }  // namespace pstf::menu

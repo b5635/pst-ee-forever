@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Windows and lanterns that shine at night (tools/night_glow.py AREA writes glow.bin from these rows and the area's art; how: there).
+# WED  r g b  strength  dark (pixels below this shine; negative: panes above it)  hot spot x y  reach  outline x,y ..  (area px)
+# No rows at present: only torches and fires burn at night (data/nightlamps.tsv).

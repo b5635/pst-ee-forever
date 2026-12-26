@@ -55,12 +55,18 @@ def table_rows(path: str) -> tuple[dict[int, str], dict[int, str]]:
   return anim, armor
 
 
+def section_of(anim_id: int) -> int:
+  """core/engine_names.h AnimSection: 0xF024 is [36], 0xF22E is [558]."""
+  return anim_id - 0xF000 if 0xF000 <= anim_id <= 0xFFFF else anim_id
+
+
 def material_of(anim_id: int, anim: dict[int, str], armor: dict[int, str], armor_of: dict[int, int]) -> str:
-  """gore_logic.cpp MaterialTable::Of: the exact id first, then its low byte."""
-  for i in (anim_id, anim_id & 0xFF):
+  """gore_logic.cpp MaterialTable::Of: the id itself, else its RESDATA section."""
+  section = section_of(anim_id)
+  for i in (anim_id, section):
     if i in anim:
       return anim[i]
-  a = armor_of.get(anim_id, armor_of.get(anim_id & 0xFF))
+  a = armor_of.get(anim_id, armor_of.get(section))
   return "FLESH" if a is None else armor.get(a) or MATERIALS.get(a, "FLESH")
 
 
@@ -76,7 +82,7 @@ def audit(rows: list[tuple[int, int, str]], want: str) -> None:
       by[c["anim"]].append(c)
   for a, v in sorted(by.items(), key=lambda kv: (kv[0] & 0xFF, kv[0])):
     top = lambda key, n: ", ".join(f"{k} {c}" for k, c in collections.Counter(map(key, v)).most_common(n))
-    line = (f"{a:5X} {a & 0xFF:3d} {material_of(a, anim, armor, armor_of):12s} [{sect.get(a, sect.get(a & 0xFF, '?'))}] "
+    line = (f"{a:5X} {a & 0xFF:3d} {material_of(a, anim, armor, armor_of):12s} [{sect.get(a, sect.get(section_of(a), '?'))}] "
             f"race {top(lambda c: races.get(c['race'], c['race']), 4)} | {top(lambda c: c['name'] or c['res'], 6)} | {v[0]['res']}")
     if re.search(want, line, re.I):
       print(line)

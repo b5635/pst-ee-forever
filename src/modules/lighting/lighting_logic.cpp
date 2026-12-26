@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SPDX-FileCopyrightText: 2026 Contributors to the GemRB project <https://gemrb.org>
 #include "modules/lighting/lighting_logic.h"
+#include "core/engine_names.h"
 
 #include <algorithm>
 #include <cctype>
@@ -128,6 +129,7 @@ std::vector<float> HeightFloats(const SceneMap& m) {
 float Luma(const Rgb& c) { return 0.299f * c.r + 0.587f * c.g + 0.114f * c.b; }
 
 Rgb Ambient(uint16_t type, float strength, const AreaScene* scene, bool use_key) {
+  if (scene && !scene->known) return {1, 1, 1};  // no lamps of ours to give back what the dimming takes
   float amb = (type & 0x20) ? 0.66f : (type & 0x01) ? 0.86f : 0.76f;  // dungeon / outdoor / other
   strength = std::max(0.0f, std::min(2.0f, strength));
   amb = 1.0f - (1.0f - amb) * strength;
@@ -163,6 +165,8 @@ Rgb TimeOfDayAmbient(const Rgb& day, float n, const DayNight& d) {
   a.b += (l * 0.62f - a.b) * warm;
   return a;
 }
+
+float NightLamp(const BakedLight& l, float n) { return l.night ? Clamp01(n) : 1.0f; }
 
 float NightLightGain(float n, const DayNight& d) {
   return 1.0f + (d.night_light - 1.0f) * std::max(0.0f, std::min(1.0f, n));
@@ -504,7 +508,7 @@ const HandLight* FindCreatureLight(const std::vector<HandLight>& t, int anim) {
   for (const HandLight& h : t)
     if (h.anim == anim) return &h;
   for (const HandLight& h : t)
-    if (h.anim >= 0 && h.anim == (anim & 0xFF)) return &h;
+    if (h.anim >= 0 && h.anim == AnimSection(anim)) return &h;
   return nullptr;
 }
 
@@ -663,6 +667,8 @@ std::vector<AreaLight> ParseAreaLights(const std::string& text) {
     l.b = Clamp01(l.b);
     l.strength = Clamp01(l.strength);
     l.casts_shadow = casts != 0;
+    std::string when;
+    l.night = (in >> when) && when == "night";
     out.push_back(a);
   }
   return out;
@@ -678,6 +684,56 @@ size_t AddAreaLights(const std::vector<AreaLight>& table, const std::string& wed
       ++n;
     }
   return n;
+}
+
+std::vector<LampProp> ParseLampProps(const std::string& text) {
+  std::vector<LampProp> out;
+  std::istringstream stream(text);
+  std::string line;
+  while (std::getline(stream, line)) {
+    const size_t hash = line.find('#');
+    if (hash != std::string::npos) line.resize(hash);
+    std::istringstream in(line);
+    LampProp p;
+    std::string kind;
+    BakedLight& l = p.light;
+    if (!(in >> p.wed >> kind >> p.x >> p.y >> p.z >> p.scale >> l.radius >> l.strength)) continue;
+    if (kind != "torch" && kind != "fire") continue;
+    float lift = 0;  // optional
+    if (!(in >> lift)) lift = 0;
+    lift = std::min(std::max(lift, 0.0f), 200.0f);
+    if (p.z < 0 || p.scale <= 0 || p.scale > 4) continue;
+    for (char& c : p.wed) c = char(std::toupper(static_cast<unsigned char>(c)));
+    p.post = kind == "torch";
+    l.x = p.x;
+    l.y = p.y + 8 + lift;  // in front of what it stands at
+    l.z = p.z + 16 * p.scale + lift;  // forward and up = the same spot on the screen, but clear of its own bowl, which would shade the floor
+    l.radius = std::min(std::max(l.radius, 10.0f), 600.0f);
+    l.strength = Clamp01(l.strength);
+    l.r = 1.0f, l.g = 0.62f, l.b = 0.28f;
+    l.kind = Kind::Fire;
+    l.casts_shadow = true;
+    l.night = true;
+    out.push_back(p);
+  }
+  return out;
+}
+
+std::vector<LampProp> AddLampProps(const std::vector<LampProp>& table, const std::string& wed, std::vector<BakedLight>* lights) {
+  std::string up(wed);
+  for (char& c : up) c = char(std::toupper(static_cast<unsigned char>(c)));
+  std::vector<LampProp> out;
+  for (const LampProp& p : table)
+    if (up == p.wed) {
+      out.push_back(p);
+      lights->push_back(p.light);
+    }
+  return out;
+}
+
+int LampFrame(size_t i, double t_ms, int frames) {
+  if (frames <= 0) return 0;
+  return int((static_cast<long long>(t_ms / 50.0) + static_cast<long long>(i) * 11) % frames);
 }
 
 std::vector<AnimLightRow> ParseAnimLights(const std::string& text) {

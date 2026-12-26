@@ -2,6 +2,8 @@
 -- The hotbar's keys (Hive save 000000126, party AI off). Every row used to name its keys from F1 again and no F-key did
 -- anything in the BG3 layout; the engine's own item popup was overwritten with the abilities row by our bar's refresh.
 --   1. no key is named twice on a page, and button k says F<k> (Ctrl+F<k-12> from the 13th on), out of a fight;
+--      the button's corner shows the same key, short (F<k>, C-F<k-12>; [tbc] bar_keys), and none with the switch off;
+--      picture logs\bar_keys.bmp with -Env PSTF_CMD_DIR = any empty folder;
 --   2. out of a fight Ctrl+F7.. (quick items, real key events; Ctrl itself is faked, an injected one is not seen) heals;
 --   3. the engine's popup (its Items hotkey) still shows the items 90 ticks later, and F1 in it uses the first one;
 --   4. in a fight, on a party member's turn, the key of a healing charm uses it and takes the turn's action.
@@ -40,8 +42,15 @@ local function labels()
 			if k <= 24 and key ~= want then return fail('button ' .. k .. ' says "' .. t .. '", want ' .. want) end
 			if key and seen[key] then return fail(key .. ' is named twice: ' .. seen[key] .. ' and ' .. t) end
 			if key then seen[key] = t end
+			local tag = k > 12 and pstfTx('key.ctrl_short', 'F' .. (k - 12)) or 'F' .. k
+			if not pstfBarKeyTagOn(k) or pstfBarKeyTag(k) ~= tag then return fail('button ' .. k .. ' shows ' .. tostring(pstfBarKeyTagOn(k)) .. ' "' .. pstfBarKeyTag(k) .. '" in its corner, want ' .. tag) end
 		end
 	end
+	PSTF_OptSet('tbc.bar_keys', 0)
+	local off = pstfBarKeyTagOn(1)
+	PSTF_OptSet('tbc.bar_keys', 1)
+	if off or not pstfBarKeyTagOn(1) then return fail('the bar_keys switch does nothing') end
+	if PSTF_Shot then PSTF_Shot('pst_forever/logs/bar_keys.bmp', 1) end
 	say('labels ok, ' .. c .. ' buttons: ' .. tostring(pstfBarTip(1)) .. ' | ' .. tostring(pstfBarTip(math.min(c, 19))))
 	return true
 end

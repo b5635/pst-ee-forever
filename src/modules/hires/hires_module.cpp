@@ -210,12 +210,14 @@ void InstallHires(const IniMap& file) {
   dev::AddLuaFunction("PSTF_HiresPages", &LuaPages);
   dev::AddLuaFunction("PSTF_HiresState", &LuaState);
   IniMap ini = file;
+  bool live = true;
   // One run without any HD art: tools\launch.ps1 -NoHires.
   if (plat::EnvVar("PSTF_HIRES").rfind("0", 0) == 0) {
     for (const char* key : {"hires.areas", "hires.portraits", "hires.sprites", "hires.effects", "hires.animations"}) ini[key] = "0";
+    live = false;
     Log("hires: PSTF_HIRES=0, all HD art off for this run");
   }
-  InstallHiresSprites(ini);
+  InstallHiresSprites(ini, live);
   InstallPortraits(ini);
   if (!IniBool(ini, "hires.areas", false)) {
     Log("hires: HD areas disabled in ini");

@@ -472,8 +472,16 @@ function pstfBarCollect()
 	-- [tbc] bar_moves_only with the classic bottom bar: only the maneuvers; the engine's own bar has the
 	-- weapon, spell, item and ability buttons, so the rows are not read at all
 	local engineRows = not (pstfTbc.movesOnly and not pstfBg3)
-	for r, row in ipairs(pstfBarRows) do
-		local st = engineRows and const and const[row[2]]
+	local rows = {}
+	for r, row in ipairs(pstfBarRows) do rows[r] = {r, const and const[row[2]]} end
+	-- lists another mod's bar buttons open (ExtraBarLists, ui_layout.h): with the abilities, what is there already left out
+	for _, st in ipairs(pstfBarExtra or {}) do table.insert(rows, {4, st, true}) end
+	local function listed(icon, tip)
+		for _, b in ipairs(engineBar) do if b.row == 4 and b.icon == icon and b.tip == tip then return true end end
+		return false
+	end
+	for _, row in ipairs(rows) do
+		local r, st = row[1], engineRows and row[2]
 		if st then
 			ba:SetState(st)
 			-- the engine shows 10 of a list longer than 12 at a time (scroll arrows in slots 0 and 11): every
@@ -497,7 +505,7 @@ function pstfBarCollect()
 					if icon ~= '' and i >= sc[2] and i <= sc[3] then
 						local tip = actionBarTooltip and actionBarTooltip[i]
 						-- the engine's Guard button (weapons / abilities rows; a spell such as Protection from Evil is no Guard)
-						if not (pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) then
+						if not (pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) and not (row[3] and listed(icon, tip)) then
 							local w, h = iconSize(icon)
 							table.insert(engineBar, {row = r, state = st, slot = i, scroll = sc[1], icon = icon, on = on == '1', tip = tip, w = w, h = h})
 						end
@@ -528,6 +536,8 @@ function pstfBarCollect()
 	pstfBarHot = Infinity_GetINIValue('Game Options', 'Hotkeys On Tooltips', 1) ~= 0
 	pstfBarT = Infinity_GetClockTicks()
 end
+)LUA";
+const char* kLuaBar1 = R"LUA(
 -- Out of a fight (BG3 layout) the bar follows the selection: collected once a second, never while a
 -- spell, ability or item is being aimed (game state 0 = normal cursor) or off the world screen.
 function pstfBarTick()
@@ -626,6 +636,7 @@ local function iconArea(k, e, x, y, size)
 	local fw, fh = math.max(1, math.floor(w * s + 0.5)), math.max(1, math.floor(h * s + 0.5))
 	Infinity_SetArea('pstfBarBtn' .. k, x + math.floor((size - fw) / 2), y + math.floor((size - fh) / 2), fw, fh)
 	Infinity_SetArea('pstfBarHit' .. k, x, y, size, size)
+	Infinity_SetArea('pstfBarTag' .. k, x, y, 5 + 6 * #pstfBarKeyTag(k), 13)  -- its dark backing is as wide as the key's name
 end
 local function hide(name) Infinity_SetArea(name, -100, -100, 1, 1) end
 function pstfBarLayout(sw, sh)
@@ -730,7 +741,7 @@ function pstfBarLayout(sw, sh)
 		area('pstfModeText', mx, sh - 126, mw, 22)
 	end
 	for k = 1, PSTF_BAR do
-		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) end
+		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) hide('pstfBarTag' .. k) end
 	end
 end
 -- PSTF_BAR's own frame hook: out of a fight nobody else lays the bar out.
@@ -780,10 +791,20 @@ local function barKeySlot(f)
 	local alt, ctrl, shift = pstfBarMods()
 	return f + (ctrl == 1 and 12 or 0), alt == 1, shift == 1
 end
-function pstfBarKeyOn(f)
+local function keysOurs()
 	if not pstfBarOpen or not PSTF_KeyMods or e:GetActiveEngine() ~= e:GetEngineWorld() then return false end
 	-- the engine's popup and formations bar take these keys themselves
-	if Infinity_IsMenuOnStack('WORLD_CONTEXT_BAR') or Infinity_IsMenuOnStack('WORLD_FORMATION') then return false end
+	return not (Infinity_IsMenuOnStack('WORLD_CONTEXT_BAR') or Infinity_IsMenuOnStack('WORLD_FORMATION'))
+end
+-- [tbc] bar_keys: the key in the button's top-left corner ("F1", "C-F1" = Ctrl+F1), only while pressing it reaches the button
+function pstfBarKeyTagOn(k) return pstfBarKeyTags and pstfBarOn(k) and keysOurs() and keyFree(k) end
+function pstfBarKeyTag(k)
+	local f, ctrl = barKey(k)
+	return ctrl and pstfTx('key.ctrl_short', 'F' .. f) or 'F' .. f
+end
+function pstfBarKeyTagColor(k) return pstfBarUsable(k) and 0xE8F4FA or 0x8C9AA0 end
+function pstfBarKeyOn(f)
+	if not keysOurs() then return false end
 	local k, alt = barKeySlot(f)
 	return not alt and pstfBarOn(k) and keyFree(k)
 end
@@ -1390,9 +1411,9 @@ std::string KeyName(int vk) {
   return Txf(T::key_code, {b});
 }
 
-std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
+std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key, bool bar_keys) {
   const int slots = party_max > kStatusSlots ? kStatusSlots : party_max;
-  std::string m = "`\nPSTF_MODE_KEY = '" + mode_key + "'\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
+  std::string m = "`\nPSTF_MODE_KEY = '" + mode_key + "'\npstfBarKeyTags = " + (bar_keys ? "true" : "false") + "\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
                   "\nPSTF_BAR_ROWS = " + std::to_string(kBarRows) + "\nPSTF_CARDS = " + std::to_string(kHudCards) +
                   "\nPSTF_DOTS = " + std::to_string(kHudDots) + "\nPSTF_FLOATS = " + std::to_string(kHudFloats) +
                   "\nPSTF_PARTY_MAX = " + std::to_string(party_max) + "\nPSTF_ST_SLOTS = " + std::to_string(slots) +
@@ -1400,7 +1421,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
                   "\nPSTF_CARD_ICONS = " + std::to_string(kCardIcons) + "\nPSTF_CARD_PX = " + std::to_string(kCardIconPx) +
                   "\nPSTF_FALLS = " + std::to_string(kCardFalls) +
-                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
+                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar1 + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfBarOpen = true pstfBarT = 0\"\n\tonclose \"pstfBarOpen = false\"\n";
@@ -1441,6 +1462,9 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key) {
     // the icon at its own aspect (pstfBarBtn), the click and tooltip on the whole square (pstfBarHit)
     m += "\tbutton\n\t{\n\t\tname \"pstfBarBtn" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarOn(" + n +
          ")\"\n\t\tbam lua \"pstfBarIcon(" + n + ")\"\n\t\tgreyscale lua \"not pstfBarUsable(" + n + ")\"\n\t\tignoreEvents\n\t}\n";
+    m += Label("pstfBarTag" + n, "pstfBarKeyTagOn(" + n + ")",
+               "\t\ttext lua \"pstfBarKeyTag(" + n + ")\"\n\t\ttext style \"normal\"\n\t\ttext font \"PTSERIF\"\n\t\ttext point 10\n"
+               "\t\tfill 12 10 8 190\n\t\ttext shadow 1\n\t\ttext color lua \"pstfBarKeyTagColor(" + n + ")\"\n\t\talign center center\n");
     m += "\tbutton\n\t{\n\t\tname \"pstfBarHit" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarOn(" + n +
          ")\"\n\t\ttooltip lua \"pstfBarTip(" + n + ")\"\n\t\tclickable lua \"fullActionbarClickable == nil or fullActionbarClickable()\"\n"
          "\t\taction \"pstfBarClick(" + n + ")\"\n\t\tactionAlt \"pstfBarRClick(" + n + ")\"\n\t}\n";
