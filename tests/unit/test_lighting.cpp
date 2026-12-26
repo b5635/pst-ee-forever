@@ -1157,7 +1157,9 @@ TEST_CASE("lighting: the mark shaders and hooks match the logic") {
     std::ifstream f(std::string(PSTF_SOURCE_DIR) + rel, std::ios::binary);
     std::stringstream ss;
     ss << f.rdbuf();
-    return ss.str();
+    std::string t = ss.str();
+    t.erase(std::remove(t.begin(), t.end(), '\r'), t.end());  // a Windows checkout has CRLF lines
+    return t;
   };
   const std::string m = read("/src/modules/lighting/lighting_module.cpp");
   CHECK(kMarkLo == 2.0f / 255.0f && kMarkHi == 24.0f / 255.0f && kMarkSame == 1.5f / 255.0f);
@@ -1166,7 +1168,8 @@ TEST_CASE("lighting: the mark shaders and hooks match the logic") {
   CHECK(m.find("MarkShow(vx, vy, vw, vh);") != std::string::npos);  // the composite puts them back
   CHECK(m.find("engine::SetUiMarkCallbacks(&MarkBegin, &MarkEnd);") != std::string::npos);
   CHECK(m.find("engine::InstallMarkerHook()") != std::string::npos);
-  CHECK(m.find("g_comp_done = true;") < m.find("PumpDepthPreload();\n  if (!g_run"));  // marks after the composite are not lit
+  const size_t done = m.find("g_comp_done = true;"), pump = m.find("PumpDepthPreload();\n  if (!g_run");
+  CHECK(done != std::string::npos && pump != std::string::npos && done < pump);  // marks after the composite are not lit
   const std::string f = read("/src/engine/frame.cpp");  // CGameSprite::RenderMarkers asks for its marks
   const size_t mr = f.find("void __fastcall MarkerRender(");
   CHECK(mr != std::string::npos);
