@@ -25,6 +25,7 @@ extern "C" {
 #include "modules/locks/locks_menu.h"
 #include "modules/menu/bio_picture.h"
 #include "modules/menu/reveal_menu.h"
+#include "modules/menu/save_search.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/options/options_menu.h"
 #include "modules/rolls/roll_menu.h"
@@ -147,6 +148,16 @@ TEST_CASE("lua syntax: turn-based HUD menus, both bars and party sizes") {
 TEST_CASE("lua syntax: the other modules' menus") {
   CHECK(CheckMenu(pstf::menu::RevealMenu(true), "reveal button") >= 5);
   CHECK(CheckMenu(pstf::menu::BioPictureMenu(true), "biography picture") >= 3);
+  CHECK(CheckMenu(pstf::menu::SaveSearchLua(true), "save search") == 1);
+  {  // the expressions and actions the transform puts into the game's LOAD and SAVE menus
+    const std::string list = "\tlist\n\t{\n\t\tcolumn\n\t\t{\n\t\t\tlabel\n\t\t\t{\n\t\t\t\tarea 0 0 9 9\n"
+                             "\t\t\t\ttext lua \"gameSaves.files[rowNumber].slotName\"\n\t\t\t}\n\t\t}\n\t\tarea -3 80 1024 598\n"
+                             "\t\ttable \"gameSaves.files\"\n\t\tvar currentSave\n\t\taction \"x = 1\"\n\t}\n";
+    const std::string ui = "menu\n{\n\tname 'LOAD'\n" + list + "}\nmenu\n{\n\tname 'SAVE'\n" + list + "}\n";
+    std::string done;
+    const std::string out = pstf::menu::AddSaveSearch(ui, nullptr, &done);
+    CHECK(done == "LOAD SAVE" && CheckMenu(out, "save search in LOAD and SAVE") >= 20);
+  }
   CHECK(CheckMenu(pstf::dlgroll::DialogueRollLua(), "dialogue rolls") >= 1);
   CHECK(CheckMenu(pstf::locks::LockRollLua(), "lock rolls") >= 1);
   CHECK(CheckMenu(pstf::rolls::RollPanelMenu(true), "roll panel") > 10);

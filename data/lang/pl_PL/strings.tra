@@ -443,6 +443,11 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @menu.reveal_on = ~Pokaż szczegóły: włączone (kliknij, aby wyłączyć)~
 @menu.reveal_off = ~Pokaż szczegóły: pokaż pojemniki, drzwi i przedmioty, jak przy przytrzymaniu Tab~
 @menu.empty = ~Pusto~
+@menu.save_search_hint = ~Szukaj po nazwie lub obszarze~
+@menu.save_sort_tip = ~Kliknij, aby zmienić kolejność zapisów~
+@menu.save_sort_game = ~Kolejność gry~
+@menu.save_sort_name = ~Od A do Z~
+@menu.save_sort_new = ~Najnowsze najpierw~
 @menu.not_loaded = ~PST Forever: jego menu się nie wczytały (inny mod uszkodził plik menu?). Zobacz pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1133,6 +1138,11 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.menu.level_up_corner.details = ~- Działa z portretami po lewej i z dolnym paskiem, dla każdego członka drużyny.
 - Kliknięcie jej otwiera ekran awansu, tak jak dotąd.
 - Jeśli używasz Level-Up Icon Tweaks autorstwa Argent77, ikona zostaje tam, gdzie umieszcza ją tamten mod, i ta opcja nie jest potrzebna.~
+@opt.menu.save_search.title = ~Szukanie i sortowanie zapisów~
+@opt.menu.save_search.blurb = ~Pole nad listą na ekranach Wczytaj i Zapisz znajduje zapis po jego nazwie lub obszarze w trakcie pisania, wielkimi literami czy nie. Przełącznik obok pokazuje zapisy w kolejności gry, od A do Z albo najnowsze najpierw.~
+@opt.menu.save_search.details = ~- Wpisz kilka słów, a zostaną tylko zapisy, które mają je wszystkie.
+- Każdy ekran pamięta swoje ostatnie wyszukiwanie i kolejność, także po wyjściu z gry.
+- Miejsce na nowy zapis zawsze zostaje na ekranie Zapisz.~
 @opt.locks.container_colors.title = ~Puste pojemniki: szare, z podpowiedzią „Pusto”~
 @opt.locks.container_colors.blurb = ~Skrzynie, półki i inne pojemniki, w których nic nie zostało, dostają ciemniejszy szary obrys, a gdy na jeden wskażesz, obok myszy pojawia się „Pusto”. Te, które coś jeszcze zawierają, zachowują podświetlenie przedmiotów z gry, więc widać, co warto obejrzeć.~
 @opt.locks.container_colors.details = ~- Działa, gdy wskazujesz pojemnik, trzymasz Tab lub używasz przycisku Pokaż szczegóły.
@@ -1620,6 +1630,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.reveal_button = ~Pokaż szczegóły: mały przycisk z lupą nad prawym końcem dolnego paska (przycisk interfejsu na tablety). Jedno kliknięcie podświetla pojemniki, drzwi i przedmioty jak przytrzymanie Tab, aż klikniesz ponownie. 0 = brak przycisku.~
 @ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.level_up_corner = ~Ikona awansu na portrecie: mała ikona, która pokazuje, że postać może awansować na następny poziom, jest w prawym górnym rogu portretu, gdzie łatwiej ją zauważyć. 0 = na pasku zdrowia, jak w grze.~
+@ini.menu.save_search = ~Szukanie i sortowanie na ekranach Wczytaj i Zapisz: pole nad listą znajduje zapisy po nazwie zapisu lub jego obszarze w trakcie pisania (wielkimi literami czy nie), a przełącznik obok pokazuje je w kolejności gry, od A do Z albo najnowsze najpierw. Oba ekrany pamiętają swoje ostatnie wyszukiwanie i kolejność. 0 = lista gry taka, jaka jest.~
 @ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.menu.start_choice = ~Wybór na start: przy pierwszym uruchomieniu gry z Planescape: Torment Forever, zanim gra się otworzy, małe okno pyta, jak chcesz grać (Oryginał z ulepszoną grafiką albo Zalecane) i czy chcesz większą drużynę. Gdy wybierzesz albo je zamkniesz, wyłącza to. 1 = zapytaj znowu przy następnym uruchomieniu. Starszy pst_forever.ini dostaje przy aktualizacji 0, więc gracze, którzy mieli już moda, nigdy go nie zobaczą.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~

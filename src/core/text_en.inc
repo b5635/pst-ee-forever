@@ -412,6 +412,11 @@ PSTF_TEXT(narr, waiting, "Entries waiting to be read")
 PSTF_TEXT(menu, reveal_on, "Reveal details: on (click to turn off)")
 PSTF_TEXT(menu, reveal_off, "Reveal details: show containers, doors and items, like holding Tab")
 PSTF_TEXT(menu, empty, "Empty")
+PSTF_TEXT(menu, save_search_hint, "Search by name or area")
+PSTF_TEXT(menu, save_sort_tip, "Click to change the order of the saves")
+PSTF_TEXT(menu, save_sort_game, "Game's order")
+PSTF_TEXT(menu, save_sort_name, "A to Z")
+PSTF_TEXT(menu, save_sort_new, "Newest first")
 PSTF_TEXT(menu, not_loaded, "PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log")
 
 // ---- character maker

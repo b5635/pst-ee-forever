@@ -779,6 +779,13 @@ const std::vector<Feature>& RawFeatures() {
        "- Works with the portraits on the left and with the bottom bar, for every party member.\n"
        "- A click on it opens the Level Up screen, as before.\n"
        "- If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this."},
+      {"menu.save_search", "game", "Search and sort your saves",
+       "A box above the list on the Load and Save screens finds a save by its name or its area as you type, capitals or "
+       "not. A switch beside it shows the saves in the game's order, A to Z or newest first.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- Type several words and only the saves that have all of them show.\n"
+       "- Each screen remembers its last search and order, also after you quit the game.\n"
+       "- The slot for a new save always stays on the Save screen."},
       {"locks.container_colors", "game", "Empty containers: grey and an 'Empty' hint",
         "Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at "
         "one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight "

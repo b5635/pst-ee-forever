@@ -70,7 +70,7 @@ void InstallModules(const IniMap& ini) {
   if (IniBool(ini, "dev.lua", false) || IniBool(ini, "tbc.enabled", false) ||
       voice::TextVoiceInstalled() || voice::NarrationInstalled() || IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "dialogue.rolls", false) ||
       IniBool(ini, "dialogue.show_locked", false) ||
-      IniBool(ini, "menu.ingame_options", false) || IniBool(ini, "menu.bio_picture", false) || IniBool(ini, "party.enabled", false) ||
+      IniBool(ini, "menu.ingame_options", false) || IniBool(ini, "menu.bio_picture", false) || IniBool(ini, "menu.save_search", false) || IniBool(ini, "party.enabled", false) ||
       IniBool(ini, "mp.enabled", false)) {
     dev::InstallLuaBridge();
   } else {
@@ -103,6 +103,7 @@ void InstallModules(const IniMap& ini) {
   menu::InstallRevealButton(ini);
   menu::InstallBioPicture(ini);
   menu::InstallLevelIcon(ini);  // after tbc and the party bar: they place the portraits
+  menu::InstallSaveSearch(ini);  // after the party module: its save rows get the extra portraits first
   worldtext::InstallWorldText(ini);
   mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
   chargen::InstallChargen(ini);

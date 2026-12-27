@@ -443,6 +443,11 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @menu.reveal_on = ~Details zeigen: an (klicken zum Abschalten)~
 @menu.reveal_off = ~Details zeigen: Behälter, Türen und Gegenstände hervorheben, wie beim Halten von Tab~
 @menu.empty = ~Leer~
+@menu.save_search_hint = ~Nach Name oder Gebiet suchen~
+@menu.save_sort_tip = ~Klicken, um die Reihenfolge der Spielstände zu ändern~
+@menu.save_sort_game = ~Wie im Spiel~
+@menu.save_sort_name = ~A bis Z~
+@menu.save_sort_new = ~Neueste zuerst~
 @menu.not_loaded = ~PST Forever: seine Menüs wurden nicht geladen (hat eine andere Mod die Menüdatei beschädigt?). Siehe pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1133,6 +1138,11 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.menu.level_up_corner.details = ~- Klappt mit den Porträts links und mit der unteren Leiste, für jedes Gruppenmitglied.
 - Ein Klick darauf öffnet wie bisher den Bildschirm für den Stufenaufstieg.
 - Wenn du Level-Up Icon Tweaks von Argent77 benutzt, bleibt das Symbol dort, wo diese Mod es hinsetzt, und du brauchst das hier nicht.~
+@opt.menu.save_search.title = ~Spielstände suchen und sortieren~
+@opt.menu.save_search.blurb = ~Ein Feld über der Liste der Bildschirme Laden und Speichern findet einen Spielstand beim Tippen nach seinem Namen oder seinem Gebiet, ob groß oder klein geschrieben. Ein Schalter daneben zeigt die Spielstände in der Reihenfolge des Spiels, von A bis Z oder die neuesten zuerst.~
+@opt.menu.save_search.details = ~- Tippe mehrere Wörter, und nur die Spielstände, die alle enthalten, bleiben stehen.
+- Jeder Bildschirm merkt sich seine letzte Suche und Reihenfolge, auch nachdem du das Spiel beendet hast.
+- Der Platz für einen neuen Spielstand bleibt auf dem Bildschirm Speichern immer da.~
 @opt.locks.container_colors.title = ~Leere Behälter: grau und ein Hinweis „Leer“~
 @opt.locks.container_colors.blurb = ~Truhen, Regale und andere Behälter, in denen nichts mehr ist, bekommen einen dunkleren grauen Umriss, und wenn du auf einen zeigst, steht „Leer“ neben der Maus. Behälter, die noch etwas enthalten, behalten die eigene Hervorhebung des Spiels auf ihren Gegenständen, sodass du siehst, was einen Blick wert ist.~
 @opt.locks.container_colors.details = ~- Funktioniert, wenn du auf einen Behälter zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt.
@@ -1620,6 +1630,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.menu.reveal_button = ~Details zeigen: eine kleine Lupe über dem rechten Ende der unteren Leiste (die Schaltfläche der Tablet-Oberfläche). Ein Klick hebt Behälter, Türen und Gegenstände hervor wie beim Halten von Tab, bis du erneut klickst. 0 = keine Schaltfläche.~
 @ini.menu.bio_picture = ~Bild zur Biografie: öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium (das, das das Bestiarium des Tagebuchs zeigt) steht in einem gerahmten Schild neben dem Text. 0 = nur das Fenster, wie im Spiel.~
 @ini.menu.level_up_corner = ~Stufenaufstieg-Symbol auf dem Porträt: das kleine Symbol, das zeigt, dass eine Figur eine Stufe aufsteigen kann, sitzt in der oberen rechten Ecke des Porträts, wo man es leichter sieht. 0 = im Lebensbalken, wie im Spiel.~
+@ini.menu.save_search = ~Suchen und Sortieren auf den Bildschirmen Laden und Speichern: ein Feld über der Liste findet Spielstände beim Tippen nach dem Namen des Spielstands oder seinem Gebiet (groß oder klein geschrieben), und ein Schalter daneben zeigt sie in der Reihenfolge des Spiels, von A bis Z oder die neuesten zuerst. Beide Bildschirme merken sich ihre letzte Suche und Reihenfolge. 0 = die Liste des Spiels, wie sie ist.~
 @ini.menu.ingame_options = ~Eine Schaltfläche Planescape: Torment Forever im Optionsmenü des Spiels (in einer Partie) und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du die Funktionen dieser Mod umschalten und ihre Zahlen ändern kannst, ohne das Spiel zu verlassen. Die meisten Änderungen wirken sofort; die mit * markierten beim nächsten Start des Spiels. 0 = keine Schaltfläche.~
 @ini.menu.start_choice = ~Die Startauswahl: Beim ersten Start des Spiels mit Planescape: Torment Forever fragt ein kleines Fenster, bevor das Spiel öffnet, wie du spielen möchtest (Original mit verbesserter Grafik oder Empfohlen) und ob du die größere Gruppe willst. Sobald du wählst oder es schließt, schaltet es dies aus. 1 = beim nächsten Start wieder fragen. Wenn eine ältere pst_forever.ini aktualisiert wird, bekommt sie 0, sodass Spieler, die die Mod schon hatten, es nie sehen.~
 @ini.text.world_size = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt, die anderen schwebenden Welttexte: DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers des Spiels kleiner ist als Dialoge, Tagebuch und Menüs: der Regler skaliert beide, aber der Welttext nutzt Größe 10 und die Oberfläche 14, also passen sie nie zusammen. 1 = sie in der Größe der Oberflächentexte zeichnen, damit ein Regler für alles passt. 0 = aus: der Welttext behält die Größe, die ihm die eigenen Schrifteinstellungen des Spiels geben.~

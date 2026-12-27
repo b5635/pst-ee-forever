@@ -448,6 +448,11 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @menu.reveal_on = ~Reveal details: on (click to turn off)~
 @menu.reveal_off = ~Reveal details: show containers, doors and items, like holding Tab~
 @menu.empty = ~Empty~
+@menu.save_search_hint = ~Search by name or area~
+@menu.save_sort_tip = ~Click to change the order of the saves~
+@menu.save_sort_game = ~Game's order~
+@menu.save_sort_name = ~A to Z~
+@menu.save_sort_new = ~Newest first~
 @menu.not_loaded = ~PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1139,6 +1144,11 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.menu.level_up_corner.details = ~- Works with the portraits on the left and with the bottom bar, for every party member.
 - A click on it opens the Level Up screen, as before.
 - If you use Argent77's Level-Up Icon Tweaks, the icon stays where that mod puts it and you don't need this.~
+@opt.menu.save_search.title = ~Search and sort your saves~
+@opt.menu.save_search.blurb = ~A box above the list on the Load and Save screens finds a save by its name or its area as you type, capitals or not. A switch beside it shows the saves in the game's order, A to Z or newest first.~
+@opt.menu.save_search.details = ~- Type several words and only the saves that have all of them show.
+- Each screen remembers its last search and order, also after you quit the game.
+- The slot for a new save always stays on the Save screen.~
 @opt.locks.container_colors.title = ~Empty containers: grey and an 'Empty' hint~
 @opt.locks.container_colors.blurb = ~Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight tint on their items, so you can see what's worth a look.~
 @opt.locks.container_colors.details = ~- Works when you point at a container, hold Tab or use the Reveal details button.
@@ -1626,6 +1636,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.reveal_button = ~Reveal details: a small magnifier button above the right end of the bottom bar (the tablet interface's button). One click lights up containers, doors and items like holding Tab, until you click it again. 0 = no button.~
 @ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the text in a framed plate. 0 = the window alone, as in the game.~
 @ini.menu.level_up_corner = ~Level-up icon on the portrait: the small icon you get when a character can level up sits in the top right corner of the portrait, where it's easier to spot. 0 = in the health bar, as in the game.~
+@ini.menu.save_search = ~Search and sort on the Load and Save screens: a box above the list of saves finds them by the save's name or its area as you type (capitals or not), and a switch beside it shows them in the game's order, A to Z or newest first. Both screens remember their last search and order. 0 = the game's list as it is.~
 @ini.menu.ingame_options = ~A Planescape: Torment Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.menu.start_choice = ~The start choice: the first time the game starts with Planescape: Torment Forever, a small window asks how you want to play (Vanilla with enhanced graphics, or Recommended) and whether you want the bigger party, before the game opens. It turns this off once you pick or close it. 1 = ask again at the next start. When an older pst_forever.ini is updated it gets 0, so players who already had the mod never see it.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~

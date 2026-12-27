@@ -443,6 +443,11 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @menu.reveal_on = ~Revelar detalhes: ligado (clique para desligar)~
 @menu.reveal_off = ~Revelar detalhes: mostrar recipientes, portas e itens, como segurar Tab~
 @menu.empty = ~Vazio~
+@menu.save_search_hint = ~Buscar por nome ou área~
+@menu.save_sort_tip = ~Clique para mudar a ordem dos jogos salvos~
+@menu.save_sort_game = ~Ordem do jogo~
+@menu.save_sort_name = ~De A a Z~
+@menu.save_sort_new = ~Mais recentes primeiro~
 @menu.not_loaded = ~PST Forever: os menus dele não carregaram (outro mod deixou o arquivo de menus quebrado?). Veja pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1133,6 +1138,11 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 @opt.menu.level_up_corner.details = ~- Funciona com os retratos à esquerda e com a barra inferior, para todos os membros do grupo.
 - Um clique nele abre a tela de subir de nível, como antes.
 - Se você usa o Level-Up Icon Tweaks do Argent77, o ícone fica onde aquele mod o coloca e você não precisa disto.~
+@opt.menu.save_search.title = ~Buscar e ordenar seus jogos salvos~
+@opt.menu.save_search.blurb = ~Uma caixa acima da lista nas telas Carregar e Salvar encontra um jogo salvo pelo nome ou pela área enquanto você digita, com maiúsculas ou não. Um botão ao lado mostra os jogos salvos na ordem do jogo, de A a Z ou os mais recentes primeiro.~
+@opt.menu.save_search.details = ~- Digite várias palavras e só ficam os jogos salvos que têm todas elas.
+- Cada tela lembra a última busca e a ordem, mesmo depois que você sai do jogo.
+- O espaço para um novo jogo salvo sempre fica na tela Salvar.~
 @opt.locks.container_colors.title = ~Recipientes vazios: cinza e uma dica 'Vazio'~
 @opt.locks.container_colors.blurb = ~Baús, prateleiras e outros recipientes sem nada dentro ganham um contorno cinza mais escuro, e apontar para um mostra 'Vazio' ao lado do mouse. Os que ainda têm algo mantêm o destaque do próprio jogo nos itens, para você ver o que vale a pena olhar.~
 @opt.locks.container_colors.details = ~- Funciona quando você aponta um recipiente, segura Tab ou usa o botão Revelar detalhes.
@@ -1620,6 +1630,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.menu.reveal_button = ~Revelar detalhes: um pequeno botão de lupa acima da ponta direita da barra inferior (o botão da interface de tablet). Um clique destaca recipientes, portas e itens como segurar Tab, até você clicar de novo. 0 = sem botão.~
 @ini.menu.bio_picture = ~Imagem da biografia: abra a biografia de um personagem na tela de personagem e a imagem dele no bestiário (a que o bestiário do diário mostra) aparece ao lado do texto, numa moldura. 0 = só a janela, como no jogo.~
 @ini.menu.level_up_corner = ~Ícone de subir de nível no retrato: o pequeno ícone que aparece quando um personagem pode subir de nível fica no canto superior direito do retrato, onde é mais fácil de ver. 0 = na barra de vida, como no jogo.~
+@ini.menu.save_search = ~Buscar e ordenar nas telas Carregar e Salvar: uma caixa acima da lista encontra os jogos salvos pelo nome ou pela área enquanto você digita (com maiúsculas ou não), e um botão ao lado os mostra na ordem do jogo, de A a Z ou os mais recentes primeiro. As duas telas lembram a última busca e a ordem. 0 = a lista do jogo como ela é.~
 @ini.menu.ingame_options = ~Um botão Planescape: Torment Forever na tela de opções do jogo (durante uma partida) e na lista de Opções do menu principal. Ele abre um painel onde você pode ligar e desligar os recursos deste mod e mudar os números deles sem sair do jogo. A maioria das mudanças vale na hora; as marcadas com * valem na próxima vez que você iniciar o jogo. 0 = sem botão.~
 @ini.menu.start_choice = ~A escolha inicial: na primeira vez que o jogo inicia com Planescape: Torment Forever, antes de o jogo abrir, uma janela pequena pergunta como você quer jogar (Original com gráficos melhorados, ou Recomendado) e se quer o grupo maior. Ela desliga isto assim que você escolhe ou a fecha. 1 = perguntar de novo no próximo início. Quando um pst_forever.ini antigo é atualizado, recebe 0, então quem já tinha o mod nunca a vê.~
 @ini.text.world_size = ~Os textos sobre o mundo (clicar num ponto de informação "?", os outros textos flutuantes no mundo: mensagens DisplayText de scripts, o aviso de pausa, os textos de combate flutuantes) mantêm o tamanho de texto de mundo do próprio motor, que é menor que os diálogos, o diário e os menus em qualquer posição do controle de Tamanho da Fonte do jogo: o controle escala os dois, mas o texto do mundo usa tamanho 10 enquanto a interface usa 14, então nunca combinam. 1 = desenhá-los no tamanho dos textos da interface, para um controle servir para tudo. 0 = desligado: o texto do mundo mantém o tamanho que as configurações de fonte do próprio jogo dão.~

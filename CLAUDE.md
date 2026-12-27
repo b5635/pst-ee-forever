@@ -1003,6 +1003,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   wheel button takes no clicks; use `PSTF_MoveItem(name, x, y, w, h)` (`engine::MoveUiItem`, party module) for such items. `party8_bar.lua` clicks them.
 - Save/load lists with 8 portraits (`engine/save_portraits.*`, `modules/party/save_list.h`): `tests\ingame\party8_saves.lua` (run line in its
   header; log `party: save list row N: ...`). The load screen's Back goes to the main menu; `optionsScreen:SaveGame` from there crashes the engine (vanilla too).
+- Search and sort on the Load and Save screens (`[menu] save_search`, on, live off only: on needs a start; pure `src/modules/menu/save_search.h`, install
+  `menu_title.cpp`): the LOAD/SAVE list is pointed at `pstfSaves.<MENU>.shown` (game row numbers to show) with our variable `pstfSaveRow<MENU>`;
+  `gameSaves.files` and `currentSave` are never changed, so every button and popup (and `saveScreen:SaveGame`'s row number) stays the game's.
+  `pstfSaveSync` (first item before the list, and the list's own actions) keeps the two variables in step; rows read `pstfSaveOrig(menu, rowNumber)`.
+  The list gives up 44 px at its top for the band. Kept searches: `<DataDir>/save_search.txt`; probes `PSTF_SaveSearch(menu[, text, sort])`,
+  `PSTF_SaveTime(folder)` (save folder time, newest first), `PSTF_SaveFold(text)`. Log `menu: save search box added to LOAD SAVE` (or why not) and
+  `menu: save search MENU: N of M rows shown ...; text fields: ...` (the row fields the engine gives). Unit `test_save_search.cpp` (runs the Lua);
+  in game `tests\ingame\save_search.lua` (run line in its header).
 - Outlines on HD creatures (Baldur.lua `Use Sprite Outlines`, `Use Character Highlights`): the engine's blit runs with draw tone 5 (dark rim) or 7
   (highlight); a replaced creature is queued with the plain shader and `DrawOutline` (hires_sprites.cpp) draws the line from the finished HD picture.
   Test: `tests\ingame\hires_outline.lua` (run line in its header). Probe `PSTF_HiresOutline([fix[, measure]])` -> rims, highlights, px (fix 0 = the

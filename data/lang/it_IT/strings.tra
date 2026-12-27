@@ -443,6 +443,11 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @menu.reveal_on = ~Mostra dettagli: attivo (clicca per spegnere)~
 @menu.reveal_off = ~Mostra dettagli: evidenzia contenitori, porte e oggetti, come tenere premuto Tab~
 @menu.empty = ~Vuoto~
+@menu.save_search_hint = ~Cerca per nome o zona~
+@menu.save_sort_tip = ~Clicca per cambiare l'ordine dei salvataggi~
+@menu.save_sort_game = ~Ordine del gioco~
+@menu.save_sort_name = ~Dalla A alla Z~
+@menu.save_sort_new = ~Prima i più recenti~
 @menu.not_loaded = ~PST Forever: i suoi menu non si sono caricati (un'altra mod ha lasciato il file dei menu danneggiato?). Vedi pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1133,6 +1138,11 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.menu.level_up_corner.details = ~- Funziona con i ritratti a sinistra e con la barra in basso, per ogni membro del gruppo.
 - Un clic sull'icona apre la schermata del livello superiore, come prima.
 - Se usi Level-Up Icon Tweaks di Argent77, l'icona resta dove la mette quella mod e questa opzione non ti serve.~
+@opt.menu.save_search.title = ~Cerca e ordina i salvataggi~
+@opt.menu.save_search.blurb = ~Una casella sopra l'elenco delle schermate Carica e Salva trova un salvataggio dal suo nome o dalla sua zona mentre scrivi, maiuscole o no. Un interruttore accanto mostra i salvataggi nell'ordine del gioco, dalla A alla Z o prima i più recenti.~
+@opt.menu.save_search.details = ~- Scrivi più parole e restano solo i salvataggi che le contengono tutte.
+- Ogni schermata ricorda l'ultima ricerca e l'ordine, anche dopo che sei uscito dal gioco.
+- Lo spazio per un nuovo salvataggio resta sempre nella schermata Salva.~
 @opt.locks.container_colors.title = ~Contenitori vuoti: grigio e un'indicazione 'Vuoto'~
 @opt.locks.container_colors.blurb = ~Forzieri, scaffali e altri contenitori senza più niente dentro hanno un contorno grigio più scuro, e indicarne uno lo dice con 'Vuoto' accanto al mouse. Quelli che contengono ancora qualcosa mantengono la tinta di evidenziazione del gioco sui loro oggetti, così vedi cosa merita un'occhiata.~
 @opt.locks.container_colors.details = ~- Funziona quando indichi un contenitore, tieni premuto Tab o usi il pulsante Mostra dettagli.
@@ -1620,6 +1630,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.menu.reveal_button = ~Mostra dettagli: un piccolo pulsante con una lente sopra l'estremità destra della barra in basso (il pulsante dell'interfaccia per tablet). Un clic evidenzia contenitori, porte e oggetti come tenere premuto Tab, finché non clicchi di nuovo. 0 = nessun pulsante.~
 @ini.menu.bio_picture = ~Immagine della biografia: apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario (quella che mostra il bestiario del diario) compare accanto al testo, in una cornice. 0 = solo la finestra, come nel gioco.~
 @ini.menu.level_up_corner = ~Icona del livello superiore sul ritratto: la piccola icona che appare quando un personaggio può salire di livello sta nell'angolo in alto a destra del ritratto, dove si nota meglio. 0 = nella barra della salute, come nel gioco.~
+@ini.menu.save_search = ~Cerca e ordina nelle schermate Carica e Salva: una casella sopra l'elenco trova i salvataggi dal loro nome o dalla loro zona mentre scrivi (maiuscole o no), e un interruttore accanto li mostra nell'ordine del gioco, dalla A alla Z o prima i più recenti. Entrambe le schermate ricordano l'ultima ricerca e l'ordine. 0 = l'elenco del gioco così com'è.~
 @ini.menu.ingame_options = ~Un pulsante Planescape: Torment Forever nella schermata delle opzioni del gioco (in partita) e nella lista Opzioni del menu principale. Apre un pannello dove puoi accendere e spegnere le funzioni di questa mod e cambiarne i numeri senza uscire dal gioco. La maggior parte delle modifiche vale subito; quelle segnate con * valgono al prossimo avvio del gioco. 0 = nessun pulsante.~
 @ini.menu.start_choice = ~La scelta iniziale: al primo avvio del gioco con Planescape: Torment Forever, prima che il gioco si apra, una piccola finestra chiede come vuoi giocare (Originale con grafica migliorata, o Consigliato) e se vuoi il gruppo più grande. Quando scegli o la chiudi, questa opzione si spegne. 1 = chiedi di nuovo al prossimo avvio. Quando un pst_forever.ini più vecchio viene aggiornato riceve 0, così chi aveva già la mod non la vede mai.~
 @ini.text.world_size = ~I testi sopra il mondo (cliccare un punto informativo "?", gli altri testi fluttuanti del mondo: i messaggi DisplayText degli script, l'avviso di pausa, i testi di combattimento fluttuanti) mantengono la dimensione del testo del mondo del motore, che è più piccola dei dialoghi, del diario e dei menu in ogni posizione del cursore Dimensione carattere del gioco: il cursore scala entrambi, ma il testo del mondo usa la dimensione 10 mentre l'interfaccia usa la 14, quindi non coincidono mai. 1 = disegnarli alla dimensione dei testi dell'interfaccia, così un solo cursore va bene per tutto. 0 = spento: il testo del mondo mantiene la dimensione data dalle impostazioni dei caratteri del gioco.~

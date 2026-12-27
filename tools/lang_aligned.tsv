@@ -366,6 +366,11 @@ narr.waiting	6437eec13a2d
 menu.reveal_on	8d053bee564e
 menu.reveal_off	2e2bce096d2a
 menu.empty	c6c094bc0054
+menu.save_search_hint	6d6b8ab87bc9
+menu.save_sort_tip	a87546c75eac
+menu.save_sort_game	fc1151679c50
+menu.save_sort_name	790e831a32e5
+menu.save_sort_new	ffb6f5764bdd
 menu.not_loaded	d8512d8c5200
 cg.button	4708d98a07eb
 cg.fighter	fe5b48644212
@@ -769,6 +774,9 @@ opt.menu.bio_picture.details	a634513bece8
 opt.menu.level_up_corner.title	7d2fd7dae530
 opt.menu.level_up_corner.blurb	fb8ca3e74af9
 opt.menu.level_up_corner.details	917b7de5729a
+opt.menu.save_search.title	df204cc5e202
+opt.menu.save_search.blurb	a0f7eba96d95
+opt.menu.save_search.details	f2d199ca1985
 opt.locks.container_colors.title	183b4ba8adf0
 opt.locks.container_colors.blurb	e708bc25899f
 opt.locks.container_colors.details	a48e1f9d1d4d
@@ -1233,6 +1241,7 @@ ini.menu.title	7ebae2113d1c
 ini.menu.reveal_button	5546f6811d4a
 ini.menu.bio_picture	cc6eef71e050
 ini.menu.level_up_corner	9bf2968fcbf3
+ini.menu.save_search	b1ee9eeb7a4e
 ini.menu.ingame_options	662ab9ae0505
 ini.menu.start_choice	65fd3c0ac396
 ini.text.world_size	67aa747f4f5e

@@ -14,4 +14,7 @@ void InstallBioPicture(const IniMap& ini);
 // [menu] level_up_corner: the level-up icon on the portrait instead of in the health bar (modules/menu/level_icon.h).
 // After the bar layouts (tbc, party).
 void InstallLevelIcon(const IniMap& ini);
+// [menu] save_search: a search box and a sort switch on the Load and Save screens (modules/menu/save_search.h).
+// After the party module: its extra portraits are rows of the list this rewrites.
+void InstallSaveSearch(const IniMap& ini);
 }  // namespace pstf::menu

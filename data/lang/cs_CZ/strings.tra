@@ -443,6 +443,11 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @menu.reveal_on = ~Zobrazit podrobnosti: zap. (klikněte pro vypnutí)~
 @menu.reveal_off = ~Zobrazit podrobnosti: zvýraznit kontejnery, dveře a předměty, jako při držení Tab~
 @menu.empty = ~Prázdné~
+@menu.save_search_hint = ~Hledat podle názvu nebo oblasti~
+@menu.save_sort_tip = ~Kliknutím změníte pořadí uložených her~
+@menu.save_sort_game = ~Pořadí hry~
+@menu.save_sort_name = ~Od A do Z~
+@menu.save_sort_new = ~Nejnovější první~
 @menu.not_loaded = ~PST Forever: jeho nabídky se nenačetly (poškodil jiný mód soubor nabídek?). Viz pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1133,6 +1138,11 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 @opt.menu.level_up_corner.details = ~- Funguje s portréty vlevo i se spodní lištou, pro každého člena družiny.
 - Kliknutí na ni otevře obrazovku nové úrovně, jako dřív.
 - Pokud používáte Level-Up Icon Tweaks od Argent77, ikona zůstane tam, kam ji dává ten mod, a tuhle volbu nepotřebujete.~
+@opt.menu.save_search.title = ~Hledání a řazení uložených her~
+@opt.menu.save_search.blurb = ~Pole nad seznamem na obrazovkách Nahrát a Uložit najde uloženou hru podle jejího názvu nebo oblasti už během psaní, velkými písmeny i malými. Přepínač vedle ukazuje uložené hry v pořadí hry, od A do Z nebo nejnovější první.~
+@opt.menu.save_search.details = ~- Napište několik slov a zůstanou jen uložené hry, které mají všechna.
+- Každá obrazovka si pamatuje své poslední hledání a pořadí, i když hru ukončíte.
+- Místo pro novou uloženou hru na obrazovce Uložit vždy zůstává.~
 @opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
 @opt.locks.container_colors.blurb = ~Truhly, police a další kontejnery, ve kterých nic nezbylo, dostanou tmavší šedý obrys a při ukázání na ně se vedle myši napíše „Prázdné“. Ty, ve kterých ještě něco je, si ponechají zvýraznění hry na svých předmětech, takže vidíte, kam se vyplatí podívat.~
 @opt.locks.container_colors.details = ~- Funguje, když ukážete na kontejner, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti.
@@ -1620,6 +1630,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.reveal_button = ~Zobrazit podrobnosti: malé tlačítko s lupou nad pravým koncem spodní lišty (tlačítko tabletového rozhraní). Jedno kliknutí zvýrazní kontejnery, dveře a předměty jako držení Tab, dokud nekliknete znovu. 0 = bez tlačítka.~
 @ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.level_up_corner = ~Ikona nové úrovně na portrétu: malá ikona, která ukazuje, že postava může postoupit na další úroveň, je v pravém horním rohu portrétu, kde je lépe vidět. 0 = v ukazateli zdraví, jako ve hře.~
+@ini.menu.save_search = ~Hledání a řazení na obrazovkách Nahrát a Uložit: pole nad seznamem najde uložené hry podle názvu nebo oblasti už během psaní (velkými písmeny i malými) a přepínač vedle je ukazuje v pořadí hry, od A do Z nebo nejnovější první. Obě obrazovky si pamatují své poslední hledání a pořadí. 0 = seznam hry, jak je.~
 @ini.menu.ingame_options = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.menu.start_choice = ~Úvodní volba: při prvním spuštění hry s Planescape: Torment Forever se malé okno ještě před otevřením hry zeptá, jak chcete hrát (Původní hra s lepší grafikou, nebo Doporučeno) a zda chcete větší družinu. Jakmile vyberete nebo ho zavřete, toto vypne. 1 = zeptat se znovu při příštím spuštění. Starší pst_forever.ini dostane při aktualizaci 0, takže hráči, kteří už mod měli, ho nikdy neuvidí.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
