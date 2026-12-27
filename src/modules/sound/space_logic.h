@@ -3,6 +3,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -48,6 +49,19 @@ struct VoiceStart {
   bool near;  // set the full-volume distance for the zoom (screen_distance)
 };
 inline VoiceStart StartFor(bool placed, float scale) { return {!placed, placed && scale != 1}; }
+
+// The placed sounds that play, for the walls and the zoom. OpenAL gives the numbers of a finished sound (source and buffer) to the next
+// one, so any sound that starts takes its source off the list first. A voice with no place (dialogue, read-aloud) that got both
+// numbers of a finished placed sound passed for it: looked up at 0,0, "behind a wall", it went dull with an echo while it played.
+struct LiveSound {
+  uint32_t source, buffer;
+  bool own_range;
+};
+template <class StillPlays>
+void SoundStarted(std::vector<LiveSound>& live, const LiveSound& s, bool placed, StillPlays still) {
+  live.erase(std::remove_if(live.begin(), live.end(), [&](const LiveSound& o) { return o.source == s.source || !still(o); }), live.end());
+  if (placed) live.push_back(s);
+}
 
 // --- echo: every area names a row of REVERB.2DA (ARE song block +0x50: small room, medium room, large room, outside, dungeon).
 // The Enhanced Edition reads the table and drops it (lin CSoundMixer::SetEnvironment 66EC30 does nothing).

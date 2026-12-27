@@ -1146,7 +1146,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   1404943F0) and only its number comes back, so these leftovers can't really happen; the clean-up does no harm. User's words 2026-12-26: the sounds were quieter or muffled; dialogue voices, rolls and menus should be 100 % (their slider) and
   not affected by positioning. So every sound with no place is made flat in `StartedUnplaced` (`Flatten`: relative at the ear, rolloff 0, AL_SOFT_source_spatialize
   off, no filter, no echo send); a placed sound on such a source gets relative 0, its rolloff and AUTO spatialize back (`UnFlatten`). Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
-  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back, made flat, given back, the last placed sound's full-volume distance, fall-off, relative (0 = the A/B). Test:
+  (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back, made flat, given back, the last placed sound's full-volume distance, fall-off, relative, filters put on a sound with no place while it played (must stay 0) (0 = the A/B).
+  Engine fact: OpenAL gives a finished sound's source AND buffer number to the next one, so a list of playing sounds must drop a source whenever any sound starts on it
+  (`SoundStarted` in space_logic.h; up to 0.6.2 dialogue and read-aloud voices were taken for a placed sound at 0,0 and muffled with an echo): `tests\ingame\voice_flat.lua`
+  (run line in its header). Music and movies start past the mixer (streaming sources), so `SourcePlaysOurs` never takes one for ours: after a stretch with no music
+  a track got such numbers and went dull; `tests\ingame\music_flat.lua` (the gap is what matters). `PSTF_SoundDry` 16th/17th value = looks at such music, filters put on it
+  (must stay 0); probe `PSTF_MusicSources()` -> music's source:buffer, state, at the ear | our list of placed sounds. Test:
   `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
 - Music under voices (`[sound] duck`, percent lowered, default 60, 0 = off, live; pure `src/modules/sound/duck_logic.h`, module `duck.cpp`, adapter
   `engine::ListVoices`/`StreamingSources`/`SourceGain` in `engine/sound_play.cpp`; no hook, no new address): a voice on NARRATIO (0) or the dialogue

@@ -112,11 +112,9 @@ bool g_ear_known = false;
 HearingStats g_stats;
 void (*g_new_sound)(const PlacedSound&) = nullptr;
 
-struct Live {
-  uint32_t source, buffer;
-  bool own_range;
-};
+using Live = sound::LiveSound;
 std::vector<Live> g_live;
+bool StillPlays(const Live& l) { return SourcePlaysOurs({l.source, l.buffer}); }
 std::set<uint32_t> g_wet;  // sources we gave a low-pass or an echo send (MuffleSound): the mixer reuses them
 bool g_dry_on = true;      // probe PSTF_SoundDry(0): the A/B (sounds with no place keep what the last sound left)
 DryStats g_dry;
@@ -281,15 +279,13 @@ void StartedUnplaced(uint64_t imp, uint32_t source) {
 
 void Started(uint64_t imp) {
   const sound::VoiceStart how = sound::StartFor(At<int32_t>(imp, kImpPlaced) != 0, g_scale);
-  if (how.dry) return StartedUnplaced(imp, At<uint32_t>(imp, kImpSource));
   const int range = At<int32_t>(imp, kImpRange);
   const Live l{At<uint32_t>(imp, kImpSource), At<uint32_t>(imp, kImpBuffer),
                range != EngineRange() && range != sound::HeardWithin(EngineRange(), g_view_w, g_view_h)};
   if (!l.source) return;
+  sound::SoundStarted(g_live, l, !how.dry, StillPlays);
+  if (how.dry) return StartedUnplaced(imp, l.source);
   UnFlatten(l.source);
-  g_live.erase(std::remove_if(g_live.begin(), g_live.end(), [&](const Live& o) { return o.source == l.source || !SourcePlaysOurs({o.source, o.buffer}); }),
-               g_live.end());
-  g_live.push_back(l);
   g_stats.height = sound::kEarHeight * g_scale;
   g_stats.near_distance = sound::kNearDistance * g_scale;
   ++g_stats.started;
@@ -357,6 +353,8 @@ void SetHearing(float scale, int view_w, int view_h) {
 std::vector<PlacedSound> PlayingSounds() {
   std::vector<PlacedSound> out;
   for (const Live& l : g_live) {
+    g_dry.music_matched += AlApi().is_source(l.source) && AlGet(l.source, kAlSourceType) == kAlStreaming &&
+                           AlGet(l.source, kAlBuffer) == static_cast<int>(l.buffer);
     if (!AlApi().is_source(l.source) || !SourcePlaysOurs({l.source, l.buffer}) || AlGet(l.source, kAlSourceState) != kAlPlaying) continue;
     float x = 0, y = 0, z = 0;
     Al3d().get3f(l.source, kAlPosition, &x, &y, &z);
@@ -370,6 +368,8 @@ bool FiltersReady() { return Ready(); }
 
 void MuffleSound(uint32_t source, float gain, float treble) {
   if (!Ready()) return;
+  g_dry.taken_for_placed += g_flat.count(source) != 0;
+  g_dry.music_filtered += AlGet(source, kAlSourceType) == kAlStreaming;
   const bool open = gain >= 1 && treble >= 1;
   if (!open) {
     g_fx.filterf(g_fx.filter, kAlLowpassGain, gain);
@@ -386,6 +386,17 @@ DryStats DryState() {
   DryStats s = g_dry;
   s.on = g_dry_on;
   return s;
+}
+
+std::string StreamSources() {
+  std::string out;
+  for (uint32_t s = 1; s <= 1024; ++s)
+    if (AlApi().is_source(s) && AlGet(s, kAlSourceType) == kAlStreaming)
+      out += std::to_string(s) + ":" + std::to_string(AlGet(s, kAlBuffer)) + " " + std::to_string(AlGet(s, kAlSourceState) - 0x1010) + " " +
+             std::to_string(AlGet(s, kAlSourceRelative)) + ";";
+  out += " |";
+  for (const Live& l : g_live) out += " " + std::to_string(l.source) + ":" + std::to_string(l.buffer) + ";";
+  return out;
 }
 
 void SetEcho(float gain, float decay, float treble) {

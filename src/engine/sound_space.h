@@ -45,6 +45,9 @@ struct DryStats {
   uint64_t made_dry = 0;   // and were made dry
   uint64_t near_back = 0;  // sounds whose source still had our zoomed full-volume distance: put back to the engine's
   uint64_t flattened = 0;  // made flat: relative at the ear, no distance fall-off, no direction, no filter or echo
+  uint64_t taken_for_placed = 0;  // wall filter or echo put on a sound with no place while it played: must stay 0
+  uint64_t music_matched = 0;  // looks at music or a movie that had the numbers of a finished placed sound
+  uint64_t music_filtered = 0;  // wall filter or echo put on music or a movie: must stay 0
   uint64_t unflattened = 0;  // placed sounds on a flattened source: their distance and direction given back
   uint64_t not_relative = 0, low_gain = 0, high_gain = 0;  // what the engine set: not relative to the listener, a lowest gain
                                                           // above 0, a highest gain other than 1 (logged, first 8)
@@ -54,5 +57,7 @@ struct DryStats {
 };
 void SetDryUnplaced(bool on);  // probe: off = the A/B
 DryStats DryState();
+// Probe: "S:B state relative;.." of the streaming sources (music, movies) | "S:B;.." of the placed sounds on our list.
+std::string StreamSources();
 
 }  // namespace pstf::engine

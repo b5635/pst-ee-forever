@@ -75,7 +75,11 @@ int AlGet(uint32_t source, int what) {
   if (AlApi().ok && source) AlApi().geti(source, what, &v);
   return v;
 }
-bool SourcePlaysOurs(const SoundHandle& h) { return h.source && h.buffer && AlGet(h.source, kAlBuffer) == static_cast<int>(h.buffer); }
+// Music and movies (streaming sources) are never ours: they start past the mixer and can get the source and buffer numbers of a
+// finished sound. Up to 0.6.2 battle music after a quiet stretch was taken for a sound behind a wall: dull, with an echo.
+bool SourcePlaysOurs(const SoundHandle& h) {
+  return h.source && h.buffer && AlGet(h.source, kAlBuffer) == static_cast<int>(h.buffer) && AlGet(h.source, kAlSourceType) != kAlStreaming;
+}
 
 bool SoundApiAvailable() {
   return CheckAll({sym::kRvaSetChannel, sym::kRvaSetFireForget, sym::kRvaPlay, sym::kRvaGetPlayTime});

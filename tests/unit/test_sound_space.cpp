@@ -93,3 +93,15 @@ TEST_CASE("sound space: a party member's own voice is never behind a wall") {
   CHECK(!OwnSpot(49, 0));    // someone standing beside them is checked as before
   CHECK(!OwnSpot(200, 150));
 }
+
+TEST_CASE("sound space: a voice that gets a finished placed sound's numbers is not taken for it") {
+  std::vector<LiveSound> live;
+  const auto all = [](const LiveSound&) { return true; };  // OpenAL's answer when source and buffer numbers are both used again
+  SoundStarted(live, {2, 7, false}, true, all);
+  SoundStarted(live, {3, 8, true}, true, all);
+  CHECK(live.size() == 2);
+  SoundStarted(live, {2, 7, false}, false, all);  // a dialogue line on the same source and buffer
+  CHECK(live.size() == 1 && live[0].source == 3);
+  SoundStarted(live, {2, 9, false}, true, [](const LiveSound& s) { return s.source != 3; });  // 3 is over
+  CHECK(live.size() == 1 && live[0].source == 2 && live[0].buffer == 9);
+}

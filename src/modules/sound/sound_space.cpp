@@ -171,16 +171,25 @@ int __cdecl LuaSpace(engine::LuaState* L) {
 // made dry, not relative to the listener, with a lowest gain above 0, with a highest gain other than 1, the volume the engine gave
 // the last one, sounds whose source still had our zoomed full-volume distance (put back), sounds made flat (relative at the ear, no
 // fall-off, no direction), placed sounds given their distance and direction back, and what the last placed sound plays with:
-// full-volume distance, fall-off, at the ear (1) or a point of the map (0). on = 0: they play as the engine and the last sound left
+// full-volume distance, fall-off, at the ear (1) or a point of the map (0); last, how often the walls or the echo were put on a
+// sound with no place while it played (must stay 0), looks at music that had a finished sound's numbers, filters put on music (must
+// stay 0). on = 0: they play as the engine and the last sound left
 // them (the A/B).
 int __cdecl LuaDry(engine::LuaState* L) {
   if (engine::LuaTop(L) >= 1) engine::SetDryUnplaced(engine::LuaNumberArg(L, 1, 1) != 0);
   const engine::DryStats d = engine::DryState();
   const double v[] = {d.on ? 1.0 : 0.0, double(d.unplaced), double(d.inherited), double(d.made_dry), double(d.not_relative),
                       double(d.low_gain), double(d.high_gain), double(d.last_gain), double(d.near_back), double(d.flattened),
-                      double(d.unflattened), double(d.placed_near), double(d.placed_rolloff), d.placed_relative ? 1.0 : 0.0};
+                      double(d.unflattened), double(d.placed_near), double(d.placed_rolloff), d.placed_relative ? 1.0 : 0.0,
+                      double(d.taken_for_placed), double(d.music_matched), double(d.music_filtered)};
   for (double x : v) engine::LuaPushNumber(L, x);
-  return 14;
+  return 17;
+}
+
+// Probe: PSTF_MusicSources() -> the music's OpenAL source and buffer now, its state (2 plays, 4 stopped), at the ear; then our list.
+int __cdecl LuaMusic(engine::LuaState* L) {
+  engine::LuaPushString(L, engine::StreamSources().c_str());
+  return 1;
 }
 
 }  // namespace
@@ -188,6 +197,7 @@ int __cdecl LuaDry(engine::LuaState* L) {
 void InstallSoundSpace(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SoundSpace", &LuaSpace);
   dev::AddLuaFunction("PSTF_SoundDry", &LuaDry);
+  dev::AddLuaFunction("PSTF_MusicSources", &LuaMusic);
   g_screen = IniInt(ini, "sound.screen_distance", 0) != 0;
   g_walls = IniInt(ini, "sound.wall_muffle", 0) != 0;
   g_echo = IniInt(ini, "sound.room_echo", 0);
