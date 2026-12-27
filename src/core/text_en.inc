@@ -44,7 +44,9 @@ PSTF_TEXT(start, party_text, "All seven companions can travel with you at once. 
 PSTF_TEXT(start, downloads, "HD art and lighting are separate downloads.")
 PSTF_TEXT(start, get_downloads, "Get them")
 PSTF_TEXT(start, go, "Start the game")
-PSTF_TEXT(start, tune, "Fine-tune first")
+PSTF_TEXT(start, tune, "I'll configure it myself")
+PSTF_TEXT(start, voices, "Voices come from PST Revoiced EE, a separate download.")
+PSTF_TEXT(start, get_voices, "Get it on ModDB")
 
 // ---- in-game options panel (the PST Forever button)
 PSTF_TEXT(panel, your_display, "your display")

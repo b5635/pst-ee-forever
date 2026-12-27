@@ -48,7 +48,9 @@
 @start.downloads = ~HD art and lighting are separate downloads.~
 @start.get_downloads = ~Get them~
 @start.go = ~Start the game~
-@start.tune = ~Fine-tune first~
+@start.tune = ~I'll configure it myself~
+@start.voices = ~Voices come from PST Revoiced EE, a separate download.~
+@start.get_voices = ~Get it on ModDB~
 
 // ---- panel: the in-game options panel (the PST Forever button)
 @panel.your_display = ~your display~

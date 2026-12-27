@@ -229,8 +229,8 @@ numbers have sliders, and the plain list of every other setting is under Advance
 Windows light or dark mode, or you can pick one.
 
 The first time the game starts with the mod, a small window asks how you want to play: **Vanilla with enhanced graphics** or
-**Recommended**, with or without the bigger party. **Fine-tune first** opens the full options window with your pick already in, and the game
-starts when you close it. Players updating from an older version don't get asked. To see it again, turn on "Show the start choice again"
+**Recommended**, with or without the bigger party. **I'll configure it myself** opens the full options window with your pick already in, and the game
+starts when you close it. It also says when the HD art, the lighting or the voices (PST Revoiced EE, on ModDB) are not installed yet. Players updating from an older version don't get asked. To see it again, turn on "Show the start choice again"
 under Advanced on the Game and controls page.
 
 The first time you open it, it offers a few engine settings that suit the mod: WASD camera keys, Always Run and no cosmetic

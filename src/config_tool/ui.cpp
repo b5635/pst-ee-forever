@@ -2008,7 +2008,7 @@ struct PaintStats {
 
 // ---- the start choice (--start-choice) -------------------------------------------------------------
 // The game's first start with the mod (core/start_choice.h): two cards (Vanilla with enhanced graphics, Recommended),
-// the bigger party, and Start the game or Fine-tune first (this window with the pick in it; the game waits for it).
+// the bigger party, and Start the game or I'll configure it myself (this window with the pick in it; the game waits for it).
 pstf::StartPick StartPickNow() { return g_start_pick == 0 ? pstf::StartPick::Graphics : pstf::StartPick::Recommended; }
 
 float StartButtonW(const std::wstring& t) { return std::max(Sf(150), TextW(t, F.semi.get()) + Sf(40)); }
@@ -2026,8 +2026,23 @@ void PaintStart(Graphics* g) {
   Txt(g, title, F.page.get(), RectF(tx, y - Sf(3), tw, th), P->text);
   Txt(g, intro, F.body.get(), RectF(tx, y + th + Sf(1), tw, ih), P->dim);
   y += std::max(logo, th + Sf(1) + ih) + Sf(22);
-  // from the bottom up: the buttons, the party
-  const float bh = Sf(40), by = wh - pad - bh, party_h = Sf(64), py = by - Sf(18) - party_h;
+  // from the bottom up: the buttons, notes on what is not installed (beside the buttons, or above them when they do not fit
+  // there: longer languages), the party
+  const float bh = Sf(40), by = wh - pad - bh, party_h = Sf(64), lh = Sf(20);
+  const std::wstring go = Tw(T::start_go), tune = Tw(T::start_tune);
+  const RectF gr(ww - pad - StartButtonW(go), by, StartButtonW(go), bh);
+  const RectF tr(gr.X - Sf(12) - StartButtonW(tune), by, StartButtonW(tune), bh);
+  struct Note { T text, link; const char* url; };
+  std::vector<Note> notes;
+  if (g_inst.hd_areas == 0 || g_inst.baked == 0) notes.push_back({T::start_downloads, T::start_get_downloads, kUrlHd});
+  if (g_inst.voice_files == 0) notes.push_back({T::start_voices, T::start_get_voices, kUrlVoice});
+  auto note_w = [&](const Note& n) {
+    return TextW(Tw(n.text), F.sm.get()) + Sf(8) + TextW(Tw(n.link), F.semi.get()) + Sf(4);
+  };
+  bool beside = static_cast<float>(notes.size()) * lh <= bh;
+  for (const Note& n : notes) beside = beside && note_w(n) <= tr.X - Sf(16) - pad;
+  const float notes_h = beside || notes.empty() ? 0.f : static_cast<float>(notes.size()) * lh + Sf(10);
+  const float py = by - Sf(18) - notes_h - party_h;
   // the two cards
   const float cw = (ww - 2 * pad - gap) / 2;
   float ch = 0;  // as tall as the taller card wants (a 16:9 picture, the name, the text), squeezed to the room there is
@@ -2054,7 +2069,7 @@ void PaintStart(Graphics* g) {
     const float media_room = ch - ip - Sf(12) - title_h - Sf(6) - blurb_h - ip;
     float mh = std::min(media_room, iw * 9.f / 16.f), mw = mh * 16.f / 9.f;
     float ty = cr.Y + ip;
-    if (const pstf::Feature* f = pstf::FindFeature(card == 0 ? "hires.areas" : "tbc.enabled"); f && mh > Sf(60)) {
+    if (const pstf::Feature* f = pstf::FindFeature(card == 0 ? "lighting.enabled" : "tbc.enabled"); f && mh > Sf(60)) {
       if (Media* m = MediaFor(*f)) {
         const RectF mr(cr.X + (cw - mw) / 2, ty, mw, mh);
         const size_t before = g_hits.size();
@@ -2093,10 +2108,7 @@ void PaintStart(Graphics* g) {
     Txt(g, Tw(T::start_party_text), F.sm.get(), RectF(pr.X + ip, pr.Y + Sf(34), lw, Sf(20)), P->dim, false);
     Switch(g, sr, g_start_party, true, Hovered(hi));
   }
-  // the buttons, and a note when the downloads are missing
-  const std::wstring go = Tw(T::start_go), tune = Tw(T::start_tune);
-  const RectF gr(ww - pad - StartButtonW(go), by, StartButtonW(go), bh);
-  const RectF tr(gr.X - Sf(12) - StartButtonW(tune), by, StartButtonW(tune), bh);
+  // the buttons
   Hit hg;
   hg.r = gr;
   hg.k = H_START_GO;
@@ -2109,20 +2121,22 @@ void PaintStart(Graphics* g) {
   ht.fixed = true;
   const int hti = AddHit(ht);
   Button(g, tr, tune, 0, Hovered(hti));
-  if (g_inst.hd_areas == 0 || g_inst.baked == 0) {
-    const std::wstring note = Tw(T::start_downloads), link = Tw(T::start_get_downloads);
-    const float nw = TextW(note, F.sm.get()), lw = TextW(link, F.semi.get()) + Sf(4);
-    if (pad + nw + Sf(8) + lw < tr.X - Sf(12)) {
-      Txt(g, note, F.sm.get(), RectF(pad, by, nw + Sf(2), bh), P->dim, false, StringAlignmentNear, StringAlignmentCenter);
-      const RectF lr(pad + nw + Sf(8), by + Sf(8), lw, bh - Sf(16));
-      Hit hl;
-      hl.r = lr;
-      hl.k = H_LINK;
-      hl.s = kUrlHd;
-      hl.fixed = true;
-      const int hli = AddHit(hl);
-      Txt(g, link, F.semi.get(), lr, Hovered(hli) ? P->text : P->accent, false, StringAlignmentNear, StringAlignmentCenter);
-    }
+  // the notes: the HD art and lighting, the voices; a line that fits nowhere wraps its text
+  float ny = beside ? by + (bh - lh * static_cast<float>(notes.size())) / 2 : py + party_h + Sf(10);
+  const float room = beside ? tr.X - Sf(16) - pad : ww - 2 * pad;
+  for (const Note& n : notes) {
+    const std::wstring text = Tw(n.text), link = Tw(n.link);
+    const float lw = TextW(link, F.semi.get()) + Sf(4), nw = std::min(TextW(text, F.sm.get()) + Sf(2), room - Sf(8) - lw);
+    Txt(g, text, F.sm.get(), RectF(pad, ny, nw, lh), P->dim, false, StringAlignmentNear, StringAlignmentCenter);
+    const RectF lr(pad + nw + Sf(6), ny, lw, lh);
+    Hit hl;
+    hl.r = lr;
+    hl.k = H_LINK;
+    hl.s = n.url;
+    hl.fixed = true;
+    const int hli = AddHit(hl);
+    Txt(g, link, F.semi.get(), lr, Hovered(hli) ? P->text : P->accent, false, StringAlignmentNear, StringAlignmentCenter);
+    ny += lh;
   }
 }
 
@@ -2346,7 +2360,7 @@ void ApplyPreset(int i) {
 
 void LayoutChildren();
 
-// The start choice answered: the pick's values saved (and the question with them). tune = Fine-tune first: this window
+// The start choice answered: the pick's values saved (and the question with them). tune = I'll configure it myself: this window
 // becomes the full options window with the pick in it, and the game starts when it closes.
 void FinishStart(bool tune) {
   for (const auto& [id, v] : pstf::StartChoiceValues(StartPickNow(), g_start_party, g_entries)) {
@@ -3034,7 +3048,7 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
     SendMessageW(g_search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(cue.c_str()));
   }
   if (g_first_run) g_cat = 0;
-  if (g_start_choice) ShowWindow(g_search, SW_HIDE);  // back with Fine-tune first
+  if (g_start_choice) ShowWindow(g_search, SW_HIDE);  // back with I'll configure it myself
   if (!page.empty()) {
     const auto& cats = pstf::Categories();
     for (int i = 0; i < static_cast<int>(cats.size()); ++i)

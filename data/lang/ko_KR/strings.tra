@@ -46,7 +46,9 @@
 @start.downloads = ~HD 그래픽과 조명은 따로 내려받아야 합니다.~
 @start.get_downloads = ~내려받기~
 @start.go = ~게임 시작~
-@start.tune = ~먼저 세부 설정~
+@start.tune = ~직접 설정하겠습니다~
+@start.voices = ~음성은 따로 내려받는 PST Revoiced EE에서 나옵니다.~
+@start.get_voices = ~ModDB에서 받기~
 
 // ---- panel
 @panel.your_display = ~화면 주사율~

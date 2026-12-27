@@ -46,7 +46,9 @@
 @start.downloads = ~高清画面和光照需要另外下载。~
 @start.get_downloads = ~去下载~
 @start.go = ~开始游戏~
-@start.tune = ~先细调~
+@start.tune = ~我自己来设置~
+@start.voices = ~语音来自 PST Revoiced EE，需要另外下载。~
+@start.get_voices = ~去 ModDB 下载~
 
 // ---- panel
 @panel.your_display = ~你的显示器~

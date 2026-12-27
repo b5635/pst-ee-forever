@@ -46,7 +46,9 @@
 @start.downloads = ~HD-графика и освещение скачиваются отдельно.~
 @start.get_downloads = ~Скачать~
 @start.go = ~Запустить игру~
-@start.tune = ~Сначала настроить~
+@start.tune = ~Настрою сам~
+@start.voices = ~Голоса берутся из PST Revoiced EE, он скачивается отдельно.~
+@start.get_voices = ~Скачать на ModDB~
 
 // ---- panel
 @panel.your_display = ~ваш экран~

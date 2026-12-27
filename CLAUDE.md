@@ -126,7 +126,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Start choice (`[menu] start_choice`, pure `core/start_choice.*`, unit `test_start_choice.cpp` and `test_ini_doc.cpp`): on a fresh install
   `AskStartChoice` (core/config.cpp, called by PSTF_Init / the Linux Start before the modules install, because turn-based combat and the party
   only switch at startup) runs `pst_forever_config --start-choice` (`plat::RunOptionsWindowAndWait`) and waits: two cards (Vanilla with enhanced
-  graphics / Recommended, `StartChoiceValues` = the preset plus every `[party]` key by the bigger-party switch), Start the game / Fine-tune first
+  graphics / Recommended, `StartChoiceValues` = the preset plus every `[party]` key by the bigger-party switch), Start the game / I'll configure it myself
   (the same process becomes the full window; the game waits for it). The window saves start_choice=0; closing it answers too; if the ini still
   says 1 afterwards (window missing or failed) the DLL writes 0. An older ini gets 0 when it is updated (`kAnsweredForOldIni` in ini_doc.cpp
   `UpgradeValues`), so players who had the mod never see it; a preset picked in the options window answers it too. Never with `PSTF_AUTOLOAD` or

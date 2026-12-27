@@ -46,7 +46,9 @@
 @start.downloads = ~Grafika HD i oświetlenie to osobne pliki do pobrania.~
 @start.get_downloads = ~Pobierz je~
 @start.go = ~Uruchom grę~
-@start.tune = ~Najpierw dostosuj~
+@start.tune = ~Skonfiguruję to sam~
+@start.voices = ~Głosy pochodzą z PST Revoiced EE, osobnego pliku do pobrania.~
+@start.get_voices = ~Pobierz z ModDB~
 
 // ---- panel
 @panel.your_display = ~twój ekran~

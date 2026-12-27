@@ -36,7 +36,9 @@ start.party_text	a918ebaead8a
 start.downloads	1b858dcea5c0
 start.get_downloads	7f76ed63f6c0
 start.go	41688305fce3
-start.tune	a01e50f163ed
+start.tune	e7525d8b8661
+start.voices	b55e75361c3c
+start.get_voices	ecb86da76c01
 panel.your_display	6e6583f9b6a0
 panel.title	0d10fc9c5d45
 panel.pending_one	1767fe1ed26c
