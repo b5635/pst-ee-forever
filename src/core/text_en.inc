@@ -34,6 +34,18 @@ PSTF_TEXT(preset, g_interface, "The new interface: spell area preview, reveal bu
 PSTF_TEXT(preset, g_text, "Bigger texts over the world")
 PSTF_TEXT(preset, g_gameplay, "Turn-based combat and its HUD, the bigger party, dialogue and lock rolls")
 
+// ---- the start choice (core/start_choice.h): pst_forever_config --start-choice, before the game's first start
+PSTF_TEXT(start, title, "Welcome to Planescape: Torment Forever")
+PSTF_TEXT(start, intro, "How do you want to play? Most options can also be changed later in the game, under Options.")
+PSTF_TEXT(start, graphics_text, "The game you know, only sharper: HD art, lighting and smooth motion. Real-time combat and the original interface.")
+PSTF_TEXT(start, recommended_text, "Everything we suggest: turn-based combat, dice rolls in dialogue, the new interface and fixes, with the enhanced graphics.")
+PSTF_TEXT(start, party, "Bigger party")
+PSTF_TEXT(start, party_text, "All seven companions can travel with you at once. Off: the usual party of up to six.")
+PSTF_TEXT(start, downloads, "HD art and lighting are separate downloads.")
+PSTF_TEXT(start, get_downloads, "Get them")
+PSTF_TEXT(start, go, "Start the game")
+PSTF_TEXT(start, tune, "Fine-tune first")
+
 // ---- in-game options panel (the PST Forever button)
 PSTF_TEXT(panel, your_display, "your display")
 PSTF_TEXT(panel, title, "PLANESCAPE: TORMENT FOREVER")

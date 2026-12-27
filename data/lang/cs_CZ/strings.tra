@@ -36,6 +36,18 @@
 @preset.g_text = ~Větší texty ve světě~
 @preset.g_gameplay = ~Tahový boj a jeho rozhraní, větší družina, hody v rozhovorech a u zámků~
 
+// ---- start
+@start.title = ~Vítejte v Planescape: Torment Forever~
+@start.intro = ~Jak chcete hrát? Většinu možností můžete později změnit i ve hře, v Možnostech.~
+@start.graphics_text = ~Hra, jak ji znáte, jen ostřejší: HD grafika, osvětlení a plynulý pohyb. Boj v reálném čase a původní rozhraní.~
+@start.recommended_text = ~Vše, co doporučujeme: tahový boj, hody kostkou v rozhovorech, nové rozhraní a opravy, s vylepšenou grafikou.~
+@start.party = ~Větší družina~
+@start.party_text = ~Všech sedm společníků s vámi může cestovat najednou. Vypnuto: obvyklá družina nejvýš šesti.~
+@start.downloads = ~HD grafika a osvětlení se stahují zvlášť.~
+@start.get_downloads = ~Stáhnout~
+@start.go = ~Spustit hru~
+@start.tune = ~Nejdřív doladit~
+
 // ---- panel
 @panel.your_display = ~váš displej~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1350,6 +1362,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.cinematic.tint_end.text = ~Opraví Pekelnou kouli v noci, která nechá obrazovku navždy oranžovou.~
 @row.cinematic.floor_light.label = ~Skvrna světla pod střelami~
 @row.cinematic.floor_light.text = ~Šedá skvrna na zemi pod Magickou střelou a několika dalšími. 2 = žádná (výchozí, světla kouzel vypadají lépe), 1 = barva střely, 0 = šedá hry.~
+@row.menu.start_choice.label = ~Znovu ukázat úvodní volbu~
+@row.menu.start_choice.text = ~Při prvním spuštění hry s tímto modem se malé okno zeptá, jak chcete hrát: Původní hra s lepší grafikou, nebo Doporučeno, a zda chcete větší družinu. Ukáže se jen jednou. Zapněte to, abyste ho při příštím spuštění hry viděli znovu.~
 @row.text.language.label = ~Jazyk textů tohoto módu~
 @row.text.language.text = ~auto sleduje jazyk samotné hry, pokud je pro něj nainstalován překlad (pst_forever\lang). Kód jako de_DE nebo fr_FR vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo tohoto okna.~
 @row.dev.lua.label = ~Lua sondy~
@@ -1589,6 +1603,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.level_up_corner = ~Ikona nové úrovně na portrétu: malá ikona, která ukazuje, že postava může postoupit na další úroveň, je v pravém horním rohu portrétu, kde je lépe vidět. 0 = v ukazateli zdraví, jako ve hře.~
 @ini.menu.ingame_options = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
+@ini.menu.start_choice = ~Úvodní volba: při prvním spuštění hry s Planescape: Torment Forever se malé okno ještě před otevřením hry zeptá, jak chcete hrát (Původní hra s lepší grafikou, nebo Doporučeno) a zda chcete větší družinu. Jakmile vyberete nebo ho zavřete, toto vypne. 1 = zeptat se znovu při příštím spuštění. Starší pst_forever.ini dostane při aktualizaci 0, takže hráči, kteří už mod měli, ho nikdy neuvidí.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~
 @ini.text.language = ~Jazyk vlastních textů tohoto módu: obě okna nastavení, tahové rozhraní a jeho zprávy, panely hodu a předčítání. auto = jazyk samotné hry (jejího Baldur.lua), pokud pro něj má pst_forever\lang překlad, jinak angličtina. Kód jazyka (de_DE, fr_FR, ru_RU, ...) vybere jazyk ručně. Angličtina je vestavěná. Platí při příštím spuštění hry nebo okna nastavení.~
 @ini.mp.enabled = ~Hra více hráčů (alfa test, docs/MULTIPLAYER_PLAN.md): zapne kód hry více hráčů, který PST:EE stále nese z Baldur's Gate EE. 1 = opravy enginu, které připojující se hráč potřebuje (pády při načítání, změna oblasti, uložená hra hostitele, dvojkliky v inventáři, chat v boji; převzato z PSTEE-PassCoop), a pokud existuje pst_forever\mp\mp_ui.menu, obrazovky hry více hráčů. Tahový boj a hody kostkou jsou společné: každý potřebuje stejnou verzi tohoto modu a rozhoduje nastavení hostitele. 0 = původní.~

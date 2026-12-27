@@ -27,6 +27,16 @@ preset.g_sound	2c3df5edd1bf
 preset.g_interface	7730f4553ee1
 preset.g_text	a316410a9777
 preset.g_gameplay	dbf98930c7aa
+start.title	b3db415f0835
+start.intro	05afe382407f
+start.graphics_text	1bf401cd2f7b
+start.recommended_text	c1b717df9cdb
+start.party	8de6939eb5a7
+start.party_text	a918ebaead8a
+start.downloads	1b858dcea5c0
+start.get_downloads	7f76ed63f6c0
+start.go	41688305fce3
+start.tune	a01e50f163ed
 panel.your_display	6e6583f9b6a0
 panel.title	0d10fc9c5d45
 panel.pending_one	1767fe1ed26c
@@ -976,6 +986,8 @@ row.cinematic.tint_end.label	f5f597d189af
 row.cinematic.tint_end.text	493eb889fc4c
 row.cinematic.floor_light.label	2654ea2733f9
 row.cinematic.floor_light.text	32690fc83816
+row.menu.start_choice.label	6a03bda7777d
+row.menu.start_choice.text	ea058f88ce3c
 row.text.language.label	0c0ef0b81aa3
 row.text.language.text	b37004de4732
 row.dev.lua.label	2ead387ab580
@@ -1209,6 +1221,7 @@ ini.menu.reveal_button	5546f6811d4a
 ini.menu.bio_picture	cc6eef71e050
 ini.menu.level_up_corner	9bf2968fcbf3
 ini.menu.ingame_options	662ab9ae0505
+ini.menu.start_choice	65fd3c0ac396
 ini.text.world_size	67aa747f4f5e
 ini.text.language	30cf12d346ec
 ini.mp.enabled	9f74b2b1a6fd

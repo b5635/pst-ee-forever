@@ -20,6 +20,7 @@
 #include "config_model.h"
 #include "core/options_catalog.h"
 #include "core/presets.h"
+#include "core/start_choice.h"
 #include "media.h"
 #include "platform/files.h"
 #include "updater.h"
@@ -40,6 +41,7 @@ std::string g_open_feature;
 std::wstring g_bench;
 int g_bench_ms = 6000;
 bool g_open_adv = false;
+bool g_start_choice = false;
 namespace {
 
 // ---- palette ---------------------------------------------------------------------------------
@@ -85,6 +87,11 @@ std::vector<int> g_unclaimed;                // g_rows indices of keys no featur
 std::map<std::string, std::vector<int>> g_adv;  // page id -> its Advanced rows (g_rows indices, file order)
 std::wstring g_status;
 bool g_first_run = false;
+bool g_gone = false;  // the window was destroyed (a --click on Start the game in a --shot run)
+// The start choice (--start-choice): the card picked (0 = Vanilla with enhanced graphics, 1 = Recommended) and the party
+// switch, which follows the card until the player touches it.
+int g_start_pick = 1;
+bool g_start_party = pstf::StartPartyDefault(pstf::StartPick::Recommended), g_start_party_set = false;
 HICON g_icon_big = nullptr, g_icon_small = nullptr;
 Bitmap* g_logo = nullptr;
 
@@ -98,7 +105,8 @@ std::unique_ptr<Graphics> g_mg;  // measuring
 enum HitKind {
   H_TOGGLE, H_WASD, H_SLIDER, H_VALUE, H_RESET, H_SAMPLE, H_DETAILS, H_LINK, H_NAV, H_THEME, H_SAVE, H_CLOSE,
   H_PAGE_RESET, H_CMP, H_APPLY_REC, H_SKIP, H_MORE, H_MODAL_CLOSE, H_SWALLOW, H_RECHECK, H_SCROLL, H_ADV,
-  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA, H_REC_USE, H_REC_KEEP, H_PRESET
+  H_UPD_CHECK, H_UPD_GO, H_UPD_NOTES, H_UPD_LATER, H_PICK_LUA, H_REC_USE, H_REC_KEEP, H_PRESET,
+  H_START_PICK, H_START_PARTY, H_START_GO, H_START_TUNE
 };
 struct Hit {
   RectF r;
@@ -1484,7 +1492,9 @@ void Relayout() {
   Redraw();
 }
 
-void UpdateTitle() { SetWindowTextW(g_wnd, (Tw(T::win_title) + (Dirty() ? L" *" : L"")).c_str()); }
+void UpdateTitle() {
+  SetWindowTextW(g_wnd, g_start_choice ? Tw(T::start_title).c_str() : (Tw(T::win_title) + (Dirty() ? L" *" : L"")).c_str());
+}
 
 // File dialog for Baldur.lua (Proton/Wine: the game's prefix is not this window's Documents). Starts in the folder
 // we looked in last; under Wine the Linux files are on Z:.
@@ -1996,6 +2006,126 @@ struct PaintStats {
   double px = 0;  // painted area, pixels
 } g_pstat;
 
+// ---- the start choice (--start-choice) -------------------------------------------------------------
+// The game's first start with the mod (core/start_choice.h): two cards (Vanilla with enhanced graphics, Recommended),
+// the bigger party, and Start the game or Fine-tune first (this window with the pick in it; the game waits for it).
+pstf::StartPick StartPickNow() { return g_start_pick == 0 ? pstf::StartPick::Graphics : pstf::StartPick::Recommended; }
+
+float StartButtonW(const std::wstring& t) { return std::max(Sf(150), TextW(t, F.semi.get()) + Sf(40)); }
+
+void PaintStart(Graphics* g) {
+  const RECT rc = Client();
+  const float ww = static_cast<float>(rc.right), wh = static_cast<float>(rc.bottom);
+  const float pad = Sf(32), gap = Sf(20), ip = Sf(16);
+  float y = pad;
+  // the welcome
+  const float logo = Sf(44), tx = pad + logo + Sf(14), tw = ww - tx - pad;
+  const std::wstring title = Tw(T::start_title), intro = Tw(T::start_intro);
+  const float th = TextH(title, F.page.get(), tw), ih = TextH(intro, F.body.get(), tw);
+  if (g_logo) g->DrawImage(g_logo, pad, y, logo, logo);
+  Txt(g, title, F.page.get(), RectF(tx, y - Sf(3), tw, th), P->text);
+  Txt(g, intro, F.body.get(), RectF(tx, y + th + Sf(1), tw, ih), P->dim);
+  y += std::max(logo, th + Sf(1) + ih) + Sf(22);
+  // from the bottom up: the buttons, the party
+  const float bh = Sf(40), by = wh - pad - bh, party_h = Sf(64), py = by - Sf(18) - party_h;
+  // the two cards
+  const float cw = (ww - 2 * pad - gap) / 2;
+  float ch = 0;  // as tall as the taller card wants (a 16:9 picture, the name, the text), squeezed to the room there is
+  for (int card = 0; card < 2; ++card) {
+    const std::wstring b = Tw(card == 0 ? T::start_graphics_text : T::start_recommended_text);
+    const float iw = cw - 2 * ip;
+    ch = std::max(ch, ip + iw * 9.f / 16.f + Sf(12) + LineH(F.title.get()) + Sf(6) + TextH(b, F.sm.get(), iw) + ip);
+  }
+  ch = std::max(Sf(160), std::min(ch, py - Sf(16) - y));
+  for (int card = 0; card < 2; ++card) {
+    const RectF cr(pad + card * (cw + gap), y, cw, ch);
+    const bool sel = g_start_pick == card;
+    Hit h;
+    h.r = cr;
+    h.k = H_START_PICK;
+    h.a = card;
+    h.fixed = true;
+    const int hi = AddHit(h);
+    FillRR(g, cr, Sf(12), Hovered(hi) && !sel ? P->hover : P->card);
+    StrokeRR(g, cr, Sf(12), sel ? P->accent : P->border, sel ? 2.f : 1.f);
+    const pstf::Preset preset = card == 0 ? pstf::Preset::VanillaGraphics : pstf::Preset::Recommended;
+    const std::wstring name = W(pstf::PresetTitle(preset)), blurb = Tw(card == 0 ? T::start_graphics_text : T::start_recommended_text);
+    const float iw = cw - 2 * ip, title_h = LineH(F.title.get()), blurb_h = TextH(blurb, F.sm.get(), iw);
+    const float media_room = ch - ip - Sf(12) - title_h - Sf(6) - blurb_h - ip;
+    float mh = std::min(media_room, iw * 9.f / 16.f), mw = mh * 16.f / 9.f;
+    float ty = cr.Y + ip;
+    if (const pstf::Feature* f = pstf::FindFeature(card == 0 ? "hires.areas" : "tbc.enabled"); f && mh > Sf(60)) {
+      if (Media* m = MediaFor(*f)) {
+        const RectF mr(cr.X + (cw - mw) / 2, ty, mw, mh);
+        const size_t before = g_hits.size();
+        PaintMedia(g, *m, f->media, mr);
+        if (g_record && g_hits.size() > before) g_hits.resize(before);  // the card takes the click, not the before/after
+        ty += mh + Sf(12);
+      }
+    }
+    // the radio mark, the name, the badge
+    const float rd = Sf(18);
+    const RectF rr(cr.X + ip, ty + (title_h - rd) / 2, rd, rd);
+    Pen ring(C(sel ? P->accent : P->faint), Sf(1.6f));
+    g->DrawEllipse(&ring, rr.X, rr.Y, rr.Width, rr.Height);
+    if (sel) {
+      SolidBrush dot(C(P->accent));
+      g->FillEllipse(&dot, rr.X + Sf(4.5f), rr.Y + Sf(4.5f), rd - Sf(9), rd - Sf(9));
+    }
+    const float nx = rr.GetRight() + Sf(10);
+    Txt(g, name, F.title.get(), RectF(nx, ty, iw - (nx - cr.X - ip), title_h), P->text, false);
+    ty += title_h + Sf(6);
+    Txt(g, blurb, F.sm.get(), RectF(cr.X + ip, ty, iw, blurb_h), P->dim);
+  }
+  // the bigger party, with either card
+  {
+    const RectF pr(pad, py, ww - 2 * pad, party_h);
+    Hit h;
+    h.r = pr;
+    h.k = H_START_PARTY;
+    h.fixed = true;
+    const int hi = AddHit(h);
+    FillRR(g, pr, Sf(12), Hovered(hi) ? P->hover : P->card);
+    StrokeRR(g, pr, Sf(12), P->border);
+    const RectF sr(pr.GetRight() - ip - Sf(46), pr.Y + (party_h - Sf(26)) / 2, Sf(46), Sf(26));
+    const float lw = sr.X - Sf(16) - (pr.X + ip);
+    Txt(g, Tw(T::start_party), F.semi.get(), RectF(pr.X + ip, pr.Y + Sf(12), lw, Sf(20)), P->text, false);
+    Txt(g, Tw(T::start_party_text), F.sm.get(), RectF(pr.X + ip, pr.Y + Sf(34), lw, Sf(20)), P->dim, false);
+    Switch(g, sr, g_start_party, true, Hovered(hi));
+  }
+  // the buttons, and a note when the downloads are missing
+  const std::wstring go = Tw(T::start_go), tune = Tw(T::start_tune);
+  const RectF gr(ww - pad - StartButtonW(go), by, StartButtonW(go), bh);
+  const RectF tr(gr.X - Sf(12) - StartButtonW(tune), by, StartButtonW(tune), bh);
+  Hit hg;
+  hg.r = gr;
+  hg.k = H_START_GO;
+  hg.fixed = true;
+  const int hgi = AddHit(hg);
+  Button(g, gr, go, 1, Hovered(hgi));
+  Hit ht;
+  ht.r = tr;
+  ht.k = H_START_TUNE;
+  ht.fixed = true;
+  const int hti = AddHit(ht);
+  Button(g, tr, tune, 0, Hovered(hti));
+  if (g_inst.hd_areas == 0 || g_inst.baked == 0) {
+    const std::wstring note = Tw(T::start_downloads), link = Tw(T::start_get_downloads);
+    const float nw = TextW(note, F.sm.get()), lw = TextW(link, F.semi.get()) + Sf(4);
+    if (pad + nw + Sf(8) + lw < tr.X - Sf(12)) {
+      Txt(g, note, F.sm.get(), RectF(pad, by, nw + Sf(2), bh), P->dim, false, StringAlignmentNear, StringAlignmentCenter);
+      const RectF lr(pad + nw + Sf(8), by + Sf(8), lw, bh - Sf(16));
+      Hit hl;
+      hl.r = lr;
+      hl.k = H_LINK;
+      hl.s = kUrlHd;
+      hl.fixed = true;
+      const int hli = AddHit(hl);
+      Txt(g, link, F.semi.get(), lr, Hovered(hli) ? P->text : P->accent, false, StringAlignmentNear, StringAlignmentCenter);
+    }
+  }
+}
+
 double NowMs() {
   LARGE_INTEGER f, c;
   QueryPerformanceFrequency(&f);
@@ -2027,11 +2157,15 @@ void OnPaint() {
     g.SetClip(Rect(ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right - ps.rcPaint.left, ps.rcPaint.bottom - ps.rcPaint.top));
     SolidBrush bg(C(P->bg));
     g.FillRectangle(&bg, 0, 0, rc.right, rc.bottom);
-    PaintContent(&g);
-    PaintNav(&g);
-    PaintHeader(&g);
-    PaintFooter(&g);
-    if (ModalOpen()) {
+    if (g_start_choice) {
+      PaintStart(&g);
+    } else {
+      PaintContent(&g);
+      PaintNav(&g);
+      PaintHeader(&g);
+      PaintFooter(&g);
+    }
+    if (!g_start_choice && ModalOpen()) {
       if (g_record) g_hits.clear();  // only the details view takes the mouse while it is open
       if (g_notes_open) PaintNotes(&g);
       else PaintModal(&g);
@@ -2203,10 +2337,53 @@ void ApplyPreset(int i) {
     g_rows[ri].value = v;
     ++n;
   }
+  if (const int ri = RowOf(pstf::kStartChoiceId); ri >= 0) g_rows[ri].value = "0";  // a preset picked here answers the start choice
   g_status = Twf(T::preset_picked, {pstf::PresetTitle(ps[i]), std::to_string(n)});
   UpdateTitle();
   g_layout_dirty = true;  // notes and badges may change the height
   Redraw();
+}
+
+void LayoutChildren();
+
+// The start choice answered: the pick's values saved (and the question with them). tune = Fine-tune first: this window
+// becomes the full options window with the pick in it, and the game starts when it closes.
+void FinishStart(bool tune) {
+  for (const auto& [id, v] : pstf::StartChoiceValues(StartPickNow(), g_start_party, g_entries)) {
+    const int ri = RowOf(id);
+    if (ri >= 0 && g_rows[ri].available) g_rows[ri].value = v;
+  }
+  std::wstring err;
+  if (!SaveModel(&err)) MessageBoxW(g_wnd, err.c_str(), Tw(T::start_title).c_str(), MB_ICONERROR);
+  if (!tune) {
+#ifdef _WIN32
+    AllowSetForegroundWindow(ASFW_ANY);  // the game's window comes up next: let it take the front
+#endif
+    DestroyWindow(g_wnd);
+    return;
+  }
+  g_start_choice = false;
+  g_cat = 0;
+  g_status = Tw(T::win_saved);  // the pick is on disk already: what is changed here now is saved with Save
+#ifdef _WIN32  // the full window's own size, round the same middle (the Linux stand-in moves only child windows: it stays)
+  RECT wr;
+  GetWindowRect(g_wnd, &wr);
+  const int w = S(1180), h = S(760);
+  SetWindowPos(g_wnd, nullptr, std::max<int>(0, (wr.left + wr.right - w) / 2), std::max<int>(0, (wr.top + wr.bottom - h) / 2), w, h,
+               SWP_NOZORDER);
+#endif
+  ShowWindow(g_search, SW_SHOW);
+  LayoutChildren();
+  UpdateTitle();
+  Relayout();
+}
+
+// Closed without a pick: the settings stay as they are (a fresh install's are Recommended), the question is answered.
+void CloseStart() {
+  const int ri = RowOf(pstf::kStartChoiceId);
+  if (ri >= 0) g_rows[ri].value = "0";
+  std::wstring err;
+  SaveModel(&err);
 }
 
 void ApplyRecommended() {
@@ -2451,6 +2628,18 @@ void OnClick(int hi, float) {
       if (!g_open.erase(h.s)) g_open.insert(h.s);
       Relayout();
       break;
+    case H_START_PICK:
+      g_start_pick = h.a;
+      if (!g_start_party_set) g_start_party = pstf::StartPartyDefault(StartPickNow());
+      Redraw();
+      break;
+    case H_START_PARTY:
+      g_start_party = !g_start_party;
+      g_start_party_set = true;
+      Redraw();
+      break;
+    case H_START_GO: FinishStart(false); break;
+    case H_START_TUNE: FinishStart(true); break;
     case H_LINK: ShellExecuteW(g_wnd, L"open", W(h.s).c_str(), nullptr, nullptr, SW_SHOWNORMAL); break;
     case H_NAV: SetCat(h.a); break;
     case H_THEME:
@@ -2599,6 +2788,7 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       if (lp && wcscmp(reinterpret_cast<const wchar_t*>(lp), L"ImmersiveColorSet") == 0 && g_theme_pref == "auto") ApplyTheme();
       return 0;
     case WM_MOUSEWHEEL: {
+      if (g_start_choice) return 0;
       if (ModalOpen()) {
         g_modal_scroll = std::clamp(g_modal_scroll - static_cast<float>(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA * Sf(70), 0.f,
                                     g_modal_max);
@@ -2610,6 +2800,16 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     }
     case WM_KEYDOWN:
+      if (g_start_choice) {
+        if (wp == VK_RETURN) FinishStart(false);
+        else if (wp == VK_ESCAPE) PostMessageW(wnd, WM_CLOSE, 0, 0);
+        else if (wp == VK_LEFT || wp == VK_RIGHT) {
+          g_start_pick = wp == VK_LEFT ? 0 : 1;
+          if (!g_start_party_set) g_start_party = pstf::StartPartyDefault(StartPickNow());
+          Redraw();
+        }
+        return 0;
+      }
       if (wp == VK_ESCAPE) {
         if (ModalOpen()) { SetModal(nullptr); Redraw(); }
         else PostMessageW(wnd, WM_CLOSE, 0, 0);
@@ -2736,9 +2936,15 @@ LRESULT CALLBACK WndProc(HWND wnd, UINT msg, WPARAM wp, LPARAM lp) {
       return reinterpret_cast<LRESULT>(b);
     }
     case WM_CLOSE:
-      if (ConfirmClose()) DestroyWindow(wnd);
+      if (g_start_choice) {
+        CloseStart();
+        DestroyWindow(wnd);
+      } else if (ConfirmClose()) DestroyWindow(wnd);
       return 0;
-    case WM_DESTROY: PostQuitMessage(0); return 0;
+    case WM_DESTROY:
+      g_gone = true;
+      PostQuitMessage(0);
+      return 0;
   }
   return DefWindowProcW(wnd, msg, wp, lp);
 }
@@ -2813,8 +3019,9 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
   wc.hIcon = g_icon_big;
   wc.hIconSm = g_icon_small;
   RegisterClassExW(&wc);
+  const int def_w = g_start_choice ? 1000 : 1180, def_h = g_start_choice ? 640 : 760;
   g_wnd = CreateWindowExW(0, wc.lpszClassName, Tw(T::win_title).c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT,
-                          CW_USEDEFAULT, S(g_size_w ? g_size_w : 1180), S(g_size_h ? g_size_h : 760), nullptr, nullptr, inst, nullptr);
+                          CW_USEDEFAULT, S(g_size_w ? g_size_w : def_w), S(g_size_h ? g_size_h : def_h), nullptr, nullptr, inst, nullptr);
   g_search = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, g_wnd, nullptr, inst, nullptr);
   {
     LOGFONTW lf{};
@@ -2827,6 +3034,7 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
     SendMessageW(g_search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(cue.c_str()));
   }
   if (g_first_run) g_cat = 0;
+  if (g_start_choice) ShowWindow(g_search, SW_HIDE);  // back with Fine-tune first
   if (!page.empty()) {
     const auto& cats = pstf::Categories();
     for (int i = 0; i < static_cast<int>(cats.size()); ++i)
@@ -2848,7 +3056,10 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
   g_scroll = g_target = std::min(static_cast<float>(scroll), MaxScroll());
   SetTimer(g_wnd, 1, 30, nullptr);  // Windows rounds it up to 2 ticks of 15.6 ms: ~32 a second for 30 fps clips
   if (GetEnvironmentVariableW(L"PSTF_FAKE_VERSION", nullptr, 0)) upd::Check(g_wnd, true);  // probe: see the band in a --shot
-  if (shot.empty() && g_bench.empty()) {
+#ifdef _WIN32
+  if (g_start_choice && shot.empty()) SetForegroundWindow(g_wnd);  // the game started it: it is in front of nothing yet
+#endif
+  if (shot.empty() && g_bench.empty() && !g_start_choice) {
     upd::CleanupOld(g_game);
     // ask GitHub once a day when the window opens (the header button asks any time)
     FILETIME ft;
@@ -2878,16 +3089,19 @@ int Run(HINSTANCE inst, int show, const std::wstring& shot, const std::string& p
       pump(100);
     if (g_open_feature == "whats_new" && upd::Get().notes) SetModal(nullptr, true), g_modal_scroll = static_cast<float>(scroll);
     for (const POINT& c : clicks) {  // --click X,Y: a real click at that client point (the hit test, as a hand would)
+      if (g_gone) break;
       const LPARAM lp = MAKELPARAM(c.x, c.y);
       SendMessageW(g_wnd, WM_MOUSEMOVE, 0, lp);
       SendMessageW(g_wnd, WM_LBUTTONDOWN, MK_LBUTTON, lp);
       SendMessageW(g_wnd, WM_LBUTTONUP, 0, lp);
       pump(250);
     }
-    pump(700);
-    RedrawWindow(g_wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
-    code = SaveShot(g_wnd, shot) ? 0 : 4;
-    DestroyWindow(g_wnd);
+    if (!g_gone) {
+      pump(700);
+      RedrawWindow(g_wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+      code = SaveShot(g_wnd, shot) ? 0 : 4;
+      DestroyWindow(g_wnd);
+    }
   } else {
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0)) {

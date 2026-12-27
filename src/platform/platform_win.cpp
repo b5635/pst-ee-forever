@@ -175,6 +175,21 @@ bool StartOptionsWindow() {
   const std::filesystem::path dir = GameDir(), tool = dir / L"pst_forever_config.exe";
   return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", tool.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL)) > 32;
 }
+int RunOptionsWindowAndWait(const char* arg) {
+  const std::filesystem::path dir = GameDir(), tool = dir / L"pst_forever_config.exe";
+  if (GetFileAttributesW(tool.c_str()) == INVALID_FILE_ATTRIBUTES) return -1;
+  std::wstring cmd = L"\"" + tool.wstring() + L"\" ";
+  for (const char* c = arg; *c; ++c) cmd += static_cast<wchar_t>(static_cast<unsigned char>(*c));  // ASCII switches only
+  STARTUPINFOW si{sizeof(si)};
+  PROCESS_INFORMATION pi{};
+  if (!CreateProcessW(tool.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) return -1;
+  WaitForSingleObject(pi.hProcess, INFINITE);
+  DWORD code = 0;
+  GetExitCodeProcess(pi.hProcess, &code);
+  CloseHandle(pi.hThread);
+  CloseHandle(pi.hProcess);
+  return static_cast<int>(code);
+}
 std::filesystem::path UserDir(const std::string& engine_name) {
   PWSTR docs = nullptr;
   std::filesystem::path p;

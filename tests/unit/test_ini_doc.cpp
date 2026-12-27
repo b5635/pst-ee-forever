@@ -77,6 +77,19 @@ TEST_CASE("ini doc: the ini on disk for this build (no file = defaults, old file
   CHECK(IniForBuild(kTmpl, up) == up);  // stable: written once
 }
 
+TEST_CASE("ini doc: the start choice is asked on a fresh install only (an older ini comes in answered)") {
+  const std::string tmpl = "[menu]\n; help\ntitle=1\n; help\nstart_choice=1\n";
+  CHECK(ParseIni(IniForBuild(tmpl, ""))["menu.start_choice"] == "1");               // no ini: a new player, asked
+  CHECK(ParseIni(IniForBuild(tmpl, "[menu]\ntitle=0\n"))["menu.start_choice"] == "0");  // an ini from before: answered
+  CHECK(ParseIni(IniForBuild(tmpl, "[menu]\nstart_choice=1\n"))["menu.start_choice"] == "1");  // asked again by hand: stays
+  const std::string up = IniForBuild(tmpl, "[menu]\ntitle=0\n");
+  CHECK(IniForBuild(tmpl, up) == up);  // written once
+  // A template without the key adds nothing to an older file (an older build, the unit templates).
+  CHECK(ParseIni(IniForBuild("[menu]\n; help\ntitle=1\n", "[menu]\ntitle=0\n")).count("menu.start_choice") == 0);
+  CHECK(UpgradeValues(ParseIni("[menu]\ntitle=0\n"), tmpl).at("menu.start_choice") == "0");
+  CHECK(UpgradeValues(ParseIni(""), tmpl).count("menu.start_choice") == 0);  // empty: the template's default
+}
+
 TEST_CASE("ini doc: an upgrade drops retired keys and moves values still at an old default") {
   const std::string tmpl = "[cinematic]\n; help\nflash_strength=40\n[dialogue]\n; help\nrolls=1\n";
   auto v = ParseIni(IniForBuild(tmpl, "[cinematic]\nflash_strength=70\n[dialogue]\nrolls=1\nroll_sounds=0\n"));

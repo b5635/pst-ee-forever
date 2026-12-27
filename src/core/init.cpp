@@ -17,6 +17,7 @@ extern "C" __declspec(dllexport) int __cdecl PSTF_Init() {
   pstf::InstallCrashLog();
   if (!pstf::IsSupportedExe()) return 1;
   pstf::LogOtherModules();
+  pstf::AskStartChoice();
   const auto& ini = pstf::Config();
   pstf::InstallModules(ini);
   return 0;

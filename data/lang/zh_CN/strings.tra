@@ -36,6 +36,18 @@
 @preset.g_text = ~场景中更大的文字~
 @preset.g_gameplay = ~回合制战斗及其界面、更大的队伍、对话和开锁掷骰~
 
+// ---- start
+@start.title = ~欢迎来到 Planescape: Torment Forever~
+@start.intro = ~你想怎么玩？大多数选项之后也可以在游戏的“选项”里更改。~
+@start.graphics_text = ~你熟悉的游戏，只是更清晰：高清画面、光照和流畅动作。即时战斗和原版界面。~
+@start.recommended_text = ~我们推荐的一切：回合制战斗、对话中的掷骰、新界面和修复，再加上增强画面。~
+@start.party = ~更大的队伍~
+@start.party_text = ~七位同伴可以同时与你同行。关闭：原本最多六人的队伍。~
+@start.downloads = ~高清画面和光照需要另外下载。~
+@start.get_downloads = ~去下载~
+@start.go = ~开始游戏~
+@start.tune = ~先细调~
+
 // ---- panel
 @panel.your_display = ~你的显示器~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1350,6 +1362,8 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.cinematic.tint_end.text = ~修复夜里的地狱之球让屏幕永远变成橙色的问题。~
 @row.cinematic.floor_light.label = ~飞弹下的光斑~
 @row.cinematic.floor_light.text = ~魔法飞弹等少数法术下方地面上的灰色光斑。2 = 无（默认，法术光看起来更好），1 = 飞弹的颜色，0 = 游戏的灰色。~
+@row.menu.start_choice.label = ~再次显示开始选择~
+@row.menu.start_choice.text = ~第一次带着这个模组启动游戏时，一个小窗口会问你想怎么玩：原版加增强画面还是推荐，以及要不要更大的队伍。它只出现一次。打开这一项，下次启动游戏时会再看到它。~
 @row.text.language.label = ~本模组文字的语言~
 @row.text.language.text = ~auto 会在安装了对应翻译时（pst_forever\lang）跟随游戏自身的语言。像 de_DE 或 fr_FR 这样的代码可以手动选择。英语内置。下次启动游戏或本窗口时生效。~
 @row.dev.lua.label = ~Lua 探针~
@@ -1589,6 +1603,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.menu.bio_picture = ~传记图片：在角色界面打开某个角色的传记时，该角色的怪物图鉴图片（日志中怪物图鉴显示的那张）会装在画框里显示在文字旁边。0 = 只有窗口，与原版游戏相同。~
 @ini.menu.level_up_corner = ~头像上的升级图标：角色可以升级时出现的小图标位于头像右上角，更容易注意到。0 = 在生命条中，与原版游戏相同。~
 @ini.menu.ingame_options = ~游戏选项界面（游戏中）和主菜单选项列表中的 Planescape: Torment Forever 按钮。它会打开一个面板，让你不离开游戏就能开关本模组的功能并修改数值。大多数更改立即生效；标有 * 的在下次启动游戏时生效。0 = 无按钮。~
+@ini.menu.start_choice = ~开始选择：第一次带着 Planescape: Torment Forever 启动游戏时，在游戏打开之前，一个小窗口会问你想怎么玩（原版加增强画面，或推荐）以及要不要更大的队伍。你一做出选择或关闭它，这一项就会关掉。1 = 下次启动时再问。较旧的 pst_forever.ini 在更新时会得到 0，所以已经用过这个模组的玩家永远不会看到它。~
 @ini.text.world_size = ~世界上的文字（点击“?”信息点，以及其他浮动的世界文字：脚本的 DisplayText 消息、暂停提示、浮动战斗文字）保持引擎自身的世界文字大小，在游戏字体大小滑块的任何位置上都比对话、日志和菜单小：滑块同时缩放两者，但世界文字用的是 10 号，界面用的是 14 号，所以永远对不上。1 = 以界面文字的大小绘制它们，一个滑块就能管全部。0 = 关闭：世界文字保持游戏自身字体设置给的大小。~
 @ini.text.language = ~本模组自身文字的语言：两个选项窗口、回合制界面及其消息、掷骰面板和朗读面板。auto = 当 pst_forever\lang 中有对应翻译时使用游戏自身的语言（它的 Baldur.lua），否则用英语。语言代码（de_DE、fr_FR、ru_RU……）可以手动选择。英语内置。下次启动游戏或选项窗口时生效。~
 @ini.mp.enabled = ~多人游戏（Alpha 测试，docs/MULTIPLAYER_PLAN.md）：开启 PST:EE 从博德之门增强版保留下来的多人代码。1 = 加入者所需的引擎修复（读取崩溃、切换区域、主机的存档、物品栏双击、战斗中聊天；移植自 PSTEE-PassCoop），并在有 pst_forever\mp\mp_ui.menu 时加入多人界面。回合制战斗和掷骰在玩家之间共享：所有人都需要同一版本的模组，由主机的设置决定。0 = 原版。~

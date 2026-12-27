@@ -19,6 +19,7 @@ const std::set<std::string, std::less<>> kKept = {
     "lighting.debug",          // debug views
     "sound.listen_guard",      // fixes a crash in the game itself, not a feature
     "menu.ingame_options",     // the PST Forever button: where the presets are picked again in a game
+    "menu.start_choice",       // the start choice window: it picks a preset itself, once
     "hires.cache_mb",          // memory and loading: do nothing without the HD art, and change nothing you see
     "hires.preload_area",
     "hires.preload_effects",

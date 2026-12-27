@@ -16,6 +16,7 @@ void Start() {
   InstallCrashLog();
   if (!IsSupportedExe()) return;
   LogOtherModules();
+  AskStartChoice();
   InstallModules(Config());
   Log("linux: ready");
 }

@@ -129,7 +129,18 @@ static const std::pair<const char*, const char*> kOldDefaults[] = {
     {"hires.cache_mb", "6144"},  // 0.2.7: auto (6 GB closed the game on 16 GB PCs with integrated graphics)
 };
 
-IniMap UpgradeValues(IniMap values) {
+// Keys that ask the player something once, on a fresh install only: an ini that is already there (a player who had the
+// mod before) gets them answered, with this value. A fresh install has no ini, so the template's default is used.
+static const std::pair<const char*, const char*> kAnsweredForOldIni[] = {
+    {"menu.start_choice", "0"},  // the start choice window (core/start_choice.h)
+};
+
+IniMap UpgradeValues(IniMap values, std::string_view tmpl) {
+  if (!values.empty() && !tmpl.empty()) {
+    const IniMap shipped = ParseIni(tmpl);
+    for (const auto& [id, answered] : kAnsweredForOldIni)
+      if (shipped.count(id)) values.emplace(id, answered);  // a value already there stays
+  }
   for (auto it = values.begin(); it != values.end();)
     it = kRetiredKeys.count(it->first) ? values.erase(it) : std::next(it);
   for (const auto& [id, old] : kOldDefaults) {
@@ -141,7 +152,7 @@ IniMap UpgradeValues(IniMap values) {
 
 std::string IniForBuild(std::string_view tmpl, std::string_view user) {
   if (user.empty()) return std::string(tmpl);
-  return MergeIni(tmpl, UpgradeValues(ParseIni(user)));
+  return MergeIni(tmpl, UpgradeValues(ParseIni(user), tmpl));
 }
 
 std::string MergeIni(std::string_view tmpl, const IniMap& values) {

@@ -38,6 +38,18 @@
 @preset.g_text = ~Bigger texts over the world~
 @preset.g_gameplay = ~Turn-based combat and its HUD, the bigger party, dialogue and lock rolls~
 
+// ---- start
+@start.title = ~Welcome to Planescape: Torment Forever~
+@start.intro = ~How do you want to play? Most options can also be changed later in the game, under Options.~
+@start.graphics_text = ~The game you know, only sharper: HD art, lighting and smooth motion. Real-time combat and the original interface.~
+@start.recommended_text = ~Everything we suggest: turn-based combat, dice rolls in dialogue, the new interface and fixes, with the enhanced graphics.~
+@start.party = ~Bigger party~
+@start.party_text = ~All seven companions can travel with you at once. Off: the usual party of up to six.~
+@start.downloads = ~HD art and lighting are separate downloads.~
+@start.get_downloads = ~Get them~
+@start.go = ~Start the game~
+@start.tune = ~Fine-tune first~
+
 // ---- panel: the in-game options panel (the PST Forever button)
 @panel.your_display = ~your display~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1356,6 +1368,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.cinematic.tint_end.text = ~Fixes an Infernal Orb at night leaving the screen orange for good.~
 @row.cinematic.floor_light.label = ~Light spot under missiles~
 @row.cinematic.floor_light.text = ~The grey spot on the floor under Magic Missile and a few others. 2 = none (the default, the spell lights look better), 1 = the missile's colour, 0 = the game's grey.~
+@row.menu.start_choice.label = ~Show the start choice again~
+@row.menu.start_choice.text = ~The first time the game starts with this mod, a small window asks how you want to play: Vanilla with enhanced graphics or Recommended, and whether you want the bigger party. It shows only once. Turn this on to see it again the next time the game starts.~
 @row.text.language.label = ~Language of this mod's texts~
 @row.text.language.text = ~auto follows the game's own language when a translation for it is installed (pst_forever\lang). A code such as de_DE or fr_FR picks one by hand. English is built in. Applies the next time the game or this window starts.~
 @row.dev.lua.label = ~Lua probes~
@@ -1595,6 +1609,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the text in a framed plate. 0 = the window alone, as in the game.~
 @ini.menu.level_up_corner = ~Level-up icon on the portrait: the small icon you get when a character can level up sits in the top right corner of the portrait, where it's easier to spot. 0 = in the health bar, as in the game.~
 @ini.menu.ingame_options = ~A Planescape: Torment Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
+@ini.menu.start_choice = ~The start choice: the first time the game starts with Planescape: Torment Forever, a small window asks how you want to play (Vanilla with enhanced graphics, or Recommended) and whether you want the bigger party, before the game opens. It turns this off once you pick or close it. 1 = ask again at the next start. When an older pst_forever.ini is updated it gets 0, so players who already had the mod never see it.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~
 @ini.text.language = ~The language of this mod's own texts: both options windows, the turn-based HUD and its messages, the roll and read-aloud panels. auto = the game's own language (its Baldur.lua) when pst_forever\lang has a translation for it, English when not. A language code (de_DE, fr_FR, ru_RU, ...) picks one by hand. English is built in. Applies the next time the game or the options window starts.~
 @ini.mp.enabled = ~Multiplayer (alpha test, docs/MULTIPLAYER_PLAN.md): turns on the multiplayer code PST:EE still carries from Baldur's Gate EE. 1 = the engine fixes a joining player needs (crashes on load, area change, the host's save, inventory double clicks, chat in combat; ported from PSTEE-PassCoop) and, with pst_forever\mp\mp_ui.menu present, the multiplayer screens. Turn-based fights and dice rolls are shared between the players: everybody needs the same version of this mod, and the host's settings decide. 0 = vanilla.~

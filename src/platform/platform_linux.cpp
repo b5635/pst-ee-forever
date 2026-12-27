@@ -170,6 +170,21 @@ bool StartOptionsWindow() {
   if (p > 0) waitpid(p, nullptr, 0);
   return p > 0;
 }
+int RunOptionsWindowAndWait(const char* arg) {
+  const std::string dir = ExeDir(), tool = dir + "/pst_forever_config";
+  if (access(tool.c_str(), X_OK) != 0) return -1;
+  const pid_t p = fork();
+  if (p == 0) {  // no LD_PRELOAD in it: the window is not the game
+    unsetenv("LD_PRELOAD");
+    if (chdir(dir.c_str()) == 0) execl(tool.c_str(), tool.c_str(), arg, static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  if (p < 0) return -1;
+  int status = 0;
+  while (waitpid(p, &status, 0) < 0 && errno == EINTR) {
+  }
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
 std::filesystem::path UserDir(const std::string& engine_name) {
   // As the engine looks for it (SDL_GetPrefPath): $XDG_DATA_HOME, else ~/.local/share.
   if (const char* x = std::getenv("XDG_DATA_HOME"); x && *x) return std::filesystem::path(x) / engine_name;

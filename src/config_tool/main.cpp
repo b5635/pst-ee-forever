@@ -18,6 +18,8 @@
 //                       --click X,Y (client px, repeatable): click there first, to test the layout
 //                       --open FEATURE (the details view of that feature, e.g. tbc.maneuvers; whats_new = the update's
 //                       release notes, with env PSTF_FAKE_VERSION=v0.2.0), --adv (Advanced parts open)
+//   --start-choice      the window the game opens before its first start with the mod (core/start_choice.h): Vanilla with
+//                       enhanced graphics or Recommended, the bigger party; works with --shot and --click too
 //   --bench FILE.txt    open the window (same --page/--size/--open/--scroll), run it --bench-ms MS (default 6000), write the
 //                       video decode and paint timings to FILE, exit
 //   --check-update      ask GitHub for the latest release and print it and the notes since this build (exit 0, 6 = no answer)
@@ -91,6 +93,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     else if (a == L"--search") search = U8(next());
     else if (a == L"--open") ui::g_open_feature = U8(next());
     else if (a == L"--adv") ui::g_open_adv = true;
+    else if (a == L"--start-choice") ui::g_start_choice = true;
     else if (a == L"--bench") ui::g_bench = next();
     else if (a == L"--check-update") return upd::CliCheck(Print);
     else if (a == L"--version") return Print(L"pst_forever_config " + W(upd::Version())), 0;

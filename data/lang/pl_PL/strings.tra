@@ -36,6 +36,18 @@
 @preset.g_text = ~Większe teksty w świecie gry~
 @preset.g_gameplay = ~Walka turowa z jej interfejsem, większa drużyna, rzuty w dialogach i przy zamkach~
 
+// ---- start
+@start.title = ~Witaj w Planescape: Torment Forever~
+@start.intro = ~Jak chcesz grać? Większość opcji możesz też zmienić później w grze, w Opcjach.~
+@start.graphics_text = ~Gra, którą znasz, tylko ostrzejsza: grafika HD, oświetlenie i płynny ruch. Walka w czasie rzeczywistym i oryginalny interfejs.~
+@start.recommended_text = ~Wszystko, co zalecamy: walka turowa, rzuty kośćmi w dialogach, nowy interfejs i poprawki, z ulepszoną grafiką.~
+@start.party = ~Większa drużyna~
+@start.party_text = ~Wszyscy siedmioro towarzyszy może podróżować z tobą naraz. Wyłączone: zwykła drużyna do sześciu osób.~
+@start.downloads = ~Grafika HD i oświetlenie to osobne pliki do pobrania.~
+@start.get_downloads = ~Pobierz je~
+@start.go = ~Uruchom grę~
+@start.tune = ~Najpierw dostosuj~
+
 // ---- panel
 @panel.your_display = ~twój ekran~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1350,6 +1362,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.cinematic.tint_end.text = ~Naprawia Piekielną kulę, która w nocy zostawia ekran pomarańczowy na zawsze.~
 @row.cinematic.floor_light.label = ~Plama światła pod pociskami~
 @row.cinematic.floor_light.text = ~Szara plama na ziemi pod Magicznym pociskiem i kilkoma innymi. 2 = brak (domyślnie, światła zaklęć wyglądają lepiej), 1 = kolor pocisku, 0 = szarość z gry.~
+@row.menu.start_choice.label = ~Pokaż ponownie wybór na start~
+@row.menu.start_choice.text = ~Przy pierwszym uruchomieniu gry z tym modem małe okno pyta, jak chcesz grać: Oryginał z ulepszoną grafiką czy Zalecane, i czy chcesz większą drużynę. Pojawia się tylko raz. Włącz to, aby zobaczyć je znowu przy następnym uruchomieniu gry.~
 @row.text.language.label = ~Język tekstów tego moda~
 @row.text.language.text = ~auto podąża za językiem gry, gdy jest dla niego zainstalowane tłumaczenie (pst_forever\lang). Kod taki jak de_DE czy fr_FR wybiera język ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub tego okna.~
 @row.dev.lua.label = ~Sondy Lua~
@@ -1589,6 +1603,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.level_up_corner = ~Ikona awansu na portrecie: mała ikona, która pokazuje, że postać może awansować na następny poziom, jest w prawym górnym rogu portretu, gdzie łatwiej ją zauważyć. 0 = na pasku zdrowia, jak w grze.~
 @ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
+@ini.menu.start_choice = ~Wybór na start: przy pierwszym uruchomieniu gry z Planescape: Torment Forever, zanim gra się otworzy, małe okno pyta, jak chcesz grać (Oryginał z ulepszoną grafiką albo Zalecane) i czy chcesz większą drużynę. Gdy wybierzesz albo je zamkniesz, wyłącza to. 1 = zapytaj znowu przy następnym uruchomieniu. Starszy pst_forever.ini dostaje przy aktualizacji 0, więc gracze, którzy mieli już moda, nigdy go nie zobaczą.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~
 @ini.text.language = ~Język tekstów tego moda: oba okna opcji, interfejs walki turowej i jego komunikaty, panele rzutu i czytania. auto = język gry (z jej Baldur.lua), gdy pst_forever\lang ma dla niego tłumaczenie, w przeciwnym razie angielski. Kod języka (de_DE, fr_FR, ru_RU, ...) wybiera go ręcznie. Angielski jest wbudowany. Działa od następnego uruchomienia gry lub okna opcji.~
 @ini.mp.enabled = ~Tryb wieloosobowy (test alfa, docs/MULTIPLAYER_PLAN.md): włącza kod gry wieloosobowej, który PST:EE wciąż ma po Baldur's Gate EE. 1 = poprawki silnika potrzebne dołączającym graczom (awarie przy wczytywaniu, zmiana obszaru, zapis gospodarza, podwójne kliknięcia w ekwipunku, czat w walce; przeniesione z PSTEE-PassCoop) oraz, jeśli jest pst_forever\mp\mp_ui.menu, ekrany trybu wieloosobowego. Walka turowa i rzuty kośćmi są wspólne: każdy potrzebuje tej samej wersji moda, a decydują ustawienia gospodarza. 0 = oryginał.~

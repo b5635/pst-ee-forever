@@ -1032,6 +1032,11 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"cinematic.floor_light", "Light spot under missiles",
        "The grey spot on the floor under Magic Missile and a few others. 2 = none (the default, the spell lights "
        "look better), 1 = the missile's colour, 0 = the game's grey."},
+      // the menus
+      {"menu.start_choice", "Show the start choice again",
+       "The first time the game starts with this mod, a small window asks how you want to play: Vanilla with enhanced "
+       "graphics or Recommended, and whether you want the bigger party. It shows only once. Turn this on to see it "
+       "again the next time the game starts."},
       // text
       {"text.language", "Language of this mod's texts",
        "auto follows the game's own language when a translation for it is installed (pst_forever\\lang). A code such "

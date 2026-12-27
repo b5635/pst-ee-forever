@@ -71,6 +71,9 @@ bool PlayWav(const std::filesystem::path& path);  // starts it and returns; a ne
 std::string ProfileGet(const std::string& file, const char* section, const char* key);
 bool ProfileSet(const std::string& file, const char* section, const char* key, const std::string& value);
 bool StartOptionsWindow();            // pst_forever_config beside the game
+// pst_forever_config beside the game with `arg` (one switch, e.g. "--start-choice"), waited for: its exit code, -1 = it
+// could not start (missing). The game's own window does not exist yet when this runs (core/start_choice.h).
+int RunOptionsWindowAndWait(const char* arg);
 std::filesystem::path UserDir(const std::string& engine_name);  // where the game keeps saves and Baldur.lua, empty unknown
 
 // --- code patching ---

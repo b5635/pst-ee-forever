@@ -36,6 +36,18 @@
 @preset.g_text = ~Textes plus grands dans le monde~
 @preset.g_gameplay = ~Le combat au tour par tour et son affichage, le groupe agrandi, les jets de dialogue et de serrure~
 
+// ---- start
+@start.title = ~Bienvenue dans Planescape: Torment Forever~
+@start.intro = ~Comment voulez-vous jouer ? La plupart des options peuvent aussi être changées plus tard dans le jeu, dans Options.~
+@start.graphics_text = ~Le jeu que vous connaissez, en plus net : graphismes HD, éclairage et mouvements fluides. Combat en temps réel et interface d'origine.~
+@start.recommended_text = ~Tout ce que nous conseillons : combat au tour par tour, jets de dés dans les dialogues, la nouvelle interface et les correctifs, avec les graphismes améliorés.~
+@start.party = ~Groupe plus grand~
+@start.party_text = ~Les sept compagnons peuvent voyager avec vous en même temps. Désactivé : le groupe habituel de six au plus.~
+@start.downloads = ~Les graphismes HD et l'éclairage sont des téléchargements à part.~
+@start.get_downloads = ~Les obtenir~
+@start.go = ~Lancer le jeu~
+@start.tune = ~Régler d'abord~
+
 // ---- panel
 @panel.your_display = ~votre écran~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1350,6 +1362,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.cinematic.tint_end.text = ~Corrige un Orbe infernal de nuit qui laisse l'écran orange pour de bon.~
 @row.cinematic.floor_light.label = ~Tache de lumière sous les projectiles~
 @row.cinematic.floor_light.text = ~La tache grise au sol sous Projectile magique et quelques autres. 2 = aucune (par défaut, les lumières de sorts sont plus belles), 1 = la couleur du projectile, 0 = le gris du jeu.~
+@row.menu.start_choice.label = ~Montrer à nouveau le choix de départ~
+@row.menu.start_choice.text = ~Au premier lancement du jeu avec ce mod, une petite fenêtre demande comment vous voulez jouer : Original aux graphismes améliorés ou Recommandé, et si vous voulez le groupe plus grand. Elle n'apparaît qu'une fois. Activez ceci pour la revoir au prochain lancement du jeu.~
 @row.text.language.label = ~Langue des textes de ce mod~
 @row.text.language.text = ~auto suit la langue du jeu quand une traduction pour elle est installée (pst_forever\lang). Un code comme de_DE ou fr_FR en choisit une à la main. L'anglais est intégré. S'applique au prochain lancement du jeu ou de cette fenêtre.~
 @row.dev.lua.label = ~Sondes Lua~
@@ -1589,6 +1603,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.menu.bio_picture = ~Image de la biographie : ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire (celle que montre le bestiaire du journal) s'affiche à côté du texte, dans un cadre. 0 = la fenêtre seule, comme dans le jeu.~
 @ini.menu.level_up_corner = ~Icône de niveau supérieur sur le portrait : la petite icône qui indique qu'un personnage peut passer au niveau supérieur se place dans le coin supérieur droit du portrait, où elle se voit mieux. 0 = dans la barre de vie, comme dans le jeu.~
 @ini.menu.ingame_options = ~Un bouton Planescape: Torment Forever dans l'écran d'options du jeu (en partie) et dans la liste Options du menu principal. Il ouvre un panneau où vous pouvez activer les fonctions de ce mod et changer leurs nombres sans quitter le jeu. La plupart des changements s'appliquent immédiatement ; ceux marqués d'un * au prochain lancement du jeu. 0 = pas de bouton.~
+@ini.menu.start_choice = ~Le choix de départ : au premier lancement du jeu avec Planescape: Torment Forever, une petite fenêtre demande, avant que le jeu s'ouvre, comment vous voulez jouer (Original aux graphismes améliorés, ou Recommandé) et si vous voulez le groupe plus grand. Elle désactive ceci dès que vous choisissez ou la fermez. 1 = redemander au prochain lancement. Quand un ancien pst_forever.ini est mis à jour, il reçoit 0 : les joueurs qui avaient déjà le mod ne la voient jamais.~
 @ini.text.world_size = ~Les textes au-dessus du monde (en cliquant un point d'information « ? », les autres textes flottants du monde : messages DisplayText des scripts, l'avis de pause, les textes de combat flottants) gardent la taille de texte du monde propre au moteur, plus petite que les dialogues, le journal et les menus à toutes les positions du curseur Taille de police du jeu : le curseur agrandit les deux, mais le texte du monde utilise la taille 10 et l'interface la 14, donc ils ne correspondent jamais. 1 = les dessiner à la taille des textes d'interface, pour qu'un seul curseur règle tout. 0 = désactivé : le texte du monde garde la taille que lui donnent les réglages de police du jeu.~
 @ini.text.language = ~La langue des propres textes de ce mod : les deux fenêtres d'options, l'interface du tour par tour et ses messages, les panneaux de jet et de lecture. auto = la langue du jeu (son Baldur.lua) quand pst_forever\lang a une traduction pour elle, l'anglais sinon. Un code de langue (de_DE, fr_FR, ru_RU, ...) en choisit une à la main. L'anglais est intégré. S'applique au prochain lancement du jeu ou de la fenêtre d'options.~
 @ini.mp.enabled = ~Multijoueur (test alpha, docs/MULTIPLAYER_PLAN.md) : active le code multijoueur que PST:EE garde de Baldur's Gate EE. 1 = les corrections du moteur dont a besoin un joueur qui rejoint (plantages au chargement, changement de zone, la sauvegarde de l'hôte, doubles clics dans l'inventaire, discussion en combat ; reprises de PSTEE-PassCoop) et, si pst_forever\mp\mp_ui.menu est là, les écrans multijoueur. Les combats au tour par tour et les jets de dés sont partagés entre les joueurs : tout le monde doit avoir la même version de ce mod, et les réglages de l'hôte décident. 0 = original.~

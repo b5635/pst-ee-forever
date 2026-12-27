@@ -36,6 +36,18 @@
 @preset.g_text = ~월드의 더 큰 글자~
 @preset.g_gameplay = ~턴제 전투와 전투 화면, 더 큰 파티, 대화와 자물쇠 주사위 굴림~
 
+// ---- start
+@start.title = ~Planescape: Torment Forever에 오신 것을 환영합니다~
+@start.intro = ~어떻게 플레이하시겠습니까? 대부분의 옵션은 나중에 게임의 옵션에서도 바꿀 수 있습니다.~
+@start.graphics_text = ~익숙한 그 게임을 더 선명하게: HD 그래픽, 조명, 부드러운 움직임. 실시간 전투와 원래 인터페이스.~
+@start.recommended_text = ~저희가 권하는 모든 것: 턴제 전투, 대화의 주사위 굴림, 새 인터페이스와 수정 사항, 그리고 개선된 그래픽.~
+@start.party = ~더 큰 파티~
+@start.party_text = ~일곱 동료 모두와 한꺼번에 여행할 수 있습니다. 끄면: 최대 여섯 명의 원래 파티.~
+@start.downloads = ~HD 그래픽과 조명은 따로 내려받아야 합니다.~
+@start.get_downloads = ~내려받기~
+@start.go = ~게임 시작~
+@start.tune = ~먼저 세부 설정~
+
 // ---- panel
 @panel.your_display = ~화면 주사율~
 @panel.title = ~PLANESCAPE: TORMENT FOREVER~
@@ -1350,6 +1362,8 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @row.cinematic.tint_end.text = ~밤에 지옥의 구체가 화면을 영원히 주황색으로 남기는 문제를 고칩니다.~
 @row.cinematic.floor_light.label = ~투사체 아래 빛 자국~
 @row.cinematic.floor_light.text = ~마법 화살 등 몇몇 주문 아래 바닥의 회색 자국. 2 = 없음(기본값, 주문 빛이 더 보기 좋음), 1 = 투사체의 색, 0 = 게임의 회색.~
+@row.menu.start_choice.label = ~시작 선택 다시 보기~
+@row.menu.start_choice.text = ~이 모드로 게임을 처음 시작할 때 작은 창이 어떻게 플레이할지 묻습니다: 그래픽을 개선한 원작 또는 권장, 그리고 더 큰 파티를 쓸지. 한 번만 나타납니다. 다음에 게임을 시작할 때 다시 보려면 이것을 켜세요.~
 @row.text.language.label = ~이 모드 텍스트의 언어~
 @row.text.language.text = ~auto는 번역이 설치되어 있으면 게임의 언어를 따릅니다(pst_forever\lang). de_DE나 fr_FR 같은 코드로 직접 고를 수 있습니다. 영어는 내장되어 있습니다. 다음에 게임이나 이 창을 시작할 때 적용됩니다.~
 @row.dev.lua.label = ~Lua 탐침~
@@ -1589,6 +1603,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.menu.bio_picture = ~전기 그림: 캐릭터 화면에서 캐릭터의 전기를 열면 그 캐릭터의 괴물 도감 그림(일지의 괴물 도감이 보여 주는 그림)이 테두리 액자에 담겨 글 옆에 나타납니다. 0 = 게임처럼 창만.~
 @ini.menu.level_up_corner = ~초상화의 레벨 상승 아이콘: 캐릭터가 레벨을 올릴 수 있을 때 나오는 작은 아이콘이 초상화 오른쪽 위 모서리에 있어 더 쉽게 눈에 띕니다. 0 = 게임처럼 체력 바 안에.~
 @ini.menu.ingame_options = ~게임 옵션 화면(게임 중)과 주 메뉴의 옵션 목록에 Planescape: Torment Forever 버튼. 게임을 떠나지 않고 이 모드의 기능을 켜고 끄며 숫자를 바꿀 수 있는 패널을 엽니다. 대부분의 변경은 바로 적용되며, *가 붙은 것은 다음에 게임을 시작할 때 적용됩니다. 0 = 버튼 없음.~
+@ini.menu.start_choice = ~시작 선택: Planescape: Torment Forever로 게임을 처음 시작할 때, 게임이 열리기 전에 작은 창이 어떻게 플레이할지(그래픽을 개선한 원작 또는 권장)와 더 큰 파티를 쓸지 묻습니다. 고르거나 창을 닫으면 이 값이 꺼집니다. 1 = 다음 시작 때 다시 묻기. 예전 pst_forever.ini는 업데이트될 때 0을 받으므로, 이미 모드를 쓰던 플레이어에게는 나타나지 않습니다.~
 @ini.text.world_size = ~월드 위의 텍스트("?" 정보 지점 클릭, 그 밖의 떠다니는 월드 텍스트: 스크립트의 DisplayText 메시지, 일시정지 알림, 떠다니는 전투 텍스트)는 엔진 자체의 월드 텍스트 크기를 써서, 게임의 글꼴 크기 슬라이더를 어디에 두어도 대화, 일지, 메뉴보다 작습니다: 슬라이더는 둘 다 조절하지만 월드 텍스트는 크기 10, 인터페이스는 14를 쓰므로 맞지 않습니다. 1 = 인터페이스 텍스트 크기로 그려 슬라이더 하나로 모두 맞춥니다. 0 = 끔: 월드 텍스트는 게임 자체 글꼴 설정이 주는 크기를 유지합니다.~
 @ini.text.language = ~이 모드 자체 텍스트의 언어: 두 옵션 창, 턴제 인터페이스와 그 메시지, 굴림 패널과 낭독 패널. auto = pst_forever\lang에 번역이 있으면 게임 자체의 언어(Baldur.lua), 없으면 영어. 언어 코드(de_DE, fr_FR, ru_RU, ...)로 직접 고릅니다. 영어는 내장되어 있습니다. 다음에 게임이나 옵션 창을 시작할 때 적용됩니다.~
 @ini.mp.enabled = ~멀티플레이어(알파 테스트, docs/MULTIPLAYER_PLAN.md): PST:EE가 Baldur's Gate EE에서 물려받은 멀티플레이어 코드를 켭니다. 1 = 참가하는 플레이어에게 필요한 엔진 수정(불러오기 충돌, 지역 이동, 호스트의 저장, 인벤토리 더블 클릭, 전투 중 채팅. PSTEE-PassCoop에서 가져옴)과, pst_forever\mp\mp_ui.menu가 있으면 멀티플레이어 화면. 턴제 전투와 주사위 굴림을 함께합니다. 모두 같은 버전의 모드가 필요하고 호스트의 설정이 우선합니다. 0 = 원작.~

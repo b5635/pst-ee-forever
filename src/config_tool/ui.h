@@ -15,6 +15,8 @@ extern bool g_open_adv;
 // --bench FILE: run the window for g_bench_ms (no picture), then write what the videos and paints cost to FILE.
 extern std::wstring g_bench;
 extern int g_bench_ms;
+// --start-choice: the game's first start with the mod (core/start_choice.h): how to play, then the game goes on.
+extern bool g_start_choice;
 
 // The options window. `shot` = save a picture of it and return (page = category id or "", theme = light|dark|"",
 // scroll = pixels). Returns the exit code.

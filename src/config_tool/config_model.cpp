@@ -187,7 +187,7 @@ void LoadModel() {
   }
   g_user_ini_text.clear();
   ReadText(g_ini, &g_user_ini_text);
-  const IniMap user = UpgradeValues(ParseIni(g_user_ini_text));
+  const IniMap user = UpgradeValues(ParseIni(g_user_ini_text), g_tmpl);
   const std::vector<IniEntry> entries = ParseIniEntries(g_tmpl);
   for (size_t i = 0; i < entries.size(); ++i) {
     const IniEntry& e = entries[i];
@@ -237,7 +237,7 @@ static bool RevertKeymapInLua(std::wstring* err) {
 }
 
 bool SaveModel(std::wstring* err) {
-  IniMap values = UpgradeValues(ParseIni(g_user_ini_text));  // keeps keys this build does not know
+  IniMap values = UpgradeValues(ParseIni(g_user_ini_text), g_tmpl);  // keeps keys this build does not know
   bool ini_dirty = g_user_ini_text.empty();
   for (const Row& r : g_rows) {
     if (!r.lua_section.empty()) continue;

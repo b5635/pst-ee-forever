@@ -44,9 +44,10 @@ std::string MergeIni(std::string_view tmpl, const IniMap& values);
 // write this, so an update never resets anyone's settings.
 std::string IniForBuild(std::string_view tmpl, std::string_view user);
 // The values of an older file as this build reads them: keys a build retired are dropped, values still at a
-// default a build changed are dropped too (the template's new default is used). IniForBuild and the options
-// window both go through it.
-IniMap UpgradeValues(IniMap user);
+// default a build changed are dropped too (the template's new default is used). A key that asks the player
+// something once (menu.start_choice) comes in already answered when `tmpl` (the shipped ini) has it: only a fresh
+// install, with no ini, gets asked. IniForBuild and the options window both go through it.
+IniMap UpgradeValues(IniMap user, std::string_view tmpl);
 
 // Display title of a section ("tbc" -> "Turn-based combat"); unknown -> the name capitalised.
 std::string SectionTitle(std::string_view section);
