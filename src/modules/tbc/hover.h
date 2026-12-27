@@ -22,6 +22,15 @@ inline int HitChancePercent(int thac0, int ac) {
 // The same from the engine's own numbers: the lowest natural d20 that hits (engine::HitNeeds, 1 = always).
 inline int HitChanceNatural(int natural) { return natural < 1 ? 0 : natural > 20 ? 5 : (21 - natural) * 5; }
 
+// The cursor the "80%" by the mouse goes with: the game's normal one, and its attack cursor. A click on a weapon of the
+// action bar (a weapon switch) leaves the game in target mode with the attack cursor (CInfGame state word != 0, cursor
+// mode 12, CGameSprite::OnActionButton win 1403D52D0): the next click on a foe is still a plain attack, so the chance
+// stays. Any other target mode (a spell, an item, talk, a pickpocket) aims something else: no chance.
+constexpr int kCursorModeAttack = 12;
+inline bool HitChanceCursor(int game_state, int cursor_mode) {
+  return game_state == 0 || cursor_mode == kCursorModeAttack;
+}
+
 // The creature the hover card is about: the one the engine picked under the mouse (engine::PickedId, the object a
 // click selects or attacks: the cursor is inside its selection circle), when it is one of the candidates (alive in
 // the leader's area; combatants only in a fight). -1 otherwise (nothing, a door, a container, a bystander).

@@ -1021,6 +1021,14 @@ TEST_CASE("tbc hover: hit chance from THAC0 and AC, 5..95 %") {
   CHECK(HitChanceNatural(0) == 0);
 }
 
+TEST_CASE("tbc hover: the hit chance stays with the attack cursor a weapon switch leaves") {
+  CHECK(HitChanceCursor(0, 0));                    // the normal cursor
+  CHECK(HitChanceCursor(1, kCursorModeAttack));    // a weapon of the action bar clicked: target mode, attack cursor
+  CHECK(!HitChanceCursor(1, 20));                  // a spell's target cursor
+  CHECK(!HitChanceCursor(1, 18));                  // talk
+  CHECK(!HitChanceCursor(1, 24));                  // pick a lock / pocket
+}
+
 TEST_CASE("tbc hover: the card shows always, in fights only, or never ([tbc] hover_card)") {
   CHECK(HoverCardShows(kCardAlways, false));
   CHECK(HoverCardShows(kCardAlways, true));
@@ -1770,6 +1778,75 @@ TEST_CASE("tbc projectiles: theirs move in their caster's turn, one born outside
   CHECK(pace.Runs(ignus, cloud, ignus, true, &pulses));
   pace.Clear();
   CHECK(pace.free.empty());
+}
+
+TEST_CASE("tbc projectiles: a swarm whose pulses are over flies off at once; Shroud of Shadows keeps a round per round") {
+  ProjectilePace pace;
+  PulseBudget pulses;
+  const int32_t dakkon = 7, foe = 2, swarm = 200, shroud = 201;
+  // Landed: paced by the round (its caster's turn, this round's ticks).
+  for (int i = 0; i < PulseBudget::kFirst; ++i) CHECK(pace.Runs(dakkon, swarm, dakkon, true, &pulses));
+  CHECK(!pace.Runs(dakkon, swarm, dakkon, true, &pulses));  // the round's ticks are spent on the last pulse
+  CHECK(!pace.Runs(dakkon, swarm, foe, true, &pulses));
+  // Its counter ran out (or it no longer counts as landed): the flight off runs in anyone's turn, budget or not.
+  CHECK(pace.Runs(dakkon, swarm, foe, false, &pulses));
+  CHECK(pace.Runs(dakkon, swarm, dakkon, false, &pulses));
+  // A missile that never landed is not freed by that rule.
+  CHECK(pace.Runs(dakkon, 203, dakkon, false, &pulses));
+  CHECK(!pace.Runs(dakkon, 203, foe, false, &pulses));
+
+  // Shroud of Shadows: only SPWI408 stays on its caster.
+  CHECK(StaysOnCaster("SPWI408") && !StaysOnCaster("SPWI212") && !StaysOnCaster(""));
+  CHECK(!pace.Known(shroud));
+  pace.Aura(shroud, dakkon);
+  CHECK(pace.Known(shroud) && pace.IsAura(shroud) && pace.AurasOf(dakkon) == std::vector<int32_t>{shroud});
+  CHECK(pace.AurasOf(foe).empty());
+  // 75 ticks in the cast round, in anyone's turn, then it waits for its caster's next turn start.
+  int ran = 0;
+  for (int i = 0; i < 40; ++i) ran += pace.Runs(dakkon, shroud, dakkon, false, &pulses) ? 1 : 0;
+  for (int i = 0; i < 100; ++i) ran += pace.Runs(dakkon, shroud, foe, false, &pulses) ? 1 : 0;
+  CHECK(ran == PulseBudget::kFirst);
+  pulses.NewRound(shroud);
+  ran = 0;
+  for (int i = 0; i < 100; ++i) ran += pace.Runs(dakkon, shroud, foe, false, &pulses) ? 1 : 0;
+  CHECK(ran == PulseBudget::kRound);
+  pace.Clear();
+  CHECK(!pace.Known(shroud) && pace.landed.empty());
+}
+
+TEST_CASE("tbc projectiles: Swarm Curse's counter is believed once it counts down by one") {
+  // Place 0 is the counter (one down per update that ran); place 1 is something else that stays put.
+  SwarmEnd e;
+  const int32_t swarm = 300;
+  int16_t counter = 5;
+  auto look = [&](bool run) {
+    const int16_t at[SwarmEnd::kFields] = {counter, 1234};
+    const int over = e.Over(swarm, at);
+    e.Ran(swarm, run);
+    if (run) --counter;
+    return over;
+  };
+  CHECK(look(true) == -1);   // 5: first look
+  CHECK(look(true) == -1);   // 4 (streak 1)
+  CHECK(look(false) == -1);  // 3 (streak 2), skipped by the gate
+  CHECK(look(true) == -1);   // 3 again: it did not run, the streak stays
+  CHECK(look(true) == -1);   // 2 (streak 3), still pulsing
+  CHECK(look(true) == -1);   // 1
+  CHECK(look(true) == 0);    // 0: the last pulse is behind it
+  counter = 0;
+  CHECK(look(true) == 0);    // stays over whatever the field does next
+  // A place that goes down by more than one, or not at all, is never believed.
+  SwarmEnd odd;
+  int16_t t = 10;
+  for (int i = 0; i < 12; ++i) {
+    const int16_t at[SwarmEnd::kFields] = {t, 0};
+    CHECK(odd.Over(9, at) == -1);
+    odd.Ran(9, true);
+    t = static_cast<int16_t>(t - 2);
+  }
+  // Ran for a projectile Over never saw keeps nothing.
+  odd.Ran(55, true);
+  CHECK(odd.swarms.count(55) == 0);
 }
 
 TEST_CASE("tbc ice knife: a missed one lies 5 s in real time, in a fight until its caster's next turn") {

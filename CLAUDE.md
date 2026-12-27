@@ -1498,6 +1498,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - A movie spell belongs to its caster's turn from the first frame to the last: its object is a cinematic, never a lingering cloud (`LingeringFn`;
   Conflagration was one and left the world dark and frozen until the caster's next turn). Test: `tests\ingame\tbc_conflagration.lua` (run line in its
   header, needs `tbc.turn_based=1`; prefix `pstfConf = {spell = 2802}` = another movie spell).
+- Lingering projectiles after their pulses (`round_rules.h` `SwarmEnd`, `ProjectilePace`): a Swarm Curse whose duration counter has run
+  out, or anything that lingered and no longer counts as landed, flies off on world time (it waited a round: the round's 75 ticks end on the
+  last pulse). The counter's offset is one of `kSwarmLeftAt` (written down for one binary only); a place is believed once it went down by one
+  on 3 updates in a row. Log `tbc: ... Swarm Curse ...: counter at +3E6 ran out` names the right one: then drop the other. Shroud of Shadows
+  (SPWI408, `StaysOnCaster`) is found by its spell when its projectile first updates: a round of ticks per caster round in any turn, never in
+  `CasterProjectiles` (it held the turn up to the 300-tick cap). Log `stays on its caster (AIUpdate ...)` gives its AIUpdate for a symbol.
 - Floor light of missiles (`[cinematic] floor_light`: 0 vanilla gray, 1 the missile's colour, 2 none = default; table `kFloorLights` in
   `cinematic_logic.h`): the engine draws `GRNDGLOW` under six spells' missiles from `CInfinity::FXLockPrepForLighting` (hooked; intensity
   0 = the engine skips it). Test: `tools\with_ini.ps1 -Set 'hires.effects=1' -Run { tools\launch.ps1 -Hires -Save 000000990 -Lua

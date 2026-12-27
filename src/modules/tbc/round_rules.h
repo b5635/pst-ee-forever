@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace pstf::tbc {
@@ -335,19 +336,78 @@ struct PulseBudget {
   void Clear() { left.clear(); }
 };
 
+// Swarm Curse after its last pulse: its duration counter has run out (one pulse every 75 ticks, on the update that steps
+// the counter to a multiple of 75: 225 -> pulses at 150, 75 and 0, three in 15 s). The round's 75 pulse ticks end on
+// that last pulse, and what is left (the insects flying off) waited a whole round for its caster's next turn. It is only
+// something to look at, so it runs on world time (ProjectilePace below). The counter's offset is one of two places
+// (symbols.h kSwarmLeftAt); a place is believed only once it went down by exactly one on kTrust updates in a row
+// (updates the gate skipped do not count), and a swarm it found over stays over.
+struct SwarmEnd {
+  static constexpr int kFields = 2, kTrust = 3;
+  struct Watch {
+    int16_t last[kFields] = {};
+    int streak[kFields] = {};
+    bool seen = false, ran = false;
+    int over = -1;  // the place that showed it over
+  };
+  std::map<int32_t, Watch> swarms;  // projectile id
+  // Before an update of a landed swarm, with the values at both places now. -> the place that shows its counter has run
+  // out, -1 while it still pulses.
+  int Over(int32_t proj, const int16_t* now) {
+    Watch& w = swarms[proj];
+    if (w.over >= 0) return w.over;
+    for (int i = 0; i < kFields; ++i) {
+      if (w.seen && w.ran) w.streak[i] = now[i] == static_cast<int16_t>(w.last[i] - 1) ? w.streak[i] + 1 : 0;
+      else if (w.seen && now[i] != w.last[i]) w.streak[i] = 0;  // moved while it did not run: not its counter
+      w.last[i] = now[i];
+      if (w.over < 0 && w.streak[i] >= kTrust && now[i] <= 0) w.over = i;
+    }
+    w.seen = true;
+    return w.over;
+  }
+  // Whether the update just asked about ran (only swarms seen by Over are kept).
+  void Ran(int32_t proj, bool ran) {
+    const auto it = swarms.find(proj);
+    if (it != swarms.end()) it->second.ran = ran;
+  }
+  void Clear() { swarms.clear(); }
+};
+
+// Shroud of Shadows (SPWI408, CPsSpellShroudOfShadows, projectile 229) is a projectile that stays on its caster for its
+// whole time and keeps its AC bonus up (5-20 s + 10 s in real time). Counted as one in the air, it held its caster's turn
+// while it played out its whole time in world time (up to the 300-tick cap), so it ended long before the AC did, or was
+// cut by the cap and finished in a later turn. Now it gets a round of ticks per caster round like the effects, in any turn.
+inline bool StaysOnCaster(const std::string& spell) { return spell == "SPWI408"; }
+
 // Whether a combatant's projectile moves this tick. It moves in its caster's turn (a landed cloud or swarm only
 // while this round's pulse ticks last). One born outside its caster's turn (already flying when the fight began:
 // Ignus' fire that started the fight; or an attack of opportunity's) flies on and lands: held in mid-air until
-// its caster's turn, it hung there and hit a whole round late.
+// its caster's turn, it hung there and hit a whole round late. A lingering one whose pulses are over (SwarmEnd, or it
+// no longer counts as landed) only flies off: world time. One that stays on its caster (StaysOnCaster) runs this round's
+// ticks in anyone's turn and holds no turn.
 struct ProjectilePace {
-  std::map<int32_t, bool> free;  // projectile id -> born outside its caster's turn
+  std::map<int32_t, bool> free;     // projectile id -> born outside its caster's turn
+  std::map<int32_t, bool> landed;   // projectile id -> lingered once
+  std::map<int32_t, int32_t> auras;  // projectile id -> its caster (StaysOnCaster)
+  bool Known(int32_t proj) const { return free.count(proj) != 0 || auras.count(proj) != 0; }
+  void Aura(int32_t proj, int32_t caster) { auras[proj] = caster; }
+  bool IsAura(int32_t proj) const { return auras.count(proj) != 0; }
+  std::vector<int32_t> AurasOf(int32_t caster) const {
+    std::vector<int32_t> v;
+    for (const auto& [p, c] : auras)
+      if (c == caster) v.push_back(p);
+    return v;
+  }
   bool Runs(int32_t caster, int32_t proj, int32_t current, bool lingers, PulseBudget* pulses) {
+    if (auras.count(proj)) return pulses->Run(proj);
     const bool born_free = free.try_emplace(proj, caster != current).first->second;
+    if (lingers) landed[proj] = true;
+    else if (landed.count(proj)) return true;  // its pulses are over: the flight off is only a look
     if (born_free && !lingers) return true;
     if (caster != current) return false;
     return !lingers || pulses->Run(proj);
   }
-  void Clear() { free.clear(); }
+  void Clear() { free.clear(), landed.clear(), auras.clear(); }
 };
 
 // Ice Knives that missed and lie on the ground ([tbc] ice_knife). Out of a fight one lies for 5 seconds; in a fight for one

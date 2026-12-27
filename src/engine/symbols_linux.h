@@ -1359,6 +1359,7 @@ constexpr uint32_t kOffIceKnifeFirst = 0x424;  // CPsSpellIceKnife::Fire 2CC320 
 constexpr uint32_t kOffForceMissileFirst = 0x408;  // CPsSpellForceMissile::Fire 2CC9D0 tests [this+408h]; the constructor 2D5020 stores its 2nd argument there, win +414
 constexpr uint32_t kOffPstFreezeOwner = 0x678;  // win +674
 constexpr uint32_t kOffProjArrived = 0x3DC;  // win +3E8
+inline constexpr uint32_t kSwarmLeftAt[] = {0x3DA, 0x3E6};  // win +3E6 / +3F2 (symbols.h: which one is still open)
 constexpr uint32_t kOffEntryReplies = 8;  // same as on Windows (read in the Linux pseudocode)
 constexpr uint32_t kOffEntryReplyCount = 0x10;  // same as on Windows (read in the Linux pseudocode)
 constexpr uint32_t kOffReplyFlags = 0;  // same as on Windows (read in the Linux pseudocode)

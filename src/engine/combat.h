@@ -124,6 +124,9 @@ void SetResistListener(ResistFn fn);
 using ProjGateFn = bool (*)(int32_t caster, int32_t projectile, bool lingers);
 void SetProjectileGate(ProjGateFn run);
 bool ProjectileLingers(int32_t projectile);
+// A landed Swarm Curse: the int16 at each of symbols.h kSwarmLeftAt (its duration counter is one of them). False for
+// anything else, or one still flying.
+bool SwarmCounters(int32_t projectile, int16_t* out);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
 // far_spells.cpp: every hooked projectile's tick goes through `tick`, which calls orig itself. WatchProjectile hooks the class
 // of one object (WatchProjectiles does it for all, in turn-based fights only).

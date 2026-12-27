@@ -1852,6 +1852,11 @@ inline constexpr uint8_t kFreezeOwnerBytes[] = {0x41, 0x39, 0x82, 0x74, 0x06, 0x
 constexpr uint32_t kRvaFreezeOwnerCmp = 0x268F1C, kOffPstFreezeOwner = 0x674;
 constexpr uint32_t kRvaAreaAI = 0x262180, kRvaSwarmAI = 0x2783F0, kRvaAreaArrived = 0x262222,
                    kRvaSwarmArrived = 0x278422, kOffProjArrived = 0x3E8;
+// Swarm Curse's duration counter: an int16 that goes down one per AIUpdate once landed, a pulse whenever the new value
+// is a multiple of 75 (TBC_RESEARCH 11.1: +3E6 in the pseudocode). Which binary that offset was read in is not written
+// down, so both places it can be are watched (+3E6 just before "arrived", or +3E6 on Linux = +3F2 here) and one is
+// believed only once it went down by one on every update (round_rules.h SwarmEnd).
+inline constexpr uint32_t kSwarmLeftAt[] = {0x3E6, 0x3F2};
 
 // Camera: CInfGame::CenterOnGroupLeader (lin 36D7F0, win 1402D31C0) ends with
 // jmp CInfinity::SetViewPosition(inf = area+0x5D8, x - w/2, y - h/2, 1) (lin 3AE2B0, win 140309630).
