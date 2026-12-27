@@ -255,6 +255,19 @@ inline bool QueueHoldsScriptState(const uint16_t* q, int n) {
   return false;
 }
 
+// A script pass whose response is bookkeeping only (SetGlobal; Help; FloatMessage ...): instant, so nothing of it shows in
+// the running action once the pass is over, and the next pass (16 ticks later) picks the real action. `q` = current
+// action then the queued ones, right after the pass. A Wait in it is the ambient idling the nudge is for.
+inline bool OnlyBookkeeping(const uint16_t* q, int n) {
+  bool any = false;
+  for (int i = 0; i < n; ++i) {
+    if (q[i] == 0) continue;
+    if (IsWaitAction(q[i]) || !IsIdleAction(q[i])) return false;
+    any = true;
+  }
+  return any;
+}
+
 // One search-map cell is 16 x 12 pixels and one foot (Feet2Pixels in GemRB; the engine's own
 // "nearby" ellipse dx^2 + 16 dy^2 / 9 uses the same 4:3 aspect).
 constexpr double kPxPerFootX = 16.0, kPxPerFootY = 12.0;
@@ -286,6 +299,9 @@ struct Economy {
   // ... but no nudge before its script had a pass: an idle creature gets one every 16 ticks (CGameAIBase::ProcessAI).
   // At 15 the attack order could come first, and mages with spells left punched (Encounters' hedge wizard).
   static constexpr uint32_t kScriptPassTicks = 18;
+  // A pass that only did bookkeeping (OnlyBookkeeping) chose nothing yet: the next one gets its time too, this often a
+  // turn (a script that chats on every pass still gets the attack order).
+  static constexpr int kBookkeepingPasses = 3;
   static constexpr uint32_t kIdleTicks = 8;      // AI: idle this long after doing something = done
   static constexpr double kTeleportFt = 20.0;    // a jump this long in one frame is not walking
   static constexpr uint32_t kNudgeTicks = 20;    // AI: after a nudge, this long to start acting
@@ -303,6 +319,15 @@ struct Economy {
   uint32_t since_act = 1000;  // ticks since the action stopped running
   static constexpr uint32_t kFollowUpTicks = 30;  // a forced cast this soon after is part of it
   bool nudged = false;
+  uint32_t nudge_at = kScriptPassTicks;  // `total` at which an AI that has chosen nothing gets the attack order
+  int bookkeeping = 0;                   // passes that moved it (ScriptBookkept)
+  // Its script had a pass this turn that was bookkeeping only. -> true when the nudge waits for the next pass.
+  bool ScriptBookkept() {
+    if (party || action_used || nudged || did_something || bookkeeping >= kBookkeepingPasses) return false;
+    ++bookkeeping;
+    nudge_at = total + kScriptPassTicks;
+    return true;
+  }
   // Attack rounds with the engine's own APR (tbc_rules.h AttacksThisRound): when `want_swings` is set
   // (> 0) an attack action ends once that many swings have landed and kSwingTailTicks have passed
   // after the last one (the swing animation finishes), not after a fixed round of ticks; with fewer
@@ -483,7 +508,7 @@ struct Economy {
       // A walk or flight in hand is not idling (its path search can take a few ticks: Berrog's RunAwayFromNoLeaveArea
       // had not stepped by tick 15 and was turned into an attack); it gets kAiThinkTicks more to start moving.
       // So is a cosmetic action still playing (0403MAGE's step 4: PlaySequence, then its ForceSpell).
-      if (!did_something && !nudged && total >= kScriptPassTicks && !(walk_action && total < 2 * kAiThinkTicks) &&
+      if (!did_something && !nudged && total >= nudge_at && !(walk_action && total < 2 * kAiThinkTicks) &&
           !(IsFreeScriptAction(action) && total < 3 * kAiThinkTicks)) {
         nudged = true;
         out.nudge = true;

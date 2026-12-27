@@ -658,13 +658,22 @@ void __fastcall HookProcessAI(void* sprite) {
 // CGameSprite::ProcessPendingTriggers: the other way a creature's script and actions run (a trigger such as
 // AttackedBy arrives; ResolveInstants runs instant actions and the next queued action starts). Held the same as
 // ProcessAI ([tbc] keep_queue): the triggers stay pending until its own turn. The dead still run theirs (Die()).
+void LogBookkeeping(int32_t id, const std::vector<uint16_t>& q);
 uint64_t __fastcall HookPendingTriggers(void* sprite, int a2) {
   const ActAs as(engine::SpriteIdOf(sprite));
   if (g.running && g.keep_queue) {
     const int32_t sid = engine::SpriteIdOf(sprite);
     if ((Held(sid) || (g.freeze_ai && sid == g.current)) && !(engine::SpriteState(sid) & sym::kStateDead)) return 0;
   }
-  return g_pending(sprite, a2);
+  const uint64_t r = g_pending(sprite, a2);
+  // The response its script just chose is queued, not run yet: bookkeeping only (Encounters' Hive casters: SetGlobal;
+  // Help) is no choice, or the nudge comes before the pass that casts.
+  const int32_t sid = engine::SpriteIdOf(sprite);
+  if (g.running && sid == g.current && !g.econ.party && !g.remote && !g.econ.action_used && !g.econ.nudged) {
+    const std::vector<uint16_t> q = engine::ActionQueue(sid);
+    if (OnlyBookkeeping(q.data(), static_cast<int>(q.size())) && g.econ.ScriptBookkept()) LogBookkeeping(sid, q);
+  }
+  return r;
 }
 void __fastcall HookWalk(void* sprite) {
   const int32_t id = engine::SpriteIdOf(sprite);
@@ -776,6 +785,10 @@ void CLog(const char* kind, const std::string& text) {
   std::fputs(line.c_str(), g.clog);
   std::fputc('\n', g.clog);
   std::fflush(g.clog);
+}
+void LogBookkeeping(int32_t id, const std::vector<uint16_t>& q) {
+  CLog("QUEUE", Name(id) + ": its script only did bookkeeping [" + QueueText(q.data(), static_cast<int>(q.size())) +
+                    "]: its next pass chooses");
 }
 
 // Names come from the TLK through the engine's Lua (Infinity_FetchString), once per creature.

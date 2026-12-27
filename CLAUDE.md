@@ -1391,6 +1391,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `[tbc] stalemate_rounds` (3): quiet whole rounds end the fight (log `fight N over (stalemate: ...)`, then
   `tbc: no new fight: the stalemate's creatures stand as they stood` until one moved/was hurt). `S.brawl{rounds = N}`. An AI waiting with a SetGlobal/IncrementGlobal/timer still queued is not
   nudged (log `not nudged: its script still sets a variable behind its Wait`): its turn ends, the queue carries over.
+  A script pass whose response is bookkeeping only (SetGlobal; Help) moves the nudge by one more pass, three times a turn at most
+  (`Economy::ScriptBookkept`, seen in `HookPendingTriggers` while the response is still queued: instant actions never show as the running
+  action; combat.log `its script only did bookkeeping`). Without it Encounters' Hive wizards punched on their first turn.
 - Attacks without the weapon-speed wait (`[tbc] quick_attacks`, live, turn-based fights only; pure `src/modules/tbc/swing_skip.h`, unit
   `test_swing_skip.cpp`; `QuickAttack` in tbc_module.cpp). Engine fact: a swing goes by the tables RNDBASE1..5.BMP (attacks per round; across = tick of the
   attack round, sprite +0x48B2; down = speed 0..10 rolled per round, +0x4864): 10..14 = a swing begins **and arms the hit** (jump past that cell and it plays

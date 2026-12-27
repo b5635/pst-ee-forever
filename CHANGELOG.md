@@ -23,6 +23,8 @@ New ini keys get their defaults the next time the game starts or the options win
   same, and real-time fights don't change. `[tbc] quick_attacks`, on by default.
 
 ### Fixed
+- **Casters no longer waste their first turn on a punch.** An enemy whose script did some housekeeping first, like calling for help, was told to
+  attack by hand before it got to pick a spell. The mod now waits until the script has really made its choice.
 - **No more annoyed lines at the start of a turn.** The game took every turn's voice line for a click on the portrait, so after a few rounds
   the Nameless One answered as if you kept poking him.
 - **The read-aloud panel no longer flashes up in dialogue.** A bestiary or journal entry that was waiting showed for a split second every time you

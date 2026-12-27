@@ -682,6 +682,24 @@ TEST_CASE("tbc economy: AI turns end after acting or idling, never hang") {
   CHECK(n.nudge && !n.end_turn);
   CHECK(!idle.Feed(19, 0, false, 0).nudge);
   CHECK(idle.Feed(1, 0, false, 0).end_turn);  // nudged, still nothing after 20 ticks
+  // Hive Wizard: its first pass was SetGlobal; Help (instant), the spell came with the next one, 16 ticks later
+  Economy busy(31, 51, false);
+  busy.Feed(16, 0, false, 0);
+  CHECK(busy.ScriptBookkept());
+  CHECK(!busy.Feed(17, 0, false, 0).nudge);
+  CHECK(!busy.Feed(1, 0, false, 31).nudge);  // its Spell
+  CHECK(!busy.ScriptBookkept());             // it has acted
+  Economy chat(31, 51, false);  // a script that chats on every pass: the attack order comes after three
+  uint32_t t = 0;
+  bool nudge = false;
+  while (!nudge && t < 200) {
+    nudge = chat.Feed(1, 0, false, 0).nudge;
+    if (++t % 16 == 0) chat.ScriptBookkept();
+  }
+  CHECK(nudge && t == 3 * 16 + 18);
+  const uint16_t call[] = {0, 30, 17}, cast[] = {0, 30, 31}, wait[] = {0, 30, 63}, none[] = {0, 0};
+  CHECK(OnlyBookkeeping(call, 3));
+  CHECK(!OnlyBookkeeping(cast, 3) && !OnlyBookkeeping(wait, 3) && !OnlyBookkeeping(none, 2));
   Economy stuck(31, 51, false);
   bool ended = false;
   for (int i = 0; i < 200 && !ended; ++i) ended = stuck.Feed(1, 0, true, 23).end_turn;  // path never walked
