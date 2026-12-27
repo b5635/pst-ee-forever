@@ -1067,6 +1067,15 @@ Zvuky pozadí umístěné na mapě, třeba ohně, stroje a davy, zůstávají, j
 
 Kroky, rány, kouzla a tvorové mají ozvěnu. Hlasy v dialozích, nabídky a hudba ne.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Ozvěna~
+@opt.sound.duck.title = ~Tišší hudba pod hlasy~
+@opt.sound.duck.blurb = ~Když někdo mluví, hudba a zvuky pozadí se ztiší a krátce po konci repliky se vrátí. Počítají se dialogy, prozkoumávání a předčítání deníku, bestiáře a životopisů.~
+@opt.sound.duck.details = ~# Ztišit o
+Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hlas. 0% to vypne.
+
+- Ztiší se rychle, když replika začne, a vrací se pomalu, aby krátké pauzy v dialogu hudbou necukaly.
+- Vaše posuvníky hlasitosti platí dál: posunete-li jeden, zatímco hlas mluví, projeví se hned.
+- Zvuky nabídek, hody kostkou a krátké odpovědi vašich společníků zůstávají, jak jsou.~
+@opt.sound.duck.tune.sound.duck = ~Ztišit o~
 @opt.sound.cast_chants.title = ~Zaříkávání kouzel~
 @opt.sound.cast_chants.blurb = ~Nepřátelé a další tvorové při sesílání kouzla zaříkávají hlasy z Baldur's Gate II. Zaříkávání skončí, když kouzlo zapůsobí nebo je přerušeno.~
 @opt.sound.cast_chants.details = ~Každé kouzlo dostane zaříkávání své školy, jak je volí Baldur's Gate II. Kouzla, která jsou v obou hrách, používají volbu Baldur's Gate II (tam všechna léčivá kouzla znějí jako nekromancie), ostatní podle školy své záře při sesílání.
@@ -1422,6 +1431,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.sound.screen_distance = ~Hlasitost zvuku se řídí tím, jak daleko je od středu obrazu: co vidíte, to slyšíte, při každém přiblížení a velikosti obrazovky. Hra sama počítá vzdálenost na mapě: při oddálení můžou být okraje obrazu němé. Vyžaduje surround=1. 0 = původní.~
 @ini.sound.wall_muffle = ~Zvuky za zdí nebo zavřenými dveřmi jsou tlumené: ty z místa, na které nikdo z vaší družiny nevidí. Zvuky pozadí na mapě (ohně, stroje, davy) se nemění. Vyžaduje surround=1. 0 = původní.~
 @ini.sound.room_echo = ~Ozvěna v procentech (0 až 200). V souborech hry stojí, jaký prostor každá oblast je (malá, střední nebo velká místnost, podzemí, venku), ale Enhanced Edition to nebere v potaz. Tohle ozvěnu vrací. Hlasy v dialozích a hudba zůstávají bez ozvěny. Vyžaduje surround=1. 0 = původní.~
+@ini.sound.duck = ~Dokud hraje namluvená replika (dialog, prozkoumávání a předčítání deníku, bestiáře, úkolů a životopisů), hudba a zvuky pozadí oblasti se ztiší o tolik procent a krátce po konci repliky se vrátí. 60 = hrají na 40 % své hlasitosti. Funguje se surround i bez něj. 0 = původní (nic se neztiší).~
 @ini.sound.max_voices = ~Kolik zvuků může hrát zároveň (1 až 240). Limit samotné hry je 12 a po cestě po mapě světa jen 8; ve velkém boji pak mizí kroky a zásahy. 0 = původní. Vyžaduje restart hry.~
 @ini.sound.same_sound_once = ~Omezuje, kolik kopií stejného zvukového souboru hraje spolu (same_sound_copies níže): když začne další, nejstarší se utne. Kouzlo, které zasáhne deset tvorů, už nehraje svůj zvuk desetkrát přes sebe. Různé zvuky se dál míchají, opakované zvuky pozadí zůstanou. 0 = původní (kopie se vrství).~
 @ini.sound.same_sound_copies = ~Kolik kopií stejného zvukového souboru smí hrát spolu, než se nejstarší utne (1 až 3). 1 = jedna najednou; 2 nebo 3 nechají trochu síly kouzla na dav. Platí jen se same_sound_once=1.~

@@ -1067,6 +1067,15 @@ Les sons d'ambiance placés sur la carte, comme les feux, les machines et les fo
 
 Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogues, les menus et la musique, non.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Écho~
+@opt.sound.duck.title = ~Musique plus douce sous les voix~
+@opt.sound.duck.blurb = ~Quand quelqu'un parle, la musique et les sons d'ambiance baissent, puis reviennent peu après la fin de la réplique. Les dialogues, les examens et la lecture du journal, du bestiaire et des biographies comptent tous.~
+@opt.sound.duck.details = ~# Baisser de
+À 60%, la musique et les sons d'ambiance jouent à 40% de leur volume pendant qu'une voix se fait entendre. 0% le désactive.
+
+- Le son baisse vite quand une réplique commence et revient lentement, pour que les courtes pauses d'un dialogue ne fassent pas sauter la musique.
+- Vos curseurs de volume comptent toujours : si vous en bougez un pendant qu'une voix parle, il agit tout de suite.
+- Les sons des menus, les jets de dés et les courtes réponses de vos compagnons restent tels quels.~
+@opt.sound.duck.tune.sound.duck = ~Baisser de~
 @opt.sound.cast_chants.title = ~Incantations~
 @opt.sound.cast_chants.blurb = ~Les ennemis et autres créatures psalmodient en lançant un sort, avec les voix d'incantation de Baldur's Gate II. L'incantation s'arrête quand le sort part ou est interrompu.~
 @opt.sound.cast_chants.details = ~Chaque sort reçoit l'incantation de son école, comme Baldur's Gate II les choisit. Les sorts présents dans les deux jeux suivent le choix de Baldur's Gate II (tous les sorts de soins y psalmodient de la nécromancie), les autres suivent l'école de leur lueur d'incantation.
@@ -1422,6 +1431,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.sound.screen_distance = ~Le volume d'un son dépend de sa distance au centre de l'image : ce que vous voyez, vous l'entendez, quels que soient le zoom et la taille de l'écran. Le jeu lui-même compte la distance sur la carte : en dézoomant, les bords de l'image peuvent être muets. Demande surround=1. 0 = original.~
 @ini.sound.wall_muffle = ~Les sons derrière un mur ou une porte fermée sont étouffés : ceux qui viennent d'un endroit que personne de votre groupe ne peut voir. Les sons d'ambiance de la carte (feux, machines, foules) ne changent pas. Demande surround=1. 0 = original.~
 @ini.sound.room_echo = ~Écho en pourcentage (0 à 200). Les fichiers du jeu disent quel genre de pièce est chaque zone (petite, moyenne ou grande pièce, donjon, dehors), mais l'Enhanced Edition n'en tient pas compte. Ceci rétablit l'écho. Les voix des dialogues et la musique restent sans écho. Demande surround=1. 0 = original.~
+@ini.sound.duck = ~Pendant qu'une réplique parlée joue (dialogue, examen, et lecture du journal, du bestiaire, des quêtes et des biographies), la musique et les sons d'ambiance de la zone baissent de ce pourcentage, puis reviennent peu après la fin de la réplique. 60 = ils jouent à 40 % de leur volume. Marche avec ou sans surround. 0 = original (rien ne baisse).~
 @ini.sound.max_voices = ~Combien de sons peuvent jouer en même temps (1 à 240). La limite du jeu est 12, et seulement 8 une fois que vous avez voyagé sur la carte du monde ; dans un grand combat, des pas et des coups disparaissent alors. 0 = original. Nécessite un redémarrage du jeu.~
 @ini.sound.same_sound_once = ~Limite le nombre de copies du même fichier son qui jouent ensemble (same_sound_copies ci-dessous) : quand une autre commence, la plus ancienne est coupée. Un sort qui touche dix créatures ne joue plus dix fois son bruit par-dessus lui-même. Les sons différents se mélangent toujours, les sons de fond en boucle ne sont pas touchés. 0 = original (les copies s'empilent).~
 @ini.sound.same_sound_copies = ~Combien de copies du même fichier son peuvent jouer ensemble avant que la plus ancienne soit coupée (1 à 3). 1 = une seule à la fois ; 2 ou 3 gardent un peu de l'ampleur d'un sort lancé sur une foule. Ne compte qu'avec same_sound_once=1.~

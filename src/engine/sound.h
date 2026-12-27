@@ -3,6 +3,7 @@
 // Pointers passed in are valid for the current call only; never store them.
 #pragma once
 #include <cstdint>
+#include <vector>
 
 #include "platform/abi.h"
 
@@ -86,6 +87,19 @@ bool ClearChannelAvailable();
 bool ClearChannel(int channel);
 // Voices the mixer has on `channel` now (probe; -1 unreadable).
 int VoicesOn(int channel);
+// [sound] duck. The mixer's voices now: each one's channel and, while its CSound still owns it (sounds an object keeps, such
+// as the area's background sounds; not fire-and-forget ones, which keep only source and buffer), its OpenAL source.
+struct MixerVoice {
+  int channel = -1;
+  uint32_t source = 0;  // 0 = not known (a fire-and-forget voice)
+  bool playing = true;  // a known source plays now; an unknown one is counted while the mixer lists it
+};
+bool ListVoices(std::vector<MixerVoice>* out);  // false = no mixer yet, or the list is unreadable
+// OpenAL sources numbered 1..highest that stream and play now: the music (the mixer's sounds have one buffer each).
+void StreamingSources(uint32_t highest, std::vector<uint32_t>* out);
+bool SourceStreams(uint32_t source);  // still a source that streams and plays
+float SourceGain(uint32_t source);    // -1 = no such source
+void SetSourceGain(uint32_t source, float gain);
 // Builds a STR_RES as CGameTrigger::OnActionButton does, calls `fetch` on it with the engine's TLK,
 // destroys it. Probe for tests (plays nothing by itself). False if the manifest bytes differ.
 bool WithFetchedStrref(uint32_t strref, TlkFetchFn fetch);

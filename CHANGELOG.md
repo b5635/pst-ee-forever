@@ -4,6 +4,13 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Quieter music under voices.** While a dialogue line, an examine line or a journal, bestiary, quest or biography reading
+  plays, the music and the area's background sounds go down, and they come back a moment after the line ends. `[sound] duck`
+  in percent, 60 by default (they play at 40 % of their volume), 0 turns it off. A slider on the Sound page of both options windows.
+
 ## v0.6.2 - 2026-12-26
 
 ### Fixed

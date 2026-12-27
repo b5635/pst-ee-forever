@@ -1073,6 +1073,15 @@ Background sounds placed on the map, like fires, machines and crowds, are left a
 
 Steps, hits, spells and creatures echo. Dialogue voices, menus and music don't.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Echo~
+@opt.sound.duck.title = ~Quieter music under voices~
+@opt.sound.duck.blurb = ~While someone speaks, the music and background sounds go down, and they come back a moment after the line ends. Dialogue, examine lines and the journal, bestiary and biography readings all count.~
+@opt.sound.duck.details = ~# Lower by
+At 60% the music and background sounds play at 40% of their volume while a voice is heard. 0% turns it off.
+
+- It goes down quickly when a line starts and comes back slowly, so the short pauses in a dialogue don't make the music jump.
+- Your volume sliders still count: move one while a voice plays and it takes effect.
+- Menu sounds, dice rolls and your companions' short answers are left as they are.~
+@opt.sound.duck.tune.sound.duck = ~Lower by~
 @opt.sound.cast_chants.title = ~Spell chants~
 @opt.sound.cast_chants.blurb = ~Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant stops when the spell goes off or gets interrupted.~
 @opt.sound.cast_chants.details = ~Each spell gets the chant of its school, the way Baldur's Gate II picks them. Spells that exist in both games use Baldur's Gate II's choice (all the cure spells chant necromancy there), the rest go by the school of their casting glow.
@@ -1428,6 +1437,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.sound.screen_distance = ~How loud a sound is goes by how far it is from the middle of the picture, so what you see is what you hear, zoomed in or out and on any screen size. The game itself counts map distance: zoomed out, the edges of the picture can be silent. Needs surround=1. 0 = vanilla.~
 @ini.sound.wall_muffle = ~Sounds behind a wall or a closed door are muffled: ones made at a spot that nobody in your party can see. Background sounds the map places (fires, machines, crowds) are left alone. Needs surround=1. 0 = vanilla.~
 @ini.sound.room_echo = ~Echo in percent (0 to 200). The game's files say what kind of room every area is (small, medium or large room, dungeon, outside), but the Enhanced Edition ignores it. This brings the echo back. Voices in dialogues and music stay dry. Needs surround=1. 0 = vanilla.~
+@ini.sound.duck = ~While a voice line plays (dialogue, examine, and the journal, bestiary, quest and biography readings), the music and the area's background sounds go down by this many percent, and come back up a moment after the line ends. 60 = they play at 40 % of their volume. Works with or without surround. 0 = vanilla (nothing goes down).~
 @ini.sound.max_voices = ~How many sounds can play at the same time (1 to 240). The game's own limit is 12, and only 8 once you have travelled on the world map; in a big fight footsteps and hits then go missing. 0 = vanilla. Needs a restart of the game.~
 @ini.sound.same_sound_once = ~Limits how many copies of the same sound file play together (same_sound_copies below): when one more starts, the oldest is cut. A spell that hits ten creatures no longer plays its sound ten times over itself. Different sounds still mix, looping background sounds are left alone. 0 = vanilla (copies pile up).~
 @ini.sound.same_sound_copies = ~How many copies of the same sound file may play together before the oldest one is cut (1 to 3). 1 = one copy at a time; 2 or 3 keep a little of the pile-up of a spell that hits a crowd. Only counts with same_sound_once=1.~

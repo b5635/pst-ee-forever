@@ -682,6 +682,17 @@ const std::vector<Feature>& RawFeatures() {
        "brings it back.\n"
        "\n"
        "Steps, hits, spells and creatures echo. Dialogue voices, menus and music don't."},
+      {"sound.duck", "sound", "Quieter music under voices",
+       "While someone speaks, the music and background sounds go down, and they come back a moment after the line ends. "
+       "Dialogue, examine lines and the journal, bestiary and biography readings all count.",
+       Preview::None, "", Need::None, "", Rec::Default, {{"sound.duck", "Lower by", 0, 100, 5, "%"}}, {},
+       "# Lower by\n"
+       "At 60% the music and background sounds play at 40% of their volume while a voice is heard. 0% turns it off.\n"
+       "\n"
+       "- It goes down quickly when a line starts and comes back slowly, so the short pauses in a dialogue don't make "
+       "the music jump.\n"
+       "- Your volume sliders still count: move one while a voice plays and it takes effect.\n"
+       "- Menu sounds, dice rolls and your companions' short answers are left as they are."},
       {"sound.cast_chants", "sound", "Spell chants",
        "Enemies and other creatures chant while they cast a spell, using Baldur's Gate II's casting voices. The chant "
        "stops when the spell goes off or gets interrupted.",

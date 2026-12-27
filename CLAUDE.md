@@ -1148,6 +1148,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   off, no filter, no echo send); a placed sound on such a source gets relative 0, its rolloff and AUTO spatialize back (`UnFlatten`). Probes `PSTF_UiSound(name)` -> ms, volume the game gave it, played, failed; `PSTF_ChannelGain(res, channel)` -> ms, volume
   (the yardstick); `PSTF_SoundDry([on])` -> on, unplaced, inherited, made dry, not relative, lowest gain set, highest gain not 1, last gain, zoomed distances put back, made flat, given back, the last placed sound's full-volume distance, fall-off, relative (0 = the A/B). Test:
   `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
+- Music under voices (`[sound] duck`, percent lowered, default 60, 0 = off, live; pure `src/modules/sound/duck_logic.h`, module `duck.cpp`, adapter
+  `engine::ListVoices`/`StreamingSources`/`SourceGain` in `engine/sound_play.cpp`; no hook, no new address): a voice on NARRATIO (0) or the dialogue
+  channel (7) in the mixer's list lowers the music and background sounds by `duck` % (down 300 ms, held 600 ms after the last line, back up 1.2 s).
+  Background sounds = voices on the SNDCHANN.2DA rows named AMB.. (read at run time) whose CSound still owns them (CVoice +0x08, the area's ambients;
+  fire-and-forget voices keep no CSound); music = every OpenAL source 1..1024 that streams (the mixer's sounds have one buffer each). Each source's
+  AL_GAIN is scaled; a gain other than the one we wrote = the engine's new volume (slider, music fade); the engine's is put back at the end. The rain
+  multiplies its own volume by `sound::AmbientDuck()`. Probe `PSTF_Duck([percent])` -> percent, level, voices, background sounds lowered, music
+  sources lowered, background channels, times lowered, first music source's gain now, its engine gain. Log `sound: duck: ..`. Unit `test_duck.cpp`;
+  in game `tests\ingame\sound_duck.lua` (run line in its header; `PSTF_Duck(0)` = the toggle check). Not yet run in game (written 2026-12-27 in a cloud session).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies

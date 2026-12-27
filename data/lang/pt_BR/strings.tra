@@ -1067,6 +1067,15 @@ Sons de fundo colocados no mapa, como fogo, máquinas e multidões, ficam como e
 
 Passos, golpes, magias e criaturas ecoam. Vozes dos diálogos, menus e música não.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Eco~
+@opt.sound.duck.title = ~Música mais baixa sob as vozes~
+@opt.sound.duck.blurb = ~Enquanto alguém fala, a música e os sons de fundo abaixam e voltam pouco depois que a fala termina. Diálogos, exames e a leitura do diário, do bestiário e das biografias contam.~
+@opt.sound.duck.details = ~# Abaixar em
+Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é ouvida. 0% desliga.
+
+- Abaixa rápido quando uma fala começa e volta devagar, para que as pausas curtas de um diálogo não façam a música pular.
+- Seus controles de volume continuam valendo: mova um enquanto uma voz fala e ele vale na hora.
+- Sons de menu, rolagens de dados e as respostas curtas dos seus companheiros ficam como estão.~
+@opt.sound.duck.tune.sound.duck = ~Abaixar em~
 @opt.sound.cast_chants.title = ~Cânticos de magia~
 @opt.sound.cast_chants.blurb = ~Inimigos e outras criaturas entoam enquanto lançam uma magia, com as vozes de conjuração de Baldur's Gate II. O cântico para quando a magia dispara ou é interrompida.~
 @opt.sound.cast_chants.details = ~Cada magia ganha o cântico da sua escola, do jeito que Baldur's Gate II os escolhe. Magias que existem nos dois jogos usam a escolha de Baldur's Gate II (lá, todas as magias de cura entoam necromancia), o resto vai pela escola do brilho de conjuração.
@@ -1422,6 +1431,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.sound.screen_distance = ~O volume de um som depende da distância dele até o centro da imagem: o que você vê, você ouve, com qualquer zoom e tamanho de tela. O jogo sozinho conta a distância no mapa: com a câmera afastada, as bordas da imagem podem ficar mudas. Precisa de surround=1. 0 = original.~
 @ini.sound.wall_muffle = ~Sons atrás de uma parede ou porta fechada ficam abafados: os que vêm de um lugar que ninguém do seu grupo consegue ver. Sons de fundo do mapa (fogo, máquinas, multidões) não mudam. Precisa de surround=1. 0 = original.~
 @ini.sound.room_echo = ~Eco em porcentagem (0 a 200). Os arquivos do jogo dizem que tipo de sala é cada área (sala pequena, média ou grande, masmorra, ar livre), mas a Enhanced Edition ignora isso. Isto traz o eco de volta. Vozes dos diálogos e música ficam sem eco. Precisa de surround=1. 0 = original.~
+@ini.sound.duck = ~Enquanto uma fala gravada toca (diálogo, exame e a leitura do diário, do bestiário, das missões e das biografias), a música e os sons de fundo da área abaixam essa porcentagem e voltam pouco depois que a fala termina. 60 = tocam a 40 % do volume. Funciona com ou sem surround. 0 = original (nada abaixa).~
 @ini.sound.max_voices = ~Quantos sons podem tocar ao mesmo tempo (1 a 240). O limite do próprio jogo é 12, e só 8 depois de viajar pelo mapa-múndi; numa luta grande passos e golpes então somem. 0 = original. Precisa reiniciar o jogo.~
 @ini.sound.same_sound_once = ~Limita quantas cópias do mesmo arquivo de som tocam juntas (same_sound_copies abaixo): quando outra começa, a mais antiga é cortada. Uma magia que atinge dez criaturas não toca mais o seu som dez vezes sobre si mesmo. Sons diferentes ainda se misturam, sons de fundo repetidos não são tocados. 0 = original (as cópias se acumulam).~
 @ini.sound.same_sound_copies = ~Quantas cópias do mesmo arquivo de som podem tocar juntas antes que a mais antiga seja cortada (1 a 3). 1 = uma por vez; 2 ou 3 mantêm um pouco do acúmulo de uma magia numa multidão. Só conta com same_sound_once=1.~

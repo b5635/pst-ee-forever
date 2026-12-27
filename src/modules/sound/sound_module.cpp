@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // [sound] same_sound_once: a sound that starts again cuts its earlier copy (hook in engine/sound.cpp);
 // [sound] same_sound_copies lets up to 3 copies of one file play together before the oldest is cut.
-// [sound] container_sounds: container_sounds.cpp (installed from here).
+// [sound] container_sounds: container_sounds.cpp, [sound] duck: duck.cpp (installed from here).
 // [sound] max_voices. The mixer starts with 12 voices and is restarted with 8 by world map travel; when they are all in
 // use a new sound replaces one of lower priority or is never heard. We change the two numbers, the rest is the engine's.
 #include "modules/sound/sound_module.h"
@@ -15,6 +15,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/sound/cast_chants.h"
 #include "modules/sound/container_sounds.h"
+#include "modules/sound/duck.h"
 #include "modules/sound/sound_logic.h"
 #include "modules/sound/sound_space.h"
 #include "modules/sound/ui_sounds.h"
@@ -165,6 +166,7 @@ void InstallSound(const IniMap& ini) {
   } else {
     Log("sound: AddSound differs from the manifest or OpenAL is missing; same_sound_once off");
   }
+  InstallDuck(ini);
   InstallSoundSpace(ini);  // after the listener guard and the AddSound hook: it hooks what they check and builds on them
   const int asked = IniInt(ini, "sound.max_voices", 0);
   const int n = VoiceLimit(asked);

@@ -50,6 +50,7 @@ const std::map<std::string, PresetGroup, std::less<>> kSectionGroup = {
 // Numbers that do something while every switch is off: their vanilla value. Other numbers keep the shipped default.
 const std::map<std::string, std::string, std::less<>> kVanillaNumbers = {
     {"sound.max_voices", "0"},       // 0 = the game's own limit (12, then 8)
+    {"sound.duck", "0"},             // 0 = music and background sounds keep their volume under voice lines
     {"cinematic.floor_light", "0"},  // 0 = the gray spot under missiles, as in vanilla
     {"party.size", "6"},             // the game's six (does nothing with party.enabled=0)
 };

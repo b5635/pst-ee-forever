@@ -21,10 +21,15 @@ constexpr size_t kImpPlaced = 0x20;  // 1 = it has a place in the area (win CSou
 constexpr size_t kImpRange = 0x30;   // how far it is heard, world px (win 140494F89)
 constexpr size_t kImpBuffer = 0x6C;  // win CSoundImp::ExclusivePlay 140494765 "lea rdx,[rdi+6Ch]; call alGenBuffers"
 
+// CVoice -> its CSound at +0x08, null once a fire-and-forget sound handed it over: CVoice::GetChannel win 1404B1190
+// "mov rax,[rcx+8]; test rax,rax; jz; mov rcx,rax" (sound ? sound->GetChannel : [this+18h]); CSoundMixerImp::TransferBuffer
+// lin 66F070 SetSound(0). The same CSound* CSoundMixerImp::AddSound gets (its CSoundImp at +0x18, kSoundImp).
+constexpr size_t kVoiceSound = 0x08;
 
 // OpenAL (the game links it): source state, buffer, offset.
 constexpr int kAlBuffer = 0x1009, kAlSourceState = 0x1010, kAlPlaying = 0x1012, kAlSecOffset = 0x1024,
-              kAlLooping = 0x1007, kAlGain = 0x100A;
+              kAlLooping = 0x1007, kAlGain = 0x100A,
+              kAlSourceType = 0x1027, kAlStreaming = 0x1029;
 struct Al {
   void(__cdecl* geti)(uint32_t, int, int*) = nullptr;
   void(__cdecl* getf)(uint32_t, int, float*) = nullptr;

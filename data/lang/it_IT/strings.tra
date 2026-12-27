@@ -1067,6 +1067,15 @@ I suoni di sottofondo piazzati sulla mappa, come fuochi, macchine e folle, resta
 
 Passi, colpi, incantesimi e creature riecheggiano. Voci dei dialoghi, menu e musica no.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Eco~
+@opt.sound.duck.title = ~Musica più bassa sotto le voci~
+@opt.sound.duck.blurb = ~Mentre qualcuno parla, la musica e i suoni di sottofondo si abbassano e tornano poco dopo la fine della battuta. Contano i dialoghi, gli esami e la lettura di diario, bestiario e biografie.~
+@opt.sound.duck.details = ~# Abbassa del
+Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre si sente una voce. 0% lo spegne.
+
+- Si abbassa in fretta quando una battuta comincia e risale piano, così le brevi pause di un dialogo non fanno saltare la musica.
+- I tuoi cursori del volume contano sempre: se ne muovi uno mentre parla una voce, ha effetto subito.
+- I suoni dei menu, i tiri di dado e le brevi risposte dei tuoi compagni restano come sono.~
+@opt.sound.duck.tune.sound.duck = ~Abbassa del~
 @opt.sound.cast_chants.title = ~Canti degli incantesimi~
 @opt.sound.cast_chants.blurb = ~Nemici e altre creature cantilenano mentre lanciano un incantesimo, con le voci di lancio di Baldur's Gate II. Il canto si ferma quando l'incantesimo parte o viene interrotto.~
 @opt.sound.cast_chants.details = ~Ogni incantesimo ha il canto della sua scuola, come li sceglie Baldur's Gate II. Gli incantesimi che esistono in entrambi i giochi usano la scelta di Baldur's Gate II (là tutti gli incantesimi di cura cantano negromanzia), gli altri seguono la scuola del loro bagliore di lancio.
@@ -1422,6 +1431,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.sound.screen_distance = ~Il volume di un suono dipende da quanto è lontano dal centro dell'immagine: ciò che vedi lo senti, con qualsiasi zoom e schermo. Il gioco da solo conta la distanza sulla mappa: con la visuale allontanata i bordi dell'immagine possono essere muti. Richiede surround=1. 0 = originale.~
 @ini.sound.wall_muffle = ~I suoni dietro un muro o una porta chiusa sono attutiti: quelli che nascono in un punto che nessuno del tuo gruppo può vedere. I suoni di sottofondo della mappa (fuochi, macchine, folle) restano invariati. Richiede surround=1. 0 = originale.~
 @ini.sound.room_echo = ~Eco in percentuale (da 0 a 200). I file del gioco dicono che tipo di stanza è ogni area (stanza piccola, media o grande, sotterraneo, esterno), ma l'Enhanced Edition li ignora. Questo riporta l'eco. Le voci dei dialoghi e la musica restano senza eco. Richiede surround=1. 0 = originale.~
+@ini.sound.duck = ~Mentre suona una battuta parlata (dialogo, esame e lettura di diario, bestiario, missioni e biografie), la musica e i suoni di sottofondo dell'area si abbassano di questa percentuale e tornano poco dopo la fine della battuta. 60 = suonano al 40 % del loro volume. Funziona con o senza surround. 0 = originale (non si abbassa niente).~
 @ini.sound.max_voices = ~Quanti suoni possono suonare insieme (da 1 a 240). Il limite del gioco è 12, e solo 8 dopo un viaggio sulla mappa del mondo; in uno scontro grande passi e colpi allora spariscono. 0 = originale. Richiede il riavvio del gioco.~
 @ini.sound.same_sound_once = ~Limita quante copie dello stesso file sonoro si sentono insieme (same_sound_copies qui sotto): quando ne parte un'altra, la più vecchia viene tagliata. Un incantesimo che colpisce dieci creature non ripete più il suo suono dieci volte su se stesso. Suoni diversi si mescolano ancora, i sottofondi ripetuti non vengono toccati. 0 = originale (le copie si accumulano).~
 @ini.sound.same_sound_copies = ~Quante copie dello stesso file sonoro possono suonare insieme prima che la più vecchia venga tagliata (da 1 a 3). 1 = una alla volta; 2 o 3 conservano un po' dell'effetto di un incantesimo sulla folla. Conta solo con same_sound_once=1.~

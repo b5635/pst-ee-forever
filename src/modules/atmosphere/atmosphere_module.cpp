@@ -24,6 +24,7 @@
 #include "modules/atmosphere/rain_glsl.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
+#include "modules/sound/duck.h"
 #include "platform/files.h"
 #include "platform/platform.h"
 
@@ -251,7 +252,7 @@ void SoundTick(uint64_t now, double seconds) {
   // The engine sets the volume again when a slider moves: that is the new full volume.
   const float is = engine::SoundGain(g_sound);
   if (g_sound_set >= 0 && std::fabs(is - g_sound_set) > 0.002f) g_sound_base = is;
-  engine::SetSoundGain(g_sound, g_sound_base * g_volume);
+  engine::SetSoundGain(g_sound, g_sound_base * g_volume * sound::AmbientDuck());  // lower under voice lines ([sound] duck)
   g_sound_set = engine::SoundGain(g_sound);
 }
 

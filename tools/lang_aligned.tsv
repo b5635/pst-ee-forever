@@ -733,6 +733,10 @@ opt.sound.room_echo.title	f6d1cb655452
 opt.sound.room_echo.blurb	989a2f1694b4
 opt.sound.room_echo.details	2c7025d2c314
 opt.sound.room_echo.tune.sound.room_echo	8335e4c92c40
+opt.sound.duck.title	44a7811e0ad1
+opt.sound.duck.blurb	cbcdafe9a27d
+opt.sound.duck.details	855fd7918484
+opt.sound.duck.tune.sound.duck	8b5c2b0c2177
 opt.sound.cast_chants.title	34592cd44425
 opt.sound.cast_chants.blurb	8737d1df1ae7
 opt.sound.cast_chants.details	8949271430a8
@@ -1040,6 +1044,7 @@ ini.sound.surround_depth	b128eb2bbd48
 ini.sound.screen_distance	39c40266c5e8
 ini.sound.wall_muffle	c55e5edd308e
 ini.sound.room_echo	619be159e9ee
+ini.sound.duck	e92bc0d7c93d
 ini.sound.max_voices	2b75c63a05e2
 ini.sound.same_sound_once	5a647eec0d10
 ini.sound.same_sound_copies	89701eaf38c3

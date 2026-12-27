@@ -229,6 +229,60 @@ int VoicesOn(int channel) {
   return n;
 }
 
+bool ListVoices(std::vector<MixerVoice>* out) {
+  out->clear();
+  static const bool ok = CheckAll({sym::kRvaVoiceGetChannel, sym::kRvaPlayMixerLoad});
+  void* m = Mixer();
+  if (!ok || !m) return false;
+  const uint64_t imp = *reinterpret_cast<const uint64_t*>(m);
+  if (!PlausiblePtr(imp)) return false;
+  auto get = reinterpret_cast<VoiceChannelFn>(Va(sym::kRvaVoiceGetChannel));
+  int guard = 0;
+  for (uint64_t node = *reinterpret_cast<const uint64_t*>(imp + sym::kOffMixerVoiceHead);
+       node && guard < 4096; node = *reinterpret_cast<const uint64_t*>(node), ++guard) {
+    if (!PlausiblePtr(node)) return false;
+    void* v = *reinterpret_cast<void* const*>(node + 0x10);
+    if (!v) continue;
+    MixerVoice mv;
+    mv.channel = get(v);
+    // Its source only while its CSound owns it, and only when that source still plays the CSoundImp's own buffer.
+    const uint64_t snd = *reinterpret_cast<const uint64_t*>(reinterpret_cast<uint64_t>(v) + kVoiceSound);
+    const uint64_t simp = PlausiblePtr(snd) ? *reinterpret_cast<const uint64_t*>(snd + kSoundImp) : 0;
+    if (PlausiblePtr(simp)) {
+      const SoundHandle h{*reinterpret_cast<const uint32_t*>(simp + kImpSource), *reinterpret_cast<const uint32_t*>(simp + kImpBuffer)};
+      if (h.source && AlApi().ok && AlApi().is_source(h.source) && SourcePlaysOurs(h)) {
+        mv.source = h.source;
+        mv.playing = AlGet(h.source, kAlSourceState) == kAlPlaying;
+      }
+    }
+    out->push_back(mv);
+  }
+  return true;
+}
+
+bool SourceStreams(uint32_t source) {
+  return source && AlApi().ok && AlApi().is_source(source) && AlGet(source, kAlSourceType) == kAlStreaming &&
+         AlGet(source, kAlSourceState) == kAlPlaying;
+}
+
+void StreamingSources(uint32_t highest, std::vector<uint32_t>* out) {
+  out->clear();
+  // OpenAL Soft numbers its sources from 1 and gives a freed number to the next one, so the game's stay low.
+  for (uint32_t s = 1; AlApi().ok && s <= highest; ++s)
+    if (SourceStreams(s)) out->push_back(s);
+}
+
+float SourceGain(uint32_t source) {
+  if (!source || !AlApi().ok || !AlApi().is_source(source)) return -1.0f;
+  float g = 0;
+  AlApi().getf(source, kAlGain, &g);
+  return g;
+}
+
+void SetSourceGain(uint32_t source, float gain) {
+  if (source && AlApi().ok && AlApi().is_source(source)) AlApi().setf(source, kAlGain, gain);
+}
+
 bool WithFetchedStrref(uint32_t strref, TlkFetchFn fetch) {
   static const bool ok = CheckAll({sym::kRvaPchNilLoad, sym::kRvaSoundCtor, sym::kRvaSoundDtor,
                                   sym::kRvaCStringDtor, sym::kRvaTlkFetch});

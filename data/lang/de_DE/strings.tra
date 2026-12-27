@@ -1067,6 +1067,15 @@ Hintergrundklänge, die auf der Karte liegen, etwa Feuer, Maschinen und Menschen
 
 Schritte, Treffer, Zauber und Kreaturen hallen. Dialogstimmen, Menüs und Musik nicht.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Hall~
+@opt.sound.duck.title = ~Leisere Musik unter Stimmen~
+@opt.sound.duck.blurb = ~Während jemand spricht, werden Musik und Hintergrundklänge leiser, und kurz nach dem Ende der Zeile kommen sie zurück. Dialoge, Untersuchen und das Vorlesen von Tagebuch, Bestiarium und Biografie zählen alle.~
+@opt.sound.duck.details = ~# Leiser um
+Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange eine Stimme zu hören ist. 0% schaltet es aus.
+
+- Es wird schnell leiser, wenn eine Zeile beginnt, und langsam wieder lauter, damit die kurzen Pausen in einem Dialog die Musik nicht springen lassen.
+- Deine Lautstärkeregler zählen weiter: Bewegst du einen, während eine Stimme spricht, wirkt er sofort.
+- Menüklänge, Würfelwürfe und die kurzen Antworten deiner Gefährten bleiben, wie sie sind.~
+@opt.sound.duck.tune.sound.duck = ~Leiser um~
 @opt.sound.cast_chants.title = ~Zaubergesänge~
 @opt.sound.cast_chants.blurb = ~Feinde und andere Kreaturen singen, während sie einen Zauber wirken, mit den Zauberstimmen aus Baldur's Gate II. Der Gesang endet, wenn der Zauber losgeht oder unterbrochen wird.~
 @opt.sound.cast_chants.details = ~Jeder Zauber bekommt den Gesang seiner Schule, so wie Baldur's Gate II sie wählt. Zauber, die es in beiden Spielen gibt, nutzen die Wahl von Baldur's Gate II (alle Heilzauber singen dort Nekromantie), der Rest richtet sich nach der Schule seines Zauberleuchtens.
@@ -1422,6 +1431,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.sound.screen_distance = ~Wie laut ein Klang ist, richtet sich danach, wie weit er von der Bildmitte entfernt ist: Was du siehst, hörst du auch, bei jedem Zoom und jeder Bildschirmgröße. Das Spiel selbst zählt die Entfernung auf der Karte: Herausgezoomt können die Bildränder stumm sein. Braucht surround=1. 0 = Original.~
 @ini.sound.wall_muffle = ~Klänge hinter einer Wand oder einer geschlossenen Tür sind gedämpft: solche von einer Stelle, die niemand in deiner Gruppe sehen kann. Hintergrundklänge der Karte (Feuer, Maschinen, Menschenmengen) bleiben unverändert. Braucht surround=1. 0 = Original.~
 @ini.sound.room_echo = ~Hall in Prozent (0 bis 200). In den Spieldateien steht, was für ein Raum jedes Gebiet ist (kleiner, mittlerer oder großer Raum, Verlies, draußen), aber die Enhanced Edition ignoriert es. Das hier bringt den Hall zurück. Dialogstimmen und Musik bleiben trocken. Braucht surround=1. 0 = Original.~
+@ini.sound.duck = ~Während eine Sprachzeile läuft (Dialog, Untersuchen und das Vorlesen von Tagebuch, Bestiarium, Aufgaben und Biografie), werden Musik und die Hintergrundklänge des Gebiets um so viele Prozent leiser und kommen kurz nach dem Ende der Zeile zurück. 60 = sie spielen mit 40 % ihrer Lautstärke. Geht mit und ohne surround. 0 = Original (nichts wird leiser).~
 @ini.sound.max_voices = ~Wie viele Klänge gleichzeitig spielen können (1 bis 240). Das eigene Limit des Spiels ist 12, und nur 8, sobald du auf der Weltkarte gereist bist; in einem großen Kampf gehen dann Schritte und Treffer verloren. 0 = Original. Braucht einen Neustart des Spiels.~
 @ini.sound.same_sound_once = ~Begrenzt, wie viele Kopien derselben Klangdatei zusammen spielen (same_sound_copies unten): Beginnt eine weitere, wird die älteste abgeschnitten. Ein Zauber, der zehn Kreaturen trifft, spielt seinen Klang nicht mehr zehnmal übereinander. Verschiedene Klänge mischen sich weiterhin, wiederholte Hintergrundklänge bleiben unberührt. 0 = Original (Kopien stapeln sich).~
 @ini.sound.same_sound_copies = ~Wie viele Kopien derselben Klangdatei zusammen spielen dürfen, bevor die älteste abgeschnitten wird (1 bis 3). 1 = eine Kopie zur Zeit; 2 oder 3 behalten etwas von der Klangfülle eines Zaubers auf eine Menge. Zählt nur mit same_sound_once=1.~

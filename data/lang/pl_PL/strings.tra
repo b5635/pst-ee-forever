@@ -1067,6 +1067,15 @@ Dźwięki tła umieszczone na mapie, jak ogień, maszyny i tłumy, zostają bez 
 
 Echo mają kroki, ciosy, czary i stworzenia. Głosy w dialogach, menu i muzyka nie.~
 @opt.sound.room_echo.tune.sound.room_echo = ~Echo~
+@opt.sound.duck.title = ~Cichsza muzyka pod głosami~
+@opt.sound.duck.blurb = ~Gdy ktoś mówi, muzyka i dźwięki tła ściszają się, a chwilę po końcu kwestii wracają. Liczą się dialogi, oglądanie i czytanie dziennika, bestiariusza i biografii.~
+@opt.sound.duck.details = ~# Ścisz o
+Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słychać głos. 0% to wyłącza.
+
+- Ścisza się szybko, gdy kwestia się zaczyna, i wraca powoli, żeby krótkie przerwy w dialogu nie szarpały muzyką.
+- Twoje suwaki głośności dalej działają: przesuń jeden, gdy mówi głos, a zadziała od razu.
+- Dźwięki menu, rzuty kośćmi i krótkie odpowiedzi twoich towarzyszy zostają bez zmian.~
+@opt.sound.duck.tune.sound.duck = ~Ścisz o~
 @opt.sound.cast_chants.title = ~Inkantacje zaklęć~
 @opt.sound.cast_chants.blurb = ~Wrogowie i inne stworzenia intonują podczas rzucania zaklęcia głosami z Baldur's Gate II. Inkantacja milknie, gdy zaklęcie zadziała lub zostanie przerwane.~
 @opt.sound.cast_chants.details = ~Każde zaklęcie dostaje inkantację swojej szkoły, tak jak wybiera je Baldur's Gate II. Zaklęcia obecne w obu grach korzystają z wyboru Baldur's Gate II (wszystkie zaklęcia leczące intonują tam nekromancję), reszta kieruje się szkołą blasku rzucania.
@@ -1422,6 +1431,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.sound.screen_distance = ~Głośność dźwięku zależy od tego, jak daleko jest od środka obrazu: co widzisz, to słyszysz, przy każdym przybliżeniu i rozmiarze ekranu. Sama gra liczy odległość na mapie: przy oddalonym widoku brzegi obrazu mogą być nieme. Wymaga surround=1. 0 = oryginał.~
 @ini.sound.wall_muffle = ~Dźwięki za ścianą albo zamkniętymi drzwiami są stłumione: te z miejsca, którego nikt z twojej drużyny nie widzi. Dźwięki tła z mapy (ogień, maszyny, tłumy) zostają bez zmian. Wymaga surround=1. 0 = oryginał.~
 @ini.sound.room_echo = ~Echo w procentach (0 do 200). Pliki gry mówią, jakim pomieszczeniem jest każdy obszar (mały, średni lub duży pokój, podziemia, na zewnątrz), ale Enhanced Edition to pomija. To przywraca echo. Głosy w dialogach i muzyka zostają bez echa. Wymaga surround=1. 0 = oryginał.~
+@ini.sound.duck = ~Gdy gra nagrana kwestia (dialog, oglądanie i czytanie dziennika, bestiariusza, zadań i biografii), muzyka i dźwięki tła obszaru ściszają się o tyle procent i wracają chwilę po końcu kwestii. 60 = grają z 40 % swojej głośności. Działa z surround i bez niego. 0 = oryginał (nic się nie ścisza).~
 @ini.sound.max_voices = ~Ile dźwięków może grać jednocześnie (od 1 do 240). Limit gry to 12, a tylko 8 po podróży po mapie świata; w dużej walce giną wtedy kroki i trafienia. 0 = oryginał. Wymaga ponownego uruchomienia gry.~
 @ini.sound.same_sound_once = ~Ogranicza, ile kopii tego samego pliku dźwiękowego gra razem (same_sound_copies poniżej): gdy zaczyna się kolejna, najstarsza jest ucinana. Czar trafiający dziesięć istot nie odtwarza już swojego dźwięku dziesięć razy naraz. Różne dźwięki nadal się mieszają, zapętlone dźwięki tła pozostają bez zmian. 0 = oryginał (kopie się nakładają).~
 @ini.sound.same_sound_copies = ~Ile kopii tego samego pliku dźwiękowego może grać razem, zanim najstarsza zostanie ucięta (1 do 3). 1 = jedna naraz; 2 lub 3 zachowują trochę mocy czaru rzuconego na tłum. Liczy się tylko przy same_sound_once=1.~
