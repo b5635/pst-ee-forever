@@ -198,6 +198,10 @@ void AreaListCount(int32_t id, int* front, int* back);  // times it is in its ar
 // readied spell number as a bar cast does (a scripted cast leaves it 0)
 bool MultiFire(int32_t caster, int32_t target, int spell = 0);
 bool MultiFireDrop(int32_t caster);               // the rest are dropped: count 0, cursor back to normal
+// The same missile for a creature outside the party, whom MultiFireSpell refuses: the engine's own projectile, made and
+// fired as MultiFireSpell does it, one off the count. The player's cursor is left alone.
+bool ThrowMissile(int32_t caster, int32_t target, int spell);
+void MissilesClear(int32_t caster);               // its count to 0, nothing else
 // Every Missile of Patience shot (its TransferEffects call): fn(missile) false = the shot does not go.
 using MopShotFn = bool (*)(uint64_t missile);
 bool InstallMopShotHook(MopShotFn fn);    // CGameSprite::SetDirection: turns there (0..15, 0 south)
@@ -365,6 +369,16 @@ int NumAttacksStat(int32_t id);
 int32_t DerivedStat(int32_t id, int stat);
 // Mage or priest spells in its memory, spent ones too (innates do not count): 1 yes, 0 no, -1 unknown.
 int HasMemorizedSpells(int32_t id);
+// What it has memorised, innate abilities too: each spell once, with the uses it has left (0 = all spent).
+struct MemorizedSpell {
+  std::string res;
+  int left = 0;
+};
+std::vector<MemorizedSpell> MemorizedSpells(int32_t id);
+// EvalAs whose actions go at exactly that creature, as a player's click on it (a spawned foe has no script name to call it
+// by). The order names someone else in its object slot, NearestEnemyOf(Myself) or Myself. False: no such creature, or the
+// order did not parse.
+bool OrderAt(int32_t id, const std::string& bcs, int32_t target);
 // Makes the engine's next half-attack slot real (true) or skipped (false) for this creature, so the
 // 1.5-APR alternation follows the creature's own turn-based rounds (symbols.h kRvaHalfAttack).
 void SetHalfAttackReal(int32_t id, bool real);

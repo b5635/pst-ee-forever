@@ -8,6 +8,7 @@
 #include "modules/cinematic/cinematic_module.h"
 #include "modules/dev/autoload.h"
 #include "modules/dev/input_probe.h"
+#include "engine/engine_fixes.h"
 #include "engine/floater_owner.h"
 #include "engine/occlusion.h"
 #include "engine/walls.h"
@@ -70,7 +71,7 @@ void InstallModules(const IniMap& ini) {
   if (IniBool(ini, "dev.lua", false) || IniBool(ini, "tbc.enabled", false) ||
       voice::TextVoiceInstalled() || voice::NarrationInstalled() || IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "dialogue.rolls", false) ||
       IniBool(ini, "dialogue.show_locked", false) ||
-      IniBool(ini, "menu.ingame_options", false) || IniBool(ini, "menu.bio_picture", false) || IniBool(ini, "menu.save_search", false) || IniBool(ini, "party.enabled", false) ||
+      IniBool(ini, "menu.ingame_options", false) || IniBool(ini, "menu.bio_picture", false) || IniBool(ini, "menu.save_search", false) || IniBool(ini, "menu.wait_instead", false) || IniBool(ini, "party.enabled", false) ||
       IniBool(ini, "mp.enabled", false)) {
     dev::InstallLuaBridge();
   } else {
@@ -99,11 +100,13 @@ void InstallModules(const IniMap& ini) {
   locks::InstallLockRolls(ini);
   locks::InstallContainerColors(ini);
   hires::InstallHires(ini);
+  engine::InstallLinuxFixes();  // always: a bandage used on the inventory screen ran into one of them in single player
   menu::InstallMenuTitle(ini);
   menu::InstallRevealButton(ini);
   menu::InstallBioPicture(ini);
   menu::InstallLevelIcon(ini);  // after tbc and the party bar: they place the portraits
   menu::InstallSaveSearch(ini);  // after the party module: its save rows get the extra portraits first
+  menu::InstallWait(ini);
   worldtext::InstallWorldText(ini);
   mp::InstallMultiplayer(ini);  // after the others: its UI.MENU edits run on their result
   chargen::InstallChargen(ini);

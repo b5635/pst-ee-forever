@@ -448,6 +448,12 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @menu.save_sort_game = ~Ordine del gioco~
 @menu.save_sort_name = ~Dalla A alla Z~
 @menu.save_sort_new = ~Prima i più recenti~
+@menu.wait_ask = ~Potete invece aspettare qui.~
+@menu.wait_hour = ~1 ora~
+@menu.wait_hours = ~{0} ore~
+@menu.waited_hour = ~Avete aspettato 1 ora.~
+@menu.waited_hours = ~Avete aspettato {0} ore.~
+@menu.wait_refused = ~Non potete aspettare adesso.~
 @menu.not_loaded = ~PST Forever: i suoi menu non si sono caricati (un'altra mod ha lasciato il file dei menu danneggiato?). Vedi pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1143,6 +1149,12 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 @opt.menu.save_search.details = ~- Scrivi più parole e restano solo i salvataggi che le contengono tutte.
 - Ogni schermata ricorda l'ultima ricerca e l'ordine, anche dopo che sei uscito dal gioco.
 - Lo spazio per un nuovo salvataggio resta sempre nella schermata Salva.~
+@opt.menu.wait_instead.title = ~Aspettare quando non si può riposare~
+@opt.menu.wait_instead.blurb = ~Quando riposare è troppo pericoloso, o non è permesso, il gioco ti dice ancora perché. Ora puoi anche aspettare lì da 1 a 4 ore.~
+@opt.menu.wait_instead.details = ~- Il tempo passa, ma nessuno riposa. Gli incantesimi non tornano e nessuno guarisce, a meno che non si rigeneri, come il Senza Nome.
+- Gli incantesimi e gli effetti che scadono in quel tempo svaniscono.
+- Non puoi aspettare durante uno scontro.
+- In multigiocatore non viene offerto ai giocatori a cui l'host non ha permesso di riposare.~
 @opt.locks.container_colors.title = ~Contenitori vuoti: grigio e un'indicazione 'Vuoto'~
 @opt.locks.container_colors.blurb = ~Forzieri, scaffali e altri contenitori senza più niente dentro hanno un contorno grigio più scuro, e indicarne uno lo dice con 'Vuoto' accanto al mouse. Quelli che contengono ancora qualcosa mantengono la tinta di evidenziazione del gioco sui loro oggetti, così vedi cosa merita un'occhiata.~
 @opt.locks.container_colors.details = ~- Funziona quando indichi un contenitore, tieni premuto Tab o usi il pulsante Mostra dettagli.
@@ -1197,8 +1209,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.tbc.combat_sight.text = ~I nemici fuori dalla vista del gruppo restano visibili finché lo scontro non finisce, così vedi chi stai aspettando.~
 @row.tbc.sight_radius.label = ~Nebbia diradata intorno a ogni nemico~
 @row.tbc.sight_radius.text = ~In pixel. 448 è quanto lontano vede un membro del gruppo.~
-@row.tbc.attack_ends_turn.label = ~Attaccare termina il turno~
-@row.tbc.attack_ends_turn.text = ~Quando il tuo attacco è finito, il turno termina da solo se allontanarti provocherebbe un attacco di opportunità. Se nessun nemico può colpirti per questo, magari perché hai appena ucciso l'unico vicino, conservi il movimento e termini tu il turno. Se disattivato, è sempre così. Incantesimi, oggetti e manovre come Parata non lo terminano mai.~
+@row.tbc.attack_ends_turn.label = ~Agire termina il turno~
+@row.tbc.attack_ends_turn.text = ~Quando il tuo attacco, incantesimo, abilità o oggetto è finito, il turno termina da solo se allontanarti provocherebbe un attacco di opportunità. Se nessun nemico può colpirti per questo, magari perché hai appena ucciso l'unico vicino, conservi il movimento e termini tu il turno. Se disattivato, è sempre così. Corsa e Ritirata non lo terminano mai.~
 @row.tbc.quick_attacks.label = ~Gli attacchi partono subito~
 @row.tbc.quick_attacks.text = ~In tempo reale un'arma lenta aspetta di più prima di ogni colpo. A turni è solo attesa, quindi ognuno colpisce appena è a portata. Probabilità di colpire, danni e attacchi per round restano uguali. Gli scontri in tempo reale non cambiano.~
 @row.tbc.select_voice.label = ~Battuta all'inizio del turno~
@@ -1235,6 +1247,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.tbc.nudge_sees.text = ~Un nemico il cui script non fa nulla viene mandato contro il membro del gruppo più vicino che vede davvero, così l'invisibilità ti protegge ancora.~
 @row.tbc.ice_knife.label = ~Le Lame di Ghiaccio mancate restano un round~
 @row.tbc.ice_knife.text = ~Una Lama di Ghiaccio che manca il bersaglio resta a terra 5 secondi, o fino al prossimo turno di chi l'ha lanciata in un combattimento a turni. Chiunque si avvicini la fa scattare, anche dalla tua parte. Se disattivato, vale il tempo del gioco, 3 secondi per livello di chi la lancia.~
+@row.tbc.ai_missiles.label = ~I nemici lanciano tutti i proiettili~
+@row.tbc.ai_missiles.text = ~Lama di Ghiaccio, Dardi di Forza e Colpo Elementale hanno più proiettili ai livelli alti, ma nel gioco originale i nemici lanciano sempre solo il primo. Se attivo, li lanciano tutti nel loro turno, quindi incantatori come Hezobol colpiscono più forte. Solo negli scontri a turni.~
 @row.tbc.handback_attack.label = ~I nemici continuano a combattere in tempo reale~
 @row.tbc.handback_attack.text = ~Quando passi al tempo reale a metà scontro, i nemici senza niente da fare attaccano il membro del gruppo più vicino che vedono, invece di restare fermi.~
 @row.tbc.inventory_items.label = ~Le pozioni dall'inventario usano l'azione~
@@ -1248,7 +1262,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.tbc.stalemate_rounds.label = ~Chiudi gli scontri bloccati dopo~
 @row.tbc.stalemate_rounds.text = ~Round in cui nessuno cammina, colpisce, lancia incantesimi o viene ferito prima che lo scontro finisca da solo (un nemico dietro un muro). 0 = mai.~
 @row.tbc.auto_party.label = ~Il gruppo gioca da solo~
-@row.tbc.auto_party.text = ~Non per il gioco normale. Il tuo gruppo attacca il nemico più vicino nei propri turni. Serve per provare scontri senza nessuno.~
+@row.tbc.auto_party.text = ~Nei combattimenti a turni il tuo gruppo gioca da solo i propri turni e cerca di giocarli bene: sceglie i bersagli, lancia incantesimi, cura, fa lo sgambetto e usa gli slot rapidi. Tu guardi e basta. Puoi disattivarlo quando vuoi.~
 @row.hires.cache_mb.label = ~Memoria per la grafica HD (0 = Auto)~
 @row.hires.cache_mb.text = ~Quanta memoria possono usare creature ed effetti HD, in MB. Lascialo a 0 e la mod sceglie una dimensione in base alla RAM libera e alla memoria grafica a ogni avvio del gioco. Un numero digitato viene usato così com'è. Un numero troppo grande su un PC da 16 GB o con grafica integrata può far chiudere il gioco da solo.~
 @row.hires.preload_area.label = ~Precarica l'area~
@@ -1458,7 +1472,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.mode_key = ~Codice tasto virtuale del tasto che alterna turni e tempo reale (0x24 = Home, 0 = nessun tasto).~
 @ini.tbc.realtime_hit_chance = ~La probabilità di colpire ("NN%") accanto al cursore su un nemico anche fuori dagli scontri a turni, per il primo membro del gruppo selezionato.~
 @ini.tbc.start_radius = ~Unità di distanza del motore (pixel sull'ellisse isometrica dx^2 + 16*dy^2/9 <= r^2, come il controllo "nemici nelle vicinanze" del motore): un ostile così vicino al gruppo inizia uno scontro; le creature così vicine si uniscono; un ostile più lontano di leave_radius da ogni membro del gruppo ha lasciato lo scontro.~
-@ini.tbc.auto_party = ~IA del gruppo: i membri del gruppo attaccano il nemico più vicino nel proprio turno (anche la variabile d'ambiente PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.auto_party = ~IA del gruppo: il gruppo gioca i propri turni con un piano, vedi docs/PARTY_AI.md (anche la variabile d'ambiente PSTF_TBC_AUTOPARTY=2; 1 = attacca solo il nemico più vicino, per i test).~
 @ini.tbc.move_feet = ~Movimento per turno in piedi (1 piede = 16 px in orizzontale, 12 px in verticale: una cella della mappa di ricerca).~
 @ini.tbc.hud = ~Interfaccia in stile BG3: barra dell'iniziativa con le immagini del bestiario (il rosso le riempie con i danni), pannello di azione e movimento, linea di movimento (solo il gruppo), barra rapida con ogni arma/incantesimo/oggetto/abilità, scheda al passaggio del mouse (nome, PF, probabilità di colpire).~
 @ini.tbc.hover_card = ~La scheda in alto per chi indichi (nome, livello, barra della salute, condizioni): 2 = sempre, 1 = solo negli scontri, 0 = mai. La probabilità di colpire accanto al cursore ha il proprio interruttore (realtime_hit_chance).~
@@ -1491,7 +1505,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.path_glow = ~La linea di movimento è disegnata sul pavimento con una luce che vi scorre sopra. 0 = linee semplici sopra tutto.~
 @ini.tbc.combat_sight = ~Linea di vista su tutti nello scontro: i combattenti fuori dalla vista del gruppo vengono mostrati (la nebbia si dirada intorno a loro) finché lo scontro non finisce.~
 @ini.tbc.sight_radius = ~Pixel di nebbia diradati intorno a ogni nemico nello scontro (la vista di un membro del gruppo è 14 x 32 = 448); i nemici vengono anche disegnati ovunque siano, come li mostra Chiaroveggenza.~
-@ini.tbc.attack_ends_turn = ~Il tuo turno termina da solo quando il tuo attacco è finito, se allontanarti provocherebbe un attacco di opportunità (opportunity_attacks). Se nessun nemico può colpirti per questo, conservi il movimento rimasto. 0 = lo conservi sempre e termini tu il turno.~
+@ini.tbc.attack_ends_turn = ~Il tuo turno termina da solo quando il tuo attacco, incantesimo, abilità o oggetto è finito, se allontanarti provocherebbe un attacco di opportunità (opportunity_attacks). Se nessun nemico può colpirti per questo, conservi il movimento rimasto. 0 = lo conservi sempre e termini tu il turno.~
 @ini.tbc.quick_attacks = ~Gli attacchi partono subito negli scontri a turni. In tempo reale un'arma lenta aspetta di più prima di ogni colpo; a turni l'iniziativa dice già chi va per primo. Probabilità di colpire, danni e attacchi per round restano uguali. 0 = l'attesa del gioco.~
 @ini.tbc.select_voice = ~Il turno di un membro del gruppo riproduce la sua battuta di selezione (come un clic sul ritratto).~
 @ini.tbc.no_bored = ~Niente battute di noia durante uno scontro.~
@@ -1514,6 +1528,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.confusion_turns = ~Una creatura confusa agisce secondo il tiro di confusione del gioco, una volta per turno: resta ferma, attacca chi le sta vicino o se ne va. Nessuno la comanda, quindi non puoi dare ordini a un membro confuso. 0 = il tiro mantiene il suo ritmo di 5 secondi, quindi molti turni passano senza che accada nulla, e controlli ancora i membri confusi.~
 @ini.tbc.ice_knife = ~Una Lama di Ghiaccio che manca resta a terra 5 secondi, in un combattimento a turni un round (si scioglie quando comincia il prossimo turno di chi l'ha lanciata). Chi le si avvicina nel frattempo la fa scattare, amico o nemico. 0 = il tempo del gioco, 3 secondi per livello di chi la lancia, e a turni la lama non fa nulla fuori dal turno di chi l'ha lanciata.~
 @ini.tbc.handback_attack = ~Passare al tempo reale a metà scontro: ogni nemico che in quel momento non ha niente da fare riceve l'ordine di attaccare il membro del gruppo più vicino che vede, così lo scontro continua. 0 = restano fermi finché i loro script non scelgono qualcosa.~
+@ini.tbc.ai_missiles = ~Lama di Ghiaccio, Dardi di Forza e Colpo Elementale hanno più proiettili ai livelli alti, e tu miri ognuno con un clic. Un nemico non clicca mai, quindi il gioco gli fa lanciare solo il primo. Se attivo, negli scontri a turni i nemici li lanciano tutti nel loro turno. 0 = solo il primo, come nel gioco.~
 @ini.tbc.inventory_items = ~Bere una pozione nella schermata dell'inventario in uno scontro a turni è l'azione del turno, e solo il personaggio di turno può farlo. 0 = le pozioni dall'inventario sono gratis, come prima.~
 @ini.tbc.start_sees = ~Un ostile inizia o si unisce a uno scontro solo se un membro del gruppo lo vede (muri e porte chiuse bloccano la vista) o se sta già combattendo con il gruppo. 0 = solo in base alla distanza (le guardie dietro una porta chiusa iniziano uno scontro).~
 @ini.tbc.cutscene_handback = ~Modalità scena di intermezzo in uno scontro: quando inizia una scena, uno scontro in corso finisce subito (la scena muove le creature) e nessuno scontro inizia finché non è finita. 0 = gli scontri ignorano la modalità scena.~
@@ -1631,6 +1646,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.menu.bio_picture = ~Immagine della biografia: apri la biografia di un personaggio nella schermata del personaggio e la sua immagine del bestiario (quella che mostra il bestiario del diario) compare accanto al testo, in una cornice. 0 = solo la finestra, come nel gioco.~
 @ini.menu.level_up_corner = ~Icona del livello superiore sul ritratto: la piccola icona che appare quando un personaggio può salire di livello sta nell'angolo in alto a destra del ritratto, dove si nota meglio. 0 = nella barra della salute, come nel gioco.~
 @ini.menu.save_search = ~Cerca e ordina nelle schermate Carica e Salva: una casella sopra l'elenco trova i salvataggi dal loro nome o dalla loro zona mentre scrivi (maiuscole o no), e un interruttore accanto li mostra nell'ordine del gioco, dalla A alla Z o prima i più recenti. Entrambe le schermate ricordano l'ultima ricerca e l'ordine. 0 = l'elenco del gioco così com'è.~
+@ini.menu.wait_instead = ~Aspettare invece di riposare: quando il gioco non ti lascia riposare (troppo pericoloso, o qui non è permesso) ti dice ancora perché, e puoi aspettare da 1 a 4 ore. Il tempo passa, ma nessuno riposa: niente nuovi incantesimi e nessuna guarigione tranne la rigenerazione. Non durante uno scontro. 0 = solo il messaggio.~
 @ini.menu.ingame_options = ~Un pulsante Planescape: Torment Forever nella schermata delle opzioni del gioco (in partita) e nella lista Opzioni del menu principale. Apre un pannello dove puoi accendere e spegnere le funzioni di questa mod e cambiarne i numeri senza uscire dal gioco. La maggior parte delle modifiche vale subito; quelle segnate con * valgono al prossimo avvio del gioco. 0 = nessun pulsante.~
 @ini.menu.start_choice = ~La scelta iniziale: al primo avvio del gioco con Planescape: Torment Forever, prima che il gioco si apra, una piccola finestra chiede come vuoi giocare (Originale con grafica migliorata, o Consigliato) e se vuoi il gruppo più grande. Quando scegli o la chiudi, questa opzione si spegne. 1 = chiedi di nuovo al prossimo avvio. Quando un pst_forever.ini più vecchio viene aggiornato riceve 0, così chi aveva già la mod non la vede mai.~
 @ini.text.world_size = ~I testi sopra il mondo (cliccare un punto informativo "?", gli altri testi fluttuanti del mondo: i messaggi DisplayText degli script, l'avviso di pausa, i testi di combattimento fluttuanti) mantengono la dimensione del testo del mondo del motore, che è più piccola dei dialoghi, del diario e dei menu in ogni posizione del cursore Dimensione carattere del gioco: il cursore scala entrambi, ma il testo del mondo usa la dimensione 10 mentre l'interfaccia usa la 14, quindi non coincidono mai. 1 = disegnarli alla dimensione dei testi dell'interfaccia, così un solo cursore va bene per tutto. 0 = spento: il testo del mondo mantiene la dimensione data dalle impostazioni dei caratteri del gioco.~

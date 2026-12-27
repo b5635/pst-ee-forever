@@ -84,7 +84,7 @@ bool InstallLinuxFixes() {
       const uint8_t two[] = {0xBA, 0x02, 0x00, 0x00, 0x00};  // mov edx, 2: the bytes the number has and the game reads
       slot = CheckSymbol(s) && PatchCode(s, two, sizeof(two));
     }
-  Log("mp: the Linux game's own faults: colour reset without an end %s, slot reply that closes the game %s", colours ? "fixed" : "NOT fixed",
+  Log("engine: the Linux game's own faults: colour reset without an end %s, slot reply that closes the game %s", colours ? "fixed" : "NOT fixed",
       slot ? "fixed" : "NOT fixed");
   return colours && slot;
 }

@@ -417,6 +417,12 @@ PSTF_TEXT(menu, save_sort_tip, "Click to change the order of the saves")
 PSTF_TEXT(menu, save_sort_game, "Game's order")
 PSTF_TEXT(menu, save_sort_name, "A to Z")
 PSTF_TEXT(menu, save_sort_new, "Newest first")
+PSTF_TEXT(menu, wait_ask, "You can wait here instead.")
+PSTF_TEXT(menu, wait_hour, "1 hour")
+PSTF_TEXT(menu, wait_hours, "{0} hours")
+PSTF_TEXT(menu, waited_hour, "You waited 1 hour.")
+PSTF_TEXT(menu, waited_hours, "You waited {0} hours.")
+PSTF_TEXT(menu, wait_refused, "You can't wait now.")
 PSTF_TEXT(menu, not_loaded, "PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log")
 
 // ---- character maker

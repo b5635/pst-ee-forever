@@ -82,7 +82,8 @@ and `asm NAME --lin`. These differ between the two games:
   a wrong shader (white squares). Windows checks for that itself; we ask `EngineFlushBatch` (`gl_world.cpp`), which looks first.
 - Mesa reads the front buffer back black (`plat::kGlShownBuffer`).
 
-Two faults of the Linux game itself crashed multiplayer and `src/engine/engine_fixes.cpp` repairs them:
+Two faults of the Linux game itself crashed multiplayer and `src/engine/engine_fixes.cpp` repairs them, with `[mp]` off too (the first
+one also crashed a single player's game after Bandages used on the inventory screen, `tests/ingame/tbc_inventory.lua`):
 `CMessageColorReset::Run` was compiled into a loop with no end (the joining player crashed), and
 `CBaldurMessage::OnUpdateCharacterSlotReply` copies 4 bytes into 2 (the host's game closed when the party changed area).
 
@@ -103,7 +104,7 @@ Two faults of the Linux game itself crashed multiplayer and `src/engine/engine_f
 The first two run in the `linux` job of `.github/workflows/ci.yml`. The runner has no game, so what needs one is skipped there.
 
 Tested in Ubuntu 24.04 under WSL so far. No other distribution or a PC running Linux has been tried. The multiplayer tests
-have all passed there with two games. `tbc_reach`, `tbc_rules` and `tbc_spots` fail and nobody has looked into why yet. Some tests have not
+have all passed there with two games. `tbc_rules` and `tbc_spots` fail and nobody has looked into why yet. Some tests have not
 been run on Linux: saving and loading a big party after its last change, HD preloading, the smooth camera and the character maker on its own.
 Under WSL with an NVIDIA card the game often ends with a segmentation fault in `libnvwgf2umx.so` (the driver) when you quit.
 It does that without the library too (3 of 3 times, 2 of 3 with it), so a `CRASH` block with that name at the end of the log is not ours.

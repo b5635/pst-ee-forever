@@ -273,7 +273,6 @@ bool InstallMultiplayer(const IniMap& ini) {
   const int ok = InstallEngineFixes();
   Log("mp: %d of 4 engine fixes in (the area-change guard is engine/floater_owner)", ok);
   engine::InstallWeaponGlow();
-  engine::InstallLinuxFixes();
   engine::InstallActionSoundFix();
   dev::AddLuaFunction("PSTF_ActionSounds", &LuaActionSounds);
   if (const sym::Symbol* s = Find(sym::kRvaContainerStopTime); s && CheckSymbol(*s))

@@ -26,6 +26,7 @@ extern "C" {
 #include "modules/menu/bio_picture.h"
 #include "modules/menu/reveal_menu.h"
 #include "modules/menu/save_search.h"
+#include "modules/menu/wait_menu.h"
 #include "modules/mp/mp_menu.h"
 #include "modules/options/options_menu.h"
 #include "modules/rolls/roll_menu.h"
@@ -149,6 +150,7 @@ TEST_CASE("lua syntax: the other modules' menus") {
   CHECK(CheckMenu(pstf::menu::RevealMenu(true), "reveal button") >= 5);
   CHECK(CheckMenu(pstf::menu::BioPictureMenu(true), "biography picture") >= 3);
   CHECK(CheckMenu(pstf::menu::SaveSearchLua(true), "save search") == 1);
+  CHECK(CheckMenu(pstf::menu::WaitMenu(), "wait") >= 3);
   {  // the expressions and actions the transform puts into the game's LOAD and SAVE menus
     const std::string list = "\tlist\n\t{\n\t\tcolumn\n\t\t{\n\t\t\tlabel\n\t\t\t{\n\t\t\t\tarea 0 0 9 9\n"
                              "\t\t\t\ttext lua \"gameSaves.files[rowNumber].slotName\"\n\t\t\t}\n\t\t}\n\t\tarea -3 80 1024 598\n"
@@ -174,7 +176,7 @@ namespace {
 std::string AllMenus() {
   using namespace pstf::tbc;
   return BuildHudMenu(true, 6, "Home") + BuildHudMenu(false, 8, "") + BuildSaveBannerMenu() + BuildInitDiceMenu() +
-         BuildCombatTextMenu() + kPortraitLua + kClassicLua + pstf::menu::RevealMenu(true) + pstf::menu::BioPictureMenu(true) +
+         BuildCombatTextMenu() + kPortraitLua + kClassicLua + pstf::menu::RevealMenu(true) + pstf::menu::BioPictureMenu(true) + pstf::menu::WaitMenu() +
          pstf::dlgroll::DialogueRollLua() + pstf::locks::LockRollLua() + pstf::rolls::RollPanelMenu(true) +
          pstf::options::OptionsWindowMenu() + pstf::voice::NarrationLua(true, true) +
          pstf::voice::TextVoiceLua(pstf::voice::TextVoiceOptions{});

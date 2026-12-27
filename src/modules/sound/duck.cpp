@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // [sound] duck: while a voice line plays, the music and the area's background sounds go down by `duck` percent and come back
 // up a moment after the last line. Voice lines are the mixer's voices on NARRATIO (0: examine, journal, bestiary, quest,
-// item, spell and biography readings, the read-aloud panel) and on the dialogue channel (7). Background sounds are the
+// item, spell and biography readings, the read-aloud panel) and, while a dialogue is on screen, on the dialogue channel (7; in a
+// fight the engine plays creatures' cries there, which lower nothing). Background sounds are the
 // voices on the SNDCHANN.2DA rows named AMB.. whose CSound still owns them (the area's ambients); the music is every OpenAL
 // source that streams. We only scale each source's volume (AL_GAIN) and give the engine's own back when the voice ends.
 // No engine code is changed: with duck=0 nothing is touched.
@@ -16,6 +17,7 @@
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/tick.h"
+#include "engine/dialog.h"
 #include "engine/lua.h"
 #include "engine/sound.h"
 #include "modules/dev/lua_bridge.h"
@@ -77,9 +79,10 @@ void Tick(uint64_t) {
   if (g_percent == 0 && g_d.Resting() && g_tracks.empty()) return;  // off: nothing is read or touched
   std::vector<engine::MixerVoice> voices;
   engine::ListVoices(&voices);
+  const bool in_dialogue = engine::DialogActive();
   int heard = 0, channel = -1;
   for (const engine::MixerVoice& v : voices)
-    if (IsVoiceChannel(v.channel) && v.playing) ++heard, channel = v.channel;
+    if (LowersMusic(v.channel, in_dialogue) && v.playing) ++heard, channel = v.channel;
   g_s.voices = heard;
   const bool was_resting = g_d.Resting();
   g_d.Step(heard > 0, g_percent, ms);

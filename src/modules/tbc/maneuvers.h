@@ -108,6 +108,8 @@ inline bool ApplyBlock(Economy* e, Stance* s, bool may_block, int attacks_left) 
   s->block_stacks += attacks_left;
   s->takedown = Takedown::None;
   e->action_used = true;
+  e->act_action = kBlockAction;
+  e->since_act = 0;
   return true;
 }
 

@@ -13,7 +13,7 @@ namespace {
 // Keys the presets never touch: testing, key bindings, memory and loading, the language, a fix for a crash in the game
 // itself, and the button that opens the in-game panel (the way back to these presets).
 const std::set<std::string, std::less<>> kKept = {
-    "tbc.auto_party",          // testing: the party plays itself
+    "tbc.auto_party",          // a choice of its own: the party plays itself
     "tbc.end_turn_key",        // key bindings
     "tbc.mode_key",
     "lighting.debug",          // debug views
@@ -34,6 +34,7 @@ const std::map<std::string, PresetGroup, std::less<>> kKeyGroup = {
     {"smooth.key_scroll", PresetGroup::Interface},     // camera scrolling with the keys (controls)
     {"smooth.edge_scroll", PresetGroup::Interface},    // ... and at the screen edge
     {"locks.container_colors", PresetGroup::Interface},  // grey outline on empty containers
+    {"menu.wait_instead", PresetGroup::Gameplay},       // hours can pass where the game allows no rest
     {"text.world_size", PresetGroup::Text},
 };
 

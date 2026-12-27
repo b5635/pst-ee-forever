@@ -29,7 +29,6 @@ inline Pt CellCentre(int32_t c, const Grid& g) {
 // The movement line is for walking: none while the creature casts (its own action is a cast, also the walk
 // into range of a touch spell) and none for enemies' and allies' turns.
 // UseItem / UseItemSlot(Ability) = 34, UseItemPoint(Slot) = 97 (PST:EE ACTION.IDS): an item's cast, same as a spell.
-inline bool IsUseItemAction(uint16_t id) { return id == 34 || id == 97; }
 
 inline bool ShowPathLine(bool party_turn, uint16_t current_action) {
   return party_turn && !IsCastAction(current_action) && !IsUseItemAction(current_action);

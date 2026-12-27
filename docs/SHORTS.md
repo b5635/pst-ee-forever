@@ -10,6 +10,21 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 - **GitHub:** `https://github.com/b5635/pst-ee-forever`
 - **Nexus Mods:** `https://www.nexusmods.com/planescapetormentenhancededition/mods/27`
 
+## Fights play naturally
+
+Owner's rule, 2026-12-27. It holds for every Short from now on, here and in pst-encounters.
+
+- Never change anyone's hit points, level, stats, armour class, saves or dice, for the party or for the enemies. That rules out
+  `PSTF_SetHp`, the HP keepers in `bg3_lib.lua` (set `H.partyFloor` and `H.foeFloor` to nil), and scripts that heal or kill.
+- Between fights you may refresh spells and abilities, give items and put them in the quick slots. Never during a fight.
+- Start from a real save. Jumping the party to the next room to skip the walk is fine.
+- Let the party play itself with `PSTF_TBC_AUTOPARTY='2'` (`[tbc] auto_party=1`). It fights with a plan: see [PARTY_AI.md](PARTY_AI.md).
+  `'1'` only attacks the nearest enemy and is there for the tests.
+- The enemies are hostile first. The party never jumps on a group that stands about peacefully (owner, 2026-12-27).
+- No Swarm Curse and no Fly Charm (`CFLYCHRM`): the flies hide the fight (owner, 2026-12-27).
+- No cut may show anyone running in place. `in_place.py` in the pst-encounters showcase folder finds it from the combat log; look at the frames too.
+- If the party loses or the take is dull, record it again. If it keeps losing, make the AI smarter.
+
 ## Music & In-Game Audio
 
 1. **No in-game music while recording:** Set `SetPrivateProfileString('Program Options','Volume Music','0')` in `Documents\Planescape Torment - Enhanced Edition\Baldur.lua` before launching, re-apply `0` between clips (the engine writes `Baldur.lua` on exit), and restore the original value in a `finally` block. All `tools\showcase\record_*.ps1` scripts handle this automatically.
@@ -43,6 +58,7 @@ Every Short must mention **both GitHub and Nexus Mods** in its outro card (and i
 | Swarms (`[tbc] swarm`: a rat pack, the Starved Dogs; music Gorion's Battle). Takes each clip again until the initiative deals a group of 4 | `tools\showcase\record_swarm.ps1` (`swarm_clip.lua`, `-Dry` = shots only) | `tools\showcase\make_swarm.py` |
 | HD art vs original (areas, creatures) | `tools\showcase\record_hires.ps1` (each save twice, `PSTF_HIRES=0` for the original) | `tools\showcase\make_hires.py` (wipe + before/after per area; random Friendly Arm Inn lofi from `D:\ambientmusic2`) |
 | Spell chants (`[sound] cast_chants`: a Starved Dog Mage and Vrischika chant, Dak'kon keeps his own line; music BG2's Sewer Battle from 0:50, game sound loud) | `tools\showcase\record_chants.ps1` (`chant_clip.lua`, `-Dry` = shots only) | `tools\showcase\make_chants.py` |
+| Mausoleum fights and Hive casters, two Shorts for Planescape Torment Encounters (real fights, the party plays itself; music Lysan's Lair 12 and NWN's Battle City 1; the Hive one is played by the Nameless One and Morte alone, save 000700032, so the fights are close) | `D:\pst-encounters\research\tools\showcase\record_natural.ps1` (`natural_clip.lua`, fights in `natural_clips.json`, `-Dry` = shots only) | `make_natural.py mausoleum\|hive` in the same folder |
 
 ## Staging spells in any save (`spells_lib.lua`)
 

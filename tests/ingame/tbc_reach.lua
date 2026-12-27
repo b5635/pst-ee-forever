@@ -30,10 +30,11 @@ local function litany()
 end
 -- a spot `lo`..`hi` px from the foe that can be walked to from the leader
 local function findSpot(lo, hi)
+	local first = fx > 2400 and 12 or 0  -- it walked east: a spot west of it, or the line's end and its label are off the view
 	for d = lo, hi, 40 do
 		for a = 0, 23 do
-			local x = math.floor(fx + d * math.cos(a * math.pi / 12))
-			local y = math.floor(fy + d * 0.75 * math.sin(a * math.pi / 12))
+			local x = math.floor(fx + d * math.cos((a + first) * math.pi / 12))
+			local y = math.floor(fy + d * 0.75 * math.sin((a + first) * math.pi / 12))
 			if x > 60 and y > 60 then
 				local ft = PSTF_PathFt(x, y)
 				if ft and ft > 0 and ft < 90 then return {x, y} end

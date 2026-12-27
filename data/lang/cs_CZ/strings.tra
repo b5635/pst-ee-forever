@@ -448,6 +448,12 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @menu.save_sort_game = ~Pořadí hry~
 @menu.save_sort_name = ~Od A do Z~
 @menu.save_sort_new = ~Nejnovější první~
+@menu.wait_ask = ~Místo toho tu můžete počkat.~
+@menu.wait_hour = ~1 hodina~
+@menu.wait_hours = ~{0} hod.~
+@menu.waited_hour = ~Čekali jste 1 hodinu.~
+@menu.waited_hours = ~Čekali jste {0} hod.~
+@menu.wait_refused = ~Teď čekat nemůžete.~
 @menu.not_loaded = ~PST Forever: jeho nabídky se nenačetly (poškodil jiný mód soubor nabídek?). Viz pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1143,6 +1149,12 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 @opt.menu.save_search.details = ~- Napište několik slov a zůstanou jen uložené hry, které mají všechna.
 - Každá obrazovka si pamatuje své poslední hledání a pořadí, i když hru ukončíte.
 - Místo pro novou uloženou hru na obrazovce Uložit vždy zůstává.~
+@opt.menu.wait_instead.title = ~Čekání, když nejde odpočívat~
+@opt.menu.wait_instead.blurb = ~Když je odpočinek moc nebezpečný nebo není dovolený, hra vám dál řekne proč. Teď tam můžete i počkat 1 až 4 hodiny.~
+@opt.menu.wait_instead.details = ~- Čas plyne, ale nikdo neodpočívá. Kouzla se nevrátí a nikdo se neléčí, pokud nemá regeneraci jako Bezejmenný.
+- Kouzla a efekty, které za tu dobu vyprší, zmizí.
+- Během boje čekat nejde.
+- Ve hře více hráčů se to nenabízí hráčům, kterým hostitel nepovolil odpočívat.~
 @opt.locks.container_colors.title = ~Prázdné kontejnery: šedé a nápověda „Prázdné“~
 @opt.locks.container_colors.blurb = ~Truhly, police a další kontejnery, ve kterých nic nezbylo, dostanou tmavší šedý obrys a při ukázání na ně se vedle myši napíše „Prázdné“. Ty, ve kterých ještě něco je, si ponechají zvýraznění hry na svých předmětech, takže vidíte, kam se vyplatí podívat.~
 @opt.locks.container_colors.details = ~- Funguje, když ukážete na kontejner, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti.
@@ -1197,8 +1209,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.combat_sight.text = ~Nepřátelé mimo dohled družiny zůstanou viditelní až do konce boje, takže vidíte, na koho čekáte.~
 @row.tbc.sight_radius.label = ~Mlha zvednutá kolem každého nepřítele~
 @row.tbc.sight_radius.text = ~V pixelech. 448 je dohled člena družiny.~
-@row.tbc.attack_ends_turn.label = ~Útok ukončí tah~
-@row.tbc.attack_ends_turn.text = ~Jakmile je váš útok u konce, tah skončí sám, pokud by odchod vyvolal příležitostný útok. Když vás za něj žádný nepřítel nemůže zasáhnout, třeba protože jste právě zabili jediného poblízku, pohyb vám zůstane a tah ukončíte sami. Vypnuto: je to tak vždy. Kouzla, předměty a manévry jako Blok tah nikdy neukončí.~
+@row.tbc.attack_ends_turn.label = ~Akce ukončí tah~
+@row.tbc.attack_ends_turn.text = ~Jakmile je váš útok, kouzlo, schopnost nebo použití předmětu u konce, tah skončí sám, pokud by odchod vyvolal příležitostný útok. Když vás za něj žádný nepřítel nemůže zasáhnout, třeba protože jste právě zabili jediného poblízku, pohyb vám zůstane a tah ukončíte sami. Vypnuto: je to tak vždy. Běh a Ústup tah nikdy neukončí.~
 @row.tbc.quick_attacks.label = ~Útoky začínají hned~
 @row.tbc.quick_attacks.text = ~V reálném čase čeká pomalá zbraň před každým úderem déle. Na tahy je to jen čekání, takže každý udeří, jakmile je na dosah. Šance na zásah, zranění i počet útoků za kolo zůstávají stejné. Boje v reálném čase se nemění.~
 @row.tbc.select_voice.label = ~Replika na začátku tahu~
@@ -1235,6 +1247,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.nudge_sees.text = ~Nepřítel, jehož skript nic nedělá, je poslán na nejbližšího člena družiny, kterého skutečně vidí, takže neviditelnost vás stále chrání.~
 @row.tbc.ice_knife.label = ~Ledové nože, které minou, leží jedno kolo~
 @row.tbc.ice_knife.text = ~Ledový nůž, který mine, leží na zemi 5 sekund, v tahovém boji do dalšího tahu sesílatele. Spustí ho každý, kdo se přiblíží, i vaše strana. Vypnuto platí čas hry, 3 sekundy na úroveň sesílatele.~
+@row.tbc.ai_missiles.label = ~Nepřátelé vrhají všechny střely~
+@row.tbc.ai_missiles.text = ~Ledový nůž, Mocné střely a Elementální útok mají na vyšších úrovních více střel, ale v původní hře nepřátelé vždy vrhnou jen první. Když je volba zapnutá, vrhnou ve svém tahu všechny, takže sesilatelé jako Hezobol udeří tvrději. Jen v tahových bojích.~
 @row.tbc.handback_attack.label = ~Nepřátelé bojují dál v reálném čase~
 @row.tbc.handback_attack.text = ~Když uprostřed boje přepnete na reálný čas, nepřátelé bez práce zaútočí na nejbližšího viditelného člena družiny, místo aby stáli.~
 @row.tbc.inventory_items.label = ~Lektvary z inventáře stojí akci~
@@ -1248,7 +1262,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.stalemate_rounds.label = ~Ukončit zaseknutý boj po~
 @row.tbc.stalemate_rounds.text = ~Kola, ve kterých nikdo nejde, neútočí, nesesílá ani není zraněn, než boj skončí sám (nepřítel za zdí). 0 = nikdy.~
 @row.tbc.auto_party.label = ~Družina hraje sama~
-@row.tbc.auto_party.text = ~Není pro běžné hraní. Vaše družina ve svých tazích útočí na nejbližšího nepřítele. Slouží k testování bojů bez člověka.~
+@row.tbc.auto_party.text = ~V tahových bojích hraje vaše družina své tahy sama a snaží se hrát dobře: vybírá cíle, sesílá kouzla, léčí, podráží nohy a používá rychlé sloty. Vy se jen díváte. Kdykoli to můžete vypnout.~
 @row.hires.cache_mb.label = ~Paměť pro HD grafiku (0 = Auto)~
 @row.hires.cache_mb.text = ~Kolik paměti smí HD tvorové a efekty zabrat, v MB. Nechte 0 a mód zvolí velikost podle volné RAM a grafické paměti při každém spuštění hry. Zadané číslo se použije tak, jak je. Příliš velké číslo na PC se 16 GB nebo integrovanou grafikou může způsobit, že se hra sama zavře.~
 @row.hires.preload_area.label = ~Přednačíst oblast~
@@ -1458,7 +1472,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.mode_key = ~Virtuální kód klávesy, která přepíná mezi tahy a reálným časem (0x24 = Home, 0 = žádná klávesa).~
 @ini.tbc.realtime_hit_chance = ~Šance na zásah („NN%“) u kurzoru nad nepřítelem i mimo tahové boje, pro prvního vybraného člena družiny.~
 @ini.tbc.start_radius = ~Jednotky vzdálenosti enginu (pixely na izometrické elipse dx^2 + 16*dy^2/9 <= r^2, jako vlastní kontrola enginu „nepřátelé poblíž“): nepřítel takto blízko družiny začne boj; tvorové takto blízko se přidají; nepřítel dál než leave_radius od všech členů družiny boj opustil.~
-@ini.tbc.auto_party = ~AI družiny: členové družiny ve svém tahu útočí na nejbližšího nepřítele (také proměnná prostředí PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.auto_party = ~AI družiny: družina hraje své tahy podle plánu, viz docs/PARTY_AI.md (také proměnná prostředí PSTF_TBC_AUTOPARTY=2; 1 = jen útočí na nejbližšího nepřítele, pro testy).~
 @ini.tbc.move_feet = ~Pohyb za tah ve stopách (1 stopa = 16 px vodorovně, 12 px svisle: jedna buňka mapy hledání).~
 @ini.tbc.hud = ~Rozhraní ve stylu BG3: pruh iniciativy s obrázky z bestiáře (červená je plní podle zranění), panel akce a pohybu, čára pohybu (jen družina), rychlá lišta se všemi zbraněmi/kouzly/předměty/schopnostmi, karta pod kurzorem (jméno, životy, šance na zásah).~
 @ini.tbc.hover_card = ~Karta nahoře pro toho, na koho ukazujete (jméno, úroveň, pruh zdraví, stavy): 2 = vždy, 1 = jen v boji, 0 = nikdy. Šance na zásah u kurzoru má vlastní přepínač (realtime_hit_chance).~
@@ -1491,7 +1505,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.path_glow = ~Čára pohybu se kreslí na zem a běží po ní světlo. 0 = obyčejné čáry přes všechno.~
 @ini.tbc.combat_sight = ~Dohled na všechny v boji: bojovníci mimo dohled družiny se ukazují (mlha kolem nich se zvedne) až do konce boje.~
 @ini.tbc.sight_radius = ~Pixely mlhy zvednuté kolem každého nepřítele v boji (dohled člena družiny je 14 x 32 = 448); nepřátelé se také kreslí, ať stojí kdekoli, jak je ukazuje Jasnozřivost.~
-@ini.tbc.attack_ends_turn = ~Jakmile je váš útok u konce, tah skončí sám, pokud by odchod vyvolal příležitostný útok (opportunity_attacks). Když vás za něj nemá kdo zasáhnout, zbylý pohyb vám zůstane. 0 = zůstane vám vždy a tah ukončíte sami.~
+@ini.tbc.attack_ends_turn = ~Jakmile je váš útok, kouzlo, schopnost nebo použití předmětu u konce, tah skončí sám, pokud by odchod vyvolal příležitostný útok (opportunity_attacks). Když vás za něj nemá kdo zasáhnout, zbylý pohyb vám zůstane. 0 = zůstane vám vždy a tah ukončíte sami.~
 @ini.tbc.quick_attacks = ~Útoky v tahových bojích začínají hned. V reálném čase čeká pomalá zbraň před každým úderem déle, v tazích už pořadí určila iniciativa. Šance na zásah, zranění i počet útoků za kolo zůstávají stejné. 0 = čekání podle hry.~
 @ini.tbc.select_voice = ~Tah člena družiny přehraje jeho repliku výběru (jako kliknutí na portrét).~
 @ini.tbc.no_bored = ~Žádné repliky nudy, dokud probíhá boj.~
@@ -1514,6 +1528,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.confusion_turns = ~Zmatený tvor jedná podle vlastního hodu hry na zmatení, jednou za tah: stojí na místě, útočí na někoho poblízku nebo odejde. Nikdo mu nevelí, takže zmatenému členovi družiny nemůžete dávat rozkazy. 0 = hod si drží svůj rytmus 5 sekund, takže mnoho tahů uplyne bez události, a zmatené členy dál ovládáte.~
 @ini.tbc.ice_knife = ~Ledový nůž, který mine, leží na zemi 5 sekund, v tahovém boji jedno kolo (roztaje, když začne další tah sesílatele). Kdo se mezitím přiblíží, spustí ho, přítel i nepřítel. 0 = čas hry, 3 sekundy na úroveň sesílatele, a v tahovém boji nůž mimo tah sesílatele nic nedělá.~
 @ini.tbc.handback_attack = ~Přepnutí na reálný čas uprostřed boje: každý nepřítel, který v tu chvíli nemá co dělat, dostane rozkaz zaútočit na nejbližšího viditelného člena družiny, aby boj pokračoval. 0 = stojí, dokud jejich vlastní skripty něco nevyberou.~
+@ini.tbc.ai_missiles = ~Ledový nůž, Mocné střely a Elementální útok mají na vyšších úrovních více střel a každou míříš kliknutím. Nepřítel nekliká, takže ho hra nechá vrhnout jen první. Když je volba zapnutá, nepřátelé v tahovém boji vrhnou ve svém tahu všechny. 0 = jen první, jako ve hře.~
 @ini.tbc.inventory_items = ~Vypití lektvaru na obrazovce inventáře v tahovém boji je akcí tahu a udělat to může jen postava, která je na tahu. 0 = lektvary z inventáře jsou zdarma, jako dřív.~
 @ini.tbc.start_sees = ~Nepřítel začne boj nebo se k němu přidá, jen pokud ho vidí člen družiny (zdi a zavřené dveře brání výhledu) nebo už s družinou bojuje. 0 = jen podle vzdálenosti (stráže za zavřenými dveřmi začnou boj).~
 @ini.tbc.cutscene_handback = ~Režim scény v boji: když začne scéna, probíhající boj ihned skončí (scéna hýbe tvory) a žádný boj nezačne, dokud neskončí. 0 = boje režim scény přehlížejí.~
@@ -1631,6 +1646,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.menu.bio_picture = ~Obrázek k životopisu: otevřete životopis postavy na obrazovce postavy a vedle textu se objeví její obrázek z bestiáře (ten, který ukazuje bestiář v deníku), v rámečku. 0 = jen okno, jako ve hře.~
 @ini.menu.level_up_corner = ~Ikona nové úrovně na portrétu: malá ikona, která ukazuje, že postava může postoupit na další úroveň, je v pravém horním rohu portrétu, kde je lépe vidět. 0 = v ukazateli zdraví, jako ve hře.~
 @ini.menu.save_search = ~Hledání a řazení na obrazovkách Nahrát a Uložit: pole nad seznamem najde uložené hry podle názvu nebo oblasti už během psaní (velkými písmeny i malými) a přepínač vedle je ukazuje v pořadí hry, od A do Z nebo nejnovější první. Obě obrazovky si pamatují své poslední hledání a pořadí. 0 = seznam hry, jak je.~
+@ini.menu.wait_instead = ~Čekání místo odpočinku: když vás hra nenechá odpočívat (moc nebezpečné, nebo tu není dovoleno), dál řekne proč a vy můžete místo toho počkat 1 až 4 hodiny. Čas plyne, ale nikdo neodpočívá: žádná nová kouzla a žádné léčení kromě regenerace. Ne v boji. 0 = jen zpráva.~
 @ini.menu.ingame_options = ~Tlačítko Planescape: Torment Forever na obrazovce nastavení hry (během hry) a v seznamu Nastavení hlavní nabídky. Otevře panel, kde můžete zapínat funkce tohoto módu a měnit jejich čísla bez opuštění hry. Většina změn platí ihned; ty označené * platí při příštím spuštění hry. 0 = bez tlačítka.~
 @ini.menu.start_choice = ~Úvodní volba: při prvním spuštění hry s Planescape: Torment Forever se malé okno ještě před otevřením hry zeptá, jak chcete hrát (Původní hra s lepší grafikou, nebo Doporučeno) a zda chcete větší družinu. Jakmile vyberete nebo ho zavřete, toto vypne. 1 = zeptat se znovu při příštím spuštění. Starší pst_forever.ini dostane při aktualizaci 0, takže hráči, kteří už mod měli, ho nikdy neuvidí.~
 @ini.text.world_size = ~Texty nad světem (kliknutí na informační bod „?“, další plovoucí texty světa: zprávy DisplayText skriptů, oznámení pauzy, plovoucí bojový text) si ponechávají velikost textu světa enginu, která je menší než rozhovory, deník a nabídky v každé poloze posuvníku Velikost písma hry: posuvník mění obě, ale text světa používá velikost 10, zatímco rozhraní 14, takže se nikdy neshodují. 1 = kreslit je velikostí textů rozhraní, aby jeden posuvník platil pro vše. 0 = vyp.: text světa si ponechá velikost, kterou dávají vlastní nastavení písma hry.~

@@ -448,6 +448,12 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @menu.save_sort_game = ~Ordre du jeu~
 @menu.save_sort_name = ~De A à Z~
 @menu.save_sort_new = ~Les plus récentes d'abord~
+@menu.wait_ask = ~Vous pouvez attendre ici à la place.~
+@menu.wait_hour = ~1 heure~
+@menu.wait_hours = ~{0} heures~
+@menu.waited_hour = ~Vous avez attendu 1 heure.~
+@menu.waited_hours = ~Vous avez attendu {0} heures.~
+@menu.wait_refused = ~Vous ne pouvez pas attendre maintenant.~
 @menu.not_loaded = ~PST Forever : ses menus ne se sont pas chargés (un autre mod a-t-il cassé le fichier de menus ?). Voir pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1143,6 +1149,12 @@ Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogu
 @opt.menu.save_search.details = ~- Tapez plusieurs mots : seules les sauvegardes qui les contiennent tous restent.
 - Chaque écran retient sa dernière recherche et son ordre, même après avoir quitté le jeu.
 - L'emplacement pour une nouvelle sauvegarde reste toujours sur l'écran Sauvegarder.~
+@opt.menu.wait_instead.title = ~Attendre quand le repos est impossible~
+@opt.menu.wait_instead.blurb = ~Quand il est trop dangereux de se reposer, ou que le repos n'est pas permis, le jeu vous dit toujours pourquoi. Vous pouvez maintenant aussi attendre sur place de 1 à 4 heures.~
+@opt.menu.wait_instead.details = ~- Le temps passe, mais personne ne se repose. Aucun sort ne revient, et personne ne guérit sauf par régénération, comme Sans-Nom.
+- Les sorts et effets qui expirent pendant ce temps sont perdus.
+- Impossible d'attendre pendant un combat.
+- En multijoueur, ce n'est pas proposé aux joueurs que l'hôte n'a pas autorisés à se reposer.~
 @opt.locks.container_colors.title = ~Contenants vides : gris et une indication « Vide »~
 @opt.locks.container_colors.blurb = ~Les coffres, étagères et autres contenants où il ne reste rien ont un contour gris plus sombre, et quand vous en pointez un, « Vide » s'affiche près de la souris. Ceux qui contiennent encore quelque chose gardent la teinte de mise en évidence du jeu sur leurs objets, pour voir ce qui vaut le coup d'œil.~
 @opt.locks.container_colors.details = ~- Marche quand vous pointez un contenant, maintenez Tab ou utilisez le bouton Révéler les détails.
@@ -1197,8 +1209,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.tbc.combat_sight.text = ~Les ennemis hors de vue de votre groupe restent visibles jusqu'à la fin du combat, pour voir qui vous attendez.~
 @row.tbc.sight_radius.label = ~Brouillard levé autour de chaque ennemi~
 @row.tbc.sight_radius.text = ~En pixels. 448, c'est la distance de vue d'un membre du groupe.~
-@row.tbc.attack_ends_turn.label = ~Attaquer termine le tour~
-@row.tbc.attack_ends_turn.text = ~Une fois votre attaque terminée, le tour finit tout seul si le fait de vous éloigner doit provoquer une attaque d'opportunité. Si aucun ennemi ne peut vous frapper pour cela, par exemple parce que vous venez de tuer le seul à proximité, vous gardez votre déplacement et finissez le tour vous-même. Désactivé, c'est toujours le cas. Les sorts, les objets et les manœuvres comme Parade ne le terminent jamais.~
+@row.tbc.attack_ends_turn.label = ~Agir termine le tour~
+@row.tbc.attack_ends_turn.text = ~Une fois votre attaque, sort, capacité ou objet terminé, le tour finit tout seul si le fait de vous éloigner doit provoquer une attaque d'opportunité. Si aucun ennemi ne peut vous frapper pour cela, par exemple parce que vous venez de tuer le seul à proximité, vous gardez votre déplacement et finissez le tour vous-même. Désactivé, c'est toujours le cas. Course et Repli ne le terminent jamais.~
 @row.tbc.quick_attacks.label = ~Les attaques partent aussitôt~
 @row.tbc.quick_attacks.text = ~En temps réel, une arme lente attend plus longtemps avant chaque coup. Au tour par tour, ce n'est que de l'attente, donc chacun frappe dès qu'il est à portée. Chances de toucher, dégâts et attaques par round ne changent pas. Les combats en temps réel non plus.~
 @row.tbc.select_voice.label = ~Réplique au début du tour~
@@ -1235,6 +1247,8 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.tbc.nudge_sees.text = ~Un ennemi dont le script ne fait rien est envoyé sur le membre du groupe le plus proche qu'il voit réellement, donc l'invisibilité vous protège toujours.~
 @row.tbc.ice_knife.label = ~Les couteaux de glace manqués restent un round~
 @row.tbc.ice_knife.text = ~Un Couteau de glace qui manque sa cible reste au sol 5 secondes, ou jusqu'au prochain tour de son lanceur dans un combat au tour par tour. Quiconque s'approche le déclenche, votre camp aussi. Désactivé, c'est la durée du jeu, 3 secondes par niveau du lanceur.~
+@row.tbc.ai_missiles.label = ~Les ennemis lancent tous leurs projectiles~
+@row.tbc.ai_missiles.text = ~Couteau de glace, Projectiles de force et Force élémentaire ont plus de projectiles à haut niveau, mais dans le jeu d'origine les ennemis ne lancent que le premier. Activé, ils les lancent tous pendant leur tour, donc des lanceurs comme Hezobol frappent plus fort. Combats au tour par tour seulement.~
 @row.tbc.handback_attack.label = ~Les ennemis continuent le combat en temps réel~
 @row.tbc.handback_attack.text = ~Quand vous passez au temps réel en plein combat, les ennemis sans rien à faire attaquent le membre du groupe le plus proche qu'ils voient, pour ne pas rester plantés.~
 @row.tbc.inventory_items.label = ~Les potions de l'inventaire coûtent votre action~
@@ -1248,7 +1262,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.tbc.stalemate_rounds.label = ~Terminer les combats bloqués après~
 @row.tbc.stalemate_rounds.text = ~Rounds où personne ne marche, ne frappe, ne lance de sort ni n'est blessé avant qu'un combat ne finisse de lui-même (un ennemi derrière un mur). 0 = jamais.~
 @row.tbc.auto_party.label = ~Le groupe joue tout seul~
-@row.tbc.auto_party.text = ~Pas pour le jeu normal. Votre groupe attaque l'ennemi le plus proche à ses propres tours. C'est pour tester des combats sans surveillance.~
+@row.tbc.auto_party.text = ~En combat au tour par tour, votre groupe joue ses tours tout seul et essaie de bien jouer : il choisit ses cibles, lance des sorts, soigne, fait des croche-pieds et utilise les emplacements rapides. Vous regardez. Vous pouvez l'arrêter à tout moment.~
 @row.hires.cache_mb.label = ~Mémoire pour les graphismes HD (0 = Auto)~
 @row.hires.cache_mb.text = ~Combien de mémoire les créatures et effets HD peuvent utiliser, en Mo. Laissez à 0 et le mod choisit une taille d'après votre RAM libre et votre mémoire graphique à chaque lancement du jeu. Un nombre saisi est utilisé tel quel. Un nombre trop grand sur un PC de 16 Go ou avec une carte graphique intégrée peut faire fermer le jeu tout seul.~
 @row.hires.preload_area.label = ~Précharger la zone~
@@ -1458,7 +1472,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.mode_key = ~Code de touche virtuelle de la touche qui passe du tour par tour au temps réel (0x24 = Origine, 0 = aucune touche).~
 @ini.tbc.realtime_hit_chance = ~Les chances de toucher (« NN% ») près du curseur sur un ennemi aussi hors des combats au tour par tour, pour le premier membre du groupe sélectionné.~
 @ini.tbc.start_radius = ~Unités de distance du moteur (pixels sur l'ellipse isométrique dx^2 + 16*dy^2/9 <= r^2, comme la vérification « ennemis à proximité » du moteur) : un ennemi aussi près du groupe commence un combat ; les créatures aussi près s'y joignent ; un ennemi plus loin que leave_radius de chaque membre du groupe a quitté le combat.~
-@ini.tbc.auto_party = ~IA du groupe : les membres du groupe attaquent l'ennemi le plus proche à leur tour (aussi la variable d'environnement PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.auto_party = ~IA du groupe : le groupe joue ses tours avec un plan, voir docs/PARTY_AI.md (aussi la variable d'environnement PSTF_TBC_AUTOPARTY=2 ; 1 = attaque seulement l'ennemi le plus proche, pour les tests).~
 @ini.tbc.move_feet = ~Mouvement par tour en pieds (1 pied = 16 px en largeur, 12 px en hauteur : une cellule de la carte de recherche).~
 @ini.tbc.hud = ~Interface à la BG3 : barre d'initiative avec les images du bestiaire (le rouge les remplit selon les dégâts), panneau d'action + mouvement, ligne de déplacement (groupe seulement), barre d'action avec chaque arme/sort/objet/capacité, fiche de survol (nom, PV, chances de toucher).~
 @ini.tbc.hover_card = ~La fiche en haut pour celui que vous pointez (nom, niveau, barre de santé, états) : 2 = toujours, 1 = seulement en combat, 0 = jamais. Les chances de toucher près du curseur ont leur propre interrupteur (realtime_hit_chance).~
@@ -1491,7 +1505,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.path_glow = ~La ligne de déplacement est dessinée au sol avec une lumière qui la parcourt. 0 = de simples lignes par-dessus tout.~
 @ini.tbc.combat_sight = ~Ligne de vue sur tous ceux du combat : les combattants hors de vue du groupe sont montrés (le brouillard se lève autour d'eux) jusqu'à la fin du combat.~
 @ini.tbc.sight_radius = ~Pixels de brouillard levé autour de chaque ennemi du combat (la vue d'un membre du groupe est de 14 x 32 = 448) ; les ennemis sont aussi dessinés là où ils sont, comme les montre Clairvoyance.~
-@ini.tbc.attack_ends_turn = ~Votre tour finit tout seul une fois votre attaque terminée, si le fait de vous éloigner doit provoquer une attaque d'opportunité (opportunity_attacks). Si aucun ennemi ne peut vous frapper pour cela, vous gardez le déplacement restant. 0 = vous le gardez toujours et finissez le tour vous-même.~
+@ini.tbc.attack_ends_turn = ~Votre tour finit tout seul une fois votre attaque, sort, capacité ou objet terminé, si le fait de vous éloigner doit provoquer une attaque d'opportunité (opportunity_attacks). Si aucun ennemi ne peut vous frapper pour cela, vous gardez le déplacement restant. 0 = vous le gardez toujours et finissez le tour vous-même.~
 @ini.tbc.quick_attacks = ~Les attaques partent aussitôt dans les combats au tour par tour. En temps réel, une arme lente attend plus longtemps avant chaque coup ; au tour par tour, l'initiative décide déjà qui passe en premier. Chances de toucher, dégâts et attaques par round ne changent pas. 0 = l'attente du jeu.~
 @ini.tbc.select_voice = ~Le tour d'un membre du groupe joue sa réplique de sélection (comme un clic sur le portrait).~
 @ini.tbc.no_bored = ~Pas de répliques d'ennui pendant un combat.~
@@ -1514,6 +1528,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.confusion_turns = ~Une créature confuse agit selon le jet de confusion du jeu lui-même, une fois par tour : elle reste plantée là, attaque le premier venu ou s'éloigne. Personne ne la commande, vous ne pouvez donc pas donner d'ordres à un membre confus. 0 = le jet garde son rythme de 5 secondes, beaucoup de tours passent donc sans rien, et vous contrôlez toujours les membres confus.~
 @ini.tbc.ice_knife = ~Un Couteau de glace qui manque sa cible reste au sol 5 secondes, un round dans un combat au tour par tour (il fond au début du prochain tour de son lanceur). Quiconque s'en approche entre-temps le déclenche, ami ou ennemi. 0 = la durée du jeu, 3 secondes par niveau du lanceur, et au tour par tour le couteau ne fait rien hors du tour de son lanceur.~
 @ini.tbc.handback_attack = ~Passer au temps réel au milieu d'un combat : chaque ennemi qui n'a rien à faire à ce moment reçoit l'ordre d'attaquer le membre du groupe le plus proche qu'il voit, pour que le combat continue. 0 = ils restent plantés jusqu'à ce que leurs propres scripts choisissent quelque chose.~
+@ini.tbc.ai_missiles = ~Couteau de glace, Projectiles de force et Force élémentaire ont plus de projectiles à haut niveau, et vous visez chacun d'un clic. Un ennemi ne clique jamais, donc le jeu ne lui laisse lancer que le premier. Activé, les ennemis les lancent tous pendant leur tour dans un combat au tour par tour. 0 = seulement le premier, comme dans le jeu.~
 @ini.tbc.inventory_items = ~Boire une potion sur l'écran d'inventaire pendant un combat au tour par tour est l'action du tour, et seul le personnage dont c'est le tour peut le faire. 0 = les potions de l'inventaire sont gratuites, comme avant.~
 @ini.tbc.start_sees = ~Un ennemi ne commence ou ne rejoint un combat que si un membre du groupe le voit (les murs et portes fermées bloquent la vue) ou s'il combat déjà le groupe. 0 = selon la distance seule (des gardes derrière une porte fermée commencent un combat).~
 @ini.tbc.cutscene_handback = ~Mode cinématique en combat : quand une cinématique commence, un combat en cours s'arrête immédiatement (la cinématique déplace les créatures) et aucun combat ne commence avant sa fin. 0 = les combats ignorent le mode cinématique.~
@@ -1631,6 +1646,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.menu.bio_picture = ~Image de la biographie : ouvrez la biographie d'un personnage sur l'écran de personnage et son image du bestiaire (celle que montre le bestiaire du journal) s'affiche à côté du texte, dans un cadre. 0 = la fenêtre seule, comme dans le jeu.~
 @ini.menu.level_up_corner = ~Icône de niveau supérieur sur le portrait : la petite icône qui indique qu'un personnage peut passer au niveau supérieur se place dans le coin supérieur droit du portrait, où elle se voit mieux. 0 = dans la barre de vie, comme dans le jeu.~
 @ini.menu.save_search = ~Chercher et trier sur les écrans Charger et Sauvegarder : un champ au-dessus de la liste trouve les sauvegardes par leur nom ou leur zone pendant que vous tapez (majuscules ou non), et un bouton à côté les montre dans l'ordre du jeu, de A à Z ou les plus récentes d'abord. Les deux écrans retiennent leur dernière recherche et leur ordre. 0 = la liste du jeu telle quelle.~
+@ini.menu.wait_instead = ~Attendre au lieu de se reposer : quand le jeu refuse le repos (trop dangereux, ou interdit ici), il dit toujours pourquoi, et vous pouvez attendre de 1 à 4 heures à la place. Le temps passe, mais personne ne se repose : pas de nouveaux sorts, et pas de guérison sauf la régénération. Pas en combat. 0 = seulement le message.~
 @ini.menu.ingame_options = ~Un bouton Planescape: Torment Forever dans l'écran d'options du jeu (en partie) et dans la liste Options du menu principal. Il ouvre un panneau où vous pouvez activer les fonctions de ce mod et changer leurs nombres sans quitter le jeu. La plupart des changements s'appliquent immédiatement ; ceux marqués d'un * au prochain lancement du jeu. 0 = pas de bouton.~
 @ini.menu.start_choice = ~Le choix de départ : au premier lancement du jeu avec Planescape: Torment Forever, une petite fenêtre demande, avant que le jeu s'ouvre, comment vous voulez jouer (Original aux graphismes améliorés, ou Recommandé) et si vous voulez le groupe plus grand. Elle désactive ceci dès que vous choisissez ou la fermez. 1 = redemander au prochain lancement. Quand un ancien pst_forever.ini est mis à jour, il reçoit 0 : les joueurs qui avaient déjà le mod ne la voient jamais.~
 @ini.text.world_size = ~Les textes au-dessus du monde (en cliquant un point d'information « ? », les autres textes flottants du monde : messages DisplayText des scripts, l'avis de pause, les textes de combat flottants) gardent la taille de texte du monde propre au moteur, plus petite que les dialogues, le journal et les menus à toutes les positions du curseur Taille de police du jeu : le curseur agrandit les deux, mais le texte du monde utilise la taille 10 et l'interface la 14, donc ils ne correspondent jamais. 1 = les dessiner à la taille des textes d'interface, pour qu'un seul curseur règle tout. 0 = désactivé : le texte du monde garde la taille que lui donnent les réglages de police du jeu.~

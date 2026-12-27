@@ -180,9 +180,9 @@ std::set<uint32_t> Sites(size_t from = 0) {
   for (size_t i = from; i < ImageWrites().size(); ++i) out.insert(ImageWrites()[i].first);
   return out;
 }
-// In with every switch off: what a switch turned on in the options window needs. The frame tick goes in once, for good.
+// In with every switch off: what a switch turned on in the options window needs, and the repair of the game's own faults. The frame tick goes in once, for good.
 const std::set<uint32_t> kText = {sym::kRvaCTextSetText, sym::kRvaCTextCtor};
-const std::set<uint32_t> kAlways = {sym::kRvaFrameTickCall, sym::kRvaCTextSetText, sym::kRvaCTextCtor};
+const std::set<uint32_t> kAlways = {sym::kRvaFrameTickCall, sym::kRvaSlotReplyCopyLen, sym::kRvaCTextSetText, sym::kRvaCTextCtor};
 
 std::string Names(const std::set<uint32_t>& rvas) {  // for a failed check
   std::string out;
@@ -245,10 +245,12 @@ TEST_CASE("linux: one changed byte keeps the whole module out") {
   p[1] ^= 1;
 }
 
-// The two faults of the Linux game that end a multiplayer game (engine/engine_fixes.h).
-TEST_CASE("linux: the game's own multiplayer faults are repaired") {
+// The two faults of the Linux game that close it (engine/engine_fixes.h). They are repaired at every start, so an earlier case may
+// have done it already: the game's own bytes first.
+TEST_CASE("linux: the game's own faults are repaired") {
   uint8_t* len = Va(sym::kRvaSlotReplyCopyLen);
-  CHECK(len[0] == 0xBA && len[1] == 4);  // mov edx, 4: four bytes into a number of two
+  CHECK(len[0] == 0xBA && (len[1] == 4 || len[1] == 2));
+  len[1] = 4;  // mov edx, 4: four bytes into a number of two
   const uint64_t run = reinterpret_cast<uint64_t>(Va(0x294020));  // the game's own function, in its vtable
   std::memcpy(Va(sym::kRvaColourResetRun), &run, 8);
   CHECK(engine::InstallLinuxFixes());
@@ -277,7 +279,7 @@ TEST_CASE("linux: from the start screen to a voiced examine text") {
   IniMap ini = AllOff();
   ini["voice.examine"] = ini["voice.cut"] = ini["dev.lua"] = "1";
   InstallModules(ini);
-  CHECK_MSG((Sites(writes) == std::set<uint32_t>{sym::kRvaExamineFetchCall, sym::kRvaLuaAutoLoadCall, sym::kRvaPlayMovie, sym::kRvaCTextSetText, sym::kRvaCTextCtor}), Names(Sites(writes)).c_str());
+  CHECK_MSG((Sites(writes) == std::set<uint32_t>{sym::kRvaSlotReplyCopyLen, sym::kRvaExamineFetchCall, sym::kRvaLuaAutoLoadCall, sym::kRvaPlayMovie, sym::kRvaCTextSetText, sym::kRvaCTextCtor}), Names(Sites(writes)).c_str());
   ReplaceEngineFunctions();
 
   // The engine's Lua starts: our functions are there before luaAuto.cfg runs.

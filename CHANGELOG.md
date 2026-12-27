@@ -4,15 +4,25 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.6.3 - 2026-12-27
 
 ### Added
+- **Your party can play itself, and it's good at it.** With "Party plays itself" on, everyone takes their own turns in turn-based fights. They
+  go for the most dangerous enemy, finish off the wounded, trip, block, cast, heal and use what's in the quick slots, and Raise Dead on a
+  friend who falls. It plays by the same rules as you. Before, they only attacked whoever was nearest. `[tbc] auto_party`, off by default.
 - **Quieter music under voices.** While a dialogue line, an examine line or a journal, bestiary, quest or biography reading
   plays, the music and the area's background sounds go down, and they come back a moment after the line ends. `[sound] duck`
   in percent, 60 by default (they play at 40 % of their volume), 0 turns it off. A slider on the Sound page of both options windows.
-- **Attacking ends your turn.** Once your attack is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe
-  could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself. `[tbc] attack_ends_turn`,
-  on by default. Turn it off to always keep moving after an attack.
+- **Acting ends your turn.** Once your attack, spell, ability or item is over, the turn ends by itself if walking away would provoke an attack of
+  opportunity. If no foe could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself.
+  `[tbc] attack_ends_turn`, on by default. Turn it off to always keep moving afterwards.
+- **Wait when you can't rest.** When it's too dangerous to rest, or resting isn't allowed, the game still tells you why. Now you can also wait
+  there for 1 to 4 hours. Time passes, but nobody rests: no new spells, and only those who regenerate heal. Not during a fight.
+  `[menu] wait_instead`, on by default.
+- **Enemy casters throw all their missiles.** Ice Knife, Force Missiles and Elemental Strike give a caster more missiles at higher levels, but
+  the original game lets enemies throw only the first. In turn-based fights they now throw every one, so Hezobol's Ice Knife is five
+  knives instead of one. If the target dies, the rest go at the nearest foe the caster can see. `[tbc] ai_missiles`, on by default. Turn it off
+  for the original game's single missile.
 - **Search and sort your saves.** The Load and Save screens get a box above the list: type and only the saves whose name or
   area has those words stay, capitals or not. A switch beside it shows the saves in the game's order, A to Z or newest first. Each
   screen remembers its last search and order, also after you quit. `[menu] save_search`, on by default.
@@ -23,6 +33,12 @@ New ini keys get their defaults the next time the game starts or the options win
   same, and real-time fights don't change. `[tbc] quick_attacks`, on by default.
 
 ### Fixed
+- **Bone Charm's picture no longer loops until your next turn.** In a turn-based fight the short pictures and colour glows of charms, bandages,
+  tattoos and some spells kept playing until their owner's next turn. They now stop after a second or so, as in real time.
+- **Using an item on an ally always takes your action.** If you had to take a few steps to reach them, a bandage or clot charm was free and
+  you could use another one in the same turn.
+- **Linux: bandages from the inventory no longer crash the game.** The Linux game has a fault that a bandage's colour glow could set off. The mod
+  already repaired it for multiplayer, and now does so in single player too.
 - **Casters no longer waste their first turn on a punch.** An enemy whose script did some housekeeping first, like calling for help, was told to
   attack by hand before it got to pick a spell. The mod now waits until the script has really made its choice.
 - **No more annoyed lines at the start of a turn.** The game took every turn's voice line for a click on the portrait, so after a few rounds

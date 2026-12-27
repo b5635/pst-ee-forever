@@ -786,6 +786,15 @@ const std::vector<Feature>& RawFeatures() {
        "- Type several words and only the saves that have all of them show.\n"
        "- Each screen remembers its last search and order, also after you quit the game.\n"
        "- The slot for a new save always stays on the Save screen."},
+      {"menu.wait_instead", "game", "Wait when you can't rest",
+       "When it's too dangerous to rest, or resting isn't allowed, the game still tells you why. Now you can also wait there "
+       "for 1 to 4 hours.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- Time passes, but nobody rests. You get no spells back, and nobody heals unless they regenerate, like the "
+       "Nameless One does.\n"
+       "- Spells and effects that run out in that time are gone.\n"
+       "- You can't wait during a fight.\n"
+       "- In multiplayer it's not offered to players the host hasn't allowed to rest."},
       {"locks.container_colors", "game", "Empty containers: grey and an 'Empty' hint",
         "Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at "
         "one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight "
@@ -860,10 +869,10 @@ const std::vector<RowInfo>& RawRowInfos() {
        "Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for."},
       {"tbc.sight_radius", "Fog lifted round each foe",
        "In pixels. 448 is how far a party member sees."},
-      {"tbc.attack_ends_turn", "Attacking ends the turn",
-       "Once your attack is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe "
-       "could hit you for it, say because you just killed the only one near, you keep your movement and end the turn "
-       "yourself. Turn it off to always do that. Spells, items and moves like Block never end it."},
+      {"tbc.attack_ends_turn", "Acting ends the turn",
+       "Once your attack, spell, ability or item is over, the turn ends by itself if walking away would provoke an attack of "
+       "opportunity. If no foe could hit you for it, say because you just killed the only one near, you keep your movement "
+       "and end the turn yourself. Turn it off to always do that. Run and Withdraw never end it."},
       {"tbc.quick_attacks", "Attacks start at once",
        "In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as "
        "soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change."},
@@ -917,6 +926,10 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"tbc.ice_knife", "Missed Ice Knives lie for one round",
        "An Ice Knife that misses stays on the ground for 5 seconds, or until its caster's next turn in a turn-based "
        "fight. Anyone who comes near sets it off, your side too. Off uses the game's own time, 3 seconds per caster level."},
+      {"tbc.ai_missiles", "Foes throw all their missiles",
+       "Ice Knife, Force Missiles and Elemental Strike have more missiles at higher levels, but in the original game foes "
+       "only ever throw the first one. With this on they throw them all on their turn, so casters like Hezobol hit harder. "
+       "Turn-based fights only."},
       {"tbc.handback_attack", "Foes keep fighting in real time",
        "When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, "
        "so they don't just stand there."},
@@ -936,8 +949,8 @@ const std::vector<RowInfo>& RawRowInfos() {
        "Rounds in which nobody walks, swings, casts or gets hurt before a fight ends on its own (a foe behind a "
        "wall). 0 = never."},
       {"tbc.auto_party", "Party plays itself",
-       "Not for normal play. Your party attacks the nearest enemy on their own turns. It's for testing fights "
-       "unattended."},
+       "In turn-based fights your party plays its own turns and tries to play them well. It picks targets, casts, "
+       "heals, trips and uses the quick slots. You just watch. You can turn it off at any time."},
       // HD
       {"hires.cache_mb", "Memory for HD art (0 = Auto)",
        "How much memory HD creatures and effects can use, in MB. Leave it at 0 and the mod picks a size from your free "
@@ -1247,6 +1260,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.nudge_sees", {"tbc.enabled"}},
       {"tbc.confusion_turns", {"tbc.enabled"}},
       {"tbc.ice_knife", {"tbc.enabled"}},
+      {"tbc.ai_missiles", {"tbc.enabled"}},
       {"tbc.handback_attack", {"tbc.enabled"}},
       {"tbc.inventory_items", {"tbc.enabled"}},
       {"tbc.start_sees", {"tbc.enabled"}},

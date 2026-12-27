@@ -67,16 +67,24 @@ inline const char* HoldName(Hold h) {
                                  "an attack of opportunity"};
   return kNames[static_cast<int>(h)];
 }
-// [tbc] attack_ends_turn: the player's attack is over, and so is the turn when walking off would provoke an attack of
-// opportunity (AttackEnd below). Over = at least one swing came, the action has stopped and nothing is in progress any more for a moment
+// [tbc] attack_ends_turn: the player's action is over, and so is the turn when walking off would provoke an attack of
+// opportunity (AttackEnd below). An attack: AttackOver. A spell, an ability or an item: ActionOver.
+// An attack is over when at least one swing came, the action has stopped and nothing is in progress any more for a moment
 // (kAfterAttackTicks: the hit shows, a walk ordered during the swing has started). An attack that never swung (the foe
-// got away or died first), a block, a run, a spell or an item leaves the end to the player.
+// got away or died first) and a run or a withdrawal leave the end to the player.
 constexpr uint32_t kAfterAttackTicks = 8;
 inline bool AttackOver(bool on, const Economy& e, Control c, Hold h, bool has_path) {
   return on && e.party && c == Control::Player && h == Hold::None && e.action_used && !e.acting && !has_path &&
          IsAttackAction(e.act_action) && e.swings > 0 && e.since_act >= kAfterAttackTicks;
 }
-// Decided once, as the attack is over: a foe that could punish walking off = the turn ends; nobody (the foe died, a shot
+// The same for a spell, an ability (Block too: kBlockAction) or an item: it has gone off and landed (Hold::None: the pause
+// after it is over as well) and no further target is waited for (`aiming`: Force Missiles, Missile of Patience).
+inline bool ActionOver(bool on, const Economy& e, Control c, Hold h, bool has_path, bool aiming) {
+  return on && e.party && c == Control::Player && h == Hold::None && e.action_used && !e.acting && !has_path && !aiming &&
+         (IsCastAction(e.act_action) || IsUseItemAction(e.act_action) || e.act_action == kBlockAction) &&
+         e.since_act >= kAfterAttackTicks;
+}
+// Decided once, as the action is over: a foe that could punish walking off = the turn ends; nobody (the foe died, a shot
 // from afar, their reactions are used) = the feet left are free and the player ends the turn, wherever it walks then.
 struct AttackEnd {
   bool free = false;

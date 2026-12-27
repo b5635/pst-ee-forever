@@ -40,6 +40,7 @@
 #include "core/patch.h"
 #include "core/shot.h"
 #include "core/tick.h"
+#include "engine/area_search.h"
 #include "engine/combat.h"
 #include "engine/dialog.h"
 #include "engine/die_draw.h"
@@ -74,6 +75,8 @@
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
 #include "modules/tbc/swarm.h"
+#include "modules/tbc/missile_volley.h"
+#include "modules/tbc/party_ai.h"
 #include "modules/tbc/swing_skip.h"
 #include "core/gameres.h"
 #include "modules/tbc/round_rules.h"
@@ -175,6 +178,7 @@ struct Turn {
   int aoo_trace = 0;              // env PSTF_AOO_TRACE=N: log the first N reach checks of each turn
   int ai_path_wait = 0;           // ticks the directed AI waited for its attack's walk path
   std::vector<int32_t> aoo_queue;  // reactors still to swing before it walks (one after the other)
+  Volley volley;                  // an AI's missiles after the first ([tbc] ai_missiles)
   AttackEnd attack_end;           // its attack over: does the turn end ([tbc] attack_ends_turn)
   bool aoo_walk_checked = false;  // this walk (its destination) was checked as it started
   std::pair<int, int> aoo_walk_dest{-1, -1};
@@ -237,7 +241,8 @@ struct State : Turn {
   Radii radii;
   int end_turn_vk = plat::kVkEnd;
   bool key_down = false;
-  bool auto_party = false;        // party turns: attack nearest enemy, end when idle
+  bool auto_party = false;        // party turns play themselves
+  bool smart_party = true;        // ... with a plan (party_ai.inl); false: attack the nearest enemy, end when idle (tests)
   bool turn_lock = true;          // [tbc] turn_lock
   uint32_t spell_pause_ms = 2000; // [tbc] spell_pause_ms: a turn goes on this long after its spell is over
   uint32_t tick_at = 0, tick_ms = 0;  // GetTickCount at the last fight tick; real ms it took (100 at most: pauses do not count)
@@ -388,6 +393,9 @@ struct State : Turn {
   int attack_frees = 0;              // turns it left open: nobody could punish walking off
   bool attack_ends_turn = true;      // [tbc] attack_ends_turn: the player's attack over = the turn over beside a foe (turn_control.h)
   bool quick_attacks = true;         // [tbc] quick_attacks: no wait for the weapon-speed slot (swing_skip.h)
+  bool ai_missiles = true;           // [tbc] ai_missiles: creatures outside the party throw every missile of a spell (missile_volley.h)
+  int volleys = 0, volley_thrown = 0, volley_dropped = 0;  // casts with more to throw, thrown by us, lost
+  int32_t volley_last = -1;          // whom our last one flew at
   int quick_skips = 0, quick_ticks = 0;  // waits passed over, ticks in them
   bool no_bored = true;              // [tbc] no_bored: no bored voice lines during a fight
   bool paused_screen = false;        // a menu screen (inventory, character...) is up: the fight waits
@@ -823,6 +831,8 @@ std::string HpText(int32_t id) {
   return std::to_string(o.hp) + "/" + std::to_string(o.max_hp);
 }
 
+void MindSaw(int32_t victim, int damage);  // party_ai.inl
+
 // Every combatant's HP change, with whose turn it happened in.
 void LogHpChanges() {
   for (int32_t id : g.in) {
@@ -830,6 +840,7 @@ void LogHpChanges() {
     if (!engine::GetSprite(id, &o)) continue;
     const auto it = g.hp_seen.find(id);
     if (it != g.hp_seen.end() && it->second != o.hp) {
+      if (g.smart_party && o.hp < it->second) MindSaw(id, it->second - std::max<int>(0, o.hp));
       char b[64];
       std::snprintf(b, sizeof b, " %d -> %d (%+d)", it->second, o.hp, o.hp - it->second);
       CLog(o.hp < it->second ? "DAMAGE" : "HEAL", Name(id) + b + (g.current != -1 ? ", in the turn of " + Name(g.current) + (g.mates.empty() ? "" : " and those acting with it") : ""));
@@ -892,7 +903,7 @@ void EndFight(const char* why) {
   g.dir.reset();
   g.hold_current = false;
   g.line.clear();
-  if (!g.auto_party) {
+  if (!g.auto_party || g.smart_party) {
     // Give the party its own AI scripts back if the fight turned them off.
     const std::string e = engine::LuaDoString("if pstfAiRestore then game:ToggleAI() pstfAiRestore = false end");
     if (!e.empty()) Log("tbc: party AI restore failed: %s", e.c_str());
@@ -1199,7 +1210,7 @@ void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
     }
     CLog("START", "fight " + std::to_string(g.fights) + ", " + std::to_string(ids.size()) + " combatants in initiative order:" + lines);
   }
-  if (!g.auto_party) {
+  if (!g.auto_party || g.smart_party) {
     // The party's AI scripts would attack on their own (retaliation, "attack nearest") whenever their
     // turn comes: in turn-based combat the player gives every order. The engine's own Toggle AI.
     const std::string e = engine::LuaDoString(
@@ -1589,6 +1600,9 @@ void BeginTurn(int32_t next) {
   g.turn_ms = plat::Ticks32();
   g.follow = false;
   if (!net::Mine(next)) return BeginRemoteTurn(next);
+  // Left over from before the fight or from a turn with ai_missiles off: the next cast would add its own to them. Only a
+  // click of the player's reads the count, so clearing it changes nothing with the option off.
+  if (PartySlot(next) < 0 || g.auto_party) engine::MissilesClear(next);
   g.knives.CasterTurn(next);  // its missed Ice Knives have lain for their round
   if (g.round_effects) {
     for (int32_t p : LingeringOf(next)) {
@@ -1651,7 +1665,7 @@ void BeginTurn(int32_t next) {
   g.preview_goal = {-1, -1};
   // Not the player's to command (the engine's own rule): what the engine queued for it (Panic's flight) stays.
   g.unsettled = g.turn_lock && !g.confused && slot >= 0 && !g.auto_party && engine::Orderable(next) == 0;
-  if (slot >= 0 && !g.auto_party && !g.unsettled) engine::ClearAI(next);  // nothing queued while it waited: player orders only
+  if (slot >= 0 && (!g.auto_party || g.smart_party) && !g.unsettled) engine::ClearAI(next);  // nothing queued while it waited: player orders only
   if (g.confused) {
     // What it was ordered or planned before the confusion is off, as the engine's die clears it in real time (an Attack
     // from before the fight ran on and spent the action before the die was asked).
@@ -1679,7 +1693,7 @@ void BeginTurn(int32_t next) {
     engine::SpriteInfo s0;
     if (engine::GetSprite(next, &s0)) g.last_x = s0.x, g.last_y = s0.y;
   }
-  if (slot >= 0 && g.auto_party && !g.confused) {
+  if (slot >= 0 && g.auto_party && !g.smart_party && !g.confused) {
     // Party AI: the engine's own console path (CLUAConsole::Eval) queues the action on that slot.
     const std::string err = engine::LuaDoString(
         ("C:Eval('Attack(NearestEnemyOf(Myself))', " + std::to_string(slot) + ")").c_str());
@@ -3157,7 +3171,14 @@ void SmartReattack(int32_t cur, bool stuck) {
   if (order.empty()) order = "Attack(NearestEnemyOf(Myself))";
   if (g.econ.swings == 0) g.econ.action_used = false, g.econ.acting = false;
   if (g.econ.action_used) return;
-  SmartOrder(cur, order);
+  if (g.auto_party && g.smart_party && PartySlot(cur) >= 0) {  // that very foe, name or not (party_ai.inl)
+    engine::ClearAI(cur);
+    engine::OrderAt(cur, "Attack(NearestEnemyOf(Myself))", target);
+    engine::SetNoInterrupt(cur);
+    g_sw.ordered = true;
+  } else {
+    SmartOrder(cur, order);
+  }
   Log("tbc: %s: %s: %s", Who(cur).c_str(), stuck ? "no way on, attacks from here" : "round the crowd, attacks again", order.c_str());
   CLog("WALK", Name(cur) + (stuck ? " no way on, attacks from here: " : " round the crowd: ") + order);
 }
@@ -4912,6 +4933,8 @@ void WatchCast(uint32_t dt, uint32_t now) {
   }
 }
 
+#include "modules/tbc/party_ai.inl"
+
 void ActingTick(uint32_t dt, uint32_t now);
 void TurnOver(int32_t id, bool walked, bool swung, bool cast);
 
@@ -5208,6 +5231,64 @@ void TakeEndTurn(uint32_t now) {
   else RefuseEndTurn(now);
 }
 
+// Whom the next missile flies at: the spell's own target while it lives, else the nearest foe the caster sees in range.
+int32_t VolleyTarget(int32_t cur, const engine::SpriteInfo& s) {
+  engine::SpriteInfo o;
+  if (g.volley.target != -1 && engine::GetSprite(g.volley.target, &o) && o.alive && o.area == s.area) return g.volley.target;
+  int32_t best = -1;
+  double feet = kVolleyFeet;
+  for (int32_t id : g.in) {
+    if (id == cur || !Foes(id, cur) || !engine::GetSprite(id, &o) || !o.alive || o.area != s.area) continue;
+    if (!NudgeTargetSeen(engine::SpriteState(id), engine::DerivedStat(cur, 81), engine::DerivedStat(cur, 118), g.nudge_sees)) continue;
+    const double d = FeetBetween(s.x, s.y, o.x, o.y);
+    if (d <= feet && engine::SeesPoint(cur, s.x, s.y, o.x, o.y)) feet = d, best = id;
+  }
+  return best;
+}
+// [tbc] ai_missiles: a creature outside the party throws the missiles its spell left to aim. True: the turn stays open.
+bool VolleyTick(int32_t cur, const engine::SpriteInfo& s, uint32_t dt) {
+  const bool ours = SmartParty(cur);  // through the player's own click: the target cursor goes when the last is thrown
+  if (!ours && (!g.ai_missiles || PartySlot(cur) >= 0)) return false;
+  int left = 0, spell = 0;
+  engine::MultiFireRaw(cur, &left, &spell);
+  if (left <= 0) return false;
+  if (!g.volley.spell) {
+    // The cast's own missile has just been fired. A ForceSpell never says which spell it is, its knife does.
+    for (const auto& o : engine::AllObjects()) {
+      if (o.source != cur || o.area != s.area || o.type != 0) continue;
+      const int number = o.vtable == sym::kVaIceKnifeVtbl ? 2207 : MissileSpell(g.turn_cast_res);
+      if (number) g.volley.Start(number, o.target != -1 ? o.target : s.target);
+      if (number) break;
+    }
+    if (!g.volley.spell) return false;
+    ++g.volleys;
+    Log("tbc: %s: spell %d: %d more missiles to throw, the first at %s", Who(cur).c_str(), g.volley.spell, left, Who(g.volley.target).c_str());
+  }
+  const bool able = s.alive && !LosesTurn(engine::SpriteState(cur));
+  const int32_t was = g.volley.target, at = VolleyTarget(cur, s);
+  VolleyStep step = g.volley.Step(left, able && !g.end_requested, at != -1, dt);
+  if (step == VolleyStep::Throw) {
+    if (ours ? engine::MultiFire(cur, at, g.volley.spell) : engine::ThrowMissile(cur, at, g.volley.spell)) {
+      g.volley.Thrown(at);
+      ++g.volley_thrown, g.volley_last = at;
+      Log("tbc: %s: missile %d at %s%s, %d left", Who(cur).c_str(), g.volley.thrown + 1, Who(at).c_str(),
+          at != was ? " (the one before is gone)" : "", left - 1);
+      CLog("SPELL", Name(cur) + " throws missile " + std::to_string(g.volley.thrown + 1) + " at " + Name(at));
+    } else {
+      step = VolleyStep::Drop;
+    }
+  }
+  if (step == VolleyStep::Drop) {
+    g.volley_dropped += left;
+    Log("tbc: %s: %d missiles not thrown: %s", Who(cur).c_str(), left,
+        !able ? "it can't act" : g.end_requested ? "its turn is over" : at == -1 ? "no foe in sight" : "the engine made none");
+    if (ours) engine::MultiFireDrop(cur);
+    engine::MissilesClear(cur);
+    return false;
+  }
+  return step == VolleyStep::Wait || step == VolleyStep::Throw;
+}
+
 // One world tick of the turn at hand.
 void ActingTick(uint32_t dt, uint32_t now) {
   const int32_t cur = g.current;
@@ -5277,12 +5358,16 @@ void ActingTick(uint32_t dt, uint32_t now) {
     TakeEndTurn(now);
     if (ReactionTick(dt)) return;
   }
-  DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
+  if (SmartParty(cur)) PartyMindTick(cur, s, dt);
+  else DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
   // The camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
   // position this tick recorded.
   g.clock.Feed(dt, s.busy);  // busy-tick count for the log only
   // A quick item used between two frames still takes the action (UseItem = 34).
-  uint16_t fed = g.items && engine::TookItemAction(cur) && IsIdleAction(s.action) ? 34 : s.action;
+  const bool item_done = g.items && engine::TookItemAction(cur);
+  uint16_t fed = item_done && IsIdleAction(s.action) ? 34 : s.action;
+  // The wait before a walk that is in somebody's way is not its script's: PartyMindTick decides when the turn is over.
+  if (SmartParty(cur) && g_mind.ordered && !g_mind.over && IsWaitAction(fed)) fed = 0;
   if (!g.econ.party) g.econ.engine_driven = g.confused || EngineDrivesAi(engine::SpriteState(cur));
   TakeControl(cur, s);
   // A spell of its own went off this turn. A ForceSpell never sets CurrentSpell, so cast_live misses it; its count may
@@ -5356,9 +5441,17 @@ void ActingTick(uint32_t dt, uint32_t now) {
       }
     }
   }
+  if (item_done && g.econ.SawItem()) {
+    g.since_action = 0;
+    Log("tbc: %s: used an item at the end of its walk (%.1f ft): the action is used%s", Who(cur).c_str(), g.econ.walked_ft,
+        s.has_path ? ", the rest of the path dropped" : "");
+    CLog("ACTION", Name(cur) + " used an item as it came into reach: the action is used");
+    if (s.has_path && IsIdleAction(s.action)) engine::DropPath(cur);  // it stood in reach: nothing left to walk to
+  }
   if (g.cast_feedback) {
     const int casts = engine::SpellCasts(cur);
     if (casts > g.turn_casts && g.econ.SawCast()) {
+      g.since_action = 0;
       Log("tbc: %s: a cast the action economy did not see (no casting time) takes the action", Who(cur).c_str());
       CLog("ACTION", Name(cur) + " casts at once: the action is used");
     }
@@ -5368,7 +5461,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
   if (st.stop == Stop::OutOfMove && g.maneuvers && !g.econ.party && IsAttackAction(s.action) && g.econ.action_used &&
       g.econ.swings == 0 && IsAttackAction(g.econ.act_action) && !g.stance[cur].ran)
     g.econ.action_used = false, g.econ.acting = false;
-  if (st.stop == Stop::OutOfMove && g.maneuvers && AiRunsWhenShort(g.econ, IsAttackAction(s.action), true) &&
+  if (st.stop == Stop::OutOfMove && g.maneuvers && !SmartParty(cur) && AiRunsWhenShort(g.econ, IsAttackAction(s.action), true) &&
       UseManeuver(cur, AiMove::Run)) {
     // Stopped short of its target with the action free: it runs the rest of the way (the action goes).
     ++g.ms.ai_moves;
@@ -5480,14 +5573,21 @@ void ActingTick(uint32_t dt, uint32_t now) {
   TakeEndTurn(now);
   int32_t threat = -1;
   const bool was_free = g.attack_end.free;
-  const bool attacked = g.attack_end.Step(AttackOver(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path),
-                                          [&] { return (threat = WouldPunishWalk(cur, s)) != -1; });
+  const bool more_targets = engine::MultiFireLeft(cur) > 0 && engine::GameCursorMode() == sym::kCursorModeTarget;
+  const bool attacked = g.attack_end.Step(
+      AttackOver(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path) ||
+          ActionOver(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path, more_targets || MopWaiting()),
+      [&] { return (threat = WouldPunishWalk(cur, s)) != -1; });
+  const char* const over_what = IsAttackAction(g.econ.act_action)    ? "attack"
+                                : IsUseItemAction(g.econ.act_action) ? "item use"
+                                : g.econ.act_action == kBlockAction  ? "block"
+                                                                     : "spell";
   if (g.attack_end.free && !was_free && g.econ.MoveLeft()) {
     ++g.attack_frees;
     char b[96];
     std::snprintf(b, sizeof b, "%.1f ft left", g.econ.move_ft);
-    CLog("FREE", Name(cur) + "'s attack is over, no foe could punish walking off: the turn stays open, " + b);
-    Log("tbc: %s: attack over, no foe could punish walking off: the turn stays open (%s)", Who(cur).c_str(), b);
+    CLog("FREE", Name(cur) + "'s " + over_what + " is over, no foe could punish walking off: the turn stays open, " + b);
+    Log("tbc: %s: %s over, no foe could punish walking off: the turn stays open (%s)", Who(cur).c_str(), over_what, b);
   }
   if (attacked && !st.end_turn) st.end_turn = true, ++g.attack_ends;
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
@@ -5509,6 +5609,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
       st.end_turn = false;
     }
   }
+  if (VolleyTick(cur, s, dt)) st.end_turn = false;
   bool wait_spell = false;
   if (st.end_turn || g.end_requested) {
     // The turn does not end before its spell has finished for this round (economy.h TurnWaitsForSpell).
@@ -5561,12 +5662,13 @@ void ActingTick(uint32_t dt, uint32_t now) {
     {
       char b[160];
       if (attacked) CLog("END", Name(cur) + ": walking off would provoke " + Name(threat));
+      const std::string over = std::string("its ") + over_what + " is over (attack_ends_turn)";
       const char* why = g.control == Control::Helpless && g.econ.party ? "it cannot act"
                         : g.end_requested ? "End Turn"
                         : g.econ.engine_controlled ? "what the engine chose is over"
                         : (!g.econ.party && IsWaitAction(s.action)) ? "its script only waits (ignored)"
                         : g.econ.action_used && !g.econ.MoveLeft() ? "action and movement spent"
-                        : attacked ? "its attack is over (attack_ends_turn)"
+                        : attacked ? over.c_str()
                         : g.econ.action_used ? "acted" : "nothing to do";
       std::snprintf(b, sizeof b, " ends turn: %s; action %s, %.1f of %.1f ft walked, %u ticks", why,
                     g.econ.action_used ? "used" : "unused", g.econ.walked_ft, g.econ.max_ft, g.econ.total);
@@ -7070,6 +7172,16 @@ int __cdecl LuaAttackEndsTurn(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.attack_frees);
   return 3;
 }
+// PSTF_AiMissiles([on]) -> on, casts with more missiles to throw, missiles we threw, missiles lost, the last one's target.
+int __cdecl LuaAiMissiles(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.ai_missiles = on != 0;
+  engine::LuaPushNumber(L, g.ai_missiles ? 1 : 0);
+  engine::LuaPushNumber(L, g.volleys);
+  engine::LuaPushNumber(L, g.volley_thrown);
+  engine::LuaPushNumber(L, g.volley_dropped);
+  engine::LuaPushNumber(L, g.volley_last);
+  return 5;
+}
 // PSTF_QuickAttacks([on]) -> on, waits passed over, ticks in them.
 int __cdecl LuaQuickAttacks(engine::LuaState* L) {
   if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.quick_attacks = on != 0;
@@ -7431,6 +7543,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
   else if (id == "tbc.attack_ends_turn") g.attack_ends_turn = on;
+  else if (id == "tbc.ai_missiles") g.ai_missiles = on;
   else if (id == "tbc.quick_attacks") g.quick_attacks = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.spell_pause_ms") g.spell_pause_ms = static_cast<uint32_t>(std::clamp(v, 0, kSettleMaxMs));
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
@@ -7442,7 +7555,7 @@ void RegisterLiveTbc() {
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
-                         "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms"})
+                         "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms", "tbc.ai_missiles"})
     RegisterLive(id, &LiveTbc);
   for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
   // menus of their own: made at the start, on or off, when the options panel is there to switch them
@@ -7509,6 +7622,7 @@ bool InstallTbc(const IniMap& ini) {
   g.moves_only = IniBool(ini, "tbc.bar_moves_only", false);
   g.turn_lock = IniBool(ini, "tbc.turn_lock", true);
   g.attack_ends_turn = IniBool(ini, "tbc.attack_ends_turn", true);
+  g.ai_missiles = IniBool(ini, "tbc.ai_missiles", true);
   g.quick_attacks = IniBool(ini, "tbc.quick_attacks", true);
   g.spell_pause_ms = static_cast<uint32_t>(std::clamp(IniInt(ini, "tbc.spell_pause_ms", 2000), 0, kSettleMaxMs));
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
@@ -7554,7 +7668,8 @@ bool InstallTbc(const IniMap& ini) {
     auto env = [](const char* name, bool* to) {
       if (const std::string v = plat::EnvVar(name); !v.empty()) *to = v[0] == '1';
     };
-    env("PSTF_TBC_AUTOPARTY", &g.auto_party);
+    env("PSTF_TBC_AUTOPARTY", &g.auto_party);  // 1: they just attack the nearest (tests), 2: as auto_party=1
+    if (const std::string v = plat::EnvVar("PSTF_TBC_AUTOPARTY"); !v.empty()) g.smart_party = v[0] != '1', g.auto_party = v[0] == '1' || v[0] == '2';
     env("PSTF_TEST_TICK", &g.test_tick);
     env("PSTF_TBC_NOFIGHT", &g.no_fight);
   }
@@ -7815,6 +7930,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_AttackSpots", &LuaAttackSpots);
   dev::AddLuaFunction("PSTF_AttackEndsTurn", &LuaAttackEndsTurn);
+  dev::AddLuaFunction("PSTF_AiMissiles", &LuaAiMissiles);
   dev::AddLuaFunction("PSTF_QuickAttacks", &LuaQuickAttacks);
   dev::AddLuaFunction("PSTF_TurnVoice", &LuaTurnVoice);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);

@@ -13,6 +13,7 @@ function pstfTestTick()
 	f = f + 1
 	if f == 3 then
 		tno = PSTF_PartyId(0)
+		PSTF_SharedTurns(0)  -- one at a time, or the orders go to the next of his group while his spell runs
 		for _, l in ipairs({'LEVEL', 'LEVEL2', 'LEVEL3'}) do C:Eval('ChangeStat(Myself,' .. l .. ',20,SET)', 0) end
 	elseif f == 14 then
 		PSTF_SetHp(foe, 3000, 3000)

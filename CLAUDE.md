@@ -166,7 +166,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   two windows `$env:PSTF_MP_LINUX='1'` before `tools\mp\test_*.ps1`,
   `tests/linux/game_voice.sh GAME HOME [0]` (0 = the toggle check), `tools/linux/{deploy,launch,package}.sh`, clips `tools/linux/make_clips.py`. From Git Bash pipe `wsl .. | cat`, else its
   output lands out of order; the game under WSL needs `GALLIUM_DRIVER=d3d12`. Engine fact: Mesa reads GL_FRONT back black (`plat::kGlShownBuffer`).
-  The Linux game's own multiplayer crashes (an endless loop, a 4-byte copy into 2) are repaired in `src/engine/engine_fixes.cpp`, log `mp: the Linux game's own faults: ..`. There too, for
+  The Linux game's own crashes (an endless loop: joining a game, Bandages on the inventory screen; a 4-byte copy into 2) are repaired in `src/engine/engine_fixes.cpp`, always, log `engine: the Linux game's own faults: ..`. There too, for
   both games: a new body's unset number of action sounds (crash Torment+450B94 after a Customize), test `tests\ingame\action_sounds.lua` (run line in its header;
   prefix `pstfSoundsOff = true` = the crash), probe `PSTF_ActionSounds([on[, id, count, frame]])` -> on, caught.
   Engine fact: the Linux `DrawFlush` with nothing queued spoils the shader of the next plain fill (white squares), so flush through `EngineFlushBatch`;
@@ -339,7 +339,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   drawn frames, so they grow faster than `PSTF_SmoothTicks`),
   callable from the in-game console (Ctrl+Space, needs `Cheats` or `Debug Mode` in Baldur.lua) or from a
   temporary `<game>\luaAuto.cfg` (runs at boot, before LoadOptions). Every call logs `lua: NAME -> value`.
-  Details, engine facts and open questions for turn-based combat: `docs/TBC_RESEARCH.md`.
+  Details, engine facts and open questions for turn-based combat: `docs/TBC_RESEARCH.md`. The party that plays itself: `docs/PARTY_AI.md`.
 - Test-driver probes (env `PSTF_TEST_TICK=1`: Lua `pstfTestTick()` runs after the round-clock shift on the
   iterations that advance the world â€” with `[smooth] interpolation=1` the extra draw-only iterations are
   skipped, so frame counts in tests stay calibrated to the tick rate):
@@ -1163,14 +1163,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (must stay 0); probe `PSTF_MusicSources()` -> music's source:buffer, state, at the ear | our list of placed sounds. Test:
   `tests\ingame\sound_volume.lua` (run line in its header); unit "ui sounds", "sound space: a sound with no place starts dry".
 - Music under voices (`[sound] duck`, percent lowered, default 60, 0 = off, live; pure `src/modules/sound/duck_logic.h`, module `duck.cpp`, adapter
-  `engine::ListVoices`/`StreamingSources`/`SourceGain` in `engine/sound_play.cpp`; no hook, no new address): a voice on NARRATIO (0) or the dialogue
-  channel (7) in the mixer's list lowers the music and background sounds by `duck` % (down 300 ms, held 600 ms after the last line, back up 1.2 s).
+  `engine::ListVoices`/`StreamingSources`/`SourceGain` in `engine/sound_play.cpp`; no hook, no new address): a voice on NARRATIO (0) or, while a dialogue
+  is on screen, the dialogue channel (7) in the mixer's list lowers the music and background sounds by `duck` % (down 300 ms, held 600 ms after the last line, back up 1.2 s).
+  Engine fact: out of dialogues channel 7 also carries other creatures' cries, battle calls and answers and the critical miss sound; party members'
+  own are on portrait slot + 8 (`LowersMusic`).
   Background sounds = voices on the SNDCHANN.2DA rows named AMB.. (read at run time) whose CSound still owns them (CVoice +0x08, the area's ambients;
   fire-and-forget voices keep no CSound); music = every OpenAL source 1..1024 that streams (the mixer's sounds have one buffer each). Each source's
   AL_GAIN is scaled; a gain other than the one we wrote = the engine's new volume (slider, music fade); the engine's is put back at the end. The rain
   multiplies its own volume by `sound::AmbientDuck()`. Probe `PSTF_Duck([percent])` -> percent, level, voices, background sounds lowered, music
   sources lowered, background channels, times lowered, first music source's gain now, its engine gain. Log `sound: duck: ..`. Unit `test_duck.cpp`;
-  in game `tests\ingame\sound_duck.lua` (run line in its header; `PSTF_Duck(0)` = the toggle check). Not yet run in game (written 2026-12-27 in a cloud session).
+  in game `tests\ingame\sound_duck.lua` (run line in its header; `PSTF_Duck(0)` = the toggle check).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1310,6 +1312,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Several knives in one turn: `tests\ingame\ice_knife_multi.lua` (same env, `-Until 'ice_knife_multi: ok|TEST FAIL'`). Engine fact: only a
   hotbar cast (ReadySpell) sets the multi-fire spell number; after a scripted cast it is leftover memory, so `spell_suite -Only SPWI207` may
   throw 1 knife instead of 5 (hp -5 for -35): do not commit that row.
+- Enemies throw every missile (`[tbc] ai_missiles`, live; pure `missile_volley.h`, `VolleyTick` in tbc_module.cpp, `engine::ThrowMissile`): Ice Knife,
+  Force Missiles, Elemental Strike. Engine fact: the cast throws one and adds the others to the caster's count (`kOffSpriteMultiLeft`), which only a click
+  of the player's reads; `MultiFireSpell` refuses anyone without a party portrait. Turn-based fights only. Log `tbc: X: missile N at Y, M left`. Probe
+  `PSTF_AiMissiles([on])` -> on, casts with more to throw, thrown, lost, last target. Test: `tests\ingame\ai_missiles.lua` (run line in its header; count
+  throws, not objects: a knife that hits is gone at once, one that misses stays).
 - Swarms (`[tbc] swarm`, `swarm_max`, `swarm_hp`; rules `src/modules/tbc/swarm.h`, grouping `Director::FormSwarm`): weak hostile neighbours of one kind
   in the turn order act at once; everybody keeps the initiative it rolled, anyone between two rats splits them. Kind = shown name, given once as a
   creature joins (combat.log `SWARM  X: swarms | has spells | too many HP beside the party | worth too much XP`, then `N act together: ..`): a test that
@@ -1401,11 +1408,26 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Turn lines (`SelectForTurn`): the engine counts each as a click (+0x49AE), over 8 = the annoyed lines, so a turn starts that count again. Test of both:
   `tests\ingame\tbc_quick_attacks.lua` (run line in its header; its first half = the old way). Probes `PSTF_QuickAttacks([on])` -> on, skips, ticks;
   `PSTF_TurnVoice(id[, calm])` -> count, calm (0 = the A/B).
-- The player's attack over = the turn over (`[tbc] attack_ends_turn`, live, on; pure `AttackOver` in turn_control.h: a swing came, nothing in progress
-  for 8 ticks, no walk; never after a spell, item or move, never for the AI), but only when walking off would provoke an attack of opportunity
-  (`WouldPunishWalk`, decided once a turn by `AttackEnd`); else the turn stays open. combat.log `END .. its attack is over`, `FREE`. Probe
+- The player's action over = the turn over (`[tbc] attack_ends_turn`, live, on; pure `AttackOver` (a swing came) and `ActionOver` (spell, item, Block)
+  in turn_control.h: nothing in progress for 8 ticks, no walk, not aiming; never after Run or Withdraw, never for the AI), but only when walking off
+  would provoke an attack of opportunity (`WouldPunishWalk`, decided once a turn by `AttackEnd`); else the turn stays open. combat.log
+  `END .. its attack|spell|item use|block is over`, `FREE`. Probe
   `PSTF_AttackEndsTurn([on])` -> on, turns ended, turns left open. Tests: `tests\ingame\tbc_attack_ends.lua` (run line in its header; its part 2 = the
-  toggle check), `tbc_attack_ends_free.lua` (kills the only foe near: the turn stays his). A test that needs feet after an attack switches it off.
+  toggle check), `tbc_attack_ends_free.lua` (kills the only foe near: the turn stays his), `tbc_action_ends.lua` (Bandages, a spell, Block, option off,
+  no foe near). A test that needs the turn after an attack, a spell or an item switches it off.
+- Items on an ally in turn-based fights: UseItem walks up first, and an item used on the walk's last tick was gone before the economy saw the
+  action, so it was free. `HookUseItem`/`HookUseItemPoint` (engine/combat.cpp) note who really used one, `Economy::SawItem` takes the action (log
+  `tbc: X used an item at the end of its walk`). Test: `tests\ingame\tbc_item_use.lua` (run line in its header; prefix `pstfItemUseLook = true` = report
+  all faults, for the A/B with an old DLL).
+- Short pictures in turn-based fights (`IsMomentPicture`, `MomentBook` in round_rules.h): a spell's or item's picture (op 369..373, attached kind
+  0xFF) or colour glow that lasts less than a round runs on world time, not on its owner's round clock, else it loops until the owner's next turn
+  (Bone Charm). What has one: `python -I tools/short_fx.py [REGEX] [--glows]`. Log `combat: X: attached picture, N ticks: world time|round clock`.
+- Wait instead of rest (`[menu] wait_instead`, live, on; pure rules and menu `src/modules/menu/wait_menu.h`, `wait.cpp`, adapter `engine/rest.*`):
+  `CInfGame::CanRestParty` is watched for a refusal (its strref); a frame later PSTF_WAIT takes the place of the game's message
+  (WORLD_BOTTOM_MESSAGE or POPUP_INFO) with the same words and 1 to 4 hours (4500 ticks each, `CTimerWorld::AddCurrentTime`, what the script action
+  AdvanceTime calls). Not in a fight (area battle counter > 0), dialogue or cutscene, not for an inn's room, not when the host allows no resting. Engine
+  fact: regeneration catches up on the time that passed. Probe `PSTF_Wait([hours])` -> passed, offers, waits; log `menu: rest refused ..`, `menu: wait N
+  hour(s): ..`. Unit `test_wait_menu.cpp`; in game `tests\ingame\wait_rest.lua` (run line in its header; its option-off step = the toggle check).
 - Attack die (`[tbc] dice_panel`, default 1; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
   palette): spins while the active creature (swings left, at its target, no path) or an AoO reactor swings, stops on the
   engine's roll (settle <= 240 ms, never later), "[d20] + mod = total" + verdict; light brown, gold crit, red nat 1. Panel

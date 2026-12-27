@@ -17,4 +17,6 @@ void InstallLevelIcon(const IniMap& ini);
 // [menu] save_search: a search box and a sort switch on the Load and Save screens (modules/menu/save_search.h).
 // After the party module: its extra portraits are rows of the list this rewrites.
 void InstallSaveSearch(const IniMap& ini);
+// [menu] wait_instead: hours to wait when the game refuses a rest (modules/menu/wait_menu.h, wait.cpp).
+void InstallWait(const IniMap& ini);
 }  // namespace pstf::menu

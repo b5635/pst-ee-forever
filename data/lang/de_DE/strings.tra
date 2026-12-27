@@ -448,6 +448,12 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @menu.save_sort_game = ~Wie im Spiel~
 @menu.save_sort_name = ~A bis Z~
 @menu.save_sort_new = ~Neueste zuerst~
+@menu.wait_ask = ~Ihr könnt stattdessen hier warten.~
+@menu.wait_hour = ~1 Stunde~
+@menu.wait_hours = ~{0} Stunden~
+@menu.waited_hour = ~Ihr habt 1 Stunde gewartet.~
+@menu.waited_hours = ~Ihr habt {0} Stunden gewartet.~
+@menu.wait_refused = ~Ihr könnt jetzt nicht warten.~
 @menu.not_loaded = ~PST Forever: seine Menüs wurden nicht geladen (hat eine andere Mod die Menüdatei beschädigt?). Siehe pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1143,6 +1149,12 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 @opt.menu.save_search.details = ~- Tippe mehrere Wörter, und nur die Spielstände, die alle enthalten, bleiben stehen.
 - Jeder Bildschirm merkt sich seine letzte Suche und Reihenfolge, auch nachdem du das Spiel beendet hast.
 - Der Platz für einen neuen Spielstand bleibt auf dem Bildschirm Speichern immer da.~
+@opt.menu.wait_instead.title = ~Warten, wenn ihr nicht rasten könnt~
+@opt.menu.wait_instead.blurb = ~Ist es zum Rasten zu gefährlich oder ist es nicht erlaubt, sagt dir das Spiel weiterhin, warum. Jetzt kannst du dort auch 1 bis 4 Stunden warten.~
+@opt.menu.wait_instead.details = ~- Die Zeit vergeht, aber niemand rastet. Zauber kommen nicht zurück, und niemand heilt, außer er regeneriert, wie der Namenlose.
+- Zauber und Effekte, die in dieser Zeit ablaufen, sind weg.
+- Während eines Kampfes kannst du nicht warten.
+- Im Mehrspielermodus wird es Spielern nicht angeboten, denen der Host das Rasten nicht erlaubt hat.~
 @opt.locks.container_colors.title = ~Leere Behälter: grau und ein Hinweis „Leer“~
 @opt.locks.container_colors.blurb = ~Truhen, Regale und andere Behälter, in denen nichts mehr ist, bekommen einen dunkleren grauen Umriss, und wenn du auf einen zeigst, steht „Leer“ neben der Maus. Behälter, die noch etwas enthalten, behalten die eigene Hervorhebung des Spiels auf ihren Gegenständen, sodass du siehst, was einen Blick wert ist.~
 @opt.locks.container_colors.details = ~- Funktioniert, wenn du auf einen Behälter zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt.
@@ -1197,8 +1209,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.tbc.combat_sight.text = ~Feinde außerhalb der Sicht deiner Gruppe bleiben bis zum Ende des Kampfs sichtbar, damit du siehst, auf wen du wartest.~
 @row.tbc.sight_radius.label = ~Nebel um jeden Feind gelichtet~
 @row.tbc.sight_radius.text = ~In Pixeln. 448 ist, wie weit ein Gruppenmitglied sieht.~
-@row.tbc.attack_ends_turn.label = ~Angreifen beendet den Zug~
-@row.tbc.attack_ends_turn.text = ~Sobald dein Angriff vorbei ist, endet der Zug von selbst, wenn Weglaufen einen Gelegenheitsangriff auslösen würde. Kann dich dafür kein Feind treffen, etwa weil du gerade den einzigen in der Nähe getötet hast, behältst du deine Bewegung und beendest den Zug selbst. Aus: Das gilt immer. Zauber, Gegenstände und Manöver wie Abwehr beenden ihn nie.~
+@row.tbc.attack_ends_turn.label = ~Handeln beendet den Zug~
+@row.tbc.attack_ends_turn.text = ~Sobald dein Angriff, Zauber, deine Fähigkeit oder dein Gegenstand vorbei ist, endet der Zug von selbst, wenn Weglaufen einen Gelegenheitsangriff auslösen würde. Kann dich dafür kein Feind treffen, etwa weil du gerade den einzigen in der Nähe getötet hast, behältst du deine Bewegung und beendest den Zug selbst. Aus: Das gilt immer. Rennen und Rückzug beenden ihn nie.~
 @row.tbc.quick_attacks.label = ~Angriffe beginnen sofort~
 @row.tbc.quick_attacks.text = ~In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger. Im Rundenkampf ist das nur Wartezeit, also schlägt jeder zu, sobald er in Reichweite ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich. Echtzeitkämpfe ändern sich nicht.~
 @row.tbc.select_voice.label = ~Sprachzeile zu Zugbeginn~
@@ -1235,6 +1247,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.tbc.nudge_sees.text = ~Ein Feind, dessen Skript nichts tut, wird auf das nächste Gruppenmitglied geschickt, das er wirklich sieht, also schützt Unsichtbarkeit weiterhin.~
 @row.tbc.ice_knife.label = ~Verfehlte Eismesser liegen eine Runde lang~
 @row.tbc.ice_knife.text = ~Ein Eismesser, das verfehlt, bleibt 5 Sekunden am Boden liegen, im Rundenkampf bis zum nächsten Zug des Zaubernden. Wer in die Nähe kommt, löst es aus, auch deine Seite. Aus nutzt die Zeit des Spiels, 3 Sekunden je Stufe des Zaubernden.~
+@row.tbc.ai_missiles.label = ~Feinde werfen alle Geschosse~
+@row.tbc.ai_missiles.text = ~Eismesser, Kraftgeschoß und Elementarschlag haben auf höheren Stufen mehr Geschosse, aber im Originalspiel werfen Feinde immer nur das erste. Ist das an, werfen sie in ihrem Zug alle, also treffen Zauberer wie Hezobol härter. Nur in Rundenkämpfen.~
 @row.tbc.handback_attack.label = ~Feinde kämpfen in Echtzeit weiter~
 @row.tbc.handback_attack.text = ~Wenn du mitten im Kampf zu Echtzeit wechselst, greifen Feinde ohne Aufgabe das nächste Gruppenmitglied an, das sie sehen, statt nur herumzustehen.~
 @row.tbc.inventory_items.label = ~Tränke aus dem Inventar kosten die Aktion~
@@ -1248,7 +1262,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.tbc.stalemate_rounds.label = ~Festgefahrene Kämpfe beenden nach~
 @row.tbc.stalemate_rounds.text = ~Runden, in denen niemand geht, zuschlägt, zaubert oder verletzt wird, bevor ein Kampf von selbst endet (ein Feind hinter einer Wand). 0 = nie.~
 @row.tbc.auto_party.label = ~Gruppe spielt von selbst~
-@row.tbc.auto_party.text = ~Nicht fürs normale Spielen. Deine Gruppe greift in ihren eigenen Zügen den nächsten Feind an. Es dient dazu, Kämpfe unbeaufsichtigt zu testen.~
+@row.tbc.auto_party.text = ~In rundenbasierten Kämpfen spielt deine Gruppe ihre Züge selbst und versucht, gut zu spielen: Sie wählt Ziele, zaubert, heilt, bringt Feinde zu Fall und nutzt die Schnellplätze. Du schaust nur zu. Du kannst es jederzeit abschalten.~
 @row.hires.cache_mb.label = ~Speicher für HD-Grafik (0 = Automatisch)~
 @row.hires.cache_mb.text = ~Wie viel Speicher HD-Kreaturen und -Effekte nutzen dürfen, in MB. Lass es auf 0, und die Mod wählt bei jedem Start des Spiels eine Größe aus deinem freien RAM und Grafikspeicher. Eine eingetippte Zahl wird so verwendet. Eine zu große Zahl auf einem PC mit 16 GB oder integrierter Grafik kann das Spiel von selbst schließen lassen.~
 @row.hires.preload_area.label = ~Gebiet vorladen~
@@ -1458,7 +1472,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.mode_key = ~Virtueller Tastencode der Taste, die zwischen rundenbasiert und Echtzeit umschaltet (0x24 = Pos1, 0 = keine Taste).~
 @ini.tbc.realtime_hit_chance = ~Die Trefferchance („NN%“) am Mauszeiger über einem Feind auch außerhalb rundenbasierter Kämpfe, für das erste ausgewählte Gruppenmitglied.~
 @ini.tbc.start_radius = ~Distanzeinheiten der Engine (Pixel auf der isometrischen Ellipse dx^2 + 16*dy^2/9 <= r^2, wie bei der eigenen „Feinde in der Nähe“-Prüfung der Engine): ein Feind so nah an der Gruppe beginnt einen Kampf; Kreaturen so nah schließen sich an; ein Feind weiter als leave_radius von jedem Gruppenmitglied hat den Kampf verlassen.~
-@ini.tbc.auto_party = ~Gruppen-KI: Gruppenmitglieder greifen in ihrem Zug den nächsten Feind an (auch Umgebungsvariable PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.auto_party = ~Gruppen-KI: Die Gruppe spielt ihre Züge mit Plan, siehe docs/PARTY_AI.md (auch Umgebungsvariable PSTF_TBC_AUTOPARTY=2; 1 = greift nur den nächsten Feind an, für Tests).~
 @ini.tbc.move_feet = ~Bewegung pro Zug in Fuß (1 Fuß = 16 px quer, 12 px hoch/runter: eine Zelle der Suchkarte).~
 @ini.tbc.hud = ~Oberfläche im Stil von BG3: Initiativeleiste mit Bestiariumsbildern (rot gefüllt nach Schaden), Leiste für Aktion und Bewegung, Bewegungslinie (nur Gruppe), Schnellleiste mit jeder Waffe/jedem Zauber/Gegenstand/jeder Fähigkeit, Infokarte (Name, TP, Trefferchance).~
 @ini.tbc.hover_card = ~Die Karte oben für den, auf den du zeigst (Name, Stufe, Gesundheitsleiste, Zustände): 2 = immer, 1 = nur im Kampf, 0 = nie. Die Trefferchance am Mauszeiger hat einen eigenen Schalter (realtime_hit_chance).~
@@ -1491,7 +1505,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.path_glow = ~Die Bewegungslinie wird mit entlanglaufendem Licht auf den Boden gezeichnet. 0 = einfache Linien über allem.~
 @ini.tbc.combat_sight = ~Sichtlinie zu allen im Kampf: Kämpfende außerhalb der Sicht der Gruppe werden gezeigt (der Nebel lichtet sich um sie), bis der Kampf endet.~
 @ini.tbc.sight_radius = ~Pixel Nebel, die um jeden Feind im Kampf gelichtet werden (die eigene Sicht eines Gruppenmitglieds ist 14 x 32 = 448); Feinde werden außerdem überall gezeichnet, wo sie stehen, wie Hellsehen sie zeigt.~
-@ini.tbc.attack_ends_turn = ~Dein Zug endet von selbst, sobald dein Angriff vorbei ist, wenn Weglaufen einen Gelegenheitsangriff auslösen würde (opportunity_attacks). Kann dich kein Feind dafür treffen, behältst du die übrige Bewegung. 0 = du behältst sie immer und beendest den Zug selbst.~
+@ini.tbc.attack_ends_turn = ~Dein Zug endet von selbst, sobald dein Angriff, Zauber, deine Fähigkeit oder dein Gegenstand vorbei ist, wenn Weglaufen einen Gelegenheitsangriff auslösen würde (opportunity_attacks). Kann dich kein Feind dafür treffen, behältst du die übrige Bewegung. 0 = du behältst sie immer und beendest den Zug selbst.~
 @ini.tbc.quick_attacks = ~Angriffe beginnen im Rundenkampf sofort. In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger, im Rundenkampf legt schon die Initiative fest, wer zuerst dran ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich. 0 = die Wartezeit des Spiels.~
 @ini.tbc.select_voice = ~Der Zug eines Gruppenmitglieds spielt seine Auswahl-Sprachzeile (wie ein Klick auf das Porträt).~
 @ini.tbc.no_bored = ~Keine Langeweile-Sprüche, solange ein Kampf läuft.~
@@ -1514,6 +1528,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.confusion_turns = ~Eine verwirrte Kreatur handelt nach dem Verwirrungswurf des Spiels, einmal je Zug: Sie steht herum, greift an, wer in der Nähe ist, oder läuft davon. Niemand befehligt sie, also kannst du einem verwirrten Gruppenmitglied keine Befehle geben. 0 = Der Wurf behält seinen Takt von 5 Sekunden, viele Züge vergehen also ohne Ereignis, und du steuerst verwirrte Mitglieder weiterhin.~
 @ini.tbc.ice_knife = ~Ein Eismesser, das verfehlt, liegt 5 Sekunden am Boden, im Rundenkampf eine Runde lang (es schmilzt, wenn der nächste Zug des Zaubernden beginnt). Wer ihm in dieser Zeit nahe kommt, löst es aus, Freund oder Feind. 0 = die Zeit des Spiels, 3 Sekunden je Stufe des Zaubernden, und im Rundenkampf tut das Messer außerhalb des Zugs des Zaubernden nichts.~
 @ini.tbc.handback_attack = ~Wechsel zu Echtzeit mitten im Kampf: jedem Feind, der gerade nichts zu tun hat, wird befohlen, das nächste Gruppenmitglied anzugreifen, das er sieht, damit der Kampf weitergeht. 0 = sie stehen, bis ihre eigenen Skripte etwas wählen.~
+@ini.tbc.ai_missiles = ~Eismesser, Kraftgeschoß und Elementarschlag haben auf höheren Stufen mehr Geschosse, und du zielst jedes mit einem Klick. Ein Feind klickt nie, also lässt ihn das Spiel nur das erste werfen. Ist das an, werfen Feinde im Rundenkampf in ihrem Zug alle. 0 = nur das erste, wie im Spiel.~
 @ini.tbc.inventory_items = ~Einen Trank auf dem Inventarbildschirm in einem rundenbasierten Kampf zu trinken ist die Aktion des Zugs, und nur die Figur, die am Zug ist, kann es tun. 0 = Tränke aus dem Inventar sind frei, wie früher.~
 @ini.tbc.start_sees = ~Ein Feind beginnt einen Kampf oder schließt sich ihm an nur, wenn ein Gruppenmitglied ihn sieht (Wände und geschlossene Türen blockieren die Sicht) oder er schon gegen die Gruppe kämpft. 0 = allein nach Entfernung (Wachen hinter einer geschlossenen Tür beginnen einen Kampf).~
 @ini.tbc.cutscene_handback = ~Zwischensequenzmodus im Kampf: wenn eine Zwischensequenz beginnt, endet ein laufender Kampf sofort (die Zwischensequenz bewegt die Kreaturen), und bis sie vorbei ist, beginnt kein Kampf. 0 = Kämpfe ignorieren den Zwischensequenzmodus.~
@@ -1631,6 +1646,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.menu.bio_picture = ~Bild zur Biografie: öffne die Biografie einer Figur auf dem Charakterbildschirm, und ihr Bild aus dem Bestiarium (das, das das Bestiarium des Tagebuchs zeigt) steht in einem gerahmten Schild neben dem Text. 0 = nur das Fenster, wie im Spiel.~
 @ini.menu.level_up_corner = ~Stufenaufstieg-Symbol auf dem Porträt: das kleine Symbol, das zeigt, dass eine Figur eine Stufe aufsteigen kann, sitzt in der oberen rechten Ecke des Porträts, wo man es leichter sieht. 0 = im Lebensbalken, wie im Spiel.~
 @ini.menu.save_search = ~Suchen und Sortieren auf den Bildschirmen Laden und Speichern: ein Feld über der Liste findet Spielstände beim Tippen nach dem Namen des Spielstands oder seinem Gebiet (groß oder klein geschrieben), und ein Schalter daneben zeigt sie in der Reihenfolge des Spiels, von A bis Z oder die neuesten zuerst. Beide Bildschirme merken sich ihre letzte Suche und Reihenfolge. 0 = die Liste des Spiels, wie sie ist.~
+@ini.menu.wait_instead = ~Warten statt rasten: Lässt dich das Spiel nicht rasten (zu gefährlich oder hier nicht erlaubt), sagt es weiterhin, warum, und du kannst stattdessen 1 bis 4 Stunden warten. Die Zeit vergeht, aber niemand rastet: keine neuen Zauber und keine Heilung außer Regeneration. Nicht im Kampf. 0 = nur die Meldung.~
 @ini.menu.ingame_options = ~Eine Schaltfläche Planescape: Torment Forever im Optionsmenü des Spiels (in einer Partie) und in der Optionsliste des Hauptmenüs. Sie öffnet ein Fenster, in dem du die Funktionen dieser Mod umschalten und ihre Zahlen ändern kannst, ohne das Spiel zu verlassen. Die meisten Änderungen wirken sofort; die mit * markierten beim nächsten Start des Spiels. 0 = keine Schaltfläche.~
 @ini.menu.start_choice = ~Die Startauswahl: Beim ersten Start des Spiels mit Planescape: Torment Forever fragt ein kleines Fenster, bevor das Spiel öffnet, wie du spielen möchtest (Original mit verbesserter Grafik oder Empfohlen) und ob du die größere Gruppe willst. Sobald du wählst oder es schließt, schaltet es dies aus. 1 = beim nächsten Start wieder fragen. Wenn eine ältere pst_forever.ini aktualisiert wird, bekommt sie 0, sodass Spieler, die die Mod schon hatten, es nie sehen.~
 @ini.text.world_size = ~Die Texte über der Welt (ein Klick auf einen „?“-Infopunkt, die anderen schwebenden Welttexte: DisplayText-Meldungen der Skripte, der Pausenhinweis, der schwebende Kampftext) behalten die eigene Welttextgröße der Engine, die bei jeder Stellung des Schriftgrößen-Reglers des Spiels kleiner ist als Dialoge, Tagebuch und Menüs: der Regler skaliert beide, aber der Welttext nutzt Größe 10 und die Oberfläche 14, also passen sie nie zusammen. 1 = sie in der Größe der Oberflächentexte zeichnen, damit ein Regler für alles passt. 0 = aus: der Welttext behält die Größe, die ihm die eigenen Schrifteinstellungen des Spiels geben.~

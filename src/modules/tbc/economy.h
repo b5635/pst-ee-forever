@@ -287,6 +287,10 @@ constexpr InvUse InventoryUse(bool on, bool fight, bool user_in_fight, bool user
   return action_used ? InvUse::NoAction : InvUse::Spend;
 }
 
+inline bool IsUseItemAction(uint16_t id) { return id == 34 || id == 97; }  // UseItem, UseItemPoint
+// Economy::act_action of a block (maneuvers.h): no engine action stands for it.
+inline constexpr uint16_t kBlockAction = 0xFFFE;
+
 struct EconomyStep {
   Stop stop = Stop::None;  // caller: ClearAI(0) + DropPath, tell the player why
   bool hold_walk = false;  // caller: skip AIUpdateWalk for this creature this frame
@@ -399,11 +403,16 @@ struct Economy {
     act_action = 34;  // UseItem
     did_something = true;
   }
-  bool SawCast() {
+  bool SawCast() { return SawDone(191); }  // SpellNoDec: a cast
+  // The engine used an item for it (UseItem said done) while its walk up to the target still had a path left: Feed took
+  // that for walking and the item was free (Bandages on an ally a step away). -> true when this took the action.
+  bool SawItem() { return SawDone(34); }
+  bool SawDone(uint16_t action) {
     if (action_used) return false;
     action_used = true;
-    act_action = 191;  // SpellNoDec: a cast
+    act_action = action;
     did_something = true;
+    since_act = 0;
     return true;
   }
 

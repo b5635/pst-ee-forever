@@ -453,6 +453,12 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @menu.save_sort_game = ~Game's order~
 @menu.save_sort_name = ~A to Z~
 @menu.save_sort_new = ~Newest first~
+@menu.wait_ask = ~You can wait here instead.~
+@menu.wait_hour = ~1 hour~
+@menu.wait_hours = ~{0} hours~
+@menu.waited_hour = ~You waited 1 hour.~
+@menu.waited_hours = ~You waited {0} hours.~
+@menu.wait_refused = ~You can't wait now.~
 @menu.not_loaded = ~PST Forever: its menus did not load (another mod left the menu file broken?). See pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1149,6 +1155,12 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 @opt.menu.save_search.details = ~- Type several words and only the saves that have all of them show.
 - Each screen remembers its last search and order, also after you quit the game.
 - The slot for a new save always stays on the Save screen.~
+@opt.menu.wait_instead.title = ~Wait when you can't rest~
+@opt.menu.wait_instead.blurb = ~When it's too dangerous to rest, or resting isn't allowed, the game still tells you why. Now you can also wait there for 1 to 4 hours.~
+@opt.menu.wait_instead.details = ~- Time passes, but nobody rests. You get no spells back, and nobody heals unless they regenerate, like the Nameless One does.
+- Spells and effects that run out in that time are gone.
+- You can't wait during a fight.
+- In multiplayer it's not offered to players the host hasn't allowed to rest.~
 @opt.locks.container_colors.title = ~Empty containers: grey and an 'Empty' hint~
 @opt.locks.container_colors.blurb = ~Chests, shelves and other containers with nothing left in them get a darker grey outline, and pointing at one says so with 'Empty' next to the mouse. Ones that still hold something keep the game's own highlight tint on their items, so you can see what's worth a look.~
 @opt.locks.container_colors.details = ~- Works when you point at a container, hold Tab or use the Reveal details button.
@@ -1203,8 +1215,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.combat_sight.text = ~Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for.~
 @row.tbc.sight_radius.label = ~Fog lifted round each foe~
 @row.tbc.sight_radius.text = ~In pixels. 448 is how far a party member sees.~
-@row.tbc.attack_ends_turn.label = ~Attacking ends the turn~
-@row.tbc.attack_ends_turn.text = ~Once your attack is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself. Turn it off to always do that. Spells, items and moves like Block never end it.~
+@row.tbc.attack_ends_turn.label = ~Acting ends the turn~
+@row.tbc.attack_ends_turn.text = ~Once your attack, spell, ability or item is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself. Turn it off to always do that. Run and Withdraw never end it.~
 @row.tbc.quick_attacks.label = ~Attacks start at once~
 @row.tbc.quick_attacks.text = ~In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change.~
 @row.tbc.select_voice.label = ~Voice line at turn start~
@@ -1241,6 +1253,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.nudge_sees.text = ~A foe whose script does nothing is sent at the nearest party member it can actually see, so invisibility still protects you.~
 @row.tbc.ice_knife.label = ~Missed Ice Knives lie for one round~
 @row.tbc.ice_knife.text = ~An Ice Knife that misses stays on the ground for 5 seconds, or until its caster's next turn in a turn-based fight. Anyone who comes near sets it off, your side too. Off uses the game's own time, 3 seconds per caster level.~
+@row.tbc.ai_missiles.label = ~Foes throw all their missiles~
+@row.tbc.ai_missiles.text = ~Ice Knife, Force Missiles and Elemental Strike have more missiles at higher levels, but in the original game foes only ever throw the first one. With this on they throw them all on their turn, so casters like Hezobol hit harder. Turn-based fights only.~
 @row.tbc.handback_attack.label = ~Foes keep fighting in real time~
 @row.tbc.handback_attack.text = ~When you switch to real time mid-fight, foes with nothing to do attack the nearest party member they can see, so they don't just stand there.~
 @row.tbc.inventory_items.label = ~Inventory potions use your action~
@@ -1254,7 +1268,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.stalemate_rounds.label = ~End stuck fights after~
 @row.tbc.stalemate_rounds.text = ~Rounds in which nobody walks, swings, casts or gets hurt before a fight ends on its own (a foe behind a wall). 0 = never.~
 @row.tbc.auto_party.label = ~Party plays itself~
-@row.tbc.auto_party.text = ~Not for normal play. Your party attacks the nearest enemy on their own turns. It's for testing fights unattended.~
+@row.tbc.auto_party.text = ~In turn-based fights your party plays its own turns and tries to play them well. It picks targets, casts, heals, trips and uses the quick slots. You just watch. You can turn it off at any time.~
 @row.hires.cache_mb.label = ~Memory for HD art (0 = Auto)~
 @row.hires.cache_mb.text = ~How much memory HD creatures and effects can use, in MB. Leave it at 0 and the mod picks a size from your free RAM and graphics memory each time the game starts. A number you type is used as is. Too big a number on a 16 GB PC or one with integrated graphics can make the game close by itself.~
 @row.hires.preload_area.label = ~Preload the area~
@@ -1464,7 +1478,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.mode_key = ~Virtual-key code of the key that switches between turn-based and real time (0x24 = Home, 0 = no key).~
 @ini.tbc.realtime_hit_chance = ~The chance to hit ("NN%") next to the cursor over a foe out of turn-based fights too, for the first selected party member.~
 @ini.tbc.start_radius = ~Engine distance units (pixels on the isometric ellipse dx^2 + 16*dy^2/9 <= r^2, as the engine's own "enemies nearby" check): a hostile this close to the party starts a fight; creatures this close join; a hostile farther than leave_radius from every party member has left the fight.~
-@ini.tbc.auto_party = ~Party AI: party members attack the nearest enemy on their turn (env PSTF_TBC_AUTOPARTY=1 too).~
+@ini.tbc.auto_party = ~Party AI: the party plays its own turns with a plan, see docs/PARTY_AI.md (env PSTF_TBC_AUTOPARTY=2 too; 1 = only attacks the nearest enemy, for tests).~
 @ini.tbc.move_feet = ~Movement per turn in feet (1 ft = 16 px across, 12 px up/down: one search-map cell).~
 @ini.tbc.hud = ~BG3-style HUD: initiative bar with bestiary pictures (red fills them with damage), action + movement panel, movement line (party only), hotbar with every weapon/spell/item/ability, hover card (name, HP, hit chance).~
 @ini.tbc.hover_card = ~The card at the top for whoever you point at (name, level, health bar, conditions): 2 = always, 1 = only in fights, 0 = never. The hit chance by the cursor has its own switch (realtime_hit_chance).~
@@ -1497,7 +1511,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.path_glow = ~The movement line is drawn on the floor with light running along it. 0 = plain lines on top of everything.~
 @ini.tbc.combat_sight = ~Line of sight to everyone in the fight: combatants out of the party's view are shown (fog lifts around them) until the fight ends.~
 @ini.tbc.sight_radius = ~Pixels of fog lifted around each foe in the fight (a party member's own sight is 14 x 32 = 448); foes are also drawn wherever they stand, as Clairvoyance shows them.~
-@ini.tbc.attack_ends_turn = ~Your turn ends by itself once your attack is over, if walking off would provoke an attack of opportunity (opportunity_attacks). With no foe in reach to punish it you keep the movement you have left. 0 = you always keep it and end the turn yourself.~
+@ini.tbc.attack_ends_turn = ~Your turn ends by itself once your attack, spell, ability or item is over, if walking off would provoke an attack of opportunity (opportunity_attacks). With no foe in reach to punish it you keep the movement you have left. 0 = you always keep it and end the turn yourself.~
 @ini.tbc.quick_attacks = ~Attacks start at once in turn-based fights. In real time a slow weapon waits longer before each swing; with turns, initiative already says who goes first. Hit chance, damage and attacks per round stay the same. 0 = the game's own wait.~
 @ini.tbc.select_voice = ~A party member's turn plays its selection voice line (as a portrait click does).~
 @ini.tbc.no_bored = ~No bored voice lines while a fight runs.~
@@ -1520,6 +1534,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.confusion_turns = ~A confused creature acts on the game's own confusion roll, once each turn: it stands around, attacks whoever is near or wanders off. Nobody commands it, so you can't give a confused party member orders. 0 = the roll keeps its 5 second clock, so many turns pass with nothing happening, and you still control confused party members.~
 @ini.tbc.ice_knife = ~An Ice Knife that misses lies on the ground for 5 seconds, in a turn-based fight for one round (it melts when its caster's next turn starts). Whoever comes near it in that time sets it off, friend or foe. 0 = the game's own time, 3 seconds per caster level, and in a turn-based fight the knife does nothing outside its caster's turn.~
 @ini.tbc.handback_attack = ~Switching to real time in the middle of a fight: each foe that has nothing to do right then is ordered to attack the nearest party member it can see, so the fight goes on. 0 = they stand until their own scripts pick something.~
+@ini.tbc.ai_missiles = ~Ice Knife, Force Missiles and Elemental Strike have more missiles at higher levels, and you aim each one with a click. An enemy never clicks, so the game lets it throw only the first. With this on, enemies throw all of them on their turn in a turn-based fight. 0 = only the first, as in the game.~
 @ini.tbc.inventory_items = ~Drinking a potion on the inventory screen in a turn-based fight is the turn's action, and only the character whose turn it is can do it. 0 = inventory potions are free, as before.~
 @ini.tbc.start_sees = ~A hostile starts or joins a fight only if a party member sees it (walls and closed doors block sight) or it is already fighting the party. 0 = by distance alone (guards behind a closed door start a fight).~
 @ini.tbc.cutscene_handback = ~Cutscene mode in a fight: when a cutscene starts, a running fight ends at once (the cutscene moves the creatures) and no fight starts until it is over. 0 = fights ignore cutscene mode.~
@@ -1637,6 +1652,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.menu.bio_picture = ~Biography picture: open a character's Biography on the character screen and their bestiary picture (the one the journal's bestiary shows) sits beside the text in a framed plate. 0 = the window alone, as in the game.~
 @ini.menu.level_up_corner = ~Level-up icon on the portrait: the small icon you get when a character can level up sits in the top right corner of the portrait, where it's easier to spot. 0 = in the health bar, as in the game.~
 @ini.menu.save_search = ~Search and sort on the Load and Save screens: a box above the list of saves finds them by the save's name or its area as you type (capitals or not), and a switch beside it shows them in the game's order, A to Z or newest first. Both screens remember their last search and order. 0 = the game's list as it is.~
+@ini.menu.wait_instead = ~Wait instead of rest: when the game won't let you rest (too dangerous, or not allowed here) it still says why, and you can wait 1 to 4 hours instead. Time passes, but nobody rests: no new spells, and no healing except regeneration. Not in a fight. 0 = only the message.~
 @ini.menu.ingame_options = ~A Planescape: Torment Forever button on the game's options screen (in a game) and in the main menu's Options list. It opens a panel where you can switch this mod's features and change their numbers without leaving the game. Most changes apply at once; the ones marked * apply the next time you start the game. 0 = no button.~
 @ini.menu.start_choice = ~The start choice: the first time the game starts with Planescape: Torment Forever, a small window asks how you want to play (Vanilla with enhanced graphics, or Recommended) and whether you want the bigger party, before the game opens. It turns this off once you pick or close it. 1 = ask again at the next start. When an older pst_forever.ini is updated it gets 0, so players who already had the mod never see it.~
 @ini.text.world_size = ~The texts over the world (clicking a "?" info point, the other floating world texts: script DisplayText messages, the pause notice, the floating combat texts) keep the engine's own world-text size, which is smaller than the dialogues, the journal and the menus at every position of the game's Font Size slider: the slider scales both, but the world text uses size 10 while the interface uses 14, so they never match. 1 = draw them at the size the interface texts use, so one slider fits all. 0 = off: the world text keeps the size the game's own font settings give it.~

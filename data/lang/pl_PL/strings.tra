@@ -448,6 +448,12 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @menu.save_sort_game = ~Kolejność gry~
 @menu.save_sort_name = ~Od A do Z~
 @menu.save_sort_new = ~Najnowsze najpierw~
+@menu.wait_ask = ~Możecie zamiast tego poczekać.~
+@menu.wait_hour = ~1 godzina~
+@menu.wait_hours = ~{0} godz.~
+@menu.waited_hour = ~Minęła 1 godzina czekania.~
+@menu.waited_hours = ~Czas czekania: {0} godz.~
+@menu.wait_refused = ~Nie możecie teraz czekać.~
 @menu.not_loaded = ~PST Forever: jego menu się nie wczytały (inny mod uszkodził plik menu?). Zobacz pst_forever/logs/pst_forever.log~
 
 // ---- cg
@@ -1143,6 +1149,12 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 @opt.menu.save_search.details = ~- Wpisz kilka słów, a zostaną tylko zapisy, które mają je wszystkie.
 - Każdy ekran pamięta swoje ostatnie wyszukiwanie i kolejność, także po wyjściu z gry.
 - Miejsce na nowy zapis zawsze zostaje na ekranie Zapisz.~
+@opt.menu.wait_instead.title = ~Czekanie, gdy nie można odpocząć~
+@opt.menu.wait_instead.blurb = ~Gdy odpoczynek jest zbyt niebezpieczny albo niedozwolony, gra nadal mówi dlaczego. Teraz możesz też poczekać na miejscu od 1 do 4 godzin.~
+@opt.menu.wait_instead.details = ~- Czas mija, ale nikt nie odpoczywa. Czary nie wracają i nikt się nie leczy, chyba że się regeneruje, jak Bezimienny.
+- Czary i efekty, które w tym czasie wygasną, znikają.
+- Nie można czekać podczas walki.
+- W grze wieloosobowej nie dostają tej opcji gracze, którym host nie pozwolił odpoczywać.~
 @opt.locks.container_colors.title = ~Puste pojemniki: szare, z podpowiedzią „Pusto”~
 @opt.locks.container_colors.blurb = ~Skrzynie, półki i inne pojemniki, w których nic nie zostało, dostają ciemniejszy szary obrys, a gdy na jeden wskażesz, obok myszy pojawia się „Pusto”. Te, które coś jeszcze zawierają, zachowują podświetlenie przedmiotów z gry, więc widać, co warto obejrzeć.~
 @opt.locks.container_colors.details = ~- Działa, gdy wskazujesz pojemnik, trzymasz Tab lub używasz przycisku Pokaż szczegóły.
@@ -1197,8 +1209,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.tbc.combat_sight.text = ~Wrogowie poza polem widzenia drużyny zostają widoczni do końca walki, żebyś widział, na kogo czekasz.~
 @row.tbc.sight_radius.label = ~Mgła odsłonięta wokół każdego wroga~
 @row.tbc.sight_radius.text = ~W pikselach. 448 to zasięg wzroku członka drużyny.~
-@row.tbc.attack_ends_turn.label = ~Atak kończy turę~
-@row.tbc.attack_ends_turn.text = ~Gdy twój atak dobiegnie końca, tura kończy się sama, jeśli odejście sprowokowałoby atak okazyjny. Jeśli żaden wróg nie może cię za to trafić, na przykład dlatego, że właśnie padł jedyny w pobliżu, zachowujesz ruch i sam kończysz turę. Po wyłączeniu jest tak zawsze. Czary, przedmioty i manewry takie jak Blok nigdy jej nie kończą.~
+@row.tbc.attack_ends_turn.label = ~Działanie kończy turę~
+@row.tbc.attack_ends_turn.text = ~Gdy twój atak, czar, zdolność lub użycie przedmiotu dobiegnie końca, tura kończy się sama, jeśli odejście sprowokowałoby atak okazyjny. Jeśli żaden wróg nie może cię za to trafić, na przykład dlatego, że właśnie padł jedyny w pobliżu, zachowujesz ruch i sam kończysz turę. Po wyłączeniu jest tak zawsze. Bieg i Odwrót nigdy jej nie kończą.~
 @row.tbc.quick_attacks.label = ~Ataki zaczynają się od razu~
 @row.tbc.quick_attacks.text = ~W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem. W turach to tylko czekanie, więc każdy uderza, gdy tylko ma cel w zasięgu. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają. Walki w czasie rzeczywistym też nie.~
 @row.tbc.select_voice.label = ~Kwestia na początku tury~
@@ -1235,6 +1247,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.tbc.nudge_sees.text = ~Wróg, którego skrypt nic nie robi, zostaje wysłany do najbliższego członka drużyny, którego naprawdę widzi, więc niewidzialność nadal cię chroni.~
 @row.tbc.ice_knife.label = ~Chybione Lodowe noże leżą jedną rundę~
 @row.tbc.ice_knife.text = ~Chybiony Lodowy nóż leży na ziemi 5 sekund, a w walce turowej do następnej tury rzucającego. Wyzwala go każdy, kto podejdzie, także ktoś z twojej strony. Po wyłączeniu obowiązuje czas gry, 3 sekundy na poziom rzucającego.~
+@row.tbc.ai_missiles.label = ~Wrogowie rzucają wszystkie pociski~
+@row.tbc.ai_missiles.text = ~Lodowy nóż, Pociski mocy i Uderzenie żywiołów mają na wyższych poziomach więcej pocisków, ale w oryginalnej grze wrogowie rzucają tylko pierwszy. Po włączeniu rzucają w swojej turze wszystkie, więc czarujący tacy jak Hezobol biją mocniej. Tylko w walkach turowych.~
 @row.tbc.handback_attack.label = ~Wrogowie walczą dalej w czasie rzeczywistym~
 @row.tbc.handback_attack.text = ~Gdy w trakcie walki przełączysz na czas rzeczywisty, wrogowie bez zajęcia atakują najbliższego członka drużyny, którego widzą, żeby nie stali bezczynnie.~
 @row.tbc.inventory_items.label = ~Mikstury z ekwipunku zużywają akcję~
@@ -1248,7 +1262,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.tbc.stalemate_rounds.label = ~Kończ utknięte walki po~
 @row.tbc.stalemate_rounds.text = ~Rundy, w których nikt nie idzie, nie zadaje ciosu, nie rzuca zaklęć ani nie zostaje ranny, zanim walka skończy się sama (wróg za ścianą). 0 = nigdy.~
 @row.tbc.auto_party.label = ~Drużyna gra sama~
-@row.tbc.auto_party.text = ~Nie do zwykłej gry. Twoja drużyna atakuje najbliższego wroga w swoich turach. Służy do testowania walk bez nadzoru.~
+@row.tbc.auto_party.text = ~W walkach turowych drużyna sama rozgrywa swoje tury i stara się grać dobrze: wybiera cele, rzuca czary, leczy, podcina wrogów i używa szybkich slotów. Ty tylko patrzysz. Możesz to wyłączyć w każdej chwili.~
 @row.hires.cache_mb.label = ~Pamięć na grafikę HD (0 = Auto)~
 @row.hires.cache_mb.text = ~Ile pamięci mogą zajmować stworzenia i efekty HD, w MB. Zostaw 0, a mod przy każdym uruchomieniu gry dobierze rozmiar do wolnej pamięci RAM i pamięci karty graficznej. Wpisana liczba jest używana bez zmian. Zbyt duża liczba na komputerze z 16 GB lub zintegrowaną grafiką może sprawić, że gra sama się zamknie.~
 @row.hires.preload_area.label = ~Wstępne wczytanie lokacji~
@@ -1458,7 +1472,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.mode_key = ~Kod klawisza wirtualnego przełączającego między turami a czasem rzeczywistym (0x24 = Home, 0 = brak klawisza).~
 @ini.tbc.realtime_hit_chance = ~Szansa trafienia („NN%”) przy kursorze nad wrogiem także poza walkami turowymi, dla pierwszego zaznaczonego członka drużyny.~
 @ini.tbc.start_radius = ~Jednostki odległości silnika (piksele na izometrycznej elipsie dx^2 + 16*dy^2/9 <= r^2, jak we własnym sprawdzaniu silnika „wrogowie w pobliżu”): wróg tak blisko drużyny zaczyna walkę; stworzenia tak blisko dołączają; wróg dalej niż leave_radius od każdego członka drużyny opuścił walkę.~
-@ini.tbc.auto_party = ~SI drużyny: członkowie drużyny atakują najbliższego wroga w swojej turze (także zmienna środowiskowa PSTF_TBC_AUTOPARTY=1).~
+@ini.tbc.auto_party = ~SI drużyny: drużyna rozgrywa swoje tury według planu, zobacz docs/PARTY_AI.md (także zmienna środowiskowa PSTF_TBC_AUTOPARTY=2; 1 = tylko atakuje najbliższego wroga, do testów).~
 @ini.tbc.move_feet = ~Ruch na turę w stopach (1 stopa = 16 px w poziomie, 12 px w pionie: jedna komórka mapy wyszukiwania).~
 @ini.tbc.hud = ~Interfejs w stylu BG3: pasek inicjatywy z obrazkami z bestiariusza (czerwień wypełnia je wraz z obrażeniami), panel akcji + ruchu, linia ruchu (tylko drużyna), pasek szybkiego dostępu z każdą bronią/zaklęciem/przedmiotem/zdolnością, karta podglądu (imię, PŻ, szansa trafienia).~
 @ini.tbc.hover_card = ~Karta u góry dla tego, na kogo wskazujesz (imię, poziom, pasek zdrowia, stany): 2 = zawsze, 1 = tylko w walce, 0 = nigdy. Szansa trafienia przy kursorze ma własny przełącznik (realtime_hit_chance).~
@@ -1491,7 +1505,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.path_glow = ~Linia ruchu jest rysowana na ziemi ze światłem biegnącym wzdłuż niej. 0 = zwykłe linie na wierzchu wszystkiego.~
 @ini.tbc.combat_sight = ~Pole widzenia na wszystkich w walce: walczący poza polem widzenia drużyny są pokazywani (mgła rozstępuje się wokół nich) do końca walki.~
 @ini.tbc.sight_radius = ~Piksele mgły odsłoniętej wokół każdego wroga w walce (wzrok członka drużyny to 14 x 32 = 448); wrogowie są też rysowani wszędzie, gdzie stoją, tak jak pokazuje ich Jasnowidzenie.~
-@ini.tbc.attack_ends_turn = ~Tura kończy się sama, gdy twój atak dobiegnie końca, jeśli odejście sprowokowałoby atak okazyjny (opportunity_attacks). Jeśli żaden wróg nie może cię za to trafić, zachowujesz resztę ruchu. 0 = zawsze ją zachowujesz i sam kończysz turę.~
+@ini.tbc.attack_ends_turn = ~Tura kończy się sama, gdy twój atak, czar, zdolność lub użycie przedmiotu dobiegnie końca, jeśli odejście sprowokowałoby atak okazyjny (opportunity_attacks). Jeśli żaden wróg nie może cię za to trafić, zachowujesz resztę ruchu. 0 = zawsze ją zachowujesz i sam kończysz turę.~
 @ini.tbc.quick_attacks = ~Ataki w walkach turowych zaczynają się od razu. W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem, a w turach o kolejności decyduje już inicjatywa. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają. 0 = czekanie jak w grze.~
 @ini.tbc.select_voice = ~Tura członka drużyny odtwarza jego kwestię wyboru (jak kliknięcie portretu).~
 @ini.tbc.no_bored = ~Bez znudzonych kwestii w trakcie walki.~
@@ -1514,6 +1528,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.confusion_turns = ~Istota w zamęcie działa według rzutu na zamęt z samej gry, raz w każdej turze: stoi w miejscu, atakuje kogoś w pobliżu albo odchodzi. Nikt nią nie dowodzi, więc nie możesz wydawać rozkazów takiemu członkowi drużyny. 0 = rzut zachowuje swój rytm co 5 sekund, więc wiele tur mija bez zdarzeń, a członkami w zamęcie nadal sterujesz.~
 @ini.tbc.ice_knife = ~Chybiony Lodowy nóż leży na ziemi 5 sekund, w walce turowej jedną rundę (topnieje, gdy zaczyna się następna tura rzucającego). Kto się w tym czasie zbliży, wyzwala go, przyjaciel czy wróg. 0 = czas gry, 3 sekundy na poziom rzucającego, a w walce turowej nóż nie robi nic poza turą rzucającego.~
 @ini.tbc.handback_attack = ~Przejście na czas rzeczywisty w środku walki: każdy wróg, który akurat nie ma nic do roboty, dostaje rozkaz ataku na najbliższego członka drużyny, którego widzi, żeby walka trwała dalej. 0 = stoją, dopóki ich własne skrypty czegoś nie wybiorą.~
+@ini.tbc.ai_missiles = ~Lodowy nóż, Pociski mocy i Uderzenie żywiołów mają na wyższych poziomach więcej pocisków, a każdy celujesz kliknięciem. Wróg nigdy nie klika, więc gra pozwala mu rzucić tylko pierwszy. Po włączeniu wrogowie w walce turowej rzucają w swojej turze wszystkie. 0 = tylko pierwszy, jak w grze.~
 @ini.tbc.inventory_items = ~Wypicie mikstury na ekranie ekwipunku w walce turowej jest akcją tury i może to zrobić tylko postać, której jest tura. 0 = mikstury z ekwipunku są darmowe, jak wcześniej.~
 @ini.tbc.start_sees = ~Wróg zaczyna walkę lub do niej dołącza tylko wtedy, gdy widzi go członek drużyny (ściany i zamknięte drzwi zasłaniają widok) albo gdy już walczy z drużyną. 0 = tylko według odległości (strażnicy za zamkniętymi drzwiami zaczynają walkę).~
 @ini.tbc.cutscene_handback = ~Tryb przerywnika w walce: gdy zaczyna się przerywnik, trwająca walka od razu się kończy (przerywnik przesuwa stworzenia) i żadna walka nie zaczyna się, dopóki się nie skończy. 0 = walki ignorują tryb przerywnika.~
@@ -1631,6 +1646,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.menu.bio_picture = ~Obraz przy biografii: otwórz biografię postaci na ekranie postaci, a jej obraz z bestiariusza (ten, który pokazuje bestiariusz w dzienniku) pojawi się obok tekstu, w ramce. 0 = samo okno, jak w grze.~
 @ini.menu.level_up_corner = ~Ikona awansu na portrecie: mała ikona, która pokazuje, że postać może awansować na następny poziom, jest w prawym górnym rogu portretu, gdzie łatwiej ją zauważyć. 0 = na pasku zdrowia, jak w grze.~
 @ini.menu.save_search = ~Szukanie i sortowanie na ekranach Wczytaj i Zapisz: pole nad listą znajduje zapisy po nazwie zapisu lub jego obszarze w trakcie pisania (wielkimi literami czy nie), a przełącznik obok pokazuje je w kolejności gry, od A do Z albo najnowsze najpierw. Oba ekrany pamiętają swoje ostatnie wyszukiwanie i kolejność. 0 = lista gry taka, jaka jest.~
+@ini.menu.wait_instead = ~Czekanie zamiast odpoczynku: gdy gra nie pozwala odpocząć (zbyt niebezpiecznie albo tu nie wolno), nadal mówi dlaczego, a ty możesz poczekać od 1 do 4 godzin. Czas mija, ale nikt nie odpoczywa: bez nowych czarów i bez leczenia poza regeneracją. Nie w walce. 0 = tylko komunikat.~
 @ini.menu.ingame_options = ~Przycisk Planescape: Torment Forever na ekranie opcji gry (w rozgrywce) i na liście Opcje w menu głównym. Otwiera panel, w którym możesz przełączać funkcje tego moda i zmieniać ich wartości bez wychodzenia z gry. Większość zmian działa od razu; te oznaczone * od następnego uruchomienia gry. 0 = brak przycisku.~
 @ini.menu.start_choice = ~Wybór na start: przy pierwszym uruchomieniu gry z Planescape: Torment Forever, zanim gra się otworzy, małe okno pyta, jak chcesz grać (Oryginał z ulepszoną grafiką albo Zalecane) i czy chcesz większą drużynę. Gdy wybierzesz albo je zamkniesz, wyłącza to. 1 = zapytaj znowu przy następnym uruchomieniu. Starszy pst_forever.ini dostaje przy aktualizacji 0, więc gracze, którzy mieli już moda, nigdy go nie zobaczą.~
 @ini.text.world_size = ~Teksty nad światem (kliknięcie punktu informacji „?”, inne unoszące się teksty świata: komunikaty DisplayText ze skryptów, informacja o pauzie, unoszący się tekst walki) mają własny rozmiar tekstu świata silnika, mniejszy niż dialogi, dziennik i menu przy każdym położeniu suwaka Rozmiar czcionki: suwak skaluje oba, ale tekst świata ma rozmiar 10, a interfejs 14, więc nigdy do siebie nie pasują. 1 = rysuj je w rozmiarze tekstów interfejsu, żeby jeden suwak pasował do wszystkiego. 0 = wyłączone: tekst świata zachowuje rozmiar, jaki dają mu ustawienia czcionek gry.~

@@ -371,6 +371,12 @@ menu.save_sort_tip	a87546c75eac
 menu.save_sort_game	fc1151679c50
 menu.save_sort_name	790e831a32e5
 menu.save_sort_new	ffb6f5764bdd
+menu.wait_ask	8f76532afd64
+menu.wait_hour	f8b8883f0c9d
+menu.wait_hours	4d0aa096b452
+menu.waited_hour	60478f5d3b08
+menu.waited_hours	90bff96d045a
+menu.wait_refused	ced43d7ef97b
 menu.not_loaded	d8512d8c5200
 cg.button	4708d98a07eb
 cg.fighter	fe5b48644212
@@ -777,6 +783,9 @@ opt.menu.level_up_corner.details	917b7de5729a
 opt.menu.save_search.title	df204cc5e202
 opt.menu.save_search.blurb	a0f7eba96d95
 opt.menu.save_search.details	f2d199ca1985
+opt.menu.wait_instead.title	e3e2c6e72ee1
+opt.menu.wait_instead.blurb	2f22887a501b
+opt.menu.wait_instead.details	ac27b7812ac3
 opt.locks.container_colors.title	183b4ba8adf0
 opt.locks.container_colors.blurb	e708bc25899f
 opt.locks.container_colors.details	a48e1f9d1d4d
@@ -814,8 +823,8 @@ row.tbc.combat_sight.label	4565e9623fea
 row.tbc.combat_sight.text	5e170e0c435b
 row.tbc.sight_radius.label	cf771952abbe
 row.tbc.sight_radius.text	7414e91433ef
-row.tbc.attack_ends_turn.label	8a784fa01d42
-row.tbc.attack_ends_turn.text	ad1fe5434bce
+row.tbc.attack_ends_turn.label	6971852201ae
+row.tbc.attack_ends_turn.text	dc534250cb7f
 row.tbc.quick_attacks.label	319a7237791d
 row.tbc.quick_attacks.text	8e4a2442954c
 row.tbc.select_voice.label	8e3e2b2ac981
@@ -852,6 +861,8 @@ row.tbc.nudge_sees.label	c0b8434cb609
 row.tbc.nudge_sees.text	36b1186d5f35
 row.tbc.ice_knife.label	5f0da90240a2
 row.tbc.ice_knife.text	b1a47aa53fb7
+row.tbc.ai_missiles.label	2935a96e170c
+row.tbc.ai_missiles.text	fe6648c848bc
 row.tbc.handback_attack.label	e38013a59870
 row.tbc.handback_attack.text	5e397ecf646a
 row.tbc.inventory_items.label	013916d02b34
@@ -865,7 +876,7 @@ row.tbc.script_timers.text	e304a1ae4a5c
 row.tbc.stalemate_rounds.label	dd379f58414e
 row.tbc.stalemate_rounds.text	e0664f5de4de
 row.tbc.auto_party.label	dca0f82cb37f
-row.tbc.auto_party.text	8fb7870d2e4e
+row.tbc.auto_party.text	d9cebf3b9938
 row.hires.cache_mb.label	82d54a1c1ca8
 row.hires.cache_mb.text	770ed985bf68
 row.hires.preload_area.label	646215e18995
@@ -1069,7 +1080,7 @@ ini.tbc.turn_based	d25a1bccc3e8
 ini.tbc.mode_key	192822a05083
 ini.tbc.realtime_hit_chance	96b934955675
 ini.tbc.start_radius	8d46b135b1e3
-ini.tbc.auto_party	9c45620c0a58
+ini.tbc.auto_party	6808757e62db
 ini.tbc.move_feet	2510ed1ad341
 ini.tbc.hud	52b869d01ccf
 ini.tbc.hover_card	3845ac910f80
@@ -1102,7 +1113,7 @@ ini.tbc.click_through	4d590db74494
 ini.tbc.path_glow	f7e5129b3342
 ini.tbc.combat_sight	d71f38dc5016
 ini.tbc.sight_radius	3f634bec5b64
-ini.tbc.attack_ends_turn	9c7a8bc76778
+ini.tbc.attack_ends_turn	383d26f96555
 ini.tbc.quick_attacks	add1e06fbb8e
 ini.tbc.select_voice	07811971900a
 ini.tbc.no_bored	d7a8df1a2cdd
@@ -1125,6 +1136,7 @@ ini.tbc.nudge_sees	5e52835b7fd7
 ini.tbc.confusion_turns	48a691bddc12
 ini.tbc.ice_knife	14d72acc8994
 ini.tbc.handback_attack	501ff945b851
+ini.tbc.ai_missiles	1fb68709ccff
 ini.tbc.inventory_items	6824c8d882ee
 ini.tbc.start_sees	9f523af722cc
 ini.tbc.cutscene_handback	509aff4c356a
@@ -1242,6 +1254,7 @@ ini.menu.reveal_button	5546f6811d4a
 ini.menu.bio_picture	cc6eef71e050
 ini.menu.level_up_corner	9bf2968fcbf3
 ini.menu.save_search	b1ee9eeb7a4e
+ini.menu.wait_instead	c947a6c989f0
 ini.menu.ingame_options	662ab9ae0505
 ini.menu.start_choice	65fd3c0ac396
 ini.text.world_size	67aa747f4f5e

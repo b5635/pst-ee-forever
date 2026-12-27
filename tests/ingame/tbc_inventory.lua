@@ -12,6 +12,8 @@ local thug = 0x180018
 local f, step, at, who, hp0 = 0, 0, 0, nil, 0
 local function fail(m)
 	PSTF_InventoryUse(1)
+	PSTF_SharedTurns(1)
+	PSTF_AttackEndsTurn(1)
 	PSTF_Note('TEST FAIL: tbc_inventory: ' .. m)
 	pstfTestTick = nil
 end
@@ -41,6 +43,8 @@ local function closeInventory() e:GetActiveEngine():SelectEngine(worldScreen) en
 function pstfTestTick()
 	f = f + 1
 	if f == 2 then
+		PSTF_SharedTurns(0)  -- one at a time: a member of the same group may use his own items
+		PSTF_AttackEndsTurn(0)  -- else the first Bandages end the turn, the thug being near
 		for s = 0, 7 do
 			local p = PSTF_PartyId(s)
 			if p and p ~= -1 then PSTF_EvalAs(p, 'GiveItemCreate("BANDAGE",Myself,5,0,0)', 0) end

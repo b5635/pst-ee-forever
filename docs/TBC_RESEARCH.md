@@ -323,7 +323,10 @@ lines (expected 15 per second at normal speed, unpaused).
   The fight ends when one side is empty, on an area change, or when the world screen goes away.
 - **Feedback**: `Infinity_DisplayString` messages ("Combat!", "Round N: X's turn", "Combat over")
   and `tbc:` log lines with HP after every turn.
-- **Party AI** (`auto_party=1` or env `PSTF_TBC_AUTOPARTY=1`): party turns queue
+- **Party AI** (`auto_party=1` or env `PSTF_TBC_AUTOPARTY=2`): the party plans its own turns, see [PARTY_AI.md](PARTY_AI.md).
+  Orders go to one certain creature: `engine::OrderAt` queues an action and then writes the target's instance into the object of the
+  queued `CAIAction` (+0x20), as a click does.
+- **Test AI** (env `PSTF_TBC_AUTOPARTY=1`): party turns queue
   `Attack(NearestEnemyOf(Myself))` through `C:Eval(text, slot)` and end when idle. Note that
   `NearestEnemyOf` only finds enemies the creature can see.
 

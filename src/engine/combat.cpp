@@ -16,6 +16,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "engine/far_spells.h"
 #include "engine/sprite_ptr.h"
 #include "engine/sprites.h"
 #include "engine/symbols.h"
@@ -61,6 +62,7 @@ OnsetSyncFn g_onset_sync = nullptr;
 // that effect is still pending on its owner: the engine frees effects and reuses their memory, and a stale entry gave
 // a new effect the old one's kind (Submerge the Will's 29-tick shield round-clocked to its caster's next turn).
 tbc::OnsetBook g_onsets;  // round_rules.h
+tbc::MomentBook g_moments;  // round_rules.h: pictures and glows shorter than a round, on world time
 bool g_clock = false;
 ResistFn g_resist_fn = nullptr;  // statusfx: a spell resisted by magic resistance
 
@@ -168,7 +170,7 @@ void HeldEffectsTick(void* sprite) {
 
 void SetOnsetRule(OnsetFn resolves_now) { g_onset = resolves_now; }
 void SetOnsetSync(OnsetSyncFn sync) { g_onset_sync = sync; }
-void ForgetOnsets() { g_onsets.Clear(); }
+void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(); }
 
 int ResolvingOnsets(int32_t id) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
@@ -217,6 +219,7 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
             kinds[i] != before[i] ? ", with its spell's visuals" : "");
     }
   }
+  std::vector<uint64_t> pictures;  // this creature's timed pictures now (MomentBook)
   ForEachEffect(p, [&](uint64_t eff) {
     const uint32_t type = R<uint32_t>(eff + sym::kOffEffType);
     if (!ClockedType(type)) return;
@@ -228,6 +231,14 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
       }
     }
     if (t >= 0xF0000000u) return;  // "forever" style values stay
+    if (type == 4096 && tbc::IsPresentationOpcode(R<int32_t>(eff + sym::kOffEffOpcode))) {
+      const int32_t left = static_cast<int32_t>(t - now);
+      pictures.push_back(eff);
+      if (g_moments.Moment(eff, id, t, left)) {
+        if (left <= 1) W<int32_t>(p + sym::kOffSpriteForceEffects, 1);  // a held creature's list is looked at when it is over
+        return;
+      }
+    }
     W<uint32_t>(eff + sym::kOffEffTick, t + static_cast<uint32_t>(ticks));
   });
   W<uint32_t>(p + sym::kOffSpriteRegenStamp, R<uint32_t>(p + sym::kOffSpriteRegenStamp) + static_cast<uint32_t>(ticks));
@@ -246,9 +257,18 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
         W<uint16_t>(o + sym::kOffAttachedPulse, tbc::PulseAfterShift(R<uint16_t>(o + sym::kOffAttachedPulse), ticks));
       const uint32_t end = R<uint32_t>(o + sym::kOffAttachedEnd);
       if (end == 0 || end >= 0xF0000000u) continue;
+      if (pulse_ok && kind == sym::kAttachedPicture) {  // a plain picture (op 369..373), no spell object
+        const int32_t left = static_cast<int32_t>(end - now);
+        bool fresh = false;
+        pictures.push_back(o);
+        const bool moment = g_moments.Moment(o, id, end, left, &fresh);
+        if (fresh) Log("combat: %X: attached picture, %d ticks: %s", static_cast<unsigned>(id), left, moment ? "world time" : "round clock");
+        if (moment) continue;
+      }
       W<uint32_t>(o + sym::kOffAttachedEnd, end + static_cast<uint32_t>(ticks));
     }
   }
+  g_moments.Prune(id, pictures);
 }
 
 int AttachedLeft(int32_t id, std::vector<int32_t>* out) {
@@ -995,13 +1015,17 @@ void NoteItemUser(void* sprite) {
       std::find(g_item_users.begin(), g_item_users.end(), id) == g_item_users.end())
     g_item_users.push_back(id);
 }
+// The handler runs on every tick the order is current, also while its creature walks up to the target: the item is used
+// only when it says ACTION_DONE (-1; -2 = it could not, 0 and 1 = not yet).
 int64_t __fastcall HookUseItem(void* self, void* target) {
-  NoteItemUser(self);
-  return g_use_item(self, target);
+  const int64_t r = g_use_item(self, target);
+  if (static_cast<int16_t>(r) == -1) NoteItemUser(self);
+  return r;
 }
 int64_t __fastcall HookUseItemPoint(void* self) {
-  NoteItemUser(self);
-  return g_use_item_point(self);
+  const int64_t r = g_use_item_point(self);
+  if (static_cast<int16_t>(r) == -1) NoteItemUser(self);
+  return r;
 }
 using InvApplyFn = uint64_t(__fastcall*)(void*, int16_t, int32_t, void*, void*, void*);
 InvApplyFn g_inv_apply = nullptr;
@@ -1544,6 +1568,49 @@ int HasMemorizedSpells(int32_t id) {
   return 0;
 }
 
+std::vector<MemorizedSpell> MemorizedSpells(int32_t id) {
+  std::vector<MemorizedSpell> out;
+  static const int ok = AllOk({sym::kRvaMemPriest, sym::kRvaMemMage}) ? 1 : 0;
+  const uint64_t p = ok ? LookupSprite(id) : 0;
+  if (!p) return out;
+  for (const auto& [off, levels] : {std::pair<uint32_t, int>{sym::kOffSpriteMemPriest, 7}, {sym::kOffSpriteMemMage, 9}, {sym::kOffSpriteMemInnate, 1}})
+    for (int i = 0; i < levels; ++i) {
+      const uint64_t list = p + off + static_cast<uint64_t>(i) * sym::kPtrListSize;
+      const int n = R<int32_t>(list + sym::kOffPtrListCount);
+      uint64_t node = R<uint64_t>(list + 8);
+      for (int k = 0; node && PlausiblePtr(node) && k < n && k < 128; ++k, node = R<uint64_t>(node)) {
+        const uint64_t e = R<uint64_t>(node + 0x10);  // the CRE's memorised spell entry: resref, flags (bit 0 = still there)
+        if (!PlausiblePtr(e)) continue;
+        std::string res;
+        for (int c = 0; c < 8 && R<char>(e + c); ++c) res += static_cast<char>(std::toupper(static_cast<unsigned char>(R<char>(e + c))));
+        auto it = std::find_if(out.begin(), out.end(), [&](const MemorizedSpell& m) { return m.res == res; });
+        if (it == out.end()) it = out.insert(out.end(), {res, 0});
+        if (R<uint16_t>(e + 8) & 1) ++it->left;
+      }
+    }
+  return out;
+}
+
+// CAIAction +0x20 is the object it acts on (CAIAction(short, CAIObjectType const&, ...) lin 56DE60 sets it there), laid out
+// as a creature's own at sprite +0x30: name, then EA .. alignment with the instance id. CAIObjectType::Decode (lin 5E2140)
+// leaves an object without name and special cases alone, and the action then goes by the instance, as after a click.
+bool OrderAt(int32_t id, const std::string& bcs, int32_t target) {
+  static const int ok = AllOk({sym::kRvaQueueList, sym::kRvaQueueCount, sym::kRvaClearAICurAction}) ? 1 : 0;
+  const uint64_t p = ok ? LookupSprite(id) : 0, t = ok ? LookupSprite(target) : 0;
+  if (!p || !t || !EvalAs(id, bcs)) return false;
+  const auto aim = [&](uint64_t action) {
+    const uint64_t to = action + sym::kOffActionActee + 8, from = t + sym::kOffSpriteEa;
+    for (int i = 0; i < 16; ++i) W<uint8_t>(to + i, R<uint8_t>(from + i));
+    W<int32_t>(to + 4, target);
+    for (int i = 8; i < 13; ++i) W<uint8_t>(to + i, 0);  // no NearestEnemyOf(...) to look up any more
+  };
+  int n = R<int32_t>(p + sym::kOffSpriteQueueCount), done = 0;
+  uint64_t node = R<uint64_t>(p + sym::kOffSpriteQueueHead);
+  for (int i = 0; node && i < n && i < 64; ++i, node = R<uint64_t>(node))
+    if (const uint64_t a = R<uint64_t>(node + 0x10); PlausiblePtr(a) && R<uint16_t>(a) != 0) aim(a), ++done;
+  return done > 0;
+}
+
 void SetHalfAttackReal(int32_t id, bool real) {
   static const int ok = AllOk({sym::kRvaHalfAttack}) ? 1 : 0;
   const uint64_t p = ok ? LookupSprite(id) : 0;
@@ -1936,6 +2003,45 @@ bool MultiFireDrop(int32_t caster) {
     W<uint8_t>(g + sym::kOffGameCursorMode, 0);
   }
   return true;
+}
+namespace {
+// CProjectile::DecodeProjectile, read from SpellPST's call to it: with multiplayer on that call goes through far_spells.cpp,
+// which shows the missile on the other PCs. 0 when the call is neither the engine's nor ours.
+uint64_t DecodeProjectileFn() {
+  const sym::Symbol* s = Find(sym::kRvaDecodeSpellPST);
+  if (!s || s->len < 5) return 0;
+  const uint64_t site = sym::kImageBase + s->rva;
+  if (R<uint8_t>(site) != 0xE8) return 0;
+  int32_t rel = 0;
+  std::memcpy(&rel, s->bytes + 1, 4);
+  const int32_t now = R<int32_t>(site + 1);
+  return now == rel || FarSpellsOn() ? site + 5 + static_cast<int64_t>(now) : 0;
+}
+}  // namespace
+bool ThrowMissile(int32_t caster, int32_t target, int spell) {
+  // The spells' projectile numbers (SPL header +0x26) and each class's "thrown by the cast" flag: the cast's own missile
+  // adds the others to the count, a clicked one does not.
+  const bool knife = spell == 2207;
+  const uint16_t number = knife ? 221 : spell == 2405 ? 227 : spell == 2410 ? 281 : 0;
+  const uint64_t who = number && MultiOk() ? LookupSprite(caster) : 0, at = who ? LookupSprite(target) : 0;
+  const uint64_t area = at ? R<uint64_t>(at + sym::kOffSpriteArea) : 0, decode = DecodeProjectileFn();
+  if (!decode || !PlausiblePtr(area) || R<uint64_t>(who + sym::kOffSpriteArea) != area) return false;
+  const int32_t left = R<int32_t>(who + sym::kOffSpriteMultiLeft);
+  if (left <= 0) return false;
+  using DecodeFn = uint64_t(__fastcall*)(uint16_t, uint64_t, int16_t, uint64_t);
+  using FireFn = void(__fastcall*)(uint64_t, uint64_t, int32_t, int32_t, uint64_t, int32_t, int16_t);
+  const uint64_t p = reinterpret_cast<DecodeFn>(decode)(number, who, -1, 0);  // -1: the caster's own level
+  if (!PlausiblePtr(p)) return false;
+  W<int32_t>(p + (knife ? sym::kOffIceKnifeFirst : sym::kOffForceMissileFirst), 0);
+  W<int32_t>(who + sym::kOffSpriteMultiLeft, left - 1);
+  SetSpriteSequence(caster, sym::kSeqCast);
+  // Both classes' Fire put in a height of their own.
+  reinterpret_cast<FireFn>(R<uint64_t>(R<uint64_t>(p) + sym::kVtProjFire))(p, area, caster, target, R<uint64_t>(at + sym::kOffSpritePos), 0, 0);
+  return true;
+}
+void MissilesClear(int32_t caster) {
+  const uint64_t p = MultiOk() ? LookupSprite(caster) : 0;
+  if (p) W<int32_t>(p + sym::kOffSpriteMultiLeft, 0);
 }
 bool MopClickTarget(int32_t caster, int32_t target) {
   static const int ok = AllOk({sym::kRvaMopTarget}) ? 1 : 0;

@@ -17,7 +17,8 @@ if not PSTF_OptRows then PSTF_Note('TEST FAIL: live_on: the options panel is off
 
 local rows = {}
 for id, num, lo, hi, live in string.gmatch(PSTF_OptRows(1), '([^;]-):(%d):(%-?%d+):(%-?%d+):(%d);') do
-	if num == '0' and (tonumber((PSTF_OptGet(id))) or 0) == 0 then rows[#rows + 1] = id end
+	-- menu.save_search changes the menus at the start only (live off, not on)
+	if num == '0' and id ~= 'menu.save_search' and (tonumber((PSTF_OptGet(id))) or 0) == 0 then rows[#rows + 1] = id end
 end
 PSTF_Note('live_on: ' .. #rows .. ' switches are off; ' .. PSTF_Patches() .. ' sites written so far')
 

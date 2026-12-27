@@ -213,6 +213,8 @@ fn	HitSound	_ZN11CPlanescape26EffectDamageDecodeHitSoundEjP11CGameSprite	16:6		w
 fn	CheckSave	_ZN11CGameEffect9CheckSaveEP11CGameSpriteRhS2_S2_S2_S2_S2_	16:6		win 1401EC460
 fn	AddFloater	_ZN9CGameArea16AddToFloaterListEP13CFloatMessageii	16:6		win 14018FED0
 fn	StartDeath	_ZN12CScreenWorld10StartDeathEv	16:5		win 140364630
+fn	CanRestParty	_ZN8CInfGame12CanRestPartyERjh	16:6		win 1402D28B0
+fn	AddCurrentTime	_ZN11CTimerWorld14AddCurrentTimeEj	16		win 1402B2D90
 fn	DamageApply	_ZN17CGameEffectDamage11ApplyEffectEP11CGameSprite	16:5		win 1401C7E50
 fn	UpdateButtons	_ZN15CInfButtonArray13UpdateButtonsEv	16:5		win 1402CA5F0
 fn	SetDirection	_ZN11CGameSprite12SetDirectionEs	16:11		win 1403E6F90
@@ -424,6 +426,7 @@ off	kOffSpriteQueueHead	0x338		_ZN11CGameAIBase12ClearActionsEi+B:7
 off	kOffSpriteTimerHead	0x3B0		_ZN10CInfCursor9SetCursorEihi+1A0:7	
 off	kOffSpriteMemPriest	0xC00		_ZN11CGameSprite25UnmemorizeAllSpellsPriestEv+6:7	
 off	kOffSpriteMemMage	0xD88		_ZN11CGameSprite23UnmemorizeAllSpellsMageEv+6:7	
+off	kOffSpriteMemInnate	0xF80			after the mage lists: 0xD88 + 9 * kPtrListSize, both confirmed above
 off	kOffSpriteStatsSel	0x4BA4		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+502:7	win +4BBC
 off	kOffSpriteStatsA	0xFE8		_ZN9CGameArea10GetNearestEiRK13CAIObjectTypesPKhiiihi+73A:7	
 off	kOffSpriteStatsB	0x1C90		_ZN8CAIGroup14GroupSetTargetE6CPointisS0_+509:7	win +1C98
@@ -531,6 +534,7 @@ off	kOffSpriteSearch	0x44F0		_ZN11CGameSprite11MoveToPointEv+7F0:7	win +4508
 off	kOffSpriteLosTerrain	0x3915		_ZN11CGameSprite10SpellPointEv+1B2:7	win +392D
 off	kOffUseButton	0x4954			win +496C
 off	kOffItemRes	0x10			same as on Windows (read in the Linux pseudocode)
+off	kOffActionActee	0x20			CAIAction(short, CAIObjectType const&, ...) (lin 56DE60) builds its object there
 off	kOffActionId1	0x50			same as on Windows (read in the Linux pseudocode)
 off	kOffActionString1	0x60			same as on Windows (read in the Linux pseudocode)
 off	kOffActionDest	0x70			same as on Windows (read in the Linux pseudocode)
@@ -642,6 +646,8 @@ off	kOffGameState	0x78B0		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoint+4E:
 off	kOffIceKnifeTarget	0x68			win +6C, assumed: not read in the Linux code yet
 off	kOffIceKnifeZ	0x14			same as on Windows (read in the Linux pseudocode)
 off	kOffIceKnifeMelt	0x3F4		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+DA:7	win +3FC
+off	kOffIceKnifeFirst	0x424			CPsSpellIceKnife::Fire 2CC320 tests [this+424h]; the constructor 2E5B70 stores its 2nd argument there, win +424
+off	kOffForceMissileFirst	0x408			CPsSpellForceMissile::Fire 2CC9D0 tests [this+408h]; the constructor 2D5020 stores its 2nd argument there, win +414
 off	kOffPstFreezeOwner	0x678		_ZN18CPsSpellFireAndIce8AIUpdateEv+2BB:7	win +674
 off	kOffProjArrived	0x3DC		_ZN27CPsSpellElysiumsTearsMeteor8AIUpdateEv+108:6	win +3E8
 off	kOffEntryReplies	8			same as on Windows (read in the Linux pseudocode)

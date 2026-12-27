@@ -80,7 +80,11 @@ TEST_CASE("duck: background channels are the AMB.. rows of SNDCHANN.2DA, counted
   CHECK(AmbientChannels("2DA V1.0\n0\nVOLUME\n").empty());
 }
 
-TEST_CASE("duck: the voice lines are the narration and dialogue channels") {
-  CHECK(IsVoiceChannel(0) && IsVoiceChannel(7));
-  CHECK(!IsVoiceChannel(6) && !IsVoiceChannel(1) && !IsVoiceChannel(17));  // menus, ambients, rain
+TEST_CASE("duck: readings always lower the music, the dialogue channel only in a dialogue") {
+  CHECK(LowersMusic(0, false) && LowersMusic(0, true));
+  CHECK(LowersMusic(7, true));
+  CHECK(!LowersMusic(7, false));  // a fight: creatures' cries, the critical miss sound
+  for (const bool dlg : {false, true})
+    for (int c = 1; c <= 20; ++c)  // menus, hits, ambients, rain; 8 and up = the party's own voices
+      if (c != 7) CHECK(!LowersMusic(c, dlg));
 }

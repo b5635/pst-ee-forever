@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Turn-based effect timing rules (pure, unit-tested).
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
@@ -193,6 +194,38 @@ struct OnsetBook {
   int Kind(uint64_t addr) const {  // -1 unknown
     const auto it = e.find(addr);
     return it == e.end() ? -1 : it->second.kind;
+  }
+  void Clear() { e.clear(); }
+};
+
+// Pictures, glows and tints that last less than a round (the Bone Charm's sparkle: op 369, 1 s) are a moment of the item or
+// spell that made them, no duration: they run out on world time. On the round clock their end was pushed on every tick,
+// so they looped until their owner's next turn. Decided once, at first sight (by address, as OnsetBook), with the ticks
+// they have left then: a longer one stays on the round clock, also in its last round.
+inline bool IsMomentPicture(int32_t left) { return left < kRoundTicks5s - 3; }
+struct MomentBook {
+  struct Entry {
+    int32_t owner = -1;
+    bool moment = false;
+    uint32_t end = 0;  // its end stamp, which nothing moves: another one there = something new at that address
+  };
+  std::map<uint64_t, Entry> e;
+  // -> it runs on world time. *fresh: seen for the first time.
+  bool Moment(uint64_t addr, int32_t owner, uint32_t end, int32_t left, bool* fresh = nullptr) {
+    const auto it = e.find(addr);
+    const bool known = it != e.end() && it->second.owner == owner && (!it->second.moment || it->second.end == end);
+    if (fresh) *fresh = !known;
+    if (known) return it->second.moment;
+    const bool m = IsMomentPicture(left);
+    e[addr] = {owner, m, end};
+    return m;
+  }
+  // the owner's pictures now: its other entries are gone, their memory may be used again
+  void Prune(int32_t owner, const std::vector<uint64_t>& live) {
+    for (auto it = e.begin(); it != e.end();) {
+      if (it->second.owner == owner && std::find(live.begin(), live.end(), it->first) == live.end()) it = e.erase(it);
+      else ++it;
+    }
   }
   void Clear() { e.clear(); }
 };

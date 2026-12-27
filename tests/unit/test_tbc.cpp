@@ -1979,9 +1979,57 @@ TEST_CASE("tbc attack_ends_turn: when the player's attack counts as over") {
   Economy none = e;
   none.swings = 0;
   CHECK(!AttackOver(true, none, Control::Player, Hold::None, false));
+}
+
+TEST_CASE("tbc attack_ends_turn: a spell, an ability or an item counts too, once it is over") {
+  const auto over = [](const Economy& e, bool on = true, Control c = Control::Player, Hold h = Hold::None, bool path = false,
+                       bool aiming = false) { return ActionOver(on, e, c, h, path, aiming); };
+  Economy fresh(31.0, 51, true);
+  CHECK(!over(fresh));
+  // an item used while it is still "walking" up to its target
   Economy item(31.0, 51, true);
-  item.SpendItem();
-  CHECK(!AttackOver(true, item, Control::Player, Hold::None, false));
+  item.Feed(1, 1.0, true, 34);
+  CHECK(!item.action_used);
+  CHECK(item.SawItem() && item.action_used && item.act_action == 34 && item.since_act == 0);
+  CHECK(!item.SawItem());  // once
+  CHECK(!over(item));      // just now
+  for (uint32_t i = 0; i < kAfterAttackTicks; ++i) CHECK(!item.Feed(1, 0, false, 0).end_turn);
+  CHECK(over(item) && !AttackOver(true, item, Control::Player, Hold::None, false));
+  CHECK(!over(item, false) && !over(item, true, Control::Engine) && !over(item, true, Control::Player, Hold::Spell));
+  CHECK(!over(item, true, Control::Player, Hold::None, true) && !over(item, true, Control::Player, Hold::None, false, true));
+  CHECK(item.Feed(1, 0, false, 34).stop == Stop::NoAction);  // a second one in this turn
+  // a spell: over when its action has stopped
+  Economy cast(31.0, 51, true);
+  cast.Feed(1, 0, false, 31);
+  CHECK(cast.acting && !over(cast));
+  for (uint32_t i = 0; i <= kAfterAttackTicks; ++i) cast.Feed(1, 0, false, 0);
+  CHECK(over(cast));
+  cast.party = false;
+  CHECK(!over(cast));
+  // Block, but not Run: its feet are what it is for
+  Economy block(31.0, 51, true), run(31.0, 51, true);
+  Stance s, r;
+  CHECK(ApplyBlock(&block, &s, true, 2) && ApplyRun(&run, &r));
+  CHECK(!over(block));
+  for (uint32_t i = 0; i <= kAfterAttackTicks; ++i) block.Feed(1, 0, false, 0), run.Feed(1, 0, false, 0);
+  CHECK(over(block) && !over(run));
+}
+
+TEST_CASE("tbc moment pictures: shorter than a round = world time, longer = the round clock") {
+  // the Bone Charm's op 369 sparkle (1 s = 15 ticks) looped until its owner's next turn; Swarm Curse's flies last 15 s
+  CHECK(IsMomentPicture(15) && IsMomentPicture(45) && !IsMomentPicture(75) && !IsMomentPicture(225));
+  MomentBook b;
+  bool fresh = false;
+  CHECK(b.Moment(0x1000, 7, 515, 15, &fresh) && fresh);
+  CHECK(b.Moment(0x1000, 7, 515, 1, &fresh) && !fresh);
+  CHECK(!b.Moment(0x2000, 7, 725, 225, &fresh) && fresh);
+  CHECK(!b.Moment(0x2000, 7, 575, 40, &fresh) && !fresh);  // its last round: still the round clock's
+  CHECK(!b.Moment(0x1000, 7, 900, 225, &fresh) && fresh);  // the sparkle is gone, a long picture took its memory
+  b.Prune(7, {0x1000});
+  CHECK(b.e.size() == 1);
+  CHECK(b.Moment(0x2000, 7, 940, 15, &fresh) && fresh);  // pruned: judged anew
+  b.Prune(8, {});
+  CHECK(b.e.size() == 2);  // another creature's
 }
 
 TEST_CASE("tbc attack_ends_turn: the turn ends only when walking off would be punished") {
@@ -2606,4 +2654,35 @@ TEST_CASE("tbc clock: a pause takes a tick back, only a load takes many") {
   CHECK(ClockSaysLoaded(100, 91));
   CHECK(!ClockSaysLoaded(1156079, 1156050, true));  // a guest: the host set its clock (test_turns.ps1 T3)
   CHECK(ClockSaysLoaded(1156289, 1155834));  // S177: the Hive save loaded in round 2
+}
+
+#include "modules/tbc/missile_volley.h"
+TEST_CASE("tbc missiles: an AI throws every one, a moment apart") {
+  CHECK(MissileSpell("SPWI207") == 2207);
+  CHECK(MissileSpell("SPWI405") == 2405);
+  CHECK(MissileSpell("SPWI410") == 2410);
+  CHECK(MissileSpell("SPWI113") == 0);  // Missile of Patience hovers: another rule
+  CHECK(MissileSpell("") == 0);
+  // Hezobol, level 10: five knives, four of them ours.
+  Volley v;
+  CHECK(v.Step(4, true, true, 1) == VolleyStep::None);  // no spell seen yet
+  v.Start(2207, 7);
+  int left = 4;
+  uint32_t ticks = 0;
+  while (left > 0 && ticks < 1000) {
+    ++ticks;
+    const VolleyStep s = v.Step(left, true, true, 1);
+    CHECK(s == (ticks % kVolleyGapTicks ? VolleyStep::Wait : VolleyStep::Throw));
+    if (s == VolleyStep::Throw) v.Thrown(7), --left;
+  }
+  CHECK(v.thrown == 4);
+  CHECK(ticks == 4 * kVolleyGapTicks);
+  CHECK(v.Step(0, true, true, 1) == VolleyStep::None);
+  // Nobody left to hit: only once the next one is due. A caster that can't act loses them at once.
+  Volley n;
+  n.Start(2405, 7);
+  CHECK(n.Step(1, true, false, 1) == VolleyStep::Wait);
+  CHECK(n.Step(1, true, false, kVolleyGapTicks) == VolleyStep::Drop);
+  n.Start(2405, 7);
+  CHECK(n.Step(1, false, true, 1) == VolleyStep::Drop);
 }

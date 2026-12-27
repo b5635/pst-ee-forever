@@ -392,3 +392,5 @@
 140193BB0	CGameArea::GetEntryPoint(CString const&,CPoint &,short &)	1ACD60
 1402582D0	CPlanescape::PlanescapeLeaveAreaName(CGameSprite *,int,CString,CPoint,CString,CString,CString,CString*,CString*,uint *,int *)	5AAB00
 140246800	CMultiplayerSettings::SetCharacterControlledByPlayer(int,int,uchar,uchar)	2ACC00
+1402D28B0	CInfGame::CanRestParty(uint &,uchar)
+1402B2D90	CTimerWorld::AddCurrentTime(uint)

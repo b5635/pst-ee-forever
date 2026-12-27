@@ -44,6 +44,9 @@ struct ItemAbility {
   int target = 0;  // 0x0C, as SpellFacts
   int range = 0;   // 0x0E
   int projectile = 0;    // 0x2A
+  int dice = 0, sides = 0, bonus = 0;  // weapon damage: 0x18 d 0x16 + 0x1A
+  bool holds = false;    // a hit can take its victim's turns (paralysis, stun, sleep: 109, 175, 185, 45, 39, 40 slows)
+  int damage_type = 0;   // 0x1C: 1 piercing, 2 blunt, 3 slashing, 4 missile
   std::string casts;     // the spell it casts (effects 146 at a creature, 148 at a point), "" = none
   int casts_level = 0;   // at this level; 0 = the user's
 };

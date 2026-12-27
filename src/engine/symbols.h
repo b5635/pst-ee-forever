@@ -508,6 +508,8 @@ inline constexpr uint8_t kMemPriestBytes[] = {0x48, 0x81, 0xC1, 0x00, 0x0C, 0x00
 inline constexpr uint8_t kMemMageBytes[] = {0x48, 0x81, 0xC1, 0x88, 0x0D, 0x00, 0x00};
 constexpr uint32_t kRvaMemPriest = 0x3C8B17, kRvaMemMage = 0x3C8AE7;
 constexpr uint32_t kOffSpriteMemPriest = 0xC00, kOffSpriteMemMage = 0xD88, kPtrListSize = 0x38;
+constexpr uint32_t kOffSpriteMemInnate = 0xF80;  // right after the mage lists (0xD88 + 9 * 0x38)
+constexpr uint32_t kOffActionActee = 0x20;  // CAIAction: the CAIObjectType it acts on (OrderAt)
 // CGameAIBase::CheckTimers(int seconds) itself (lin 1912E0 / win 140164BF0): every script timer -= seconds; one at
 // <= 0 sets TIMEREXPIRED and is removed. ProcessAI calls it with 1 every 15 of the creature's AI updates; tbc calls it
 // at a creature's turn start with the round time its turn did not run (round_rules.h TimerCatchUp).
@@ -1526,6 +1528,8 @@ inline constexpr uint8_t kAttachedKindBytes[] = {0x0F, 0xB6, 0x81, 0x2C, 0x04, 0
 inline constexpr uint8_t kAttachedPulseBytes[] = {0x0F, 0xB7, 0x81, 0x34, 0x04, 0x00, 0x00};
 constexpr uint32_t kRvaAttachedKind = 0x263F72, kRvaAttachedPulse = 0x2640D0;
 constexpr uint32_t kOffAttachedKind = 0x42C, kOffAttachedPulse = 0x434;
+// The kind op 369 gives its object (CGameEffectLuminocityAnimationEffect::ApplyEffect, lin 1E1AA0): a picture, nothing else.
+constexpr uint8_t kAttachedPicture = 0xFF;
 // Bumping: CGameSprite::CheckBumpable (lin 505B10, win 1403BC870) answers whether a creature may be pushed
 // aside by a walker (EA_ENEMY never is). Called from CGameSprite::AIUpdate (1403B539B) and
 // CGameSprite::ClearBumpPath (lin 50B260 / win 1403BFB50, at 1403BFB82); both `call` rel32.
@@ -1651,6 +1655,17 @@ constexpr uint32_t kOffFloatText = 0x28, kOffFloatOwner = 0x3C, kOffFloatColor =
 // Prologue mov [rsp+10h],rbx (5 bytes, no RIP use).
 inline constexpr uint8_t kStartDeathBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
 constexpr uint32_t kRvaStartDeath = 0x364630;
+// Resting and passing time. CInfGame::CanRestParty(uint& strref, uchar) (lin 37AD20, win 1402D28B0; the same callees: CanSaveGame,
+// GetSinglePermission(6), opcode 0x152's own strref): 0 = refused, *strref the words every OnRestButtonClick shows (world:
+// Lua showBottomMessage, lin 42E260; the other screens: TEXT_popup_info + POPUP_INFO, win 140335720). Prologue `mov [rsp+18h],rbx`
+// (5 bytes). CTimerWorld::AddCurrentTime(ticks) (lin 345AE0, win 1402B2D90; this = CInfGame + 7820h, script action 353
+// AdvanceTime at lin 197460 L2365): ignores 384h ticks and less, else world time += ticks, day/night of the area; a guest's
+// goes to the host (sub_140157630), the host's to everybody.
+inline constexpr uint8_t kCanRestPartyBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55};
+inline constexpr uint8_t kAddCurrentTimeBytes[] = {0x81, 0xFA, 0x84, 0x03, 0x00, 0x00, 0x0F, 0x86, 0xA0, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaCanRestParty = 0x2D28B0, kRvaAddCurrentTime = 0x2B2D90;
+constexpr size_t kCanRestCopy = 5;
+constexpr uint32_t kAddTimeMin = 0x384;
 // CGameEffectDamage::ApplyEffect (lin 21F1B0, win 1401C7E50; prologue push rbp / push rbx / push r12 = 5 bytes):
 // its "Damage: N" floater (lin L886 strref 0x5614) carries no damage type; the effect's param2 (+0x20) high word
 // does (DisplayDamageAmount lin 1FD5D0 L203 `*(this+8)` with the low word cleared; win 14020397B reads +1Ch amount).
@@ -1729,6 +1744,10 @@ inline constexpr uint8_t kGameSetStateBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0
 constexpr uint32_t kOffAreaFrontHead = 0xC18, kOffAreaBackHead = 0xC50;
 constexpr uint32_t kRvaMultiFire = 0x257B10, kRvaMultiFireSpell = 0x257B75, kRvaGameSetState = 0x2F3240;
 constexpr uint32_t kOffSpriteMultiLeft = 0x5124, kOffSpriteMultiSpell = 0x5128;
+// "Thrown by the cast" flag of the two classes (their constructors' second argument: DecodeProjectile 1, MultiFireSpell 0). Set =
+// TransferEffects adds the missiles left to the caster's count: CPsSpellIceKnife::Fire win 14028A5C0 / lin 2CC320 (a1 + 1060 in
+// both), CPsSpellForceMissile::Fire win 14028A1A0 (a1 + 1044) / lin 2CC9D0 (this + 258 dwords).
+constexpr uint32_t kOffIceKnifeFirst = 0x424, kOffForceMissileFirst = 0x414;
 // g_PST (kVaPlanescape) +0x6B4: a hovering Missile of Patience is up (Fire sets 1, RemoveSelf 0; AIUpdate 140275758
 // `mov dword [rax+6B4h], 0`).
 inline constexpr uint8_t kMopFlagBytes[] = {0xC7, 0x80, 0xB4, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -1782,7 +1801,7 @@ inline constexpr uint8_t kDropPathSeqBytes[] = {0x0F, 0xB6, 0x05, 0xEA, 0x3A, 0x
                                                 0x00, 0x00, 0x75, 0x11, 0x0F, 0xB6, 0x15, 0xD2, 0x3A, 0x41, 0x00};
 inline constexpr uint8_t kSetSequenceBytes[] = {0x40, 0x55, 0x53, 0x56, 0x41, 0x54, 0x48, 0x8B, 0xEC, 0x48, 0x83, 0xEC};
 constexpr uint32_t kRvaDropPathSeq = 0x23560D, kRvaSetSequence = 0x3E8800, kOffSpriteSequence = 0x4428;
-constexpr uint16_t kSeqReady = 7, kSeqWalk = 10;
+constexpr uint16_t kSeqCast = 2, kSeqReady = 7, kSeqWalk = 10;
 // Item use: the action handlers CGameSprite::UseItem(target) (lin 4D5180, win 140436690) and
 // UseItemPoint() (lin 4D6CB0, win 140437B90) run every tick the action is current; a quick item can
 // start and finish between two frames. Prologues: `mov [rsp+18h|10h], rbx` (5 bytes) first.
@@ -2337,6 +2356,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("AddToFloaterList.dtor_call", kRvaFloaterDtorCall, kFloaterDtorCallBytes, "lin 1BC4F0 L41 / win 14018FFE6"),
     PSTF_SYM("AddToFloaterList.delete_call", kRvaFloaterDeleteCall, kFloaterDeleteCallBytes, "lin 1BC4F0 L42 / win 14018FFF3"),
     PSTF_SYM("CScreenWorld::StartDeath", kRvaStartDeath, kStartDeathBytes, "lin 429990 / win 140364630"),
+    PSTF_SYM("CInfGame::CanRestParty", kRvaCanRestParty, kCanRestPartyBytes, "lin 37AD20 / win 1402D28B0"),
+    PSTF_FN("CTimerWorld::AddCurrentTime", kRvaAddCurrentTime, kAddCurrentTimeBytes, "lin 345AE0 / win 1402B2D90"),
     PSTF_SYM("CGameEffectDamage::ApplyEffect", kRvaDamageApply, kDamageApplyBytes, "lin 21F1B0 / win 1401C7E50"),
     PSTF_SYM("CGameEffectPlaySound.res", kRvaEffResLea, kEffResLeaBytes, "lin 1EE760 / win 1401D924C"),
     PSTF_SYM("ProcessEffectList.color_refresh", kRvaColorRefresh, kColorRefreshBytes, "lin 4E21F0 L543 / win 1404239A1"),

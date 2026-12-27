@@ -73,7 +73,9 @@ inline std::vector<int> AmbientChannels(const std::string& table) {
 }
 
 // Voice lines that lower the rest: NARRATIO (0: examine, journal, bestiary, quest, item, spell and biography readings,
-// the read-aloud panel) and the dialogue voice (7).
-inline bool IsVoiceChannel(int channel) { return channel == 0 || channel == 7; }
+// the read-aloud panel) and, only while a dialogue is on screen, the dialogue channel (7). Out of a dialogue the engine plays
+// other creatures' cries, battle calls and answers and the critical miss sound on 7 (lin CGameSprite::PlaySound 5389C0,
+// CMessageVerbalConstant::Run 2A6990). The party's own go on 8 and up (portrait slot + 8) and never count.
+inline bool LowersMusic(int channel, bool in_dialogue) { return channel == 0 || (channel == 7 && in_dialogue); }
 
 }  // namespace pstf::sound
