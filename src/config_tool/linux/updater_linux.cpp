@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // updater_os.h with the two programs every Linux has, curl and tar. No shell in between: a name can't become a command.
+// The release is a .7z, which GNU tar can't read: that one is unpacked here (unpack_7z.h); tar stays for a .tar.gz.
 #include "updater_os.h"
 
 #include <fcntl.h>
@@ -10,6 +11,7 @@
 #include <vector>
 
 #include "platform/files.h"
+#include "unpack_7z.h"
 #include "win_internal.h"
 
 namespace upd::os {
@@ -88,7 +90,14 @@ bool HttpGet(const std::wstring& url, const wchar_t* accept, const std::function
 }
 
 bool Unpack(const std::wstring& archive, const std::wstring& dir, std::wstring* err) {
-  const int code = Run({"tar", "-xf", pstf::plat::Local(archive).string(), "--no-same-owner", "-C", pstf::plat::Local(dir).string()},
+  const std::string file = pstf::plat::Local(archive).string();
+  if (pstf::sevenzip::Is7z(file)) {
+    std::string why;
+    if (pstf::sevenzip::Unpack(file, pstf::plat::Local(dir).string(), &why)) return true;
+    *err = Tu(pstf::T::upd_cannot_unpack, {}) + L": " + Wide(why);
+    return false;
+  }
+  const int code = Run({"tar", "-xf", file, "--no-same-owner", "-C", pstf::plat::Local(dir).string()},
                        [](const char*, size_t) { return true; });
   if (code == 0) return true;
   *err = code == 127 ? Tu(pstf::T::upd_no_tar, {}) : Tu(pstf::T::upd_tar_exit, {std::to_string(code)});

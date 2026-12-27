@@ -7,7 +7,11 @@ other `Torment` runs without the mod.
 Different from Windows:
 
 - The preview clips in the options windows are Motion JPEG (`.mjpg`), because there is no video decoder to count on.
-- The updater looks for `pst_forever-linux-vX.Y.Z.tar.gz` instead of the zip.
+- The release is `pst_forever-linux-vX.Y.Z.7z` (`tools/linux/package.sh`), and the updater looks for it instead of the zip. GNU tar
+  can't read 7z, so the options window unpacks it with its own decoder (`src/config_tool/linux/unpack_7z.cpp`, the LZMA SDK in
+  `third_party/lzma`) and sets the Unix permissions 7-Zip stored (the start script and the options window stay executable).
+  A `.tar.gz` given to `--install-zip` still goes to tar. Up to v0.6.2 the release was a `.tar.gz`, and those versions' updaters
+  look for that name.
 
 - Surround sound (`[sound] surround`) uses the system's OpenAL Soft, which the game links anyway, so the package brings no
   `soft_oal.dll`. The mod only picks the speaker setup and turns the listener to the map.

@@ -129,6 +129,30 @@ def test_installs_a_package(inst, tmp_path):
     assert (inst.game / "chitin.key").read_text() == "the game's"
 
 
+SEVENZIP = shutil.which("7zz") or shutil.which("7z")
+
+
+@pytest.mark.skipif(not SEVENZIP, reason="needs 7-Zip (7zz or 7z) to make the package")
+def test_installs_a_7z_package(inst, tmp_path):
+    """The release is a .7z (tools/linux/package.sh): GNU tar can't read it, the window's own decoder can, and the start
+    script comes out executable."""
+    src = tmp_path / "pkg"
+    (src / "pst_forever" / "sounds").mkdir(parents=True)
+    (src / "libpst_forever.so").write_text("new library")
+    (src / "pst_forever.sh").write_text("#!/bin/sh\n")
+    os.chmod(src / "pst_forever.sh", 0o755)
+    (src / "pst_forever" / "sounds" / "x.wav").write_text("new sound")
+    (inst.game / "libpst_forever.so").write_text("old library")
+    subprocess.run([SEVENZIP, "a", "-t7z", "-m0=lzma2", "-bd", "-bso0", str(tmp_path / "p.7z"), "."], cwd=src, check=True)
+    p = inst.run("--install-zip", str(tmp_path / "p.7z"))
+    if p.returncode == 4 and "Close the game" in p.stdout:
+        pytest.skip("a game runs on this machine")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (inst.game / "libpst_forever.so").read_text() == "new library"
+    assert (inst.game / "pst_forever" / "sounds" / "x.wav").read_text() == "new sound"
+    assert os.stat(inst.game / "pst_forever.sh").st_mode & 0o777 == 0o755
+
+
 @pytest.fixture
 def display(inst):
     if not (shutil.which("Xvfb") and shutil.which("xdotool")):

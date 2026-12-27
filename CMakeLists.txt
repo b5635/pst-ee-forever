@@ -223,6 +223,13 @@ if(NOT MSVC)
     -Wl,--version-script=${CMAKE_SOURCE_DIR}/src/linux/exports.map)
   set_target_properties(pst_forever PROPERTIES LINK_DEPENDS ${CMAKE_SOURCE_DIR}/src/linux/exports.map)
 
+  # The 7z decoder the options window unpacks the Linux release with (GNU tar can't read 7z): third_party/lzma/README.md.
+  file(GLOB PSTF_LZMA_SRC ${CMAKE_SOURCE_DIR}/third_party/lzma/*.c)
+  add_library(pstf_7z STATIC ${PSTF_LZMA_SRC} src/config_tool/linux/unpack_7z.cpp)
+  target_include_directories(pstf_7z PUBLIC src/config_tool/linux PRIVATE third_party/lzma)
+  set_source_files_properties(${PSTF_LZMA_SRC} PROPERTIES COMPILE_OPTIONS "-w")
+  target_compile_options(pstf_7z PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
+
   # The options window: the same sources as on Windows, over a small Win32 and GDI+ layer on Xlib, Cairo and Pango.
   find_package(PkgConfig)
   if(PKG_CONFIG_FOUND)
@@ -237,7 +244,7 @@ if(NOT MSVC)
     target_include_directories(pst_forever_config PRIVATE ${PSTF_CFG} ${PSTF_CFG}/linux ${PSTF_CFG}/linux/include)
     target_compile_definitions(pst_forever_config PRIVATE PSTF_LINUX_GAME PSTF_VERSION="${PSTF_VERSION}" PSTF_ICON_PATH="${CMAKE_SOURCE_DIR}/src/config_tool/app.ico")
     target_compile_options(pst_forever_config PRIVATE -Wall -Wextra)
-    target_link_libraries(pst_forever_config PRIVATE pstf_logic PkgConfig::PSTF_GUI ${CMAKE_DL_LIBS})
+    target_link_libraries(pst_forever_config PRIVATE pstf_logic pstf_7z PkgConfig::PSTF_GUI ${CMAKE_DL_LIBS})
     target_link_options(pst_forever_config PRIVATE -static-libstdc++ -static-libgcc -Wl,--gc-sections)
   else()
     message(WARNING "no pst_forever_config: it needs the development files of X11, Cairo and Pango")
@@ -245,9 +252,10 @@ if(NOT MSVC)
 
   # The same code against a fake game: its image is a block of memory with the manifest's bytes in it (fake_game.h).
   add_executable(pstf_linux_tests tests/unit/test_main_plain.cpp tests/linux/fake_game.cpp tests/linux/test_platform.cpp
-    tests/linux/test_patch.cpp tests/linux/test_crashlog.cpp tests/linux/test_files.cpp tests/linux/test_game.cpp)
+    tests/linux/test_patch.cpp tests/linux/test_crashlog.cpp tests/linux/test_files.cpp tests/linux/test_game.cpp
+    tests/linux/test_unpack_7z.cpp)
   target_include_directories(pstf_linux_tests PRIVATE tests/unit tests)
-  target_link_libraries(pstf_linux_tests PRIVATE pstf_linux pstf_logic pstf_lua ${CMAKE_DL_LIBS} m)
+  target_link_libraries(pstf_linux_tests PRIVATE pstf_linux pstf_logic pstf_lua pstf_7z ${CMAKE_DL_LIBS} m)
   target_compile_definitions(pstf_linux_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   return()
 endif()

@@ -103,7 +103,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   from the files (`tools/hires/effect_compare.py`, venv python); record_config_media rows with `ini` must be shot rows (a
   clip row's game runs in record.ps1's job, which waits for the lock with_ini holds: a deadlock). Updates
   (`src/config_tool/updater.*`, pure `core/update_logic.*`, unit `test_update_logic.cpp`): GitHub latest release -> the
-  mod zip `pst_forever-vX.Y.Z.zip`, SHA-256 from the asset digest, unpacked with System32 tar.exe, only `SafeInstallPath`
+  mod zip `pst_forever-vX.Y.Z.zip`, SHA-256 from the asset digest, unpacked with System32 tar.exe (Linux: `pst_forever-linux-vX.Y.Z.7z`, unpacked by our own decoder `config_tool/linux/unpack_7z.*`
+  over `third_party/lzma`, unit `tests/linux/test_unpack_7z.cpp`; package.sh needs 7-Zip), only `SafeInstallPath`
   files copied, what changed since the player's version from the release bodies (`ParseNotes`, `ParseNewerNotes`: up to the `---` line;
   short list in the band, all of it behind "What's new"; `--check-update` prints it), the running exe renamed `.old` (deleted at the next start); version = CMake `git describe` (`PSTF_VERSION`).
   Probes `--version`, `--check-update`, `--install-zip FILE --game DIR`, env `PSTF_FAKE_VERSION=v0.1.0` (pretend older: the

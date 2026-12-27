@@ -194,7 +194,7 @@ std::optional<ReleaseInfo> ParseLatestRelease(std::string_view json, bool linux_
   if (!ParseVersion(r.tag)) return std::nullopt;
   const Json* assets = root.get("assets");
   if (!assets || assets->kind != Json::Arr) return std::nullopt;
-  const std::string want = linux_game ? "pst_forever-linux-" + r.tag + ".tar.gz" : "pst_forever-" + r.tag + ".zip";
+  const std::string want = linux_game ? "pst_forever-linux-" + r.tag + ".7z" : "pst_forever-" + r.tag + ".zip";
   for (const Json& a : assets->arr) {
     if (a.kind != Json::Obj || a.str("name") != want) continue;
     r.asset_name = want;

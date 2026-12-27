@@ -54,7 +54,7 @@ jobs:
       - name: Packages
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libcairo2-dev libpango1.0-dev libx11-dev xvfb xdotool ffmpeg
+          sudo apt-get install -y -q libcairo2-dev libpango1.0-dev libx11-dev xvfb xdotool ffmpeg 7zip
 
       # pstf_tests, the library for the native Linux game (libpst_forever.so) and its own tests
       - name: Build
@@ -87,6 +87,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pst_forever_linux
-          path: build/package/*.tar.gz
+          path: build/package/*.7z
           if-no-files-found: error
           retention-days: 14

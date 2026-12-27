@@ -69,10 +69,10 @@ TEST_CASE("update: the Linux window takes the Linux package, the Windows one nev
   CHECK(!ParseLatestRelease(kRelease, true));  // a release without one
   std::string s = kRelease;
   const std::string first = "{\"name\": \"something-else.zip\"";
-  s.insert(s.find(first), "{\"name\": \"pst_forever-linux-v0.1.13.tar.gz\", \"size\": 7, \"browser_download_url\": "
-                          "\"https://github.com/b5635/pst-ee-forever/releases/download/v0.1.13/pst_forever-linux-v0.1.13.tar.gz\"}, ");
+  s.insert(s.find(first), "{\"name\": \"pst_forever-linux-v0.1.13.7z\", \"size\": 7, \"browser_download_url\": "
+                          "\"https://github.com/b5635/pst-ee-forever/releases/download/v0.1.13/pst_forever-linux-v0.1.13.7z\"}, ");
   const auto l = ParseLatestRelease(s, true);
-  CHECK(l && l->asset_name == "pst_forever-linux-v0.1.13.tar.gz" && l->asset_size == 7);
+  CHECK(l && l->asset_name == "pst_forever-linux-v0.1.13.7z" && l->asset_size == 7);
   const auto w = ParseLatestRelease(s);
   CHECK(w && w->asset_name == "pst_forever-v0.1.13.zip");
 }

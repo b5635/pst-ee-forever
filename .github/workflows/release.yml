@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Push a tag like v0.1.0 -> build, unit tests, zip (tools/package.ps1) and the Linux .tar.gz (tools/linux/package.sh), GitHub release with both.
+# Push a tag like v0.1.0 -> build, unit tests, zip (tools/package.ps1) and the Linux .7z (tools/linux/package.sh), GitHub release with both.
 # Run it by hand from the Actions tab (workflow_dispatch) to get the zip as a build artifact only.
 # Not in CI: pstf_verify (needs the game's Torment.exe) and the lighting and HD art zips (not in git;
 # pack_release.bat makes them, they are uploaded to Nexus Mods by hand).
@@ -25,7 +25,7 @@ jobs:
       - name: Packages
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libcairo2-dev libpango1.0-dev libx11-dev ffmpeg
+          sudo apt-get install -y -q libcairo2-dev libpango1.0-dev libx11-dev ffmpeg 7zip
 
       - name: Build
         run: |
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pst_forever_linux
-          path: build/package/*.tar.gz
+          path: build/package/*.7z
 
   build:
     needs: linux
@@ -103,6 +103,6 @@ jobs:
         with:
           files: |
             build/package/*.zip
-            build/package/*.tar.gz
+            build/package/*.7z
           body_path: build/release_notes.md
           generate_release_notes: true

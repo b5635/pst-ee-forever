@@ -196,8 +196,8 @@ Works alongside WeiDU mods (tested with PST-UB-Reloaded).
 
 From v0.6.0 on there is a version for the native Linux game (GOG 3.2.2), with the same features as on Windows:
 
-1. Download `pst_forever-linux-<version>.tar.gz` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases).
-2. Unpack it into the folder with the `Torment` file: `tar -xzf pst_forever-linux-<version>.tar.gz -C "/path/to/game"`
+1. Download `pst_forever-linux-<version>.7z` from the [Releases page](https://github.com/b5635/pst-ee-forever/releases).
+2. Unpack it into the folder with the `Torment` file, with your archive manager or `7z x -aoa pst_forever-linux-<version>.7z -o"/path/to/game"`
 3. Start the game with `./pst_forever.sh`. The normal shortcut still starts it without the mod. The options window is `./pst_forever_config`.
 
 Lighting and HD art are the same downloads as for Windows. So far I've only run it on Ubuntu 24.04 under WSL, so if you try it on a
