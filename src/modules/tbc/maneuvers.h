@@ -292,7 +292,8 @@ struct PronePose {
 };
 
 // --- guard pose (Block): attacked while it blocks, a creature starts its attack swing, stops half way and holds
-// that frame until its block ends (no stacks left, or its own turn). A hit that gets through, or damage, drops the
+// that frame until the swing at it is over, then brings its weapon back down (it used to stand frozen like that until its
+// next turn). The end of its block (no stacks left, or its own turn) ends the pose at once. A hit that gets through, or damage, drops the
 // pose: the engine's pain (or death) plays; the next swing at it raises the guard again. engine::PoseSwing.
 // Taking Block in its own turn plays the flourish: the swing to half way and straight back (StartFlourish).
 struct GuardSeen {
@@ -321,6 +322,8 @@ struct GuardPose {
   int hp = -1;                 // hit points at the last tick (hurt = less)
   bool wait_swing_end = false; // dropped by a hit: the same swing does not raise the guard again
   static constexpr int kTicksPerFrame = 1;
+  uint32_t calm = 0;           // held: ticks since the last swing at it
+  static constexpr uint32_t kCalmTicks = 4;  // this long without one and the guard comes down
   static constexpr uint32_t kFlourishWaitTicks = 15;  // half a second for it to stand still, else no flourish
   bool On() const { return phase != Phase::None; }
   // Half way through the swing (frame 5 of 10).
@@ -334,8 +337,8 @@ struct GuardPose {
       default: return -1;
     }
   }
-  // The flourish is back at frame 0 (shown): it ends at the next Step.
-  bool FlourishDone() const { return phase == Phase::Lowering && Mid() - static_cast<int>(ticks - lower_at) / kTicksPerFrame < 0; }
+  // The weapon is back at frame 0 (shown): the pose ends at the next Step.
+  bool LoweringDone() const { return phase == Phase::Lowering && Mid() - static_cast<int>(ticks - lower_at) / kTicksPerFrame < 0; }
   void Tick(int frames) {
     if (frames > 0) len = frames;
     ++ticks;
@@ -360,7 +363,7 @@ struct GuardPose {
         started = true, ticks = 0;
         return GuardDo::Start;
       }
-      if (FlourishDone()) {
+      if (LoweringDone()) {
         phase = Phase::None, flourish = false;
         return GuardDo::End;
       }
@@ -369,7 +372,7 @@ struct GuardPose {
     if (!On()) {
       if (!s.attacked) wait_swing_end = false;
       if (s.blocking && !s.own_turn && !s.lying && s.attacked && s.idle && !s.hurt && !wait_swing_end) {
-        phase = Phase::Raising, ticks = 0, len = 0, cycle = -1, flourish = false;
+        phase = Phase::Raising, ticks = 0, len = 0, cycle = -1, flourish = false, calm = 0;
         return GuardDo::Start;
       }
       return GuardDo::None;
@@ -385,6 +388,12 @@ struct GuardPose {
     if (!s.idle) {
       phase = Phase::None;
       return GuardDo::Drop;
+    }
+    calm = s.attacked ? 0 : calm + 1;
+    if (phase == Phase::Held && calm >= kCalmTicks) phase = Phase::Lowering, lower_at = ticks;
+    if (LoweringDone()) {
+      phase = Phase::None;
+      return GuardDo::End;
     }
     return GuardDo::Hold;
   }

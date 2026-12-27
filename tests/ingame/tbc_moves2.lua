@@ -180,6 +180,7 @@ end
 
 function pstfTestTick()
 	frames = frames + 1
+	if frames == 2 then PSTF_SharedTurns(0) end -- one member at a time: the steps below go by whose turn it is
 	if frames == 2 then tno = PSTF_PartyId(0) C:Eval('AddXPObject(Myself,3000000)', 0) end
 	if frames == 5 then PSTF_MakeEnemy(thug) end
 	local _, _, h = PSTF_SpritePos(thug, 1)

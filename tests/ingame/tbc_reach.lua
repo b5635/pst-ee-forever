@@ -57,6 +57,7 @@ function pstfTestTick()
 			local id = PSTF_PartyId(s)
 			if id ~= -1 and name(id):find('Morte') then morte = id end
 		end
+		PSTF_SharedTurns(0) -- one member at a time: the steps below go by whose turn it is
 		if morte == -1 then return fail('no Morte in the party') end
 		local x, y = PSTF_SpritePos(PSTF_PartyId(0), 1)
 		PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', math.floor(x + 110), math.floor(y)), 1)

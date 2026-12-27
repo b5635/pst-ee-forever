@@ -176,6 +176,10 @@ int16_t SpriteSequence(int32_t id);              // CGameSprite sequence word (-
 bool InAttackRound(int32_t id);                  // its melee reach has the engine's RANGE_FUDGE (+1 cell) now
 void KeepAttackRound(int32_t id);                // sets that flag again (after a ClearAI that cleared it)
 int AttackRoundPos(int32_t id);                  // ticks into its attack round (-1 = a new one at the next swing)
+// The attack table's cell (0 stands, 7 winds up, 9 hits, ...) at tick `pos` of its attack round, for its attacks per round
+// and the speed rolled for this round; -1 = unknown. SetAttackRoundPos: the engine adds 1 before it reads the next cell.
+int AttackCell(int32_t id, int pos);
+void SetAttackRoundPos(int32_t id, int pos);
 void NewAttackRound(int32_t id);                 // its next swing starts a fresh attack round (swings soon, not next round)
 bool SetSpriteSequence(int32_t id, int16_t seq); // CGameSprite::SetSequence (sounds and all, as the engine)
 bool SetSpriteDirection(int32_t id, int dir);

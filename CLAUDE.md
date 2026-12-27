@@ -721,7 +721,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   acting PC: the attack cycle to its middle frame and straight back (`GuardPose::StartFlourish`). Guard pose (maneuvers.h `GuardPose`,
   `GuardUpdate` in SpriteUpdate): swung at while it blocks (the current creature or the AoO reactor, attack sequence,
   target = it), a PST character animation shows its attack cycle (`engine::PoseSwing`, anim SetSequence like PoseLying)
-  up to the middle frame and holds it until the stacks go or its turn starts (back to ready: `StandFromGuard` sets the anim's
+  up to the middle frame, holds it while the swing at it lasts (`kCalmTicks` 4 after it) and lowers again; its stacks gone or its turn = off at once (test
+  `tests\ingame\tbc_guard.lua`, run line in its header: held at most 8 ticks after the swing; back to ready: `StandFromGuard` sets the anim's
   ready cycle itself, then the sprite's; the sprite's SetSequence alone left the attack cycle standing for good in game); hit points down or the
   engine's damage/die sequence = dropped (the engine's pain; ours if it set none), the same swing does not raise it again;
   an idle twitch that re-sets the cycle gets the swing back (`engine::AnimCycle`). Non-PST animations get no pose.
@@ -1197,6 +1198,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   turn-based fight, Lua `pstfTbc.on`, also holds the voice through `PSTF_NarrScreen(held, tbcFight, hideInFight)`, and
   `tbc.hide_journal` off keeps the panel up, held, in one); it is back with the same entry when the hold ends. Probes `PSTF_Narration([quiet])` -> cur kind play pos len wait holds audible offset
   cuts paused source; `PSTF_NarrControl('pause'|'skip'|'close'|'reset', why)`; Lua `pstfNqS` (panel state), `pstfNqLines()`, `pstfNqFirst()`.
+  Engine fact: from one dialogue node to the next there is often no dialogue for 30 to 160 ms, so whatever hides for a dialogue waits before it comes back
+  (`NarrQueue::PanelHidden`, 1 s). Test: `tests\ingame\narration_dialogue.lua` (run line in its header).
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
   effects (panic = one violet skull over the head while it lasts, stunned = stars + lightning, blind = growing glints,
   poisoned = venom dripping from the chest, silenced = white sparks + burst, confused (0x80000000, `confusion`, issue #7) = the IE look:
@@ -1380,6 +1383,16 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `[tbc] stalemate_rounds` (3): quiet whole rounds end the fight (log `fight N over (stalemate: ...)`, then
   `tbc: no new fight: the stalemate's creatures stand as they stood` until one moved/was hurt). `S.brawl{rounds = N}`. An AI waiting with a SetGlobal/IncrementGlobal/timer still queued is not
   nudged (log `not nudged: its script still sets a variable behind its Wait`): its turn ends, the queue carries over.
+- Attacks without the weapon-speed wait (`[tbc] quick_attacks`, live, turn-based fights only; pure `src/modules/tbc/swing_skip.h`, unit
+  `test_swing_skip.cpp`; `QuickAttack` in tbc_module.cpp). Engine fact: a swing goes by the tables RNDBASE1..5.BMP (attacks per round; across = tick of the
+  attack round, sprite +0x48B2; down = speed 0..10 rolled per round, +0x4864): 10..14 = a swing begins **and arms the hit** (jump past that cell and it plays
+  without a roll), 7 winds up, 9 hits, 6 cosmetic; one attack at speed 6+ begins at tick 34. combat.log `SWING`. Trips keep their slow wind-up.
+  Turn lines (`SelectForTurn`): the engine counts each as a click (+0x49AE), over 8 = the annoyed lines, so a turn starts that count again. Test of both:
+  `tests\ingame\tbc_quick_attacks.lua` (run line in its header; its first half = the old way). Probes `PSTF_QuickAttacks([on])` -> on, skips, ticks;
+  `PSTF_TurnVoice(id[, calm])` -> count, calm (0 = the A/B).
+- The player's attack over = the turn over (`[tbc] attack_ends_turn`, live, on; pure `AttackEndsTurn` in turn_control.h: a swing came, nothing in progress
+  for 8 ticks, no walk; never after a spell, item or move, never for the AI). combat.log `END .. its attack is over`. Probe `PSTF_AttackEndsTurn([on])` -> on,
+  turns ended. Test: `tests\ingame\tbc_attack_ends.lua` (run line in its header; its part 2 = the toggle check). A test that needs feet after an attack switches it off.
 - Attack die (`[tbc] dice_panel`, default 1; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
   palette): spins while the active creature (swings left, at its target, no path) or an AoO reactor swings, stops on the
   engine's roll (settle <= 240 ms, never later), "[d20] + mod = total" + verdict; light brown, gold crit, red nat 1. Panel

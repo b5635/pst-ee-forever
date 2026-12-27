@@ -1494,6 +1494,16 @@ constexpr uint32_t kRvaAttackFudge = 0x3FE107, kOffSpriteAttackFudge = 0x49BC;
 // its speed again). CGameSprite::Swing win 1404338D6 `cmp word [rbx+48B2h], 0FFFFh` (lin 4EAC10 L377).
 inline constexpr uint8_t kAttackRoundBytes[] = {0x66, 0x83, 0xBB, 0xB2, 0x48, 0x00, 0x00, 0xFF};
 constexpr uint32_t kRvaAttackRound = 0x4338D6, kOffSpriteAttackRound = 0x48B2;
+// The same place reads the table: word sprite+0x4864 = the speed rolled for this round (0..10), then the animation's
+// vtable +0x198 CGameAnimationType::GetAttackFrameType(attacks, speed, position) (lin 49E4E0, slot +0x1A0). Win 140433A16
+// `movzx r8d, byte [rbx+4864h]` .. `sub dl, 5` (attacks over 5) .. `call [rax+198h]`, lin 4EAFCD.
+inline constexpr uint8_t kAttackSpeedBytes[] = {0x44, 0x0F, 0xB6, 0x83, 0x64, 0x48, 0x00, 0x00, 0x48, 0x8B, 0x01, 0x66, 0x83,
+                                                0xFA, 0x05, 0x7E, 0x03, 0x80, 0xEA, 0x05, 0xFF, 0x90, 0x98, 0x01, 0x00, 0x00};
+constexpr uint32_t kRvaAttackSpeed = 0x433A16, kOffSpriteAttackSpeed = 0x4864, kVtblAttackFrame = 0x198;
+// Selection lines: word sprite+0x49AE counts them; over 8 CGameSprite::PlaySound(SOUND_SELECT) plays the annoyed ones
+// (lin 5389C0 L320 this+9419, win 1403D8113 `cmp word [r13+49AEh], 8`).
+inline constexpr uint8_t kSelectClicksBytes[] = {0x66, 0x41, 0x83, 0xBD, 0xAE, 0x49, 0x00, 0x00, 0x08};
+constexpr uint32_t kRvaSelectClicks = 0x3D8113, kOffSpriteSelectClicks = 0x49AE;
 constexpr uint8_t kEffectListTimed = 1;
 // PST attached spell objects (Submerge the Will, shields, armors: opcode 375 CGameEffectAddAttachedObject lin
 // 212920 / win 1401BEAA0): CGameSprite::UpdateSpriteEffect (lin 50F9C0, win 1403F97A0) walks a count byte at
@@ -2349,6 +2359,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::AIUpdate", kRvaAIUpdate, kAIUpdateBytes, "lin 53A510 / win 1403B4330"),
     PSTF_SYM("CGameSprite::Attack.rangeFudge", kRvaAttackFudge, kAttackFudgeBytes, "lin 4ED490 L354 / win 1403FE107"),
     PSTF_SYM("CGameSprite::Swing.roundPos", kRvaAttackRound, kAttackRoundBytes, "lin 4EAC10 L377 / win 1404338D6"),
+    PSTF_SYM("CGameSprite::Swing.attackFrame", kRvaAttackSpeed, kAttackSpeedBytes, "lin 4EAC10 L427 / win 140433A16"),
+    PSTF_SYM("CGameSprite::PlaySound.selectClicks", kRvaSelectClicks, kSelectClicksBytes, "lin 5389C0 L320 / win 1403D8113"),
     PSTF_FN("CVidCell::FrameSet", kRvaFrameSet, kFrameSetBytes, "lin 68B710 / win 140499B90"),
     PSTF_FN("CVidCell::GetSequenceLength", kRvaSeqLength, kSeqLengthBytes, "lin 68B4E0 / win 14049A4E0"),
     PSTF_FN("CPlanescape::EffectDamageDecodeHitSound", kRvaHitSound, kHitSoundBytes, "lin 5AC450 / win 1402503F0"),

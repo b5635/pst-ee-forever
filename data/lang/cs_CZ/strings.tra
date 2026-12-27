@@ -1187,6 +1187,10 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.tbc.combat_sight.text = ~Nepřátelé mimo dohled družiny zůstanou viditelní až do konce boje, takže vidíte, na koho čekáte.~
 @row.tbc.sight_radius.label = ~Mlha zvednutá kolem každého nepřítele~
 @row.tbc.sight_radius.text = ~V pixelech. 448 je dohled člena družiny.~
+@row.tbc.attack_ends_turn.label = ~Útok ukončí tah~
+@row.tbc.attack_ends_turn.text = ~Jakmile je váš útok u konce, tah skončí sám. Nejdřív si tedy dojděte, kam potřebujete, a pamatujte, že odchod z dosahu nepřítele může vyvolat příležitostný útok. Vypnuto: po útoku se můžete dál hýbat a tah ukončíte sami. Kouzla, předměty a manévry jako Blok tah nikdy neukončí.~
+@row.tbc.quick_attacks.label = ~Útoky začínají hned~
+@row.tbc.quick_attacks.text = ~V reálném čase čeká pomalá zbraň před každým úderem déle. Na tahy je to jen čekání, takže každý udeří, jakmile je na dosah. Šance na zásah, zranění i počet útoků za kolo zůstávají stejné. Boje v reálném čase se nemění.~
 @row.tbc.select_voice.label = ~Replika na začátku tahu~
 @row.tbc.select_voice.text = ~Člen družiny řekne svou repliku výběru, když začne jeho tah, jako když kliknete na portrét.~
 @row.tbc.no_bored.label = ~Žádné repliky nudy v boji~
@@ -1477,6 +1481,8 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.path_glow = ~Čára pohybu se kreslí na zem a běží po ní světlo. 0 = obyčejné čáry přes všechno.~
 @ini.tbc.combat_sight = ~Dohled na všechny v boji: bojovníci mimo dohled družiny se ukazují (mlha kolem nich se zvedne) až do konce boje.~
 @ini.tbc.sight_radius = ~Pixely mlhy zvednuté kolem každého nepřítele v boji (dohled člena družiny je 14 x 32 = 448); nepřátelé se také kreslí, ať stojí kdekoli, jak je ukazuje Jasnozřivost.~
+@ini.tbc.attack_ends_turn = ~Jakmile je váš útok u konce, tah skončí sám. Pohněte se předtím: odchod od nepřítele může vyvolat příležitostný útok (opportunity_attacks). 0 = zbylý pohyb vám zůstane a tah ukončíte sami.~
+@ini.tbc.quick_attacks = ~Útoky v tahových bojích začínají hned. V reálném čase čeká pomalá zbraň před každým úderem déle, v tazích už pořadí určila iniciativa. Šance na zásah, zranění i počet útoků za kolo zůstávají stejné. 0 = čekání podle hry.~
 @ini.tbc.select_voice = ~Tah člena družiny přehraje jeho repliku výběru (jako kliknutí na portrét).~
 @ini.tbc.no_bored = ~Žádné repliky nudy, dokud probíhá boj.~
 @ini.tbc.bg3_layout = ~Rozložení spodní lišty ve stylu BG3 (i na obrazovkách inventáře, postavy...): portréty družiny ve sloupci u levého okraje s ikonami posílení/oslabení vedle, rychlá lišta (tahové manévry, zbraně, kouzla, předměty, schopnosti; 2 řádky na stránku, šipky stránek) na jejich místě, pruh tahu (akce, útoky, pohyb) a Konec tahu uvnitř lišty, bez tlačítek pro výběr zbraně/kouzla/předmětu/schopnosti. 0 = vlastní lišta enginu (rychlá lišta jen v boji).~

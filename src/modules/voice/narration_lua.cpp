@@ -110,7 +110,7 @@ function pstfNqTick()
 end
 
 -- the panel is up while an entry is read (or held), on the world screen, not in a dialogue, a cinematic or a fight
--- (NarrPanelHidden); after the fight it is back as it was and the voice goes on where it stopped
+-- (NarrQueue::PanelHidden); after the fight it is back as it was and the voice goes on where it stopped
 function pstfNqSync()
 	local s = pstfNqS
 	s.cur, s.kind, s.text, s.title, s.image, s.wait, s.pos, s.len, s.holds, s.paused, s.hidden = PSTF_NarrState()

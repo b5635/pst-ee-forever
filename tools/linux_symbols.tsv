@@ -311,6 +311,8 @@ site	SwingHit1	_ZN11CGameSprite5SwingEPS_+FAF	5	call:_ZN11CGameSprite3HitEPS_P5C
 site	SwingHit2	_ZN11CGameSprite5SwingEPS_+117D	5	call:_ZN11CGameSprite3HitEPS_P5CItemiRii	win 140433F90, call 2/3
 site	SwingHit3	_ZN11CGameSprite5SwingEPS_+1548	5	call:_ZN11CGameSprite3HitEPS_P5CItemiRii	win 14043422D, call 3/3
 site	AttackRound	_ZN11CGameSprite5SwingEPS_+379	9		win 1404338D6, disp 48B2 d-18 n5/6 of 4->4
+site	AttackSpeed	_ZN11CGameSprite5SwingEPS_+3BD	30	disp:484C	win 140433A16; the table's vtable slot 1A0 follows
+site	SelectClicks	_ZN11CGameSprite9PlaySoundEhiii+AC2	8	disp:4996	win 1403D8113
 site	AttachedList	_ZN11CGameSprite18UpdateSpriteEffectEv+2CE	6		win 1403F9800, disp 50D0 d38 n5/5 of 5->4
 site	AttachedEnd	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+198	6		win 140264A0D, disp 3FC d-8 n16/21 of 1->1
 site	AttachedKind	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+6B	7		win 140263F72, disp 42C d0 n20/25 of 3->4
@@ -585,6 +587,9 @@ off	kOffStatThac0	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffStatAc	6			same as on Windows (read in the Linux pseudocode)
 off	kOffSpriteAttackFudge	0x49A4		_ZN11CGameSprite12UseItemPointEv+247:6	win +49BC
 off	kOffSpriteAttackRound	0x489A		_ZN11CGameSprite8OneSwingEv+11:8	win +48B2
+off	kOffSpriteAttackSpeed	0x484C		_ZN11CGameSprite5SwingEPS_+3BD:8	win +4864
+off	kVtblAttackFrame	0x1A0		_ZN11CGameSprite5SwingEPS_+3D4:7	win 198 (one more slot at the start)
+off	kOffSpriteSelectClicks	0x4996		_ZN11CGameSprite9PlaySoundEhiii+AC2:8	win +49AE
 off	kOffSpriteAttachedCount	0x5108		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+78:7	win +5120
 off	kOffSpriteAttached	0x50B8		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+90:8	win +50D0
 off	kOffAttachedEnd	0x3F4		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+DA:7	win +3FC

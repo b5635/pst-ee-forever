@@ -1929,6 +1929,43 @@ TEST_CASE("tbc turn lock: End Turn and orders wait for what is in progress") {
     for (Control c : {Control::Engine, Control::Helpless}) CHECK(!MayEndTurn(c, h) && !MayOrder(c, h, true));
 }
 
+TEST_CASE("tbc attack_ends_turn: the player's attack over ends the turn, feet left or not") {
+  Economy e(31.0, 51, true);
+  e.want_swings = 2;
+  const auto ends = [&](bool on = true, Control c = Control::Player, Hold h = Hold::None, bool path = false) {
+    return AttackEndsTurn(on, e, c, h, path);
+  };
+  CHECK(!ends());        // a fresh turn
+  e.Feed(1, 0, true, 3);  // walks up to its target
+  CHECK(!ends());
+  e.Feed(1, 0, false, 3);
+  e.Swing();
+  e.Feed(1, 0, false, 3);
+  CHECK(e.acting && !ends());  // one of two swings
+  e.Swing();
+  uint32_t t = 0;
+  while (e.acting && t < 100) ++t, e.Feed(1, 0, false, 3);
+  CHECK(t == Economy::kSwingTailTicks);
+  CHECK(e.MoveLeft() && !ends());  // just stopped
+  t = 0;
+  while (!ends() && t < 100) { ++t; CHECK(!e.Feed(1, 0, false, 0).end_turn); }  // the economy itself would go on: feet left
+  CHECK(t == kAfterAttackTicks - 1);  // the tick it stopped in counts
+  CHECK(!ends(false));                             // the option off
+  CHECK(!ends(true, Control::Engine));             // berserk: the engine's own rule
+  CHECK(!ends(true, Control::Player, Hold::Spell) && !ends(true, Control::Player, Hold::Reaction));
+  CHECK(!ends(true, Control::Player, Hold::None, true));  // walks: when it has arrived
+  Economy foe = e;
+  foe.party = false;
+  CHECK(!AttackEndsTurn(true, foe, Control::Player, Hold::None, false));
+  // never swung (its foe died or ran first), and what is no attack: the player ends the turn
+  Economy none = e;
+  none.swings = 0;
+  CHECK(!AttackEndsTurn(true, none, Control::Player, Hold::None, false));
+  Economy item(31.0, 51, true);
+  item.SpendItem();
+  CHECK(!AttackEndsTurn(true, item, Control::Player, Hold::None, false));
+}
+
 TEST_CASE("tbc turn lock: spells the player goes on aiming") {
   HoldIn in;
   in.aiming = in.acting = true;  // Force Missiles: the next target is asked for

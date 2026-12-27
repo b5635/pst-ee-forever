@@ -806,6 +806,10 @@ row.tbc.combat_sight.label	4565e9623fea
 row.tbc.combat_sight.text	5e170e0c435b
 row.tbc.sight_radius.label	cf771952abbe
 row.tbc.sight_radius.text	7414e91433ef
+row.tbc.attack_ends_turn.label	8a784fa01d42
+row.tbc.attack_ends_turn.text	c801e8297c82
+row.tbc.quick_attacks.label	319a7237791d
+row.tbc.quick_attacks.text	8e4a2442954c
 row.tbc.select_voice.label	8e3e2b2ac981
 row.tbc.select_voice.text	bec4d34e9607
 row.tbc.no_bored.label	17a22d92703d
@@ -1090,6 +1094,8 @@ ini.tbc.click_through	4d590db74494
 ini.tbc.path_glow	f7e5129b3342
 ini.tbc.combat_sight	d71f38dc5016
 ini.tbc.sight_radius	3f634bec5b64
+ini.tbc.attack_ends_turn	b72b54b6b992
+ini.tbc.quick_attacks	add1e06fbb8e
 ini.tbc.select_voice	07811971900a
 ini.tbc.no_bored	d7a8df1a2cdd
 ini.tbc.bg3_layout	09350ded7566

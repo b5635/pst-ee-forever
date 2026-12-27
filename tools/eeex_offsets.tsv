@@ -229,6 +229,8 @@ kOffStatThac0	0x10	CDerivedStats: CDerivedStatsTemplate::m_nTHAC0
 kOffStatAc	0x6	CDerivedStats: CDerivedStatsTemplate::m_nArmorClass
 kOffSpriteAttackFudge	0x49bc	CGameSprite: m_startedSwing
 kOffSpriteAttackRound	0x48b2	CGameSprite: m_attackFrame
+kOffSpriteAttackSpeed	0x4864	CGameSprite: m_speedFactor
+kOffSpriteSelectClicks	0x49ae	CGameSprite: _ptpad_49ae
 kOffSpriteAttachedCount	0x5120	CGameSprite: _ptpad_50c8+0x58
 kOffSpriteAttached	0x50d0	CGameSprite: _ptpad_50c8+0x8
 kOffAttachedEnd	0x3fc	-

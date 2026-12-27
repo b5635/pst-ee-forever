@@ -180,7 +180,7 @@ int __cdecl LuaState(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.q.LengthMs());
   engine::LuaPushNumber(L, g.q.Holds());
   engine::LuaPushBool(L, g.q.UserPaused());
-  engine::LuaPushBool(L, NarrPanelHidden(g.q.Holds(), g.hide_in_fight));
+  engine::LuaPushBool(L, g.q.PanelHidden(now, g.hide_in_fight));
   return 11;
 }
 

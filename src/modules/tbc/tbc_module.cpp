@@ -74,6 +74,7 @@
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
 #include "modules/tbc/swarm.h"
+#include "modules/tbc/swing_skip.h"
 #include "core/gameres.h"
 #include "modules/tbc/round_rules.h"
 #include "modules/tbc/save_banner.h"
@@ -381,6 +382,11 @@ struct State : Turn {
   ProjectilePace proj_pace;          // which projectiles move (theirs in their caster's turn; born free fly on)
   int sight_radius = 448;            // [tbc] sight_radius: px of fog lifted around each foe in the fight
   bool select_voice = true;          // [tbc] select_voice: a party member's turn plays its selection line
+  bool calm_voice = true;            // those lines are no clicks: they never add up to the annoyed ones (PSTF_TurnVoice)
+  int attack_ends = 0;               // turns it ended
+  bool attack_ends_turn = true;      // [tbc] attack_ends_turn: the player's attack over = the turn over (turn_control.h)
+  bool quick_attacks = true;         // [tbc] quick_attacks: no wait for the weapon-speed slot (swing_skip.h)
+  int quick_skips = 0, quick_ticks = 0;  // waits passed over, ticks in them
   bool no_bored = true;              // [tbc] no_bored: no bored voice lines during a fight
   bool paused_screen = false;        // a menu screen (inventory, character...) is up: the fight waits
   // Initiative dice (init_dice.h): thrown when a fight starts (and for a joiner), display only.
@@ -1498,6 +1504,13 @@ void PanToActing() {
   g.cam_t0 = plat::Ticks32() | 1u;
 }
 
+// `id` is selected and says its line as its turn comes. The engine counts these lines as clicks on the portrait and after
+// eight plays the annoyed ones: a turn is no click, so the count starts again with each.
+void SelectForTurn(int32_t id, bool sound, bool keep_cursor = false) {
+  if (sound && g.calm_voice) engine::SelectClicks(id, 0);
+  engine::SelectOnly(id, sound, keep_cursor);
+}
+
 // The engine's confusion die in a fight (round_rules.h ConfusionRollDue). Called inside HookProcessAI: `g` is its turn.
 bool ConfusionOn() { return g.confusion_turns && g.confusion_hook; }
 engine::ConfusionDie WhenConfusionRolls(int32_t id) {
@@ -1526,7 +1539,7 @@ void WatchConfusion(int32_t cur) {
   g.econ.party = PlayerCommands(PartySlot(cur) >= 0, g.auto_party, now);
   if (now) return SayConfused(cur);
   g.econ.total = 0, g.econ.idle = 0;  // it chooses only now
-  if (g.econ.party && g.select_voice && HasFocus()) engine::SelectOnly(cur, true);
+  if (g.econ.party && g.select_voice && HasFocus()) SelectForTurn(cur, true);
   CLog("TURN", Name(cur) + " is no longer confused: its turn is its own again");
 }
 
@@ -1644,7 +1657,7 @@ void BeginTurn(int32_t next) {
   }
   // Its selection line, as a portrait click would play it (the engine's SelectCharacter with sound).
   // In a group only the one who gets the orders (GiveFocus).
-  if (commands && g.select_voice && !g.unsettled && g.dir->Acting().size() < 2) engine::SelectOnly(next, true);
+  if (commands && g.select_voice && !g.unsettled && g.dir->Acting().size() < 2) SelectForTurn(next, true);
   ManeuverTurnStart(next);  // stances of its own turn go; a prone creature stands up (its action)
   g.bar_t0 = 0;  // the hotbar is collected again for whoever acts now
   {
@@ -1686,7 +1699,7 @@ void ShowFocus(const char* how, bool sound) {
   g.line.clear();
   g.bar_t0 = 0;
   g.follow = false;
-  if (OrdersOk()) engine::SelectOnly(g.current, sound && g.select_voice);
+  if (OrdersOk()) SelectForTurn(g.current, sound && g.select_voice);
   PanToActing();
   Log("tbc: orders go to %s (%s)", Who(g.current).c_str(), how);
   CLog("TURN", Name(g.current) + " has the player's orders now (" + how + ")");
@@ -2441,7 +2454,11 @@ bool SwungAt(int32_t id) {
     engine::SpriteInfo s;
     return engine::GetSprite(a, &s) && s.target == id && engine::IsAttackSequence(engine::SpriteSequence(a));
   };
-  return at(g.current) || (g.aoo.Active() && at(g.aoo.reactor));
+  if (at(g.current) || (g.aoo.Active() && at(g.aoo.reactor))) return true;
+  if (g.dir)
+    for (int32_t a : g.dir->Acting())  // those who act together
+      if (at(a)) return true;
+  return false;
 }
 // Back to standing after the guard pose: the animation's standing cycle set on the animation itself first. The sprite's own
 // SetSequence alone is not enough: its sequence word is still the standing one (the pose only changed the animation),
@@ -2451,7 +2468,7 @@ void StandFromGuard(int32_t id) {
   engine::SetSpriteSequence(id, sym::kSeqReady);
 }
 // Block's guard pose (maneuvers.h GuardPose): swung at while it blocks, it swings too, stops half way and holds there
-// until its block is over; a hit that gets through (or any damage) lets the engine play its pain.
+// until the swing at it is over; a hit that gets through (or any damage) lets the engine play its pain.
 void GuardUpdate(int32_t id) {
   const auto st = g.stance.find(id);
   const bool blocking = g.running && st != g.stance.end() && st->second.block_stacks > 0;
@@ -2514,9 +2531,37 @@ void GuardUpdate(int32_t id) {
   if (!blocking && !p.On()) g.guards.erase(id);
 }
 
+// [tbc] quick_attacks: the creature whose turn it is stands in reach with an attack in hand and swings left, and its attack
+// round is at a tick where it only stands: on to the next swing. One that still shows is left to finish.
+void QuickAttack(int32_t id) {
+  if (!g.running || !g.quick_attacks || !IsActing(id) || !net::Mine(id) || g.aoo.Active()) return;
+  engine::SpriteInfo s;
+  if (!engine::GetSprite(id, &s) || !s.alive || s.has_path || !IsAttackAction(s.action)) return;
+  if (g.econ.want_swings > 0 ? g.econ.SwingsLeft() == 0 : g.econ.swings > 0) return;
+  const int pos = engine::AttackRoundPos(id);
+  if (const int seq = engine::SpriteSequence(id); engine::IsAttackSequence(seq)) {
+    // An attack animation with no swing of this turn behind it: the turn before ended in it, it plays out first.
+    if (g.econ.swings == 0 && g.econ.act_ticks == 2 && !StartsSwing(engine::AttackCell(id, pos)))
+      CLog("SWING", Name(id) + " still shows an attack animation (sequence " + std::to_string(seq) + ") at tick " +
+                        std::to_string(pos) + " of its attack round");
+    return;
+  }
+  const int to = SkipToSwing(pos, engine::RoundLengthTicks(), [&](int p) { return engine::AttackCell(id, p); });
+  if (to == pos) return;
+  engine::SetAttackRoundPos(id, to);
+  const int skipped = to < 0 ? 0 : to - pos;
+  ++g.quick_skips, g.quick_ticks += skipped;
+  const bool cut = MidSwing(engine::AttackCell(id, pos), engine::AttackCell(id, pos + 1));
+  if (cut) CLog("SWING", Name(id) + " stands at tick " + std::to_string(pos) + " of its attack round, inside a swing that was cut off");
+  CLog("SWING", Name(id) + (to < 0 ? " has no swing left in its attack round at tick " + std::to_string(pos) + ": a new one"
+                                   : " swings now: " + std::to_string(skipped) + " ticks of waiting left out (tick " +
+                                         std::to_string(pos) + " -> " + std::to_string(to) + " of its attack round)"));
+}
+
 // Every sprite's per-tick update (CGameSprite::AIUpdate): the trip swing's pace and the prone poses.
 void SpriteUpdate(void* sprite, int32_t id, void (*orig)(void*)) {
   const ActAs as(id);
+  QuickAttack(id);
   int n = 1;
   if (g.trip_pace.Active() && id == g.trip_pace.id) {
     const int ph = static_cast<int>(g.trip_pace.phase);
@@ -5056,7 +5101,7 @@ void TakeControl(int32_t cur, const engine::SpriteInfo& s) {
       g.econ.action_used = g.econ.acting = g.econ.did_something = false;
       g.econ.move_ft = g.econ.max_ft;
       g.econ.walked_ft = 0;
-      if (g.select_voice && HasFocus()) engine::SelectOnly(cur, true);
+      if (g.select_voice && HasFocus()) SelectForTurn(cur, true);
       Log("tbc: %s can be commanded again: the player's turn", Who(cur).c_str());
       CLog("TURN", Name(cur) + " can be commanded again as its turn begins");
     }
@@ -5404,6 +5449,8 @@ void ActingTick(uint32_t dt, uint32_t now) {
   WatchSettle(cur, s.area);
   WatchHold(cur, s, moved, dt);
   TakeEndTurn(now);
+  const bool attacked = AttackEndsTurn(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path);
+  if (attacked && !st.end_turn) st.end_turn = true, ++g.attack_ends;
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
   if (g.mop_end && HasFocus()) {
     g.mop_end = false;
@@ -5479,6 +5526,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
                         : g.econ.engine_controlled ? "what the engine chose is over"
                         : (!g.econ.party && IsWaitAction(s.action)) ? "its script only waits (ignored)"
                         : g.econ.action_used && !g.econ.MoveLeft() ? "action and movement spent"
+                        : attacked ? "its attack is over (attack_ends_turn)"
                         : g.econ.action_used ? "acted" : "nothing to do";
       std::snprintf(b, sizeof b, " ends turn: %s; action %s, %.1f of %.1f ft walked, %u ticks", why,
                     g.econ.action_used ? "used" : "unused", g.econ.walked_ft, g.econ.max_ft, g.econ.total);
@@ -6974,6 +7022,28 @@ int __cdecl LuaCenterAt(engine::LuaState* L) {
   engine::CenterView(static_cast<int>(engine::LuaNumberArg(L, 1, 0)), static_cast<int>(engine::LuaNumberArg(L, 2, 0)));
   return 0;
 }
+// PSTF_AttackEndsTurn([on]) -> on, turns ended because the attack was over.
+int __cdecl LuaAttackEndsTurn(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.attack_ends_turn = on != 0;
+  engine::LuaPushNumber(L, g.attack_ends_turn ? 1 : 0);
+  engine::LuaPushNumber(L, g.attack_ends);
+  return 2;
+}
+// PSTF_QuickAttacks([on]) -> on, waits passed over, ticks in them.
+int __cdecl LuaQuickAttacks(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.quick_attacks = on != 0;
+  engine::LuaPushNumber(L, g.quick_attacks ? 1 : 0);
+  engine::LuaPushNumber(L, g.quick_skips);
+  engine::LuaPushNumber(L, g.quick_ticks);
+  return 3;
+}
+// PSTF_TurnVoice(id[, calm]) -> selection lines the engine counted for it (over 8 = annoyed next), calm (0 = the old way).
+int __cdecl LuaTurnVoice(engine::LuaState* L) {
+  if (const double calm = engine::LuaNumberArg(L, 2, -1); calm >= 0) g.calm_voice = calm != 0;
+  engine::LuaPushNumber(L, engine::SelectClicks(static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1))));
+  engine::LuaPushNumber(L, g.calm_voice ? 1 : 0);
+  return 2;
+}
 // PSTF_TbcAttacks() -> attacks this round (0: unknown), swings so far, APR x2 of the active creature.
 int __cdecl LuaTbcAttacks(engine::LuaState* L) {
   engine::LuaPushNumber(L, g.running ? g.econ.want_swings : 0);
@@ -7319,6 +7389,8 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
+  else if (id == "tbc.attack_ends_turn") g.attack_ends_turn = on;
+  else if (id == "tbc.quick_attacks") g.quick_attacks = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.spell_pause_ms") g.spell_pause_ms = static_cast<uint32_t>(std::clamp(v, 0, kSettleMaxMs));
   Log("tbc: %.*s = %d from the options panel", static_cast<int>(id.size()), id.data(), v);
   if (!ok) LiveFailed();
@@ -7329,9 +7401,9 @@ void RegisterLiveTbc() {
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions",
                          "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
-                         "tbc.hide_journal", "tbc.turn_lock", "tbc.spell_pause_ms"})
+                         "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms"})
     RegisterLive(id, &LiveTbc);
-  for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.lie_down", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
+  for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
   // menus of their own: made at the start, on or off, when the options panel is there to switch them
   if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc);
   if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
@@ -7395,6 +7467,8 @@ bool InstallTbc(const IniMap& ini) {
   g.hide_journal = IniBool(ini, "tbc.hide_journal", true);
   g.moves_only = IniBool(ini, "tbc.bar_moves_only", false);
   g.turn_lock = IniBool(ini, "tbc.turn_lock", true);
+  g.attack_ends_turn = IniBool(ini, "tbc.attack_ends_turn", true);
+  g.quick_attacks = IniBool(ini, "tbc.quick_attacks", true);
   g.spell_pause_ms = static_cast<uint32_t>(std::clamp(IniInt(ini, "tbc.spell_pause_ms", 2000), 0, kSettleMaxMs));
   g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
   g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
@@ -7567,6 +7641,7 @@ bool InstallTbc(const IniMap& ini) {
       Log("tbc: HUD functions differ from the manifest; turn-based HUD off (combat still on)");
     }
   }
+  if (g.quick_attacks && !engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; attacks wait for their weapon-speed slot");
   if (g.lie_down && !engine::InstallSpriteUpdate(&SpriteUpdate)) Log("tbc: sprite update hook differs; unconscious creatures stay on their feet");
   if (g.maneuvers) {
     // Trip, knockdown and block live in the engine's melee swing; knocked down = opcode 0 AC -4 (+4 to hit it).
@@ -7698,6 +7773,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LiftProbe", &LuaLiftProbe);
   dev::AddLuaFunction("PSTF_SmartPath", &LuaSmartPath);
   dev::AddLuaFunction("PSTF_AttackSpots", &LuaAttackSpots);
+  dev::AddLuaFunction("PSTF_AttackEndsTurn", &LuaAttackEndsTurn);
+  dev::AddLuaFunction("PSTF_QuickAttacks", &LuaQuickAttacks);
+  dev::AddLuaFunction("PSTF_TurnVoice", &LuaTurnVoice);
   dev::AddLuaFunction("PSTF_RatPass", &LuaRatPass);
   dev::AddLuaFunction("PSTF_Confusion", &LuaConfusion);
   dev::AddLuaFunction("PSTF_IceKnives", &LuaIceKnives);

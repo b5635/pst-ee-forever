@@ -1187,6 +1187,10 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.tbc.combat_sight.text = ~Feinde außerhalb der Sicht deiner Gruppe bleiben bis zum Ende des Kampfs sichtbar, damit du siehst, auf wen du wartest.~
 @row.tbc.sight_radius.label = ~Nebel um jeden Feind gelichtet~
 @row.tbc.sight_radius.text = ~In Pixeln. 448 ist, wie weit ein Gruppenmitglied sieht.~
+@row.tbc.attack_ends_turn.label = ~Angreifen beendet den Zug~
+@row.tbc.attack_ends_turn.text = ~Sobald dein Angriff vorbei ist, endet der Zug von selbst. Lauf also vorher, und denk daran: Wer die Reichweite eines Feindes verlässt, kann einen Gelegenheitsangriff auslösen. Aus: Du kannst dich nach einem Angriff weiterbewegen und beendest den Zug selbst. Zauber, Gegenstände und Manöver wie Abwehr beenden ihn nie.~
+@row.tbc.quick_attacks.label = ~Angriffe beginnen sofort~
+@row.tbc.quick_attacks.text = ~In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger. Im Rundenkampf ist das nur Wartezeit, also schlägt jeder zu, sobald er in Reichweite ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich. Echtzeitkämpfe ändern sich nicht.~
 @row.tbc.select_voice.label = ~Sprachzeile zu Zugbeginn~
 @row.tbc.select_voice.text = ~Ein Gruppenmitglied sagt seine Auswahlzeile, wenn sein Zug beginnt, wie bei einem Klick auf sein Porträt.~
 @row.tbc.no_bored.label = ~Keine Langeweile-Sprüche im Kampf~
@@ -1477,6 +1481,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.path_glow = ~Die Bewegungslinie wird mit entlanglaufendem Licht auf den Boden gezeichnet. 0 = einfache Linien über allem.~
 @ini.tbc.combat_sight = ~Sichtlinie zu allen im Kampf: Kämpfende außerhalb der Sicht der Gruppe werden gezeigt (der Nebel lichtet sich um sie), bis der Kampf endet.~
 @ini.tbc.sight_radius = ~Pixel Nebel, die um jeden Feind im Kampf gelichtet werden (die eigene Sicht eines Gruppenmitglieds ist 14 x 32 = 448); Feinde werden außerdem überall gezeichnet, wo sie stehen, wie Hellsehen sie zeigt.~
+@ini.tbc.attack_ends_turn = ~Dein Zug endet von selbst, sobald dein Angriff vorbei ist. Beweg dich vorher: Wer von einem Feind weggeht, kann einen Gelegenheitsangriff auslösen (opportunity_attacks). 0 = du behältst die übrige Bewegung und beendest den Zug selbst.~
+@ini.tbc.quick_attacks = ~Angriffe beginnen im Rundenkampf sofort. In Echtzeit wartet eine langsame Waffe vor jedem Schlag länger, im Rundenkampf legt schon die Initiative fest, wer zuerst dran ist. Trefferchance, Schaden und Angriffe pro Runde bleiben gleich. 0 = die Wartezeit des Spiels.~
 @ini.tbc.select_voice = ~Der Zug eines Gruppenmitglieds spielt seine Auswahl-Sprachzeile (wie ein Klick auf das Porträt).~
 @ini.tbc.no_bored = ~Keine Langeweile-Sprüche, solange ein Kampf läuft.~
 @ini.tbc.bg3_layout = ~BG3-Aufbau der unteren Leiste (auch auf Inventar-, Charakter-... Bildschirmen): Porträts der Gruppe in einer Spalte am linken Rand mit Symbolen für Stärkungen/Schwächungen daneben, die Schnellleiste (rundenbasierte Manöver, Waffen, Zauber, Gegenstände, Fähigkeiten; 2 Reihen pro Seite, Seitenpfeile), wo sie waren, die Zugleiste (Aktion, Angriffe, Bewegung) und Zug beenden in der Leiste, keine Auswahlknöpfe für Waffe/Zauber/Gegenstand/Fähigkeit. 0 = die eigene Leiste der Engine (Schnellleiste nur im Kampf).~

@@ -1193,6 +1193,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.tbc.combat_sight.text = ~Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for.~
 @row.tbc.sight_radius.label = ~Fog lifted round each foe~
 @row.tbc.sight_radius.text = ~In pixels. 448 is how far a party member sees.~
+@row.tbc.attack_ends_turn.label = ~Attacking ends the turn~
+@row.tbc.attack_ends_turn.text = ~Once your attack is over, the turn ends by itself. Do your walking first, and remember that leaving a foe's reach can provoke an attack of opportunity. Turn it off to keep moving after an attack and end the turn yourself. Spells, items and moves like Block never end it.~
+@row.tbc.quick_attacks.label = ~Attacks start at once~
+@row.tbc.quick_attacks.text = ~In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change.~
 @row.tbc.select_voice.label = ~Voice line at turn start~
 @row.tbc.select_voice.text = ~A party member says their selection line when their turn starts, like when you click their portrait.~
 @row.tbc.no_bored.label = ~No bored lines in fights~
@@ -1483,6 +1487,8 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.path_glow = ~The movement line is drawn on the floor with light running along it. 0 = plain lines on top of everything.~
 @ini.tbc.combat_sight = ~Line of sight to everyone in the fight: combatants out of the party's view are shown (fog lifts around them) until the fight ends.~
 @ini.tbc.sight_radius = ~Pixels of fog lifted around each foe in the fight (a party member's own sight is 14 x 32 = 448); foes are also drawn wherever they stand, as Clairvoyance shows them.~
+@ini.tbc.attack_ends_turn = ~Your turn ends by itself once your attack is over. Move first: walking off next to a foe can provoke an attack of opportunity (opportunity_attacks). 0 = you keep the movement you have left and end the turn yourself.~
+@ini.tbc.quick_attacks = ~Attacks start at once in turn-based fights. In real time a slow weapon waits longer before each swing; with turns, initiative already says who goes first. Hit chance, damage and attacks per round stay the same. 0 = the game's own wait.~
 @ini.tbc.select_voice = ~A party member's turn plays its selection voice line (as a portrait click does).~
 @ini.tbc.no_bored = ~No bored voice lines while a fight runs.~
 @ini.tbc.bg3_layout = ~BG3 layout of the bottom bar (also on the inventory, character... screens): party portraits in a column on the left edge with buff/debuff icons beside them, the hotbar (turn-based moves, weapons, spells, items, abilities; 2 rows a page, page arrows) where they were, the turn strip (action, attacks, movement) and End Turn inside the bar, no weapon/spell/item/ability select buttons. 0 = the engine's own bar (hotbar in fights only).~

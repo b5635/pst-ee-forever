@@ -125,6 +125,30 @@ TEST_CASE("narration: a fight hides the panel and holds the voice; after it, bac
   CHECK(go.offset_ms == 3000);
 }
 
+TEST_CASE("narration: the panel stays away between two nodes of a dialogue and comes back with the voice") {
+  NarrQueue q;
+  q.Add(Entry(7), 0);
+  q.Step(5000, 0, false);
+  q.Started(10000, 5000);
+  CHECK(!q.PanelHidden(6000, true));
+  q.Step(8000, kHoldDialogue, true);
+  CHECK(q.PanelHidden(8000, true));
+  for (uint64_t t = 8010; t <= 8170; t += 10) {  // the engine has no dialogue for up to 161 ms (measured)
+    q.Step(t, 0, false);
+    CHECK(q.PanelHidden(t, true));
+  }
+  q.Step(8180, kHoldDialogue, false);  // the next node
+  CHECK(q.Step(9179, 0, false).op == NarrCommand::kNone);
+  CHECK(q.PanelHidden(9179, true));
+  CHECK(q.Step(9180, 0, false).op == NarrCommand::kPlay);
+  CHECK(!q.PanelHidden(9180, true));
+  q.Started(10000, 9180);
+  q.Step(9500, kHoldCombat, true);
+  CHECK(q.PanelHidden(9500, true));
+  q.Step(9510, 0, false);
+  CHECK(!q.PanelHidden(9510, true));  // after a fight: at once, as before
+}
+
 TEST_CASE("narration: a new entry added during a hold waits for it") {
   NarrQueue q;
   q.Add(Entry(9), 0);

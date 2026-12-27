@@ -34,8 +34,10 @@ enum NarrHold : uint32_t {
 };
 
 // The panel steps out of the way (the entry stays, with its place in the voice) while a dialogue or a cinematic holds
-// it, and while a fight does unless `hide_in_fight` is off ([tbc] hide_journal off in a turn-based fight). When the
-// hold ends the panel is back at once and the voice goes on `resume_ms` later where it stopped.
+// it, and while a fight does unless `hide_in_fight` is off ([tbc] hide_journal off in a turn-based fight). After a fight
+// the panel is back at once and the voice goes on `resume_ms` later where it stopped. After a dialogue or a cinematic
+// both wait `resume_ms` (NarrQueue::PanelHidden): from one node or dialogue to the next the engine has none for 30 to 160
+// ms, and the panel flashed up in between.
 inline bool NarrPanelHidden(uint32_t holds, bool hide_in_fight) {
   if (holds & (kHoldDialogue | kHoldScene)) return true;
   return hide_in_fight && (holds & kHoldCombat) != 0;
@@ -83,6 +85,7 @@ class NarrQueue {
   // (only read while we think it plays). `length_ms` of a voice comes in with Started().
   NarrCommand Step(uint64_t now, uint32_t holds, bool sounding) {
     holds_ = (holds & ~kHoldUser) | (user_paused_ ? kHoldUser : 0u);
+    if (holds_ & (kHoldDialogue | kHoldScene)) away_until_ = now + t_.resume_ms;
     NarrCommand c;
     if (has_current_ && playing_) {
       const uint64_t pos = Pos(now);
@@ -179,6 +182,7 @@ class NarrQueue {
   size_t Waiting() const { return wait_.size(); }
   const NarrItem* WaitingAt(size_t i) const { return i < wait_.size() ? &wait_[i] : nullptr; }
   uint32_t Holds() const { return holds_; }
+  bool PanelHidden(uint64_t now, bool hide_in_fight) const { return now < away_until_ || NarrPanelHidden(holds_, hide_in_fight); }
   uint32_t LengthMs() const { return length_ms_; }
   uint32_t Cuts() const { return cuts_; }
   // Where the voice is (ms into it), also while it is held.
@@ -200,7 +204,7 @@ class NarrQueue {
   NarrItem current_;
   bool has_current_ = false, playing_ = false, user_paused_ = false;
   uint32_t base_ms_ = 0, length_ms_ = 0, holds_ = 0, cuts_ = 0;
-  uint64_t since_ms_ = 0, held_since_ = 0, next_at_ = 0;
+  uint64_t since_ms_ = 0, held_since_ = 0, next_at_ = 0, away_until_ = 0;
 };
 
 // Area changes: held while there is no area (loading) and `settle_ms` after the area last changed, so the voice goes

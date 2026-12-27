@@ -137,6 +137,8 @@ struct WalkProbe {
 bool GetWalkProbe(int32_t id, WalkProbe* out);
 // -1: select nobody; sound: its selection line; keep_cursor: a spell's target cursor stays up (SelectToolbar resets it)
 void SelectOnly(int32_t id, bool sound = false, bool keep_cursor = false);
+// Selection lines counted since the last annoyed one (over 8 = the next is annoyed), -1 unknown; set >= 0 writes it.
+int SelectClicks(int32_t id, int set = -1);
 int Orderable(int32_t id);  // the engine's CGameSprite::Orderable: 1 the player may command it, 0 not, -1 unknown
 void SelectSet(const std::vector<int32_t>& ids);  // exactly these party members selected (no sound)
 

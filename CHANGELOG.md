@@ -10,6 +10,21 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Quieter music under voices.** While a dialogue line, an examine line or a journal, bestiary, quest or biography reading
   plays, the music and the area's background sounds go down, and they come back a moment after the line ends. `[sound] duck`
   in percent, 60 by default (they play at 40 % of their volume), 0 turns it off. A slider on the Sound page of both options windows.
+- **Attacking ends your turn.** Once your attack is over, the turn ends by itself, so do your walking first. Leaving a foe's reach can still provoke
+  an attack of opportunity. `[tbc] attack_ends_turn`, on by default. Turn it off to keep moving after an attack.
+
+### Changed
+- **Attacks start at once in turn-based fights.** A slow weapon used to stand around before each swing, up to two seconds, and an enemy's
+  swing could come too late and be lost. Everyone now swings as soon as they're in reach. Hit chance, damage and attacks per round are the
+  same, and real-time fights don't change. `[tbc] quick_attacks`, on by default.
+
+### Fixed
+- **No more annoyed lines at the start of a turn.** The game took every turn's voice line for a click on the portrait, so after a few rounds
+  the Nameless One answered as if you kept poking him.
+- **The read-aloud panel no longer flashes up in dialogue.** A bestiary or journal entry that was waiting showed for a split second every time you
+  picked a reply. It now stays away until the whole conversation is over.
+- **Blocking creatures lower their guard.** Someone who blocked an attack stood frozen in the middle of a swing until their next turn. They now go
+  back to their normal stance once the attack is over.
 
 ## v0.6.2 - 2026-12-26
 

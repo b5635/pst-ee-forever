@@ -1832,6 +1832,25 @@ int AttackRoundPos(int32_t id) {
   return p ? R<int16_t>(p + sym::kOffSpriteAttackRound) : -2;
 }
 
+int AttackCell(int32_t id, int pos) {
+  static const int ok = AllOk({sym::kRvaAttackRound, sym::kRvaAttackSpeed, sym::kRvaThac0Ac, sym::kRvaHalfAttack}) ? 1 : 0;
+  const uint64_t p = ok && pos >= 0 && pos < 256 ? LookupSprite(id) : 0;
+  const uint64_t anim = p ? R<uint64_t>(p + sym::kOffSpriteAnim) : 0;
+  if (!PlausiblePtr(anim)) return -1;
+  int n = R<int16_t>(Stats(p) + sym::kOffStatNumAttacks);
+  if (n <= 0) return -1;
+  if (n > 5) n -= 5;
+  using Fn = uint8_t(__fastcall*)(uint64_t, uint8_t, uint8_t, uint8_t);
+  return reinterpret_cast<Fn>(R<uint64_t>(R<uint64_t>(anim) + sym::kVtblAttackFrame))(
+      anim, static_cast<uint8_t>(n), R<uint8_t>(p + sym::kOffSpriteAttackSpeed), static_cast<uint8_t>(pos));
+}
+
+void SetAttackRoundPos(int32_t id, int pos) {
+  static const int ok = AllOk({sym::kRvaAttackRound}) ? 1 : 0;
+  const uint64_t p = ok ? LookupSprite(id) : 0;
+  if (p) W<int16_t>(p + sym::kOffSpriteAttackRound, static_cast<int16_t>(pos));
+}
+
 void NewAttackRound(int32_t id) {
   static const int ok = AllOk({sym::kRvaAttackRound}) ? 1 : 0;
   const uint64_t p = ok ? LookupSprite(id) : 0;

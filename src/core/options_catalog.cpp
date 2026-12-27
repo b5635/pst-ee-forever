@@ -853,6 +853,13 @@ const std::vector<RowInfo>& RawRowInfos() {
        "Foes out of your party's view stay visible until the fight ends, so you can see who you're waiting for."},
       {"tbc.sight_radius", "Fog lifted round each foe",
        "In pixels. 448 is how far a party member sees."},
+      {"tbc.attack_ends_turn", "Attacking ends the turn",
+       "Once your attack is over, the turn ends by itself. Do your walking first, and remember that leaving a foe's reach "
+       "can provoke an attack of opportunity. Turn it off to keep moving after an attack and end the turn yourself. "
+       "Spells, items and moves like Block never end it."},
+      {"tbc.quick_attacks", "Attacks start at once",
+       "In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as "
+       "soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change."},
       {"tbc.select_voice", "Voice line at turn start",
        "A party member says their selection line when their turn starts, like when you click their portrait."},
       {"tbc.no_bored", "No bored lines in fights",
@@ -1213,6 +1220,8 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.click_through", {"tbc.enabled"}},
       {"tbc.path_glow", {"tbc.enabled"}},
       {"tbc.combat_sight", {"tbc.enabled"}},
+      {"tbc.attack_ends_turn", {"tbc.enabled"}},
+      {"tbc.quick_attacks", {"tbc.enabled"}},
       {"tbc.select_voice", {"tbc.enabled"}},
       {"tbc.no_bored", {"tbc.enabled"}},
       {"tbc.bg3_layout", {"tbc.enabled"}},

@@ -14,6 +14,7 @@ local function hp(id) local _, _, h = PSTF_SpritePos(id, 1) return h or 0 end
 function pstfTestTick()
 	n = n + 1
 	if n == 2 then
+		PSTF_AttackEndsTurn(0) -- the turn must go on after the attack: End Turn works again then
 		me = PSTF_PartyId(0)
 		for s = 0, 7 do
 			local id = PSTF_PartyId(s)

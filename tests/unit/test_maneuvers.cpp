@@ -395,7 +395,7 @@ GuardSeen Seen(bool blocking, bool attacked, bool idle = true) {
 }
 }  // namespace
 
-TEST_CASE("tbc guard pose: swung at while blocking, the swing rises to half way and holds there") {
+TEST_CASE("tbc guard pose: swung at while blocking, the swing rises to half way, holds and comes down after the attack") {
   GuardPose p;
   CHECK(p.Step(Seen(true, false)) == GuardDo::None);  // blocking, nobody swings: stands as it is
   CHECK(!p.On());
@@ -405,7 +405,7 @@ TEST_CASE("tbc guard pose: swung at while blocking, the swing rises to half way 
   CHECK(p.Mid() == 5);
   int last = 0;
   for (int i = 0; i < 20; ++i) {
-    CHECK(p.Step(Seen(true, i < 6)) == GuardDo::Hold);  // held on after the attacker's swing ends
+    CHECK(p.Step(Seen(true, true)) == GuardDo::Hold);  // held as long as the attacker's swing goes on
     const int f = p.Frame();
     CHECK(f >= last && f <= 5);
     last = f;
@@ -413,7 +413,19 @@ TEST_CASE("tbc guard pose: swung at while blocking, the swing rises to half way 
   }
   CHECK(last == 5);
   CHECK(p.phase == GuardPose::Phase::Held);
-  // the block is over (no stacks, or its own turn): back to standing
+  // the swing at it is over, its block is not: down to frame 0 and back to standing (it stood frozen until its next turn)
+  int ticks = 0;
+  for (; ticks < 60 && p.Step(Seen(true, false)) == GuardDo::Hold; ++ticks) {
+    CHECK(p.Frame() <= last);
+    last = p.Frame();
+    p.Tick(10);
+  }
+  CHECK(last == 0);
+  CHECK(!p.On());
+  CHECK(ticks <= static_cast<int>(GuardPose::kCalmTicks) + 6);
+  // the next swing raises it again; the block is over (no stacks, or its own turn): back to standing
+  CHECK(p.Step(Seen(true, true)) == GuardDo::Start);
+  p.Tick(10);
   CHECK(p.Step(Seen(false, false)) == GuardDo::End);
   CHECK(!p.On());
   GuardPose q;

@@ -443,6 +443,18 @@ int Orderable(int32_t id) {
   return reinterpret_cast<int64_t(__fastcall*)(uint64_t, int32_t)>(Va(sym::kRvaOrderable))(p, 0) != 0 ? 1 : 0;
 }
 
+int SelectClicks(int32_t id, int set) {
+  static const int ok = [] {
+    for (const auto& s : sym::kAll)
+      if (s.rva == sym::kRvaSelectClicks) return CheckSymbol(s) ? 1 : 0;
+    return 0;
+  }();
+  const uint64_t p = ok ? LookupSprite(id) : 0;
+  if (!p) return -1;
+  if (set >= 0) *reinterpret_cast<int16_t*>(p + sym::kOffSpriteSelectClicks) = static_cast<int16_t>(set);
+  return R<int16_t>(p + sym::kOffSpriteSelectClicks);
+}
+
 void SelectOnly(int32_t id, bool sound, bool keep_cursor) {
   const uint64_t g = SelectOk() && SpritesAvailable() ? Game() : 0;
   if (!g) return;
