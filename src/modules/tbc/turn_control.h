@@ -67,15 +67,26 @@ inline const char* HoldName(Hold h) {
                                  "an attack of opportunity"};
   return kNames[static_cast<int>(h)];
 }
-// [tbc] attack_ends_turn: the player's attack is over, so the turn is (feet left would only walk into attacks of
-// opportunity). Over = at least one swing came, the action has stopped and nothing is in progress any more for a moment
+// [tbc] attack_ends_turn: the player's attack is over, and so is the turn when walking off would provoke an attack of
+// opportunity (AttackEnd below). Over = at least one swing came, the action has stopped and nothing is in progress any more for a moment
 // (kAfterAttackTicks: the hit shows, a walk ordered during the swing has started). An attack that never swung (the foe
 // got away or died first), a block, a run, a spell or an item leaves the end to the player.
 constexpr uint32_t kAfterAttackTicks = 8;
-inline bool AttackEndsTurn(bool on, const Economy& e, Control c, Hold h, bool has_path) {
+inline bool AttackOver(bool on, const Economy& e, Control c, Hold h, bool has_path) {
   return on && e.party && c == Control::Player && h == Hold::None && e.action_used && !e.acting && !has_path &&
          IsAttackAction(e.act_action) && e.swings > 0 && e.since_act >= kAfterAttackTicks;
 }
+// Decided once, as the attack is over: a foe that could punish walking off = the turn ends; nobody (the foe died, a shot
+// from afar, their reactions are used) = the feet left are free and the player ends the turn, wherever it walks then.
+struct AttackEnd {
+  bool free = false;
+  template <class Threatened>
+  bool Step(bool over, Threatened&& threatened) {  // -> the turn ends now
+    if (!over || free) return false;
+    free = !threatened();
+    return !free;
+  }
+};
 inline bool MayEndTurn(Control c, Hold h) { return c == Control::Player && h == Hold::None; }
 // `aiming`: the next missile's target is an order the running spell waits for.
 inline bool MayOrder(Control c, Hold h, bool aiming) {

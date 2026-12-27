@@ -1198,7 +1198,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.tbc.sight_radius.label = ~Brouillard levé autour de chaque ennemi~
 @row.tbc.sight_radius.text = ~En pixels. 448, c'est la distance de vue d'un membre du groupe.~
 @row.tbc.attack_ends_turn.label = ~Attaquer termine le tour~
-@row.tbc.attack_ends_turn.text = ~Une fois votre attaque terminée, le tour finit tout seul. Déplacez-vous donc avant, et n'oubliez pas que sortir de l'allonge d'un ennemi peut provoquer une attaque d'opportunité. Désactivé, vous pouvez encore bouger après une attaque et vous finissez le tour vous-même. Les sorts, les objets et les manœuvres comme Parade ne le terminent jamais.~
+@row.tbc.attack_ends_turn.text = ~Une fois votre attaque terminée, le tour finit tout seul si le fait de vous éloigner doit provoquer une attaque d'opportunité. Si aucun ennemi ne peut vous frapper pour cela, par exemple parce que vous venez de tuer le seul à proximité, vous gardez votre déplacement et finissez le tour vous-même. Désactivé, c'est toujours le cas. Les sorts, les objets et les manœuvres comme Parade ne le terminent jamais.~
 @row.tbc.quick_attacks.label = ~Les attaques partent aussitôt~
 @row.tbc.quick_attacks.text = ~En temps réel, une arme lente attend plus longtemps avant chaque coup. Au tour par tour, ce n'est que de l'attente, donc chacun frappe dès qu'il est à portée. Chances de toucher, dégâts et attaques par round ne changent pas. Les combats en temps réel non plus.~
 @row.tbc.select_voice.label = ~Réplique au début du tour~
@@ -1491,7 +1491,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.path_glow = ~La ligne de déplacement est dessinée au sol avec une lumière qui la parcourt. 0 = de simples lignes par-dessus tout.~
 @ini.tbc.combat_sight = ~Ligne de vue sur tous ceux du combat : les combattants hors de vue du groupe sont montrés (le brouillard se lève autour d'eux) jusqu'à la fin du combat.~
 @ini.tbc.sight_radius = ~Pixels de brouillard levé autour de chaque ennemi du combat (la vue d'un membre du groupe est de 14 x 32 = 448) ; les ennemis sont aussi dessinés là où ils sont, comme les montre Clairvoyance.~
-@ini.tbc.attack_ends_turn = ~Votre tour finit tout seul une fois votre attaque terminée. Déplacez-vous avant : s'éloigner d'un ennemi peut provoquer une attaque d'opportunité (opportunity_attacks). 0 = vous gardez le déplacement restant et finissez le tour vous-même.~
+@ini.tbc.attack_ends_turn = ~Votre tour finit tout seul une fois votre attaque terminée, si le fait de vous éloigner doit provoquer une attaque d'opportunité (opportunity_attacks). Si aucun ennemi ne peut vous frapper pour cela, vous gardez le déplacement restant. 0 = vous le gardez toujours et finissez le tour vous-même.~
 @ini.tbc.quick_attacks = ~Les attaques partent aussitôt dans les combats au tour par tour. En temps réel, une arme lente attend plus longtemps avant chaque coup ; au tour par tour, l'initiative décide déjà qui passe en premier. Chances de toucher, dégâts et attaques par round ne changent pas. 0 = l'attente du jeu.~
 @ini.tbc.select_voice = ~Le tour d'un membre du groupe joue sa réplique de sélection (comme un clic sur le portrait).~
 @ini.tbc.no_bored = ~Pas de répliques d'ennui pendant un combat.~

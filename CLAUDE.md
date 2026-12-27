@@ -1398,9 +1398,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Turn lines (`SelectForTurn`): the engine counts each as a click (+0x49AE), over 8 = the annoyed lines, so a turn starts that count again. Test of both:
   `tests\ingame\tbc_quick_attacks.lua` (run line in its header; its first half = the old way). Probes `PSTF_QuickAttacks([on])` -> on, skips, ticks;
   `PSTF_TurnVoice(id[, calm])` -> count, calm (0 = the A/B).
-- The player's attack over = the turn over (`[tbc] attack_ends_turn`, live, on; pure `AttackEndsTurn` in turn_control.h: a swing came, nothing in progress
-  for 8 ticks, no walk; never after a spell, item or move, never for the AI). combat.log `END .. its attack is over`. Probe `PSTF_AttackEndsTurn([on])` -> on,
-  turns ended. Test: `tests\ingame\tbc_attack_ends.lua` (run line in its header; its part 2 = the toggle check). A test that needs feet after an attack switches it off.
+- The player's attack over = the turn over (`[tbc] attack_ends_turn`, live, on; pure `AttackOver` in turn_control.h: a swing came, nothing in progress
+  for 8 ticks, no walk; never after a spell, item or move, never for the AI), but only when walking off would provoke an attack of opportunity
+  (`WouldPunishWalk`, decided once a turn by `AttackEnd`); else the turn stays open. combat.log `END .. its attack is over`, `FREE`. Probe
+  `PSTF_AttackEndsTurn([on])` -> on, turns ended, turns left open. Tests: `tests\ingame\tbc_attack_ends.lua` (run line in its header; its part 2 = the
+  toggle check), `tbc_attack_ends_free.lua` (kills the only foe near: the turn stays his). A test that needs feet after an attack switches it off.
 - Attack die (`[tbc] dice_panel`, default 1; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
   palette): spins while the active creature (swings left, at its target, no path) or an AoO reactor swings, stops on the
   engine's roll (settle <= 240 ms, never later), "[d20] + mod = total" + verdict; light brown, gold crit, red nat 1. Panel

@@ -861,9 +861,9 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"tbc.sight_radius", "Fog lifted round each foe",
        "In pixels. 448 is how far a party member sees."},
       {"tbc.attack_ends_turn", "Attacking ends the turn",
-       "Once your attack is over, the turn ends by itself. Do your walking first, and remember that leaving a foe's reach "
-       "can provoke an attack of opportunity. Turn it off to keep moving after an attack and end the turn yourself. "
-       "Spells, items and moves like Block never end it."},
+       "Once your attack is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe "
+       "could hit you for it, say because you just killed the only one near, you keep your movement and end the turn "
+       "yourself. Turn it off to always do that. Spells, items and moves like Block never end it."},
       {"tbc.quick_attacks", "Attacks start at once",
        "In real time a slow weapon waits longer before each swing. In turns that is just waiting, so everyone swings as "
        "soon as they're in reach. Hit chance, damage and attacks per round stay the same. Real-time fights don't change."},
@@ -1278,6 +1278,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.path_glow", {"tbc.hud"}},
       {"tbc.ground_fx", {"tbc.hud"}},
       {"tbc.opportunity_attacks", {"tbc.maneuvers"}},
+      {"tbc.attack_ends_turn", {"tbc.opportunity_attacks"}},
       {"tbc.ground_fx", {"tbc.maneuvers"}},
       {"tbc.initiative_dice_sounds", {"tbc.initiative_dice"}},
       {"tbc.round_seconds", {"tbc.round_effects"}},

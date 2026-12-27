@@ -1929,11 +1929,11 @@ TEST_CASE("tbc turn lock: End Turn and orders wait for what is in progress") {
     for (Control c : {Control::Engine, Control::Helpless}) CHECK(!MayEndTurn(c, h) && !MayOrder(c, h, true));
 }
 
-TEST_CASE("tbc attack_ends_turn: the player's attack over ends the turn, feet left or not") {
+TEST_CASE("tbc attack_ends_turn: when the player's attack counts as over") {
   Economy e(31.0, 51, true);
   e.want_swings = 2;
   const auto ends = [&](bool on = true, Control c = Control::Player, Hold h = Hold::None, bool path = false) {
-    return AttackEndsTurn(on, e, c, h, path);
+    return AttackOver(on, e, c, h, path);
   };
   CHECK(!ends());        // a fresh turn
   e.Feed(1, 0, true, 3);  // walks up to its target
@@ -1956,14 +1956,27 @@ TEST_CASE("tbc attack_ends_turn: the player's attack over ends the turn, feet le
   CHECK(!ends(true, Control::Player, Hold::None, true));  // walks: when it has arrived
   Economy foe = e;
   foe.party = false;
-  CHECK(!AttackEndsTurn(true, foe, Control::Player, Hold::None, false));
+  CHECK(!AttackOver(true, foe, Control::Player, Hold::None, false));
   // never swung (its foe died or ran first), and what is no attack: the player ends the turn
   Economy none = e;
   none.swings = 0;
-  CHECK(!AttackEndsTurn(true, none, Control::Player, Hold::None, false));
+  CHECK(!AttackOver(true, none, Control::Player, Hold::None, false));
   Economy item(31.0, 51, true);
   item.SpendItem();
-  CHECK(!AttackEndsTurn(true, item, Control::Player, Hold::None, false));
+  CHECK(!AttackOver(true, item, Control::Player, Hold::None, false));
+}
+
+TEST_CASE("tbc attack_ends_turn: the turn ends only when walking off would be punished") {
+  int asked = 0;
+  const auto foe = [&] { ++asked; return true; };
+  const auto nobody = [&] { ++asked; return false; };
+  AttackEnd a;
+  CHECK(!a.Step(false, foe) && asked == 0);  // the attack still runs
+  CHECK(a.Step(true, foe) && !a.free);
+  AttackEnd b;
+  asked = 0;
+  CHECK(!b.Step(true, nobody) && b.free);  // the only foe near is dead
+  CHECK(!b.Step(true, foe) && asked == 1);  // walks up to another foe then: still the player's to end
 }
 
 TEST_CASE("tbc turn lock: spells the player goes on aiming") {

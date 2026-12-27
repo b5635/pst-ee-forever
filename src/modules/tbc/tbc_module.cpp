@@ -175,6 +175,7 @@ struct Turn {
   int aoo_trace = 0;              // env PSTF_AOO_TRACE=N: log the first N reach checks of each turn
   int ai_path_wait = 0;           // ticks the directed AI waited for its attack's walk path
   std::vector<int32_t> aoo_queue;  // reactors still to swing before it walks (one after the other)
+  AttackEnd attack_end;           // its attack over: does the turn end ([tbc] attack_ends_turn)
   bool aoo_walk_checked = false;  // this walk (its destination) was checked as it started
   std::pair<int, int> aoo_walk_dest{-1, -1};
   std::map<int32_t, bool> aoo_was_in;  // this turn: it stood in this foe's reach last tick
@@ -384,7 +385,8 @@ struct State : Turn {
   bool select_voice = true;          // [tbc] select_voice: a party member's turn plays its selection line
   bool calm_voice = true;            // those lines are no clicks: they never add up to the annoyed ones (PSTF_TurnVoice)
   int attack_ends = 0;               // turns it ended
-  bool attack_ends_turn = true;      // [tbc] attack_ends_turn: the player's attack over = the turn over (turn_control.h)
+  int attack_frees = 0;              // turns it left open: nobody could punish walking off
+  bool attack_ends_turn = true;      // [tbc] attack_ends_turn: the player's attack over = the turn over beside a foe (turn_control.h)
   bool quick_attacks = true;         // [tbc] quick_attacks: no wait for the weapon-speed slot (swing_skip.h)
   int quick_skips = 0, quick_ticks = 0;  // waits passed over, ticks in them
   bool no_bored = true;              // [tbc] no_bored: no bored voice lines during a fight
@@ -2710,6 +2712,20 @@ bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::S
   if (!engine::GetSprite(id, o) || !o->alive || o->area != me.area || !CanReact(engine::SpriteState(id))) return false;
   const auto st = g.stance.find(id);
   return st == g.stance.end() || (!st->second.reaction_used && !st->second.prone);
+}
+
+// A foe whose reach `cur` stands in and that would swing if it walked off (same rule as WalkStartProvokes), -1 = none.
+int32_t WouldPunishWalk(int32_t cur, const engine::SpriteInfo& me) {
+  if (!g.opportunity || !g.maneuvers) return -1;
+  const auto sit = g.stance.find(cur);
+  if (sit != g.stance.end() && sit->second.withdrawn) return -1;
+  const int ps_me = PersonalSpace(cur);
+  for (int32_t id : g.in) {
+    engine::SpriteInfo o;
+    if (MayReact(id, cur, me, &o) && InReach(o.x, o.y, me.x, me.y, ReachCells(kMeleeRangeField, PersonalSpace(id), ps_me)))
+      return id;
+  }
+  return -1;
 }
 
 // The walk about to start (HookWalk, before the engine moves it): every foe whose reach it stands in and that
@@ -5449,7 +5465,17 @@ void ActingTick(uint32_t dt, uint32_t now) {
   WatchSettle(cur, s.area);
   WatchHold(cur, s, moved, dt);
   TakeEndTurn(now);
-  const bool attacked = AttackEndsTurn(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path);
+  int32_t threat = -1;
+  const bool was_free = g.attack_end.free;
+  const bool attacked = g.attack_end.Step(AttackOver(g.attack_ends_turn, g.econ, g.control, g.hold, s.has_path),
+                                          [&] { return (threat = WouldPunishWalk(cur, s)) != -1; });
+  if (g.attack_end.free && !was_free && g.econ.MoveLeft()) {
+    ++g.attack_frees;
+    char b[96];
+    std::snprintf(b, sizeof b, "%.1f ft left", g.econ.move_ft);
+    CLog("FREE", Name(cur) + "'s attack is over, no foe could punish walking off: the turn stays open, " + b);
+    Log("tbc: %s: attack over, no foe could punish walking off: the turn stays open (%s)", Who(cur).c_str(), b);
+  }
   if (attacked && !st.end_turn) st.end_turn = true, ++g.attack_ends;
   // Missile of Patience: the turn waits while it hovers for its target (End Turn ends it), its last shot ends it.
   if (g.mop_end && HasFocus()) {
@@ -5521,6 +5547,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
     {
       char b[160];
+      if (attacked) CLog("END", Name(cur) + ": walking off would provoke " + Name(threat));
       const char* why = g.control == Control::Helpless && g.econ.party ? "it cannot act"
                         : g.end_requested ? "End Turn"
                         : g.econ.engine_controlled ? "what the engine chose is over"
@@ -7022,12 +7049,13 @@ int __cdecl LuaCenterAt(engine::LuaState* L) {
   engine::CenterView(static_cast<int>(engine::LuaNumberArg(L, 1, 0)), static_cast<int>(engine::LuaNumberArg(L, 2, 0)));
   return 0;
 }
-// PSTF_AttackEndsTurn([on]) -> on, turns ended because the attack was over.
+// PSTF_AttackEndsTurn([on]) -> on, turns ended because the attack was over, turns left open (nobody could punish a walk).
 int __cdecl LuaAttackEndsTurn(engine::LuaState* L) {
   if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.attack_ends_turn = on != 0;
   engine::LuaPushNumber(L, g.attack_ends_turn ? 1 : 0);
   engine::LuaPushNumber(L, g.attack_ends);
-  return 2;
+  engine::LuaPushNumber(L, g.attack_frees);
+  return 3;
 }
 // PSTF_QuickAttacks([on]) -> on, waits passed over, ticks in them.
 int __cdecl LuaQuickAttacks(engine::LuaState* L) {

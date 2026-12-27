@@ -1198,7 +1198,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.tbc.sight_radius.label = ~Mgła odsłonięta wokół każdego wroga~
 @row.tbc.sight_radius.text = ~W pikselach. 448 to zasięg wzroku członka drużyny.~
 @row.tbc.attack_ends_turn.label = ~Atak kończy turę~
-@row.tbc.attack_ends_turn.text = ~Gdy twój atak dobiegnie końca, tura kończy się sama. Najpierw więc podejdź, gdzie trzeba, i pamiętaj, że wyjście z zasięgu wroga może sprowokować atak okazyjny. Po wyłączeniu możesz się jeszcze ruszać po ataku i sam kończysz turę. Czary, przedmioty i manewry takie jak Blok nigdy jej nie kończą.~
+@row.tbc.attack_ends_turn.text = ~Gdy twój atak dobiegnie końca, tura kończy się sama, jeśli odejście sprowokowałoby atak okazyjny. Jeśli żaden wróg nie może cię za to trafić, na przykład dlatego, że właśnie padł jedyny w pobliżu, zachowujesz ruch i sam kończysz turę. Po wyłączeniu jest tak zawsze. Czary, przedmioty i manewry takie jak Blok nigdy jej nie kończą.~
 @row.tbc.quick_attacks.label = ~Ataki zaczynają się od razu~
 @row.tbc.quick_attacks.text = ~W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem. W turach to tylko czekanie, więc każdy uderza, gdy tylko ma cel w zasięgu. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają. Walki w czasie rzeczywistym też nie.~
 @row.tbc.select_voice.label = ~Kwestia na początku tury~
@@ -1491,7 +1491,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.path_glow = ~Linia ruchu jest rysowana na ziemi ze światłem biegnącym wzdłuż niej. 0 = zwykłe linie na wierzchu wszystkiego.~
 @ini.tbc.combat_sight = ~Pole widzenia na wszystkich w walce: walczący poza polem widzenia drużyny są pokazywani (mgła rozstępuje się wokół nich) do końca walki.~
 @ini.tbc.sight_radius = ~Piksele mgły odsłoniętej wokół każdego wroga w walce (wzrok członka drużyny to 14 x 32 = 448); wrogowie są też rysowani wszędzie, gdzie stoją, tak jak pokazuje ich Jasnowidzenie.~
-@ini.tbc.attack_ends_turn = ~Tura kończy się sama, gdy twój atak dobiegnie końca. Rusz się wcześniej: odejście od wroga może sprowokować atak okazyjny (opportunity_attacks). 0 = zachowujesz resztę ruchu i sam kończysz turę.~
+@ini.tbc.attack_ends_turn = ~Tura kończy się sama, gdy twój atak dobiegnie końca, jeśli odejście sprowokowałoby atak okazyjny (opportunity_attacks). Jeśli żaden wróg nie może cię za to trafić, zachowujesz resztę ruchu. 0 = zawsze ją zachowujesz i sam kończysz turę.~
 @ini.tbc.quick_attacks = ~Ataki w walkach turowych zaczynają się od razu. W czasie rzeczywistym powolna broń czeka dłużej przed każdym ciosem, a w turach o kolejności decyduje już inicjatywa. Szansa trafienia, obrażenia i liczba ataków na rundę się nie zmieniają. 0 = czekanie jak w grze.~
 @ini.tbc.select_voice = ~Tura członka drużyny odtwarza jego kwestię wyboru (jak kliknięcie portretu).~
 @ini.tbc.no_bored = ~Bez znudzonych kwestii w trakcie walki.~

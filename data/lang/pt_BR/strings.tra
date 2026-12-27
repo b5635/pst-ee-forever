@@ -1198,7 +1198,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @row.tbc.sight_radius.label = ~Névoa aberta em volta de cada inimigo~
 @row.tbc.sight_radius.text = ~Em pixels. 448 é até onde um membro do grupo enxerga.~
 @row.tbc.attack_ends_turn.label = ~Atacar encerra o turno~
-@row.tbc.attack_ends_turn.text = ~Quando o seu ataque acaba, o turno termina sozinho. Então ande antes, e lembre que sair do alcance de um inimigo pode provocar um ataque de oportunidade. Desligado, você ainda pode se mover depois de um ataque e encerra o turno por conta própria. Magias, itens e manobras como Bloquear nunca o encerram.~
+@row.tbc.attack_ends_turn.text = ~Quando o seu ataque acaba, o turno termina sozinho se afastar-se provocaria um ataque de oportunidade. Se nenhum inimigo puder acertar você por isso, por exemplo porque você acabou de matar o único por perto, você mantém o movimento e encerra o turno por conta própria. Desligado, é sempre assim. Magias, itens e manobras como Bloquear nunca o encerram.~
 @row.tbc.quick_attacks.label = ~Ataques começam na hora~
 @row.tbc.quick_attacks.text = ~Em tempo real, uma arma lenta espera mais antes de cada golpe. Em turnos isso é só espera, então todos golpeiam assim que estão ao alcance. Chance de acerto, dano e ataques por rodada continuam iguais. As lutas em tempo real não mudam.~
 @row.tbc.select_voice.label = ~Fala no início do turno~
@@ -1491,7 +1491,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.path_glow = ~A linha de movimento é desenhada no chão com uma luz correndo por ela. 0 = linhas simples por cima de tudo.~
 @ini.tbc.combat_sight = ~Linha de visão para todos na luta: combatentes fora da visão do grupo são mostrados (a névoa se abre em volta deles) até a luta acabar.~
 @ini.tbc.sight_radius = ~Pixels de névoa abertos em volta de cada inimigo na luta (a visão de um membro do grupo é 14 x 32 = 448); os inimigos também são desenhados onde estiverem, como a Clarividência os mostra.~
-@ini.tbc.attack_ends_turn = ~O seu turno termina sozinho quando o seu ataque acaba. Mova-se antes: afastar-se de um inimigo pode provocar um ataque de oportunidade (opportunity_attacks). 0 = você mantém o movimento que sobrou e encerra o turno por conta própria.~
+@ini.tbc.attack_ends_turn = ~O seu turno termina sozinho quando o seu ataque acaba, se afastar-se provocaria um ataque de oportunidade (opportunity_attacks). Se nenhum inimigo puder acertar você por isso, você mantém o movimento que sobrou. 0 = você sempre o mantém e encerra o turno por conta própria.~
 @ini.tbc.quick_attacks = ~Os ataques começam na hora nas lutas por turnos. Em tempo real, uma arma lenta espera mais antes de cada golpe; em turnos, a iniciativa já diz quem vai primeiro. Chance de acerto, dano e ataques por rodada continuam iguais. 0 = a espera do próprio jogo.~
 @ini.tbc.select_voice = ~O turno de um membro do grupo toca a fala de seleção dele (como um clique no retrato).~
 @ini.tbc.no_bored = ~Sem falas de tédio enquanto uma luta acontece.~

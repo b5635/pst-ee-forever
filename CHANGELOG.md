@@ -10,8 +10,9 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Quieter music under voices.** While a dialogue line, an examine line or a journal, bestiary, quest or biography reading
   plays, the music and the area's background sounds go down, and they come back a moment after the line ends. `[sound] duck`
   in percent, 60 by default (they play at 40 % of their volume), 0 turns it off. A slider on the Sound page of both options windows.
-- **Attacking ends your turn.** Once your attack is over, the turn ends by itself, so do your walking first. Leaving a foe's reach can still provoke
-  an attack of opportunity. `[tbc] attack_ends_turn`, on by default. Turn it off to keep moving after an attack.
+- **Attacking ends your turn.** Once your attack is over, the turn ends by itself if walking away would provoke an attack of opportunity. If no foe
+  could hit you for it, say because you just killed the only one near, you keep your movement and end the turn yourself. `[tbc] attack_ends_turn`,
+  on by default. Turn it off to always keep moving after an attack.
 - **Search and sort your saves.** The Load and Save screens get a box above the list: type and only the saves whose name or
   area has those words stay, capitals or not. A switch beside it shows the saves in the game's order, A to Z or newest first. Each
   screen remembers its last search and order, also after you quit. `[menu] save_search`, on by default.
