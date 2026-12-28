@@ -25,6 +25,9 @@ user's focus), `docs/TBC_COVERAGE_PLAN.md` G14-G17 (items, creature spells, ling
 
 ## 0. How to run it (the rules for the person or session running it)
 
+The step-by-step version, with one command per spell, how to read the output and the results form (written so a
+small model can run it once a stronger one has done the first part): `docs/DURATION_AUDIT_RUNBOOK.md`.
+
 1. **Strict.** A row passes only when every check in it is seen, with the number logged. "Looked fine" is not a pass.
    A row that cannot be set up is `BLOCKED (why)`, never `ok`.
 2. **Both modes, both sides.** Every row runs in real time (`PSTF_TBC_NOFIGHT=1`, the reason being this plan) and
