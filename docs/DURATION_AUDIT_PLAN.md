@@ -108,9 +108,9 @@ suite casters: mage level 20, priest level 14) or the projectile class. **Real t
 cast). **Visual**: what is drawn or played, on whom, from when to when, in each mode. **Checks**: what the run logs and
 compares. **Known**: what earlier runs saw, and what to suspect.
 
-The tables in 4.1-4.8 are the overview. **4.9 has each spell's own round-by-round timeline** (the hit, the rest of
-the cast turn, each later own turn, the end, and what its visuals do at each step): a run checks the 4.9 table line by
-line, and a line that does not happen as written is a FAIL.
+The tables in 4.1-4.8 are the overview, with the engine numbers. **4.9 has each spell's own table, turn by turn**, in
+plain words with no ticks: what happens in each turn, the same in real time, and its visual start, constant and end.
+A run checks the 4.9 table line by line, and a line that does not happen as written is a FAIL.
 
 ### 4.1 Timed buffs and debuffs (R1, R9)
 
@@ -270,781 +270,734 @@ only after the last one (`TurnWaitsForSpell`). Delayed sparkles and sounds (op 3
 if C ends first. Speak with Dead, Knock, Remove Curse, Raise Dead, Hold Undead: set up first (corpse, lock, cursed item,
 dead ally, undead), `BLOCKED` until then.
 
-### 4.9 Spell by spell: the round-by-round timeline
+### 4.9 Spell by spell, turn by turn
 
-Each spell has its own table. **C** = the cast turn (the caster's turn), **the hit** = the tick the spell lands
-(its projectile arrives or the cast completes). "Own turn" = a turn of the creature the effect is on, counted from
-the first one after it landed (D1). A cell with ticks in the real-time column is the vanilla reference, measured from
-the hit; the A/B with `deploy -Remove` must give the same ticks ±1. Delays marked (F0) are in the unit F0 settles: in
-ticks they play within a second of the hit, in seconds 15x later; fill the real number in after F0. A visual is one
-of: **moment** (shorter than 72 ticks: plays out on world time, never into a later turn), **delayed** (starts that
-long after the hit on world time, even if C has ended), **lasting** (shown while the effect lasts, animating in every
-turn; ends as D5 says), **hit** (with an HP change: same tick ±2). What a spell's own SPL rows draw is named by opcode
-(op 369/370/371/373 a picture, op 174 a sound, op 8/9 a glow, op 353 a screen tint, op 138 an animation, op 269 a
-shake, op 347 the camera); the resources come from `ieres.py spl RES` at step 0.
+One table per spell, read top to bottom as the fight goes. **Cast turn** = the caster's turn in which it casts.
+**Its turn 1, 2 ...** = the turns of the creature the effect is on, counted from the first one after the spell
+landed (a spell cast on yourself: the cast turn is your turn 1). The **icon** number is the rounds the status icon
+shows. **Real time** gives the same spell in seconds without a fight, the vanilla reference (A/B with `deploy -Remove`).
+Visual columns: **start** = what plays when the spell lands (a flash, a sparkle, a sound; "plays once" means it is
+gone by itself within the cast turn and never comes back later); **constant** = what stays on the creature for the
+whole time (a shield, an aura, a glow, a swarm), animating in every turn, never frozen (D3); **end** = what happens
+to it when the effect ends. N/A = nothing of that kind. "A moment after the landing" is a delay whose length F0
+settles (under a second, or several seconds); the run writes the measured value in.
 
 ##### 4.9.1 Timed buffs and debuffs
 
 #### SPPR101 Blessing
 
-On: allies in 70 ft, the caster too. Does: +1 to hit, +1 to all saves (HITBONUS +1, saves -1). Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** allies within 70 ft, the caster too. **Does:** +1 to hit, +1 to all saves. **Lasts:** 30 s = **6 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 7 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r6 | sparkle (op 369) and sound (op 174) on each ally, **delayed** +8 (F0), once; no lasting visual |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r6 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 6 | - | on; icon r5 down to r1, one less at each own turn start | as above |
-| Start of its own turn 7 | 450: off | gone at the turn start, before it acts; it has had exactly 6 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r6 | as above |
-| The caster's own turns 2 to 6 | - | on; icon r5 down to r1 | as above |
-| Start of the caster's own turn 7 | 450: off | gone before it acts (6 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | a sparkle and a chime on each ally, a moment after the landing; plays once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 6 | on; icon 6 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 7 | gone before it acts | off 30 s after the cast | N/A | N/A | N/A |
 
 #### SPPR103 Curse
 
-On: foes in 50 ft. Does: -1 to hit and damage, -1 saves; a second Curse does not add. Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** foes within 50 ft. **Does:** -1 to hit and damage, -1 saves; a second Curse does not add. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r6 | two pictures (op 369) and a sound (op 174) on each foe, **delayed** +8 (F0); no lasting visual |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn | - | on, icon r6 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 6 | - | on; icon r5 down to r1, one less at each own turn start | as above |
-| Start of its own turn 7 | 450: off | gone at the turn start, before it acts; it has had exactly 6 own turns with it | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | a dark picture and a sound on each foe, a moment after the landing; plays once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 6 | on; icon 6 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 7 | gone before it acts | off 30 s after the cast | N/A | N/A | N/A |
 
 #### SPPR104 Detect Evil
 
-On: the caster. Does: evil creatures in sight are highlighted (op 376; 50 s + 25 s/level, capped at 300 s). Lasts 300 s = 4500 ticks = **60 rounds** (N = 60).
+**On:** the caster. **Does:** evil creatures in sight are highlighted. **Lasts:** 5 min = **60 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r60 | op 354 at the hit; the evil highlight comes on at the hit on every evil creature in sight |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the highlight stays on every evil creature in sight, in every turn, never flickers between turns |
-| The caster's own turns 2 to 60 | - | on; icon r59 down to r1 | as above |
-| Start of the caster's own turn 61 | 4500: off | gone before it acts (60 own turns in all, C included) | the highlight goes on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 60 | on at the cast | the highlight comes on around every evil creature in sight | the evil highlight on every evil creature in sight, steady in every turn | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the evil highlight on every evil creature in sight, steady in every turn | N/A |
+| Its turns 2 to 60 | on; icon 59 down to 1 | - | N/A | the evil highlight on every evil creature in sight, steady in every turn | N/A |
+| Start of its turn 61 | gone before it acts | off 5 min after the cast | N/A | N/A | the highlights go |
 
 #### SPPR105 Halo of Lesser Revelation
 
-On: hostiles in the area (projectile 259). Does: AC +2, no save (20 s/level). Lasts 4200 ticks = **56 rounds** (N = 56).
+**On:** hostiles in the area. **Does:** AC 2 worse, no save. **Lasts:** 280 s = **56 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r56 | area flash (op 373) at the hit; outline glow (op 9, 3 s = 45 ticks) is a **moment**: gone 45 ticks after the hit in both modes, never looping into a later turn |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | no lasting visual (the glow is a moment) |
-| Its 1st own turn | - | on, icon r56 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 56 | - | on; icon r55 down to r1, one less at each own turn start | as above |
-| Start of its own turn 57 | 4200: off | gone at the turn start, before it acts; it has had exactly 56 own turns with it | nothing to see |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 56 | on at the cast | an area flash, and an outline glow on each foe that fades by itself after 3 s (plays once, never loops into a later turn) | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 56 | on; icon 56 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 57 | gone before it acts | off 280 s after the cast | N/A | N/A | N/A |
 
 #### SPPR201 Aid
 
-On: one creature. Does: +1 hit/damage/saves, +8 max HP and HP (10 s + 10 s/level). Lasts 150 s = 2250 ticks = **30 rounds** (N = 30).
+**On:** one creature. **Does:** +1 to hit, damage and saves; +8 maximum HP and HP. **Lasts:** 150 s = **30 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 31 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r30 | sparkle (op 369) **delayed** +5, sound (op 174) **delayed** +15 (F0) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r30 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 30 | - | on; icon r29 down to r1, one less at each own turn start | as above |
-| Start of its own turn 31 | 2250: off | gone at the turn start, before it acts; it has had exactly 30 own turns with it | no visual; the 8 max HP and the HP above the new max go on this tick (not below 1 HP) |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r30 | as above |
-| The caster's own turns 2 to 30 | - | on; icon r29 down to r1 | as above |
-| Start of the caster's own turn 31 | 2250: off | gone before it acts (30 own turns in all, C included) | no visual; the 8 max HP and the HP above the new max go on this tick (not below 1 HP) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 30 | on at the cast | a sparkle a moment after the landing and a sound a little later; play once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 30 | on; icon 30 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 31 | gone before it acts | off 150 s after the cast | N/A | N/A | no visual; the 8 extra HP go (never below 1 HP) |
 
 #### SPPR303 Prayer
 
-On: friends and foes within 60 ft of the caster. Does: friends +1 hit/damage/saves, foes -1 hit/damage. An aura (op 378, 5 s/level = 70 s = 1050 ticks = **14 rounds**) that re-applies itself every round.
+**On:** friends and foes within 60 ft of the caster, again every round. **Does:** friends +1 to hit, damage and saves; foes -1 to hit and damage. **Lasts:** 70 s = **14 rounds**, an aura on the caster.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: the aura starts; everyone in range gets it | aura on the caster, icon r14; everyone in range gets it at once, inside C (its first pulse is in C) | flash (op 373) and sparkle (op 369) **delayed** +5, sound (op 174) **delayed** +25 (F0) |
-| Rest of C, others' turns | a pulse every 75 ticks | no pulse in anyone else's turn | - |
-| The caster's own turns 2 to 14 | pulses at 75, 150 ...  | one pulse at each of the caster's turn starts: whoever is in range then gets it for that round, whoever left keeps it until the end of its pulse (as vanilla does: A/B) | - |
-| Start of the caster's own turn 15 | 1050: off | aura gone; the last pulse's effects go with it | - |
-| Count | 14 pulses | 14 pulses (the same as real time: must match) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (the caster's turn 1) | the aura starts; everyone in range gets it at once; icon 14 | starts at the cast | a flash and a sparkle a moment after the landing, a sound later; play once | N/A | N/A |
+| Other creatures' turns | no new pulse; what they have stays on | - | N/A | N/A | N/A |
+| The caster's turns 2 to 14 | one pulse at the start of each: whoever is in range now gets it, whoever left keeps it until that pulse (as in real time: A/B) | one pulse every 5 s | N/A | N/A | N/A |
+| Start of the caster's turn 15 | aura gone; its effects go with it | off 70 s after the cast | N/A | N/A | N/A |
+| Count | 14 pulses in all, the same as real time | 14 pulses | N/A | N/A | N/A |
 
 #### SPWI103 Minor Embalming
 
-On: the Nameless One only (refused on others). Does: +2d4 HP, AC +1. Lasts 150 s = 2250 ticks = **30 rounds** (N = 30).
+**On:** the Nameless One only (refused on anyone else). **Does:** +2d4 HP, AC 1 better. **Lasts:** 150 s = **30 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r30 | embalm animation (op 138), picture (op 369) and sound (op 174), **delayed** +15 (F0); the animation plays once and does not hold his turn |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| The caster's own turns 2 to 30 | - | on; icon r29 down to r1 | as above |
-| Start of the caster's own turn 31 | 2250: off | gone before it acts (30 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 30 | on at the cast | his embalming animation, a picture and a sound a moment after the landing; the animation plays once and holds no turn | N/A | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 2 to 30 | on; icon 29 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 31 | gone before it acts | off 150 s after the cast | N/A | N/A | N/A |
 
 #### SPWI205 Greater Embalming
 
-On: the Nameless One only. Does: +2 HP per level (40), AC -2. Lasts 300 s = 4500 ticks = **60 rounds** (N = 60).
+**On:** the Nameless One only. **Does:** +2 HP per level (40), AC 2 better. **Lasts:** 5 min = **60 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r60 | as Minor Embalming, a second sound **delayed** +30 (F0) |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| The caster's own turns 2 to 60 | - | on; icon r59 down to r1 | as above |
-| Start of the caster's own turn 61 | 4500: off | gone before it acts (60 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 60 | on at the cast | as Minor Embalming, with a second sound a little later; plays once | N/A | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 2 to 60 | on; icon 59 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 61 | gone before it acts | off 5 min after the cast | N/A | N/A | N/A |
 
 #### SPWI104 Fist of Iron
 
-On: the caster. Does: fists +3/+6 and 100 % spell failure (5 s + 5 s/level). Lasts 105 s = 1575 ticks = **21 rounds** (N = 21).
+**On:** the caster. **Does:** fists hit harder; 100 % spell failure while it lasts. **Lasts:** 105 s = **21 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r21 | animation (op 138) **delayed** +5 and +20, picture (op 369) +15, sound (op 174) +9 (F0); fist glow (op 8, t3) comes on after its delay and is **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 21 | - | on; icon r20 down to r1 | as above |
-| Start of the caster's own turn 22 | 1575: off | gone before it acts (21 own turns in all, C included) | the fist glow ends on this tick; a cast now works again (it failed in every turn before) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 21 | on at the cast | an animation, a picture and a sound a moment after the landing; play once | the glow on the fists | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the glow on the fists | N/A |
+| Its turns 2 to 21 | on; icon 20 down to 1 | - | N/A | the glow on the fists | N/A |
+| Start of its turn 22 | gone before it acts | off 105 s after the cast | N/A | N/A | the glow on the fists: gone at this turn start, before the creature acts (D5) |
+| Any of its turns 1 to 21 | a cast fails | - | N/A | N/A | N/A |
+| Its turn 22 | a cast works again | - | N/A | N/A | N/A |
 
 #### SPWI114 Friends
 
-On: the caster. Does: CHR +2d4 (5-20 s + 5 s/level, random: 1650-1800 ticks). Lasts 1800 ticks = **24 rounds** (N = 24).
+**On:** the caster. **Does:** CHR +2d4. **Lasts:** 110-120 s (rolled) = **24 rounds**. The length is rolled: read it with `PSTF_Effects`; the rows below take the longest, 24 rounds.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r24 | sparkle (op 369, t3) and glow (op 8, t3): **lasting**, from their delay to the end of the CHR bonus |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 24 | - | on; icon r23 down to r1 | as above |
-| Start of the caster's own turn 25 | 1800: off | gone before it acts (24 own turns in all, C included) | sparkle and glow end on this tick, not before and not after (the fixed bug: the sparkle outlived it) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 24 | on at the cast | a sparkle and a glow come on a moment after the landing | the sparkle and the glow | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the sparkle and the glow | N/A |
+| Its turns 2 to 24 | on; icon 23 down to 1 | - | N/A | the sparkle and the glow | N/A |
+| Start of its turn 25 | gone before it acts | off when its time is up | N/A | N/A | the sparkle and the glow: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI117 Seeking Flames
 
-On: foes (projectile 257). Does: -1 to hit, -1 saves. Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** foes. **Does:** -1 to hit, -1 saves. **Lasts:** 30 s = **6 rounds**. An icon of 48 rounds was seen once: it must show 6.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r6 | flames picture (op 369, t3) and glow (op 9, t3) on each foe: **lasting**, 30 s with the debuff |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| Its 1st own turn | - | on, icon r6 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 6 | - | on; icon r5 down to r1, one less at each own turn start | as above |
-| Start of its own turn 7 | 450: off | gone at the turn start, before it acts; it has had exactly 6 own turns with it | flames and glow end on this tick (an icon of 48 rounds was seen once: check r6) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | flames and a glow come on each foe a moment after the landing | the flames and the glow on each foe | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the flames and the glow on each foe | N/A |
+| Its turns 1 to 6 | on; icon 6 down to 1 | - | N/A | the flames and the glow on each foe | N/A |
+| Start of its turn 7 | gone before it acts | off 30 s after the cast | N/A | N/A | the flames and the glow on each foe: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI118 Scripture of Steel
 
-On: allies (projectile 256). Does: +1 to hit, +1 saves. Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** allies, the caster too. **Does:** +1 to hit, +1 saves. **Lasts:** 30 s = **6 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 7 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r6 | sparkle (op 369) **delayed** +8 (F0); no lasting visual |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r6 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 6 | - | on; icon r5 down to r1, one less at each own turn start | as above |
-| Start of its own turn 7 | 450: off | gone at the turn start, before it acts; it has had exactly 6 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r6 | as above |
-| The caster's own turns 2 to 6 | - | on; icon r5 down to r1 | as above |
-| Start of the caster's own turn 7 | 450: off | gone before it acts (6 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | a sparkle a moment after the landing; plays once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 6 | on; icon 6 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 7 | gone before it acts | off 30 s after the cast | N/A | N/A | N/A |
 
 #### SPWI214 Luck
 
-On: one creature. Does: LUCK +2..8 (one of seven rows). Lasts 100 s = 1500 ticks = **20 rounds** (N = 20).
+**On:** one creature. **Does:** LUCK +2 to +8 (one of seven rolls). **Lasts:** 100 s = **20 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 21 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r20 | op 354 at the hit; sparkle (op 369) and sound (op 174) **delayed** +15 (F0) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r20 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 20 | - | on; icon r19 down to r1, one less at each own turn start | as above |
-| Start of its own turn 21 | 1500: off | gone at the turn start, before it acts; it has had exactly 20 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r20 | as above |
-| The caster's own turns 2 to 20 | - | on; icon r19 down to r1 | as above |
-| Start of the caster's own turn 21 | 1500: off | gone before it acts (20 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 20 | on at the cast | a sparkle and a sound a moment after the landing; play once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 20 | on; icon 20 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 21 | gone before it acts | off 100 s after the cast | N/A | N/A | N/A |
 
 #### SPWI216 Blur
 
-On: the caster. Does: AC -3, saves +1, STATE_BLUR (15 s + 5 s/level). Lasts 115 s = 1725 ticks = **23 rounds** (N = 23).
+**On:** the caster. **Does:** AC 3 better, saves +1, blurred. **Lasts:** 115 s = **23 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r23 | the blur look (op 65) comes on at the hit: **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 23 | - | on; icon r22 down to r1 | as above |
-| Start of the caster's own turn 24 | 1725: off | gone before it acts (23 own turns in all, C included) | the blur look ends on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 23 | on at the cast | the blur comes on at once | the caster drawn blurred | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the caster drawn blurred | N/A |
+| Its turns 2 to 23 | on; icon 22 down to 1 | - | N/A | the caster drawn blurred | N/A |
+| Start of its turn 24 | gone before it acts | off 115 s after the cast | N/A | N/A | the caster is drawn sharp again at this turn start (D5) |
 
 #### SPWI211 Strength
 
-On: one creature (projectile 223). Does: STR +1d8 for a fighter (the engine's long duration: 1200 rounds). Lasts 90000 ticks = **1200 rounds** (N = 1200).
+**On:** one creature. **Does:** STR +1d8 for a fighter (the engine's long time). **Lasts:** 100 min = **1200 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 1201 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r1200 | sparkle (op 369) at the hit, sparkle and sound **delayed** +5 (F0) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r1200 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 1200 | - | on; icon r1199 down to r1, one less at each own turn start | as above |
-| Start of its own turn 1201 | 90000: off | gone at the turn start, before it acts; it has had exactly 1200 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r1200 | as above |
-| The caster's own turns 2 to 1200 | - | on; icon r1199 down to r1 | as above |
-| Start of the caster's own turn 1201 | 90000: off | gone before it acts (1200 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 1200 | on at the cast | a sparkle at once and another with a sound a moment later; play once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 1200 | on; icon 1200 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 1201 | gone before it acts | off when its time is up | N/A | N/A | N/A |
 
 #### SPWI219 Power of One
 
-On: one creature (projectile 287). Does: STR +1d8+1 for a fighter (600 rounds); its effects have no parent: the icon must still say Power of One. Lasts 45000 ticks = **600 rounds** (N = 600).
+**On:** one creature. **Does:** STR +1d8+1 for a fighter; its effects have no parent, the icon must still say Power of One. **Lasts:** 50 min = **600 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 601 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r600 | sound (op 174) and sparkle (op 369) at the hit, again **delayed** +5 (F0) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r600 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 600 | - | on; icon r599 down to r1, one less at each own turn start | as above |
-| Start of its own turn 601 | 45000: off | gone at the turn start, before it acts; it has had exactly 600 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r600 | as above |
-| The caster's own turns 2 to 600 | - | on; icon r599 down to r1 | as above |
-| Start of the caster's own turn 601 | 45000: off | gone before it acts (600 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 600 | on at the cast | a sound and a sparkle at once, again a moment later; play once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 600 | on; icon 600 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 601 | gone before it acts | off when its time is up | N/A | N/A | N/A |
 
 #### SPWI406 Improved Strength
 
-On: one creature (projectile 228). Does: STR + class dice (5 s/level). Lasts 100 s = 1500 ticks = **20 rounds** (N = 20).
+**On:** one creature. **Does:** STR up by the class's dice. **Lasts:** 100 s = **20 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 21 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r20 | screen tint (op 353, 4 s = 60 ticks) is a **moment**; sparkle and sound (op 369, 174) at the hit |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r20 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 20 | - | on; icon r19 down to r1, one less at each own turn start | as above |
-| Start of its own turn 21 | 1500: off | gone at the turn start, before it acts; it has had exactly 20 own turns with it | nothing to see; the numbers change back on this tick |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r20 | as above |
-| The caster's own turns 2 to 20 | - | on; icon r19 down to r1 | as above |
-| Start of the caster's own turn 21 | 1500: off | gone before it acts (20 own turns in all, C included) | nothing to see; the numbers change back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 20 | on at the cast | a 4 s screen tint, a sparkle and a sound at once; play once | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 20 | on; icon 20 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 21 | gone before it acts | off 100 s after the cast | N/A | N/A | N/A |
 
 #### SPWI311 Zerthimon's Focus
 
-On: the caster. Does: critical chance +3 (op 301, t3; 5 s/level). Lasts 100 s = 1500 ticks = **20 rounds** (N = 20).
+**On:** the caster. **Does:** critical hit chance +3. **Lasts:** 100 s = **20 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r20 | picture (op 369) **delayed** +7, sound +10 (F0); focus glow (op 8, t3) **lasting** from its delay |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 20 | - | on; icon r19 down to r1 | as above |
-| Start of the caster's own turn 21 | 1500: off | gone before it acts (20 own turns in all, C included) | the glow ends on this tick; crit back to normal |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 20 | on at the cast | a picture and a sound a moment after the landing (play once); the glow comes on | the focus glow | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the focus glow | N/A |
+| Its turns 2 to 20 | on; icon 19 down to 1 | - | N/A | the focus glow | N/A |
+| Start of its turn 21 | gone before it acts | off 100 s after the cast | N/A | N/A | the focus glow: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI504 Enoll Eva's Duplication
 
-On: the caster. Does: attacks per round x2 (op 1), op 357 and op 375 for 120 s (the SPL, not the text's 60). Lasts 120 s = 1800 ticks = **24 rounds** (N = 24).
+**On:** the caster. **Does:** twice the attacks per round (the SPL's 120 s, not the text's 60). **Lasts:** 2 min = **24 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r24 | screen tint (op 353, 3 s) a **moment**; whatever op 357/375 draw (`ieres.py spl SPWI504`): **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 24 | - | on; icon r23 down to r1 | as above |
-| Start of the caster's own turn 25 | 1800: off | gone before it acts (24 own turns in all, C included) | the lasting visual ends on this tick (D5) |
-| Each own turn | - | it swings as its stat says (2, 3, 2 ...) in every one of its 24 turns | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 24 | on at the cast | a 3 s screen tint, plays once; the duplicate image comes on (what its op 357/375 draw: check `ieres.py spl SPWI504`) | the duplicate image | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the duplicate image | N/A |
+| Its turns 2 to 24 | on; icon 23 down to 1 | - | N/A | the duplicate image | N/A |
+| Start of its turn 25 | gone before it acts | off 2 min after the cast | N/A | N/A | the duplicate image: gone at this turn start, before the creature acts (D5) |
+| Each of its 24 turns | it swings as its stat says (2, 3, 2 ...) | - | N/A | N/A | N/A |
 
 #### SPWI308 Tasha's Unbearable Derisive Laughter
 
-On: foes in the area (CPsSpellTashasLaughter). Does: a laugh that stops all action (op 356, 45 ticks), then AC +2, -2 hit, -2 damage (op 0/73/278, t3, 5 s/level = 100 s = 1500 ticks = **20 rounds**).
+**On:** foes in the area. **Does:** a laugh that stops all action for 3 s, then AC 2 worse, -2 to hit, -2 damage. **Lasts:** the laugh 3 s = **1 round**; the penalties 100 s = **20 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: laughing, cannot act for 45 ticks; the penalties start | laugh and penalties on at the hit, in C; icon r20 | tint (op 353, 12 s) on world time; laugh sound (op 174) **delayed** +45 (F0); glow (op 9) and picture (op 373) and sound **lasting / delayed** +45 / +90 (F0) on world time, they play to their end even in other creatures' turns |
-| Its 1st own turn | - | **lost** (stop actions: R8) under D1, because the laugh landed on it after its last turn start (45 ticks round up to 1 round); penalties on, r20 | the laugh picture, if still playing, plays on |
-| Its own turns 2 to 20 | - | it acts; penalties on, r19 down to r1 | - |
-| Start of its own turn 21 | 1500: penalties off | penalties gone before it acts | the 90-tick pictures were over long ago |
-| Open | - | today the laugh may cost no turn (N-1: 0) and the penalties once came ~160 ticks after the turn (SPELL_TEST_PLAN §4): both must be seen right | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | laugh and penalties on at once; icon 20 | on at the cast | a 12 s screen tint, the laugh's picture, glow and sound, partly a moment after the landing; they play to their end even into other creatures' turns, once | N/A | N/A |
+| Its turn 1 | **turn lost** to the laugh (D1); penalties on | - | N/A | N/A | N/A |
+| Its turns 2 to 20 | it acts; penalties on; icon 19 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 21 | penalties gone before it acts | off 100 s after the cast | N/A | N/A | N/A |
+| Watch for | today the laugh may cost no turn (D1), and once the penalties came only after the cast turn: both must be as above | - | N/A | N/A | N/A |
 
-#### SPWI207 Ice Knife (its cold)
+#### SPWI207 Ice Knife (the cold)
 
-On: each foe a knife hits and that fails its save. Does: 1d4 cold and -2 to hit for 3 s per caster level (60 s at 20); several knives stack. Lasts 60 s = 900 ticks = **12 rounds** (N = 12).
+**On:** each foe a knife hits that fails its save. **Does:** -2 to hit per knife (they add up), 60 s at level 20. **Lasts:** 60 s = **12 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r12 | each knife's hit picture (op 369) on its HP tick (**hit**); a missed knife lies on the ground until the caster's next turn start (R10, C4) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | nothing of it left to see once its moments and delayed pictures have played (world time) |
-| Its 1st own turn | - | on, icon r12 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 12 | - | on; icon r11 down to r1, one less at each own turn start | as above |
-| Start of its own turn 13 | 900: off | gone at the turn start, before it acts; it has had exactly 12 own turns with it | no visual; THAC0 back by 2 per knife on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 12 | on at the cast | each knife's hit picture with its damage | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 12 | on; icon 12 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 13 | gone before it acts | off 60 s after the cast | N/A | N/A | N/A |
+| Caster's next turn start | a knife that missed and lay on the ground melts | - | N/A | a missed knife lies on the ground until then | it melts |
 
 ##### 4.9.2 Disables
 
-Under D1 a disable of N rounds costs exactly N of the victim's own turns, **rounded up, so even a 2-second stun costs
-one whole turn** (Litany's stun, Stygian Ice Storm's paralysis, Tasha's laugh). Under today's rule the same stun costs
-none (N-1 = 0). That is part of the D1 decision.
+Under D1 a disable costs exactly as many of the victim's turns as it has rounds, rounded up, so even a 2 s stun
+costs one whole turn (Litany's stun, Stygian Ice Storm's paralysis, Tasha's laugh). Under today's rule the same stun
+costs no turn. That is part of the D1 decision.
 
 #### SPWI101 Chromatic Orb (paralysis)
 
-On: one foe, save negates. Does: paralysed (op 109; at level 20 the 40 s row) plus 4d10. Lasts 40 s = 600 ticks = **8 rounds** (N = 8).
+**On:** one foe, a save negates. **Does:** paralysed (the level 20 row: 40 s), and 4d10 damage. **Lasts:** 40 s = **8 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r8; the victim's pose/state shows at once | the orb's hit picture on the HP tick (**hit**) |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 8 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r8 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 9 | 600: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 8 | on at the cast | the orb hits with its damage; the victim freezes in place | the paralysed victim stands still, and our yellow paralysis pulse | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the paralysed victim stands still, and our yellow paralysis pulse | N/A |
+| Its turns 1 to 8 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 8 down to 1 | - | N/A | the paralysed victim stands still, and our yellow paralysis pulse | N/A |
+| Start of its turn 9 | gone before it acts; it acts normally in this turn | off 40 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI108 Pacify
 
-On: the 2-8 creatures the engine picks (not the clicked one; level <= 6, not good, not undead). Does: stop fighting (op 109 + op 8, no save, 5 x (level + 8) s; SPL op 39/109/215/232 t0 140 with a save); a hit wakes it. Lasts 140 s = 2100 ticks = **28 rounds** (N = 28).
+**On:** the 2-8 creatures the engine picks (not the clicked one: level 6 or less, not good, not undead). **Does:** stop fighting; a hit wakes them. **Lasts:** 140 s = **28 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r28; the victim's pose/state shows at once | op 215 picture and op 8 glow on each pacified creature: **lasting** |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 28 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r28 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 29 | 2100: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| A hit on it in any turn | wakes at once | wakes on the hit tick, in whoever's turn it is; acts at its next own turn | its glow and picture end on the hit tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 28 | on at the cast | a picture and a glow on each pacified creature | the glow and the picture on each pacified creature | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the glow and the picture on each pacified creature | N/A |
+| Its turns 1 to 28 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 28 down to 1 | - | N/A | the glow and the picture on each pacified creature | N/A |
+| Start of its turn 29 | gone before it acts; it acts normally in this turn | off 140 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
+| A hit on it in any turn | wakes at once; acts at its next turn | wakes on the hit | N/A | N/A | its glow and picture go on the hit |
 
 #### SPWI115 Blindness
 
-On: one foe, save negates. Does: THAC0 +4, AC +4, STATE_BLIND (op 74). Lasts 60 s = 900 ticks = **12 rounds** (N = 12).
+**On:** one foe, a save negates. **Does:** to hit 4 worse, AC 4 worse, blind. **Lasts:** 60 s = **12 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r12; the victim's pose/state shows at once | tint (op 353, 3 s) a **moment**; picture (op 369) **delayed** +15, sound (op 174) **delayed** +30 (F0) |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 12 | - | it acts, with the penalties; icon r12 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 13 | 900: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | no lasting visual; stats back on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 12 | on at the cast | a 3 s screen tint (plays once); a picture a moment after the landing and a sound a little later; play once | our blind glints (statusfx) | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our blind glints (statusfx) | N/A |
+| Its turns 1 to 12 | acts, with the penalties on; icon 12 down to 1 | - | N/A | our blind glints (statusfx) | N/A |
+| Start of its turn 13 | gone before it acts; it acts normally in this turn | off 60 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI120 Vilquar's Eye
 
-On: one foe, save -1 negates. Does: blind (op 74). Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** one foe, a save at -1 negates. **Does:** blind. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r6; the victim's pose/state shows at once | as Blindness |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 6 | - | it acts, with the penalties; icon r6 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 7 | 450: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | as Blindness |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | as Blindness | our blind glints (statusfx) | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our blind glints (statusfx) | N/A |
+| Its turns 1 to 6 | acts, with the penalties on; icon 6 down to 1 | - | N/A | our blind glints (statusfx) | N/A |
+| Start of its turn 7 | gone before it acts; it acts normally in this turn | off 30 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI213 Horror
 
-On: non-undead in 30 ft, save negates. Does: panic (op 24): flees. Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** creatures within 30 ft that are not undead, a save negates. **Does:** panic: flees. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r6; the victim's pose/state shows at once | fear sounds (op 174) **delayed** +10 and +25 (F0); our panic skull (statusfx) over the head, **lasting** |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 6 | - | the engine's AI moves it (flee / confusion roll / attack nearest); we order nothing; it never takes a player's order; icon r6 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 7 | 450: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Each lost-control turn | - | moves away from the caster, 0 swings | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | fear sounds a moment after the landing and again later; play once | our violet skull over the head (statusfx) | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our violet skull over the head (statusfx) | N/A |
+| Its turns 1 to 6 | the engine's AI moves it (no orders from us, none from the player); icon 6 down to 1 | - | N/A | our violet skull over the head (statusfx) | N/A |
+| Start of its turn 7 | gone before it acts; it acts normally in this turn | off 30 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
+| Each of its turns 1 to 6 | runs away, never swings | - | N/A | N/A | N/A |
 
 #### SPWI217 Ignus' Terror
 
-On: as Horror, save -1. Does: panic (op 24). Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** as Horror, a save at -1. **Does:** panic: flees. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r6; the victim's pose/state shows at once | as Horror |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 6 | - | the engine's AI moves it (flee / confusion roll / attack nearest); we order nothing; it never takes a player's order; icon r6 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 7 | 450: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | as Horror | our violet skull over the head | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our violet skull over the head | N/A |
+| Its turns 1 to 6 | the engine's AI moves it (no orders from us, none from the player); icon 6 down to 1 | - | N/A | our violet skull over the head | N/A |
+| Start of its turn 7 | gone before it acts; it acts normally in this turn | off 30 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPIN106 Horror (creature)
 
-On: the party, cast by a foe. Does: panic 50 s. Lasts 50 s = 750 ticks = **10 rounds** (N = 10).
+**On:** the party, cast by a foe. **Does:** panic: flees. **Lasts:** 50 s = **10 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r10; the victim's pose/state shows at once | as Horror |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 10 | - | the engine's AI moves it (flee / confusion roll / attack nearest); we order nothing; it never takes a player's order; icon r10 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 11 | 750: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 10 | on at the cast | as Horror | our violet skull over the head | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our violet skull over the head | N/A |
+| Its turns 1 to 10 | the engine's AI moves it (no orders from us, none from the player); icon 10 down to 1 | - | N/A | our violet skull over the head | N/A |
+| Start of its turn 11 | gone before it acts; it acts normally in this turn | off 50 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI307 Hold Undead
 
-On: 1d3 undead (CPsSpellHoldUndead), the living untouched. Does: held (op 109 + SPL op 185 t0 105-120 s by level). Lasts 120 s = 1800 ticks = **24 rounds** (N = 24).
+**On:** 1d3 undead (the living are untouched). **Does:** held. **Lasts:** 105-120 s by level = **24 rounds**. Needs a save with undead foes (the Mortuary): BLOCKED until set up.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r24; the victim's pose/state shows at once | tint (op 353, 5 s) a **moment**; the hold glow on each held undead, **lasting** |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 24 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r24 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 25 | 1800: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Set-up | - | BLOCKED until a save with undead foes (Mortuary) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 24 | on at the cast | a 5 s screen tint, plays once | the hold glow on each held undead | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the hold glow on each held undead | N/A |
+| Its turns 1 to 24 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 24 down to 1 | - | N/A | the hold glow on each held undead | N/A |
+| Start of its turn 25 | gone before it acts; it acts normally in this turn | off when its time is up | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI401 Blacksphere
 
-On: one foe (projectile 301). Does: 1d4 + level force at the hit, then asleep (op 39, its onset ~100 ticks later, then 150 ticks). Lasts 150 ticks = **2 rounds** (N = 2).
+**On:** one foe. **Does:** force damage when it lands, then asleep for 10 s (the sleep sets in a moment later; the cast turn waits for it). **Lasts:** 10 s = **2 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r2; the victim's pose/state shows at once | the black sphere in C; its 60-tick picture (op 371) plays out on world time; C waits ~100 ticks for the sleep onset, then the sleep pose |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 2 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r2 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 3 | 150: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Count | - | loses exactly 2 own turns, acts at the 3rd (as seen 2026-11-25) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 2 | on at the cast | the black sphere with the damage; its picture plays out by itself in the cast turn | the victim lies asleep | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the victim lies asleep | N/A |
+| Its turns 1 to 2 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 2 down to 1 | - | N/A | the victim lies asleep | N/A |
+| Start of its turn 3 | gone before it acts; it acts normally in this turn | off 10 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI402 Confusion
 
-On: 1-4 + level creatures. Does: confused (op 128, t3; 10 s + 1 s/level). Lasts 30 s = 450 ticks = **6 rounds** (N = 6).
+**On:** 1-4 + level creatures. **Does:** confused. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r6; the victim's pose/state shows at once | seven swirl glows (op 9, t3) and our confusion rings (statusfx) on each victim: **lasting**; picture (op 369) **delayed** +7, sounds +15 / +44 (F0) |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 6 | - | the engine's AI moves it (flee / confusion roll / attack nearest); we order nothing; it never takes a player's order; icon r6 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 7 | 450: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Each confused turn | - | exactly one engine d10 roll, no order from us (`confusion_turns`) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 6 | on at the cast | a picture a moment after the landing and two sounds later; play once | seven swirl glows and our confusion rings (statusfx) on each victim | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | seven swirl glows and our confusion rings (statusfx) on each victim | N/A |
+| Its turns 1 to 6 | the engine's AI moves it (no orders from us, none from the player); icon 6 down to 1 | - | N/A | seven swirl glows and our confusion rings (statusfx) on each victim | N/A |
+| Start of its turn 7 | gone before it acts; it acts normally in this turn | off 30 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
+| Each of its turns 1 to 6 | exactly one confusion roll by the engine; no orders | - | N/A | N/A | N/A |
 
 #### SPWI502 Cone of Cold (paralysis)
 
-On: foes in the cone. Does: 10d4 + 10 cold at +100 ticks, paralysed 105 ticks (op 109 t0 7). Lasts 105 ticks = **2 rounds** (N = 2).
+**On:** foes in the cone. **Does:** 10d4 + 10 cold a moment after the cast (the cast turn waits for it), then paralysed 7 s. **Lasts:** 7 s = **2 rounds**. Today it loses 1 turn; under D1 it loses 2 and acts on its turn 3.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r2; the victim's pose/state shows at once | the cone; its frost burst (op 369) and sound (op 174) with the damage at +100 (**hit**, in C, C waits for it); tint (op 353, 10 s) on world time |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 2 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r2 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 3 | 105: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Count | - | D1: loses 2 own turns (105 ticks round up to 2 rounds), acts at the 3rd; today it loses 1 | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 2 | on at the cast | the cone; the frost burst and its sound with the damage; a 10 s screen tint, plays once | the paralysed victim stands still | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the paralysed victim stands still | N/A |
+| Its turns 1 to 2 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 2 down to 1 | - | N/A | the paralysed victim stands still | N/A |
+| Start of its turn 3 | gone before it acts; it acts normally in this turn | off 7 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI603 Howl of Pandemonium
 
-On: foes (CPsSpellHowlOfPandemonium). Does: stun (op 45) whose length the engine picks by HD. Lasts 150 ticks = **2 rounds** (N = 2).
+**On:** foes. **Does:** stunned; the engine picks the length by HD. **Lasts:** the engine's, by HD (read it with `PSTF_Effects`) = **2 rounds**. The rows take 2 rounds as an example: use each victim's own length.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r2; the victim's pose/state shows at once | the wind across the screen in C; tint (op 353, 10 s) on world time; picture and sound (op 369/174) at the hit |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 2 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r2 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 3 | 150: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Length | read it | N = ceil(the stun's ticks / 75) read with PSTF_Effects per victim; the 150 above is a placeholder | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 2 | on at the cast | the howl's wind across the screen, a 10 s tint, a picture and a sound; play once | our stun stars and lightning (statusfx) | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our stun stars and lightning (statusfx) | N/A |
+| Its turns 1 to 2 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 2 down to 1 | - | N/A | our stun stars and lightning (statusfx) | N/A |
+| Start of its turn 3 | gone before it acts; it acts normally in this turn | off when its time is up | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPWI705 Stygian Ice Storm
 
-On: foes in the area. Does: 8d8 cold at +75 with its visuals, paralysed 4 s (op 109 t0 4), and the projectile's confusion (op 128). Lasts 4 s = 60 ticks = **1 round** (N = 1).
+**On:** foes in the area. **Does:** 8d8 cold with its ice, paralysed 4 s, and the storm's confusion. **Lasts:** 4 s = **1 round**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r1; the victim's pose/state shows at once | ice drop (op 373) +65, shake (op 269) +70, sound (op 174) +70, damage +75 (F0 ticks): all inside C within 12 ticks of each other (**hit**) |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 1 | - | **lost**: the turn ends at its start, the card greys, log `cannot act: turn lost`; icon r1 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 2 | 60: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Confusion | its own time | as Confusion, by its own length (read it) | as Confusion |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 1 | on at the cast | the ice drops, the screen shakes, the sound and the damage all together in the cast turn | the paralysed victim stands still | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the paralysed victim stands still | N/A |
+| Its turn 1 | **turn lost**: it ends at its start, the card greys, nothing is done; icon 1 | - | N/A | the paralysed victim stands still | N/A |
+| Start of its turn 2 | gone before it acts; it acts normally in this turn | off 4 s after the cast | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
+| Confusion | as Confusion, for its own length (read it) | - | N/A | as Confusion | as Confusion |
 
 #### SPWI805 Power Word, Blind
 
-On: creatures up to 100 HP in all (HP order). Does: blind (op 74) + glow (op 9). Lasts 1725 ticks = **23 rounds** (N = 23).
+**On:** creatures up to 100 HP in all. **Does:** blind. **Lasts:** the engine's (115 s seen) = **23 rounds**. Set-up: a foe of 50 HP.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r23; the victim's pose/state shows at once | glow pulse (op 9) on each blinded creature at the hit |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 23 | - | it acts, with the penalties; icon r23 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 24 | 1725: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| Set-up | - | `-FoeHp 50` (r23 seen) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 23 | on at the cast | a glow pulse on each blinded creature | our blind glints | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | our blind glints | N/A |
+| Its turns 1 to 23 | acts, with the penalties on; icon 23 down to 1 | - | N/A | our blind glints | N/A |
+| Start of its turn 24 | gone before it acts; it acts normally in this turn | off when its time is up | N/A | N/A | it all ends at this turn start, before it acts: the creature moves again, its glow and marks go (D5) |
 
 #### SPIN101 Litany of Curses (Morte)
 
-On: one foe, save negates. Does: berserk at Morte (attacks him), -2 AC/hit/damage for 10 s/level (140 s at 14); a 2 s stun at once. Lasts 140 s = 2100 ticks = **28 rounds** (N = 28).
+**On:** one foe, a save negates. **Does:** berserk at Morte, AC, to hit and damage 2 worse; a 2 s stun at once. **Lasts:** 140 s = **28 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon r28; the victim's pose/state shows at once | the curse picture on the victim at the hit |
-| Rest of C, others' turns | running down | stays on; no time runs off | the state's pose / glow stays, animating (D3) |
-| Its own turns 1 to 28 | - | the engine's AI moves it (flee / confusion roll / attack nearest); we order nothing; it never takes a player's order; icon r28 down to r1 | the pose / glow on in every one of them |
-| Start of its own turn 29 | 2100: off | gone at the turn start (read 2 ticks in, LoseTurnCheck); it acts in this turn | the pose / glow ends on this tick; the creature goes back to its idle animation on this tick |
-| The stun (2 s = 30 ticks) | 0-30: stunned | D1: costs its 1st own turn (today none) | stun stars (statusfx) for that turn |
-| Each berserk turn | - | it goes for Morte | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 28 | on at the cast | the curse picture on the victim | N/A | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | N/A | N/A |
+| Its turns 1 to 28 | the engine's AI moves it (no orders from us, none from the player); icon 28 down to 1 | - | N/A | N/A | N/A |
+| Start of its turn 29 | gone before it acts; it acts normally in this turn | off 140 s after the cast | N/A | N/A | N/A |
+| The stun | costs its turn 1 under D1 (today none) | 2 s | N/A | our stun stars for that turn | they go with the stun |
+| Each berserk turn | it goes for Morte | - | N/A | N/A | N/A |
 
-##### 4.9.3 Attached spell objects (op 375)
+##### 4.9.3 Spell objects that stay on the creature (op 375)
 
 #### SPPR106 Protection from Evil
 
-On: one creature. Does: AC -2, saves +2 (10 s/level). Lasts 140 s = 2100 ticks = **28 rounds** (N = 28).
+**On:** one creature. **Does:** AC 2 better, saves +2. **Lasts:** 140 s = **28 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 29 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r28 | op 375's object comes on after its t4 15 delay (F0), with a sound (op 174) at the same delay; its picture is **lasting** |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r28 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 28 | - | on; icon r27 down to r1, one less at each own turn start | as above |
-| Start of its own turn 29 | 2100: off | gone at the turn start, before it acts; it has had exactly 28 own turns with it | the lasting visual ends on this tick (D5) |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r28 | as above |
-| The caster's own turns 2 to 28 | - | on; icon r27 down to r1 | as above |
-| Start of the caster's own turn 29 | 2100: off | gone before it acts (28 own turns in all, C included) | the lasting visual ends on this tick (D5) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 28 | on at the cast | the protection comes on a moment after the landing, with a sound | the protection glow | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the protection glow | N/A |
+| Its turns 1 to 28 | on; icon 28 down to 1 | - | N/A | the protection glow | N/A |
+| Start of its turn 29 | gone before it acts | off 140 s after the cast | N/A | N/A | the protection glow: gone at this turn start, before the creature acts (D5) |
 
 #### SPPR302 Flamewalk
 
-On: one creature. Does: +50 % fire resistance (10 s + 10 s/level). Lasts 150 s = 2250 ticks = **30 rounds** (N = 30).
+**On:** one creature. **Does:** +50 % fire resistance. **Lasts:** 150 s = **30 rounds**. Cast on the caster itself, the cast turn counts as its turn 1, so it is gone at the start of the caster's turn 31 counting the cast turn.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C | 0: on | on at the hit, inside C; icon r30 | the flame aura (op 375, t4 5) and sound (op 174, t4 5): **lasting** from the delay (F0) |
-| Rest of C, and everyone's turns until its own | running down | stays on; its ticks do not run down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| Its 1st own turn (on any creature but the caster) | - | on, icon r30 (D1: no round taken off at the first own turn start after it landed) | as above |
-| Its own turns 2 to 30 | - | on; icon r29 down to r1, one less at each own turn start | as above |
-| Start of its own turn 31 | 2250: off | gone at the turn start, before it acts; it has had exactly 30 own turns with it | the lasting visual ends on this tick (D5) |
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r30 | as above |
-| The caster's own turns 2 to 30 | - | on; icon r29 down to r1 | as above |
-| Start of the caster's own turn 31 | 2250: off | gone before it acts (30 own turns in all, C included) | the lasting visual ends on this tick (D5) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on at once (when the spell lands); icon 30 | on at the cast | the flame aura comes on a moment after the landing, with a sound | the flame aura | N/A |
+| Other creatures' turns before its own | stays on; does not count down | - | N/A | the flame aura | N/A |
+| Its turns 1 to 30 | on; icon 30 down to 1 | - | N/A | the flame aura | N/A |
+| Start of its turn 31 | gone before it acts | off 150 s after the cast | N/A | N/A | the flame aura: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI102 Armor
 
-On: the caster. Does: base AC 6 until enough damage breaks it (op 375 type 7, no time).
+**On:** the caster. **Does:** base AC 6. **Lasts:** until enough damage breaks it (no time limit).
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on at the hit, inside C; icon with no number | sparkle (op 369) and sound (op 174) **delayed** +5 (F0); the armour shimmer **lasting** |
-| Every later turn | - | on, the icon has no rounds; it never runs out on its own | the shimmer, animating |
-| The hit that breaks it | that tick: off | gone on that hit, in the hitter's turn | the shimmer ends on that tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | on; the icon has no number | on at the cast | a sparkle and a sound a moment after the landing; the shimmer comes on | the armour shimmer | N/A |
+| Every later turn | on; it never runs out by itself | - | N/A | the armour shimmer | N/A |
+| The hit that breaks it (anyone's turn) | gone on that hit | gone on that hit | N/A | N/A | the shimmer disappears on that hit |
 
 #### SPWI111 Shield
 
-On: the caster. Does: AC -3, saves +1, Magic Missile immunity (op 375 type 1, 25 s/level). Lasts 500 s = 7500 ticks = **100 rounds** (N = 100).
+**On:** the caster. **Does:** AC 3 better, saves +1, immune to Magic Missile. **Lasts:** 500 s = **100 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r100 | picture (op 369) and sound (op 174) **delayed** +15 (F0); the shield (op 375, t4 30) **lasting** from its delay |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 100 | - | on; icon r99 down to r1 | as above |
-| Start of the caster's own turn 101 | 7500: off | gone before it acts (100 own turns in all, C included) | the lasting visual ends on this tick (D5) |
-| Every own turn 1-100 | - | a Magic Missile at it is refused | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 100 | on at the cast | a picture and a sound a moment after the landing; the shield comes on | the shield | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the shield | N/A |
+| Its turns 2 to 100 | on; icon 99 down to 1 | - | N/A | the shield | N/A |
+| Start of its turn 101 | gone before it acts | off 500 s after the cast | N/A | N/A | the shield: gone at this turn start, before the creature acts (D5) |
+| Any of its turns 1 to 100 | a Magic Missile at it is refused | - | N/A | N/A | N/A |
 
 #### SPWI119 Submerge the Will
 
-On: the caster. Does: AC -4, saves +1 (op 375 type 15, the engine's 12.5 s/level). Lasts 250 s = 3750 ticks = **50 rounds** (N = 50).
+**On:** the caster. **Does:** AC 4 better, saves +1 (the engine's 12.5 s per level). **Lasts:** 250 s = **50 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r50 | its 29-tick onset resolves **in C** (not round-clocked: F8); picture and sound (op 369/174) **delayed** +15 (F0); the shield **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 50 | - | on; icon r49 down to r1 | as above |
-| Start of the caster's own turn 51 | 3750: off | gone before it acts (50 own turns in all, C included) | the lasting visual ends on this tick (D5) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 50 | on at the cast | the shield comes on in the cast turn, not a turn later; a picture and a sound a moment after the landing | the shield | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the shield | N/A |
+| Its turns 2 to 50 | on; icon 49 down to 1 | - | N/A | the shield | N/A |
+| Start of its turn 51 | gone before it acts | off 250 s after the cast | N/A | N/A | the shield: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI203 Black-Barbed Shield
 
-On: the caster. Does: AC -2; each melee hit on it costs the attacker 1d6 on the same tick (op 375 type 2, 10-30 s random). Lasts 450 ticks = **6 rounds** (N = 6).
+**On:** the caster. **Does:** AC 2 better; every melee hit on it costs the attacker 1d6 at once. **Lasts:** 10-30 s (rolled) = **6 rounds**. The length is rolled: the rows take the longest (6 rounds); read it.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r6 | tint (op 353, 3 s) a **moment**; the barbs **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 6 | - | on; icon r5 down to r1 | as above |
-| Start of the caster's own turn 7 | 450: off | gone before it acts (6 own turns in all, C included) | the lasting visual ends on this tick (D5) |
-| A melee hit on it in a foe's turn | - | the attacker loses 1d6 on that same tick | the barbs' hit picture on that tick |
-| Length | read it | the 450 above is a placeholder: read the rolled ticks | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 6 | on at the cast | a 3 s screen tint (plays once); the barbs come on | the barbs | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the barbs | N/A |
+| Its turns 2 to 6 | on; icon 5 down to 1 | - | N/A | the barbs | N/A |
+| Start of its turn 7 | gone before it acts | off when its time is up | N/A | N/A | the barbs: gone at this turn start, before the creature acts (D5) |
+| A melee hit on it in a foe's turn | the attacker loses 1d6 on that hit | - | the barbs' hit picture | N/A | N/A |
 
 #### SPWI209 Pain Mirror
 
-On: the caster. Does: the first melee hit on it hurts the attacker as much (op 375 type 3), 5 s/level = 100 s = 1500 ticks = **20 rounds** or until that hit.
+**On:** the caster. **Does:** the first melee hit on it hurts the attacker as much. **Lasts:** 100 s = **20 rounds**, or until that hit.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on in C, icon r20 | the mirror **lasting** |
-| Its own turns 2 to 20, or the first melee hit | - | on until then | - |
-| The first melee hit on it (a foe's turn) | that tick: off | the attacker takes the same damage on that tick, the mirror is gone | the mirror ends on that tick |
-| Start of its own turn 21 with no hit | 1500: off | gone before it acts | ends on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (its turn 1) | on; icon 20 | on at the cast | the mirror comes on | the mirror | N/A |
+| Its turns 2 to 20 | on until the first melee hit | - | N/A | the mirror | N/A |
+| The first melee hit on it (a foe's turn) | the attacker takes the same damage; the mirror is gone | the same | N/A | N/A | the mirror disappears on that hit |
+| Start of its turn 21, if nobody hit it | gone before it acts | off 100 s after the cast | N/A | N/A | the mirror disappears |
 
 #### SPWI304 Cloak of Warding
 
-On: the caster. Does: absorbs 3d4 + level damage (op 375 type 0), 100 s = 1500 ticks = **20 rounds** or until the pool is used.
+**On:** the caster. **Does:** absorbs 3d4 + level damage. **Lasts:** 100 s = **20 rounds**, or until the damage is used up.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on in C, icon r20 | picture (op 369, 45 ticks) a **moment**; the cloak (op 375, t4 22) **lasting** from its delay (F0) |
-| Each hit on it | - | absorbed up to the pool, in the hitter's turn | - |
-| Pool used, or start of its own turn 21 | pool or 1500: off | gone on that hit, or before it acts | the cloak ends on that tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (its turn 1) | on; icon 20 | on at the cast | a picture for 3 s (plays once); the cloak comes on a moment after the landing | the cloak | N/A |
+| Each hit on it (anyone's turn) | absorbed until the pool is used | - | N/A | the cloak | N/A |
+| Pool used, or start of its turn 21 | gone on that hit, or before it acts | the same, or off 100 s after | N/A | N/A | the cloak disappears |
 
 #### SPWI312 Infernal Shield
 
-On: the caster. Does: fire resistance +150: fire heals it (op 375 type 14, 5 s/level). Lasts 100 s = 1500 ticks = **20 rounds** (N = 20).
+**On:** the caster. **Does:** fire heals it instead of hurting. **Lasts:** 100 s = **20 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r20 | picture (op 369, 45 ticks) a **moment**; the shield (op 375, t4 22) **lasting** from its delay (F0) |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 20 | - | on; icon r19 down to r1 | as above |
-| Start of the caster's own turn 21 | 1500: off | gone before it acts (20 own turns in all, C included) | the lasting visual ends on this tick (D5) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 20 | on at the cast | a picture for 3 s (plays once); the shield comes on a moment after the landing | the fire shield | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the fire shield | N/A |
+| Its turns 2 to 20 | on; icon 19 down to 1 | - | N/A | the fire shield | N/A |
+| Start of its turn 21 | gone before it acts | off 100 s after the cast | N/A | N/A | the fire shield: gone at this turn start, before the creature acts (D5) |
 
 #### SPWI314 Balance in All Things
 
-On: the caster. Does: each melee hit on it hurts the attacker as much, for level/4 = 5 hits or 100 s = 1500 ticks = **20 rounds** (op 375 type 16).
+**On:** the caster. **Does:** each melee hit on it hurts the attacker as much, for 5 hits (level / 4). **Lasts:** 100 s = **20 rounds**, or 5 hits.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: on | on in C, icon r20 | the balance picture **lasting** |
-| Hits 1 to 5 (foes' turns) | - | each reflected on its own tick | - |
-| The 5th hit, or start of its own turn 21 | 5th hit or 1500: off | gone on that hit or before it acts | the picture ends on that tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (its turn 1) | on; icon 20 | on at the cast | the balance picture comes on | the balance picture | N/A |
+| Hits 1 to 5 (foes' turns) | each one reflected on that hit | - | N/A | the balance picture | N/A |
+| The 5th hit, or start of its turn 21 | gone on that hit, or before it acts | the same, or off 100 s after | N/A | N/A | the picture disappears |
 
 #### SPWI601 Antimagic Shell
 
-On: the caster. Does: immune to magic; the object re-applies 60-tick resistances (MR 100 ...) (op 375 type 8). Lasts 300 s = 4500 ticks = **60 rounds** (N = 60).
+**On:** the caster. **Does:** immune to magic (it re-applies short resistances). **Lasts:** 5 min = **60 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r60 | tint (op 353, 3 s) a **moment**; the shell **lasting** |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 60 | - | on; icon r59 down to r1 | as above |
-| Start of the caster's own turn 61 | 4500: off | gone before it acts (60 own turns in all, C included) | the lasting visual ends on this tick (D5) |
-| Every foe turn while it lasts | - | MR 100 up (`-During`); the resistances may lapse only inside the caster's own turn start step | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 60 | on at the cast | a 3 s screen tint (plays once); the shell comes on | the shell | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the shell | N/A |
+| Its turns 2 to 60 | on; icon 59 down to 1 | - | N/A | the shell | N/A |
+| Start of its turn 61 | gone before it acts | off 5 min after the cast | N/A | N/A | the shell: gone at this turn start, before the creature acts (D5) |
+| Every foe turn while it lasts | magic resistance 100 is up | - | N/A | N/A | N/A |
 
 #### SPWI704 Guardian Mantle
 
-On: the caster. Does: deflects physical attacks (op 375; 50 s + 5 s/level). Lasts 150 s = 2250 ticks = **30 rounds** (N = 30).
+**On:** the caster. **Does:** deflects melee and missile attacks. **Lasts:** 150 s = **30 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in the cast turn C (on the caster) | 0: on | on at the hit, inside C, which counts as its 1st own turn; icon r30 | tint (op 353, 5 s) a **moment**; picture (op 369) at the hit; the mantle (op 375, t4 30) **lasting** from its delay; seven sounds (op 174) **delayed** +15 ... +50 (F0) on world time, none held to a later turn |
-| Rest of C, and everyone else's turns | running down | stays on; nothing runs down while others act | the lasting visual keeps animating on world time in every creature's turn (D3); moments and delayed pictures run out on world time |
-| The caster's own turns 2 to 30 | - | on; icon r29 down to r1 | as above |
-| Start of the caster's own turn 31 | 2250: off | gone before it acts (30 own turns in all, C included) | the lasting visual ends on this tick (D5) |
-| Every foe turn while it lasts | - | melee and missile attacks on it are blocked | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (counts as its turn 1) | on at once; icon 30 | on at the cast | a 5 s screen tint and a picture (play once); the mantle comes on a moment after the landing; seven sounds spread over the next seconds, each once | the mantle | N/A |
+| Other creatures' turns | stays on; does not count down | - | N/A | the mantle | N/A |
+| Its turns 2 to 30 | on; icon 29 down to 1 | - | N/A | the mantle | N/A |
+| Start of its turn 31 | gone before it acts | off 150 s after the cast | N/A | N/A | the mantle: gone at this turn start, before the creature acts (D5) |
+| Every foe turn while it lasts | attacks on it are blocked | - | N/A | N/A | N/A |
 
 #### SPWI902 Conflagration (the flames)
 
-On: each foe the movie set alight, and creatures within 10 ft of a burning one (vanilla spread, the party too). Does: 2d6 fire per burn; the flames (op 375 kind 13) last 50 s = 750 ticks = **10 rounds**.
+**On:** each foe the movie sets alight, and anyone within 10 ft of a burning creature (vanilla spread, the party too). **Does:** 2d6 fire per burn. **Lasts:** 50 s = **10 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The movie, in C | the movie | the movie belongs to C, from the first frame to the last (`tbc_conflagration.lua`) | not dark and frozen after it |
-| Its own turns 1 to 10 | a burn every ROUND_LENGTH (51 ticks: F4) | one burn at each of its own turn starts (`PulseAfterShift`); a burning neighbour's turn may set it alight again (vanilla spread) | the flames burn, animating, on it in every turn; each burn's hit picture on its HP tick |
-| Start of its own turn 11 | 750: off | no more burns | the flames end on this tick |
-| Count (strict) | 750 / 51 = 14 burns | 10 burns: **not the same total**. Decide with F4 whether a turn-based round gives one burn (10) or the real-time count | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the movie plays inside the cast turn, first frame to last; the flames start | the movie, then the flames | the movie; the flames light up on each victim | the flames on each victim | N/A |
+| Its turns 1 to 10 | one burn at the start of each, then it acts | a burn every 3.4 s (the engine's round) | each burn's hit picture with its damage | the flames | N/A |
+| Start of its turn 11 | no more burns | off 50 s after | N/A | N/A | the flames go out |
+| Count | 10 burns: not real time's total (D6, F4) | about 14 burns | N/A | N/A | N/A |
 
 #### SPWI602 Globe of Invulnerability
 
-On: the caster (CPsSpellGlobeOfInvulnerability). Does: spells of level 1-4 refused; the globe re-applies a 3 s protection (op 102 x4) while the caster is inside. Its time: read it from the class (F-row: add with F1-F3).
+**On:** the caster. **Does:** spells of level 1-4 are refused while it stands inside. **Lasts:** its own time (read it from the engine with F1-F3).
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: globe up | globe up in C; one steady icon | tint (op 353, 7 s) on world time; the globe sphere **lasting** |
-| Every turn while it lasts | - | paced as a lingering object (a round of ticks per caster round); a level-4 spell refused and a level-5 one lands in any turn | the sphere animates in every turn (D3), never frozen |
-| The caster's turn start where its time is out | its time: off | gone before the caster acts | the sphere ends on this tick |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the globe is up; one steady icon | up at the cast | a 7 s screen tint (plays once); the globe forms | the globe sphere | N/A |
+| Every turn while it lasts | a level 4 spell at it is refused, a level 5 one lands, in anyone's turn | - | N/A | the globe sphere | N/A |
+| The caster's turn start where its time is out | gone before the caster acts | gone when its time is up | N/A | N/A | the globe disappears |
 
 ##### 4.9.4 Projectiles that stay in the world
 
 #### SPWI212 Swarm Curse
 
-On: one creature (CPsSpellSwarmCurse). Does: 3 hits of 1d4 + level/3 (7-10 at 20), 100 % spell failure for 15 s = 225 ticks = **3 rounds**. Timeline under D2; today's behaviour in brackets.
+**On:** one creature. **Does:** 3 hits of 1d4 + level/3 (7-10 at level 20); it cannot cast for 15 s. **Lasts:** 15 s = **3 rounds**. As D2 asks; what main does today is in brackets.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | flies | flies in C | the swarm flies to the target (TRAVEL), op 370 pictures **delayed** +4 / +5 / +1 (F0), the 15 s op 370 picture starts |
-| Landing, in C | 0: lands; spell failure on | lands in C; icon r3; spell failure on; **no hit**; C may end at once [today: C waits 75 ticks, then hit 1] | the insect cloud starts swirling round the victim |
-| Rest of C, others' turns | - | nothing hits; the cloud is not frozen | swirling, animating every frame (D3) [suspect today: frozen] |
-| Victim's own turn 1 start | 75: hit 1 | hit 1 at its turn start, then it acts; it cannot cast; r2 [today: hit 2 75 ticks into the caster's next turn] | hit picture and sound (S030SWEX) on the HP tick |
-| Victim's own turn 2 start | 150: hit 2 | hit 2; cannot cast; r1 | as hit 1 |
-| Victim's own turn 3 start | 225: hit 3; off | hit 3; then the swarm is over and **flies off on world time at once** (branch fix); it still cannot cast in this turn (note) | the cloud leaves and is gone within ~1 s; the 15 s op 370 picture ends with it, not a round later |
-| Note (strict) | op 60's 15 s end at 225 | the op 60 spell failure is a timed effect (R1, 3 rounds, D1): it covers own turns 1-3 and is gone at the start of own turn 4. So in turn 3 the victim still cannot cast, in turn 4 it can | - |
-| Count | 3 hits | 3 hits, each at a victim turn start, none in anyone else's turn | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the swarm flies and lands; no hit; it cannot cast; icon 3; the cast turn may end at once [today: the turn waits 5 s, then hit 1] | lands at the cast, no hit | the swarm flies to the victim and settles on it; its pictures play a moment after the landing | the insect cloud swirling round the victim | N/A |
+| Other creatures' turns | no hit | - | N/A | the cloud keeps swirling, not frozen [suspect today: frozen] | N/A |
+| Its turn 1 | hit 1 at the start, then it acts; cannot cast; icon 2 [today: hit 2, in the caster's next turn] | hit 1, 5 s after landing | hit 1's picture and sound with the damage | the cloud | N/A |
+| Its turn 2 | hit 2 at the start; cannot cast; icon 1 | hit 2, 10 s after | hit 2's picture and sound | the cloud | N/A |
+| Its turn 3 | hit 3 at the start; then the swarm is over; it still cannot cast in this turn | hit 3, 15 s after; over | hit 3's picture and sound | N/A | the swarm flies off at once and is gone within a second; its 15 s picture ends with it |
+| Its turn 4 | it can cast again | - | N/A | N/A | N/A |
+| Count | 3 hits, each at the start of one of its turns, none in anyone else's | 3 hits | N/A | N/A | N/A |
 
 #### SPWI408 Shroud of Shadows
 
-On: the caster (CPsSpellShroudOfShadows). Does: AC -3 for a rolled 5-20 s + 10 s (15-30 s = 225-450 ticks = **3-6 rounds**; r4 seen; F1 gives the real rule).
+**On:** the caster. **Does:** AC 3 better. **Lasts:** a rolled 15-30 s = **3-6 rounds** (4 seen; F1 gives the rule). The rows use N for the rolled number.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | 0: shroud on, AC -3 | on at the cast in C; icon rN; the turn ends normally after the cast [main: held up to 300 ticks] | the shroud wraps the caster (SHROU03/05), creak sound (S048CRTR) at the start; tint (op 353, 4 s) a **moment** |
-| Every turn while it lasts | - | AC -3; the shroud holds no turn | the shroud animates in every turn (D3) [main: it played its whole life on world time and was gone long before the AC] |
-| The caster's own turns 2 to N | - | on, rN-1 down to r1 | shroud on |
-| Start of the caster's own turn N+1 | rolled ticks: off | AC back before it acts | the shroud ends **on this same tick** (D5), not before |
-| Real time (the report) | the shroud must last exactly as long as the AC, vanilla A/B | - | if the mod's shroud ends early, flickers or never shows: bisect modules (4.4) |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn (its turn 1) | on at once; icon N; the turn ends as usual after the cast [main: held up to 20 s] | on at the cast | the shroud wraps the caster, with a creaking sound; a 4 s screen tint (plays once) | the shroud around the caster | N/A |
+| Other creatures' turns | stays on; holds no turn | - | N/A | the shroud, animating [main: it played its whole life out in real time and was gone long before the AC] | N/A |
+| Its turns 2 to N | on; icon N-1 down to 1 | - | N/A | the shroud | N/A |
+| Start of its turn N+1 | AC back before it acts | off when the rolled time is up | N/A | N/A | the shroud disappears at this same moment, not before |
+| Real time (the report) | - | the shroud must stay exactly as long as the AC bonus, as in vanilla (A/B) | N/A | N/A | N/A |
 
 #### SPWI701 Acid Storm
 
-On: the area (projectile 247, CProjectileArea). Does: acid for 30 s = 450 ticks = **6 rounds**.
+**On:** creatures standing in the area. **Does:** acid. **Lasts:** 30 s = **6 rounds**.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The hit, in C | 0: the cloud lands, no hit | lands in C, **no hit** in C | tint (op 353, 10 s) on world time; pictures (op 369) **delayed** +5 / +12, sound +4 (F0); the acid cloud starts |
-| Each victim's own turn start 1 to 6, while it stands in it | a hit on each pulse | one acid step at each of its turn starts (r5 counting down from the first, as seen) | a splash on the HP tick; the cloud animates in every turn |
-| After 450 ticks of its time | 450: gone | no more steps; the cloud gone at that round | the cloud ends then |
-| Count (strict) | the real-time hit count | the same count per victim standing in it | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the cloud lands; no hit yet | lands at the cast, no hit | a 10 s screen tint, pictures and a sound a moment after the landing (play once); the acid cloud forms | the acid cloud over the area | N/A |
+| Its turns 1 to 6, while it stands in it | one acid hit at the start of each | a hit every 5 s | each hit's splash with its damage | the acid cloud | N/A |
+| After 6 rounds | no more hits | gone after 30 s | N/A | N/A | the cloud disappears |
+| Count | the same number of hits as real time | - | N/A | N/A | N/A |
 
 #### SPWI113 Missile of Patience
 
-On: whatever the caster clicks (CPsSpellMissileOfPatience): 3 shots of 2d8 (save), then gone.
+**On:** whatever the caster clicks. **Does:** 3 shots of 2d8 (a save). **Lasts:** until the 3rd shot.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | hovers | hovers over the caster | the missile hovers, animating |
-| A later caster turn | a click fires | a shot only in the caster's turn, by a click | the shot flies and hits on its HP tick |
-| Other creatures' turns | - | no shot | still hovering, animating (not frozen) |
-| After the 3rd shot | gone | gone; an extra click does nothing | gone |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the missile hovers | hovers | the missile appears | the missile hovers over the caster | N/A |
+| Other creatures' turns | no shot | - | N/A | still hovering, not frozen | N/A |
+| Any later turn of the caster | a click fires one shot | a click fires | the shot flies and hits with its damage | the missile | N/A |
+| After the 3rd shot | gone; another click does nothing | gone | N/A | N/A | the missile is gone |
 
 ##### 4.9.5 Delayed hits and damage over time
 
 #### SPWI201 Adder's Kiss
 
-On: one foe. Does: 2-8 acid, then 2-8 every 5 s, 1 + level/3 = **7 hits** in all (op 374 and its series on 75-tick steps).
+**On:** one foe. **Does:** 2-8 acid, then 2-8 again every round, 7 hits in all at level 20.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | the snake circles 60 ticks, flies | C waits for it (the snake circles ~60 ticks) | the snake circles and flies |
-| The hit, in C | 0: hit 1 | hit 1 in C | hit picture on the HP tick |
-| Victim's own turns 1 to 6 start | 75, 150 ... 450: hits 2-7 | hits 2-7, one at each of its turn starts | each hit's picture on its HP tick |
-| After | - | no 8th hit; no icon (vanilla) | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the snake circles, flies and bites: hit 1; the turn waits for it | hit 1 at the bite | the snake circles over the caster, then flies; hit 1's picture | N/A | N/A |
+| Its turns 1 to 6 | one hit at the start of each (hits 2-7), then it acts | a hit every 5 s | each hit's picture with its damage | N/A | N/A |
+| Its turn 7 on | no more hits; no icon (vanilla) | - | N/A | N/A | N/A |
 
 #### SPWI202 Black-Barbed Curse
 
-On: one foe. Does: 4d4 piercing after a 35-tick onset (resolves now).
+**On:** one foe. **Does:** 4d4 piercing a moment after the cast.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | barbs +15, sounds +5 / +30, damage +35 (F0) | all in C; C waits for the damage | tint (op 353, 3 s) a **moment**; barbs (op 371) +15, sounds (op 174) +5 and +30, all on world time; damage on its tick (**hit**) |
-| Later | - | nothing in any later turn | nothing left |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the barbs strike; the turn waits for the damage | the barbs strike a moment after the cast | a 3 s screen tint, the barbs, two sounds, the damage, all in the cast turn; play once | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPWI309 Vampiric Touch
 
-On: one foe. Does: 1d6 per 2 levels (10d6) drained to the caster after 60 ticks (op 383, resolves now).
+**On:** one foe. **Does:** 10d6 drained to the caster a moment after the cast.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | drain +60; pictures +7 / +30 / +70, sounds +30 / +70 (F0) | the drain in C (both HP on the same tick); C waits for it | the drain pictures on world time; the last (+70) may finish after C has ended: allowed, but never waits for a later turn |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the drain: both HP change at the same moment; the turn waits for it | the drain a moment after the cast | the drain pictures and sounds; the last one may finish just after the turn: allowed, once | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPWI505 Desert Hell
 
-On: foes in the area. Does: four 1d10 fire hits at +30, +60, +90, +120 (one series), save 1/2.
+**On:** foes in the area. **Does:** four 1d10 fire hits in quick succession, save for half.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | hits at 30, 60, 90, 120; op 110 at 30-150 (F0) | all four hits in C (the series resolves with the first, F1 fix); C waits for the last | the heat wave with each hit; camera (op 347) at the hit; op 110's role: `ieres.py spl SPWI505` first |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | all four hits; the turn waits for the last | four hits within the first seconds | the camera moves, the heat wave with each hit; play once | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPWI803 Deathbolt
 
-On: one foe. Does: death on a failed save, else 10d6 (CPsSpellDeathBolt, ~280 ticks of flight; op 13 / 12 t4 15).
+**On:** one foe. **Does:** death on a failed save, else 10d6.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | flight ~280, then the result +15 (F0) | in C: the turn holds until its effects land (`kSpellLandTicks`; they once came in the next creature's turn) | the bolt, then the death or hit picture on the HP tick |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | the bolt flies for a long while, then the result; the turn waits for it (it once came in the next creature's turn) | the result when the bolt arrives | the bolt, then the death or the hit | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPWI909 Power Word, Kill
 
-On: one creature of 120 HP or less. Does: death after its onset (op 13 t4 15).
+**On:** one creature of 120 HP or less. **Does:** death.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | death at +15 (F0) | in C | tint (op 353, 10 s) on world time; the death animation (op 138) and shake (op 269) in C |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | it dies in the cast turn | dies a moment after the cast | a 10 s screen tint, the death animation and a shake; play once | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPWI301 Ball Lightning
 
-On: up to 4 nearest foes. Does: the balls strike (op 374, CPsSpellBallLightning).
+**On:** up to 4 nearest foes. **Does:** the balls strike.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | the balls fly and strike | every ball strikes in C; C waits for the last | each strike's picture on its HP tick |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | every ball strikes; the turn waits for the last | the balls strike | each strike's picture with its damage | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPIN104 Sensory Touch (Grace)
 
-On: one ally. Does: takes 1d10 of its wounds onto Grace (onset).
+**On:** one ally. **Does:** Grace takes 1d10 of its wounds.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in Grace's turn | both HP change on one tick | in her turn | - |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Grace's turn | both HP change at the same moment | the same | N/A | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
 #### SPIN107 Kiss (Grace)
 
-On: one foe. Does: drains 2d4 to Grace, ignores weapon immunity (onset).
+**On:** one foe. **Does:** drains 2d4 to Grace (nothing when Grace is unhurt: vanilla).
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in Grace's turn | both HP change on one tick | in her turn (nothing when Grace is unhurt: vanilla) | - |
-| Later | - | nothing | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Grace's turn | both HP change at the same moment | the same | N/A | N/A | N/A |
+| Later turns | nothing | - | N/A | N/A | N/A |
 
-##### 4.9.6 Instant spells (one timeline for all of 4.8)
+##### 4.9.6 Instant spells (one table for all of 4.8)
 
-#### 4.8 every instant spell
+#### All instant spells
 
-Cures, Heal, missiles, storms, meteors, Spiritual Hammer, Call Lightning, Blood Bridge, Infernal Orb, Elysium's Tears and Fires, Ax and Rune of Torment, Fiery Rain, Fire and Ice, Chain Lightning Storm, Blade Storm, Meteor Storm Bombardment, Ignus' Fury, Mechanus Cannon, Celestial Host, Abyssal Fury, Skull Mob, Cloudkill, Raise Dead.
+Cures, Heal, missiles, storms and meteors, Spiritual Hammer, Call Lightning, Blood Bridge, Infernal Orb, Elysium's Tears and Fires, Ax and Rune of Torment, Fiery Rain, Fire and Ice, Chain Lightning Storm, Blade Storm, Ignus' Fury, Mechanus Cannon, Celestial Host, Abyssal Fury, Skull Mob, Cloudkill, Raise Dead.
 
-| When | Real time (ticks after the hit) | Turn-based | Visual and sound |
-|---|---|---|---|
-| The cast, in C | the A/B ticks | every picture and sound starts at the same tick after the cast as in real time (±2) | every hit's picture on its HP tick ±2 |
-| Rest of C | - | C ends only after the last hit (`TurnWaitsForSpell`) | a delayed sparkle or sound (op 369/174 t4) plays on world time even if C has ended |
-| Any later turn | - | **nothing**: no hit, no picture, no sound of this spell | - |
+| Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
+|---|---|---|---|---|---|
+| Cast turn | every hit lands; the turn ends only after the last one | the same moments after the cast (A/B) | every picture and sound at the same moment as in real time; each hit's picture with its damage | N/A | a delayed sparkle or sound may finish just after the turn: allowed |
+| Any later turn | nothing of this spell | - | N/A | N/A | N/A |
 
 
 ## 5. Order of work
