@@ -59,7 +59,7 @@ Statuses: `NOT STARTED`, `INVESTIGATING`, `CONFIRMED`, `FIXED`, `VERIFIED`, `BLO
   `tests/ingame/tbc_litany.lua` casts SPIN101 in game with `SpellNoDecRES("SPIN101",...)` (vetted run).
 - **Correction:** rewrite gate A5 to cite the engine mapping (lin 185E80) instead of `spell_vet.py`,
   and record the numbers as confirmed here. Optionally teach `spell_vet.py` the mapping (`--num RES`).
-- **Status:** CONFIRMED; correction implemented in this branch (see section 4).
+- **Status:** FIXED (gate A5 rewritten and ticked with the evidence; checkpoint 2).
 
 ### F-03 MEDIUM — fact F0 (delay unit) is settleable from the engine; `spell_table.h`'s comment misleads — CONFIRMED
 
@@ -85,8 +85,8 @@ Statuses: `NOT STARTED`, `INVESTIGATING`, `CONFIRMED`, `FIXED`, `VERIFIED`, `BLO
 - **Correction:** answer F0 in the plan (code evidence), fix the misleading comment in the
   `spell_table.h` generator (`tools/spell_list.py`: "seconds" is wrong for timing 3/4/6/7 in EE mode)
   and regenerate the table comment. `duration_list.py`'s open-question comment gets the answer.
-- **Status:** CONFIRMED (code evidence); documentation correction implemented; in-game confirmation
-  optional and listed in section 5.
+- **Status:** FIXED (plan F0 answered, comments fixed, table regenerated; checkpoint 2). The optional
+  in-game confirmation run remains open (section 5).
 
 ### F-04 MEDIUM — `docs/duration_audit.tsv` missing; plan 4.7 step 0 requires it — CONFIRMED
 
@@ -115,7 +115,8 @@ Statuses: `NOT STARTED`, `INVESTIGATING`, `CONFIRMED`, `FIXED`, `VERIFIED`, `BLO
   (recording, no probes) and stays available for the visual A/B the plan's 4.4 rows ask for. Update
   the plan's 4.4 wording to match. This keeps the audit's intent (mod-vs-vanilla real-time equality)
   and makes it executable; it does not change any expected game behaviour.
-- **Status:** CONFIRMED; correction implemented in this branch (tool + docs), see section 4.
+- **Status:** docs FIXED (runbook section 2, plan rule 0.2 and the 4.4/4.9 wording; checkpoint 2); the
+  tool side (`-Mode vanilla` running through `-AllOff`) lands with F-01.
 
 ### F-06 INFO — probes P1/P2/P3 do not exist (plan is honest about it); FX lines stay unavailable until P1 — CONFIRMED
 
@@ -184,6 +185,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 - Gate A2 references "F1-F4" answers going into the plan; F1-F4 are still open questions there. That
   is by design (Part A settles them); not a defect, but recorded so the gate is not accidentally
   ticked early.
+- **Status:** FIXED (rows 42 and 57 notes, 3.1 step 4; checkpoint 2).
 
 ## 3. Areas still under investigation
 
@@ -196,16 +198,28 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 2): documentation corrections implemented —
+  - F-02: runbook gate A5 rewritten (engine mapping `CGameAIBase::DecodeSpell` cited; `spell_vet.py`
+    explicitly not the tool for numbers) and ticked with evidence.
+  - F-03: plan's F0 row answered (ticks in PST:EE, code evidence); `tools/spell_list.py` comment fixed and
+    `tests/unit/spell_table.h` regenerated (diff is the comment only; 93 spells / 354 effects unchanged);
+    `tools/duration_list.py` comment now records the answer. Runbook gate A1 ticked (optional in-game
+    confirmation stays open as a check, not a requirement).
+  - F-05: runbook section 2 explains `-Mode vanilla` = `with_ini -AllOff` and why `deploy -Remove` cannot
+    produce numerical lines; plan rule 0.2 and the 4.4/4.9 wording updated to match.
+  - F-08: runbook 3.6 row 42 note aligned with its `-Turns 6`; row 57 note made explicit (do not run the
+    command, run `tbc_mop.lua`); 3.1 step 4 wording made concrete.
+  - Plan's P4 row now states the runbook's interface (`-Res -Caster -Cast -Owner -Turns -Mode ...`,
+    `build\duration\RES.owner.mode.txt`) instead of the old `RES [-Vanilla]` sketch.
 - 2026-12-28: branch created at 68cd5da. Documents read in full. Tool inventory done (F-01..F-06).
   F0 settled from the engine (F-03). `docs/duration_audit.tsv` generated (F-04). Innate numbers proven
-  correct from `DecodeSpell` (F-02). Investigation document created. Next: fix the runbook/plan
-  wording errors (F-02, F-05, F-08, F-03 docs), then build `duration_follow.ps1` + drivers (F-01).
+  correct from `DecodeSpell` (F-02). Investigation document created. Next: build
+  `duration_follow.ps1` + drivers (F-01), then the static test, then an in-game tb run.
 
 ## 5. Remaining work / next concrete task
 
-1. **Next:** correct runbook gate A5 (F-02), runbook `-Mode vanilla` wording + plan 4.4 (F-05),
-   plan F0 answer (F-03), runbook 3.6 nits (F-08), `spell_list.py` comment + regenerate (F-03).
-2. Build `tools\duration_follow.ps1` + `tests\ingame\duration_follow.lua` (+ rt driver) — F-01.
+1. ~~Correct runbook/plan wording errors (F-02, F-05, F-08, F-03 docs).~~ Done (checkpoint 2).
+2. **Next:** Build `tools\duration_follow.ps1` + `tests\ingame\duration_follow.lua` (+ rt driver) — F-01.
 3. Static test `tests/tools/test_duration_follow.py` for the tool's parsing/naming.
 4. In-game verification of one row in tb mode on this PC (if the run is clean); otherwise BLOCKED with
    the exact reason.

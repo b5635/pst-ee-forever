@@ -31,9 +31,11 @@ MOMENT_TICKS = ROUND_TICKS - 3  # round_rules.h IsMomentPicture: shorter picture
 ONSET_NOW_TICKS = ROUND_TICKS + ROUND_TICKS // 2  # round_rules.h OnsetResolvesNow: later onsets are round-clocked
 
 
-# The unit of a delay (timing 3/4) is open fact F0 of the plan: the vetted rows saw ticks in game (Cone of Cold's
-# op 12 t4 100 and Black-Barbed Curse's t4 35 land in the cast turn), TBC_RESEARCH 11.2 reads Aid's t4 5 as seconds.
-# Settle it from the engine's AddEffect (re.py) and set this; the classes of delayed rows follow it.
+# Fact F0 of the plan, answered 2026-12-28 (docs/DURATION_AUDIT_INVESTIGATION.md F-03): in PST:EE
+# (engine_mode 3) CGameEffect::ResolveEffect (lin 1DFD20) uses a timing 3/4 delay as-is -- ticks, not
+# seconds; only the non-EE modes multiply by 15. The vetted rows agree (Cone of Cold's op 12 t4 100 and
+# Black-Barbed Curse's t4 35 land in the cast turn). Keep DELAY_IN_TICKS True; the classes of delayed
+# rows follow it.
 DELAY_IN_TICKS = True
 
 

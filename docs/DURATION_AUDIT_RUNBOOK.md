@@ -18,22 +18,37 @@ Part B never fixes anything. It reports.
 
 Tick a box by writing the date and the commit after it.
 
-- [ ] **A1 F0 settled** (plan section 1): the unit of a delayed duration. Where it matters, "a moment after the
-      landing" in 4.9 is replaced by the measured time, and `tools/duration_list.py` `DELAY_IN_TICKS` is set.
+- [x] **A1 F0 settled** (plan section 1): the unit of a delayed duration — 2026-12-28, commit 910f068:
+      **ticks in PST:EE** (`engine_mode=3`; `CGameEffect::ResolveEffect` lin 1DFD20 does not x15 timing 3/4
+      delays; only non-EE modes do). `tools/duration_list.py` `DELAY_IN_TICKS = True` matches and its comment
+      now cites the answer; the plan's F0 row is answered. The optional real-time confirmation (`PSTF_Effects`
+      on Cone of Cold's op 12 after the cast) is still open as a check, not a requirement
+      (`docs/DURATION_AUDIT_INVESTIGATION.md` §5).
 - [ ] **A2 F1-F4 settled**: Shroud of Shadows' life, Swarm Curse's counter and pictures, the attached-object kinds,
       the engine round for pulses. Their answers go into plan section 1 and into the 4.9 rows they change.
 - [ ] **A3 The user's decisions D1-D6** (plan section 2) written in the plan. If a decision differs from the default,
       the 4.9 rows it touches are rewritten **before** Part B starts (D1 changes every disable and debuff on a foe).
 - [ ] **A4 `tools\duration_follow.ps1`** (plan P1-P4) built on top of `tools\spell_follow.ps1`, with its test, and
       listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes.
-- [ ] **A5 The commands of 3.6 checked**: the innate numbers (SPIN101 3101, SPIN104 3104, SPIN106 3106, SPIN107
-      3107) confirmed with `python -I tools/spell_vet.py`, the BLOCKED set-ups either written or left BLOCKED.
+- [x] **A5 The commands of 3.6 checked**: the innate numbers confirmed — 2026-12-28, commit 910f068:
+      the engine's own `CGameAIBase::DecodeSpell` (lin 185E80 / win 140165180) maps a `SpellNoDec` number to
+      a resource (1000-1999 `SPPR%03d`, 2000-2999 `SPWI%03d`, 3000-3999 `SPIN%03d`, 4000-4999 `SPCL%03d`),
+      so SPIN101 3101, SPIN104 3104, SPIN106 3106, SPIN107 3107 are right; every player-spell number in 3.6
+      also matches `tests/unit/spell_table.h`. (`tools/spell_vet.py` cannot confirm numbers — it never reads
+      them; do not use it for this.) The BLOCKED set-ups are left BLOCKED (rows 26 and 31).
 - [ ] **A6 The branch `fix/hit-chance-swarm-shroud`**: merged, or the user said to test main without it. Write which.
 
 ## 2. What `tools\duration_follow.ps1` writes (Part A builds it to this, Part B reads it)
 
 One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-based, `rt` real time with the mod,
-`vanilla` real time with `deploy -Remove`. One event per line:
+`vanilla` real time with the mod dormant. One event per line:
+
+> **What `-Mode vanilla` does, and why not `deploy -Remove`:** it runs the same real-time driver through
+> `tools\with_ini.ps1 -AllOff` — every 0/1 switch off, which is the repository's "behaves exactly like vanilla"
+> path — so the game's own clock decides and the `PSTF_*` probes still work. A true `deploy -Remove` run cannot
+> produce the `RT` lines below at all: with no DLL there are no probes and no `launch.ps1` autoload, so the file
+> would be empty. Use `deploy -Remove` only for the visual A/B (a recording, judged by eye); the numerical
+> equality check of 3.3 runs against the `-AllOff` file. (Audit finding F-05, 2026-12-28.)
 
 | Line | Meaning |
 |---|---|
@@ -58,7 +73,8 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 1. `tools\install_test_saves.ps1` (the all-spells save 000000990 must be there).
 2. `tools\check.ps1` must end without errors; then `tools\deploy.ps1`.
 3. Make sure nobody is playing: `Get-Process Torment` must show nothing.
-4. Open `docs/DURATION_RESULTS.md`, or create it as 3.5 says.
+4. Open `docs/DURATION_RESULTS.md`; if it does not exist, create it from the 3.5 template (the header and one
+   section per spell).
 
 ### 3.2 For each row of section 3.6, in order
 
@@ -183,7 +199,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 39 | SPIN106 | 12 | `tools\duration_follow.ps1 -Res SPIN106 -Caster Morte -Cast 'SpellNoDec(NearestEnemyOf(Myself),3106)' -Owner foe -Turns 12` | needs a foe caster: Part A writes the set-up |
 | 40 | SPPR106 | 30 | `tools\duration_follow.ps1 -Res SPPR106 -Caster Grace -Cast 'SpellNoDec(Myself,1106)' -Owner self -Turns 30 -Level 14 -Stats 2,9,10,11,12,13` |  |
 | 41 | SPPR302 | 32 | `tools\duration_follow.ps1 -Res SPPR302 -Caster Grace -Cast 'SpellNoDec("Morte",1302)' -Owner Morte -Turns 32 -Level 14 -Stats 14,84` |  |
-| 42 | SPWI102 | 6 | `tools\duration_follow.ps1 -Res SPWI102 -Caster Nameless -Cast 'SpellNoDec(Myself,2102)' -Owner self -Turns 6 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | no time: 4 turns, then watch for the breaking hit |
+| 42 | SPWI102 | 6 | `tools\duration_follow.ps1 -Res SPWI102 -Caster Nameless -Cast 'SpellNoDec(Myself,2102)' -Owner self -Turns 6 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | no timer effect: follows 6 turns with no END, then watch for the breaking hit (an END line if the foe's swings break it) |
 | 43 | SPWI111 | 4 | `tools\duration_follow.ps1 -Res SPWI111 -Caster Nameless -Cast 'SpellNoDec(Myself,2111)' -Owner self -Turns 4 -Level 20 -Stats 2,9,10,11,12,13` | long |
 | 44 | SPWI119 | 4 | `tools\duration_follow.ps1 -Res SPWI119 -Caster Nameless -Cast 'SpellNoDec(Myself,2119)' -Owner self -Turns 4 -Level 20 -Stats 2,9,10,11,12,13` | long |
 | 45 | SPWI203 | 8 | `tools\duration_follow.ps1 -Res SPWI203 -Caster Nameless -Cast 'SpellNoDec(Myself,2203)' -Owner self -Turns 8 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | rolled length |
@@ -198,7 +214,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 54 | SPWI212 | 5 | `tools\duration_follow.ps1 -Res SPWI212 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2212)' -Owner foe -Turns 5 -Level 20 -Stats 51,52` |  |
 | 55 | SPWI408 | 8 | `tools\duration_follow.ps1 -Res SPWI408 -Caster Nameless -Cast 'SpellNoDec(Myself,2408)' -Owner self -Turns 8 -Level 20 -Stats 2` | rolled 3-6 |
 | 56 | SPWI701 | 8 | `tools\duration_follow.ps1 -Res SPWI701 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2701)' -Owner foe -Turns 8 -Level 20` |  |
-| 57 | SPWI113 | 5 | `tools\duration_follow.ps1 -Res SPWI113 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2113)' -Owner foe -Turns 5 -Level 20` | run tests\ingame\tbc_mop.lua instead (it clicks the shots) |
+| 57 | SPWI113 | 5 | `tools\duration_follow.ps1 -Res SPWI113 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2113)' -Owner foe -Turns 5 -Level 20` | do not run the command: the missiles need real clicks; run `tests\ingame\tbc_mop.lua` instead (it clicks the shots) and mark the row from its output |
 | 58 | SPWI201 | 9 | `tools\duration_follow.ps1 -Res SPWI201 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2201)' -Owner foe -Turns 9 -Level 20` |  |
 | 59 | SPWI202 | 3 | `tools\duration_follow.ps1 -Res SPWI202 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2202)' -Owner foe -Turns 3 -Level 20` |  |
 | 60 | SPWI309 | 3 | `tools\duration_follow.ps1 -Res SPWI309 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2309)' -Owner foe -Turns 3 -Level 20` |  |
