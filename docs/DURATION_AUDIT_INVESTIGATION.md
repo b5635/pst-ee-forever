@@ -292,12 +292,12 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 3. Areas still under investigation
 
-- C. Expected results vs engine behaviour: F1 (Shroud projectile), F2 (Swarm counter/pictures),
-  F3 (attached kinds) remain — static RE analysis (`python -P tools/re.py code CPsSpellShroudOfShadows::AIUpdate`,
-  `CPsSpellSwarmCurse::AIUpdate`, the op-375 attach path) where possible; in-game runs where the PC allows.
-  **F4 (round lengths) is ANSWERED by static analysis — see the note below.** D2/D3/D5/D6 cross-checks
-  against `tbc_module.cpp`. **F-09** (Blessing lands ~2 turns late in tb, icon steps at the Morte sample) is
-  a confirmed in-game observation that feeds F4 and needs the same static analysis + A/B.
+- C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
+  below.** F1/F2/F3 took a static RE pass at checkpoint 5 (§4): F1's projectile is mapped (countdown counter,
+  state machine, removal path) but its exact real-time length and effect-application point need `::Fire` and a
+  vtable-slot read — left, not guessed; F2/F3 are located but not yet analysed. D2/D3/D5/D6 cross-checks against
+  `tbc_module.cpp`. **F-09** (Blessing lands ~2 turns late in tb, icon steps at the Morte sample) is a confirmed
+  in-game observation that feeds F4 and needs the same static analysis + A/B.
 
 **Plan fact F4 — the two round clocks (ANSWERED, static, 2026-12-28).** There is not one round length; there
 are two, and a row's "round" depends on which clock its effect rides:
@@ -322,6 +322,23 @@ the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 5): a static RE pass on plan facts F1-F3 (Part C evidence) — no code, no gate impact.
+  - F1 (Shroud of Shadows, SPWI408, `CPsSpellShroudOfShadows`): `::AIUpdate` (lin 2C3180) read in full. It is a
+    countdown: `this+245` steps down by `this+246` each tick (set to 1 while state `this+251 >= 0`, so 1/tick);
+    sub-thresholds 50/35/450 drive the SHROU05 sound and the `this+242` frame counter; at 0 (LABEL_52) it plays
+    SHROU05, calls a vtable function (slot 240) and sets `this+251 = -2` (terminal — the top gate `!= -2` then
+    skips the body); removal is `CProjectile::RemoveSelf` -> `CGameObjectArray::Delete(this+18)` -> vtable slot 8.
+    NOT resolved: the counter's initial value (set in `::Fire`, lin 2E14C0, not read), so the real-time length
+    (initial/30 s) is unknown; and where the plan's "AC effect (op 0)" is applied — the SPL documents op 353
+    (a 4 s tint, presentation), so the op-0 label needs reconciling against `::Fire`/the vtable-240 call. Left
+    as-is rather than guessed (audit rules: no speculative engine conclusions).
+  - F2 (Swarm Curse, SPWI212, `CPsSpellSwarmCurse`): `::AIUpdate` located (lin 2F8E30, 3934 bytes); the arrow's
+    `::AIUpdate`/`::OnArrival` located (lin 30C160 / 30FF10). Not read this pass (context). The plan's existing
+    Swarm facts (two clocks: SPL op 370 presentation on world time, hits on the caster's turn via `PulseBudget`)
+    already cover the behavioural question; the projectile-counter internals (`kSwarmLeftAt`, +0x3E6) remain
+    optional deeper RE.
+  - F3 (attached kinds, op 375): not started. The mod side is covered by `round_rules.h` `PulseAfterShift`
+    (51-tick ROUND_LENGTH); the engine's op-375 attach semantics remain.
 - 2026-12-28 (checkpoint 4): F-12 gap 2 traced to a firm evidence base and left a design decision; plan fact
   F4 answered from code. **Docs only — no code, no gate impact.**
   - F-12 gap 2: traced the driver's probes to the state they read. `g.res` is created at exactly one place,
