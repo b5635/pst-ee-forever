@@ -9,15 +9,15 @@
 --   STEP cast-turn on=<0|1> icon=<rN|none> state=<hex> hp=<n> stats=[<v,..>]   the owner at the end of the cast turn
 --   STEP other-turn <name> on=.. icon=.. hp=..                                 the owner during another creature's turn
 --   STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<n> acted=<0|1> lost=<0|1> stats=[..]
---   END own-turn <K> | END cast-turn | END other-turn <name>                   the first sample where it is gone
+--   END own-turn <K> | END other-turn <name>                                   the first sample where it is gone
 --   DONE | (TEST FAIL: duration: <why> -> the tool writes ERROR <why>)
 -- owner = self | foe | hit | a party member's name. 'foe' = the Hive thug PSTF_MakeEnemy rigs (it always fails its
 -- saves unless saves = 'pass'). K counts the owner's own turns in the plan's numbering: for owner = self the cast
 -- turn is turn 1, the next is 2; for anyone else the owner's first turn is 1. The run follows own turns up to
 -- `turns`, then DONE (no END: the effect is still on -- the runbook's "long" rows).
 -- END (any step) fires only at the first sample where the effect is GONE, i.e. after it has been seen on at least
--- once (landed). on=0 before it has landed -- a round-clocked onset can put a timing-0 buff on a later turn than
--- the cast -- is not "gone": the run goes on (2026-12-28, Blessing SPPR101 lands at the owner's 3rd turn).
+-- once (landed). on=0 before it has landed (a round-clocked onset, a spell with no timed effect) is not "gone": the
+-- run goes on, so a spell that is over within the cast turn shows on=0 at STEP cast-turn and gets no END line.
 -- on = a parent effect of <res> counting down (PSTF_Status raw list), an icon for <res>, or an attached object.
 -- hits = HP lost across this turn start (the round clock's 75-tick step, measured tick by tick); acted = the owner
 -- used its action or moved during the turn; lost = the module's own turn-lost check (2 ticks in, round_rules.h
@@ -110,6 +110,11 @@ end
 function pstfTestTick()
   frames = frames + 1
   if frames == 3 then
+    -- One creature's turn at a time. PSTF_TbcCurrent is who has the player's orders: with [tbc] shared_turns party members
+    -- next to each other act together, the orders go to the next of them while the spell is still on its way, and all of
+    -- them get their round step as the group's turn begins (Blessing looked two turns late and stepped "at Morte": F-09).
+    PSTF_SharedTurns(0)
+    PSTF_Swarm(0)
     local s = slotOf(F.caster or 'Grace')
     if s < 0 then return fail('no ' .. tostring(F.caster) .. ' in the party (use save 000000990)') end
     caster = PSTF_PartyId(s)
@@ -143,8 +148,7 @@ function pstfTestTick()
       local on, icon, state, h, st = sample(owner)
       if on == 1 then landed = true end
       note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]', on, icon, state, h, st))
-      -- No END here: on=0 at the cast turn can mean "not landed yet" (the plan's "on at once (when the spell
-      -- lands)"); a round-clocked onset can put it on a later turn. END fires only once it has been on and is gone.
+      -- No END here: on=0 at the cast turn can mean "not landed yet" (a round-clocked onset).
     end
     cur, turnStart = id, frames
     if castTurnOver and not ended and id == owner then

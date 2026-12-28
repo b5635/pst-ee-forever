@@ -206,6 +206,7 @@ void LiveParty(std::string_view id, int v) {
 }  // namespace
 
 void InstallParty(const IniMap& ini) {
+  dev::AddLuaFunction("PSTF_PartyNames", &LuaPartyNames);  // only reads, also with the big party off (the vanilla A/B's driver)
   const bool wanted = IniBool(ini, "party.enabled", false) && IniInt(ini, "party.size", 6) > 6;
   if (!wanted && !IniBool(ini, "mp.enabled", false)) {
     Log("party: big party disabled in ini");
@@ -232,7 +233,6 @@ void InstallParty(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_DlgSpeaker", &LuaDlgSpeaker);
   dev::AddLuaFunction("PSTF_Banter", &LuaBanter);
   dev::AddLuaFunction("PSTF_Party", &LuaParty);
-  dev::AddLuaFunction("PSTF_PartyNames", &LuaPartyNames);
   dev::AddLuaFunction("PSTF_Trigger", &LuaTrigger);
   dev::AddLuaFunction("PSTF_CanSave", &LuaCanSave);
   dev::AddLuaFunction("PSTF_Formation", &LuaFormation);

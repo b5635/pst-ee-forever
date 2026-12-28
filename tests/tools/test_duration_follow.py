@@ -50,7 +50,7 @@ def test_tb_driver_writes_the_runbook_lines():
   assert "STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]" in TB
   assert "STEP own-turn 2 on=1 icon=r5 state=0 hp=12 hits=0 acted=1 lost=0 stats=[9,10]" == \
     "STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]" % (2, 1, "r5", 0, 12, 0, 1, 0, "9,10")
-  assert "END own-turn %d" in TB and "END cast-turn" in TB and "END other-turn %s" in TB
+  assert "END own-turn %d" in TB and "END other-turn %s" in TB
   assert "PSTF_Note('duration: ' .. m)" in TB  # the tool's parser matches this prefix
   assert "PSTF_Note('TEST FAIL: duration: ' .. m)" in TB
 
@@ -70,13 +70,44 @@ def test_rt_driver_writes_the_runbook_lines():
   assert "RT 30.0 on=0 icon=none hp=12 stats=[]" == "RT %.1f on=%d icon=%s hp=%d stats=[%s]" % (30.0, 0, "none", 12, "")
   assert "PSTF_Note('duration: ' .. m)" in RT
   assert "PSTF_Note('TEST FAIL: duration: ' .. m)" in RT
-  # The EE world tick is 30 ticks/s on this build (log "EE tick 33.33 ms = 30 ticks/s"); the RT seconds and the
-  # second-sized windows must use it. The first driver divided by 15 and reported every second twice the real one.
-  assert "TICKS_PER_SEC = 30" in RT
-  assert "(frames - castFrame) / TICKS_PER_SEC" in RT
-  assert "/ 15" not in RT and "* 15" not in RT
+  # Seconds come from the world clock, 15 ticks to a second. Counting pstfTestTick calls is wrong: it runs twice per
+  # world tick, and the first driver reported every second twice (investigation F-11).
+  assert "WORLD_TICKS = 15" in RT and "PSTF_WorldTicks()" in RT
+  assert "(now - castAt) / WORLD_TICKS" in RT
+  assert not re.search(r"frames\s*-\s*(castFrame|goneAt|lastEmit)", RT)
   # FX lines need PSTF_FxLog (plan P1): absent until it is built, and both drivers say so
   assert "PSTF_FxLog" in TB and "PSTF_FxLog" in RT
+
+
+def test_drivers_follow_one_creature_at_a_time():
+  # PSTF_TbcCurrent is who has the player's orders: with shared turns or a swarm that is not whose turn it is, and
+  # Blessing looked two turns late (investigation F-09)
+  follow = open(os.path.join(ROOT, "tests", "ingame", "spell_follow.lua"), encoding="utf8").read()
+  for lua in (TB, follow):
+    off, fight = lua.index("PSTF_SharedTurns(0)"), lua.index("PSTF_MakeEnemy(foe)")
+    assert off < fight and lua.index("PSTF_Swarm(0)") < fight  # before the fight: kinds are given as a creature joins
+
+
+def test_rt_driver_honours_the_set_up_parameters():
+  # rows 37, 63 (-FoeHp) and 65 (-OwnerHp) cannot land without them in real time either
+  for key in ("F.foeHp", "F.ownerHp", "F.pre", "F.kill"):
+    assert key in RT, key
+
+
+def test_every_probe_of_the_rt_driver_exists_with_combat_off():
+  # -Mode vanilla runs with every switch off: what InstallTbc registers before its early return, the dev bridge's own
+  # functions and PSTF_PartyNames (InstallParty, before its early return) are all there is (investigation F-12)
+  def src(*p):
+    return open(os.path.join(ROOT, "src", "modules", *p), encoding="utf8").read()
+  tbc, party, dev = src("tbc", "tbc_module.cpp"), src("party", "party_module.cpp"), src("dev", "lua_bridge.cpp")
+  start = tbc.index("bool InstallTbc(const IniMap& ini)")
+  off = tbc[start:tbc.index("return false;", start)]
+  start = party.index("void InstallParty(const IniMap& ini)")
+  off += party[start:party.index("return;", start)]
+  have = set(re.findall(r'AddLuaFunction\("(PSTF_\w+)"', off)) | set(re.findall(r'\{"(PSTF_\w+)"', dev))
+  code = "\n".join(l.split("--")[0] for l in RT.splitlines())
+  used = set(re.findall(r"\b(PSTF_\w+)\(", code))
+  assert used and not used - have, used - have
 
 
 def test_tool_parser_reads_the_drivers_output():

@@ -5,24 +5,26 @@
 -- -Mode vanilla runs this same driver through tools\with_ini.ps1 -AllOff (every switch off = the engine's own
 -- clock, the probes still work): the two files are the numerical A/B of runbook 3.3.
 -- Prefix (the tool writes it): pstfDuration = {res, caster, cast, owner, rtSeconds, level, stats, saves, ...}
---   (the same table as the turn-based driver; turns/foeAttacks/... are not used here).
+--   (the same table as the turn-based driver; turns, foeAttacks, casterAttacks and during are not used here).
 -- Lines: RT <seconds> on=<0|1> icon=<rN|none> hp=<n> stats=[<v,..>]   (PSTF_Note 'duration: ...')
 --        DONE, or TEST FAIL: duration: <why> (the tool writes ERROR <why>).
 -- on = a parent effect of <res> counting down (PSTF_Status raw list), an icon for <res>, or an attached object
--- (the same rule as the turn-based driver). Seconds are measured from the cast, 30 ticks to a second (the EE
--- world tick; TICKS_PER_SEC below).
+-- (the same rule as the turn-based driver); -Mode vanilla has no icons (icon=none on every line), only the first.
+-- Seconds are game seconds from the cast, read from the world clock (15 ticks to a second; WORLD_TICKS below).
 -- The run ends 2 s after the effect goes (on=0), or at rtSeconds (default 200) with the effect still on (DONE,
--- no END: real time has no turns). If the effect never appears within 5 s of the cast, ERROR: the cast did not
--- land (a foe that is not the nearest enemy, a spell the engine refused).
+-- no END: real time has no turns). No effect within 10 s of the cast (a slow spell casts for 5): DONE when the owner's
+-- HP changed in that time (a spell that only hits or heals), else ERROR: the cast did not land (a foe that is not the
+-- nearest enemy, a spell the engine refused).
 -- FX lines need PSTF_FxLog (plan P1, not built yet): the RT-FX and visual columns are NO DATA until it exists.
 local F = pstfDuration or {}
--- The EE world tick is 33.33 ms = 30 ticks/s on this build (log "smooth: ... EE tick 33.33 ms = 30 ticks/s",
--- 2026-12-28). Every "second" below is measured in these ticks; the first version of this driver assumed the
--- classic 15 ticks/s and reported every RT second twice the real one (Blessing, dur 30, ran to RT 60).
-local TICKS_PER_SEC = 30
-local frames, castFrame, issued = 0, 0, false
+-- The engine counts effect time in world ticks, 15 to a game second (ResolveEffect: seconds x 15). pstfTestTick is no
+-- measure of it: it runs once per loop iteration, two of them to a world tick (the log's "EE tick 33.33 ms = 30 ticks/s"
+-- is that loop, Maximum Frame Rate). Counted at 15 a second, a 30 s Blessing (450 world ticks, 900 calls) read as 60 s.
+local WORLD_TICKS = 15
+local frames, issued = 0, false
+local castAt, hp0 = 0, -1
 local caster, owner, foe = nil, nil, 0x180018
-local lastLine, lastEmit, landed, goneAt = '', -999, false, nil
+local lastLine, lastEmit, landed, goneAt, hurt = '', -999, false, nil, false
 
 local function note(m) PSTF_Note('duration: ' .. m) end
 local function fail(m) PSTF_Note('TEST FAIL: duration: ' .. m) pstfTestTick = nil end
@@ -66,7 +68,8 @@ local function rig(f)
   end
   PSTF_EvalAs(f, 'ChangeStat(Myself,RESISTMAGIC,0,SET)', 0)
   if F.foePre and F.foePre ~= '' then PSTF_EvalAs(f, F.foePre, 0) end
-  PSTF_SetHp(f, 1000, 1000)
+  local h = F.foeHp or 1000  -- as the turn-based driver's: a Power Word asks for few HP
+  PSTF_SetHp(f, h, h)
 end
 
 function pstfTestTick()
@@ -75,44 +78,62 @@ function pstfTestTick()
     local s = slotOf(F.caster or 'Grace')
     if s < 0 then return fail('no ' .. tostring(F.caster) .. ' in the party (use save 000000990)') end
     caster = PSTF_PartyId(s)
+    if F.pre and F.pre ~= '' then C:Eval(F.pre, s) end
     if F.level then
       if (F.caster or 'Grace') == 'Nameless' then C:Eval('ChangeStat(Myself,LEVEL2,' .. F.level .. ',SET)', s)
       else C:Eval('ChangeStat(Myself,LEVEL,' .. F.level .. ',SET)', s) end
     end
   end
   if frames == 30 and F.owner == 'foe' then PSTF_MakeEnemy(foe) rig(foe) end
+  if frames == 31 and F.kill then
+    PSTF_EvalAs(PSTF_PartyId(slotOf(F.kill)), 'Kill(Myself)', 1)
+  end
   if frames == 33 and not issued then
     issued = true
-    castFrame = frames
+    castAt = PSTF_WorldTicks()
     owner = (F.owner == 'foe' and foe) or caster
     if F.owner ~= 'foe' and F.owner ~= 'self' and slotOf(F.owner) >= 0 then
       owner = PSTF_PartyId(slotOf(F.owner))
     end
+    if F.ownerHp then PSTF_SetHp(owner, F.ownerHp) end
+    hp0 = hp(owner)
     PSTF_EvalAs(caster, F.cast, 1)
     return
   end
-  if not issued or not owner or frames <= castFrame + 2 then return end
+  if not issued or not owner then return end
+  local now = PSTF_WorldTicks()
+  if now <= castAt then return end
   local on, icon, h, st = sample(owner)
-  if on == 1 then landed = true end
+  if on == 1 then
+    landed = true
+    goneAt = nil
+  end
+  hurt = hurt or h ~= hp0
   if not landed then
-    if frames - castFrame > 5 * TICKS_PER_SEC then  -- 5 s: a real-time cast resolves well inside that
-      return fail('the spell never landed on the owner (no effect, no icon, no attached object in 5 s)')
+    if now - castAt > 10 * WORLD_TICKS then
+      if hurt then
+        note('DONE')
+        pstfTestTick = nil
+        return
+      end
+      return fail('the spell never landed on the owner (no effect, no icon, no attached object, no HP change in 10 s)')
     end
   elseif on == 0 then
-    if not goneAt then goneAt = frames end
-    if frames - goneAt >= 2 * TICKS_PER_SEC then  -- 2 s after it went: the file has the whole curve
+    if not goneAt then goneAt = now end
+    if now - goneAt >= 2 * WORLD_TICKS then  -- 2 s after it went: the file has the whole curve
       note('DONE')
       pstfTestTick = nil
       return
     end
   end
-  local sec = (frames - castFrame) / TICKS_PER_SEC
+  local sec = (now - castAt) / WORLD_TICKS
   local line = string.format('RT %.1f on=%d icon=%s hp=%d stats=[%s]', sec, on, icon, h, st)
-  if line ~= lastLine or frames - lastEmit >= TICKS_PER_SEC then
+  local what = string.format('%d %s %d %s', on, icon, h, st)
+  if what ~= lastLine or now - lastEmit >= WORLD_TICKS then
     note(line)
-    lastLine, lastEmit = line, frames
+    lastLine, lastEmit = what, now
   end
-  if frames - castFrame > (F.rtSeconds or 200) * TICKS_PER_SEC then
+  if now - castAt > (F.rtSeconds or 200) * WORLD_TICKS then
     note('DONE')  -- the cap: the effect may still be on (a long one); Part B reads the last RT line
     pstfTestTick = nil
     return

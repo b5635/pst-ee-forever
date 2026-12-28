@@ -395,8 +395,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `python -I tools/duration_list.py summary|tsv|show RES` sorts every timed SPL/ITM/EFF feature into its classes (test `tests/tools/test_duration_list.py`).
   One spell's whole duration: `tools\duration_follow.ps1 -Res RES -Caster Grace -Cast 'SpellNoDec(Myself,NNNN)' -Owner self|foe -Turns N [-Level L] [-Stats ...] [-Mode tb|rt|vanilla]`
   writes `build\duration\RES.owner.mode.txt` (drivers `tests\ingame\duration_follow.lua` for tb and `duration_follow_rt.lua` for rt/vanilla; test `tests/tools/test_duration_follow.py`).
-  tb and rt are verified in game; `-Mode vanilla` is BLOCKED — the driver's probes (`PSTF_PartyNames`, `PSTF_Status`, ...) are registered by the tbc/party modules and are nil under `with_ini -AllOff`
-  (investigation F-12). Engine fact: the EE world tick is 30 ticks/s (not the classic 15), so real-time drivers count frames at 30/s.
+  Vanilla = `with_ini -AllOff`: with combat off, `PSTF_TEST_TICK=1` also registers the probes the driver needs (`InstallTbc`'s early return; no status icons there; not run in game yet, investigation F-12).
+  A driver that follows one creature's turns calls `PSTF_SharedTurns(0)` and `PSTF_Swarm(0)` first: `PSTF_TbcCurrent` is who has the player's orders, not whose turn it is (F-09).
+  Seconds in a test: `PSTF_WorldTicks()` / 15. `pstfTestTick` runs twice per world tick (the `EE tick 33.33 ms = 30 ticks/s` of the log is the loop, not the world clock: F-11).
   Test tick with combat off: `PSTF_TEST_TICK=1` still calls Lua `pstfTestTick()` when `tbc.enabled=0` (log `tick: handler ... tbc test tick (combat off)`), so a vanilla-mode driver gets its ticks; players never set the env var. Regression test `tests\ingame\tick_combat_off.lua` (run line in its header): logs `tick_combat_off: ok` with `PSTF_TEST_TICK=1`, times out without it.
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
   last measurement, vetted?), `python -I tools/spell_vet.py --log` (per spell of the last suite run: effects before/after

@@ -30,7 +30,8 @@ Tick a box by writing the date and the commit after it.
       the 4.9 rows it touches are rewritten **before** Part B starts (D1 changes every disable and debuff on a foe).
 - [ ] **A4 `tools\duration_follow.ps1`** (plan P1-P4) built on top of `tools\spell_follow.ps1`, with its test, and
       listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes
-      (tb and rt verified 2026-12-28 on SPPR101; vanilla BLOCKED, F-12 — see section 2 — so this gate stays unticked).
+      (tb and rt ran 2026-12-28 on SPPR101, before the fixes of findings F-09, F-11 and F-12: run all three again. Right:
+      tb has `STEP cast-turn on=1 icon=r6` and `END own-turn 7`; rt and vanilla go on at about 0.7 s and off at about 30.7 s).
 - [x] **A5 The commands of 3.6 checked**: the innate numbers confirmed — 2026-12-28, commit 910f068:
       the engine's own `CGameAIBase::DecodeSpell` (lin 185E80 / win 140165180) maps a `SpellNoDec` number to
       a resource (1000-1999 `SPPR%03d`, 2000-2999 `SPWI%03d`, 3000-3999 `SPIN%03d`, 4000-4999 `SPCL%03d`),
@@ -51,20 +52,16 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 > would be empty. Use `deploy -Remove` only for the visual A/B (a recording, judged by eye); the numerical
 > equality check of 3.3 runs against the `-AllOff` file. (Audit finding F-05, 2026-12-28.)
 >
-> **BLOCKED — `-Mode vanilla` cannot run yet (audit finding F-12, 2026-12-28).** `-AllOff` turns off the tbc and
-> party modules, and the real-time driver's probes (`PSTF_PartyNames`, `PSTF_Status`, `PSTF_EvalAs`,
-> `PSTF_SpritePos`, ...) are registered by exactly those modules, so the driver dies on its first probe
-> (`PSTF_PartyNames (a nil value)`). The test-tick half of this is fixed (`PSTF_TEST_TICK` now ticks a driver even
-> with combat off); the probe-availability half is open. Until it is resolved, run `-Mode tb` and `-Mode rt` only
-> and mark the vanilla column of 3.3 `BLOCKED (F-12)`. Details and the two candidate fixes:
-> `docs/DURATION_AUDIT_INVESTIGATION.md` F-12.
+> With every switch off there are no status icons, so `icon=none` on every line of the vanilla file is right: compare the
+> `on` column and the seconds. (Finding F-12: until 2026-12-28 this mode could not run at all. The fix has not been run in
+> game yet, so gate A4 checks it first.)
 
 | Line | Meaning |
 |---|---|
 | `STEP cast-turn on=<0 or 1> icon=<rN or none> state=<hex> hp=<n> stats=[<v,v,..>]` | the owner at the end of the cast turn |
 | `STEP other-turn <name> on=.. icon=.. hp=..` | the owner during another creature's turn (once per such turn) |
 | `STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<HP lost at this turn start> acted=<0 or 1> lost=<0 or 1> stats=[..]` | the owner at the start of its own turn K (after the round clock stepped), and whether it then acted or lost the turn |
-| `END own-turn <K>` | the first own turn start where the effect is gone (`END cast-turn` or `END other-turn <name>` if it went then) |
+| `END own-turn <K>` | the first own turn start where the effect is gone (`END other-turn <name>` if it went then; an effect that was over within the cast turn has no END, only `on=0` at `STEP cast-turn`) |
 | `FX START <res> <kind> on <who> at <step>` | a visual or sound of the spell starts (`<step>` = `cast-turn`, `other-turn <name>` or `own-turn <K>`) |
 | `FX STOP <res> <kind> on <who> at <step>` | it is gone |
 | `FX FROZEN <res> at <step>` | a visual of it did not move during a whole turn of another creature, while it should animate (D3) |
@@ -115,7 +112,8 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 | A cell that says "a moment after the landing" | `RT-FX` in the rt file | any time inside the cast turn passes; write the seconds you saw in Seen | - |
 
 Rows whose note says "long": only own turns 1 to 4 are followed in tb. Check those, check the end in the rt and
-vanilla files only, and write `END: real time only` in Seen on the "Start of its turn N+1" line.
+vanilla files only (add `-RtSeconds 520` to those two runs: they stop at 200 s otherwise; SPWI211 and SPWI219 last 50 minutes
+and more, so their end is `NO DATA`), and write `END: real time only` in Seen on the "Start of its turn N+1" line.
 
 Rows whose note says BLOCKED: write `BLOCKED (<the note>)` and do not run them.
 

@@ -7599,6 +7599,17 @@ bool InstallTbc(const IniMap& ini) {
       g.test_tick = true;
       if (!AddTickHandler(&TestTickCombatOff, "tbc test tick (combat off)"))
         Log("tbc: combat off and no tick handler: a PSTF_TEST_TICK driver gets no tick");
+      // What such a driver needs to stage a cast and read the outcome. All of it goes through src/engine (checked against
+      // the manifest) and needs none of the hooks or state set up below; PSTF_Status has no icons here (no GameRes).
+      dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
+      dev::AddLuaFunction("PSTF_SpritePos", &LuaSpritePos);
+      dev::AddLuaFunction("PSTF_WorldTicks", &LuaWorldTicks);
+      dev::AddLuaFunction("PSTF_Status", &LuaStatus);
+      dev::AddLuaFunction("PSTF_Stat", &LuaStat);
+      dev::AddLuaFunction("PSTF_Effects", &LuaEffects);
+      dev::AddLuaFunction("PSTF_EvalAs", &LuaEvalAs);
+      dev::AddLuaFunction("PSTF_MakeEnemy", &LuaMakeEnemy);
+      dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);
     }
     return false;
   }

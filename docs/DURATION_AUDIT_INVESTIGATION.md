@@ -29,7 +29,7 @@ Statuses: `NOT STARTED`, `INVESTIGATING`, `CONFIRMED`, `FIXED`, `VERIFIED`, `BLO
 
 ## 2. Findings
 
-### F-01 CRITICAL — `tools\duration_follow.ps1` did not exist; every runbook command failed — FIXED (tb + rt verified in game; vanilla blocked by F-12)
+### F-01 CRITICAL — `tools\duration_follow.ps1` did not exist; every runbook command failed — FIXED (tb + rt ran in game; vanilla not yet, F-12)
 
 - **Evidence:** `Get-ChildItem tools` has no `duration_follow.ps1`. All 66 commands of runbook 3.6 call
   `tools\duration_follow.ps1`, and the whole output format of runbook section 2 (STEP/END/FX/RT/DONE
@@ -42,16 +42,16 @@ Statuses: `NOT STARTED`, `INVESTIGATING`, `CONFIRMED`, `FIXED`, `VERIFIED`, `BLO
   (`tests\ingame\spell_follow.lua` patterns, `launch.ps1` contract), plus the Lua drivers it needs,
   writing exactly the lines of runbook section 2. See section 4 (progress).
 - **Tests:** `tests/tools/test_duration_follow.py` (8 static checks: parameter pass-through, file naming,
-  line-format regexes, the tb driver's landed-gated END, the rt driver's `TICKS_PER_SEC = 30`), all passing.
+  line-format regexes, the tb driver's landed-gated END, the rt driver's world clock), all passing.
 - **Resolution (checkpoint 3):** built `tools\duration_follow.ps1` (`-Mode tb|rt|vanilla`) on the
   `spell_follow.ps1`/`launch.ps1` machinery, plus `tests\ingame\duration_follow.lua` (tb) and
   `tests\ingame\duration_follow_rt.lua` (rt/vanilla). Verified in game on SPPR101/Blessing, Grace, save
   000000990: tb run `build\duration\SPPR101.self.tb.txt` (full lifecycle, landed-gated END) and rt run
   `build\duration\SPPR101.self.rt.txt` (effect on 0.7 s, gone 30.7 s = the table's 30 s, DONE ~32.6 s).
-  `-Mode vanilla` is still BLOCKED — see F-12 (the driver's probes are registered by the tbc/party modules,
-  which `-AllOff` turns off). Gate A4 stays unticked until vanilla works and P1 (`PSTF_FxLog`) exists for the
-  FX lines; the tool and both drivers are now listed in CLAUDE.md "Saving tokens".
-- **Status:** FIXED for tb + rt (in-game verified); vanilla BLOCKED by F-12.
+  That tb run was misread by the driver itself (F-09). `-Mode vanilla` was blocked then and is fixed in code since
+  checkpoint 6 (F-12). Gate A4 stays unticked until row 1 has run in all three modes and P1 (`PSTF_FxLog`) exists for
+  the FX lines; the tool and both drivers are listed in CLAUDE.md "Saving tokens".
+- **Status:** FIXED; one more in-game run per mode is due (checkpoint 6).
 
 ### F-02 HIGH — runbook gate A5's confirmation method cannot confirm what it says — CONFIRMED
 
@@ -196,52 +196,52 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   ticked early.
 - **Status:** FIXED (rows 42 and 57 notes, 3.1 step 4; checkpoint 2).
 
-### F-09 HIGH — Blessing lands ~2 turns after the cast in turn-based mode and its icon steps at the Morte sample; plan 4.9 expects it on at the cast turn — CONFIRMED (in-game), diagnosis open
+### F-09 HIGH — Blessing seemed to land ~2 turns after the cast in turn-based mode, its icon stepping at the Morte sample — a fault of the DRIVER, not of the game: FIXED in the driver (checkpoint 6; in-game re-run open)
 
-- **Evidence:** `build\duration\SPPR101.self.tb.txt`. Line 1 `STEP cast-turn on=0`, line 3
-  `STEP own-turn 2 on=0`, then line 4 `STEP other-turn Nameless on=1 icon=r6` — the effect first appears at
-  another creature's turn, two samples after the cast. Plan 4.9 (SPPR101 Blessing) says "Cast turn | on at
-  once (when the spell lands); icon 6 ...".
-- The icon then steps once per round, but the step is observed at the **Morte** sample each round (the last
-  creature to act): r6 on lines 4-8, r5 from line 9 (Morte), r4 from 17, r3 from 25, r2 from 34, r1 from 43,
-  and the effect goes off at the final Morte sample (line 51 `on=0`) — not at the owner's own-turn sample.
-  The same spell in real time is on within 0.7 s and gone by 30.7 s, so the delay is turn-based-specific.
-- **Why it matters:** this is the audit's central Part C question (engine behaviour vs the plan's expected
-  table), and it interacts with fact F4: `kRoundTicks5s = 75` and `tbc.round_seconds * 15` both assume 15
-  ticks/s, but the EE world tick measured in the rt run is 30 ticks/s, so a 75-tick "round" is 2.5 s of real
-  time, not 5 s. Whether the effect clock steps at the owner's turn start (as the plan's rule table says) or
-  at the round boundary is part of the open question.
-- **Cause:** not diagnosed. Candidates: the spell's projectile (256) resolving on a world tick the
-  turn-based clock spaces out; the `cast_live` latch firing after the turn ended; the effect clock stepping
-  at the round boundary rather than the owner's turn start. Needs Part C static analysis (RE dump) and an
-  in-game A/B before any engine change — none made here (no speculative changes to engine behaviour).
-- **Status:** CONFIRMED (in-game tb run); diagnosis and any fix are open Part C work.
+- **Seen:** `build\duration\SPPR101.self.tb.txt`. Line 1 `STEP cast-turn on=0`, line 3 `STEP own-turn 2 on=0`, then
+  line 4 `STEP other-turn Nameless on=1 icon=r6`. The icon then stepped once per round, at the **Morte** sample (r5 from
+  line 9, r4 17, r3 25, r2 34, r1 43), and the effect went at the last Morte sample (line 51), not at the owner's own
+  turn. In real time the same spell is on within 0.7 s and gone at 30.7 s.
+- **Cause:** `[tbc] shared_turns` (on by default since v0.4.1): party members next to each other in the order act
+  together. `PSTF_TbcCurrent` returns the one with the player's **orders** (`g.current`), and the driver read it as
+  "whose turn it is". So:
+  - while Grace's Blessing was still on its way the orders went to the next of the group; the driver took that for the
+    end of her cast turn (`on=0`), and the orders coming back to her for "own turn 2" (`on=0`);
+  - `SyncTurns` calls `BeginTurn` (which steps the effect clock) for the whole group at once, as its turn begins, so
+    Grace's round comes off when Morte, the first of the group, shows up.
+- **Correction:** the driver calls `PSTF_SharedTurns(0)` and `PSTF_Swarm(0)` before the fight, as `tbc_conflagration.lua`,
+  `tbc_decay.lua`, `ice_knife.lua` and others already do. `tests\ingame\spell_follow.lua` had the same fault, same fix.
+- **Checked:** both versions of the driver were run in a small model of the turn order (one shared group, a spell that
+  lands 21 calls after the cast). The old one gives the lines above (on=0 at the cast turn and at own turn 2, steps and
+  end at Morte); the new one gives on=1 r6 at the cast turn, r5 to r1 at own turns 2 to 6 and `END own-turn 7`, which is
+  the plan's 4.9 table. The game itself has to confirm it: run row 1 of 3.6 in `-Mode tb` again.
+- **Status:** FIXED (driver); in-game re-run open. No engine or turn-layer change is called for.
 
 ### F-10 LOW — real-time run: the icon is present for the whole effect (NOFIGHT icons do exist); only a ~1.2 s end window has `icon=none` while `on=1` — CONFIRMED (in-game)
 
 - **Evidence:** `build\duration\SPPR101.self.rt.txt` shows `icon=r6..r1` from 0.7 s to 29.x s, then
   `icon=none` at RT 29.5 with `on=1`, first `on=0` at RT 30.7. So icons exist under `PSTF_TBC_NOFIGHT`; the
-  earlier "icon disappears mid-effect" reading was an artifact of the 2x seconds bug (F-11).
+  earlier "icon disappears mid-effect" reading was an artifact of the doubled seconds (F-11).
 - **Why it matters:** Part B should read the `on` column (the effect), not the icon, for "still up"; near
   expiry the two can disagree by ~1 s. Not a defect.
 - **Status:** CONFIRMED (in-game rt run); no change needed. The mid-effect-disappearance concern is resolved
   by F-11.
 
-### F-11 HIGH — the rt/vanilla driver measured seconds at 15 ticks/s; the EE world tick is 30 ticks/s, so every RT second was reported twice the real one — FIXED (in-game verified)
+### F-11 HIGH — the rt/vanilla driver reported every second twice: it counted `pstfTestTick` calls, and there are two of them per world tick — FIXED (the numbers in game at checkpoint 3; the explanation and the clock at checkpoint 6)
 
-- **Evidence:** the first rt run reported Blessing (dur 30) running to "RT 60". The engine log states the
-  world tick: `smooth: interpolation installed, ... EE tick 33.33 ms = 30 ticks/s`. The driver divided frame
-  counts by 15.
-- **Correction:** `tests\ingame\duration_follow_rt.lua` now uses `local TICKS_PER_SEC = 30` in all five places
-  (the never-landed guard, the gone-confirm, the seconds math, the emit cadence, the cap).
-  `tests/tools/test_duration_follow.py` guards it (`"TICKS_PER_SEC = 30" in RT`,
-  `"(frames - castFrame) / TICKS_PER_SEC" in RT`, and `"/ 15" not in RT and "* 15" not in RT`).
-- **A/B:** before — "RT 60" for a 30 s effect. After — the same spell is on at RT 0.7 and gone at RT 30.7
-  (`build\duration\SPPR101.self.rt.txt`), i.e. 30.0 real seconds, matching plan 4.9's "off 30 s after the
-  cast".
-- **Status:** FIXED and VERIFIED in game (checkpoint 3).
+- **Seen:** the first rt run reported Blessing (dur 30) running to "RT 60". The driver divided its calls by 15.
+- **Cause:** the calls are not world ticks. `pstfTestTick` runs once per loop iteration (`Maximum Frame Rate`, 30 a second
+  on this PC; the log's `EE tick 33.33 ms = 30 ticks/s` is that loop), and the world clock moves on every second one:
+  "World ticks are half the Maximum Frame Rate (30 = 15 a second)", CLAUDE.md, missed Ice Knives. The run shows it too:
+  `ResolveEffect` gives a 30 s effect 30 x 15 = 450 world ticks, and it lasted 900 calls.
+- **Checkpoint 3 got the right number for the wrong reason** ("the EE world tick is 30 ticks/s") and drew two wrong
+  conclusions from it: that 75 ticks are 2.5 s and that the plan's "75 ticks (5 s)" is an error. Both are withdrawn: the
+  world clock runs at 15 ticks to a game second, and 75 ticks are 5 s.
+- **Correction (checkpoint 6):** the driver reads the world clock itself (`PSTF_WorldTicks()`, 15 to a second), so its
+  seconds are the engine's whatever the frame rate is.
+- **Status:** FIXED. The rt numbers do not change (0.7 s on, 30.7 s gone in the model run too).
 
-### F-12 HIGH — `-Mode vanilla` cannot run: the driver's probes are registered by the tbc/party modules, which `-AllOff` turns off — BLOCKED (first gap fixed, second open)
+### F-12 HIGH — `-Mode vanilla` cannot run: the driver's probes are registered by the tbc/party modules, which `-AllOff` turns off — FIXED in code (checkpoint 6), not run in game yet
 
 - **Evidence:** `tools\duration_follow.ps1 ... -Mode vanilla` writes `ERROR the run produced no duration
   lines (launch exit 1)`. The log shows the run reaching the driver (`dev: autorun ... ok`) but no
@@ -259,36 +259,26 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
      `-AllOff` + `PSTF_TEST_TICK=1` it logs `tick_combat_off: ok` and launch exits 0; the same run without
      the env var registers no handler (`tick: handler 3 = atmosphere`), `pstfTestTick` never fires and launch
      times out (exit 1) — the A/B proving the test is sensitive to the handler, not passing by accident.
-  2. **Probe availability — OPEN.** With the tick fixed, the driver fails at
+  2. **Probe availability — fixed at checkpoint 6 (below).** With the tick fixed, the driver fails at
      `tmp_duration_follow_rt.lua:33: attempt to call global 'PSTF_PartyNames' (a nil value)`. The driver
      needs `PSTF_PartyNames` (registered in `InstallParty`, `party_module.cpp:235`) and
      `PSTF_PartyId`/`PSTF_SpritePos`/`PSTF_EvalAs`/`PSTF_Status`/`PSTF_Stat`/`PSTF_Effects` (all registered
      in `InstallTbc`, `tbc_module.cpp:7856-7941`) — every one nil under `-AllOff`.
-- **Why not fixed here (evidence gathered 2026-12-28):** the probes are not only *registered* by the module
-  installs — several also *read tbc-owned state*, so moving the registration alone is not enough:
-  - `g.res` (the spell/item resource table) is created at exactly one place, `tbc_module.cpp:7696`, inside
-    `InstallTbc`'s enabled path (after the `tbc.enabled=0` return at `:7594-7604`), so it is null under
-    `-AllOff`. `StatusIconsOf` guards on it (`if (!g.res) return out;`, `:4163`), so `PSTF_Status`'s icon list
-    is safely empty with combat off, and its raw parent-effect list — the drivers' actual on/off signal —
-    comes from engine-level `engine::ParentEffects`/`AttachedObjects` (`:7394-7396`), which do not need tbc.
-    `PSTF_Stat` reads `engine::DerivedStat` (`:7432`), also engine-level. Those two probes would be safe to
-    expose with combat off.
-  - But the driver also needs `PSTF_PartyNames` (`party_module.cpp:235`, in `InstallParty` at `:208`) and
-    `PSTF_SpritePos`/`PSTF_PartyId`/`PSTF_EvalAs`/`PSTF_MakeEnemy`/`PSTF_SetHp` (all in `InstallTbc`), each
-    with its own state assumptions. Exposing the whole set with combat off is a multi-probe, cross-module
-    change needing a per-probe safety review and its own in-game A/B — not the "smallest correction" the audit
-    rules ask for, and a speculative change to engine-adjacent code without reproduction.
-- **Candidate resolutions (for the plan/human):** (a) decouple these probes from the module installs so the
-  dev Lua bridge always provides them — clean for `PSTF_Status`/`PSTF_Stat` (engine-level, safe with `g.res`
-  null), but the party/sprite/cast probes need the same review first; (b) redefine `-Mode vanilla` as "tbc on
-  + `tbc.round_effects=0`" — the key exists (`tbc_module.cpp:7621`, default true) and `=0` skips the per-round
-  effect stepping (`:1607`, `:1625`), so effects fall back to the engine's real-time clock; but that leaves tbc
-  on, i.e. it is a variant of `-Mode rt`, not the all-off control the rt-vs-vanilla A/B needs, so it changes
-  what "vanilla" means and needs a runbook/design decision.
-- **Status:** BLOCKED. Gap 1 FIXED (A/B verified; dedicated in-game regression test `tick_combat_off.lua`);
-  gap 2 open: the resolution is a design decision (which probes to expose vs. what "vanilla" must mean), with
-  the evidence above to inform it. Not forced here: both routes are speculative engine-adjacent changes that
-  the audit rules reserve for a reproduced, A/B-verified fix.
+- **What the probes need (evidence gathered 2026-12-28):** `g.res` (the spell/item resource table) is created only in
+  `InstallTbc`'s enabled path, so it is null under `-AllOff`. `StatusIconsOf` guards on it (`if (!g.res) return out;`), so
+  `PSTF_Status`' icon list is empty with combat off; its raw parent-effect list, the drivers' actual on/off signal, comes
+  from `engine::ParentEffects`/`AttachedObjects`. The others (`PSTF_PartyNames`, `PSTF_PartyId`, `PSTF_SpritePos`,
+  `PSTF_Stat`, `PSTF_Effects`, `PSTF_EvalAs`, `PSTF_MakeEnemy`, `PSTF_SetHp`, `PSTF_WorldTicks`) read or call the engine
+  through `src/engine`, which checks its addresses against the manifest and uses the game's own party layout while the big
+  party is not installed (`engine::Party()`).
+- **Gap 2 FIXED in code (checkpoint 6):** resolution (a), kept to tests. With combat off, `PSTF_TEST_TICK=1` registers
+  those probes beside the test tick (`InstallTbc`'s early return), and `PSTF_PartyNames`, which only reads, is always
+  registered (`InstallParty`). No engine code is patched for it and a player never sets the variable. Resolution (b),
+  "tbc on with `round_effects=0`", would not have been the all-off control the A/B needs.
+- **Status:** FIXED in code, built and unit-tested on Linux; **not run in game**. To confirm on the PC: row 1 of 3.6 with
+  `-Mode vanilla` ends with `DONE`, on at about 0.7 s and off at about 30.7 s, like `-Mode rt`. `icon=none` on every
+  line is expected there. If it says `no Grace in the party`,
+  look at the party size first: with the big party off the save's party is read with the game's own six slots.
 
 ## 3. Areas still under investigation
 
@@ -296,32 +286,34 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   below.** F1/F2/F3 took a static RE pass at checkpoint 5 (§4): F1's projectile is mapped (countdown counter,
   state machine, removal path) but its exact real-time length and effect-application point need `::Fire` and a
   vtable-slot read — left, not guessed; F2/F3 are located but not yet analysed. D2/D3/D5/D6 cross-checks against
-  `tbc_module.cpp`. **F-09** (Blessing lands ~2 turns late in tb, icon steps at the Morte sample) is a confirmed
-  in-game observation that feeds F4 and needs the same static analysis + A/B.
+  `tbc_module.cpp`. F-09 was the driver, not the engine.
 
-**Plan fact F4 — the two round clocks (ANSWERED, static, 2026-12-28).** There is not one round length; there
-are two, and a row's "round" depends on which clock its effect rides:
-
-- *Effect time* steps on the effect clock `g.effect_round_ticks = round_seconds × 15 = 75` ticks, applied at
-  each owner turn start (`tbc_module.cpp:7621-7624`; `engine::StepEffectClock` at `:1628`). The constant
-  `tbc::kRoundTicks5s = 75` (`round_rules.h:12`) is the same number, used by the onset/pulse logic. The "5 s"
-  label on 75 ticks is the classic 15-ticks/s assumption; at EE's measured 30 ticks/s (F-11) 75 ticks = 2.5 s.
-- *Attached-object pulses and the casting aura* use the engine's own ROUND_LENGTH = 51 ticks in PST:EE
-  (`tbc::kRoundTicksPst`; the dev-bridge SelfTest asserts it, `lua_bridge.cpp:84-86`). `round_rules.h`
-  `PulseAfterShift` (`:105-116`): "the engine resets it to ROUND_LENGTH ... once per owner round";
-  `StepCastAura` (`:233-242`): "clears it at ROUND_LENGTH."
-
-So effect duration counts 75-tick steps while attached pulses count 51-tick ROUND_LENGTH windows — they are
-not the same clock and must not be conflated in a row. The plan's "75 ticks (5 s)" phrasing carries exactly
-the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock its effect actually uses.
+  **Plan fact F4 — the two round clocks (ANSWERED, static, 2026-12-28; corrected at checkpoint 6).** The world clock runs
+  at 15 ticks to a game second (F-11). Two lengths count on it, and a row's "round" depends on which one its effect uses:
+  - *Effect time:* `g.effect_round_ticks` = `round_seconds` x 15 = **75 ticks = 5 s**, taken off at each owner turn start
+    (`InstallTbc`, `BeginTurn` -> `engine::StepEffectClock`; `tbc::kRoundTicks5s` in `round_rules.h` is the same number).
+  - *Attached-object pulses and the casting aura:* the engine's ROUND_LENGTH = **51 ticks = 3.4 s** in PST:EE
+    (`tbc::kRoundTicksPst`, asserted by the dev bridge's SelfTest). In a fight `PulseAfterShift` takes 75 off at the
+    owner's turn start, to 0 at the least, so such an object pulses once per owner round: fewer pulses than in real time
+    for the same duration (50 s = 14 pulses at 3.4 s, 10 at 5 s: Conflagration, decision D6).
 - D. Test coverage: what `test_tbc.cpp`/`test_spells.cpp` cover of the audit-relevant rules;
   `tests/tools/test_duration_follow.py` now covers the tool's parsing/naming and both drivers (8 checks).
-- E. Operational reliability: end-to-end dry runs of one row (SPPR101/Blessing) done for tb and rt on this
-  PC; `-Mode vanilla` is BLOCKED (F-12). A weak model can run a tb or rt row with the tool as documented;
-  the vanilla row still cannot be run until F-12 gap 2 is resolved.
+- E. Operational reliability: end-to-end runs of one row (SPPR101/Blessing) were done for tb and rt on this PC before the
+  checkpoint 6 fixes. After them one run of row 1 in each of the three modes is due before Part B starts (gate A4).
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 6): review of this branch, from the code and the tests (no game at hand) —
+  - F-09 explained and fixed: the driver read `PSTF_TbcCurrent` as whose turn it is, with shared turns on.
+    `spell_follow.lua` had the same fault.
+  - F-11's explanation corrected (two `pstfTestTick` calls per world tick, 15 world ticks to a second); the rt driver reads
+    the world clock; F4 and CLAUDE.md corrected: 75 ticks are 5 s.
+  - F-12 gap 2 fixed in code: the probes come with `PSTF_TEST_TICK=1` when combat is off.
+  - The rt driver ignored `-FoeHp`, `-OwnerHp`, `-Pre` and `-Kill`, so a Power Word's row (SPWI805 `-FoeHp 50`) met a foe with
+    1000 HP and could not land; it honours them now. A spell with no timed effect (rows 58 to 65) no longer ends with
+    ERROR when the owner's HP changed, a slow cast gets 10 s instead of 5 to land, and an effect that comes back after a
+    gap no longer ends the run.
+  - Runbook: the long rows need `-RtSeconds` (the default stops at 200 s).
 - 2026-12-28 (checkpoint 5): a static RE pass on plan facts F1-F3 (Part C evidence) — no code, no gate impact.
   - F1 (Shroud of Shadows, SPWI408, `CPsSpellShroudOfShadows`): `::AIUpdate` (lin 2C3180) read in full. It is a
     countdown: `this+245` steps down by `this+246` each tick (set to 1 while state `this+251 >= 0`, so 1/tick);
@@ -354,7 +346,7 @@ the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock
     A/B-verified fix).
   - F4 (round lengths) ANSWERED from `round_rules.h` + `tbc_module.cpp`: two clocks — effect time on
     `g.effect_round_ticks` = 75 ticks per owner turn (`:7624`), attached pulses + casting aura on the engine's
-    ROUND_LENGTH = 51 (`tbc::kRoundTicksPst`). The "5 s" on 75 is the 15-ticks/s error F-11 corrected.
+    ROUND_LENGTH = 51 (`tbc::kRoundTicksPst`). (It also called the "5 s" on 75 an error: withdrawn, checkpoint 6.)
   - P1 `PSTF_FxLog`: spec confirmed as already recorded in the plan (the P1/P4 rows); not built (engine work
     needing its own A/B). No new probes or tools this checkpoint.
 - 2026-12-28 (checkpoint 3): the duration tool built and verified; two bugs fixed; vanilla blocked with a
@@ -402,15 +394,9 @@ the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock
    game; vanilla BLOCKED (F-12).
 3. ~~Static test `tests/tools/test_duration_follow.py`.~~ Done (checkpoint 3, 8 checks passing).
 4. ~~In-game verification of one row (tb).~~ Done (checkpoint 3, SPPR101/Blessing); rt also verified; the
-   vanilla row is BLOCKED (F-12 gap 2).
-5. F-12 gap 2 — BLOCKED, a design decision, not an agent task to force. Evidence gathered (F-12 above):
-   exposing `PSTF_Status`/`PSTF_Stat` always is clean (engine-level, safe with `g.res` null), but the full
-   driver probe set spans tbc + party and needs a per-probe review, and resolution (b) changes what
-   "vanilla" means. Needs a human/plan choice, then an A/B + Linux build. The only thing between the tool
-   and a full three-mode gate A4.
-6. F-09 — diagnose the Blessing tb late-landing (Part C): static RE analysis of the projectile/`cast_live`
-   path and the effect-clock step point, then an in-game A/B. (The plan fact it fed, F4, is now answered;
-   F-09 is the in-game observation that still needs its own diagnosis.)
+   vanilla row was blocked then (F-12 gap 2).
+5. ~~F-12 gap 2.~~ Fixed in code (checkpoint 6); its first in-game run is open.
+6. ~~F-09.~~ The driver's fault, fixed (checkpoint 6); one tb run of row 1 confirms it.
 7. **Next actionable (static):** F1-F3 RE analysis to give Part A the evidence —
    `CPsSpellShroudOfShadows::AIUpdate`/`::Fire` (F1), `CPsSpellSwarmCurse::AIUpdate` + `ieres.py spl SPWI212`
    (F2), the op-375 attach path (F3). F4 is answered (§3). In-game runs only where safe.
@@ -422,5 +408,5 @@ the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock
 - F0's optional real-time confirmation (`PSTF_Effects` on Cone of Cold right after the cast).
 - The user's two reports (Swarm Curse visual timing, Shroud of Shadows in real time) — plan 4.4.
 - D1-D6 decisions (plan section 2) — user decisions.
-- The F-12 gap 2 resolution choice (candidate resolutions above) — a design decision.
+- Row 1 of 3.6 in all three modes after checkpoint 6 (F-09, F-11, F-12): this ticks gate A4 for all but the FX lines.
 - Anything behind runbook gate A2/A3/A6.
