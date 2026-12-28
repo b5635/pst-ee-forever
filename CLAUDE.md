@@ -391,6 +391,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   party; use `RestPartyEx(0,10,FALSE)` like the inn dialogues (TBC_RESEARCH.md Â§3.6).
 - Test save: the Hive, `-Save 000000126` (many Hive thugs to turn hostile; `tbc_rules`, `tbc_sim`, `tbc_hive`).
   `tbc_hive.lua`: Swarm Curse pacing, Adder's Kiss, Whispering Flask/Embalming take the action, save sound.
+- Duration audit (every timed spell, item and EFF effect, real time vs turn-based vs its visuals): `docs/DURATION_AUDIT_PLAN.md`;
+  `python -I tools/duration_list.py summary|tsv|show RES` sorts every timed SPL/ITM/EFF feature into its classes (test `tests/tools/test_duration_list.py`).
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
   last measurement, vetted?), `python -I tools/spell_vet.py --log` (per spell of the last suite run: effects before/after
   as op:type:ticks, onsets, saves, holds), `tools\spell_follow.ps1 -Caster Grace -Cast 'SpellNoDec("Morte",1302)' -Owner

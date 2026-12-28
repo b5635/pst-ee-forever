@@ -8,6 +8,8 @@ owner's turn start the right number of rounds later, and a disabled creature rea
 Today `test_spells.cpp` only proves each spell **is cast** (engine "casts" feedback, turn closes). Nothing yet
 proves **what it did**. This plan adds that, spell by spell.
 
+Durations in real time and turn-based, and when each visual plays (2026-12-28): `docs/DURATION_AUDIT_PLAN.md`.
+
 Sources: `tests/unit/spell_table.h` (header 0 only), `python -I tools/ieres.py spl RES` (every header), the SPL
 descriptions in dialog.tlk, `docs/TBC_RESEARCH.md` §10-11, `src/modules/tbc/round_rules.h`, `status.h`.
 Scope: 93 spells (75 mage SPWI, 18 priest SPPR) + 6 named special abilities (SPIN101-104, 107, 108) + SPIN106
