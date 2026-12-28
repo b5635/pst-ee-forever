@@ -122,16 +122,16 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   Particles flesh;
   flesh.Hit(e);
   const int blood = Count(flesh, Kind::Blood);
-  CHECK(blood == int(6 + 2 * 7) + int(10 + 2 * 8) + 2 * 2);  // spray + fine specks + drips
+  CHECK(blood == int(6 + 2 * 7) + int(20 + 2 * 12) + 2 * 2);  // spray + fine specks + drips
   CHECK(Count(flesh, Kind::Spark) == 0 && Count(flesh, Kind::Dust) == 3);
   for (int i = 0; i < 300; ++i) flesh.Simulate(1.0f / 60.0f);  // 5 s: every drop landed
   CHECK(Count(flesh, Kind::Blood) == 0 && Count(flesh, Kind::Stain) == blood);
-  for (const Particle& q : flesh.p) CHECK(q.z == 0.0f && q.y > 150 && q.y < 260);  // stains on the floor near the feet
+  for (const Particle& q : flesh.p) CHECK(q.z == 0.0f && q.y > 50 && q.y < 350);  // stains on the floor around the feet (specks fly far)
 
   Particles crit;
   e.crit = true;
   crit.Hit(e);
-  CHECK(Count(crit, Kind::Blood) > blood * 2);  // as if severity 5
+  CHECK(Count(crit, Kind::Blood) == int(6 + 5 * 7) + int(20 + 5 * 12) + 5 * 2);  // as if severity 5
 
   Particles bone, hollow, armored, fire;
   e.crit = false;
@@ -187,9 +187,12 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
   CHECK(Near(s.y, -10.0) && s.form == Form::Drop && !s.additive && Near(s.rx, 2.0) && Near(s.stretch, 1.0));
   q.vx = 50;  // flying right and falling (screen vy = vy - vz = 50): drawn out along that
   q.vz = -50;
-  s = ShapeOf(q);
-  CHECK(Near(s.stretch, 1.0 + std::hypot(50.0, 50.0) / 110.0) && Near(s.angle, 3.14159265 / 4, 1e-4));
+  s = ShapeOf(q);  // a big drop (size 2) barely streaks: 0.4 / 2 of the full stretch
+  CHECK(Near(s.stretch, 1.0 + std::hypot(50.0, 50.0) / 40.0 * 0.2) && Near(s.angle, 3.14159265 / 4, 1e-4));
   CHECK(Near(s.rx, 2.0 * s.stretch) && Near(s.rx, s.ry));
+  q.size = 0.4f;  // a fine speck: the full streak
+  CHECK(Near(ShapeOf(q).stretch, 1.0 + std::hypot(50.0, 50.0) / 40.0));
+  q.size = 2;
   q.kind = Kind::Spark;
   CHECK(ShapeOf(q).additive && ShapeOf(q).form == Form::Blob);
   q.kind = Kind::Chip;  // a flake (1.3 times its size), a splinter longer still
@@ -206,9 +209,9 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
 }
 
 TEST_CASE("gore: stains run the way the drop flew, chips tumble and come in shapes") {
-  CHECK(Near(SplatStretch(0), 1.0) && Near(SplatStretch(25), 1.0) && Near(SplatStretch(80), 2.0));
-  CHECK(Near(SplatStretch(1000), 3.2));
-  CHECK(Near(DropStretch(0), 1.0) && Near(DropStretch(1000), 2.5));
+  CHECK(Near(SplatStretch(0), 1.0) && Near(SplatStretch(30), 1.0) && Near(SplatStretch(70), 2.0));
+  CHECK(Near(SplatStretch(1000), 6.0));
+  CHECK(Near(DropStretch(0), 1.0) && Near(DropStretch(1000), 8.0));
   // a fast drop flying right lands as a streak pointing right; a drip falling straight lands round
   Particles ps;
   Particle q;

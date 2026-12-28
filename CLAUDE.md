@@ -613,10 +613,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_drips.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'gore_drips: ok|TEST FAIL' -Close` (Morte bone = none; `PSTF_GoreDrips(0)` = the toggle check). Probe
   `PSTF_GoreDrips([on])` -> bleeding in view, drops, on; log `gore: X (MAT) bleeds at hp/max, drips R/s` per whole drop/s.
-  Looks (`gore_shader.h`, one quad per particle, `Shape::form`; user's rule: realistic like D2R / BG3 / DOS2, never cartoony: dark
-  venous red, no teardrops or glints): drops in flight are short motion streaks (`DropStretch`), each hit also throws a fan of fine fast
-  specks that land as spatter, stains soak in with a noise edge, dark where they pool and see-through at the edge, with specks and a
-  run-off the way the drop flew (`SplatStretch`, angle from its landing velocity), chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
+  Looks (`gore_shader.h`, one quad per particle, `Shape::form`; user's rule: never cartoony; their reference is a dark-fantasy cover
+  splash: near-black red, crisp ink-like, long thin streaks flung one way; no teardrops or glints): fine specks fly as thin streaks and big
+  drops as lumpy blobs (`DropStretch` x 0.4 / size), each hit throws a tight fan of fast specks that land as long flicks with a bead at the
+  end (`SplatStretch`, angle from the landing velocity), slow drops land as lumpy ink blots with specks all round, chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
   viewport y up, so the quad's turn is flipped in Draw. Picture without the game (real shader, Mesa under Xvfb): `tools/gore_preview/`
   (build line in `gore_preview.cpp`; `compare.py floor|page` = the floor and a before / after page).
 - Particle occlusion (`src/engine/occlusion.*`, issue #2 "wrong z-index of bleeding, effects"): the composite

@@ -22,9 +22,9 @@ void main() {
 }
 )";
 
-// Forms: 0 blob = (1 - d^2)^2 (GemRB SoftShape), 1 disc = hard edge with a 30 % soft rim, 2 drop = a streak
-// along its path, thinning and fading behind (no cartoon teardrop), 3 splat = a soaked-in stain with a
-// ragged noise edge, fine spatter (ahead of it when it ran), dark where it pools, see-through at the edge,
+// Forms: 0 blob = (1 - d^2)^2 (GemRB SoftShape), 1 disc = hard edge with a 30 % soft rim, 2 drop = a thin
+// streak along its path like a flick of ink (no cartoon teardrop), 3 splat = a crisp ink-like stain with a
+// lumpy edge, a long tapering flick and a bead ahead of it when the drop hit running, fine specks,
 // 4 shard = a convex chip with 3 to 5 corners (a splinter when stretched) lit on one face with a dark rim.
 // The edges of 2..4 are one pixel wide at any size (fwidth). The occlusion gate (issue #2): u_occ holds,
 // per pixel, the draw slot of the frontmost creature (0 = none, else slot + 1); a pixel hides where a
@@ -51,28 +51,44 @@ float VNoise(vec2 p) {
   return mix(mix(Hash(n), Hash(n + 1.0), f.x), mix(Hash(n + 57.0), Hash(n + 58.0), f.x), f.y);
 }
 float Fbm(vec2 p) { return 0.5 * VNoise(p) + 0.3 * VNoise(p * 2.03 + 17.0) + 0.2 * VNoise(p * 4.11 + 31.0); }
-// a drop in flight: a motion streak, radius 1 at its front (x = st - 1) thinning to 0.55 at its back (x = 1 - st)
-float DropDist(vec2 p, float st) {
+// a drop in flight, radius 1 at its front (x = st - 1) back to x = 1 - st: barely stretched it is a lumpy
+// rounded blob (no teardrop point), drawn out it thins behind into a streak like a flick of ink (to 0.2)
+float DropDist(vec2 p, float st, float seed) {
   float hx = st - 1.0, bx = 1.0 - st;
   float t = clamp((p.x - bx) / max(hx - bx, 1e-3), 0.0, 1.0);
-  return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(0.55, 1.0, t * t);
+  float back = mix(0.85, 0.2, smoothstep(1.4, 3.0, st));
+  float wobble = (VNoise(p * 1.8 + seed * 41.0) - 0.5) * 0.35;
+  return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(back, 1.0, pow(t, 1.5)) + wobble;
 }
-// a stain: body of radius about 1 (st times as long ahead, +x, a narrow run-off tail when st > 1.3),
-// soaked-in ragged edge, fine spatter around it; p spans -(st + 0.8)..st + 0.8; rim = r / edge
+// a stain, crisp like ink: a lumpy body of radius about 1; a drop that hit running (st > 1.3) flicks a long
+// thin tail ahead (+x) ending in a bead, and throws fine specks along it; a slow one specks all round.
+// p spans -(st + 0.8)..st + 0.8; rim = r / edge
 float SplatDist(vec2 p, float st, float seed, out float rim) {
-  vec2 q = vec2(p.x / (p.x > 0.0 ? st : 1.0 + 0.3 * (st - 1.0)), p.y * (1.0 + 0.2 * (st - 1.0)));
-  float r = length(q), s1 = seed * 6.2832;
+  float run = min(st, 1.6);
+  vec2 q = vec2(p.x / (p.x > 0.0 ? run : 1.0), p.y);
+  float r = length(q);
   vec2 dir = q / max(r, 1e-3);
-  float edge = 0.8 + 0.42 * Fbm(dir * 1.6 + vec2(seed * 37.0, seed * 11.0)) + 0.12 * Fbm(q * 3.5 + seed * 23.0);
+  float edge = 0.75 + 0.45 * Fbm(dir * 1.9 + vec2(seed * 37.0, seed * 11.0)) + 0.1 * Fbm(q * 4.0 + seed * 23.0);
   rim = r / edge;
   float d = (r - edge) * 0.8;
-  for (int i = 0; i < 9; ++i) {  // spatter: specks thrown off when it hit, ahead of it when it ran
+  if (st > 1.3) {  // the flick: a tapering streak along +x, bent a little, a bead at its end
+    float len = st + 0.45, bend = (Hash(seed * 61.0) - 0.5) * 0.35;
+    float t = clamp((p.x - 0.4) / (len - 0.4), 0.0, 1.0);
+    vec2 c = vec2(mix(0.4, len, t), bend * t * t);
+    float dd = length(p - c) - mix(0.55, 0.06, pow(t, 0.7));
+    dd = min(dd, length(p - vec2(len + 0.05, bend)) - (0.1 + 0.1 * Hash(seed * 67.0)));
+    if (dd < d) {
+      d = dd;
+      rim = 0.7;
+    }
+  }
+  for (int i = 0; i < 9; ++i) {  // specks
     float fi = float(i);
     float h1 = Hash(seed * 13.0 + fi * 1.7), h2 = Hash(seed * 29.0 + fi * 3.1), h3 = Hash(seed * 47.0 + fi * 5.3);
     if (h3 < 0.35) continue;
-    float ang = st > 1.2 ? (h2 - 0.5) * 1.3 : h2 * 6.2832;
-    vec2 c = vec2(cos(ang), sin(ang)) * (st > 1.2 ? st + 0.05 + 0.6 * h1 : 1.15 + 0.55 * h1);
-    float dd = length(p - c) - (0.03 + 0.1 * (h3 - 0.35));
+    float ang = st > 1.3 ? (h2 - 0.5) * 0.9 : h2 * 6.2832;
+    vec2 c = vec2(cos(ang), sin(ang)) * (st > 1.3 ? 1.0 + (st - 0.4) * h1 : 1.15 + 0.55 * h1);
+    float dd = length(p - c) - (0.03 + 0.09 * (h3 - 0.35));
     if (dd < d) {
       d = dd;
       rim = 0.9;
@@ -116,25 +132,24 @@ void main() {
     float d, inner = 1.0;
     if (u_form == 2) {
       vec2 q = p * st;
-      d = DropDist(q, st);
-      col *= mix(1.05, 0.8, smoothstep(0.0, -0.7, d));
-      inner = mix(0.25, 1.0, clamp((q.x + st - 1.0) / (2.0 * st - 2.0 + 1e-3), 0.0, 1.0));  // the streak fades behind it
+      d = DropDist(q, st, seed);
+      col *= mix(1.0, 0.85, smoothstep(0.0, -0.7, d));
+      inner = mix(0.6, 1.0, clamp((q.x + st - 1.0) / (2.0 * st - 2.0 + 1e-3), 0.0, 1.0));  // a touch fainter behind
     } else if (u_form == 3) {
       float rim;
       vec2 q = p * (st + 0.8);
       d = SplatDist(q, st, seed, rim);
-      // pooled thick in the middle (darker), thin and see-through at the edge, a slightly darker dried line
-      // right at the edge, and the floor's grain showing through as a mottle
-      float thick = 1.0 - smoothstep(0.15, 1.0, rim);
+      // dense like ink: a little darker where it pools, a slightly thinner edge, a faint mottle
+      float thick = 1.0 - smoothstep(0.2, 1.0, rim);
       float mottle = Fbm(q * 2.6 + seed * 50.0);
-      col *= mix(1.1, 0.62, thick) * mix(1.0, 0.78, smoothstep(0.82, 0.98, rim)) * (0.86 + 0.28 * mottle);
-      inner = mix(0.62, 1.0, thick) * (0.85 + 0.15 * mottle);
+      col *= mix(1.05, 0.8, thick) * (0.94 + 0.12 * mottle);
+      inner = mix(0.88, 1.0, thick);
     } else {
       float side;
       d = ShardDist(p, st, seed, side);
       col *= (side > 0.0 ? 1.14 : 0.82) * mix(0.55, 1.0, smoothstep(0.0, 0.22, -d));
     }
-    float w = max(fwidth(d), 1e-4) * (u_form == 4 ? 1.0 : 1.3);  // blood soft by a pixel more than a chip
+    float w = max(fwidth(d), 1e-4);  // a one-pixel edge: crisp like ink
     a = (1.0 - smoothstep(-w, w, d)) * inner;
     if (a <= 0.0) discard;
   }

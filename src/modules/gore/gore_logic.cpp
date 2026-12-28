@@ -122,8 +122,8 @@ float DirectionAngle(int d) {
   return kPi * 0.5f + float(d & 15) * (2.0f * kPi / 16.0f);
 }
 
-float SplatStretch(float floor_speed) { return 1.0f + std::clamp((floor_speed - 25.0f) / 55.0f, 0.0f, 2.2f); }
-float DropStretch(float screen_speed) { return 1.0f + std::clamp(screen_speed / 110.0f, 0.0f, 1.5f); }
+float SplatStretch(float floor_speed) { return 1.0f + std::clamp((floor_speed - 30.0f) / 40.0f, 0.0f, 5.0f); }
+float DropStretch(float screen_speed) { return 1.0f + std::clamp(screen_speed / 40.0f, 0.0f, 7.0f); }
 
 void Particles::Land(Particle& q) {
   if (q.kind == Kind::Blood) {  // splat: a flat stain, a little bigger than the drop, that dries darker
@@ -134,7 +134,7 @@ void Particles::Land(Particle& q) {
     q.kind = Kind::Stain;
     q.size *= rng.Range(1.3f, 2.4f);
     q.r *= 0.8f;
-    q.a = rng.Range(0.6f, 0.85f);
+    q.a = rng.Range(0.82f, 0.95f);  // dense, like ink
   } else if (!q.landed) {  // chips bounce once
     q.landed = true;
     q.z = 0.0f;
@@ -244,9 +244,9 @@ void Particles::Drip(float x, float y, float height, int32_t owner) {
   q.life = 4.0f;  // until it lands
   q.seed = rng.Next();
   q.size = rng.Range(0.55f, 1.0f);
-  q.r = rng.Range(0.3f, 0.4f);
-  q.g = 0.015f;
-  q.b = 0.025f;
+  q.r = rng.Range(0.13f, 0.19f);
+  q.g = 0.004f;
+  q.b = 0.012f;
   q.a = 0.95f;
   p.push_back(q);
 }
@@ -297,26 +297,27 @@ void Particles::Hit(const HitEvent& e) {
   };
 
   if (Bleeds(mat)) {
-    // Dark venous red, never cartoon red: a directional spray of drops, a fan of fine fast specks that
-    // land as spatter, a few drips straight down and a quick dark mist.
+    // Almost black red, like the splash on a dark-fantasy cover, never cartoon red: a directional spray of
+    // drops, a tight fan of fine fast specks that fly as thin streaks and land as long flicks, a few drips
+    // straight down and a quick dark mist.
     auto blood_colour = [&](Particle& q) {
-      q.r = rng.Range(0.3f, 0.42f);
-      q.g = rng.Range(0.01f, 0.035f);
-      q.b = rng.Range(0.02f, 0.035f);
+      q.r = rng.Range(0.12f, 0.2f);
+      q.g = rng.Range(0.0f, 0.01f);
+      q.b = rng.Range(0.005f, 0.015f);
       q.a = 0.95f;
     };
     const int n = int(6.0f + sev * 7.0f);
     for (int i = 0; i < n && Room(); ++i) {
       const bool flung = rng.Next() < 0.25f;  // most drops land close together, a few fly further
-      Particle q = flung ? spawn(Kind::Blood, 0.7f, 50.0f, 90.0f + sev * 15.0f, 20.0f, 110.0f)
+      Particle q = flung ? spawn(Kind::Blood, 0.5f, 70.0f, 150.0f + sev * 15.0f, 20.0f, 110.0f)
                          : spawn(Kind::Blood, 0.9f, 8.0f, 40.0f + sev * 6.0f, -20.0f, 60.0f);
       q.size = (flung ? rng.Range(0.5f, 0.9f) : rng.Range(0.8f, 1.6f) + (gore ? 0.5f : 0.0f)) + big;
       blood_colour(q);
       p.push_back(q);
     }
-    for (int i = 0; i < int(10.0f + sev * 8.0f) && Room(); ++i) {
-      Particle q = spawn(Kind::Blood, 0.45f, 70.0f, 150.0f + sev * 20.0f, 10.0f, 90.0f);
-      q.size = rng.Range(0.2f, 0.42f) + big * 0.3f;
+    for (int i = 0; i < int(20.0f + sev * 12.0f) && Room(); ++i) {
+      Particle q = spawn(Kind::Blood, 0.35f, 150.0f, 320.0f + sev * 25.0f, 20.0f, 100.0f);
+      q.size = rng.Range(0.25f, 0.55f) + big * 0.3f;
       blood_colour(q);
       p.push_back(q);
     }
@@ -330,9 +331,9 @@ void Particles::Hit(const HitEvent& e) {
       Particle q = spawn(Kind::Dust, 1.2f, 10.0f, 35.0f, -5.0f, 10.0f);
       q.life = rng.Range(0.25f, 0.45f) * (crit ? 1.6f : 1.0f);
       q.size = rng.Range(2.5f, 4.0f) + sev * 0.4f;
-      q.r = 0.32f;
-      q.g = 0.02f;
-      q.b = 0.03f;
+      q.r = 0.15f;
+      q.g = 0.005f;
+      q.b = 0.012f;
       q.a = 0.3f;
       p.push_back(q);
     }
@@ -463,7 +464,9 @@ Shape ShapeOf(const Particle& q) {
     return s;
   }
   if (q.kind == Kind::Blood) {  // a drop drawn out along its path on screen (z lifts it: screen vy = vy - vz)
-    s.stretch = DropStretch(std::hypot(q.vx, q.vy - q.vz));
+    // fine specks fly as thin streaks; a big drop stays a drop (up to 0.4 px of size streaks fully)
+    const float fine = std::clamp(0.4f / std::max(q.size, 0.01f), 0.15f, 1.0f);
+    s.stretch = 1.0f + (DropStretch(std::hypot(q.vx, q.vy - q.vz)) - 1.0f) * fine;
     s.angle = std::atan2(q.vy - q.vz, q.vx);
     s.rx = s.ry = q.size * s.stretch;
     s.a = q.a;
