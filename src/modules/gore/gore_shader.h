@@ -22,9 +22,9 @@ void main() {
 }
 )";
 
-// Forms: 0 blob = (1 - d^2)^2 (GemRB SoftShape), 1 disc = hard edge with a 30 % soft rim, 2 drop = a round
-// head with a thin fading tail drawn out behind it (wet: darker inside, a small glint), 3 splat = a stain with a ragged
-// edge, a crown of spikes, a streak and satellite drops the way the drop ran and a darker drying rim,
+// Forms: 0 blob = (1 - d^2)^2 (GemRB SoftShape), 1 disc = hard edge with a 30 % soft rim, 2 drop = a streak
+// along its path, thinning and fading behind (no cartoon teardrop), 3 splat = a soaked-in stain with a
+// ragged noise edge, fine spatter (ahead of it when it ran), dark where it pools, see-through at the edge,
 // 4 shard = a convex chip with 3 to 5 corners (a splinter when stretched) lit on one face with a dark rim.
 // The edges of 2..4 are one pixel wide at any size (fwidth). The occlusion gate (issue #2): u_occ holds,
 // per pixel, the draw slot of the frontmost creature (0 = none, else slot + 1); a pixel hides where a
@@ -43,33 +43,39 @@ vec2 Turn(vec2 p, float a) {
   float c = cos(a), s = sin(a);
   return vec2(c * p.x + s * p.y, c * p.y - s * p.x);
 }
-// a drop: head of radius 0.85 at x = st - 1, a thin tail narrowing back to x = -st (p spans -st..st)
-float DropDist(vec2 p, float st) {
-  float hx = st - 1.0;
-  float d = length(p - vec2(hx, 0.0)) - 0.85;
-  if (st > 1.01 && p.x < hx && p.x > -st) d = min(d, abs(p.y) - 0.85 * pow((p.x + st) / (hx + st), 2.2));
-  return d;
+// value noise and 3 octaves of it (0..1), for ragged soaked-in edges and the mottling inside a stain
+float VNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n = i.x + i.y * 57.0;
+  return mix(mix(Hash(n), Hash(n + 1.0), f.x), mix(Hash(n + 57.0), Hash(n + 58.0), f.x), f.y);
 }
-// a stain: body of radius 1 (st times as long ahead, +x), p spans -(st + 0.8)..st + 0.8; rim = r / edge
+float Fbm(vec2 p) { return 0.5 * VNoise(p) + 0.3 * VNoise(p * 2.03 + 17.0) + 0.2 * VNoise(p * 4.11 + 31.0); }
+// a drop in flight: a motion streak, radius 1 at its front (x = st - 1) thinning to 0.55 at its back (x = 1 - st)
+float DropDist(vec2 p, float st) {
+  float hx = st - 1.0, bx = 1.0 - st;
+  float t = clamp((p.x - bx) / max(hx - bx, 1e-3), 0.0, 1.0);
+  return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(0.55, 1.0, t * t);
+}
+// a stain: body of radius about 1 (st times as long ahead, +x, a narrow run-off tail when st > 1.3),
+// soaked-in ragged edge, fine spatter around it; p spans -(st + 0.8)..st + 0.8; rim = r / edge
 float SplatDist(vec2 p, float st, float seed, out float rim) {
   vec2 q = vec2(p.x / (p.x > 0.0 ? st : 1.0 + 0.3 * (st - 1.0)), p.y * (1.0 + 0.2 * (st - 1.0)));
-  float r = length(q), ang = atan(q.y, q.x), s1 = seed * 6.2832;
-  float edge = 1.0 + 0.09 * sin(3.0 * ang + s1) + 0.06 * sin(5.0 * ang + 2.3 * s1) + 0.035 * sin(11.0 * ang + 4.1 * s1);
-  float spikes = floor(7.0 + Hash(seed * 91.0) * 5.0);
-  float ahead = mix(1.0, smoothstep(-0.3, 1.0, cos(ang)), clamp(st - 1.0, 0.0, 1.0));
-  edge += pow(max(0.0, cos(spikes * ang + s1 * 3.0)), 16.0) * (0.2 + 0.15 * (st - 1.0)) * ahead;
+  float r = length(q), s1 = seed * 6.2832;
+  vec2 dir = q / max(r, 1e-3);
+  float edge = 0.8 + 0.42 * Fbm(dir * 1.6 + vec2(seed * 37.0, seed * 11.0)) + 0.12 * Fbm(q * 3.5 + seed * 23.0);
   rim = r / edge;
   float d = (r - edge) * 0.8;
-  for (int i = 0; i < 6; ++i) {
+  for (int i = 0; i < 9; ++i) {  // spatter: specks thrown off when it hit, ahead of it when it ran
     float fi = float(i);
     float h1 = Hash(seed * 13.0 + fi * 1.7), h2 = Hash(seed * 29.0 + fi * 3.1), h3 = Hash(seed * 47.0 + fi * 5.3);
-    if (h3 < 0.3) continue;  // some splats throw fewer
-    vec2 c = st > 1.2 ? vec2(st + 0.1 + 0.5 * h1, (h2 - 0.5) * 1.1)
-                      : vec2(cos(h2 * 6.2832), sin(h2 * 6.2832)) * (1.25 + 0.4 * h1);
-    float dd = length(p - c) - (0.04 + 0.13 * (h3 - 0.3));
+    if (h3 < 0.35) continue;
+    float ang = st > 1.2 ? (h2 - 0.5) * 1.3 : h2 * 6.2832;
+    vec2 c = vec2(cos(ang), sin(ang)) * (st > 1.2 ? st + 0.05 + 0.6 * h1 : 1.15 + 0.55 * h1);
+    float dd = length(p - c) - (0.03 + 0.1 * (h3 - 0.35));
     if (dd < d) {
       d = dd;
-      rim = 1.0;
+      rim = 0.9;
     }
   }
   return d;
@@ -111,23 +117,24 @@ void main() {
     if (u_form == 2) {
       vec2 q = p * st;
       d = DropDist(q, st);
-      col *= mix(1.0, 0.72, smoothstep(0.0, -0.6, d));
-      float glint = 1.0 - smoothstep(0.0, 0.3, length(q - vec2(st - 1.25, -0.3)));
-      col = mix(col, min(col * 2.4 + 0.06, vec3(1.0)), glint * 0.35);
-      inner = mix(0.4, 1.0, clamp((q.x + st) / (2.0 * st - 1.0), 0.0, 1.0));  // the tail is a thin wet trace
+      col *= mix(1.05, 0.8, smoothstep(0.0, -0.7, d));
+      inner = mix(0.25, 1.0, clamp((q.x + st - 1.0) / (2.0 * st - 2.0 + 1e-3), 0.0, 1.0));  // the streak fades behind it
     } else if (u_form == 3) {
       float rim;
       vec2 q = p * (st + 0.8);
       d = SplatDist(q, st, seed, rim);
-      float ring = smoothstep(0.6, 1.0, rim);
-      col *= mix(0.95, 0.62, ring) * (0.93 + 0.07 * sin(q.x * 4.7 + seed * 20.0) * sin(q.y * 5.3 - seed * 13.0));
-      inner = mix(0.84, 1.0, ring);
+      // pooled thick in the middle (darker), thin and see-through at the edge, a slightly darker dried line
+      // right at the edge, and the floor's grain showing through as a mottle
+      float thick = 1.0 - smoothstep(0.15, 1.0, rim);
+      float mottle = Fbm(q * 2.6 + seed * 50.0);
+      col *= mix(1.1, 0.62, thick) * mix(1.0, 0.78, smoothstep(0.82, 0.98, rim)) * (0.86 + 0.28 * mottle);
+      inner = mix(0.62, 1.0, thick) * (0.85 + 0.15 * mottle);
     } else {
       float side;
       d = ShardDist(p, st, seed, side);
       col *= (side > 0.0 ? 1.14 : 0.82) * mix(0.55, 1.0, smoothstep(0.0, 0.22, -d));
     }
-    float w = max(fwidth(d), 1e-4);
+    float w = max(fwidth(d), 1e-4) * (u_form == 4 ? 1.0 : 1.3);  // blood soft by a pixel more than a chip
     a = (1.0 - smoothstep(-w, w, d)) * inner;
     if (a <= 0.0) discard;
   }

@@ -138,7 +138,7 @@ struct Shape {
 // The stretch of a stain from the drop's speed along the floor when it hit (area px / s): round below 25,
 // a streak up to 3.2 times as long.
 float SplatStretch(float floor_speed);
-// The stretch of a drop in flight from its speed on screen (px / s): 1 at rest, up to 3.
+// The stretch of a drop in flight from its speed on screen (px / s): 1 at rest, up to 2.5 (a short motion streak).
 float DropStretch(float screen_speed);
 Shape ShapeOf(const Particle& q);
 

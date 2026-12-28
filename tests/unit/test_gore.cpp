@@ -122,7 +122,7 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   Particles flesh;
   flesh.Hit(e);
   const int blood = Count(flesh, Kind::Blood);
-  CHECK(blood == int(6 + 2 * 7) + 2 * 2);  // spray + drips
+  CHECK(blood == int(6 + 2 * 7) + int(10 + 2 * 8) + 2 * 2);  // spray + fine specks + drips
   CHECK(Count(flesh, Kind::Spark) == 0 && Count(flesh, Kind::Dust) == 3);
   for (int i = 0; i < 300; ++i) flesh.Simulate(1.0f / 60.0f);  // 5 s: every drop landed
   CHECK(Count(flesh, Kind::Blood) == 0 && Count(flesh, Kind::Stain) == blood);
@@ -185,10 +185,10 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
   q.life = 4;
   s = ShapeOf(q);  // a drop at rest: round, its old size
   CHECK(Near(s.y, -10.0) && s.form == Form::Drop && !s.additive && Near(s.rx, 2.0) && Near(s.stretch, 1.0));
-  q.vx = 140;  // flying right and falling (screen vy = vy - vz = 140): drawn out along that, twice as long
-  q.vz = -140;
+  q.vx = 50;  // flying right and falling (screen vy = vy - vz = 50): drawn out along that
+  q.vz = -50;
   s = ShapeOf(q);
-  CHECK(Near(s.stretch, 1.0 + std::hypot(140.0, 140.0) / 140.0) && Near(s.angle, 3.14159265 / 4, 1e-4));
+  CHECK(Near(s.stretch, 1.0 + std::hypot(50.0, 50.0) / 110.0) && Near(s.angle, 3.14159265 / 4, 1e-4));
   CHECK(Near(s.rx, 2.0 * s.stretch) && Near(s.rx, s.ry));
   q.kind = Kind::Spark;
   CHECK(ShapeOf(q).additive && ShapeOf(q).form == Form::Blob);
@@ -208,7 +208,7 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
 TEST_CASE("gore: stains run the way the drop flew, chips tumble and come in shapes") {
   CHECK(Near(SplatStretch(0), 1.0) && Near(SplatStretch(25), 1.0) && Near(SplatStretch(80), 2.0));
   CHECK(Near(SplatStretch(1000), 3.2));
-  CHECK(Near(DropStretch(0), 1.0) && Near(DropStretch(1000), 3.0));
+  CHECK(Near(DropStretch(0), 1.0) && Near(DropStretch(1000), 2.5));
   // a fast drop flying right lands as a streak pointing right; a drip falling straight lands round
   Particles ps;
   Particle q;

@@ -123,7 +123,7 @@ float DirectionAngle(int d) {
 }
 
 float SplatStretch(float floor_speed) { return 1.0f + std::clamp((floor_speed - 25.0f) / 55.0f, 0.0f, 2.2f); }
-float DropStretch(float screen_speed) { return 1.0f + std::clamp(screen_speed / 140.0f, 0.0f, 2.0f); }
+float DropStretch(float screen_speed) { return 1.0f + std::clamp(screen_speed / 110.0f, 0.0f, 1.5f); }
 
 void Particles::Land(Particle& q) {
   if (q.kind == Kind::Blood) {  // splat: a flat stain, a little bigger than the drop, that dries darker
@@ -244,8 +244,9 @@ void Particles::Drip(float x, float y, float height, int32_t owner) {
   q.life = 4.0f;  // until it lands
   q.seed = rng.Next();
   q.size = rng.Range(0.55f, 1.0f);
-  q.r = rng.Range(0.38f, 0.52f);
-  q.g = q.b = 0.02f;
+  q.r = rng.Range(0.3f, 0.4f);
+  q.g = 0.015f;
+  q.b = 0.025f;
   q.a = 0.95f;
   p.push_back(q);
 }
@@ -296,34 +297,43 @@ void Particles::Hit(const HitEvent& e) {
   };
 
   if (Bleeds(mat)) {
-    // a directional spray, a few drips straight down, a quick red mist
+    // Dark venous red, never cartoon red: a directional spray of drops, a fan of fine fast specks that
+    // land as spatter, a few drips straight down and a quick dark mist.
+    auto blood_colour = [&](Particle& q) {
+      q.r = rng.Range(0.3f, 0.42f);
+      q.g = rng.Range(0.01f, 0.035f);
+      q.b = rng.Range(0.02f, 0.035f);
+      q.a = 0.95f;
+    };
     const int n = int(6.0f + sev * 7.0f);
     for (int i = 0; i < n && Room(); ++i) {
       const bool flung = rng.Next() < 0.25f;  // most drops land close together, a few fly further
       Particle q = flung ? spawn(Kind::Blood, 0.7f, 50.0f, 90.0f + sev * 15.0f, 20.0f, 110.0f)
                          : spawn(Kind::Blood, 0.9f, 8.0f, 40.0f + sev * 6.0f, -20.0f, 60.0f);
       q.size = (flung ? rng.Range(0.5f, 0.9f) : rng.Range(0.8f, 1.6f) + (gore ? 0.5f : 0.0f)) + big;
-      q.r = rng.Range(0.42f, 0.6f);
-      q.g = rng.Range(0.0f, 0.04f);
-      q.b = rng.Range(0.01f, 0.04f);
-      q.a = 0.95f;
+      blood_colour(q);
+      p.push_back(q);
+    }
+    for (int i = 0; i < int(10.0f + sev * 8.0f) && Room(); ++i) {
+      Particle q = spawn(Kind::Blood, 0.45f, 70.0f, 150.0f + sev * 20.0f, 10.0f, 90.0f);
+      q.size = rng.Range(0.2f, 0.42f) + big * 0.3f;
+      blood_colour(q);
       p.push_back(q);
     }
     for (int i = 0; i < int(sev * 2.0f) && Room(); ++i) {
       Particle q = spawn(Kind::Blood, 3.2f, 0.0f, 18.0f, -10.0f, 15.0f);
       q.size = rng.Range(0.8f, 1.5f);
-      q.r = rng.Range(0.4f, 0.55f);
-      q.g = q.b = 0.02f;
-      q.a = 0.95f;
+      blood_colour(q);
       p.push_back(q);
     }
     for (int i = 0; i < (crit ? 7 : 3) && Room(); ++i) {
       Particle q = spawn(Kind::Dust, 1.2f, 10.0f, 35.0f, -5.0f, 10.0f);
       q.life = rng.Range(0.25f, 0.45f) * (crit ? 1.6f : 1.0f);
       q.size = rng.Range(2.5f, 4.0f) + sev * 0.4f;
-      q.r = 0.5f;
-      q.g = q.b = 0.03f;
-      q.a = 0.4f;
+      q.r = 0.32f;
+      q.g = 0.02f;
+      q.b = 0.03f;
+      q.a = 0.3f;
       p.push_back(q);
     }
   }
