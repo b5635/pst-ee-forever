@@ -8,6 +8,8 @@
 #include "mini_test.h"
 #include "modules/chargen/chargen_body.h"
 #include "modules/gore/gore_logic.h"
+#include "modules/gore/gore_shader.h"
+#include <vector>
 
 using namespace pstf::gore;
 
@@ -166,21 +168,88 @@ TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {
   q.a = 0.8f;
   q.life = 30;
   q.age = 0;
-  Shape s = ShapeOf(q);
-  CHECK(s.disc && Near(s.rx, 3.0) && Near(s.ry, 1.5) && Near(s.a, 0.8) && Near(s.r, 0.5));
+  Shape s = ShapeOf(q);  // a round splat: the body 3 px across, its quad 1.8 times that for spikes and satellites
+  CHECK(s.form == Form::Splat && Near(s.rx, 3.0 * 1.8) && Near(s.ry, 2.7) && Near(s.a, 0.8) && Near(s.r, 0.5));
   q.age = 6;  // spread 1.25, dried 35 %
   s = ShapeOf(q);
-  CHECK(Near(s.rx, 3.75) && Near(s.r, 0.325));
+  CHECK(Near(s.rx, 3.75 * 1.8) && Near(s.r, 0.325));
   q.age = 29.25f;  // last quarter: fading
   CHECK(Near(ShapeOf(q).a, 0.8 * (1 - 0.975) / 0.25, 1e-3));  // 0.08
+  q.stretch = 2.5f;  // a streak: the quad grows with it
+  q.age = 0;
+  CHECK(Near(ShapeOf(q).rx, 3.0 * 3.3) && Near(ShapeOf(q).stretch, 2.5));
   q.kind = Kind::Blood;
+  q.stretch = 1;
   q.z = 30;
   q.age = 0;
   q.life = 4;
+  s = ShapeOf(q);  // a drop at rest: round, its old size
+  CHECK(Near(s.y, -10.0) && s.form == Form::Drop && !s.additive && Near(s.rx, 2.0) && Near(s.stretch, 1.0));
+  q.vx = 140;  // flying right and falling (screen vy = vy - vz = 140): drawn out along that, twice as long
+  q.vz = -140;
   s = ShapeOf(q);
-  CHECK(Near(s.y, -10.0) && s.disc && !s.additive);
+  CHECK(Near(s.stretch, 1.0 + std::hypot(140.0, 140.0) / 140.0) && Near(s.angle, 3.14159265 / 4, 1e-4));
+  CHECK(Near(s.rx, 2.0 * s.stretch) && Near(s.rx, s.ry));
   q.kind = Kind::Spark;
-  CHECK(ShapeOf(q).additive && !ShapeOf(q).disc);
+  CHECK(ShapeOf(q).additive && ShapeOf(q).form == Form::Blob);
+  q.kind = Kind::Chip;  // a flake (1.3 times its size), a splinter longer still
+  q.angle = 0.7f;
+  q.stretch = 1;
+  CHECK(ShapeOf(q).form == Form::Shard && Near(ShapeOf(q).rx, 2.6) && Near(ShapeOf(q).angle, 0.7));
+  q.stretch = 4;
+  CHECK(Near(ShapeOf(q).rx, 2.6 * 2.0) && Near(ShapeOf(q).stretch, 4.0));
+  q.kind = Kind::Debris;  // lying flat
+  CHECK(ShapeOf(q).form == Form::Shard && Near(ShapeOf(q).ry, ShapeOf(q).rx * 0.6));
+  CHECK(HardEdge(Form::Shard) && !HardEdge(Form::Blob));
+  // the shader's packed (z, w): stretch in sixteenths, the seed in the fraction
+  CHECK(Near(ShapeParam(2.5f, 0.25f), 40.25) && Near(ShapeParam(1.0f, 1.0f), 16.999, 1e-4));
+}
+
+TEST_CASE("gore: stains run the way the drop flew, chips tumble and come in shapes") {
+  CHECK(Near(SplatStretch(0), 1.0) && Near(SplatStretch(25), 1.0) && Near(SplatStretch(80), 2.0));
+  CHECK(Near(SplatStretch(1000), 3.2));
+  CHECK(Near(DropStretch(0), 1.0) && Near(DropStretch(1000), 3.0));
+  // a fast drop flying right lands as a streak pointing right; a drip falling straight lands round
+  Particles ps;
+  Particle q;
+  q.kind = Kind::Blood;
+  q.z = 1;
+  q.vx = 120;
+  q.vz = -100;
+  q.life = 4;
+  q.size = 1;
+  ps.p.push_back(q);
+  q.vx = 0;
+  q.vy = 0;
+  ps.p.push_back(q);
+  ps.Simulate(0.05f);
+  CHECK(ps.p.size() == 2);
+  if (ps.p.size() == 2) {
+    CHECK(ps.p[0].kind == Kind::Stain && ps.p[1].kind == Kind::Stain);
+    CHECK(ps.p[0].stretch > 2.0f && std::fabs(ps.p[0].angle) < 1e-3f);
+    CHECK(Near(ps.p[1].stretch, 1.0));
+  }
+  // bone chips: every one turns while it flies, a third or so are splinters, the rest flakes
+  HitEvent e;
+  e.mat = Material::Bone;
+  e.severity = 3;
+  Particles bone;
+  int splinters = 0, chips = 0;
+  for (int i = 0; i < 20; ++i) bone.Hit(e);
+  std::vector<float> before;
+  for (const Particle& c : bone.p)
+    if (c.kind == Kind::Chip) {
+      ++chips;
+      splinters += c.stretch > 1.5f;
+      CHECK(c.spin != 0.0f && c.seed >= 0.0f && c.seed < 1.0f);
+      before.push_back(c.angle);
+    }
+  CHECK(chips == 20 * 11 && splinters > chips / 5 && splinters < chips / 2);
+  bone.Simulate(0.01f);
+  size_t k = 0, turned = 0;
+  for (const Particle& c : bone.p)
+    if (c.kind == Kind::Chip) turned += std::fabs(c.angle - before[k++]) > 1e-5f;
+  CHECK(turned == k);
 }
 
 TEST_CASE("gore: drips start at 75 % HP and quicken toward death") {

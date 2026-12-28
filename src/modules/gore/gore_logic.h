@@ -67,6 +67,10 @@ struct Particle {
   float r = 0, g = 0, b = 0, a = 0;
   Kind kind = Kind::Blood;
   bool landed = false;
+  // Its look: `seed` (0..1) picks the outline of a stain or chip; `angle` (radians, screen: 0 = right) is a
+  // chip's turn (it tumbles at `spin` rad/s while it flies) or the way a stain ran when the drop hit;
+  // `stretch` (>= 1) is how long a stain ran (a fast drop leaves a streak) or how thin a chip is (> 1.5 = a splinter).
+  float angle = 0, spin = 0, seed = 0, stretch = 1;
   int32_t owner = -1;  // the sprite the hit or the bleed came from: its occlusion anchors the pixels
                        // (engine::CreatureDrawSlot); -1 = unknown, drawn ungated
 };
@@ -115,12 +119,27 @@ class Particles {
   void TrimDecals();
 };
 
+// How the shader draws a quad (gore_shader.h u_form): a soft blob (dust, smoke, sparks), a hard disc, a
+// drop in flight drawn out along its path, a splat on the floor (ragged edge, crown spikes, a streak and
+// satellite drops the way it ran, a darker drying rim) or a shard (an angular chip: a triangle, a 4- or
+// 5-sided flake or a thin splinter, lit on one face).
+enum class Form : uint8_t { Blob, Disc, Drop, Splat, Shard };
+inline bool HardEdge(Form f) { return f != Form::Blob; }
+
 // Draw parameters of a particle at its age (GemRB DrawParticles / DrawGroundDecals): screen centre offset
-// above the ground point, radii (px), colour and alpha; disc = hard edge, else soft blob.
+// above the ground point, half extents of its quad (px), colour and alpha, and its form with the turn
+// (radians), stretch and outline seed the shader needs.
 struct Shape {
   float x, y, rx, ry, r, g, b, a;
-  bool disc, additive;
+  Form form;
+  bool additive;
+  float angle = 0, stretch = 1, seed = 0;
 };
+// The stretch of a stain from the drop's speed along the floor when it hit (area px / s): round below 25,
+// a streak up to 3.2 times as long.
+float SplatStretch(float floor_speed);
+// The stretch of a drop in flight from its speed on screen (px / s): 1 at rest, up to 3.
+float DropStretch(float screen_speed);
 Shape ShapeOf(const Particle& q);
 
 // --- Drips: a hurt creature bleeds onto the floor, faster as it nears death (bleeding materials only) ---
