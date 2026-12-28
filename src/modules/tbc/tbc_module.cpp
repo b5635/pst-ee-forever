@@ -4365,7 +4365,8 @@ void FillHover(HoverView* v) {
     // BG3: "80%" next to the attack cursor while no spell/item is being aimed: on a party member's own turn in a fight,
     // for the selected party member in real time ([tbc] realtime_hit_chance)
     const bool who_ok = g.running ? PartyTurn() && OrdersOk() : g.rt_hit_chance;
-    v->aim = who_ok && engine::GameCursorState() == 0 && engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
+    v->aim = who_ok && HitChanceCursor(engine::GameCursorState(), engine::GameCursorMode()) &&
+             engine::WorldToUi(wx, wy, &v->cur_x, &v->cur_y);
     if (v->aim) v->px_w = GameClientWidth();
     static int32_t logged = -1, logged_me = -1;
     if (v->aim && (logged != id || logged_me != me)) {

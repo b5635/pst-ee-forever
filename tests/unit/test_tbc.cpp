@@ -1021,6 +1021,14 @@ TEST_CASE("tbc hover: hit chance from THAC0 and AC, 5..95 %") {
   CHECK(HitChanceNatural(0) == 0);
 }
 
+TEST_CASE("tbc hover: the hit chance stays with the attack cursor a weapon switch leaves") {
+  CHECK(HitChanceCursor(0, 0));                    // the normal cursor
+  CHECK(HitChanceCursor(1, kCursorModeAttack));    // a weapon of the action bar clicked: target mode, attack cursor
+  CHECK(!HitChanceCursor(1, 20));                  // a spell's target cursor
+  CHECK(!HitChanceCursor(1, 18));                  // talk
+  CHECK(!HitChanceCursor(1, 24));                  // pick a lock / pocket
+}
+
 TEST_CASE("tbc hover: the card shows always, in fights only, or never ([tbc] hover_card)") {
   CHECK(HoverCardShows(kCardAlways, false));
   CHECK(HoverCardShows(kCardAlways, true));
