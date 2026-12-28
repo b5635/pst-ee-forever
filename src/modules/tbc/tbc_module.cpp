@@ -4874,6 +4874,12 @@ void TestTick() {
   }
 }
 
+// The duration audit's vanilla mode (-AllOff) drives a Lua test driver with combat off, where the combat
+// OnTick that usually calls TestTick is not installed: give PSTF_TEST_TICK its own tick handler so the
+// driver still gets a callback on every iteration that advances the world (TestTick checks that). Only the
+// env var turns it on, which no player game sets, so an all-off game still behaves exactly like vanilla.
+void TestTickCombatOff(uint64_t) { TestTick(); }
+
 // Per world tick for a creature that acts: its lost turn, its projectiles, the spell it is casting.
 void WatchCast(uint32_t dt, uint32_t now) {
   CheckLostTurn(dt);
@@ -7378,8 +7384,10 @@ int __cdecl LuaIconSize(engine::LuaState* L) {
   return 2;
 }
 
-// PSTF_Status(id) -> number of status icons; logs "BAM name rounds buff|debuff frame-rects;..." and the raw
-// timed parent effects (type res flags left).
+// PSTF_Status(id) -> number of status icons, the icon string, and the raw timed parent effects
+// ("type:parent:flags:left ... attached:left ..."; type 1 spell, 2 item). The raw list is what tells a driver which
+// effects are its own spell's (parent resref); added 2026-12 for the duration audit driver (runbook section 2).
+// Logs "BAM name rounds buff|debuff frame-rects;..." and the raw list.
 int __cdecl LuaStatus(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   std::string raw;
@@ -7395,7 +7403,8 @@ int __cdecl LuaStatus(engine::LuaState* L) {
     Log("lua: PSTF_Status(%X) -> %zu: %s | effects %s", static_cast<unsigned>(id), icons.size(), out.c_str(), raw.c_str());
   engine::LuaPushNumber(L, static_cast<double>(icons.size()));
   engine::LuaPushString(L, out.c_str());  // "RES BAM strref rN buff|debuff frameK;" per icon
-  return 2;
+  engine::LuaPushString(L, raw.c_str());  // "type:parent:flags:left ... attached:left ..." (additive 3rd value)
+  return 3;
 }
 
 // PSTF_Conditions(id) -> "Paralyzed BAM strref rN;..." as the hover card shows them (conditions first, then the spells and
@@ -7584,6 +7593,13 @@ bool RemoteParalyzed(int32_t id) {
 bool InstallTbc(const IniMap& ini) {
   if (!IniBool(ini, "tbc.enabled", false)) {
     Log("tbc: turn-based combat disabled in ini");
+    // PSTF_TEST_TICK is test infrastructure, not a combat feature: the duration audit's vanilla mode
+    // (-AllOff) still drives a Lua test driver, so keep the per-tick callback alive with combat off.
+    if (const std::string v = plat::EnvVar("PSTF_TEST_TICK"); !v.empty() && v[0] == '1') {
+      g.test_tick = true;
+      if (!AddTickHandler(&TestTickCombatOff, "tbc test tick (combat off)"))
+        Log("tbc: combat off and no tick handler: a PSTF_TEST_TICK driver gets no tick");
+    }
     return false;
   }
   g.radii.start = IniInt(ini, "tbc.start_radius", g.radii.start);

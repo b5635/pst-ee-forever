@@ -1,0 +1,225 @@
+-- SPDX-License-Identifier: GPL-2.0-or-later
+-- Duration audit driver, turn-based (docs/DURATION_AUDIT_RUNBOOK.md section 2): follows one spell's effect on its
+-- owner turn by turn and notes the runbook's lines; tools\duration_follow.ps1 -Mode tb writes them to
+-- build\duration\<RES>.<owner>.tb.txt. Prefix (the tool writes it):
+--   pstfDuration = {res = 'SPWI101', caster = 'Grace', cast = 'SpellNoDec(Myself,1101)', owner = 'self',
+--                   turns = 8, level = 14, stats = {9, 10}, saves = 'fail', pre = '', foePre = '',
+--                   foeAttacks = '', casterAttacks = false, during = true, foeHp = 0, ownerHp = 0, kill = ''}
+-- Lines (PSTF_Note 'duration: ...'; the tool strips the prefix):
+--   STEP cast-turn on=<0|1> icon=<rN|none> state=<hex> hp=<n> stats=[<v,..>]   the owner at the end of the cast turn
+--   STEP other-turn <name> on=.. icon=.. hp=..                                 the owner during another creature's turn
+--   STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<n> acted=<0|1> lost=<0|1> stats=[..]
+--   END own-turn <K> | END cast-turn | END other-turn <name>                   the first sample where it is gone
+--   DONE | (TEST FAIL: duration: <why> -> the tool writes ERROR <why>)
+-- owner = self | foe | hit | a party member's name. 'foe' = the Hive thug PSTF_MakeEnemy rigs (it always fails its
+-- saves unless saves = 'pass'). K counts the owner's own turns in the plan's numbering: for owner = self the cast
+-- turn is turn 1, the next is 2; for anyone else the owner's first turn is 1. The run follows own turns up to
+-- `turns`, then DONE (no END: the effect is still on -- the runbook's "long" rows).
+-- END (any step) fires only at the first sample where the effect is GONE, i.e. after it has been seen on at least
+-- once (landed). on=0 before it has landed -- a round-clocked onset can put a timing-0 buff on a later turn than
+-- the cast -- is not "gone": the run goes on (2026-12-28, Blessing SPPR101 lands at the owner's 3rd turn).
+-- on = a parent effect of <res> counting down (PSTF_Status raw list), an icon for <res>, or an attached object.
+-- hits = HP lost across this turn start (the round clock's 75-tick step, measured tick by tick); acted = the owner
+-- used its action or moved during the turn; lost = the module's own turn-lost check (2 ticks in, round_rules.h
+-- LosesTurn: sleeping 0x1, stunned 0x8, helpless 0x20, frozen 0x40, stone 0x80; dead 0x800 is not a turn).
+-- The own-turn STEP is noted when that turn ends (so acted/lost cover the whole turn); its on/icon/state/hp/hits
+-- are from the turn start, after the round clock stepped (pstfTestTick runs after the shift).
+-- FX lines need PSTF_FxLog (plan P1, not built yet): the visual columns are NO DATA until it exists.
+-- `during` is accepted for the runbook's commands but changes nothing here: the owner is sampled at every other
+-- creature's turn start anyway (one STEP other-turn per such turn).
+local F = pstfDuration or {}
+local frames, cur, turnStart = 0, -1, 0
+local caster, owner, foe = nil, nil, 0x180018
+local castFrame, issued, castTurnOver, ended = nil, false, false, false
+local landed = false  -- the effect has been seen on at least one sample: END fires only once it has been on and is gone
+local ownK, pending = (F.owner == 'self' and 1 or 0), nil
+local snap0, fx0 = {}, {}
+local prevHp = -1
+
+local function note(m) PSTF_Note('duration: ' .. m) end
+local function fail(m) PSTF_Note('TEST FAIL: duration: ' .. m) pstfTestTick = nil end
+local function hp(id) local _, _, h = PSTF_SpritePos(id, 1) return h or -1 end
+local function pos(id) local x, y = PSTF_SpritePos(id, 1) return x or 0, y or 0 end
+local function hasBit(s, k) return math.floor(s / (2 ^ k)) % 2 == 1 end
+local function losesTurn(s)
+  s = s or -1
+  return s >= 0 and not hasBit(s, 11) and (hasBit(s, 0) or hasBit(s, 3) or hasBit(s, 5) or hasBit(s, 6) or hasBit(s, 7))
+end
+local function slotOf(name)
+  local i = 0
+  for v in PSTF_PartyNames():gmatch('[^,]+') do
+    if v == name then return i end
+    i = i + 1
+  end
+  return -1
+end
+local function isParty(id)
+  for k = 0, 7 do if PSTF_PartyId(k) == id then return true end end
+  return false
+end
+local function nameOf(id)
+  for k = 0, 7 do
+    if PSTF_PartyId(k) == id then
+      local i = 0
+      for v in PSTF_PartyNames():gmatch('[^,]+') do
+        if i == k then return v end
+        i = i + 1
+      end
+    end
+  end
+  if id == foe then return 'foe' end
+  return string.format('foe%X', id)
+end
+-- on, icon, state, hp, stats of the owner now
+local function sample(id)
+  local _, icons, raw = PSTF_Status(id, 1)
+  local on, icon = 0, 'none'
+  if icons then
+    for e in icons:gmatch('[^;]+') do
+      local res, r = e:match('^(%S+)%s+%S+%s+%d+%s+r(%d+)')
+      if res == F.res then on, icon = 1, 'r' .. r break end
+    end
+  end
+  if raw and on == 0 then
+    for tok in raw:gmatch('%S+') do
+      local par, left = tok:match('^%d+:([^:]+):%d+:(%d+)$')
+      if par == F.res and tonumber(left) > 0 then on = 1 break end
+    end
+  end
+  if raw and on == 0 and raw:find('attached:', 1, true) then on = 1 end
+  local st = (#(F.stats or {}) > 0) and PSTF_Stat(id, (table.unpack or unpack)(F.stats)) or ''
+  return on, icon, PSTF_State(id, 1) or 0, hp(id), st
+end
+local function noteOwnTurn()
+  local p = pending
+  pending = nil
+  note(string.format('STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]',
+    p.K, p.on, p.icon, p.state, p.hp, p.hits, p.acted and 1 or 0, p.lost, p.stats))
+end
+local function rig(f)
+  local first = 1
+  for _, st in ipairs({'SAVEVSDEATH', 'SAVEVSWANDS', 'SAVEVSPOLY', 'SAVEVSBREATH', 'SAVEVSSPELL'}) do
+    PSTF_EvalAs(f, 'ChangeStat(Myself,' .. st .. ',' .. (F.saves == 'pass' and -10 or 30) .. ',SET)', first)
+    first = 0
+  end
+  PSTF_EvalAs(f, 'ChangeStat(Myself,RESISTMAGIC,0,SET)', 0)
+  if F.foePre and F.foePre ~= '' then PSTF_EvalAs(f, F.foePre, 0) end
+  PSTF_SetHp(f, 1000, 1000)
+end
+
+function pstfTestTick()
+  frames = frames + 1
+  if frames == 3 then
+    local s = slotOf(F.caster or 'Grace')
+    if s < 0 then return fail('no ' .. tostring(F.caster) .. ' in the party (use save 000000990)') end
+    caster = PSTF_PartyId(s)
+    if F.pre and F.pre ~= '' then C:Eval(F.pre, s) end
+    if F.level then
+      if (F.caster or 'Grace') == 'Nameless' then C:Eval('ChangeStat(Myself,LEVEL2,' .. F.level .. ',SET)', s)
+      else C:Eval('ChangeStat(Myself,LEVEL,' .. F.level .. ',SET)', s) end
+    end
+  end
+  if frames == 30 then PSTF_MakeEnemy(foe) rig(foe) end
+  if frames == 31 and F.kill then
+    PSTF_EvalAs(PSTF_PartyId(slotOf(F.kill)), 'Kill(Myself)', 1)
+  end
+  if frames < 33 then return end
+  local id, _, _, used = PSTF_TbcCurrent()
+  if id == -1 then
+    if frames > 600 then return fail('no fight') end
+    return
+  end
+  if id ~= cur then
+    if pending and not ended then noteOwnTurn() end  -- the owner's turn just ended: its STEP goes down now
+    if issued and cur == caster and not castTurnOver then
+      castTurnOver = true
+      if F.owner == 'hit' then
+        owner = nil
+        for w, h0 in pairs(snap0) do
+          if hp(w) ~= h0 or (fx0[w] and PSTF_Effects(w) ~= fx0[w]) then owner = w end
+        end
+        owner = owner or foe
+      end
+      local on, icon, state, h, st = sample(owner)
+      if on == 1 then landed = true end
+      note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]', on, icon, state, h, st))
+      -- No END here: on=0 at the cast turn can mean "not landed yet" (the plan's "on at once (when the spell
+      -- lands)"); a round-clocked onset can put it on a later turn. END fires only once it has been on and is gone.
+    end
+    cur, turnStart = id, frames
+    if castTurnOver and not ended and id == owner then
+      ownK = ownK + 1
+      if ownK > (F.turns or 8) then
+        note('DONE')
+        pstfTestTick = nil
+        return
+      end
+      local on, icon, state, h, st = sample(owner)
+      local hits = math.max(0, prevHp - h)
+      local x0, y0 = pos(owner)
+      if on == 1 then landed = true end
+      if on == 0 and landed then
+        note(string.format('END own-turn %d', ownK))
+        ended = true
+        note('DONE')
+        pstfTestTick = nil
+        return
+      end
+      pending = {K = ownK, on = on, icon = icon, state = state, hp = h, hits = hits, stats = st,
+                 x0 = x0, y0 = y0, acted = false, lost = 0}
+    end
+  end
+  -- the caster's first turn: cast; its turn ends when its action is done (the module holds it for the spell)
+  if id == caster and not issued and frames == turnStart + 4 then
+    issued, castFrame = true, frames
+    owner = (F.owner == 'foe' and foe) or caster
+    if F.owner ~= 'foe' and F.owner ~= 'self' and F.owner ~= 'hit' and slotOf(F.owner) >= 0 then
+      owner = PSTF_PartyId(slotOf(F.owner))
+    end
+    for i = 1, 40 do
+      local w = PSTF_FightId(i)
+      if w == -1 then break end
+      local fh = F.foeHp or 1000
+      if not isParty(w) then PSTF_SetHp(w, fh, fh) end
+      snap0[w] = (not isParty(w)) and fh or hp(w)
+      if not isParty(w) then fx0[w] = PSTF_Effects(w) end
+    end
+    if F.ownerHp then PSTF_SetHp(owner, F.ownerHp) end
+    prevHp = hp(owner)
+    PSTF_EvalAs(caster, F.cast, 1)
+  elseif id == caster and issued and not castTurnOver and frames - castFrame > 60 then
+    local _, _, _, _, acting = PSTF_TbcCurrent()
+    if not acting then PSTF_EndTurn() end
+  elseif id ~= -1 and isParty(id) and frames == turnStart + 6 and not (id == caster and not issued)
+      and not (F.casterAttacks and id == caster) then
+    PSTF_EndTurn()  -- the other party members' turns pass quickly
+  end
+  if castTurnOver and F.foeAttacks and id == foe and frames == turnStart + 2 then
+    PSTF_EvalAs(foe, 'Attack(' .. F.foeAttacks .. ')', 1)
+  end
+  if castTurnOver and F.casterAttacks and id == caster and frames == turnStart + 2 then
+    PSTF_EvalAs(caster, 'Attack(NearestEnemyOf(Myself))', 1)
+  end
+  -- the owner during another creature's turn: once per such turn, 3 ticks in
+  if castTurnOver and not ended and id ~= owner and frames == turnStart + 3 then
+    local on, icon, _, h = sample(owner)
+    if on == 1 then landed = true end
+    note(string.format('STEP other-turn %s on=%d icon=%s hp=%d', nameOf(id), on, icon, h))
+    if on == 0 and landed then
+      note(string.format('END other-turn %s', nameOf(id)))
+      ended = true
+      note('DONE')
+      pstfTestTick = nil
+      return
+    end
+  end
+  -- the owner's own turn: track acted (used its action or moved) and lost (the module's 2-tick check)
+  if pending and id == owner then
+    if frames == turnStart + 2 then pending.lost = losesTurn(PSTF_State(owner, 1) or 0) and 1 or 0 end
+    if frames > turnStart and used == 1 then pending.acted = true end
+    local x, y = pos(owner)
+    if math.abs(x - pending.x0) > 8 or math.abs(y - pending.y0) > 8 then pending.acted = true end
+  end
+  if owner and not ended then prevHp = hp(owner) end
+  if frames > 30000 then fail('timeout') end
+end

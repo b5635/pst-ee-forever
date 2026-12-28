@@ -393,6 +393,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `tbc_hive.lua`: Swarm Curse pacing, Adder's Kiss, Whispering Flask/Embalming take the action, save sound.
 - Duration audit (every timed spell, item and EFF effect, real time vs turn-based vs its visuals): `docs/DURATION_AUDIT_PLAN.md`, run by `docs/DURATION_AUDIT_RUNBOOK.md`;
   `python -I tools/duration_list.py summary|tsv|show RES` sorts every timed SPL/ITM/EFF feature into its classes (test `tests/tools/test_duration_list.py`).
+  One spell's whole duration: `tools\duration_follow.ps1 -Res RES -Caster Grace -Cast 'SpellNoDec(Myself,NNNN)' -Owner self|foe -Turns N [-Level L] [-Stats ...] [-Mode tb|rt|vanilla]`
+  writes `build\duration\RES.owner.mode.txt` (drivers `tests\ingame\duration_follow.lua` for tb and `duration_follow_rt.lua` for rt/vanilla; test `tests/tools/test_duration_follow.py`).
+  tb and rt are verified in game; `-Mode vanilla` is BLOCKED — the driver's probes (`PSTF_PartyNames`, `PSTF_Status`, ...) are registered by the tbc/party modules and are nil under `with_ini -AllOff`
+  (investigation F-12). Engine fact: the EE world tick is 30 ticks/s (not the classic 15), so real-time drivers count frames at 30/s.
+  Test tick with combat off: `PSTF_TEST_TICK=1` still calls Lua `pstfTestTick()` when `tbc.enabled=0` (log `tick: handler ... tbc test tick (combat off)`), so a vanilla-mode driver gets its ticks; players never set the env var. Regression test `tests\ingame\tick_combat_off.lua` (run line in its header): logs `tick_combat_off: ok` with `PSTF_TEST_TICK=1`, times out without it.
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
   last measurement, vetted?), `python -I tools/spell_vet.py --log` (per spell of the last suite run: effects before/after
   as op:type:ticks, onsets, saves, holds), `tools\spell_follow.ps1 -Caster Grace -Cast 'SpellNoDec("Morte",1302)' -Owner

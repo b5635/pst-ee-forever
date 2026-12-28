@@ -29,7 +29,8 @@ Tick a box by writing the date and the commit after it.
 - [ ] **A3 The user's decisions D1-D6** (plan section 2) written in the plan. If a decision differs from the default,
       the 4.9 rows it touches are rewritten **before** Part B starts (D1 changes every disable and debuff on a foe).
 - [ ] **A4 `tools\duration_follow.ps1`** (plan P1-P4) built on top of `tools\spell_follow.ps1`, with its test, and
-      listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes.
+      listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes
+      (tb and rt verified 2026-12-28 on SPPR101; vanilla BLOCKED, F-12 — see section 2 — so this gate stays unticked).
 - [x] **A5 The commands of 3.6 checked**: the innate numbers confirmed — 2026-12-28, commit 910f068:
       the engine's own `CGameAIBase::DecodeSpell` (lin 185E80 / win 140165180) maps a `SpellNoDec` number to
       a resource (1000-1999 `SPPR%03d`, 2000-2999 `SPWI%03d`, 3000-3999 `SPIN%03d`, 4000-4999 `SPCL%03d`),
@@ -45,10 +46,18 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 
 > **What `-Mode vanilla` does, and why not `deploy -Remove`:** it runs the same real-time driver through
 > `tools\with_ini.ps1 -AllOff` — every 0/1 switch off, which is the repository's "behaves exactly like vanilla"
-> path — so the game's own clock decides and the `PSTF_*` probes still work. A true `deploy -Remove` run cannot
+> path — so the game's own clock decides. A true `deploy -Remove` run cannot
 > produce the `RT` lines below at all: with no DLL there are no probes and no `launch.ps1` autoload, so the file
 > would be empty. Use `deploy -Remove` only for the visual A/B (a recording, judged by eye); the numerical
 > equality check of 3.3 runs against the `-AllOff` file. (Audit finding F-05, 2026-12-28.)
+>
+> **BLOCKED — `-Mode vanilla` cannot run yet (audit finding F-12, 2026-12-28).** `-AllOff` turns off the tbc and
+> party modules, and the real-time driver's probes (`PSTF_PartyNames`, `PSTF_Status`, `PSTF_EvalAs`,
+> `PSTF_SpritePos`, ...) are registered by exactly those modules, so the driver dies on its first probe
+> (`PSTF_PartyNames (a nil value)`). The test-tick half of this is fixed (`PSTF_TEST_TICK` now ticks a driver even
+> with combat off); the probe-availability half is open. Until it is resolved, run `-Mode tb` and `-Mode rt` only
+> and mark the vanilla column of 3.3 `BLOCKED (F-12)`. Details and the two candidate fixes:
+> `docs/DURATION_AUDIT_INVESTIGATION.md` F-12.
 
 | Line | Meaning |
 |---|---|

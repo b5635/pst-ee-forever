@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""tools/duration_follow.ps1 and its two Lua drivers must write exactly the lines of
+docs/DURATION_AUDIT_RUNBOOK.md section 2, and the tool must accept every parameter the runbook's 3.6 commands use.
+These are the static guards; the in-game run of row 1 in all three modes is the behavioural check (runbook gate A4)."""
+import os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TOOL = open(os.path.join(ROOT, "tools", "duration_follow.ps1"), encoding="utf8").read()
+TB = open(os.path.join(ROOT, "tests", "ingame", "duration_follow.lua"), encoding="utf8").read()
+RT = open(os.path.join(ROOT, "tests", "ingame", "duration_follow_rt.lua"), encoding="utf8").read()
+RUNBOOK = open(os.path.join(ROOT, "docs", "DURATION_AUDIT_RUNBOOK.md"), encoding="utf8").read()
+
+PARAM_BLOCK = TOOL[TOOL.index("param("):TOOL.index("$ErrorActionPreference")]
+PARAMS = set(re.findall(r"\$(\w+)", PARAM_BLOCK))
+
+
+def test_tool_and_drivers_exist():
+  assert os.path.isfile(os.path.join(ROOT, "tools", "duration_follow.ps1"))
+  assert "pstfDuration" in TB and "pstfDuration" in RT
+
+
+def test_tool_accepts_every_parameter_the_runbook_commands_use():
+  used = set()
+  for m in re.finditer(r"duration_follow\.ps1 ([^|\n]+)", RUNBOOK):
+    used |= set(re.findall(r"(?:^|\s)-(\w+)", m.group(1)))
+  used |= {"Mode"}  # 3.2 adds -Mode tb|rt|vanilla to every command
+  missing = used - PARAMS
+  assert not missing, f"runbook 3.6 uses parameters the tool does not have: {missing}"
+  for want in ("Res", "Cast", "Owner", "Turns", "Mode", "Level", "Stats", "Saves", "FoeAttacks", "FoePre",
+               "FoeHp", "OwnerHp", "CasterAttacks", "During", "Kill", "RtSeconds"):
+    assert want in PARAMS, want
+
+
+def test_mode_validate_set_and_output_path():
+  assert re.search(r"\[ValidateSet\('tb', 'rt', 'vanilla'\)\]\[string\]\$Mode", TOOL)
+  assert '"$Res.$Owner.$Mode.txt"' in TOOL  # build\duration\<RES>.<owner>.<mode>.txt
+  assert "with_ini.ps1') -AllOff -Run" in TOOL  # vanilla = every switch off, the probes still work
+  assert "deploy.ps1" not in TOOL  # F-05: deploy -Remove leaves no DLL, so no probes and no lines
+
+
+def test_tb_driver_writes_the_runbook_lines():
+  # Python's % is compatible with Lua string.format for these specifiers; the formatted samples are the
+  # runbook section 2 lines with values filled in
+  assert "STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]" in TB
+  assert "STEP cast-turn on=1 icon=r6 state=0 hp=12 stats=[9,10]" == \
+    "STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]" % (1, "r6", 0, 12, "9,10")
+  assert "STEP other-turn %s on=%d icon=%s hp=%d" in TB
+  assert "STEP other-turn Morte on=1 icon=r6 hp=12" == \
+    "STEP other-turn %s on=%d icon=%s hp=%d" % ("Morte", 1, "r6", 12)
+  assert "STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]" in TB
+  assert "STEP own-turn 2 on=1 icon=r5 state=0 hp=12 hits=0 acted=1 lost=0 stats=[9,10]" == \
+    "STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]" % (2, 1, "r5", 0, 12, 0, 1, 0, "9,10")
+  assert "END own-turn %d" in TB and "END cast-turn" in TB and "END other-turn %s" in TB
+  assert "PSTF_Note('duration: ' .. m)" in TB  # the tool's parser matches this prefix
+  assert "PSTF_Note('TEST FAIL: duration: ' .. m)" in TB
+
+
+def test_tb_driver_ends_only_after_the_effect_has_landed():
+  # Regression guard (2026-12-28, Blessing SPPR101): a timing-0 buff can be put on by a round-clocked onset a
+  # turn or two AFTER the cast, so on=0 at the cast turn means "not landed yet", not "gone". END must fire only
+  # once the effect has been seen on (landed) and is then absent; the cast-turn sample alone can never show "gone".
+  assert "landed = true" in TB                       # the flag is set when a sample shows the effect on
+  assert TB.count("on == 0 and landed") >= 2         # both the own-turn and the other-turn END sites are gated
+  assert "note('END cast-turn')" not in TB           # the old early-exit on on=0 at the cast turn is gone
+  assert "landed = true" in RT                       # the real-time driver gates its DONE the same way
+
+
+def test_rt_driver_writes_the_runbook_lines():
+  assert "RT %.1f on=%d icon=%s hp=%d stats=[%s]" in RT
+  assert "RT 30.0 on=0 icon=none hp=12 stats=[]" == "RT %.1f on=%d icon=%s hp=%d stats=[%s]" % (30.0, 0, "none", 12, "")
+  assert "PSTF_Note('duration: ' .. m)" in RT
+  assert "PSTF_Note('TEST FAIL: duration: ' .. m)" in RT
+  # The EE world tick is 30 ticks/s on this build (log "EE tick 33.33 ms = 30 ticks/s"); the RT seconds and the
+  # second-sized windows must use it. The first driver divided by 15 and reported every second twice the real one.
+  assert "TICKS_PER_SEC = 30" in RT
+  assert "(frames - castFrame) / TICKS_PER_SEC" in RT
+  assert "/ 15" not in RT and "* 15" not in RT
+  # FX lines need PSTF_FxLog (plan P1): absent until it is built, and both drivers say so
+  assert "PSTF_FxLog" in TB and "PSTF_FxLog" in RT
+
+
+def test_tool_parser_reads_the_drivers_output():
+  # the engine logs a note as "HH:MM:SS.mmm lua note: duration: <line>"; the tool must recover <line>
+  note_re = re.search(r"-match '(lua note: duration: \(\.\*\)\$)'", TOOL).group(1)
+  fail_re = re.search(r"-match '(lua note: TEST FAIL: duration: \(\.\*\)\$)'", TOOL).group(1)
+  for line in ("STEP cast-turn on=1 icon=r6 state=0 hp=12 stats=[9,10]",
+               "STEP other-turn Morte on=1 icon=r6 hp=12",
+               "STEP own-turn 2 on=1 icon=r5 state=0 hp=12 hits=0 acted=1 lost=0 stats=[9,10]",
+               "END own-turn 7", "RT 30.0 on=0 icon=none hp=12 stats=[]", "DONE"):
+    m = re.search(note_re, f"22:57:49.173 lua note: duration: {line}")
+    assert m and m.group(1) == line, line
+  m = re.search(fail_re, "22:57:49.173 lua note: TEST FAIL: duration: no fight")
+  assert m and m.group(1) == "no fight"
+
+
+def test_runbook_table_covers_what_the_drivers_write():
+  # every non-FX line kind of section 2 must be produced by a driver (FX lines are P1, documented as absent)
+  kinds = set(re.findall(r"^\| `(\w[\w-]*)", RUNBOOK, re.M))
+  for k in ("STEP", "END", "RT", "DONE", "FX"):
+    assert k in kinds, k
