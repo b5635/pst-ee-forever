@@ -264,24 +264,56 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
      needs `PSTF_PartyNames` (registered in `InstallParty`, `party_module.cpp:235`) and
      `PSTF_PartyId`/`PSTF_SpritePos`/`PSTF_EvalAs`/`PSTF_Status`/`PSTF_Stat`/`PSTF_Effects` (all registered
      in `InstallTbc`, `tbc_module.cpp:7856-7941`) — every one nil under `-AllOff`.
-- **Why not fixed here:** making the driver's probes available with combat off means moving ~8 probe
-  registrations out of the tbc/party install paths (or redefining vanilla), which touches engine-adjacent
-  code and needs its own A/B and a Linux build; that is a speculative change to complicated behaviour, which
-  the audit rules forbid without reproduction.
-- **Candidate resolutions (for the plan/human):** (a) decouple these probes' registration from the module
-  installs so the dev Lua bridge always provides them; (b) redefine `-Mode vanilla` as "tbc on +
-  `tbc.round_effects=0`" (keeps the test tick and all probes, and isolates the effect clock, which is what
-  the A/B actually measures) — but that is not "every switch off", so it needs a runbook/design decision.
+- **Why not fixed here (evidence gathered 2026-12-28):** the probes are not only *registered* by the module
+  installs — several also *read tbc-owned state*, so moving the registration alone is not enough:
+  - `g.res` (the spell/item resource table) is created at exactly one place, `tbc_module.cpp:7696`, inside
+    `InstallTbc`'s enabled path (after the `tbc.enabled=0` return at `:7594-7604`), so it is null under
+    `-AllOff`. `StatusIconsOf` guards on it (`if (!g.res) return out;`, `:4163`), so `PSTF_Status`'s icon list
+    is safely empty with combat off, and its raw parent-effect list — the drivers' actual on/off signal —
+    comes from engine-level `engine::ParentEffects`/`AttachedObjects` (`:7394-7396`), which do not need tbc.
+    `PSTF_Stat` reads `engine::DerivedStat` (`:7432`), also engine-level. Those two probes would be safe to
+    expose with combat off.
+  - But the driver also needs `PSTF_PartyNames` (`party_module.cpp:235`, in `InstallParty` at `:208`) and
+    `PSTF_SpritePos`/`PSTF_PartyId`/`PSTF_EvalAs`/`PSTF_MakeEnemy`/`PSTF_SetHp` (all in `InstallTbc`), each
+    with its own state assumptions. Exposing the whole set with combat off is a multi-probe, cross-module
+    change needing a per-probe safety review and its own in-game A/B — not the "smallest correction" the audit
+    rules ask for, and a speculative change to engine-adjacent code without reproduction.
+- **Candidate resolutions (for the plan/human):** (a) decouple these probes from the module installs so the
+  dev Lua bridge always provides them — clean for `PSTF_Status`/`PSTF_Stat` (engine-level, safe with `g.res`
+  null), but the party/sprite/cast probes need the same review first; (b) redefine `-Mode vanilla` as "tbc on
+  + `tbc.round_effects=0`" — the key exists (`tbc_module.cpp:7621`, default true) and `=0` skips the per-round
+  effect stepping (`:1607`, `:1625`), so effects fall back to the engine's real-time clock; but that leaves tbc
+  on, i.e. it is a variant of `-Mode rt`, not the all-off control the rt-vs-vanilla A/B needs, so it changes
+  what "vanilla" means and needs a runbook/design decision.
 - **Status:** BLOCKED. Gap 1 FIXED (A/B verified; dedicated in-game regression test `tick_combat_off.lua`);
-  gap 2 open with the two candidate resolutions above.
+  gap 2 open: the resolution is a design decision (which probes to expose vs. what "vanilla" must mean), with
+  the evidence above to inform it. Not forced here: both routes are speculative engine-adjacent changes that
+  the audit rules reserve for a reproduced, A/B-verified fix.
 
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: F1 (Shroud projectile), F2 (Swarm counter/pictures),
-  F3 (attached kinds), F4 (round lengths) — static RE analysis where possible; in-game runs where the
-  PC allows. D2/D3/D5/D6 cross-checks against `tbc_module.cpp`. **F-09** (Blessing lands ~2 turns late in
-  tb, icon steps at the Morte sample) is a confirmed in-game observation that feeds F4 and needs the same
-  static analysis + A/B.
+  F3 (attached kinds) remain — static RE analysis (`python -P tools/re.py code CPsSpellShroudOfShadows::AIUpdate`,
+  `CPsSpellSwarmCurse::AIUpdate`, the op-375 attach path) where possible; in-game runs where the PC allows.
+  **F4 (round lengths) is ANSWERED by static analysis — see the note below.** D2/D3/D5/D6 cross-checks
+  against `tbc_module.cpp`. **F-09** (Blessing lands ~2 turns late in tb, icon steps at the Morte sample) is
+  a confirmed in-game observation that feeds F4 and needs the same static analysis + A/B.
+
+**Plan fact F4 — the two round clocks (ANSWERED, static, 2026-12-28).** There is not one round length; there
+are two, and a row's "round" depends on which clock its effect rides:
+
+- *Effect time* steps on the effect clock `g.effect_round_ticks = round_seconds × 15 = 75` ticks, applied at
+  each owner turn start (`tbc_module.cpp:7621-7624`; `engine::StepEffectClock` at `:1628`). The constant
+  `tbc::kRoundTicks5s = 75` (`round_rules.h:12`) is the same number, used by the onset/pulse logic. The "5 s"
+  label on 75 ticks is the classic 15-ticks/s assumption; at EE's measured 30 ticks/s (F-11) 75 ticks = 2.5 s.
+- *Attached-object pulses and the casting aura* use the engine's own ROUND_LENGTH = 51 ticks in PST:EE
+  (`tbc::kRoundTicksPst`; the dev-bridge SelfTest asserts it, `lua_bridge.cpp:84-86`). `round_rules.h`
+  `PulseAfterShift` (`:105-116`): "the engine resets it to ROUND_LENGTH ... once per owner round";
+  `StepCastAura` (`:233-242`): "clears it at ROUND_LENGTH."
+
+So effect duration counts 75-tick steps while attached pulses count 51-tick ROUND_LENGTH windows — they are
+not the same clock and must not be conflated in a row. The plan's "75 ticks (5 s)" phrasing carries exactly
+the 15-ticks/s error F-11 corrected; each row's "times it" should name the clock its effect actually uses.
 - D. Test coverage: what `test_tbc.cpp`/`test_spells.cpp` cover of the audit-relevant rules;
   `tests/tools/test_duration_follow.py` now covers the tool's parsing/naming and both drivers (8 checks).
 - E. Operational reliability: end-to-end dry runs of one row (SPPR101/Blessing) done for tb and rt on this
@@ -290,6 +322,24 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 4): F-12 gap 2 traced to a firm evidence base and left a design decision; plan fact
+  F4 answered from code. **Docs only — no code, no gate impact.**
+  - F-12 gap 2: traced the driver's probes to the state they read. `g.res` is created at exactly one place,
+    `InstallTbc`'s enabled path (`tbc_module.cpp:7696`), so it is null under `-AllOff`; `StatusIconsOf` guards
+    on it (`:4163`), so `PSTF_Status`'s icons are safely empty and its raw list (the drivers' on/off signal)
+    comes from engine-level `engine::ParentEffects`; `PSTF_Stat` reads `engine::DerivedStat`. Those two would
+    be safe to expose always. But the driver also needs `PSTF_PartyNames` (`party_module.cpp:235`,
+    `InstallParty`) and the sprite/cast probes, each with its own state — so "decouple registration" is a
+    multi-probe, cross-module change, not a one-line move. `tbc.round_effects` exists (`:7621`), so
+    resolution (b) is config-viable, but `=0` leaves tbc on (a variant of `-Mode rt`), not the all-off control
+    the A/B needs. Both routes are speculative engine-adjacent changes: left BLOCKED as a design decision with
+    the evidence recorded in F-12. Not forced (audit rules reserve engine-adjacent changes for a reproduced,
+    A/B-verified fix).
+  - F4 (round lengths) ANSWERED from `round_rules.h` + `tbc_module.cpp`: two clocks — effect time on
+    `g.effect_round_ticks` = 75 ticks per owner turn (`:7624`), attached pulses + casting aura on the engine's
+    ROUND_LENGTH = 51 (`tbc::kRoundTicksPst`). The "5 s" on 75 is the 15-ticks/s error F-11 corrected.
+  - P1 `PSTF_FxLog`: spec confirmed as already recorded in the plan (the P1/P4 rows); not built (engine work
+    needing its own A/B). No new probes or tools this checkpoint.
 - 2026-12-28 (checkpoint 3): the duration tool built and verified; two bugs fixed; vanilla blocked with a
   precise diagnosis —
   - F-01: `tools\duration_follow.ps1` + `tests\ingame\duration_follow.lua` (tb) +
@@ -336,14 +386,19 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 3. ~~Static test `tests/tools/test_duration_follow.py`.~~ Done (checkpoint 3, 8 checks passing).
 4. ~~In-game verification of one row (tb).~~ Done (checkpoint 3, SPPR101/Blessing); rt also verified; the
    vanilla row is BLOCKED (F-12 gap 2).
-5. **Next:** F-12 gap 2 — decide between the two candidate resolutions (decouple the driver's probe
-   registration from the tbc/party installs, or redefine `-Mode vanilla` as tbc on + `round_effects=0`),
-   then implement with an A/B and a Linux build. This is the only thing between the tool and a full
-   three-mode gate A4 (P1/P2/P3 still gate the FX lines).
+5. F-12 gap 2 — BLOCKED, a design decision, not an agent task to force. Evidence gathered (F-12 above):
+   exposing `PSTF_Status`/`PSTF_Stat` always is clean (engine-level, safe with `g.res` null), but the full
+   driver probe set spans tbc + party and needs a per-probe review, and resolution (b) changes what
+   "vanilla" means. Needs a human/plan choice, then an A/B + Linux build. The only thing between the tool
+   and a full three-mode gate A4.
 6. F-09 — diagnose the Blessing tb late-landing (Part C): static RE analysis of the projectile/`cast_live`
-   path and the effect-clock step point, then an in-game A/B. Feeds plan fact F4.
-7. F1-F4 static analysis (RE dump) to give Part A the evidence; in-game runs only where safe.
-8. P1 `PSTF_FxLog` spec recorded for Part A (not built here: engine work needing its own A/B).
+   path and the effect-clock step point, then an in-game A/B. (The plan fact it fed, F4, is now answered;
+   F-09 is the in-game observation that still needs its own diagnosis.)
+7. **Next actionable (static):** F1-F3 RE analysis to give Part A the evidence —
+   `CPsSpellShroudOfShadows::AIUpdate`/`::Fire` (F1), `CPsSpellSwarmCurse::AIUpdate` + `ieres.py spl SPWI212`
+   (F2), the op-375 attach path (F3). F4 is answered (§3). In-game runs only where safe.
+8. P1 `PSTF_FxLog` — spec recorded (plan P1/P4 rows); NOT built (engine work needing its own A/B). Gates the
+   FX/visual columns of every row until it exists.
 
 ### In-game / human verification needed (cannot be done by static analysis alone)
 
