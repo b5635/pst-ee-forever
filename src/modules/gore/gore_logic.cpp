@@ -133,6 +133,7 @@ void Particles::Land(Particle& q) {
     q.stretch = SplatStretch(std::hypot(q.vx, q.vy / 0.6f));
     q.kind = Kind::Stain;
     q.size *= rng.Range(1.3f, 2.4f);
+    if (q.stretch <= 1.0f && q.size < 1.2f) q.size *= 1.5f;  // a small drop falling straight splashes wide (its crown)
     q.r *= 0.8f;
     q.a = rng.Range(0.82f, 0.95f);  // dense, like ink
   } else if (!q.landed) {  // chips bounce once
@@ -235,15 +236,16 @@ void Particles::Drip(float x, float y, float height, int32_t owner) {
   Particle q;
   q.kind = Kind::Blood;
   q.owner = owner;
-  q.x = x + rng.Range(-5.0f, 5.0f);
-  q.y = y + rng.Range(-2.0f, 2.0f);
+  q.x = x + rng.Range(-7.0f, 7.0f);
+  q.y = y + rng.Range(-3.0f, 3.0f);
   q.z = std::max(4.0f, height);
-  q.vx = rng.Range(-4.0f, 4.0f);
+  // it runs off the body already falling, thin: a dark streak down to the floor (DropStretch), not a ball
+  q.vx = rng.Range(-12.0f, 12.0f);
   q.vy = rng.Range(-2.0f, 2.0f);
-  q.vz = rng.Range(-15.0f, 0.0f);
+  q.vz = rng.Range(-70.0f, -40.0f);
   q.life = 4.0f;  // until it lands
   q.seed = rng.Next();
-  q.size = rng.Range(0.55f, 1.0f);
+  q.size = rng.Range(0.35f, 0.65f);
   q.r = rng.Range(0.13f, 0.19f);
   q.g = 0.004f;
   q.b = 0.012f;

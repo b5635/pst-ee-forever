@@ -616,7 +616,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Looks (`gore_shader.h`, one quad per particle, `Shape::form`; user's rule: never cartoony; their reference is a dark-fantasy cover
   splash: near-black red, crisp ink-like, long thin streaks flung one way; no teardrops or glints): fine specks fly as thin streaks and big
   drops as lumpy blobs (`DropStretch` x 0.4 / size), each hit throws a tight fan of fast specks that land as long flicks with a bead at the
-  end (`SplatStretch`, angle from the landing velocity), slow drops land as lumpy ink blots with specks all round, chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
+  end (`SplatStretch`, angle from the landing velocity), slow drops land as lumpy ink blots with a crown of thin spikes and specks all round; low-HP drips leave the body falling
+  and thin (a streak) and splash wide; `gore_preview ... drips` draws them, chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
   viewport y up, so the quad's turn is flipped in Draw. Picture without the game (real shader, Mesa under Xvfb): `tools/gore_preview/`
   (build line in `gore_preview.cpp`; `compare.py floor|page` = the floor and a before / after page).
 - Particle occlusion (`src/engine/occlusion.*`, issue #2 "wrong z-index of bleeding, effects"): the composite

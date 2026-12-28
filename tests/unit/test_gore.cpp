@@ -274,8 +274,11 @@ TEST_CASE("gore: drips start at 75 % HP and quicken toward death") {
   Particles ps;
   ps.Drip(100, 200, 30);
   CHECK(Count(ps, Kind::Blood) == 1 && Near(ps.p[0].z, 30.0));
+  // it leaves the body already falling and thin: a streak, not a ball
+  CHECK(ps.p[0].vz <= -40.0f && ps.p[0].size <= 0.65f && ShapeOf(ps.p[0]).stretch > 1.5f);
   for (int i = 0; i < 60; ++i) ps.Simulate(1.0f / 30.0f);
   CHECK(Count(ps, Kind::Blood) == 0 && Count(ps, Kind::Stain) == 1);  // it fell and stained the floor
+  CHECK(Near(ps.p[0].stretch, 1.0) && ps.p[0].size >= 0.35f * 1.3f * 1.5f);  // straight down: a round splash, crowned
   CHECK(std::fabs(ps.p[0].x - 100) < 10 && std::fabs(ps.p[0].y - 200) < 5);  // under the creature
 }
 

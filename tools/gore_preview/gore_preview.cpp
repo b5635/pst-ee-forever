@@ -4,8 +4,9 @@
 // the last spray is still in the air. Linux with an X server (Xvfb is enough, Mesa's software GL):
 //   g++ -std=c++17 -O1 -Isrc tools/gore_preview/gore_preview.cpp src/modules/gore/gore_logic.cpp -ldl -lX11 \
 //       -o build/gore_preview
-//   xvfb-run -s "-screen 0 1280x1024x24" build/gore_preview OUT.ppm [scale] [floor.rgb]
-// OUT.ppm: two panels side by side (flesh | bone), each 480x300 px; scale = screen px per area px (default
+//   xvfb-run -s "-screen 0 1280x1024x24" build/gore_preview OUT.ppm [scale] [floor.rgb] [hits|drips]
+// OUT.ppm: two panels side by side, each 480x300 px: hits = flesh | bone, drips = two badly hurt people
+// bleeding (4 drops a second, as gore_module.cpp UpdateDrips: from 25..60 % of a 70 px body) for 6 s; scale = screen px per area px (default
 // 3.2 = particle_scale 1.5 on a 2560x1440 screen, where the world draws 2.15 times larger). floor.rgb: raw
 // 960x300 RGB drawn first (else a flat dark floor). tools/gore_preview/compare.py makes the before / after page.
 #include <X11/Xlib.h>
@@ -121,6 +122,16 @@ void Scene(Particles* ps, Material mat, float cx, float cy) {
   }
 }
 
+// Drips only: someone at about 15 % HP (DripRate 4/s) standing still for 6 s, stopped with drops in the air.
+void DripScene(Particles* ps, float cx, float cy) {
+  DripClock clock;
+  const float dt = 1.0f / 60.0f;
+  for (float t = 0; t < 6.0f; t += dt) {
+    for (int n = clock.Step(1, 4.0f, dt); n > 0; --n) ps->Drip(cx, cy, 70.0f * ps->rng.Range(0.25f, 0.6f));
+    ps->Simulate(dt);
+  }
+}
+
 void DrawPass(const Particles& ps, bool floor, float ox, float scale, float ax, float ay, int u_form) {
   for (int form = 0; form <= int(Form::Shard); ++form) {
     gl.Uniform1i(u_form, form);
@@ -220,11 +231,13 @@ int main(int argc, char** argv) {
   gl.BlendFunc(kSrcAlpha, kOneMinusSrcAlpha);
 
   const float aw = kPanelW / scale, ah = kPanelH / scale;  // area px in a panel
-  const Material mats[] = {Material::Flesh, Material::Bone};
+  const bool drips = argc > 4 && std::strcmp(argv[4], "drips") == 0;
+  const Material mats[] = {Material::Flesh, drips ? Material::Flesh : Material::Bone};
   for (int i = 0; i < 2; ++i) {
     Particles ps;
     ps.rng.s = 0x2545F491u + unsigned(i);
-    Scene(&ps, mats[i], aw * 0.5f, ah * 0.62f);
+    if (drips) DripScene(&ps, aw * 0.5f, ah * 0.62f);
+    else Scene(&ps, mats[i], aw * 0.5f, ah * 0.62f);
     for (bool floor : {true, false}) DrawPass(ps, floor, float(i * kPanelW), scale, 0, 0, u_form);
     int counts[9] = {};
     for (const Particle& q : ps.p) ++counts[int(q.kind)];

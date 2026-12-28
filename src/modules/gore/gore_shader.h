@@ -61,7 +61,8 @@ float DropDist(vec2 p, float st, float seed) {
   return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(back, 1.0, pow(t, 1.5)) + wobble;
 }
 // a stain, crisp like ink: a lumpy body of radius about 1; a drop that hit running (st > 1.3) flicks a long
-// thin tail ahead (+x) ending in a bead, and throws fine specks along it; a slow one specks all round.
+// thin tail ahead (+x) ending in a bead, and throws fine specks along it; one that fell straight throws a
+// crown of thin spikes and specks all round.
 // p spans -(st + 0.8)..st + 0.8; rim = r / edge
 float SplatDist(vec2 p, float st, float seed, out float rim) {
   float run = min(st, 1.6);
@@ -80,6 +81,21 @@ float SplatDist(vec2 p, float st, float seed, out float rim) {
     if (dd < d) {
       d = dd;
       rim = 0.7;
+    }
+  }
+  if (st <= 1.3) {  // a drop that fell straight: a crown of thin spikes thrown out all round
+    for (int i = 0; i < 7; ++i) {
+      float fi = float(i);
+      float h1 = Hash(seed * 71.0 + fi * 2.3), h2 = Hash(seed * 83.0 + fi * 4.7);
+      if (h2 < 0.3) continue;
+      float ang = (fi + h1 * 0.8) * 0.8976;  // 7 around, jittered
+      vec2 dir = vec2(cos(ang), sin(ang));
+      float len = 1.05 + 0.6 * h2, t = clamp((dot(p, dir) - 0.5) / (len - 0.5), 0.0, 1.0);
+      float dd = length(p - dir * mix(0.5, len, t)) - mix(0.2, 0.025, t);
+      if (dd < d) {
+        d = dd;
+        rim = 0.8;
+      }
     }
   }
   for (int i = 0; i < 9; ++i) {  // specks
