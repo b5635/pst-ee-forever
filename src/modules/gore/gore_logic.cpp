@@ -122,18 +122,27 @@ float DirectionAngle(int d) {
   return kPi * 0.5f + float(d & 15) * (2.0f * kPi / 16.0f);
 }
 
+float SplatStretch(float floor_speed) { return 1.0f + std::clamp((floor_speed - 30.0f) / 40.0f, 0.0f, 5.0f); }
+float DropStretch(float screen_speed) { return 1.0f + std::clamp(screen_speed / 40.0f, 0.0f, 7.0f); }
+
 void Particles::Land(Particle& q) {
   if (q.kind == Kind::Blood) {  // splat: a flat stain, a little bigger than the drop, that dries darker
+    // It runs the way the drop flew: in the floor's own plane (stains are drawn half as high as wide) the
+    // screen's vy is twice as long; a fast drop leaves a streak, a drip a round splash.
+    q.angle = std::atan2(q.vy * 2.0f, q.vx);
+    q.stretch = SplatStretch(std::hypot(q.vx, q.vy / 0.6f));
     q.kind = Kind::Stain;
     q.size *= rng.Range(1.3f, 2.4f);
+    if (q.stretch <= 1.0f && q.size < 1.2f) q.size *= 1.5f;  // a small drop falling straight splashes wide (its crown)
     q.r *= 0.8f;
-    q.a = rng.Range(0.6f, 0.85f);
+    q.a = rng.Range(0.82f, 0.95f);  // dense, like ink
   } else if (!q.landed) {  // chips bounce once
     q.landed = true;
     q.z = 0.0f;
     q.vz = -q.vz * 0.3f;
     q.vx *= 0.45f;
     q.vy *= 0.45f;
+    q.spin *= 0.4f;
     return;
   } else {
     q.kind = Kind::Debris;
@@ -170,8 +179,10 @@ void Particles::Simulate(float dt) {
         q.vx *= 1.0f - 2.5f * dt;
         q.vy *= 1.0f - 2.5f * dt;
         break;
-      case Kind::Blood:
       case Kind::Chip:
+        q.angle += q.spin * dt;  // tumbling
+        [[fallthrough]];
+      case Kind::Blood:
         q.vz -= kGravity * dt;
         q.vx *= 1.0f - 0.8f * dt;
         q.vy *= 1.0f - 0.8f * dt;
@@ -225,16 +236,19 @@ void Particles::Drip(float x, float y, float height, int32_t owner) {
   Particle q;
   q.kind = Kind::Blood;
   q.owner = owner;
-  q.x = x + rng.Range(-5.0f, 5.0f);
-  q.y = y + rng.Range(-2.0f, 2.0f);
+  q.x = x + rng.Range(-7.0f, 7.0f);
+  q.y = y + rng.Range(-3.0f, 3.0f);
   q.z = std::max(4.0f, height);
-  q.vx = rng.Range(-4.0f, 4.0f);
+  // it runs off the body already falling, thin: a dark streak down to the floor (DropStretch), not a ball
+  q.vx = rng.Range(-12.0f, 12.0f);
   q.vy = rng.Range(-2.0f, 2.0f);
-  q.vz = rng.Range(-15.0f, 0.0f);
+  q.vz = rng.Range(-70.0f, -40.0f);
   q.life = 4.0f;  // until it lands
-  q.size = rng.Range(0.55f, 1.0f);
-  q.r = rng.Range(0.38f, 0.52f);
-  q.g = q.b = 0.02f;
+  q.seed = rng.Next();
+  q.size = rng.Range(0.35f, 0.65f);
+  q.r = rng.Range(0.13f, 0.19f);
+  q.g = 0.004f;
+  q.b = 0.012f;
   q.a = 0.95f;
   p.push_back(q);
 }
@@ -280,38 +294,49 @@ void Particles::Hit(const HitEvent& e) {
     q.vz = rng.Range(vz_lo, vz_hi);
     q.life = 4.0f;  // until it lands
     q.owner = e.owner;
+    q.seed = rng.Next();
     return q;
   };
 
   if (Bleeds(mat)) {
-    // a directional spray, a few drips straight down, a quick red mist
+    // Almost black red, like the splash on a dark-fantasy cover, never cartoon red: a directional spray of
+    // drops, a tight fan of fine fast specks that fly as thin streaks and land as long flicks, a few drips
+    // straight down and a quick dark mist.
+    auto blood_colour = [&](Particle& q) {
+      q.r = rng.Range(0.12f, 0.2f);
+      q.g = rng.Range(0.0f, 0.01f);
+      q.b = rng.Range(0.005f, 0.015f);
+      q.a = 0.95f;
+    };
     const int n = int(6.0f + sev * 7.0f);
     for (int i = 0; i < n && Room(); ++i) {
       const bool flung = rng.Next() < 0.25f;  // most drops land close together, a few fly further
-      Particle q = flung ? spawn(Kind::Blood, 0.7f, 50.0f, 90.0f + sev * 15.0f, 20.0f, 110.0f)
+      Particle q = flung ? spawn(Kind::Blood, 0.5f, 70.0f, 150.0f + sev * 15.0f, 20.0f, 110.0f)
                          : spawn(Kind::Blood, 0.9f, 8.0f, 40.0f + sev * 6.0f, -20.0f, 60.0f);
       q.size = (flung ? rng.Range(0.5f, 0.9f) : rng.Range(0.8f, 1.6f) + (gore ? 0.5f : 0.0f)) + big;
-      q.r = rng.Range(0.42f, 0.6f);
-      q.g = rng.Range(0.0f, 0.04f);
-      q.b = rng.Range(0.01f, 0.04f);
-      q.a = 0.95f;
+      blood_colour(q);
+      p.push_back(q);
+    }
+    for (int i = 0; i < int(20.0f + sev * 12.0f) && Room(); ++i) {
+      Particle q = spawn(Kind::Blood, 0.35f, 150.0f, 320.0f + sev * 25.0f, 20.0f, 100.0f);
+      q.size = rng.Range(0.25f, 0.55f) + big * 0.3f;
+      blood_colour(q);
       p.push_back(q);
     }
     for (int i = 0; i < int(sev * 2.0f) && Room(); ++i) {
       Particle q = spawn(Kind::Blood, 3.2f, 0.0f, 18.0f, -10.0f, 15.0f);
       q.size = rng.Range(0.8f, 1.5f);
-      q.r = rng.Range(0.4f, 0.55f);
-      q.g = q.b = 0.02f;
-      q.a = 0.95f;
+      blood_colour(q);
       p.push_back(q);
     }
     for (int i = 0; i < (crit ? 7 : 3) && Room(); ++i) {
       Particle q = spawn(Kind::Dust, 1.2f, 10.0f, 35.0f, -5.0f, 10.0f);
       q.life = rng.Range(0.25f, 0.45f) * (crit ? 1.6f : 1.0f);
       q.size = rng.Range(2.5f, 4.0f) + sev * 0.4f;
-      q.r = 0.5f;
-      q.g = q.b = 0.03f;
-      q.a = 0.4f;
+      q.r = 0.15f;
+      q.g = 0.005f;
+      q.b = 0.012f;
+      q.a = 0.3f;
       p.push_back(q);
     }
   }
@@ -348,7 +373,11 @@ void Particles::Hit(const HitEvent& e) {
     }
     for (int i = 0; i < chips && Room(); ++i) {
       Particle q = spawn(Kind::Chip, 1.6f, 30.0f, 100.0f + big * 80.0f, 30.0f, 120.0f + big * 60.0f);
-      q.size = rng.Range(0.5f, 1.2f) + big * 0.6f;
+      // angular chips, a third of them thin splinters, each tumbling its own way
+      q.size = rng.Range(0.7f, 1.5f) + big * 0.6f;
+      q.angle = rng.Range(0.0f, 2.0f * kPi);
+      q.spin = rng.Range(-14.0f, 14.0f);
+      q.stretch = rng.Next() < 0.35f ? rng.Range(2.6f, 4.2f) : 1.0f;
       const float k = rng.Range(0.82f, 1.0f);
       q.r = r * k;
       q.g = g * k;
@@ -407,24 +436,51 @@ Shape ShapeOf(const Particle& q) {
   s.g = q.g;
   s.b = q.b;
   s.additive = IsAdditive(q.kind);
+  s.seed = q.seed;
+  // a splinter is longer than a flake of the same size, and thinner
+  const float shard = 1.3f * (q.stretch > 1.5f ? std::sqrt(q.stretch) : 1.0f);
   if (q.kind == Kind::Stain) {  // spreads a touch as it soaks in, dries darker
     const float fade = t < 0.75f ? 1.0f : (1.0f - t) / 0.25f;
     const float spread = 1.0f + 0.25f * std::min(1.0f, q.age * 2.0f);
-    s.rx = q.size * 1.5f * spread;
+    // the body is size * 1.5 across (as the old round stain); the quad also holds its streak, spikes and
+    // satellite drops: stretch + 0.8 times that (gore_shader.h Splat)
+    s.rx = q.size * 1.5f * spread * (q.stretch + 0.8f);
     s.ry = s.rx * 0.5f;
     const float dry = 1.0f - 0.35f * std::min(1.0f, q.age / 6.0f);
     s.r *= dry;
     s.g *= dry;
     s.b *= dry;
     s.a = q.a * fade;
-    s.disc = true;
+    s.form = Form::Splat;
+    s.angle = q.angle;
+    s.stretch = q.stretch;
     return s;
   }
-  if (q.kind == Kind::Debris) {
-    s.rx = q.size;
-    s.ry = q.size * 0.6f;
+  if (q.kind == Kind::Debris) {  // a chip lying flat where it stopped
+    s.rx = q.size * shard;
+    s.ry = s.rx * 0.6f;
     s.a = q.a * (t < 0.75f ? 1.0f : (1.0f - t) / 0.25f);
-    s.disc = true;
+    s.form = Form::Shard;
+    s.angle = q.angle;
+    s.stretch = q.stretch;
+    return s;
+  }
+  if (q.kind == Kind::Blood) {  // a drop drawn out along its path on screen (z lifts it: screen vy = vy - vz)
+    // fine specks fly as thin streaks; a big drop stays a drop (up to 0.4 px of size streaks fully)
+    const float fine = std::clamp(0.4f / std::max(q.size, 0.01f), 0.15f, 1.0f);
+    s.stretch = 1.0f + (DropStretch(std::hypot(q.vx, q.vy - q.vz)) - 1.0f) * fine;
+    s.angle = std::atan2(q.vy - q.vz, q.vx);
+    s.rx = s.ry = q.size * s.stretch;
+    s.a = q.a;
+    s.form = Form::Drop;
+    return s;
+  }
+  if (q.kind == Kind::Chip) {
+    s.rx = s.ry = q.size * shard;
+    s.a = q.a;
+    s.form = Form::Shard;
+    s.angle = q.angle;
+    s.stretch = q.stretch;
     return s;
   }
   float fade;
@@ -434,11 +490,11 @@ Shape ShapeOf(const Particle& q) {
     case Kind::Smoke: fade = std::sin(t * kPi); break;
     case Kind::Spark: fade = 1.0f - t * t; break;
     case Kind::Dust: fade = (1.0f - t) * std::min(1.0f, t * 8.0f + 0.3f); break;
-    default: fade = 1.0f; break;  // Blood, Chip
+    default: fade = 1.0f; break;
   }
   const float size = q.kind == Kind::Spark ? q.size * (1.0f - 0.5f * t) : q.size;
-  s.disc = q.kind == Kind::Blood || q.kind == Kind::Chip;
-  s.rx = s.ry = s.disc ? size : size * 1.6f;
+  s.form = Form::Blob;
+  s.rx = s.ry = size * 1.6f;
   s.a = q.a * fade;
   return s;
 }

@@ -25,6 +25,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/net/net_bus.h"
 #include "modules/gore/gore_logic.h"
+#include "modules/gore/gore_shader.h"
 #include "modules/lighting/lighting_logic.h"
 #include "platform/files.h"
 #include "platform/platform.h"
@@ -58,7 +59,7 @@ Particles g_ps;
 engine::Gl g_gl = {};
 bool g_gl_loaded = false, g_gl_off = false;
 unsigned g_prog = 0;
-int g_u_target = -1, g_u_disc = -1, g_u_owner = -1, g_u_occ = -1, g_u_occ_on = -1;
+int g_u_target = -1, g_u_form = -1, g_u_owner = -1, g_u_occ = -1, g_u_occ_on = -1;
 int g_u_walls = -1, g_u_wall_bits = -1;
 engine::WallMask g_wall;
 uint64_t g_area = 0;
@@ -67,40 +68,6 @@ uint64_t g_last_tick = 0;
 uint64_t g_events = 0, g_swallowed = 0, g_hits = 0, g_crits = 0, g_draws = 0;
 std::string g_last_material = "-";
 float g_last_tint[3] = {1, 1, 1};
-
-const char* kVs = R"(#version 130
-uniform vec2 u_target;
-out vec2 v_uv;
-out vec4 v_col;
-void main() {
-  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
-  v_uv = gl_MultiTexCoord0.xy;
-  v_col = gl_Color;
-}
-)";
-// Soft shapes (GemRB SoftShape): blob = (1 - d^2)^2, disc = hard edge with a 30 % soft rim. The occlusion
-// gate (issue #2): u_occ holds, per pixel, the draw slot of the frontmost creature (0 = none, else slot
-// + 1); a pixel hides where a creature drawn after the owner (u_owner, -1 = unknown) is in front of it,
-// so a hit's blood stays behind a creature standing between the camera and the owner. Walls: engine/walls.h.
-const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
-in vec2 v_uv;
-in vec4 v_col;
-uniform int u_disc;
-uniform sampler2D u_occ;
-uniform float u_owner;
-uniform int u_occ_on;
-void main() {
-  float d2 = dot(v_uv, v_uv);
-  if (d2 >= 1.0 || WallHides()) discard;
-  float a = u_disc == 1 ? 1.0 - smoothstep(0.7, 1.0, sqrt(d2)) : (1.0 - d2) * (1.0 - d2);
-  if (u_occ_on == 1 && u_owner >= 0.0) {
-    float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
-    if (front > u_owner) discard;
-  }
-  gl_FragColor = vec4(v_col.rgb, v_col.a * a);
-}
-)";
-
 
 unsigned Compile(unsigned type, const char* src) {
   const unsigned s = g_gl.CreateShader(type);
@@ -133,7 +100,7 @@ bool SetUpGl() {
     Log("gore: drawing off, the engine runs without shaders");
     return false;
   }
-  const unsigned v = Compile(kVertexShader, kVs), f = Compile(kFragmentShader, kFs);
+  const unsigned v = Compile(kVertexShader, kGoreVs), f = Compile(kFragmentShader, kGoreFs);
   if (!v || !f) return false;
   const unsigned p = g_gl.CreateProgram();
   g_gl.AttachShader(p, v);
@@ -149,7 +116,7 @@ bool SetUpGl() {
   }
   g_prog = p;
   g_u_target = g_gl.GetUniformLocation(p, "u_target");
-  g_u_disc = g_gl.GetUniformLocation(p, "u_disc");
+  g_u_form = g_gl.GetUniformLocation(p, "u_form");
   g_u_owner = g_gl.GetUniformLocation(p, "u_owner");
   g_u_occ = g_gl.GetUniformLocation(p, "u_occ");
   g_u_occ_on = g_gl.GetUniformLocation(p, "u_occ_on");
@@ -358,8 +325,8 @@ void Draw(Pass pass) {
   }
   gl.Uniform1i(g_u_occ, 1);
   gl.Uniform1i(g_u_occ_on, occ ? 1 : 0);
-  for (int disc = 0; disc <= 1; ++disc) {
-    gl.Uniform1i(g_u_disc, disc);
+  for (int form = 0; form <= int(Form::Shard); ++form) {  // a batch per form (gore_shader.h u_form)
+    gl.Uniform1i(g_u_form, form);
     int cur = -2;  // the open batch's owner slot; -2 = no batch open
     uint32_t cur_wall = 0;
     auto batch = [&](int slot, uint32_t bits) {
@@ -377,7 +344,7 @@ void Draw(Pass pass) {
       const bool decal = IsDecal(q.kind);
       if ((pass == Pass::Floor) != decal) continue;
       const Shape s = ShapeOf(q);
-      if (s.disc != (disc == 1) || s.additive != glow || s.a <= 0.003f) continue;
+      if (int(s.form) != form || s.additive != glow || s.a <= 0.003f) continue;
       float cx, cy;
       lighting::ToPhys(vm, s.x, s.y, &cx, &cy);
       const float rx = s.rx * k * px_per_area, ry = s.ry * k * px_per_area;
@@ -390,18 +357,20 @@ void Draw(Pass pass) {
         std::copy(tint, tint + 3, g_last_tint);
       }
       gl.Color4f(s.r * tint[0], s.g * tint[1], s.b * tint[2], std::min(1.0f, s.a));
-      gl.TexCoord2f(-1, -1);
+      // the area runs y down, the viewport y up (uST y < 0 on this engine): the quad's v does too, so the turn flips
+      const float turn = vm.ay < 0 ? -s.angle : s.angle, par = ShapeParam(s.stretch, s.seed);
+      gl.TexCoord4f(-1, -1, turn, par);
       gl.Vertex2f(cx - rx, cy - ry);
-      gl.TexCoord2f(1, -1);
+      gl.TexCoord4f(1, -1, turn, par);
       gl.Vertex2f(cx + rx, cy - ry);
-      gl.TexCoord2f(1, 1);
+      gl.TexCoord4f(1, 1, turn, par);
       gl.Vertex2f(cx + rx, cy + ry);
-      gl.TexCoord2f(-1, 1);
+      gl.TexCoord4f(-1, 1, turn, par);
       gl.Vertex2f(cx - rx, cy + ry);
       ++g_draws;
     }
     // spark impact flashes: a short additive glow at the point of impact, gated like the sparks
-    if (glow && disc == 0)
+    if (glow && form == int(Form::Blob))
       for (size_t i = 0; i < g_ps.flashes.size(); ++i) {
         const Flash& f = g_ps.flashes[i];
         const int slot = slot_for(f.owner);

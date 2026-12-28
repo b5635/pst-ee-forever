@@ -391,6 +391,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   party; use `RestPartyEx(0,10,FALSE)` like the inn dialogues (TBC_RESEARCH.md Â§3.6).
 - Test save: the Hive, `-Save 000000126` (many Hive thugs to turn hostile; `tbc_rules`, `tbc_sim`, `tbc_hive`).
   `tbc_hive.lua`: Swarm Curse pacing, Adder's Kiss, Whispering Flask/Embalming take the action, save sound.
+- Duration audit (every timed spell, item and EFF effect, real time vs turn-based vs its visuals): `docs/DURATION_AUDIT_PLAN.md`, run by `docs/DURATION_AUDIT_RUNBOOK.md`;
+  `python -I tools/duration_list.py summary|tsv|show RES` sorts every timed SPL/ITM/EFF feature into its classes (test `tests/tools/test_duration_list.py`).
 - Vetting a spell by hand: `python -I tools/spell_vet.py RES ...` (description, the suite caster's SPL header, plan row,
   last measurement, vetted?), `python -I tools/spell_vet.py --log` (per spell of the last suite run: effects before/after
   as op:type:ticks, onsets, saves, holds), `tools\spell_follow.ps1 -Caster Grace -Cast 'SpellNoDec("Morte",1302)' -Owner
@@ -613,6 +615,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Test: `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\gore_drips.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'}
   -Until 'gore_drips: ok|TEST FAIL' -Close` (Morte bone = none; `PSTF_GoreDrips(0)` = the toggle check). Probe
   `PSTF_GoreDrips([on])` -> bleeding in view, drops, on; log `gore: X (MAT) bleeds at hp/max, drips R/s` per whole drop/s.
+  Looks (`gore_shader.h`, one quad per particle, `Shape::form`; user's rule: never cartoony; their reference is a dark-fantasy cover
+  splash: near-black red, crisp ink-like, long thin streaks flung one way; no teardrops or glints): fine specks fly as thin streaks and big
+  drops as lumpy blobs (`DropStretch` x 0.4 / size), each hit throws a tight fan of fast specks that land as long flicks with a bead at the
+  end (`SplatStretch`, angle from the landing velocity), slow drops land as lumpy ink blots with a crown of thin spikes and specks all round; low-HP drips leave the body falling
+  and thin (a streak) and splash wide; `gore_preview ... drips` draws them, chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
+  viewport y up, so the quad's turn is flipped in Draw. Picture without the game (real shader, Mesa under Xvfb): `tools/gore_preview/`
+  (build line in `gore_preview.cpp`; `compare.py floor|page` = the floor and a before / after page).
 - Particle occlusion (`src/engine/occlusion.*`, issue #2 "wrong z-index of bleeding, effects"): the composite
   priorities are fixed (gore air 40, lighting 50, gore glow 60, statusfx 65), so a poisoned or bleeding creature's
   particles drew over a creature standing in front of it. Every creature blit of the world pass is now re-drawn into a
