@@ -169,6 +169,8 @@ kOffSpriteSearch	0x4508	CGameSprite: m_currentSearchRequest
 kOffSpriteLosTerrain	0x392d	CGameSprite: m_visibleTerrainTable
 kOffUseButton	0x496c	-
 kOffItemRes	0x10	-
+kOffItemUses	0x1c	-
+kOffItemFlags	0x24	-
 kOffActionId1	0x50	-
 kOffActionString1	0x60	-
 kOffActionDest	0x70	-

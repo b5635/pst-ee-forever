@@ -118,7 +118,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, gameplay, foeitems, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -1313,6 +1313,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
   ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
   (turn-based and real time; not run yet, written without the game).
+- Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
+  party can take; page Enemy items with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
+  `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
+  through `CreateItem` + a LOCALS mark `PFSTOCK` (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
+  on what fails the roll, and in real time orders `UseItem("RES",Myself)`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
+  enemy's turn (the action goes). Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used,
+  failed; `PSTF_FoeStock(id)` -> stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log
+  `enemy items:`. Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*` (not run yet, written without the game: S190b part 4
+  shows whether the engine honours the flag).
 - Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
   hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
   set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).

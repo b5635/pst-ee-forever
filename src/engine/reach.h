@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace pstf::engine {
 
@@ -35,6 +36,16 @@ void OrderedPoint(int32_t id, int* x, int* y);
 bool SelectedWeapon(int32_t id, std::string* res, int* ability);
 // The ITM in one of its slots (the engine's numbering), "" = empty or no such slot.
 std::string ItemAt(int32_t id, int slot);
+// What it carries: every filled slot, with the uses left of the item's first ability (a stack: how many).
+struct Carried {
+  int slot = -1, uses = 0;
+  uint32_t flags = 0;  // symbols.h kOffItemFlags
+  std::string res;
+};
+std::vector<Carried> CarriedItems(int32_t id);
+// Marks the stack in that slot as lost with its owner (the CRE flag "undroppable"). False: the item isn't `res` with `uses`
+// left any more, or its fields don't read as a CItem's (nothing written then).
+bool KeepItem(int32_t id, int slot, const std::string& res, int uses);
 uint32_t VoiceRef(int32_t id, int slot);  // the text number in a sound slot of its voice set (SNDSLOT.IDS), 0 = none
 bool SetVoiceRef(int32_t id, int slot, uint32_t text);  // the same slot set (base stats: saved with the game); false = no such creature
 // After SetVoiceRef: the "selected" lines are loaded once and kept, so without this he answers a click in the old voice and an order in the new one.

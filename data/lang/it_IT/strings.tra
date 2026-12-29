@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Originale~
 @value.torch_hd = ~HD~
+@value.never = ~Mai~
 
 // ---- sound
 @sound.speakers_refused = ~Hai scelto {0}, ma il tuo dispositivo audio riproduce {1}. Cambia la configurazione degli altoparlanti nelle impostazioni audio del sistema, poi sceglilo di nuovo.~
@@ -414,6 +415,27 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @roll.back = ~Indietro~
 @roll.continue = ~Continua~
 
+// ---- foe
+@foe.table_head = ~Probabilità di averne uno, per livello~
+@foe.g_healing = ~Cura (tutti)~
+@foe.g_protection = ~Protezione (non maghi né sacerdoti)~
+@foe.g_mage = ~Protezione (solo maghi)~
+@foe.g_might = ~Forza e fortuna (non maghi né sacerdoti)~
+@foe.clot = ~Amuleto di grumo~
+@foe.blood = ~Amuleto di sangue~
+@foe.heart = ~Amuleto di cuore~
+@foe.bone = ~Amuleto d'osso~
+@foe.roach = ~Amuleto di scarafaggio~
+@foe.crunch = ~Caramella croccante~
+@foe.knot = ~Amuleto di nodo~
+@foe.lucky = ~Caramella fortunata~
+@foe.heals = ~cura {0}~
+@foe.armor = ~+{0} alla CA~
+@foe.casts_armor = ~magia Armatura~
+@foe.casts_strength = ~magia Forza~
+@foe.casts_luck = ~magia Fortuna~
+@foe.uses = ~{0} usa: {1}~
+
 // ---- lock
 @lock.retry_hour = ~Hai fallito con questa serratura. Riprova tra {0} ora (o dopo aver riposato).~
 @lock.retry_hours = ~Hai fallito con questa serratura. Riprova tra {0} ore (o dopo aver riposato).~
@@ -598,6 +620,8 @@ Requisito primario: Saggezza~
 @cat.combat.blurb = ~Gli scontri si svolgono un turno alla volta, con un'interfaccia adatta.~
 @cat.gameplay.title = ~Regole di gioco~
 @cat.gameplay.blurb = ~Modifiche alle regole del gioco, in tempo reale e nei combattimenti a turni.~
+@cat.foeitems.title = ~Oggetti dei nemici~
+@cat.foeitems.blurb = ~Che cosa hanno in tasca le persone contro cui combatti, e che cosa ne resta per te.~
 @cat.hd.title = ~Grafica HD~
 @cat.hd.blurb = ~Aree, creature, effetti degli incantesimi e ritratti ingranditi.~
 @cat.light.title = ~Illuminazione~
@@ -799,6 +823,17 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 - Non ha effetto sui non morti né su chi è immune alla paralisi.
 - Funziona in tempo reale e nei combattimenti a turni.
 - I colpi dei membri del tuo gruppo non paralizzano mai, nemmeno se ne hai creato uno ghoul.~
+@opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
+@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti e caramelle, e li usano. Quello che portano dipende dal loro livello e dalla loro classe.~
+@opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, ratti mannari, animali e costrutti mai.
+- Ognuno ha al massimo un oggetto di cura, uno di protezione e uno di forza o fortuna. La tabella mostra quanto è probabile ciascuno.
+- Ricevono gli oggetti quando il tuo gruppo si avvicina per la prima volta, non nel mezzo dello scontro.
+- Un oggetto che non hanno usato ha il 25% di probabilità di restare lì per te. Puoi regolarlo da Mai a 100%. Gli oggetti che hanno nel gioco originale ci sono sempre.
+- Sotto metà salute si curano. Quando uno di voi si avvicina, si proteggono e si rafforzano.
+- Usare un oggetto richiede tempo in tempo reale, e in un combattimento a turni costa la loro azione.
+- Gli oggetti già distribuiti restano nel salvataggio se disattivi l'opzione, ma nessuno li usa più.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Oggetti non usati da prendere~
 @opt.hires.areas.title = ~Aree HD~
 @opt.hires.areas.blurb = ~Ogni area ridisegnata a quattro volte la risoluzione. Mappe e muri restano gli stessi, solo più nitidi.~
 @opt.hires.areas.details = ~Tutte le 123 aree sono state ingrandite 4x. Il gioco disegna le nuove tessere al posto delle vecchie, quindi muri, porte, punti di viaggio e tutto il resto funzionano esattamente come prima.
@@ -1653,6 +1688,9 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
 @ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 30 secondi (5 turni persi in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
+@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, githzerai, githyanki, bariaur, Thokola) possono avere amuleti e caramelle secondo il livello e la classe, e li usano: una cura sotto metà salute, protezione e forza quando uno di voi è vicino. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Oggetti dei nemici di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
+@ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
+@ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~
 @ini.hires.portraits = ~Ritratti HD: i manichini dell'inventario, i ritratti della scheda del personaggio e i volti della barra in basso vengono da pst_forever\assets\hires\portraits. Se i file non ci sono, vedi gli originali. 0 = originale.~
 @ini.hires.sprites = ~Sprite HD delle creature: le creature con una versione ingrandita in pst_forever\assets\hires\sprites (.HDS, x4) vengono disegnate da essa, con le stesse tinte, illuminazione e taglio dietro i muri. Tutti gli altri restano come sono. 0 = originale.~

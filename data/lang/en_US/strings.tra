@@ -83,6 +83,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Original~
 @value.torch_hd = ~HD~
+@value.never = ~Never~
 
 // ---- sound
 @sound.speakers_refused = ~You picked {0}, but your sound device plays {1}. Change the speaker setup in your system's sound settings, then pick it again.~
@@ -419,6 +420,27 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @roll.back = ~Back~
 @roll.continue = ~Continue~
 
+// ---- foe: both options windows: the table of items enemies carry (item names as the game writes them); the message when one is used
+@foe.table_head = ~Chance of carrying one, by level~
+@foe.g_healing = ~Healing (everyone)~
+@foe.g_protection = ~Protection (not mages or priests)~
+@foe.g_mage = ~Protection (mages only)~
+@foe.g_might = ~Strength and luck (not mages or priests)~
+@foe.clot = ~Clot Charm~
+@foe.blood = ~Blood Charm~
+@foe.heart = ~Heart Charm~
+@foe.bone = ~Bone Charm~
+@foe.roach = ~Cockroach Charm~
+@foe.crunch = ~Crunchity Candy~
+@foe.knot = ~Knot Charm~
+@foe.lucky = ~Lucky Candy~
+@foe.heals = ~heals {0}~
+@foe.armor = ~+{0} armor class~
+@foe.casts_armor = ~the spell Armor~
+@foe.casts_strength = ~the spell Strength~
+@foe.casts_luck = ~the spell Luck~
+@foe.uses = ~{0} uses: {1}~
+
 // ---- lock: lock rolls
 @lock.retry_hour = ~You failed this lock. Try again in {0} hour (or after resting).~
 @lock.retry_hours = ~You failed this lock. Try again in {0} hours (or after resting).~
@@ -603,6 +625,8 @@ Prime Requisite: Wisdom~
 @cat.combat.blurb = ~Fights play out one turn at a time, with a HUD to match.~
 @cat.gameplay.title = ~Gameplay~
 @cat.gameplay.blurb = ~Changes to the game's rules, in real time and in turn-based fights.~
+@cat.foeitems.title = ~Enemy items~
+@cat.foeitems.blurb = ~What the people you fight carry in their pockets, and what's left of it for you.~
 @cat.hd.title = ~HD art~
 @cat.hd.blurb = ~Upscaled areas, creatures, spell effects and portraits.~
 @cat.light.title = ~Lighting~
@@ -804,6 +828,17 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 - It doesn't work on the undead or on anyone immune to paralysis.
 - Works in real time and in turn-based fights.
 - Hits by your own party members never paralyze, even if you made one a ghoul.~
+@opt.gameplay.enemy_items.title = ~Enemies use items~
+@opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms and candies, and they use them. What they carry depends on their level and on what they are.~
+@opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, wererats, animals and constructs never do.
+- Each of them carries at most one item for healing, one for protection and one for strength or luck. The table shows how likely each one is.
+- They get their items when your party first comes near, not in the middle of the fight.
+- An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they carry in the original game are always there.
+- Below half health they heal. When one of you comes close, they protect and strengthen themselves.
+- Using an item takes time in real time, and in a turn-based fight it takes their action.
+- Items already handed out stay in the savegame when you turn this off, but nobody uses them any more.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~How often they carry items~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Unused items you can take~
 @opt.hires.areas.title = ~HD areas~
 @opt.hires.areas.blurb = ~Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.~
 @opt.hires.areas.details = ~All 123 areas were upscaled 4x. The game draws the new tiles in place of the old ones, so walls, doors, travel spots and everything else work exactly as before.
@@ -1659,6 +1694,9 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
 @ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 30 seconds (5 lost turns in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
+@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms and candies by their level and class, and use them: a heal below half health, protection and strength when one of you is close. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Enemy items page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
+@ini.gameplay.enemy_items_chance = ~How often they carry items, in percent of the table: 100 = as it stands, 50 = half as often, 200 = twice as often.~
+@ini.gameplay.enemy_items_recover = ~The chance, in percent, that you can take an item an enemy was given and didn't use. The rest is lost with its owner. 0 = you never find any, 100 = always. Items from the original game are not affected.~
 @ini.hires.areas = ~HD areas: areas with an upscaled version in pst_forever\assets\hires (TIS + PVRZ pages, x4) draw it instead of the original 64 px tiles. Areas without one stay as they are. 0 = vanilla.~
 @ini.hires.portraits = ~HD portraits: the paperdolls in the inventory, the character sheet portraits and the faces on the bottom bar come from pst_forever\assets\hires\portraits. If the files aren't there, you get the originals. 0 = vanilla.~
 @ini.hires.sprites = ~HD creature sprites: creatures with an upscaled version in pst_forever\assets\hires\sprites (.HDS, x4) are drawn from it, with the same tints, lighting and wall clipping. Everyone else stays as they are. 0 = vanilla.~

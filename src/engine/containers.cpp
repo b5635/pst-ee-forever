@@ -4,6 +4,7 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "engine/sprite_ptr.h"
+#include "engine/sprites.h"
 #include "engine/symbols.h"
 
 namespace pstf::engine {
@@ -69,6 +70,28 @@ const sym::Symbol* Find(uint32_t rva) {
 }
 
 }  // namespace
+
+std::string GroundItems() {
+  std::string out;
+  for (const ObjectInfo& o : AllObjects()) {
+    if (o.type != sym::kObjTypeContainer) continue;
+    const uint64_t box = LookupObject(o.id);
+    if (!PlausiblePtr(box) || R<uint16_t>(box + sym::kOffContainerType) != 4) continue;
+    uint64_t node = R<uint64_t>(box + sym::kOffContainerItems);
+    for (int guard = 0; PlausiblePtr(node) && guard < 4096; ++guard) {
+      if (const uint64_t item = R<uint64_t>(node + 0x10); PlausiblePtr(item)) {
+        if (!out.empty()) out += ' ';
+        for (int i = 0; i < 8; ++i) {
+          const char c = R<char>(item + sym::kOffItemRes + i);
+          if (c < 0x21 || c > 0x7E) break;
+          out += c >= 'a' && c <= 'z' ? static_cast<char>(c - 32) : c;
+        }
+      }
+      node = R<uint64_t>(node);
+    }
+  }
+  return out;
+}
 
 bool InstallContainerOutline(ContainerColorFn fn) {
   if (g_orig) {

@@ -149,6 +149,32 @@ std::string ItemAt(int32_t id, int slot) {
   return p ? ItemInSlot(p, slot) : "";
 }
 
+std::vector<Carried> CarriedItems(int32_t id) {
+  std::vector<Carried> out;
+  const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
+  const uint64_t items = p ? R<uint64_t>(p + sym::kOffSpriteItems) : 0;
+  if (!PlausiblePtr(items)) return out;
+  for (int slot = 0; slot < kItemSlots; ++slot) {
+    const uint64_t item = R<uint64_t>(items + 8ull * slot);
+    if (!PlausiblePtr(item)) continue;
+    Carried c;
+    c.slot = slot, c.res = ResRefAt(item + sym::kOffItemRes);
+    c.uses = R<uint16_t>(item + sym::kOffItemUses), c.flags = R<uint32_t>(item + sym::kOffItemFlags);
+    if (!c.res.empty()) out.push_back(std::move(c));
+  }
+  return out;
+}
+
+bool KeepItem(int32_t id, int slot, const std::string& res, int uses) {
+  const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
+  if (!p || slot < 0 || slot >= kItemSlots || ItemInSlot(p, slot) != res) return false;
+  const uint64_t item = R<uint64_t>(R<uint64_t>(p + sym::kOffSpriteItems) + 8ull * slot);
+  const uint32_t flags = R<uint32_t>(item + sym::kOffItemFlags);
+  if (R<uint16_t>(item + sym::kOffItemUses) != uses || flags > 15) return false;
+  *reinterpret_cast<uint32_t*>(item + sym::kOffItemFlags) = flags | sym::kItemUndroppable;
+  return true;
+}
+
 uint32_t VoiceRef(int32_t id, int slot) {
   const uint64_t p = ReachAvailable() && slot >= 0 && slot < 100 ? LookupSprite(id) : 0;
   return p ? *reinterpret_cast<const uint32_t*>(p + sym::kOffSpriteVoices + 4 * slot) : 0;

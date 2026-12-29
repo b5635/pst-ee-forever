@@ -17,6 +17,7 @@
 // - The fight ends when one side is gone (dead, fled beyond `leave_radius`, left the area), on an
 //   area change, or when the world screen goes away; then nobody is held.
 #include "modules/chargen/chargen_body.h"
+#include "modules/gameplay/foe_items_module.h"
 #include "modules/gameplay/gameplay_module.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/net/net_bus.h"
@@ -36,6 +37,7 @@
 #include <vector>
 
 #include "core/config.h"
+#include "core/foe_items.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -178,6 +180,8 @@ struct Turn {
   bool cast_done = false;         // an AI's spell went off this turn: one cast per turn
   int aoo_trace = 0;              // env PSTF_AOO_TRACE=N: log the first N reach checks of each turn
   int ai_path_wait = 0;           // ticks the directed AI waited for its attack's walk path
+  bool foe_item_done = false;     // [gameplay] enemy_items: this enemy has thought about its items this turn
+  int foe_item_wait = 0;          // ticks it waited for the items it is only now given
   std::vector<int32_t> aoo_queue;  // reactors still to swing before it walks (one after the other)
   Volley volley;                  // an AI's missiles after the first ([tbc] ai_missiles)
   AttackEnd attack_end;           // its attack over: does the turn end ([tbc] attack_ends_turn)
@@ -3676,6 +3680,45 @@ void DirectedAi(int32_t cur, const engine::SpriteInfo& s) {
   if (m != AiMove::None && UseManeuver(cur, m)) ++g.ms.ai_moves;
 }
 
+// [gameplay] enemy_items: an enemy who carries something worth using now uses it as its turn's action. Asked once, before its
+// script's own choice counts. True: it waits for its items or has been given the order, nothing else decides this tick.
+constexpr int kFoeItemWaitTicks = 8;
+bool FoeItemTick(int32_t cur, const engine::SpriteInfo& s) {
+  if (g.foe_item_done || g.econ.party || !ActionFree(g.econ) || !g.dir) return false;
+  if (g.confused || EngineDrivesAi(engine::SpriteState(cur)) || LosesTurn(engine::SpriteState(cur))) return false;
+  if (const Combatant* me = g.dir->Find(cur); !me || me->r.side == Side::Party) {
+    g.foe_item_done = true;
+    return false;
+  }
+  if (foe::StockForTurn(cur) && ++g.foe_item_wait <= kFoeItemWaitTicks) {
+    g.econ.defer_act = true;  // an attack its script begins meanwhile isn't the action yet
+    return true;
+  }
+  g.econ.defer_act = false;
+  g.foe_item_done = true;
+  const std::vector<uint16_t> q = engine::ActionQueue(cur);
+  if (QueueHoldsScriptState(q.data(), static_cast<int>(q.size())) || IsCastAction(s.action)) return false;  // its plot goes first
+  bool near = false;
+  for (int32_t id : g.in) {
+    engine::SpriteInfo o;
+    if (near || id == cur || !Foes(id, cur) || !engine::GetSprite(id, &o) || !o.alive || o.area != s.area) continue;
+    near = FeetBetween(s.x, s.y, o.x, o.y) <= foe::kBuffFeet &&
+           NudgeTargetSeen(engine::SpriteState(id), engine::DerivedStat(cur, 81), engine::DerivedStat(cur, 118), g.nudge_sees) &&
+           engine::SeesPoint(cur, s.x, s.y, o.x, o.y);
+  }
+  const std::string res = foe::TurnUse(cur, near);
+  if (res.empty()) return false;
+  engine::ClearAI(cur);
+  engine::DropPath(cur);
+  const bool ok = engine::EvalAs(cur, "UseItem(\"" + res + "\",Myself)");
+  engine::SetNoInterrupt(cur);
+  g.nudged = cur;
+  foe::Ordered(cur, res);
+  Log("tbc: %s (%s hp) uses its %s as its action (%s)", Who(cur).c_str(), HpText(cur).c_str(), res.c_str(), ok ? "ok" : "failed");
+  CLog("AI", Name(cur) + " (" + HpText(cur) + " hp) uses its " + res);
+  return ok;
+}
+
 // Dust under a runner's feet (smoke wisps under a withdrawer's) while it walks, left behind on the ground.
 void RunDust(int32_t cur, double moved) {
   const auto it = g.stance.find(cur);
@@ -5360,8 +5403,13 @@ void ActingTick(uint32_t dt, uint32_t now) {
     TakeEndTurn(now);
     if (ReactionTick(dt)) return;
   }
-  if (SmartParty(cur)) PartyMindTick(cur, s, dt);
-  else DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
+  if (SmartParty(cur)) {
+    PartyMindTick(cur, s, dt);
+  } else if (FoeItemTick(cur, s)) {
+    if (g.foe_item_done) s.action = 0, s.has_path = false, g.econ.idle = g.econ.total = 0;  // the order replaced its action this tick
+  } else {
+    DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
+  }
   // The camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
   // position this tick recorded.
   g.clock.Feed(dt, s.busy);  // busy-tick count for the log only
@@ -7576,6 +7624,8 @@ void RegisterLiveTbc() {
 }
 
 }  // namespace
+
+bool FightRunning() { return g.running; }
 
 bool RemoteParalyzed(int32_t id) {
   const int64_t st = engine::SpriteState(id);

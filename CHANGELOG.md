@@ -7,6 +7,11 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Added
+- **Enemies use items.** The people you fight can carry charms and candies, by their level and class, and they use them: a Clot, Blood or Heart
+  Charm when they're badly hurt, a Bone, Cockroach or Knot Charm or a candy when you come close. Ghouls and other undead, fiends, animals and
+  constructs never do. Works in real time, and in turn-based fights it takes their action. The new Enemy items page in both options windows shows
+  who can carry what and how likely it is. By default you find 25% of what they didn't use, from never to always. The idea is from
+  Sword Coast Stratagems. `[gameplay] enemy_items`, `enemy_items_chance`, `enemy_items_recover`, on by default.
 - **Faster voices.** A slider on the Voice page of both options windows makes spoken lines quicker, up to twice as fast, without making the
   voices sound high-pitched. Dialogue, examine lines, biographies, quests, the journal, the bestiary, items, spells and the read-aloud panel all
   count. Battle cries, companions' short answers, videos and music keep their speed. `[voice] speed` in percent, 100 by default (as recorded).

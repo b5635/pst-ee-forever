@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 
+#include "core/foe_items.h"
 #include "core/options_catalog.h"
 #include "core/presets.h"
 #include "core/text_en.h"
@@ -92,11 +93,11 @@ int SlotCount(char group) {
   switch (group) {
     case 'H': return 1;
     case 'T': return 1;
-    case 'N': return 14;
+    case 'N': return 18;
     case 'C': return 16;
     case 'L': return 44;
     case 'R': return 20;
-    case 'M': return 24;
+    case 'M': return 44;  // the table of enemy items has 36 cells
     case 'K': return 6;
     case 'P': return 16;
     case 'B': return 1;
@@ -588,6 +589,33 @@ Frame View::Build(const Input& in, const Values& v) {
     if (!v.need_met(feat.need)) {
       text('L', {right.x + 4, y, right.w - 8, 54}, kOrange, NeedNote(feat.need));
       y += 58;
+    }
+    if (foe::HasTable(feat.id)) {  // who carries what: the chances as the slider stands (also while it is dragged)
+      const bool off = get(feat.id) == 0;
+      int scale = get(foe::kKeyChance);
+      if (drag_value_ >= 0 && drag_.rfind("sld:", 0) == 0) {
+        const size_t k = size_t(std::atoi(drag_.c_str() + 4));
+        if (k < feat.rows.size() && feat.rows[k].id == foe::kKeyChance) scale = int(drag_value_);
+      }
+      const float lh = std::clamp(std::floor((right.Bottom() - y - 110) / float(foe::kTableRows + 1)), 14.0f, 19.0f);
+      const float cw = std::clamp(std::floor(right.w * 0.095f), 38.0f, 58.0f), x0 = right.Right() - 10 - foe::kBands * cw;
+      const Rect box{right.x, y, right.w, lh * (foe::kTableRows + 1) + 14};
+      f.shapes.push_back(Sprite("stone", box, 0.4f, Grey(0.7f)));
+      float ty = y + 7;
+      text('L', {right.x + 12, ty, x0 - right.x - 14, lh}, kDim, Tx(T::foe_table_head));
+      for (int b = 0; b < foe::kBands; ++b) text('M', {x0 + b * cw, ty, cw, lh}, off ? kOffText : kGold, foe::BandText(b));
+      for (int i = 0; i < foe::kTableRows; ++i) {
+        ty += lh;
+        const foe::TableRow row = foe::TableRowAt(i, scale);
+        if (row.head) {
+          text('L', {right.x + 12, ty, right.w - 24, lh}, off ? kOffText : kGold, row.text);
+          continue;
+        }
+        text('L', {right.x + 18, ty, x0 - right.x - 20, lh}, off ? kOffText : kTan, row.text);
+        for (int b = 0; b < foe::kBands; ++b)
+          text('M', {x0 + b * cw, ty, cw, lh}, off ? kOffText : (row.cell[b] == "-" ? kDim : kIvory), row.cell[b]);
+      }
+      y = box.Bottom() + 8;
     }
     const Rect details{right.x, y, right.w, right.Bottom() - y};
     // the bezel is a hollow frame: stone under it

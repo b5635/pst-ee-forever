@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Original~
 @value.torch_hd = ~HD~
+@value.never = ~Jamais~
 
 // ---- sound
 @sound.speakers_refused = ~Vous avez choisi {0}, mais votre périphérique audio joue en {1}. Changez la configuration des haut-parleurs dans les paramètres de son de votre système, puis choisissez à nouveau.~
@@ -414,6 +415,27 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @roll.back = ~Retour~
 @roll.continue = ~Continuer~
 
+// ---- foe
+@foe.table_head = ~Chance d'en avoir un, par niveau~
+@foe.g_healing = ~Soins (tout le monde)~
+@foe.g_protection = ~Protection (ni mages ni prêtres)~
+@foe.g_mage = ~Protection (mages seulement)~
+@foe.g_might = ~Force et chance (ni mages ni prêtres)~
+@foe.clot = ~Charme de caillot~
+@foe.blood = ~Charme de sang~
+@foe.heart = ~Charme de cœur~
+@foe.bone = ~Charme d'os~
+@foe.roach = ~Charme de cafard~
+@foe.crunch = ~Bonbon croquant~
+@foe.knot = ~Charme de nœud~
+@foe.lucky = ~Bonbon porte-bonheur~
+@foe.heals = ~soigne {0}~
+@foe.armor = ~+{0} classe d'armure~
+@foe.casts_armor = ~sort Armure~
+@foe.casts_strength = ~sort Force~
+@foe.casts_luck = ~sort Chance~
+@foe.uses = ~{0} utilise : {1}~
+
 // ---- lock
 @lock.retry_hour = ~Vous avez échoué sur cette serrure. Réessayez dans {0} heure (ou après un repos).~
 @lock.retry_hours = ~Vous avez échoué sur cette serrure. Réessayez dans {0} heures (ou après un repos).~
@@ -598,6 +620,8 @@ Caractéristique principale : Sagesse~
 @cat.combat.blurb = ~Les combats se jouent un tour à la fois, avec l'interface qui va avec.~
 @cat.gameplay.title = ~Règles du jeu~
 @cat.gameplay.blurb = ~Des changements aux règles du jeu, en temps réel et dans les combats au tour par tour.~
+@cat.foeitems.title = ~Objets des ennemis~
+@cat.foeitems.blurb = ~Ce que les gens que tu combats ont dans les poches, et ce qu'il en reste pour toi.~
 @cat.hd.title = ~Graphismes HD~
 @cat.hd.blurb = ~Zones, créatures, effets de sorts et portraits agrandis.~
 @cat.light.title = ~Éclairage~
@@ -799,6 +823,17 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 - Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie.
 - Marche en temps réel et dans les combats au tour par tour.
 - Les coups des membres de votre groupe ne paralysent jamais, même si vous avez créé une goule.~
+@opt.gameplay.enemy_items.title = ~Les ennemis utilisent des objets~
+@opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes et des bonbons sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau et de leur classe.~
+@opt.gameplay.enemy_items.details = ~- Seuls les gens ont des objets : humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures et Thokolas. Les goules et autres morts-vivants, les fiélons, les rats-garous, les animaux et les créatures artificielles, jamais.
+- Chacun a au plus un objet de soin, un de protection et un de force ou de chance. Le tableau montre la probabilité de chacun.
+- Ils reçoivent leurs objets quand ton groupe s'approche pour la première fois, pas au milieu du combat.
+- Un objet qu'ils n'ont pas utilisé a 25 % de chances d'être là pour toi. Tu peux régler ça de Jamais à 100 %. Les objets qu'ils ont dans le jeu original sont toujours là.
+- Sous la moitié de leur santé, ils se soignent. Quand l'un de vous s'approche, ils se protègent et se renforcent.
+- Utiliser un objet prend du temps en temps réel, et leur action dans un combat au tour par tour.
+- Les objets déjà distribués restent dans la sauvegarde si tu désactives l'option, mais plus personne ne s'en sert.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Fréquence des objets~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Objets non utilisés à récupérer~
 @opt.hires.areas.title = ~Zones HD~
 @opt.hires.areas.blurb = ~Chaque zone redessinée en quatre fois plus de résolution. Les cartes et les murs restent les mêmes, ils sont juste plus nets.~
 @opt.hires.areas.details = ~Les 123 zones ont été agrandies 4x. Le jeu dessine les nouvelles tuiles à la place des anciennes, donc murs, portes, points de voyage et tout le reste fonctionnent exactement comme avant.
@@ -1653,6 +1688,9 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.locks.retry_hours = ~Après un jet raté, ce personnage peut réessayer la même serrure après ce nombre d'heures de jeu (un repos en fait passer 8). 0 = réessayer tout de suite.~
 @ini.locks.container_colors = ~Les contenants vides ont un contour gris (quand vous les pointez, maintenez Tab ou utilisez le bouton Révéler les détails). Ceux qui contiennent des objets gardent le cyan habituel. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Les goules paralysent, comme dans Baldur's Gate 1 et 2 : chaque fois qu'une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort ou rester paralysée pendant 30 secondes (5 tours perdus dans un combat au tour par tour). Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie. Temps réel et tour par tour. 0 = original : le coup d'une goule ne fait que blesser.~
+@ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes et des bonbons selon leur niveau et leur classe, et s'en servent : un soin sous la moitié de leur santé, protection et force quand l'un de vous est proche. Ils les reçoivent quand le groupe s'approche pour la première fois. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Objets des ennemis des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
+@ini.gameplay.enemy_items_chance = ~À quelle fréquence ils ont des objets, en pourcentage du tableau : 100 = tel quel, 50 = moitié moins souvent, 200 = deux fois plus souvent.~
+@ini.gameplay.enemy_items_recover = ~La probabilité, en pourcentage, que tu puisses prendre un objet qu'un ennemi a reçu et n'a pas utilisé. Le reste est perdu avec son propriétaire. 0 = tu n'en trouves jamais, 100 = toujours. Les objets du jeu original ne sont pas concernés.~
 @ini.hires.areas = ~Zones HD : les zones qui ont une version agrandie dans pst_forever\assets\hires (TIS + pages PVRZ, x4) la dessinent au lieu des tuiles d'origine de 64 px. Les zones sans version restent telles quelles. 0 = original.~
 @ini.hires.portraits = ~Portraits HD : les silhouettes de l'inventaire, les portraits de la fiche de personnage et les visages de la barre du bas viennent de pst_forever\assets\hires\portraits. Si les fichiers n'y sont pas, vous avez les originaux. 0 = original.~
 @ini.hires.sprites = ~Sprites de créatures HD : les créatures qui ont une version agrandie dans pst_forever\assets\hires\sprites (.HDS, x4) sont dessinées à partir d'elle, avec les mêmes teintes, le même éclairage et le même découpage par les murs. Tous les autres restent tels quels. 0 = original.~

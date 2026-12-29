@@ -1147,6 +1147,11 @@ constexpr uint32_t kOffUseButton = 0x496C;
 // Equipment: kOffSpriteItems, kOffSpriteWeaponSlot and -Ability below (the hit dry run); an item's resref is at CItem+0x10
 // (CItem::Demand win 14021DF60).
 constexpr uint32_t kOffItemRes = 0x10;
+// CItem behind its resref: ability count +0x18, uses left per ability (word) +0x1C / +0x1E / +0x20, wear +0x22, flags +0x24
+// (EEex-Torment's CItem for this exe, "proven" there; the order of an ITM entry in a CRE: resref, wear, three uses, flags).
+// Flag 8 = undroppable (CRE item flags, IESDP), 1 identified, 2 can't be stolen, 4 stolen. Read-checked before every write
+// (engine/reach.cpp KeepItem): the uses must be what was just handed out and no unknown flag may be set.
+constexpr uint32_t kOffItemUses = 0x1C, kOffItemFlags = 0x24, kItemUndroppable = 8;
 // The running action (CAIAction at +0x3F0): specific id +0x50 and +0x54 (UseItem: slot, ability; Spell: its number),
 // string 1 +0x60 (a resref), destination point +0x70 (SpellPoint). UseItem win 140436751..14043682A, SpellPoint 14042F7D6.
 inline constexpr uint8_t kActionStringBytes[] = {0x48, 0x8D, 0x93, 0x50, 0x04, 0x00, 0x00};

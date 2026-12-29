@@ -158,6 +158,7 @@ only what you see between two steps.
 
 ### And more
 
+- **Enemies use items**: the people you fight can carry charms and candies by their level and class, and use them when they're hurt or when you come close. A page in both options windows shows the chances, and you decide how much of the leftovers you find.
 - **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
 - **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, paralyzed creatures pulse yellow, unconscious ones lie down, and fire, cold, lightning and acid hits each have their own look with a flash of light.
 - **Spell cinematics**: big spells keep the interface on screen, your own zoom comes back when they end, and the solid full-screen flashes are drawn see-through.
@@ -314,6 +315,8 @@ If you still have trouble, feel free to contact me or point your favorite LLM at
 - [BG Pathfinding Redux](https://github.com/zach-hopkins/bg-pathfinding-redux) by Zach Hopkins (MIT). The way attackers pick a
   spot around their target comes from its attack positioning, and the cranium rats climbing over each other from its enemy
   cooperation.
+- [Sword Coast Stratagems](https://github.com/Gibberlings3/SwordCoastStratagems) by DavidW. Enemies carrying and using items, and most of
+  what they leave being lost, is the idea of its "Potions for NPC" component. No code of it is in Planescape Torment Forever.
 - [BG2RadarOverlay](https://github.com/tapahob/BG2RadarOverlay) by tapahob (Aleksandra Lukianchenko, MIT). The spell area
   preview is its idea, and so are the darkened surroundings, the glowing rim and marking who gets hit.
 - [PSTEE-PassCoop](https://github.com/prwockle/PSTEE-PassCoop) by prwockle (MIT). The multiplayer test's menus, lobby

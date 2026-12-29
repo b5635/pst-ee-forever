@@ -81,6 +81,7 @@
 @value.torch_auto = ~自动~
 @value.torch_original = ~原版~
 @value.torch_hd = ~HD~
+@value.never = ~从不~
 
 // ---- sound
 @sound.speakers_refused = ~你选择了{0}，但声音设备正在以{1}播放。请在系统的声音设置里更改扬声器配置，然后重新选择。~
@@ -414,6 +415,27 @@
 @roll.back = ~返回~
 @roll.continue = ~继续~
 
+// ---- foe
+@foe.table_head = ~各等级携带的几率~
+@foe.g_healing = ~治疗（所有人）~
+@foe.g_protection = ~防护（法师和牧师除外）~
+@foe.g_mage = ~防护（仅法师）~
+@foe.g_might = ~力量与幸运（法师和牧师除外）~
+@foe.clot = ~血块护符~
+@foe.blood = ~鲜血护符~
+@foe.heart = ~心脏护符~
+@foe.bone = ~骨头护符~
+@foe.roach = ~蟑螂护符~
+@foe.crunch = ~脆脆糖~
+@foe.knot = ~绳结护符~
+@foe.lucky = ~幸运糖~
+@foe.heals = ~治疗 {0}~
+@foe.armor = ~护甲等级 +{0}~
+@foe.casts_armor = ~护甲术~
+@foe.casts_strength = ~力量术~
+@foe.casts_luck = ~幸运术~
+@foe.uses = ~{0} 使用：{1}~
+
 // ---- lock
 @lock.retry_hour = ~你没能打开这把锁。{0} 小时后再试（或休息之后）。~
 @lock.retry_hours = ~你没能打开这把锁。{0} 小时后再试（或休息之后）。~
@@ -598,6 +620,8 @@
 @cat.combat.blurb = ~战斗一回合一回合地进行，并配有相应的界面。~
 @cat.gameplay.title = ~游戏规则~
 @cat.gameplay.blurb = ~对游戏规则的改动，即时和回合制战斗都有效。~
+@cat.foeitems.title = ~敌人的物品~
+@cat.foeitems.blurb = ~与你交战的人口袋里带着什么，又会给你留下什么。~
 @cat.hd.title = ~高清美术~
 @cat.hd.blurb = ~放大过的区域、生物、法术效果和头像。~
 @cat.light.title = ~光照~
@@ -799,6 +823,17 @@
 - 对不死生物和免疫麻痹的目标无效。
 - 即时和回合制战斗中都有效。
 - 你自己队员的攻击不会使人麻痹，即使你创建的角色是食尸鬼。~
+@opt.gameplay.enemy_items.title = ~敌人使用物品~
+@opt.gameplay.enemy_items.blurb = ~与你交战的人可能带着护符和糖果，并且会使用它们。带什么取决于他们的等级和职业。~
+@opt.gameplay.enemy_items.details = ~- 只有人会携带物品：人类、提夫林、阿斯莫、吉斯泽莱人、吉斯洋基人、羊角人和托科拉。食尸鬼和其他不死生物、邪魔、鼠人、动物和构装体从不携带。
+- 每人最多带一件治疗物品、一件防护物品和一件增加力量或幸运的物品。表格显示每一件的几率。
+- 他们在你的队伍第一次靠近时得到物品，而不是在战斗中途。
+- 没用掉的物品有 25% 的几率留给你。可以从“从不”调到 100%。他们在原版游戏中携带的物品始终会留下。
+- 生命值低于一半时他们会治疗。你们有人靠近时，他们会防护并强化自己。
+- 即时模式下使用物品需要时间，回合制战斗中会用掉他们的动作。
+- 关闭此选项后，已经发放的物品仍留在存档里，但不再有人使用。~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~携带物品的频率~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~可拾取的未使用物品~
 @opt.hires.areas.title = ~高清区域~
 @opt.hires.areas.blurb = ~每个区域都以四倍分辨率重绘。地图和墙壁不变，只是更清晰。~
 @opt.hires.areas.details = ~全部 123 个区域都放大了 4 倍。游戏用新图块替代旧图块绘制，所以墙壁、门、传送点和其他一切都和以前完全一样。
@@ -1653,6 +1688,9 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.locks.retry_hours = ~检定失败后，该角色要过这么多游戏小时才能再试同一把锁（休息会过 8 小时）。0 = 立即重试。~
 @ini.locks.container_colors = ~里面没东西的容器显示灰色轮廓（指向它、按住 Tab 或使用显示细节按钮时）。有物品的保持平常的青色。0 = 原版。~
 @ini.gameplay.ghoul_paralysis = ~食尸鬼会使人麻痹，和《博德之门》1、2 代一样：食尸鬼每次命中，都有 25% 的几率要求目标通过死亡豁免检定，否则麻痹 30 秒（回合制战斗中失去 5 个回合）。对不死生物和免疫麻痹的目标无效。即时和回合制都有效。0 = 原版：食尸鬼的攻击只造成伤害。~
+@ini.gameplay.enemy_items = ~敌人使用物品：与你交战的人（人类、提夫林、阿斯莫、吉斯泽莱人、吉斯洋基人、羊角人、托科拉）会按等级和职业携带护符和糖果并使用它们：生命值低于一半时治疗，你们有人靠近时使用防护和力量。他们在队伍第一次靠近时得到物品。不死生物、邪魔、动物和构装体从不携带。表格在两个选项窗口的“敌人的物品”页面上。即时和回合制都有效（回合制中算作他们的动作）。0 = 原版：只带游戏给他们的东西，而且从不使用。~
+@ini.gameplay.enemy_items_chance = ~他们携带物品的频率，以表格的百分比计：100 = 与表格一致，50 = 减半，200 = 加倍。~
+@ini.gameplay.enemy_items_recover = ~敌人得到却没用掉的物品能被你拿走的几率（百分比）。其余的随主人一起消失。0 = 永远找不到，100 = 总能找到。原版游戏的物品不受影响。~
 @ini.hires.areas = ~高清区域：在 pst_forever\assets\hires 中有放大版本（TIS + PVRZ 页，x4）的区域用它代替原来 64 像素的图块绘制。没有的区域保持原样。0 = 原版。~
 @ini.hires.portraits = ~高清头像：物品栏的纸娃娃、角色表头像和底部栏的面孔来自 pst_forever\assets\hires\portraits。文件不在时显示原版。0 = 原版。~
 @ini.hires.sprites = ~高清生物精灵：在 pst_forever\assets\hires\sprites（.HDS，x4）中有放大版本的生物用它绘制，色调、光照和墙壁遮挡不变。其他生物保持原样。0 = 原版。~
