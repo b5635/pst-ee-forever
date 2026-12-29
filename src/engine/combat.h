@@ -325,6 +325,10 @@ std::vector<RollEvent> TakeRollEvents();
 using MeleeThac0Fn = int (*)(int32_t attacker, int32_t target);
 using MeleeOutcomeFn = uint8_t (*)(int32_t attacker, int32_t target, bool hit, int roll);
 void SetMeleeHitFilter(MeleeThac0Fn thac0_add, MeleeOutcomeFn outcome);
+// Every melee swing that hits and does its damage (not a blocked one, not a takedown), real time and turn-based, sure hits
+// on the helpless too. Called inside Swing, before the damage: note it and act on the next frame. Needs InstallRollHooks.
+using MeleeHitFn = void (*)(int32_t attacker, int32_t target);
+void SetMeleeHitListener(MeleeHitFn fn);
 
 // An effect from a feature block, added to the creature's timed list the engine's way
 // (CGameEffect::DecodeEffect + CGameSprite::AddEffect, as CMessageAddEffect::Run): saves, immunities and

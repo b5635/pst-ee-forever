@@ -118,7 +118,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (ini_doc.cpp `UpgradeValues`) switches without asking: only for values that must not stay (a crash). CLI: `--keymap`, `--upgrade` (deploy runs it),
   `--set S.K=V`, `--lua S/K=V`, `--lua-path FILE` (Baldur.lua picked by hand, kept in config_tool.ini; window button Find Baldur.lua; search order incl. Proton/Wine prefixes in pure `core/lua_locate.h`, unit `test_lua_locate.cpp`), `--where-lua`, `--game DIR`, `--check` (install warnings, exit 5 if any), `--shot FILE.bmp [--page ID] [--theme light|dark]
   [--scroll PX] [--search TEXT] [--open FEATURE] [--adv] [--click X,Y]` (picture of the window, `--open` = that feature's details view,
-  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
+  `--adv` = Advanced parts open, `--click` = a click first, e.g. on the scrollbar track: pages start, combat, gameplay, foeitems, hd, light, atmosphere, fx, motion, rolls, party, mp, sound, audio (= Voice), game, advanced). GUI
   subsystem: run it with `Start-Process -Wait -PassThru` for the exit code (`cmd /c` does not wait). Look at it with `--shot`, then convert the BMP
   (`PIL`) and read it. Install warnings (`src/core/install_check.*`: wrong Torment.exe by SHA-256, the 32-bit build, lighting on with no
   `assets\lighting\<WED>\lights.txt`) show at the top of every page; unit `test_install_check.cpp`. A user may have the window open: deploy cannot
@@ -1182,6 +1182,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   multiplies its own volume by `sound::AmbientDuck()`. Probe `PSTF_Duck([percent])` -> percent, level, voices, background sounds lowered, music
   sources lowered, background channels, times lowered, first music source's gain now, its engine gain. Log `sound: duck: ..`. Unit `test_duck.cpp`;
   in game `tests\ingame\sound_duck.lua` (run line in its header; `PSTF_Duck(0)` = the toggle check).
+- Faster voices (`[voice] speed`, percent, 100 = as recorded = default, up to 200, live from the next line on; pure `src/modules/voice/voice_speed_logic.h`,
+  adapter `engine/voice_speed.*`, setting `voice_speed.cpp`): the samples of a voice line are made shorter by WSOLA (pieces overlapped where they look
+  alike), so the pitch stays; AL_PITCH would raise 150 % by 7 semitones. Which lines: `SpeedsUp` = the ones that lower the music (NARRATIO, and channel 7
+  in a dialogue). How: our detour in Torment's import slot of `alBufferData` (`plat::FindOpenAlImport`; Linux: the program's relocation) keeps a copy of the
+  thread's last upload; in the AddSound hook, where the channel is known (`CVoice::GetChannel` on a made-up voice that holds the CSound), the buffer is taken off
+  its source, filled with the shorter samples and put back: same source and buffer numbers, so cuts, ducking, `SoundOwned` and the mixer notice nothing.
+  `engine::DialogSpeaks` = a dialogue is up or the engine is inside `Display` (it plays the node's voice there). Whatever is timed by a line's length uses the
+  played one: `PlaySoundFileAt` returns it, `SpedUpMs` for the examine replay guard, `SameSpot` when the speed moved while a reading was held. About 0.4 ms of
+  work per second of speech. No hook goes in at 100. Probe `PSTF_VoiceSpeed([percent])` -> percent, hooks in, lines made shorter, lines whose samples were not seen
+  (must stay 0), refused by OpenAL, last line's ms as recorded, as played, ms of work. Log `voice: speed: RES on channel N: A ms spoken in B ms`. Unit
+  `test_voice_speed.cpp`, fake game + stand-in OpenAL `tests/linux/test_voice_speed.cpp`; in game `tests\ingame\voice_speed.lua` (run line in its header;
+  `PSTF_VoiceSpeed(100)` = the toggle check). Not yet run in game (written 2026-12-29 in a cloud session).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1294,6 +1306,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   into our mask (`gl_world SetSpriteMark`, `engine::RenderingSprite`), glow shader `kPulseFs`. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\conditions.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'conditions: ok|TEST FAIL' -Close` (`tbc.conditions=0` fails it:
   the toggle check). Probes `PSTF_Conditions(id)`, `PSTF_StatusFxPulse([on])` -> on, paralyzed, marks, frames, ids. Log `tbc: X: condition N on|off`.
+- Ghouls paralyze (`[gameplay] ghoul_paralysis`, live, on; page Gameplay; pure rules `src/modules/gameplay/ghoul_touch.h`, `gameplay_module.cpp`): a
+  landed melee hit of a ghoul (RACE.IDS 27 or bodies 0xF019/1A/1C, not a party member) has a 25 % chance to put op 109 (param2 2) for 30 s with a save
+  vs death on its victim, one frame later through `engine::ApplyEffect`, in real time too. Not on undead (GENERAL.IDS 4); immunities are the engine's.
+  30 s = BG's GHOUL1.ITM; on the round clock 5 lost turns. Hook `engine::SetMeleeHitListener` (Swing's melee Hit, after the block/trip filter).
+  Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
+  ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
+  (turn-based and real time; not run yet, written without the game).
+- Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
+  party can take; page Enemy items with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
+  `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
+  through a LOCALS mark `PFSTOCK` (= had its roll, also when it got nothing; written and read back first, no mark = no items), then `CreateItem`
+  (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
+  on what fails the roll, and in real time orders `UseItem("RES",Myself)`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
+  enemy's turn (the action goes). Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used,
+  failed; `PSTF_FoeStock(id)` -> stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log
+  `enemy items:`. Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*` (not run yet, written without the game: S190b part 4
+  shows whether the engine honours the flag).
 - Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
   hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
   set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).
@@ -1759,6 +1788,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.
+- Enemy items page `docs/enemy-items.html`: the chances of `core/foe_items.h` and who gets what by the CRE files' level and class (from
+  `cre_full.csv` of the pst-encounters repo); `test_website.py` works every percentage out again from `foe_items.h`.
 - HD making-of page `docs/hd.html`: pictures by `D:\hires\venv\Scripts\python.exe -I tools/website_hd.py [--only ..]` from the work files.
 - Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML): media
   `python -P tools/website_media.py [--only cuts,stills,gifs,wipes,clips,icons,areas]`, raw sprite strips `tools/website_sprites.py`, effect

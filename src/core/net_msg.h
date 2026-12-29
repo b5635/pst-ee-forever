@@ -43,6 +43,7 @@ enum class NetMsg : uint8_t {
   Cutscene,  // the host's cutscene mode went on (1) or stays off (0) (modules/mp/story_rules.h)
   Weather,   // the host's rain and how wet the ground is (modules/atmosphere)
   RollSkip,  // the player who rolls skipped to the result (modules/rolls)
+  GhoulTouch,  // a ghoul's hit asks for a save: the victim's PC rolls it (modules/gameplay)
   Count
 };
 

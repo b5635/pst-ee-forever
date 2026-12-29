@@ -351,6 +351,7 @@ std::string EnglishTemplate() {
       {"ab", "ability names"},
       {"roll", "the roll panel and dialogue rolls"},
       {"lock", "lock rolls"},
+      {"foe", "both options windows: the table of items enemies carry (item names as the game writes them); the message when one is used"},
       {"narr", "the read-aloud panel (journal, bestiary)"},
       {"menu", "main menu, reveal button, containers"},
       {"cat", "both options windows: the pages"},

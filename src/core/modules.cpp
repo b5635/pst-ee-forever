@@ -13,6 +13,8 @@
 #include "engine/occlusion.h"
 #include "engine/walls.h"
 #include "modules/dlgroll/dlgroll_module.h"
+#include "modules/gameplay/foe_items_module.h"
+#include "modules/gameplay/gameplay_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
 #include "modules/gore/gore_module.h"
@@ -36,6 +38,7 @@
 #include "modules/voice/narration.h"
 #include "modules/spellarea/spell_area_module.h"
 #include "modules/voice/text_voice.h"
+#include "modules/voice/voice_speed.h"
 #include "modules/worldtext/world_text.h"
 #include "platform/platform.h"
 
@@ -67,6 +70,7 @@ void InstallModules(const IniMap& ini) {
   voice::InstallTextVoice(ini);
   voice::InstallNarration(ini);
   sound::InstallSound(ini);
+  voice::InstallVoiceSpeed(ini);  // after surround and the sound module: it builds on their OpenAL and their AddSound hook
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (IniBool(ini, "dev.lua", false) || IniBool(ini, "tbc.enabled", false) ||
       voice::TextVoiceInstalled() || voice::NarrationInstalled() || IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "dialogue.rolls", false) ||
@@ -89,6 +93,8 @@ void InstallModules(const IniMap& ini) {
   net::InstallNetBus(ini);  // before the modules that talk to the other PCs of a multiplayer game
   tbc::InstallTbc(ini);
   net::InstallSpellSync(ini);
+  gameplay::InstallGameplay(ini);
+  foe::InstallFoeItems(ini);
   party::InstallPartyBar();  // after tbc: its BG3 layout takes the bar's portraits first
   atmosphere::InstallAtmosphere(ini);  // the lighting draws its air
   lighting::InstallLighting(ini);

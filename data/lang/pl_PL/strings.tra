@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Oryginalny~
 @value.torch_hd = ~HD~
+@value.never = ~Nigdy~
 
 // ---- sound
 @sound.speakers_refused = ~Wybrano {0}, ale twoje urządzenie dźwiękowe odtwarza {1}. Zmień ustawienie głośników w ustawieniach dźwięku systemu, a potem wybierz ponownie.~
@@ -414,6 +415,27 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @roll.back = ~Wstecz~
 @roll.continue = ~Dalej~
 
+// ---- foe
+@foe.table_head = ~Szansa, że go ma, według poziomu~
+@foe.g_healing = ~Leczenie (wszyscy)~
+@foe.g_protection = ~Ochrona (bez magów i kapłanów)~
+@foe.g_mage = ~Ochrona (tylko magowie)~
+@foe.g_might = ~Siła i szczęście (bez magów i kapłanów)~
+@foe.clot = ~Talizman ze skrzepu~
+@foe.blood = ~Talizman z krwi~
+@foe.heart = ~Talizman z serca~
+@foe.bone = ~Talizman z kości~
+@foe.roach = ~Talizman z karalucha~
+@foe.crunch = ~Chrupiący cukierek~
+@foe.knot = ~Talizman z węzła~
+@foe.lucky = ~Szczęśliwy cukierek~
+@foe.heals = ~leczy {0}~
+@foe.armor = ~+{0} klasa pancerza~
+@foe.casts_armor = ~czar Zbroja~
+@foe.casts_strength = ~czar Siła~
+@foe.casts_luck = ~czar Szczęście~
+@foe.uses = ~{0} używa: {1}~
+
 // ---- lock
 @lock.retry_hour = ~Nie udało ci się z tym zamkiem. Spróbuj ponownie za {0} godzinę (albo po odpoczynku).~
 @lock.retry_hours = ~Nie udało ci się z tym zamkiem. Spróbuj ponownie za tyle godzin: {0} (albo po odpoczynku).~
@@ -596,6 +618,10 @@ Główny atrybut: Mądrość~
 @cat.start.blurb = ~Sprawdź instalację i ustaw podstawy.~
 @cat.combat.title = ~Walka turowa~
 @cat.combat.blurb = ~Walki toczą się tura po turze, z pasującym interfejsem.~
+@cat.gameplay.title = ~Zasady gry~
+@cat.gameplay.blurb = ~Zmiany w zasadach gry, w czasie rzeczywistym i w walkach turowych.~
+@cat.foeitems.title = ~Przedmioty wrogów~
+@cat.foeitems.blurb = ~Co mają w kieszeniach ludzie, z którymi walczysz, i co z tego zostaje dla ciebie.~
 @cat.hd.title = ~Grafika HD~
 @cat.hd.blurb = ~Powiększone lokacje, stworzenia, efekty zaklęć i portrety.~
 @cat.light.title = ~Oświetlenie~
@@ -790,6 +816,24 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 @opt.spellarea.preview.tune.spellarea.dark = ~Ciemność poza obszarem~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Przyciemnij wszystko poza obszarem~
 @opt.spellarea.preview.sub.spellarea.marks = ~Pierścienie pod istotami, których sięgnie~
+@opt.gameplay.ghoul_paralysis.title = ~Ghule paraliżują~
+@opt.gameplay.ghoul_paralysis.blurb = ~Trafienie ghula ma 25% szans na paraliż, jak w Baldur's Gate 1 i 2. Trafiony najpierw wykonuje rzut obronny.~
+@opt.gameplay.ghoul_paralysis.details = ~- Gdy ghul trafi, jest 25% szans, że ofiara musi wykonać rzut obronny przeciw śmierci. Nieudany rzut paraliżuje ją na 30 sekund. W walce turowej traci 5 tur.
+- Sparaliżowana postać nie może działać, a każdy atak na nią trafia.
+- Nie działa na nieumarłych ani na nikogo odpornego na paraliż.
+- Działa w czasie rzeczywistym i w walkach turowych.
+- Trafienia członków twojej drużyny nigdy nie paraliżują, nawet jeśli któryś jest stworzonym przez ciebie ghulem.~
+@opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~
+@opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany i cukierki, i używają ich. To, co noszą, zależy od ich poziomu i klasy.~
+@opt.gameplay.enemy_items.details = ~- Przedmioty noszą tylko ludzie i im podobni: ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury i Thokola. Ghule i inni nieumarli, czarty, szczurołaki, zwierzęta i konstrukty nigdy.
+- Każdy ma najwyżej jeden przedmiot leczący, jeden ochronny i jeden na siłę lub szczęście. Tabela pokazuje szansę na każdy z nich.
+- Dostają je, gdy twoja drużyna pierwszy raz się zbliży, a nie w środku walki.
+- Nieużyty przedmiot z szansą 25% czeka na ciebie. Możesz to ustawić od Nigdy do 100%. To, co mają w oryginalnej grze, jest zawsze.
+- Poniżej połowy zdrowia leczą się. Gdy ktoś z was podejdzie blisko, chronią się i wzmacniają.
+- Użycie przedmiotu zajmuje czas w czasie rzeczywistym, a w walce turowej zabiera im akcję.
+- Rozdane już przedmioty zostają w zapisie gry, gdy to wyłączysz, ale nikt ich więcej nie używa.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Jak często mają przedmioty~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Nieużyte przedmioty dla ciebie~
 @opt.hires.areas.title = ~Lokacje HD~
 @opt.hires.areas.blurb = ~Każda lokacja narysowana w czterokrotnej rozdzielczości. Mapy i ściany są te same, tylko ostrzejsze.~
 @opt.hires.areas.details = ~Wszystkie 123 lokacje zostały powiększone 4x. Gra rysuje nowe kafelki zamiast starych, więc ściany, drzwi, miejsca podróży i cała reszta działają dokładnie jak wcześniej.
@@ -1025,6 +1069,15 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 @opt.voice.examine.blurb = ~Kliknij punkt informacji w świecie, a jego tekst zostanie przeczytany na głos.~
 @opt.voice.cut.title = ~Ucinanie starych kwestii~
 @opt.voice.cut.blurb = ~Nowa kwestia lub nowy dialog zatrzymuje tę, która jeszcze gra, żeby głosy się nie nakładały.~
+@opt.voice.speed.title = ~Szybsze głosy~
+@opt.voice.speed.blurb = ~Przyspiesza mówione kwestie, a głosy nie robią się piskliwe. Liczą się dialogi, oglądanie, biografie i wszystko inne, co jest czytane na głos.~
+@opt.voice.speed.details = ~# Szybkość
+Przy 100% kwestie brzmią tak, jak je nagrano. Przy 150% sześciosekundowa kwestia trwa cztery sekundy.
+
+- Działa od następnej kwestii. Ta, która właśnie gra, zachowuje swoją szybkość.
+- Przyspieszają też zadania, dziennik, bestiariusz, przedmioty, zaklęcia i panel czytania.
+- Okrzyki bojowe, krótkie odpowiedzi towarzyszy przy zaznaczaniu, filmy, muzyka i inne dźwięki zachowują swoją szybkość.~
+@opt.voice.speed.tune.voice.speed = ~Szybkość~
 @opt.voice.quests.title = ~Czytanie zadań na głos~
 @opt.voice.quests.blurb = ~Bezimienny czyta wybrany wpis zadania.~
 @opt.voice.journal.title = ~Czytanie dziennika na głos~
@@ -1435,6 +1488,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @section.rolls = ~Panel rzutu~
 @section.dialogue = ~Rzuty w dialogach~
 @section.locks = ~Rzuty przy zamkach~
+@section.gameplay = ~Zasady gry~
 @section.hires = ~Grafika HD~
 @section.menu = ~Menu główne~
 @section.text = ~Tekst~
@@ -1443,6 +1497,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 // ---- ini
 @ini.voice.examine = ~Odtwarza dźwięk TLK tekstu punktu informacji („zbadaj”, kursor ?) po jego kliknięciu.~
 @ini.voice.cut = ~Nowa kwestia badania lub otwarcie dialogu zatrzymuje wciąż grającą kwestię badania; zamknięcie dialogu zatrzymuje jego głos (w oryginale ostatnia kwestia gra dalej).~
+@ini.voice.speed = ~Jak szybko mówią głosy, w procentach (od 100 do 200). 150 = kwestia trwa dwie trzecie swojego czasu. Liczą się dialogi, oglądanie i każde czytanie (zadania, dziennik, bestiariusz, przedmioty, zaklęcia, biografie, panel czytania); wysokość głosów się nie zmienia. 100 = oryginał (tak, jak nagrano).~
 @ini.voice.quests = ~Głos dla tekstów na ekranach menu. Wymaga plików głosowych PST Revoiced (VT*.WAV w folderze override gry); bez nich te opcje nic nie robią. Zadania: Bezimienny czyta wybrany wpis (albo pokazany, gdy wracasz do zakładki).~
 @ini.voice.journal = ~Dziennik: głośnik obok każdego wpisu; kliknij go lub tekst, a Bezimienny go przeczyta, kliknij ponownie, aby zatrzymać.~
 @ini.voice.bestiary = ~Bestiariusz: narrator czyta wybrane stworzenie lub towarzysza.~
@@ -1632,6 +1687,10 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.locks.rolls = ~Rzuty przy zamkach w stylu BG3: członek drużyny, który dochodzi do zamkniętych drzwi lub skrzyni, by je otworzyć (zdolność złodzieja) lub wyważyć (kursor ataku), dostaje panel rzutu k20 (gra się zatrzymuje). Otwieranie zamków: k20 + otwieranie zamków / 5 + szczęście przeciw 10 + trudność / 5. Wyważanie: k20 + (SIŁ - 10) / 2 (+1..+3 przy 18/xx) + szczęście przeciw 12 + trudność / 4. Naturalna 20 otwiera, 1 zawodzi. Zamki o trudności 100 wymagają klucza (oryginał). 0 = oryginał.~
 @ini.locks.retry_hours = ~Po nieudanym rzucie ta postać może spróbować tego samego zamka ponownie po tylu godzinach gry (odpoczynek mija 8). 0 = ponowna próba od razu.~
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
+@ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 30 sekund (5 straconych tur w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
+@ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany i cukierki zależnie od poziomu i klasy, i używają ich: leczenie poniżej połowy zdrowia, ochrona i siła, gdy ktoś z was jest blisko. Dostają je, gdy drużyna pierwszy raz się zbliży. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Przedmioty wrogów w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
+@ini.gameplay.enemy_items_chance = ~Jak często mają przedmioty, w procentach tabeli: 100 = jak podano, 50 = o połowę rzadziej, 200 = dwa razy częściej.~
+@ini.gameplay.enemy_items_recover = ~Szansa w procentach, że możesz zabrać przedmiot, który wróg dostał i którego nie użył. Reszta przepada razem z właścicielem. 0 = nigdy żadnego nie znajdziesz, 100 = zawsze. Nie dotyczy przedmiotów z oryginalnej gry.~
 @ini.hires.areas = ~Lokacje HD: lokacje z powiększoną wersją w pst_forever\assets\hires (TIS + strony PVRZ, x4) rysują ją zamiast oryginalnych kafelków 64 px. Lokacje bez niej zostają takie, jakie są. 0 = oryginał.~
 @ini.hires.portraits = ~Portrety HD: sylwetki w ekwipunku, portrety na karcie postaci i twarze na dolnym pasku pochodzą z pst_forever\assets\hires\portraits. Jeśli plików nie ma, dostajesz oryginały. 0 = oryginał.~
 @ini.hires.sprites = ~Sprite'y stworzeń HD: stworzenia z powiększoną wersją w pst_forever\assets\hires\sprites (.HDS, x4) są z niej rysowane, z tymi samymi odcieniami, oświetleniem i przycinaniem przez ściany. Wszyscy inni zostają tacy, jacy są. 0 = oryginał.~

@@ -46,6 +46,10 @@ bool SourcePlaysOurs(const SoundHandle& h);
 
 // Called for every sound the mixer starts, source and buffer made, right before it plays (AddSoundDetour).
 void SetSoundStart(void (*fn)(uint64_t imp));
+// The same, called before that one, with the CSound itself: [voice] speed puts other samples into the buffer (voice_speed.cpp).
+void SetVoiceStart(void (*fn)(void* snd, uint64_t imp));
+// How long the sound that just started with this buffer plays: `ms`, or its shorter length when [voice] speed changed it.
+uint32_t StartedMs(uint32_t buffer, uint32_t ms);
 
 void* Mixer();  // CSoundMixer*, null before the engine made it
 

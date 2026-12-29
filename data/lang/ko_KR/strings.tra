@@ -81,6 +81,7 @@
 @value.torch_auto = ~자동~
 @value.torch_original = ~원본~
 @value.torch_hd = ~HD~
+@value.never = ~안 나옴~
 
 // ---- sound
 @sound.speakers_refused = ~{0}을(를) 골랐지만 사운드 장치는 {1}(으)로 재생하고 있습니다. 시스템의 소리 설정에서 스피커 구성을 바꾼 뒤 다시 고르세요.~
@@ -414,6 +415,27 @@
 @roll.back = ~뒤로~
 @roll.continue = ~계속~
 
+// ---- foe
+@foe.table_head = ~레벨별 소지 확률~
+@foe.g_healing = ~치유 (모두)~
+@foe.g_protection = ~보호 (마법사, 사제 제외)~
+@foe.g_mage = ~보호 (마법사만)~
+@foe.g_might = ~힘과 행운 (마법사, 사제 제외)~
+@foe.clot = ~핏덩이 부적~
+@foe.blood = ~피 부적~
+@foe.heart = ~심장 부적~
+@foe.bone = ~뼈 부적~
+@foe.roach = ~바퀴벌레 부적~
+@foe.crunch = ~바삭바삭 사탕~
+@foe.knot = ~매듭 부적~
+@foe.lucky = ~행운의 사탕~
+@foe.heals = ~{0} 치유~
+@foe.armor = ~방어도 +{0}~
+@foe.casts_armor = ~갑옷 주문~
+@foe.casts_strength = ~힘 주문~
+@foe.casts_luck = ~행운 주문~
+@foe.uses = ~{0} 사용: {1}~
+
 // ---- lock
 @lock.retry_hour = ~이 자물쇠에 실패했습니다. {0}시간 뒤에(또는 휴식 후에) 다시 시도하세요.~
 @lock.retry_hours = ~이 자물쇠에 실패했습니다. {0}시간 뒤에(또는 휴식 후에) 다시 시도하세요.~
@@ -596,6 +618,10 @@
 @cat.start.blurb = ~설치를 확인하고 기본 설정을 합니다.~
 @cat.combat.title = ~턴제 전투~
 @cat.combat.blurb = ~전투가 한 턴씩 진행되고, 그에 맞는 인터페이스가 붙습니다.~
+@cat.gameplay.title = ~게임 규칙~
+@cat.gameplay.blurb = ~게임 규칙을 바꾸는 옵션. 실시간과 턴제 전투 모두에 적용됩니다.~
+@cat.foeitems.title = ~적의 아이템~
+@cat.foeitems.blurb = ~싸우는 상대가 주머니에 무엇을 넣고 다니는지, 그중 무엇이 당신 몫으로 남는지 정합니다.~
 @cat.hd.title = ~HD 그래픽~
 @cat.hd.blurb = ~업스케일한 지역, 생물, 주문 효과, 초상화.~
 @cat.light.title = ~조명~
@@ -790,6 +816,24 @@
 @opt.spellarea.preview.tune.spellarea.dark = ~범위 밖의 어둠~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~범위 밖을 모두 어둡게~
 @opt.spellarea.preview.sub.spellarea.marks = ~닿을 생물 아래에 고리 표시~
+@opt.gameplay.ghoul_paralysis.title = ~구울의 마비~
+@opt.gameplay.ghoul_paralysis.blurb = ~발더스 게이트 1, 2처럼 구울의 공격이 명중하면 25% 확률로 마비를 겁니다. 맞은 쪽은 먼저 내성 굴림을 합니다.~
+@opt.gameplay.ghoul_paralysis.details = ~- 구울의 공격이 명중하면 25% 확률로 맞은 쪽이 죽음 내성 굴림을 해야 합니다. 실패하면 30초 동안 마비됩니다. 턴제 전투에서는 5턴을 잃습니다.
+- 마비된 캐릭터는 행동할 수 없고, 그 캐릭터를 노린 공격은 모두 명중합니다.
+- 언데드와 마비에 면역인 상대에게는 통하지 않습니다.
+- 실시간과 턴제 전투 모두에서 작동합니다.
+- 파티원의 공격은 마비를 걸지 않습니다. 직접 만든 캐릭터가 구울이어도 마찬가지입니다.~
+@opt.gameplay.enemy_items.title = ~적이 아이템을 사용~
+@opt.gameplay.enemy_items.blurb = ~싸우는 상대가 부적과 사탕을 갖고 다니며 실제로 사용합니다. 무엇을 갖고 있는지는 레벨과 클래스에 따라 달라집니다.~
+@opt.gameplay.enemy_items.details = ~- 사람만 아이템을 갖고 다닙니다: 인간, 티플링, 아시마르, 기스제라이, 기스양키, 바리아우르, 토콜라. 구울과 다른 언데드, 악마, 쥐인간, 동물, 구조물은 절대 갖지 않습니다.
+- 한 명이 치유용 하나, 보호용 하나, 힘이나 행운용 하나까지만 갖습니다. 각각의 확률은 표에 나옵니다.
+- 전투 도중이 아니라 파티가 처음 가까이 갔을 때 아이템을 받습니다.
+- 쓰지 않은 아이템은 25% 확률로 남아서 가져갈 수 있습니다. 안 나옴부터 100%까지 정할 수 있습니다. 원작에서 갖고 있던 아이템은 항상 남습니다.
+- 체력이 절반 아래면 치유합니다. 파티원이 가까이 오면 자신을 보호하고 강화합니다.
+- 아이템을 쓰면 실시간에서는 시간이 걸리고, 턴제 전투에서는 행동을 소모합니다.
+- 이 옵션을 꺼도 이미 나눠 준 아이템은 저장 파일에 남지만, 더 이상 아무도 사용하지 않습니다.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~아이템 소지 빈도~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~남은 아이템 획득 확률~
 @opt.hires.areas.title = ~HD 지역~
 @opt.hires.areas.blurb = ~모든 지역을 네 배 해상도로 다시 그렸습니다. 지도와 벽은 그대로이고 더 선명해졌을 뿐입니다.~
 @opt.hires.areas.details = ~123개 지역 모두 4배로 업스케일했습니다. 게임이 옛 타일 대신 새 타일을 그리므로 벽, 문, 이동 지점 등 모든 것이 이전과 똑같이 작동합니다.
@@ -1025,6 +1069,15 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @opt.voice.examine.blurb = ~세계의 정보 지점을 클릭하면 그 글을 소리 내어 읽어 줍니다.~
 @opt.voice.cut.title = ~이전 대사 끊기~
 @opt.voice.cut.blurb = ~새 대사나 새 대화가 재생 중인 대사를 멈추므로 목소리가 겹치지 않습니다.~
+@opt.voice.speed.title = ~더 빠른 음성~
+@opt.voice.speed.blurb = ~목소리가 높아지지 않게 하면서 음성 대사를 빠르게 재생합니다. 대화, 살펴보기, 전기와 소리 내어 읽는 모든 것이 해당됩니다.~
+@opt.voice.speed.details = ~# 속도
+100%는 녹음된 그대로입니다. 150%에서는 6초짜리 대사가 4초 걸립니다.
+
+- 다음 대사부터 적용됩니다. 재생 중인 대사는 원래 속도로 끝납니다.
+- 퀘스트, 일지, 도감, 아이템, 주문, 낭독 패널도 빨라집니다.
+- 전투 함성, 동료를 선택할 때의 짧은 대답, 동영상, 음악과 다른 소리는 속도가 그대로입니다.~
+@opt.voice.speed.tune.voice.speed = ~속도~
 @opt.voice.quests.title = ~퀘스트 소리 내어 읽기~
 @opt.voice.quests.blurb = ~이름 없는 자가 고른 퀘스트 항목을 읽습니다.~
 @opt.voice.journal.title = ~일지 소리 내어 읽기~
@@ -1435,6 +1488,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @section.rolls = ~굴림 패널~
 @section.dialogue = ~대화 굴림~
 @section.locks = ~자물쇠 굴림~
+@section.gameplay = ~게임 규칙~
 @section.hires = ~HD 그래픽~
 @section.menu = ~주 메뉴~
 @section.text = ~텍스트~
@@ -1443,6 +1497,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 // ---- ini
 @ini.voice.examine = ~정보 지점 텍스트("조사", ? 커서)를 클릭하면 그 TLK 소리를 재생합니다.~
 @ini.voice.cut = ~새 조사 대사나 대화 시작이 재생 중인 조사 대사를 멈추고, 대화를 닫으면 그 음성을 멈춥니다(원본은 마지막 대사가 계속 재생됨).~
+@ini.voice.speed = ~음성이 말하는 빠르기, 퍼센트(100에서 200까지). 150 = 대사가 원래 시간의 3분의 2만 걸립니다. 대화, 살펴보기와 모든 읽기(퀘스트, 일지, 도감, 아이템, 주문, 전기, 낭독 패널)가 해당되며, 목소리의 높이는 그대로입니다. 100 = 원본(녹음된 그대로).~
 @ini.voice.quests = ~메뉴 화면 텍스트의 음성. PST Revoiced의 음성 파일(게임 override 폴더의 VT*.WAV)이 필요하며, 없으면 아무 효과가 없습니다. 퀘스트: 이름 없는 자가 고른 항목(또는 탭으로 돌아왔을 때 표시된 항목)을 읽습니다.~
 @ini.voice.journal = ~일지: 항목마다 옆에 스피커. 그것이나 글을 클릭하면 이름 없는 자가 읽고, 다시 클릭하면 멈춥니다.~
 @ini.voice.bestiary = ~도감: 내레이터가 고른 생물이나 동료를 읽습니다.~
@@ -1632,6 +1687,10 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.locks.rolls = ~BG3 스타일 자물쇠 굴림: 잠긴 문이나 상자에 도착해 따거나(도둑 기술) 부수려는(공격 커서) 파티원에게 d20 굴림 패널이 나옵니다(게임 일시정지). 자물쇠 따기: d20 + 자물쇠 따기 / 5 + 행운 대 10 + 난이도 / 5. 부수기: d20 + (힘 - 10) / 2 (18/xx면 +1..+3) + 행운 대 12 + 난이도 / 4. 자연 20은 열고 1은 실패합니다. 난이도 100인 자물쇠는 열쇠가 필요합니다(원본). 0 = 원본.~
 @ini.locks.retry_hours = ~굴림에 실패한 캐릭터는 게임 시간으로 이만큼 지난 뒤 같은 자물쇠를 다시 시도할 수 있습니다(휴식은 8시간). 0 = 바로 다시 시도.~
 @ini.locks.container_colors = ~아무것도 없는 보관함은 회색 윤곽선을 받습니다(가리키거나, Tab을 누르거나, 세부 표시 버튼을 쓸 때). 아이템이 있는 것은 평소의 청록색을 유지합니다. 0 = 원본.~
+@ini.gameplay.ghoul_paralysis = ~발더스 게이트 1, 2처럼 구울이 마비를 겁니다. 구울의 공격이 명중할 때마다 25% 확률로 맞은 쪽이 죽음 내성 굴림에 성공해야 하며, 실패하면 30초 동안 마비됩니다(턴제 전투에서는 5턴을 잃음). 언데드와 마비에 면역인 상대에게는 통하지 않습니다. 실시간과 턴제 모두 적용. 0 = 원작: 구울의 공격은 피해만 줍니다.~
+@ini.gameplay.enemy_items = ~적이 아이템을 사용: 당신과 싸우는 사람(인간, 티플링, 아시마르, 기스제라이, 기스양키, 바리아우르, 토콜라)이 레벨과 클래스에 따라 부적과 사탕을 갖고 사용합니다. 체력이 절반 아래면 치유하고, 파티원이 가까이 있으면 보호와 힘을 씁니다. 파티가 처음 가까이 갔을 때 받습니다. 언데드, 악마, 동물, 구조물은 갖지 않습니다. 표는 두 옵션 창의 적의 아이템 페이지에 있습니다. 실시간과 턴제 모두 적용됩니다(턴제에서는 행동을 소모). 0 = 원작: 게임이 준 것만 갖고 있고 사용하지 않습니다.~
+@ini.gameplay.enemy_items_chance = ~아이템을 갖고 있는 빈도, 표에 대한 백분율: 100 = 표 그대로, 50 = 절반, 200 = 두 배.~
+@ini.gameplay.enemy_items_recover = ~적이 받고 쓰지 않은 아이템을 가져갈 수 있는 확률(%). 나머지는 주인과 함께 사라집니다. 0 = 절대 나오지 않음, 100 = 항상 나옴. 원작의 아이템에는 영향이 없습니다.~
 @ini.hires.areas = ~HD 지역: pst_forever\assets\hires에 업스케일 버전(TIS + PVRZ 페이지, x4)이 있는 지역은 원래의 64 px 타일 대신 그것을 그립니다. 없는 지역은 그대로입니다. 0 = 원본.~
 @ini.hires.portraits = ~HD 초상화: 소지품의 종이 인형, 캐릭터 시트의 초상화, 하단 바의 얼굴이 pst_forever\assets\hires\portraits에서 옵니다. 파일이 없으면 원본이 나옵니다. 0 = 원본.~
 @ini.hires.sprites = ~HD 생물 스프라이트: pst_forever\assets\hires\sprites에 업스케일 버전(.HDS, x4)이 있는 생물은 같은 색조, 조명, 벽 가림으로 그것에서 그려집니다. 나머지는 그대로입니다. 0 = 원본.~

@@ -48,6 +48,8 @@ const std::vector<std::pair<uint32_t, uint32_t>>& ImageWrites() { return g_write
 
 bool WriteBytesAt(uint32_t rva, const uint8_t* bytes, size_t n) { return WriteCode(Va(rva), bytes, n); }
 
+bool WriteImport(uint64_t slot, const void* function) { return WriteCode(reinterpret_cast<void*>(slot), &function, sizeof function); }
+
 bool PatchCode(const sym::Symbol& s, const uint8_t* bytes, size_t n) {
   if (n > s.len || !CheckSymbol(s)) return false;
   return WriteCode(Va(s.rva), bytes, n);

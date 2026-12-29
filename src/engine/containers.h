@@ -4,6 +4,7 @@
 // colour") is redirected; the module picks the colour from the container's item count. Game thread only.
 #pragma once
 #include <cstdint>
+#include <string>
 
 namespace pstf::engine {
 
@@ -25,5 +26,8 @@ ContainerOutlineStats ContainerOutline();
 // The container under the real cursor this frame (the engine's pick, CGameArea +0x244, compared with the
 // container's id the way CGameContainer::Render does), emptied by it; false when nothing was hovered.
 bool TakeHoveredContainer(int32_t* id, int* items);
+
+// Probe: the ITMs lying in the ground piles of every loaded area, "RES RES ...".
+std::string GroundItems();
 
 }  // namespace pstf::engine

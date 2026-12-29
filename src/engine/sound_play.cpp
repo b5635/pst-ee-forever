@@ -157,6 +157,7 @@ uint32_t PlaySoundFileAt(const char* resref, int channel, uint64_t area, const i
     if (!played) ms = 0;
     // the voice the mixer just started: its source, and the buffer it plays (a source is reused once it ends)
     const uint8_t* now_imp = *reinterpret_cast<const uint8_t* const*>(snd + kSoundImp);
+    if (ms && now_imp) ms = StartedMs(*reinterpret_cast<const uint32_t*>(now_imp + kImpBuffer), ms);
     if (ms && out && now_imp) {
       out->source = *reinterpret_cast<const uint32_t*>(now_imp + kImpSource);
       out->buffer = out->source ? static_cast<uint32_t>(AlGet(out->source, kAlBuffer)) : 0;

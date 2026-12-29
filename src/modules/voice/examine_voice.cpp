@@ -17,9 +17,11 @@
 #include "engine/lua.h"
 #include "engine/sound.h"
 #include "engine/symbols.h"
+#include "engine/voice_speed.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/voice/narration.h"
 #include "modules/voice/voice_logic.h"
+#include "modules/voice/voice_speed_logic.h"
 #include "platform/platform.h"
 
 namespace pstf::voice {
@@ -36,7 +38,7 @@ char __fastcall ExamineFetch(void* tlk, uint32_t strref, engine::StrRes* out, in
   if (!g_examine) return ret;
   // Same condition as the engine's display (text non-empty), plus a sound in the TLK entry.
   if (engine::TextLength(out) == 0 || !engine::HasSound(out)) return ret;
-  const uint32_t ms = engine::PlayTimeMs(out);
+  const uint32_t ms = SpedUpMs(engine::PlayTimeMs(out), engine::VoiceSpeed());  // how long it will take
   if (!ShouldPlay(g_guard, strref, plat::TickMs(), ms)) return ret;
   NarrationYield("an examine line");  // the read-aloud panel stops and keeps its place (the cut below would end it)
   if (g_cut) engine::ClearChannel(sym::kChannelNarration);  // the previous examine line stops

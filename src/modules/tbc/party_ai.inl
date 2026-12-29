@@ -64,6 +64,7 @@ ai::Unit UnitOf(int32_t id, const engine::SpriteInfo& me) {
       u.ranged = a.type == 2;
       u.holds = a.holds;
     }
+  u.holds = u.holds || gameplay::HitsParalyze(id);
   const int str = stat(36, 10), extra = stat(37, 0);
   const int from_str = str >= 19 ? str - 12 : str == 18 ? (extra >= 100 ? 6 : extra > 90 ? 5 : extra > 75 ? 4 : extra > 0 ? 3 : 2) : str >= 16 ? 1 : 0;
   u.dmg = std::max(1.0, u.dmg + (u.ranged ? 0 : from_str) + stat(50, 0));

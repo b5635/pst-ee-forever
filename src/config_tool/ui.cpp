@@ -18,6 +18,7 @@
 #include <unordered_map>
 
 #include "config_model.h"
+#include "core/foe_items.h"
 #include "core/options_catalog.h"
 #include "core/presets.h"
 #include "core/start_choice.h"
@@ -678,6 +679,40 @@ float SubSwitch(Graphics* g, const SubKey& sk, float x, float y, float w, bool f
   return rh;
 }
 
+// The items enemies carry and how likely each is (core/foe_items.h), as the slider above stands. Returns the height used.
+float FoeTable(Graphics* g, float x, float y, float w, bool on) {
+  const float lh = Sf(24), cw = std::clamp(w * 0.12f, Sf(44), Sf(90)), pad = Sf(12);
+  const float h = lh * (pstf::foe::kTableRows + 1) + Sf(12);
+  if (!g) return h;
+  const int row = RowOf(pstf::foe::kKeyChance);
+  const int scale = row < 0 ? 100 : atoi(g_rows[row].value.c_str());
+  FillRR(g, RectF(x, y, w, h), Sf(8), P->bg);
+  StrokeRR(g, RectF(x, y, w, h), Sf(8), P->border);
+  const float x0 = x + w - pad - pstf::foe::kBands * cw;
+  float ty = y + Sf(6);
+  Txt(g, Tw(T::foe_table_head), F.sm.get(), RectF(x + pad, ty, x0 - x - pad, lh), P->dim, false, StringAlignmentNear, StringAlignmentCenter);
+  for (int b = 0; b < pstf::foe::kBands; ++b)
+    Txt(g, W(pstf::foe::BandText(b)), F.semi.get(), RectF(x0 + b * cw, ty, cw, lh), on ? P->text : P->faint, false, StringAlignmentCenter,
+        StringAlignmentCenter);
+  for (int i = 0; i < pstf::foe::kTableRows; ++i) {
+    ty += lh;
+    const pstf::foe::TableRow r = pstf::foe::TableRowAt(i, scale);
+    if (r.head) {
+      Pen line(C(P->border), 1);
+      g->DrawLine(&line, x + pad, ty, x + w - pad, ty);
+      Txt(g, W(r.text), F.semi.get(), RectF(x + pad, ty, w - 2 * pad, lh), on ? P->accent : P->faint, false, StringAlignmentNear,
+          StringAlignmentCenter);
+      continue;
+    }
+    Txt(g, W(r.text), F.sm.get(), RectF(x + pad + Sf(12), ty, x0 - x - pad - Sf(14), lh), on ? P->text : P->faint, false, StringAlignmentNear,
+        StringAlignmentCenter);
+    for (int b = 0; b < pstf::foe::kBands; ++b)
+      Txt(g, W(r.cell[b]), F.sm.get(), RectF(x0 + b * cw, ty, cw, lh), on && r.cell[b] != "-" ? P->text : P->faint, false,
+          StringAlignmentCenter, StringAlignmentCenter);
+  }
+  return h;
+}
+
 // A feature card. g == nullptr measures. Returns its height.
 float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
   const std::string id = f.id;
@@ -830,6 +865,11 @@ float RunFeature(Graphics* g, const Feature& f, float x, float y, float w) {
     ty += Sf(2);
     for (const SubKey& sk : f.subs) ty += SubSwitch(g, sk, tx, ty, tw);
     ty += Sf(6);
+  }
+
+  if (pstf::foe::HasTable(f.id)) {
+    ty += Sf(8);
+    ty += FoeTable(g, tx, ty, tw, on) + Sf(10);
   }
 
   // samples + details
@@ -1538,9 +1578,12 @@ void PaintNav(Graphics* g) {
   g->DrawLine(&edge, Sf(236), Sf(64), Sf(236), static_cast<float>(rc.bottom));
   const auto& cats = pstf::Categories();
   float y = Sf(76);
+  // a low window: closer rows, so the last page stays above the footer
+  const float room = static_cast<float>(rc.bottom) - Sf(64) - y - Sf(22);
+  const float pitch = std::clamp(std::floor(room / static_cast<float>(cats.size())), Sf(22), Sf(40));
   for (int i = 0; i < static_cast<int>(cats.size()); ++i) {
     const bool sel = i == g_cat && g_search_text.empty();
-    RectF r(Sf(10), y, Sf(216), Sf(38));
+    RectF r(Sf(10), y, Sf(216), pitch - Sf(2));
     Hit h;
     h.r = r;
     h.k = H_NAV;
@@ -1549,15 +1592,15 @@ void PaintNav(Graphics* g) {
     const int hi = AddHit(h);
     if (sel) FillRR(g, r, Sf(8), P->card);
     else if (Hovered(hi)) FillRR(g, r, Sf(8), P->hover);
-    if (sel) FillRR(g, RectF(r.X, r.Y + Sf(9), Sf(3.5f), r.Height - Sf(18)), Sf(2), P->accent);
+    if (sel) FillRR(g, RectF(r.X, r.Y + r.Height * 0.24f, Sf(3.5f), r.Height * 0.52f), Sf(2), P->accent);
     Txt(g, W(cats[i].title), sel ? F.semi.get() : F.body.get(), RectF(r.X + Sf(16), r.Y, r.Width - Sf(40), r.Height), sel ? P->text : P->dim,
         false, StringAlignmentNear, StringAlignmentCenter);
     if (CategoryDirty(cats[i].id)) {
       SolidBrush db(C(P->accent));
       g->FillEllipse(&db, r.GetRight() - Sf(20), r.Y + r.Height / 2 - Sf(4), Sf(8), Sf(8));
     }
-    y += Sf(40);
-    if (i == 0 || i == 9) {  // groups: start | features | game | advanced
+    y += pitch;
+    if (i == 0 || i == 11) {  // groups: start | features | game | advanced
       Pen sp(C(P->border), 1);
       g->DrawLine(&sp, Sf(20), y + Sf(4), Sf(216), y + Sf(4));
       y += Sf(10);

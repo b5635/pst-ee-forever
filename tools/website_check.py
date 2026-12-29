@@ -44,6 +44,7 @@ def check(docs=DOCS):
             used.add(og.group(1)[len(SITE):])
         menu = t[t.index("<nav"):t.index("</nav>")]
         bad += [f"{p}: {q} is not in the menu" for q in pages if q != "index.html" and f'href="{q}"' not in menu]
+        bad += [f"{p}: {q} is in the menu twice" for q in pages if menu.count(f'href="{q}"') > 1]
     for root, _dirs, files in os.walk(os.path.join(docs, "assets")):
         for f in files:
             rel = os.path.relpath(os.path.join(root, f), docs).replace("\\", "/")

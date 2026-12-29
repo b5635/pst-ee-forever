@@ -118,6 +118,7 @@ TEST_CASE("options panel: the button goes inside ESC_MENU, the row inside Option
 // ---- the window (options_view.h) ----
 #include <windows.h>
 
+#include "core/foe_items.h"
 #include "core/media_reader.h"
 #include "modules/options/options_view.h"
 #include "modules/options/ui_atlas.h"
@@ -248,6 +249,65 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   bool closed = false;
   for (const Action& a : f.actions) closed |= a.kind == Action::Close;
   CHECK(closed);
+}
+
+TEST_CASE("options window: every page has a row in the list, inside the panel, on a low screen with the strip too") {
+  const auto pages = BuildPages(Shipped());
+  CHECK(static_cast<int>(pages.size()) <= SlotCount('N'));
+  View v(pages);
+  CHECK(v.PageOf("gameplay") == v.PageOf("combat") + 1);
+  Fake fk;
+  Values val = fk.Make();
+  val.offers = {{"lighting.highlight_keep", "Keep highlights", "0", "New recommended setting", "Why", "lighting.highlight_keep=0"}};
+  v.Build(At(1024, 768, -1, -1, false), val);
+  v.Build(At(1024, 768, -1, -1, false), val);
+  const float foot = v.HitRect("done").y;
+  float below = 0;
+  for (size_t i = 0; i < pages.size(); ++i) {
+    const Rect r = v.HitRect("nav:" + std::to_string(i));
+    CHECK_MSG(r.h >= 24 && r.y >= below && r.Bottom() <= foot, pages[i].id);
+    below = r.Bottom();
+  }
+}
+
+TEST_CASE("options window: the enemy items page draws its table inside the panel, above the details, and it follows the slider") {
+  const auto pages = BuildPages(Shipped());
+  const std::vector<std::pair<float, float>> sizes = {{1366.0f, 768.0f}, {1024.0f, 768.0f}, {1920.0f, 1080.0f}};
+  for (const auto& size : sizes) {
+    const float w = size.first, h = size.second;
+    View v(pages);
+    CHECK(v.PageOf("foeitems") == v.PageOf("gameplay") + 1);
+    v.Open(v.PageOf("foeitems"));
+    Fake fk;
+    Values val = fk.Make();
+    const auto get = val.get;
+    int chance = 100;
+    val.get = [&](const std::string& id) { return id == pstf::foe::kKeyChance ? chance : get(id); };
+    auto cells = [&](Frame* out) {
+      v.Build(At(w, h, -1, -1, false), val);
+      *out = v.Build(At(w, h, -1, -1, false), val);
+      std::vector<std::string> t;
+      for (const Text& x : out->texts)
+        if (x.group == 'M' && (x.text == "-" || (x.text.size() > 1 && x.text.back() == '%'))) t.push_back(x.text);
+      return t;
+    };
+    Frame f;
+    const std::vector<std::string> full = cells(&f);
+    CHECK(f.dropped == 0);
+    CHECK(full.size() == size_t(pstf::foe::kItemCount * pstf::foe::kBands));
+    CHECK(!full.empty() && full[0] == "25%");
+    const Text* details = nullptr;
+    for (const Text& x : f.texts)
+      if (x.group == 'B') details = &x;
+    CHECK(details != nullptr);
+    if (!details) continue;
+    CHECK(details->r.h >= 60);
+    for (const Text& x : f.texts)
+      if (x.group == 'M' && x.text.back() == '%') CHECK(x.r.Bottom() <= details->r.y && x.r.Right() <= details->r.Right() + 16);
+    chance = 200;
+    const std::vector<std::string> more = cells(&f);
+    CHECK(!more.empty() && more[0] == "50%");
+  }
 }
 
 TEST_CASE("options window: a changed recommendation has its strip, both buttons answer it, and it fits") {

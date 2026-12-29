@@ -63,10 +63,6 @@ int DeviceInt(void* dev, int what) {
   return v;
 }
 
-bool WriteImport(const plat::Import& i) {
-  return WriteBytesAt(static_cast<uint32_t>(i.slot - sym::kImageBase), reinterpret_cast<const uint8_t*>(&i.function), sizeof i.function);
-}
-
 // The game quits with its device open: CChitin::ShutDown (lin 65C9F0, win 1404A5FD0) goes straight to exit(). Windows then
 // kills OpenAL Soft's threads and unloads it, its clean-up calls abort(), and the game stands frozen for seconds while Windows
 // writes an error report. So the device is closed first, with those threads still running.
@@ -86,12 +82,12 @@ bool UseOpenAlSoft(const std::wstring& library, std::string* why) {
   std::vector<plat::Import> imports;
   if (!plat::LoadOpenAl(library, &imports, why)) return false;
   for (const plat::Import& i : imports)
-    if (!WriteImport(i)) {
+    if (!WriteImport(i.slot, i.function)) {
       *why = "the import table cannot be written";
       return false;
     }
   plat::Import quit;
-  if (!imports.empty() && (!plat::BeforeExit(&CloseDevice, &quit) || !WriteImport(quit)))
+  if (!imports.empty() && (!plat::BeforeExit(&CloseDevice, &quit) || !WriteImport(quit.slot, quit.function)))
     Log("sound: no hook on the game's exit: closing the game may take seconds");
   return true;
 }

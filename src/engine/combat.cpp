@@ -1223,9 +1223,15 @@ uint8_t HookHitFiltered(uint8_t site, void* self, void* target, void* item, int 
   }
   return r;
 }
-uint8_t __fastcall HookHit1(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitFiltered(1, s, t, i, ab, c, a6); }
-uint8_t __fastcall HookHit2(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitFiltered(2, s, t, i, ab, c, a6); }
-uint8_t __fastcall HookHit3(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitFiltered(3, s, t, i, ab, c, a6); }
+MeleeHitFn g_melee_hit = nullptr;
+uint8_t HookHitSite(uint8_t site, void* self, void* target, void* item, int ability, int* crit, int a6) {
+  const uint8_t r = HookHitFiltered(site, self, target, item, ability, crit, a6);
+  if (r && g_melee_hit && ((sym::kMeleeHitSites >> site) & 1)) g_melee_hit(IdOf(self), IdOf(target));
+  return r;
+}
+uint8_t __fastcall HookHit1(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitSite(1, s, t, i, ab, c, a6); }
+uint8_t __fastcall HookHit2(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitSite(2, s, t, i, ab, c, a6); }
+uint8_t __fastcall HookHit3(void* s, void* t, void* i, int ab, int* c, int a6) { return HookHitSite(3, s, t, i, ab, c, a6); }
 
 void __fastcall HookFeedBack4(void* self, uint32_t type, int total, int hit, uint32_t roll, int a6, int a7, void* str) {
   if (g_dry) return;
@@ -1399,6 +1405,7 @@ void SetMeleeHitFilter(MeleeThac0Fn thac0_add, MeleeOutcomeFn outcome) {
   g_melee_thac0 = thac0_add;
   g_melee_outcome = outcome;
 }
+void SetMeleeHitListener(MeleeHitFn fn) { g_melee_hit = fn; }
 
 // --- effects -------------------------------------------------------------------------------------
 namespace {

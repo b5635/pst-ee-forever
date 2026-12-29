@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Originale~
 @value.torch_hd = ~HD~
+@value.never = ~Mai~
 
 // ---- sound
 @sound.speakers_refused = ~Hai scelto {0}, ma il tuo dispositivo audio riproduce {1}. Cambia la configurazione degli altoparlanti nelle impostazioni audio del sistema, poi sceglilo di nuovo.~
@@ -414,6 +415,27 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @roll.back = ~Indietro~
 @roll.continue = ~Continua~
 
+// ---- foe
+@foe.table_head = ~Probabilità di averne uno, per livello~
+@foe.g_healing = ~Cura (tutti)~
+@foe.g_protection = ~Protezione (non maghi né sacerdoti)~
+@foe.g_mage = ~Protezione (solo maghi)~
+@foe.g_might = ~Forza e fortuna (non maghi né sacerdoti)~
+@foe.clot = ~Amuleto di grumo~
+@foe.blood = ~Amuleto di sangue~
+@foe.heart = ~Amuleto di cuore~
+@foe.bone = ~Amuleto d'osso~
+@foe.roach = ~Amuleto di scarafaggio~
+@foe.crunch = ~Caramella croccante~
+@foe.knot = ~Amuleto di nodo~
+@foe.lucky = ~Caramella fortunata~
+@foe.heals = ~cura {0}~
+@foe.armor = ~+{0} alla CA~
+@foe.casts_armor = ~magia Armatura~
+@foe.casts_strength = ~magia Forza~
+@foe.casts_luck = ~magia Fortuna~
+@foe.uses = ~{0} usa: {1}~
+
 // ---- lock
 @lock.retry_hour = ~Hai fallito con questa serratura. Riprova tra {0} ora (o dopo aver riposato).~
 @lock.retry_hours = ~Hai fallito con questa serratura. Riprova tra {0} ore (o dopo aver riposato).~
@@ -596,6 +618,10 @@ Requisito primario: Saggezza~
 @cat.start.blurb = ~Controlla l'installazione e imposta le basi.~
 @cat.combat.title = ~Combattimento a turni~
 @cat.combat.blurb = ~Gli scontri si svolgono un turno alla volta, con un'interfaccia adatta.~
+@cat.gameplay.title = ~Regole di gioco~
+@cat.gameplay.blurb = ~Modifiche alle regole del gioco, in tempo reale e nei combattimenti a turni.~
+@cat.foeitems.title = ~Oggetti dei nemici~
+@cat.foeitems.blurb = ~Che cosa hanno in tasca le persone contro cui combatti, e che cosa ne resta per te.~
 @cat.hd.title = ~Grafica HD~
 @cat.hd.blurb = ~Aree, creature, effetti degli incantesimi e ritratti ingranditi.~
 @cat.light.title = ~Illuminazione~
@@ -790,6 +816,24 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 @opt.spellarea.preview.tune.spellarea.dark = ~Oscurità fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Scurisci tutto ciò che è fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anelli sotto le creature che raggiungerà~
+@opt.gameplay.ghoul_paralysis.title = ~I ghoul paralizzano~
+@opt.gameplay.ghoul_paralysis.blurb = ~Il colpo di un ghoul ha il 25% di probabilità di paralizzare, come in Baldur's Gate 1 e 2. Chi viene colpito ha prima un tiro salvezza.~
+@opt.gameplay.ghoul_paralysis.details = ~- Quando un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte. Se fallisce, resta paralizzata per 30 secondi. In un combattimento a turni perde 5 turni.
+- Chi è paralizzato non può agire, e ogni attacco contro di lui va a segno.
+- Non ha effetto sui non morti né su chi è immune alla paralisi.
+- Funziona in tempo reale e nei combattimenti a turni.
+- I colpi dei membri del tuo gruppo non paralizzano mai, nemmeno se ne hai creato uno ghoul.~
+@opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
+@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti e caramelle, e li usano. Quello che portano dipende dal loro livello e dalla loro classe.~
+@opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, ratti mannari, animali e costrutti mai.
+- Ognuno ha al massimo un oggetto di cura, uno di protezione e uno di forza o fortuna. La tabella mostra quanto è probabile ciascuno.
+- Ricevono gli oggetti quando il tuo gruppo si avvicina per la prima volta, non nel mezzo dello scontro.
+- Un oggetto che non hanno usato ha il 25% di probabilità di restare lì per te. Puoi regolarlo da Mai a 100%. Gli oggetti che hanno nel gioco originale ci sono sempre.
+- Sotto metà salute si curano. Quando uno di voi si avvicina, si proteggono e si rafforzano.
+- Usare un oggetto richiede tempo in tempo reale, e in un combattimento a turni costa la loro azione.
+- Gli oggetti già distribuiti restano nel salvataggio se disattivi l'opzione, ma nessuno li usa più.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Oggetti non usati da prendere~
 @opt.hires.areas.title = ~Aree HD~
 @opt.hires.areas.blurb = ~Ogni area ridisegnata a quattro volte la risoluzione. Mappe e muri restano gli stessi, solo più nitidi.~
 @opt.hires.areas.details = ~Tutte le 123 aree sono state ingrandite 4x. Il gioco disegna le nuove tessere al posto delle vecchie, quindi muri, porte, punti di viaggio e tutto il resto funzionano esattamente come prima.
@@ -1025,6 +1069,15 @@ Funziona anche senza altri giocatori, ma fa parte del test multigiocatore, che q
 @opt.voice.examine.blurb = ~Clicca un punto informativo nel mondo e il suo testo viene letto ad alta voce.~
 @opt.voice.cut.title = ~Interrompi le battute vecchie~
 @opt.voice.cut.blurb = ~Una nuova battuta o un nuovo dialogo ferma quella ancora in corso, così le voci non si accavallano.~
+@opt.voice.speed.title = ~Voci più veloci~
+@opt.voice.speed.blurb = ~Velocizza le battute parlate senza rendere le voci acute. Contano i dialoghi, gli esami, le biografie e tutto ciò che viene letto ad alta voce.~
+@opt.voice.speed.details = ~# Velocità
+Al 100% le battute sono come registrate. Al 150% una battuta di sei secondi ne dura quattro.
+
+- Vale dalla battuta successiva. Quella in corso mantiene la sua velocità.
+- Accelerano anche missioni, diario, bestiario, oggetti, incantesimi e il pannello di lettura.
+- Le grida di battaglia, le risposte brevi dei compagni quando li selezioni, i video, la musica e gli altri suoni mantengono la loro velocità.~
+@opt.voice.speed.tune.voice.speed = ~Velocità~
 @opt.voice.quests.title = ~Leggi le missioni ad alta voce~
 @opt.voice.quests.blurb = ~Il Senza Nome legge la voce della missione che scegli.~
 @opt.voice.journal.title = ~Leggi il diario ad alta voce~
@@ -1435,6 +1488,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @section.rolls = ~Pannello del tiro~
 @section.dialogue = ~Tiri nei dialoghi~
 @section.locks = ~Tiri per le serrature~
+@section.gameplay = ~Regole di gioco~
 @section.hires = ~Grafica HD~
 @section.menu = ~Menu principale~
 @section.text = ~Testo~
@@ -1443,6 +1497,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 // ---- ini
 @ini.voice.examine = ~Riproduce il suono TLK del testo di un punto informativo ("esamina", cursore ?) quando viene cliccato.~
 @ini.voice.cut = ~Una nuova battuta di esame o l'apertura di un dialogo ferma la battuta di esame ancora in corso; chiudere un dialogo ferma la sua voce (l'originale lascia continuare l'ultima battuta).~
+@ini.voice.speed = ~Quanto parlano veloci le voci, in percentuale (da 100 a 200). 150 = una battuta dura due terzi del suo tempo. Contano i dialoghi, gli esami e ogni lettura (missioni, diario, bestiario, oggetti, incantesimi, biografie, il pannello di lettura); le voci mantengono la loro altezza. 100 = originale (come registrato).~
 @ini.voice.quests = ~Voce dei testi delle schermate dei menu. Servono i file vocali di PST Revoiced (VT*.WAV nella cartella override del gioco); senza di essi queste opzioni non fanno nulla. Missioni: il Senza Nome legge la voce che scegli (o quella mostrata quando torni alla scheda).~
 @ini.voice.journal = ~Diario: un altoparlante accanto a ogni voce; cliccalo o clicca il testo e il Senza Nome lo legge, clicca di nuovo per fermarlo.~
 @ini.voice.bestiary = ~Bestiario: il narratore legge la creatura o il compagno che scegli.~
@@ -1632,6 +1687,10 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.rolls = ~Tiri per le serrature in stile BG3: un membro del gruppo che raggiunge una porta o un forziere chiuso per scassinarlo (abilità da ladro) o sfondarlo (cursore d'attacco) riceve il pannello del tiro d20 (il gioco va in pausa). Scasso: d20 + scassinare serrature / 5 + fortuna contro 10 + difficoltà / 5. Sfondamento: d20 + (FOR - 10) / 2 (da +1 a +3 per 18/xx) + fortuna contro 12 + difficoltà / 4. 20 naturale apre, 1 fallisce. Le serrature di difficoltà 100 richiedono la loro chiave (originale). 0 = originale.~
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
+@ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 30 secondi (5 turni persi in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
+@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, githzerai, githyanki, bariaur, Thokola) possono avere amuleti e caramelle secondo il livello e la classe, e li usano: una cura sotto metà salute, protezione e forza quando uno di voi è vicino. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Oggetti dei nemici di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
+@ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
+@ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~
 @ini.hires.portraits = ~Ritratti HD: i manichini dell'inventario, i ritratti della scheda del personaggio e i volti della barra in basso vengono da pst_forever\assets\hires\portraits. Se i file non ci sono, vedi gli originali. 0 = originale.~
 @ini.hires.sprites = ~Sprite HD delle creature: le creature con una versione ingrandita in pst_forever\assets\hires\sprites (.HDS, x4) vengono disegnate da essa, con le stesse tinte, illuminazione e taglio dietro i muri. Tutti gli altri restano come sono. 0 = originale.~

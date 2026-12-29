@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Original~
 @value.torch_hd = ~HD~
+@value.never = ~Nunca~
 
 // ---- sound
 @sound.speakers_refused = ~Você escolheu {0}, mas seu dispositivo de som está tocando em {1}. Mude a configuração dos alto-falantes nas configurações de som do sistema e escolha de novo.~
@@ -414,6 +415,27 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @roll.back = ~Voltar~
 @roll.continue = ~Continuar~
 
+// ---- foe
+@foe.table_head = ~Chance de ter um, por nível~
+@foe.g_healing = ~Cura (todos)~
+@foe.g_protection = ~Proteção (menos magos e sacerdotes)~
+@foe.g_mage = ~Proteção (só magos)~
+@foe.g_might = ~Força e sorte (menos magos e sacerdotes)~
+@foe.clot = ~Amuleto de Coágulo~
+@foe.blood = ~Amuleto de Sangue~
+@foe.heart = ~Amuleto de Coração~
+@foe.bone = ~Amuleto de Osso~
+@foe.roach = ~Amuleto de Barata~
+@foe.crunch = ~Doce Crocante~
+@foe.knot = ~Amuleto de Nó~
+@foe.lucky = ~Doce da Sorte~
+@foe.heals = ~cura {0}~
+@foe.armor = ~+{0} na CA~
+@foe.casts_armor = ~magia Armadura~
+@foe.casts_strength = ~magia Força~
+@foe.casts_luck = ~magia Sorte~
+@foe.uses = ~{0} usa: {1}~
+
 // ---- lock
 @lock.retry_hour = ~Você falhou nesta fechadura. Tente de novo em {0} hora (ou depois de descansar).~
 @lock.retry_hours = ~Você falhou nesta fechadura. Tente de novo em {0} horas (ou depois de descansar).~
@@ -596,6 +618,10 @@ Requisito principal: Sabedoria~
 @cat.start.blurb = ~Verifique sua instalação e configure o básico.~
 @cat.combat.title = ~Combate por turnos~
 @cat.combat.blurb = ~As lutas acontecem um turno por vez, com uma interface à altura.~
+@cat.gameplay.title = ~Regras do jogo~
+@cat.gameplay.blurb = ~Mudanças nas regras do jogo, em tempo real e nos combates por turnos.~
+@cat.foeitems.title = ~Itens dos inimigos~
+@cat.foeitems.blurb = ~O que as pessoas que você enfrenta levam nos bolsos, e o que sobra disso para você.~
 @cat.hd.title = ~Arte HD~
 @cat.hd.blurb = ~Áreas, criaturas, efeitos de magia e retratos ampliados.~
 @cat.light.title = ~Iluminação~
@@ -790,6 +816,24 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 @opt.spellarea.preview.tune.spellarea.dark = ~Escuridão fora da área~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Escurecer tudo fora da área~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anéis sob as criaturas que ela alcançará~
+@opt.gameplay.ghoul_paralysis.title = ~Carniçais paralisam~
+@opt.gameplay.ghoul_paralysis.blurb = ~O golpe de um carniçal tem 25% de chance de paralisar, como em Baldur's Gate 1 e 2. Quem é atingido faz antes um teste de resistência.~
+@opt.gameplay.ghoul_paralysis.details = ~- Quando um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte. Se falhar, fica paralisada por 30 segundos. Num combate por turnos, perde 5 turnos.
+- Um personagem paralisado não pode agir, e todo ataque contra ele acerta.
+- Não funciona em mortos-vivos nem em quem é imune a paralisia.
+- Funciona em tempo real e nos combates por turnos.
+- Os golpes dos membros do seu grupo nunca paralisam, mesmo que você tenha criado um carniçal.~
+@opt.gameplay.enemy_items.title = ~Inimigos usam itens~
+@opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos e doces, e elas os usam. O que levam depende do nível e da classe delas.~
+@opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, homens-rato, animais e constructos nunca.
+- Cada um leva no máximo um item de cura, um de proteção e um de força ou sorte. A tabela mostra a chance de cada um.
+- Eles recebem os itens quando seu grupo chega perto pela primeira vez, não no meio do combate.
+- Um item que não usaram tem 25% de chance de estar lá para você pegar. Você pode ajustar isso de Nunca a 100%. Os itens que eles têm no jogo original estão sempre lá.
+- Abaixo de metade da vida, eles se curam. Quando um de vocês chega perto, eles se protegem e se fortalecem.
+- Usar um item leva tempo em tempo real, e num combate por turnos gasta a ação deles.
+- Itens já distribuídos ficam no jogo salvo se você desligar isto, mas ninguém mais os usa.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Frequência com que têm itens~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Itens não usados que você pega~
 @opt.hires.areas.title = ~Áreas HD~
 @opt.hires.areas.blurb = ~Cada área redesenhada com quatro vezes a resolução. Os mapas e paredes continuam os mesmos, só mais nítidos.~
 @opt.hires.areas.details = ~Todas as 123 áreas foram ampliadas 4x. O jogo desenha os novos ladrilhos no lugar dos antigos, então paredes, portas, pontos de viagem e todo o resto funcionam exatamente como antes.
@@ -1025,6 +1069,15 @@ Funciona sem outros jogadores também, mas faz parte do teste multijogador, que 
 @opt.voice.examine.blurb = ~Clique num ponto de informação no mundo e o texto dele é lido em voz alta.~
 @opt.voice.cut.title = ~Cortar falas antigas~
 @opt.voice.cut.blurb = ~Uma fala nova ou um diálogo novo para a que ainda está tocando, para as vozes não falarem umas por cima das outras.~
+@opt.voice.speed.title = ~Vozes mais rápidas~
+@opt.voice.speed.blurb = ~Acelera as falas sem deixar as vozes agudas. Diálogos, exames, biografias e tudo o mais que é lido em voz alta contam.~
+@opt.voice.speed.details = ~# Velocidade
+Em 100% as falas tocam como foram gravadas. Em 150% uma fala de seis segundos leva quatro.
+
+- Vale a partir da próxima fala. A que está tocando mantém a velocidade.
+- Missões, diário, bestiário, itens, magias e o painel de leitura também aceleram.
+- Gritos de batalha, as respostas curtas dos companheiros ao serem selecionados, vídeos, música e outros sons mantêm a velocidade.~
+@opt.voice.speed.tune.voice.speed = ~Velocidade~
 @opt.voice.quests.title = ~Ler as missões em voz alta~
 @opt.voice.quests.blurb = ~O Sem-Nome lê a entrada de missão que você escolher.~
 @opt.voice.journal.title = ~Ler o diário em voz alta~
@@ -1435,6 +1488,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @section.rolls = ~Painel de jogada~
 @section.dialogue = ~Jogadas de diálogo~
 @section.locks = ~Jogadas de fechadura~
+@section.gameplay = ~Regras do jogo~
 @section.hires = ~Arte HD~
 @section.menu = ~Menu principal~
 @section.text = ~Texto~
@@ -1443,6 +1497,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 // ---- ini
 @ini.voice.examine = ~Toca o som do TLK do texto de um ponto de informação ("examinar", cursor ?) quando ele é clicado.~
 @ini.voice.cut = ~Uma nova fala de exame ou a abertura de um diálogo para a fala de exame que ainda toca; fechar um diálogo para a voz dele (o original deixa a última fala continuar).~
+@ini.voice.speed = ~A velocidade com que as vozes falam, em porcentagem (100 a 200). 150 = uma fala leva dois terços do seu tempo. Diálogos, exames e todas as leituras (missões, diário, bestiário, itens, magias, biografias, o painel de leitura) contam; as vozes mantêm o tom. 100 = original (como gravado).~
 @ini.voice.quests = ~Narração dos textos das telas de menu. Precisa dos arquivos de voz do PST Revoiced (VT*.WAV na pasta override do jogo); sem eles isto não faz nada. Missões: o Sem-Nome lê a entrada que você escolhe (ou a mostrada quando você volta à aba).~
 @ini.voice.journal = ~Diário: um alto-falante ao lado de cada entrada; clique nele ou no texto e o Sem-Nome o lê, clique de novo para parar.~
 @ini.voice.bestiary = ~Bestiário: o narrador lê a criatura ou o companheiro que você escolhe.~
@@ -1632,6 +1687,10 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.rolls = ~Jogadas de fechadura estilo BG3: um membro do grupo que chega a uma porta ou baú trancado para arrombar a fechadura (habilidade de ladrão) ou forçá-lo (cursor de ataque) recebe o painel de jogada d20 (o jogo pausa). Arrombar: d20 + arrombar fechaduras / 5 + sorte contra 10 + dificuldade / 5. Forçar: d20 + (FOR - 10) / 2 (+1 a +3 para 18/xx) + sorte contra 12 + dificuldade / 4. 20 natural abre, 1 falha. Fechaduras de dificuldade 100 precisam da chave (original). 0 = original.~
 @ini.locks.retry_hours = ~Depois de uma jogada falha, esse personagem pode tentar a mesma fechadura de novo após tantas horas de jogo (um descanso passa 8). 0 = tentar de novo na hora.~
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
+@ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 30 segundos (5 turnos perdidos num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
+@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) podem ter amuletos e doces conforme o nível e a classe, e os usam: uma cura abaixo de metade da vida, proteção e força quando um de vocês está perto. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Itens dos inimigos das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
+@ini.gameplay.enemy_items_chance = ~Com que frequência têm itens, em porcentagem da tabela: 100 = como está, 50 = metade das vezes, 200 = o dobro.~
+@ini.gameplay.enemy_items_recover = ~A chance, em porcentagem, de você poder pegar um item que um inimigo recebeu e não usou. O resto se perde com o dono. 0 = você nunca encontra nenhum, 100 = sempre. Os itens do jogo original não são afetados.~
 @ini.hires.areas = ~Áreas HD: áreas com uma versão ampliada em pst_forever\assets\hires (TIS + páginas PVRZ, x4) a desenham em vez dos ladrilhos originais de 64 px. Áreas sem uma ficam como estão. 0 = original.~
 @ini.hires.portraits = ~Retratos HD: os bonecos do inventário, os retratos da ficha de personagem e os rostos da barra inferior vêm de pst_forever\assets\hires\portraits. Se os arquivos não estiverem lá, você vê os originais. 0 = original.~
 @ini.hires.sprites = ~Sprites de criaturas HD: criaturas com uma versão ampliada em pst_forever\assets\hires\sprites (.HDS, x4) são desenhadas a partir dela, com os mesmos tons, iluminação e recorte de paredes. Todos os outros ficam como estão. 0 = original.~

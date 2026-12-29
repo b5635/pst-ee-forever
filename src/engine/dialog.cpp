@@ -29,6 +29,7 @@ DisplayFn g_display = nullptr;
 HoldFn g_hold = nullptr;
 DialogShownFn g_shown = nullptr;
 uint32_t g_serial = 0;
+int g_displaying = 0;  // inside the engine's Display
 uint64_t g_shown_entry = 0;  // only while the shown callback runs (inside Display)
 int32_t g_sprite_id = -1;  // the object the node was shown for (an id: looked up again on use)
 
@@ -70,7 +71,9 @@ void __fastcall HookDisplay(uint64_t entry, uint64_t sprite, uint64_t a3, uint64
                             uint64_t a7, uint64_t a8) {
   ++g_serial;
   g_sprite_id = PlausiblePtr(sprite) ? R<int32_t>(sprite + sym::kOffSpriteId) : -1;
+  ++g_displaying;
   g_display(entry, sprite, a3, a4, a5, a6, a7, a8);
+  --g_displaying;
   if (!g_shown) return;
   if (CurrentEntry() != entry) {
     static int logged = 0;
@@ -86,10 +89,13 @@ void __fastcall HookDisplay(uint64_t entry, uint64_t sprite, uint64_t a3, uint64
 }  // namespace
 
 bool InstallDialogHooks(DialogShownFn shown) {
-  if (g_display) {
-    g_shown = shown;
-    return true;
-  }
+  if (!WatchDialogDisplay()) return false;
+  g_shown = shown;
+  return true;
+}
+
+bool WatchDialogDisplay() {
+  if (g_display) return true;
   const sym::Symbol* disp = nullptr;
   const sym::Symbol* hold = nullptr;
   for (const auto& s : sym::kAll) {
@@ -98,7 +104,6 @@ bool InstallDialogHooks(DialogShownFn shown) {
   }
   if (!disp || !hold || !CheckSymbol(*disp) || !CheckSymbol(*hold)) return false;
   g_hold = reinterpret_cast<HoldFn>(Va(sym::kRvaDialogHold));
-  g_shown = shown;
   const uint64_t tramp = InlineHook(*disp, sym::kDialogDisplayCopy, reinterpret_cast<void*>(&HookDisplay));
   if (!tramp) return false;
   g_display = reinterpret_cast<DisplayFn>(tramp);
@@ -107,6 +112,7 @@ bool InstallDialogHooks(DialogShownFn shown) {
 }
 
 bool DialogActive() { return CurrentEntry() != 0; }
+bool DialogSpeaks() { return g_displaying > 0 || DialogActive(); }
 
 int32_t DialogSpeaker() {
   const uint64_t d = DialogSprite();

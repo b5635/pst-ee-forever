@@ -22,6 +22,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <utility>
 #include <vector>
 
 #include "core/ini.h"
@@ -311,6 +312,55 @@ bool LoadOpenAl(const std::wstring&, std::vector<Import>* out, std::string* why)
   if (AlProc("alcIsExtensionPresent")) return true;
   *why = "the game has no OpenAL loaded";
   return false;
+}
+namespace {
+// The program's own slot for a function of a shared library: its relocation of that name (.got.plt with `call f@plt`, .got with
+// -fno-plt). Before the first call a lazy slot still leads to the linker, so the function itself comes from dlsym.
+uint64_t ProgramSlot(const char* name) {
+  struct Find {
+    const char* name;
+    uint64_t slot;
+  } find{name, 0};
+  dl_iterate_phdr(
+      [](dl_phdr_info* info, size_t, void* p) {
+        auto* f = static_cast<Find*>(p);
+        const ElfW(Dyn)* dyn = nullptr;
+        for (int i = 0; i < info->dlpi_phnum; ++i)
+          if (info->dlpi_phdr[i].p_type == PT_DYNAMIC) dyn = reinterpret_cast<const ElfW(Dyn)*>(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+        const ElfW(Sym)* symbols = nullptr;
+        const char* strings = nullptr;
+        const ElfW(Rela) *plt = nullptr, *other = nullptr;
+        size_t plt_bytes = 0, other_bytes = 0;
+        // the loader has already turned these addresses into real ones
+        for (; dyn && dyn->d_tag != DT_NULL; ++dyn) {
+          if (dyn->d_tag == DT_SYMTAB) symbols = reinterpret_cast<const ElfW(Sym)*>(dyn->d_un.d_ptr);
+          if (dyn->d_tag == DT_STRTAB) strings = reinterpret_cast<const char*>(dyn->d_un.d_ptr);
+          if (dyn->d_tag == DT_JMPREL) plt = reinterpret_cast<const ElfW(Rela)*>(dyn->d_un.d_ptr);
+          if (dyn->d_tag == DT_PLTRELSZ) plt_bytes = dyn->d_un.d_val;
+          if (dyn->d_tag == DT_RELA) other = reinterpret_cast<const ElfW(Rela)*>(dyn->d_un.d_ptr);
+          if (dyn->d_tag == DT_RELASZ) other_bytes = dyn->d_un.d_val;
+        }
+        const std::pair<const ElfW(Rela)*, size_t> tables[] = {{plt, plt_bytes}, {other, other_bytes}};
+        for (const auto& [rela, bytes] : tables)
+          for (size_t i = 0; symbols && strings && rela && i < bytes / sizeof *rela; ++i) {
+            const auto type = ELF64_R_TYPE(rela[i].r_info);
+            if (type != R_X86_64_JUMP_SLOT && type != R_X86_64_GLOB_DAT) continue;
+            if (std::strcmp(strings + symbols[ELF64_R_SYM(rela[i].r_info)].st_name, f->name) != 0) continue;
+            f->slot = info->dlpi_addr + rela[i].r_offset;
+            return 1;
+          }
+        return 1;  // the first object of the list is the program itself
+      },
+      &find);
+  return find.slot;
+}
+}  // namespace
+bool FindOpenAlImport(const char* name, Import* out) {
+  const uint64_t slot = ProgramSlot(name);
+  void* function = AlProc(name);
+  if (!slot || !function) return false;
+  *out = {slot, function};
+  return true;
 }
 bool BeforeExit(void (*)(), Import*) { return false; }
 

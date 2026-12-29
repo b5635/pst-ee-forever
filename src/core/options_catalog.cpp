@@ -34,6 +34,8 @@ const std::vector<Category>& RawCategories() {
   static const std::vector<Category> k = {
       {"start", "Start here", "Check your install and set up the basics."},
       {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
+      {"gameplay", "Gameplay", "Changes to the game's rules, in real time and in turn-based fights."},
+      {"foeitems", "Enemy items", "What the people you fight carry in their pockets, and what's left of it for you."},
       {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
       {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
       {"atmosphere", "Atmosphere", "Fog, haze and rain."},
@@ -281,6 +283,34 @@ const std::vector<Feature>& RawFeatures() {
        "Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the "
        "cast. Spells that hit a single target show nothing."},
 
+      // ---- gameplay
+      {"gameplay.ghoul_paralysis", "gameplay", "Ghouls paralyze",
+       "A ghoul's hit has a 25% chance to paralyze, like in Baldur's Gate 1 and 2. Whoever is hit gets a saving throw first.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 30 "
+       "seconds. In a turn-based fight they lose 5 turns.\n"
+       "- A paralyzed character can't act, and every attack on them hits.\n"
+       "- It doesn't work on the undead or on anyone immune to paralysis.\n"
+       "- Works in real time and in turn-based fights.\n"
+       "- Hits by your own party members never paralyze, even if you made one a ghoul."},
+      // ---- enemy items (the table is core/foe_items.h)
+      {"gameplay.enemy_items", "foeitems", "Enemies use items",
+       "The people you fight can carry charms and candies, and they use them. What they carry depends on their level and on "
+       "what they are.",
+       Preview::None, "", Need::None, "", Rec::Default,
+       {{"gameplay.enemy_items_chance", "How often they carry items", 10, 200, 10, "%"},
+        {"gameplay.enemy_items_recover", "Unused items you can take", 0, 100, 5, "%"}},
+       {},
+       "- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other "
+       "undead, fiends, wererats, animals and constructs never do.\n"
+       "- Each of them carries at most one item for healing, one for protection and one for strength or luck. The table shows "
+       "how likely each one is.\n"
+       "- They get their items when your party first comes near, not in the middle of the fight.\n"
+       "- An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they "
+       "carry in the original game are always there.\n"
+       "- Below half health they heal. When one of you comes close, they protect and strengthen themselves.\n"
+       "- Using an item takes time in real time, and in a turn-based fight it takes their action.\n"
+       "- Items already handed out stay in the savegame when you turn this off, but nobody uses them any more."},
       // ---- HD art
       {"hires.areas", "hd", "HD areas",
        "Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.",
@@ -616,6 +646,17 @@ const std::vector<Feature>& RawFeatures() {
       {"voice.cut", "audio", "Cut old lines off",
        "A new line or a new dialogue stops the one still playing, so voices don't talk over each other.",
        Preview::None, "", Need::None, "", Rec::Default, {}},
+      {"voice.speed", "audio", "Faster voices",
+       "Speeds up spoken lines without making them sound high-pitched. Dialogue, examine lines, biographies and everything "
+       "else that's read aloud all count.",
+       Preview::None, "", Need::None, "", Rec::Optional, {{"voice.speed", "Speed", 100, 200, 5, "%"}}, {},
+       "# Speed\n"
+       "100% is how the lines were recorded. At 150% a line of six seconds takes four.\n"
+       "\n"
+       "- It counts from the next line on. The line that's playing keeps its speed.\n"
+       "- Quests, the journal, the bestiary, items, spells and the read-aloud panel speed up too.\n"
+       "- Battle cries, your companions' short answers when you select them, videos, music and other sounds keep their "
+       "speed."},
       {"voice.quests", "audio", "Read quests aloud", "The Nameless One reads the quest entry you pick.", Preview::None,
        "", Need::Voice, "", Rec::Default, {}},
       {"voice.journal", "audio", "Read the journal aloud",
@@ -1431,6 +1472,8 @@ const std::vector<Dependency>& Dependencies() {
       {"hires.preload_effects", {"hires.effects", "hires.animations"}},
       {"hires.preload_pages", {"hires.areas"}},
       {"locks.retry_hours", {"locks.rolls"}},
+      {"gameplay.enemy_items_chance", {"gameplay.enemy_items"}},
+      {"gameplay.enemy_items_recover", {"gameplay.enemy_items"}},
       {"rolls.die_3d", {"dialogue.rolls", "locks.rolls"}},
       {"dialogue.show_text", {"dialogue.rolls", "dialogue.show_locked"}},
       {"dialogue.one_per_stat", {"dialogue.rolls", "dialogue.show_locked"}},
@@ -1495,6 +1538,7 @@ std::string OptionValueName(std::string_view id, int value) {
                                     T::value_speakers_51, T::value_speakers_61, T::value_speakers_71};
   if (id == "sound.speakers" && value >= 0 && value < static_cast<int>(std::size(kSpeakers))) return Tx(kSpeakers[value]);
   static constexpr T kTorch[] = {T::value_torch_auto, T::value_torch_original, T::value_torch_hd};
+  if (id == "gameplay.enemy_items_recover" && value == 0) return Tx(T::value_never);
   if (id == "lighting.torch_art" && value >= 0 && value < static_cast<int>(std::size(kTorch))) return Tx(kTorch[value]);
   return "";
 }
@@ -1503,6 +1547,8 @@ std::string AdvancedCategory(std::string_view id) {
   if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
   const std::string_view sec = id.substr(0, id.find('.'));
   if (sec == "tbc" || sec == "spellarea") return "combat";
+  if (id.substr(0, 20) == "gameplay.enemy_items") return "foeitems";
+  if (sec == "gameplay") return "gameplay";
   if (sec == "hires") return "hd";
   if (id.substr(0, 19) == "lighting.atmosphere" || sec == "atmosphere") return "atmosphere";
   if (sec == "lighting") return "light";

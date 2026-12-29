@@ -81,6 +81,7 @@
 @value.torch_auto = ~Auto~
 @value.torch_original = ~Original~
 @value.torch_hd = ~HD~
+@value.never = ~Nie~
 
 // ---- sound
 @sound.speakers_refused = ~Du hast {0} gewählt, aber dein Audiogerät spielt {1}. Ändere die Lautsprecher in den Klangeinstellungen deines Systems und wähle es dann noch einmal.~
@@ -414,6 +415,27 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @roll.back = ~Zurück~
 @roll.continue = ~Weiter~
 
+// ---- foe
+@foe.table_head = ~Chance, eins dabeizuhaben, nach Stufe~
+@foe.g_healing = ~Heilung (alle)~
+@foe.g_protection = ~Schutz (nicht für Magier und Priester)~
+@foe.g_mage = ~Schutz (nur Magier)~
+@foe.g_might = ~Stärke und Glück (nicht für Magier und Priester)~
+@foe.clot = ~Gerinnsel-Talisman~
+@foe.blood = ~Blut-Talisman~
+@foe.heart = ~Herz-Talisman~
+@foe.bone = ~Knochen-Talisman~
+@foe.roach = ~Kakerlaken-Talisman~
+@foe.crunch = ~Knusperbonbon~
+@foe.knot = ~Knoten-Talisman~
+@foe.lucky = ~Glücksbonbon~
+@foe.heals = ~heilt {0}~
+@foe.armor = ~+{0} Rüstungsklasse~
+@foe.casts_armor = ~Zauber Rüstung~
+@foe.casts_strength = ~Zauber Stärke~
+@foe.casts_luck = ~Zauber Glück~
+@foe.uses = ~{0} benutzt: {1}~
+
 // ---- lock
 @lock.retry_hour = ~Dieses Schloss hast du nicht geschafft. Versuch es in {0} Stunde erneut (oder nach einer Rast).~
 @lock.retry_hours = ~Dieses Schloss hast du nicht geschafft. Versuch es in {0} Stunden erneut (oder nach einer Rast).~
@@ -596,6 +618,10 @@ Hauptattribut: Weisheit~
 @cat.start.blurb = ~Prüfe deine Installation und richte die Grundlagen ein.~
 @cat.combat.title = ~Rundenbasierter Kampf~
 @cat.combat.blurb = ~Kämpfe laufen Zug um Zug ab, mit passender Oberfläche.~
+@cat.gameplay.title = ~Spielregeln~
+@cat.gameplay.blurb = ~Änderungen an den Regeln des Spiels, in Echtzeit und in rundenbasierten Kämpfen.~
+@cat.foeitems.title = ~Gegenstände der Gegner~
+@cat.foeitems.blurb = ~Was die Leute, gegen die du kämpfst, in den Taschen haben und was davon für dich übrig bleibt.~
 @cat.hd.title = ~HD-Grafik~
 @cat.hd.blurb = ~Hochskalierte Gebiete, Kreaturen, Zaubereffekte und Porträts.~
 @cat.light.title = ~Beleuchtung~
@@ -790,6 +816,24 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 @opt.spellarea.preview.tune.spellarea.dark = ~Dunkelheit außerhalb des Bereichs~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Alles außerhalb des Bereichs abdunkeln~
 @opt.spellarea.preview.sub.spellarea.marks = ~Ringe unter den Kreaturen, die er erreicht~
+@opt.gameplay.ghoul_paralysis.title = ~Ghule lähmen~
+@opt.gameplay.ghoul_paralysis.blurb = ~Der Treffer eines Ghuls lähmt mit einer Chance von 25 %, wie in Baldur's Gate 1 und 2. Wer getroffen wird, bekommt vorher einen Rettungswurf.~
+@opt.gameplay.ghoul_paralysis.details = ~- Trifft ein Ghul, muss sein Opfer mit einer Chance von 25 % einen Rettungswurf gegen Tod schaffen. Misslingt er, ist es 30 Sekunden lang gelähmt. In einem rundenbasierten Kampf verliert es 5 Züge.
+- Wer gelähmt ist, kann nicht handeln, und jeder Angriff auf ihn trifft.
+- Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht.
+- Funktioniert in Echtzeit und in rundenbasierten Kämpfen.
+- Treffer deiner eigenen Gruppenmitglieder lähmen nie, auch wenn du eines als Ghul erstellt hast.~
+@opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
+@opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane und Bonbons dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe und ihrer Klasse ab.~
+@opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Werratten, Tiere und Konstrukte nie.
+- Jeder von ihnen hat höchstens einen Gegenstand zum Heilen, einen zum Schutz und einen für Stärke oder Glück. Die Tabelle zeigt, wie wahrscheinlich jeder ist.
+- Sie bekommen ihre Gegenstände, wenn deine Gruppe zum ersten Mal in die Nähe kommt, nicht mitten im Kampf.
+- Ein Gegenstand, den sie nicht benutzt haben, liegt mit einer Chance von 25 % für dich bereit. Das kannst du von Nie bis 100 % einstellen. Was sie im Originalspiel dabeihaben, ist immer da.
+- Unter der Hälfte ihrer Trefferpunkte heilen sie sich. Kommt einer von euch nahe heran, schützen und stärken sie sich.
+- Einen Gegenstand zu benutzen kostet in Echtzeit Zeit und in einem rundenbasierten Kampf ihre Aktion.
+- Schon verteilte Gegenstände bleiben im Spielstand, wenn du das ausschaltest, aber niemand benutzt sie mehr.~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben~
+@opt.gameplay.enemy_items.tune.gameplay.enemy_items_recover = ~Unbenutzte Gegenstände für dich~
 @opt.hires.areas.title = ~HD-Gebiete~
 @opt.hires.areas.blurb = ~Jedes Gebiet in vierfacher Auflösung neu gezeichnet. Karten und Wände bleiben gleich, sie sind nur schärfer.~
 @opt.hires.areas.details = ~Alle 123 Gebiete wurden 4x hochskaliert. Das Spiel zeichnet die neuen Kacheln anstelle der alten, also funktionieren Wände, Türen, Reisepunkte und alles andere genau wie vorher.
@@ -1025,6 +1069,15 @@ Es funktioniert auch ohne andere Spieler, gehört aber zum Mehrspielertest, der 
 @opt.voice.examine.blurb = ~Klick auf einen Infopunkt in der Welt und sein Text wird vorgelesen.~
 @opt.voice.cut.title = ~Alte Zeilen abbrechen~
 @opt.voice.cut.blurb = ~Eine neue Zeile oder ein neuer Dialog stoppt die noch laufende, damit Stimmen nicht durcheinanderreden.~
+@opt.voice.speed.title = ~Schnellere Stimmen~
+@opt.voice.speed.blurb = ~Gesprochene Zeilen laufen schneller, ohne dass die Stimmen höher klingen. Dialoge, Untersuchen, Biografien und alles andere, was vorgelesen wird, zählen.~
+@opt.voice.speed.details = ~# Tempo
+Bei 100% klingen die Zeilen wie aufgenommen. Bei 150% dauert eine Zeile von sechs Sekunden vier.
+
+- Es gilt ab der nächsten Zeile. Die laufende behält ihr Tempo.
+- Aufgaben, Tagebuch, Bestiarium, Gegenstände, Zauber und das Vorlesefenster werden auch schneller.
+- Kampfrufe, die kurzen Antworten deiner Gefährten beim Auswählen, Videos, Musik und andere Klänge behalten ihr Tempo.~
+@opt.voice.speed.tune.voice.speed = ~Tempo~
 @opt.voice.quests.title = ~Aufgaben vorlesen~
 @opt.voice.quests.blurb = ~Der Namenlose liest den Aufgabeneintrag vor, den du wählst.~
 @opt.voice.journal.title = ~Tagebuch vorlesen~
@@ -1435,6 +1488,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @section.rolls = ~Wurffenster~
 @section.dialogue = ~Dialogwürfe~
 @section.locks = ~Schlosswürfe~
+@section.gameplay = ~Spielregeln~
 @section.hires = ~HD-Grafik~
 @section.menu = ~Hauptmenü~
 @section.text = ~Text~
@@ -1443,6 +1497,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 // ---- ini
 @ini.voice.examine = ~Spielt den TLK-Klang eines Infopunkt-Texts („Untersuchen“, ?-Zeiger), wenn er angeklickt wird.~
 @ini.voice.cut = ~Eine neue Untersuchen-Zeile oder ein beginnender Dialog stoppt die noch laufende Untersuchen-Zeile; das Schließen eines Dialogs stoppt seine Stimme (im Original läuft die letzte Zeile weiter).~
+@ini.voice.speed = ~Wie schnell Stimmen sprechen, in Prozent (100 bis 200). 150 = eine Zeile braucht zwei Drittel ihrer Zeit. Dialog, Untersuchen und jedes Vorlesen (Aufgaben, Tagebuch, Bestiarium, Gegenstände, Zauber, Biografien, das Vorlesefenster) zählen; die Stimmen behalten ihre Tonhöhe. 100 = Original (wie aufgenommen).~
 @ini.voice.quests = ~Sprachausgabe der Texte auf den Menübildschirmen. Braucht die Sprachdateien von PST Revoiced (VT*.WAV im override-Ordner des Spiels); ohne sie bewirken diese nichts. Aufgaben: der Namenlose liest den Eintrag, den du wählst (oder den gezeigten, wenn du zum Reiter zurückkommst).~
 @ini.voice.journal = ~Tagebuch: ein Lautsprecher neben jedem Eintrag; klick ihn oder den Text an, und der Namenlose liest ihn, erneut klicken stoppt.~
 @ini.voice.bestiary = ~Bestiarium: der Erzähler liest die Kreatur oder den Gefährten, den du wählst.~
@@ -1632,6 +1687,10 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.rolls = ~Schlosswürfe im Stil von BG3: ein Gruppenmitglied, das eine verschlossene Tür oder Truhe erreicht, um sie zu knacken (Diebesfertigkeit) oder aufzubrechen (Angriffszeiger), bekommt das W20-Wurffenster (das Spiel pausiert). Schlossknacken: W20 + Schlossknacken / 5 + Glück gegen 10 + Schwierigkeit / 5. Aufbrechen: W20 + (STÄ - 10) / 2 (+1..+3 bei 18/xx) + Glück gegen 12 + Schwierigkeit / 4. Natürliche 20 öffnet, 1 misslingt. Schlösser mit Schwierigkeit 100 brauchen ihren Schlüssel (Original). 0 = Original.~
 @ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
+@ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 30 Sekunden lang gelähmt dasteht (5 verlorene Züge in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
+@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane und Bonbons dabeihaben und benutzen sie: Heilung unter der Hälfte der Trefferpunkte, Schutz und Stärke, wenn einer von euch nahe ist. Sie bekommen sie, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Gegenstände der Gegner in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
+@ini.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben, in Prozent der Tabelle: 100 = wie angegeben, 50 = halb so oft, 200 = doppelt so oft.~
+@ini.gameplay.enemy_items_recover = ~Die Chance in Prozent, dass du einen Gegenstand nehmen kannst, den ein Gegner bekommen und nicht benutzt hat. Der Rest geht mit seinem Besitzer verloren. 0 = du findest nie einen, 100 = immer. Gegenstände aus dem Originalspiel betrifft das nicht.~
 @ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~
 @ini.hires.portraits = ~HD-Porträts: die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die Gesichter in der unteren Leiste kommen aus pst_forever\assets\hires\portraits. Sind die Dateien nicht da, bekommst du die Originale. 0 = Original.~
 @ini.hires.sprites = ~HD-Kreaturensprites: Kreaturen mit einer hochskalierten Fassung in pst_forever\assets\hires\sprites (.HDS, x4) werden daraus gezeichnet, mit denselben Farbtönen, derselben Beleuchtung und demselben Abschneiden an Wänden. Alle anderen bleiben, wie sie sind. 0 = Original.~
