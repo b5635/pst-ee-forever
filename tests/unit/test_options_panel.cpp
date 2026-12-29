@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The in-game options panel: its rows come from the options window's catalog and the shipped ini, numbers step
 // on their grid, and the two UI.MENU edits land inside the right blocks.
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <map>
@@ -295,7 +296,8 @@ TEST_CASE("options window: the enemy items page draws its table inside the panel
     const std::vector<std::string> full = cells(&f);
     CHECK(f.dropped == 0);
     CHECK(full.size() == size_t(pstf::foe::kItemCount * pstf::foe::kBands));
-    CHECK(!full.empty() && full[0] == "25%");
+    CHECK(!full.empty() && full[0] == "20%");  // Bandages, the first row
+    CHECK(std::find(full.begin(), full.end(), "25%") != full.end());  // the Clot Charm
     const Text* details = nullptr;
     for (const Text& x : f.texts)
       if (x.group == 'B') details = &x;
@@ -306,7 +308,8 @@ TEST_CASE("options window: the enemy items page draws its table inside the panel
       if (x.group == 'M' && x.text.back() == '%') CHECK(x.r.Bottom() <= details->r.y && x.r.Right() <= details->r.Right() + 16);
     chance = 200;
     const std::vector<std::string> more = cells(&f);
-    CHECK(!more.empty() && more[0] == "50%");
+    CHECK(!more.empty() && more[0] == "30%");  // Bandages at 200 %
+    CHECK(std::find(more.begin(), more.end(), "39%") != more.end());  // the Clot Charm, shared out with its group
   }
 }
 

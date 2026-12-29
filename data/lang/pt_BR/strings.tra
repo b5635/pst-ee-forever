@@ -391,8 +391,6 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Força~
 @ab.dexterity = ~Destreza~
@@ -421,6 +419,10 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @foe.g_protection = ~Proteção (menos magos e sacerdotes)~
 @foe.g_mage = ~Proteção (só magos)~
 @foe.g_might = ~Força e sorte (menos magos e sacerdotes)~
+@foe.g_tricks = ~Truques (todos)~
+@foe.g_candies = ~Doces (todos)~
+@foe.g_dustmen = ~Homens do Pó~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Amuleto de Coágulo~
 @foe.blood = ~Amuleto de Sangue~
 @foe.heart = ~Amuleto de Coração~
@@ -429,11 +431,35 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @foe.crunch = ~Doce Crocante~
 @foe.knot = ~Amuleto de Nó~
 @foe.lucky = ~Doce da Sorte~
+@foe.bandage = ~Ataduras~
+@foe.bloodfly = ~Amuleto de Mosca de Sangue~
+@foe.needle = ~Agulha e Linha~
+@foe.adders = ~Lágrima da Víbora~
+@foe.thrice = ~Amuleto do Triplo Cegueira~
+@foe.murk = ~Trevas~
+@foe.embchrm = ~Amuleto de Embalsamamento dos Dustmen, Menor~
+@foe.embalm = ~Frasco de Fluido de Embalsamamento~
+@foe.spice = ~Frasco dos Sussurros~
+@foe.blessed = ~Doce Abençoado~
+@foe.holy = ~Doce Sagrado~
+@foe.mechanus = ~Doce de Mechanus~
+@foe.frosty = ~Bala de Menta Gelada~
+@foe.quivering = ~Doce Trêmulo~
 @foe.heals = ~cura {0}~
+@foe.heals_regen = ~cura {0}, regeneração~
+@foe.heals_aid = ~cura {0}, magia Auxílio~
 @foe.armor = ~+{0} na CA~
+@foe.embalms = ~embalsama os mortos-vivos: cura {0}, +1 na CA~
 @foe.casts_armor = ~magia Armadura~
 @foe.casts_strength = ~magia Força~
 @foe.casts_luck = ~magia Sorte~
+@foe.casts_adders = ~magia Beijo da Víbora~
+@foe.casts_blindness = ~magia Cegueira~
+@foe.casts_blacksphere = ~magia Esfera Negra~
+@foe.casts_blessing = ~magia Bênção~
+@foe.casts_protection = ~magia Proteção contra o Mal~
+@foe.casts_lightning = ~magia Convocar Relâmpago~
+@foe.casts_friends = ~magia Amigos~
 @foe.uses = ~{0} usa: {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 - Funciona em tempo real e nos combates por turnos.
 - Os golpes dos membros do seu grupo nunca paralisam, mesmo que você tenha criado um carniçal.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~
-@opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos e doces, e elas os usam. O que levam depende do nível e da classe delas.~
+@opt.gameplay.enemy_items.blurb = ~As pessoas que você enfrenta podem ter amuletos, ataduras, doces e truques, e elas os usam. O que levam depende do nível, da classe e do que são.~
 @opt.gameplay.enemy_items.details = ~- Só pessoas levam itens: humanos, tieflings, aasimar, githzerai, githyanki, bariaur e Thokola. Carniçais e outros mortos-vivos, demônios, homens-rato, animais e constructos nunca.
-- Cada um leva no máximo um item de cura, um de proteção e um de força ou sorte. A tabela mostra a chance de cada um.
+- Cada um leva no máximo um item de cura, um de proteção, um de força ou sorte, um truque e um doce. A tabela mostra a chance de cada um. Os Homens do Pó têm uma rolagem extra para itens de embalsamamento, os Githzerai para os Frascos dos Sussurros.
 - Eles recebem os itens quando seu grupo chega perto pela primeira vez, não no meio do combate.
 - Um item que não usaram tem 25% de chance de estar lá para você pegar. Você pode ajustar isso de Nunca a 100%. Os itens que eles têm no jogo original estão sempre lá.
-- Abaixo de metade da vida, eles se curam. Quando um de vocês chega perto, eles se protegem e se fortalecem.
+- Abaixo de metade da vida eles se curam, e um aliado em pior estado recebe a cura primeiro. Um conjurador dá um Amuleto de Nós a um lutador ao lado. Os Homens do Pó embalsamam os mortos-vivos do seu lado. Quando um de vocês chega perto, eles se protegem e se fortalecem, e usam Lágrimas da Víbora, Amuletos do Triplo Cegueira e Trevas contra o seu grupo.
 - Usar um item leva tempo em tempo real, e num combate por turnos gasta a ação deles.
 - Itens já distribuídos ficam no jogo salvo se você desligar isto, mas ninguém mais os usa.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Frequência com que têm itens~
@@ -1688,7 +1714,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.retry_hours = ~Depois de uma jogada falha, esse personagem pode tentar a mesma fechadura de novo após tantas horas de jogo (um descanso passa 8). 0 = tentar de novo na hora.~
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 30 segundos (5 turnos perdidos num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
-@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) podem ter amuletos e doces conforme o nível e a classe, e os usam: uma cura abaixo de metade da vida, proteção e força quando um de vocês está perto. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Itens dos inimigos das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
+@ini.gameplay.enemy_items = ~Inimigos usam itens: as pessoas que lutam contra você (humanos, tieflings, aasimar, Githzerai, githyanki, bariaur, Thokola) podem ter amuletos, ataduras, doces e truques conforme o nível e a classe, e os usam: cura (primeiro quem está pior), proteção, força para o aliado certo, os Homens do Pó embalsamam os mortos-vivos, os Githzerai usam Frascos dos Sussurros e truques contra o seu grupo. Recebem os itens quando o grupo chega perto pela primeira vez. Mortos-vivos, demônios, animais e constructos nunca. A tabela está na página Itens dos inimigos das duas janelas de opções. Tempo real e por turnos (ali é a ação deles). 0 = original: levam o que o jogo lhes deu e não usam nada.~
 @ini.gameplay.enemy_items_chance = ~Com que frequência têm itens, em porcentagem da tabela: 100 = como está, 50 = metade das vezes, 200 = o dobro.~
 @ini.gameplay.enemy_items_recover = ~A chance, em porcentagem, de você poder pegar um item que um inimigo recebeu e não usou. O resto se perde com o dono. 0 = você nunca encontra nenhum, 100 = sempre. Os itens do jogo original não são afetados.~
 @ini.hires.areas = ~Áreas HD: áreas com uma versão ampliada em pst_forever\assets\hires (TIS + páginas PVRZ, x4) a desenham em vez dos ladrilhos originais de 64 px. Áreas sem uma ficam como estão. 0 = original.~

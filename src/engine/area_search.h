@@ -22,6 +22,7 @@ struct AreaSearch {
 
 int CreatureGeneral(int32_t id);     // GENERAL.IDS (4 undead), -1 = no such creature
 int CreatureRace(int32_t id);        // RACE.IDS (27 ghoul), -1 = no such creature
+int CreatureFaction(int32_t id);     // FACTION.IDS (2 Dustmen), -1 = no such creature
 int CreatureFacing(int32_t id);      // 0..15, 0 south, 4 west, 8 north, 12 east; -1 = no such creature
 int WizardCasterLevel(int32_t id);   // the level its mage spells are cast at (GetWizardLevelCast), at least 1
 

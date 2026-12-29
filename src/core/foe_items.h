@@ -7,9 +7,11 @@
 // (gibberlings3.github.io/Documentation/readmes/readme-stratagems.html). No code or table of it is used here.
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/text_en.h"
 
@@ -28,6 +30,9 @@ constexpr bool IsPersonGeneral(int general) { return general == 1 || general == 
 constexpr bool IsPersonRace(int race) {
   return race == 1 || race == 2 || race == 29 || race == 30 || race == 63 || race == 64 || race == 73;
 }
+// FACTION.IDS 2 DUSTMEN, RACE.IDS 30 GITHZERAI: their own rolls below.
+constexpr int kFactionDustmen = 2;
+constexpr int kRaceGithzerai = 30;
 // Bodies the game's files call HUMAN (or that are somebody's own story): the Transcendent One, Trias, the incarnations, the
 // Nameless One, Ignus, the Lady, Annah and Dak'kon before they join or as the fortress shows them, a glabrezu, a nupperibo,
 // the worm creature, Fell, a zombie and the foundry's gears.
@@ -55,7 +60,7 @@ constexpr Calling CallingOf(int cls) {  // CLASS.IDS
 }
 
 struct Person {
-  int general = -1, race = -1, anim = -1, cls = -1, ea = 0, max_hp = 0, level = 1;
+  int general = -1, race = -1, anim = -1, cls = -1, faction = 0, ea = 0, max_hp = 0, level = 1;
   bool party = false, alive = false;
 };
 // Somebody who knows what a charm is for.
@@ -69,14 +74,30 @@ constexpr bool IsHostile(const Person& p) { return p.ea >= kEaHostile; }
 constexpr bool MayStock(const Person& p) { return CanCarry(p) && (IsHostile(p) || p.cls != kNoClass); }
 
 // ---- what ----
-enum class Group : uint8_t { Healing, Protection, MageArmor, Might, Count };
+enum class Group : uint8_t { Healing, Protection, MageArmor, Might, Tricks, Candies, Dustmen, Githzerai, Count };
+enum class Use : uint8_t {
+  Heal,    // hit points back: the user or an ally
+  Ward,    // a protective spell on the user
+  Might,   // Strength or Luck: the user, or an ally when the item can name one
+  Bless,   // a blessing from the user on its side round it
+  Foe,     // one enemy
+  Area,    // an area on an enemy
+  Embalm,  // an undead ally
+  None,    // nothing it means to use in a fight
+};
 constexpr bool GroupFits(Group g, Calling c) {
   switch (g) {
-    case Group::Healing: return true;
+    case Group::Healing: case Group::Tricks: case Group::Candies: case Group::Dustmen: case Group::Githzerai: return true;
     case Group::Protection: case Group::Might: return c == Calling::Fighter;
     case Group::MageArmor: return c == Calling::Mage;
     default: return false;
   }
+}
+// Dustmen and githzerai have a roll of their own, whatever their class.
+inline bool GroupAllows(Group g, const Person& p) {
+  if (g == Group::Dustmen) return p.faction == kFactionDustmen;
+  if (g == Group::Githzerai) return p.race == kRaceGithzerai;
+  return GroupFits(g, CallingOf(p.cls));
 }
 
 constexpr int kBands = 4;
@@ -86,22 +107,48 @@ constexpr int BandOf(int level) { return level >= 9 ? 3 : level >= 6 ? 2 : level
 struct Item {
   const char* res;     // ITM
   Group group;
+  Use use;
   int amount;          // hit points it heals, armor class it gives
+  bool ally;           // the game lets it name another creature (its target is a creature, not the user)
+  int radius;          // feet: an Area item's reach round its target
   int chance[kBands];  // percent, by level
   T name, effect;      // its name, and what it does (with {0} = amount)
 };
 
 // One roll per group and at most one item of it: the chances of a group add up to 100 or less. The dearer the charm in the
 // game's shops (Clot Charm 50 coppers, Heart 200, Bone 333, Cockroach 500), the higher the level it starts at.
+// PFEJAR is EMBALM made to name a creature (the game's Jar is self-only): the same jar, so an enemy can use it on an undead.
 inline constexpr Item kItems[] = {
-    {"CLOTCHRM", Group::Healing, 9, {25, 40, 20, 0}, T::foe_clot, T::foe_heals},
-    {"BLOOCHRM", Group::Healing, 18, {0, 15, 40, 35}, T::foe_blood, T::foe_heals},
-    {"HEARCHRM", Group::Healing, 27, {0, 0, 15, 45}, T::foe_heart, T::foe_heals},
-    {"BONECHRM", Group::Protection, 2, {0, 10, 15, 10}, T::foe_bone, T::foe_armor},
-    {"ROCHCHRM", Group::Protection, 4, {0, 0, 5, 15}, T::foe_roach, T::foe_armor},
-    {"C_2102", Group::MageArmor, 0, {0, 20, 15, 10}, T::foe_crunch, T::foe_casts_armor},
-    {"KNOTCHRM", Group::Might, 0, {0, 10, 15, 10}, T::foe_knot, T::foe_casts_strength},
-    {"C_2214", Group::Might, 0, {0, 0, 5, 10}, T::foe_lucky, T::foe_casts_luck},
+    // Healing (everyone): the weaker things fade out as levels rise.
+    {"BANDAGE", Group::Healing, Use::Heal, 3, true, 0, {20, 10, 0, 0}, T::foe_bandage, T::foe_heals},
+    {"BLOODFLY", Group::Healing, Use::Heal, 3, true, 0, {10, 10, 15, 5}, T::foe_bloodfly, T::foe_heals_regen},
+    {"NEEDLE", Group::Healing, Use::Heal, 6, true, 0, {10, 15, 5, 0}, T::foe_needle, T::foe_heals},
+    {"CLOTCHRM", Group::Healing, Use::Heal, 9, true, 0, {25, 40, 20, 0}, T::foe_clot, T::foe_heals},
+    {"BLOOCHRM", Group::Healing, Use::Heal, 18, true, 0, {0, 15, 40, 35}, T::foe_blood, T::foe_heals},
+    {"HEARCHRM", Group::Healing, Use::Heal, 27, true, 0, {0, 0, 15, 45}, T::foe_heart, T::foe_heals},
+    // Protection (not mages or priests)
+    {"BONECHRM", Group::Protection, Use::Ward, 2, false, 0, {0, 10, 15, 10}, T::foe_bone, T::foe_armor},
+    {"ROCHCHRM", Group::Protection, Use::Ward, 4, false, 0, {0, 0, 5, 15}, T::foe_roach, T::foe_armor},
+    // Protection (mages only)
+    {"C_2102", Group::MageArmor, Use::Ward, 0, false, 0, {0, 20, 15, 10}, T::foe_crunch, T::foe_casts_armor},
+    // Strength and luck (not mages or priests)
+    {"KNOTCHRM", Group::Might, Use::Might, 0, true, 0, {0, 10, 15, 10}, T::foe_knot, T::foe_casts_strength},
+    {"C_2214", Group::Might, Use::Might, 0, false, 0, {0, 0, 5, 10}, T::foe_lucky, T::foe_casts_luck},
+    // Tricks (everyone)
+    {"ADDRTEAR", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 20, 25}, T::foe_adders, T::foe_casts_adders},
+    {"TBCHRM", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 15, 15}, T::foe_thrice, T::foe_casts_blindness},
+    {"MURK", Group::Tricks, Use::Area, 0, false, 30, {0, 5, 10, 15}, T::foe_murk, T::foe_casts_blacksphere},
+    // Candies (everyone)
+    {"C_1101", Group::Candies, Use::Bless, 0, false, 0, {10, 15, 15, 15}, T::foe_blessed, T::foe_casts_blessing},
+    {"C_1106", Group::Candies, Use::Ward, 0, false, 0, {10, 10, 10, 10}, T::foe_holy, T::foe_casts_protection},
+    {"C_1301", Group::Candies, Use::None, 0, false, 0, {5, 10, 10, 10}, T::foe_mechanus, T::foe_casts_lightning},
+    {"C_2114", Group::Candies, Use::None, 0, false, 0, {10, 10, 10, 10}, T::foe_frosty, T::foe_casts_friends},
+    {"C_2211", Group::Candies, Use::Might, 0, false, 0, {10, 15, 15, 15}, T::foe_quivering, T::foe_casts_strength},
+    // Dustmen: what they do to the dead
+    {"EMBCHRM", Group::Dustmen, Use::Embalm, 5, true, 0, {30, 35, 35, 30}, T::foe_embchrm, T::foe_embalms},
+    {"PFEJAR", Group::Dustmen, Use::Embalm, 5, true, 0, {15, 20, 20, 25}, T::foe_embalm, T::foe_embalms},
+    // Githzerai: their own healing powder
+    {"SPICE", Group::Githzerai, Use::Heal, 8, true, 0, {30, 40, 45, 50}, T::foe_spice, T::foe_heals_aid},
 };
 inline constexpr int kItemCount = static_cast<int>(sizeof kItems / sizeof kItems[0]);
 
@@ -111,14 +158,23 @@ inline int FindItem(std::string_view res) {
   return -1;
 }
 
-// The chance the player's setting makes of the table's. A group that would come to more than 100 % shares the 100 out.
+// The chance the player's setting makes of the table's. A group that would come to more than 100 % shares the 100 out
+// (the rounding remainder goes to the earlier rows, so the group still adds up to the 100).
 inline int Chance(int item, int band, int scale) {
   if (item < 0 || item >= kItemCount || band < 0 || band >= kBands || scale <= 0) return 0;
   int sum = 0;
   for (const Item& it : kItems)
     if (it.group == kItems[item].group) sum += it.chance[band];
   const int own = kItems[item].chance[band];
-  if (sum * scale > 100 * 100) return own * 100 / sum;
+  if (sum * scale > 100 * 100) {
+    int before = 0, through = 0;
+    for (int i = 0; i < kItemCount; ++i)
+      if (kItems[i].group == kItems[item].group) {
+        if (i < item) before += kItems[i].chance[band];
+        if (i <= item) through += kItems[i].chance[band];
+      }
+    return through * 100 / sum - before * 100 / sum;
+  }
   return (own * scale + 50) / 100;
 }
 
@@ -136,39 +192,182 @@ inline int RollItem(Group g, int band, int scale, int d100) {
 constexpr bool CanRecover(int d100, int percent) { return d100 <= percent; }
 
 // ---- when ----
+constexpr double kBuffFeet = 30;
+constexpr double kHelpFeet = 80;      // how far an ally with something wrong may be to get an item (the module looks this near)
+constexpr int kHealBelow = 50;        // percent of its hit points
+constexpr int kHealAtLeast = 3;       // hit points missing
+// The game's own feet: 16 x 12 pixels, as the turn-based code measures them.
+constexpr double PxPerFootX = 16.0, PxPerFootY = 12.0;
+inline double FeetBetween(int x1, int y1, int x2, int y2) {
+  const double fx = (x2 - x1) / PxPerFootX, fy = (y2 - y1) / PxPerFootY;
+  return std::sqrt(fx * fx + fy * fy);
+}
+
+struct Target {
+  int32_t id = -1;
+  int hp = 0, max_hp = 0, x = 0, y = 0;
+  double feet = 0;
+  bool undead = false, seen = true;
+  Calling calling = Calling::Fighter;
+};
 struct Need {
   int hp = 0, max_hp = 0;
   bool foe_near = false;             // an enemy it can see stands within kBuffFeet
   uint32_t active = 0;               // bit = a Group whose effect still runs on it
   int held[kItemCount] = {};         // how many it carries
+  Calling calling = Calling::Fighter;
+  int x = 0, y = 0;
+  std::vector<Target> allies;        // other creatures on its side
+  std::vector<Target> undead;        // the dead of the area it could embalm (not the party)
+  std::vector<Target> foes;          // the party it can see
 };
-constexpr double kBuffFeet = 30;
-constexpr int kHealBelow = 50;       // percent of its hit points
-constexpr int kHealAtLeast = 3;      // hit points missing
+struct Plan {
+  int item = -1;
+  int32_t target = -1;               // -1 = the user; else the creature it is used on
+};
 
-// What it uses now, -1 = nothing. Badly hurt: a heal, the biggest that isn't mostly wasted. Else, with an enemy close and
-// still in good shape: what makes it hard to hit, then what makes it hit harder. One item of a group at a time.
-inline int PickUse(const Need& n) {
-  if (n.hp <= 0 || n.max_hp <= 0) return -1;
-  const int missing = n.max_hp - n.hp;
-  if (n.hp * 100 < n.max_hp * kHealBelow && missing >= kHealAtLeast) {
-    int best = -1;
-    for (int i = 0; i < kItemCount; ++i) {  // rising in the table
-      if (kItems[i].group != Group::Healing || n.held[i] <= 0) continue;
-      if (best < 0 || missing * 10 >= kItems[i].amount * 6) best = i;
-    }
-    if (best >= 0) return best;
-  }
-  if (!n.foe_near || n.hp * 100 < n.max_hp * kHealBelow) return -1;
-  int pick = -1;
-  for (int i = 0; i < kItemCount; ++i) {
-    const Group g = kItems[i].group;
-    if (g == Group::Healing || n.held[i] <= 0 || (n.active >> static_cast<int>(g) & 1)) continue;
-    if (pick < 0) pick = i;
-    else if (kItems[pick].group == g) pick = i;  // the stronger of the same kind
-  }
-  return pick;
+inline bool IsBuffUse(Use use) { return use == Use::Ward || use == Use::Might || use == Use::Bless; }
+// Which groups' effects keep a second one out of the pocket (and for how long, kActiveSeconds).
+inline bool Lasts(Group g) {
+  return g == Group::Protection || g == Group::MageArmor || g == Group::Might || g == Group::Candies;
 }
+
+// The best held healing item for a creature missing `missing` hit points: the biggest one that isn't mostly wasted, else
+// the smallest it has. -1 = none.
+inline int HealItemFor(const Need& n, int missing) {
+  int fit = -1, least = -1;
+  for (int i = 0; i < kItemCount; ++i) {
+    if (kItems[i].use != Use::Heal || n.held[i] <= 0) continue;
+    const int a = kItems[i].amount;
+    if (missing * 10 >= a * 6 && (fit < 0 || a > kItems[fit].amount || (a == kItems[fit].amount && i > fit))) fit = i;
+    if (least < 0 || a < kItems[least].amount || (a == kItems[least].amount && i > least)) least = i;
+  }
+  return fit >= 0 ? fit : least;
+}
+
+// A hurt creature (the user or an ally within reach) gets the item. The worst hurt comes first.
+inline Plan PickHeal(const Need& n) {
+  Plan out;
+  int64_t best_hp = 0, best_max = 1;
+  auto take = [&](int32_t id, int hp, int max_hp, bool seen, double feet) {
+    if (!seen || feet > kHelpFeet || hp <= 0 || max_hp <= 0) return;
+    const int missing = max_hp - hp;
+    if (hp * 100 >= max_hp * kHealBelow || missing < kHealAtLeast) return;
+    const int item = HealItemFor(n, missing);
+    if (item < 0) return;
+    const bool first = out.item < 0;
+    const bool worse = !first && static_cast<int64_t>(hp) * best_max < static_cast<int64_t>(best_hp) * max_hp;
+    const bool tie_worse = !first && static_cast<int64_t>(hp) * best_max == static_cast<int64_t>(best_hp) * max_hp &&
+                           (max_hp - hp) > (best_max - best_hp);
+    if (first || worse || tie_worse) {
+      out.item = item, out.target = id;
+      best_hp = hp, best_max = max_hp;
+    }
+  };
+  take(-1, n.hp, n.max_hp, true, 0);
+  for (const Target& a : n.allies) take(a.id, a.hp, a.max_hp, a.seen, a.feet);
+  return out;
+}
+
+// An undead of the area gets the embalming charm, when there is a fight on.
+inline Plan PickEmbalm(const Need& n) {
+  Plan out;
+  if (n.foes.empty()) return out;
+  int item = -1;
+  for (int i = 0; i < kItemCount; ++i)
+    if (kItems[i].use == Use::Embalm && n.held[i] > 0) { item = i; break; }
+  if (item < 0) return out;
+  int64_t best_hp = 0, best_max = 1;
+  for (const Target& u : n.undead) {
+    if (!u.seen || u.feet > kHelpFeet || u.hp <= 0 || !u.undead) continue;
+    if (out.item < 0 || static_cast<int64_t>(u.hp) * best_max < static_cast<int64_t>(best_hp) * u.max_hp) {
+      out.item = item, out.target = u.id;
+      best_hp = u.hp, best_max = std::max(1, u.max_hp);
+    }
+  }
+  return out;
+}
+
+// One enemy for a single-target item: the nearest one it can see.
+inline int32_t PickFoe(const Need& n) {
+  int32_t best = -1;
+  double best_ft = 0;
+  for (const Target& u : n.foes) {
+    if (!u.seen || u.hp <= 0) continue;
+    if (best < 0 || u.feet < best_ft) best = u.id, best_ft = u.feet;
+  }
+  return best;
+}
+// An enemy to put an area on: the one that catches the most of the party at once (Blacksphere's area is "all but the
+// caster's friends", so its own side does not need to be out of it). -1 = none.
+inline int32_t PickArea(const Need& n, int radius) {
+  int32_t best = -1;
+  int best_caught = 0;
+  double best_ft = 0;
+  for (const Target& u : n.foes) {
+    if (!u.seen || u.hp <= 0) continue;
+    int caught = 0;
+    for (const Target& f : n.foes)
+      if (f.seen && f.hp > 0 && FeetBetween(u.x, u.y, f.x, f.y) <= radius) ++caught;
+    if (best < 0 || caught > best_caught || (caught == best_caught && u.feet < best_ft))
+      best = u.id, best_caught = caught, best_ft = u.feet;
+  }
+  return best;
+}
+// A harmful item on the party (`Use::Foe` or `Use::Area`), if it has a target.
+inline Plan PickOffense(const Need& n) {
+  for (int i = 0; i < kItemCount; ++i) {
+    if (n.held[i] <= 0) continue;
+    if (kItems[i].use == Use::Foe) {
+      if (const int32_t t = PickFoe(n); t >= 0) return {i, t};
+    } else if (kItems[i].use == Use::Area) {
+      if (const int32_t t = PickArea(n, kItems[i].radius); t >= 0) return {i, t};
+    }
+  }
+  return {};
+}
+// A protection or blessing of its own, or a Strength handed to a fighter ally. Only with a foe close and while the user
+// is still in good shape: hurt with nothing to heal, it fights on.
+inline Plan PickBuff(const Need& n) {
+  Plan out;
+  if (!n.foe_near || n.hp * 100 < n.max_hp * kHealBelow) return out;
+  int pick = -1;
+  for (int g = 0; g < static_cast<int>(Group::Count) && pick < 0; ++g) {
+    const Group grp = static_cast<Group>(g);
+    if (!Lasts(grp)) continue;
+    for (int i = 0; i < kItemCount; ++i) {
+      if (kItems[i].group != grp || n.held[i] <= 0 || !IsBuffUse(kItems[i].use)) continue;
+      if ((n.active >> g) & 1) continue;
+      pick = i;  // the stronger of the same kind is later in the table
+    }
+  }
+  if (pick < 0) return out;
+  out.item = pick;
+  out.target = -1;
+  if (kItems[pick].use == Use::Might && kItems[pick].ally && n.calling != Calling::Fighter) {
+    // A caster hands the Strength to a fighter beside it when there is one.
+    double best = 0;
+    for (const Target& a : n.allies) {
+      if (!a.seen || a.hp <= 0 || a.feet > kHelpFeet || a.calling != Calling::Fighter) continue;
+      if (out.target == -1 || a.feet < best) out.target = a.id, best = a.feet;
+    }
+  }
+  return out;
+}
+
+// What it uses now. Heals first; then its embalming of the dead, a harmful item, and only then a buff of its own.
+inline Plan Select(const Need& n) {
+  if (const Plan p = PickHeal(n); p.item >= 0) return p;
+  if (const Plan p = PickEmbalm(n); p.item >= 0) return p;
+  if (const Plan p = PickOffense(n); p.item >= 0) return p;
+  return PickBuff(n);
+}
+// The item alone (the user itself), for callers that do not follow an ally target.
+inline int PickUse(const Need& n) {
+  const Plan p = Select(n);
+  return p.target == -1 ? p.item : -1;
+}
+
 // How long a group's effect counts as running after one was used (the engine's own effect is what counts in the fight; this
 // only keeps a second one in the pocket): the Bone Charm's 24 rounds.
 constexpr uint32_t kActiveSeconds = 24 * 6;
@@ -179,7 +378,12 @@ inline const char* GroupTitle(Group g) {
     case Group::Healing: return Tx(T::foe_g_healing);
     case Group::Protection: return Tx(T::foe_g_protection);
     case Group::MageArmor: return Tx(T::foe_g_mage);
-    default: return Tx(T::foe_g_might);
+    case Group::Might: return Tx(T::foe_g_might);
+    case Group::Tricks: return Tx(T::foe_g_tricks);
+    case Group::Candies: return Tx(T::foe_g_candies);
+    case Group::Dustmen: return Tx(T::foe_g_dustmen);
+    case Group::Githzerai: return Tx(T::foe_g_githzerai);
+    default: return "";
   }
 }
 inline std::string ItemText(int i) {

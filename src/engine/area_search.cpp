@@ -101,6 +101,11 @@ int CreatureRace(int32_t id) {
   return p ? *reinterpret_cast<const uint8_t*>(p + sym::kOffSpriteRace) : -1;
 }
 
+int CreatureFaction(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  return p ? *reinterpret_cast<const uint8_t*>(p + sym::kOffSpriteFaction) : -1;
+}
+
 int CreatureFacing(int32_t id) {
   const uint64_t p = LookupSprite(id);
   return p ? *reinterpret_cast<const int16_t*>(p + sym::kOffSpriteFacing) & 15 : -1;

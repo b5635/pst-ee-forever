@@ -7,6 +7,8 @@
 IF (?:(?!THEN).)*Current_Area	n/a: entry-only (Current_Area gate = the first passes after an area change; a fight ends on area change, S106)
 IF (?:(?!THEN).)*_Visited,0\)	n/a: entry-only (first visit; S106)
 IF (?:(?!THEN).)*Exists\(Player1,0\)(?:(?!THEN).)*Visited	n/a: entry-only (first visit; S106)
+# ---------- unused XQ cat spawns: area entry, not a fight
+^XQ140[23]#0 area@AR140[23] \[SPAWN STATE\]	n/a: XQ cat spawn on area entry, not during a fight
 # ---------- area scripts: named scenario blocks
 ^AR0600#1[456]\b	S60	Dilignc + guard on the 0600_Dilg global timer, door ar0600d4 opens/closes
 ^AR0600#\d+ \S+ \[[^\]]*SPAWN	S61	rail rushers: area StartTimer + TimeOfDay

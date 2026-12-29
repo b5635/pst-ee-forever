@@ -86,6 +86,7 @@ Person PersonOf(const engine::SpriteInfo& s, bool party) {
   p.general = engine::CreatureGeneral(s.id), p.race = engine::CreatureRace(s.id), p.anim = engine::SpriteAnimId(s.id);
   uint8_t cls = 0, specific = 0;
   p.cls = engine::SpriteClass(s.id, &cls, &specific) ? cls : -1;
+  p.faction = engine::CreatureFaction(s.id);
   p.ea = s.ea, p.max_hp = s.max_hp, p.alive = s.alive, p.party = party;
   const int32_t level = engine::DerivedStat(s.id, 34);  // STATS.IDS LEVEL
   p.level = std::clamp<int32_t>(level, 1, 50);
@@ -124,10 +125,9 @@ void Roll(int32_t id, const Person& p, Foe* f) {
   const Pockets have = Look(id);
   if (engine::CarriedItems(id).size() >= kFullPockets) return;
   const int band = BandOf(p.level);
-  const Calling c = CallingOf(p.cls);
   for (int gr = 0; gr < static_cast<int>(Group::Count); ++gr) {
     const Group group = static_cast<Group>(gr);
-    if (!GroupFits(group, c) || HasOfGroup(have, group)) continue;
+    if (!GroupAllows(group, p) || HasOfGroup(have, group)) continue;
     if (const int i = RollItem(group, band, g.chance, D100()); i >= 0) f->gives.push_back({i, false});
   }
   std::string t;
@@ -231,13 +231,50 @@ void Tell(int32_t id, int item) {
   engine::LuaDoString(("local n = " + name + " Infinity_DisplayString((string.gsub(" + line + ", '\\1', function() return n end)))").c_str());
 }
 
-Need NeedOf(int32_t id, const Foe& f, int hp, int max_hp, bool foe_near) {
-  Need n;
-  n.hp = hp, n.max_hp = max_hp, n.foe_near = foe_near;
+foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe_near) {
+  foe::Need n;
+  n.hp = s.hp, n.max_hp = std::max<int>(1, s.max_hp), n.foe_near = foe_near;
+  n.x = s.x, n.y = s.y;
+  const Person me = PersonOf(s, false);
+  n.calling = CallingOf(me.cls);
   for (int i = 0; i < static_cast<int>(Group::Count); ++i)
     if (f.until[i] > g.now) n.active |= 1u << i;
   const Pockets p = Look(id);
   std::copy(std::begin(p.held), std::end(p.held), n.held);
+  const std::vector<int32_t> party = engine::PartyIds();
+  const int32_t see_inv = engine::DerivedStat(id, 81), true_sight = engine::DerivedStat(id, 118);
+  for (const int32_t pid : party) {
+    engine::SpriteInfo m;
+    if (!engine::GetSprite(pid, &m) || !m.alive || m.area != s.area) continue;
+    foe::Target t;
+    t.id = pid, t.hp = m.hp, t.max_hp = std::max<int>(1, m.max_hp), t.x = m.x, t.y = m.y;
+    t.feet = tbc::FeetBetween(s.x, s.y, m.x, m.y);
+    t.undead = engine::CreatureGeneral(pid) == 4;
+    t.seen = tbc::NudgeTargetSeen(engine::SpriteState(pid), see_inv, true_sight, true) &&
+             engine::SeesPoint(id, s.x, s.y, m.x, m.y);
+    n.foes.push_back(t);
+  }
+  for (const engine::SpriteInfo& a : engine::AllSprites()) {
+    if (a.id == id || !a.alive || !a.renderable || a.area != s.area) continue;
+    if (std::find(party.begin(), party.end(), a.id) != party.end()) continue;
+    const bool seen = tbc::NudgeTargetSeen(engine::SpriteState(a.id), see_inv, true_sight, true) &&
+                      engine::SeesPoint(id, s.x, s.y, a.x, a.y);
+    const bool undead = engine::CreatureGeneral(a.id) == 4;
+    const double ft = tbc::FeetBetween(s.x, s.y, a.x, a.y);
+    if (undead && a.ea > kEaFriendly) {
+      foe::Target t;
+      t.id = a.id, t.hp = a.hp, t.max_hp = std::max<int>(1, a.max_hp), t.x = a.x, t.y = a.y, t.feet = ft;
+      t.undead = true, t.seen = seen;
+      n.undead.push_back(t);
+    }
+    if (a.ea >= kEaHostile) {
+      const Person ap = PersonOf(a, false);
+      foe::Target t;
+      t.id = a.id, t.hp = a.hp, t.max_hp = std::max<int>(1, a.max_hp), t.x = a.x, t.y = a.y, t.feet = ft;
+      t.undead = undead, t.seen = seen, t.calling = CallingOf(ap.cls);
+      n.allies.push_back(t);
+    }
+  }
   return n;
 }
 
@@ -270,6 +307,7 @@ bool Able(int32_t id) {
 
 // Real time. Only between its own plain actions: never into a spell, an item or something its script still has to set.
 void RealTimeUse(const engine::SpriteInfo& s, Foe* f, const std::vector<engine::SpriteInfo>& party) {
+  if (tbc::FightRunning()) return;  // in a turn-based fight only the turn asks (TurnUse)
   if (f->attack_again && f->using_ < 0) {
     if (s.action == 0 && !s.busy) {
       engine::EvalAs(s.id, "Attack(NearestEnemyOf(Myself))");  // it was fighting: many scripts order their attack only once
@@ -291,15 +329,22 @@ void RealTimeUse(const engine::SpriteInfo& s, Foe* f, const std::vector<engine::
                     engine::SeesPoint(s.id, s.x, s.y, m.x, m.y));
   }
   if (!around) return;
-  const int i = PickUse(NeedOf(s.id, *f, s.hp, s.max_hp, near));
-  if (i < 0) return;
+  const Plan plan = Select(NeedOf(s.id, s, *f, near));
+  if (plan.item < 0) return;
+  const int i = plan.item;
   const std::vector<uint16_t> q = engine::ActionQueue(s.id);
   if (tbc::QueueHoldsScriptState(q.data(), static_cast<int>(q.size()))) return;
   engine::ClearAI(s.id);
   engine::DropPath(s.id);
-  const bool ok = engine::EvalAs(s.id, std::string("UseItem(\"") + kItems[i].res + "\",Myself)");
+  const bool aimed = plan.target >= 0 && plan.target != s.id;
+  const std::string order = std::string("UseItem(\"") + kItems[i].res + "\",Myself)";
+  const bool ok = aimed ? engine::OrderAt(s.id, order, plan.target) : engine::EvalAs(s.id, order);
   engine::SetNoInterrupt(s.id);  // its script must not replace it; the engine lifts this when its queue is empty
-  Log("enemy items: %s (%d of %d hp) uses its %s%s", Who(s.id).c_str(), s.hp, s.max_hp, kItems[i].res, ok ? "" : ": refused");
+  if (aimed)
+    Log("enemy items: %s (%d of %d hp) uses its %s on %s%s", Who(s.id).c_str(), s.hp, s.max_hp, kItems[i].res,
+        Who(plan.target).c_str(), ok ? "" : ": refused");
+  else
+    Log("enemy items: %s (%d of %d hp) uses its %s%s", Who(s.id).c_str(), s.hp, s.max_hp, kItems[i].res, ok ? "" : ": refused");
   Ordered(s.id, kItems[i].res);
   f->attack_again = fighting;
 }
@@ -415,16 +460,17 @@ bool StockForTurn(int32_t id) {
   return f->stage == Stage::Giving || f->stage == Stage::Marking;
 }
 
-std::string TurnUse(int32_t id, bool foe_near) {
-  if (!g.on) return "";
+Order TurnUse(int32_t id, bool foe_near) {
+  if (!g.on) return {};
   engine::SpriteInfo s;
-  if (!engine::GetSprite(id, &s)) return "";
+  if (!engine::GetSprite(id, &s)) return {};
   const Person p = PersonOf(s, false);
-  if (!CanCarry(p) || !IsHostile(p) || !Able(id)) return "";
+  if (!CanCarry(p) || !IsHostile(p) || !Able(id)) return {};
   Foe* f = FoeOf(id);
-  if (f->fails >= 2 || f->using_ >= 0) return "";
-  const int i = PickUse(NeedOf(id, *f, s.hp, s.max_hp, foe_near));
-  return i < 0 ? "" : kItems[i].res;
+  if (f->fails >= 2 || f->using_ >= 0) return {};
+  const Plan plan = Select(NeedOf(id, s, *f, foe_near));
+  if (plan.item < 0) return {};
+  return {kItems[plan.item].res, plan.target};
 }
 
 void Ordered(int32_t id, const std::string& res) {

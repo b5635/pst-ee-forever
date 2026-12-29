@@ -391,8 +391,6 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Síla~
 @ab.dexterity = ~Obratnost~
@@ -421,6 +419,10 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @foe.g_protection = ~Ochrana (ne mágové a kněží)~
 @foe.g_mage = ~Ochrana (jen mágové)~
 @foe.g_might = ~Síla a štěstí (ne mágové a kněží)~
+@foe.g_tricks = ~Triky (všichni)~
+@foe.g_candies = ~Bonbony (všichni)~
+@foe.g_dustmen = ~Spalovači~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Talisman ze sraženiny~
 @foe.blood = ~Talisman z krve~
 @foe.heart = ~Talisman ze srdce~
@@ -429,11 +431,35 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @foe.crunch = ~Křupavý bonbon~
 @foe.knot = ~Talisman z uzlu~
 @foe.lucky = ~Bonbon pro štěstí~
+@foe.bandage = ~Obvazy~
+@foe.bloodfly = ~Amulet Krvavé mouchy~
+@foe.needle = ~Jehla a nit~
+@foe.adders = ~Zmijí slza~
+@foe.thrice = ~Třikrát slepý amulet~
+@foe.murk = ~Temná tekutina~
+@foe.embchrm = ~Balzamovací amulet Spalovačů, nižší~
+@foe.embalm = ~Lahvička balzamovací tekutiny~
+@foe.spice = ~Šeptající láhev~
+@foe.blessed = ~Požehnané cukroví~
+@foe.holy = ~Svaté cukroví~
+@foe.mechanus = ~Mechanuské cukroví~
+@foe.frosty = ~Ledové cukroví~
+@foe.quivering = ~Chvějící se cukroví~
 @foe.heals = ~léčí {0}~
+@foe.heals_regen = ~léčí {0}, regenerace~
+@foe.heals_aid = ~léčí {0}, kouzlo Pomoc~
 @foe.armor = ~+{0} obranné číslo~
+@foe.embalms = ~balzamuje nemrtvé: léčí {0}, +1 obranné číslo~
 @foe.casts_armor = ~kouzlo Zbroj~
 @foe.casts_strength = ~kouzlo Síla~
 @foe.casts_luck = ~kouzlo Štěstí~
+@foe.casts_adders = ~kouzlo Polibek zmije~
+@foe.casts_blindness = ~kouzlo Slepota~
+@foe.casts_blacksphere = ~kouzlo Černá koule~
+@foe.casts_blessing = ~kouzlo Požehnání~
+@foe.casts_protection = ~kouzlo Ochrana proti zlu~
+@foe.casts_lightning = ~kouzlo Přivolej blesk~
+@foe.casts_friends = ~kouzlo Přátelé~
 @foe.uses = ~{0} použil(a): {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 - Funguje v reálném čase i v tahových soubojích.
 - Zásahy členů vaší družiny nikdy neochromují, ani když jste některého vytvořili jako ghúla.~
 @opt.gameplay.enemy_items.title = ~Nepřátelé používají předměty~
-@opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany a bonbony, a taky je používají. Co mají, záleží na jejich úrovni a povolání.~
+@opt.gameplay.enemy_items.blurb = ~Lidé, se kterými bojuješ, u sebe můžou mít talismany, obvazy, bonbony a triky, a taky je používají. Co mají, záleží na jejich úrovni, povolání a na tom, co jsou zač.~
 @opt.gameplay.enemy_items.details = ~- Předměty mají jen lidé a jim podobní: lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové a Thokola. Ghúlové a další nemrtví, běsi, krysodlaci, zvířata a konstrukty nikdy.
-- Každý má nejvýš jeden předmět na léčení, jeden na ochranu a jeden na sílu nebo štěstí. Tabulka ukazuje, jak je který pravděpodobný.
+- Každý má nejvýš jeden předmět na léčení, jeden na ochranu, jeden na sílu nebo štěstí, jeden trik a jeden bonbon. Tabulka ukazuje, jak je který pravděpodobný. Spalovači mají navíc hod na balzamovací předměty, Githzerai na Šeptající lahve.
 - Předměty dostanou, když se tvoje družina poprvé přiblíží, ne uprostřed boje.
 - Předmět, který nepoužili, tu na tebe s 25% šancí zbude. Můžeš to nastavit od Nikdy do 100 %. Co mají v původní hře, tam je vždycky.
-- Pod polovinou zdraví se léčí. Když se někdo z vás přiblíží, chrání se a posilují.
+- Pod polovinou zdraví se léčí a léčbu dostane dřív spojenec, který je na tom hůř. Kouzelník dá Uzlový amulet bojovníkovi po boku. Spalovači balzamují nemrtvé na své straně. Když se někdo z vás přiblíží, chrání se a posilují a používají na vaši družinu Zmijí slzy, Třikrát slepé amulety a Temnou tekutinu.
 - Použití předmětu stojí v reálném čase čas a v tahovém souboji jejich akci.
 - Už rozdané předměty zůstanou v uložené hře, i když tohle vypneš, ale nikdo je dál nepoužívá.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Jak často mají předměty~
@@ -1688,7 +1714,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
 @ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 30 sekund ochromená (5 ztracených tahů v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
-@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, githzerai, githyanki, bariaurové, Thokola), můžou mít talismany a bonbony podle úrovně a povolání, a používají je: léčení pod polovinou zdraví, ochranu a sílu, když je někdo z vás blízko. Dostanou je, když se družina poprvé přiblíží. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Předměty nepřátel v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
+@ini.gameplay.enemy_items = ~Nepřátelé používají předměty: lidé, kteří s tebou bojují (lidé, tieflingové, aasimarové, Githzerai, githyanki, bariaurové, Thokola), můžou mít podle úrovně a povolání talismany, obvazy, bonbony a triky, a používají je: léčení (dřív ten, kdo je na tom hůř), ochranu, sílu pro správného spojence, Spalovači balzamují nemrtvé, Githzerai používají Šeptající lahve a na tvou družinu triky. Dostanou je, když se družina poprvé přiblíží. Nemrtví, běsi, zvířata a konstrukty nikdy. Tabulka je na stránce Předměty nepřátel v obou oknech možností. Reálný čas i tahy (tam je to jejich akce). 0 = původní hra: mají, co jim hra dala, a nic z toho nepoužijí.~
 @ini.gameplay.enemy_items_chance = ~Jak často mají předměty, v procentech tabulky: 100 = jak je uvedeno, 50 = o polovinu méně často, 200 = dvakrát častěji.~
 @ini.gameplay.enemy_items_recover = ~Šance v procentech, že si můžeš vzít předmět, který nepřítel dostal a nepoužil. Zbytek zmizí s majitelem. 0 = nikdy žádný nenajdeš, 100 = vždycky. Předmětů z původní hry se to netýká.~
 @ini.hires.areas = ~HD oblasti: oblasti se zvětšenou verzí v pst_forever\assets\hires (TIS + stránky PVRZ, x4) ji kreslí místo původních dlaždic 64 px. Oblasti bez ní zůstanou, jak jsou. 0 = původní.~

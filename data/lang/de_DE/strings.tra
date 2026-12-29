@@ -391,8 +391,6 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @key.ctrl = ~Strg+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Stärke~
 @ab.dexterity = ~Geschicklichkeit~
@@ -421,6 +419,10 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @foe.g_protection = ~Schutz (nicht für Magier und Priester)~
 @foe.g_mage = ~Schutz (nur Magier)~
 @foe.g_might = ~Stärke und Glück (nicht für Magier und Priester)~
+@foe.g_tricks = ~Tricks (alle)~
+@foe.g_candies = ~Bonbons (alle)~
+@foe.g_dustmen = ~Staubmenschen~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Gerinnsel-Talisman~
 @foe.blood = ~Blut-Talisman~
 @foe.heart = ~Herz-Talisman~
@@ -429,11 +431,35 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @foe.crunch = ~Knusperbonbon~
 @foe.knot = ~Knoten-Talisman~
 @foe.lucky = ~Glücksbonbon~
+@foe.bandage = ~Bandagen~
+@foe.bloodfly = ~Blutfliegentalisman~
+@foe.needle = ~Nadel und Faden~
+@foe.adders = ~Natternträne~
+@foe.thrice = ~Dreischwänziger Talisman~
+@foe.murk = ~Dunkelheit~
+@foe.embchrm = ~Staubmenschen-Balsamierungszauber, niedriger~
+@foe.embalm = ~Glas mit Balsamierungsöl~
+@foe.spice = ~Flüsternder Flakon~
+@foe.blessed = ~Gesegnetes Bonbon~
+@foe.holy = ~Heiliges Bonbon~
+@foe.mechanus = ~Mechanus-Bonbon~
+@foe.frosty = ~Eiskaltes Minzbonbon~
+@foe.quivering = ~Zuckendes Bonbon~
 @foe.heals = ~heilt {0}~
+@foe.heals_regen = ~heilt {0}, Regeneration~
+@foe.heals_aid = ~heilt {0}, Zauber Hilfe~
 @foe.armor = ~+{0} Rüstungsklasse~
+@foe.embalms = ~balsamiert die Untoten ein: heilt {0}, +1 Rüstungsklasse~
 @foe.casts_armor = ~Zauber Rüstung~
 @foe.casts_strength = ~Zauber Stärke~
 @foe.casts_luck = ~Zauber Glück~
+@foe.casts_adders = ~Zauber Natternkuß~
+@foe.casts_blindness = ~Zauber Blindheit~
+@foe.casts_blacksphere = ~Zauber Schwarze Sphäre~
+@foe.casts_blessing = ~Zauber Segen~
+@foe.casts_protection = ~Zauber Schutz vor Bösem~
+@foe.casts_lightning = ~Zauber Blitze herbeirufen~
+@foe.casts_friends = ~Zauber Freunde~
 @foe.uses = ~{0} benutzt: {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 - Funktioniert in Echtzeit und in rundenbasierten Kämpfen.
 - Treffer deiner eigenen Gruppenmitglieder lähmen nie, auch wenn du eines als Ghul erstellt hast.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
-@opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane und Bonbons dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe und ihrer Klasse ab.~
+@opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
 @opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Werratten, Tiere und Konstrukte nie.
-- Jeder von ihnen hat höchstens einen Gegenstand zum Heilen, einen zum Schutz und einen für Stärke oder Glück. Die Tabelle zeigt, wie wahrscheinlich jeder ist.
+- Jeder von ihnen hat höchstens einen Gegenstand zum Heilen, einen zum Schutz, einen für Stärke oder Glück, einen Trick und ein Bonbon. Die Tabelle zeigt, wie wahrscheinlich jeder ist. Staubmenschen haben einen zusätzlichen Wurf auf Balsamierungsgegenstände, Githzerai auf Flüsternde Flakons.
 - Sie bekommen ihre Gegenstände, wenn deine Gruppe zum ersten Mal in die Nähe kommt, nicht mitten im Kampf.
 - Ein Gegenstand, den sie nicht benutzt haben, liegt mit einer Chance von 25 % für dich bereit. Das kannst du von Nie bis 100 % einstellen. Was sie im Originalspiel dabeihaben, ist immer da.
-- Unter der Hälfte ihrer Trefferpunkte heilen sie sich. Kommt einer von euch nahe heran, schützen und stärken sie sich.
+- Unter der Hälfte ihrer Trefferpunkte heilen sie, und ein Verbündeter, dem es schlechter geht, wird zuerst geheilt. Ein Zauberwirker gibt dem Kämpfer neben sich einen Knotentalisman. Staubmenschen balsamieren die Untoten ihrer Seite ein. Kommt einer von euch nahe heran, schützen und stärken sie sich und setzen Natterntränen, Dreischwänzige Talismane und Dunkelheit gegen eure Gruppe ein.
 - Einen Gegenstand zu benutzen kostet in Echtzeit Zeit und in einem rundenbasierten Kampf ihre Aktion.
 - Schon verteilte Gegenstände bleiben im Spielstand, wenn du das ausschaltest, aber niemand benutzt sie mehr.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben~
@@ -1688,7 +1714,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
 @ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 30 Sekunden lang gelähmt dasteht (5 verlorene Züge in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
-@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane und Bonbons dabeihaben und benutzen sie: Heilung unter der Hälfte der Trefferpunkte, Schutz und Stärke, wenn einer von euch nahe ist. Sie bekommen sie, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Gegenstände der Gegner in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
+@ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen, Bonbons und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Gegenstände der Gegner in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
 @ini.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben, in Prozent der Tabelle: 100 = wie angegeben, 50 = halb so oft, 200 = doppelt so oft.~
 @ini.gameplay.enemy_items_recover = ~Die Chance in Prozent, dass du einen Gegenstand nehmen kannst, den ein Gegner bekommen und nicht benutzt hat. Der Rest geht mit seinem Besitzer verloren. 0 = du findest nie einen, 100 = immer. Gegenstände aus dem Originalspiel betrifft das nicht.~
 @ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~

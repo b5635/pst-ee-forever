@@ -609,6 +609,7 @@ off	kOffSpriteSpecific	0x45			same as on Windows (read in the Linux pseudocode)
 off	kOffSpriteRace	0x3A			same as on Windows (read in the Linux pseudocode)
 off	kOffSpriteFacing	0x4456		_ZN8CAIGroup10GetFacingsEss+164:7	win +446E
 off	kOffSpriteGeneral	0x39			same as on Windows (read in the Linux pseudocode)
+off	kOffSpriteFaction	0x5DF			same as on Windows (CPlanescape::PushFactionInfo lin 59C300 reads a2+1503)
 off	kOffSpriteRolls	0x4988		_ZN11CGameSprite8AIUpdateEv+259:6	win +49A0
 off	kOffSpriteRenderable	0x38F8		_ZN9CGameArea13GetAllInRangeERK6CPointRK13CAIObjectTypesPKhR13CTypedPtrListI8CPtrListPiEii+31C:6	win +3910
 off	kOffBarTypes	0x1FB0		_ZN15CInfButtonArray8SetStateEi+191:7	

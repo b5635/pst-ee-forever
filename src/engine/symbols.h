@@ -1601,6 +1601,9 @@ constexpr uint32_t kOffSpriteClass = 0x3B, kOffSpriteSpecific = 0x45;
 constexpr uint32_t kOffSpriteRace = 0x3A;       // race +10 of the same object
 constexpr uint32_t kOffSpriteFacing = 0x446E;   // short, the way it faces now, 0..15 (CProjectile::GetStart win 14028DDE0; lin +0x4456)
 constexpr uint32_t kOffSpriteGeneral = 0x39;    // general +9 of the same object (GENERAL.IDS 4 undead)
+// Faction (FACTION.IDS, 2 Dustmen): CPlanescape::PushFactionInfo lin 59C300 `*((_BYTE *)a2 + 1503)` (win 140259C50
+// reads [a2+5DFh]); CGameAIBase::ExecuteAction writes it from CRE 0x8F (win 14016C8E0 `[v79+5DFh]`).
+constexpr uint32_t kOffSpriteFaction = 0x5DF;
 constexpr uint8_t kRaceCraniumRat = 10;         // RACE.IDS 10 Cranium_RAT
 // Saving throws: CGameEffect::CheckSave(effect, sprite, u8& x6) lin 1FBED0, win 1401EC460; returns
 // 0 = saved. Save flags effect +0x40 (bits 0..4), bonus +0x44 (lin L177/L226).

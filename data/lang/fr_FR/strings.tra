@@ -391,8 +391,6 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Force~
 @ab.dexterity = ~Dextérité~
@@ -421,6 +419,10 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @foe.g_protection = ~Protection (ni mages ni prêtres)~
 @foe.g_mage = ~Protection (mages seulement)~
 @foe.g_might = ~Force et chance (ni mages ni prêtres)~
+@foe.g_tricks = ~Ruses (tout le monde)~
+@foe.g_candies = ~Bonbons (tout le monde)~
+@foe.g_dustmen = ~Hommes-Poussière~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Charme de caillot~
 @foe.blood = ~Charme de sang~
 @foe.heart = ~Charme de cœur~
@@ -429,11 +431,35 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @foe.crunch = ~Bonbon croquant~
 @foe.knot = ~Charme de nœud~
 @foe.lucky = ~Bonbon porte-bonheur~
+@foe.bandage = ~Bandages~
+@foe.bloodfly = ~Charme de Mouche à sang~
+@foe.needle = ~Fil et aiguille~
+@foe.adders = ~Larme de Vipère~
+@foe.thrice = ~Charme des Trois Aveugles~
+@foe.murk = ~Liquide sombre~
+@foe.embchrm = ~Charme d'embaumement mineur~
+@foe.embalm = ~Bocal de lotion d'embaumement~
+@foe.spice = ~Fiole Murmurante~
+@foe.blessed = ~Chocolat sanctifié~
+@foe.holy = ~Chocolat béni~
+@foe.mechanus = ~Bonbon de Méchanus~
+@foe.frosty = ~Bonbon à la menthe fraîche~
+@foe.quivering = ~Chocolat frétillant~
 @foe.heals = ~soigne {0}~
+@foe.heals_regen = ~soigne {0}, régénération~
+@foe.heals_aid = ~soigne {0}, sort Aide~
 @foe.armor = ~+{0} classe d'armure~
+@foe.embalms = ~embaume les morts-vivants : soigne {0}, +1 classe d'armure~
 @foe.casts_armor = ~sort Armure~
 @foe.casts_strength = ~sort Force~
 @foe.casts_luck = ~sort Chance~
+@foe.casts_adders = ~sort Baiser de la vipère~
+@foe.casts_blindness = ~sort Cécité~
+@foe.casts_blacksphere = ~sort Sphère noire~
+@foe.casts_blessing = ~sort Bénédiction~
+@foe.casts_protection = ~sort Protection contre le mal~
+@foe.casts_lightning = ~sort Appel de la foudre~
+@foe.casts_friends = ~sort Amitié~
 @foe.uses = ~{0} utilise : {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 - Marche en temps réel et dans les combats au tour par tour.
 - Les coups des membres de votre groupe ne paralysent jamais, même si vous avez créé une goule.~
 @opt.gameplay.enemy_items.title = ~Les ennemis utilisent des objets~
-@opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes et des bonbons sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau et de leur classe.~
+@opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes, des bandages, des bonbons et des ruses sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau, de leur classe et de ce qu'ils sont.~
 @opt.gameplay.enemy_items.details = ~- Seuls les gens ont des objets : humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures et Thokolas. Les goules et autres morts-vivants, les fiélons, les rats-garous, les animaux et les créatures artificielles, jamais.
-- Chacun a au plus un objet de soin, un de protection et un de force ou de chance. Le tableau montre la probabilité de chacun.
+- Chacun a au plus un objet de soin, un de protection, un de force ou de chance, une ruse et un bonbon. Le tableau montre la probabilité de chacun. Les Hommes-Poussière ont un jet supplémentaire pour les objets d'embaumement, les Githzeraïs pour les Fioles Murmurantes.
 - Ils reçoivent leurs objets quand ton groupe s'approche pour la première fois, pas au milieu du combat.
 - Un objet qu'ils n'ont pas utilisé a 25 % de chances d'être là pour toi. Tu peux régler ça de Jamais à 100 %. Les objets qu'ils ont dans le jeu original sont toujours là.
-- Sous la moitié de leur santé, ils se soignent. Quand l'un de vous s'approche, ils se protègent et se renforcent.
+- Sous la moitié de leur santé, ils se soignent, et un allié plus mal en point qu'eux reçoit le soin en premier. Un lanceur de sorts donne un Charme de Nœud à un combattant à ses côtés. Les Hommes-Poussière embaument les morts-vivants de leur camp. Quand l'un de vous s'approche, ils se protègent et se renforcent, et ils utilisent des Larmes de Vipère, des Charmes des Trois Aveugles et le Liquide sombre contre votre groupe.
 - Utiliser un objet prend du temps en temps réel, et leur action dans un combat au tour par tour.
 - Les objets déjà distribués restent dans la sauvegarde si tu désactives l'option, mais plus personne ne s'en sert.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Fréquence des objets~
@@ -1688,7 +1714,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.locks.retry_hours = ~Après un jet raté, ce personnage peut réessayer la même serrure après ce nombre d'heures de jeu (un repos en fait passer 8). 0 = réessayer tout de suite.~
 @ini.locks.container_colors = ~Les contenants vides ont un contour gris (quand vous les pointez, maintenez Tab ou utilisez le bouton Révéler les détails). Ceux qui contiennent des objets gardent le cyan habituel. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Les goules paralysent, comme dans Baldur's Gate 1 et 2 : chaque fois qu'une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort ou rester paralysée pendant 30 secondes (5 tours perdus dans un combat au tour par tour). Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie. Temps réel et tour par tour. 0 = original : le coup d'une goule ne fait que blesser.~
-@ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes et des bonbons selon leur niveau et leur classe, et s'en servent : un soin sous la moitié de leur santé, protection et force quand l'un de vous est proche. Ils les reçoivent quand le groupe s'approche pour la première fois. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Objets des ennemis des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
+@ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes, des bandages, des bonbons et des ruses selon leur niveau et leur classe, et s'en servent : soins (le plus mal en point d'abord), protection, force au bon allié, embaumement des morts-vivants par les Hommes-Poussière, Fioles Murmurantes des Githzeraïs et ruses contre ton groupe. Ils les reçoivent quand le groupe s'approche pour la première fois. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Objets des ennemis des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
 @ini.gameplay.enemy_items_chance = ~À quelle fréquence ils ont des objets, en pourcentage du tableau : 100 = tel quel, 50 = moitié moins souvent, 200 = deux fois plus souvent.~
 @ini.gameplay.enemy_items_recover = ~La probabilité, en pourcentage, que tu puisses prendre un objet qu'un ennemi a reçu et n'a pas utilisé. Le reste est perdu avec son propriétaire. 0 = tu n'en trouves jamais, 100 = toujours. Les objets du jeu original ne sont pas concernés.~
 @ini.hires.areas = ~Zones HD : les zones qui ont une version agrandie dans pst_forever\assets\hires (TIS + pages PVRZ, x4) la dessinent au lieu des tuiles d'origine de 64 px. Les zones sans version restent telles quelles. 0 = original.~

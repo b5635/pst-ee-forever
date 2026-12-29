@@ -1318,11 +1318,20 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
   through a LOCALS mark `PFSTOCK` (= had its roll, also when it got nothing; written and read back first, no mark = no items), then `CreateItem`
   (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
-  on what fails the roll, and in real time orders `UseItem("RES",Myself)`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
-  enemy's turn (the action goes). Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used,
-  failed; `PSTF_FoeStock(id)` -> stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log
-  `enemy items:`. Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*` (not run yet, written without the game: S190b part 4
-  shows whether the engine honours the flag).
+  on what fails the roll. Items are the table in `core/foe_items.h`: healing (Bandages, Blood Fly, Needle, Clot, Blood, Heart), protection,
+  mage armor, strength or luck, tricks (Adder's Tear, Thrice-Blind Charm, Murk), candies, and the Dustmen and githzerai rolls of their own.
+  `GroupFits`/`GroupAllows` decide the class and faction/race groups; a group that would pass 100% shares the 100 out. `Select` order:
+  `PickHeal` (self or an ally worse hurt, within 80 ft), `PickEmbalm` (an undead of its side), `PickOffense` (nearest party for single-target
+  items; `PickArea` for Murk, whose Blacksphere area is "all but friends", so only the most party caught matters), then `PickBuff` (self
+  protection, mage armor, strength/luck, candies; a caster gives a Strength to a fighter ally). Real time orders `UseItem("RES",Myself)` or,
+  for another creature, `UseItem("RES",target)` through `engine::OrderAt`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
+  enemy's turn (the item is the action), and `RealTimeUse` returns while `tbc::FightRunning()`. `data/override/PFEJAR.ITM`, made by
+  `tools/make_pfejar.py`, is the vanilla jar with its target changed from the user to another creature (the original `EMBALM` is self-only).
+  Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used, failed; `PSTF_FoeStock(id)` ->
+  stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log `enemy items:` (a targeted use
+  names the target). Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*`: S190 turn-based self heal, S190b rolls/flags/recovery/
+  mark, S190c special rolls, ally heal, embalming and the jar, S190d Adder's Tear/Thrice-Blind/Quivering Candy/Murk, S190e turn-based ally
+  heal. All five pass in the game (`tools\scenario.ps1 -Id S190...`), unit 801 cases.
 - Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
   hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
   set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).
@@ -1789,7 +1798,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.
 - Enemy items page `docs/enemy-items.html`: the chances of `core/foe_items.h` and who gets what by the CRE files' level and class (from
-  `cre_full.csv` of the pst-encounters repo); `test_website.py` works every percentage out again from `foe_items.h`.
+  `cre_full.csv` of the pst-encounters repo); icons from the game's inventory BAMs by `tools/make_item_icons.py`; `test_website.py`
+  works every percentage and at-least-one out again from `foe_items.h`, and `website_check.py` checks the links and unused icons.
 - HD making-of page `docs/hd.html`: pictures by `D:\hires\venv\Scripts\python.exe -I tools/website_hd.py [--only ..]` from the work files.
 - Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML): media
   `python -P tools/website_media.py [--only cuts,stills,gifs,wipes,clips,icons,areas]`, raw sprite strips `tools/website_sprites.py`, effect

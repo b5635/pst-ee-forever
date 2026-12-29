@@ -295,20 +295,23 @@ const std::vector<Feature>& RawFeatures() {
        "- Hits by your own party members never paralyze, even if you made one a ghoul."},
       // ---- enemy items (the table is core/foe_items.h)
       {"gameplay.enemy_items", "foeitems", "Enemies use items",
-       "The people you fight can carry charms and candies, and they use them. What they carry depends on their level and on "
-       "what they are.",
+       "The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on "
+       "their level, class and what they are.",
        Preview::None, "", Need::None, "", Rec::Default,
        {{"gameplay.enemy_items_chance", "How often they carry items", 10, 200, 10, "%"},
         {"gameplay.enemy_items_recover", "Unused items you can take", 0, 100, 5, "%"}},
        {},
        "- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other "
        "undead, fiends, wererats, animals and constructs never do.\n"
-       "- Each of them carries at most one item for healing, one for protection and one for strength or luck. The table shows "
-       "how likely each one is.\n"
+       "- Each of them carries at most one item for healing, one for protection, one for strength or luck, one trick and one "
+       "candy. The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for "
+       "Whispering Flasks.\n"
        "- They get their items when your party first comes near, not in the middle of the fight.\n"
        "- An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they "
        "carry in the original game are always there.\n"
-       "- Below half health they heal. When one of you comes close, they protect and strengthen themselves.\n"
+       "- Below half health they heal, and an ally hurt worse than they are gets the healing first. A caster gives a Strength "
+       "charm to a fighter beside it. Dustmen embalm the undead of their side. When one of you comes close, they protect and "
+       "strengthen themselves, and they use Adder's Tears, Thrice-Blind Charms and Murk on your party.\n"
        "- Using an item takes time in real time, and in a turn-based fight it takes their action.\n"
        "- Items already handed out stay in the savegame when you turn this off, but nobody uses them any more."},
       // ---- HD art

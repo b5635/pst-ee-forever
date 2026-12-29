@@ -391,8 +391,6 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Forza~
 @ab.dexterity = ~Destrezza~
@@ -421,6 +419,10 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @foe.g_protection = ~Protezione (non maghi né sacerdoti)~
 @foe.g_mage = ~Protezione (solo maghi)~
 @foe.g_might = ~Forza e fortuna (non maghi né sacerdoti)~
+@foe.g_tricks = ~Trucchi (tutti)~
+@foe.g_candies = ~Caramelle (tutti)~
+@foe.g_dustmen = ~Cinerei~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Amuleto di grumo~
 @foe.blood = ~Amuleto di sangue~
 @foe.heart = ~Amuleto di cuore~
@@ -429,11 +431,35 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @foe.crunch = ~Caramella croccante~
 @foe.knot = ~Amuleto di nodo~
 @foe.lucky = ~Caramella fortunata~
+@foe.bandage = ~Bende~
+@foe.bloodfly = ~Amuleto della Mosca del Sangue~
+@foe.needle = ~Ago e Filo~
+@foe.adders = ~Lacrima di Vipera~
+@foe.thrice = ~Talismano della Triplice Cecità~
+@foe.murk = ~Tenebra~
+@foe.embchrm = ~Braccialetto Cinereo dell'Imbalsamazione Minore~
+@foe.embalm = ~Vasetto di Fluido Imbalsamante~
+@foe.spice = ~Otre Sussurrante~
+@foe.blessed = ~Cioccolatino Benedetto~
+@foe.holy = ~Cioccolatino Sacro~
+@foe.mechanus = ~Caramella di Mechanus~
+@foe.frosty = ~Caramella alla Menta Ghiacciata~
+@foe.quivering = ~Cioccolatino Tremolante~
 @foe.heals = ~cura {0}~
+@foe.heals_regen = ~cura {0}, rigenerazione~
+@foe.heals_aid = ~cura {0}, magia Aiuto~
 @foe.armor = ~+{0} alla CA~
+@foe.embalms = ~imbalsama i non morti: cura {0}, +1 alla CA~
 @foe.casts_armor = ~magia Armatura~
 @foe.casts_strength = ~magia Forza~
 @foe.casts_luck = ~magia Fortuna~
+@foe.casts_adders = ~magia Bacio di Vipera~
+@foe.casts_blindness = ~magia Accecare~
+@foe.casts_blacksphere = ~magia Sfera Oscura~
+@foe.casts_blessing = ~magia Benedizione~
+@foe.casts_protection = ~magia Protezione dal Male~
+@foe.casts_lightning = ~magia Invocare il Fulmine~
+@foe.casts_friends = ~magia Amici~
 @foe.uses = ~{0} usa: {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 - Funziona in tempo reale e nei combattimenti a turni.
 - I colpi dei membri del tuo gruppo non paralizzano mai, nemmeno se ne hai creato uno ghoul.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
-@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti e caramelle, e li usano. Quello che portano dipende dal loro livello e dalla loro classe.~
+@opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende, caramelle e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
 @opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, ratti mannari, animali e costrutti mai.
-- Ognuno ha al massimo un oggetto di cura, uno di protezione e uno di forza o fortuna. La tabella mostra quanto è probabile ciascuno.
+- Ognuno ha al massimo un oggetto di cura, uno di protezione, uno di forza o fortuna, un trucco e una caramella. La tabella mostra quanto è probabile ciascuno. I Cinerei hanno un tiro extra per gli oggetti da imbalsamazione, i Githzerai per gli Otre Sussurranti.
 - Ricevono gli oggetti quando il tuo gruppo si avvicina per la prima volta, non nel mezzo dello scontro.
 - Un oggetto che non hanno usato ha il 25% di probabilità di restare lì per te. Puoi regolarlo da Mai a 100%. Gli oggetti che hanno nel gioco originale ci sono sempre.
-- Sotto metà salute si curano. Quando uno di voi si avvicina, si proteggono e si rafforzano.
+- Sotto metà salute si curano, e un alleato messo peggio di loro riceve prima la cura. Un incantatore dà un Amuleto del Nodo a un combattente accanto. I Cinerei imbalsamano i non morti del loro schieramento. Quando uno di voi si avvicina, si proteggono e si rafforzano, e usano Lacrime di Vipera, Talismani della Triplice Cecità e Tenebra contro il tuo gruppo.
 - Usare un oggetto richiede tempo in tempo reale, e in un combattimento a turni costa la loro azione.
 - Gli oggetti già distribuiti restano nel salvataggio se disattivi l'opzione, ma nessuno li usa più.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti~
@@ -1688,7 +1714,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
 @ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 30 secondi (5 turni persi in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
-@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, githzerai, githyanki, bariaur, Thokola) possono avere amuleti e caramelle secondo il livello e la classe, e li usano: una cura sotto metà salute, protezione e forza quando uno di voi è vicino. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Oggetti dei nemici di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
+@ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende, caramelle e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Oggetti dei nemici di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
 @ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
 @ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~

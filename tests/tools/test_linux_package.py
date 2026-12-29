@@ -65,7 +65,7 @@ def test_the_release(tmp_path):
     assert {f.split("/")[0] for f in files} == {"libpst_forever.so", "pst_forever.sh", "pst_forever_config", "pst_forever", "override"}
     for f in ("pst_forever/COPYING", "pst_forever/licenses/zstd.txt", "pst_forever/licenses/lzma.txt",
               "pst_forever/lang/en_US/strings.tra", "pst_forever/assets/ui/options_ui.png", "pst_forever/mp/mp_ui.menu",
-              "override/PFD20.BAM"):
+              "override/PFD20.BAM", "override/PFEJAR.ITM"):
         assert f in files, f
     # never in a release: BG2's voices, the heroes' art, the player's own settings
     assert not [f for f in files if "voicesets" in f or "assets/chargen/" in f or f.endswith(".ini")]

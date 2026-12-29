@@ -61,6 +61,8 @@ kOffSpriteQueueHead	0x338	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_
 kOffSpriteTimerHead	0x3b0	CGameSprite: CGameAIBase::m_timers.CPtrList::m_pNodeHead
 kOffSpriteMemPriest	0xc00	CGameSprite: m_memorizedSpellsPriest
 kOffSpriteMemMage	0xd88	CGameSprite: m_memorizedSpellsMage
+kOffSpriteMemInnate	0xf80	CGameSprite: m_memorizedSpellsInnate
+kOffActionActee	0x20	-
 kOffSpriteStatsSel	0x4bbc	CGameSprite: m_bAllowEffectListCall
 kOffSpriteStatsA	0xfe8	CGameSprite: m_derivedStats.CDerivedStatsTemplate::m_generalState
 kOffSpriteStatsB	0x1c98	CGameSprite: m_tempStats.CDerivedStatsTemplate::m_generalState
@@ -245,6 +247,7 @@ kOffSpriteSpecific	0x45	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x15
 kOffSpriteRace	0x3a	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xa
 kOffSpriteFacing	0x446e	CGameSprite: m_nDirection
 kOffSpriteGeneral	0x39	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0x9
+kOffSpriteFaction	0x5df	CGameSprite: m_baseStats._ptpad_7c+0xb
 kOffSpriteRolls	0x49a0	CGameSprite: m_saveVSDeathRoll
 kOffSpriteRenderable	0x3910	CGameSprite: _ptpad_3910
 kOffBarTypes	0x1fb0	CInfButtonArray: m_buttonTypes
@@ -271,6 +274,8 @@ kOffAreaFrontHead	0xc18	CGameArea: m_lVertSort.CPtrList::m_pNodeHead
 kOffAreaBackHead	0xc50	CGameArea: m_lVertSortBack.CPtrList::m_pNodeHead
 kOffSpriteMultiLeft	0x5124	CGameSprite: _ptpad_50c8+0x5c
 kOffSpriteMultiSpell	0x5128	CGameSprite: _ptpad_50c8+0x60
+kOffIceKnifeFirst	0x424	-
+kOffForceMissileFirst	0x414	-
 kOffPstMopUp	0x6b4	-
 kOffProjSource	0x68	CProjectile: m_sourceId
 kOffAreaVisMap	0xb88	CGameArea: m_visibility.m_pMap

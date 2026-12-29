@@ -97,7 +97,7 @@ int SlotCount(char group) {
     case 'C': return 16;
     case 'L': return 44;
     case 'R': return 20;
-    case 'M': return 44;  // the table of enemy items has 36 cells
+    case 'M': return (foe::kItemCount + 1) * foe::kBands + 8;  // the table of enemy items, its band titles below
     case 'K': return 6;
     case 'P': return 16;
     case 'B': return 1;

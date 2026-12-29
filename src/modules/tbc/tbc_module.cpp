@@ -3706,16 +3706,20 @@ bool FoeItemTick(int32_t cur, const engine::SpriteInfo& s) {
            NudgeTargetSeen(engine::SpriteState(id), engine::DerivedStat(cur, 81), engine::DerivedStat(cur, 118), g.nudge_sees) &&
            engine::SeesPoint(cur, s.x, s.y, o.x, o.y);
   }
-  const std::string res = foe::TurnUse(cur, near);
-  if (res.empty()) return false;
+  const foe::Order order = foe::TurnUse(cur, near);
+  if (order.res.empty()) return false;
   engine::ClearAI(cur);
   engine::DropPath(cur);
-  const bool ok = engine::EvalAs(cur, "UseItem(\"" + res + "\",Myself)");
+  const std::string use = "UseItem(\"" + order.res + "\",Myself)";
+  const bool aimed = order.target >= 0 && order.target != cur;
+  const bool ok = aimed ? engine::OrderAt(cur, use, order.target) : engine::EvalAs(cur, use);
   engine::SetNoInterrupt(cur);
   g.nudged = cur;
-  foe::Ordered(cur, res);
-  Log("tbc: %s (%s hp) uses its %s as its action (%s)", Who(cur).c_str(), HpText(cur).c_str(), res.c_str(), ok ? "ok" : "failed");
-  CLog("AI", Name(cur) + " (" + HpText(cur) + " hp) uses its " + res);
+  foe::Ordered(cur, order.res);
+  Log("tbc: %s (%s hp) uses its %s%s as its action (%s)", Who(cur).c_str(), HpText(cur).c_str(), order.res.c_str(),
+      aimed ? (std::string(" on ") + Who(order.target)).c_str() : "", ok ? "ok" : "failed");
+  CLog("AI", Name(cur) + " (" + HpText(cur) + " hp) uses its " + order.res +
+                 (aimed ? " on " + Name(order.target) : ""));
   return ok;
 }
 

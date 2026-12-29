@@ -23,6 +23,12 @@ Need Hurt(int hp, int max_hp, bool near = true) {
   return n;
 }
 int It(const char* res) { return FindItem(res); }
+Target T(int32_t id, int hp, int max_hp, bool undead = false, double feet = 10, bool seen = true,
+         Calling calling = Calling::Fighter) {
+  Target t;
+  t.id = id, t.hp = hp, t.max_hp = max_hp, t.undead = undead, t.feet = feet, t.seen = seen, t.calling = calling;
+  return t;
+}
 }  // namespace
 
 TEST_CASE("enemy items: people carry them; ghouls, undead, fiends, rats, animals, constructs and monsters do not") {
@@ -71,12 +77,23 @@ TEST_CASE("enemy items: a neutral with a fighting class is given its items befor
 
 TEST_CASE("enemy items: every row is a real item, a group never adds up to more than 100 %, at any setting") {
   std::set<std::string> seen;
+  for (int g = 0; g < static_cast<int>(Group::Count); ++g) {
+    bool has = false;
+    for (int i = 0; i < kItemCount; ++i) has = has || kItems[i].group == static_cast<Group>(g);
+    CHECK_MSG(has, std::to_string(g).c_str());
+  }
   for (int i = 0; i < kItemCount; ++i) {
     CHECK(seen.insert(kItems[i].res).second);
     CHECK(FindItem(kItems[i].res) == i);
     if (i) CHECK(static_cast<int>(kItems[i].group) >= static_cast<int>(kItems[i - 1].group));  // the table's titles need it
+    if (kItems[i].use == Use::Heal) CHECK(kItems[i].amount > 0);
+    if (kItems[i].use == Use::Area) CHECK(kItems[i].radius > 0);
+    if (kItems[i].use == Use::Embalm) CHECK(kItems[i].ally);
   }
   CHECK(FindItem("NOTHING") == -1);
+  CHECK(It("PFEJAR") >= 0 && kItems[It("PFEJAR")].use == Use::Embalm && kItems[It("PFEJAR")].ally);
+  CHECK(It("EMBCHRM") >= 0 && kItems[It("EMBCHRM")].use == Use::Embalm);
+  CHECK(It("SPICE") >= 0 && kItems[It("SPICE")].use == Use::Heal);
   for (int scale = 0; scale <= 200; scale += 10)
     for (int band = 0; band < kBands; ++band)
       for (int g = 0; g < static_cast<int>(Group::Count); ++g) {
@@ -97,11 +114,11 @@ TEST_CASE("enemy items: a stronger enemy carries stronger things") {
       if (kItems[i].group == Group::Healing) worth[b] += kItems[i].amount * Chance(i, b, 100) / 100.0;
   CHECK(worth[0] < worth[1] && worth[1] < worth[2] && worth[2] < worth[3]);
   CHECK(Chance(It("CLOTCHRM"), 0, 100) == 25);
-  CHECK(Chance(It("CLOTCHRM"), 0, 200) == 50);
+  CHECK(Chance(It("CLOTCHRM"), 0, 200) == 39);   // the group is 65 at 200 %: the 100 is shared out in proportion
   CHECK(Chance(It("CLOTCHRM"), 0, 10) == 3);
   CHECK(Chance(It("HEARCHRM"), 0, 200) == 0);
-  // level 6 to 8 at 200 %: 40 + 80 + 30 would be 150, so the 100 is shared out in the same proportion
-  CHECK(Chance(It("CLOTCHRM"), 2, 200) == 26 && Chance(It("BLOOCHRM"), 2, 200) == 53 && Chance(It("HEARCHRM"), 2, 200) == 20);
+  CHECK(Chance(It("CLOTCHRM"), 1, 100) == 40);
+  CHECK(Chance(It("CLOTCHRM"), 1, 200) == 45 && Chance(It("BLOOCHRM"), 1, 200) == 17);
 }
 
 TEST_CASE("enemy items: the die gives each item exactly as often as the table says") {
@@ -123,10 +140,33 @@ TEST_CASE("enemy items: mages carry a candy of Armor and no charm of protection 
   CHECK(CallingOf(1) == Calling::Mage && CallingOf(14) == Calling::Mage && CallingOf(3) == Calling::Priest);
   CHECK(CallingOf(2) == Calling::Fighter && CallingOf(4) == Calling::Fighter && CallingOf(7) == Calling::Fighter &&
         CallingOf(kNoClass) == Calling::Fighter);
-  for (Calling c : {Calling::Fighter, Calling::Mage, Calling::Priest}) CHECK(GroupFits(Group::Healing, c));
+  for (Calling c : {Calling::Fighter, Calling::Mage, Calling::Priest}) {
+    CHECK(GroupFits(Group::Healing, c));
+    CHECK(GroupFits(Group::Tricks, c) && GroupFits(Group::Candies, c));
+    CHECK(GroupFits(Group::Dustmen, c) && GroupFits(Group::Githzerai, c));
+  }
   CHECK(GroupFits(Group::MageArmor, Calling::Mage) && !GroupFits(Group::Protection, Calling::Mage) && !GroupFits(Group::Might, Calling::Mage));
   CHECK(!GroupFits(Group::MageArmor, Calling::Priest) && !GroupFits(Group::Protection, Calling::Priest) && !GroupFits(Group::Might, Calling::Priest));
   CHECK(!GroupFits(Group::MageArmor, Calling::Fighter) && GroupFits(Group::Protection, Calling::Fighter) && GroupFits(Group::Might, Calling::Fighter));
+}
+
+TEST_CASE("enemy items: the Dustmen and Githzerai rolls are only theirs") {
+  Person dustman = Thug();
+  dustman.faction = kFactionDustmen;
+  CHECK(GroupAllows(Group::Dustmen, dustman));
+  CHECK(!GroupAllows(Group::Githzerai, dustman));
+  dustman.faction = 0;
+  CHECK(!GroupAllows(Group::Dustmen, dustman));
+  Person gith = Thug();
+  gith.race = kRaceGithzerai;
+  CHECK(GroupAllows(Group::Githzerai, gith));
+  CHECK(!GroupAllows(Group::Dustmen, gith));
+  gith.race = 1;
+  CHECK(!GroupAllows(Group::Githzerai, gith));
+  // The ordinary rolls still follow class.
+  Person mage = Thug();
+  mage.cls = 1;
+  CHECK(GroupAllows(Group::MageArmor, mage) && !GroupAllows(Group::Protection, mage));
 }
 
 TEST_CASE("enemy items: 25 % of the leftovers can be taken by default, none at 0, all at 100") {
@@ -155,6 +195,36 @@ TEST_CASE("enemy items: it heals below half its hit points, with what isn't wast
   n = Hurt(0, 60);          // down
   n.held[It("CLOTCHRM")] = 1;
   CHECK(PickUse(n) == -1);
+  n = Hurt(9, 20);          // a smaller item first: the bandages and the needle
+  n.held[It("BANDAGE")] = n.held[It("NEEDLE")] = n.held[It("CLOTCHRM")] = 1;
+  CHECK(PickUse(n) == It("CLOTCHRM"));
+  n.held[It("CLOTCHRM")] = 0;  // 11 missing: 9 fits too, the needle is the biggest
+  CHECK(PickUse(n) == It("NEEDLE"));
+  n = Hurt(4, 9);  // 5 missing: the 9 would be mostly wasted, the needle fits
+  n.held[It("CLOTCHRM")] = n.held[It("NEEDLE")] = 1;
+  CHECK(PickUse(n) == It("NEEDLE"));
+}
+
+TEST_CASE("enemy items: a hurt ally gets the heal before a healthier user") {
+  Need n = Hurt(60, 60);
+  n.held[It("CLOTCHRM")] = n.held[It("HEARCHRM")] = 1;
+  n.allies.push_back(T(0x1234, 10, 60, false, 20));
+  Plan p = Select(n);
+  CHECK(p.item == It("HEARCHRM") && p.target == 0x1234);  // 50 missing: the heart
+  n = Hurt(30, 60);  // the user is hurt too, the ally worse
+  n.held[It("CLOTCHRM")] = n.held[It("HEARCHRM")] = 1;
+  n.allies.push_back(T(0x1234, 10, 60, false, 20));
+  p = Select(n);
+  CHECK(p.item == It("HEARCHRM") && p.target == 0x1234);
+  n.hp = n.max_hp = 60;
+  n.allies[0] = T(0x1234, 30, 60, false, 20);  // half is not below half
+  CHECK(Select(n).item == -1);
+  n.allies[0] = T(0x1234, 10, 60, false, 200);  // too far
+  CHECK(Select(n).item == -1);
+  n.allies[0] = T(0x1234, 10, 60, false, 20, false);  // not in sight
+  CHECK(Select(n).item == -1);
+  n.allies[0] = T(0x1234, 10, 60, true, 20);  // the undead can be healed too
+  CHECK(Select(n).target == 0x1234);
 }
 
 TEST_CASE("enemy items: protection first, then strength, each once, and only with an enemy close") {
@@ -172,6 +242,99 @@ TEST_CASE("enemy items: protection first, then strength, each once, and only wit
   n = Hurt(20, 60);                     // hurt and nothing to heal with: it fights on
   n.held[It("BONECHRM")] = 1;
   CHECK(PickUse(n) == -1);
+}
+
+TEST_CASE("enemy items: a Strength charm goes to a fighter ally when a caster carries it") {
+  Need n = Hurt(60, 60);
+  n.held[It("KNOTCHRM")] = 1;
+  n.calling = Calling::Mage;
+  n.allies.push_back(T(0x400, 60, 60, false, 10, true, Calling::Fighter));
+  Plan p = Select(n);
+  CHECK(p.item == It("KNOTCHRM") && p.target == 0x400);
+  n.calling = Calling::Fighter;
+  CHECK(Select(n).target == -1);  // a fighter keeps it
+  n.calling = Calling::Mage;
+  n.allies[0].calling = Calling::Mage;  // no fighter to give it to
+  CHECK(Select(n).target == -1);
+  n.held[It("KNOTCHRM")] = 0;
+  n.held[It("C_2211")] = 1;  // the Quivering Candy names only the user
+  CHECK(Select(n).target == -1);
+  n = Hurt(60, 60);
+  n.held[It("BONECHRM")] = 1;
+  n.calling = Calling::Mage;
+  n.allies.push_back(T(0x400, 60, 60, false, 10, true, Calling::Fighter));
+  CHECK(Select(n).target == -1);  // Bone Charm is used on the user only
+}
+
+TEST_CASE("enemy items: a Dustman embalms the undead of the area, not the living") {
+  Need n = Hurt(60, 60);
+  n.held[It("EMBCHRM")] = 1;
+  n.foes.push_back(T(0x300, 60, 60, false, 10));
+  CHECK(Select(n).item == -1);  // nobody to embalm
+  n.undead.push_back(T(0x200, 8, 20, true, 10));
+  Plan p = Select(n);
+  CHECK(p.item == It("EMBCHRM") && p.target == 0x200);
+  n.undead.push_back(T(0x201, 2, 20, true, 15));  // the worse hurt one
+  CHECK(Select(n).target == 0x201);
+  n.foes.clear();  // not in a fight
+  CHECK(Select(n).item == -1);
+  n.held[It("EMBCHRM")] = 0;
+  n.held[It("PFEJAR")] = 1;
+  n.foes.push_back(T(0x300, 60, 60, false, 10));
+  p = Select(n);
+  CHECK(p.item == It("PFEJAR") && p.target == 0x201);
+  n.undead.clear();
+  n.allies.push_back(T(0x400, 8, 20));  // the living are not embalmed
+  CHECK(Select(n).item == -1);
+}
+
+TEST_CASE("enemy items: tricks are used on the party, and Murk only where no ally stands") {
+  Need n = Hurt(60, 60);
+  n.held[It("ADDRTEAR")] = 1;
+  Target f = T(0x300, 80, 80, false, 10);
+  f.x = 160, f.y = 0;
+  n.foes.push_back(f);
+  Plan p = Select(n);
+  CHECK(p.item == It("ADDRTEAR") && p.target == 0x300);
+  n.foes[0].seen = false;
+  CHECK(Select(n).item == -1);
+  n = Hurt(60, 60);
+  n.held[It("TBCHRM")] = 1;
+  n.foes.push_back(f);
+  p = Select(n);
+  CHECK(p.item == It("TBCHRM") && p.target == 0x300);
+  n = Hurt(60, 60);
+  n.held[It("MURK")] = 1;
+  n.x = 0, n.y = 0;
+  Target far = T(0x301, 80, 80, false, 30);
+  far.x = 480, far.y = 0;
+  n.foes.push_back(far);
+  p = Select(n);
+  CHECK(p.item == It("MURK") && p.target == 0x301);
+  Target second = T(0x302, 80, 80, false, 37.5);
+  second.x = 600, second.y = 0;  // 7.5 ft from the first: both fit in its 30 ft area
+  n.foes.push_back(second);
+  Target alone = T(0x303, 80, 80, false, 81.25);
+  alone.x = 1300, alone.y = 0;  // would catch only itself
+  n.foes.push_back(alone);
+  p = Select(n);
+  CHECK(p.item == It("MURK") && p.target == 0x301);  // two at once beats one, and is nearer than 0x302
+}
+
+TEST_CASE("enemy items: the candies make sense in a fight") {
+  Need n = Hurt(60, 60);
+  n.held[It("C_1101")] = 1;  // Blessed Candy: Blessing, from the user on its side
+  Plan p = Select(n);
+  CHECK(p.item == It("C_1101") && p.target == -1);
+  n = Hurt(60, 60);
+  n.held[It("C_1301")] = 1;  // Mechanus Candy: no good on oneself
+  CHECK(Select(n).item == -1);
+  n = Hurt(60, 60);
+  n.held[It("C_2114")] = 1;  // Frosty Mint Candy: Friends, nothing in a fight
+  CHECK(Select(n).item == -1);
+  n = Hurt(60, 60);
+  n.held[It("C_1106")] = 1;  // Holy Candy: Protection from Evil
+  CHECK(Select(n).item == It("C_1106"));
 }
 
 TEST_CASE("enemy items: the amounts are the ones the party's own AI counts with") {
@@ -197,9 +360,12 @@ TEST_CASE("enemy items: the options' table has a title for each group and one li
   }
   CHECK(heads == static_cast<int>(Group::Count) && items == kItemCount);
   CHECK(TableRowAt(0, 100).head);
-  const TableRow clot = TableRowAt(1, 100);
-  CHECK(clot.text == "Clot Charm (heals 9)" && clot.cell[0] == "25%" && clot.cell[1] == "40%" && clot.cell[3] == "-");
-  CHECK(TableRowAt(1, 200).cell[0] == "50%");
+  const TableRow bandage = TableRowAt(1, 100);
+  CHECK(bandage.text == "Bandages (heals 3)" && bandage.cell[0] == "20%" && bandage.cell[1] == "10%" && bandage.cell[2] == "-");
+  CHECK(TableRowAt(1, 200).cell[0] == "30%");
+  const TableRow adders = TableRowAt(16, 100);
+  CHECK(adders.text == "Adder's Tear (the spell Adder's Kiss)" && adders.cell[0] == "10%" && adders.cell[3] == "25%");
+  CHECK(TableRowAt(kTableRows - 1, 100).text == "Whispering Flask (heals 8, the spell Aid)");
   CHECK(BandText(0) == "1-2" && BandText(1) == "3-5" && BandText(2) == "6-8" && BandText(3) == "9+");
 }
 

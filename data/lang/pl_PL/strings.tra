@@ -391,8 +391,6 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
 
-// ---- engine
-
 // ---- ab
 @ab.strength = ~Siła~
 @ab.dexterity = ~Zręczność~
@@ -421,6 +419,10 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @foe.g_protection = ~Ochrona (bez magów i kapłanów)~
 @foe.g_mage = ~Ochrona (tylko magowie)~
 @foe.g_might = ~Siła i szczęście (bez magów i kapłanów)~
+@foe.g_tricks = ~Sztuczki (wszyscy)~
+@foe.g_candies = ~Cukierki (wszyscy)~
+@foe.g_dustmen = ~Grabarze~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Talizman ze skrzepu~
 @foe.blood = ~Talizman z krwi~
 @foe.heart = ~Talizman z serca~
@@ -429,11 +431,35 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @foe.crunch = ~Chrupiący cukierek~
 @foe.knot = ~Talizman z węzła~
 @foe.lucky = ~Szczęśliwy cukierek~
+@foe.bandage = ~Bandaże~
+@foe.bloodfly = ~Amulet z krwawej muchy~
+@foe.needle = ~Igła i nitka~
+@foe.adders = ~Łza węża~
+@foe.thrice = ~Amulet po trzykroć ślepego~
+@foe.murk = ~Mrok~
+@foe.embchrm = ~Grabarski amulet balsamiczny, mniejszy~
+@foe.embalm = ~Słój z płynem do balsamowania~
+@foe.spice = ~Szepcząca butelka~
+@foe.blessed = ~Pobłogosławiony cukierek~
+@foe.holy = ~Święty cukierek~
+@foe.mechanus = ~Cukierek Mechanusa~
+@foe.frosty = ~Oszroniony miętowy cukierek~
+@foe.quivering = ~Drżący cukierek~
 @foe.heals = ~leczy {0}~
+@foe.heals_regen = ~leczy {0}, regeneracja~
+@foe.heals_aid = ~leczy {0}, czar Pomoc~
 @foe.armor = ~+{0} klasa pancerza~
+@foe.embalms = ~balsamuje nieumarłych: leczy {0}, +1 klasa pancerza~
 @foe.casts_armor = ~czar Zbroja~
 @foe.casts_strength = ~czar Siła~
 @foe.casts_luck = ~czar Szczęście~
+@foe.casts_adders = ~czar Pocałunek węża~
+@foe.casts_blindness = ~czar Ociemniałość~
+@foe.casts_blacksphere = ~czar Czarna kula~
+@foe.casts_blessing = ~czar Błogosławieństwo~
+@foe.casts_protection = ~czar Ochrona przed złem~
+@foe.casts_lightning = ~czar Wezwanie błyskawic~
+@foe.casts_friends = ~czar Przyjaciele~
 @foe.uses = ~{0} używa: {1}~
 
 // ---- lock
@@ -824,12 +850,12 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 - Działa w czasie rzeczywistym i w walkach turowych.
 - Trafienia członków twojej drużyny nigdy nie paraliżują, nawet jeśli któryś jest stworzonym przez ciebie ghulem.~
 @opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~
-@opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany i cukierki, i używają ich. To, co noszą, zależy od ich poziomu i klasy.~
+@opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany, bandaże, cukierki i sztuczki, i używają ich. To, co noszą, zależy od ich poziomu, klasy i od tego, kim są.~
 @opt.gameplay.enemy_items.details = ~- Przedmioty noszą tylko ludzie i im podobni: ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury i Thokola. Ghule i inni nieumarli, czarty, szczurołaki, zwierzęta i konstrukty nigdy.
-- Każdy ma najwyżej jeden przedmiot leczący, jeden ochronny i jeden na siłę lub szczęście. Tabela pokazuje szansę na każdy z nich.
+- Każdy ma najwyżej jeden przedmiot leczący, jeden ochronny, jeden na siłę lub szczęście, jedną sztuczkę i jednego cukierka. Tabela pokazuje szansę na każdy z nich. Grabarze mają dodatkowy rzut na przedmioty balsamujące, Githzerai na Szepczące butelki.
 - Dostają je, gdy twoja drużyna pierwszy raz się zbliży, a nie w środku walki.
 - Nieużyty przedmiot z szansą 25% czeka na ciebie. Możesz to ustawić od Nigdy do 100%. To, co mają w oryginalnej grze, jest zawsze.
-- Poniżej połowy zdrowia leczą się. Gdy ktoś z was podejdzie blisko, chronią się i wzmacniają.
+- Poniżej połowy zdrowia leczą się, a sojusznik w gorszym stanie dostaje leczenie pierwszy. Czarownik daje Amulet z pętli wojownikowi u boku. Grabarze balsamują nieumarłych ze swojej strony. Gdy ktoś z was podejdzie blisko, chronią się i wzmacniają, i używają na waszą drużynę Łez węża, Amuletów po trzykroć ślepego i Mroku.
 - Użycie przedmiotu zajmuje czas w czasie rzeczywistym, a w walce turowej zabiera im akcję.
 - Rozdane już przedmioty zostają w zapisie gry, gdy to wyłączysz, ale nikt ich więcej nie używa.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~Jak często mają przedmioty~
@@ -1688,7 +1714,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.locks.retry_hours = ~Po nieudanym rzucie ta postać może spróbować tego samego zamka ponownie po tylu godzinach gry (odpoczynek mija 8). 0 = ponowna próba od razu.~
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
 @ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 30 sekund (5 straconych tur w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
-@ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany i cukierki zależnie od poziomu i klasy, i używają ich: leczenie poniżej połowy zdrowia, ochrona i siła, gdy ktoś z was jest blisko. Dostają je, gdy drużyna pierwszy raz się zbliży. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Przedmioty wrogów w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
+@ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, Githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany, bandaże, cukierki i sztuczki zależnie od poziomu i klasy, i używają ich: leczenie (najpierw ci, którym jest gorzej), ochrona, siła dla odpowiedniego sojusznika, Grabarze balsamują nieumarłych, Githzerai używają Szepczących butelek i sztuczek przeciwko twojej drużynie. Dostają je, gdy drużyna pierwszy raz się zbliży. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Przedmioty wrogów w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
 @ini.gameplay.enemy_items_chance = ~Jak często mają przedmioty, w procentach tabeli: 100 = jak podano, 50 = o połowę rzadziej, 200 = dwa razy częściej.~
 @ini.gameplay.enemy_items_recover = ~Szansa w procentach, że możesz zabrać przedmiot, który wróg dostał i którego nie użył. Reszta przepada razem z właścicielem. 0 = nigdy żadnego nie znajdziesz, 100 = zawsze. Nie dotyczy przedmiotów z oryginalnej gry.~
 @ini.hires.areas = ~Lokacje HD: lokacje z powiększoną wersją w pst_forever\assets\hires (TIS + strony PVRZ, x4) rysują ją zamiast oryginalnych kafelków 64 px. Lokacje bez niej zostają takie, jakie są. 0 = oryginał.~

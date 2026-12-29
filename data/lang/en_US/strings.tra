@@ -426,6 +426,10 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @foe.g_protection = ~Protection (not mages or priests)~
 @foe.g_mage = ~Protection (mages only)~
 @foe.g_might = ~Strength and luck (not mages or priests)~
+@foe.g_tricks = ~Tricks (everyone)~
+@foe.g_candies = ~Candies (everyone)~
+@foe.g_dustmen = ~Dustmen~
+@foe.g_githzerai = ~Githzerai~
 @foe.clot = ~Clot Charm~
 @foe.blood = ~Blood Charm~
 @foe.heart = ~Heart Charm~
@@ -434,11 +438,35 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 @foe.crunch = ~Crunchity Candy~
 @foe.knot = ~Knot Charm~
 @foe.lucky = ~Lucky Candy~
+@foe.bandage = ~Bandages~
+@foe.bloodfly = ~Blood Fly Charm~
+@foe.needle = ~Needle and Thread~
+@foe.adders = ~Adder's Tear~
+@foe.thrice = ~Thrice-Blind Charm~
+@foe.murk = ~Murk~
+@foe.embchrm = ~Dustman Embalming Charm, Lesser~
+@foe.embalm = ~Jar of Embalming Fluid~
+@foe.spice = ~Whispering Flask~
+@foe.blessed = ~Blessed Candy~
+@foe.holy = ~Holy Candy~
+@foe.mechanus = ~Mechanus Candy~
+@foe.frosty = ~Frosty Mint Candy~
+@foe.quivering = ~Quivering Candy~
 @foe.heals = ~heals {0}~
+@foe.heals_regen = ~heals {0}, regeneration~
+@foe.heals_aid = ~heals {0}, the spell Aid~
 @foe.armor = ~+{0} armor class~
+@foe.embalms = ~embalms the undead: heals {0}, +1 armor class~
 @foe.casts_armor = ~the spell Armor~
 @foe.casts_strength = ~the spell Strength~
 @foe.casts_luck = ~the spell Luck~
+@foe.casts_adders = ~the spell Adder's Kiss~
+@foe.casts_blindness = ~the spell Blindness~
+@foe.casts_blacksphere = ~the spell Blacksphere~
+@foe.casts_blessing = ~the spell Blessing~
+@foe.casts_protection = ~the spell Protection from Evil~
+@foe.casts_lightning = ~the spell Call Lightning~
+@foe.casts_friends = ~the spell Friends~
 @foe.uses = ~{0} uses: {1}~
 
 // ---- lock: lock rolls
@@ -829,12 +857,12 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 - Works in real time and in turn-based fights.
 - Hits by your own party members never paralyze, even if you made one a ghoul.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~
-@opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms and candies, and they use them. What they carry depends on their level and on what they are.~
+@opt.gameplay.enemy_items.blurb = ~The people you fight can carry charms, bandages, candies and tricks, and they use them. What they carry depends on their level, class and what they are.~
 @opt.gameplay.enemy_items.details = ~- Only people carry items: humans, tieflings, aasimar, githzerai, githyanki, bariaur and Thokola. Ghouls and other undead, fiends, wererats, animals and constructs never do.
-- Each of them carries at most one item for healing, one for protection and one for strength or luck. The table shows how likely each one is.
+- Each of them carries at most one item for healing, one for protection, one for strength or luck, one trick and one candy. The table shows how likely each one is. Dustmen have an extra roll for embalming items, githzerai for Whispering Flasks.
 - They get their items when your party first comes near, not in the middle of the fight.
 - An item they didn't use has a 25% chance to be there for you to take. You can set that from Never to 100%. Items they carry in the original game are always there.
-- Below half health they heal. When one of you comes close, they protect and strengthen themselves.
+- Below half health they heal, and an ally hurt worse than they are gets the healing first. A caster gives a Strength charm to a fighter beside it. Dustmen embalm the undead of their side. When one of you comes close, they protect and strengthen themselves, and they use Adder's Tears, Thrice-Blind Charms and Murk on your party.
 - Using an item takes time in real time, and in a turn-based fight it takes their action.
 - Items already handed out stay in the savegame when you turn this off, but nobody uses them any more.~
 @opt.gameplay.enemy_items.tune.gameplay.enemy_items_chance = ~How often they carry items~
@@ -1694,7 +1722,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.locks.retry_hours = ~After a failed roll that character can try the same lock again after this many game hours (a rest passes 8). 0 = retry at once.~
 @ini.locks.container_colors = ~Containers with nothing in them get a grey outline (when you point at them, hold Tab or use the Reveal details button). Ones with items keep the usual cyan. 0 = vanilla.~
 @ini.gameplay.ghoul_paralysis = ~Ghouls paralyze, as in Baldur's Gate 1 and 2: each time a ghoul hits, there's a 25 % chance that its victim must save vs death or stand paralyzed for 30 seconds (5 lost turns in a turn-based fight). It doesn't work on the undead or on anyone immune to paralysis. Real time and turn-based. 0 = vanilla: a ghoul's hit only wounds.~
-@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms and candies by their level and class, and use them: a heal below half health, protection and strength when one of you is close. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Enemy items page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
+@ini.gameplay.enemy_items = ~Enemies use items: people who fight you (humans, tieflings, aasimar, githzerai, githyanki, bariaur, Thokola) can carry charms, bandages, candies and tricks by their level and class, and use them: healing (an ally worse hurt first), protection, strength on the right ally, Dustmen embalming the undead, githzerai Whispering Flasks and tricks on your party. They get them when the party first comes near. Undead, fiends, animals and constructs never do. The table is on the Enemy items page of both options windows. Real time and turn-based (there it's their action). 0 = vanilla: they carry what the game gave them and use none of it.~
 @ini.gameplay.enemy_items_chance = ~How often they carry items, in percent of the table: 100 = as it stands, 50 = half as often, 200 = twice as often.~
 @ini.gameplay.enemy_items_recover = ~The chance, in percent, that you can take an item an enemy was given and didn't use. The rest is lost with its owner. 0 = you never find any, 100 = always. Items from the original game are not affected.~
 @ini.hires.areas = ~HD areas: areas with an upscaled version in pst_forever\assets\hires (TIS + PVRZ pages, x4) draw it instead of the original 64 px tiles. Areas without one stay as they are. 0 = vanilla.~
