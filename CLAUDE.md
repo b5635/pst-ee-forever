@@ -1787,6 +1787,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Engine functions we only call are `PSTF_FN` in the manifest (another mod's jump in them is logged and called through), patch
   sites `PSTF_SYM` (exact bytes). What we wrote into the exe vs EEex: run `tests\ingame\patches_dump.lua`, then
   `python -I tools/eeex_audit.py compat --patches "<game>/pst_forever/logs/pst_forever.log"`.
+- Enemy items page `docs/enemy-items.html`: the chances of `core/foe_items.h` and who gets what by the CRE files' level and class (from
+  `cre_full.csv` of the pst-encounters repo); `test_website.py` works every percentage out again from `foe_items.h`.
 - HD making-of page `docs/hd.html`: pictures by `D:\hires\venv\Scripts\python.exe -I tools/website_hd.py [--only ..]` from the work files.
 - Website (`docs/*.html` + `docs/assets`, GitHub Pages by `.github/workflows/pages.yml`, plain hand-written HTML): media
   `python -P tools/website_media.py [--only cuts,stills,gifs,wipes,clips,icons,areas]`, raw sprite strips `tools/website_sprites.py`, effect

@@ -7,6 +7,9 @@ The idea comes from "Potions for NPC" in [Sword Coast Stratagems](https://gibber
 by DavidW: enemies get potions by class and level when they appear, not when they need one, so what they drink is what you could have
 found, and only a quarter of what they leave can be picked up. The items, the numbers and the code here are our own.
 
+For players: `docs/enemy-items.html`, on the website. A change of the table in `foe_items.h` needs its numbers changed too
+(`tests/tools/test_website.py` compares them).
+
 ## Where the code is
 
 | File | What it does |

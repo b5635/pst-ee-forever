@@ -59,7 +59,7 @@ nav.main a:hover, nav.main a[aria-current] { color: var(--gold-hi); }
   display: none; margin-left: auto; background: none; border: 1px solid var(--line2);
   color: var(--gold); font-size: 16px; padding: 5px 11px; cursor: pointer; border-radius: 3px;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .burger { display: inline-flex; }
   nav.main {
     display: none; position: fixed; top: 58px; left: 0; right: 0;
@@ -308,6 +308,8 @@ caption { text-align: left; color: var(--dim); font-size: 14px; padding-bottom: 
 th, td { text-align: left; vertical-align: top; padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
 thead th { color: var(--dim); font-weight: 600; font-size: 14px; border-bottom-color: var(--line2); }
 tbody th { color: var(--bone); font-weight: 600; }
+summary { cursor: pointer; color: var(--gold); font-size: 16px; }
+summary:hover { color: var(--gold-hi); }
 .example { border-left: 2px solid var(--bronze); padding: 2px 0 2px 18px; }
 .example h4 { margin: 0 0 8px; font-size: 16.5px; font-weight: 600; color: var(--bone); }
 @media (max-width: 600px) {
