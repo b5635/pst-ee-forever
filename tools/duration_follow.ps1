@@ -16,7 +16,8 @@
 #   -FoeHp N / -OwnerHp N: HP of the foe / of the owner before the cast.  -Kill NAME: a party member dies first.
 #   -Level L: the caster's level (Nameless uses LEVEL2).  -Stats 1,2,...: derived stats on every line.
 #   -RtSeconds N: real-time modes stop after N seconds with the effect still on (default 200).
-#   -Timeout S: launch timeout in seconds (default: tb 60 + Turns*15, rt/vanilla RtSeconds + 120).
+#   -Timeout S: launch timeout in seconds (default: tb 60 + Turns*45, rt/vanilla RtSeconds + 120).  A turn with many
+#   combatants (Confusion, row 33) takes tens of seconds of real time; 15 s a turn cut it off at own-turn 5.
 # The file's last line is DONE or ERROR <why>; FX lines need PSTF_FxLog (plan P1, not built) and are absent until
 # it is: the visual columns of the runbook are NO DATA until then.
 param([Parameter(Mandatory)][string]$Res, [string]$Caster = 'Grace', [Parameter(Mandatory)][string]$Cast,
@@ -52,7 +53,7 @@ if ($Mode -eq 'tb') {
 }
 $env2 = @{PSTF_TEST_TICK = '1'}
 if ($Mode -ne 'tb') { $env2['PSTF_TBC_NOFIGHT'] = '1' }
-if ($Timeout -le 0) { $Timeout = if ($Mode -eq 'tb') { 60 + $Turns * 15 } else { $RtSeconds + 120 } }
+if ($Timeout -le 0) { $Timeout = if ($Mode -eq 'tb') { 60 + $Turns * 45 } else { $RtSeconds + 120 } }
 $launch = Join-Path $PSScriptRoot 'launch.ps1'
 $started = Get-Date
 $run = { & $launch -Save $Save -Lua $tmp -Env $env2 -Until 'duration: DONE|TEST FAIL' -Close -Timeout $Timeout -Game $Game *> $null }

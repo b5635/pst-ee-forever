@@ -31,6 +31,7 @@ local F = pstfDuration or {}
 local frames, cur, turnStart = 0, -1, 0
 local caster, owner, foe = nil, nil, 0x180018
 local castFrame, issued, castTurnOver, ended = nil, false, false, false
+local moved, jumpFrame, jumpTurn = false, 0, -1  -- the caster stepped next to the fixed foe for this row
 local landed = false  -- the effect has been seen on at least one sample: END fires only once it has been on and is gone
 local ownK, pending = (F.owner == 'self' and 1 or 0), nil
 local snap0, fx0 = {}, {}
@@ -109,6 +110,12 @@ end
 
 function pstfTestTick()
   frames = frames + 1
+  -- A run is turn-based regardless of the mode the player last left in pst_forever.ini (turn_based=0 made every
+  -- fight start in real time and PSTF_TbcCurrent stay -1, "no fight").
+  if frames == 1 then PSTF_CombatMode(1, 'duration tb') end
+  -- The engine's own party AI is not the turn-based party: with it on, a moved foe was attacked in real time before
+  -- TBC opened the fight (Swarm row 54 found no fight). A player at the keyboard has it off.
+  if frames == 1 and game and game:GetPartyAI() then game:ToggleAI() end
   if frames == 3 then
     -- One creature's turn at a time. PSTF_TbcCurrent is who has the player's orders: with [tbc] shared_turns party members
     -- next to each other act together, the orders go to the next of them while the spell is still on its way, and all of
@@ -149,6 +156,12 @@ function pstfTestTick()
       if on == 1 then landed = true end
       note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]', on, icon, state, h, st))
       -- No END here: on=0 at the cast turn can mean "not landed yet" (a round-clocked onset).
+      if h <= 0 then
+        -- The owner died in the cast turn (Deathbolt, row 62): it never gets an own turn, only the cast turn counts.
+        note('DONE')
+        pstfTestTick = nil
+        return
+      end
     end
     cur, turnStart = id, frames
     if castTurnOver and not ended and id == owner then
@@ -173,25 +186,56 @@ function pstfTestTick()
                  x0 = x0, y0 = y0, acted = false, lost = 0}
     end
   end
-  -- the caster's first turn: cast; its turn ends when its action is done (the module holds it for the spell)
-  if id == caster and not issued and frames == turnStart + 4 then
-    issued, castFrame = true, frames
-    owner = (F.owner == 'foe' and foe) or caster
-    if F.owner ~= 'foe' and F.owner ~= 'self' and F.owner ~= 'hit' and slotOf(F.owner) >= 0 then
-      owner = PSTF_PartyId(slotOf(F.owner))
+  -- The caster's first turn: for a foe-targeted or attack row it first teleports next to the fixed Hive thug
+  -- (NearestEnemyOf otherwise picked another hostile, and moving the thug before the fight made the engine fight in
+  -- real time), then casts. Its turn ends when its action is done (the module holds it for the spell).
+  if id == caster and not issued then
+    local needsMove = F.owner == 'foe' or F.foeAttacks or F.casterAttacks
+    if needsMove and not moved and frames == turnStart + 2 then
+      local cx, cy = PSTF_SpritePos(caster, 1)
+      local fx, fy = PSTF_SpritePos(foe, 1)
+      PSTF_Note(string.format('duration setup: caster %s %d,%d jumps to the fixed foe at %d,%d', tostring(F.caster),
+        cx, cy, fx, fy))
+      PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)
+      moved, jumpFrame, jumpTurn = true, frames, turnStart
+    else
+      local ready
+      if not needsMove then
+        ready = frames == turnStart + 4
+      elseif moved and jumpTurn == turnStart then
+        ready = frames == jumpFrame + 12  -- the same turn went on: wait for the teleport, then cast
+      elseif moved then
+        ready = frames == turnStart + 4  -- the teleport ended the turn; cast on the next one
+      else
+        ready = false
+      end
+      if ready then
+        issued, castFrame = true, frames
+        owner = (F.owner == 'foe' and foe) or caster
+        if F.owner ~= 'foe' and F.owner ~= 'self' and F.owner ~= 'hit' and slotOf(F.owner) >= 0 then
+          owner = PSTF_PartyId(slotOf(F.owner))
+        end
+        for i = 1, 40 do
+          local w = PSTF_FightId(i)
+          if w == -1 then break end
+          local fh = F.foeHp or 1000
+          if not isParty(w) then PSTF_SetHp(w, fh, fh) end
+          snap0[w] = (not isParty(w)) and fh or hp(w)
+          if not isParty(w) then fx0[w] = PSTF_Effects(w) end
+        end
+        if F.ownerHp then PSTF_SetHp(owner, F.ownerHp) end
+        prevHp = hp(owner)
+        do
+          local cx, cy = PSTF_SpritePos(caster, 1)
+          local fx, fy = PSTF_SpritePos(foe, 1)
+          PSTF_Note(string.format('duration setup: casting at caster %d,%d, fixed foe %d,%d (moved=%s)',
+            cx, cy, fx, fy, moved and 'yes' or 'no'))
+        end
+        PSTF_EvalAs(caster, F.cast, 1)
+      end
     end
-    for i = 1, 40 do
-      local w = PSTF_FightId(i)
-      if w == -1 then break end
-      local fh = F.foeHp or 1000
-      if not isParty(w) then PSTF_SetHp(w, fh, fh) end
-      snap0[w] = (not isParty(w)) and fh or hp(w)
-      if not isParty(w) then fx0[w] = PSTF_Effects(w) end
-    end
-    if F.ownerHp then PSTF_SetHp(owner, F.ownerHp) end
-    prevHp = hp(owner)
-    PSTF_EvalAs(caster, F.cast, 1)
-  elseif id == caster and issued and not castTurnOver and frames - castFrame > 60 then
+  end
+  if id == caster and issued and not castTurnOver and frames - castFrame > 60 then
     local _, _, _, _, acting = PSTF_TbcCurrent()
     if not acting then PSTF_EndTurn() end
   elseif id ~= -1 and isParty(id) and frames == turnStart + 6 and not (id == caster and not issued)

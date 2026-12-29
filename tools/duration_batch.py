@@ -73,6 +73,8 @@ def main():
     args = ap.parse_args()
 
     OUT.mkdir(parents=True, exist_ok=True)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     todo = list(selected(args))
     if not todo:
         sys.exit("duration_batch: no rows selected")
@@ -109,7 +111,7 @@ def main():
         out_file = OUT / f"{res}.{owner_of(cmd)}.{args.mode}.txt"
         last = ""
         if out_file.exists():
-            lines = [x.strip() for x in out_file.read_text(encoding="utf-8").splitlines() if x.strip()]
+            lines = [x.strip().lstrip("\ufeff") for x in out_file.read_text(encoding="utf-8-sig").splitlines() if x.strip()]
             last = lines[-1] if lines else ""
         ok = p.returncode == 0 and last == "DONE"
         if not ok:

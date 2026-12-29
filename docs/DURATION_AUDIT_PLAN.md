@@ -90,6 +90,13 @@ effect clock.
 | D5 | How a lasting visual ends when its effect ends at a turn start | **On that same tick.** If the engine plays an ending for it in real time (a fade or a closing cycle of its BAM), that ending starts on that tick and plays on world time, and it is over before the creature's first action of that turn; else the picture is cut on that tick. Never a round later, never before the effect. | Not checked anywhere |
 | D6 | Repeated hits and pulses: how many in a fight | **The same total as real time** for the same duration (a DOT of 3 hits gives 3 hits in a fight too), one per round | Conflagration: 10 burns in a fight vs about 14 in real time (F4); the others not counted |
 
+**Decision (2026-12-29, user): implement the defaults D1-D6.** D1 and D2 are implemented on
+`audit/duration-audit-review` (D1: an effect that lands outside its owner's turn covers N of its own turns; D2/D3 for
+Swarm Curse: hits at the victim's turn starts and world-time animation; see investigation F-15..F-17 and checkpoint
+9). D3 for the other lingering clouds, D4-D6 and the visual probes P1/P3 still have to be verified before the rows
+can be called done. The `SPWI212` 4.9 icon column is to be read with D1: a 3-round cannot-cast effect is r3, r2, r1
+on the victim's turns 1-3 and gone at turn 4.
+
 ## 3. Probes and tools (build the missing ones first: CLAUDE.md, "build the probe first")
 
 | Id | Have | What it gives | Use |

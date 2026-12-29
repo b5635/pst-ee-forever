@@ -65,6 +65,29 @@ def test_tb_driver_ends_only_after_the_effect_has_landed():
   assert "landed = true" in RT                       # the real-time driver gates its DONE the same way
 
 
+def test_tb_driver_finishes_when_the_owner_dies_in_the_cast_turn():
+  # Deathbolt (row 62) kills the foe in the cast turn; it never gets an own turn, and the runbook says only the cast
+  # turn counts. Without this the driver waited for own turns that never came and the launch timeout made it ERROR.
+  assert "if h <= 0 then" in TB and "The owner died in the cast turn" in TB
+  assert "note('DONE')" in TB
+
+
+def test_a_turn_with_many_combatants_gets_a_long_enough_default_timeout():
+  # Confusion (row 33) has 30+ combatants; 15 s a turn cut it off after own-turn 5 at its 8-turn limit.
+  tool = open(os.path.join(ROOT, "tools", "duration_follow.ps1"), encoding="utf8").read()
+  assert "60 + $Turns * 45" in tool
+
+
+def test_tb_driver_forces_turn_based_and_moves_the_caster_not_the_foe():
+  # turn_based=0 in the player's ini left every fight real-time and TBC's current -1 ("no fight"); the driver now
+  # asks for turn-based. Moving the foe before the fight started real-time attacks (Swarm row 54), so the caster
+  # goes next to the fixed foe on its own turn instead.
+  assert "PSTF_CombatMode(1, 'duration tb')" in TB
+  assert "game:GetPartyAI()" in TB
+  assert "PSTF_EvalAs(caster, string.format('JumpToPoint" in TB
+  assert "PSTF_EvalAs(foe, string.format('JumpToPoint" not in TB
+
+
 def test_rt_driver_writes_the_runbook_lines():
   assert "RT %.1f on=%d icon=%s hp=%d stats=[%s]" in RT
   assert "RT 30.0 on=0 icon=none hp=12 stats=[]" == "RT %.1f on=%d icon=%s hp=%d stats=[%s]" % (30.0, 0, "none", 12, "")

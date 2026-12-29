@@ -26,8 +26,9 @@ Tick a box by writing the date and the commit after it.
       (`docs/DURATION_AUDIT_INVESTIGATION.md` §5).
 - [ ] **A2 F1-F4 settled**: Shroud of Shadows' life, Swarm Curse's counter and pictures, the attached-object kinds,
       the engine round for pulses. Their answers go into plan section 1 and into the 4.9 rows they change.
-- [ ] **A3 The user's decisions D1-D6** (plan section 2) written in the plan. If a decision differs from the default,
-      the 4.9 rows it touches are rewritten **before** Part B starts (D1 changes every disable and debuff on a foe).
+- [x] **A3 The user's decisions D1-D6** (plan section 2) written in the plan: **2026-12-29 the user chose the
+      defaults**. D1/D2 are implemented on `audit/duration-audit-review`; D3-D6 and the visual probes remain to be
+      checked. The task is now to fix every row until the defaults hold, not to leave the choices open.
 - [ ] **A4 `tools\duration_follow.ps1`** (plan P1-P4) built on top of `tools\spell_follow.ps1`, with its test, and
       listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes
       (tb and rt ran 2026-12-28 on SPPR101, before the fixes of findings F-09, F-11 and F-12: run all three again. Right:

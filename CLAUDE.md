@@ -343,7 +343,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Test-driver probes (env `PSTF_TEST_TICK=1`: Lua `pstfTestTick()` runs after the round-clock shift on the
   iterations that advance the world â€” with `[smooth] interpolation=1` the extra draw-only iterations are
   skipped, so frame counts in tests stay calibrated to the tick rate):
-  `PSTF_TbcCurrent()` (id, round, party, used, acting, ft), `PSTF_FightId(i)`, `PSTF_EvalAs(id, bcs[, 1])`
+  `PSTF_TbcCurrent()` (id, round, party, used, acting, ft), `PSTF_CombatMode([mode[, who]])` (asks for turn-based/real
+  time on the next tick; the duration tb driver uses it so a player's `turn_based=0` cannot make a run "no fight"),
+  `PSTF_FightId(i)`, `PSTF_EvalAs(id, bcs[, 1])`
   (queue BCS on any creature; 1 = take over), `PSTF_MakeEnemy`, `PSTF_SetHp`, `PSTF_Effects/HasEffect(id, op)`,
   `PSTF_Objects([caster|-3])`, `PSTF_Stats(id)`, `PSTF_HoverAt(x,y)` (asks each candidate's engine `IsOver`: the
   selection circle at the feet, so hover the feet point, not the body; the real cursor uses the engine's own pick,
@@ -396,7 +398,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   One spell's whole duration: `tools\duration_follow.ps1 -Res RES -Caster Grace -Cast 'SpellNoDec(Myself,NNNN)' -Owner self|foe -Turns N [-Level L] [-Stats ...] [-Mode tb|rt|vanilla]`
   writes `build\duration\RES.owner.mode.txt` (drivers `tests\ingame\duration_follow.lua` for tb and `duration_follow_rt.lua` for rt/vanilla; test `tests/tools/test_duration_follow.py`).
   The real-time driver turns the party AI off, moves the Hive foe next to the caster for `-Owner foe`/`-FoeAttacks`/`-CasterAttacks`, and implements those attack flags after the cast (F-14; Swarm Curse, Armor and Enoll Eva verified).
+  The turn-based driver forces turn-based mode (`PSTF_CombatMode(1)`), turns the engine party AI off, teleports the caster next to the fixed foe on its turn for those rows, ends DONE if the owner dies in the cast turn, and uses a 60 + Turns*45 s timeout (F-15/F-16; rows 33/62 and the caster target placement still need a quiet-window rerun).
   All runbook 3.6 rows: `python -I tools/duration_batch.py --mode tb|rt|vanilla [--only 1,2]` (skips the blocked rows; logs `build\duration\run_<row>_<mode>.log`, summary `build\duration\batch_<mode>.tsv`; test `tests/tools/test_duration_batch.py`).
+  Plan defaults D1/D2 (user chose them 2026-12-29): an effect that lands on a creature outside its turn covers N of its own turns (`far_spells` `CGameSprite::AddEffect` notifier -> `EffectCoversFirstTurn`, first turn start skips the 75-tick step; `test_tbc.cpp`). Swarm Curse's hits are at its victim's turn starts and its animation runs on world time (`engine::SwarmHold`/`SwarmPulse`, `PulseSwarmsOn`); `CasterProjectiles`/`LingeringOf` no longer wait for a landed swarm. Verified in game: Curse END own-turn 7, self Blessing END 7, Swarm hits at own turns 1-3 and END 4. D3 for the other lingering clouds, D4-D6 and P1/P3 remain to check.
   Vanilla = `with_ini -AllOff`: with combat off, `PSTF_TEST_TICK=1` still registers the probes the driver needs (`InstallTbc`'s early return; no status icons there). Row 1 verified in all three modes (F-12/F-13): on at 0.7 s, off at 30.7 s, `icon=none` in vanilla.
   A driver that follows one creature's turns calls `PSTF_SharedTurns(0)` and `PSTF_Swarm(0)` first: `PSTF_TbcCurrent` is who has the player's orders, not whose turn it is (F-09).
   Seconds in a test: `PSTF_WorldTicks()` / 15. `pstfTestTick` runs twice per world tick (the `EE tick 33.33 ms = 30 ticks/s` of the log is the loop, not the world clock: F-11).

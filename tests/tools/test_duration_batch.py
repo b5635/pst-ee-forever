@@ -27,6 +27,14 @@ def test_the_blocked_rows_are_named_by_their_note():
   assert not db.skipped(rows[1][4]) and not db.skipped(rows[53][4])
 
 
+def test_a_bom_in_a_driver_output_is_not_printed_as_a_unicode_error():
+  # PowerShell's Set-Content -Encoding utf8 writes a BOM; reading the last line as plain utf-8 left U+FEFF and the
+  # Windows console (cp1252) died on row 62, so rows 63-66 never ran.
+  src = open(os.path.join(ROOT, "tools", "duration_batch.py"), encoding="utf8").read()
+  assert 'read_text(encoding="utf-8-sig")' in src
+  assert 'reconfigure(errors="replace")' in src
+
+
 def test_dry_run_prints_all_rows_and_marks_the_skips():
   p = subprocess.run(["python", "-I", os.path.join(ROOT, "tools", "duration_batch.py"), "--mode", "tb", "--dry-run"],
                      cwd=ROOT, capture_output=True, text=True, timeout=60)

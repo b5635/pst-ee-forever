@@ -322,6 +322,45 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   - Row 1 (`SPPR101`, self) still runs after the party-AI change.
 - **Status:** FIXED and verified in game. FX lines still need P1.
 
+### F-15 HIGH — a turn-based row could run in real-time mode, with the engine party AI on, and the old driver cut long fights and dead owners — FIXED in the tool/driver
+
+- **Seen:** with `turn_based=0` in the player's `pst_forever.ini`, the module installed as `fights in real time` and
+  `PSTF_TbcCurrent` stayed -1: the driver's 600-frame wait ended in `ERROR no fight` (Swarm row 54, and once
+  Deathbolt row 62). The engine's ordinary party AI also attacked a nearby foe in real time before TBC opened a fight,
+  so moving the foe early (F-16) turned a run into real-time attacks with no TBC turn.
+- **Correction:** `tests\ingame\duration_follow.lua` now calls `PSTF_CombatMode(1, 'duration tb')` at frame 1 (saving
+  `turn_based=1`), turns the engine party AI off with `game:ToggleAI()`, and defaults to 60 + Turns*45 seconds
+  (Confusion row 33 has 30+ combatants; 15 s a turn stopped at own-turn 5). It also ends `DONE` when the owner's
+  `STEP cast-turn` has `hp <= 0` (Deathbolt row 62 can kill the foe in the cast turn; it had no own turns to follow).
+  Static guards in `tests/tools/test_duration_follow.py`.
+- **Verification:** self-cast Blessing still ends at own-turn 7; Swarm (F-16) runs turn-based. Rows 33 and 62 still need
+  a quiet-window rerun; the batch stopped before 63-66 (F-17).
+
+### F-16 HIGH — the turn-based fixed foe was not always the one `NearestEnemyOf` picked — IN PROGRESS (Swarm verified, Curse setup retest due)
+
+- **Seen:** the save's fixed Hive thug (0x180018) stands 536 px from the caster and other hostiles can be nearer;
+  Deathbolt killed a different creature once (the owner stayed at 1000 HP). Moving the thug next to the caster at
+  frame 10, before it was made hostile, made the engine fight in real time before TBC started (F-15).
+- **Correction:** on the caster's turn the driver now issues `JumpToPoint` on the **caster** to 60 px from the fixed
+  foe for `-Owner foe`, `-FoeAttacks` and `-CasterAttacks`, then casts (if the teleport ends the turn, it casts on the
+  next caster turn). Logs `duration setup:` lines give both positions. The real-time driver still moves the thug
+  (there is no turn-based fight to pre-empt).
+- **Verification so far:** Swarm row 54 with the caster teleport: `STEP cast-turn on=1 icon=r3`, hits at every own
+  turn start (HP 1000 -> 990 -> 981 -> 972), `END own-turn 4`. The Curse row 3 run immediately after did not land; the
+  game log at that time belonged to another workspace's in-game test in the same game folder (`D:\pst-encounters`),
+  so its log/Wnd state is not a clean A/B. Retest when the game is free.
+- **Status:** not yet proven for all rows; the target position must be checked in a quiet window.
+
+### F-17 HIGH — the batch runner stopped at row 62 and rows 63-66 never ran — FIXED in code (rerun due)
+
+- **Seen:** PowerShell's `Set-Content -Encoding utf8` wrote a UTF-8 BOM into the row-62 output file; the batch
+  printed its last line with `print`, and the Windows cp1252 console raised `UnicodeEncodeError` on U+FEFF. Rows
+  63-66 were never started. The same batch also exposed row 33's timeout and row 62's dead-owner handling (F-15).
+- **Correction:** `tools\duration_batch.py` reads outputs with `utf-8-sig`, strips a BOM from the last line and sets
+  `sys.stdout.reconfigure(errors='replace')`. Test `test_a_bom_in_a_driver_output_is_not_printed_as_a_unicode_error`.
+  The 63 non-blocked rows must be rerun after the D1/D2 changes and in a window where no other workspace is running
+  tests in the shared game folder.
+
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
@@ -342,9 +381,32 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   `tests/tools/test_duration_follow.py` now covers the tool's parsing/naming and both drivers (8 checks).
 - E. Operational reliability: end-to-end runs of one row (SPPR101/Blessing) were done for tb and rt on this PC before the
   checkpoint 6 fixes. After them one run of row 1 in each of the three modes is due before Part B starts (gate A4).
+  Row 1 now passes tb/rt/vanilla (F-13). The tb driver now forces turn-based mode and turns the engine party AI off
+  (F-15); the caster teleport for foe-targeted rows is F-16.
+- F. **Plan defaults chosen by the user (2026-12-29): implement D1-D6.** D1 is implemented in `combat.cpp` with
+  `far_spells`' `CGameSprite::AddEffect` notifier: an effect of type 4096 (not presentation, time left, owner in the
+  fight and not acting) is marked; its first owner turn start in `StepEffectClock` skips the 75-tick step. Pure
+  decision and 75-tick step tests are `test_tbc.cpp` (`EffectCoversFirstTurn`, `SwarmLandTicks`, `SwarmPulseNext`).
+  Verified in game: Curse on a foe now goes `icon=r6..r1` on own turns 1-6 and `END own-turn 7` (the old behaviour was
+  `END own-turn 6`); self-cast Blessing still ends own-turn 7. D2/D3 for Swarm Curse are implemented with
+  `engine::SwarmHold`/`SwarmPulse` and `PulseSwarmsOn`: the projectile's AIUpdate runs on world time (D3), its 75-tick
+  counter is held, one pulse is run synchronously at the victim's turn start, and the caster's `CasterProjectiles`/
+  `LingeringOf` no longer count a landed swarm. Verified: Swarm row 54 hits at own turns 1,2,3 (HP 1000, 990, 981,
+  972), `END own-turn 4`, no hit in the cast turn. Still due: the other `CProjectileArea` clouds' D3 (and their
+  D2/victim-turn pulses if they fail), D4-D6, P1/P3 (visual/frame check), and a quiet-window rerun of the whole
+  runbook. The plan's 4.9 Swarm icon column (its own op 60 effect) needs its D1 counts read again: under D1 a
+  3-round cannot-cast effect is `r3, r2, r1` on turns 1-3 and gone on turn 4.
 
 ## 4. Progress log (newest first)
 
+- 2026-12-29 (checkpoint 9): the user chose the plan defaults D1-D6. Implemented D1 (effect landing outside the
+  owner's turn covers one more turn) and D2/D3 for Swarm Curse (hits at the victim's turn starts, world-time
+  animation, caster does not wait for it); F-15/F-16/F-17 describe the tool/driver fixes that came with the first
+  all-row TB run (turn-based mode forcing, engine party AI off, a 45 s/turn timeout, a dead owner ending the run,
+  and the batch BOM crash). Verified: Curse `END own-turn 7`; self Blessing `END own-turn 7`; Swarm hits at own
+  turns 1-3 and `END own-turn 4`. The first run after moving the caster teleport into the driver left Curse
+  unlanded while another workspace ran tests in the same game folder; retest in a quiet window. D4-D6, visual
+  probes P1/P3 and the other lingering clouds are still due.
 - 2026-12-28 (checkpoint 8): merged `fix/hit-chance-swarm-shroud` (gate A6: yes, merged as commit 13dcfe1;
   Swarm Curse leaves on world time, Shroud of Shadows runs on caster rounds, hit chance after a weapon switch).
   Ran Swarm Curse in all three modes after the merge and fixed F-14 in the real-time driver:
