@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- Duration audit driver, real time (docs/DURATION_AUDIT_RUNBOOK.md section 2): casts one spell with no fight
--- (PSTF_TBC_NOFIGHT=1) and notes an RT line for the owner once a second and at every change, until the effect is
--- gone; tools\duration_follow.ps1 -Mode rt|vanilla writes them to build\duration\<RES>.<owner>.<mode>.txt.
+-- Duration audit driver, real time (docs/DURATION_AUDIT_RUNBOOK.md section 2): casts one spell without turn-based
+-- combat (PSTF_TBC_NOFIGHT=1) and notes an RT line for the owner once a second and at every change, until the effect
+-- is gone; tools\duration_follow.ps1 -Mode rt|vanilla writes them to build\duration\<RES>.<owner>.<mode>.txt.
 -- -Mode vanilla runs this same driver through tools\with_ini.ps1 -AllOff (every switch off = the engine's own
 -- clock, the probes still work): the two files are the numerical A/B of runbook 3.3.
 -- Prefix (the tool writes it): pstfDuration = {res, caster, cast, owner, rtSeconds, level, stats, saves, ...}
---   (the same table as the turn-based driver; turns, foeAttacks, casterAttacks and during are not used here).
+--   (the same table as the turn-based driver; turns and during are not used here; foeAttacks and casterAttacks
+--   make the foe hostile and issue the attack after the cast).
 -- Lines: RT <seconds> on=<0|1> icon=<rN|none> hp=<n> stats=[<v,..>]   (PSTF_Note 'duration: ...')
 --        DONE, or TEST FAIL: duration: <why> (the tool writes ERROR <why>).
 -- on = a parent effect of <res> counting down (PSTF_Status raw list), an icon for <res>, or an attached object
@@ -24,7 +25,7 @@ local WORLD_TICKS = 15
 local frames, issued = 0, false
 local castAt, hp0 = 0, -1
 local caster, owner, foe = nil, nil, 0x180018
-local lastLine, lastEmit, landed, goneAt, hurt = '', -999, false, nil, false
+local lastLine, lastEmit, landed, goneAt, hurt, casterAttacked = '', -999, false, nil, false, false
 
 local function note(m) PSTF_Note('duration: ' .. m) end
 local function fail(m) PSTF_Note('TEST FAIL: duration: ' .. m) pstfTestTick = nil end
@@ -74,6 +75,9 @@ end
 
 function pstfTestTick()
   frames = frames + 1
+  -- The real-time game's party AI would auto-attack the foe we turn hostile and may override the queued cast
+  -- (the S190 real-time tests turn it off for the same reason). The game closes at the end, so no restore is needed.
+  if frames == 1 and game and game:GetPartyAI() then game:ToggleAI() end
   if frames == 3 then
     local s = slotOf(F.caster or 'Grace')
     if s < 0 then return fail('no ' .. tostring(F.caster) .. ' in the party (use save 000000990)') end
@@ -84,7 +88,11 @@ function pstfTestTick()
       else C:Eval('ChangeStat(Myself,LEVEL,' .. F.level .. ',SET)', s) end
     end
   end
-  if frames == 30 and F.owner == 'foe' then PSTF_MakeEnemy(foe) rig(foe) end
+  if frames == 10 and (F.owner == 'foe' or F.foeAttacks or F.casterAttacks) then
+    local cx, cy = PSTF_SpritePos(caster, 1)
+    PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', cx + 60, cy), 1)
+  end
+  if frames == 30 and (F.owner == 'foe' or F.foeAttacks or F.casterAttacks) then PSTF_MakeEnemy(foe) rig(foe) end
   if frames == 31 and F.kill then
     PSTF_EvalAs(PSTF_PartyId(slotOf(F.kill)), 'Kill(Myself)', 1)
   end
@@ -100,6 +108,9 @@ function pstfTestTick()
     PSTF_EvalAs(caster, F.cast, 1)
     return
   end
+  if frames == 35 and F.foeAttacks and F.foeAttacks ~= '' then
+    PSTF_EvalAs(foe, 'Attack(' .. F.foeAttacks .. ')', 1)
+  end
   if not issued or not owner then return end
   local now = PSTF_WorldTicks()
   if now <= castAt then return end
@@ -107,6 +118,10 @@ function pstfTestTick()
   if on == 1 then
     landed = true
     goneAt = nil
+  end
+  if on == 1 and F.casterAttacks and not casterAttacked then
+    casterAttacked = true
+    PSTF_EvalAs(caster, 'Attack(NearestEnemyOf(Myself))', 1)
   end
   hurt = hurt or h ~= hp0
   if not landed then

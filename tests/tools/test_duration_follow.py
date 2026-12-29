@@ -92,6 +92,20 @@ def test_rt_driver_honours_the_set_up_parameters():
   # rows 37, 63 (-FoeHp) and 65 (-OwnerHp) cannot land without them in real time either
   for key in ("F.foeHp", "F.ownerHp", "F.pre", "F.kill"):
     assert key in RT, key
+  # The attack-dependent rows (42, 45-47, 49, 51 with -FoeAttacks; 22 with -CasterAttacks) need the real-time
+  # driver to make the foe hostile and issue the attack after the cast, as the turn-based driver does.
+  for key in ("F.foeAttacks", "F.casterAttacks"):
+    assert key in RT, key
+  assert "PSTF_EvalAs(foe, 'Attack(' .. F.foeAttacks .. ')', 1)" in RT
+  assert "PSTF_EvalAs(caster, 'Attack(NearestEnemyOf(Myself))', 1)" in RT
+
+
+def test_rt_driver_makes_the_target_reachable_and_stops_party_ai():
+  # Real time has no fight to reveal the save's foe (it is 536 px from the caster in 000000990): the cast at
+  # NearestEnemyOf failed until the foe was moved next to the caster. The party's real-time AI also overrode the
+  # queued cast. Both belong to the setup, not to the spell.
+  assert "game:ToggleAI()" in RT and "game:GetPartyAI()" in RT
+  assert "JumpToPoint" in RT and "F.owner == 'foe' or F.foeAttacks or F.casterAttacks" in RT
 
 
 def test_every_probe_of_the_rt_driver_exists_with_combat_off():

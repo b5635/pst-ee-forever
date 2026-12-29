@@ -32,13 +32,17 @@ Tick a box by writing the date and the commit after it.
       listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes
       (tb and rt ran 2026-12-28 on SPPR101, before the fixes of findings F-09, F-11 and F-12: run all three again. Right:
       tb has `STEP cast-turn on=1 icon=r6` and `END own-turn 7`; rt and vanilla go on at about 0.7 s and off at about 30.7 s).
+      **2026-12-28:** row 1 now passes after F-09/F-11/F-12/F-13 in all three modes: tb has `STEP cast-turn on=1 icon=r6`
+      and `END own-turn 7`; rt and vanilla go on at 0.7 s and off at 30.7 s, vanilla with `icon=none`. Still unticked
+      for the FX lines: P1 (`PSTF_FxLog`) is not built, so the visual columns remain NO DATA.
 - [x] **A5 The commands of 3.6 checked**: the innate numbers confirmed — 2026-12-28, commit 910f068:
       the engine's own `CGameAIBase::DecodeSpell` (lin 185E80 / win 140165180) maps a `SpellNoDec` number to
       a resource (1000-1999 `SPPR%03d`, 2000-2999 `SPWI%03d`, 3000-3999 `SPIN%03d`, 4000-4999 `SPCL%03d`),
       so SPIN101 3101, SPIN104 3104, SPIN106 3106, SPIN107 3107 are right; every player-spell number in 3.6
       also matches `tests/unit/spell_table.h`. (`tools/spell_vet.py` cannot confirm numbers — it never reads
       them; do not use it for this.) The BLOCKED set-ups are left BLOCKED (rows 26 and 31).
-- [ ] **A6 The branch `fix/hit-chance-swarm-shroud`**: merged, or the user said to test main without it. Write which.
+- [x] **A6 The branch `fix/hit-chance-swarm-shroud`**: **merged** into the audit branch 2026-12-28 (merge commit
+      13dcfe1; hit chance after a weapon switch, Swarm Curse leaves on world time, Shroud of Shadows on caster rounds).
 
 ## 2. What `tools\duration_follow.ps1` writes (Part A builds it to this, Part B reads it)
 

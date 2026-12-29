@@ -298,6 +298,30 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   F-12 in game: row 1 under `-Mode vanilla` completes with `DONE`.
 - **Status:** FIXED and verified in game.
 
+### F-14 HIGH — the real-time driver could not test foe-targeted or attack-dependent rows — FIXED (Swarm, Armor, Enoll Eva verified in game)
+
+- **Seen:** `SPWI212` with `-Owner foe -Mode rt` reported `ERROR the spell never landed ...` while the same
+  spell worked in turn-based. The driver's target was 536 px from the caster and out of sight without a fight:
+  `SpellNoDec(NearestEnemyOf(Myself),2212)` was queued but did not execute. Separately, `-FoeAttacks` and
+  `-CasterAttacks` were ignored in the real-time driver (its header said so), so Armor, Black-Barbed Shield, Pain
+  Mirror, Cloak, Balance, Guardian Mantle and Enoll Eva could not be tested there: the real-time half of their
+  audit would have been NO DATA. The party's ordinary real-time AI could also override the queued cast (S190's
+  real-time tests turn it off for the same reason).
+- **Correction:** `tests\ingame\duration_follow_rt.lua` now turns the party AI off when it is on; for rows with
+  `-Owner foe`, `-FoeAttacks` or `-CasterAttacks` it moves the Hive thug next to the caster before the cast (the
+  target becomes visible and the attack rows have a target in reach); and it orders the foe's
+  `Attack(<FoeAttacks>)` after the cast and the caster's `Attack(NearestEnemyOf(Myself))` once the effect has
+  landed. Static checks in `tests/tools/test_duration_follow.py` (`test_rt_driver_honours_the_set_up_parameters`,
+  `test_rt_driver_makes_the_target_reachable_and_stops_party_ai`).
+- **Verification (in game):**
+  - Swarm Curse rt: effect on at 1.7 s, hits at 6.6, 11.6 and 16.6 s, gone at 16.7 s; the same spell under
+    `-Mode vanilla` shows the same curve. (Before the fix it never landed at all.)
+  - Armor rt (`-FoeAttacks Player1 -FoePre ...`): on at 0.5 s, the foe attacks from 3 s, the effect breaks on a
+    hit at 30.2 s.
+  - Enoll Eva rt (`-CasterAttacks`, stats 8): on at the cast, APR 8 while it lasts, gone at 121.7 s, then 7.
+  - Row 1 (`SPPR101`, self) still runs after the party-AI change.
+- **Status:** FIXED and verified in game. FX lines still need P1.
+
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
@@ -321,6 +345,16 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 8): merged `fix/hit-chance-swarm-shroud` (gate A6: yes, merged as commit 13dcfe1;
+  Swarm Curse leaves on world time, Shroud of Shadows runs on caster rounds, hit chance after a weapon switch).
+  Ran Swarm Curse in all three modes after the merge and fixed F-14 in the real-time driver:
+  - Self/friendly target `SPPR101` still passes tb, rt and vanilla after F-13.
+  - Swarm Curse tb: effect, icon and end (`r3, r2, r1, END own-turn 3`) are right, but the hits still come in
+    the caster's turns (D2); its real-time hits now show correctly at 6.6, 11.6 and 16.6 s after the 1.7 s landing.
+  - Armor rt with the foe attacking breaks at 30.2 s; Enoll Eva rt (caster attacks) ends at 121.7 s and the APR stat
+    goes 8 -> 7.
+  - `-FoeAttacks` / `-CasterAttacks` are now implemented in the real-time driver; before this, rows 22, 42, 45-47,
+    49 and 51 would not have tested the attacks in real time.
 - 2026-12-28 (checkpoint 7): discovered and fixed F-13 while confirming gate A4 on row 1:
   `-Mode tb` now matches its 4.9 table (cast-turn on=1 icon=r6, own turns r5..r1, END own-turn 7);
   `-Mode rt` and `-Mode vanilla` both go on at 0.7 s and off at 30.7 s, vanilla with `icon=none`.
