@@ -135,7 +135,7 @@ void Particles::Land(Particle& q) {
     q.size *= rng.Range(1.3f, 2.4f);
     if (q.stretch <= 1.0f && q.size < 1.2f) q.size *= 1.5f;  // a small drop falling straight splashes wide (its crown)
     q.r *= 0.8f;
-    q.a = q.size < 1.0f ? rng.Range(0.6f, 0.95f) : rng.Range(0.82f, 0.95f);  // dense, like ink; some small ones thin
+    q.a = rng.Range(0.6f, 0.85f);
   } else if (!q.landed) {  // chips bounce once
     q.landed = true;
     q.z = 0.0f;
@@ -245,9 +245,8 @@ void Particles::Drip(float x, float y, float height, int32_t owner) {
   q.life = 4.0f;  // until it lands
   q.seed = rng.Next();
   q.size = rng.Range(0.35f, 0.65f);
-  q.r = rng.Range(0.13f, 0.19f);
-  q.g = 0.004f;
-  q.b = 0.012f;
+  q.r = rng.Range(0.38f, 0.52f);
+  q.g = q.b = 0.02f;
   q.a = 0.95f;
   p.push_back(q);
 }
@@ -308,12 +307,12 @@ void Particles::Hit(const HitEvent& e) {
   };
 
   if (Bleeds(mat)) {
-    // Almost black red, like the splash on a dark-fantasy cover, never cartoon red: a directional spray of
+    // The red it had from the start (a darker one, almost black, was tried and taken back): a directional spray of
     // drops, jets, a burst of fine specks, a few drips straight down and a quick dark mist.
     auto blood_colour = [&](Particle& q) {
-      q.r = rng.Range(0.12f, 0.2f);
-      q.g = rng.Range(0.0f, 0.01f);
-      q.b = rng.Range(0.005f, 0.015f);
+      q.r = rng.Range(0.42f, 0.6f);
+      q.g = rng.Range(0.0f, 0.04f);
+      q.b = rng.Range(0.01f, 0.04f);
       q.a = 0.95f;
     };
     const int total = BloodDrops(e.severity, crit);
@@ -362,10 +361,9 @@ void Particles::Hit(const HitEvent& e) {
       Particle q = spawn(Kind::Dust, 1.2f, 10.0f, 35.0f, -5.0f, 10.0f);
       q.life = rng.Range(0.25f, 0.45f) * (crit ? 1.6f : 1.0f);
       q.size = rng.Range(2.5f, 4.0f) + sev * 0.4f;
-      q.r = 0.15f;
-      q.g = 0.005f;
-      q.b = 0.012f;
-      q.a = 0.3f;
+      q.r = 0.5f;
+      q.g = q.b = 0.03f;
+      q.a = 0.4f;
       p.push_back(q);
     }
   }
