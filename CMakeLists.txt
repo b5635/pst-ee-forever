@@ -82,8 +82,10 @@ set(PSTF_GAME_SRC
   src/core/fault_inject.cpp
   src/engine/sound.cpp
   src/engine/sound_play.cpp
+  src/engine/voice_speed.cpp
   src/engine/dialog_state.cpp
   src/modules/voice/examine_voice.cpp
+  src/modules/voice/voice_speed.cpp
   src/modules/sound/sound_module.cpp
   src/modules/sound/cast_chants.cpp
   src/modules/sound/container_sounds.cpp
@@ -181,7 +183,7 @@ set(PSTF_TEST_SRC
   tests/unit/test_text_voice.cpp tests/unit/test_bio_picture.cpp tests/unit/test_wait_menu.cpp tests/unit/test_conditions.cpp tests/unit/test_ghoul_touch.cpp tests/unit/test_narration.cpp tests/unit/test_perf.cpp tests/unit/test_bg_loads.cpp
   tests/unit/test_cast_chant.cpp tests/unit/test_lua_locate.cpp tests/unit/test_lua_syntax.cpp tests/unit/test_save_search.cpp
   tests/unit/test_text.cpp tests/unit/test_occlusion.cpp tests/unit/test_mp.cpp tests/unit/test_turn_sync.cpp tests/unit/test_roll_sync.cpp tests/unit/test_chargen.cpp tests/unit/test_gl_caps.cpp tests/unit/test_atmosphere.cpp tests/unit/test_sha256.cpp
-  tests/unit/test_party_ai.cpp tests/unit/test_plain_files.cpp tests/unit/test_ui_sounds.cpp tests/unit/test_duck.cpp)
+  tests/unit/test_party_ai.cpp tests/unit/test_plain_files.cpp tests/unit/test_ui_sounds.cpp tests/unit/test_duck.cpp tests/unit/test_voice_speed.cpp)
 
 # Linux (g++/clang): the pure logic, the unit tests and the library for the native Linux game; for cloud sessions and the CI job (docs/TEST_GAPS.md
 # row 5): cmake -S . -B build-linux && cmake --build build-linux -j && build-linux/pstf_tests (from the repo root).
@@ -257,9 +259,11 @@ if(NOT MSVC)
   # The same code against a fake game: its image is a block of memory with the manifest's bytes in it (fake_game.h).
   add_executable(pstf_linux_tests tests/unit/test_main_plain.cpp tests/linux/fake_game.cpp tests/linux/test_platform.cpp
     tests/linux/test_patch.cpp tests/linux/test_crashlog.cpp tests/linux/test_files.cpp tests/linux/test_game.cpp
-    tests/linux/test_unpack_7z.cpp)
+    tests/linux/test_unpack_7z.cpp tests/linux/test_voice_speed.cpp)
+  # OpenAL as a library of its own: the game's calls to it go through import slots, which [voice] speed looks up.
+  add_library(pstf_fake_openal SHARED tests/linux/fake_openal.cpp)
   target_include_directories(pstf_linux_tests PRIVATE tests/unit tests)
-  target_link_libraries(pstf_linux_tests PRIVATE pstf_linux pstf_logic pstf_lua pstf_7z ${CMAKE_DL_LIBS} m)
+  target_link_libraries(pstf_linux_tests PRIVATE pstf_linux pstf_logic pstf_lua pstf_7z pstf_fake_openal ${CMAKE_DL_LIBS} m)
   target_compile_definitions(pstf_linux_tests PRIVATE PSTF_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   return()
 endif()

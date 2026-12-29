@@ -28,7 +28,7 @@ uint32_t PlayTimeMs(StrRes* r);        // CSound::GetPlayTime
 bool PlayNarration(StrRes* r);
 
 // Plays NAME.WAV (override / BIFF) the same way, no TLK entry needed. Returns its length in ms, 0 when it did not
-// play. Built as CLUAConsole::PlaySound does (lin 27DB00, win 140226530): CSound(), SetResRef, SetFireForget, Play.
+// play ([voice] speed counts: the time it really takes). Built as CLUAConsole::PlaySound does (lin 27DB00, win 140226530): CSound(), SetResRef, SetFireForget, Play.
 bool PlayFileAvailable();
 uint32_t PlayNarrationFile(const char* resref);
 uint32_t PlaySoundFile(const char* resref, int channel);  // the same on any SNDCHANN.2DA channel, no area

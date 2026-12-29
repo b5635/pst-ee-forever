@@ -28,6 +28,11 @@ bool InstallDialogHooks(DialogShownFn shown);
 
 // True while the world screen has a dialogue node up.
 bool DialogActive();
+// Puts the Display hook in without a callback, for DialogSpeaks.
+bool WatchDialogDisplay();
+// DialogActive, or the engine is writing a node right now: Display plays the node's voice, for the first node (and on the other
+// PCs of a multiplayer game) maybe before the world screen counts as in a dialogue. Needs one of the two installers above.
+bool DialogSpeaks();
 // Id of the creature speaking the node on screen (CGameDialogSprite +0x4C: an interjection switches it
 // to the companion whose DLG the dialogue jumped into); -1 without a dialogue.
 int32_t DialogSpeaker();

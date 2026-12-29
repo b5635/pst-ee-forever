@@ -1034,6 +1034,15 @@ Funciona sem outros jogadores também, mas faz parte do teste multijogador, que 
 @opt.voice.examine.blurb = ~Clique num ponto de informação no mundo e o texto dele é lido em voz alta.~
 @opt.voice.cut.title = ~Cortar falas antigas~
 @opt.voice.cut.blurb = ~Uma fala nova ou um diálogo novo para a que ainda está tocando, para as vozes não falarem umas por cima das outras.~
+@opt.voice.speed.title = ~Vozes mais rápidas~
+@opt.voice.speed.blurb = ~Acelera as falas sem deixar as vozes agudas. Diálogos, exames, biografias e tudo o mais que é lido em voz alta contam.~
+@opt.voice.speed.details = ~# Velocidade
+Em 100% as falas tocam como foram gravadas. Em 150% uma fala de seis segundos leva quatro.
+
+- Vale a partir da próxima fala. A que está tocando mantém a velocidade.
+- Missões, diário, bestiário, itens, magias e o painel de leitura também aceleram.
+- Gritos de batalha, as respostas curtas dos companheiros ao serem selecionados, vídeos, música e outros sons mantêm a velocidade.~
+@opt.voice.speed.tune.voice.speed = ~Velocidade~
 @opt.voice.quests.title = ~Ler as missões em voz alta~
 @opt.voice.quests.blurb = ~O Sem-Nome lê a entrada de missão que você escolher.~
 @opt.voice.journal.title = ~Ler o diário em voz alta~
@@ -1453,6 +1462,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 // ---- ini
 @ini.voice.examine = ~Toca o som do TLK do texto de um ponto de informação ("examinar", cursor ?) quando ele é clicado.~
 @ini.voice.cut = ~Uma nova fala de exame ou a abertura de um diálogo para a fala de exame que ainda toca; fechar um diálogo para a voz dele (o original deixa a última fala continuar).~
+@ini.voice.speed = ~A velocidade com que as vozes falam, em porcentagem (100 a 200). 150 = uma fala leva dois terços do seu tempo. Diálogos, exames e todas as leituras (missões, diário, bestiário, itens, magias, biografias, o painel de leitura) contam; as vozes mantêm o tom. 100 = original (como gravado).~
 @ini.voice.quests = ~Narração dos textos das telas de menu. Precisa dos arquivos de voz do PST Revoiced (VT*.WAV na pasta override do jogo); sem eles isto não faz nada. Missões: o Sem-Nome lê a entrada que você escolhe (ou a mostrada quando você volta à aba).~
 @ini.voice.journal = ~Diário: um alto-falante ao lado de cada entrada; clique nele ou no texto e o Sem-Nome o lê, clique de novo para parar.~
 @ini.voice.bestiary = ~Bestiário: o narrador lê a criatura ou o companheiro que você escolhe.~

@@ -627,6 +627,17 @@ const std::vector<Feature>& RawFeatures() {
       {"voice.cut", "audio", "Cut old lines off",
        "A new line or a new dialogue stops the one still playing, so voices don't talk over each other.",
        Preview::None, "", Need::None, "", Rec::Default, {}},
+      {"voice.speed", "audio", "Faster voices",
+       "Speeds up spoken lines without making them sound high-pitched. Dialogue, examine lines, biographies and everything "
+       "else that's read aloud all count.",
+       Preview::None, "", Need::None, "", Rec::Optional, {{"voice.speed", "Speed", 100, 200, 5, "%"}}, {},
+       "# Speed\n"
+       "100% is how the lines were recorded. At 150% a line of six seconds takes four.\n"
+       "\n"
+       "- It counts from the next line on. The line that's playing keeps its speed.\n"
+       "- Quests, the journal, the bestiary, items, spells and the read-aloud panel speed up too.\n"
+       "- Battle cries, your companions' short answers when you select them, videos, music and other sounds keep their "
+       "speed."},
       {"voice.quests", "audio", "Read quests aloud", "The Nameless One reads the quest entry you pick.", Preview::None,
        "", Need::Voice, "", Rec::Default, {}},
       {"voice.journal", "audio", "Read the journal aloud",

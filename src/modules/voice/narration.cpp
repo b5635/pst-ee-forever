@@ -70,10 +70,11 @@ void Carry(const NarrCommand& c, uint64_t now, const char* stop_why = nullptr) {
     const std::string name = TextVoiceName(c.text);
     const uint32_t ms = engine::PlaySoundFileHandle(name.c_str(), sym::kChannelNarration, &g.h);
     bool seek = true;
-    if (ms && c.offset_ms) seek = engine::SeekSound(g.h, c.offset_ms);
+    const uint32_t from = SameSpot(c.offset_ms, g.q.LengthMs(), ms);  // [voice] speed may have been moved while it was held
+    if (ms && from) seek = engine::SeekSound(g.h, from);
     const int at = engine::SoundOffsetMs(g.h);
     Log("voice: narration %s strref %d (%s, %u ms) %s at %u ms (source %u, offset now %d ms%s)", KindName(g.q.Current().kind),
-        c.text, name.c_str(), ms, ms ? (c.offset_ms ? "goes on" : "starts") : "NOT played", c.offset_ms, g.h.source, at,
+        c.text, name.c_str(), ms, ms ? (from ? "goes on" : "starts") : "NOT played", from, g.h.source, at,
         seek ? "" : ", seek failed: from the start");
     g.q.Started(ms, now);
   }

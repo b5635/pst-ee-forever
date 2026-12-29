@@ -44,6 +44,9 @@ uint8_t* AllocCode(size_t n);
 // carry their own expected bytes (engine/party_sites.h), checked by the caller first.
 bool WriteBytesAt(uint32_t rva, const uint8_t* bytes, size_t n);
 
+// Puts a function's address where the game keeps the one of a function it imports (plat::Import).
+bool WriteImport(uint64_t slot, const void* function);
+
 // Writes `n` bytes at the symbol's address after checking its manifest bytes (n <= s.len).
 bool PatchCode(const sym::Symbol& s, const uint8_t* bytes, size_t n);
 // The symbol's first n bytes as the engine has them, over a PatchCode of ours (a setting switched off while the game runs).

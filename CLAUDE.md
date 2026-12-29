@@ -1182,6 +1182,18 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   multiplies its own volume by `sound::AmbientDuck()`. Probe `PSTF_Duck([percent])` -> percent, level, voices, background sounds lowered, music
   sources lowered, background channels, times lowered, first music source's gain now, its engine gain. Log `sound: duck: ..`. Unit `test_duck.cpp`;
   in game `tests\ingame\sound_duck.lua` (run line in its header; `PSTF_Duck(0)` = the toggle check).
+- Faster voices (`[voice] speed`, percent, 100 = as recorded = default, up to 200, live from the next line on; pure `src/modules/voice/voice_speed_logic.h`,
+  adapter `engine/voice_speed.*`, setting `voice_speed.cpp`): the samples of a voice line are made shorter by WSOLA (pieces overlapped where they look
+  alike), so the pitch stays; AL_PITCH would raise 150 % by 7 semitones. Which lines: `SpeedsUp` = the ones that lower the music (NARRATIO, and channel 7
+  in a dialogue). How: our detour in Torment's import slot of `alBufferData` (`plat::FindOpenAlImport`; Linux: the program's relocation) keeps a copy of the
+  thread's last upload; in the AddSound hook, where the channel is known (`CVoice::GetChannel` on a made-up voice that holds the CSound), the buffer is taken off
+  its source, filled with the shorter samples and put back: same source and buffer numbers, so cuts, ducking, `SoundOwned` and the mixer notice nothing.
+  `engine::DialogSpeaks` = a dialogue is up or the engine is inside `Display` (it plays the node's voice there). Whatever is timed by a line's length uses the
+  played one: `PlaySoundFileAt` returns it, `SpedUpMs` for the examine replay guard, `SameSpot` when the speed moved while a reading was held. About 0.4 ms of
+  work per second of speech. No hook goes in at 100. Probe `PSTF_VoiceSpeed([percent])` -> percent, hooks in, lines made shorter, lines whose samples were not seen
+  (must stay 0), refused by OpenAL, last line's ms as recorded, as played, ms of work. Log `voice: speed: RES on channel N: A ms spoken in B ms`. Unit
+  `test_voice_speed.cpp`, fake game + stand-in OpenAL `tests/linux/test_voice_speed.cpp`; in game `tests\ingame\voice_speed.lua` (run line in its header;
+  `PSTF_VoiceSpeed(100)` = the toggle check). Not yet run in game (written 2026-12-29 in a cloud session).
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies

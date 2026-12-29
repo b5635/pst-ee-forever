@@ -4,6 +4,13 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Faster voices.** A slider on the Voice page of both options windows makes spoken lines quicker, up to twice as fast, without making the
+  voices sound high-pitched. Dialogue, examine lines, biographies, quests, the journal, the bestiary, items, spells and the read-aloud panel all
+  count. Battle cries, companions' short answers, videos and music keep their speed. `[voice] speed` in percent, 100 by default (as recorded).
+
 ## v0.6.3 - 2026-12-27
 
 ### Added

@@ -1034,6 +1034,15 @@ Cela marche aussi sans autres joueurs, mais fait partie du test multijoueur, qui
 @opt.voice.examine.blurb = ~Cliquez sur un point d'information dans le monde et son texte est lu à voix haute.~
 @opt.voice.cut.title = ~Couper les anciennes répliques~
 @opt.voice.cut.blurb = ~Une nouvelle réplique ou un nouveau dialogue arrête celle encore en cours, pour que les voix ne parlent pas les unes sur les autres.~
+@opt.voice.speed.title = ~Voix plus rapides~
+@opt.voice.speed.blurb = ~Accélère les répliques parlées sans rendre les voix aiguës. Les dialogues, les examens, les biographies et tout ce qui est lu à voix haute comptent.~
+@opt.voice.speed.details = ~# Vitesse
+À 100%, les répliques sont telles qu'enregistrées. À 150%, une réplique de six secondes en dure quatre.
+
+- Cela compte dès la réplique suivante. Celle qui joue garde sa vitesse.
+- Les quêtes, le journal, le bestiaire, les objets, les sorts et le panneau de lecture accélèrent aussi.
+- Les cris de guerre, les réponses courtes de vos compagnons quand vous les sélectionnez, les vidéos, la musique et les autres sons gardent leur vitesse.~
+@opt.voice.speed.tune.voice.speed = ~Vitesse~
 @opt.voice.quests.title = ~Lire les quêtes à voix haute~
 @opt.voice.quests.blurb = ~Le Sans-Nom lit l'entrée de quête que vous choisissez.~
 @opt.voice.journal.title = ~Lire le journal à voix haute~
@@ -1453,6 +1462,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 // ---- ini
 @ini.voice.examine = ~Joue le son TLK du texte d'un point d'information (« examiner », curseur ?) quand on clique dessus.~
 @ini.voice.cut = ~Une nouvelle réplique d'examen ou l'ouverture d'un dialogue arrête la réplique d'examen en cours ; fermer un dialogue arrête sa voix (l'original laisse la dernière réplique continuer).~
+@ini.voice.speed = ~La vitesse à laquelle les voix parlent, en pourcentage (100 à 200). 150 = une réplique prend les deux tiers de son temps. Les dialogues, les examens et toutes les lectures (quêtes, journal, bestiaire, objets, sorts, biographies, panneau de lecture) comptent ; les voix gardent leur hauteur. 100 = original (tel qu'enregistré).~
 @ini.voice.quests = ~Voix des textes des écrans de menu. Nécessite les fichiers de voix de PST Revoiced (VT*.WAV dans le dossier override du jeu) ; sans eux, ces options ne font rien. Quêtes : le Sans-Nom lit l'entrée que vous choisissez (ou celle affichée quand vous revenez à l'onglet).~
 @ini.voice.journal = ~Journal : un haut-parleur à côté de chaque entrée ; cliquez dessus ou sur le texte et le Sans-Nom la lit, cliquez de nouveau pour arrêter.~
 @ini.voice.bestiary = ~Bestiaire : le narrateur lit la créature ou le compagnon que vous choisissez.~

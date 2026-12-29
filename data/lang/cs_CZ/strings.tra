@@ -1034,6 +1034,15 @@ Funguje i bez dalších hráčů, ale patří k testu hry více hráčů, takže
 @opt.voice.examine.blurb = ~Klikněte ve světě na informační bod a jeho text se přečte nahlas.~
 @opt.voice.cut.title = ~Ukončit staré repliky~
 @opt.voice.cut.blurb = ~Nová replika nebo nový rozhovor zastaví tu, která ještě hraje, aby se hlasy nepřekrývaly.~
+@opt.voice.speed.title = ~Rychlejší hlasy~
+@opt.voice.speed.blurb = ~Zrychlí namluvené repliky, aniž by hlasy zněly vysoko. Počítají se dialogy, prozkoumávání, životopisy a všechno ostatní, co se předčítá.~
+@opt.voice.speed.details = ~# Rychlost
+Při 100% znějí repliky tak, jak byly nahrány. Při 150% trvá šestisekundová replika čtyři sekundy.
+
+- Platí od další repliky. Ta, která právě hraje, si rychlost nechá.
+- Zrychlí se i úkoly, deník, bestiář, předměty, kouzla a panel předčítání.
+- Bojové pokřiky, krátké odpovědi společníků při výběru, videa, hudba a ostatní zvuky si rychlost nechají.~
+@opt.voice.speed.tune.voice.speed = ~Rychlost~
 @opt.voice.quests.title = ~Předčítat úkoly~
 @opt.voice.quests.blurb = ~Bezejmenný přečte vybraný záznam úkolu.~
 @opt.voice.journal.title = ~Předčítat deník~
@@ -1453,6 +1462,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 // ---- ini
 @ini.voice.examine = ~Přehrát zvuk TLK textu informačního bodu („prohlédnout“, kurzor ?), když na něj kliknete.~
 @ini.voice.cut = ~Nová replika prohlížení nebo začátek rozhovoru zastaví repliku prohlížení, která ještě hraje; zavření rozhovoru zastaví jeho hlas (originál nechá poslední repliku doběhnout).~
+@ini.voice.speed = ~Jak rychle hlasy mluví, v procentech (100 až 200). 150 = replika trvá dvě třetiny svého času. Počítají se dialogy, prozkoumávání a každé předčítání (úkoly, deník, bestiář, předměty, kouzla, životopisy, panel předčítání); výška hlasů se nemění. 100 = původní (jak bylo nahráno).~
 @ini.voice.quests = ~Dabing textů na obrazovkách nabídek. Vyžaduje hlasové soubory PST Revoiced (VT*.WAV ve složce override hry); bez nich tyto funkce nic nedělají. Úkoly: Bezejmenný přečte vybraný záznam (nebo ten, který se ukáže, když se na záložku vrátíte).~
 @ini.voice.journal = ~Deník: reproduktor u každého záznamu; klikněte na něj nebo na text a Bezejmenný ho přečte, klikněte znovu pro zastavení.~
 @ini.voice.bestiary = ~Bestiář: vypravěč přečte vybraného tvora nebo společníka.~

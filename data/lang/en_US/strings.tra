@@ -1040,6 +1040,15 @@ It works without other players too, but it's part of the multiplayer test, so th
 @opt.voice.examine.blurb = ~Click an info point in the world and its text is read aloud.~
 @opt.voice.cut.title = ~Cut old lines off~
 @opt.voice.cut.blurb = ~A new line or a new dialogue stops the one still playing, so voices don't talk over each other.~
+@opt.voice.speed.title = ~Faster voices~
+@opt.voice.speed.blurb = ~Speeds up spoken lines without making them sound high-pitched. Dialogue, examine lines, biographies and everything else that's read aloud all count.~
+@opt.voice.speed.details = ~# Speed
+100% is how the lines were recorded. At 150% a line of six seconds takes four.
+
+- It counts from the next line on. The line that's playing keeps its speed.
+- Quests, the journal, the bestiary, items, spells and the read-aloud panel speed up too.
+- Battle cries, your companions' short answers when you select them, videos, music and other sounds keep their speed.~
+@opt.voice.speed.tune.voice.speed = ~Speed~
 @opt.voice.quests.title = ~Read quests aloud~
 @opt.voice.quests.blurb = ~The Nameless One reads the quest entry you pick.~
 @opt.voice.journal.title = ~Read the journal aloud~
@@ -1459,6 +1468,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 // ---- ini: the options window: each setting's technical note (the comment in pst_forever.ini)
 @ini.voice.examine = ~Play the TLK sound of info-point ("examine", ? cursor) text when it is clicked.~
 @ini.voice.cut = ~A new examine line or a dialogue opening stops the examine line still playing; closing a dialogue stops its voice (vanilla lets the last line run on).~
+@ini.voice.speed = ~How fast voices speak, in percent (100 to 200). 150 = a line takes two thirds of its time. Dialogue, examine lines and every reading (quests, journal, bestiary, items, spells, biographies, the read-aloud panel) count; the voices keep their pitch. 100 = vanilla (as recorded).~
 @ini.voice.quests = ~Voice-over of the texts on the menu screens. Needs the voice files of PST Revoiced (VT*.WAV in the game's override folder); without them these do nothing. Quests: the Nameless One reads the entry you pick (or the one shown when you come back to the tab).~
 @ini.voice.journal = ~Journal: a speaker next to each entry; click it or the text and the Nameless One reads it, click again to stop.~
 @ini.voice.bestiary = ~Bestiary: the narrator reads the creature or companion you pick.~

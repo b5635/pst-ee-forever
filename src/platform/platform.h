@@ -108,6 +108,8 @@ struct Import {
 // Loads the OpenAL in `library` for the game and for AlProc: `out` = the game's imports with that library's functions, for the
 // caller to write. False = `why`, nothing changed. Linux: the game's own library is the one, `out` stays empty.
 bool LoadOpenAl(const std::wstring& library, std::vector<Import>* out, std::string* why);
+// Where the game keeps the address of the OpenAL function `name`, and the function as it is now. For the caller to write a detour there.
+bool FindOpenAlImport(const char* name, Import* out);
 // `out` = the game's import of ExitProcess with one that runs `before` first, while every thread still runs; for the caller to
 // write. False: the game does not import it. Linux: always false, exit() runs the libraries' clean-up with the threads alive.
 bool BeforeExit(void (*before)(), Import* out);

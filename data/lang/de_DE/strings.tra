@@ -1034,6 +1034,15 @@ Es funktioniert auch ohne andere Spieler, gehört aber zum Mehrspielertest, der 
 @opt.voice.examine.blurb = ~Klick auf einen Infopunkt in der Welt und sein Text wird vorgelesen.~
 @opt.voice.cut.title = ~Alte Zeilen abbrechen~
 @opt.voice.cut.blurb = ~Eine neue Zeile oder ein neuer Dialog stoppt die noch laufende, damit Stimmen nicht durcheinanderreden.~
+@opt.voice.speed.title = ~Schnellere Stimmen~
+@opt.voice.speed.blurb = ~Gesprochene Zeilen laufen schneller, ohne dass die Stimmen höher klingen. Dialoge, Untersuchen, Biografien und alles andere, was vorgelesen wird, zählen.~
+@opt.voice.speed.details = ~# Tempo
+Bei 100% klingen die Zeilen wie aufgenommen. Bei 150% dauert eine Zeile von sechs Sekunden vier.
+
+- Es gilt ab der nächsten Zeile. Die laufende behält ihr Tempo.
+- Aufgaben, Tagebuch, Bestiarium, Gegenstände, Zauber und das Vorlesefenster werden auch schneller.
+- Kampfrufe, die kurzen Antworten deiner Gefährten beim Auswählen, Videos, Musik und andere Klänge behalten ihr Tempo.~
+@opt.voice.speed.tune.voice.speed = ~Tempo~
 @opt.voice.quests.title = ~Aufgaben vorlesen~
 @opt.voice.quests.blurb = ~Der Namenlose liest den Aufgabeneintrag vor, den du wählst.~
 @opt.voice.journal.title = ~Tagebuch vorlesen~
@@ -1453,6 +1462,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 // ---- ini
 @ini.voice.examine = ~Spielt den TLK-Klang eines Infopunkt-Texts („Untersuchen“, ?-Zeiger), wenn er angeklickt wird.~
 @ini.voice.cut = ~Eine neue Untersuchen-Zeile oder ein beginnender Dialog stoppt die noch laufende Untersuchen-Zeile; das Schließen eines Dialogs stoppt seine Stimme (im Original läuft die letzte Zeile weiter).~
+@ini.voice.speed = ~Wie schnell Stimmen sprechen, in Prozent (100 bis 200). 150 = eine Zeile braucht zwei Drittel ihrer Zeit. Dialog, Untersuchen und jedes Vorlesen (Aufgaben, Tagebuch, Bestiarium, Gegenstände, Zauber, Biografien, das Vorlesefenster) zählen; die Stimmen behalten ihre Tonhöhe. 100 = Original (wie aufgenommen).~
 @ini.voice.quests = ~Sprachausgabe der Texte auf den Menübildschirmen. Braucht die Sprachdateien von PST Revoiced (VT*.WAV im override-Ordner des Spiels); ohne sie bewirken diese nichts. Aufgaben: der Namenlose liest den Eintrag, den du wählst (oder den gezeigten, wenn du zum Reiter zurückkommst).~
 @ini.voice.journal = ~Tagebuch: ein Lautsprecher neben jedem Eintrag; klick ihn oder den Text an, und der Namenlose liest ihn, erneut klicken stoppt.~
 @ini.voice.bestiary = ~Bestiarium: der Erzähler liest die Kreatur oder den Gefährten, den du wählst.~

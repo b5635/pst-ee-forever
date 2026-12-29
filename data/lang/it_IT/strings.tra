@@ -1034,6 +1034,15 @@ Funziona anche senza altri giocatori, ma fa parte del test multigiocatore, che q
 @opt.voice.examine.blurb = ~Clicca un punto informativo nel mondo e il suo testo viene letto ad alta voce.~
 @opt.voice.cut.title = ~Interrompi le battute vecchie~
 @opt.voice.cut.blurb = ~Una nuova battuta o un nuovo dialogo ferma quella ancora in corso, così le voci non si accavallano.~
+@opt.voice.speed.title = ~Voci più veloci~
+@opt.voice.speed.blurb = ~Velocizza le battute parlate senza rendere le voci acute. Contano i dialoghi, gli esami, le biografie e tutto ciò che viene letto ad alta voce.~
+@opt.voice.speed.details = ~# Velocità
+Al 100% le battute sono come registrate. Al 150% una battuta di sei secondi ne dura quattro.
+
+- Vale dalla battuta successiva. Quella in corso mantiene la sua velocità.
+- Accelerano anche missioni, diario, bestiario, oggetti, incantesimi e il pannello di lettura.
+- Le grida di battaglia, le risposte brevi dei compagni quando li selezioni, i video, la musica e gli altri suoni mantengono la loro velocità.~
+@opt.voice.speed.tune.voice.speed = ~Velocità~
 @opt.voice.quests.title = ~Leggi le missioni ad alta voce~
 @opt.voice.quests.blurb = ~Il Senza Nome legge la voce della missione che scegli.~
 @opt.voice.journal.title = ~Leggi il diario ad alta voce~
@@ -1453,6 +1462,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 // ---- ini
 @ini.voice.examine = ~Riproduce il suono TLK del testo di un punto informativo ("esamina", cursore ?) quando viene cliccato.~
 @ini.voice.cut = ~Una nuova battuta di esame o l'apertura di un dialogo ferma la battuta di esame ancora in corso; chiudere un dialogo ferma la sua voce (l'originale lascia continuare l'ultima battuta).~
+@ini.voice.speed = ~Quanto parlano veloci le voci, in percentuale (da 100 a 200). 150 = una battuta dura due terzi del suo tempo. Contano i dialoghi, gli esami e ogni lettura (missioni, diario, bestiario, oggetti, incantesimi, biografie, il pannello di lettura); le voci mantengono la loro altezza. 100 = originale (come registrato).~
 @ini.voice.quests = ~Voce dei testi delle schermate dei menu. Servono i file vocali di PST Revoiced (VT*.WAV nella cartella override del gioco); senza di essi queste opzioni non fanno nulla. Missioni: il Senza Nome legge la voce che scegli (o quella mostrata quando torni alla scheda).~
 @ini.voice.journal = ~Diario: un altoparlante accanto a ogni voce; cliccalo o clicca il testo e il Senza Nome lo legge, clicca di nuovo per fermarlo.~
 @ini.voice.bestiary = ~Bestiario: il narratore legge la creatura o il compagno che scegli.~

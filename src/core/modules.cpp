@@ -37,6 +37,7 @@
 #include "modules/voice/narration.h"
 #include "modules/spellarea/spell_area_module.h"
 #include "modules/voice/text_voice.h"
+#include "modules/voice/voice_speed.h"
 #include "modules/worldtext/world_text.h"
 #include "platform/platform.h"
 
@@ -68,6 +69,7 @@ void InstallModules(const IniMap& ini) {
   voice::InstallTextVoice(ini);
   voice::InstallNarration(ini);
   sound::InstallSound(ini);
+  voice::InstallVoiceSpeed(ini);  // after surround and the sound module: it builds on their OpenAL and their AddSound hook
   // The tbc HUD and End Turn button call PSTF_* functions, so tbc needs the Lua bridge too.
   if (IniBool(ini, "dev.lua", false) || IniBool(ini, "tbc.enabled", false) ||
       voice::TextVoiceInstalled() || voice::NarrationInstalled() || IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "dialogue.rolls", false) ||

@@ -716,6 +716,10 @@ opt.voice.examine.title	6b2b38bb65bb
 opt.voice.examine.blurb	6c61eab6552d
 opt.voice.cut.title	d170ec9bf7b4
 opt.voice.cut.blurb	0967fb36c766
+opt.voice.speed.title	edf506c34b51
+opt.voice.speed.blurb	e26f318f591c
+opt.voice.speed.details	a19d9237dcdf
+opt.voice.speed.tune.voice.speed	c372fee9b456
 opt.voice.quests.title	a0b987c1e90d
 opt.voice.quests.blurb	0b7915d87934
 opt.voice.journal.title	6666075e2538
@@ -1057,6 +1061,7 @@ section.text	71988c4d8e08
 section.mp	563370a7b0ef
 ini.voice.examine	d80193f485e9
 ini.voice.cut	cdfc7e432181
+ini.voice.speed	68b60d6498bf
 ini.voice.quests	18a1e009fab7
 ini.voice.journal	ade871656af0
 ini.voice.bestiary	32a5ea72389a

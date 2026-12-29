@@ -17,6 +17,8 @@
 #include <deque>
 #include <string>
 
+#include "modules/voice/voice_speed_logic.h"
+
 namespace pstf::voice {
 
 enum class NarrKind : int { kJournal = 0, kBestiary = 1 };
@@ -135,13 +137,15 @@ class NarrQueue {
     return c;
   }
 
-  // The voice was started: its whole length (0 = it did not play: the entry is dropped).
+  // The voice was started: its whole length (0 = it did not play: the entry is dropped). Another length than before a hold:
+  // the voice speed was changed meanwhile, and the place in it moves along.
   void Started(uint32_t length_ms, uint64_t now) {
     if (!has_current_) return;
     if (length_ms == 0) {
       Finish(now);
       return;
     }
+    base_ms_ = SameSpot(base_ms_, length_ms_, length_ms);
     length_ms_ = length_ms;
   }
 

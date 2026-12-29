@@ -1034,6 +1034,15 @@ Działa też bez innych graczy, ale należy do testu trybu wieloosobowego, więc
 @opt.voice.examine.blurb = ~Kliknij punkt informacji w świecie, a jego tekst zostanie przeczytany na głos.~
 @opt.voice.cut.title = ~Ucinanie starych kwestii~
 @opt.voice.cut.blurb = ~Nowa kwestia lub nowy dialog zatrzymuje tę, która jeszcze gra, żeby głosy się nie nakładały.~
+@opt.voice.speed.title = ~Szybsze głosy~
+@opt.voice.speed.blurb = ~Przyspiesza mówione kwestie, a głosy nie robią się piskliwe. Liczą się dialogi, oglądanie, biografie i wszystko inne, co jest czytane na głos.~
+@opt.voice.speed.details = ~# Szybkość
+Przy 100% kwestie brzmią tak, jak je nagrano. Przy 150% sześciosekundowa kwestia trwa cztery sekundy.
+
+- Działa od następnej kwestii. Ta, która właśnie gra, zachowuje swoją szybkość.
+- Przyspieszają też zadania, dziennik, bestiariusz, przedmioty, zaklęcia i panel czytania.
+- Okrzyki bojowe, krótkie odpowiedzi towarzyszy przy zaznaczaniu, filmy, muzyka i inne dźwięki zachowują swoją szybkość.~
+@opt.voice.speed.tune.voice.speed = ~Szybkość~
 @opt.voice.quests.title = ~Czytanie zadań na głos~
 @opt.voice.quests.blurb = ~Bezimienny czyta wybrany wpis zadania.~
 @opt.voice.journal.title = ~Czytanie dziennika na głos~
@@ -1453,6 +1462,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 // ---- ini
 @ini.voice.examine = ~Odtwarza dźwięk TLK tekstu punktu informacji („zbadaj”, kursor ?) po jego kliknięciu.~
 @ini.voice.cut = ~Nowa kwestia badania lub otwarcie dialogu zatrzymuje wciąż grającą kwestię badania; zamknięcie dialogu zatrzymuje jego głos (w oryginale ostatnia kwestia gra dalej).~
+@ini.voice.speed = ~Jak szybko mówią głosy, w procentach (od 100 do 200). 150 = kwestia trwa dwie trzecie swojego czasu. Liczą się dialogi, oglądanie i każde czytanie (zadania, dziennik, bestiariusz, przedmioty, zaklęcia, biografie, panel czytania); wysokość głosów się nie zmienia. 100 = oryginał (tak, jak nagrano).~
 @ini.voice.quests = ~Głos dla tekstów na ekranach menu. Wymaga plików głosowych PST Revoiced (VT*.WAV w folderze override gry); bez nich te opcje nic nie robią. Zadania: Bezimienny czyta wybrany wpis (albo pokazany, gdy wracasz do zakładki).~
 @ini.voice.journal = ~Dziennik: głośnik obok każdego wpisu; kliknij go lub tekst, a Bezimienny go przeczyta, kliknij ponownie, aby zatrzymać.~
 @ini.voice.bestiary = ~Bestiariusz: narrator czyta wybrane stworzenie lub towarzysza.~

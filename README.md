@@ -165,6 +165,7 @@ only what you see between two steps.
 - **Keyboard scrolling** at the same speed in every direction, and a one-click WASD layout in the options window.
 - **More sounds at once**: up to 64 instead of 12, so footsteps and hits don't drop out in big fights. You can change the number.
 - **Examine voice-over**: the "examine" (?) text you click in the world is read aloud too, and a new line or a dialogue cuts the old one off.
+- **Faster voices**: a slider makes dialogue, examine lines and everything else that's read aloud quicker, up to twice as fast, without high-pitched voices. Off by default.
 - **Journal, biographies, bestiary and descriptions read aloud**: the Nameless One reads your quests and journal entries, each companion tells their own biography, and the narrator reads the bestiary, items and spells. It stops when you move on.
 
 <p align="center"><img src="docs/media/blood.gif" alt="Real-time melee on a Hive thug: blood splashes and sprays on crits, numbers coloured by damage type" width="640"></p>
