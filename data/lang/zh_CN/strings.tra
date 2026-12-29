@@ -596,6 +596,8 @@
 @cat.start.blurb = ~检查安装并设置基础项。~
 @cat.combat.title = ~回合制战斗~
 @cat.combat.blurb = ~战斗一回合一回合地进行，并配有相应的界面。~
+@cat.gameplay.title = ~游戏规则~
+@cat.gameplay.blurb = ~对游戏规则的改动，即时和回合制战斗都有效。~
 @cat.hd.title = ~高清美术~
 @cat.hd.blurb = ~放大过的区域、生物、法术效果和头像。~
 @cat.light.title = ~光照~
@@ -790,6 +792,13 @@
 @opt.spellarea.preview.tune.spellarea.dark = ~范围外的黑暗程度~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~使范围外的一切变暗~
 @opt.spellarea.preview.sub.spellarea.marks = ~会波及的生物脚下的圆环~
+@opt.gameplay.ghoul_paralysis.title = ~食尸鬼麻痹~
+@opt.gameplay.ghoul_paralysis.blurb = ~食尸鬼命中时有 25% 的几率使目标麻痹，和《博德之门》1、2 代一样。被击中的目标先进行一次豁免检定。~
+@opt.gameplay.ghoul_paralysis.details = ~- 食尸鬼命中时，有 25% 的几率要求目标进行死亡豁免检定。豁免失败则麻痹 30 秒，在回合制战斗中失去 5 个回合。
+- 麻痹的角色无法行动，对其发动的攻击必定命中。
+- 对不死生物和免疫麻痹的目标无效。
+- 即时和回合制战斗中都有效。
+- 你自己队员的攻击不会使人麻痹，即使你创建的角色是食尸鬼。~
 @opt.hires.areas.title = ~高清区域~
 @opt.hires.areas.blurb = ~每个区域都以四倍分辨率重绘。地图和墙壁不变，只是更清晰。~
 @opt.hires.areas.details = ~全部 123 个区域都放大了 4 倍。游戏用新图块替代旧图块绘制，所以墙壁、门、传送点和其他一切都和以前完全一样。
@@ -1435,6 +1444,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @section.rolls = ~掷骰面板~
 @section.dialogue = ~对话检定~
 @section.locks = ~开锁检定~
+@section.gameplay = ~游戏规则~
 @section.hires = ~高清美术~
 @section.menu = ~主菜单~
 @section.text = ~文字~
@@ -1632,6 +1642,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.locks.rolls = ~BG3 风格的开锁检定：队员走到上锁的门或箱子前开锁（盗贼技能）或砸开（攻击光标）时，会弹出 d20 掷骰面板（游戏暂停）。开锁：d20 + 开锁 / 5 + 幸运，对抗 10 + 难度 / 5。砸锁：d20 +（力量 - 10）/ 2（18/xx 时 +1 到 +3）+ 幸运，对抗 12 + 难度 / 4。天然 20 打开，1 失败。难度 100 的锁需要它的钥匙（原版）。0 = 原版。~
 @ini.locks.retry_hours = ~检定失败后，该角色要过这么多游戏小时才能再试同一把锁（休息会过 8 小时）。0 = 立即重试。~
 @ini.locks.container_colors = ~里面没东西的容器显示灰色轮廓（指向它、按住 Tab 或使用显示细节按钮时）。有物品的保持平常的青色。0 = 原版。~
+@ini.gameplay.ghoul_paralysis = ~食尸鬼会使人麻痹，和《博德之门》1、2 代一样：食尸鬼每次命中，都有 25% 的几率要求目标通过死亡豁免检定，否则麻痹 30 秒（回合制战斗中失去 5 个回合）。对不死生物和免疫麻痹的目标无效。即时和回合制都有效。0 = 原版：食尸鬼的攻击只造成伤害。~
 @ini.hires.areas = ~高清区域：在 pst_forever\assets\hires 中有放大版本（TIS + PVRZ 页，x4）的区域用它代替原来 64 像素的图块绘制。没有的区域保持原样。0 = 原版。~
 @ini.hires.portraits = ~高清头像：物品栏的纸娃娃、角色表头像和底部栏的面孔来自 pst_forever\assets\hires\portraits。文件不在时显示原版。0 = 原版。~
 @ini.hires.sprites = ~高清生物精灵：在 pst_forever\assets\hires\sprites（.HDS，x4）中有放大版本的生物用它绘制，色调、光照和墙壁遮挡不变。其他生物保持原样。0 = 原版。~

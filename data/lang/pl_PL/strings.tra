@@ -596,6 +596,8 @@ Główny atrybut: Mądrość~
 @cat.start.blurb = ~Sprawdź instalację i ustaw podstawy.~
 @cat.combat.title = ~Walka turowa~
 @cat.combat.blurb = ~Walki toczą się tura po turze, z pasującym interfejsem.~
+@cat.gameplay.title = ~Zasady gry~
+@cat.gameplay.blurb = ~Zmiany w zasadach gry, w czasie rzeczywistym i w walkach turowych.~
 @cat.hd.title = ~Grafika HD~
 @cat.hd.blurb = ~Powiększone lokacje, stworzenia, efekty zaklęć i portrety.~
 @cat.light.title = ~Oświetlenie~
@@ -790,6 +792,13 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 @opt.spellarea.preview.tune.spellarea.dark = ~Ciemność poza obszarem~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Przyciemnij wszystko poza obszarem~
 @opt.spellarea.preview.sub.spellarea.marks = ~Pierścienie pod istotami, których sięgnie~
+@opt.gameplay.ghoul_paralysis.title = ~Ghule paraliżują~
+@opt.gameplay.ghoul_paralysis.blurb = ~Trafienie ghula ma 25% szans na paraliż, jak w Baldur's Gate 1 i 2. Trafiony najpierw wykonuje rzut obronny.~
+@opt.gameplay.ghoul_paralysis.details = ~- Gdy ghul trafi, jest 25% szans, że ofiara musi wykonać rzut obronny przeciw śmierci. Nieudany rzut paraliżuje ją na 30 sekund. W walce turowej traci 5 tur.
+- Sparaliżowana postać nie może działać, a każdy atak na nią trafia.
+- Nie działa na nieumarłych ani na nikogo odpornego na paraliż.
+- Działa w czasie rzeczywistym i w walkach turowych.
+- Trafienia członków twojej drużyny nigdy nie paraliżują, nawet jeśli któryś jest stworzonym przez ciebie ghulem.~
 @opt.hires.areas.title = ~Lokacje HD~
 @opt.hires.areas.blurb = ~Każda lokacja narysowana w czterokrotnej rozdzielczości. Mapy i ściany są te same, tylko ostrzejsze.~
 @opt.hires.areas.details = ~Wszystkie 123 lokacje zostały powiększone 4x. Gra rysuje nowe kafelki zamiast starych, więc ściany, drzwi, miejsca podróży i cała reszta działają dokładnie jak wcześniej.
@@ -1435,6 +1444,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @section.rolls = ~Panel rzutu~
 @section.dialogue = ~Rzuty w dialogach~
 @section.locks = ~Rzuty przy zamkach~
+@section.gameplay = ~Zasady gry~
 @section.hires = ~Grafika HD~
 @section.menu = ~Menu główne~
 @section.text = ~Tekst~
@@ -1632,6 +1642,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.locks.rolls = ~Rzuty przy zamkach w stylu BG3: członek drużyny, który dochodzi do zamkniętych drzwi lub skrzyni, by je otworzyć (zdolność złodzieja) lub wyważyć (kursor ataku), dostaje panel rzutu k20 (gra się zatrzymuje). Otwieranie zamków: k20 + otwieranie zamków / 5 + szczęście przeciw 10 + trudność / 5. Wyważanie: k20 + (SIŁ - 10) / 2 (+1..+3 przy 18/xx) + szczęście przeciw 12 + trudność / 4. Naturalna 20 otwiera, 1 zawodzi. Zamki o trudności 100 wymagają klucza (oryginał). 0 = oryginał.~
 @ini.locks.retry_hours = ~Po nieudanym rzucie ta postać może spróbować tego samego zamka ponownie po tylu godzinach gry (odpoczynek mija 8). 0 = ponowna próba od razu.~
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
+@ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 30 sekund (5 straconych tur w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
 @ini.hires.areas = ~Lokacje HD: lokacje z powiększoną wersją w pst_forever\assets\hires (TIS + strony PVRZ, x4) rysują ją zamiast oryginalnych kafelków 64 px. Lokacje bez niej zostają takie, jakie są. 0 = oryginał.~
 @ini.hires.portraits = ~Portrety HD: sylwetki w ekwipunku, portrety na karcie postaci i twarze na dolnym pasku pochodzą z pst_forever\assets\hires\portraits. Jeśli plików nie ma, dostajesz oryginały. 0 = oryginał.~
 @ini.hires.sprites = ~Sprite'y stworzeń HD: stworzenia z powiększoną wersją w pst_forever\assets\hires\sprites (.HDS, x4) są z niej rysowane, z tymi samymi odcieniami, oświetleniem i przycinaniem przez ściany. Wszyscy inni zostają tacy, jacy są. 0 = oryginał.~

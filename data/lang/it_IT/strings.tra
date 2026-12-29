@@ -596,6 +596,8 @@ Requisito primario: Saggezza~
 @cat.start.blurb = ~Controlla l'installazione e imposta le basi.~
 @cat.combat.title = ~Combattimento a turni~
 @cat.combat.blurb = ~Gli scontri si svolgono un turno alla volta, con un'interfaccia adatta.~
+@cat.gameplay.title = ~Regole di gioco~
+@cat.gameplay.blurb = ~Modifiche alle regole del gioco, in tempo reale e nei combattimenti a turni.~
 @cat.hd.title = ~Grafica HD~
 @cat.hd.blurb = ~Aree, creature, effetti degli incantesimi e ritratti ingranditi.~
 @cat.light.title = ~Illuminazione~
@@ -790,6 +792,13 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 @opt.spellarea.preview.tune.spellarea.dark = ~Oscurità fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Scurisci tutto ciò che è fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anelli sotto le creature che raggiungerà~
+@opt.gameplay.ghoul_paralysis.title = ~I ghoul paralizzano~
+@opt.gameplay.ghoul_paralysis.blurb = ~Il colpo di un ghoul ha il 25% di probabilità di paralizzare, come in Baldur's Gate 1 e 2. Chi viene colpito ha prima un tiro salvezza.~
+@opt.gameplay.ghoul_paralysis.details = ~- Quando un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte. Se fallisce, resta paralizzata per 30 secondi. In un combattimento a turni perde 5 turni.
+- Chi è paralizzato non può agire, e ogni attacco contro di lui va a segno.
+- Non ha effetto sui non morti né su chi è immune alla paralisi.
+- Funziona in tempo reale e nei combattimenti a turni.
+- I colpi dei membri del tuo gruppo non paralizzano mai, nemmeno se ne hai creato uno ghoul.~
 @opt.hires.areas.title = ~Aree HD~
 @opt.hires.areas.blurb = ~Ogni area ridisegnata a quattro volte la risoluzione. Mappe e muri restano gli stessi, solo più nitidi.~
 @opt.hires.areas.details = ~Tutte le 123 aree sono state ingrandite 4x. Il gioco disegna le nuove tessere al posto delle vecchie, quindi muri, porte, punti di viaggio e tutto il resto funzionano esattamente come prima.
@@ -1435,6 +1444,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @section.rolls = ~Pannello del tiro~
 @section.dialogue = ~Tiri nei dialoghi~
 @section.locks = ~Tiri per le serrature~
+@section.gameplay = ~Regole di gioco~
 @section.hires = ~Grafica HD~
 @section.menu = ~Menu principale~
 @section.text = ~Testo~
@@ -1632,6 +1642,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.rolls = ~Tiri per le serrature in stile BG3: un membro del gruppo che raggiunge una porta o un forziere chiuso per scassinarlo (abilità da ladro) o sfondarlo (cursore d'attacco) riceve il pannello del tiro d20 (il gioco va in pausa). Scasso: d20 + scassinare serrature / 5 + fortuna contro 10 + difficoltà / 5. Sfondamento: d20 + (FOR - 10) / 2 (da +1 a +3 per 18/xx) + fortuna contro 12 + difficoltà / 4. 20 naturale apre, 1 fallisce. Le serrature di difficoltà 100 richiedono la loro chiave (originale). 0 = originale.~
 @ini.locks.retry_hours = ~Dopo un tiro fallito quel personaggio può ritentare la stessa serratura dopo tante ore di gioco (un riposo ne fa passare 8). 0 = ritenta subito.~
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
+@ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 30 secondi (5 turni persi in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
 @ini.hires.areas = ~Aree HD: le aree con una versione ingrandita in pst_forever\assets\hires (TIS + pagine PVRZ, x4) la disegnano al posto delle tessere originali di 64 px. Le aree senza restano come sono. 0 = originale.~
 @ini.hires.portraits = ~Ritratti HD: i manichini dell'inventario, i ritratti della scheda del personaggio e i volti della barra in basso vengono da pst_forever\assets\hires\portraits. Se i file non ci sono, vedi gli originali. 0 = originale.~
 @ini.hires.sprites = ~Sprite HD delle creature: le creature con una versione ingrandita in pst_forever\assets\hires\sprites (.HDS, x4) vengono disegnate da essa, con le stesse tinte, illuminazione e taglio dietro i muri. Tutti gli altri restano come sono. 0 = originale.~

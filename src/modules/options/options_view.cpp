@@ -384,14 +384,15 @@ Frame View::Build(const Input& in, const Values& v) {
   {
     f.shapes.push_back(Sprite("stone", side, 0.5f, Grey(0.8f)));
     float y = side.y + 12;
+    const float pitch = std::min(40.0f, std::floor((side.h - 16) / float(pages_.size())));  // a low screen: closer rows
     for (size_t i = 0; i < pages_.size(); ++i) {
-      const Rect r{side.x + 10, y, side.w - 20, 36};
+      const Rect r{side.x + 10, y, side.w - 20, pitch - 4};
       const std::string id = "nav:" + std::to_string(i);
       const bool on = int(i) == page_, hov = hover == id;
       f.shapes.push_back(Bar(on ? "button2" : (hov && in.held ? "button1" : "button0"), r, on || hov ? 0xFFFFFFFF : Grey(0.82f)));
       text('N', {r.x + 8, r.y, r.w - 16, r.h}, on ? Bgr(0xFFFFFF) : kButton, pages_[i].title);
       hit(id, r);
-      y += 40;
+      y += pitch;
     }
   }
 

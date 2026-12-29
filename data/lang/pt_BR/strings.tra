@@ -596,6 +596,8 @@ Requisito principal: Sabedoria~
 @cat.start.blurb = ~Verifique sua instalação e configure o básico.~
 @cat.combat.title = ~Combate por turnos~
 @cat.combat.blurb = ~As lutas acontecem um turno por vez, com uma interface à altura.~
+@cat.gameplay.title = ~Regras do jogo~
+@cat.gameplay.blurb = ~Mudanças nas regras do jogo, em tempo real e nos combates por turnos.~
 @cat.hd.title = ~Arte HD~
 @cat.hd.blurb = ~Áreas, criaturas, efeitos de magia e retratos ampliados.~
 @cat.light.title = ~Iluminação~
@@ -790,6 +792,13 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 @opt.spellarea.preview.tune.spellarea.dark = ~Escuridão fora da área~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Escurecer tudo fora da área~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anéis sob as criaturas que ela alcançará~
+@opt.gameplay.ghoul_paralysis.title = ~Carniçais paralisam~
+@opt.gameplay.ghoul_paralysis.blurb = ~O golpe de um carniçal tem 25% de chance de paralisar, como em Baldur's Gate 1 e 2. Quem é atingido faz antes um teste de resistência.~
+@opt.gameplay.ghoul_paralysis.details = ~- Quando um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte. Se falhar, fica paralisada por 30 segundos. Num combate por turnos, perde 5 turnos.
+- Um personagem paralisado não pode agir, e todo ataque contra ele acerta.
+- Não funciona em mortos-vivos nem em quem é imune a paralisia.
+- Funciona em tempo real e nos combates por turnos.
+- Os golpes dos membros do seu grupo nunca paralisam, mesmo que você tenha criado um carniçal.~
 @opt.hires.areas.title = ~Áreas HD~
 @opt.hires.areas.blurb = ~Cada área redesenhada com quatro vezes a resolução. Os mapas e paredes continuam os mesmos, só mais nítidos.~
 @opt.hires.areas.details = ~Todas as 123 áreas foram ampliadas 4x. O jogo desenha os novos ladrilhos no lugar dos antigos, então paredes, portas, pontos de viagem e todo o resto funcionam exatamente como antes.
@@ -1435,6 +1444,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @section.rolls = ~Painel de jogada~
 @section.dialogue = ~Jogadas de diálogo~
 @section.locks = ~Jogadas de fechadura~
+@section.gameplay = ~Regras do jogo~
 @section.hires = ~Arte HD~
 @section.menu = ~Menu principal~
 @section.text = ~Texto~
@@ -1632,6 +1642,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.locks.rolls = ~Jogadas de fechadura estilo BG3: um membro do grupo que chega a uma porta ou baú trancado para arrombar a fechadura (habilidade de ladrão) ou forçá-lo (cursor de ataque) recebe o painel de jogada d20 (o jogo pausa). Arrombar: d20 + arrombar fechaduras / 5 + sorte contra 10 + dificuldade / 5. Forçar: d20 + (FOR - 10) / 2 (+1 a +3 para 18/xx) + sorte contra 12 + dificuldade / 4. 20 natural abre, 1 falha. Fechaduras de dificuldade 100 precisam da chave (original). 0 = original.~
 @ini.locks.retry_hours = ~Depois de uma jogada falha, esse personagem pode tentar a mesma fechadura de novo após tantas horas de jogo (um descanso passa 8). 0 = tentar de novo na hora.~
 @ini.locks.container_colors = ~Recipientes sem nada dentro ganham contorno cinza (quando você os aponta, segura Tab ou usa o botão Revelar detalhes). Os que têm itens mantêm o ciano de sempre. 0 = original.~
+@ini.gameplay.ghoul_paralysis = ~Carniçais paralisam, como em Baldur's Gate 1 e 2: cada vez que um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte ou ficar paralisada por 30 segundos (5 turnos perdidos num combate por turnos). Não funciona em mortos-vivos nem em quem é imune a paralisia. Tempo real e por turnos. 0 = original: o golpe de um carniçal só fere.~
 @ini.hires.areas = ~Áreas HD: áreas com uma versão ampliada em pst_forever\assets\hires (TIS + páginas PVRZ, x4) a desenham em vez dos ladrilhos originais de 64 px. Áreas sem uma ficam como estão. 0 = original.~
 @ini.hires.portraits = ~Retratos HD: os bonecos do inventário, os retratos da ficha de personagem e os rostos da barra inferior vêm de pst_forever\assets\hires\portraits. Se os arquivos não estiverem lá, você vê os originais. 0 = original.~
 @ini.hires.sprites = ~Sprites de criaturas HD: criaturas com uma versão ampliada em pst_forever\assets\hires\sprites (.HDS, x4) são desenhadas a partir dela, com os mesmos tons, iluminação e recorte de paredes. Todos os outros ficam como estão. 0 = original.~

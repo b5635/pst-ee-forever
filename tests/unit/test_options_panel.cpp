@@ -250,6 +250,25 @@ TEST_CASE("options window: a gem click saves the switch, a slider drag the numbe
   CHECK(closed);
 }
 
+TEST_CASE("options window: every page has a row in the list, inside the panel, on a low screen with the strip too") {
+  const auto pages = BuildPages(Shipped());
+  CHECK(static_cast<int>(pages.size()) <= SlotCount('N'));
+  View v(pages);
+  CHECK(v.PageOf("gameplay") == v.PageOf("combat") + 1);
+  Fake fk;
+  Values val = fk.Make();
+  val.offers = {{"lighting.highlight_keep", "Keep highlights", "0", "New recommended setting", "Why", "lighting.highlight_keep=0"}};
+  v.Build(At(1024, 768, -1, -1, false), val);
+  v.Build(At(1024, 768, -1, -1, false), val);
+  const float foot = v.HitRect("done").y;
+  float below = 0;
+  for (size_t i = 0; i < pages.size(); ++i) {
+    const Rect r = v.HitRect("nav:" + std::to_string(i));
+    CHECK_MSG(r.h >= 24 && r.y >= below && r.Bottom() <= foot, pages[i].id);
+    below = r.Bottom();
+  }
+}
+
 TEST_CASE("options window: a changed recommendation has its strip, both buttons answer it, and it fits") {
   View v(BuildPages(Shipped()));
   Fake fk;

@@ -596,6 +596,8 @@ Hauptattribut: Weisheit~
 @cat.start.blurb = ~Prüfe deine Installation und richte die Grundlagen ein.~
 @cat.combat.title = ~Rundenbasierter Kampf~
 @cat.combat.blurb = ~Kämpfe laufen Zug um Zug ab, mit passender Oberfläche.~
+@cat.gameplay.title = ~Spielregeln~
+@cat.gameplay.blurb = ~Änderungen an den Regeln des Spiels, in Echtzeit und in rundenbasierten Kämpfen.~
 @cat.hd.title = ~HD-Grafik~
 @cat.hd.blurb = ~Hochskalierte Gebiete, Kreaturen, Zaubereffekte und Porträts.~
 @cat.light.title = ~Beleuchtung~
@@ -790,6 +792,13 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 @opt.spellarea.preview.tune.spellarea.dark = ~Dunkelheit außerhalb des Bereichs~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Alles außerhalb des Bereichs abdunkeln~
 @opt.spellarea.preview.sub.spellarea.marks = ~Ringe unter den Kreaturen, die er erreicht~
+@opt.gameplay.ghoul_paralysis.title = ~Ghule lähmen~
+@opt.gameplay.ghoul_paralysis.blurb = ~Der Treffer eines Ghuls lähmt mit einer Chance von 25 %, wie in Baldur's Gate 1 und 2. Wer getroffen wird, bekommt vorher einen Rettungswurf.~
+@opt.gameplay.ghoul_paralysis.details = ~- Trifft ein Ghul, muss sein Opfer mit einer Chance von 25 % einen Rettungswurf gegen Tod schaffen. Misslingt er, ist es 30 Sekunden lang gelähmt. In einem rundenbasierten Kampf verliert es 5 Züge.
+- Wer gelähmt ist, kann nicht handeln, und jeder Angriff auf ihn trifft.
+- Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht.
+- Funktioniert in Echtzeit und in rundenbasierten Kämpfen.
+- Treffer deiner eigenen Gruppenmitglieder lähmen nie, auch wenn du eines als Ghul erstellt hast.~
 @opt.hires.areas.title = ~HD-Gebiete~
 @opt.hires.areas.blurb = ~Jedes Gebiet in vierfacher Auflösung neu gezeichnet. Karten und Wände bleiben gleich, sie sind nur schärfer.~
 @opt.hires.areas.details = ~Alle 123 Gebiete wurden 4x hochskaliert. Das Spiel zeichnet die neuen Kacheln anstelle der alten, also funktionieren Wände, Türen, Reisepunkte und alles andere genau wie vorher.
@@ -1435,6 +1444,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @section.rolls = ~Wurffenster~
 @section.dialogue = ~Dialogwürfe~
 @section.locks = ~Schlosswürfe~
+@section.gameplay = ~Spielregeln~
 @section.hires = ~HD-Grafik~
 @section.menu = ~Hauptmenü~
 @section.text = ~Text~
@@ -1632,6 +1642,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.rolls = ~Schlosswürfe im Stil von BG3: ein Gruppenmitglied, das eine verschlossene Tür oder Truhe erreicht, um sie zu knacken (Diebesfertigkeit) oder aufzubrechen (Angriffszeiger), bekommt das W20-Wurffenster (das Spiel pausiert). Schlossknacken: W20 + Schlossknacken / 5 + Glück gegen 10 + Schwierigkeit / 5. Aufbrechen: W20 + (STÄ - 10) / 2 (+1..+3 bei 18/xx) + Glück gegen 12 + Schwierigkeit / 4. Natürliche 20 öffnet, 1 misslingt. Schlösser mit Schwierigkeit 100 brauchen ihren Schlüssel (Original). 0 = Original.~
 @ini.locks.retry_hours = ~Nach einem misslungenen Wurf kann diese Figur dasselbe Schloss nach so vielen Spielstunden erneut versuchen (eine Rast lässt 8 vergehen). 0 = sofort erneut versuchen.~
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
+@ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 30 Sekunden lang gelähmt dasteht (5 verlorene Züge in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
 @ini.hires.areas = ~HD-Gebiete: Gebiete mit einer hochskalierten Fassung in pst_forever\assets\hires (TIS + PVRZ-Seiten, x4) zeichnen diese statt der ursprünglichen 64-px-Kacheln. Gebiete ohne eine bleiben, wie sie sind. 0 = Original.~
 @ini.hires.portraits = ~HD-Porträts: die Ankleidepuppen im Inventar, die Porträts auf dem Charakterbogen und die Gesichter in der unteren Leiste kommen aus pst_forever\assets\hires\portraits. Sind die Dateien nicht da, bekommst du die Originale. 0 = Original.~
 @ini.hires.sprites = ~HD-Kreaturensprites: Kreaturen mit einer hochskalierten Fassung in pst_forever\assets\hires\sprites (.HDS, x4) werden daraus gezeichnet, mit denselben Farbtönen, derselben Beleuchtung und demselben Abschneiden an Wänden. Alle anderen bleiben, wie sie sind. 0 = Original.~

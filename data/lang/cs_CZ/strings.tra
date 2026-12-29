@@ -596,6 +596,8 @@ Primární vlastnost: Moudrost~
 @cat.start.blurb = ~Zkontrolujte instalaci a nastavte základy.~
 @cat.combat.title = ~Tahový boj~
 @cat.combat.blurb = ~Boje probíhají tah po tahu, s odpovídajícím rozhraním.~
+@cat.gameplay.title = ~Pravidla hry~
+@cat.gameplay.blurb = ~Změny pravidel hry, v reálném čase i v tahových soubojích.~
 @cat.hd.title = ~HD grafika~
 @cat.hd.blurb = ~Zvětšené oblasti, tvorové, efekty kouzel a portréty.~
 @cat.light.title = ~Osvětlení~
@@ -790,6 +792,13 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 @opt.spellarea.preview.tune.spellarea.dark = ~Tma mimo oblast~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Ztmavit vše mimo oblast~
 @opt.spellarea.preview.sub.spellarea.marks = ~Kruhy pod tvory, které zasáhne~
+@opt.gameplay.ghoul_paralysis.title = ~Ghúlové ochromují~
+@opt.gameplay.ghoul_paralysis.blurb = ~Zásah ghúla má 25% šanci ochromit, jako v Baldur's Gate 1 a 2. Zasažený si nejdřív hodí záchranný hod.~
+@opt.gameplay.ghoul_paralysis.details = ~- Když ghúl zasáhne, je 25% šance, že si oběť musí hodit záchranný hod proti smrti. Neúspěch ji na 30 sekund ochromí. V tahovém souboji přijde o 5 tahů.
+- Ochromená postava nemůže jednat a každý útok na ni zasáhne.
+- Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní.
+- Funguje v reálném čase i v tahových soubojích.
+- Zásahy členů vaší družiny nikdy neochromují, ani když jste některého vytvořili jako ghúla.~
 @opt.hires.areas.title = ~HD oblasti~
 @opt.hires.areas.blurb = ~Každá oblast překreslená ve čtyřnásobném rozlišení. Mapy a zdi zůstávají stejné, jen ostřejší.~
 @opt.hires.areas.details = ~Všech 123 oblastí bylo zvětšeno 4x. Hra kreslí nové dlaždice místo starých, takže zdi, dveře, místa přechodu a vše ostatní funguje přesně jako dřív.
@@ -1435,6 +1444,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @section.rolls = ~Panel hodu~
 @section.dialogue = ~Hody v rozhovorech~
 @section.locks = ~Hody na zámky~
+@section.gameplay = ~Pravidla hry~
 @section.hires = ~HD grafika~
 @section.menu = ~Hlavní nabídka~
 @section.text = ~Text~
@@ -1632,6 +1642,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.locks.rolls = ~Hody na zámky ve stylu BG3: člen družiny, který dojde k zamčeným dveřím nebo truhle, aby je vypáčil (zlodějská dovednost) nebo vyrazil (kurzor útoku), dostane panel hodu d20 (hra se pozastaví). Páčení: d20 + páčení zámků / 5 + štěstí proti 10 + obtížnost / 5. Vyrážení: d20 + (SÍL - 10) / 2 (+1 až +3 pro 18/xx) + štěstí proti 12 + obtížnost / 4. Přirozená 20 otevře, 1 selže. Zámky s obtížností 100 potřebují svůj klíč (původní). 0 = původní.~
 @ini.locks.retry_hours = ~Po neúspěšném hodu může tato postava zkusit tentýž zámek znovu po tolika herních hodinách (odpočinek uplyne za 8). 0 = zkusit znovu hned.~
 @ini.locks.container_colors = ~Kontejnery bez obsahu dostanou šedý obrys (když na ně ukážete, držíte Tab nebo použijete tlačítko Zobrazit podrobnosti). Ty s předměty si ponechají obvyklou azurovou. 0 = původní.~
+@ini.gameplay.ghoul_paralysis = ~Ghúlové ochromují, jako v Baldur's Gate 1 a 2: při každém zásahu ghúla je 25% šance, že oběť musí uspět v záchranném hodu proti smrti, jinak zůstane na 30 sekund ochromená (5 ztracených tahů v tahovém souboji). Nepůsobí na nemrtvé ani na nikoho, kdo je vůči ochromení imunní. Reálný čas i tahy. 0 = původní hra: zásah ghúla jen zraní.~
 @ini.hires.areas = ~HD oblasti: oblasti se zvětšenou verzí v pst_forever\assets\hires (TIS + stránky PVRZ, x4) ji kreslí místo původních dlaždic 64 px. Oblasti bez ní zůstanou, jak jsou. 0 = původní.~
 @ini.hires.portraits = ~HD portréty: panenky v inventáři, portréty listu postavy a tváře na spodní liště pocházejí z pst_forever\assets\hires\portraits. Pokud tam soubory nejsou, uvidíte originály. 0 = původní.~
 @ini.hires.sprites = ~HD sprity tvorů: tvorové se zvětšenou verzí v pst_forever\assets\hires\sprites (.HDS, x4) se kreslí z ní, se stejnými odstíny, osvětlením a ořezem zdmi. Všichni ostatní zůstanou, jak jsou. 0 = původní.~

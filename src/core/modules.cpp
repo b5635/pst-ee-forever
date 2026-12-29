@@ -13,6 +13,7 @@
 #include "engine/occlusion.h"
 #include "engine/walls.h"
 #include "modules/dlgroll/dlgroll_module.h"
+#include "modules/gameplay/gameplay_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
 #include "modules/gore/gore_module.h"
@@ -89,6 +90,7 @@ void InstallModules(const IniMap& ini) {
   net::InstallNetBus(ini);  // before the modules that talk to the other PCs of a multiplayer game
   tbc::InstallTbc(ini);
   net::InstallSpellSync(ini);
+  gameplay::InstallGameplay(ini);
   party::InstallPartyBar();  // after tbc: its BG3 layout takes the bar's portraits first
   atmosphere::InstallAtmosphere(ini);  // the lighting draws its air
   lighting::InstallLighting(ini);

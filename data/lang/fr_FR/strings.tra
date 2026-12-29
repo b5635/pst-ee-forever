@@ -596,6 +596,8 @@ Caractéristique principale : Sagesse~
 @cat.start.blurb = ~Vérifiez votre installation et réglez l'essentiel.~
 @cat.combat.title = ~Combat au tour par tour~
 @cat.combat.blurb = ~Les combats se jouent un tour à la fois, avec l'interface qui va avec.~
+@cat.gameplay.title = ~Règles du jeu~
+@cat.gameplay.blurb = ~Des changements aux règles du jeu, en temps réel et dans les combats au tour par tour.~
 @cat.hd.title = ~Graphismes HD~
 @cat.hd.blurb = ~Zones, créatures, effets de sorts et portraits agrandis.~
 @cat.light.title = ~Éclairage~
@@ -790,6 +792,13 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 @opt.spellarea.preview.tune.spellarea.dark = ~Obscurité hors de la zone~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Assombrir tout ce qui est hors de la zone~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anneaux sous les créatures qu'il atteindra~
+@opt.gameplay.ghoul_paralysis.title = ~Les goules paralysent~
+@opt.gameplay.ghoul_paralysis.blurb = ~Le coup d'une goule a 25 % de chances de paralyser, comme dans Baldur's Gate 1 et 2. La victime a d'abord droit à un jet de sauvegarde.~
+@opt.gameplay.ghoul_paralysis.details = ~- Quand une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort. En cas d'échec, elle est paralysée pendant 30 secondes. Dans un combat au tour par tour, elle perd 5 tours.
+- Un personnage paralysé ne peut pas agir, et toutes les attaques contre lui touchent.
+- Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie.
+- Marche en temps réel et dans les combats au tour par tour.
+- Les coups des membres de votre groupe ne paralysent jamais, même si vous avez créé une goule.~
 @opt.hires.areas.title = ~Zones HD~
 @opt.hires.areas.blurb = ~Chaque zone redessinée en quatre fois plus de résolution. Les cartes et les murs restent les mêmes, ils sont juste plus nets.~
 @opt.hires.areas.details = ~Les 123 zones ont été agrandies 4x. Le jeu dessine les nouvelles tuiles à la place des anciennes, donc murs, portes, points de voyage et tout le reste fonctionnent exactement comme avant.
@@ -1435,6 +1444,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @section.rolls = ~Panneau de jet~
 @section.dialogue = ~Jets de dialogue~
 @section.locks = ~Jets de serrure~
+@section.gameplay = ~Règles du jeu~
 @section.hires = ~Graphismes HD~
 @section.menu = ~Menu principal~
 @section.text = ~Texte~
@@ -1632,6 +1642,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.locks.rolls = ~Jets de serrure à la BG3 : un membre du groupe qui atteint une porte ou un coffre verrouillé pour le crocheter (compétence de voleur) ou le forcer (curseur d'attaque) a le panneau de jet de d20 (le jeu se met en pause). Crochetage : d20 + crochetage / 5 + chance contre 10 + difficulté / 5. Forcer : d20 + (FOR - 10) / 2 (+1..+3 pour 18/xx) + chance contre 12 + difficulté / 4. Un 20 naturel ouvre, un 1 échoue. Les serrures de difficulté 100 exigent leur clé (original). 0 = original.~
 @ini.locks.retry_hours = ~Après un jet raté, ce personnage peut réessayer la même serrure après ce nombre d'heures de jeu (un repos en fait passer 8). 0 = réessayer tout de suite.~
 @ini.locks.container_colors = ~Les contenants vides ont un contour gris (quand vous les pointez, maintenez Tab ou utilisez le bouton Révéler les détails). Ceux qui contiennent des objets gardent le cyan habituel. 0 = original.~
+@ini.gameplay.ghoul_paralysis = ~Les goules paralysent, comme dans Baldur's Gate 1 et 2 : chaque fois qu'une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort ou rester paralysée pendant 30 secondes (5 tours perdus dans un combat au tour par tour). Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie. Temps réel et tour par tour. 0 = original : le coup d'une goule ne fait que blesser.~
 @ini.hires.areas = ~Zones HD : les zones qui ont une version agrandie dans pst_forever\assets\hires (TIS + pages PVRZ, x4) la dessinent au lieu des tuiles d'origine de 64 px. Les zones sans version restent telles quelles. 0 = original.~
 @ini.hires.portraits = ~Portraits HD : les silhouettes de l'inventaire, les portraits de la fiche de personnage et les visages de la barre du bas viennent de pst_forever\assets\hires\portraits. Si les fichiers n'y sont pas, vous avez les originaux. 0 = original.~
 @ini.hires.sprites = ~Sprites de créatures HD : les créatures qui ont une version agrandie dans pst_forever\assets\hires\sprites (.HDS, x4) sont dessinées à partir d'elle, avec les mêmes teintes, le même éclairage et le même découpage par les murs. Tous les autres restent tels quels. 0 = original.~

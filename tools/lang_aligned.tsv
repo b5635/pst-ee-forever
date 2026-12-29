@@ -473,6 +473,8 @@ cat.start.title	2adc964c0847
 cat.start.blurb	0ef6fd65f7ce
 cat.combat.title	0545b176e4f5
 cat.combat.blurb	7b2d52f6da2c
+cat.gameplay.title	31bcb8940fff
+cat.gameplay.blurb	cef6dee94bea
 cat.hd.title	0cbd1c7cace5
 cat.hd.blurb	b66ab0e290a3
 cat.light.title	07607d609f9a
@@ -565,6 +567,9 @@ opt.spellarea.preview.details	2ce50ee61777
 opt.spellarea.preview.tune.spellarea.dark	3f368129116a
 opt.spellarea.preview.sub.spellarea.dim_outside	fc66c0ce90e9
 opt.spellarea.preview.sub.spellarea.marks	1063bda0ef46
+opt.gameplay.ghoul_paralysis.title	ef0f7ed15932
+opt.gameplay.ghoul_paralysis.blurb	f2dec779ee4e
+opt.gameplay.ghoul_paralysis.details	6894112e87fd
 opt.hires.areas.title	be639e76be2b
 opt.hires.areas.blurb	e6ced5ced225
 opt.hires.areas.details	d19d81a538fd
@@ -1045,6 +1050,7 @@ section.party	8de6939eb5a7
 section.rolls	d88927706b84
 section.dialogue	26c0df51a6ac
 section.locks	74fe15e6e12b
+section.gameplay	31bcb8940fff
 section.hires	e45d4c24d924
 section.menu	45c892de4963
 section.text	71988c4d8e08
@@ -1240,6 +1246,7 @@ ini.dialogue.one_per_stat	7a52bb024e5d
 ini.locks.rolls	b4951bb8d300
 ini.locks.retry_hours	08ff83019161
 ini.locks.container_colors	c60429c1189b
+ini.gameplay.ghoul_paralysis	c2a680b36165
 ini.hires.areas	a947c8ab5071
 ini.hires.portraits	80c35b5e2a8f
 ini.hires.sprites	3f64733e94b2

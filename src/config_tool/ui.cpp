@@ -1557,7 +1557,7 @@ void PaintNav(Graphics* g) {
       g->FillEllipse(&db, r.GetRight() - Sf(20), r.Y + r.Height / 2 - Sf(4), Sf(8), Sf(8));
     }
     y += Sf(40);
-    if (i == 0 || i == 9) {  // groups: start | features | game | advanced
+    if (i == 0 || i == 10) {  // groups: start | features | game | advanced
       Pen sp(C(P->border), 1);
       g->DrawLine(&sp, Sf(20), y + Sf(4), Sf(216), y + Sf(4));
       y += Sf(10);

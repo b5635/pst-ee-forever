@@ -44,7 +44,7 @@ const std::map<std::string, PresetGroup, std::less<>> kSectionGroup = {
     {"voice", PresetGroup::Sound},        {"sound", PresetGroup::Sound},
     {"menu", PresetGroup::Interface},     {"spellarea", PresetGroup::Interface}, {"rolls", PresetGroup::Interface},
     {"tbc", PresetGroup::Gameplay},       {"party", PresetGroup::Gameplay},    {"dialogue", PresetGroup::Gameplay},
-    {"locks", PresetGroup::Gameplay},     {"mp", PresetGroup::Gameplay},
+    {"locks", PresetGroup::Gameplay},     {"mp", PresetGroup::Gameplay},       {"gameplay", PresetGroup::Gameplay},
     {"dev", PresetGroup::Kept},
 };
 

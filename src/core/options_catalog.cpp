@@ -34,6 +34,7 @@ const std::vector<Category>& RawCategories() {
   static const std::vector<Category> k = {
       {"start", "Start here", "Check your install and set up the basics."},
       {"combat", "Turn-based combat", "Fights play out one turn at a time, with a HUD to match."},
+      {"gameplay", "Gameplay", "Changes to the game's rules, in real time and in turn-based fights."},
       {"hd", "HD art", "Upscaled areas, creatures, spell effects and portraits."},
       {"light", "Lighting", "Real lights and shadows on top of the painted areas."},
       {"atmosphere", "Atmosphere", "Fog, haze and rain."},
@@ -281,6 +282,16 @@ const std::vector<Feature>& RawFeatures() {
        "Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the "
        "cast. Spells that hit a single target show nothing."},
 
+      // ---- gameplay
+      {"gameplay.ghoul_paralysis", "gameplay", "Ghouls paralyze",
+       "A ghoul's hit has a 25% chance to paralyze, like in Baldur's Gate 1 and 2. Whoever is hit gets a saving throw first.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 30 "
+       "seconds. In a turn-based fight they lose 5 turns.\n"
+       "- A paralyzed character can't act, and every attack on them hits.\n"
+       "- It doesn't work on the undead or on anyone immune to paralysis.\n"
+       "- Works in real time and in turn-based fights.\n"
+       "- Hits by your own party members never paralyze, even if you made one a ghoul."},
       // ---- HD art
       {"hires.areas", "hd", "HD areas",
        "Every area redrawn at four times the resolution. The maps and walls stay the same, they're just sharper.",
@@ -1503,6 +1514,7 @@ std::string AdvancedCategory(std::string_view id) {
   if (id == "tbc.auto_party" || id == "lighting.debug") return "advanced";
   const std::string_view sec = id.substr(0, id.find('.'));
   if (sec == "tbc" || sec == "spellarea") return "combat";
+  if (sec == "gameplay") return "gameplay";
   if (sec == "hires") return "hd";
   if (id.substr(0, 19) == "lighting.atmosphere" || sec == "atmosphere") return "atmosphere";
   if (sec == "lighting") return "light";

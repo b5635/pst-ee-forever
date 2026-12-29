@@ -17,6 +17,7 @@
 // - The fight ends when one side is gone (dead, fled beyond `leave_radius`, left the area), on an
 //   area change, or when the world screen goes away; then nobody is held.
 #include "modules/chargen/chargen_body.h"
+#include "modules/gameplay/gameplay_module.h"
 #include "modules/tbc/tbc_module.h"
 #include "modules/net/net_bus.h"
 #include "modules/tbc/turn_sync.h"

@@ -1294,6 +1294,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   into our mask (`gl_world SetSpriteMark`, `engine::RenderingSprite`), glow shader `kPulseFs`. Test: `tools\launch.ps1 -Save 000000126 -Lua
   tests\ingame\conditions.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_NOFIGHT='1'} -Until 'conditions: ok|TEST FAIL' -Close` (`tbc.conditions=0` fails it:
   the toggle check). Probes `PSTF_Conditions(id)`, `PSTF_StatusFxPulse([on])` -> on, paralyzed, marks, frames, ids. Log `tbc: X: condition N on|off`.
+- Ghouls paralyze (`[gameplay] ghoul_paralysis`, live, on; page Gameplay; pure rules `src/modules/gameplay/ghoul_touch.h`, `gameplay_module.cpp`): a
+  landed melee hit of a ghoul (RACE.IDS 27 or bodies 0xF019/1A/1C, not a party member) has a 25 % chance to put op 109 (param2 2) for 30 s with a save
+  vs death on its victim, one frame later through `engine::ApplyEffect`, in real time too. Not on undead (GENERAL.IDS 4); immunities are the engine's.
+  30 s = BG's GHOUL1.ITM; on the round clock 5 lost turns. Hook `engine::SetMeleeHitListener` (Swing's melee Hit, after the block/trip filter).
+  Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
+  ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
+  (turn-based and real time; not run yet, written without the game).
 - Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
   hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
   set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).
