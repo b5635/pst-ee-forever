@@ -570,6 +570,19 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   passes after the harness target fix (F-26): `cast-turn r56`, `stats=[10]`. Rows 1-3 still pass with the new
   fallback (`SPPR101` self/Morte END 7, `SPPR103` END 7).
 
+### F-28 TEST HARNESS — the TB driver moved the caster to its 60 px teleport point and provoked an attack of opportunity that dropped the cast — FIXED
+
+- **Seen (2026-12-29):** full batch row 3 (SPPR103 Curse) ended `cast-turn on=0 icon=none` and stayed on=0 for
+  own turns 1-8. Rerun with `-Objects`: `caster Grace 2200,1782 jumps next to target 180018 at 2235,1785` then
+  `JumpToPoint([2295.1785])` (60 px east; the caster was already 35 px west, inside the thug's melee), the thug's
+  `attack of opportunity` moved Grace's queued `SpellNoDec` behind the reaction, and the driver's turn end logged
+  `turn end drops queue [SpellNoDec]` with `PSTF_Casts(caster) = 0`. The Curse spell itself works (focused
+  all-spells SPPR103: `r6`).
+- **Fix:** the TB driver keeps the caster in place when it is already at or inside the 60 px destination distance
+  (`d <= 60 / 16` ft); it only jumps when farther (in which case the move is toward the target, not out of melee).
+  Row 3 A/B: before no effect; after `cast-turn on=1 icon=r6 stats=[-1,-1]`, `END own-turn 7`. Static guards in
+  `tests/tools/test_duration_follow.py`. The final full batch is rerun with this fix.
+
 ### F-27 TEST HARNESS — the full all-spells suite's vetted measurements are order/position dependent — range/retry FIXED, full rerun pending
 
 - **Seen (2026-12-29):** after scoping F-19, the full suite passed its own gate: `93 spells: 93 ok, 0 fizzle, 0 stall`

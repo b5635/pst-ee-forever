@@ -232,9 +232,17 @@ function pstfTestTick()
     if needsMove and not moved and frames == turnStart + 2 then
       local cx, cy = PSTF_SpritePos(caster, 1)
       local fx, fy = PSTF_SpritePos(moveTo, 1)
-      PSTF_Note(string.format('duration setup: caster %s %d,%d jumps next to target %X at %d,%d',
-        tostring(F.caster), cx, cy, moveTo, fx, fy))
-      PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)
+      local d = math.sqrt(((fx - cx) / 16) ^ 2 + ((fy - cy) / 12) ^ 2)
+      if d <= 60 / 16 then
+        -- Already as close as the 60 px teleport point: moving out to that point provokes an
+        -- attack of opportunity and the engine queues (then drops) the cast (row 3 Curse, F-28).
+        PSTF_Note(string.format('duration setup: caster %s %d,%d stays (%.1f ft from target %X at %d,%d)',
+          tostring(F.caster), cx, cy, d, moveTo, fx, fy))
+      else
+        PSTF_Note(string.format('duration setup: caster %s %d,%d jumps next to target %X at %d,%d',
+          tostring(F.caster), cx, cy, moveTo, fx, fy))
+        PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)
+      end
       moved, jumpFrame, jumpTurn = true, frames, turnStart
     else
       local ready

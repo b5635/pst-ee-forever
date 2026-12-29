@@ -215,6 +215,14 @@ def test_the_objects_debug_switch_logs_the_cast_turn_objects():
   assert "AllObjects" in PARAMS and "allobjects = true" in TOOL and "PSTF_Objects(-2)" in TB
 
 
+def test_the_tb_driver_does_not_step_out_of_melee_to_its_own_teleport_point():
+  # F-28: at 2.2 ft the caster was moved to the 3.75 ft destination; that provoked an attack of
+  # opportunity against Grace and the queued SpellNoDec was dropped at turn end (row 3 Curse).
+  assert "if d <= 60 / 16 then" in TB
+  assert "stays (%.1f ft from target" in TB
+  assert "PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)" in TB
+
+
 def test_the_effect_op_switch_follows_a_refreshed_stacked_effect():
   # Row 9 (Prayer on a foe): the 6 s op 379 is refreshed every round and the icon can vanish while the newest
   # effect is active; the opcode keeps the run going instead of ENDing at the old effect's icon.
