@@ -63,6 +63,18 @@ OnsetSyncFn g_onset_sync = nullptr;
 // a new effect the old one's kind (Submerge the Will's 29-tick shield round-clocked to its caster's next turn).
 tbc::OnsetBook g_onsets;  // round_rules.h
 tbc::MomentBook g_moments;  // round_rules.h: pictures and glows shorter than a round, on world time
+EffectGraceFn g_effect_grace = nullptr;  // tbc: in the fight and not acting
+struct EffectGrace {
+  int32_t target = -1;
+  int32_t opcode = 0;
+};
+std::map<uint64_t, EffectGrace> g_grace;  // effects that still owe their first turn start (plan D1)
+struct SwarmState {
+  uint64_t object = 0;
+  int16_t rem = 0;
+};
+std::map<int32_t, SwarmState> g_swarm_rem;  // landed Swarm Curse: its object and remaining 75-tick hit counter (D2)
+bool g_turn_step = false;                 // inside StepEffectClock's turn-start shift (not the world-time one)
 bool g_clock = false;
 ResistFn g_resist_fn = nullptr;  // statusfx: a spell resisted by magic resistance
 
@@ -155,10 +167,29 @@ bool InstallEffectClock(FrozenFn frozen) {
   if (!PatchCode(*Find(sym::kRvaPersistGate), insn, sizeof insn)) return false;
   g_clock = true;
   Log("combat: effect round clock installed at %llX", static_cast<unsigned long long>(site));
+  if (!InstallAddEffectNotifier(&NoteEffectAdded))
+    Log("combat: effect landing notifier not installed: effects keep the old N-1 turn count");
   return true;
 }
 
 bool EffectClockInstalled() { return g_clock; }
+
+void SetEffectGraceFn(EffectGraceFn fn) { g_effect_grace = fn; }
+
+void NoteEffectAdded(uint64_t sprite, uint64_t effect) {
+  if (!g_effect_grace || !PlausiblePtr(sprite) || !PlausiblePtr(effect)) return;
+  const int32_t id = SpriteIdOf(reinterpret_cast<const void*>(sprite));
+  if (id == -1) return;
+  const uint32_t type = R<uint32_t>(effect + sym::kOffEffType);
+  const int32_t op = R<int32_t>(effect + sym::kOffEffOpcode);
+  const uint64_t g = GameObject();
+  const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  const int32_t left = static_cast<int32_t>(R<uint32_t>(effect + sym::kOffEffTick) - now);
+  if (!tbc::EffectCoversFirstTurn(g_effect_grace(id), type, left, tbc::IsPresentationOpcode(op))) return;
+  g_grace[effect] = EffectGrace{id, op};
+  Log("combat: %X effect %llX (op %d, %d ticks left) lands outside its turn: it covers its first turn too",
+      static_cast<unsigned>(id), static_cast<unsigned long long>(effect), op, left);
+}
 
 void HeldEffectsTick(void* sprite) {
   if (!g_clock || !sprite) return;
@@ -170,7 +201,7 @@ void HeldEffectsTick(void* sprite) {
 
 void SetOnsetRule(OnsetFn resolves_now) { g_onset = resolves_now; }
 void SetOnsetSync(OnsetSyncFn sync) { g_onset_sync = sync; }
-void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(); }
+void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(), g_grace.clear(), g_swarm_rem.clear(); }
 
 int ResolvingOnsets(int32_t id) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
@@ -223,6 +254,15 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
   ForEachEffect(p, [&](uint64_t eff) {
     const uint32_t type = R<uint32_t>(eff + sym::kOffEffType);
     if (!ClockedType(type)) return;
+    if (g_turn_step && ticks < 0) {
+      const auto gi = g_grace.find(eff);
+      if (gi != g_grace.end()) {
+        const EffectGrace g = gi->second;
+        g_grace.erase(gi);
+        if (g.target == id && type == 4096 && g.opcode == R<int32_t>(eff + sym::kOffEffOpcode))
+          return;  // D1: the first turn start after it landed takes no round off
+      }
+    }
     const uint32_t t = R<uint32_t>(eff + sym::kOffEffTick);
     if (type >= 6 && type <= 8 && g_onset && ticks > 0) {
       if (g_onsets.Kind(eff) > 0) {  // the spell resolving: world time, and its list is checked every tick
@@ -468,7 +508,16 @@ void StepEffectClock(int32_t id, uint32_t ticks) {
   const uint64_t g = GameObject();
   const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
   const uint32_t stamp0 = R<uint32_t>(p + sym::kOffSpriteRegenStamp);
+  const bool turnStep = ticks > 0;
+  if (turnStep) g_turn_step = true;
   ShiftEffectClock(id, -static_cast<int32_t>(ticks));
+  if (turnStep) {
+    g_turn_step = false;
+    for (auto it = g_grace.begin(); it != g_grace.end();) {
+      if (it->second.target == id) it = g_grace.erase(it);
+      else ++it;
+    }
+  }
   // Less than a round but more than nothing left is a whole round (the next turn start ends it):
   // never a tick or two that world time could use up during someone else's turn.
   ForEachEffect(p, [&](uint64_t eff) {
@@ -810,6 +859,54 @@ bool SwarmCounters(int32_t projectile, int16_t* out) {
   if (it == g_proj_orig.end() || reinterpret_cast<uint64_t>(it->second) != sym::kImageBase + sym::kRvaSwarmAI) return false;
   if (!LingerOk() || R<int32_t>(p + sym::kOffProjArrived) == 0) return false;
   for (size_t i = 0; i < sizeof sym::kSwarmLeftAt / sizeof sym::kSwarmLeftAt[0]; ++i) out[i] = R<int16_t>(p + sym::kSwarmLeftAt[i]);
+  return true;
+}
+
+// Plan D2/D3. The engine's pulse counter (kSwarmLeftAt[0]) is left at a multiple of 75 between turns while the
+// visual AIUpdate still runs every world tick: from a multiple the engine's decrement cannot land on a pulse. At
+// the victim's turn start SwarmPulse sets it one above the next multiple and runs one update, which pulses now.
+void SwarmHold(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p) return;
+  int16_t at[2];
+  if (!SwarmCounters(projectile, at)) return;
+  auto it = g_swarm_rem.find(projectile);
+  if (it == g_swarm_rem.end() || it->second.object != p) {
+    const int rem = tbc::SwarmLandTicks(at[0]);
+    it = g_swarm_rem.insert_or_assign(projectile, SwarmState{p, static_cast<int16_t>(rem)}).first;
+    Log("combat: Swarm Curse %X: landed at %d ticks, %d hit(s) at its victim's turn starts", projectile, at[0], rem / 75);
+  }
+  W<int16_t>(p + sym::kSwarmLeftAt[0], it->second.rem);
+}
+
+bool SwarmPulse(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p) return false;
+  SwarmHold(projectile);
+  auto it = g_swarm_rem.find(projectile);
+  if (it == g_swarm_rem.end() || it->second.object != p || it->second.rem <= 0) return false;
+  const int rem = it->second.rem;
+  int next = tbc::SwarmPulseNext(rem);
+  W<int16_t>(p + sym::kSwarmLeftAt[0], static_cast<int16_t>(next + 1));
+  const auto oi = g_proj_orig.find(R<uint64_t>(p));
+  if (oi == g_proj_orig.end() || reinterpret_cast<uint64_t>(oi->second) != sym::kImageBase + sym::kRvaSwarmAI) {
+    g_swarm_rem.erase(it);
+    return false;
+  }
+  if (g_proj_tick) g_proj_tick(projectile, oi->second, reinterpret_cast<void*>(p));
+  else oi->second(reinterpret_cast<void*>(p));
+  const uint64_t p2 = LookupObject(projectile);
+  if (!p2) {
+    g_swarm_rem.erase(projectile);
+    return true;
+  }
+  const int16_t after = R<int16_t>(p2 + sym::kSwarmLeftAt[0]);
+  if (after <= 0) next = 0;  // the engine ended it early (every target down), or this was the last pulse
+  W<int16_t>(p2 + sym::kSwarmLeftAt[0], static_cast<int16_t>(next));
+  it = g_swarm_rem.find(projectile);
+  if (it != g_swarm_rem.end()) it->second.rem = static_cast<int16_t>(next);
+  Log("combat: Swarm Curse %X: %s pulse at its victim's turn start (%d -> %d ticks left)", projectile,
+      next == 0 ? "last" : "one", rem, next);
   return true;
 }
 

@@ -15,6 +15,12 @@ namespace pstf::engine {
 using FrozenFn = bool (*)(int32_t id);
 bool InstallEffectClock(FrozenFn frozen);
 bool EffectClockInstalled();
+// Turn-based effect length (plan D1): an effect of N rounds that lands on a creature outside its own turn covers
+// N of its turns; its first turn start after it landed steps nothing. The module says which targets are in the
+// fight and not acting; the AddEffect notifier marks the effect when the engine is about to add it.
+using EffectGraceFn = bool (*)(int32_t id);
+void SetEffectGraceFn(EffectGraceFn fn);
+void NoteEffectAdded(uint64_t sprite, uint64_t effect);  // far_spells.cpp's AddEffect hook calls this
 // Keeps a creature's own timers where they are while `ticks` of world time pass: absolute and
 // delayed effect ticks and the natural-regeneration stamp move forward by `ticks`.
 void ShiftEffectClock(int32_t id, int32_t ticks);
@@ -127,6 +133,11 @@ bool ProjectileLingers(int32_t projectile);
 // A landed Swarm Curse: the int16 at each of symbols.h kSwarmLeftAt (its duration counter is one of them). False for
 // anything else, or one still flying.
 bool SwarmCounters(int32_t projectile, int16_t* out);
+// Swarm Curse (plan D2/D3): its animation runs on world time, its hit counter is held for the victim's turn starts.
+// SwarmHold is called before each world-time AIUpdate (that update then only animates); SwarmPulse at the victim's
+// turn start runs one pulse immediately and moves the counter on by one 75-tick hit.
+void SwarmHold(int32_t projectile);
+bool SwarmPulse(int32_t projectile);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
 // far_spells.cpp: every hooked projectile's tick goes through `tick`, which calls orig itself. WatchProjectile hooks the class
 // of one object (WatchProjectiles does it for all, in turn-based fights only).

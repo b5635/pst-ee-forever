@@ -55,6 +55,7 @@ DecodeFn g_decode = nullptr;
 AddObjectFn g_add_object = nullptr;
 AddMessageFn g_add_message = nullptr;
 AddEffectFn g_add_effect = nullptr;
+AddEffectAddedFn g_added = nullptr;  // the turn clock's landing notifier (far_spells.h)
 AttachFn g_attach = nullptr;
 AttachedUpdateFn g_attached_update = nullptr;
 MultiFn g_multi = nullptr;
@@ -192,10 +193,16 @@ uint64_t __fastcall AddMessageDetour(uint64_t handler, uint64_t message, int32_t
 }
 
 uint64_t __fastcall AddEffectDetour(uint64_t sprite, uint64_t effect, uint8_t list, int32_t no_save, int32_t now) {
-  if (!g_scope.ghost || !PlausiblePtr(effect)) return g_add_effect(sprite, effect, list, no_save, now);
-  ++g_stats.effects;
-  Virtual<DeleteFn>(effect, sym::kVtblDelete)(effect, 1);
-  return 0;
+  if (g_scope.ghost && PlausiblePtr(effect)) {
+    ++g_stats.effects;
+    Virtual<DeleteFn>(effect, sym::kVtblDelete)(effect, 1);
+    return 0;
+  }
+  const uint64_t result = g_add_effect(sprite, effect, list, no_save, now);
+  // After AddEffect: before it, the effect still has its item timing (type 0 or 4); the engine's own add turns a
+  // lasting rule effect into the absolute 4096 the round clock steps.
+  if (g_added && PlausiblePtr(sprite) && PlausiblePtr(effect)) g_added(sprite, effect);
+  return result;
 }
 
 uint64_t __fastcall AttachDetour(uint64_t sprite, uint64_t object) {
@@ -280,6 +287,22 @@ const sym::Symbol* Checked(uint32_t rva) {
 
 }  // namespace
 
+bool InstallAddEffectNotifier(AddEffectAddedFn fn) {
+  g_added = fn;
+  if (g_add_effect) return true;
+  if (!Checked(sym::kRvaFarAddEffect)) {
+    Log("combat: effect landing notifier: CGameSprite::AddEffect differs");
+    return false;
+  }
+  g_add_effect = reinterpret_cast<AddEffectFn>(InlineHook(*Checked(sym::kRvaFarAddEffect), 10, reinterpret_cast<void*>(&AddEffectDetour)));
+  if (!g_add_effect) {
+    Log("combat: effect landing notifier: the hook did not go in");
+    return false;
+  }
+  Log("combat: effect landing notifier installed (CGameSprite::AddEffect)");
+  return true;
+}
+
 bool InstallFarSpells(const FarSpellEvents& e) {
   if (g_installed) return true;
   const uint32_t decode[] = {sym::kRvaDecodeSpellPST, sym::kRvaDecodeSpellPointPST, sym::kRvaDecodeForceSpellPST, sym::kRvaDecodeForceSpellPointPST};
@@ -298,7 +321,8 @@ bool InstallFarSpells(const FarSpellEvents& e) {
   g_events = e;
   g_add_object = reinterpret_cast<AddObjectFn>(InlineHook(*Checked(sym::kRvaFarAddObject), 7, reinterpret_cast<void*>(&AddObjectDetour)));
   g_add_message = reinterpret_cast<AddMessageFn>(InlineHook(*Checked(sym::kRvaFarAddMessage), 10, reinterpret_cast<void*>(&AddMessageDetour)));
-  g_add_effect = reinterpret_cast<AddEffectFn>(InlineHook(*Checked(sym::kRvaFarAddEffect), 10, reinterpret_cast<void*>(&AddEffectDetour)));
+  if (!g_add_effect)  // the turn clock's landing notifier may have hooked it first
+    g_add_effect = reinterpret_cast<AddEffectFn>(InlineHook(*Checked(sym::kRvaFarAddEffect), 10, reinterpret_cast<void*>(&AddEffectDetour)));
   g_attach = reinterpret_cast<AttachFn>(InlineHook(*Checked(sym::kRvaFarAddAttached), 10, reinterpret_cast<void*>(&AttachDetour)));
   g_multi = reinterpret_cast<MultiFn>(InlineHook(*Checked(sym::kRvaMultiFire), 11, reinterpret_cast<void*>(&MultiDetour)));
   g_attached_update = reinterpret_cast<AttachedUpdateFn>(RedirectCall(*Checked(sym::kRvaAttachedUpdateCall), reinterpret_cast<void*>(&AttachedUpdateDetour)));

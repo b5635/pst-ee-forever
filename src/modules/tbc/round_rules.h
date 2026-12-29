@@ -379,6 +379,19 @@ struct SwarmEnd {
 // cut by the cap and finished in a later turn. Now it gets a round of ticks per caster round like the effects, in any turn.
 inline bool StaysOnCaster(const std::string& spell) { return spell == "SPWI408"; }
 
+// Plan D1: an effect of N rounds that lands on a creature while it is not its turn covers N of its own turns; its
+// first turn start steps nothing. `out_of_turn` is the module's decision (in a fight, the target is not acting).
+// Only the absolute timed rule effects (type 4096, not a presentation opcode) with time left take it; a delayed
+// effect (6..8) lands later, and a 0-round record is already over.
+inline bool EffectCoversFirstTurn(bool out_of_turn, uint32_t type, int32_t left, bool presentation) {
+  return out_of_turn && type == 4096 && left > 0 && !presentation;
+}
+
+// Plan D2: Swarm Curse's counter is 225 (3 hits) at level 20; its hit counter is moved by 75 at each victim turn
+// start. Round the landing value up to the next 75 so the number of hits matches real time, then step down.
+inline int SwarmLandTicks(int counter) { return counter > 0 ? (counter + 74) / 75 * 75 : 0; }
+inline int SwarmPulseNext(int remaining) { return remaining >= 75 ? (remaining / 75 - 1) * 75 : 0; }
+
 // Whether a combatant's projectile moves this tick. It moves in its caster's turn (a landed cloud or swarm only
 // while this round's pulse ticks last). One born outside its caster's turn (already flying when the fight began:
 // Ignus' fire that started the fight; or an attack of opportunity's) flies on and lands: held in mid-air until

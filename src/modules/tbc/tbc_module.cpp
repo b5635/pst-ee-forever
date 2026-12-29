@@ -542,6 +542,8 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
     if (o.source != id || o.area != area || o.type != 0) continue;  // CProjectile* (type 0, caster +0x68)
     if (g.ice_knife && engine::KnifeOnGround(o.id)) continue;  // it lies there for the round: nobody waits for it
     if (g.proj_pace.IsAura(o.id)) continue;  // Shroud of Shadows: it stays on its caster, no turn waits for it
+    int16_t sw[SwarmEnd::kFields];
+    if (engine::SwarmCounters(o.id, sw)) continue;  // D2: its hits are the victim's turn starts, not its caster's wait
     if (!engine::ProjectileLingers(o.id)) ++n.flying;
     else if (!g.pulses.Spent(o.id)) ++n.lingering;
   }
@@ -549,8 +551,12 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
 }
 std::vector<int32_t> LingeringOf(int32_t id) {
   std::vector<int32_t> v;
-  for (const auto& o : engine::AllObjects())
-    if (o.source == id && o.type == 0 && engine::ProjectileLingers(o.id)) v.push_back(o.id);
+  for (const auto& o : engine::AllObjects()) {
+    if (o.source != id || o.type != 0 || !engine::ProjectileLingers(o.id)) continue;
+    int16_t sw[SwarmEnd::kFields];
+    if (engine::SwarmCounters(o.id, sw)) continue;  // D2: PulseSwarmsOn gives it the victim's turn start
+    v.push_back(o.id);
+  }
   return v;
 }
 
@@ -563,6 +569,11 @@ bool IsActing(int32_t id) {
   if (id == -1) return false;
   if (id == g.current) return true;
   return std::any_of(g.mates.begin(), g.mates.end(), [&](const Turn& t) { return t.current == id; });
+}
+
+// Plan D1: an effect that lands on a combatant while it is not its turn covers one more of its own turns.
+bool EffectGraceTarget(int32_t id) {
+  return g.running && g.round_effects && Contains(g.in, id) && !IsActing(id);
 }
 // While it lives, `g` holds this swarm member's turn. No effect for the current creature and for anyone not acting.
 // A fight that ends inside (the protagonist's death, a hook) drops the turns: nothing is swapped back then.
@@ -654,21 +665,29 @@ bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
   if (lingers) {
     int16_t at[SwarmEnd::kFields];
     if (engine::SwarmCounters(proj, at)) {
-      const bool was = g.swarm_end.swarms.count(proj) && g.swarm_end.swarms[proj].over >= 0;
-      const int over = g.swarm_end.Over(proj, at);
-      if (over >= 0) {
-        lingers = false;
-        if (!was) {
-          Log("tbc: %s's Swarm Curse %X: counter at +%X ran out (%d): it flies off on world time", Who(caster).c_str(),
-              static_cast<unsigned>(proj), sym::kSwarmLeftAt[over], at[over]);
-          CLog("SPELL", Name(caster) + ": Swarm Curse " + std::to_string(proj) + " is over, flies off");
-        }
-      }
+      // Plan D2/D3: the insects animate on world time; the hit counter is held (SwarmHold) and one pulse is run at
+      // the victim's turn starts (PulseSwarmsOn). A landed swarm is never a reason for its caster's turn to wait.
+      engine::SwarmHold(proj);
+      return true;
     }
   }
   const bool run = g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
   g.swarm_end.Ran(proj, run);
   return run;
+}
+
+// Plan D2: a landed Swarm Curse hits once at the start of each turn of its victim (the projectile's target), not in
+// its caster's turn. SwarmPulse runs the one pulse synchronously, so the turn's start sample and any save already see
+// its damage; the world-time animation is held by SwarmHold in ProjectileRuns.
+void PulseSwarmsOn(int32_t target) {
+  for (const auto& o : engine::AllObjects()) {
+    if (o.type != 0 || o.target != target) continue;
+    int16_t at[SwarmEnd::kFields];
+    if (!engine::SwarmCounters(o.id, at)) continue;
+    if (!engine::SwarmPulse(o.id)) continue;
+    Log("tbc: %s: Swarm Curse %X pulses at its turn start", Who(target).c_str(), static_cast<unsigned>(o.id));
+    CLog("SPELL", Name(target) + ": Swarm Curse " + std::to_string(o.id) + " pulses at its turn start");
+  }
 }
 
 bool Rising(int32_t id) {
@@ -1744,6 +1763,7 @@ void BeginTurn(int32_t next) {
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
   if (g.confused) SayConfused(next);
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
+  if (g.round_effects) PulseSwarmsOn(next);  // D2: a landed Swarm Curse hits at its victim's turn start
 }
 
 // Its attack of opportunity's mover is gone (killed by it, say) while the rest of its swarm goes on: the reactor is held
@@ -7796,6 +7816,7 @@ bool InstallTbc(const IniMap& ini) {
   CameraPart(g.camera);
   if (g.round_effects && !engine::InstallEffectClock(&FrozenCombatant)) g.round_effects = false;
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
+  engine::SetEffectGraceFn(&EffectGraceTarget);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
   if (g.round_effects) engine::SetProjectileGate(&ProjectileRuns);
   g.knife_hook = engine::InstallMissedKnives(&KnifeTick, &KnifeGone);

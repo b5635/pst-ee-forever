@@ -1941,6 +1941,24 @@ TEST_CASE("tbc round clock: an attached object's pulse fires once per owner roun
   CHECK(PulseAfterShift(1, -75) == 0 && PulseAfterShift(0x7FF0, 100) == 0x7FFF);
 }
 
+TEST_CASE("tbc D1: an effect that lands out of turn covers its first owner turn too") {
+  // Curse 30 s = 450 ticks, landed on a foe: first turn start steps nothing, six foe turns covered (END at T7).
+  CHECK(EffectCoversFirstTurn(true, 4096, 450, false));
+  CHECK(!EffectCoversFirstTurn(false, 4096, 450, false));   // self-cast in the caster's own turn
+  CHECK(!EffectCoversFirstTurn(true, 4096, 0, false));      // an instant damage record has no turn to cover
+  CHECK(!EffectCoversFirstTurn(true, 4096, 450, true));     // presentation, not a rule effect
+  CHECK(!EffectCoversFirstTurn(true, 7, 450, false));       // delayed: lands later, that is when its count starts
+}
+
+TEST_CASE("tbc D2: Swarm Curse's hit counter steps one 75-tick pulse per victim turn") {
+  CHECK(SwarmLandTicks(225) == 225);
+  CHECK(SwarmLandTicks(224) == 225);  // one animation tick before the first scan still means three hits
+  CHECK(SwarmPulseNext(225) == 150);
+  CHECK(SwarmPulseNext(150) == 75);
+  CHECK(SwarmPulseNext(75) == 0);
+  CHECK(SwarmPulseNext(0) == 0);
+}
+
 TEST_CASE("tbc turns: the turn-lost check waits for the engine's state after the step") {
   LoseTurnCheck c;
   CHECK(!c.Due(5));  // not started
