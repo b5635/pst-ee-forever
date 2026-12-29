@@ -61,6 +61,8 @@ kOffSpriteQueueHead	0x338	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m_
 kOffSpriteTimerHead	0x3b0	CGameSprite: CGameAIBase::m_timers.CPtrList::m_pNodeHead
 kOffSpriteMemPriest	0xc00	CGameSprite: m_memorizedSpellsPriest
 kOffSpriteMemMage	0xd88	CGameSprite: m_memorizedSpellsMage
+kOffSpriteMemInnate	0xf80	CGameSprite: m_memorizedSpellsInnate
+kOffActionActee	0x20	-
 kOffSpriteStatsSel	0x4bbc	CGameSprite: m_bAllowEffectListCall
 kOffSpriteStatsA	0xfe8	CGameSprite: m_derivedStats.CDerivedStatsTemplate::m_generalState
 kOffSpriteStatsB	0x1c98	CGameSprite: m_tempStats.CDerivedStatsTemplate::m_generalState
@@ -201,6 +203,7 @@ kOffObjRemoteId	0x54	CGameObject: m_remoteObjectID
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
+kOffEffDurationTemp	0x11c	CGameEffect: m_durationTemp
 kOffSpriteForceEffects	0x48bc	CGameSprite: m_newEffect
 kOffEffType	0x24	CGameEffect: CGameEffectBase::m_durationType
 kOffEffTick	0x28	CGameEffect: CGameEffectBase::m_duration
@@ -269,6 +272,8 @@ kOffAreaFrontHead	0xc18	CGameArea: m_lVertSort.CPtrList::m_pNodeHead
 kOffAreaBackHead	0xc50	CGameArea: m_lVertSortBack.CPtrList::m_pNodeHead
 kOffSpriteMultiLeft	0x5124	CGameSprite: _ptpad_50c8+0x5c
 kOffSpriteMultiSpell	0x5128	CGameSprite: _ptpad_50c8+0x60
+kOffIceKnifeFirst	0x424	-
+kOffForceMissileFirst	0x414	-
 kOffPstMopUp	0x6b4	-
 kOffProjSource	0x68	CProjectile: m_sourceId
 kOffAreaVisMap	0xb88	CGameArea: m_visibility.m_pMap

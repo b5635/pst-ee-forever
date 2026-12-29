@@ -74,6 +74,23 @@ struct SwarmState {
   int16_t rem = 0;
 };
 std::map<int32_t, SwarmState> g_swarm_rem;  // landed Swarm Curse: its object and remaining 75-tick hit counter (D2)
+struct EffectSeen {  // a CGameEffect pointer can be reused by the engine; the raw values identify the object
+  uint32_t type;
+  int32_t op;
+  int32_t source;
+  int32_t original;
+  uint32_t tick;
+};
+bool SameSeen(const EffectSeen& a, const EffectSeen& b) {
+  return a.type == b.type && a.op == b.op && a.source == b.source && a.original == b.original;
+}
+EffectSeen SeenOf(uint64_t eff) {
+  return {R<uint32_t>(eff + sym::kOffEffType), R<int32_t>(eff + sym::kOffEffOpcode),
+          R<int32_t>(eff + sym::kOffEffSourceId),
+          static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffDurationTemp)),
+          R<uint32_t>(eff + sym::kOffEffTick)};
+}
+std::unordered_map<uint64_t, EffectSeen> g_landed_seen;  // effects the D1 landing check already handled
 bool g_turn_step = false;                 // inside StepEffectClock's turn-start shift (not the world-time one)
 bool g_clock = false;
 ResistFn g_resist_fn = nullptr;  // statusfx: a spell resisted by magic resistance
@@ -180,6 +197,7 @@ void NoteEffectAdded(uint64_t sprite, uint64_t effect) {
   if (!g_effect_grace || !PlausiblePtr(sprite) || !PlausiblePtr(effect)) return;
   const int32_t id = SpriteIdOf(reinterpret_cast<const void*>(sprite));
   if (id == -1) return;
+  g_landed_seen[effect] = SeenOf(effect);  // the notifier saw it: the fallbacks must not reconsider it
   const uint32_t type = R<uint32_t>(effect + sym::kOffEffType);
   const int32_t op = R<int32_t>(effect + sym::kOffEffOpcode);
   const uint64_t g = GameObject();
@@ -201,7 +219,15 @@ void HeldEffectsTick(void* sprite) {
 
 void SetOnsetRule(OnsetFn resolves_now) { g_onset = resolves_now; }
 void SetOnsetSync(OnsetSyncFn sync) { g_onset_sync = sync; }
-void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(), g_grace.clear(), g_swarm_rem.clear(); }
+void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(), g_grace.clear(), g_swarm_rem.clear(), g_landed_seen.clear(); }
+
+void SeedEffectGrace(const std::vector<int32_t>& ids) {
+  for (int32_t id : ids) {
+    const uint64_t p = LookupSprite(id);
+    if (!p) continue;
+    ForEachEffect(p, [&](uint64_t eff) { g_landed_seen[eff] = SeenOf(eff); });
+  }
+}
 
 int ResolvingOnsets(int32_t id) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
@@ -220,6 +246,25 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
   if (!p) return;
   const uint64_t g = GameObject();
   const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  if (g_effect_grace && ticks > 0) {
+    // Some spell effects (Halo's op 0/9 timer, added by the projectile) do not come through the AddEffect
+    // hook. The first world-time pass that sees a new timed effect is still before its owner's first turn:
+    // mark it for D1 there, and seed the fight's existing buffs via SeedEffectGrace so they are not re-timed.
+    ForEachEffect(p, [&](uint64_t eff) {
+      const EffectSeen seen = SeenOf(eff);
+      const auto sit = g_landed_seen.find(eff);
+      if (sit != g_landed_seen.end() && SameSeen(sit->second, seen)) return;
+      g_landed_seen[eff] = seen;
+      const uint32_t type = seen.type;
+      if (type != 4096) return;
+      const int32_t left = static_cast<int32_t>(seen.tick - now);
+      const int32_t op = seen.op;
+      if (!tbc::EffectCoversFirstTurn(g_effect_grace(id), type, left, tbc::IsPresentationOpcode(op))) return;
+      g_grace[eff] = EffectGrace{id, op};
+      Log("combat: %X effect %llX (op %d, %d ticks left) seen first in a world-time pass: it landed outside "
+          "its turn and covers its first turn too", id, static_cast<unsigned long long>(eff), op, left);
+    });
+  }
   if (g_onset && ticks > 0) {  // classify the delayed effects new since the last pass, together
     std::vector<uint64_t> effs;
     std::vector<int32_t> lefts;
@@ -259,8 +304,20 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
       if (gi != g_grace.end()) {
         const EffectGrace g = gi->second;
         g_grace.erase(gi);
-        if (g.target == id && type == 4096 && g.opcode == R<int32_t>(eff + sym::kOffEffOpcode))
-          return;  // D1: the first turn start after it landed takes no round off
+        if (g.target == id && type == 4096 && g.opcode == R<int32_t>(eff + sym::kOffEffOpcode)) {
+          // D1: the first turn start after it landed takes no round off, and the cast/projectile time the
+          // engine already took out of the timer is put back (m_durationTemp keeps the spell's full N).
+          const int32_t left = static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffTick) - now);
+          const int32_t original = static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffDurationTemp));
+          const int32_t full = tbc::EffectFirstTurnTicks(original, left);
+          if (full != left) {
+            W<uint32_t>(eff + sym::kOffEffTick, now + static_cast<uint32_t>(full));
+            g_landed_seen[eff] = SeenOf(eff);
+            Log("combat: %X effect %llX (op %d): full duration %d restored from %d ticks at its first turn", id,
+                static_cast<unsigned long long>(eff), g.opcode, full, left);
+          }
+          return;
+        }
       }
     }
     const uint32_t t = R<uint32_t>(eff + sym::kOffEffTick);
@@ -507,6 +564,29 @@ void StepEffectClock(int32_t id, uint32_t ticks) {
   if (!p) return;
   const uint64_t g = GameObject();
   const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  if (g_effect_grace) {
+    // The host's world-time pass does not run for a creature that is not net::Mine (a foe on a client,
+    // or a local creature only stepped at its turn). A timed effect added by a path without the AddEffect
+    // hook (Halo's op 0/9 timer) is first seen here, at its owner's turn start: mark it for D1 before the
+    // step below, unless it is a self-cast effect (the notifier's own case).
+    ForEachEffect(p, [&](uint64_t eff) {
+      const EffectSeen seen = SeenOf(eff);
+      const auto sit = g_landed_seen.find(eff);
+      if (sit != g_landed_seen.end() && SameSeen(sit->second, seen)) return;
+      g_landed_seen[eff] = seen;
+      const uint32_t type = seen.type;
+      if (type != 4096) return;
+      const int32_t left = static_cast<int32_t>(seen.tick - now);
+      const int32_t op = seen.op;
+      const int32_t source = seen.source;
+      if (source == id) return;
+      if (!tbc::EffectCoversFirstTurn(true, type, left, tbc::IsPresentationOpcode(op))) return;
+      g_grace[eff] = EffectGrace{id, op};
+      Log("combat: %X effect %llX (op %d, %d ticks left, source %X) first seen at its own turn: it landed "
+          "outside its turn and covers its first turn too", id, static_cast<unsigned long long>(eff), op, left,
+          static_cast<unsigned>(source));
+    });
+  }
   const uint32_t stamp0 = R<uint32_t>(p + sym::kOffSpriteRegenStamp);
   const bool turnStep = ticks > 0;
   if (turnStep) g_turn_step = true;

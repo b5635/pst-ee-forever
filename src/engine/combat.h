@@ -47,6 +47,9 @@ using OnsetSyncFn = void (*)(const int32_t* left, const int* opcode, const uint6
 void SetOnsetSync(OnsetSyncFn sync);
 int ResolvingOnsets(int32_t id);
 void ForgetOnsets();  // fight over
+// The effects already on the combatants when a fight begins are not new landings: mark them seen so the
+// world-time fallback does not give an old buff a fresh first turn (D1).
+void SeedEffectGrace(const std::vector<int32_t>& ids);
 // One round of the creature's own time passes now (at its turn start): timed effects come `ticks`
 // closer to their end, natural regeneration accrues `ticks`, persistent effects run `ticks` at once
 // (the engine's own catch-up, as CompressTime does), and the effect list is re-evaluated at once.

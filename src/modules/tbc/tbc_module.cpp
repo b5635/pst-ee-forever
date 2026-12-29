@@ -1232,6 +1232,7 @@ void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
   for (int32_t id : engine::PartyIds())
     if (engine::IsSelected(id)) g.pre_select.push_back(id);
   g.in = ids;
+  engine::SeedEffectGrace(g.in);  // D1: the buffs already on at fight start are not new landings
   for (int32_t id : ids)
     if (net::Mine(id)) engine::DropPath(id);  // nobody keeps walking into someone else's turn
   g.running = g.dir->Running();

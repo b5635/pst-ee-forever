@@ -1385,6 +1385,8 @@ constexpr uint32_t kRvaPersistGate = 0x425C36, kRvaHandlePersist = 0x413BF0, kRv
 constexpr uint32_t kRvaEffListTimed = 0x4237D4, kRvaEffListEquip = 0x4237E4, kRvaForceEffects = 0x3B43D1;
 constexpr uint32_t kRvaEffTypeStore = 0x209436;
 constexpr uint32_t kOffSpriteRegenStamp = 0x4B6C, kOffSpriteEffTimed = 0x4718, kOffSpriteEffEquip = 0x46C8;
+constexpr uint32_t kOffEffDurationTemp = 0x11C;  // CGameEffect::m_durationTemp; CGameEffect ctor lin 1FB570 line 89
+                                                  // sets this+0x11C = this+0x28 (the input N), EEex m_durationTemp
 constexpr uint32_t kOffSpriteForceEffects = 0x48BC, kOffEffType = 0x24, kOffEffTick = 0x28;
 constexpr uint32_t kOffEffOpcode = 0x10, kOffEffSpriteSel = 0x4BBC;
 // CGameEffect param1/param2: the effect record follows the EFF v2 layout from +8 (opcode +0x10 = v2 0x08,

@@ -512,7 +512,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   pulse is still on the target; the plan's "foes -1 for 1050 ticks" had ignored that last 6 s. The debug shows the
   newest op 379 90 ticks at every own turn through 14 and 15 ticks at own-turn 15, none at 16.
 
-### F-25 OPEN — Halo row 5's cast icon was r55 once; the AC effect is permanent (type 1), not a clocked rule effect
+### F-25 HIGH — Halo's landed timer lost a round (55 instead of 56); fixed by D1 full-duration restore (long end run pending)
 
 - **Seen:** the stopped full batch row 5 (`SPPR105.foe.tb.txt`) had cast-turn `on=1 icon=r55 stats=[10]`; the plan
   and the vetted suite (`spell_results.h`, icon r56) expect r56. The spell's op 373 is `perm` in the SPL
@@ -524,16 +524,30 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   gave run 1 `icon=r56`, run 2 `icon=r55`, both `stats=[10]` (so the cast-turn sampling is not deterministic).
   The 4-turn row does not test the full 280 s AC end; the plan's "AC +2 for 280 s" with a permanent SPL effect
   still needs a long run.
-- **Effect dump (2026-12-29, `-Objects`):** at the end of the cast turn and at own-turn 1 the target has
-  `9:4096:4125;0:4096:4125;7:2:0`. The 4200-tick/56-round spell timer is already **4125 ticks / 55 rounds** when
-  the target first sees it; the vetted r56 is the casting icon, not this landed timer. Op 0 is not a presentation
-  opcode, so the D1 grace applies to it; it preserves the landed 4125 on the target's first own turn but cannot
-  restore the round lost before that turn (the halved cast/flight round). The permanent AC (op 373, type 1) is
-  present (`stats=[10]`). The plan's "56 of each foe's turns" and this landed 55-round timer still disagree; F-25
-  is an open D1/timer-start problem, not a type-1 clock problem.
-- **Next:** decide whether the D1 default extends a landed timed effect by the elapsed cast/projectile round (the
-  effect's original 4200 ticks, not its landed 4125) or the plan's 56 should count the cast's round; then test a
-  long Halo to the timer's end and the AC stat afterwards.
+- **Effect dump (2026-12-29, `-Objects`):** at the end of the cast turn and at own-turn 1 the target had
+  `9:4096:4125;0:4096:4125;7:2:0`. The 4200-tick/56-round spell timer was already **4125 ticks / 55 rounds** when
+  the target first saw it; the vetted r56 is the casting icon, not this landed timer. The permanent AC (op 373,
+  type 1) was present (`stats=[10]`). This was a D1/timer-start problem, not a type-1 clock problem.
+- **Root cause of the missing grace:** the type-4096 op 0/9 timer is applied by the Halo projectile path, which
+  never reaches the `CGameSprite::AddEffect` notifier (`NoteEffectAdded` logged nothing for it); no D1 grace was
+  marked. The engine's timer had already lost one 75-tick round when the target's first turn started. The
+  original duration N is still in `CGameEffect::m_durationTemp` (+0x11C; CGameEffect ctor lin 1FB570 line 89
+  sets this+0x11C = this+0x28; EEex `m_durationTemp`, new symbol `kOffEffDurationTemp`).
+- **Fix (2026-12-29):** at a D1-graced effect's first owner turn, `EffectFirstTurnTicks(original, left)` restores
+  the timer to N (`m_durationTemp`) before skipping that turn's step (`round_rules.h`, unit test in
+  `test_tbc.cpp`). To catch effects the AddEffect hook misses without re-timing old buffs, `combat.cpp` keeps
+  `g_landed_seen` (an effect's type/op/source/original identity), seeds the fight's existing effects
+  (`SeedEffectGrace`, called from the tbc fight start), and marks unseen type-4096 effects in the world-time pass or
+  at the target's own turn (`source == target` self-casts are left to the notifier). The effect pointer alone was
+  not a safe key (the engine reuses effect objects); the identity check avoids the started runaway that re-marked
+  the same effect every tick.
+- **A/B (Halo, turn-based, level 14, `-Objects`):** before the fix at own-turn 1 `icon=r55` and
+  `0:4096:4125`; after the fix at own-turn 1 `icon=r56` and `0:4096:4200`, then own-turn 2 `4125`, own-turn 6
+  `3825` (`build\duration\halo_d1own3.log` and its `SPPR105.foe.tb.objects.txt`; the pre-fix short run is
+  `build\duration\halo_d1fallback.log`). Cast-turn is `icon=r56 stats=[10]` in both.
+- **Still to verify:** the 58-turn Halo run to own-turn 57 and the AC stat afterwards. The run is queued
+  (`pwsh-7f9664235e844862`, `build\duration\halo_long.log`); the four-turn runbook row only tests the start. The
+  final batch must also confirm rows 1-3 (self-casts) were not re-timed by the new fallback.
 
 ## 3. Areas still under investigation
 

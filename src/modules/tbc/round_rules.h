@@ -393,6 +393,13 @@ inline bool EffectCoversFirstTurn(bool out_of_turn, uint32_t type, int32_t left,
   return out_of_turn && type == 4096 && left > 0 && !presentation;
 }
 
+// Plan D1, second half: the engine's spell timer starts at the cast (Halo's op 0 was 4125 of 4200 at the
+// target's first turn, F-25); m_durationTemp keeps the full N. At that first turn restore N, so the effect
+// covers N of its own turns as well as skipping the first step.
+inline int32_t EffectFirstTurnTicks(int32_t original, int32_t left) {
+  return original > 0 && left > 0 && original > left ? original : left;
+}
+
 // Plan D2: Swarm Curse's counter is 225 (3 hits) at level 20; its hit counter is moved by 75 at each victim turn
 // start. Round the landing value up to the next 75 so the number of hits matches real time, then step down.
 inline int SwarmLandTicks(int counter) { return counter > 0 ? (counter + 74) / 75 * 75 : 0; }

@@ -570,6 +570,7 @@ off	kOffSpriteEffEquip	0x46B0		_ZN16CContingencyList7ProcessEP11CGameSprite+26C:
 off	kOffSpriteForceEffects	0x48A4		_ZN11CGameSprite11SetAtOffsetEjjj+48:10	win +48BC
 off	kOffEffType	0x24			same as on Windows (read in the Linux pseudocode)
 off	kOffEffTick	0x28			same as on Windows (read in the Linux pseudocode)
+off	kOffEffDurationTemp	0x11C			same as on Windows (CGameEffect::m_durationTemp, ctor lin 1FB570 line 89)
 off	kOffEffOpcode	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffEffSpriteSel	0x4BBC			
 off	kOffEffParam1	0x1C			same as on Windows (read in the Linux pseudocode)

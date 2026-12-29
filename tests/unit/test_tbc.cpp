@@ -1948,6 +1948,12 @@ TEST_CASE("tbc D1: an effect that lands out of turn covers its first owner turn 
   CHECK(!EffectCoversFirstTurn(true, 4096, 0, false));      // an instant damage record has no turn to cover
   CHECK(!EffectCoversFirstTurn(true, 4096, 450, true));     // presentation, not a rule effect
   CHECK(!EffectCoversFirstTurn(true, 7, 450, false));       // delayed: lands later, that is when its count starts
+  // Halo's op 0 (F-25): the engine timer started at the cast, 4125 of 4200 at the target's first turn.
+  CHECK(EffectFirstTurnTicks(4200, 4125) == 4200);
+  CHECK(EffectFirstTurnTicks(4200, 4200) == 4200);
+  CHECK(EffectFirstTurnTicks(450, 450) == 450);
+  CHECK(EffectFirstTurnTicks(0, 450) == 450);   // no stored full duration: keep what is left
+  CHECK(EffectFirstTurnTicks(4200, 0) == 0);    // already over
 }
 
 TEST_CASE("tbc persistent effects: the cast-turn pulse is only on the creature whose turn it is") {
