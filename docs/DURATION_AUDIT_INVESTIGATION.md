@@ -336,7 +336,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 - **Verification:** self-cast Blessing still ends at own-turn 7; Swarm (F-16) runs turn-based. Rows 33 and 62 still need
   a quiet-window rerun; the batch stopped before 63-66 (F-17).
 
-### F-16 HIGH — the turn-based fixed foe was not always the one `NearestEnemyOf` picked — IN PROGRESS (Swarm verified, Curse setup retest due)
+### F-16 HIGH — the turn-based fixed foe was not always the one `NearestEnemyOf` picked — FIXED and verified under the game lock
 
 - **Seen:** the save's fixed Hive thug (0x180018) stands 536 px from the caster and other hostiles can be nearer;
   Deathbolt killed a different creature once (the owner stayed at 1000 HP). Moving the thug next to the caster at
@@ -345,11 +345,11 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   foe for `-Owner foe`, `-FoeAttacks` and `-CasterAttacks`, then casts (if the teleport ends the turn, it casts on the
   next caster turn). Logs `duration setup:` lines give both positions. The real-time driver still moves the thug
   (there is no turn-based fight to pre-empt).
-- **Verification so far:** Swarm row 54 with the caster teleport: `STEP cast-turn on=1 icon=r3`, hits at every own
-  turn start (HP 1000 -> 990 -> 981 -> 972), `END own-turn 4`. The Curse row 3 run immediately after did not land; the
-  game log at that time belonged to another workspace's in-game test in the same game folder (`D:\pst-encounters`),
-  so its log/Wnd state is not a clean A/B. Retest when the game is free.
-- **Status:** not yet proven for all rows; the target position must be checked in a quiet window.
+- **Verification:** with `duration_follow.ps1` holding the game lock across launch and the log read (F-18), both rows
+  pass in the same game folder: Curse `icon=r6` on own turn 1, then `r5,r4,r3,r2,r1`, `END own-turn 7`; Swarm
+  `cast-turn icon=r3`, hits at own turns 1-3 (HP 1000 -> 990 -> 980 -> 972, hits 10/10/8), `END own-turn 4`.
+  The earlier Curse no-landing was during another workspace's in-game tests and is not a spell result.
+- **Status:** FIXED for the two rows that need it; the full batch is the remaining check of the other rows.
 
 ### F-17 HIGH — the batch runner stopped at row 62 and rows 63-66 never ran — FIXED in code (rerun due)
 
@@ -373,8 +373,8 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   mutex. Test `test_the_game_lock_is_held_while_the_log_is_read` checks the order. `duration_batch.py`'s child runs
   inherit it.
 - **Consequence:** A/B results taken while another workspace was using the game (the 09:37 Curse no-landing, the
-  missing Swarm log markers) are not a clean test. Rerun them under the lock; the Swarm result at 09:33 and the
-  Curse/Blessing results before it are the current evidence.
+  missing Swarm log markers) are not a clean test. Both rows were rerun under the lock: Curse `END own-turn 7`;
+  Swarm hits at own turns 1-3 (`10/10/8`), `END own-turn 4`. Those are the current evidence.
 
 ## 3. Areas still under investigation
 
@@ -416,8 +416,9 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 - 2026-12-29 (checkpoint 10): F-18 — the game log is shared by every workspace, and the tool released the game lock
   before reading it. `duration_follow.ps1` now holds the lock across launch and read; the 09:37 Curse no-landing
-  happened while `D:\pst-encounters` was running its own games and is not a clean A/B. Current evidence: Curse
-  END 7 and Swarm hits 1-3/END 4. The window is free enough to rerun the 62 non-blocked rows after D1/D2.
+  happened while `D:\pst-encounters` was running its own games and is not a clean A/B. Under the lock the two rows
+  reran cleanly: Curse END 7 and Swarm hits at T1-T3/END 4. The full 62-row TB batch was started after them and
+  runs under the same outer lock.
 - 2026-12-29 (checkpoint 9): the user chose the plan defaults D1-D6. Implemented D1 (effect landing outside the
   owner's turn covers one more turn) and D2/D3 for Swarm Curse (hits at the victim's turn starts, world-time
   animation, caster does not wait for it); F-15/F-16/F-17 describe the tool/driver fixes that came with the first

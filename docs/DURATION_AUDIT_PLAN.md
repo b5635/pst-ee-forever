@@ -876,10 +876,10 @@ costs no turn. That is part of the D1 decision.
 |---|---|---|---|---|---|
 | Cast turn | the swarm flies and lands; no hit; it cannot cast; icon 3; the cast turn may end at once [today: the turn waits 5 s, then hit 1] | lands at the cast, no hit | the swarm flies to the victim and settles on it; its pictures play a moment after the landing | the insect cloud swirling round the victim | N/A |
 | Other creatures' turns | no hit | - | N/A | the cloud keeps swirling, not frozen [suspect today: frozen] | N/A |
-| Its turn 1 | hit 1 at the start, then it acts; cannot cast; icon 2 [today: hit 2, in the caster's next turn] | hit 1, 5 s after landing | hit 1's picture and sound with the damage | the cloud | N/A |
-| Its turn 2 | hit 2 at the start; cannot cast; icon 1 | hit 2, 10 s after | hit 2's picture and sound | the cloud | N/A |
-| Its turn 3 | hit 3 at the start; then the swarm is over; it still cannot cast in this turn | hit 3, 15 s after; over | hit 3's picture and sound | N/A | the swarm flies off at once and is gone within a second; its 15 s picture ends with it |
-| Its turn 4 | it can cast again | - | N/A | N/A | N/A |
+| Its turn 1 | hit 1 at the start, then it acts; cannot cast; icon 3 (D1: the 3-round cannot-cast effect covers its first turn too) [today: hit 2, in the caster's next turn] | hit 1, 5 s after landing | hit 1's picture and sound with the damage | the cloud | N/A |
+| Its turn 2 | hit 2 at the start; cannot cast; icon 2 | hit 2, 10 s after | hit 2's picture and sound | the cloud | N/A |
+| Its turn 3 | hit 3 at the start; then the swarm is over; it still cannot cast in this turn; icon 1 | hit 3, 15 s after; over | hit 3's picture and sound | N/A | the swarm flies off at once and is gone within a second; its 15 s picture ends with it |
+| Its turn 4 | it can cast again; the cannot-cast effect is gone | - | N/A | N/A | N/A |
 | Count | 3 hits, each at the start of one of its turns, none in anyone else's | 3 hits | N/A | N/A | N/A |
 
 #### SPWI408 Shroud of Shadows
