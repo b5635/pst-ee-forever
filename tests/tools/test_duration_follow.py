@@ -168,6 +168,13 @@ def test_runbook_table_covers_what_the_drivers_write():
     assert k in kinds, k
 
 
+def test_the_game_lock_is_held_while_the_log_is_read():
+  # Several workspaces share the game. Without the outer lock another test can start between launch and the read and
+  # overwrite pst_forever.log with its own (fresh!) log, which the freshness check alone cannot tell apart.
+  assert "Enter-Game" in TOOL and "Exit-Game $gameLock" in TOOL
+  assert TOOL.index("Enter-Game") < TOOL.index("Get-Content $log") < TOOL.index("Exit-Game $gameLock")
+
+
 def test_a_failed_run_cannot_reuse_the_previous_modes_log():
   # The first -Mode vanilla run after -Mode rt found the game still closing, with_ini refused, and the tool read
   # the old rt log as a successful vanilla run. launch.ps1 now waits for the process; duration_follow.ps1 only

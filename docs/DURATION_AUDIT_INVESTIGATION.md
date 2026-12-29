@@ -361,6 +361,21 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   The 63 non-blocked rows must be rerun after the D1/D2 changes and in a window where no other workspace is running
   tests in the shared game folder.
 
+### F-18 HIGH — the duration run released the game lock before it read the shared log — FIXED in the tool
+
+- **Seen:** several workspaces share this game folder. `D:\pst-encounters` was running its own `tools\itest.ps1` games
+  (`casters.lua`, `rats.lua`, `rats_tb.lua`) while the audit commands ran. Its game logs overwrote
+  `<game>\pst_forever\logs\pst_forever.log`, so log lines were missing or belonged to another test; the log showed
+  `tbc: installed ... auto party` for a process that was not ours. The tool's F-13 freshness check only rejects an
+  *old* log: another workspace's fresh log written after `launch.ps1` released the mutex still passed.
+- **Correction:** `tools\duration_follow.ps1` now takes the game lock itself around the whole launch **and the log
+  read**, so no other test can overwrite the log in between. `launch.ps1`/`with_ini.ps1` re-enter the same named
+  mutex. Test `test_the_game_lock_is_held_while_the_log_is_read` checks the order. `duration_batch.py`'s child runs
+  inherit it.
+- **Consequence:** A/B results taken while another workspace was using the game (the 09:37 Curse no-landing, the
+  missing Swarm log markers) are not a clean test. Rerun them under the lock; the Swarm result at 09:33 and the
+  Curse/Blessing results before it are the current evidence.
+
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
@@ -399,6 +414,10 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-29 (checkpoint 10): F-18 — the game log is shared by every workspace, and the tool released the game lock
+  before reading it. `duration_follow.ps1` now holds the lock across launch and read; the 09:37 Curse no-landing
+  happened while `D:\pst-encounters` was running its own games and is not a clean A/B. Current evidence: Curse
+  END 7 and Swarm hits 1-3/END 4. The window is free enough to rerun the 62 non-blocked rows after D1/D2.
 - 2026-12-29 (checkpoint 9): the user chose the plan defaults D1-D6. Implemented D1 (effect landing outside the
   owner's turn covers one more turn) and D2/D3 for Swarm Curse (hits at the victim's turn starts, world-time
   animation, caster does not wait for it); F-15/F-16/F-17 describe the tool/driver fixes that came with the first

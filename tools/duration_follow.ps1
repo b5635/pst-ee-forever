@@ -55,34 +55,39 @@ $env2 = @{PSTF_TEST_TICK = '1'}
 if ($Mode -ne 'tb') { $env2['PSTF_TBC_NOFIGHT'] = '1' }
 if ($Timeout -le 0) { $Timeout = if ($Mode -eq 'tb') { 60 + $Turns * 45 } else { $RtSeconds + 120 } }
 $launch = Join-Path $PSScriptRoot 'launch.ps1'
-$started = Get-Date
-$run = { & $launch -Save $Save -Lua $tmp -Env $env2 -Until 'duration: DONE|TEST FAIL' -Close -Timeout $Timeout -Game $Game *> $null }
-if ($Mode -eq 'vanilla') {
-  & (Join-Path $PSScriptRoot 'with_ini.ps1') -AllOff -Run $run -Game $Game
-} else {
-  & $run
-}
-$rc = $LASTEXITCODE
-
-# The runbook's file: the driver's 'duration: ...' notes, in order; TEST FAIL becomes ERROR <why>.
-# A run that never started leaves the previous mode's log in place. Read it only when the game wrote a fresh log,
-# otherwise the stale STEP/RT lines would look like a successful run (the -Mode vanilla call after -Mode rt did).
-$log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
-$lines = @()
-$fresh = (Test-Path $log) -and ((Get-Item $log).LastWriteTimeUtc -ge $started.ToUniversalTime())
-if ($fresh) {
-  foreach ($l in Get-Content $log) {
-    if ($l -match 'lua note: TEST FAIL: duration: (.*)$') { $lines += 'ERROR ' + $Matches[1] }
-    elseif ($l -match 'lua note: duration: (.*)$') { $lines += $Matches[1] }
-    elseif ($l -match 'faulted') { $lines += 'ERROR ' + ($l.Substring([Math]::Min(13, $l.Length))) }
+. (Join-Path $PSScriptRoot 'game_lock.ps1')
+$gameLock = Enter-Game   # hold across launch AND log read: another workspace must not overwrite the log in between
+try {
+  $started = Get-Date
+  $run = { & $launch -Save $Save -Lua $tmp -Env $env2 -Until 'duration: DONE|TEST FAIL' -Close -Timeout $Timeout -Game $Game *> $null }
+  if ($Mode -eq 'vanilla') {
+    & (Join-Path $PSScriptRoot 'with_ini.ps1') -AllOff -Run $run -Game $Game
+  } else {
+    & $run
   }
-} else {
-  $lines += "ERROR the run wrote no fresh log (launch exit $rc)"
-}
-if ($lines.Count -eq 0) { $lines += "ERROR the run produced no duration lines (launch exit $rc)" }
-if ($lines[-1] -notmatch '^(DONE|ERROR )') { $lines += "ERROR the run ended without DONE (launch exit $rc)" }
-Set-Content -Path $out -Value $lines -Encoding utf8
-$lines | ForEach-Object { $_ }
-Write-Host "duration_follow: wrote $out"
-if ($lines[-1] -eq 'DONE') { exit 0 }
+  $rc = $LASTEXITCODE
+
+  # The runbook's file: the driver's 'duration: ...' notes, in order; TEST FAIL becomes ERROR <why>.
+  # A run that never started leaves the previous mode's log in place. Read it only when the game wrote a fresh log,
+  # otherwise the stale STEP/RT lines would look like a successful run (the -Mode vanilla call after -Mode rt did).
+  $log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
+  $lines = @()
+  $fresh = (Test-Path $log) -and ((Get-Item $log).LastWriteTimeUtc -ge $started.ToUniversalTime())
+  if ($fresh) {
+    foreach ($l in Get-Content $log) {
+      if ($l -match 'lua note: TEST FAIL: duration: (.*)$') { $lines += 'ERROR ' + $Matches[1] }
+      elseif ($l -match 'lua note: duration: (.*)$') { $lines += $Matches[1] }
+      elseif ($l -match 'faulted') { $lines += 'ERROR ' + ($l.Substring([Math]::Min(13, $l.Length))) }
+    }
+  } else {
+    $lines += "ERROR the run wrote no fresh log (launch exit $rc)"
+  }
+  if ($lines.Count -eq 0) { $lines += "ERROR the run produced no duration lines (launch exit $rc)" }
+  if ($lines[-1] -notmatch '^(DONE|ERROR )') { $lines += "ERROR the run ended without DONE (launch exit $rc)" }
+  Set-Content -Path $out -Value $lines -Encoding utf8
+  $lines | ForEach-Object { $_ }
+  Write-Host "duration_follow: wrote $out"
+  $ok = $lines[-1] -eq 'DONE'
+} finally { Exit-Game $gameLock }
+if ($ok) { exit 0 }
 exit 1
