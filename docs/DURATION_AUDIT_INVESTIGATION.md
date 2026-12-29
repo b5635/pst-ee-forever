@@ -521,9 +521,19 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   (row 5 `on=0 stats=[8]`, not `[10]`) — the permanent AC was being expired by the clock. The change was reverted;
   the unit test and code are back to type 4096 only. The r56 icon is not the type-1 AC effect.
 - **Reverted A/B:** with the reverted DLL, row 5 reran `cast-turn on=1 icon=r56 stats=[10]`. Two more 4-turn runs
-  were started to check whether the earlier r55 was a cast-turn sampling/timing variation. The 4-turn row does not
-  test the full 280 s AC end; the plan's "AC +2 for 280 s" with a permanent SPL effect still needs a long run.
-- **Next:** confirm the r56 stability; long-run Halo to the icon's end and check the AC stat afterwards.
+  gave run 1 `icon=r56`, run 2 `icon=r55`, both `stats=[10]` (so the cast-turn sampling is not deterministic).
+  The 4-turn row does not test the full 280 s AC end; the plan's "AC +2 for 280 s" with a permanent SPL effect
+  still needs a long run.
+- **Effect dump (2026-12-29, `-Objects`):** at the end of the cast turn and at own-turn 1 the target has
+  `9:4096:4125;0:4096:4125;7:2:0`. The 4200-tick/56-round spell timer is already **4125 ticks / 55 rounds** when
+  the target first sees it; the vetted r56 is the casting icon, not this landed timer. Op 0 is not a presentation
+  opcode, so the D1 grace applies to it; it preserves the landed 4125 on the target's first own turn but cannot
+  restore the round lost before that turn (the halved cast/flight round). The permanent AC (op 373, type 1) is
+  present (`stats=[10]`). The plan's "56 of each foe's turns" and this landed 55-round timer still disagree; F-25
+  is an open D1/timer-start problem, not a type-1 clock problem.
+- **Next:** decide whether the D1 default extends a landed timed effect by the elapsed cast/projectile round (the
+  effect's original 4200 ticks, not its landed 4125) or the plan's 56 should count the cast's round; then test a
+  long Halo to the timer's end and the AC stat afterwards.
 
 ## 3. Areas still under investigation
 
