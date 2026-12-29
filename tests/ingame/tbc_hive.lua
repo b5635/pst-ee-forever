@@ -2,8 +2,8 @@
 -- Turn-based spells and items as in a real game (Hive save 000000126): Dak'kon gets XP (real level-ups,
 -- no forced caster level) and casts with SpellNoDec (PST:EE: needs his own level, not memorised);
 -- items are given and used with UseItem. Three Hive thugs next to each other turn hostile.
---   turn 3 of Dak'kon: Swarm Curse (SPWI212) on the thugs: it pulses at most once per round per thug,
---                      and only in Dak'kon's own turns (lingering spell, paced by its caster's rounds);
+--   turn 3 of Dak'kon: Swarm Curse (SPWI212) on the thugs: D2 makes it hit at the victim's turn start (once a
+--                      round per thug), never in the caster's turn; this test counts any hit in Dak'kon's turn;
 --   turn 2: Adder's Kiss (SPWI201): its first hit lands in the turn it is cast;
 --   turn 1: Whispering Flask (SPICE) on himself: the item takes his action; its visual (op369, 5 s
 --           delay) plays now, not a round later;
@@ -25,7 +25,7 @@ local function hp(id) local _, _, h = PSTF_SpritePos(id, 1) return h or -1 end
 local function fail(msg) PSTF_Note('TEST FAIL: ' .. msg) pstfTestTick = nil end
 local frames, cur, turnStart, round = 0, -1, 0, 0
 local started, dakTurns, morteTurns, issued = false, 0, 0, -1
-local seen, pulses = {}, {}  -- pulses[thug][round] = damage events in Dak'kon's turns
+local seen, pulses = {}, {}  -- pulses[thug][round] = damage events in Dak'kon's turns (D2: none from the swarm)
 local adderRound, adderHit, adderSnap = -1, false, nil
 local itemTurns = {}
 local plan = {'flask', 'adder', 'swarm', 'orb'}  -- Adder before the swarm: its hit is told apart
@@ -72,7 +72,8 @@ function pstfTestTick()
 			end
 		end
 	end
-	-- every thug: HP lost only in Dak'kon's turns, at most once per round each from the swarm
+	-- every thug: a loss in its own turn is the D2 swarm hit (or Adder's Kiss); a loss in Dak'kon's turn is counted
+	-- (Chromatic Orb can do that too; the final loop only rejects a cluster)
 	for _, t in ipairs(thugs) do
 		local h = hp(t)
 		if seen[t] and h < seen[t] then
@@ -130,7 +131,7 @@ function pstfTestTick()
 			end
 		end
 		if not adderHit then return fail('Adder\'s Kiss did not hit in the turn it was cast') end
-		PSTF_Note('TEST PASS: swarm paced by rounds, Adder\'s Kiss hit at once, items took the action')
+		PSTF_Note('TEST PASS: swarm paced by rounds (D2 hit timing in duration_follow), Adder\'s Kiss hit at once, items took the action')
 		pstfTestTick = nil
 	end
 end

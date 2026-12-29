@@ -116,8 +116,8 @@ inline constexpr Expect kExpect[] = {
      "Strength (projectile 223): STR +1d8 for the fighter class (4 measured; capped below 19), the engine's long "
      "duration (1200 rounds)"},
     {"SPWI212", "51:+100,52:+100", 0x0U, "r3:debuff", -10, -7, 3,
-     "Swarm Curse: 1d4 + level/3 per 5 s pulse (7-10 at 20), 15 s, no casting inside (100% failure); one pulse per "
-     "caster round (tbc_hive.lua)"},
+     "Swarm Curse: 1d4 + level/3 per 5 s pulse (7-10 at 20), 15 s, no casting inside (100% failure); D2 hits at the "
+     "victim's turn start, one per victim round (duration_follow row 54; tbc_hive guards the pacing)"},
     {"SPWI213", "-", 0x4U, "r6:debuff", 0, 0, 6,
      "Horror (op 24): panic 30 s on a failed save (STATE_PANIC); the panicked foe flees on its turns"},
     {"SPWI214", "*", 0x0U, "r20:buff", 0, 0, 20,
