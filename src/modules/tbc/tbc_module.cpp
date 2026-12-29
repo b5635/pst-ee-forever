@@ -544,6 +544,7 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
     if (g.proj_pace.IsAura(o.id)) continue;  // Shroud of Shadows: it stays on its caster, no turn waits for it
     int16_t sw[SwarmEnd::kFields];
     if (engine::SwarmCounters(o.id, sw)) continue;  // D2: its hits are the victim's turn starts, not its caster's wait
+    if (engine::IsAreaCloud(o.id)) continue;  // F-19/D2: PulseCloudsOn gives it the victim's turn start
     if (!engine::ProjectileLingers(o.id)) ++n.flying;
     else if (!g.pulses.Spent(o.id)) ++n.lingering;
   }
@@ -555,6 +556,7 @@ std::vector<int32_t> LingeringOf(int32_t id) {
     if (o.source != id || o.type != 0 || !engine::ProjectileLingers(o.id)) continue;
     int16_t sw[SwarmEnd::kFields];
     if (engine::SwarmCounters(o.id, sw)) continue;  // D2: PulseSwarmsOn gives it the victim's turn start
+    if (engine::IsAreaCloud(o.id)) continue;  // F-19/D2: PulseCloudsOn gives it the victim's turn start
     v.push_back(o.id);
   }
   return v;
@@ -671,6 +673,9 @@ bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
       return true;
     }
   }
+  // F-19/D2: an area cloud's animation runs on world time; its pulse timer is held high and one update is run at
+  // its victim's turn start (PulseCloudsOn), so the initial cast-turn AreaEffect(0) never fires.
+  if (engine::CloudHold(proj)) return true;
   const bool run = g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
   g.swarm_end.Ran(proj, run);
   return run;
@@ -687,6 +692,18 @@ void PulseSwarmsOn(int32_t target) {
     if (!engine::SwarmPulse(o.id)) continue;
     Log("tbc: %s: Swarm Curse %X pulses at its turn start", Who(target).c_str(), static_cast<unsigned>(o.id));
     CLog("SPELL", Name(target) + ": Swarm Curse " + std::to_string(o.id) + " pulses at its turn start");
+  }
+}
+
+// Plan D2/F-19: a landed CProjectileArea cloud (Acid Storm, Pacify, Tasha's) fires one AreaEffect(0) pulse at its
+// victim's turn start, like Swarm Curse, not in its caster's turn. ProjectileRuns holds the cloud's pulse timer
+// (CloudHold) so the animation still runs on world time; CloudPulseOn runs the one pulse here.
+void PulseCloudsOn(int32_t target) {
+  for (const auto& o : engine::AllObjects()) {
+    if (o.type != 0 || o.target != target) continue;
+    if (!engine::CloudPulseOn(o.id)) continue;
+    Log("tbc: %s: area cloud %X pulses at its turn start", Who(target).c_str(), static_cast<unsigned>(o.id));
+    CLog("SPELL", Name(target) + ": area cloud " + std::to_string(o.id) + " pulses at its turn start");
   }
 }
 
@@ -1764,7 +1781,10 @@ void BeginTurn(int32_t next) {
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
   if (g.confused) SayConfused(next);
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
-  if (g.round_effects) PulseSwarmsOn(next);  // D2: a landed Swarm Curse hits at its victim's turn start
+  if (g.round_effects) {
+    PulseSwarmsOn(next);  // D2: a landed Swarm Curse hits at its victim's turn start
+    PulseCloudsOn(next);  // F-19/D2: a landed CProjectileArea cloud pulses at its victim's turn start
+  }
 }
 
 // Its attack of opportunity's mover is gone (killed by it, say) while the rest of its swarm goes on: the reactor is held
@@ -7822,7 +7842,10 @@ bool InstallTbc(const IniMap& ini) {
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
   engine::SetEffectGraceFn(&EffectGraceTarget);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
-  if (g.round_effects) engine::SetProjectileGate(&ProjectileRuns);
+  if (g.round_effects) {
+    engine::SetProjectileGate(&ProjectileRuns);
+    engine::WatchAreaProjectiles();  // F-19: before the first cloud is created
+  }
   g.knife_hook = engine::InstallMissedKnives(&KnifeTick, &KnifeGone);
   if (!g.knife_hook) Log("tbc: Ice Knife code differs from the manifest: missed knives stay as the game has them");
   g.items = engine::InstallItemUseHooks();

@@ -202,9 +202,10 @@ inline constexpr Expect kExpect[] = {
     {"SPWI604", "-", 0x0U, "none", -70, -3, 0,
      "Chain Lightning Storm (projectile 246): 7d10 electric on hostiles, save 1/2, in the cast turn"},
     {"SPWI701", "-", 0x0U, "none", 0, 0, 0,
-     "Acid Storm (projectile 247): D2 target: no hit in the cast turn; the acid is a DOT step at each victim turn start "
-     "(-9, -3, -4), its icon r5 counting down from the first step (spell_follow); RT first hit ~1 s after landing, icon r6. "
-     "TB still hits in the cast turn (F-19 open)"},
+     "Acid Storm (projectile 247): D2: no hit in the cast turn; the cloud's one pulse is at the victim's first turn "
+     "start and the acid DOT steps at its turns (-9, -3, -4), its icon r5 counting down from the first step "
+     "(spell_follow); RT first hit ~1 s after landing, icon r6. F-19 fixed 2026-12-29: cast-turn hp stays 1000, "
+     "END own-turn 7"},
     {"SPWI702", "-", 0x0U, "none", -140, -10, 0, "Blade Storm (projectile): shards on every foe in range, save 1/2, in the cast turn"},
     {"SPWI704", "-", 0x0U, "r30:buff", 0, 0, 30, "Guardian Mantle (op 375): 50 s + 5 s/level (150 s), the object's icon"},
     {"SPWI705", "-", 0x80000020U, "r*:debuff", -64, -8, 0,

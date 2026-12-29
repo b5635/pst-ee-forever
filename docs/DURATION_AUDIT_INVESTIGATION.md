@@ -376,7 +376,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   missing Swarm log markers) are not a clean test. Both rows were rerun under the lock: Curse `END own-turn 7`;
   Swarm hits at own turns 1-3 (`10/10/8`), `END own-turn 4`. Those are the current evidence.
 
-### F-19 HIGH — Acid Storm's acid still lands in the caster's turns, not at its victims' turn starts — OPEN (fix next)
+### F-19 HIGH — Acid Storm's acid landed in the caster's turn, not at the victim's turn start — FIXED (wrong Windows offsets in the first gate; F-19 2026-12-29)
 
 - **Expected:** plan R6/D2 lists the `CProjectileArea` clouds with Swarm Curse; Acid Storm (SPWI701, projectile 247)
   is to hit each victim at its own turn start, and `spell_expect.h` was vetted as "DOT step at each victim turn
@@ -410,18 +410,29 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   running (unit-tested; `round_rules.h`), so Prayer's own aura still pulses at cast and the Acid poison's tbc pulse
   waits for its owner. **A/B: the Acid cast-turn hit is unchanged** (991 in both runs), because that hit is the
   engine's cloud/poison application, not the tbc add-time pulse. The rule is kept; F-19 is not fixed by it.
-- **CProjectileArea pulse-gate attempt (2026-12-29), reverted:** `CProjectileArea::AIUpdate` (lin 308680) calls
-  `AreaEffect(1)` every tick for the picture and only calls `AreaEffect(0)` (the hit loop) when the timer at
-  `this+0x3E2` reaches 0, then reloads it from `this+0x3E0`; `this+0x3DA` is the pulse lifetime. A trial
-  `CloudHold` set 0x3E2 to 0x7FFF and `CloudPulseOn` ran one update at a target's turn start (first only after
-  arrival, then from the first update). Row 56 still had `hp=995` in the cast turn, and the first log was
-  `area cloud 8E008F: pulse timer held from its first update (0 pulses left)`: the cloud's lifetime had already
-  reached 0 before the first hooked `ProjectileRuns`, so the initial `AreaEffect(0)`/op-25 application happened
-  before the gate. The hold only suppressed the later pulses (it also produced no target-list pulse logs), and it
-  could break clouds whose hits are per-pulse; **reverted** (not a fix). Logs: `build\duration\acid_cloud_gate.log`,
-  `acid_cloud_gate2.log` (and the old-order A/B `acid_fix.log`). To meet D2 the initial `AreaEffect(0)`/
-  secondary creation at cast, not just the AIUpdate pulse timer, has to be intercepted or the op 25 application
-  moved to the victim's turn.
+- **First pulse-gate attempt (2026-12-29), reverted; its conclusion was wrong:** the trial `CloudHold` wrote
+  `this+0x3E2`/`0x3E0`/`0x3DA` on Windows. Those are the **Linux** offsets; the Windows `CProjectileArea::AIUpdate`
+  at win 1402622A4..140262319 uses `+0x3EE` (timer), `+0x3EC` (reload) and `+0x3E6` (no-target left). The trial
+  therefore did not hold the pulse timer, and its log "0 pulses left" read an unrelated field. The conclusion that
+  the initial `AreaEffect(0)` happened before the gate was **not** established. The first attempt is not evidence
+  for or against a cloud gate; see the corrected fix below. Logs: `build\duration\acid_cloud_gate.log`,
+  `acid_cloud_gate2.log` (and the old-order A/B `acid_fix.log`).
+- **Corrected fix (2026-12-29, F-19):** `WatchAreaProjectiles` hooks the six `CProjectileArea`-derived class
+  vtables at install (`kVaAreaVtbl0..5` from `vtables_win.tsv`; Linux rows from `vtables.tsv`), so the cloud's very
+  first AIUpdate is gated before its constructor's timer 0 can apply `AreaEffect(0)`. In `ProjectileRuns`, an area
+  cloud (`CloudHold`) has its Windows pulse timer (+0x3EE) held at 0x7FFF and the AIUpdate returns true, so the
+  cloud animates on world time without a hit; `CasterProjectiles`/`LingeringOf` skip area clouds. At the victim's
+  turn start (`PulseCloudsOn` -> `CloudPulseOn`), one AIUpdate runs with its timer cleared, calling the real
+  `AreaEffect(0)`; the original reloads the timer and the gate holds it again. `PulseCloudsOn` matches the
+  projectile's own target id (`kOffProjTarget`; the run's log showed 1572888 = 0x180018, the fixed owner).
+- **A/B (row 56, level 14, TB):** before (wrong offsets) `cast-turn hp=995` with an acid hit; after the corrected
+  fix `cast-turn on=0 hp=1000`, `own-turn 1 on=0 hp=1000`, then the target's own turn `tbc: enemy 180018: area
+  cloud 8E008F pulses at its turn start` and the acid effect appears (`other-turn ... on=1 icon=r6 hp=996`),
+  `END own-turn 7`. The cloud's engine object reports `no-target left 0` and removes itself after that pulse
+  (`pulse removed it`); the remaining acid hits are the op25 effect's own DOT on the victim's turns. The cast hit
+  is gone; `D4`/`P3` cloud-picture lifetime is still a visual check, not claimed here. Row output:
+  `build\duration\SPWI701.foe.tb.txt`; game log `CloudHold`/`pulses at its turn start`. Static guards:
+  `tests/tools/test_duration_clouds.py`.
 - **Plan corrections:** `DURATION_AUDIT_PLAN.md` now says the real-time first hit is ~1 s after landing with icon
   r6, marks the TB acid row as open (F-19), and no longer says Acid already does victim turns. `spell_expect.h`'s
   Acid note is marked D2 target/open.

@@ -1854,6 +1854,16 @@ inline constexpr uint8_t kFreezeOwnerBytes[] = {0x41, 0x39, 0x82, 0x74, 0x06, 0x
 constexpr uint32_t kRvaFreezeOwnerCmp = 0x268F1C, kOffPstFreezeOwner = 0x674;
 constexpr uint32_t kRvaAreaAI = 0x262180, kRvaSwarmAI = 0x2783F0, kRvaAreaArrived = 0x262222,
                    kRvaSwarmArrived = 0x278422, kOffProjArrived = 0x3E8;
+// CProjectileArea::AIUpdate (lin 308680 lines 64-83; win 1402622A4..): uint16 pulse timer at +0x3EE, reload from
+// +0x3EC when it is 0, and a uint16 "no targets" lifetime at +0x3E6. The Linux fields are 0xC lower (+0x3E2/
+// +0x3E0/+0x3DA); the earlier gate wrote the Linux offsets on Windows (F-19 root cause, 2026-12-29).
+constexpr uint32_t kOffAreaPulseLeft = 0x3E6, kOffAreaPulseReload = 0x3EC, kOffAreaPulseTimer = 0x3EE;
+// CProjectileArea-derived class vtables whose AIUpdate is CProjectileArea::AIUpdate (vtables_win.tsv; Linux
+// vtables.tsv: CProjectileArea, CProjectileAreaFade, CProjectileInstantAreaFade, CPsSpellHoldUndead,
+// CPsSpellTashasLaughter, CMeteorStormBombardmentMeteor). Hooked at install so a cloud's first update is gated.
+constexpr uint64_t kVaAreaVtbl0 = 0x1406300C8ull, kVaAreaVtbl1 = 0x140631CC8ull, kVaAreaVtbl2 = 0x140631B10ull,
+                   kVaAreaVtbl3 = 0x140633BE8ull, kVaAreaVtbl4 = 0x1406343A0ull,
+                   kVaAreaVtbl5 = 0x140634858ull;
 // Swarm Curse's duration counter: an int16 that goes down one per AIUpdate once landed, a pulse whenever the new value
 // is a multiple of 75 (TBC_RESEARCH 11.1: +3E6 in the pseudocode). Which binary that offset was read in is not written
 // down, so both places it can be are watched (+3E6 just before "arrived", or +3E6 on Linux = +3F2 here) and one is

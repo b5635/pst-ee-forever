@@ -353,6 +353,12 @@ site	FloorLightTint	_ZN9CInfinity21FXLockPrepForLightingER5CRectRK6CPointS4_RK5C
 site	SetZoomFrozen	_ZN9CInfinity7SetZoomEfb+8F	7		win 1403096F3, disp 670 d0 n11/14 of 1->1
 site	FlushBrightness	=63AA82	7		win 1404B55D6, disp 184 d0 n23/29 of 1->1
 va	AIUpdateWalk	_ZN11CGameSprite12AIUpdateWalkEv			win 1403B6D20
+va	AreaVtbl0	_ZTV15CProjectileArea+10			win 1406300C8
+va	AreaVtbl1	_ZTV19CProjectileAreaFade+10			win 140631CC8
+va	AreaVtbl2	_ZTV26CProjectileInstantAreaFade+10			win 140631B10
+va	AreaVtbl3	_ZTV18CPsSpellHoldUndead+10			win 140633BE8
+va	AreaVtbl4	_ZTV22CPsSpellTashasLaughter+10			win 1406343A0
+va	AreaVtbl5	_ZTV29CMeteorStormBombardmentMeteor+10			win 140634858
 va	CStringCopy	_ZN7CStringC1ERKS_			win 1404842C0
 va	AreaRender	_ZN9CGameArea6RenderEP8CVidMode			win 14019E500
 va	SpriteIsOver	_ZN11CGameSprite6IsOverERK6CPoint			win 1403D1A60
@@ -652,6 +658,9 @@ off	kOffIceKnifeFirst	0x424			CPsSpellIceKnife::Fire 2CC320 tests [this+424h]; t
 off	kOffForceMissileFirst	0x408			CPsSpellForceMissile::Fire 2CC9D0 tests [this+408h]; the constructor 2D5020 stores its 2nd argument there, win +414
 off	kOffPstFreezeOwner	0x678		_ZN18CPsSpellFireAndIce8AIUpdateEv+2BB:7	win +674
 off	kOffProjArrived	0x3DC		_ZN27CPsSpellElysiumsTearsMeteor8AIUpdateEv+108:6	win +3E8
+off	kOffAreaPulseLeft	0x3DA			win +3E6
+off	kOffAreaPulseReload	0x3E0			win +3EC
+off	kOffAreaPulseTimer	0x3E2			win +3EE
 offs	kSwarmLeftAt	0x3DA,0x3E6		0x3DA@_ZN18CPsSpellSwarmCurse8AIUpdateEv+110:8	win +3E6 / +3F2 (symbols.h: which one is still open); 0x3E6 is the +3F2 candidate, not in the Linux bytes yet
 off	kOffEntryReplies	8			same as on Windows (read in the Linux pseudocode)
 off	kOffEntryReplyCount	0x10			same as on Windows (read in the Linux pseudocode)

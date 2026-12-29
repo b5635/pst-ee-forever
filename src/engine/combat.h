@@ -142,6 +142,14 @@ bool SwarmCounters(int32_t projectile, int16_t* out);
 void SwarmHold(int32_t projectile);
 bool SwarmPulse(int32_t projectile);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
+// F-19/D2: hook the six CProjectileArea-derived class vtables at install, so a cloud's first (cast-turn)
+// AIUpdate is gated too. CloudHold keeps its pulse timer high while the AIUpdate runs for the animation;
+// CloudPulseOn runs one update at the its victim's turn start (the cloud's target id). IsAreaCloud
+// recognizes them for the turn waits.
+void WatchAreaProjectiles();
+bool IsAreaCloud(int32_t projectile);
+bool CloudHold(int32_t projectile);
+bool CloudPulseOn(int32_t projectile);
 // far_spells.cpp: every hooked projectile's tick goes through `tick`, which calls orig itself. WatchProjectile hooks the class
 // of one object (WatchProjectiles does it for all, in turn-based fights only).
 using ProjTickFn = void (*)(int32_t id, void (*orig)(void*), void* object);

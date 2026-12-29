@@ -8,6 +8,7 @@
 #include <climits>
 #include <cstring>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -905,6 +906,75 @@ void SetProjectileScope(ProjTickFn tick) { g_proj_tick = tick; }
 bool WatchProjectile(int32_t id) {
   const uint64_t p = LookupObject(id);
   return p && R<uint8_t>(p + 8) == 0 && HookVtable(R<uint64_t>(p));
+}
+
+bool IsAreaCloud(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p || R<uint8_t>(p + 8) != 0) return false;
+  const auto it = g_proj_orig.find(R<uint64_t>(p));
+  return it != g_proj_orig.end() && reinterpret_cast<uint64_t>(it->second) == sym::kImageBase + sym::kRvaAreaAI;
+}
+
+// F-19/D2: CProjectileArea::AIUpdate (win 140262180) calls AreaEffect(0) on its first update whenever its pulse
+// timer is 0; that is the acid hit in the caster's turn. Holding the timer at a large value keeps the update for the
+// animation only. The earlier attempt wrote the Linux offsets 0x3E2/0x3E0/0x3DA on Windows, whose fields are 0xC
+// higher (0x3EE/0x3EC/0x3E6, disassembly 1402622A4..140262319); that is why the cast hit survived it.
+bool CloudHold(int32_t projectile) {
+  if (!IsAreaCloud(projectile)) return false;
+  const uint64_t p = LookupObject(projectile);
+  if (!p) return false;
+  W<uint16_t>(p + sym::kOffAreaPulseTimer, static_cast<uint16_t>(0x7FFF));
+  static std::map<int32_t, int32_t> seen_target;
+  const int32_t target = R<int32_t>(p + sym::kOffProjTarget);
+  auto it = seen_target.find(projectile);
+  if (it == seen_target.end() || it->second != target) {
+    seen_target[projectile] = target;
+    Log("combat: area cloud %X held (target %d, source %d, timer %d, reload %d, no-target left %d)", projectile,
+        target, R<int32_t>(p + sym::kOffProjSource), R<int16_t>(p + sym::kOffAreaPulseTimer),
+        R<int16_t>(p + sym::kOffAreaPulseReload), R<int16_t>(p + sym::kOffAreaPulseLeft));
+  }
+  static std::map<int32_t, int32_t> seen_arrived;
+  const int32_t arrived = R<int32_t>(p + sym::kOffProjArrived);
+  if (seen_arrived[projectile] != arrived) {
+    seen_arrived[projectile] = arrived;
+    Log("combat: area cloud %X arrived=%d (target %d, no-target left %d)", projectile, arrived,
+        target, R<int16_t>(p + sym::kOffAreaPulseLeft));
+  }
+  return true;
+}
+
+// Run the cloud's own AIUpdate once with its pulse timer cleared, at the victim's turn start; the original then
+// runs AreaEffect(0) and its normal timer/lifetime bookkeeping. Set the timer high again if the cloud survives.
+bool CloudPulseOn(int32_t projectile) {
+  if (!IsAreaCloud(projectile)) return false;
+  const uint64_t p = LookupObject(projectile);
+  if (!p) return false;
+  const auto it = g_proj_orig.find(R<uint64_t>(p));
+  if (it == g_proj_orig.end()) return false;
+  Log("combat: area cloud %X pulsing (arrived %d, no-target left %d, timer %d)", projectile,
+      R<int32_t>(p + sym::kOffProjArrived), R<int16_t>(p + sym::kOffAreaPulseLeft),
+      R<int16_t>(p + sym::kOffAreaPulseTimer));
+  W<uint16_t>(p + sym::kOffAreaPulseTimer, 0);
+  it->second(reinterpret_cast<void*>(p));
+  const uint64_t p2 = LookupObject(projectile);
+  if (p2) {
+    W<uint16_t>(p2 + sym::kOffAreaPulseTimer, static_cast<uint16_t>(0x7FFF));
+    Log("combat: area cloud %X pulse survived (target %d, timer %d, left %d, arrived %d)", projectile,
+        R<int32_t>(p2 + sym::kOffProjTarget), R<int16_t>(p2 + sym::kOffAreaPulseTimer),
+        R<int16_t>(p2 + sym::kOffAreaPulseLeft), R<int32_t>(p2 + sym::kOffProjArrived));
+  } else {
+    Log("combat: area cloud %X pulse removed it", projectile);
+  }
+  return true;
+}
+
+void WatchAreaProjectiles() {
+  const uint64_t vt[6] = {sym::kVaAreaVtbl0, sym::kVaAreaVtbl1, sym::kVaAreaVtbl2,
+                          sym::kVaAreaVtbl3, sym::kVaAreaVtbl4, sym::kVaAreaVtbl5};
+  for (uint64_t v : vt) {
+    if (!v) continue;
+    if (!HookVtable(v)) Log("combat: area cloud vtable %llX not hooked", static_cast<unsigned long long>(v));
+  }
 }
 
 bool InstallMissedKnives(MissedKnifeFn tick, KnifeGoneFn gone) {
