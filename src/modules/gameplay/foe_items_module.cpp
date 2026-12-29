@@ -64,13 +64,13 @@ struct Foe {
 };
 
 struct State {
-  bool on = false, ticking = false, no_mark = false;
+  bool on = false, ticking = false;
   int chance = 100, recover = kDefaultRecover;
   std::map<int32_t, Foe> foes;
   uint32_t now = 0, looked = 0;
   uint64_t area = 0;
   std::mt19937 rng{std::random_device{}()};
-  int stocked = 0, given = 0, lootable = 0, used = 0, failed = 0, marks_bad = 0;  // since the start (probe)
+  int stocked = 0, given = 0, lootable = 0, used = 0, failed = 0;  // since the start (probe)
 } g;
 
 int D100() { return std::uniform_int_distribution<int>(1, 100)(g.rng); }
@@ -141,72 +141,76 @@ void Hand(int32_t id, Foe* f) {
       Log("enemy items: %s: CreateItem was refused", Who(id).c_str());
 }
 
-// One step of the hand-out. The orders wait in the creature's own queue, so each is looked for before it is given again.
+// One step of the hand-out: the mark first, then the items, so nobody who has items can be without the mark and roll again on a
+// later visit. The orders wait in the creature's own queue, so each is looked for before it is given again.
 void StockStep(int32_t id, Foe* f) {
   if (g.now < f->next) return;
   f->next = g.now + 2;
-  if (f->stage == Stage::Giving) {
-    const Pockets p = Look(id);
-    bool all = true;
-    for (Give& v : f->gives) {
-      if (v.here) continue;
-      if (p.held[v.item] <= 0) {
-        all = false;
-        continue;
-      }
-      v.here = true;
-      ++g.given;
-      const bool left = CanRecover(D100(), g.recover);
-      const bool ok = left || engine::KeepItem(id, p.slot[v.item], kItems[v.item].res, 1);
-      if (left) ++g.lootable;
-      Log("enemy items: %s has a %s in slot %d; %s", Who(id).c_str(), kItems[v.item].res, p.slot[v.item],
-          left ? "the party can take it if it's left over"
-          : ok ? "lost with its owner"
-               : "its fields don't read as expected, so it can be taken after all");
-    }
-    if (all) {
-      f->stage = Stage::Marking, f->tries = 0, f->next = g.now;
-    } else if (!Queued(id, 82) && g.now >= f->used_at + kRetry) {  // 82 = CreateItem
-      if (++f->tries >= kTries) {
-        Log("enemy items: %s: its script never let the items through", Who(id).c_str());
-        f->stage = Stage::Never;
+  if (f->stage == Stage::Marking) {
+    if (Marked(id) == 1) {
+      f->tries = 0, f->used_at = g.now;
+      if (f->gives.empty()) {
+        f->stage = Stage::Done, f->used_at = 0;
+        ++g.stocked;
         return;
       }
-      f->used_at = g.now;
+      f->stage = Stage::Giving;
       Hand(id, f);
+      return;
     }
+    if (Queued(id, 30) || (f->tries && g.now < f->used_at + kRetry)) return;  // 30 = SetGlobal
+    if (f->tries++ >= kTries) {
+      Log("enemy items: %s: the mark can't be read back, so it gets no items", Who(id).c_str());
+      f->stage = Stage::Never;
+      return;
+    }
+    f->used_at = g.now;
+    engine::EvalAs(id, std::string("SetGlobal(\"") + kMark + "\",\"LOCALS\",1)");
     return;
   }
-  if (f->stage != Stage::Marking) return;
-  if (g.no_mark || Marked(id) == 1) {
-    f->stage = Stage::Done;
-    f->used_at = 0;
-    ++g.stocked;
-    return;
+  if (f->stage != Stage::Giving) return;
+  const Pockets p = Look(id);
+  bool all = true;
+  for (Give& v : f->gives) {
+    if (v.here) continue;
+    if (p.held[v.item] <= 0) {
+      all = false;
+      continue;
+    }
+    v.here = true;
+    ++g.given;
+    const bool left = CanRecover(D100(), g.recover);
+    const bool ok = left || engine::KeepItem(id, p.slot[v.item], kItems[v.item].res, 1);
+    if (left) ++g.lootable;
+    Log("enemy items: %s has a %s in slot %d; %s", Who(id).c_str(), kItems[v.item].res, p.slot[v.item],
+        left ? "the party can take it if it's left over"
+        : ok ? "lost with its owner"
+             : "its fields don't read as expected, so it can be taken after all");
   }
-  if (Queued(id, 30) || (f->tries && g.now < f->used_at + kRetry)) return;  // 30 = SetGlobal
-  if (f->tries++ >= kTries) {
-    // The items are there; only a later visit wouldn't know. "Carries one of that kind" still stops a second one.
-    Log("enemy items: %s: the mark can't be read back", Who(id).c_str());
-    if (++g.marks_bad >= 3) g.no_mark = true;
+  if (all) {
     f->stage = Stage::Done, f->used_at = 0;
-    return;
+    ++g.stocked;
+  } else if (!Queued(id, 82) && g.now >= f->used_at + kRetry) {  // 82 = CreateItem
+    if (++f->tries >= kTries) {
+      Log("enemy items: %s: its script never let the items through", Who(id).c_str());
+      f->stage = Stage::Never;
+      return;
+    }
+    f->used_at = g.now;
+    Hand(id, f);
   }
-  f->used_at = g.now;
-  engine::EvalAs(id, std::string("SetGlobal(\"") + kMark + "\",\"LOCALS\",1)");
 }
 
 void Begin(int32_t id, const Person& p, Foe* f) {
-  if (Marked(id) == 1) {
+  if (Marked(id) == 1) {  // it had its roll on an earlier visit, whatever came of it
     f->stage = Stage::Done;
     return;
   }
   Roll(id, p, f);
   f->tries = 0;
-  f->used_at = g.now;
-  f->next = g.now + 1;
-  f->stage = f->gives.empty() ? Stage::Marking : Stage::Giving;
-  Hand(id, f);
+  f->next = g.now;
+  f->stage = Stage::Marking;
+  StockStep(id, f);
 }
 
 Foe* FoeOf(int32_t id) {
@@ -364,10 +368,10 @@ void Live(std::string_view id, int v) {
   Log("enemy items: %s = %d from the options panel", std::string(id).c_str(), v);
 }
 
-// PSTF_FoeItems([on[, chance[, recover]]]) -> on, chance, recover, people stocked, items given, of them the party can take,
+// PSTF_FoeItems([on[, chance[, recover]]]) (0 or 1 for on also forgets everyone, as a load does) -> on, chance, recover, people stocked, items given, of them the party can take,
 // used, not used in time.
 int __cdecl LuaFoeItems(engine::LuaState* L) {
-  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.on = on != 0 && Start();
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.on = on != 0 && Start(), g.foes.clear();
   if (const double c = engine::LuaNumberArg(L, 2, -1); c >= 0) g.chance = static_cast<int>(c);
   if (const double r = engine::LuaNumberArg(L, 3, -1); r >= 0) g.recover = static_cast<int>(r);
   for (const int v : {g.on ? 1 : 0, g.chance, g.recover, g.stocked, g.given, g.lootable, g.used, g.failed}) engine::LuaPushNumber(L, v);

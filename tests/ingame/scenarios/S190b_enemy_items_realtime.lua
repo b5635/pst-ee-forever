@@ -5,8 +5,9 @@
 --   1. the thug gets one Clot Charm and the mark PFSTOCK; the ghoul gets nothing and may not carry anything;
 --   2. with "unused items you can take" at 0 the charm has the undroppable flag (8), with 100 it hasn't;
 --   3. made an enemy and hurt, the first thug uses its charm: one use counted, its hit points go up, the charm is gone;
---   4. the two others die unused: exactly one Clot Charm lies on the ground, the one of the thug at 100 %.
--- Part 4 is the one that shows whether the game honours the flag on an item given in play.
+--   4. with everyone forgotten, as after a load, the first thug gets nothing again: its mark alone must stop a second roll;
+--   5. the two others die unused: exactly one Clot Charm lies on the ground, the one of the thug at 100 %.
+-- Part 5 is the one that shows whether the game honours the flag on an item given in play.
 -- Toggle check: tools\with_ini.ps1 -Set 'gameplay.enemy_items=0' must fail it.
 S.maxFrames = 3000
 local on = PSTF_FoeItems(-1, 1000, 0)
@@ -53,6 +54,11 @@ S.tick = function(frame)
 	if not hurt or S.killed then
 		if S.killed and frame == S.killed + 60 then
 			local n = count(PSTF_GroundItems()) - before
+			if not S.dead(A) then
+				local stage, mark, _, held = stock(A)
+				S.note(string.format('thug A met again: stage %d, mark %d, holds [%s]', stage, mark, held))
+				if stage ~= 3 or mark ~= 1 or count(held) ~= 0 then S.issue('thug A rolled a second time') end
+			end
 			S.note('the fallen left: ' .. PSTF_GroundItems())
 			if n ~= 1 then S.issue(string.format('%d Clot Charms on the ground, 1 wanted (0 %% must keep it, 100 %% must leave it)', n)) end
 			PSTF_FoeItems(-1, 100, 25)
@@ -67,6 +73,7 @@ S.tick = function(frame)
 		if (hp or 0) <= 5 then S.issue('its hit points did not go up') end
 		local _, _, _, held = stock(A)
 		if count(held) ~= 0 then S.issue('it still holds the charm') end
+		PSTF_FoeItems(1)
 		PSTF_EvalAs(B, 'Kill(Myself)', 1)
 		PSTF_EvalAs(C, 'Kill(Myself)', 1)
 		S.killed = frame

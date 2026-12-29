@@ -65,8 +65,9 @@ Planescape has no potion of invisibility, so there is nothing to match that part
 Each item handed out is rolled for once. If the party may not have it, the game's own "undroppable" flag goes onto it, so it is lost with its
 owner. 25% by default. Items from the original game are never touched.
 
-The items and the mark that says "has had its items" (`PFSTOCK`, a local variable of the creature) are part of the savegame. Turning the
-option off stops the handing out and the using, but takes nothing back.
+Before anything is handed over the creature gets a mark (`PFSTOCK`, a local variable of its own). It means "had its roll", also when nothing
+came of it. The items only follow once the mark reads back, so nobody can have items without the mark and roll again on a later visit. Mark and
+items are part of the savegame. Turning the option off stops the handing out and the using, but takes nothing back.
 
 ## Reading what happened
 

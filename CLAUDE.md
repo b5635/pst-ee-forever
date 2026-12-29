@@ -1316,7 +1316,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
 - Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
   party can take; page Enemy items with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
   `docs/ENEMY_ITEMS.md`): people only (RACE.IDS list, not undead, animals, fiends, constructs, story bodies). `foe_items_module.cpp` hands out
-  through `CreateItem` + a LOCALS mark `PFSTOCK` (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
+  through a LOCALS mark `PFSTOCK` (= had its roll, also when it got nothing; written and read back first, no mark = no items), then `CreateItem`
+  (EvalAs) when the party comes within 80 ft, sets CItem flag 8 (undroppable, `engine::KeepItem`)
   on what fails the roll, and in real time orders `UseItem("RES",Myself)`; in a turn-based fight tbc's `FoeItemTick` asks at the start of an
   enemy's turn (the action goes). Probes `PSTF_FoeItems([on[, chance[, recover]]])` -> on, chance, recover, stocked, given, lootable, used,
   failed; `PSTF_FoeStock(id)` -> stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log
