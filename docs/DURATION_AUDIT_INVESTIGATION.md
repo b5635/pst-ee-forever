@@ -583,6 +583,20 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   Row 3 A/B: before no effect; after `cast-turn on=1 icon=r6 stats=[-1,-1]`, `END own-turn 7`. Static guards in
   `tests/tools/test_duration_follow.py`. The final full batch is rerun with this fix.
 
+### F-31 TEST HARNESS — the RT driver called Halo/Prayer "never landed" when only their tracked stats changed — FIXED
+
+- **Seen (2026-12-29):** the real-time batch rows 5 (SPPR105 Halo foe) and 9 (SPPR303 Prayer foe) ended
+  `ERROR the spell never landed on the owner (no effect, no icon, no attached object, no HP change in 10 s)`.
+  The outputs show the spell working: Halo's AC 8 -> 10 at 2.3 s; Prayer's stats 0,0 -> -1,-1 at 0.5 s; both have
+  `on=0 icon=none` in real time because the AC/hit stat is the only mark (Halo's type-4096 timer has no icon there,
+  Prayer's 6 s op 379 has no parent).
+- **Fix:** the RT driver records the owner's tracked stats at the cast; a stat change lands the spell, and a
+  stats-only effect is followed until its stats return to the cast-time values (or `rtSeconds`, DONE as a long
+  effect). ERROR now says "no HP or stat change". Static guard in `test_duration_follow.py`; the RT batch is
+  restarted from row 1.
+- **A/B:** row 5/9 before: ERROR at 10 s with the stat already changed; after: the RT lines continue with the
+  changed stats and finish DONE (see the RT batch output).
+
 ### F-30 FIX — a scripted multi-fire cast left the readied-spell field undefined, so only the first missile was aimed — FIXED
 
 - **Seen:** focused all-spells `SPWI405`/`SPWI410` measured one missile (`hp=-25/-23`) against the vetted 7-missile

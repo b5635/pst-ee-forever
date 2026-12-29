@@ -14,8 +14,10 @@
 -- Seconds are game seconds from the cast, read from the world clock (15 ticks to a second; WORLD_TICKS below).
 -- The run ends 2 s after the effect goes (on=0), or at rtSeconds (default 200) with the effect still on (DONE,
 -- no END: real time has no turns). No effect within 10 s of the cast (a slow spell casts for 5): DONE when the owner's
--- HP changed in that time (a spell that only hits or heals), else ERROR: the cast did not land (a foe that is not the
--- nearest enemy, a spell the engine refused).
+-- HP or tracked stats changed in that time (a spell that only hits, heals or changes a stat, such as Halo/Prayer),
+-- else ERROR: the cast did not land (a foe that is not the nearest enemy, a spell the engine refused). A stats-only
+-- effect is followed until its stats return to the cast-time values, or the rtSeconds cap (DONE, a long effect: it
+-- has no icon in real time).
 -- FX lines need PSTF_FxLog (plan P1, not built yet): the RT-FX and visual columns are NO DATA until it exists.
 local F = pstfDuration or {}
 -- The engine counts effect time in world ticks, 15 to a game second (ResolveEffect: seconds x 15). pstfTestTick is no
@@ -26,6 +28,7 @@ local frames, issued = 0, false
 local castAt, hp0 = 0, -1
 local caster, owner, foe = nil, nil, 0x180018
 local lastLine, lastEmit, landed, goneAt, hurt, casterAttacked = '', -999, false, nil, false, false
+local stat0, statOnly = nil, false  -- an effect whose only mark is a stat (Halo AC, Prayer) has no icon in RT
 
 local function note(m) PSTF_Note('duration: ' .. m) end
 local function fail(m) PSTF_Note('TEST FAIL: duration: ' .. m) pstfTestTick = nil end
@@ -105,6 +108,8 @@ function pstfTestTick()
     end
     if F.ownerHp then PSTF_SetHp(owner, F.ownerHp) end
     hp0 = hp(owner)
+    local _, _, _, st0 = sample(owner)
+    stat0 = st0
     PSTF_EvalAs(caster, F.cast, 1)
     return
   end
@@ -115,9 +120,15 @@ function pstfTestTick()
   local now = PSTF_WorldTicks()
   if now <= castAt then return end
   local on, icon, h, st = sample(owner)
+  local statChanged = stat0 ~= nil and st ~= stat0
   if on == 1 then
     landed = true
+    statOnly = false
     goneAt = nil
+  elseif statChanged and not landed then
+    -- A stat-only effect (Halo's AC, Prayer) has no parent/icon here; its stat is the mark.
+    landed = true
+    statOnly = true
   end
   if on == 1 and F.casterAttacks and not casterAttacked then
     casterAttacked = true
@@ -131,14 +142,29 @@ function pstfTestTick()
         pstfTestTick = nil
         return
       end
-      return fail('the spell never landed on the owner (no effect, no icon, no attached object, no HP change in 10 s)')
+      return fail('the spell never landed on the owner (no effect, no icon, no attached object, no HP or stat change in 10 s)')
     end
   elseif on == 0 then
-    if not goneAt then goneAt = now end
-    if now - goneAt >= 2 * WORLD_TICKS then  -- 2 s after it went: the file has the whole curve
-      note('DONE')
-      pstfTestTick = nil
-      return
+    if statOnly then
+      -- Follow the stat until it returns to the cast-time value; an effect that stays
+      -- (permanent AC) runs to the rtSeconds cap and is reported DONE, as a long effect.
+      if st == stat0 then
+        if not goneAt then goneAt = now end
+        if now - goneAt >= 2 * WORLD_TICKS then
+          note('DONE')
+          pstfTestTick = nil
+          return
+        end
+      else
+        goneAt = nil
+      end
+    else
+      if not goneAt then goneAt = now end
+      if now - goneAt >= 2 * WORLD_TICKS then  -- 2 s after it went: the file has the whole curve
+        note('DONE')
+        pstfTestTick = nil
+        return
+      end
     end
   end
   local sec = (now - castAt) / WORLD_TICKS

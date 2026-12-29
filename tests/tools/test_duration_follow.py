@@ -223,6 +223,15 @@ def test_the_tb_driver_does_not_step_out_of_melee_to_its_own_teleport_point():
   assert "PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)" in TB
 
 
+def test_the_rt_driver_accepts_a_stats_only_effect():
+  # F-31: Halo/Prayer in real time have no parent/icon; their AC/hit stats are the only mark.
+  assert "local stat0, statOnly = nil, false" in RT
+  assert "local statChanged = stat0 ~= nil and st ~= stat0" in RT
+  assert "elseif statChanged and not landed then" in RT
+  assert "if st == stat0 then" in RT
+  assert "no HP or stat change in 10 s" in RT
+
+
 def test_the_effect_op_switch_follows_a_refreshed_stacked_effect():
   # Row 9 (Prayer on a foe): the 6 s op 379 is refreshed every round and the icon can vanish while the newest
   # effect is active; the opcode keeps the run going instead of ENDing at the old effect's icon.
