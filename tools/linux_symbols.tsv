@@ -9,6 +9,7 @@
 #          slot   vtable slot: where = _ZTVx+(10h + offset), check = the function it points at -> kRvaX + a row in kData
 #          ev     proves an offset on Windows only -> kRvaX that CheckSymbol accepts (the exe's hash stands for it)
 #          off    field offset or constant   -> kOffX (constexpr)
+#          offs   several candidate offsets for one field -> kX[] (where = comma list; check = VALUE@site entries)
 #   name   the part after kRva / kVa; for `off` the whole constant
 #   where  ELF symbol, or symbol+hex; for `off` the value
 #   len    expected bytes to keep (fn, site); fn N:H = a hook may move the first H (whole instructions, no branch, no rip)
@@ -650,6 +651,7 @@ off	kOffIceKnifeFirst	0x424			CPsSpellIceKnife::Fire 2CC320 tests [this+424h]; t
 off	kOffForceMissileFirst	0x408			CPsSpellForceMissile::Fire 2CC9D0 tests [this+408h]; the constructor 2D5020 stores its 2nd argument there, win +414
 off	kOffPstFreezeOwner	0x678		_ZN18CPsSpellFireAndIce8AIUpdateEv+2BB:7	win +674
 off	kOffProjArrived	0x3DC		_ZN27CPsSpellElysiumsTearsMeteor8AIUpdateEv+108:6	win +3E8
+offs	kSwarmLeftAt	0x3DA,0x3E6		0x3DA@_ZN18CPsSpellSwarmCurse8AIUpdateEv+110:8	win +3E6 / +3F2 (symbols.h: which one is still open); 0x3E6 is the +3F2 candidate, not in the Linux bytes yet
 off	kOffEntryReplies	8			same as on Windows (read in the Linux pseudocode)
 off	kOffEntryReplyCount	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffReplyFlags	0			same as on Windows (read in the Linux pseudocode)

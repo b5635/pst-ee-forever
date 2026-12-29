@@ -803,6 +803,16 @@ bool ProjectileLingers(int32_t projectile) {
   return LingeringFn(reinterpret_cast<uint64_t>(it->second), p);
 }
 
+bool SwarmCounters(int32_t projectile, int16_t* out) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p || R<uint8_t>(p + 8) != 0) return false;
+  const auto it = g_proj_orig.find(R<uint64_t>(p));
+  if (it == g_proj_orig.end() || reinterpret_cast<uint64_t>(it->second) != sym::kImageBase + sym::kRvaSwarmAI) return false;
+  if (!LingerOk() || R<int32_t>(p + sym::kOffProjArrived) == 0) return false;
+  for (size_t i = 0; i < sizeof sym::kSwarmLeftAt / sizeof sym::kSwarmLeftAt[0]; ++i) out[i] = R<int16_t>(p + sym::kSwarmLeftAt[i]);
+  return true;
+}
+
 int32_t GameFreezeOwner() {
   static const int ok = AllOk({sym::kRvaFreezeOwnerCmp}) ? 1 : 0;
   const uint64_t pst = ok ? R<uint64_t>(sym::kVaPlanescape) : 0;

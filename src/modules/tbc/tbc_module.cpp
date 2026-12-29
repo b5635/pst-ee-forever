@@ -386,6 +386,7 @@ struct State : Turn {
   bool follow = false;               // the camera keeps the active creature centred while it moves
   PulseBudget pulses;                // lingering spells: one round of pulse ticks per caster round
   ProjectilePace proj_pace;          // which projectiles move (theirs in their caster's turn; born free fly on)
+  SwarmEnd swarm_end;                // Swarm Curses whose counter has run out (they fly off on world time)
   int sight_radius = 448;            // [tbc] sight_radius: px of fog lifted around each foe in the fight
   bool select_voice = true;          // [tbc] select_voice: a party member's turn plays its selection line
   bool calm_voice = true;            // those lines are no clicks: they never add up to the annoyed ones (PSTF_TurnVoice)
@@ -540,6 +541,7 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
   for (const auto& o : engine::AllObjects()) {
     if (o.source != id || o.area != area || o.type != 0) continue;  // CProjectile* (type 0, caster +0x68)
     if (g.ice_knife && engine::KnifeOnGround(o.id)) continue;  // it lies there for the round: nobody waits for it
+    if (g.proj_pace.IsAura(o.id)) continue;  // Shroud of Shadows: it stays on its caster, no turn waits for it
     if (!engine::ProjectileLingers(o.id)) ++n.flying;
     else if (!g.pulses.Spent(o.id)) ++n.lingering;
   }
@@ -629,12 +631,44 @@ void MopFinish(const char* why);
 void HoldStance(int32_t id);
 void ManeuverFightEnd();
 
+std::string Who(int32_t id);
+std::string Name(int32_t id);
+void CLog(const char* kind, const std::string& text);
+
 // Projectiles move in their caster's turn; a landed cloud or swarm also stops once it has used this
 // round's pulse ticks; one already flying when the fight began flies on (round_rules.h ProjectilePace).
 // Casters outside the fight are not paced.
 bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
   if (!g.running || !Contains(g.in, caster) || !net::Mine(caster)) return true;
-  return g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
+  if (!g.proj_pace.Known(proj)) {
+    std::string spell = engine::CurrentSpell(caster);
+    if (spell.empty() && caster == g.current) spell = g.turn_cast_res;
+    if (StaysOnCaster(spell)) {
+      g.proj_pace.Aura(proj, caster);
+      Log("tbc: %s's %s: projectile %X stays on its caster: a round of ticks per caster round, holds no turn (AIUpdate %llX)",
+          Who(caster).c_str(), spell.c_str(), static_cast<unsigned>(proj),
+          static_cast<unsigned long long>(engine::ProjectileUpdateFn(proj)));
+      CLog("SPELL", Name(caster) + ": " + spell + " stays on its caster (projectile " + std::to_string(proj) + ")");
+    }
+  }
+  if (lingers) {
+    int16_t at[SwarmEnd::kFields];
+    if (engine::SwarmCounters(proj, at)) {
+      const bool was = g.swarm_end.swarms.count(proj) && g.swarm_end.swarms[proj].over >= 0;
+      const int over = g.swarm_end.Over(proj, at);
+      if (over >= 0) {
+        lingers = false;
+        if (!was) {
+          Log("tbc: %s's Swarm Curse %X: counter at +%X ran out (%d): it flies off on world time", Who(caster).c_str(),
+              static_cast<unsigned>(proj), sym::kSwarmLeftAt[over], at[over]);
+          CLog("SPELL", Name(caster) + ": Swarm Curse " + std::to_string(proj) + " is over, flies off");
+        }
+      }
+    }
+  }
+  const bool run = g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
+  g.swarm_end.Ran(proj, run);
+  return run;
 }
 
 bool Rising(int32_t id) {
@@ -892,6 +926,7 @@ void EndFight(const char* why) {
   engine::ForgetOnsets();
   g.pulses.Clear();
   g.proj_pace.Clear();
+  g.swarm_end.Clear();
   g.in.clear();
   g.hp_seen.clear();
   g.persist_seen.clear();
@@ -1608,6 +1643,10 @@ void BeginTurn(int32_t next) {
     for (int32_t p : LingeringOf(next)) {
       g.pulses.NewRound(p);
       CLog("SPELL", Name(next) + ": lingering spell " + std::to_string(p) + " gets this round's pulse");
+    }
+    for (int32_t p : g.proj_pace.AurasOf(next)) {
+      g.pulses.NewRound(p);
+      CLog("SPELL", Name(next) + ": " + std::to_string(p) + " on its caster gets this round's ticks");
     }
   }
   if (g.script_timers && g.timer_owed[next] > 0) {
