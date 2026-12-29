@@ -178,7 +178,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 6 | SPPR201 | 32 | `tools\duration_follow.ps1 -Res SPPR201 -Caster Grace -Cast 'SpellNoDec(Myself,1201)' -Owner self -Turns 32 -Level 14 -Stats 1,7,9,10,11,12,13,50` |  |
 | 7 | SPPR201 | 32 | `tools\duration_follow.ps1 -Res SPPR201 -Caster Grace -Cast 'SpellNoDec("Morte",1201)' -Owner Morte -Turns 32 -Level 14 -Stats 1,7,9,10,11,12,13,50` | second run |
 | 8 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner self -Turns 16 -Level 14 -Stats 9,10,11,12,13,50,151` |  |
-| 9 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner foe -Turns 16 -Level 14 -Stats 50,151` | second run: the foe's side |
+| 9 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner foe -Turns 16 -Level 14 -Stats 50,151 -EffectOp 379` | second run: the foe's side; the 6 s op 379 is refreshed every caster round and its icon can vanish while the newest effect is still active (use -EffectOp 379) |
 | 10 | SPWI103 | 32 | `tools\duration_follow.ps1 -Res SPWI103 -Caster Nameless -Cast 'SpellNoDec(Myself,2103)' -Owner self -Turns 32 -Level 20 -Stats 1,2` |  |
 | 11 | SPWI205 | 4 | `tools\duration_follow.ps1 -Res SPWI205 -Caster Nameless -Cast 'SpellNoDec(Myself,2205)' -Owner self -Turns 4 -Level 20 -Stats 1,2` | long |
 | 12 | SPWI104 | 23 | `tools\duration_follow.ps1 -Res SPWI104 -Caster Nameless -Cast 'SpellNoDec(Myself,2104)' -Owner self -Turns 23 -Level 20 -Stats 51,52` |  |

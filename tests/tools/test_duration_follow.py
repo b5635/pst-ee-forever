@@ -202,6 +202,15 @@ def test_the_objects_debug_switch_logs_the_cast_turn_objects():
   # effects at the end of the cast turn (game log, copied to .objects.txt while the lock is held).
   assert "Objects" in PARAMS and "objects = true" in TOOL
   assert "if F.objects then" in TB and "PSTF_Objects(caster)" in TB and "PSTF_ProjectilesOf(caster)" in TB
+  # -AllObjects: the Acid cloud's source need not be the caster, so dump every object too.
+  assert "AllObjects" in PARAMS and "allobjects = true" in TOOL and "PSTF_Objects(-2)" in TB
+
+
+def test_the_effect_op_switch_follows_a_refreshed_stacked_effect():
+  # Row 9 (Prayer on a foe): the 6 s op 379 is refreshed every round and the icon can vanish while the newest
+  # effect is active; the opcode keeps the run going instead of ENDing at the old effect's icon.
+  assert "EffectOp" in PARAMS and "effectOp = " in TOOL
+  assert "PSTF_HasEffect(id, F.effectOp, 1)" in TB
 
 
 def test_the_game_lock_is_held_while_the_log_is_read():

@@ -90,6 +90,7 @@ local function sample(id)
     end
   end
   if raw and on == 0 and raw:find('attached:', 1, true) then on = 1 end
+  if F.effectOp and F.effectOp > 0 and PSTF_HasEffect(id, F.effectOp, 1) > 0 then on = 1 end
   local st = (#(F.stats or {}) > 0) and PSTF_Stat(id, (table.unpack or unpack)(F.stats)) or ''
   return on, icon, PSTF_State(id, 1) or 0, hp(id), st
 end
@@ -177,6 +178,7 @@ function pstfTestTick()
         PSTF_Note(string.format('duration debug: PSTF_Casts(caster) = %d', PSTF_Casts(caster)))
         PSTF_Objects(caster)
         PSTF_ProjectilesOf(caster)
+        if F.allobjects then PSTF_Objects(-2) end
         if owner then PSTF_Effects(owner) end
       end
       -- No END here: on=0 at the cast turn can mean "not landed yet" (a round-clocked onset).
@@ -198,6 +200,11 @@ function pstfTestTick()
       local on, icon, state, h, st = sample(owner)
       local hits = math.max(0, prevHp - h)
       local x0, y0 = pos(owner)
+      if F.objects then
+        PSTF_Effects(owner)
+        local cx, cy = pos(caster)
+        PSTF_Note(string.format('duration debug: own-turn %d caster %d,%d owner %d,%d', ownK, cx, cy, x0, y0))
+      end
       if on == 1 then landed = true end
       if on == 0 and landed then
         note(string.format('END own-turn %d', ownK))
@@ -264,6 +271,11 @@ function pstfTestTick()
         PSTF_EvalAs(caster, F.cast, 1)
       end
     end
+  end
+  if F.objects and issued and castFrame and not castTurnOver and frames - castFrame >= 20 and
+      (frames - castFrame) % 30 == 0 then
+    PSTF_Note(string.format('duration debug: during cast, frame +%d', frames - castFrame))
+    PSTF_ProjectilesOf(caster)
   end
   if id == caster and issued and not castTurnOver and frames - castFrame > 60 then
     local _, _, _, _, acting = PSTF_TbcCurrent()

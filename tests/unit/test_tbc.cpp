@@ -1950,6 +1950,15 @@ TEST_CASE("tbc D1: an effect that lands out of turn covers its first owner turn 
   CHECK(!EffectCoversFirstTurn(true, 7, 450, false));       // delayed: lands later, that is when its count starts
 }
 
+TEST_CASE("tbc persistent effects: the cast-turn pulse is only on the creature whose turn it is") {
+  // Prayer's aura is added to the caster during the caster's turn (pulse now, everyone in range gets it at once);
+  // Acid Storm's poison is added to the thug during the caster's turn and waits for the thug's own turn (D2).
+  CHECK(FirstPulseNow(true, 0x8D008D, 0x8D008D));
+  CHECK(!FirstPulseNow(true, 0x180018, 0x880088));
+  CHECK(!FirstPulseNow(false, 0x8D008D, 0x8D008D));
+  CHECK(!FirstPulseNow(true, 0x180018, -1));
+}
+
 TEST_CASE("tbc D2: Swarm Curse's hit counter steps one 75-tick pulse per victim turn") {
   CHECK(SwarmLandTicks(225) == 225);
   CHECK(SwarmLandTicks(224) == 225);  // one animation tick before the first scan still means three hits

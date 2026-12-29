@@ -394,8 +394,39 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 - **Next:** reproduce row 56 after D1/D2, inspect the secondary projectile path (`CProjectileArea::AreaEffect`
   creates a secondary and fires it at the target) and decide whether D2 can be met by pacing those secondaries at
   the victim's turn or by a dedicated area-cloud manager. The target's first hit must not be in the cast turn.
+- **2026-12-29, corrected after the F-23 driver fix:** the old "during Nameless's turns" drops were the **next
+  sample** after the victim's turn, not a caster-turn hit. The real-time A/B (`duration_follow -Mode rt`, 40 s):
+  cloud lands ~3.7 s after the cast, first HP drop at 5.3 s (~1.6 s after landing), then at 10.3, 15.3, ...; the
+  first hit's icon is **r6** (not r5), then r5, r4. The TB cast-turn hold still makes the cast turn ~9 s and lands
+  **two** hits (e.g. 5+4) before the victim's first turn; `PSTF_Effects(180018)` at the cast-turn end is
+  `9:4096:1;25:4096:450;12:7:170;...` (the op 25 acid effect on the victim), and the acid hits continue after the
+  victim's own-turn samples (the next other-turn sample sees the HP drop). `PSTF_ProjectilesOf(caster)` is empty
+  throughout the cast and `PSTF_Objects(-2)` at the cast-turn end has no type-0 object: the acid cloud is not a
+  type-0 `CProjectile` in `AllObjects`, so `CasterProjectiles`/`LingeringOf` cannot skip it as it does Swarm. The
+  caster's turn is held by the engine spell/settling, and the cloud's `ProjectilePace`/`PulseBudget` runs the pulses
+  in the caster's turn. The plan's TB target (no hit in the cast turn, one hit per victim turn, r5 on the first
+  victim-turn step) is still not met.
+- **FirstPulseNow (2026-12-29):** the tbc add-time persistent pulse now fires only for the creature whose turn is
+  running (unit-tested; `round_rules.h`), so Prayer's own aura still pulses at cast and the Acid poison's tbc pulse
+  waits for its owner. **A/B: the Acid cast-turn hit is unchanged** (991 in both runs), because that hit is the
+  engine's cloud/poison application, not the tbc add-time pulse. The rule is kept; F-19 is not fixed by it.
+- **CProjectileArea pulse-gate attempt (2026-12-29), reverted:** `CProjectileArea::AIUpdate` (lin 308680) calls
+  `AreaEffect(1)` every tick for the picture and only calls `AreaEffect(0)` (the hit loop) when the timer at
+  `this+0x3E2` reaches 0, then reloads it from `this+0x3E0`; `this+0x3DA` is the pulse lifetime. A trial
+  `CloudHold` set 0x3E2 to 0x7FFF and `CloudPulseOn` ran one update at a target's turn start (first only after
+  arrival, then from the first update). Row 56 still had `hp=995` in the cast turn, and the first log was
+  `area cloud 8E008F: pulse timer held from its first update (0 pulses left)`: the cloud's lifetime had already
+  reached 0 before the first hooked `ProjectileRuns`, so the initial `AreaEffect(0)`/op-25 application happened
+  before the gate. The hold only suppressed the later pulses (it also produced no target-list pulse logs), and it
+  could break clouds whose hits are per-pulse; **reverted** (not a fix). Logs: `build\duration\acid_cloud_gate.log`,
+  `acid_cloud_gate2.log` (and the old-order A/B `acid_fix.log`). To meet D2 the initial `AreaEffect(0)`/
+  secondary creation at cast, not just the AIUpdate pulse timer, has to be intercepted or the op 25 application
+  moved to the victim's turn.
+- **Plan corrections:** `DURATION_AUDIT_PLAN.md` now says the real-time first hit is ~1 s after landing with icon
+  r6, marks the TB acid row as open (F-19), and no longer says Acid already does victim turns. `spell_expect.h`'s
+  Acid note is marked D2 target/open.
 
-### F-20 HIGH — Aid cast at Morte by name (row 7) did not land — OPEN (likely the setup, not the spell)
+### F-20 HIGH — Aid cast at Morte by name (row 7) did not land — RESOLVED (F-23 driver cut plus named-target range)
 
 - **Seen:** the new batch's row 7, `SPPR201.Morte.tb.txt`, has `on=0 icon=none` from the cast turn to own-turn 32
   and `DONE`; Aid's stat/HP changes never appear on Morte. Its row 6 (Aid cast on the caster with `Myself`) works:
@@ -409,6 +440,10 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   generalized to a party target), and compare with Aid cast on another living ally/self. If Aid works in those and
   the scripted name target is the only failure, fix the runbook's target/setup; the spell itself is not yet called
   broken. D1 expects a credited Aid to cover 30 own turns of Morte and end on turn 31.
+- **Resolved:** the rerun with the caster teleport and the F-23 fix: `duration setup: caster level 14 (wanted 14)`,
+  Grace jumped next to Morte (`8B008B`), the cast-turn sample is `on=1 icon=r30`, own turns run r30 to r1, and
+  `END own-turn 31`. The old no-effect was the driver ending Grace's turn six frames in; the named-target teleport
+  also ensures range. Aid itself was not broken.
 
 ### F-21 HIGH — the duration/spell tools wrote fixed temp Lua files before taking the game lock — FIXED in code
 
@@ -422,7 +457,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   by the encounter are rerun; a batch row run alone was not corrupted.
 - **Consequence for F-19:** the first Acid Storm `-Objects` run is not evidence. Rerun it with a private temp file.
 
-### F-22 HIGH — Prayer (SPPR303, level 14) does not show the caster's aura and the foe's side ends at turn 3 — OPEN (debug running)
+### F-22 HIGH — Prayer (SPPR303, level 14) does not show the caster's aura and the foe's side ends at turn 3 — RESOLVED as F-23 (driver), not a spell bug (row 9 pending)
 
 - **Seen:** batch row 8 `SPPR303.self.tb.txt`: the cast turn and own turns 1-16 are all `on=0 icon=none` and the
   requested stats (9,10,11,12,13,50,151) never move. Row 9 `SPPR303.foe.tb.txt`: the foe shows `icon=r2` and stats
@@ -432,8 +467,11 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   and retries a fizzle; `tbc_decay` sets LEVEL 5), or a real Prayer/aura bug. The all-spells suite's vetted value is
   stale if the current code fails it. A `duration_follow` row 8 run with `PSTF_FEEDBACK_LOG=1` and `-Objects` is
   queued; the result must distinguish a fizzle (not a spell bug) from a real 14-round aura failure.
+- **Resolved:** the row 8 rerun with the F-23 fix: cast-turn `on=1 icon=r14`, stats `[0,4,3,6,5,1,1]` (the five
+  saves -1 and 50/151 +1, the Prayer buff). The all-spells suite was right; the audit driver had ended Grace's turn
+  before the cast resolved. Row 9's foe side is rerunning in the same job.
 
-### F-23 HIGH — the turn-based driver ended its own caster's turn six frames into the cast — FIXED in code (verification running)
+### F-23 HIGH — the turn-based driver ended its own caster's turn six frames into the cast — FIXED (rows 7-8 verify; row 9 is F-24, Acid is F-19)
 
 - **Seen:** the Prayer row 8 game log: `PSTF_EvalAs(8D008D, SpellNoDec(Myself,1303))` at 10:11:26.831, then
   `lua: PSTF_EndTurn -> 1` at 26.886 and `party member 6 ends turn ... busy 1 ticks`; the cast turn's own sample
@@ -442,13 +480,50 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   because the guard was `not (id == caster and not issued)`: it skipped the caster only before the cast, then ended
   its turn six frames in. Long casts (Prayer, and likely the named-target Aid/Flamewalk/Sensory Touch rows) were cut
   off, so the later no-effect rows were the driver, not the spell.
-- **Correction:** the branch now requires `id ~= caster`; the caster's turn is left to the engine and the module's
-  cast wait, with the driver's own 60-frame idle end. Static guard
+- **Correction:** the pass-the-party-turns branch now skips the caster until `castTurnOver`
+  (`not (id == caster and not castTurnOver)`): the cast turn is left to the engine and the module's cast wait,
+  while the caster's later turns still pass quickly. The post-cast `PSTF_EndTurn` is rate-limited to once per 15
+  frames while the module settles the spell (the first run's log had one call every tick). Static guards:
   `test_tb_driver_does_not_end_the_casters_turn_before_the_spell_resolves`. The All-spells suite already allowed the
   cast to resolve; its SPPR303 r14 result is consistent with the spell being fine.
-- **Verification:** row 7 (Aid at Morte), row 8 (Prayer self) and row 9 (Prayer foe) are being rerun with the fixed
-  driver and the party-target/level changes. Do not call F-20/F-22 resolved until their reruns show the expected
-  icons.
+- **Verification:** row 7 rerun: cast-turn r30, own turns r30..r1, `END own-turn 31`; row 8 rerun: cast-turn r14
+  with the stats buff. Row 9 (Prayer foe) and the Acid Storm `-Objects` run are still in the same job.
+
+### F-24 HIGH — Prayer's foe side: row 9's END at turn 3 was a status-icon false end; the op 379 effect is refreshed — test fixed; rerun confirms through own-turn 15, END 16
+
+- **Seen:** the fixed-driver row 9 still prints `END own-turn 3` with only the icon r2 at cast/T1/T2. The `-Objects`
+  own-turn dump shows the effect is still there at own-turn 3: `PSTF_Effects(180018) -> 379:4096:-60;379:4096:15;379:4096:90;7:2:0`.
+  The newest op 379 has 90 ticks (6 s); the caster's aura is alive (row 8 ends at own-turn 15). The foe's 6 s op 379
+  is re-applied every caster round (the engine's `CPersistantEffectPrayer::AIUpdate` lines 107-121: op 379/130 with a
+  6 s duration), so its status icon can vanish when the oldest stacked effect's icon expires while the refreshed one
+  remains. The driver's icon/parent detection therefore saw "gone" at own-turn 3. The stats at own-turn 2 are
+  `[-1,-1]` as expected.
+- **Correction:** the runbook row 9 now passes `-EffectOp 379`; `duration_follow` treats the owner as on while
+  `PSTF_HasEffect(owner, op) > 0`. `PSTF_HasEffect` now returns the **maximum** time left across matching effects
+  (it returned the first, which can be an expired `-60` effect). Rerun after the deployed probe is updated; the
+  full batch is still using the old probe and row command.
+- **Plan correction:** the plan's Prayer summary now says the caster's aura is r14 and the target's op 379 is the
+  6 s r2 pulse refreshed every caster round (the icon can vanish while the effect is active); the target's last
+  pulse can outlast the aura by up to 6 s. No Prayer spell code change is claimed yet; the effect itself is
+  maintained.
+- **Rerun with `-EffectOp 379` (2026-12-29):** `cast-turn on=1 icon=r2 stats=[-1,-1]`, own-turns 1-15 on=1 (icon r2
+  until the stacked old icon expires, then none) with `stats=[-1,-1]`; `END own-turn 16`. Row 8's caster aura ends
+  own-turn 15. The foe's debuff therefore lasts one target turn past the caster's aura because the last 6 s op 379
+  pulse is still on the target; the plan's "foes -1 for 1050 ticks" had ignored that last 6 s. The debug shows the
+  newest op 379 90 ticks at every own turn through 14 and 15 ticks at own-turn 15, none at 16.
+
+### F-25 OPEN — Halo row 5's cast icon was r55 once; the AC effect is permanent (type 1), not a clocked rule effect
+
+- **Seen:** the stopped full batch row 5 (`SPPR105.foe.tb.txt`) had cast-turn `on=1 icon=r55 stats=[10]`; the plan
+  and the vetted suite (`spell_results.h`, icon r56) expect r56. The spell's op 373 is `perm` in the SPL
+  (`ieres.py spl SPPR105`: `op373 ... perm dur=0`), and the icon is the separate spell/type-4096 effect.
+- **Tried and rejected:** adding runtime type 1 to `ClockedType`/`EffectCoversFirstTurn` made the AC effect vanish
+  (row 5 `on=0 stats=[8]`, not `[10]`) — the permanent AC was being expired by the clock. The change was reverted;
+  the unit test and code are back to type 4096 only. The r56 icon is not the type-1 AC effect.
+- **Reverted A/B:** with the reverted DLL, row 5 reran `cast-turn on=1 icon=r56 stats=[10]`. Two more 4-turn runs
+  were started to check whether the earlier r55 was a cast-turn sampling/timing variation. The 4-turn row does not
+  test the full 280 s AC end; the plan's "AC +2 for 280 s" with a permanent SPL effect still needs a long run.
+- **Next:** confirm the r56 stability; long-run Halo to the icon's end and check the AC stat afterwards.
 
 ## 3. Areas still under investigation
 
@@ -488,6 +563,16 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-29 (checkpoint 12): F-23 verified: row 7 Aid on Morte cast r30, own turns r30..r1, END own-turn 31;
+  row 8 Prayer cast r14 with the stats buff, END own-turn 15. F-24: row 9's END at own-turn 3 is a status-icon
+  false end — the newest op 379 has 90 ticks at own-turn 3 while the caster's aura is alive; row 9 now uses
+  `-EffectOp 379` and `PSTF_HasEffect` returns the max left. F-19: the RT A/B first hit is 5.3 s after the cast
+  (cloud lands at 3.7 s, icon r6), while the TB cast turn is held ~9 s and has two hits; `PSTF_ProjectilesOf` is
+  empty throughout, so the acid is the op 25 effect on the victim, not a type-0 projectile in AllObjects. The
+  FirstPulseNow rule (add-time pulse only on the current creature) is unit-tested but the Acid A/B still has the
+  cast-turn hit: it is the cloud/engine application, not the tbc add-time pulse. The full 62-row TB batch was
+  started 10:39 with the fixed driver; its results are being collected. The plan's Prayer/Acid rows and
+  `spell_expect.h` were corrected to the RT/TB evidence (r6 first hit; foe op 379 6 s/r2; TB acid open).
 - 2026-12-29 (checkpoint 11): the first batch's "DONE" hid real no-effect rows. F-23: the turn-based driver's
   pass-the-party-turns branch ended the **caster's** turn six frames in, cutting Prayer (row 8) and the targeted
   Aid (row 7) before the cast resolved; the branch now excludes the caster. F-21: two queued duration/spell runs

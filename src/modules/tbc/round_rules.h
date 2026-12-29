@@ -22,6 +22,12 @@ inline bool OnFiveSecondStep(int32_t left) {
   const int32_t m = left % kRoundTicks5s;
   return m <= 3 || m >= kRoundTicks5s - 3;  // a tick or two may pass before we see it
 }
+// A new persistent effect may run its first pulse in the turn it was added only when it is on the creature
+// taking that turn (Prayer's aura on its caster): an effect landing on another creature waits for that
+// creature's turn (D2, Acid Storm's poison on the thug). The cloud re-adds the poison in the victim's turn.
+inline bool FirstPulseNow(bool fresh, int32_t owner, int32_t current) {
+  return fresh && owner == current;
+}
 inline bool OnsetResolvesNow(int32_t left) {
   // A few ticks away is now (Adder's Kiss' op374 casting feature sits 3 ticks out: the old
   // "within 3 of a 75-tick step" test read it as step 0 and deferred the spell a round).

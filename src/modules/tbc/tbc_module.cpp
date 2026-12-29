@@ -5104,10 +5104,16 @@ void OnTick(uint64_t frame) {
       const int n = engine::PersistentCount(id);
       const auto it = g.persist_seen.find(id);
       uint32_t& pulsed = g.persist_pulsed[id];
-      if (it != g.persist_seen.end() && n > it->second && pulsed != g.turn_w0 + 1) {
+      const bool fresh = it != g.persist_seen.end() && n > it->second;
+      // Only an effect added to the creature whose turn is running starts in the cast turn: Prayer's own aura
+      // pulses at once. An effect that lands on another creature (Acid Storm's poison on the thug) starts
+      // outside its owner's turn: its first pulse waits for that owner's turn (D2; the cloud re-applies it there).
+      if (FirstPulseNow(fresh, id, g.current) && pulsed != g.turn_w0 + 1) {
         pulsed = g.turn_w0 + 1;
         engine::PulsePersistent(id);
         Log("tbc: %s: new persistent effect (%d -> %d): first pulse now", Who(id).c_str(), it->second, n);
+      } else if (fresh && id != g.current) {
+        Log("tbc: %s: new persistent effect (%d -> %d): waits for its owner's turn", Who(id).c_str(), it->second, n);
       }
       g.persist_seen[id] = engine::PersistentCount(id);
     }
@@ -6048,16 +6054,13 @@ int __cdecl LuaEffects(engine::LuaState* L) {
   engine::LuaPushString(L, s.c_str());
   return 1;
 }
-// PSTF_HasEffect(id, opcode) -> ticks left of the first such effect (-1: none, 0: not timed).
+// PSTF_HasEffect(id, opcode) -> ticks left of the such effect with the most time left (-1: none, 0: not timed).
 int __cdecl LuaHasEffect(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   const int op = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
   int left = -1;
   for (const auto& e : engine::TimedEffects(id))
-    if (e.opcode == op) {
-      left = e.left;
-      break;
-    }
+    if (e.opcode == op && e.left > left) left = e.left;
   if (engine::LuaNumberArg(L, 3, 0) == 0) Log("lua: PSTF_HasEffect(%X, %d) -> %d", static_cast<unsigned>(id), op, left);
   engine::LuaPushNumber(L, left);
   return 1;
