@@ -11,7 +11,9 @@
 -- End Turn (the turn may wait for the spell's projectile, up to 300 ticks); fizzle = no cast; stall = End Turn did
 -- not end it. A fizzle is cast once more on the caster's next turn (log line 'retry'): a dead target or a
 -- restarted fight is the situation, not the spell. A hostile spell's caster first jumps beside a foe more than
--- 20 ft off. Stalls and crashes fail the suite. After each spell its effects leave the caster and the target
+-- its own range off (the 20 ft cap is the longest spell's reach; F-27 found SPPR103 at 19 ft with range 180 =
+-- 11.25 ft never jumped, so the cast fizzled and the suite measured nothing). Stalls and crashes fail the suite.
+-- After each spell its effects leave the caster and the target
 -- (PSTF_Unapply: CGameSprite::UnapplySpell + attached spell objects end), so every spell is cast by a clean caster.
 -- python -I tools/spell_results.py turns the log lines into tests/unit/spell_results.h (unit test: every spell has one).
 --   tools\launch.ps1 -Save 000000990 -Lua build\tmp_tbc_spells_all.lua -Env @{PSTF_TEST_TICK='1'; PSTF_FEEDBACK_LOG='1'} -Until 'tbc_spells_all: ok|TEST FAIL' -Close -Timeout 1500
@@ -140,6 +142,7 @@ local function finish(turnOver)
 		-- not the spell's (the line says retry; a second miss is the result)
 		PSTF_Note(string.format('tbc_spells_all: %s retry (used=%d cast=%d)', s[1], p.used and 1 or 0, cast))
 		PSTF_Unapply(p.caster, s[1])
+		if p.who and p.who ~= p.caster then PSTF_Unapply(p.who, s[1]) end
 		retryNext = {spell = s, caster = p.caster}
 		pending = nil
 		return
@@ -297,14 +300,18 @@ function pstfTestTick()
 		end
 	end
 	if id ~= -1 and frames == turnFrame + 1 then
-		-- a hostile spell at a foe more than 20 ft off (beyond a touch spell's walk, maybe out of sight for
-		-- NearestEnemyOf): the caster jumps to a point beside it first
+		-- a hostile spell at a foe more than its own range off (the SPL range is in game units, 16 to the
+		-- foot; 20 ft is the longest spell's reach): the caster jumps to a point beside it first
 		local nxt = (retryNext and id == retryNext.caster and retryNext.spell) or (id == tno and mages[nextMage]) or
 			(id == grace and priests[nextPriest]) or nil
 		if nxt and aimed(nxt) and foe and hp(foe) > 0 then
 			local cx, cy = PSTF_SpritePos(id, 1)
 			local fx, fy = PSTF_SpritePos(foe, 1)
-			if math.sqrt(((fx - cx) / 16) ^ 2 + ((fy - cy) / 12) ^ 2) > 20 then
+			local limit = (tonumber(nxt[7]) or 0) / 16 - 2  -- stop short of the range edge
+			if limit <= 0 then limit = 20 end
+			if limit > 20 then limit = 20 end
+			if limit < 1 then limit = 1 end
+			if math.sqrt(((fx - cx) / 16) ^ 2 + ((fy - cy) / 12) ^ 2) > limit then
 				PSTF_EvalAs(id, string.format('JumpToPoint([%d.%d])', fx - 40, fy + 20), 1)
 			end
 		end

@@ -570,7 +570,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   passes after the harness target fix (F-26): `cast-turn r56`, `stats=[10]`. Rows 1-3 still pass with the new
   fallback (`SPPR101` self/Morte END 7, `SPPR103` END 7).
 
-### F-27 TEST HARNESS — the full all-spells suite's vetted measurements are order/position dependent — OPEN
+### F-27 TEST HARNESS — the full all-spells suite's vetted measurements are order/position dependent — range/retry FIXED, full rerun pending
 
 - **Seen (2026-12-29):** after scoping F-19, the full suite passed its own gate: `93 spells: 93 ok, 0 fizzle, 0 stall`
   and no `WARNING spell hold cap` (`build\duration_evidence_20261229_1252\spell_suite_full.log`). But the resulting
@@ -581,9 +581,11 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   a miss, and cross-spell state; the full-run measurements are not a clean per-spell A/B.
 - **Not a spell fix:** `tests/unit/spell_results.h` was restored to the vetted baseline so `check.ps1` passes; the
   full-suite measurements are kept in `build\duration_evidence_20261229_1252\spell_results_full.h`.
-- **Next:** use each spell's own range in the suite's caster jump, and clean every combatant/retry effect (or run
-  the vetted rows with `-Only`), then rerun the full suite and compare; do not use its current full-run rows as
-  evidence for a spell change.
+- **Fix (2026-12-29):** `tbc_spells_all.lua` now jumps the caster when the foe is beyond the spell's own range
+  (`nxt[7] / 16 - 2`, capped at 20 ft; SPPR103 at 19 ft now jumps), and a retry unapplies the target as well as
+  the caster. Static guard `tests/tools/test_spell_suite.py`. The full suite still has to be rerun after the final
+  TB batch; until then the earlier full-run rows remain uncommitted evidence only and `spell_results.h` stays the
+  vetted baseline.
 
 ### F-26 TEST HARNESS — Halo row 5's `NearestEnemyOf` could pick another Hive thug instead of the fixed foe — FIXED
 
