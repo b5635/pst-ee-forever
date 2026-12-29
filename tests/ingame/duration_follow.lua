@@ -34,6 +34,7 @@ local castFrame, issued, castTurnOver, ended = nil, false, false, false
 local foeMade, madeFrame = false, 0  -- the fight starts only after the caster's -Level change has really applied
 local endAsked = -1000  -- rate-limit the caster's End Turn requests while the module settles a spell
 local moved, jumpFrame, jumpTurn = false, 0, -1  -- the caster stepped next to the fixed foe for this row
+local parked = false  -- other hostiles moved away so NearestEnemyOf really is the fixed foe
 local landed = false  -- the effect has been seen on at least one sample: END fires only once it has been on and is gone
 local ownK, pending = (F.owner == 'self' and 1 or 0), nil
 local snap0, fx0 = {}, {}
@@ -265,6 +266,21 @@ function pstfTestTick()
         do
           local cx, cy = PSTF_SpritePos(caster, 1)
           local tx, ty = PSTF_SpritePos(moveTo, 1)
+          if not parked and F.owner == 'foe' then
+            -- Row 5 (Halo) and the area rows cast SpellNoDec(NearestEnemyOf(Myself), ...). The caster is
+            -- 60 px from the fixed foe, but another Hive thug can be closer (row 5 picked one and the
+            -- fixed foe's stats stayed unchanged, F-26). Park every other hostile away; the fixed foe
+            -- stays, and the caster's nearest enemy is then the row's owner. The foe itself is not moved.
+            for i = 1, 40 do
+              local w = PSTF_FightId(i)
+              if w == -1 then break end
+              if not isParty(w) and w ~= foe then
+                PSTF_EvalAs(w, string.format('JumpToPoint([%d.%d])', tx + 300, ty), 1)
+              end
+            end
+            parked = true
+            PSTF_Note('duration setup: parked the other hostiles away; NearestEnemyOf is the fixed foe')
+          end
           PSTF_Note(string.format('duration setup: casting at caster %d,%d, target %X %d,%d (moved=%s)',
             cx, cy, moveTo, tx, ty, moved and 'yes' or 'no'))
         end

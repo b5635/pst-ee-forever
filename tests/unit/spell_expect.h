@@ -36,7 +36,9 @@ inline constexpr Expect kExpect[] = {
      "not exercised"},
     {"SPPR105", "2:+2", 0x0U, "r56:debuff", 0, 0, 56,
      "Halo of Lesser Revelation (projectile 259): hostiles AC +2, no save, 20 s/level (4200 ticks at 14); the caster "
-     "untouched; icon via the spell being cast (CurrentSpell read the CResHelper's inline resref, fixed 2026-11-25)"},
+     "untouched; icon via the spell being cast (CurrentSpell read the CResHelper's inline resref, fixed 2026-11-25); "
+     "the landed timer (added by the projectile path, not the AddEffect hook) is restored from m_durationTemp to "
+     "4200 at the target's first own turn by D1 (EffectFirstTurnTicks, F-25)"},
     {"SPPR106", "2:-2,9:-1,10:-2,11:-2,12:-2,13:-2", 0x0U, "r28:buff", 0, 0, 28,
      "Protection from Evil (op 375 PROT): the engine's AC -2 and saves +2 (not only vs evil, vanilla), 10 s/level; "
      "save vs death 1 -> 0 floors at 0"},

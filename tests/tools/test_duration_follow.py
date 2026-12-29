@@ -104,6 +104,15 @@ def test_tb_driver_waits_for_the_level_before_starting_the_fight():
   assert "PSTF_Stat(caster, st)" in TB and "caster level" in TB
 
 
+def test_tb_driver_parks_other_hostiles_when_the_owner_is_a_foe():
+  # Row 5 (Halo) picked another Hive thug with NearestEnemyOf; the fixed foe's stats stayed unchanged.
+  # Park other hostiles away, never the fixed foe itself.
+  assert "local parked" in TB
+  assert "if not parked and F.owner == 'foe'" in TB
+  assert "not isParty(w) and w ~= foe" in TB
+  assert "parked the other hostiles away" in TB
+
+
 def test_tb_driver_moves_the_caster_for_a_named_party_target():
   # Row 7 (Aid cast at "Morte") fizzled while row 6 (cast on Myself) worked; a named party target needs range too.
   # The area/self cast observed on an ally (row 2) must keep still (its cast has no named target, only Myself).

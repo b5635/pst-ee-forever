@@ -512,7 +512,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   pulse is still on the target; the plan's "foes -1 for 1050 ticks" had ignored that last 6 s. The debug shows the
   newest op 379 90 ticks at every own turn through 14 and 15 ticks at own-turn 15, none at 16.
 
-### F-25 HIGH — Halo's landed timer lost a round (55 instead of 56); fixed by D1 full-duration restore (long end run pending)
+### F-25 HIGH — Halo's landed timer lost a round (55 instead of 56) — RESOLVED by D1 full-duration restore
 
 - **Seen:** the stopped full batch row 5 (`SPPR105.foe.tb.txt`) had cast-turn `on=1 icon=r55 stats=[10]`; the plan
   and the vetted suite (`spell_results.h`, icon r56) expect r56. The spell's op 373 is `perm` in the SPL
@@ -545,9 +545,27 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   `0:4096:4125`; after the fix at own-turn 1 `icon=r56` and `0:4096:4200`, then own-turn 2 `4125`, own-turn 6
   `3825` (`build\duration\halo_d1own3.log` and its `SPPR105.foe.tb.objects.txt`; the pre-fix short run is
   `build\duration\halo_d1fallback.log`). Cast-turn is `icon=r56 stats=[10]` in both.
-- **Still to verify:** the 58-turn Halo run to own-turn 57 and the AC stat afterwards. The run is queued
-  (`pwsh-7f9664235e844862`, `build\duration\halo_long.log`); the four-turn runbook row only tests the start. The
-  final batch must also confirm rows 1-3 (self-casts) were not re-timed by the new fallback.
+- **Long run (58 turns) verified:** own-turn 1 is `icon=r56`, `0:4096:4200`; own-turn 56 is `icon=r1`,
+  `0:4096:75`; `END own-turn 57` (`build\duration_evidence_20261229_1132\halo_long.log` and
+  `SPPR105.foe.tb.txt`). The tool's END line has no stats, so the AC stat at own-turn 57 itself was not sampled;
+  `stats=[10]` through own-turn 56, and the SPPR105 parent effect/icon is gone at 57. The 4-turn runbook row also
+  passes after the harness target fix (F-26): `cast-turn r56`, `stats=[10]`. Rows 1-3 still pass with the new
+  fallback (`SPPR101` self/Morte END 7, `SPPR103` END 7).
+
+### F-26 TEST HARNESS — Halo row 5's `NearestEnemyOf` could pick another Hive thug instead of the fixed foe — FIXED
+
+- **Seen:** after the D1 fix, quick batch row 5 (SPPR105) still gave `cast-turn on=0 icon=none stats=[8]`; the row's
+  setup log had caster 2308,1806 and fixed target 180018 at 2248,1806, but another Hive thug was closer than 60 px
+  and `SpellNoDec(NearestEnemyOf(Myself),1105)` hasted/cast on that one. The Halo spell itself and the D1 timer
+  were already verified by the 58-turn manual run (`halo_long.log`, own-turn 1 r56/4200, END 57).
+- **Fix:** `duration_follow.lua` now, on the cast frame of an `-Owner foe` row, jumps every other non-party,
+  non-fixed-foe combatant 300 px away (the fixed foe itself is not moved; the existing test that the driver
+  does not cast/move the foe still holds). `NearestEnemyOf` then picks the row's fixed target. Test:
+  `test_tb_driver_parks_other_hostiles_when_the_owner_is_a_foe` in `tests/tools/test_duration_follow.py` (24 tests
+  pass). In-game A/B: row 5 after parking `cast-turn on=1 icon=r56 stats=[10]` (was on=0/stats [8]); Curse row 3
+  still `END own-turn 7`.
+- **Scope:** this is a harness targeting issue, not a Halo bug. The same cast pattern is used by the other foe
+  rows; the final batch must confirm them too.
 
 ## 3. Areas still under investigation
 
