@@ -158,16 +158,16 @@ void main() {
     if (u_form == 2) {
       vec2 q = p * st;
       d = DropDist(q, st, seed);
-      col *= mix(1.0, 0.85, smoothstep(0.0, -0.7, d));
+      col *= mix(1.02, 0.96, smoothstep(0.0, -0.7, d));
       inner = mix(0.6, 1.0, clamp((q.x + st - 1.0) / (2.0 * st - 2.0 + 1e-3), 0.0, 1.0));  // a touch fainter behind
     } else if (u_form == 3) {
       float rim;
       vec2 q = p * (st + 0.8);
       d = SplatDist(q, st, seed, rim);
-      // dense like ink: a little darker where it pools, a slightly thinner edge, a faint mottle
+      // a touch darker where it pools, a slightly thinner edge, a faint mottle
       float thick = 1.0 - smoothstep(0.2, 1.0, rim);
       float mottle = Fbm(q * 2.6 + seed * 50.0);
-      col *= mix(1.05, 0.8, thick) * (0.94 + 0.12 * mottle);
+      col *= mix(1.05, 0.95, thick) * (0.94 + 0.12 * mottle);
       inner = mix(0.88, 1.0, thick);
     } else {
       float side;
