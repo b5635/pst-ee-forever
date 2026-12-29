@@ -129,3 +129,13 @@ def test_runbook_table_covers_what_the_drivers_write():
   kinds = set(re.findall(r"^\| `(\w[\w-]*)", RUNBOOK, re.M))
   for k in ("STEP", "END", "RT", "DONE", "FX"):
     assert k in kinds, k
+
+
+def test_a_failed_run_cannot_reuse_the_previous_modes_log():
+  # The first -Mode vanilla run after -Mode rt found the game still closing, with_ini refused, and the tool read
+  # the old rt log as a successful vanilla run. launch.ps1 now waits for the process; duration_follow.ps1 only
+  # reads a log written after it started, so a refused/failed run reports ERROR instead of stale RT lines.
+  launch = open(os.path.join(ROOT, "tools", "launch.ps1"), encoding="utf8").read()
+  assert "Stop-Process -Id $p.Id" in launch and "if (-not $p.WaitForExit(10000))" in launch
+  assert "$started = Get-Date" in TOOL and "LastWriteTimeUtc -ge $started.ToUniversalTime()" in TOOL
+  assert "ERROR the run wrote no fresh log" in TOOL

@@ -280,6 +280,24 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   line is expected there. If it says `no Grace in the party`,
   look at the party size first: with the big party off the save's party is read with the game's own six slots.
 
+### F-13 HIGH — a run that did not start reused the previous mode's log — FIXED (2026-12-28, in-game sequence verified)
+
+- **Seen:** running row 1 straight after `-Mode rt`, the first `-Mode vanilla` call printed
+  `with_ini: the game is running; close it first` and still wrote the old **rt** lines (icons r6..r1) into
+  `build\duration\SPPR101.self.vanilla.txt`, ending `DONE`. The vanilla run never started.
+- **Cause:** two independent gaps. `launch.ps1` closes the game at the end with `Stop-Process` and returned
+  without waiting for the process to exit; `with_ini.ps1` then found Torment still running and refused. And
+  `duration_follow.ps1` read the whole game log without checking that the current run wrote it, so the previous
+  run's lines passed as current output.
+- **Correction:** `launch.ps1` now waits (`$p.WaitForExit(10000)`) after closing the game. `duration_follow.ps1`
+  records `$started` before the run and only reads a log whose `LastWriteTimeUtc` is at or after it; otherwise the
+  file gets `ERROR the run wrote no fresh log` and exits 1. Static guard: `test_a_failed_run_cannot_reuse_the_previous_modes_log`
+  in `tests/tools/test_duration_follow.py`.
+- **Verification:** `-Mode rt` then `-Mode vanilla` back-to-back now exits 0 twice; the vanilla file has
+  `icon=none` throughout, on at 0.7 s, off at 30.7 s, and the rt file still has its icons. This also confirms
+  F-12 in game: row 1 under `-Mode vanilla` completes with `DONE`.
+- **Status:** FIXED and verified in game.
+
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
@@ -303,6 +321,15 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-28 (checkpoint 7): discovered and fixed F-13 while confirming gate A4 on row 1:
+  `-Mode tb` now matches its 4.9 table (cast-turn on=1 icon=r6, own turns r5..r1, END own-turn 7);
+  `-Mode rt` and `-Mode vanilla` both go on at 0.7 s and off at 30.7 s, vanilla with `icon=none`.
+  - F-13: `launch.ps1` now waits after closing the game, and `duration_follow.ps1` refuses to read a log older than
+    its run. Before the fix, `-Mode vanilla` after `-Mode rt` printed `with_ini: the game is running; close it
+    first` and reported the stale rt lines as a vanilla `DONE`. Test added; the rt-then-vanilla sequence was run
+    again and both files are right.
+  - Documented in the investigation; row 1 in all three modes is green for STEP/END/RT. FX lines still need P1;
+    gate A4 stays open for them.
 - 2026-12-28 (checkpoint 6): review of this branch, from the code and the tests (no game at hand) —
   - F-09 explained and fixed: the driver read `PSTF_TbcCurrent` as whose turn it is, with shared turns on.
     `spell_follow.lua` had the same fault.
