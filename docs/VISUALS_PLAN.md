@@ -116,6 +116,8 @@ a toggle inside one of them, not its own pass.
 - Height map replaces the flat floor: `ground = m.y + heightAt(m)`; sprite pixels use T1's feet line. Occlusion = the
   GemRB ray march (16 steps, bias 2, thickness 48), plus T1 sprites as occluders (5.3).
 - Area normals from `normal.bin`; AO from `ao.bin` on sprites only (backgrounds already have baked AO).
+  - A `normal_strength PERCENT` line (0..100) in an area's `lights.txt` replaces the global `[lighting] normal_strength`
+    for that area's backgrounds; without it the global setting applies. AR0200 uses `normal_strength 40` for its cone.
 - In front / behind: EE already resolves sprite vs wall order with wall polygons; the height map is for light only.
   We never change draw order.
 

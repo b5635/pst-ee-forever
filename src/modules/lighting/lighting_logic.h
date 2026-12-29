@@ -45,6 +45,7 @@ struct AreaScene {
   float key_dir[2] = {0, 1};
   float key_strength = 0;
   float key_ambient[3] = {1, 1, 1};
+  float normal_strength = -1.0f;  // lights.txt "normal_strength PERCENT"; < 0 = the global lighting.normal_strength
   int size_w = 0, size_h = 0;  // "size" line (area pixels), 0 if absent
   SceneMap height, normal, ao;
   SceneMap glow;  // glow.bin: rgb the doorways and windows of the area give off at night (empty = none)
@@ -52,6 +53,8 @@ struct AreaScene {
 
 // lights.txt v1. False (out untouched) without a "version 1" line; malformed light lines are skipped.
 bool ParseLights(const std::string& text, AreaScene& out);
+// The area's own normal strength, or the global one when its lights.txt has no normal_strength line.
+float EffectiveNormalStrength(const AreaScene& scene, float global);
 // 32-byte header: magic, u32 version (1), u32 w, u32 h, u32 texel, f32 unit, 8 spare; then w*h*bpt.
 bool ReadMap(const uint8_t* bytes, size_t n, const char magic[4], int bytes_per_texel, SceneMap& out);
 // Nearest texel, clamped (the GLSL heightAt samples the uploaded float texture the same way).

@@ -1582,9 +1582,11 @@ void LoadArea(const std::string& wed, uint16_t type) {
   if (!g_scene.known) Log("lighting: %s: no lights and no maps for this area, it stays as bright as it is painted", wed.c_str());
   g_ambient = Ambient(type, g_set.ambient, &g_scene, g_set.key_light);
   Log("lighting: %s: %zu baked lights (%zu by hand), key %d, height %dx%d, normals %d, ao %d, type 0x%04X, "
-      "ambient %.3f %.3f %.3f",
+      "ambient %.3f %.3f %.3f, normal %.0f%%%s",
       wed.c_str(), g_scene.lights.size(), g_area_added, g_scene.has_key ? 1 : 0, g_scene.height.w, g_scene.height.h,
-      g_scene.normal.empty() ? 0 : 1, g_scene.ao.empty() ? 0 : 1, type, g_ambient.r, g_ambient.g, g_ambient.b);
+      g_scene.normal.empty() ? 0 : 1, g_scene.ao.empty() ? 0 : 1, type, g_ambient.r, g_ambient.g, g_ambient.b,
+      EffectiveNormalStrength(g_scene, g_set.normal_strength) * 100.0f,
+      g_scene.normal_strength >= 0.0f ? " (area)" : "");
   atmosphere::EnterArea(wed);
 }
 
@@ -2933,7 +2935,7 @@ void LightPass(const ViewMap& vm, float to_phys, const std::vector<BakedLight>& 
   gl.Uniform1f(g_lu.occl_thick, 48.0f);
   gl.Uniform1f(g_lu.texel, float(g_scene.height.texel > 0 ? g_scene.height.texel : 2));
   gl.Uniform1f(g_lu.bump, 6.0f);
-  gl.Uniform1f(g_lu.normal_strength, g_set.normal_strength);
+  gl.Uniform1f(g_lu.normal_strength, EffectiveNormalStrength(g_scene, g_set.normal_strength));
   gl.Uniform1i(g_lu.debug, dbg ? 1 : 0);
   gl.ActiveTexture(kTexture0 + 0);
   gl.BindTexture(kTex2D, g_scene_tex);
