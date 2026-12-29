@@ -2247,11 +2247,15 @@ int MultiFireLeft(int32_t caster) {
   return n > 0 && n < 100 ? n : 0;
 }
 bool MultiFire(int32_t caster, int32_t target, int spell) {
+  // A scripted cast leaves the readied spell number undefined for the engine's multi-fire state
+  // (the all-spells suite read 0x302... there; the player's bar cast sets it in ReadySpell). The
+  // caller's spell argument names the multi-fire spell; set it before MultiFireLeft's
+  // known-spell check, else a scripted Force Missiles / Elemental Strike cannot aim its remaining
+  // missiles (F-30: one missile measured instead of seven).
+  const uint64_t cp = LookupSprite(caster);
+  if (cp && IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell);  // as ReadySpell
   const uint64_t t = MultiFireLeft(caster) > 0 ? LookupSprite(target) : 0;
   if (!t) return false;
-  const uint64_t cp = LookupSprite(caster);
-  if (!cp) return false;
-  if (IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell);  // as ReadySpell
   using Fn = char(__fastcall*)(uint64_t, uint64_t, uint32_t);
   return reinterpret_cast<Fn>(Va(sym::kRvaMultiFire))(R<uint64_t>(sym::kVaPlanescape), t, static_cast<uint32_t>(caster)) != 0;
 }

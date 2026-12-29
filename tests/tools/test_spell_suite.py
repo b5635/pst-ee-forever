@@ -9,6 +9,7 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SUITE = open(os.path.join(ROOT, "tests", "ingame", "tbc_spells_all.lua"), encoding="utf8").read()
+COMBAT = open(os.path.join(ROOT, "src", "engine", "combat.cpp"), encoding="utf8").read()
 
 
 def test_the_jump_uses_the_spells_own_range():
@@ -20,3 +21,17 @@ def test_the_jump_uses_the_spells_own_range():
 
 def test_a_retry_cleans_the_target_too():
   assert "if p.who and p.who ~= p.caster then PSTF_Unapply(p.who, s[1]) end" in SUITE
+
+
+def test_the_suite_waits_for_multi_fire_missiles_to_be_aimed():
+  # F-30: MultiFireLeft checked an undefined readied-spell field after a scripted cast, so the
+  # remaining missiles were never aimed; the suite must use the raw left count too.
+  assert "local ml, mr = PSTF_MultiLeft(pending.caster)" in SUITE
+  assert "if ((ml or 0) > 0 or (mr or 0) > 0) and PSTF_Cursor() == 20" in SUITE
+  assert "local wl, wr = PSTF_MultiLeft(pending.caster)" in SUITE
+  assert "local waitingAim = (wl or 0) > 0 or (wr or 0) > 0" in SUITE
+  assert "if not pending.ended and not waitingAim and" in SUITE
+
+
+def test_multi_fire_sets_the_spell_before_the_known_spell_check():
+  assert "if (cp && IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell)" in COMBAT

@@ -284,7 +284,8 @@ function pstfTestTick()
 		-- Force Missiles / Elemental Strike / Ice Knife: the player aims each missile after the first; the suite
 		-- clicks the enemy the first one hurt most (the turn waits for the clicks)
 		if pstfSpellsTrace and (frames - pending.frame) % 20 == 1 then local ml, mr, ms = PSTF_MultiLeft(pending.caster) PSTF_Note(string.format('tbc_spells_all: trace multi %d (raw %d spell %d) cursor %d', ml or -1, mr or -1, ms or -1, PSTF_Cursor())) end
-		if (PSTF_MultiLeft(pending.caster) or 0) > 0 and PSTF_Cursor() == 20 and frames - (pending.multiAt or 0) > 30 then
+		local ml, mr = PSTF_MultiLeft(pending.caster)
+		if ((ml or 0) > 0 or (mr or 0) > 0) and PSTF_Cursor() == 20 and frames - (pending.multiAt or 0) > 30 then
 			local tgt, drop = nil, 0
 			for id, c in pairs(pending.cands or {}) do
 				local d = c.t0.hp - hp(id)
@@ -294,7 +295,12 @@ function pstfTestTick()
 			pending.multiAt = frames
 			if tgt then pending.idle = 0 PSTF_MultiFire(pending.caster, tgt, pending.spell[2]) end
 		end
-		if not pending.ended and ((pending.used and pending.idle > 30) or frames - pending.frame > (pending.multiAt and 520 or 240)) then
+		-- Do not end the turn while the engine still has multi-fire missiles to aim: the target
+		-- cursor can take more than the 30 idle frames to appear (F-29; SPWI405/410 measured one
+		-- missile in the non-traced run and all seven with -Trace).
+		local wl, wr = PSTF_MultiLeft(pending.caster)
+		local waitingAim = (wl or 0) > 0 or (wr or 0) > 0
+		if not pending.ended and not waitingAim and ((pending.used and pending.idle > 30) or frames - pending.frame > (pending.multiAt and 520 or 240)) then
 			pending.ended = frames
 			PSTF_EndTurn()
 		end

@@ -583,6 +583,21 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   Row 3 A/B: before no effect; after `cast-turn on=1 icon=r6 stats=[-1,-1]`, `END own-turn 7`. Static guards in
   `tests/tools/test_duration_follow.py`. The final full batch is rerun with this fix.
 
+### F-30 FIX — a scripted multi-fire cast left the readied-spell field undefined, so only the first missile was aimed — FIXED
+
+- **Seen:** focused all-spells `SPWI405`/`SPWI410` measured one missile (`hp=-25/-23`) against the vetted 7-missile
+  `-196..-154`. With `-Trace`: `trace multi 0 (raw 6 spell 807415840) cursor 20`; `MultiFireLeft` checks the
+  known-spell field, which a scripted `SpellNoDec` cast leaves undefined (the player's bar cast sets it in
+  `ReadySpell`), so the suite never called `PSTF_MultiFire`. The extra trace frames sometimes let the engine set the
+  cursor first, which is why the earlier Trace run happened to pass.
+- **Fix:** `engine::MultiFire` sets the readied-spell field from its spell argument **before** the
+  `MultiFireLeft` check; the all-spells suite also treats the raw left count (`PSTF_MultiLeft`'s second value) as
+  missiles to aim and does not end the turn while either count is positive. A/B focused non-trace:
+  `SPWI405 hp=-173` (was -25), `SPWI410 hp=-160` (was -23), both vetted. Static guards in
+  `tests/tools/test_spell_suite.py`; `check.ps1` (770/435/62) and Linux (729/27) pass.
+- **D2 expectation:** `tests/unit/spell_expect.h` SPWI212's hp range is now `0..0` (cast turn) because D2 puts the
+  Swarm Curse hits at the victim's turns; `spell_results.h` is the vetted baseline with only that row changed.
+
 ### F-27 TEST HARNESS — the full all-spells suite's vetted measurements are order/position dependent — range/retry FIXED, full rerun pending
 
 - **Seen (2026-12-29):** after scoping F-19, the full suite passed its own gate: `93 spells: 93 ok, 0 fizzle, 0 stall`
