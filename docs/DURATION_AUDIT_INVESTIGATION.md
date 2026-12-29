@@ -417,9 +417,16 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   the initial `AreaEffect(0)` happened before the gate was **not** established. The first attempt is not evidence
   for or against a cloud gate; see the corrected fix below. Logs: `build\duration\acid_cloud_gate.log`,
   `acid_cloud_gate2.log` (and the old-order A/B `acid_fix.log`).
-- **Corrected fix (2026-12-29, F-19):** `WatchAreaProjectiles` hooks the six `CProjectileArea`-derived class
-  vtables at install (`kVaAreaVtbl0..5` from `vtables_win.tsv`; Linux rows from `vtables.tsv`), so the cloud's very
-  first AIUpdate is gated before its constructor's timer 0 can apply `AreaEffect(0)`. In `ProjectileRuns`, an area
+- **Corrected fix (2026-12-29, F-19, scoped to Acid Storm):** `WatchAreaProjectiles` hooks the base
+  `CProjectileArea` class vtable at install (`kVaAreaVtbl0` = 1406300C8; the Acid row's cloud logged this vtable;
+  Linux row from `vtables.tsv`), so Acid's very first AIUpdate is gated before its timer 0 can apply
+  `AreaEffect(0)`. Only clouds whose pulse reload is 100 are held (`IsAreaCloud`); the five subclass vtables
+  (Hold Undead 140633BE8, Tasha's, Pacify, ...) keep the engine's first update and normal `WatchProjectiles`
+  pacing. A broad pre-hook/hold of all six was tried first and regressed the all-spells suite: after SPWI307
+  every combatant carried 8-11 resolving onsets and hit `WARNING spell hold cap` (the onsets were left pending by
+  the held area clouds); the focused `spell_suite -Only SPWI307` alone passed, so the regression was the broad
+  hold, not Hold Undead itself. **D2 for Pacify/Tasha's/Globe is therefore NOT claimed fixed**; those subclasses
+  remain on the old engine path. In `ProjectileRuns`, an area
   cloud (`CloudHold`) has its Windows pulse timer (+0x3EE) held at 0x7FFF and the AIUpdate returns true, so the
   cloud animates on world time without a hit; `CasterProjectiles`/`LingeringOf` skip area clouds. At the victim's
   turn start (`PulseCloudsOn` -> `CloudPulseOn`), one AIUpdate runs with its timer cleared, calling the real
@@ -562,6 +569,21 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   `stats=[10]` through own-turn 56, and the SPPR105 parent effect/icon is gone at 57. The 4-turn runbook row also
   passes after the harness target fix (F-26): `cast-turn r56`, `stats=[10]`. Rows 1-3 still pass with the new
   fallback (`SPPR101` self/Morte END 7, `SPPR103` END 7).
+
+### F-27 TEST HARNESS — the full all-spells suite's vetted measurements are order/position dependent — OPEN
+
+- **Seen (2026-12-29):** after scoping F-19, the full suite passed its own gate: `93 spells: 93 ok, 0 fizzle, 0 stall`
+  and no `WARNING spell hold cap` (`build\duration_evidence_20261229_1252\spell_suite_full.log`). But the resulting
+  `spell_results.h` then failed 20 `spell_expect` comparisons: SPPR103/105 no effect, Magic Missile no damage,
+  Protection from Evil stat -4 instead of -2, and several high-level damage spells 0 damage. Focused runs of the same
+  build show the vetted values: `SPWI107 hp=-13`, `SPPR103 r6`, `SPPR105 r56`; focused `SPWI108,SPWI307,SPWI308,SPWI701`
+  pass. The full-suite log has SPPR103 at 19 ft with the 20 ft teleport threshold (range 180 = 11.25 ft), retries after
+  a miss, and cross-spell state; the full-run measurements are not a clean per-spell A/B.
+- **Not a spell fix:** `tests/unit/spell_results.h` was restored to the vetted baseline so `check.ps1` passes; the
+  full-suite measurements are kept in `build\duration_evidence_20261229_1252\spell_results_full.h`.
+- **Next:** use each spell's own range in the suite's caster jump, and clean every combatant/retry effect (or run
+  the vetted rows with `-Only`), then rerun the full suite and compare; do not use its current full-run rows as
+  evidence for a spell change.
 
 ### F-26 TEST HARNESS — Halo row 5's `NearestEnemyOf` could pick another Hive thug instead of the fixed foe — FIXED
 

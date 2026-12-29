@@ -912,7 +912,12 @@ bool IsAreaCloud(int32_t projectile) {
   const uint64_t p = LookupObject(projectile);
   if (!p || R<uint8_t>(p + 8) != 0) return false;
   const auto it = g_proj_orig.find(R<uint64_t>(p));
-  return it != g_proj_orig.end() && reinterpret_cast<uint64_t>(it->second) == sym::kImageBase + sym::kRvaAreaAI;
+  // F-19's victim-turn gate is for Acid Storm (SPWI701's projectile 247, the base CProjectileArea, pulse
+  // reload 100). Hold Undead, Tasha's, Pacify and the other subclasses keep their engine pulse timing: a broad
+  // gate left their delayed onsets pending and made every later turn hit the spell hold cap in the all-spells
+  // suite (2026-12-29).
+  return it != g_proj_orig.end() && reinterpret_cast<uint64_t>(it->second) == sym::kImageBase + sym::kRvaAreaAI &&
+         R<uint16_t>(p + sym::kOffAreaPulseReload) == 100;
 }
 
 // F-19/D2: CProjectileArea::AIUpdate (win 140262180) calls AreaEffect(0) on its first update whenever its pulse
@@ -929,8 +934,9 @@ bool CloudHold(int32_t projectile) {
   auto it = seen_target.find(projectile);
   if (it == seen_target.end() || it->second != target) {
     seen_target[projectile] = target;
-    Log("combat: area cloud %X held (target %d, source %d, timer %d, reload %d, no-target left %d)", projectile,
-        target, R<int32_t>(p + sym::kOffProjSource), R<int16_t>(p + sym::kOffAreaPulseTimer),
+    Log("combat: area cloud %X held (vtable %llX, target %d, source %d, timer %d, reload %d, no-target left %d)",
+        projectile, static_cast<unsigned long long>(R<uint64_t>(p)), target,
+        R<int32_t>(p + sym::kOffProjSource), R<int16_t>(p + sym::kOffAreaPulseTimer),
         R<int16_t>(p + sym::kOffAreaPulseReload), R<int16_t>(p + sym::kOffAreaPulseLeft));
   }
   static std::map<int32_t, int32_t> seen_arrived;
@@ -969,12 +975,11 @@ bool CloudPulseOn(int32_t projectile) {
 }
 
 void WatchAreaProjectiles() {
-  const uint64_t vt[6] = {sym::kVaAreaVtbl0, sym::kVaAreaVtbl1, sym::kVaAreaVtbl2,
-                          sym::kVaAreaVtbl3, sym::kVaAreaVtbl4, sym::kVaAreaVtbl5};
-  for (uint64_t v : vt) {
-    if (!v) continue;
-    if (!HookVtable(v)) Log("combat: area cloud vtable %llX not hooked", static_cast<unsigned long long>(v));
-  }
+  // Only the base CProjectileArea class (Acid Storm's cloud). The five subclasses keep the engine's first
+  // update and the normal WatchProjectiles pacing; pre-hooking them all changed Hold Undead/Tasha's enough to
+  // leave pending resolving onsets (all-spells suite, 2026-12-29).
+  if (!HookVtable(sym::kVaAreaVtbl0)) Log("combat: area cloud vtable %llX not hooked",
+                                         static_cast<unsigned long long>(sym::kVaAreaVtbl0));
 }
 
 bool InstallMissedKnives(MissedKnifeFn tick, KnifeGoneFn gone) {

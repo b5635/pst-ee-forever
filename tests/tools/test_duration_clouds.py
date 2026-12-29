@@ -4,7 +4,9 @@
 The behavioural A/B is duration row 56 (Acid Storm) and the game log's `area cloud ... pulses at its turn start`;
 these cheap checks keep the hook, the class vtable pre-hook and the Windows offsets from regressing. The first
 attempt wrote the Linux offsets (+0x3E2/+0x3E0/+0x3DA) on Windows, where the fields are 0xC higher, so the cloud
-pulsed in the cast turn and the gate looked as if it had missed the first update.
+pulsed in the cast turn and the gate looked as if it had missed the first update. The gate is deliberately
+Acid Storm's base CProjectileArea only (pulse reload 100): holding Hold Undead/Tasha's left their resolving
+onsets pending and made the all-spells suite hit the spell hold cap.
 """
 import os
 
@@ -27,7 +29,9 @@ def test_cloud_engine_uses_the_timer_and_original_update():
   assert "CloudPulseOn(int32_t projectile)" in COMBAT
   assert "kOffAreaPulseTimer" in COMBAT
   assert "WatchAreaProjectiles" in COMBAT
-  assert "kVaAreaVtbl5" in COMBAT
+  assert "HookVtable(sym::kVaAreaVtbl0)" in COMBAT
+  assert "kVaAreaVtbl5" not in COMBAT  # the subclasses are left to WatchProjectiles (all-spells suite)
+  assert "R<uint16_t>(p + sym::kOffAreaPulseReload) == 100" in COMBAT
 
 
 def test_area_cloud_windows_offsets_are_the_disassembly_values():
