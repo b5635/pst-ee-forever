@@ -114,12 +114,6 @@ TEST_CASE("lighting: lights.txt parse (GemRB ParseValid / ParseKeyLine)") {
                     k));
   CHECK(k.has_key && k.key_dir[0] == -0.25f && k.key_dir[1] == 0.9682f && k.key_strength == 0.5f);
   CHECK(k.key_ambient[0] == 1.0f && k.key_ambient[1] == 0.9f && k.key_ambient[2] == 0.8f);
-
-  AreaScene normal;
-  CHECK(ParseLights("version 1\nnormal_strength 35\n", normal));
-  CHECK(normal.normal_strength == 0.35f);
-  CHECK(EffectiveNormalStrength(normal, 0.8f) == 0.35f);
-  CHECK(EffectiveNormalStrength(s, 0.8f) == 0.8f);  // no line: the global setting
 }
 
 TEST_CASE("lighting: lights.txt skips malformed lines, rejects a missing/other version, clamps") {
@@ -135,11 +129,6 @@ TEST_CASE("lighting: lights.txt skips malformed lines, rejects a missing/other v
   CHECK(ParseLights("version 1\r\nlight 0 0 0 2000 2 -1 0.5 3 magic 0\r\nlight 0 0 0 1 1 1 1 1 steady 0\r\n", c));
   CHECK(c.lights.size() == 2 && c.lights[0].radius == 600.0f && c.lights[0].r == 1.0f && c.lights[0].g == 0.0f);
   CHECK(c.lights[0].strength == 1.0f && c.lights[1].radius == 10.0f && c.lights[1].kind == Kind::Steady);
-  AreaScene hi, lo;
-  CHECK(ParseLights("version 1\nnormal_strength 250\n", hi));
-  CHECK(hi.normal_strength == 1.0f);
-  CHECK(ParseLights("version 1\nnormal_strength -5\n", lo));
-  CHECK(lo.normal_strength == 0.0f);
 }
 
 TEST_CASE("lighting: GLH1/GLN1/GLA1 maps (GemRB ReadMap cases)") {

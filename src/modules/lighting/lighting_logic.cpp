@@ -66,10 +66,6 @@ bool ParseLights(const std::string& text, AreaScene& out) {
       parsed.key_ambient[0] = std::max(0.0f, ar);  // luma-normalised: a channel can exceed 1
       parsed.key_ambient[1] = std::max(0.0f, ag);
       parsed.key_ambient[2] = std::max(0.0f, ab);
-    } else if (kw == "normal_strength") {
-      float percent = 0;
-      if (!(in >> percent)) continue;
-      parsed.normal_strength = Clamp01(percent / 100.0f);
     } else if (kw == "light") {
       BakedLight l;
       float radius = 0;
@@ -92,14 +88,9 @@ bool ParseLights(const std::string& text, AreaScene& out) {
   std::copy(parsed.key_dir, parsed.key_dir + 2, out.key_dir);
   out.key_strength = parsed.key_strength;
   std::copy(parsed.key_ambient, parsed.key_ambient + 3, out.key_ambient);
-  out.normal_strength = parsed.normal_strength;
   out.size_w = parsed.size_w;
   out.size_h = parsed.size_h;
   return true;
-}
-
-float EffectiveNormalStrength(const AreaScene& scene, float global) {
-  return scene.normal_strength >= 0.0f ? scene.normal_strength : global;
 }
 
 bool ReadMap(const uint8_t* b, size_t n, const char magic[4], int bpt, SceneMap& out) {
