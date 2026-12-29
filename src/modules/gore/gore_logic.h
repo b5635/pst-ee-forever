@@ -71,6 +71,7 @@ struct Particle {
   // chip's turn (it tumbles at `spin` rad/s while it flies) or the way a stain ran when the drop hit;
   // `stretch` (>= 1) is how long a stain ran (a fast drop leaves a streak) or how thin a chip is (> 1.5 = a splinter).
   float angle = 0, spin = 0, seed = 0, stretch = 1;
+  float drag = 0.8f;   // how fast the air slows a flying drop or chip along the floor, 1/s (a fine speck of blood: more)
   int32_t owner = -1;  // the sprite the hit or the bleed came from: its occlusion anchors the pixels
                        // (engine::CreatureDrawSlot); -1 = unknown, drawn ungated
 };
@@ -94,6 +95,10 @@ struct HitEvent {
 
 // Engine direction (0..15, 0 = south, 4 = west, 8 = north, 12 = east) -> screen angle (radians).
 float DirectionAngle(int engine_dir);
+
+// Drops of blood a hit throws: few for a light or middling one, so a long fight does not paint the whole floor, a lot
+// more when it did heavy damage (severity 3), for a gory death (0) and for a critical.
+int BloodDrops(int severity, bool crit);
 
 class Particles {
  public:

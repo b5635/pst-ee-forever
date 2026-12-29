@@ -122,7 +122,7 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   Particles flesh;
   flesh.Hit(e);
   const int blood = Count(flesh, Kind::Blood);
-  CHECK(blood == int(6 + 2 * 7) + int(20 + 2 * 12) + 2 * 2);  // spray + fine specks + drips
+  CHECK(blood == BloodDrops(2, false));  // the splash, the jets and the fine specks
   CHECK(Count(flesh, Kind::Spark) == 0 && Count(flesh, Kind::Dust) == 3);
   for (int i = 0; i < 300; ++i) flesh.Simulate(1.0f / 60.0f);  // 5 s: every drop landed
   CHECK(Count(flesh, Kind::Blood) == 0 && Count(flesh, Kind::Stain) == blood);
@@ -131,7 +131,7 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   Particles crit;
   e.crit = true;
   crit.Hit(e);
-  CHECK(Count(crit, Kind::Blood) == int(6 + 5 * 7) + int(20 + 5 * 12) + 5 * 2);  // as if severity 5
+  CHECK(Count(crit, Kind::Blood) == BloodDrops(2, true));
 
   Particles bone, hollow, armored, fire;
   e.crit = false;
@@ -156,6 +156,41 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   for (int i = 0; i < 4; ++i) cap.Hit(e);
   for (int i = 0; i < 300; ++i) cap.Simulate(1.0f / 60.0f);
   CHECK(Count(cap, Kind::Stain) == 10);
+}
+
+TEST_CASE("gore: little blood for an ordinary hit, a lot for heavy damage") {
+  CHECK(BloodDrops(1, false) < BloodDrops(2, false) && BloodDrops(2, false) * 2 < BloodDrops(3, false));
+  CHECK(BloodDrops(3, false) < BloodDrops(0, false) && BloodDrops(0, false) < BloodDrops(1, true));  // a death, a critical
+  CHECK(BloodDrops(2, false) <= 68 / 2);  // half of what it was (68)
+}
+
+TEST_CASE("gore: the blood of a hit is one splash that thins out, not a field of like streaks") {
+  // Many hits, all struck to the right: most stains lie near the feet, few far out, and the far ones are smaller.
+  HitEvent e;
+  e.x = e.y = 0;
+  e.severity = 2;
+  e.dir = 0;
+  int all = 0, near_feet = 0, far_out = 0, runs = 0;
+  double near_size = 0, far_size = 0;
+  for (int hit = 0; hit < 60; ++hit) {
+    Particles ps;
+    ps.rng.s = 0x1234567u + 7919u * uint32_t(hit);
+    ps.Hit(e);
+    for (int i = 0; i < 200; ++i) ps.Simulate(1.0f / 60.0f);
+    for (const Particle& q : ps.p) {
+      if (q.kind != Kind::Stain) continue;
+      const float far = std::hypot(q.x, q.y / 0.6f);
+      ++all;
+      runs += q.stretch > 1.3f;
+      CHECK(far < 150.0f);  // it was up to 192, half of it past 87: a field of marks away from the fight, over walls too
+      if (far < 50.0f) ++near_feet, near_size += q.size;
+      if (far > 100.0f) ++far_out, far_size += q.size;
+    }
+  }
+  CHECK(all == 60 * BloodDrops(2, false) && far_out > 0);
+  CHECK(near_feet > all / 2 && far_out < all / 8);
+  CHECK(far_size / far_out < 0.75 * near_size / near_feet);
+  CHECK(runs > all / 4 && runs < all * 3 / 4);  // strokes and round drops both
 }
 
 TEST_CASE("gore: shapes (stains flat and drying, airborne drops lifted)") {

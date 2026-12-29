@@ -4,11 +4,14 @@
 // the last spray is still in the air. Linux with an X server (Xvfb is enough, Mesa's software GL):
 //   g++ -std=c++17 -O1 -Isrc tools/gore_preview/gore_preview.cpp src/modules/gore/gore_logic.cpp -ldl -lX11 \
 //       -o build/gore_preview
-//   xvfb-run -s "-screen 0 1280x1024x24" build/gore_preview OUT.ppm [scale] [floor.rgb] [hits|drips]
-// OUT.ppm: two panels side by side, each 480x300 px: hits = flesh | bone, drips = two badly hurt people
-// bleeding (4 drops a second, as gore_module.cpp UpdateDrips: from 25..60 % of a 70 px body) for 6 s; scale = screen px per area px (default
-// 3.2 = particle_scale 1.5 on a 2560x1440 screen, where the world draws 2.15 times larger). floor.rgb: raw
-// 960x300 RGB drawn first (else a flat dark floor). tools/gore_preview/compare.py makes the before / after page.
+//   xvfb-run -s "-screen 0 1280x1024x24" build/gore_preview OUT.ppm [scale] [floor.rgb] [hits|drips|fight] [seed] [severity]
+// OUT.ppm: hits / drips = two panels side by side, each 480x300 px: hits = flesh | bone, drips = two badly hurt people
+// bleeding (4 drops a second, as gore_module.cpp UpdateDrips: from 25..60 % of a 70 px body) for 6 s. fight = one 960x600
+// picture of the floor after a short fight, three blows struck about the same way (with a severity: one
+// blow of it): judge the floor by this one, it holds everything that lands. scale = screen px per area px (default 2.15: the world on a 2560x1440 screen). As in the
+// game, only the size of a particle grows by particle_scale (1.5), never how far it flies: a preview that scaled both
+// threw the far stains out of the picture, and nobody saw them before the game did. floor.rgb: raw RGB of the
+// picture's size drawn first (else a flat dark floor). tools/gore_preview/compare.py makes the before / after page.
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <dlfcn.h>
@@ -25,7 +28,9 @@
 using namespace pstf::gore;
 
 namespace {
-constexpr int kPanelW = 480, kPanelH = 300, kW = kPanelW * 2, kH = kPanelH;
+constexpr int kPanelW = 480, kPanelH = 300, kW = kPanelW * 2;
+int kH = kPanelH;  // 600 in a fight
+constexpr float kParticleScale = 1.5f;  // [gore] particle_scale
 constexpr unsigned kQuads = 7, kBlend = 0x0BE2, kSrcAlpha = 0x0302, kOneMinusSrcAlpha = 0x0303, kVertex = 0x8B31,
                    kFragment = 0x8B30, kCompile = 0x8B81, kLink = 0x8B82, kRgb = 0x1907, kUByte = 0x1401,
                    kColorBuffer = 0x4000, kProjection = 0x1701, kModelView = 0x1700;
@@ -132,6 +137,20 @@ void DripScene(Particles* ps, float cx, float cy) {
   }
 }
 
+// The floor after a fight: three blows on one creature, all struck about the same way (down and to the left), settled.
+void FightScene(Particles* ps, float cx, float cy, int severity) {
+  const float dt = 1.0f / 60.0f;
+  for (int i = 0; i < (severity >= 0 ? 1 : 3); ++i) {
+    HitEvent e;
+    e.x = cx + float(i) * 4.0f;
+    e.y = cy;
+    e.severity = severity >= 0 ? severity : i == 1 ? 3 : 2;
+    e.dir = DirectionAngle(i == 2 ? 2 : 3);
+    ps->Hit(e);
+    for (int k = 0; k < 90; ++k) ps->Simulate(dt);
+  }
+}
+
 void DrawPass(const Particles& ps, bool floor, float ox, float scale, float ax, float ay, int u_form) {
   for (int form = 0; form <= int(Form::Shard); ++form) {
     gl.Uniform1i(u_form, form);
@@ -142,7 +161,7 @@ void DrawPass(const Particles& ps, bool floor, float ox, float scale, float ax, 
       if (int(s.form) != form || s.a <= 0.003f) continue;
       // as the game: viewport y up, the area y down, so the turn flips (gore_module.cpp Draw)
       const float x = ox + (s.x - ax) * scale, y = kH - (s.y - ay) * scale;
-      const float rx = s.rx * scale, ry = s.ry * scale, turn = -s.angle, par = ShapeParam(s.stretch, s.seed);
+      const float rx = s.rx * scale * kParticleScale, ry = s.ry * scale * kParticleScale, turn = -s.angle, par = ShapeParam(s.stretch, s.seed);
       gl.Color4f(s.r, s.g, s.b, std::fmin(1.0f, s.a));
       gl.TexCoord4f(-1, -1, turn, par);
       gl.Vertex2f(x - rx, y - ry);
@@ -163,7 +182,10 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: gore_preview OUT.ppm [scale] [floor.rgb]\n");
     return 2;
   }
-  const float scale = argc > 2 ? float(std::atof(argv[2])) : 3.2f;
+  const float scale = argc > 2 ? float(std::atof(argv[2])) : 2.15f;
+  const bool fight = argc > 4 && std::strcmp(argv[4], "fight") == 0;
+  const unsigned seed = argc > 5 ? unsigned(std::atoi(argv[5])) : 0u;
+  if (fight) kH = 600;
   void* lib = dlopen("libGL.so.1", RTLD_NOW);
   if (!lib) return std::fprintf(stderr, "gore_preview: no libGL.so.1\n"), 1;
   gl.GetProc = reinterpret_cast<void* (*)(const unsigned char*)>(dlsym(lib, "glXGetProcAddressARB"));
@@ -233,10 +255,11 @@ int main(int argc, char** argv) {
   const float aw = kPanelW / scale, ah = kPanelH / scale;  // area px in a panel
   const bool drips = argc > 4 && std::strcmp(argv[4], "drips") == 0;
   const Material mats[] = {Material::Flesh, drips ? Material::Flesh : Material::Bone};
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < (fight ? 1 : 2); ++i) {
     Particles ps;
-    ps.rng.s = 0x2545F491u + unsigned(i);
-    if (drips) DripScene(&ps, aw * 0.5f, ah * 0.62f);
+    ps.rng.s = (0x2545F491u + unsigned(i)) ^ (seed * 0x9E3779B9u);
+    if (fight) FightScene(&ps, float(kW) / scale * 0.74f, float(kH) / scale * 0.36f, argc > 6 ? std::atoi(argv[6]) : -1);
+    else if (drips) DripScene(&ps, aw * 0.5f, ah * 0.62f);
     else Scene(&ps, mats[i], aw * 0.5f, ah * 0.62f);
     for (bool floor : {true, false}) DrawPass(ps, floor, float(i * kPanelW), scale, 0, 0, u_form);
     int counts[9] = {};

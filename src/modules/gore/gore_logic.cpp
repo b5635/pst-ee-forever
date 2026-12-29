@@ -135,7 +135,7 @@ void Particles::Land(Particle& q) {
     q.size *= rng.Range(1.3f, 2.4f);
     if (q.stretch <= 1.0f && q.size < 1.2f) q.size *= 1.5f;  // a small drop falling straight splashes wide (its crown)
     q.r *= 0.8f;
-    q.a = rng.Range(0.82f, 0.95f);  // dense, like ink
+    q.a = q.size < 1.0f ? rng.Range(0.6f, 0.95f) : rng.Range(0.82f, 0.95f);  // dense, like ink; some small ones thin
   } else if (!q.landed) {  // chips bounce once
     q.landed = true;
     q.z = 0.0f;
@@ -180,12 +180,11 @@ void Particles::Simulate(float dt) {
         q.vy *= 1.0f - 2.5f * dt;
         break;
       case Kind::Chip:
-        q.angle += q.spin * dt;  // tumbling
-        [[fallthrough]];
       case Kind::Blood:
+        q.angle += q.spin * dt;  // a chip tumbles
         q.vz -= kGravity * dt;
-        q.vx *= 1.0f - 0.8f * dt;
-        q.vy *= 1.0f - 0.8f * dt;
+        q.vx *= 1.0f - std::min(1.0f, q.drag * dt);
+        q.vy *= 1.0f - std::min(1.0f, q.drag * dt);
         break;
       case Kind::Dust:
         q.vx *= 1.0f - 3.0f * dt;
@@ -273,6 +272,16 @@ int DripClock::Step(int32_t id, float rate, float dt) {
   return n;
 }
 
+int BloodDrops(int severity, bool crit) {
+  if (crit) return 150;
+  switch (severity) {
+    case 1: return 21;
+    case 2: return 33;
+    case 3: return 78;
+    default: return severity <= 0 ? 120 : 78;
+  }
+}
+
 void Particles::Hit(const HitEvent& e) {
   const Material mat = e.mat;
   const bool gore = e.severity <= 0, crit = e.crit;
@@ -300,32 +309,52 @@ void Particles::Hit(const HitEvent& e) {
 
   if (Bleeds(mat)) {
     // Almost black red, like the splash on a dark-fantasy cover, never cartoon red: a directional spray of
-    // drops, a tight fan of fine fast specks that fly as thin streaks and land as long flicks, a few drips
-    // straight down and a quick dark mist.
+    // drops, jets, a burst of fine specks, a few drips straight down and a quick dark mist.
     auto blood_colour = [&](Particle& q) {
       q.r = rng.Range(0.12f, 0.2f);
       q.g = rng.Range(0.0f, 0.01f);
       q.b = rng.Range(0.005f, 0.015f);
       q.a = 0.95f;
     };
-    const int n = int(6.0f + sev * 7.0f);
-    for (int i = 0; i < n && Room(); ++i) {
-      const bool flung = rng.Next() < 0.25f;  // most drops land close together, a few fly further
-      Particle q = flung ? spawn(Kind::Blood, 0.5f, 70.0f, 150.0f + sev * 15.0f, 20.0f, 110.0f)
-                         : spawn(Kind::Blood, 0.9f, 8.0f, 40.0f + sev * 6.0f, -20.0f, 60.0f);
-      q.size = (flung ? rng.Range(0.5f, 0.9f) : rng.Range(0.8f, 1.6f) + (gore ? 0.5f : 0.0f)) + big;
+    const int total = BloodDrops(e.severity, crit);
+    // About a third of it lands in one splash at the feet.
+    const int pool = total / 3;
+    for (int i = 0; i < pool && Room(); ++i) {
+      const bool drip = i % 5 == 0;  // some of it runs straight down
+      Particle q = drip ? spawn(Kind::Blood, 3.2f, 0.0f, 18.0f, -10.0f, 15.0f)
+                        : spawn(Kind::Blood, 0.9f, 8.0f, 50.0f + sev * 8.0f, -20.0f, 60.0f);
+      q.size = rng.Range(0.5f, 1.35f) + (gore ? 0.5f : 0.0f) + big;
       blood_colour(q);
       p.push_back(q);
     }
-    for (int i = 0; i < int(20.0f + sev * 12.0f) && Room(); ++i) {
-      Particle q = spawn(Kind::Blood, 0.35f, 150.0f, 320.0f + sev * 25.0f, 20.0f, 100.0f);
-      q.size = rng.Range(0.25f, 0.55f) + big * 0.3f;
-      blood_colour(q);
-      p.push_back(q);
+    // A third goes in a few jets, each a string of drops flung along one line, smaller the further they go: the floor
+    // gets lines running out of the splash with bare floor between them, not an even field of marks.
+    const int flung = total / 3;
+    for (int done = 0; done < flung;) {
+      const float off = rng.Range(-0.55f, 0.55f), reach = rng.Range(0.5f, 1.0f);
+      const int drops = std::min(flung - done, 3 + int(rng.Range(0.0f, 4.0f)));
+      done += drops;
+      for (int i = 0; i < drops && Room(); ++i) {
+        const float along = (float(i) + rng.Next()) / float(drops);
+        const float speed = (55.0f + (150.0f + sev * 15.0f) * along) * reach;
+        Particle q = spawn(Kind::Blood, 0.05f, speed, speed, 20.0f, 70.0f);
+        const float c = std::cos(off), s = std::sin(off), vx = q.vx, vy = q.vy / 0.6f;
+        q.vx = c * vx - s * vy;
+        q.vy = (s * vx + c * vy) * 0.6f;
+        q.size = rng.Range(0.6f, 1.1f) * (1.0f - 0.5f * along) + big * 0.5f;
+        blood_colour(q);
+        p.push_back(q);
+      }
     }
-    for (int i = 0; i < int(sev * 2.0f) && Room(); ++i) {
-      Particle q = spawn(Kind::Blood, 3.2f, 0.0f, 18.0f, -10.0f, 15.0f);
-      q.size = rng.Range(0.8f, 1.5f);
+    // The rest is a burst of fine specks: thin streaks in the air, soon slowed by it (drag), so they come down as
+    // small round dots around the splash, most of them near it.
+    for (int i = pool + flung; i < total && Room(); ++i) {
+      const float far = rng.Next() * rng.Next();
+      const float speed = 130.0f + (200.0f + sev * 20.0f) * far;
+      Particle q = spawn(Kind::Blood, 0.5f - 0.2f * far, speed, speed, 10.0f, 100.0f);
+      const float u = rng.Next();
+      q.size = 0.16f + 0.3f * u * u + big * 0.3f;
+      q.drag = rng.Range(1.5f, 3.2f);
       blood_colour(q);
       p.push_back(q);
     }

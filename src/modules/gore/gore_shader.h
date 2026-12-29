@@ -24,7 +24,7 @@ void main() {
 
 // Forms: 0 blob = (1 - d^2)^2 (GemRB SoftShape), 1 disc = hard edge with a 30 % soft rim, 2 drop = a thin
 // streak along its path like a flick of ink (no cartoon teardrop), 3 splat = a crisp ink-like stain with a
-// lumpy edge, a long tapering flick and a bead ahead of it when the drop hit running, fine specks,
+// lumpy edge, an uneven broken stroke when the drop hit running, fine specks,
 // 4 shard = a convex chip with 3 to 5 corners (a splinter when stretched) lit on one face with a dark rim.
 // The edges of 2..4 are one pixel wide at any size (fwidth). The occlusion gate (issue #2): u_occ holds,
 // per pixel, the draw slot of the frontmost creature (0 = none, else slot + 1); a pixel hides where a
@@ -52,36 +52,45 @@ float VNoise(vec2 p) {
 }
 float Fbm(vec2 p) { return 0.5 * VNoise(p) + 0.3 * VNoise(p * 2.03 + 17.0) + 0.2 * VNoise(p * 4.11 + 31.0); }
 // a drop in flight, radius 1 at its front (x = st - 1) back to x = 1 - st: barely stretched it is a lumpy
-// rounded blob (no teardrop point), drawn out it thins behind into a streak like a flick of ink (to 0.2)
+// rounded blob (no teardrop point), drawn out it thins behind into a streak like a flick of ink (to 0.2) and
+// a little at its front too, so it has no round head
 float DropDist(vec2 p, float st, float seed) {
   float hx = st - 1.0, bx = 1.0 - st;
   float t = clamp((p.x - bx) / max(hx - bx, 1e-3), 0.0, 1.0);
   float back = mix(0.85, 0.2, smoothstep(1.4, 3.0, st));
   float wobble = (VNoise(p * 1.8 + seed * 41.0) - 0.5) * 0.35;
-  return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(back, 1.0, pow(t, 1.5)) + wobble;
+  return length(p - vec2(mix(bx, hx, t), 0.0)) - mix(back, 1.0, pow(t, 1.5)) * (1.0 - 0.45 * smoothstep(0.6, 1.0, t) * smoothstep(1.4, 3.0, st)) + wobble;
 }
-// a stain, crisp like ink: a lumpy body of radius about 1; a drop that hit running (st > 1.3) flicks a long
-// thin tail ahead (+x) ending in a bead, and throws fine specks along it; one that fell straight throws a
-// crown of thin spikes and specks all round.
-// p spans -(st + 0.8)..st + 0.8; rim = r / edge
+// a stain, crisp like ink. A drop that fell straight (st <= 1.3) is a lumpy body of radius about 1 with a crown of thin
+// spikes and specks all round. One that hit running is a stroke along +x, never a round head on a thin tail (a floor
+// full of those reads as tadpoles): thinner the longer it ran, widest anywhere along its length (its seed says where), its
+// edges uneven, the far end often broken off into pieces, fine specks ahead.
+// p spans -(st + 0.8)..st + 0.8; rim = how near the edge (0 = the middle)
 float SplatDist(vec2 p, float st, float seed, out float rim) {
-  float run = min(st, 1.6);
-  vec2 q = vec2(p.x / (p.x > 0.0 ? run : 1.0), p.y);
-  float r = length(q);
-  vec2 dir = q / max(r, 1e-3);
-  float edge = 0.75 + 0.45 * Fbm(dir * 1.9 + vec2(seed * 37.0, seed * 11.0)) + 0.1 * Fbm(q * 4.0 + seed * 23.0);
-  rim = r / edge;
-  float d = (r - edge) * 0.8;
-  if (st > 1.3) {  // the flick: a tapering streak along +x, bent a little, a bead at its end
-    float len = st + 0.45, bend = (Hash(seed * 61.0) - 0.5) * 0.35;
-    float t = clamp((p.x - 0.4) / (len - 0.4), 0.0, 1.0);
-    vec2 c = vec2(mix(0.4, len, t), bend * t * t);
-    float dd = length(p - c) - mix(0.55, 0.06, pow(t, 0.7));
-    dd = min(dd, length(p - vec2(len + 0.05, bend)) - (0.1 + 0.1 * Hash(seed * 67.0)));
-    if (dd < d) {
-      d = dd;
-      rim = 0.7;
-    }
+  float d;
+  if (st <= 1.3) {
+    float r = length(p);
+    vec2 dir = p / max(r, 1e-3);
+    float edge = 0.75 + 0.45 * Fbm(dir * 1.9 + vec2(seed * 37.0, seed * 11.0)) + 0.1 * Fbm(p * 4.0 + seed * 23.0);
+    rim = r / edge;
+    d = (r - edge) * 0.8;
+  } else {
+    float h1 = Hash(seed * 61.0), h2 = Hash(seed * 67.0), h3 = Hash(seed * 73.0);
+    float run = clamp((st - 1.3) / 3.2, 0.0, 1.0);
+    float x0 = -mix(0.95, 0.6 * st, run * h3), x1 = mix(1.15, st + 0.3, 0.35 + 0.65 * run);
+    float t = (p.x - x0) / (x1 - x0), tc = clamp(t, 0.0, 1.0);
+    float peak = 0.22 + 0.5 * h1;
+    float w = tc < peak ? pow(tc / peak, 0.55) : pow((1.0 - tc) / (1.0 - peak), mix(0.6, 1.0, run));
+    float half_w = mix(0.8, 0.3, sqrt(run)) * (0.75 + 0.5 * h2);
+    float wob = VNoise(vec2(p.x * 1.7 + seed * 91.0, seed * 19.0)), side = p.y > 0.0 ? 7.0 : 0.0;
+    w *= half_w * (0.6 + 0.55 * wob + 0.35 * VNoise(vec2(p.x * 3.6 + seed * 53.0, side)));
+    float bend = (h2 - 0.5) * 0.3 * tc * tc * st * 0.5;
+    d = abs(p.y - bend) - w;
+    d = max(d, max(x0 - p.x, p.x - x1));
+    // the thin end breaks up: gaps in it where a slow noise runs low
+    float gap = 0.4 - 0.7 * VNoise(vec2(p.x * 1.6 + seed * 131.0, seed * 29.0)) - 0.3 * VNoise(p * 5.0 + seed * 77.0);
+    if (h3 > 0.35) d = max(d, gap - 0.25 * (1.0 - smoothstep(0.35, 0.7, tc)));
+    rim = 1.0 + d / max(w, 0.05);
   }
   if (st <= 1.3) {  // a drop that fell straight: a crown of thin spikes thrown out all round
     for (int i = 0; i < 7; ++i) {
@@ -101,8 +110,8 @@ float SplatDist(vec2 p, float st, float seed, out float rim) {
   for (int i = 0; i < 9; ++i) {  // specks
     float fi = float(i);
     float h1 = Hash(seed * 13.0 + fi * 1.7), h2 = Hash(seed * 29.0 + fi * 3.1), h3 = Hash(seed * 47.0 + fi * 5.3);
-    if (h3 < 0.35) continue;
-    float ang = st > 1.3 ? (h2 - 0.5) * 0.9 : h2 * 6.2832;
+    if (h3 < (st > 1.3 ? 0.6 : 0.35)) continue;
+    float ang = st > 1.3 ? (h2 - 0.5) * 0.7 : h2 * 6.2832;
     vec2 c = vec2(cos(ang), sin(ang)) * (st > 1.3 ? 1.0 + (st - 0.4) * h1 : 1.15 + 0.55 * h1);
     float dd = length(p - c) - (0.03 + 0.09 * (h3 - 0.35));
     if (dd < d) {
