@@ -11,7 +11,7 @@ param([string]$Caster = 'Grace', [Parameter(Mandatory)][string]$Cast, [string]$O
       [string]$FoeAttacks = '', [string]$Pre = '', [string]$FoePre = '', [int]$OwnerHp = 0, [switch]$Lists, [switch]$CasterAttacks, [switch]$During, [int]$FoeHp = 0, [string]$Kill = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$tmp = Join-Path $root 'build\tmp_spell_follow.lua'
+$tmp = Join-Path $root "build\tmp_spell_follow_$PID.lua"
 New-Item -ItemType Directory -Force (Split-Path $tmp) | Out-Null
 $lvl = if ($Level -gt 0) { ", level = $Level" } else { '' }
 $pre = "pstfFollow = {caster = '$Caster', cast = '$Cast', owner = '$Owner', turns = $Turns, stats = {$($Stats -join ',')}, saves = '$Saves'$lvl$(if ($FoeAttacks) { ", foeAttacks = '$FoeAttacks'" })$(if ($Pre) { ", pre = '$Pre'" })$(if ($FoePre) { ", foePre = '$FoePre'" })$(if ($OwnerHp) { ", ownerHp = $OwnerHp" })$(if ($Lists) { ", lists = true" })$(if ($CasterAttacks) { ", casterAttacks = true" })$(if ($During) { ", during = true" })$(if ($FoeHp) { ", foeHp = $FoeHp" })$(if ($Kill) { ", kill = '$Kill'" })}`n"

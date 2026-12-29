@@ -31,6 +31,8 @@ local F = pstfDuration or {}
 local frames, cur, turnStart = 0, -1, 0
 local caster, owner, foe = nil, nil, 0x180018
 local castFrame, issued, castTurnOver, ended = nil, false, false, false
+local foeMade, madeFrame = false, 0  -- the fight starts only after the caster's -Level change has really applied
+local endAsked = -1000  -- rate-limit the caster's End Turn requests while the module settles a spell
 local moved, jumpFrame, jumpTurn = false, 0, -1  -- the caster stepped next to the fixed foe for this row
 local landed = false  -- the effect has been seen on at least one sample: END fires only once it has been on and is gone
 local ownK, pending = (F.owner == 'self' and 1 or 0), nil
@@ -131,8 +133,23 @@ function pstfTestTick()
       else C:Eval('ChangeStat(Myself,LEVEL,' .. F.level .. ',SET)', s) end
     end
   end
-  if frames == 30 then PSTF_MakeEnemy(foe) rig(foe) end
-  if frames == 31 and F.kill then
+  if not foeMade then
+    local ready, v = true, 0
+    if F.level and F.level > 0 then
+      local st = ((F.caster or 'Grace') == 'Nameless') and 68 or 34  -- LEVEL2 for the mage, LEVEL for Grace
+      v = tonumber((PSTF_Stat(caster, st) or ''):match('-?%d+')) or 0
+      ready = v == F.level
+    end
+    if frames >= 30 and ready then
+      PSTF_MakeEnemy(foe) rig(foe)
+      foeMade, madeFrame = true, frames
+      PSTF_Note(string.format('duration setup: caster level %d (wanted %s), fight starts at frame %d',
+        v, tostring(F.level), frames))
+    elseif frames >= 30 and frames > 180 then
+      return fail('caster level ' .. tostring(v) .. ' was not set to ' .. tostring(F.level))
+    end
+  end
+  if foeMade and F.kill and frames == madeFrame + 1 then
     PSTF_EvalAs(PSTF_PartyId(slotOf(F.kill)), 'Kill(Myself)', 1)
   end
   if frames < 33 then return end
@@ -155,6 +172,13 @@ function pstfTestTick()
       local on, icon, state, h, st = sample(owner)
       if on == 1 then landed = true end
       note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]', on, icon, state, h, st))
+      if F.objects then
+        PSTF_Note(string.format('duration debug: end of cast turn, caster %X owner %s', caster, tostring(owner)))
+        PSTF_Note(string.format('duration debug: PSTF_Casts(caster) = %d', PSTF_Casts(caster)))
+        PSTF_Objects(caster)
+        PSTF_ProjectilesOf(caster)
+        if owner then PSTF_Effects(owner) end
+      end
       -- No END here: on=0 at the cast turn can mean "not landed yet" (a round-clocked onset).
       if h <= 0 then
         -- The owner died in the cast turn (Deathbolt, row 62): it never gets an own turn, only the cast turn counts.
@@ -190,12 +214,18 @@ function pstfTestTick()
   -- (NearestEnemyOf otherwise picked another hostile, and moving the thug before the fight made the engine fight in
   -- real time), then casts. Its turn ends when its action is done (the module holds it for the spell).
   if id == caster and not issued then
-    local needsMove = F.owner == 'foe' or F.foeAttacks or F.casterAttacks
+    -- A cast at a party member by name (row 7 Aid, row 41 Flamewalk, row 65 Sensory Touch) needs the caster within
+    -- range; row 7 otherwise fizzled while the self-cast row 6 worked. A self/area cast observed on an ally (row 2)
+    -- keeps still. A named target is not a Myself cast.
+    local partyOwner = F.owner ~= 'self' and F.owner ~= 'foe' and F.owner ~= 'hit' and slotOf(F.owner) >= 0
+    local castAtOwner = partyOwner and not string.find(F.cast or '', 'Myself', 1, true)
+    local needsMove = F.owner == 'foe' or F.foeAttacks or F.casterAttacks or castAtOwner
+    local moveTo = (castAtOwner and PSTF_PartyId(slotOf(F.owner))) or foe
     if needsMove and not moved and frames == turnStart + 2 then
       local cx, cy = PSTF_SpritePos(caster, 1)
-      local fx, fy = PSTF_SpritePos(foe, 1)
-      PSTF_Note(string.format('duration setup: caster %s %d,%d jumps to the fixed foe at %d,%d', tostring(F.caster),
-        cx, cy, fx, fy))
+      local fx, fy = PSTF_SpritePos(moveTo, 1)
+      PSTF_Note(string.format('duration setup: caster %s %d,%d jumps next to target %X at %d,%d',
+        tostring(F.caster), cx, cy, moveTo, fx, fy))
       PSTF_EvalAs(caster, string.format('JumpToPoint([%d.%d])', fx + 60, fy), 1)
       moved, jumpFrame, jumpTurn = true, frames, turnStart
     else
@@ -227,9 +257,9 @@ function pstfTestTick()
         prevHp = hp(owner)
         do
           local cx, cy = PSTF_SpritePos(caster, 1)
-          local fx, fy = PSTF_SpritePos(foe, 1)
-          PSTF_Note(string.format('duration setup: casting at caster %d,%d, fixed foe %d,%d (moved=%s)',
-            cx, cy, fx, fy, moved and 'yes' or 'no'))
+          local tx, ty = PSTF_SpritePos(moveTo, 1)
+          PSTF_Note(string.format('duration setup: casting at caster %d,%d, target %X %d,%d (moved=%s)',
+            cx, cy, moveTo, tx, ty, moved and 'yes' or 'no'))
         end
         PSTF_EvalAs(caster, F.cast, 1)
       end
@@ -237,10 +267,13 @@ function pstfTestTick()
   end
   if id == caster and issued and not castTurnOver and frames - castFrame > 60 then
     local _, _, _, _, acting = PSTF_TbcCurrent()
-    if not acting then PSTF_EndTurn() end
-  elseif id ~= -1 and isParty(id) and frames == turnStart + 6 and not (id == caster and not issued)
+    if not acting and frames - endAsked >= 15 then
+      PSTF_EndTurn()
+      endAsked = frames
+    end
+  elseif id ~= -1 and isParty(id) and frames == turnStart + 6 and not (id == caster and not castTurnOver)
       and not (F.casterAttacks and id == caster) then
-    PSTF_EndTurn()  -- the other party members' turns pass quickly
+    PSTF_EndTurn()  -- pass the other party members' turns; skip the caster while its cast turn is still resolving
   end
   if castTurnOver and F.foeAttacks and id == foe and frames == turnStart + 2 then
     PSTF_EvalAs(foe, 'Attack(' .. F.foeAttacks .. ')', 1)

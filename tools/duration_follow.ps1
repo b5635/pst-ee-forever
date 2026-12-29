@@ -16,6 +16,8 @@
 #   -FoeHp N / -OwnerHp N: HP of the foe / of the owner before the cast.  -Kill NAME: a party member dies first.
 #   -Level L: the caster's level (Nameless uses LEVEL2).  -Stats 1,2,...: derived stats on every line.
 #   -RtSeconds N: real-time modes stop after N seconds with the effect still on (default 200).
+#   -Objects: tb only, logs the caster's objects/projectiles and the owner's effects at the end of the cast turn to
+#             <RES>.<owner>.<mode>.objects.txt (for the CProjectileArea/secondary investigation, F-19).
 #   -Timeout S: launch timeout in seconds (default: tb 60 + Turns*45, rt/vanilla RtSeconds + 120).  A turn with many
 #   combatants (Confusion, row 33) takes tens of seconds of real time; 15 s a turn cut it off at own-turn 5.
 # The file's last line is DONE or ERROR <why>; FX lines need PSTF_FxLog (plan P1, not built) and are absent until
@@ -25,7 +27,7 @@ param([Parameter(Mandatory)][string]$Res, [string]$Caster = 'Grace', [Parameter(
       [ValidateSet('tb', 'rt', 'vanilla')][string]$Mode = 'tb',
       [int]$Level = 0, [int[]]$Stats = @(), [string]$Saves = 'fail', [int]$Timeout = 0,
       [string]$FoeAttacks = '', [string]$Pre = '', [string]$FoePre = '', [int]$OwnerHp = 0,
-      [switch]$CasterAttacks, [switch]$During, [int]$FoeHp = 0, [string]$Kill = '',
+      [switch]$CasterAttacks, [switch]$During, [switch]$Objects, [int]$FoeHp = 0, [string]$Kill = '',
       [int]$RtSeconds = 200, [string]$Save = '000000990',
       [string]$Game = 'C:\GOG Games\Planescape Torment - Enhanced Edition')
 $ErrorActionPreference = 'Stop'
@@ -40,15 +42,15 @@ $cfg = "pstfDuration = {res = '$(luaEsc $Res)', caster = '$(luaEsc $Caster)', ca
        "owner = '$(luaEsc $Owner)', turns = $Turns, stats = {$($Stats -join ',')}, saves = '$(luaEsc $Saves)'$(if ($Level -gt 0) { ", level = $Level" })" +
        "$(if ($Pre) { ", pre = '$(luaEsc $Pre)'" })$(if ($FoePre) { ", foePre = '$(luaEsc $FoePre)'" })" +
        "$(if ($FoeAttacks) { ", foeAttacks = '$(luaEsc $FoeAttacks)'" })" +
-       "$(if ($CasterAttacks) { ", casterAttacks = true" })$(if ($During) { ", during = true" })" +
+       "$(if ($CasterAttacks) { ", casterAttacks = true" })$(if ($During) { ", during = true" })$(if ($Objects) { ", objects = true" })" +
        "$(if ($FoeHp -gt 0) { ", foeHp = $FoeHp" })$(if ($OwnerHp -gt 0) { ", ownerHp = $OwnerHp" })" +
        "$(if ($Kill) { ", kill = '$(luaEsc $Kill)'" })$(if ($Mode -ne 'tb') { ", rtSeconds = $RtSeconds" })}`n"
 
 if ($Mode -eq 'tb') {
-  $tmp = Join-Path $root 'build\tmp_duration_follow.lua'
+  $tmp = Join-Path $root "build\tmp_duration_follow_$PID.lua"
   ($cfg + (Get-Content (Join-Path $root 'tests\ingame\duration_follow.lua') -Raw)) | Set-Content -Path $tmp -Encoding utf8
 } else {
-  $tmp = Join-Path $root 'build\tmp_duration_follow_rt.lua'
+  $tmp = Join-Path $root "build\tmp_duration_follow_rt_$PID.lua"
   ($cfg + (Get-Content (Join-Path $root 'tests\ingame\duration_follow_rt.lua') -Raw)) | Set-Content -Path $tmp -Encoding utf8
 }
 $env2 = @{PSTF_TEST_TICK = '1'}
@@ -72,12 +74,15 @@ try {
   # otherwise the stale STEP/RT lines would look like a successful run (the -Mode vanilla call after -Mode rt did).
   $log = Join-Path $Game 'pst_forever\logs\pst_forever.log'
   $lines = @()
+  $dbg = @()
   $fresh = (Test-Path $log) -and ((Get-Item $log).LastWriteTimeUtc -ge $started.ToUniversalTime())
   if ($fresh) {
     foreach ($l in Get-Content $log) {
       if ($l -match 'lua note: TEST FAIL: duration: (.*)$') { $lines += 'ERROR ' + $Matches[1] }
       elseif ($l -match 'lua note: duration: (.*)$') { $lines += $Matches[1] }
       elseif ($l -match 'faulted') { $lines += 'ERROR ' + ($l.Substring([Math]::Min(13, $l.Length))) }
+      if ($Objects -and ($l -match 'lua: (object |PSTF_ProjectilesOf|PSTF_Effects|PSTF_Status|PSTF_Objects)' -or
+          $l -match 'combat: feedback' -or $l -match 'lua note: duration (setup|debug)')) { $dbg += $l }
     }
   } else {
     $lines += "ERROR the run wrote no fresh log (launch exit $rc)"
@@ -85,6 +90,7 @@ try {
   if ($lines.Count -eq 0) { $lines += "ERROR the run produced no duration lines (launch exit $rc)" }
   if ($lines[-1] -notmatch '^(DONE|ERROR )') { $lines += "ERROR the run ended without DONE (launch exit $rc)" }
   Set-Content -Path $out -Value $lines -Encoding utf8
+  if ($Objects) { Set-Content -Path (Join-Path $outDir "$Res.$Owner.$Mode.objects.txt") -Value $dbg -Encoding utf8 }
   $lines | ForEach-Object { $_ }
   Write-Host "duration_follow: wrote $out"
   $ok = $lines[-1] -eq 'DONE'

@@ -88,6 +88,29 @@ def test_tb_driver_forces_turn_based_and_moves_the_caster_not_the_foe():
   assert "PSTF_EvalAs(foe, string.format('JumpToPoint" not in TB
 
 
+def test_tb_driver_does_not_end_the_casters_turn_before_the_spell_resolves():
+  # The pass-the-party-turns shortcut also hit the caster after it issued (the guard only skipped it before
+  # issued): Prayer row 8 and Aid on Morte row 7 had Grace's turn ended 6 frames in, before the cast resolved.
+  assert "not (id == caster and not castTurnOver)" in TB
+  assert "not (id == caster and not issued)" not in TB
+  # The caster's end request while the module settles the spell is rate-limited (the log showed one every tick).
+  assert "frames - endAsked >= 15" in TB
+
+
+def test_tb_driver_waits_for_the_level_before_starting_the_fight():
+  # ChangeStat is queued; a fight start clears the party queue. All-spells checks the level before making the foe
+  # hostile (rows 8/9 Prayer at level 14 failed with the fight started at frame 30 regardless).
+  assert "local foeMade, madeFrame" in TB and "frames >= 30 and ready" in TB
+  assert "PSTF_Stat(caster, st)" in TB and "caster level" in TB
+
+
+def test_tb_driver_moves_the_caster_for_a_named_party_target():
+  # Row 7 (Aid cast at "Morte") fizzled while row 6 (cast on Myself) worked; a named party target needs range too.
+  # The area/self cast observed on an ally (row 2) must keep still (its cast has no named target, only Myself).
+  assert "local partyOwner" in TB and "local castAtOwner" in TB and "local moveTo" in TB
+  assert "string.find(F.cast or '', 'Myself'" in TB
+
+
 def test_rt_driver_writes_the_runbook_lines():
   assert "RT %.1f on=%d icon=%s hp=%d stats=[%s]" in RT
   assert "RT 30.0 on=0 icon=none hp=12 stats=[]" == "RT %.1f on=%d icon=%s hp=%d stats=[%s]" % (30.0, 0, "none", 12, "")
@@ -166,6 +189,19 @@ def test_runbook_table_covers_what_the_drivers_write():
   kinds = set(re.findall(r"^\| `(\w[\w-]*)", RUNBOOK, re.M))
   for k in ("STEP", "END", "RT", "DONE", "FX"):
     assert k in kinds, k
+
+
+def test_each_run_uses_its_own_temporary_driver():
+  # The temp Lua is written before the game lock is acquired. Two queued runs with one fixed path meant the waiting
+  # run's game executed the other's configuration (F-21); $PID makes each file private.
+  assert "tmp_duration_follow_$PID.lua" in TOOL and "tmp_duration_follow_rt_$PID.lua" in TOOL
+
+
+def test_the_objects_debug_switch_logs_the_cast_turn_objects():
+  # F-19: area clouds create secondary projectiles; -Objects dumps the caster's objects/projectiles and the owner's
+  # effects at the end of the cast turn (game log, copied to .objects.txt while the lock is held).
+  assert "Objects" in PARAMS and "objects = true" in TOOL
+  assert "if F.objects then" in TB and "PSTF_Objects(caster)" in TB and "PSTF_ProjectilesOf(caster)" in TB
 
 
 def test_the_game_lock_is_held_while_the_log_is_read():

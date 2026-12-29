@@ -376,6 +376,80 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   missing Swarm log markers) are not a clean test. Both rows were rerun under the lock: Curse `END own-turn 7`;
   Swarm hits at own turns 1-3 (`10/10/8`), `END own-turn 4`. Those are the current evidence.
 
+### F-19 HIGH — Acid Storm's acid still lands in the caster's turns, not at its victims' turn starts — OPEN (fix next)
+
+- **Expected:** plan R6/D2 lists the `CProjectileArea` clouds with Swarm Curse; Acid Storm (SPWI701, projectile 247)
+  is to hit each victim at its own turn start, and `spell_expect.h` was vetted as "DOT step at each victim turn
+  start (-9,-3,-4), no hit in the cast turn" (commit 88806914, 2026-11-25).
+- **Seen (pre-D1 batch and current code's path):** `build\duration_pre_d1d2_094609\SPWI701.foe.tb.txt`: 1000 -> 995
+  in the cast turn, then 995 -> 993 -> 989 -> 985 during **Nameless's** turns (other-turn lines), while the owner's
+  own-turn samples show no hit. The plan's section 4.4 row and D2 say the first hit is at the victim's first turn
+  start, one per victim round, and never in the caster's turn. The current `ProjectilePace` gates a landed cloud to
+  its caster's turn and runs the area pulses there; `PulseBudget` gives it 75 ticks per caster round. Swarm Curse
+  was moved off that path by D2/F-14; the CProjectileArea clouds were not.
+- **Scope:** the same R6 applies to Acid Storm, Pacify (row 26, also blocked on a valid target), Tasha's Laughter
+  (row 23) and Globe of Invulnerability. The full batch row 56 and a `spell_follow` run are the current checks; no
+  fix is claimed yet. The plan's line 1037 "Swarm Curse is the only repeating hit on the caster's turn" is refuted
+  by this row.
+- **Next:** reproduce row 56 after D1/D2, inspect the secondary projectile path (`CProjectileArea::AreaEffect`
+  creates a secondary and fires it at the target) and decide whether D2 can be met by pacing those secondaries at
+  the victim's turn or by a dedicated area-cloud manager. The target's first hit must not be in the cast turn.
+
+### F-20 HIGH — Aid cast at Morte by name (row 7) did not land — OPEN (likely the setup, not the spell)
+
+- **Seen:** the new batch's row 7, `SPPR201.Morte.tb.txt`, has `on=0 icon=none` from the cast turn to own-turn 32
+  and `DONE`; Aid's stat/HP changes never appear on Morte. Its row 6 (Aid cast on the caster with `Myself`) works:
+  cast r30, own turns r29..r1, `END own-turn 31`. Row 2's Blessing is cast on Grace with `Myself` and observed on
+  Morte (the area buff reaches Morte). The difference is the cast expression: row 7 casts `SpellNoDec("Morte",1201)` at
+  a party member by name, and the driver does not move Grace near Morte (the caster teleport is for `-Owner foe` and
+  attack rows only).
+- **Known:** `CLAUDE.md` says a scripted `SpellNoDec`/`ForceSpell` at a party member can fizzle (feedback 5);
+  `SPWI107` at Morte worked. Out of range, a target that moved, or the engine's script target could be the cause.
+- **Next:** rerun row 7 with `PSTF_FEEDBACK_LOG=1`, then move the caster next to Morte (the F-16 caster teleport
+  generalized to a party target), and compare with Aid cast on another living ally/self. If Aid works in those and
+  the scripted name target is the only failure, fix the runbook's target/setup; the spell itself is not yet called
+  broken. D1 expects a credited Aid to cover 30 own turns of Morte and end on turn 31.
+
+### F-21 HIGH — the duration/spell tools wrote fixed temp Lua files before taking the game lock — FIXED in code
+
+- **Seen:** two queued runs (the batch's row 9 and a diagnostic `-Objects` Acid Storm run) both wrote
+  `build\tmp_duration_follow.lua` before waiting for the lock. The run that got the game executed the *other* row's
+  configuration: the `-Objects` job's file `SPWI701.foe.tb.txt` had 16 turns and no Prayer data (it had run row 9), and
+  its `.objects.txt` was empty. The game lock protected the game, not the temp file. `spell_follow.ps1` has the same
+  fixed path.
+- **Correction:** both tools use `build\tmp_duration_follow_<PID>.lua`, `..._rt_<PID>.lua`, and
+  `build\tmp_spell_follow_<PID>.lua`; tests in `test_duration_follow.py`/`test_spell_follow.py`. The rows affected
+  by the encounter are rerun; a batch row run alone was not corrupted.
+- **Consequence for F-19:** the first Acid Storm `-Objects` run is not evidence. Rerun it with a private temp file.
+
+### F-22 HIGH — Prayer (SPPR303, level 14) does not show the caster's aura and the foe's side ends at turn 3 — OPEN (debug running)
+
+- **Seen:** batch row 8 `SPPR303.self.tb.txt`: the cast turn and own turns 1-16 are all `on=0 icon=none` and the
+  requested stats (9,10,11,12,13,50,151) never move. Row 9 `SPPR303.foe.tb.txt`: the foe shows `icon=r2` and stats
+  `[-1,-1]` at cast/T1/T2, then `END own-turn 3`; the plan 4.9 and the vetted all-spells result (SPPR303: 3 effects,
+  r14 buff, the +1/-1 stats) expect a 70 s (14-round) aura on the caster and its allies/foes, with caster-side r14.
+- **Possible causes:** a first scripted cast, a caster-level/ability issue at LEVEL 14 (the suite sets Grace LEVEL 14
+  and retries a fizzle; `tbc_decay` sets LEVEL 5), or a real Prayer/aura bug. The all-spells suite's vetted value is
+  stale if the current code fails it. A `duration_follow` row 8 run with `PSTF_FEEDBACK_LOG=1` and `-Objects` is
+  queued; the result must distinguish a fizzle (not a spell bug) from a real 14-round aura failure.
+
+### F-23 HIGH — the turn-based driver ended its own caster's turn six frames into the cast — FIXED in code (verification running)
+
+- **Seen:** the Prayer row 8 game log: `PSTF_EvalAs(8D008D, SpellNoDec(Myself,1303))` at 10:11:26.831, then
+  `lua: PSTF_EndTurn -> 1` at 26.886 and `party member 6 ends turn ... busy 1 ticks`; the cast turn's own sample
+  has `on=0`, and `PSTF_Effects(Grace)` contains no SPPR303. The spell-area preview shows SPPR303 was recognized and
+  started. The driver's "other party members' turns pass quickly" branch ran for the caster **after** it had issued
+  because the guard was `not (id == caster and not issued)`: it skipped the caster only before the cast, then ended
+  its turn six frames in. Long casts (Prayer, and likely the named-target Aid/Flamewalk/Sensory Touch rows) were cut
+  off, so the later no-effect rows were the driver, not the spell.
+- **Correction:** the branch now requires `id ~= caster`; the caster's turn is left to the engine and the module's
+  cast wait, with the driver's own 60-frame idle end. Static guard
+  `test_tb_driver_does_not_end_the_casters_turn_before_the_spell_resolves`. The All-spells suite already allowed the
+  cast to resolve; its SPPR303 r14 result is consistent with the spell being fine.
+- **Verification:** row 7 (Aid at Morte), row 8 (Prayer self) and row 9 (Prayer foe) are being rerun with the fixed
+  driver and the party-target/level changes. Do not call F-20/F-22 resolved until their reruns show the expected
+  icons.
+
 ## 3. Areas still under investigation
 
 - C. Expected results vs engine behaviour: **F4 (round lengths) is ANSWERED by static analysis — see the note
@@ -414,6 +488,14 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
 
 ## 4. Progress log (newest first)
 
+- 2026-12-29 (checkpoint 11): the first batch's "DONE" hid real no-effect rows. F-23: the turn-based driver's
+  pass-the-party-turns branch ended the **caster's** turn six frames in, cutting Prayer (row 8) and the targeted
+  Aid (row 7) before the cast resolved; the branch now excludes the caster. F-21: two queued duration/spell runs
+  shared one temp Lua before the game lock, so the `-Objects` Acid Storm run actually executed row 9; temp files are
+  now `$PID`-private. F-19: Acid Storm's acid is still in Nameless's turns (the pre-D1 batch), contrary to the
+  plan's D2/R6 and the vetted DOT result; needs a secondary/cloud fix. F-20/F-22 are likely F-23 plus the named
+  party target's range; row 7/8/9 reruns with the corrected driver are running. The batch controller was stopped
+  after row 9 (row 10's game was allowed to finish) so these setup bugs can be fixed before a full rerun.
 - 2026-12-29 (checkpoint 10): F-18 — the game log is shared by every workspace, and the tool released the game lock
   before reading it. `duration_follow.ps1` now holds the lock across launch and read; the 09:37 Curse no-landing
   happened while `D:\pst-encounters` was running its own games and is not a clean A/B. Under the lock the two rows
