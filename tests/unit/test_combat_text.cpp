@@ -263,6 +263,9 @@ TEST_CASE("engine feedback text: trimmed; a cast shows the spell's name") {
   CHECK(CleanFloaterText(" Casts Magic Missile : Morte") == "Magic Missile");
   CHECK(CleanFloaterText(" Casts Blessing") == "Blessing");
   CHECK(CleanFloaterText("Level Up ") == "Level Up");
+  CHECK(CleanFloaterText("Litany of Curses : Hive Thug") == "Litany of Curses");  // an innate spell: no "Casts"
+  CHECK(CleanFloaterText("Save vs. Death : 14") == "Save vs. Death : 14");
+  CHECK(CleanFloaterText("\"Here : there\"") == "\"Here : there\"");
   CHECK(CleanFloaterText(" has gained 35 experience points.") == "has gained 35 experience points.");
 }
 
@@ -275,6 +278,8 @@ TEST_CASE("a cast on oneself names the spell once: the cast's line covers the bu
   CHECK(!c.Covers("Armor", 1000 + kCtCastSaidMs));
   CHECK(!CastSaid{}.Covers("", 0));
   cast = false;
+  CHECK(c.Covers("Armor", 2400, kCtStatusSaidMs));   // the status line first, the cast line right after
+  CHECK(!c.Covers("Armor", 2600, kCtStatusSaidMs));  // a second cast later is news
   CleanFloaterText("Level Up ", &cast);
   CHECK(!cast);
 }

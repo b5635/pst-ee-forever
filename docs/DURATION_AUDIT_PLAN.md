@@ -31,9 +31,11 @@ small model can run it once a stronger one has done the first part): `docs/DURAT
 1. **Strict.** A row passes only when every check in it is seen, with the number logged. "Looked fine" is not a pass.
    A row that cannot be set up is `BLOCKED (why)`, never `ok`.
 2. **Both modes, both sides.** Every row runs in real time (`PSTF_TBC_NOFIGHT=1`, the reason being this plan) and
-   turn-based. Where a row says "A/B vanilla", it also runs with `tools\deploy.ps1 -Remove` (or `tools\with_ini.ps1
-   -AllOff` when the effect is the engine's alone) on the same save and script: a difference from vanilla in real
-   time is a mod bug unless the row says the mod changes it on purpose.
+   turn-based. Where a row says "A/B vanilla", it also runs with `tools\with_ini.ps1 -AllOff` on the same save and
+   script (`tools\duration_follow.ps1 -Mode vanilla` does this): a difference from vanilla in real time is a mod bug
+   unless the row says the mod changes it on purpose. `-AllOff`, not `deploy.ps1 -Remove`, for the numerical A/B:
+   with the DLL removed there are no `PSTF_*` probes and no autoload, so no lines can be logged (audit finding F-05);
+   `deploy -Remove` stays available for a visual-only recording.
 3. **Turn-based by default** (CLAUDE.md): casts happen on the caster's own turn.
 4. **Saves:** `000000990` (the all-spells save, `tools\spell_follow.ps1`/`spell_suite.ps1` use it), `000000126` (the
    Hive: Swarm Curse, Adder's Kiss, items), others named in the row.
@@ -51,11 +53,11 @@ ends "at a turn start" must be gone when the turn-lost check runs (2 ticks in, `
 
 | Id | Question | Why it matters | How to settle | Answer |
 |---|---|---|---|---|
-| F0 | The unit of a delayed effect's duration (SPL timing 3 / 4): ticks or seconds? | The vetted rows read it as ticks (Cone of Cold's op 12 t4 100 and Black-Barbed Curse's t4 35 hit in the cast turn, Desert Hell's t4 30/60/90/120 "ticks"); `TBC_RESEARCH.md` 11.2 reads Aid's sparkle t4 5 as 5 s, and `spell_table.h` says seconds. Every visual delay in section 4 is one of these. | `python -P tools/re.py code CGameEffect::...` for the delayed branch of AddEffect/`ResolveEffect` (lin 1DFD20): what is multiplied by 15. Then one real-time look with `PSTF_Effects` at Cone of Cold's op 12 right after the cast (left ticks). Set `tools/duration_list.py DELAY_IN_TICKS` to match and re-run it. | |
+| F0 | The unit of a delayed effect's duration (SPL timing 3 / 4): ticks or seconds? | The vetted rows read it as ticks (Cone of Cold's op 12 t4 100 and Black-Barbed Curse's t4 35 hit in the cast turn, Desert Hell's t4 30/60/90/120 "ticks"); `TBC_RESEARCH.md` 11.2 reads Aid's sparkle t4 5 as 5 s, and `spell_table.h` says seconds. Every visual delay in section 4 is one of these. | `python -P tools/re.py code CGameEffect::...` for the delayed branch of AddEffect/`ResolveEffect` (lin 1DFD20): what is multiplied by 15. Then one real-time look with `PSTF_Effects` at Cone of Cold's op 12 right after the cast (left ticks). Set `tools/duration_list.py DELAY_IN_TICKS` to match and re-run it. | **Ticks in PST:EE** (answered 2026-12-28, commit 910f068; `docs/DURATION_AUDIT_INVESTIGATION.md` F-03). The game's `engine.lua` sets `engine_mode=3` (`initEngineSettings` lin 156FF0 -> `CChitin::ENGINE_MODE`), and `CGameEffect::ResolveEffect` (lin 1DFD20) then uses a timing 3/4 delay **as-is** (`left = world time + delay`, no x15); only non-EE modes multiply by 15. Timing 0 is seconds (x15), timing 10 ticks, as always. `duration_list.py DELAY_IN_TICKS = True` is right; the `spell_table.h` comment ("seconds") was the wrong reading and is fixed in `tools/spell_list.py`. The optional real-time look (`PSTF_Effects` on Cone of Cold's op 12 after the cast) stays as a confirmation run, not a requirement. |
 | F1 | Shroud of Shadows: what its projectile does over its life | The row (4.4) needs the engine's own end: the AC effect's duration, the visual's life, whether they are meant to end together | `re.py code CPsSpellShroudOfShadows::AIUpdate` and `::Fire` (Linux names): the counter, the AC effect it decodes (op 0, duration), when it removes itself | |
-| F2 | Swarm Curse: counter start, pulse ticks, what each pulse applies, the SPL's op 370 visuals | The row (4.4) and decision D2 | `re.py code CPsSpellSwarmCurse::AIUpdate` (the counter at +0x3E6 Linux, `kSwarmLeftAt`), `ieres.py spl SPWI212` (op 370 t4 4/5/1, op 370 t0 15, op 60 t0 15 x2: what each picture is and who gets it) | |
+| F2 | Swarm Curse: counter start, pulse ticks, what each pulse applies, the SPL's op 370 visuals | The row (4.4) and decision D2 | `re.py code CPsSpellSwarmCurse::AIUpdate` (the counter: +0x3E6 Windows, +0x3DA Linux), `ieres.py spl SPWI212` (op 370 t4 4/5/1, op 370 t0 15, op 60 t0 15 x2: what each picture is and who gets it) | |
 | F3 | Which attached-object kinds (op 375 type) count down, which pulse, which end on hits only | 4.3 rows | `re.py code` of the op 375 apply and the attached object's AIUpdate (kinds 0-16 seen: 1 Shield, 2 Black-Barbed, 3 Pain Mirror, 7 Armor, 8 Antimagic, 13 Conflagration, 14 Infernal Shield, 15 Submerge, 16 Balance) | |
-| F4 | Real-time length of an engine "round" for effects: is every per-round thing in PST:EE 75 ticks (5 s) or ROUND_LENGTH 51? | Attached pulses reset to ROUND_LENGTH (round_rules.h `PulseAfterShift`: 51 ticks), effects use 75 | Note which clock each row's real-time column uses; the plan uses 75 for effect time and 51 for the attached pulse | |
+| F4 | Real-time length of an engine "round" for effects: is every per-round thing in PST:EE 75 ticks (5 s) or ROUND_LENGTH 51? | Attached pulses reset to ROUND_LENGTH (round_rules.h `PulseAfterShift`: 51 ticks), effects use 75 | Note which clock each row's real-time column uses; the plan uses 75 for effect time and 51 for the attached pulse | **Two lengths** (from the code, 2026-12-28; investigation section 3): effect time steps 75 ticks = 5 s per owner turn; attached pulses and the casting aura use ROUND_LENGTH, 51 ticks = 3.4 s, and in a fight such an object pulses once per owner round. World ticks run at 15 to a game second. |
 
 ## 2. The clocks: what times what, and the rule each row is checked against
 
@@ -82,11 +84,18 @@ effect clock.
 | Id | Question | Default the rows use | Today on main |
 |---|---|---|---|
 | D1 | An effect of N rounds that lands on a creature outside its own turn (a foe, an ally later in the order): how many of its turns does it cover? | **N of its own turns.** Its first turn start after it landed does not take a round off when it landed after that creature's previous turn start in the same round. Cast on yourself in your turn: that turn counts as the first. N rounds up, so a 2 s stun or a 4 s paralysis costs one whole turn. | N-1 (the first turn start steps 75 at once), so a disable shorter than 2 rounds costs no turn at all. Known since 2026-11-25 (`HANDOFF_SPELLS.md`, open question) |
-| D2 | A lingering projectile's repeated hits (Swarm Curse): whose turn? | **The victim's turn start**, as Adder's Kiss, Acid Storm and Conflagration already do: one hit per victim round, the first at the victim's first turn start after landing (in real time the first hit is 5 s after landing, never on landing). The caster's turn does not wait for them. | In the caster's turn: the first hit 75 ticks after landing (the caster's turn waits about 5 s doing nothing, so the hit looks "later in the same turn"), then 75 ticks into each later caster turn |
+| D2 | A lingering projectile's repeated hits (Swarm Curse): whose turn? | **The victim's turn start**, as Adder's Kiss and Conflagration already do: one hit per victim round, the first at the victim's first turn start after landing (in real time the first hit is 5 s after landing, never on landing). The caster's turn does not wait for them. | In the caster's turn: the first hit 75 ticks after landing (the caster's turn waits about 5 s doing nothing, so the hit looks "later in the same turn"), then 75 ticks into each later caster turn. Swarm Curse and Acid Storm are fixed (F-19: the cloud's cast-turn AIUpdate is held; its pulse runs at the victim's first turn; the caster no longer waits). The other CProjectileArea subclasses (Pacify, Tasha's, Globe, Hold Undead) are NOT yet moved: a broad hold of all six left their resolving onsets pending and failed the all-spells suite; scoped back to Acid Storm's base class (pulse reload 100). |
 | D3 | A projectile or picture held by the turn layer between rounds (Swarm Curse around its victim, a cloud): frozen or moving? | **Its animation keeps playing on world time**; only its counter, its arrival and its hits are held. Nothing visibly freezes in mid-air. | The AIUpdate gate stops it whole (a held swarm should show frozen; to confirm in 4.4) |
 | D4 | A lasting visual of a timed effect (shroud, globe, swarm cloud, glow of a buff) vs its effect | **Starts within 2 ticks of the effect, ends within 2 ticks of it, both modes.** A visual that outlives its effect or ends before it is a FAIL. | Friends' sparkle outlived it once (fixed 2026-11-25); Shroud's ends long before its AC in a fight (branch) |
 | D5 | How a lasting visual ends when its effect ends at a turn start | **On that same tick.** If the engine plays an ending for it in real time (a fade or a closing cycle of its BAM), that ending starts on that tick and plays on world time, and it is over before the creature's first action of that turn; else the picture is cut on that tick. Never a round later, never before the effect. | Not checked anywhere |
 | D6 | Repeated hits and pulses: how many in a fight | **The same total as real time** for the same duration (a DOT of 3 hits gives 3 hits in a fight too), one per round | Conflagration: 10 burns in a fight vs about 14 in real time (F4); the others not counted |
+
+**Decision (2026-12-29, user): implement the defaults D1-D6.** D1 and D2 are implemented on
+`audit/duration-audit-review` (D1: an effect that lands outside its owner's turn covers N of its own turns; D2/D3 for
+Swarm Curse: hits at the victim's turn starts and world-time animation; see investigation F-15..F-17 and checkpoint
+9). D3 for the other lingering clouds, D4-D6 and the visual probes P1/P3 still have to be verified before the rows
+can be called done. The `SPWI212` 4.9 icon column is to be read with D1: a 3-round cannot-cast effect is r3, r2, r1
+on the victim's turns 1-3 and gone at turn 4.
 
 ## 3. Probes and tools (build the missing ones first: CLAUDE.md, "build the probe first")
 
@@ -101,7 +110,7 @@ effect clock.
 | P1 | **no** | `PSTF_FxLog(on)`: one log line per visual or sound that starts or stops: `fx: tick T (world W, fight round R, turn of X) START|STOP RES kind (VVC/BAM/sound/glow/tint/projectile frame) on Y at x,y from op N / projectile P` | every "visual" column below; without it the visual checks are by eye from a recording |
 | P2 | **no** | `tools\spell_follow.ps1 -RealTime`: the same lines every 15 ticks with no fight (`PSTF_TBC_NOFIGHT=1`), until the effect is gone | every "real time" column |
 | P3 | **no** | `PSTF_ProjFrame(id)` -> frame index and world tick of the projectile's animation; logged by P1 once a second while held | D3: frozen or moving |
-| P4 | **no** | `tools\duration_follow.ps1 RES [-Vanilla]`: P2 + P1 + T1 in one run, writes `build\duration\RES.{rt,tb,vanilla}.txt` | the whole row in two commands |
+| P4 | **no** | `tools\duration_follow.ps1 -Res RES -Caster X -Cast '...' -Owner self\|foe\|hit\|NAME -Turns N -Mode tb\|rt\|vanilla [...]`: the runbook's interface (docs/DURATION_AUDIT_RUNBOOK.md sections 2-3): one run per mode, writes `build\duration\RES.owner.mode.txt`. The STEP/END/RT lines come from the probes that exist; the FX lines need P1 and stay out until it is built | the whole row in three commands |
 
 ## 4. The rows
 
@@ -124,7 +133,7 @@ A run checks the 4.9 table line by line, and a line that does not happen as writ
 | SPPR104 | Detect Evil | op 376 t0 10 (engine: 50 s + 25 s/level, capped 300 s), op 354 t1 | evil creatures highlighted 300 s at 14 | r60 buff; highlight on through all turns, gone at the caster's 61st turn start | the highlight itself: on from C to the end, on every evil creature in sight, never flickers between turns | highlight visible on an evil foe in C, in a foe's turn, after 60 rounds gone | vetted, highlight never looked at |
 | SPPR105 | Halo of Lesser Revelation | projectile 259 (CProjectileInstantAreaFade) makes AC +2 on hostiles, 20 s/level = 4200 ticks; op 373 t1, op 9 t0 3 s | hostiles' AC +2 for 280 s, outline glow | r56 debuff on each hostile; D1: 56 of each foe's turns | area flash in C; the outline glow (op 9, 3 s) is a moment: world time, gone 45 ticks after the cast in both modes, never looping until the next turn | AC at C, at 56/57; glow stop tick | vetted (icon fix) |
 | SPPR201 | Aid | op 129 t0 150 s (+1 hit/dmg/saves, +8 max HP); op 174 t4 15, op 369 t4 5 | 2250 ticks; HP goes up by 8 and back down at the end (not below 1) | r30 buff; D1 30 own turns; the max HP drop at the end lands at the owner's turn start | sparkle at +5 and sound at +15 (F0), world time | max HP and HP at the end tick in both modes | vetted |
-| SPPR303 | Prayer | op 378 t0 70 s aura; op 174 t4 25, 369 t4 5, 373 t4 5 | friends +1, foes -1 for 1050 ticks, re-applied every round of world time | aura pulses once per owner round (R4); r14 on everyone in it; a foe that walks out keeps it only until its next pulse (vanilla: check in RT A/B) | sparkle/flash at +5, sound at +25 (F0) | both sides' stats each round; pulses per round = 1 | vetted (aura fix) |
+| SPPR303 | Prayer | op 378 t0 70 s aura; op 174 t4 25, 369 t4 5, 373 t4 5 | the caster's 70 s aura pulses once a round; friends hit/damage +1 and saves -1 (better), foes hit/damage -1; the 6 s op 379/130 is re-applied each pulse while in range | aura pulses once per owner round (R4); caster aura icon r14; the foe's 6 s op 379 is r2, refreshed every caster round (its icon can vanish while the newest effect is active: row 9 uses -EffectOp 379); a foe that walks out keeps it only until its next pulse | sparkle/flash at +5, sound at +25 (F0) | both sides' stats each round; pulses per round = 1 | vetted caster side (icon r14); foe side engine-checked 2026-12-29 |
 | SPWI103 | Minor Embalming | op 380 t0 150 s (2d4 HP, AC +1), op 138 + 369 + 174 t4 15 | TNO only, 2250 ticks; refused on others | r30 buff on TNO | embalm animation (op 138 override) at +15 (F0): plays once, does not hold his turn | HP/AC at start and end | vetted |
 | SPWI205 | Greater Embalming | op 380 t0 300 s (+40 HP, AC -2), visuals t4 15 / 30 | 4500 ticks | r60 | as Minor; the second sound at +30 | as Minor | vetted |
 | SPWI104 | Fist of Iron | op 382 t0 10 + op 60 t0 10 x2 (100% spell failure) (engine: 5 s + 5 s/level = 105 s), op 8 t3 10, op 138 t4 5/20, op 369 t4 15, op 174 t4 9 | punch +3/+6 and no casting for 1575 ticks | r21; the caster cannot cast in any of its 21 turns, can at the 22nd | fist glow (op 8, delayed 10 then lasting): on as long as the bonus, gone the same tick | a cast at T21 fails, at T22 works; glow stop tick = bonus stop tick | vetted |
@@ -186,7 +195,7 @@ A run checks the 4.9 table line by line, and a line that does not happen as writ
 
 | Mode | Expected (strict) | Checks | Known / suspect |
 |---|---|---|---|
-| Real time (A/B vanilla) | It flies (TRAVEL) to the target and lands. Its counter starts (F2: 225 at level 20 = 15 s). Hits at +75, +150, +225 ticks after landing: 1d4 + level/3 each (7-10 at 20), none on landing. The victim cannot cast for 15 s (op 60, 100 %). Then the insects fly off and are gone. | P1: landing tick, each hit tick (HP log) and the S030SWEX/hit picture tick; the op 370 pictures' start ticks; op 60 end tick. Mod vs `deploy -Remove` on the same save: every tick equal ±1 | The user sees the visual "at a wrong time, or delayed" in real time too: compare the op 370 pictures' delays (4, 5, 1: F0 unit) with the landing tick. If they are timed from the cast and not from the landing they play while the swarm is still flying, in vanilla too (then note `vanilla`) |
+| Real time (A/B vanilla) | It flies (TRAVEL) to the target and lands. Its counter starts (F2: 225 at level 20 = 15 s). Hits at +75, +150, +225 ticks after landing: 1d4 + level/3 each (7-10 at 20), none on landing. The victim cannot cast for 15 s (op 60, 100 %). Then the insects fly off and are gone. | P1: landing tick, each hit tick (HP log) and the S030SWEX/hit picture tick; the op 370 pictures' start ticks; op 60 end tick. Mod vs `-Mode vanilla` (`with_ini -AllOff`) on the same save: every tick equal ±1 (`deploy -Remove` is visual-only: no DLL, no probes) | The user sees the visual "at a wrong time, or delayed" in real time too: compare the op 370 pictures' delays (4, 5, 1: F0 unit) with the landing tick. If they are timed from the cast and not from the landing they play while the swarm is still flying, in vanilla too (then note `vanilla`) |
 | Turn-based, cast turn | The cast and the flight in C; it lands in C. Under D2 no hit in C, and the caster's turn ends as soon as it landed (no 75-tick wait). Icon r3 debuff on the victim from the landing. | C length after landing (ticks); HP of the victim through C = no change | **Today: the first hit comes 75 ticks after landing inside C, the caster's turn waits for it: the user's "hits later in the same turn".** Not wrong by the old rule, wrong by D2 |
 | Turn-based, rounds 1-3 | One hit at each of the victim's turn starts (T1, T2, T3), the same dice; the victim cannot cast in T1-T3 and can in T4; icon r3, r2, r1, gone after the 3rd hit | hits = 3, each at a victim turn start (combat.log), 0 in anyone else's turn; a cast attempt in T3 fails, in T4 works | Today: hits 75 ticks into each caster turn |
 | Turn-based, the end | After the 3rd hit the swarm flies off on world time at once (no wait for the caster's next turn) | the projectile gone within ~1 s of the last hit | Fixed on branch `fix/hit-chance-swarm-shroud` (not on main), not run in game |
@@ -196,14 +205,14 @@ A run checks the 4.9 table line by line, and a line that does not happen as writ
 
 | Mode | Expected (strict) | Checks | Known / suspect |
 |---|---|---|---|
-| Real time (A/B vanilla) | The shroud (its resources per `resources/re/pssum.md`: SHROU03, SHROU05, S048CRTR) wraps the caster from the cast; AC -3 (op 0 from the projectile, F1: 5-20 s + 10 s, random) for its rolled time; the shroud stays exactly as long as the AC and goes on the same tick; the tint is a 60-tick moment | P1 shroud start/stop ticks, `PSTF_Effects` op 0 end tick; mod vs `deploy -Remove`: same ticks ±1, same look | **The user's report: looks broken in real time.** First find out whether vanilla does the same (A/B). If only the mod: suspects are things that touch effect pictures outside a fight: HD effects (`[hires] effects`), effect lighting/glow (`vfxglow.tsv`, `[lighting]`), `block_vfx`, the spell area preview, cast chants (SSHADOW in `cast_chant_table.h`). Bisect with `tools\with_ini.ps1 -Set` one module off at a time |
+| Real time (A/B vanilla) | The shroud (its resources per `resources/re/pssum.md`: SHROU03, SHROU05, S048CRTR) wraps the caster from the cast; AC -3 (op 0 from the projectile, F1: 5-20 s + 10 s, random) for its rolled time; the shroud stays exactly as long as the AC and goes on the same tick; the tint is a 60-tick moment | P1 shroud start/stop ticks, `PSTF_Effects` op 0 end tick; mod vs `-Mode vanilla` (`with_ini -AllOff`): same ticks ±1, same look (`deploy -Remove` is visual-only: no DLL, no probes) | **The user's report: looks broken in real time.** First find out whether vanilla does the same (A/B). If only the mod: suspects are things that touch effect pictures outside a fight: HD effects (`[hires] effects`), effect lighting/glow (`vfxglow.tsv`, `[lighting]`), `block_vfx`, the spell area preview, cast chants (SSHADOW in `cast_chant_table.h`). Bisect with `tools\with_ini.ps1 -Set` one module off at a time |
 | Turn-based | Cast in C, the turn ends normally after the cast (the shroud holds no turn). AC -3 covers N = ceil(rolled/5) of the caster's own turns (r4 seen); the shroud is drawn in every turn of everyone, animating, and disappears at the same caster turn start the AC goes | log `stays on its caster`, C length, AC at each own turn start, shroud gone tick = AC gone tick | Main: the projectile counted as in flight, held the caster's turn up to the 300-tick cap and played its whole life on world time: the shroud ended long before the AC. Branch fix not on main, not run in game |
 
 **Other lingering / staying projectiles**
 
 | Res | Spell | Real time | Turn-based | Visual | Checks | Known |
 |---|---|---|---|---|---|---|
-| SPWI701 | Acid Storm (projectile 247, CProjectileArea) | acid cloud: no hit on the cast tick; hits on its pulses for 30 s | one acid step at each victim turn start (R4/D2), r5 counting from the first step | the cloud stays and animates over the area in every turn; each step's splash with its HP change | steps per victim round = 1; cloud gone with the last step | vetted (DOT at the victim's turn start) |
+| SPWI701 | Acid Storm (projectile 247, CProjectileArea) | acid cloud: no hit at the landing tick; the first acid hit ~1 s after landing, then every 5 s (RT 2026-12-29: +5.3 s after the cast, icon r6) | D2 target: no hit in the cast turn; one acid step at each victim turn start, r5 counting from the first step | the cloud stays and animates over the area in every turn; each step's splash with its HP change | steps per victim round = 1; cloud gone with the last step | F-33: six op 12 hits per victim, one at each of its turn starts, none in the cast turn; the cloud itself is over at once (D4 cloud-picture lifetime still a visual check) |
 | SPWI113 | Missile of Patience | hovers until the caster clicks a target, 3 shots | hovers across turns; a shot only in the caster's turn; gone after 3 | hovering missile animates in every turn, does not freeze | `tbc_mop.lua` | vetted |
 | SPWI901 | Celestial Host | a ~40 s cinematic | the caster's turn holds it start to end (cap 20 rounds); nothing else acts meanwhile | every stage plays; no stage cut | stage count | vetted |
 | SPWI902 | Conflagration (movie) | the movie, then the flames (4.3) | the movie belongs to the caster's turn from first to last frame | not dark/frozen after the movie | `tbc_conflagration.lua` | fixed 2026-12-23 |
@@ -278,7 +287,7 @@ dead ally, undead), `BLOCKED` until then.
 One table per spell, read top to bottom as the fight goes. **Cast turn** = the caster's turn in which it casts.
 **Its turn 1, 2 ...** = the turns of the creature the effect is on, counted from the first one after the spell
 landed (a spell cast on yourself: the cast turn is your turn 1). The **icon** number is the rounds the status icon
-shows. **Real time** gives the same spell in seconds without a fight, the vanilla reference (A/B with `deploy -Remove`).
+shows. **Real time** gives the same spell in seconds without a fight, the vanilla reference (A/B with `-Mode vanilla`, i.e. `with_ini -AllOff`; `deploy -Remove` is visual-only — no DLL, no probes).
 Visual columns: **start** = what plays when the spell lands (a flash, a sparkle, a sound; "plays once" means it is
 gone by itself within the cast turn and never comes back later); **constant** = what stays on the creature for the
 whole time (a shield, an aura, a glow, a swarm), animating in every turn, never frozen (D3); **end** = what happens
@@ -348,10 +357,10 @@ settles (under a second, or several seconds); the run writes the measured value 
 
 | Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
 |---|---|---|---|---|---|
-| Cast turn (the caster's turn 1) | the aura starts; everyone in range gets it at once; icon 14 | starts at the cast | a flash and a sparkle a moment after the landing, a sound later; play once | N/A | N/A |
+| Cast turn (the caster's turn 1) | the aura starts; everyone in range gets the 6 s op 379/130 at once; the caster's aura icon 14, the target's op icon r2 | starts at the cast | a flash and a sparkle a moment after the landing, a sound later; play once | N/A | N/A |
 | Other creatures' turns | no new pulse; what they have stays on | - | N/A | N/A | N/A |
 | The caster's turns 2 to 14 | one pulse at the start of each: whoever is in range now gets it, whoever left keeps it until that pulse (as in real time: A/B) | one pulse every 5 s | N/A | N/A | N/A |
-| Start of the caster's turn 15 | aura gone; its effects go with it | off 70 s after the cast | N/A | N/A | N/A |
+| Start of the caster's turn 15 | the caster's aura is gone; the target's latest 6 s pulse can remain until it expires (its icon can vanish while a refreshed op 379 is active) | off 70 s after the cast | N/A | N/A | N/A |
 | Count | 14 pulses in all, the same as real time | 14 pulses | N/A | N/A | N/A |
 
 #### SPWI103 Minor Embalming
@@ -679,7 +688,7 @@ costs no turn. That is part of the D1 decision.
 
 #### SPWI805 Power Word, Blind
 
-**On:** creatures up to 100 HP in all. **Does:** blind. **Lasts:** the engine's (115 s seen) = **23 rounds**. Set-up: a foe of 50 HP.
+**On:** creatures up to 100 HP in all. **Does:** blind. **Lasts:** rolled by the total HP hit (`AIUpdate` lin 309550): 160-400 s up to 25 HP, 80-200 s up to 50, 16-40 s above. **23 rounds** seen. Set-up: a foe of 50 HP.
 
 | Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
 |---|---|---|---|---|---|
@@ -849,13 +858,13 @@ costs no turn. That is part of the D1 decision.
 
 #### SPWI602 Globe of Invulnerability
 
-**On:** the caster. **Does:** spells of level 1-4 are refused while it stands inside. **Lasts:** its own time (read it from the engine with F1-F3).
+**On:** the caster. **Does:** spells of level 1-4 are refused while it stands inside. **Lasts:** 100 s = **20 rounds** at level 20 (75 ticks per caster level; `CPsSpellGlobeOfInvulnerability`'s constructor, win +0x3FC).
 
 | Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
 |---|---|---|---|---|---|
 | Cast turn | the globe is up; one steady icon | up at the cast | a 7 s screen tint (plays once); the globe forms | the globe sphere | N/A |
 | Every turn while it lasts | a level 4 spell at it is refused, a level 5 one lands, in anyone's turn | - | N/A | the globe sphere | N/A |
-| The caster's turn start where its time is out | gone before the caster acts | gone when its time is up | N/A | N/A | the globe disappears |
+| Start of the caster's turn 21 | gone before the caster acts | gone when its time is up | N/A | N/A | the globe disappears |
 
 ##### 4.9.4 Projectiles that stay in the world
 
@@ -867,15 +876,15 @@ costs no turn. That is part of the D1 decision.
 |---|---|---|---|---|---|
 | Cast turn | the swarm flies and lands; no hit; it cannot cast; icon 3; the cast turn may end at once [today: the turn waits 5 s, then hit 1] | lands at the cast, no hit | the swarm flies to the victim and settles on it; its pictures play a moment after the landing | the insect cloud swirling round the victim | N/A |
 | Other creatures' turns | no hit | - | N/A | the cloud keeps swirling, not frozen [suspect today: frozen] | N/A |
-| Its turn 1 | hit 1 at the start, then it acts; cannot cast; icon 2 [today: hit 2, in the caster's next turn] | hit 1, 5 s after landing | hit 1's picture and sound with the damage | the cloud | N/A |
-| Its turn 2 | hit 2 at the start; cannot cast; icon 1 | hit 2, 10 s after | hit 2's picture and sound | the cloud | N/A |
-| Its turn 3 | hit 3 at the start; then the swarm is over; it still cannot cast in this turn | hit 3, 15 s after; over | hit 3's picture and sound | N/A | the swarm flies off at once and is gone within a second; its 15 s picture ends with it |
-| Its turn 4 | it can cast again | - | N/A | N/A | N/A |
+| Its turn 1 | hit 1 at the start, then it acts; cannot cast; icon 3 (D1: the 3-round cannot-cast effect covers its first turn too) [today: hit 2, in the caster's next turn] | hit 1, 5 s after landing | hit 1's picture and sound with the damage | the cloud | N/A |
+| Its turn 2 | hit 2 at the start; cannot cast; icon 2 | hit 2, 10 s after | hit 2's picture and sound | the cloud | N/A |
+| Its turn 3 | hit 3 at the start; then the swarm is over; it still cannot cast in this turn; icon 1 | hit 3, 15 s after; over | hit 3's picture and sound | N/A | the swarm flies off at once and is gone within a second; its 15 s picture ends with it |
+| Its turn 4 | it can cast again; the cannot-cast effect is gone | - | N/A | N/A | N/A |
 | Count | 3 hits, each at the start of one of its turns, none in anyone else's | 3 hits | N/A | N/A | N/A |
 
 #### SPWI408 Shroud of Shadows
 
-**On:** the caster. **Does:** AC 3 better. **Lasts:** a rolled 15-30 s = **3-6 rounds** (4 seen; F1 gives the rule). The rows use N for the rolled number.
+**On:** the caster. **Does:** AC 3 better. **Lasts:** a rolled 10-20 s = **2-4 rounds** (`Fire` lin 2E14C0: 51 ticks times 3 to 6). The rows use N for the rolled number.
 
 | Turn | What happens (turn-based) | Real time | Visual start | Visual constant | Visual end |
 |---|---|---|---|---|---|
@@ -1025,9 +1034,11 @@ Cures, Heal, missiles, storms and meteors, Spiritual Hammer, Call Lightning, Blo
 
 Seen while writing this plan (from the code and earlier reports, not yet run):
 
-- **Swarm Curse is the only repeating hit on the caster's turn.** Adder's Kiss, Acid Storm and Conflagration hit at
-  the victim's turn start; Swarm Curse hits 75 ticks into its caster's turns (`PulseBudget`), so its cast turn stands
-  still for about 5 s after landing and then the hit comes. That matches the user's report. D2 decides it.
+- **The repeating hits on the caster's turn are Swarm Curse and the CProjectileArea clouds.** Adder's Kiss and
+  Conflagration hit at the victim's turn start; Swarm Curse hits 75 ticks into its caster's turns (`PulseBudget`),
+  so its cast turn stands still for about 5 s after landing and then the hit comes. Acid Storm does the same: the
+  TB cast turn was held for its acid, and the first hits landed before the victim's turn (F-19, 2026-12-29). D2
+  decides both, and both now meet it, cast at a creature or at a spot (`area_point_cast.lua`, F-32 and F-33).
 - **Swarm Curse's pictures and its hits run on two clocks.** Its SPL op 370 pictures are presentation (world time,
   R3), its hits are on the paced projectile: in a fight they drift apart by however long the turns between take.
 - **Shroud of Shadows' turn-based fix is not on main** (branch `fix/hit-chance-swarm-shroud`, commit 5f521e0, unit

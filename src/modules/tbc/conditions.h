@@ -32,10 +32,14 @@ constexpr int32_t kConfusionNoticeRef = 28081;
 constexpr uint32_t kCondHelpless = 0x20, kCondDead = 0x800;
 constexpr bool IsParalysisOpcode(int op) { return op == 109 || op == 157 || op == 175 || op == 185; }
 
+// Litany of Curses (SPIN101): op 358 makes its victim go for Morte; beside it a 2 s stun (op 45), the moment it
+// stands there hurt. That stun is part of the taunt and has no name of its own. Who saves is stunned and not taunted.
+constexpr int kTauntOpcode = 358;
+
 struct ConditionDef {
   const char* name;   // also the key
   int32_t name_ref;   // the game's own word (dialog.tlk, so it follows the language); -1: `name`
-  uint32_t state;     // STATE.IDS bit
+  uint32_t state;     // STATE.IDS bit; 0 = it has none, the running effect alone says it
   int ops[4];         // effects that set it, 0 = end
   const char* icon;   // spell whose icon stands for it; "" = the source's own icon
 };
@@ -44,6 +48,7 @@ inline const std::vector<ConditionDef>& Conditions() {
   static const std::vector<ConditionDef> kDefs = {
       {"Paralyzed", -1, kCondHelpless, {109, 157, 175, 185}, "SPWI307"},  // Hold Undead
       {"Unconscious", 106753, kCondHelpless, {39}, "SPWI108"},            // Pacify
+      {"Taunted", -1, 0, {kTauntOpcode}, ""},  // Morte's Litany of Curses
       {"Stunned", 59830, 0x8, {45, 210}, ""},
       {"Panic", 59826, 0x4, {24}, "SPWI213"},  // Horror
       {"Confused", 59853, 0x80000000u, {128}, "SPWI402"},
@@ -63,6 +68,7 @@ inline const char* ConditionLabel(const ConditionDef& d) {
   const std::string_view n = d.name;
   if (n == "Paralyzed") return Tx(T::cond_paralyzed);
   if (n == "Slowed") return Tx(T::cond_slowed);
+  if (n == "Taunted") return Tx(T::cond_taunted);
   return d.name;
 }
 constexpr const char* kConditionIconSpell = "SPPR103";  // Curse: for a condition whose source has no icon either
@@ -91,20 +97,28 @@ inline bool ConditionOpcode(int opcode) {
 inline std::vector<Condition> FindConditions(uint32_t state, const std::vector<ConditionEffect>& fx) {
   std::vector<Condition> out;
   if (state & kCondDead) return out;
+  std::set<std::string> taunts;
+  for (const ConditionEffect& e : fx)
+    if (e.opcode == kTauntOpcode && EffectRuns(e.type) && !e.parent.empty()) taunts.insert(e.parent);
   for (const ConditionDef& d : Conditions()) {
-    if (!(state & d.state)) continue;
+    if (d.state && !(state & d.state)) continue;
+    bool of_taunt = false;
     Condition c;
     c.def = &d;
     bool found = false, endless = false;
     for (const ConditionEffect& e : fx) {
       if (!EffectRuns(e.type) || !Causes(d, e.opcode)) continue;
+      if (e.opcode == 45 && taunts.count(e.parent)) {
+        of_taunt = true;
+        continue;
+      }
       found = true;
       if (e.type == 4096 && e.left < kNoEndTicks) c.left = std::max(c.left, e.left);
       else endless = true;
       if (!e.parent.empty() && std::find(c.sources.begin(), c.sources.end(), e.parent) == c.sources.end())
         c.sources.push_back(e.parent);
     }
-    if (d.state == kCondHelpless && !found) continue;
+    if ((d.state == kCondHelpless || !d.state || of_taunt) && !found) continue;
     if (endless) c.left = 0;
     out.push_back(std::move(c));
   }

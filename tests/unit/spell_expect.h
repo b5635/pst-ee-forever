@@ -36,7 +36,8 @@ inline constexpr Expect kExpect[] = {
      "not exercised"},
     {"SPPR105", "2:+2", 0x0U, "r56:debuff", 0, 0, 56,
      "Halo of Lesser Revelation (projectile 259): hostiles AC +2, no save, 20 s/level (4200 ticks at 14); the caster "
-     "untouched; icon via the spell being cast (CurrentSpell read the CResHelper's inline resref, fixed 2026-11-25)"},
+     "untouched; icon via the spell being cast (CurrentSpell read the CResHelper's inline resref, fixed 2026-11-25); "
+     "D1: landed on another's turn, so its first turn start takes no round off (F-25, F-34)"},
     {"SPPR106", "2:-2,9:-1,10:-2,11:-2,12:-2,13:-2", 0x0U, "r28:buff", 0, 0, 28,
      "Protection from Evil (op 375 PROT): the engine's AC -2 and saves +2 (not only vs evil, vanilla), 10 s/level; "
      "save vs death 1 -> 0 floors at 0"},
@@ -115,9 +116,9 @@ inline constexpr Expect kExpect[] = {
     {"SPWI211", "*", 0x0U, "r1200:buff", 0, 0, 1200,
      "Strength (projectile 223): STR +1d8 for the fighter class (4 measured; capped below 19), the engine's long "
      "duration (1200 rounds)"},
-    {"SPWI212", "51:+100,52:+100", 0x0U, "r3:debuff", -10, -7, 3,
-     "Swarm Curse: 1d4 + level/3 per 5 s pulse (7-10 at 20), 15 s, no casting inside (100% failure); one pulse per "
-     "caster round (tbc_hive.lua)"},
+    {"SPWI212", "51:+100,52:+100", 0x0U, "r3:debuff", 0, 0, 3,
+     "Swarm Curse: 1d4 + level/3 per 5 s pulse (7-10 at 20), 15 s, no casting inside (100% failure); D2 hits at the "
+     "victim's turn start, one per victim round (duration_follow row 54; tbc_hive guards the pacing)"},
     {"SPWI213", "-", 0x4U, "r6:debuff", 0, 0, 6,
      "Horror (op 24): panic 30 s on a failed save (STATE_PANIC); the panicked foe flees on its turns"},
     {"SPWI214", "*", 0x0U, "r20:buff", 0, 0, 20,
@@ -200,8 +201,8 @@ inline constexpr Expect kExpect[] = {
     {"SPWI604", "-", 0x0U, "none", -70, -3, 0,
      "Chain Lightning Storm (projectile 246): 7d10 electric on hostiles, save 1/2, in the cast turn"},
     {"SPWI701", "-", 0x0U, "none", 0, 0, 0,
-     "Acid Storm (projectile 247): no hit in the cast turn; the acid is a DOT step at each victim turn start (-9, -3, "
-     "-4), its icon r5 counting down from the first step (spell_follow)"},
+     "Acid Storm (projectile 247): the cloud gives each victim six op 12 hits 5 s apart; D2: one at each of its turn "
+     "starts, none in the cast turn (area_point_cast.lua, F-33)"},
     {"SPWI702", "-", 0x0U, "none", -140, -10, 0, "Blade Storm (projectile): shards on every foe in range, save 1/2, in the cast turn"},
     {"SPWI704", "-", 0x0U, "r30:buff", 0, 0, 30, "Guardian Mantle (op 375): 50 s + 5 s/level (150 s), the object's icon"},
     {"SPWI705", "-", 0x80000020U, "r*:debuff", -64, -8, 0,

@@ -149,6 +149,7 @@ void FollowHost(uint32_t now) {
   g.in = ids;
   if (fresh.empty()) return;
   RegisterNames(fresh);
+  engine::SeedEffectGrace(fresh);  // what they bring along is no new landing (D1)
   for (int32_t id : fresh) {
     if (net::Mine(id)) engine::DropPath(id);
     CLog("JOIN", Name(id) + " hp " + HpText(id) + " (the host's order)");

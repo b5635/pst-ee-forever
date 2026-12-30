@@ -359,6 +359,7 @@
 // ---- cond
 @cond.paralyzed = ~麻痹~
 @cond.slowed = ~缓慢~
+@cond.taunted = ~嘲讽~
 
 // ---- cls
 @cls.mage = ~法师~

@@ -63,6 +63,36 @@ OnsetSyncFn g_onset_sync = nullptr;
 // a new effect the old one's kind (Submerge the Will's 29-tick shield round-clocked to its caster's next turn).
 tbc::OnsetBook g_onsets;  // round_rules.h
 tbc::MomentBook g_moments;  // round_rules.h: pictures and glows shorter than a round, on world time
+EffectGraceFn g_effect_grace = nullptr;  // tbc: in the fight and not acting
+struct EffectGrace {
+  int32_t target = -1;
+  int32_t opcode = 0;
+};
+std::map<uint64_t, EffectGrace> g_grace;  // effects that still owe their first turn start (plan D1)
+struct EffectSeen {  // a CGameEffect pointer can be reused by the engine; the raw values identify the object
+  uint32_t type;
+  int32_t op;
+  int32_t source;
+  int32_t original;
+  uint32_t tick;
+};
+bool SameSeen(const EffectSeen& a, const EffectSeen& b) {
+  return a.type == b.type && a.op == b.op && a.source == b.source && a.original == b.original;
+}
+EffectSeen SeenOf(uint64_t eff) {
+  return {R<uint32_t>(eff + sym::kOffEffType), R<int32_t>(eff + sym::kOffEffOpcode),
+          R<int32_t>(eff + sym::kOffEffSourceId),
+          static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffDurationTemp)),
+          R<uint32_t>(eff + sym::kOffEffTick)};
+}
+std::unordered_map<uint64_t, EffectSeen> g_landed_seen;  // effects the D1 landing check already handled
+struct Bystander {  // an effect the notifier saw land on a creature that was not waiting for a turn
+  int32_t target = -1;
+  int32_t opcode = 0;
+  uint32_t landed = 0;  // world tick
+};
+std::map<uint64_t, Bystander> g_bystander;
+bool g_turn_step = false;                 // inside StepEffectClock's turn-start shift (not the world-time one)
 bool g_clock = false;
 ResistFn g_resist_fn = nullptr;  // statusfx: a spell resisted by magic resistance
 
@@ -155,10 +185,38 @@ bool InstallEffectClock(FrozenFn frozen) {
   if (!PatchCode(*Find(sym::kRvaPersistGate), insn, sizeof insn)) return false;
   g_clock = true;
   Log("combat: effect round clock installed at %llX", static_cast<unsigned long long>(site));
+  if (!InstallAddEffectNotifier(&NoteEffectAdded))
+    Log("combat: effect landing notifier not installed: effects keep the old N-1 turn count");
   return true;
 }
 
 bool EffectClockInstalled() { return g_clock; }
+
+void SetEffectGraceFn(EffectGraceFn fn) { g_effect_grace = fn; }
+
+void NoteEffectAdded(uint64_t sprite, uint64_t effect) {
+  if (!g_effect_grace || !PlausiblePtr(sprite) || !PlausiblePtr(effect)) return;
+  const int32_t id = SpriteIdOf(reinterpret_cast<const void*>(sprite));
+  if (id == -1) return;
+  g_grace.erase(effect);  // the engine reuses the memory of effects: what an older one at this address owed is gone
+  g_landed_seen[effect] = SeenOf(effect);  // the notifier saw it: the fallbacks must not reconsider it
+  const uint32_t type = R<uint32_t>(effect + sym::kOffEffType);
+  const int32_t op = R<int32_t>(effect + sym::kOffEffOpcode);
+  const uint64_t g = GameObject();
+  const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  const int32_t left = static_cast<int32_t>(R<uint32_t>(effect + sym::kOffEffTick) - now);
+  g_bystander.erase(effect);
+  if (!tbc::EffectCoversFirstTurn(g_effect_grace(id), type, left, tbc::IsPresentationOpcode(op))) {
+    // a delayed effect (Confusion's op 128) turns into a timed one at its tick: it lands then
+    const bool delayed = type >= 6 && type <= 8;
+    if (tbc::EffectCoversFirstTurn(true, delayed ? 4096 : type, left, tbc::IsPresentationOpcode(op)))
+      g_bystander[effect] = {id, op, delayed ? now + static_cast<uint32_t>(left) : now};
+    return;
+  }
+  g_grace[effect] = EffectGrace{id, op};
+  Log("combat: %X effect %llX (op %d, %d ticks left) lands outside its turn: it covers its first turn too",
+      static_cast<unsigned>(id), static_cast<unsigned long long>(effect), op, left);
+}
 
 void HeldEffectsTick(void* sprite) {
   if (!g_clock || !sprite) return;
@@ -170,7 +228,95 @@ void HeldEffectsTick(void* sprite) {
 
 void SetOnsetRule(OnsetFn resolves_now) { g_onset = resolves_now; }
 void SetOnsetSync(OnsetSyncFn sync) { g_onset_sync = sync; }
-void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(); }
+namespace {
+std::map<uint64_t, EffectGrace> g_periodic;  // periodic effects that had D1's extra turn
+// The pulse counters of `id`'s effects that ran out at this turn start with D1's extra turn go before they pulse again.
+void DropSpentPeriodic(int32_t id, uint64_t sprite, uint32_t now, int32_t ticks) {
+  std::vector<uint64_t> live;
+  ForEachEffect(sprite, [&](uint64_t eff) {
+    const auto it = g_periodic.find(eff);
+    if (it == g_periodic.end() || it->second.target != id || it->second.opcode != R<int32_t>(eff + sym::kOffEffOpcode)) return;
+    const EffectSeen e = SeenOf(eff);
+    const int32_t left = static_cast<int32_t>(e.tick - now);
+    if (!tbc::PeriodicEndsUnpulsed(true, left)) return live.push_back(eff);
+    std::string seen;
+    bool found = false;
+    // the persistent effects, and the ones the engine makes anew with every effect pass (a poison), as PersistentCount
+    for (uint64_t list : {sprite + sym::kOffSpritePersist, sprite + 0x18D8 + 8}) {
+      uint64_t node = R<uint64_t>(list);
+      for (int n = 0; node && n < 4096 && PlausiblePtr(node) && !found; node = R<uint64_t>(node), ++n) {
+        const uint64_t o = R<uint64_t>(node + 0x10);
+        if (!PlausiblePtr(o)) continue;
+        const int32_t src = R<int32_t>(o + sym::kOffPersistSource), has = R<int32_t>(o + sym::kOffPersistLeft);
+        seen += " " + std::to_string(src) + ":" + std::to_string(has);
+        if (src != e.source || std::abs(has - (left + ticks)) > 4) continue;
+        found = true;
+        W<int32_t>(o + sym::kOffPersistGone, 1);
+        Log("combat: %X: op %d is over at this turn start: its pulses go with it", static_cast<unsigned>(id), e.op);
+      }
+    }
+    if (!found)
+      Log("combat: %X: op %d (source %d, %d ticks) is over at this turn start, no pulse counter of its own:%s",
+          static_cast<unsigned>(id), e.op, e.source, left + ticks, seen.c_str());
+  });
+  for (auto it = g_periodic.begin(); it != g_periodic.end();)
+    it = it->second.target == id && std::find(live.begin(), live.end(), it->first) == live.end() ? g_periodic.erase(it) : std::next(it);
+}
+tbc::AttachedGrace g_attached;  // D1 for the attached spell objects (shields, Conflagration's flames, pictures)
+std::vector<uint64_t> AttachedList(uint64_t sprite) {
+  std::vector<uint64_t> v;
+  if (!AllOk({sym::kRvaAttachedCount, sym::kRvaAttachedList, sym::kRvaAttachedEnd})) return v;
+  const int n = std::min<int>(R<uint8_t>(sprite + sym::kOffSpriteAttachedCount), sym::kMaxAttached);
+  for (int i = 0; i < n; ++i) {
+    const uint64_t o = R<uint64_t>(sprite + sym::kOffSpriteAttached + 8ull * i);
+    if (PlausiblePtr(o)) v.push_back(o);
+  }
+  return v;
+}
+}  // namespace
+
+void ForgetOnsets() { g_onsets.Clear(), g_moments.Clear(), g_grace.clear(), g_landed_seen.clear(), g_attached.Clear(), g_periodic.clear(), g_bystander.clear(); }
+
+void SeedEffectGrace(const std::vector<int32_t>& ids, bool joining) {
+  const uint64_t g = GameObject();
+  const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  for (int32_t id : ids) {
+    const uint64_t p = LookupSprite(id);
+    if (!p) continue;
+    struct Drew {
+      int32_t left, back;
+    };
+    std::vector<Drew> graced;  // what drew it in: ticks left, ticks given back
+    ForEachEffect(p, [&](uint64_t eff) {
+      const EffectSeen e = SeenOf(eff);
+      g_landed_seen[eff] = e;
+      const auto it = g_bystander.find(eff);
+      if (!joining || it == g_bystander.end() || it->second.target != id || it->second.opcode != e.op) return;
+      const int32_t left = static_cast<int32_t>(e.tick - now);
+      if (e.type != 4096 || !tbc::LandedWithTheJoin(it->second.landed, now) || left <= 0) return;
+      g_grace[eff] = EffectGrace{id, e.op};
+      const int32_t back = tbc::TimeGivenBack(left, static_cast<int32_t>(now - it->second.landed), tbc::IsPeriodicOpcode(e.op));
+      graced.push_back({left, back});
+      if (back) {
+        W<uint32_t>(eff + sym::kOffEffTick, e.tick + static_cast<uint32_t>(back));
+        g_landed_seen[eff] = SeenOf(eff);
+      }
+      Log("combat: %X effect %llX (op %d, %d ticks left, %d given back) landed as it joined the fight: it covers its first turn too",
+          static_cast<unsigned>(id), static_cast<unsigned long long>(eff), e.op, left, back);
+    });
+    // the spell's own pictures and shields on it end with those effects (D4)
+    std::vector<uint64_t> had, with;
+    for (uint64_t o : AttachedList(p)) {
+      const int32_t left = static_cast<int32_t>(R<uint32_t>(o + sym::kOffAttachedEnd) - now);
+      const auto drew = std::find_if(graced.begin(), graced.end(), [&](const Drew& d) { return std::abs(d.left - left) <= 4; });
+      if (drew != graced.end() && drew->back) W<uint32_t>(o + sym::kOffAttachedEnd, now + static_cast<uint32_t>(left + drew->back));
+      (drew != graced.end() ? with : had).push_back(o);
+    }
+    g_attached.See(id, had, false);
+    had.insert(had.end(), with.begin(), with.end());
+    g_attached.See(id, had, true);  // only the new ones: those of `with`
+  }
+}
 
 int ResolvingOnsets(int32_t id) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
@@ -189,6 +335,25 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
   if (!p) return;
   const uint64_t g = GameObject();
   const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  if (g_effect_grace && ticks > 0) {
+    // Some spell effects (Halo's op 0/9 timer, added by the projectile) do not come through the AddEffect
+    // hook. The first world-time pass that sees a new timed effect is still before its owner's first turn:
+    // mark it for D1 there, and seed the fight's existing buffs via SeedEffectGrace so they are not re-timed.
+    ForEachEffect(p, [&](uint64_t eff) {
+      const EffectSeen seen = SeenOf(eff);
+      const auto sit = g_landed_seen.find(eff);
+      if (sit != g_landed_seen.end() && SameSeen(sit->second, seen)) return;
+      g_landed_seen[eff] = seen;
+      const uint32_t type = seen.type;
+      if (type != 4096) return;
+      const int32_t left = static_cast<int32_t>(seen.tick - now);
+      const int32_t op = seen.op;
+      if (!tbc::EffectCoversFirstTurn(g_effect_grace(id), type, left, tbc::IsPresentationOpcode(op))) return;
+      g_grace[eff] = EffectGrace{id, op};
+      Log("combat: %X effect %llX (op %d, %d ticks left) seen first in a world-time pass: it landed outside "
+          "its turn and covers its first turn too", id, static_cast<unsigned long long>(eff), op, left);
+    });
+  }
   if (g_onset && ticks > 0) {  // classify the delayed effects new since the last pass, together
     std::vector<uint64_t> effs;
     std::vector<int32_t> lefts;
@@ -223,6 +388,18 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
   ForEachEffect(p, [&](uint64_t eff) {
     const uint32_t type = R<uint32_t>(eff + sym::kOffEffType);
     if (!ClockedType(type)) return;
+    if (g_turn_step && ticks < 0) {
+      const auto gi = g_grace.find(eff);
+      if (gi != g_grace.end()) {
+        const EffectGrace g = gi->second;
+        g_grace.erase(gi);
+        if (g.target == id && type == 4096 && g.opcode == R<int32_t>(eff + sym::kOffEffOpcode)) {
+          // D1: the first turn start after it landed takes no round off.
+          if (tbc::IsPeriodicOpcode(g.opcode)) g_periodic[eff] = g;
+          return;
+        }
+      }
+    }
     const uint32_t t = R<uint32_t>(eff + sym::kOffEffTick);
     if (type >= 6 && type <= 8 && g_onset && ticks > 0) {
       if (g_onsets.Kind(eff) > 0) {  // the spell resolving: world time, and its list is checked every tick
@@ -243,6 +420,11 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
   });
   W<uint32_t>(p + sym::kOffSpriteRegenStamp, R<uint32_t>(p + sym::kOffSpriteRegenStamp) + static_cast<uint32_t>(ticks));
   // PST attached spell objects (Submerge the Will, shields) end on their own world-time stamp.
+  if (g_effect_grace && ticks > 0) {
+    for (uint64_t o : g_attached.See(id, AttachedList(p), g_effect_grace(id)))
+      Log("combat: %X: attached object %llX landed outside its turn and covers its first turn too", static_cast<unsigned>(id),
+          static_cast<unsigned long long>(o));
+  }
   static const int att_ok = AllOk({sym::kRvaAttachedCount, sym::kRvaAttachedList, sym::kRvaAttachedEnd}) ? 1 : 0;
   if (att_ok) {
     const int n = std::min<int>(R<uint8_t>(p + sym::kOffSpriteAttachedCount), sym::kMaxAttached);
@@ -256,6 +438,11 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
       if (pulse_ok && (kind == 8 || kind == 0xD))
         W<uint16_t>(o + sym::kOffAttachedPulse, tbc::PulseAfterShift(R<uint16_t>(o + sym::kOffAttachedPulse), ticks));
       const uint32_t end = R<uint32_t>(o + sym::kOffAttachedEnd);
+      static const int count_ok = AllOk({sym::kRvaAttachedCountdown}) ? 1 : 0;
+      if (const int32_t count = count_ok ? R<int32_t>(o + sym::kOffAttachedCountdown) : 0; count > 1) {
+        if (!(g_turn_step && ticks < 0 && g_attached.TakeFirstTurn(o)))
+          W<int32_t>(o + sym::kOffAttachedCountdown, tbc::CountAfterShift(count, ticks));
+      }
       if (end == 0 || end >= 0xF0000000u) continue;
       if (pulse_ok && kind == sym::kAttachedPicture) {  // a plain picture (op 369..373), no spell object
         const int32_t left = static_cast<int32_t>(end - now);
@@ -265,6 +452,8 @@ void ShiftEffectClock(int32_t id, int32_t ticks) {
         if (fresh) Log("combat: %X: attached picture, %d ticks: %s", static_cast<unsigned>(id), left, moment ? "world time" : "round clock");
         if (moment) continue;
       }
+      // D1, as for the effects: the flames burn at that turn's start (the pulse above), their time only counts from the next
+      if (g_turn_step && ticks < 0 && g_attached.TakeFirstTurn(o)) continue;
       W<uint32_t>(o + sym::kOffAttachedEnd, end + static_cast<uint32_t>(ticks));
     }
   }
@@ -397,6 +586,19 @@ std::vector<std::pair<int, int>> ScriptTimers(int32_t id) {
   return out;
 }
 
+std::string AttachedText(int32_t id) {
+  const uint64_t p = LookupSprite(id);
+  const uint64_t g = GameObject();
+  if (!p || !g || !AllOk({sym::kRvaAttachedKind, sym::kRvaAttachedCountdown})) return "";
+  std::string t;
+  for (uint64_t o : AttachedList(p)) {
+    const uint32_t end = R<uint32_t>(o + sym::kOffAttachedEnd);
+    const int32_t left = end ? static_cast<int32_t>(end - R<uint32_t>(g + 0x7820)) : R<int32_t>(o + sym::kOffAttachedCountdown);
+    t += std::to_string(R<uint8_t>(o + sym::kOffAttachedKind)) + ":" + std::to_string(left) + ";";
+  }
+  return t;
+}
+
 std::vector<AttachedView> AttachedObjects(int32_t id) {
   std::vector<AttachedView> out;
   const uint64_t p = LookupSprite(id);
@@ -441,6 +643,8 @@ int EndAttached(int32_t id) {
     const uint64_t o = R<uint64_t>(p + sym::kOffSpriteAttached + 8ull * i);
     if (!PlausiblePtr(o)) continue;
     W<uint32_t>(o + sym::kOffAttachedEnd, now + 1);  // the object ends itself on its stamp
+    if (AllOk({sym::kRvaAttachedCountdown}) && R<int32_t>(o + sym::kOffAttachedCountdown) > 1)
+      W<int32_t>(o + sym::kOffAttachedCountdown, 1);  // or on its count
     ++ended;
   }
   return ended;
@@ -462,13 +666,56 @@ int ExpireOrphans(int32_t id) {
   return n;
 }
 
+namespace {
+// One persistent update with no time passing, for the 5 s auras. A poison's or disease's own count stands still in it: 76
+// calls a round gave 20 s of poison a 21st pulse now and then.
+void PersistZeroTicks(uint64_t sprite) {
+  using HandleFn = int64_t(__fastcall*)(uint64_t, uint32_t);
+  const uint32_t count = R<uint32_t>(sprite + sym::kOffPersistRegenCount);
+  W<uint32_t>(sprite + sym::kOffPersistRegenCount, 0);  // the call after a pulse: never a 15th
+  reinterpret_cast<HandleFn>(Va(sym::kRvaHandlePersist))(sprite, 0);
+  W<uint32_t>(sprite + sym::kOffPersistRegenCount, count);
+}
+}  // namespace
 void StepEffectClock(int32_t id, uint32_t ticks) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
   if (!p) return;
   const uint64_t g = GameObject();
   const uint32_t now = g ? R<uint32_t>(g + 0x7820) : 0;
+  if (g_effect_grace) {
+    // The host's world-time pass does not run for a creature that is not net::Mine (a foe on a client,
+    // or a local creature only stepped at its turn). A timed effect added by a path without the AddEffect
+    // hook (Halo's op 0/9 timer) is first seen here, at its owner's turn start: mark it for D1 before the
+    // step below, unless it is a self-cast effect (the notifier's own case).
+    ForEachEffect(p, [&](uint64_t eff) {
+      const EffectSeen seen = SeenOf(eff);
+      const auto sit = g_landed_seen.find(eff);
+      if (sit != g_landed_seen.end() && SameSeen(sit->second, seen)) return;
+      g_landed_seen[eff] = seen;
+      const uint32_t type = seen.type;
+      if (type != 4096) return;
+      const int32_t left = static_cast<int32_t>(seen.tick - now);
+      const int32_t op = seen.op;
+      const int32_t source = seen.source;
+      if (source == id) return;
+      if (!tbc::EffectCoversFirstTurn(true, type, left, tbc::IsPresentationOpcode(op))) return;
+      g_grace[eff] = EffectGrace{id, op};
+      Log("combat: %X effect %llX (op %d, %d ticks left, source %X) first seen at its own turn: it landed "
+          "outside its turn and covers its first turn too", id, static_cast<unsigned long long>(eff), op, left,
+          static_cast<unsigned>(source));
+    });
+  }
   const uint32_t stamp0 = R<uint32_t>(p + sym::kOffSpriteRegenStamp);
+  const bool turnStep = ticks > 0;
+  if (turnStep) g_turn_step = true;
   ShiftEffectClock(id, -static_cast<int32_t>(ticks));
+  if (turnStep) {
+    g_turn_step = false;
+    for (auto it = g_grace.begin(); it != g_grace.end();) {
+      if (it->second.target == id) it = g_grace.erase(it);
+      else ++it;
+    }
+  }
   // Less than a round but more than nothing left is a whole round (the next turn start ends it):
   // never a tick or two that world time could use up during someone else's turn.
   ForEachEffect(p, [&](uint64_t eff) {
@@ -480,6 +727,7 @@ void StepEffectClock(int32_t id, uint32_t ticks) {
       stamp0, R<uint32_t>(p + sym::kOffSpriteRegenStamp),
       static_cast<int>(now - R<uint32_t>(p + sym::kOffSpriteRegenStamp)), R<uint32_t>(p + 0x560), R<int16_t>(p + 4160),
       R<int16_t>(p + sym::kOffSpriteHp));
+  if (turnStep) DropSpentPeriodic(id, p, now, static_cast<int32_t>(ticks));
   // One call per tick, as ProcessEffectList makes them in real time (lin 4E21F0 L1635: HandlePersistantEffects(this,
   // 1) each tick the timer runs): a persistent effect's period counter counts calls, not ticks (Prayer's pulse,
   // CPersistantEffectPrayer::AIUpdate lin 214660: word +32 counts down by one per call, reset to its period 75),
@@ -491,15 +739,14 @@ void StepEffectClock(int32_t id, uint32_t ticks) {
   // 75), so a 5 s pulse is 76 calls apart. With 75 per round the pulse came due at the end of the owner's turn start
   // and fired only if a world tick ran in its turn: the round after Prayer's cast its 6 s curse ran out on the foe
   // (spell_follow.lua, 2026-11-25). Now a 5 s aura pulses once per owner round, at its turn start.
-  if (ticks > 0) reinterpret_cast<HandleFn>(Va(sym::kRvaHandlePersist))(p, 0);
+  if (ticks > 0) PersistZeroTicks(p);
   W<int32_t>(p + sym::kOffSpriteForceEffects, 1);
 }
 
 void PulsePersistent(int32_t id) {
   const uint64_t p = g_clock ? LookupSprite(id) : 0;
   if (!p) return;
-  using HandleFn = int64_t(__fastcall*)(uint64_t, uint32_t);
-  reinterpret_cast<HandleFn>(Va(sym::kRvaHandlePersist))(p, 0);  // 0 ticks: no duration passes, counters step once
+  PersistZeroTicks(p);  // 0 ticks: no duration passes, counters step once
   W<int32_t>(p + sym::kOffSpriteForceEffects, 1);
 }
 
@@ -801,6 +1048,99 @@ bool ProjectileLingers(int32_t projectile) {
   const auto it = g_proj_orig.find(R<uint64_t>(p));
   if (it == g_proj_orig.end()) return false;
   return LingeringFn(reinterpret_cast<uint64_t>(it->second), p);
+}
+
+namespace {
+// The object of a landed Swarm Curse, 0 for anything else.
+uint64_t LandedSwarm(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p || R<uint8_t>(p + 8) != 0) return 0;
+  const auto it = g_proj_orig.find(R<uint64_t>(p));
+  if (it == g_proj_orig.end() || reinterpret_cast<uint64_t>(it->second) != sym::kImageBase + sym::kRvaSwarmAI) return 0;
+  return LingerOk() && R<int32_t>(p + sym::kOffProjArrived) != 0 ? p : 0;
+}
+// The list node of one victim (0 = not one of its victims); `all` collects every id.
+uint64_t SwarmNode(uint64_t swarm, int32_t victim, std::vector<int32_t>* all) {
+  uint64_t node = R<uint64_t>(swarm + sym::kOffSwarmVictims);
+  for (int guard = 0; PlausiblePtr(node) && guard < 256; ++guard) {
+    const int32_t id = R<int32_t>(node + 0x10);
+    if (all) all->push_back(id);
+    else if (id == victim) return node;
+    node = R<uint64_t>(node);
+  }
+  return 0;
+}
+}  // namespace
+
+int SwarmTicks(int32_t projectile) {
+  const uint64_t p = LandedSwarm(projectile);
+  return p ? std::max<int>(R<int16_t>(p + sym::kOffSwarmLeft), 0) : -1;
+}
+
+std::vector<int32_t> SwarmVictims(int32_t projectile) {
+  std::vector<int32_t> ids;
+  if (const uint64_t p = LandedSwarm(projectile)) SwarmNode(p, -1, &ids);
+  return ids;
+}
+
+void SwarmSetTicks(int32_t projectile, int ticks) {
+  if (const uint64_t p = LandedSwarm(projectile)) W<int16_t>(p + sym::kOffSwarmLeft, static_cast<int16_t>(ticks));
+}
+
+// The engine bites everybody in the list at once, so for this one update the list is the one victim: 76 -> 75 is a bite. The
+// list, the counter and the delay are put back after it. The swarm can't go away in it: it does that at 0 only.
+bool SwarmBite(int32_t projectile, int32_t victim) {
+  const uint64_t p = LandedSwarm(projectile);
+  const uint64_t node = p ? SwarmNode(p, victim, nullptr) : 0;
+  if (!node) return false;
+  const uint64_t head = R<uint64_t>(p + sym::kOffSwarmVictims), next = R<uint64_t>(node);
+  const int16_t left = R<int16_t>(p + sym::kOffSwarmLeft), delay = R<int16_t>(p + sym::kOffSwarmDelay);
+  const ObjFn update = g_proj_orig.find(R<uint64_t>(p))->second;
+  W<uint64_t>(p + sym::kOffSwarmVictims, node);
+  W<uint64_t>(node, 0);
+  W<int16_t>(p + sym::kOffSwarmLeft, 76);
+  W<int16_t>(p + sym::kOffSwarmDelay, 0);
+  if (g_proj_tick) g_proj_tick(projectile, update, reinterpret_cast<void*>(p));
+  else update(reinterpret_cast<void*>(p));
+  if (LandedSwarm(projectile) != p) return true;  // cannot happen; then nothing of it may be written
+  W<uint64_t>(node, next);
+  W<uint64_t>(p + sym::kOffSwarmVictims, head);
+  W<int16_t>(p + sym::kOffSwarmLeft, left);
+  W<int16_t>(p + sym::kOffSwarmDelay, delay);
+  return true;
+}
+
+namespace {
+uint64_t GlobeObject(int32_t projectile) {
+  const uint64_t p = LookupObject(projectile);
+  if (!p || R<uint8_t>(p + 8) != 0) return 0;
+  const auto it = g_proj_orig.find(R<uint64_t>(p));
+  if (it == g_proj_orig.end() || reinterpret_cast<uint64_t>(it->second) != sym::kImageBase + sym::kRvaGlobeAI) return 0;
+  return LingerOk() && AllOk({sym::kRvaGlobeAI}) && GameObject() ? p : 0;
+}
+}  // namespace
+
+int32_t GlobeTicks(int32_t projectile) {
+  const uint64_t p = GlobeObject(projectile);
+  if (!p) return -1;
+  return std::max(static_cast<int32_t>(R<uint32_t>(p + sym::kOffGlobeEnd) - R<uint32_t>(GameObject() + 0x7820)), 0);
+}
+
+void GlobeHold(int32_t projectile, int32_t left, bool protect) {
+  const uint64_t p = GlobeObject(projectile);
+  if (!p) return;
+  W<uint32_t>(p + sym::kOffGlobeEnd, R<uint32_t>(GameObject() + 0x7820) + static_cast<uint32_t>(std::max(left, 0)));
+  W<int16_t>(p + sym::kOffGlobePulse, protect ? 0 : 75);
+}
+
+bool GlobeProtect(int32_t projectile, int32_t left) {
+  const uint64_t p = left > 0 ? GlobeObject(projectile) : 0;
+  if (!p) return false;
+  GlobeHold(projectile, left, true);
+  const ObjFn update = g_proj_orig.find(R<uint64_t>(p))->second;
+  if (g_proj_tick) g_proj_tick(projectile, update, reinterpret_cast<void*>(p));
+  else update(reinterpret_cast<void*>(p));
+  return true;
 }
 
 int32_t GameFreezeOwner() {
@@ -1279,16 +1619,27 @@ int64_t __fastcall HookCheckSave(void* eff, void* sprite, uint8_t* death, uint8_
 }
 FeedBackFn g_feedback_all = nullptr;
 std::map<int32_t, int> g_casts;  // feedback 5 per sprite: the engine's "casts <spell>" line, sent when a cast fires
+std::vector<SpellCast> g_cast_events;  // the same, until tbc's tick takes them
 bool g_feedback_log = false;     // env PSTF_FEEDBACK_LOG: also log every FeedBack
 void __fastcall HookFeedBackAll(void* self, uint32_t type, int a, int b, uint32_t c, int d, int e, void* str) {
   if (g_dry) return;
   if (g_feedback_log) Log("combat: feedback %u (%d, %d, %u) from %X", type, a, b, c, static_cast<unsigned>(IdOf(self)));
   // FeedBack(5, 0|1, ...) comes from CGameSprite::Spell/SpellPoint/SpellPST/SpellPointPST when the spell goes off
   // (lin 4CDDC0 l.821/823, 4CF7E0 l.560/562); a cast the engine refuses (no ability for the caster level) sends none.
-  if (type == 5) ++g_casts[IdOf(self)];
+  if (type == 5) {
+    const int32_t id = IdOf(self);
+    ++g_casts[id];
+    if (g_cast_events.size() < 32) g_cast_events.push_back({id, CurrentSpell(id)});
+  }
   g_feedback_all(self, type, a, b, c, d, e, str);
 }
 }  // namespace
+
+std::vector<SpellCast> TakeSpellCasts() {
+  std::vector<SpellCast> out;
+  out.swap(g_cast_events);
+  return out;
+}
 
 int SpellCasts(int32_t id) {
   if (!g_feedback_all) return -1;
@@ -1992,11 +2343,15 @@ int MultiFireLeft(int32_t caster) {
   return n > 0 && n < 100 ? n : 0;
 }
 bool MultiFire(int32_t caster, int32_t target, int spell) {
+  // A scripted cast leaves the readied spell number undefined for the engine's multi-fire state
+  // (the all-spells suite read 0x302... there; the player's bar cast sets it in ReadySpell). The
+  // caller's spell argument names the multi-fire spell; set it before MultiFireLeft's
+  // known-spell check, else a scripted Force Missiles / Elemental Strike cannot aim its remaining
+  // missiles (F-30: one missile measured instead of seven).
+  const uint64_t cp = LookupSprite(caster);
+  if (cp && IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell);  // as ReadySpell
   const uint64_t t = MultiFireLeft(caster) > 0 ? LookupSprite(target) : 0;
   if (!t) return false;
-  const uint64_t cp = LookupSprite(caster);
-  if (!cp) return false;
-  if (IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell);  // as ReadySpell
   using Fn = char(__fastcall*)(uint64_t, uint64_t, uint32_t);
   return reinterpret_cast<Fn>(Va(sym::kRvaMultiFire))(R<uint64_t>(sym::kVaPlanescape), t, static_cast<uint32_t>(caster)) != 0;
 }

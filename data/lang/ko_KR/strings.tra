@@ -359,6 +359,7 @@
 // ---- cond
 @cond.paralyzed = ~마비~
 @cond.slowed = ~감속~
+@cond.taunted = ~도발~
 
 // ---- cls
 @cls.mage = ~마법사~

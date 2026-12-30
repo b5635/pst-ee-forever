@@ -359,6 +359,7 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 // ---- cond
 @cond.paralyzed = ~Paralisado~
 @cond.slowed = ~Lento~
+@cond.taunted = ~Provocado~
 
 // ---- cls
 @cls.mage = ~Mago~

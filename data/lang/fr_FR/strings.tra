@@ -359,6 +359,7 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 // ---- cond
 @cond.paralyzed = ~Paralysé~
 @cond.slowed = ~Ralenti~
+@cond.taunted = ~Provoqué~
 
 // ---- cls
 @cls.mage = ~Mage~

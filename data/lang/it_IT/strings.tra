@@ -359,6 +359,7 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 // ---- cond
 @cond.paralyzed = ~Paralizzato~
 @cond.slowed = ~Rallentato~
+@cond.taunted = ~Provocato~
 
 // ---- cls
 @cls.mage = ~Mago~

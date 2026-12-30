@@ -85,7 +85,11 @@ if ($state -eq 'exited') {
   $last = Select-String -Path $log -Pattern 'dev: screen ' | Select-Object -Last 1
   Write-Host "launch: the game closed by itself, exit code $($p.ExitCode); $(if ($last) { $last.Line })"
 }
-if ($Close -and -not $p.HasExited) { Stop-Process -Id $p.Id -Confirm:$false; Write-Host "launch: closed pid $($p.Id)" }
+if ($Close -and -not $p.HasExited) {
+  Stop-Process -Id $p.Id -Confirm:$false
+  if (-not $p.WaitForExit(10000)) { Write-Host "launch: pid $($p.Id) is still running after close" }
+  Write-Host "launch: closed pid $($p.Id)"
+}
 Write-Host "launch: $state"
 if ($state -eq 'done' -and $scriptOk) { exit 0 } else { exit 1 }
 } finally { Exit-Game $gameLock }

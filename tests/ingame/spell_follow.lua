@@ -52,6 +52,8 @@ end
 function pstfTestTick()
 	frames = frames + 1
 	if frames == 3 then
+		PSTF_SharedTurns(0)  -- one creature's turn at a time, or the orders go to the next of the group while the spell runs
+		PSTF_Swarm(0)
 		local s = slotOf(F.caster or 'Grace')
 		if s < 0 then return fail('no ' .. tostring(F.caster) .. ' in the party (use save 000000990)') end
 		caster = PSTF_PartyId(s)

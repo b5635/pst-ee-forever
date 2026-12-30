@@ -34,6 +34,12 @@ struct FarSpellEvents {
 bool InstallFarSpells(const FarSpellEvents& e);
 bool FarSpellsOn(int set = -1);  // the A/B switch (probe)
 
+// Every effect the engine is about to add, before its own CGameSprite::AddEffect: the turn clock uses it to know
+// when a lasting effect landed outside its owner's turn (D1). This is the same hook InstallFarSpells uses; either
+// order is allowed. The callback is not called for another player's ghost copy.
+using AddEffectAddedFn = void (*)(uint64_t sprite, uint64_t effect);
+bool InstallAddEffectNotifier(AddEffectAddedFn fn);
+
 uint32_t NewFarTag();
 bool PlayFarCast(const FarCast& c, uint32_t tag);
 bool PlayFarVisual(const FarVisual& v, uint32_t tag, uint64_t* attached);

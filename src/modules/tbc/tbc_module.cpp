@@ -365,6 +365,7 @@ struct State : Turn {
   CombatTextBook ct;
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
   StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
+  std::map<int32_t, CastSaid> ct_on;    // per creature, the last spell name its status line said
   std::map<int32_t, CastSaid> ct_cast;  // per caster, the spell its last cast line named
   std::map<int, std::string> tlk;       // strref -> text (TlkText)
   bool lie_down = true;              // [tbc] lie_down: unconscious creatures lie on the ground (SpriteUpdate)
@@ -391,6 +392,8 @@ struct State : Turn {
   bool follow = false;               // the camera keeps the active creature centred while it moves
   PulseBudget pulses;                // lingering spells: one round of pulse ticks per caster round
   ProjectilePace proj_pace;          // which projectiles move (theirs in their caster's turn; born free fly on)
+  GlobeRounds globes;  // Globes of Invulnerability standing in this fight
+  std::map<int32_t, SwarmHits> curse_swarms;  // landed Swarm Curses (projectile id): the bites each victim still gets
   int sight_radius = 448;            // [tbc] sight_radius: px of fog lifted around each foe in the fight
   bool select_voice = true;          // [tbc] select_voice: a party member's turn plays its selection line
   bool calm_voice = true;            // those lines are no clicks: they never add up to the annoyed ones (PSTF_TurnVoice)
@@ -545,6 +548,9 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
   for (const auto& o : engine::AllObjects()) {
     if (o.source != id || o.area != area || o.type != 0) continue;  // CProjectile* (type 0, caster +0x68)
     if (g.ice_knife && engine::KnifeOnGround(o.id)) continue;  // it lies there for the round: nobody waits for it
+    if (g.proj_pace.IsAura(o.id)) continue;  // Shroud of Shadows: it stays on its caster, no turn waits for it
+    if (engine::GlobeTicks(o.id) >= 0) continue;  // it stands there for its rounds (GlobesTurn)
+    if (engine::SwarmTicks(o.id) >= 0) continue;  // D2: it bites at its victims' turn starts, its caster needn't wait
     if (!engine::ProjectileLingers(o.id)) ++n.flying;
     else if (!g.pulses.Spent(o.id)) ++n.lingering;
   }
@@ -552,8 +558,11 @@ Pending CasterProjectiles(int32_t id, uint64_t area) {
 }
 std::vector<int32_t> LingeringOf(int32_t id) {
   std::vector<int32_t> v;
-  for (const auto& o : engine::AllObjects())
-    if (o.source == id && o.type == 0 && engine::ProjectileLingers(o.id)) v.push_back(o.id);
+  for (const auto& o : engine::AllObjects()) {
+    if (o.source != id || o.type != 0 || !engine::ProjectileLingers(o.id)) continue;
+    if (engine::SwarmTicks(o.id) >= 0 || engine::GlobeTicks(o.id) >= 0) continue;  // BiteSwarms, GlobesTurn
+    v.push_back(o.id);
+  }
   return v;
 }
 
@@ -566,6 +575,11 @@ bool IsActing(int32_t id) {
   if (id == -1) return false;
   if (id == g.current) return true;
   return std::any_of(g.mates.begin(), g.mates.end(), [&](const Turn& t) { return t.current == id; });
+}
+
+// Plan D1: an effect that lands on a combatant while it is not its turn covers one more of its own turns.
+bool EffectGraceTarget(int32_t id) {
+  return g.running && g.round_effects && Contains(g.in, id) && !IsActing(id);
 }
 // While it lives, `g` holds this swarm member's turn. No effect for the current creature and for anyone not acting.
 // A fight that ends inside (the protagonist's death, a hook) drops the turns: nothing is swapped back then.
@@ -634,12 +648,106 @@ void MopFinish(const char* why);
 void HoldStance(int32_t id);
 void ManeuverFightEnd();
 
+std::string Who(int32_t id);
+std::string Name(int32_t id);
+void CLog(const char* kind, const std::string& text);
+
+// A landed Swarm Curse in this fight (D2/D3): its bites, counted per victim as it is first seen. nullptr = real time's: another
+// PC's, or neither its caster nor anyone it landed on is in the fight.
+SwarmHits* FightSwarm(int32_t caster, int32_t proj) {
+  const int ticks = g.running && g.dir && net::Mine(caster) ? engine::SwarmTicks(proj) : -1;
+  if (ticks < 0) return nullptr;
+  const auto it = g.curse_swarms.find(proj);
+  if (it != g.curse_swarms.end()) return &it->second;
+  const std::vector<int32_t> victims = engine::SwarmVictims(proj);
+  if (!Contains(g.in, caster) &&
+      std::none_of(victims.begin(), victims.end(), [](int32_t id) { return Contains(g.in, id); }))
+    return nullptr;
+  SwarmHits& s = g.curse_swarms[proj];
+  s.Land(victims, ticks, g.dir->Round());
+  std::string who;
+  for (int32_t id : victims) who += (who.empty() ? "" : ", ") + Name(id);
+  Log("tbc: %s's Swarm Curse %X landed on %d (%s), %d ticks: bites at their turn starts", Who(caster).c_str(),
+      static_cast<unsigned>(proj), static_cast<int>(victims.size()), who.c_str(), ticks);
+  CLog("SPELL", Name(caster) + ": Swarm Curse on " + (who.empty() ? "nobody" : who) + ", " +
+                    std::to_string((ticks + 74) / 75) + " bites each");
+  return &s;
+}
+
+bool SwarmCanBite(int32_t id) {
+  engine::SpriteInfo s;
+  return engine::GetSprite(id, &s) && s.alive;
+}
+
 // Projectiles move in their caster's turn; a landed cloud or swarm also stops once it has used this
 // round's pulse ticks; one already flying when the fight began flies on (round_rules.h ProjectilePace).
 // Casters outside the fight are not paced.
 bool ProjectileRuns(int32_t caster, int32_t proj, bool lingers) {
+  if (SwarmHits* s = lingers ? FightSwarm(caster, proj) : nullptr) {
+    engine::SwarmSetTicks(proj, s->Ticks(&SwarmCanBite));  // this update only animates (or, at 0, flies off)
+    return true;
+  }
   if (!g.running || !Contains(g.in, caster) || !net::Mine(caster)) return true;
+  if (const int32_t ticks = lingers ? engine::GlobeTicks(proj) : -1; ticks >= 0) {
+    const bool fresh = g.globes.Fresh(proj, ticks);
+    if (fresh) {
+      Log("tbc: %s's Globe of Invulnerability %X stands: %d ticks, renewed at its caster's turn starts", Who(caster).c_str(),
+          static_cast<unsigned>(proj), ticks);
+      CLog("SPELL", Name(caster) + ": Globe of Invulnerability, " + std::to_string((ticks + 71) / 75) + " turns");
+    }
+    engine::GlobeHold(proj, g.globes.Left(proj), fresh);
+    return true;
+  }
+  if (!g.proj_pace.Known(proj)) {
+    std::string spell = engine::CurrentSpell(caster);
+    if (spell.empty() && caster == g.current) spell = g.turn_cast_res;
+    if (StaysOnCaster(spell)) {
+      g.proj_pace.Aura(proj, caster);
+      Log("tbc: %s's %s: projectile %X stays on its caster: a round of ticks per caster round, holds no turn (AIUpdate %llX)",
+          Who(caster).c_str(), spell.c_str(), static_cast<unsigned>(proj),
+          static_cast<unsigned long long>(engine::ProjectileUpdateFn(proj)));
+      CLog("SPELL", Name(caster) + ": " + spell + " stays on its caster (projectile " + std::to_string(proj) + ")");
+    }
+  }
   return g.proj_pace.Runs(caster, proj, IsActing(caster) ? caster : g.current, lingers, &g.pulses);
+}
+
+// `next`'s turn begins: a round off each globe it cast; one that still stands protects whoever is inside again, at once.
+void GlobesTurn(int32_t next) {
+  for (const auto& o : engine::AllObjects()) {
+    if (o.type != 0 || o.source != next || engine::GlobeTicks(o.id) < 0 || !g.globes.left.count(o.id)) continue;
+    const int32_t left = g.globes.CasterTurn(o.id);
+    if (left > 0) engine::GlobeProtect(o.id, left);
+    else engine::GlobeHold(o.id, 0, false);
+    Log("tbc: %s: Globe of Invulnerability %X %s, %d ticks left", Who(next).c_str(), static_cast<unsigned>(o.id),
+        left > 0 ? "renews its protection" : "goes", left);
+    CLog("SPELL", Name(next) + (left > 0 ? ": the globe renews its protection" : ": the globe goes"));
+  }
+}
+
+// D2: `next`'s turn begins: the Swarm Curses on it bite it once. The bite runs at once, so the turn's own checks see it. The
+// first turn of a round also bites whoever has no turns. A guest's swarm bites from the guest's PC, whoever plays the victim.
+void BiteSwarms(int32_t next) {
+  for (const auto& o : engine::AllObjects()) {
+    if (o.type != 0) continue;
+    SwarmHits* s = FightSwarm(o.source, o.id);
+    if (!s) continue;
+    std::vector<int32_t> bite{next};
+    if (s->round != g.dir->Round()) {
+      s->round = g.dir->Round();
+      for (const auto& [id, n] : s->left)
+        if (n > 0 && !Contains(g.in, id)) bite.push_back(id);
+    }
+    for (int32_t id : bite) {
+      if (!SwarmCanBite(id) || !s->Take(id)) continue;
+      const int to_come = s->left[id];
+      const bool done = engine::SwarmBite(o.id, id);
+      Log("tbc: %s: Swarm Curse %X %s, %d to come", Who(id).c_str(), static_cast<unsigned>(o.id),
+          done ? "bites" : "no longer has it in its list", to_come);
+      CLog("SPELL", Name(id) + ": Swarm Curse bites, " + std::to_string(to_come) + " to come");
+      if (!g.running) return;  // the bite ended the fight: `s` is gone
+    }
+  }
 }
 
 bool Rising(int32_t id) {
@@ -897,6 +1005,7 @@ void EndFight(const char* why) {
   engine::ForgetOnsets();
   g.pulses.Clear();
   g.proj_pace.Clear();
+  g.curse_swarms.clear(), g.globes.Clear();
   g.in.clear();
   g.hp_seen.clear();
   g.persist_seen.clear();
@@ -1183,6 +1292,7 @@ void OpenFight(const std::vector<int32_t>& ids, uint32_t now) {
   for (int32_t id : engine::PartyIds())
     if (engine::IsSelected(id)) g.pre_select.push_back(id);
   g.in = ids;
+  engine::SeedEffectGrace(g.in);  // D1: the buffs already on at fight start are not new landings
   for (int32_t id : ids)
     if (net::Mine(id)) engine::DropPath(id);  // nobody keeps walking into someone else's turn
   g.running = g.dir->Running();
@@ -1418,6 +1528,7 @@ void Scan(uint32_t now) {
     RegisterNames({s.id});
     g.dir->Join(ToRecruit(s));
     g.in.push_back(s.id);
+    engine::SeedEffectGrace({s.id}, true);  // D1: only the spell that drew it in is a new landing
     if (net::Mine(s.id)) engine::DropPath(s.id);
     Log("tbc: %s joins (round %u)%s", Who(s.id).c_str(), g.dir->Round(),
         IsHostileEa(s.ea) || IsFriendlyEa(s.ea) || s.party ? ""
@@ -1604,7 +1715,11 @@ void BeginTurn(int32_t next) {
   g.turn_w0 = g.last_time;
   g.turn_ms = plat::Ticks32();
   g.follow = false;
-  if (!net::Mine(next)) return BeginRemoteTurn(next);
+  if (!net::Mine(next)) {
+    BeginRemoteTurn(next);
+    if (g.round_effects) BiteSwarms(next);
+    return;
+  }
   // Left over from before the fight or from a turn with ai_missiles off: the next cast would add its own to them. Only a
   // click of the player's reads the count, so clearing it changes nothing with the option off.
   if (PartySlot(next) < 0 || g.auto_party) engine::MissilesClear(next);
@@ -1613,6 +1728,10 @@ void BeginTurn(int32_t next) {
     for (int32_t p : LingeringOf(next)) {
       g.pulses.NewRound(p);
       CLog("SPELL", Name(next) + ": lingering spell " + std::to_string(p) + " gets this round's pulse");
+    }
+    for (int32_t p : g.proj_pace.AurasOf(next)) {
+      g.pulses.NewRound(p);
+      CLog("SPELL", Name(next) + ": " + std::to_string(p) + " on its caster gets this round's ticks");
     }
   }
   if (g.script_timers && g.timer_owed[next] > 0) {
@@ -1710,6 +1829,7 @@ void BeginTurn(int32_t next) {
   if (g.dir->Acting().size() < 2) Say(b);  // a swarm: SyncTurns says it once for all
   if (g.confused) SayConfused(next);
   g.lose_check.Start();  // after the engine has applied this step (round_rules.h LoseTurnCheck)
+  if (g.round_effects) GlobesTurn(next), BiteSwarms(next);
 }
 
 // Its attack of opportunity's mover is gone (killed by it, say) while the rest of its swarm goes on: the reactor is held
@@ -2120,6 +2240,10 @@ const CtLine* CtAdd(int32_t id, CtKind kind, CtSeg seg) {
   g.ct_area[id] = o.area;
   ++g.ct_added;
   const int head = hgt > 0 ? hgt : 90;
+  // every name over a creature, for tools/status_audit.py (a save's empty slot and the numbers have lines of their own)
+  if (!CombatTextBook::IsNumber(kind) && !seg.text.empty())
+    Log("tbc: name over %X %s: \"%s\"", static_cast<unsigned>(id), kind == CtKind::StatusOff ? "ends" : "shown",
+        seg.text[0] == '@' ? TlkText(std::atoi(seg.text.c_str() + 1)).c_str() : seg.text.c_str());
   // numbers start at the middle of the body and glide out (combat_text.h kCtFan); text sits over the head
   const int y = CombatTextBook::IsNumber(kind) ? wy - head / 2 : wy - head - kCtAboveHeadPx;
   return &g.ct.Add(id, wx, y, kind, std::move(seg), now);
@@ -3958,8 +4082,11 @@ bool OnFloater(const engine::FloaterInfo& f) {
     } else {
     bool cast = false;
     const std::string t = CleanFloaterText(f.text, &cast);
-    if (!t.empty()) SendText(id, CtKind::Text, {t, kCtWhite});
-    if (!t.empty() && CtAdd(id, CtKind::Text, {t, kCtWhite}) && cast) g.ct_cast[id] = {t, plat::Ticks32()};
+    const auto on = g.ct_on.find(id);
+    const bool said = cast && on != g.ct_on.end() && on->second.Covers(t, plat::Ticks32(), kCtStatusSaidMs);
+    if (said) Log("tbc: %s: cast line \"%s\" left out, its status line just said it", Who(id).c_str(), t.c_str());
+    if (!t.empty() && !said) SendText(id, CtKind::Text, {t, kCtWhite});
+    if (!t.empty() && (said || CtAdd(id, CtKind::Text, {t, kCtWhite})) && cast) g.ct_cast[id] = {t, plat::Ticks32()};
   }
   ++g.ct_swallowed;
   return true;
@@ -4011,6 +4138,7 @@ void WatchStatuses() {
       const bool said = e.on && !cond && cast != g.ct_cast.end() && e.label[0] == '@' &&
                         cast->second.Covers(TlkText(std::atoi(e.label.c_str() + 1)), plat::Ticks32());
       if (!said) CtAdd(id, e.on ? CtKind::StatusOn : CtKind::StatusOff, {e.label, kCtWhite});
+      if (e.on && !cond && !said && e.label[0] == '@') g.ct_on[id] = {TlkText(std::atoi(e.label.c_str() + 1)), plat::Ticks32()};
       Log("tbc: %s: %s %s %s%s", Who(id).c_str(), cond ? "condition" : "status", e.key.c_str() + (cond ? 1 : 0), e.on ? "on" : "off",
           said ? " (its own cast's line said the name: no second one)" : "");
     }
@@ -4196,13 +4324,31 @@ std::vector<StatusEffect> StatusSources(int32_t id) {
   return fx;
 }
 
+// Casts since the last call, in and out of a fight: whose effects come without a name. Asked before every look, else an effect
+// that is there at once goes to the spell before (Antimagic Shell's object to Black-Barbed Shield).
+void NoteSpellCasts(uint32_t now) {
+  for (const engine::SpellCast& c : engine::TakeSpellCasts())
+    if (const SpellFacts* f = g.res && !c.res.empty() ? g.res->Spell(c.res) : nullptr) g.orphans.NoteCast(c.res, f->flags, now, true);
+}
+
+// An effect without a spell has no icon and no name: say why, once per creature and reason.
+void LogUnnamed(int32_t id) {
+  static std::map<int32_t, std::string> last;
+  const std::string& why = g.orphans.unnamed;
+  if (why.empty() || last[id] == why) return;
+  last[id] = why;
+  Log("tbc: %s: effects without a spell: %s(last cast %s)", Who(id).c_str(), why.c_str(), g.orphans.cast.res.c_str());
+}
+
 // Parentless spell effects get the spell seen on its way to the creature (status.h AttributeOrphans).
 void TrackOrphans(int32_t id) {
   std::vector<StatusEffect> fx = StatusSources(id);
   uint32_t now = 0;
   bool running = false;
   engine::WorldTime(&now, &running);
+  NoteSpellCasts(now);
   AttributeOrphans(id, &fx, now, &g.orphans);
+  LogUnnamed(id);
 }
 
 // Status icons (buffs/debuffs) of a creature: one per spell or item with timed effects on it.
@@ -4213,7 +4359,9 @@ std::vector<StatusIconView> StatusIconsOf(int32_t id, int box, size_t max_icons)
   uint32_t now = 0;
   bool running = false;
   engine::WorldTime(&now, &running);
-  AttributeOrphans(id, &fx, now, &g.orphans);
+  NoteSpellCasts(now);
+  AttributeOrphans(id, &fx, now, &g.orphans, !g.running);
+  LogUnnamed(id);
   // rounds of effect time: the round clock steps g.effect_round_ticks (75) per turn start, not ROUND_LENGTH (51)
   const int round = static_cast<int>(g.effect_round_ticks);
   for (const StatusIcon& s : CollectStatus(id, fx, now, round, &g.status_spans, max_icons * 2)) {
@@ -4283,7 +4431,7 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
     StatusIcon s;
     s.parent = std::string("#") + c.def->name;
     s.debuff = true;
-    s.rounds = (c.left + round - 1) / round;
+    s.rounds = RoundsShown(c.left, round);
     if (c.left > 0) {  // the frame drains over its length, as CollectStatus
       auto& span = g.status_spans.spans[{id, s.parent}];
       if (span.last_left < 0 || c.left > span.last_left + 1) span.length = c.left;
@@ -4922,6 +5070,12 @@ void TestTick() {
   }
 }
 
+// The duration audit's vanilla mode (-AllOff) drives a Lua test driver with combat off, where the combat
+// OnTick that usually calls TestTick is not installed: give PSTF_TEST_TICK its own tick handler so the
+// driver still gets a callback on every iteration that advances the world (TestTick checks that). Only the
+// env var turns it on, which no player game sets, so an all-off game still behaves exactly like vanilla.
+void TestTickCombatOff(uint64_t) { TestTick(); }
+
 // Per world tick for a creature that acts: its lost turn, its projectiles, the spell it is casting.
 void WatchCast(uint32_t dt, uint32_t now) {
   CheckLostTurn(dt);
@@ -5052,6 +5206,12 @@ void OnTick(uint64_t frame) {
   bool running = false;
   if (!engine::WorldTime(&now, &running)) return;
   const bool guest = net::Role() == NetRole::Guest;
+  if (g.have_time && ClockSaysLoaded(g.last_time, now, guest)) {
+    // what the creatures of the game before had on them (the ids are the same ones after a load)
+    Log("tbc: world clock %u -> %u: a game was loaded, spells seen on creatures forgotten", g.last_time, now);
+    g.orphans = {}, g.status_spans = {};
+  }
+  NoteSpellCasts(now);
   if (g.running && g.have_time && ClockSaysLoaded(g.last_time, now, guest)) {
     // A game was loaded (S177): the world clock never goes back that far otherwise. Loading the same area can give its
     // CGameArea the same address, so Scan's area check alone kept the old fight (and its held creatures) running.
@@ -5087,10 +5247,13 @@ void OnTick(uint64_t frame) {
       const int n = engine::PersistentCount(id);
       const auto it = g.persist_seen.find(id);
       uint32_t& pulsed = g.persist_pulsed[id];
-      if (it != g.persist_seen.end() && n > it->second && pulsed != g.turn_w0 + 1) {
+      const bool fresh = it != g.persist_seen.end() && n > it->second;
+      if (FirstPulseNow(fresh, IsActing(id)) && pulsed != g.turn_w0 + 1) {
         pulsed = g.turn_w0 + 1;
         engine::PulsePersistent(id);
         Log("tbc: %s: new persistent effect (%d -> %d): first pulse now", Who(id).c_str(), it->second, n);
+      } else if (fresh && !IsActing(id)) {
+        Log("tbc: %s: new persistent effect (%d -> %d): waits for its owner's turn", Who(id).c_str(), it->second, n);
       }
       g.persist_seen[id] = engine::PersistentCount(id);
     }
@@ -6036,16 +6199,13 @@ int __cdecl LuaEffects(engine::LuaState* L) {
   engine::LuaPushString(L, s.c_str());
   return 1;
 }
-// PSTF_HasEffect(id, opcode) -> ticks left of the first such effect (-1: none, 0: not timed).
+// PSTF_HasEffect(id, opcode) -> ticks left of the such effect with the most time left (-1: none, 0: not timed).
 int __cdecl LuaHasEffect(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   const int op = static_cast<int>(engine::LuaNumberArg(L, 2, -1));
   int left = -1;
   for (const auto& e : engine::TimedEffects(id))
-    if (e.opcode == op) {
-      left = e.left;
-      break;
-    }
+    if (e.opcode == op && e.left > left) left = e.left;
   if (engine::LuaNumberArg(L, 3, 0) == 0) Log("lua: PSTF_HasEffect(%X, %d) -> %d", static_cast<unsigned>(id), op, left);
   engine::LuaPushNumber(L, left);
   return 1;
@@ -7151,7 +7311,8 @@ int __cdecl LuaUnapply(engine::LuaState* L) {
   engine::LuaPushNumber(L, a);
   return 2;
 }
-// PSTF_Attached(id) -> number of PST attached spell objects; logs ticks to each one's end.
+// PSTF_Attached(id[, quiet]) -> number of PST attached spell objects, ticks to the first one's end, "kind:ticks;.." of all
+// (kind 255 = a plain picture, 0 ticks = no end of its own); logs ticks to each one's end.
 int __cdecl LuaAttached(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   std::vector<int32_t> left;
@@ -7161,7 +7322,8 @@ int __cdecl LuaAttached(engine::LuaState* L) {
   if (engine::LuaNumberArg(L, 2, 0) == 0) Log("lua: PSTF_Attached(%X) -> %d:%s", static_cast<unsigned>(id), n, t.c_str());
   engine::LuaPushNumber(L, n);
   engine::LuaPushNumber(L, left.empty() ? 0 : left[0]);
-  return 2;
+  engine::LuaPushString(L, engine::AttachedText(id).c_str());
+  return 3;
 }
 // PSTF_Pose(id) -> phase (0 standing, 1 falling, 2 down, 3 rising), frames back from the last die frame.
 int __cdecl LuaPose(engine::LuaState* L) {
@@ -7431,8 +7593,10 @@ int __cdecl LuaIconSize(engine::LuaState* L) {
   return 2;
 }
 
-// PSTF_Status(id) -> number of status icons; logs "BAM name rounds buff|debuff frame-rects;..." and the raw
-// timed parent effects (type res flags left).
+// PSTF_Status(id) -> number of status icons, the icon string, and the raw timed parent effects
+// ("type:parent:flags:left ... attached:left ..."; type 1 spell, 2 item). The raw list is what tells a driver which
+// effects are its own spell's (parent resref); added 2026-12 for the duration audit driver (runbook section 2).
+// Logs "BAM name rounds buff|debuff frame-rects;..." and the raw list.
 int __cdecl LuaStatus(engine::LuaState* L) {
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 1, -1));
   std::string raw;
@@ -7448,7 +7612,8 @@ int __cdecl LuaStatus(engine::LuaState* L) {
     Log("lua: PSTF_Status(%X) -> %zu: %s | effects %s", static_cast<unsigned>(id), icons.size(), out.c_str(), raw.c_str());
   engine::LuaPushNumber(L, static_cast<double>(icons.size()));
   engine::LuaPushString(L, out.c_str());  // "RES BAM strref rN buff|debuff frameK;" per icon
-  return 2;
+  engine::LuaPushString(L, raw.c_str());  // "type:parent:flags:left ... attached:left ..." (additive 3rd value)
+  return 3;
 }
 
 // PSTF_Conditions(id) -> "Paralyzed BAM strref rN;..." as the hover card shows them (conditions first, then the spells and
@@ -7639,6 +7804,24 @@ bool RemoteParalyzed(int32_t id) {
 bool InstallTbc(const IniMap& ini) {
   if (!IniBool(ini, "tbc.enabled", false)) {
     Log("tbc: turn-based combat disabled in ini");
+    // PSTF_TEST_TICK is test infrastructure, not a combat feature: the duration audit's vanilla mode
+    // (-AllOff) still drives a Lua test driver, so keep the per-tick callback alive with combat off.
+    if (const std::string v = plat::EnvVar("PSTF_TEST_TICK"); !v.empty() && v[0] == '1') {
+      g.test_tick = true;
+      if (!AddTickHandler(&TestTickCombatOff, "tbc test tick (combat off)"))
+        Log("tbc: combat off and no tick handler: a PSTF_TEST_TICK driver gets no tick");
+      // What such a driver needs to stage a cast and read the outcome. All of it goes through src/engine (checked against
+      // the manifest) and needs none of the hooks or state set up below; PSTF_Status has no icons here (no GameRes).
+      dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
+      dev::AddLuaFunction("PSTF_SpritePos", &LuaSpritePos);
+      dev::AddLuaFunction("PSTF_WorldTicks", &LuaWorldTicks);
+      dev::AddLuaFunction("PSTF_Status", &LuaStatus);
+      dev::AddLuaFunction("PSTF_Stat", &LuaStat);
+      dev::AddLuaFunction("PSTF_Effects", &LuaEffects);
+      dev::AddLuaFunction("PSTF_EvalAs", &LuaEvalAs);
+      dev::AddLuaFunction("PSTF_MakeEnemy", &LuaMakeEnemy);
+      dev::AddLuaFunction("PSTF_SetHp", &LuaSetHp);
+    }
     return false;
   }
   g.radii.start = IniInt(ini, "tbc.start_radius", g.radii.start);
@@ -7785,6 +7968,7 @@ bool InstallTbc(const IniMap& ini) {
   CameraPart(g.camera);
   if (g.round_effects && !engine::InstallEffectClock(&FrozenCombatant)) g.round_effects = false;
   if (g.round_effects) engine::SetOnsetRule(&OnsetKind), engine::SetOnsetSync(&OnsetSync);
+  engine::SetEffectGraceFn(&EffectGraceTarget);
   // A spell's projectile (a flying knife, a cloud) moves only in its caster's turn.
   if (g.round_effects) engine::SetProjectileGate(&ProjectileRuns);
   g.knife_hook = engine::InstallMissedKnives(&KnifeTick, &KnifeGone);

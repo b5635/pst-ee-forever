@@ -487,6 +487,12 @@ inline constexpr uint8_t kQueueListBytes[] = {0x48, 0x8D, 0x81, 0x30, 0x03, 0x00
 constexpr uint32_t kVtSetCurrAction = 0x120;  // CGameSprite's vtable: SetCurrAction (win 140404BC0)
 constexpr uint32_t kOffSpriteActive = 0x3904;  // four dwords: the flags AIUpdate reads (probe only)
 constexpr uint32_t kOffSpritePersist = 0x4770;  // a list of persistent effects (count probe)
+// One of them (node +0x10): +0xC set = HandlePersistantEffects takes it out unrun (win 140413BF0, lin 4A46D0), +0x14 who put it
+// there, +0x28 its ticks left, copied from its effect each time that is applied (CGameEffectPoison::ApplyEffect).
+// The regenerated list (sprite +0x18D8: poison, disease) hands its own running count of calls (+0x38) to every one of its
+// effects before each update, and they pulse at each 15th (win 14024EB60, 1401BC320; lin 2B94F0).
+constexpr uint32_t kOffPersistRegenCount = 0x18D8 + 0x38;
+constexpr uint32_t kOffPersistGone = 0xC, kOffPersistSource = 0x14, kOffPersistLeft = 0x28;
 constexpr uint32_t kOffSpriteCastBusy = 0x46AC;  // SpellPST: a cast is in progress (lin 4CDDC0)
 constexpr uint32_t kOffSpriteAura = 0x46A8;  // the casting aura counter, word (lin 4CDDC0)
 constexpr uint32_t kOffSpriteCastRun = 0x46B0;  // a cast is running (lin 4CDDC0)
@@ -1390,6 +1396,8 @@ constexpr uint32_t kRvaPersistGate = 0x425C36, kRvaHandlePersist = 0x413BF0, kRv
 constexpr uint32_t kRvaEffListTimed = 0x4237D4, kRvaEffListEquip = 0x4237E4, kRvaForceEffects = 0x3B43D1;
 constexpr uint32_t kRvaEffTypeStore = 0x209436;
 constexpr uint32_t kOffSpriteRegenStamp = 0x4B6C, kOffSpriteEffTimed = 0x4718, kOffSpriteEffEquip = 0x46C8;
+constexpr uint32_t kOffEffDurationTemp = 0x11C;  // CGameEffect::m_durationTemp; CGameEffect ctor lin 1FB570 line 89
+                                                  // sets this+0x11C = this+0x28 (the input N), EEex m_durationTemp
 constexpr uint32_t kOffSpriteForceEffects = 0x48BC, kOffEffType = 0x24, kOffEffTick = 0x28;
 constexpr uint32_t kOffEffOpcode = 0x10, kOffEffSpriteSel = 0x4BBC;
 // CGameEffect param1/param2: the effect record follows the EFF v2 layout from +8 (opcode +0x10 = v2 0x08,
@@ -1533,6 +1541,10 @@ inline constexpr uint8_t kAttachedKindBytes[] = {0x0F, 0xB6, 0x81, 0x2C, 0x04, 0
 inline constexpr uint8_t kAttachedPulseBytes[] = {0x0F, 0xB7, 0x81, 0x34, 0x04, 0x00, 0x00};
 constexpr uint32_t kRvaAttachedKind = 0x263F72, kRvaAttachedPulse = 0x2640D0;
 constexpr uint32_t kOffAttachedKind = 0x42C, kOffAttachedPulse = 0x434;
+// Kinds 5 (Shroud of Shadows) and 6 (SPWI504) have no end stamp: op 375 gives them their effect's ticks as a count (+0x40C in
+// both games), one off per update (140264275 `mov eax, [rsi+40Ch]`); at 1 the closing picture plays and they go.
+inline constexpr uint8_t kAttachedCountdownBytes[] = {0x8B, 0x86, 0x0C, 0x04, 0x00, 0x00};
+constexpr uint32_t kRvaAttachedCountdown = 0x264275, kOffAttachedCountdown = 0x40C;
 // The kind op 369 gives its object (CGameEffectLuminocityAnimationEffect::ApplyEffect, lin 1E1AA0): a picture, nothing else.
 constexpr uint8_t kAttachedPicture = 0xFF;
 // Bumping: CGameSprite::CheckBumpable (lin 505B10, win 1403BC870) answers whether a creature may be pushed
@@ -1840,6 +1852,10 @@ inline constexpr uint8_t kSwarmArrivedBytes[] = {0x83, 0xB9, 0xE8, 0x03, 0x00, 0
 // It never "arrives": a lingering object from its first tick, paced like a cloud (one round of ticks per caster round).
 inline constexpr uint8_t kGlobeAIBytes[] = {0x40, 0x55, 0x53, 0x57, 0x41, 0x55, 0x48, 0x8D, 0x6C, 0x24, 0xC1, 0x48};
 constexpr uint32_t kRvaGlobeAI = 0x273030;
+// Its time: 75 world ticks per caster level, set once in the constructor as the world time it goes at (win +0x3FC, 1402733A1
+// `mov eax, [rdi+3FCh]`, `cmp [rcx+7820h], eax`; lin dword 253). An int16 (+0x420 in both, AIUpdate's first line) counts down
+// from ROUND_LENGTH; at 0 everyone within 120 gets the spell's 3 s protection again.
+constexpr uint32_t kOffGlobeEnd = 0x3FC, kOffGlobePulse = 0x420;
 // Ice Knife's miss: CPsSpellIceKnife::OnArrival (lin 2FBD70 / win 14028FD50) sets the target (+0x6C) to -1 (14028FEBF)
 // and the melt time +0x3FC = world time (CInfGame +0x7820) + 45 ticks per caster level (14028FEF2; the constructor
 // leaves it 0). AIUpdate (lin 30C3C0 / win 140273DE0, vtable 140633DA0) then lets the knife fall (z +0x14 to 0) and looks
@@ -1860,6 +1876,11 @@ inline constexpr uint8_t kFreezeOwnerBytes[] = {0x41, 0x39, 0x82, 0x74, 0x06, 0x
 constexpr uint32_t kRvaFreezeOwnerCmp = 0x268F1C, kOffPstFreezeOwner = 0x674;
 constexpr uint32_t kRvaAreaAI = 0x262180, kRvaSwarmAI = 0x2783F0, kRvaAreaArrived = 0x262222,
                    kRvaSwarmArrived = 0x278422, kOffProjArrived = 0x3E8;
+// Swarm Curse once landed (CPsSpellSwarmCurse::AIUpdate, win 1402783F0 / lin 2F8E30): its int16 duration counter goes down one
+// per update and every victim in its list is bitten whenever the new value is a multiple of 75 (win +998, lin word 493); at 0
+// the insects fly off and it removes itself. Before that an int16 delay counts down (win +1006, lin word 497). The victims =
+// a CPtrList of object ids taken once, as it lands: head node at +1192 (lin +1184), node: next +0, id +0x10.
+constexpr uint32_t kOffSwarmLeft = 0x3E6, kOffSwarmDelay = 0x3EE, kOffSwarmVictims = 0x4A8;
 
 // Camera: CInfGame::CenterOnGroupLeader (lin 36D7F0, win 1402D31C0) ends with
 // jmp CInfinity::SetViewPosition(inf = area+0x5D8, x - w/2, y - h/2, 1) (lin 3AE2B0, win 140309630).
@@ -2375,6 +2396,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("CGameSprite::UpdateSpriteEffect.list", kRvaAttachedList, kAttachedListBytes, "lin 50F9C0 / win 1403F9800"),
     PSTF_SYM("CProjectilePSTSpriteAttachedObject::AIUpdate.kind", kRvaAttachedKind, kAttachedKindBytes, "lin 2E7070 / win 140263F72"),
     PSTF_SYM("CProjectilePSTSpriteAttachedObject::AIUpdate.pulse", kRvaAttachedPulse, kAttachedPulseBytes, "win 1402640D0"),
+    PSTF_SYM("CProjectilePSTSpriteAttachedObject::AIUpdate.countdown", kRvaAttachedCountdown, kAttachedCountdownBytes,
+             "lin 2E7070 / win 140264275"),
     PSTF_SYM("CProjectilePSTSpriteAttachedObject::AIUpdate.end", kRvaAttachedEnd, kAttachedEndBytes,
              "lin 2E7070 L498 / win 140264A0D"),
     PSTF_SYM("CGameSprite::AIUpdate.CheckBumpable", kRvaBumpCall1, kBumpCall1Bytes, "lin 53A510 / win 1403B539B"),

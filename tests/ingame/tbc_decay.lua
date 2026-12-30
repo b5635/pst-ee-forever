@@ -61,7 +61,8 @@ local function read(t)
 	local i = #t.seen
 	if not prev then return nil end
 	if prev.r > 0 then
-		local want = prev.r - 1
+		-- landed outside its owner's turn: its first turn start takes nothing off (plan D1)
+		local want = prev.r - ((t.late and i == 2) and 0 or 1)
 		if r ~= want then return string.format('%s: icon %d -> %d at owner turn start %d (want %d)', t.name, prev.r, r, i, want) end
 	end
 	if r > 0 and not o then return t.name .. ': icon shows ' .. r .. ' rounds but the effect is off' end
@@ -106,6 +107,10 @@ function pstfTestTick()
 		-- in the Nameless One's sight, whoever has the first turn: NearestEnemyOf finds nobody else
 		local x, y = PSTF_SpritePos(tno, 1)
 		PSTF_EvalAs(foe, string.format('JumpToPoint([%d.%d])', x + 110, y + 15), 0)
+		-- the other thugs join the fight too, and one of them was the nearest now and then: out of the way
+		for _, w in ipairs({0x220022, 0x230023, 0x1F001F}) do
+			PSTF_EvalAs(w, string.format('JumpToPoint([%d.%d])', x + 700, y + 15), 1)
+		end
 	end
 	if frames == 30 then
 		if stat(grace, 34) ~= 5 then return fail('Grace level ' .. stat(grace, 34) .. ', want 5') end
@@ -143,6 +148,7 @@ function pstfTestTick()
 					note(string.format('%s: %X untouched (stat %d)', t.name, t.spare, t.stat))
 				end
 				t.seen[1] = {r = r, on = o}
+				t.late = t.owner ~= pending.caster
 			end
 			pending = nil
 		end

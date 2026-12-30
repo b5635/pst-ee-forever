@@ -50,6 +50,10 @@ kOffSpriteQueueCount	0x348	CGameSprite: CGameAIBase::m_queuedActions.CPtrList::m
 kOffSpriteCurAction	0x3f0	CGameSprite: CGameAIBase::m_curAction.m_actionID
 kOffSpriteActive	0x3904	CGameSprite: m_active
 kOffSpritePersist	0x4770	CGameSprite: m_persistantEffects.CTypedPtrList<CPtrList,CPersistantEffect *>::CPtrList::m_pNodeHead
+kOffPersistRegenCount	0x18d8	-
+kOffPersistGone	0xc	-
+kOffPersistSource	0x14	-
+kOffPersistLeft	0x28	-
 kOffSpriteCastBusy	0x46ac	CGameSprite: m_bStartedCasting
 kOffSpriteAura	0x46a8	CGameSprite: m_castCounter
 kOffSpriteCastRun	0x46b0	CGameSprite: m_bInCasting
@@ -205,6 +209,7 @@ kOffObjRemoteId	0x54	CGameObject: m_remoteObjectID
 kOffSpriteRegenStamp	0x4b6c	CGameSprite: m_lastRegenerationTime
 kOffSpriteEffTimed	0x4718	CGameSprite: m_timedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
 kOffSpriteEffEquip	0x46c8	CGameSprite: m_equipedEffectList.CTypedPtrList<CPtrList,CGameEffect *>::CPtrList::CObject::__vftable
+kOffEffDurationTemp	0x11c	CGameEffect: m_durationTemp
 kOffSpriteForceEffects	0x48bc	CGameSprite: m_newEffect
 kOffEffType	0x24	CGameEffect: CGameEffectBase::m_durationType
 kOffEffTick	0x28	CGameEffect: CGameEffectBase::m_duration
@@ -240,6 +245,7 @@ kOffSpriteAttached	0x50d0	CGameSprite: _ptpad_50c8+0x8
 kOffAttachedEnd	0x3fc	-
 kOffAttachedKind	0x42c	-
 kOffAttachedPulse	0x434	-
+kOffAttachedCountdown	0x40c	-
 kOffAnimCycle	0x1ce8	CGameAnimationType: (past its end)
 kOffAnimCell	0xcd0	CGameAnimationType: (past its end)
 kOffSpriteClass	0x3b	CGameSprite: CGameAIBase::CGameObject::m_typeAI+0xb
@@ -287,11 +293,16 @@ kOffStatNumAttacks	0x12	CDerivedStats: CDerivedStatsTemplate::m_nNumberOfAttacks
 kOffWorldBored	0xa8	CScreenWorld: m_boredCount
 kOffSpriteSequence	0x4428	CGameSprite: m_nSequence
 kOffGameState	0x78b0	CInfGame: m_nState
+kOffGlobeEnd	0x3fc	-
+kOffGlobePulse	0x420	-
 kOffIceKnifeTarget	0x6c	-
 kOffIceKnifeZ	0x14	-
 kOffIceKnifeMelt	0x3fc	-
 kOffPstFreezeOwner	0x674	-
 kOffProjArrived	0x3e8	CProjectile: (past its end)
+kOffSwarmLeft	0x3e6	-
+kOffSwarmDelay	0x3ee	-
+kOffSwarmVictims	0x4a8	-
 kOffEntryReplies	0x8	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_pData
 kOffEntryReplyCount	0x10	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_nSize
 kOffReplyFlags	0x0	CGameDialogReply: m_flags

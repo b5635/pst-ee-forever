@@ -18,29 +18,55 @@ Part B never fixes anything. It reports.
 
 Tick a box by writing the date and the commit after it.
 
-- [ ] **A1 F0 settled** (plan section 1): the unit of a delayed duration. Where it matters, "a moment after the
-      landing" in 4.9 is replaced by the measured time, and `tools/duration_list.py` `DELAY_IN_TICKS` is set.
+- [x] **A1 F0 settled** (plan section 1): the unit of a delayed duration — 2026-12-28, commit 910f068:
+      **ticks in PST:EE** (`engine_mode=3`; `CGameEffect::ResolveEffect` lin 1DFD20 does not x15 timing 3/4
+      delays; only non-EE modes do). `tools/duration_list.py` `DELAY_IN_TICKS = True` matches and its comment
+      now cites the answer; the plan's F0 row is answered. The optional real-time confirmation (`PSTF_Effects`
+      on Cone of Cold's op 12 after the cast) is still open as a check, not a requirement
+      (`docs/DURATION_AUDIT_INVESTIGATION.md` §5).
 - [ ] **A2 F1-F4 settled**: Shroud of Shadows' life, Swarm Curse's counter and pictures, the attached-object kinds,
       the engine round for pulses. Their answers go into plan section 1 and into the 4.9 rows they change.
-- [ ] **A3 The user's decisions D1-D6** (plan section 2) written in the plan. If a decision differs from the default,
-      the 4.9 rows it touches are rewritten **before** Part B starts (D1 changes every disable and debuff on a foe).
+- [x] **A3 The user's decisions D1-D6** (plan section 2) written in the plan: **2026-12-29 the user chose the
+      defaults**. D1/D2 are implemented on `audit/duration-audit-review`; D3-D6 and the visual probes remain to be
+      checked. The task is now to fix every row until the defaults hold, not to leave the choices open.
 - [ ] **A4 `tools\duration_follow.ps1`** (plan P1-P4) built on top of `tools\spell_follow.ps1`, with its test, and
-      listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes.
-- [ ] **A5 The commands of 3.6 checked**: the innate numbers (SPIN101 3101, SPIN104 3104, SPIN106 3106, SPIN107
-      3107) confirmed with `python -I tools/spell_vet.py`, the BLOCKED set-ups either written or left BLOCKED.
-- [ ] **A6 The branch `fix/hit-chance-swarm-shroud`**: merged, or the user said to test main without it. Write which.
+      listed in CLAUDE.md. It writes exactly the lines of section 2. Checked by running row 1 of 3.6 in all three modes
+      (tb and rt ran 2026-12-28 on SPPR101, before the fixes of findings F-09, F-11 and F-12: run all three again. Right:
+      tb has `STEP cast-turn on=1 icon=r6` and `END own-turn 7`; rt and vanilla go on at about 0.7 s and off at about 30.7 s).
+      **2026-12-28:** row 1 now passes after F-09/F-11/F-12/F-13 in all three modes: tb has `STEP cast-turn on=1 icon=r6`
+      and `END own-turn 7`; rt and vanilla go on at 0.7 s and off at 30.7 s, vanilla with `icon=none`. Still unticked
+      for the FX lines: P1 (`PSTF_FxLog`) is not built, so the visual columns remain NO DATA.
+- [x] **A5 The commands of 3.6 checked**: the innate numbers confirmed — 2026-12-28, commit 910f068:
+      the engine's own `CGameAIBase::DecodeSpell` (lin 185E80 / win 140165180) maps a `SpellNoDec` number to
+      a resource (1000-1999 `SPPR%03d`, 2000-2999 `SPWI%03d`, 3000-3999 `SPIN%03d`, 4000-4999 `SPCL%03d`),
+      so SPIN101 3101, SPIN104 3104, SPIN106 3106, SPIN107 3107 are right; every player-spell number in 3.6
+      also matches `tests/unit/spell_table.h`. (`tools/spell_vet.py` cannot confirm numbers — it never reads
+      them; do not use it for this.) The BLOCKED set-ups are left BLOCKED (rows 26 and 31).
+- [x] **A6 The branch `fix/hit-chance-swarm-shroud`**: **merged** into the audit branch 2026-12-28 (merge commit
+      13dcfe1; hit chance after a weapon switch, Swarm Curse leaves on world time, Shroud of Shadows on caster rounds).
 
 ## 2. What `tools\duration_follow.ps1` writes (Part A builds it to this, Part B reads it)
 
 One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-based, `rt` real time with the mod,
-`vanilla` real time with `deploy -Remove`. One event per line:
+`vanilla` real time with the mod dormant. One event per line:
+
+> **What `-Mode vanilla` does, and why not `deploy -Remove`:** it runs the same real-time driver through
+> `tools\with_ini.ps1 -AllOff` — every 0/1 switch off, which is the repository's "behaves exactly like vanilla"
+> path — so the game's own clock decides. A true `deploy -Remove` run cannot
+> produce the `RT` lines below at all: with no DLL there are no probes and no `launch.ps1` autoload, so the file
+> would be empty. Use `deploy -Remove` only for the visual A/B (a recording, judged by eye); the numerical
+> equality check of 3.3 runs against the `-AllOff` file. (Audit finding F-05, 2026-12-28.)
+>
+> With every switch off there are no status icons, so `icon=none` on every line of the vanilla file is right: compare the
+> `on` column and the seconds. (Finding F-12: until 2026-12-28 this mode could not run at all. The fix has not been run in
+> game yet, so gate A4 checks it first.)
 
 | Line | Meaning |
 |---|---|
 | `STEP cast-turn on=<0 or 1> icon=<rN or none> state=<hex> hp=<n> stats=[<v,v,..>]` | the owner at the end of the cast turn |
 | `STEP other-turn <name> on=.. icon=.. hp=..` | the owner during another creature's turn (once per such turn) |
-| `STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<HP lost at this turn start> acted=<0 or 1> lost=<0 or 1> stats=[..]` | the owner at the start of its own turn K (after the round clock stepped), and whether it then acted or lost the turn |
-| `END own-turn <K>` | the first own turn start where the effect is gone (`END cast-turn` or `END other-turn <name>` if it went then) |
+| `STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<HP lost at this turn start> acted=<0 or 1> lost=<0 or 1> stats=[..] att=[kind:ticks;..]` | the owner at the start of its own turn K (after the round clock stepped), and whether it then acted or lost the turn |
+| `END own-turn <K>` | the first own turn start where the effect is gone (`END other-turn <name>` if it went then; an effect that was over within the cast turn has no END, only `on=0` at `STEP cast-turn`) |
 | `FX START <res> <kind> on <who> at <step>` | a visual or sound of the spell starts (`<step>` = `cast-turn`, `other-turn <name>` or `own-turn <K>`) |
 | `FX STOP <res> <kind> on <who> at <step>` | it is gone |
 | `FX FROZEN <res> at <step>` | a visual of it did not move during a whole turn of another creature, while it should animate (D3) |
@@ -58,7 +84,8 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 1. `tools\install_test_saves.ps1` (the all-spells save 000000990 must be there).
 2. `tools\check.ps1` must end without errors; then `tools\deploy.ps1`.
 3. Make sure nobody is playing: `Get-Process Torment` must show nothing.
-4. Open `docs/DURATION_RESULTS.md`, or create it as 3.5 says.
+4. Open `docs/DURATION_RESULTS.md`; if it does not exist, create it from the 3.5 template (the header and one
+   section per spell).
 
 ### 3.2 For each row of section 3.6, in order
 
@@ -90,7 +117,8 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 | A cell that says "a moment after the landing" | `RT-FX` in the rt file | any time inside the cast turn passes; write the seconds you saw in Seen | - |
 
 Rows whose note says "long": only own turns 1 to 4 are followed in tb. Check those, check the end in the rt and
-vanilla files only, and write `END: real time only` in Seen on the "Start of its turn N+1" line.
+vanilla files only (add `-RtSeconds 520` to those two runs: they stop at 200 s otherwise; SPWI211 and SPWI219 last 50 minutes
+and more, so their end is `NO DATA`), and write `END: real time only` in Seen on the "Start of its turn N+1" line.
 
 Rows whose note says BLOCKED: write `BLOCKED (<the note>)` and do not run them.
 
@@ -150,7 +178,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 6 | SPPR201 | 32 | `tools\duration_follow.ps1 -Res SPPR201 -Caster Grace -Cast 'SpellNoDec(Myself,1201)' -Owner self -Turns 32 -Level 14 -Stats 1,7,9,10,11,12,13,50` |  |
 | 7 | SPPR201 | 32 | `tools\duration_follow.ps1 -Res SPPR201 -Caster Grace -Cast 'SpellNoDec("Morte",1201)' -Owner Morte -Turns 32 -Level 14 -Stats 1,7,9,10,11,12,13,50` | second run |
 | 8 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner self -Turns 16 -Level 14 -Stats 9,10,11,12,13,50,151` |  |
-| 9 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner foe -Turns 16 -Level 14 -Stats 50,151` | second run: the foe's side |
+| 9 | SPPR303 | 16 | `tools\duration_follow.ps1 -Res SPPR303 -Caster Grace -Cast 'SpellNoDec(Myself,1303)' -Owner foe -Turns 16 -Level 14 -Stats 50,151 -EffectOp 379` | second run: the foe's side; the 6 s op 379 is refreshed every caster round and its icon can vanish while the newest effect is still active (use -EffectOp 379) |
 | 10 | SPWI103 | 32 | `tools\duration_follow.ps1 -Res SPWI103 -Caster Nameless -Cast 'SpellNoDec(Myself,2103)' -Owner self -Turns 32 -Level 20 -Stats 1,2` |  |
 | 11 | SPWI205 | 4 | `tools\duration_follow.ps1 -Res SPWI205 -Caster Nameless -Cast 'SpellNoDec(Myself,2205)' -Owner self -Turns 4 -Level 20 -Stats 1,2` | long |
 | 12 | SPWI104 | 23 | `tools\duration_follow.ps1 -Res SPWI104 -Caster Nameless -Cast 'SpellNoDec(Myself,2104)' -Owner self -Turns 23 -Level 20 -Stats 51,52` |  |
@@ -183,7 +211,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 39 | SPIN106 | 12 | `tools\duration_follow.ps1 -Res SPIN106 -Caster Morte -Cast 'SpellNoDec(NearestEnemyOf(Myself),3106)' -Owner foe -Turns 12` | needs a foe caster: Part A writes the set-up |
 | 40 | SPPR106 | 30 | `tools\duration_follow.ps1 -Res SPPR106 -Caster Grace -Cast 'SpellNoDec(Myself,1106)' -Owner self -Turns 30 -Level 14 -Stats 2,9,10,11,12,13` |  |
 | 41 | SPPR302 | 32 | `tools\duration_follow.ps1 -Res SPPR302 -Caster Grace -Cast 'SpellNoDec("Morte",1302)' -Owner Morte -Turns 32 -Level 14 -Stats 14,84` |  |
-| 42 | SPWI102 | 6 | `tools\duration_follow.ps1 -Res SPWI102 -Caster Nameless -Cast 'SpellNoDec(Myself,2102)' -Owner self -Turns 6 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | no time: 4 turns, then watch for the breaking hit |
+| 42 | SPWI102 | 6 | `tools\duration_follow.ps1 -Res SPWI102 -Caster Nameless -Cast 'SpellNoDec(Myself,2102)' -Owner self -Turns 6 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | no timer effect: follows 6 turns with no END, then watch for the breaking hit (an END line if the foe's swings break it) |
 | 43 | SPWI111 | 4 | `tools\duration_follow.ps1 -Res SPWI111 -Caster Nameless -Cast 'SpellNoDec(Myself,2111)' -Owner self -Turns 4 -Level 20 -Stats 2,9,10,11,12,13` | long |
 | 44 | SPWI119 | 4 | `tools\duration_follow.ps1 -Res SPWI119 -Caster Nameless -Cast 'SpellNoDec(Myself,2119)' -Owner self -Turns 4 -Level 20 -Stats 2,9,10,11,12,13` | long |
 | 45 | SPWI203 | 8 | `tools\duration_follow.ps1 -Res SPWI203 -Caster Nameless -Cast 'SpellNoDec(Myself,2203)' -Owner self -Turns 8 -Level 20 -Stats 2 -FoeAttacks Player1 -FoePre 'ChangeStat(Myself,THAC0,0,SET)'` | rolled length |
@@ -194,11 +222,11 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 50 | SPWI601 | 4 | `tools\duration_follow.ps1 -Res SPWI601 -Caster Nameless -Cast 'SpellNoDec(Myself,2601)' -Owner self -Turns 4 -Level 20 -Stats 2,7,42,51,52,73 -During` | long |
 | 51 | SPWI704 | 32 | `tools\duration_follow.ps1 -Res SPWI704 -Caster Nameless -Cast 'SpellNoDec(Myself,2704)' -Owner self -Turns 32 -Level 20 -FoeAttacks Player1` |  |
 | 52 | SPWI902 | 12 | `tools\duration_follow.ps1 -Res SPWI902 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2902)' -Owner foe -Turns 12 -Level 20` |  |
-| 53 | SPWI602 | 6 | `tools\duration_follow.ps1 -Res SPWI602 -Caster Nameless -Cast 'SpellNoDec(Myself,2602)' -Owner self -Turns 6 -Level 20 -During` | its time: Part A gives N |
+| 53 | SPWI602 | 22 | `tools\duration_follow.ps1 -Res SPWI602 -Caster Nameless -Cast 'SpellNoDec(Myself,2602)' -Owner self -Turns 22 -Level 20 -During` | 75 ticks a level: the cast turn and 19 more |
 | 54 | SPWI212 | 5 | `tools\duration_follow.ps1 -Res SPWI212 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2212)' -Owner foe -Turns 5 -Level 20 -Stats 51,52` |  |
 | 55 | SPWI408 | 8 | `tools\duration_follow.ps1 -Res SPWI408 -Caster Nameless -Cast 'SpellNoDec(Myself,2408)' -Owner self -Turns 8 -Level 20 -Stats 2` | rolled 3-6 |
 | 56 | SPWI701 | 8 | `tools\duration_follow.ps1 -Res SPWI701 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2701)' -Owner foe -Turns 8 -Level 20` |  |
-| 57 | SPWI113 | 5 | `tools\duration_follow.ps1 -Res SPWI113 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2113)' -Owner foe -Turns 5 -Level 20` | run tests\ingame\tbc_mop.lua instead (it clicks the shots) |
+| 57 | SPWI113 | 5 | `tools\duration_follow.ps1 -Res SPWI113 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2113)' -Owner foe -Turns 5 -Level 20` | do not run the command: the missiles need real clicks; run `tests\ingame\tbc_mop.lua` instead (it clicks the shots) and mark the row from its output |
 | 58 | SPWI201 | 9 | `tools\duration_follow.ps1 -Res SPWI201 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2201)' -Owner foe -Turns 9 -Level 20` |  |
 | 59 | SPWI202 | 3 | `tools\duration_follow.ps1 -Res SPWI202 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2202)' -Owner foe -Turns 3 -Level 20` |  |
 | 60 | SPWI309 | 3 | `tools\duration_follow.ps1 -Res SPWI309 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2309)' -Owner foe -Turns 3 -Level 20` |  |
