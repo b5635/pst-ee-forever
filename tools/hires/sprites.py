@@ -15,6 +15,7 @@ Clips are cached in WORK (resumable). build: WORK -> <game>\\pst_forever\\assets
 (format: src/modules/hires/sprite_file.h).
 """
 import argparse, io, os, re, struct, sys, zlib
+from collections.abc import Mapping
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # else numpy reserves 1.5 GB per process
@@ -401,18 +402,25 @@ def even_borders(rgb, seg, alpha):
     if hole.any() and (mine & ~hole).any():
       _, (iy, ix) = ndi.distance_transform_edt(~(mine & ~hole), return_indices=True)
       src = np.where(hole[..., None], src[iy, ix], src)
-  s, n, R = np.zeros_like(src), np.zeros(seg.shape, np.float32), 8
-  pad = lambda a, v=0: np.pad(a, ((R, R), (R, R)) + ((0, 0),) * (a.ndim - 2), constant_values=v)
-  L, D, C, (h, w) = pad(lab), pad(depth), pad(src), seg.shape
-  for j in range(-R, R + 1):
-    for i in range(-R, R + 1):
-      if i * i + j * j > R * R: continue
-      sl = (slice(R + j, R + j + h), slice(R + i, R + i + w))
-      m = np.exp(-(i * i + j * j) / (2 * 3.5 ** 2)) * (L[sl] == lab) * np.exp(-(D[sl] - want) ** 2 / (2 * 0.6 ** 2))
-      s += m[..., None] * C[sl]
-      n += m
-  t = np.clip((6 - depth) / 2, 0, 1) * inner * (n > 0.02)
-  out = src + t[..., None] * (s / np.maximum(n, 1e-6)[..., None] - src)
+  # only the texels near a border change; the rest would be computed for nothing
+  t = np.clip((6 - depth) / 2, 0, 1) * inner
+  out, R, (ys, xs) = src.copy(), 8, np.nonzero(t)
+  if len(ys):
+    pad = lambda a, v=0: np.pad(a, ((R, R), (R, R)) + ((0, 0),) * (a.ndim - 2), constant_values=v)
+    L, D, C, wide = pad(lab).ravel(), pad(depth).ravel(), pad(src).reshape(-1, 3), seg.shape[1] + 2 * R
+    at, mine, to = (ys + R) * wide + xs + R, lab[ys, xs], want[ys, xs]
+    s, n = np.zeros((len(ys), 3), np.float32), np.zeros(len(ys), np.float32)
+    for j in range(-R, R + 1):
+      for i in range(-R, R + 1):
+        if i * i + j * j > R * R: continue
+        q = at + j * wide + i
+        k = np.flatnonzero(L[q] == mine)
+        q = q[k]
+        m = np.exp(-(i * i + j * j) / (2 * 3.5 ** 2)) * np.exp(-(D[q] - to[k]) ** 2 / (2 * 0.6 ** 2))
+        s[k] += m[:, None] * C[q]
+        n[k] += m
+    f = (t[ys, xs] * (n > 0.02))[:, None]
+    out[ys, xs] += f * (s / np.maximum(n, 1e-6)[:, None] - src[ys, xs])
   other = np.full(seg.shape, 99, np.float32)  # texels to the nearest one of another block
   for k in np.unique(lab[body]):
     other = np.where(lab == k, ndi.distance_transform_edt(~(body & (lab != k))), other)
@@ -522,6 +530,121 @@ def write_hds(dst, bam, raw, frames, regions, margin=MARGIN, scale=SCALE):
   return len(body_)
 
 
+class Clips:
+  """The upscaled frames of a BAM, read when asked for: self[frame entry] = (RGB x4, cell). Keeps the last few clips."""
+  def __init__(self, files, keep=3):
+    self.at, self.keep, self.open = {}, keep, {}
+    for fn in files:
+      with np.load(fn) as z: self.at.update((int(i), (fn, j)) for j, i in enumerate(z["frame"]))
+
+  def __contains__(self, i): return i in self.at
+  def __len__(self): return len(self.at)
+
+  def __getitem__(self, i):
+    fn, j = self.at[i]
+    if fn not in self.open:
+      while len(self.open) >= self.keep: self.open.pop(next(iter(self.open)))
+      with np.load(fn) as z: self.open[fn] = z["rgb"], tuple(int(v) for v in z["cell"])
+    rgb, cell = self.open[fn]
+    return rgb[j], cell
+
+
+def steady_on(): return os.environ.get("PSTF_STEADY", "1") != "0"
+
+
+class Steady:
+  """The upscaled frames without the detail SeedVR2 makes up anew in every frame (a loop's first frame most of all, which
+  showed as a twitch once per loop). self[frame entry] = (RGB x4, cell), as in `hd`.
+
+  Each x1 pixel is averaged with the up to `span` frames before and after it in its cycle, taken from where (within `reach` px)
+  the x1 art shows the same 3x3 pixels there. Where nothing matches the frame stays as it is, so moving parts do not smear.
+  cycles: lists of frame entries; picture(i): the x1 RGB the model saw, in the cell of hd[i]. margin: first hold every texel
+  within this much of the x1 colours around it (None = no; light on black needs its bright cores)."""
+  def __init__(self, cycles, picture, hd, span=2, reach=3, sigma=2.0, margin=12, fill=BG):
+    self.hd, self.picture, self.span, self.reach, self.sigma, self.margin, self.fill = hd, picture, span, reach, sigma, margin, fill
+    self.near, self.kept = {}, {}
+    for c in cycles:
+      seq = [i for i in dict.fromkeys(c) if i in hd]
+      for t, i in enumerate(seq):
+        if i not in self.near: self.near[i] = [seq[k] for k in sorted({(t + d) % len(seq) for d in range(-span, span + 1)} - {t})]
+
+  def __contains__(self, i): return i in self.hd
+  def __len__(self): return len(self.hd)
+
+  def pair(self, i, cell):
+    """(x1 RGB, RGB x4) of frame i, in the given cell."""
+    if (i, cell) in self.kept: return self.kept[i, cell]
+    x1, up, own = self.picture(i).astype(np.float32), *self.hd[i]
+    if self.margin is not None:
+      grow = np.ones((SCALE, SCALE, 1), np.float32)
+      low, high = ndi.minimum_filter(x1, (3, 3, 1)) - self.margin, ndi.maximum_filter(x1, (3, 3, 1)) + self.margin
+      up = np.clip(up, np.kron(low, grow), np.kron(high, grow))
+    if own != cell: x1, up = (recell(a, own, cell, k, self.fill) for a, k in ((x1, 1), (up, SCALE)))
+    while len(self.kept) > 2 * self.span + 2: self.kept.pop(next(iter(self.kept)))
+    self.kept[i, cell] = x1, up.astype(np.uint8)  # whole numbers in range already, and a quarter of the memory
+    return self.kept[i, cell]
+
+  def __getitem__(self, i):
+    cell = self.hd[i][1]
+    x1, up = self.pair(i, cell)
+    (H, W), R = x1.shape[:2], self.reach
+    # the empty floor round the sprite is left alone: only its first few pixels reach the outline
+    busy = ndi.binary_dilation((x1 != np.array(self.fill, np.float32)).any(-1), np.ones((3, 3)), iterations=4)
+    if not busy.any() or not self.near.get(i): return up, cell
+    (y0, y1), (x0, x9) = ((int(v.min()), int(v.max()) + 1) for v in np.nonzero(busy))
+    h, w, planes = y1 - y0, x9 - x0, np.ascontiguousarray(x1[y0:y1, x0:x9].transpose(2, 0, 1))
+    some = big(busy[y0:y1, x0:x9]).ravel()
+    total = up[y0 * SCALE:y1 * SCALE, x0 * SCALE:x9 * SCALE].reshape(-1, 3).astype(np.float32)
+    weight = np.ones(len(total), np.float32)
+    for o in self.near[i]:
+      x1o, upo = self.pair(o, cell)
+      wrap = np.ascontiguousarray(np.pad(x1o, ((R, R), (R, R), (0, 0)), mode="wrap").transpose(2, 0, 1))
+      best, by, bx = np.full((h, w), 1e9, np.float32), np.zeros((h, w), int), np.zeros((h, w), int)
+      for dy in range(-R, R + 1):
+        for dx in range(-R, R + 1):
+          d = np.abs(wrap[:, y0 + R - dy:y1 + R - dy, x0 + R - dx:x9 + R - dx] - planes)
+          e = ndi.uniform_filter(np.maximum(np.maximum(d[0], d[1]), d[2]), 3) + 0.15 * (abs(dy) + abs(dx))
+          m = e < best
+          np.copyto(best, e, where=m)
+          np.copyto(by, dy, where=m)
+          np.copyto(bx, dx, where=m)
+      k = ndi.zoom(np.exp(-best ** 2 / (2 * self.sigma ** 2)), SCALE, order=1, grid_mode=True, mode="nearest").ravel()
+      at = np.flatnonzero((k > 0.004) & some)
+      y, x = np.divmod(at, w * SCALE)
+      py, px = y // SCALE, x // SCALE
+      y, x = (y + SCALE * (y0 - by[py, px])) % (H * SCALE), (x + SCALE * (x0 - bx[py, px])) % (W * SCALE)
+      total[at] += k[at, None] * upo.reshape(-1, 3)[y * W * SCALE + x]
+      weight[at] += k[at]
+    out = up.copy()
+    out[y0 * SCALE:y1 * SCALE, x0 * SCALE:x9 * SCALE] = np.clip(np.round(total / weight[:, None]), 0, 255).reshape(h * SCALE, w * SCALE, 3)
+    return out, cell
+
+
+class Pictures(Mapping):
+  """The pictures of a Steady without their cells, each made when asked for."""
+  def __init__(self, calm): self.calm = calm
+  def __getitem__(self, i): return self.calm[i][0]
+  def __iter__(self): return iter(self.calm.hd)
+  def __len__(self): return len(self.calm)
+
+
+def recell(a, own, cell, k, fill):
+  """A picture (k texels per x1 pixel) moved from one cell to another; what it does not cover is `fill`."""
+  out = np.empty((cell[1] * k, cell[0] * k, 3), np.float32)
+  out[:] = fill
+  x, y = cell[2] - own[2], cell[3] - own[3]
+  sx, sy, dx, dy = max(0, -x), max(0, -y), max(0, x), max(0, y)
+  n, m = min(own[0] - sx, cell[0] - dx) * k, min(own[1] - sy, cell[1] - dy) * k
+  if n > 0 and m > 0: out[dy * k:dy * k + m, dx * k:dx * k + n] = a[sy * k:sy * k + m, sx * k:sx * k + n]
+  return out
+
+
+def calm(bam, hd):
+  """The frames of a creature's BAM, held still from frame to frame (PSTF_STEADY=0: as they were upscaled)."""
+  if not steady_on(): return hd
+  return Steady([bam.cycle_frames(c) for c in range(len(bam.cycles))], lambda i: frame_cell(bam, i, hd[i][1]), hd)
+
+
 def build_one(job):
   name, dst, force = job
   bam, raw = S.load_bam(name)
@@ -530,11 +653,7 @@ def build_one(job):
   if not files: return name, ""  # a BAM with no picture
   if not all(os.path.exists(f) for f in files): return name, "missing"
   if not force and os.path.exists(dst) and os.path.getmtime(dst) >= max(map(os.path.getmtime, files)): return name, ""
-  hd = {}
-  for fn in files:
-    z = np.load(fn)
-    rgb, at = z["rgb"], tuple(int(v) for v in z["cell"])
-    for j, i in enumerate(z["frame"]): hd[int(i)] = rgb[j], at
+  hd = calm(bam, Clips(files))
   pal, reg = guide_palette(bam), used_regions(bam)
   size = write_hds(dst, bam, raw, (hd_frame(f, *hd[i], pal, reg) if i in hd else None for i, f in enumerate(bam.frames)), reg.any())
   return name, f"{name}: {len(hd)}/{len(bam.frames)} frames, {size / 1048576:.1f} MB"
@@ -578,6 +697,8 @@ if __name__ == "__main__":
   ap.add_argument("--only", default="")
   ap.add_argument("--out", default=OUT)
   ap.add_argument("--force", action="store_true")
+  ap.add_argument("--raw", action="store_true", help="build: without holding the made-up detail still from frame to frame (Steady)")
   ap.add_argument("--jobs", type=int, default=6, help="build: BAMs at a time")
   a = ap.parse_args()
+  if a.raw: os.environ["PSTF_STEADY"] = "0"  # the build processes inherit it
   {"build": build, "status": status, "list": lambda a: list_ground()}[a.cmd](a)

@@ -141,7 +141,11 @@ def upscaled(name, bam=None, cell=None):
     if tuple(z["cell"]) != cell_of(name): raise RuntimeError(f"{name}: cell {z['cell']}, expected {cell_of(name)}")
     rgb = z["rgb"]
     for j, i in enumerate(z["frame"]): out[int(i)] = P.U.true_colours(rgb[j], picture(name, int(i))[0])
-  return out
+  if not P.steady_on(): return out
+  bam, cell = load(name), cell_of(name)
+  calm = P.Steady([bam.cycle_frames(c) for c in range(len(bam.cycles))], lambda i: picture(name, i)[0],
+                  {i: (v, cell) for i, v in out.items()}, margin=None)
+  return P.Pictures(calm)
 
 
 def hd_frame(name, i, up):

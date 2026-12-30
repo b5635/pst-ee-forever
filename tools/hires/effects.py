@@ -198,7 +198,10 @@ def upscaled(name, bam, cell):
     if tuple(z["cell"]) != cell: raise RuntimeError(f"{fn}: cell {z['cell']}, expected {cell}")
     rgb = z["rgb"]
     for j, i in enumerate(z["frame"]): out[int(i)] = P.U.true_colours(rgb[j], frame_cell(bam, int(i), cell))
-  return out
+  if not P.steady_on(): return out
+  calm = P.Steady([bam.cycle_frames(c) for c in range(len(bam.cycles))], lambda i: frame_cell(bam, i, cell),
+                  {i: (v, cell) for i, v in out.items()}, margin=None, fill=0)
+  return P.Pictures(calm)
 
 
 def soft_rim(rgb, alpha):
