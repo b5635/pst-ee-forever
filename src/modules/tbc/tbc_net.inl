@@ -333,6 +333,20 @@ void OnFx(int32_t, NetReader& r) {
   AddFx(static_cast<State::FxKind>(f.kind), id, f.x, f.y);
   g.net.showing = false;
 }
+void SendShot(int32_t actor, int32_t target, int x, int y) {
+  if (!net::Online()) return;
+  NetShot m;
+  m.actor = net::IdOf(actor), m.x = x, m.y = y;
+  m.target = target != -1 ? net::IdOf(target) : NetId{0, -1};
+  net::Send(m.Pack());
+}
+void OnShot(int32_t, NetReader& r) {
+  NetShot m;
+  if (!m.Read(r) || !g.running) return;
+  const int32_t actor = net::Local(m.actor), target = m.target.object == -1 ? -1 : net::Local(m.target);
+  if (actor == -1 || actor != g.focus || net::Mine(actor) || (m.target.object != -1 && target == -1)) return;
+  FrameShot(actor, target, m.x, m.y, target != -1);
+}
 void SendSound(const std::string& res) {
   if (!net::Online()) return;
   NetWriter w(NetMsg::Sound);
@@ -464,6 +478,7 @@ void InstallTbcNet() {
   net::On(NetMsg::Roll, &OnRoll);
   net::On(NetMsg::Fx, &OnFx);
   net::On(NetMsg::Sound, &OnSound);
+  net::On(NetMsg::Shot, &OnShot);
   net::On(NetMsg::Status, &OnStatus);
   net::OnRole(&OnNetRole);
 }

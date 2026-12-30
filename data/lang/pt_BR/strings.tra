@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Com só uma, golpes e magias que acertavam ao mesmo tempo cortavam o som uns dos outros.~
 @change.softer_spells = ~As magias ficavam bem mais brilhantes do que no jogo original.~
 @change.softer_shadows = ~As sombras das criaturas eram mais escuras do que o necessário.~
+@change.dice_panel = ~Acertos e erros já aparecem acima das criaturas.~
 
 // ---- win
 @win.need_voice = ~Isto precisa do pacote de vozes PST Revoiced EE, de guoling222, um download separado no ModDB. Ele não está instalado, então isto ainda não faz nada.~
@@ -391,6 +392,8 @@ O combatente abre mão dos ataques que restam na rodada para aparar. Cada um des
 @key.code = ~tecla {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Força~
@@ -828,8 +831,9 @@ Desligado lista só as magias e itens sobre alguém.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Criaturas inconscientes caem e se levantam de novo~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Criaturas confusas agem sozinhas~
 @opt.tbc.camera_follow.title = ~A câmera segue o turno~
-@opt.tbc.camera_follow.blurb = ~A câmera vai até quem está na vez e o acompanha enquanto se move.~
+@opt.tbc.camera_follow.blurb = ~A câmera vai até quem está na vez e o acompanha enquanto se move. Quando ele ataca ou lança uma magia, ela mostra também o alvo.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Seguir suavemente na sua taxa de quadros~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Mostrar o atacante e o alvo~
 @opt.spellarea.preview.title = ~Prévia da área das magias~
 @opt.spellarea.preview.blurb = ~Mire uma magia e veja o chão que ela cobre, com um anel sob todos que ela vai atingir.~
 @opt.spellarea.preview.details = ~Funciona em turnos e em tempo real, para magias, pergaminhos e amuletos.
@@ -1579,6 +1583,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.battle_music = ~Manter a música de batalha tocando durante a luta toda.~
 @ini.tbc.camera_follow = ~Movimento rápido da câmera até quem está na vez; a câmera segue a criatura enquanto ela se move.~
 @ini.tbc.camera_smooth = ~Com a interpolação de [smooth] ligada, segue a posição onde a criatura é DESENHADA, uma vez por quadro desenhado: a câmera se aproxima da criatura em tempo real e depois trava nela, para que fique parada na tela enquanto anda. 0 = a câmera mantém o movimento no ritmo dos ticks (aos trancos contra quem se move interpolado).~
+@ini.tbc.camera_action = ~Quando uma criatura ataca, lança uma magia ou usa um item, a câmera se move para mostrar a criatura e o alvo dela, sem que os retratos, a ordem dos turnos ou a barra inferior os cubram. Se você já vê os dois, ela fica onde está. Precisa de camera_follow.~
 @ini.tbc.hover_engine_hits = ~A chance de acerto junto ao cursor vem da própria jogada de ataque do jogo, então sorte, armadura contra o tipo de dano da sua arma, alcance e o resto contam. 0 = o mod calcula só com TAC0 e CA.~
 @ini.tbc.too_far = ~Uma magia, item ou ataque em alguém fora de alcance diz "Longe demais!" e não custa nada. Enquanto você mira, a linha mostra para onde o personagem vai andar primeiro. 0 = a ordem só fica esperando.~
 @ini.tbc.turn_lock = ~Um membro do grupo que você não pode comandar (com medo, confuso, em fúria, encantado, atordoado, paralisado...) não mostra controles no turno dele: faz o que o jogo mandar e o turno termina sozinho. Encerrar turno e novas ordens também esperam até um ataque ou magia acabar de vez, projéteis no ar incluídos. 0 = você pode clicar e encerrar o turno a qualquer momento.~

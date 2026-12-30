@@ -327,6 +327,14 @@ struct FloaterInfo {
 };
 using FloaterFn = bool (*)(const FloaterInfo&);
 bool InstallFloaterHook(FloaterFn fn);
+// The damage effect being applied to `target` right now (blood asks from inside it): the HP it took so far, and whether
+// it is a spell's (it has dice or a spell as its parent; a weapon's swing carries the finished number). false = none.
+struct DamageNow {
+  int amount = 0;
+  bool spell = false;
+};
+bool WatchDamage();  // puts the damage hook in (shared with the two listeners); false = it does not fit
+bool CurrentDamage(int32_t target, DamageNow* out);
 // After each CGameEffectDamage::ApplyEffect that took hit points: fn(target id, damage type bits (param2 >> 16,
 // as FloaterInfo::damage_bits), HP lost (sprite +0x574 before - after)). Game thread. Shares the damage hook
 // with InstallFloaterHook (either installs it).

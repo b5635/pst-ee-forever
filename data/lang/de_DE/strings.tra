@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Mit nur einer schnitten sich gleichzeitige Treffer und Zauber gegenseitig den Klang ab.~
 @change.softer_spells = ~Zauber waren viel heller als im Originalspiel.~
 @change.softer_shadows = ~Die Schatten der Kreaturen waren dunkler als nötig.~
+@change.dice_panel = ~Treffer und Fehlschläge stehen schon über den Kreaturen.~
 
 // ---- win
 @win.need_voice = ~Dafür brauchst du das Sprachpaket PST Revoiced EE von guoling222, ein eigener Download auf ModDB. Es ist nicht installiert, daher bewirkt dies noch nichts.~
@@ -391,6 +392,8 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 @key.code = ~Taste {0}~
 @key.ctrl = ~Strg+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Stärke~
@@ -828,8 +831,9 @@ Aus zeigt nur die Zauber und Gegenstände, die auf jemandem liegen.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Bewusstlose Kreaturen fallen um und stehen wieder auf~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Verwirrte Kreaturen handeln von selbst~
 @opt.tbc.camera_follow.title = ~Kamera folgt dem Zug~
-@opt.tbc.camera_follow.blurb = ~Die Kamera schwenkt zu dem, der am Zug ist, und folgt ihm, während er sich bewegt.~
+@opt.tbc.camera_follow.blurb = ~Die Kamera schwenkt zu dem, der am Zug ist, und folgt ihm, während er sich bewegt. Wenn er angreift oder zaubert, zeigt sie auch sein Ziel.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Flüssig mit deiner Bildrate folgen~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Angreifer und Ziel zeigen~
 @opt.spellarea.preview.title = ~Vorschau des Zauberbereichs~
 @opt.spellarea.preview.blurb = ~Ziele mit einem Zauber und sieh, welchen Boden er abdeckt, mit einem Ring unter jedem, den er treffen wird.~
 @opt.spellarea.preview.details = ~Funktioniert in Rundenkämpfen und in Echtzeit, für Zauber, Schriftrollen und Talismane.
@@ -1579,6 +1583,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.battle_music = ~Das Kampflied den ganzen Kampf lang spielen.~
 @ini.tbc.camera_follow = ~Schneller Kameraschwenk zu dem, der am Zug ist; die Kamera folgt der Kreatur, während sie sich bewegt.~
 @ini.tbc.camera_smooth = ~Mit eingeschalteter [smooth]-Interpolation der Position folgen, an der die Kreatur GEZEICHNET wird, einmal pro gezeichnetem Bild: die Kamera gleitet in Echtzeit auf die Kreatur und rastet dann ein, sodass sie beim Gehen still auf dem Bildschirm steht. 0 = die Kamera behält ihre Bewegung im Takt (ruckelig neben interpolierten Bewegungen).~
+@ini.tbc.camera_action = ~Wenn eine Kreatur angreift, zaubert oder einen Gegenstand benutzt, bewegt sich die Kamera so, dass du sie und ihr Ziel siehst, ohne dass Porträts, Zugreihenfolge oder untere Leiste sie verdecken. Siehst du schon beide, bleibt sie stehen. Braucht camera_follow.~
 @ini.tbc.hover_engine_hits = ~Die Trefferchance am Mauszeiger kommt aus dem eigenen Angriffswurf des Spiels, also zählen Glück, Rüstung gegen die Schadensart deiner Waffe, Entfernung und der Rest. 0 = die Mod errechnet sie nur aus ETW0 und RK.~
 @ini.tbc.too_far = ~Ein Zauber, Gegenstand oder Angriff auf jemanden außer Reichweite sagt „Zu weit!“ und kostet nichts. Während du zielst, zeigt die Linie, wohin die Figur zuerst gehen wird. 0 = der Befehl wartet einfach.~
 @ini.tbc.turn_lock = ~Ein Gruppenmitglied, dem du nichts befehlen kannst (verängstigt, verwirrt, im Kampfrausch, bezaubert, betäubt, festgehalten...), zeigt in seinem Zug keine Bedienelemente: Es tut, was das Spiel es tun lässt, und der Zug endet von selbst. Zugende und neue Befehle warten auch, bis ein Angriff oder Zauber ganz vorbei ist, Geschosse in der Luft eingeschlossen. 0 = Du kannst jederzeit klicken und den Zug beenden.~

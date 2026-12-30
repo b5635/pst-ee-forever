@@ -88,6 +88,16 @@ bool g_wanted = false;    // OcclusionWanted's last answer (its log line says wh
 uint64_t g_captured = 0;
 uint64_t g_captured_snap = 0;  // the last completed frame's captures (what the probe reports between frames)
 int g_slot = -1;
+// Whose slot it is, in draw order: every creature the engine draws, with or without a depth file or the lighting. Only without
+// the creature draw hook (RenderingSprite) the slots are places in the lighting's list (SpriteDraws), found by the feet.
+constexpr int kMaxSlots = 254;
+int32_t g_ids[kMaxSlots], g_ids_snap[kMaxSlots];
+int g_ids_n = 0, g_ids_snap_n = 0;
+bool ById() {
+  bool known = false;
+  RenderingSprite(&known);
+  return known;
+}
 float g_rect[4] = {};  // the captured creature's blit rect in screen px (wipe and slot quad)
 struct Saved {
   int fbo = 0, viewport[4] = {}, mask[4] = {1, 1, 1, 1}, prog = 0, active = 0, tex0 = 0, blend = 0;
@@ -321,6 +331,8 @@ void CopySnap() {
 
 void OcclusionFrameStart() {
   const bool had = g_captured > 0;
+  if (had) std::copy(g_ids, g_ids + g_ids_n, g_ids_snap), g_ids_snap_n = g_ids_n;
+  g_ids_n = 0;
   if (had) g_captured_snap = g_captured;
   g_captured = 0;
   g_slot = -1;
@@ -344,6 +356,13 @@ void OcclusionFrameStart() {
   gl.ColorMask(mask[0] != 0, mask[1] != 0, mask[2] != 0, mask[3] != 0);
   gl.BindFramebuffer(kDrawFramebuffer, unsigned(prev));
   gl.Viewport(vp[0], vp[1], vp[2], vp[3]);
+}
+
+int OcclusionSlotFor(int32_t who) {
+  if (g_ids_n && g_ids[g_ids_n - 1] == who) return g_ids_n - 1;
+  if (g_ids_n >= kMaxSlots) return -1;
+  g_ids[g_ids_n] = who;
+  return g_ids_n++;
 }
 
 bool OcclusionBegin(int slot, int dl, int dt, int dr, int db) {
@@ -412,6 +431,7 @@ void OcclusionIdPass() {
 
 int CreatureDrawSlot(int32_t sprite) {
   if (!g_on || !g_slot_tex) return -1;
+  if (ById()) return LastSlotOf(g_ids, g_ids_n, sprite);
   SpriteInfo sp;
   if (!GetSprite(sprite, &sp)) return -1;
   // The capture records anchors in draw space (the blit's own x, y); InterpDrawPos is the drawn position
@@ -429,6 +449,7 @@ int CreatureDrawSlot(int32_t sprite) {
 // (WorldPassOffset is 0 then), paired with the snapshot of the slot map OcclusionSlotAt reads.
 int CreatureDrawSlotLast(int32_t sprite) {
   if (!g_on || !g_slot_tex) return -1;
+  if (ById()) return LastSlotOf(g_ids_snap, g_ids_snap_n, sprite);
   SpriteInfo sp;
   if (!GetSprite(sprite, &sp)) return -1;
   int x = sp.x, y = sp.y;

@@ -51,6 +51,13 @@ void ParseArmorList(const std::string& text, MaterialTable* out);   // "anim arm
 // Severity of a gush (1..3, 0 = gory death), -1 for anything else.
 int GushSeverity(int blood_type);
 inline bool IsCriticalAnim(int blood_type) { return blood_type >= 10 && blood_type <= 17; }
+// The type whose blood we draw. Spiritual Hammer asks for a critical-hit animation with every blow (up to seven at once),
+// but only a weapon makes criticals: a spell's hit bleeds by the damage it did, by the engine's own rule for any other
+// hit (lin 1EFAC0: over 5 = a medium gush, 1..5 = a low one, none = glancing sparks).
+inline int BloodTypeFor(int blood_type, bool spell, int damage) {
+  if (!spell || !IsCriticalAnim(blood_type)) return blood_type;
+  return damage > 5 ? 4 : damage > 0 ? 3 : 9;
+}
 
 struct Rng {
   uint32_t s = 0x9E3779B9u;

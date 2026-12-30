@@ -28,6 +28,7 @@ const std::vector<RecChange>& RecChanges() {
       {"lighting.bloom_strength", "35", "%", T::change_softer_spells},
       {"lighting.key_shadow_strength", "75", "%", T::change_softer_shadows},
       {"lighting.sprite_shadow_strength", "100", "%", T::change_softer_shadows},
+      {"tbc.dice_panel", "1", "", T::change_dice_panel},
   };
   return k;
 }

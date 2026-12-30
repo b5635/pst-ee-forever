@@ -221,6 +221,8 @@ kOffEffOpcode	0x10	CGameEffect: CGameEffectBase::m_effectId
 kOffEffSpriteSel	0x4bbc	CGameEffect: (past its end)
 kOffEffParam1	0x1c	CGameEffect: CGameEffectBase::m_effectAmount
 kOffEffParam2	0x20	CGameEffect: CGameEffectBase::m_dWFlags
+kOffEffDiceNum	0x38	CGameEffect: CGameEffectBase::m_numDice
+kOffEffDiceSize	0x3c	CGameEffect: CGameEffectBase::m_diceSize
 kOffEffParentType	0x90	CGameEffect: CGameEffectBase::m_sourceType
 kOffEffParentRes	0x94	CGameEffect: CGameEffectBase::m_sourceRes.m_resRef
 kOffEffParentFlags	0x9c	CGameEffect: CGameEffectBase::m_sourceFlags

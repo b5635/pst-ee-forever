@@ -32,6 +32,8 @@ void OcclusionFrameStart();
 // target over the blit's screen rect, ready for the creature's own re-draw (draw-space blit rect; the
 // caller re-draws the blit into the scratch target between this and OcclusionIdPass). True = capturing.
 bool OcclusionBegin(int slot, int dl, int dt, int dr, int db);
+// The number a blit of creature `who` writes: its own again while it is the last one drawn, else the next. -1 = the map is full.
+int OcclusionSlotFor(int32_t who);
 // End of that re-draw (the re-draw's end callback): write the creature's draw slot into the slot buffer
 // where its pixels are opaque, and put every GL state back.
 void OcclusionIdPass();
@@ -41,7 +43,7 @@ unsigned OcclusionTex();
 int OcclusionW();
 int OcclusionH();
 // A creature's draw slot this frame (the slot its blit took in the map), -1 when it is not in the map
-// (not drawn now, no depth file, hidden, self-lit, or the capture off): its effects then draw ungated.
+// (not drawn now, hidden, or the capture off): its effects then draw ungated.
 // Mid-pass (the modules' draws): the live list and offset.
 int CreatureDrawSlot(int32_t sprite);
 // The same between frames (the probes): the last completed frame's list and its offset, pairing with
@@ -65,6 +67,11 @@ void RegisterOcclusionProbes();
 // own draw; an unknown owner (-1: not in the map this frame) or no creature in front (-1) never hides.
 inline bool OcclusionHides(int front_slot, int owner_slot) {
   return front_slot >= 0 && owner_slot >= 0 && front_slot > owner_slot;
+}
+// The last place of `id` in the ids drawn so far, -1 when it is not there.
+inline int LastSlotOf(const int32_t* ids, int n, int32_t id) {
+  while (n > 0 && ids[n - 1] != id) --n;
+  return n - 1;
 }
 // The draw slot of the blit whose feet are nearest (x, y) area px, within tol px (Chebyshev); -1 when
 // none. The owner's lookup: its drawn frame's anchor is its feet (draw space + the world pass offset).

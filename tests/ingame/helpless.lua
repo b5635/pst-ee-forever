@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- An unconscious foe in a fight: it lies down ([tbc] lie_down), every hit on it is sure (the engine does not roll), the attack
 -- die lies still and says "Guaranteed hit / due to helplessness", the cursor says 100%, and it gets up when it wakes.
--- Run: tools\launch.ps1 -Save 000000126 -Lua tests\ingame\helpless.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1';
---      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='400'} -Until 'helpless: ok|TEST FAIL' -Close -Timeout 400
+-- Run: tools\with_ini.ps1 -Set 'tbc.dice_panel=1' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\helpless.lua -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1';
+--      PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='400'} -Until 'helpless: ok|TEST FAIL' -Close -Timeout 400 }
 -- Shots: pst_forever/logs/helpless_{lie,up}.bmp, the die box in PSTF_SHOT_DIR.
 local function fail(msg) PSTF_Note('TEST FAIL: helpless: ' .. msg) pstfTestTick = nil end
 local n, foe, sure, chance, lay, woke = 0, -1, 0, nil, nil, nil

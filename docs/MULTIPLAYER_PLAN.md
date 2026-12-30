@@ -107,6 +107,8 @@ the rest:
   only on their PC (`g.focus`) and needs no message. The order goes on once the host has every End Turn of the group.
 - Attacks of opportunity: the PC that runs the walker stops it and asks the PC of the one who swings. One swing at a time on
   each PC: a request that comes while another runs waits for it (`g.net.aoo_asked`).
+- The camera shows both ends of an attack or a spell (`[tbc] camera_action`): the PC that plays the turn says who acts and at whom (`NetMsg::Shot`);
+  the others move their own view, and only if they can't see both already.
 - Turn-based or real time: any player may switch. A guest's button or key asks the host (`NetMsg::Mode`), whose game switches for all.
 - Pausing: the host's game gives everyone who joins the engine's permission for it, once (`mpGivePause` in `mp_hud.h`). The host can take it
   away on the Players screen, which opens from the options screen. The chat bar can be dragged by its tab (Baldur.lua keeps its place).

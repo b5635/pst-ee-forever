@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Jen s jednou se zvuky zásahů a kouzel, které dopadly zároveň, navzájem utínaly.~
 @change.softer_spells = ~Kouzla byla mnohem jasnější než v původní hře.~
 @change.softer_shadows = ~Stíny postav byly tmavší, než bylo potřeba.~
+@change.dice_panel = ~Zásahy a minutí se už ukazují přímo nad postavami.~
 
 // ---- win
 @win.need_voice = ~Tohle vyžaduje hlasový balíček PST Revoiced EE od guoling222, který se stahuje zvlášť z ModDB. Není nainstalovaný, takže tohle zatím nic nedělá.~
@@ -391,6 +392,8 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 @key.code = ~klávesa {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Síla~
@@ -828,8 +831,9 @@ Vypnuto ukazuje jen kouzla a předměty na někom.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Tvorové v bezvědomí upadnou a zase vstanou~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Zmatení tvorové jednají sami~
 @opt.tbc.camera_follow.title = ~Kamera sleduje tah~
-@opt.tbc.camera_follow.blurb = ~Kamera se přesune k tomu, kdo je na tahu, a sleduje ho, dokud se pohybuje.~
+@opt.tbc.camera_follow.blurb = ~Kamera se přesune k tomu, kdo je na tahu, a sleduje ho, dokud se pohybuje. Když zaútočí nebo sešle kouzlo, ukáže i jeho cíl.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Sledovat plynule při vaší snímkové frekvenci~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Ukázat útočníka i cíl~
 @opt.spellarea.preview.title = ~Náhled oblasti kouzla~
 @opt.spellarea.preview.blurb = ~Zamiřte kouzlem a uvidíte, jakou plochu zasáhne, s kruhem pod každým, koho trefí.~
 @opt.spellarea.preview.details = ~Funguje v tahovém boji i v reálném čase, pro kouzla, svitky a talismany.
@@ -1579,6 +1583,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.battle_music = ~Bojová hudba hraje po celý boj.~
 @ini.tbc.camera_follow = ~Rychlý přesun kamery k tomu, kdo je na tahu; kamera tvora sleduje, dokud se pohybuje.~
 @ini.tbc.camera_smooth = ~Se zapnutou interpolací [smooth] sledovat polohu, kde se tvor KRESLÍ, jednou za vykreslený snímek: kamera se k tvorovi přiblíží v reálném čase a pak se zamkne, aby na obrazovce stál, zatímco jde. 0 = kamera si ponechá pohyb v rytmu tiků (trhaný proti interpolovaným).~
+@ini.tbc.camera_action = ~Když tvor zaútočí, sešle kouzlo nebo použije předmět, kamera se posune tak, abyste viděli jeho i jeho cíl a nezakrývaly je portréty, pořadí tahů ani spodní lišta. Pokud už oba vidíte, zůstane na místě. Vyžaduje camera_follow.~
 @ini.tbc.hover_engine_hits = ~Šance na zásah u kurzoru pochází z vlastního hodu hry na útok, takže se počítá štěstí, zbroj proti typu zranění vaší zbraně, dostřel a další. 0 = mód počítá jen z THAC0 a OČ.~
 @ini.tbc.too_far = ~Kouzlo, předmět nebo útok na někoho mimo dosah napíše „Příliš daleko!“ a nic nestojí. Zatímco míříte, čára ukazuje, kam postava nejdřív dojde. 0 = rozkaz jen čeká.~
 @ini.tbc.turn_lock = ~Člen družiny, kterému nemůžete velet (vyděšený, zmatený, zuřivý, okouzlený, omráčený, znehybněný...), nemá ve svém tahu žádné ovládání: dělá, co mu hra určí, a tah skončí sám. Konec tahu a nové rozkazy také čekají, dokud útok nebo kouzlo úplně neskončí, včetně střel ve vzduchu. 0 = klikat a ukončit tah můžete kdykoli.~

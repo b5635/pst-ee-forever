@@ -19,6 +19,7 @@ $rows = @(
   # clips
   @{name = 'save_banner'; save = '000000126'; lua = 'save_banner.lua'; env = $tick; until = 'save_banner: ok|TEST FAIL'}
   @{name = 'combat_text'; save = '000000126'; lua = 'combat_text.lua'; env = $fight; until = 'combat_text: ok|TEST FAIL'; timeout = 400}
+  # attack_die: set dice_panel=1 in the deployed ini first (off by default, and a clip row takes no ini)
   @{name = 'attack_die'; save = '000000200'; lua = 'attack_die.lua'; env = $fight; until = 'attack_die: ok|TEST FAIL'; timeout = 600}
   @{name = 'conditions'; save = '000000126'; lua = 'conditions.lua'; env = $tick; until = 'conditions: ok|TEST FAIL'}
   @{name = 'statusfx'; save = '000000126'; lua = 'statusfx_look.lua'; prefix = "pstfLookOnly = 'stunloop,fear'"; env = $tick

@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~하나만 허용하면 동시에 맞은 공격과 주문이 서로의 소리를 끊었습니다.~
 @change.softer_spells = ~주문이 원작보다 훨씬 밝게 보였습니다.~
 @change.softer_shadows = ~생물의 그림자가 필요 이상으로 어두웠습니다.~
+@change.dice_panel = ~명중과 빗나감은 이미 생물 위에 표시됩니다.~
 
 // ---- win
 @win.need_voice = ~guoling222의 PST Revoiced EE 음성 팩이 필요합니다. ModDB에서 따로 내려받아야 합니다. 설치되어 있지 않아 아직 아무 효과가 없습니다.~
@@ -391,6 +392,8 @@
 @key.code = ~키 {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~힘~
@@ -828,8 +831,9 @@
 @opt.tbc.conditions.sub.tbc.lie_down = ~기절한 생물이 쓰러졌다가 다시 일어남~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~혼란에 빠진 생물이 스스로 행동~
 @opt.tbc.camera_follow.title = ~카메라가 차례를 따라감~
-@opt.tbc.camera_follow.blurb = ~카메라가 차례인 대상에게 이동하고 그가 움직이는 동안 따라갑니다.~
+@opt.tbc.camera_follow.blurb = ~카메라가 차례인 대상에게 이동하고 그가 움직이는 동안 따라갑니다. 공격하거나 주문을 시전하면 그 목표도 함께 보여 줍니다.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~프레임 레이트에 맞춰 부드럽게 따라가기~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~공격자와 목표를 함께 보여 주기~
 @opt.spellarea.preview.title = ~주문 범위 미리 보기~
 @opt.spellarea.preview.blurb = ~주문을 겨누면 덮는 땅이 보이고, 맞을 모든 대상 아래에 고리가 나타납니다.~
 @opt.spellarea.preview.details = ~턴제 전투와 실시간 모두에서, 주문과 두루마리와 부적에 적용됩니다.
@@ -1579,6 +1583,7 @@ d20 + (힘 - 10) / 2 + 행운, 대 12 + 난이도 / 4. 힘 18/xx는 +1에서 +3�
 @ini.tbc.battle_music = ~전투 내내 전투 음악을 재생합니다.~
 @ini.tbc.camera_follow = ~차례인 대상에게 카메라를 빠르게 옮기고, 그 생물이 움직이는 동안 따라갑니다.~
 @ini.tbc.camera_smooth = ~[smooth] 보간을 켜면 생물이 그려지는 위치를 그려지는 프레임마다 따라갑니다: 카메라가 실제 시간에 맞춰 생물에게 다가간 뒤 고정되어, 걷는 동안 생물이 화면에서 가만히 있습니다. 0 = 카메라가 틱 단위로 움직임(보간된 이동과 함께면 덜컹거림).~
+@ini.tbc.camera_action = ~생물이 공격하거나 주문을 시전하거나 아이템을 사용하면, 그 생물과 목표가 초상화, 차례 순서, 하단 바에 가려지지 않고 모두 보이도록 카메라가 움직입니다. 이미 둘 다 보이면 그대로 있습니다. camera_follow가 필요합니다.~
 @ini.tbc.hover_engine_hits = ~커서 옆 명중률이 게임 자체의 공격 굴림에서 나오므로 행운, 무기 피해 유형에 대한 갑옷, 거리 등이 모두 반영됩니다. 0 = 모드가 THAC0과 방어도만으로 계산합니다.~
 @ini.tbc.too_far = ~간격 밖의 대상에게 쓰는 주문, 아이템, 공격은 "너무 멉니다!"를 표시하고 대가가 없습니다. 겨누는 동안 선이 캐릭터가 먼저 걸어갈 곳을 보여 줍니다. 0 = 명령이 그냥 기다립니다.~
 @ini.tbc.turn_lock = ~명령할 수 없는 파티원(겁먹음, 혼란, 광란, 매혹, 기절, 속박 등)은 자기 턴에 조작 버튼이 나오지 않습니다. 게임이 시키는 대로 움직이고 턴은 저절로 끝납니다. 턴 종료와 새 명령도 날아가는 투사체를 포함해 공격이나 주문이 완전히 끝날 때까지 기다립니다. 0 = 언제든 클릭하고 턴을 끝낼 수 있음.~

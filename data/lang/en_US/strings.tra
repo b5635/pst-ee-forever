@@ -99,6 +99,7 @@
 @change.same_sound_copies = ~With only one, hits and spells that landed together cut each other's sound off.~
 @change.softer_spells = ~Spells came out much brighter than in the original game.~
 @change.softer_shadows = ~Creature shadows were darker than they needed to be.~
+@change.dice_panel = ~Hits and misses already show over the creatures.~
 
 // ---- win: the options window (pst_forever_config.exe)
 @win.need_voice = ~This needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB. It isn't installed, so this does nothing yet.~
@@ -835,8 +836,9 @@ Off lists only the spells and items on someone.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Unconscious creatures fall over and get back up~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Confused creatures act on their own~
 @opt.tbc.camera_follow.title = ~Camera follows the turn~
-@opt.tbc.camera_follow.blurb = ~The camera pans to whoever's turn it is and follows them while they move.~
+@opt.tbc.camera_follow.blurb = ~The camera pans to whoever's turn it is and follows them while they move. When they attack or cast a spell, it shows their target too.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Follow smoothly at your frame rate~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Show both attacker and target~
 @opt.spellarea.preview.title = ~Spell area preview~
 @opt.spellarea.preview.blurb = ~Aim a spell and see the ground it covers, with a ring under everyone it will hit.~
 @opt.spellarea.preview.details = ~Works in turn-based fights and in real time, for spells, scrolls and charms.
@@ -1587,6 +1589,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.battle_music = ~Keep the battle song playing for the whole fight.~
 @ini.tbc.camera_follow = ~Quick camera pan to whoever's turn it is; the camera follows the creature while it moves.~
 @ini.tbc.camera_smooth = ~With [smooth] interpolation on, follow the position the creature is DRAWN at, once per drawn frame: the camera eases onto the creature by real time, then locks on so it stands still on screen while it walks. 0 = the camera keeps its tick-rate motion (jaggy running against interpolated movers).~
+@ini.tbc.camera_action = ~When a creature attacks, casts or uses an item, the camera moves so you see both it and its target, clear of the portraits, the turn order and the bottom bar. If you already see both, it stays where it is. Needs camera_follow.~
 @ini.tbc.hover_engine_hits = ~The chance to hit next to the cursor comes from the game's own attack roll, so luck, armor against your weapon's damage type, range and the rest all count. 0 = the mod works it out from THAC0 and AC alone.~
 @ini.tbc.too_far = ~A spell, item or attack at someone out of reach says "Too far!" and costs nothing. While you aim, the line shows where the character will walk to first. 0 = the order just waits.~
 @ini.tbc.turn_lock = ~A party member you can't command (scared, confused, berserk, charmed, stunned, held...) shows no controls on their turn: they do what the game makes them do and the turn ends by itself. End Turn and new orders also wait until an attack or spell is completely over, missiles in the air included. 0 = you can click and end the turn at any time.~

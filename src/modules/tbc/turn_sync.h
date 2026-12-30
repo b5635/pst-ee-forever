@@ -224,6 +224,21 @@ struct NetFx {
   }
 };
 
+// An attack, a spell or an item use begins on its owner's PC: the others' cameras show both ends of it too.
+struct NetShot {
+  NetId actor, target;  // target.object -1: the point x, y
+  int32_t x = 0, y = 0;
+  std::string Pack() const {
+    NetWriter w(NetMsg::Shot);
+    w.Id(actor), w.Id(target), w.I32(x), w.I32(y);
+    return w.Bytes();
+  }
+  bool Read(NetReader& r) {
+    actor = r.Id(), target = r.Id(), x = r.I32(), y = r.I32();
+    return r.Done() && actor.object != -1;
+  }
+};
+
 // The timed effects and conditions of a creature, from its owner's PC: effects run there only.
 struct NetStatus {
   struct Fx {

@@ -34,3 +34,9 @@ __pycache__/
 /tools/showcase/
 /resources/InfinityEngine-Enhancer/
 /resources/BG2RadarOverlay/
+
+# keys and logs (never commit)
+.env
+.env.*
+!.env.sample
+*.log

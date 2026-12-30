@@ -17,12 +17,25 @@ New ini keys get their defaults the next time the game starts or the options win
 - **Faster voices.** A slider on the Voice page of both options windows makes spoken lines quicker, up to twice as fast, without making the
   voices sound high-pitched. Dialogue, examine lines, biographies, quests, the journal, the bestiary, items, spells and the read-aloud panel all
   count. Battle cries, companions' short answers, videos and music keep their speed. `[voice] speed` in percent, 100 by default (as recorded).
+- **The camera shows who gets hit.** When Ignus, Nordom or anyone else attacks from afar or casts a spell on their turn, the camera moves so you see
+  both them and their target, and neither is hidden behind the portraits, the turn order or the bottom bar. If you already see both, it stays where it
+  is. It's a switch under Camera follows the turn on the Combat page. `[tbc] camera_action`, on by default.
+- **Odd orders are logged.** In a turn-based fight the mod compares what you clicked with what your character does. If they take another way than
+  the line showed or go for somebody else, it's written to `odd_orders.log` in `pst_forever\logs`. Attach that file if you report it.
 
 ### Changed
+- **The attack die is off by default**, and off in all three presets. Hits, misses and crits still show over the creatures. If you had it on, the
+  options window asks once whether you want to keep it. You can turn it back on with Attack dice on the Combat page.
+- **Critical hits are a bit less bloody.** They throw about a third less blood than before.
 - **Morte's taunt says "Taunted".** Litany of Curses used to show as "Stunned" over the target.
 - **The insect swarm doesn't glow any more.** Insects aren't light, so Swarm Curse no longer lights up the floor either.
 
 ### Fixed
+- **Spiritual Hammer no longer floods the floor with blood.** Every blow of it counted as a critical hit. Now it bleeds by the damage it does, like any
+  other spell.
+- **Effects stay behind whoever stands in front.** The yellow glow of a paralyzed creature, electric arcs, heat haze, frost and Block's shield of light
+  used to show on top of a creature standing in front, and Block's shield on top of walls. Blood and poison did the same over Ignus, and over everybody
+  with the lighting turned off.
 - **Moving the mouse no longer freezes the game for a moment.** The game went through every button on the screen for every tiny mouse move.
   With a fast mouse it couldn't keep up, and the picture stood still for up to half a second, most of all while scrolling at the screen edges. It now looks at
   the newest mouse position once per frame.

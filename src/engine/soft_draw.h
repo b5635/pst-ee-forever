@@ -13,6 +13,9 @@ struct SoftSeg {
   uint32_t bgr;          // 0x00BBGGRR
   float alpha;           // 0..1 at the strip's centre line; the edges fade to 0
   float half_width;      // area px
+  int slot = -1;         // the owner's place in the occlusion map (engine/occlusion.h): creatures drawn after it hide the strip
+  bool walls = false;    // the walls in front of the owner's feet hide it (engine/walls.h)
+  float feet_x = 0, feet_y = 0;
 };
 
 // Draws n strips (normal alpha blend, or additive with `add`). False when GL is unavailable.

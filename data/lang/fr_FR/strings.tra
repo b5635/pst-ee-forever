@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Avec une seule, les coups et les sorts simultanés se coupaient le son les uns aux autres.~
 @change.softer_spells = ~Les sorts étaient bien plus lumineux que dans le jeu d'origine.~
 @change.softer_shadows = ~Les ombres des créatures étaient plus sombres que nécessaire.~
+@change.dice_panel = ~Les coups réussis et ratés s'affichent déjà au-dessus des créatures.~
 
 // ---- win
 @win.need_voice = ~Ceci nécessite le pack de voix PST Revoiced EE de guoling222, à télécharger à part sur ModDB. Il n'est pas installé, donc ceci ne fait encore rien.~
@@ -391,6 +392,8 @@ Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune de
 @key.code = ~touche {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Force~
@@ -828,8 +831,9 @@ Désactivé, seuls les sorts et objets sur quelqu'un sont listés.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Les créatures inconscientes tombent et se relèvent~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Les créatures en proie à la confusion agissent seules~
 @opt.tbc.camera_follow.title = ~La caméra suit le tour~
-@opt.tbc.camera_follow.blurb = ~La caméra se tourne vers celui dont c'est le tour et le suit pendant qu'il se déplace.~
+@opt.tbc.camera_follow.blurb = ~La caméra se tourne vers celui dont c'est le tour et le suit pendant qu'il se déplace. Quand il attaque ou lance un sort, elle montre aussi sa cible.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Suivre en douceur à votre fréquence d'image~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Montrer l'attaquant et la cible~
 @opt.spellarea.preview.title = ~Aperçu de la zone des sorts~
 @opt.spellarea.preview.blurb = ~Visez avec un sort et voyez le terrain qu'il couvre, avec un anneau sous tous ceux qu'il touchera.~
 @opt.spellarea.preview.details = ~Fonctionne au tour par tour et en temps réel, pour les sorts, les parchemins et les charmes.
@@ -1579,6 +1583,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.battle_music = ~Garder la musique de combat pendant tout le combat.~
 @ini.tbc.camera_follow = ~Panoramique rapide de la caméra vers celui dont c'est le tour ; la caméra suit la créature pendant qu'elle bouge.~
 @ini.tbc.camera_smooth = ~Avec l'interpolation [smooth] activée, suivre la position où la créature est DESSINÉE, une fois par image dessinée : la caméra glisse vers la créature en temps réel, puis se verrouille pour qu'elle reste immobile à l'écran pendant qu'elle marche. 0 = la caméra garde son mouvement au rythme des cycles (saccadé face aux déplacements interpolés).~
+@ini.tbc.camera_action = ~Quand une créature attaque, lance un sort ou utilise un objet, la caméra se déplace pour montrer la créature et sa cible, sans que les portraits, l'ordre des tours ou la barre du bas les cachent. Si vous voyez déjà les deux, elle ne bouge pas. Nécessite camera_follow.~
 @ini.tbc.hover_engine_hits = ~Les chances de toucher près du curseur viennent du propre jet d'attaque du jeu, donc la chance, l'armure contre le type de dégâts de votre arme, la portée et le reste comptent toutes. 0 = le mod les calcule à partir du TAC0 et de la CA seuls.~
 @ini.tbc.too_far = ~Un sort, un objet ou une attaque sur quelqu'un hors de portée dit « Trop loin ! » et ne coûte rien. Pendant que vous visez, la ligne montre où le personnage marchera d'abord. 0 = l'ordre attend simplement.~
 @ini.tbc.turn_lock = ~Un membre du groupe que vous ne pouvez pas commander (effrayé, confus, berserk, charmé, étourdi, immobilisé...) n'affiche aucune commande à son tour : il fait ce que le jeu lui fait faire et le tour finit tout seul. Fin du tour et les nouveaux ordres attendent aussi qu'une attaque ou un sort soit complètement terminé, projectiles en vol compris. 0 = vous pouvez cliquer et finir le tour à tout moment.~

@@ -2563,6 +2563,9 @@ struct DamageCtx {
   uint32_t parent_type = 0;  // +0x90: 1 spell, 2 item
   char parent_res[9] = {};
   bool on = false;
+  uint64_t sprite = 0;
+  int hp0 = 0;
+  bool dice = false;
 };
 DamageCtx g_damage;
 
@@ -2579,6 +2582,9 @@ int64_t __fastcall HookDamageApply(void* effect, void* sprite) {
     g_damage.parent_type = R<uint32_t>(e + sym::kOffEffParentType);
     for (int i = 0; i < 8; ++i) g_damage.parent_res[i] = R<char>(e + sym::kOffEffParentRes + i);
     g_damage.parent_res[8] = 0;
+    g_damage.sprite = PlausiblePtr(sp) ? sp : 0;
+    g_damage.hp0 = g_damage.sprite ? R<int16_t>(sp + sym::kOffSpriteHp) : 0;
+    g_damage.dice = R<uint32_t>(e + sym::kOffEffDiceNum) || R<uint32_t>(e + sym::kOffEffDiceSize);
   }
   const int64_t r = g_damage_apply(effect, sprite);
   const DamageCtx cur = g_damage;
@@ -2656,6 +2662,15 @@ bool EnsureDamageHook() {
   return true;
 }
 }  // namespace
+
+bool WatchDamage() { return EnsureDamageHook(); }
+
+bool CurrentDamage(int32_t target, DamageNow* out) {
+  if (!g_damage.on || !g_damage.sprite || g_damage.target != target) return false;
+  out->amount = g_damage.hp0 - R<int16_t>(g_damage.sprite + sym::kOffSpriteHp);
+  out->spell = g_damage.dice || g_damage.parent_type == 1;
+  return true;
+}
 
 bool InstallDamageListener(DamageFn fn) {
   if (!EnsureDamageHook()) {

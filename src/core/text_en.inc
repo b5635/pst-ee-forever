@@ -89,6 +89,7 @@ PSTF_TEXT(change, highlight_keep, "It made pale skin, bone and metal shine at ni
 PSTF_TEXT(change, same_sound_copies, "With only one, hits and spells that landed together cut each other's sound off.")
 PSTF_TEXT(change, softer_spells, "Spells came out much brighter than in the original game.")
 PSTF_TEXT(change, softer_shadows, "Creature shadows were darker than they needed to be.")
+PSTF_TEXT(change, dice_panel, "Hits and misses already show over the creatures.")
 
 // ---- options window (pst_forever_config.exe)
 PSTF_TEXT(win, need_voice, "This needs the PST Revoiced EE voice pack by guoling222, a separate download on ModDB. It isn't installed, so this does nothing yet.")

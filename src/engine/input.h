@@ -26,7 +26,8 @@ struct MouseEvent {
   int kind = 0, button = 0, dy = 0;
 };
 using MouseWatchFn = void (*)(const MouseEvent&);
-bool WatchMouse(MouseWatchFn fn);  // once; false when SDL_AddEventWatch differs from the manifest
+// Not before the game runs: SDL_AddEventWatch faults until SDL is initialized.
+bool WatchMouse(MouseWatchFn fn);  // once per listener (4 at most); false when SDL_AddEventWatch differs from the manifest
 // The engine's mouse position in UI px (CBaldurChitin +0xFD0, what the menus hit-test). False without one.
 bool MouseUi(int* x, int* y);
 

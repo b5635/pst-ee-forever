@@ -272,7 +272,7 @@ int DripClock::Step(int32_t id, float rate, float dt) {
 }
 
 int BloodDrops(int severity, bool crit) {
-  if (crit) return 150;
+  if (crit) return 100;
   switch (severity) {
     case 1: return 21;
     case 2: return 33;
@@ -284,8 +284,8 @@ int BloodDrops(int severity, bool crit) {
 void Particles::Hit(const HitEvent& e) {
   const Material mat = e.mat;
   const bool gore = e.severity <= 0, crit = e.crit;
-  const float sev = (gore ? 4.0f : float(std::min(3, e.severity))) + (crit ? 3.0f : 0.0f);
-  const float big = crit ? 0.5f : 0.0f;  // extra particle size
+  const float sev = (gore ? 4.0f : float(std::min(3, e.severity))) + (crit ? 2.0f : 0.0f);
+  const float big = crit ? 0.3f : 0.0f;  // extra particle size
   const float dir = e.dir >= 0 ? e.dir : rng.Range(0.0f, 2.0f * kPi);
 
   auto spawn = [&](Kind kind, float spread, float speed_lo, float speed_hi, float vz_lo, float vz_hi) {

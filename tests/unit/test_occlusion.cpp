@@ -155,3 +155,11 @@ TEST_CASE("occlusion: GL framebuffer queries and binds use the right enums in ev
                            "kReadFboBinding = 0x8CAA"})
     CHECK_MSG(s.find(want) != std::string::npos, want);
 }
+
+TEST_CASE("occlusion: a creature's slot is its last place among the ones drawn") {
+  const int32_t ids[] = {7, 9, 7, 12};
+  CHECK(LastSlotOf(ids, 4, 7) == 2);
+  CHECK(LastSlotOf(ids, 4, 9) == 1);
+  CHECK(LastSlotOf(ids, 2, 12) == -1);
+  CHECK(LastSlotOf(ids, 0, 7) == -1);
+}

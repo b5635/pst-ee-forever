@@ -175,6 +175,12 @@ inline bool IsCastAction(uint16_t id) {
   }
 }
 
+// Aimed at a spot, not at a creature: SpellPoint, UseItemPoint, ForceSpellPoint, SpellPointNoDec, ForceSpellPointRange,
+// ReallyForceSpellPoint.
+inline bool IsPointAction(uint16_t id) {
+  return id == 95 || id == 97 || id == 114 || id == 192 || id == 319 || id == 337;
+}
+
 inline bool IsWaitAction(uint16_t id) {
   switch (id) {
     case 63: case 83: case 368: case 85: case 130: case 200: case 410: case 411:  // waits, random walks/turns

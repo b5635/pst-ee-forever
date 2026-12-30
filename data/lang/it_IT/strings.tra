@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Con una sola, colpi e incantesimi andati a segno insieme si tagliavano il suono a vicenda.~
 @change.softer_spells = ~Gli incantesimi erano molto più luminosi che nel gioco originale.~
 @change.softer_shadows = ~Le ombre delle creature erano più scure del necessario.~
+@change.dice_panel = ~I colpi a segno e quelli mancati compaiono già sopra le creature.~
 
 // ---- win
 @win.need_voice = ~Serve il pacchetto di voci PST Revoiced EE di guoling222, da scaricare a parte su ModDB. Non è installato, quindi per ora questo non fa nulla.~
@@ -391,6 +392,8 @@ Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno
 @key.code = ~tasto {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Forza~
@@ -828,8 +831,9 @@ Spento elenca solo gli incantesimi e gli oggetti su qualcuno.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Le creature prive di sensi cadono e si rialzano~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Le creature confuse agiscono da sole~
 @opt.tbc.camera_follow.title = ~La visuale segue il turno~
-@opt.tbc.camera_follow.blurb = ~La visuale si sposta su chi è di turno e lo segue mentre si muove.~
+@opt.tbc.camera_follow.blurb = ~La visuale si sposta su chi è di turno e lo segue mentre si muove. Quando attacca o lancia un incantesimo, mostra anche il suo bersaglio.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Segue in modo fluido al tuo frame rate~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Mostra attaccante e bersaglio~
 @opt.spellarea.preview.title = ~Anteprima dell'area degli incantesimi~
 @opt.spellarea.preview.blurb = ~Prendi la mira con un incantesimo e vedi il terreno che copre, con un anello sotto chiunque colpirà.~
 @opt.spellarea.preview.details = ~Funziona a turni e in tempo reale, per incantesimi, pergamene e amuleti.
@@ -1579,6 +1583,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.battle_music = ~Mantiene la musica di battaglia per tutto lo scontro.~
 @ini.tbc.camera_follow = ~Rapido spostamento della visuale su chi è di turno; la visuale segue la creatura mentre si muove.~
 @ini.tbc.camera_smooth = ~Con l'interpolazione di [smooth] accesa, segue la posizione in cui la creatura viene DISEGNATA, una volta per fotogramma disegnato: la visuale si avvicina alla creatura in tempo reale, poi si aggancia così che resti ferma sullo schermo mentre cammina. 0 = la visuale mantiene il movimento al ritmo dei tick (a scatti contro chi si muove interpolato).~
+@ini.tbc.camera_action = ~Quando una creatura attacca, lancia un incantesimo o usa un oggetto, la visuale si sposta per mostrare sia lei sia il suo bersaglio, senza che i ritratti, l'ordine dei turni o la barra in basso li coprano. Se li vedi già entrambi, resta dov'è. Richiede camera_follow.~
 @ini.tbc.hover_engine_hits = ~La probabilità di colpire accanto al cursore viene dal tiro per colpire del gioco stesso, quindi contano fortuna, armatura contro il tipo di danno della tua arma, gittata e il resto. 0 = la mod la calcola solo da THAC0 e CA.~
 @ini.tbc.too_far = ~Un incantesimo, oggetto o attacco contro qualcuno fuori portata dice "Troppo lontano!" e non costa nulla. Mentre miri, la linea mostra dove il personaggio camminerà prima. 0 = l'ordine resta solo in attesa.~
 @ini.tbc.turn_lock = ~Un membro del gruppo che non puoi comandare (spaventato, confuso, furioso, ammaliato, stordito, bloccato...) non mostra comandi nel suo turno: fa ciò che il gioco gli fa fare e il turno finisce da solo. Fine turno e i nuovi ordini aspettano anche che un attacco o un incantesimo sia del tutto finito, proiettili in volo compresi. 0 = puoi cliccare e finire il turno in qualsiasi momento.~

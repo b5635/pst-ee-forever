@@ -224,6 +224,61 @@ TEST_CASE("camera: eases in float by real time, then locks on the shown position
   CHECK(!l.Distant(702, 1, 600));
 }
 
+TEST_CASE("camera: an attack shows both ends of it, clear of the HUD") {
+  using namespace tbc;
+  const ViewRect free{100, 130, 1300, 650};
+  double dx = 1, dy = 1;
+  // both in plain sight: the view stays
+  CHECK(!FrameBoth(BodyRect(400, 400, 90), BodyRect(800, 500, 90), free, &dx, &dy));
+  CHECK(dx == 0 && dy == 0);
+  // the target's head under the turn order cards: both move to the middle of what is free
+  const ViewRect a = BodyRect(400, 400, 90), t = BodyRect(800, 200, 90);
+  CHECK(FrameBoth(a, t, free, &dx, &dy));
+  CHECK(dx == -100 && dy == -137);
+  const auto moved = [&](ViewRect r) { return ViewRect{r.l - dx, r.t - dy, r.r - dx, r.b - dy}; };
+  CHECK(free.Holds(moved(a)) && free.Holds(moved(t)));
+  // off the screen on every side
+  for (const auto& p : {std::pair<int, int>{-300, 400}, {1500, 400}, {400, 0}, {400, 800}}) {
+    const ViewRect o = BodyRect(p.first, p.second, 90);
+    CHECK(FrameBoth(a, o, free, &dx, &dy));
+    CHECK(free.Holds(moved(a)) && free.Holds(moved(o)));
+  }
+  // too far apart for the screen: the target is the one in view, whichever side it is on
+  for (int x : {3000, -3000}) {
+    const ViewRect o = BodyRect(x, 400, 90);
+    CHECK(FrameBoth(a, o, free, &dx, &dy));
+    CHECK(free.Holds(moved(o)) && !free.Holds(moved(a)));
+  }
+  CHECK(!FrameBoth(a, t, ViewRect{}, &dx, &dy));  // no camera, no move
+}
+
+TEST_CASE("camera: what is in plain sight moves nothing") {
+  using namespace tbc;
+  const ViewRect view{0, 0, 1400, 800};
+  const std::vector<ViewRect> hud{{500, 0, 900, 110}, {200, 715, 1224, 800}};  // the turn order cards, the bottom bar
+  CHECK(InSight(BodyRect(700, 400, 90), view, hud));
+  CHECK(InSight(BodyRect(300, 100, 90), view, hud));    // beside the cards, as high up
+  CHECK(!InSight(BodyRect(700, 150, 90), view, hud));   // the head is behind them
+  CHECK(InSight(BodyRect(700, 201, 90), view, hud));    // just under them: the safety margin alone is no reason to move
+  CHECK(InSight(BodyRect(100, 790, 90), view, hud));    // beside the bar
+  CHECK(!InSight(BodyRect(700, 716, 90), view, hud));
+  CHECK(InSight(BodyRect(14, 400, 90), view, hud));     // whole at the screen's edge
+  CHECK(!InSight(BodyRect(13, 400, 90), view, hud));
+  CHECK(!InSight(BodyRect(700, 801, 90), view, hud));
+}
+
+TEST_CASE("camera: once per action and target, from its second tick") {
+  tbc::ActionShot s;
+  CHECK(!s.Due(3, 7, -1, -1));
+  CHECK(s.Due(3, 7, -1, -1));
+  s.done = true;
+  CHECK(!s.Due(3, 7, -1, -1));   // the player may scroll away now
+  CHECK(!s.Due(3, 8, -1, -1));   // another target
+  CHECK(s.Due(3, 8, -1, -1));
+  CHECK(!s.Due(95, -1, 50, 60));
+  CHECK(s.Due(95, -1, 50, 60));
+}
+
 TEST_CASE("replay guard: same line while playing is skipped, others play") {
   voice::ReplayGuard g;
   CHECK(voice::ShouldPlay(g, 828, 1000, 4000));    // first click

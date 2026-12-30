@@ -617,6 +617,15 @@ bool InstallMarkers() {
   return g_marker_render != 0;
 }
 
+// The same for CGameSprite::Render: whose picture is being drawn (RenderingSprite), with or without the interpolation.
+bool InstallSprites() {
+  if (g_sprite_render) return true;
+  const sym::Symbol* s = Find(sym::kRvaSpriteRender);
+  if (!s || !CheckSymbol(*s)) return false;
+  g_sprite_render = InlineHook(*s, sizeof(sym::kSpriteRenderBytes), reinterpret_cast<void*>(&SpriteRender));
+  return g_sprite_render != 0;
+}
+
 bool Install() {
   const uint32_t need[] = {sym::kRvaDelayCall, sym::kRvaGameSyncCall, sym::kRvaFpsRead,
                            sym::kRvaSpriteRender, sym::kRvaHealthBarRender, sym::kRvaMarkersRender,
@@ -624,7 +633,8 @@ bool Install() {
                            sym::kRvaWalkAccYAdd, sym::kRvaWalkPosX, sym::kRvaWalkPosY};
   int ok = 0;
   for (uint32_t r : need) {
-    if (r == sym::kRvaMarkersRender && g_marker_render) {  // the lighting's mark hook is in already (InstallMarkerHook)
+    if ((r == sym::kRvaMarkersRender && g_marker_render) ||  // in already: InstallMarkerHook, InstallSpriteDrawHook
+        (r == sym::kRvaSpriteRender && g_sprite_render)) {
       ++ok;
       continue;
     }
@@ -668,8 +678,9 @@ bool Install() {
   }
   g_game_sync = reinterpret_cast<GameSyncFn>(sync);
 
-  g_sprite_render = InlineHook(*Find(sym::kRvaSpriteRender), sizeof(sym::kSpriteRenderBytes),
-                               reinterpret_cast<void*>(&SpriteRender));
+  if (!g_sprite_render)
+    g_sprite_render = InlineHook(*Find(sym::kRvaSpriteRender), sizeof(sym::kSpriteRenderBytes),
+                                 reinterpret_cast<void*>(&SpriteRender));
   g_bar_render = InlineHook(*Find(sym::kRvaHealthBarRender), sizeof(sym::kHealthBarRenderBytes),
                             reinterpret_cast<void*>(&BarRender));
   if (!g_marker_render)
@@ -701,6 +712,7 @@ uint32_t SetRate(uint32_t frame_fps) {
 }  // namespace
 
 bool InstallMarkerHook() { return InstallMarkers(); }
+bool InstallSpriteDrawHook() { return InstallSprites(); }
 
 void SetScreenFxOn(bool on) {
   static bool tried = false;

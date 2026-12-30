@@ -67,6 +67,16 @@ TEST_CASE("recommended changes: spells and shadows closer to the original game")
   CHECK(from(now).empty());
 }
 
+TEST_CASE("recommended changes: the attack die is off, offered to who still has it on") {
+  const auto ini = ShippedIni();
+  auto offers = [&](const char* v) {
+    return RecOffers(RecChanges(), ini, [&](const std::string& id) { return id == "tbc.dice_panel" ? v : ""; }, "");
+  };
+  CHECK(offers("1").size() == 1);
+  CHECK(offers("1")[0].head == "New recommended setting: Attack dice is now off. Yours is on.");
+  CHECK(offers("0").empty());
+}
+
 TEST_CASE("recommended changes: every row is a shipped key with a new default and a name") {
   const auto ini = ShippedIni();
   for (const RecChange& c : RecChanges()) {

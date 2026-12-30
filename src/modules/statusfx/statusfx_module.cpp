@@ -70,7 +70,7 @@ int u_target = -1, u_tex = -1;
 unsigned g_vfx_tex = 0, g_strip_prog = 0;  // flipbooks (data/vfx_atlas.bin); 0 = missing: strips are not drawn
 int s_target = -1, s_tex = -1, u_mono = -1;
 int u_owner = -1, u_occ = -1, u_occ_on = -1, s_owner = -1, s_occ = -1, s_occ_on = -1;
-int u_walls = -1, u_wall_bits = -1, s_walls = -1, s_wall_bits = -1, w_walls = -1, w_wall_bits = -1;
+int u_walls = -1, u_wall_bits = -1, s_walls = -1, s_wall_bits = -1, w_walls = -1, w_wall_bits = -1, w_occ = -1, w_occ_on = -1, w_owner = -1;
 engine::WallMask g_wall;
 unsigned g_warp_prog = 0, g_scene_tex = 0;  // distortion and arcs
 int g_scene_w = 0, g_scene_h = 0;
@@ -90,7 +90,12 @@ std::vector<int32_t> g_paralyzed;
 double g_pulse_t0 = 0;
 unsigned g_mark_tex = 0, g_mark_fbo = 0, g_pulse_prog = 0;
 int g_mark_w = 0, g_mark_h = 0, g_mark_prev = 0, g_mark_cmask[4] = {1, 1, 1, 1};
-int p_target = -1, p_tex = -1, p_size = -1, p_px = -1;
+int p_target = -1, p_tex = -1, p_size = -1, p_px = -1, p_walls = -1, p_wall_bits = -1;
+unsigned g_mask_tex = 0, g_mask_fbo = 0, g_mask_prog = 0;  // the pulse mask (kPulseMaskFs), from the creatures one by one
+bool g_mark_held = false, g_front_on = true;  // the creature being marked is a paralyzed one; probe: 0 = the glow over everybody
+int g_mark_blit[4] = {}, m_target = -1, m_tex = -1;
+uint32_t g_pulse_wall = 0;  // walls in front of the paralyzed creatures (g_wall's bits)
+uint64_t g_pulse_fronts = 0;  // creatures drawn in front of a paralyzed one
 int g_mark_n = 0, g_mark_box[4] = {};  // creatures in the buffer this frame; union of their blits, draw space
 uint64_t g_pulse_marks = 0, g_pulse_frames = 0;
 uint64_t g_quads = 0, g_frames = 0, g_cut_glows = 0, g_blanked = 0, g_resists = 0, g_starts = 0;
@@ -542,7 +547,13 @@ bool MarkWant(int ax, int ay, const int blit[4]) {
       if (engine::InterpDrawPos(id, &x, &y)) hit |= SameFeet(ax + int(ox), ay + int(oy), x, y);
     }
   }
-  if (!hit) return false;
+  std::copy(blit, blit + 4, g_mark_blit);
+  g_mark_held = hit;
+  if (!hit) {  // somebody else: only one drawn later over a paralyzed creature or its halo takes pixels from the glow
+    constexpr int kHalo = 14;
+    return g_front_on && g_mark_n && (!known || who != -1) && blit[0] < g_mark_box[2] + kHalo && blit[2] > g_mark_box[0] - kHalo &&
+           blit[1] < g_mark_box[3] + kHalo && blit[3] > g_mark_box[1] - kHalo;
+  }
   if (!g_mark_n) {
     std::copy(blit, blit + 4, g_mark_box);
   } else {
@@ -563,17 +574,24 @@ bool MarkBegin() {
     engine::GlState saved;
     engine::SaveGlState(gl, &saved);
     gl.ActiveTexture(kTexture0);
-    if (!g_mark_tex) gl.GenTextures(1, &g_mark_tex);
-    if (!g_mark_fbo) gl.GenFramebuffers(1, &g_mark_fbo);
-    gl.BindTexture(kTexture2D, g_mark_tex);
-    gl.TexImage2D(kTexture2D, 0, 0x8058 /*RGBA8*/, w, h, 0, kRgba, kUnsignedByte, nullptr);
-    gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
-    gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
-    gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
-    gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
-    gl.BindFramebuffer(0x8D40, g_mark_fbo);
-    gl.FramebufferTexture2D(0x8D40, 0x8CE0, kTexture2D, g_mark_tex, 0);
-    const bool complete = gl.CheckFramebufferStatus(0x8D40) == 0x8CD5;
+    auto target = [&](unsigned* tex, unsigned* fbo) {
+      if (!*tex) gl.GenTextures(1, tex);
+      if (!*fbo) gl.GenFramebuffers(1, fbo);
+      gl.BindTexture(kTexture2D, *tex);
+      gl.TexImage2D(kTexture2D, 0, 0x8058 /*RGBA8*/, w, h, 0, kRgba, kUnsignedByte, nullptr);
+      gl.TexParameteri(kTexture2D, kWrapS, kClampToEdge);
+      gl.TexParameteri(kTexture2D, kWrapT, kClampToEdge);
+      gl.TexParameteri(kTexture2D, kMagFilter, kLinear);
+      gl.TexParameteri(kTexture2D, kMinFilter, kLinear);
+      gl.BindFramebuffer(0x8D40, *fbo);
+      gl.FramebufferTexture2D(0x8D40, 0x8CE0, kTexture2D, *tex, 0);
+      return gl.CheckFramebufferStatus(0x8D40) == 0x8CD5;
+    };
+    if (!g_mask_prog && (g_mask_prog = Link(kVs, kPulseMaskFs)) != 0) {
+      m_target = gl.GetUniformLocation(g_mask_prog, "u_target");
+      m_tex = gl.GetUniformLocation(g_mask_prog, "u_tex");
+    }
+    const bool complete = target(&g_mark_tex, &g_mark_fbo) && target(&g_mask_tex, &g_mask_fbo) && g_mask_prog;
     engine::RestoreGlState(gl, saved);
     if (!complete) {
       Log("statusfx: pulse buffer %dx%d incomplete: no paralysis pulse", w, h);
@@ -586,21 +604,61 @@ bool MarkBegin() {
   gl.BindFramebuffer(0x8CA9 /*draw*/, g_mark_fbo);
   gl.GetIntegerv(0x0C23 /*colour writemask*/, g_mark_cmask);
   gl.ColorMask(1, 1, 1, 1);  // the engine draws with alpha writes off
-  if (!g_mark_n++) {
-    float cc[4];
-    gl.GetFloatv(0x0C22, cc);
-    const bool sc = gl.IsEnabled(kScissor) != 0;
-    if (sc) gl.Disable(kScissor);
-    gl.ClearColor(0, 0, 0, 0);
+  float cc[4];
+  gl.GetFloatv(0x0C22, cc);
+  const bool sc = gl.IsEnabled(kScissor) != 0;
+  if (sc) gl.Disable(kScissor);
+  gl.ClearColor(0, 0, 0, 0);
+  if (!g_mark_n) {  // the frame's first: an empty mask
+    gl.BindFramebuffer(0x8CA9 /*draw*/, g_mask_fbo);
     gl.Clear(0x4000);
-    gl.ClearColor(cc[0], cc[1], cc[2], cc[3]);
-    if (sc) gl.Enable(kScissor);
+    gl.BindFramebuffer(0x8CA9 /*draw*/, g_mark_fbo);
   }
-  ++g_pulse_marks;
+  gl.Clear(0x4000);  // one creature at a time
+  gl.ClearColor(cc[0], cc[1], cc[2], cc[3]);
+  if (sc) gl.Enable(kScissor);
+  if (g_mark_held) ++g_mark_n, ++g_pulse_marks;
+  else ++g_pulse_fronts;
   return true;
 }
 
 void MarkEnd() {
+  // The creature just drawn into the buffer goes over what the mask has: kPulseMaskFs.
+  {
+    auto& gl = g_gl;
+    engine::GlState saved;
+    engine::SaveGlState(gl, &saved);
+    float st[4], ox, oy;
+    engine::WorldMatrix(st);
+    engine::WorldPassOffset(&ox, &oy);
+    gl.BindFramebuffer(0x8CA9 /*draw*/, g_mask_fbo);
+    gl.Viewport(0, 0, g_mark_w, g_mark_h);
+    for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+    gl.UseProgram(g_mask_prog);
+    gl.Uniform2f(m_target, float(g_mark_w), float(g_mark_h));
+    gl.Uniform1i(m_tex, 0);
+    gl.ActiveTexture(kTexture0);
+    gl.BindTexture(kTexture2D, g_mark_tex);
+    gl.Enable(kBlend);
+    gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+    gl.BlendFuncSeparate(0x0302 /*SRC_ALPHA*/, 0x0303 /*1-SRC_ALPHA*/, kOne, kOne);
+    gl.Color4f(g_mark_held ? 0.0f : 1.0f, g_mark_held ? 1.0f : 0.0f, 0, 1);
+    float x0 = 0, y0 = 0, x1 = float(g_mark_w), y1 = float(g_mark_h);
+    if (st[0] != 0 && st[1] != 0) {
+      const lighting::ViewMap vm = lighting::MakeViewMap(g_mark_w, g_mark_h, st, ox, oy);
+      lighting::ToPhys(vm, float(g_mark_blit[0]) + ox - 2, float(g_mark_blit[1]) + oy - 2, &x0, &y0);
+      lighting::ToPhys(vm, float(g_mark_blit[2]) + ox + 2, float(g_mark_blit[3]) + oy + 2, &x1, &y1);
+    }
+    gl.Begin(kQuads);
+    gl.TexCoord2f(0, 0);
+    gl.Vertex2f(x0, y0);
+    gl.Vertex2f(x1, y0);
+    gl.Vertex2f(x1, y1);
+    gl.Vertex2f(x0, y1);
+    gl.End();
+    gl.Color4f(1, 1, 1, 1);
+    engine::RestoreGlState(gl, saved);
+  }
   g_gl.ColorMask(g_mark_cmask[0] != 0, g_mark_cmask[1] != 0, g_mark_cmask[2] != 0, g_mark_cmask[3] != 0);
   g_gl.BindFramebuffer(0x8CA9 /*draw*/, unsigned(g_mark_prev));
 }
@@ -669,6 +727,9 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
     w_kind = gl.GetUniformLocation(g_warp_prog, "u_kind");
     w_walls = gl.GetUniformLocation(g_warp_prog, "u_walls");
     w_wall_bits = gl.GetUniformLocation(g_warp_prog, "u_wall_bits");
+    w_occ = gl.GetUniformLocation(g_warp_prog, "u_occ");
+    w_occ_on = gl.GetUniformLocation(g_warp_prog, "u_occ_on");
+    w_owner = gl.GetUniformLocation(g_warp_prog, "u_owner");
   }
   const int vx = saved.viewport[0], vy = saved.viewport[1], vw = saved.viewport[2], vh = saved.viewport[3];
   gl.UseProgram(g_warp_prog);
@@ -677,6 +738,11 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
   gl.Uniform1f(w_px, 1.0f / std::fabs(vm.ax));
   gl.Uniform1i(w_scene, 0);
   gl.Uniform1i(w_walls, engine::kWallTexUnit);
+  const bool occ = engine::OcclusionReady() && engine::OcclusionTex() != 0;
+  gl.Uniform1i(w_occ, 1);
+  gl.Uniform1i(w_occ_on, occ ? 1 : 0);
+  gl.ActiveTexture(kTexture1);
+  if (occ) gl.BindTexture(kTexture2D, engine::OcclusionTex());
   gl.ActiveTexture(kTexture0);
   if (arcs) {
     gl.BlendFuncSeparate(kOne, kOne, kOne, kOne);
@@ -697,6 +763,7 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
   for (int kind = k0; kind <= k1; ++kind) {
     bool begun = false;
     uint32_t wall = 0;  // of the open batch
+    int slot = -1;
     for (const Warp& w : warps) {
       if (int(w.kind) != kind) continue;
       float nx = w.w * 0.5f, ny = 0, x2 = w.x, y1 = w.y - w.h * 0.5f, y2 = w.y + w.h * 0.5f;  // a rect ...
@@ -707,13 +774,15 @@ void DrawWarps(const std::vector<Warp>& warps, bool arcs, const engine::GlState&
         x2 = w.x2, y1 = w.y, y2 = w.y2;
       }
       const float c[4][2] = {{w.x - nx, y1 - ny}, {w.x + nx, y1 + ny}, {x2 + nx, y2 + ny}, {x2 - nx, y2 - ny}};
-      if (begun && w.wall != wall) {  // other walls in front of it: a new batch on the same scene copy
+      if (begun && (w.wall != wall || w.slot != slot)) {  // other walls or creatures in front of it: a new batch, same scene copy
         gl.End();
+        gl.Uniform1f(w_owner, float(slot = w.slot));
         SetWallBits(w_wall_bits, wall = w.wall);
         gl.Begin(kQuads);
       }
       if (!begun) {
         SetWallBits(w_wall_bits, wall = w.wall);
+        gl.Uniform1f(w_owner, float(slot = w.slot));
         if (!arcs) {  // each kind bends what the one before left
           gl.BindFramebuffer(0x8CA8 /*read*/, unsigned(saved.draw_fbo));
           gl.BindTexture(kTexture2D, g_scene_tex);
@@ -775,14 +844,18 @@ void DrawPulse(const engine::GlState& saved, const lighting::ViewMap& vm) {
     p_tex = gl.GetUniformLocation(g_pulse_prog, "u_tex");
     p_size = gl.GetUniformLocation(g_pulse_prog, "u_size");
     p_px = gl.GetUniformLocation(g_pulse_prog, "u_px");
+    p_walls = gl.GetUniformLocation(g_pulse_prog, "u_walls");
+    p_wall_bits = gl.GetUniformLocation(g_pulse_prog, "u_wall_bits");
   }
   gl.UseProgram(g_pulse_prog);
   gl.Uniform2f(p_target, float(saved.viewport[2]), float(saved.viewport[3]));
   gl.Uniform1i(p_tex, 0);
+  gl.Uniform1i(p_walls, engine::kWallTexUnit);
+  SetWallBits(p_wall_bits, g_pulse_wall);
   gl.Uniform2f(p_size, float(g_mark_w), float(g_mark_h));
   gl.Uniform1f(p_px, std::fabs(vm.ax) > 0 ? 1.0f / std::fabs(vm.ax) : 1.0f);
   gl.ActiveTexture(kTexture0);
-  gl.BindTexture(kTexture2D, g_mark_tex);
+  gl.BindTexture(kTexture2D, g_mask_tex);
   gl.BlendFuncSeparate(kOne, 0x0301 /*1-SRC_COLOR*/, kOne, kOne);
   float ox, oy;
   engine::WorldPassOffset(&ox, &oy);
@@ -833,6 +906,7 @@ void Draw() {
     g_sys.Draw(id, a, &quads, &warps);
     owned.push_back({a.x, a.y, first, quads.size(), first_warp, warps.size()});
     const int slot = engine::CreatureDrawSlot(id);  // issue #2: the owner's depth anchor for its quads
+    for (size_t i = first_warp; i < warps.size(); ++i) warps[i].slot = int16_t(slot);
     float k[3];
     engine::SceneTint(area, x, y, k);
     for (size_t i = first; i < quads.size(); ++i) {  // solid things and smoke only as bright as the scene there
@@ -845,7 +919,7 @@ void Draw() {
     }
   }
   if (quads.empty() && warps.empty() && !g_mark_n) return;
-  if (!quads.empty()) engine::OcclusionWant();  // effects to gate: keep the creature map coming
+  if (!quads.empty() || !warps.empty()) engine::OcclusionWant();  // effects to gate: keep the creature map coming
   engine::EngineFlushBatch();
   if (!SetUpGl()) return;
   auto& gl = g_gl;
@@ -860,6 +934,7 @@ void Draw() {
     return;
   }
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+  g_pulse_wall = 0;
   if (g_wall.Begin(area, vm, vw, vh)) {  // walls: the owner's feet decide, as for its own sprite (engine/walls.h)
     for (const Owned& o : owned) {
       for (size_t i = o.quads; i < o.quads_end; ++i) {
@@ -874,6 +949,11 @@ void Draw() {
         w.wall = g_wall.Bits(o.x, o.y, std::min(w.x, x2) - hw, std::min(w.y, y2) - hh, std::max(w.x, x2) + hw,
                              std::max(w.y, y2) + hh);
       }
+    }
+    for (int32_t id : g_paralyzed) {  // the halo of the paralysis glow
+      int x, y;
+      if (g_mark_n && engine::InterpDrawPos(id, &x, &y))
+        g_pulse_wall |= g_wall.Bits(float(x), float(y), float(x) - 80, float(y) - 140, float(x) + 80, float(y) + 40);
     }
     g_wall.Render(saved, vm);
   }
@@ -1093,10 +1173,50 @@ int __cdecl LuaHits(engine::LuaState* L) {
   return 6;
 }
 
-// PSTF_StatusFxPulse([on]) -> on, paralyzed creatures in the area, creature draws marked, frames with the glow, their ids ("X,Y").
+// PSTF_StatusFxPulseMask(x, y, w, h) -> px of that area rect where a paralyzed creature is frontmost, px where another one
+// stands in front of it (the last frame's pulse mask, -1 = none yet), creatures drawn in front so far.
+int __cdecl LuaPulseMask(engine::LuaState* L) {
+  int held = -1, front = -1;
+  if (g_mask_fbo && g_mark_w > 0) {
+    auto& gl = g_gl;
+    float st[4], ox = 0, oy = 0;
+    engine::WorldTransformSnapshot(st, &ox, &oy);
+    if (st[0] != 0 && st[1] != 0) {
+      const lighting::ViewMap vm = lighting::MakeViewMap(g_mark_w, g_mark_h, st, ox, oy);
+      const float ax = float(engine::LuaNumberArg(L, 1, 0)), ay = float(engine::LuaNumberArg(L, 2, 0));
+      float xa, ya, xb, yb;
+      lighting::ToPhys(vm, ax, ay, &xa, &ya);
+      lighting::ToPhys(vm, ax + float(engine::LuaNumberArg(L, 3, 1)), ay + float(engine::LuaNumberArg(L, 4, 1)), &xb, &yb);
+      const int x0 = std::max(0, int(std::min(xa, xb))), x1 = std::min(g_mark_w, int(std::max(xa, xb)) + 1);
+      const int y0 = std::max(0, int(std::min(ya, yb))), y1 = std::min(g_mark_h, int(std::max(ya, yb)) + 1);
+      held = front = 0;
+      if (x1 > x0 && y1 > y0) {
+        std::vector<unsigned char> px(size_t(x1 - x0) * size_t(y1 - y0) * 4);
+        engine::GlState saved;
+        engine::SaveGlState(gl, &saved);
+        gl.BindFramebuffer(0x8CA8 /*read*/, g_mask_fbo);
+        gl.PixelStorei(0x0D05 /*pack alignment*/, 1);
+        gl.ReadPixels(x0, y0, x1 - x0, y1 - y0, kRgba, kUnsignedByte, px.data());
+        engine::RestoreGlState(gl, saved);
+        for (size_t i = 0; i < px.size(); i += 4) front += px[i] > 127, held += px[i + 1] > 127;
+      }
+    }
+  }
+  Log("lua: PSTF_StatusFxPulseMask -> held %d px, in front %d px, %llu creatures drawn in front", held, front,
+      static_cast<unsigned long long>(g_pulse_fronts));
+  engine::LuaPushNumber(L, held);
+  engine::LuaPushNumber(L, front);
+  engine::LuaPushNumber(L, double(g_pulse_fronts));
+  return 3;
+}
+
+// PSTF_StatusFxPulse([on[, front]]) -> on, paralyzed creatures in the area, creature draws marked, frames with the glow, their ids ("X,Y").
+// front: 0 = the glow also lies over creatures in front of the paralyzed one, as it did (A/B in tests).
 int __cdecl LuaPulse(engine::LuaState* L) {
   const double on = engine::LuaNumberArg(L, 1, -1);
   if (on >= 0) g_pulse_on = on != 0;
+  const double front = engine::LuaNumberArg(L, 2, -1);
+  if (front >= 0) g_front_on = front != 0;
   std::string ids;
   for (int32_t id : g_paralyzed) ids += (ids.empty() ? "" : ",") + std::to_string(id);
   Log("lua: PSTF_StatusFxPulse -> on %d, paralyzed %s, marks %llu, frames %llu", g_pulse_on ? 1 : 0, ids.empty() ? "-" : ids.c_str(),
@@ -1221,6 +1341,7 @@ void Install(const IniMap& ini) {
     net::On(net::NetMsg::Damage, &FarDamage);
     net::On(net::NetMsg::Resist, &FarResist);
     const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldComposite(&Draw, 65);
+    if (!engine::InstallSpriteDrawHook()) Log("statusfx: CGameSprite::Render differs: who stands in front goes by the feet");
     if (!draw) Log("statusfx: draw hooks failed (effects are computed but not drawn)");
     if (draw) g_decode = std::async(std::launch::async, &DecodeAtlases);
     dev::AddLuaFunction("PSTF_StatusFx", &LuaState);
@@ -1232,6 +1353,7 @@ void Install(const IniMap& ini) {
     dev::AddLuaFunction("PSTF_StatusFxHits", &LuaHits);
     dev::AddLuaFunction("PSTF_StatusFxWarp", &LuaWarp);
     dev::AddLuaFunction("PSTF_StatusFxPulse", &LuaPulse);
+    dev::AddLuaFunction("PSTF_StatusFxPulseMask", &LuaPulseMask);
   }
   Log("statusfx: installed (fear %d stun %d blind %d poison %d silence %d confusion %d resist %d, damage %d light %d, "
       "glows %.0f s, repeat %.0f s, size %.2f)",

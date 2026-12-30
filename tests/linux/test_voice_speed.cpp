@@ -98,7 +98,8 @@ TEST_CASE("linux: voice lines are spoken faster, and nothing else is") {
   CHECK(!engine::VoiceSpeedState().installed && engine::VoiceSpeed() == 100);
   CHECK(IsLive("voice.speed"));
 
-  // the options panel: 150
+  // the options panel: 150, with the sound module's hook in AddSound already, as in every real game
+  CHECK(engine::InstallSameSoundCut());
   CHECK(ApplyLive("voice.speed", 150));
   CHECK(engine::VoiceSpeedState().installed && engine::VoiceSpeed() == 150);
   fake::Replace(sym::kRvaVoiceGetChannel, &ChannelOfVoice);

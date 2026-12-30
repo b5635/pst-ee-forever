@@ -50,6 +50,9 @@ void main() {
 }
 )";
 inline const char* kWarpFs = "#version 130\n" PSTF_WALL_GLSL R"(
+uniform sampler2D u_occ;    // as kFsStrip: creatures in front of the owner hide it
+uniform float u_owner;
+uniform int u_occ_on;
 uniform sampler2D u_scene;  // the frame so far (viewport px)
 uniform vec2 u_target;
 uniform vec2 u_origin;      // viewport origin
@@ -82,6 +85,7 @@ float arcLine(float x, float y, float seed, float t, float sway) {
 }
 void main() {
   if (WallHides()) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
   vec2 p = v_uv;
   float a = v_col.r, f = v_col.g, seed = v_par.x, age = v_par.y;
   if (u_kind == 4) {
@@ -131,16 +135,27 @@ void main() {
 
 // Paralysis: the marked creatures' outline (alpha of u_tex, window px) as a yellow glow: strongest along the edge, a tint over
 // the body, a soft halo outside. v_col.r = brightness. Screen blend (1, 1 - SRC_COLOR), so a bright spot does not burn out.
-inline const char* kPulseFs = R"(#version 130
+// One creature's pixels (u_tex, its coverage in alpha) into the pulse mask, in draw order: green = a paralyzed creature is
+// frontmost here, red = another one drawn after it is. Each creature takes the pixels it covers from those behind it.
+inline const char* kPulseMaskFs = R"(#version 130
+uniform sampler2D u_tex;
+in vec4 v_col;
+void main() {
+  gl_FragColor = vec4(v_col.rgb, texelFetch(u_tex, ivec2(gl_FragCoord.xy), 0).a);
+}
+)";
+
+inline const char* kPulseFs = "#version 130\n" PSTF_WALL_GLSL R"(
 uniform sampler2D u_tex;
 uniform vec2 u_size;   // the buffer's size
 uniform float u_px;    // framebuffer px per area px
 in vec2 v_uv;
 in vec4 v_col;
-float maskAt(vec2 p) { return texture(u_tex, p / u_size).a; }
+float maskAt(vec2 p) { return texture(u_tex, p / u_size).g; }
 void main() {
   vec2 p = gl_FragCoord.xy;
   float m = maskAt(p), nearby = 0.0, wide = 0.0;
+  if (m < 0.5 && WallHides()) discard;  // the creature's own pixels are cut at the wall already, the halo is not
   for (int i = 0; i < 12; ++i) {
     float a = 6.2831853 * float(i) / 12.0;
     vec2 d = vec2(cos(a), sin(a)) * u_px;
@@ -152,6 +167,7 @@ void main() {
   float inside = m * (0.20 + 0.75 * (1.0 - nearby));
   float halo = (1.0 - m) * (0.75 * nearby + 0.55 * wide);
   vec3 c = vec3(1.0, 0.78, 0.18) * (inside + halo) + vec3(0.25, 0.22, 0.12) * inside;
+  c *= 1.0 - texture(u_tex, p / u_size).r;  // a creature in front: no glow on it
   gl_FragColor = vec4(min(c * v_col.r, vec3(1.0)), 0.0);
 }
 )";

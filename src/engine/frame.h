@@ -44,6 +44,8 @@ bool InterpDrawPos(int32_t id, int* x, int* y);
 // The creature the engine is drawing right now (inside CGameSprite::Render), -1 outside. Needs the interpolation's draw
 // hooks: without them `known` is false and the caller has to tell by the draw point.
 int32_t RenderingSprite(bool* known);
+// Puts that one hook in without the interpolation (gore, statusfx: who stands in front of whom). Once; true = it is in.
+bool InstallSpriteDrawHook();
 
 // Trace probe: log one row per loop iteration for creature id, for the next frames iterations.
 // The result once the trace is complete: frames drawn, frames of the walk (first to last frame the shown

@@ -44,7 +44,7 @@ one action and 31 ft of movement, BG3-style.
 - Your **hit chance** shows next to the cursor when you hover an enemy.
 - **Maneuvers**: Run, Withdraw, Block, Trip and Knockdown, each with its own rules card.
 - **Attacks of opportunity** when someone walks out of melee.
-- An **attack die** spins for every swing and stops on the engine's real roll.
+- An **attack die** that spins for every swing and stops on the engine's real roll. Off by default, turn it on with Attack dice in the options.
 - **Combat text** like BG3: damage numbers coloured by damage type, crits and misses, and a saving throw banner every time someone rolls a save. Conditions like Paralyzed or Unconscious show when they start, get struck through when they end, and are listed under the target's health bar.
 - The enemy AI gets the same turn rules: it runs to close in, blocks when it is hurt and surrounded, and sometimes tries to trip you. Enemies behind walls or closed doors stay out of the fight until they can see you.
 - **Shared turns**: party members next to each other in the turn order act at the same time. Switch between them by clicking a card, a portrait or the character. In multiplayer each player plays their own character in that time.
@@ -260,6 +260,8 @@ text file, no tools needed.
 
 - The log is at `<game>\pst_forever\logs\pst_forever.log`, and fights write a round-by-round
   `combat.log` next to it. Please attach both to bug reports.
+- If someone walks a strange way in a turn-based fight, or attacks somebody you didn't click, attach `odd_orders.log`
+  from the same folder too. It stays there when you restart the game.
 - With other mods installed, please also attach `WeiDU.log` from the game folder.
 - If the game crashes, the engine writes a dump to `Documents\Infinity Engine - Enhanced Edition\crash\`;
   attaching the newest one helps a lot.

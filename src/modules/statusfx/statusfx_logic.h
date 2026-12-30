@@ -177,6 +177,7 @@ struct Warp {
   float f = 0;         // 0..1 of its life (Shock: how far the ring is)
   float age = 0, seed = 0;
   uint32_t wall = 0;   // as Quad::wall; a spell's own warps have none (no feet to go by)
+  int16_t slot = -1;   // as Quad::slot
 };
 
 // The IE 3/4 view, ~35 degrees down: a height z rises z * cos, depth y rises y * sin.

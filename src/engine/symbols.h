@@ -1425,6 +1425,9 @@ constexpr uint32_t kOffEffParam1 = 0x1C, kOffEffParam2 = 0x20;
 // +0x90 parent type (1 spell, 2 item), +0x94 parent resref, +0x9C the parent's SPL/ITM flags. Evidence: the
 // source resref is compared at +148 in CGameEffectList::RemoveAllEffectsFromSourceRes (lin 1F6EC0 /
 // win 140208710, `*(_QWORD *)(v11 + 148)`).
+// The dice of an effect. A weapon's damage effect has none: CGameSprite::Damage (lin 4E8A20 / win 140405080) builds it with
+// the finished number. A spell's keeps its dice, ApplyEffect rolls them (lin 21F1B0 L368 "this + 14", win 1401C7E50 L267).
+constexpr uint32_t kOffEffDiceNum = 0x38, kOffEffDiceSize = 0x3C;
 constexpr uint32_t kOffEffParentType = 0x90, kOffEffParentRes = 0x94, kOffEffParentFlags = 0x9C;
 // Held creatures still take effects at once: CGameSprite::ProcessEffectList(int) lin 4E21F0, win 1404231E0
 // (its per-tick caller is ProcessAI, which held creatures skip). Its once-a-second gate compares the

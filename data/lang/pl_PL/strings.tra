@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~Przy jednej trafienia i czary, które padły naraz, ucinały sobie nawzajem dźwięk.~
 @change.softer_spells = ~Czary były dużo jaśniejsze niż w oryginalnej grze.~
 @change.softer_shadows = ~Cienie istot były ciemniejsze, niż trzeba.~
+@change.dice_panel = ~Trafienia i pudła widać już nad istotami.~
 
 // ---- win
 @win.need_voice = ~To wymaga pakietu głosów PST Revoiced EE autorstwa guoling222, do pobrania osobno z ModDB. Nie jest zainstalowany, więc to jeszcze nic nie robi.~
@@ -391,6 +392,8 @@ Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy ta
 @key.code = ~klawisz {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~Siła~
@@ -828,8 +831,9 @@ Wyłączone pokazuje tylko zaklęcia i przedmioty działające na kogoś.~
 @opt.tbc.conditions.sub.tbc.lie_down = ~Nieprzytomne stworzenia przewracają się i wstają~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~Istoty w zamęcie działają same~
 @opt.tbc.camera_follow.title = ~Kamera podąża za turą~
-@opt.tbc.camera_follow.blurb = ~Kamera przesuwa się do tego, czyja jest tura, i podąża za nim, gdy się porusza.~
+@opt.tbc.camera_follow.blurb = ~Kamera przesuwa się do tego, czyja jest tura, i podąża za nim, gdy się porusza. Gdy atakuje lub rzuca czar, pokazuje też jego cel.~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~Podążaj płynnie z twoją liczbą klatek~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~Pokazuj atakującego i cel~
 @opt.spellarea.preview.title = ~Podgląd obszaru czaru~
 @opt.spellarea.preview.blurb = ~Wyceluj czar i zobacz, jaki teren obejmie, z pierścieniem pod każdym, kogo trafi.~
 @opt.spellarea.preview.details = ~Działa w walce turowej i w czasie rzeczywistym, dla czarów, zwojów i talizmanów.
@@ -1579,6 +1583,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.battle_music = ~Muzyka walki gra przez całą walkę.~
 @ini.tbc.camera_follow = ~Szybki ruch kamery do tego, czyja jest tura; kamera podąża za stworzeniem, gdy się porusza.~
 @ini.tbc.camera_smooth = ~Z włączoną interpolacją [smooth] podążaj za pozycją, w której stworzenie jest RYSOWANE, raz na rysowaną klatkę: kamera płynnie dochodzi do stworzenia w czasie rzeczywistym, potem się blokuje, więc podczas marszu stoi ono nieruchomo na ekranie. 0 = kamera zachowuje ruch w rytmie taktów (szarpany obok interpolowanych ruchów).~
+@ini.tbc.camera_action = ~Gdy stworzenie atakuje, rzuca czar lub używa przedmiotu, kamera przesuwa się tak, by było widać je i jego cel, niezasłonięte przez portrety, kolejność tur ani dolny pasek. Jeśli widać już oba, zostaje na miejscu. Wymaga camera_follow.~
 @ini.tbc.hover_engine_hits = ~Szansa trafienia przy kursorze pochodzi z rzutu na atak samej gry, więc liczy się szczęście, pancerz przeciw rodzajowi obrażeń broni, odległość i reszta. 0 = mod wylicza ją tylko z THAC0 i KP.~
 @ini.tbc.too_far = ~Zaklęcie, przedmiot lub atak na kogoś poza zasięgiem mówi „Za daleko!” i nic nie kosztuje. Gdy celujesz, linia pokazuje, dokąd postać najpierw pójdzie. 0 = rozkaz po prostu czeka.~
 @ini.tbc.turn_lock = ~Członek drużyny, którym nie możesz dowodzić (przestraszony, w zamęcie, w szale, zauroczony, ogłuszony, unieruchomiony...), nie ma w swojej turze żadnych przycisków: robi to, co każe mu gra, i tura kończy się sama. Koniec tury i nowe rozkazy czekają też, aż atak lub czar całkiem się skończy, łącznie z pociskami w locie. 0 = możesz klikać i kończyć turę w każdej chwili.~

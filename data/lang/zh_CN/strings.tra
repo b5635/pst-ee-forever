@@ -97,6 +97,7 @@
 @change.same_sound_copies = ~只允许一份时，同时命中的攻击和法术会互相切断声音。~
 @change.softer_spells = ~法术比原版游戏亮得多。~
 @change.softer_shadows = ~生物的阴影过暗。~
+@change.dice_panel = ~命中和未命中已经显示在生物上方。~
 
 // ---- win
 @win.need_voice = ~这一项需要 guoling222 制作的 PST Revoiced EE 语音包，请在 ModDB 单独下载。目前没有安装，所以暂时不起作用。~
@@ -391,6 +392,8 @@
 @key.code = ~按键 {0}~
 @key.ctrl = ~Ctrl+{0}~
 @key.ctrl_short = ~C-{0}~
+
+// ---- engine
 
 // ---- ab
 @ab.strength = ~力量~
@@ -828,8 +831,9 @@
 @opt.tbc.conditions.sub.tbc.lie_down = ~昏迷的生物倒下并重新站起~
 @opt.tbc.conditions.sub.tbc.confusion_turns = ~混乱的生物自行行动~
 @opt.tbc.camera_follow.title = ~镜头跟随回合~
-@opt.tbc.camera_follow.blurb = ~镜头平移到当前回合的角色，并在其移动时跟随。~
+@opt.tbc.camera_follow.blurb = ~镜头平移到当前回合的角色，并在其移动时跟随。当其攻击或施法时，也会显示其目标。~
 @opt.tbc.camera_follow.sub.tbc.camera_smooth = ~按你的帧率平滑跟随~
+@opt.tbc.camera_follow.sub.tbc.camera_action = ~同时显示攻击者和目标~
 @opt.spellarea.preview.title = ~法术范围预览~
 @opt.spellarea.preview.blurb = ~瞄准法术时显示它覆盖的地面，会被击中的每个目标脚下都有圆环。~
 @opt.spellarea.preview.details = ~在回合制战斗和即时制中都有效，适用于法术、卷轴和护符。
@@ -1579,6 +1583,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @ini.tbc.battle_music = ~整场战斗持续播放战斗音乐。~
 @ini.tbc.camera_follow = ~镜头快速平移到当前回合的角色；其移动时镜头跟随。~
 @ini.tbc.camera_smooth = ~开启 [smooth] 插值时，每个绘制帧跟随生物被“绘制”的位置一次：镜头按真实时间平滑靠近生物，然后锁定，使它行走时在屏幕上保持不动。0 = 镜头保持按刻移动（和插值移动的对象相比会一顿一顿）。~
+@ini.tbc.camera_action = ~当生物攻击、施法或使用物品时，镜头会移动，让你同时看到它和它的目标，不被头像、回合顺序或底部栏遮挡。如果两者都已可见，镜头保持不动。需要 camera_follow。~
 @ini.tbc.hover_engine_hits = ~光标旁的命中率来自游戏自身的攻击检定，所以幸运、盔甲对你武器伤害类型的效果、射程等都会计入。0 = 模组只用 THAC0 和防御等级计算。~
 @ini.tbc.too_far = ~对触及范围外的人使用法术、物品或攻击时显示“太远了！”，不消耗任何东西。瞄准时，线会显示角色会先走到哪里。0 = 命令只会等待。~
 @ini.tbc.turn_lock = ~你无法指挥的队员（受惊、混乱、狂暴、魅惑、震慑、定身……）在自己的回合不显示控制：他们做游戏让他们做的事，回合自动结束。结束回合和新命令也要等攻击或法术完全结束，包括空中的飞弹。0 = 随时可以点击和结束回合。~

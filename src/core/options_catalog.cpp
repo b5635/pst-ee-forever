@@ -262,9 +262,10 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "Off lists only the spells and items on someone."},
       {"tbc.camera_follow", "combat", "Camera follows the turn",
-       "The camera pans to whoever's turn it is and follows them while they move.",
+       "The camera pans to whoever's turn it is and follows them while they move. When they attack or cast a spell, it shows their target too.",
        Preview::None, "", Need::None, "", Rec::Default, {},
-       {{"tbc.camera_smooth", "Follow smoothly at your frame rate"}}},
+       {{"tbc.camera_smooth", "Follow smoothly at your frame rate"},
+        {"tbc.camera_action", "Show both attacker and target"}}},
 
       {"spellarea.preview", "combat", "Spell area preview",
        "Aim a spell and see the ground it covers, with a ring under everyone it will hit.",
@@ -1346,6 +1347,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.swarm_hp", {"tbc.swarm"}},
       {"tbc.camera_smooth", {"tbc.camera_follow"}},
       {"tbc.camera_smooth", {"smooth.interpolation"}},
+      {"tbc.camera_action", {"tbc.camera_follow"}},
       {"voice.narration_journal", {"voice.narration"}},
       {"voice.narration_bestiary", {"voice.narration"}},
       {"voice.narration_delay_ms", {"voice.narration"}},

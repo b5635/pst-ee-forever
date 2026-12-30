@@ -2,6 +2,7 @@
 // Pure camera-follow math for [tbc] camera_follow (tbc_module.cpp CameraStep). No engine access, so it
 // is testable without the game (tests/unit/test_logic.cpp).
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -45,6 +46,64 @@ struct CameraEase {
   bool Distant(int tx, int ty, int reach) const {
     const double dx = tx - x, dy = ty - y;
     return dx * dx + dy * dy > static_cast<double>(reach) * static_cast<double>(reach);
+  }
+};
+
+// --- [tbc] camera_action: an attack, a spell or an item use shows who does it and whom it is aimed at ---
+struct ViewRect {
+  double l = 0.0, t = 0.0, r = 0.0, b = 0.0;
+  bool Holds(const ViewRect& o) const { return o.l >= l && o.t >= t && o.r <= r && o.b <= b; }
+  bool Empty() const { return r <= l || b <= t; }
+  bool Meets(const ViewRect& o) const { return l < o.r && o.l < r && t < o.b && o.t < b; }
+};
+
+// What has to be seen of a creature with its feet at x, y (world px): head room for the text over it, a little ground
+// under it. A bare point on the ground (height 0) gets a small patch.
+inline ViewRect BodyRect(double x, double y, double height) {
+  if (height <= 0.0) return {x - 30.0, y - 24.0, x + 30.0, y + 24.0};
+  return {x - 30.0, y - height - 16.0, x + 30.0, y + 12.0};
+}
+
+// In plain sight: the body itself (BodyRect without the room round it) is on the screen and behind none of the HUD's pieces.
+// The view never moves for a creature that is.
+template <class Rects>
+bool InSight(const ViewRect& body, const ViewRect& view, const Rects& hud) {
+  const ViewRect core{body.l + 16.0, body.t + 16.0, body.r - 16.0, body.b - 12.0};
+  if (!view.Holds(core)) return false;
+  for (const ViewRect& h : hud)
+    if (h.Meets(core)) return false;
+  return true;
+}
+
+// How far the view moves along one axis so that [lo, hi] sits in the middle of the free stretch. Longer than that: the
+// target's end is the one that stays in view.
+inline double FrameShift(double actor_lo, double actor_hi, double target_lo, double target_hi, double free_lo, double free_hi) {
+  const double lo = std::min(actor_lo, target_lo), hi = std::max(actor_hi, target_hi);
+  if (hi - lo <= free_hi - free_lo) return (lo + hi - free_lo - free_hi) / 2.0;
+  return target_lo + target_hi > actor_lo + actor_hi ? target_hi - free_hi : target_lo - free_lo;
+}
+
+// free: the part of the world shown now that no HUD covers. False: both are in it already, the view stays. Else how far
+// the view has to move.
+inline bool FrameBoth(const ViewRect& actor, const ViewRect& target, const ViewRect& free, double* dx, double* dy) {
+  *dx = *dy = 0.0;
+  if (free.Empty() || (free.Holds(actor) && free.Holds(target))) return false;
+  *dx = FrameShift(actor.l, actor.r, target.l, target.r, free.l, free.r);
+  *dy = FrameShift(actor.t, actor.b, target.t, target.b, free.t, free.b);
+  return true;
+}
+
+// Once per action and target of a turn, so the player can scroll away from it. The engine writes the action a tick before
+// its target: the first tick may still show the target of the order before.
+struct ActionShot {
+  uint16_t action = 0;
+  int32_t target = -1;
+  int x = -1, y = -1;
+  uint32_t ticks = 0;
+  bool done = false;
+  bool Due(uint16_t a, int32_t to, int px, int py) {
+    if (a != action || to != target || px != x || py != y) action = a, target = to, x = px, y = py, ticks = 0, done = false;
+    return ++ticks >= 2 && !done;
   }
 };
 

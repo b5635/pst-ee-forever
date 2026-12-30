@@ -310,6 +310,7 @@ function pstfTbcLayout()
 		end
 	end
 	pstfStripBottom = bottom
+	pstfStripAt = {left, right}
 	area('pstfTitle', 0, bottom + 6, sw, 22)
 	for i = 1, PSTF_FLOATS do
 		local f = pstfFloat(i)
@@ -318,6 +319,9 @@ function pstfTbcLayout()
 	area('pstfMsg', 0, sh - 85 - (pstfBg3 and 32 or 160), sw, 22)
 	if pstfPathLabelOn() then area('pstfPathLabel', pstfTbc.lx - 60, pstfTbc.ly - 36, 120, 24) end
 	if pstfPathAooOn() then area('pstfPathAoo', pstfTbc.lx - 160, pstfTbc.ly - 58, 320, 20) end  -- above the distance, off the line's end
+	if PSTF_DiceRect then  -- (camera_action reads the box's place in pstfBarLayout)
+		pstfDiceAt = {PSTF_DiceRect(sw, sh, pstfBg3 and 1 or 0, not pstfBg3 and pstfBarTopY or sh - 85)}
+	end
 	pstfBarLayout(sw, sh)
 	-- attack die: above the bottom bar's left end, right of the portrait column (attack_die.h DiePanelRect)
 	local barTop = sh - 85
@@ -692,6 +696,7 @@ function pstfBarLayout(sw, sh)
 		local n = math.min(#pstfBar, PSTF_BAR)
 		local size, gap, sep = 40, 4, 14
 		local perRow = 18
+		local half = 256  -- the turn strip's
 		local rows = math.max(1, math.ceil(n / perRow))
 		-- the group (hotbar rows, turn strip, End Turn) lifts above an open Quickloot or formations bar and above the
 		-- portraits' status icons; the mode plaque stays put at its own spot right of the bar (below) and never lifts
@@ -705,6 +710,7 @@ function pstfBarLayout(sw, sh)
 				width = width + size + gap
 				if k > first and pstfBar[k].row ~= pstfBar[k - 1].row then width = width + sep end
 			end
+			half = math.max(half, math.ceil(width / 2))
 			local x = math.floor(sw / 2 - (width - gap) / 2)
 			local y = py - 8 - (rows - row) * (size + gap)
 			for k = first, last do
@@ -716,6 +722,7 @@ function pstfBarLayout(sw, sh)
 			end
 		end
 		hide('pstfPageUp') hide('pstfPageDn')
+		pstfBarHalf = half
 		pstfBarTopY = py - 8 - rows * (size + gap)  -- the attack die sits above the hotbar rows
 		local stripX, stripY = math.floor(sw / 2) - 250, py
 		area('pstfPanel', stripX - 6, stripY - 2, 512, 28)
@@ -747,6 +754,7 @@ function pstfBarLayout(sw, sh)
 	for k = 1, PSTF_BAR do
 		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) hide('pstfBarTag' .. k) end
 	end
+	if PSTF_FreeView and pstfTbc.on then PSTF_FreeView(pstfFreeView(sw, sh)) end
 end
 -- PSTF_BAR's own frame hook: out of a fight nobody else lays the bar out.
 function pstfBarMenuTick()
@@ -831,6 +839,52 @@ end
 function pstfFormationRect(sw, sh)
 	if not Infinity_IsMenuOnStack('WORLD_FORMATION') then return nil end
 	return {math.floor((sw - 752) / 2), sh - (toolbarTop or 85) - 66, 752, 66}
+end
+-- What the fight HUD leaves of the screen: left, top, right, bottom ([tbc] camera_action keeps both ends of an attack in it).
+-- Left: the portrait column with its status icons (BG3). Top: the turn order cards and the title under them. Bottom: the
+-- bars and the mode plaque (BG3), the hotbar rows (classic).
+function pstfFreeView(sw, sh)
+	local left, top = 0, (pstfStripBottom or 0) + (pstfTitle() ~= '' and 28 or 0)
+	local open = pstfOpenBar(sw, sh)
+	local bottom = math.min(open and open[2] or sh, sh - 109)
+	if pstfBg3 then
+		local _, _, g = pstfPortRect(0)
+		local icons = 0
+		for _, s in pairs(pstfStat) do icons = math.max(icons, math.min(4, #s)) end
+		left = 4 + g + (icons > 0 and 4 + icons * (PSTF_ST_PX + 3) or 0)
+	else
+		bottom = math.min(bottom, pstfBarTopY or bottom)
+	end
+	local d = pstfDiceAt or {}
+	return left, top, sw, bottom, d[1] or 0, d[2] or 0, d[3] or 0, d[4] or 0, pstfHudRects(sw, sh, left)
+end
+-- The HUD's pieces themselves, x, y, w, h each (12 at most): a creature beside one is in plain sight and moves no camera.
+function pstfHudRects(sw, sh, left)
+	local t = {}
+	local function add(x, y, w, h) t[#t + 1] = x t[#t + 1] = y t[#t + 1] = w t[#t + 1] = h end
+	local mid, foot = math.floor(sw / 2), sh - 85
+	local s = pstfStripAt
+	if s and pstfStripBottom then add(s[1], 0, s[2] - s[1], pstfStripBottom) end
+	if pstfTitle() ~= '' then add(mid - 150, (pstfStripBottom or 0) + 6, 300, 22) end
+	local o = pstfOpenBar(sw, sh)
+	if o then add(o[1], o[2], o[3], o[4]) end
+	if pstfModeAt then add(pstfModeAt[1], pstfModeAt[2], pstfModeAt[3], pstfModeAt[4]) end
+	local n = Infinity_GetNumCharacters()
+	if pstfBg3 then
+		add(mid - 512, foot, 1024, 85)
+		local x, y, g = pstfPortRect(0)
+		add(x, y, left - x, n * g)
+	else
+		add(0, foot, sw, 85)
+		if pstfBarTopY then add(mid - pstfBarHalf, pstfBarTopY, math.max(pstfBarHalf, 310) + pstfBarHalf, foot - pstfBarTopY) end
+		local top = pstfClassicTop(sw, sh)
+		if top < foot and n > 0 then
+			local x, last, g = pstfPortOrigin(0), pstfPortOrigin(n - 1)
+			_, _, g = pstfPortOrigin(n - 1)
+			add(x, top, last + g - x, foot - top)
+		end
+	end
+	return (table.unpack or unpack)(t)
 end
 function pstfOpenBar(sw, sh) return pstfFormationRect(sw, sh) or pstfQuickLootRect(sw, sh) end
 -- Classic layout: the status icons stand above their portrait, as many side by side as its place is wide (two), above an

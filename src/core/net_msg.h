@@ -44,6 +44,7 @@ enum class NetMsg : uint8_t {
   Weather,   // the host's rain and how wet the ground is (modules/atmosphere)
   RollSkip,  // the player who rolls skipped to the result (modules/rolls)
   GhoulTouch,  // a ghoul's hit asks for a save: the victim's PC rolls it (modules/gameplay)
+  Shot,      // an attack, spell or item use begins: who, at whom or where (the camera shows both: modules/tbc)
   Count
 };
 

@@ -30,6 +30,7 @@
 #include <climits>
 #include <cstdlib>
 #include <cstdio>
+#include <ctime>
 #include <deque>
 #include <map>
 #include <set>
@@ -50,6 +51,7 @@
 #include "engine/die_draw.h"
 #include "engine/frame.h"
 #include "engine/gl_world.h"
+#include "engine/input.h"
 #include "engine/lua.h"
 #include "engine/menu.h"
 #include "engine/party.h"
@@ -57,6 +59,7 @@
 #include "engine/regions.h"
 #include "engine/reach.h"
 #include "engine/render.h"
+#include "engine/occlusion.h"
 #include "engine/soft_draw.h"
 #include "engine/screens.h"
 #include "engine/sprites.h"
@@ -92,6 +95,7 @@
 #include "modules/tbc/approach.h"
 #include "modules/tbc/attack_spot.h"
 #include "modules/tbc/path_line.h"
+#include "modules/tbc/order_watch.h"
 #include "modules/tbc/path_preview.h"
 #include "modules/tbc/walk_watch.h"
 #include "modules/tbc/turn_clock.h"
@@ -194,7 +198,9 @@ struct Turn {
   uint32_t dust_t = 0;            // last dust/smoke puff under it as a runner or withdrawer
   TripPace trip_pace;             // the armed takedown swing: slow wind-up, quick follow-through
   SmartWalkState smart_walk;
+  ActionShot shot;                // [tbc] camera_action: what the camera was last asked to show
   WalkWatch walk_watch;
+  OrderWatch order_watch;         // the player's last click against what the creature does (log only)
   // Multiplayer (tbc_net.inl)
   bool remote = false;            // another PC runs this creature: its turn is only shown here
   bool handed = false;            // a guest's creature: its turn is over, the host has not moved on yet
@@ -270,6 +276,13 @@ struct State : Turn {
   bool cam_pre = false;              // the camera runs in the draw pass (true) or on ticks (false)
   CameraEase cam_ease;               // eased view centre (camera_logic.h)
   double cam_last = 0.0;             // CamNowMs of the previous camera step; 0 = first
+  bool cam_both = true;              // [tbc] camera_action: an attack or spell shows both ends of it
+  std::vector<ViewRect> view_hud;    // UI px: the HUD's pieces on the screen (same)
+  ViewRect view_die;                 // the attack die's box
+  ViewRect view_free;                // UI px no HUD covers (Lua pstfFreeView); empty until the HUD was laid out
+  int shots_moved = 0, shots_clear = 0;  // probe PSTF_CameraShot: views moved, both seen already
+  int32_t shot_actor = -1, shot_target = -1;
+  int shot_x = 0, shot_y = 0;
   uint64_t cam_steps = 0;            // camera follow steps since install (probe PSTF_CameraSteps)
   int32_t step_logged = -1;
   bool test_tick = false;            // env PSTF_TEST_TICK=1: call Lua pstfTestTick() every frame
@@ -383,6 +396,13 @@ struct State : Turn {
   // Combat log (logs\combat.log): creature names from the TLK (registered through Lua), last HP seen,
   // the world tick the current turn started at, the active creature's last action.
   std::string clog_path;
+  // The player's clicks watched (order_watch.h): what the line showed on the last tick and for whom, the last combat log
+  // lines for odd_orders.log, counts for the probe PSTF_OrderWatch.
+  ClickedOrder shown;
+  int32_t shown_id = -1;
+  std::deque<std::string> clog_last;
+  int clicks = 0, odd_orders = 0;
+  std::string odd_last;
   FILE* clog = nullptr;
   std::map<int32_t, std::string> names;
   std::map<int32_t, int> hp_seen;
@@ -908,6 +928,8 @@ void CLog(const char* kind, const std::string& text) {
   std::fputs(line.c_str(), g.clog);
   std::fputc('\n', g.clog);
   std::fflush(g.clog);
+  g.clog_last.push_back(line);
+  if (g.clog_last.size() > 100) g.clog_last.pop_front();
 }
 void LogBookkeeping(int32_t id, const std::vector<uint16_t>& q) {
   CLog("QUEUE", Name(id) + ": its script only did bookkeeping [" + QueueText(q.data(), static_cast<int>(q.size())) +
@@ -1267,7 +1289,13 @@ void ApplySwarmRule() {
 }
 
 void OpenFight(const std::vector<int32_t>& ids, uint32_t now);
+void OnMouseButton(const engine::MouseEvent& e);
 void StartFight(const std::vector<Seen>& join, uint32_t now) {
+  // Not at the install: SDL is not initialized yet then, and SDL_AddEventWatch faults on its missing lock.
+  static const bool watching = engine::WatchMouse(&OnMouseButton);
+  static bool said = false;
+  if (!watching && !std::exchange(said, true))
+    Log("tbc: SDL_AddEventWatch differs from the manifest: the player's clicks are not in the combat log");
   std::vector<Recruit> who;
   {
     std::vector<int32_t> ids;
@@ -1646,6 +1674,64 @@ void PanToActing() {
   g.cam_from = {cx, cy};
   g.cam_to = {x, y};
   g.cam_t0 = plat::Ticks32() | 1u;
+}
+
+// What is shown now, in world px: the view, the HUD's pieces over it, and the stretch no piece reaches into, a little margin
+// inside (where a move of the camera puts what it shows). die: the attack die's box counts too.
+struct ShownView {
+  ViewRect view, free;
+  std::vector<ViewRect> hud;
+};
+bool ViewNow(bool die, ShownView* out) {
+  int cx = 0, cy = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  if (!engine::ViewCenter(&cx, &cy) || !engine::UiToWorld(0, 0, &x0, &y0) || !engine::UiToWorld(1000, 1000, &x1, &y1)) return false;
+  const double z = (x1 - x0) / 1000.0;
+  if (z <= 0.0) return false;
+  const ViewRect view{double(x0), double(y0), 2.0 * cx - x0, 2.0 * cy - y0};
+  const double w = (view.r - view.l) / z, h = (view.b - view.t) / z;
+  ViewRect ui = g.view_free;
+  std::vector<ViewRect> hud = g.view_hud;
+  if (!g.hud || ui.Empty()) ui = {0.0, 0.0, w, h - 85.0}, hud = {{0.0, h - 85.0, w, h}};  // the game's own bottom bar
+  if (die && g.dice_panel && !g.view_die.Empty()) hud.push_back(g.view_die), ui.b = std::min(ui.b, g.view_die.t);
+  const auto world = [&](const ViewRect& r) { return ViewRect{x0 + r.l * z, y0 + r.t * z, x0 + r.r * z, y0 + r.b * z}; };
+  constexpr double kMarginUi = 10.0;
+  const ViewRect f = world({ui.l + kMarginUi, ui.t + kMarginUi, ui.r - kMarginUi, ui.b - kMarginUi});
+  out->view = view;
+  out->free = {std::max(view.l, f.l), std::max(view.t, f.t), std::min(view.r, f.r), std::min(view.b, f.b)};
+  out->hud.clear();
+  for (const ViewRect& r : hud) out->hud.push_back(world(r));
+  return !out->free.Empty();
+}
+ViewRect ShownBody(int32_t id, int x, int y) {
+  engine::SpriteInfo o;
+  if (id == -1 || !engine::GetSprite(id, &o)) return BodyRect(x, y, 0.0);
+  int dx = o.x, dy = o.y;
+  engine::InterpDrawPos(id, &dx, &dy);
+  const int h = engine::SpriteTextHeight(id);
+  return BodyRect(dx, dy, h > 0 ? h : 90);
+}
+// [tbc] camera_action: `actor` attacks or casts at `target` (-1: at the point x, y). A quick pan when one of them is off
+// the screen or under the HUD; when both are in plain sight the view stays. attack: the attack die's box may come up.
+void FrameShot(int32_t actor, int32_t target, int x, int y, bool attack) {
+  int cx = 0, cy = 0;
+  ShownView now;
+  if (!g.camera || !g.cam_both || engine::CinematicCamera() || !engine::ViewCenter(&cx, &cy) || !ViewNow(attack, &now)) return;
+  g.shot_actor = actor, g.shot_target = target, g.shot_x = x, g.shot_y = y;
+  double dx = 0.0, dy = 0.0;
+  const std::string who = Name(actor) + " and " + (target == -1 ? "the spot it aims at" : Name(target));
+  const ViewRect a = ShownBody(actor, 0, 0), t = ShownBody(target, x, y);
+  if ((InSight(a, now.view, now.hud) && InSight(t, now.view, now.hud)) || !FrameBoth(a, t, now.free, &dx, &dy)) {
+    g.cam_t0 = 0;  // a pan still on its way to the actor would move them out again
+    ++g.shots_clear;
+    CLog("CAMERA", who + " are in view");
+    return;
+  }
+  ++g.shots_moved;
+  g.cam_from = {cx, cy};
+  g.cam_to = {cx + static_cast<int>(std::lround(dx)), cy + static_cast<int>(std::lround(dy))};
+  g.cam_t0 = plat::Ticks32() | 1u;
+  Log("tbc: camera: %s: view %d,%d -> %d,%d", who.c_str(), cx, cy, g.cam_to.x, g.cam_to.y);
+  CLog("CAMERA", "moves to show " + who);
 }
 
 // `id` is selected and says its line as its turn comes. The engine counts these lines as clicks on the portrait and after
@@ -3922,11 +4008,24 @@ void DrawGroundFx() {  // floor draw point (gl_world.h InstallWorldFloor)
 void FxPreDraw() { engine::ArmWorldComposite(); }  // the floor point runs only on armed frames
 
 // The block's ward (block_fx.h): soft additive strips of light; without our GL program, the engine's lines (the cores).
-void DrawGlows(const std::vector<Glow>& glows) {
+// owners: whose they are, with the first glow that is not theirs: creatures and walls in front of the owner hide them.
+struct GlowOwner {
+  int32_t id;
+  int x, y;
+  size_t end;
+};
+void DrawGlows(const std::vector<Glow>& glows, const std::vector<GlowOwner>& owners) {
   if (glows.empty()) return;
   std::vector<engine::SoftSeg> segs;
   segs.reserve(glows.size());
-  for (const Glow& q : glows) segs.push_back({q.x1, q.y1, q.x2, q.y2, q.bgr, q.alpha, q.half_width});
+  engine::OcclusionWant();
+  for (const GlowOwner& o : owners) {
+    const int slot = engine::CreatureDrawSlot(o.id);
+    for (size_t i = segs.size(); i < o.end; ++i) {
+      const Glow& q = glows[i];
+      segs.push_back({q.x1, q.y1, q.x2, q.y2, q.bgr, q.alpha, q.half_width, slot, true, float(o.x), float(o.y)});
+    }
+  }
   if (engine::DrawSoftSegments(segs.data(), static_cast<int>(segs.size()), true)) return;
   for (const Glow& q : glows)
     if (q.half_width < 1.5f && q.alpha > 0.25f)
@@ -3937,6 +4036,7 @@ void DrawManeuverFx() {
   const uint32_t now = plat::Ticks32();
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 2000; }), g.fx.end());
   std::vector<Glow> glows;
+  std::vector<GlowOwner> owners;
   for (auto& f : g.fx) {
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
@@ -3961,8 +4061,9 @@ void DrawManeuverFx() {
       default:
         break;
     }
+    owners.push_back({f.id, x, y, glows.size()});
   }
-  DrawGlows(glows);
+  DrawGlows(glows, owners);
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
 std::string ManeuverLua() {
@@ -4237,6 +4338,7 @@ void ShowRoll(const engine::RollEvent& e, const std::string& who) {
                    ", total " + std::to_string(e.total) + " -> " + (e.success ? "success" : "failure"));
   ShowAttackDie(e);
 }
+void SayOdd(int32_t cur, const std::vector<OddNote>& odd);
 // New rolls from the engine hooks: an attack roll of a combatant settles the attack die.
 void TakeRolls() {
   bool sound = false, sound_good = false;
@@ -4257,6 +4359,10 @@ void TakeRolls() {
     if (e.kind == engine::RollEvent::Attack && IsActing(e.actor)) {
       const ActAs as(e.actor);
       g.econ.Swing();
+      engine::SpriteInfo a;
+      std::vector<OddNote> odd;
+      if (engine::GetSprite(e.actor, &a)) g.order_watch.Swing(e.target, {a.x, a.y}, &odd);
+      SayOdd(e.actor, odd);
     }
     if (e.kind == engine::RollEvent::Attack && e.actor == g.aoo.reactor) g.aoo_swing = true;
     Log("tbc: roll: %s %s d20 %d total %d needs %d (site %d) -> %s", Who(e.actor).c_str(),
@@ -4700,6 +4806,7 @@ Want OrderWant(int32_t cur, const engine::SpriteInfo& me) {
   }
   return target == -1 ? Want{} : UseWant(cur, u, target, {t.x, t.y});
 }
+constexpr int kModeAttack = 12, kModeTalk = 18, kModePick = 24, kModeThief = 28;  // CGameSprite::OnActionButton win 1403D52D0
 // What a click would do now: use the spell or item in hand there, attack the foe there. *creature: it points at someone.
 Want HoverWant(int32_t cur, bool* creature) {
   Pt at;
@@ -4720,7 +4827,6 @@ Want HoverWant(int32_t cur, bool* creature) {
   *creature = picked != -1;
   if (g.econ.action_used) return {};
   const int mode = engine::GameCursorMode();
-  constexpr int kModeAttack = 12, kModeTalk = 18, kModePick = 24, kModeThief = 28;  // CGameSprite::OnActionButton win 1403D52D0
   if (engine::GameCursorState() == 0) {
     const Combatant* c = picked != -1 && g.dir ? g.dir->Find(picked) : nullptr;
     return c && c->r.side == Side::Hostile && t.alive ? AttackWant(cur, picked) : Want{};
@@ -4788,6 +4894,144 @@ bool OrderTooFar(int32_t cur, const engine::SpriteInfo& s) {
   Log("tbc: %s: order %s at %d,%d: %.1f ft to walk into reach (%d cells), %.1f ft left: %s", Who(cur).c_str(), w.what.c_str(),
       w.at.x, w.at.y, a.feet, w.reach.limit ? w.reach.cells : -1, g.econ.move_ft, too ? "too far" : "walks");
   return too;
+}
+
+// --- the player's click against what comes of it (order_watch.h) ----------------------------------------------------
+// combat.log: CLICK = what was clicked and the line shown for it, WALKED = what came of it, ODD = the two do not agree.
+// An odd one also goes to logs\odd_orders.log, which a new game start does not empty: the last lines of the combat log and
+// where everybody stood.
+std::string PtText(Pt p) { return std::to_string(p.x) + "," + std::to_string(p.y); }
+std::string PtsFew(const std::vector<Pt>& v, size_t most = 12) {
+  std::string out;
+  const size_t step = v.size() > most ? (v.size() + most - 1) / most : 1;
+  for (size_t i = 0; i < v.size(); i += step) out += PtText(v[i]) + " ";
+  if (!v.empty() && (v.size() - 1) % step) out += PtText(v.back()) + " ";
+  return out;
+}
+std::string OrderText(const ClickedOrder& o) {
+  return std::string(OrderKindName(o.kind)) + (o.target != -1 ? " " + Name(o.target) : "") + " at " + PtText(o.at);
+}
+void SayOdd(int32_t cur, const std::vector<OddNote>& odd) {
+  for (const OddNote& n : odd) {
+    std::string t = Name(cur) + ": " + OddName(n.what);
+    char ft[48];
+    std::snprintf(ft, sizeof ft, " (%.1f ft)", n.feet);
+    if (n.feet > 0) t += ft;
+    if (n.what == Odd::OtherTarget || n.what == Odd::OtherOrder)
+      t += std::string(": ") + OrderKindName(n.kind) + (n.target != -1 ? " " + Name(n.target) : "");
+    t += ", at " + PtText(n.at) + "; clicked: " + OrderText(g.order_watch.Order());
+    ++g.odd_orders;
+    g.odd_last = t;
+    CLog("ODD", t);
+    Log("tbc: odd order: %s", t.c_str());
+  }
+}
+void FinishOrder(int32_t cur) {
+  const OrderWatch& w = g.order_watch;
+  char b[128];
+  std::snprintf(b, sizeof b, " walked %.1f ft (shown %.1f), at most %.1f ft off the line, %s; way ", w.Walked(),
+                w.Order().shown ? w.Order().feet : -1.0, w.Farthest(),
+                w.Struck() ? "struck" : w.Started() ? "no blow struck" : "nothing started");
+  CLog("WALKED", Name(cur) + b + PtsFew(w.Trace(), 20) + "| clicked: " + OrderText(w.Order()));
+  if (!w.AnyOdd()) return;
+  FILE* f = plat::OpenLogFile(plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\odd_orders.log").string(), true);
+  if (!f) return;
+  const std::time_t now = std::time(nullptr);
+  char day[32] = "";
+#ifdef _MSC_VER
+#pragma warning(suppress : 4996)  // localtime: game thread only
+#endif
+  std::strftime(day, sizeof day, "%Y-%m-%d %H:%M:%S", std::localtime(&now));
+  std::fprintf(f, "=== %s, area %s, %s\n", day, engine::ActorAreaRes(cur).c_str(), Name(cur).c_str());
+  for (const std::string& l : g.clog_last) std::fprintf(f, "%s\n", l.c_str());
+  std::fprintf(f, "line shown: %s\n", PtsFew(w.Order().line, 40).c_str());
+  for (int32_t id : g.in) {
+    engine::SpriteInfo o;
+    if (!engine::GetSprite(id, &o)) continue;
+    std::fprintf(f, "  %s at %d,%d hp %d/%d script name %s%s\n", Name(id).c_str(), o.x, o.y, o.hp, o.max_hp,
+                 engine::ScriptName(id).c_str(), PartySlot(id) >= 0 ? " party" : "");
+  }
+  std::fputc('\n', f);
+  std::fclose(f);
+}
+void WatchOrder(int32_t cur, const engine::SpriteInfo& s, double moved) {
+  OrderWatch& w = g.order_watch;
+  if (!w.On()) return;
+  if (!g.econ.party || TurnLocked() || !s.alive) w.Excuse();
+  engine::SpriteInfo t;
+  std::vector<Pt> way;
+  if (s.has_path)
+    for (const auto& p : engine::PathPoints(cur)) way.push_back({p.first, p.second});
+  OrderWatch::In in;
+  in.at = {s.x, s.y};
+  in.moved = moved;
+  in.kind = OrderKindOf(s.action);
+  in.target = IsPointAction(s.action) ? -1 : s.target;
+  in.path = s.has_path || engine::PathPending(cur);
+  in.acted = g.econ.action_used;
+  in.detour = g_sw.detour.Active(cur);
+  in.target_alive = w.Order().target == -1 || (engine::GetSprite(w.Order().target, &t) && t.alive);
+  in.way = &way;
+  std::vector<OddNote> odd;
+  const bool over = w.Step(in, &odd);
+  SayOdd(cur, odd);
+  if (over) FinishOrder(cur);
+}
+void EndOrderWatch(int32_t cur) {
+  if (g.order_watch.End()) FinishOrder(cur);
+}
+// The left button as SDL delivers it, before the engine takes the click: its pick is the one the click will use.
+void OnMouseButton(const engine::MouseEvent& e) {
+  if (e.kind != 2 || e.button != 1 || !g.running || g.remote || !g.econ.party || !HasFocus()) return;
+  if (engine::ActiveScreen() != engine::Screen::World) return;
+  if (engine::CursorOverUi()) return g.order_watch.Excuse();  // a slot of the hotbar may be an order of its own
+  engine::SpriteInfo me, t;
+  if (!OrdersOk() || g.aiming || !engine::GetSprite(g.current, &me)) return;
+  ClickedOrder o;
+  if (!engine::CursorWorld(&o.at.x, &o.at.y)) return;
+  o.from = {me.x, me.y};
+  const int32_t picked = engine::PickedId();
+  const bool creature = picked != -1 && engine::GetSprite(picked, &t);
+  const int mode = engine::GameCursorMode();
+  if (engine::GameCursorState() == 0) {
+    if (picked == -1) {
+      o.kind = OrderKind::Move;
+    } else {
+      const Combatant* c = creature && g.dir ? g.dir->Find(picked) : nullptr;
+      if (!c || c->r.side != Side::Hostile || !t.alive) return;  // selects, talks, opens
+      o.kind = OrderKind::Attack;
+    }
+  } else if (mode == kModeAttack) {
+    if (!creature) return;
+    o.kind = OrderKind::Attack;
+  } else if (mode == kModeTalk || mode == kModePick || mode == kModeThief) {
+    return;
+  } else {
+    o.kind = OrderKind::Use;
+  }
+  if (creature) o.target = picked, o.at = {t.x, t.y};
+  std::string showed = "no line shown";
+  if (g.shown_id == g.current) {
+    const ClickedOrder& w = g.shown;
+    const bool same = w.kind == o.kind && (o.kind == OrderKind::Move || w.target == -1 ? FeetBetween(w.at.x, w.at.y, o.at.x, o.at.y) < 3.0
+                                                                                       : w.target == o.target);
+    char b[64];
+    std::snprintf(b, sizeof b, "%.1f ft shown%s: ", w.feet, w.far ? ", too far" : "");
+    if (same) o.shown = true, o.line = w.line, o.feet = w.feet, o.far = w.far, showed = b + PtsFew(w.line);
+    else showed = "the line was still for: " + OrderText(w);
+  }
+  EndOrderWatch(g.current);
+  ++g.clicks;
+  g.order_watch.Clicked(o);
+  CLog("CLICK", Name(g.current) + " at " + PtText(o.from) + ": " + OrderText(o) + "; " + showed);
+}
+// PSTF_OrderWatch() -> clicks watched, odd ones, the last odd one's text, 1 while an order is watched.
+int __cdecl LuaOrderWatch(engine::LuaState* L) {
+  engine::LuaPushNumber(L, g.clicks);
+  engine::LuaPushNumber(L, g.odd_orders);
+  engine::LuaPushString(L, g.odd_last.c_str());
+  engine::LuaPushNumber(L, g.order_watch.On() ? 1 : 0);
+  return 4;
 }
 
 // Only the party member whose turn it is may be selected (none on other turns): the engine's own
@@ -5015,6 +5259,7 @@ void UpdateHud(uint32_t now) {
       }
     }
     bool preview = false;
+    g.shown_id = -1;
     if (nodes.empty() && ShowMovePreview(gate)) {
       if (want.on) {
         const Approach& plan = PlanApproach(g.current, me, want);
@@ -5028,6 +5273,18 @@ void UpdateHud(uint32_t now) {
         nodes = HoverPreview(me);
       }
       preview = !nodes.empty();
+      if (want.on || preview) {  // what a click now is measured against (order_watch.h)
+        g.shown_id = g.current;
+        g.shown = ClickedOrder{};
+        g.shown.kind = !want.on ? OrderKind::Move : want.use ? OrderKind::Use : OrderKind::Attack;
+        g.shown.target = want.target;
+        g.shown.from = {me.x, me.y};
+        g.shown.at = want.on ? want.at : nodes.back();
+        g.shown.line = nodes;
+        g.shown.shown = true;
+        g.shown.feet = PathFeet(g.shown.from, nodes);
+        g.shown.far = v.too_far;
+      }
     }
     // the walk under the cursor would leave a foe's reach: say so under the distance (BG3)
     const std::vector<int32_t> prov = preview ? PreviewProvokes(g.current, me, nodes) : std::vector<int32_t>{};
@@ -5494,6 +5751,7 @@ bool VolleyTick(int32_t cur, const engine::SpriteInfo& s, uint32_t dt) {
     if (ours ? engine::MultiFire(cur, at, g.volley.spell) : engine::ThrowMissile(cur, at, g.volley.spell)) {
       g.volley.Thrown(at);
       ++g.volley_thrown, g.volley_last = at;
+      if (at != was && HasFocus()) SendShot(cur, at, -1, -1), FrameShot(cur, at, -1, -1, false);
       Log("tbc: %s: missile %d at %s%s, %d left", Who(cur).c_str(), g.volley.thrown + 1, Who(at).c_str(),
           at != was ? " (the one before is gone)" : "", left - 1);
       CLog("SPELL", Name(cur) + " throws missile " + std::to_string(g.volley.thrown + 1) + " at " + Name(at));
@@ -5510,6 +5768,30 @@ bool VolleyTick(int32_t cur, const engine::SpriteInfo& s, uint32_t dt) {
     return false;
   }
   return step == VolleyStep::Wait || step == VolleyStep::Throw;
+}
+
+// [tbc] camera_action: the attack, spell or item use of the creature whose turn it is starts where it stands (a walk into
+// reach comes first, and the camera follows that).
+void WatchShot(int32_t cur, const engine::SpriteInfo& s) {
+  const bool attack = IsAttackAction(s.action);
+  if (!HasFocus() || !(attack || IsCastAction(s.action) || IsUseItemAction(s.action))) return;
+  if (s.has_path || engine::PathPending(cur) || g.volley.spell) return;  // VolleyTick shows the missiles after the first
+  int32_t target = -1;
+  int x = -1, y = -1;
+  if (IsPointAction(s.action)) {
+    engine::OrderedPoint(cur, &x, &y);
+    if (x < 0 || y < 0) return;
+  } else {
+    engine::SpriteInfo t;
+    if (s.target == -1 || s.target == cur || !engine::GetSprite(s.target, &t) || t.area != s.area) return;
+    target = s.target;
+  }
+  const Want w = OrderWant(cur, s);
+  if (w.on ? !CanFrom(cur, w, {s.x, s.y}) : attack) return;
+  if (!g.shot.Due(s.action, target, x, y)) return;
+  g.shot.done = true;
+  SendShot(cur, target, x, y);
+  FrameShot(cur, target, x, y, attack);
 }
 
 // One world tick of the turn at hand.
@@ -5581,6 +5863,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     TakeEndTurn(now);
     if (ReactionTick(dt)) return;
   }
+  WatchOrder(cur, s, moved);
   if (SmartParty(cur)) {
     PartyMindTick(cur, s, dt);
   } else if (FoeItemTick(cur, s)) {
@@ -5588,7 +5871,8 @@ void ActingTick(uint32_t dt, uint32_t now) {
   } else {
     DirectedAi(cur, s);  // before the economy sees its attack: a run, block or takedown comes first
   }
-  // The camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
+  WatchShot(cur, s);
+  // The follow camera is not here: it follows the DRAWN position on every loop iteration (CameraTick), not the
   // position this tick recorded.
   g.clock.Feed(dt, s.busy);  // busy-tick count for the log only
   // A quick item used between two frames still takes the action (UseItem = 34).
@@ -5779,6 +6063,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     g.freeze_ai = true;
   }
   if (st.stop != Stop::None) {
+    g.order_watch.Excuse();  // the player is told why
     const bool reach = g.too_far && g.econ.party && !IsMoveAction(s.action) && !IsIdleAction(s.action);
     const char* kStop[] = {"", reach ? "Too far!" : "Can't get there this turn: no movement left",
                            "No action left this turn", "Attack round done"};
@@ -5882,6 +6167,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
     }
   }
   if ((st.end_turn || g.end_requested) && !wait_spell) {
+    EndOrderWatch(cur);
     std::string hps;
     for (int32_t id : g.in) {
       engine::SpriteInfo o;
@@ -6131,6 +6417,38 @@ int __cdecl LuaCameraSteps(engine::LuaState* L) {
   engine::LuaPushNumber(L, static_cast<double>(g.cam_steps));
   engine::LuaPushNumber(L, g.cam_t0 ? 1 : 0);
   return 2;
+}
+
+// PSTF_FreeView(left, top, right, bottom, die x, y, w, h, x, y, w, h, ..): the HUD's own layout tells what it leaves of the
+// screen, where the attack die's box goes and where its pieces are (hud.cpp pstfFreeView).
+int __cdecl LuaFreeView(engine::LuaState* L) {
+  g.view_free = {engine::LuaNumberArg(L, 1, 0), engine::LuaNumberArg(L, 2, 0), engine::LuaNumberArg(L, 3, 0), engine::LuaNumberArg(L, 4, 0)};
+  const auto rect = [L](int i) {  // x, y, w, h
+    const double x = engine::LuaNumberArg(L, i, 0), y = engine::LuaNumberArg(L, i + 1, 0);
+    return ViewRect{x, y, x + engine::LuaNumberArg(L, i + 2, 0), y + engine::LuaNumberArg(L, i + 3, 0)};
+  };
+  g.view_die = rect(5);
+  g.view_hud.clear();
+  for (int i = 9; i < 9 + 4 * 12; i += 4)
+    if (const ViewRect r = rect(i); !r.Empty()) g.view_hud.push_back(r);
+  return 0;
+}
+// PSTF_CameraShot([on]) -> [tbc] camera_action on, views moved, times both were in sight, actor, target (-1: a point), and
+// where those two are on the screen now: "l,t,r,b;l,t,r,b" in UI px ("" before the first).
+int __cdecl LuaCameraShot(engine::LuaState* L) {
+  if (const double on = engine::LuaNumberArg(L, 1, -1); on >= 0) g.cam_both = on != 0;
+  std::string at;
+  if (g.shot_actor != -1)
+    for (const ViewRect& r : {ShownBody(g.shot_actor, 0, 0), ShownBody(g.shot_target, g.shot_x, g.shot_y)}) {
+      int l = 0, t = 0, rr = 0, b = 0;
+      engine::WorldToUi(static_cast<int>(r.l), static_cast<int>(r.t), &l, &t);
+      engine::WorldToUi(static_cast<int>(r.r), static_cast<int>(r.b), &rr, &b);
+      at += (at.empty() ? "" : ";") + std::to_string(l) + "," + std::to_string(t) + "," + std::to_string(rr) + "," + std::to_string(b);
+    }
+  for (int v : {g.cam_both ? 1 : 0, g.shots_moved, g.shots_clear, static_cast<int>(g.shot_actor), static_cast<int>(g.shot_target)})
+    engine::LuaPushNumber(L, v);
+  engine::LuaPushString(L, at.c_str());
+  return 6;
 }
 
 // Test probe: PSTF_PreviewAt(x, y) makes the hover preview use this world point instead of the
@@ -6543,9 +6861,10 @@ int __cdecl LuaGroundFx(engine::LuaState* L) {
   const int k = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
   static const State::FxKind kinds[] = {State::FxKind::RunBurst, State::FxKind::RunTrail, State::FxKind::Smoke,
-                                        State::FxKind::SmokeTrail, State::FxKind::KnockDust};
-  const bool ok = k >= 0 && k < 5;
-  if (ok) AddFxAtFeet(kinds[k], id);
+                                        State::FxKind::SmokeTrail, State::FxKind::KnockDust, State::FxKind::Shield, State::FxKind::Sparks};
+  const bool ok = k >= 0 && k < 7;
+  if (ok && k >= 5) AddFx(kinds[k], id, 0, 0);  // block's: they move with their creature
+  else if (ok) AddFxAtFeet(kinds[k], id);
   Log("lua: PSTF_GroundFx(%d, %X) -> %d (ground_fx %d)", k, static_cast<unsigned>(id), ok ? 1 : 0, g.ground_fx ? 1 : 0);
   engine::LuaPushBool(L, ok);
   return 1;
@@ -7794,6 +8113,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.opportunity_attacks") g.opportunity = on;
   else if (id == "tbc.camera_follow") CameraPart(on);
   else if (id == "tbc.camera_smooth") g.cam_smooth = on;
+  else if (id == "tbc.camera_action") g.cam_both = on;
   else if (id == "tbc.ground_fx") ok = GroundFxPart(on);
   else if (id == "tbc.turn_based") g.mode_request = on ? 1 : 0, g.mode_how = "the options panel";  // saved by the panel
   else if (id == "tbc.mode_key") {
@@ -7835,7 +8155,7 @@ void RegisterLiveTbc() {
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
                          "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms", "tbc.ai_missiles"})
     RegisterLive(id, &LiveTbc);
-  for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
+  for (const char* id : {"tbc.camera_follow", "tbc.camera_smooth", "tbc.camera_action", "tbc.lie_down", "tbc.quick_attacks", "tbc.rat_pass"}) RegisterLive(id, &LiveTbc);
   // menus of their own: made at the start, on or off, when the options panel is there to switch them
   if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc);
   if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
@@ -7921,6 +8241,7 @@ bool InstallTbc(const IniMap& ini) {
   g.music = IniBool(ini, "tbc.battle_music", true);
   g.camera = IniBool(ini, "tbc.camera_follow", true);
   g.cam_smooth = IniBool(ini, "tbc.camera_smooth", true);
+  g.cam_both = IniBool(ini, "tbc.camera_action", true);
   g.hover_engine = IniBool(ini, "tbc.hover_engine_hits", true);
   g.too_far = IniBool(ini, "tbc.too_far", true);
   g.click_through = IniBool(ini, "tbc.click_through", true);
@@ -7935,7 +8256,7 @@ bool InstallTbc(const IniMap& ini) {
   g.ai_missiles = IniBool(ini, "tbc.ai_missiles", true);
   g.quick_attacks = IniBool(ini, "tbc.quick_attacks", true);
   g.spell_pause_ms = static_cast<uint32_t>(std::clamp(IniInt(ini, "tbc.spell_pause_ms", 2000), 0, kSettleMaxMs));
-  g.dice_panel = IniBool(ini, "tbc.dice_panel", true);
+  g.dice_panel = IniBool(ini, "tbc.dice_panel", false);
   g.init_dice = IniBool(ini, "tbc.initiative_dice", false);  // off unless asked for
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
@@ -7988,6 +8309,7 @@ bool InstallTbc(const IniMap& ini) {
     engine::SetDieAtlasPath(dir + L"pst_forever\\assets\\dice\\d20_numbers.bin");  // the attack die's numbers
     g.res = std::make_unique<GameRes>(dir.substr(0, dir.size() - 1));
     g.clog_path = plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\combat.log").string();
+    plat::MoveOver(g.clog_path, plat::Local(plat::ExeDir() + "\\pst_forever\\logs\\combat_prev.log").string());  // the last game's
     if (FILE* f = std::fopen(g.clog_path.c_str(), "w")) {  // fresh each game start
       std::fputs("# pst_forever combat log: wall clock, world tick, round, ticks into the turn | event\n", f);
       std::fclose(f);
@@ -8162,7 +8484,10 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SpritePos", &LuaSpritePos);
   dev::AddLuaFunction("PSTF_ViewCenter", &LuaViewCenter);
   dev::AddLuaFunction("PSTF_CameraSteps", &LuaCameraSteps);
+  dev::AddLuaFunction("PSTF_CameraShot", &LuaCameraShot);
+  dev::AddLuaFunction("PSTF_FreeView", &LuaFreeView);
   dev::AddLuaFunction("PSTF_PreviewAt", &LuaPreviewAt);
+  dev::AddLuaFunction("PSTF_OrderWatch", &LuaOrderWatch);
   dev::AddLuaFunction("PSTF_OverUi", &LuaOverUi);
   dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
   dev::AddLuaFunction("PSTF_PathFt", &LuaPathFt);

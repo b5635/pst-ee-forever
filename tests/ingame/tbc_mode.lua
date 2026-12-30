@@ -8,8 +8,8 @@
 --      ([tbc] realtime_hit_chance), and nothing with it off;
 --   4. PSTF_CombatMode(1) switches back: the fight starts again, and no sound (only
 --      the button plays one). The mode the game started in (the player's ini) is put back at the end, pass or fail.
---   tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'}
---     -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300
+--   tools\with_ini.ps1 -Set 'tbc.dice_panel=1' -Run { tools\launch.ps1 -Save 000000126 -Lua tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'}
+--     -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300 }
 local thug = 0x180018
 local f, step, at, tno, start = 0, 0, 0, nil, nil
 local function fail(m) PSTF_Note('TEST FAIL: tbc_mode: ' .. m) PSTF_HoverAt(-1, -1) PSTF_CombatMode(start or 1, 'tbc_mode test: put back') pstfTestTick = nil end

@@ -10,6 +10,7 @@
 
 #include "core/log.h"
 #include "engine/gl_world.h"
+#include "engine/occlusion.h"
 #include "engine/render.h"
 #include "modules/lighting/lighting_logic.h"
 
@@ -24,7 +25,7 @@ constexpr unsigned kQuads = 0x0007, kBlend = 0x0BE2, kVertexShader = 0x8B31, kFr
 Gl g_gl = {};
 bool g_loaded = false, g_off = false;
 unsigned g_prog = 0;
-int g_u_target = -1;
+int g_u_target = -1, g_u_occ = -1, g_u_occ_on = -1, g_u_owner = -1, g_u_walls = -1, g_u_wall_bits = -1;
 
 const char* kVs = R"(#version 130
 uniform vec2 u_target;
@@ -37,10 +38,15 @@ void main() {
 }
 )";
 // Across the strip t runs -1..1: a smooth bump, no hard edge.
-const char* kFs = R"(#version 130
+const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
+uniform sampler2D u_occ;  // creatures in front of the owner hide it (occlusion.h)
+uniform float u_owner;
+uniform int u_occ_on;
 in float v_t;
 in vec4 v_col;
 void main() {
+  if (WallHides()) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
   float a = 1.0 - v_t * v_t;
   gl_FragColor = vec4(v_col.rgb, v_col.a * a * a);
 }
@@ -267,12 +273,17 @@ bool SetUp() {
   if (!p) return false;
   g_prog = p;
   g_u_target = g_gl.GetUniformLocation(p, "u_target");
+  g_u_occ = g_gl.GetUniformLocation(p, "u_occ");
+  g_u_occ_on = g_gl.GetUniformLocation(p, "u_occ_on");
+  g_u_owner = g_gl.GetUniformLocation(p, "u_owner");
+  g_u_walls = g_gl.GetUniformLocation(p, "u_walls");
+  g_u_wall_bits = g_gl.GetUniformLocation(p, "u_wall_bits");
   g_off = false;
   return true;
 }
 
 int g_u_walls_puff = -1, g_u_wall_bits_puff = -1;
-WallMask g_wall_puff;
+WallMask g_wall_puff, g_wall_seg;
 
 bool SetUpPuff() {
   if (g_prog_puff) return true;
@@ -488,10 +499,35 @@ bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {
   }
   const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
   const float px_per_area = 1.0f / std::fabs(vm.ax);
+  std::vector<uint32_t> wall(size_t(n), 0);
+  if (g_wall_seg.Begin(WorldPassArea(), vm, vw, vh)) {
+    for (int i = 0; i < n; ++i) {
+      const SoftSeg& q = s[i];
+      const float r = q.half_width * 1.5f;
+      if (q.walls) wall[size_t(i)] = g_wall_seg.Bits(q.feet_x, q.feet_y, std::min(q.x1, q.x2) - r, std::min(q.y1, q.y2) - r,
+                                                     std::max(q.x1, q.x2) + r, std::max(q.y1, q.y2) + r);
+    }
+    g_wall_seg.Render(saved, vm);
+  }
   for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
   gl.ColorMask(1, 1, 1, 0);
   gl.UseProgram(g_prog);
   gl.Uniform2f(g_u_target, float(vw), float(vh));
+  const bool occ = OcclusionReady() && OcclusionTex() != 0;
+  gl.Uniform1i(g_u_walls, kWallTexUnit);
+  gl.Uniform1i(g_u_occ, 1);
+  gl.Uniform1i(g_u_occ_on, occ ? 1 : 0);
+  gl.ActiveTexture(0x84C1 /*TEXTURE1*/);
+  if (occ) gl.BindTexture(0x0DE1 /*TEXTURE_2D*/, OcclusionTex());
+  int slot = -1;
+  uint32_t bits = 0;
+  const auto gate = [&](int to_slot, uint32_t to_bits) {
+    float b[4];
+    WallBitsVec(bits = to_bits, b);
+    gl.Uniform4f(g_u_wall_bits, b[0], b[1], b[2], b[3]);
+    gl.Uniform1f(g_u_owner, float(slot = to_slot));
+  };
+  gate(-1, 0);
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   if (add) gl.BlendFuncSeparate(kSrcAlpha, kOne, kSrcAlpha, kOne);
@@ -506,6 +542,11 @@ bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {
     float dx = bx - ax, dy = by - ay;
     const float len = std::sqrt(dx * dx + dy * dy);
     if (len < 1e-3f) continue;
+    if (q.slot != slot || wall[size_t(i)] != bits) {
+      gl.End();
+      gate(q.slot, wall[size_t(i)]);
+      gl.Begin(kQuads);
+    }
     const float hw = q.half_width * px_per_area;
     const float nx = -dy / len * hw, ny = dx / len * hw;
     // the strip runs a little past both ends so joined segments overlap without a gap
@@ -522,6 +563,8 @@ bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {
     gl.Vertex2f(ax - ex - nx, ay - ey - ny);
   }
   gl.End();
+  gate(-1, 0);  // the flat tints use this program too
+  gl.Uniform1i(g_u_occ_on, 0);
   gl.Color4f(1, 1, 1, 1);
   RestoreGlState(gl, saved);
   return true;

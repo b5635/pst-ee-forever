@@ -596,6 +596,8 @@ off	kOffEffOpcode	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffEffSpriteSel	0x4BBC			
 off	kOffEffParam1	0x1C			same as on Windows (read in the Linux pseudocode)
 off	kOffEffParam2	0x20			same as on Windows (read in the Linux pseudocode)
+off	kOffEffDiceNum	0x38			CGameEffectDamage::ApplyEffect 21F1B0 "this + 14 dwords"
+off	kOffEffDiceSize	0x3C			CGameEffectDamage::ApplyEffect 21F1B0 "this + 15 dwords"
 off	kOffEffParentType	0x90			same as on Windows (read in the Linux pseudocode)
 off	kOffEffParentRes	0x94			same as on Windows (read in the Linux pseudocode)
 off	kOffEffParentFlags	0x9C			same as on Windows (read in the Linux pseudocode)

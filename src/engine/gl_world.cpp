@@ -15,6 +15,7 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "core/perf.h"
+#include "engine/frame.h"
 #include "engine/occlusion.h"
 #include "engine/sprite_ptr.h"
 #include "modules/lighting/lighting_logic.h"
@@ -650,9 +651,19 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // Occlusion map (issue #2): the creature's own pixels, then its draw slot where those pixels are
   // opaque, so particle effects can stay behind a creature the engine drew in front of them. Same
   // re-draw as the coverage capture (normal blend, wall clipping included), into our own scratch target.
-  if (sprite && g_scratch_ok && OcclusionWanted() && OcclusionReady()) {
+  // Any creature counts (inside CGameSprite::Render): a burning one, one with no depth file, and with the lighting off.
+  if (world && frame && fx_blit && g_scratch_ok && OcclusionWanted() && OcclusionReady()) {
+    bool known = false;
+    const int32_t who = RenderingSprite(&known);
+    int slot = sprite && body < 254 ? body : -1;
+    if (known) {
+      const bool mine = who != -1 && !rep_cell.fx && (!(emit & 1) || (emit & 8)) && !(flags & (0x208u | 0x20000000u));
+      slot = mine ? OcclusionSlotFor(who) : -1;
+    }
+    WorldMatrix(g_blit_st);  // for the probes between frames, also with no creature list (lighting off)
+    WorldPassOffset(&g_blit_ox, &g_blit_oy);
     EngineFlushBatch();
-    if (OcclusionBegin(body, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
+    if (slot >= 0 && OcclusionBegin(slot, x + frame[0], y + frame[1], x + frame[2], y + frame[3]))
       redraw(true, flags & ~(0x208u | 0x20000000u), OcclusionIdPass);
   }
   if (mark) {
@@ -1245,9 +1256,8 @@ void ArmWorldComposite() {
   if (g_sprite_n > 0) {  // the completed frame's list, for the readers between frames (once per frame)
     memcpy(g_sprite_snap, g_sprites, size_t(g_sprite_n) * sizeof(EngineSpriteDraw));
     g_sprite_snap_n = g_sprite_n;
-    g_world_ox_snap = g_blit_ox;
-    g_world_oy_snap = g_blit_oy;
   }
+  if (g_sprite_n > 0 || OcclusionCaptured() > 0) g_world_ox_snap = g_blit_ox, g_world_oy_snap = g_blit_oy;
   g_sprite_n = 0;
   OcclusionFrameStart();  // the slot buffer is empty for the new frame's creature blits
 }

@@ -68,6 +68,8 @@ TEST_CASE("turn sync: the small messages") {
     CHECK(o.Read(r) && o.kind == 3 && o.color == 0xABCDEF && o.value == 12 && o.weapon && o.text == "12"); }
   { NetRoll m; m.actor = a, m.target = b, m.success = m.quiet = true, m.roll = 17, m.total = -2, m.needs = 11; NetRoll o;
     const std::string p = m.Pack(); NetReader r(p); CHECK(o.Read(r) && o.success && o.quiet && !o.save && o.roll == 17 && o.total == -2 && o.needs == 11); }
+  { NetShot m{a, b, -1, 40}, o; const std::string p = m.Pack(); NetReader r(p);
+    CHECK(r.type == NetMsg::Shot && o.Read(r) && o.actor == a && o.target == b && o.x == -1 && o.y == 40); }
   { NetFx m{2, b, -7, 900}, o; const std::string p = m.Pack(); NetReader r(p); CHECK(o.Read(r) && o.kind == 2 && o.x == -7 && o.y == 900); }
 }
 

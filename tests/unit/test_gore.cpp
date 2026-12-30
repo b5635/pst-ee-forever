@@ -113,6 +113,14 @@ TEST_CASE("gore: blood types and directions") {
   CHECK(Near(std::sin(DirectionAngle(8)), -1.0) && Near(std::cos(DirectionAngle(12)), 1.0));  // north, east
 }
 
+TEST_CASE("gore: a spell's critical animation bleeds by its damage, a weapon's critical stays one") {
+  CHECK(BloodTypeFor(12, true, 9) == 4 && BloodTypeFor(12, true, 6) == 4);  // Spiritual Hammer
+  CHECK(BloodTypeFor(12, true, 5) == 3 && BloodTypeFor(12, true, 1) == 3);
+  CHECK(GushSeverity(BloodTypeFor(12, true, 0)) == -1);  // no damage: no blood
+  for (int t = 10; t <= 17; ++t) CHECK(BloodTypeFor(t, false, 9) == t);
+  CHECK(BloodTypeFor(5, true, 2) == 5 && BloodTypeFor(7, true, 90) == 7);  // a gory death stays
+}
+
 TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
   HitEvent e;
   e.x = 100;
@@ -160,7 +168,8 @@ TEST_CASE("gore: hits by material, landing as stains, crits exaggerated") {
 
 TEST_CASE("gore: little blood for an ordinary hit, a lot for heavy damage") {
   CHECK(BloodDrops(1, false) < BloodDrops(2, false) && BloodDrops(2, false) * 2 < BloodDrops(3, false));
-  CHECK(BloodDrops(3, false) < BloodDrops(0, false) && BloodDrops(0, false) < BloodDrops(1, true));  // a death, a critical
+  CHECK(BloodDrops(3, false) < BloodDrops(1, true) && BloodDrops(1, true) < BloodDrops(0, false));  // a critical, a death
+  CHECK(BloodDrops(2, true) == 100);  // a third less than it was (150)
   CHECK(BloodDrops(2, false) <= 68 / 2);  // half of what it was (68)
 }
 

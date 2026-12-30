@@ -3,8 +3,8 @@
 -- runs down to the bar): the die spins from the attack animation's start (never while the attacker moves) and stops on the engine's roll within 300 ms (6+ real rolls, no spin over 2.9 s without one); it is
 -- drawn by GL (no BAM fallback), its panel sits right of the portraits and above the bar, and probe rolls
 -- show the critical colours (nat 20 gold, nat 1 red).
--- Run: tools\launch.ps1 -Save 000000200 -Lua tests\ingame\attack_die.lua -Env @{PSTF_TEST_TICK='1';
---      PSTF_TBC_AUTOPARTY='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='400'} -Until 'attack_die: ok|TEST FAIL' -Close -Timeout 300
+-- Run: tools\with_ini.ps1 -Set 'tbc.dice_panel=1' -Run { tools\launch.ps1 -Save 000000200 -Lua tests\ingame\attack_die.lua -Env @{PSTF_TEST_TICK='1';
+--      PSTF_TBC_AUTOPARTY='1'; PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='400'} -Until 'attack_die: ok|TEST FAIL' -Close -Timeout 300 }
 -- Log: `tbc: attack die spins: X swings at Y`, `tbc: attack die: X -> Y: d20 N + M = T, Hit (...)`.
 local f, enemy = 0, -1
 local probe = 0      -- frame the probe rolls start (after enough real rolls were seen)

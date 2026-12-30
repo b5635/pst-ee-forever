@@ -118,9 +118,10 @@ bool PushKey(int keycode, int scancode, int mod, bool down) {
 }
 
 namespace {
-MouseWatchFn g_watch = nullptr;
+MouseWatchFn g_watch[4] = {};
+bool g_watching = false;
 int __cdecl OnSdlEvent(void*, SdlEvent* e) {
-  if (!g_watch || !e) return 1;
+  if (!e) return 1;
   uint32_t type = 0;
   std::memcpy(&type, e->b, 4);
   MouseEvent m;
@@ -134,23 +135,32 @@ int __cdecl OnSdlEvent(void*, SdlEvent* e) {
   } else {
     return 1;
   }
-  g_watch(m);
+  for (MouseWatchFn fn : g_watch)
+    if (fn) fn(m);
   return 1;
 }
 }  // namespace
 
 bool WatchMouse(MouseWatchFn fn) {
-  if (g_watch) {
-    g_watch = fn;
+  MouseWatchFn* free_slot = nullptr;
+  for (MouseWatchFn& w : g_watch) {
+    if (w == fn) return true;
+    if (!w && !free_slot) free_slot = &w;
+  }
+  if (!free_slot) return false;
+  if (g_watching) {
+    *free_slot = fn;
     return true;
   }
   const sym::Symbol* add = nullptr;
   for (const auto& s : sym::kAll)
     if (s.rva == sym::kRvaSdlAddEventWatch) add = &s;
   if (!add || !CheckSymbol(*add)) return false;
-  g_watch = fn;
+  *free_slot = fn;
   using AddFn = void*(__fastcall*)(int(__cdecl*)(void*, SdlEvent*), void*);
-  return reinterpret_cast<AddFn>(Va(sym::kRvaSdlAddEventWatch))(&OnSdlEvent, nullptr) != nullptr;
+  g_watching = reinterpret_cast<AddFn>(Va(sym::kRvaSdlAddEventWatch))(&OnSdlEvent, nullptr) != nullptr;
+  if (!g_watching) *free_slot = nullptr;
+  return g_watching;
 }
 
 namespace {

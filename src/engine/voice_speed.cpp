@@ -110,7 +110,9 @@ void Starting(void* snd, uint64_t imp) {
 
 bool InstallVoiceSpeed() {
   if (g_s.installed) return true;
-  static const bool known = CheckAll({sym::kRvaVoiceGetChannel, sym::kRvaMixerAddSound});
+  // AddSound is checked by InstallSameSoundCut, which hooks it: the sound module has usually done so by now, and its bytes
+  // are then our own jump, not the manifest's.
+  static const bool known = CheckAll({sym::kRvaVoiceGetChannel});
   g_error = reinterpret_cast<ErrorFn>(plat::AlProc("alGetError"));
   plat::Import import;
   if (!known || !AlApi().ok || !g_error || !plat::FindOpenAlImport("alBufferData", &import)) {

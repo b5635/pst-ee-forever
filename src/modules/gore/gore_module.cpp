@@ -45,6 +45,7 @@ struct Settings {
   bool custom_blood = true, crits = true;
   float particle_scale = 1.5f;
   bool drips = true;
+  bool spell_damage = true;  // a spell's "critical" bleeds by its damage (probe PSTF_GoreSpells)
   bool tint = true;  // blood, dust and chips as bright as the scene where they are (probe PSTF_GoreTint)
 } g_set;
 
@@ -65,6 +66,7 @@ engine::WallMask g_wall;
 uint64_t g_area = 0;
 uint64_t g_last_tick = 0;
 // probes
+uint64_t g_spell_crits = 0, g_drops = 0;
 uint64_t g_events = 0, g_swallowed = 0, g_hits = 0, g_crits = 0, g_draws = 0;
 std::string g_last_material = "-";
 float g_last_tint[3] = {1, 1, 1};
@@ -186,16 +188,30 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   g_ps.Hit(e);
   ++g_hits;
   if (crit) ++g_crits;
+  if (Bleeds(e.mat)) g_drops += BloodDrops(severity, crit);
   g_last_material = MaterialName(e.mat);
 }
 
 bool OnBlood(const engine::BloodEvent& e);
 // Multiplayer: the engine asks for blood only on the PC that runs the creature. It tells the others.
-bool OwnBlood(const engine::BloodEvent& e) {
+bool OwnBlood(const engine::BloodEvent& asked) {
+  engine::BloodEvent e = asked;
+  engine::DamageNow d;
+  if (IsCriticalAnim(e.type) && engine::CurrentDamage(e.sprite_id, &d) && g_set.spell_damage)
+    e.type = BloodTypeFor(e.type, d.spell, d.amount);
   net::NetWriter w(net::NetMsg::Blood);
   w.Id(net::IdOf(e.sprite_id)), w.U8(static_cast<uint32_t>(e.type)), w.U8(static_cast<uint32_t>(e.direction));
   net::Send(w.Bytes());
-  return OnBlood(e);
+  if (IsCriticalAnim(asked.type)) {
+    static int logged = 0;
+    if (g_on && logged++ < 40)
+      Log("gore: %X: critical animation %d, %s, %d damage: blood of type %d", static_cast<unsigned>(e.sprite_id), asked.type,
+          d.spell ? "a spell's" : "a weapon's", d.amount, e.type);
+  }
+  if (e.type == asked.type) return OnBlood(e);
+  ++g_spell_crits;
+  OnBlood(e);
+  return false;  // the engine's own animation belongs to the spell's look: it stays
 }
 void FarBlood(int32_t, net::NetReader& r) {
   engine::BloodEvent e;
@@ -488,6 +504,21 @@ int __cdecl LuaTint(engine::LuaState* L) {
   return 4;
 }
 
+// PSTF_GoreSpells([on]) -> on, spell hits taken out of the criticals, criticals drawn, drops of blood thrown so far.
+// on: 0 = the old way, a spell's critical animation bleeds as a critical (A/B in tests).
+int __cdecl LuaSpells(engine::LuaState* L) {
+  const double on = engine::LuaNumberArg(L, 1, -1);
+  if (on >= 0) g_set.spell_damage = on != 0;
+  Log("lua: PSTF_GoreSpells -> on %d spell hits %llu criticals %llu drops %llu", g_set.spell_damage ? 1 : 0,
+      static_cast<unsigned long long>(g_spell_crits), static_cast<unsigned long long>(g_crits),
+      static_cast<unsigned long long>(g_drops));
+  engine::LuaPushNumber(L, g_set.spell_damage ? 1 : 0);
+  engine::LuaPushNumber(L, double(g_spell_crits));
+  engine::LuaPushNumber(L, double(g_crits));
+  engine::LuaPushNumber(L, double(g_drops));
+  return 4;
+}
+
 // The in-game options panel ([gore] keys read at each hit).
 void LiveGore(std::string_view id, int v) {
   if (id == "gore.crits") g_set.crits = v != 0;
@@ -521,14 +552,17 @@ bool Install(const IniMap& ini) {
     Log("gore: off, CGameSprite::AddBlood does not match");
     return false;
   }
+  if (!engine::WatchDamage()) Log("gore: CGameEffectDamage::ApplyEffect differs: Spiritual Hammer bleeds as a critical");
   in = true;
   const bool draw = engine::InstallWorldPreDraw(&PreDraw) && engine::InstallWorldFloor(&DrawFloor) &&
                     engine::InstallWorldComposite(&DrawAir, 40) && engine::InstallWorldComposite(&DrawGlow, 60);
+  if (!engine::InstallSpriteDrawHook()) Log("gore: CGameSprite::Render differs: who stands in front goes by the feet");
   if (!draw) Log("gore: draw hooks failed (effects are computed but not drawn)");
   dev::AddLuaFunction("PSTF_GoreState", &LuaState);
   dev::AddLuaFunction("PSTF_GoreHit", &LuaHit);
   dev::AddLuaFunction("PSTF_GoreDrips", &LuaDrips);
   dev::AddLuaFunction("PSTF_GoreTint", &LuaTint);
+  dev::AddLuaFunction("PSTF_GoreSpells", &LuaSpells);
   Log("gore: installed (custom blood %d, crits %d, linger %.0f s, max %zu particles, scale %.2f, drips %d)",
       g_set.custom_blood ? 1 : 0, g_set.crits ? 1 : 0, g_ps.linger, g_ps.max_particles, g_set.particle_scale,
       g_set.drips ? 1 : 0);

@@ -79,6 +79,7 @@ change.highlight_keep	2811d5198937
 change.same_sound_copies	70fd07c8fc85
 change.softer_spells	8c8e069ab6d6
 change.softer_shadows	645bc2436141
+change.dice_panel	a7b008dac199
 win.need_voice	d9c4b979550b
 win.need_lighting	0ada1edfa37c
 win.need_hd	70b851073fd7
@@ -610,8 +611,9 @@ opt.tbc.conditions.details	87d8cf4b5acf
 opt.tbc.conditions.sub.tbc.lie_down	1306f14c5215
 opt.tbc.conditions.sub.tbc.confusion_turns	6bca01a987d7
 opt.tbc.camera_follow.title	7ff183c83a9c
-opt.tbc.camera_follow.blurb	542683cdc5b8
+opt.tbc.camera_follow.blurb	b7af840ff461
 opt.tbc.camera_follow.sub.tbc.camera_smooth	45058c42cfea
+opt.tbc.camera_follow.sub.tbc.camera_action	90fa5910ae51
 opt.spellarea.preview.title	a2ddea7be331
 opt.spellarea.preview.blurb	716a9cfcca1b
 opt.spellarea.preview.details	2ce50ee61777
@@ -1172,6 +1174,7 @@ ini.tbc.run	44e124a95e7b
 ini.tbc.battle_music	f34795701c26
 ini.tbc.camera_follow	e32444baa6a2
 ini.tbc.camera_smooth	f4c6c3ad57e8
+ini.tbc.camera_action	d278b627b9cf
 ini.tbc.hover_engine_hits	b493e2abf728
 ini.tbc.too_far	1e34631f2bf8
 ini.tbc.turn_lock	ea2a556403dc

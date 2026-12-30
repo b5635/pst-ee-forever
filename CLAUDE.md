@@ -77,6 +77,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   fails; `tests/tools/test_changelog.py`). New version: add the section, commit, `git tag -a vX.Y.Z`, `git push origin main
   --follow-tags`; the zips of `pack_release.bat` are uploaded to Nexus Mods by hand.
   After asset zips are built: `tools\sync_assets.ps1 -Version V` imports them into the asset repo `E:\pst-ee-forever-assets` and pushes (GitHub rebuilds the 5 zips as a release); `docs/ASSET_REPO.md`.
+- Nexus Mods uploads: `nexus_upload.bat` (window) or `python -I tools/nexus_upload.py [NAME ..] [--prepare|--upload]` (neither = only says what is out of date; `--prepare` rebuilds old zips with the asset repo's tools and downloads new builds): both mods' builds
+  from their newest GitHub release, the art zips from the asset repo's `dist`. Rows `tools/nexus_files.py`; key, file IDs and zip paths only in `.env` (names in `.env.sample`), never in git.
+  An upload is public at once: only when the user says so. `tools/nexus_notes.json` = very short description of each file's next version (at most 255 characters). `tools/nexus_uploaded.json` = the art each file was last uploaded with (commit it). Test `tests/tools/test_nexus_upload.py`.
 - Packed data (`.HDS`, `.HDM`, `.DEP`, the lighting maps `height/normal/ao.bin`) is zstd level 19, written by `tools/packing.py`
   (`pack`/`unpack`), read by `src/core/unpack.*` (zlib and unpacked files still work), decoder `third_party/zstd`. Repack old files:
   `python -I tools/packing.py [PATH ..]` (compares each with the old one first, keeps dates). `.PVRZ` stays zlib: the engine reads it.
@@ -392,6 +395,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `[tbc] camera_smooth=0` makes it report `camera stepped once per tick` instead â€” that is the toggle check).
   After a run: `bash tools/tlog.sh [pattern]` â€” `bash` is broken on this machine (WSL `/bin/bash` missing), so
   grep the log with `Select-String -Path '<game>\pst_forever\logs\pst_forever.log' -Pattern 'smooth|tbc:'`.
+- Both ends of an attack in view (`[tbc] camera_action`, live, on, needs `camera_follow`; pure `FrameBoth`, `ActionShot` in `camera_logic.h`, `WatchShot`/`FrameShot`
+  in tbc_module.cpp): when the attack, spell or item use of the creature whose turn it is starts in reach, the view pans once per target so both are clear of the HUD; no
+  move when they are already. It moves only for a body off the screen or behind a HUD piece (`InSight`; pieces = Lua `pstfHudRects`, the room to move them into = `pstfFreeView`, hud.cpp; a new HUD item at a screen edge goes in both). Other PCs get `NetMsg::Shot`. Probe
+  `PSTF_CameraShot([on])` -> on, moved, already clear, actor, target, both boxes in UI px; log `tbc: camera: ..`, combat.log `CAMERA`. Test: `tests\ingame\camera_shot.lua`
+  (run lines for Ignus and spells, Nordom, classic layout in its header; its `optoff` case = the toggle check).
 - World text size (`[text] world_size`): `tests\ingame\world_text.lua` clicks an info point with the real mouse
   (`PSTF_Input('world X Y; wait 250; click 1')`: `PSTF_ClickObject` alone never reaches the text branch of
   `CGameTrigger::OnActionButton`, the engine's button-state gate takes it, and the wait lets the engine's own pick
@@ -674,19 +682,23 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   and thin (a streak) and splash wide; `gore_preview ... drips` draws them, chips and debris are tumbling shards (3 to 5 corners, a third thin splinters), lit on one face. The area runs y down and the
   viewport y up, so the quad's turn is flipped in Draw. Picture without the game (real shader, Mesa under Xvfb): `tools/gore_preview/`
   (build line in `gore_preview.cpp`; `compare.py floor|page` = the floor and a before / after page).
+  Spells never count as critical hits (`BloodTypeFor`; Spiritual Hammer marks its damage as critical, 7 blows at once): they bleed by damage, the engine's own
+  critical animation stays. Probe `PSTF_GoreSpells([on])` -> on, spell hits taken out, criticals drawn, drops thrown (0 = the A/B). Test: `tests\ingame\gore_spells.lua` (run line in its header).
+- Whatever we draw after the creatures and that belongs to one asks `engine::CreatureDrawSlot(owner)` + `OcclusionTex` and the walls at its feet
+  (`SoftSeg::slot/walls`, `Warp::slot`, `Quad::slot`). Slots go by creature id in draw order (`OcclusionSlotFor`), so self-lit creatures (Ignus), ones without a depth
+  file and a game with the lighting off count too. The paralysis glow has its own mask (`kPulseMaskFs`: green = held one in front, red = somebody over
+  it). Probes `PSTF_StatusFxPulse([on[, front]])` (front 0 = the old look), `PSTF_StatusFxPulseMask(x, y, w, h)`. Tests: `tests\ingame\pulse_front.lua`, `pulse_walk.lua`, `wall_glow.lua`, `effects_front.lua`
+  + `python -I tools/front_check.py` (old | new sheet), run lines in their headers. Not gated: spell distortion warps (no owner).
 - Particle occlusion (`src/engine/occlusion.*`, issue #2 "wrong z-index of bleeding, effects"): the composite
   priorities are fixed (gore air 40, lighting 50, gore glow 60, statusfx 65), so a poisoned or bleeding creature's
   particles drew over a creature standing in front of it. Every creature blit of the world pass is now re-drawn into a
   scratch RGBA8 with normal blend (no additive/glow flags) and its alpha writes `(slot+1)/255` into an R8 slot texture
   (last writer wins = frontmost creature); the gore and statusfx shaders discard a particle whose pixel is claimed by a
   creature that is not its owner (`u_owner`, gated by `u_occ_on`). The anchor is the originating creature: a particle is
-  hidden only behind a creature drawn in front of its owner, never behind everybody. Not captured (so not occluded, as
-  before): creatures without a depth file, self-lit draws, multi-cell composite blits; stacked creatures within 6 px
-  pick the nearest slot; sprite alpha <= 0.5 and wall-clipped pixels claim nothing. The map is a per-frame texture, so
+  hidden only behind a creature drawn in front of its owner, never behind everybody. Every creature the engine draws is
+  captured; only without the creature draw hook (`RenderingSprite`) is it the lighting's creature list, matched by the feet within 6 px; sprite alpha <= 0.5 and wall-clipped pixels claim nothing. The map is a per-frame texture, so
   it needs no depth values; probes read the last completed frame (a snapshot: list, blit-time transform and the map;
   `SpriteDraws` itself stays this frame's list only, or the lighting composite drew stale creatures with none in view).
-  The creature list comes from the lighting module's sprite buffer (`SpriteWant`: `[lighting]` on, `sprite_lighting`,
-  a depth file), so with lighting off or without the lighting pack nothing is captured and particles draw as before.
   The capture runs only while gore or statusfx has particles to draw (`OcclusionWant`, kept for 1 s; log
   `occlusion: capture on|off`), so an empty screen re-draws no creature twice.
   No ini key: a bug fix restoring the intended layering, inside `[gore]`/`[statusfx]` which have their own toggles, and
@@ -1245,7 +1257,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   work per second of speech. No hook goes in at 100. Probe `PSTF_VoiceSpeed([percent])` -> percent, hooks in, lines made shorter, lines whose samples were not seen
   (must stay 0), refused by OpenAL, last line's ms as recorded, as played, ms of work. Log `voice: speed: RES on channel N: A ms spoken in B ms`. Unit
   `test_voice_speed.cpp`, fake game + stand-in OpenAL `tests/linux/test_voice_speed.cpp`; in game `tests\ingame\voice_speed.lua` (run line in its header;
-  `PSTF_VoiceSpeed(100)` = the toggle check). Not yet run in game (written 2026-12-29 in a cloud session).
+  `PSTF_VoiceSpeed(100)` = the toggle check), passes started at 100 and at 150. A function another module of ours
+  hooks (AddSound) is never checked again with `CheckAll`: its bytes are our jump by then, and voice speed never went in.
 - Screen-text voices (`[voice] quests, journal, bestiary, items, spells, biography`; `src/modules/voice/text_voice.h` menu transform, `text_voice_lua.cpp`
   which text is on screen, `engine::PlayNarrationFile`): `VT<strref>.WAV` in override, no dialog.tlk entry; none there = the whole feature is
   off. Texts and audio: `VT<strref>.WAV` in override. Quests/bestiary/items/spells/biographies
@@ -1529,7 +1542,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   AdvanceTime calls). Not in a fight (area battle counter > 0), dialogue or cutscene, not for an inn's room, not when the host allows no resting. Engine
   fact: regeneration catches up on the time that passed. Probe `PSTF_Wait([hours])` -> passed, offers, waits; log `menu: rest refused ..`, `menu: wait N
   hour(s): ..`. Unit `test_wait_menu.cpp`; in game `tests\ingame\wait_rest.lua` (run line in its header; its option-off step = the toggle check).
-- Attack die (`[tbc] dice_panel`, default 1; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
+- Attack die (`[tbc] dice_panel`, default 0 since 2026-12-30: its tests and clips need `with_ini.ps1 -Set 'tbc.dice_panel=1'`; pure logic `src/modules/tbc/attack_die.h`, GL `engine::DrawDie` with a colour
   palette): spins while the active creature (swings left, at its target, no path) or an AoO reactor swings, stops on the
   engine's roll (settle <= 240 ms, never later), "[d20] + mod = total" + verdict; light brown, gold crit, red nat 1. Panel
   above the bar's left end right of the BG3 portrait column (`DiePanelRect`). A spin with no roll fades after 2.5 s and that
@@ -1941,4 +1954,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `chargen_newgame.lua` (New Life, Morte's dialogue), run lines in their headers. Env `PSTF_START_LUA=FILE` runs a Lua file at the start screen instead of
   the autoload pressing Continue. Engine fact: at the main menu text tokens (`<PRO_HESHE>`) are empty: `Infinity_SetToken`.
 - Combat log: `<game>\pst_forever\logs\combat.log` (wall clock, world tick, round, ticks into the turn, event):
-  read it first after a fight.
+  read it first after a fight. The game before it: `combat_prev.log`.
+- "He walked a strange way / attacked somebody else" reports: read `logs\odd_orders.log` first (kept over game starts; one block per odd order:
+  date, area, the last 100 combat.log lines, the line shown, where everybody stood with script names). Each left click of the player's on his turn
+  (turn-based fights only; pure `src/modules/tbc/order_watch.h`, `OnMouseButton`/`WatchOrder` in tbc_module.cpp) is kept with the movement line shown for
+  it: combat.log `CLICK` (whom, line in feet and points), `WALKED` (feet, most feet off the line, the way), `ODD` (another target, another
+  order, nothing happened, the engine's path leaves the line, walked away from it, walked farther, never attacked; 6 ft off = odd). Hotbar keys and
+  party AI are not watched. Probe `PSTF_OrderWatch()` -> clicks, odd, last odd text, watching. Unit `test_order_watch.cpp`; in game
+  `tests\ingame\order_watch.lua` (run line in its header). `engine::WatchMouse` takes up to four listeners.
