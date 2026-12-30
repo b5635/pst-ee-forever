@@ -20,7 +20,8 @@ class FrameReader {
   static constexpr size_t kMaxQueue = 600;
 
   void Ask(const std::string& key, const std::wstring& path, uint64_t at, size_t packed, size_t size);
-  bool Take(const std::string& key, std::vector<uint8_t>* out);
+  // wait: the caller comes back for it (false = the caller reads it itself now, so the thread drops it).
+  bool Take(const std::string& key, std::vector<uint8_t>* out, bool wait = false);
   // For tests: waits until everything asked for is read.
   void Settle();
   size_t ready_bytes();

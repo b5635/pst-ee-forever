@@ -7,9 +7,12 @@
 #include <cstdio>
 #include <vector>
 
+#include "core/bg_loads.h"
 #include "core/inflate.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "engine/gl_world.h"
+#include "engine/render.h"
 
 namespace pstf::engine {
 namespace {
@@ -33,6 +36,7 @@ int u_tex = -1, u_e0 = -1, u_e1 = -1, u_e2 = -1, u_e3 = -1, u_face = -1, u_w = -
     u_linemix = -1, u_shadow = -1, u_speck = -1;
 int g_atlas_w = 0, g_atlas_h = 0;
 std::wstring g_atlas_path;
+constexpr const char* kAtlasKey = "atlas";
 int g_drawn = 0, g_failed = 0;
 bool g_probe_armed = false, g_probe_done = false;
 uint8_t g_probe_rgb[3] = {};
@@ -160,10 +164,17 @@ unsigned Compile(unsigned type, const char* src) {
   return s;
 }
 
-bool LoadAtlas(std::vector<uint8_t>* rgba) {
-  FILE* f = plat::OpenRead(g_atlas_path);
+// The atlas is read and unpacked on a thread (10 ms: the first attack roll of a fight stood still for it).
+BackgroundLoads& AtlasLoad() {
+  static BackgroundLoads* b = new BackgroundLoads(size_t(16) << 20);  // never destroyed: its thread lives as long as the game
+  return *b;
+}
+
+// Any thread. aux = width << 32 | height; *why = what is wrong with the file.
+bool ReadAtlas(const std::wstring& path, std::vector<uint8_t>* rgba, uint64_t* aux, const char** why) {
+  FILE* f = plat::OpenRead(path);
   if (!f) {
-    g_why = "atlas missing";
+    *why = "atlas missing";
     return false;
   }
   std::vector<uint8_t> in;
@@ -172,19 +183,19 @@ bool LoadAtlas(std::vector<uint8_t>* rgba) {
   while ((n = fread(buf, 1, sizeof buf, f)) > 0) in.insert(in.end(), buf, buf + n);
   fclose(f);
   if (in.size() < 12 || in[0] != 'P' || in[1] != 'F' || in[2] != 'D' || in[3] != 'N') {
-    g_why = "atlas header";
+    *why = "atlas header";
     return false;
   }
   auto u16 = [&](int o) { return int(in[o] | (in[o + 1] << 8)); };
-  g_atlas_w = u16(4), g_atlas_h = u16(6);
-  if (u16(8) != kCell || u16(10) != kCols || g_atlas_w != kCell * kCols || g_atlas_h != kCell * kRows) {
-    g_why = "atlas layout differs from die3d.h";
+  const int w = u16(4), h = u16(6);
+  if (u16(8) != kCell || u16(10) != kCols || w != kCell * kCols || h != kCell * kRows) {
+    *why = "atlas layout differs from die3d.h";
     return false;
   }
   std::vector<uint8_t> plain;
-  const size_t want = size_t(g_atlas_w) * g_atlas_h * 2;
+  const size_t want = size_t(w) * h * 2;
   if (!ZlibInflate(in.data() + 12, in.size() - 12, &plain, want) || plain.size() != want) {
-    g_why = "atlas data";
+    *why = "atlas data";
     return false;
   }
   rgba->resize(want * 2);
@@ -194,6 +205,18 @@ bool LoadAtlas(std::vector<uint8_t>* rgba) {
     (*rgba)[i * 4 + 2] = 0;
     (*rgba)[i * 4 + 3] = 255;
   }
+  *aux = uint64_t(w) << 32 | uint64_t(h);
+  return true;
+}
+
+bool LoadAtlas(std::vector<uint8_t>* rgba) {
+  uint64_t size = 0;
+  const char* why = "";
+  if (!AtlasLoad().Take(kAtlasKey, rgba, &size) && !ReadAtlas(g_atlas_path, rgba, &size, &why)) {
+    g_why = why;
+    return false;
+  }
+  g_atlas_w = int(size >> 32), g_atlas_h = int(size & 0xFFFFFFFF);
   return true;
 }
 
@@ -278,9 +301,25 @@ bool SetUp() {
   return true;
 }
 
+// Shader, texture and mipmaps in one of the world's first frames, not in the middle of the first roll. Never fails a
+// die that would have worked: until the atlas is here nothing is tried.
+void PrepareDie() {
+  if (g_ready || g_tried || AtlasLoad().done() + AtlasLoad().failed() == 0) return;
+  perf::Scope timed("die set-up");
+  SetUp();
+}
+
 }  // namespace
 
-void SetDieAtlasPath(const std::wstring& path) { g_atlas_path = path; }
+void SetDieAtlasPath(const std::wstring& path) {
+  if (path == g_atlas_path) return;
+  g_atlas_path = path;
+  AtlasLoad().Ask(kAtlasKey, [path](std::vector<uint8_t>* rgba, uint64_t* size) {
+    const char* why = "";
+    return ReadAtlas(path, rgba, size, &why);
+  });
+  InstallWorldPreDraw(&PrepareDie);
+}
 
 void ArmDieProbe() {
   g_probe_armed = true;

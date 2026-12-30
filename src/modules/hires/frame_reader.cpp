@@ -71,12 +71,12 @@ void FrameReader::Ask(const std::string& key, const std::wstring& path, uint64_t
   work_.notify_one();
 }
 
-bool FrameReader::Take(const std::string& key, std::vector<uint8_t>* out) {
+bool FrameReader::Take(const std::string& key, std::vector<uint8_t>* out, bool wait) {
   std::lock_guard<std::mutex> l(m_);
   const auto it = ready_.find(key);
   if (it == ready_.end()) {
     const auto k = known_.find(key);
-    if (k != known_.end()) k->second = true;  // the caller reads it now: the thread need not keep it
+    if (k != known_.end() && !wait) k->second = true;  // the caller reads it now: the thread need not keep it
     return false;
   }
   *out = std::move(it->second);

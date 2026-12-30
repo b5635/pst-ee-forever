@@ -324,6 +324,29 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (`core/bg_loads.*`; `PSTF_HiresSprites()` `tables_ahead`/`tables_sync`, `PSTF_LightSprites()` log: read ahead / on the game
   thread). HD files stay open (`frame_reader.cpp` `Open`, 96 handles): an antivirus scans every open. The engine's own BAM
   loads at a fight's start (~50 ms, `the rest is the engine`) are left.
+- Smoothness of the whole game: `tools\frame_bench.ps1 -Out build\frames\NAME [-Only hive,party8,lower,..] [-Runs 2] [-Sample]` (eleven places, ~45 s
+  each: arrive, stand, walk, scroll, fight; full screen; driver `tests\ingame\frame_bench.lua`; build nothing meanwhile), then `python -I tools/frames.py DIR [DIR2]`
+  (table or before > after), `--why N` (what the slow frames spend), `--worst N`, `--samples N` (functions on the stack, needs `-Sample` and the .map of the DLL
+  that ran). Compare several runs. Every frame of a stretch by hand: `PSTF_PerfRecord([label])` -> `logs\frames_<label>.csv` (no label = stop); env `PSTF_SAMPLE=1` adds a 0.5 ms
+  stack sampler (Windows). The log says once a minute `perf: last minute: N fps, slowest 1% N fps, longest frame ..`, and `file: the engine took N ms to load X`.
+  What made spikes (2026-12-30) and must stay off the game thread: first opens of our `override\PF*` files (the virus scanner, 3 to 5 ms each: `ReadOwnFilesOnce`), the
+  dice atlas (`die_draw.cpp`), Ignus's body files, freeing the 160 MB the preload held when the cache fills (`Preloader::trash_`), decoding a read-aloud
+  voice (`engine/sound_ahead.*`: the engine's own `CopyWaveData` on a thread; narration log `decoded ahead`). The turn order cards' faces come in one a drawn frame (`CardEntrance` in card_fx.h, `c.wait` in Lua: nine
+  portraits = 24 texture pages took 15 to 20 ms of a fight's first frame). The motion maps of HD effects are read on the
+  frame reader's thread (`GetFlow`; 13 ms each before, until they are there the effect steps as the engine draws it). HD uploads take what the frame before left over (`PumpBudgetMs`, `UploadPace`),
+  the warm list holds 128 to 384 MB by free RAM (`WarmHoldBytes`). Left: the engine decodes the start of each new song at once (~7 ms), driver stalls after a load (28 to 63 ms, HD upload), and one 45 ms `(world update)` in 19 fights whose cause is unknown.
+- Mouse moves (`src/engine/motion_filter.h`, pure `MotionFilter`, unit `test_input.cpp`; `engine::InstallMouseMoves` on `ProcessEvents`' two SDL_PollEvent calls, put in with
+  `[smooth] interpolation` or `[tbc] enabled`, no key of its own): moves in a row are one, a frame handles one at its end. Engine fact: every single move evaluates the `enabled` Lua of ALL
+  items of every menu about three times (~0.5 ms a pass with our HUD) and the loop runs until SDL's queue is empty, so a 1000 Hz mouse held a frame up for 50 to 1500 ms (hitch
+  lines "the rest is outside the engine frame"). Tests that move no real mouse never see such things. Probes `PSTF_MouseMoves([on])` -> hook in, on, folded, left for the next frame (0 = the
+  A/B), `PSTF_MouseFlood(hz, ms, x0, y0, x1, y1)` = a fast mouse. Test: `tests\ingame\mouse_flood.lua` (run line in its header). A player's session recorded frame by frame:
+  `tools\launch.ps1 -Lua FILE -Env @{PSTF_SAMPLE='1'}` with `PSTF_PerfRecord('play')` in FILE; count what a slow frame ran by wrapping the Lua globals.
+- Fog of war while exploring: `tools\fog_bench.ps1 -Out build\frames\NAME [-Only hive,lower,..] [-Runs 2] [-Sample] [-FogOnly]` (`tests\ingame\fog_walk.lua`: 30 s from one
+  unexplored spot to the next on a covered map = `fog`, the same walk on the uncovered one = `seen`; ~80 s a place). 2026-12-30: no difference, uncovering costs nothing; the
+  frames of 10 to 12 ms on both are map pages and creatures' files read as they come into view (one read took 23 ms while the HD preload ran). Slow frames with
+  `dialogue test` are the test's own. Probes `PSTF_Fog([how])` -> cells, explored (0 = cover again, 1 = uncover all), `PSTF_FogGoal(min_px)` -> x, y of the nearest unexplored
+  walkable ground. A picture that shows in a moment: `hires::PictureSoon(mos)` inflates its pages on threads (the read-aloud panel's bestiary picture, asked for
+  when the entry is queued); test `tests\ingame\narration_picture.lua` (run line in its header; its pages must not be on this PC's warm list).
 - HUD check: add `PSTF_SHOT_DIR`/`PSTF_SHOT_EVERY_MS` to the fight test and look at a shot (cards, panel, line).
 - Manual-turn HUD test (hover preview, selection lock, party AI off): `tools\launch.ps1 -Lua tests\ingame\tbc_hud.lua
   -Env @{PSTF_SHOT_DIR='<dir>'; PSTF_SHOT_EVERY_MS='1500'} -Until 'shot_003' -Close`. Probes: `PSTF_PreviewAt(x,y)`
@@ -594,6 +617,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `height.bin`/`normal.bin` (mark `SMO1` in the header = done, ~3 min for all; run it after regenerating maps, before `pack_release.py --only
   lighting`); old maps in `build\backup\lighting_maps*`. The Encounters maps (AR95xx) too: also in `E:\pst-mapgen\lighting` and the asset repo
   (a copy of the tool is there; `--maps DIR --manifest FILE`). Test: `python -m pytest tests/tools/test_smooth_heights.py -q`. Save: 000700207 (AR0400).
+  Rectangles, bars or hard cuts in the light on roofs and domes = the generator again (it fits every 1036 px tile to the floor by itself). New maps for an area:
+  `E:/pst-depth/venv/Scripts/python.exe -P tools/make_heights.py AR0200 [..] [--review DIR] [--install --backup DIR]` (~35 s an area, to `build\heights`; MoGe-3 over the
+  whole area with one floor scale, tiles add only fine detail; its weights are CC BY-NC-SA: non-commercial). Needs `D:\hires\work\AREA\AREA-x1.png` and `D:\gemrb\tools\lighting`.
+  All 123 areas and Encounters' eight are done and installed (2026-12-30; old maps `build\backup\lighting_before_moge`; Encounters' AR95xx come from its 4x pictures in `E:\pst-mapgen\hd`; AR9504 and AR9508 are not in the installed mod and keep theirs). Read the printed
+  line per area: scale far from 1 or a big turn = look at the review sheet. Walkable ground is height 0 even on a roof (the engine stands creatures there); black
+  void = 1024, which the shader lets light through, so black wall tops keep their height (`void`); a search map with no floor or with the void as floor = the model's own floor
+  (`useless_walkmap`). Tests: `tests/tools/test_make_heights.py`; pictures in game `tests\ingame\height_maps.lua` (run line in its header; lit against off shows the bars).
 - Rain in Sigil (`[atmosphere] rain`, `rain_strength`, `rain_chance`, `rain_sound`, all live; `src/modules/atmosphere/`: rules `atmosphere_logic.h`,
   clock, sync, sound and drawing `atmosphere_module.cpp`, shaders `rain_glsl.h`; ours, not the engine's weather). Which areas: the `rain` column of
   `data/fog.tsv`. When: `WeatherAt(world ticks, chance)`, so a reload has the same weather. Drawn after the lighting composite (`DrawRain`), needs

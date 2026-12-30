@@ -455,6 +455,7 @@ struct Motion {
   std::wstring path;
   bool read = false;
   std::vector<MotionPair> pairs;
+  uint64_t asked = 0;  // the drawn frame its missing maps were first asked for (GetFlow); 0 = none missing
 };
 std::map<std::string, Motion> g_motion;  // every effects\\*.HDM found at install
 struct Clock {
@@ -794,8 +795,10 @@ const Frame* GetFrame(const char* res, const Sprite& s, int index) {
   return &fr;
 }
 
-// The motion map of pair i, in the frames' texture cache.
-const Frame* GetFlow(const char* res, const Motion& m, int i) {
+// The motion map of pair i, in the frames' texture cache. One that is not there yet is read on the thread with the rest of
+// its effect, and until then the effect steps as the engine draws it: read here, they held a fight's frame for 13 ms.
+constexpr uint64_t kFlowPatience = 240;  // drawn frames; then it is read here, which also says what is wrong with it
+const Frame* GetFlow(const char* res, Motion& m, int i) {
   char key[24];
   snprintf(key, sizeof key, "%s/m%d", res, i);
   const auto it = g_frames.find(key);
@@ -803,13 +806,25 @@ const Frame* GetFlow(const char* res, const Motion& m, int i) {
     Touch(it->second);
     return it->second.hd ? &it->second : nullptr;
   }
+  std::vector<uint8_t> z, raw;
+  const bool ahead = g_reader.Take(key, &raw, true);
+  if (!ahead && (!m.asked || g_frame_no < m.asked + kFlowPatience)) {
+    if (!m.asked) m.asked = g_frame_no;
+    for (size_t k = 0; k < m.pairs.size(); ++k) {
+      char other[24];
+      snprintf(other, sizeof other, "%s/m%zu", res, k);
+      const MotionPair& q = m.pairs[k];
+      if (!g_frames.count(other)) g_reader.Ask(other, m.path, q.offset, q.size, size_t(q.w) * q.h * 4);
+    }
+    return nullptr;
+  }
+  m.asked = 0;
   Evict();
   Frame& fr = NewFrame(key);
   fr.used = g_frame_no;
   const MotionPair& p = m.pairs[size_t(i)];
-  perf::Scope timed("hires motion map read+upload");
-  std::vector<uint8_t> z, raw;
-  if (!ReadAt(m.path, p.offset, p.size, &z) || !Unpack(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4)) {
+  perf::Scope timed(ahead ? "hires motion map upload" : "hires motion map read+upload");
+  if (!ahead && (!ReadAt(m.path, p.offset, p.size, &z) || !Unpack(z.data(), z.size(), &raw, size_t(p.w) * p.h * 4))) {
     ++g_failed;
     Log("hires: motion %s %d cannot be read", res, i);
     return nullptr;
@@ -820,9 +835,9 @@ const Frame* GetFlow(const char* res, const Motion& m, int i) {
 }
 
 // --- preloading ([hires] preload_area, preload_effects) -------------------------------------------------------------
-// Pieces the preload threads unpacked go into the cache here, at most kPumpMs per drawn frame. Creatures on the map
+// Pieces the preload threads unpacked go into the cache here, at most PumpBudgetMs per drawn frame. Creatures on the map
 // (urgent) may push older frames out; effects stop at kPreloadSharePct of the cache.
-constexpr double kPumpMs = 2.0;
+UploadPace g_pace;
 
 void PumpPreload() {
   if (!g_preloading || !SetUpGl()) return;
@@ -844,7 +859,10 @@ void PumpPreload() {
     }
     ti = now;
   };
-  while (++n <= 256 && perf::NowMs() - t0 < kPumpMs && Pre().Pop(&it)) {
+  const bool tick = engine::InterpTickFrame();
+  const double budget = PumpBudgetMs(engine::InterpSpareMs(), tick && engine::InterpActive(), Pre().stats().urgent_ready > 0);
+  auto left = [&] { return budget - (perf::NowMs() - t0); };
+  while (++n <= 256 && left() > 0 && Pre().Pop(&it, g_pace.MaxBytes(left(), n == 1 && (!tick || !engine::InterpActive())))) {
     ti = perf::NowMs();
     if (it.set == PreloadSet::kMotion) {
       const auto mi = g_motion.find(it.res);
@@ -868,6 +886,7 @@ void PumpPreload() {
       if (!Evict(it.raw.size())) continue;
       Frame& fr = NewFrame(key);
       UploadFlow(fr, m.pairs[size_t(it.index)], it.raw);
+      g_pace.Took(it.raw.size(), perf::NowMs() - ti);
       fr.preloaded = true;
       g_preload_bytes += fr.bytes;
       ++g_preload_frames;
@@ -900,6 +919,7 @@ void PumpPreload() {
     slow(it, "making room in the cache");
     Frame& fr = NewFrame(key);
     UploadFrame(fr, s.file, f, it.raw);
+    g_pace.Took(it.raw.size(), perf::NowMs() - ti);
     fr.preloaded = true;
     g_preload_bytes += fr.bytes;
     ++g_preload_frames;

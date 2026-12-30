@@ -72,7 +72,18 @@ uint64_t __fastcall ServiceDetour(void* res) {
     const double ms = plat::NowMs() - from;
     if (ms > g_turns.wait_ms_max) g_turns.wait_ms_max = ms;
   }
-  return g_service(res);
+  const double from = perf::NowMs();
+  const uint64_t r = g_service(res);
+  const double ms = perf::NowMs() - from;
+  perf::Add("(engine file load)", ms);
+  static int slow_logged = 0;
+  if (ms > 3.0 && slow_logged < 60 && PlausiblePtr(reinterpret_cast<uint64_t>(res))) {  // which file held the frame
+    const char* name = *reinterpret_cast<const char* const*>(static_cast<const uint8_t*>(res) + 8);
+    ++slow_logged;
+    Log("file: the engine took %.1f ms to load %.8s type 0x%X", ms, PlausiblePtr(reinterpret_cast<uint64_t>(name)) ? name : "?",
+        *reinterpret_cast<const int*>(static_cast<const uint8_t*>(res) + 0x10));
+  }
+  return r;
 }
 
 // --- page inflate --------------------------------------------------------------------------------------

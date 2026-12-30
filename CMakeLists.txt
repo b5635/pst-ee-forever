@@ -82,6 +82,7 @@ set(PSTF_GAME_SRC
   src/core/fault_inject.cpp
   src/engine/sound.cpp
   src/engine/sound_play.cpp
+  src/engine/sound_ahead.cpp
   src/engine/voice_speed.cpp
   src/engine/dialog_state.cpp
   src/modules/voice/examine_voice.cpp
@@ -270,7 +271,7 @@ if(NOT MSVC)
 endif()
 
 enable_language(ASM_MASM)
-add_library(pstf_logic STATIC ${PSTF_LOGIC_SRC} src/platform/platform_win.cpp)
+add_library(pstf_logic STATIC ${PSTF_LOGIC_SRC} src/platform/platform_win.cpp src/platform/sampler_win.cpp)
 target_include_directories(pstf_logic PUBLIC src PRIVATE third_party/zstd)
 set_source_files_properties(third_party/zstd/zstddeclib.c PROPERTIES COMPILE_OPTIONS "/w")
 target_link_libraries(pstf_logic PUBLIC bcrypt shell32 ole32 winmm psapi)  # shell32/ole32: Documents (text_load.cpp)

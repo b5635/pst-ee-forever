@@ -64,6 +64,15 @@ void PageReadAhead::Warm(const std::vector<std::string>& names, const std::wstri
   cv_.notify_all();
 }
 
+void PageReadAhead::WarmPicture(const std::string& mos) {
+  {
+    std::lock_guard<std::mutex> l(m_);
+    if (!decode_ || game_dir_.empty() || mos.empty() || mos.size() > 8) return;
+    pictures_.push_back(mos);
+  }
+  cv_.notify_all();
+}
+
 void PageReadAhead::EngineReady() {
   {
     std::lock_guard<std::mutex> l(m_);
@@ -224,19 +233,21 @@ void PageReadAhead::Work() {
   }
 }
 
-void PageReadAhead::WarmOne(const std::string& name) {
+std::vector<uint8_t> PageReadAhead::ReadGame(const std::string& name, uint16_t type, const wchar_t* ext) {
   if (!res_) res_.reset(new GameRes(game_dir_));
-  std::vector<uint8_t> file;
-  {
-    std::lock_guard<std::mutex> turn(*files_);  // the engine's own reads (override and BIFs) take turns with this one
-    plat::ThreadBackground(false);
-    file = res_->Read(name, kResPvrz);
-    for (size_t i = 0; file.empty() && i < extra_dirs_.size(); ++i) {
-      const std::wstring path = extra_dirs_[i] + std::wstring(name.begin(), name.end()) + L".PVRZ";
-      file = plat::ReadWhole(plat::Local(path), 64u << 20);
-    }
-    plat::ThreadBackground(true);
+  std::lock_guard<std::mutex> turn(*files_);  // the engine's own reads (override and BIFs) take turns with this one
+  plat::ThreadBackground(false);
+  std::vector<uint8_t> file = res_->Read(name, type);
+  for (size_t i = 0; file.empty() && i < extra_dirs_.size(); ++i) {
+    const std::wstring path = extra_dirs_[i] + std::wstring(name.begin(), name.end()) + ext;
+    file = plat::ReadWhole(plat::Local(path), 64u << 20);
   }
+  plat::ThreadBackground(true);
+  return file;
+}
+
+void PageReadAhead::WarmOne(const std::string& name, bool soon) {
+  std::vector<uint8_t> file = ReadGame(name, kResPvrz, L".PVRZ");
   if (file.size() <= 16) return;
   uint32_t want = 0;
   std::memcpy(&want, file.data(), 4);
@@ -247,7 +258,8 @@ void PageReadAhead::WarmOne(const std::string& name) {
   uint64_t warm_inflight = 0;
   for (const Job& j : jobs_)
     if (j.warm) warm_inflight += j.want;
-  if (st_.warm_held + warm_inflight + want > kWarmHoldBytes) return;
+  constexpr uint64_t kSoonExtra = 48u << 20;  // a few pictures over the hold
+  if (st_.warm_held + warm_inflight + want > warm_hold_ + (soon ? kSoonExtra : 0)) return;
   inflight_.insert(key);
   inflight_bytes_ += want;
   Job j;
@@ -255,7 +267,8 @@ void PageReadAhead::WarmOne(const std::string& name) {
   j.want = want;
   j.warm = true;
   j.file = std::move(file);
-  jobs_.push_back(std::move(j));
+  if (soon) jobs_.push_front(std::move(j));
+  else jobs_.push_back(std::move(j));
   work_.notify_one();
 }
 
@@ -266,8 +279,15 @@ void PageReadAhead::Run() {
     uint64_t gen = 0;
     {
       std::unique_lock<std::mutex> l(m_);
-      cv_.wait(l, [&] { return quit_ || gen_ != done_gen_ || !warm_names_.empty(); });
+      cv_.wait(l, [&] { return quit_ || gen_ != done_gen_ || !warm_names_.empty() || !pictures_.empty(); });
       if (quit_) return;
+      if (gen_ == done_gen_ && !pictures_.empty()) {
+        const std::string mos = pictures_.front();
+        pictures_.pop_front();
+        l.unlock();
+        for (const std::string& page : MosPages(ReadGame(mos, kResMos, L".MOS"))) WarmOne(page, true);
+        continue;
+      }
       if (gen_ == done_gen_) {  // no area waiting: one warm page (an area asked for meanwhile goes first)
         const std::string name = warm_names_.front();
         warm_names_.pop_front();

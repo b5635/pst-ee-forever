@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "core/ogg_info.h"
 #include "core/perf_logic.h"
 #include "mini_test.h"
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
 
 using pstf::perf::Costs;
 using pstf::perf::Frames;
@@ -31,6 +37,8 @@ TEST_CASE("perf: quantiles from the 1 ms histogram") {
   CHECK(f.Quantile(0.5) == 7);
   CHECK(f.Quantile(0.99) == 7);
   CHECK(f.Quantile(0.999) == 46);
+  CHECK(int(f.AverageFps()) == 147);  // 1000 frames in 6786 ms
+  CHECK(int(f.LowFps()) == 142);
 }
 
 TEST_CASE("perf: costs add up by name, waits and spans are not work") {
@@ -46,4 +54,55 @@ TEST_CASE("perf: costs add up by name, waits and spans are not work") {
   CHECK(rows[1].ms == 5.0 && rows[1].count == 2);
   c.Clear();
   CHECK(c.size() == 0);
+  static char names[Costs::kMax + 1][8];
+  for (int i = 0; i <= Costs::kMax; ++i) {
+    std::snprintf(names[i], sizeof names[i], "n%d", i);
+    c.Add(names[i], i == Costs::kMax ? 50.0 : 1.0);
+  }
+  CHECK(c.Sorted(rows, 1) == 1);
+  CHECK(std::string(rows[0].what) == "(more names than rows)");  // never on the 96th handler's account
+}
+
+// One Ogg page header (27 bytes + a segment table of one) and the Vorbis identification packet behind it.
+static std::vector<uint8_t> OggFile(int channels, uint32_t rate, int64_t samples, uint8_t last_serial = 7) {
+  std::vector<uint8_t> f(400, 0);
+  auto page = [&f](size_t at, int64_t granule, uint8_t serial) {
+    std::memcpy(&f[at], "OggS", 4);
+    std::memcpy(&f[at + 6], &granule, 8);
+    f[at + 14] = serial;
+    f[at + 26] = 1;
+  };
+  page(0, 0, 7);
+  std::memcpy(&f[28], "\x01vorbis", 7);
+  f[28 + 11] = uint8_t(channels);
+  std::memcpy(&f[28 + 12], &rate, 4);
+  page(300, samples, last_serial);
+  return f;
+}
+
+TEST_CASE("ogg info: how large a voice line is when decoded") {
+  pstf::OggInfo i;
+  std::vector<uint8_t> f = OggFile(1, 22050, 44100);
+  CHECK(pstf::ReadOggInfo(f.data(), f.size(), &i));
+  CHECK(i.channels == 1);
+  CHECK(i.rate == 22050);
+  CHECK(i.PcmBytes() == 88200);
+  f = OggFile(2, 44100, 1000);
+  CHECK(pstf::ReadOggInfo(f.data(), f.size(), &i));
+  CHECK(i.PcmBytes() == 4000);
+  f = OggFile(1, 22050, 44100, 8);  // two files in a row: the engine's own business
+  CHECK(!pstf::ReadOggInfo(f.data(), f.size(), &i));
+  f = OggFile(1, 22050, 0);
+  CHECK(!pstf::ReadOggInfo(f.data(), f.size(), &i));
+  CHECK(!pstf::ReadOggInfo(f.data(), 40, &i));
+  f[0] = 'R';  // a plain WAV
+  CHECK(!pstf::ReadOggInfo(f.data(), f.size(), &i));
+}
+
+TEST_CASE("ogg info: a file's mark tells files apart") {
+  std::vector<uint8_t> a = OggFile(1, 22050, 44100), b = a;
+  CHECK(pstf::FileMark(a.data(), a.size()) == pstf::FileMark(b.data(), b.size()));
+  b[399] ^= 1;
+  CHECK(pstf::FileMark(a.data(), a.size()) != pstf::FileMark(b.data(), b.size()));
+  CHECK(pstf::FileMark(a.data(), 100) == 0);
 }

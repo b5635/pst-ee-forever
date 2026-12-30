@@ -23,6 +23,13 @@ New ini keys get their defaults the next time the game starts or the options win
 - **The insect swarm doesn't glow any more.** Insects aren't light, so Swarm Curse no longer lights up the floor either.
 
 ### Fixed
+- **Moving the mouse no longer freezes the game for a moment.** The game went through every button on the screen for every tiny mouse move.
+  With a fast mouse it couldn't keep up, and the picture stood still for up to half a second, most of all while scrolling at the screen edges. It now looks at
+  the newest mouse position once per frame.
+- **Fewer stutters.** The game ran at a high frame rate but now and then a single frame took much longer than the rest: at the first attack roll
+  of a fight, when the turn order cards came up, when a button or sound of the mod was used for the first time, when Ignus changed his pose, when a journal or bestiary entry
+  started to be read aloud, and once a few seconds after a load. Most of that work now happens in the background. You can still
+  see a short hitch right after a load and when the music changes.
 - **Names and icons go to the right spell.** Prayer, Antimagic Shell and Globe of Invulnerability renew themselves every few seconds, and the mod
   took each renewal for a new spell. Armor could show up on the whole party, and Howl of Pandemonium, Acid Storm or Guardian Mantle could show as
   Globe or get no icon. The icons of Globe and Antimagic Shell also stopped blinking in real time.

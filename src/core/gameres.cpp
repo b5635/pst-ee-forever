@@ -60,6 +60,7 @@ const char* Ext(uint16_t type) {
     case kRes2da: return "2DA";
     case kResAre: return "ARE";
     case kResPvrz: return "PVRZ";
+    case kResMos: return "MOS";
     default: return "";
   }
 }

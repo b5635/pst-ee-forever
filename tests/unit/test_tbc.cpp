@@ -961,12 +961,12 @@ TEST_CASE("tbc hud: menu text and Lua data") {
   const std::string lua = BuildHudLua(v);
   CHECK(lua.find("round=2,slot=-1,party=true,move=12.50,maxMove=31.00") != std::string::npos);
   CHECK(lua.find("{id=7,best=43,pic='',name=274,hp=5,maxhp=10,foe=false,active=true,done=false,str=\"a b\",red=0.000,grey=false,"
-                 "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,ready=false,sw=false,st={}}") != std::string::npos);
+                 "dim=false,dying=false,fall=0.000,da=1.000,slot=1.000,big=0.000,wait=false,ready=false,sw=false,st={}}") != std::string::npos);
   // a card's statuses, grey, and a dead card's fall (card_fx.h)
   c.grey = true, c.dying = true, c.red = 1, c.fall = 0.25, c.alpha = 0.5, c.slot = 0.75, c.big = 0.5;
   c.icons.push_back(StatusIconView{"SPWI101", "IBLESS", 100, "", 3, false, {1, 2, 12, 12}, {{0, 0, 16, 2}}});
   v.cards = {c};
-  CHECK(BuildHudLua(v).find("red=1.000,grey=true,dim=false,dying=true,fall=0.250,da=0.500,slot=0.750,big=0.500,ready=false,sw=false,st={{b=\"IBLESS\",n=100,r=3,"
+  CHECK(BuildHudLua(v).find("red=1.000,grey=true,dim=false,dying=true,fall=0.250,da=0.500,slot=0.750,big=0.500,wait=false,ready=false,sw=false,st={{b=\"IBLESS\",n=100,r=3,"
                             "d=false,fit={1,2,12,12},f={0,0,16,2,}},}}") != std::string::npos);
   CHECK(m.find("name \"pstfCardGrey1\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfCardGrey(1)\"") != std::string::npos);
   CHECK(m.find("pstfStripBg") == std::string::npos);  // no panel behind the row: a dead card's gap shows the world

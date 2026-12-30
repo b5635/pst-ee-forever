@@ -54,7 +54,9 @@ inline uint64_t PageKey(const uint8_t* z, size_t n) {
 // Decoded pages held at most (AR1900, the largest: 98 pages, 196 MB). Pages past it are only read.
 constexpr uint64_t kPageHoldBytes = 256ull << 20;
 // Warm pages (the game's own UI pictures, read from override or the BIFs): held at most, kept across areas.
-constexpr uint64_t kWarmHoldBytes = 128ull << 20;
+// 128 MB is about 160 of the list's 400, and the cards and pictures of a first fight came after them (20 to 30 ms on the
+// frame that showed them): with RAM to spare more are held. free_mb 0 = not known.
+inline uint64_t WarmHoldBytes(int free_mb) { return uint64_t(std::clamp(free_mb / 32, 128, 384)) << 20; }
 
 // The warm list (pst_forever\cache\pvrz_warm.txt): the PVRZ pages the engine loaded last time, apart from area pages
 // (A + six digits): screens, the fight HUD, the world's bottom bar (2026-12-10: each screen's first open inflated 15-44
@@ -92,6 +94,25 @@ int MoveLaterPagesUp(std::deque<Job>& jobs, const std::string& name) {
   return static_cast<int>(end - jobs.begin());
 }
 
+// The page names of a picture (MOS V2: blocks of 28 bytes, each starting with its page number), each once. Empty for anything
+// else. Pure.
+inline std::vector<std::string> MosPages(const std::vector<uint8_t>& mos) {
+  std::vector<std::string> out;
+  if (mos.size() < 24 || std::memcmp(mos.data(), "MOS V2  ", 8) != 0) return out;
+  uint32_t n = 0, at = 0;
+  std::memcpy(&n, mos.data() + 16, 4);
+  std::memcpy(&at, mos.data() + 20, 4);
+  for (uint64_t i = 0; i < n && at + (i + 1) * 28 <= mos.size(); ++i) {
+    uint32_t page = 0;
+    std::memcpy(&page, mos.data() + at + i * 28, 4);
+    if (page > 99999) return {};
+    std::string name = std::to_string(page);
+    name = "MOS" + std::string(name.size() < 4 ? 4 - name.size() : 0, '0') + name;
+    if (std::find(out.begin(), out.end(), name) == out.end()) out.push_back(name);
+  }
+  return out;
+}
+
 class PageReadAhead {
  public:
   ~PageReadAhead();
@@ -105,6 +126,8 @@ class PageReadAhead {
   // else from one of extra_dirs (our override folders: HD portraits, the menu title; each ends with a backslash).
   void Warm(const std::vector<std::string>& names, const std::wstring& game_dir,
             const std::vector<std::wstring>& extra_dirs = {});
+  // The pages of a picture that will show in a moment (after Warm): before the rest of the list, also when the hold is full.
+  void WarmPicture(const std::string& mos);
   // The engine just inflated area page `name` itself: the pages after it come next in the queue (the first frame asks
   // for a run of pages in order, A040032 to A040047, while the threads went from 00 on).
   void Hurry(const std::string& name);
@@ -119,6 +142,7 @@ class PageReadAhead {
     ready_ = fn == nullptr;
   }
   void EngineReady();
+  void SetWarmHold(uint64_t bytes) { warm_hold_ = bytes; }  // before Warm
 
   // Game thread, in place of the engine's inflate of the zlib stream z (n bytes) into dst (cap bytes): true = a page
   // decoded ahead was copied there (*got = its size) and let go. False = the engine inflates it; Missed then tells the
@@ -149,7 +173,8 @@ class PageReadAhead {
  private:
   void Run();
   void Work();
-  void WarmOne(const std::string& name);
+  void WarmOne(const std::string& name, bool soon = false);
+  std::vector<uint8_t> ReadGame(const std::string& name, uint16_t type, const wchar_t* ext);
   std::unique_ptr<GameRes> res_;  // the reader thread's own (its caches are not shared)
   struct Job {
     uint64_t key = 0, gen = 0;
@@ -177,7 +202,8 @@ class PageReadAhead {
   Stats st_;
   std::unordered_map<uint64_t, Held> held_;  // by PageKey
   std::unordered_map<uint64_t, Held> warm_;  // warm pages, by PageKey: not dropped by a new area
-  std::deque<std::string> warm_names_;
+  std::deque<std::string> warm_names_, pictures_;
+  uint64_t warm_hold_ = WarmHoldBytes(0);
   std::wstring game_dir_;
   std::vector<std::wstring> extra_dirs_;
   bool TakeFrom(std::unordered_map<uint64_t, Held>& from, uint64_t k, const uint8_t* z, uint32_t n, uint32_t cap,

@@ -137,3 +137,15 @@ TEST_CASE("card grow: the new turn's card grows over 130 ms slowing down, the ol
   v = plain.Step({1}, {0}, {false}, 0, true);
   CHECK(Near(v[0].big, 0));
 }
+
+TEST_CASE("card entrance: one new face a frame from the left, known ones stay, a new fight starts over") {
+  using V = std::vector<bool>;
+  CardEntrance e;
+  CHECK((e.Step({1, 2, 3}, 1) == V{true, false, false}));
+  CHECK((e.Step({1, 2, 3}, 1) == V{true, true, false}));
+  CHECK((e.Step({3, 1, 9, 2}, 1) == V{true, true, false, true}));  // the order changed and one joined
+  CHECK((e.Step({3, 1, 9, 2}, 1) == V{true, true, true, true}));
+  e.Reset();
+  CHECK((e.Step({3, 1}, 1) == V{true, false}));
+  CHECK((e.Step({3, 1, 9}, 0) == V{true, true, true}));  // 0 = all at once
+}

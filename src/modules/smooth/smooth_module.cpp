@@ -8,6 +8,7 @@
 #include "core/live_options.h"
 #include "core/log.h"
 #include "engine/frame.h"
+#include "engine/input.h"
 #include "engine/key_scroll.h"
 #include "engine/lua.h"
 #include "engine/portraits.h"
@@ -188,6 +189,7 @@ void LiveSmooth(std::string_view id, int v) {
   const bool on = v != 0;
   bool ok = true;
   if (id == "smooth.interpolation") ok = Interpolation(on, ConfigOnDisk());
+  if (id == "smooth.interpolation" && on) engine::InstallMouseMoves();
   else if (id == "smooth.portraits") ok = Faces(on);
   else if (id == "smooth.key_scroll") ok = Keys(on, IniBool(ConfigOnDisk(), "smooth.edge_scroll", false));
   else if (id == "smooth.edge_scroll") ok = Keys(IniBool(ConfigOnDisk(), "smooth.key_scroll", false), on);
@@ -208,6 +210,8 @@ void InstallSmooth(const IniMap& ini) {
   else Keys(true, IniBool(ini, "smooth.edge_scroll", false));
   if (!IniBool(ini, "smooth.interpolation", false)) Log("smooth: interpolation disabled in ini");
   else Interpolation(true, ini);
+  // With the fight HUD or the faster loop a mouse move costs the most; with both off the engine reads its events as ever.
+  if (IniBool(ini, "smooth.interpolation", false) || IniBool(ini, "tbc.enabled", false)) engine::InstallMouseMoves();
   for (const char* id : {"smooth.interpolation", "smooth.frame_rate", "smooth.lock_camera", "smooth.screen_effects", "smooth.key_scroll",
                          "smooth.edge_scroll", "smooth.portraits"})
     RegisterLive(id, &LiveSmooth);

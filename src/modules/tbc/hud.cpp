@@ -95,7 +95,11 @@ function pstfHudAfterOpen()
 	pstfMenuSync('PSTF_STATUS', true, true)
 end
 -- while the initiative dice are out the portraits wait (init_dice.h)
-function pstfCard(i) return pstfTbc.on and not pstfTbc.ini and pstfTbc.cards[i] or nil end
+-- c.wait: a face that comes in on one of the next frames (card_fx.h CardEntrance)
+function pstfCard(i)
+	local c = pstfTbc.on and not pstfTbc.ini and pstfTbc.cards[i] or nil
+	return c and not c.wait and c or nil
+end
 -- a dying card is drawn by its fall menu (PSTF_CFALLk), the row keeps only its gap
 function pstfCardOn(i) local c = pstfCard(i) return c ~= nil and not c.dying end
 function pstfCardGrey(i) local c = pstfCard(i) return c ~= nil and c.grey and not c.dying end
@@ -1635,9 +1639,9 @@ std::string BuildCardsLua(const std::vector<HudCard>& cards) {
                   c.active ? "true" : "false", c.done ? "true" : "false");
     s += b;
     AppendEscaped(&s, c.name);
-    std::snprintf(b, sizeof b, "\",red=%.3f,grey=%s,dim=%s,dying=%s,fall=%.3f,da=%.3f,slot=%.3f,big=%.3f,ready=%s,sw=%s,st=", c.red,
+    std::snprintf(b, sizeof b, "\",red=%.3f,grey=%s,dim=%s,dying=%s,fall=%.3f,da=%.3f,slot=%.3f,big=%.3f,wait=%s,ready=%s,sw=%s,st=", c.red,
                   c.grey ? "true" : "false", c.dim ? "true" : "false", c.dying ? "true" : "false", c.fall, c.alpha, c.slot, c.big,
-                  c.ready ? "true" : "false", c.can_switch ? "true" : "false");
+                  c.wait ? "true" : "false", c.ready ? "true" : "false", c.can_switch ? "true" : "false");
     s += b;
     AppendIcons(&s, c.icons);
     s += "},";

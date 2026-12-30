@@ -7,6 +7,7 @@
 
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/sprite_ptr.h"
 #include "engine/symbols.h"
 #include "modules/cinematic/cinematic_logic.h"
@@ -50,6 +51,7 @@ int64_t HookRenderUi() {
         hidden ? "hidden by the engine, drawn by us (input stays blocked)" : "not hidden");
   }
   g_was_frozen = frozen;
+  perf::Scope timed("(menus drawn)");
   if (!cinematic::ShowUi(g_keep_ui, frozen, hidden)) return g_ui_draw();
   ++g_stats.ui_frames;
   W<uint8_t>(sym::kVaUiHidden, 0);

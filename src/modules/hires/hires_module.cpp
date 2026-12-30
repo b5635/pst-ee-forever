@@ -17,6 +17,8 @@
 #include "engine/lua.h"
 #include "modules/dev/lua_bridge.h"
 #include "modules/hires/hires_sprites.h"
+#include "core/bg_loads.h"
+#include "core/sysmem.h"
 #include "modules/hires/page_preload.h"
 #include "platform/files.h"
 #include "platform/platform.h"
@@ -54,6 +56,24 @@ bool g_warm_dirty = false;
 
 std::wstring GameDir() { return plat::GameDir().wstring(); }
 std::wstring WarmFile() { return GameDir() + L"\\pst_forever\\cache\\pvrz_warm.txt"; }
+
+// Our own pictures and sounds (override\\PF*), read once on a thread: the first open of a file takes 3 to 5 ms (the virus
+// scanner looks at it), and a first fight opened a dozen of them on the frames that showed them. Windows keeps them after that.
+void ReadOwnFilesOnce() {
+  static BackgroundLoads* jobs = new BackgroundLoads(1);  // never destroyed: its thread lives as long as the game
+  const std::wstring dir = GameDir() + L"\\override\\";
+  size_t n = 0;
+  for (const wchar_t* ext : {L".BAM", L".WAV", L".MOS"})
+    for (const std::wstring& name : plat::FileNames(dir, L"PF", ext)) {
+      ++n;
+      jobs->Ask(std::string(name.begin(), name.end()), [path = dir + name](std::vector<uint8_t>*, uint64_t*) {
+        std::lock_guard<std::mutex> turn(engine::EngineFileMutex());  // one file at a time, taking turns with the engine
+        plat::ReadWhole(plat::Local(path), size_t(16) << 20);
+        return false;  // nothing to hand over
+      });
+    }
+  Log("hires: pages: %zu of the mod's own pictures and sounds are read once ahead", n);
+}
 
 std::vector<std::string> ReadWarmList() {
   std::vector<std::string> out;
@@ -263,10 +283,12 @@ void InstallHires(const IniMap& file) {
       });
   if (inflate) Pages().SetInflater(engine::EngineUncompress());
   Pages().Start(dir, &engine::EngineFileMutex(), inflate);
+  ReadOwnFilesOnce();
   engine::AddFileLoadListener(&OnFileLoad);
   if (inflate) {
     g_warm_old = ReadWarmList();
     const std::wstring a = GameDir() + L"\\pst_forever\\assets\\";
+    Pages().SetWarmHold(WarmHoldBytes(sysmem::ReadRam().free_mb));
     Pages().Warm(g_warm_old, GameDir(), {a + L"hires\\portraits\\", a + L"menu\\", a + L"hires\\"});
     Log("hires: pages: %zu game pages on the warm list (pst_forever\\cache\\pvrz_warm.txt, else the shipped "
         "assets\\pvrz_warm.txt): inflated ahead from now",
@@ -279,6 +301,10 @@ void InstallHires(const IniMap& file) {
   Log("hires: preload_pages: each area's HD tile pages are read ahead when it shows (for the map screen)%s",
       inflate ? " and inflated ahead (CResPVR::Demand copies them)"
               : "; CResPVR::Demand's inflate differs from the manifest: the engine inflates them itself");
+}
+
+void PictureSoon(const std::string& mos) {
+  if (g_pages_on) Pages().WarmPicture(mos);
 }
 
 }  // namespace pstf::hires

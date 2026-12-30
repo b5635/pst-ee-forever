@@ -4,6 +4,7 @@
 // paths (containers, doors, travel regions, the Rest button) all run. Game thread only.
 // Evidence: src/engine/symbols.h ("input injection").
 #pragma once
+#include <cstdint>
 
 namespace pstf::engine {
 
@@ -28,5 +29,15 @@ using MouseWatchFn = void (*)(const MouseEvent&);
 bool WatchMouse(MouseWatchFn fn);  // once; false when SDL_AddEventWatch differs from the manifest
 // The engine's mouse position in UI px (CBaldurChitin +0xFD0, what the menus hit-test). False without one.
 bool MouseUi(int* x, int* y);
+
+// Mouse moves merged (motion_filter.h): the engine's SDL_PollEvent calls go through it. Once; false when they differ.
+bool InstallMouseMoves();
+struct MouseMoveStats {
+  bool installed = false, on = false;
+  uint64_t merged = 0, waited = 0;  // moves folded into a newer one, moves left for the next frame
+};
+MouseMoveStats MouseMoves(int on = -1);  // 0 = as the engine does it (A/B), 1 = merged, -1 = look
+// Test: a mouse that reports `hz` moves a second for `ms`, from a thread, to and fro between two window points.
+bool MouseFlood(int hz, int ms, int x0, int y0, int x1, int y1);
 
 }  // namespace pstf::engine

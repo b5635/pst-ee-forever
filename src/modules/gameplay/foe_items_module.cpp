@@ -151,9 +151,9 @@ void Hand(int32_t id, Foe* f) {
 }
 
 // One step of the hand-out: the mark first, then the items, so nobody who has items can be without the mark and roll again on a
-// later visit. The orders wait in the creature's own queue, so each is looked for before it is given again.
-void StockStep(int32_t id, Foe* f) {
-  if (g.now < f->next) return;
+// later visit. True = it ordered something. The orders wait in the creature's own queue, so each is looked for before it is given again.
+bool StockStep(int32_t id, Foe* f) {
+  if (g.now < f->next) return false;
   f->next = g.now + 2;
   if (f->stage == Stage::Marking) {
     if (Marked(id) == 1) {
@@ -161,23 +161,23 @@ void StockStep(int32_t id, Foe* f) {
       if (f->gives.empty()) {
         f->stage = Stage::Done, f->used_at = 0;
         ++g.stocked;
-        return;
+        return false;
       }
       f->stage = Stage::Giving;
       Hand(id, f);
-      return;
+      return true;
     }
-    if (Queued(id, 30) || (f->tries && g.now < f->used_at + kRetry)) return;  // 30 = SetGlobal
+    if (Queued(id, 30) || (f->tries && g.now < f->used_at + kRetry)) return false;  // 30 = SetGlobal
     if (f->tries++ >= kTries) {
       Log("enemy items: %s: the mark can't be read back, so it gets no items", Who(id).c_str());
       f->stage = Stage::Never;
-      return;
+      return false;
     }
     f->used_at = g.now;
     engine::EvalAs(id, std::string("SetGlobal(\"") + kMark + "\",\"LOCALS\",1)");
-    return;
+    return true;
   }
-  if (f->stage != Stage::Giving) return;
+  if (f->stage != Stage::Giving) return false;
   const Pockets p = Look(id);
   bool all = true;
   for (Give& v : f->gives) {
@@ -203,11 +203,13 @@ void StockStep(int32_t id, Foe* f) {
     if (++f->tries >= kTries) {
       Log("enemy items: %s: its script never let the items through", Who(id).c_str());
       f->stage = Stage::Never;
-      return;
+      return false;
     }
     f->used_at = g.now;
     Hand(id, f);
+    return true;
   }
+  return false;
 }
 
 void Begin(int32_t id, const Person& p, Foe* f) {
@@ -430,10 +432,11 @@ void Tick(uint64_t) {
     g.looked = 0;
   }
   g.now = now;
+  bool ordered = false;  // one creature a tick: the engine compiles each order, and a street full of people took 3 to 9 ms at once
   for (auto it = g.foes.begin(); it != g.foes.end(); ++it) {
-    if (it->second.stage == Stage::Giving || it->second.stage == Stage::Marking) {
+    if (!ordered && (it->second.stage == Stage::Giving || it->second.stage == Stage::Marking)) {
       engine::SpriteInfo s;
-      if (engine::GetSprite(it->first, &s) && s.alive) StockStep(it->first, &it->second);
+      if (engine::GetSprite(it->first, &s) && s.alive) ordered = StockStep(it->first, &it->second);
     }
     WatchUse(it->first, &it->second);
   }

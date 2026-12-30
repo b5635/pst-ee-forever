@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/input.h"
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <thread>
 
+#include "core/log.h"
 #include "core/patch.h"
+#include "engine/motion_filter.h"
 #include "engine/symbols.h"
+#include "platform/platform.h"
 
 namespace pstf::engine {
 namespace {
@@ -146,6 +151,57 @@ bool WatchMouse(MouseWatchFn fn) {
   g_watch = fn;
   using AddFn = void*(__fastcall*)(int(__cdecl*)(void*, SdlEvent*), void*);
   return reinterpret_cast<AddFn>(Va(sym::kRvaSdlAddEventWatch))(&OnSdlEvent, nullptr) != nullptr;
+}
+
+namespace {
+using PollFn = int(__fastcall*)(SdlEventBytes*);
+PollFn g_poll = nullptr;
+bool g_merge = true;
+MotionFilter g_moves;
+int __fastcall PollDetour(SdlEventBytes* e) {
+  // Switched off in the middle: an event still held goes out first.
+  return g_merge || g_moves.Holds() ? g_moves.Next(e, [](SdlEventBytes* x) { return g_poll(x) != 0; }) : g_poll(e);
+}
+}  // namespace
+
+bool InstallMouseMoves() {
+  if (g_poll) return true;
+  const uint32_t sites[] = {sym::kRvaPollCall, sym::kRvaPollCall2};
+  const sym::Symbol* found[2] = {};
+  int n = 0;
+  for (const uint32_t rva : sites)
+    for (const auto& s : sym::kAll)
+      if (s.rva == rva && CheckSymbol(s)) found[n++] = &s;
+  if (n != static_cast<int>(sizeof sites / sizeof sites[0])) {
+    Log("input: the event loop's SDL_PollEvent differs from the manifest: every mouse move is handled on its own");
+    return false;
+  }
+  g_poll = reinterpret_cast<PollFn>(static_cast<uintptr_t>(sym::kVaSdlPollEvent));
+  for (int i = 0; i < n; ++i) RedirectCall(*found[i], reinterpret_cast<void*>(&PollDetour));
+  Log("input: mouse moves in a row are handled as one, one a frame");
+  return true;
+}
+
+MouseMoveStats MouseMoves(int on) {
+  if (on >= 0) g_merge = on != 0;
+  return {g_poll != nullptr, g_merge, g_moves.merged, g_moves.waited};
+}
+
+bool MouseFlood(int hz, int ms, int x0, int y0, int x1, int y1) {
+  if (!InputAvailable() || hz < 1 || hz > 8000 || ms < 1 || ms > 20000) return false;
+  std::thread([=] {
+    const double t0 = plat::NowMs();
+    for (int64_t i = 0, last = 0;; ) {
+      const double t = plat::NowMs() - t0;
+      if (t >= ms) return;
+      for (last = static_cast<int64_t>(t * hz / 1000.0); i < last; ++i) {
+        const double k = 0.5 - 0.5 * std::cos(double(i) / hz * 6.2831853 * 2.0);  // two sweeps a second
+        PushMouseMotion(x0 + static_cast<int>((x1 - x0) * k), y0 + static_cast<int>((y1 - y0) * k));
+      }
+      std::this_thread::yield();
+    }
+  }).detach();
+  return true;
 }
 
 bool MouseUi(int* x, int* y) {

@@ -93,6 +93,8 @@ double NowMs() {
   clock_gettime(CLOCK_MONOTONIC, &ts);
   return static_cast<double>(ts.tv_sec) * 1000.0 + static_cast<double>(ts.tv_nsec) / 1e6;
 }
+bool StartSampler(const std::string&, double) { return false; }
+void StopSampler() {}
 uint64_t TickMs() { return static_cast<uint64_t>(NowMs()); }
 bool PreciseWaits() { return true; }
 bool WaitPrecise(double ms) {

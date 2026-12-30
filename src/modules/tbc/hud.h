@@ -64,6 +64,7 @@ struct HudCard {
   bool can_switch = false;        // ... and a click gives it the orders
   bool dim = false;               // [tbc] card_grey 0: the old dark wash over a card that had its turn
   bool dying = false;
+  bool wait = false;              // its place is kept, its face comes in on a later frame (CardEntrance)
   double fall = 0, alpha = 1, slot = 1;
   double big = 0;  // 0 small .. 1 the active card's size, grown over kCardGrowMs (card_fx.h)
   std::vector<StatusIconView> icons;  // kCardIconPx boxes

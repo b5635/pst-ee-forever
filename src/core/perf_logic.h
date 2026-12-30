@@ -27,6 +27,7 @@ class Frames {
     pos_ = (pos_ + 1) % kWindow;
     if (n_ < kWindow) ++n_;
     ++frames_;
+    total_ += ms;
     ++hist_[size_t(std::min(kBins - 1, std::max(0, int(ms))))];
     if (ms > worst_) worst_ = ms;
     if (hitch) ++hitches_;
@@ -50,6 +51,9 @@ class Frames {
     }
     return kBins;
   }
+  // Average frames a second, and the "1% low": the frame rate of the slowest hundredth of the iterations by count.
+  double AverageFps() const { return total_ > 0.0 ? 1000.0 * double(frames_) / total_ : 0.0; }
+  double LowFps() const { const int ms = Quantile(0.99); return ms ? 1000.0 / ms : 0.0; }
   uint64_t frames() const { return frames_; }
   uint64_t hitches() const { return hitches_; }
   double worst() const { return worst_; }
@@ -59,13 +63,14 @@ class Frames {
   std::array<uint64_t, kBins> hist_{};
   int pos_ = 0, n_ = 0;
   uint64_t frames_ = 0, hitches_ = 0;
-  double worst_ = 0.0;
+  double worst_ = 0.0, total_ = 0.0;
 };
 
-// What of ours ran in one iteration: up to kMax named costs (static strings), the rest added to the last.
+// What of ours ran in one iteration: up to kMax named costs (static strings). Names past that share the last row under a
+// name of its own: added to somebody else's row they once made the rain look like it cost the whole pacing wait.
 class Costs {
  public:
-  static constexpr int kMax = 24;
+  static constexpr int kMax = 96;
   struct Row {
     const char* what;
     double ms;
@@ -79,6 +84,7 @@ class Costs {
         return;
       }
     if (n_ == kMax) {
+      rows_[kMax - 1].what = "(more names than rows)";
       rows_[kMax - 1].ms += ms;
       ++rows_[kMax - 1].count;
       return;

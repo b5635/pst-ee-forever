@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -201,6 +202,28 @@ class CardRow {
   std::vector<int32_t> last_, started_;
   uint32_t t_ = 0;
   bool have_t_ = false;
+};
+
+// Which cards may be drawn yet. The first draw of a face uploads its picture (3 texture pages, 1.5 to 2 ms), and a row of nine
+// did that in the fight's first frame: 15 to 20 ms. So the row keeps its full width at once and the faces come in from the
+// left, `per_frame` new ones each drawn frame (nine in about 55 ms at 165 frames/s). 0 = all at once.
+class CardEntrance {
+ public:
+  // The row of this frame; true per card = draw it.
+  std::vector<bool> Step(const std::vector<int32_t>& row, int per_frame) {
+    std::vector<bool> out;
+    int left = per_frame;
+    for (int32_t id : row) {
+      const bool in = shown_.count(id) > 0 || per_frame <= 0 || left-- > 0;
+      if (in) shown_.insert(id);
+      out.push_back(in);
+    }
+    return out;
+  }
+  void Reset() { shown_.clear(); }
+
+ private:
+  std::set<int32_t> shown_;
 };
 
 }  // namespace pstf::tbc

@@ -44,10 +44,10 @@ bool Preloader::Ask(const PreloadFile& f) {
   return true;
 }
 
-bool Preloader::Pop(PreloadItem* out) {
+bool Preloader::Pop(PreloadItem* out, size_t max_bytes) {
   std::lock_guard<std::mutex> l(m_);
   auto& q = !ready_urgent_.empty() ? ready_urgent_ : ready_rest_;
-  if (q.empty()) return false;
+  if (q.empty() || q.front().raw.size() > max_bytes) return false;
   *out = std::move(q.front());
   q.pop_front();
   ready_bytes_ -= out->raw.size();
@@ -61,7 +61,10 @@ void Preloader::DropLowPriority() {
   st_.dropped += rest_.size();
   rest_.clear();
   for (const auto& it : ready_rest_) ready_bytes_ -= it.raw.size();
+  // Up to 160 MB of pictures: freeing them here held one frame for 16 ms, so a thread does it.
+  if (trash_.empty()) trash_.swap(ready_rest_);
   ready_rest_.clear();
+  if (!threads_.empty()) work_.notify_one();
   room_.notify_all();
 }
 
@@ -91,6 +94,7 @@ Preloader::Stats Preloader::stats() {
   Stats s = st_;
   s.queued = urgent_.size() + rest_.size();
   s.ready_bytes = ready_bytes_;
+  s.urgent_ready = ready_urgent_.size();
   s.busy = busy_;
   return s;
 }
@@ -112,11 +116,19 @@ void Preloader::Run() {
   if (!plat::ThreadBackground(true)) plat::ThreadLow();
   std::unique_lock<std::mutex> l(m_);
   for (;;) {
-    while (urgent_.empty() && rest_.empty() && !quit_) {
+    if (!trash_.empty()) {
+      std::deque<PreloadItem> old;
+      old.swap(trash_);
+      l.unlock();
+      old.clear();
+      l.lock();
+    }
+    while (urgent_.empty() && rest_.empty() && trash_.empty() && !quit_) {
       if (!busy_) idle_.notify_all();
       work_.wait(l);
     }
     if (quit_) return;
+    if (urgent_.empty() && rest_.empty()) continue;  // woken for the trash
     const bool urgent = !urgent_.empty();
     const PreloadFile f = urgent ? urgent_.front() : rest_.front();
     (urgent ? urgent_ : rest_).pop_front();

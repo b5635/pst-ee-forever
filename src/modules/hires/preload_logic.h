@@ -63,6 +63,35 @@ inline std::map<int, std::vector<std::string>> ParseAnimCodes(const std::string&
   return out;
 }
 
+// How long the preload may upload in this drawn frame. spare_ms = what the frame before had left over (the pacing wait;
+// < 0 = not known: no pacing), tick = this frame also ran the world, urgent = creatures on the map are waiting. A frame
+// with nothing left over still gets a little, or a slow PC would never finish.
+constexpr double kPumpMs = 2.0;
+inline double PumpBudgetMs(double spare_ms, bool tick, bool urgent) {
+  const double least = urgent ? 1.0 : 0.4;
+  if (spare_ms < 0) return kPumpMs;
+  return std::min(kPumpMs, std::max(least, spare_ms * (tick ? 0.3 : 0.6)));
+}
+
+// How large the next piece may be, so that it ends inside the budget: learned from the pieces before it (ms per MB). The
+// first piece of a frame that did not run the world may be of any size, or a large one would never go in.
+class UploadPace {
+ public:
+  void Took(size_t bytes, double ms) {
+    if (bytes < (size_t(64) << 10)) return;  // too small to tell the rate
+    const double rate = ms / (double(bytes) / 1048576.0);
+    rate_ += (std::min(rate, 20.0) - rate_) * 0.05;  // a stall of the driver's is no rate
+  }
+  size_t MaxBytes(double left_ms, bool any_size) const {
+    if (any_size) return SIZE_MAX;
+    return left_ms <= 0 ? 0 : size_t(left_ms / rate_ * 1048576.0);
+  }
+  double rate() const { return rate_; }
+
+ private:
+  double rate_ = 1.0;
+};
+
 // What the machine has, read when GL is first up (core/sysmem.*). 0 = not known.
 struct MemFacts {
   int ram_free_mb = 0, ram_total_mb = 0;  // physical memory free / installed

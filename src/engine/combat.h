@@ -263,6 +263,17 @@ void RevealCombatants(int32_t anchor, const std::vector<int32_t>& ids, int radiu
 // our slot-14 combat bit taken out, & 0x3FFF = the character slots that see that tile. Walls and closed
 // doors block it (the engine's own LOS fills the map). -1: unreadable (no area, symbols off).
 int PartyVisBits(int32_t id);
+// Test probe: the fog of war of the area `anchor` stands in. how 0 = cover every cell nobody sees now (as on a first visit),
+// 1 = uncover all, -1 = only look. False = no area. known(x, y) in area px, true outside the map.
+struct FogState {
+  int cells = 0, explored = 0, w = 0, h = 0;
+  std::vector<bool> seen;  // w x h, 32 px cells
+  bool Known(int x, int y) const {
+    const int cx = x / 32, cy = y / 32;
+    return x < 0 || y < 0 || cx >= w || cy >= h || seen[size_t(cy) * w + cx];
+  }
+};
+bool Fog(int32_t anchor, int how, FogState* out);
 
 // Item use: true once for each creature whose UseItem/UseItemPoint action ran since the last call.
 bool InstallItemUseHooks();

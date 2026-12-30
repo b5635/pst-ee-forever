@@ -2202,6 +2202,17 @@ BackgroundLoads& DepLoads() {
 }
 std::vector<uint64_t> g_dep_families;  // creature codes (high 32 bits of the packed name) already asked for
 
+// The flameless body files of a burning creature go with its depth files: each was read on the game thread (3 to 5 ms) the
+// first time he turned to another animation.
+std::string BodyLoadKey(const std::string& res) { return res + "/body"; }
+void AskBodies(bool (*wanted)(uint64_t name, uint64_t with), uint64_t with) {
+  for (uint64_t other : g_body_names) {
+    if (!wanted(other, with) || g_deps.count(other | kBodyKey)) continue;
+    const std::string r = Unpacked(other), path = DepPath(r, true);
+    DepLoads().Ask(BodyLoadKey(r), [path](std::vector<uint8_t>* b, uint64_t*) { return ReadFile(path, b); });
+  }
+}
+
 void AskDepFamily(uint64_t name) {
   if (!(name >> 56)) return;  // not 8 letters: no creature code
   const uint64_t code = name >> 32;
@@ -2213,9 +2224,9 @@ void AskDepFamily(uint64_t name) {
     const std::string r = Unpacked(other), path = DepPath(r, false);
     DepLoads().Ask(r, [path](std::vector<uint8_t>* b, uint64_t*) { return ReadFile(path, b); });
   }
+  AskBodies([](uint64_t other, uint64_t with) { return other >> 32 == with; }, code);
 }
 
-// body: the flameless body file instead of the depth file.
 void DropOldestDeps(size_t more) {
   while (!g_deps.empty() && (g_deps.size() >= g_max_deps || g_dep_bytes + more > g_max_dep_bytes)) {  // least recently used
     auto old = g_deps.begin();
@@ -2240,7 +2251,7 @@ const DepFile* LoadDep(const char* res, bool body = false) {
   e.used = g_frames;
   std::vector<uint8_t> buf;
   const std::string r = Unpacked(PackResRef(res));
-  bool read = !body && DepLoads().Take(r, &buf);
+  bool read = DepLoads().Take(body ? BodyLoadKey(r) : r, &buf);
   if (read) {
     ++g_deps_ahead;
   } else {
@@ -2253,6 +2264,7 @@ const DepFile* LoadDep(const char* res, bool body = false) {
   g_dep_bytes += e.file.bytes.size();
   DepEntry& in = g_deps[name] = std::move(e);
   if (!body) AskDepFamily(name);
+  else AskBodies([](uint64_t other, uint64_t with) { return other >> 32 == with; }, (name & ~kBodyKey) >> 32);
   return in.ok ? &in.file : nullptr;
 }
 
@@ -4834,6 +4846,11 @@ void PreloadDepth(const std::vector<std::string>& codes) {
     DepLoads().Ask(r, [path](std::vector<uint8_t>* b, uint64_t*) { return ReadFile(path, b); });
     g_dep_pending.push_back(r);
     ++n;
+  }
+  for (const std::string& code : codes) {
+    if (code.size() != 3) continue;
+    const uint64_t want = uint64_t(uint8_t(code[0])) | uint64_t(uint8_t(code[1])) << 8 | uint64_t(uint8_t(code[2])) << 16;
+    AskBodies([](uint64_t other, uint64_t with) { return (other >> 32 & 0xFFFFFF) == with; }, want);
   }
   if (n) Log("lighting: preload: %zu depth files of %zu creature kinds asked for", n, codes.size());
 }

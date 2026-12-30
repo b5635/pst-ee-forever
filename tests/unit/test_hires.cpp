@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <thread>
 #include <cstdio>
 #include <cstring>
 
@@ -107,6 +109,9 @@ TEST_CASE("hires: frames read ahead come out whole, once, and a bad one is left 
   CHECK(!r.Take("A/0", &out));
   CHECK(!r.Take("A/1", &out));
   CHECK(r.ready_bytes() == 0);
+  r.Ask("A/2", path, 0, 14, 3);
+  while (!r.Take("A/2", &out, true)) std::this_thread::yield();  // looked for before it is read: still handed over
+  CHECK(out.size() == 3);
   _wremove(path);
 }
 
@@ -239,6 +244,25 @@ TEST_CASE("hires preload: cache size, auto from the PC or the ini's number") {
   CHECK(ChooseCacheMb(1000, MemFacts{}).mb == 1000);
 }
 
+TEST_CASE("hires preload: uploads take what the frame before left over") {
+  using namespace pstf::hires;
+  CHECK(PumpBudgetMs(-1.0, false, false) == 2.0);  // no pacing: as always
+  CHECK(PumpBudgetMs(6.0, false, false) == 2.0);
+  CHECK(std::abs(PumpBudgetMs(2.0, false, false) - 1.2) < 1e-9);
+  CHECK(std::abs(PumpBudgetMs(2.0, true, false) - 0.6) < 1e-9);  // the world ran too
+  CHECK(PumpBudgetMs(0.0, true, false) == 0.4);
+  CHECK(PumpBudgetMs(0.0, true, true) == 1.0);  // creatures on the map wait for it
+  UploadPace p;  // 1 ms per MB until it knows better
+  CHECK(p.MaxBytes(2.0, false) == 2u << 20);
+  CHECK(p.MaxBytes(0.0, false) == 0);
+  CHECK(p.MaxBytes(0.5, true) == SIZE_MAX);
+  for (int i = 0; i < 200; ++i) p.Took(1u << 20, 4.0);
+  CHECK(p.MaxBytes(2.0, false) < (600u << 10));
+  const double was = p.rate();
+  p.Took(1000, 50.0);  // too small to tell
+  CHECK(p.rate() == was);
+}
+
 TEST_CASE("hires preload: the GL renderer's DXGI adapter") {
   using pstf::hires::MatchAdapter;
   const std::vector<std::string> names = {"NVIDIA GeForce GTX 1660 SUPER", "NVIDIA GeForce RTX 4060 Ti", "Microsoft Basic Render Driver"};
@@ -295,6 +319,12 @@ TEST_CASE("hires preload: a whole .HDS file comes out as its tables and every fr
 }
 
 #include "modules/hires/page_preload.h"
+
+TEST_CASE("hires pages: how many warm pages are held") {
+  CHECK(pstf::hires::WarmHoldBytes(0) == 128ull << 20);
+  CHECK(pstf::hires::WarmHoldBytes(9600) == 300ull << 20);
+  CHECK(pstf::hires::WarmHoldBytes(60000) == 384ull << 20);
+}
 
 TEST_CASE("hires: page names of a tileset (TIS v2: first letter + last four)") {
   CHECK(pstf::hires::PagePrefix("AR0208") == "A0208");  // pages A020800.PVRZ ..
@@ -438,6 +468,28 @@ TEST_CASE("hires: warm pages come from the game's override, outlive an area chan
   CHECK(r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
   CHECK(got == 2000 && out == raw && r.stats().warm_served == 1 && r.stats().warm_held == 0);
   CHECK(!r.Take(z.data(), static_cast<uint32_t>(z.size()), out.data(), 2000, &got));
+  // A picture that shows soon: its pages, also with no room left in the hold.
+  std::vector<uint8_t> mos(24 + 3 * 28);
+  std::memcpy(mos.data(), "MOS V2  ", 8);
+  const uint32_t head[] = {3, 24}, page = 312, other = 12345;
+  std::memcpy(mos.data() + 16, head, 8);
+  std::memcpy(mos.data() + 24, &page, 4);
+  std::memcpy(mos.data() + 24 + 28, &page, 4);
+  std::memcpy(mos.data() + 24 + 56, &other, 4);
+  CHECK((pstf::hires::MosPages(mos) == std::vector<std::string>{"MOS0312", "MOS12345"}));
+  CHECK(pstf::hires::MosPages(std::vector<uint8_t>(mos.begin(), mos.begin() + 60)).size() == 1);  // cut off
+  CHECK(pstf::hires::MosPages(raw).empty());
+  f = _wfopen((game + L"\\override\\PICTURE.MOS").c_str(), L"wb");
+  fwrite(mos.data(), 1, mos.size(), f);
+  fclose(f);
+  PageReadAhead& p = *new PageReadAhead;
+  p.SetWarmHold(0);
+  p.Start(game + L"\\", &files);
+  p.Warm({}, game);
+  p.WarmPicture("PICTURE");
+  for (int i = 0; i < 300 && p.stats().warm_decoded < 1; ++i) Sleep(10);
+  CHECK(p.stats().warm_decoded == 1 && p.stats().warm_held == 2000);
+  _wremove((game + L"\\override\\PICTURE.MOS").c_str());
   // With the game's own inflater nothing is inflated before the engine runs (its heap is not there yet).
   static std::atomic<int> calls{0};
   PageReadAhead& e = *new PageReadAhead;

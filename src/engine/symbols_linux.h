@@ -17,6 +17,20 @@ constexpr const char* kExeSha256 =
 // CBaldurChitin::SynchronousUpdate calls the base class
 inline constexpr uint8_t kFrameTickCallBytes[] = {0xE8, 0x53, 0x07, 0x50, 0x00};
 constexpr uint32_t kRvaFrameTickCall = 0x15BE68;
+// win 1404B517B, timed only
+inline constexpr uint8_t kSwapCallBytes[] = {0xE8, 0xDB, 0x02, 0x47, 0x00};
+constexpr uint32_t kRvaSwapCall = 0x63C920;
+// lin 66A4C3; win 1404947E7
+inline constexpr uint8_t kCopyWaveCallBytes[] = {0xE8, 0x08, 0x39, 0xFE, 0xFF};
+constexpr uint32_t kRvaCopyWaveCall = 0x66A4C3;
+// called only; win 14047D620
+inline constexpr uint8_t kCopyWaveDataBytes[] = {0xF3, 0x0F, 0x1E, 0xFA, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41,
+                                                 0x54, 0x55, 0x48, 0x89, 0xF5};
+constexpr uint32_t kRvaCopyWaveData = 0x64DDD0;
+constexpr uint32_t kOffWaveFileSize = 0x48;  // CResWave::ParseOgg 64D9F0 "this + 18 dwords"
+constexpr uint32_t kOffWaveOgg = 0x58;  // set in CResWave::ParseWave 64DB30 "this + 22 dwords"; win +5C
+constexpr uint32_t kOffWavePcmSize = 0x5C;  // CResWave::ParseOgg 64D9F0 "this + 23 dwords"; win +60
+constexpr uint32_t kOffWaveData = 0x68;  // CopyWaveData 64DDE8 "mov rsi, [rdi+68h]"
 // CInfGame::LoadOptions: cmp ENGINE_MODE, 3 picks 51 or 100
 inline constexpr uint8_t kRoundModeCmpBytes[] = {0x83, 0x3D, 0x0F, 0x5B, 0x3D, 0x03, 0x03};
 constexpr uint32_t kRvaRoundModeCmp = 0x368872;
@@ -745,6 +759,12 @@ constexpr uint32_t kRvaMouseToScreen = 0x680470;
 inline constexpr uint8_t kSdlAddEventWatchBytes[] = {0xF3, 0x0F, 0x1E, 0xFA, 0x55, 0x48, 0x89, 0xFD, 0xBF, 0x18, 0x00,
                                                      0x00, 0x00, 0x53, 0x48, 0x89};
 constexpr uint32_t kRvaSdlAddEventWatch = 0xA9C1B0;
+// win 1404A5139
+inline constexpr uint8_t kPollCallBytes[] = {0xE8, 0x80, 0xCE, 0x43, 0x00};
+constexpr uint32_t kRvaPollCall = 0x65EF3B;
+// win 1404A5E2A
+inline constexpr uint8_t kPollCall2Bytes[] = {0xE8, 0xE2, 0xCD, 0x43, 0x00};
+constexpr uint32_t kRvaPollCall2 = 0x65EFD9;
 // win 1401429D0
 inline constexpr uint8_t kRenderUiJmpBytes[] = {0xE9, 0x37, 0x76, 0x43, 0x00};
 constexpr uint32_t kRvaRenderUiJmp = 0x15C7A4;
@@ -1447,39 +1467,39 @@ constexpr uint32_t kOffSpellResRef = 8;  // same as on Windows (read in the Linu
 constexpr uint32_t kOffAbilitySpeed = 0x12;  // same as on Windows (read in the Linux pseudocode)
 constexpr uint32_t kOffSpriteCastVoices = 0x630;
 constexpr uint32_t kOffSpriteVoices = 0x5F4;
-constexpr uint32_t kRvaSetListenMixer = 0xF00002EB;
-constexpr uint32_t kRvaSetListenJmp = 0xF00002EC;
-constexpr uint32_t kRvaRoundDefault = 0xF00002ED;
-constexpr uint32_t kRvaObjArrayLea = 0xF00002EE;
-constexpr uint32_t kRvaObjMaxCmp = 0xF00002EF;
-constexpr uint32_t kRvaObjNextCmp = 0xF00002F0;
-constexpr uint32_t kRvaPartyCount = 0xF00002F1;
-constexpr uint32_t kRvaPartyIds = 0xF00002F2;
-constexpr uint32_t kRvaSpriteArea = 0xF00002F3;
-constexpr uint32_t kRvaSpritePos = 0xF00002F4;
-constexpr uint32_t kRvaEnemyEa = 0xF00002F5;
-constexpr uint32_t kRvaEnemyId = 0xF00002F6;
-constexpr uint32_t kRvaClearAICurAction = 0xF00002F7;
-constexpr uint32_t kRvaMemPriest = 0xF00002F8;
-constexpr uint32_t kRvaMemMage = 0xF00002F9;
-constexpr uint32_t kRvaSetNullAction = 0xF00002FA;
-constexpr uint32_t kRvaMaxHp = 0xF00002FB;
-constexpr uint32_t kRvaPathPtr = 0xF00002FC;
-constexpr uint32_t kRvaGridX = 0xF00002FD;
-constexpr uint32_t kRvaGridY = 0xF00002FE;
-constexpr uint32_t kRvaGridSx = 0xF00002FF;
-constexpr uint32_t kRvaVisibleArea = 0xF0000300;
-constexpr uint32_t kRvaZoom = 0xF0000301;
-constexpr uint32_t kRvaCostPs = 0xF0000302;
-constexpr uint32_t kRvaCostTerrain = 0xF0000303;
-constexpr uint32_t kRvaImpassableCmp = 0xF0000304;
-constexpr uint32_t kRvaMouseStore = 0xF0000305;
-constexpr uint32_t kRvaFpsRead = 0xF0000306;
-constexpr uint32_t kRvaWalkAccYAdd = 0xF0000307;
-constexpr uint32_t kRvaWalkPosX = 0xF0000308;
-constexpr uint32_t kRvaWalkPosY = 0xF0000309;
-constexpr uint32_t kRvaLockIdRead = 0xF000030A;
-constexpr uint32_t kRvaDrawColorStore = 0xF000030B;
+constexpr uint32_t kRvaSetListenMixer = 0xF00002F6;
+constexpr uint32_t kRvaSetListenJmp = 0xF00002F7;
+constexpr uint32_t kRvaRoundDefault = 0xF00002F8;
+constexpr uint32_t kRvaObjArrayLea = 0xF00002F9;
+constexpr uint32_t kRvaObjMaxCmp = 0xF00002FA;
+constexpr uint32_t kRvaObjNextCmp = 0xF00002FB;
+constexpr uint32_t kRvaPartyCount = 0xF00002FC;
+constexpr uint32_t kRvaPartyIds = 0xF00002FD;
+constexpr uint32_t kRvaSpriteArea = 0xF00002FE;
+constexpr uint32_t kRvaSpritePos = 0xF00002FF;
+constexpr uint32_t kRvaEnemyEa = 0xF0000300;
+constexpr uint32_t kRvaEnemyId = 0xF0000301;
+constexpr uint32_t kRvaClearAICurAction = 0xF0000302;
+constexpr uint32_t kRvaMemPriest = 0xF0000303;
+constexpr uint32_t kRvaMemMage = 0xF0000304;
+constexpr uint32_t kRvaSetNullAction = 0xF0000305;
+constexpr uint32_t kRvaMaxHp = 0xF0000306;
+constexpr uint32_t kRvaPathPtr = 0xF0000307;
+constexpr uint32_t kRvaGridX = 0xF0000308;
+constexpr uint32_t kRvaGridY = 0xF0000309;
+constexpr uint32_t kRvaGridSx = 0xF000030A;
+constexpr uint32_t kRvaVisibleArea = 0xF000030B;
+constexpr uint32_t kRvaZoom = 0xF000030C;
+constexpr uint32_t kRvaCostPs = 0xF000030D;
+constexpr uint32_t kRvaCostTerrain = 0xF000030E;
+constexpr uint32_t kRvaImpassableCmp = 0xF000030F;
+constexpr uint32_t kRvaMouseStore = 0xF0000310;
+constexpr uint32_t kRvaFpsRead = 0xF0000311;
+constexpr uint32_t kRvaWalkAccYAdd = 0xF0000312;
+constexpr uint32_t kRvaWalkPosX = 0xF0000313;
+constexpr uint32_t kRvaWalkPosY = 0xF0000314;
+constexpr uint32_t kRvaLockIdRead = 0xF0000315;
+constexpr uint32_t kRvaDrawColorStore = 0xF0000316;
 // CVidCell::FXRender3d: jnz past the write of palette entry 1
 inline constexpr uint8_t kShadowKeepFxBytes[] = {0x75, 0x0F};
 constexpr uint32_t kRvaShadowKeepFx = 0x688D1F;
@@ -1492,10 +1512,10 @@ constexpr uint32_t kRvaShadowKeepRanged = 0x68E33A;
 // CVidCellFade::Blt8To32TranslucentFade
 inline constexpr uint8_t kShadowKeepFadeBytes[] = {0x75, 0x1D};
 constexpr uint32_t kRvaShadowKeepFade = 0x68DA5C;
-constexpr uint32_t kRvaUseButtonType = 0xF0000310;
-constexpr uint32_t kRvaUseButtonItem = 0xF0000311;
-constexpr uint32_t kRvaActionString = 0xF0000312;
-constexpr uint32_t kRvaActionAbility = 0xF0000313;
+constexpr uint32_t kRvaUseButtonType = 0xF000031B;
+constexpr uint32_t kRvaUseButtonItem = 0xF000031C;
+constexpr uint32_t kRvaActionString = 0xF000031D;
+constexpr uint32_t kRvaActionAbility = 0xF000031E;
 // CGameAIBase::ForceSpellPST
 inline constexpr uint8_t kDecodeForceSpellPSTBytes[] = {0xE8, 0x6E, 0xA4, 0xCC, 0xFF};
 constexpr uint32_t kRvaDecodeForceSpellPST = 0x62187D;
@@ -1505,45 +1525,45 @@ constexpr uint32_t kRvaDecodeForceSpellPointPST = 0x61F3B2;
 // CInfGame::LeaveAreaNameMultiplayer: an assignment here, a constructor on Windows; both take (dst, text)
 inline constexpr uint8_t kStoryReadAreaBytes[] = {0xE8, 0x52, 0xB2, 0x2F, 0x00};
 constexpr uint32_t kRvaStoryReadArea = 0x3A0FD9;
-constexpr uint32_t kRvaOwnName = 0xF0000317;
-constexpr uint32_t kRvaLargePortrait = 0xF0000318;
-constexpr uint32_t kRvaMpCaveColors = 0xF0000319;
-constexpr uint32_t kRvaMpCaveBark = 0xF000031A;
-constexpr uint32_t kRvaRegenStamp = 0xF000031B;
-constexpr uint32_t kRvaEffTypeStore = 0xF000031C;
-constexpr uint32_t kRvaNoInterrupt = 0xF000031D;
-constexpr uint32_t kRvaSlotSetRunning = 0xF000031E;
-constexpr uint32_t kRvaBattleCounter = 0xF000031F;
-constexpr uint32_t kRvaHitVerbose = 0xF0000320;
-constexpr uint32_t kRvaSwingItems = 0xF0000321;
-constexpr uint32_t kRvaSwingSlot = 0xF0000322;
-constexpr uint32_t kRvaSwingAbility = 0xF0000323;
-constexpr uint32_t kRvaThac0Ac = 0xF0000324;
-constexpr uint32_t kRvaAddEffectCall = 0xF0000325;
-constexpr uint32_t kRvaAttackFudge = 0xF0000326;
-constexpr uint32_t kRvaAttachedCount = 0xF0000327;
-constexpr uint32_t kRvaSlotAnimSetSeq = 0xF0000328;
-constexpr uint32_t kRvaHitSoundPst = 0xF0000329;
-constexpr uint32_t kRvaCineCamera = 0xF000032A;
-constexpr uint32_t kRvaResistMark = 0xF000032B;
-constexpr uint32_t kRvaFloaterDtorCall = 0xF000032C;
-constexpr uint32_t kRvaFloaterDeleteCall = 0xF000032D;
-constexpr uint32_t kRvaEffResLea = 0xF000032E;
-constexpr uint32_t kRvaButtonArray = 0xF000032F;
-constexpr uint32_t kRvaBarList = 0xF0000330;
-constexpr uint32_t kRvaVisMapLea = 0xF0000331;
-constexpr uint32_t kRvaVisMasks = 0xF0000332;
-constexpr uint32_t kRvaShowMonstersVis = 0xF0000333;
-constexpr uint32_t kRvaBoredInc = 0xF0000334;
-constexpr uint32_t kRvaAreaArrived = 0xF0000335;
-constexpr uint32_t kRvaSwarmArrived = 0xF0000336;
-constexpr uint32_t kRvaUiDrawHidden = 0xF0000337;
-constexpr uint32_t kRvaUiHiddenStore = 0xF0000338;
-constexpr uint32_t kRvaFreezeHideCall = 0xF0000339;
-constexpr uint32_t kRvaFlushGamma = 0xF000033A;
-constexpr uint32_t kRvaOptGammaRead = 0xF000033B;
-constexpr uint32_t kRvaOptBrightRead = 0xF000033C;
-constexpr uint32_t kRvaAreaFlashRead = 0xF000033D;
+constexpr uint32_t kRvaOwnName = 0xF0000322;
+constexpr uint32_t kRvaLargePortrait = 0xF0000323;
+constexpr uint32_t kRvaMpCaveColors = 0xF0000324;
+constexpr uint32_t kRvaMpCaveBark = 0xF0000325;
+constexpr uint32_t kRvaRegenStamp = 0xF0000326;
+constexpr uint32_t kRvaEffTypeStore = 0xF0000327;
+constexpr uint32_t kRvaNoInterrupt = 0xF0000328;
+constexpr uint32_t kRvaSlotSetRunning = 0xF0000329;
+constexpr uint32_t kRvaBattleCounter = 0xF000032A;
+constexpr uint32_t kRvaHitVerbose = 0xF000032B;
+constexpr uint32_t kRvaSwingItems = 0xF000032C;
+constexpr uint32_t kRvaSwingSlot = 0xF000032D;
+constexpr uint32_t kRvaSwingAbility = 0xF000032E;
+constexpr uint32_t kRvaThac0Ac = 0xF000032F;
+constexpr uint32_t kRvaAddEffectCall = 0xF0000330;
+constexpr uint32_t kRvaAttackFudge = 0xF0000331;
+constexpr uint32_t kRvaAttachedCount = 0xF0000332;
+constexpr uint32_t kRvaSlotAnimSetSeq = 0xF0000333;
+constexpr uint32_t kRvaHitSoundPst = 0xF0000334;
+constexpr uint32_t kRvaCineCamera = 0xF0000335;
+constexpr uint32_t kRvaResistMark = 0xF0000336;
+constexpr uint32_t kRvaFloaterDtorCall = 0xF0000337;
+constexpr uint32_t kRvaFloaterDeleteCall = 0xF0000338;
+constexpr uint32_t kRvaEffResLea = 0xF0000339;
+constexpr uint32_t kRvaButtonArray = 0xF000033A;
+constexpr uint32_t kRvaBarList = 0xF000033B;
+constexpr uint32_t kRvaVisMapLea = 0xF000033C;
+constexpr uint32_t kRvaVisMasks = 0xF000033D;
+constexpr uint32_t kRvaShowMonstersVis = 0xF000033E;
+constexpr uint32_t kRvaBoredInc = 0xF000033F;
+constexpr uint32_t kRvaAreaArrived = 0xF0000340;
+constexpr uint32_t kRvaSwarmArrived = 0xF0000341;
+constexpr uint32_t kRvaUiDrawHidden = 0xF0000342;
+constexpr uint32_t kRvaUiHiddenStore = 0xF0000343;
+constexpr uint32_t kRvaFreezeHideCall = 0xF0000344;
+constexpr uint32_t kRvaFlushGamma = 0xF0000345;
+constexpr uint32_t kRvaOptGammaRead = 0xF0000346;
+constexpr uint32_t kRvaOptBrightRead = 0xF0000347;
+constexpr uint32_t kRvaAreaFlashRead = 0xF0000348;
 // CChitin::InitializeServices: mov esi, 0Ch
 inline constexpr uint8_t kStartVoicesBytes[] = {0xBE, 0x0C, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaStartVoices = 0x65C8CB;
@@ -1707,7 +1727,7 @@ constexpr uint32_t kRvaBackCall = 0x3FEDF1;
 // the end of CChitin::Update jumps there
 inline constexpr uint8_t kDelayCallBytes[] = {0xE9, 0xF9, 0xBA, 0x45, 0x00};
 constexpr uint32_t kRvaDelayCall = 0x660642;
-constexpr uint32_t kRvaInControl = 0xF00003C6;
+constexpr uint32_t kRvaInControl = 0xF00003D1;
 constexpr uint32_t kRvaVtGenericAnimationEffect = 0xE1C2B0;
 constexpr uint32_t kRvaVtSpecial = 0xE1C320;
 constexpr uint32_t kRvaVtAddAttachedObject = 0xE1C390;
@@ -1718,9 +1738,9 @@ constexpr uint32_t kRvaProjectilesHi = 0x318000;
 constexpr uint32_t kRvaPersistLo = 0x214000;  // CPersistantEffectPrayer::AIUpdate 214660
 constexpr uint32_t kRvaPersistHi = 0x216000;
 constexpr uint32_t kVtEffApply = 0x18;
-constexpr uint32_t kRvaDoActionLea = 0xF00003D1;
-constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003D6;
-constexpr uint32_t kRvaMpCaveEnd = 0xF00003D7;
+constexpr uint32_t kRvaDoActionLea = 0xF00003DC;
+constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003E1;
+constexpr uint32_t kRvaMpCaveEnd = 0xF00003E2;
 inline constexpr uint8_t kMpAnimColorsSiteBytes[] = {0xE8, 0xC8, 0x45, 0xFF, 0xFF};
 constexpr uint32_t kRvaMpAnimColorsSite = 0x49B6E3;
 // CLUAConsole::Eval: mov rax,[r14]; mov rax,[rax+118h]; cmp rax,rdx; jnz 27C570
@@ -1833,6 +1853,7 @@ constexpr int kChannelCasting = 5;
 // The game is position independent: its place is known only at run time.
 inline const uint64_t kImageBase = plat::GameBase();
 inline const uint64_t kVaChitinSyncUpdate = kImageBase + 0x65C5C0;
+inline const uint64_t kVaSwapWindow = kImageBase + 0xAACC00;
 inline const uint64_t kVaBaldurChitin = kImageBase + 0xE82A08;
 inline const uint64_t kVaEngineMode = kImageBase + 0x373E388;
 inline const uint64_t kVaRoundLength = kImageBase + 0xE6A174;
@@ -1841,6 +1862,7 @@ inline const uint64_t kVaGLua = kImageBase + 0xE82BA0;
 inline const uint64_t kVaLuaLoadFileX = kImageBase + 0x6A5320;
 inline const uint64_t kVaSoundMixer = kImageBase + 0x373E3E8;
 inline const uint64_t kVaPchNil = kImageBase + 0xE6B7C0;
+inline const uint64_t kVaSdlPollEvent = kImageBase + 0xA9BDC0;
 inline const uint64_t kVaAIUpdateWalk = kImageBase + 0x51FFA0;
 inline const uint64_t kVaAreaVtbl0 = kImageBase + 0xE4B478;
 inline const uint64_t kVaAreaVtbl1 = kImageBase + 0xE4DA20;
@@ -1938,6 +1960,9 @@ inline const uint64_t kVaSdlWindowSize = kImageBase + 0xAA9B50;
 
 inline constexpr Symbol kAll[] = {
     {"FrameTickCall", kRvaFrameTickCall, kFrameTickCallBytes, sizeof kFrameTickCallBytes, "lin 15BE68"},
+    {"SwapCall", kRvaSwapCall, kSwapCallBytes, sizeof kSwapCallBytes, "lin 63C920"},
+    {"CopyWaveCall", kRvaCopyWaveCall, kCopyWaveCallBytes, sizeof kCopyWaveCallBytes, "lin 66A4C3"},
+    {"CopyWaveData", kRvaCopyWaveData, kCopyWaveDataBytes, sizeof kCopyWaveDataBytes, "lin 64DDD0", true, 0},
     {"RoundModeCmp", kRvaRoundModeCmp, kRoundModeCmpBytes, sizeof kRoundModeCmpBytes, "lin 368872"},
     {"RoundStore", kRvaRoundStore, kRoundStoreBytes, sizeof kRoundStoreBytes, "lin 3688AA"},
     {"WorldTimeChain", kRvaWorldTimeChain, kWorldTimeChainBytes, sizeof kWorldTimeChainBytes, "lin 430A85"},
@@ -2125,6 +2150,8 @@ inline constexpr Symbol kAll[] = {
     {"SdlPushEvent", kRvaSdlPushEvent, kSdlPushEventBytes, sizeof kSdlPushEventBytes, "lin A9BF70", true, 5},
     {"MouseToScreen", kRvaMouseToScreen, kMouseToScreenBytes, sizeof kMouseToScreenBytes, "lin 680470", true, 10},
     {"SdlAddEventWatch", kRvaSdlAddEventWatch, kSdlAddEventWatchBytes, sizeof kSdlAddEventWatchBytes, "lin A9C1B0", true, 5},
+    {"PollCall", kRvaPollCall, kPollCallBytes, sizeof kPollCallBytes, "lin 65EF3B"},
+    {"PollCall2", kRvaPollCall2, kPollCall2Bytes, sizeof kPollCall2Bytes, "lin 65EFD9"},
     {"RenderUiJmp", kRvaRenderUiJmp, kRenderUiJmpBytes, sizeof kRenderUiJmpBytes, "lin 15C7A4"},
     {"FloorLight", kRvaFloorLight, kFloorLightBytes, sizeof kFloorLightBytes, "lin 3A5FB0", true, 6},
     {"SetZoom", kRvaSetZoom, kSetZoomBytes, sizeof kSetZoomBytes, "lin 3AD900", true, 8},

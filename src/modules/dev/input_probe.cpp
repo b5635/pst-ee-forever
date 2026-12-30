@@ -147,9 +147,32 @@ int __cdecl LuaClickObject(engine::LuaState* L) {
   engine::LuaPushNumber(L, ok ? 1 : 0);
   return 1;
 }
+// PSTF_MouseMoves([on]) -> hook in, on, moves folded into a newer one, moves left for the next frame (0 = the engine's way: A/B).
+int __cdecl LuaMouseMoves(engine::LuaState* L) {
+  const engine::MouseMoveStats s = engine::MouseMoves(static_cast<int>(engine::LuaNumberArg(L, 1, -1)));
+  engine::LuaPushNumber(L, s.installed ? 1 : 0);
+  engine::LuaPushNumber(L, s.on ? 1 : 0);
+  engine::LuaPushNumber(L, double(s.merged));
+  engine::LuaPushNumber(L, double(s.waited));
+  Log("lua: PSTF_MouseMoves -> installed %d, on %d, %llu merged, %llu left for the next frame", s.installed ? 1 : 0, s.on ? 1 : 0,
+      static_cast<unsigned long long>(s.merged), static_cast<unsigned long long>(s.waited));
+  return 4;
+}
+// PSTF_MouseFlood(hz, ms, x0, y0, x1, y1) -> 1: a mouse reporting hz moves a second, to and fro between two screen points.
+int __cdecl LuaMouseFlood(engine::LuaState* L) {
+  int a[6], x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  for (int i = 0; i < 6; ++i) a[i] = static_cast<int>(engine::LuaNumberArg(L, i + 1, 0));
+  const bool ok = engine::ScreenToWindow(a[2], a[3], &x0, &y0) && engine::ScreenToWindow(a[4], a[5], &x1, &y1) &&
+                  engine::MouseFlood(a[0], a[1], x0, y0, x1, y1);
+  Log("input: mouse flood %d Hz for %d ms, %d,%d to %d,%d%s", a[0], a[1], a[2], a[3], a[4], a[5], ok ? "" : ": NOT started");
+  engine::LuaPushNumber(L, ok ? 1 : 0);
+  return 1;
+}
 }  // namespace
 
 void RegisterInputProbe() {
+  AddLuaFunction("PSTF_MouseMoves", &LuaMouseMoves);
+  AddLuaFunction("PSTF_MouseFlood", &LuaMouseFlood);
   AddLuaFunction("PSTF_Input", &LuaInput);
   AddLuaFunction("PSTF_InputState", &LuaInputState);
   AddLuaFunction("PSTF_ScreenToWindow", &LuaScreenToWindow);

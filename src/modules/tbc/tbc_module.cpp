@@ -30,6 +30,7 @@
 #include <climits>
 #include <cstdlib>
 #include <cstdio>
+#include <deque>
 #include <map>
 #include <set>
 #include <memory>
@@ -325,6 +326,7 @@ struct State : Turn {
   // its turn is done or it cannot act), card_statuses (status icons under each card)
   bool card_death = true, card_grey = true, card_statuses = true;
   bool card_falls = false;           // the fall menus are in UI.MENU (made at load when the HUD is on)
+  CardEntrance card_in;
   CardRow card_row;
   uint32_t card_fight = 0;           // the fight the row belongs to (g.fights)
   std::map<int32_t, HudCard> card_seen;               // each card as last built: a dead one that left the order falls as it was
@@ -4815,6 +4817,7 @@ void FillCards(HudView* v, uint32_t now) {
   if (g.card_fight != g.fights) {
     g.card_fight = g.fights;
     g.card_row.Reset();
+    g.card_in.Reset();
     g.card_seen.clear();
     g.card_grey_why.clear();
     g.card_icons.clear();
@@ -4895,6 +4898,14 @@ void FillCards(HudView* v, uint32_t now) {
       card.red = s.red;
     }
     v->cards.push_back(std::move(card));
+  }
+  const bool dice = g.ini_banner && (g.ini_on || !g.ini_pending.empty());  // the row waits for the initiative dice
+  if (!dice) {
+    std::vector<int32_t> row;
+    for (const HudCard& c : v->cards) row.push_back(c.id);
+    // without the in-between frames a frame lasts a whole tick and has the time
+    const std::vector<bool> in = g.card_in.Step(row, engine::InterpActive() ? 1 : 0);
+    for (size_t i = 0; i < in.size(); ++i) v->cards[i].wait = !in[i];
   }
   for (int32_t id : g.card_row.TakeStarted()) {
     ++g.card_deaths;
@@ -6184,6 +6195,54 @@ int __cdecl LuaWalkCost(engine::LuaState* L) {
   return 2;
 }
 
+
+// PSTF_Fog([how]) -> cells, explored ones (32 px): how 0 = cover the map again but what the party sees now, 1 = uncover all.
+int __cdecl LuaFog(engine::LuaState* L) {
+  const auto ids = engine::PartyIds();
+  const int how = static_cast<int>(engine::LuaNumberArg(L, 1, -1));
+  engine::FogState f;
+  const bool ok = !ids.empty() && engine::Fog(ids[0], how, &f);
+  Log("lua: PSTF_Fog(%d) -> %d cells, %d explored%s", how, f.cells, f.explored, ok ? "" : " (no area)");
+  engine::LuaPushNumber(L, f.cells);
+  engine::LuaPushNumber(L, f.explored);
+  return 2;
+}
+// PSTF_FogGoal(min_px) -> x, y: the nearest unexplored walkable ground at least that far to walk for the first party member
+// (-1 = none left): where a player who explores goes next.
+int __cdecl LuaFogGoal(engine::LuaState* L) {
+  const auto ids = engine::PartyIds();
+  const int least = static_cast<int>(engine::LuaNumberArg(L, 1, 400)) / 16;
+  engine::FogState f;
+  engine::SpriteInfo me;
+  int gx = -1, gy = -1;
+  if (!ids.empty() && engine::GetSprite(ids[0], &me) && engine::Fog(ids[0], -1, &f)) {
+    const engine::CellCoster coster = engine::CosterFor(ids[0]);
+    const int w = f.w * 2, h = f.h * 32 / 12;
+    std::vector<int> dist(size_t(w) * h, -1);
+    std::deque<int> open;
+    const int start = std::clamp(me.y / 12, 0, h - 1) * w + std::clamp(me.x / 16, 0, w - 1);
+    dist[size_t(start)] = 0;
+    open.push_back(start);
+    while (!open.empty()) {
+      const int at = open.front(), cx = at % w, cy = at / w;
+      open.pop_front();
+      if (dist[size_t(at)] >= least && !f.Known(cx * 16 + 8, cy * 12 + 6)) {
+        gx = cx * 16 + 8, gy = cy * 12 + 6;
+        break;
+      }
+      for (const auto& d : {std::pair{1, 0}, std::pair{-1, 0}, std::pair{0, 1}, std::pair{0, -1}}) {
+        const int nx = cx + d.first, ny = cy + d.second;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || dist[size_t(ny) * w + nx] >= 0 || !coster.Walkable(nx, ny)) continue;
+        dist[size_t(ny) * w + nx] = dist[size_t(at)] + 1;
+        open.push_back(ny * w + nx);
+      }
+    }
+  }
+  Log("lua: PSTF_FogGoal(%d) -> %d,%d", least * 16, gx, gy);
+  engine::LuaPushNumber(L, gx);
+  engine::LuaPushNumber(L, gy);
+  return 2;
+}
 
 // --- effect / roll / action bar probes (tests) -------------------------------------------------
 // PSTF_Effects(id) -> "op:type:left;..." of its timed and equipped effects (left = ticks to expiry).
@@ -8108,6 +8167,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_PartyId", &LuaPartyId);
   dev::AddLuaFunction("PSTF_PathFt", &LuaPathFt);
   dev::AddLuaFunction("PSTF_WalkCost", &LuaWalkCost);
+  dev::AddLuaFunction("PSTF_Fog", &LuaFog);
+  dev::AddLuaFunction("PSTF_FogGoal", &LuaFogGoal);
   dev::AddLuaFunction("PSTF_Effects", &LuaEffects);
   dev::AddLuaFunction("PSTF_HasEffect", &LuaHasEffect);
   dev::AddLuaFunction("PSTF_Objects", &LuaObjects);

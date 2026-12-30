@@ -276,7 +276,10 @@ void __fastcall AsyncDetour(void* chitin, uint32_t a, uint32_t b, uint32_t c, ui
     g_tick_frame = true;
     ++g_ticks;
     EndBoltFlash();
-    g_async(chitin, a, b, c, d, e);
+    {
+      perf::Scope timed("(world update)");
+      g_async(chitin, a, b, c, d, e);
+    }
     if (++g_serial == 0) ++g_serial;  // 0 stays reserved for "never observed"
     Observe();
   } else {
@@ -295,18 +298,31 @@ void __fastcall GameSyncDetour(void* game) {
 
 // Waits until the given instant: a high-resolution timer when there is one (no busy loop), else
 // SDL_Delay in whole ms (timeBeginPeriod(1) is set).
+double g_spare_ms = -1.0;
+
 void WaitUntil(double target) {
   const double now = NowMs();
   if (target <= now) return;
-  perf::Scope waited("(smooth pacing wait)");
   const double wait = target - now;
-  if (g_timer && plat::WaitPrecise(wait)) return;
-  g_delay(static_cast<uint32_t>(wait));
+  {
+    perf::Scope waited("(smooth pacing wait)");
+    if (!g_timer || !plat::WaitPrecise(wait)) g_delay(static_cast<uint32_t>(wait));
+  }
+  if (const double late = NowMs() - target; late > 0.05) perf::Add("(woken late)", late);
+}
+
+// Timing only: tells the buffer swap (the driver can wait there) from the engine's drawing in the perf lines.
+using SwapFn = void(__fastcall*)(void* window);
+SwapFn g_swap = nullptr;
+void __fastcall TimedSwap(void* window) {
+  perf::Scope timed("(swap)");
+  g_swap(window);
 }
 
 void __fastcall DelayDetour(uint32_t engine_ms) {
   if (!g_on || g_lockstep) {
     g_next_ms = 0.0;
+    g_spare_ms = -1.0;
     g_delay(engine_ms);
     return;
   }
@@ -320,6 +336,7 @@ void __fastcall DelayDetour(uint32_t engine_ms) {
   double nominal = g_next_ms + frame;
   if (now > nominal + frame) nominal = now;  // fell behind by more than a frame: resync
   g_next_ms = nominal;
+  g_spare_ms = nominal > now ? nominal - now : 0.0;
   WaitUntil(nominal);
 }
 
@@ -638,6 +655,11 @@ bool Install() {
   }
   g_delay = reinterpret_cast<DelayFn>(delay);
 
+  if (const sym::Symbol* flip = Find(sym::kRvaSwapCall); flip && CheckSymbol(*flip)) {
+    g_swap = reinterpret_cast<SwapFn>(static_cast<uintptr_t>(sym::kVaSwapWindow));
+    RedirectCall(*flip, reinterpret_cast<void*>(&TimedSwap));
+  }
+
   const uint64_t sync = RedirectCall(*Find(sym::kRvaGameSyncCall), reinterpret_cast<void*>(&GameSyncDetour));
   if (sync != sym::kVaGameSyncUpdate) {
     Log("smooth: draw-pass logic gate not patched (target %llX); interpolation off",
@@ -778,6 +800,7 @@ bool LockCamera(int32_t id) {
 }
 
 bool InterpActive() { return g_on; }
+double InterpSpareMs() { return g_spare_ms; }
 bool InterpTickFrame() { return !g_on || g_tick_frame; }
 uint64_t InterpFrames() { return g_frames; }
 uint64_t InterpTicks() { return g_ticks; }

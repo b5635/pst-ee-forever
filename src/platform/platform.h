@@ -23,6 +23,9 @@ void MakeDir(const std::string& dir);  // one level; fine if it exists
 bool MoveOver(const std::string& from, const std::string& to);  // rename, replacing `to`
 bool CopyOver(const std::string& from, const std::string& to);
 FILE* OpenLogFile(const std::string& path, bool append = false);  // others may read it while the game runs
+// Where the calling thread is, every 0.5 ms, into path (profiling; sampler_win.cpp). False on Linux: use perf there.
+bool StartSampler(const std::string& path, double t0);
+void StopSampler();
 FILE* OpenBinary(const std::string& path);   // for writing, truncated
 FILE* OpenRead(const std::filesystem::path& path);  // binary, for reading; null if missing
 std::filesystem::path GameDir();      // ExeDir() as a path: any letter the file system allows

@@ -47,7 +47,7 @@ class Preloader {
 
   // Each file once per session (set + name), unless Forget() dropped it.
   bool Ask(const PreloadFile& f);
-  bool Pop(PreloadItem* out);   // urgent first
+  bool Pop(PreloadItem* out, size_t max_bytes = SIZE_MAX);  // urgent first; false when the next one is larger than that
   void DropLowPriority();       // the cache is full: no more effects
   void Forget(const std::string& res, PreloadSet set);
   void ForgetSet(PreloadSet set);  // a new area: its creatures may be asked for again
@@ -57,7 +57,7 @@ class Preloader {
 
   struct Stats {
     uint64_t files_asked = 0, files_done = 0, failed = 0, dropped = 0, items = 0, bytes = 0;
-    size_t queued = 0, ready_bytes = 0;
+    size_t queued = 0, ready_bytes = 0, urgent_ready = 0;
     int busy = 0;  // files being read now
   };
   Stats stats();
@@ -70,6 +70,7 @@ class Preloader {
   std::condition_variable work_, room_, idle_;
   std::deque<PreloadFile> urgent_, rest_;
   std::deque<PreloadItem> ready_urgent_, ready_rest_;
+  std::deque<PreloadItem> trash_;  // dropped pieces, freed on a thread
   std::set<std::string> asked_;
   size_t ready_bytes_ = 0;
   int busy_ = 0;

@@ -20,6 +20,14 @@
 # --- frame tick, world clock
 site	FrameTickCall	_ZN13CBaldurChitin17SynchronousUpdateEv+8	5	call:_ZN7CChitin17SynchronousUpdateEv	CBaldurChitin::SynchronousUpdate calls the base class
 va	ChitinSyncUpdate	_ZN7CChitin17SynchronousUpdateEv			
+site	SwapCall	_Z11DrawFlip_GLv+40	5	call:SDL_GL_SwapWindow	win 1404B517B, timed only
+va	SwapWindow	SDL_GL_SwapWindow			win 1404D53F0
+site	CopyWaveCall	_ZN9CSoundImp8CopyDataEv+63	5	call:_ZN8CResWave12CopyWaveDataEPh	lin 66A4C3; win 1404947E7
+fn	CopyWaveData	_ZN8CResWave12CopyWaveDataEPh	16		called only; win 14047D620
+off	kOffWaveFileSize	0x48			CResWave::ParseOgg 64D9F0 "this + 18 dwords"
+off	kOffWaveOgg	0x58			set in CResWave::ParseWave 64DB30 "this + 22 dwords"; win +5C
+off	kOffWavePcmSize	0x5C			CResWave::ParseOgg 64D9F0 "this + 23 dwords"; win +60
+off	kOffWaveData	0x68			CopyWaveData 64DDE8 "mov rsi, [rdi+68h]"
 va	BaldurChitin	g_pBaldurChitin			
 va	EngineMode	_ZN7CChitin11ENGINE_MODEE			
 va	RoundLength	_ZN18CGameAnimationType12ROUND_LENGTHE			
@@ -239,6 +247,9 @@ fn	DialogHold	_ZN16CGameDialogReply4HoldEP11CGameSprite	16:5		win 1401AE070
 fn	SdlPushEvent	SDL_PushEvent	16:5		win 1404D0960
 fn	MouseToScreen	_ZN8CVidMode13mouseToScreenEii	16:10		win 1404A7FE0
 fn	SdlAddEventWatch	SDL_AddEventWatch	16:5		win 1404D0310
+site	PollCall	=65EF3B	5	call:SDL_PollEvent	win 1404A5139
+site	PollCall2	=65EFD9	5	call:SDL_PollEvent	win 1404A5E2A
+va	SdlPollEvent	SDL_PollEvent			win 1404D0910
 site	RenderUiJmp	_ZN13CBaldurEngine8RenderUIEv+4	5	jmp:_Z15uiDrawMenuStackv	win 1401429D0
 fn	FloorLight	_ZN9CInfinity21FXLockPrepForLightingER5CRectRK6CPointS4_RK5CSizejjj	16:6		win 140309990
 fn	SetZoom	_ZN9CInfinity7SetZoomEfb	16:8		win 1403096B0

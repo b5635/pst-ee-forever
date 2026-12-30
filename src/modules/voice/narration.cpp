@@ -14,9 +14,11 @@
 #include "engine/menu.h"
 #include "engine/regions.h"
 #include "engine/sound.h"
+#include "engine/sound_ahead.h"
 #include "engine/symbols.h"
 #include "engine/world.h"
 #include "modules/dev/lua_bridge.h"
+#include "modules/hires/hires_module.h"
 #include "modules/voice/narration_queue.h"
 #include "modules/voice/text_voice.h"
 #include "platform/files.h"
@@ -50,11 +52,11 @@ std::string HoldNames(uint32_t h) {
   return s.empty() ? "nothing" : s;
 }
 
+std::wstring VoicePath(const std::string& name) { return g.dir + L"\\override\\" + std::wstring(name.begin(), name.end()) + L".WAV"; }
+
 bool HasVoice(int32_t text) {
   const std::string name = TextVoiceName(text);
-  if (name.empty()) return false;
-  const std::wstring path = g.dir + L"\\override\\" + std::wstring(name.begin(), name.end()) + L".WAV";
-  return plat::Exists(path);
+  return !name.empty() && plat::Exists(VoicePath(name));
 }
 
 void Carry(const NarrCommand& c, uint64_t now, const char* stop_why = nullptr) {
@@ -68,14 +70,15 @@ void Carry(const NarrCommand& c, uint64_t now, const char* stop_why = nullptr) {
     // g.h stays: the stopped voice is ours while the mixer still lists it (Step's channel count)
   } else if (c.op == NarrCommand::kPlay) {
     const std::string name = TextVoiceName(c.text);
+    const int served = engine::SoundAheadState().served;
     const uint32_t ms = engine::PlaySoundFileHandle(name.c_str(), sym::kChannelNarration, &g.h);
     bool seek = true;
     const uint32_t from = SameSpot(c.offset_ms, g.q.LengthMs(), ms);  // [voice] speed may have been moved while it was held
     if (ms && from) seek = engine::SeekSound(g.h, from);
     const int at = engine::SoundOffsetMs(g.h);
-    Log("voice: narration %s strref %d (%s, %u ms) %s at %u ms (source %u, offset now %d ms%s)", KindName(g.q.Current().kind),
+    Log("voice: narration %s strref %d (%s, %u ms) %s at %u ms (source %u, offset now %d ms%s%s)", KindName(g.q.Current().kind),
         c.text, name.c_str(), ms, ms ? (from ? "goes on" : "starts") : "NOT played", from, g.h.source, at,
-        seek ? "" : ", seek failed: from the start");
+        engine::SoundAheadState().served > served ? ", decoded ahead" : "", seek ? "" : ", seek failed: from the start");
     g.q.Started(ms, now);
   }
 }
@@ -127,6 +130,7 @@ int __cdecl LuaJournal(engine::LuaState* L) {
     it.text = id;
     it.title = title;
     added = g.q.Add(it, plat::TickMs());
+    if (added) engine::DecodeSoundAhead(VoicePath(TextVoiceName(id)));
   }
   if (fresh)
     Log("voice: journal entry strref %d (type %d, quest %d, time %lld, now %lld) %s", id, type, title,
@@ -146,6 +150,8 @@ int __cdecl LuaBeast(engine::LuaState* L) {
   it.image = engine::LuaStringArg(L, 3);
   const bool voiced = HasVoice(text);
   const bool added = g.bestiary && voiced && g.q.Add(it, plat::TickMs());
+  if (added) engine::DecodeSoundAhead(VoicePath(TextVoiceName(text)));
+  if (added) hires::PictureSoon(it.image);  // the panel shows it when the entry's turn comes
   Log("voice: bestiary entry %d (%s, text %d, picture %s) %s", it.title, engine::LuaStringArg(L, 4).c_str(), text,
       it.image.empty() ? "-" : it.image.c_str(),
       added ? "queued for the narration panel" : !voiced ? "has no voice" : !g.bestiary ? "not read (bestiary off)" : "already queued");

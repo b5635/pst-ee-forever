@@ -16,6 +16,7 @@
 #include "core/crashlog.h"
 #include "core/log.h"
 #include "core/patch.h"
+#include "core/perf.h"
 #include "engine/far_spells.h"
 #include "engine/sprite_ptr.h"
 #include "engine/sprites.h"
@@ -1327,6 +1328,29 @@ void RevealCombatants(int32_t anchor, const std::vector<int32_t>& ids, int radiu
   g_revealed.swap(now);
 }
 
+bool Fog(int32_t anchor, int how, FogState* out) {
+  static const int ok = AllOk({sym::kRvaVisMapLea, sym::kRvaVisMasks}) ? 1 : 0;
+  const uint64_t p = ok ? LookupSprite(anchor) : 0;
+  const uint64_t area = p ? R<uint64_t>(p + sym::kOffSpriteArea) : 0;
+  if (!area || !PlausiblePtr(area)) return false;
+  const uint64_t tiles = R<uint64_t>(area + sym::kOffAreaVisMap);
+  const int w = R<int16_t>(area + sym::kOffAreaVisMap + 8);
+  const int h = (R<int32_t>(area + sym::kOffAreaHeightPx) + sym::kVisTile - 1) / sym::kVisTile;
+  if (!PlausiblePtr(tiles) || w <= 0 || h <= 0 || w > 4096 || h > 4096) return false;
+  FogState f;
+  f.w = w, f.h = h, f.cells = w * h;
+  f.seen.resize(size_t(f.cells));
+  for (int i = 0; i < f.cells; ++i) {
+    uint16_t v = R<uint16_t>(tiles + 2ull * i);
+    if (how == 0 && !(v & 0x7FFF)) W<uint16_t>(tiles + 2ull * i, v = 0);
+    if (how == 1) W<uint16_t>(tiles + 2ull * i, v = uint16_t(v | sym::kVisExplored));
+    f.seen[size_t(i)] = (v & sym::kVisExplored) != 0;
+    f.explored += f.seen[size_t(i)];
+  }
+  *out = std::move(f);
+  return true;
+}
+
 int PartyVisBits(int32_t id) {
   static const int ok = AllOk({sym::kRvaVisMapLea, sym::kRvaVisMasks}) ? 1 : 0;
   if (!ok) return -1;
@@ -2219,6 +2243,7 @@ SearchAroundFn g_search_around = nullptr;
 void(__fastcall* g_search_orig)() = nullptr;
 void OrigSearch() { g_search_orig(); }
 void __fastcall HookSearch() {
+  perf::Scope timed("(path search)");
   if (g_search_around) return g_search_around(&OrigSearch);
   g_search_orig();
 }

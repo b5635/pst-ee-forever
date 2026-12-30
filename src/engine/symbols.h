@@ -283,6 +283,17 @@ constexpr uint64_t kVaGLua = 0x14072C8C8ull;
 inline constexpr uint8_t kFrameTickCallBytes[] = {0xE8, 0xC7, 0x1E, 0x36, 0x00};
 constexpr uint32_t kRvaFrameTickCall = 0x144254;
 constexpr uint64_t kVaChitinSyncUpdate = 0x1404A6120ull;
+// DrawFlip_GL (lin 63C8E0, win 1404B5150) calls SDL_GL_SwapWindow: timed for the hitch lines (the driver can wait there).
+inline constexpr uint8_t kSwapCallBytes[] = {0xE8, 0x70, 0x02, 0x02, 0x00};
+constexpr uint32_t kRvaSwapCall = 0x4B517B;
+constexpr uint64_t kVaSwapWindow = 0x1404D53F0ull;
+// CSoundImp::CopyData (lin 66A460; win inlined in ExclusivePlay 140494650) has the samples of a sound decoded into a fresh
+// block: its only call of CResWave::CopyWaveData(uchar*) (lin 64DDD0, win 14047D620). Read there: file size +48, ogg flag
+// +5C (lin +58), pcm size +60 (lin +5C), file bytes +68.
+inline constexpr uint8_t kCopyWaveCallBytes[] = {0xE8, 0x34, 0x8E, 0xFE, 0xFF};
+inline constexpr uint8_t kCopyWaveDataBytes[] = {0x48, 0x89, 0x74, 0x24, 0x20, 0x57, 0x48, 0x81, 0xEC, 0x00, 0x04, 0x00, 0x00};
+constexpr uint32_t kRvaCopyWaveCall = 0x4947E7, kRvaCopyWaveData = 0x47D620;
+constexpr uint32_t kOffWaveFileSize = 0x48, kOffWaveOgg = 0x5C, kOffWavePcmSize = 0x60, kOffWaveData = 0x68;
 
 // --- screens (engines) ---------------------------------------------------------------------------
 // CChitin::pActiveEngine at chitin+0x260 (lin CChitin::SynchronousUpdate `this+76` qword;
@@ -2033,6 +2044,14 @@ constexpr uint32_t kRvaSdlPushEvent = 0x4D0960, kRvaMouseToScreen = 0x4A7FE0;
 inline constexpr uint8_t kSdlAddEventWatchBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC,
                                                      0x20, 0x48, 0x8B, 0xF9, 0x48, 0x8B, 0xDA, 0xB9, 0x18};
 constexpr uint32_t kRvaSdlAddEventWatch = 0x4D0310;
+// CChitin::ProcessEvents' two calls of SDL_PollEvent, before its loop and at the end of it (lin 65EF3B, 65EFD9; win 1404A5139,
+// 1404A5E2A -> 1404D0910): a hook on the first alone sees one event a frame. Of a mouse move the
+// engine reads the window (+8), which (+0xC) and x, y (+0x14, +0x18), never the relative ones.
+inline constexpr uint8_t kPollCallBytes[] = {0xE8, 0xD2, 0xB7, 0x02, 0x00};
+constexpr uint32_t kRvaPollCall = 0x4A5139;
+inline constexpr uint8_t kPollCall2Bytes[] = {0xE8, 0xE1, 0xAA, 0x02, 0x00};
+constexpr uint32_t kRvaPollCall2 = 0x4A5E2A;
+constexpr uint64_t kVaSdlPollEvent = 0x1404D0910ull;
 constexpr uint64_t kVaScreenWidth = 0x14072120Cull, kVaScreenHeight = 0x140721210ull;
 constexpr uint32_t kOffVidWinW = 0x150, kOffVidWinH = 0x154, kOffVidOffY = 0x188, kOffVidOffX = 0x18C,
                    kOffVidBarY = 0x190;
@@ -2214,6 +2233,9 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("LuaInit.g_lua", kRvaGLuaLoad, kGLuaLoadBytes, "lin 27AAB0 / win 140226226"),
     PSTF_SYM("BaldurChitin.SyncUpdate.call", kRvaFrameTickCall, kFrameTickCallBytes,
              "lin 15BE60 / win 140144254"),
+    PSTF_SYM("DrawFlip_GL.SwapWindow", kRvaSwapCall, kSwapCallBytes, "lin 63C8E0 / win 1404B517B"),
+    PSTF_SYM("SoundImp.CopyWaveData.call", kRvaCopyWaveCall, kCopyWaveCallBytes, "lin 66A4C3 / win 1404947E7"),
+    PSTF_FN("CResWave::CopyWaveData", kRvaCopyWaveData, kCopyWaveDataBytes, "lin 64DDD0 / win 14047D620"),
     PSTF_SYM("Chitin.SyncUpdate.activeEngine", kRvaActiveEngineCmp, kActiveEngineCmpBytes,
              "lin 65C5C0 / win 1404A6135"),
     PSTF_SYM("tolua.GetEngineStart", kRvaGetEngineStart, kGetEngineStartBytes, "lin 5D35D0 / win 14045F7BE"),
@@ -2336,6 +2358,8 @@ inline constexpr Symbol kAll[] = {
     PSTF_SYM("RenderZoomed.render", kRvaAreaRenderCall, kAreaRenderCallBytes, "lin 1BC300 / win 14019F91C"),
     PSTF_SYM("RenderZoomed.vidmode", kRvaVidMode, kVidModeBytes, "win 14019F8DD"),
     PSTF_FN("SDL_PushEvent", kRvaSdlPushEvent, kSdlPushEventBytes, "lin A9BF70 / win 1404D0960"),
+    PSTF_SYM("ProcessEvents.PollEvent", kRvaPollCall, kPollCallBytes, "lin 65EF3B / win 1404A5139"),
+    PSTF_SYM("ProcessEvents.PollEvent2", kRvaPollCall2, kPollCall2Bytes, "lin 65EFD9 / win 1404A5E2A"),
     PSTF_FN("SDL_AddEventWatch", kRvaSdlAddEventWatch, kSdlAddEventWatchBytes, "lin A9C1B0 / win 1404D0310"),
     PSTF_SYM("CVidMode::mouseToScreen", kRvaMouseToScreen, kMouseToScreenBytes, "lin 680470 / win 1404A7FE0"),
     PSTF_FN("CVidMode::DrawLine2d", kRvaDrawLine2d, kDrawLine2dBytes, "lin 6774B0 / win 14049D870"),

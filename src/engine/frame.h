@@ -61,6 +61,7 @@ bool LockCamera(int32_t id);
 
 // Probes (safe off the game thread? no: game thread only, read-only counters).
 bool InterpActive();
+double InterpSpareMs();     // what the last iteration had left over before its pacing wait; -1 = no pacing
 bool InterpTickFrame();      // the current loop iteration ran the world update (false = draw only)
 uint64_t InterpFrames();     // loop iterations since install
 uint64_t InterpTicks();      // world updates since install

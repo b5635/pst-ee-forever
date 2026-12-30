@@ -31,6 +31,8 @@ void IterationStart(uint64_t frame);
 // One line: "frames=.. hitches=.. worst=.. median=.. p99=.. p999=.. ours_worst=.. last=<the latest hitch line>".
 std::string Summary();
 void Reset();
-void InstallProbe();  // PSTF_Perf([reset])
+// Every iteration as a line of logs/frames_<label>.csv until the recording stops (label "" = stop). tools/frames.py reads it.
+bool Record(const std::string& label);
+void InstallProbe();  // PSTF_Perf([reset]), PSTF_PerfRecord([label])
 
 }  // namespace pstf::perf
