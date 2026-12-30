@@ -1400,7 +1400,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.lighting.untinted_fx.label = ~Zauber behalten nachts ihre Farbe~
 @row.lighting.untinted_fx.text = ~Zaubereffekte, die das Spiel ungetönt zeichnet, bleiben so. Aus werden Zauber nachts blau.~
 @row.lighting.self_lit.label = ~Ignus leuchtet nachts~
-@row.lighting.self_lit.text = ~Ignus behält nachts seine Tageshelligkeit, schließlich brennt er.~
+@row.lighting.self_lit.text = ~Ignus behält nachts seine Tageshelligkeit, schließlich brennt er. Feuerelementare aus anderen Mods auch. Liegen sie am Boden, geht das Feuer aus.~
 @row.lighting.fx_boost.label = ~Leuchtverstärkung~
 @row.lighting.fx_boost.text = ~Wie weit leuchtende Pixel über ihre eigene Farbe hinausstrahlen, in Prozent.~
 @row.lighting.fx_fringe.label = ~Leuchtsaum~
@@ -1438,7 +1438,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @row.lighting.shadow_jump.label = ~Schatten beim Springen~
 @row.lighting.shadow_jump.text = ~Der Schatten bleibt am Boden, wenn jemand springt, wie bei Annahs Salto.~
 @row.lighting.shadow_burning.label = ~Ignus wirft einen Schatten~
-@row.lighting.shadow_burning.text = ~Von seinem Körper in den Flammen.~
+@row.lighting.shadow_burning.text = ~Von seinem Körper in den Flammen. Das gilt auch für Feuerelementare aus anderen Mods.~
 @row.lighting.shadow_burning_strength.label = ~Dunkelheit von Ignus' Schatten~
 @row.lighting.shadow_burning_strength.text = ~Gegen das Licht seines eigenen Feuers. 0 = ausgewaschen, 100 = schwarz.~
 @row.lighting.shadow_fill.label = ~Lichter füllen Schatten~

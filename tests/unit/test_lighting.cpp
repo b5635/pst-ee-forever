@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
+#include <iterator>
+#include <string>
 #include <vector>
 
 #include "engine/symbols.h"
@@ -475,6 +478,40 @@ TEST_CASE("lighting: creature lights (anim:N, Ignus = RESDATA [36]) are fixed to
   CHECK(Near(a.r, 1.5) && Near(a.g, 0.55 * 1.5) && Near(b.r, a.r) && Near(b.b, a.b));
   // The owner's own sprite does not block its light; another creature 50 px away does.
   CHECK(OwnerSprite(500, 700, 520, 703) && !OwnerSprite(500, 700, 550, 700) && !OwnerSprite(500, 700, 500, 712));
+}
+
+TEST_CASE("lighting: the Encounters mod's elementals (data/vfxlight.tsv)") {
+  std::ifstream in(std::string(PSTF_SOURCE_DIR) + "/data/vfxlight.tsv", std::ios::binary);
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  const auto t = ParseHandLights(text);
+  CHECK(t.size() == 3);  // the shadowless lines are no lights
+  const HandLight* ignus = FindGlowLight(t, "CSTDIGYB");
+  const HandLight* fire = FindGlowLight(t, "MFIEG12");
+  const HandLight* rock = FindGlowLight(t, "MELFWKE");
+  CHECK(ignus && ignus->anim == 36 && ignus->noshadow && !ignus->stands);
+  CHECK(fire && fire == FindCreatureLight(t, 0x7310) && fire->noshadow && !fire->stands);
+  CHECK(rock && rock == FindCreatureLight(t, 0xE24C) && rock->noshadow && rock->stands);
+  CHECK(!FindGlowLight(t, "MELWWK") && !FindGlowLight(t, "MAIRG1") && !FindGlowLight(t, "") && !FindGlowLight(t, nullptr));
+  const auto air = ParseShadowless(text);
+  CHECK(air.size() == 2 && Shadowless(air, "MAIRG1") && Shadowless(air, "maisg26"));
+  CHECK(!Shadowless(air, "MEAEG1") && !Shadowless(air, "MFIEG1") && !Shadowless(air, "") && !Shadowless(air, nullptr));
+  CHECK(MatchPattern("MFIEG*", "MFIEG1") && MatchPattern("MFIEG*", "MFIEG") && !MatchPattern("MFIEG*", "MFIE"));
+}
+
+TEST_CASE("lighting: burning creatures go out as they fall (data/fireframes.tsv)") {
+  std::ifstream in(std::string(PSTF_SOURCE_DIR) + "/data/fireframes.tsv", std::ios::binary);
+  const FireFrames t = ParseFireFrames(std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()));
+  CHECK(t.size() == 66);
+  CHECK(FireAt(t, "CDFBIGYB", 0, 0) == 1.0f && FireAt(t, "cdfbigyb", 0, 15) == 0.0f);  // Ignus falls
+  CHECK(FireAt(t, "CGUPIGYB", 0, 0) == 0.0f && FireAt(t, "CGUPIGYB", 0, 16) == 1.0f);  // and gets up
+  CHECK(FireAt(t, "CSTDIGYB", 0, 0) == 1.0f && FireAt(t, "MFIEG1", 9, 0) == 1.0f && FireAt(t, "MELFWK", 0, 0) == 1.0f);
+  CHECK(FireAt(t, "MELFDE", 0, 0) == 1.0f && FireAt(t, "MELFDE", 0, 30) < kFireOut && FireAt(t, "MELFTW", 0, 0) < kFireOut);
+  CHECK(FireAt(t, "MFIEG15", 45, 0) < kFireOut);
+  CHECK(FireAt(t, "CDFBIGYB", 0, 99) == 1.0f && FireAt(t, "", 0, 0) == 1.0f && FireAt(t, nullptr, 0, 0) == 1.0f);
+  const FireFrames odd = ParseFireFrames("# c\nA 0 50 200 -5\nTOOLONGNAME 0 1\nB x 1\nC 1\n");
+  CHECK(odd.size() == 1 && Near(FireAt(odd, "A", 0, 0), 0.5) && FireAt(odd, "A", 0, 1) == 1.0f && FireAt(odd, "A", 0, 2) == 0.0f);
+  CHECK(Near(FireStep(1.0f, 0.0f, 100), 0.75) && FireStep(0.1f, 0.0f, 100) == 0.0f && Near(FireStep(0.0f, 1.0f, 100), 0.25));
+  CHECK(FireStep(0.5f, 0.5f, 100) == 0.5f && FireStep(0.5f, 0.0f, -5) == 0.5f);
 }
 
 TEST_CASE("lighting: contact shadow (replaces the BAM blob)") {

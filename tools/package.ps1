@@ -44,6 +44,7 @@ function Put($src, $dstDir) {
   Copy-Item $s $d
 }
 Put 'data\vfxlight.tsv'    'pst_forever\assets\vfx'
+Put 'data\fireframes.tsv'  'pst_forever\assets\vfx'
 Put 'data\vfxglow.tsv'     'pst_forever\assets\vfx'
 Put 'data\pvrz_warm.txt'   'pst_forever\assets'
 Put 'data\bamshadow.tsv'   'pst_forever\assets\sprites'

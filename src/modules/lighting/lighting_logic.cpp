@@ -485,6 +485,7 @@ std::vector<BakedLight> MergeFxLights(std::vector<BakedLight> in, float dist, si
 bool MatchPattern(const char* pat, const char* res) {
   int i = 0;
   for (; i < 8 && pat[i]; ++i) {
+    if (pat[i] == '*') return true;
     char c = res[i];
     if (!c) return false;
     if (c >= 'a' && c <= 'z') c = char(c - 32);
@@ -507,6 +508,7 @@ std::vector<HandLight> ParseHandLights(const std::string& text) {
     in >> strength;
     for (std::string flag; in >> flag;) {
       if (flag == "noshadow") h.noshadow = true;
+      if (flag == "stands") h.stands = true;
       if (flag.size() > 5 && flag.size() <= 13 && flag.compare(0, 5, "glow=") == 0)
         for (size_t i = 5; i < flag.size(); ++i) {
           char c = flag[i];
@@ -536,6 +538,64 @@ std::vector<HandLight> ParseHandLights(const std::string& text) {
     out.push_back(h);
   }
   return out;
+}
+
+std::vector<ResPattern> ParseShadowless(const std::string& text) {
+  std::vector<ResPattern> out;
+  std::istringstream stream(text);
+  for (std::string line; std::getline(stream, line);) {
+    std::istringstream in(line);
+    std::string word, pat;
+    if (!(in >> word >> pat) || word != "shadowless" || pat.size() > 8) continue;
+    ResPattern p;
+    for (size_t i = 0; i < pat.size(); ++i) p.text[i] = pat[i] >= 'a' && pat[i] <= 'z' ? char(pat[i] - 32) : pat[i];
+    out.push_back(p);
+  }
+  return out;
+}
+
+bool Shadowless(const std::vector<ResPattern>& t, const char* res) {
+  if (!res || !res[0]) return false;
+  for (const ResPattern& p : t)
+    if (MatchPattern(p.text, res)) return true;
+  return false;
+}
+
+FireFrames ParseFireFrames(const std::string& text) {
+  FireFrames out;
+  std::istringstream stream(text);
+  for (std::string line; std::getline(stream, line);) {
+    if (line.empty() || line[0] == '#') continue;
+    std::istringstream in(line);
+    std::string bam;
+    int cycle = -1;
+    if (!(in >> bam >> cycle) || bam.size() > 8 || cycle < 0) continue;
+    std::vector<uint8_t> row;
+    for (int v = 0; in >> v;) row.push_back(uint8_t(std::max(0, std::min(100, v))));
+    if (!row.empty()) out[bam + ":" + std::to_string(cycle)] = std::move(row);
+  }
+  return out;
+}
+
+float FireAt(const FireFrames& t, const char* res, int cycle, int frame) {
+  if (t.empty() || !res || !res[0] || frame < 0) return 1.0f;
+  std::string key;
+  for (int i = 0; i < 8 && res[i]; ++i) key += res[i] >= 'a' && res[i] <= 'z' ? char(res[i] - 32) : res[i];
+  const auto it = t.find(key + ":" + std::to_string(cycle));
+  if (it == t.end() || size_t(frame) >= it->second.size()) return 1.0f;
+  return float(it->second[size_t(frame)]) / 100.0f;
+}
+
+float FireStep(float now, float want, double ms) {
+  const float most = float(std::max(0.0, ms)) / kFireFadeMs;
+  return now < want ? std::min(want, now + most) : std::max(want, now - most);
+}
+
+const HandLight* FindGlowLight(const std::vector<HandLight>& t, const char* res) {
+  if (!res || !res[0]) return nullptr;
+  for (const HandLight& h : t)
+    if (h.glow[0] && MatchPattern(h.glow, res)) return &h;
+  return nullptr;
 }
 
 const HandLight* FindHandLight(const std::vector<HandLight>& t, const char* res) {

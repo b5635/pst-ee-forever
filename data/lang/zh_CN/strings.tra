@@ -1400,7 +1400,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.lighting.untinted_fx.label = ~法术夜里保持颜色~
 @row.lighting.untinted_fx.text = ~游戏不加色调绘制的法术效果保持原样。关闭时，法术在夜里变蓝。~
 @row.lighting.self_lit.label = ~伊格纳斯夜里发光~
-@row.lighting.self_lit.text = ~伊格纳斯在夜里保持白天的亮度，毕竟他在燃烧。~
+@row.lighting.self_lit.text = ~伊格纳斯在夜里保持白天的亮度，毕竟他在燃烧。其他模组的火元素也一样。他们倒地时火焰会熄灭。~
 @row.lighting.fx_boost.label = ~辉光增强~
 @row.lighting.fx_boost.text = ~发光像素在自身颜色之外照射多远，以百分比计。~
 @row.lighting.fx_fringe.label = ~辉光边缘~
@@ -1438,7 +1438,7 @@ d20 +（力量 - 10）/ 2 + 幸运，对抗 12 + 难度 / 4。18/xx 的力量加
 @row.lighting.shadow_jump.label = ~跳跃时的影子~
 @row.lighting.shadow_jump.text = ~有人跳起时影子留在地上，比如安娜的空翻。~
 @row.lighting.shadow_burning.label = ~伊格纳斯投下影子~
-@row.lighting.shadow_burning.text = ~来自火焰中的身体。~
+@row.lighting.shadow_burning.text = ~来自火焰中的身体。其他模组的火元素也一样。~
 @row.lighting.shadow_burning_strength.label = ~伊格纳斯影子的暗度~
 @row.lighting.shadow_burning_strength.text = ~相对于他自身火焰的光。0 = 很淡，100 = 全黑。~
 @row.lighting.shadow_fill.label = ~光源填亮影子~

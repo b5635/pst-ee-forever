@@ -4,7 +4,7 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
-## Unreleased
+## v0.7.0 - 2026-12-30
 
 ### Added
 - **Enemies use items.** The people you fight can carry charms, bandages, candies and tricks by their level and class, and they use them: a
@@ -20,12 +20,17 @@ New ini keys get their defaults the next time the game starts or the options win
 - **The camera shows who gets hit.** When Ignus, Nordom or anyone else attacks from afar or casts a spell on their turn, the camera moves so you see
   both them and their target, and neither is hidden behind the portraits, the turn order or the bottom bar. If you already see both, it stays where it
   is. It's a switch under Camera follows the turn on the Combat page. `[tbc] camera_action`, on by default.
+- **Fire elementals burn like Ignus.** The ones from Planescape Torment: Encounters light up the ground around them and glow at night. The
+  flaming one only casts the shadow of the small figure inside the fire, the rock one casts a full shadow.
 - **Odd orders are logged.** In a turn-based fight the mod compares what you clicked with what your character does. If they take another way than
   the line showed or go for somebody else, it's written to `odd_orders.log` in `pst_forever\logs`. Attach that file if you report it.
 
 ### Changed
 - **The attack die is off by default**, and off in all three presets. Hits, misses and crits still show over the creatures. If you had it on, the
   options window asks once whether you want to keep it. You can turn it back on with Attack dice on the Combat page.
+- **Ignus goes out when he's down.** When he dies or gets knocked down, his light and glow fade with his flames, and they come back when he gets up.
+  Fire elementals go out when they die.
+- **Air elementals from Encounters have no shadow any more.** They're just wind.
 - **Critical hits are a bit less bloody.** They throw about a third less blood than before.
 - **Morte's taunt says "Taunted".** Litany of Curses used to show as "Stunned" over the target.
 - **The insect swarm doesn't glow any more.** Insects aren't light, so Swarm Curse no longer lights up the floor either.

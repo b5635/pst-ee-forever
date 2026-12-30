@@ -1400,7 +1400,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.lighting.untinted_fx.label = ~Kouzla si v noci drží barvu~
 @row.lighting.untinted_fx.text = ~Efekty kouzel, které hra kreslí bez odstínu, takové zůstanou. Vypnuto: kouzla v noci zmodrají.~
 @row.lighting.self_lit.label = ~Ignus v noci září~
-@row.lighting.self_lit.text = ~Ignus si v noci drží denní záři, protože hoří.~
+@row.lighting.self_lit.text = ~Ignus si v noci drží denní záři, protože hoří. Stejně tak ohniví elementálové z jiných modů. Když leží na zemi, oheň zhasne.~
 @row.lighting.fx_boost.label = ~Zesílení záře~
 @row.lighting.fx_boost.text = ~Jak daleko zářící pixely svítí za svou barvu, v procentech.~
 @row.lighting.fx_fringe.label = ~Lem záře~
@@ -1438,7 +1438,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @row.lighting.shadow_jump.label = ~Stíny při skoku~
 @row.lighting.shadow_jump.text = ~Stín zůstane na zemi, když někdo skočí, jako při Annahině saltu.~
 @row.lighting.shadow_burning.label = ~Ignus vrhá stín~
-@row.lighting.shadow_burning.text = ~Z těla uvnitř plamenů.~
+@row.lighting.shadow_burning.text = ~Z těla uvnitř plamenů. Totéž platí pro ohnivé elementály z jiných modů.~
 @row.lighting.shadow_burning_strength.label = ~Tma Ignusova stínu~
 @row.lighting.shadow_burning_strength.text = ~Proti světlu jeho vlastního ohně. 0 = vybledlý, 100 = černý.~
 @row.lighting.shadow_fill.label = ~Světla vyplní stíny~

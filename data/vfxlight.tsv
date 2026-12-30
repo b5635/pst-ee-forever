@@ -6,6 +6,15 @@
 # "anim:N" instead of a pattern = a creature light: every creature of animation id N (RESDATA.INI [N])
 # carries it at its own position (feet), z px up, whatever frame it draws (no jumping with the sprite).
 # Flags after the strength: noshadow (the creature is the light: nothing blocks its light, and it casts no
-# shadow but that of its body, data/shadowbody, if it has one), glow=PATTERN (its BAMs keep their full brightness: emissive, bloom).
+# shadow but that of its body, data/shadowbody, if it has one), glow=PATTERN (its BAMs keep their full brightness: emissive, bloom),
+# stands (its body has its feet on the floor; without it, it hovers as Ignus does). A '*' at the end of a pattern = whatever follows.
+# "shadowless PATTERN" on a line of its own = a creature of air: its BAMs throw no shadow at all.
 # Ignus burns permanently: RESDATA.INI [36] (his BAMs are ????IGYB). Steady: no flicker.
 anim:36     1.00  0.55  0.22  260     55  steady 1.0  noshadow glow=????IGYB
+# Fire elementals of Planescape Torment: Encounters. 0x7310 (BG2) is a small dark figure deep in the flames: only that figure
+# throws a shadow. 0xE24C (Icewind Dale) is solid rock with fire in the cracks: a weaker, redder light, and all of it throws one.
+anim:29456  1.00  0.55  0.20  240     50  steady 0.9  noshadow glow=MFIEG*
+anim:57932  1.00  0.42  0.14  200     45  steady 0.6  noshadow stands glow=MELF*
+# Air elementals of the same mod (0x7320, 0x7321): a gust of wind.
+shadowless MAIRG*
+shadowless MAISG*

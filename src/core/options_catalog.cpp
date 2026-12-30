@@ -1050,7 +1050,8 @@ const std::vector<RowInfo>& RawRowInfos() {
        "as light."},
       {"lighting.untinted_fx", "Spells keep their colour at night",
        "Spell effects the game draws untinted stay that way. Off, spells turn blue at night."},
-      {"lighting.self_lit", "Ignus glows at night", "Ignus keeps his daytime brightness at night, since he's on fire."},
+      {"lighting.self_lit", "Ignus glows at night", "Ignus keeps his daytime brightness at night, since he's on fire. So do fire elementals from other mods. "
+       "It goes out when they're down."},
       {"lighting.fx_boost", "Glow boost", "How far glowing pixels shine past their own colour, in percent."},
       {"lighting.fx_fringe", "Glow fringe", "Colour fringe of the glow halo, in pixels. 0 = off."},
       {"lighting.bloom_passes", "Bloom width", "1 = a tight halo, 3 = a wide soft one."},
@@ -1074,7 +1075,7 @@ const std::vector<RowInfo>& RawRowInfos() {
       {"lighting.shadow_feet", "Shadows start at the feet", "Shadows follow each foot instead of hanging from one point."},
       {"lighting.shadow_fall", "Shadows when falling", "The shadow slides under the body when someone falls, and back when they get up."},
       {"lighting.shadow_jump", "Shadows when leaping", "The shadow stays on the floor when someone jumps, like Annah's flip."},
-      {"lighting.shadow_burning", "Ignus casts a shadow", "From his body inside the flames."},
+      {"lighting.shadow_burning", "Ignus casts a shadow", "From his body inside the flames. The same for fire elementals from other mods."},
       {"lighting.shadow_burning_strength", "Ignus' shadow darkness",
        "Against the light of his own fire. 0 = washed out, 100 = black."},
       {"lighting.shadow_fill", "Lights fill shadows",

@@ -399,22 +399,40 @@ std::unordered_map<std::string, BamShadow> ParseBamShadows(const std::string& te
 void FixShadowPalette(const BamShadow& s, uint32_t* pal);
 
 // Hand light table (assets/vfx/vfxlight.tsv, shipped from data/vfxlight.tsv): any world draw whose BAM
-// matches `pattern` ('?' = any one char, upper case, <= 8) carries a light: Ignus is always on fire.
+// matches `pattern` ('?' = any one char, a '*' at the end = whatever follows, upper case, <= 8) carries a light: Ignus is always on fire.
 // Line: pattern r g b radius z kind [strength]   (kind fire|magic|steady|pool; '#' comments)
 // pattern "anim:N" = a creature light instead: every creature of animation id N (RESDATA.INI section)
 // carries it at its own drawn feet, z px up: fixed to the creature, not to the drawn frame.
 // Creature light flags after the strength: "noshadow" (the creature is the light: it casts no contact or
-// key shadow and no creature blocks its light), "glow=PATTERN" (its BAMs keep their brightness: emissive).
+// key shadow and no creature blocks its light), "glow=PATTERN" (its BAMs keep their brightness: emissive), "stands"
+// (its body, data/shadowbody, has its feet on the floor; without it the shadow is that of a hovering one, as Ignus).
+// "shadowless PATTERN" = a line of its own: creatures of air, whose BAMs throw no shadow at all.
 struct HandLight {
   char pattern[9] = {};
   char glow[9] = {};    // creature lights: BAM pattern drawn emissive ("" = none)
   bool noshadow = false;
+  bool stands = false;
   int anim = -1;     // >= 0: creature light for this animation id (pattern unused)
   BakedLight light;  // x/y unused; z = height above the frame bottom / feet, radius, colour, kind, strength
 };
 std::vector<HandLight> ParseHandLights(const std::string& text);
+struct ResPattern { char text[9] = {}; };
+std::vector<ResPattern> ParseShadowless(const std::string& text);  // the "shadowless PATTERN" lines of the same file
+bool Shadowless(const std::vector<ResPattern>& t, const char* res);
+// The creature light whose glow pattern takes this BAM (a self-lit creature); null = none.
+const HandLight* FindGlowLight(const std::vector<HandLight>& t, const char* res);
 bool MatchPattern(const char* pattern, const char* resref);
 const HandLight* FindHandLight(const std::vector<HandLight>& table, const char* resref);
+// How much a burning creature burns in a frame, 0..1 (data/fireframes.tsv, written by sprite_depth.py bodies): its flames
+// go out as it falls, dead or knocked down, and come back as it gets up. Line: BAM cycle percent percent ..; no row = 1.
+using FireFrames = std::unordered_map<std::string, std::vector<uint8_t>>;  // key "BAM:cycle"
+FireFrames ParseFireFrames(const std::string& text);
+float FireAt(const FireFrames& t, const char* res, int cycle, int frame);
+// Below this the fire is out: the frame is lit, shaded and throws its shadow like any other creature's.
+constexpr float kFireOut = 0.2f;
+// The light follows the fire over kFireFadeMs from full to none, so it doesn't jump from frame to frame.
+constexpr float kFireFadeMs = 400.0f;
+float FireStep(float now, float want, double ms);
 // The light for a matched draw (frame rect in area px): centred, ground at the frame bottom.
 BakedLight HandLightAt(const HandLight& h, const GlowDraw& d, size_t index, double t_ms, float gain);
 // Creature light for animation id `anim`: the id itself, else its RESDATA section (AnimSection); null = none.

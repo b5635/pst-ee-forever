@@ -1400,7 +1400,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.lighting.untinted_fx.label = ~Gli incantesimi mantengono il colore di notte~
 @row.lighting.untinted_fx.text = ~Gli effetti degli incantesimi che il gioco disegna senza tinta restano così. Spento, gli incantesimi diventano blu di notte.~
 @row.lighting.self_lit.label = ~Ignus brilla di notte~
-@row.lighting.self_lit.text = ~Ignus mantiene il bagliore diurno di notte, visto che è in fiamme.~
+@row.lighting.self_lit.text = ~Ignus mantiene il bagliore diurno di notte, visto che è in fiamme. Lo stesso vale per gli elementali del fuoco di altre mod. Il fuoco si spegne quando sono a terra.~
 @row.lighting.fx_boost.label = ~Rinforzo del bagliore~
 @row.lighting.fx_boost.text = ~Fin dove i pixel luminosi irradiano oltre il proprio colore, in percentuale.~
 @row.lighting.fx_fringe.label = ~Frangia del bagliore~
@@ -1438,7 +1438,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @row.lighting.shadow_jump.label = ~Ombre nei salti~
 @row.lighting.shadow_jump.text = ~L'ombra resta sul pavimento quando qualcuno salta, come nella capriola di Annah.~
 @row.lighting.shadow_burning.label = ~Ignus proietta un'ombra~
-@row.lighting.shadow_burning.text = ~A partire dal corpo dentro le fiamme.~
+@row.lighting.shadow_burning.text = ~A partire dal corpo dentro le fiamme. Lo stesso vale per gli elementali del fuoco di altre mod.~
 @row.lighting.shadow_burning_strength.label = ~Buio dell'ombra di Ignus~
 @row.lighting.shadow_burning_strength.text = ~Contro la luce del suo stesso fuoco. 0 = sbiadita, 100 = nera.~
 @row.lighting.shadow_fill.label = ~Le luci riempiono le ombre~

@@ -1406,7 +1406,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.lighting.untinted_fx.label = ~Spells keep their colour at night~
 @row.lighting.untinted_fx.text = ~Spell effects the game draws untinted stay that way. Off, spells turn blue at night.~
 @row.lighting.self_lit.label = ~Ignus glows at night~
-@row.lighting.self_lit.text = ~Ignus keeps his daytime brightness at night, since he's on fire.~
+@row.lighting.self_lit.text = ~Ignus keeps his daytime brightness at night, since he's on fire. So do fire elementals from other mods. It goes out when they're down.~
 @row.lighting.fx_boost.label = ~Glow boost~
 @row.lighting.fx_boost.text = ~How far glowing pixels shine past their own colour, in percent.~
 @row.lighting.fx_fringe.label = ~Glow fringe~
@@ -1444,7 +1444,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @row.lighting.shadow_jump.label = ~Shadows when leaping~
 @row.lighting.shadow_jump.text = ~The shadow stays on the floor when someone jumps, like Annah's flip.~
 @row.lighting.shadow_burning.label = ~Ignus casts a shadow~
-@row.lighting.shadow_burning.text = ~From his body inside the flames.~
+@row.lighting.shadow_burning.text = ~From his body inside the flames. The same for fire elementals from other mods.~
 @row.lighting.shadow_burning_strength.label = ~Ignus' shadow darkness~
 @row.lighting.shadow_burning_strength.text = ~Against the light of his own fire. 0 = washed out, 100 = black.~
 @row.lighting.shadow_fill.label = ~Lights fill shadows~

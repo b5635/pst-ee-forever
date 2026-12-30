@@ -566,6 +566,13 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   self at an area point: gate 0 = a creature drawn in front covers the self-lit one there, self 1 = the last creature drawn is the self-lit
   one; his drawn frame changes height with the animation, so the test scans for a flagged pixel instead of assuming one). `PSTF_LightShadows()`
   10th value = bodies cast.
+  Fire and air elementals of Encounters (`data/vfxlight.tsv`: `anim:` rows with `glow=PREFIX*`, `stands` = body with its feet on the floor;
+  `shadowless PREFIX*` = casts nothing): MFIE (0x7310, only the dark red figure in the flames casts), MELF (0xE24C, solid rock), MAIR/MAIS (air). A burning
+  creature goes out with the flames in its picture (dead, knocked down, unconscious) and back on as it gets up: percent per frame in `data/fireframes.tsv`
+  (written with the bodies by `sprite_depth.py bodies`, needs that mod installed), `FireNow` for the light, `EmitDecision` for glow and bloom; under
+  `kFireOut` it is lit and casts like anybody. Probe `PSTF_LightFire(id)` -> light 0..1 (-1 none), glows; `PSTF_LightShadows` 11th value = air creatures
+  drawn; `PSTF_LightSet('fire_out', 0)` = burns on (the A/B). Tests `tests\ingame\fire_elementals.lua`, `fire_knockdown.lua` (run lines in their headers). Their
+  `.DEP` files: `launch.py enc-depth --only "^(MFIEG|MELF)"` in the asset repo; they ship in its Encounters lighting zip.
   Phase 2 (sprite buffer, `tests\ingame\lighting_sprites.lua`, same env as lighting_fx): `PSTF_LightSprites()` (creature
   draws seen / with depth / drawn, frames, mean LM, depth files), `PSTF_LightSpriteCheck()` (buffer px, coverage px,
   both; measured on the next frame), debug mode 6 (creatures violet, engine shadow blobs green, key shadows yellow).

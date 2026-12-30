@@ -1400,7 +1400,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.lighting.untinted_fx.label = ~Zaklęcia zachowują kolor w nocy~
 @row.lighting.untinted_fx.text = ~Efekty zaklęć, które gra rysuje bez zabarwienia, takie zostają. Po wyłączeniu zaklęcia w nocy robią się niebieskie.~
 @row.lighting.self_lit.label = ~Ignus świeci w nocy~
-@row.lighting.self_lit.text = ~Ignus zachowuje w nocy dzienną jasność, bo przecież płonie.~
+@row.lighting.self_lit.text = ~Ignus zachowuje w nocy dzienną jasność, bo przecież płonie. Tak samo żywiołaki ognia z innych modów. Gdy leżą na ziemi, ogień gaśnie.~
 @row.lighting.fx_boost.label = ~Wzmocnienie blasku~
 @row.lighting.fx_boost.text = ~Jak daleko świecące piksele lśnią poza własny kolor, w procentach.~
 @row.lighting.fx_fringe.label = ~Obwódka blasku~
@@ -1438,7 +1438,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @row.lighting.shadow_jump.label = ~Cienie przy skoku~
 @row.lighting.shadow_jump.text = ~Cień zostaje na ziemi, gdy ktoś skacze, jak przy salcie Annah.~
 @row.lighting.shadow_burning.label = ~Ignus rzuca cień~
-@row.lighting.shadow_burning.text = ~Od swojego ciała w płomieniach.~
+@row.lighting.shadow_burning.text = ~Od swojego ciała w płomieniach. Tak samo żywiołaki ognia z innych modów.~
 @row.lighting.shadow_burning_strength.label = ~Ciemność cienia Ignusa~
 @row.lighting.shadow_burning_strength.text = ~Wobec światła jego własnego ognia. 0 = wyblakły, 100 = czarny.~
 @row.lighting.shadow_fill.label = ~Światła wypełniają cienie~

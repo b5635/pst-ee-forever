@@ -3,9 +3,6 @@
  "AIO_X4": "Every HD asset plus lighting, no other optional files needed. Pick 2x or 4x. New: less flicker in creatures and effects, fixed blocky light on roofs and walls.",
  "CREATURES_X2": "Less flicker in creatures. Use 2x or 4x, not both.",
  "CREATURES_X4": "Less flicker in creatures. Requires 0.1.8+. Use 2x or 4x, not both.",
- "EFFECTS_X2": "Less flicker in spells and area animations. Use 2x or 4x, not both.",
  "EFFECTS_X4": "Less flicker in spells and area animations. Requires 0.1.8+. Use 2x or 4x, not both.",
- "ENC_CREATURES_X2": "New sprites, fixed yuan-ti, less flicker. Requires Planescape: Torment EE Forever. Use 2x or 4x, not both.",
- "ENC_CREATURES_X4": "New sprites, fixed yuan-ti, less flicker. Requires Planescape: Torment EE Forever. Use 2x or 4x, not both.",
- "LIGHTING": "Fixes blocky light on roofs and walls."
+ "ENC_CREATURES_X4": "New sprites, fixed yuan-ti, less flicker. Requires Planescape: Torment EE Forever. Use 2x or 4x, not both."
 }

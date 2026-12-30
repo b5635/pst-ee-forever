@@ -50,6 +50,7 @@ Get-ChildItem (Join-Path $root 'sounds') -Filter *.wav -ErrorAction SilentlyCont
 $vfx = Join-Path $data 'assets\vfx'
 New-Item -ItemType Directory -Force $vfx | Out-Null
 Copy-Item (Join-Path $root 'data\vfxlight.tsv') $vfx -Force  # hand light table (lighting module)
+Copy-Item (Join-Path $root 'data\fireframes.tsv') $vfx -Force  # how much burning creatures burn per frame
 Copy-Item (Join-Path $root 'data\vfxglow.tsv') $vfx -Force   # hand glow overrides (lighting module)
 Copy-Item (Join-Path $root 'data\pvrz_warm.txt') (Join-Path $data 'assets') -Force  # default warm list (hires page read-ahead)
 $sprdir = Join-Path $data 'assets\sprites'

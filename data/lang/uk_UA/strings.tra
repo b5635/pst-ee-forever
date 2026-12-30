@@ -1400,7 +1400,7 @@ d20 + (Сила - 10) / 2 + удача проти 12 + складність / 4.
 @row.lighting.untinted_fx.label = ~Заклинання зберігають колір уночі~
 @row.lighting.untinted_fx.text = ~Ефекти заклинань, які гра малює без відтінку, такими й залишаються. Вимкнено: уночі заклинання синіють.~
 @row.lighting.self_lit.label = ~Ігнус світиться вночі~
-@row.lighting.self_lit.text = ~Ігнус зберігає денне сяйво вночі, адже він горить.~
+@row.lighting.self_lit.text = ~Ігнус зберігає денне сяйво вночі, адже він горить. Вогняні елементалі з інших модів теж. Коли вони лежать на землі, вогонь гасне.~
 @row.lighting.fx_boost.label = ~Підсилення сяйва~
 @row.lighting.fx_boost.text = ~Наскільки далеко сяйливі пікселі сяють поза межами свого кольору, у відсотках.~
 @row.lighting.fx_fringe.label = ~Облямівка сяйва~
@@ -1438,7 +1438,7 @@ d20 + (Сила - 10) / 2 + удача проти 12 + складність / 4.
 @row.lighting.shadow_jump.label = ~Тіні під час стрибка~
 @row.lighting.shadow_jump.text = ~Тінь залишається на підлозі, коли хтось стрибає, як під час сальто Анни.~
 @row.lighting.shadow_burning.label = ~Ігнус відкидає тінь~
-@row.lighting.shadow_burning.text = ~Від тіла всередині полум'я.~
+@row.lighting.shadow_burning.text = ~Від тіла всередині полум'я. Так само у вогняних елементалів з інших модів.~
 @row.lighting.shadow_burning_strength.label = ~Темрява тіні Ігнуса~
 @row.lighting.shadow_burning_strength.text = ~Проти світла його власного вогню. 0 = бліда, 100 = чорна.~
 @row.lighting.shadow_fill.label = ~Світло заповнює тіні~

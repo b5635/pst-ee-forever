@@ -5,6 +5,7 @@ Offline data for the `lighting` module (docs/VISUALS_PLAN.md 5.2, phase 3). Form
 
   python -I tools/sprite_depth/sprite_depth.py list            rewrite character_bams.txt from RESDATA.INI
   python -I tools/sprite_depth/sprite_depth.py bodies          rewrite data/shadowbody/*.DEP (burning creatures: body only)
+                                                               and data/fireframes.tsv (how much they burn per frame)
   python -I tools/sprite_depth/sprite_depth.py shadows         rewrite data/bamshadow.tsv (shadows off palette entry 1,
                                                                then data/bamshadow_mods.tsv as is)
   <venv python> -I tools/sprite_depth/sprite_depth.py run [--only REGEX] [--limit N] [--force] [--dome-only]
@@ -324,6 +325,11 @@ def load_bam(name: str) -> tuple[Bam, bytes]:
 
 BODY_DIR = os.path.join(os.path.dirname(TOOLS), "data", "shadowbody")
 BURNING = re.compile("IGYB$")  # Ignus: fire painted round the body in every frame
+# Fire elementals of Planescape Torment: Encounters (in override when that mod is installed; no list of ours has them):
+# MFIE = a small dark red figure in big flames with brown rims, MELF = rock with fire in the cracks, all of it solid.
+MOD_BURNING = re.compile("^(MFIEG\\d+|MELF[A-Z0-9]{2}E?)$")
+SOLID_BURNING = re.compile("^MELF")
+RED_BODY = re.compile("^MFIE")
 
 
 def flame_entries(palette: np.ndarray) -> np.ndarray:
@@ -332,10 +338,17 @@ def flame_entries(palette: np.ndarray) -> np.ndarray:
   return (r >= 140) & (b <= 40) & (r - b >= 125)
 
 
-def flameless_body(idx: np.ndarray, palette: np.ndarray) -> np.ndarray:
-  """The solid figure inside the fire: what throws a shadow. Flame tips are as dark as the body, but thin and at the edge."""
+def rim_entries(palette: np.ndarray) -> np.ndarray:
+  """The brown rims of MFIE's flames: as dark as its body, but the body is pure red."""
+  return palette[:, 1].astype(int) * 4 > palette[:, 0].astype(int)
+
+
+def flameless_body(idx: np.ndarray, palette: np.ndarray, red: bool = False) -> np.ndarray:
+  """The solid figure inside the fire: what throws a shadow. Flame tips are as dark as the body, but thin and at the edge.
+  red = only the pure red of MFIE is body."""
   surface = surface_mask(idx)
-  flame = flame_entries(palette)[idx] & surface
+  fire = flame_entries(palette) | rim_entries(palette) if red else flame_entries(palette)
+  flame = fire[idx] & surface
   if flame.sum() < 0.04 * surface.sum():  # burnt out (the end of his death): all of it is body
     return surface
   parts, n = label(binary_opening(surface & ~flame, np.ones((2, 2))), np.ones((3, 3)))
@@ -351,13 +364,71 @@ def flameless_body(idx: np.ndarray, palette: np.ndarray) -> np.ndarray:
   return body | small[holes]
 
 
+def body_masks(name: str, bam: Bam) -> list[np.ndarray]:
+  if SOLID_BURNING.search(name):
+    return [body_mask(f.idx) for f in bam.frames]
+  return [flameless_body(f.idx, bam.palette, bool(RED_BODY.search(name))) for f in bam.frames]
+
+
+def burning_bams() -> list[str]:
+  """Ignus's BAMs, and those of the Encounters mod's fire elementals if it is installed."""
+  return [n for n in read_list() if BURNING.search(n)] + sorted(n for n in all_bam_names() if MOD_BURNING.search(n))
+
+
+FIRE_FILE = os.path.join(os.path.dirname(TOOLS), "data", "fireframes.tsv")
+
+
+def fire_share(idx: np.ndarray, palette: np.ndarray) -> float:
+  """Share of the figure that is bright fire; -1 = an empty placeholder frame."""
+  surface = idx > 1
+  if surface.sum() < 60:
+    return -1.0
+  r, b = palette[:, 0].astype(int), palette[:, 2].astype(int)
+  return float(((r >= 140) & (b <= 60) & (r - b >= 100))[idx[surface]].mean())
+
+
+def fire_percent(name: str, share: float) -> int:
+  """How much a creature burns in a frame. 100 from 60 % of what it shows standing on; its embers alone are 0."""
+  if share < 0:
+    return 100
+  full, embers = (0.80, 0.08) if RED_BODY.search(name) else (0.045, 0.002) if SOLID_BURNING.search(name) else (0.62, 0.0)
+  return int(round(100 * min(1.0, max(0.0, (share - embers) / (0.6 * full - embers)))))
+
+
+def fire_rows(name: str, bam: Bam) -> list[tuple[int, list[int]]]:
+  """(cycle, percent per frame) of the cycles in which the fire goes down."""
+  per = [fire_percent(name, fire_share(f.idx, bam.palette)) for f in bam.frames]
+  rows = [(c, [per[i] for i in bam.cycle_frames(c)]) for c in range(len(bam.cycles)) if bam.cycles[c][0]]
+  return [r for r in rows if min(r[1]) < 90]
+
+
+def write_fire() -> int:
+  """data/fireframes.tsv, from every burning creature. Needs the Encounters mod installed (else its rows would be lost)."""
+  names = burning_bams()
+  if not any(MOD_BURNING.search(n) for n in names):
+    print("fireframes.tsv left as it is: Planescape Torment: Encounters is not installed")
+    return 0
+  n = 0
+  with open(FIRE_FILE, "w", encoding="utf-8", newline="\n") as f:
+    f.write("# SPDX-License-Identifier: GPL-2.0-or-later\n"
+            "# How much a burning creature (Ignus, fire elementals) burns in each frame, in percent, for the cycles in which its\n"
+            "# fire goes down: falling, lying, getting up. No row = 100. Its light, glow and bloom follow this.\n"
+            "# Written by `python -I tools/sprite_depth/sprite_depth.py bodies`. BAM, cycle, one number per frame\n")
+    for name in names:
+      for c, row in fire_rows(name, load_bam(name)[0]):
+        f.write(f"{name}\t{c}\t{' '.join(map(str, row))}\n")
+        n += 1
+  return n
+
+
 def write_bodies() -> tuple[int, int]:
-  """data/shadowbody/<BAM>.DEP: the same file format, 1 px high wherever the body is."""
+  """data/shadowbody/<BAM>.DEP: the same file format, 1 px high wherever the body is. The files of a mod that isn't
+  installed stay as they are."""
   os.makedirs(BODY_DIR, exist_ok=True)
   count = size = 0
-  for name in (n for n in read_list() if BURNING.search(n)):
+  for name in burning_bams():
     bam, raw = load_bam(name)
-    masks = [flameless_body(f.idx, bam.palette).astype(np.float32) for f in bam.frames]
+    masks = [m.astype(np.float32) for m in body_masks(name, bam)]
     blob = encode_dep(bam.frames, masks, bam.cycles, bam.lookup, zlib.crc32(raw), 0, u16=False)
     with open(os.path.join(BODY_DIR, f"{name}.DEP"), "wb") as f:
       f.write(blob)
@@ -823,6 +894,7 @@ def main(argv: list[str]) -> None:
     print(f"{write_shadows()} BAMs -> {SHADOW_FILE}")
   elif a.cmd == "bodies":
     print("%d BAMs, %d bytes -> %s" % (*write_bodies(), BODY_DIR))
+    print(f"{write_fire()} rows -> {FIRE_FILE}")
   elif a.cmd == "run":
     run(a)
   elif a.cmd == "review":

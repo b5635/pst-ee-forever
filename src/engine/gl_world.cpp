@@ -459,7 +459,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture.
   bool sprite = false;
   int body = -1, body_n = 0;  // the creature's own entry in g_sprites; body_n = with the weapon layers after it
-  if (world && frame && fx_blit && g_sprite_want && (g_fx_n == 1 ? !(emit & 1) || (emit & 8) : emit == 0)) {
+  if (world && frame && fx_blit && g_sprite_want && (g_fx_n == 1 ? !(emit & 1) || (emit & 8) : emit == 0 || (emit & 8))) {
     int cells[kMaxFxCells];
     const int layers = CreatureCells(g_fx_cells, g_fx_n, [](const FxCell& c) { return g_sprite_want(c.res); }, cells);
     for (int i = 0; i < layers && g_sprite_n < kMaxSprites; ++i) {

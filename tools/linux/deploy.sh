@@ -31,7 +31,7 @@ to() {  # to FOLDER FILE.. : copies what is there and newer
 d=$root/data
 to pst_forever/sounds "$root"/sounds/*.wav
 to pst_forever/assets "$d/pvrz_warm.txt"
-to pst_forever/assets/vfx "$d/vfxlight.tsv" "$d/vfxglow.tsv"
+to pst_forever/assets/vfx "$d/vfxlight.tsv" "$d/fireframes.tsv" "$d/vfxglow.tsv"
 to pst_forever/assets/sprites "$d/bamshadow.tsv"
 to pst_forever/assets/sprites/body "$d"/shadowbody/*.DEP
 to pst_forever/assets/lighting "$d/arealights.tsv" "$d/nightlamps.tsv" "$d/nightlamps.bin" "$d/animlights.tsv" "$d/fog.tsv"

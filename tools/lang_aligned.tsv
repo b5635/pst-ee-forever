@@ -997,7 +997,7 @@ row.lighting.fx_soften.text	00f118613483
 row.lighting.untinted_fx.label	062fe8bef30f
 row.lighting.untinted_fx.text	1fff7d998096
 row.lighting.self_lit.label	abd4c2617f7e
-row.lighting.self_lit.text	2d825f9c9fa9
+row.lighting.self_lit.text	631b61ee02f9
 row.lighting.fx_boost.label	8c8a60aafad4
 row.lighting.fx_boost.text	08e0d10f8ead
 row.lighting.fx_fringe.label	099d682f0a38
@@ -1035,7 +1035,7 @@ row.lighting.shadow_fall.text	f3d0224fdaf5
 row.lighting.shadow_jump.label	fbfb5b1f10af
 row.lighting.shadow_jump.text	3b5137c18462
 row.lighting.shadow_burning.label	f18bc4b87ecb
-row.lighting.shadow_burning.text	572d7ead7636
+row.lighting.shadow_burning.text	a78ec6670e06
 row.lighting.shadow_burning_strength.label	f97d2006a640
 row.lighting.shadow_burning_strength.text	22e2db1cc104
 row.lighting.shadow_fill.label	7ffafdd8c966

@@ -1400,7 +1400,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.lighting.untinted_fx.label = ~Les sorts gardent leur couleur la nuit~
 @row.lighting.untinted_fx.text = ~Les effets de sorts que le jeu dessine sans teinte restent ainsi. Désactivé, les sorts deviennent bleus la nuit.~
 @row.lighting.self_lit.label = ~Ignus brille la nuit~
-@row.lighting.self_lit.text = ~Ignus garde son éclat de jour la nuit, puisqu'il est en feu.~
+@row.lighting.self_lit.text = ~Ignus garde son éclat de jour la nuit, puisqu'il est en feu. Les élémentaires de feu d'autres mods aussi. Le feu s'éteint quand ils sont à terre.~
 @row.lighting.fx_boost.label = ~Renfort de lueur~
 @row.lighting.fx_boost.text = ~Jusqu'où les pixels lumineux brillent au-delà de leur propre couleur, en pourcentage.~
 @row.lighting.fx_fringe.label = ~Frange de lueur~
@@ -1438,7 +1438,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @row.lighting.shadow_jump.label = ~Ombres en sautant~
 @row.lighting.shadow_jump.text = ~L'ombre reste au sol quand quelqu'un saute, comme la pirouette d'Annah.~
 @row.lighting.shadow_burning.label = ~Ignus projette une ombre~
-@row.lighting.shadow_burning.text = ~Depuis son corps dans les flammes.~
+@row.lighting.shadow_burning.text = ~Depuis son corps dans les flammes. Pareil pour les élémentaires de feu d'autres mods.~
 @row.lighting.shadow_burning_strength.label = ~Obscurité de l'ombre d'Ignus~
 @row.lighting.shadow_burning_strength.text = ~Face à la lumière de son propre feu. 0 = délavée, 100 = noire.~
 @row.lighting.shadow_fill.label = ~Les lumières remplissent les ombres~

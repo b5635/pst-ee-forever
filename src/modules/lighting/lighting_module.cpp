@@ -185,6 +185,19 @@ std::vector<GlowDraw> g_glows;
 // (assets/vfx/vfxemit.txt from tools/vfxscan.py). Packed upper-case names.
 std::vector<uint64_t> g_emit_names;
 std::vector<HandLight> g_hand;   // assets/vfx/vfxlight.tsv
+std::vector<ResPattern> g_shadowless;  // its "shadowless" lines: air elementals
+FireFrames g_fire_frames;              // assets/vfx/fireframes.tsv
+bool g_fire_out = true;                // PSTF_LightSet fire_out 0: they burn on when down, as before (A/B only)
+struct Burning {  // a creature with a "glow=" light: how much it burns now
+  int32_t id = 0;
+  float fire = 1.0f;   // the light's share, follows the frame it shows (FireStep)
+  int self_lit = -1;   // its last draw glowed 1, was an ordinary creature's 0
+  double t = 0;
+  bool seen = false;
+};
+std::vector<Burning> g_burning;
+float FireOf(const char* res, int cycle, int frame) { return g_fire_out ? FireAt(g_fire_frames, res, cycle, frame) : 1.0f; }
+int g_airy = 0;  // probe: creature draws kept without a shadow this frame
 uint64_t g_last_area = 0;  // area of the last composite (probes, game thread)
 bool g_has_creature_lights = false;  // g_hand has "anim:N" rows
 float g_cl_x = -1, g_cl_y = -1, g_cl_r = 0;  // probe: last creature light (area px, red channel)
@@ -1775,6 +1788,39 @@ void GroundEffect(const engine::EngineGlowDraw& d, float ox, float oy, BakedLigh
 // effect lights they make.
 // Buff colour lights: creatures in view with a colour glow effect (8/9/52/61) carry a light of that colour.
 // Creature lights (vfxlight.tsv "anim:N", e.g. Ignus burns): fixed at the creature's feet, owned.
+// How much of its light the burning creature `id` gives now: its nearest glowing-kind draw (feet at x, y, draw space) says
+// how much fire its picture has. *burns = false: the fire is out, it is an ordinary creature to shadows.
+float FireNow(int32_t id, const HandLight& h, const engine::EngineSpriteDraw* d, int n, float x, float y, bool alive, double t,
+              bool* burns) {
+  auto b = std::find_if(g_burning.begin(), g_burning.end(), [&](const Burning& o) { return o.id == id; });
+  const bool fresh = b == g_burning.end();
+  if (fresh) {
+    g_burning.push_back({});
+    b = g_burning.end() - 1;
+    b->id = id;
+    b->t = t;
+  }
+  b->seen = true;
+  const engine::EngineSpriteDraw* mine = nullptr;
+  float best = 48.0f * 48.0f;
+  for (int i = 0; d && i < n; ++i) {
+    const float dx = float(d[i].anchor_x) - x, dy = float(d[i].anchor_y) - y;
+    if (d[i].layer || dx * dx + dy * dy >= best || !MatchPattern(h.glow, d[i].resref)) continue;
+    best = dx * dx + dy * dy;
+    mine = &d[i];
+  }
+  const float want = mine ? FireOf(mine->resref, mine->cycle, mine->frame) : alive ? b->fire : 0.0f;
+  const float was = b->fire;
+  b->fire = fresh ? want : FireStep(b->fire, want, t - b->t);
+  b->t = t;
+  if (mine) b->self_lit = mine->self_lit;
+  if ((was > 0.0f) != (b->fire > 0.0f))
+    Log("lighting: the fire of creature %d %s (%s cycle %d frame %d, %s)", id, b->fire > 0.0f ? "is back" : "is out",
+        mine ? mine->resref : "not drawn", mine ? mine->cycle : -1, mine ? mine->frame : -1, alive ? "alive" : "dead");
+  *burns = mine ? want >= kFireOut : b->fire >= kFireOut;
+  return b->fire;
+}
+
 void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, double t, std::vector<BakedLight>* out) {
   g_buff_lights = 0;
   g_noshadow.clear();
@@ -1787,8 +1833,12 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
   ToArea(vm, float(vw), 0, &x1, &y1);
   const float margin = 200;
   std::vector<std::pair<uint64_t, double>> seen;
+  for (Burning& b : g_burning) b.seen = false;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
-    if (!sp.alive || sp.area == 0 || sp.x < x0 - margin || sp.x > x1 + margin || sp.y < y0 - margin ||
+    // A burning creature that dies keeps its light until the flames in its picture are out.
+    const auto burning = std::find_if(g_burning.begin(), g_burning.end(), [&](const Burning& b) { return b.id == sp.id; });
+    const bool dying = !sp.alive && g_fire_out && burning != g_burning.end();
+    if ((!sp.alive && !dying) || sp.area == 0 || sp.x < x0 - margin || sp.x > x1 + margin || sp.y < y0 - margin ||
         sp.y > y1 + margin + 100 || engine::HiddenSprite(sp, "creature lights"))
       continue;
     if (creature_lights)
@@ -1801,9 +1851,13 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
           fx = float(shown_x);
           fy = float(shown_y);
         }
-        out->push_back(CreatureLightAt(*h, fx, fy, t, g_set.hand_light_gain));
+        float fire = 1.0f;
+        bool burns = true;
+        if (h->glow[0]) fire = FireNow(sp.id, *h, draws, nd, fx - ox, fy - oy, sp.alive, t, &burns);
+        if (fire <= 0.0f) continue;
+        out->push_back(CreatureLightAt(*h, fx, fy, t, g_set.hand_light_gain * fire));
         Ground(&out->back(), fx, fy);
-        if (h->noshadow) g_noshadow.emplace_back(fx, fy);
+        if (h->noshadow && burns) g_noshadow.emplace_back(fx, fy);
         if (g_cl_trace_left > 0) {  // PSTF_LightCreatureTrace: one sample per drawn frame
           --g_cl_trace_left;
           g_cl_trace.emplace_back(fx, fy);
@@ -1816,7 +1870,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
         g_cl_r = out->back().r;
         ++g_hand_lights;
       }
-    if (!g_set.buff_lights) continue;
+    if (!g_set.buff_lights || !sp.alive) continue;
     for (const engine::ColorEffectView& e : net::ColorsOf(sp.id)) {
       const BuffLightShape shape = BuffLightFor(e.timing, g_set.weapon_glow_radius, g_set.weapon_glow_gain);
       if (shape.gain <= 0.0f) continue;
@@ -1842,6 +1896,7 @@ void GatherBuffLights(const ViewMap& vm, float ox, float oy, int vw, int vh, dou
     }
   }
   g_color_seen.swap(seen);
+  g_burning.erase(std::remove_if(g_burning.begin(), g_burning.end(), [](const Burning& b) { return !b.seen; }), g_burning.end());
 }
 
 std::vector<BakedLight> GatherFx(float ox, float oy, const ViewMap& vm, int vw, int vh) {
@@ -2584,7 +2639,10 @@ int AddBurningBodies(const engine::EngineSpriteDraw* d, int n, float ox, float o
     bool floats = false;
     c.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, true);
     c.burning = true;
-    c.stand = 0.0f;  // he hovers in every pose (feet up to 38 px off the floor): the plain cut-out, until he falls
+    // Ignus hovers in every pose (feet up to 38 px off the floor): the plain cut-out, until he falls. "stands" = on its feet.
+    const HandLight* light = FindGlowLight(g_hand, d[i].resref);
+    c.stand = light && light->stands ? ground->stand : 0.0f;
+    c.layer = d[i].layer != 0;
     g_casters.push_back(c);
     ++added;
   }
@@ -2609,6 +2667,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
   g_contact_drawn = 0;
   g_key_drawn = 0;
   g_body_casts = 0;
+  g_airy = 0;
   g_casters.clear();
   gl.BindFramebuffer(kFramebuffer, g_info_fbo);
   gl.Viewport(0, 0, vw, vh);
@@ -2677,7 +2736,9 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
       }
       continue;
     }
-    r.casts = !NoShadowAt(r.ax, r.feet);
+    const bool airy = Shadowless(g_shadowless, d[i].resref);
+    g_airy += airy;
+    r.casts = !airy && !NoShadowAt(r.ax, r.feet);
     bool floats = false;
     r.lie = LieAt(d[i].resref, d[i].cycle, d[i].frame, &floats, false);
     r.stand = r.ground && !floats ? r.ground->stand : 0.0f;
@@ -2725,6 +2786,7 @@ void SpritePass(const ViewMap& vm, float ox, float oy, float to_phys, int vx, in
     for (int i = 0; i < n; ++i) {
       const float fx = float(d[i].anchor_x) + ox, fy = float(d[i].anchor_y) + oy;
       if (d[i].self_lit || d[i].layer || NoShadowAt(fx, fy)) continue;  // a burning creature is the light
+      if (Shadowless(g_shadowless, d[i].resref)) continue;              // nor does air
       if (key && in_buffer[size_t(i)]) continue;
       gl.Uniform4f(g_su.src, fx, fy, 0, 0);
       gl.Uniform1f(g_su.feet, fy);
@@ -2797,7 +2859,7 @@ int g_feet_seen = -1, g_feet_shadowed = -1;
 void FeetCheck(const std::vector<uint8_t>& sh, const ViewMap& vm, float to_phys) {
   g_feet_seen = g_feet_shadowed = 0;
   for (const Caster& c : g_casters) {
-    if (!c.ground || c.stand < 1.0f || c.lie > 0.0f || c.lift > 0.0f || NoShadowAt(c.ax, c.feet)) continue;
+    if (!c.casts || !c.ground || c.stand < 1.0f || c.lie > 0.0f || c.lift > 0.0f || NoShadowAt(c.ax, c.feet)) continue;
     const int w = int(c.ground->y.size());
     int seen = 0, hit = 0, wall = 0;
     for (int x = 0; x < w; ++x) {
@@ -3542,8 +3604,8 @@ int EmitDecision(const char* res, uint16_t cycle, uint16_t frame, uint32_t flags
   if (!g_run || g_mode == DebugMode::Off || g_mode == DebugMode::RoundTrip) return 0;  // debug "vanilla" modes
   if (g_set.hand_lights && FindHandLight(g_hand, res)) return 2;           // light, no glow mask
   if (g_set.hand_lights && g_set.emissive && res && res[0])
-    for (const HandLight& h : g_hand)
-      if (h.glow[0] && MatchPattern(h.glow, res)) return 1 | 8;  // Ignus: his BAMs glow, all of him unlit
+    if (FindGlowLight(g_hand, res))  // Ignus, fire elementals: their BAMs glow, all of them unlit, until the fire is out
+      return FireOf(res, cycle, frame) >= kFireOut ? 1 | 8 : 0;
   if (!(g_set.emissive || g_set.bloom || g_set.fx_lights)) return 0;
   const GlowOverride* over = FindGlowOverride(g_glow_over, res);
   if (over && !over->glow) return 0;
@@ -4216,6 +4278,7 @@ bool SetByName(const std::string& k, double v) {
   else if (k == "shadow_burning_strength") g_set.shadow_burning_strength = float(v) / 100.0f;
   else if (k == "creature_shadows") g_set.creature_shadows = v != 0;
   else if (k == "fx_edge") g_fx_edge = v != 0;  // A/B only: the lit floor under faint glow
+  else if (k == "fire_out") g_fire_out = v != 0;  // A/B only: 0 = burning creatures burn on when they are down
   else if (k == "crowd_coverage") g_crowd_cov = v != 0;  // A/B only: cut-outs read everyone's coverage
   else if (k == "hand_lights") g_set.hand_lights = v != 0;
   else if (k == "day_night") g_set.day_night = v != 0;
@@ -4497,11 +4560,11 @@ int __cdecl LuaCreatures(engine::LuaState* L) {
 // PSTF_LightShadows() -> contact shadows drawn last frame, BAM blobs hidden (1/0), shadow buffer used (1/0),
 // the last creature light's x, y (area px) and red channel (-1 without one), key shadows drawn last frame,
 // point lights that cast creature shadows and how many shadows they drew (point_shadows), burning creatures whose
-// body cast last frame (shadow_burning).
+// body cast last frame (shadow_burning), creatures of air drawn without a shadow last frame.
 int __cdecl LuaShadows(engine::LuaState* L) {
   Log("lua: PSTF_LightShadows -> contact %d key shadows %d bam_hidden %d buffer %d (key line %d), point lights "
-      "with creature shadows %d (%d shadows), burning bodies %d", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
-      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0, g_lshadow_lights, g_lshadow_casts, g_body_casts);
+      "with creature shadows %d (%d shadows), burning bodies %d, air %d", g_contact_drawn, g_key_drawn, g_bam_hidden ? 1 : 0,
+      g_shadow_drawn ? 1 : 0, g_scene.has_key ? 1 : 0, g_lshadow_lights, g_lshadow_casts, g_body_casts, g_airy);
   engine::LuaPushNumber(L, g_contact_drawn);
   engine::LuaPushNumber(L, g_bam_hidden ? 1 : 0);
   engine::LuaPushNumber(L, g_shadow_drawn ? 1 : 0);
@@ -4524,7 +4587,8 @@ int __cdecl LuaShadows(engine::LuaState* L) {
   engine::LuaPushNumber(L, g_lshadow_lights);
   engine::LuaPushNumber(L, g_lshadow_casts);
   engine::LuaPushNumber(L, g_body_casts);
-  return 10;
+  engine::LuaPushNumber(L, g_airy);
+  return 11;
 }
 
 // PSTF_LightAt(i) -> baked light i of the area: x, y (ground, area px), height, radius (-1 past the end),
@@ -4578,6 +4642,18 @@ int __cdecl LuaSpriteCheck(engine::LuaState* L) {
 // PSTF_LightFall(x, y) -> of the creature drawn nearest to (x, y): how far down it is (0..1, -1 = none within 40 px)
 // and how far its key shadow reaches from its body (px, from the middle of its frame's top edge), how many px its feet
 // are off the floor (shadow_jump), and how far its lowest point's shadow is from that point (px; 0 = standing on it).
+// PSTF_LightFire(id) -> how much of its light a burning creature gives now (0..1, -1 = none here), its last draw glowed 1|0.
+int __cdecl LuaFire(engine::LuaState* L) {
+  const int id = int(engine::LuaNumberArg(L, 1, 0));
+  float fire = -1;
+  int self = -1;
+  for (const Burning& b : g_burning)
+    if (b.id == id) fire = b.fire, self = b.self_lit;
+  engine::LuaPushNumber(L, fire);
+  engine::LuaPushNumber(L, self);
+  return 2;
+}
+
 int __cdecl LuaFall(engine::LuaState* L) {
   const float x = float(engine::LuaNumberArg(L, 1, 0)), y = float(engine::LuaNumberArg(L, 2, 0));
   const Caster* best = nullptr;
@@ -4734,11 +4810,19 @@ bool Install(const IniMap& ini) {
   {
     std::vector<uint8_t> buf;
     const std::string path = std::string(DataDir()) + "\\assets\\vfx\\vfxlight.tsv";
-    if (ReadFile(path, &buf)) g_hand = ParseHandLights(std::string(buf.begin(), buf.end()));
+    if (ReadFile(path, &buf)) {
+      const std::string text(buf.begin(), buf.end());
+      g_hand = ParseHandLights(text);
+      g_shadowless = ParseShadowless(text);
+    }
     size_t creature = 0;
     for (const HandLight& h : g_hand) creature += h.anim >= 0 ? 1 : 0;
     g_has_creature_lights = creature > 0;
-    Log("lighting: %zu hand lights, %zu of them creature lights (vfxlight.tsv)", g_hand.size(), creature);
+    Log("lighting: %zu hand lights, %zu of them creature lights, %zu shadowless patterns (vfxlight.tsv)", g_hand.size(),
+        creature, g_shadowless.size());
+    const std::string fpath = std::string(DataDir()) + "\\assets\\vfx\\fireframes.tsv";
+    if (ReadFile(fpath, &buf)) g_fire_frames = ParseFireFrames(std::string(buf.begin(), buf.end()));
+    Log("lighting: %zu animation cycles in which a burning creature's fire goes down (fireframes.tsv)", g_fire_frames.size());
     const std::string gpath = std::string(DataDir()) + "\\assets\\vfx\\vfxglow.tsv";
     if (ReadFile(gpath, &buf)) g_glow_over = ParseGlowOverrides(std::string(buf.begin(), buf.end()));
     Log("lighting: %zu glow overrides (vfxglow.tsv)", g_glow_over.size());
@@ -4786,6 +4870,7 @@ bool Install(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_LightCreatureTrace", &LuaCreatureTrace);
   dev::AddLuaFunction("PSTF_LightSpriteCheck", &LuaSpriteCheck);
   dev::AddLuaFunction("PSTF_LightFall", &LuaFall);
+  dev::AddLuaFunction("PSTF_LightFire", &LuaFire);
   dev::AddLuaFunction("PSTF_LightBloom", &LuaBloom);
   dev::AddLuaFunction("PSTF_LightAtmo", &LuaAtmo);
   dev::AddLuaFunction("PSTF_LightAir", &LuaAir);

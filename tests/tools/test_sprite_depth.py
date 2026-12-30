@@ -165,6 +165,51 @@ def test_shadow_between_the_legs_is_not_body():
   assert sd.body_mask(a)[20, 9]  # the depth files still fill it
 
 
+def test_red_body_leaves_the_flames_brown_rims_out():
+  pal = np.zeros((256, 3), np.uint8)
+  pal[2], pal[3], pal[4] = (255, 176, 0), (84, 0, 0), (79, 46, 0)  # fire, MFIE's body, a brown rim
+  a = np.zeros((40, 30), np.uint8)
+  a[2:38, 2:28] = 4
+  a[5:35, 5:25] = 2
+  a[10:30, 12:18] = 3
+  want = np.zeros(a.shape, bool)
+  want[10:30, 12:18] = True
+  assert (sd.flameless_body(a, pal, True) == want).all()
+  assert sd.flameless_body(a, pal).sum() > 2 * want.sum()  # as Ignus: the rim counted as body
+
+
+def test_fire_elemental_bodies():
+  # data/shadowbody has both of Encounters' fire elementals: 13 BAMs of MFIE, 24 of MELF.
+  names = [f[:-4] for f in os.listdir(sd.BODY_DIR) if sd.MOD_BURNING.search(f[:-4])]
+  assert sum(n.startswith("MFIEG") for n in names) == 13 and sum(n.startswith("MELF") for n in names) == 24
+  if not os.path.exists(os.path.join(sd.GAME, "override", "MFIEG1.BAM")):
+    pytest.skip("Planescape Torment: Encounters is not installed")
+  for n in ("MFIEG1", "MELFWK"):
+    bam, raw = sd.load_bam(n)
+    d = sd.decode_dep(open(os.path.join(sd.BODY_DIR, n + ".DEP"), "rb").read())
+    assert d.bam_crc == sd.zlib.crc32(raw) and d.lookup == bam.lookup
+    share = [(h > 0).sum() / (f.idx > 1).sum() for f, h in zip(bam.frames, d.heights) if f.w > 12]
+    assert (0.02 < np.median(share) < 0.35) if n == "MFIEG1" else min(share) >= 0.999
+    for f, h, m in zip(bam.frames, d.heights, sd.body_masks(n, bam)):
+      assert ((h > 0) == m).all()
+
+
+def test_fire_goes_out_as_they_fall():
+  rows = {}
+  for line in open(sd.FIRE_FILE, encoding="utf-8"):
+    if line[0] != "#":
+      name, c, vals = line.rstrip("\n").split("\t")
+      rows[name, int(c)] = [int(v) for v in vals.split()]
+  assert all(0 <= v <= 100 for r in rows.values() for v in r)
+  for c in range(5):
+    assert rows["CDFBIGYB", c][0] == 100 and rows["CDFBIGYB", c][-1] == 0  # Ignus falls
+    assert rows["CGUPIGYB", c][0] == 0 and rows["CGUPIGYB", c][-1] == 100  # and gets up
+    assert rows["MELFDE", c][0] >= 90 and rows["MELFDE", c][-1] < 20 and max(rows["MELFTW", c]) < 20
+  assert not [k for k in rows if k[0] in ("CSTDIGYB", "CWLKIGYB", "MFIEG1", "MFIEG11", "MELFSD", "MELFWK")]
+  if os.path.exists(os.path.join(sd.GAME, "chitin.key")):
+    assert [r for c, r in sd.fire_rows("CDFBIGYB", sd.load_bam("CDFBIGYB")[0])] == [rows["CDFBIGYB", c] for c in range(5)]
+
+
 def test_flameless_body():
   pal = np.zeros((256, 3), np.uint8)
   pal[2], pal[3], pal[4] = (255, 214, 8), (123, 90, 33), (115, 41, 8)  # fire, skin, a dark flame tip
@@ -186,7 +231,8 @@ def test_flameless_body():
 def test_ignus_bodies_are_up_to_date():
   # data/shadowbody is what the tool writes: every Ignus BAM, same frames, the body well inside the fire.
   names = [n for n in sd.read_list() if sd.BURNING.search(n)]
-  assert len(names) == 17 and sorted(os.listdir(sd.BODY_DIR)) == sorted(n + ".DEP" for n in names)
+  shipped = sorted(os.listdir(sd.BODY_DIR))
+  assert len(names) == 17 and [f for f in shipped if not sd.MOD_BURNING.search(f[:-4])] == sorted(n + ".DEP" for n in names)
   for n in names:
     bam, raw = sd.load_bam(n)
     blob = open(os.path.join(sd.BODY_DIR, n + ".DEP"), "rb").read()

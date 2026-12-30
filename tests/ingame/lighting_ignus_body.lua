@@ -35,7 +35,8 @@ function pstfTestTick()
   if n < 48 then return end
   if not down or n < down + 30 then
     seen = seen + 1
-    if bodies() ~= 1 then missed = missed + 1 end
+    local fire, glows = PSTF_LightFire(who)  -- out = he casts as anybody does, not as the body in his flames
+    if glows == 1 and bodies() ~= 1 then missed = missed + 1 end
   end
   if n == 48 then
     shot('on')
@@ -63,6 +64,7 @@ function pstfTestTick()
     shot('dead')
     PSTF_Note(string.format('lighting_ignus_body: %d frames, %d without his shadow; dead: reach %.1f px', seen, missed, reach))
     if missed > 2 then return fail('his shadow drops out') end
+    if PSTF_LightFire(who) > 0 then return fail('dead and still burning') end
     if reach > 7 then return fail('the corpse still throws a standing shadow') end
     PSTF_Note('lighting_ignus_body: ok')
     pstfTestTick = nil
