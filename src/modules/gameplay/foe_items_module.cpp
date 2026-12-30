@@ -42,6 +42,8 @@ constexpr uint32_t kLook = 8;            // world ticks (15 a second) between tw
 constexpr uint32_t kRetry = 45;          // an order the creature's own script threw away is given again after this
 constexpr uint32_t kUseGap = 90;         // real time: one item a round (6 s)
 constexpr uint32_t kUseWait = 90;        // an item still there after this was not used
+constexpr uint32_t kMissWait = 360;      // whom it could not reach (someone in the way) it leaves to others this long
+constexpr uint32_t kLanding = 30;        // from an item's going to the hit points it gives
 constexpr int kTries = 4;
 constexpr double kStockFeet = 80;        // from the nearest party member: about a screen
 constexpr const char* kMark = "PFSTOCK"; // a local variable of the creature (six letters of scope go in front of it)
@@ -59,6 +61,11 @@ struct Foe {
   uint32_t next = 0;     // world tick of the next step
   int using_ = -1, before = 0, fails = 0;  // the item ordered, how many it had
   uint32_t used_at = 0, next_use = 0;
+  int32_t on = -1;       // whom the item ordered last is for
+  int healing = 0;       // hit points on their way to `on` until heal_until: nobody else spends an item on the same wound
+  uint32_t heal_until = 0;
+  int32_t missed = -1;   // whom it could not reach with an item: left to others until missed_until
+  uint32_t missed_until = 0;
   bool attack_again = false;
   uint32_t until[static_cast<int>(Group::Count)] = {};  // its effect counts as running
 };
@@ -67,6 +74,8 @@ struct State {
   bool on = false, ticking = false;
   int chance = 100, recover = kDefaultRecover;
   std::map<int32_t, Foe> foes;
+  std::map<int32_t, std::map<int, uint32_t>> gifts;  // creature -> item it was given the effect of -> world tick we count on it till
+  std::map<int32_t, std::pair<uint32_t, uint32_t>> has;  // creature -> world tick looked at, GiftsOf
   uint32_t now = 0, looked = 0;
   uint64_t area = 0;
   std::mt19937 rng{std::random_device{}()};
@@ -231,9 +240,38 @@ void Tell(int32_t id, int item) {
   engine::LuaDoString(("local n = " + name + " Infinity_DisplayString((string.gsub(" + line + ", '\\1', function() return n end)))").c_str());
 }
 
+// The items whose effect it has already: what the engine says runs on it, and what we saw it being given.
+uint32_t HasOf(int32_t id) {
+  auto& [at, mask] = g.has[id];
+  if (at == g.now && at) return mask;
+  std::vector<std::string> running = tbc::RunningSpells(id);
+  for (const auto& e : engine::ParentEffects(id))
+    if (*e.parent) running.push_back(e.parent);
+  if (const auto it = g.gifts.find(id); it != g.gifts.end())
+    for (const auto& [item, until] : it->second)
+      if (until > g.now) running.push_back(kItems[item].res);
+  at = g.now;
+  return mask = GiftsOf(running);
+}
+// Strength, Armor and Protection from Evil leave effects without a name, which only the turn-based part can tell apart: those are
+// remembered as long as a buff of its own. The others are the engine's to say, once they have had time to land.
+uint32_t GiftTicks(int item) {
+  const std::string_view s = kItems[item].gives;
+  return s == "SPWI211" || s == "SPWI102" || s == "SPPR106" ? kActiveSeconds * 15 : kUseWait;
+}
+int HealingFor(int32_t id) {
+  int n = 0;
+  for (const auto& [who, f] : g.foes)
+    if (f.on == id && f.heal_until > g.now) n += f.healing;
+  return n;
+}
+int HpSoon(const engine::SpriteInfo& s) {
+  return s.hp <= 0 ? s.hp : std::min<int>(std::max<int>(s.hp, s.max_hp), s.hp + HealingFor(s.id));
+}
+
 foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe_near) {
   foe::Need n;
-  n.hp = s.hp, n.max_hp = std::max<int>(1, s.max_hp), n.foe_near = foe_near;
+  n.hp = HpSoon(s), n.max_hp = std::max<int>(1, s.max_hp), n.foe_near = foe_near;
   n.x = s.x, n.y = s.y;
   const Person me = PersonOf(s, false);
   n.calling = CallingOf(me.cls);
@@ -241,21 +279,26 @@ foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe
     if (f.until[i] > g.now) n.active |= 1u << i;
   const Pockets p = Look(id);
   std::copy(std::begin(p.held), std::end(p.held), n.held);
+  bool gifts = false;  // only then is it worth asking what runs on whom
+  for (int i = 0; i < kItemCount; ++i) gifts = gifts || (p.held[i] > 0 && *kItems[i].gives && kItems[i].use != Use::None);
+  if (gifts) n.has = HasOf(id);
+  const int32_t missed = f.missed_until > g.now ? f.missed : -1;
   const std::vector<int32_t> party = engine::PartyIds();
   const int32_t see_inv = engine::DerivedStat(id, 81), true_sight = engine::DerivedStat(id, 118);
   for (const int32_t pid : party) {
     engine::SpriteInfo m;
-    if (!engine::GetSprite(pid, &m) || !m.alive || m.area != s.area) continue;
+    if (missed == pid || !engine::GetSprite(pid, &m) || !m.alive || m.area != s.area) continue;
     foe::Target t;
     t.id = pid, t.hp = m.hp, t.max_hp = std::max<int>(1, m.max_hp), t.x = m.x, t.y = m.y;
     t.feet = tbc::FeetBetween(s.x, s.y, m.x, m.y);
     t.undead = engine::CreatureGeneral(pid) == 4;
     t.seen = tbc::NudgeTargetSeen(engine::SpriteState(pid), see_inv, true_sight, true) &&
              engine::SeesPoint(id, s.x, s.y, m.x, m.y);
+    if (gifts) t.has = HasOf(pid);
     n.foes.push_back(t);
   }
   for (const engine::SpriteInfo& a : engine::AllSprites()) {
-    if (a.id == id || !a.alive || !a.renderable || a.area != s.area) continue;
+    if (a.id == id || a.id == missed || !a.alive || !a.renderable || a.area != s.area) continue;
     if (std::find(party.begin(), party.end(), a.id) != party.end()) continue;
     const bool seen = tbc::NudgeTargetSeen(engine::SpriteState(a.id), see_inv, true_sight, true) &&
                       engine::SeesPoint(id, s.x, s.y, a.x, a.y);
@@ -265,12 +308,14 @@ foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe
       foe::Target t;
       t.id = a.id, t.hp = a.hp, t.max_hp = std::max<int>(1, a.max_hp), t.x = a.x, t.y = a.y, t.feet = ft;
       t.undead = true, t.seen = seen;
+      if (gifts) t.has = HasOf(a.id);
       n.undead.push_back(t);
     }
     if (a.ea >= kEaHostile) {
       const Person ap = PersonOf(a, false);
       foe::Target t;
-      t.id = a.id, t.hp = a.hp, t.max_hp = std::max<int>(1, a.max_hp), t.x = a.x, t.y = a.y, t.feet = ft;
+      t.id = a.id, t.hp = HpSoon(a), t.max_hp = std::max<int>(1, a.max_hp), t.x = a.x, t.y = a.y, t.feet = ft;
+      if (gifts) t.has = HasOf(a.id);
       t.undead = undead, t.seen = seen, t.calling = CallingOf(ap.cls);
       n.allies.push_back(t);
     }
@@ -278,25 +323,47 @@ foe::Need NeedOf(int32_t id, const engine::SpriteInfo& s, const Foe& f, bool foe
   return n;
 }
 
+// The order came to nothing: nobody counts on it any more.
+void Drop(Foe* f, int item) {
+  f->using_ = -1, f->heal_until = 0;
+  if (const auto it = g.gifts.find(f->on); it != g.gifts.end()) it->second.erase(item);
+}
+
 // Did the item it was told to use go?
+// Its own script may not break into the order (SetNoInterrupt), so an order given up on has to go, or it would stand there
+// with it for good. In a turn-based fight the end of its turn clears it.
+void CallOff(int32_t id, const engine::SpriteInfo& s) {
+  if (tbc::FightRunning() || !tbc::IsUseItemAction(s.action)) return;
+  engine::ClearAI(id);
+  engine::DropPath(id);
+}
 void WatchUse(int32_t id, Foe* f) {
   if (f->using_ < 0) return;
   const int i = f->using_;
   engine::SpriteInfo s;
   if (!engine::GetSprite(id, &s) || !s.alive) {  // it fell with the item in its hand
-    f->using_ = -1;
+    Drop(f, i);
     return;
   }
   if (Look(id).held[i] < f->before) {
     ++g.used;
     f->fails = 0, f->using_ = -1;
-    f->until[static_cast<int>(kItems[i].group)] = g.now + kActiveSeconds * 15;
+    f->heal_until = std::min(f->heal_until, g.now + kLanding);
+    if (f->on == id) f->until[static_cast<int>(kItems[i].group)] = g.now + kActiveSeconds * 15;
+    if (*kItems[i].gives) g.gifts[f->on][i] = g.now + GiftTicks(i);
     Log("enemy items: %s used its %s", Who(id).c_str(), kItems[i].res);
     Tell(id, i);
+  } else if (engine::SpriteInfo to; f->on != id && (!engine::GetSprite(f->on, &to) || !to.alive)) {
+    Log("enemy items: %s keeps its %s: the one it was for is dead", Who(id).c_str(), kItems[i].res);
+    Drop(f, i);
+    f->next_use = g.now;
+    CallOff(id, s);
   } else if (g.now > f->used_at + kUseWait) {
     ++g.failed, ++f->fails;
-    f->using_ = -1;
+    if (f->on != id) f->missed = f->on, f->missed_until = g.now + kMissWait;
+    Drop(f, i);
     Log("enemy items: %s did not get to use its %s", Who(id).c_str(), kItems[i].res);
+    CallOff(id, s);
   }
 }
 
@@ -345,7 +412,7 @@ void RealTimeUse(const engine::SpriteInfo& s, Foe* f, const std::vector<engine::
         Who(plan.target).c_str(), ok ? "" : ": refused");
   else
     Log("enemy items: %s (%d of %d hp) uses its %s%s", Who(s.id).c_str(), s.hp, s.max_hp, kItems[i].res, ok ? "" : ": refused");
-  Ordered(s.id, kItems[i].res);
+  Ordered(s.id, kItems[i].res, plan.target);
   f->attack_again = fighting;
 }
 
@@ -358,7 +425,7 @@ void Tick(uint64_t) {
   bool running = false;
   if (!g.on || !engine::WorldTime(&now, &running) || !running) return;
   if (now < g.now || engine::VisibleAreaKey() != g.area) {  // another area, or a game was loaded
-    g.foes.clear();
+    g.foes.clear(), g.gifts.clear(), g.has.clear();
     g.area = engine::VisibleAreaKey();
     g.looked = 0;
   }
@@ -473,13 +540,18 @@ Order TurnUse(int32_t id, bool foe_near) {
   return {kItems[plan.item].res, plan.target};
 }
 
-void Ordered(int32_t id, const std::string& res) {
+void Ordered(int32_t id, const std::string& res, int32_t target) {
   Foe* f = FoeOf(id);
   const int i = FindItem(res);
   if (i < 0) return;
   f->using_ = i, f->before = Look(id).held[i];
   f->used_at = g.now, f->next_use = g.now + kUseGap;
   f->attack_again = false;
+  f->on = target >= 0 ? target : id;
+  f->healing = kItems[i].use == Use::Heal ? kItems[i].amount : 0;
+  f->heal_until = f->healing ? g.now + kUseWait : 0;
+  if (*kItems[i].gives) g.gifts[f->on][i] = g.now + kUseWait;
+  g.has.clear();  // looked at before this order
 }
 
 void InstallFoeItems(const IniMap& ini) {

@@ -266,6 +266,60 @@ TEST_CASE("enemy items: a Strength charm goes to a fighter ally when a caster ca
   CHECK(Select(n).target == -1);  // Bone Charm is used on the user only
 }
 
+TEST_CASE("enemy items: nobody gets what already runs on them") {
+  // By the spell's name, whichever item (or caster) it came from.
+  CHECK(GiftsOf({"SPWI211"}) == ((1u << It("KNOTCHRM")) | (1u << It("C_2211"))));
+  CHECK(GiftsOf({"C_2211"}) == GiftsOf({"SPWI211"}));
+  CHECK(GiftsOf({"PFEJAR"}) == ((1u << It("EMBCHRM")) | (1u << It("PFEJAR"))));
+  CHECK(GiftsOf({"BONECHRM"}) == 1u << It("BONECHRM"));
+  CHECK(GiftsOf({"CLOTCHRM", "SPWI999"}) == 0 && GiftsOf({}) == 0);
+  // Itself: Strength from a candy, a charm left.
+  Need n = Hurt(60, 60);
+  n.held[It("KNOTCHRM")] = 1;
+  CHECK(Select(n).item == It("KNOTCHRM"));
+  n.has = GiftsOf({"C_2211"});
+  CHECK(Select(n).item == -1);
+  // A fighter who has it hands the charm on, to the nearest one without.
+  n.allies.push_back(T(0x400, 60, 60, false, 10));
+  n.allies.push_back(T(0x401, 60, 60, false, 20));
+  CHECK(Select(n).target == 0x400);
+  n.allies[0].has = GiftsOf({"SPWI211"});
+  CHECK(Select(n).item == It("KNOTCHRM") && Select(n).target == 0x401);
+  n.allies[1].has = GiftsOf({"SPWI211"});
+  CHECK(Select(n).item == -1);
+  // With a candy for itself the charm goes to the other one at once; alone it takes one and keeps one.
+  n.has = 0, n.allies[0].has = 0, n.held[It("C_2211")] = 1;
+  CHECK(Select(n).item == It("KNOTCHRM") && Select(n).target == 0x400);
+  n.allies.clear();
+  CHECK(Select(n).item == It("KNOTCHRM") && Select(n).target == -1);
+  // Another blessing on it, a second protection of the other sort.
+  n = Hurt(60, 60);
+  n.held[It("C_1101")] = 1;
+  n.has = GiftsOf({"SPPR101"});
+  CHECK(Select(n).item == -1);
+  n = Hurt(60, 60);
+  n.held[It("BONECHRM")] = 1;
+  n.has = GiftsOf({"ROCHCHRM"});
+  CHECK(Select(n).item == -1);
+  // Embalmed already; the other one isn't.
+  n = Hurt(60, 60);
+  n.held[It("EMBCHRM")] = 1;
+  n.foes.push_back(T(0x300, 60, 60));
+  n.undead.push_back(T(0x200, 2, 20, true));
+  n.undead[0].has = GiftsOf({"PFEJAR"});
+  CHECK(Select(n).item == -1);
+  n.undead.push_back(T(0x201, 20, 20, true));
+  CHECK(Select(n).target == 0x201);
+  // Blind already: the next one of the party.
+  n = Hurt(60, 60);
+  n.held[It("TBCHRM")] = 1;
+  n.foes.push_back(T(0x300, 60, 60, false, 5));
+  n.foes[0].has = GiftsOf({"SPWI115"});
+  CHECK(Select(n).item == -1);
+  n.foes.push_back(T(0x301, 60, 60, false, 25));
+  CHECK(Select(n).target == 0x301);
+}
+
 TEST_CASE("enemy items: a Dustman embalms the undead of the area, not the living") {
   Need n = Hurt(60, 60);
   n.held[It("EMBCHRM")] = 1;

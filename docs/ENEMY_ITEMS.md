@@ -110,13 +110,19 @@ are carried but the module does not use them in a fight.
 ## When
 
 - Below half its hit points, or an ally of its side within 80 feet is worse off: the best heal it has for the worst-off one. An ally can
-  be healed instead of the user.
-- A Dustman with an undead of its side within 80 feet and in sight, while a fight is on: its embalming charm or jar goes on the undead.
+  be healed instead of the user. Healing that is already on its way counts, so two of them don't spend an item on the same wound.
+- A Dustman with an undead of its side within 80 feet and in sight, while a fight is on: its embalming charm or jar goes on the undead,
+  once each.
 - Otherwise, if one of you is in sight: Adder's Tear, Thrice-Blind Charm or Murk goes on your party. Murk is aimed where it catches the
   most of the party; Blacksphere's area affects everyone except the caster's friends, so its own side is safe. This comes before its own
   buffs.
 - Otherwise, with one of you within 30 feet and in sight and the user at least half health: protection, mage armor, strength or luck, and
-  the usable candies. One of a kind at a time. A caster may hand the Strength to a fighter ally beside it.
+  the usable candies. One of a kind at a time, and never an effect that already runs on the creature, whoever gave it. A caster hands
+  the Knot Charm to a fighter ally who has no Strength yet. So does a fighter who already has Strength or also carries a Quivering Candy,
+  which only works on its user.
+- Adder's Tear and Thrice-Blind Charm skip a party member who already has that effect.
+- If the target dies first, the user drops the order and keeps the item. If it can't get there in 6 seconds (someone stands in the
+  way), it gives up and leaves that target to the others for 24 seconds.
 - Real time: at most one item in 6 seconds, between its own attacks, steps and waits, and only outside a turn-based fight. Never into a
   spell, or while its script still has a variable to set. If it was attacking and its script gives no new order, it attacks again.
 - Turn-based: the item is the turn's action. The real-time path stays out of the fight (`tbc::FightRunning()`), so it cannot use an item
@@ -146,4 +152,5 @@ you can have them, then `uses its TBCHRM on ...`. A targeted use logs the target
   the group order, the options table and the amounts the party AI counts with.
 - In game: `S190` (turn-based self heal), `S190b` (real-time rolls, flags, recovery, the mark), `S190c` (who gets the special rolls,
   ally healing, the lesser charm, a Whispering Flask and the jar of embalming fluid on undead), `S190d` (Adder's Tear, Thrice-Blind,
-  Quivering Candy and Murk) and `S190e` (turn-based healing of an ally).
+  Quivering Candy and Murk), `S190e` (turn-based healing of an ally), `S190f` (a whole brawl with nothing staged; real time with
+  `-Env @{PSTF_TBC_NOFIGHT='1'}`) and `S190g` (eight small scenes: who heals whom, who hands a buff on, and that nobody gets one twice).

@@ -44,7 +44,7 @@ def test_lock_odds():  # locks/lock_rules.h, difficulty 40
 def item_table():  # core/foe_items.h, kItems: name -> (group, chances by level band)
     src = (ROOT / "src" / "core" / "foe_items.h").read_text(encoding="utf-8")
     texts = dict(re.findall(r'PSTF_TEXT\(foe, (\w+), "([^"]*)"\)', (ROOT / "src" / "core" / "text_en.inc").read_text(encoding="utf-8")))
-    found = re.findall(r'\{"\w+", Group::(\w+), Use::\w+, \d+, (?:true|false), \d+, \{([\d, ]+)\}, T::foe_(\w+), T::foe_\w+\}', src)
+    found = re.findall(r'\{"\w+", Group::(\w+), Use::\w+, \d+, (?:true|false), \d+, \{([\d, ]+)\}, T::foe_(\w+), T::foe_\w+, "\w*"\}', src)
     assert len(found) == src.count(", Group::")
     return {texts[name]: (group, [int(c) for c in chances.split(",")]) for group, chances, name in found}
 

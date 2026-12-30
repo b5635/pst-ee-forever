@@ -113,6 +113,7 @@ struct Item {
   int radius;          // feet: an Area item's reach round its target
   int chance[kBands];  // percent, by level
   T name, effect;      // its name, and what it does (with {0} = amount)
+  const char* gives;   // the spell (or item) its effects carry: two with the same one give the same thing. "" = may be repeated
 };
 
 // One roll per group and at most one item of it: the chances of a group add up to 100 or less. The dearer the charm in the
@@ -120,35 +121,35 @@ struct Item {
 // PFEJAR is EMBALM made to name a creature (the game's Jar is self-only): the same jar, so an enemy can use it on an undead.
 inline constexpr Item kItems[] = {
     // Healing (everyone): the weaker things fade out as levels rise.
-    {"BANDAGE", Group::Healing, Use::Heal, 3, true, 0, {20, 10, 0, 0}, T::foe_bandage, T::foe_heals},
-    {"BLOODFLY", Group::Healing, Use::Heal, 3, true, 0, {10, 10, 15, 5}, T::foe_bloodfly, T::foe_heals_regen},
-    {"NEEDLE", Group::Healing, Use::Heal, 6, true, 0, {10, 15, 5, 0}, T::foe_needle, T::foe_heals},
-    {"CLOTCHRM", Group::Healing, Use::Heal, 9, true, 0, {25, 40, 20, 0}, T::foe_clot, T::foe_heals},
-    {"BLOOCHRM", Group::Healing, Use::Heal, 18, true, 0, {0, 15, 40, 35}, T::foe_blood, T::foe_heals},
-    {"HEARCHRM", Group::Healing, Use::Heal, 27, true, 0, {0, 0, 15, 45}, T::foe_heart, T::foe_heals},
+    {"BANDAGE", Group::Healing, Use::Heal, 3, true, 0, {20, 10, 0, 0}, T::foe_bandage, T::foe_heals, ""},
+    {"BLOODFLY", Group::Healing, Use::Heal, 3, true, 0, {10, 10, 15, 5}, T::foe_bloodfly, T::foe_heals_regen, ""},
+    {"NEEDLE", Group::Healing, Use::Heal, 6, true, 0, {10, 15, 5, 0}, T::foe_needle, T::foe_heals, ""},
+    {"CLOTCHRM", Group::Healing, Use::Heal, 9, true, 0, {25, 40, 20, 0}, T::foe_clot, T::foe_heals, ""},
+    {"BLOOCHRM", Group::Healing, Use::Heal, 18, true, 0, {0, 15, 40, 35}, T::foe_blood, T::foe_heals, ""},
+    {"HEARCHRM", Group::Healing, Use::Heal, 27, true, 0, {0, 0, 15, 45}, T::foe_heart, T::foe_heals, ""},
     // Protection (not mages or priests)
-    {"BONECHRM", Group::Protection, Use::Ward, 2, false, 0, {0, 10, 15, 10}, T::foe_bone, T::foe_armor},
-    {"ROCHCHRM", Group::Protection, Use::Ward, 4, false, 0, {0, 0, 5, 15}, T::foe_roach, T::foe_armor},
+    {"BONECHRM", Group::Protection, Use::Ward, 2, false, 0, {0, 10, 15, 10}, T::foe_bone, T::foe_armor, "BONECHRM"},
+    {"ROCHCHRM", Group::Protection, Use::Ward, 4, false, 0, {0, 0, 5, 15}, T::foe_roach, T::foe_armor, "ROCHCHRM"},
     // Protection (mages only)
-    {"C_2102", Group::MageArmor, Use::Ward, 0, false, 0, {0, 20, 15, 10}, T::foe_crunch, T::foe_casts_armor},
+    {"C_2102", Group::MageArmor, Use::Ward, 0, false, 0, {0, 20, 15, 10}, T::foe_crunch, T::foe_casts_armor, "SPWI102"},
     // Strength and luck (not mages or priests)
-    {"KNOTCHRM", Group::Might, Use::Might, 0, true, 0, {0, 10, 15, 10}, T::foe_knot, T::foe_casts_strength},
-    {"C_2214", Group::Might, Use::Might, 0, false, 0, {0, 0, 5, 10}, T::foe_lucky, T::foe_casts_luck},
+    {"KNOTCHRM", Group::Might, Use::Might, 0, true, 0, {0, 10, 15, 10}, T::foe_knot, T::foe_casts_strength, "SPWI211"},
+    {"C_2214", Group::Might, Use::Might, 0, false, 0, {0, 0, 5, 10}, T::foe_lucky, T::foe_casts_luck, "SPWI214"},
     // Tricks (everyone)
-    {"ADDRTEAR", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 20, 25}, T::foe_adders, T::foe_casts_adders},
-    {"TBCHRM", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 15, 15}, T::foe_thrice, T::foe_casts_blindness},
-    {"MURK", Group::Tricks, Use::Area, 0, false, 30, {0, 5, 10, 15}, T::foe_murk, T::foe_casts_blacksphere},
+    {"ADDRTEAR", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 20, 25}, T::foe_adders, T::foe_casts_adders, "SPWI201"},
+    {"TBCHRM", Group::Tricks, Use::Foe, 0, true, 0, {10, 15, 15, 15}, T::foe_thrice, T::foe_casts_blindness, "SPWI115"},
+    {"MURK", Group::Tricks, Use::Area, 0, false, 30, {0, 5, 10, 15}, T::foe_murk, T::foe_casts_blacksphere, "SPWI401"},
     // Candies (everyone)
-    {"C_1101", Group::Candies, Use::Bless, 0, false, 0, {10, 15, 15, 15}, T::foe_blessed, T::foe_casts_blessing},
-    {"C_1106", Group::Candies, Use::Ward, 0, false, 0, {10, 10, 10, 10}, T::foe_holy, T::foe_casts_protection},
-    {"C_1301", Group::Candies, Use::None, 0, false, 0, {5, 10, 10, 10}, T::foe_mechanus, T::foe_casts_lightning},
-    {"C_2114", Group::Candies, Use::None, 0, false, 0, {10, 10, 10, 10}, T::foe_frosty, T::foe_casts_friends},
-    {"C_2211", Group::Candies, Use::Might, 0, false, 0, {10, 15, 15, 15}, T::foe_quivering, T::foe_casts_strength},
+    {"C_1101", Group::Candies, Use::Bless, 0, false, 0, {10, 15, 15, 15}, T::foe_blessed, T::foe_casts_blessing, "SPPR101"},
+    {"C_1106", Group::Candies, Use::Ward, 0, false, 0, {10, 10, 10, 10}, T::foe_holy, T::foe_casts_protection, "SPPR106"},
+    {"C_1301", Group::Candies, Use::None, 0, false, 0, {5, 10, 10, 10}, T::foe_mechanus, T::foe_casts_lightning, "SPPR301"},
+    {"C_2114", Group::Candies, Use::None, 0, false, 0, {10, 10, 10, 10}, T::foe_frosty, T::foe_casts_friends, "SPWI114"},
+    {"C_2211", Group::Candies, Use::Might, 0, false, 0, {10, 15, 15, 15}, T::foe_quivering, T::foe_casts_strength, "SPWI211"},
     // Dustmen: what they do to the dead
-    {"EMBCHRM", Group::Dustmen, Use::Embalm, 5, true, 0, {30, 35, 35, 30}, T::foe_embchrm, T::foe_embalms},
-    {"PFEJAR", Group::Dustmen, Use::Embalm, 5, true, 0, {15, 20, 20, 25}, T::foe_embalm, T::foe_embalms},
+    {"EMBCHRM", Group::Dustmen, Use::Embalm, 5, true, 0, {30, 35, 35, 30}, T::foe_embchrm, T::foe_embalms, "SPWI103"},
+    {"PFEJAR", Group::Dustmen, Use::Embalm, 5, true, 0, {15, 20, 20, 25}, T::foe_embalm, T::foe_embalms, "SPWI103"},
     // Githzerai: their own healing powder
-    {"SPICE", Group::Githzerai, Use::Heal, 8, true, 0, {30, 40, 45, 50}, T::foe_spice, T::foe_heals_aid},
+    {"SPICE", Group::Githzerai, Use::Heal, 8, true, 0, {30, 40, 45, 50}, T::foe_spice, T::foe_heals_aid, ""},
 };
 inline constexpr int kItemCount = static_cast<int>(sizeof kItems / sizeof kItems[0]);
 
@@ -156,6 +157,16 @@ inline int FindItem(std::string_view res) {
   for (int i = 0; i < kItemCount; ++i)
     if (res == kItems[i].res) return i;
   return -1;
+}
+// Do two items give the same thing (the Knot Charm and the Quivering Candy: both the spell Strength)?
+inline bool SameGift(int a, int b) { return *kItems[a].gives && std::string_view(kItems[a].gives) == kItems[b].gives; }
+// The items whose effect a creature has already, as bits, by the names of the spells and items that run on it.
+inline uint32_t GiftsOf(const std::vector<std::string>& running) {
+  uint32_t m = 0;
+  for (int i = 0; i < kItemCount; ++i)
+    for (const std::string& r : running)
+      if (const int j = FindItem(r); *kItems[i].gives && (r == kItems[i].gives || (j >= 0 && SameGift(i, j)))) m |= 1u << i;
+  return m;
 }
 
 // The chance the player's setting makes of the table's. A group that would come to more than 100 % shares the 100 out
@@ -209,11 +220,13 @@ struct Target {
   double feet = 0;
   bool undead = false, seen = true;
   Calling calling = Calling::Fighter;
+  uint32_t has = 0;                  // bit = an item whose effect it has already (GiftsOf)
 };
 struct Need {
   int hp = 0, max_hp = 0;
   bool foe_near = false;             // an enemy it can see stands within kBuffFeet
-  uint32_t active = 0;               // bit = a Group whose effect still runs on it
+  uint32_t active = 0;               // bit = a Group of which it used something on itself a short while ago
+  uint32_t has = 0;                  // bit = an item whose effect it has already, whoever gave it (GiftsOf)
   int held[kItemCount] = {};         // how many it carries
   Calling calling = Calling::Fighter;
   int x = 0, y = 0;
@@ -279,7 +292,7 @@ inline Plan PickEmbalm(const Need& n) {
   if (item < 0) return out;
   int64_t best_hp = 0, best_max = 1;
   for (const Target& u : n.undead) {
-    if (!u.seen || u.feet > kHelpFeet || u.hp <= 0 || !u.undead) continue;
+    if (!u.seen || u.feet > kHelpFeet || u.hp <= 0 || !u.undead || ((u.has >> item) & 1)) continue;  // embalmed already
     if (out.item < 0 || static_cast<int64_t>(u.hp) * best_max < static_cast<int64_t>(best_hp) * u.max_hp) {
       out.item = item, out.target = u.id;
       best_hp = u.hp, best_max = std::max(1, u.max_hp);
@@ -288,12 +301,12 @@ inline Plan PickEmbalm(const Need& n) {
   return out;
 }
 
-// One enemy for a single-target item: the nearest one it can see.
-inline int32_t PickFoe(const Need& n) {
+// One enemy for a single-target item: the nearest one it can see that isn't under the same spell already.
+inline int32_t PickFoe(const Need& n, int item) {
   int32_t best = -1;
   double best_ft = 0;
   for (const Target& u : n.foes) {
-    if (!u.seen || u.hp <= 0) continue;
+    if (!u.seen || u.hp <= 0 || ((u.has >> item) & 1)) continue;
     if (best < 0 || u.feet < best_ft) best = u.id, best_ft = u.feet;
   }
   return best;
@@ -319,37 +332,51 @@ inline Plan PickOffense(const Need& n) {
   for (int i = 0; i < kItemCount; ++i) {
     if (n.held[i] <= 0) continue;
     if (kItems[i].use == Use::Foe) {
-      if (const int32_t t = PickFoe(n); t >= 0) return {i, t};
+      if (const int32_t t = PickFoe(n, i); t >= 0) return {i, t};
     } else if (kItems[i].use == Use::Area) {
       if (const int32_t t = PickArea(n, kItems[i].radius); t >= 0) return {i, t};
     }
   }
   return {};
 }
+// Has it a protection of that kind? A second one, stronger or weaker, waits.
+inline bool Guarded(uint32_t has, Group g) {
+  if (g != Group::Protection && g != Group::MageArmor) return false;
+  for (int i = 0; i < kItemCount; ++i)
+    if (kItems[i].group == g && ((has >> i) & 1)) return true;
+  return false;
+}
+// The nearest fighter on its side that hasn't got what this item gives. -1 = none.
+inline int32_t PickFighter(const Need& n, int item) {
+  int32_t best = -1;
+  double best_ft = 0;
+  for (const Target& a : n.allies) {
+    if (!a.seen || a.hp <= 0 || a.feet > kHelpFeet || a.calling != Calling::Fighter || ((a.has >> item) & 1)) continue;
+    if (best < 0 || a.feet < best_ft) best = a.id, best_ft = a.feet;
+  }
+  return best;
+}
 // A protection or blessing of its own, or a Strength handed to a fighter ally. Only with a foe close and while the user
-// is still in good shape: hurt with nothing to heal, it fights on.
+// is still in good shape: hurt with nothing to heal, it fights on. Nobody gets what already runs on them.
 inline Plan PickBuff(const Need& n) {
   Plan out;
   if (!n.foe_near || n.hp * 100 < n.max_hp * kHealBelow) return out;
-  int pick = -1;
-  for (int g = 0; g < static_cast<int>(Group::Count) && pick < 0; ++g) {
+  for (int g = 0; g < static_cast<int>(Group::Count) && out.item < 0; ++g) {
     const Group grp = static_cast<Group>(g);
     if (!Lasts(grp)) continue;
     for (int i = 0; i < kItemCount; ++i) {
       if (kItems[i].group != grp || n.held[i] <= 0 || !IsBuffUse(kItems[i].use)) continue;
-      if ((n.active >> g) & 1) continue;
-      pick = i;  // the stronger of the same kind is later in the table
-    }
-  }
-  if (pick < 0) return out;
-  out.item = pick;
-  out.target = -1;
-  if (kItems[pick].use == Use::Might && kItems[pick].ally && n.calling != Calling::Fighter) {
-    // A caster hands the Strength to a fighter beside it when there is one.
-    double best = 0;
-    for (const Target& a : n.allies) {
-      if (!a.seen || a.hp <= 0 || a.feet > kHelpFeet || a.calling != Calling::Fighter) continue;
-      if (out.target == -1 || a.feet < best) out.target = a.id, best = a.feet;
+      const bool self = !((n.active >> g) & 1) && !((n.has >> i) & 1) && !Guarded(n.has, grp);
+      // A fighter takes the Strength itself and hands on a second one (the charm, when it has a candy that only works on
+      // itself); a caster hands it over when a fighter is there.
+      int32_t ally = -1;
+      if (kItems[i].use == Use::Might && kItems[i].ally) {
+        bool other = false;
+        for (int j = 0; j < kItemCount; ++j) other = other || (j != i && n.held[j] > 0 && !kItems[j].ally && SameGift(i, j));
+        if (n.calling != Calling::Fighter || !self || other) ally = PickFighter(n, i);
+      }
+      if (ally < 0 && !self) continue;
+      out.item = i, out.target = ally;  // the stronger of the same kind is later in the table
     }
   }
   return out;

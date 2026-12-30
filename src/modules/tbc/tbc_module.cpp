@@ -3839,7 +3839,7 @@ bool FoeItemTick(int32_t cur, const engine::SpriteInfo& s) {
   const bool ok = aimed ? engine::OrderAt(cur, use, order.target) : engine::EvalAs(cur, use);
   engine::SetNoInterrupt(cur);
   g.nudged = cur;
-  foe::Ordered(cur, order.res);
+  foe::Ordered(cur, order.res, order.target);
   Log("tbc: %s (%s hp) uses its %s%s as its action (%s)", Who(cur).c_str(), HpText(cur).c_str(), order.res.c_str(),
       aimed ? (std::string(" on ") + Who(order.target)).c_str() : "", ok ? "ok" : "failed");
   CLog("AI", Name(cur) + " (" + HpText(cur) + " hp) uses its " + order.res +
@@ -7795,6 +7795,18 @@ void RegisterLiveTbc() {
 }  // namespace
 
 bool FightRunning() { return g.running; }
+
+std::vector<std::string> RunningSpells(int32_t id) {
+  std::vector<std::string> out;
+  if (!g.res) return out;
+  TrackOrphans(id);
+  for (const StatusEffect& e : StatusSources(id))
+    if (!e.parent.empty()) out.push_back(e.parent);
+  if (const auto it = g.orphans.given.find(id); it != g.orphans.given.end())
+    for (const auto& [key, p] : it->second)
+      if (!p.res.empty()) out.push_back(p.res);
+  return out;
+}
 
 bool RemoteParalyzed(int32_t id) {
   const int64_t st = engine::SpriteState(id);

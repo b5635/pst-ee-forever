@@ -20,7 +20,7 @@ struct Order {
   int32_t target = -1;
 };
 Order TurnUse(int32_t id, bool foe_near);
-// The order has been given: from here on the module watches for the item to go, and says so.
-void Ordered(int32_t id, const std::string& res);
+// The order has been given (target as in Order): from here on the module watches for the item to go, and says so.
+void Ordered(int32_t id, const std::string& res, int32_t target);
 
 }  // namespace pstf::foe

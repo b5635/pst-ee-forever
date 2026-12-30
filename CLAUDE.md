@@ -1353,7 +1353,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   stage, mark, may carry, held `RES:slot:uses:flags`; `PSTF_GroundItems()` -> ITMs in the ground piles. Log `enemy items:` (a targeted use
   names the target). Unit `test_foe_items.cpp`; in game `tests\ingame\scenarios\S190*`: S190 turn-based self heal, S190b rolls/flags/recovery/
   mark, S190c special rolls, ally heal, embalming and the jar, S190d Adder's Tear/Thrice-Blind/Quivering Candy/Murk, S190e turn-based ally
-  heal. All five pass in the game (`tools\scenario.ps1 -Id S190...`), unit 801 cases.
+  heal, S190f a whole brawl with nothing staged (real time: `-Env @{PSTF_TBC_NOFIGHT='1'}`), S190g who heals or buffs whom, nobody twice.
+  Nobody gets an effect it already has: `Item::gives` names the spell, `HasOf` = effects running plus gifts on their way (`State.gifts`), `HealingFor` =
+  heals on their way. An order we give up on must be called off (`CallOff`): `SetNoInterrupt` keeps the creature's own script out of it for good.
 - Helpless targets: `CGameSprite::Hit` returns a hit at once, with no FeedBack 4 (no roll): `RollEvent::sure`; the die lies still with "Guaranteed
   hit / due to helplessness" (`AttackDie::Sure`), the cursor says 100%. `[tbc] lie_down`: the unconscious use the knock-down pose (`UnconsciousPose`,
   set `g.asleep`). Test: `tests\ingame\helpless.lua` (save 126, env `PSTF_TEST_TICK=1; PSTF_TBC_AUTOPARTY=1`, `-Until 'helpless: ok|TEST FAIL' -Timeout 400`).
