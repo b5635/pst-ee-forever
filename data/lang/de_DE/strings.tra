@@ -358,6 +358,7 @@ Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren
 // ---- cond
 @cond.paralyzed = ~Gelähmt~
 @cond.slowed = ~Verlangsamt~
+@cond.taunted = ~Provoziert~
 
 // ---- cls
 @cls.mage = ~Magier~

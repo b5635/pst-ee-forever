@@ -35,3 +35,8 @@ def test_the_suite_waits_for_multi_fire_missiles_to_be_aimed():
 
 def test_multi_fire_sets_the_spell_before_the_known_spell_check():
   assert "if (cp && IsMultiSpell(spell)) W<int32_t>(cp + sym::kOffSpriteMultiSpell, spell)" in COMBAT
+
+
+def test_one_turn_at_a_time():
+  # F-43: with shared turns on every other cast was ordered in a turn whose action was gone.
+  assert "PSTF_SharedTurns(0) PSTF_Swarm(0) PSTF_AttackEndsTurn(0)" in SUITE

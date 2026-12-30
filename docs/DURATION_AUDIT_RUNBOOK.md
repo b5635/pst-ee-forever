@@ -65,7 +65,7 @@ One file per run: `build\duration\<RES>.<owner>.<mode>.txt`. Modes: `tb` turn-ba
 |---|---|
 | `STEP cast-turn on=<0 or 1> icon=<rN or none> state=<hex> hp=<n> stats=[<v,v,..>]` | the owner at the end of the cast turn |
 | `STEP other-turn <name> on=.. icon=.. hp=..` | the owner during another creature's turn (once per such turn) |
-| `STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<HP lost at this turn start> acted=<0 or 1> lost=<0 or 1> stats=[..]` | the owner at the start of its own turn K (after the round clock stepped), and whether it then acted or lost the turn |
+| `STEP own-turn <K> on=.. icon=.. state=.. hp=.. hits=<HP lost at this turn start> acted=<0 or 1> lost=<0 or 1> stats=[..] att=[kind:ticks;..]` | the owner at the start of its own turn K (after the round clock stepped), and whether it then acted or lost the turn |
 | `END own-turn <K>` | the first own turn start where the effect is gone (`END other-turn <name>` if it went then; an effect that was over within the cast turn has no END, only `on=0` at `STEP cast-turn`) |
 | `FX START <res> <kind> on <who> at <step>` | a visual or sound of the spell starts (`<step>` = `cast-turn`, `other-turn <name>` or `own-turn <K>`) |
 | `FX STOP <res> <kind> on <who> at <step>` | it is gone |
@@ -222,7 +222,7 @@ another party member; owner `foe` = the Hive thug the script makes hostile (it a
 | 50 | SPWI601 | 4 | `tools\duration_follow.ps1 -Res SPWI601 -Caster Nameless -Cast 'SpellNoDec(Myself,2601)' -Owner self -Turns 4 -Level 20 -Stats 2,7,42,51,52,73 -During` | long |
 | 51 | SPWI704 | 32 | `tools\duration_follow.ps1 -Res SPWI704 -Caster Nameless -Cast 'SpellNoDec(Myself,2704)' -Owner self -Turns 32 -Level 20 -FoeAttacks Player1` |  |
 | 52 | SPWI902 | 12 | `tools\duration_follow.ps1 -Res SPWI902 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2902)' -Owner foe -Turns 12 -Level 20` |  |
-| 53 | SPWI602 | 6 | `tools\duration_follow.ps1 -Res SPWI602 -Caster Nameless -Cast 'SpellNoDec(Myself,2602)' -Owner self -Turns 6 -Level 20 -During` | its time: Part A gives N |
+| 53 | SPWI602 | 22 | `tools\duration_follow.ps1 -Res SPWI602 -Caster Nameless -Cast 'SpellNoDec(Myself,2602)' -Owner self -Turns 22 -Level 20 -During` | 75 ticks a level: the cast turn and 19 more |
 | 54 | SPWI212 | 5 | `tools\duration_follow.ps1 -Res SPWI212 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2212)' -Owner foe -Turns 5 -Level 20 -Stats 51,52` |  |
 | 55 | SPWI408 | 8 | `tools\duration_follow.ps1 -Res SPWI408 -Caster Nameless -Cast 'SpellNoDec(Myself,2408)' -Owner self -Turns 8 -Level 20 -Stats 2` | rolled 3-6 |
 | 56 | SPWI701 | 8 | `tools\duration_follow.ps1 -Res SPWI701 -Caster Nameless -Cast 'SpellNoDec(NearestEnemyOf(Myself),2701)' -Owner foe -Turns 8 -Level 20` |  |

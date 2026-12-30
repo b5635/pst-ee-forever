@@ -35,6 +35,8 @@ struct AttachedView {
   int32_t left = 0;
 };
 std::vector<AttachedView> AttachedObjects(int32_t id);
+// All of them for a test, "kind:ticks left;.." (0 = no end of its own).
+std::string AttachedText(int32_t id);
 // Delayed effects that `resolves_now(ticks to onset)` says are part of the spell resolving keep running
 // on world time (never shifted) until they fire; ResolvingOnsets counts those still pending.
 // resolves_now(ticks to onset, opcode): 0 = round-clocked, 1 = the spell resolving (world time, the
@@ -49,7 +51,9 @@ int ResolvingOnsets(int32_t id);
 void ForgetOnsets();  // fight over
 // The effects already on the combatants when a fight begins are not new landings: mark them seen so the
 // world-time fallback does not give an old buff a fresh first turn (D1).
-void SeedEffectGrace(const std::vector<int32_t>& ids);
+// `joining`: it comes into a running fight; an effect that landed on it within the last round drew it in and counts as landed
+// outside its turn (D1).
+void SeedEffectGrace(const std::vector<int32_t>& ids, bool joining = false);
 // One round of the creature's own time passes now (at its turn start): timed effects come `ticks`
 // closer to their end, natural regeneration accrues `ticks`, persistent effects run `ticks` at once
 // (the engine's own catch-up, as CompressTime does), and the effect list is re-evaluated at once.
@@ -133,23 +137,19 @@ void SetResistListener(ResistFn fn);
 using ProjGateFn = bool (*)(int32_t caster, int32_t projectile, bool lingers);
 void SetProjectileGate(ProjGateFn run);
 bool ProjectileLingers(int32_t projectile);
-// A landed Swarm Curse: the int16 at each of symbols.h kSwarmLeftAt (its duration counter is one of them). False for
-// anything else, or one still flying.
-bool SwarmCounters(int32_t projectile, int16_t* out);
-// Swarm Curse (plan D2/D3): its animation runs on world time, its hit counter is held for the victim's turn starts.
-// SwarmHold is called before each world-time AIUpdate (that update then only animates); SwarmPulse at the victim's
-// turn start runs one pulse immediately and moves the counter on by one 75-tick hit.
-void SwarmHold(int32_t projectile);
-bool SwarmPulse(int32_t projectile);
+// A landed Swarm Curse (duration audit D2/D3). SwarmTicks: its duration counter, -1 for anything else or one still flying.
+// SwarmVictims: whom it bites, taken by the engine as it landed. SwarmSetTicks: written before each world-time update, so that
+// update only animates (a multiple of 75 steps to no bite; 0 = the insects fly off). SwarmBite: one bite, now, on one victim.
+int SwarmTicks(int32_t projectile);
+std::vector<int32_t> SwarmVictims(int32_t projectile);
+void SwarmSetTicks(int32_t projectile, int ticks);
+bool SwarmBite(int32_t projectile, int32_t victim);
+// Globe of Invulnerability. GlobeTicks: world ticks until it goes, -1 for anything else. GlobeHold: written before each
+// update, so its time stands still; `protect` = that update renews the protection of everyone inside. GlobeProtect: renew now.
+int32_t GlobeTicks(int32_t projectile);
+void GlobeHold(int32_t projectile, int32_t left, bool protect);
+bool GlobeProtect(int32_t projectile, int32_t left);
 void WatchProjectiles();  // call per frame: hooks the vtables of new projectiles
-// F-19/D2: hook the six CProjectileArea-derived class vtables at install, so a cloud's first (cast-turn)
-// AIUpdate is gated too. CloudHold keeps its pulse timer high while the AIUpdate runs for the animation;
-// CloudPulseOn runs one update at the its victim's turn start (the cloud's target id). IsAreaCloud
-// recognizes them for the turn waits.
-void WatchAreaProjectiles();
-bool IsAreaCloud(int32_t projectile);
-bool CloudHold(int32_t projectile);
-bool CloudPulseOn(int32_t projectile);
 // far_spells.cpp: every hooked projectile's tick goes through `tick`, which calls orig itself. WatchProjectile hooks the class
 // of one object (WatchProjectiles does it for all, in turn-based fights only).
 using ProjTickFn = void (*)(int32_t id, void (*orig)(void*), void* object);
@@ -341,6 +341,11 @@ int ExpireOrphans(int32_t id);
 // SpellPointPST when the spell goes off); `log` = also log every FeedBack (debug, env PSTF_FEEDBACK_LOG=1).
 bool InstallFeedbackHook(bool log);
 bool InstallFeedbackLog();   // InstallFeedbackHook(true)
+struct SpellCast {
+  int32_t id;
+  std::string res;
+};
+std::vector<SpellCast> TakeSpellCasts();  // the casts that went off since the last call
 int SpellCasts(int32_t id);  // spells the engine cast for it since the hook went on; -1 without the hook
 std::vector<RollEvent> TakeRollEvents();
 

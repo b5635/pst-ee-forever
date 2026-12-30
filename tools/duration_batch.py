@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--include-blocked", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--timeout", type=int, default=2400, help="seconds per row")
+    ap.add_argument("--rt-seconds", type=int, default=520, help="rt and vanilla: give up on an effect after N game seconds")
+    ap.add_argument("--fps", type=int, default=0, help="rt and vanilla: the game's Maximum Frame Rate for the run. The world "
+                    "steps at half of it and every time in the row files is in world ticks, so 160 is the same row in a quarter of the time")
     args = ap.parse_args()
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -97,9 +100,13 @@ def main():
         ran += 1
         tmp = ROOT / "build" / "tmp"
         tmp.mkdir(parents=True, exist_ok=True)
+        extra = "" if args.mode == "tb" or "-RtSeconds" in cmd else f" -RtSeconds {args.rt_seconds}"
         child = tmp / f"duration_batch_{row}_{args.mode}.ps1"
+        run = f"{cmd} -Mode {args.mode}{extra}"
+        if args.fps and args.mode != "tb":  # per row: around the whole batch it would hold the game lock its rows wait for
+            run = f"tools\\with_option.ps1 -Set 'Program Options/Maximum Frame Rate={args.fps}' -Run {{ {run} }}"
         child.write_text(
-            f"Set-Location '{ROOT}'\n{cmd} -Mode {args.mode}\nexit $LASTEXITCODE\n",
+            f"Set-Location '{ROOT}'\n{run}\nexit $LASTEXITCODE\n",
             encoding="utf-8",
         )
         log = OUT / f"run_{row}_{args.mode}.log"

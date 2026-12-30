@@ -135,6 +135,7 @@ inline FloaterParse ParseFloater(const std::string& text, bool in_damage) {
 
 // The engine's feedback lines over a creature lose its name (" Casts Magic Missile : Morte"): trimmed; a cast
 // keeps only the spell's name, as BG3 names the action.
+// An innate spell's line has no "Casts" ("Litany of Curses : Hive Thug"): the name before a " : " that no number follows.
 // *cast (optional) = it was a cast's line.
 inline std::string CleanFloaterText(const std::string& text, bool* cast = nullptr) {
   size_t a = 0, b = text.size();
@@ -146,6 +147,10 @@ inline std::string CleanFloaterText(const std::string& text, bool* cast = nullpt
     const size_t c = t.find(" : ");
     t = t.substr(casts.size(), c == std::string::npos ? std::string::npos : c - casts.size());
     if (cast) *cast = true;
+  } else if (const size_t c = t.find(" : "); c != std::string::npos && c > 0 && c + 3 < t.size() && t[0] != '"' &&
+                                             !std::strchr("+-0123456789", t[c + 3])) {
+    t.resize(c);
+    if (cast) *cast = true;
   }
   return t;
 }
@@ -153,11 +158,13 @@ inline std::string CleanFloaterText(const std::string& text, bool* cast = nullpt
 // A cast on oneself: the cast's line over the caster said the spell's name, so the buff that starts from it does not say
 // it again. The effect may land a while after the cast (Shield 1.5 s); past this long the name is news again.
 constexpr uint32_t kCtCastSaidMs = 6000;
+// The other way round too: Black-Barbed Shield is on a moment before the cast's line comes, so that line stays away.
+constexpr uint32_t kCtStatusSaidMs = 1500;
 struct CastSaid {
   std::string name;
   uint32_t t0 = 0;
-  bool Covers(const std::string& status, uint32_t now) const {
-    return !name.empty() && name == status && now - t0 < kCtCastSaidMs;
+  bool Covers(const std::string& status, uint32_t now, uint32_t within = kCtCastSaidMs) const {
+    return !name.empty() && name == status && now - t0 < within;
   }
 };
 

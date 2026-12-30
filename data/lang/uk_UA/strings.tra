@@ -358,6 +358,7 @@
 // ---- cond
 @cond.paralyzed = ~Паралізований~
 @cond.slowed = ~Сповільнений~
+@cond.taunted = ~Спровокований~
 
 // ---- cls
 @cls.mage = ~Маг~

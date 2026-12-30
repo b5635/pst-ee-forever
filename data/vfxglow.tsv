@@ -17,6 +17,8 @@ T_CEIL	0	0
 K001SKMB	0	0
 # Abyssal Fury gore chunks (CPsSpellAbyssalFury::AIUpdate).
 S077SPT2	0	0
+# Swarm Curse: brown insects, no light (all six pictures: the cloud, its way there and the ones on a victim).
+S030SW??	0	0
 # AR0502 machinery: brass gears and a body (area script).
 GEARS1	0	0
 GEARS2	0	0

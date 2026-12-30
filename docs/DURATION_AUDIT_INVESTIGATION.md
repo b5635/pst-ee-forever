@@ -376,7 +376,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   missing Swarm log markers) are not a clean test. Both rows were rerun under the lock: Curse `END own-turn 7`;
   Swarm hits at own turns 1-3 (`10/10/8`), `END own-turn 4`. Those are the current evidence.
 
-### F-19 HIGH — Acid Storm's acid landed in the caster's turn, not at the victim's turn start — FIXED (wrong Windows offsets in the first gate; F-19 2026-12-29)
+### F-19 HIGH — Acid Storm's acid landed in the caster's turn, not at the victim's turn start — the pulse gate described here was REMOVED, see F-33
 
 - **Expected:** plan R6/D2 lists the `CProjectileArea` clouds with Swarm Curse; Acid Storm (SPWI701, projectile 247)
   is to hit each victim at its own turn start, and `spell_expect.h` was vetted as "DOT step at each victim turn
@@ -530,7 +530,7 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   pulse is still on the target; the plan's "foes -1 for 1050 ticks" had ignored that last 6 s. The debug shows the
   newest op 379 90 ticks at every own turn through 14 and 15 ticks at own-turn 15, none at 16.
 
-### F-25 HIGH — Halo's landed timer lost a round (55 instead of 56) — RESOLVED by D1 full-duration restore
+### F-25 HIGH — Halo's landed timer lost a round (55 instead of 56) — fixed by D1's skipped first step; the duration restore was REMOVED, see F-34
 
 - **Seen:** the stopped full batch row 5 (`SPPR105.foe.tb.txt`) had cast-turn `on=1 icon=r55 stats=[10]`; the plan
   and the vetted suite (`spell_results.h`, icon r56) expect r56. The spell's op 373 is `perm` in the SPL
@@ -582,6 +582,135 @@ Verified present and consistent (evidence: file reads, RE dump, direct runs):
   (`d <= 60 / 16` ft); it only jumps when farther (in which case the move is toward the target, not out of melee).
   Row 3 A/B: before no effect; after `cast-turn on=1 icon=r6 stats=[-1,-1]`, `END own-turn 7`. Static guards in
   `tests/tools/test_duration_follow.py`. The final full batch is rerun with this fix.
+
+### F-32 HIGH — a Swarm Curse cast at a spot on the ground never bit anyone and never ended — FIXED (review 2026-12-29)
+
+- **Seen:** `tests\ingame\area_point_cast.lua` picks the spell on the hotbar and clicks the ground, as a player does
+  (SPL target type 4). With the D2 code: 0 hits on four foes in 7 turns each, and the swarm still there at the end.
+- **Cause:** the pulse looked for `projectile target == creature whose turn begins`. A cast at a spot has no target. The
+  audit's row 54 is a scripted `SpellNoDec(creature)`, which gives the projectile one, so it passed. For the same reason
+  every victim was bitten at the target's turn, not its own, and nobody any more once the target had died.
+- **Fix:** `SwarmHits` (`round_rules.h`) counts the bites per victim. The victims come from the list the engine makes as
+  the swarm lands (`engine::SwarmVictims`), and `engine::SwarmBite` runs one engine pulse with that list cut down to one
+  victim. Victims outside the fight are bitten once a round. A fight that ends early leaves the rest to real time. A
+  guest's swarm also bites creatures another PC plays (code only, not run in two windows).
+- **A/B, same test:** before 0/0/0/0 hits, object left; after 3/3/3/3, each at tick 0 of the victim's own turn, object gone.
+- The duration counter is +0x3E6 on Windows and +0x3DA on Linux (both pseudocodes), so `SwarmEnd` and its two candidate
+  places are gone.
+
+### F-33 HIGH — the Acid Storm gate broke the spell for players — gate REMOVED, D2 met by the onset rule (review 2026-12-29)
+
+- **Seen:** same test with Acid Storm at a spot: three foes were never hit in 7 turns, the cloud never went away, and a foe
+  that walked took damage on every tick (185 hits, up to 12 each).
+- **Cause:** the cloud is one area effect that then removes itself. Holding its pulse timer at 0x7FFF keeps it alive, and
+  while the timer runs the engine calls `AreaEffect(1)` every update.
+- **Where the cast-turn hits come from:** the cloud gives each victim six op 12 hits at 19, 94, 169 .. 394 ticks. The onset
+  rule took the first two for the spell landing. `SyncSpellOnsets` now treats three or more hits of one opcode and source
+  75 ticks apart, starting off the 75-tick steps, as damage over time from the first hit on.
+- **A/B, same test:** gate removed only: 2 hits in the caster's turn. With the series rule: one hit per victim at each of
+  its turn starts, none in the caster's turn, object gone.
+
+### F-34 MEDIUM — the D1 duration restore read `m_durationTemp` in the wrong unit — REMOVED (review 2026-12-29)
+
+- `m_durationTemp` (+0x11C) holds the effect's raw duration: seconds for timing 0, ticks for timing 10, a world-time stamp
+  when it is copied from an effect that already runs. The restore wrote it into the timer as ticks. The only restore in all
+  kept logs is `full duration 30 restored from 1 ticks` (30 s read as 30 ticks). A stamp would have given a buff of hours.
+- Skipping the first step is what gives Halo its 56 turns. The field is now only part of the effect's identity check.
+
+### F-35 MEDIUM — smaller faults in the D1 code — FIXED (review 2026-12-29)
+
+- Creatures that joined a running fight were not seeded, so the buffs they brought counted as new and lasted a turn longer.
+- `g_grace` is keyed by the effect's address, and the engine reuses addresses: a new effect clears what an old one owed.
+- A persistent effect's first pulse asked for `g.current`; in a shared turn the others who act missed theirs (`IsActing`).
+
+### F-36 HIGH: Globe of Invulnerability ran out on world time (2026-12-29)
+
+- Seen: row 53. The Globe keeps its own end (+0x3FC) and re-applies a short protection every few ticks (+0x420). Both ran on world
+  time, so everybody's turns used it up and it ended after a few rounds.
+- Fix: `GlobeRounds`, `GlobesTurn`: it is renewed at each start of its caster's turn and lasts 100 s = 20 rounds. Row 53 now ends at own turn 21.
+
+### F-37 MEDIUM: attached objects did not get the extra first turn of D1 (2026-12-29)
+
+- Seen: row 52. Conflagration's flames ended at own turn 10, their effects at 11. Shields and pictures were the same.
+- Fix: `AttachedGrace`. Row 52 ends at own turn 11, and the flames burn at each turn start until then.
+
+### F-38 MEDIUM: Shroud of Shadows' picture was gone two rounds before its armour class (2026-12-29)
+
+- Seen: row 55. Its picture runs on a countdown (+0x40C) that no clock moved.
+- Fix: `CountAfterShift`. The picture goes 151, 76, 1 and ends with the armour class.
+
+### F-39 LOW: an icon showed one round too many (2026-12-29)
+
+- Seen: row 37, Power Word Blind. A leftover tick was rounded up to a whole round.
+- Fix: `RoundsShown` ignores up to 3 ticks.
+
+### F-40 MEDIUM: 20 s of poison took 25 hit points (2026-12-29)
+
+- Seen: `tests/ingame/item_effects.lua`. The poison (1 HP a second, 20 s) pulsed at five of the foe's turn starts: D1's extra turn
+  and the one it ended on both counted. In real time it pulses 20 times.
+- Fix: `PeriodicEndsUnpulsed`: at the turn start where it runs out its counter goes before it pulses again.
+- A second cause gave 21 HP now and then: the 0-tick call each round, there for Prayer's aura, also moved the poison's own count of 15
+  calls. `PersistZeroTicks` keeps that count where it was.
+
+### F-41 MEDIUM: a bystander drawn in by the spell lost a round of it (2026-12-29)
+
+- Seen: Swarm Curse cast at a spot. The Hive thug 140014 was hit, turned hostile and joined the fight 0.8 s later. Its icon went from
+  r3 to r2 at its first turn start, everybody else's stayed at r3. The landing check asked whether the target was in the fight, and it was not yet.
+- Fix: `LandedWithTheJoin`: what landed on a creature within the round before it joins counts as landed outside its turn.
+
+- Seen again: Howl of Pandemonium cast at a spot. Its victims joined 67 to 100 ticks after it hit them, when the caster's spell was over, and
+  lost a round. Confusion's effect lands delayed (op 128, 24 ticks), so the landing check had no note of it.
+- Fix: two rounds instead of one, delayed effects are noted for the tick they land on, and `TimeGivenBack` returns the world time spent
+  before the join when that cost a whole round (not for poison, whose pulses were dealt). Both spells pass at a spot now: `82 given back` in the log.
+
+### F-42 LOW: Friends' icon went from r1 back to r2 (2026-12-29)
+
+- Seen: row 13, own turn 23. The CHR bonus was over and the sparkle, rolled apart, had 90 ticks to go, so the icon took the sparkle's time.
+- Fix: `CollectStatus` remembers that the spell had an effect of its own of two rounds or more; once that is over the icon goes.
+  Three more runs of row 13: with 30 ticks of sparkle left and no bonus there is no icon.
+
+### F-43 TEST HARNESS: the all-spells suite cast in turns whose action was gone (2026-12-29)
+
+- Seen: a full run said `ok` with 86 of 93 spells, every spell "retried" and about 30 of them without effect. With shared turns on, the
+  orders came back to a caster that had cast already.
+- Fix: the suite switches shared turns, swarms and "attack ends the turn" off. Nine of the bad ones cast at the first try afterwards.
+
+### F-44: Shroud of Shadows showed as Guardian Mantle after a load (2026-12-29, a player's report)
+
+- Cause: `OrphanMap` (status.h) keeps the last spell seen on each creature for 150 ticks. After a load the clock is lower, so the old
+  record was dated in the future and passed. Shroud's effects have no parent and took it. Only the name and icon were wrong.
+- The same without a load: Mantle's queued sounds keep its record fresh for 50 s. And out of a fight Shroud had no icon at all.
+- Fix: a clock that goes back clears the records; the engine's "casts" line now notes each spell as it goes off, in and out of fights, and a
+  later cast goes before an older record. A short effect that is put on again keeps its spell.
+- A/B: `tests\ingame\load_status.lua` failed three of its four checks on the old build, passes all on the new one (two runs).
+
+### F-45 LOW: Morte's taunt was called "Stunned" (2026-12-29, a player's request)
+
+Litany of Curses stuns through op 45 beside its taunt (op 358). `conditions.h` now names op 358 "Taunted", and a stun
+from a spell that also taunts is not named again. Translated in all ten languages.
+
+### F-46 MEDIUM: an aura put its name and icon on other spells' effects (2026-12-29)
+
+Prayer and Antimagic Shell renew a short nameless effect every few seconds. Each renewal looked like a new effect of the
+spell cast last, so Armor cast under Prayer showed on the whole party. `OrphanMap::pulses` keeps such an effect with its
+own aura. Globe and Antimagic also blinked between two renewals in real time; `OrphanMap::held` bridges the gap.
+
+### F-47 MEDIUM: Globe took the icons of other spells (2026-12-29)
+
+Globe's renewals carry its own name, and each one counted as a spell arriving. A nameless effect that landed at the same
+time went to Globe: Howl of Pandemonium's stun, Acid Storm's poison and Guardian Mantle showed as Globe or not at all. The
+old build did so in two of two runs of `status_audit.ps1 -Only SPWI602,SPWI603,SPWI701,SPWI704`. `AttributeOrphans` no longer
+counts a renewal as an arrival. The same runs with the fix had the right icon for Howl twice, and for Guardian Mantle in the
+one run where its cast was not disrupted.
+
+### F-48 LOW: Black-Barbed Shield said its name twice (2026-12-29)
+
+Its status line came just before the cast line. The cast line is now left out when the status line has just said it.
+
+### F-49 NOT A FAULT: Balance in All Things with no icon (2026-12-29)
+
+Pain Mirror and Balance share one counter on the creature (`CGameEffectAddAttachedObject::ApplyEffect`, cases 3 and 16).
+While it is set the engine makes the second spell fizzle, so there is no effect to show. The audit list casts both.
 
 ### F-31 TEST HARNESS — the RT driver called Halo/Prayer "never landed" when only their tracked stats changed — FIXED
 

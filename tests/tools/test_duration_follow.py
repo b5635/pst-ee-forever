@@ -229,7 +229,7 @@ def test_the_rt_driver_accepts_a_stats_only_effect():
   assert "local statChanged = stat0 ~= nil and st ~= stat0" in RT
   assert "elseif statChanged and not landed then" in RT
   assert "if st == stat0 then" in RT
-  assert "no HP or stat change in 10 s" in RT
+  assert "no HP or stat change in 40 s" in RT
 
 
 def test_the_effect_op_switch_follows_a_refreshed_stacked_effect():

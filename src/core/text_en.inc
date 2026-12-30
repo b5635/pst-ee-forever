@@ -327,6 +327,7 @@ PSTF_TEXT(save, failed, "Save Failed: {0} ({1})")
 // ---- conditions the game has no word for
 PSTF_TEXT(cond, paralyzed, "Paralyzed")
 PSTF_TEXT(cond, slowed, "Slowed")
+PSTF_TEXT(cond, taunted, "Taunted")
 
 // ---- hover card: class / stance line
 PSTF_TEXT(cls, mage, "Mage")

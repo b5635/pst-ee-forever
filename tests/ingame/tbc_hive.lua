@@ -28,6 +28,7 @@ local started, dakTurns, morteTurns, issued = false, 0, 0, -1
 local seen, pulses = {}, {}  -- pulses[thug][round] = damage events in Dak'kon's turns (D2: none from the swarm)
 local adderRound, adderHit, adderSnap = -1, false, nil
 local itemTurns = {}
+local swarmSnap, swarmHit = nil, false  -- HP of every combatant when the swarm was cast
 local plan = {'flask', 'adder', 'swarm', 'orb'}  -- Adder before the swarm: its hit is told apart
 function pstfTestTick()
 	frames = frames + 1
@@ -39,6 +40,7 @@ function pstfTestTick()
 		end
 		PSTF_Note(string.format("dak'kon %d, morte %d", dak, morte))
 		if dak == -1 or morte == -1 then return fail('Dak\'kon and Morte must be in the party') end
+		PSTF_EvalAs(dak, 'ChangeStat(Myself,LEVEL2,12,SET)')  -- the level-ups wait for the button, and a swarm needs level 3
 		PSTF_EvalAs(dak, 'AddXPObject(Myself,3000000)')  -- real level-ups (mage levels for Cone of Cold etc.)
 		PSTF_EvalAs(dak, 'GiveItemCreate("SPICE",Myself,1,0,0)')
 		PSTF_EvalAs(morte, 'GiveItemCreate("EMBALM",Myself,1,0,0)')
@@ -72,6 +74,7 @@ function pstfTestTick()
 			end
 		end
 	end
+	if swarmSnap and swarmSnap[cur] and frames - turnStart <= 6 and hp(cur) < swarmSnap[cur] then swarmHit = true end
 	-- every thug: a loss in its own turn is the D2 swarm hit (or Adder's Kiss); a loss in Dak'kon's turn is counted
 	-- (Chromatic Orb can do that too; the final loop only rejects a cluster)
 	for _, t in ipairs(thugs) do
@@ -95,6 +98,14 @@ function pstfTestTick()
 		local what = plan[dakTurns]
 		issued = frames
 		if what == 'swarm' then
+			swarmSnap = {}
+			for n = 1, 40 do
+				local w = PSTF_FightId(n)
+				if w == -1 then break end
+				if hp(w) < 500 then PSTF_SetHp(w, 500, 500) end  -- it lives to be bitten
+				swarmSnap[w] = hp(w)
+				if seen[w] then seen[w] = hp(w) end
+			end
 			PSTF_EvalAs(dak, 'SpellNoDec(NearestEnemyOf(Myself),2212)')
 		elseif what == 'adder' then
 			adderRound = round
@@ -131,6 +142,7 @@ function pstfTestTick()
 			end
 		end
 		if not adderHit then return fail('Adder\'s Kiss did not hit in the turn it was cast') end
+		if not swarmHit then return fail('the Swarm Curse bit nobody at the start of its turn') end
 		PSTF_Note('TEST PASS: swarm paced by rounds (D2 hit timing in duration_follow), Adder\'s Kiss hit at once, items took the action')
 		pstfTestTick = nil
 	end

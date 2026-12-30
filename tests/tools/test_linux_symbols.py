@@ -80,17 +80,6 @@ def test_a_wrong_row_is_named(row, says):
     assert len(problems) == 1 and says in problems[0] and problems[0].startswith("linux_symbols.tsv:8 ")
 
 
-def test_offs_array():
-    """Candidate offsets for one field: a VALUE@site check proves that one value; others stay unproven."""
-    text, problems = ls.generate(ls.Elf(ELF), "offs\tkSwarmLeftAt\t0x1118,0x1120\t\t0x1118@=1013:7\twin +1118 / +1120\n")
-    assert problems == []
-    assert "inline constexpr uint32_t kSwarmLeftAt[] = {0x1118, 0x1120};  // win +1118 / +1120" in text
-    _text, problems = ls.generate(ls.Elf(ELF), "offs\tkSwarmLeftAt\t0x1118\t\t0x1120@=1013:7\t\n")
-    assert len(problems) == 1 and "1120 is not in the bytes" in problems[0]
-    _text, problems = ls.generate(ls.Elf(ELF), "offs\tkSwarmLeftAt\t0x1118\t\t0x1118\t\n")
-    assert len(problems) == 1 and "VALUE@site" in problems[0]
-
-
 def test_other_kinds():
     elf = ls.Elf(ELF)
     elf.rel[0x3010] = 0x1040  # what the loader writes into a vtable slot
@@ -126,9 +115,6 @@ def test_header_has_every_row():
     assert re.findall(r"inline const uint64_t kVa(\w+) =", header) == [r[1] for r in spec if r[0] == "va"]
     assert [c for c in re.findall(r"^constexpr \w+ (k\w+) = ([^;]+);", header, re.M) if c[0] in own] == \
         [(r[1], r[2]) for r in spec if r[0] == "off"]
-    offs = {r[1] for r in spec if r[0] == "offs"}
-    assert [c for c in re.findall(r"^inline constexpr uint32_t (k\w+)\[\] = \{([^}]+)\};", header, re.M)
-            if c[0] in offs] == [(r[1], ", ".join(r[2].split(","))) for r in spec if r[0] == "offs"]
     assert ls.SHA in header
 
 

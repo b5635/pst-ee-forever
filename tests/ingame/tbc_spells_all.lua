@@ -219,6 +219,8 @@ end
 function pstfTestTick()
 	frames = frames + 1
 	if frames == 3 then
+		-- one creature's turn at a time: in a shared turn the orders come back to a caster that has cast already (F-43)
+		PSTF_SharedTurns(0) PSTF_Swarm(0) PSTF_AttackEndsTurn(0)
 		tno, grace = PSTF_PartyId(0), PSTF_PartyId(slotOf('Grace'))
 		if not grace or grace == -1 then return fail('no Grace in the party: use the all-spells save (000000990)') end
 		PSTF_Note(string.format('tbc_spells_all: %d mage, %d priest spells; casters %X, %X', #mages, #priests, tno, grace))

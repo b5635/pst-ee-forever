@@ -33,12 +33,15 @@ struct StatusEffect {
 // arriving on that creature: a delayed effect with a parent, or a timed one with a parent that was not there at the
 // previous look (Halo brings only its glow, op 9, 3 s), seen within kOrphanWindowTicks. Once given, an effect keeps
 // its parent. Only an orphan that is new at this look takes a parent (one the creature already had is no one's:
-// Blindness took a 50-round leftover); a creature's first look marks nothing as arriving.
+// Blindness took a 50-round leftover); a creature's first look marks nothing as arriving, nor does one
+// after the clock went back (a game was loaded: Guardian Mantle's record was then dated in the future and took Shroud of
+// Shadows' effects). A spell cast later than the parented one arrived goes first: Mantle's queued sounds are there for 50 s.
 struct OrphanMap {
   struct Parent {
     std::string res;
     uint32_t type = 0, flags = 0;
     int64_t seen = 0;
+    int64_t since = 0;  // when it arrived, or was cast
     int op = -2;       // the effect it was given to: a reused address with another opcode, or more time left than
     int32_t left = 0;  // at the last look, is a new effect (Black-Barbed Shield's AC took Submerge the Will's parent)
   };
@@ -50,33 +53,102 @@ struct OrphanMap {
   static bool Same(int op0, int32_t left0, const StatusEffect& e) { return op0 == e.opcode && e.left <= left0 + 1; }
   std::map<int32_t, Parent> recent;                      // creature -> last spell on its way
   std::map<int32_t, std::map<uint64_t, Parent>> given;   // creature -> effect key -> its parent
-  std::map<int32_t, std::set<uint64_t>> parented;        // creature -> keys of its parented effects at the last look
+  std::map<int32_t, std::map<uint64_t, int64_t>> parented;  // creature -> its parented effects at the last look -> first seen
+  std::map<int32_t, int64_t> looked;                     // creature -> the last look
   std::map<int32_t, std::map<uint64_t, Seen>> orphans;   // creature -> its parentless effects at the last look
+  // An aura (Prayer, Globe of Invulnerability, Antimagic Shell) puts the same short nameless effect on everyone near, again
+  // and again: a pulse. It stays its aura's, whatever was cast since (Armor's name came up over the whole party).
+  struct Pulse {
+    Parent parent;
+    int op = -2;
+    int32_t length = 0;  // time left as it arrived
+    int64_t last = 0;    // last seen on anyone
+  };
+  std::vector<Pulse> pulses;
+  // creature -> aura -> its spell and the tick it is over unless another pulse comes: they leave gaps, the aura has none
+  struct Held {
+    Parent parent;
+    int64_t until = 0;
+  };
+  std::map<int32_t, std::map<std::string, Held>> held;
+  std::map<int32_t, std::map<uint64_t, std::pair<int32_t, int32_t>>> named;  // creature -> effect -> its length, time left
+  std::string unnamed;  // the last look's nameless effects of a round or more that got no spell, and why (for the log)
   Parent cast;  // the spell being cast in the fight (any caster), last frame it was seen: a fallback parent
   // Halo of Lesser Revelation and Black-Barbed Shield bring only parentless effects (their projectiles build them):
   // with no parented effect arriving, a new orphan takes the spell being cast (CGameSprite +0x47F8, engine::CurrentSpell).
-  void NoteCast(const std::string& res, uint32_t flags, int64_t now) { cast = {res, 1, flags, now}; }
+  // fresh: it went off just now (the engine's "casts" line), so a second cast of the same spell counts from here.
+  void NoteCast(const std::string& res, uint32_t flags, int64_t now, bool fresh = false) {
+    const int64_t since = fresh || res != cast.res || now < cast.since ? now : cast.since;
+    cast = {res, 1, flags, now, since};
+  }
 };
 constexpr int64_t kOrphanWindowTicks = 150;
-inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t now, OrphanMap* m) {
+constexpr int32_t kPulseTicks = 100;   // Globe puts its effects on for 45 ticks each time, Antimagic Shell 60, Prayer 90
+constexpr int32_t kPulseSlack = 6;     // looks are up to a few ticks after the pulse
+constexpr int64_t kPulseMemoryTicks = 1500;  // in a fight the next pulse waits for the caster's turn
+constexpr int32_t kHeldTicks = 60;     // time left of an aura between two pulses: a round
+constexpr int64_t kPulseGapTicks = 15; // from a pulse's end to the next one (Globe: 8)
+// hold: an aura's spell stays on between its pulses (real time; in a fight the round clock holds them).
+inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t now, OrphanMap* m, bool hold = false) {
   const auto seen = m->parented.find(id);
-  const bool looked = seen != m->parented.end();
-  std::set<uint64_t> keys;
+  const auto last = m->looked.find(id);
+  const bool steady = last != m->looked.end() && now >= last->second;
+  const int64_t last_look = last != m->looked.end() ? last->second : -1;
+  m->looked[id] = now;
+  m->unnamed.clear();
+  const bool looked = seen != m->parented.end() && steady;
+  const auto recently = [now](const OrphanMap::Parent& p) { return now >= p.seen && now - p.seen <= kOrphanWindowTicks; };
+  std::map<uint64_t, int64_t> keys;
+  OrphanMap::Parent latest;
   for (const StatusEffect& e : *fx) {
     if (e.parent.empty() || (e.parent_type != 1 && e.parent_type != 2)) continue;
-    if (e.key) keys.insert(e.key);
-    const bool arrived = e.timed && e.key && looked && !seen->second.count(e.key);
-    if (e.delayed || arrived) m->recent[id] = {e.parent, e.parent_type, e.parent_flags, now};
+    const bool known = looked && e.key && seen->second.count(e.key);
+    const int64_t since = known ? seen->second.at(e.key) : now;
+    if (e.key) keys[e.key] = since;
+    // one more pulse of an aura that is up is no spell arriving: Howl of Pandemonium's stun went to Globe
+    const auto up = m->held.find(id);
+    const bool pulse = e.left <= kHeldTicks && up != m->held.end() && up->second.count(e.parent) && now < up->second.at(e.parent).until;
+    const bool arrived = e.timed && e.key && looked && !known && !pulse;
+    if ((e.delayed || arrived) && (latest.res.empty() || since >= latest.since))
+      latest = {e.parent, e.parent_type, e.parent_flags, now, since};
   }
+  if (!latest.res.empty()) m->recent[id] = latest;
   m->parented[id].swap(keys);
   const auto old = m->orphans.find(id);
-  const bool had_look = old != m->orphans.end();
+  const bool had_look = old != m->orphans.end() && steady;
   std::map<uint64_t, OrphanMap::Seen> orphan_keys;
   for (const StatusEffect& e : *fx)
     if (e.timed && e.parent.empty() && e.key) orphan_keys[e.key] = {e.opcode, e.left};
   std::map<uint64_t, OrphanMap::Parent>& mine = m->given[id];
   std::map<uint64_t, OrphanMap::Parent> keep;
   const auto rec = m->recent.find(id);
+  const bool have_rec = rec != m->recent.end() && recently(rec->second);
+  const bool have_cast = !m->cast.res.empty() && recently(m->cast);
+  m->pulses.erase(std::remove_if(m->pulses.begin(), m->pulses.end(), [now](const OrphanMap::Pulse& p) {
+                    return now < p.last || now - p.last > kPulseMemoryTicks;
+                  }), m->pulses.end());
+  const auto pulse_of = [&](const StatusEffect& e) -> OrphanMap::Pulse* {
+    if (e.opcode < 0 || e.left > kPulseTicks) return nullptr;
+    for (OrphanMap::Pulse& p : m->pulses)
+      if (p.op == e.opcode && std::abs(p.length - e.left) <= kPulseSlack &&
+          (now - p.last <= kOrphanWindowTicks || !have_cast || m->cast.res == p.parent.res))  // else another spell's, just cast
+        return &p;
+    return nullptr;
+  };
+  auto& held = m->held[id];
+  // Globe's pulses bring their spell's name. One that was never longer than this counts, not the last second of a long spell.
+  std::map<uint64_t, std::pair<int32_t, int32_t>> named;
+  auto& named_before = m->named[id];
+  for (const StatusEffect& e : *fx) {
+    if (!e.timed || e.parent.empty() || !e.key || e.parent_type != 1 || IsPresentationOpcode(e.opcode)) continue;
+    const auto was = named_before.find(e.key);
+    const bool same = was != named_before.end() && e.left <= was->second.second + 1;
+    if (!same && !had_look) continue;  // the first look: how long it was is not known
+    const int32_t length = same ? was->second.first : e.left;
+    named[e.key] = {length, e.left};
+    if (length <= kHeldTicks && e.left > 0) held[e.parent] = {{e.parent, e.parent_type, e.parent_flags}, now + e.left + kPulseGapTicks};
+  }
+  named_before.swap(named);
   for (StatusEffect& e : *fx) {
     if (!e.timed || !e.parent.empty() || !e.key) continue;
     const auto it = mine.find(e.key);
@@ -88,20 +160,51 @@ inline void AttributeOrphans(int32_t id, std::vector<StatusEffect>* fx, int64_t 
     OrphanMap::Parent p;
     if (it != mine.end() && OrphanMap::Same(it->second.op, it->second.left, e)) {
       p = it->second;
-    } else if (arrived && rec != m->recent.end() && now - rec->second.seen <= kOrphanWindowTicks) {
+    } else if (const OrphanMap::Pulse* pulse = arrived ? pulse_of(e) : nullptr) {
+      p = pulse->parent;
+    } else if (arrived && have_rec && !(have_cast && m->cast.since > rec->second.since)) {
       p = rec->second;
-    } else if (arrived && !m->cast.res.empty() && now - m->cast.seen <= kOrphanWindowTicks) {
+    } else if (arrived && have_cast) {
       p = m->cast;
     } else {
+      if (e.left >= 75 && !IsPresentationOpcode(e.opcode))
+        m->unnamed += "op " + std::to_string(e.opcode) + ", " + (arrived ? "no spell on its way or cast" : had_look ? "there before" : last_look < 0 ? "first look"
+                      : "the clock went back from " + std::to_string(last_look) + " to " + std::to_string(now)) + "; ";
       continue;
     }
+    if (arrived && e.opcode >= 0 && e.left > 0 && e.left <= kPulseTicks && !pulse_of(e)) m->pulses.push_back({p, e.opcode, e.left, now});
+    for (OrphanMap::Pulse& pulse : m->pulses)
+      if (pulse.op == e.opcode && pulse.parent.res == p.res) {
+        pulse.last = now;
+        if (e.left > 0 && !IsPresentationOpcode(e.opcode)) held[p.res] = {p, now + e.left + kPulseGapTicks};
+      }
     p.op = e.opcode, p.left = e.left;
     keep[e.key] = p;
     e.parent = p.res, e.parent_type = p.type, e.parent_flags = p.flags;
     e.orphan = true;
   }
+  for (auto it = held.begin(); it != held.end();) {
+    if (now >= it->second.until || it->second.until - now > kPulseTicks + kPulseGapTicks) {  // over, or the clock went back
+      it = held.erase(it);
+      continue;
+    }
+    if (hold) {
+      const OrphanMap::Parent& p = it->second.parent;
+      StatusEffect e;
+      e.parent_type = p.type, e.parent = p.res, e.parent_flags = p.flags;
+      e.left = kHeldTicks, e.timed = true, e.opcode = -2, e.orphan = true;
+      fx->push_back(e);
+    }
+    ++it;
+  }
   mine.swap(keep);  // effects that are gone forget their parent (their keys may be reused)
   m->orphans[id].swap(orphan_keys);
+}
+
+// Rounds left on an icon, rounded up. The engine's stamps leave a tick or two over whole rounds (Power Word, Blind: 110 s and
+// one tick): that is gone as soon as its owner's turn starts, so it is no round of its own.
+inline int RoundsShown(int32_t left, int round_ticks) {
+  return left <= 0 ? 0 : std::max(static_cast<int>((int64_t(left) - 3 + round_ticks - 1) / round_ticks), 1);
 }
 
 struct StatusIcon {
@@ -120,6 +223,7 @@ struct StatusSpans {
   struct Span {
     int32_t last_left = -1;  // -1: not seen yet
     int32_t length = 1;
+    bool own = false;  // a timed effect of its own of two rounds or more was there
   };
   std::map<std::pair<int32_t, std::string>, Span> spans;
 };
@@ -162,12 +266,19 @@ inline std::vector<StatusIcon> CollectStatus(int32_t id, const std::vector<Statu
   }
   std::vector<StatusIcon> out;
   for (Src s : src) {
+    if (spans) {
+      // Friends' CHR bonus and its sparkle are rolled apart: once the bonus is over the icon goes, however long the sparkle
+      // plays on (it jumped from r1 back to r2). Two rounds: a shield's short re-applied effects don't count.
+      bool& own = spans->spans[{id, s.res}].own;
+      if (s.left >= 2 * round_ticks) own = true;
+      if (s.left <= 0 && s.orphan <= 0 && own) continue;
+    }
     if (s.left <= 0) s.left = std::max(s.orphan, s.attached);
     StatusIcon icon;
     icon.parent = s.res;
     icon.parent_type = s.type;
     const bool no_end = s.left >= kNoEndTicks;
-    icon.rounds = no_end ? 0 : static_cast<int>((int64_t(s.left) + round_ticks - 1) / round_ticks);
+    icon.rounds = no_end ? 0 : RoundsShown(s.left, round_ticks);
     icon.debuff = (s.flags & kHostileFlag) != 0;
     if (spans) {
       auto& span = spans->spans[{id, s.res}];

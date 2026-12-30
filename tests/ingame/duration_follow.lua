@@ -95,11 +95,16 @@ local function sample(id)
   local st = (#(F.stats or {}) > 0) and PSTF_Stat(id, (table.unpack or unpack)(F.stats)) or ''
   return on, icon, PSTF_State(id, 1) or 0, hp(id), st
 end
+-- The lasting pictures and spell objects on the owner, "kind:ticks;.." (255 = a plain picture): D4/D5, they end with the effect.
+local function attached(id)
+  local _, _, all = PSTF_Attached(id, 1)
+  return all or ''
+end
 local function noteOwnTurn()
   local p = pending
   pending = nil
-  note(string.format('STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s]',
-    p.K, p.on, p.icon, p.state, p.hp, p.hits, p.acted and 1 or 0, p.lost, p.stats))
+  note(string.format('STEP own-turn %d on=%d icon=%s state=%X hp=%d hits=%d acted=%d lost=%d stats=[%s] att=[%s]',
+    p.K, p.on, p.icon, p.state, p.hp, p.hits, p.acted and 1 or 0, p.lost, p.stats, p.att))
 end
 local function rig(f)
   local first = 1
@@ -157,6 +162,12 @@ function pstfTestTick()
   if frames < 33 then return end
   local id, _, _, used = PSTF_TbcCurrent()
   if id == -1 then
+    if issued and not castTurnOver and hp(owner or foe) <= 0 then
+      note('STEP cast-turn on=0 icon=none state=800 hp=0 stats=[] att=[]')  -- it died and the fight with it (Power Word, Kill)
+      note('DONE')
+      pstfTestTick = nil
+      return
+    end
     if frames > 600 then return fail('no fight') end
     return
   end
@@ -173,7 +184,7 @@ function pstfTestTick()
       end
       local on, icon, state, h, st = sample(owner)
       if on == 1 then landed = true end
-      note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s]', on, icon, state, h, st))
+      note(string.format('STEP cast-turn on=%d icon=%s state=%X hp=%d stats=[%s] att=[%s]', on, icon, state, h, st, attached(owner)))
       if F.objects then
         PSTF_Note(string.format('duration debug: end of cast turn, caster %X owner %s', caster, tostring(owner)))
         PSTF_Note(string.format('duration debug: PSTF_Casts(caster) = %d', PSTF_Casts(caster)))
@@ -209,12 +220,13 @@ function pstfTestTick()
       if on == 1 then landed = true end
       if on == 0 and landed then
         note(string.format('END own-turn %d', ownK))
+        note(string.format('ATT at the end [%s]', attached(owner)))
         ended = true
         note('DONE')
         pstfTestTick = nil
         return
       end
-      pending = {K = ownK, on = on, icon = icon, state = state, hp = h, hits = hits, stats = st,
+      pending = {K = ownK, on = on, icon = icon, state = state, hp = h, hits = hits, stats = st, att = attached(owner),
                  x0 = x0, y0 = y0, acted = false, lost = 0}
     end
   end

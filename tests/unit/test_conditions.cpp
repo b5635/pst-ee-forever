@@ -33,6 +33,18 @@ TEST_CASE("conditions: the other states, with or without an effect") {
   CHECK(Names(0x8000 | 0x10 | 0x800000, {}) == "");  // hasted, invisible, blessed: their spells' names say it
 }
 
+TEST_CASE("conditions: Morte's taunt is Taunted, its short stun has no name of its own") {
+  const ConditionEffect taunt{358, 4096, 150, "SPIN101"}, stun{45, 4096, 30, "SPIN101"};
+  CHECK(Names(0x8, {taunt, stun}) == "Taunted");
+  CHECK(Names(0, {taunt}) == "Taunted");             // the stun is over
+  CHECK(Names(0x8, {stun}) == "Stunned");            // it made its save: no taunt
+  CHECK(Names(0x8, {taunt, stun, {45, 4096, 60, "DDMACE"}}) == "Taunted,Stunned");  // a mace on top
+  CHECK(Names(0, {{358, 6, 150, "SPIN101"}}) == "");  // still on its way
+  CHECK(Names(0x800, {taunt}) == "");
+  CHECK(ConditionOpcode(358));
+  CHECK(ConditionSources({taunt}).count("SPIN101") == 1);  // "Litany of Curses" is not said beside it
+}
+
 TEST_CASE("conditions: time left is the longest effect's, none for one without an end") {
   auto c = FindConditions(0x4000, {{25, 4096, 100, "IRON3"}, {25, 4096, 240, "FDAG"}, {25, 4096, 90, "IRON3"}});
   CHECK(c.size() == 1 && c[0].left == 240);

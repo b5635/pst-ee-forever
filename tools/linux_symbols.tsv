@@ -320,6 +320,7 @@ site	AttachedList	_ZN11CGameSprite18UpdateSpriteEffectEv+2CE	6		win 1403F9800, d
 site	AttachedEnd	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+198	6		win 140264A0D, disp 3FC d-8 n16/21 of 1->1
 site	AttachedKind	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+6B	7		win 140263F72, disp 42C d0 n20/25 of 3->4
 site	AttachedPulse	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+D8	7		win 1402640D0, disp 434 d0 n16/28 of 5->5
+site	AttachedCountdown	_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+518	6		win 140264275, disp 40C (lin 2E7588)
 site	BumpCall1	_ZN11CGameSprite8AIUpdateEv+B21	5	call:_ZN11CGameSprite13CheckBumpableEv	win 1403B539B, call 1/1
 site	BumpCall2	_ZN11CGameSprite13ClearBumpPathERK6CPointS2_+34	5	call:_ZN11CGameSprite13CheckBumpableEv	win 1403BFB82, call 1/1
 site	SpecialStatesCall	_ZN11CGameSprite9ProcessAIEv+11D3	5	call:_ZN11CGameSprite22SpecialStateProcessingEv	win 140422BDD, call 1/1
@@ -607,6 +608,7 @@ off	kOffSpriteAttached	0x50B8		_ZN11CGameSprite17AddAttachedObjectEP34CProjectil
 off	kOffAttachedEnd	0x3F4		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+DA:7	win +3FC
 off	kOffAttachedKind	0x42C		_ZN11CGameSprite17AddAttachedObjectEP34CProjectilePSTSpriteAttachedObject+9D:7	
 off	kOffAttachedPulse	0x434		_ZN18CPsSpellFireAndIce8AIUpdateEv+9FD:7	
+off	kOffAttachedCountdown	0x40C		_ZN34CProjectilePSTSpriteAttachedObject8AIUpdateEP11CGameSprite+518:6	
 off	kOffAnimCycle	0x1CE8		_ZNK11CRuleTables18GetProficiencyNameEj+A4:8	
 off	kOffAnimCell	0xCD0		_ZN30CGameAnimationTypeMonsterLarge9UnmarshalE7CResRef+162:7	
 off	kOffSpriteClass	0x3B			same as on Windows (read in the Linux pseudocode)
@@ -658,10 +660,11 @@ off	kOffIceKnifeFirst	0x424			CPsSpellIceKnife::Fire 2CC320 tests [this+424h]; t
 off	kOffForceMissileFirst	0x408			CPsSpellForceMissile::Fire 2CC9D0 tests [this+408h]; the constructor 2D5020 stores its 2nd argument there, win +414
 off	kOffPstFreezeOwner	0x678		_ZN18CPsSpellFireAndIce8AIUpdateEv+2BB:7	win +674
 off	kOffProjArrived	0x3DC		_ZN27CPsSpellElysiumsTearsMeteor8AIUpdateEv+108:6	win +3E8
-off	kOffAreaPulseLeft	0x3DA			win +3E6
-off	kOffAreaPulseReload	0x3E0			win +3EC
-off	kOffAreaPulseTimer	0x3E2			win +3EE
-offs	kSwarmLeftAt	0x3DA,0x3E6		0x3DA@_ZN18CPsSpellSwarmCurse8AIUpdateEv+110:8	win +3E6 / +3F2 (symbols.h: which one is still open); 0x3E6 is the +3F2 candidate, not in the Linux bytes yet
+off	kOffSwarmLeft	0x3DA		_ZN18CPsSpellSwarmCurse8AIUpdateEv+110:8	win +3E6
+off	kOffSwarmDelay	0x3E2			win +3EE (lin 2F8E30: word 497)
+off	kOffSwarmVictims	0x4A0			win +4A8 (lin 2F8E30: qword 148, the CPtrList at +498 +8)
+off	kOffGlobeEnd	0x3F4			win +3FC (lin 302560: dword 253)
+off	kOffGlobePulse	0x420			win +420 (lin 302560: word 528)
 off	kOffEntryReplies	8			same as on Windows (read in the Linux pseudocode)
 off	kOffEntryReplyCount	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffReplyFlags	0			same as on Windows (read in the Linux pseudocode)
@@ -981,6 +984,10 @@ fn	AiDisplayString	_ZN11CGameAIBase13DisplayStringEPS_	16:5
 off	kVtSetCurrAction	0x128			CGameSprite's vtable: SetCurrAction (win 140404BC0)
 off	kOffSpriteActive	0x38EC			four dwords: the flags AIUpdate reads (probe only)
 off	kOffSpritePersist	0x4758			a list of persistent effects (count probe)
+off	kOffPersistRegenCount	0x190C			lin 2B94F0: dword +52 of the list at sprite +0x18D8
+off	kOffPersistGone	0xC			lin 4A46D0: dword +12 of the node's object
+off	kOffPersistSource	0x14			CGameEffectPoison::ApplyEffect: dword +20 = the effect's +272
+off	kOffPersistLeft	0x28			CPersistantEffectPoison::AIUpdate lin 2261D0: dword +40
 off	kOffSpriteCastBusy	0x4694			SpellPST: a cast is in progress (lin 4CDDC0)
 off	kOffSpriteAura	0x4690			the casting aura counter, word (lin 4CDDC0)
 off	kOffSpriteCastRun	0x4698			a cast is running (lin 4CDDC0)

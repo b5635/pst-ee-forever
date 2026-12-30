@@ -175,21 +175,6 @@ def generate(elf, spec, windows=""):
                 typ = "int" if name.startswith("kChannel") else "uint32_t"
                 out.append("constexpr %s %s = %s;%s" % (typ, name, where, "  // " + note if note else ""))
                 continue
-            if kind == "offs":
-                # Several candidate offsets for one field (where = comma list). check, if any, is a comma
-                # list of VALUE@site entries: each proves that one value against the bytes at its site.
-                # A value with no entry is an unproven candidate, kept for the runtime to sort out.
-                values = [x.strip() for x in where.split(",") if x.strip()]
-                if not values:
-                    raise BadRow("no values")
-                for entry in filter(None, check.split(",")):
-                    value_s, at, site = entry.partition("@")
-                    if not at or not site:
-                        raise BadRow("check entry %r needs VALUE@site" % entry)
-                    check_offset(elf, int(value_s, 0), site)
-                out.append("inline constexpr uint32_t %s[] = {%s};%s" %
-                           (name, ", ".join(values), "  // " + note if note else ""))
-                continue
             if kind == "ev":
                 rva = EVIDENCE_RVA + n
                 out.append("constexpr uint32_t kRva%s = 0x%X;" % (name, rva))

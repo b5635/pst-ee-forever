@@ -297,6 +297,7 @@ save.success	b08d57edf67a
 save.failed	af89ca64054e
 cond.paralyzed	6cc4eb473ade
 cond.slowed	851048823b87
+cond.taunted	73a737d61583
 cls.mage	e181bc015be0
 cls.fighter	fe5b48644212
 cls.priest	909a4523837a

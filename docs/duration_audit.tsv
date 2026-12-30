@@ -1745,6 +1745,9 @@ item	NTOKEN	0	109	0	30		disable	R8	Negative Token
 item	NTOKEN	0	109	0	20		disable	R8	Negative Token
 item	NTOKEN	0	109	0	10		disable	R8	Negative Token
 item	PCHEESE	-1	25	0	10		periodic	R4	Cheese
+item	PFEJAR	0	380	0	200		timed	R1	Jar of Embalming Fluid
+item	PFEJAR	0	9	0	200		pres-lasting	R3	Jar of Embalming Fluid
+item	PFEJAR	0	174	4	1	AURA09	pres-delayed	R3	Jar of Embalming Fluid
 item	PSCHARM	0	174	4	1	AURA09	pres-delayed	R3	Quint's Poison Charm
 item	PSCHARM	0	9	3	2		pres-delayed	R3	Quint's Poison Charm
 item	QUILL	0	174	3	1	AURA09	pres-delayed	R3	Dhall's Quill Pen

@@ -358,6 +358,7 @@ Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý tako
 // ---- cond
 @cond.paralyzed = ~Ochromen~
 @cond.slowed = ~Zpomalen~
+@cond.taunted = ~Vyprovokován~
 
 // ---- cls
 @cls.mage = ~Mág~

@@ -361,6 +361,7 @@ The warrior forgoes the attacks remaining this round to parry. Each such attack 
 // ---- cond: conditions the game has no word for
 @cond.paralyzed = ~Paralyzed~
 @cond.slowed = ~Slowed~
+@cond.taunted = ~Taunted~
 
 // ---- cls: hover card: the class or stance line
 @cls.mage = ~Mage~

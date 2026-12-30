@@ -22,12 +22,13 @@ inline bool OnFiveSecondStep(int32_t left) {
   const int32_t m = left % kRoundTicks5s;
   return m <= 3 || m >= kRoundTicks5s - 3;  // a tick or two may pass before we see it
 }
-// A new persistent effect may run its first pulse in the turn it was added only when it is on the creature
-// taking that turn (Prayer's aura on its caster): an effect landing on another creature waits for that
-// creature's turn (D2, Acid Storm's poison on the thug). The cloud re-adds the poison in the victim's turn.
-inline bool FirstPulseNow(bool fresh, int32_t owner, int32_t current) {
-  return fresh && owner == current;
-}
+// A new persistent effect runs its first pulse in the turn it was added only on a creature whose turn it is (Prayer's aura on
+// its caster, also in a shared turn). One that lands on another creature waits for that creature's turn (D2: Acid Storm's acid).
+inline bool FirstPulseNow(bool fresh, bool acting) { return fresh && acting; }
+// Poison, disease and regeneration pulse at their owner's turn starts from the first on. One that had the extra turn of plan
+// D1 is over at a turn start of its own: no pulse there, or 20 s of poison take 25 s of hit points (plan D6).
+inline bool IsPeriodicOpcode(int op) { return op == 25 || op == 78 || op == 98; }
+inline bool PeriodicEndsUnpulsed(bool had_extra_turn, int32_t left_after_step) { return had_extra_turn && left_after_step <= 0; }
 inline bool OnsetResolvesNow(int32_t left) {
   // A few ticks away is now (Adder's Kiss' op374 casting feature sits 3 ticks out: the old
   // "within 3 of a 75-tick step" test read it as step 0 and deferred the spell a round).
@@ -66,6 +67,9 @@ inline int OnsetKind(int32_t left, int opcode) {
 // A hit off the 5-second steps that continues a series resolving now (the same opcode from the same source within
 // half a round of a hit that resolves now) is that impact spread over the animation, not a later round: Desert
 // Hell's op12 hits at 30/60/90/120 ticks; 120 alone is past a round and a half and would land a round late.
+// A hit every five seconds that starts off the 75-tick steps (Acid Storm's op12: 19, 94, 169 .. 394 ticks after the cloud
+// lands) is damage over time from its first hit on: all of it is round-clocked, one hit at each of the victim's turn starts
+// (duration audit D2). On its own rule the first two looked like the spell landing and both hit in the caster's turn.
 struct OnsetSeen {
   int32_t left;     // ticks to the onset
   int opcode;
@@ -73,7 +77,17 @@ struct OnsetSeen {
   int kind;         // in: OnsetKind; out: synced
 };
 constexpr int32_t kOnsetSync = 12;
+constexpr int kFiveSecondSeries = 3;  // hits that make a series
 inline void SyncSpellOnsets(OnsetSeen* v, int n) {
+  for (int i = 0; i < n; ++i) {
+    if (v[i].kind != 1 || v[i].left <= 3 || OnFiveSecondStep(v[i].left)) continue;
+    int hits = 1;
+    for (int j = 0; j < n; ++j) {
+      const int32_t d = std::abs(v[j].left - v[i].left);
+      if (v[j].source == v[i].source && v[j].opcode == v[i].opcode && d >= kRoundTicks5s - 3 && OnFiveSecondStep(d)) ++hits;
+    }
+    if (hits >= kFiveSecondSeries) v[i].kind = 0;
+  }
   for (int i = 0; i < n; ++i) {
     if (v[i].kind != 0) continue;
     bool series = false, synced = false;
@@ -121,6 +135,10 @@ inline uint16_t PulseAfterShift(uint16_t counter, int32_t ticks) {
   const int32_t v = static_cast<int32_t>(counter) + ticks;
   return static_cast<uint16_t>(v < 0 ? 0 : v > 0x7FFF ? 0x7FFF : v);
 }
+
+// The ticks an attached object without an end stamp has left (Shroud of Shadows): held with its owner, a round off at the
+// owner's turn start. 1 = its closing picture plays, which is world time; 0 = it has no count.
+inline int32_t CountAfterShift(int32_t count, int32_t ticks) { return count <= 1 ? count : std::max(count + ticks, 1); }
 
 // The "turn lost" check waits kTicks world ticks after the turn start: the round clock's step runs a sleep or a
 // paralysis out (Blacksphere's 150 ticks, Cone of Cold's 105: gone at the owner's 2nd turn start), but the engine
@@ -342,41 +360,81 @@ struct PulseBudget {
   void Clear() { left.clear(); }
 };
 
-// Swarm Curse after its last pulse: its duration counter has run out (one pulse every 75 ticks, on the update that steps
-// the counter to a multiple of 75: 225 -> pulses at 150, 75 and 0, three in 15 s). The round's 75 pulse ticks end on
-// that last pulse, and what is left (the insects flying off) waited a whole round for its caster's next turn. It is only
-// something to look at, so it runs on world time (ProjectilePace below). The counter's offset is one of two places
-// (symbols.h kSwarmLeftAt); a place is believed only once it went down by exactly one on kTrust updates in a row
-// (updates the gate skipped do not count), and a swarm it found over stays over.
-struct SwarmEnd {
-  static constexpr int kFields = 2, kTrust = 3;
-  struct Watch {
-    int16_t last[kFields] = {};
-    int streak[kFields] = {};
-    bool seen = false, ran = false;
-    int over = -1;  // the place that showed it over
+// Swarm Curse in a fight (duration audit D2/D3). In real time it bites everybody it landed on every 75 ticks: 225 ticks left =
+// bites at 150, 75 and 0. In a fight each victim is bitten at the start of its own turns, as often as in real time; whoever has
+// no turns (it is not in the fight) is bitten once a round. The insects animate on world time and fly off when nobody they can
+// still bite has bites left. Its victims come from the engine's list: a cast at a spot on the ground has no target creature.
+struct SwarmHits {
+  std::map<int32_t, int> left;  // victim -> bites it still gets
+  uint32_t round = 0;           // the round whose bites for those without turns are done
+  void Land(const std::vector<int32_t>& victims, int ticks, uint32_t now_round) {
+    for (int32_t id : victims) left[id] = ticks > 0 ? (ticks + 74) / 75 : 0;
+    round = now_round;
+  }
+  bool Take(int32_t victim) {
+    const auto it = left.find(victim);
+    if (it == left.end() || it->second <= 0) return false;
+    --it->second;
+    return true;
+  }
+  // The engine's counter while it waits: enough for the one with the most bites to come, so a fight that ends in the
+  // middle leaves the rest to real time. 0 = over.
+  template <class Alive>
+  int Ticks(Alive alive) const {
+    int most = 0;
+    for (const auto& [id, n] : left)
+      if (n > most && alive(id)) most = n;
+    return most * 75;
+  }
+};
+
+// Globe of Invulnerability in a fight. In real time it stands for 75 ticks per caster level and renews its 3 s protection every
+// 75. In a fight those are caster rounds: it renews as it appears and at each of its caster's turn starts, and goes at the
+// turn start where its time is up. It went by the world clock, so everybody else's turns used its time up.
+struct GlobeRounds {
+  std::map<int32_t, int32_t> left;  // projectile id -> ticks it still has
+  bool Fresh(int32_t proj, int32_t ticks) { return left.try_emplace(proj, ticks).second; }
+  int32_t Left(int32_t proj) const {
+    const auto it = left.find(proj);
+    return it != left.end() ? it->second : 0;
+  }
+  // Its caster's turn starts. A tick or two may have passed before it was first seen (OnFiveSecondStep).
+  int32_t CasterTurn(int32_t proj) {
+    int32_t& n = left[proj];
+    n = n - 75 > 3 ? n - 75 : 0;
+    return n;
+  }
+  void Clear() { left.clear(); }
+};
+
+// Plan D1 for a creature's attached spell objects: one that lands while it is not its owner's turn keeps its whole time at the
+// owner's first turn start. The engine reuses addresses, so an object no longer in its owner's list is forgotten at once.
+struct AttachedGrace {
+  struct Entry {
+    int32_t owner = -1;
+    bool grace = false;
   };
-  std::map<int32_t, Watch> swarms;  // projectile id
-  // Before an update of a landed swarm, with the values at both places now. -> the place that shows its counter has run
-  // out, -1 while it still pulses.
-  int Over(int32_t proj, const int16_t* now) {
-    Watch& w = swarms[proj];
-    if (w.over >= 0) return w.over;
-    for (int i = 0; i < kFields; ++i) {
-      if (w.seen && w.ran) w.streak[i] = now[i] == static_cast<int16_t>(w.last[i] - 1) ? w.streak[i] + 1 : 0;
-      else if (w.seen && now[i] != w.last[i]) w.streak[i] = 0;  // moved while it did not run: not its counter
-      w.last[i] = now[i];
-      if (w.over < 0 && w.streak[i] >= kTrust && now[i] <= 0) w.over = i;
+  std::map<uint64_t, Entry> e;
+  // The owner's objects now; `out_of_turn`: it is in the fight and not acting. Returns those that get the extra turn.
+  std::vector<uint64_t> See(int32_t owner, const std::vector<uint64_t>& now, bool out_of_turn) {
+    for (auto i = e.begin(); i != e.end();)
+      i = i->second.owner == owner && std::find(now.begin(), now.end(), i->first) == now.end() ? e.erase(i) : std::next(i);
+    std::vector<uint64_t> fresh;
+    for (uint64_t o : now) {
+      const auto it = e.find(o);
+      if (it != e.end() && it->second.owner == owner) continue;
+      e[o] = {owner, out_of_turn};
+      if (out_of_turn) fresh.push_back(o);
     }
-    w.seen = true;
-    return w.over;
+    return fresh;
   }
-  // Whether the update just asked about ran (only swarms seen by Over are kept).
-  void Ran(int32_t proj, bool ran) {
-    const auto it = swarms.find(proj);
-    if (it != swarms.end()) it->second.ran = ran;
+  bool TakeFirstTurn(uint64_t o) {
+    const auto it = e.find(o);
+    if (it == e.end() || !it->second.grace) return false;
+    it->second.grace = false;
+    return true;
   }
-  void Clear() { swarms.clear(); }
+  void Clear() { e.clear(); }
 };
 
 // Shroud of Shadows (SPWI408, CPsSpellShroudOfShadows, projectile 229) is a projectile that stays on its caster for its
@@ -393,23 +451,27 @@ inline bool EffectCoversFirstTurn(bool out_of_turn, uint32_t type, int32_t left,
   return out_of_turn && type == 4096 && left > 0 && !presentation;
 }
 
-// Plan D1, second half: the engine's spell timer starts at the cast (Halo's op 0 was 4125 of 4200 at the
-// target's first turn, F-25); m_durationTemp keeps the full N. At that first turn restore N, so the effect
-// covers N of its own turns as well as skipping the first step.
-inline int32_t EffectFirstTurnTicks(int32_t original, int32_t left) {
-  return original > 0 && left > 0 && original > left ? original : left;
+// A bystander a spell drew into the fight joins a moment after it was hit: what landed on it within the last two rounds
+// landed outside its turn too (Swarm Curse's 15 s lasted two of its turns, three on everybody else). Two rounds: the
+// one hit by Howl of Pandemonium joined 86 ticks later, when the caster's spell was over.
+inline bool LandedWithTheJoin(uint32_t landed, uint32_t now) {
+  const int32_t since = static_cast<int32_t>(now - landed);
+  return since >= -1 && since <= 2 * kRoundTicks5s;
 }
 
-// Plan D2: Swarm Curse's counter is 225 (3 hits) at level 20; its hit counter is moved by 75 at each victim turn
-// start. Round the landing value up to the next 75 so the number of hits matches real time, then step down.
-inline int SwarmLandTicks(int counter) { return counter > 0 ? (counter + 74) / 75 * 75 : 0; }
-inline int SwarmPulseNext(int remaining) { return remaining >= 75 ? (remaining / 75 - 1) * 75 : 0; }
+// Until it joined, the effect ran on world time. Where that took a whole round off its count, the time is given back;
+// a poison's pulses of that time have been dealt, so it keeps what is left.
+inline int32_t TimeGivenBack(int32_t left, int32_t since, bool periodic) {
+  if (periodic || left <= 0 || since <= 0) return 0;
+  const auto rounds = [](int32_t t) { return (t + kRoundTicks5s - 1) / kRoundTicks5s; };
+  return rounds(left + since) > rounds(left) ? since : 0;
+}
 
 // Whether a combatant's projectile moves this tick. It moves in its caster's turn (a landed cloud or swarm only
 // while this round's pulse ticks last). One born outside its caster's turn (already flying when the fight began:
 // Ignus' fire that started the fight; or an attack of opportunity's) flies on and lands: held in mid-air until
-// its caster's turn, it hung there and hit a whole round late. A lingering one whose pulses are over (SwarmEnd, or it
-// no longer counts as landed) only flies off: world time. One that stays on its caster (StaysOnCaster) runs this round's
+// its caster's turn, it hung there and hit a whole round late. A lingering one that no longer
+// counts as landed only flies off: world time. One that stays on its caster (StaysOnCaster) runs this round's
 // ticks in anyone's turn and holds no turn.
 struct ProjectilePace {
   std::map<int32_t, bool> free;     // projectile id -> born outside its caster's turn

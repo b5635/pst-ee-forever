@@ -1814,41 +1814,6 @@ TEST_CASE("tbc projectiles: a swarm whose pulses are over flies off at once; Shr
   CHECK(!pace.Known(shroud) && pace.landed.empty());
 }
 
-TEST_CASE("tbc projectiles: Swarm Curse's counter is believed once it counts down by one") {
-  // Place 0 is the counter (one down per update that ran); place 1 is something else that stays put.
-  SwarmEnd e;
-  const int32_t swarm = 300;
-  int16_t counter = 5;
-  auto look = [&](bool run) {
-    const int16_t at[SwarmEnd::kFields] = {counter, 1234};
-    const int over = e.Over(swarm, at);
-    e.Ran(swarm, run);
-    if (run) --counter;
-    return over;
-  };
-  CHECK(look(true) == -1);   // 5: first look
-  CHECK(look(true) == -1);   // 4 (streak 1)
-  CHECK(look(false) == -1);  // 3 (streak 2), skipped by the gate
-  CHECK(look(true) == -1);   // 3 again: it did not run, the streak stays
-  CHECK(look(true) == -1);   // 2 (streak 3), still pulsing
-  CHECK(look(true) == -1);   // 1
-  CHECK(look(true) == 0);    // 0: the last pulse is behind it
-  counter = 0;
-  CHECK(look(true) == 0);    // stays over whatever the field does next
-  // A place that goes down by more than one, or not at all, is never believed.
-  SwarmEnd odd;
-  int16_t t = 10;
-  for (int i = 0; i < 12; ++i) {
-    const int16_t at[SwarmEnd::kFields] = {t, 0};
-    CHECK(odd.Over(9, at) == -1);
-    odd.Ran(9, true);
-    t = static_cast<int16_t>(t - 2);
-  }
-  // Ran for a projectile Over never saw keeps nothing.
-  odd.Ran(55, true);
-  CHECK(odd.swarms.count(55) == 0);
-}
-
 TEST_CASE("tbc ice knife: a missed one lies 5 s in real time, in a fight until its caster's next turn") {
   const int32_t knife = 100, tno = 1, foe = 2;
   const int32_t engine_ticks = 45 * 7;  // caster level 7: 21 s in the engine
@@ -1948,30 +1913,65 @@ TEST_CASE("tbc D1: an effect that lands out of turn covers its first owner turn 
   CHECK(!EffectCoversFirstTurn(true, 4096, 0, false));      // an instant damage record has no turn to cover
   CHECK(!EffectCoversFirstTurn(true, 4096, 450, true));     // presentation, not a rule effect
   CHECK(!EffectCoversFirstTurn(true, 7, 450, false));       // delayed: lands later, that is when its count starts
-  // Halo's op 0 (F-25): the engine timer started at the cast, 4125 of 4200 at the target's first turn.
-  CHECK(EffectFirstTurnTicks(4200, 4125) == 4200);
-  CHECK(EffectFirstTurnTicks(4200, 4200) == 4200);
-  CHECK(EffectFirstTurnTicks(450, 450) == 450);
-  CHECK(EffectFirstTurnTicks(0, 450) == 450);   // no stored full duration: keep what is left
-  CHECK(EffectFirstTurnTicks(4200, 0) == 0);    // already over
 }
 
 TEST_CASE("tbc persistent effects: the cast-turn pulse is only on the creature whose turn it is") {
   // Prayer's aura is added to the caster during the caster's turn (pulse now, everyone in range gets it at once);
   // Acid Storm's poison is added to the thug during the caster's turn and waits for the thug's own turn (D2).
-  CHECK(FirstPulseNow(true, 0x8D008D, 0x8D008D));
-  CHECK(!FirstPulseNow(true, 0x180018, 0x880088));
-  CHECK(!FirstPulseNow(false, 0x8D008D, 0x8D008D));
-  CHECK(!FirstPulseNow(true, 0x180018, -1));
+  CHECK(FirstPulseNow(true, true));
+  CHECK(!FirstPulseNow(true, false));
+  CHECK(!FirstPulseNow(false, true));
 }
 
-TEST_CASE("tbc D2: Swarm Curse's hit counter steps one 75-tick pulse per victim turn") {
-  CHECK(SwarmLandTicks(225) == 225);
-  CHECK(SwarmLandTicks(224) == 225);  // one animation tick before the first scan still means three hits
-  CHECK(SwarmPulseNext(225) == 150);
-  CHECK(SwarmPulseNext(150) == 75);
-  CHECK(SwarmPulseNext(75) == 0);
-  CHECK(SwarmPulseNext(0) == 0);
+TEST_CASE("tbc D2: Acid Storm's hits are one series, none of them in the caster's turn") {
+  // what one victim got as the cloud landed (game log 2026-12-29, SPWI701 at level 20)
+  std::vector<OnsetSeen> v;
+  for (int i = 0; i < 6; ++i) v.push_back({19 + 75 * i, 12, 7, 0});
+  v.push_back({19, 25, 7, 0});  // the poisoned state: on at once
+  v.push_back({11, 369, 7, 0});
+  for (auto& o : v) o.kind = OnsetKind(o.left, o.opcode);
+  CHECK(v[0].kind == 1 && v[1].kind == 1);  // each on its own looks like the landing
+  SyncSpellOnsets(v.data(), static_cast<int>(v.size()));
+  for (int i = 0; i < 6; ++i) CHECK(v[i].kind == 0);
+  CHECK(v[6].kind == 1);
+  CHECK(v[7].kind == 2);
+  // two hits are no series; an impact and hits from another source stay as they are
+  OnsetSeen two[] = {{19, 12, 7, 1}, {94, 12, 7, 1}, {169, 12, 8, 0}};
+  SyncSpellOnsets(two, 3);
+  CHECK(two[0].kind == 1 && two[1].kind == 1);
+  // Adder's Kiss: its first hit is due at once and stays in the cast turn, the later ones are on the 75-tick steps
+  OnsetSeen adder[] = {{2, 12, 9, 1}, {75, 12, 9, 0}, {150, 12, 9, 0}, {225, 12, 9, 0}};
+  SyncSpellOnsets(adder, 4);
+  CHECK(adder[0].kind == 1 && adder[1].kind == 0 && adder[3].kind == 0);
+  // Desert Hell: four hits spread over its animation, all now
+  OnsetSeen desert[] = {{30, 12, 5, 1}, {60, 12, 5, 1}, {90, 12, 5, 1}, {120, 12, 5, 0}};
+  SyncSpellOnsets(desert, 4);
+  for (const auto& o : desert) CHECK(o.kind == 1);
+}
+
+TEST_CASE("tbc D2: Swarm Curse bites every victim at its own turn starts, as often as in real time") {
+  const int32_t a = 0x180018, b = 0x1C001C, outsider = 0x290029, other = 0x880088;
+  auto all = [](int32_t) { return true; };
+  SwarmHits s;
+  s.Land({a, b, outsider}, 225, 4);  // level 20: 225 ticks = 3 bites; nobody of them was the spell's target
+  CHECK(s.round == 4);
+  CHECK(s.Ticks(all) == 225);
+  CHECK(!s.Take(other));  // not one of its victims
+  CHECK(s.Take(a) && s.Take(a) && s.Take(a));
+  CHECK(!s.Take(a));      // three, then no more
+  CHECK(s.Ticks(all) == 225);  // the others still get all of theirs
+  CHECK(s.Take(b) && s.Take(outsider));
+  CHECK(s.Ticks(all) == 150);  // a fight that ends now leaves two bites to real time
+  CHECK(s.Ticks([&](int32_t id) { return id == a; }) == 0);  // the rest are dead: it flies off
+  CHECK(s.Take(b) && s.Take(b) && s.Take(outsider) && s.Take(outsider));
+  CHECK(s.Ticks(all) == 0);
+  SwarmHits late;  // the fight begins in the middle of one: 150 left = bites at 75 and 0; 149 = the same two
+  late.Land({a}, 150, 1);
+  late.Land({b}, 149, 1);
+  CHECK(late.left[a] == 2 && late.left[b] == 2);
+  SwarmHits none;  // it landed on nobody
+  none.Land({}, 0, 1);
+  CHECK(none.Ticks(all) == 0);
 }
 
 TEST_CASE("tbc turns: the turn-lost check waits for the engine's state after the step") {
@@ -2316,6 +2316,124 @@ TEST_CASE("tbc status: an orphan the creature already had does not take a newly 
   CHECK(icons.size() == 1 && icons[0].parent == "SPWI115" && icons[0].rounds == 12);
 }
 
+TEST_CASE("tbc status: a spell seen before a load, or an older one still sounding, does not name the next one") {
+  // A player's report, 2026-12-29: Shroud of Shadows after loading a game showed as Guardian Mantle.
+  constexpr int32_t kTno = 0x880088;
+  const std::vector<StatusEffect> mantle{{1, "SPWI704", 0, 700, false, true, 0x10, 174}};   // its queued sounds
+  const std::vector<StatusEffect> shroud{{0, "", 0, 300, true, false, 0x20, 0}, {0, "", 0, 300, true, false, 0x28, 59}};
+  OrphanMap m;
+  std::vector<StatusEffect> fx, none;
+  AttributeOrphans(kTno, &none, 5000, &m);
+  m.NoteCast("SPWI704", 0, 5001, true);
+  fx = mantle;
+  AttributeOrphans(kTno, &fx, 5005, &m);
+  // the clock went back: whatever arrives next is not the Mantle's
+  OrphanMap loaded = m;
+  AttributeOrphans(kTno, &none, 1000, &loaded);
+  fx = shroud;
+  AttributeOrphans(kTno, &fx, 1005, &loaded);
+  CHECK(fx[0].parent.empty());
+  // Shroud cast while the Mantle's sounds are still queued: the later cast names it
+  m.NoteCast("SPWI408", 0, 5100, true);
+  fx = mantle;
+  AttributeOrphans(kTno, &fx, 5101, &m);
+  fx = shroud;
+  fx.push_back(mantle[0]);
+  AttributeOrphans(kTno, &fx, 5110, &m);
+  CHECK(fx[0].parent == "SPWI408" && fx[1].parent == "SPWI408");
+  // a short effect a shield puts on again keeps its shield, whatever was cast since
+  OrphanMap s;
+  AttributeOrphans(kTno, &none, 100, &s);
+  s.NoteCast("SPWI601", 0, 101, true);
+  fx = {{0, "", 0, 60, true, false, 0x30, 166}};
+  AttributeOrphans(kTno, &fx, 105, &s);
+  CHECK(fx[0].parent == "SPWI601");
+  s.NoteCast("SPWI211", 0, 150, true);
+  fx = {{0, "", 0, 60, true, false, 0x38, 166}};
+  AttributeOrphans(kTno, &fx, 165, &s);
+  CHECK(fx[0].parent == "SPWI601");
+}
+
+TEST_CASE("tbc status: an aura's pulses stay the aura's, whatever is cast since") {
+  // status_audit.lua, 2026-12-29: Prayer (op 130, 90 ticks, new every 75) gave the whole party the name of each later spell.
+  constexpr int32_t kTno = 0x880088, kGrace = 0x8D008D;
+  OrphanMap m;
+  std::vector<StatusEffect> fx, none;
+  AttributeOrphans(kTno, &none, 1000, &m, true);
+  AttributeOrphans(kGrace, &none, 1000, &m, true);
+  m.NoteCast("SPPR303", 0, 1001, true);
+  fx = {{0, "", 0, 88, true, false, 0x10, 130}};
+  AttributeOrphans(kTno, &fx, 1003, &m, true);
+  CHECK(fx[0].parent == "SPPR303");
+  m.NoteCast("SPWI102", 0, 1060, true);  // Armor on somebody else
+  fx = {{0, "", 0, 87, true, false, 0x18, 130}, {0, "", 0, 7000, true, false, 0x20, 0}};
+  AttributeOrphans(kTno, &fx, 1079, &m, true);
+  CHECK(fx[0].parent == "SPPR303");
+  CHECK(fx[1].parent == "SPWI102");  // Armor's own effect is Armor's
+  fx = {{0, "", 0, 86, true, false, 0x30, 130}};
+  AttributeOrphans(kGrace, &fx, 1080, &m, true);  // walked into the aura
+  CHECK(fx[0].parent == "SPPR303");
+  m.NoteCast("SPPR101", 0, 1085, true);  // Blessing: the same opcode, but 30 s of it
+  fx = {{0, "", 0, 80, true, false, 0x30, 130}, {0, "", 0, 450, true, false, 0x38, 130}};
+  AttributeOrphans(kGrace, &fx, 1086, &m, true);
+  CHECK(fx[0].parent == "SPPR303" && fx[1].parent == "SPPR101");
+}
+
+TEST_CASE("tbc status: Globe's icon stays between its pulses in real time and goes when they stop") {
+  constexpr int32_t kTno = 0x880088;
+  OrphanMap m;
+  std::vector<StatusEffect> fx, none;
+  const auto icons = [&](std::vector<StatusEffect> now_on, int64_t now, bool hold = true) {
+    AttributeOrphans(kTno, &now_on, now, &m, hold);
+    const auto s = CollectStatus(kTno, now_on, now, 75, nullptr, 8);
+    return s.empty() ? std::string("none") : s[0].parent + " r" + std::to_string(s[0].rounds);
+  };
+  CHECK(icons({}, 1000) == "none");
+  m.NoteCast("SPWI602", 0, 1001, true);
+  CHECK(icons({{0, "", 0, 44, true, false, 0x10, 102}}, 1003) == "SPWI602 r1");
+  CHECK(icons({{0, "", 0, 7, true, false, 0x10, 102}}, 1040) == "SPWI602 r1");  // under a quarter round: was hidden
+  CHECK(icons({}, 1050) == "SPWI602 r1");                                        // between two pulses
+  CHECK(icons({{0, "", 0, 43, true, false, 0x18, 102}}, 1056) == "SPWI602 r1");
+  m.NoteCast("SPWI601", 0, 1060, true);  // Antimagic Shell: the same opcode for 60 ticks, not one of Globe's pulses
+  CHECK(icons({{0, "", 0, 59, true, false, 0x40, 102}}, 1062) != "none");
+  CHECK(m.given[kTno].at(0x40).res == "SPWI601");
+  m.held[kTno].erase("SPWI601");
+  CHECK(icons({}, 1115) == "none");                                              // no more pulses
+  CHECK(icons({{0, "", 0, 7, true, false, 0x20, 102}}, 1120, false) == "none");  // in a fight: the round clock's own
+}
+
+TEST_CASE("tbc status: pulses that carry their spell's name hold its icon too, a long spell's last second does not") {
+  constexpr int32_t kTno = 0x880088;  // Globe in game: op 102, 45 ticks, the next 52 to 60 ticks after the last
+  OrphanMap m;
+  const auto icons = [&](std::vector<StatusEffect> fx, int64_t now) {
+    AttributeOrphans(kTno, &fx, now, &m, true);
+    const auto s = CollectStatus(kTno, fx, now, 75, nullptr, 8);
+    return s.empty() ? std::string("none") : s[0].parent;
+  };
+  icons({}, 1000);
+  CHECK(icons({{1, "SPWI602", 0, 43, true, false, 0x10, 102}}, 1002) == "SPWI602");
+  CHECK(icons({{1, "SPWI602", 0, 13, true, false, 0x10, 102}}, 1032) == "SPWI602");
+  CHECK(icons({}, 1052) == "SPWI602");
+  CHECK(icons({{1, "SPWI602", 0, 44, true, false, 0x10, 102}}, 1053) == "SPWI602");  // the same address again
+  CHECK(icons({}, 1105) == "SPWI602");
+  CHECK(icons({}, 1113) == "none");  // walked out of it
+  CHECK(icons({{1, "SPPR101", 0, 450, true, false, 0x20, 130}}, 2000) == "SPPR101");
+  CHECK(icons({{1, "SPPR101", 0, 5, true, false, 0x20, 130}}, 2445) == "none");
+}
+
+TEST_CASE("tbc status: one more pulse of an aura takes no other spell's effects") {
+  constexpr int32_t kFoe = 0x180018;  // in game: Howl's stun landed just after a pulse of Globe and showed as Globe
+  OrphanMap m;
+  std::vector<StatusEffect> fx;
+  AttributeOrphans(kFoe, &fx, 1000, &m, true);
+  fx = {{1, "SPWI602", 0, 44, true, false, 0x10, 102}};
+  AttributeOrphans(kFoe, &fx, 1001, &m, true);
+  m.NoteCast("SPWI603", 0x400, 1040, true);
+  fx = {{1, "SPWI602", 0, 44, true, false, 0x18, 102}, {0, "", 0, 2967, true, false, 0x20, 45}};
+  AttributeOrphans(kFoe, &fx, 1055, &m, true);
+  CHECK(fx[1].parent == "SPWI603");
+}
+
 TEST_CASE("tbc status: parentless effects with no parented one beside them take the spell being cast") {
   // probe icons.lua: Halo of Lesser Revelation puts op9 + op0 on the foe, both parentless; Black-Barbed Shield an
   // op0 on its caster. The spell being cast (CGameSprite +0x47F8) is their parent.
@@ -2442,6 +2560,12 @@ TEST_CASE("tbc status: an attached visual does not hold the icon past the spell'
   std::vector<StatusEffect> fx{{1, "SPWI114", 0, 30, true, false, 0, 6}, {1, "SPWI114", 0, 105, true, false, 0, -1}};
   auto icons = CollectStatus(1, fx, 0, kRoundTicks5s, &spans, 8);
   CHECK(icons.size() == 1 && icons[0].rounds == 1);  // the CHR's last round, not the sparkle's 2
+  // the whole spell: the CHR over, the sparkle has two rounds to go: no icon (it showed r1, then r2)
+  std::vector<StatusEffect> whole{{1, "SPWI114", 0, 1650, true, false, 0, 6}, {1, "SPWI114", 0, 1740, true, false, 0, -1}};
+  CHECK(CollectStatus(2, whole, 0, kRoundTicks5s, &spans, 8).size() == 1);
+  std::vector<StatusEffect> sparkle{{1, "SPWI114", 0, 90, true, false, 0, -1}};
+  CHECK(CollectStatus(2, sparkle, 0, kRoundTicks5s, &spans, 8).empty());
+  CHECK(CollectStatus(2, whole, 0, kRoundTicks5s, &spans, 8).size() == 1);  // cast again
   // a spell with only an attached object (Submerge the Will's shield) keeps its icon from it
   std::vector<StatusEffect> only{{1, "SPWI119", 0, 1080, true, false, 0, -1}};
   icons = CollectStatus(1, only, 0, kRoundTicks5s, &spans, 8);
@@ -2795,4 +2919,80 @@ TEST_CASE("tbc missiles: an AI throws every one, a moment apart") {
   CHECK(n.Step(1, true, false, kVolleyGapTicks) == VolleyStep::Drop);
   n.Start(2405, 7);
   CHECK(n.Step(1, false, true, 1) == VolleyStep::Drop);
+}
+
+// Globe of Invulnerability at level 20: 1500 ticks = its caster's cast turn and 19 more, gone at the 21st turn start.
+TEST_CASE("tbc: Globe of Invulnerability stands for caster rounds") {
+  GlobeRounds g;
+  CHECK(g.Fresh(7, 1499));  // seen a tick late
+  CHECK(!g.Fresh(7, 900));
+  CHECK(g.Left(7) == 1499);
+  int turns = 1;
+  while (g.CasterTurn(7) > 0) ++turns;
+  CHECK(turns == 20);
+  CHECK(g.Left(7) == 0);
+  CHECK(g.Left(8) == 0);
+}
+
+// Conflagration's flames, a shield cast on a friend: landed on another's turn, the first turn start takes nothing off.
+TEST_CASE("tbc: attached spell objects cover their owner's first turn (D1)") {
+  AttachedGrace a;
+  a.See(1, {0x10}, false);  // had it before
+  const auto fresh = a.See(1, {0x10, 0x20}, true);
+  CHECK(fresh.size() == size_t{1});
+  CHECK(a.See(1, {0x10, 0x20}, true).empty());
+  CHECK(!a.TakeFirstTurn(0x10));
+  CHECK(a.TakeFirstTurn(0x20));
+  CHECK(!a.TakeFirstTurn(0x20));  // once
+  a.See(1, {}, true);
+  CHECK(a.See(1, {0x20}, true).size() == size_t{1});  // the same address, a new object
+  a.See(2, {0x30}, false);  // its own turn: counts from the cast turn on
+  CHECK(!a.TakeFirstTurn(0x30));
+}
+
+TEST_CASE("tbc: the Shroud's picture counts its caster's rounds") {
+  int32_t c = 255;                                          // Shroud of Shadows, level 4, as its cast turn ends
+  for (int i = 0; i < 200; ++i) c = CountAfterShift(c, 1) - 1;  // others' turns: the engine takes one, the clock gives it back
+  CHECK(c == 255);
+  int turns = 0;
+  while (c > 1) c = CountAfterShift(c, -75), ++turns;
+  CHECK(turns == 4);  // with its armour class (30 ticks left at the 3rd turn start)
+  CHECK(CountAfterShift(1, 1) == 1);  // closing: runs out
+  CHECK(CountAfterShift(0, 1) == 0);
+}
+
+TEST_CASE("tbc: a leftover tick is no round on an icon") {
+  CHECK(RoundsShown(1651, 75) == 22);  // Power Word, Blind: 110 s and a tick
+  CHECK(RoundsShown(1650, 75) == 22);
+  CHECK(RoundsShown(1654, 75) == 23);
+  CHECK(RoundsShown(75, 75) == 1);
+  CHECK(RoundsShown(2, 75) == 1);
+  CHECK(RoundsShown(0, 75) == 0);
+}
+
+TEST_CASE("tbc: 20 s of poison pulse four times, on its owner or on a foe (D6)") {
+  for (const bool extra : {false, true}) {  // extra: a foe's hit, D1's first turn takes nothing off
+    int32_t left = 300;
+    int pulses = 0;
+    for (int turn = 1; left > 0; ++turn) {
+      if (!(extra && turn == 1)) left -= 75;
+      if (!PeriodicEndsUnpulsed(extra, left)) ++pulses;
+    }
+    CHECK(pulses == 4);
+  }
+  CHECK(IsPeriodicOpcode(25));
+  CHECK(!IsPeriodicOpcode(45));
+}
+
+TEST_CASE("tbc: the spell that draws a bystander into the fight covers its first turn (D1)") {
+  CHECK(LandedWithTheJoin(1000, 1004));
+  CHECK(LandedWithTheJoin(1000, 1075));
+  CHECK(LandedWithTheJoin(1000, 1086));  // Howl of Pandemonium: its victim joined once the caster was done
+  CHECK(LandedWithTheJoin(1001, 1000));  // a delayed effect at its own tick
+  CHECK(!LandedWithTheJoin(1000, 1151));  // an old curse it walked in with
+  CHECK(!LandedWithTheJoin(1000, 900));
+  CHECK(TimeGivenBack(4170 - 86, 86, false) == 86);  // 56 rounds: one of them was gone
+  CHECK(TimeGivenBack(450 - 4, 4, false) == 0);      // still six rounds
+  CHECK(TimeGivenBack(300 - 86, 86, true) == 0);     // a poison dealt that time already
+  CHECK(TimeGivenBack(0, 86, false) == 0);
 }

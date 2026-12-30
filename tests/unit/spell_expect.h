@@ -37,8 +37,7 @@ inline constexpr Expect kExpect[] = {
     {"SPPR105", "2:+2", 0x0U, "r56:debuff", 0, 0, 56,
      "Halo of Lesser Revelation (projectile 259): hostiles AC +2, no save, 20 s/level (4200 ticks at 14); the caster "
      "untouched; icon via the spell being cast (CurrentSpell read the CResHelper's inline resref, fixed 2026-11-25); "
-     "the landed timer (added by the projectile path, not the AddEffect hook) is restored from m_durationTemp to "
-     "4200 at the target's first own turn by D1 (EffectFirstTurnTicks, F-25)"},
+     "D1: landed on another's turn, so its first turn start takes no round off (F-25, F-34)"},
     {"SPPR106", "2:-2,9:-1,10:-2,11:-2,12:-2,13:-2", 0x0U, "r28:buff", 0, 0, 28,
      "Protection from Evil (op 375 PROT): the engine's AC -2 and saves +2 (not only vs evil, vanilla), 10 s/level; "
      "save vs death 1 -> 0 floors at 0"},
@@ -202,10 +201,8 @@ inline constexpr Expect kExpect[] = {
     {"SPWI604", "-", 0x0U, "none", -70, -3, 0,
      "Chain Lightning Storm (projectile 246): 7d10 electric on hostiles, save 1/2, in the cast turn"},
     {"SPWI701", "-", 0x0U, "none", 0, 0, 0,
-     "Acid Storm (projectile 247): D2: no hit in the cast turn; the cloud's one pulse is at the victim's first turn "
-     "start and the acid DOT steps at its turns (-9, -3, -4), its icon r5 counting down from the first step "
-     "(spell_follow); RT first hit ~1 s after landing, icon r6. F-19 fixed 2026-12-29: cast-turn hp stays 1000, "
-     "END own-turn 7"},
+     "Acid Storm (projectile 247): the cloud gives each victim six op 12 hits 5 s apart; D2: one at each of its turn "
+     "starts, none in the cast turn (area_point_cast.lua, F-33)"},
     {"SPWI702", "-", 0x0U, "none", -140, -10, 0, "Blade Storm (projectile): shards on every foe in range, save 1/2, in the cast turn"},
     {"SPWI704", "-", 0x0U, "r30:buff", 0, 0, 30, "Guardian Mantle (op 375): 50 s + 5 s/level (150 s), the object's icon"},
     {"SPWI705", "-", 0x80000020U, "r*:debuff", -64, -8, 0,

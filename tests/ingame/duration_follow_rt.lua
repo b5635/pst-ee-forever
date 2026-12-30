@@ -136,13 +136,13 @@ function pstfTestTick()
   end
   hurt = hurt or h ~= hp0
   if not landed then
-    if now - castAt > 10 * WORLD_TICKS then
+    if now - castAt > 40 * WORLD_TICKS then  -- the big spells play their show first
       if hurt then
         note('DONE')
         pstfTestTick = nil
         return
       end
-      return fail('the spell never landed on the owner (no effect, no icon, no attached object, no HP or stat change in 10 s)')
+      return fail('the spell never landed on the owner (no effect, no icon, no attached object, no HP or stat change in 40 s)')
     end
   elseif on == 0 then
     if statOnly then
