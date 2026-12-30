@@ -18,6 +18,24 @@ New ini keys get their defaults the next time the game starts or the options win
   voices sound high-pitched. Dialogue, examine lines, biographies, quests, the journal, the bestiary, items, spells and the read-aloud panel all
   count. Battle cries, companions' short answers, videos and music keep their speed. `[voice] speed` in percent, 100 by default (as recorded).
 
+### Changed
+- **Morte's taunt says "Taunted".** Litany of Curses used to show as "Stunned" over the target.
+- **The insect swarm doesn't glow any more.** Insects aren't light, so Swarm Curse no longer lights up the floor either.
+
+### Fixed
+- **Names and icons go to the right spell.** Prayer, Antimagic Shell and Globe of Invulnerability renew themselves every few seconds, and the mod
+  took each renewal for a new spell. Armor could show up on the whole party, and Howl of Pandemonium, Acid Storm or Guardian Mantle could show as
+  Globe or get no icon. The icons of Globe and Antimagic Shell also stopped blinking in real time.
+- **Black-Barbed Shield says its name once** when you cast it.
+- **Shroud of Shadows no longer shows as Guardian Mantle after a load.**
+- **Swarm Curse bites on time in turn-based fights.** Each victim is bitten at the start of its own turns, also when you cast it at a spot
+  on the ground.
+- **Poison takes the right number of hit points in turn-based fights.** 20 seconds of it could take 25 instead of 20.
+
+### Known issues
+- Outside a fight, a foe that Howl of Pandemonium stuns late can show Acid Storm's icon if you cast Acid Storm right after Howl. Only the icon is
+  wrong, the stun is not.
+
 ## v0.6.3 - 2026-12-27
 
 ### Added
