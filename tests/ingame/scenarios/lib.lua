@@ -41,6 +41,34 @@ function S.fail(t)
 	pstfTestTick = nil
 	PSTF_Note('TEST FAIL: scenario ' .. S.id .. ': ' .. t)
 end
+-- The sounds of the maneuvers and weapon actions so far: res -> {asked, heard} (PSTF_ActSounds). S.heard(before, 'A', 'B', ..): an ISSUE
+-- for each that was not asked for, or not heard, since `before` (an earlier S.sounds()).
+function S.sounds()
+	local t = {}
+	for res, asked, heard in string.gmatch(PSTF_ActSounds(), '(%w+):(%d+):(%d+);') do t[res] = {tonumber(asked), tonumber(heard)} end
+	return t
+end
+function S.heard(what, before, ...)
+	local now = S.sounds()
+	for _, res in ipairs({...}) do
+		local a, b = now[res] or {0, 0}, before[res] or {0, 0}
+		if a[1] == b[1] then S.issue(what .. ': its sound ' .. res .. ' was not asked for')
+		elseif a[2] == b[2] then S.issue(what .. ': its sound ' .. res .. ' did not play') end
+	end
+end
+-- start, as it is thrown (hit or miss), on the hit: as kActs in weapon_actions.h (tests/tools/test_weapon_actions.py compares them)
+S.actSounds = {
+	cleave = {'PFSNDTRP', 'PFSNDCLV', ''}, lacerate = {'PFSNDTRP', '', 'PFSNDMAI'}, mighty = {'PFSNDTRP', '', 'PFSNDMTY'},
+	concussive = {'PFSNDTRP', '', 'PFSNDCNC'}, sunder = {'PFSNDTRP', '', 'PFSNDSUN'}, flare = {'PFSNDTRP', 'PFSNDFBL', ''},
+	fireblast = {'PFSNDTRP', 'PFSNDFBL', ''}, chomp = {'PFSNDTRP', '', 'PFSNDMTY'}, rend = {'PFSNDTRP', '', 'PFSNDMAI'},
+	precise = {'PFSNDTRP', '', 'PFSNDMTY'}, flurry = {'PFSNDTRP', '', 'PFSNDMTY'}, steady = {'PFSNDPUL', 'PFSNDSHT', 'PFSNDMTY'},
+	piercing = {'PFSNDPUL', 'PFSNDSHT', 'PFSNDCLV'},
+}
+function S.actHeard(act, before, hit)
+	for k, res in ipairs(S.actSounds[act]) do if res ~= '' and (k < 3 or hit) then S.heard(act, before, res) end end
+	-- the whoosh of the wind-up must not cover the blow
+	if hit and S.actSounds[act][1] == 'PFSNDTRP' and PSTF_SoundCopies('PFSNDTRP') > 0 then S.issue(act .. ': the wind-up still sounds over the hit') end
+end
 function S.tno() return PSTF_PartyId(0) end
 function S.isParty(id) for i = 0, 7 do if PSTF_PartyId(i) == id then return true end end return false end
 function S.pos(id) local x, y = PSTF_SpritePos(id, 1) return x, y end

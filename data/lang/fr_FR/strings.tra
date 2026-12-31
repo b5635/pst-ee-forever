@@ -328,8 +328,7 @@ Action : 1 (l'action du round)
 Durée : jusqu'au début du tour suivant
 
 Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune devient une parade. Quand une attaque de mêlée devrait toucher le guerrier, une parade est dépensée : le guerrier lance 1d20 + 4 contre son propre TAC0, comme une attaque contre une classe d'armure de 4. Si ce jet réussit et que le dé égale ou dépasse le jet de l'attaquant, le coup est détourné sans dommage. Un 1 naturel échoue toujours et un 20 naturel réussit toujours.~
-@move.act_head = ~Action d'arme, selon l'arme en main
-Action : la première attaque du round
+@move.act_head = ~Action : la première attaque du round
 Utilisations : 2 jusqu'au prochain repos~
 @move.act_left = ~{0} ({1} utilisation(s) restante(s) sur 2)~
 @move.act_armed = ~{0} : prêt, attaquez un ennemi (cliquez encore pour annuler)~

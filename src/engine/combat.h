@@ -75,6 +75,7 @@ struct EffectView {
   int opcode = 0;
   uint32_t type = 0;
   int32_t left = 0;  // ticks to expiry (absolute/delayed types), else 0
+  int32_t param1 = 0;
 };
 std::vector<EffectView> TimedEffects(int32_t id);
 // Timed effects with their parent spell/item (status icons).

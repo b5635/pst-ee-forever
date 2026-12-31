@@ -328,8 +328,7 @@ Akce: 1 (akce kola)
 Trvání: do začátku dalšího tahu
 
 Válečník se vzdá zbývajících útoků v tomto kole, aby kryl. Každý takový útok se stane jedním blokem. Když by útok zblízka válečníka zasáhl, utratí se blok: válečník hodí 1d20 + 4 proti svému THAC0, jako útok proti obrannému číslu 4. Pokud hod uspěje a padlé číslo je alespoň tak vysoké jako hod útočníka, úder je neškodně odvrácen. Přirozená 1 vždy selže a přirozená 20 vždy uspěje.~
-@move.act_head = ~Zbraňová akce, podle zbraně v ruce
-Akce: první útok v kole
+@move.act_head = ~Akce: první útok v kole
 Použití: 2 do příštího odpočinku~
 @move.act_left = ~{0} (zbývá {1} ze 2 použití)~
 @move.act_armed = ~{0} připraveno: zaútočte na nepřítele (klikněte znovu pro zrušení)~

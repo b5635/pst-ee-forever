@@ -1388,8 +1388,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
   ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
   (turn-based and real time; not run yet, written without the game).
-- Weapon actions (`[gameplay] weapon_actions`, live, on, needs `[tbc] maneuvers`; page Gameplay; the user's design; **not run in the game yet**, what to
-  check is in `docs/WEAPON_ACTIONS_PLAN.md`): 13 attacks by the weapon in hand, turn-based only. Pure rules and the table `kActs` in
+- Weapon actions (`[gameplay] weapon_actions`, live, on, needs `[tbc] maneuvers`; page Gameplay; the user's design; what is tested and what is left is
+  in `docs/WEAPON_ACTIONS_PLAN.md`): 13 attacks by the weapon in hand, turn-based only. Pure rules and the table `kActs` in
   `src/modules/tbc/weapon_actions.h` (a new one: a row there, the enum in maneuvers.h, `ActsOf`, texts `move.<id>` + `_desc`, icon, sound), engine side
   `weapon_actions.inl` in tbc_module.cpp. Way: `UseAct` arms (`Stance::act`, never together with Trip) -> `ArmedSwingStarts` -> `HitThac0`/`HitOutcome`
   (`engine::SetHitFilter`, all three Hit calls, melee and shots) -> `SettleAct` inside Swing: notes and sounds only -> `ActsTick` on the next tick:
@@ -1401,16 +1401,19 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Creatures without a weapon (`IsBeast`: no humanoids, no undead but ghouls; the user's rule): table `kBeasts` by body -> `WeaponKind::Claw/Bite/Slam` -> Rend, Chomp,
   Mighty Strike shown as Brutal Slam (`ActLabel(act, kind)`: a name only, never a second action). Uses by max HP: 15 = 1, 35 = 2, 60 = 3, under 15 none (`UsesFor`). In game S192c.
   AI: `ChooseAct` by expected gain (`ActWorth`), asked by `DirectedAi` and the party AI's plain attack. Multiplayer: `NetMsg::WeaponAct`, the target's PC
-  applies. Rings: `modules/spellarea/foot_rings.h` (shared with the spell areas). Icons are PLACEHOLDERS (`python -I tools/make_weapon_action_bams.py`;
-  a `graphics/move_<id>.jpg` replaces the letters). Sounds `PFSND*.WAV` = copies of `sounds/*.ogg` (`ActRule::loose` = as it is thrown, hit or miss: Nordom's shot, Ignus' fireball).
+  applies. Rings: `modules/spellarea/foot_rings.h` (shared with the spell areas). Icons `PFW*.BAM` from `graphics/action_*.png` (`python -I tools/make_move_bams.py`).
+  Text over the target as Trip's (`ActResultNow`: "Cleave: Missed|Failed|Success"; with a save, once that is rolled; nothing over the attacker, but Flurry of Blows and Piercing Shot only their name there, `OnlyNamed`: the user's calls). Debuff icons
+  of what stays on it: `ActMarks`, `AddActIcons` (the action's own icon; rounds from the engine's effect, told apart by its size, `RunningEffects(id, op, param1)`), `ActMsg::Mark` to the other PCs. Sounds `PFSND*.WAV` = copies of `sounds/*.ogg` (`ActRule::loose` = as it is thrown, hit or miss: Nordom's shot, Ignus' fireball).
   Looks of the hits (the user's wish: after BG3's weapon attacks, blue for THAC0/AC penalties, sparks for the others, our blood for the bleeds, each of the 13 a
   little unique): table `kStrikeLooks` in `strike_fx.h` (pure; parts, colour, sparks per action), one quad per hit with the shader `engine/burst_shader.h`
   (`engine::DrawBursts`), sparks as soft strips, a light on the scene (`core/flash_lights.h`). `ShowStrike` -> `AddFx(Strike + act)`, sent to the other PCs like every Fx.
   Lacerate and Rend are OUR blood only (`g_spray_blood` -> `gore::Particles::Tear`), Flare and Fire Blast OUR fire (`g_show_fire` -> statusfx `Fx::Flare`/`Fx::Blast`,
   variants of `Fx::Burn`, which `HandleHits` leaves out while they burn): `core/hit_fx.h`; false = our burst instead (no blood in the body, module off). User's calls:
-  no teeth or claws drawn, no painted cuts. Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
-  `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`; combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
-  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), S192c (creatures), none run yet.
+  no teeth or claws drawn, no painted cuts; Chomp bites with its sparks (`BiteSparks`), Nordom's shots fly as bolts (`kBoltLooks`, `ShowBolt` as the shot leaves). Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
+  `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`, `PSTF_ActSounds()` -> "PFSNDCLV:asked:heard;.." (heard = the mixer started it and it plays; combat.log `SOUND`); combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
+  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), S192c (creatures), S192d (Ignus, Morte, Nordom). `tools\weapon_uses.ps1`: hotbar before a
+  fight, uses through save, load, waiting and rest. Out of a fight the BG3 bar shows maneuvers and actions greyed out (`PSTF_MovesNow`, `BarOwner`: the one selected).
+  Engine sounds: the wind-up `PFSNDTRP` is loudest as the blow lands, so the action's own sound stops it (`EndsWindup`, `engine::StopCopies`).
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):
   the engine's own `CGameSprite::Hide` once per rogue as a fight starts, its roll kept, "nobody near" and "in the dark" answered for it (user's rule:
   the best conditions, never a forced success). In stealth it takes no attack of opportunity (`LiesInWait`: the swing showed it, seen in game). Turn-based: `TurnFightOpens()` from `OpenFight`; real time: the area's battle counter leaves 0.

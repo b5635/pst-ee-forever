@@ -328,8 +328,7 @@ Ação: 1 (a ação da rodada)
 Duração: Até o início do próximo turno
 
 O combatente abre mão dos ataques que restam na rodada para aparar. Cada um desses ataques vira um bloqueio. Quando um ataque corpo a corpo for acertar o combatente, um bloqueio é gasto: o combatente rola 1d20 + 4 contra o próprio TAC0, como um ataque contra Classe de Armadura 4. Se essa jogada tiver sucesso e o dado igualar ou superar a jogada do atacante, o golpe é desviado sem dano. Um 1 natural sempre falha e um 20 natural sempre tem sucesso.~
-@move.act_head = ~Ação de arma, conforme a arma na mão
-Ação: O primeiro ataque da rodada
+@move.act_head = ~Ação: O primeiro ataque da rodada
 Usos: 2 até o próximo descanso~
 @move.act_left = ~{0} (restam {1} de 2 usos)~
 @move.act_armed = ~{0}: pronto, ataque um inimigo (clique de novo para cancelar)~

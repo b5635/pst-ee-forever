@@ -70,6 +70,8 @@ bool RestartSound();     // CChitin::UninitSound + InitSound, as world map trave
 // looping sounds are left alone). The mixer frees a stopped voice as a finished one. False = the manifest bytes differ,
 // nothing hooked.
 bool InstallSameSoundCut();
+// How often this file was handed to the mixer to play, since the start (tests: did our sound really start?).
+uint32_t SoundStarts(const char* resref);
 void SetSameSoundCut(bool on);
 void SetSameSoundCopies(int copies);  // [sound] same_sound_copies, clamped to 1..3
 struct SameSoundStats {
@@ -79,6 +81,7 @@ struct SameSoundStats {
   char last[9] = {};  // the last one's file
 };
 SameSoundStats SameSoundState();
+int StopCopies(const char* resref);           // stops every voice playing this file; how many (0 without the hook)
 int CopiesPlaying(const char* resref);  // voices playing this file now (probe; -1 = no hook)
 
 // Cut-offs. CSoundMixer::ClearChannel: every voice on the channel stops (what CSound::Play itself does

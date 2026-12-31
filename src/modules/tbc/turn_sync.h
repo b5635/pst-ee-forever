@@ -167,8 +167,8 @@ struct NetPair {
   }
 };
 
-// What a weapon action does to a creature of another PC (weapon_actions.inl ActMsg): the attacker's PC to the target's; an open
-// wound is told to everybody.
+// What a weapon action does to a creature of another PC (weapon_actions.inl ActMsg): the attacker's PC to the target's; its
+// debuff icon and its open wound are told to everybody.
 struct NetAct {
   NetId target, attacker;
   uint32_t act = 0, what = 0;

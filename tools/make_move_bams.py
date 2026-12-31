@@ -8,7 +8,7 @@ bone and metal, scaled down, put in a thin worn frame.
   PFBLOCK.BAM   graphics/move_block.jpg     shield with arrows
   PFWITHDR.BAM  graphics/move_withdraw.jpg  running legs
 
-The weapon actions (not wired into the game yet) come the same way from graphics/action_<name>.png: PFW*.BAM.
+The weapon actions (kActs in src/modules/tbc/weapon_actions.h) come the same way from graphics/action_<name>.png: PFW*.BAM.
 
 64x64 (about the size the bar shows them at on a 1440p screen), frames 0 normal, 1 pressed/lit, 2 = 1, 3 disabled.
 

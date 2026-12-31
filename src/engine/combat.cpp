@@ -768,6 +768,7 @@ std::vector<EffectView> TimedEffects(int32_t id) {
     EffectView v;
     v.opcode = R<int32_t>(eff + sym::kOffEffOpcode);
     v.type = R<uint32_t>(eff + sym::kOffEffType);
+    v.param1 = R<int32_t>(eff + sym::kOffEffParam1);
     if (ClockedType(v.type)) v.left = static_cast<int32_t>(R<uint32_t>(eff + sym::kOffEffTick) - now);
     out.push_back(v);
   });

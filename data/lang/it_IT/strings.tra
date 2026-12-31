@@ -328,8 +328,7 @@ Azione: 1 (l'azione del round)
 Durata: Fino all'inizio del turno successivo
 
 Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno di questi attacchi diventa una parata. Quando un attacco in mischia colpirebbe il combattente, si spende una parata: il combattente tira 1d20 + 4 contro il proprio THAC0, come un attacco contro Classe Armatura 4. Se il tiro riesce e il dado è pari o superiore al tiro dell'attaccante, il colpo viene deviato senza danni. Un 1 naturale fallisce sempre e un 20 naturale riesce sempre.~
-@move.act_head = ~Azione dell'arma, secondo l'arma in mano
-Azione: Il primo attacco del round
+@move.act_head = ~Azione: Il primo attacco del round
 Usi: 2 fino al prossimo riposo~
 @move.act_left = ~{0} ({1} usi rimasti su 2)~
 @move.act_armed = ~{0}: pronto, attacca un nemico (clicca di nuovo per annullare)~

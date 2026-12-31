@@ -328,8 +328,7 @@ Aktion: 1 (die Aktion der Runde)
 Dauer: Bis zum Beginn des nächsten Zugs
 
 Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren. Jeder solche Angriff wird zu einer Abwehr. Wenn ein Nahkampfangriff den Krieger treffen würde, wird eine Abwehr verbraucht: der Krieger würfelt 1W20 + 4 gegen seine eigene ETW0, als Angriff gegen Rüstungsklasse 4. Gelingt dieser Wurf und ist der Würfel mindestens so hoch wie der Wurf des Angreifers, wird der Schlag harmlos abgelenkt. Eine natürliche 1 misslingt immer, eine natürliche 20 gelingt immer.~
-@move.act_head = ~Waffenaktion, je nach Waffe in der Hand
-Aktion: Der erste Angriff der Runde
+@move.act_head = ~Aktion: Der erste Angriff der Runde
 Einsätze: 2 bis zur nächsten Rast~
 @move.act_left = ~{0} (noch {1} von 2 Einsätzen)~
 @move.act_armed = ~{0} bereit: greif einen Feind an (erneut klicken zum Abbrechen)~

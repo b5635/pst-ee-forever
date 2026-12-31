@@ -2,9 +2,8 @@
 
 `[gameplay] weapon_actions` (Gameplay page, live, on by default, needs `[tbc] maneuvers`). Branch `weapon-actions`.
 
-**State:** written without the game. The Windows and Linux builds, the unit tests and the tool tests that need no game pass (GitHub, commit
-b5374b8). Nobody has seen or heard any of
-this in the game yet, so nothing below counts as working until a step of section 2 has shown it.
+**State:** played through in the Windows game (2026-12-31): every action, its sounds, icons, uses through save, load and rest, enemies and
+creatures using them. Not run in the game: the native Linux build (it builds, its unit tests pass) and two PCs in multiplayer.
 
 ## 1. What is built
 
@@ -41,6 +40,9 @@ Change any of these if it isn't what you meant.
    and creatures that fight with their bodies (section 1.1). Humanoids that aren't one of the peoples don't, nor undead without a weapon, but for ghouls.
 9. **Turn-based fights only**, as Trip and Block.
 10. **The first attack takes the use**, hit or miss. An action you armed and never swung costs nothing.
+11. **One text a target, as Trip's** (the user's call): "Cleave: Missed", "Failed" (blocked or saved) or "Success". Nothing over the attacker as the swing starts, but for
+    Flurry of Blows and Piercing Shot: only their name shows, over their user, and their targets show "Miss!" or the damage as always.
+12. **What stays on a target has a status icon**, the action's own picture with the rounds left: Lacerate, Rend, Concussive Blow, Sunder Armor, Flare.
 
 ### 1.1 How creatures strike
 
@@ -72,7 +74,7 @@ Install the branch's build, start with `[gameplay] weapon_actions=1`. The log to
 | `tbc_moves.lua`, `tbc_moves2.lua`, `tbc_guard.lua` (run lines in their headers) | Trip, Knockdown, Block and attacks of opportunity still work: they share the changed hit filter | end with `ok` |
 | S189, S189b | Ghouls still paralyze: same swing hook | end with `ok` |
 
-The three new scenarios have never run. If one fails, first check the scenario itself.
+They have all run in the game (2026-12-31, S192, S192b, S192c, S192d, `tools\weapon_uses.ps1`). If one fails, first check the scenario itself.
 
 ### Step 2: the parts most likely to be wrong
 
@@ -103,7 +105,7 @@ These rest on facts about the engine that could not be checked here.
    the hit (for a shot: as it lands), points away from the attacker, and hides behind walls and creatures in front. Check a rat and a giant for
    size, a skeleton for Lacerate (a gold cut, no blood), Ignus for one fire per hit and not two, and the light it casts at night.
 5. A bleeding creature drips clearly more, also at full health.
-6. Hotbar: letters, uses left in the corner, gold number when armed, right-click description. Both layouts, and with `[tbc] bar_moves_only=1`.
+6. Hotbar: icons, uses left in the corner, gold number when armed, right-click description. Both layouts, and with `[tbc] bar_moves_only=1`.
 7. The chance beside the cursor: 10 points less with Trip or Flurry armed, 10 more with Precise Strike or Steady Shot, at once when you click.
 8. Swap weapons in a fight: the buttons follow, an armed action of the old weapon is gone.
 9. The option in both options windows: off and on again in a fight.
@@ -133,12 +135,12 @@ Drawn by our own shader, after Baldur's Gate 3's weapon attacks. `tools/strike_p
 | Sunder Armor | Pale blue splinters, 24 heavy sparks that drop |
 | Flare | Our fire: a blue flash, then a tall jet of flame up the body with blue flames in it, embers shoot up |
 | Fire Blast | Our fire: a fireball bursts, two more beside it, small ones fly off, black smoke and a shock wave |
-| Chomp | A tight pale burst of many short rays, 20 heavy sparks that drop |
+| Chomp | A bite of sparks: two curved rows, longest at the fangs, snap shut on it, then a small pale burst and the sparks fly out sideways and drop |
 | Rend | Our blood: three long jets, one after the other, and a weaker spurt after each |
 | Precise Strike | A thin pale lance and a small star, 7 narrow sparks |
 | Flurry of Blows | A small gold burst for each hit, each in another spot |
-| Steady Shot | An eight-pointed pale star with a faint ring |
-| Piercing Shot | A long gold lance through the body, 22 sparks out of the back |
+| Steady Shot | A thin pale bolt of light flies dead straight into the target, then a small eight-pointed star |
+| Piercing Shot | A heavy gold bolt with a twisting trail flies through everybody in its way and out behind the target, sparks out of each back |
 
 Lacerate and Rend are the gore module's blood (`Particles::Tear`), Flare and Fire Blast the status effects module's fire (`Fx::Flare`, `Fx::Blast`, built
 on `Fx::Burn`). On a body without blood, or with those effects switched off, a burst of light stands in for them. When the blow does fire damage too, the
@@ -150,9 +152,7 @@ Shape, colour, size and sparks are one row each in `kStrikeLooks` (`src/modules/
 
 | Task | Where | Notes |
 |---|---|---|
-| 13 painted icons | `graphics/move_<id>.jpg`, then `python -I tools/make_weapon_action_bams.py` | Bone on black, like `move_trip.jpg`. A picture replaces the letters of that id: cleave, lacerate, mighty, concussive, sunder, flare, fireblast, chomp, rend, precise, flurry, steady, piercing |
 | Better damage hook | `src/engine/combat.cpp`, both symbol manifests | Ask the engine for the weapon's damage instead of rolling it: hook Swing's two calls of `CGameSprite::Damage` (Windows RVA 0x4342F1 melee, 0x43407F ranged, worked out and not verified; Linux 4E8A20). Then Cleave's others and Mighty Strike's second roll get every bonus the engine knows. Today `BlowOf` counts dice, the item's bonus, strength and the damage bonus stat, not proficiency or backstab |
-| Icons for the penalties | `status.h` | Concussive Blow, Sunder Armor, Flare and the wounds have no spell behind them, so no status icon shows, only the text over the head when they land |
 | Loudness of the 8 sounds | `sounds/README.md` | Not measured against the game's own |
 | Balance | `kActs`, `ActWorth` | Do enemies use them too often? One attack in four is always plain, `kActWorthIt` is the bar to clear |
 | Translations | `data/lang` | All ten are machine-written: a native speaker should read the names |

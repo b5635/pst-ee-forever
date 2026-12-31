@@ -48,6 +48,10 @@ TEST_CASE("weapon actions: the table is in the enum's order, every action has it
   CHECK(std::string(ActName(WeaponAct::None)) == "none");
 }
 
+TEST_CASE("weapon actions: the blow's sound ends the whoosh of the wind-up, nothing else does") {
+  for (const char* s : {"PFSNDCLV", "PFSNDMAI", "PFSNDMTY", "PFSNDCNC", "PFSNDSUN", "PFSNDFBL"}) CHECK_MSG(EndsWindup(s), s);
+  for (const char* s : {"PFSNDTRP", "PFSNDPUL", "PFSNDSHT", "PFSNDBLK", "PFSNDRUN", ""}) CHECK_MSG(!EndsWindup(s), s);
+}
 TEST_CASE("weapon actions: the weapon in hand decides") {
   CHECK(KindOf(Held("AXE", 0x19)) == WeaponKind::Axe);
   CHECK(KindOf(Held("HAMMER", 0x15)) == WeaponKind::Hammer);
@@ -365,7 +369,7 @@ TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them
             "pstfMv = {on = true, run = true, mayTrip = false, mayBlock = false, acts = {'cleave', 'lacerate'}, left = {cleave = 2, lacerate = 0}, "
             "cleave = true, lacerate = false, act = 'none'} pstfBarCollect()"));
   // Run, Withdraw, then the axe's two; neither Trip nor Block for somebody who is no fighter
-  CHECK(is("#pstfBar", "4") && is("pstfBarIcon(3)", "PFWACLEA") && is("pstfBarIcon(4)", "PFWALACE"));
+  CHECK(is("#pstfBar", "4") && is("pstfBarIcon(3)", "PFWCLEAV") && is("pstfBarIcon(4)", "PFWLACER"));
   CHECK(is("pstfBarUse(3) .. pstfBarUse(4) .. pstfBarUse(1)", "20") && is("pstfBarUseOn(3)", "true") && is("pstfBarUseOn(1)", "false") &&
         is("pstfBarUseOn(9)", "false"));
   CHECK(is("pstfBarUsable(3)", "true") && is("pstfBarUsable(4)", "false"));
@@ -374,6 +378,13 @@ TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them
   CHECK(run("pstfMv.act = 'cleave'") && is("pstfBarTip(3)", "move.act_armed move.cleave") && is("pstfBarUseColor(3) ~= pstfBarUseColor(4)", "true"));
   CHECK(run("function Infinity_PushMenu(n) PUSHED = n end pstfBarRClick(3)") && is("PUSHED", "PSTF_DESC") && is("pstfDesc.name", "move.cleave") &&
         is("pstfDesc.text", "move.act_head\n\nmove.cleave_desc"));
+  // out of a fight: asked for as the bar is collected, shown but greyed out, a click does nothing
+  CHECK(run("CLICKED = '' pstfBg3 = true pstfTbc.on = false pstfMv = {} function PSTF_BarSlots() return '' end "
+            "function PSTF_MovesNow() pstfMv = {on = true, acts = {'cleave', 'lacerate'}, left = {cleave = 1, lacerate = 2}} end pstfBarCollect()"));
+  CHECK(is("#pstfBar", "6") && is("pstfBarIcon(5)", "PFWCLEAV") && is("pstfBarUse(5) .. pstfBarUse(6)", "12") && is("pstfBarUsable(5)", "false"));
+  CHECK(run("pstfBarClick(5)") && is("CLICKED", ""));
+  CHECK(run("function PSTF_MovesNow() pstfMv = {on = false} end pstfBarCollect()") && is("#pstfBar", "0"));  // real time mode
+  CHECK(run("PSTF_MovesNow = nil pstfBg3 = false pstfTbc.on = true pstfMv = {on = true, mayTrip = false, mayBlock = false}"));
   // the option off, or an unknown name: nothing more than the maneuvers
   CHECK(run("pstfMv.acts = nil pstfBarCollect()") && is("#pstfBar", "2"));
   CHECK(run("pstfMv.acts = {'xyz'} pstfBarCollect()") && is("#pstfBar", "2"));
@@ -424,8 +435,44 @@ TEST_CASE("strike fx: sparks fly the blow's way, fall, and are gone in time") {
     StrikeSparks(any, *any.tone, 9, StrikeMs(any), 0, 0, 0, 1, &g);
     CHECK(g.empty());
   }
+  // Chomp: two rows close on the middle, and only then the burst and the sparks that fly off
+  const StrikeLook& chomp = *StrikeLookOf(WeaponAct::Chomp);
+  double gap = 1000;
+  for (double ms : {10.0, 90.0, 125.0}) {
+    g.clear();
+    StrikeSparks(chomp, *chomp.tone, 9, ms, 0, 0, 0, 1, &g);
+    double up = -1000, down = 1000;
+    for (const Glow& s : g) (s.y2 < 0 ? up = std::max<double>(up, s.y2) : down = std::min<double>(down, s.y2));
+    CHECK(up < 0 && down > 0 && down - up < gap);
+    gap = down - up;
+    CHECK(BurstMs(chomp, ms) < 0);
+  }
+  CHECK(gap < 8 && BurstMs(chomp, chomp.bite) == 0 && BurstMs(*StrikeLookOf(WeaponAct::Cleave), 0) == 0);
   // Flare's and Fire Blast's embers rise, all others fall
   for (const StrikeLook& any : kStrikeLooks) CHECK((any.fall < 0) == (any.act == WeaponAct::Flare || any.act == WeaponAct::FireBlast));
+}
+TEST_CASE("strike fx: Nordom's bolts fly to the target, Piercing Shot on past it") {
+  const BoltLook &steady = *BoltLookOf(WeaponAct::SteadyShot), &pierce = *BoltLookOf(WeaponAct::PiercingShot);
+  for (WeaponAct a : {WeaponAct::Cleave, WeaponAct::Flare}) CHECK(BoltLookOf(a) == nullptr);
+  const auto reach = [](const BoltLook& l, double ms) {
+    std::vector<Glow> g;
+    BoltFlight(l, ms, 100, 50, 300, 50, &g);
+    float x = 0;
+    for (const Glow& s : g) x = std::max(x, s.x2);
+    return x;
+  };
+  const double there = BoltFlightMs(200);
+  for (const BoltLook* l : {&steady, &pierce}) {
+    CHECK(reach(*l, 0) == 0);
+    CHECK(std::fabs(reach(*l, there / 2) - 200) < 1);
+    CHECK(std::fabs(reach(*l, there) - 300) < 1);
+    CHECK(reach(*l, 1000) == 0);  // gone
+  }
+  CHECK(std::fabs(reach(steady, there * 1.2) - 300) < 1);
+  CHECK(reach(pierce, there * 1.4) > 370);
+  std::vector<Glow> g;
+  BoltFlight(steady, 100, 50, 50, 50, 50, &g);  // no way to go
+  CHECK(g.empty());
 }
 TEST_CASE("strike fx: the way of the blow, the creature's size, a flurry's spots") {
   CHECK(StrikeAngle(100, 100, 50, 100) == 0);                // struck from the left: to the right
@@ -468,4 +515,26 @@ TEST_CASE("strike fx: a torn wound sprays the blow's way, one jet after another,
     }
     CHECK(ahead > ps.p.size() / 2);
   }
+}
+
+TEST_CASE("weapon actions: what the text over the target says as the blow is rolled") {
+  using A = WeaponAct;
+  TakedownResult t;
+  CHECK(ActResultNow(*RuleOf(A::Cleave), true, false, &t) && t == TakedownResult::Success);
+  CHECK(ActResultNow(*RuleOf(A::Cleave), true, true, &t) && t == TakedownResult::Failed);
+  CHECK(ActResultNow(*RuleOf(A::Lacerate), false, false, &t) && t == TakedownResult::Missed);
+  CHECK(ActResultNow(*RuleOf(A::Rend), true, false, &t) && t == TakedownResult::Success);
+  for (A a : {A::Lacerate, A::ConcussiveBlow, A::SunderArmor, A::Flare, A::FireBlast}) CHECK(!ActResultNow(*RuleOf(a), true, false, &t));
+  CHECK(!ActResultNow(*RuleOf(A::Flurry), true, false, &t) && !ActResultNow(*RuleOf(A::Flurry), false, false, &t));  // only its name, over its user
+  CHECK(OnlyNamed(A::Flurry) && OnlyNamed(A::PiercingShot) && !OnlyNamed(A::Cleave) && !OnlyNamed(A::SteadyShot));
+}
+
+TEST_CASE("weapon actions: debuff icons count down, and a new wound takes the old one's place") {
+  using A = WeaponAct;
+  ActMarks m;
+  CHECK(m.Set(7, A::ConcussiveBlow, 2) && !m.Set(7, A::ConcussiveBlow, 2) && m.Set(7, A::ConcussiveBlow, 1));
+  CHECK(m.Set(7, A::Rend, 2) && m.Set(7, A::Lacerate, 2));
+  CHECK(m.on[7].size() == 2 && m.on[7].count(A::Lacerate) == 1 && m.on[7].count(A::Rend) == 0);
+  CHECK(m.Set(7, A::Lacerate, 0) && !m.Set(7, A::Lacerate, 0) && m.Set(7, A::ConcussiveBlow, 0) && m.on.empty());
+  CHECK(!m.Set(7, A::Cleave, 2) && m.on.empty());  // leaves nothing behind
 }

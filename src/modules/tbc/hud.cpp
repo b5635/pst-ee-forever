@@ -439,7 +439,8 @@ pstfBarPage = 1
 pstfBarOwner = nil
 pstfBarRows = {{'Weapons', 'ACTIONBAR_STATE_WEAPONS'}, {'Spells', 'ACTIONBAR_STATE_SPELLS'},
 	{'Items', 'ACTIONBAR_STATE_ITEMS'}, {'Abilities', 'ACTIONBAR_STATE_SPECIAL_ABILITES'}}
--- Turn-based maneuvers (maneuvers.h): usable states come from C++ as pstfMv every frame of a fight.
+-- Turn-based maneuvers (maneuvers.h): usable states come from C++ as pstfMv every frame of a fight,
+-- out of one as the bar is collected (PSTF_MovesNow): there they show greyed out.
 -- The hotbar leaves out the engine's own Guard button: Block replaces it.
 pstfMv = pstfMv or {}
 -- Hover shows the name; right-click opens the description (pstfMoveDesc, PSTF_DESC), written as the game's
@@ -482,6 +483,7 @@ end
 function pstfBarCollect()
 	local bar, engineBar = {}, {}
 	local ba = game:GetButtonArray()
+	if not pstfTbc.on and PSTF_MovesNow then PSTF_MovesNow() end
 	local was, wasAt = pstfBarPopup()
 	-- [tbc] bar_moves_only with the classic bottom bar: only the maneuvers; the engine's own bar has the
 	-- weapon, spell, item and ability buttons, so the rows are not read at all
@@ -519,7 +521,7 @@ function pstfBarCollect()
 					if icon ~= '' and i >= sc[2] and i <= sc[3] then
 						local tip = actionBarTooltip and actionBarTooltip[i]
 						-- the engine's Guard button (weapons / abilities rows; a spell such as Protection from Evil is no Guard)
-						if not (pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) and not (row[3] and listed(icon, tip)) then
+						if not (pstfTbc.on and pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) and not (row[3] and listed(icon, tip)) then
 							local w, h = iconSize(icon)
 							table.insert(engineBar, {row = r, state = st, slot = i, scroll = sc[1], icon = icon, on = on == '1', tip = tip, w = w, h = h})
 						end

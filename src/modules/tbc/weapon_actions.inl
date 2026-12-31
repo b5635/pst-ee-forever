@@ -24,6 +24,7 @@ struct ActCheck {  // a lasting effect that waits for its save
   int32_t attacker = -1, target = -1;
   WeaponAct act = WeaponAct::None;
   int wait = 0, before = 0;
+  int saved = -1;  // the save's roll (NoteActSave), -1 = none seen: immune, or the rolls are not watched
 };
 struct ActStats {  // PSTF_WeaponActs, since install
   int armed = 0, swings = 0, hits = 0, others = 0, other_hits = 0, blows = 0, effects = 0, saved = 0, bleeds = 0, ai = 0, rests = 0;
@@ -36,6 +37,7 @@ struct ActState {
   std::vector<ActCheck> checks;
   std::map<int32_t, ActUses> uses;       // whoever has used one since the last rest
   std::map<int32_t, Bleeding> bleeding;  // on the victim's PC
+  ActMarks marks;                        // the icons, on every PC
   std::map<int32_t, int32_t> saved;      // party member -> the uses its savegame variable holds; missing: not read yet
   std::map<int32_t, std::pair<int, uint32_t>> writes;  // tries and tick of the last one
   int32_t read_id = -1, read_value = 0;  // PSTF_ActUses' answer
@@ -218,7 +220,7 @@ void ArmedSwingStarts(int32_t id) {
   g.trip_pace.Start(id);
   const ActRule* r = RuleOf(st.act);
   QueueSound(r ? r->start : kSoundWindup);
-  if (r) SayOver(id, ActLabel(r->act, KindInHand(id)));
+  if (r && OnlyNamed(r->act)) SayOver(id, ActLabel(r->act, KindInHand(id)));
   CLog("MOVE", Name(id) + " " + (r ? r->id : TakedownName(st.takedown)) + " swing starts (slow wind-up)");
 }
 
@@ -239,11 +241,17 @@ std::vector<int32_t> OthersFor(int32_t attacker, int32_t target, WeaponAct a) {
 }
 
 // --- what happens to a creature: on its own PC -------------------------------------------------------------------------------
-enum class ActMsg : uint32_t { Blow, Hurt, Lasting, Wound, Count };
-int RunningEffects(int32_t id, uint16_t opcode) {
+enum class ActMsg : uint32_t { Blow, Hurt, Lasting, Mark, Count };
+// Effects of exactly that size: Lacerate's marker is an armour effect of 0, Flare's penalty a smaller one than Concussive Blow's.
+int RunningEffects(int32_t id, uint16_t opcode, int param1) {
   int n = 0;
-  for (const auto& e : engine::TimedEffects(id)) n += e.opcode == opcode && e.type == 4096 && e.left > 0;
+  for (const auto& e : engine::TimedEffects(id)) n += e.opcode == opcode && e.type == 4096 && e.left > 0 && e.param1 == param1;
   return n;
+}
+bool HasPenalty(int32_t id, uint16_t opcode) {
+  for (const auto& e : engine::TimedEffects(id))
+    if (e.opcode == opcode && e.type == 4096 && e.left > 0 && e.param1 < 0) return true;
+  return false;
 }
 void TellAct(ActMsg what, int32_t target, int32_t attacker, WeaponAct a, int value, uint32_t type) {
   net::Send(NetAct{net::IdOf(target), net::IdOf(attacker), static_cast<uint32_t>(a), static_cast<uint32_t>(what), value, type}.Pack());
@@ -260,6 +268,7 @@ void Hurt(int32_t target, int32_t attacker, WeaponAct a, int amount, uint32_t ty
   e.opcode = kOpDamage, e.param1 = static_cast<uint32_t>(amount), e.param2 = type;
   e.timing = 1;  // at once, for good
   e.save_type = save;
+  if (save) g_act.checks.push_back({attacker, target, a, 2, 0});
   const bool ok = engine::ApplyEffect(target, attacker, e);
   CLog("MOVE", Name(target) + ": " + ActName(a) + " " + std::to_string(amount) + " damage (type " + std::to_string(type >> 16) +
                    (save ? ", save negates)" : ")") + (ok ? "" : ": could not be applied"));
@@ -268,11 +277,37 @@ void ShowWound(int32_t id, bool open) {
   if (open) OpenWounds().insert(id);
   else OpenWounds().erase(id);
 }
+// An icon comes, counts down or goes (`rounds` 0), here and on the other PCs, which only show it.
+void MarkAct(int32_t id, int32_t attacker, WeaponAct a, int rounds) {
+  if (!g_act.marks.Set(id, a, rounds)) return;
+  CLog("MOVE", Name(id) + ": " + ActName(a) + " icon, " + std::to_string(rounds) + " rounds left");
+  TellAct(ActMsg::Mark, id, attacker, a, rounds, 0);
+}
+// Rounds left as they are now: the wound's own count, a penalty's by the engine's effect.
+void RefreshMarks(int32_t id) {
+  const auto it = g_act.marks.on.find(id);
+  if (it == g_act.marks.on.end() || !net::Mine(id)) return;
+  const std::map<WeaponAct, int> marks = it->second;
+  const int round = std::max(1, static_cast<int>(g.effect_round_ticks));
+  for (const auto& kv : marks) {
+    const ActRule& r = *RuleOf(kv.first);
+    int left = 0;
+    if (r.bleed) {
+      const auto b = g_act.bleeding.find(id);
+      if (b != g_act.bleeding.end()) left = b->second.rounds;
+    } else {
+      for (const auto& e : engine::TimedEffects(id))
+        if (e.opcode == r.opcode && e.type == 4096 && e.param1 == r.param1) left = std::max(left, (e.left + round - 1) / round);
+    }
+    MarkAct(id, -1, kv.first, std::min(left, r.rounds));
+  }
+}
 void Wound(int32_t target, int32_t attacker, const ActRule& r) {
   g_act.bleeding[target].Wound(r.bleed, r.rounds, attacker);
   ++g_act.n.bleeds;
   ShowWound(target, true);
-  TellAct(ActMsg::Wound, target, attacker, r.act, 1, 0);  // the others only show it
+  const Bleeding& b = g_act.bleeding[target];
+  if (b.damage == r.bleed) MarkAct(target, attacker, r.act, b.rounds);
   CLog("MOVE", Name(target) + " bleeds: " + std::to_string(r.bleed) + " hit points at the start of its next " + std::to_string(r.rounds) + " rounds");
 }
 // The action's lasting effect, with the engine's own save against it (its banner shows the roll). A wound is ours, not the
@@ -288,7 +323,7 @@ void Lasting(int32_t target, int32_t attacker, WeaponAct a) {
   e.timing = 0;  // seconds of its own round clock
   e.duration = static_cast<uint32_t>(r->bleed ? 1 : r->rounds) * (g.effect_round_ticks / 15);
   e.save_type = r->save;
-  const int before = RunningEffects(target, r->opcode);
+  const int before = RunningEffects(target, r->opcode, r->param1);
   ++g_act.n.effects;
   if (engine::ApplyEffect(target, attacker, e)) g_act.checks.push_back({attacker, target, a, 2, before});
   else CLog("MOVE", Name(target) + ": " + ActName(a) + " effect could not be applied");
@@ -300,7 +335,11 @@ void OnWeaponAct(int32_t, NetReader& r) {
   const auto what = static_cast<ActMsg>(n.what);
   const auto act = static_cast<WeaponAct>(n.act);
   if (target == -1) return;
-  if (what == ActMsg::Wound) return ShowWound(target, n.value != 0);
+  if (what == ActMsg::Mark) {
+    g_act.marks.Set(target, act, std::clamp(n.value, 0, 20));
+    if (RuleOf(act)->bleed) ShowWound(target, n.value > 0);
+    return;
+  }
   if (!net::Mine(target) || !g.running) return;
   if (what == ActMsg::Blow) ExpectBlow(target, attacker, act, n.value);
   if (what == ActMsg::Hurt) Hurt(target, attacker, act, std::clamp(n.value, 0, 500), n.type & 0xFFFF0000u, n.type & 0x1F);
@@ -324,6 +363,21 @@ int WeaponDamage(int32_t target, int32_t source, uint32_t /*bits*/, int amount) 
   return to;
 }
 
+// "Cleave: Missed" over its target, in place of the plain "Miss!".
+void SayActResult(int32_t attacker, int32_t target, WeaponAct a, TakedownResult res) {
+  if (OnlyNamed(a)) return;
+  SayOver(target, TakedownText(ActLabel(a, KindInHand(attacker)), res));
+  if (res == TakedownResult::Missed) g.ct_no_miss[target] = plat::Ticks32();
+}
+// A save was rolled (TakeRolls).
+void NoteActSave(int32_t id, bool saved) {
+  for (ActCheck& c : g_act.checks)
+    if (c.target == id && c.saved < 0) {
+      c.saved = saved;
+      return;
+    }
+}
+
 // --- the attack roll, inside the engine's Swing --------------------------------------------------------------------------------
 int ActToHit(int32_t attacker) {
   if (g.flurry) return kFlurryThac0;
@@ -342,11 +396,14 @@ void SettleAct(int32_t attacker, int32_t target, const engine::HitRoll& roll, bo
   ++g_act.n.swings;
   g_act.n.hits += hit;
   if (*r->loose) QueueSound(r->loose);
+  ShowBolt(attacker, target, a);
   if (a == WeaponAct::Flurry) {
     g.flurry = true;
     if (g.econ.want_swings > 0) ++g.econ.want_swings;
   }
   ActLanding l{attacker, target, a, hit, roll.ranged, false, OthersFor(attacker, target, a), plat::Ticks32()};
+  TakedownResult said;
+  if (ActResultNow(*r, roll.hit, roll.hit && !hit, &said) && !(hit && roll.ranged)) SayActResult(attacker, target, a, said);
   if (hit && !roll.ranged) {
     if (*r->land) QueueSound(r->land);
     ShowStrike(attacker, target, a);
@@ -370,6 +427,7 @@ void StrikeOther(const ActLanding& l, const ActRule& r, int32_t id) {
     CLog("MOVE", Name(l.attacker) + " " + r.id + ": no attack roll could be made against " + Name(id));
     return;
   }
+  SayActResult(l.attacker, id, l.act, hit ? TakedownResult::Success : TakedownResult::Missed);
   if (!hit) return;
   ++g_act.n.other_hits;
   if (*r.land) QueueSound(r.land);
@@ -390,6 +448,7 @@ void ActsTick() {
     if (l.hit && l.ranged) {
       if (*r.land) QueueSound(r.land);
       ShowStrike(l.attacker, l.target, l.act);
+      if (!r.save) SayActResult(l.attacker, l.target, l.act, TakedownResult::Success);  // the shot is there
     }
     for (int32_t id : l.others) StrikeOther(l, r, id);
     if (!l.hit) continue;
@@ -402,11 +461,14 @@ void ActsTick() {
       continue;
     }
     const ActRule& r = *RuleOf(it->act);
-    const bool took = RunningEffects(it->target, r.opcode) > it->before;
+    // Saved = Failed, whatever else runs on it. Fire Blast leaves no effect to look for: no roll = it is immune.
+    const bool took = it->saved != 1 && (it->act == WeaponAct::FireBlast ? it->saved == 0 || !g.rolls
+                                                                        : RunningEffects(it->target, r.opcode, r.param1) > it->before);
     g_act.n.saved += !took;
     SayOver(it->target, TakedownText(ActLabel(it->act, KindInHand(it->attacker)), took ? TakedownResult::Success : TakedownResult::Failed));
     CLog("MOVE", Name(it->target) + (took ? " fails its save: " : " saves against ") + r.id);
     if (took && r.bleed) Wound(it->target, it->attacker, r);
+    else if (took && r.param1) MarkAct(it->target, it->attacker, r.act, r.rounds);
     it = g_act.checks.erase(it);
   }
 }
@@ -414,19 +476,23 @@ void ActsTick() {
 void ActTurnStart(int32_t id) {
   if (!g_act.on) return;
   UsesOf(id);  // read from the savegame here
+  RefreshMarks(id);
   const auto it = g_act.bleeding.find(id);
   if (it == g_act.bleeding.end()) return;
   const int32_t from = it->second.source;
   const int lost = it->second.TurnStart();
   if (lost > 0) Hurt(id, from, WeaponAct::Rend, lost, kDamageSlashing, 0);
-  if (it->second.rounds > 0) return;
-  g_act.bleeding.erase(it);
-  ShowWound(id, false);
-  TellAct(ActMsg::Wound, id, from, WeaponAct::Rend, 0, 0);
+  if (it->second.rounds <= 0) g_act.bleeding.erase(it), ShowWound(id, false);
+  RefreshMarks(id);
 }
 void ActFightEnd() {
   g_act.landings.clear(), g_act.pending.clear(), g_act.checks.clear(), g_act.bleeding.clear();
   OpenWounds().clear();
+  // the wounds are over, a penalty runs on until its effect ends (RefreshMarks); what other PCs' creatures have is no longer told
+  const auto marks = g_act.marks.on;
+  for (const auto& [id, acts] : marks)
+    for (const auto& kv : acts)
+      if (RuleOf(kv.first)->bleed || !net::Mine(id)) g_act.marks.Set(id, kv.first, 0);
   // nobody but the party is remembered: their numbers go with them
   const std::vector<int32_t> party = engine::PartyIds();
   for (auto it = g_act.uses.begin(); it != g_act.uses.end();) it = Contains(party, it->first) ? std::next(it) : g_act.uses.erase(it);
@@ -445,7 +511,7 @@ ActView ViewAct(int32_t cur, int32_t target, WeaponAct a) {
   const ActRule* r = RuleOf(a);
   const int32_t save = engine::DerivedStat(target, r && r->save == kSaveSpell ? 13 : 9);  // STATS.IDS SAVEVSSPELL, SAVEVSDEATH
   if (save != INT32_MIN) v.save_fails = SaveFails(static_cast<int>(save));
-  v.bleeds = HasOpenWound(target), v.weakened = RunningEffects(target, kOpThac0) > 0, v.sundered = RunningEffects(target, kOpAc) > 0;
+  v.bleeds = HasOpenWound(target), v.weakened = HasPenalty(target, kOpThac0), v.sundered = HasPenalty(target, kOpAc);
   engine::SpriteInfo t, o;
   if (engine::GetSprite(target, &t))
     for (int32_t id : g.in)
@@ -470,6 +536,27 @@ bool ArmBestAct(int32_t cur, int32_t target) {
   return true;
 }
 
+// The debuff icons of the actions' lasting effects: the action's own picture, its name, the rounds left.
+void AddActIcons(int32_t id, int box, size_t max_icons, std::vector<StatusIconView>* out) {
+  if (!g.res) return;
+  RefreshMarks(id);
+  const auto it = g_act.marks.on.find(id);
+  if (it == g_act.marks.on.end()) return;
+  for (const auto& [act, rounds] : it->second) {
+    const ActRule& r = *RuleOf(act);
+    const auto size = g.res->BamSize(r.icon);
+    if (size.first <= 0 || out->size() >= max_icons) continue;
+    StatusIcon s;
+    s.parent = std::string("#") + r.id;
+    s.debuff = true;
+    s.rounds = rounds;
+    s.share = static_cast<double>(rounds) / r.rounds;
+    StatusIconView v = MakeIconView(s, r.icon, -1, size.first, size.second, box);
+    v.label = ActLabel(act);
+    out->push_back(std::move(v));
+  }
+}
+
 // --- shown ----------------------------------------------------------------------------------------------------------------------------------
 // The rings under whoever the armed Cleave or Piercing Shot would strike at: for the foe under the mouse, else the one it is
 // already on its way to. Floor draw point (gl_world.h InstallWorldFloor).
@@ -492,16 +579,16 @@ void DrawActRings() {
   spellarea::DrawFootRings(marks, static_cast<float>(plat::Ticks32() % 3600000u) / 1000.0f);
 }
 // The hotbar's part of pstfMv: `acts` = what its weapon can do, in order; by name whether it can be used now; `left`, `act`.
-std::string ActsLua(bool on) {
-  if (!g_act.on || !g.running || PartySlot(g.current) < 0) return "";
-  const auto it = g.stance.find(g.current);
+std::string ActsLua(bool on, int32_t who) {
+  if (!g_act.on || who == -1) return "";
+  const auto it = g.stance.find(who);
   std::string list, use, left;
-  for (WeaponAct a : ActsOf(KindInHand(g.current))) {
+  for (WeaponAct a : ActsOf(KindInHand(who))) {
     const ActRule* r = RuleOf(a);
     if (!r) continue;
     list += std::string("'") + r->id + "',";
-    left += std::string(r->id) + "=" + std::to_string(UsesOf(g.current).Left(a)) + ",";
-    use += std::string(",") + r->id + "=" + (on && MayActNow(g.current, a) ? "true" : "false");
+    left += std::string(r->id) + "=" + std::to_string(UsesOf(who).Left(a)) + ",";
+    use += std::string(",") + r->id + "=" + (on && MayActNow(who, a) ? "true" : "false");
   }
   if (list != g_act.shown) g_act.shown = list, g.bar_t0 = 0;  // another weapon: the hotbar is collected again
   return ",acts={" + list + "},left={" + left + "}" + use + ",act='" + ActName(it == g.stance.end() ? WeaponAct::None : it->second.act) + "'";

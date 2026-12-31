@@ -210,6 +210,7 @@ struct Turn {
   bool aoo_walk_checked = false;  // this walk (its destination) was checked as it started
   std::pair<int, int> aoo_walk_dest{-1, -1};
   std::map<int32_t, bool> aoo_was_in;  // this turn: it stood in this foe's reach last tick
+  int swing_from = kSwingUnseen;  // where its attack round stood as the turn began (SwingBegan)
   bool takedown_swung = false;    // the armed takedown's or weapon action's swing came: the first of the round
   bool flurry = false;            // Flurry of Blows: every swing of this round is part of it
   bool ai_moved = false;          // the directed AI chose its maneuver this turn
@@ -561,7 +562,7 @@ struct State : Turn {
   // Maneuver visuals in the world overlay (Ticks32 ms): dust and smoke puffs (ground_fx.h), the block's shell
   // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped), a weapon action's hit
   // (strike_fx.h: Strike + the WeaponAct).
-  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, Strike = 32 };
+  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, Strike = 32, Bolt = 64 };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
     FxKind kind;
@@ -2374,13 +2375,49 @@ void QueueSound(const char* res) {
   g.sounds.push_back(res);
   SendSound(res);
 }
+// Did the maneuvers' and weapon actions' sounds really play? Each one asked for is looked for in the mixer: started since, and heard
+// (combat.log SOUND, probe PSTF_ActSounds). Not looked for when the mixer isn't watched.
+struct SoundCheck {
+  std::string res;
+  uint32_t starts = 0;
+  int ticks = 0;
+};
+std::vector<SoundCheck> g_sound_checks;
+std::map<std::string, std::pair<int, int>> g_sound_count;  // asked for, heard
+constexpr int kSoundCheckTicks = 8;
+void CheckSounds() {
+  for (auto it = g_sound_checks.begin(); it != g_sound_checks.end();) {
+    const bool heard = engine::SoundStarts(it->res.c_str()) > it->starts && engine::CopiesPlaying(it->res.c_str()) > 0;
+    if (!heard && ++it->ticks < kSoundCheckTicks) {
+      ++it;
+      continue;
+    }
+    g_sound_count[it->res].second += heard;
+    CLog("SOUND", it->res + (heard ? " plays" : " did not play"));
+    it = g_sound_checks.erase(it);
+  }
+}
 void FlushSounds() {
+  CheckSounds();
   if (g.sounds.empty()) return;
   std::string code;
-  for (const auto& s : g.sounds) code += "Infinity_PlaySound('" + s + "') ";
+  for (const auto& s : g.sounds) {
+    if (EndsWindup(s.c_str()) && engine::StopCopies(kSoundWindup)) CLog("SOUND", std::string(kSoundWindup) + " cut off by " + s);
+    code += "Infinity_PlaySound('" + s + "') ";
+    ++g_sound_count[s].first;
+    if (engine::CopiesPlaying(s.c_str()) >= 0) g_sound_checks.push_back({s, engine::SoundStarts(s.c_str()), 0});
+  }
   g.sounds.clear();
   const std::string err = engine::LuaDoString(code.c_str());
   if (!err.empty()) Log("tbc: maneuver sound failed: %s", err.c_str());
+  CheckSounds();
+}
+// PSTF_ActSounds() -> "PFSNDCLV:2:2;.." = each of these sounds: asked for, heard.
+int __cdecl LuaActSounds(engine::LuaState* L) {
+  std::string out;
+  for (const auto& [res, n] : g_sound_count) out += res + ":" + std::to_string(n.first) + ":" + std::to_string(n.second) + ";";
+  engine::LuaPushString(L, out.c_str());
+  return 1;
 }
 // A combat text line over a creature (combat_text.h): at its head as drawn now, then fixed there.
 const CtLine* CtAdd(int32_t id, CtKind kind, CtSeg seg) {
@@ -2495,8 +2532,13 @@ const StrikeLook* StrikeOf(State::FxKind k) {
   const int n = static_cast<int>(k) - static_cast<int>(State::FxKind::Strike);
   return n > 0 ? StrikeLookOf(static_cast<WeaponAct>(n)) : nullptr;
 }
+const BoltLook* BoltOf(State::FxKind k) {  // Nordom's shot in flight
+  const int n = static_cast<int>(k) - static_cast<int>(State::FxKind::Bolt);
+  return n > 0 ? BoltLookOf(static_cast<WeaponAct>(n)) : nullptr;
+}
 bool KnownFx(uint32_t k) {
-  return k <= static_cast<uint32_t>(State::FxKind::Sparks) || (k < 256 && StrikeOf(static_cast<State::FxKind>(k)));
+  return k <= static_cast<uint32_t>(State::FxKind::Sparks) ||
+         (k < 256 && (StrikeOf(static_cast<State::FxKind>(k)) || BoltOf(static_cast<State::FxKind>(k))));
 }
 // A weapon action's hit begins to show: the blood or the fire of the modules that have it, else our burst and the light it casts.
 void StartStrike(State::Fx* f, const StrikeLook& l) {
@@ -2522,6 +2564,7 @@ void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
   g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
   if (const StrikeLook* l = id == -1 ? nullptr : StrikeOf(kind)) StartStrike(&g.fx.back(), *l);
+  else if (id != -1 && BoltOf(kind)) g.fx.back().height = std::max(engine::SpriteTextHeight(id), 1);
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
 }
 // The hit of a weapon action on `target`, seen on every PC.
@@ -2529,6 +2572,12 @@ void ShowStrike(int32_t attacker, int32_t target, WeaponAct a) {
   engine::SpriteInfo at;
   if (engine::GetSprite(attacker, &at)) AddFx(StrikeKind(a), target, at.x, at.y);
   else AddFx(StrikeKind(a), target);
+}
+// Nordom's shot leaves for `target`, hit or miss.
+void ShowBolt(int32_t attacker, int32_t target, WeaponAct a) {
+  engine::SpriteInfo at;
+  if (BoltLookOf(a) && engine::GetSprite(attacker, &at))
+    AddFx(static_cast<State::FxKind>(static_cast<int>(State::FxKind::Bolt) + static_cast<int>(a)), target, at.x, at.y);
 }
 // An effect left on the ground where the creature is now drawn (it does not follow it).
 void AddFxAtFeet(State::FxKind kind, int32_t id, int dx = 0, int dy = 0) {
@@ -2731,7 +2780,7 @@ void ApplyTrips() {
     e.timing = 0;  // duration in seconds
     e.duration = kProneSeconds;
     e.save_type = 4;  // save vs death
-    tr.before = RunningEffects(tr.target, e.opcode);
+    tr.before = RunningEffects(tr.target, e.opcode, -kProneAcPenalty);
     const bool ok = engine::ApplyEffect(tr.target, tr.attacker, e);
     CLog("MOVE", Name(tr.attacker) + " " + TakedownName(tr.kind) + " hits " + Name(tr.target) +
                      (ok ? ": save vs death or knocked down" : ": effect could not be applied"));
@@ -2744,7 +2793,7 @@ void ApplyTrips() {
       ++it;
       continue;
     }
-    const bool down = RunningEffects(it->target, kOpAc) > it->before;
+    const bool down = RunningEffects(it->target, kOpAc, -kProneAcPenalty) > it->before;
     g.stance[it->target].prone = down;
     if (down) {
       ++g.ms.prone;
@@ -2987,6 +3036,7 @@ void ManeuverTurnStart(int32_t id) {
   g.aoo_queue.clear();
   g.aoo_walk_checked = false;
   g.takedown_swung = false;
+  g.swing_from = kSwingUnseen;
   g.trip_pace.Stop();
   g.ai_moved = g.ai_path_late = false;
   g.ai_path_wait = 0;
@@ -4319,8 +4369,8 @@ void StrikeFx(const State::Fx& f, const StrikeLook& l, double ms, int x, int y, 
   float dx, dy;
   StrikeOffset(l.act, f.seed, scale, &dx, &dy);
   const float cx = static_cast<float>(x) + dx, cy = static_cast<float>(y) - StrikeLift(f.height) + dy;
-  if (ms < l.ms) {
-    const StrikeBurst s = BurstOf(l, ms, f.seed, angle);
+  if (const double at = BurstMs(l, ms); at >= 0 && at < l.ms) {
+    const StrikeBurst s = BurstOf(l, at, f.seed, angle);
     engine::Burst b{};
     b.x = cx, b.y = cy, b.radius = l.radius * scale;
     std::copy(s.a, s.a + 4, b.a), std::copy(s.b, s.b + 4, b.b), std::copy(s.c, s.c + 4, b.c), std::copy(s.t, s.t + 4, b.t);
@@ -4361,6 +4411,7 @@ void DrawManeuverFx() {
       default:
         break;
     }
+    if (const BoltLook* l = BoltOf(f.kind)) BoltFlight(*l, ms, f.ax, f.ay - StrikeLift(70), x, y - StrikeLift(f.height > 1 ? f.height : 70), &glows);
     if (const StrikeLook* l = f.elsewhere ? nullptr : StrikeOf(f.kind)) StrikeFx(f, *l, ms, x, y, &bursts, &glows);
     owners.push_back({f.id, x, y, glows.size()});
   }
@@ -4371,13 +4422,25 @@ void DrawManeuverFx() {
   DrawGlows(glows, owners);
 }
 // The hotbar's maneuver buttons: usable now, which takedown is armed, block stacks.
+// Whose maneuvers the hotbar lists: the party member whose turn it is; out of a fight the one selected (-1: nobody, or several).
+int32_t BarOwner() {
+  if (g.running) return PartySlot(g.current) >= 0 ? g.current : -1;
+  int32_t one = -1;
+  for (int32_t id : engine::PartyIds()) {
+    if (id == -1 || !engine::IsSelected(id)) continue;
+    if (one != -1) return -1;
+    one = id;
+  }
+  return one;
+}
 std::string ManeuverLua() {
+  const int32_t who = BarOwner();
   const bool on = g.running && g.maneuvers && PartyTurn() && !g.aoo.Active() && OrdersOk();
   Stance none;
   const Stance& st = on ? g.stance[g.current] : none;
   const auto b = [](bool v) { return v ? "true" : "false"; };
   std::string s = "pstfMv = {on=";
-  s += b(g.maneuvers);
+  s += b(g.maneuvers && (g.running || g.turn_based));  // out of a fight they show greyed out, in real time mode not at all
   s += ",run=";
   s += b(on && CanRun(g.econ));
   s += ",withdraw=";
@@ -4389,16 +4452,24 @@ std::string ManeuverLua() {
   s += ",armed=";
   s += b(on && st.takedown == Takedown::Trip);
   s += ",stacks=" + std::to_string(st.block_stacks);
-  s += ActsLua(on);
-  // who may trip / block at all (the hotbar hides the button otherwise); known for a party member's turn
-  if (g.running && PartySlot(g.current) >= 0) {
+  s += ActsLua(on, who);
+  // who may trip / block at all (the hotbar hides the button otherwise)
+  if (who != -1) {
     s += ",mayTrip=";
-    s += b(MayTripId(g.current));
+    s += b(MayTripId(who));
     s += ",mayBlock=";
-    s += b(MayBlockId(g.current));
+    s += b(MayBlockId(who));
   }
   s += "}";
   return s;
+}
+// PSTF_MovesNow(): pstfMv out of a fight, as the hotbar is collected (in one UpdateHud sets it).
+int __cdecl LuaMovesNow(engine::LuaState*) {
+  if (g.running) return 0;
+  const std::string err = engine::LuaDoString(ManeuverLua().c_str());
+  static int told = 0;
+  if (!err.empty() && told++ < 3) Log("tbc: hotbar out of a fight: %s", err.c_str());
+  return 0;
 }
 
 
@@ -4711,6 +4782,7 @@ void TakeRolls() {
     if (e.kind == engine::RollEvent::Save)
       Log("tbc: %s: save vs %s: roll %d (arg %d) %+d = %d, %s", Who(e.actor).c_str(), SaveTypeName(e.save_type), e.roll,
           e.save_arg, e.total - e.roll, e.total, e.success ? "saved" : "failed");
+    if (e.kind == engine::RollEvent::Save) NoteActSave(e.actor, e.success);
     if (e.kind == engine::RollEvent::Save && g.save_banner) AddSaveBanner(e);
     else if (e.kind == engine::RollEvent::Save && g.save_sounds) sound = true, sound_good = e.success;
     if (e.kind == engine::RollEvent::Attack && g.ctext) AttackCombatText(e);
@@ -4875,7 +4947,13 @@ std::vector<Condition> ConditionsOf(int32_t id, const std::vector<ConditionEffec
 // What the player sees on the hover card and next to the portraits: the conditions first, then the spells and items with
 // timed effects, without those whose condition is already there.
 std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons) {
-  if (!g.conditions || !g.res) return StatusIconsOf(id, box, max_icons);
+  if (!g.conditions || !g.res) {
+    std::vector<StatusIconView> plain;
+    AddActIcons(id, box, max_icons, &plain);
+    for (StatusIconView& v : StatusIconsOf(id, box, max_icons))
+      if (plain.size() < max_icons) plain.push_back(std::move(v));
+    return plain;
+  }
   std::vector<StatusIconView> out, spells = StatusIconsOf(id, box, max_icons + 8);  // first: it names the parentless effects
   std::set<std::string> covered;
   const int round = std::max(1, static_cast<int>(g.effect_round_ticks));
@@ -4910,6 +4988,7 @@ std::vector<StatusIconView> ShownStatuses(int32_t id, int box, size_t max_icons)
     if (c.def->name_ref < 0) v.label = ConditionLabel(*c.def);
     if (out.size() < max_icons) out.push_back(std::move(v));
   }
+  AddActIcons(id, box, max_icons, &out);
   for (StatusIconView& v : spells)
     if (out.size() < max_icons && !covered.count(v.parent)) out.push_back(std::move(v));
   return out;
@@ -6308,10 +6387,12 @@ void ActingTick(uint32_t dt, uint32_t now) {
     g.prev_action = g.clog_action;
     g.clog_action = s.action;
   }
+  if (g.swing_from == kSwingUnseen) g.swing_from = engine::AttackRoundPos(cur);
   if (g.maneuvers) {
     const auto sit = g.stance.find(cur);
     if (sit != g.stance.end() && sit->second.Armed() && !g.takedown_swung && !g.trip_pace.Active() &&
-        engine::IsAttackSequence(engine::SpriteSequence(cur)))
+        engine::IsAttackSequence(engine::SpriteSequence(cur)) &&
+        SwingBegan(g.swing_from, engine::AttackRoundPos(cur), [&](int p) { return engine::AttackCell(cur, p); }))
       ArmedSwingStarts(cur);
   }
   // An attack of opportunity: the mover waits at the edge of the reach, its turn does not run.
@@ -8959,7 +9040,9 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_Maneuver", &LuaManeuver);
   dev::AddLuaFunction("PSTF_ActUses", &LuaActUses);
   dev::AddLuaFunction("PSTF_WeaponActs", &LuaWeaponActs);
+  dev::AddLuaFunction("PSTF_MovesNow", &LuaMovesNow);
   dev::AddLuaFunction("PSTF_ActTargets", &LuaActTargets);
+  dev::AddLuaFunction("PSTF_ActSounds", &LuaActSounds);
   dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: GPL-2.0-or-later
 -- S192b ([gameplay] weapon_actions): the party (its own AI) and a band of thugs fight it out. Both sides pick weapon actions by
 -- themselves. Checks: at least three were chosen and swung, no turn got stuck (lib.lua). combat.log has
--- each choice ("AI ... weighs cleave 2.10 (2 left), ..."). NOT RUN YET (written without the game). Use a save with Ignus,
+-- each choice ("AI ... weighs cleave 2.10 (2 left), ..."). Use a save with Ignus,
 -- Morte and Nordom in the party (-Save) to see theirs.
 -- Toggle check: tools\with_ini.ps1 -Set 'gameplay.weapon_actions=0' must fail it.
 --   tools\scenario.ps1 -Id S192b

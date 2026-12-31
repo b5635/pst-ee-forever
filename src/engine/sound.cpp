@@ -5,6 +5,8 @@
 
 #include <cstring>
 #include <initializer_list>
+#include <map>
+#include <string>
 #include <vector>
 
 #include "core/log.h"
@@ -88,6 +90,7 @@ SameSoundStats g_same;
 int g_same_logs = 40;
 
 sound::SoundLedger g_ledger;
+std::map<std::string, uint32_t> g_starts;  // by file name
 void (*g_on_start)(uint64_t imp) = nullptr;
 void (*g_on_voice)(void* snd, uint64_t imp) = nullptr;
 
@@ -104,6 +107,7 @@ void __fastcall AddSoundDetour(void* mixer, void* snd) {
     v.sound.looping = *reinterpret_cast<const int*>(imp + sym::kOffSoundImpLooping) != 0;
     v.source = *reinterpret_cast<const uint32_t*>(imp + kImpSource);
     v.buffer = *reinterpret_cast<const uint32_t*>(imp + kImpBuffer);
+    ++g_starts[std::string(v.sound.res.data(), strnlen(v.sound.res.data(), v.sound.res.size()))];
     // kept up to date with the switch off too, so turning it on in game knows what plays
     const std::vector<sound::Voice> copies = g_ledger.Add(v, StillOurs);
     std::vector<uint32_t> playing;  // earlier copies still heard, oldest first
@@ -148,6 +152,20 @@ void SetSameSoundCut(bool on) { g_same.on = on; }
 void SetSameSoundCopies(int copies) { g_same.copies = sound::SameSoundCopies(copies); }
 
 SameSoundStats SameSoundState() { return g_same; }
+
+uint32_t SoundStarts(const char* resref) {
+  const auto it = g_starts.find(resref);
+  return it == g_starts.end() ? 0 : it->second;
+}
+
+int StopCopies(const char* resref) {
+  if (!g_same.installed) return 0;
+  const sound::PlayingSound want = sound::NamedSound(resref);
+  int n = 0;
+  for (const sound::Voice& v : g_ledger.voices())
+    if (sound::SameFile(want, v.sound) && StillOurs(v) && AlGet(v.source, kAlSourceState) == kAlPlaying) AlApi().stop(v.source), ++n;
+  return n;
+}
 
 int CopiesPlaying(const char* resref) {
   if (!g_same.installed) return -1;

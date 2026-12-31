@@ -21,6 +21,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -29,6 +31,7 @@
 #include "core/foe_items.h"
 #include "core/text_en.h"
 #include "modules/gameplay/ghoul_touch.h"
+#include "modules/tbc/combat_text.h"
 #include "modules/tbc/maneuvers.h"
 
 namespace pstf::tbc {
@@ -66,20 +69,26 @@ inline constexpr const char* kSoundCleave = "PFSNDCLV";
 inline constexpr const char* kSoundFire = "PFSNDFBL";  // Ignus throws
 
 inline constexpr ActRule kActs[] = {
-    {WeaponAct::Cleave, "cleave", T::move_cleave, T::move_cleave_desc, "PFWACLEA", kSoundWindup, kSoundCleave, "", 0, true, 3, 0, 0, 0, 0, 0},
-    {WeaponAct::Lacerate, "lacerate", T::move_lacerate, T::move_lacerate_desc, "PFWALACE", kSoundWindup, "", "PFSNDMAI", 0, false, 0, kSaveDeath, 0, 0, 2, 2},
-    {WeaponAct::MightyStrike, "mighty", T::move_mighty, T::move_mighty_desc, "PFWAMIGH", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
-    {WeaponAct::ConcussiveBlow, "concussive", T::move_concussive, T::move_concussive_desc, "PFWACONC", kSoundWindup, "", "PFSNDCNC", 0, false, 0, kSaveDeath, kOpThac0, -2, 0, 2},
-    {WeaponAct::SunderArmor, "sunder", T::move_sunder, T::move_sunder_desc, "PFWASUND", kSoundWindup, "", "PFSNDSUN", 0, false, 0, kSaveDeath, kOpAc, -1, 0, 2},
-    {WeaponAct::Flare, "flare", T::move_flare, T::move_flare_desc, "PFWAFLAR", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, kOpThac0, -1, 0, 3},
-    {WeaponAct::FireBlast, "fireblast", T::move_fireblast, T::move_fireblast_desc, "PFWAFIRE", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, 0, 0, 0, 0},
-    {WeaponAct::Chomp, "chomp", T::move_chomp, T::move_chomp_desc, "PFWACHOM", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
-    {WeaponAct::Rend, "rend", T::move_rend, T::move_rend_desc, "PFWAREND", kSoundWindup, "", "PFSNDMAI", 0, false, 0, 0, 0, 0, 1, 2},
-    {WeaponAct::PreciseStrike, "precise", T::move_precise, T::move_precise_desc, "PFWAPREC", kSoundWindup, "", kSoundMighty, -2, false, 0, 0, 0, 0, 0, 0},
-    {WeaponAct::Flurry, "flurry", T::move_flurry, T::move_flurry_desc, "PFWAFLUR", kSoundWindup, "", kSoundMighty, 2, false, 0, 0, 0, 0, 0, 0},
-    {WeaponAct::SteadyShot, "steady", T::move_steady, T::move_steady_desc, "PFWASTEA", "PFSNDPUL", "PFSNDSHT", kSoundMighty, -2, false, 0, 0, 0, 0, 0, 0},
-    {WeaponAct::PiercingShot, "piercing", T::move_piercing, T::move_piercing_desc, "PFWAPIER", "PFSNDPUL", "PFSNDSHT", kSoundCleave, 0, true, 2, 0, 0, 0, 0, 0},
+    {WeaponAct::Cleave, "cleave", T::move_cleave, T::move_cleave_desc, "PFWCLEAV", kSoundWindup, kSoundCleave, "", 0, true, 3, 0, 0, 0, 0, 0},
+    {WeaponAct::Lacerate, "lacerate", T::move_lacerate, T::move_lacerate_desc, "PFWLACER", kSoundWindup, "", "PFSNDMAI", 0, false, 0, kSaveDeath, 0, 0, 2, 2},
+    {WeaponAct::MightyStrike, "mighty", T::move_mighty, T::move_mighty_desc, "PFWMIGHT", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
+    {WeaponAct::ConcussiveBlow, "concussive", T::move_concussive, T::move_concussive_desc, "PFWCONCS", kSoundWindup, "", "PFSNDCNC", 0, false, 0, kSaveDeath, kOpThac0, -2, 0, 2},
+    {WeaponAct::SunderArmor, "sunder", T::move_sunder, T::move_sunder_desc, "PFWSUNDR", kSoundWindup, "", "PFSNDSUN", 0, false, 0, kSaveDeath, kOpAc, -1, 0, 2},
+    {WeaponAct::Flare, "flare", T::move_flare, T::move_flare_desc, "PFWFLARE", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, kOpThac0, -1, 0, 3},
+    {WeaponAct::FireBlast, "fireblast", T::move_fireblast, T::move_fireblast_desc, "PFWFIREB", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, 0, 0, 0, 0},
+    {WeaponAct::Chomp, "chomp", T::move_chomp, T::move_chomp_desc, "PFWCHOMP", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
+    {WeaponAct::Rend, "rend", T::move_rend, T::move_rend_desc, "PFWREND", kSoundWindup, "", "PFSNDMAI", 0, false, 0, 0, 0, 0, 1, 2},
+    {WeaponAct::PreciseStrike, "precise", T::move_precise, T::move_precise_desc, "PFWPRECS", kSoundWindup, "", kSoundMighty, -2, false, 0, 0, 0, 0, 0, 0},
+    {WeaponAct::Flurry, "flurry", T::move_flurry, T::move_flurry_desc, "PFWFLURR", kSoundWindup, "", kSoundMighty, 2, false, 0, 0, 0, 0, 0, 0},
+    {WeaponAct::SteadyShot, "steady", T::move_steady, T::move_steady_desc, "PFWSTEDY", "PFSNDPUL", "PFSNDSHT", kSoundMighty, -2, false, 0, 0, 0, 0, 0, 0},
+    {WeaponAct::PiercingShot, "piercing", T::move_piercing, T::move_piercing_desc, "PFWPIERC", "PFSNDPUL", "PFSNDSHT", kSoundCleave, 0, true, 2, 0, 0, 0, 0, 0},
 };
+// The wind-up's whoosh is at its loudest as the blow lands and would cover it: the action's own sound cuts it off.
+inline bool EndsWindup(const char* res) {
+  for (const ActRule& r : kActs)
+    if (*res && !std::strcmp(r.start, kSoundWindup) && (!std::strcmp(r.loose, res) || !std::strcmp(r.land, res))) return true;
+  return false;
+}
 constexpr int kActCount = static_cast<int>(std::size(kActs));
 
 inline const ActRule* RuleOf(WeaponAct a) {
@@ -98,6 +107,16 @@ inline const char* ActName(WeaponAct a) {  // the log's
 inline int ActThac0(WeaponAct a) {
   const ActRule* r = RuleOf(a);
   return r ? r->thac0 : 0;
+}
+// What the text over its target says as the attack roll is known, as Trip's ("Cleave: Missed"). A blow that was blocked has failed.
+// False: it hit and the save decides (Success or Failed once that is rolled), or there is no outcome (OnlyNamed).
+// Just its name, once, over its user (the user's calls): Flurry of Blows is one more attack, nothing to succeed at, and Piercing Shot would
+// say it over everybody in the bolt's way. Their targets show the damage or the plain "Miss!".
+constexpr bool OnlyNamed(WeaponAct a) { return a == WeaponAct::Flurry || a == WeaponAct::PiercingShot; }
+constexpr bool ActResultNow(const ActRule& r, bool rolled_hit, bool blocked, TakedownResult* out) {
+  if (OnlyNamed(r.act)) return false;
+  *out = !rolled_hit ? TakedownResult::Missed : blocked ? TakedownResult::Failed : TakedownResult::Success;
+  return *out != TakedownResult::Success || !r.save;
 }
 constexpr int kFlurryThac0 = 2;  // every attack of a flurry's round, not only the first
 
@@ -387,6 +406,30 @@ struct Bleeding {
     if (rounds <= 0) return 0;
     --rounds;
     return damage;
+  }
+};
+
+// The debuff icons of the lasting effects (hover card, portraits, turn order cards): which action left one on whom, rounds left.
+struct ActMarks {
+  std::map<int32_t, std::map<WeaponAct, int>> on;
+  // True if that changed what shows. 0 rounds = gone. Only one wound at a time (Bleeding): the new one takes the old one's place.
+  bool Set(int32_t id, WeaponAct a, int rounds) {
+    const ActRule* r = RuleOf(a);
+    if (!r || (!r->param1 && !r->bleed)) return false;
+    if (rounds <= 0) {
+      const auto it = on.find(id);
+      if (it == on.end() || !it->second.erase(a)) return false;
+      if (it->second.empty()) on.erase(it);
+      return true;
+    }
+    auto& m = on[id];
+    if (r->bleed)
+      for (const ActRule& o : kActs)
+        if (o.bleed && o.act != a) m.erase(o.act);
+    int& now = m[a];
+    const bool changed = now != rounds;
+    now = rounds;
+    return changed;
   }
 };
 

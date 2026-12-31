@@ -328,8 +328,7 @@ Akcja: 1 (akcja rundy)
 Czas trwania: do początku następnej tury
 
 Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy taki atak staje się jednym blokiem. Gdy atak wręcz miałby trafić wojownika, zużywa on blok: rzuca 1k20 + 4 przeciw własnemu THAC0, jak atak przeciw klasie pancerza 4. Jeśli rzut się uda, a kość jest równa rzutowi atakującego lub wyższa, cios zostaje nieszkodliwie odbity. Naturalna 1 zawsze zawodzi, a naturalna 20 zawsze się udaje.~
-@move.act_head = ~Akcja broni, zależnie od broni w ręku
-Akcja: pierwszy atak w rundzie
+@move.act_head = ~Akcja: pierwszy atak w rundzie
 Użycia: 2 do następnego odpoczynku~
 @move.act_left = ~{0} (zostało {1} z 2 użyć)~
 @move.act_armed = ~{0}: gotowe, zaatakuj wroga (kliknij ponownie, aby anulować)~

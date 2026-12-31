@@ -302,10 +302,10 @@ int main(int argc, char** argv) {
         DrawFire(sprite, flame, small, big, sys, fx, fy, scale);
       }
       if (elsewhere) continue;
-      if (ms < l.ms) {
+      if (const double at = tbc::BurstMs(l, ms); at >= 0 && at < l.ms) {
         gl.UseProgram(burst);
         gl.BlendFunc(kOne, kOneMinusSrcAlpha);
-        const tbc::StrikeBurst s = tbc::BurstOf(l, ms, seed, angle);
+        const tbc::StrikeBurst s = tbc::BurstOf(l, at, seed, angle);
         const auto v4 = [&](const char* name, const float* v) { gl.Uniform4f(u(name), v[0], v[1], v[2], v[3]); };
         v4("u_a", s.a), v4("u_b", s.b), v4("u_c", s.c), v4("u_t", s.t);
         gl.Uniform3f(u("u_hot"), tone.hot[0], tone.hot[1], tone.hot[2]);
@@ -318,6 +318,8 @@ int main(int argc, char** argv) {
       }
       std::vector<tbc::Glow> sparks;
       tbc::StrikeSparks(l, tone, seed, ms, 0, 0, angle, size, &sparks);
+      // Nordom's bolt on its way, from 80 px off; in the game the burst waits until it lands
+      if (const tbc::BoltLook* b = tbc::BoltLookOf(l.act)) tbc::BoltFlight(*b, ms, -80 * std::cos(angle), -80 * std::sin(angle), 0, 0, &sparks);
       gl.UseProgram(strip);
       gl.BlendFunc(kSrcAlpha, kOne);
       gl.Begin(kQuads);
