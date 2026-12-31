@@ -4,6 +4,14 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Footsteps.** You hear people walk and run, and it sounds different on stone, wood, dirt, grass, tomb floors and water. Chain and plate armor
+  clink with every step, going by the armor a creature already sounds like when it's hit. Whoever floats, flies or crawls makes no sound, such as
+  Morte, Ignus and the dabus. The game could always play footsteps, it only came without the sounds; these are from Icewind Dale and Baldur's
+  Gate II. It's a switch on the Sound page of both options windows and takes effect the next time the game starts. `[sound] footsteps`, on by default.
+
 ## v0.7.0 - 2026-12-30
 
 ### Added

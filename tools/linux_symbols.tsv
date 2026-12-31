@@ -908,6 +908,8 @@ off	kVtAnimClearColours	0x148
 off	kVtAnimColourEffect	0x150			SetColorEffect(uchar, uchar, uint, uchar)
 site	SlotReplyCopyLen	=173329	5		CBaldurMessage::OnUpdateCharacterSlotReply: mov edx,4 for a memcpy_chk with a room of 2 (ecx, 17332E): always aborts
 slot	SlotActionSoundExists	_ZTV37CGameAnimationTypePlanescapeCharacter+238	8	_ZN37CGameAnimationTypePlanescapeCharacter20GetActionSoundExistsEv	mov eax,[rdi+1D40h]
+slot	SlotSndWalk	_ZTV37CGameAnimationTypePlanescapeCharacter+F8	8	_ZN37CGameAnimationTypePlanescapeCharacter10GetSndWalkEPcs	a step of a walk: WAL_nn by the floor
+slot	SlotSndWalkFreq	_ZTV37CGameAnimationTypePlanescapeCharacter+100	8	_ZN18CGameAnimationType14GetSndWalkFreqEv	ticks of a walk per step; -1 for PST bodies
 off	kOffAnimActionSounds	0x1D38		=450B61:7	GetActionSound
 off	kOffAnimActionSoundFrame	0x1D3C		=49CE44:6	GetActionSoundFiringFrame
 off	kOffAnimActionSoundOn	0x1D40		=49CE64:6	GetActionSoundExists

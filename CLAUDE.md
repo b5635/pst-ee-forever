@@ -1540,6 +1540,15 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   action, so it was free. `HookUseItem`/`HookUseItemPoint` (engine/combat.cpp) note who really used one, `Economy::SawItem` takes the action (log
   `tbc: X used an item at the end of its walk`). Test: `tests\ingame\tbc_item_use.lua` (run line in its header; prefix `pstfItemUseLook = true` = report
   all faults, for the A/B with an old DLL).
+- Footsteps (`[sound] footsteps`, on, restart only; pure `src/modules/sound/footstep_logic.h`, `footsteps.cpp`, `engine::InstallSteps`): the engine plays
+  them by itself (`AIUpdateWalk`, every N ticks of a walk, as often as the feet land but not on the same frame, channels 18/19; N = `GetSndWalkFreq`, unset for PST's bodies = every tick, ours 8 = `kStepTicks`), silent only because PST ships no `WAL_nn`.
+  `data/footsteps` -> `assets\footsteps`, an engine override folder only while the switch is on. Torment's bodies: `GetSndWalk`'s vtable slot is ours, answers
+  `PFS<floor S W D G T A>[C|P]<n>` (`StepName`): IWD's step for the floor, chain or plate mixed in by RESDATA `armor` (1 = chain, 2 and 7 = plate; PST's
+  type 1 rings like mail in its hit sounds, "leather" is only hitmat.py's name for it), nothing for what floats (`NoFeet`). BG2/IWD bodies of mods ask for
+  BG2's `WAL_nn` by the engine's rules. `python -I tools/footsteps.py extract|check` (needs BG2:EE and IWD:EE; loudness = BG2's 25 % channel, PST's is
+  100 %). Engine fact: Baldur.lua 'Game Options'/'Footsteps' silences the party only. A new armoured or floating body: a row in
+  `ArmorLetter` / `NoFeet`. Probe `PSTF_Footsteps([id])` -> on, cells walked by that creature's kind of body, last sound; log `sound: footsteps: body X: ..`.
+  Test: `tests\ingame\footsteps.lua` (run line in its header, with `sound.footsteps=0` = the toggle check).
 - Short pictures in turn-based fights (`IsMomentPicture`, `MomentBook` in round_rules.h): a spell's or item's picture (op 369..373, attached kind
   0xFF) or colour glow that lasts less than a round runs on world time, not on its owner's round clock, else it loops until the owner's next turn
   (Bone Charm). What has one: `python -I tools/short_fx.py [REGEX] [--glows]`. Log `combat: X: attached picture, N ticks: world time|round clock`.
@@ -1868,7 +1877,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_OptState()`, `PSTF_OptGet/Set/Step`, `PSTF_OptPending()`, `PSTF_OptRows([live])` (id:num:lo:hi:live;...); log `options: ID =
   V, applied now|saved; ...`, `options: art ...`. Restart only (14): `tbc.enabled`,
   `tbc.hud`, `tbc.bg3_layout`, `tbc.maneuvers`, `hires.areas`, `hires.portraits`, `party.enabled`, `mp.*`, `sound.surround`,
-  `sound.container_sounds`, `sound.max_voices`, `menu.title`, `menu.ingame_options` (and `party.formation8`/`player_series` when off at the start). Audit (each live key flipped / to its far end
+  `sound.container_sounds`, `sound.footsteps`, `sound.max_voices`, `menu.title`, `menu.ingame_options` (and `party.formation8`/`player_series` when off at the start). Audit (each live key flipped / to its far end
   for 40 ticks in a fight, each restart key saved; all put back): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\options_audit.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'options_audit: ok|TEST FAIL' -Close -Timeout 900`; the other direction
   (all off at the start, every switch on in the running game, each part must work, then off again; ~30 s): `tests\ingame\live_on.lua`,

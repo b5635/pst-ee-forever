@@ -34,6 +34,8 @@ if ($Remove) {
   if ((Test-Path $oldTable) -and (Select-String -Path $oldTable -Pattern 'PFCS' -Quiet)) { Remove-Item $oldTable -Confirm:$false; Write-Host 'removed override\CONTAINR.2DA' }
   $ctn = Join-Path $Game 'pst_forever\assets\containers'
   if (Test-Path $ctn) { Remove-Item $ctn -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\containers' }
+  $steps = Join-Path $Game 'pst_forever\assets\footsteps'
+  if (Test-Path $steps) { Remove-Item $steps -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\footsteps' }
   Write-Host 'deploy: removed (pst_forever\ folder with ini/logs kept)'
   exit 0
 }
@@ -83,6 +85,9 @@ Copy-Item (Join-Path $root 'data\menu\*') $menu -Force  # FOREVER on the main me
 $ctn = Join-Path $data 'assets\containers'
 New-Item -ItemType Directory -Force $ctn | Out-Null
 Copy-Item (Join-Path $root 'data\containers\*') $ctn -Force  # CONTAINR.2DA: an override folder only while [sound] container_sounds=1 (tools/container_sounds.py)
+$steps = Join-Path $data 'assets\footsteps'
+New-Item -ItemType Directory -Force $steps | Out-Null
+Copy-Item (Join-Path $root 'data\footsteps\*') $steps -Force  # PFS*.WAV, WAL_*.WAV: an override folder only while [sound] footsteps=1 (tools/footsteps.py)
 $oal = Join-Path $data 'openal'  # OpenAL Soft ([sound] surround; third_party/openal-soft)
 New-Item -ItemType Directory -Force $oal | Out-Null
 Copy-Item (Join-Path $root 'third_party\openal-soft\*') $oal -Force

@@ -10,7 +10,7 @@ if [ "$1" = "--remove" ]; then
   [ -f "$game/Torment" ] || { echo "deploy: no Torment in '$game'" >&2; exit 1; }
   rm -f "$game/libpst_forever.so" "$game/pst_forever.sh" "$game/pst_forever_config" || exit 1
   for f in "$root"/data/override/*; do rm -f "$game/override/$(basename "$f")"; done
-  rm -rf "$game/pst_forever/assets/containers"
+  rm -rf "$game/pst_forever/assets/containers" "$game/pst_forever/assets/footsteps"
   echo "deploy: removed from $game"
   exit
 fi
@@ -40,6 +40,7 @@ to pst_forever/assets/gore "$d/hitmat.2da" "$d/hitarmor.tsv"
 to pst_forever/assets/statusfx "$d/statusfx_atlas.bin" "$d/vfx_atlas.bin" "$d/spellwarp.tsv"
 to pst_forever/assets/menu "$d"/menu/*
 to pst_forever/assets/containers "$d"/containers/*
+to pst_forever/assets/footsteps "$d"/footsteps/*
 to pst_forever/assets/ui "$d"/ui/*
 to pst_forever/mp "$d/mp/mp_ui.menu"
 to pst_forever/chargen "$d/chargen/races.tsv"

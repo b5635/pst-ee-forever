@@ -821,6 +821,9 @@ opt.sound.cast_chants.details	8949271430a8
 opt.sound.container_sounds.title	e7931df1010b
 opt.sound.container_sounds.blurb	548ec0ca0433
 opt.sound.container_sounds.details	73c997491433
+opt.sound.footsteps.title	054731f81b29
+opt.sound.footsteps.blurb	41841d1244a4
+opt.sound.footsteps.details	e26a3bbea3b7
 opt.sound.max_voices.title	d7b7d5b04027
 opt.sound.max_voices.blurb	eb040177ae99
 opt.sound.max_voices.details	6f24bc0b133c
@@ -1143,6 +1146,7 @@ ini.sound.same_sound_copies	89701eaf38c3
 ini.sound.listen_guard	270bee51098d
 ini.sound.cast_chants	3b4f25d7c431
 ini.sound.container_sounds	8f99ec332d58
+ini.sound.footsteps	b48f720cc97a
 ini.tbc.enabled	15d8adeb57ac
 ini.tbc.end_turn_key	655799eeb293
 ini.tbc.turn_based	d25a1bccc3e8

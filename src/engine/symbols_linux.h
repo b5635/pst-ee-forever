@@ -1636,6 +1636,8 @@ constexpr uint32_t kVtAnimColourEffect = 0x150;  // SetColorEffect(uchar, uchar,
 inline constexpr uint8_t kSlotReplyCopyLenBytes[] = {0xBA, 0x04, 0x00, 0x00, 0x00};
 constexpr uint32_t kRvaSlotReplyCopyLen = 0x173329;
 constexpr uint32_t kRvaSlotActionSoundExists = 0xE229B0;
+constexpr uint32_t kRvaSlotSndWalk = 0xE22870;
+constexpr uint32_t kRvaSlotSndWalkFreq = 0xE22878;
 constexpr uint32_t kOffAnimActionSounds = 0x1D38;  // GetActionSound
 constexpr uint32_t kOffAnimActionSoundFrame = 0x1D3C;  // GetActionSoundFiringFrame
 constexpr uint32_t kOffAnimActionSoundOn = 0x1D40;  // GetActionSoundExists
@@ -1729,7 +1731,7 @@ constexpr uint32_t kRvaBackCall = 0x3FEDF1;
 // the end of CChitin::Update jumps there
 inline constexpr uint8_t kDelayCallBytes[] = {0xE9, 0xF9, 0xBA, 0x45, 0x00};
 constexpr uint32_t kRvaDelayCall = 0x660642;
-constexpr uint32_t kRvaInControl = 0xF00003D3;
+constexpr uint32_t kRvaInControl = 0xF00003D5;
 constexpr uint32_t kRvaVtGenericAnimationEffect = 0xE1C2B0;
 constexpr uint32_t kRvaVtSpecial = 0xE1C320;
 constexpr uint32_t kRvaVtAddAttachedObject = 0xE1C390;
@@ -1740,9 +1742,9 @@ constexpr uint32_t kRvaProjectilesHi = 0x318000;
 constexpr uint32_t kRvaPersistLo = 0x214000;  // CPersistantEffectPrayer::AIUpdate 214660
 constexpr uint32_t kRvaPersistHi = 0x216000;
 constexpr uint32_t kVtEffApply = 0x18;
-constexpr uint32_t kRvaDoActionLea = 0xF00003DE;
-constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003E3;
-constexpr uint32_t kRvaMpCaveEnd = 0xF00003E4;
+constexpr uint32_t kRvaDoActionLea = 0xF00003E0;
+constexpr uint32_t kRvaMarshalMemsetCall = 0xF00003E5;
+constexpr uint32_t kRvaMpCaveEnd = 0xF00003E6;
 inline constexpr uint8_t kMpAnimColorsSiteBytes[] = {0xE8, 0xC8, 0x45, 0xFF, 0xFF};
 constexpr uint32_t kRvaMpAnimColorsSite = 0x49B6E3;
 // CLUAConsole::Eval: mov rax,[r14]; mov rax,[rax+118h]; cmp rax,rdx; jnz 27C570
@@ -2416,6 +2418,8 @@ inline constexpr Symbol kData[] = {
     {"SlotWorldKeyDown", kRvaSlotWorldKeyDown, kNoBytes, 8, "_ZTV12CScreenWorld+178", false, 0, 0x4337F0},
     {"SlotWorldKeyUp", kRvaSlotWorldKeyUp, kNoBytes, 8, "_ZTV12CScreenWorld+180", false, 0, 0x42E950},
     {"SlotActionSoundExists", kRvaSlotActionSoundExists, kNoBytes, 8, "_ZTV37CGameAnimationTypePlanescapeCharacter+238", false, 0, 0x49CE60},
+    {"SlotSndWalk", kRvaSlotSndWalk, kNoBytes, 8, "_ZTV37CGameAnimationTypePlanescapeCharacter+F8", false, 0, 0x4574B0},
+    {"SlotSndWalkFreq", kRvaSlotSndWalkFreq, kNoBytes, 8, "_ZTV37CGameAnimationTypePlanescapeCharacter+100", false, 0, 0x49BAB0},
     {"ColourResetRun", kRvaColourResetRun, kNoBytes, 8, "_ZTV18CMessageColorReset+48", false, 0, 0x294020},
     {"VtTintScreen", kRvaVtTintScreen, kNoBytes, 8, "_ZTV21CGameEffectTintScreen+28", false, 0, 0x1DCAB0},
     {"VtGenericAnimationEffect", kRvaVtGenericAnimationEffect, kNoBytes, 8, "_ZTV33CGameEffectGenericAnimationEffect+28", false, 0, 0x1E0E80},

@@ -10,6 +10,7 @@ test_website.py
 test_line_endings.py
 test_linux_symbols.py
 test_ui_sounds.py
+test_footsteps.py
 test_duration_check.py
 test_status_audit.py
 test_frames.py

@@ -761,6 +761,16 @@ const std::vector<Feature>& RawFeatures() {
        "- Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.\n"
        "- Piles on the ground, tables, shelves, altars and corpses only play one when you open them.\n"
        "- Takes effect the next time the game starts."},
+      {"sound.footsteps", "sound", "Footsteps",
+       "You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game "
+       "is silent there.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale and Baldur's Gate II.\n"
+       "\n"
+       "- Stone, wood, dirt, grass, tombs and water all sound different.\n"
+       "- Chain and plate armor clink with every step.\n"
+       "- Whoever floats, flies or crawls makes none, such as Morte and Ignus.\n"
+       "- Takes effect the next time the game starts."},
       {"sound.max_voices", "sound", "Sounds at once",
        "How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose "
        "footsteps and hits.",

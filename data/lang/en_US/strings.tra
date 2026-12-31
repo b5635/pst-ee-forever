@@ -1193,6 +1193,14 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 - Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.
 - Piles on the ground, tables, shelves, altars and corpses only play one when you open them.
 - Takes effect the next time the game starts.~
+@opt.sound.footsteps.title = ~Footsteps~
+@opt.sound.footsteps.blurb = ~You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game is silent there.~
+@opt.sound.footsteps.details = ~The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale and Baldur's Gate II.
+
+- Stone, wood, dirt, grass, tombs and water all sound different.
+- Chain and plate armor clink with every step.
+- Whoever floats, flies or crawls makes none, such as Morte and Ignus.
+- Takes effect the next time the game starts.~
 @opt.sound.max_voices.title = ~Sounds at once~
 @opt.sound.max_voices.blurb = ~How many sounds can play together. The game allows 12 (8 after world map travel), so big fights lose footsteps and hits.~
 @opt.sound.max_voices.details = ~When the game runs out of sound slots, a new sound only plays if it's more important than one already playing. In a big fight that means missing swings and footsteps.
@@ -1558,6 +1566,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
 @ini.sound.container_sounds = ~Opening and closing a container plays a sound, Baldur's Gate II's: bags, chests, crates, barrels, spellbooks, corpses... (shipped as override\PFCS*.WAV, with the table that picks them in pst_forever\assets\containers). Needs a restart of the game. 0 = vanilla (containers are silent).~
+@ini.sound.footsteps = ~Creatures make footsteps when they walk and run: stone, wood, dirt, grass and rugs, tombs, water, with chain or plate clinking over it by the armour they are drawn in. The game can play footsteps by itself, it only came without the sounds: these are Icewind Dale's and Baldur's Gate II's (pst_forever\assets\footsteps). Needs a restart of the game. 0 = vanilla (nobody makes a sound).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~
 @ini.tbc.end_turn_key = ~Virtual-key code that ends the current party member's turn (0x23 = End).~
 @ini.tbc.turn_based = ~1 = fights are turn-based. 0 = real time with pause: no fight goes turn by turn, but the hotbar, the hover card, the hit chance by the cursor, combat text and the rest stay. Switch it while you play with the Turn-based / Real-time combat button on top of the bar or the mode key; the choice is saved here. Switching to real time in a fight ends the turns at once.~

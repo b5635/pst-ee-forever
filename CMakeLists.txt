@@ -93,6 +93,7 @@ set(PSTF_GAME_SRC
   src/modules/sound/surround.cpp
   src/modules/sound/sound_space.cpp
   src/modules/sound/ui_sounds.cpp
+  src/modules/sound/footsteps.cpp
   src/modules/sound/duck.cpp
   src/engine/speakers.cpp
   src/engine/sound_space.cpp

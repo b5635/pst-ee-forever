@@ -1452,6 +1452,11 @@ inline constexpr uint8_t kRunScaleBytes[] = {0xF2, 0x0F, 0x10, 0x83, 0xF8, 0x1C,
 // CResRefs at anim +0x1D18. SetSequence sets count, frame and flag (lin 47C124, 47C15C); the constructor (lin 48FCB0 / win 14038042C) does not.
 inline constexpr uint8_t kSlotActionSoundExistsBytes[] = {0x70, 0x2A, 0x39, 0x40, 0x01, 0x00, 0x00, 0x00};  // 140392A70: mov eax,[rcx+1D40h]
 constexpr uint32_t kRvaSlotActionSoundExists = 0x6472D0;
+inline constexpr uint8_t kSlotSndWalkBytes[] = {0x80, 0x54, 0x39, 0x40, 0x01, 0x00, 0x00, 0x00};  // 140395480: GetSndWalk(name, terrain)
+constexpr uint32_t kRvaSlotSndWalk = 0x647190;
+// Ticks of a walk per step, the slot after it: 140395590 returns anim +0x24, which nobody sets for these bodies (-1 = every tick).
+inline constexpr uint8_t kSlotSndWalkFreqBytes[] = {0x90, 0x55, 0x39, 0x40, 0x01, 0x00, 0x00, 0x00};
+constexpr uint32_t kRvaSlotSndWalkFreq = 0x647198;
 constexpr uint32_t kOffAnimActionSounds = 0x1D38, kOffAnimActionSoundFrame = 0x1D3C, kOffAnimActionSoundOn = 0x1D40;
 constexpr int kActionSoundsMax = 4;
 inline constexpr uint8_t kSlotSetRunningBytes[] = {0xA0, 0x4F, 0x3A, 0x40, 0x01, 0x00, 0x00, 0x00};
@@ -2657,6 +2662,8 @@ inline constexpr Symbol kData[] = {
     PSTF_SYM("AnimPst.vtbl.SetRunning", kRvaSlotSetRunning, kSlotSetRunningBytes,
              "vtable win 1406470B0 +0x1F0 / lin slot 63"),
     PSTF_SYM("AnimPst.vtbl.GetActionSoundExists", kRvaSlotActionSoundExists, kSlotActionSoundExistsBytes, "vtable win 1406470B0 +0x220 / lin +0x228"),
+    PSTF_SYM("AnimPst.vtbl.GetSndWalk", kRvaSlotSndWalk, kSlotSndWalkBytes, "lin 4574B0 / win 140395480; vtable win 1406470B0 +0xE0 / lin +0xE8"),
+    PSTF_SYM("AnimPst.vtbl.GetSndWalkFreq", kRvaSlotSndWalkFreq, kSlotSndWalkFreqBytes, "lin 49BAB0 / win 140395590; vtable win +0xE8 / lin +0xF0"),
     PSTF_SYM("AnimPst.vtbl.SetSequence", kRvaSlotAnimSetSeq, kSlotAnimSetSeqBytes, "vtable win 1406470B0 +0x170"),
     PSTF_SYM("CGameSprite.vtbl.AIUpdate", kRvaSlotAIUpdate, kSlotAIUpdateBytes, "vtable win 140649328 slot 3"),
     PSTF_SYM("CBaldurChitin.vtbl.AsyncUpdate", kRvaSlotChitinAsync, kSlotChitinAsyncBytes,

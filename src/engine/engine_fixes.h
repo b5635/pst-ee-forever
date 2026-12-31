@@ -16,6 +16,13 @@ namespace pstf::engine {
 bool InstallLinuxFixes();  // always, with or without [mp]; true = both in, or nothing to do (Windows)
 
 bool InstallActionSoundFix();  // both games
+
+// The engine asks a walking Planescape body for its step (GetSndWalk) and plays that sound at its feet. step(animation id, search map
+// terrain, name): writes a resource name of at most 7 letters ("" = silent) and says true, or false = the engine's own WAL_nn.
+// One step every `ticks` ticks of a walk: the engine has no number for these bodies (-1) and plays one on every tick.
+// false = the bytes differ, the engine's own steps for everybody.
+using StepFn = bool (*)(int anim_id, int terrain, char* name);
+bool InstallSteps(StepFn step, int ticks);
 // Probe: on 0/1 (-1 = leave); how often an unset number was caught.
 void ActionSoundFix(int set, bool* on, uint64_t* caught);
 // Test: gives the creature's body a leftover number of sounds, played on `frame` of its animation. false = no such creature.

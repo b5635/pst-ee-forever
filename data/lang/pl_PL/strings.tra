@@ -1187,6 +1187,14 @@ Przy 60% muzyka i dźwięki tła grają z 40% swojej głośności, dopóki słyc
 - Torby, skrzynie, szuflady, paki, beczki i księgi czarów mają też dźwięk zamykania.
 - Stosy na ziemi, stoły, półki, ołtarze i zwłoki brzmią tylko przy otwieraniu.
 - Działa od następnego uruchomienia gry.~
+@opt.sound.footsteps.title = ~Kroki~
+@opt.sound.footsteps.blurb = ~Słychać, jak postacie chodzą i biegają, inaczej na kamieniu, drewnie, ziemi, trawie i w wodzie. W oryginale jest cicho.~
+@opt.sound.footsteps.details = ~Gra sama potrafi odtwarzać kroki, tylko wyszła bez dźwięków. Te pochodzą z Icewind Dale i Baldur's Gate II.
+
+- Kamień, drewno, ziemia, trawa, grobowce i woda brzmią inaczej.
+- Kolczugi i zbroje płytowe brzęczą przy każdym kroku.
+- Kto unosi się, lata albo pełza, nie robi żadnych, na przykład Morte i Ignus.
+- Działa od następnego uruchomienia gry.~
 @opt.sound.max_voices.title = ~Dźwięki naraz~
 @opt.sound.max_voices.blurb = ~Ile dźwięków może grać jednocześnie. Gra pozwala na 12 (8 po podróży po mapie świata), więc w dużych walkach giną kroki i trafienia.~
 @opt.sound.max_voices.details = ~Gdy grze zabraknie miejsc na dźwięki, nowy dźwięk zagra tylko wtedy, gdy jest ważniejszy niż któryś z już grających. W dużej walce oznacza to brakujące ciosy i kroki.
@@ -1552,6 +1560,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.sound.listen_guard = ~Naprawia awarię samej gry: w każdej klatce szuka miejsca, z którego słychać dźwięki, a przy otwartej mapie (lub widoku przybliżonym przy dolnej krawędzi) może czytać poza koniec mapy mgły wojny lokacji. 0 = oryginał.~
 @ini.sound.cast_chants = ~Stworzenia intonują podczas rzucania zaklęć głosami z Baldur's Gate II (dźwięki CHA_, dostarczone jako override\PFCH*.WAV). Każde zaklęcie ma przypisaną szkołę; intonują tylko rzucający płci męskiej i żeńskiej, a inkantacja milknie, gdy zaklęcie zadziała lub rzucanie zostanie przerwane. Główne postacie nigdy nie intonują, a stworzenie z własnymi kwestiami przy rzucaniu (Ravel, Trias) zachowuje je. 0 = oryginał (nikt nie intonuje).~
 @ini.sound.container_sounds = ~Otwieranie i zamykanie pojemnika odtwarza dźwięk z Baldur's Gate II: torby, skrzynie, paki, beczki, księgi czarów, zwłoki... (dołączone jako override\PFCS*.WAV, z tabelą, która je wybiera, w pst_forever\assets\containers). Wymaga ponownego uruchomienia gry. 0 = oryginał (pojemniki milczą).~
+@ini.sound.footsteps = ~Stworzenia robią kroki, gdy chodzą i biegają: kamień, drewno, ziemia, trawa i dywany, grobowce, woda, a do tego brzęczy kolczuga lub zbroja płytowa, w której są narysowane. Gra sama potrafi odtwarzać kroki, tylko wyszła bez dźwięków: te pochodzą z Icewind Dale i Baldur's Gate II (pst_forever\assets\footsteps). Wymaga ponownego uruchomienia gry. 0 = oryginał (nikogo nie słychać).~
 @ini.tbc.enabled = ~Walka turowa. 0 = oryginalna walka w czasie rzeczywistym (bez zaczepów).~
 @ini.tbc.end_turn_key = ~Kod klawisza wirtualnego kończący turę bieżącego członka drużyny (0x23 = End).~
 @ini.tbc.turn_based = ~1 = walki są turowe. 0 = czas rzeczywisty z pauzą: żadna walka nie toczy się tura po turze, ale pasek szybkiego dostępu, karta podglądu, szansa trafienia przy kursorze, tekst walki i reszta zostają. Przełączaj podczas gry przyciskiem Walka turowa / w czasie rzeczywistym nad paskiem lub klawiszem trybu; wybór jest zapisywany tutaj. Przejście na czas rzeczywisty w walce od razu kończy tury.~

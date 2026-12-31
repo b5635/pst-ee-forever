@@ -1187,6 +1187,14 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 - Borse, forzieri, cassetti, casse, barili e libri di incantesimi suonano anche quando li chiudi.
 - Mucchi a terra, tavoli, scaffali, altari e cadaveri suonano solo quando li apri.
 - Ha effetto al prossimo avvio del gioco.~
+@opt.sound.footsteps.title = ~Passi~
+@opt.sound.footsteps.blurb = ~Si sente la gente camminare e correre, e il suono cambia su pietra, legno, terra, erba e acqua. Il gioco originale lì è muto.~
+@opt.sound.footsteps.details = ~Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni. Questi vengono da Icewind Dale e Baldur's Gate II.
+
+- Pietra, legno, terra, erba, tombe e acqua suonano tutti diversi.
+- Le armature di maglia e di piastre tintinnano a ogni passo.
+- Chi fluttua, vola o striscia non ne fa, come Morte e Ignus.
+- Ha effetto al prossimo avvio del gioco.~
 @opt.sound.max_voices.title = ~Suoni contemporanei~
 @opt.sound.max_voices.blurb = ~Quanti suoni possono suonare insieme. Il gioco ne permette 12 (8 dopo un viaggio sulla mappa del mondo), così gli scontri grandi perdono passi e colpi.~
 @opt.sound.max_voices.details = ~Quando il gioco finisce gli slot audio, un nuovo suono parte solo se è più importante di uno già in corso. In uno scontro grande significa colpi e passi mancanti.
@@ -1552,6 +1560,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.sound.listen_guard = ~Corregge un crash del gioco stesso: a ogni fotogramma cerca il punto da cui si sentono i suoni, e con la mappa aperta (o una visuale avvicinata al bordo inferiore) può leggere oltre la fine della mappa della nebbia di guerra dell'area. 0 = originale.~
 @ini.sound.cast_chants = ~Le creature cantilenano mentre lanciano, con le voci di lancio di Baldur's Gate II (suoni CHA_, forniti come override\PFCH*.WAV). Ogni incantesimo è associato a una scuola; cantano solo incantatori maschi e femmine, e il canto si ferma quando l'incantesimo parte o il lancio viene interrotto. I personaggi principali non cantano mai, e una creatura con battute di lancio proprie (Ravel, Trias) tiene quelle. 0 = originale (nessuno canta).~
 @ini.sound.container_sounds = ~Aprire e chiudere un contenitore fa sentire un suono di Baldur's Gate II: borse, forzieri, casse, barili, libri di incantesimi, cadaveri... (forniti come override\PFCS*.WAV, con la tabella che li sceglie in pst_forever\assets\containers). Richiede un riavvio del gioco. 0 = originale (contenitori muti).~
+@ini.sound.footsteps = ~Le creature fanno rumore di passi quando camminano e corrono: pietra, legno, terra, erba e tappeti, tombe, acqua, con il tintinnio della maglia o delle piastre con cui sono disegnate. Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni: questi sono di Icewind Dale e Baldur's Gate II (pst_forever\assets\footsteps). Richiede il riavvio del gioco. 0 = originale (nessuno fa rumore).~
 @ini.tbc.enabled = ~Combattimento a turni. 0 = combattimento originale in tempo reale (nessun aggancio installato).~
 @ini.tbc.end_turn_key = ~Codice tasto virtuale che termina il turno del membro del gruppo attuale (0x23 = Fine).~
 @ini.tbc.turn_based = ~1 = gli scontri sono a turni. 0 = tempo reale con pausa: nessuno scontro va turno per turno, ma la barra rapida, la scheda al passaggio del mouse, la probabilità di colpire accanto al cursore, il testo di combattimento e il resto restano. Cambialo mentre giochi con il pulsante Combattimento a turni / in tempo reale sopra la barra o con il tasto di modalità; la scelta viene salvata qui. Passare al tempo reale in uno scontro chiude subito i turni.~

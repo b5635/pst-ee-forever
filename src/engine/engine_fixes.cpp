@@ -27,7 +27,31 @@ int __fastcall ActionSoundExists(uint64_t anim) {
   return At<int32_t>(anim, sym::kOffAnimActionSoundOn);
 }
 
+using SndWalkFn = char*(__fastcall*)(uint64_t anim, char* name, int16_t terrain);
+SndWalkFn g_snd_walk = nullptr;
+StepFn g_step = nullptr;
+int g_step_ticks = 1;
+
+char* __fastcall SndWalk(uint64_t anim, char* name, int16_t terrain) {
+  return g_step(At<uint16_t>(anim, sym::kOffAnimId), terrain, name) ? name : g_snd_walk(anim, name, terrain);
+}
+
+int __fastcall SndWalkFreq(uint64_t) { return g_step_ticks; }
+
 }  // namespace
+
+bool InstallSteps(StepFn step, int ticks) {
+  g_step = step;
+  g_step_ticks = ticks;
+  for (const auto& s : sym::kData)
+    if (s.rva == sym::kRvaSlotSndWalk) g_snd_walk = reinterpret_cast<SndWalkFn>(ReplacePointer(s, reinterpret_cast<void*>(&SndWalk)));
+  if (!g_snd_walk) return false;
+  bool paced = false;
+  for (const auto& s : sym::kData)
+    if (s.rva == sym::kRvaSlotSndWalkFreq) paced = ReplacePointer(s, reinterpret_cast<void*>(&SndWalkFreq)) != 0;
+  if (!paced) Log("engine: footsteps: the step interval's bytes differ, a step on every tick");
+  return true;
+}
 
 bool InstallActionSoundFix() {
   bool ok = false;
