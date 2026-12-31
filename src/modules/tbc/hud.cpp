@@ -450,6 +450,7 @@ pstfMoves = {
 	{id = 'withdraw', icon = 'PFWITHDR', tip = pstfTx('move.withdraw'), desc = pstfTx('move.withdraw_desc')},
 	{id = 'trip', icon = 'PFTRIP', tip = pstfTx('move.trip'), desc = pstfTx('move.trip_desc')},
 	{id = 'block', icon = 'PFBLOCK', tip = pstfTx('move.block'), desc = pstfTx('move.block_desc')},
+	{id = 'turn', icon = 'PFTURN', tip = pstfTx('move.turn'), desc = pstfTx('move.turn_desc')},
 }
 -- Weapon actions (weapon_actions.h): what the weapon in hand can do comes from C++ as pstfMv.acts, with the uses left in
 -- pstfMv.left; the button works as a maneuver's.
@@ -542,6 +543,7 @@ function pstfBarCollect()
 		for _, m in ipairs(pstfMoves) do
 			-- who cannot trip or block (not a warrior now, Morte for Block) does not get the button
 			local hidden = (m.id == 'trip' and pstfMv.mayTrip == false) or (m.id == 'block' and pstfMv.mayBlock == false)
+				or (m.id == 'turn' and not pstfMv.mayTurn)  -- Turn Undead: priests from the character maker only
 			if not hidden then
 				local icon = m.icon
 				local w, h = iconSize(icon)
@@ -628,6 +630,7 @@ function pstfBarTip(k)
 		return pstfBarKeyTip(k, pstfBarUses and pstfTx('move.act_left', e.tip, (pstfMv.left or {})[e.id] or 0) or e.tip)
 	end
 	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return pstfTx('tbc.blocking', pstfMv.stacks) end
+	if e.move and e.id == 'turn' and pstfTbc.on and (pstfMv.undead or 0) == 0 then return pstfBarKeyTip(k, pstfTx('move.turn_none')) end
 	return pstfBarKeyTip(k, e.tip)
 end
 -- [tbc] bar_uses: how often a button can still be used, in its corner: a weapon action's uses left, the times a spell is memorised,

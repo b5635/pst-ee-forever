@@ -431,7 +431,7 @@ constexpr bool RunsRoundCrowd(double round_ft, double left_ft, double max_ft, do
 }
 
 // --- directed AI: which maneuver an AI creature takes this turn (GemRB ChooseAIManeuvers, extended) ------
-enum class AiMove : uint8_t { None, Run, Withdraw, Block, Trip, Knockdown };
+enum class AiMove : uint8_t { None, Run, Withdraw, Block, Trip, Knockdown, TurnUndead /* never the AI's choice: turn_undead.h */ };
 struct AiView {
   bool melee_intent = false;  // its action is an attack (it will close in and swing)
   bool flee_intent = false;   // its action walks away (RunAwayFrom...)

@@ -153,9 +153,10 @@ struct NetStance {
 
 // An attack of opportunity by a creature of another PC: the mover's owner asks (React), the reactor's owner swings and
 // answers (ReactDone). Also a takedown (Trip): the attacker's owner tells the target's owner, who rolls the save.
+// And Turn Undead: the priest's owner tells the undead's what the roll did to it.
 struct NetPair {
-  NetId a, b;        // React/ReactDone: reactor, mover. Trip: target, attacker
-  uint32_t arg = 0;  // React: 1 = the engine's extra cell of reach. ReactDone: 1 = it swung. Trip: the Takedown
+  NetId a, b;        // React/ReactDone: reactor, mover. Trip: target, attacker. TurnUndead: undead, priest
+  uint32_t arg = 0;  // React: 1 = the engine's extra cell of reach. ReactDone: 1 = it swung. Trip: the Takedown. TurnUndead: the TurnFate
   std::string Pack(NetMsg m) const {
     NetWriter w(m);
     w.Id(a), w.Id(b), w.U8(arg);
@@ -317,8 +318,9 @@ struct NetStatus {
   }
 };
 
-// One of our own sounds. The name goes into a Lua string on the other PC: ours only, letters and digits.
+// One of our own sounds (ACT_06 = Turn Undead, by the engine's name). The name goes into a Lua string on the other PC: ours only, letters and digits.
 inline bool NetSoundName(const std::string& s) {
+  if (s == "ACT_06") return true;
   if (s.size() < 6 || s.size() > 8 || s.compare(0, 5, "PFSND") != 0) return false;
   for (char c : s)
     if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return false;

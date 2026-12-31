@@ -4,6 +4,15 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Turn Undead.** Priests you make in the character maker get a new button next to Run, Withdraw and Block in turn-based fights. It takes
+  your action. One d20 roll counts against every undead foe within 30 ft that you can see, by the 2nd Edition table, up to 2d6 of them and the
+  weakest first: the ones you turn run from the fight for 6 rounds, and a high-level priest destroys the weak ones outright. The button is greyed
+  while no undead is near enough, so you can't waste your action. Not for Fall-From-Grace. `[tbc] turn_undead`, on by default, under
+  Maneuvers. You can switch it while you play.
+
 ## v0.7.1 - 2026-12-31
 
 ### Added

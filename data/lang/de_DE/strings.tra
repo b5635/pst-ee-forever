@@ -359,6 +359,21 @@ Einsätze: 2 bis zur nächsten Rast~
 @move.steady_desc = ~Der Schuss bekommt +2 auf den Angriffswurf.~
 @move.piercing = ~Durchschlagender Schuss~
 @move.piercing_desc = ~Der Bolzen durchschlägt alle, die auf dem Weg zum Ziel stehen, insgesamt bis zu 3 Kreaturen. Für jede wird eigens auf Angriff und Schaden gewürfelt, und jede nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
+@move.turn = ~Untote vertreiben~
+@move.turn_desc = ~Untote vertreiben
+
+Voraussetzungen: Priester
+Aktion: 1 (die Aktion der Runde)
+Reichweite: 30 Fuß
+Dauer: 6 Runden
+Rettungswurf: Keiner
+
+Der Priester ruft die Kraft seines Glaubens an, um die Untoten zu verjagen. Er würfelt für den ganzen Versuch einmal 1W20, und für jeden untoten Feind in Reichweite und Sicht gibt es eine Zahl, die der Wurf erreichen muss. Sie ist umso niedriger, je höher die Stufe des Priesters und je schwächer der Untote ist. Bis zu 2W6 Untote sind betroffen, die schwächsten zuerst, und wer vertrieben wird, flieht 6 Runden lang. Ist die Stufe des Priesters hoch genug, vertreibt er schwache Untote ohne Fehlschlag, und auf noch höherer Stufe vernichtet er sie sofort. Untote, die der Stufe des Priesters weit überlegen sind, lassen sich nicht vertreiben.
+
+Ein Beispiel: Ein Priester der 3. Stufe braucht eine 4 gegen Untote der 1. Stufe, eine 10 gegen die 2., eine 13 gegen die 3. und 4., eine 16 gegen die 5. und eine 20 gegen die 6. Stufe.~
+@move.turn_none = ~Untote vertreiben (kein untoter Feind innerhalb von 30 Fuß)~
+@move.turn_turned = ~Vertrieben!~
+@move.turn_destroyed = ~Vernichtet!~
 
 // ---- ct
 @ct.miss = ~Verfehlt!~
@@ -776,9 +791,16 @@ Nur Kämpfer. Klick darauf, dann greif an. Dein erster Schlag bekommt -2 auf den
 - Es steht zu Beginn seines nächsten Zugs auf, und das verbraucht seine Aktion.
 - Klick vor dem Schlag erneut auf Zu Fall bringen, um es abzubrechen.
 
+# Untote vertreiben
+Nur Priester aus der Charaktererstellung. Du würfelst einen W20 gegen die untoten Feinde innerhalb von 30 Fuß. Je höher deine Stufe und je schwächer sie sind, desto niedriger ist die Zahl, die du brauchst:
+- Bis zu 2W6 von ihnen sind betroffen, die schwächsten zuerst.
+- Vertriebene Untote laufen 6 Runden lang weg.
+- Ist deine Stufe hoch genug, vernichtest du schwache sofort.
+
 # Feinde
 Feinde rennen, wenn sie dich zu Fuß nicht erreichen, und wehren ab, wenn sie verletzt und umzingelt sind. Zähe Kämpfer (ETW0 15 oder besser) können dich genauso niederwerfen, ohne die -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Staub- und Rauchringe bei Rennen und Rückzug~
+@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Untote vertreiben für Priester, die du erstellt hast~
 @opt.tbc.shared_turns.title = ~Gruppenmitglieder handeln gemeinsam~
 @opt.tbc.shared_turns.blurb = ~Gruppenmitglieder, die in der Zugreihenfolge nebeneinander stehen, teilen sich ihren Zug. Wechsle zwischen ihnen, wann du willst; der Feind ist dran, wenn alle fertig sind.~
 @opt.tbc.shared_turns.details = ~# Wechseln
@@ -1713,6 +1735,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.bar_keys = ~Die Taste jedes Knopfs der Schnellleiste in seiner linken oberen Ecke: F1 bis F12, dann C-F1 (= Strg+F1) und weiter. Ein Knopf, dessen Taste du anders belegt hast, zeigt keine. 0 = keine Tasten auf den Knöpfen.~
 @ini.tbc.bar_uses = ~Wie oft sich jeder Knopf der Schnellleiste noch benutzen lässt, in seiner rechten unteren Ecke: wie oft ein Zauber eingeprägt ist, die Größe eines Stapels, die Ladungen eines Gegenstands, die übrigen Anwendungen einer Waffenaktion im Kampf. Ein Knopf ohne Grenze zeigt nichts. 0 = keine Zahlen.~
 @ini.tbc.maneuvers = ~Manöver in der Schnellleiste und für die KI: Rennen (Aktion: +maximale Bewegung), Rückzug (Aktion: ein Drittel der übrigen Bewegung, gehend, keine Gelegenheitsangriffe), Zu Fall bringen (Kämpfer: erster Nahkampfschlag -2, ein Treffer bringt zu Fall statt Schaden, Rettungswurf gegen Todesmagie oder bis zum nächsten Zug niedergeworfen: +4, um es zu treffen), Abwehr (Kämpfer außer Morte: die Angriffe der Runde werden zu Abwehren gegen Nahkampftreffer). KI-Kreaturen mit ETW0 15 oder besser werfen ebenfalls nieder.~
+@ini.tbc.turn_undead = ~Untote vertreiben in der Schnellleiste, für Priester, die du in der Charaktererstellung gemacht hast (Aktion: untote Feinde innerhalb von 30 Fuß fliehen 6 Runden lang, und schwache werden von einem Priester mit genügend hoher Stufe vernichtet). Braucht maneuvers. 0 = kein solcher Knopf.~
 @ini.tbc.ground_fx = ~Bodeneffekte von Rennen/Rückzug (Ringe, Staub, Rauch) weich und durchscheinend unter den Kreaturen (0 = Linien der Engine darüber gezeichnet).~
 @ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er. Wer sich versteckt hält, löst keinen aus.~
 @ini.tbc.mop_shots = ~Geschoss der Geduld (Zauberstufe 11+, es schwebt auf der Suche nach Zielen): Schüsse in einem Kampf; der Zug wartet, solange es schwebt (Zug beenden beendet es). 0 = das der Engine (beliebig viele, bis es abläuft).~

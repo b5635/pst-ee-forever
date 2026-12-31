@@ -77,11 +77,11 @@ inline bool AttackOver(bool on, const Economy& e, Control c, Hold h, bool has_pa
   return on && e.party && c == Control::Player && h == Hold::None && e.action_used && !e.acting && !has_path &&
          IsAttackAction(e.act_action) && e.swings > 0 && e.since_act >= kAfterAttackTicks;
 }
-// The same for a spell, an ability (Block too: kBlockAction) or an item: it has gone off and landed (Hold::None: the pause
+// The same for a spell, an ability (Block and Turn Undead too: IsOwnAction) or an item: it has gone off and landed (Hold::None: the pause
 // after it is over as well) and no further target is waited for (`aiming`: Force Missiles, Missile of Patience).
 inline bool ActionOver(bool on, const Economy& e, Control c, Hold h, bool has_path, bool aiming) {
   return on && e.party && c == Control::Player && h == Hold::None && e.action_used && !e.acting && !has_path && !aiming &&
-         (IsCastAction(e.act_action) || IsUseItemAction(e.act_action) || e.act_action == kBlockAction) &&
+         (IsCastAction(e.act_action) || IsUseItemAction(e.act_action) || IsOwnAction(e.act_action)) &&
          e.since_act >= kAfterAttackTicks;
 }
 // Decided once, as the action is over: a foe that could punish walking off = the turn ends; nobody (the foe died, a shot

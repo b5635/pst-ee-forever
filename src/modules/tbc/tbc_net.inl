@@ -475,6 +475,7 @@ void InstallTbcNet() {
   net::On(NetMsg::ReactDone, &OnReactDone);
   net::On(NetMsg::Trip, &OnTrip);
   net::On(NetMsg::WeaponAct, &OnWeaponAct);
+  net::On(NetMsg::TurnUndead, &OnTurnUndead);
   net::On(NetMsg::Text, &OnText);
   net::On(NetMsg::Roll, &OnRoll);
   net::On(NetMsg::Fx, &OnFx);

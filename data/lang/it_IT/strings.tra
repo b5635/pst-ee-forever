@@ -359,6 +359,21 @@ Usi: 2 fino al prossimo riposo~
 @move.steady_desc = ~Il tiro ha un bonus di +2 al tiro per colpire.~
 @move.piercing = ~Tiro perforante~
 @move.piercing_desc = ~Il dardo attraversa chiunque si trovi sulla strada del bersaglio, fino a 3 creature in tutto. Ognuna ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuna subisce metà danni. Degli anelli mostrano chi verrà colpito.~
+@move.turn = ~Scacciare non morti~
+@move.turn_desc = ~Scacciare non morti
+
+Requisiti: Sacerdote
+Azione: 1 (l'azione del round)
+Raggio: 30 piedi
+Durata: 6 round
+Tiro salvezza: Nessuno
+
+Il sacerdote invoca la forza della fede per scacciare i non morti. Tira 1d20 una volta sola per l'intero tentativo, e ogni nemico non morto a portata e in vista ha un numero che il tiro deve raggiungere. Il numero è tanto più basso quanto più alto è il livello del sacerdote e più debole il non morto. Ne vengono colpiti fino a 2d6, i più deboli per primi, e quelli scacciati fuggono per 6 round. Un sacerdote di livello abbastanza alto scaccia i non morti deboli senza fallire, e a un livello ancora più alto li distrugge all'istante. I non morti molto al di sopra del livello del sacerdote non possono essere scacciati.
+
+Per esempio, un sacerdote di 3° livello ha bisogno di 4 contro non morti di 1° livello, 10 contro il 2°, 13 contro il 3° e il 4°, 16 contro il 5° e 20 contro il 6°.~
+@move.turn_none = ~Scacciare non morti (nessun nemico non morto entro 30 piedi)~
+@move.turn_turned = ~Scacciato!~
+@move.turn_destroyed = ~Distrutto!~
 
 // ---- ct
 @ct.miss = ~Mancato!~
@@ -776,9 +791,16 @@ Solo combattenti. Cliccalo, poi attacca. Il tuo primo colpo ha -2 per colpire e 
 - Si rialza all'inizio del suo prossimo turno, e ciò usa la sua azione.
 - Clicca di nuovo Sgambetto prima di colpire per annullarlo.
 
+# Scacciare non morti
+Solo per i sacerdoti fatti nella creazione del personaggio. Tiri un d20 contro i nemici non morti entro 30 piedi. Più alto è il tuo livello e più deboli sono loro, più basso è il numero che ti serve:
+- Ne vengono colpiti fino a 2d6, i più deboli per primi.
+- I non morti scacciati scappano per 6 round.
+- A un livello abbastanza alto distruggi all'istante quelli deboli.
+
 # Nemici
 I nemici corrono quando non possono raggiungerti camminando, e parano quando sono feriti e circondati. I combattenti forti (THAC0 15 o migliore) possono atterrarti allo stesso modo, senza il -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Polvere e anelli di fumo sotto Corsa e Ritirata~
+@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Scacciare non morti per i sacerdoti che hai creato~
 @opt.tbc.shared_turns.title = ~I membri del gruppo agiscono insieme~
 @opt.tbc.shared_turns.blurb = ~I membri del gruppo vicini nell'ordine dei turni condividono il turno. Passa dall'uno all'altro quando vuoi; il nemico tocca quando hanno finito tutti.~
 @opt.tbc.shared_turns.details = ~# Cambiare personaggio
@@ -1713,6 +1735,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.bar_keys = ~Il tasto di ogni pulsante della barra rapida nel suo angolo in alto a sinistra: da F1 a F12, poi C-F1 (= Ctrl+F1) e così via. Un pulsante il cui tasto hai assegnato ad altro non ne mostra. 0 = nessun tasto sui pulsanti.~
 @ini.tbc.bar_uses = ~Quante volte si può ancora usare ogni pulsante della barra rapida, nel suo angolo in basso a destra: quante volte un incantesimo è memorizzato, la quantità di una pila, le cariche di un oggetto, gli usi rimasti di un'azione dell'arma nel combattimento. Un pulsante senza limite non mostra nulla. 0 = nessun numero.~
 @ini.tbc.maneuvers = ~Manovre nella barra rapida e per l'IA: Corsa (azione: +movimento massimo), Ritirata (azione: un terzo del movimento rimasto, cammina, niente attacchi di opportunità), Sgambetto (combattenti: primo colpo in mischia -2, un colpo atterra invece di ferire, tiro salvezza contro la morte o a terra fino al suo prossimo turno: +4 per colpirlo), Parata (combattenti tranne Morte: gli attacchi del round diventano parate contro i colpi in mischia). Le creature dell'IA con THAC0 15 o migliore atterrano anch'esse.~
+@ini.tbc.turn_undead = ~Scacciare non morti nella barra rapida, per i sacerdoti fatti nella creazione del personaggio (azione: i nemici non morti entro 30 piedi fuggono per 6 round, e quelli deboli vengono distrutti da un sacerdote di livello abbastanza alto). Richiede maneuvers. 0 = nessun pulsante.~
 @ini.tbc.ground_fx = ~Effetti a terra di Corsa/Ritirata (anelli, polvere, fumo) morbidi e traslucidi sotto le creature (0 = linee del motore disegnate sopra di esse).~
 @ini.tbc.opportunity_attacks = ~Una camminata che inizia nella portata in mischia di un nemico e ne esce (senza Ritirata): chi cammina si gira verso la sua strada e aspetta, ogni nemico simile colpisce una volta (uno dopo l'altro, una volta fino al suo turno successivo), poi cammina. Un personaggio nascosto non ne provoca.~
 @ini.tbc.mop_shots = ~Dardo della Pazienza (livello dell'incantatore 11+, resta sospeso in attesa di bersagli): colpi in uno scontro; il turno aspetta mentre è sospeso (Fine turno lo termina). 0 = quello del motore stesso (qualsiasi numero finché non scade).~

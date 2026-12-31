@@ -139,7 +139,7 @@ const std::vector<Feature>& RawFeatures() {
       {"tbc.maneuvers", "combat", "Maneuvers",
        "Run, Withdraw, Block and Trip on the hotbar. Each one uses your action. Enemies use them too.",
        Preview::Video, "maneuvers", Need::None, "", Rec::Default, {},
-       {{"tbc.ground_fx", "Dust and smoke rings under Run and Withdraw"}},
+       {{"tbc.ground_fx", "Dust and smoke rings under Run and Withdraw"}, {"tbc.turn_undead", "Turn Undead for priests you made"}},
        "Maneuvers sit at the start of the hotbar. Each one costs your action for the turn.\n"
        "\n"
        "# Run\n"
@@ -160,6 +160,13 @@ const std::vector<Feature>& RawFeatures() {
        "- Everyone gets +4 to hit it while it's down.\n"
        "- It gets up at the start of its next turn, and that uses its action.\n"
        "- Click Trip again before you swing to cancel it.\n"
+       "\n"
+       "# Turn Undead\n"
+       "Priests from the character maker only. You roll one d20 against the undead enemies within 30 ft. The higher your level "
+       "and the weaker they are, the lower the number you need:\n"
+       "- Up to 2d6 of them are affected, the weakest first.\n"
+       "- Turned undead run away for 6 rounds.\n"
+       "- At a high enough level you destroy weak ones outright.\n"
        "\n"
        "# Enemies\n"
        "Enemies run when they can't reach you by walking, and block when they're hurt and surrounded. Tough "
@@ -1393,6 +1400,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.maneuvers", {"tbc.enabled"}},
       {"tbc.ground_fx", {"tbc.enabled"}},
       {"tbc.opportunity_attacks", {"tbc.enabled"}},
+      {"tbc.turn_undead", {"tbc.enabled"}},
       {"tbc.mop_shots", {"tbc.enabled"}},
       {"tbc.no_push", {"tbc.enabled"}},
       {"tbc.smart_paths", {"tbc.enabled"}},
@@ -1440,6 +1448,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.opportunity_attacks", {"tbc.maneuvers"}},
       {"tbc.attack_ends_turn", {"tbc.opportunity_attacks"}},
       {"tbc.ground_fx", {"tbc.maneuvers"}},
+      {"tbc.turn_undead", {"tbc.maneuvers"}},
       {"tbc.initiative_dice_sounds", {"tbc.initiative_dice"}},
       {"tbc.item_names", {"tbc.combat_text"}},
       {"menu.save_scroll", {"menu.save_search"}},

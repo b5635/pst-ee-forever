@@ -305,6 +305,11 @@ move.steady	e31dcab8b0d6
 move.steady_desc	97a498db8f99
 move.piercing	6bdf1ae84933
 move.piercing_desc	b89ad47c375b
+move.turn	fdaf4c326c78
+move.turn_desc	dd509d210520
+move.turn_none	967720969802
+move.turn_turned	ebbca5323261
+move.turn_destroyed	0d4b0ef9efcf
 ct.miss	5927ffcee4c4
 ct.crit_miss	5c5f179eeeb0
 ct.crit_hit	8288ba6e4943
@@ -599,8 +604,9 @@ opt.tbc.opportunity_attacks.blurb	6f5b439fb999
 opt.tbc.opportunity_attacks.details	f089b65d3954
 opt.tbc.maneuvers.title	3291bfc0e42e
 opt.tbc.maneuvers.blurb	353145533bd1
-opt.tbc.maneuvers.details	4f08d2165c1b
+opt.tbc.maneuvers.details	8374940de475
 opt.tbc.maneuvers.sub.tbc.ground_fx	6cfe4d810312
+opt.tbc.maneuvers.sub.tbc.turn_undead	43d709bf7d62
 opt.tbc.shared_turns.title	67016858eea3
 opt.tbc.shared_turns.blurb	4deeefd0172c
 opt.tbc.shared_turns.details	70a1ed66d376
@@ -1240,6 +1246,7 @@ ini.tbc.bar_moves_only	ca310b3253c1
 ini.tbc.bar_keys	011472dc06e6
 ini.tbc.bar_uses	5e61f060344b
 ini.tbc.maneuvers	fa3e3db4bc10
+ini.tbc.turn_undead	2ebf097d4ca7
 ini.tbc.ground_fx	745ff6f7d203
 ini.tbc.opportunity_attacks	5280d0eb503c
 ini.tbc.mop_shots	bd4ba5b726f2

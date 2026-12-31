@@ -7,6 +7,7 @@ bone and metal, scaled down, put in a thin worn frame.
   PFSPRINT.BAM  graphics/move_run.jpg       winged boot
   PFBLOCK.BAM   graphics/move_block.jpg     shield with arrows
   PFWITHDR.BAM  graphics/move_withdraw.jpg  running legs
+  PFTURN.BAM    graphics/move_turn.jpg      burning skull (Turn Undead)
 
 The weapon actions (kActs in src/modules/tbc/weapon_actions.h) come the same way from graphics/action_<name>.png: PFW*.BAM.
 
@@ -36,6 +37,7 @@ ICONS.update({n: f"action_{p}.png" for n, p in {
   "PFWCLEAV": "cleave", "PFWLACER": "lacerate", "PFWMIGHT": "mighty_strike", "PFWCONCS": "concussive_blow",
   "PFWSUNDR": "sunder_armor", "PFWFLARE": "flare", "PFWFIREB": "fire_blast", "PFWCHOMP": "chomp", "PFWREND": "rend",
   "PFWPRECS": "precise_strike", "PFWFLURR": "flurry_of_blows", "PFWSTEDY": "steady_shot", "PFWPIERC": "piercing_shot"}.items()})
+ICONS["PFTURN"] = "move_turn.jpg"  # Turn Undead, last for the same reason
 
 # shade 0..1 -> colour: the old bone and tarnished metal of the game's own interface
 BONE = ((0.0, (4, 3, 2)), (0.2, (38, 29, 20)), (0.45, (104, 86, 62)), (0.7, (172, 152, 116)), (1.0, (234, 220, 186)))

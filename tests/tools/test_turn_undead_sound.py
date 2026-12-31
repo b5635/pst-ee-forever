@@ -27,3 +27,8 @@ def test_every_removal_list_names_the_sound():
         end = text.index("from the game folder.", i)
         sentence = text[i:end + len("from the game folder.")]
         assert "ACT_06.WAV" in sentence, f"{rel}: the removal list does not name ACT_06.WAV: {sentence!r}"
+
+
+def test_the_maneuver_plays_it():
+    code = (ROOT / "src" / "modules" / "tbc" / "turn_undead.inl").read_text(encoding="utf-8")
+    assert 'QueueSound("ACT_06")' in code

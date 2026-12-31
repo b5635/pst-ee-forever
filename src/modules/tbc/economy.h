@@ -296,6 +296,8 @@ constexpr InvUse InventoryUse(bool on, bool fight, bool user_in_fight, bool user
 inline bool IsUseItemAction(uint16_t id) { return id == 34 || id == 97; }  // UseItem, UseItemPoint
 // Economy::act_action of a block (maneuvers.h): no engine action stands for it.
 inline constexpr uint16_t kBlockAction = 0xFFFE;
+inline constexpr uint16_t kTurnUndeadAction = 0xFFFD;  // the same for Turn Undead (turn_undead.h)
+inline bool IsOwnAction(uint16_t id) { return id == kBlockAction || id == kTurnUndeadAction; }
 
 struct EconomyStep {
   Stop stop = Stop::None;  // caller: ClearAI(0) + DropPath, tell the player why

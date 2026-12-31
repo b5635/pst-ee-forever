@@ -88,6 +88,8 @@
 #include "modules/tbc/strike_fx.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
+#include "modules/tbc/turn_undead.h"
+#include "modules/sound/cast_chant.h"  // MadeCharacter
 #include "modules/tbc/status.h"
 #include "modules/tbc/swarm.h"
 #include "modules/tbc/missile_volley.h"
@@ -564,8 +566,8 @@ struct State : Turn {
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
   // Maneuver visuals in the world overlay (Ticks32 ms): dust and smoke puffs (ground_fx.h), the block's shell
   // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped), a weapon action's hit
-  // (strike_fx.h: Strike + the WeaponAct).
-  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, Strike = 32, Bolt = 64 };
+  // (strike_fx.h: Strike + the WeaponAct), Turn Undead's light (turn_undead.h).
+  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, TurnLight, Strike = 32, Bolt = 64 };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
     FxKind kind;
@@ -2540,7 +2542,7 @@ const BoltLook* BoltOf(State::FxKind k) {  // Nordom's shot in flight
   return n > 0 ? BoltLookOf(static_cast<WeaponAct>(n)) : nullptr;
 }
 bool KnownFx(uint32_t k) {
-  return k <= static_cast<uint32_t>(State::FxKind::Sparks) ||
+  return k <= static_cast<uint32_t>(State::FxKind::TurnLight) ||
          (k < 256 && (StrikeOf(static_cast<State::FxKind>(k)) || BoltOf(static_cast<State::FxKind>(k))));
 }
 // A weapon action's hit begins to show: the blood or the fire of the modules that have it, else our burst and the light it casts.
@@ -2638,6 +2640,7 @@ bool MayManeuver(int32_t id) {
 bool FloorPoint();
 
 #include "modules/tbc/weapon_actions.inl"
+#include "modules/tbc/turn_undead.inl"
 
 // The current creature takes a maneuver (button, Lua or the directed AI). False = not allowed now.
 bool UseManeuver(int32_t id, AiMove m) {
@@ -2684,6 +2687,9 @@ bool UseManeuver(int32_t id, AiMove m) {
       break;
     case AiMove::Knockdown:
       ok = ArmKnockdown(g.econ, &st, MayKnockdownId(id)), what = "will knock down with its first attack";
+      break;
+    case AiMove::TurnUndead:
+      ok = DoTurnUndead(id, &st), what = "turns undead";
       break;
     case AiMove::None:
       break;
@@ -4422,6 +4428,9 @@ void DrawManeuverFx() {
         BlockDeflectFx(f.seed, ms, x, y, aimed ? WardAngleTowards(x, y, f.ax, f.ay) : WardAngleTowards(0, 0, 0, 0), &glows);
         break;
       }
+      case State::FxKind::TurnLight:
+        TurnUndeadFx(f.seed, ms, x, y, &glows);
+        break;
       default:
         break;
     }
@@ -4473,6 +4482,14 @@ std::string ManeuverLua() {
     s += b(MayTripId(who));
     s += ",mayBlock=";
     s += b(MayBlockId(who));
+    const bool turn = MayTurnUndeadId(who);
+    s += ",mayTurn=";
+    s += b(turn);
+    if (turn) {
+      const int n = static_cast<int>(UndeadInReach(who).size());
+      s += ",undead=" + std::to_string(n) + ",turn=";
+      s += b(on && CanTurnUndead(g.econ, st, turn, n));
+    }
   }
   s += "}";
   return s;
@@ -6101,6 +6118,7 @@ void OnTick(uint64_t frame) {
   }
   if (g.round_effects) engine::WatchProjectiles();
   TestTick();  // after the clock shift: tests read the same remaining ticks the engine compares
+  TurnUndeadTick();  // also as the last foe's destruction ends the fight
   if (!g.running) return;
 
   SyncTurns();
@@ -6648,6 +6666,7 @@ void ActingTick(uint32_t dt, uint32_t now) {
   const char* const over_what = IsAttackAction(g.econ.act_action)    ? "attack"
                                 : IsUseItemAction(g.econ.act_action) ? "item use"
                                 : g.econ.act_action == kBlockAction  ? "block"
+                                : g.econ.act_action == kTurnUndeadAction ? "Turn Undead"
                                                                      : "spell";
   if (g.attack_end.free && !was_free && g.econ.MoveLeft()) {
     ++g.attack_frees;
@@ -7411,13 +7430,14 @@ int __cdecl LuaSeen(engine::LuaState* L) {
 }
 // PSTF_MakeEnemy(id) -> the engine's Enemy() on that creature.
 // PSTF_GroundFx(kind, id) -> 1: plays a maneuver ground effect at the creature's feet (0 run burst, 1 run trail,
-// 2 withdraw smoke, 3 withdraw trail, 4 knock-down dust), as UseManeuver/RunDust/ApplyTrips do. For screenshots.
+// 2 withdraw smoke, 3 withdraw trail, 4 knock-down dust, 5 block, 6 sparks, 7 Turn Undead's light), as UseManeuver/RunDust/ApplyTrips do. For screenshots.
 int __cdecl LuaGroundFx(engine::LuaState* L) {
   const int k = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
   static const State::FxKind kinds[] = {State::FxKind::RunBurst, State::FxKind::RunTrail, State::FxKind::Smoke,
-                                        State::FxKind::SmokeTrail, State::FxKind::KnockDust, State::FxKind::Shield, State::FxKind::Sparks};
-  const bool ok = k >= 0 && k < 7;
+                                        State::FxKind::SmokeTrail, State::FxKind::KnockDust, State::FxKind::Shield, State::FxKind::Sparks,
+                                        State::FxKind::TurnLight};
+  const bool ok = k >= 0 && k < 8;
   if (ok && k >= 5) AddFx(kinds[k], id, 0, 0);  // block's: they move with their creature
   else if (ok) AddFxAtFeet(kinds[k], id);
   Log("lua: PSTF_GroundFx(%d, %X) -> %d (ground_fx %d)", k, static_cast<unsigned>(id), ok ? 1 : 0, g.ground_fx ? 1 : 0);
@@ -8063,11 +8083,12 @@ int __cdecl LuaBarScroll(engine::LuaState* L) {
 }
 
 // PSTF_Maneuver(name) -> true if the current creature took it: 'run', 'withdraw', 'block', 'trip' (toggles),
-// 'knockdown', or a weapon action by its name in weapon_actions.h ('cleave', toggles). The hotbar's buttons call it.
+// 'knockdown', 'turn' (Turn Undead), or a weapon action by its name in weapon_actions.h ('cleave', toggles). The hotbar's buttons call it.
 int __cdecl LuaManeuver(engine::LuaState* L) {
   const std::string n = engine::LuaStringArg(L, 1);
   const AiMove m = n == "run" ? AiMove::Run : n == "withdraw" ? AiMove::Withdraw : n == "block" ? AiMove::Block
-                   : n == "trip" ? AiMove::Trip : n == "knockdown" ? AiMove::Knockdown : AiMove::None;
+                   : n == "trip" ? AiMove::Trip : n == "knockdown" ? AiMove::Knockdown
+                   : n == "turn" ? AiMove::TurnUndead : AiMove::None;
   const WeaponAct a = ActNamed(n);
   const bool ok = a != WeaponAct::None ? UseAct(g.current, a) : UseManeuver(g.current, m);
   Log("lua: PSTF_Maneuver(%s) -> %d", n.c_str(), ok ? 1 : 0);
@@ -8735,6 +8756,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "sound.paralyze") g.paralyze_sound = on, g.ct_status = {};
   else if (id == "tbc.lie_down") g.lie_down = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
   else if (id == "tbc.opportunity_attacks") g.opportunity = on;
+  else if (id == "tbc.turn_undead") g_tu.on = on, g.bar_t0 = 0;  // the hotbar is collected again at once
   else if (id == "tbc.camera_follow") CameraPart(on);
   else if (id == "tbc.camera_smooth") g.cam_smooth = on;
   else if (id == "tbc.camera_action") g.cam_both = on;
@@ -8777,7 +8799,7 @@ void LiveTbc(std::string_view id, int v) {
 void RegisterLiveTbc() {
   for (const char* id : {"tbc.start_radius", "tbc.join_radius", "tbc.leave_radius", "tbc.move_feet", "tbc.stalemate_rounds",
                          "tbc.dice_panel", "tbc.initiative_dice_sounds", "tbc.save_sounds", "tbc.conditions", "sound.wear_off", "sound.paralyze",
-                         "tbc.opportunity_attacks", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
+                         "tbc.opportunity_attacks", "tbc.turn_undead", "tbc.turn_based", "tbc.mode_key", "tbc.realtime_hit_chance",
                          "tbc.handback_attack", "tbc.smart_paths", "tbc.attack_spots", "tbc.shared_turns", "tbc.swarm", "tbc.swarm_max", "tbc.swarm_hp",
                          "tbc.hide_journal", "tbc.turn_lock", "tbc.attack_ends_turn", "tbc.spell_pause_ms", "tbc.ai_missiles"})
     RegisterLive(id, &LiveTbc);
@@ -8921,6 +8943,7 @@ bool InstallTbc(const IniMap& ini) {
   g.no_bored = IniBool(ini, "tbc.no_bored", true);
   g.maneuvers = IniBool(ini, "tbc.maneuvers", true);
   g.opportunity = IniBool(ini, "tbc.opportunity_attacks", true);
+  g_tu.on = IniBool(ini, "tbc.turn_undead", true);
   g.no_push = IniBool(ini, "tbc.no_push", true);
   g_smart_paths = IniBool(ini, "tbc.smart_paths", true);
   g_attack_spots = IniBool(ini, "tbc.attack_spots", true);
@@ -9119,6 +9142,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ActTargets", &LuaActTargets);
   dev::AddLuaFunction("PSTF_ActSounds", &LuaActSounds);
   dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
+  dev::AddLuaFunction("PSTF_TurnUndead", &LuaTurnUndead);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);

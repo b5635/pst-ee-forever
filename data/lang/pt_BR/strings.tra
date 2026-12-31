@@ -359,6 +359,21 @@ Usos: 2 até o próximo descanso~
 @move.steady_desc = ~O tiro recebe +2 na jogada de ataque.~
 @move.piercing = ~Tiro perfurante~
 @move.piercing_desc = ~O virote atravessa quem estiver no caminho até o alvo, até 3 criaturas ao todo. Cada uma tem sua própria jogada de ataque e de dano, e cada uma sofre metade do dano. Anéis mostram quem será atingido.~
+@move.turn = ~Expulsar Mortos-Vivos~
+@move.turn_desc = ~Expulsar Mortos-Vivos
+
+Requisitos: Sacerdote
+Ação: 1 (a ação da rodada)
+Alcance: 30 pés
+Duração: 6 rodadas
+Teste de resistência: Nenhum
+
+O sacerdote invoca a força da fé para afugentar os mortos-vivos. Ele rola 1d20 uma única vez para toda a tentativa, e cada inimigo morto-vivo ao alcance e à vista tem um número que a rolagem precisa atingir. O número é menor quanto maior for o nível do sacerdote e mais fraco for o morto-vivo. Até 2d6 mortos-vivos são afetados, os mais fracos primeiro, e os expulsos fogem por 6 rodadas. Um sacerdote de nível alto o bastante expulsa mortos-vivos fracos sem falhar, e em nível ainda mais alto os destrói na hora. Mortos-vivos muito acima do nível do sacerdote não podem ser expulsos.
+
+Por exemplo, um sacerdote de 3º nível precisa de 4 contra mortos-vivos de 1º nível, 10 contra os de 2º, 13 contra os de 3º e 4º, 16 contra os de 5º e 20 contra os de 6º.~
+@move.turn_none = ~Expulsar Mortos-Vivos (nenhum inimigo morto-vivo a até 30 pés)~
+@move.turn_turned = ~Expulso!~
+@move.turn_destroyed = ~Destruído!~
 
 // ---- ct
 @ct.miss = ~Errou!~
@@ -776,9 +791,16 @@ Só guerreiros. Clique nela e depois ataque. Seu primeiro golpe tem -2 para acer
 - Ele se levanta no começo do próximo turno, e isso usa a ação dele.
 - Clique em Rasteira de novo antes de golpear para cancelar.
 
+# Expulsar Mortos-Vivos
+Só para sacerdotes feitos na criação de personagem. Você rola um d20 contra os inimigos mortos-vivos a até 30 pés. Quanto maior o seu nível e mais fracos eles forem, menor o número de que você precisa:
+- Até 2d6 deles são afetados, os mais fracos primeiro.
+- Mortos-vivos expulsos fogem por 6 rodadas.
+- Com nível alto o bastante, você destrói os fracos na hora.
+
 # Inimigos
 Os inimigos correm quando não conseguem alcançar você andando, e bloqueiam quando estão feridos e cercados. Guerreiros duros (TAC0 15 ou melhor) podem derrubar você do mesmo jeito, sem o -2.~
 @opt.tbc.maneuvers.sub.tbc.ground_fx = ~Anéis de poeira e fumaça em Correr e Recuar~
+@opt.tbc.maneuvers.sub.tbc.turn_undead = ~Expulsar Mortos-Vivos para sacerdotes que você criou~
 @opt.tbc.shared_turns.title = ~Membros do grupo agem juntos~
 @opt.tbc.shared_turns.blurb = ~Membros do grupo que estão lado a lado na ordem dos turnos dividem o turno. Alterne entre eles quando quiser; o inimigo joga quando todos terminarem.~
 @opt.tbc.shared_turns.details = ~# Alternar
@@ -1713,6 +1735,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.bar_keys = ~A tecla de cada botão da barra de atalhos no canto superior esquerdo: F1 a F12, depois C-F1 (= Ctrl+F1) em diante. Um botão cuja tecla você atribuiu a outra coisa não mostra nenhuma. 0 = sem teclas nos botões.~
 @ini.tbc.bar_uses = ~Quantas vezes cada botão da barra de atalhos ainda pode ser usado, no canto inferior direito: quantas vezes uma magia está memorizada, o tamanho de uma pilha, as cargas de um item, os usos restantes de uma ação de arma no combate. Um botão sem limite não mostra nada. 0 = sem números.~
 @ini.tbc.maneuvers = ~Manobras na barra de atalhos e para a IA: Correr (ação: +movimento máximo), Recuar (ação: um terço do movimento restante, anda, sem ataques de oportunidade), Rasteira (guerreiros: primeiro golpe corpo a corpo -2, um acerto derruba em vez de causar dano, teste contra morte ou fica derrubado até o próximo turno: +4 para acertá-lo), Bloquear (guerreiros exceto Morte: os ataques da rodada viram bloqueios contra golpes corpo a corpo). Criaturas da IA com TAC0 15 ou melhor também derrubam.~
+@ini.tbc.turn_undead = ~Expulsar Mortos-Vivos na barra de atalhos, para sacerdotes feitos na criação de personagem (ação: inimigos mortos-vivos a até 30 pés fogem por 6 rodadas, e os fracos são destruídos por um sacerdote de nível alto o bastante). Precisa de maneuvers. 0 = sem esse botão.~
 @ini.tbc.ground_fx = ~Efeitos no chão de Correr/Recuar (anéis, poeira, fumaça) suaves e translúcidos sob as criaturas (0 = linhas do motor desenhadas por cima delas).~
 @ini.tbc.opportunity_attacks = ~Uma caminhada que começa ao alcance corpo a corpo de um inimigo e sai dele (sem Recuar): quem anda se vira para o caminho e espera, cada inimigo assim golpeia uma vez (um depois do outro, uma vez até o próximo turno dele), e então anda. Um personagem escondido não provoca nenhum.~
 @ini.tbc.mop_shots = ~Míssil da Paciência (nível de conjurador 11+, paira à espera de alvos): tiros numa luta; o turno espera enquanto ele paira (Encerrar turno o encerra). 0 = o do próprio motor (qualquer número até expirar).~

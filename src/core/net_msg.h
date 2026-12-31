@@ -46,6 +46,7 @@ enum class NetMsg : uint8_t {
   GhoulTouch,  // a ghoul's hit asks for a save: the victim's PC rolls it (modules/gameplay)
   Shot,      // an attack, spell or item use begins: who, at whom or where (the camera shows both: modules/tbc)
   WeaponAct,  // what a weapon action does to its target, whose PC applies it (modules/tbc/weapon_actions.inl)
+  TurnUndead,  // a priest's turning took: the undead's PC makes it run or destroys it (modules/tbc)
   Count
 };
 
