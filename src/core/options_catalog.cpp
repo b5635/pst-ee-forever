@@ -514,8 +514,8 @@ const std::vector<Feature>& RawFeatures() {
       {"statusfx.enabled", "fx", "Status effect visuals",
        "Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.",
        Preview::Video, "statusfx", Need::None, "", Rec::Default, {{"statusfx.size", "Size", 25, 300, 5, "%"}},
-       {{"statusfx.fear", "Fear: burning black skulls sinking past the body"},
-        {"statusfx.fear_old", "Fear: the old look, one violet skull over the head"},
+       {{"statusfx.fear", "Fear: a black skull in flames over the head"},
+        {"statusfx.fear_old", "Fear: the old look, a violet skull"},
         {"statusfx.stun", "Stun: stars circling the head"},
         {"statusfx.paralysis", "Paralysis: a yellow glow"},
         {"statusfx.blind", "Blindness: glints round the head"},
@@ -526,8 +526,8 @@ const std::vector<Feature>& RawFeatures() {
         {"statusfx.resist_sound", "Spell resisted: a sound"}},
        "Each status gets its own effect while it lasts. Turn off the ones you don't want.\n"
        "\n"
-       "- Fear and horror: small black skulls in flames that sink past the body and fade. The old violet skull is a "
-       "switch of its own.\n"
+       "- Fear and horror: a black skull in flames screaming over the head. The old violet skull is a switch of its "
+       "own.\n"
        "- Stun: a burst of lightning, then stars circling the head.\n"
        "- Paralysis: a yellow glow pulsing until it can move again.\n"
        "- Blindness: glints growing round the head.\n"

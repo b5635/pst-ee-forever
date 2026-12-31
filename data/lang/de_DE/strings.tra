@@ -1041,7 +1041,7 @@ Blut und Splitter landen auf dem Boden unter den Kreaturen und bleiben eine Weil
 @opt.statusfx.enabled.blurb = ~Furcht, Betäubung, Blindheit, Gift und Stille bekommen eigene Effekte statt eines farbigen Pulsierens.~
 @opt.statusfx.enabled.details = ~Jeder Zustand bekommt seinen eigenen Effekt, solange er anhält. Schalt die ab, die du nicht willst.
 
-- Furcht und Grauen: kleine schwarze Schädel in Flammen, die am Körper hinabsinken und verblassen. Der alte violette Schädel hat einen eigenen Schalter.
+- Furcht und Grauen: ein schwarzer Schädel in Flammen, der über dem Kopf schreit. Der alte violette Schädel hat einen eigenen Schalter.
 - Betäubung: ein Blitzschlag, dann Sterne, die um den Kopf kreisen.
 - Lähmung: ein gelbes Leuchten, das pulsiert, bis sie sich wieder bewegen kann.
 - Blindheit: Lichtfunkeln, das um den Kopf wächst.
@@ -1051,8 +1051,8 @@ Blut und Splitter landen auf dem Boden unter den Kreaturen und bleiben eine Weil
 
 Andere Farbleuchten von zeitlich begrenzten Zaubern erscheinen kurz und enden dann, damit niemand eine Minute lang grün bleibt.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Größe~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Furcht: brennende schwarze Schädel sinken am Körper hinab~
-@opt.statusfx.enabled.sub.statusfx.fear_old = ~Furcht: der alte Look, ein violetter Schädel über dem Kopf~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Furcht: ein schwarzer Schädel in Flammen über dem Kopf~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Furcht: der alte Look, ein violetter Schädel~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Betäubung: Sterne kreisen um den Kopf~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Lähmung: ein gelbes Leuchten~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Blindheit: Funkeln um den Kopf~
@@ -1799,8 +1799,8 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.gore.crits = ~Kritische Treffer behalten ihre eigene Animation und bekommen ein übertriebenes Spritzen obendrauf.~
 @ini.gore.linger = ~Sekunden, die ein Fleck oder Trümmer am Boden bleibt; Partikelgröße in Prozent; Partikelbudget.~
 @ini.gore.drips = ~Verletzte Kreaturen, die bluten, tropfen unter 75 % TP Blut auf den Boden. Je weniger TP, desto schneller tropft es (ein halber bis 5 Tropfen pro Sekunde). Knochen, Metall und Geister bluten nicht.~
-@ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = kleine schwarze Schädel in Flammen, die am Körper hinabsinken und verblassen, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. Nur Darstellung. 0 = Original.~
-@ini.statusfx.fear_old = ~Furcht sieht aus wie früher: ein violetter Schädel schreit über dem Kopf statt der kleinen schwarzen.~
+@ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein schwarzer Schädel in Flammen, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. Nur Darstellung. 0 = Original.~
+@ini.statusfx.fear_old = ~Furcht sieht aus wie früher: ein violetter Schädel in violetten Flammen statt des schwarzen im Feuer.~
 @ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
 @ini.statusfx.confusion = ~Verwirrte Kreaturen bekommen gelbe Ringe, die mit violetten Sternen über dem Kopf wirbeln, solange die Verwirrung dauert, statt des pulsierenden Farbglühens des Zaubers.~
 @ini.statusfx.damage = ~Schadenstreffer: Feuer = ein Feuerstoß, auf dem Körper stehende Flammen, Glut und Rauch; magisches Feuer = dasselbe mit einer weißglühenden Kugel, goldenen Flammen und ohne Rauch; Kälte = abplatzende Eissplitter, Frostpulver und Nebel; magische Kälte = dasselbe mit zerbrochenen Eisbrocken; Elektrizität = über den Körper kriechende Bögen und Funken; Säure = klebt an der Brust, rinnt herab und tropft; Gift = eine grüne Wolke; betäubend = violettes Funkeln. Waffen- und einfacher magischer Schaden zeigen nichts. Sie wachsen mit dem Schaden: unter 5 klein, 10 mittel, 20 oder mehr das volle Programm.~

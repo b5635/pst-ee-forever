@@ -7,9 +7,9 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Changed
-- **A new look for fear.** Frightened creatures have small black skulls in real flames appearing over the head, one after another, that sink
-  past the body and fade out, about five at a time. It used to be one big violet skull. Like that one better? Turn on `[statusfx] fear_old`, off by
-  default, under Status effect visuals. You can switch it while you play.
+- **A new look for fear.** Frightened creatures have a black skull in real flames screaming over their heads until the fear ends. It used to be
+  violet in violet flames. Like that one better? Turn on `[statusfx] fear_old`, off by default, under Status effect visuals. You can switch it
+  while you play.
 
 ## v0.7.1 - 2026-12-31
 

@@ -172,50 +172,45 @@ TEST_CASE("statusfx: flipbook cells lie inside the atlas and do not overlap") {
   }
 }
 
-TEST_CASE("statusfx: fear = small black burning skulls that sink from over the head past the body and fade") {
+TEST_CASE("statusfx: fear = one solid black skull in real fire over the head until the fear ends") {
   System s;
   Anchor a;
   s.Start(Fx::Fear, 4);
-  Run(s, 0.05f);
-  CHECK(CountStrip(s, kSkullStrip) == 1);  // the first one with the fear
-  Run(s, 10.0f);
-  CHECK(CountStrip(s, kSkullStrip) >= 5 && CountStrip(s, kSkullStrip) <= 6);
+  Run(s, 0.1f);
+  CHECK(CountStrip(s, kSkullStrip) == 1);
   std::vector<Quad> q;
-  s.Draw(4, a, &q);
-  const float ppm = PxPerMetre(a.head_px);
-  std::vector<Quad> skulls;
-  int flames = 0, eyes = 0;
-  bool left = false, right = false;
-  for (const Quad& d : q) {
-    if (d.strip == kFlameStrip || d.strip == kLickStrip) {
-      ++flames;
-      CHECK(!d.mono && d.r > d.b * 0.99f && d.r == 1.0f);  // fire in its own colours, never violet
-    }
-    if (d.strip == kNoStrip && d.cell == kGlow) {
-      ++eyes;
-      CHECK(d.additive && d.r > d.g && d.g > d.b);
-    }
-    if (d.strip != kSkullStrip) continue;
-    CHECK(d.r <= 0.15f && d.g <= 0.15f && d.b <= 0.15f);  // black
-    CHECK(d.h <= 0.54f * ppm + 0.01f);                 // smaller than the old one (0.75 m)
-    CHECK(d.frame >= 4 && d.frame <= 8 && d.frame == std::floor(d.frame));  // its jaw working; never two frames blended (see-through)
-    (d.x < a.x ? left : right) = true;
-    skulls.push_back(d);
+  auto skull = [&] {
+    for (const Quad& d : q)
+      if (d.strip == kSkullStrip) return d;
+    return Quad{};
+  };
+  for (int k = 0; k < 40; ++k) {  // its jaw works all the while
+    Run(s, 0.37f);
+    q.clear();
+    s.Draw(4, a, &q);
+    CHECK(CountStrip(s, kSkullStrip) == 1);
+    const Quad d = skull();
+    CHECK(d.a == 1.0f && d.r <= 0.2f && d.g <= 0.2f && d.b <= 0.2f);
+    CHECK(d.frame >= 4 && d.frame <= 8 && d.frame == std::floor(d.frame));  // never two frames blended (see-through)
+    CHECK(d.y + d.h * 0.3f < a.y - 70);                                     // its chin clear of the head
+    if (k > 2) CHECK(Near(d.h, 0.75f * PxPerMetre(a.head_px), 0.005f));     // slammed in: as big as the old one
   }
-  CHECK(flames >= 10 && left && right);
-  CHECK(eyes >= 8 && eyes <= 2 * int(skulls.size()));
-  std::sort(skulls.begin(), skulls.end(), [](const Quad& m, const Quad& n) { return m.y < n.y; });
-  CHECK(skulls.front().y < a.y - 70 && skulls.back().y > a.y - 45);  // from over the head down to the waist and lower
-  const float clear = skulls.back().a;
-  for (size_t i = 2; i < skulls.size(); ++i) CHECK(skulls[i].a <= skulls[i - 1].a + 0.01f);  // the lower, the fainter
-  CHECK(clear < 0.4f);  // nearly gone at the bottom
-  // each one sinks: none is ever born lower than over the head or goes under the feet
-  for (const Particle& p : s.p)
-    if (p.strip == kSkullStrip) CHECK(p.vz < 0 && p.z > 0.3f && p.dread);
+  int flames = 0;
+  for (const Quad& d : q) {
+    CHECK(!(d.strip == kNoStrip && d.cell == kGlow));  // no glowing eyes
+    if (d.strip != kFlameStrip && d.strip != kLickStrip) continue;
+    ++flames;
+    CHECK(!d.mono && d.r == 1.0f && d.b < d.r + 1e-3f);  // fire in its own colours, never violet
+  }
+  CHECK(flames >= 4);
   s.Stop(Fx::Fear, 4);
-  Run(s, 0.3f);
-  CHECK(CountStrip(s, kSkullStrip) > 0);  // they burn out, not cut off
-  Run(s, kHauntEnd);
+  Run(s, 0.5f);
+  q.clear();
+  s.Draw(4, a, &q);
+  CHECK(skull().frame > 12);  // tears apart
+  Run(s, 0.5f);
+  CHECK(CountStrip(s, kSkullStrip) == 0);
+  Run(s, 2.0f);
   CHECK(s.p.empty());
 }
 

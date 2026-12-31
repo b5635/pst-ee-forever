@@ -1041,7 +1041,7 @@ Sangue e schegge cadono sul pavimento sotto le creature e restano per un po' (il
 @opt.statusfx.enabled.blurb = ~Paura, stordimento, cecità, veleno e silenzio hanno effetti propri invece di una pulsazione di colore.~
 @opt.statusfx.enabled.details = ~Ogni stato ha il proprio effetto finché dura. Spegni quelli che non vuoi.
 
-- Paura e orrore: piccoli teschi neri in fiamme che scendono lungo il corpo e svaniscono. Il vecchio teschio viola ha un interruttore a parte.
+- Paura e orrore: un teschio nero in fiamme che urla sopra la testa. Il vecchio teschio viola ha un interruttore a parte.
 - Stordimento: un lampo di fulmine, poi stelle che girano intorno alla testa.
 - Paralisi: un bagliore giallo che pulsa finché non può muoversi di nuovo.
 - Cecità: scintillii che crescono intorno alla testa.
@@ -1051,8 +1051,8 @@ Sangue e schegge cadono sul pavimento sotto le creature e restano per un po' (il
 
 Gli altri bagliori colorati degli incantesimi a tempo compaiono per un attimo e si fermano, così nessuno resta verde per un minuto.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Dimensione~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Paura: teschi neri in fiamme che scendono lungo il corpo~
-@opt.statusfx.enabled.sub.statusfx.fear_old = ~Paura: il vecchio aspetto, un teschio viola sopra la testa~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Paura: un teschio nero in fiamme sopra la testa~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Paura: il vecchio aspetto, un teschio viola~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Stordimento: stelle che girano intorno alla testa~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Paralisi: un bagliore giallo~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Cecità: scintillii intorno alla testa~
@@ -1799,8 +1799,8 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.gore.crits = ~I colpi critici mantengono la propria animazione e hanno in più uno spruzzo esagerato.~
 @ini.gore.linger = ~Secondi in cui una macchia o un detrito resta sul pavimento; dimensione delle particelle in percentuale; limite di particelle.~
 @ini.gore.drips = ~Le creature ferite che sanguinano gocciolano sangue sul pavimento sotto il 75 % dei PF. Meno PF hanno, più in fretta gocciolano (da mezza goccia a 5 gocce al secondo). Ossa, metallo e spiriti non sanguinano.~
-@ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = piccoli teschi neri in fiamme che scendono lungo il corpo e svaniscono finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. Solo visivo. 0 = originale.~
-@ini.statusfx.fear_old = ~La paura appare come prima: un teschio viola che urla sopra la testa al posto di quelli piccoli e neri.~
+@ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = un teschio nero in fiamme che urla sopra la testa finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. Solo visivo. 0 = originale.~
+@ini.statusfx.fear_old = ~La paura appare come prima: un teschio viola tra fiamme viola al posto di quello nero nel fuoco.~
 @ini.statusfx.paralysis = ~Le creature paralizzate pulsano di un bagliore giallo finché non possono muoversi di nuovo.~
 @ini.statusfx.confusion = ~Le creature confuse hanno anelli gialli che ruotano sopra la testa con stelle viola, finché dura la confusione, al posto del bagliore pulsante dell'incantesimo.~
 @ini.statusfx.damage = ~Colpi di danno: fuoco = una vampata, fiamme sul corpo, braci e fumo; fuoco magico = lo stesso con una sfera incandescente, fiamme dorate e niente fumo; freddo = schegge di ghiaccio che schizzano, polvere di brina e nebbia; freddo magico = lo stesso con pezzi di ghiaccio rotti; elettricità = archi che strisciano sul corpo e scintille; acido = si attacca al petto, cola e gocciola; veleno = una nube verde; stordente = scintillii viola. Il danno da armi e la magia semplice non mostrano nulla. Crescono con il danno: sotto 5 è piccolo, 10 è medio, 20 o più è l'effetto completo.~

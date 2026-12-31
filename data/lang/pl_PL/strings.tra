@@ -1041,7 +1041,7 @@ Krew i odłamki spadają na ziemię pod stworzeniami i zostają na chwilę (suwa
 @opt.statusfx.enabled.blurb = ~Strach, ogłuszenie, ślepota, trucizna i cisza dostają własne efekty zamiast pulsowania kolorem.~
 @opt.statusfx.enabled.details = ~Każdy stan dostaje własny efekt, dopóki trwa. Wyłącz te, których nie chcesz.
 
-- Strach i groza: małe czarne czaszki w płomieniach opadają wzdłuż ciała i znikają. Dawna fioletowa czaszka ma osobny przełącznik.
+- Strach i groza: czarna czaszka w płomieniach krzycząca nad głową. Dawna fioletowa czaszka ma osobny przełącznik.
 - Ogłuszenie: błysk błyskawicy, potem gwiazdki krążące wokół głowy.
 - Paraliż: żółty blask pulsujący, dopóki stworzenie nie może się znowu ruszać.
 - Ślepota: rosnące wokół głowy błyski.
@@ -1051,8 +1051,8 @@ Krew i odłamki spadają na ziemię pod stworzeniami i zostają na chwilę (suwa
 
 Inne kolorowe poświaty z zaklęć czasowych pokazują się na chwilę i znikają, żeby nikt nie był zielony przez minutę.~
 @opt.statusfx.enabled.tune.statusfx.size = ~Rozmiar~
-@opt.statusfx.enabled.sub.statusfx.fear = ~Strach: płonące czarne czaszki opadające wzdłuż ciała~
-@opt.statusfx.enabled.sub.statusfx.fear_old = ~Strach: dawny wygląd, jedna fioletowa czaszka nad głową~
+@opt.statusfx.enabled.sub.statusfx.fear = ~Strach: czarna czaszka w płomieniach nad głową~
+@opt.statusfx.enabled.sub.statusfx.fear_old = ~Strach: dawny wygląd, fioletowa czaszka~
 @opt.statusfx.enabled.sub.statusfx.stun = ~Ogłuszenie: gwiazdki wokół głowy~
 @opt.statusfx.enabled.sub.statusfx.paralysis = ~Paraliż: żółty blask~
 @opt.statusfx.enabled.sub.statusfx.blind = ~Ślepota: błyski wokół głowy~
@@ -1799,8 +1799,8 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.gore.crits = ~Trafienia krytyczne zachowują własną animację i dostają na dokładkę przesadny rozprysk.~
 @ini.gore.linger = ~Sekundy, przez które plama lub szczątki zostają na ziemi; rozmiar cząsteczek w procentach; budżet cząsteczek.~
 @ini.gore.drips = ~Ranne stworzenia, które krwawią, kapią krwią na ziemię poniżej 75% PŻ. Im mniej PŻ, tym szybciej kapie (od pół kropli do 5 kropli na sekundę). Kości, metal i duchy nie krwawią.~
-@ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = małe czarne czaszki w płomieniach, które opadają wzdłuż ciała i znikają, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. Tylko wygląd. 0 = oryginał.~
-@ini.statusfx.fear_old = ~Strach wygląda jak dawniej: jedna fioletowa czaszka krzyczy nad głową zamiast małych czarnych.~
+@ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = czarna czaszka w płomieniach krzycząca nad głową, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. Tylko wygląd. 0 = oryginał.~
+@ini.statusfx.fear_old = ~Strach wygląda jak dawniej: fioletowa czaszka w fioletowych płomieniach zamiast czarnej w ogniu.~
 @ini.statusfx.paralysis = ~Sparaliżowane stworzenia pulsują żółtym blaskiem, dopóki nie mogą się znowu ruszać.~
 @ini.statusfx.confusion = ~Istoty w zamęcie mają nad głową wirujące żółte pierścienie z fioletowymi gwiazdami, dopóki zamęt trwa, zamiast pulsującej barwnej poświaty czaru.~
 @ini.statusfx.damage = ~Trafienia obrażeniami: ogień = wybuch ognia, płomienie stojące na ciele, żar i dym; magiczny ogień = to samo z rozgrzaną do białości kulą, złotymi płomieniami i bez dymu; zimno = odpryskujące odłamki lodu, szronowy pył i mgła; magiczne zimno = to samo z połamanymi bryłami lodu; elektryczność = łuki pełzające po ciele i iskry; kwas = przykleja się do piersi, spływa i kapie; trucizna = zielona chmura; ogłuszające = fioletowe błyski. Obrażenia od broni i zwykłe magiczne nie pokazują nic. Rosną razem z obrażeniami: poniżej 5 to mały efekt, 10 średni, 20 lub więcej pełny.~

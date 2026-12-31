@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Status-effect visuals instead of the engine's colour pulses: fear (small black burning skulls sinking
-// past the body; `fear_old` = one violet skull over the head), stun (stars
+// Status-effect visuals instead of the engine's colour pulses: fear (a black burning skull over
+// the head; `fear_old` = the violet one with glowing eyes), stun (stars
 // circling the head, a lightning burst), blindness (growing glints), poison (acid sparks spiralling up into a
 // green burst), silence (the same in white), confusion (rings swirling over the head with violet stars riding
 // them, the Infinity Engine's own look) and a spell mantle when magic resistance stops a spell. Every
@@ -59,7 +59,7 @@ enum class WarpKind : uint8_t { None, Haze, Shock, Frost, Arc };
 enum class Fx : uint8_t {
   Fear, Stun, StunLoop, Blind, Acid, Sonic, Mantle,
   Confuse,  // a loop: swirling rings and stars over the head while the creature is confused
-  FearOld,  // a loop: the first fear effect, one violet skull over the head ([statusfx] fear_old)
+  FearOld,  // a loop: the first fear effect, a violet skull with glowing eyes ([statusfx] fear_old)
   Burn, Spectral, Frost, Rime, Shock, Corrode, Toxin, Daze,
   Blast, Flare,  // Burn's fire for Ignus' weapon actions: a bursting fireball; flames that shoot up the body, blue at the heart
   Count
@@ -120,8 +120,8 @@ struct Particle {
   bool acid = false;                 // a run (mode 6: thread from top_z down to z) lets go a drop, a drop makes a puddle
   float top_z = 0;
   float ttl = 1e9f;                  // s left of its effect's kShowTime
-  bool haunt = false;                // the old fear skull: hangs there until Stop, then tears apart over kHauntEnd
-  bool dread = false;                // fear's skulls and their fire: gone kHauntEnd after Stop; a skull's jaw works, its eyes glow
+  bool haunt = false;                // a fear skull: hangs there until Stop, then tears apart over kHauntEnd
+  bool solid = false;                // a fear skull nothing shows through, its eyes dark
   WarpKind warp = WarpKind::None;    // Arc: from x, y, z to tx, ty, tz
   // Confusion: a star rides ring `ring` (SwirlPoint), at the point the ring's head was at `ring_t0` + its age,
   // `ring_off` radians behind it. swirl = one of the confusion's particles (they fade out together at Stop);
@@ -190,7 +190,7 @@ constexpr float kSmallBoost = 1.8f;  // small particles' size over NWN's (System
 // Every effect but a state's loop is gone this long after its hit, whatever its particles' own lives (and what they
 // turn into: a run of acid, its drop, the puddle): the last kShowFade s it fades out. A hit is a moment, not a state.
 constexpr float kShowTime = 1.8f, kShowFade = 0.35f;
-constexpr float kHauntEnd = 0.9f;  // s until nothing is left of the fear effect once the fear ends
+constexpr float kHauntEnd = 0.9f;  // s a fear skull takes to tear apart
 constexpr float kHeadM = 1.75f;  // the NWN head attach point of a human, metres above the feet
 // Px per metre for a creature whose overhead text sits head_px above its feet (the top of its frame ~ 1.9 m).
 float PxPerMetre(float head_px);

@@ -1318,8 +1318,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Engine fact: from one dialogue node to the next there is often no dialogue for 30 to 160 ms, so whatever hides for a dialogue waits before it comes back
   (`NarrQueue::PanelHidden`, 1 s). Test: `tests\ingame\narration_dialogue.lua` (run line in its header).
 - Status-effect visuals (`[statusfx]`, `src/modules/statusfx/`, pure logic `statusfx_logic.h`): STATE bits -> our particle
-  effects (panic = small black skulls, each in its own fire, that sink from over the head past the body and fade (`Fx::Fear`, particle `dread`); `fear_old` 1 = the first
-  look, one violet skull over the head (`Fx::FearOld`), switchable live; picture of either without the game: `tools/strike_preview OUT.ppm fear|fearold`; stunned = stars + lightning, blind = growing glints,
+  effects (panic = one black skull in fire over the head while it lasts (`Fx::Fear`, particle `solid`: whole flipbook frames, two blended ones are see-through); `fear_old` 1 = the
+  first look, violet with glowing eyes (`Fx::FearOld`), switchable live; picture of either without the game: `tools/strike_preview OUT.ppm fear|fearold`; stunned = stars + lightning, blind = growing glints,
   poisoned = venom dripping from the chest, silenced = white sparks + burst, confused (0x80000000, `confusion`, issue #7) = the IE look:
   three tilted yellow rings swirling over the head (`SwirlPoint`, lines of dashes, particle mode 7) with violet four-pointed stars riding
   them (two crossed streaks, mode 8) — its op 128 makes the spell's pulsing glow end at once; test `tests\ingame\statusfx_confusion.lua`

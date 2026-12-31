@@ -219,10 +219,7 @@ void System::Stop(Fx fx, int32_t owner) {
   if (fx == Fx::Confuse)  // the rings and stars fade out together, now: nothing outlasts the state by more than that
     for (Particle& q : p)
       if (q.swirl && q.owner == owner && q.ttl > kShowFade) q.ttl = kShowFade;
-  if (fx == Fx::Fear)
-    for (Particle& q : p)
-      if (q.dread && q.owner == owner) q.ttl = std::min(q.ttl, kHauntEnd);
-  if (fx == Fx::FearOld)
+  if (fx == Fx::Fear || fx == Fx::FearOld)
     for (Particle& q : p)
       if (q.haunt && q.owner == owner && q.life > q.age + kHauntEnd) q.life = q.age + kHauntEnd;
 }
@@ -250,107 +247,49 @@ void System::Emit(Instance& in, float t0, float t1) {
   const int32_t o = in.owner;
   const float h = kHeadM;
   switch (in.fx) {
-    case Fx::Fear: {
-      // Small black skulls appear over the head one after another, each in its own fire, and sink past the body,
-      // left and right in turn, fading out on the way down; embers rise off the creature. Five or so show at a time.
-      constexpr float kEvery = 0.45f, kLife = 2.4f;  // s between two skulls, s one takes to the bottom
-      constexpr float kTop = 0.78f, kBottom = 0.35f;  // of its centre: over the head, over the feet
-      if (!in.fired) {
-        in.fired = true;
-        in.acc[0] = 1.0f;  // the first one at once
-      }
-      const int ns = Births(&in.acc[0], 1.0f / kEvery, t0, t1);
-      for (int i = 0; i < ns; ++i) {
-        const float side = in.acc[2] > 0 ? -1.0f : 1.0f;
-        in.acc[2] = in.acc[2] > 0 ? 0.0f : 1.0f;
-        const float x = side * r.Range(0.16f, 0.46f), y = r.Range(-0.2f, 0.05f);
-        const float size = r.Range(0.44f, 0.54f);  // of the cell; the skull in it is 3/4 as high
-        const float vz = (kBottom - (h + kTop)) / kLife;
-        const auto falling = [&](Particle* q) {
-          q->x = x, q->y = y, q->z = h + kTop;
-          q->vx = -0.05f * side, q->vz = vz;
-          q->life = kLife;
-          q->a1 = 0.0f;
-          q->fade_in = 0.25f;
-          q->hold = 0.35f;
-          q->dread = true;
-        };
-        for (int k = 0; k < 2; ++k) {  // its fire: two flames that stand on the jaw and stream up as it sinks
-          Particle& q = Add(o);
-          falling(&q);
-          q.x += (k ? 0.05f : -0.03f) * side;
-          q.z -= size * (k ? 0.40f : 0.46f);
-          q.size0 = size * (k ? 2.7f : 2.2f);
-          q.size1 = q.size0 * 1.1f;
-          q.a0 = k ? 0.8f : 0.95f;
-          q.strip = k ? kLickStrip : kFlameStrip;
-          q.base = true;
-          q.sframe = r.Range(0, 32);
-          q.sfps = 26;
-          q.rot = r.Range(-0.1f, 0.1f);
-          Tint(&q, 1, 1, 1, 1.0f, 0.45f, 0.18f);  // a dying flame cools to red
-        }
-        Particle& q = Add(o);
-        falling(&q);
-        q.size0 = size, q.size1 = size * 0.85f;
-        q.a0 = 1.0f;
-        q.hold = 0.5f;  // black for longer than its fire is bright
-        q.fade_in = 0.15f;
-        q.strip = kSkullStrip;
-        Tint(&q, 0.13f, 0.10f, 0.09f, 0.13f, 0.10f, 0.09f);  // the bone's relief just shows in the black
-      }
-      const int ne = Births(&in.acc[1], 9.0f, t0, t1);
-      for (int i = 0; i < ne; ++i) {  // embers
-        Particle& q = Add(o);
-        BodyPoint(r, 0.42f, 0.7f, 2.3f, &q);
-        q.vx = r.Range(-0.15f, 0.15f), q.vz = r.Range(0.5f, 1.1f);
-        q.life = r.Range(0.5f, 0.9f);
-        q.size0 = 0.05f, q.size1 = 0.015f;
-        q.a1 = 0.0f;
-        q.hold = 0.4f;
-        q.cell = kStreak;
-        q.mode = 1;
-        q.dread = true;
-        Tint(&q, 1.0f, 0.7f, 0.28f, 0.85f, 0.18f, 0.02f);
-      }
-      break;
-    }
+    case Fx::Fear:
     case Fx::FearOld: {
-      // A spectral skull slams in over the head and hangs there as long as the fear lasts, bobbing and screaming,
-      // in violet shadow flame; shadow streams off it and round the shoulders. Stop lets it tear apart.
+      // A skull slams in over the head and hangs there as long as the fear lasts, bobbing and screaming, in flames;
+      // smoke streams off it and round the shoulders. Stop lets it tear apart. Fear: solid black, its eyes dark, in
+      // real fire with embers. FearOld: violet and see-through, its eyes glowing, in violet shadow flame.
       // At the NWN numbers it read too big over a PST sprite: everything runs at 60 % of them.
+      const bool black = in.fx == Fx::Fear;
       constexpr float kSkullZ = 0.74f;  // of the skull's centre over the head
       constexpr float kSize = 0.6f;
       if (!in.fired) {
         in.fired = true;
         Particle& q = Add(o);
         q.haunt = true;
+        q.solid = black;
         q.z = h + kSkullZ;
         q.life = 1e9f;
         q.size0 = q.size1 = 1.25f * kSize;
-        q.a0 = q.a1 = 0.72f;  // the flame behind it shows through
+        q.a0 = q.a1 = black ? 1.0f : 0.72f;  // the violet one lets the flame behind it through
         q.fade_in = 0.15f;
         q.strip = kSkullStrip;
-        Tint(&q, 0.78f, 0.62f, 1.1f, 0.78f, 0.62f, 1.1f);
+        if (black) Tint(&q, 0.19f, 0.15f, 0.13f, 0.19f, 0.15f, 0.13f);  // the bone's relief just shows in the black
+        else Tint(&q, 0.78f, 0.62f, 1.1f, 0.78f, 0.62f, 1.1f);
       }
       const int nf = Births(&in.acc[0], 13.0f, t0, t1);
-      for (int i = 0; i < nf; ++i) {  // shadow flame behind the skull
+      for (int i = 0; i < nf; ++i) {  // flame behind the skull
         Particle& q = Add(o);
         q.x = r.Range(-0.3f, 0.3f);
         q.z = h + kSkullZ - r.Range(0.35f, 0.6f);
         q.vz = r.Range(0.05f, 0.25f);
         q.life = r.Range(0.5f, 0.8f);
-        q.size0 = r.Range(1.5f, 2.2f) * kSize;
+        q.size0 = r.Range(1.5f, 2.2f) * kSize * (black ? 1.2f : 1.0f);  // the solid skull hides more of it
         q.size1 = q.size0 * 1.15f;
-        q.a0 = 0.6f, q.a1 = 0.0f;
+        q.a0 = black ? 0.9f : 0.6f, q.a1 = 0.0f;
         q.fade_in = 0.15f;
         q.hold = 0.3f;
         q.strip = r.Next() < 0.5f ? kFlameStrip : kLickStrip;
-        q.base = q.mono = true;
+        q.base = true;
+        q.mono = !black;
         q.sframe = r.Range(0, 32);
         q.sfps = 22;
         q.rot = r.Range(-0.25f, 0.25f);
-        Tint(&q, 0.5f, 0.2f, 0.95f, 0.24f, 0.07f, 0.55f);
+        if (black) Tint(&q, 1.0f, 0.78f, 0.5f, 1.0f, 0.4f, 0.15f);  // amber: the skull's smoke turns a yellow heart green
+        else Tint(&q, 0.5f, 0.2f, 0.95f, 0.24f, 0.07f, 0.55f);
       }
       const int n = Births(&in.acc[1], 11.0f, t0, t1);
       for (int i = 0; i < n; ++i) {  // shadow round the head and shoulders
@@ -365,7 +304,21 @@ void System::Emit(Instance& in, float t0, float t1) {
         q.fade_in = 0.3f;
         Smoke(r, &q, 0);
         q.spin = 1.4f;
-        Tint(&q, 0.26f, 0.15f, 0.42f, 0.08f, 0.05f, 0.16f);
+        if (black) Tint(&q, 0.12f, 0.10f, 0.09f, 0.05f, 0.045f, 0.04f);
+        else Tint(&q, 0.26f, 0.15f, 0.42f, 0.08f, 0.05f, 0.16f);
+      }
+      const int ne = black ? Births(&in.acc[2], 9.0f, t0, t1) : 0;
+      for (int i = 0; i < ne; ++i) {  // embers off its fire
+        Particle& q = Add(o);
+        BodyPoint(r, 0.38f, h + 0.3f, h + 0.9f, &q);
+        q.vx = r.Range(-0.2f, 0.2f), q.vz = r.Range(0.5f, 1.1f);
+        q.life = r.Range(0.5f, 0.9f);
+        q.size0 = 0.05f, q.size1 = 0.015f;
+        q.a1 = 0.0f;
+        q.hold = 0.4f;
+        q.cell = kStreak;
+        q.mode = 1;
+        Tint(&q, 1.0f, 0.7f, 0.28f, 0.85f, 0.18f, 0.02f);
       }
       break;
     }
@@ -1376,8 +1329,7 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       if (q.haunt) {  // frames 4..8: the jaw opens and shuts; 9..19: it tears apart
         const float left = q.life - q.age;
         d.frame = left < kHauntEnd ? 9.0f + 10.0f * Clamp01(1 - left / kHauntEnd) : 6.0f - 2.0f * std::cos(q.age * 3.6f);
-      } else if (q.dread && q.strip == kSkullStrip) {  // the same scream; whole frames: two blended ones let the fire through
-        d.frame = std::round(6.0f - 2.0f * std::cos(q.age * 4.4f));
+        if (q.solid) d.frame = std::round(d.frame);  // two blended frames would let the fire through
       } else if (q.still) d.frame = q.sframe;
       else if (q.sfps > 0) d.frame = std::fmod(q.sframe + q.age * q.sfps, static_cast<float>(s.n));
       else d.frame = f * static_cast<float>(s.n - 1);
@@ -1389,9 +1341,8 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
       d.layer = q.strip == kSmokeStrip || q.mode == 2 ? 0 : (q.strip == kSplatStrip || q.strip == kDripStrip || q.strip == kSkullStrip ||
                                                         q.strip == kChunkStrip) ? 3 : 1;
       out->push_back(d);
-      if (q.strip == kSkullStrip) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
-        const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f);
-        const float gone = q.haunt ? Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1) : 1.0f;
+      if (q.haunt && !q.solid) {  // eyes burning in the sockets (of the cell: 17 % left and 4 % right of its middle, 6 % up)
+        const float flick = 0.8f + 0.2f * std::sin(q.age * 23.0f), gone = Clamp01((q.life - q.age) / (0.5f * kHauntEnd) - 1);
         const float c = std::cos(d.rot), s2 = std::sin(d.rot);
         for (float ex : {-0.17f, 0.04f}) {
           Quad e{};
@@ -1399,8 +1350,7 @@ void System::Draw(int32_t owner, const Anchor& a, std::vector<Quad>* out, std::v
           e.x = d.x + ox * c - oy * s2, e.y = d.y + ox * s2 + oy * c;
           e.w = e.h = 0.17f * d.h;
           e.cell = kGlow;
-          if (q.haunt) e.r = 0.85f, e.g = 0.5f, e.b = 1.0f;
-          else e.r = 1.0f, e.g = 0.42f, e.b = 0.08f;
+          e.r = 0.85f, e.g = 0.5f, e.b = 1.0f;
           e.a = d.a * flick * gone;
           e.additive = true;
           e.layer = 3;
