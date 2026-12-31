@@ -41,6 +41,7 @@
 
 #include "core/bleeding.h"
 #include "core/config.h"
+#include "core/flash_lights.h"
 #include "core/foe_items.h"
 #include "core/live_options.h"
 #include "core/log.h"
@@ -82,6 +83,7 @@
 #include "modules/tbc/hover.h"
 #include "modules/tbc/attack_die.h"
 #include "modules/tbc/block_fx.h"
+#include "modules/tbc/strike_fx.h"
 #include "modules/tbc/ground_fx.h"
 #include "modules/tbc/maneuvers.h"
 #include "modules/tbc/status.h"
@@ -556,8 +558,9 @@ struct State : Turn {
   std::map<int32_t, GuardPose> guards; // blocking and swung at: its own swing held half way (SpriteUpdate)
   std::vector<std::string> sounds;   // queued from the swing hook (no Lua inside Swing)
   // Maneuver visuals in the world overlay (Ticks32 ms): dust and smoke puffs (ground_fx.h), the block's shell
-  // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped).
-  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks };
+  // (block_fx.h: Shield = Block taken, a short flash of the shell; Sparks = a blow the block stopped), a weapon action's hit
+  // (strike_fx.h: Strike + the WeaponAct).
+  enum class FxKind : uint8_t { RunBurst, RunTrail, Smoke, SmokeTrail, KnockDust, Shield, Sparks, Strike = 32 };
   bool ground_fx = false;  // ground effects drawn at the floor point (soft_draw), else over the sprites
   struct Fx {
     FxKind kind;
@@ -565,7 +568,9 @@ struct State : Turn {
     int x, y;
     uint32_t t0;
     uint32_t seed;
-    int ax = 0, ay = 0;  // Sparks: where the blow came from (its attacker's feet; 0,0 = not known)
+    int ax = 0, ay = 0;  // Sparks, Strike: where the blow came from (its attacker's feet; 0,0 = not known)
+    int height = 0;      // Strike: the creature's, px on screen
+    bool blood = false;  // Strike: it bleeds
   };
   std::vector<Fx> fx;
   uint32_t rng = 0x2545F491u;
@@ -2484,14 +2489,44 @@ void PlayInitSounds(double t) {
 }
 double IniMs() { return NowMs() - g.ini_t0; }
 
-// id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks: the attacker).
+State::FxKind StrikeKind(WeaponAct a) { return static_cast<State::FxKind>(static_cast<int>(State::FxKind::Strike) + static_cast<int>(a)); }
+const StrikeLook* StrikeOf(State::FxKind k) {
+  const int n = static_cast<int>(k) - static_cast<int>(State::FxKind::Strike);
+  return n > 0 ? StrikeLookOf(static_cast<WeaponAct>(n)) : nullptr;
+}
+bool KnownFx(uint32_t k) {
+  return k <= static_cast<uint32_t>(State::FxKind::Sparks) || (k < 256 && StrikeOf(static_cast<State::FxKind>(k)));
+}
+// A weapon action's hit begins to show: the blood it throws, or the light it casts on the floor and whoever is near.
+void StartStrike(State::Fx* f, const StrikeLook& l) {
+  f->height = engine::SpriteTextHeight(f->id);
+  if (f->height <= 0) f->height = 70;
+  f->blood = l.blood && g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay));
+  if (f->blood) return;
+  const StrikeTone& tone = l.blood ? kToneGold : *l.tone;
+  FlashLight light;
+  light.x = static_cast<float>(f->x), light.y = static_cast<float>(f->y), light.z = StrikeLift(f->height);
+  light.radius = 2.4f * l.radius * StrikeScale(f->height);
+  light.r = tone.glow[0] * 0.8f, light.g = tone.glow[1] * 0.8f, light.b = tone.glow[2] * 0.8f;
+  light.t0 = static_cast<double>(plat::TickMs()) / 1000.0;
+  light.attack = 0.03f, light.decay = l.ms / 1000.0f * 0.8f;
+  PushFlash(light);
+}
+// id != -1: it follows that creature; then x,y (if not 0,0) is the point it is aimed from (Sparks, Strike: the attacker).
 void AddFx(State::FxKind kind, int32_t id, int x = 0, int y = 0) {
   SendFx(kind, id, x, y);
   engine::SpriteInfo o;
   const int ax = x, ay = y;
   if (id != -1 && engine::GetSprite(id, &o)) x = o.x, y = o.y;
   g.fx.push_back({kind, id, x, y, plat::Ticks32(), Rand(), id != -1 ? ax : 0, id != -1 ? ay : 0});
+  if (const StrikeLook* l = id == -1 ? nullptr : StrikeOf(kind)) StartStrike(&g.fx.back(), *l);
   if (g.fx.size() > 96) g.fx.erase(g.fx.begin());
+}
+// The hit of a weapon action on `target`, seen on every PC.
+void ShowStrike(int32_t attacker, int32_t target, WeaponAct a) {
+  engine::SpriteInfo at;
+  if (engine::GetSprite(attacker, &at)) AddFx(StrikeKind(a), target, at.x, at.y);
+  else AddFx(StrikeKind(a), target);
 }
 // An effect left on the ground where the creature is now drawn (it does not follow it).
 void AddFxAtFeet(State::FxKind kind, int32_t id, int dx = 0, int dy = 0) {
@@ -2648,7 +2683,7 @@ uint8_t HitOutcome(int32_t attacker, int32_t target, const engine::HitRoll& r) {
   }
   const bool blocked = hit && !r.ranged && TryBlock(attacker, target, r.roll);
   if (own && !g.takedown_swung && g.stance[attacker].act != WeaponAct::None) SettleAct(attacker, target, r, hit && !blocked);
-  else if (own && g.flurry && hit && !blocked) QueueSound(kSoundMighty);
+  else if (own && g.flurry && hit && !blocked) QueueSound(kSoundMighty), ShowStrike(attacker, target, WeaponAct::Flurry);
   return blocked ? 1 : 0;
 }
 // The target spends one of its blocks on a blow that would hit. True: the blow is stopped.
@@ -4275,11 +4310,33 @@ void DrawGlows(const std::vector<Glow>& glows, const std::vector<GlowOwner>& own
       engine::DrawWorldLine(static_cast<int>(q.x1), static_cast<int>(q.y1), static_cast<int>(q.x2), static_cast<int>(q.y2),
                             Dim(q.bgr, std::min(1.0f, q.alpha)), 1.0f);
 }
+// A weapon action's hit at x,y (the creature's feet now): its burst, and its sparks among the glows.
+void StrikeFx(const State::Fx& f, const StrikeLook& l, double ms, int x, int y, std::vector<engine::Burst>* bursts, std::vector<Glow>* glows) {
+  const float scale = StrikeScale(f.height), angle = StrikeAngle(f.x, f.y, f.ax, f.ay);
+  const StrikeTone& tone = l.blood && !f.blood ? kToneGold : *l.tone;
+  float dx, dy;
+  StrikeOffset(l.act, f.seed, scale, &dx, &dy);
+  const float cx = static_cast<float>(x) + dx, cy = static_cast<float>(y) - StrikeLift(f.height) + dy;
+  if (ms < l.ms) {
+    const StrikeBurst s = BurstOf(l, f.blood, ms, f.seed, angle);
+    engine::Burst b{};
+    b.x = cx, b.y = cy, b.radius = l.radius * scale;
+    std::copy(s.a, s.a + 4, b.a), std::copy(s.b, s.b + 4, b.b), std::copy(s.c, s.c + 4, b.c), std::copy(s.t, s.t + 4, b.t);
+    float lit[3] = {1, 1, 1};
+    if (f.blood) engine::SceneTint(engine::WorldPassArea(), x, y, lit);  // blood doesn't shine
+    for (int i = 0; i < 3; ++i) b.hot[i] = tone.hot[i] * lit[i], b.glow[i] = tone.glow[i] * lit[i], b.deep[i] = tone.deep[i] * lit[i];
+    b.slot = engine::CreatureDrawSlot(f.id);
+    b.feet_x = static_cast<float>(x), b.feet_y = static_cast<float>(y);
+    bursts->push_back(b);
+  }
+  if (!f.blood) StrikeSparks(l, tone, f.seed, ms, cx, cy, angle, scale, glows);
+}
 void DrawManeuverFx() {
   const uint32_t now = plat::Ticks32();
   g.fx.erase(std::remove_if(g.fx.begin(), g.fx.end(), [&](const State::Fx& f) { return now - f.t0 > 2000; }), g.fx.end());
   std::vector<Glow> glows;
   std::vector<GlowOwner> owners;
+  std::vector<engine::Burst> bursts;
   for (auto& f : g.fx) {
     int x, y;
     if (!FxPos(f, &x, &y)) continue;
@@ -4304,7 +4361,12 @@ void DrawManeuverFx() {
       default:
         break;
     }
+    if (const StrikeLook* l = StrikeOf(f.kind)) StrikeFx(f, *l, ms, x, y, &bursts, &glows);
     owners.push_back({f.id, x, y, glows.size()});
+  }
+  if (!bursts.empty()) {
+    engine::OcclusionWant();
+    engine::DrawBursts(bursts.data(), static_cast<int>(bursts.size()));
   }
   DrawGlows(glows, owners);
 }
@@ -8898,6 +8960,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_ActUses", &LuaActUses);
   dev::AddLuaFunction("PSTF_WeaponActs", &LuaWeaponActs);
   dev::AddLuaFunction("PSTF_ActTargets", &LuaActTargets);
+  dev::AddLuaFunction("PSTF_StrikeFx", &LuaStrikeFx);
   dev::AddLuaFunction("PSTF_AnimProbe", &LuaAnimProbe);
   dev::AddLuaFunction("PSTF_Guard", &LuaGuard);
   dev::AddLuaFunction("PSTF_InventoryUse", &LuaInventoryUse);

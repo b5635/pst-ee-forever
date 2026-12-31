@@ -1400,7 +1400,12 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   (2 bits each, written after the fight, read back with `Infinity_GetScriptVarInt`); a rest = the clock 6 h or more ahead in one step in the same area.
   AI: `ChooseAct` by expected gain (`ActWorth`), asked by `DirectedAi` and the party AI's plain attack. Multiplayer: `NetMsg::WeaponAct`, the target's PC
   applies. Rings: `modules/spellarea/foot_rings.h` (shared with the spell areas). Icons are PLACEHOLDERS (`python -I tools/make_weapon_action_bams.py`;
-  a `graphics/move_<id>.jpg` replaces the letters). Sounds `PFSND*.WAV` = copies of `sounds/*.ogg`. Probes `PSTF_WeaponActs([id[, reset]])`,
+  a `graphics/move_<id>.jpg` replaces the letters). Sounds `PFSND*.WAV` = copies of `sounds/*.ogg` (`ActRule::loose` = as it is thrown, hit or miss: Nordom's shot, Ignus' fireball).
+  Looks of the hits (the user's wish: after BG3's weapon attacks, blue for THAC0/AC penalties, sparks for the others, our blood for the bleeds, each of the 13 a
+  little unique): table `kStrikeLooks` in `strike_fx.h` (pure; parts, colour, sparks per action), one quad per hit with the shader `engine/burst_shader.h`
+  (`engine::DrawBursts`), sparks as soft strips, a light on the scene (`core/flash_lights.h`). `ShowStrike` -> `AddFx(Strike + act)`, sent to the other PCs like every Fx.
+  Bleeds: `g_spray_blood` (core/bleeding.h, set by gore) throws the drops; a body without blood, or blood effects off = the same cut in gold. Picture without
+  the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
   `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`; combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
   `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), neither run yet.
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):

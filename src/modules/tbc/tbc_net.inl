@@ -326,7 +326,7 @@ void SendFx(State::FxKind kind, int32_t id, int x, int y) {
 }
 void OnFx(int32_t, NetReader& r) {
   NetFx f;
-  if (!f.Read(r) || f.kind > static_cast<uint32_t>(State::FxKind::Sparks)) return;
+  if (!f.Read(r) || !KnownFx(f.kind)) return;
   const int32_t id = f.id.object == -1 ? -1 : net::Local(f.id);
   if (f.id.object != -1 && id == -1) return;
   g.net.showing = true;

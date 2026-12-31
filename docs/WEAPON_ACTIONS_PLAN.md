@@ -28,7 +28,7 @@ actions"; the rules are in `src/modules/tbc/weapon_actions.h`, the engine side i
 Change any of these if it isn't what you meant.
 
 1. **Precise Strike has no save.** The request names a save vs death, but the action has no lasting effect that a save could avoid.
-2. **`fireball.ogg` plays on a Fire Blast hit.** The request lists no sound for it. Flare has none.
+2. **`fireball.ogg` plays as Ignus throws**, for Flare and Fire Blast alike, hit or miss (the user's answer). Nothing more plays when it lands.
 3. **Other swords count as Dak'kon's kind.** The game has few: the skeleton's great sword, celestial fire, invisible enemy swords.
 4. **Close to the target** means within 7 feet (cells) of the target, the closest first (`kCleaveFeet`).
 5. **Piercing Shot always counts the creature you aimed at**, plus the first two it meets on the way. With more in the way, the ones after those two
@@ -61,7 +61,7 @@ These rest on facts about the engine that could not be checked here.
 
 1. **Halved and raised damage** (`WeaponDamage`). Expected: `cleave on X: damage 8 -> 4` in combat.log, and the same number over the head. If there is
    no such line, the blow's damage effect has dice, a spell parent, or no source id: log those fields in `HookDamageApply` and correct the test there.
-   See "Better damage hook" in section 3.
+   See "Better damage hook" in section 4.
 2. **The extra rolls** (`engine::ExtraHit`). Expected: a die roll line per creature struck, no crash, and the round's attacks left unchanged.
 3. **Damage on the others and the bleeding** (op 12, timing 1, no dice). Expected: `cleave 3 damage (type 256)`, the number over the head, pain, and a
    death that counts as the attacker's (experience).
@@ -77,13 +77,17 @@ These rest on facts about the engine that could not be checked here.
 ### Step 3: look and listen
 
 1. Wind-up: slow start, quick finish, as Trip. Pullback and shoot for Nordom. Trip still sounds blunt, the axe still sounds like an axe.
-2. Each hit sound: cleave (also on a miss), maim, mighty, concussive, sunder, fireball. Are they too loud next to the game's own?
+2. Each sound: cleave (also on a miss), maim, mighty, concussive and sunder on the hit, fireball as Ignus throws. Are they too loud next to the
+   game's own?
 3. Rings under the right creatures while you point at an enemy with Cleave or Piercing Shot armed. Do the struck ones match the rings?
-4. A bleeding creature drips clearly more, also at full health.
-5. Hotbar: letters, uses left in the corner, gold number when armed, right-click description. Both layouts, and with `[tbc] bar_moves_only=1`.
-6. The chance beside the cursor: 10 points less with Trip or Flurry armed, 10 more with Precise Strike or Steady Shot, at once when you click.
-7. Swap weapons in a fight: the buttons follow, an armed action of the old weapon is gone.
-8. The option in both options windows: off and on again in a fight.
+4. The hits' looks: run `tests\ingame\strike_look.lua` (run line in its header), then watch them in a fight. The burst sits on the chest, comes with
+   the hit (for a shot: as it lands), points away from the attacker, and hides behind walls and creatures in front. Check a rat and a giant for
+   size, a skeleton for Lacerate (gold, no blood), and the light it casts at night.
+5. A bleeding creature drips clearly more, also at full health.
+6. Hotbar: letters, uses left in the corner, gold number when armed, right-click description. Both layouts, and with `[tbc] bar_moves_only=1`.
+7. The chance beside the cursor: 10 points less with Trip or Flurry armed, 10 more with Precise Strike or Steady Shot, at once when you click.
+8. Swap weapons in a fight: the buttons follow, an armed action of the old weapon is gone.
+9. The option in both options windows: off and on again in a fight.
 
 ### Step 4: multiplayer, two PCs
 
@@ -97,7 +101,29 @@ These rest on facts about the engine that could not be checked here.
 The new code uses no new addresses, so what works for Trip should work here. Run S192 on the native game too: the ranged and melee call sites are
 numbered differently there (`kMeleeHitSites`).
 
-## 3. What is left
+## 3. The look of the hits
+
+Drawn by our own shader, after Baldur's Gate 3's weapon attacks. `tools/strike_preview` draws them all without the game.
+
+| Action | Look |
+|---|---|
+| Cleave | A gold arc sweeps across, 18 sparks after it |
+| Lacerate | One dark red cut and a spray of blood |
+| Mighty Strike | The big one: gold rays, a smoky ring, 34 sparks all round |
+| Concussive Blow | A blue ring and a four-pointed star, few sparks |
+| Sunder Armor | Pale blue splinters, 24 heavy sparks that drop |
+| Flare | Blue flames that lean upward, embers rise |
+| Fire Blast | An orange fire burst with a smoky ring, embers rise |
+| Chomp | Two rows of fangs snap shut |
+| Rend | Three dark red tears and a spray of blood |
+| Precise Strike | A thin pale lance and a small star, 7 narrow sparks |
+| Flurry of Blows | A small gold burst for each hit, each in another spot |
+| Steady Shot | An eight-pointed pale star with a faint ring |
+| Piercing Shot | A long gold lance through the body, 22 sparks out of the back |
+
+Shape, colour, size and sparks are one row each in `kStrikeLooks` (`src/modules/tbc/strike_fx.h`). They show only while weapon actions are on.
+
+## 4. What is left
 
 | Task | Where | Notes |
 |---|---|---|
@@ -112,7 +138,7 @@ numbered differently there (`kMeleeHitSites`).
 
 Known gap: loading a later savegame of the same game can look like a rest when exactly the same uses were spent in both. It gives those uses back.
 
-## 4. Reference: item types in the game's own files
+## 5. Reference: item types in the game's own files
 
 The item file's type (0x1C) decides, except for hand weapons, where the name does (`EdgedHandWeapon`): the damage type there misleads.
 

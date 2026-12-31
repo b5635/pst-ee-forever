@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // L0 tests for [gameplay] weapon_actions (src/modules/tbc/weapon_actions.h): which weapon gives what, uses, damage, whom Cleave
-// and Piercing Shot strike at, bleeding and the AI's choice.
+// and Piercing Shot strike at, bleeding, the AI's choice, and the look of the hits (strike_fx.h).
 #include <set>
 
 extern "C" {
@@ -14,6 +14,7 @@ extern "C" {
 #include "mini_test.h"
 #include "modules/gore/gore_logic.h"
 #include "modules/tbc/hud.h"
+#include "modules/tbc/strike_fx.h"
 #include "modules/tbc/turn_sync.h"
 #include "modules/tbc/weapon_actions.h"
 
@@ -98,6 +99,8 @@ TEST_CASE("weapon actions: two for each kind, as asked for") {
   // the sounds: Cleave's comes hit or miss, Piercing Shot's with every hit, Nordom draws and looses
   CHECK(std::string(RuleOf(A::Cleave)->loose) == kSoundCleave && !*RuleOf(A::Cleave)->land);
   CHECK(std::string(RuleOf(A::PiercingShot)->land) == kSoundCleave && std::string(RuleOf(A::PiercingShot)->start) != kSoundWindup);
+  // Ignus: the fireball as he throws (the user's call), hit or miss, and nothing more when it lands
+  for (A a : {A::Flare, A::FireBlast}) CHECK(std::string(RuleOf(a)->start) == kSoundWindup && std::string(RuleOf(a)->loose) == kSoundFire && !*RuleOf(a)->land);
   for (A a : {A::MightyStrike, A::Chomp, A::PreciseStrike, A::Flurry, A::SteadyShot}) CHECK(std::string(RuleOf(a)->land) == kSoundMighty);
 }
 
@@ -315,4 +318,61 @@ TEST_CASE("weapon actions: one switch on the Gameplay page that needs the maneuv
   for (const auto* f : FeaturesOf("gameplay"))
     if (std::string(f->id) == kKeyWeaponActions) card = f;
   CHECK(card != nullptr);
+}
+
+// --- the look of a hit (strike_fx.h) ---
+TEST_CASE("strike fx: every action has its own look, coloured by what it does") {
+  std::set<std::string> shapes;
+  for (const ActRule& r : kActs) {
+    const StrikeLook* l = StrikeLookOf(r.act);
+    CHECK(l != nullptr);
+    if (!l) continue;
+    CHECK(l->sparks > 0);
+    CHECK((l->flash + l->rays + l->ring + l->star + l->slash + l->lance + l->cracks) > 0.5f);
+    CHECK(l->blood == (r.bleed > 0));                         // Lacerate and Rend, and nothing else
+    CHECK((l->tone->glow[2] > l->tone->glow[0]) == (r.param1 != 0));  // blue: a THAC0 or armour penalty
+    CHECK(StrikeMs(*l) <= 1000.0);                              // short: the fight goes on
+    char b[160];
+    std::snprintf(b, sizeof b, "%.2f %.2f %.2f %.2f %.2f %.2f %.0f %.0f %.0f", l->rays, l->ring, l->star, l->slash * l->slash_form, l->lance, l->cracks,
+                  l->ray_count, l->star_points, l->radius);
+    CHECK(shapes.insert(b).second);
+  }
+  CHECK(std::size(kStrikeLooks) == static_cast<size_t>(kActCount));
+  CHECK(StrikeLookOf(WeaponAct::None) == nullptr);
+}
+TEST_CASE("strike fx: sparks fly the blow's way, fall, and are gone in time") {
+  const StrikeLook& l = *StrikeLookOf(WeaponAct::PiercingShot);
+  std::vector<Glow> g;
+  StrikeSparks(l, *l.tone, 5, 0, 0, 0, 0, 1, &g);
+  CHECK(g.empty());
+  for (float angle : {0.0f, 3.1415927f}) {  // from the left, from the right
+    g.clear();
+    StrikeSparks(l, *l.tone, 5, 120, 100, 100, angle, 1, &g);
+    CHECK(g.size() >= 40u);
+    for (const Glow& s : g) CHECK((angle == 0 ? s.x2 > 100 : s.x2 < 100));
+  }
+  for (const StrikeLook& any : kStrikeLooks) {
+    g.clear();
+    StrikeSparks(any, *any.tone, 9, StrikeMs(any), 0, 0, 0, 1, &g);
+    CHECK(g.empty());
+  }
+  // Flare's and Fire Blast's embers rise, all others fall
+  for (const StrikeLook& any : kStrikeLooks) CHECK((any.fall < 0) == (any.act == WeaponAct::Flare || any.act == WeaponAct::FireBlast));
+}
+TEST_CASE("strike fx: the way of the blow, the creature's size, a flurry's spots") {
+  CHECK(StrikeAngle(100, 100, 50, 100) == 0);                // struck from the left: to the right
+  CHECK(std::fabs(StrikeAngle(100, 100, 100, 50) - 1.5708f) < 0.001f);      // from above: down the screen
+  CHECK(StrikeAngle(100, 100, 0, 0) == 0);                                    // nobody known
+  const StrikeLook& bite = *StrikeLookOf(WeaponAct::Chomp);
+  CHECK(BurstOf(bite, false, 0, 1, 1.2f).t[3] == 0);                          // jaws stay upright
+  CHECK(BurstOf(bite, false, 0, 1, 3.0f).c[2] == -2);                         // from the right: mirrored
+  CHECK(BurstOf(*StrikeLookOf(WeaponAct::Rend), true, 320, 1, 0).b[3] == 1);  // blood
+  CHECK(StrikeScale(70) == 1);
+  CHECK(StrikeScale(10) < StrikeScale(70));
+  CHECK(StrikeScale(400) <= 1.7f);
+  float x, y, x2, y2;
+  StrikeOffset(WeaponAct::Flurry, 1, 1, &x, &y), StrikeOffset(WeaponAct::Flurry, 2, 1, &x2, &y2);
+  CHECK((x != x2 || y != y2));
+  StrikeOffset(WeaponAct::MightyStrike, 1, 1, &x, &y);
+  CHECK((x == 0 && y == 0));
 }

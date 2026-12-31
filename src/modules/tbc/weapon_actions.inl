@@ -343,7 +343,10 @@ void SettleAct(int32_t attacker, int32_t target, const engine::HitRoll& roll, bo
     if (g.econ.want_swings > 0) ++g.econ.want_swings;
   }
   ActLanding l{attacker, target, a, hit, roll.ranged, false, OthersFor(attacker, target, a), plat::Ticks32()};
-  if (hit && !roll.ranged && *r->land) QueueSound(r->land);
+  if (hit && !roll.ranged) {
+    if (*r->land) QueueSound(r->land);
+    ShowStrike(attacker, target, a);
+  }
   if (hit && (r->halves || a == WeaponAct::MightyStrike || a == WeaponAct::Chomp))
     ExpectBlow(target, attacker, a, a == WeaponAct::MightyStrike ? RollBlow(BlowOf(attacker), roll.crit, &RollDie) : a == WeaponAct::Chomp ? RollDie(kChompSides) : 0);
   CLog("MOVE", Name(attacker) + " " + r->id + (hit ? " hits " : " misses ") + Name(target) + ", " + std::to_string(l.others.size()) + " more in its way, " +
@@ -366,6 +369,7 @@ void StrikeOther(const ActLanding& l, const ActRule& r, int32_t id) {
   if (!hit) return;
   ++g_act.n.other_hits;
   if (*r.land) QueueSound(r.land);
+  ShowStrike(l.attacker, id, l.act);
   const uint32_t type = DamageTypeInHand(l.attacker);
   engine::PlayArmorHitSound(id, type);
   Hurt(id, l.attacker, l.act, Halved(RollBlow(BlowOf(l.attacker), crit, &RollDie)), type, 0);
@@ -379,7 +383,10 @@ void ActsTick() {
   g_act.landings = std::move(wait);
   for (const ActLanding& l : now) {
     const ActRule& r = *RuleOf(l.act);
-    if (l.hit && l.ranged && *r.land) QueueSound(r.land);
+    if (l.hit && l.ranged) {
+      if (*r.land) QueueSound(r.land);
+      ShowStrike(l.attacker, l.target, l.act);
+    }
     for (int32_t id : l.others) StrikeOther(l, r, id);
     if (!l.hit) continue;
     if (l.act == WeaponAct::FireBlast) Hurt(l.target, l.attacker, l.act, RollDie(kFireBlastSides), kDamageFire, r.save);
@@ -531,6 +538,19 @@ int __cdecl LuaWeaponActs(engine::LuaState* L) {
   engine::LuaPushString(L, b);
   engine::LuaPushNumber(L, bl == g_act.bleeding.end() ? 0 : bl->second.rounds);
   return 5;
+}
+// PSTF_StrikeFx(act, id[, from]) -> 1: shows that action's hit effect on a creature, struck by `from` (tests, screenshots); 0: no such
+// action. Second value: it threw blood.
+int __cdecl LuaStrikeFx(engine::LuaState* L) {
+  const WeaponAct a = ActNamed(engine::LuaStringArg(L, 1));
+  const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
+  const bool ok = a != WeaponAct::None && id != -1;
+  if (ok) ShowStrike(static_cast<int32_t>(engine::LuaNumberArg(L, 3, -1)), id, a);
+  const bool blood = ok && !g.fx.empty() && g.fx.back().blood;
+  Log("lua: PSTF_StrikeFx(%s, %X) -> %d, blood %d", ActName(a), static_cast<unsigned>(id), ok ? 1 : 0, blood ? 1 : 0);
+  engine::LuaPushNumber(L, ok ? 1 : 0);
+  engine::LuaPushNumber(L, blood ? 1 : 0);
+  return 2;
 }
 // PSTF_ActTargets(attacker, target, act) -> "ID ID .." the others that action would strike at.
 int __cdecl LuaActTargets(engine::LuaState* L) {

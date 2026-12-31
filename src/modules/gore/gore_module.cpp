@@ -193,6 +193,24 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   g_last_material = MaterialName(e.mat);
 }
 
+// core/bleeding.h: Lacerate and Rend tear a wound open.
+bool SprayBlood(int32_t id, float angle) {
+  engine::SpriteInfo sp;
+  if (!g_on || !g_set.custom_blood || !engine::GetSprite(id, &sp)) return false;
+  HitEvent e;
+  e.mat = g_table.Of(std::max(0, engine::SpriteAnimId(id)));
+  if (!Bleeds(e.mat)) return false;
+  e.x = float(sp.x), e.y = float(sp.y);
+  e.height = Height(e.mat);
+  e.severity = 3;
+  e.dir = angle < 0 ? angle + 6.2831853f : angle;  // below 0 = any way
+  e.owner = id;
+  g_ps.Hit(e);
+  ++g_hits;
+  g_drops += BloodDrops(3, false);
+  return true;
+}
+
 bool OnBlood(const engine::BloodEvent& e);
 // Multiplayer: the engine asks for blood only on the PC that runs the creature. It tells the others.
 bool OwnBlood(const engine::BloodEvent& asked) {
@@ -549,6 +567,7 @@ bool Install(const IniMap& ini) {
   Log("gore: %zu animation armor values, %zu ANIM rows, %zu ARMOR rows", g_table.armor_of_anim.size(),
       g_table.anim_rows.size(), g_table.armor_rows.size());
   net::On(net::NetMsg::Blood, &FarBlood);
+  g_spray_blood = &SprayBlood;
   if (!engine::InstallBloodHook(&OwnBlood)) {
     Log("gore: off, CGameSprite::AddBlood does not match");
     return false;

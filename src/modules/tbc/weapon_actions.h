@@ -58,6 +58,7 @@ struct ActRule {
 inline constexpr const char* kSoundWindup = "PFSNDTRP";
 inline constexpr const char* kSoundMighty = "PFSNDMTY";
 inline constexpr const char* kSoundCleave = "PFSNDCLV";
+inline constexpr const char* kSoundFire = "PFSNDFBL";  // Ignus throws
 
 inline constexpr ActRule kActs[] = {
     {WeaponAct::Cleave, "cleave", T::move_cleave, T::move_cleave_desc, "PFWACLEA", kSoundWindup, kSoundCleave, "", 0, true, 3, 0, 0, 0, 0, 0},
@@ -65,8 +66,8 @@ inline constexpr ActRule kActs[] = {
     {WeaponAct::MightyStrike, "mighty", T::move_mighty, T::move_mighty_desc, "PFWAMIGH", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
     {WeaponAct::ConcussiveBlow, "concussive", T::move_concussive, T::move_concussive_desc, "PFWACONC", kSoundWindup, "", "PFSNDCNC", 0, false, 0, kSaveDeath, kOpThac0, -2, 0, 2},
     {WeaponAct::SunderArmor, "sunder", T::move_sunder, T::move_sunder_desc, "PFWASUND", kSoundWindup, "", "PFSNDSUN", 0, false, 0, kSaveDeath, kOpAc, -1, 0, 2},
-    {WeaponAct::Flare, "flare", T::move_flare, T::move_flare_desc, "PFWAFLAR", kSoundWindup, "", "", 0, false, 0, kSaveSpell, kOpThac0, -1, 0, 3},
-    {WeaponAct::FireBlast, "fireblast", T::move_fireblast, T::move_fireblast_desc, "PFWAFIRE", kSoundWindup, "", "PFSNDFBL", 0, false, 0, kSaveSpell, 0, 0, 0, 0},
+    {WeaponAct::Flare, "flare", T::move_flare, T::move_flare_desc, "PFWAFLAR", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, kOpThac0, -1, 0, 3},
+    {WeaponAct::FireBlast, "fireblast", T::move_fireblast, T::move_fireblast_desc, "PFWAFIRE", kSoundWindup, kSoundFire, "", 0, false, 0, kSaveSpell, 0, 0, 0, 0},
     {WeaponAct::Chomp, "chomp", T::move_chomp, T::move_chomp_desc, "PFWACHOM", kSoundWindup, "", kSoundMighty, 0, false, 0, 0, 0, 0, 0, 0},
     {WeaponAct::Rend, "rend", T::move_rend, T::move_rend_desc, "PFWAREND", kSoundWindup, "", "PFSNDMAI", 0, false, 0, 0, 0, 0, 1, 2},
     {WeaponAct::PreciseStrike, "precise", T::move_precise, T::move_precise_desc, "PFWAPREC", kSoundWindup, "", kSoundMighty, -2, false, 0, 0, 0, 0, 0, 0},

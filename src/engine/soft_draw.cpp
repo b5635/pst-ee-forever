@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "engine/burst_shader.h"
 #include "engine/gl_world.h"
 #include "engine/occlusion.h"
 #include "engine/render.h"
@@ -26,31 +27,6 @@ Gl g_gl = {};
 bool g_loaded = false, g_off = false;
 unsigned g_prog = 0;
 int g_u_target = -1, g_u_occ = -1, g_u_occ_on = -1, g_u_owner = -1, g_u_walls = -1, g_u_wall_bits = -1;
-
-const char* kVs = R"(#version 130
-uniform vec2 u_target;
-out float v_t;
-out vec4 v_col;
-void main() {
-  gl_Position = vec4(gl_Vertex.xy / u_target * 2.0 - 1.0, 0.0, 1.0);
-  v_t = gl_MultiTexCoord0.x;
-  v_col = gl_Color;
-}
-)";
-// Across the strip t runs -1..1: a smooth bump, no hard edge.
-const char* kFs = "#version 130\n" PSTF_WALL_GLSL R"(
-uniform sampler2D u_occ;  // creatures in front of the owner hide it (occlusion.h)
-uniform float u_owner;
-uniform int u_occ_on;
-in float v_t;
-in vec4 v_col;
-void main() {
-  if (WallHides()) discard;
-  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
-  float a = 1.0 - v_t * v_t;
-  gl_FragColor = vec4(v_col.rgb, v_col.a * a * a);
-}
-)";
 
 // Puffs: uv -1..1 across the quad, z = seed. Two octaves of value noise break the outline and the fill;
 // the top is lighter (lit from above), the edge fades out smoothly.
@@ -269,7 +245,7 @@ bool SetUp() {
   if (g_off) return false;
   g_off = true;
   if (!LoadOnce() || !EngineProgram(0)) return false;  // the engine runs without shaders
-  const unsigned p = Link(kVs, kFs);
+  const unsigned p = Link(kStripVs, kStripFs);
   if (!p) return false;
   g_prog = p;
   g_u_target = g_gl.GetUniformLocation(p, "u_target");
@@ -283,7 +259,12 @@ bool SetUp() {
 }
 
 int g_u_walls_puff = -1, g_u_wall_bits_puff = -1;
-WallMask g_wall_puff, g_wall_seg;
+WallMask g_wall_puff, g_wall_seg, g_wall_burst;
+unsigned g_prog_burst = 0;
+bool g_off_burst = false;
+struct BurstUniforms {
+  int target, occ, occ_on, owner, walls, wall_bits, a, b, c, t, hot, glow, deep;
+} g_ub;
 
 bool SetUpPuff() {
   if (g_prog_puff) return true;
@@ -297,6 +278,21 @@ bool SetUpPuff() {
   g_u_walls_puff = g_gl.GetUniformLocation(p, "u_walls");
   g_u_wall_bits_puff = g_gl.GetUniformLocation(p, "u_wall_bits");
   g_off_puff = false;
+  return true;
+}
+
+bool SetUpBurst() {
+  if (g_prog_burst) return true;
+  if (g_off_burst) return false;
+  g_off_burst = true;
+  if (!LoadOnce() || !EngineProgram(0)) return false;
+  const unsigned p = Link(kBurstVs, kBurstFs);
+  if (!p) return false;
+  g_prog_burst = p;
+  const auto u = [&](const char* name) { return g_gl.GetUniformLocation(p, name); };
+  g_ub = {u("u_target"), u("u_occ"), u("u_occ_on"), u("u_owner"), u("u_walls"), u("u_wall_bits"), u("u_a"),
+          u("u_b"),      u("u_c"),   u("u_t"),      u("u_hot"),   u("u_glow"),  u("u_deep")};
+  g_off_burst = false;
   return true;
 }
 
@@ -566,6 +562,67 @@ bool DrawSoftSegments(const SoftSeg* s, int n, bool add) {
   gate(-1, 0);  // the flat tints use this program too
   gl.Uniform1i(g_u_occ_on, 0);
   gl.Color4f(1, 1, 1, 1);
+  RestoreGlState(gl, saved);
+  return true;
+}
+
+bool DrawBursts(const Burst* b, int n) {
+  if (n <= 0) return true;
+  if (!WorldPassArea()) return false;
+  EngineFlushBatch();
+  if (!SetUpBurst()) return false;
+  auto& gl = g_gl;
+  GlState saved;
+  SaveGlState(gl, &saved);
+  const int vw = saved.viewport[2], vh = saved.viewport[3];
+  float st[4], ox, oy;
+  WorldMatrix(st);
+  WorldPassOffset(&ox, &oy);
+  if (vw <= 0 || vh <= 0 || st[0] == 0 || st[1] == 0) {
+    RestoreGlState(gl, saved);
+    return false;
+  }
+  const lighting::ViewMap vm = lighting::MakeViewMap(vw, vh, st, ox, oy);
+  std::vector<uint32_t> wall(size_t(n), 0);
+  if (g_wall_burst.Begin(WorldPassArea(), vm, vw, vh)) {
+    for (int i = 0; i < n; ++i)
+      wall[size_t(i)] = g_wall_burst.Bits(b[i].feet_x, b[i].feet_y, b[i].x - b[i].radius, b[i].y - b[i].radius, b[i].x + b[i].radius,
+                                          b[i].y + b[i].radius);
+    g_wall_burst.Render(saved, vm);
+  }
+  for (unsigned cap : {kScissor, kDepth, kCull, kStencil, kAlphaTest}) gl.Disable(cap);
+  gl.ColorMask(1, 1, 1, 0);
+  gl.UseProgram(g_prog_burst);
+  gl.Uniform2f(g_ub.target, float(vw), float(vh));
+  const bool occ = OcclusionReady() && OcclusionTex() != 0;
+  gl.Uniform1i(g_ub.walls, kWallTexUnit);
+  gl.Uniform1i(g_ub.occ, 1);
+  gl.Uniform1i(g_ub.occ_on, occ ? 1 : 0);
+  gl.ActiveTexture(0x84C1 /*TEXTURE1*/);
+  if (occ) gl.BindTexture(0x0DE1 /*TEXTURE_2D*/, OcclusionTex());
+  gl.Enable(kBlend);
+  gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
+  gl.BlendFuncSeparate(kOne, kOneMinusSrcAlpha, kOne, kOneMinusSrcAlpha);
+  const auto v4 = [&](int u, const float* v) { gl.Uniform4f(u, v[0], v[1], v[2], v[3]); };
+  const auto v3 = [&](int u, const float* v) { gl.Uniform3f(u, v[0], v[1], v[2]); };
+  for (int i = 0; i < n; ++i) {
+    const Burst& q = b[i];
+    float bits[4];
+    WallBitsVec(wall[size_t(i)], bits);
+    v4(g_ub.wall_bits, bits);
+    gl.Uniform1f(g_ub.owner, float(q.slot));
+    v4(g_ub.a, q.a), v4(g_ub.b, q.b), v4(g_ub.c, q.c), v4(g_ub.t, q.t);
+    v3(g_ub.hot, q.hot), v3(g_ub.glow, q.glow), v3(g_ub.deep, q.deep);
+    gl.Begin(kQuads);
+    static const float kCorner[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+    for (const auto& c : kCorner) {
+      float px, py;
+      lighting::ToPhys(vm, q.x + c[0] * q.radius, q.y + c[1] * q.radius, &px, &py);
+      gl.TexCoord2f(c[0], c[1]);
+      gl.Vertex2f(px, py);
+    }
+    gl.End();
+  }
   RestoreGlState(gl, saved);
   return true;
 }
