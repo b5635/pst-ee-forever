@@ -27,6 +27,13 @@ TEST_CASE("spellarea: every player spell is in one of the two tables, none in bo
   for (const AreaRow& r : kAreas) CHECK_MSG(seen.insert(r.projectile).second && !IsSingle(r.projectile), r.spells);
 }
 
+TEST_CASE("spellarea: one creature aimed at: which cursor and target types, and the ring's colour") {
+  CHECK(AimsAtOne(1) && AimsAtOne(3) && !AimsAtOne(4) && !AimsAtOne(5) && !AimsAtOne(7) && !AimsAtOne(0));
+  CHECK(!AimsASpell(12) && !AimsASpell(18) && !AimsASpell(24) && !AimsASpell(28) && AimsASpell(20));
+  CHECK(SingleTone(false, true) == RingTone::Foe && SingleTone(false, false) == RingTone::Foe);
+  CHECK(SingleTone(true, true) == RingTone::Friend && SingleTone(true, false) == RingTone::Helped);
+}
+
 TEST_CASE("spellarea: radius by caster level") {
   const AreaRow* swarm = FindArea(218);
   CHECK(RadiusAt(*swarm, 0) == 36 && RadiusAt(*swarm, 5) == 180 && RadiusAt(*swarm, 13) == 468 && RadiusAt(*swarm, 20) == 468);

@@ -735,6 +735,7 @@ Avec la disposition activée, les portraits du groupe passent en colonne sur le 
 @opt.tbc.hud.tune.tbc.hover_card = ~Fiche de survol : 0 jamais, 1 en combat, 2 toujours~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits à gauche, barre d'action dans la barre du bas~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Touches sur les boutons de la barre d'action (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Utilisations restantes sur les boutons de la barre d'action~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Barre du bas classique : seulement les manœuvres dans la barre d'action du combat~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Chances de toucher près du curseur aussi en temps réel~
 @opt.tbc.hud.sub.tbc.round_title = ~« Round 1 : Morte » sous l'ordre des tours~
@@ -754,7 +755,8 @@ Avec la disposition activée, les portraits du groupe passent en colonne sur le 
 - Les créatures endormies ou renversées ne réagissent pas. Nordom (arbalètes) et Ignus (feu) non plus.
 
 # L'éviter
-Utilisez Repli (une manœuvre) avant de vous éloigner. L'aperçu du déplacement indique « Provoque une attaque d'opportunité » quand un chemin en provoquerait une.~
+Utilisez Repli (une manœuvre) avant de vous éloigner. L'aperçu du déplacement indique « Provoque une attaque d'opportunité » quand un chemin en provoquerait une.
+Un personnage caché n'en provoque aucune.~
 @opt.tbc.maneuvers.title = ~Manœuvres~
 @opt.tbc.maneuvers.blurb = ~Course, Repli, Parade et Croc-en-jambe dans la barre d'action. Chacune utilise votre action. Les ennemis s'en servent aussi.~
 @opt.tbc.maneuvers.details = ~Les manœuvres sont au début de la barre d'action. Chacune coûte votre action pour le tour.
@@ -864,10 +866,14 @@ Désactivé, seuls les sorts et objets sur quelqu'un sont listés.~
 - Rouge : quelqu'un de votre camp s'y trouve et sera touché aussi. Son anneau est rouge.
 - Vert : une bénédiction pour vous et vos amis.
 
-Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché. Quelqu'un derrière un mur ou une porte fermée n'a pas d'anneau. Malédiction de l'essaim et Sphère noire grandissent avec le niveau du lanceur, et l'image aussi. Prière, Coquille antimagique et Globe d'invulnérabilité agissent là où se tient le lanceur, leur zone apparaît donc pendant l'incantation. Les sorts à cible unique ne montrent rien.~
+Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché. Quelqu'un derrière un mur ou une porte fermée n'a pas d'anneau. Malédiction de l'essaim et Sphère noire grandissent avec le niveau du lanceur, et l'image aussi. Prière, Coquille antimagique et Globe d'invulnérabilité agissent là où se tient le lanceur, leur zone apparaît donc pendant l'incantation.
+
+# Une seule cible
+Les sorts, objets et attaques qui visent une seule créature montrent un anneau sous celle que vous pointez. Dans un combat au tour par tour, il reste jusqu'à la fin de l'attaque. Ambre : un ennemi. Vert : un ami que vous aidez. Rouge : un ami que vous allez blesser.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Obscurité hors de la zone~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Assombrir tout ce qui est hors de la zone~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anneaux sous les créatures qu'il atteindra~
+@opt.spellarea.preview.sub.spellarea.single = ~Anneau sous la cible d'une attaque ou d'un sort à cible unique~
 @opt.gameplay.ghoul_paralysis.title = ~Les goules paralysent~
 @opt.gameplay.ghoul_paralysis.blurb = ~Le coup d'une goule a 25 % de chances de paralyser, comme dans Baldur's Gate 1 et 2. La victime a d'abord droit à un jet de sauvegarde.~
 @opt.gameplay.ghoul_paralysis.details = ~- Quand une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort. En cas d'échec, elle est paralysée pendant 5 secondes. Dans un combat au tour par tour, elle perd 1 tour.
@@ -879,7 +885,7 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 @opt.gameplay.rogue_stealth.details = ~- C'est le jet du jeu lui-même, avec les meilleures chances qu'il donne : 1d100 moins 20 contre la compétence Furtivité. Avec 40, ça marche 60 % du temps, à partir de 80 presque toujours.
 - Un voleur caché peut ouvrir avec une attaque sournoise. Attaquer le rend de nouveau visible, comme toujours.
 - Ils restent cachés 3 rounds. Ensuite, le jeu relance les dés tous les 3 rounds selon ses règles normales, au début de leur tour dans les combats au tour par tour.
-- Au tour par tour, un voleur caché ne fait pas d'attaques d'opportunité : c'est toi qui décides quand frapper.
+- Au tour par tour, un voleur caché ne fait pas d'attaques d'opportunité : c'est toi qui décides quand frapper. Il n'en provoque pas non plus.
 - Vaut pour les voleurs et tous ceux qui le sont en partie, comme Annah, ou le Sans-Nom tant qu'il est voleur. Fonctionne en temps réel et au tour par tour.~
 @opt.gameplay.weapon_actions.title = ~Actions d'arme~
 @opt.gameplay.weapon_actions.blurb = ~Chaque type d'arme a deux attaques spéciales dans les combats au tour par tour, comme dans Baldur's Gate 3. Vous pouvez utiliser chacune deux fois avant de vous reposer, et les ennemis s'en servent aussi.~
@@ -1703,9 +1709,10 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.bg3_layout = ~Disposition à la BG3 de la barre du bas (aussi sur les écrans d'inventaire, de personnage...) : portraits du groupe en colonne sur le bord gauche avec les icônes de bonus/malus à côté, la barre d'action (manœuvres du tour par tour, armes, sorts, objets, capacités ; 2 rangées par page, flèches de page) à leur place, la bande de tour (action, attaques, mouvement) et Fin du tour dans la barre, pas de boutons de sélection d'arme/sort/objet/capacité. 0 = la barre propre au moteur (barre d'action en combat seulement).~
 @ini.tbc.bar_moves_only = ~Avec la barre du bas classique (bg3_layout=0), la barre d'action au-dessus du panneau de tour ne montre que les manœuvres (Course, Repli, Croc-en-jambe, Parade) : ni armes, ni sorts, ni objets rapides, ni capacités, que la barre du jeu en bas possède déjà. 0 = tout.~
 @ini.tbc.bar_keys = ~La touche de chaque bouton de la barre d'action, dans son coin supérieur gauche : F1 à F12, puis C-F1 (= Ctrl+F1) et la suite. Un bouton dont vous avez attribué la touche à autre chose n'en montre pas. 0 = pas de touches sur les boutons.~
+@ini.tbc.bar_uses = ~Combien de fois chaque bouton de la barre d'action peut encore servir, dans son coin inférieur droit : le nombre de fois qu'un sort est mémorisé, la taille d'une pile, les charges d'un objet, les utilisations restantes d'une action d'arme dans le combat. Un bouton sans limite n'affiche rien. 0 = aucun nombre.~
 @ini.tbc.maneuvers = ~Manœuvres dans la barre d'action et pour l'IA : Course (action : +mouvement maximal), Repli (action : un tiers du mouvement restant, en marchant, pas d'attaques d'opportunité), Croc-en-jambe (guerriers : premier coup de mêlée à -2, un coup réussi renverse au lieu de blesser, sauvegarde contre la mort ou renversé jusqu'à son tour suivant : +4 pour le toucher), Parade (guerriers sauf Morte : les attaques du round deviennent des parades contre les coups de mêlée). Les créatures IA avec un TAC0 de 15 ou mieux renversent aussi.~
 @ini.tbc.ground_fx = ~Effets au sol de Course/Repli (anneaux, poussière, fumée) doux et translucides sous les créatures (0 = lignes du moteur dessinées par-dessus).~
-@ini.tbc.opportunity_attacks = ~Un déplacement qui commence dans l'allonge de mêlée d'un ennemi et en sort (sans Repli) : le marcheur se tourne vers son chemin et attend, chaque ennemi concerné frappe une fois (l'un après l'autre, une fois jusqu'à son tour suivant), puis il marche.~
+@ini.tbc.opportunity_attacks = ~Un déplacement qui commence dans l'allonge de mêlée d'un ennemi et en sort (sans Repli) : le marcheur se tourne vers son chemin et attend, chaque ennemi concerné frappe une fois (l'un après l'autre, une fois jusqu'à son tour suivant), puis il marche. Un personnage caché n'en provoque aucune.~
 @ini.tbc.mop_shots = ~Projectile de patience (niveau de lanceur 11+, il plane en attendant des cibles) : tirs en combat ; le tour attend pendant qu'il plane (Fin du tour le termine). 0 = celui du moteur (n'importe quel nombre jusqu'à expiration).~
 @ini.tbc.no_push = ~En combat, les marcheurs ne poussent jamais un combattant sur le côté (comme le moteur ne pousse jamais les ennemis) : pas de course sur place.~
 @ini.tbc.smart_paths = ~Chemins intelligents : un déplacement dont le chemin traverse des créatures du combat (elles ne s'écartent jamais pendant un tour, donc le marcheur se tortillerait sur place) les contourne à la place ; une place que personne ne peut atteindre devient la plus proche accessible.~
@@ -1805,6 +1812,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.spellarea.dim_outside = ~Assombrir tout ce qui est hors de la zone pendant que vous visez. 0 = seulement la lumière au sol à l'intérieur.~
 @ini.spellarea.dark = ~À quel point, en pour cent (10 à 80).~
 @ini.spellarea.marks = ~Anneaux sous les créatures que le sort atteindra : les rouges sont du camp du lanceur.~
+@ini.spellarea.single = ~Le même anneau sous la créature que vous pointez avec un sort ou un objet à cible unique, une attaque, Croc-en-jambe ou une action d'arme : ambre pour les ennemis, vert pour un ami que vous aidez, rouge pour un ami que vous blesseriez. 0 = pas d'anneau.~
 @ini.cinematic.keep_ui = ~Les grands sorts de PST (Hache de tourment, Rune de tourment, Armée céleste, Trait mortel, Canon de Mécanus ...) arrêtent le monde pendant qu'ils se jouent. Garder la barre d'action, les portraits et les panneaux du tour par tour à l'écran pendant ce temps (le jeu n'accepte toujours aucun clic avant la fin du sort, comme dans l'original). 0 = original : l'interface se cache.~
 @ini.cinematic.no_zoom = ~1 = les sorts ne zooment pas la caméra (Rune de tourment, Mot de pouvoir mortel, Tempête de lames, Enfer du désert ...) ; elle les suit quand même. Trait mortel, Tempête de glace stygienne, Canon de Mécanus, Armée céleste et Furie abyssale zooment dans tous les cas : leurs images sont peintes pour la vue zoomée et paraissent coupées sans elle. 0 = tous zooment, comme dans l'original.~
 @ini.cinematic.fit_zoom = ~Ces zooms s'adaptent à un écran large (la Tempête de glace stygienne laissait des bandes noires sur les côtés), et la vue revient à votre propre zoom quand le sort est fini. 0 = original.~

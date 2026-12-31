@@ -735,6 +735,7 @@ Con l'interruttore della disposizione acceso, i ritratti del gruppo si spostano 
 @opt.tbc.hud.tune.tbc.hover_card = ~Scheda: 0 mai, 1 negli scontri, 2 sempre~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Ritratti a sinistra, barra rapida nella barra in basso~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Tasti sui pulsanti della barra rapida (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Usi rimasti sui pulsanti della barra rapida~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Barra in basso classica: solo manovre nella barra rapida del combattimento~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Probabilità di colpire accanto al cursore anche in tempo reale~
 @opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" sotto l'ordine dei turni~
@@ -754,7 +755,8 @@ Con l'interruttore della disposizione acceso, i ritratti del gruppo si spostano 
 - Le creature addormentate o a terra non reagiscono. Nemmeno Nordom (balestre) o Ignus (fuoco).
 
 # Evitarlo
-Usa Ritirata (una manovra) prima di allontanarti. L'anteprima del movimento dice "Provoca un attacco di opportunità" quando un percorso provocherebbe.~
+Usa Ritirata (una manovra) prima di allontanarti. L'anteprima del movimento dice "Provoca un attacco di opportunità" quando un percorso provocherebbe.
+Un personaggio nascosto non ne provoca.~
 @opt.tbc.maneuvers.title = ~Manovre~
 @opt.tbc.maneuvers.blurb = ~Corsa, Ritirata, Parata e Sgambetto nella barra rapida. Ognuna usa la tua azione. Anche i nemici le usano.~
 @opt.tbc.maneuvers.details = ~Le manovre sono all'inizio della barra rapida. Ognuna costa la tua azione del turno.
@@ -864,10 +866,14 @@ Spento elenca solo gli incantesimi e gli oggetti su qualcuno.~
 - Rosso: qualcuno dalla tua parte è lì dentro e verrà colpito. Il suo anello è rosso.
 - Verde: una benedizione per te e i tuoi amici.
 
-Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene colpito. Chi è dietro un muro o una porta chiusa non ha l'anello. Maledizione dello Sciame e Sfera Oscura crescono con il livello di chi le lancia, e così l'immagine. Litania, Scudo Antimagia e Globo d'Invulnerabilità agiscono dove si trova chi li lancia, quindi la loro area appare durante il lancio. Gli incantesimi con un solo bersaglio non mostrano nulla.~
+Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene colpito. Chi è dietro un muro o una porta chiusa non ha l'anello. Maledizione dello Sciame e Sfera Oscura crescono con il livello di chi le lancia, e così l'immagine. Litania, Scudo Antimagia e Globo d'Invulnerabilità agiscono dove si trova chi li lancia, quindi la loro area appare durante il lancio.
+
+# Un solo bersaglio
+Incantesimi, oggetti e attacchi per una sola creatura mostrano un anello sotto quella che indichi. In un combattimento a turni resta finché l'attacco non è finito. Ambra è un nemico, verde un amico che aiuti, rosso un amico che stai per ferire.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Oscurità fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Scurisci tutto ciò che è fuori dall'area~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anelli sotto le creature che raggiungerà~
+@opt.spellarea.preview.sub.spellarea.single = ~Anello sotto il bersaglio di un attacco o di un incantesimo a bersaglio singolo~
 @opt.gameplay.ghoul_paralysis.title = ~I ghoul paralizzano~
 @opt.gameplay.ghoul_paralysis.blurb = ~Il colpo di un ghoul ha il 25% di probabilità di paralizzare, come in Baldur's Gate 1 e 2. Chi viene colpito ha prima un tiro salvezza.~
 @opt.gameplay.ghoul_paralysis.details = ~- Quando un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte. Se fallisce, resta paralizzata per 5 secondi. In un combattimento a turni perde 1 turno.
@@ -879,7 +885,7 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 @opt.gameplay.rogue_stealth.details = ~- È il tiro del gioco stesso, con le probabilità migliori che dà: 1d100 meno 20 contro l'abilità Furtività. Con 40 riesce il 60% delle volte, da 80 in su quasi sempre.
 - Un ladro nascosto può cominciare con una pugnalata alle spalle. Attaccare lo rende di nuovo visibile, come sempre.
 - Restano nascosti per 3 round. Poi il gioco tira di nuovo ogni 3 round con le sue regole normali, all'inizio del loro turno nei combattimenti a turni.
-- Nei combattimenti a turni un ladro nascosto non fa attacchi di opportunità, quindi decidi tu quando colpire.
+- Nei combattimenti a turni un ladro nascosto non fa attacchi di opportunità, quindi decidi tu quando colpire. E non ne provoca nemmeno.
 - Vale per i ladri e per chi lo è in parte, come Annah, o il Senza Nome finché è un ladro. Funziona in tempo reale e nei combattimenti a turni.~
 @opt.gameplay.weapon_actions.title = ~Azioni delle armi~
 @opt.gameplay.weapon_actions.blurb = ~Ogni tipo di arma ha due attacchi speciali nei combattimenti a turni, come in Baldur's Gate 3. Puoi usare ognuno due volte prima di riposare, e li usano anche i nemici.~
@@ -1703,9 +1709,10 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.bg3_layout = ~Disposizione BG3 della barra in basso (anche nelle schermate di inventario, personaggio...): ritratti del gruppo in una colonna sul bordo sinistro con le icone di benefici/penalità accanto, la barra rapida (manovre a turni, armi, incantesimi, oggetti, abilità; 2 righe per pagina, frecce di pagina) al loro posto, la striscia del turno (azione, attacchi, movimento) e Fine turno dentro la barra, senza i pulsanti di scelta arma/incantesimo/oggetto/abilità. 0 = la barra del motore stesso (barra rapida solo negli scontri).~
 @ini.tbc.bar_moves_only = ~Con la barra in basso classica (bg3_layout=0), la barra rapida sopra il pannello del turno mostra solo le manovre (Corsa, Ritirata, Sgambetto, Parata): niente armi, incantesimi, oggetti rapidi o abilità, che sono già nella barra del gioco in basso. 0 = tutto.~
 @ini.tbc.bar_keys = ~Il tasto di ogni pulsante della barra rapida nel suo angolo in alto a sinistra: da F1 a F12, poi C-F1 (= Ctrl+F1) e così via. Un pulsante il cui tasto hai assegnato ad altro non ne mostra. 0 = nessun tasto sui pulsanti.~
+@ini.tbc.bar_uses = ~Quante volte si può ancora usare ogni pulsante della barra rapida, nel suo angolo in basso a destra: quante volte un incantesimo è memorizzato, la quantità di una pila, le cariche di un oggetto, gli usi rimasti di un'azione dell'arma nel combattimento. Un pulsante senza limite non mostra nulla. 0 = nessun numero.~
 @ini.tbc.maneuvers = ~Manovre nella barra rapida e per l'IA: Corsa (azione: +movimento massimo), Ritirata (azione: un terzo del movimento rimasto, cammina, niente attacchi di opportunità), Sgambetto (combattenti: primo colpo in mischia -2, un colpo atterra invece di ferire, tiro salvezza contro la morte o a terra fino al suo prossimo turno: +4 per colpirlo), Parata (combattenti tranne Morte: gli attacchi del round diventano parate contro i colpi in mischia). Le creature dell'IA con THAC0 15 o migliore atterrano anch'esse.~
 @ini.tbc.ground_fx = ~Effetti a terra di Corsa/Ritirata (anelli, polvere, fumo) morbidi e traslucidi sotto le creature (0 = linee del motore disegnate sopra di esse).~
-@ini.tbc.opportunity_attacks = ~Una camminata che inizia nella portata in mischia di un nemico e ne esce (senza Ritirata): chi cammina si gira verso la sua strada e aspetta, ogni nemico simile colpisce una volta (uno dopo l'altro, una volta fino al suo turno successivo), poi cammina.~
+@ini.tbc.opportunity_attacks = ~Una camminata che inizia nella portata in mischia di un nemico e ne esce (senza Ritirata): chi cammina si gira verso la sua strada e aspetta, ogni nemico simile colpisce una volta (uno dopo l'altro, una volta fino al suo turno successivo), poi cammina. Un personaggio nascosto non ne provoca.~
 @ini.tbc.mop_shots = ~Dardo della Pazienza (livello dell'incantatore 11+, resta sospeso in attesa di bersagli): colpi in uno scontro; il turno aspetta mentre è sospeso (Fine turno lo termina). 0 = quello del motore stesso (qualsiasi numero finché non scade).~
 @ini.tbc.no_push = ~In uno scontro, chi cammina non spinge mai da parte un combattente (come il motore non spinge mai i nemici): nessuno corre sul posto.~
 @ini.tbc.smart_paths = ~Percorsi intelligenti: una camminata il cui percorso passa attraverso creature ferme nello scontro (non si spostano mai in un turno, quindi chi cammina si dimenerebbe sul posto) le aggira invece; un punto che nessuno raggiunge diventa il più vicino raggiungibile.~
@@ -1805,6 +1812,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.spellarea.dim_outside = ~Scurisci tutto ciò che è fuori dall'area mentre prendi la mira. 0 = solo la luce sul terreno al suo interno.~
 @ini.spellarea.dark = ~Quanto scuro, in percentuale (da 10 a 80).~
 @ini.spellarea.marks = ~Anelli sotto le creature che l'incantesimo raggiungerà: quelli rossi sono dalla parte di chi lo lancia.~
+@ini.spellarea.single = ~Lo stesso anello sotto la creatura che indichi con un incantesimo o un oggetto a bersaglio singolo, un attacco, Sgambetto o un'azione dell'arma: ambra per i nemici, verde per un amico che aiuti, rosso per un amico che feriresti. 0 = nessun anello.~
 @ini.cinematic.keep_ui = ~I grandi incantesimi di PST (Ascia del Tormento, Runa del Tormento, Ospite Celestiale, Dardo Mortale, Cannone di Mechanus ...) fermano il mondo mentre si svolgono. Mantiene sullo schermo la barra delle azioni, i ritratti e i pannelli dei turni nel frattempo (il gioco continua a non accettare clic finché l'incantesimo non è finito, come nell'originale). 0 = originale: l'interfaccia si nasconde.~
 @ini.cinematic.no_zoom = ~1 = gli incantesimi non avvicinano la visuale (Runa del Tormento, Parola del Potere: Uccidere, Tempesta di Lame, Inferno del Deserto ...); la visuale li segue comunque. Dardo Mortale, Tempesta di Ghiaccio Stigia, Cannone di Mechanus, Ospite Celestiale e Furia Abissale usano lo zoom in ogni caso: le loro immagini sono dipinte per la vista ravvicinata e senza sembrano tagliate. 0 = tutti usano lo zoom, come nell'originale.~
 @ini.cinematic.fit_zoom = ~Quegli zoom si adattano a uno schermo largo (la Tempesta di Ghiaccio Stigia lasciava bande nere ai lati), e la visuale torna al tuo zoom quando l'incantesimo finisce. 0 = originale.~

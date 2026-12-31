@@ -8,6 +8,10 @@
 
 using namespace pstf::tbc;
 
+TEST_CASE("maneuvers: hidden, nobody gets an attack of opportunity") {
+  CHECK(Unseen(true, 0) && Unseen(false, 0x10) && !Unseen(false, 0) && !Unseen(false, 0x400000));
+}
+
 TEST_CASE("tbc run: action spent, remaining movement plus max (31/31 -> 62, 0/31 -> 31)") {
   Economy e(31.0, 51, true);
   Stance s;

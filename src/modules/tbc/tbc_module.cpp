@@ -81,6 +81,7 @@
 #include "modules/tbc/economy.h"
 #include "modules/tbc/region_rules.h"
 #include "modules/tbc/hud.h"
+#include "modules/tbc/bar_uses.h"
 #include "modules/tbc/hover.h"
 #include "modules/tbc/attack_die.h"
 #include "modules/tbc/block_fx.h"
@@ -3117,6 +3118,16 @@ void HoldStance(int32_t id) {
     engine::SetSpriteSequence(id, sym::kSeqReady);
 }
 
+// Hidden (in stealth mode, or still invisible after it) it slips away: nobody gets an attack of opportunity on it, as after Withdraw.
+bool IsHidden(int32_t id) {
+  const int64_t state = engine::SpriteState(id);
+  return Unseen(engine::ModalState(id) == engine::kModalStealth, state < 0 ? 0 : static_cast<uint32_t>(state));
+}
+bool SlipsAway(int32_t id) {
+  const auto it = g.stance.find(id);
+  return (it != g.stance.end() && it->second.withdrawn) || IsHidden(id);
+}
+
 // A foe that may react to `mover` now: alive, able, its reaction unused, standing, and not in a turn of its own (a
 // swarm member whose neighbour was charmed in the middle of it).
 bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::SpriteInfo* o) {
@@ -3130,8 +3141,7 @@ bool MayReact(int32_t id, int32_t mover, const engine::SpriteInfo& me, engine::S
 // A foe whose reach `cur` stands in and that would swing if it walked off (same rule as WalkStartProvokes), -1 = none.
 int32_t WouldPunishWalk(int32_t cur, const engine::SpriteInfo& me) {
   if (!g.opportunity || !g.maneuvers) return -1;
-  const auto sit = g.stance.find(cur);
-  if (sit != g.stance.end() && sit->second.withdrawn) return -1;
+  if (SlipsAway(cur)) return -1;
   const int ps_me = PersonalSpace(cur);
   for (int32_t id : g.in) {
     engine::SpriteInfo o;
@@ -3155,14 +3165,17 @@ bool WalkStartProvokes(int32_t cur) {
   if (g.aoo_walk_checked && path.back() == g.aoo_walk_dest) return false;
   g.aoo_walk_checked = true;
   g.aoo_walk_dest = path.back();
-  const auto sit = g.stance.find(cur);
-  if (sit != g.stance.end() && sit->second.withdrawn) return false;
   const int ps_me = PersonalSpace(cur);
   for (int32_t id : g.in) {
     engine::SpriteInfo o;
     if (!MayReact(id, cur, me, &o)) continue;
     const int reach = ReachCells(kMeleeRangeField, PersonalSpace(id), ps_me);
     if (PathLeavesReach(o.x, o.y, me.x, me.y, path, reach)) g.aoo_queue.push_back(id);
+  }
+  if (!g.aoo_queue.empty() && SlipsAway(cur)) {
+    if (IsHidden(cur))
+      CLog("AOO", Name(cur) + " is hidden and walks off: no attack of opportunity from " + std::to_string(g.aoo_queue.size()));
+    g.aoo_queue.clear();
   }
   if (g.aoo_queue.empty()) return false;
   engine::SetSpriteDirection(cur, Direction16(path[0].first - me.x, path[0].second - me.y));
@@ -3176,8 +3189,7 @@ bool WalkStartProvokes(int32_t cur) {
 std::vector<int32_t> PreviewProvokes(int32_t cur, const engine::SpriteInfo& me, const std::vector<Pt>& nodes) {
   std::vector<int32_t> out;
   if (!g.running || !g.opportunity || !g.maneuvers || nodes.empty()) return out;
-  const auto sit = g.stance.find(cur);
-  if (sit != g.stance.end() && sit->second.withdrawn) return out;
+  if (SlipsAway(cur)) return out;
   std::vector<std::pair<int, int>> path;
   for (const Pt& p : nodes) path.emplace_back(p.x, p.y);
   const int ps_me = PersonalSpace(cur);
@@ -3198,13 +3210,13 @@ void CheckOpportunity(int32_t cur, const engine::SpriteInfo& me) {
     const int32_t id = g.aoo_queue.front();
     g.aoo_queue.erase(g.aoo_queue.begin());
     engine::SpriteInfo o;
-    if (MayReact(id, cur, me, &o)) StartReaction(id, cur, false);
+    if (MayReact(id, cur, me, &o) && !SlipsAway(cur)) StartReaction(id, cur, false);
   }
   if (g.aoo.Active() || me.has_path) return;  // one reaction at a time: another swarm member's may be running
   // Creatures that move without a walk path (Ignus floats: AIUpdateFly) are caught one tick late: in reach
   // last tick, just outside it now.
   const std::vector<std::pair<int, int>> path;
-  const bool withdrawn = g.stance[cur].withdrawn;
+  const bool withdrawn = SlipsAway(cur);
   const int ps_me = PersonalSpace(cur);
   for (int32_t id : g.in) {
     if (id == cur || IsActing(id) || !Foes(id, cur) || !MayOpportunityId(id)) continue;
@@ -6344,6 +6356,9 @@ void ActingTick(uint32_t dt, uint32_t now) {
       CLog("HIDE", Name(cur) + "'s 3 rounds of stealth are up: rolls again");
     }
   }
+  // The engine counts the rounds to the next roll in ticks of its AI, which runs all through its turn: a player who thinks for
+  // 15 seconds had it rolled again, and again. In a fight the roll at the turn's start is the only one.
+  if (!g.stealth_due && PartySlot(cur) >= 0) engine::HoldStealthRoll(cur);
 
   // End Turn key (edge), only for party turns and only when the game window has focus.
   if (HasFocus()) {
@@ -7911,6 +7926,32 @@ int __cdecl LuaBarSlots(engine::LuaState* L) {
   return 1;
 }
 
+// PSTF_BarUses(row) -> "2;-1;.." the number each of the 12 slots shows (bar_uses.h; row = pstfBarRows, -1 none), and as the engine
+// has them "count,charges;..". PSTF_BarUses(0) clears the engine's numbers before a SetState.
+int __cdecl LuaBarUses(engine::LuaState* L) {
+  const int row = static_cast<int>(engine::LuaNumberArg(L, 1, 0));
+  if (row == 0) {
+    engine::ActionBarClearCounts();
+    return 0;
+  }
+  std::string s, raw;
+  for (const auto& b : engine::ActionBarButtons()) {
+    s += std::to_string(ButtonUses(row, b.count, b.charges, b.disabled)) + ";";
+    raw += std::to_string(b.count) + "," + std::to_string(b.charges) + ";";
+  }
+  engine::LuaPushString(L, s.c_str());
+  engine::LuaPushString(L, raw.c_str());
+  return 2;
+}
+// PSTF_BarWho() -> the selected party members "id,id,..": whom the hotbar out of a fight belongs to.
+int __cdecl LuaBarWho(engine::LuaState* L) {
+  std::string s;
+  for (int32_t id : engine::PartyIds())
+    if (id != -1 && engine::IsSelected(id)) s += std::to_string(id) + ",";
+  engine::LuaPushString(L, s.c_str());
+  return 1;
+}
+
 // PSTF_BarState() -> state, scroll index of the engine's button array (its popup and our hotbar share it).
 int __cdecl LuaBarState(engine::LuaState* L) {
   engine::LuaPushNumber(L, engine::ActionBarStateId());
@@ -8709,6 +8750,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == kKeyWeaponActions) ok = ActsPart(on);
   else if (id == "tbc.bar_moves_only") g.moves_only = on, g.bar_t0 = 0;  // the hotbar is collected again at once
   else if (id == "tbc.bar_keys") engine::LuaDoString(on ? "pstfBarKeyTags = true" : "pstfBarKeyTags = false");
+  else if (id == "tbc.bar_uses") engine::LuaDoString(on ? "pstfBarUses = true" : "pstfBarUses = false");
   else if (id == "tbc.confusion_turns") g.confusion_turns = on;
   else if (id == "tbc.ice_knife") g.ice_knife = on;
   else if (id == "tbc.turn_lock") g.turn_lock = on;
@@ -8742,12 +8784,31 @@ void RegisterLiveTbc() {
     RegisterLive("tbc.hover_level", &LiveTbc), RegisterLive("tbc.card_death", &LiveTbc), RegisterLive("tbc.card_grey", &LiveTbc),
     RegisterLive("tbc.card_statuses", &LiveTbc), RegisterLive("tbc.bar_moves_only", &LiveTbc),
     RegisterLive("tbc.bar_keys", &LiveTbc);
+    RegisterLive("tbc.bar_uses", &LiveTbc);
   if (g.head_hook) RegisterLive("tbc.head_text", &LiveTbc);
 }
 
 }  // namespace
 
 bool FightRunning() { return g.running; }
+// Whom an attack would hit: the foe under the mouse for a click on it now, or in a fight the one the attack is on its way to.
+int32_t AttackAim() {
+  if (!g.installed || !engine::HudAvailable()) return -1;
+  const bool turn = g.running && PartyTurn();
+  if (g.running && !turn) return -1;
+  if (turn) {
+    const ActRule* r = RuleOf(ArmedAct(g.current));
+    if (r && r->others && !g.takedown_swung) return -1;  // DrawActRings marks it with the others
+  }
+  engine::SpriteInfo s;
+  const bool may = g.running ? OrdersOk() && AttackCursorShows(true, true, g.econ.action_used) : RealTimeAttacker() != -1;
+  if (may && HitChanceCursor(engine::GameCursorState(), engine::GameCursorMode()) && !engine::CursorOverUi()) {
+    const int32_t id = engine::PickedId();
+    if (id != -1 && engine::GetSprite(id, &s) && s.alive && (g.running ? Foes(id, g.current) : IsHostileEa(s.ea) && PartySlot(id) < 0)) return id;
+  }
+  if (turn && engine::GetSprite(g.current, &s) && IsAttackAction(s.action) && Foes(s.target, g.current)) return s.target;
+  return -1;
+}
 bool TurnBasedMode() { return g.running || (g.installed && !NoFights()); }
 
 std::vector<std::string> RunningSpells(int32_t id) {
@@ -8962,7 +9023,8 @@ bool InstallTbc(const IniMap& ini) {
       if (g.moves_only)
         Log(bg3 ? "tbc: bar_moves_only does nothing with the BG3 layout (its hotbar is the only way to pick a weapon or spell)"
                 : "tbc: classic hotbar: maneuvers only (weapons, spells, items and abilities stay on the engine's bar)");
-      engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk), IniBool(ini, "tbc.bar_keys", true)));
+      engine::AddMenuText(BuildHudMenu(bg3, g.party_max, KeyName(g.mode_vk), IniBool(ini, "tbc.bar_keys", true),
+                                       IniBool(ini, "tbc.bar_uses", true)));
       engine::AddMenuText(BuildCardFallMenu());  // made even with card_death 0 at the start, so the switch is live
       g.card_falls = true;
       engine::AddMenuTransform(&ExtraListsTransform);
@@ -9102,6 +9164,8 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_StatusSounds", &LuaStatusSounds);
   dev::AddLuaFunction("PSTF_Near", &LuaNear);
   dev::AddLuaFunction("PSTF_BarSlots", &LuaBarSlots);
+  dev::AddLuaFunction("PSTF_BarUses", &LuaBarUses);
+  dev::AddLuaFunction("PSTF_BarWho", &LuaBarWho);
   dev::AddLuaFunction("PSTF_BarCount", &LuaBarCount);
   dev::AddLuaFunction("PSTF_Cursor", &LuaCursor);
   dev::AddLuaFunction("PSTF_MopFire", &LuaMopFire);

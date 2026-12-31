@@ -25,6 +25,7 @@
 #include "modules/dev/lua_bridge.h"
 #include "modules/spellarea/foot_rings.h"
 #include "modules/spellarea/spell_area.h"
+#include "modules/tbc/tbc_module.h"
 #include "platform/platform.h"
 
 namespace pstf::spellarea {
@@ -35,6 +36,7 @@ struct Settings {
   bool dim = true;  // the ground outside goes dark; else only the glow inside
   int dark = 45;  // %
   bool marks = true;
+  bool single = true;  // a ring under the one creature a spell, an item or an attack is aimed at
 } g_set;
 
 struct Taken {
@@ -49,6 +51,15 @@ struct Shown {
   Area area;
   std::vector<Taken> taken;
 } g_now;
+// The one creature aimed at, when there is no area ([spellarea] single).
+struct Single {
+  int32_t id = -1;
+  RingTone tone = RingTone::Foe;
+  std::string what;  // the SPL or ITM, "" = an attack
+};
+Single g_single, g_single_last;
+float g_single_alpha = 0;
+uint64_t g_single_frames = 0;
 Shown g_last;          // fades out after the aim is over
 float g_alpha = 0;
 uint32_t g_ms = 0;
@@ -95,6 +106,7 @@ struct Use {
   int level = 1;
   int target = 0;  // the ability's target type
   int range = 0;
+  bool hostile = false;
 };
 Use UseOf(int32_t caster, const engine::AimedUse& u) {
   Use out;
@@ -106,13 +118,14 @@ Use UseOf(int32_t caster, const engine::AimedUse& u) {
     const ItemFacts* f = Res().Item(u.res);
     if (!f || u.ability < 0 || u.ability >= static_cast<int>(f->abilities.size())) return out;
     const ItemAbility& a = f->abilities[static_cast<size_t>(u.ability)];
-    out.target = a.target, out.range = a.range, projectile = a.projectile, spell = a.casts;
+    out.target = a.target, out.range = a.range, projectile = a.projectile, spell = a.casts, out.hostile = a.hostile;
     if (a.casts_level > 0) out.level = a.casts_level;
   }
   if (!spell.empty()) {
     const SpellFacts* f = Res().Spell(spell);
     if (!f) return out;
     projectile = f->ProjectileAt(out.level);
+    out.hostile = (f->flags & kSpellHostile) != 0;
     if (u.kind == engine::AimedUse::Spell) out.target = f->target, out.range = f->range;
   }
   out.row = FindAreaOfSpell(spell);
@@ -162,10 +175,7 @@ Shown Look() {
     return s;
   }
   const std::vector<int32_t> party = engine::PartyIds();
-  constexpr int kModeAttack = 12, kModeTalk = 18, kModePick = 24, kModeThief = 28;  // CGameSprite::OnActionButton win 1403D52D0
-  const int mode = engine::GameCursorMode();
-  if (engine::GameCursorState() != 0 && mode != kModeAttack && mode != kModeTalk && mode != kModePick && mode != kModeThief &&
-      !engine::CursorOverUi()) {
+  if (engine::GameCursorState() != 0 && AimsASpell(engine::GameCursorMode()) && !engine::CursorOverUi()) {
     Pos at;
     if (engine::CursorWorld(&at.x, &at.y)) {
       engine::SpriteInfo t;
@@ -189,6 +199,35 @@ Shown Look() {
     if (use.row && (use.target == 5 || use.target == 7) && engine::GetSprite(id, &me) && Show(&s, id, u, use, {me.x, me.y})) return s;
   }
   return s;
+}
+
+// The one creature the spell, item or attack under the mouse is for.
+Single LookSingle() {
+  Single out;
+  const auto aimed = [&out](int32_t caster, const engine::AimedUse& u, int32_t at) {
+    engine::SpriteInfo me, t;
+    const Use use = UseOf(caster, u);
+    if (u.kind == engine::AimedUse::None || use.row || !AimsAtOne(use.target)) return false;
+    if (at == -1 || !engine::GetSprite(at, &t) || !engine::GetSprite(caster, &me) || t.area != me.area) return false;
+    out.id = at, out.what = u.res, out.tone = SingleTone((t.ea <= 30) == (me.ea <= 30), use.hostile);
+    return true;
+  };
+  if (g_fake.on) {
+    engine::AimedUse u;
+    u.kind = Res().Spell(g_fake.res) ? engine::AimedUse::Spell : engine::AimedUse::Item, u.res = g_fake.res;
+    aimed(g_fake.caster, u, g_fake.target);
+    return out;
+  }
+  if (engine::GameCursorState() != 0 && AimsASpell(engine::GameCursorMode())) {
+    if (engine::CursorOverUi()) return out;
+    const int32_t picked = engine::PickedId();
+    if (picked == -1) return out;
+    for (int32_t id : engine::PartyIds())
+      if (engine::IsSelected(id) && aimed(id, engine::AimedUseOf(id), picked)) return out;
+    return out;
+  }
+  out.id = tbc::AttackAim();
+  return out;
 }
 
 std::string TakenText(const Shown& s) {
@@ -222,8 +261,16 @@ void PreDraw() {
   LogChange();
   if (g_now.on) g_last = g_now;
   g_alpha = std::clamp(g_alpha + (g_now.on ? dt / 0.12f : -dt / 0.16f), 0.0f, 1.0f);
-  if (g_alpha > 0) engine::ArmWorldComposite();
-  else g_last = Shown{};
+  g_single = Active() && g_set.single && !g_now.on && !engine::CinematicCamera() ? LookSingle() : Single{};
+  static int32_t told = -1;
+  if (g_single.id != told) {
+    told = g_single.id;
+    if (told != -1) Log("spellarea: ring under %d: %s", told, g_single.what.empty() ? "attack" : g_single.what.c_str());
+  }
+  if (g_single.id != -1) g_single_last = g_single;
+  g_single_alpha = std::clamp(g_single_alpha + (g_single.id != -1 ? dt / 0.12f : -dt / 0.16f), 0.0f, 1.0f);
+  if (g_alpha > 0 || g_single_alpha > 0) engine::ArmWorldComposite();
+  if (g_alpha <= 0) g_last = Shown{};
 }
 
 engine::GroundArea Ground(const Area& a) {
@@ -260,7 +307,18 @@ void Failed() {
   Log("spellarea: the area shader is not available; spell areas are off");
 }
 
+void DrawSingle() {
+  if (!Active() || g_single_alpha <= 0 || g_single_last.id == -1) return;
+  const float shown = engine::SceneShown(engine::WorldPassArea());
+  if (shown < 0.04f) return;
+  std::vector<engine::PathMarkDraw> marks;
+  AddFootRing(&marks, g_single_last.id, g_single_last.tone, g_single_alpha * shown);
+  if (!marks.empty()) ++g_single_frames;
+  DrawFootRings(marks, float(plat::Ticks32() % 3600000u) / 1000.0f);
+}
+
 void DrawFloor() {
+  DrawSingle();
   if (!Active() || g_alpha <= 0 || !g_last.on) return;
   const float shown = engine::SceneShown(engine::WorldPassArea());
   if (shown < 0.04f) return;
@@ -289,6 +347,7 @@ void Apply(std::string_view id, int v) {
   if (id == "spellarea.dim_outside") g_set.dim = v != 0;
   if (id == "spellarea.dark") g_set.dark = std::clamp(v, 10, 80);
   if (id == "spellarea.marks") g_set.marks = v != 0;
+  if (id == "spellarea.single") g_set.single = v != 0;
   Log("spellarea: %.*s = %d", static_cast<int>(id.size()), id.data(), v);
 }
 
@@ -354,9 +413,20 @@ int __cdecl LuaSpellAreaAim(engine::LuaState* L) {
   return 3;
 }
 
+// PSTF_TargetRing() -> creature with the ring of a single target (-1 none), its colour 0 foe 1 friend 2 helped, SPL / ITM ("" = an
+// attack), frames one was drawn.
+int __cdecl LuaTargetRing(engine::LuaState* L) {
+  engine::LuaPushNumber(L, g_single.id);
+  engine::LuaPushNumber(L, static_cast<int>(g_single.tone));
+  engine::LuaPushString(L, g_single.what.c_str());
+  engine::LuaPushNumber(L, double(g_single_frames));
+  return 4;
+}
+
 }  // namespace
 
 void RegisterSpellAreaProbes() {
+  dev::AddLuaFunction("PSTF_TargetRing", &LuaTargetRing);
   dev::AddLuaFunction("PSTF_AreaSearches", &LuaAreaSearches);
   dev::AddLuaFunction("PSTF_SpellArea", &LuaSpellArea);
   dev::AddLuaFunction("PSTF_SpellAreaAim", &LuaSpellAreaAim);
@@ -371,6 +441,7 @@ bool InstallSpellArea(const IniMap& ini) {
   s.dim = IniBool(ini, "spellarea.dim_outside", true);
   s.dark = std::clamp(IniInt(ini, "spellarea.dark", 45), 10, 80);
   s.marks = IniBool(ini, "spellarea.marks", true);
+  s.single = IniBool(ini, "spellarea.single", true);
   if (!s.on) return false;  // nothing hooked: the options windows say it starts with the next launch
   if (!engine::HudAvailable() || !engine::ReachAvailable() || !engine::InstallWorldPreDraw(&PreDraw) ||
       !engine::InstallWorldFloor(&DrawFloor) || !engine::InstallWorldPostDraw(&DrawOver)) {
@@ -378,7 +449,7 @@ bool InstallSpellArea(const IniMap& ini) {
     return false;
   }
   g_set = s;
-  for (const char* id : {"spellarea.preview", "spellarea.dim_outside", "spellarea.dark", "spellarea.marks"}) RegisterLive(id, &Apply);
+  for (const char* id : {"spellarea.preview", "spellarea.dim_outside", "spellarea.dark", "spellarea.marks", "spellarea.single"}) RegisterLive(id, &Apply);
   Log("spellarea: preview on, dim_outside %d, dark %d %%, marks %d, %d areas known", s.dim, s.dark, s.marks, static_cast<int>(std::size(kAreas)));
   return true;
 }

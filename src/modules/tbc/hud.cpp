@@ -499,6 +499,7 @@ function pstfBarCollect()
 	for _, row in ipairs(rows) do
 		local r, st = row[1], engineRows and row[2]
 		if st then
+			if PSTF_BarUses then PSTF_BarUses(0) end
 			ba:SetState(st)
 			-- the engine shows 10 of a list longer than 12 at a time (scroll arrows in slots 0 and 11): every
 			-- part of it, scrolled there (PSTF_BarScroll), each entry remembering its scroll index and slot
@@ -515,15 +516,19 @@ function pstfBarCollect()
 				end
 			end
 			for _, sc in ipairs(scrolls) do
-				if sc[1] then PSTF_BarScroll(sc[1]) end
-				local i = 0
+				if sc[1] then
+					if PSTF_BarUses then PSTF_BarUses(0) end
+					PSTF_BarScroll(sc[1])
+				end
+				local uses, i = {}, 0
+				for n in string.gmatch(PSTF_BarUses and PSTF_BarUses(r) or '', '(%-?%d+);') do table.insert(uses, tonumber(n)) end
 				for icon, on in string.gmatch(PSTF_BarSlots(), '([^:;]*):(%d);') do
 					if icon ~= '' and i >= sc[2] and i <= sc[3] then
 						local tip = actionBarTooltip and actionBarTooltip[i]
-						-- the engine's Guard button (weapons / abilities rows; a spell such as Protection from Evil is no Guard)
-						if not (pstfTbc.on and pstfMv.on and (r == 1 or r == 4) and isGuard(tip)) and not (row[3] and listed(icon, tip)) then
+						-- never the engine's Guard button (weapons / abilities rows; a spell such as Protection from Evil is no Guard)
+						if not ((r == 1 or r == 4) and isGuard(tip)) and not (row[3] and listed(icon, tip)) then
 							local w, h = iconSize(icon)
-							table.insert(engineBar, {row = r, state = st, slot = i, scroll = sc[1], icon = icon, on = on == '1', tip = tip, w = w, h = h})
+							table.insert(engineBar, {row = r, state = st, slot = i, scroll = sc[1], icon = icon, on = on == '1', tip = tip, w = w, h = h, uses = uses[i + 1]})
 						end
 					end
 					i = i + 1
@@ -558,6 +563,7 @@ function pstfBarCollect()
 	pstfBar = bar
 	pstfBarHot = Infinity_GetINIValue('Game Options', 'Hotkeys On Tooltips', 1) ~= 0
 	pstfBarT = Infinity_GetClockTicks()
+	pstfBarFor = PSTF_BarWho and PSTF_BarWho() or ''
 end
 )LUA";
 // The hotbar's entry for each weapon action, from the table of weapon_actions.h.
@@ -570,12 +576,13 @@ std::string ActRowsLua() {
   return s + "}\n";
 }
 const char* kLuaBar1 = R"LUA(
--- Out of a fight (BG3 layout) the bar follows the selection: collected once a second, never while a
--- spell, ability or item is being aimed (game state 0 = normal cursor) or off the world screen.
+-- Out of a fight (BG3 layout) the bar follows the selection: collected as somebody else is selected and once a second, never
+-- while a spell, ability or item is being aimed (game state 0 = normal cursor) or off the world screen.
 function pstfBarTick()
 	if pstfTbc.on or not pstfBg3 then return false end
 	local now = Infinity_GetClockTicks()
-	if now - pstfBarT > 1000 and game:GetState() == 0 and e:GetActiveEngine() == e:GetEngineWorld() then
+	local other = PSTF_BarWho and PSTF_BarWho() ~= pstfBarFor
+	if (other or now - pstfBarT > 1000) and game:GetState() == 0 and e:GetActiveEngine() == e:GetEngineWorld() then
 		pstfBarCollect()
 	end
 	return false
@@ -618,19 +625,23 @@ function pstfBarTip(k)
 	if e.move and e.id == 'trip' and pstfMv.armed then return pstfTx('tbc.trip_armed') end
 	if e.m and e.m.act then
 		if pstfMv.act == e.id then return pstfTx('move.act_armed', e.tip) end
-		return pstfTx('move.act_left', e.tip, (pstfMv.left or {})[e.id] or 0)
+		return pstfBarKeyTip(k, pstfBarUses and pstfTx('move.act_left', e.tip, (pstfMv.left or {})[e.id] or 0) or e.tip)
 	end
 	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return pstfTx('tbc.blocking', pstfMv.stacks) end
 	return pstfBarKeyTip(k, e.tip)
 end
--- a weapon action's uses left, in the corner of its button; gold while it is ready for the next attack
+-- [tbc] bar_uses: how often a button can still be used, in its corner: a weapon action's uses left, the times a spell is memorised,
+-- a stack's size, an item's charges (bar_uses.h). Gold while a weapon action is ready for the next attack.
 function pstfBarUse(k)
-	local e = pstfBarEntry(k)
-	return e and e.m and e.m.act and tostring((pstfMv.left or {})[e.id] or 0) or ''
+	local e = pstfBarUses and pstfBarEntry(k)
+	if not e then return '' end
+	if e.m then return e.m.act and tostring((pstfMv.left or {})[e.id] or 0) or '' end
+	return (e.uses or -1) >= 0 and tostring(e.uses) or ''
 end
 function pstfBarUseOn(k) return pstfBarUse(k) ~= '' end
 function pstfBarUseColor(k)
-	if pstfMv.act == pstfBarEntry(k).id then return 0x3CC8FF end
+	local e = pstfBarEntry(k)
+	if e.move and pstfMv.act == e.id then return 0x3CC8FF end
 	return pstfBarUsable(k) and 0xE8F4FA or 0x8C9AA0
 end
 function pstfBarUsable(k)
@@ -683,7 +694,8 @@ local function iconArea(k, e, x, y, size)
 	Infinity_SetArea('pstfBarBtn' .. k, x + math.floor((size - fw) / 2), y + math.floor((size - fh) / 2), fw, fh)
 	Infinity_SetArea('pstfBarHit' .. k, x, y, size, size)
 	Infinity_SetArea('pstfBarTag' .. k, x, y, 5 + 6 * #pstfBarKeyTag(k), 13)  -- its dark backing is as wide as the key's name
-	Infinity_SetArea('pstfBarUse' .. k, x + size - 13, y + size - 14, 13, 14)
+	local uw = 7 + 6 * #pstfBarUse(k)
+	Infinity_SetArea('pstfBarUse' .. k, x + size - uw, y + size - 14, uw, 14)
 end
 local function hide(name) Infinity_SetArea(name, -100, -100, 1, 1) end
 function pstfBarLayout(sw, sh)
@@ -1508,9 +1520,9 @@ std::string KeyName(int vk) {
   return Txf(T::key_code, {b});
 }
 
-std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key, bool bar_keys) {
+std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key, bool bar_keys, bool bar_uses) {
   const int slots = party_max > kStatusSlots ? kStatusSlots : party_max;
-  std::string m = "`\nPSTF_MODE_KEY = '" + mode_key + "'\npstfBarKeyTags = " + (bar_keys ? "true" : "false") + "\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
+  std::string m = "`\nPSTF_MODE_KEY = '" + mode_key + "'\npstfBarKeyTags = " + (bar_keys ? "true" : "false") + "\npstfBarUses = " + (bar_uses ? "true" : "false") + "\nPSTF_BAR = " + std::to_string(kHudBar) + "\nPSTF_BAR_COLS = " + std::to_string(kBarCols) +
                   "\nPSTF_BAR_ROWS = " + std::to_string(kBarRows) + "\nPSTF_CARDS = " + std::to_string(kHudCards) +
                   "\nPSTF_DOTS = " + std::to_string(kHudDots) + "\nPSTF_FLOATS = " + std::to_string(kHudFloats) +
                   "\nPSTF_PARTY_MAX = " + std::to_string(party_max) + "\nPSTF_ST_SLOTS = " + std::to_string(slots) +

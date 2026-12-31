@@ -95,6 +95,7 @@ const std::vector<Feature>& RawFeatures() {
        {{"tbc.hover_card", "Hover card: 0 never, 1 in fights, 2 always", 0, 2, 1, ""}},
        {{"tbc.bg3_layout", "Portraits on the left, hotbar in the bottom bar"},
         {"tbc.bar_keys", "Hotkeys on the hotbar buttons (F1, C-F1 = Ctrl+F1)"},
+        {"tbc.bar_uses", "Uses left on the hotbar buttons"},
         {"tbc.bar_moves_only", "Classic bottom bar: only maneuvers on the combat hotbar"},
         {"tbc.realtime_hit_chance", "Hit chance by the cursor in real time too"},
         {"tbc.round_title", "\"Round 1: Morte\" under the turn order"},
@@ -133,7 +134,8 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "# Avoiding it\n"
        "Use Withdraw (a maneuver) before you walk away. The move preview says \"Provokes attack of opportunity\" when "
-       "a path would provoke."},
+       "a path would provoke.\n"
+       "A character in stealth doesn't provoke anyone."},
       {"tbc.maneuvers", "combat", "Maneuvers",
        "Run, Withdraw, Block and Trip on the hotbar. Each one uses your action. Enemies use them too.",
        Preview::Video, "maneuvers", Need::None, "", Rec::Default, {},
@@ -272,7 +274,8 @@ const std::vector<Feature>& RawFeatures() {
        "Aim a spell and see the ground it covers, with a ring under everyone it will hit.",
        Preview::Video, "spell_area", Need::None, "", Rec::Default, {{"spellarea.dark", "Darkness outside the area", 10, 80, 5, "%"}},
        {{"spellarea.dim_outside", "Darken everything outside the area"},
-        {"spellarea.marks", "Rings under the creatures it will reach"}},
+        {"spellarea.marks", "Rings under the creatures it will reach"},
+        {"spellarea.single", "Ring under the target of an attack or a single-target spell"}},
        "Works in turn-based fights and in real time, for spells, scrolls and charms.\n"
        "\n"
        "# The colours\n"
@@ -283,7 +286,11 @@ const std::vector<Feature>& RawFeatures() {
        "The sizes are the ones the game uses, so what the ring says is what gets hit. Someone behind a wall or a closed "
        "door gets no ring. Swarm Curse and Blacksphere grow with the caster's level, and so does the picture. "
        "Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the "
-       "cast. Spells that hit a single target show nothing."},
+       "cast.\n"
+       "\n"
+       "# One target\n"
+       "Spells, items and attacks for one creature get a ring under whoever you point at. In a turn-based fight it stays until the "
+       "attack is over. Amber is an enemy, green a friend you're helping, red a friend you're about to hurt."},
 
       // ---- gameplay
       {"gameplay.ghoul_paralysis", "gameplay", "Ghouls paralyze",
@@ -302,7 +309,7 @@ const std::vector<Feature>& RawFeatures() {
        "- A hidden rogue can open with a backstab. Attacking shows them again, as always.\n"
        "- They stay hidden for 3 rounds. After that the game rolls again every 3 rounds by its normal rules. In turn-based fights that's at "
        "the start of their turn.\n"
-       "- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.\n"
+       "- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike. They don't provoke any either.\n"
        "- Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in "
        "turn-based fights."},
       {"gameplay.weapon_actions", "gameplay", "Weapon actions",
@@ -1424,6 +1431,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.bg3_layout", {"tbc.hud"}},
       {"tbc.bar_moves_only", {"tbc.hud"}},
       {"tbc.bar_keys", {"tbc.hud"}},
+      {"tbc.bar_uses", {"tbc.hud"}},
       {"tbc.hover_engine_hits", {"tbc.hud"}},
       {"tbc.click_through", {"tbc.hud"}},
       {"tbc.path_glow", {"tbc.hud"}},
@@ -1558,6 +1566,7 @@ const std::vector<Dependency>& Dependencies() {
       {"statusfx.resist_sound", {"statusfx.resist"}},
       {"spellarea.dim_outside", {"spellarea.preview"}},
       {"spellarea.marks", {"spellarea.preview"}},
+      {"spellarea.single", {"spellarea.preview"}},
       {"spellarea.dark", {"spellarea.preview"}},
       {"spellarea.dark", {"spellarea.dim_outside"}},
       {"cinematic.flash_strength", {"cinematic.soft_flash"}},

@@ -2136,9 +2136,20 @@ std::vector<BarButton> ActionBarButtons() {
     }
     bb.icon = ref;
     bb.disabled = R<int32_t>(b + sym::kOffBarDisabled) != 0;
+    bb.count = R<uint16_t>(b + sym::kOffBarCount), bb.charges = R<uint16_t>(b + sym::kOffBarCharges);
     out.push_back(bb);
   }
   return out;
+}
+
+void ActionBarClearCounts() {
+  static const int ok = AllOk({sym::kRvaButtonArray, sym::kRvaBarIcon, sym::kRvaBarDisabled}) ? 1 : 0;
+  const uint64_t g = ok ? GameObject() : 0;
+  if (!g) return;
+  for (int i = 0; i < 12; ++i) {
+    const uint64_t b = g + sym::kOffGameButtonArray + static_cast<uint64_t>(sym::kButtonDataSize) * i;
+    W<uint32_t>(b + sym::kOffBarCount, 0), W<uint32_t>(b + sym::kOffBarCharges, 0);
+  }
 }
 
 int ActionBarListCount() {

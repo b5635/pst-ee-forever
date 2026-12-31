@@ -660,6 +660,7 @@ off	kOffGameButtonArray	0x79C0		_ZN9CGameArea25OnActionButtonClickGroundERK6CPoi
 off	kOffBarIcon	0x128			same as on Windows (read in the Linux pseudocode)
 off	kOffBarDisabled	0x29C		_ZN13CDerivedStats11GetAtOffsetEs+C4:6	
 off	kOffBarCount	0x294		_ZN13CDerivedStats11GetAtOffsetEs+D2:6	
+off	kOffBarCharges	0x298			same as on Windows (read in the Linux pseudocode)
 off	kOffBarScroll	0x2264		_ZN15CInfButtonArray8SetStateEi+198:10	
 off	kOffBarState	0x1FE4		_ZN15CInfButtonArray8SetStateEi+1A2:7	
 off	kOffPtrListCount	0x18			same as on Windows (read in the Linux pseudocode)

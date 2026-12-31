@@ -49,6 +49,7 @@ struct ItemAbility {
   int damage_type = 0;   // 0x1C: 1 piercing, 2 blunt, 3 slashing, 4 missile
   std::string casts;     // the spell it casts (effects 146 at a creature, 148 at a point), "" = none
   int casts_level = 0;   // at this level; 0 = the user's
+  bool hostile = false;  // 0x26 bit 10
 };
 struct ItemFacts {
   int32_t name = -1;    // identified name (0x0C), else unidentified (0x08)

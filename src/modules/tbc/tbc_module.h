@@ -17,6 +17,10 @@ bool FightRunning();
 // The player plays turn-based: a fight that starts now is one (false with combat off or in real time).
 bool TurnBasedMode();
 
+// The foe a click would attack now (the plain attack cursor, Trip and the weapon actions that strike at one), or the one the
+// attack of the turn is on its way to. -1: none, or its ring is drawn already (Cleave, Piercing Shot).
+int32_t AttackAim();
+
 // The spells and items whose effects are on a creature, those of nameless effects too (Strength's, status.h). Empty with combat off.
 std::vector<std::string> RunningSpells(int32_t id);
 

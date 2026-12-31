@@ -735,6 +735,7 @@ Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupc
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta: 0 nikdy, 1 v boji, 2 vždy~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portréty vlevo, rychlá lišta ve spodní liště~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Klávesy na tlačítkách rychlé lišty (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Zbývající použití na tlačítkách rychlé lišty~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasická spodní lišta: v bojové rychlé liště jen manévry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Šance na zásah u kurzoru i v reálném čase~
 @opt.tbc.hud.sub.tbc.round_title = ~„Kolo 1: Morte“ pod pořadím tahů~
@@ -754,7 +755,8 @@ Se zapnutým přepínačem rozložení se portréty družiny přesunou do sloupc
 - Spící nebo sražení tvorové nereagují. Ani Nordom (kuše) či Ignus (oheň).
 
 # Jak se tomu vyhnout
-Před odchodem použijte Ústup (manévr). Náhled pohybu napíše „Vyvolá příležitostný útok“, když by cesta útok vyvolala.~
+Před odchodem použijte Ústup (manévr). Náhled pohybu napíše „Vyvolá příležitostný útok“, když by cesta útok vyvolala.
+Postava v ukrytí nikoho nevyprovokuje.~
 @opt.tbc.maneuvers.title = ~Manévry~
 @opt.tbc.maneuvers.blurb = ~Běh, Ústup, Blok a Podražení na rychlé liště. Každý stojí vaši akci. Používají je i nepřátelé.~
 @opt.tbc.maneuvers.details = ~Manévry jsou na začátku rychlé lišty. Každý stojí akci daného tahu.
@@ -864,10 +866,14 @@ Vypnuto ukazuje jen kouzla a předměty na někom.~
 - Červená: stojí v ní někdo z vaší strany a dostane zásah také. Jeho kruh je červený.
 - Zelená: požehnání pro vás a vaše přátele.
 
-Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaženo. Kdo je za zdí nebo zavřenými dveřmi, kruh nemá. Kletba roje a Černá koule rostou s úrovní sesílatele a obraz s nimi. Modlitba, Skořápka proti magii a Koule nezranitelnosti působí tam, kde sesílatel stojí, takže se jejich oblast ukáže při sesílání. Kouzla na jeden cíl neukazují nic.~
+Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaženo. Kdo je za zdí nebo zavřenými dveřmi, kruh nemá. Kletba roje a Černá koule rostou s úrovní sesílatele a obraz s nimi. Modlitba, Skořápka proti magii a Koule nezranitelnosti působí tam, kde sesílatel stojí, takže se jejich oblast ukáže při sesílání.
+
+# Jeden cíl
+Kouzla, předměty a útoky na jednoho tvora ukážou kruh pod tím, na koho ukážete. V tahovém souboji zůstane, dokud útok neskončí. Jantarový je nepřítel, zelený přítel, kterému pomáháte, červený přítel, kterému se chystáte ublížit.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Tma mimo oblast~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Ztmavit vše mimo oblast~
 @opt.spellarea.preview.sub.spellarea.marks = ~Kruhy pod tvory, které zasáhne~
+@opt.spellarea.preview.sub.spellarea.single = ~Kruh pod cílem útoku nebo kouzla na jeden cíl~
 @opt.gameplay.ghoul_paralysis.title = ~Ghúlové ochromují~
 @opt.gameplay.ghoul_paralysis.blurb = ~Zásah ghúla má 25% šanci ochromit, jako v Baldur's Gate 1 a 2. Zasažený si nejdřív hodí záchranný hod.~
 @opt.gameplay.ghoul_paralysis.details = ~- Když ghúl zasáhne, je 25% šance, že si oběť musí hodit záchranný hod proti smrti. Neúspěch ji na 5 sekund ochromí. V tahovém souboji přijde o 1 tah.
@@ -879,7 +885,7 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 @opt.gameplay.rogue_stealth.details = ~- Je to vlastní hod hry na skrytí s nejlepší šancí, jakou dává: k100 minus 20 proti dovednosti Skrytí. S dovedností 40 se skryje v 60 % případů, s 80 a víc skoro vždycky.
 - Skrytý zloděj může začít bodnutím do zad. Útok ho jako vždy odhalí.
 - Skrytí zůstanou 3 kola. Potom hra háže každá 3 kola znovu podle svých běžných pravidel, v tahových soubojích na začátku jejich tahu.
-- V tahových soubojích skrytý zloděj nedělá příležitostné útoky, takže o prvním úderu rozhoduješ ty.
+- V tahových soubojích skrytý zloděj nedělá příležitostné útoky, takže o prvním úderu rozhoduješ ty. Ani žádné nevyvolá.
 - Platí pro zloděje a každého, kdo je zlodějem zčásti, třeba pro Annah, nebo pro Bezejmenného, dokud je zlodějem. Funguje v reálném čase i v tahových soubojích.~
 @opt.gameplay.weapon_actions.title = ~Zbraňové akce~
 @opt.gameplay.weapon_actions.blurb = ~Každý druh zbraně má v tahových soubojích dva zvláštní útoky, jako v Baldur's Gate 3. Každý můžete použít dvakrát, než si odpočinete, a nepřátelé je používají také.~
@@ -1703,9 +1709,10 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.bg3_layout = ~Rozložení spodní lišty ve stylu BG3 (i na obrazovkách inventáře, postavy...): portréty družiny ve sloupci u levého okraje s ikonami posílení/oslabení vedle, rychlá lišta (tahové manévry, zbraně, kouzla, předměty, schopnosti; 2 řádky na stránku, šipky stránek) na jejich místě, pruh tahu (akce, útoky, pohyb) a Konec tahu uvnitř lišty, bez tlačítek pro výběr zbraně/kouzla/předmětu/schopnosti. 0 = vlastní lišta enginu (rychlá lišta jen v boji).~
 @ini.tbc.bar_moves_only = ~S klasickou spodní lištou (bg3_layout=0) ukazuje rychlá lišta nad panelem tahu jen manévry (Běh, Ústup, Podražení, Blok): žádné zbraně, kouzla, rychlé předměty ani schopnosti, ty má vlastní lišta hry dole. 0 = všechno.~
 @ini.tbc.bar_keys = ~Klávesa každého tlačítka rychlé lišty v jeho levém horním rohu: F1 až F12, pak C-F1 (= Ctrl+F1) a dál. Tlačítko, jehož klávesu jste přiřadili něčemu jinému, žádnou neukazuje. 0 = žádné klávesy na tlačítkách.~
+@ini.tbc.bar_uses = ~Kolikrát lze každé tlačítko rychlé lišty ještě použít, v jeho pravém dolním rohu: kolikrát máte kouzlo zapamatované, velikost hromádky, náboje předmětu, zbývající použití zbraňové akce v souboji. Tlačítko bez omezení nic neukazuje. 0 = žádná čísla.~
 @ini.tbc.maneuvers = ~Manévry na rychlé liště a pro AI: Běh (akce: +plný pohyb), Ústup (akce: třetina zbývajícího pohybu, krokem, bez příležitostných útoků), Podražení (válečníci: první úder zblízka -2, zásah srazí místo zranění, záchranný hod proti smrti, jinak leží do svého dalšího tahu: +4 na jeho zásah), Blok (válečníci kromě Morteho: útoky kola se stanou bloky proti úderům zblízka). Tvorové AI s THAC0 15 nebo lepším také sráží.~
 @ini.tbc.ground_fx = ~Efekty na zemi při Běhu/Ústupu (kroužky, prach, kouř) měkké a průsvitné pod tvory (0 = čáry enginu kreslené přes ně).~
-@ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde.~
+@ini.tbc.opportunity_attacks = ~Chůze, která začne v dosahu nepřítele zblízka a opustí ho (bez Ústupu): chodec se otočí ke své cestě a čeká, každý takový nepřítel jednou udeří (jeden po druhém, jednou do svého dalšího tahu), pak jde. Postava v ukrytí nikoho nevyprovokuje.~
 @ini.tbc.mop_shots = ~Střela trpělivosti (úroveň sesilatele 11+, vznáší se a čeká na cíle): výstřely v boji; tah čeká, dokud se vznáší (Konec tahu ji ukončí). 0 = jak to má engine (libovolně do vypršení).~
 @ini.tbc.no_push = ~V boji chodci nikdy neodstrčí bojovníka stranou (jako engine nikdy neodstrčí nepřátele): žádné běhání na místě.~
 @ini.tbc.smart_paths = ~Chytré cesty: chůze, jejíž cesta vede skrz tvory stojící v boji (v tahu nikdy neuhnou, takže by se chodec vrtěl na místě), je obejde; místo, kam nikdo nedojde, se změní na nejbližší dosažitelné.~
@@ -1805,6 +1812,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.spellarea.dim_outside = ~Ztmavit při míření vše mimo oblast. 0 = jen světlo na zemi uvnitř.~
 @ini.spellarea.dark = ~Jak moc, v procentech (10 až 80).~
 @ini.spellarea.marks = ~Kruhy pod tvory, kterých kouzlo dosáhne: červené jsou na straně sesílatele.~
+@ini.spellarea.single = ~Stejný kruh pod jediným tvorem, na kterého ukážete kouzlem nebo předmětem na jeden cíl, útokem, Podražením nebo zbraňovou akcí: jantarový pro nepřátele, zelený pro přítele, kterému pomáháte, červený pro přítele, kterému byste ublížili. 0 = bez kruhu.~
 @ini.cinematic.keep_ui = ~Velká kouzla PST (Sekera trýzně, Runa trýzně, Nebeský zástup, Smrtící střela, Mechanuské dělo ...) zastaví svět, dokud běží. Ponechat během toho na obrazovce lištu akcí, portréty a tahové panely (hra stále nepřijímá kliknutí, dokud kouzlo neskončí, jako v originále). 0 = původní: rozhraní se skryje.~
 @ini.cinematic.no_zoom = ~1 = kouzla nepřibližují kameru (Runa trýzně, Slovo moci: zabij, Bouře čepelí, Pouštní peklo ...); stále je sleduje. Smrtící střela, Stygijská ledová bouře, Mechanuské dělo, Nebeský zástup a Propastná zuřivost přibližují tak jako tak: jejich obrazy jsou malované pro přiblížený pohled a bez něj vypadají oříznuté. 0 = všechna přibližují, jako v originále.~
 @ini.cinematic.fit_zoom = ~Tato přiblížení se přizpůsobí široké obrazovce (Stygijská ledová bouře nechávala po stranách černé pruhy) a pohled se vrátí k vašemu přiblížení, až kouzlo skončí. 0 = původní.~

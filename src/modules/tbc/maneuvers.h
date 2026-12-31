@@ -220,6 +220,9 @@ constexpr double kAooLookAheadPx = 48.0;  // three cells: more than one running 
 // A reactor in one of these states cannot swing (STATE.IDS: sleeping, panic, stunned, helpless, frozen, stone,
 // dead), as GemRB ThreatsTo skips helpless, sleeping and panicked reactors.
 constexpr uint32_t kNoReactionStates = 0x1 | 0x4 | 0x8 | 0x20 | 0x40 | 0x80 | 0x800;
+// Whoever is hidden walks out of a foe's reach without an attack of opportunity: in stealth mode, or with STATE_INVISIBLE (0x10; the
+// mode can end before the invisibility it gave does). Improved Invisibility's bit alone (0x400000) is somebody who has shown himself.
+constexpr bool Unseen(bool in_stealth, uint32_t state) { return in_stealth || (state & 0x10) != 0; }
 inline bool CanReact(int64_t state) { return state >= 0 && (static_cast<uint32_t>(state) & kNoReactionStates) == 0; }
 
 // Sprite updates per tick for a reactor until its swing (presentation pace: the engine still times the swing).

@@ -478,7 +478,11 @@ void ResetBoredTimer();
 struct BarButton {
   std::string icon;  // BAM resref ("" = empty slot)
   bool disabled = false;
+  int count = 0;    // stack size, or how often the spell is memorised
+  int charges = 0;  // of an item that does not stack
 };
+// The numbers of the 12 slots go back to 0: the engine writes them only for a button that has one, so an old one would stay.
+void ActionBarClearCounts();
 // The 12 slots of the engine's action bar as they are now (after CInfButtonArray::SetState).
 std::vector<BarButton> ActionBarButtons();
 std::string ActionBarHex(int slot, int bytes);  // probe

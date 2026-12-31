@@ -735,6 +735,7 @@ Z włączonym układem portrety drużyny przechodzą do kolumny przy lewej kraw�
 @opt.tbc.hud.tune.tbc.hover_card = ~Karta podglądu: 0 nigdy, 1 w walce, 2 zawsze~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portrety po lewej, pasek szybkiego dostępu w dolnym pasku~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Klawisze na przyciskach paska szybkiego dostępu (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Pozostałe użycia na przyciskach paska szybkiego dostępu~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Klasyczny dolny pasek: na pasku szybkiego dostępu w walce tylko manewry~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Szansa trafienia przy kursorze także w czasie rzeczywistym~
 @opt.tbc.hud.sub.tbc.round_title = ~„Runda 1: Morte” pod kolejnością tur~
@@ -754,7 +755,8 @@ Z włączonym układem portrety drużyny przechodzą do kolumny przy lewej kraw�
 - Śpiące lub powalone stworzenia nie reagują. Tak samo Nordom (kusze) i Ignus (ogień).
 
 # Jak tego uniknąć
-Użyj Odwrotu (manewru), zanim odejdziesz. Podgląd ruchu pokazuje „Prowokuje atak okazyjny”, gdy trasa by go sprowokowała.~
+Użyj Odwrotu (manewru), zanim odejdziesz. Podgląd ruchu pokazuje „Prowokuje atak okazyjny”, gdy trasa by go sprowokowała.
+Ukryta postać nikogo nie prowokuje.~
 @opt.tbc.maneuvers.title = ~Manewry~
 @opt.tbc.maneuvers.blurb = ~Bieg, Odwrót, Blok i Podcięcie na pasku szybkiego dostępu. Każdy zużywa twoją akcję. Wrogowie też ich używają.~
 @opt.tbc.maneuvers.details = ~Manewry są na początku paska szybkiego dostępu. Każdy kosztuje twoją akcję na turę.
@@ -864,10 +866,14 @@ Wyłączone pokazuje tylko zaklęcia i przedmioty działające na kogoś.~
 - Czerwony: stoi tam ktoś z twojej strony i też oberwie. Jego pierścień jest czerwony.
 - Zielony: błogosławieństwo dla ciebie i przyjaciół.
 
-Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje pierścień. Kto stoi za ścianą lub zamkniętymi drzwiami, nie ma pierścienia. Klątwa roju i Czarna kula rosną z poziomem rzucającego, a obraz razem z nimi. Modlitwa, Powłoka antymagii i Klosz niewrażliwości działają tam, gdzie stoi rzucający, więc ich obszar widać podczas rzucania. Czary na jeden cel niczego nie pokazują.~
+Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje pierścień. Kto stoi za ścianą lub zamkniętymi drzwiami, nie ma pierścienia. Klątwa roju i Czarna kula rosną z poziomem rzucającego, a obraz razem z nimi. Modlitwa, Powłoka antymagii i Klosz niewrażliwości działają tam, gdzie stoi rzucający, więc ich obszar widać podczas rzucania.
+
+# Jeden cel
+Czary, przedmioty i ataki na jedną istotę pokazują pierścień pod tym, na kogo wskazujesz. W walce turowej zostaje do końca ataku. Bursztynowy to wróg, zielony to przyjaciel, któremu pomagasz, czerwony to przyjaciel, którego zaraz zranisz.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Ciemność poza obszarem~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Przyciemnij wszystko poza obszarem~
 @opt.spellarea.preview.sub.spellarea.marks = ~Pierścienie pod istotami, których sięgnie~
+@opt.spellarea.preview.sub.spellarea.single = ~Pierścień pod celem ataku lub czaru na jeden cel~
 @opt.gameplay.ghoul_paralysis.title = ~Ghule paraliżują~
 @opt.gameplay.ghoul_paralysis.blurb = ~Trafienie ghula ma 25% szans na paraliż, jak w Baldur's Gate 1 i 2. Trafiony najpierw wykonuje rzut obronny.~
 @opt.gameplay.ghoul_paralysis.details = ~- Gdy ghul trafi, jest 25% szans, że ofiara musi wykonać rzut obronny przeciw śmierci. Nieudany rzut paraliżuje ją na 5 sekund. W walce turowej traci 1 turę.
@@ -879,7 +885,7 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 @opt.gameplay.rogue_stealth.details = ~- To własny rzut gry na ukrycie, z najlepszą szansą, jaką daje: k100 minus 20 przeciwko umiejętności Krycie się. Przy 40 udaje się w 60% przypadków, od 80 prawie zawsze.
 - Ukryty złodziej może zacząć od ciosu w plecy. Atak jak zawsze go ujawnia.
 - Pozostają ukryci przez 3 rundy. Potem gra rzuca ponownie co 3 rundy według swoich zwykłych zasad, w walkach turowych na początku ich tury.
-- W walkach turowych ukryty złodziej nie wykonuje ataków okazyjnych, więc to ty decydujesz, kiedy uderzy.
+- W walkach turowych ukryty złodziej nie wykonuje ataków okazyjnych, więc to ty decydujesz, kiedy uderzy. Sam też ich nie prowokuje.
 - Dotyczy złodziei i każdego, kto jest nim po części, na przykład Anny, albo Bezimiennego, dopóki jest złodziejem. Działa w czasie rzeczywistym i w walkach turowych.~
 @opt.gameplay.weapon_actions.title = ~Akcje broni~
 @opt.gameplay.weapon_actions.blurb = ~Każdy rodzaj broni ma w walce turowej dwa ataki specjalne, jak w Baldur's Gate 3. Każdego możesz użyć dwa razy, zanim odpoczniesz, a wrogowie też ich używają.~
@@ -1703,9 +1709,10 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.tbc.bg3_layout = ~Układ dolnego paska w stylu BG3 (także na ekranach ekwipunku, postaci...): portrety drużyny w kolumnie przy lewej krawędzi z ikonami wzmocnień/osłabień obok, pasek szybkiego dostępu (manewry turowe, bronie, zaklęcia, przedmioty, zdolności; 2 rzędy na stronę, strzałki stron) na ich miejscu, pasek tury (akcja, ataki, ruch) i Zakończ turę w pasku, bez przycisków wyboru broni/zaklęć/przedmiotów/zdolności. 0 = własny pasek silnika (pasek szybkiego dostępu tylko w walce).~
 @ini.tbc.bar_moves_only = ~Z klasycznym dolnym paskiem (bg3_layout=0) pasek szybkiego dostępu nad panelem tury pokazuje tylko manewry (Bieg, Odwrót, Podcięcie, Blok): bez broni, czarów, szybkich przedmiotów i zdolności, które ma własny pasek gry na dole. 0 = wszystko.~
 @ini.tbc.bar_keys = ~Klawisz każdego przycisku paska szybkiego dostępu w jego lewym górnym rogu: od F1 do F12, potem C-F1 (= Ctrl+F1) i dalej. Przycisk, którego klawisz przypisano do czegoś innego, nie pokazuje żadnego. 0 = bez klawiszy na przyciskach.~
+@ini.tbc.bar_uses = ~Ile razy można jeszcze użyć każdego przycisku paska szybkiego dostępu, w jego prawym dolnym rogu: ile razy czar jest zapamiętany, wielkość stosu, ładunki przedmiotu, pozostałe w walce użycia akcji broni. Przycisk bez limitu nic nie pokazuje. 0 = bez liczb.~
 @ini.tbc.maneuvers = ~Manewry na pasku szybkiego dostępu i dla SI: Bieg (akcja: +maksymalny ruch), Odwrót (akcja: jedna trzecia pozostałego ruchu, marsz, bez ataków okazyjnych), Podcięcie (wojownicy: pierwszy cios wręcz -2, trafienie przewraca zamiast ranić, rzut obronny przeciw śmierci albo powalenie do następnej tury: +4 do trafienia go), Blok (wojownicy oprócz Mortego: ataki rundy stają się blokami przeciw trafieniom wręcz). Stworzenia SI z THAC0 15 lub lepszym też powalają.~
 @ini.tbc.ground_fx = ~Efekty naziemne Biegu/Odwrotu (pierścienie, kurz, dym) miękkie i półprzezroczyste pod stworzeniami (0 = linie silnika rysowane na nich).~
-@ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie.~
+@ini.tbc.opportunity_attacks = ~Ruch, który zaczyna się w zasięgu walki wręcz wroga i go opuszcza (bez Odwrotu): idący obraca się w stronę drogi i czeka, każdy taki wróg zadaje jeden cios (jeden po drugim, raz do swojej następnej tury), potem idzie. Ukryta postać nikogo nie prowokuje.~
 @ini.tbc.mop_shots = ~Pocisk cierpliwości (poziom rzucającego 11+, unosi się w poszukiwaniu celów): strzały w walce; tura czeka, dopóki się unosi (Zakończ turę go kończy). 0 = zachowanie silnika (dowolna liczba, dopóki nie wygaśnie).~
 @ini.tbc.no_push = ~W walce idący nigdy nie odpychają walczącego na bok (tak jak silnik nigdy nie odpycha wrogów): bez biegu w miejscu.~
 @ini.tbc.smart_paths = ~Mądre trasy: ruch, którego trasa prowadzi przez stworzenia stojące w walce (w turze nigdy się nie odsuwają, więc idący wierciłby się w miejscu), omija je; miejsce, do którego nikt nie dojdzie, zamienia się w najbliższe osiągalne.~
@@ -1805,6 +1812,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.spellarea.dim_outside = ~Przyciemnij wszystko poza obszarem podczas celowania. 0 = tylko światło na ziemi wewnątrz.~
 @ini.spellarea.dark = ~Jak ciemno, w procentach (10 do 80).~
 @ini.spellarea.marks = ~Pierścienie pod istotami, których czar sięgnie: czerwone są po stronie rzucającego.~
+@ini.spellarea.single = ~Ten sam pierścień pod jedną istotą, na którą wskazujesz czarem lub przedmiotem na jeden cel, atakiem, Podcięciem albo akcją broni: bursztynowy dla wrogów, zielony dla przyjaciela, któremu pomagasz, czerwony dla przyjaciela, którego byś zranił. 0 = bez pierścienia.~
 @ini.cinematic.keep_ui = ~Wielkie zaklęcia PST (Topór Udręki, Runa Udręki, Niebiański zastęp, Pocisk śmierci, Działo Mechanusa ...) zatrzymują świat, gdy się odgrywają. Zachowaj wtedy pasek akcji, portrety i panele walki turowej na ekranie (gra i tak nie przyjmuje kliknięć, dopóki zaklęcie się nie skończy, jak w oryginale). 0 = oryginał: interfejs się chowa.~
 @ini.cinematic.no_zoom = ~1 = zaklęcia nie przybliżają kamery (Runa Udręki, Słowo mocy: zabij, Burza ostrzy, Pustynne piekło ...); kamera i tak za nimi podąża. Pocisk śmierci, Stygijska burza lodowa, Działo Mechanusa, Niebiański zastęp i Otchłanna furia przybliżają w każdym przypadku: ich obrazy są namalowane pod przybliżony widok i bez niego wyglądają na ucięte. 0 = wszystkie przybliżają, jak w oryginale.~
 @ini.cinematic.fit_zoom = ~Te przybliżenia mieszczą się na szerokim ekranie (Stygijska burza lodowa zostawiała czarne pasy po bokach), a widok wraca do twojego przybliżenia, gdy zaklęcie się skończy. 0 = oryginał.~

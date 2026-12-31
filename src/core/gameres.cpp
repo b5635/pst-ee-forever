@@ -195,7 +195,7 @@ bool ParseItem(const std::vector<uint8_t>& d, ItemFacts* out) {
     const size_t o = a + i * 56;
     ItemAbility ab;
     ab.type = d[o], ab.target = d[o + 0x0C], ab.range = U16(d, o + 0x0E), ab.projectile = U16(d, o + 0x2A);
-    ab.sides = d[o + 0x16], ab.dice = d[o + 0x18], ab.bonus = static_cast<int16_t>(U16(d, o + 0x1A)), ab.damage_type = U16(d, o + 0x1C);
+    ab.sides = d[o + 0x16], ab.dice = d[o + 0x18], ab.bonus = static_cast<int16_t>(U16(d, o + 0x1A)), ab.damage_type = U16(d, o + 0x1C), ab.hostile = (U32(d, o + 0x26) & 0x400) != 0;
     for (size_t k = 0; k < U16(d, o + 0x1E); ++k) {  // its effects, 48 bytes each: opcode, .., +4 the cast level, +0x14 the spell
       const size_t f = U32(d, 0x6A) + (U16(d, o + 0x20) + k) * 48;
       if (f + 48 > d.size()) continue;

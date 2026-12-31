@@ -583,6 +583,7 @@ opt.tbc.hud.details	31b795af3656
 opt.tbc.hud.tune.tbc.hover_card	29900def0947
 opt.tbc.hud.sub.tbc.bg3_layout	16276957b73f
 opt.tbc.hud.sub.tbc.bar_keys	ad2ca6ecc62d
+opt.tbc.hud.sub.tbc.bar_uses	f79881311624
 opt.tbc.hud.sub.tbc.bar_moves_only	c3fe3b8d2216
 opt.tbc.hud.sub.tbc.realtime_hit_chance	3259eaf1124e
 opt.tbc.hud.sub.tbc.round_title	f187c492e094
@@ -595,7 +596,7 @@ opt.tbc.hud.sub.tbc.hover_level	48add049b033
 opt.tbc.hud.sub.tbc.head_text	b4364374ba90
 opt.tbc.opportunity_attacks.title	44c4ae49a1d2
 opt.tbc.opportunity_attacks.blurb	6f5b439fb999
-opt.tbc.opportunity_attacks.details	7c5ee58f2424
+opt.tbc.opportunity_attacks.details	f089b65d3954
 opt.tbc.maneuvers.title	3291bfc0e42e
 opt.tbc.maneuvers.blurb	353145533bd1
 opt.tbc.maneuvers.details	4f08d2165c1b
@@ -635,16 +636,17 @@ opt.tbc.camera_follow.sub.tbc.camera_smooth	45058c42cfea
 opt.tbc.camera_follow.sub.tbc.camera_action	90fa5910ae51
 opt.spellarea.preview.title	a2ddea7be331
 opt.spellarea.preview.blurb	716a9cfcca1b
-opt.spellarea.preview.details	2ce50ee61777
+opt.spellarea.preview.details	49567a0d1eb6
 opt.spellarea.preview.tune.spellarea.dark	3f368129116a
 opt.spellarea.preview.sub.spellarea.dim_outside	fc66c0ce90e9
 opt.spellarea.preview.sub.spellarea.marks	1063bda0ef46
+opt.spellarea.preview.sub.spellarea.single	20c289d9e57c
 opt.gameplay.ghoul_paralysis.title	ef0f7ed15932
 opt.gameplay.ghoul_paralysis.blurb	f2dec779ee4e
 opt.gameplay.ghoul_paralysis.details	6fd990bc7792
 opt.gameplay.rogue_stealth.title	1d38d166d165
 opt.gameplay.rogue_stealth.blurb	6cd37ba6c44e
-opt.gameplay.rogue_stealth.details	f23b942ba56c
+opt.gameplay.rogue_stealth.details	ac5bd83c47f0
 opt.gameplay.weapon_actions.title	a73f611502a1
 opt.gameplay.weapon_actions.blurb	07033129a65d
 opt.gameplay.weapon_actions.details	655a95087eec
@@ -1234,9 +1236,10 @@ ini.tbc.no_bored	d7a8df1a2cdd
 ini.tbc.bg3_layout	09350ded7566
 ini.tbc.bar_moves_only	ca310b3253c1
 ini.tbc.bar_keys	011472dc06e6
+ini.tbc.bar_uses	5e61f060344b
 ini.tbc.maneuvers	fa3e3db4bc10
 ini.tbc.ground_fx	745ff6f7d203
-ini.tbc.opportunity_attacks	02f8f75f47f5
+ini.tbc.opportunity_attacks	5280d0eb503c
 ini.tbc.mop_shots	bd4ba5b726f2
 ini.tbc.no_push	700762105d0d
 ini.tbc.smart_paths	d808ebca41ae
@@ -1336,6 +1339,7 @@ ini.spellarea.preview	2b75775fe320
 ini.spellarea.dim_outside	ec6e7d4b85f8
 ini.spellarea.dark	805c97b9ab26
 ini.spellarea.marks	2c7a7de298c3
+ini.spellarea.single	fc3c061c04b4
 ini.cinematic.keep_ui	251367e3dfb8
 ini.cinematic.no_zoom	ebeacd6482c1
 ini.cinematic.fit_zoom	ba91725a424d

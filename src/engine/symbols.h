@@ -1753,7 +1753,9 @@ constexpr uint32_t kRvaButtonArray = 0x46102E, kOffGameButtonArray = 0x79C0, kBu
 inline constexpr uint8_t kBarIconBytes[] = {0x48, 0x8D, 0x9E, 0x28, 0x01, 0x00, 0x00};
 inline constexpr uint8_t kBarDisabledBytes[] = {0x8B, 0x86, 0x9C, 0x02, 0x00, 0x00};
 constexpr uint32_t kRvaBarIcon = 0x2C82F5, kRvaBarDisabled = 0x2C8097, kOffBarIcon = 0x128, kOffBarDisabled = 0x29C;
-constexpr uint32_t kOffBarCount = 0x294;
+// Charges of an item that does not stack: UpdateButtons (lin 3588B0 L800-828, L1005) writes CItem::GetUsageCount there and 0 into
+// the count; PostRenderButton (win 1402C8000) hands both words to CIcon::RenderIcon.
+constexpr uint32_t kOffBarCount = 0x294, kOffBarCharges = 0x298;
 // The engine's full button list (static CInfButtonArray::pList, a CPtrList: count at +0x18) and its scroll index
 // (button array +0x2264): with more than 12 entries UpdateButtons (lin 3588B0 L900-960, win 1402CA5F0) shows 10
 // of them from FindIndex(pList, [this+0x2264]) in slots 1..10 (2..10 in states 113/114) and puts the scroll

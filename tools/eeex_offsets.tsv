@@ -282,6 +282,7 @@ kOffGameButtonArray	0x79c0	CInfGame: m_cButtonArray.m_buttonArray
 kOffBarIcon	0x128	CInfButtonArray: m_buttonArray+0x128
 kOffBarDisabled	0x29c	CInfButtonArray: m_buttonArray+0x29c
 kOffBarCount	0x294	CInfButtonArray: m_buttonArray+0x294
+kOffBarCharges	0x298	CInfButtonArray: m_buttonArray+0x298
 kOffBarScroll	0x2264	CInfButtonArray: m_nListStartIndex
 kOffBarState	0x1fe4	CInfButtonArray: m_nState
 kOffPtrListCount	0x18	-

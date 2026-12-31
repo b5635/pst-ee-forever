@@ -11,10 +11,9 @@
 #include "engine/render.h"
 #include "engine/soft_draw.h"
 #include "engine/sprites.h"
+#include "modules/spellarea/spell_area.h"
 
 namespace pstf::spellarea {
-
-enum class RingTone : uint8_t { Foe, Friend, Helped };
 
 // Nothing for a creature that is not drawn, nor for a stranger in the fog: the ring would give it away.
 inline void AddFootRing(std::vector<engine::PathMarkDraw>* marks, int32_t id, RingTone tone, float alpha) {

@@ -740,6 +740,7 @@ With the layout switch on, party portraits move into a column on the left edge w
 @opt.tbc.hud.tune.tbc.hover_card = ~Hover card: 0 never, 1 in fights, 2 always~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Portraits on the left, hotbar in the bottom bar~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Hotkeys on the hotbar buttons (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Uses left on the hotbar buttons~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Classic bottom bar: only maneuvers on the combat hotbar~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Hit chance by the cursor in real time too~
 @opt.tbc.hud.sub.tbc.round_title = ~"Round 1: Morte" under the turn order~
@@ -759,7 +760,8 @@ With the layout switch on, party portraits move into a column on the left edge w
 - Sleeping or knocked-down creatures don't react. Neither do Nordom (crossbows) or Ignus (fire).
 
 # Avoiding it
-Use Withdraw (a maneuver) before you walk away. The move preview says "Provokes attack of opportunity" when a path would provoke.~
+Use Withdraw (a maneuver) before you walk away. The move preview says "Provokes attack of opportunity" when a path would provoke.
+A character in stealth doesn't provoke anyone.~
 @opt.tbc.maneuvers.title = ~Maneuvers~
 @opt.tbc.maneuvers.blurb = ~Run, Withdraw, Block and Trip on the hotbar. Each one uses your action. Enemies use them too.~
 @opt.tbc.maneuvers.details = ~Maneuvers sit at the start of the hotbar. Each one costs your action for the turn.
@@ -869,10 +871,14 @@ Off lists only the spells and items on someone.~
 - Red: someone on your side is standing in it, and it will hit them too. Their ring is red.
 - Green: a blessing for you and your friends.
 
-The sizes are the ones the game uses, so what the ring says is what gets hit. Someone behind a wall or a closed door gets no ring. Swarm Curse and Blacksphere grow with the caster's level, and so does the picture. Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the cast. Spells that hit a single target show nothing.~
+The sizes are the ones the game uses, so what the ring says is what gets hit. Someone behind a wall or a closed door gets no ring. Swarm Curse and Blacksphere grow with the caster's level, and so does the picture. Prayer, Antimagic Shell and Globe of Invulnerability go off where the caster stands, so theirs shows during the cast.
+
+# One target
+Spells, items and attacks for one creature get a ring under whoever you point at. In a turn-based fight it stays until the attack is over. Amber is an enemy, green a friend you're helping, red a friend you're about to hurt.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Darkness outside the area~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Darken everything outside the area~
 @opt.spellarea.preview.sub.spellarea.marks = ~Rings under the creatures it will reach~
+@opt.spellarea.preview.sub.spellarea.single = ~Ring under the target of an attack or a single-target spell~
 @opt.gameplay.ghoul_paralysis.title = ~Ghouls paralyze~
 @opt.gameplay.ghoul_paralysis.blurb = ~A ghoul's hit has a 25% chance to paralyze, like in Baldur's Gate 1 and 2. Whoever is hit gets a saving throw first.~
 @opt.gameplay.ghoul_paralysis.details = ~- When a ghoul hits, there's a 25% chance that its victim has to save vs. death. A failed save paralyzes them for 5 seconds. In a turn-based fight they lose 1 turn.
@@ -884,7 +890,7 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 @opt.gameplay.rogue_stealth.details = ~- It's the game's own stealth roll with the best odds it gives: a d100 minus 20 against their stealth skill. A skill of 40 hides 60% of the time, 80 or more nearly always.
 - A hidden rogue can open with a backstab. Attacking shows them again, as always.
 - They stay hidden for 3 rounds. After that the game rolls again every 3 rounds by its normal rules. In turn-based fights that's at the start of their turn.
-- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike.
+- In turn-based fights a hidden rogue makes no attacks of opportunity, so you decide when to strike. They don't provoke any either.
 - Counts for thieves and anyone who is part thief, such as Annah, or the Nameless One while he's a thief. Works in real time and in turn-based fights.~
 @opt.gameplay.weapon_actions.title = ~Weapon actions~
 @opt.gameplay.weapon_actions.blurb = ~Each kind of weapon gets two special attacks in turn-based fights, like in Baldur's Gate 3. You can use each one twice until you rest, and enemies use them too.~
@@ -1708,9 +1714,10 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.bg3_layout = ~BG3 layout of the bottom bar (also on the inventory, character... screens): party portraits in a column on the left edge with buff/debuff icons beside them, the hotbar (turn-based moves, weapons, spells, items, abilities; 2 rows a page, page arrows) where they were, the turn strip (action, attacks, movement) and End Turn inside the bar, no weapon/spell/item/ability select buttons. 0 = the engine's own bar (hotbar in fights only).~
 @ini.tbc.bar_moves_only = ~With the classic bottom bar (bg3_layout=0), the hotbar over the turn panel shows only the maneuvers (Run, Withdraw, Trip, Block): no weapons, spells, quick items or abilities, which the game's own bar at the bottom has. 0 = all of them.~
 @ini.tbc.bar_keys = ~The key of each hotbar button in its top-left corner: F1 to F12, then C-F1 (= Ctrl+F1) and on. A button whose key you bound to something else shows none. 0 = no keys on the buttons.~
+@ini.tbc.bar_uses = ~How often each hotbar button can still be used, in its bottom right corner: the times a spell is memorised, a stack's size, an item's charges, a weapon action's uses left in the fight. A button without a limit shows none. 0 = no numbers.~
 @ini.tbc.maneuvers = ~Maneuvers on the hotbar and for the AI: Run (action: +max movement), Withdraw (action: a third of the movement left, walks, no attacks of opportunity), Trip (fighters: first melee swing -2, a hit trips instead of damage, save vs death or knocked down until its next turn: +4 to hit it), Block (fighters but Morte: the round's attacks become blocks against melee hits). AI creatures with THAC0 15 or better also knock down.~
 @ini.tbc.ground_fx = ~Run/Withdraw ground effects (rings, dust, smoke) soft and translucent under the creatures (0 = engine lines drawn over them).~
-@ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks.~
+@ini.tbc.opportunity_attacks = ~A walk that starts in an enemy's melee reach and leaves it (without Withdraw): the walker turns toward its way and waits, every such enemy swings once (one after the other, once until its next turn), then it walks. A character in stealth provokes nobody.~
 @ini.tbc.mop_shots = ~Missile of Patience (caster level 11+, it hovers for targets): shots in a fight; the turn waits while it hovers (End Turn ends it). 0 = the engine's own (any number until it expires).~
 @ini.tbc.no_push = ~In a fight, walkers never push a combatant aside (as the engine never pushes enemies): no running in place.~
 @ini.tbc.smart_paths = ~Smart paths: a walk whose path runs through creatures standing in the fight (they never step aside in a turn, so the walker would wiggle on the spot) goes round them instead; a spot nobody can reach becomes the nearest one it can.~
@@ -1810,6 +1817,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.spellarea.dim_outside = ~Darken everything outside the area while you aim. 0 = only the light on the ground inside it.~
 @ini.spellarea.dark = ~How dark, in percent (10 to 80).~
 @ini.spellarea.marks = ~Rings under the creatures the spell will reach: red ones are on the caster's own side.~
+@ini.spellarea.single = ~The same ring under the one creature you point at with a single-target spell or item, or with an attack, Trip or a weapon action: amber for enemies, green for a friend you help, red for a friend you would hurt. 0 = no ring.~
 @ini.cinematic.keep_ui = ~PST's big spells (Ax of Torment, Rune of Torment, Celestial Host, Death Bolt, Mechanus Cannon ...) stop the world while they play. Keep the action bar, portraits and turn-based panels on screen while they do (the game still takes no clicks until the spell is over, as in vanilla). 0 = vanilla: the interface hides.~
 @ini.cinematic.no_zoom = ~1 = spells do not zoom the camera in (Rune of Torment, Power Word Kill, Bladestorm, Desert Hell ...); it still follows them. Deathbolt, Stygian Ice Storm, Mechanus Cannon, Celestial Host and Abyssal Fury zoom either way: their pictures are painted for the zoomed view and look cut off without it. 0 = all of them zoom, as in vanilla.~
 @ini.cinematic.fit_zoom = ~Those zooms fit a wide screen (Stygian Ice Storm left black strips at the sides), and the view goes back to your own zoom when the spell is over. 0 = vanilla.~

@@ -120,6 +120,17 @@ inline bool IsSingle(int projectile) {
   return projectile <= 1 || std::find(std::begin(kSingle), std::end(kSingle), projectile) != std::end(kSingle);
 }
 
+// One creature aimed at ([spellarea] single): a ring under it and nothing on the ground.
+constexpr uint32_t kSpellHostile = 0x400;  // SpellFacts::flags
+constexpr bool AimsAtOne(int target) { return target == 1 || target == 3; }  // a creature, a dead one (SpellFacts::target)
+// The target cursor holds a spell or an item: not the modes of an attack, a talk, a pickpocket, thieving (OnActionButton win 1403D52D0).
+constexpr bool AimsASpell(int mode) { return mode != 12 && mode != 18 && mode != 24 && mode != 28; }
+enum class RingTone : uint8_t { Foe, Friend, Helped };
+// Amber under the other side; under your own: green for what helps, red for what harms.
+constexpr RingTone SingleTone(bool same_side, bool hostile) {
+  return !same_side ? RingTone::Foe : hostile ? RingTone::Friend : RingTone::Helped;
+}
+
 inline int RadiusAt(const AreaRow& r, int caster_level) {
   const int level = std::max(1, caster_level);
   if (r.per_level) return r.radius * std::min(level, r.per_level);

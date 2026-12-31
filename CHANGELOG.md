@@ -17,6 +17,12 @@ New ini keys get their defaults the next time the game starts or the options win
   the target ablaze, Morte's Chomp snaps shut in two rows of sparks, and Nordom's shots fly as bolts of light. `[gameplay]
   weapon_actions`, on by default, on the Gameplay page. The text over the target says how it went, as for Trip ("Cleave: Missed", "Failed" or "Success"), and whatever stays
   on it (bleeding, worse THAC0 or AC) shows as a status icon with the rounds left.
+- **Uses left on every hotbar button.** Spells show how often they're memorized, items how many you have or how many charges are left, and
+  weapon actions their uses. A button without a limit shows nothing. `[tbc] bar_uses`, on by default, under Combat HUD. Off hides the numbers
+  on all of them.
+- **A ring under a single target.** Point at someone with an attack, a spell or an item that takes one creature and they get the same ring as in
+  an area spell: amber for enemies, green for a friend you help, red for a friend you'd hurt. `[spellarea] single`, on by default, under Spell
+  area preview.
 - **Rogues start fights hidden.** When a fight starts, every thief in your party tries to hide, as if it were dark and nobody had seen them
   yet. It's the game's own stealth roll with its best odds (a skill of 40 hides 60% of the time, 80 nearly always), so a skilled rogue can open
   with a backstab. Works for part-time thieves like Annah, in real time and in turn-based fights. `[gameplay] rogue_stealth`, on by default, on
@@ -57,7 +63,12 @@ New ini keys get their defaults the next time the game starts or the options win
 
 ### Fixed
 - **Stealth lasts in turn-based fights.** A hidden character became visible after 3 turns and the game's next stealth roll came many turns too
-  late. Now it rolls at the start of the turn in which those 3 rounds are up.
+  late. Now it rolls at the start of the turn in which those 3 rounds are up, and only then: during a long turn the game used to roll again
+  every 15 seconds.
+- **Hidden characters provoked attacks of opportunity.** Someone in stealth can now walk away from an enemy without getting hit for it.
+- **No Guard button on the hotbar.** The game's own Guard button still showed up outside of fights. It's gone now.
+- **The hotbar was slow to follow.** Outside of fights it took up to a second to show the buttons of the character you selected. Now it changes at
+  once.
 - **Walks follow the line you see.** In turn-based fights the movement line and the walk were planned separately, so your character could pass
   somebody on the other side than the line showed, or change course halfway. They now walk along the line.
 - **No short stops in a walk around others.** Walking around somebody used to be several walks in a row, with a small stop at every corner. It's one

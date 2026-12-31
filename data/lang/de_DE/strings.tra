@@ -735,6 +735,7 @@ Mit dem Schalter für den Aufbau wandern die Porträts der Gruppe in eine Spalte
 @opt.tbc.hud.tune.tbc.hover_card = ~Infokarte: 0 nie, 1 im Kampf, 2 immer~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Porträts links, Schnellleiste in der unteren Leiste~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Tasten auf den Knöpfen der Schnellleiste (F1, C-F1 = Strg+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Verbleibende Anwendungen auf den Knöpfen der Schnellleiste~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Klassische untere Leiste: nur Manöver in der Kampf-Schnellleiste~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Trefferchance am Mauszeiger auch in Echtzeit~
 @opt.tbc.hud.sub.tbc.round_title = ~„Runde 1: Morte“ unter der Zugreihenfolge~
@@ -754,7 +755,8 @@ Mit dem Schalter für den Aufbau wandern die Porträts der Gruppe in eine Spalte
 - Schlafende oder niedergeworfene Kreaturen reagieren nicht. Ebenso wenig Nordom (Armbrüste) oder Ignus (Feuer).
 
 # Vermeiden
-Benutze Rückzug (ein Manöver), bevor du weggehst. Die Bewegungsvorschau zeigt „Löst einen Gelegenheitsangriff aus“, wenn ein Weg einen auslösen würde.~
+Benutze Rückzug (ein Manöver), bevor du weggehst. Die Bewegungsvorschau zeigt „Löst einen Gelegenheitsangriff aus“, wenn ein Weg einen auslösen würde.
+Wer sich versteckt hält, löst keinen aus.~
 @opt.tbc.maneuvers.title = ~Manöver~
 @opt.tbc.maneuvers.blurb = ~Rennen, Rückzug, Abwehr und Zu Fall bringen in der Schnellleiste. Jedes verbraucht deine Aktion. Feinde benutzen sie auch.~
 @opt.tbc.maneuvers.details = ~Manöver stehen am Anfang der Schnellleiste. Jedes kostet deine Aktion für den Zug.
@@ -864,10 +866,14 @@ Aus zeigt nur die Zauber und Gegenstände, die auf jemandem liegen.~
 - Rot: Jemand von deiner Seite steht darin und wird auch getroffen. Der Ring dieser Person ist rot.
 - Grün: ein Segen für dich und deine Freunde.
 
-Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer hinter einer Wand oder einer geschlossenen Tür steht, bekommt keinen Ring. Schwarmfluch und Schwarze Sphäre wachsen mit der Stufe des Zaubernden, und das Bild wächst mit. Gebet, Antimagische Schutzhülle und Kugel der Unverwundbarkeit wirken dort, wo der Zaubernde steht, daher erscheint ihr Bereich während des Zauberns. Zauber auf ein einzelnes Ziel zeigen nichts.~
+Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer hinter einer Wand oder einer geschlossenen Tür steht, bekommt keinen Ring. Schwarmfluch und Schwarze Sphäre wachsen mit der Stufe des Zaubernden, und das Bild wächst mit. Gebet, Antimagische Schutzhülle und Kugel der Unverwundbarkeit wirken dort, wo der Zaubernde steht, daher erscheint ihr Bereich während des Zauberns.
+
+# Ein Ziel
+Zauber, Gegenstände und Angriffe für eine einzelne Kreatur zeigen einen Ring unter dem, auf den du zeigst. In einem rundenbasierten Kampf bleibt er, bis der Angriff vorbei ist. Bernstein ist ein Feind, Grün ein Freund, dem du hilfst, Rot ein Freund, den du gleich verletzt.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Dunkelheit außerhalb des Bereichs~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Alles außerhalb des Bereichs abdunkeln~
 @opt.spellarea.preview.sub.spellarea.marks = ~Ringe unter den Kreaturen, die er erreicht~
+@opt.spellarea.preview.sub.spellarea.single = ~Ring unter dem Ziel eines Angriffs oder Einzelzielzaubers~
 @opt.gameplay.ghoul_paralysis.title = ~Ghule lähmen~
 @opt.gameplay.ghoul_paralysis.blurb = ~Der Treffer eines Ghuls lähmt mit einer Chance von 25 %, wie in Baldur's Gate 1 und 2. Wer getroffen wird, bekommt vorher einen Rettungswurf.~
 @opt.gameplay.ghoul_paralysis.details = ~- Trifft ein Ghul, muss sein Opfer mit einer Chance von 25 % einen Rettungswurf gegen Tod schaffen. Misslingt er, ist es 5 Sekunden lang gelähmt. In einem rundenbasierten Kampf verliert es 1 Zug.
@@ -879,7 +885,7 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 @opt.gameplay.rogue_stealth.details = ~- Es ist der Wurf des Spiels selbst, mit den besten Chancen, die es gibt: 1W100 minus 20 gegen die Fertigkeit List. Mit 40 klappt es in 60 % der Fälle, ab 80 fast immer.
 - Ein versteckter Dieb kann mit einem hinterhältigen Angriff beginnen. Wer angreift, ist wie immer wieder sichtbar.
 - Sie bleiben 3 Runden versteckt. Danach würfelt das Spiel alle 3 Runden nach seinen normalen Regeln neu, in rundenbasierten Kämpfen zu Beginn ihres Zugs.
-- In rundenbasierten Kämpfen macht ein versteckter Dieb keine Gelegenheitsangriffe, du entscheidest also, wann er zuschlägt.
+- In rundenbasierten Kämpfen macht ein versteckter Dieb keine Gelegenheitsangriffe, du entscheidest also, wann er zuschlägt. Er löst auch keine aus.
 - Gilt für Diebe und alle, die zum Teil Diebe sind, etwa Annah, oder den Namenlosen, solange er Dieb ist. Funktioniert in Echtzeit und in rundenbasierten Kämpfen.~
 @opt.gameplay.weapon_actions.title = ~Waffenaktionen~
 @opt.gameplay.weapon_actions.blurb = ~Jede Waffenart bekommt in rundenbasierten Kämpfen zwei besondere Angriffe, wie in Baldur's Gate 3. Jeden kannst du bis zur nächsten Rast zweimal einsetzen, und Feinde benutzen sie auch.~
@@ -1703,9 +1709,10 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.bg3_layout = ~BG3-Aufbau der unteren Leiste (auch auf Inventar-, Charakter-... Bildschirmen): Porträts der Gruppe in einer Spalte am linken Rand mit Symbolen für Stärkungen/Schwächungen daneben, die Schnellleiste (rundenbasierte Manöver, Waffen, Zauber, Gegenstände, Fähigkeiten; 2 Reihen pro Seite, Seitenpfeile), wo sie waren, die Zugleiste (Aktion, Angriffe, Bewegung) und Zug beenden in der Leiste, keine Auswahlknöpfe für Waffe/Zauber/Gegenstand/Fähigkeit. 0 = die eigene Leiste der Engine (Schnellleiste nur im Kampf).~
 @ini.tbc.bar_moves_only = ~Mit der klassischen unteren Leiste (bg3_layout=0) zeigt die Schnellleiste über der Zugleiste nur die Manöver (Rennen, Rückzug, Zu Fall bringen, Abwehr): keine Waffen, Zauber, Schnellgegenstände oder Fähigkeiten, die hat die eigene Leiste des Spiels unten. 0 = alles.~
 @ini.tbc.bar_keys = ~Die Taste jedes Knopfs der Schnellleiste in seiner linken oberen Ecke: F1 bis F12, dann C-F1 (= Strg+F1) und weiter. Ein Knopf, dessen Taste du anders belegt hast, zeigt keine. 0 = keine Tasten auf den Knöpfen.~
+@ini.tbc.bar_uses = ~Wie oft sich jeder Knopf der Schnellleiste noch benutzen lässt, in seiner rechten unteren Ecke: wie oft ein Zauber eingeprägt ist, die Größe eines Stapels, die Ladungen eines Gegenstands, die übrigen Anwendungen einer Waffenaktion im Kampf. Ein Knopf ohne Grenze zeigt nichts. 0 = keine Zahlen.~
 @ini.tbc.maneuvers = ~Manöver in der Schnellleiste und für die KI: Rennen (Aktion: +maximale Bewegung), Rückzug (Aktion: ein Drittel der übrigen Bewegung, gehend, keine Gelegenheitsangriffe), Zu Fall bringen (Kämpfer: erster Nahkampfschlag -2, ein Treffer bringt zu Fall statt Schaden, Rettungswurf gegen Todesmagie oder bis zum nächsten Zug niedergeworfen: +4, um es zu treffen), Abwehr (Kämpfer außer Morte: die Angriffe der Runde werden zu Abwehren gegen Nahkampftreffer). KI-Kreaturen mit ETW0 15 oder besser werfen ebenfalls nieder.~
 @ini.tbc.ground_fx = ~Bodeneffekte von Rennen/Rückzug (Ringe, Staub, Rauch) weich und durchscheinend unter den Kreaturen (0 = Linien der Engine darüber gezeichnet).~
-@ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er.~
+@ini.tbc.opportunity_attacks = ~Ein Weg, der in der Nahkampfreichweite eines Feindes beginnt und sie verlässt (ohne Rückzug): der Gehende dreht sich in seine Richtung und wartet, jeder solche Feind schlägt einmal zu (einer nach dem anderen, einmal bis zu seinem nächsten Zug), dann geht er. Wer sich versteckt hält, löst keinen aus.~
 @ini.tbc.mop_shots = ~Geschoss der Geduld (Zauberstufe 11+, es schwebt auf der Suche nach Zielen): Schüsse in einem Kampf; der Zug wartet, solange es schwebt (Zug beenden beendet es). 0 = das der Engine (beliebig viele, bis es abläuft).~
 @ini.tbc.no_push = ~Im Kampf schieben Gehende nie einen Kämpfenden beiseite (wie die Engine nie Feinde schiebt): kein Laufen auf der Stelle.~
 @ini.tbc.smart_paths = ~Kluge Wege: ein Weg, der durch im Kampf stehende Kreaturen führt (sie weichen in einem Zug nie aus, also würde der Gehende auf der Stelle zappeln), führt stattdessen um sie herum; ein Platz, den niemand erreicht, wird zum nächsten erreichbaren.~
@@ -1805,6 +1812,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.spellarea.dim_outside = ~Alles außerhalb des Bereichs abdunkeln, während du zielst. 0 = nur das Licht auf dem Boden darin.~
 @ini.spellarea.dark = ~Wie dunkel, in Prozent (10 bis 80).~
 @ini.spellarea.marks = ~Ringe unter den Kreaturen, die der Zauber erreicht: Rote stehen auf der Seite des Zaubernden.~
+@ini.spellarea.single = ~Derselbe Ring unter der einen Kreatur, auf die du mit einem Zauber oder Gegenstand für ein einzelnes Ziel, einem Angriff, Zu Fall bringen oder einer Waffenaktion zeigst: Bernstein für Feinde, Grün für einen Freund, dem du hilfst, Rot für einen Freund, den du verletzen würdest. 0 = kein Ring.~
 @ini.cinematic.keep_ui = ~Die großen Zauber von PST (Axt der Qual, Rune der Qual, Himmlische Heerschar, Todesblitz, Mechanus-Kanone ...) halten die Welt an, während sie laufen. Aktionsleiste, Porträts und rundenbasierte Leisten dabei auf dem Bildschirm behalten (das Spiel nimmt trotzdem keine Klicks an, bis der Zauber vorbei ist, wie im Original). 0 = Original: die Oberfläche verschwindet.~
 @ini.cinematic.no_zoom = ~1 = Zauber zoomen die Kamera nicht heran (Rune der Qual, Machtwort: Töten, Klingensturm, Wüstenhölle ...); sie folgt ihnen trotzdem. Todesblitz, Stygischer Eissturm, Mechanus-Kanone, Himmlische Heerschar und Abgründige Raserei zoomen in jedem Fall: ihre Bilder sind für die herangezoomte Ansicht gemalt und wirken ohne sie abgeschnitten. 0 = alle zoomen, wie im Original.~
 @ini.cinematic.fit_zoom = ~Diese Zooms passen auf einen Breitbildschirm (der Stygische Eissturm ließ schwarze Streifen an den Seiten), und die Ansicht kehrt zu deinem eigenen Zoom zurück, wenn der Zauber vorbei ist. 0 = Original.~

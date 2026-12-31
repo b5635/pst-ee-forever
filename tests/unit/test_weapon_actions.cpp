@@ -13,6 +13,7 @@ extern "C" {
 #include "core/options_catalog.h"
 #include "mini_test.h"
 #include "modules/gore/gore_logic.h"
+#include "modules/tbc/bar_uses.h"
 #include "modules/tbc/hud.h"
 #include "modules/tbc/strike_fx.h"
 #include "modules/tbc/turn_sync.h"
@@ -366,7 +367,7 @@ TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them
     if (got != want) printf("    %s is %s, not %s\n", expr.c_str(), got.c_str(), want.c_str());
     return got == want;
   };
-  CHECK(run("CLICKED = '' "
+  CHECK(run("CLICKED = '' GUARD = 'tbc.guard_match' "
             "function Infinity_GetINIValue(a, b, d) return d end function Infinity_GetClockTicks() return 0 end "
             "function Infinity_GetScreenSize() return 1920, 1080 end function Infinity_SetArea() end "
             "function pstfTx(k, ...) return table.concat({k, ...}, ' ') end "
@@ -383,6 +384,8 @@ TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them
         is("pstfBarUseOn(9)", "false"));
   CHECK(is("pstfBarUsable(3)", "true") && is("pstfBarUsable(4)", "false"));
   CHECK(is("pstfBarTip(3)", "move.act_left move.cleave 2") && is("pstfBarTip(4)", "move.act_left move.lacerate 0"));
+  // [tbc] bar_uses off: the count is in the tooltip no more either
+  CHECK(run("pstfBarUses = false") && is("pstfBarTip(3)", "move.cleave") && is("pstfBarUse(3)", "") && run("pstfBarUses = true"));
   CHECK(run("pstfBarClick(4) pstfBarClick(3)") && is("CLICKED", "cleave "));
   CHECK(run("pstfMv.act = 'cleave'") && is("pstfBarTip(3)", "move.act_armed move.cleave") && is("pstfBarUseColor(3) ~= pstfBarUseColor(4)", "true"));
   CHECK(run("function Infinity_PushMenu(n) PUSHED = n end pstfBarRClick(3)") && is("PUSHED", "PSTF_DESC") && is("pstfDesc.name", "move.cleave") &&
@@ -394,10 +397,39 @@ TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them
   CHECK(run("pstfBarClick(5)") && is("CLICKED", ""));
   CHECK(run("function PSTF_MovesNow() pstfMv = {on = false} end pstfBarCollect()") && is("#pstfBar", "0"));  // real time mode
   CHECK(run("PSTF_MovesNow = nil pstfBg3 = false pstfTbc.on = true pstfMv = {on = true, mayTrip = false, mayBlock = false}"));
+  // [tbc] bar_uses: spells, items and abilities have their number too, one switch for all of them
+  CHECK(run("pstfBg3 = true pstfTbc.on = false pstfBarPage = 1 pstfBarUses = true pstfMv = {act = 'cleave'} pstfBar = {"
+            "{row = 0, move = true, id = 'cleave', m = {act = true}}, {row = 2, on = true, uses = 3}, {row = 2, on = false, uses = 0}, "
+            "{row = 3, on = true, uses = 12}, {row = 1, on = true, uses = -1}, {row = 4, on = true}} pstfMv.left = {cleave = 2}"));
+  CHECK(is("pstfBarUse(1) .. ',' .. pstfBarUse(2) .. ',' .. pstfBarUse(3) .. ',' .. pstfBarUse(4) .. ',' .. pstfBarUse(5) .. ',' .. pstfBarUse(6)", "2,3,0,12,,"));
+  CHECK(is("pstfBarUseColor(2) ~= pstfBarUseColor(1)", "true"));
+  CHECK(run("pstfBarUses = false") && is("pstfBarUse(1) .. pstfBarUse(2) .. pstfBarUse(4)", "") && is("pstfBarUseOn(1)", "false"));
+  // somebody else selected: the bar is read at once, not after the second is over
+  CHECK(run("pstfBarUses = true WHO = '1,' READ = 0 function PSTF_BarWho() return WHO end game.GetState = function() return 0 end "
+            "e = {GetActiveEngine = function() return 1 end, GetEngineWorld = function() return 1 end} "
+            "local c = pstfBarCollect function pstfBarCollect() READ = READ + 1 c() end pstfBarCollect() pstfBarTick() pstfBarTick()"));
+  CHECK(is("READ", "1") && run("WHO = '2,' pstfBarTick() pstfBarTick()") && is("READ", "2"));
+  CHECK(run("game.GetState = function() return 1 end WHO = '1,' pstfBarTick()") && is("READ", "2"));  // aiming: it waits
+  // the engine's Guard button is never on it, in a fight or not; a spell with the word in its name is
+  CHECK(run("const = {ACTIONBAR_STATE_WEAPONS = 1, ACTIONBAR_STATE_SPELLS = 2} actionBarTooltip = {[0] = 'F1 : ' .. GUARD, [1] = 'F2 : Axe'} "
+            "function PSTF_BarSlots() return 'A:1;B:1;' end pstfMv = {} pstfBarCollect()"));
+  CHECK(is("#pstfBar", "3") && is("pstfBar[1].tip", "F2 : Axe") && is("pstfBar[2].row", "2"));
+  CHECK(run("const = nil pstfBg3 = false pstfTbc.on = true pstfMv = {on = true, mayTrip = false, mayBlock = false}"));
   // the option off, or an unknown name: nothing more than the maneuvers
   CHECK(run("pstfMv.acts = nil pstfBarCollect()") && is("#pstfBar", "2"));
   CHECK(run("pstfMv.acts = {'xyz'} pstfBarCollect()") && is("#pstfBar", "2"));
   lua_close(L);
+}
+
+TEST_CASE("hotbar: the number on a button") {
+  CHECK(ButtonUses(kRowSpells, 3, 0, false) == 3);     // memorised three times
+  CHECK(ButtonUses(kRowSpells, 0, 0, true) == 0);      // all cast
+  CHECK(ButtonUses(kRowAbilities, 0, 0, false) == -1);  // no limit
+  CHECK(ButtonUses(kRowItems, 20, 1, false) == 20);    // a stack, its one charge each says nothing
+  CHECK(ButtonUses(kRowItems, 0, 5, false) == 5 && ButtonUses(kRowItems, 0, 0, false) == -1);
+  CHECK(ButtonUses(kRowWeapons, 0, 0, false) == -1 && ButtonUses(kRowWeapons, 0, 0, true) == -1);
+  CHECK(BuildHudMenu(true, 6, "Home", true, false).find("pstfBarUses = false") != std::string::npos);
+  CHECK(BuildHudMenu(true).find("pstfBarUses = true") != std::string::npos);
 }
 
 TEST_CASE("weapon actions: one switch on the Gameplay page that needs the maneuvers") {

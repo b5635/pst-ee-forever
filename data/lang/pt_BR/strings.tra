@@ -735,6 +735,7 @@ Com o layout ligado, os retratos do grupo vão para uma coluna na borda esquerda
 @opt.tbc.hud.tune.tbc.hover_card = ~Cartão de informações: 0 nunca, 1 em lutas, 2 sempre~
 @opt.tbc.hud.sub.tbc.bg3_layout = ~Retratos à esquerda, barra de atalhos na barra inferior~
 @opt.tbc.hud.sub.tbc.bar_keys = ~Teclas nos botões da barra de atalhos (F1, C-F1 = Ctrl+F1)~
+@opt.tbc.hud.sub.tbc.bar_uses = ~Usos restantes nos botões da barra de atalhos~
 @opt.tbc.hud.sub.tbc.bar_moves_only = ~Barra inferior clássica: só manobras na barra de atalhos do combate~
 @opt.tbc.hud.sub.tbc.realtime_hit_chance = ~Chance de acerto junto ao cursor também em tempo real~
 @opt.tbc.hud.sub.tbc.round_title = ~"Rodada 1: Morte" sob a ordem dos turnos~
@@ -754,7 +755,8 @@ Com o layout ligado, os retratos do grupo vão para uma coluna na borda esquerda
 - Criaturas dormindo ou derrubadas não reagem. Nordom (bestas) e Ignus (fogo) também não.
 
 # Como evitar
-Use Recuar (uma manobra) antes de se afastar. A prévia do movimento diz "Provoca ataque de oportunidade" quando um caminho provocaria.~
+Use Recuar (uma manobra) antes de se afastar. A prévia do movimento diz "Provoca ataque de oportunidade" quando um caminho provocaria.
+Um personagem escondido não provoca nenhum.~
 @opt.tbc.maneuvers.title = ~Manobras~
 @opt.tbc.maneuvers.blurb = ~Correr, Recuar, Bloquear e Rasteira na barra de atalhos. Cada uma usa a sua ação. Os inimigos também usam.~
 @opt.tbc.maneuvers.details = ~As manobras ficam no começo da barra de atalhos. Cada uma custa a sua ação do turno.
@@ -864,10 +866,14 @@ Desligado lista só as magias e itens sobre alguém.~
 - Vermelho: alguém do seu lado está ali e também será atingido. O anel dessa pessoa é vermelho.
 - Verde: uma bênção para você e seus amigos.
 
-Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será atingido. Quem está atrás de uma parede ou porta fechada não ganha anel. Maldição do Enxame e Esfera Negra crescem com o nível do conjurador, e a imagem também. Oração, Casulo Antimagia e Globo de Invulnerabilidade agem onde o conjurador está, então a área deles aparece durante a conjuração. Magias de alvo único não mostram nada.~
+Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será atingido. Quem está atrás de uma parede ou porta fechada não ganha anel. Maldição do Enxame e Esfera Negra crescem com o nível do conjurador, e a imagem também. Oração, Casulo Antimagia e Globo de Invulnerabilidade agem onde o conjurador está, então a área deles aparece durante a conjuração.
+
+# Um só alvo
+Magias, itens e ataques para uma única criatura mostram um anel sob quem você aponta. Em um combate por turnos ele fica até o ataque acabar. Âmbar é um inimigo, verde é um amigo que você ajuda, vermelho é um amigo que você está prestes a ferir.~
 @opt.spellarea.preview.tune.spellarea.dark = ~Escuridão fora da área~
 @opt.spellarea.preview.sub.spellarea.dim_outside = ~Escurecer tudo fora da área~
 @opt.spellarea.preview.sub.spellarea.marks = ~Anéis sob as criaturas que ela alcançará~
+@opt.spellarea.preview.sub.spellarea.single = ~Anel sob o alvo de um ataque ou de uma magia de alvo único~
 @opt.gameplay.ghoul_paralysis.title = ~Carniçais paralisam~
 @opt.gameplay.ghoul_paralysis.blurb = ~O golpe de um carniçal tem 25% de chance de paralisar, como em Baldur's Gate 1 e 2. Quem é atingido faz antes um teste de resistência.~
 @opt.gameplay.ghoul_paralysis.details = ~- Quando um carniçal acerta, há 25% de chance de a vítima ter que passar em um teste de resistência contra morte. Se falhar, fica paralisada por 5 segundos. Num combate por turnos, perde 1 turno.
@@ -879,7 +885,7 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 @opt.gameplay.rogue_stealth.details = ~- É a rolagem do próprio jogo, com as melhores chances que ele dá: 1d100 menos 20 contra a perícia Furtividade. Com 40 funciona 60% das vezes, com 80 ou mais quase sempre.
 - Um ladrão escondido pode abrir com um ataque furtivo. Atacar o revela de novo, como sempre.
 - Eles ficam escondidos por 3 rodadas. Depois o jogo rola de novo a cada 3 rodadas pelas regras normais, no início do turno deles em combates por turnos.
-- Em combates por turnos um ladrão escondido não faz ataques de oportunidade, então você decide quando atacar.
+- Em combates por turnos um ladrão escondido não faz ataques de oportunidade, então você decide quando atacar. Ele também não provoca nenhum.
 - Vale para ladrões e para quem é ladrão em parte, como Annah, ou o Sem Nome enquanto for ladrão. Funciona em tempo real e em combates por turnos.~
 @opt.gameplay.weapon_actions.title = ~Ações de arma~
 @opt.gameplay.weapon_actions.blurb = ~Cada tipo de arma ganha dois ataques especiais nos combates por turnos, como em Baldur's Gate 3. Você pode usar cada um duas vezes até descansar, e os inimigos também usam.~
@@ -1703,9 +1709,10 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.bg3_layout = ~Disposição BG3 da barra inferior (também nas telas de inventário, personagem...): retratos do grupo numa coluna na borda esquerda com ícones de benefício/penalidade ao lado, a barra de atalhos (manobras por turno, armas, magias, itens, habilidades; 2 linhas por página, setas de página) onde eles ficavam, a faixa do turno (ação, ataques, movimento) e Encerrar turno dentro da barra, sem os botões de escolher arma/magia/item/habilidade. 0 = a barra do próprio motor (barra de atalhos só nas lutas).~
 @ini.tbc.bar_moves_only = ~Com a barra inferior clássica (bg3_layout=0), a barra de atalhos acima do painel do turno mostra só as manobras (Correr, Recuar, Rasteira, Bloquear): sem armas, magias, itens rápidos ou habilidades, que a própria barra do jogo embaixo já tem. 0 = tudo.~
 @ini.tbc.bar_keys = ~A tecla de cada botão da barra de atalhos no canto superior esquerdo: F1 a F12, depois C-F1 (= Ctrl+F1) em diante. Um botão cuja tecla você atribuiu a outra coisa não mostra nenhuma. 0 = sem teclas nos botões.~
+@ini.tbc.bar_uses = ~Quantas vezes cada botão da barra de atalhos ainda pode ser usado, no canto inferior direito: quantas vezes uma magia está memorizada, o tamanho de uma pilha, as cargas de um item, os usos restantes de uma ação de arma no combate. Um botão sem limite não mostra nada. 0 = sem números.~
 @ini.tbc.maneuvers = ~Manobras na barra de atalhos e para a IA: Correr (ação: +movimento máximo), Recuar (ação: um terço do movimento restante, anda, sem ataques de oportunidade), Rasteira (guerreiros: primeiro golpe corpo a corpo -2, um acerto derruba em vez de causar dano, teste contra morte ou fica derrubado até o próximo turno: +4 para acertá-lo), Bloquear (guerreiros exceto Morte: os ataques da rodada viram bloqueios contra golpes corpo a corpo). Criaturas da IA com TAC0 15 ou melhor também derrubam.~
 @ini.tbc.ground_fx = ~Efeitos no chão de Correr/Recuar (anéis, poeira, fumaça) suaves e translúcidos sob as criaturas (0 = linhas do motor desenhadas por cima delas).~
-@ini.tbc.opportunity_attacks = ~Uma caminhada que começa ao alcance corpo a corpo de um inimigo e sai dele (sem Recuar): quem anda se vira para o caminho e espera, cada inimigo assim golpeia uma vez (um depois do outro, uma vez até o próximo turno dele), e então anda.~
+@ini.tbc.opportunity_attacks = ~Uma caminhada que começa ao alcance corpo a corpo de um inimigo e sai dele (sem Recuar): quem anda se vira para o caminho e espera, cada inimigo assim golpeia uma vez (um depois do outro, uma vez até o próximo turno dele), e então anda. Um personagem escondido não provoca nenhum.~
 @ini.tbc.mop_shots = ~Míssil da Paciência (nível de conjurador 11+, paira à espera de alvos): tiros numa luta; o turno espera enquanto ele paira (Encerrar turno o encerra). 0 = o do próprio motor (qualquer número até expirar).~
 @ini.tbc.no_push = ~Numa luta, quem anda nunca empurra um combatente para o lado (assim como o motor nunca empurra inimigos): ninguém corre no lugar.~
 @ini.tbc.smart_paths = ~Caminhos inteligentes: uma caminhada cujo caminho passa por criaturas paradas na luta (elas nunca saem da frente num turno, então quem anda ficaria se remexendo no lugar) as contorna; um ponto que ninguém alcança vira o mais próximo alcançável.~
@@ -1805,6 +1812,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.spellarea.dim_outside = ~Escurecer tudo fora da área enquanto você mira. 0 = só a luz no chão dentro dela.~
 @ini.spellarea.dark = ~Quão escuro, em porcentagem (10 a 80).~
 @ini.spellarea.marks = ~Anéis sob as criaturas que a magia vai alcançar: os vermelhos são do lado de quem a lança.~
+@ini.spellarea.single = ~O mesmo anel sob a única criatura para a qual você aponta com uma magia ou item de alvo único, um ataque, Rasteira ou uma ação de arma: âmbar para inimigos, verde para um amigo que você ajuda, vermelho para um amigo que você feriria. 0 = sem anel.~
 @ini.cinematic.keep_ui = ~As grandes magias de PST (Machado do Tormento, Runa do Tormento, Hoste Celestial, Raio da Morte, Canhão de Mechanus ...) param o mundo enquanto tocam. Mantém a barra de ações, os retratos e os painéis do combate por turnos na tela enquanto isso (o jogo continua sem aceitar cliques até a magia acabar, como no original). 0 = original: a interface some.~
 @ini.cinematic.no_zoom = ~1 = magias não dão zoom na câmera (Runa do Tormento, Palavra de Poder Matar, Tempestade de Lâminas, Inferno do Deserto ...); ela ainda as segue. Raio da Morte, Tempestade de Gelo Estígia, Canhão de Mechanus, Hoste Celestial e Fúria Abissal dão zoom de qualquer jeito: as imagens delas são pintadas para a visão com zoom e parecem cortadas sem ele. 0 = todas dão zoom, como no original.~
 @ini.cinematic.fit_zoom = ~Esses zooms se ajustam a uma tela larga (a Tempestade de Gelo Estígia deixava faixas pretas nos lados), e a visão volta ao seu zoom quando a magia acaba. 0 = original.~

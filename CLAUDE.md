@@ -830,6 +830,11 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   tests\ingame\tbc_mode.lua -Env @{PSTF_TEST_TICK='1'} -Until 'tbc_mode: ok|TEST FAIL' -Close -Timeout 300`
   (real click on the button, no fight in 200 ticks of real time with a hostile beside the party = the toggle check, hit chance).
   The key reads `GetAsyncKeyState`, which injected SDL input does not set: the test uses the button and the probe.
+- Hotbar numbers and switching (`[tbc] bar_uses`, live, on: one switch for all of them; pure `src/modules/tbc/bar_uses.h`): times memorised, stack size,
+  charges, a weapon action's uses. Engine fact: a button's count (+0x294) and charges (+0x298) are written only for one that has them, so
+  `PSTF_BarUses(0)` clears them before each SetState; `PSTF_BarUses(row)` -> "3;-1;..", raw "count,charges;..". Out of a fight the bar is read again as
+  soon as another one is selected (`PSTF_BarWho()`, Lua `pstfBarFor`), not only once a second. The engine's Guard button is never on it. Test:
+  `tests\ingame\bar_switch.lua` (run line in its header; at most 150 ms from the portrait click to the new bar, 830 before).
 - Another mod's bottom bar (`ui_layout.h`): `SelectButton` = anything in WORLD_ACTIONBAR_LEFT that calls `showContextMenu(`; the BG3 layout needs at least
   four. Blizzard in Baator cuts the abilities button in two, the second half opens list 106 (the engine's innate spells, for which its own bar has no
   button): `ExtraBarLists` finds such numbers and the hotbar shows them with the abilities (Lua `pstfBarExtra`), else they were lost with the button. Log
@@ -893,6 +898,10 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   circle x,y r N by RVA filter EA.. found IDS`), probe `PSTF_AreaSearches()`; `PSTF_SpellArea()` -> on, res, area, takes ("+" = own side), frames,
   level; `PSTF_SpellAreaAim(caster, RES, x, y[, target])` aims without the mouse, no arguments = off. Tests (save 000000990): `spell_areas.lua`
   (every area spell cast, shown = searched; prefix `pstfAreaRest = true` = all the others, which must search nowhere), `spell_areas_odd.lua` (cones, facings, levels, to 6 px) and `spell_area_aim.lua` (hotbar + real mouse), run lines in their headers.
+  One target ([spellarea] `single`, live): the same ring under the creature a single-target spell, item or attack is aimed at, and under the one an
+  attack of the turn is on its way to (`LookSingle`, `tbc::AttackAim`; Cleave and Piercing Shot draw their own, `DrawActRings`). Probe
+  `PSTF_TargetRing()` -> creature (-1 none), colour 0 foe 1 friend 2 helped, SPL / ITM ("" = attack), frames drawn; log `spellarea: ring under`. Test
+  with the real mouse: `tests\ingame\target_ring.lua` (run line in its header; it switches the option off itself: the toggle check).
 - Cursor hints on a party turn (BG3): the hover card no longer lists hit chance/AC/needs; "NN%" sits next to the cursor
   over a foe (plain cursor; Lua `pstfHov.aim/cx/cy`, log `tbc: hover X: N% to hit for Y`), and a move preview that leaves a
   foe's reach shows "Provokes attack of opportunity" above its distance (`PreviewProvokes`, same rule as the walk start; Lua
@@ -1420,7 +1429,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Probes `PSTF_RogueStealth([on])` -> on, fights, tries, hidden; `PSTF_Modal(id)` (3 = stealth). Log `gameplay: a turn-based|real-time fight starts: X ..
   hides|fails to hide|does not hide: <why>`. Engine fact: the stealth roll
   comes every 3 rounds counted in the creature's own AI ticks (`CheckModal`), so in turns it came far too late: `HoldStealthRoll` at each turn start,
-  `RollStealth` in the turn where the invisibility has run out (combat.log `HIDE`). Banner and sounds for every hide roll: `[tbc] hide_banner`
+  `RollStealth` in the turn where the invisibility has run out (combat.log `HIDE`), and `ActingTick` holds the count for the rest of the turn (else a new
+  roll every 15 s of a long turn: S191d). Whoever is hidden (`IsHidden`: the mode or STATE_INVISIBLE) provokes no attack of opportunity: S191e. Banner and sounds for every hide roll: `[tbc] hide_banner`
   (`RollEvent::save_type` = `kHideRoll`, from FeedBack 0x11 / 0xD). Unit `test_rogue_stealth.cpp`; in game S191 (turn-based), S191b (real time).
 - Enemies use items (`[gameplay] enemy_items`, live, on; `enemy_items_chance` percent of the table, `enemy_items_recover` percent of the leftovers the
   party can take; page Gameplay with the table drawn from `core/foe_items.h` in both windows, `foe::TableRowAt`; design and table:
