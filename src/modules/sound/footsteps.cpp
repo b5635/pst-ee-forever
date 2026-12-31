@@ -5,8 +5,8 @@
 // nothing and everybody walks silently, as in vanilla. Torment's own bodies step by StepName (footstep_logic.h): IWD's step for the
 // floor, with chain or plate over it by their armour type, nothing for what floats. Other bodies (BG2's, from mods) ask for
 // WAL_nn by the engine's own rules; those are IWD's too. The engine has no step interval for Torment's bodies and
-// would play one on every tick: they get kStepTicks. Its own option for footsteps (Baldur.lua
-// 'Game Options'/'Footsteps', on unless set) silences the party only.
+// would play one on every tick: they get kStepTicks, kRunStepTicks while the run
+// animation shows. Its own option for footsteps (Baldur.lua 'Game Options'/'Footsteps', on unless set) silences the party only.
 #include "modules/sound/footsteps.h"
 
 #include <cstring>
@@ -76,7 +76,7 @@ void InstallFootsteps(const IniMap& ini) {
     return;
   }
   g_on = true;
-  const bool ours = engine::InstallSteps(&Step, kStepTicks);
+  const bool ours = engine::InstallSteps(&Step, kStepTicks, kRunStepTicks);
   Log("sound: footsteps on (%s)", ours ? "by floor and armour" : "the bytes differ: the engine's own choice, by floor only");
 }
 

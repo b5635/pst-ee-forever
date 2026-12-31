@@ -58,8 +58,8 @@ constexpr char FloorLetter(int terrain) {
   }
 }
 
-// Ticks of a walk from one step to the next: the walks have two steps in 16 frames, a frame a tick. BG's bodies have 8 as well.
-constexpr int kStepTicks = 8;
+// Ticks from one step to the next: every Torment body has two steps in a cycle, 16 frames walking and 12 running, a frame a tick.
+constexpr int kStepTicks = 8, kRunStepTicks = 6;
 
 constexpr int StepTakes(char floor) { return floor == 'A' ? 5 : 6; }  // tools/footsteps.py makes as many
 

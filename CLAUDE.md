@@ -1549,7 +1549,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   mod's `override\NEEDLE.ITM` keeps ours out. Probe `PSTF_NeedleSound()` -> on, another mod's. Tests: `test_needle_sound.py`; `item_use_name.lua`, also under
   `with_ini.ps1 -Set 'sound.needle_sound=0'` (then it must hear nothing).
 - Footsteps (`[sound] footsteps`, on, restart only; pure `src/modules/sound/footstep_logic.h`, `footsteps.cpp`, `engine::InstallSteps`): the engine plays
-  them by itself (`AIUpdateWalk`, every N ticks of a walk, as often as the feet land but not on the same frame, channels 18/19; N = `GetSndWalkFreq`, unset for PST's bodies = every tick, ours 8 = `kStepTicks`), silent only because PST ships no `WAL_nn`.
+  them by itself (`AIUpdateWalk`, every N ticks of a walk, as often as the feet land but not on the same frame, channels 18/19; N = `GetSndWalkFreq`, unset for PST's bodies = every tick, ours 8 = `kStepTicks`, 6 = `kRunStepTicks` while the run cycle shows), silent only because PST ships no `WAL_nn`.
   `data/footsteps` -> `assets\footsteps`, an engine override folder only while the switch is on. Torment's bodies: `GetSndWalk`'s vtable slot is ours, answers
   `PFS<floor S W D G T A>[C|P]<n>` (`StepName`): IWD's step for the floor, chain or plate mixed in by RESDATA `armor` (1 = chain, 2 and 7 = plate; PST's
   type 1 rings like mail in its hit sounds, "leather" is only hitmat.py's name for it), nothing for what floats (`NoFeet`). BG2/IWD bodies of mods ask for

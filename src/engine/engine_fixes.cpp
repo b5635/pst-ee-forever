@@ -30,19 +30,23 @@ int __fastcall ActionSoundExists(uint64_t anim) {
 using SndWalkFn = char*(__fastcall*)(uint64_t anim, char* name, int16_t terrain);
 SndWalkFn g_snd_walk = nullptr;
 StepFn g_step = nullptr;
-int g_step_ticks = 1;
+int g_step_walk = 1, g_step_run = 1;
 
 char* __fastcall SndWalk(uint64_t anim, char* name, int16_t terrain) {
   return g_step(At<uint16_t>(anim, sym::kOffAnimId), terrain, name) ? name : g_snd_walk(anim, name, terrain);
 }
 
-int __fastcall SndWalkFreq(uint64_t) { return g_step_ticks; }
+// By the cycle on screen, not the running flag: a body with no run animation runs with its walk's frames.
+int __fastcall SndWalkFreq(uint64_t anim) {
+  return At<int16_t>(anim, sym::kOffAnimCycle) == sym::kAnimCycleRun ? g_step_run : g_step_walk;
+}
 
 }  // namespace
 
-bool InstallSteps(StepFn step, int ticks) {
+bool InstallSteps(StepFn step, int walk, int run) {
   g_step = step;
-  g_step_ticks = ticks;
+  g_step_walk = walk;
+  g_step_run = run;
   for (const auto& s : sym::kData)
     if (s.rva == sym::kRvaSlotSndWalk) g_snd_walk = reinterpret_cast<SndWalkFn>(ReplacePointer(s, reinterpret_cast<void*>(&SndWalk)));
   if (!g_snd_walk) return false;
