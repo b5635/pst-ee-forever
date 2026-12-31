@@ -13,6 +13,7 @@
 
 #include "core/config.h"
 #include "core/engine_names.h"
+#include "core/hit_fx.h"
 #include "core/live_options.h"
 #include "core/bg_loads.h"
 #include "core/gameres.h"
@@ -1690,6 +1691,7 @@ bool Creatures(bool on, const IniMap& ini) {
 bool Effects(bool spells, bool anims, const IniMap& ini) {
   static bool have_spells = false, have_anims = false;
   g_spells_on = spells, g_anims_on = anims;
+  g_hd_effects = spells;
   g_fx_on = false;
   if (!spells && !anims) return true;
   const auto read = [](const wchar_t* sub, bool anim) {

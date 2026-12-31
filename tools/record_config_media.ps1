@@ -24,8 +24,14 @@ $rows = @(
   @{name = 'conditions'; save = '000000126'; lua = 'conditions.lua'; env = $tick; until = 'conditions: ok|TEST FAIL'}
   @{name = 'statusfx'; save = '000000126'; lua = 'statusfx_look.lua'; prefix = "pstfLookOnly = 'stunloop,fear'"; env = $tick
     until = 'statusfx_look: ok|TEST FAIL'; timeout = 300}
-  @{name = 'damage'; save = '000000126'; lua = 'statusfx_damage.lua'; env = $tick; until = 'statusfx_damage: ok|TEST FAIL'
-    prefix = "pstfDmgAmount = 24; pstfDmgOnly = 'burn,frost,shock,corrode,spectral'"; timeout = 300}
+  # frames: the script saves the game's own picture tick by tick, so whatever lies over the game's window is not in the clip
+  @{name = 'gibs'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
+    prefix = "pstfShow = {{'gibs', 0x01000000, 60, 0}, {'gibs', 0x01000000, 60, 26}, {'gibs', 0x01000000, 60, 26}}; pstfShowFor = 50; pstfShowShots = 'gibs'"}
+  @{name = 'petrify'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
+    prefix = "pstfShow = {{'stone', 134, 0, 0}, {'stone', 134, 0, 12}}; pstfShowFor = 6000; pstfShowMs = 6800; pstfShowShots = 'petrify'"}
+  @{name = 'elemental_deaths'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true; prefix = "pstfShowFor = 6000; pstfShowMs = 9000; pstfShowShots = 'elemental_deaths'"}
+  @{name = 'damage'; save = '000700088'; lua = 'deaths_show.lua'; env = $tick; until = 'deaths_show: ok|TEST FAIL'; frames = $true
+    prefix = "pstfShow = {{'burn', 8, 24, 0, 1}, {'spectral', 0x200, 24, 26, 1}, {'frost', 2, 24, 26, 1}, {'shock', 4, 24, 26, 1}, {'corrode', 1, 24, 26, 1}}; pstfShowFor = 45; pstfShowShots = 'damage'"}
   @{name = 'bleeding'; save = '000000126'; lua = 'gore_drips.lua'; env = $tick; until = 'gore_drips: ok|TEST FAIL'}
   @{name = 'formation8'; save = '000000200'; lua = 'party8_formation.lua'; env = $tick; until = 'party8_formation: ok|TEST FAIL'; timeout = 300}
   @{name = 'hd_anims'; save = '000700066'; lua = 'cfg_hold.lua'; prefix = 'pstfHold = {x = 1638, y = 1200, ticks = 300}'; env = $tick
@@ -79,7 +85,9 @@ foreach ($r in $rows) {
   $timeout = if ($r.timeout) { $r.timeout } else { 240 }
   $launch = @{Save = $r.save; Lua = $lua; Env = $r.env; Until = $r.until; Timeout = $timeout}
   Write-Host "record_config_media: $($r.name)"
-  $run = if ($r.shot -or $r.shots) {
+  $frames = Join-Path $logs "frames_$($r.name)"  # on the game's drive: a slow one makes gaps
+  if ($r.frames) { New-Item -ItemType Directory -Force $frames | Out-Null; Remove-Item (Join-Path $frames '*.bmp') }
+  $run = if ($r.shot -or $r.shots -or $r.frames) {
     { $a = $launch.Clone(); $a.Close = $true; & (Join-Path $PSScriptRoot 'launch.ps1') @a | Select-Object -Last 3 }
   } else {
     { & (Join-Path $PSScriptRoot 'record.ps1') -Out (Join-Path $recDir "$($r.name).mp4") -Width 2560 -NoAudio -Launch $launch | Select-Object -Last 2 }
@@ -87,6 +95,7 @@ foreach ($r in $rows) {
   for ($w = 0; $w -lt 100 -and (Get-Process Torment -ErrorAction SilentlyContinue); $w++) { Start-Sleep -Milliseconds 200 }  # the last run closing
   if ($r.ini) { & (Join-Path $PSScriptRoot 'with_ini.ps1') -Set $r.ini -Run $run } else { & $run }
   if ($LASTEXITCODE -ne 0) { $failed += $r.name }
+  if ($r.frames) { python -I (Join-Path $PSScriptRoot 'make_config_media.py') --frames $r.name --folder $frames }
   if ($r.shot) { Copy-Item (Join-Path $logs $r.shot) (Join-Path $shotDir "$($r.name).bmp") -Force }
   if ($r.shots) { Get-ChildItem $logs -Filter "$($r.shots).bmp" | Copy-Item -Destination $shotDir -Force }
 }

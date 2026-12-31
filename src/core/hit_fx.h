@@ -11,5 +11,14 @@ namespace pstf {
 inline bool (*g_spray_blood)(int32_t id, float angle, int cuts) = nullptr;
 // Fire on a creature: blast = a fireball bursts on it, else flames flare up its body. Set by modules/statusfx.
 inline bool (*g_show_fire)(int32_t id, bool blast) = nullptr;
+// A creature that is dying right now does not bleed as usual: stone, ice, char, or torn to pieces (the pieces bleed). Set by
+// modules/deaths, asked by modules/gore for the blood of the death.
+inline bool (*g_bloodless_death)(int32_t id) = nullptr;
+// A drop off a flying piece of `owner`'s body (z px above the floor point x, y), or the splash where the piece comes down. Set by modules/gore.
+inline void (*g_piece_blood)(int32_t owner, float x, float y, float z, bool landed) = nullptr;
+// A blow of cold on `id` knocks lumps of ice off it (BG2's, drawn by modules/deaths); false = it could not. `power` as DamagePower.
+inline bool (*g_ice_chips)(int32_t id, float power) = nullptr;
+// The HD spell effects are shown ([hires] effects, its files installed): modules/deaths then draws its pieces in HD too.
+inline bool g_hd_effects = false;
 
 }  // namespace pstf

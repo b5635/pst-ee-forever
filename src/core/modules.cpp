@@ -17,6 +17,7 @@
 #include "modules/gameplay/gameplay_module.h"
 #include "modules/locks/locks_module.h"
 #include "modules/lighting/lighting_module.h"
+#include "modules/deaths/deaths_module.h"
 #include "modules/gore/gore_module.h"
 #include "modules/hires/hires_module.h"
 #include "modules/menu/menu_title.h"
@@ -99,6 +100,7 @@ void InstallModules(const IniMap& ini) {
   atmosphere::InstallAtmosphere(ini);  // the lighting draws its air
   lighting::InstallLighting(ini);
   gore::InstallGore(ini);
+  deaths::InstallDeaths(ini);  // after gore: its blood asks how a creature died
   statusfx::InstallStatusFx(ini);
   cinematic::InstallCinematic(ini);
   spellarea::InstallSpellArea(ini);

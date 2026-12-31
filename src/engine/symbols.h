@@ -1939,6 +1939,10 @@ constexpr size_t kAddBloodCopy = 8;
 // animation id: the u16 at anim+8 (lin CGameAnimationTypePlanescapeCharacter::Render passes it to
 // AnimTypeIsTranslucent), anim = sprite+0x3950 (kOffSpriteAnim).
 constexpr uint32_t kOffSpritePosX = 12, kOffSpritePosY = 16, kOffAnimId = 8;
+// Which of the area's draw lists an object is in: CGameObject::GetVertListType win 140173750 (movzx eax, byte [rcx+28h]), lin 176FE0;
+// LIST_BACK (drawn first, under all others): CGameSprite::MoveToBack win 1403D4F65 cmp r8b, [14062C8A8], lin 506030.
+constexpr uint32_t kOffObjectVertList = 0x28;
+constexpr uint64_t kVaListBack = kImageBase + 0x62C8A8;
 // CGameArea::Render -> CInfinity::Render (tiles only: CInfTileSet::Render between DrawBeginSort/EndSort,
 // lin 3AB3D0), before any object: the floor draw point (lin 1BB560 / win 14019E725 -> 1403062B0).
 inline constexpr uint8_t kTileRenderCallBytes[] = {0xE8, 0x86, 0x7B, 0x16, 0x00};

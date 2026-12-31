@@ -24,7 +24,7 @@ in float v_t;
 in vec4 v_col;
 void main() {
   if (WallHides()) discard;
-  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner + 0.5) discard;
   float a = 1.0 - v_t * v_t;
   gl_FragColor = vec4(v_col.rgb, v_col.a * a * a);
 }
@@ -90,7 +90,7 @@ vec2 crescent(vec2 p, float bend, float len, float w, float head, float tail) {
 }
 void main() {
   if (WallHides()) discard;
-  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner + 0.5) discard;
   float t = u_t.x, seed = u_t.y;
   vec2 p = v_uv;
   float r = length(p);

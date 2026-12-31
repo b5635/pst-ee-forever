@@ -32,7 +32,7 @@ void main() {
   if (WallHides()) discard;
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
-    if (front > u_owner) discard;
+    if (front > u_owner + 0.5) discard;
   }
   gl_FragColor = vec4(t.rgb * v_col.rgb, t.a * v_col.a);
 }
@@ -55,7 +55,7 @@ void main() {
   if (WallHides()) discard;
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
-    if (front > u_owner) discard;
+    if (front > u_owner + 0.5) discard;
   }
   if (u_mono == 1) {
     float l = max(t.r, max(t.g, t.b));
@@ -117,7 +117,7 @@ float arcLine(float x, float y, float seed, float t, float sway) {
 }
 void main() {
   if (WallHides()) discard;
-  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner + 0.5) discard;
   vec2 p = v_uv;
   float a = v_col.r, f = v_col.g, seed = v_par.x, age = v_par.y;
   if (u_kind == 4) {

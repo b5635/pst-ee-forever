@@ -61,8 +61,11 @@ CLIPS = {
     "combat_text": (REC / "cfg/combat_text.mp4", 3.5, 8.4, (520, 240, 1280, 720)),
     "attack_die": (REC / "cfg/attack_die.mp4", 3.5, 6.4, (300, 560, 1280, 720)),
     "conditions": (REC / "cfg/conditions.mp4", 0.5, 9.0, (460, 380, 1280, 720)),
-    # statusfx_damage.lua with 24 HP hits: burn, magic fire, frost, shock, acid (recorded with the game in a 1024x768 window)
-    "damage": (REC / "cfg/damage.mp4", 0.0, 6.3, (1040, 770, 960, 540)),
+    # deaths_show.lua, joined from the game's own pictures. Damage: 24 HP hits of fire, magic fire, cold, lightning, acid
+    "damage": (REC / "cfg/damage.mp4", 0.0, 3.9, (870, 470, 800, 450)),
+    "gibs": (REC / "cfg/gibs.mp4", 0.0, 3.4, (870, 470, 800, 450)),
+    "petrify": (REC / "cfg/petrify.mp4", 0.0, 7.0, (870, 470, 800, 450)),
+    "elemental_deaths": (REC / "cfg/elemental_deaths.mp4", 0.0, 9.0, (870, 470, 800, 450)),
     "statusfx": (REC / "cfg/statusfx.mp4", 0.0, 5.7, (800, 290, 960, 540)),  # 5.8 took in a frame of the desktop
     "bleeding": (REC / "cfg/bleeding.mp4", 0.0, 7.9, (660, 500, 960, 540)),
     "formation8": (REC / "cfg/formation8.mp4", 2.0, 8.0, (360, 240, 1600, 900)),
@@ -138,6 +141,26 @@ def compare(name):
     print(f"  {name}: compare ok")
 
 
+def join_frames(name, folder):
+    """FOLDER/<ms>.bmp (the game's own pictures, tests/ingame/deaths_show.lua) as cfg/NAME.mp4, each shown until the next."""
+    folder = Path(folder)
+    shots = sorted(folder.glob("*.bmp"))
+    if len(shots) < 2:
+        raise SystemExit(f"{name}: no pictures in {folder}")
+    ms = [int(p.stem) for p in shots]
+    held = [b - a for a, b in zip(ms, ms[1:])] + [40]
+    listing = folder / "list.txt"
+    listing.write_text("".join(f"file '{p.name}'\nduration {h / 1000:.3f}\n" for p, h in zip(shots, held)))
+    out = REC / "cfg" / f"{name}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-i", str(listing), "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2,fps=60,format=yuv420p",
+                    "-c:v", "libx264", "-crf", "14", "-preset", "fast", str(out)], check=True)
+    for p in shots:
+        p.unlink()
+    listing.unlink()
+    folder.rmdir()
+    print(f"  {name}: {len(shots)} pictures, {ms[-1] / 1000:.1f} s, longest gap {max(held)} ms")
+
+
 def clip(name):
     src, ss, t, box = CLIPS[name]
     if not src.exists():
@@ -188,7 +211,11 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--cards", action="store_true", help="only remake NAME_card.mp4 from the NAME.mp4 there")
+    ap.add_argument("--frames", metavar="NAME", help="join the pictures a recording run saved to build/rec/cfg/NAME.mp4")
+    ap.add_argument("--folder", help="where they are")
     a = ap.parse_args()
+    if a.frames:
+        return join_frames(a.frames, a.folder)
     only = set(a.only.split(",")) if a.only else None
     OUT.mkdir(parents=True, exist_ok=True)
     if a.cards:

@@ -142,6 +142,8 @@ using CompositeFn = void (*)();
 // gore draws blended particles at 40, before the light pass, and glowing ones at 60, after). Each runs
 // under its own SEH guard; a faulting one is turned off.
 bool InstallWorldComposite(CompositeFn fn, int order = 50);
+// Runs once all objects of the world pass are drawn, before the composites (engine/frame.cpp: creatures it held back).
+void SetBeforeComposite(CompositeFn fn);
 // Floor draw point: right after the area's tiles (CInfinity::Render), before any object. Arm-gated like
 // the composite; callbacks run in install order under SEH.
 bool InstallWorldFloor(CompositeFn fn);
@@ -258,6 +260,15 @@ void SetEffectReplace(ReplaceWantFn want);
 // a wanted one is drawn a second time, as it shows (HD or not, walls cut out), between begin and end into the module's buffer.
 using MarkWantFn = bool (*)(int anchor_x, int anchor_y, const int blit[4]);
 void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end);
+// Bodies that look different (modules/deaths: stone, ice, char): every normal-blend creature blit asks want(who, blit rect, feet), draw
+// space. Shade: the creature, HD or not, walls cut out, is drawn into the module's own buffer between begin and draw(false, ..), which
+// puts the engine's target back and draws the changed picture there; the copies for the lighting, occlusion and marks are the
+// changed picture too (draw(true, ..): only draw, into what is bound). `straight`: the buffer's colour is not multiplied by its
+// alpha (the engine's own sprite), else it is (an HD one). Hide: not drawn at all, and no shadow, light or occlusion of it.
+enum class BodyLook { kNone, kShade, kHide };
+using BodyWantFn = BodyLook (*)(int32_t who, const int blit[4], int feet_x, int feet_y);
+using BodyDrawFn = void (*)(bool again, bool straight);
+void SetBodyLook(BodyWantFn want, CaptureBeginFn begin, BodyDrawFn draw);
 // Pure: the cells of an FX-surface blit that make one creature, body first; returns how many, their indices in `out`
 // (room for n). BG2/IWD bodies (CGameAnimationTypeMonsterIcewind::Render, lin 481120 / win 14039A5F0) draw the body
 // cell twice in some directions and the weapon as a cell of its own, all at one point. A repeated cell counts once.

@@ -444,7 +444,10 @@ void HandleHits(uint64_t area, double now) {
         h.amount, h.bits, sp.max_hp, names.c_str(), power, n ? "" : " (grows the running one)");
     int x = sp.x, y = sp.y;
     engine::InterpDrawPos(h.id, &x, &y);
-    for (int i = 0; i < n; ++i) ThrowLight(started[i], float(x), float(y), power, now);
+    for (int i = 0; i < n; ++i) {
+      ThrowLight(started[i], float(x), float(y), power, now);
+      if ((started[i] == Fx::Frost || started[i] == Fx::Rime) && g_ice_chips) g_ice_chips(h.id, power);
+    }
   }
   g_pending.clear();
 }

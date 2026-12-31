@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "engine/frame.h"
+#include "engine/combat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -448,13 +449,57 @@ void RevertShift(int32_t id, bool creature, int x, int y) {
 }
 
 int32_t g_rendering = -1;  // RenderingSprite
+PoseFn g_pose = nullptr;
+
+// Creatures held back from the engine's back list (SetKeepPlace), drawn before the first one that stands in front of them.
+struct Held {
+  void *self, *area, *vid;
+  int y;
+};
+std::vector<Held> g_held;
+KeepPlaceFn g_keep = nullptr;
+bool g_putting = false;
+int g_kept = 0;
+void __fastcall SpriteRender(void* self, void* area, void* vid);
+
+void PutHeld(int up_to_y) {
+  if (g_held.empty() || g_putting) return;
+  g_putting = true;
+  std::stable_sort(g_held.begin(), g_held.end(), [](const Held& a, const Held& b) { return a.y < b.y; });
+  size_t n = 0;
+  for (; n < g_held.size() && g_held[n].y <= up_to_y; ++n) {
+    SpriteRender(g_held[n].self, g_held[n].area, g_held[n].vid);
+    ++g_kept;
+  }
+  g_held.erase(g_held.begin(), g_held.begin() + static_cast<std::ptrdiff_t>(n));
+  g_putting = false;
+}
+void PutAllHeld() { PutHeld(INT32_MAX); }
+
+// True = it is drawn later.
+bool HoldBack(void* self, void* area, void* vid) {
+  const uint64_t p = reinterpret_cast<uint64_t>(self);
+  if (!g_keep || g_putting || !PlausiblePtr(p) || WorldPassArea() != reinterpret_cast<uint64_t>(area)) return false;
+  const int y = R<int32_t>(p + sym::kOffSpritePosY);
+  if (R<uint8_t>(p + sym::kOffObjectVertList) != R<uint8_t>(sym::kVaListBack)) {
+    PutHeld(y);
+    return false;
+  }
+  if (!g_keep(SpriteIdOf(self))) return false;
+  g_held.push_back({self, area, vid, y});
+  return true;
+}
 
 void __fastcall SpriteRender(void* self, void* area, void* vid) {
+  if (HoldBack(self, area, vid)) return;
   int32_t id = -1, ox = 0, oy = 0;
   const bool shifted = ApplyShift(self, true, &id, &ox, &oy);
   const int32_t keep = g_rendering;
   g_rendering = PlausiblePtr(reinterpret_cast<uint64_t>(self)) ? SpriteIdOf(self) : -1;
+  const int frame = g_pose && g_rendering != -1 ? g_pose(g_rendering) : -1;
+  const int was = frame >= 0 ? SwapAnimFrame(g_rendering, frame) : -1;
   reinterpret_cast<Render3Fn>(g_sprite_render)(self, area, vid);
+  if (was >= 0) SwapAnimFrame(g_rendering, was);
   g_rendering = keep;
   if (shifted) RevertShift(id, true, ox, oy);
 }
@@ -710,6 +755,13 @@ uint32_t SetRate(uint32_t frame_fps) {
 }
 
 }  // namespace
+
+void SetDrawPose(PoseFn fn) { g_pose = fn; }
+void SetKeepPlace(KeepPlaceFn fn) {
+  g_keep = fn;
+  SetBeforeComposite(&PutAllHeld);
+}
+int KeptPlaces() { return g_kept; }
 
 bool InstallMarkerHook() { return InstallMarkers(); }
 bool InstallSpriteDrawHook() { return InstallSprites(); }

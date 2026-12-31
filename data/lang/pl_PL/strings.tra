@@ -1053,6 +1053,24 @@ W grze wieloosobowej o tym, kiedy pada, decyduje gra gospodarza i wszyscy mają 
 @opt.gore.drips.title = ~Krwawienie~
 @opt.gore.drips.blurb = ~Stworzenia poniżej 75% zdrowia kapią krwią tam, gdzie stoją. Im mniej zdrowia, tym szybciej kapie.~
 @opt.gore.drips.details = ~Od pół kropli do pięciu kropli na sekundę, zależnie od tego, jak bardzo stworzenie jest ranne. Każda kropla zostawia plamę. Kości, metal i duchy nie krwawią, więc Morte zostaje czysty.~
+@opt.deaths.gibs.title = ~Rozerwane ciała~
+@opt.deaths.gibs.blurb = ~Cios wręcz znacznie silniejszy, niż trzeba, by zabić, rozrywa ciało na kawałki, jak w Baldur's Gate II.~
+@opt.deaths.gibs.details = ~Po ciosie stworzenie musi mieć mniej niż -8 punktów życia, to zasada wprost z Baldur's Gate II. Pociski i magia się nie liczą.
+- Przy włączonej krwi kawałki ciągną za sobą krew i zostawiają plamy tam, gdzie spadną.
+- Szkielety, golemy i inne twarde ciała zamiast tego się rozpadają.
+- Twojej drużynie nigdy się to nie zdarza.
+- Szczątki leżą, dopóki nie znikną zwłoki.
+- Paczka z efektami zaklęć HD zawiera też kawałki w HD.~
+@opt.deaths.petrify.title = ~Spetryfikowani zmieniają się w kamień~
+@opt.deaths.petrify.blurb = ~Zmieniają się w szary kamień, stoją kilka sekund, potem pękają i rozsypują się w gruz. W oryginale po prostu padają jak każde zwłoki.~
+@opt.deaths.elements.title = ~Śmierć od żywiołów~
+@opt.deaths.elements.blurb = ~Po tym, kto ginie od zimna, ognia, błyskawicy lub kwasu, to widać.~
+@opt.deaths.elements.details = ~Wystarczy, że żywioł zada śmiertelny cios.
+- Zimno: ciało zamarza na stojąco i się roztrzaskuje. Można przez nie przejść.
+- Ogień: spala się na czarno, a żar powoli gaśnie.
+- Błyskawica: zwęgla się i jeszcze chwilę drga na ziemi.
+- Kwas: zielenieje, padając, a potem gnije, aż nic nie zostanie.
+Członków drużyny można wskrzesić, więc mają tylko oparzenia.~
 @opt.statusfx.enabled.title = ~Wygląd efektów stanów~
 @opt.statusfx.enabled.blurb = ~Strach, ogłuszenie, ślepota, trucizna i cisza dostają własne efekty zamiast pulsowania kolorem.~
 @opt.statusfx.enabled.details = ~Każdy stan dostaje własny efekt, dopóki trwa. Wyłącz te, których nie chcesz.
@@ -1627,6 +1645,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @section.lighting = ~Oświetlenie~
 @section.atmosphere = ~Powietrze i pogoda~
 @section.gore = ~Krew i flaki~
+@section.deaths = ~Śmierci~
 @section.statusfx = ~Efekty stanów~
 @section.spellarea = ~Obszar czaru~
 @section.cinematic = ~Sceny zaklęć~
@@ -1811,6 +1830,9 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.gore.crits = ~Trafienia krytyczne zachowują własną animację i dostają na dokładkę przesadny rozprysk.~
 @ini.gore.linger = ~Sekundy, przez które plama lub szczątki zostają na ziemi; rozmiar cząsteczek w procentach; budżet cząsteczek.~
 @ini.gore.drips = ~Ranne stworzenia, które krwawią, kapią krwią na ziemię poniżej 75% PŻ. Im mniej PŻ, tym szybciej kapie (od pół kropli do 5 kropli na sekundę). Kości, metal i duchy nie krwawią.~
+@ini.deaths.gibs = ~Cięcie, pchnięcie lub obuchowy cios, po którym stworzenie ma mniej niż -8 punktów życia, rozrywa je na kawałki według zasady i z grafiką z Baldur's Gate II. Z włączonym [gore] kawałki krwawią. Szkielety, golemy i inne twarde ciała się rozpadają. Kawałki w HD są w paczce efektów HD. Nigdy twoja drużyna.~
+@ini.deaths.petrify = ~Spetryfikowane stworzenia zmieniają się w szary kamień, stoją kilka sekund, potem pękają i rozsypują się w gruz. 0 = oryginał: padają jak każde inne zwłoki.~
+@ini.deaths.elements = ~Śmiertelny cios żywiołu widać na ciele: zimno zamraża je, aż się roztrzaska, ogień spala na czarno, od błyskawicy zwęgla się i drga, od kwasu gnije. Twoja drużyna ma tylko oparzenia.~
 @ini.statusfx.enabled = ~Efekty stanów rysowane jako własne wizualizacje zamiast kolorowych pulsów silnika: strach / groza = fioletowa czaszka krzycząca nad głową, dopóki trwa, ogłuszenie = gwiazdki krążące wokół głowy po błysku błyskawicy, ślepota = rosnące wokół głowy błyski, trucizna = jad kapiący z piersi, cisza = białe iskry wirujące aż do rozbłysku, a płaszcz niebieskich tafli wokół stworzenia, którego odporność na magię zatrzymuje zaklęcie. Inne kolorowe poświaty zaklęć czasowych (dezorientacja, drwina, ...) pokazują się na chwilę i znikają. 0 = oryginał.~
 @ini.statusfx.paralysis = ~Sparaliżowane stworzenia pulsują żółtym blaskiem, dopóki nie mogą się znowu ruszać.~
 @ini.statusfx.confusion = ~Istoty w zamęcie mają nad głową wirujące żółte pierścienie z fioletowymi gwiazdami, dopóki zamęt trwa, zamiast pulsującej barwnej poświaty czaru.~

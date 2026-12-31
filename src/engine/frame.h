@@ -43,6 +43,15 @@ void SetLockFollow(bool on);            // the lock camera follows the shown pos
 bool InterpDrawPos(int32_t id, int* x, int* y);
 // The creature the engine is drawing right now (inside CGameSprite::Render), -1 outside. Needs the interpolation's draw
 // hooks: without them `known` is false and the caller has to tell by the draw point.
+// Asked right before each creature is drawn (needs InstallSpriteDrawHook): the frame of its running sequence to show instead of its
+// own, for this draw only; -1 = its own. Planescape bodies only.
+using PoseFn = int (*)(int32_t id);
+void SetDrawPose(PoseFn fn);
+// The engine moves a creature to the back of the draw order the moment it dies, still on its feet: everybody is drawn over it. `fn` says who
+// is drawn at its own depth all the same (asked before each draw of a creature in the back list). Needs InstallSpriteDrawHook and a composite.
+using KeepPlaceFn = bool (*)(int32_t id);
+void SetKeepPlace(KeepPlaceFn fn);
+int KeptPlaces();  // draws put back in their place so far
 int32_t RenderingSprite(bool* known);
 // Puts that one hook in without the interpolation (gore, statusfx: who stands in front of whom). Once; true = it is in.
 bool InstallSpriteDrawHook();

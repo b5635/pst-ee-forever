@@ -84,7 +84,10 @@ void RunList(Cb* list, int n, const char* what) {
   }
 }
 
+CompositeFn g_before = nullptr;
+
 void RunComposite() {
+  if (g_before) g_before();
   if (!g_armed || !g_cb_n) return;
   g_armed = false;
   RunList(g_cbs, g_cb_n, "composite");
@@ -200,6 +203,9 @@ ReplaceEndFn g_rep_end = nullptr;
 MarkWantFn g_mark_want = nullptr;
 CaptureBeginFn g_mark_begin = nullptr;
 CaptureEndFn g_mark_end = nullptr;
+BodyWantFn g_body_want = nullptr;
+CaptureBeginFn g_body_begin = nullptr;
+BodyDrawFn g_body_draw = nullptr;
 
 void ReadFrameHeader(uint64_t cell, FxCell* f) {
   const uint64_t hdr = R<uint64_t>(cell + sym::kOffCellFrameHdr);
@@ -455,6 +461,26 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
       if (emit) Gather(x, y, frame, flags);
     }
   }
+  // A body that looks different (stone, ice, char) or is gone.
+  bool shade = false;
+  if (world && frame && fx_blit && g_body_want && g_scratch_ok && (!(emit & 1) || (emit & 8)) && !(flags & (0x208u | 0x20000000u))) {
+    bool known = false;
+    const int32_t who = RenderingSprite(&known);
+    if (known && who != -1) {
+      const FxCell& c = g_fx_cells[0];
+      const int blit[4] = {x + frame[0], y + frame[1], x + frame[2], y + frame[3]};
+      int ax = 0, left = 0;
+      FxCellRect(x, frame[0], frame[2], c.x, c.w, c.cx, (flags & 0x10u) != 0, &ax, &left);
+      const BodyLook look = g_body_want(who, blit, ax, y + c.y);
+      if (look == BodyLook::kHide) {
+        // It keeps its place in the draw order, without a pixel in the map: what flies off it stays behind whoever is in front.
+        if (OcclusionWanted() && OcclusionReady()) OcclusionSlotFor(who);
+        g_fx_n = 0;
+        return 1;
+      }
+      shade = look == BodyLook::kShade;
+    }
+  }
   // Sprite buffer: a creature (its cells are no effects and have depth files: CreatureCells). A self-lit one
   // (emit 8: Ignus) is only listed, for the shadow of his body: his pixels are in the emissive capture.
   bool sprite = false;
@@ -567,6 +593,14 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     ++g_fx_soft;
   }
   uint64_t r = 0;
+  ScratchRegion shade_after = {};
+  if (shade) {
+    EngineFlushBatch();  // what is queued lands in the world first
+    shade = g_body_begin();
+    shade_after = ReadScratch();
+    WriteScratch(region);
+    PutTexField(tex);
+  }
   ScratchRegion rep_after = {};
   int rep_blit[4] = {};
   if (replace) {
@@ -594,10 +628,10 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   constexpr uint32_t kBlendBits = 0x208u | 0x20000000u;
   // Creatures go into the module's buffer with the normal blend, effects with the screen blend: over nothing that
   // leaves their colour and alpha exactly as the engine's shader gave them (SRC_ALPHA would multiply them).
-  const uint32_t to_buffer = (draw_flags & ~kBlendBits) | (rep_cell.fx ? 8u : 0u);
+  const uint32_t to_buffer = (draw_flags & ~kBlendBits) | (rep_cell.fx || (shade && !replace) ? 8u : 0u);
   const uint32_t tone = rep_cell.outline ? R<uint32_t>(g_tex_state) : 0;
   if (rep_cell.outline) PutTone(0);  // the plain shader: the module draws the outline
-  r = g_render_texture(x, y, frame, size, clip, clip2, replace ? to_buffer : draw_flags);
+  r = g_render_texture(x, y, frame, size, clip, clip2, replace || shade ? to_buffer : draw_flags);
   if (rep_cell.outline) PutTone(tone);
   if (trace) {
     tr += "; queued " + ScratchDump();
@@ -610,10 +644,20 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
     g_rep_end(rep_cell, rep_blit, false, draw_flags);
     for (int i = 0; sprite && i < body_n; ++i) g_sprites[body + i].hd = 1;
   }
+  if (shade) {
+    EngineFlushBatch();
+    WriteScratch(shade_after);
+    g_body_draw(false, !replace);
+  }
   // Each re-draw: the engine's batch is flushed so each copy lands in its own target, then the quad's
   // scratch region is put back (the flush reset it to 0,0, which holds another object) for the copy.
   auto redraw = [&](bool begun, uint32_t f, CaptureEndFn end) {
     if (!begun) return;
+    if (shade) {
+      g_body_draw(true, !replace);
+      end();
+      return;
+    }
     if (replace && rep_cell.fx) {  // an effect's copies are the HD image too
       g_rep_end(rep_cell, rep_blit, true, f);
       end();
@@ -641,7 +685,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   // their own cell (Render3d) are effect pixels only.
   if (sprite && g_cov_begin && g_scratch_ok) {  // coverage: the creature's pixels as drawn (wall clipping included)
     EngineFlushBatch();
-    if (!replace) {
+    if (!replace || shade) {
       redraw(g_cov_begin(), flags & ~(0x208u | 0x20000000u), g_cov_end);
     } else if (g_cov_begin()) {
       g_rep_end(rep_cell, rep_blit, true, 0);
@@ -668,7 +712,7 @@ uint64_t __fastcall RenderTextureDetour(int x, int y, const int* frame, uint64_t
   }
   if (mark) {
     EngineFlushBatch();
-    if (!replace) {
+    if (!replace || shade) {
       redraw(g_mark_begin(), flags, g_mark_end);
     } else if (g_mark_begin()) {
       g_rep_end(rep_cell, rep_blit, true, 0);
@@ -833,6 +877,11 @@ void SetSpriteLayers(ReplaceLayersFn want) { g_rep_layers = want; }
 
 void SetEffectReplace(ReplaceWantFn want) { g_rep_want_fx = want; }
 
+void SetBodyLook(BodyWantFn want, CaptureBeginFn begin, BodyDrawFn draw) {
+  g_body_begin = begin;
+  g_body_draw = draw;
+  g_body_want = begin && draw ? want : nullptr;
+}
 void SetSpriteMark(MarkWantFn want, CaptureBeginFn begin, CaptureEndFn end) {
   g_mark_want = want;
   g_mark_begin = begin;
@@ -1162,6 +1211,8 @@ void SceneTint(uint64_t area, int x, int y, float rgb[3]) {
 uint16_t AreaTypeFlags(uint64_t area) { return PlausiblePtr(area) ? R<uint16_t>(area + sym::kOffAreaType) : 0; }
 
 bool InstallCompositeSites();
+
+void SetBeforeComposite(CompositeFn fn) { g_before = fn; }
 
 bool InstallWorldComposite(CompositeFn fn, int order) {
   if (!fn || g_cb_n >= 6) return false;

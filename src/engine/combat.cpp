@@ -2666,6 +2666,25 @@ int PoseSwing(int32_t id, int16_t seq, int frame, bool set) {
   return len;
 }
 
+int AnimLength(int32_t id, bool* dying) {
+  const uint64_t a = PoseOk() ? PstAnim(LookupSprite(id)) : 0;
+  const uint64_t cell = a ? R<uint64_t>(a + sym::kOffAnimCell) : 0;
+  if (!PlausiblePtr(cell)) return 0;
+  const int16_t cyc = R<int16_t>(a + sym::kOffAnimCycle);
+  if (dying) *dying = cyc >= 10 && cyc <= 12;
+  using LenFn = int16_t(__fastcall*)(uint64_t, uint16_t);
+  return reinterpret_cast<LenFn>(Va(sym::kRvaSeqLength))(cell, R<uint16_t>(cell + sym::kOffCellSeq));
+}
+
+int SwapAnimFrame(int32_t id, int frame) {
+  const uint64_t a = PoseOk() ? PstAnim(LookupSprite(id)) : 0;
+  const uint64_t cell = a ? R<uint64_t>(a + sym::kOffAnimCell) : 0;
+  if (!PlausiblePtr(cell) || frame < 0) return -1;
+  const int was = R<int16_t>(cell + sym::kOffCellFrame);
+  if (was != frame) reinterpret_cast<int64_t(__fastcall*)(uint64_t, uint16_t)>(Va(sym::kRvaFrameSet))(cell, static_cast<uint16_t>(frame));
+  return was;
+}
+
 int AnimCycle(int32_t id) {
   const uint64_t a = PstAnim(LookupSprite(id));
   return a ? R<int16_t>(a + sym::kOffAnimCycle) : -1;
@@ -2707,6 +2726,7 @@ DamageApplyFn g_damage_apply = nullptr;
 FloaterFn g_floater_fn = nullptr;
 DamageFn g_damage_fn = nullptr;
 WeaponDamageFn g_weapon_damage = nullptr;
+KillFn g_kill_fn = nullptr;
 // The damage effect being applied (nested applies keep the outer one's after they return).
 struct DamageCtx {
   int32_t target = -1;
@@ -2830,6 +2850,20 @@ bool CurrentDamage(int32_t target, DamageNow* out) {
   if (!g_damage.on || !g_damage.sprite || g_damage.target != target) return false;
   out->amount = g_damage.hp0 - R<int16_t>(g_damage.sprite + sym::kOffSpriteHp);
   out->spell = g_damage.dice || g_damage.parent_type == 1;
+  return true;
+}
+
+void NoteEffectAdding(uint64_t sprite, uint64_t effect) {
+  if (!g_damage.on || !g_damage.sprite || g_damage.sprite != sprite || !PlausiblePtr(effect) || R<int32_t>(effect + sym::kOffEffOpcode) != 13) return;
+  if (g_kill_fn) g_kill_fn(g_damage.target, g_damage.bits, R<int16_t>(sprite + sym::kOffSpriteHp));
+}
+
+bool InstallKillListener(KillFn fn) {
+  if (!EnsureDamageHook() || !EnsureAddEffectHook()) {
+    Log("combat: killing blows are not told (CGameEffectDamage::ApplyEffect or CGameSprite::AddEffect differs)");
+    return false;
+  }
+  g_kill_fn = fn;
   return true;
 }
 

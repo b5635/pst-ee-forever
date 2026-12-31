@@ -17,6 +17,8 @@ Source of truth: `data/config_media/` (checked in, keep each clip under ~3 MB). 
 1. `tools\record_config_media.ps1 [-Only NAME,..] [-List]` records the game footage and shots: clips to `build\rec\cfg\NAME.mp4`
    (full screen at 2560x1440, no sound, `tools\record.ps1`), shots to `build\cfgshots\`. Each row names a save, a test Lua (with
    an optional prefix line), the env, the line that ends the run and ini keys set for it (`tools\with_ini.ps1`).
+   A `frames` row (`gibs`, `petrify`, `elemental_deaths`, `damage`) records no screen: its script saves the game's own picture every tick and
+   the pictures are joined to the clip, so it works while other windows lie over the game. They need about 3 GB free on the game's drive.
 2. `python -I tools/make_config_media.py [--only NAME,..]` cuts them into `data/config_media`: a time span and a crop box per clip,
    a crop box per before/after pair, always at the game's own pixel size or smaller (no upscaled GIFs). Its tables also use older
    recordings in `build/rec` (`short/`, `light/`, `narration/`, `init_dice/`).

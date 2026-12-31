@@ -39,6 +39,7 @@ bool FarSpellsOn(int set = -1);  // the A/B switch (probe)
 // order is allowed. The callback is not called for another player's ghost copy.
 using AddEffectAddedFn = void (*)(uint64_t sprite, uint64_t effect);
 bool InstallAddEffectNotifier(AddEffectAddedFn fn);
+bool EnsureAddEffectHook();  // the hook alone (combat.cpp NoteEffectAdding is called from it)
 
 uint32_t NewFarTag();
 bool PlayFarCast(const FarCast& c, uint32_t tag);

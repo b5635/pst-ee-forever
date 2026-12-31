@@ -1053,6 +1053,24 @@ En multijoueur, c'est la partie de l'hôte qui décide quand il pleut, et tout l
 @opt.gore.drips.title = ~Saignement~
 @opt.gore.drips.blurb = ~Les créatures sous 75 % de santé laissent couler du sang là où elles se tiennent. Moins elles ont de santé, plus ça coule vite.~
 @opt.gore.drips.details = ~D'une demi-goutte à cinq gouttes par seconde, selon la gravité des blessures. Chaque goutte laisse une tache. Les os, le métal et les esprits ne saignent pas, donc Morte reste propre.~
+@opt.deaths.gibs.title = ~Corps déchiquetés~
+@opt.deaths.gibs.blurb = ~Un coup au corps à corps bien plus fort que nécessaire pour tuer met le corps en pièces, comme dans Baldur's Gate II.~
+@opt.deaths.gibs.details = ~Le coup doit laisser la créature sous -8 points de vie, c'est la règle même de Baldur's Gate II. Les projectiles et la magie ne comptent pas.
+- Avec Sang et gore, les morceaux laissent une traînée de sang et des taches là où ils tombent.
+- Les squelettes, les golems et les autres corps durs se brisent à la place.
+- Cela n'arrive jamais à votre groupe.
+- Les restes ne bougent plus jusqu'à la disparition du cadavre.
+- Le téléchargement des effets de sorts HD contient aussi les morceaux en HD.~
+@opt.deaths.petrify.title = ~Les pétrifiés deviennent de la pierre~
+@opt.deaths.petrify.blurb = ~Ils deviennent de la pierre grise, restent debout quelques secondes, puis se fissurent et tombent en gravats. Dans le jeu d'origine, ils s'écroulent comme n'importe quel cadavre.~
+@opt.deaths.elements.title = ~Morts élémentaires~
+@opt.deaths.elements.blurb = ~Ceux que le froid, le feu, la foudre ou l'acide tue en portent la marque.~
+@opt.deaths.elements.details = ~Il suffit que l'élément porte le coup fatal.
+- Froid : le corps gèle debout et vole en éclats. On peut passer à travers.
+- Feu : il brûle jusqu'à devenir noir, avec des braises qui s'éteignent.
+- Foudre : il est calciné et tressaille un moment au sol.
+- Acide : il verdit en tombant, puis pourrit jusqu'à ce qu'il ne reste rien.
+Les membres du groupe peuvent être ressuscités, ils n'ont donc que les brûlures.~
 @opt.statusfx.enabled.title = ~Visuels des effets d'état~
 @opt.statusfx.enabled.blurb = ~La peur, l'étourdissement, la cécité, le poison et le silence ont leurs propres effets au lieu d'une pulsation de couleur.~
 @opt.statusfx.enabled.details = ~Chaque état a son propre effet tant qu'il dure. Désactivez ceux dont vous ne voulez pas.
@@ -1627,6 +1645,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @section.lighting = ~Éclairage~
 @section.atmosphere = ~Air et météo~
 @section.gore = ~Gore~
+@section.deaths = ~Morts~
 @section.statusfx = ~Effets d'état~
 @section.spellarea = ~Zone des sorts~
 @section.cinematic = ~Scènes de sorts~
@@ -1811,6 +1830,9 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.gore.crits = ~Les coups critiques gardent leur propre animation et reçoivent en plus une gerbe exagérée.~
 @ini.gore.linger = ~Secondes pendant lesquelles une tache ou des débris restent au sol ; taille des particules en pourcentage ; budget de particules.~
 @ini.gore.drips = ~Les créatures blessées qui saignent laissent couler du sang au sol sous 75 % de PV. Moins elles ont de PV, plus ça coule vite (d'une demi-goutte à 5 gouttes par seconde). Les os, le métal et les esprits ne saignent pas.~
+@ini.deaths.gibs = ~Un coup tranchant, perforant ou contondant qui laisse une créature sous -8 points de vie la met en pièces, avec la règle et les images de Baldur's Gate II. Les morceaux laissent du sang si [gore] est activé. Les squelettes, les golems et les autres corps durs se brisent. Les morceaux en HD sont dans le téléchargement des effets HD. Jamais votre groupe.~
+@ini.deaths.petrify = ~Les créatures pétrifiées deviennent de la pierre grise, restent debout quelques secondes, puis se fissurent et tombent en gravats. 0 = jeu d'origine : elles tombent comme n'importe quel cadavre.~
+@ini.deaths.elements = ~Le coup fatal d'un élément se voit sur le corps : le froid le gèle jusqu'à ce qu'il éclate, le feu le noircit, la foudre le calcine et il tressaille, l'acide le fait pourrir. Votre groupe n'a que les brûlures.~
 @ini.statusfx.enabled = ~Effets d'état dessinés comme visuels propres au lieu des pulsations de couleur du moteur : peur / horreur = un crâne violet qui hurle au-dessus de la tête tant que ça dure, étourdissement = des étoiles qui tournent autour de la tête après un éclair, cécité = des scintillements qui grandissent autour de la tête, poison = du venin qui coule de la poitrine, silence = des étincelles blanches qui tourbillonnent jusqu'à un éclat, et un manteau de plaques bleues autour d'une créature dont la résistance à la magie arrête un sort. Les autres lueurs colorées des sorts temporaires (confusion, raillerie, ...) s'affichent un instant puis s'arrêtent. 0 = original.~
 @ini.statusfx.paralysis = ~Les créatures paralysées pulsent d'une lueur jaune jusqu'à ce qu'elles puissent bouger.~
 @ini.statusfx.confusion = ~Les créatures confuses ont des anneaux jaunes tournoyant au-dessus de la tête, portant des étoiles violettes, tant que dure la confusion, au lieu de la lueur colorée pulsante du sort.~

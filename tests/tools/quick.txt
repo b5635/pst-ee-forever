@@ -16,3 +16,4 @@ test_footsteps.py
 test_duration_check.py
 test_status_audit.py
 test_frames.py
+test_own_effects.py

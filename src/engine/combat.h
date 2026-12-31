@@ -359,6 +359,16 @@ bool CurrentDamage(int32_t target, DamageNow* out);
 // with InstallFloaterHook (either installs it).
 using DamageFn = void (*)(int32_t target, uint32_t bits, int amount);
 bool InstallDamageListener(DamageFn fn);
+// The blow that kills: fn(target id, damage type bits, the hit points it left, 0 or less as the engine counts them, before the
+// death sets them to 0). Told from CGameEffectDamage::ApplyEffect's own AddEffect of the death effect (opcode 13; lin 21F1B0,
+// where BG2 picks the kind of death by that number), so before the death's own blood. The death can still fail (an immunity). On the PC that runs the creature. Game thread.
+using KillFn = void (*)(int32_t target, uint32_t bits, int hp_left);
+bool InstallKillListener(KillFn fn);
+void NoteEffectAdding(uint64_t sprite, uint64_t effect);  // far_spells.cpp's AddEffect hook calls this before the engine's own
+// Shows a Planescape body at another frame of the sequence it is in, for one draw: returns the frame it had, -1 = nothing changed
+// (another kind of body). Swap it back with the same call. AnimLength: frames of that sequence, 0 = another kind of body.
+int AnimLength(int32_t id, bool* dying);
+int SwapAnimFrame(int32_t id, int frame);
 // Before a weapon's blow or shot takes its hit points (a damage effect without dice that is no spell's: the swing carries the
 // finished number): fn(target, source, damage type bits, amount) -> the amount to apply. On the target's PC. Game thread.
 using WeaponDamageFn = int (*)(int32_t target, int32_t source, uint32_t bits, int amount);

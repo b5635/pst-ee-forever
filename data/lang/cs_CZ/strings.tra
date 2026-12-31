@@ -1053,6 +1053,24 @@ Ve hře více hráčů rozhoduje o dešti hra hostitele a všichni mají stejné
 @opt.gore.drips.title = ~Krvácení~
 @opt.gore.drips.blurb = ~Tvorové pod 75 % zdraví kapou krví tam, kde stojí. Čím méně zdraví, tím rychleji kape.~
 @opt.gore.drips.details = ~Od půl kapky po pět kapek za sekundu podle toho, jak je tvor zraněný. Každá kapka zanechá skvrnu. Kosti, kov a duchové nekrvácejí, takže Morte zůstane čistý.~
+@opt.deaths.gibs.title = ~Roztrhaná těla~
+@opt.deaths.gibs.blurb = ~Rána zblízka, která zraní mnohem víc, než je k zabití potřeba, roztrhá tělo na kusy jako v Baldur's Gate II.~
+@opt.deaths.gibs.details = ~Po ráně musí tvorovi zbýt méně než -8 životů, což je pravidlo přímo z Baldur's Gate II. Střely a magie se nepočítají.
+- Se zapnutou krví za sebou kusy nechávají krev a skvrny tam, kde dopadnou.
+- Kostlivci, golemové a jiná tvrdá těla se místo toho rozpadnou.
+- Tvé družině se to nestane nikdy.
+- Zbytky leží na místě, dokud nezmizí mrtvola.
+- Ke stažení HD efektů kouzel patří i tyto kusy v HD.~
+@opt.deaths.petrify.title = ~Zkamenělí se mění v kámen~
+@opt.deaths.petrify.blurb = ~Změní se v šedý kámen, pár vteřin stojí, pak popraskají a rozpadnou se na suť. V původní hře jen padnou jako každá mrtvola.~
+@opt.deaths.elements.title = ~Smrt živlem~
+@opt.deaths.elements.blurb = ~Kdo zemře chladem, ohněm, bleskem nebo kyselinou, na tom je to vidět.~
+@opt.deaths.elements.details = ~Stačí, když živel zasadí smrtící ránu.
+- Chlad: tělo zmrzne vestoje a roztříští se. Dá se jím projít.
+- Oheň: zčerná a dohasínají na něm uhlíky.
+- Blesk: zuhelnatí a ještě chvíli sebou na zemi škube.
+- Kyselina: při pádu zezelená a pak hnije, až nezbude nic.
+Členy družiny lze oživit, proto dostanou jen popáleniny.~
 @opt.statusfx.enabled.title = ~Vizuální efekty stavů~
 @opt.statusfx.enabled.blurb = ~Strach, omráčení, slepota, jed a umlčení dostanou vlastní efekty místo barevného pulzování.~
 @opt.statusfx.enabled.details = ~Každý stav má po dobu trvání vlastní efekt. Vypněte ty, které nechcete.
@@ -1627,6 +1645,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @section.lighting = ~Osvětlení~
 @section.atmosphere = ~Vzduch a počasí~
 @section.gore = ~Krev a vnitřnosti~
+@section.deaths = ~Smrti~
 @section.statusfx = ~Efekty stavů~
 @section.spellarea = ~Oblast kouzla~
 @section.cinematic = ~Scény kouzel~
@@ -1811,6 +1830,9 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.gore.crits = ~Kritické zásahy si ponechají vlastní animaci a navíc dostanou přehnaný stříkanec.~
 @ini.gore.linger = ~Kolik sekund zůstane skvrna nebo troska na zemi; velikost částic v procentech; limit částic.~
 @ini.gore.drips = ~Zranění tvorové, kteří krvácejí, kapou krví na zem pod 75 % životů. Čím méně životů, tím rychleji kape (od půl kapky po 5 kapek za sekundu). Kosti, kov a duchové nekrvácejí.~
+@ini.deaths.gibs = ~Sečná, bodná nebo drtivá rána, po které zbude tvorovi méně než -8 životů, ho roztrhá na kusy podle pravidla a s grafikou z Baldur's Gate II. Se zapnutou sekcí [gore] z kusů teče krev. Kostlivci, golemové a jiná tvrdá těla se rozpadnou. Kusy v HD jsou ve stažení HD efektů. Nikdy tvá družina.~
+@ini.deaths.petrify = ~Zkamenělí tvorové se změní v šedý kámen, pár vteřin stojí, pak popraskají a rozpadnou se na suť. 0 = původní hra: padnou jako každá jiná mrtvola.~
+@ini.deaths.elements = ~Smrtící rána živlem je na těle vidět: chlad ho zmrazí, než se roztříští, oheň ho spálí dočerna, po blesku zuhelnatí a škube sebou, po kyselině shnije. Tvá družina má jen popáleniny.~
 @ini.statusfx.enabled = ~Efekty stavů kreslené vlastní grafikou místo barevných pulzů enginu: strach / hrůza = fialová lebka křičí nad hlavou, dokud trvá, omráčení = hvězdy kroužící kolem hlavy po záblesku blesku, slepota = záblesky přibývající kolem hlavy, jed = jed stékající z hrudi, umlčení = bílé jiskry stočené do výbuchu, a plášť z modrých tabulí kolem tvora, jehož odolnost vůči magii zastaví kouzlo. Ostatní barevné záře dočasných kouzel (zmatení, provokace, ...) se ukážou na okamžik a zmizí. 0 = původní.~
 @ini.statusfx.paralysis = ~Ochromení tvorové pulzují žlutou září, dokud se znovu nemohou hýbat.~
 @ini.statusfx.confusion = ~Zmatení tvorové mají nad hlavou vířící žluté kruhy s fialovými hvězdami, dokud zmatení trvá, místo pulzující barevné záře kouzla.~

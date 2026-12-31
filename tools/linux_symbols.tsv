@@ -991,6 +991,8 @@ off	kOffChitinNetwork	0x270		=660513:7	CChitin::Update: lea rdi,[rbp+270h]; CNet
 off	kOffVisWidth	8			same as on Windows (read in the Linux pseudocode)
 off	kOffSpritePosX	12
 off	kOffSpritePosY	16
+off	kOffObjectVertList	0x28			CGameObject::GetVertListType 176FE0 "*(this + 40)"
+va	ListBack	_ZN11CGameObject9LIST_BACKE			CGameSprite::MoveToBack 506030 compares it with +28h
 off	kOffAnimId	8
 off	kOffScratchX	8			DrawLockSurface_GL 63B952
 off	kOffScratchY	12			63B955

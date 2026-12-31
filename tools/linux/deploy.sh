@@ -38,6 +38,7 @@ to pst_forever/assets/sprites/body "$d"/shadowbody/*.DEP
 to pst_forever/assets/lighting "$d/arealights.tsv" "$d/nightlamps.tsv" "$d/nightlamps.bin" "$d/animlights.tsv" "$d/fog.tsv" "$d/particles.tsv"
 to pst_forever/assets/dice "$d/d20_numbers.bin"
 to pst_forever/assets/gore "$d/hitmat.2da" "$d/hitarmor.tsv"
+to pst_forever/assets/deaths "$d/deaths/gibs.bin"
 to pst_forever/assets/statusfx "$d/statusfx_atlas.bin" "$d/vfx_atlas.bin" "$d/spellwarp.tsv"
 to pst_forever/assets/menu "$d"/menu/*
 to pst_forever/assets/containers "$d"/containers/*

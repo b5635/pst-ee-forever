@@ -1053,6 +1053,24 @@ No multijogador, o jogo do anfitrião decide quando chove, e todos têm o mesmo 
 @opt.gore.drips.title = ~Sangramento~
 @opt.gore.drips.blurb = ~Criaturas abaixo de 75% de vida pingam sangue onde estão. Quanto menos vida, mais rápido pinga.~
 @opt.gore.drips.details = ~De meia gota a cinco gotas por segundo, dependendo de quão ferida a criatura está. Cada gota deixa uma mancha. Osso, metal e espíritos não sangram, então Morte fica limpo.~
+@opt.deaths.gibs.title = ~Corpos despedaçados~
+@opt.deaths.gibs.blurb = ~Um golpe corpo a corpo que causa muito mais dano do que o necessário para matar despedaça o corpo, como em Baldur's Gate II.~
+@opt.deaths.gibs.details = ~O golpe precisa deixar a criatura abaixo de -8 pontos de vida, que é a regra do próprio Baldur's Gate II. Projéteis e magia não contam.
+- Com Sangue e vísceras ligado, os pedaços deixam um rastro de sangue e manchas onde caem.
+- Esqueletos, golens e outros corpos duros se quebram em vez disso.
+- Nunca acontece com o seu grupo.
+- Os restos ficam ali até o cadáver sumir.
+- O download dos efeitos de magia HD também traz os pedaços em HD.~
+@opt.deaths.petrify.title = ~Petrificados viram pedra~
+@opt.deaths.petrify.blurb = ~Viram pedra cinza, ficam de pé por alguns segundos, depois racham e desabam em entulho. No jogo original eles só caem como qualquer cadáver.~
+@opt.deaths.elements.title = ~Mortes elementais~
+@opt.deaths.elements.blurb = ~Quem morre de frio, fogo, raio ou ácido mostra isso no corpo.~
+@opt.deaths.elements.details = ~Basta o elemento dar o golpe mortal.
+- Frio: o corpo congela de pé e se estilhaça. Dá para passar por ele.
+- Fogo: queima até ficar preto, com brasas que se apagam.
+- Raio: fica carbonizado e se contorce no chão por um tempo.
+- Ácido: fica verde enquanto cai e depois apodrece até não sobrar nada.
+Membros do grupo podem ser ressuscitados, então só ficam com as queimaduras.~
 @opt.statusfx.enabled.title = ~Visuais dos efeitos de estado~
 @opt.statusfx.enabled.blurb = ~Medo, atordoamento, cegueira, veneno e silêncio ganham efeitos próprios em vez de um pulsar de cor.~
 @opt.statusfx.enabled.details = ~Cada estado ganha o próprio efeito enquanto dura. Desligue os que não quiser.
@@ -1627,6 +1645,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @section.lighting = ~Iluminação~
 @section.atmosphere = ~Ar e clima~
 @section.gore = ~Sangue e vísceras~
+@section.deaths = ~Mortes~
 @section.statusfx = ~Efeitos de estado~
 @section.spellarea = ~Área das magias~
 @section.cinematic = ~Cenas de magia~
@@ -1811,6 +1830,9 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.gore.crits = ~Acertos críticos mantêm a própria animação e ganham um jorro exagerado por cima.~
 @ini.gore.linger = ~Segundos que uma mancha ou detrito fica no chão; tamanho das partículas em porcentagem; limite de partículas.~
 @ini.gore.drips = ~Criaturas feridas que sangram pingam sangue no chão abaixo de 75 % dos PV. Quanto menos PV, mais rápido pinga (de meia gota a 5 gotas por segundo). Osso, metal e espíritos não sangram.~
+@ini.deaths.gibs = ~Um golpe cortante, perfurante ou contundente que deixa uma criatura abaixo de -8 pontos de vida a despedaça, com a regra e a arte de Baldur's Gate II. Os pedaços sangram quando [gore] está ligado. Esqueletos, golens e outros corpos duros se quebram. Os pedaços em HD estão no download dos efeitos HD. Nunca o seu grupo.~
+@ini.deaths.petrify = ~Criaturas petrificadas viram pedra cinza, ficam de pé por alguns segundos, depois racham e desabam em entulho. 0 = jogo original: caem como qualquer outro cadáver.~
+@ini.deaths.elements = ~O golpe mortal de um elemento aparece no corpo: o frio o congela até se estilhaçar, o fogo o queima até ficar preto, o raio o carboniza e ele se contorce, o ácido o apodrece. O seu grupo só fica com as queimaduras.~
 @ini.statusfx.enabled = ~Efeitos de estado desenhados como visuais próprios em vez dos pulsos coloridos do motor: medo / horror = um crânio violeta gritando sobre a cabeça enquanto dura, atordoamento = estrelas girando em volta da cabeça depois de uma explosão de raio, cegueira = cintilações crescendo em volta da cabeça, veneno = peçonha pingando do peito, silêncio = faíscas brancas em espiral até uma explosão, e um manto de painéis azuis em volta de uma criatura cuja resistência à magia detém uma magia. Outros brilhos coloridos de magias temporárias (confusão, provocação, ...) aparecem por um instante e param. 0 = original.~
 @ini.statusfx.paralysis = ~Criaturas paralisadas pulsam com um brilho amarelo até poderem se mover de novo.~
 @ini.statusfx.confusion = ~Criaturas confusas ganham anéis amarelos girando sobre a cabeça com estrelas violeta, enquanto durar a confusão, em vez do brilho pulsante da magia.~

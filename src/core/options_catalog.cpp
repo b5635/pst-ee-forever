@@ -519,6 +519,27 @@ const std::vector<Feature>& RawFeatures() {
        Preview::Video, "bleeding", Need::None, "", Rec::Default, {}, {},
        "From half a drop to five drops a second, depending on how hurt the creature is. Each drop leaves a stain. "
        "Bone, metal and spirits don't bleed, so Morte stays clean."},
+      {"deaths.gibs", "fx", "Gibs",
+       "A melee blow that does far more damage than it needs to kill tears the body to pieces, as in Baldur's Gate II.",
+       Preview::Video, "gibs", Need::None, "", Rec::Default, {}, {},
+       "The blow has to leave the creature below -8 hit points, which is Baldur's Gate II's own rule. Missiles and magic don't count.\n"
+       "- With Blood and gore on, the pieces trail blood and leave stains where they land.\n"
+       "- Skeletons, golems and other hard bodies break apart instead.\n"
+       "- It never happens to your party.\n"
+       "- What is left lies there until the corpse goes.\n"
+       "- The HD spell effects download also has the pieces in HD."},
+      {"deaths.petrify", "fx", "Petrified creatures turn to stone",
+       "They turn to gray stone, stand there for a few seconds, then crack and fall to rubble. The original game just drops them like any corpse.",
+       Preview::Video, "petrify", Need::None, "", Rec::Default},
+      {"deaths.elements", "fx", "Elemental deaths",
+       "Whoever dies from cold, fire, lightning or acid shows it.",
+       Preview::Video, "elemental_deaths", Need::None, "", Rec::Default, {}, {},
+       "The element only has to deal the killing blow.\n"
+       "- Cold: the body freezes where it stands and shatters. You can walk through it.\n"
+       "- Fire: it burns black, with embers that die down.\n"
+       "- Lightning: it chars, and twitches for a while on the ground.\n"
+       "- Acid: it turns green as it falls, then rots away until nothing is left.\n"
+       "Party members can be raised, so they only get the burns."},
       {"statusfx.enabled", "fx", "Status effect visuals",
        "Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.",
        Preview::Video, "statusfx", Need::None, "", Rec::Default, {{"statusfx.size", "Size", 25, 300, 5, "%"}},
@@ -552,7 +573,7 @@ const std::vector<Feature>& RawFeatures() {
         {"statusfx.spell_distortion", "The same on the game's fire and cold spells"}},
        "- Fire: a burst of flame, fire on the body, embers and smoke.\n"
        "- Magic fire: a white-hot ball and golden flames.\n"
-       "- Cold: ice shards, frost dust and mist. Magic cold adds lumps of ice.\n"
+       "- Cold: chips of ice, frost dust and mist. Magic cold adds lumps of ice.\n"
        "- Electricity: arcs crawling over the body.\n"
        "- Acid: sticks to the chest and runs down.\n"
        "- Poison: a green cloud.\n"
@@ -1664,7 +1685,7 @@ std::string AdvancedCategory(std::string_view id) {
   if (sec == "hires") return "hd";
   if (id.substr(0, 19) == "lighting.atmosphere" || sec == "atmosphere") return "atmosphere";
   if (sec == "lighting") return "light";
-  if (sec == "gore" || sec == "statusfx" || sec == "cinematic") return "fx";
+  if (sec == "gore" || sec == "deaths" || sec == "statusfx" || sec == "cinematic") return "fx";
   if (sec == "smooth") return "motion";
   if (sec == "rolls" || sec == "dialogue" || sec == "locks") return "rolls";
   if (sec == "party") return "party";

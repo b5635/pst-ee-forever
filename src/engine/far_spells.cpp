@@ -198,6 +198,7 @@ uint64_t __fastcall AddEffectDetour(uint64_t sprite, uint64_t effect, uint8_t li
     Virtual<DeleteFn>(effect, sym::kVtblDelete)(effect, 1);
     return 0;
   }
+  if (PlausiblePtr(sprite)) NoteEffectAdding(sprite, effect);
   const uint64_t result = g_add_effect(sprite, effect, list, no_save, now);
   // After AddEffect: before it, the effect still has its item timing (type 0 or 4); the engine's own add turns a
   // lasting rule effect into the absolute 4096 the round clock steps.
@@ -289,6 +290,10 @@ const sym::Symbol* Checked(uint32_t rva) {
 
 bool InstallAddEffectNotifier(AddEffectAddedFn fn) {
   g_added = fn;
+  return EnsureAddEffectHook();
+}
+
+bool EnsureAddEffectHook() {
   if (g_add_effect) return true;
   if (!Checked(sym::kRvaFarAddEffect)) {
     Log("combat: effect landing notifier: CGameSprite::AddEffect differs");

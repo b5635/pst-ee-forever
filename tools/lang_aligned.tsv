@@ -741,6 +741,14 @@ opt.gore.enabled.sub.gore.crits	0c3128809281
 opt.gore.drips.title	68a89d847544
 opt.gore.drips.blurb	6f32b37dd52f
 opt.gore.drips.details	8d3d5d0629c4
+opt.deaths.gibs.title	6bcd1a47f751
+opt.deaths.gibs.blurb	f230d41ddde7
+opt.deaths.gibs.details	4a965ffbee3e
+opt.deaths.petrify.title	7bb4adb50499
+opt.deaths.petrify.blurb	756c861d1ed0
+opt.deaths.elements.title	bcf110a86378
+opt.deaths.elements.blurb	cc367f73580a
+opt.deaths.elements.details	797bc1a9fabe
 opt.statusfx.enabled.title	e5ed8414128e
 opt.statusfx.enabled.blurb	57665c484435
 opt.statusfx.enabled.details	4abb1b164653
@@ -756,7 +764,7 @@ opt.statusfx.enabled.sub.statusfx.resist	220489375423
 opt.statusfx.enabled.sub.statusfx.resist_sound	d41b33c896e1
 opt.statusfx.damage.title	14b085bb948e
 opt.statusfx.damage.blurb	26b8a0c22254
-opt.statusfx.damage.details	e747959873f6
+opt.statusfx.damage.details	9906897f89a3
 opt.statusfx.damage.sub.statusfx.damage_light	e4366314f586
 opt.statusfx.damage.sub.statusfx.distortion	673a625b6044
 opt.statusfx.damage.sub.statusfx.spell_distortion	c83457323b58
@@ -1167,6 +1175,7 @@ section.dev	3fb7b39416f1
 section.lighting	07607d609f9a
 section.atmosphere	1b341f6b657f
 section.gore	ed9b9b7668df
+section.deaths	cab73116d7f9
 section.statusfx	15b2645ee7ec
 section.spellarea	a245ff8c63d1
 section.cinematic	912d0988b065
@@ -1349,10 +1358,13 @@ ini.gore.custom_blood	82061e78f6fe
 ini.gore.crits	204962627a21
 ini.gore.linger	b5ae1c95653a
 ini.gore.drips	0e5257828912
+ini.deaths.gibs	0f9045b2f87e
+ini.deaths.petrify	0be4eae39f23
+ini.deaths.elements	7b4418904986
 ini.statusfx.enabled	b26cc10a5f93
 ini.statusfx.paralysis	0dc9c841a285
 ini.statusfx.confusion	795e447ccb22
-ini.statusfx.damage	44981da6bbee
+ini.statusfx.damage	117a66479027
 ini.statusfx.damage_light	9f8e7bfd88d4
 ini.statusfx.distortion	c3f8e4ea92ef
 ini.statusfx.spell_distortion	2334df3fc8cd

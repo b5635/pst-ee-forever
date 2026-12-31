@@ -236,7 +236,7 @@ TEST_CASE("statusfx: acid and poison run down from the chest and drip; nothing o
   }
 }
 
-TEST_CASE("statusfx: fire = burst, standing flames on their point, shimmer; a heavy hit adds a shock wave") {
+TEST_CASE("statusfx: fire = a small burst, flames on their point, shimmer, no shock wave") {
   for (float power : {0.8f, 1.8f}) {
     System s;
     s.Start(Fx::Burn, 1, power);
@@ -248,7 +248,7 @@ TEST_CASE("statusfx: fire = burst, standing flames on their point, shimmer; a he
     s.Draw(1, a, &q, &w);
     int haze = 0, shock = 0;
     for (const Warp& k : w) haze += k.kind == WarpKind::Haze, shock += k.kind == WarpKind::Shock;
-    CHECK(haze == 1 && shock == (power > 1.3f ? 1 : 0));
+    CHECK(haze == 1 && shock == 0);
     for (const Quad& d : q) CHECK(!d.mono && d.frame >= 0 && (d.strip == kNoStrip || d.frame < kStrips[d.strip].n));
   }
   System b;  // a standing flame's foot is its point
@@ -258,6 +258,32 @@ TEST_CASE("statusfx: fire = burst, standing flames on their point, shimmer; a he
   Anchor a;
   b.Draw(1, a, &q);
   CHECK(q.size() == 1 && Near(q[0].y + q[0].h * 0.5f, a.y) && Near(q[0].w * 2, q[0].h));
+}
+
+TEST_CASE("statusfx: a fire hit is no bigger than the others and has more smoke than fire") {
+  // area of what is drawn, summed over the effect (m2 s at power 1), fire and smoke apart
+  auto shown = [](Fx fx, float* smoke) {
+    float fire = 0;
+    *smoke = 0;
+    for (int run = 0; run < 20; ++run) {
+      System s;
+      s.rng.s += uint32_t(run) * 7919u;
+      s.Start(fx, 1);
+      for (int k = 0; k < 60; ++k) {
+        s.Update(1.0f / 30);
+        for (const Particle& p : s.p) {
+          if (p.age < p.delay || p.warp != WarpKind::None || p.mode == 2) continue;
+          const float t = std::min(1.0f, p.age / p.life), size = p.size0 + (p.size1 - p.size0) * t, a = p.a0 + (p.a1 - p.a0) * t;
+          (p.strip == kSmokeStrip ? *smoke : fire) += size * size * a / 600.0f;
+        }
+      }
+    }
+    return fire;
+  };
+  float smoke, other;
+  const float burn = shown(Fx::Burn, &smoke), blast = shown(Fx::Blast, &other);
+  CHECK_MSG(smoke > burn && smoke < burn * 3.0f, std::to_string(burn) + " fire, " + std::to_string(smoke) + " smoke");
+  CHECK(burn * 3.0f < blast);  // Ignus' Fire Blast keeps its size
 }
 
 TEST_CASE("statusfx: magic fire and cold play like the plain ones in other sprites and the same colours") {
@@ -278,7 +304,7 @@ TEST_CASE("statusfx: magic fire and cold play like the plain ones in other sprit
   CHECK(f[kBoomStrip] == 1 && f[kFlameStrip] + f[kLickStrip] >= 2 && f[kOrbStrip] + f[kGlowFlameStrip] == 0);
   CHECK(mf[kOrbStrip] == 1 && mf[kGlowFlameStrip] >= 2 && mf[kBoomStrip] + mf[kFlameStrip] + mf[kLickStrip] + mf[kSmokeStrip] == 0);
   const std::vector<int> c = strips(Fx::Frost, 0.1f), mc = strips(Fx::Rime, 0.1f);
-  CHECK(c[kChunkStrip] == 0 && mc[kChunkStrip] == 11);
+  CHECK(c[kChunkStrip] == 0 && mc[kChunkStrip] == 0);  // the lumps of ice are BG2's, drawn by modules/deaths
   HitLight a, b;
   CHECK(DamageLight(Fx::Frost, &a) && DamageLight(Fx::Rime, &b) && a.r == b.r && a.g == b.g && a.b == b.b);
 }
@@ -621,22 +647,14 @@ TEST_CASE("statusfx: each hit effect emits, heavier hits more, and is done in ti
   }
 }
 
-TEST_CASE("statusfx: ice shards fall, land and lie on the floor") {
-  for (Fx fx : {Fx::Frost}) {
+TEST_CASE("statusfx: a cold hit throws no shards of its own; drops turn along their flight") {
+  for (Fx fx : {Fx::Frost, Fx::Rime}) {
     System s;
     s.Start(fx, 1);
-    s.Update(0.02f);
-    int falling = 0;
-    for (const Particle& q : s.p) falling += q.floor && q.gz < 0 && q.mode == 4;
-    CHECK_MSG(falling >= 5, FxName(fx));
-    Run(s, 0.9f);
-    int landed = 0;
-    for (const Particle& q : s.p)
-      if (q.floor) {
-        CHECK(q.z >= 0.0f);
-        landed += q.z == 0.0f && q.mode == 0;
-      }
-    CHECK_MSG(landed >= 3, FxName(fx));
+    for (int i = 0; i < 20; ++i) {
+      s.Update(0.05f);
+      for (const Particle& q : s.p) CHECK_MSG(q.cell < kIce || q.cell > kIce + 3 || q.strip != kNoStrip, FxName(fx));
+    }
   }
   // drops and shards draw turned along their flight, a little taller than wide
   System s;

@@ -181,7 +181,7 @@ void main() {
   if (hidden) discard;
   if (u_occ_on == 1 && u_owner >= 0.0) {
     float front = texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0;
-    if (front > u_owner) discard;
+    if (front > u_owner + 0.5) discard;
   }
   gl_FragColor = vec4(col, v_col.a * a);
 }

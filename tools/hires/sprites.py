@@ -295,6 +295,23 @@ def infer_each(comfy, tag, frames, model="7b"):
   return fetch(comfy, p, tag, n, sent)
 
 
+def ground_names():
+  with open(GROUND_FILE, encoding="utf-8") as f: return {l.split("\t")[0].strip() for l in f if l.strip() and l[0] != "#"}
+
+
+def infer_soft(comfy, tag, frames, pad=16):
+  """Ground icons: a few hard pixels each, which the model takes for a drawing and inks round every one. It gets them twice as big, softened
+  and with floor all round, and its picture is halved again."""
+  soft = []
+  for f in frames:
+    a = np.pad(f, ((pad, pad), (pad, pad), (0, 0)), constant_values=0)
+    a[:pad], a[-pad:], a[:, :pad], a[:, -pad:] = BG, BG, BG, BG
+    a = ndi.gaussian_filter(np.repeat(np.repeat(a, 2, 0), 2, 1).astype(np.float32), (1.4, 1.4, 0))
+    soft.append(np.clip(np.round(a), 0, 255).astype(np.uint8))
+  up, k = infer_each(comfy, tag, soft), pad * SCALE
+  return np.stack([np.asarray(Image.fromarray(u).resize((u.shape[1] // 2, u.shape[0] // 2), Image.LANCZOS))[k:-k, k:-k] for u in up])
+
+
 # What farm.py asks of every kind of art: names(only), jobs(name) -> [(clip, x1 pixels)], clip_file, make(comfy, name, clip), build_job.
 NOT_HERE = {"POSMAIN", "IGHEAD"}  # placed as area animations: area_anims.py makes them in their map
 
@@ -334,7 +351,8 @@ def make(comfy, name, c):
   bam, _ = S.load_bam(name)
   frames = clips(bam, clip_cap(cell_of(bam)))[c]
   cell = cell_of(bam, [i for i, _ in frames])  # an arm stretched to the left needs no room on the right
-  up = infer_each(comfy, f"{name}_{c:02d}", [frame_cell(bam, i, cell) for i, _ in frames])
+  x1 = [frame_cell(bam, i, cell) for i, _ in frames]
+  up = infer_soft(comfy, f"{name}_{c:02d}", x1) if name in ground_names() else infer_each(comfy, f"{name}_{c:02d}", x1)
   save_clip(clip_file(name, c), up, frames, cell)
   return f"{len(frames)} frames of {cell[0]}x{cell[1]}"
 

@@ -77,6 +77,9 @@ $gore = Join-Path $data 'assets\gore'
 New-Item -ItemType Directory -Force $gore | Out-Null
 Copy-Item (Join-Path $root 'data\hitmat.2da') $gore -Force    # material rows (gore module; GemRB unhardcoded/pst)
 Copy-Item (Join-Path $root 'data\hitarmor.tsv') $gore -Force  # animation -> armor (tools/hitmat.py)
+$deaths = Join-Path $data 'assets\deaths'
+New-Item -ItemType Directory -Force $deaths | Out-Null
+Copy-Item (Join-Path $root 'data\deaths\gibs.bin') $deaths -Force  # BG2's body pieces (tools/death_art.py)
 $sfx = Join-Path $data 'assets\statusfx'
 New-Item -ItemType Directory -Force $sfx | Out-Null
 Copy-Item (Join-Path $root 'data\statusfx_atlas.bin') $sfx -Force  # status-effect particle art (tools/make_statusfx_art.py)

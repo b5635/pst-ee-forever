@@ -30,6 +30,7 @@ struct SoftPuff {
   float alpha;    // 0..1 at the centre
   float seed;     // noise offset: each puff its own shape
   float feet_x, feet_y;  // where it stands on the floor: the walls in front of that point hide it (engine/walls.h)
+  int slot = -1;  // the draw place (engine::CreatureDrawSlot) of the creature it comes from: whoever is in front of that hides it. -1 = no gate
 };
 // Draws n puffs (normal alpha blend). False when GL is unavailable.
 bool DrawSoftPuffs(const SoftPuff* p, int n);

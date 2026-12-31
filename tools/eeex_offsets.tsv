@@ -317,6 +317,7 @@ kOffProjArrived	0x3e8	CProjectile: (past its end)
 kOffSwarmLeft	0x3e6	-
 kOffSwarmDelay	0x3ee	-
 kOffSwarmVictims	0x4a8	-
+kOffObjectVertList	0x28	-
 kOffEntryReplies	0x8	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_pData
 kOffEntryReplyCount	0x10	CGameDialogEntry: CTypedPtrArray<CPtrArray,CGameDialogReply *>::CPtrArray::m_nSize
 kOffReplyFlags	0x0	CGameDialogReply: m_flags

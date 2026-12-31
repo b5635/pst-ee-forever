@@ -1053,6 +1053,24 @@ In multigiocatore è la partita dell'host a decidere quando piove, e tutti hanno
 @opt.gore.drips.title = ~Sanguinamento~
 @opt.gore.drips.blurb = ~Le creature sotto il 75% di salute gocciolano sangue dove si trovano. Più è bassa la salute, più gocciola in fretta.~
 @opt.gore.drips.details = ~Da mezza goccia a cinque gocce al secondo, a seconda di quanto è ferita la creatura. Ogni goccia lascia una macchia. Ossa, metallo e spiriti non sanguinano, quindi Morte resta pulito.~
+@opt.deaths.gibs.title = ~Corpi a pezzi~
+@opt.deaths.gibs.blurb = ~Un colpo in mischia che fa molto più danno di quanto serva per uccidere fa a pezzi il corpo, come in Baldur's Gate II.~
+@opt.deaths.gibs.details = ~Il colpo deve lasciare la creatura sotto i -8 punti ferita, che è proprio la regola di Baldur's Gate II. Proiettili e magia non contano.
+- Con Sangue e frattaglie i pezzi lasciano una scia di sangue e macchie dove cadono.
+- Scheletri, golem e altri corpi duri si spaccano invece.
+- Al tuo gruppo non succede mai.
+- I resti rimangono lì finché non sparisce il cadavere.
+- Il download degli effetti degli incantesimi HD ha anche i pezzi in HD.~
+@opt.deaths.petrify.title = ~I pietrificati diventano pietra~
+@opt.deaths.petrify.blurb = ~Diventano pietra grigia, restano in piedi qualche secondo, poi si crepano e crollano in macerie. Nel gioco originale cadono come un cadavere qualunque.~
+@opt.deaths.elements.title = ~Morti elementali~
+@opt.deaths.elements.blurb = ~Chi muore per freddo, fuoco, fulmine o acido ne porta i segni.~
+@opt.deaths.elements.details = ~Basta che l'elemento dia il colpo mortale.
+- Freddo: il corpo gela in piedi e va in frantumi. Ci si può passare attraverso.
+- Fuoco: brucia fino a diventare nero, con braci che si spengono.
+- Fulmine: si carbonizza e per un po' si contrae a terra.
+- Acido: diventa verde mentre cade, poi marcisce finché non resta niente.
+I membri del gruppo si possono resuscitare, quindi hanno solo le bruciature.~
 @opt.statusfx.enabled.title = ~Effetti visivi degli stati~
 @opt.statusfx.enabled.blurb = ~Paura, stordimento, cecità, veleno e silenzio hanno effetti propri invece di una pulsazione di colore.~
 @opt.statusfx.enabled.details = ~Ogni stato ha il proprio effetto finché dura. Spegni quelli che non vuoi.
@@ -1627,6 +1645,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @section.lighting = ~Illuminazione~
 @section.atmosphere = ~Aria e meteo~
 @section.gore = ~Sangue e frattaglie~
+@section.deaths = ~Morti~
 @section.statusfx = ~Effetti di stato~
 @section.spellarea = ~Area degli incantesimi~
 @section.cinematic = ~Scene degli incantesimi~
@@ -1811,6 +1830,9 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.gore.crits = ~I colpi critici mantengono la propria animazione e hanno in più uno spruzzo esagerato.~
 @ini.gore.linger = ~Secondi in cui una macchia o un detrito resta sul pavimento; dimensione delle particelle in percentuale; limite di particelle.~
 @ini.gore.drips = ~Le creature ferite che sanguinano gocciolano sangue sul pavimento sotto il 75 % dei PF. Meno PF hanno, più in fretta gocciolano (da mezza goccia a 5 gocce al secondo). Ossa, metallo e spiriti non sanguinano.~
+@ini.deaths.gibs = ~Un colpo tagliente, perforante o contundente che lascia una creatura sotto i -8 punti ferita la fa a pezzi, con la regola e la grafica di Baldur's Gate II. I pezzi lasciano sangue se [gore] è attivo. Scheletri, golem e altri corpi duri si spaccano. I pezzi in HD sono nel download degli effetti HD. Mai il tuo gruppo.~
+@ini.deaths.petrify = ~Le creature pietrificate diventano pietra grigia, restano in piedi qualche secondo, poi si crepano e crollano in macerie. 0 = gioco originale: cadono come ogni altro cadavere.~
+@ini.deaths.elements = ~Il colpo mortale di un elemento si vede sul corpo: il freddo lo gela finché va in frantumi, il fuoco lo annerisce, il fulmine lo carbonizza e si contrae, l'acido lo fa marcire. Il tuo gruppo ha solo le bruciature.~
 @ini.statusfx.enabled = ~Effetti di stato disegnati come grafica propria invece delle pulsazioni colorate del motore: paura / orrore = un teschio viola che urla sopra la testa finché dura, stordimento = stelle che girano intorno alla testa dopo un lampo di fulmine, cecità = scintillii che crescono intorno alla testa, veleno = veleno che cola dal petto, silenzio = scintille bianche che girano a spirale fino a un'esplosione, e un mantello di pannelli blu intorno a una creatura la cui resistenza alla magia ferma un incantesimo. Gli altri bagliori colorati degli incantesimi a tempo (confusione, provocazione, ...) compaiono per un attimo e si fermano. 0 = originale.~
 @ini.statusfx.paralysis = ~Le creature paralizzate pulsano di un bagliore giallo finché non possono muoversi di nuovo.~
 @ini.statusfx.confusion = ~Le creature confuse hanno anelli gialli che ruotano sopra la testa con stelle viola, finché dura la confusione, al posto del bagliore pulsante dell'incantesimo.~

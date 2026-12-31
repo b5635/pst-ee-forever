@@ -4,6 +4,25 @@ Every release of pst_forever. The release workflow (`.github/workflows/release.y
 pushed tag (`## vX.Y.Z`) at the top of the GitHub release notes; a tag without a section here fails the release.
 New ini keys get their defaults the next time the game starts or the options window opens (your values are kept).
 
+## Unreleased
+
+### Added
+- **Gibs.** A melee blow that leaves a creature below -8 hit points tears it to pieces, by Baldur's Gate II's own rule and with its art. The
+  pieces trail blood, leave stains and lie there until the corpse goes. Skeletons, golems and other hard bodies break apart instead. Never
+  your own party. `[deaths] gibs`, on by default.
+- **Petrified creatures turn to stone.** They go gray, stand for a few seconds, crack and fall to rubble. `[deaths] petrify`, on by default.
+- **Elemental deaths.** Cold freezes the body until it shatters, fire burns it black, lightning chars it and it twitches, acid rots it away.
+  The element only has to deal the killing blow. `[deaths] elements`, on by default.
+- All three work at once when you change them in the game. The HD spell effects download will have the pieces in HD.
+
+### Changed
+- Fire hits are smaller, with a bit more smoke than flame.
+- Cold hits throw chips of ice in place of the crystal shards.
+- The HD pictures of items on the ground lost their thick black outlines and look like the originals again (HD creatures download).
+
+### Fixed
+- Damage effects could be drawn behind the creature that was hit. They show on it now, and whoever stands in front still covers them.
+
 ## v0.7.3 - 2026-12-31
 
 ### Added

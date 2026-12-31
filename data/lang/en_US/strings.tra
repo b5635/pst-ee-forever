@@ -1056,6 +1056,24 @@ In multiplayer the host's game decides when it rains, and everyone gets the same
 @opt.gore.drips.title = ~Bleeding~
 @opt.gore.drips.blurb = ~Creatures below 75% health drip blood where they stand. The lower their health, the faster it drips.~
 @opt.gore.drips.details = ~From half a drop to five drops a second, depending on how hurt the creature is. Each drop leaves a stain. Bone, metal and spirits don't bleed, so Morte stays clean.~
+@opt.deaths.gibs.title = ~Gibs~
+@opt.deaths.gibs.blurb = ~A melee blow that does far more damage than it needs to kill tears the body to pieces, as in Baldur's Gate II.~
+@opt.deaths.gibs.details = ~The blow has to leave the creature below -8 hit points, which is Baldur's Gate II's own rule. Missiles and magic don't count.
+- With Blood and gore on, the pieces trail blood and leave stains where they land.
+- Skeletons, golems and other hard bodies break apart instead.
+- It never happens to your party.
+- What is left lies there until the corpse goes.
+- The HD spell effects download also has the pieces in HD.~
+@opt.deaths.petrify.title = ~Petrified creatures turn to stone~
+@opt.deaths.petrify.blurb = ~They turn to gray stone, stand there for a few seconds, then crack and fall to rubble. The original game just drops them like any corpse.~
+@opt.deaths.elements.title = ~Elemental deaths~
+@opt.deaths.elements.blurb = ~Whoever dies from cold, fire, lightning or acid shows it.~
+@opt.deaths.elements.details = ~The element only has to deal the killing blow.
+- Cold: the body freezes where it stands and shatters. You can walk through it.
+- Fire: it burns black, with embers that die down.
+- Lightning: it chars, and twitches for a while on the ground.
+- Acid: it turns green as it falls, then rots away until nothing is left.
+Party members can be raised, so they only get the burns.~
 @opt.statusfx.enabled.title = ~Status effect visuals~
 @opt.statusfx.enabled.blurb = ~Fear, stun, blindness, poison, silence and confusion get effects of their own instead of a colour pulse.~
 @opt.statusfx.enabled.details = ~Each status gets its own effect while it lasts. Turn off the ones you don't want.
@@ -1084,7 +1102,7 @@ Other colour glows from timed spells show for a moment and stop, so nobody stays
 @opt.statusfx.damage.blurb = ~Fire burns, cold leaves frost, lightning crawls over the body, acid runs down. They grow with the damage.~
 @opt.statusfx.damage.details = ~- Fire: a burst of flame, fire on the body, embers and smoke.
 - Magic fire: a white-hot ball and golden flames.
-- Cold: ice shards, frost dust and mist. Magic cold adds lumps of ice.
+- Cold: chips of ice, frost dust and mist. Magic cold adds lumps of ice.
 - Electricity: arcs crawling over the body.
 - Acid: sticks to the chest and runs down.
 - Poison: a green cloud.
@@ -1629,6 +1647,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @section.lighting = ~Lighting~
 @section.atmosphere = ~Air and weather~
 @section.gore = ~Gore~
+@section.deaths = ~Deaths~
 @section.statusfx = ~Statusfx~
 @section.spellarea = ~Spellarea~
 @section.cinematic = ~Cinematic~
@@ -1813,10 +1832,13 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.gore.crits = ~Critical hits keep their own animation and get an exaggerated spray on top.~
 @ini.gore.linger = ~Seconds a stain or debris stays on the floor; particle size in percent; particle budget.~
 @ini.gore.drips = ~Hurt creatures that bleed drip blood on the floor below 75 % HP. The lower their HP, the faster it drips (half a drop to 5 drops a second). Bone, metal and spirits don't bleed.~
+@ini.deaths.gibs = ~A cutting, piercing or crushing blow that leaves a creature below -8 hit points tears it to pieces, by Baldur's Gate II's rule and with its art. The pieces trail blood when [gore] is on. Skeletons, golems and other hard bodies break apart. The HD effects download has the pieces in HD. Never your own party.~
+@ini.deaths.petrify = ~Petrified creatures turn to gray stone and stand there for a few seconds, then crack and fall to rubble. 0 = vanilla: they fall over like any other corpse.~
+@ini.deaths.elements = ~A killing blow of an element shows on the body: cold freezes it until it shatters, fire burns it black, lightning chars it and it twitches, acid rots it away. Your party only gets the burns.~
 @ini.statusfx.enabled = ~Status effects drawn as their own visuals instead of the engine's colour pulses: fear / horror = a violet skull screaming over the head while it lasts, stun = stars circling the head after a lightning burst, blindness = glints growing round the head, poison = venom dripping from the chest, silence = white sparks spiralling into a burst, and a spell mantle of blue panes round a creature whose magic resistance stops a spell. Other colour glows of timed spells (taunt, ...) show for a moment and stop. 0 = vanilla.~
 @ini.statusfx.paralysis = ~Paralyzed creatures pulse with a yellow glow until they can move again.~
 @ini.statusfx.confusion = ~Confused creatures get yellow rings swirling over the head with violet stars riding them, as long as the confusion lasts, instead of the spell's pulsing colour glow.~
-@ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = ice shards bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~
+@ini.statusfx.damage = ~Damage hits: fire = a burst of fire, flames standing on the body, embers and smoke; magic fire = the same with a white-hot ball, golden flames and no smoke; cold = chips of ice bursting off, frost dust and mist; magic cold = the same with broken lumps of ice; electricity = arcs crawling over the body and sparks; acid = it sticks to the chest, runs down and drips; poison = a green cloud; stunning = violet glints. Weapon and plain magic damage show nothing. They grow with the damage: under 5 is small, 10 is medium, 20 or more is the full thing.~
 @ini.statusfx.damage_light = ~With [lighting] on, each hit also lights the scene round the creature for a moment in its colour.~
 @ini.statusfx.distortion = ~The air bends with the effects above: shimmer over fire, a shock wave from a heavy fire hit, frost over cold.~
 @ini.statusfx.spell_distortion = ~The same on the game's own fire, explosion and cold spells (pst_forever\assets\statusfx\spellwarp.tsv). Needs distortion=1 and [lighting].~

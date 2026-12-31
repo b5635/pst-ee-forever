@@ -1053,6 +1053,24 @@ Im Mehrspielermodus entscheidet das Spiel des Hosts, wann es regnet, und alle ha
 @opt.gore.drips.title = ~Bluten~
 @opt.gore.drips.blurb = ~Kreaturen unter 75 % Gesundheit tropfen Blut, wo sie stehen. Je weniger Gesundheit, desto schneller tropft es.~
 @opt.gore.drips.details = ~Von einem halben bis zu fünf Tropfen pro Sekunde, je nachdem wie verletzt die Kreatur ist. Jeder Tropfen hinterlässt einen Fleck. Knochen, Metall und Geister bluten nicht, also bleibt Morte sauber.~
+@opt.deaths.gibs.title = ~Zerfetzte Körper~
+@opt.deaths.gibs.blurb = ~Ein Nahkampftreffer, der weit mehr Schaden macht als zum Töten nötig, reißt den Körper in Stücke, wie in Baldur's Gate II.~
+@opt.deaths.gibs.details = ~Nach dem Treffer muss die Kreatur unter -8 Trefferpunkten sein, das ist die Regel aus Baldur's Gate II. Geschosse und Magie zählen nicht.
+- Mit Blut und Splatter ziehen die Stücke Blut hinter sich her und hinterlassen Flecken, wo sie landen.
+- Skelette, Golems und andere harte Körper brechen stattdessen auseinander.
+- Deiner Gruppe passiert das nie.
+- Die Reste bleiben liegen, bis die Leiche verschwindet.
+- Im Download der HD-Zaubereffekte sind auch die Stücke in HD.~
+@opt.deaths.petrify.title = ~Versteinerte werden zu Stein~
+@opt.deaths.petrify.blurb = ~Sie werden zu grauem Stein, stehen ein paar Sekunden da, bekommen Risse und zerfallen zu Schutt. Im Original fallen sie einfach um wie jede Leiche.~
+@opt.deaths.elements.title = ~Tod durch Elemente~
+@opt.deaths.elements.blurb = ~Wer durch Kälte, Feuer, Blitz oder Säure stirbt, dem sieht man es an.~
+@opt.deaths.elements.details = ~Das Element muss nur den tödlichen Treffer landen.
+- Kälte: Der Körper gefriert im Stehen und zerspringt. Man kann durch ihn hindurchgehen.
+- Feuer: Er verbrennt schwarz, die Glut erlischt langsam.
+- Blitz: Er verkohlt und zuckt noch eine Weile am Boden.
+- Säure: Er wird im Fallen grün und verfault dann, bis nichts mehr übrig ist.
+Gruppenmitglieder kann man wiederbeleben, deshalb bekommen sie nur die Verbrennungen.~
 @opt.statusfx.enabled.title = ~Optik der Zustandseffekte~
 @opt.statusfx.enabled.blurb = ~Furcht, Betäubung, Blindheit, Gift und Stille bekommen eigene Effekte statt eines farbigen Pulsierens.~
 @opt.statusfx.enabled.details = ~Jeder Zustand bekommt seinen eigenen Effekt, solange er anhält. Schalt die ab, die du nicht willst.
@@ -1627,6 +1645,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @section.lighting = ~Beleuchtung~
 @section.atmosphere = ~Luft und Wetter~
 @section.gore = ~Splatter~
+@section.deaths = ~Tode~
 @section.statusfx = ~Zustandseffekte~
 @section.spellarea = ~Zauberbereich~
 @section.cinematic = ~Zauberszenen~
@@ -1811,6 +1830,9 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.gore.crits = ~Kritische Treffer behalten ihre eigene Animation und bekommen ein übertriebenes Spritzen obendrauf.~
 @ini.gore.linger = ~Sekunden, die ein Fleck oder Trümmer am Boden bleibt; Partikelgröße in Prozent; Partikelbudget.~
 @ini.gore.drips = ~Verletzte Kreaturen, die bluten, tropfen unter 75 % TP Blut auf den Boden. Je weniger TP, desto schneller tropft es (ein halber bis 5 Tropfen pro Sekunde). Knochen, Metall und Geister bluten nicht.~
+@ini.deaths.gibs = ~Ein Hieb-, Stich- oder Wuchttreffer, nach dem eine Kreatur unter -8 Trefferpunkten ist, reißt sie in Stücke, nach der Regel und mit den Bildern von Baldur's Gate II. Mit [gore] ziehen die Stücke Blut hinter sich her. Skelette, Golems und andere harte Körper brechen auseinander. In HD sind die Stücke im Download der HD-Effekte. Nie die eigene Gruppe.~
+@ini.deaths.petrify = ~Versteinerte Kreaturen werden zu grauem Stein, stehen ein paar Sekunden da, bekommen Risse und zerfallen zu Schutt. 0 = Original: Sie fallen um wie jede andere Leiche.~
+@ini.deaths.elements = ~Der tödliche Treffer eines Elements ist am Körper zu sehen: Kälte friert ihn ein, bis er zerspringt, Feuer verbrennt ihn schwarz, Blitz verkohlt ihn und er zuckt, Säure lässt ihn verfaulen. Die eigene Gruppe bekommt nur die Verbrennungen.~
 @ini.statusfx.enabled = ~Zustandseffekte als eigene Bilder statt der farbigen Pulse der Engine: Furcht / Grauen = ein violetter Schädel, der über dem Kopf schreit, solange es anhält, Betäubung = Sterne kreisen nach einem Blitzschlag um den Kopf, Blindheit = Funkeln wächst um den Kopf, Gift = Gift tropft von der Brust, Stille = weiße Funken drehen sich zu einem Ausbruch, und ein Zaubermantel aus blauen Scheiben um eine Kreatur, deren Magieresistenz einen Zauber aufhält. Andere Farbleuchten zeitlich begrenzter Zauber (Verwirrung, Verspottung, ...) erscheinen kurz und enden. 0 = Original.~
 @ini.statusfx.paralysis = ~Gelähmte Kreaturen pulsieren mit einem gelben Leuchten, bis sie sich wieder bewegen können.~
 @ini.statusfx.confusion = ~Verwirrte Kreaturen bekommen gelbe Ringe, die mit violetten Sternen über dem Kopf wirbeln, solange die Verwirrung dauert, statt des pulsierenden Farbglühens des Zaubers.~

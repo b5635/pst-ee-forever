@@ -42,6 +42,7 @@ const std::map<std::string, PresetGroup, std::less<>> kKeyGroup = {
 
 const std::map<std::string, PresetGroup, std::less<>> kSectionGroup = {
     {"hires", PresetGroup::Graphics},     {"lighting", PresetGroup::Graphics}, {"atmosphere", PresetGroup::Graphics}, {"gore", PresetGroup::Graphics},
+    {"deaths", PresetGroup::Graphics},
     {"statusfx", PresetGroup::Graphics},  {"cinematic", PresetGroup::Graphics}, {"smooth", PresetGroup::Graphics},
     {"voice", PresetGroup::Sound},        {"sound", PresetGroup::Sound},
     {"menu", PresetGroup::Interface},     {"spellarea", PresetGroup::Interface}, {"rolls", PresetGroup::Interface},

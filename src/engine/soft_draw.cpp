@@ -43,6 +43,9 @@ void main() {
 const char* kFsPuff = "#version 130\n" PSTF_WALL_GLSL R"(
 in vec4 v_uv;
 in vec4 v_col;
+uniform sampler2D u_occ;
+uniform float u_owner;
+uniform int u_occ_on;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -51,6 +54,7 @@ float noise(vec2 p) {
 }
 void main() {
   if (WallHides()) discard;
+  if (u_occ_on == 1 && u_owner >= 0.0 && texelFetch(u_occ, ivec2(gl_FragCoord.xy), 0).r * 255.0 - 1.0 > u_owner + 0.5) discard;
   vec2 p = v_uv.xy;
   float s = v_uv.z;
   float n = 0.62 * noise(p * 2.3 + vec2(s, s * 0.7)) + 0.38 * noise(p * 5.1 + vec2(s * 1.9, -s));
@@ -258,7 +262,7 @@ bool SetUp() {
   return true;
 }
 
-int g_u_walls_puff = -1, g_u_wall_bits_puff = -1;
+int g_u_walls_puff = -1, g_u_wall_bits_puff = -1, g_u_occ_puff = -1, g_u_occ_on_puff = -1, g_u_owner_puff = -1;
 WallMask g_wall_puff, g_wall_seg, g_wall_burst;
 unsigned g_prog_burst = 0;
 bool g_off_burst = false;
@@ -277,6 +281,9 @@ bool SetUpPuff() {
   g_u_target_puff = g_gl.GetUniformLocation(p, "u_target");
   g_u_walls_puff = g_gl.GetUniformLocation(p, "u_walls");
   g_u_wall_bits_puff = g_gl.GetUniformLocation(p, "u_wall_bits");
+  g_u_occ_puff = g_gl.GetUniformLocation(p, "u_occ");
+  g_u_occ_on_puff = g_gl.GetUniformLocation(p, "u_occ_on");
+  g_u_owner_puff = g_gl.GetUniformLocation(p, "u_owner");
   g_off_puff = false;
   return true;
 }
@@ -658,16 +665,26 @@ bool DrawSoftPuffs(const SoftPuff* s, int n) {
   gl.Enable(kBlend);
   gl.BlendEquationSeparate(kFuncAdd, kFuncAdd);
   gl.BlendFuncSeparate(kSrcAlpha, kOneMinusSrcAlpha, kSrcAlpha, kOneMinusSrcAlpha);
+  const bool occ = OcclusionReady() && OcclusionTex() != 0;
+  gl.Uniform1i(g_u_occ_puff, 1);
+  gl.Uniform1i(g_u_occ_on_puff, occ ? 1 : 0);
+  if (occ) {
+    gl.ActiveTexture(0x84C1 /*TEXTURE1*/);
+    gl.BindTexture(0x0DE1 /*TEXTURE_2D*/, OcclusionTex());
+  }
   uint32_t cur = 0;
+  int slot = -1;
+  gl.Uniform1f(g_u_owner_puff, -1.0f);
   gl.Uniform4f(g_u_wall_bits_puff, 0, 0, 0, 0);
   gl.Begin(kQuads);
   for (int i = 0; i < n; ++i) {
     const SoftPuff& q = s[i];
     if (q.alpha <= 0.003f || q.rx <= 0 || q.ry <= 0) continue;
-    if (wall[i] != cur) {
+    if (wall[i] != cur || q.slot != slot) {
       gl.End();
       float b[4];
       WallBitsVec(cur = wall[i], b);
+      gl.Uniform1f(g_u_owner_puff, float(slot = q.slot));
       gl.Uniform4f(g_u_wall_bits_puff, b[0], b[1], b[2], b[3]);
       gl.Begin(kQuads);
     }

@@ -211,6 +211,15 @@ bool SprayBlood(int32_t id, float angle, int cuts) {
   return true;
 }
 
+// core/hit_fx.h: the pieces of a body torn apart (modules/deaths).
+void PieceBlood(int32_t owner, float x, float y, float z, bool landed) {
+  if (!g_on || !g_set.custom_blood) return;
+  for (int i = 0; i < (landed ? 4 : 1); ++i) {
+    const float r = landed ? 7.0f : 0.0f;
+    g_ps.Drip(x + g_ps.rng.Range(-r, r), y + 0.7f * g_ps.rng.Range(-r, r), std::max(2.0f, z), owner);
+  }
+}
+
 bool OnBlood(const engine::BloodEvent& e);
 // Multiplayer: the engine asks for blood only on the PC that runs the creature. It tells the others.
 bool OwnBlood(const engine::BloodEvent& asked) {
@@ -249,6 +258,7 @@ bool OnBlood(const engine::BloodEvent& e) {
   ++g_events;
   const int sev = GushSeverity(e.type);
   if (sev >= 0 && g_set.custom_blood) {
+    if (g_bloodless_death && g_bloodless_death(e.sprite_id)) return true;
     Spawn(e.x, e.y, e.anim_id, e.direction, sev, false, e.sprite_id);
     ++g_swallowed;
     static int logged = 0;
@@ -568,6 +578,7 @@ bool Install(const IniMap& ini) {
       g_table.anim_rows.size(), g_table.armor_rows.size());
   net::On(net::NetMsg::Blood, &FarBlood);
   g_spray_blood = &SprayBlood;
+  g_piece_blood = &PieceBlood;
   if (!engine::InstallBloodHook(&OwnBlood)) {
     Log("gore: off, CGameSprite::AddBlood does not match");
     return false;
