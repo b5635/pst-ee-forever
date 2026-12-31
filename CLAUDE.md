@@ -1404,8 +1404,9 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Looks of the hits (the user's wish: after BG3's weapon attacks, blue for THAC0/AC penalties, sparks for the others, our blood for the bleeds, each of the 13 a
   little unique): table `kStrikeLooks` in `strike_fx.h` (pure; parts, colour, sparks per action), one quad per hit with the shader `engine/burst_shader.h`
   (`engine::DrawBursts`), sparks as soft strips, a light on the scene (`core/flash_lights.h`). `ShowStrike` -> `AddFx(Strike + act)`, sent to the other PCs like every Fx.
-  Bleeds: `g_spray_blood` (core/bleeding.h, set by gore) throws the drops; a body without blood, or blood effects off = the same cut in gold. Picture without
-  the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
+  Lacerate and Rend are OUR blood only (`g_spray_blood` -> `gore::Particles::Tear`), Flare and Fire Blast OUR fire (`g_show_fire` -> statusfx `Fx::Flare`/`Fx::Blast`,
+  variants of `Fx::Burn`, which `HandleHits` leaves out while they burn): `core/hit_fx.h`; false = our burst instead (no blood in the body, module off). User's calls:
+  no teeth or claws drawn, no painted cuts. Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
   `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`; combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
   `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), neither run yet.
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):

@@ -82,7 +82,7 @@ These rest on facts about the engine that could not be checked here.
 3. Rings under the right creatures while you point at an enemy with Cleave or Piercing Shot armed. Do the struck ones match the rings?
 4. The hits' looks: run `tests\ingame\strike_look.lua` (run line in its header), then watch them in a fight. The burst sits on the chest, comes with
    the hit (for a shot: as it lands), points away from the attacker, and hides behind walls and creatures in front. Check a rat and a giant for
-   size, a skeleton for Lacerate (gold, no blood), and the light it casts at night.
+   size, a skeleton for Lacerate (a gold cut, no blood), Ignus for one fire per hit and not two, and the light it casts at night.
 5. A bleeding creature drips clearly more, also at full health.
 6. Hotbar: letters, uses left in the corner, gold number when armed, right-click description. Both layouts, and with `[tbc] bar_moves_only=1`.
 7. The chance beside the cursor: 10 points less with Trip or Flurry armed, 10 more with Precise Strike or Steady Shot, at once when you click.
@@ -108,18 +108,22 @@ Drawn by our own shader, after Baldur's Gate 3's weapon attacks. `tools/strike_p
 | Action | Look |
 |---|---|
 | Cleave | A gold arc sweeps across, 18 sparks after it |
-| Lacerate | One dark red cut and a spray of blood |
+| Lacerate | Our blood: a sheet of it whips round after the blade |
 | Mighty Strike | The big one: gold rays, a smoky ring, 34 sparks all round |
 | Concussive Blow | A blue ring and a four-pointed star, few sparks |
 | Sunder Armor | Pale blue splinters, 24 heavy sparks that drop |
-| Flare | Blue flames that lean upward, embers rise |
-| Fire Blast | An orange fire burst with a smoky ring, embers rise |
-| Chomp | Two rows of fangs snap shut |
-| Rend | Three dark red tears and a spray of blood |
+| Flare | Our fire: a blue flash, then a tall jet of flame up the body with blue flames in it, embers shoot up |
+| Fire Blast | Our fire: a fireball bursts, two more beside it, small ones fly off, black smoke and a shock wave |
+| Chomp | A tight pale burst of many short rays, 20 heavy sparks that drop |
+| Rend | Our blood: three long jets, one after the other, and a weaker spurt after each |
 | Precise Strike | A thin pale lance and a small star, 7 narrow sparks |
 | Flurry of Blows | A small gold burst for each hit, each in another spot |
 | Steady Shot | An eight-pointed pale star with a faint ring |
 | Piercing Shot | A long gold lance through the body, 22 sparks out of the back |
+
+Lacerate and Rend are the gore module's blood (`Particles::Tear`), Flare and Fire Blast the status effects module's fire (`Fx::Flare`, `Fx::Blast`, built
+on `Fx::Burn`). On a body without blood, or with those effects switched off, a burst of light stands in for them. When the blow does fire damage too, the
+usual burning is left out, so there is one fire and not two.
 
 Shape, colour, size and sparks are one row each in `kStrikeLooks` (`src/modules/tbc/strike_fx.h`). They show only while weapon actions are on.
 

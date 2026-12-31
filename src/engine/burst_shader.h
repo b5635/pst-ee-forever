@@ -39,15 +39,15 @@ void main() {
 }
 )";
 // One hit, a quad of -1..1 (y down the screen, 1 = the burst's radius). Its parts, each with its own strength: a white-hot flash,
-// rays thrown outward, a smoky ring that runs out, a star, a crescent slash (or two jaws, or three tears), a lance along the blow
-// and cracks. Output premultiplied for (ONE, ONE_MINUS_SRC_ALPHA): light adds, smoke and blood cover.
+// rays thrown outward, a smoky ring that runs out, a star, a crescent slash (or three tears), a lance along the blow
+// and cracks. Output premultiplied for (ONE, ONE_MINUS_SRC_ALPHA): light adds, smoke covers.
 inline constexpr const char* kBurstFs = "#version 130\n" PSTF_WALL_GLSL R"(
 uniform sampler2D u_occ;
 uniform float u_owner;
 uniform int u_occ_on;
 uniform vec4 u_a;      // flash, rays, ring, star
-uniform vec4 u_b;      // slash, lance, cracks, ink (1 = blood: it covers, no light)
-uniform vec4 u_c;      // rays' number, star's points, slash's form (1 one, 2 jaws, 3 tears; below 0: mirrored), how far the rays lean up (flames)
+uniform vec4 u_b;      // slash, lance, cracks, -
+uniform vec4 u_c;      // rays' number, star's points, slash's form (1 one, 3 tears; below 0: mirrored), how far the rays lean up (flames)
 uniform vec4 u_t;      // age 0..1, seed, the blow's angle, the slash's angle
 uniform vec3 u_hot;
 uniform vec3 u_glow;
@@ -145,23 +145,6 @@ void main() {
     vec2 q = turn(u_c.z < 0.0 ? vec2(-p.x, p.y) : p, u_t.w), s = vec2(0.0);
     if (form < 1.5) {
       s = crescent(q, 1.15, 0.86, 0.15, head, tail);
-    } else if (form < 2.5) {  // jaws: two rows of fangs that snap together
-      float open = 0.42 * (1.0 - pow(clamp(t / 0.20, 0.0, 1.0), 2.0));
-      for (int i = 0; i < 2; ++i) {
-        float up = i == 0 ? -1.0 : 1.0;                        // the upper row, the lower one
-        vec2 j = vec2(q.x, q.y * up);                          // y: from the bite's middle out to the gum
-        float gum = open + 0.30 - 0.55 * j.x * j.x;
-        s.x += 0.45 * exp(-pow((j.y - gum) / 0.045, 2.0)) * smoothstep(0.62, 0.35, abs(j.x));
-        for (int f = 0; f < 6; ++f) {
-          float at = (float(f) - 2.5) * 0.165 + 0.04 * up, big = f == 1 || f == 4 ? 1.0 : 0.62;
-          float root = open + 0.30 - 0.55 * at * at, tip = root - 0.36 * big;
-          float g = clamp((j.y - tip) / (root - tip), 0.0, 1.0);     // 0 at the tip
-          float wd = 0.006 + 0.034 * g;
-          float in_it = smoothstep(tip - 0.02, tip + 0.02, j.y) * smoothstep(root + 0.05, root - 0.03, j.y);
-          float dx = (j.x - at) / wd;
-          s += vec2(exp(-dx * dx * 0.30) * 0.75, exp(-dx * dx) * (0.35 + 0.65 * (1.0 - g))) * in_it;
-        }
-      }
     } else {  // three tears side by side, one after the other
       for (int i = 0; i < 3; ++i) {
         float o = float(i) - 1.0, late = 0.16 * float(i);
@@ -169,22 +152,8 @@ void main() {
         s += crescent(j, 0.75, 0.60 - 0.10 * abs(o), 0.075, head - late * 2.0, tail);
       }
     }
-    if (u_b.w > 0.5) {  // blood: dark, ragged, wet at its edge
-      float rag = 0.30 + 1.15 * fbm(q * vec2(6.0, 20.0) + seed * 23.0);
-      float a = clamp((s.x * 0.95 + s.y * 0.8) * rag, 0.0, 1.0) * k;
-      a = smoothstep(0.10, 0.55, a);
-      c = mix(c, mix(u_deep, u_glow, clamp(s.y, 0.0, 1.0)), a);
-      c += u_hot * s.y * a * 0.10;
-      cover = max(cover, a);
-    } else {
-      float stroke = 0.65 + 0.5 * noise(vec2(q.x * 3.0, q.y * 40.0) + seed * 11.0);
-      c += (u_glow * s.x * stroke * 1.05 + mix(u_glow, u_hot, 0.8) * s.y * 1.25) * k;
-    }
-  }
-  if (u_b.w > 0.5) {  // a little red mist where it opened
-    float m = smoothstep(0.62, 0.0, r + 0.45 * (fbm(p * 4.0 + seed * 9.0) - 0.4)) * pow(left, 2.0) * smoothstep(0.0, 0.10, t) * 0.50;
-    c = c * (1.0 - m * (1.0 - cover)) + u_deep * 1.2 * m * (1.0 - cover);
-    cover = cover + m * (1.0 - cover);
+    float stroke = 0.65 + 0.5 * noise(vec2(q.x * 3.0, q.y * 40.0) + seed * 11.0);
+    c += (u_glow * s.x * stroke * 1.05 + mix(u_glow, u_hot, 0.8) * s.y * 1.25) * k;
   }
   if (u_b.y > 0.0) {  // the lance: in at one side, out at the other
     vec2 q = turn(p, u_t.z);

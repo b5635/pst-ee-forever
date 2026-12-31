@@ -329,7 +329,8 @@ TEST_CASE("strike fx: every action has its own look, coloured by what it does") 
     if (!l) continue;
     CHECK(l->sparks > 0);
     CHECK((l->flash + l->rays + l->ring + l->star + l->slash + l->lance + l->cracks) > 0.5f);
-    CHECK(l->blood == (r.bleed > 0));                         // Lacerate and Rend, and nothing else
+    // the bleeds are the gore module's blood, Ignus' two the statusfx module's fire, the rest our bursts
+    CHECK(l->by == (r.bleed > 0 ? StrikeBy::Blood : r.act == WeaponAct::Flare || r.act == WeaponAct::FireBlast ? StrikeBy::Fire : StrikeBy::Burst));
     CHECK((l->tone->glow[2] > l->tone->glow[0]) == (r.param1 != 0));  // blue: a THAC0 or armour penalty
     CHECK(StrikeMs(*l) <= 1000.0);                              // short: the fight goes on
     char b[160];
@@ -363,10 +364,11 @@ TEST_CASE("strike fx: the way of the blow, the creature's size, a flurry's spots
   CHECK(StrikeAngle(100, 100, 50, 100) == 0);                // struck from the left: to the right
   CHECK(std::fabs(StrikeAngle(100, 100, 100, 50) - 1.5708f) < 0.001f);      // from above: down the screen
   CHECK(StrikeAngle(100, 100, 0, 0) == 0);                                    // nobody known
-  const StrikeLook& bite = *StrikeLookOf(WeaponAct::Chomp);
-  CHECK(BurstOf(bite, false, 0, 1, 1.2f).t[3] == 0);                          // jaws stay upright
-  CHECK(BurstOf(bite, false, 0, 1, 3.0f).c[2] == -2);                         // from the right: mirrored
-  CHECK(BurstOf(*StrikeLookOf(WeaponAct::Rend), true, 320, 1, 0).b[3] == 1);  // blood
+  const StrikeLook& cleave = *StrikeLookOf(WeaponAct::Cleave);
+  CHECK(BurstOf(cleave, 0, 1, 0).c[2] == 1);
+  CHECK(BurstOf(cleave, 0, 1, 3.0f).c[2] == -1);                              // from the right: mirrored
+  CHECK(std::fabs(BurstOf(cleave, 0, 1, 1.5f).t[3]) < 0.8f);                  // from above: a slash still goes across
+  CHECK(StrikeCuts(*StrikeLookOf(WeaponAct::Lacerate)) == 1 && StrikeCuts(*StrikeLookOf(WeaponAct::Rend)) == 3);
   CHECK(StrikeScale(70) == 1);
   CHECK(StrikeScale(10) < StrikeScale(70));
   CHECK(StrikeScale(400) <= 1.7f);
@@ -375,4 +377,28 @@ TEST_CASE("strike fx: the way of the blow, the creature's size, a flurry's spots
   CHECK((x != x2 || y != y2));
   StrikeOffset(WeaponAct::MightyStrike, 1, 1, &x, &y);
   CHECK((x == 0 && y == 0));
+}
+TEST_CASE("strike fx: a torn wound sprays the blow's way, one jet after another, and lands") {
+  for (int cuts : {1, 3}) {
+    gore::Particles ps;
+    gore::HitEvent e;
+    e.x = 100, e.y = 100, e.dir = 0.01f, e.mat = gore::Material::Bone;
+    ps.Tear(e, cuts);
+    CHECK(ps.p.empty());  // a skeleton has no blood
+    e.mat = gore::Material::Flesh;
+    ps.Tear(e, cuts);
+    const size_t drops = ps.p.size();
+    CHECK(drops > static_cast<size_t>(gore::BloodDrops(3, false)));  // more than a heavy blow
+    size_t waiting = 0, ahead = 0;
+    for (const gore::Particle& q : ps.p) waiting += q.wait > 0.02f;
+    CHECK(waiting > drops / 3);
+    for (const gore::Particle& q : ps.p)
+      if (q.wait > 0) CHECK(gore::ShapeOf(q).a == 0);
+    for (int i = 0; i < 180; ++i) ps.Simulate(1.0f / 60.0f);  // 3 s
+    for (const gore::Particle& q : ps.p) {
+      CHECK(gore::IsDecal(q.kind));
+      ahead += q.x > 110;
+    }
+    CHECK(ahead > ps.p.size() / 2);
+  }
 }

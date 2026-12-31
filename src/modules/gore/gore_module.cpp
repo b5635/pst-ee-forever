@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/bleeding.h"
+#include "core/hit_fx.h"
 #include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
@@ -193,8 +194,8 @@ void Spawn(int x, int y, int anim, int direction, int severity, bool crit, int32
   g_last_material = MaterialName(e.mat);
 }
 
-// core/bleeding.h: Lacerate and Rend tear a wound open.
-bool SprayBlood(int32_t id, float angle) {
+// core/hit_fx.h: Lacerate and Rend tear a wound open.
+bool SprayBlood(int32_t id, float angle, int cuts) {
   engine::SpriteInfo sp;
   if (!g_on || !g_set.custom_blood || !engine::GetSprite(id, &sp)) return false;
   HitEvent e;
@@ -205,9 +206,8 @@ bool SprayBlood(int32_t id, float angle) {
   e.severity = 3;
   e.dir = angle < 0 ? angle + 6.2831853f : angle;  // below 0 = any way
   e.owner = id;
-  g_ps.Hit(e);
+  g_ps.Tear(e, cuts);
   ++g_hits;
-  g_drops += BloodDrops(3, false);
   return true;
 }
 

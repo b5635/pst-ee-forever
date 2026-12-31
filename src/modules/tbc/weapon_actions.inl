@@ -540,16 +540,16 @@ int __cdecl LuaWeaponActs(engine::LuaState* L) {
   return 5;
 }
 // PSTF_StrikeFx(act, id[, from]) -> 1: shows that action's hit effect on a creature, struck by `from` (tests, screenshots); 0: no such
-// action. Second value: it threw blood.
+// action. Second value: the gore module's blood or the statusfx module's fire showed it.
 int __cdecl LuaStrikeFx(engine::LuaState* L) {
   const WeaponAct a = ActNamed(engine::LuaStringArg(L, 1));
   const auto id = static_cast<int32_t>(engine::LuaNumberArg(L, 2, -1));
   const bool ok = a != WeaponAct::None && id != -1;
   if (ok) ShowStrike(static_cast<int32_t>(engine::LuaNumberArg(L, 3, -1)), id, a);
-  const bool blood = ok && !g.fx.empty() && g.fx.back().blood;
-  Log("lua: PSTF_StrikeFx(%s, %X) -> %d, blood %d", ActName(a), static_cast<unsigned>(id), ok ? 1 : 0, blood ? 1 : 0);
+  const bool other = ok && !g.fx.empty() && g.fx.back().elsewhere;
+  Log("lua: PSTF_StrikeFx(%s, %X) -> %d, blood or fire %d", ActName(a), static_cast<unsigned>(id), ok ? 1 : 0, other ? 1 : 0);
   engine::LuaPushNumber(L, ok ? 1 : 0);
-  engine::LuaPushNumber(L, blood ? 1 : 0);
+  engine::LuaPushNumber(L, other ? 1 : 0);
   return 2;
 }
 // PSTF_ActTargets(attacker, target, act) -> "ID ID .." the others that action would strike at.

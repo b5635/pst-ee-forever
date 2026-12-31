@@ -1,21 +1,29 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Off-screen picture of the weapon actions' hit effects, drawn with the mod's own shaders (engine/burst_shader.h) and logic
-// (modules/tbc/strike_fx.h), without the game. One row for each action, a column for each moment after the hit; the dummy is a
+// Off-screen picture of the weapon actions' hit effects, drawn with the mod's own shaders and logic (engine/burst_shader.h,
+// modules/tbc/strike_fx.h; Lacerate and Rend: modules/gore; Flare and Fire Blast: modules/statusfx, without its bent air), without the game. One row for each action, a column for each moment after the hit; the dummy is a
 // stand-in of a person's height, struck from the left. Linux with an X server (Xvfb is enough, Mesa's software GL):
-//   g++ -std=c++17 -O1 -Isrc tools/strike_preview/strike_preview.cpp -ldl -lX11 -o build/strike_preview
+//   g++ -std=c++17 -O1 -Isrc tools/strike_preview/strike_preview.cpp src/modules/gore/gore_logic.cpp \
+//       src/modules/statusfx/statusfx_logic.cpp -ldl -lX11 -lz -o build/strike_preview
 //   xvfb-run -s "-screen 0 1280x1024x24" build/strike_preview OUT.ppm [scale] [first] [rows] [bleeds] [angle]
-// scale = screen px per area px (default 1.6). first, rows: which actions (0 = Cleave). bleeds 0: Lacerate and Rend on a body
-// without blood. angle = the blow's, radians, y down (0 = from the left). The drops of blood themselves are the gore module's (tools/gore_preview).
+// scale = screen px per area px (default 1.6). first, rows: which actions (0 = Cleave). bleeds 0: Lacerate, Rend, Flare and Fire Blast
+// as they look when those modules show nothing. angle = the blow's, radians, y down (0 = from the left). Run it in the repository (it reads data/*_atlas.bin).
 #include <dlfcn.h>
 
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <iterator>
 #include <vector>
 
 #include "engine/burst_shader.h"
+#include "modules/gore/gore_logic.h"
+#include "modules/gore/gore_shader.h"
+#include "modules/statusfx/statusfx_logic.h"
+#include "modules/statusfx/statusfx_shaders.h"
 #include "modules/tbc/strike_fx.h"
+
+#include <zlib.h>
 
 #include <X11/Xlib.h>  // after ours: it has macros named None and False
 #include <X11/Xutil.h>
@@ -23,7 +31,7 @@
 using namespace pstf;
 
 namespace {
-constexpr float kMoments[] = {25, 70, 130, 210, 320, 450};  // ms after the hit
+constexpr float kMoments[] = {25, 70, 130, 210, 320, 450, 650, 900};  // ms after the hit
 constexpr int kCols = sizeof kMoments / sizeof *kMoments, kCell = 200, kW = kCols * kCell;
 int kH = kCell;
 constexpr unsigned kQuads = 7, kBlend = 0x0BE2, kOne = 1, kSrcAlpha = 0x0302, kOneMinusSrcAlpha = 0x0303, kVertex = 0x8B31,
@@ -69,6 +77,10 @@ struct Gl {
   void (*Uniform2f)(int, float, float);
   void (*Uniform3f)(int, float, float, float);
   void (*Uniform4f)(int, float, float, float, float);
+  void (*GenTextures)(int, unsigned*);
+  void (*BindTexture)(unsigned, unsigned);
+  void (*TexParameteri)(unsigned, unsigned, int);
+  void (*TexImage2D)(unsigned, int, int, int, int, int, unsigned, unsigned, const void*);
 } gl;
 
 template <class F>
@@ -118,6 +130,87 @@ void Strip(float x1, float y1, float x2, float y2, float hw) {  // soft_draw.cpp
   gl.TexCoord4f(-1, 0, 0, 0), gl.Vertex2f(x1 - ex + nx, y1 - ey + ny), gl.Vertex2f(x2 + ex + nx, y2 + ey + ny);
   gl.TexCoord4f(1, 0, 0, 0), gl.Vertex2f(x2 + ex - nx, y2 + ey - ny), gl.Vertex2f(x1 - ex - nx, y1 - ey - ny);
 }
+// data/*_atlas.bin: a header, then zlib RGBA8.
+unsigned Atlas(const char* path, size_t header, int w, int h) {
+  std::ifstream f(path, std::ios::binary);
+  const std::vector<unsigned char> in((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+  std::vector<unsigned char> px(size_t(w) * h * 4);
+  uLongf n = uLongf(px.size());
+  if (in.size() <= header || uncompress(px.data(), &n, in.data() + header, uLong(in.size() - header)) != Z_OK) {
+    std::fprintf(stderr, "strike_preview: can't read %s\n", path);
+    return 0;
+  }
+  unsigned tex = 0;
+  gl.GenTextures(1, &tex);
+  gl.BindTexture(0x0DE1, tex);
+  gl.TexParameteri(0x0DE1, 0x2800, 0x2601);
+  gl.TexParameteri(0x0DE1, 0x2801, 0x2601);
+  gl.TexImage2D(0x0DE1, 0, 0x1908, w, h, 0, 0x1908, kUByte, px.data());
+  return tex;
+}
+// gore_module.cpp Draw: fx, fy = the feet on the picture (y up).
+void DrawBlood(unsigned prog, const gore::Particles& ps, float fx, float fy, float scale) {
+  gl.UseProgram(prog);
+  gl.BlendFunc(kSrcAlpha, kOneMinusSrcAlpha);
+  for (int pass = 0; pass < 2; ++pass)
+    for (int form = 0; form <= int(gore::Form::Shard); ++form) {
+      gl.Uniform1i(gl.GetUniformLocation(prog, "u_form"), form);
+      gl.Begin(kQuads);
+      for (const gore::Particle& q : ps.p) {
+        if (gore::IsDecal(q.kind) != (pass == 0)) continue;
+        const gore::Shape s = gore::ShapeOf(q);
+        if (int(s.form) != form || s.a <= 0.003f) continue;
+        const float x = fx + s.x * scale, y = fy - s.y * scale, rx = s.rx * scale * 1.5f, ry = s.ry * scale * 1.5f;
+        const float par = gore::ShapeParam(s.stretch, s.seed);
+        gl.Color4f(s.r, s.g, s.b, std::min(1.0f, s.a));
+        static const float kCorner[4][2] = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (const auto& c : kCorner) gl.TexCoord4f(c[0], c[1], -s.angle, par), gl.Vertex2f(x + c[0] * rx, y + c[1] * ry);
+      }
+      gl.End();
+    }
+}
+// statusfx_module.cpp Draw
+void DrawFire(unsigned sprite, unsigned strip, unsigned small, unsigned big, const statusfx::System& sys, float fx, float fy, float scale) {
+  using namespace statusfx;
+  std::vector<Quad> quads;
+  Anchor a;
+  a.head_px = 70;
+  sys.Draw(1, a, &quads);
+  for (const Quad& q : quads) {
+    const bool st = q.strip != kNoStrip;
+    const unsigned prog = st ? strip : sprite;
+    gl.UseProgram(prog);
+    gl.BindTexture(0x0DE1, st ? big : small);
+    if (st) gl.Uniform1i(gl.GetUniformLocation(prog, "u_mono"), q.mono ? 1 : 0);
+    if (st) gl.BlendFunc(kOne, kOneMinusSrcAlpha);
+    else gl.BlendFunc(kSrcAlpha, q.additive ? kOne : kOneMinusSrcAlpha);
+    const auto put = [&](float u0, float v0, float u1, float v1) {
+      const float c = std::cos(q.rot), s = std::sin(q.rot), hw = q.w * 0.5f, hh = q.h * 0.5f;
+      const float cx[4] = {-hw, hw, hw, -hw}, cy[4] = {-hh, -hh, hh, hh}, tu[4] = {u0, u1, u1, u0}, tv[4] = {v0, v0, v1, v1};
+      for (int i = 0; i < 4; ++i) {
+        gl.TexCoord4f(tu[i], tv[i], 0, 0);
+        gl.Vertex2f(fx + (q.x + cx[i] * c - cy[i] * s) * scale, fy - (q.y + cx[i] * s + cy[i] * c) * scale);
+      }
+    };
+    gl.Begin(kQuads);
+    if (!st) {
+      const float cw = 1.0f / kAtlasCols, ch = 1.0f / kAtlasRows, u0 = float(q.cell % kAtlasCols) * cw, v0 = float(q.cell / kAtlasCols) * ch;
+      gl.Color4f(q.r, q.g, q.b, q.a);
+      put(u0, v0, u0 + cw, v0 + ch);
+    } else {
+      const StripDef& s = kStrips[q.strip];
+      const int f0 = std::clamp(int(q.frame), 0, s.n - 1);
+      for (int k = 0; k < 2; ++k) {
+        const float al = q.a * (k ? q.frame - float(f0) : 1 - q.frame + float(f0));
+        const int f = (f0 + k) % s.n;
+        const float x0 = float(s.x + (f % s.cols) * s.w), y0 = float(s.y + (f / s.cols) * s.h);
+        gl.Color4f(q.r * al, q.g * al, q.b * al, al);
+        put((x0 + 0.5f) / kVfxW, (y0 + 0.5f) / kVfxH, (x0 + float(s.w) - 0.5f) / kVfxW, (y0 + float(s.h) - 0.5f) / kVfxH);
+      }
+    }
+    gl.End();
+  }
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -158,6 +251,7 @@ int main(int argc, char** argv) {
   L(LinkProgram, "glLinkProgram"); L(GetProgramiv, "glGetProgramiv"); L(UseProgram, "glUseProgram");
   L(GetUniformLocation, "glGetUniformLocation"); L(Uniform1i, "glUniform1i"); L(Uniform1f, "glUniform1f");
   L(Uniform2f, "glUniform2f"); L(Uniform3f, "glUniform3f"); L(Uniform4f, "glUniform4f");
+  L(GenTextures, "glGenTextures"); L(BindTexture, "glBindTexture"); L(TexParameteri, "glTexParameteri"); L(TexImage2D, "glTexImage2D");
 #undef L
   if (!ok) return 1;
 
@@ -166,13 +260,17 @@ int main(int argc, char** argv) {
   gl.ClearColor(0.13f, 0.115f, 0.10f, 1);
   gl.Clear(kColorBuffer);
   const unsigned strip = Link(engine::kStripVs, engine::kStripFs), burst = Link(engine::kBurstVs, engine::kBurstFs);
-  if (!strip || !burst) return 1;
+  const unsigned blood = Link(gore::kGoreVs, gore::kGoreFs), sprite = Link(statusfx::kSpriteVs, statusfx::kSpriteFs);
+  const unsigned flame = Link(statusfx::kSpriteVs, statusfx::kFsStrip);
+  const unsigned small = Atlas("data/statusfx_atlas.bin", 12, statusfx::kAtlasCell * statusfx::kAtlasCols, statusfx::kAtlasCell * statusfx::kAtlasRows);
+  const unsigned big = Atlas("data/vfx_atlas.bin", 8, statusfx::kVfxW, statusfx::kVfxH);
+  if (!strip || !burst || !blood || !sprite || !flame || !small || !big) return 1;
   const auto u = [&](const char* name) { return gl.GetUniformLocation(burst, name); };
   gl.Enable(kBlend);
   for (int row = 0; row < rows; ++row) {
     const tbc::StrikeLook& l = tbc::kStrikeLooks[first + row];
-    const bool ink = l.blood && bleeds;
-    const tbc::StrikeTone& tone = l.blood && !bleeds ? tbc::kToneGold : *l.tone;
+    const bool elsewhere = l.by != tbc::StrikeBy::Burst && bleeds;
+    const tbc::StrikeTone& tone = *l.tone;
     for (int col = 0; col < kCols; ++col) {
       const float ms = kMoments[col], fx = kCell * (col + 0.5f), fy = kH - kCell * float(row) - kCell * 0.80f;  // feet, y up
       gl.UseProgram(strip);
@@ -187,10 +285,27 @@ int main(int argc, char** argv) {
       gl.End();
       const uint32_t seed = 77u + uint32_t(first + row) * 131u;
       const float size = tbc::StrikeScale(70), cy = fy + tbc::StrikeLift(70) * scale, r = l.radius * size * scale, angle = blow;
+      if (elsewhere && l.by == tbc::StrikeBy::Blood) {
+        gore::Particles ps;
+        ps.rng.s = seed;
+        gore::HitEvent e;
+        e.dir = angle < 0 ? angle + 6.2831853f : angle;
+        ps.Tear(e, tbc::StrikeCuts(l));
+        for (float t = 0; t < ms; t += 5) ps.Simulate(0.005f);
+        DrawBlood(blood, ps, fx, fy, scale);
+      } else if (elsewhere) {
+        statusfx::System sys;
+        sys.rng.s = seed;
+        const bool blast = l.act == tbc::WeaponAct::FireBlast;
+        sys.Start(blast ? statusfx::Fx::Blast : statusfx::Fx::Flare, 1, blast ? 1.5f : 1.0f);
+        for (float t = 0; t < ms; t += 5) sys.Update(0.005f);
+        DrawFire(sprite, flame, small, big, sys, fx, fy, scale);
+      }
+      if (elsewhere) continue;
       if (ms < l.ms) {
         gl.UseProgram(burst);
         gl.BlendFunc(kOne, kOneMinusSrcAlpha);
-        const tbc::StrikeBurst s = tbc::BurstOf(l, ink, ms, seed, angle);
+        const tbc::StrikeBurst s = tbc::BurstOf(l, ms, seed, angle);
         const auto v4 = [&](const char* name, const float* v) { gl.Uniform4f(u(name), v[0], v[1], v[2], v[3]); };
         v4("u_a", s.a), v4("u_b", s.b), v4("u_c", s.c), v4("u_t", s.t);
         gl.Uniform3f(u("u_hot"), tone.hot[0], tone.hot[1], tone.hot[2]);
@@ -201,7 +316,6 @@ int main(int argc, char** argv) {
         for (const auto& c : kCorner) gl.TexCoord4f(c[0], -c[1], 0, 0), gl.Vertex2f(fx + c[0] * r, cy + c[1] * r);
         gl.End();
       }
-      if (ink) continue;
       std::vector<tbc::Glow> sparks;
       tbc::StrikeSparks(l, tone, seed, ms, 0, 0, angle, size, &sparks);
       gl.UseProgram(strip);

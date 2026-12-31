@@ -43,6 +43,7 @@
 #include "core/config.h"
 #include "core/flash_lights.h"
 #include "core/foe_items.h"
+#include "core/hit_fx.h"
 #include "core/live_options.h"
 #include "core/log.h"
 #include "core/patch.h"
@@ -570,7 +571,7 @@ struct State : Turn {
     uint32_t seed;
     int ax = 0, ay = 0;  // Sparks, Strike: where the blow came from (its attacker's feet; 0,0 = not known)
     int height = 0;      // Strike: the creature's, px on screen
-    bool blood = false;  // Strike: it bleeds
+    bool elsewhere = false;  // Strike: the gore or the statusfx module shows it
   };
   std::vector<Fx> fx;
   uint32_t rng = 0x2545F491u;
@@ -2497,13 +2498,14 @@ const StrikeLook* StrikeOf(State::FxKind k) {
 bool KnownFx(uint32_t k) {
   return k <= static_cast<uint32_t>(State::FxKind::Sparks) || (k < 256 && StrikeOf(static_cast<State::FxKind>(k)));
 }
-// A weapon action's hit begins to show: the blood it throws, or the light it casts on the floor and whoever is near.
+// A weapon action's hit begins to show: the blood or the fire of the modules that have it, else our burst and the light it casts.
 void StartStrike(State::Fx* f, const StrikeLook& l) {
   f->height = engine::SpriteTextHeight(f->id);
   if (f->height <= 0) f->height = 70;
-  f->blood = l.blood && g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay));
-  if (f->blood) return;
-  const StrikeTone& tone = l.blood ? kToneGold : *l.tone;
+  if (l.by == StrikeBy::Blood) f->elsewhere = g_spray_blood && g_spray_blood(f->id, StrikeAngle(f->x, f->y, f->ax, f->ay), StrikeCuts(l));
+  if (l.by == StrikeBy::Fire) f->elsewhere = g_show_fire && g_show_fire(f->id, l.act == WeaponAct::FireBlast);
+  if (f->elsewhere) return;
+  const StrikeTone& tone = *l.tone;
   FlashLight light;
   light.x = static_cast<float>(f->x), light.y = static_cast<float>(f->y), light.z = StrikeLift(f->height);
   light.radius = 2.4f * l.radius * StrikeScale(f->height);
@@ -4313,23 +4315,21 @@ void DrawGlows(const std::vector<Glow>& glows, const std::vector<GlowOwner>& own
 // A weapon action's hit at x,y (the creature's feet now): its burst, and its sparks among the glows.
 void StrikeFx(const State::Fx& f, const StrikeLook& l, double ms, int x, int y, std::vector<engine::Burst>* bursts, std::vector<Glow>* glows) {
   const float scale = StrikeScale(f.height), angle = StrikeAngle(f.x, f.y, f.ax, f.ay);
-  const StrikeTone& tone = l.blood && !f.blood ? kToneGold : *l.tone;
+  const StrikeTone& tone = *l.tone;
   float dx, dy;
   StrikeOffset(l.act, f.seed, scale, &dx, &dy);
   const float cx = static_cast<float>(x) + dx, cy = static_cast<float>(y) - StrikeLift(f.height) + dy;
   if (ms < l.ms) {
-    const StrikeBurst s = BurstOf(l, f.blood, ms, f.seed, angle);
+    const StrikeBurst s = BurstOf(l, ms, f.seed, angle);
     engine::Burst b{};
     b.x = cx, b.y = cy, b.radius = l.radius * scale;
     std::copy(s.a, s.a + 4, b.a), std::copy(s.b, s.b + 4, b.b), std::copy(s.c, s.c + 4, b.c), std::copy(s.t, s.t + 4, b.t);
-    float lit[3] = {1, 1, 1};
-    if (f.blood) engine::SceneTint(engine::WorldPassArea(), x, y, lit);  // blood doesn't shine
-    for (int i = 0; i < 3; ++i) b.hot[i] = tone.hot[i] * lit[i], b.glow[i] = tone.glow[i] * lit[i], b.deep[i] = tone.deep[i] * lit[i];
+    std::copy(tone.hot, tone.hot + 3, b.hot), std::copy(tone.glow, tone.glow + 3, b.glow), std::copy(tone.deep, tone.deep + 3, b.deep);
     b.slot = engine::CreatureDrawSlot(f.id);
     b.feet_x = static_cast<float>(x), b.feet_y = static_cast<float>(y);
     bursts->push_back(b);
   }
-  if (!f.blood) StrikeSparks(l, tone, f.seed, ms, cx, cy, angle, scale, glows);
+  StrikeSparks(l, tone, f.seed, ms, cx, cy, angle, scale, glows);
 }
 void DrawManeuverFx() {
   const uint32_t now = plat::Ticks32();
@@ -4361,7 +4361,7 @@ void DrawManeuverFx() {
       default:
         break;
     }
-    if (const StrikeLook* l = StrikeOf(f.kind)) StrikeFx(f, *l, ms, x, y, &bursts, &glows);
+    if (const StrikeLook* l = f.elsewhere ? nullptr : StrikeOf(f.kind)) StrikeFx(f, *l, ms, x, y, &bursts, &glows);
     owners.push_back({f.id, x, y, glows.size()});
   }
   if (!bursts.empty()) {

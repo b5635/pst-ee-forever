@@ -12,7 +12,8 @@ New ini keys get their defaults the next time the game starts or the options win
   Strike, daggers and punch daggers Precise Strike and Lacerate, fists and Fall-from-Grace Flurry of Blows and Concussive Blow. Ignus has Flare and
   Fire Blast, Morte Chomp and Rend, Nordom Steady Shot and Piercing Shot. Pick one on the hotbar and attack: it counts for the first attack of the
   round. Each has its own 2 uses until you rest. Rings show who Cleave and Piercing Shot will hit, and enemies use them too. Every action's
-  hit has its own burst of light and sparks: blue when it leaves a penalty, gold or fiery when it doesn't, blood when it opens a wound. `[gameplay]
+  hit has its own burst of light and sparks: blue when it leaves a penalty, gold when it doesn't. Lacerate and Rend spray blood, and Ignus' two set
+  the target ablaze. `[gameplay]
   weapon_actions`, on by default, on the Gameplay page. The buttons have letters for now, pictures will follow.
 - **Rogues start fights hidden.** When a fight starts, every thief in your party tries to hide, as if it were dark and nobody had seen them
   yet. It's the game's own stealth roll with its best odds (a skill of 40 hides 60% of the time, 80 nearly always), so a skilled rogue can open
