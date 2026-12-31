@@ -338,6 +338,7 @@ Użycia: 2 do następnego odpoczynku~
 @move.lacerate = ~Rozszarpanie~
 @move.lacerate_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo krwawi: na początku każdej z 2 następnych rund traci 2 punkty życia.~
 @move.mighty = ~Potężny cios~
+@move.brutal_slam = ~Brutalne uderzenie~
 @move.mighty_desc = ~Jeśli atak trafi, rzuca się na obrażenia dwa razy i liczy się wyższy wynik.~
 @move.concussive = ~Ogłuszający cios~
 @move.concussive_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo ma przez 2 rundy karę 2 punktów do THAC0.~
@@ -920,6 +921,9 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 # Nordom
 - Spokojny strzał: +2 do trafienia.
 - Przebijający strzał: przebija do 3 stworzeń na swojej drodze, każde za połowę obrażeń.
+
+# Stworzenia bez broni
+- Rozdarcie dla pazurów, Kłapnięcie dla zębów i Brutalne uderzenie dla ciężkich ciał, które działa jak Potężny cios. Im więcej punktów życia ma stworzenie, tym częściej: do 3 razy.
 
 Pierścienie pod wrogami pokazują, kogo trafią Zamaszyste cięcie i Przebijający strzał. W walce w czasie rzeczywistym nic się nie zmienia.~
 @opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~

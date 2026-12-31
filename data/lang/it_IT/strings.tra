@@ -338,6 +338,7 @@ Usi: 2 fino al prossimo riposo~
 @move.lacerate = ~Lacerazione~
 @move.lacerate_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o sanguina: perde 2 punti ferita all'inizio di ognuno dei suoi prossimi 2 round.~
 @move.mighty = ~Colpo possente~
+@move.brutal_slam = ~Schianto brutale~
 @move.mighty_desc = ~Se l'attacco colpisce, i danni si tirano due volte e vale il risultato più alto.~
 @move.concussive = ~Colpo stordente~
 @move.concussive_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o subisce una penalità di 2 punti al THAC0 per 2 round.~
@@ -920,6 +921,9 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 # Nordom
 - Tiro fermo: +2 per colpire.
 - Tiro perforante: attraversa fino a 3 creature sulla sua strada, ognuna per metà danni.
+
+# Creature senza armi
+- Squarcio per gli artigli, Morso feroce per i denti e Schianto brutale per i corpi pesanti, che funziona come Colpo possente. Più punti ferita ha una creatura, più spesso può farlo: fino a 3 volte.
 
 Degli anelli sotto i nemici mostrano chi colpiranno Fendente ampio e Tiro perforante. Nei combattimenti in tempo reale non cambia nulla.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~

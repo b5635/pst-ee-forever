@@ -338,6 +338,7 @@ Utilisations : 2 jusqu'au prochain repos~
 @move.lacerate = ~Lacération~
 @move.lacerate_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou saigner : elle perd 2 points de vie au début de chacun de ses 2 rounds suivants.~
 @move.mighty = ~Frappe puissante~
+@move.brutal_slam = ~Choc brutal~
 @move.mighty_desc = ~Si l'attaque touche, ses dégâts sont lancés deux fois et le meilleur résultat compte.~
 @move.concussive = ~Coup percutant~
 @move.concussive_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou subir un malus de 2 points à son TAC0 pendant 2 rounds.~
@@ -920,6 +921,9 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 # Nordom
 - Tir posé : +2 pour toucher.
 - Tir perforant : traverse jusqu'à 3 créatures sur son chemin, chacune pour la moitié des dégâts.
+
+# Créatures sans arme
+- Déchirure pour les griffes, Croque pour les dents et Choc brutal pour les corps massifs, qui agit comme Frappe puissante. Plus une créature a de points de vie, plus elle s'en sert souvent : jusqu'à 3 fois.
 
 Des anneaux sous vos ennemis montrent qui Fauchage et Tir perforant toucheront. Rien ne change dans les combats en temps réel.~
 @opt.gameplay.enemy_items.title = ~Les ennemis utilisent des objets~

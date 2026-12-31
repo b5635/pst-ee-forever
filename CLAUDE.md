@@ -1398,6 +1398,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Halved/raised damage: `engine::SetWeaponDamageFilter` changes the number in `CGameEffectDamage::ApplyEffect` (no dice, no spell parent). The others'
   damage is our own roll (`RollBlow`: item dice and bonus, STR, STATS.IDS 50). 2 uses per action per creature; the party's in GLOBAL `PFWA_<SCRIPTNAME>`
   (2 bits each, written after the fight, read back with `Infinity_GetScriptVarInt`); a rest = the clock 6 h or more ahead in one step in the same area.
+  Creatures without a weapon (`IsBeast`: no humanoids, no undead but ghouls; the user's rule): table `kBeasts` by body -> `WeaponKind::Claw/Bite/Slam` -> Rend, Chomp,
+  Mighty Strike shown as Brutal Slam (`ActLabel(act, kind)`: a name only, never a second action). Uses by max HP: 15 = 1, 35 = 2, 60 = 3, under 15 none (`UsesFor`). In game S192c.
   AI: `ChooseAct` by expected gain (`ActWorth`), asked by `DirectedAi` and the party AI's plain attack. Multiplayer: `NetMsg::WeaponAct`, the target's PC
   applies. Rings: `modules/spellarea/foot_rings.h` (shared with the spell areas). Icons are PLACEHOLDERS (`python -I tools/make_weapon_action_bams.py`;
   a `graphics/move_<id>.jpg` replaces the letters). Sounds `PFSND*.WAV` = copies of `sounds/*.ogg` (`ActRule::loose` = as it is thrown, hit or miss: Nordom's shot, Ignus' fireball).
@@ -1408,7 +1410,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   variants of `Fx::Burn`, which `HandleHits` leaves out while they burn): `core/hit_fx.h`; false = our burst instead (no blood in the body, module off). User's calls:
   no teeth or claws drawn, no painted cuts. Picture without the game: `tools/strike_preview` (build line in its header). In game: `tests\ingame\strike_look.lua`. Probe `PSTF_StrikeFx(act, id[, from])`. Probes `PSTF_WeaponActs([id[, reset]])`,
   `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`; combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
-  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), neither run yet.
+  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), S192c (creatures), none run yet.
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):
   the engine's own `CGameSprite::Hide` once per rogue as a fight starts, its roll kept, "nobody near" and "in the dark" answered for it (user's rule:
   the best conditions, never a forced success). In stealth it takes no attack of opportunity (`LiesInWait`: the swing showed it, seen in game). Turn-based: `TurnFightOpens()` from `OpenFight`; real time: the area's battle counter leaves 0.

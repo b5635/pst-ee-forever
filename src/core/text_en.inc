@@ -305,6 +305,7 @@ PSTF_TEXT(move, cleave_desc, "One wide swing strikes the target and up to 3 enem
 PSTF_TEXT(move, lacerate, "Lacerate")
 PSTF_TEXT(move, lacerate_desc, "The attack deals its normal damage. If it hits, the target must save vs. death or bleed: it loses 2 hit points at the start of each of its next 2 rounds.")
 PSTF_TEXT(move, mighty, "Mighty Strike")
+PSTF_TEXT(move, brutal_slam, "Brutal Slam")
 PSTF_TEXT(move, mighty_desc, "If the attack hits, its damage is rolled twice and the higher result counts.")
 PSTF_TEXT(move, concussive, "Concussive Blow")
 PSTF_TEXT(move, concussive_desc, "The attack deals its normal damage. If it hits, the target must save vs. death or suffer a 2-point penalty to its THAC0 for 2 rounds.")

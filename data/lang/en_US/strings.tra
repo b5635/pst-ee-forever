@@ -341,6 +341,7 @@ Uses: 2 until the next rest~
 @move.lacerate = ~Lacerate~
 @move.lacerate_desc = ~The attack deals its normal damage. If it hits, the target must save vs. death or bleed: it loses 2 hit points at the start of each of its next 2 rounds.~
 @move.mighty = ~Mighty Strike~
+@move.brutal_slam = ~Brutal Slam~
 @move.mighty_desc = ~If the attack hits, its damage is rolled twice and the higher result counts.~
 @move.concussive = ~Concussive Blow~
 @move.concussive_desc = ~The attack deals its normal damage. If it hits, the target must save vs. death or suffer a 2-point penalty to its THAC0 for 2 rounds.~
@@ -924,6 +925,9 @@ The sizes are the ones the game uses, so what the ring says is what gets hit. So
 # Nordom
 - Steady Shot: +2 to hit.
 - Piercing Shot: passes through up to 3 creatures on its way, for half damage each.
+
+# Creatures without weapons
+- Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature has, the more often it can: up to 3 times.
 
 Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights.~
 @opt.gameplay.enemy_items.title = ~Enemies use items~

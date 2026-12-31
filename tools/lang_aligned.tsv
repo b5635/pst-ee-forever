@@ -283,6 +283,7 @@ move.cleave_desc	e1a7de515f64
 move.lacerate	918c7c0acc1c
 move.lacerate_desc	4dba6db47af4
 move.mighty	83a864b11ba7
+move.brutal_slam	0c01592f8acc
 move.mighty_desc	98c498a59feb
 move.concussive	126244840780
 move.concussive_desc	67222c610db0
@@ -646,7 +647,7 @@ opt.gameplay.rogue_stealth.blurb	6cd37ba6c44e
 opt.gameplay.rogue_stealth.details	f23b942ba56c
 opt.gameplay.weapon_actions.title	a73f611502a1
 opt.gameplay.weapon_actions.blurb	07033129a65d
-opt.gameplay.weapon_actions.details	00414cb02e7a
+opt.gameplay.weapon_actions.details	655a95087eec
 opt.gameplay.enemy_items.title	dc5bc4aafb2b
 opt.gameplay.enemy_items.blurb	afb9bcd1d4a3
 opt.gameplay.enemy_items.details	2ddce98bf2de

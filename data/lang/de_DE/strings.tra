@@ -338,6 +338,7 @@ Einsätze: 2 bis zur nächsten Rast~
 @move.lacerate = ~Aufschlitzen~
 @move.lacerate_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es blutet: Zu Beginn jeder seiner nächsten 2 Runden verliert es 2 Trefferpunkte.~
 @move.mighty = ~Mächtiger Schlag~
+@move.brutal_slam = ~Brutaler Rammstoß~
 @move.mighty_desc = ~Trifft der Angriff, wird der Schaden zweimal gewürfelt und das höhere Ergebnis zählt.~
 @move.concussive = ~Erschütternder Hieb~
 @move.concussive_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es erleidet 2 Runden lang 2 Punkte Abzug auf seine ETW0.~
@@ -920,6 +921,9 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 # Nordom
 - Ruhiger Schuss: +2 auf den Angriffswurf.
 - Durchschlagender Schuss: durchschlägt bis zu 3 Kreaturen auf dem Weg, jede mit halbem Schaden.
+
+# Kreaturen ohne Waffen
+- Zerfleischen bei Klauen, Zubeißen bei Zähnen und Brutaler Rammstoß bei schweren Körpern, der wie Mächtiger Schlag wirkt. Je mehr Trefferpunkte eine Kreatur hat, desto öfter: bis zu 3-mal.
 
 Ringe unter deinen Feinden zeigen, wen Rundumschlag und Durchschlagender Schuss treffen. In Echtzeitkämpfen ändert sich nichts.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~

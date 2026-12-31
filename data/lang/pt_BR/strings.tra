@@ -338,6 +338,7 @@ Usos: 2 até o próximo descanso~
 @move.lacerate = ~Lacerar~
 @move.lacerate_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sangra: perde 2 pontos de vida no início de cada uma das suas próximas 2 rodadas.~
 @move.mighty = ~Golpe poderoso~
+@move.brutal_slam = ~Pancada brutal~
 @move.mighty_desc = ~Se o ataque acertar, o dano é rolado duas vezes e vale o resultado maior.~
 @move.concussive = ~Pancada atordoante~
 @move.concussive_desc = ~O ataque causa o dano normal. Se acertar, o alvo deve passar num teste de resistência contra morte ou sofre 2 pontos de penalidade no TAC0 por 2 rodadas.~
@@ -920,6 +921,9 @@ Os tamanhos são os que o jogo usa, então o que o anel mostra é o que será at
 # Nordom
 - Tiro firme: +2 para acertar.
 - Tiro perfurante: atravessa até 3 criaturas no caminho, cada uma com metade do dano.
+
+# Criaturas sem armas
+- Dilacerar para garras, Abocanhar para dentes e Pancada brutal para corpos pesados, que funciona como Golpe poderoso. Quanto mais pontos de vida a criatura tem, mais vezes ela pode: até 3.
 
 Anéis sob os inimigos mostram quem Golpe amplo e Tiro perfurante vão atingir. Nada muda nos combates em tempo real.~
 @opt.gameplay.enemy_items.title = ~Inimigos usam itens~

@@ -347,6 +347,10 @@ const std::vector<Feature>& RawFeatures() {
        "- Steady Shot: +2 to hit.\n"
        "- Piercing Shot: passes through up to 3 creatures on its way, for half damage each.\n"
        "\n"
+       "# Creatures without weapons\n"
+       "- Rend for claws, Chomp for teeth, and Brutal Slam for heavy bodies, which works like Mighty Strike. The more hit points a creature "
+       "has, the more often it can: up to 3 times.\n"
+       "\n"
        "Rings under your enemies show who Cleave and Piercing Shot will hit. Nothing changes in real-time fights."},
       // the card draws the table of core/foe_items.h
       {"gameplay.enemy_items", "gameplay", "Enemies use items",

@@ -14,6 +14,8 @@
 //   Ignus               Flare, Fire Blast
 //   Morte               Chomp, Rend
 //   Nordom              Steady Shot, Piercing Shot
+//   beasts and other creatures without a weapon  what claws: Rend, what bites: Chomp, what slams: Brutal Slam (Mighty Strike's
+//                       other name); 1 to 3 uses by their hit points
 #pragma once
 #include <algorithm>
 #include <array>
@@ -23,13 +25,16 @@
 #include <string_view>
 #include <vector>
 
+#include "core/engine_names.h"
+#include "core/foe_items.h"
 #include "core/text_en.h"
+#include "modules/gameplay/ghoul_touch.h"
 #include "modules/tbc/maneuvers.h"
 
 namespace pstf::tbc {
 
 inline constexpr const char* kKeyWeaponActions = "gameplay.weapon_actions";
-constexpr int kActUses = 2;  // of each action, until a rest
+constexpr int kActUses = 2;  // of each action, until a rest; creatures: UsesFor
 
 // --- the actions ------------------------------------------------------------------------------------------------
 constexpr uint32_t kSaveSpell = 1, kSaveDeath = 4;        // feature block save bits
@@ -90,10 +95,6 @@ inline const char* ActName(WeaponAct a) {  // the log's
   const ActRule* r = RuleOf(a);
   return r ? r->id : "none";
 }
-inline const char* ActLabel(WeaponAct a) {  // the player's language
-  const ActRule* r = RuleOf(a);
-  return r ? Tx(r->name) : "";
-}
 inline int ActThac0(WeaponAct a) {
   const ActRule* r = RuleOf(a);
   return r ? r->thac0 : 0;
@@ -101,14 +102,18 @@ inline int ActThac0(WeaponAct a) {
 constexpr int kFlurryThac0 = 2;  // every attack of a flurry's round, not only the first
 
 // --- who can do what --------------------------------------------------------------------------------------------
-enum class WeaponKind : uint8_t { None, Axe, Hammer, Mace, Blade, Edged, Fist, Ignus, Morte, Nordom };
+enum class WeaponKind : uint8_t { None, Axe, Hammer, Mace, Blade, Edged, Fist, Ignus, Morte, Nordom, Claw, Bite, Slam };
 
 struct WeaponSeen {
   std::string res;      // the item in hand, "" = none
   int type = -1;        // ITM 0x1C
+  int damage = 0;       // its damage type (ItemAbility::damage_type: 1 piercing, 2 crushing, 3 slashing), 0 = no item
   bool ranged = false;  // the selected ability shoots
   uint8_t specific = 0; // SPECIFIC.IDS of who holds it
   bool person = false;  // a party member or one of the peoples of the Planes: bare hands count as fists
+  int general = -1;     // GENERAL.IDS
+  int race = -1;        // RACE.IDS
+  int anim = -1;        // animation id
 };
 // What only a body has, whatever type its file gives it: shadows, zombies, the shards.
 inline bool NaturalWeapon(const std::string& res) {
@@ -121,13 +126,79 @@ inline bool NaturalWeapon(const std::string& res) {
 inline bool EdgedHandWeapon(const std::string& res) {
   return res.find("PUNCH") != std::string::npos || res == "ANNAHDAG" || res == "SMALLSWD" || res == "UMEI";
 }
+// --- creatures without a weapon (the user's rule: no humanoids, no undead but for ghouls; only what makes sense for the body) ---
+// How the game's own creatures strike, by RESDATA.INI section (data/hitarmor.tsv). None of these bodies has a weapon drawn, so
+// whatever item they hold is their own claws or teeth. `usual` = when the item says nothing: most of them only hold the engine's
+// bare fists, and those crush. The other flags: what the item may turn it into.
+struct BeastBody {
+  int section;
+  WeaponKind usual;
+  bool claws, bites, slams;
+};
+inline constexpr BeastBody kBeasts[] = {
+    {0, WeaponKind::Claw, true, true, false},    // abishai
+    {90, WeaponKind::Claw, true, true, false},   //   green
+    {91, WeaponKind::Claw, true, true, false},   //   red
+    {4, WeaponKind::Bite, false, true, true},    // tuscampa: tusks
+    {7, WeaponKind::Claw, true, true, false},    // cornugon
+    {8, WeaponKind::Bite, false, true, false},   // cranium rat
+    {23, WeaponKind::Claw, true, true, false},   // Fhjull
+    {25, WeaponKind::Claw, true, true, false},   // ghoul, woman
+    {26, WeaponKind::Claw, true, true, false},   //   man
+    {28, WeaponKind::Claw, true, true, false},   //   Acaste
+    {27, WeaponKind::Slam, false, false, true},  // stone golem
+    {30, WeaponKind::Claw, true, true, false},   // glabrezu
+    {33, WeaponKind::Claw, true, false, false},  // grillig: talons
+    {34, WeaponKind::Slam, false, false, true},  // gronk: a stone head
+    {35, WeaponKind::Slam, false, true, true},   // sohmien: hooves, teeth
+    {38, WeaponKind::Bite, false, true, false},  // lim-lim
+    {40, WeaponKind::Slam, true, false, true},   // lemure
+    {45, WeaponKind::Slam, false, false, true},  // modron
+    {53, WeaponKind::Slam, false, false, true},  // nupperibo
+    {66, WeaponKind::Slam, true, false, true},   // trigit: a tree
+    {67, WeaponKind::Claw, true, false, false},  // trelon: pincers
+    {69, WeaponKind::Bite, false, true, false},  // trocopotaca: a crocodile
+    {70, WeaponKind::Bite, false, true, false},  // vargouille
+    {72, WeaponKind::Claw, true, true, false},   // wererat
+    {73, WeaponKind::Claw, true, true, false},   //   Mantuok
+    {74, WeaponKind::Bite, false, true, false},  // worm
+};
+inline const BeastBody* BeastOf(int anim) {
+  for (const BeastBody& b : kBeasts)
+    if (b.section == AnimSection(anim)) return &b;
+  return nullptr;
+}
+// May it be a creature that fights with its body? The files call a few of the bodies above HUMANOID: the body decides there.
+inline bool IsBeast(const WeaponSeen& w) {
+  if (w.person || w.general < 0) return false;
+  if (w.general == 3 || w.general == gameplay::kGeneralUndead) return gameplay::IsGhoul(w.race, w.anim);  // DEAD, UNDEAD
+  return BeastOf(w.anim) || !foe::IsPersonGeneral(w.general);
+}
+inline WeaponKind BeastKind(const WeaponSeen& w) {
+  const WeaponKind says = w.damage == 3 ? WeaponKind::Claw : w.damage == 1 ? WeaponKind::Bite : w.damage == 2 ? WeaponKind::Slam : WeaponKind::None;
+  const BeastBody* b = BeastOf(w.anim);
+  if (b) return (says == WeaponKind::Claw && b->claws) || (says == WeaponKind::Bite && b->bites) || (says == WeaponKind::Slam && b->slams) ? says : b->usual;
+  if (gameplay::IsGhoul(w.race, w.anim)) return says == WeaponKind::Bite ? says : WeaponKind::Claw;
+  // Somebody else's creature (a mod's): only a creature weapon of its own says how it strikes, the bare fists don't.
+  const bool own = (w.type == 0x1C || w.type == 0x29) && w.res.compare(0, 4, "FIST") != 0 && !EdgedHandWeapon(w.res);
+  return own ? says : WeaponKind::None;
+}
+constexpr bool FightsBare(WeaponKind k) { return k == WeaponKind::Claw || k == WeaponKind::Bite || k == WeaponKind::Slam; }
+// A creature's uses of its action, by its maximum hit points (the user's numbers); everybody else has kActUses.
+constexpr int UsesFor(WeaponKind k, int max_hp) {
+  return !FightsBare(k) ? kActUses : max_hp >= 60 ? 3 : max_hp >= 35 ? 2 : max_hp >= 15 ? 1 : 0;
+}
+
 inline bool Shoots(int ability_type) { return ability_type == 2 || ability_type == 4; }  // ranged, launcher
 // ITEMCAT.IDS as PST:EE's own files use it (docs/WEAPON_ACTIONS_PLAN.md has the counts).
 inline WeaponKind KindOf(const WeaponSeen& w) {
   if (w.specific == kSpecificNordom) return w.ranged ? WeaponKind::Nordom : WeaponKind::None;
   if (w.specific == kSpecificIgnus) return WeaponKind::Ignus;
   if (w.specific == kSpecificMorte) return w.ranged ? WeaponKind::None : WeaponKind::Morte;
-  if (w.ranged || NaturalWeapon(w.res)) return WeaponKind::None;
+  if (w.ranged) return WeaponKind::None;
+  const bool beast = IsBeast(w);
+  if (beast && (BeastOf(w.anim) || w.res == "VARGBITE")) return w.res == "VARGBITE" ? WeaponKind::Bite : BeastKind(w);
+  if (NaturalWeapon(w.res)) return WeaponKind::None;
   switch (w.type) {
     case 0x19: return WeaponKind::Axe;
     case 0x15: return WeaponKind::Hammer;
@@ -136,8 +207,8 @@ inline WeaponKind KindOf(const WeaponSeen& w) {
     case 0x10: return WeaponKind::Edged;
     case 0x1C:  // hand to hand: the rest are fists and what is worn on them
       if (EdgedHandWeapon(w.res)) return WeaponKind::Edged;
-      return w.person ? WeaponKind::Fist : WeaponKind::None;
-    default: return w.res.empty() && w.person ? WeaponKind::Fist : WeaponKind::None;
+      return w.person ? WeaponKind::Fist : beast ? BeastKind(w) : WeaponKind::None;
+    default: return beast ? BeastKind(w) : w.res.empty() && w.person ? WeaponKind::Fist : WeaponKind::None;
   }
 }
 inline std::array<WeaponAct, 2> ActsOf(WeaponKind k) {
@@ -151,6 +222,9 @@ inline std::array<WeaponAct, 2> ActsOf(WeaponKind k) {
     case WeaponKind::Ignus: return {WeaponAct::Flare, WeaponAct::FireBlast};
     case WeaponKind::Morte: return {WeaponAct::Chomp, WeaponAct::Rend};
     case WeaponKind::Nordom: return {WeaponAct::SteadyShot, WeaponAct::PiercingShot};
+    case WeaponKind::Claw: return {WeaponAct::Rend, WeaponAct::None};
+    case WeaponKind::Bite: return {WeaponAct::Chomp, WeaponAct::None};
+    case WeaponKind::Slam: return {WeaponAct::MightyStrike, WeaponAct::None};  // ActLabel: Brutal Slam
     default: return {WeaponAct::None, WeaponAct::None};
   }
 }
@@ -159,16 +233,24 @@ inline bool HasAct(WeaponKind k, WeaponAct a) {
   return a != WeaponAct::None && (acts[0] == a || acts[1] == a);
 }
 inline const char* KindName(WeaponKind k) {
-  static const char* const kNames[] = {"none", "axe", "hammer", "mace", "blade", "edged", "fist", "ignus", "morte", "nordom"};
+  static const char* const kNames[] = {"none", "axe", "hammer", "mace", "blade", "edged", "fist", "ignus", "morte", "nordom",
+                                       "claw", "bite", "slam"};
   return kNames[static_cast<int>(k)];
+}
+// The action's name in the player's language. A creature's Mighty Strike is its Brutal Slam: the same action, another name.
+inline const char* ActLabel(WeaponAct a, WeaponKind k = WeaponKind::None) {
+  if (a == WeaponAct::MightyStrike && k == WeaponKind::Slam) return Tx(T::move_brutal_slam);
+  const ActRule* r = RuleOf(a);
+  return r ? Tx(r->name) : "";
 }
 
 // --- uses ---------------------------------------------------------------------------------------------------------
 struct ActUses {
+  int max = kActUses;  // of each action (UsesFor); never saved: a party member's is always kActUses
   std::array<uint8_t, kActCount> used{};
   int Left(WeaponAct a) const {
     const int i = static_cast<int>(a) - 1;
-    return i < 0 || i >= kActCount ? 0 : std::max(0, kActUses - used[static_cast<size_t>(i)]);
+    return i < 0 || i >= kActCount ? 0 : std::max(0, max - used[static_cast<size_t>(i)]);
   }
   void Spend(WeaponAct a) {
     if (Left(a) > 0) ++used[static_cast<size_t>(static_cast<int>(a) - 1)];

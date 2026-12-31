@@ -11,7 +11,8 @@ New ini keys get their defaults the next time the game starts or the options win
   hammers Mighty Strike and Concussive Blow, clubs and maces Sunder Armor and Concussive Blow, Dak'kon's blade and other swords Cleave and Mighty
   Strike, daggers and punch daggers Precise Strike and Lacerate, fists and Fall-from-Grace Flurry of Blows and Concussive Blow. Ignus has Flare and
   Fire Blast, Morte Chomp and Rend, Nordom Steady Shot and Piercing Shot. Pick one on the hotbar and attack: it counts for the first attack of the
-  round. Each has its own 2 uses until you rest. Rings show who Cleave and Piercing Shot will hit, and enemies use them too. Every action's
+  round. Each has its own 2 uses until you rest. Rings show who Cleave and Piercing Shot will hit, and enemies use them too. Creatures without weapons have
+  one: Rend for claws, Chomp for teeth and Brutal Slam for heavy bodies, up to 3 times when they have many hit points. Every action's
   hit has its own burst of light and sparks: blue when it leaves a penalty, gold when it doesn't. Lacerate and Rend spray blood, and Ignus' two set
   the target ablaze. `[gameplay]
   weapon_actions`, on by default, on the Gameplay page. The buttons have letters for now, pictures will follow.

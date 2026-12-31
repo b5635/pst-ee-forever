@@ -73,7 +73,8 @@ WeaponKind KindInHand(int32_t id) {
   int ability = 0;
   engine::SelectedWeapon(id, &w.res, &ability);
   const ItemFacts* f = nullptr;
-  if (const ItemAbility* a = AbilityInHand(id, &f)) w.ranged = Shoots(a->type);
+  if (const ItemAbility* a = AbilityInHand(id, &f)) w.ranged = Shoots(a->type), w.damage = a->damage_type;
+  if (!w.person) w.general = engine::CreatureGeneral(id), w.race = engine::CreatureRace(id), w.anim = engine::SpriteAnimId(id);
   if (f) w.type = f->type;
   return KindOf(w);
 }
@@ -123,7 +124,10 @@ ActUses& UsesOf(int32_t id) {
     g_act.uses[id] = ActUses::Unpack(v), g_act.saved[id] = v;
     if (v) Log("tbc: weapon actions: %s has used %X since the last rest (savegame)", Who(id).c_str(), static_cast<unsigned>(v));
   }
-  return g_act.uses[id];
+  ActUses& u = g_act.uses[id];
+  engine::SpriteInfo s;
+  if (!Contains(g.party, id) && engine::GetSprite(id, &s)) u.max = UsesFor(KindInHand(id), s.max_hp);
+  return u;
 }
 // Between fights: every party member's uses go into the savegame (a fight can't be saved), one order a creature.
 void SaveUses(uint32_t now) {
@@ -214,7 +218,7 @@ void ArmedSwingStarts(int32_t id) {
   g.trip_pace.Start(id);
   const ActRule* r = RuleOf(st.act);
   QueueSound(r ? r->start : kSoundWindup);
-  if (r) SayOver(id, Tx(r->name));
+  if (r) SayOver(id, ActLabel(r->act, KindInHand(id)));
   CLog("MOVE", Name(id) + " " + (r ? r->id : TakedownName(st.takedown)) + " swing starts (slow wind-up)");
 }
 
@@ -400,7 +404,7 @@ void ActsTick() {
     const ActRule& r = *RuleOf(it->act);
     const bool took = RunningEffects(it->target, r.opcode) > it->before;
     g_act.n.saved += !took;
-    SayOver(it->target, TakedownText(ActLabel(it->act), took ? TakedownResult::Success : TakedownResult::Failed));
+    SayOver(it->target, TakedownText(ActLabel(it->act, KindInHand(it->attacker)), took ? TakedownResult::Success : TakedownResult::Failed));
     CLog("MOVE", Name(it->target) + (took ? " fails its save: " : " saves against ") + r.id);
     if (took && r.bleed) Wound(it->target, it->attacker, r);
     it = g_act.checks.erase(it);

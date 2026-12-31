@@ -19,8 +19,10 @@ this in the game yet, so nothing below counts as working until a step of section
 | Ignus | Flare: save vs spell or 1 THAC0 penalty for 3 rounds. Fire Blast: save vs spell or 1d4 more fire damage |
 | Morte | Chomp: 1d3 more damage. Rend: 1 damage at the start of its next 2 rounds, no save |
 | Nordom | Steady Shot: +2 to hit. Piercing Shot: up to 3 creatures in the bolt's way, half damage, each with its own rolls |
+| Creatures without a weapon | Claws: Rend. Teeth: Chomp. Heavy bodies: Brutal Slam, which is Mighty Strike under another name |
 
-Every action counts for the first attack of the round only and has its own 2 uses until a rest. How the code runs is in CLAUDE.md under "Weapon
+Every action counts for the first attack of the round only and has its own 2 uses until a rest. A creature's uses go by its maximum hit points: none
+under 15, 1 from 15, 2 from 35, 3 from 60 (`UsesFor`). How the code runs is in CLAUDE.md under "Weapon
 actions"; the rules are in `src/modules/tbc/weapon_actions.h`, the engine side in `weapon_actions.inl`.
 
 ### Choices made where the request left room
@@ -35,9 +37,25 @@ Change any of these if it isn't what you meant.
    are spared, not the target. The line is 1.6 feet wide to each side (`kPierceFeet`).
 6. **Only enemies are hit** by Cleave and Piercing Shot, never your own side.
 7. **A second wound doesn't add up.** The worse one counts and starts anew. Wounds end with the fight.
-8. **Who uses them:** your party, and enemies that are people (the same list as Enemies use items) or hold a real weapon. Zombies, shadows and beasts don't.
+8. **Who uses them:** your party, and enemies that are people (the same list as Enemies use items) or hold a real weapon,
+   and creatures that fight with their bodies (section 1.1). Humanoids that aren't one of the peoples don't, nor undead without a weapon, but for ghouls.
 9. **Turn-based fights only**, as Trip and Block.
 10. **The first attack takes the use**, hit or miss. An action you armed and never swung costs nothing.
+
+### 1.1 How creatures strike
+
+The table is `kBeasts` in `weapon_actions.h`, one row for each body of the game's own creatures. Most of them hold no weapon item, or the engine's bare
+fists, and those count as crushing: a rat would slam. So the body says how it strikes, and a creature weapon of its own (claws that slash, teeth that
+pierce) can change that where the body allows it.
+
+| Strikes with | Bodies |
+|---|---|
+| Claws (Rend) | Abishai, cornugon, Fhjull, glabrezu, ghouls and Acaste, grillig, trelon, wererats and Mantuok |
+| Teeth (Chomp) | Cranium rat, lim-lim, trocopotaca, tuscampa, vargouille, worm |
+| Its weight (Brutal Slam) | Gronk, lemure, modron, nupperibo, sohmien, stone golem, trigit |
+
+Creatures of other mods get an action only from a creature weapon of their own, by its damage type. Shadows and drones have none. The names of the bodies
+come from the game's RESDATA.INI and what they look like from descriptions, not from the game: correct a row if one looks wrong there.
 
 ## 2. Test in the game (in this order)
 
@@ -49,11 +67,12 @@ Install the branch's build, start with `[gameplay] weapon_actions=1`. The log to
 |---|---|---|
 | `tools\scenario.ps1 -Id S192` | The Nameless One with an axe, hammer, club, dagger and knuckles, each action once | ends with `ok` |
 | `tools\scenario.ps1 -Id S192b` | Both AIs choose by themselves | ends with `ok`, `AI ... weighs` lines read sensibly |
-| Both again with `tools\with_ini.ps1 -Set 'gameplay.weapon_actions=0'` | The checks notice when it is off | both fail |
+| `tools\scenario.ps1 -Id S192c` | Vargouilles and a wererat: which action, and uses by hit points | ends with `ok` |
+| All three again with `tools\with_ini.ps1 -Set 'gameplay.weapon_actions=0'` | The checks notice when it is off | all fail |
 | `tbc_moves.lua`, `tbc_moves2.lua`, `tbc_guard.lua` (run lines in their headers) | Trip, Knockdown, Block and attacks of opportunity still work: they share the changed hit filter | end with `ok` |
 | S189, S189b | Ghouls still paralyze: same swing hook | end with `ok` |
 
-The two new scenarios have never run. If one fails, first check the scenario itself.
+The three new scenarios have never run. If one fails, first check the scenario itself.
 
 ### Step 2: the parts most likely to be wrong
 

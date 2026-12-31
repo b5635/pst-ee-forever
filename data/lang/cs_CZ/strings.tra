@@ -338,6 +338,7 @@ Použití: 2 do příštího odpočinku~
 @move.lacerate = ~Rozervání~
 @move.lacerate_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak krvácí: na začátku každého ze svých příštích 2 kol ztratí 2 životy.~
 @move.mighty = ~Mocný úder~
+@move.brutal_slam = ~Drtivý náraz~
 @move.mighty_desc = ~Pokud útok zasáhne, hází se na zranění dvakrát a platí vyšší výsledek.~
 @move.concussive = ~Omračující rána~
 @move.concussive_desc = ~Útok způsobí běžné zranění. Pokud zasáhne, cíl si musí hodit záchranný hod proti smrti, jinak má na 2 kola postih 2 k THAC0.~
@@ -920,6 +921,9 @@ Velikosti jsou ty, které používá hra, takže co kruh ukazuje, to bude zasaž
 # Nordom
 - Klidná střela: +2 na zásah.
 - Průrazná střela: proletí až 3 tvory v cestě, každého za poloviční zranění.
+
+# Tvorové bez zbraní
+- Trhání pro drápy, Kousnutí pro zuby a Drtivý náraz pro těžká těla, který působí jako Mocný úder. Čím víc životů tvor má, tím častěji: až 3krát.
 
 Kruhy pod nepřáteli ukazují, koho zasáhne Rozmáchnutí a Průrazná střela. V soubojích v reálném čase se nic nemění.~
 @opt.gameplay.enemy_items.title = ~Nepřátelé používají předměty~

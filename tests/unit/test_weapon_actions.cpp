@@ -75,6 +75,73 @@ TEST_CASE("weapon actions: the weapon in hand decides") {
   CHECK(KindOf(w) == WeaponKind::Ignus);
 }
 
+TEST_CASE("weapon actions: creatures claw, bite or slam") {
+  const auto beast = [](int anim, const char* res, int type, int damage, int general = 255, int race = 100) {
+    WeaponSeen w = Held(res, type, false);
+    w.anim = anim, w.damage = damage, w.general = general, w.race = race;
+    return KindOf(w);
+  };
+  using K = WeaponKind;
+  // the engine's bare fists crush: the body says how it really strikes
+  CHECK(beast(0xF008, "FIST", 0x1C, 2) == K::Bite);    // cranium rat
+  CHECK(beast(0xF043, "", -1, 0) == K::Claw);          // trelon
+  CHECK(beast(0xF022, "FIST", 0x1C, 2) == K::Slam);    // gronk
+  CHECK(beast(0xF046, "VARGBITE", 0x1C, 1) == K::Bite);
+  // a creature weapon of its own decides where the body can do it
+  CHECK(beast(0xF048, "RATCLAW", 0x1C, 1) == K::Bite);  // a wererat with teeth
+  CHECK(beast(0xF048, "RATCLAW", 0x1C, 3) == K::Claw);
+  CHECK(beast(0xF022, "ANY", 0x1C, 3) == K::Slam);      // a gronk has no claws
+  CHECK(beast(0xF000, "INVSWD", 0x13, 3) == K::Claw);   // an abishai's hidden sword is its claws
+  CHECK(beast(0xF01E, "", -1, 0, 1) == K::Claw);        // the files call the glabrezu a humanoid
+  // no undead but ghouls, no humanoids, nobody shooting
+  CHECK(beast(0xF01A, "FIST", 0x1C, 2, 4, 27) == K::Claw);
+  CHECK(beast(0xF04B, "ZFIST", 0x1C, 2, 4, 56) == K::None);
+  CHECK(beast(0xF03C, "FIST", 0x1C, 2, 4, 56) == K::None);
+  CHECK(beast(0xF039, "SHADOW1", 0x1C, 3, 255) == K::None);
+  CHECK(beast(0xF00C, "FIST", 0x1C, 2, 1) == K::None);  // dabus
+  CHECK(beast(0xF03C, "AXE", 0x19, 3, 4, 56) == K::Axe);
+  WeaponSeen shot = Held("MODBOLT", 0x1F, false);
+  shot.anim = 0xF02D, shot.general = 255, shot.ranged = true;
+  CHECK(KindOf(shot) == K::None);
+  // a mod's creature: only its own creature weapon tells
+  CHECK(beast(0xE500, "WOLFBITE", 0x1C, 1) == K::Bite);
+  CHECK(beast(0xE500, "OGREFIST", 0x1C, 2) == K::Slam);
+  CHECK(beast(0xE500, "FIST", 0x1C, 2) == K::None);
+  CHECK(beast(0xE500, "", -1, 0) == K::None);
+  CHECK(beast(0xE500, "SWORD", 0x13, 3) == K::Blade);
+  // every row's usual attack is one its body can do, and no body stands twice
+  std::set<int> seen;
+  for (const BeastBody& b : kBeasts) {
+    CHECK(seen.insert(b.section).second);
+    CHECK((b.usual == K::Claw ? b.claws : b.usual == K::Bite ? b.bites : b.slams));
+  }
+}
+
+TEST_CASE("weapon actions: a creature has one action, its uses go by its hit points") {
+  using K = WeaponKind;
+  CHECK((ActsOf(K::Claw) == std::array<WeaponAct, 2>{WeaponAct::Rend, WeaponAct::None}));
+  CHECK((ActsOf(K::Bite) == std::array<WeaponAct, 2>{WeaponAct::Chomp, WeaponAct::None}));
+  CHECK((ActsOf(K::Slam) == std::array<WeaponAct, 2>{WeaponAct::MightyStrike, WeaponAct::None}));
+  // Brutal Slam is Mighty Strike under another name
+  CHECK(std::string(ActLabel(WeaponAct::MightyStrike, K::Slam)) == "Brutal Slam" && std::string(ActLabel(WeaponAct::MightyStrike, K::Hammer)) == "Mighty Strike");
+  CHECK(std::string(ActLabel(WeaponAct::Chomp, K::Slam)) == "Chomp");
+  const std::vector<std::pair<int, int>> want = {{1, 0}, {14, 0}, {15, 1}, {34, 1}, {35, 2}, {59, 2}, {60, 3}, {400, 3}};
+  for (K k : {K::Claw, K::Bite, K::Slam})
+    for (const auto& [hp, uses] : want) CHECK(UsesFor(k, hp) == uses);
+  CHECK(UsesFor(K::Axe, 5) == 2 && UsesFor(K::Fist, 200) == 2 && UsesFor(K::Morte, 200) == 2);
+  ActUses u;
+  u.max = UsesFor(K::Claw, 80);
+  for (int left = 3; left > 0; --left) {
+    CHECK(u.Left(WeaponAct::Rend) == left);
+    u.Spend(WeaponAct::Rend);
+  }
+  CHECK(u.Left(WeaponAct::Rend) == 0);
+  std::array<ActView, 2> v{};
+  v[0].target_hp = 50, v[0].hit = 0.8;
+  CHECK(ChooseAct(K::Claw, ActUses{}, v, 0) == WeaponAct::Rend);
+  CHECK(ChooseAct(K::Claw, u, v, 0) == WeaponAct::None);
+}
+
 TEST_CASE("weapon actions: two for each kind, as asked for") {
   using A = WeaponAct;
   using K = WeaponKind;
