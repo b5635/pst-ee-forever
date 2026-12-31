@@ -181,6 +181,8 @@ kOffUseButton	0x496c	-
 kOffItemRes	0x10	-
 kOffItemUses	0x1c	-
 kOffItemFlags	0x24	-
+kOffAbilityCharges	0x22	-
+kOffAbilityWhenEmpty	0x24	-
 kOffActionId1	0x50	-
 kOffActionString1	0x60	-
 kOffActionDest	0x70	-

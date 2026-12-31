@@ -807,9 +807,10 @@ Gli attacchi non aspettano mai il dado.~
 - Le cure in verde.
 - "Mancato!", "Fallimento critico!" e "Colpo critico!".
 - Il nome di un beneficio o di una penalità quando inizia, barrato quando finisce.
-- Il nome dell'incantesimo che qualcuno lancia.
+- Il nome dell'incantesimo che qualcuno lancia o dell'oggetto che usa.
 
 I numeri di un solo colpo d'arma si sommano in uno. Il testo resta fermo e svanisce dopo circa 2,5 secondi. Spento riporta il testo che sale del gioco.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Nomi degli oggetti usati~
 @opt.tbc.save_banner.title = ~Banner dei tiri salvezza~
 @opt.tbc.save_banner.blurb = ~Ogni tiro salvezza, riuscito o fallito, compare sopra la creatura con il tiro e il tipo, come "Tiro salvezza riuscito: 18 (Morte)".~
 @opt.tbc.save_banner.details = ~Un d20 rotola in un esagono sopra la creatura e diventa il risultato. Resta circa 3 secondi, poi svanisce.
@@ -1187,6 +1188,12 @@ Al 60% la musica e i suoni di sottofondo suonano al 40% del loro volume mentre s
 - Borse, forzieri, cassetti, casse, barili e libri di incantesimi suonano anche quando li chiudi.
 - Mucchi a terra, tavoli, scaffali, altari e cadaveri suonano solo quando li apri.
 - Ha effetto al prossimo avvio del gioco.~
+@opt.sound.needle_sound.title = ~Suono di Ago e Filo~
+@opt.sound.needle_sound.blurb = ~Quando qualcuno usa Ago e Filo si sente cucire. Il gioco originale lì è muto.~
+@opt.sound.needle_sound.details = ~Vale per chiunque lo usi, anche i nemici. Se lo usi dall'inventario, si sente quando lo chiudi.
+
+- Se un'altra mod ha cambiato Ago e Filo, resta la sua versione e non c'è suono.
+- Ha effetto al prossimo avvio del gioco.~
 @opt.sound.footsteps.title = ~Passi~
 @opt.sound.footsteps.blurb = ~Si sente la gente camminare e correre, e il suono cambia su pietra, legno, terra, erba e acqua. Il gioco originale lì è muto.~
 @opt.sound.footsteps.details = ~Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni. Questi vengono da Icewind Dale e Baldur's Gate II.
@@ -1560,6 +1567,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.sound.listen_guard = ~Corregge un crash del gioco stesso: a ogni fotogramma cerca il punto da cui si sentono i suoni, e con la mappa aperta (o una visuale avvicinata al bordo inferiore) può leggere oltre la fine della mappa della nebbia di guerra dell'area. 0 = originale.~
 @ini.sound.cast_chants = ~Le creature cantilenano mentre lanciano, con le voci di lancio di Baldur's Gate II (suoni CHA_, forniti come override\PFCH*.WAV). Ogni incantesimo è associato a una scuola; cantano solo incantatori maschi e femmine, e il canto si ferma quando l'incantesimo parte o il lancio viene interrotto. I personaggi principali non cantano mai, e una creatura con battute di lancio proprie (Ravel, Trias) tiene quelle. 0 = originale (nessuno canta).~
 @ini.sound.container_sounds = ~Aprire e chiudere un contenitore fa sentire un suono di Baldur's Gate II: borse, forzieri, casse, barili, libri di incantesimi, cadaveri... (forniti come override\PFCS*.WAV, con la tabella che li sceglie in pst_forever\assets\containers). Richiede un riavvio del gioco. 0 = originale (contenitori muti).~
+@ini.sound.needle_sound = ~Ago e Filo fa sentire un suono quando qualcuno lo usa (un file oggetto con il suo suono in pst_forever\assets\needle; il NEEDLE.ITM di un'altra mod in override non viene toccato, e allora non c'è suono). Richiede un riavvio del gioco. 0 = originale (muto).~
 @ini.sound.footsteps = ~Le creature fanno rumore di passi quando camminano e corrono: pietra, legno, terra, erba e tappeti, tombe, acqua, con il tintinnio della maglia o delle piastre con cui sono disegnate. Il gioco sa riprodurre i passi da solo, è solo uscito senza i suoni: questi sono di Icewind Dale e Baldur's Gate II (pst_forever\assets\footsteps). Richiede il riavvio del gioco. 0 = originale (nessuno fa rumore).~
 @ini.tbc.enabled = ~Combattimento a turni. 0 = combattimento originale in tempo reale (nessun aggancio installato).~
 @ini.tbc.end_turn_key = ~Codice tasto virtuale che termina il turno del membro del gruppo attuale (0x23 = Fine).~
@@ -1585,6 +1593,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.tbc.save_sounds = ~Suono di successo/fallimento (pst_forever\sounds\save_*.wav) quando compare il risultato di un tiro salvezza.~
 @ini.tbc.save_banner = ~Banner del tiro salvezza sopra la creatura per ogni tiro, riuscito o fallito: un d20 rotola in un esagono e diventa il verdetto, "Tiro salvezza riuscito: 18 (Morte)" / "Tiro salvezza fallito: 12 (Morte)", resta circa 3 s, poi svanisce. Sostituisce la riga del motore "Tiro salvezza contro la morte : 18" (mostrata solo per un tiro riuscito). Spento: la riga del motore.~
 @ini.tbc.combat_text = ~Testo di combattimento come in Baldur's Gate 3: niente sale; ogni riga resta dove era la testa della creatura e svanisce. Il danno è un numero semplice (bianco per le armi, colorato per tipo di danno), cure in verde, "Mancato!" o "Fallimento critico!", "Colpo critico!" in rosso, il nome di un beneficio o di una penalità quando inizia e barrato quando finisce. Spento: il testo che sale del motore.~
+@ini.tbc.item_names = ~Il nome di un oggetto appare sopra chi lo usa, come il nome di un incantesimo lanciato. Richiede combat_text. 0 = solo incantesimi.~
 @ini.tbc.conditions = ~Le condizioni hanno nome e icona propri: Paralizzato, Privo di sensi, Stordito, Panico, Accecato, Avvelenato e così via, qualunque sia la causa. Il nome compare sopra la creatura quando inizia ed è barrato quando finisce (con combat_text), ed è elencato sotto la barra della salute della creatura che indichi e accanto ai ritratti. 0 = sono elencati solo incantesimi e oggetti.~
 @ini.tbc.lie_down = ~Le creature prive di sensi cadono, restano a terra e si rialzano quando si svegliano. 0 = dormono in piedi, come nell'originale.~
 @ini.tbc.round_effects = ~Gli effetti avanzano per round: un beneficio, una penalità o un danno continuo avanza di un round (round_seconds del suo tempo) all'inizio del turno del proprietario e mai nel mezzo; gli incantesimi lanciati su una creatura in attesa arrivano subito; il proiettile di un incantesimo si muove solo nel turno di chi lo lancia, e il turno dell'incantatore lo aspetta.~

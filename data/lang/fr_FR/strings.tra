@@ -807,9 +807,10 @@ Les attaques ne l'attendent jamais.~
 - Les soins en vert.
 - « Raté ! », « Échec critique ! » et « Coup critique ! ».
 - Le nom d'un bonus ou d'un malus quand il commence, barré quand il finit.
-- Le nom du sort que quelqu'un lance.
+- Le nom du sort que quelqu'un lance ou de l'objet qu'il utilise.
 
 Les nombres d'un même coup d'arme s'additionnent en un seul. Le texte reste immobile et s'efface après environ 2,5 secondes. Désactivé ramène le texte montant du jeu.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Noms des objets utilisés~
 @opt.tbc.save_banner.title = ~Bannière de jet de sauvegarde~
 @opt.tbc.save_banner.blurb = ~Chaque jet de sauvegarde, réussi ou raté, s'affiche au-dessus de la créature avec son jet et son type, comme « Sauvegarde réussie : 18 (Mort) ».~
 @opt.tbc.save_banner.details = ~Un d20 roule dans un hexagone au-dessus de la créature et se change en résultat. Il reste environ 3 secondes, puis s'efface.
@@ -1187,6 +1188,12 @@ Les pas, les coups, les sorts et les créatures résonnent. Les voix des dialogu
 - Les sacs, coffres, tiroirs, caisses, tonneaux et grimoires jouent aussi un son à la fermeture.
 - Les tas au sol, tables, étagères, autels et cadavres n'en jouent un qu'à l'ouverture.
 - Prend effet au prochain lancement du jeu.~
+@opt.sound.needle_sound.title = ~Son du fil et de l'aiguille~
+@opt.sound.needle_sound.blurb = ~On entend la couture quand quelqu'un utilise Fil et aiguille. Le jeu d'origine est muet à cet endroit.~
+@opt.sound.needle_sound.details = ~Le son vaut pour tous ceux qui s'en servent, ennemis compris. Utilisé depuis l'inventaire, il se joue quand on le ferme.
+
+- Si un autre mod a modifié Fil et aiguille, sa version reste et il n'y a pas de son.
+- Prend effet au prochain lancement du jeu.~
 @opt.sound.footsteps.title = ~Bruits de pas~
 @opt.sound.footsteps.blurb = ~On entend les gens marcher et courir, et le son change sur la pierre, le bois, la terre, l'herbe et dans l'eau. Le jeu d'origine est muet à cet endroit.~
 @opt.sound.footsteps.details = ~Le jeu sait jouer des bruits de pas tout seul, il est juste sorti sans les sons. Ceux-ci viennent d'Icewind Dale et de Baldur's Gate II.
@@ -1560,6 +1567,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.sound.listen_guard = ~Corrige un plantage du jeu lui-même : à chaque image, il cherche l'endroit d'où les sons sont entendus, et carte ouverte (ou vue zoomée sur le bord inférieur), il peut lire au-delà de la fin de la carte du brouillard de guerre de la zone. 0 = original.~
 @ini.sound.cast_chants = ~Les créatures psalmodient en lançant un sort, avec les voix d'incantation de Baldur's Gate II (sons CHA_, fournis sous override\PFCH*.WAV). Chaque sort est associé à une école ; seuls les lanceurs masculins et féminins psalmodient, et l'incantation s'arrête quand le sort part ou que le lancement est interrompu. Les personnages principaux ne psalmodient jamais, et une créature qui a ses propres répliques d'incantation (Ravel, Trias) les garde. 0 = original (personne ne psalmodie).~
 @ini.sound.container_sounds = ~Ouvrir et fermer un conteneur joue un son, ceux de Baldur's Gate II : sacs, coffres, caisses, tonneaux, grimoires, cadavres... (fournis en override\PFCS*.WAV, avec la table qui les choisit dans pst_forever\assets\containers). Demande un redémarrage du jeu. 0 = original (les conteneurs sont muets).~
+@ini.sound.needle_sound = ~Fil et aiguille joue un son quand quelqu'un l'utilise (un fichier d'objet avec son son dans pst_forever\assets\needle ; le NEEDLE.ITM d'un autre mod dans override n'est pas touché, il n'y a alors pas de son). Demande un redémarrage du jeu. 0 = jeu d'origine (muet).~
 @ini.sound.footsteps = ~Les créatures font des bruits de pas en marchant et en courant : pierre, bois, terre, herbe et tapis, tombeaux, eau, avec le tintement de la cotte de mailles ou des plaques qu'elles portent à l'image. Le jeu sait jouer des bruits de pas tout seul, il est juste sorti sans les sons : ceux-ci viennent d'Icewind Dale et de Baldur's Gate II (pst_forever\assets\footsteps). Demande un redémarrage du jeu. 0 = original (personne ne fait de bruit).~
 @ini.tbc.enabled = ~Combat au tour par tour. 0 = combat en temps réel original (aucun hook installé).~
 @ini.tbc.end_turn_key = ~Code de touche virtuelle qui termine le tour du membre du groupe actuel (0x23 = Fin).~
@@ -1585,6 +1593,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.tbc.save_sounds = ~Son de réussite/échec (pst_forever\sounds\save_*.wav) quand le résultat d'un jet de sauvegarde s'affiche.~
 @ini.tbc.save_banner = ~Bannière de jet de sauvegarde au-dessus de la créature pour chaque sauvegarde, réussie ou ratée : un d20 roule dans un hexagone et se change en verdict, « Sauvegarde réussie : 18 (Mort) » / « Sauvegarde ratée : 12 (Mort) », affiché environ 3 s, puis il s'efface. Remplace la ligne « Sauvegarde contre la mort : 18 » du moteur (montrée seulement pour une sauvegarde réussie). Désactivé : la ligne du moteur.~
 @ini.tbc.combat_text = ~Texte de combat comme dans Baldur's Gate 3 : rien ne monte ; chaque ligne reste là où était la tête de la créature et s'efface. Les dégâts sont un simple nombre (blanc pour les armes, coloré selon le type de dégâts), les soins en vert, « Raté ! » ou « Échec critique ! », « Coup critique ! » en rouge, le nom d'un bonus ou d'un malus quand il commence et barré quand il finit. Désactivé : le texte montant du moteur.~
+@ini.tbc.item_names = ~Le nom d'un objet s'affiche au-dessus de celui qui l'utilise, comme le nom d'un sort lancé. Nécessite combat_text. 0 = sorts seulement.~
 @ini.tbc.conditions = ~Les états reçoivent leur propre nom et une icône : Paralysé, Inconscient, Étourdi, Panique, Aveuglé, Empoisonné et ainsi de suite, quelle qu'en soit la cause. Le nom s'affiche au-dessus de la créature quand l'état commence et est barré quand il finit (avec combat_text), et il figure sous la barre de santé de la créature que vous pointez et à côté des portraits. 0 = seuls les sorts et objets sont listés.~
 @ini.tbc.lie_down = ~Les créatures inconscientes tombent, restent au sol et se relèvent à leur réveil. 0 = elles dorment debout, comme dans l'original.~
 @ini.tbc.round_effects = ~Les effets avancent par rounds : un bonus, un malus ou des dégâts sur la durée avancent d'un round (round_seconds de leur durée) au début du tour de leur porteur et jamais entre-temps ; les sorts lancés sur une créature qui attend prennent effet immédiatement ; le projectile d'un sort ne bouge que pendant le tour de son lanceur, et le tour du lanceur l'attend.~

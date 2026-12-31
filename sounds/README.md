@@ -45,6 +45,9 @@ Ogg-capable player (VLC, foobar2000, `ffplay`).
 Note: `tools/package.ps1` only copies `sounds\*.wav` into the mod's release zip, so these
 `.ogg` files stay out of the package.
 
+`needle_thread.ogg` isn't from Baldur's Gate II. It's the sound of the Needle and Thread (`[sound] needle_sound`) and ships as
+`pst_forever\assets\needle\PFNEEDLE.WAV` next to the item that plays it, both made by `tools/make_needle.py`.
+
 ## Extracted with
 
 `D:\pst-ee-forever\build\tmp\bg2_extract_sounds.py` — reads `chitin.key` (EE KEY format),

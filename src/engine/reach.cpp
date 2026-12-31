@@ -165,6 +165,25 @@ std::vector<Carried> CarriedItems(int32_t id) {
   return out;
 }
 
+Carried ItemFactsAt(uint64_t item) {
+  Carried c;
+  if (!PlausiblePtr(item)) return c;
+  c.res = ResRefAt(item + sym::kOffItemRes);
+  c.uses = R<uint16_t>(item + sym::kOffItemUses), c.flags = R<uint32_t>(item + sym::kOffItemFlags);
+  return c;
+}
+
+Carried OrderedItem(int32_t id) {
+  const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
+  if (!p) return {};
+  const uint64_t a = p + sym::kOffSpriteCurAction;
+  const std::string name = CStringAt(a + sym::kOffActionString1);
+  const int slot = R<int32_t>(a + sym::kOffActionId1);
+  for (const Carried& c : CarriedItems(id))
+    if (name.empty() ? c.slot == slot : c.res == name) return c;
+  return {};
+}
+
 bool KeepItem(int32_t id, int slot, const std::string& res, int uses) {
   const uint64_t p = ReachAvailable() ? LookupSprite(id) : 0;
   if (!p || slot < 0 || slot >= kItemSlots || ItemInSlot(p, slot) != res) return false;

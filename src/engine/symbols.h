@@ -1169,6 +1169,10 @@ constexpr uint32_t kOffItemRes = 0x10;
 // Flag 8 = undroppable (CRE item flags, IESDP), 1 identified, 2 can't be stolen, 4 stolen. Read-checked before every write
 // (engine/reach.cpp KeepItem): the uses must be what was just handed out and no unknown flag may be set.
 constexpr uint32_t kOffItemUses = 0x1C, kOffItemFlags = 0x24, kItemUndroppable = 8;
+constexpr uint32_t kItemIdentified = 1;
+// An ITM ability (Item_ability_st, the file's 56 bytes): charges +0x22, what happens when they run out +0x24
+// (CScreenInventory::ApplyItemOnSprite lin 3F82B0 a4[17], a4[18]).
+constexpr uint32_t kOffAbilityCharges = 0x22, kOffAbilityWhenEmpty = 0x24;
 // The running action (CAIAction at +0x3F0): specific id +0x50 and +0x54 (UseItem: slot, ability; Spell: its number),
 // string 1 +0x60 (a resref), destination point +0x70 (SpellPoint). UseItem win 140436751..14043682A, SpellPoint 14042F7D6.
 inline constexpr uint8_t kActionStringBytes[] = {0x48, 0x8D, 0x93, 0x50, 0x04, 0x00, 0x00};

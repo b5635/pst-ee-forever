@@ -807,9 +807,10 @@ Každý má stále vlastní pohyb, akci a hody na útok a každý může vyvolat
 - Léčení zeleně.
 - „Minul!“, „Kritické minutí!“ a „Kritický zásah!“.
 - Název posílení nebo oslabení, když začne, a přeškrtnutý, když skončí.
-- Název kouzla, které někdo sesílá.
+- Název kouzla, které někdo sesílá, nebo předmětu, který použije.
 
 Čísla jednoho zásahu zbraní se sečtou do jednoho. Text stojí na místě a asi po 2,5 sekundy zmizí. Vypnuto vrátí stoupající text hry.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Názvy použitých předmětů~
 @opt.tbc.save_banner.title = ~Pruh záchranného hodu~
 @opt.tbc.save_banner.blurb = ~Každý záchranný hod, úspěšný i neúspěšný, se ukáže nad tvorem s hodem a typem, například „Záchranný hod uspěl: 18 (Smrt)“.~
 @opt.tbc.save_banner.details = ~Nad tvorem se v šestiúhelníku převaluje d20 a změní se ve výsledek. Zůstane asi 3 sekundy, pak zmizí.
@@ -1187,6 +1188,12 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 - Pytle, truhly, zásuvky, bedny, sudy a knihy kouzel zazní i při zavření.
 - Hromádky na zemi, stoly, police, oltáře a mrtvoly zazní jen při otevření.
 - Projeví se při příštím spuštění hry.~
+@opt.sound.needle_sound.title = ~Zvuk jehly a nitě~
+@opt.sound.needle_sound.blurb = ~Když někdo použije Jehlu a nit, je slyšet šití. Původní hra je tu tichá.~
+@opt.sound.needle_sound.details = ~Zazní u každého, kdo ji použije, i u nepřátel. Při použití z inventáře zazní, až ho zavřeš.
+
+- Pokud Jehlu a nit změnil jiný mod, zůstane jeho verze a zvuk nezazní.
+- Projeví se při příštím spuštění hry.~
 @opt.sound.footsteps.title = ~Kroky~
 @opt.sound.footsteps.blurb = ~Slyšíš, jak postavy chodí a běhají, a na kameni, dřevě, hlíně, trávě a ve vodě to zní jinak. Původní hra je tu tichá.~
 @opt.sound.footsteps.details = ~Hra umí kroky přehrávat sama, jen k nim nedostala zvuky. Tyhle jsou z Icewind Dale a Baldur's Gate II.
@@ -1560,6 +1567,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.sound.listen_guard = ~Opravuje pád samotné hry: v každém snímku hledá místo, odkud jsou slyšet zvuky, a s otevřenou mapou (nebo pohledem přiblíženým u spodního okraje) může číst za koncem mapy mlhy války oblasti. 0 = původní.~
 @ini.sound.cast_chants = ~Tvorové při sesílání zaříkávají hlasy z Baldur's Gate II (zvuky CHA_, dodané jako override\PFCH*.WAV). Každé kouzlo je přiřazeno ke škole; zaříkávají jen sesilatelé mužského a ženského pohlaví a zaříkávání skončí, když kouzlo zapůsobí nebo je sesílání přerušeno. Hlavní postavy nikdy nezaříkávají a tvor s vlastními replikami při sesílání (Ravel, Trias) si je ponechá. 0 = původní (nikdo nezaříkává).~
 @ini.sound.container_sounds = ~Otevření a zavření schránky přehraje zvuk z Baldur's Gate II: pytle, truhly, bedny, sudy, knihy kouzel, mrtvoly... (dodáno jako override\PFCS*.WAV, s tabulkou, která je vybírá, v pst_forever\assets\containers). Vyžaduje restart hry. 0 = původní (schránky jsou tiché).~
+@ini.sound.needle_sound = ~Jehla a nit přehraje zvuk, když ji někdo použije (soubor předmětu i se zvukem je v pst_forever\assets\needle; NEEDLE.ITM jiného modu v override zůstane, pak zvuk není). Vyžaduje restart hry. 0 = původní (ticho).~
 @ini.sound.footsteps = ~Tvorové mají při chůzi a běhu slyšet kroky: kámen, dřevo, hlína, tráva a koberce, hrobky, voda, a k tomu cinkání kroužkové nebo plátové zbroje, v níž jsou nakreslení. Hra umí kroky přehrávat sama, jen přišla bez zvuků: tyhle jsou z Icewind Dale a Baldur's Gate II (pst_forever\assets\footsteps). Vyžaduje restart hry. 0 = originál (nikdo není slyšet).~
 @ini.tbc.enabled = ~Tahový boj. 0 = původní boj v reálném čase (žádné háčky).~
 @ini.tbc.end_turn_key = ~Virtuální kód klávesy, která ukončí tah aktuálního člena družiny (0x23 = End).~
@@ -1585,6 +1593,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.tbc.save_sounds = ~Zvuk úspěchu/neúspěchu (pst_forever\sounds\save_*.wav), když se ukáže výsledek záchranného hodu.~
 @ini.tbc.save_banner = ~Pruh záchranného hodu nad tvorem při každém hodu, úspěšném i ne: d20 se převaluje v šestiúhelníku a změní se ve verdikt, „Záchranný hod uspěl: 18 (Smrt)“ / „Záchranný hod selhal: 12 (Smrt)“, zůstane asi 3 s a zmizí. Nahrazuje řádek enginu „Záchranný hod proti smrti : 18“ (ukazoval se jen při úspěchu). Vypnuto: řádek enginu.~
 @ini.tbc.combat_text = ~Bojový text jako v Baldur's Gate 3: nic nestoupá; každý řádek stojí tam, kde byla hlava tvora, a zmizí. Zranění je prosté číslo (bílé pro zbraně, barevné podle typu zranění), léčení zeleně, „Minul!“ nebo „Kritické minutí!“, „Kritický zásah!“ červeně, název posílení nebo oslabení při začátku a přeškrtnutý při konci. Vypnuto: stoupající text enginu.~
+@ini.tbc.item_names = ~Název předmětu se ukáže nad tím, kdo ho použije, stejně jako název sesílaného kouzla. Vyžaduje combat_text. 0 = jen kouzla.~
 @ini.tbc.conditions = ~Stavy dostanou vlastní název a ikonu: Ochromen, V bezvědomí, Omráčen, Panika, Oslepen, Otráven a tak dále, ať je způsobilo cokoli. Název se objeví nad tvorem při začátku a přeškrtne se při konci (s combat_text) a je uveden pod pruhem zdraví tvora, na kterého ukazujete, a vedle portrétů. 0 = uvádějí se jen kouzla a předměty.~
 @ini.tbc.lie_down = ~Tvorové v bezvědomí upadnou, leží na zemi a vstanou, když se proberou. 0 = spí ve stoje, jako v originále.~
 @ini.tbc.round_effects = ~Efekty běží po kolech: posílení, oslabení nebo průběžné zranění se posune o kolo (round_seconds svého času) na začátku tahu vlastníka a nikdy mezi tahy; kouzla seslaná na čekajícího tvora zapůsobí ihned; střela kouzla se pohybuje jen v tahu sesilatele a tah sesilatele na ni čeká.~

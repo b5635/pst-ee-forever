@@ -11,6 +11,11 @@ New ini keys get their defaults the next time the game starts or the options win
   clink with every step, going by the armor a creature already sounds like when it's hit. Whoever floats, flies or crawls makes no sound, such as
   Morte, Ignus and the dabus. The game could always play footsteps, it only came without the sounds; these are from Icewind Dale and Baldur's
   Gate II. It's a switch on the Sound page of both options windows and takes effect the next time the game starts. `[sound] footsteps`, on by default.
+- **The Needle and Thread has a sound.** You hear it when anyone uses one. Used from the inventory, it plays when you close that. The original game is silent there. It's a switch
+  on the Sound page of both options windows and takes effect the next time the game starts. If another mod has changed the item, its version stays and
+  there's no sound. `[sound] needle_sound`, on by default.
+- **Items show their name when used.** The name of a charm, bandage or anything else shows over whoever uses it, like the name of a spell when it's
+  cast. It's a switch under Floating combat text. `[tbc] item_names`, on by default.
 
 ## v0.7.0 - 2026-12-30
 

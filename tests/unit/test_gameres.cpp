@@ -121,7 +121,10 @@ TEST_CASE("gameres: spell and item facts") {
   PutStr(&itm, 0x3A, "ii020", 8);
   itm.resize(0x72);
   ItemFacts i;
-  CHECK(ParseItem(itm, &i) && i.name == 7 && i.icon == "II020");
+  CHECK(ParseItem(itm, &i) && i.name == 7 && i.name_unidentified == 7 && i.icon == "II020");
+  Put32(&itm, 0x0C, 246);  // NEEDLE.ITM: unidentified 0x08, identified 0x0C
+  CHECK(ParseItem(itm, &i) && i.name == 246 && i.name_unidentified == 7);
+  Put32(&itm, 0x0C, 0xFFFFFFFF);
   // abilities: 56 bytes each, type 0x00, target 0x0C, range 0x0E
   CHECK(i.abilities.empty());
   Put32(&itm, 0x64, 0x72), Put16(&itm, 0x68, 2);

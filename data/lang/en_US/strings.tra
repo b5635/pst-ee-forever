@@ -812,9 +812,10 @@ Attacks are never held up waiting for it.~
 - Heals in green.
 - "Miss!", "Critical Miss!" and "Critical Hit!".
 - A buff or debuff's name when it starts, struck through when it ends.
-- The name of the spell someone casts.
+- The name of the spell someone casts or the item they use.
 
 Numbers from one weapon hit add up into one. Text sits still and fades after about 2.5 seconds. Off brings back the game's rising text.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Names of used items~
 @opt.tbc.save_banner.title = ~Saving throw banner~
 @opt.tbc.save_banner.blurb = ~Every saving throw, made or failed, shows over the creature with its roll and type, like "Save Success: 18 (Death)".~
 @opt.tbc.save_banner.details = ~A d20 tumbles in a hexagon over the creature and turns into the result. It stays about 3 seconds, then fades.
@@ -1193,6 +1194,12 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 - Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.
 - Piles on the ground, tables, shelves, altars and corpses only play one when you open them.
 - Takes effect the next time the game starts.~
+@opt.sound.needle_sound.title = ~Needle and Thread sound~
+@opt.sound.needle_sound.blurb = ~You hear needle and thread at work when someone uses the Needle and Thread. The original game is silent there.~
+@opt.sound.needle_sound.details = ~Anyone who uses one makes the sound, enemies too. If you use it from the inventory, you hear it when you close that.
+
+- If another mod has changed the Needle and Thread, its version stays and there is no sound.
+- Takes effect the next time the game starts.~
 @opt.sound.footsteps.title = ~Footsteps~
 @opt.sound.footsteps.blurb = ~You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game is silent there.~
 @opt.sound.footsteps.details = ~The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale and Baldur's Gate II.
@@ -1566,6 +1573,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.sound.listen_guard = ~Fixes a crash in the game itself: every frame it looks for the spot the sounds are heard from, and with the map open (or a view zoomed in at the bottom edge) it can read past the end of the area's fog-of-war map. 0 = vanilla.~
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
 @ini.sound.container_sounds = ~Opening and closing a container plays a sound, Baldur's Gate II's: bags, chests, crates, barrels, spellbooks, corpses... (shipped as override\PFCS*.WAV, with the table that picks them in pst_forever\assets\containers). Needs a restart of the game. 0 = vanilla (containers are silent).~
+@ini.sound.needle_sound = ~The Needle and Thread plays a sound when someone uses it (an item file with its sound in pst_forever\assets\needle; another mod's NEEDLE.ITM in override is left alone, then there is no sound). Needs a restart of the game. 0 = vanilla (silent).~
 @ini.sound.footsteps = ~Creatures make footsteps when they walk and run: stone, wood, dirt, grass and rugs, tombs, water, with chain or plate clinking over it by the armour they are drawn in. The game can play footsteps by itself, it only came without the sounds: these are Icewind Dale's and Baldur's Gate II's (pst_forever\assets\footsteps). Needs a restart of the game. 0 = vanilla (nobody makes a sound).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~
 @ini.tbc.end_turn_key = ~Virtual-key code that ends the current party member's turn (0x23 = End).~
@@ -1591,6 +1599,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.tbc.save_sounds = ~Success/fail sound (pst_forever\sounds\save_*.wav) when a saving throw's result shows.~
 @ini.tbc.save_banner = ~~~~~Saving-throw banner over the creature for every save, made or failed: a d20 tumbles in a hexagon and turns into the verdict, "Save Success: 18 (Death)" / "Save Failed: 12 (Death)", held ~3 s, then it fades. Replaces the engine's "Save vs. death : 18" line (only shown for a save made). Off: the engine's line.~~~~~
 @ini.tbc.combat_text = ~Combat text as in Baldur's Gate 3: nothing floats up; each line sits where the creature's head was and fades. Damage is a bare number (white for weapons, coloured by damage type), heals green, "Miss!" or "Critical Miss!", "Critical Hit!" in red, a buff or debuff's name when it starts and struck through when it ends. Off: the engine's rising text.~
+@ini.tbc.item_names = ~The name of an item shows over whoever uses it, like the name of a spell being cast. Needs combat_text. 0 = spells only.~
 @ini.tbc.conditions = ~Conditions get their own name and icon: Paralyzed, Unconscious, Stunned, Panic, Blinded, Poisoned and so on, whatever caused them. The name shows over the creature when it starts and is struck through when it ends (with combat_text), and it is listed under the health bar of the creature you point at and next to the portraits. 0 = only spells and items are listed.~
 @ini.tbc.lie_down = ~Unconscious creatures fall over, lie on the ground and get up when they wake. 0 = they sleep standing, as in vanilla.~
 @ini.tbc.round_effects = ~Effects tick in rounds: a buff, debuff or damage over time advances one round (round_seconds of its time) at the start of its owner's turn and never in between; spells cast on a waiting creature land at once; a spell's projectile moves only in its caster's turn, and the caster's turn waits for it.~

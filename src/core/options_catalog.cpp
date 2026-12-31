@@ -223,13 +223,14 @@ const std::vector<Feature>& RawFeatures() {
       {"tbc.combat_text", "combat", "Floating combat text",
        "Damage numbers in the colour of their damage type, heals, misses, crits and status names. They stay where "
        "the creature's head was instead of floating up.",
-       Preview::Video, "combat_text", Need::None, "", Rec::Default, {}, {},
+       Preview::Video, "combat_text", Need::None, "", Rec::Default, {},
+       {{"tbc.item_names", "Names of used items"}},
        "# What shows\n"
        "- Damage as a plain number: white for weapons, coloured by type for fire, cold, acid and the rest.\n"
        "- Heals in green.\n"
        "- \"Miss!\", \"Critical Miss!\" and \"Critical Hit!\".\n"
        "- A buff or debuff's name when it starts, struck through when it ends.\n"
-       "- The name of the spell someone casts.\n"
+       "- The name of the spell someone casts or the item they use.\n"
        "\n"
        "Numbers from one weapon hit add up into one. Text sits still and fades after about 2.5 seconds. Off brings "
        "back the game's rising text."},
@@ -760,6 +761,13 @@ const std::vector<Feature>& RawFeatures() {
        "\n"
        "- Bags, chests, drawers, crates, barrels and spellbooks also play a sound when you close them.\n"
        "- Piles on the ground, tables, shelves, altars and corpses only play one when you open them.\n"
+       "- Takes effect the next time the game starts."},
+      {"sound.needle_sound", "sound", "Needle and Thread sound",
+       "You hear needle and thread at work when someone uses the Needle and Thread. The original game is silent there.",
+       Preview::None, "", Need::None, "", Rec::Default, {}, {},
+       "Anyone who uses one makes the sound, enemies too. If you use it from the inventory, you hear it when you close that.\n"
+       "\n"
+       "- If another mod has changed the Needle and Thread, its version stays and there is no sound.\n"
        "- Takes effect the next time the game starts."},
       {"sound.footsteps", "sound", "Footsteps",
        "You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game "
@@ -1351,6 +1359,7 @@ const std::vector<Dependency>& Dependencies() {
       {"tbc.attack_ends_turn", {"tbc.opportunity_attacks"}},
       {"tbc.ground_fx", {"tbc.maneuvers"}},
       {"tbc.initiative_dice_sounds", {"tbc.initiative_dice"}},
+      {"tbc.item_names", {"tbc.combat_text"}},
       {"tbc.round_seconds", {"tbc.round_effects"}},
       {"tbc.run_scale", {"tbc.run"}},
       {"tbc.sight_radius", {"tbc.combat_sight"}},

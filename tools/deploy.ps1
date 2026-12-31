@@ -36,6 +36,8 @@ if ($Remove) {
   if (Test-Path $ctn) { Remove-Item $ctn -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\containers' }
   $steps = Join-Path $Game 'pst_forever\assets\footsteps'
   if (Test-Path $steps) { Remove-Item $steps -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\footsteps' }
+  $needle = Join-Path $Game 'pst_forever\assets\needle'
+  if (Test-Path $needle) { Remove-Item $needle -Recurse -Confirm:$false; Write-Host 'removed pst_forever\assets\needle' }
   Write-Host 'deploy: removed (pst_forever\ folder with ini/logs kept)'
   exit 0
 }
@@ -88,6 +90,9 @@ Copy-Item (Join-Path $root 'data\containers\*') $ctn -Force  # CONTAINR.2DA: an 
 $steps = Join-Path $data 'assets\footsteps'
 New-Item -ItemType Directory -Force $steps | Out-Null
 Copy-Item (Join-Path $root 'data\footsteps\*') $steps -Force  # PFS*.WAV, WAL_*.WAV: an override folder only while [sound] footsteps=1 (tools/footsteps.py)
+$needle = Join-Path $data 'assets\needle'
+New-Item -ItemType Directory -Force $needle | Out-Null
+Copy-Item (Join-Path $root 'data\needle\*') $needle -Force  # NEEDLE.ITM with its sound: an override folder only while [sound] needle_sound=1 (tools/make_needle.py)
 $oal = Join-Path $data 'openal'  # OpenAL Soft ([sound] surround; third_party/openal-soft)
 New-Item -ItemType Directory -Force $oal | Out-Null
 Copy-Item (Join-Path $root 'third_party\openal-soft\*') $oal -Force

@@ -807,9 +807,10 @@ Angriffe warten nie auf ihn.~
 - Heilungen in Grün.
 - „Verfehlt!“, „Kritischer Fehlschlag!“ und „Kritischer Treffer!“.
 - Der Name einer Stärkung oder Schwächung, wenn sie beginnt, durchgestrichen, wenn sie endet.
-- Der Name des Zaubers, den jemand wirkt.
+- Der Name des Zaubers, den jemand wirkt, oder des Gegenstands, den er benutzt.
 
 Zahlen aus einem Waffentreffer werden zu einer zusammengezählt. Text bleibt still stehen und verblasst nach etwa 2,5 Sekunden. Aus bringt den aufsteigenden Text des Spiels zurück.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Namen benutzter Gegenstände~
 @opt.tbc.save_banner.title = ~Rettungswurf-Banner~
 @opt.tbc.save_banner.blurb = ~Jeder Rettungswurf, geschafft oder misslungen, erscheint über der Kreatur mit Wurf und Art, etwa „Rettungswurf geschafft: 18 (Tod)“.~
 @opt.tbc.save_banner.details = ~Ein W20 purzelt in einem Sechseck über der Kreatur und wird zum Ergebnis. Es bleibt etwa 3 Sekunden und verblasst dann.
@@ -1187,6 +1188,12 @@ Bei 60% spielen Musik und Hintergrundklänge mit 40% ihrer Lautstärke, solange 
 - Taschen, Truhen, Schubladen, Kisten, Fässer und Zauberbücher klingen auch beim Schließen.
 - Haufen am Boden, Tische, Regale, Altäre und Leichen klingen nur beim Öffnen.
 - Wirkt beim nächsten Start des Spiels.~
+@opt.sound.needle_sound.title = ~Klang für Nadel und Faden~
+@opt.sound.needle_sound.blurb = ~Wenn jemand Nadel und Faden benutzt, hört man das Nähen. Das Originalspiel ist dabei stumm.~
+@opt.sound.needle_sound.details = ~Das gilt für alle, die sie benutzen, auch für Gegner. Bei Benutzung im Inventar ertönt der Klang, sobald man es schließt.
+
+- Hat eine andere Mod Nadel und Faden geändert, bleibt deren Version, und es ertönt kein Klang.
+- Wirkt beim nächsten Start des Spiels.~
 @opt.sound.footsteps.title = ~Schritte~
 @opt.sound.footsteps.blurb = ~Man hört, wie Leute gehen und laufen, und auf Stein, Holz, Erde, Gras und in Wasser klingt es verschieden. Das Originalspiel ist dabei stumm.~
 @opt.sound.footsteps.details = ~Das Spiel kann Schritte von sich aus abspielen, es kam nur ohne die Klänge. Diese stammen aus Icewind Dale und Baldur's Gate II.
@@ -1560,6 +1567,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.sound.listen_guard = ~Behebt einen Absturz im Spiel selbst: in jedem Bild sucht es die Stelle, von der aus die Klänge gehört werden, und bei offener Karte (oder einer am unteren Rand herangezoomten Ansicht) kann es über das Ende der Kriegsnebel-Karte des Gebiets hinaus lesen. 0 = Original.~
 @ini.sound.cast_chants = ~Kreaturen singen beim Zaubern, mit den Zauberstimmen aus Baldur's Gate II (CHA_-Klänge, mitgeliefert als override\PFCH*.WAV). Jeder Zauber ist einer Schule zugeordnet; nur männliche und weibliche Zaubernde singen, und der Gesang endet, wenn der Zauber losgeht oder abgebrochen wird. Die Hauptfiguren singen nie, und eine Kreatur mit eigenen Zauberzeilen (Ravel, Trias) behält stattdessen diese. 0 = Original (niemand singt).~
 @ini.sound.container_sounds = ~Beim Öffnen und Schließen eines Behälters ertönt ein Klang aus Baldur's Gate II: Taschen, Truhen, Kisten, Fässer, Zauberbücher, Leichen... (als override\PFCS*.WAV dabei, mit der Tabelle, die sie auswählt, in pst_forever\assets\containers). Braucht einen Neustart des Spiels. 0 = Original (Behälter sind stumm).~
+@ini.sound.needle_sound = ~Nadel und Faden spielt einen Klang ab, wenn jemand sie benutzt (eine Gegenstandsdatei mit ihrem Klang in pst_forever\assets\needle; die NEEDLE.ITM einer anderen Mod in override bleibt unberührt, dann gibt es keinen Klang). Braucht einen Neustart des Spiels. 0 = Original (stumm).~
 @ini.sound.footsteps = ~Kreaturen machen beim Gehen und Laufen Schrittgeräusche: Stein, Holz, Erde, Gras und Teppiche, Grüfte, Wasser, dazu klirrt die Ketten- oder Plattenrüstung, in der sie gezeichnet sind. Das Spiel kann Schritte von sich aus abspielen, es kam nur ohne die Klänge: diese sind aus Icewind Dale und Baldur's Gate II (pst_forever\assets\footsteps). Braucht einen Neustart des Spiels. 0 = Original (niemand ist zu hören).~
 @ini.tbc.enabled = ~Rundenbasierter Kampf. 0 = Echtzeitkampf des Originals (keine Hooks installiert).~
 @ini.tbc.end_turn_key = ~Virtueller Tastencode, der den Zug des aktuellen Gruppenmitglieds beendet (0x23 = Ende).~
@@ -1585,6 +1593,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.tbc.save_sounds = ~Klang für Erfolg/Fehlschlag (pst_forever\sounds\save_*.wav), wenn das Ergebnis eines Rettungswurfs erscheint.~
 @ini.tbc.save_banner = ~Rettungswurf-Banner über der Kreatur für jeden Rettungswurf, geschafft oder misslungen: ein W20 purzelt in einem Sechseck und wird zum Ergebnis, „Rettungswurf geschafft: 18 (Tod)“ / „Rettungswurf misslungen: 12 (Tod)“, etwa 3 s gehalten, dann verblasst es. Ersetzt die Zeile „Rettungswurf gegen Tod : 18“ der Engine (nur bei einem geschafften Wurf gezeigt). Aus: die Zeile der Engine.~
 @ini.tbc.combat_text = ~Kampftext wie in Baldur's Gate 3: nichts schwebt hoch; jede Zeile steht, wo der Kopf der Kreatur war, und verblasst. Schaden ist eine bloße Zahl (weiß für Waffen, nach Schadensart gefärbt), Heilungen grün, „Verfehlt!“ oder „Kritischer Fehlschlag!“, „Kritischer Treffer!“ in Rot, der Name einer Stärkung oder Schwächung, wenn sie beginnt, und durchgestrichen, wenn sie endet. Aus: der aufsteigende Text der Engine.~
+@ini.tbc.item_names = ~Der Name eines Gegenstands erscheint über dem, der ihn benutzt, so wie der Name eines gewirkten Zaubers. Braucht combat_text. 0 = nur Zauber.~
 @ini.tbc.conditions = ~Zustände bekommen einen eigenen Namen und ein Symbol: Gelähmt, Bewusstlos, Betäubt, Panik, Geblendet, Vergiftet und so weiter, egal was sie verursacht hat. Der Name erscheint über der Kreatur, wenn er beginnt, und wird durchgestrichen, wenn er endet (mit combat_text), und er steht unter der Gesundheitsleiste der Kreatur, auf die du zeigst, und neben den Porträts. 0 = nur Zauber und Gegenstände werden aufgeführt.~
 @ini.tbc.lie_down = ~Bewusstlose Kreaturen fallen um, liegen am Boden und stehen auf, wenn sie aufwachen. 0 = sie schlafen im Stehen, wie im Original.~
 @ini.tbc.round_effects = ~Effekte laufen in Runden: eine Stärkung, Schwächung oder Schaden über Zeit rückt zu Beginn des Zugs ihres Trägers eine Runde weiter (round_seconds ihrer Zeit) und nie dazwischen; auf eine wartende Kreatur gewirkte Zauber wirken sofort; das Geschoss eines Zaubers bewegt sich nur im Zug seines Wirkers, und der Zug des Wirkers wartet darauf.~

@@ -556,6 +556,9 @@ off	kOffItemRes	0x10			same as on Windows (read in the Linux pseudocode)
 off	kOffItemUses	0x1C			as on Windows (the same x64 class; checked at run time before a write)
 off	kOffItemFlags	0x24			as on Windows (the same x64 class; checked at run time before a write)
 off	kItemUndroppable	0x8			CRE item flag (IESDP)
+off	kItemIdentified	0x1			CRE item flag (IESDP)
+off	kOffAbilityCharges	0x22			ApplyItemOnSprite 3F82B0 a4[17] (the ITM file's ability)
+off	kOffAbilityWhenEmpty	0x24			ApplyItemOnSprite 3F82B0 a4[18]
 off	kOffActionActee	0x20			CAIAction(short, CAIObjectType const&, ...) (lin 56DE60) builds its object there
 off	kOffActionId1	0x50			same as on Windows (read in the Linux pseudocode)
 off	kOffActionString1	0x60			same as on Windows (read in the Linux pseudocode)

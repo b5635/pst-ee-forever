@@ -18,6 +18,7 @@
 #include "core/patch.h"
 #include "core/perf.h"
 #include "engine/far_spells.h"
+#include "engine/reach.h"
 #include "engine/sprite_ptr.h"
 #include "engine/sprites.h"
 #include "engine/symbols.h"
@@ -1379,16 +1380,32 @@ void NoteItemUser(void* sprite) {
       std::find(g_item_users.begin(), g_item_users.end(), id) == g_item_users.end())
     g_item_users.push_back(id);
 }
+std::vector<ItemUseFn> g_item_listeners;
+void TellItemUse(const ItemUse& u) {
+  if (u.id == -1 || u.res.empty()) return;
+  for (size_t i = 0; i < g_item_listeners.size(); ++i) g_item_listeners[i](u);
+}
+// Asked before the engine's handler runs: the last one of a stack is gone from its slot afterwards.
+ItemUse ItemUseBefore(void* sprite) {
+  ItemUse u;
+  if (g_item_listeners.empty() || !sprite) return u;
+  u.id = R<int32_t>(reinterpret_cast<uint64_t>(sprite) + sym::kOffSpriteId);
+  const Carried c = OrderedItem(u.id);
+  u.res = c.res, u.identified = (c.flags & sym::kItemIdentified) != 0;
+  return u;
+}
 // The handler runs on every tick the order is current, also while its creature walks up to the target: the item is used
 // only when it says ACTION_DONE (-1; -2 = it could not, 0 and 1 = not yet).
 int64_t __fastcall HookUseItem(void* self, void* target) {
+  const ItemUse u = ItemUseBefore(self);
   const int64_t r = g_use_item(self, target);
-  if (static_cast<int16_t>(r) == -1) NoteItemUser(self);
+  if (static_cast<int16_t>(r) == -1) NoteItemUser(self), TellItemUse(u);
   return r;
 }
 int64_t __fastcall HookUseItemPoint(void* self) {
+  const ItemUse u = ItemUseBefore(self);
   const int64_t r = g_use_item_point(self);
-  if (static_cast<int16_t>(r) == -1) NoteItemUser(self);
+  if (static_cast<int16_t>(r) == -1) NoteItemUser(self), TellItemUse(u);
   return r;
 }
 using InvApplyFn = uint64_t(__fastcall*)(void*, int16_t, int32_t, void*, void*, void*);
@@ -1396,12 +1413,21 @@ InvApplyFn g_inv_apply = nullptr;
 InventoryUseGate g_inv_gate = nullptr;
 uint64_t __fastcall HookInvApply(void* screen, int16_t slot, int32_t sprite, void* ability, void* type, void* item) {
   if (g_inv_gate && !g_inv_gate(sprite)) return 0;  // refused: nothing applied, no charge used
-  return g_inv_apply(screen, slot, sprite, ability, type, item);
+  ItemUse u;
+  const uint64_t it = reinterpret_cast<uint64_t>(item), ab = reinterpret_cast<uint64_t>(ability);
+  // an empty item that has charges only gets the engine's error line (lin 3F82B0: ability +0x24 == 3, no uses, +0x22 set)
+  const bool empty = it && ab && R<uint16_t>(ab + sym::kOffAbilityWhenEmpty) == 3 && !R<uint16_t>(it + sym::kOffItemUses) &&
+                     R<uint16_t>(ab + sym::kOffAbilityCharges);
+  if (!g_item_listeners.empty() && it && !empty) {
+    const Carried c = ItemFactsAt(it);
+    u.id = sprite, u.res = c.res, u.identified = (c.flags & sym::kItemIdentified) != 0, u.inventory = true;
+  }
+  const uint64_t r = g_inv_apply(screen, slot, sprite, ability, type, item);
+  TellItemUse(u);
+  return r;
 }
-}  // namespace
 
-bool InstallInventoryUseHook(InventoryUseGate gate) {
-  g_inv_gate = gate;
+bool InventoryHook() {
   if (g_inv_apply) return true;
   if (!AllOk({sym::kRvaInvApplyItem})) return false;
   // push rbp; push rbx; push rsi; push r12 = 6 bytes of whole instructions
@@ -1409,6 +1435,20 @@ bool InstallInventoryUseHook(InventoryUseGate gate) {
   if (!a) return false;
   g_inv_apply = reinterpret_cast<InvApplyFn>(a);
   Log("combat: inventory potion hook installed (CScreenInventory::ApplyItemOnSprite)");
+  return true;
+}
+}  // namespace
+
+bool InstallInventoryUseHook(InventoryUseGate gate) {
+  g_inv_gate = gate;
+  return InventoryHook();
+}
+
+bool AddItemUseListener(ItemUseFn fn) {
+  if (std::find(g_item_listeners.begin(), g_item_listeners.end(), fn) != g_item_listeners.end()) return true;
+  if (g_item_listeners.size() >= 4 || !ReachAvailable() || !InstallItemUseHooks()) return false;
+  if (!InventoryHook()) Log("combat: inventory potion hook differs: items drunk on the inventory screen are not told");
+  g_item_listeners.push_back(fn);
   return true;
 }
 

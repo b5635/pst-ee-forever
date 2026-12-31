@@ -1540,6 +1540,14 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   action, so it was free. `HookUseItem`/`HookUseItemPoint` (engine/combat.cpp) note who really used one, `Economy::SawItem` takes the action (log
   `tbc: X used an item at the end of its walk`). Test: `tests\ingame\tbc_item_use.lua` (run line in its header; prefix `pstfItemUseLook = true` = report
   all faults, for the A/B with an old DLL).
+- Used items (`engine::AddItemUseListener` in `engine/combat.*`: told once per item really used, also on the inventory screen, on the user's PC only):
+  the item's name over its user (`[tbc] item_names`, live, needs `combat_text`; unidentified = that name; used in the inventory = said when the world is
+  back). Engine fact: a cast's line is FeedBack, `UseItem` has none. Probe `PSTF_ItemNames([on])` -> on, shown, waiting. Test:
+  `tests\ingame\item_use_name.lua` (run line in its header; its part 4 = the toggle check).
+- An item's own sound = opcode 174 in the ITM, as Bandages and the charms have it, never a hook (user's rule). `[sound] needle_sound` (restart only;
+  `needle_sound.cpp`): `data/needle` (NEEDLE.ITM + PFNEEDLE.WAV, `python -I tools/make_needle.py`) -> `assets\needle`, an override folder only while on; another
+  mod's `override\NEEDLE.ITM` keeps ours out. Probe `PSTF_NeedleSound()` -> on, another mod's. Tests: `test_needle_sound.py`; `item_use_name.lua`, also under
+  `with_ini.ps1 -Set 'sound.needle_sound=0'` (then it must hear nothing).
 - Footsteps (`[sound] footsteps`, on, restart only; pure `src/modules/sound/footstep_logic.h`, `footsteps.cpp`, `engine::InstallSteps`): the engine plays
   them by itself (`AIUpdateWalk`, every N ticks of a walk, as often as the feet land but not on the same frame, channels 18/19; N = `GetSndWalkFreq`, unset for PST's bodies = every tick, ours 8 = `kStepTicks`), silent only because PST ships no `WAL_nn`.
   `data/footsteps` -> `assets\footsteps`, an engine override folder only while the switch is on. Torment's bodies: `GetSndWalk`'s vtable slot is ours, answers
@@ -1877,7 +1885,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `PSTF_OptState()`, `PSTF_OptGet/Set/Step`, `PSTF_OptPending()`, `PSTF_OptRows([live])` (id:num:lo:hi:live;...); log `options: ID =
   V, applied now|saved; ...`, `options: art ...`. Restart only (14): `tbc.enabled`,
   `tbc.hud`, `tbc.bg3_layout`, `tbc.maneuvers`, `hires.areas`, `hires.portraits`, `party.enabled`, `mp.*`, `sound.surround`,
-  `sound.container_sounds`, `sound.footsteps`, `sound.max_voices`, `menu.title`, `menu.ingame_options` (and `party.formation8`/`player_series` when off at the start). Audit (each live key flipped / to its far end
+  `sound.container_sounds`, `sound.needle_sound`, `sound.footsteps`, `sound.max_voices`, `menu.title`, `menu.ingame_options` (and `party.formation8`/`player_series` when off at the start). Audit (each live key flipped / to its far end
   for 40 ticks in a fight, each restart key saved; all put back): `tools\launch.ps1 -Save 000000126 -Lua tests\ingame\options_audit.lua
   -Env @{PSTF_TEST_TICK='1'; PSTF_TBC_AUTOPARTY='1'} -Until 'options_audit: ok|TEST FAIL' -Close -Timeout 900`; the other direction
   (all off at the start, every switch on in the running game, each part must work, then off again; ~30 s): `tests\ingame\live_on.lua`,

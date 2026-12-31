@@ -43,6 +43,10 @@ struct Carried {
   std::string res;
 };
 std::vector<Carried> CarriedItems(int32_t id);
+// The item its running UseItem / UseItemPoint is about, found as the engine finds it (by the action's name, else its slot);
+// an empty res = none.
+Carried OrderedItem(int32_t id);
+Carried ItemFactsAt(uint64_t citem);  // a CItem the engine handed us (slot stays -1)
 // Marks the stack in that slot as lost with its owner (the CRE flag "undroppable"). False: the item isn't `res` with `uses`
 // left any more, or its fields don't read as a CItem's (nothing written then).
 bool KeepItem(int32_t id, int slot, const std::string& res, int uses);

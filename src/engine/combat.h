@@ -279,6 +279,16 @@ bool Fog(int32_t anchor, int how, FogState* out);
 bool InstallItemUseHooks();
 bool TookItemAction(int32_t id);
 void ForgetItemActions();  // at the end of a tick, once everyone who acts was asked
+// An item that was really used (its charge is spent): UseItem / UseItemPoint said done, or the inventory screen applied it.
+// On the PC that runs the user, in the middle of its action: read and note, order nothing. At most four listeners.
+struct ItemUse {
+  int32_t id = -1;          // who used it
+  std::string res;          // the ITM, upper case
+  bool identified = false;
+  bool inventory = false;   // drunk on the inventory screen
+};
+using ItemUseFn = void (*)(const ItemUse&);
+bool AddItemUseListener(ItemUseFn fn);  // puts the hooks in; false = they don't fit this game (nothing added)
 // Potions drunk on the inventory screen (CScreenInventory::ApplyItemOnSprite, symbols.h kRvaInvApplyItem): no
 // action, the effects land at once. `gate(sprite id)` runs first on the game thread; false = not drunk (no charge used).
 using InventoryUseGate = bool (*)(int32_t sprite);

@@ -377,6 +377,10 @@ struct State : Turn {
   std::vector<Banner> banners;       // oldest first, at most kSaveBanners
   int banners_good = 0, banners_bad = 0;  // made since the start (test probe)
   bool ctext = false;                // [tbc] combat_text: BG3 combat text (combat_text.h) instead of rising text
+  bool item_names = true;            // [tbc] item_names: the used item's name over its user, as a cast's (with combat_text)
+  std::vector<std::pair<int32_t, std::string>> item_later;  // used on the inventory screen: said when the world is back
+  bool item_told = false;            // the engine tells us of every item used
+  int item_named = 0;                // names shown (test probe)
   CombatTextBook ct;
   std::map<int32_t, uint64_t> ct_area;  // the area each creature with lines was in (lines end when it leaves)
   StatusWatch ct_status;             // what each creature has, for the lines when it starts and ends
@@ -4187,12 +4191,35 @@ bool OnFloater(const engine::FloaterInfo& f) {
     const std::string t = CleanFloaterText(f.text, &cast);
     const auto on = g.ct_on.find(id);
     const bool said = cast && on != g.ct_on.end() && on->second.Covers(t, plat::Ticks32(), kCtStatusSaidMs);
-    if (said) Log("tbc: %s: cast line \"%s\" left out, its status line just said it", Who(id).c_str(), t.c_str());
+    if (said) Log("tbc: %s: cast line \"%s\" left out, its status or item line just said it", Who(id).c_str(), t.c_str());
     if (!t.empty() && !said) SendText(id, CtKind::Text, {t, kCtWhite});
     if (!t.empty() && (said || CtAdd(id, CtKind::Text, {t, kCtWhite})) && cast) g.ct_cast[id] = {t, plat::Ticks32()};
   }
   ++g.ct_swallowed;
   return true;
+}
+
+// The name of an item over the one who used it. The engine has a line for a cast ("Casts Shield"), none for an item. A
+// status or a spell of the same name that comes from it says nothing more (ct_cast, ct_on).
+void SayItem(int32_t id, const std::string& name) {
+  SendText(id, CtKind::Text, {name, kCtWhite});
+  if (!CtAdd(id, CtKind::Text, {name, kCtWhite})) return;
+  g.ct_cast[id] = g.ct_on[id] = {name, plat::Ticks32()};
+  ++g.item_named;
+}
+void OnItemUse(const engine::ItemUse& u) {
+  if (!g.ctext || !g.item_names || !g.res) return;
+  const ItemFacts* f = g.res->Item(u.res);
+  const int ref = !f ? -1 : u.identified ? f->name : f->name_unidentified;
+  const std::string name = ref >= 0 ? TlkText(ref) : "";
+  Log("tbc: %s used %s%s: \"%s\"%s", Who(u.id).c_str(), u.res.c_str(), u.identified ? "" : " (unidentified)", name.c_str(),
+      name.empty() ? " (no name to show)" : u.inventory ? ", said when the inventory closes" : "");
+  if (name.empty()) return;
+  if (u.inventory) {
+    if (g.item_later.size() < 8) g.item_later.push_back({u.id, name});
+  } else {
+    SayItem(u.id, name);
+  }
 }
 
 // A buff, debuff or condition that starts shows its name over the creature; one that ends shows it struck through. The party,
@@ -5439,6 +5466,11 @@ void OnTick(uint64_t frame) {
   g.ct.Expire(plat::Ticks32());
   const engine::Screen scr = engine::ActiveScreen();
   UpdateStatusHud(scr);
+  if (scr == engine::Screen::World && !g.item_later.empty()) {
+    for (const auto& [id, name] : g.item_later)
+      if (g.ctext && g.item_names) SayItem(id, name);
+    g.item_later.clear();
+  }
   // In multiplayer the world goes on behind a menu screen, so the fight does too; only the HUD waits.
   const bool menu = scr == engine::Screen::Other;
   if (menu && !net::Online()) {
@@ -7534,6 +7566,14 @@ int __cdecl LuaAnimProbe(engine::LuaState* L) {
   engine::LuaPushString(L, s.c_str());
   return 1;
 }
+// PSTF_ItemNames([on]) -> on, item names shown so far, names that wait for the inventory to close.
+int __cdecl LuaItemNames(engine::LuaState* L) {
+  if (engine::LuaTop(L) >= 1) g.item_names = engine::LuaNumberArg(L, 1, 1) != 0;
+  engine::LuaPushNumber(L, g.item_names ? 1 : 0);
+  engine::LuaPushNumber(L, g.item_named);
+  engine::LuaPushNumber(L, static_cast<double>(g.item_later.size()));
+  return 3;
+}
 // PSTF_InventoryUse([on]) -> "used refused on action_used": potions drunk on the inventory screen in fights (the turn's
 // action) and refused (not the drinker's turn, or its action used), [tbc] inventory_items, the current turn's action.
 // on = 0/1 sets inventory_items for this session (the toggle check; the options window has it as an Advanced row).
@@ -8107,6 +8147,7 @@ void LiveTbc(std::string_view id, int v) {
   else if (id == "tbc.initiative_dice_sounds") g.init_sounds = on;
   else if (id == "tbc.save_banner") ok = SaveBannerPart(on);
   else if (id == "tbc.combat_text") ok = CombatTextPart(on);
+  else if (id == "tbc.item_names") g.item_names = on;
   else if (id == "tbc.save_sounds") g.save_sounds = on;
   else if (id == "tbc.conditions") g.conditions = on;
   else if (id == "tbc.lie_down") g.lie_down = on, ok = !on || engine::InstallSpriteUpdate(&SpriteUpdate);
@@ -8160,6 +8201,7 @@ void RegisterLiveTbc() {
   if (g.save_menu) RegisterLive("tbc.save_banner", &LiveTbc);
   if (g.init_menu) RegisterLive("tbc.initiative_dice", &LiveTbc);
   if (g.ct_menu) RegisterLive("tbc.combat_text", &LiveTbc);
+  if (g.ct_menu && g.item_told) RegisterLive("tbc.item_names", &LiveTbc);
   if (g.confusion_hook) RegisterLive("tbc.confusion_turns", &LiveTbc);
   if (g.knife_hook) RegisterLive("tbc.ice_knife", &LiveTbc);
   if (g.draw) RegisterLive("tbc.ground_fx", &LiveTbc);
@@ -8261,6 +8303,7 @@ bool InstallTbc(const IniMap& ini) {
   g.init_sounds = IniBool(ini, "tbc.initiative_dice_sounds", true);
   g.save_sounds = IniBool(ini, "tbc.save_sounds", true);
   g.save_banner = IniBool(ini, "tbc.save_banner", true);
+  g.item_names = IniBool(ini, "tbc.item_names", true);
   g.save_sound_ms = 0;  // the save sound plays as the banner appears (the delay key is gone)
   g.sight = IniBool(ini, "tbc.combat_sight", true);
   g.sight_radius = IniInt(ini, "tbc.sight_radius", g.sight_radius);
@@ -8367,6 +8410,8 @@ bool InstallTbc(const IniMap& ini) {
   g.knife_hook = engine::InstallMissedKnives(&KnifeTick, &KnifeGone);
   if (!g.knife_hook) Log("tbc: Ice Knife code differs from the manifest: missed knives stay as the game has them");
   g.items = engine::InstallItemUseHooks();
+  g.item_told = engine::AddItemUseListener(&OnItemUse);
+  if (!g.item_told) Log("tbc: item use functions differ: no item names over creatures");
   if (engine::InstallInventoryUseHook(&InventoryGate)) RegisterLive("tbc.inventory_items", &LiveTbc);
   else Log("tbc: inventory potion hook differs: potions drunk on the inventory screen take no action");
   g.mop_hook = g.mop_limit > 0 && engine::InstallMopShotHook(&MopShot);
@@ -8504,6 +8549,7 @@ bool InstallTbc(const IniMap& ini) {
   dev::AddLuaFunction("PSTF_SaveTest", &LuaSaveTest);
   dev::AddLuaFunction("PSTF_SaveRolls", &LuaSaveRolls);
   dev::AddLuaFunction("PSTF_CombatText", &LuaCombatText);
+  dev::AddLuaFunction("PSTF_ItemNames", &LuaItemNames);
   dev::AddLuaFunction("PSTF_Near", &LuaNear);
   dev::AddLuaFunction("PSTF_BarSlots", &LuaBarSlots);
   dev::AddLuaFunction("PSTF_BarCount", &LuaBarCount);

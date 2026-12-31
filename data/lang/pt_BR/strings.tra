@@ -807,9 +807,10 @@ Os ataques nunca esperam por ele.~
 - Curas em verde.
 - "Errou!", "Erro crítico!" e "Acerto crítico!".
 - O nome de um benefício ou penalidade quando começa, riscado quando acaba.
-- O nome da magia que alguém lança.
+- O nome da magia que alguém lança ou do item que usa.
 
 Os números de um mesmo golpe de arma se somam num só. O texto fica parado e some depois de uns 2,5 segundos. Desligado traz de volta o texto que sobe do jogo.~
+@opt.tbc.combat_text.sub.tbc.item_names = ~Nomes dos itens usados~
 @opt.tbc.save_banner.title = ~Faixa de teste de resistência~
 @opt.tbc.save_banner.blurb = ~Todo teste de resistência, bem-sucedido ou não, aparece sobre a criatura com a jogada e o tipo, como "Resistência com sucesso: 18 (Morte)".~
 @opt.tbc.save_banner.details = ~Um d20 rola dentro de um hexágono sobre a criatura e vira o resultado. Fica uns 3 segundos e então some.
@@ -1187,6 +1188,12 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 - Bolsas, baús, gavetas, caixotes, barris e livros de magias também tocam um som ao fechar.
 - Pilhas no chão, mesas, prateleiras, altares e cadáveres só tocam ao abrir.
 - Vale na próxima vez que o jogo iniciar.~
+@opt.sound.needle_sound.title = ~Som da Agulha e Linha~
+@opt.sound.needle_sound.blurb = ~Quando alguém usa a Agulha e Linha, dá para ouvir a costura. O jogo original é mudo nisso.~
+@opt.sound.needle_sound.details = ~Vale para qualquer um que use, inimigos também. Se você usar pelo inventário, o som toca quando você o fecha.
+
+- Se outro mod mudou a Agulha e Linha, a versão dele fica e não há som.
+- Vale na próxima vez que o jogo iniciar.~
 @opt.sound.footsteps.title = ~Passos~
 @opt.sound.footsteps.blurb = ~Dá para ouvir as pessoas andando e correndo, e o som muda em pedra, madeira, terra, grama e água. O jogo original é mudo nisso.~
 @opt.sound.footsteps.details = ~O jogo sabe tocar passos sozinho, só foi lançado sem os sons. Estes são de Icewind Dale e Baldur's Gate II.
@@ -1560,6 +1567,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.sound.listen_guard = ~Corrige um travamento do próprio jogo: a cada quadro ele procura o ponto de onde os sons são ouvidos, e com o mapa aberto (ou uma visão com zoom na borda de baixo) pode ler além do fim do mapa de névoa de guerra da área. 0 = original.~
 @ini.sound.cast_chants = ~As criaturas entoam cânticos enquanto lançam magias, com as vozes de conjuração de Baldur's Gate II (sons CHA_, enviados como override\PFCH*.WAV). Cada magia é ligada a uma escola; só conjuradores masculinos e femininos entoam, e o cântico para quando a magia sai ou a conjuração é interrompida. Os personagens principais nunca entoam, e uma criatura com falas de conjuração próprias (Ravel, Trias) fica com elas. 0 = original (ninguém entoa).~
 @ini.sound.container_sounds = ~Abrir e fechar um recipiente toca um som, os de Baldur's Gate II: bolsas, baús, caixotes, barris, livros de magias, cadáveres... (fornecidos como override\PFCS*.WAV, com a tabela que os escolhe em pst_forever\assets\containers). Precisa reiniciar o jogo. 0 = original (recipientes mudos).~
+@ini.sound.needle_sound = ~A Agulha e Linha toca um som quando alguém a usa (um arquivo de item com o som em pst_forever\assets\needle; o NEEDLE.ITM de outro mod em override não é alterado, e aí não há som). Precisa reiniciar o jogo. 0 = original (mudo).~
 @ini.sound.footsteps = ~As criaturas fazem som de passos ao andar e correr: pedra, madeira, terra, grama e tapetes, tumbas, água, com o tilintar da malha ou das placas com que são desenhadas. O jogo sabe tocar passos sozinho, só foi lançado sem os sons: estes são de Icewind Dale e Baldur's Gate II (pst_forever\assets\footsteps). Precisa reiniciar o jogo. 0 = original (ninguém faz som).~
 @ini.tbc.enabled = ~Combate por turnos. 0 = combate original em tempo real (nenhum gancho instalado).~
 @ini.tbc.end_turn_key = ~Código de tecla virtual que encerra o turno do membro do grupo atual (0x23 = End).~
@@ -1585,6 +1593,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.tbc.save_sounds = ~Som de sucesso/falha (pst_forever\sounds\save_*.wav) quando o resultado de um teste de resistência aparece.~
 @ini.tbc.save_banner = ~Faixa de teste de resistência sobre a criatura em cada teste, bem-sucedido ou não: um d20 rola num hexágono e vira o veredito, "Teste bem-sucedido: 18 (Morte)" / "Teste falhou: 12 (Morte)", fica uns 3 s e some. Substitui a linha "Resistência contra morte : 18" do motor (mostrada só num teste bem-sucedido). Desligado: a linha do motor.~
 @ini.tbc.combat_text = ~Texto de combate como em Baldur's Gate 3: nada sobe flutuando; cada linha fica onde a cabeça da criatura estava e some. O dano é um número simples (branco para armas, colorido pelo tipo de dano), curas em verde, "Errou!" ou "Erro crítico!", "Acerto crítico!" em vermelho, o nome de um benefício ou penalidade quando começa e riscado quando acaba. Desligado: o texto que sobe do motor.~
+@ini.tbc.item_names = ~O nome de um item aparece sobre quem o usa, como o nome de uma magia lançada. Precisa de combat_text. 0 = só magias.~
 @ini.tbc.conditions = ~As condições ganham nome e ícone próprios: Paralisado, Inconsciente, Atordoado, Pânico, Cego, Envenenado e assim por diante, seja qual for a causa. O nome aparece sobre a criatura quando começa e é riscado quando acaba (com combat_text), e é listado sob a barra de vida da criatura que você aponta e ao lado dos retratos. 0 = só magias e itens são listados.~
 @ini.tbc.lie_down = ~Criaturas inconscientes caem, ficam deitadas no chão e se levantam quando acordam. 0 = dormem em pé, como no original.~
 @ini.tbc.round_effects = ~Os efeitos avançam em rodadas: um benefício, penalidade ou dano contínuo avança uma rodada (round_seconds do seu tempo) no começo do turno do dono e nunca entre eles; magias lançadas numa criatura que espera chegam na hora; o projétil de uma magia só se move no turno do conjurador, e o turno do conjurador espera por ele.~

@@ -600,7 +600,8 @@ opt.tbc.initiative_dice.details	870c46ab2686
 opt.tbc.initiative_dice.sub.tbc.initiative_dice_sounds	4f444c4aa66e
 opt.tbc.combat_text.title	4801bcd70eba
 opt.tbc.combat_text.blurb	ddf2253693b2
-opt.tbc.combat_text.details	4fa08f4ea305
+opt.tbc.combat_text.details	e3910eb06bdb
+opt.tbc.combat_text.sub.tbc.item_names	4da29bff8220
 opt.tbc.save_banner.title	8fda098d46e9
 opt.tbc.save_banner.blurb	a4f25be80313
 opt.tbc.save_banner.details	f73cb762b345
@@ -821,6 +822,9 @@ opt.sound.cast_chants.details	8949271430a8
 opt.sound.container_sounds.title	e7931df1010b
 opt.sound.container_sounds.blurb	548ec0ca0433
 opt.sound.container_sounds.details	73c997491433
+opt.sound.needle_sound.title	5858f11632f8
+opt.sound.needle_sound.blurb	43ebb46afc7e
+opt.sound.needle_sound.details	fc4457ba884a
 opt.sound.footsteps.title	054731f81b29
 opt.sound.footsteps.blurb	41841d1244a4
 opt.sound.footsteps.details	e26a3bbea3b7
@@ -1146,6 +1150,7 @@ ini.sound.same_sound_copies	89701eaf38c3
 ini.sound.listen_guard	270bee51098d
 ini.sound.cast_chants	3b4f25d7c431
 ini.sound.container_sounds	8f99ec332d58
+ini.sound.needle_sound	e1e94c7587bd
 ini.sound.footsteps	b48f720cc97a
 ini.tbc.enabled	15d8adeb57ac
 ini.tbc.end_turn_key	655799eeb293
@@ -1171,6 +1176,7 @@ ini.tbc.initiative_dice_sounds	e88522a3c937
 ini.tbc.save_sounds	d50478a89666
 ini.tbc.save_banner	862360ff90c8
 ini.tbc.combat_text	c574a77017aa
+ini.tbc.item_names	4da7490ce295
 ini.tbc.conditions	422d7bc4a2fe
 ini.tbc.lie_down	828ecd7d0af0
 ini.tbc.round_effects	2f3e2e056152
