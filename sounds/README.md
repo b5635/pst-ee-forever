@@ -63,6 +63,19 @@ game they sounded quiet. They now peak at -1.7/-1.8 dBFS and measure -21.3/-18.7
 
 then `python -I tools/make_ui_sounds.py`.
 
+## Turn Undead
+
+`turn_undead.ogg` is `ACT_06` from `E:\Baldur's Gate II - Enhanced Edition` — the one sound the
+engine's turn undead code plays (the button, a successful modal turn and opcode 334's effect all ask
+for `ACT_06`; `CGameSprite::FeedBack` uses ACT_07/ACT_09 for hiding and traps, not here). PST:EE
+ships no `ACT_06.WAV`, which is why the ability is silent. IWD:EE at
+`E:\Icewind Dale Enhanced Edition` has the same recording at a lower bitrate.
+
+It is installed as `data/override/ACT_06.WAV` (Ogg Vorbis behind a .WAV name, like the mod's other
+override sounds) and ships in both the Windows and Linux packages. `tests/tools/test_turn_undead_sound.py`
+checks that the override is the recording. The `SPTURNI2.VVC` visual effect also has an `AFT_M11`
+WAVC, but the modal turn undead does not use that VVC, so it is not included.
+
 ## Extracted with
 
 `D:\pst-ee-forever\build\tmp\bg2_extract_sounds.py` — reads `chitin.key` (EE KEY format),

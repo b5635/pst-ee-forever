@@ -95,7 +95,7 @@ Options: run pst_forever_config.exe in the game folder.
 Updating: unzip over the old version. Your settings in pst_forever\pst_forever.ini are kept;
 new options show up with their defaults.
 Remove: delete version.dll, pst_forever.dll, pst_forever_config.exe, the pst_forever folder
-and override\PF*.* (and PORTRT6.BMP, PORTRT7.BMP, PORTRT8.BMP, and CONTAINR.2DA from 0.3.0 or older) from the game folder.
+and override\PF*.*, override\ACT_06.WAV (and PORTRT6.BMP, PORTRT7.BMP, PORTRT8.BMP, and CONTAINR.2DA from 0.3.0 or older) from the game folder.
 Log: pst_forever\logs\pst_forever.log.
 "@ | Set-Content -Encoding utf8 (Join-Path $stage 'pst_forever\README.txt')
 
