@@ -66,8 +66,7 @@ ai::Unit UnitOf(int32_t id, const engine::SpriteInfo& me) {
     }
   u.holds = u.holds || gameplay::HitsParalyze(id);
   const int str = stat(36, 10), extra = stat(37, 0);
-  const int from_str = str >= 19 ? str - 12 : str == 18 ? (extra >= 100 ? 6 : extra > 90 ? 5 : extra > 75 ? 4 : extra > 0 ? 3 : 2) : str >= 16 ? 1 : 0;
-  u.dmg = std::max(1.0, u.dmg + (u.ranged ? 0 : from_str) + stat(50, 0));
+  u.dmg = std::max(1.0, u.dmg + (u.ranged ? 0 : StrengthDamage(str, extra)) + stat(50, 0));
   const int level = std::max(1, stat(34, 1));
   for (const auto& m : engine::MemorizedSpells(id)) {
     if (m.left <= 0) continue;
@@ -265,7 +264,8 @@ void MindPlan(int32_t cur, const engine::SpriteInfo& s) {
       MindOrder(cur, "Attack(NearestEnemyOf(Myself))", g_mind.target);
       break;
     case ai::Kind::Attack:
-      if (g.stance[cur].takedown == Takedown::Trip) UseManeuver(cur, AiMove::Trip);  // planned anew: not armed any more
+      g.stance[cur].Disarm();  // planned anew
+      ArmBestAct(cur, g_mind.target);
       MindOrder(cur, "Attack(NearestEnemyOf(Myself))", g_mind.target);
       break;
     case ai::Kind::Use: {
@@ -357,7 +357,7 @@ void PartyMindTick(int32_t cur, const engine::SpriteInfo& s, uint32_t dt) {
   }
   if (g.econ.action_used || g.econ.acting) {
     if (g_mind.ordered && !g_mind.over && !g.econ.acting && g.econ.action_used) MindDone(cur), g_mind.over = true;
-    if (g_mind.over && g.stance[cur].takedown != Takedown::None && !g.takedown_swung) g.stance[cur].takedown = Takedown::None;
+    if (g_mind.over && !g.takedown_swung) g.stance[cur].Disarm();
     return;
   }
   g_mind.wait += static_cast<int>(dt);

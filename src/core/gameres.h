@@ -53,6 +53,7 @@ struct ItemAbility {
 struct ItemFacts {
   int32_t name = -1;    // identified name (0x0C), else unidentified (0x08)
   int32_t name_unidentified = -1;  // 0x08, else the identified one
+  int type = 0;         // item type (0x1C, ITEMCAT.IDS: 0x10 daggers, 0x11 maces, 0x15 hammers, 0x19 axes, ..)
   std::string icon;     // inventory icon (0x3A)
   int32_t desc = -1;             // unidentified description (0x50)
   int32_t desc_identified = -1;  // identified description (0x54)

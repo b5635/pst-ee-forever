@@ -158,6 +158,8 @@ Shape ShapeOf(const Particle& q);
 // Drops per second off the body: 0 at 75 % HP or more, then 0.5 rising to 5 toward 0 HP; 0 when dead
 // (hp <= 0) or max unknown.
 float DripRate(int hp, int max_hp);
+// The same with an open wound (core/bleeding.h: Lacerate, Rend): it drips at any health, and clearly more than without.
+float WoundDripRate(int hp, int max_hp, bool open_wound);
 // Per-creature drip clock: Step adds rate * dt and returns how many drops fall now (the remainder carries).
 struct DripClock {
   std::map<int32_t, float> acc;

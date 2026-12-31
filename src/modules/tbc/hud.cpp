@@ -4,6 +4,7 @@
 #include "modules/tbc/combat_text.h"
 #include "modules/tbc/init_dice.h"
 #include "modules/tbc/ui_layout.h"
+#include "modules/tbc/weapon_actions.h"
 #include "core/text_en.h"
 
 #include <cmath>
@@ -449,6 +450,11 @@ pstfMoves = {
 	{id = 'trip', icon = 'PFTRIP', tip = pstfTx('move.trip'), desc = pstfTx('move.trip_desc')},
 	{id = 'block', icon = 'PFBLOCK', tip = pstfTx('move.block'), desc = pstfTx('move.block_desc')},
 }
+-- Weapon actions (weapon_actions.h): what the weapon in hand can do comes from C++ as pstfMv.acts, with the uses left in
+-- pstfMv.left; the button works as a maneuver's.
+local function pstfAct(id, icon, name, text)
+	return {id = id, icon = icon, tip = name, act = true, desc = name .. '\n\n' .. pstfTx('move.act_head') .. '\n\n' .. text}
+end
 -- the description panel of a maneuver (right-click on its hotbar button)
 pstfDesc = {icon = '', name = '', text = ''}
 function pstfMoveDesc(m)
@@ -536,6 +542,13 @@ function pstfBarCollect()
 			end
 		end
 	end
+	for _, id in ipairs(pstfMv.on and pstfMv.acts or {}) do
+		local m = pstfActs[id]
+		if m then
+			local w, h = iconSize(m.icon)
+			table.insert(bar, {row = 0, move = true, id = id, m = m, icon = m.icon, on = true, tip = m.tip, w = w, h = h})
+		end
+	end
 	for _, e in ipairs(engineBar) do table.insert(bar, e) end
 	-- a new owner (the next party member's turn) starts on the first page
 	local owner = pstfTbc.on and pstfTbc.slot or -1
@@ -545,6 +558,15 @@ function pstfBarCollect()
 	pstfBarT = Infinity_GetClockTicks()
 end
 )LUA";
+// The hotbar's entry for each weapon action, from the table of weapon_actions.h.
+std::string ActRowsLua() {
+  std::string s = "pstfActs = {";
+  for (const ActRule& r : kActs) {
+    const auto text = [](T t) { return std::string("pstfTx('") + kTexts[static_cast<int>(t)].key + "')"; };
+    s += std::string(r.id) + "=pstfAct('" + r.id + "','" + r.icon + "'," + text(r.name) + "," + text(r.desc) + "),";
+  }
+  return s + "}\n";
+}
 const char* kLuaBar1 = R"LUA(
 -- Out of a fight (BG3 layout) the bar follows the selection: collected once a second, never while a
 -- spell, ability or item is being aimed (game state 0 = normal cursor) or off the world screen.
@@ -592,8 +614,22 @@ function pstfBarTip(k)
 	local e = pstfBarEntry(k)
 	if not e then return nil end
 	if e.move and e.id == 'trip' and pstfMv.armed then return pstfTx('tbc.trip_armed') end
+	if e.m and e.m.act then
+		if pstfMv.act == e.id then return pstfTx('move.act_armed', e.tip) end
+		return pstfTx('move.act_left', e.tip, (pstfMv.left or {})[e.id] or 0)
+	end
 	if e.move and e.id == 'block' and (pstfMv.stacks or 0) > 0 then return pstfTx('tbc.blocking', pstfMv.stacks) end
 	return pstfBarKeyTip(k, e.tip)
+end
+-- a weapon action's uses left, in the corner of its button; gold while it is ready for the next attack
+function pstfBarUse(k)
+	local e = pstfBarEntry(k)
+	return e and e.m and e.m.act and tostring((pstfMv.left or {})[e.id] or 0) or ''
+end
+function pstfBarUseOn(k) return pstfBarUse(k) ~= '' end
+function pstfBarUseColor(k)
+	if pstfMv.act == pstfBarEntry(k).id then return 0x3CC8FF end
+	return pstfBarUsable(k) and 0xE8F4FA or 0x8C9AA0
 end
 function pstfBarUsable(k)
 	local e = pstfBarEntry(k)
@@ -645,6 +681,7 @@ local function iconArea(k, e, x, y, size)
 	Infinity_SetArea('pstfBarBtn' .. k, x + math.floor((size - fw) / 2), y + math.floor((size - fh) / 2), fw, fh)
 	Infinity_SetArea('pstfBarHit' .. k, x, y, size, size)
 	Infinity_SetArea('pstfBarTag' .. k, x, y, 5 + 6 * #pstfBarKeyTag(k), 13)  -- its dark backing is as wide as the key's name
+	Infinity_SetArea('pstfBarUse' .. k, x + size - 13, y + size - 14, 13, 14)
 end
 local function hide(name) Infinity_SetArea(name, -100, -100, 1, 1) end
 function pstfBarLayout(sw, sh)
@@ -752,7 +789,7 @@ function pstfBarLayout(sw, sh)
 		area('pstfModeText', mx, sh - 126, mw, 22)
 	end
 	for k = 1, PSTF_BAR do
-		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) hide('pstfBarTag' .. k) end
+		if not placed[k] then hide('pstfBarBtn' .. k) hide('pstfBarBg' .. k) hide('pstfBarHit' .. k) hide('pstfBarTag' .. k) hide('pstfBarUse' .. k) end
 	end
 	if PSTF_FreeView and pstfTbc.on then PSTF_FreeView(pstfFreeView(sw, sh)) end
 end
@@ -1479,7 +1516,7 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key, b
                   "\nPSTF_HOV_ICONS = " + std::to_string(kHoverIcons) + "\nPSTF_HOV_PX = " + std::to_string(kStatusHoverPx) +
                   "\nPSTF_CARD_ICONS = " + std::to_string(kCardIcons) + "\nPSTF_CARD_PX = " + std::to_string(kCardIconPx) +
                   "\nPSTF_FALLS = " + std::to_string(kCardFalls) +
-                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + kLuaBar1 + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
+                  "\npstfBg3 = " + (bg3 ? "pstfBg3Ok == true" : "false") + "\n" + kLua + kLuaBar + ActRowsLua() + kLuaBar1 + kLuaBar2 + kLuaJournal + kLuaStatus + "`\n";
   // --- the hotbar and the turn strip: their own menu, so the bar can stay up out of fights (BG3) ---
   m += "menu\n{\n\tname 'PSTF_BAR'\n\talign left top\n\tignoreEsc\n";
   m += "\tonopen \"pstfBarOpen = true pstfBarT = 0\"\n\tonclose \"pstfBarOpen = false\"\n";
@@ -1523,6 +1560,9 @@ std::string BuildHudMenu(bool bg3, int party_max, const std::string& mode_key, b
     m += Label("pstfBarTag" + n, "pstfBarKeyTagOn(" + n + ")",
                "\t\ttext lua \"pstfBarKeyTag(" + n + ")\"\n\t\ttext style \"normal\"\n\t\ttext font \"PTSERIF\"\n\t\ttext point 10\n"
                "\t\tfill 12 10 8 190\n\t\ttext shadow 1\n\t\ttext color lua \"pstfBarKeyTagColor(" + n + ")\"\n\t\talign center center\n");
+    m += Label("pstfBarUse" + n, "pstfBarUseOn(" + n + ")",
+               "\t\ttext lua \"pstfBarUse(" + n + ")\"\n\t\ttext style \"normal\"\n\t\ttext font \"PTSERIF\"\n\t\ttext point 11\n"
+               "\t\tfill 12 10 8 190\n\t\ttext shadow 1\n\t\ttext color lua \"pstfBarUseColor(" + n + ")\"\n\t\talign center center\n");
     m += "\tbutton\n\t{\n\t\tname \"pstfBarHit" + n + "\"\n\t\tarea 0 0 1 1\n\t\tenabled \"pstfBarOn(" + n +
          ")\"\n\t\ttooltip lua \"pstfBarTip(" + n + ")\"\n\t\tclickable lua \"fullActionbarClickable == nil or fullActionbarClickable()\"\n"
          "\t\taction \"pstfBarClick(" + n + ")\"\n\t\tactionAlt \"pstfBarRClick(" + n + ")\"\n\t}\n";

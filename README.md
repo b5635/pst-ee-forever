@@ -159,6 +159,7 @@ only what you see between two steps.
 ### And more
 
 - **Rogues start fights hidden**: when a fight starts, the thieves in your party try to hide with the game's best stealth odds, so they can open with a backstab.
+- **Weapon actions**: in turn-based fights each kind of weapon has two special attacks, like in Baldur's Gate 3: Cleave with an axe, Sunder Armor with a mace, Piercing Shot with Nordom's crossbows. Each can be used twice until you rest, and enemies use them too.
 - **Enemies use items**: the people you fight can carry charms, bandages, tricks and Dustman or githzerai items by their level and class, and use them when they're hurt, when an ally is worse off, when you come close or when an undead ally needs embalming. The Gameplay page in both options windows shows the chances, and you decide how much of the leftovers you find. [Every enemy and every chance](https://b5635.github.io/pst-ee-forever/enemy-items.html) is on the website.
 - **Gore**: hits splash blood that matches what was hit (flesh, bone, metal), criticals spray, hurt creatures drip, and stains stay on the floor for a while.
 - **Status effects you can see**: panic, stun, blindness, poison and silence get their own particle effects, paralyzed creatures pulse yellow, unconscious ones lie down, and fire, cold, lightning and acid hits each have their own look with a flash of light.

@@ -258,6 +258,11 @@ float DripRate(int hp, int max_hp) {
   return 0.5f + 4.5f * (0.75f - r) / 0.75f;
 }
 
+float WoundDripRate(int hp, int max_hp, bool open_wound) {
+  const float rate = DripRate(hp, max_hp);
+  return open_wound && hp > 0 && max_hp > 0 ? std::max(3.0f, rate * 1.8f) : rate;
+}
+
 int DripClock::Step(int32_t id, float rate, float dt) {
   if (rate <= 0.0f) {
     acc.erase(id);

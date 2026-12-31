@@ -379,7 +379,7 @@ void SendRoll(const engine::RollEvent& e, bool quiet) {
   NetRoll n;
   n.actor = net::IdOf(e.actor), n.target = net::IdOf(e.target);
   n.save = e.kind == engine::RollEvent::Save, n.success = e.success, n.crit = e.crit, n.sure = e.sure, n.helpless = e.helpless;
-  n.quiet = quiet;
+  n.quiet = quiet, n.extra = e.extra;
   n.roll = e.roll, n.total = e.total, n.needs = e.needs, n.save_type = e.save_type, n.outcome = e.outcome;
   net::Send(n.Pack());
 }
@@ -389,7 +389,7 @@ void OnRoll(int32_t, NetReader& r) {
   engine::RollEvent e;
   e.kind = n.save ? engine::RollEvent::Save : engine::RollEvent::Attack;
   e.actor = net::Local(n.actor), e.target = net::Local(n.target);
-  e.success = n.success, e.crit = n.crit, e.sure = n.sure, e.helpless = n.helpless;
+  e.success = n.success, e.crit = n.crit, e.sure = n.sure, e.helpless = n.helpless, e.extra = n.extra;
   e.roll = n.roll, e.total = n.total, e.needs = n.needs, e.save_type = n.save_type, e.outcome = static_cast<uint8_t>(n.outcome);
   if (e.actor == -1) return;
   ++g.net.rolls;
@@ -474,6 +474,7 @@ void InstallTbcNet() {
   net::On(NetMsg::React, &OnReact);
   net::On(NetMsg::ReactDone, &OnReactDone);
   net::On(NetMsg::Trip, &OnTrip);
+  net::On(NetMsg::WeaponAct, &OnWeaponAct);
   net::On(NetMsg::Text, &OnText);
   net::On(NetMsg::Roll, &OnRoll);
   net::On(NetMsg::Fx, &OnFx);

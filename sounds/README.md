@@ -48,6 +48,10 @@ Note: `tools/package.ps1` only copies `sounds\*.wav` into the mod's release zip,
 `needle_thread.ogg` isn't from Baldur's Gate II. It's the sound of the Needle and Thread (`[sound] needle_sound`) and ships as
 `pst_forever\assets\needle\PFNEEDLE.WAV` next to the item that plays it, both made by `tools/make_needle.py`.
 
+`cleave.ogg`, `concussive_blow.ogg`, `fireball.ogg`, `maim.ogg`, `mighty_strike.ogg`, `pullback.ogg`, `shoot.ogg` and `sunder.ogg` are the weapon
+actions' (`[gameplay] weapon_actions`). They ship as they are, copied to `data/override/PFSND*.WAV` (the engine reads Ogg behind a .WAV name);
+`tests/tools/test_weapon_actions.py` has the list and checks that both agree.
+
 `buff_wear_off.ogg` and `paralyze.ogg` aren't from Baldur's Gate II either (`[sound] wear_off`, `paralyze`). The `.wav` next to each is
 the same recording 10 dB quieter, so it fits the mod's other sounds; that one ships.
 

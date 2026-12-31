@@ -328,6 +328,37 @@ Aktion: 1 (die Aktion der Runde)
 Dauer: Bis zum Beginn des nächsten Zugs
 
 Der Krieger verzichtet auf die in dieser Runde übrigen Angriffe, um zu parieren. Jeder solche Angriff wird zu einer Abwehr. Wenn ein Nahkampfangriff den Krieger treffen würde, wird eine Abwehr verbraucht: der Krieger würfelt 1W20 + 4 gegen seine eigene ETW0, als Angriff gegen Rüstungsklasse 4. Gelingt dieser Wurf und ist der Würfel mindestens so hoch wie der Wurf des Angreifers, wird der Schlag harmlos abgelenkt. Eine natürliche 1 misslingt immer, eine natürliche 20 gelingt immer.~
+@move.act_head = ~Waffenaktion, je nach Waffe in der Hand
+Aktion: Der erste Angriff der Runde
+Einsätze: 2 bis zur nächsten Rast~
+@move.act_left = ~{0} (noch {1} von 2 Einsätzen)~
+@move.act_armed = ~{0} bereit: greif einen Feind an (erneut klicken zum Abbrechen)~
+@move.cleave = ~Rundumschlag~
+@move.cleave_desc = ~Ein weiter Schwung trifft das Ziel und bis zu 3 Feinde dicht daneben. Für jeden wird eigens auf Angriff und Schaden gewürfelt, und jeder nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
+@move.lacerate = ~Aufschlitzen~
+@move.lacerate_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es blutet: Zu Beginn jeder seiner nächsten 2 Runden verliert es 2 Trefferpunkte.~
+@move.mighty = ~Mächtiger Schlag~
+@move.mighty_desc = ~Trifft der Angriff, wird der Schaden zweimal gewürfelt und das höhere Ergebnis zählt.~
+@move.concussive = ~Erschütternder Hieb~
+@move.concussive_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es erleidet 2 Runden lang 2 Punkte Abzug auf seine ETW0.~
+@move.sunder = ~Rüstung zertrümmern~
+@move.sunder_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Todesmagie schaffen oder es erleidet 2 Runden lang 1 Punkt Abzug auf seine Rüstungsklasse.~
+@move.flare = ~Blendfeuer~
+@move.flare_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Zauber schaffen oder es erleidet 3 Runden lang 1 Punkt Abzug auf seine ETW0.~
+@move.fireblast = ~Feuerstoß~
+@move.fireblast_desc = ~Der Angriff verursacht seinen normalen Schaden. Trifft er, muss das Ziel einen Rettungswurf gegen Zauber schaffen oder es nimmt 1W4 Punkte Feuerschaden mehr.~
+@move.chomp = ~Zubeißen~
+@move.chomp_desc = ~Trifft der Biss, verursacht er 1W3 Punkte Schaden mehr.~
+@move.rend = ~Zerfleischen~
+@move.rend_desc = ~Der Biss verursacht seinen normalen Schaden. Trifft er, blutet das Ziel: Zu Beginn jeder seiner nächsten 2 Runden verliert es 1 Trefferpunkt. Es gibt keinen Rettungswurf.~
+@move.precise = ~Präziser Stoß~
+@move.precise_desc = ~Der Angriff bekommt +2 auf den Angriffswurf.~
+@move.flurry = ~Schlaghagel~
+@move.flurry_desc = ~Der Charakter bekommt in dieser Runde einen Angriff mehr, aber alle Angriffe der Runde erfolgen mit -2 auf den Angriffswurf.~
+@move.steady = ~Ruhiger Schuss~
+@move.steady_desc = ~Der Schuss bekommt +2 auf den Angriffswurf.~
+@move.piercing = ~Durchschlagender Schuss~
+@move.piercing_desc = ~Der Bolzen durchschlägt alle, die auf dem Weg zum Ziel stehen, insgesamt bis zu 3 Kreaturen. Für jede wird eigens auf Angriff und Schaden gewürfelt, und jede nimmt den halben Schaden. Ringe zeigen, wen es trifft.~
 
 // ---- ct
 @ct.miss = ~Verfehlt!~
@@ -850,6 +881,47 @@ Die Größen sind die des Spiels: Was der Ring zeigt, wird auch getroffen. Wer h
 - Sie bleiben 3 Runden versteckt. Danach würfelt das Spiel alle 3 Runden nach seinen normalen Regeln neu, in rundenbasierten Kämpfen zu Beginn ihres Zugs.
 - In rundenbasierten Kämpfen macht ein versteckter Dieb keine Gelegenheitsangriffe, du entscheidest also, wann er zuschlägt.
 - Gilt für Diebe und alle, die zum Teil Diebe sind, etwa Annah, oder den Namenlosen, solange er Dieb ist. Funktioniert in Echtzeit und in rundenbasierten Kämpfen.~
+@opt.gameplay.weapon_actions.title = ~Waffenaktionen~
+@opt.gameplay.weapon_actions.blurb = ~Jede Waffenart bekommt in rundenbasierten Kämpfen zwei besondere Angriffe, wie in Baldur's Gate 3. Jeden kannst du bis zur nächsten Rast zweimal einsetzen, und Feinde benutzen sie auch.~
+@opt.gameplay.weapon_actions.details = ~Wähl eine in der Schnellleiste und greif dann an. Sie gilt für den ersten Angriff dieser Runde, die Angriffe danach sind normal. Die Zahl auf dem Knopf zeigt, wie viele Einsätze übrig sind. Jede Aktion hat ihre eigenen 2 Einsätze.
+
+# Äxte
+- Rundumschlag: trifft das Ziel und bis zu 3 Feinde dicht daneben, jeden mit halbem Schaden.
+- Aufschlitzen: das Ziel blutet zu Beginn seiner nächsten 2 Runden für 2 Schaden. Ein Rettungswurf gegen Todesmagie verhindert es.
+
+# Hämmer
+- Mächtiger Schlag: würfelt den Schaden zweimal und nimmt das höhere Ergebnis.
+- Erschütternder Hieb: 2 Punkte Abzug auf die ETW0 des Ziels für 2 Runden. Ein Rettungswurf gegen Todesmagie verhindert es.
+
+# Keulen und Streitkolben
+- Rüstung zertrümmern: 1 Punkt Abzug auf die Rüstungsklasse des Ziels für 2 Runden. Ein Rettungswurf gegen Todesmagie verhindert es.
+- Erschütternder Hieb.
+
+# Dak'kons Klinge und andere Schwerter
+- Rundumschlag.
+- Mächtiger Schlag.
+
+# Dolche und Stoßdolche
+- Präziser Stoß: +2 auf den Angriffswurf.
+- Aufschlitzen.
+
+# Fäuste, Faustwaffen und Fall-from-Grace
+- Schlaghagel: ein Angriff mehr in dieser Runde, aber alle Angriffe mit -2 auf den Angriffswurf.
+- Erschütternder Hieb.
+
+# Ignus
+- Blendfeuer: 1 Punkt Abzug auf die ETW0 des Ziels für 3 Runden. Ein Rettungswurf gegen Zauber verhindert es.
+- Feuerstoß: 1W4 Feuerschaden mehr. Ein Rettungswurf gegen Zauber verhindert es.
+
+# Morte
+- Zubeißen: 1W3 Schaden mehr.
+- Zerfleischen: das Ziel blutet zu Beginn seiner nächsten 2 Runden für 1 Schaden. Kein Rettungswurf.
+
+# Nordom
+- Ruhiger Schuss: +2 auf den Angriffswurf.
+- Durchschlagender Schuss: durchschlägt bis zu 3 Kreaturen auf dem Weg, jede mit halbem Schaden.
+
+Ringe unter deinen Feinden zeigen, wen Rundumschlag und Durchschlagender Schuss treffen. In Echtzeitkämpfen ändert sich nichts.~
 @opt.gameplay.enemy_items.title = ~Gegner benutzen Gegenstände~
 @opt.gameplay.enemy_items.blurb = ~Die Leute, gegen die du kämpfst, können Talismane, Bandagen und Tricks dabeihaben und benutzen sie auch. Was sie tragen, hängt von ihrer Stufe, ihrer Klasse und davon ab, was sie sind.~
 @opt.gameplay.enemy_items.details = ~- Nur Leute tragen Gegenstände: Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur und Thokola. Ghule und andere Untote, Unholde, Tiere und Konstrukte nie. Werratten haben nur Dreischwänzige Talismane.
@@ -1750,6 +1822,7 @@ Alles wird in pst_forever.ini gespeichert, derselben Datei, die dieses Fenster b
 @ini.locks.container_colors = ~Behälter, in denen nichts ist, bekommen einen grauen Umriss (wenn du auf sie zeigst, Tab hältst oder die Schaltfläche Details zeigen benutzt). Solche mit Gegenständen behalten das übliche Cyan. 0 = Original.~
 @ini.gameplay.ghoul_paralysis = ~Ghule lähmen, wie in Baldur's Gate 1 und 2: Bei jedem Treffer eines Ghuls besteht eine Chance von 25 %, dass sein Opfer einen Rettungswurf gegen Tod schaffen muss oder 5 Sekunden lang gelähmt dasteht (1 verlorener Zug in einem rundenbasierten Kampf). Bei Untoten und bei allen, die gegen Lähmung immun sind, wirkt es nicht. Echtzeit und rundenbasiert. 0 = Original: Der Treffer eines Ghuls verwundet nur.~
 @ini.gameplay.rogue_stealth = ~Diebe beginnen Kämpfe versteckt: Wenn ein Kampf beginnt, versucht jeder Dieb deiner Gruppe (auch Kämpfer-Diebe und Ähnliche) sich zu verstecken, als wäre es dunkel und als hätte ihn noch niemand gesehen. Es ist der Wurf des Spiels selbst mit den besten Chancen: 1W100 minus 20 gegen die Fertigkeit List. Sie bleiben 3 Runden versteckt oder bis sie angreifen. Echtzeit und rundenbasiert. 0 = Original: Sie verstecken sich, wenn du es ihnen sagst.~
+@ini.gameplay.weapon_actions = ~Waffenaktionen: In rundenbasierten Kämpfen hat jede Waffenart zwei besondere Angriffe, wie in Baldur's Gate 3. Du wählst sie vor dem Angriff in der Schnellleiste, und sie gelten für den ersten Angriff der Runde. Jede Aktion hat bis zur nächsten Rast ihre eigenen 2 Einsätze, und der Spielstand merkt sie sich. Äxte: Rundumschlag, Aufschlitzen. Hämmer: Mächtiger Schlag, Erschütternder Hieb. Keulen und Streitkolben: Rüstung zertrümmern, Erschütternder Hieb. Dak'kons Klinge und andere Schwerter: Rundumschlag, Mächtiger Schlag. Dolche und Stoßdolche: Präziser Stoß, Aufschlitzen. Fäuste, Faustwaffen und Fall-from-Grace: Schlaghagel, Erschütternder Hieb. Ignus: Blendfeuer, Feuerstoß. Morte: Zubeißen, Zerfleischen. Nordom: Ruhiger Schuss, Durchschlagender Schuss. Feinde benutzen sie auch. Braucht [tbc] maneuvers. 0 = Original: Waffen greifen nur normal an.~
 @ini.gameplay.enemy_items = ~Gegner benutzen Gegenstände: Leute, die gegen dich kämpfen (Menschen, Tieflinge, Aasimar, Githzerai, Githyanki, Bariaur, Thokola), können je nach Stufe und Klasse Talismane, Bandagen und Tricks dabeihaben und benutzen sie: Heilung (zuerst der, dem es schlechter geht), Schutz, Stärke für den richtigen Verbündeten, Staubmenschen balsamieren die Untoten, Githzerai nutzen Flüsternde Flakons und Tricks gegen deine Gruppe. Sie bekommen ihre Gegenstände, wenn die Gruppe zum ersten Mal in die Nähe kommt. Werratten haben nur Dreischwänzige Talismane. Untote, Unholde, Tiere und Konstrukte nie. Die Tabelle steht auf der Seite Spielregeln in beiden Optionsfenstern. Echtzeit und rundenbasiert (dort ist es ihre Aktion). 0 = Original: Sie tragen, was das Spiel ihnen gab, und benutzen nichts davon.~
 @ini.gameplay.enemy_items_chance = ~Wie oft sie Gegenstände haben, in Prozent der Tabelle: 100 = wie angegeben, 50 = halb so oft, 200 = doppelt so oft.~
 @ini.gameplay.enemy_items_recover = ~Die Chance in Prozent, dass du einen Gegenstand nehmen kannst, den ein Gegner bekommen und nicht benutzt hat. Der Rest geht mit seinem Besitzer verloren. 0 = du findest nie einen, 100 = immer. Gegenstände aus dem Originalspiel betrifft das nicht.~

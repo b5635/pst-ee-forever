@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// L0 tests for [gameplay] weapon_actions (src/modules/tbc/weapon_actions.h): which weapon gives what, uses, damage, whom Cleave
+// and Piercing Shot strike at, bleeding and the AI's choice.
+#include <set>
+
+extern "C" {
+#include "lauxlib.h"
+#include "lua.h"
+#include "lualib.h"
+}
+#include "core/bleeding.h"
+#include "core/foe_items.h"
+#include "core/options_catalog.h"
+#include "mini_test.h"
+#include "modules/gore/gore_logic.h"
+#include "modules/tbc/hud.h"
+#include "modules/tbc/turn_sync.h"
+#include "modules/tbc/weapon_actions.h"
+
+using namespace pstf;
+using namespace pstf::tbc;
+
+namespace {
+WeaponSeen Held(const char* res, int type, bool person = true) {
+  WeaponSeen w;
+  w.res = res, w.type = type, w.person = person;
+  return w;
+}
+Economy Fresh() { return Economy(31.0, 51, true); }
+}  // namespace
+
+TEST_CASE("weapon actions: the table is in the enum's order, every action has its texts, icon and sounds") {
+  CHECK(kActCount == 13);
+  std::set<std::string> ids, icons;
+  for (int i = 0; i < kActCount; ++i) {
+    const ActRule& r = kActs[i];
+    CHECK(static_cast<int>(r.act) == i + 1);
+    CHECK(RuleOf(r.act) == &r && ActNamed(r.id) == r.act);
+    CHECK(std::string(ActLabel(r.act)).size() > 3 && std::string(Tx(r.desc)).size() > 20);
+    ids.insert(r.id), icons.insert(r.icon);
+    CHECK(std::string(r.icon).size() <= 8);
+    for (const char* s : {r.start, r.loose, r.land}) CHECK(!*s || NetSoundName(s));  // so the other PCs play it too
+    CHECK(*r.start);
+  }
+  CHECK(static_cast<int>(ids.size()) == kActCount && static_cast<int>(icons.size()) == kActCount);
+  CHECK(!RuleOf(WeaponAct::None) && ActNamed("trip") == WeaponAct::None && ActNamed("") == WeaponAct::None);
+  CHECK(std::string(ActName(WeaponAct::None)) == "none");
+}
+
+TEST_CASE("weapon actions: the weapon in hand decides") {
+  CHECK(KindOf(Held("AXE", 0x19)) == WeaponKind::Axe);
+  CHECK(KindOf(Held("HAMMER", 0x15)) == WeaponKind::Hammer);
+  CHECK(KindOf(Held("CLUB", 0x11)) == WeaponKind::Mace);
+  CHECK(KindOf(Held("KARACH", 0x13)) == WeaponKind::Blade);
+  CHECK(KindOf(Held("GSKELSW", 0x39)) == WeaponKind::Blade);
+  CHECK(KindOf(Held("DAGGER", 0x10)) == WeaponKind::Edged);
+  for (const char* w : {"PUNCHDAG", "ANNAHDAG", "EPUNCH", "MOOPUNCH", "SMALLSWD", "UMEI"}) CHECK(KindOf(Held(w, 0x1C)) == WeaponKind::Edged);
+  // the knuckles pierce and Grace's touch slashes in their files; they are fists all the same
+  for (const char* w : {"FIST", "FISTIRON", "KNUCKLES", "IRON1", "SPKGAUNT", "RENDING", "GTOUCH", "GKISS"})
+    CHECK(KindOf(Held(w, 0x1C)) == WeaponKind::Fist);
+  CHECK(KindOf(Held("FIST", 0x1C, false)) == WeaponKind::None);  // a beast's paws
+  CHECK(KindOf(Held("ZFIST", 0x1C)) == WeaponKind::None);        // a zombie's
+  CHECK(KindOf(Held("", -1)) == WeaponKind::Fist);
+  CHECK(KindOf(Held("", -1, false)) == WeaponKind::None);
+  WeaponSeen thrown = Held("DAGGER", 0x10);
+  thrown.ranged = true;
+  CHECK(KindOf(thrown) == WeaponKind::None);
+  WeaponSeen w = Held("MBITE", 0x29);
+  w.specific = kSpecificMorte;
+  CHECK(KindOf(w) == WeaponKind::Morte);
+  w = Held("NORDXBOW", 0x1B), w.specific = kSpecificNordom, w.ranged = true;
+  CHECK(KindOf(w) == WeaponKind::Nordom);
+  w = Held("IGNUSFI", 0x1C), w.specific = kSpecificIgnus, w.ranged = true;
+  CHECK(KindOf(w) == WeaponKind::Ignus);
+}
+
+TEST_CASE("weapon actions: two for each kind, as asked for") {
+  using A = WeaponAct;
+  using K = WeaponKind;
+  const std::vector<std::pair<K, std::array<A, 2>>> want = {
+      {K::Axe, {A::Cleave, A::Lacerate}},          {K::Hammer, {A::MightyStrike, A::ConcussiveBlow}},
+      {K::Mace, {A::SunderArmor, A::ConcussiveBlow}}, {K::Blade, {A::Cleave, A::MightyStrike}},
+      {K::Edged, {A::PreciseStrike, A::Lacerate}}, {K::Fist, {A::Flurry, A::ConcussiveBlow}},
+      {K::Ignus, {A::Flare, A::FireBlast}},        {K::Morte, {A::Chomp, A::Rend}},
+      {K::Nordom, {A::SteadyShot, A::PiercingShot}}};
+  for (const auto& [k, acts] : want) CHECK(ActsOf(k) == acts && HasAct(k, acts[0]) && HasAct(k, acts[1]));
+  CHECK(Shoots(2) && Shoots(4) && !Shoots(1));  // Nordom holds a launcher, his bolts are the ranged item
+  CHECK(!HasAct(K::Axe, A::MightyStrike) && !HasAct(K::None, A::None));
+  // the numbers of the request
+  CHECK(ActThac0(A::PreciseStrike) == -2 && ActThac0(A::SteadyShot) == -2 && ActThac0(A::Flurry) == kFlurryThac0 && kFlurryThac0 == 2);
+  CHECK(RuleOf(A::Cleave)->others == 3 && RuleOf(A::PiercingShot)->others == 2);
+  CHECK(RuleOf(A::Lacerate)->bleed == 2 && RuleOf(A::Lacerate)->rounds == 2 && RuleOf(A::Lacerate)->save == kSaveDeath);
+  CHECK(RuleOf(A::Rend)->bleed == 1 && RuleOf(A::Rend)->rounds == 2 && RuleOf(A::Rend)->save == 0);
+  CHECK(RuleOf(A::ConcussiveBlow)->param1 == -2 && RuleOf(A::ConcussiveBlow)->rounds == 2);
+  CHECK(RuleOf(A::SunderArmor)->param1 == -1 && RuleOf(A::SunderArmor)->opcode == kOpAc && RuleOf(A::SunderArmor)->rounds == 2);
+  CHECK(RuleOf(A::Flare)->param1 == -1 && RuleOf(A::Flare)->rounds == 3 && RuleOf(A::Flare)->save == kSaveSpell);
+  CHECK(RuleOf(A::FireBlast)->save == kSaveSpell);
+  // the sounds: Cleave's comes hit or miss, Piercing Shot's with every hit, Nordom draws and looses
+  CHECK(std::string(RuleOf(A::Cleave)->loose) == kSoundCleave && !*RuleOf(A::Cleave)->land);
+  CHECK(std::string(RuleOf(A::PiercingShot)->land) == kSoundCleave && std::string(RuleOf(A::PiercingShot)->start) != kSoundWindup);
+  for (A a : {A::MightyStrike, A::Chomp, A::PreciseStrike, A::Flurry, A::SteadyShot}) CHECK(std::string(RuleOf(a)->land) == kSoundMighty);
+}
+
+TEST_CASE("weapon actions: each has its own two uses, and the savegame's number gives them back") {
+  ActUses u;
+  CHECK(u.Left(WeaponAct::Cleave) == 2 && u.Pack() == 0 && u.Left(WeaponAct::None) == 0);
+  u.Spend(WeaponAct::Cleave);
+  CHECK(u.Left(WeaponAct::Cleave) == 1 && u.Left(WeaponAct::Lacerate) == 2);  // per action, not together
+  u.Spend(WeaponAct::Cleave), u.Spend(WeaponAct::Cleave);
+  CHECK(u.Left(WeaponAct::Cleave) == 0);
+  u.Spend(WeaponAct::PiercingShot);
+  const ActUses back = ActUses::Unpack(u.Pack());
+  CHECK(back.used == u.used && u.Pack() > 0);
+  CHECK(ActUses::Unpack(-1).Left(WeaponAct::Rend) == 0);  // a broken number: spent, never more than two
+  CHECK(UsesVariable("Dakkon") == "PFWA_DAKKON" && UsesVariable("Fall-from-Grace") == "PFWA_FALLFROMGRACE");
+  CHECK(UsesVariable("None").empty() && UsesVariable("").empty() && UsesVariable("'").empty());
+  CHECK(UsesVariable(std::string(60, 'x')).size() <= 32);
+}
+
+TEST_CASE("weapon actions: a rest is eight hours at once in the same place, waiting is not") {
+  CHECK(RestedBetween(1000, 1000 + 8 * kHourTicks, true));
+  CHECK(!RestedBetween(1000, 1000 + 4 * kHourTicks, true));   // [menu] wait_instead at most
+  CHECK(!RestedBetween(1000, 1000 + 8 * kHourTicks, false));  // a journey
+  CHECK(!RestedBetween(50000, 1000, true));                   // an older savegame
+}
+
+TEST_CASE("weapon actions: armed before the attack, given up by a second click, never together with Trip") {
+  Economy e = Fresh();
+  Stance s;
+  CHECK(!ToggleAct(e, &s, WeaponAct::Cleave, false, 2) && !ToggleAct(e, &s, WeaponAct::Cleave, true, 0));
+  CHECK(ToggleAct(e, &s, WeaponAct::Cleave, true, 2) && s.act == WeaponAct::Cleave && s.Armed());
+  CHECK(ToggleAct(e, &s, WeaponAct::Lacerate, true, 2) && s.act == WeaponAct::Lacerate);  // the last one counts
+  CHECK(ToggleAct(e, &s, WeaponAct::Lacerate, true, 2) && !s.Armed());
+  CHECK(ToggleAct(e, &s, WeaponAct::Cleave, true, 1) && ToggleTrip(e, &s, true));
+  CHECK(s.takedown == Takedown::Trip && s.act == WeaponAct::None);
+  CHECK(ToggleAct(e, &s, WeaponAct::Cleave, true, 1) && s.takedown == Takedown::None);
+  CHECK(!ArmKnockdown(e, &s, true));
+  Stance b = s;
+  Economy eb = e;
+  CHECK(ApplyBlock(&eb, &b, true, 2) && !b.Armed());
+  NewTurn(&s);
+  CHECK(!s.Armed());  // an armed action does not wait for the next turn
+  e.action_used = true;
+  CHECK(!ToggleAct(e, &s, WeaponAct::Cleave, true, 2));
+  Stance prone;
+  prone.prone = true;
+  CHECK(!ToggleAct(Fresh(), &prone, WeaponAct::Cleave, true, 2));
+}
+
+TEST_CASE("weapon actions: damage halves, takes the better roll or grows") {
+  CHECK(Halved(9) == 4 && Halved(1) == 1 && Halved(0) == 0);
+  CHECK(ActDamage(WeaponAct::Cleave, 9, 0, 0) == 4 && ActDamage(WeaponAct::PiercingShot, 1, 0, 0) == 1);
+  CHECK(ActDamage(WeaponAct::MightyStrike, 5, 8, 8) == 8 && ActDamage(WeaponAct::MightyStrike, 8, 5, 5) == 8);
+  CHECK(ActDamage(WeaponAct::Chomp, 5, 3, 3) == 8);
+  CHECK(ActDamage(WeaponAct::Lacerate, 5, 9, 9) == 5 && ActDamage(WeaponAct::None, 5, 9, 9) == 5);
+  Blow b;
+  b.dice = 2, b.sides = 6, b.bonus = 3;
+  CHECK(RollBlow(b, false, [](int n) { return n; }) == 15 && RollBlow(b, true, [](int) { return 1; }) == 10);
+  CHECK(b.Average() == 10.0);
+  b.dice = 1, b.sides = 2, b.bonus = -4;
+  CHECK(RollBlow(b, false, [](int) { return 1; }) == 1);
+  CHECK(StrengthDamage(9, 0) == 0 && StrengthDamage(16, 0) == 1 && StrengthDamage(18, 0) == 2 && StrengthDamage(18, 50) == 3 &&
+        StrengthDamage(18, 100) == 6 && StrengthDamage(19, 0) == 7 && StrengthDamage(25, 0) == 14 && StrengthDamage(3, 0) == -1);
+}
+
+TEST_CASE("weapon actions: Cleave takes the three closest to the target") {
+  const ActFoe target{1, 1000, 1000};
+  const std::vector<ActFoe> foes = {{2, 1000 + 16 * 3, 1000}, {3, 1000, 1000 + 12 * 4}, {4, 1000 - 16 * 6, 1000},
+                                    {5, 1000, 1000 - 12 * 2}, {6, 1000 + 16 * 20, 1000}, target};
+  CHECK(CleaveOthers(target, foes, 3) == (std::vector<int32_t>{5, 2, 3}));
+  CHECK(CleaveOthers(target, {{6, 1000 + 16 * 20, 1000}}, 3).empty());
+}
+
+TEST_CASE("weapon actions: Piercing Shot takes whoever stands in the line, the first it meets first") {
+  const ActFoe target{9, 1000 + 16 * 20, 1000};
+  const std::vector<ActFoe> foes = {{3, 1000 + 16 * 12, 1000 + 12}, {2, 1000 + 16 * 5, 1000 - 6}, {4, 1000 + 16 * 10, 1000 + 12 * 4},
+                                    {5, 1000 - 16 * 4, 1000}, {6, 1000 + 16 * 25, 1000}, {7, 1000 + 16 * 15, 1000}, target};
+  // 4 stands beside the line, 5 behind Nordom, 6 behind the target
+  CHECK(PierceOthers(1000, 1000, target, foes, 2) == (std::vector<int32_t>{2, 3}));
+  CHECK(PierceOthers(1000, 1000, target, foes, 9) == (std::vector<int32_t>{2, 3, 7}));
+  CHECK(PierceOthers(target.x, target.y, target, foes, 2).empty());
+}
+
+TEST_CASE("weapon actions: a wound bleeds at the start of the next two rounds, a second one does not add up") {
+  Bleeding b;
+  CHECK(b.TurnStart() == 0);
+  b.Wound(2, 2, 7);
+  CHECK(b.TurnStart() == 2 && b.TurnStart() == 2 && b.TurnStart() == 0);
+  b.Wound(2, 2, 7);
+  b.Wound(1, 2, 8);  // Rend on a Lacerate
+  CHECK(b.damage == 2 && b.source == 7);
+  CHECK(b.TurnStart() == 2);
+  b.Wound(2, 2, 9);
+  CHECK(b.rounds == 2);
+  // the drips: at full health too, and always more than without the wound
+  CHECK(gore::WoundDripRate(100, 100, false) == 0.0f && gore::WoundDripRate(100, 100, true) >= 3.0f);
+  CHECK(gore::WoundDripRate(5, 100, true) > gore::DripRate(5, 100) && gore::WoundDripRate(0, 100, true) == 0.0f);
+}
+
+TEST_CASE("weapon actions: the AI spends a use where it is worth something") {
+  ActUses fresh;
+  ActView v;
+  v.hit = 0.6, v.blow = 6, v.target_hp = 30;
+  std::array<ActView, 2> two{v, v};
+  // Axe: a crowd asks for Cleave, a lone foe for Lacerate, unless it bleeds already
+  two[0].others = 3;
+  CHECK(ChooseAct(WeaponKind::Axe, fresh, two, 0) == WeaponAct::Cleave);
+  two[0].others = 0;
+  CHECK(ChooseAct(WeaponKind::Axe, fresh, two, 0) == WeaponAct::Lacerate);
+  two[1].bleeds = true;
+  CHECK(ChooseAct(WeaponKind::Axe, fresh, two, 0) == WeaponAct::None);
+  two[1].bleeds = false;
+  CHECK(ChooseAct(WeaponKind::Axe, fresh, two, 90) == WeaponAct::None);  // now and then it just hits
+  ActUses spent;
+  spent.Spend(WeaponAct::Lacerate), spent.Spend(WeaponAct::Lacerate);
+  CHECK(ChooseAct(WeaponKind::Axe, spent, two, 0) == WeaponAct::None);
+  // nothing lasting on somebody the blow kills anyway
+  ActView weak = v;
+  weak.target_hp = 3;
+  for (WeaponAct a : {WeaponAct::Lacerate, WeaponAct::Rend, WeaponAct::ConcussiveBlow, WeaponAct::SunderArmor, WeaponAct::Flare,
+                      WeaponAct::MightyStrike, WeaponAct::Chomp})
+    CHECK(ActWorth(a, weak) <= 0.0);
+  // debuffs are not stacked, Sunder Armor pays with friends around
+  ActView w = v;
+  w.weakened = w.sundered = true;
+  CHECK(ActWorth(WeaponAct::ConcussiveBlow, w) == 0.0 && ActWorth(WeaponAct::SunderArmor, w) == 0.0);
+  w = v, w.allies_on_it = 4;
+  CHECK(ActWorth(WeaponAct::SunderArmor, w) > ActWorth(WeaponAct::SunderArmor, v));
+  // a flurry with one attack is nearly two; with a poor chance to hit the penalty costs more
+  CHECK(ActWorth(WeaponAct::Flurry, v) > 1.0);
+  ActView poor = v;
+  poor.hit = 0.15, poor.swings = 4;
+  CHECK(ActWorth(WeaponAct::Flurry, poor) < 0.0);
+  CHECK(ChooseAct(WeaponKind::None, fresh, two, 0) == WeaponAct::None);
+  CHECK(SaveFails(1) == 0.05 && SaveFails(11) == 0.5 && SaveFails(30) == 0.95);
+}
+
+TEST_CASE("weapon actions: over the network and on the hotbar") {
+  const NetAct m{{1, 2}, {3, 4}, 5, 1, -7, 0x1000000 | 4};
+  const std::string p = m.Pack();
+  NetReader r(p);
+  NetAct o;
+  CHECK(r.type == NetMsg::WeaponAct && o.Read(r) && o.target == m.target && o.attacker == m.attacker && o.act == 5 && o.what == 1 &&
+        o.value == -7 && o.type == m.type);
+  NetRoll roll;
+  roll.actor = {0, 1}, roll.target = {0, 2}, roll.extra = true;
+  const std::string q = roll.Pack();
+  NetReader rr(q);
+  NetRoll back;
+  CHECK(back.Read(rr) && back.extra && !back.quiet);
+
+  const std::string menu = BuildHudMenu(true);
+  for (const ActRule& a : kActs)
+    CHECK(menu.find(std::string(a.id) + "=pstfAct('" + a.id + "','" + a.icon + "',pstfTx('move." + a.id + "'),pstfTx('move." + a.id + "_desc'))") !=
+          std::string::npos);
+  CHECK(menu.find("name \"pstfBarUse1\"") != std::string::npos);
+  // after the maneuvers, before the engine's own rows; so also with [tbc] bar_moves_only
+  const size_t moves = menu.find("for _, m in ipairs(pstfMoves) do"), acts = menu.find("pstfMv.acts or {}"), rows = menu.find("ipairs(engineBar) do table.insert(bar, e)");
+  CHECK(moves < acts && acts < rows && rows != std::string::npos);
+}
+
+TEST_CASE("weapon actions: the hotbar's own Lua shows, describes and clicks them") {
+  const std::string menu = BuildHudMenu(false);
+  std::string code;
+  for (size_t a = menu.find('`'); a != std::string::npos;) {
+    const size_t b = menu.find('`', a + 1);
+    if (b == std::string::npos) break;
+    code += menu.substr(a + 1, b - a - 1) + "\n";
+    a = menu.find('`', b + 1);
+  }
+  lua_State* L = luaL_newstate();
+  luaL_openlibs(L);
+  const auto run = [&](const std::string& s) {
+    if (luaL_dostring(L, s.c_str()) == 0) return true;
+    printf("    lua: %s\n", lua_tostring(L, -1));
+    return false;
+  };
+  const auto is = [&](const std::string& expr, const std::string& want) {
+    if (!run("RESULT = tostring(" + expr + ")")) return false;
+    lua_getglobal(L, "RESULT");
+    const std::string got = lua_tostring(L, -1);
+    lua_pop(L, 1);
+    if (got != want) printf("    %s is %s, not %s\n", expr.c_str(), got.c_str(), want.c_str());
+    return got == want;
+  };
+  CHECK(run("CLICKED = '' "
+            "function Infinity_GetINIValue(a, b, d) return d end function Infinity_GetClockTicks() return 0 end "
+            "function Infinity_GetScreenSize() return 1920, 1080 end function Infinity_SetArea() end "
+            "function pstfTx(k, ...) return table.concat({k, ...}, ' ') end "
+            "function PSTF_Maneuver(n) CLICKED = CLICKED .. n .. ' ' end PSTF_MenuDepth = function() return 0 end "
+            "game = {GetButtonArray = function() return {SetState = function() end} end}"));
+  CHECK(run(code));
+  CHECK(run("function pstfBarPopup() end function pstfBarKeyTip(k, t) return t end "
+            "pstfTbc = {on = true, party = true, movesOnly = true, slot = 0, cards = {}} "
+            "pstfMv = {on = true, run = true, mayTrip = false, mayBlock = false, acts = {'cleave', 'lacerate'}, left = {cleave = 2, lacerate = 0}, "
+            "cleave = true, lacerate = false, act = 'none'} pstfBarCollect()"));
+  // Run, Withdraw, then the axe's two; neither Trip nor Block for somebody who is no fighter
+  CHECK(is("#pstfBar", "4") && is("pstfBarIcon(3)", "PFWACLEA") && is("pstfBarIcon(4)", "PFWALACE"));
+  CHECK(is("pstfBarUse(3) .. pstfBarUse(4) .. pstfBarUse(1)", "20") && is("pstfBarUseOn(3)", "true") && is("pstfBarUseOn(1)", "false") &&
+        is("pstfBarUseOn(9)", "false"));
+  CHECK(is("pstfBarUsable(3)", "true") && is("pstfBarUsable(4)", "false"));
+  CHECK(is("pstfBarTip(3)", "move.act_left move.cleave 2") && is("pstfBarTip(4)", "move.act_left move.lacerate 0"));
+  CHECK(run("pstfBarClick(4) pstfBarClick(3)") && is("CLICKED", "cleave "));
+  CHECK(run("pstfMv.act = 'cleave'") && is("pstfBarTip(3)", "move.act_armed move.cleave") && is("pstfBarUseColor(3) ~= pstfBarUseColor(4)", "true"));
+  CHECK(run("function Infinity_PushMenu(n) PUSHED = n end pstfBarRClick(3)") && is("PUSHED", "PSTF_DESC") && is("pstfDesc.name", "move.cleave") &&
+        is("pstfDesc.text", "move.act_head\n\nmove.cleave_desc"));
+  // the option off, or an unknown name: nothing more than the maneuvers
+  CHECK(run("pstfMv.acts = nil pstfBarCollect()") && is("#pstfBar", "2"));
+  CHECK(run("pstfMv.acts = {'xyz'} pstfBarCollect()") && is("#pstfBar", "2"));
+  lua_close(L);
+}
+
+TEST_CASE("weapon actions: one switch on the Gameplay page that needs the maneuvers") {
+  const Feature* card = nullptr;
+  for (const auto* f : FeaturesOf("gameplay"))
+    if (std::string(f->id) == kKeyWeaponActions) card = f;
+  CHECK(card != nullptr);
+}

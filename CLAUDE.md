@@ -787,7 +787,7 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   next turn start) via `engine::ApplyEffect` (DecodeEffect + vtable AddEffect); no op 39 (its sleep overlay). The pose
   is ours: `engine::PoseLying` holds the PST animation's die cycle (anim SetSequence vtable +0x170, cell frame +0x118),
   played backwards to get up, from the CGameSprite::AIUpdate slot hook (`InstallSpriteUpdate`), which also paces the
-  trip swing (half speed to the hit, 2x after; `TripPace`; combat.log `PACE` lines per tick: phase, updates, anim run/cycle/frame/seq). A trip hit plays the engine's armour hit sound
+  armed swing (Trip, Knockdown and the weapon actions alike: half speed to the hit, 2x after; `SwingPace`, `ArmedSwingStarts`; combat.log `PACE` lines per tick: phase, updates, anim run/cycle/frame/seq). A trip hit plays the engine's armour hit sound
   (`PlayArmorHitSound`) and the target's damage sequence. Engine melee reach = Chebyshev cells (CAIUtil::CountSquares)
   + RANGE_FUDGE 1 while sprite+0x49BC is set; a reaction starts a new attack round (+0x48B2 = 0xFFFF) or it waits a
   whole round to swing. Withdraw walks: the walk/run cycle is chosen only in the anim's SetSequence (re-set on a flip).
@@ -1388,6 +1388,21 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   Multiplayer: the ghoul's PC rolls the chance, `NetMsg::GhoulTouch`, the victim's PC the save. Probe `PSTF_GhoulTouch([on[, chance]])` -> on, chance,
   ghoul hits, saves asked, held; log `gameplay: ghoul X hits Y: save vs death ..`. Unit `test_ghoul_touch.cpp`; in game `tests\ingame\scenarios\S189*`
   (turn-based and real time; not run yet, written without the game).
+- Weapon actions (`[gameplay] weapon_actions`, live, on, needs `[tbc] maneuvers`; page Gameplay; the user's design; **not run in the game yet**, what to
+  check is in `docs/WEAPON_ACTIONS_PLAN.md`): 13 attacks by the weapon in hand, turn-based only. Pure rules and the table `kActs` in
+  `src/modules/tbc/weapon_actions.h` (a new one: a row there, the enum in maneuvers.h, `ActsOf`, texts `move.<id>` + `_desc`, icon, sound), engine side
+  `weapon_actions.inl` in tbc_module.cpp. Way: `UseAct` arms (`Stance::act`, never together with Trip) -> `ArmedSwingStarts` -> `HitThac0`/`HitOutcome`
+  (`engine::SetHitFilter`, all three Hit calls, melee and shots) -> `SettleAct` inside Swing: notes and sounds only -> `ActsTick` on the next tick:
+  `engine::ExtraHit` (the engine's own Hit against one more creature, `RollEvent::extra`: no swing of the round, no attack die), saves through
+  `ApplyEffect` (op 54 THAC0, op 0 AC, op 12 damage), wounds (`Bleeding`, at `ActTurnStart`; `core/bleeding.h` makes gore drip more).
+  Halved/raised damage: `engine::SetWeaponDamageFilter` changes the number in `CGameEffectDamage::ApplyEffect` (no dice, no spell parent). The others'
+  damage is our own roll (`RollBlow`: item dice and bonus, STR, STATS.IDS 50). 2 uses per action per creature; the party's in GLOBAL `PFWA_<SCRIPTNAME>`
+  (2 bits each, written after the fight, read back with `Infinity_GetScriptVarInt`); a rest = the clock 6 h or more ahead in one step in the same area.
+  AI: `ChooseAct` by expected gain (`ActWorth`), asked by `DirectedAi` and the party AI's plain attack. Multiplayer: `NetMsg::WeaponAct`, the target's PC
+  applies. Rings: `modules/spellarea/foot_rings.h` (shared with the spell areas). Icons are PLACEHOLDERS (`python -I tools/make_weapon_action_bams.py`;
+  a `graphics/move_<id>.jpg` replaces the letters). Sounds `PFSND*.WAV` = copies of `sounds/*.ogg`. Probes `PSTF_WeaponActs([id[, reset]])`,
+  `PSTF_ActTargets(attacker, target, act)`, `PSTF_Maneuver('cleave')`; combat.log `MOVE`/`AI`. Unit `test_weapon_actions.cpp`,
+  `tests/tools/test_weapon_actions.py`; in game S192 (every weapon), S192b (both AIs), neither run yet.
 - Rogues start fights hidden (`[gameplay] rogue_stealth`, live, on; pure `src/modules/gameplay/rogue_stealth.h`: who, and `FightWatch` = when; `engine/stealth.*`):
   the engine's own `CGameSprite::Hide` once per rogue as a fight starts, its roll kept, "nobody near" and "in the dark" answered for it (user's rule:
   the best conditions, never a forced success). In stealth it takes no attack of opportunity (`LiesInWait`: the swing showed it, seen in game). Turn-based: `TurnFightOpens()` from `OpenFight`; real time: the area's battle counter leaves 0.

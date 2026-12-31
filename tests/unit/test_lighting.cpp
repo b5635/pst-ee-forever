@@ -1214,6 +1214,6 @@ TEST_CASE("lighting: the mark shaders and hooks match the logic") {
   const size_t begin = f.find("UiMarkBegin(r)", mr), call = f.find("g_marker_render)(self, vid)", mr), end = f.find("UiMarkEnd()", mr);
   CHECK(begin != std::string::npos && call != std::string::npos && end != std::string::npos && begin < call && call < end);
   CHECK(read("/src/modules/tbc/tbc_module.cpp").find("engine::UiMarkBegin(nullptr);\n  DrawPathFloorLine();") != std::string::npos);
-  CHECK(read("/src/modules/spellarea/spell_area_module.cpp").find("engine::UiMarkBegin(nullptr);\n  engine::DrawPathMarks(") !=
+  CHECK(read("/src/modules/spellarea/foot_rings.h").find("engine::UiMarkBegin(nullptr);\n  engine::DrawPathMarks(") !=
         std::string::npos);
 }

@@ -36,6 +36,11 @@
 namespace pstf::tbc {
 
 enum class Takedown : uint8_t { None, Trip, Knockdown };
+// The weapon's own attacks (weapon_actions.h has their rules). The order is the savegame's: new ones go to the end.
+enum class WeaponAct : uint8_t {
+  None, Cleave, Lacerate, MightyStrike, ConcussiveBlow, SunderArmor, Flare, FireBlast, Chomp, Rend, PreciseStrike, Flurry,
+  SteadyShot, PiercingShot
+};
 
 // What one creature carries from its own turn start to the next one.
 struct Stance {
@@ -43,6 +48,9 @@ struct Stance {
   bool withdrawn = false;  // immune to attacks of opportunity; walks
   int block_stacks = 0;
   Takedown takedown = Takedown::None;  // armed for the first swing of the next attack round
+  WeaponAct act = WeaponAct::None;     // the same for a weapon action; never both
+  bool Armed() const { return takedown != Takedown::None || act != WeaponAct::None; }
+  void Disarm() { takedown = Takedown::None, act = WeaponAct::None; }
   bool prone = false;                  // knocked down (AC -4 = +4 to hit it, lying in its die cycle)
   bool reaction_used = false;          // its attack of opportunity until its next turn
 };
@@ -106,7 +114,7 @@ inline bool CanBlock(const Economy& e, const Stance& s, bool may_block, int atta
 inline bool ApplyBlock(Economy* e, Stance* s, bool may_block, int attacks_left) {
   if (!CanBlock(*e, *s, may_block, attacks_left)) return false;
   s->block_stacks += attacks_left;
-  s->takedown = Takedown::None;
+  s->Disarm();
   e->action_used = true;
   e->act_action = kBlockAction;
   e->since_act = 0;
@@ -120,10 +128,11 @@ inline bool CanTrip(const Economy& e, const Stance& s, bool may_trip) {
 inline bool ToggleTrip(const Economy& e, Stance* s, bool may_trip) {
   if (!CanTrip(e, *s, may_trip)) return false;
   s->takedown = s->takedown == Takedown::Trip ? Takedown::None : Takedown::Trip;
+  if (s->takedown == Takedown::Trip) s->act = WeaponAct::None;
   return true;
 }
 inline bool ArmKnockdown(const Economy& e, Stance* s, bool may_knockdown) {
-  if (!may_knockdown || s->prone || !ActionFree(e) || s->takedown != Takedown::None) return false;
+  if (!may_knockdown || s->prone || !ActionFree(e) || s->Armed()) return false;
   s->takedown = Takedown::Knockdown;
   return true;
 }
@@ -232,13 +241,13 @@ struct Reaction {
   }
 };
 
-// --- the trip swing's pace -------------------------------------------------------------------------------
-// The armed swing starts (the attacker's sequence turns into an attack): the trip sound plays, the wind-up
+// --- the armed swing's pace --------------------------------------------------------------------------------
+// Trip, Knockdown and every weapon action share it. The armed swing starts (the attacker's sequence turns into an attack): its sound plays, the wind-up
 // runs at half speed (its sprite updates every other tick) up to the hit; then the follow-through runs 2x
 // (two updates every tick) until the attack sequence ends. In game the hit lands at frame 8 of 15: 16 ticks
 // of wind-up, then the 7 follow-through frames in 4 ticks (1.5x was 6 ticks: too close to normal to read). Presentation only: the engine's own roll
 // decides, and the slowed wind-up shifts the swing in time, not its rules.
-struct TripPace {
+struct SwingPace {
   enum class Phase : uint8_t { None, Windup, Follow } phase = Phase::None;
   int32_t id = -1;
   uint32_t ticks = 0;
@@ -248,7 +257,7 @@ struct TripPace {
   void Resolved() {
     if (phase == Phase::Windup) phase = Phase::Follow, ticks = 0;
   }
-  void Stop() { *this = TripPace{}; }
+  void Stop() { *this = SwingPace{}; }
   // Sprite updates for this world tick (0, 1 or 2), and whether the pace is over (attack sequence gone).
   int Updates(bool attacking) {
     if (!Active()) return 1;

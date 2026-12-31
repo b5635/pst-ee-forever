@@ -328,6 +328,37 @@ Akcja: 1 (akcja rundy)
 Czas trwania: do początku następnej tury
 
 Wojownik rezygnuje z ataków pozostałych w tej rundzie, aby parować. Każdy taki atak staje się jednym blokiem. Gdy atak wręcz miałby trafić wojownika, zużywa on blok: rzuca 1k20 + 4 przeciw własnemu THAC0, jak atak przeciw klasie pancerza 4. Jeśli rzut się uda, a kość jest równa rzutowi atakującego lub wyższa, cios zostaje nieszkodliwie odbity. Naturalna 1 zawsze zawodzi, a naturalna 20 zawsze się udaje.~
+@move.act_head = ~Akcja broni, zależnie od broni w ręku
+Akcja: pierwszy atak w rundzie
+Użycia: 2 do następnego odpoczynku~
+@move.act_left = ~{0} (zostało {1} z 2 użyć)~
+@move.act_armed = ~{0}: gotowe, zaatakuj wroga (kliknij ponownie, aby anulować)~
+@move.cleave = ~Zamaszyste cięcie~
+@move.cleave_desc = ~Jeden szeroki zamach trafia cel i do 3 wrogów tuż obok niego. Dla każdego jest osobny rzut na atak i na obrażenia, a każdy otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
+@move.lacerate = ~Rozszarpanie~
+@move.lacerate_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo krwawi: na początku każdej z 2 następnych rund traci 2 punkty życia.~
+@move.mighty = ~Potężny cios~
+@move.mighty_desc = ~Jeśli atak trafi, rzuca się na obrażenia dwa razy i liczy się wyższy wynik.~
+@move.concussive = ~Ogłuszający cios~
+@move.concussive_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo ma przez 2 rundy karę 2 punktów do THAC0.~
+@move.sunder = ~Rozbicie pancerza~
+@move.sunder_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw śmierci albo ma przez 2 rundy karę 1 punktu do klasy pancerza.~
+@move.flare = ~Rozbłysk~
+@move.flare_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw czarom albo ma przez 3 rundy karę 1 punktu do THAC0.~
+@move.fireblast = ~Podmuch ognia~
+@move.fireblast_desc = ~Atak zadaje zwykłe obrażenia. Jeśli trafi, cel musi wykonać rzut obronny przeciw czarom albo otrzymuje dodatkowo 1k4 obrażeń od ognia.~
+@move.chomp = ~Kłapnięcie~
+@move.chomp_desc = ~Jeśli ugryzienie trafi, zadaje dodatkowo 1k3 obrażeń.~
+@move.rend = ~Rozdarcie~
+@move.rend_desc = ~Ugryzienie zadaje zwykłe obrażenia. Jeśli trafi, cel krwawi: na początku każdej z 2 następnych rund traci 1 punkt życia. Nie ma rzutu obronnego.~
+@move.precise = ~Precyzyjny cios~
+@move.precise_desc = ~Atak ma premię +2 do rzutu na atak.~
+@move.flurry = ~Grad ciosów~
+@move.flurry_desc = ~Postać zyskuje w tej rundzie jeden atak więcej, ale wszystkie ataki rundy mają karę -2 do rzutu na atak.~
+@move.steady = ~Spokojny strzał~
+@move.steady_desc = ~Strzał ma premię +2 do rzutu na atak.~
+@move.piercing = ~Przebijający strzał~
+@move.piercing_desc = ~Bełt przebija każdego, kto stoi na drodze do celu, łącznie do 3 stworzeń. Dla każdego jest osobny rzut na atak i na obrażenia, a każde otrzymuje połowę obrażeń. Pierścienie pokazują, kto oberwie.~
 
 // ---- ct
 @ct.miss = ~Pudło!~
@@ -850,6 +881,47 @@ Rozmiary są takie, jakich używa gra, więc trafione zostanie to, co pokazuje p
 - Pozostają ukryci przez 3 rundy. Potem gra rzuca ponownie co 3 rundy według swoich zwykłych zasad, w walkach turowych na początku ich tury.
 - W walkach turowych ukryty złodziej nie wykonuje ataków okazyjnych, więc to ty decydujesz, kiedy uderzy.
 - Dotyczy złodziei i każdego, kto jest nim po części, na przykład Anny, albo Bezimiennego, dopóki jest złodziejem. Działa w czasie rzeczywistym i w walkach turowych.~
+@opt.gameplay.weapon_actions.title = ~Akcje broni~
+@opt.gameplay.weapon_actions.blurb = ~Każdy rodzaj broni ma w walce turowej dwa ataki specjalne, jak w Baldur's Gate 3. Każdego możesz użyć dwa razy, zanim odpoczniesz, a wrogowie też ich używają.~
+@opt.gameplay.weapon_actions.details = ~Wybierz akcję na pasku szybkiego dostępu, a potem zaatakuj. Liczy się dla pierwszego ataku tej rundy, kolejne ataki są zwykłe. Liczba na przycisku pokazuje pozostałe użycia. Każda akcja ma własne 2 użycia.
+
+# Topory
+- Zamaszyste cięcie: trafia cel i do 3 wrogów tuż obok, każdego za połowę obrażeń.
+- Rozszarpanie: cel krwawi za 2 obrażenia na początku 2 następnych rund. Rzut obronny przeciw śmierci temu zapobiega.
+
+# Młoty
+- Potężny cios: rzuca na obrażenia dwa razy i bierze wyższy wynik.
+- Ogłuszający cios: kara 2 punktów do THAC0 celu na 2 rundy. Rzut obronny przeciw śmierci temu zapobiega.
+
+# Pałki i buzdygany
+- Rozbicie pancerza: kara 1 punktu do klasy pancerza celu na 2 rundy. Rzut obronny przeciw śmierci temu zapobiega.
+- Ogłuszający cios.
+
+# Ostrze Dak'kona i inne miecze
+- Zamaszyste cięcie.
+- Potężny cios.
+
+# Sztylety i sztylety pięściowe
+- Precyzyjny cios: +2 do trafienia.
+- Rozszarpanie.
+
+# Pięści, broń pięściowa i Fall-from-Grace
+- Grad ciosów: jeden atak więcej w tej rundzie, ale wszystkie ataki z -2 do trafienia.
+- Ogłuszający cios.
+
+# Ignus
+- Rozbłysk: kara 1 punktu do THAC0 celu na 3 rundy. Rzut obronny przeciw czarom temu zapobiega.
+- Podmuch ognia: dodatkowo 1k4 obrażeń od ognia. Rzut obronny przeciw czarom temu zapobiega.
+
+# Morte
+- Kłapnięcie: dodatkowo 1k3 obrażeń.
+- Rozdarcie: cel krwawi za 1 obrażenie na początku 2 następnych rund. Bez rzutu obronnego.
+
+# Nordom
+- Spokojny strzał: +2 do trafienia.
+- Przebijający strzał: przebija do 3 stworzeń na swojej drodze, każde za połowę obrażeń.
+
+Pierścienie pod wrogami pokazują, kogo trafią Zamaszyste cięcie i Przebijający strzał. W walce w czasie rzeczywistym nic się nie zmienia.~
 @opt.gameplay.enemy_items.title = ~Wrogowie używają przedmiotów~
 @opt.gameplay.enemy_items.blurb = ~Ludzie, z którymi walczysz, mogą mieć przy sobie talizmany, bandaże i sztuczki, i używają ich. To, co noszą, zależy od ich poziomu, klasy i od tego, kim są.~
 @opt.gameplay.enemy_items.details = ~- Przedmioty noszą tylko ludzie i im podobni: ludzie, diabelstwa, aasimarowie, githzerai, githyanki, bariaury i Thokola. Ghule i inni nieumarli, czarty, zwierzęta i konstrukty nigdy. Szczurołaki mają tylko Amulety po trzykroć ślepego.
@@ -1750,6 +1822,7 @@ Wszystko jest zapisywane w pst_forever.ini, tym samym pliku, który edytuje to o
 @ini.locks.container_colors = ~Pojemniki, w których nic nie ma, dostają szary obrys (gdy na nie wskazujesz, trzymasz Tab lub używasz przycisku Pokaż szczegóły). Te z przedmiotami zachowują zwykły turkus. 0 = oryginał.~
 @ini.gameplay.ghoul_paralysis = ~Ghule paraliżują, jak w Baldur's Gate 1 i 2: przy każdym trafieniu ghula jest 25% szans, że ofiara musi wykonać udany rzut obronny przeciw śmierci albo stoi sparaliżowana przez 5 sekund (1 stracona tura w walce turowej). Nie działa na nieumarłych ani na nikogo odpornego na paraliż. Czas rzeczywisty i tury. 0 = oryginał: trafienie ghula tylko rani.~
 @ini.gameplay.rogue_stealth = ~Złodzieje zaczynają walkę w ukryciu: gdy zaczyna się walka, każdy złodziej w drużynie (także wojownik-złodziej i podobni) próbuje się ukryć, tak jakby było ciemno i nikt go jeszcze nie zauważył. To własny rzut gry na ukrycie z najlepszą szansą: k100 minus 20 przeciwko umiejętności Krycie się. Pozostają ukryci przez 3 rundy albo do ataku. Czas rzeczywisty i tury. 0 = oryginał: ukrywają się, gdy im każesz.~
+@ini.gameplay.weapon_actions = ~Akcje broni: w walce turowej każdy rodzaj broni ma dwa ataki specjalne, jak w Baldur's Gate 3. Wybierasz je na pasku szybkiego dostępu przed atakiem i liczą się dla pierwszego ataku rundy. Każda akcja ma własne 2 użycia do następnego odpoczynku, a zapis gry je pamięta. Topory: Zamaszyste cięcie, Rozszarpanie. Młoty: Potężny cios, Ogłuszający cios. Pałki i buzdygany: Rozbicie pancerza, Ogłuszający cios. Ostrze Dak'kona i inne miecze: Zamaszyste cięcie, Potężny cios. Sztylety i sztylety pięściowe: Precyzyjny cios, Rozszarpanie. Pięści, broń pięściowa i Fall-from-Grace: Grad ciosów, Ogłuszający cios. Ignus: Rozbłysk, Podmuch ognia. Morte: Kłapnięcie, Rozdarcie. Nordom: Spokojny strzał, Przebijający strzał. Wrogowie też ich używają. Wymaga [tbc] maneuvers. 0 = oryginał: broń wykonuje tylko zwykłe ataki.~
 @ini.gameplay.enemy_items = ~Wrogowie używają przedmiotów: ci, którzy z tobą walczą (ludzie, diabelstwa, aasimarowie, Githzerai, githyanki, bariaury, Thokola), mogą mieć talizmany, bandaże i sztuczki zależnie od poziomu i klasy, i używają ich: leczenie (najpierw ci, którym jest gorzej), ochrona, siła dla odpowiedniego sojusznika, Grabarze balsamują nieumarłych, Githzerai używają Szepczących butelek i sztuczek przeciwko twojej drużynie. Dostają je, gdy drużyna pierwszy raz się zbliży. Szczurołaki mają tylko Amulety po trzykroć ślepego. Nieumarli, czarty, zwierzęta i konstrukty nigdy. Tabela jest na stronie Zasady gry w obu oknach opcji. Czas rzeczywisty i tury (tam to ich akcja). 0 = oryginał: mają to, co dała im gra, i niczego nie używają.~
 @ini.gameplay.enemy_items_chance = ~Jak często mają przedmioty, w procentach tabeli: 100 = jak podano, 50 = o połowę rzadziej, 200 = dwa razy częściej.~
 @ini.gameplay.enemy_items_recover = ~Szansa w procentach, że możesz zabrać przedmiot, który wróg dostał i którego nie użył. Reszta przepada razem z właścicielem. 0 = nigdy żadnego nie znajdziesz, 100 = zawsze. Nie dotyczy przedmiotów z oryginalnej gry.~

@@ -328,6 +328,37 @@ Action : 1 (l'action du round)
 Durée : jusqu'au début du tour suivant
 
 Le guerrier renonce aux attaques qui lui restent ce round pour parer. Chacune devient une parade. Quand une attaque de mêlée devrait toucher le guerrier, une parade est dépensée : le guerrier lance 1d20 + 4 contre son propre TAC0, comme une attaque contre une classe d'armure de 4. Si ce jet réussit et que le dé égale ou dépasse le jet de l'attaquant, le coup est détourné sans dommage. Un 1 naturel échoue toujours et un 20 naturel réussit toujours.~
+@move.act_head = ~Action d'arme, selon l'arme en main
+Action : la première attaque du round
+Utilisations : 2 jusqu'au prochain repos~
+@move.act_left = ~{0} ({1} utilisation(s) restante(s) sur 2)~
+@move.act_armed = ~{0} : prêt, attaquez un ennemi (cliquez encore pour annuler)~
+@move.cleave = ~Fauchage~
+@move.cleave_desc = ~Un large coup frappe la cible et jusqu'à 3 ennemis proches d'elle. Chacun a son propre jet d'attaque et de dégâts, et chacun subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
+@move.lacerate = ~Lacération~
+@move.lacerate_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou saigner : elle perd 2 points de vie au début de chacun de ses 2 rounds suivants.~
+@move.mighty = ~Frappe puissante~
+@move.mighty_desc = ~Si l'attaque touche, ses dégâts sont lancés deux fois et le meilleur résultat compte.~
+@move.concussive = ~Coup percutant~
+@move.concussive_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou subir un malus de 2 points à son TAC0 pendant 2 rounds.~
+@move.sunder = ~Brise-armure~
+@move.sunder_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre la mort ou subir un malus de 1 point à sa classe d'armure pendant 2 rounds.~
+@move.flare = ~Éblouissement~
+@move.flare_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre les sorts ou subir un malus de 1 point à son TAC0 pendant 3 rounds.~
+@move.fireblast = ~Souffle de feu~
+@move.fireblast_desc = ~L'attaque inflige ses dégâts normaux. Si elle touche, la cible doit réussir un jet de sauvegarde contre les sorts ou subir 1d4 points de dégâts de feu en plus.~
+@move.chomp = ~Croque~
+@move.chomp_desc = ~Si la morsure touche, elle inflige 1d3 points de dégâts en plus.~
+@move.rend = ~Déchirure~
+@move.rend_desc = ~La morsure inflige ses dégâts normaux. Si elle touche, la cible saigne : elle perd 1 point de vie au début de chacun de ses 2 rounds suivants. Il n'y a pas de jet de sauvegarde.~
+@move.precise = ~Frappe précise~
+@move.precise_desc = ~L'attaque bénéficie d'un bonus de +2 au jet d'attaque.~
+@move.flurry = ~Déluge de coups~
+@move.flurry_desc = ~Le personnage gagne une attaque de plus ce round, mais toutes les attaques du round se font avec un malus de -2 au jet d'attaque.~
+@move.steady = ~Tir posé~
+@move.steady_desc = ~Le tir bénéficie d'un bonus de +2 au jet d'attaque.~
+@move.piercing = ~Tir perforant~
+@move.piercing_desc = ~Le carreau traverse quiconque se trouve sur le chemin de la cible, jusqu'à 3 créatures en tout. Chacune a son propre jet d'attaque et de dégâts, et chacune subit la moitié des dégâts. Des anneaux montrent qui sera touché.~
 
 // ---- ct
 @ct.miss = ~Raté !~
@@ -850,6 +881,47 @@ Les tailles sont celles du jeu : ce que montre l'anneau est ce qui sera touché.
 - Ils restent cachés 3 rounds. Ensuite, le jeu relance les dés tous les 3 rounds selon ses règles normales, au début de leur tour dans les combats au tour par tour.
 - Au tour par tour, un voleur caché ne fait pas d'attaques d'opportunité : c'est toi qui décides quand frapper.
 - Vaut pour les voleurs et tous ceux qui le sont en partie, comme Annah, ou le Sans-Nom tant qu'il est voleur. Fonctionne en temps réel et au tour par tour.~
+@opt.gameplay.weapon_actions.title = ~Actions d'arme~
+@opt.gameplay.weapon_actions.blurb = ~Chaque type d'arme a deux attaques spéciales dans les combats au tour par tour, comme dans Baldur's Gate 3. Vous pouvez utiliser chacune deux fois avant de vous reposer, et les ennemis s'en servent aussi.~
+@opt.gameplay.weapon_actions.details = ~Choisissez-en une dans la barre d'action, puis attaquez. Elle compte pour la première attaque de ce round, les suivantes sont normales. Le chiffre sur le bouton indique les utilisations restantes. Chaque action a ses 2 utilisations à elle.
+
+# Haches
+- Fauchage : touche la cible et jusqu'à 3 ennemis proches, chacun pour la moitié des dégâts.
+- Lacération : la cible saigne pour 2 dégâts au début de ses 2 rounds suivants. Un jet de sauvegarde contre la mort l'évite.
+
+# Marteaux
+- Frappe puissante : lance les dégâts deux fois et garde le meilleur résultat.
+- Coup percutant : malus de 2 points au TAC0 de la cible pendant 2 rounds. Un jet de sauvegarde contre la mort l'évite.
+
+# Gourdins et masses
+- Brise-armure : malus de 1 point à la classe d'armure de la cible pendant 2 rounds. Un jet de sauvegarde contre la mort l'évite.
+- Coup percutant.
+
+# Lame de Dak'kon et autres épées
+- Fauchage.
+- Frappe puissante.
+
+# Dagues et dagues de poing
+- Frappe précise : +2 pour toucher.
+- Lacération.
+
+# Poings, armes de poing et Fall-from-Grace
+- Déluge de coups : une attaque de plus ce round, mais toutes à -2 pour toucher.
+- Coup percutant.
+
+# Ignus
+- Éblouissement : malus de 1 point au TAC0 de la cible pendant 3 rounds. Un jet de sauvegarde contre les sorts l'évite.
+- Souffle de feu : 1d4 dégâts de feu en plus. Un jet de sauvegarde contre les sorts l'évite.
+
+# Morte
+- Croque : 1d3 dégâts en plus.
+- Déchirure : la cible saigne pour 1 dégât au début de ses 2 rounds suivants. Pas de jet de sauvegarde.
+
+# Nordom
+- Tir posé : +2 pour toucher.
+- Tir perforant : traverse jusqu'à 3 créatures sur son chemin, chacune pour la moitié des dégâts.
+
+Des anneaux sous vos ennemis montrent qui Fauchage et Tir perforant toucheront. Rien ne change dans les combats en temps réel.~
 @opt.gameplay.enemy_items.title = ~Les ennemis utilisent des objets~
 @opt.gameplay.enemy_items.blurb = ~Les gens que tu combats peuvent avoir des charmes, des bandages et des ruses sur eux, et ils s'en servent. Ce qu'ils portent dépend de leur niveau, de leur classe et de ce qu'ils sont.~
 @opt.gameplay.enemy_items.details = ~- Seuls les gens ont des objets : humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures et Thokolas. Les goules et autres morts-vivants, les fiélons, les animaux et les créatures artificielles, jamais. Les rats-garous n'ont que des Charmes des Trois Aveugles.
@@ -1750,6 +1822,7 @@ Tout est enregistré dans pst_forever.ini, le même fichier que modifie cette fe
 @ini.locks.container_colors = ~Les contenants vides ont un contour gris (quand vous les pointez, maintenez Tab ou utilisez le bouton Révéler les détails). Ceux qui contiennent des objets gardent le cyan habituel. 0 = original.~
 @ini.gameplay.ghoul_paralysis = ~Les goules paralysent, comme dans Baldur's Gate 1 et 2 : chaque fois qu'une goule touche, il y a 25 % de chances que sa victime doive réussir un jet de sauvegarde contre la mort ou rester paralysée pendant 5 secondes (1 tour perdu dans un combat au tour par tour). Sans effet sur les morts-vivants ni sur ceux qui sont immunisés contre la paralysie. Temps réel et tour par tour. 0 = original : le coup d'une goule ne fait que blesser.~
 @ini.gameplay.rogue_stealth = ~Les voleurs commencent les combats cachés : quand un combat commence, chaque voleur de ton groupe (guerriers-voleurs et autres aussi) tente de se cacher, comme s'il faisait nuit et que personne ne l'avait encore vu. C'est le jet du jeu lui-même avec les meilleures chances : 1d100 moins 20 contre la compétence Furtivité. Ils restent cachés 3 rounds ou jusqu'à ce qu'ils attaquent. Temps réel et tour par tour. 0 = original : ils se cachent quand tu le leur demandes.~
+@ini.gameplay.weapon_actions = ~Actions d'arme : dans les combats au tour par tour, chaque type d'arme a deux attaques spéciales, comme dans Baldur's Gate 3. Vous les choisissez dans la barre d'action avant d'attaquer, et elles comptent pour la première attaque du round. Chaque action a ses 2 utilisations à elle jusqu'au prochain repos, et la sauvegarde les retient. Haches : Fauchage, Lacération. Marteaux : Frappe puissante, Coup percutant. Gourdins et masses : Brise-armure, Coup percutant. Lame de Dak'kon et autres épées : Fauchage, Frappe puissante. Dagues et dagues de poing : Frappe précise, Lacération. Poings, armes de poing et Fall-from-Grace : Déluge de coups, Coup percutant. Ignus : Éblouissement, Souffle de feu. Morte : Croque, Déchirure. Nordom : Tir posé, Tir perforant. Les ennemis s'en servent aussi. Nécessite [tbc] maneuvers. 0 = original : les armes ne font que des attaques normales.~
 @ini.gameplay.enemy_items = ~Les ennemis utilisent des objets : les gens qui te combattent (humains, tieffelins, aasimars, githzeraïs, githyankis, bariaures, Thokolas) peuvent avoir des charmes, des bandages et des ruses selon leur niveau et leur classe, et s'en servent : soins (le plus mal en point d'abord), protection, force au bon allié, embaumement des morts-vivants par les Hommes-Poussière, Fioles Murmurantes des Githzeraïs et ruses contre ton groupe. Ils les reçoivent quand le groupe s'approche pour la première fois. Les rats-garous n'ont que des Charmes des Trois Aveugles. Jamais les morts-vivants, les fiélons, les animaux ni les créatures artificielles. Le tableau est sur la page Règles du jeu des deux fenêtres d'options. Temps réel et tour par tour (là, c'est leur action). 0 = original : ils ont ce que le jeu leur a donné et n'en utilisent rien.~
 @ini.gameplay.enemy_items_chance = ~À quelle fréquence ils ont des objets, en pourcentage du tableau : 100 = tel quel, 50 = moitié moins souvent, 200 = deux fois plus souvent.~
 @ini.gameplay.enemy_items_recover = ~La probabilité, en pourcentage, que tu puisses prendre un objet qu'un ennemi a reçu et n'a pas utilisé. Le reste est perdu avec son propriétaire. 0 = tu n'en trouves jamais, 100 = toujours. Les objets du jeu original ne sont pas concernés.~

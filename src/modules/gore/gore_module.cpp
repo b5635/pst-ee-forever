@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "core/bleeding.h"
 #include "core/config.h"
 #include "core/live_options.h"
 #include "core/log.h"
@@ -135,7 +136,7 @@ void UpdateDrips(uint64_t area, float dt) {
   if (!g_set.drips || !area || !engine::HudAvailable()) return;
   for (const engine::SpriteInfo& sp : engine::AllSprites()) {
     if (sp.area != area || sp.max_hp <= 0) continue;
-    const float rate = DripRate(sp.hp, sp.max_hp);
+    const float rate = WoundDripRate(sp.hp, sp.max_hp, HasOpenWound(sp.id));
     if (rate <= 0.0f) {
       g_drips.Forget(sp.id);
       g_drip_stage.erase(sp.id);
@@ -150,8 +151,8 @@ void UpdateDrips(uint64_t area, float dt) {
     const int stage = int(rate);
     auto it = g_drip_stage.find(sp.id);
     if (it == g_drip_stage.end() || it->second != stage) {
-      Log("gore: %X (%s) bleeds at %d/%d hp, drips %.2f/s", static_cast<unsigned>(sp.id), MaterialName(mat), sp.hp,
-          sp.max_hp, rate);
+      Log("gore: %X (%s) bleeds at %d/%d hp%s, drips %.2f/s", static_cast<unsigned>(sp.id), MaterialName(mat), sp.hp,
+          sp.max_hp, HasOpenWound(sp.id) ? " from an open wound" : "", rate);
       g_drip_stage[sp.id] = stage;
     }
     int th = engine::SpriteTextHeight(sp.id);

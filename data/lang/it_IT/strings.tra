@@ -328,6 +328,37 @@ Azione: 1 (l'azione del round)
 Durata: Fino all'inizio del turno successivo
 
 Il combattente rinuncia agli attacchi rimasti in questo round per parare. Ognuno di questi attacchi diventa una parata. Quando un attacco in mischia colpirebbe il combattente, si spende una parata: il combattente tira 1d20 + 4 contro il proprio THAC0, come un attacco contro Classe Armatura 4. Se il tiro riesce e il dado è pari o superiore al tiro dell'attaccante, il colpo viene deviato senza danni. Un 1 naturale fallisce sempre e un 20 naturale riesce sempre.~
+@move.act_head = ~Azione dell'arma, secondo l'arma in mano
+Azione: Il primo attacco del round
+Usi: 2 fino al prossimo riposo~
+@move.act_left = ~{0} ({1} usi rimasti su 2)~
+@move.act_armed = ~{0}: pronto, attacca un nemico (clicca di nuovo per annullare)~
+@move.cleave = ~Fendente ampio~
+@move.cleave_desc = ~Un solo ampio fendente colpisce il bersaglio e fino a 3 nemici vicini. Ognuno ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuno subisce metà danni. Degli anelli mostrano chi verrà colpito.~
+@move.lacerate = ~Lacerazione~
+@move.lacerate_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o sanguina: perde 2 punti ferita all'inizio di ognuno dei suoi prossimi 2 round.~
+@move.mighty = ~Colpo possente~
+@move.mighty_desc = ~Se l'attacco colpisce, i danni si tirano due volte e vale il risultato più alto.~
+@move.concussive = ~Colpo stordente~
+@move.concussive_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o subisce una penalità di 2 punti al THAC0 per 2 round.~
+@move.sunder = ~Spezza armatura~
+@move.sunder_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro la morte o subisce una penalità di 1 punto alla Classe Armatura per 2 round.~
+@move.flare = ~Bagliore~
+@move.flare_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro gli incantesimi o subisce una penalità di 1 punto al THAC0 per 3 round.~
+@move.fireblast = ~Vampata~
+@move.fireblast_desc = ~L'attacco infligge i danni normali. Se colpisce, il bersaglio deve superare un tiro salvezza contro gli incantesimi o subisce altri 1d4 danni da fuoco.~
+@move.chomp = ~Morso feroce~
+@move.chomp_desc = ~Se il morso colpisce, infligge 1d3 danni in più.~
+@move.rend = ~Squarcio~
+@move.rend_desc = ~Il morso infligge i danni normali. Se colpisce, il bersaglio sanguina: perde 1 punto ferita all'inizio di ognuno dei suoi prossimi 2 round. Non c'è tiro salvezza.~
+@move.precise = ~Colpo preciso~
+@move.precise_desc = ~L'attacco ha un bonus di +2 al tiro per colpire.~
+@move.flurry = ~Raffica di colpi~
+@move.flurry_desc = ~Il personaggio ottiene un attacco in più in questo round, ma tutti gli attacchi del round subiscono una penalità di -2 al tiro per colpire.~
+@move.steady = ~Tiro fermo~
+@move.steady_desc = ~Il tiro ha un bonus di +2 al tiro per colpire.~
+@move.piercing = ~Tiro perforante~
+@move.piercing_desc = ~Il dardo attraversa chiunque si trovi sulla strada del bersaglio, fino a 3 creature in tutto. Ognuna ha il proprio tiro per colpire e il proprio tiro dei danni, e ognuna subisce metà danni. Degli anelli mostrano chi verrà colpito.~
 
 // ---- ct
 @ct.miss = ~Mancato!~
@@ -850,6 +881,47 @@ Le dimensioni sono quelle del gioco: ciò che mostra l'anello è ciò che viene 
 - Restano nascosti per 3 round. Poi il gioco tira di nuovo ogni 3 round con le sue regole normali, all'inizio del loro turno nei combattimenti a turni.
 - Nei combattimenti a turni un ladro nascosto non fa attacchi di opportunità, quindi decidi tu quando colpire.
 - Vale per i ladri e per chi lo è in parte, come Annah, o il Senza Nome finché è un ladro. Funziona in tempo reale e nei combattimenti a turni.~
+@opt.gameplay.weapon_actions.title = ~Azioni delle armi~
+@opt.gameplay.weapon_actions.blurb = ~Ogni tipo di arma ha due attacchi speciali nei combattimenti a turni, come in Baldur's Gate 3. Puoi usare ognuno due volte prima di riposare, e li usano anche i nemici.~
+@opt.gameplay.weapon_actions.details = ~Scegline una nella barra rapida e poi attacca. Vale per il primo attacco di quel round, quelli dopo sono normali. Il numero sul pulsante mostra gli usi rimasti. Ogni azione ha i suoi 2 usi.
+
+# Asce
+- Fendente ampio: colpisce il bersaglio e fino a 3 nemici vicini, ognuno per metà danni.
+- Lacerazione: il bersaglio sanguina per 2 danni all'inizio dei suoi prossimi 2 round. Un tiro salvezza contro la morte lo evita.
+
+# Martelli
+- Colpo possente: tira i danni due volte e prende il risultato più alto.
+- Colpo stordente: penalità di 2 punti al THAC0 del bersaglio per 2 round. Un tiro salvezza contro la morte la evita.
+
+# Clave e mazze
+- Spezza armatura: penalità di 1 punto alla Classe Armatura del bersaglio per 2 round. Un tiro salvezza contro la morte la evita.
+- Colpo stordente.
+
+# Lama di Dak'kon e altre spade
+- Fendente ampio.
+- Colpo possente.
+
+# Pugnali e pugnali da pugno
+- Colpo preciso: +2 per colpire.
+- Lacerazione.
+
+# Pugni, armi da pugno e Fall-from-Grace
+- Raffica di colpi: un attacco in più in questo round, ma tutti a -2 per colpire.
+- Colpo stordente.
+
+# Ignus
+- Bagliore: penalità di 1 punto al THAC0 del bersaglio per 3 round. Un tiro salvezza contro gli incantesimi la evita.
+- Vampata: 1d4 danni da fuoco in più. Un tiro salvezza contro gli incantesimi li evita.
+
+# Morte
+- Morso feroce: 1d3 danni in più.
+- Squarcio: il bersaglio sanguina per 1 danno all'inizio dei suoi prossimi 2 round. Nessun tiro salvezza.
+
+# Nordom
+- Tiro fermo: +2 per colpire.
+- Tiro perforante: attraversa fino a 3 creature sulla sua strada, ognuna per metà danni.
+
+Degli anelli sotto i nemici mostrano chi colpiranno Fendente ampio e Tiro perforante. Nei combattimenti in tempo reale non cambia nulla.~
 @opt.gameplay.enemy_items.title = ~I nemici usano oggetti~
 @opt.gameplay.enemy_items.blurb = ~Le persone contro cui combatti possono avere amuleti, bende e trucchi, e li usano. Quello che portano dipende dal loro livello, dalla loro classe e da cosa sono.~
 @opt.gameplay.enemy_items.details = ~- Solo le persone hanno oggetti: umani, tiefling, aasimar, githzerai, githyanki, bariaur e Thokola. Ghoul e altri non morti, immondi, animali e costrutti mai. I ratti mannari hanno solo Talismani della Triplice Cecità.
@@ -1750,6 +1822,7 @@ Tutto viene salvato in pst_forever.ini, lo stesso file che modifica questa fines
 @ini.locks.container_colors = ~I contenitori senza niente dentro hanno un contorno grigio (quando li indichi, tieni premuto Tab o usi il pulsante Mostra dettagli). Quelli con oggetti mantengono il solito ciano. 0 = originale.~
 @ini.gameplay.ghoul_paralysis = ~I ghoul paralizzano, come in Baldur's Gate 1 e 2: ogni volta che un ghoul colpisce, c'è il 25% di probabilità che la vittima debba superare un tiro salvezza contro morte o restare paralizzata per 5 secondi (1 turno perso in un combattimento a turni). Non ha effetto sui non morti né su chi è immune alla paralisi. Tempo reale e a turni. 0 = originale: il colpo di un ghoul ferisce soltanto.~
 @ini.gameplay.rogue_stealth = ~I ladri iniziano gli scontri nascosti: quando inizia uno scontro, ogni ladro del gruppo (anche guerrieri-ladri e simili) prova a nascondersi, come se fosse buio e nessuno lo avesse ancora visto. È il tiro del gioco stesso con le probabilità migliori: 1d100 meno 20 contro l'abilità Furtività. Restano nascosti per 3 round o finché non attaccano. Tempo reale e a turni. 0 = originale: si nascondono quando glielo dici tu.~
+@ini.gameplay.weapon_actions = ~Azioni delle armi: nei combattimenti a turni ogni tipo di arma ha due attacchi speciali, come in Baldur's Gate 3. Li scegli nella barra rapida prima di attaccare e valgono per il primo attacco del round. Ogni azione ha i suoi 2 usi fino al prossimo riposo, e il salvataggio li ricorda. Asce: Fendente ampio, Lacerazione. Martelli: Colpo possente, Colpo stordente. Clave e mazze: Spezza armatura, Colpo stordente. Lama di Dak'kon e altre spade: Fendente ampio, Colpo possente. Pugnali e pugnali da pugno: Colpo preciso, Lacerazione. Pugni, armi da pugno e Fall-from-Grace: Raffica di colpi, Colpo stordente. Ignus: Bagliore, Vampata. Morte: Morso feroce, Squarcio. Nordom: Tiro fermo, Tiro perforante. Li usano anche i nemici. Richiede [tbc] maneuvers. 0 = originale: le armi fanno solo attacchi normali.~
 @ini.gameplay.enemy_items = ~I nemici usano oggetti: le persone che ti combattono (umani, tiefling, aasimar, Githzerai, githyanki, bariaur, Thokola) possono avere amuleti, bende e trucchi secondo il livello e la classe, e li usano: cura (prima chi sta peggio), protezione, forza all'alleato giusto, i Cinerei imbalsamano i non morti, i Githzerai usano Otre Sussurranti e trucchi contro il tuo gruppo. Li ricevono quando il gruppo si avvicina per la prima volta. I ratti mannari hanno solo Talismani della Triplice Cecità. Non morti, immondi, animali e costrutti mai. La tabella è nella pagina Regole di gioco di entrambe le finestre delle opzioni. Tempo reale e a turni (lì è la loro azione). 0 = originale: hanno quello che il gioco ha dato loro e non ne usano niente.~
 @ini.gameplay.enemy_items_chance = ~Quanto spesso hanno oggetti, in percentuale della tabella: 100 = com'è, 50 = la metà delle volte, 200 = il doppio.~
 @ini.gameplay.enemy_items_recover = ~La probabilità, in percentuale, che tu possa prendere un oggetto che un nemico ha ricevuto e non ha usato. Il resto va perso con il suo proprietario. 0 = non ne trovi mai, 100 = sempre. Gli oggetti del gioco originale non cambiano.~
