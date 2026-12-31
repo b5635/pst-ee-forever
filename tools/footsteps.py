@@ -2,13 +2,13 @@
 """Footsteps for PST:EE ([sound] footsteps), under the names the game asks for.
 
 PST:EE's engine still plays a step every few ticks of a walk (CGameSprite::AIUpdateWalk, lin 51FFA0) on channels 18 and 19; it is
-silent only because the game ships no such sounds. Two sets, both in data/footsteps:
-  PFS<floor>[C|P]<n>  Torment's own bodies (src/modules/sound/footstep_logic.h): Icewind Dale's steps, the fuller set, alone or with
-                      its chain (C) or plate (P) mixed in. IWD has no water: BG2's.
-  WAL_nn[A..D]        what the engine asks for by itself, for BG2 bodies that mods bring: BG2's.
-BG2 and IWD play these channels at 25 % (SNDCHANN.2DA), PST at 100 %, so our copies are that much quieter.
+silent only because the game ships no such sounds. One set, from Icewind Dale, in data/footsteps:
+  PFS<floor>[C|P]<n>  Torment's own bodies (src/modules/sound/footstep_logic.h): IWD's steps, alone or with its chain (C) or
+                      plate (P) mixed in. IWD's WAL_01 is its water set too.
+  WAL_nn[A..D]        what the engine asks for by itself, for BG2 bodies that mods bring: IWD's as well.
+IWD plays these channels at 25 % (SNDCHANN.2DA), PST at 100 %, so our copies are that much quieter.
 
-  python -I tools/footsteps.py extract   data/footsteps/*.WAV (needs BG2:EE, IWD:EE and ffmpeg)
+  python -I tools/footsteps.py extract   data/footsteps/*.WAV (needs IWD:EE and ffmpeg)
   python -I tools/footsteps.py check     every sound that can be asked for is there
 """
 import math
@@ -19,7 +19,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(HERE)  # after the standard library: tools/re.py must not shadow `re`
-BG2 = "E:/Baldur's Gate II - Enhanced Edition"
 IWD = "E:/Icewind Dale Enhanced Edition"
 OUT = os.path.join(os.path.dirname(HERE), "data", "footsteps")
 VOLUME = 0.25
@@ -34,7 +33,7 @@ FLOORS = {
     "D": (IWD, [f"FS_DIRT{i}" for i in range(1, 7)], -31),
     "G": (IWD, [f"FS_GRAS{i}" for i in range(1, 7)], -33),
     "T": (IWD, [f"FS_TOMB{i}" for i in range(1, 7)], -29),
-    "A": (BG2, ["WAL_01", "WAL_01A", "WAL_01B", "WAL_01C", "WAL_01D"], -31),
+    "A": (IWD, ["WAL_01", "WAL_01A", "WAL_01B", "WAL_01C", "WAL_01D"], -31),
 }
 # The armour over it, as loud on every floor.
 ARMOR = {"C": ([f"A_CHAIN{i}" for i in range(1, 7)], -33), "P": ([f"A_PLATE{i}" for i in range(1, 9)], -30)}
@@ -56,11 +55,10 @@ def extract():
 
   import ieres
   os.makedirs(OUT, exist_ok=True)
-  raw = {}
-  for game, names in ((BG2, WAL), (IWD, [n for g, t, _ in FLOORS.values() if g == IWD for n in t] + [n for t, _ in ARMOR.values() for n in t])):
-    ieres.GAME, ieres._bifs = game, {}
-    key = ieres.load_key()
-    raw.update({n: ieres.from_bif(*key[(n, "WAV")]) for n in names})
+  ieres.GAME, ieres._bifs = IWD, {}
+  key = ieres.load_key()
+  names = sorted(set(WAL) | {n for _, takes, _ in FLOORS.values() for n in takes} | {n for takes, _ in ARMOR.values() for n in takes})
+  raw = {n: ieres.from_bif(*key[(n, "WAV")]) for n in names}
 
   with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(6) as ex:
     for n, b in raw.items():

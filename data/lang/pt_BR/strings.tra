@@ -1196,7 +1196,7 @@ Em 60%, a música e os sons de fundo tocam a 40% do volume enquanto uma voz é o
 - Vale na próxima vez que o jogo iniciar.~
 @opt.sound.footsteps.title = ~Passos~
 @opt.sound.footsteps.blurb = ~Dá para ouvir as pessoas andando e correndo, e o som muda em pedra, madeira, terra, grama e água. O jogo original é mudo nisso.~
-@opt.sound.footsteps.details = ~O jogo sabe tocar passos sozinho, só foi lançado sem os sons. Estes são de Icewind Dale e Baldur's Gate II.
+@opt.sound.footsteps.details = ~O jogo sabe tocar passos sozinho, só foi lançado sem os sons. Estes são de Icewind Dale.
 
 - Pedra, madeira, terra, grama, tumbas e água soam cada uma de um jeito.
 - Cotas de malha e armaduras de placas tilintam a cada passo.
@@ -1568,7 +1568,7 @@ Tudo é salvo no pst_forever.ini, o mesmo arquivo que esta janela edita. As linh
 @ini.sound.cast_chants = ~As criaturas entoam cânticos enquanto lançam magias, com as vozes de conjuração de Baldur's Gate II (sons CHA_, enviados como override\PFCH*.WAV). Cada magia é ligada a uma escola; só conjuradores masculinos e femininos entoam, e o cântico para quando a magia sai ou a conjuração é interrompida. Os personagens principais nunca entoam, e uma criatura com falas de conjuração próprias (Ravel, Trias) fica com elas. 0 = original (ninguém entoa).~
 @ini.sound.container_sounds = ~Abrir e fechar um recipiente toca um som, os de Baldur's Gate II: bolsas, baús, caixotes, barris, livros de magias, cadáveres... (fornecidos como override\PFCS*.WAV, com a tabela que os escolhe em pst_forever\assets\containers). Precisa reiniciar o jogo. 0 = original (recipientes mudos).~
 @ini.sound.needle_sound = ~A Agulha e Linha toca um som quando alguém a usa (um arquivo de item com o som em pst_forever\assets\needle; o NEEDLE.ITM de outro mod em override não é alterado, e aí não há som). Precisa reiniciar o jogo. 0 = original (mudo).~
-@ini.sound.footsteps = ~As criaturas fazem som de passos ao andar e correr: pedra, madeira, terra, grama e tapetes, tumbas, água, com o tilintar da malha ou das placas com que são desenhadas. O jogo sabe tocar passos sozinho, só foi lançado sem os sons: estes são de Icewind Dale e Baldur's Gate II (pst_forever\assets\footsteps). Precisa reiniciar o jogo. 0 = original (ninguém faz som).~
+@ini.sound.footsteps = ~As criaturas fazem som de passos ao andar e correr: pedra, madeira, terra, grama e tapetes, tumbas, água, com o tilintar da malha ou das placas com que são desenhadas. O jogo sabe tocar passos sozinho, só foi lançado sem os sons: estes são de Icewind Dale (pst_forever\assets\footsteps). Precisa reiniciar o jogo. 0 = original (ninguém faz som).~
 @ini.tbc.enabled = ~Combate por turnos. 0 = combate original em tempo real (nenhum gancho instalado).~
 @ini.tbc.end_turn_key = ~Código de tecla virtual que encerra o turno do membro do grupo atual (0x23 = End).~
 @ini.tbc.turn_based = ~1 = as lutas são por turnos. 0 = tempo real com pausa: nenhuma luta vai turno a turno, mas a barra de atalhos, o cartão ao passar o mouse, a chance de acerto junto ao cursor, o texto de combate e o resto ficam. Troque enquanto joga com o botão Combate por turnos / em tempo real em cima da barra ou a tecla de modo; a escolha é salva aqui. Trocar para tempo real numa luta encerra os turnos na hora.~

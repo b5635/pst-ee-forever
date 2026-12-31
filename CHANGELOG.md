@@ -7,15 +7,20 @@ New ini keys get their defaults the next time the game starts or the options win
 ## Unreleased
 
 ### Added
-- **Footsteps.** You hear people walk and run, and it sounds different on stone, wood, dirt, grass, tomb floors and water. Chain and plate armor
-  clink with every step, going by the armor a creature already sounds like when it's hit. Whoever floats, flies or crawls makes no sound, such as
-  Morte, Ignus and the dabus. The game could always play footsteps, it only came without the sounds; these are from Icewind Dale and Baldur's
-  Gate II. It's a switch on the Sound page of both options windows and takes effect the next time the game starts. `[sound] footsteps`, on by default.
-- **The Needle and Thread has a sound.** You hear it when anyone uses one. Used from the inventory, it plays when you close that. The original game is silent there. It's a switch
-  on the Sound page of both options windows and takes effect the next time the game starts. If another mod has changed the item, its version stays and
-  there's no sound. `[sound] needle_sound`, on by default.
-- **Items show their name when used.** The name of a charm, bandage or anything else shows over whoever uses it, like the name of a spell when it's
-  cast. It's a switch under Floating combat text. `[tbc] item_names`, on by default.
+- **Footsteps.** People make a sound when they walk and run, and the ground changes it: stone, wood, dirt, grass, rugs, tombs and water. Chain
+  and plate armor clink with every step, going by the armor a creature already sounds like when it's hit. Whoever floats, flies or crawls makes no
+  sound, such as Morte, Ignus and the dabus. The game could always play footsteps, it just shipped without the sounds; these are from Icewind
+  Dale. `[sound] footsteps`, on by default, on the Sound page of both options windows. Takes effect the next time the game starts.
+- **The Needle and Thread has a sound.** You hear it when anyone uses one. Used from the inventory, it plays when you close that screen. The
+  original game is silent there. `[sound] needle_sound`, on by default, on the Sound page, and takes effect the next time the game starts. If
+  another mod has changed the item, its version stays and there's no sound.
+- **Used items show their name.** Charms, bandages and the rest now show their name over whoever uses them, like a spell does. `[tbc]
+  item_names`, on by default, under Floating combat text.
+
+### Downloads
+- **The lighting and HD packs changed too.** The lighting pack has new height maps for every area, so roofs and domes no longer show
+  rectangles in the light. The HD packs have less flicker in sprites, spell effects and area animations. If you use either, download the current
+  versions; the new sounds are in the mod zip and need nothing extra.
 
 ## v0.7.0 - 2026-12-30
 

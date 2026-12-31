@@ -3,8 +3,8 @@
 // GetSndWalk picks one by the floor); it is silent only because PST ships no such sounds. Ours (tools/footsteps.py) live in
 // pst_forever\assets\footsteps, which becomes an engine override folder only while the switch is on: off, the engine finds
 // nothing and everybody walks silently, as in vanilla. Torment's own bodies step by StepName (footstep_logic.h): IWD's step for the
-// floor, with chain or plate over it by their armour type, nothing for what floats. Other bodies (BG2's, from mods) ask for BG2's
-// WAL_nn by the engine's own rules. The engine has no step interval for Torment's bodies and
+// floor, with chain or plate over it by their armour type, nothing for what floats. Other bodies (BG2's, from mods) ask for
+// WAL_nn by the engine's own rules; those are IWD's too. The engine has no step interval for Torment's bodies and
 // would play one on every tick: they get kStepTicks. Its own option for footsteps (Baldur.lua
 // 'Game Options'/'Footsteps', on unless set) silences the party only.
 #include "modules/sound/footsteps.h"

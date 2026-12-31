@@ -1202,7 +1202,7 @@ At 60% the music and background sounds play at 40% of their volume while a voice
 - Takes effect the next time the game starts.~
 @opt.sound.footsteps.title = ~Footsteps~
 @opt.sound.footsteps.blurb = ~You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game is silent there.~
-@opt.sound.footsteps.details = ~The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale and Baldur's Gate II.
+@opt.sound.footsteps.details = ~The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale.
 
 - Stone, wood, dirt, grass, tombs and water all sound different.
 - Chain and plate armor clink with every step.
@@ -1574,7 +1574,7 @@ Everything is saved to pst_forever.ini, the same file this window edits. The Adv
 @ini.sound.cast_chants = ~Creatures chant while they cast, with Baldur's Gate II's casting voices (CHA_ sounds, shipped as override\PFCH*.WAV). Every spell is mapped to a school; only male and female casters chant, and the chant stops when the spell goes off or the cast is cut short. The main characters never chant, and a creature that has casting lines of its own (Ravel, Trias) keeps them instead. 0 = vanilla (nobody chants).~
 @ini.sound.container_sounds = ~Opening and closing a container plays a sound, Baldur's Gate II's: bags, chests, crates, barrels, spellbooks, corpses... (shipped as override\PFCS*.WAV, with the table that picks them in pst_forever\assets\containers). Needs a restart of the game. 0 = vanilla (containers are silent).~
 @ini.sound.needle_sound = ~The Needle and Thread plays a sound when someone uses it (an item file with its sound in pst_forever\assets\needle; another mod's NEEDLE.ITM in override is left alone, then there is no sound). Needs a restart of the game. 0 = vanilla (silent).~
-@ini.sound.footsteps = ~Creatures make footsteps when they walk and run: stone, wood, dirt, grass and rugs, tombs, water, with chain or plate clinking over it by the armour they are drawn in. The game can play footsteps by itself, it only came without the sounds: these are Icewind Dale's and Baldur's Gate II's (pst_forever\assets\footsteps). Needs a restart of the game. 0 = vanilla (nobody makes a sound).~
+@ini.sound.footsteps = ~Creatures make footsteps when they walk and run: stone, wood, dirt, grass and rugs, tombs, water, with chain or plate clinking over it by the armour they are drawn in. The game can play footsteps by itself, it only came without the sounds: these are Icewind Dale's (pst_forever\assets\footsteps). Needs a restart of the game. 0 = vanilla (nobody makes a sound).~
 @ini.tbc.enabled = ~Turn-based combat. 0 = vanilla real-time combat (no hooks installed).~
 @ini.tbc.end_turn_key = ~Virtual-key code that ends the current party member's turn (0x23 = End).~
 @ini.tbc.turn_based = ~1 = fights are turn-based. 0 = real time with pause: no fight goes turn by turn, but the hotbar, the hover card, the hit chance by the cursor, combat text and the rest stay. Switch it while you play with the Turn-based / Real-time combat button on top of the bar or the mode key; the choice is saved here. Switching to real time in a fight ends the turns at once.~

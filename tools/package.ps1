@@ -66,7 +66,7 @@ Put 'data\mp\mp_ui.menu' 'pst_forever\mp'
 Put 'data\chargen\races.tsv' 'pst_forever\chargen'
 Put 'data\chargen\ui\*' 'pst_forever\assets\chargen_ui'
 Put 'data\containers\*' 'pst_forever\assets\containers'  # CONTAINR.2DA ([sound] container_sounds)
-Put 'data\footsteps\*' 'pst_forever\assets\footsteps'  # walking sounds from IWD:EE and BG2:EE ([sound] footsteps)
+Put 'data\footsteps\*' 'pst_forever\assets\footsteps'  # walking sounds from IWD:EE ([sound] footsteps)
 Put 'data\needle\*' 'pst_forever\assets\needle'  # NEEDLE.ITM with its sound ([sound] needle_sound)
 Put 'third_party\openal-soft\*' 'pst_forever\openal'  # OpenAL Soft ([sound] surround) with its license
 Put 'data\config_media\*' 'pst_forever\config_media'

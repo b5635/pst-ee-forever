@@ -773,7 +773,7 @@ const std::vector<Feature>& RawFeatures() {
        "You hear people walk and run, and it sounds different on stone, wood, dirt, grass and water. The original game "
        "is silent there.",
        Preview::None, "", Need::None, "", Rec::Default, {}, {},
-       "The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale and Baldur's Gate II.\n"
+       "The game can play footsteps by itself, it only came without the sounds. These are the ones from Icewind Dale.\n"
        "\n"
        "- Stone, wood, dirt, grass, tombs and water all sound different.\n"
        "- Chain and plate armor clink with every step.\n"

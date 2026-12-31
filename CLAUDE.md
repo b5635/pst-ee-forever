@@ -1553,8 +1553,8 @@ observe.** Use the engine's own rules; never write a parallel rules engine.
   `data/footsteps` -> `assets\footsteps`, an engine override folder only while the switch is on. Torment's bodies: `GetSndWalk`'s vtable slot is ours, answers
   `PFS<floor S W D G T A>[C|P]<n>` (`StepName`): IWD's step for the floor, chain or plate mixed in by RESDATA `armor` (1 = chain, 2 and 7 = plate; PST's
   type 1 rings like mail in its hit sounds, "leather" is only hitmat.py's name for it), nothing for what floats (`NoFeet`). BG2/IWD bodies of mods ask for
-  BG2's `WAL_nn` by the engine's rules. `python -I tools/footsteps.py extract|check` (needs BG2:EE and IWD:EE; loudness = BG2's 25 % channel, PST's is
-  100 %). Engine fact: Baldur.lua 'Game Options'/'Footsteps' silences the party only. A new armoured or floating body: a row in
+  `WAL_nn` by the engine's rules; all sounds, including water (`WAL_01`), are IWD's. `python -I tools/footsteps.py extract|check` (needs IWD:EE; loudness
+  = the games' 25 % channel, PST's is 100 %). Engine fact: Baldur.lua 'Game Options'/'Footsteps' silences the party only. A new armoured or floating body: a row in
   `ArmorLetter` / `NoFeet`. Probe `PSTF_Footsteps([id])` -> on, cells walked by that creature's kind of body, last sound; log `sound: footsteps: body X: ..`.
   Test: `tests\ingame\footsteps.lua` (run line in its header, with `sound.footsteps=0` = the toggle check).
 - Short pictures in turn-based fights (`IsMomentPicture`, `MomentBook` in round_rules.h): a spell's or item's picture (op 369..373, attached kind

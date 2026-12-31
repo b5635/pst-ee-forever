@@ -27,6 +27,14 @@ def test_sounds_are_ogg():
             assert h.read(4) == b"OggS", f
 
 
+def test_all_steps_come_from_icewind_dale():
+    script = read("tools", "footsteps.py")
+    floors = script[script.index("FLOORS = {"):script.index("# The armour")]
+    assert floors.count("(IWD,") == 6
+    assert "(BG2" not in floors
+    assert "Baldur" not in script
+
+
 def test_armor_is_what_the_hit_sounds_go_by():
     rules = read("src", "modules", "sound", "footstep_logic.h")
     body = rules[rules.index("constexpr char ArmorLetter"):rules.index("constexpr char FloorLetter")]

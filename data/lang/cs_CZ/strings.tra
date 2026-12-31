@@ -1196,7 +1196,7 @@ Při 60% hraje hudba a zvuky pozadí na 40% své hlasitosti, dokud je slyšet hl
 - Projeví se při příštím spuštění hry.~
 @opt.sound.footsteps.title = ~Kroky~
 @opt.sound.footsteps.blurb = ~Slyšíš, jak postavy chodí a běhají, a na kameni, dřevě, hlíně, trávě a ve vodě to zní jinak. Původní hra je tu tichá.~
-@opt.sound.footsteps.details = ~Hra umí kroky přehrávat sama, jen k nim nedostala zvuky. Tyhle jsou z Icewind Dale a Baldur's Gate II.
+@opt.sound.footsteps.details = ~Hra umí kroky přehrávat sama, jen k nim nedostala zvuky. Tyhle jsou z Icewind Dale.
 
 - Kámen, dřevo, hlína, tráva, hrobky a voda znějí každý jinak.
 - Kroužková a plátová zbroj cinká při každém kroku.
@@ -1568,7 +1568,7 @@ Vše se ukládá do pst_forever.ini, stejného souboru, který upravuje toto okn
 @ini.sound.cast_chants = ~Tvorové při sesílání zaříkávají hlasy z Baldur's Gate II (zvuky CHA_, dodané jako override\PFCH*.WAV). Každé kouzlo je přiřazeno ke škole; zaříkávají jen sesilatelé mužského a ženského pohlaví a zaříkávání skončí, když kouzlo zapůsobí nebo je sesílání přerušeno. Hlavní postavy nikdy nezaříkávají a tvor s vlastními replikami při sesílání (Ravel, Trias) si je ponechá. 0 = původní (nikdo nezaříkává).~
 @ini.sound.container_sounds = ~Otevření a zavření schránky přehraje zvuk z Baldur's Gate II: pytle, truhly, bedny, sudy, knihy kouzel, mrtvoly... (dodáno jako override\PFCS*.WAV, s tabulkou, která je vybírá, v pst_forever\assets\containers). Vyžaduje restart hry. 0 = původní (schránky jsou tiché).~
 @ini.sound.needle_sound = ~Jehla a nit přehraje zvuk, když ji někdo použije (soubor předmětu i se zvukem je v pst_forever\assets\needle; NEEDLE.ITM jiného modu v override zůstane, pak zvuk není). Vyžaduje restart hry. 0 = původní (ticho).~
-@ini.sound.footsteps = ~Tvorové mají při chůzi a běhu slyšet kroky: kámen, dřevo, hlína, tráva a koberce, hrobky, voda, a k tomu cinkání kroužkové nebo plátové zbroje, v níž jsou nakreslení. Hra umí kroky přehrávat sama, jen přišla bez zvuků: tyhle jsou z Icewind Dale a Baldur's Gate II (pst_forever\assets\footsteps). Vyžaduje restart hry. 0 = originál (nikdo není slyšet).~
+@ini.sound.footsteps = ~Tvorové mají při chůzi a běhu slyšet kroky: kámen, dřevo, hlína, tráva a koberce, hrobky, voda, a k tomu cinkání kroužkové nebo plátové zbroje, v níž jsou nakreslení. Hra umí kroky přehrávat sama, jen přišla bez zvuků: tyhle jsou z Icewind Dale (pst_forever\assets\footsteps). Vyžaduje restart hry. 0 = originál (nikdo není slyšet).~
 @ini.tbc.enabled = ~Tahový boj. 0 = původní boj v reálném čase (žádné háčky).~
 @ini.tbc.end_turn_key = ~Virtuální kód klávesy, která ukončí tah aktuálního člena družiny (0x23 = End).~
 @ini.tbc.turn_based = ~1 = boje jsou tahové. 0 = reálný čas s pauzou: žádný boj nejde po tazích, ale rychlá lišta, karta pod kurzorem, šance na zásah u kurzoru, bojový text a další zůstávají. Přepínejte během hraní tlačítkem Tahový boj / Boj v reálném čase nad lištou nebo klávesou režimu; volba se ukládá sem. Přepnutí na reálný čas v boji tahy ihned ukončí.~
